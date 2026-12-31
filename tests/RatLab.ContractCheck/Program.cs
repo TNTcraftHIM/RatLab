@@ -30,7 +30,7 @@ const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnex
     "System.Action`3<UnityEngine.Transform,UnityEngine.Vector3,UnityEngine.Quaternion>)";
 var expected = new Dictionary<string, (string Id, int Patches)>
 {
-    ["RatLab.API"] = ("ratlab.api", 8),
+    ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
     ["RatLab.Advanced"] = ("ratlab.advanced", 145)
@@ -102,10 +102,20 @@ foreach (var item in expected)
         Calls(entry.Methods.Single(m => m.Name == "Awake"),
             "System.Void RatLab.API.PluginPatches::Install(BepInEx.BaseUnityPlugin,System.String,System.Action,System.Action,System.String)",
             hasThis: false);
+    if (name == "RatLab.Config")
+    {
+        Calls(entry.Methods.Single(m => m.Name == "Awake"),
+            "System.Void RatLab.API.PluginPatches::Register(BepInEx.BaseUnityPlugin,System.String,System.Action,System.Action)",
+            hasThis: false);
+        Calls(entry.Methods.Single(m => m.Name == "Register"), "System.Void RatLab.API.Panel::RegisterView(RatLab.API.IPanelView)",
+            hasThis: false);
+        Calls(entry.Methods.Single(m => m.Name == "OnDestroy"), "System.Void RatLab.API.Panel::UnregisterView(RatLab.API.IPanelView)",
+            hasThis: false);
+    }
     if (name == "RatLab.API")
     {
         CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
-        CheckLobbySync(module);
+        CheckLobbySync(module, patches);
         CheckLateJoin(module, patches);
         CheckFontPreparation(module);
         var layout = module.GetType("RatLab.API.IRestaurantLayout")
@@ -268,7 +278,7 @@ static void CheckGrabClock(ModuleDefinition module)
         "The shared capture guard must verify both holders before releasing a rat into the cage.");
 }
 
-static void CheckLobbySync(ModuleDefinition module)
+static void CheckLobbySync(ModuleDefinition module, List<Hook> patches)
 {
     var panel = module.GetType("RatLab.API.Panel");
     var sync = module.GetType("RatLab.API.LobbySync");
@@ -278,6 +288,13 @@ static void CheckLobbySync(ModuleDefinition module)
     Require(sync.Fields.Any(field => field.Name == "Channel" && field.Constant is "ratlab.lobby.3"),
         "Lobby reporting needs its own named channel.");
     var poll = sync.Methods.Single(m => m.Name == "Poll");
+    var loading = RequireHook(patches, "System.Void GameManager::StartLoadLevelClientRpc()",
+        "HarmonyPrefix", "LobbySync", handler: "Loading");
+    Require(loading.Handler.ReturnType.MetadataType == MetadataType.Void &&
+        loading.Handler.Parameters.Any(p => p.Name == "__instance") &&
+        Calls(loading.Handler, poll.FullName, hasThis: false)[0].Previous.Previous.OpCode.Code == Code.Ldarg_0,
+        "Poll the loading game's lobby before its native transition without suppressing the RPC.");
+    Calls(loading.Original, "System.Void TransitionScreen::StartTransition(System.Action,System.Single,System.Boolean,System.Boolean)");
     var close = sync.Methods.Single(m => m.Name == "Close");
     var broadcast = sync.Methods.Single(m => m.Name == "Broadcast");
     var receive = sync.Methods.Single(m => m.Name == "Receive");

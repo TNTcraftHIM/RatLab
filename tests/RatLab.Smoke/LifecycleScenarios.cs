@@ -280,7 +280,7 @@ internal static partial class Scenarios
             Require(!rules.AllowsLayoutChanges, "guest presets cannot authorize a map");
             Net.IsHost = true;
             roles.Value = true;
-            Require(!rules.AllowsLayoutChanges, "roles need matching reports before a layout proposal");
+            Require(!rules.AllowsLayoutChanges, "roles need matching reports before committing a layout");
             roles.Value = false;
             tasks.Value = true;
             ReportTaskVersions("0.0.16");

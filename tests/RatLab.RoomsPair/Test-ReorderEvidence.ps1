@@ -54,6 +54,10 @@ function New-ReorderLog([string]$role) {
         "$p OK reorder state and extra geometry released in lobby"
         if ($eastLoop -and !$id) { "$p OK manual east layout uses the correct menu index" }
         "$p COMBO_CONFIG case=$mode roles=$(!$id -and $roles) tasks=$(!$id -and $tasks) mode=$preset request=$request"
+        if ($mode -ceq 'reorder-new' -and $r -eq 2) {
+            if ($id) { "$p OK late report sent once on leaving the lobby" }
+            else { "$p OK late report still missing before start" }
+        }
         if (!$id) { "$p COMBO_OFFER code=$code" }
         if ($room) { "$p OK control blocked under loading mask after map release and restored on play" }
         "$p REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
@@ -443,6 +447,8 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             }
             if ($mode -ceq 'reorder-new') {
                 $mutations += @(
+                    @('still missing before start','already accepted before start'),
+                    @('sent once on leaving the lobby','not sent on leaving the lobby'),
                     @('r=4 COMBO_OFFER code=30','r=4 COMBO_OFFER code=29'),
                     @('r=5 COMBO_WORLD code=31 layout=16','r=5 COMBO_WORLD code=31 layout=17')
                 )
@@ -476,9 +482,10 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
         }
         foreach ($mutation in $mutations) {
             $brokenHost = $hostLog.Replace($mutation[0],$mutation[1])
-            if ($brokenHost -ceq $hostLog) { throw "No mutation for $($mutation[0])." }
+            $brokenGuest = $original.Replace($mutation[0],$mutation[1])
+            if ($brokenHost -ceq $hostLog -and $brokenGuest -ceq $original) { throw "No mutation for $($mutation[0])." }
             Set-Content -LiteralPath "$dir/$token-host.log" -Value $brokenHost
-            Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace($mutation[0],$mutation[1])
+            Set-Content -LiteralPath "$dir/$token-one.log" -Value $brokenGuest
             try { & $checker -Destination $dir -Token $token -PluginVersion $version }
             catch { $rejected++; continue }
             throw "Accepted invalid shared placement $($mutation[1])"

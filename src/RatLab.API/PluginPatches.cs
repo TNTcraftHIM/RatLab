@@ -10,7 +10,14 @@ namespace RatLab.API;
 public static class PluginPatches
 {
     public static void Install(BaseUnityPlugin plugin, string id, Action register = null, Action unregister = null,
-        string dependency = null)
+        string dependency = null) => Initialize(plugin, id, register, unregister, dependency, patch: true);
+
+    /// <summary>无补丁模块沿用相同的依赖检查和失败回收，不扫描程序集。</summary>
+    public static void Register(BaseUnityPlugin plugin, string id, Action register, Action unregister) =>
+        Initialize(plugin, id, register, unregister, null, patch: false);
+
+    private static void Initialize(BaseUnityPlugin plugin, string id, Action register, Action unregister,
+        string dependency, bool patch)
     {
         Harmony harmony = null;
         bool registering = false;
@@ -22,11 +29,14 @@ public static class PluginPatches
             if (dependency != null)
                 RequireActive(dependency);
 
-            var assembly = plugin.GetType().Assembly;
-            // HarmonyX 2.9 遇到部分类型无法加载时会跳过它们。先让原始加载异常传到这里。
-            _ = assembly.GetTypes();
-            harmony = new Harmony(id);
-            harmony.PatchAll(assembly);
+            if (patch)
+            {
+                var assembly = plugin.GetType().Assembly;
+                // HarmonyX 2.9 遇到部分类型无法加载时会跳过它们。先让原始加载异常传到这里。
+                _ = assembly.GetTypes();
+                harmony = new Harmony(id);
+                harmony.PatchAll(assembly);
+            }
             registering = true;
             register?.Invoke();
         }

@@ -332,7 +332,6 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     }
 
     private static bool Eligible(GameManager game) => WantsMap &&
-        (!FullGame || CompatibleRules) &&
         (_mode.Value == Shuffle || game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays) &&
         game.CurrentGameState.Value == GameState.InitializingGame && game.GameModeVar.Value == GameMode.Versus &&
         !game.InTestModeVar.Value && game.ChefClientIdVar.Value != GameManager.CHEF_BOT &&
@@ -374,7 +373,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         if (_sync == null || BranchRound.Enabled || _return || !__instance.IsHost ||
             !ReferenceEquals(__instance, GameManager.instance))
             return;
-        if (!_sync.Current(__instance) || !Eligible(__instance) || !_sync.Commit())
+        // 客机在离开大厅时还能补报版本。提议只收回执，确认餐厅地形前再核对本次连接的玩法报告。
+        if (!_sync.Current(__instance) || !Eligible(__instance) || (FullGame && !CompatibleRules) || !_sync.Commit())
             Fallback();
         else
             Map.Changed += Ready;

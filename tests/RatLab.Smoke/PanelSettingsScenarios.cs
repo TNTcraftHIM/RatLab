@@ -11,6 +11,8 @@ internal static partial class Scenarios
 {
     private static void CheckConfigBinding()
     {
+        if (_config != null)
+            CheckDisabledConfigDependency();
         foreach (bool autosave in new[] { true, false })
         {
             var file = new ConfigFile { SaveOnConfigSet = autosave };
@@ -47,6 +49,35 @@ internal static partial class Scenarios
                     "a failed bind restores autosave without persisting partial defaults");
             }
         }
+    }
+
+    private static void CheckDisabledConfigDependency()
+    {
+        // Keep a live renderer while another copy tries to start against a disabled API.
+        var candidate = (BepInEx.BaseUnityPlugin)Activator.CreateInstance(_config.GetType());
+        int clears = UiProbe.LobbyNoteClears;
+        bool active = _api.enabled;
+        try
+        {
+            _api.enabled = false;
+            Invoke(candidate, "Awake");
+            throw new InvalidOperationException("Config did not report the disabled API.");
+        }
+        catch (TargetInvocationException failure) when (failure.InnerException?.InnerException is InvalidOperationException logged)
+        {
+            // The Unity stand-in throws from LogException so the original dependency failure is observable.
+            Require(!candidate.enabled && logged.Message.Contains("ratlab.config") &&
+                logged.InnerException?.Message.Contains(Panel.Id) == true,
+                "a failed Config startup identifies both modules and disables the new instance");
+        }
+        finally
+        {
+            _api.enabled = active;
+            Invoke(candidate, "OnDestroy");
+        }
+        Require(_config.isActiveAndEnabled && UiProbe.LobbyNoteClears == clears &&
+            !HarmonyLib.Harmony.HasAnyPatches("ratlab.config"),
+            "a rejected Config cannot replace or dispose the original renderer or install patches");
     }
 
     private static ConfigEntry<int> HostTimer(string key) =>

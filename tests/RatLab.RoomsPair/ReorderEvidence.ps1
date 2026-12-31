@@ -231,10 +231,15 @@ function Assert-EastLoop([hashtable]$World, [string]$Side, [string]$Actor) {
 
 function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     $sequence = @('COMBO_CONFIG')
+    if ($mode -ceq 'reorder-new' -and $round -eq 2) {
+        $sequence += 'OK late report'
+        $step = if ($Side -ceq 'host') { 'still missing before start' } else { 'sent once on leaving the lobby' }
+        $null = Read-ComboLine $Side $round "OK late report $step"
+    }
     if ($Side -ceq 'host') { $sequence += 'COMBO_OFFER' }
     $sequence += 'REORDER_CONTROL','COMBO_WORLD','REORDER_NATURAL','COMBO_RETURN'
     $events = foreach ($row in $rows) {
-        if ($row -cmatch ' r=\d+ (COMBO_CONFIG|COMBO_OFFER|REORDER_CONTROL|COMBO_WORLD|REORDER_NATURAL|COMBO_RETURN) ') {
+        if ($row -cmatch ' r=\d+ (COMBO_CONFIG|OK late report|COMBO_OFFER|REORDER_CONTROL|COMBO_WORLD|REORDER_NATURAL|COMBO_RETURN) ') {
             $Matches[1]
         }
     }

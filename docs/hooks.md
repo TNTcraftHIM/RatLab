@@ -4,11 +4,11 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-按 **v56 未构建源码** 的项目编入范围和 Harmony 特性计，四个核心插件预计注册 **162 次**，涉及 **119 个不同的游戏或 NGO 方法**。API 8 次，Config 0 次，QoL 9 次，Advanced 145 次。共 86 个前缀、63 个后缀、12 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
+按 **v56 未构建源码** 的项目编入范围和 Harmony 特性计，四个核心插件预计注册 **163 次**，涉及 **120 个不同的游戏或 NGO 方法**。API 9 次，Config 0 次，QoL 9 次，Advanced 145 次。共 87 个前缀、63 个后缀、12 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
-v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀和两个后缀，以及 [TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 的一次指令替换和一个前缀。API 接手三处中途加入钩子。Advanced 不再拦截法阵扣次，[联机项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)也不再编入电脑改题和推瓶重量的四处旧补丁。
+v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀和两个后缀，以及 [TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 的一次指令替换和一个前缀。API 接手三处中途加入钩子，并在原版加载开始时检查是否错过大厅登记。Advanced 不再拦截法阵扣次，[联机项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)也不再编入电脑改题和推瓶重量的四处旧补丁。
 
 **正式联机登记四项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。标有「隔离试验」的路径仍需核对原版签名，正式房规没有启用入口。
 
@@ -16,6 +16,7 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
+| API | GameManager.StartLoadLevelClientRpc | 前 | [LobbySync](../src/RatLab.API/LobbySync.cs) 为跳过大厅首帧的连接补登记。同一加载过程沿用已登记的连接 |
 | API | GameManager.InitializeWorld | 后 | [Round](../src/RatLab.API/Round.cs) 在房主开局时登记本局的停服回调。角色已生成，`RatCage` 引用在稍后的 `InitLevel` 设置 |
 | API | RatController.TauntClientRpc | 前 | 房主在原版清零 `TimeSinceTaunt` 后，核对在线玩家当前控制对象再按帧去重。迟到的旧鼠不能抢占这一帧 |
 | API | RatPickupInteractable.PickUpRatServerRpc | 前 | 核对目标对象、双方空手、保护窗口 |
@@ -171,7 +172,7 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 
 ## 地图扩展接入点
 
-按源码计，MapLoader 另注册 1 次、Rooms 31 次，共 16 个前缀、11 个后缀、2 个转译器和 3 个终结器。连同四个核心插件，完整六插件预计注册 **194 次**。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。四插件的 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 只遍历核心程序集。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
+按源码计，MapLoader 另注册 1 次、Rooms 31 次，共 16 个前缀、11 个后缀、2 个转译器和 3 个终结器。连同四个核心插件，完整六插件预计注册 **195 次**。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。四插件的 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 只遍历核心程序集。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
 
 | 源码 | 原版或 NGO 入口 | 核对内容 |
 | --- | --- | --- |

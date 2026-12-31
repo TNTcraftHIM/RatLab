@@ -233,6 +233,9 @@ public sealed partial class Panel : BaseUnityPlugin
     {
         var game = GameManager.instance;
         Round.Poll(game);
+        bool lobby = Lobby(game);
+        if (!lobby || !game.IsHost)
+            _snapshotCurrent = null;
         LobbySync.Poll(game, _snapshotCurrent);
         ReadOnly = false;
         var canvas = GameCanvas.instance;
@@ -267,7 +270,6 @@ public sealed partial class Panel : BaseUnityPlugin
                 Show(_notice.Subtitle);
             _notice = default;
         }
-        bool lobby = Lobby(game);
         bool versus = Versus = !lobby || game.GameModeVar.Value == GameMode.Versus;
         if (lobby && game.IsHost)
         {

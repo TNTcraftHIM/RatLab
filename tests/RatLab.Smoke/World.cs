@@ -256,6 +256,7 @@ public partial class GameManager : Behaviour
     [MethodImpl(MethodImplOptions.NoInlining)]
     private List<ulong> GetChefStartClientIds() => new() { ChefClientIdVar.Value == CHEF_RANDOM ? 4UL : ChefClientIdVar.Value };
     public List<ulong> SelectChefs() => GetChefStartClientIds();
+    [MethodImpl(MethodImplOptions.NoInlining)] public void StartLoadLevelClientRpc() { }
     [MethodImpl(MethodImplOptions.NoInlining)] private void InitializeWorld() { CurrentGameState.Value = GameState.InGame; }
     public void StartRound() => InitializeWorld();
 }

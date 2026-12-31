@@ -44,6 +44,24 @@ public sealed partial class TrioProbe
     private static int ComboSite(int index) => (int)Call("Seating", "Site", Placement, index);
     private static Vector3 ComboPoint(int index) => (Vector3)Call("Restaurant", "Place", ComboSite(index));
 
+    // Installed on the guest before round one returns to the lobby. Leave the normal
+    // state-change resend, original manifest and the host's receiver untouched.
+    private static int _heldReports, _loadReports;
+    private static bool DeferLobbyReport()
+    {
+        if (_round > 2)
+            return true;
+        var phase = Game.CurrentGameState.Value;
+        if (phase == GameState.InLobby && _loadReports == 0)
+        {
+            _heldReports++;
+            return false;
+        }
+        if (_round == 2 && phase is GameState.InitializingGame or GameState.InGame)
+            _loadReports++;
+        return true;
+    }
+
     private static void ConfigureCombo()
     {
         _remix = AdvancedConflict && _round == 2;
@@ -101,6 +119,10 @@ public sealed partial class TrioProbe
         _round = 1;
         foreach (var wait in ConnectPair())
             yield return wait;
+        var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType();
+        var issue = AccessTools.Method(api, "MatchVersionIssue");
+        var module = new object[] { "ratlab.advanced", ProbeBuild.Version };
+        bool Reported() => issue.Invoke(null, module) == null;
         uint previousEpoch = 0;
         for (; _round <= ComboRounds; _round++)
         {
@@ -131,24 +153,24 @@ public sealed partial class TrioProbe
             yield return Until("combo rules", () => Game.LevelThemeVar.Value == theme &&
                 (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef &&
                 Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM && Game.GoalCountVar.Value == 4);
-            if (Host && (PresetRoles || PresetTasks))
-            {
-                var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType();
-                var issue = AccessTools.Method(api, "MatchVersionIssue");
-                var module = new object[] { "ratlab.advanced", ProbeBuild.Version };
+            bool lateReport = _scenario == "reorder-new" && _round == 2;
+            if (Host && (PresetRoles || PresetTasks) && !lateReport)
                 yield return Until("lobby API and Advanced reports", () =>
-                    Net.ConnectedClientsIds.Count == 2 && issue.Invoke(null, module) == null, 15);
-            }
+                    Net.ConnectedClientsIds.Count == 2 && Reported(), 15);
             yield return Delay(.6f);
             Require(!Active && ActualRoom == 0 && AdvancedEpoch == 0 && Placement == 0 &&
                 Net.NetworkConfig.NetworkTransport is LoopbackTransport && Net.IsHost == Host, "clean combo lobby");
             yield return Gate("lobby");
             if (Host)
             {
+                if (lateReport)
+                    Require(Lobby() && TasksOn && !Reported(), "late report still missing before start");
                 Game.StartGameServerRpc();
                 CheckComboOffer(theme);
             }
             yield return WaitForPlay(Annex != 0 || Challenge || ScreenActive);
+            if (lateReport && !Host)
+                Require(_heldReports > 0 && _loadReports == 1, "late report sent once on leaving the lobby");
             if (enable)
                 yield return Until("combo advanced frame", () => AdvancedEpoch != 0 && AdvancedEpoch != previousEpoch &&
                     (TasksOn ? Placement > 7 : Placement == 0) && (bool)Advanced("LocalView", "InMatch"), 16);
@@ -205,6 +227,12 @@ public sealed partial class TrioProbe
                 CheckPreset("done");
             if (ScreenCase)
                 ObserveDiningHud("end");
+            if (_scenario == "reorder-new" && _round == 1 && !Host)
+            {
+                var sync = api.Assembly.GetType("RatLab.API.LobbySync", true);
+                new Harmony("test.rooms17.offline").Patch(AccessTools.Method(sync, "SendReport"),
+                    prefix: new HarmonyMethod(typeof(TrioProbe), nameof(DeferLobbyReport)));
+            }
             yield return Gate("done");
             if (Host)
                 Game.ReturnToLobbyServerRpc();

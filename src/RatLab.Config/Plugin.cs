@@ -3,14 +3,17 @@ using RatLab.API;
 
 namespace RatLab.Config;
 
-[BepInPlugin("ratlab.config", "Rat Lab Settings", Panel.Version)]
+[BepInPlugin(Id, "Rat Lab Settings", Panel.Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
 public sealed class Plugin : BaseUnityPlugin
 {
+    private const string Id = "ratlab.config";
     internal static readonly TextTable Copy = new(typeof(Plugin), "config");
-    private readonly NativePanel _view = new();
+    private NativePanel _view;
 
-    private void Awake() => Panel.RegisterView(_view);
+    private void Awake() => PluginPatches.Register(this, Id, Register, OnDestroy);
+
+    private void Register() => Panel.RegisterView(_view ??= new NativePanel());
 
     private void OnDestroy() => Panel.UnregisterView(_view);
 }

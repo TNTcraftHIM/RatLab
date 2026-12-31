@@ -181,7 +181,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 注册设置页可以使用其他前缀。例如[茶歇示例](../examples/TeaBreak/README.md)用 `example.teabreak` 注册页面，客机能读到房主原文。即使全员安装了它，`Panel.AllClientsReportModule("example.teabreak", "1.0.0")` 也会返回 `false`。
 
-[大厅同步](../src/RatLab.API/LobbySync.cs)保留原连接的报告到开局通知结束。未收到本厅汇总的客机在离厅加载时补报一次。房主只接受离厅时尚未上报的原连接，并且须在 `Round.Active` 生效前收到。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要依据阵容作决定的扩展应在回调内保存结果。
+[大厅同步](../src/RatLab.API/LobbySync.cs)保留原连接的报告到开局通知结束。未收到本厅汇总的客机在离厅加载时补报一次。错过大厅帧的连接借用原生加载入口登记，已经登记过的连接不会再注册一次。房主只接受离厅时尚未上报的原连接，并且须在 `Round.Active` 生效前收到。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要依据阵容作决定的扩展应在回调内保存结果。
 
 例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。餐厅局任一总开关启用时，房主核对自身和所有当前连接的 API 及 Advanced。未通过就向房主提示，本局不分配职业，也不改任务，保留预设。详见[对局生命周期](protocol.md#对局生命周期)。
 

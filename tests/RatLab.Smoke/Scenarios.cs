@@ -206,7 +206,7 @@ internal static partial class Scenarios
             _config = Load("Config");
 
         // PoisonGuard adds two candidate/timing postfixes and prefixes for dosing and the empty bottle prompt.
-        int expected = 8 + (_qol != null ? 7 : 0) + (_advanced != null ? 138 : 0);
+        int expected = 9 + (_qol != null ? 7 : 0) + (_advanced != null ? 138 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.

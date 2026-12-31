@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using BepInEx.Bootstrap;
+using HarmonyLib;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -11,6 +12,7 @@ using UnityEngine;
 namespace RatLab.API;
 
 /// <summary>大厅内自报已加载的 Rat Lab 模块。房主汇总并附上只读房规，未上报的玩家没有记录。</summary>
+[HarmonyPatch]
 internal static class LobbySync
 {
     internal const string Channel = "ratlab.lobby.3";
@@ -38,16 +40,13 @@ internal static class LobbySync
     internal static int Omitted { get; private set; }
     public static string Snapshot { get; private set; } = "";
 
-    private static bool InLobby(GameManager game) => ReferenceEquals(game, GameManager.instance) &&
-        Round.Connected(game) && game.CurrentGameState.Value == GameState.InLobby;
-
     private static bool Attached => _messages != null && ReferenceEquals(_game, GameManager.instance) && Round.Connected(_game) &&
         ReferenceEquals(_network, _game.NetworkManager) && ReferenceEquals(_messages, _network.CustomMessagingManager) &&
         _host == _network.IsHost && _localId == _network.LocalClientId;
 
     private static bool Current => !_loading && Attached && _game.CurrentGameState.Value == GameState.InLobby;
-    private static bool Starting => _loading && Attached &&
-        _game.CurrentGameState.Value is GameState.InitializingGame or GameState.InGame;
+    private static bool Starting => _loading && Attached && (_game.CurrentGameState.Value == GameState.InitializingGame ||
+        (_host && _game.CurrentGameState.Value == GameState.InGame));
 
     internal static bool AllClientsReportModule(string id, string version) => ModuleIssue(id, version) == null;
 
@@ -100,14 +99,32 @@ internal static class LobbySync
         }
     }
 
+    // 房主先改状态，再通知所有人过场。客机的状态同步也可能晚于这次 RPC。
+    // 只补错过大厅首帧的登记，房主本机嵌套执行 RPC 时直接沿用同一份。
+    [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "StartLoadLevelClientRpc")]
+    private static void Loading(GameManager __instance)
+    {
+        if (!ReferenceEquals(__instance, GameManager.instance) || Attached)
+            return;
+        Poll(__instance);
+        // 客机尚显示大厅，但首包已随过场发出。状态同步到达时无需再补同一包。
+        if (!_host && Current)
+            _nextSend = float.PositiveInfinity;
+    }
+
     public static void Poll(GameManager game, Func<bool> snapshotCurrent = null)
     {
         if (ReferenceEquals(game, _game) && Starting)
             return;
+        bool initializing = false;
         if (!ReferenceEquals(game, _game) || !Current)
         {
             Close();
-            if (!InLobby(game) || game.NetworkManager.CustomMessagingManager == null)
+            if (!ReferenceEquals(game, GameManager.instance) || !Round.Connected(game) ||
+                game.NetworkManager.CustomMessagingManager == null)
+                return;
+            initializing = game.CurrentGameState.Value == GameState.InitializingGame;
+            if (!initializing && game.CurrentGameState.Value != GameState.InLobby)
                 return;
             _game = game;
             _network = game.NetworkManager;
@@ -129,6 +146,11 @@ internal static class LobbySync
             _messages.RegisterNamedMessageHandler(Channel, _registration.Message);
             _nextSend = 0;
             _retry = 2;
+            if (initializing && (_host || Local.Length == 0))
+            {
+                Close(true);
+                return;
+            }
         }
 
         float now = Time.unscaledTime;
@@ -154,7 +176,15 @@ internal static class LobbySync
             // 首包可能早于房主注册。收到本次大厅的快照后即停止重发。
             _nextSend = now + _retry;
             _retry = Math.Min(_retry * 2, 30f);
-            SendReport();
+            try
+            {
+                SendReport();
+            }
+            finally
+            {
+                if (initializing)
+                    Close(true);
+            }
         }
     }
 
@@ -195,7 +225,7 @@ internal static class LobbySync
             finally
             {
                 if (this == _registration)
-                    Close(starting && _host);
+                    Close(starting && (_host || current == GameState.InitializingGame));
             }
         }
 
@@ -229,12 +259,14 @@ internal static class LobbySync
 
     public static void Close(bool starting = false)
     {
-        if (_messages == null)
+        if (_messages == null || (_loading && starting))
             return;
         bool listening = !_loading || _registration.Missing != null;
         if (!_loading)
         {
             _network.OnClientDisconnectCallback -= _registration.Disconnected;
+            if (!_host)
+                _game.CurrentGameState.OnValueChanged -= _registration.StateChanged;
             _dirty = false;
             PendingReplies.Clear();
             _sentSnapshot = null;
@@ -243,23 +275,32 @@ internal static class LobbySync
             Omitted = 0;
         }
         // 离厅清空界面，只为还没有清单的原连接保留接收。已报过的版本和缺项都冻结。
-        if (starting && Local.Length != 0 && _network.ConnectedClients.Count <= MaxMembers)
+        if (starting && _host && Local.Length != 0 && _network.ConnectedClients.Count <= MaxMembers)
             foreach (var pair in _network.ConnectedClients)
-                if (pair.Key != _localId && pair.Value != null && !Recipients.ContainsKey(pair.Key))
+                if (pair.Key != _localId && pair.Value != null && (!Recipients.TryGetValue(pair.Key, out var report) ||
+                    !ReferenceEquals(report.Client, pair.Value)))
+                {
+                    Recipients.Remove(pair.Key);
                     (_registration.Missing ??= new()).Add(pair.Key, pair.Value);
+                }
         if (listening && (!starting || _registration.Missing == null))
             _messages.UnregisterNamedMessageHandler(Channel);
         _loading = starting;
+        // 客机离厅立即撤销订阅和清单，只在本次过场保留连接身份，防止下一帧重复补报。
+        if (!_host || !starting)
+            Local = "";
         if (starting)
             return;
-        Local = "";
-        _game.CurrentGameState.OnValueChanged -= _registration.StateChanged;
         if (_host)
+        {
+            _game.CurrentGameState.OnValueChanged -= _registration.StateChanged;
             _network.OnServerStopped -= _registration.Stopped;
+        }
         _registration = null;
         _messages = null;
         _network = null;
         _game = null;
+        _localId = 0;
         _hostClient = null;
         _host = false;
         Recipients.Clear();

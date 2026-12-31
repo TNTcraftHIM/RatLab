@@ -176,6 +176,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 **练习自检。** 详见[专项参数与完成标记](../extensions/Practice/README.md#练习自检)。保留 `-ratlab-practice -ratlab-verify -noaudio` 与副屏设置。四组菜单检查分进程运行，各自要求日志中出现 `HUB CHECKS COMPLETE failures=0`，且无异常或 `CHECK FAIL`。
 
+- `-ratlab-hub-check -ratlab-hub-featured` 逐一打开「新玩法」的八个入口，检查 R 重练和 H 返回时的分类定位。两项新任务用 `-ratlab-hub-drunk-run`、`-ratlab-hub-vault-snack` 分别检查，完整参数见[练习自检](../extensions/Practice/README.md)。普通与节日两次都要比对原场景装饰的实际开启状态。
 - `-ratlab-hub-check -ratlab-hub-tour` 用中英文浏览 8 类、54 行、85 个场景选项。核对 40 行直达、14 行展开、逐级返回、菜单定位、随机放逐以及 [63 项常规练习](../extensions/Practice/PracticeTourChecks.cs)的鼠标和键盘重练。其余 20 项另查餐厅布局和开局任务，叼戒指回窝和密室偷吃单独检查。
 - `-ratlab-hub-check -ratlab-hub-lock-trap` 检查[笼门装夹](../extensions/Practice/PracticeLockTrapChecks.cs)。核对预览与安装位置、按 T 换人、提前松手、拆夹后开锁和直接开锁。进度到 25% 时只晕一次，醒来再试仍能开门。两条路线都应放出三只鼠，换课后笼门、读条和鼠夹数量复原。
 - `-ratlab-hub-check -ratlab-hub-maps` 检查[整张餐厅 17 项和餐厅通道 3 项](../extensions/Practice/PracticeMapChecks.cs)，共 19 种布局。核对换图、菜单定位、换角色和重开。电脑开局查答题扣星与桌烛揭晓，戒指开局查重练后首卡。双廊餐厅查两条通道和三张任务卡，切回四桌换位查恢复抽签。从配货间、后廊、开放厨房、失重厅和整厅异象五图分别回原图，查货架、通道、服务铃、水槽和桌椅复原。

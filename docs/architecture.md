@@ -395,7 +395,7 @@ flowchart BT
 
 ## 已采纳的决策
 
-**D01 · 基础接口和功能分开。** 人数与救援都由房主决定，合并在 QoL。Config 只提供界面，由 API 调度，功能模块各自保存配置。移出 Config 后没有面板或便签，房主的已有配置、API 大厅上报与进阶对局仍可工作。 [PluginPatches.Install](../src/RatLab.API/PluginPatches.cs) 先装补丁再登记入口。失败时禁用当前插件，撤回自己的补丁和已开始的登记。大厅只上报有效且已启用的实例。
+**D01 · 基础接口和功能分开。** 人数与救援都由房主决定，合并在 QoL。Config 只提供界面，由 API 调度，功能模块各自保存配置。移出 Config 后没有面板或便签，房主的已有配置、API 大厅上报与进阶对局仍可工作。 无补丁的 Config 也要通过 `PluginPatches.Register` 核对 API 依赖，失效时不挂载界面。 [PluginPatches.Install](../src/RatLab.API/PluginPatches.cs) 先装补丁再登记入口。失败时禁用当前插件，撤回自己的补丁和已开始的登记。大厅只上报有效且已启用的实例。
 
 **D02 · 先核对版本，再启用房规。** 进入大厅自动上报。缺报不阻止原版开局。职业对抗和任务异化都受[同一开局检查](#职业与任务如何组合)约束。Advanced 会话或地图实际生效时，通过 [IOpeningRoster](api.md#锁定开局名单) 拒绝中途新增连接。登记在册但仍在加载的玩家可以继续入场。
 

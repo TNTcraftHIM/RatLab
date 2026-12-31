@@ -59,6 +59,9 @@ public sealed class LobbySyncTests : IDisposable
         LobbySync.Poll(Game);
     }
 
+    private static void Loading(GameManager game) =>
+        typeof(LobbySync).GetMethod("Loading", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, [game]);
+
     private uint Guest()
     {
         _net.IsHost = false;
@@ -483,6 +486,167 @@ public sealed class LobbySyncTests : IDisposable
         Assert.True(LobbySync.AllClientsReportModule(module, Version));
         _net.ConnectedClients[0] = new object();
         Assert.False(LobbySync.AllClientsReportModule(module, Version));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GuestMissingTheEntireLobbyReportsOnlyOncePerLoad(bool rpcFirst)
+    {
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        uint previous = 0;
+        for (int round = 1; round <= 2; round++)
+        {
+            Game.CurrentGameState.Value = GameState.InLobby;
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            if (rpcFirst)
+                Loading(Game);
+            else
+                Poll(round);
+            Assert.Equal(round, Bus.Sent.Count);
+            var packet = Bus.Sent[^1];
+            uint token = BitConverter.ToUInt32(packet.Bytes, 1);
+            Assert.NotEqual(0u, token);
+            Assert.NotEqual(previous, token);
+            previous = token;
+            Assert.Equal(TestProtocol.Lobby, packet.Channel);
+            Assert.Equal(Packet(1, token, Local), packet.Bytes);
+            Loading(Game);
+            Poll(round + 10);
+            Poll(round + 90);
+            Assert.Empty(LobbySync.Local);
+            Assert.False(Bus.Registered(TestProtocol.Lobby));
+            Assert.Equal(0, _net.DisconnectSubscribers);
+            Assert.Equal(0, Game.CurrentGameState.Subscribers);
+            Game.CurrentGameState.Value = GameState.InGame;
+            Poll(round + 100);
+            Assert.Equal(round, Bus.Sent.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGuestWhoseFirstLoadRpcPrecedesStateSyncDoesNotSendTwice(bool viaLobby)
+    {
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Loading(Game);
+        var report = Assert.Single(Bus.Sent);
+        Assert.Equal(Packet(1, BitConverter.ToUInt32(report.Bytes, 1), Local), report.Bytes);
+        Poll(3);
+        if (viaLobby)
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+        Game.CurrentGameState.Value = GameState.InGame;
+        Poll(10);
+        Assert.Single(Bus.Sent);
+        Assert.Empty(LobbySync.Local);
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HostMissingTheLobbyFreezesConnectionsBeforeItsFirstFrame(bool rpcFirst)
+    {
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        if (rpcFirst)
+            Loading(Game);
+        else
+            Poll(0);
+        Assert.True(Bus.Registered(TestProtocol.Lobby));
+        Assert.Equal(1, Game.CurrentGameState.Subscribers);
+        Assert.Equal(0, _net.DisconnectSubscribers);
+        ExpectIssue(7, null, null);
+        Loading(Game);
+        Poll(1);
+        Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);
+        Assert.Null(LobbySync.ModuleIssue("ratlab.advanced", Version, Version));
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(LobbySync.Reports);
+        Game.CurrentGameState.Value = GameState.InGame;
+        LobbySync.FinishLoading();
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Assert.Equal(0, Game.CurrentGameState.Subscribers);
+        Assert.Empty(LobbySync.Local);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LoadingRpcDoesNotRetryAnAlreadyConfirmedGuest(bool rpcFirst)
+    {
+        uint token = Guest();
+        Bus.Inject(0, Packet(2, token, $"0\t{Api}\n7\t{Local}\n\nconfirmed"), TestProtocol.Lobby);
+        if (rpcFirst)
+            Loading(Game);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Loading(Game);
+        Poll(90);
+        Assert.Single(Bus.Sent);
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+    }
+
+    [Fact]
+    public void TheNextHostLoadDoesNotReuseThePriorRoundsRoster()
+    {
+        for (int round = 1; round <= 2; round++)
+        {
+            Game.CurrentGameState.Value = GameState.InLobby;
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            Loading(Game);
+            ExpectIssue(7, null, null);
+            Bus.Inject(7, Packet(1, (uint)round, Local), TestProtocol.Lobby);
+            Assert.Null(LobbySync.ModuleIssue("ratlab.advanced", Version, Version));
+            Game.CurrentGameState.Value = GameState.InGame;
+            LobbySync.FinishLoading();
+            Assert.False(Bus.Registered(TestProtocol.Lobby));
+            Assert.Equal(0, Game.CurrentGameState.Subscribers);
+        }
+    }
+
+    [Fact]
+    public void AReusedIdBeforeLoadingCanReportButCannotInheritItsPredecessor()
+    {
+        Poll(0);
+        var old = _net.ConnectedClients[7];
+        var report = Packet(1, 1, Local);
+        Bus.Inject(7, report, TestProtocol.Lobby);
+        _net.ConnectedClients[7] = new object();
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        ExpectIssue(7, null, null);
+        var replacement = _net.ConnectedClients[7];
+        _net.ConnectedClients[7] = old;
+        Bus.Inject(7, report, TestProtocol.Lobby);
+        ExpectIssue(7, null, null);
+        _net.ConnectedClients[7] = replacement;
+        Bus.Inject(7, report, TestProtocol.Lobby);
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
+    }
+
+    [Fact]
+    public void AStaleOrDisconnectedLoadCannotReopenThePreviousGuest()
+    {
+        Guest();
+        var old = Game;
+        _net.Disconnect(7);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Loading(old);
+        Poll(1);
+        Assert.Single(Bus.Sent);
+        ExpectIssue(0, null, null);
+        _net.IsConnectedClient = true;
+        _net.LocalClientId = 12;
+        GameManager.instance = new GameManager();
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Loading(old);
+        Assert.Single(Bus.Sent);
+        Loading(Game);
+        Assert.Equal(2, Bus.Sent.Count);
+        Loading(old);
+        Poll(2);
+        Assert.Equal(2, Bus.Sent.Count);
     }
 
     [Theory]
