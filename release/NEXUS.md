@@ -46,7 +46,7 @@ Rat Lab compares versions by itself at the start. If a player has no mod or a di
 
 Default controls are **F** for rat abilities, **Left Shift** for chef abilities and **E** to interact. Follow the on-screen prompts if you change the bindings. **F8** opens the rules only in the lobby.
 
-To change the route, open **Maps & Rooms → Map source → Original restaurant**. Set **Restaurant layout** to **Random overhaul** for an equal chance of **Open kitchen** or **Gravity hall**, or to **Pick a map**. For the original map, set both **Restaurant layout** and **Dining divider** to **Original layout**.
+To change the route, open **Maps & Rooms → Map source → Original restaurant**. Set **Restaurant layout** to **Random overhaul** for an equal chance of **Open Kitchen** or **Gravity Hall**, or to **Pick a map**. For the original map, set both **Restaurant layout** and **Dining divider** to **Original layout**.
 
 ## Your own maps
 

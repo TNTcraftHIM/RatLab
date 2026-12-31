@@ -160,15 +160,15 @@ Adding a room or divider leaves the bell in place. **Task variants → Shuffle g
 
 Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
-- **Random overhaul** (11) draws only **Open kitchen** and **Gravity hall**, each with a **50%** chance. You can draw the same one twice.
+- **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
 - **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15 and 18–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
 **Rooms 18–22 are in the v56 source only.** They have yet to be packaged or tested in multiplayer.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
-| 16 | **Open kitchen** | Arches open to the north and east. Slip under the prep island. The bell is behind the screen on its west side. With **Shuffle goal sites** on, press **Tab** to check its location. The south alley connects storage to the restroom. |
-| 17 | **Gravity hall** | Tables and chairs hang upside down above the dining room. Climb the east ramp and jump across floating tables and crates. As chef, circle the overturned tables to intercept the rat. |
+| 16 | **Open Kitchen** | Arches open to the north and east. Slip under the prep island. The bell is behind the screen on its west side. With **Shuffle goal sites** on, press **Tab** to check its location. The south alley connects storage to the restroom. |
+| 17 | **Gravity Hall** | Tables and chairs hang upside down above the dining room. Climb the east ramp and jump across floating tables and crates. As chef, circle the overturned tables to intercept the rat. |
 | 14 | **Three-door packing room** | Hold **Tab** to find **Packing room**. Enter through the south door of the office. On the east wall, the north door leads to the kitchen and the south door to storage. Rats can slip under the shelves. The chef has to go around. |
 | 15 | **Glasswash passage** | The east door of storage leads through the passage to the restroom entrance. The north office door leads to the dining room bookcase. The west vent stays open. The chef starts just inside the east kitchen door. |
 | 7 | **Swap office and storage** | The two back rooms trade places along with their furniture and task sites. The computer stays in the office. After a language change, both fixed signs update to match the swapped rooms. |
