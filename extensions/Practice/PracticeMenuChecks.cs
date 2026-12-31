@@ -35,7 +35,7 @@ internal static partial class RoomChecks
     {
         if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             return;
-        if (name is "en" or "en-page2" or "en-restaurant" or "en-restaurant-2")
+        if (name is "en" or "en-page2" or "en-restaurant" or "en-restaurant-2" or "en-variants")
             Snapshot("hub-" + name, width: 1280, height: 720);
         else
             Snapshot("hub-" + name);
@@ -260,6 +260,8 @@ internal static partial class RoomChecks
             {
                 var entry = parent < 0 ? PracticeCatalog.At(group, index) : PracticeCatalog.At(group, parent, index);
                 shown &= HubRecordLesson(ids, entry);
+                if (entry.ReorderChoice >= ReorderLab.OpenKitchen)
+                    shown &= entry.MenuTitle == HubMapTitle(entry.Id);
                 shown &= HubRow(target, entry.MenuTitle, entry.Goal);
             }
         }
@@ -307,6 +309,9 @@ internal static partial class RoomChecks
             rows += count;
             bool restaurant = PracticeCatalog.GroupTitle(group) == PracticeCatalog.Copy["group.restaurant"];
             bool shown = count > 0 && HubRow("Group" + group, PracticeCatalog.GroupTitle(group), count: count.ToString());
+            if (restaurant)
+                shown &= group == 5 && count == 10 &&
+                    Enumerable.Range(0, count).Sum(row => PracticeCatalog.OptionCount(group, row)) == 17;
             for (int first = 0; first < count; first += PracticeHub.PageSize)
             {
                 if (first > 0)
@@ -324,6 +329,14 @@ internal static partial class RoomChecks
                     yield return HubRayClick(HubSlot(row));
                     shown &= options <= PracticeHub.PageSize && HubPage(group, row, 0, options, copy, ids) &&
                         !HubButton("Next") && !HubButton("Previous");
+                    if (restaurant && row == 9)
+                    {
+                        shown &= first == PracticeHub.PageSize && options == HubVariants.Length &&
+                            PracticeCatalog.RowTitle(group, row) == PracticeCatalog.Copy["row.variants"] &&
+                            Enumerable.Range(0, options).Select(i => PracticeCatalog.At(group, row, i).Id)
+                                .SequenceEqual(HubVariants);
+                        HubSnapshot(preview + "-variants");
+                    }
                     yield return HubRayClick("Back");
                     shown &= HubCursor(group, -1, row) && HubCaption("Start", copy["start"]) &&
                         Round.Id == round && current.IsCurrent &&
@@ -334,7 +347,7 @@ internal static partial class RoomChecks
         }
         Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one " +
             $"({rows - expanded} direct, {expanded} expandable)", HubCatalogMatches(ids) &&
-            PracticeCatalog.GroupCount == 8 && rows == 51 && expanded == 13 && ids.Count == lessons &&
+            PracticeCatalog.GroupCount == 8 && rows == 52 && expanded == 14 && lessons == 83 && ids.Count == lessons &&
             current.IsCurrent && HubPaused && Round.Id == round && TextTable.Language == language);
         yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }

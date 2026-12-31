@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
@@ -33,8 +34,6 @@ internal static class NativeMirrorHall
 
     // 围绕 CageSpawn (2) (8.03, 0, 4.154) 的对称十字锚点。
     internal static readonly Vector2 MovedTable6 = new(8.03f, 7.25f);
-    internal static readonly Vector2 MovedChair2 = new(8.845f, 7.410f);
-    internal static readonly Vector2 MovedChair9 = new(8.831f, 6.613f);
     internal static readonly Vector2 MovedTable2p2 = new(5.35f, 4.15f);
     internal static readonly Vector2 MovedTable2p3 = new(10.71f, 4.15f);
     internal static readonly Vector2 MovedTable2p4 = new(8.03f, 0.65f);
@@ -221,7 +220,7 @@ internal static class NativeMirrorHall
             CeilingY = MeasureCeilingY();
 
             MirroredPropCount = BuildMirroredCeiling(roots, _root.transform);
-            BuildMirrorVolume(scene, _root.transform);
+            BuildMirrorVolume(_root.transform);
             SplitLightCount = BuildSplitLights(roots, _root.transform);
 
             _root.SetActive(true);
@@ -361,18 +360,18 @@ internal static class NativeMirrorHall
             .Where(t => t && t.gameObject.activeInHierarchy)
             .ToArray();
 
-        bool TryRegister(Transform copy, float requiredMinY)
+        float? TryRegister(Transform copy, float requiredMinY)
         {
             var bounds = MeasureMeshBounds(copy);
             if (bounds.size.y <= 0.001f || bounds.min.y < requiredMinY)
             {
                 copy.gameObject.SetActive(false);
                 Object.Destroy(copy.gameObject);
-                return false;
+                return null;
             }
             minY = Mathf.Min(minY, bounds.min.y);
             count++;
-            return true;
+            return bounds.min.y;
         }
 
         // 1. 先镜像全部餐厅活跃餐桌（圆桌与长桌），建立桌面反照锚点表供餐盘、烛台、菜单倒挂贴合。
@@ -400,8 +399,8 @@ internal static class NativeMirrorHall
                 layFlat: false, yScaleMul: 1f, allowMaxY: float.MaxValue);
             if (!copy)
                 return;
-            if (TryRegister(copy, MinHeadroomY))
-                mirroredTables.Add(new MirroredTableRecord(liveBounds, MeasureMeshBounds(copy).min.y));
+            if (TryRegister(copy, MinHeadroomY) is float bottom)
+                mirroredTables.Add(new MirroredTableRecord(liveBounds, bottom));
         }
 
         foreach (var t in allTransforms)
@@ -535,8 +534,9 @@ internal static class NativeMirrorHall
         // 7. 2 盏倒悬无光源吊灯剪影：仅克隆 lampje / Circle.010 / Sphere.019 / Sphere 静态子网格。
         var lamp7 = FindRoot("Lamp (7)");
         var lamp19 = FindRoot("Lamp (19)");
-        var chandelierDonorA = HasChandelierMeshes(lamp7) ? lamp7 : HasChandelierMeshes(lamp19) ? lamp19 : null;
-        var chandelierDonorB = HasChandelierMeshes(lamp19) ? lamp19 : HasChandelierMeshes(lamp7) ? lamp7 : null;
+        bool has7 = HasChandelierMeshes(lamp7), has19 = HasChandelierMeshes(lamp19);
+        var chandelierDonorA = has7 ? lamp7 : has19 ? lamp19 : null;
+        var chandelierDonorB = has19 ? lamp19 : has7 ? lamp7 : null;
 
         if (chandelierDonorA && !HitsExclusion(ChandelierSouthXZ, exclusions))
         {
@@ -921,37 +921,9 @@ internal static class NativeMirrorHall
                 }
     }
 
-    private static Bounds MeasureMeshBounds(Transform root)
-    {
-        bool initialized = false;
-        var result = default(Bounds);
-        foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
-        {
-            if (!mf || !mf.sharedMesh)
-                continue;
-            EncapsulateMesh(mf.transform, mf.sharedMesh, ref initialized, ref result);
-        }
-        return result;
-    }
-
-    private static void BuildMirrorVolume(Scene scene, Transform parent)
+    private static void BuildMirrorVolume(Transform parent)
     {
         CleanupMirrorVolume();
-        bool hasStockVolume = false;
-        foreach (var go in scene.GetRootGameObjects())
-        {
-            if (!go || go.name != "HDRPSettings")
-                continue;
-            var skyFog = go.transform.Find("Sky and Fog Global Volume");
-            if (skyFog && skyFog.GetComponent<Volume>())
-            {
-                hasStockVolume = true;
-                break;
-            }
-        }
-        if (!hasStockVolume)
-            Debug.LogWarning("[RatLab.Rooms] MirrorHall: HDRPSettings/Sky and Fog Global Volume not found; spawning standalone mirror Volume.");
-
         var volumeGo = new GameObject(VolumeObjectName);
         volumeGo.hideFlags = HideFlags.DontSave;
         volumeGo.transform.SetParent(parent, false);

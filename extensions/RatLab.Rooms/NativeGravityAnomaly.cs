@@ -769,7 +769,7 @@ internal static class NativeGravityAnomaly
         return donor.GetComponentsInChildren<MeshFilter>(true).Any(mf => mf && mf.sharedMesh);
     }
 
-    private static Transform CloneVisualOnly(Transform source, Transform parent)
+    internal static Transform CloneVisualOnly(Transform source, Transform parent)
     {
         var copy = new GameObject($"RatLab · {source.name}").transform;
         copy.SetParent(parent, false);
