@@ -268,7 +268,6 @@ internal static partial class Scenarios
             new(nameof(Job.Glider), nameof(Tuning.GlideSpeed), "skill.glide-speed", 25, 0, 100),
             new(nameof(Job.Glider), nameof(Tuning.GlideSprint), "skill.glide-sprint", 45, 0, 100),
             new(nameof(Job.Glider), nameof(Tuning.WallCost), "skill.kick-cost", 25, 10, 60),
-            new(nameof(Job.Wildcard), nameof(Tuning.RotationSeconds), "skill.rotation", 30, 10, 90),
             new(nameof(Job.Medium), nameof(Tuning.Spirit), "skill.spirit", 16, 4, 30),
             new(nameof(Job.Medium), nameof(Tuning.SpiritRest), "skill.spirit-rest", 0, 0, 60),
             new(nameof(Job.Medium), nameof(Tuning.SpiritRecharge), "skill.spirit-refill", 3, 1, 20),

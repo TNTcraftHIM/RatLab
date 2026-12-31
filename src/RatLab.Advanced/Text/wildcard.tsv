@@ -1,0 +1,5 @@
+key	Chinese (Simplified)	English
+wildcard	百变鼠	Wildcard
+wildcard.use	每 {rotation} 秒换一次技能，可能轮空。每个技能保留自己的冷却和储备	Your skill changes every {rotation}s, sometimes to none. Each keeps its own cooldown and charge.
+wildcard.note	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
+wildcard.rotation	换招间隔（秒）	Rotation interval (seconds)
