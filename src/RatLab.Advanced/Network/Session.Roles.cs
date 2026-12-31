@@ -119,7 +119,7 @@ internal static partial class Session
                 size += sizeof(ulong) + sizeof(int) + role.Values.Length * sizeof(int);
             using (var packet = Packet(Message.Numbers, size))
             {
-                // 还没搬的自带职业从 Tuning 读数值，全搬完就删掉。
+                // 共享的厨师通用参数放在 Tuning，随后是各登记职业自己的数值。
                 packet.WriteValueSafe(in Tuning.Current);
                 foreach (var role in roles)
                 {
@@ -148,13 +148,7 @@ internal static partial class Session
         }
     }
 
-    // 下面这一段是还没搬的自带职业的适配。按键改成和别人一样的请求，到了房主那边再转给原来的入口。
-    // 搬完的职业还用着旧枚举里的编号，所以搬一个就要删掉它在 OnPress 里的那一支和对应的 Request 方法，按键才会到 Inbox。
-    private static void OnPress(ulong sender, in RolePress press)
-    {
-        ulong target = press.TargetPlusOne - 1;
-        Inbox?.OnPress(sender, press);
-    }
+    private static void OnPress(ulong sender, in RolePress press) => Inbox?.OnPress(sender, press);
 
     private static List<RoleValues> ReadNumbers(FastBufferReader reader)
     {

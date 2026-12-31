@@ -15,7 +15,6 @@ public class AbilityTests
         Assert.True(timer.TryEscape(1, 2, 45f, Escape));
         Assert.Equal(1, escapes);
         Assert.Equal(45f, timer.EscapeWait(1, 2));
-        Assert.Equal(0f, timer.Wait(Job.Magician, 1, 2));
         Assert.False(timer.TryEscape(1, 46.99, 45f, Escape));
         Assert.Equal(1, escapes);
         Assert.True(timer.TryEscape(1, 47, 35f, Escape));
@@ -23,22 +22,6 @@ public class AbilityTests
         Assert.Equal(35f, timer.EscapeWait(1, 47));
         Assert.False(timer.TryEscape(1, 81.99, 35f, () => true));
         Assert.True(timer.TryEscape(1, 82, 35f, () => true));
-    }
-
-    [Theory]
-    [InlineData((int)Job.Tarot, 30)]
-    [InlineData((int)Job.Shaman, 90)]
-    public void EveryInstantSkillIsReusableAsSoonAsItsCooldownEnds(int number, int seconds)
-    {
-        var job = (Job)number;
-        var timers = new Cooldowns();
-        for (int i = 0; i < 20; i++)
-        {
-            double now = i * seconds;
-            Assert.True(timers.TryUse(job, 1, 11, now, () => true));
-            Assert.Equal((float)seconds, timers.Wait(job, 1, now));
-            Assert.False(timers.TryUse(job, 1, 11, now + seconds - .01, () => true));
-        }
     }
 
     [Fact]
@@ -58,18 +41,6 @@ public class AbilityTests
         Assert.True(timers.TryEscape(9, 20, 45f, () => true));
         Assert.Equal(25f, timers.EscapeWait(8, 20));
         Assert.True(timers.TryEscape(8, 45, 45f, () => true));
-    }
-
-    [Fact]
-    public void StormCooldownIsPersonalEvenInAnUnfilteredFixture()
-    {
-        var timers = new Cooldowns();
-        Assert.True(timers.TryUse(Job.Shaman, 8, 18, 0, () => true));
-        Assert.Equal(80, timers.Wait(Job.Shaman, 8, 10));
-        Assert.Equal(0, timers.Wait(Job.Shaman, 9, 10));
-        Assert.True(timers.TryUse(Job.Shaman, 9, 19, 0, () => true));
-        Assert.False(timers.TryUse(Job.Shaman, 9, 19, 89.99, () => true));
-        Assert.True(timers.TryUse(Job.Shaman, 9, 19, 90, () => true));
     }
 
     [Fact]

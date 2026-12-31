@@ -117,7 +117,7 @@ public class PartyBudgetTests
         using var reader = new StreamReader(source);
         Assert.NotNull(reader.ReadLine());
         // 这份历史样本按 v25 的 12 秒等待与当时提出的 8 秒等待比较。
-        var defaults = Tuning.Defaults with { ScoutRest = 12 };
+        const int scout = 4, scoutRest = 12, scoutRecharge = 6, huntSeconds = 20, huntPressure = 15;
         static bool HistoricalRole(Job job) => job is
             Job.Trickster or Job.Fighter or Job.Puppeteer or
             Job.Scout or Job.Glider or Job.Wildcard or
@@ -134,14 +134,14 @@ public class PartyBudgetTests
             int repeats = rats - defaultRoles.Count(j => !JobDraw.CanRepeat(j));
             int types = defaultRoles.Count(JobDraw.CanRepeat);
             int first = repeats / types, last = (repeats + types - 1) / types;
-            double coverage = 100d * last * defaults.Scout;
-            int period = defaults.Scout + defaults.ScoutRest + defaults.Scout * defaults.ScoutRecharge;
+            double coverage = 100d * last * scout;
+            int period = scout + scoutRest + scout * scoutRecharge;
             int threshold = Enumerable.Range(1, rats).First(i => Rescue.Duration(4f, rats, i) < 4f);
-            double extra = defaults.HuntSeconds * HuntRules.Pressure(HuntRules.MaxTier, defaults.HuntPressure) / 100d;
+            double extra = huntSeconds * HuntRules.Pressure(HuntRules.MaxTier, huntPressure) / 100d;
             Assert.Equal(new double[]
             {
                 total, rats, rats - 3, Math.Round(300d / rats, 1), Math.Round(600d / rats, 1), repeats,
-                first, last, Math.Round(coverage / period, 1), Math.Round(coverage / (period - defaults.ScoutRest + 8), 1),
+                first, last, Math.Round(coverage / period, 1), Math.Round(coverage / (period - scoutRest + 8), 1),
                 threshold, HuntRules.MaxTier, extra, Math.Round(extra * (rats - HuntRules.MaxTier) / 120d, 3)
             }, cells);
             for (int draw = 0; draw < 256; draw++)

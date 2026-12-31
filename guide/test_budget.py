@@ -440,7 +440,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_role_numbers_match_the_design_tables(self):
         design = (budget.HERE.parent / "docs/design.md").read_text(encoding="utf-8")
-        for role in {*budget.own_roles(), *budget.UNPORTED}:
+        for role in budget.own_roles():
             name = self.by_id[role]["name"]
             rows = re.findall(rf"^\| {name} \| [^|]+ \| \D*([\d.]+)[^|]*\| \D*([\d.]+)～([\d.]+)", design, re.M)
             with self.subTest(role=role):

@@ -225,7 +225,7 @@ public class FlightTests
         void Fly(float direction, bool sprint)
         {
             float acceleration = sprint ? .42f : .30f;
-            float extra = Flight.GlideStep(acceleration, sprint, dt, Tuning.Defaults.GlideSpeed, Tuning.Defaults.GlideSprint);
+            float extra = Flight.GlideStep(acceleration, sprint, dt, 25, 45);
             step = System.Math.Clamp(step + direction * (acceleration * dt + extra), -1f, 1f) * .8f;
         }
         for (int i = 0; i < 100; i++)
@@ -246,15 +246,11 @@ public class FlightTests
     [Fact]
     public void GlideBonusesCanBeDisabledIndependentlyAndOnlyAffectTheCurrentStep()
     {
-        var tuning = Tuning.Defaults;
-        tuning.GlideSpeed = 0;
-        Assert.Equal(0f, Flight.GlideStep(.3f, false, .02f, tuning.GlideSpeed, tuning.GlideSprint));
-        Assert.Equal(.42f * .45f * .02f, Flight.GlideStep(.42f, true, .02f, tuning.GlideSpeed, tuning.GlideSprint), 6);
-        tuning.GlideSprint = 0;
-        Assert.Equal(0f, Flight.GlideStep(.42f, true, .02f, tuning.GlideSpeed, tuning.GlideSprint));
-        tuning.GlideSpeed = 50;
-        Assert.Equal(.003f, Flight.GlideStep(.3f, false, .02f, tuning.GlideSpeed, tuning.GlideSprint), 6);
-        Assert.Equal(.0042f, Flight.GlideStep(.42f, true, .02f, tuning.GlideSpeed, tuning.GlideSprint), 6);
+        Assert.Equal(0f, Flight.GlideStep(.3f, false, .02f, 0, 45));
+        Assert.Equal(.42f * .45f * .02f, Flight.GlideStep(.42f, true, .02f, 0, 45), 6);
+        Assert.Equal(0f, Flight.GlideStep(.42f, true, .02f, 0, 0));
+        Assert.Equal(.003f, Flight.GlideStep(.3f, false, .02f, 50, 0), 6);
+        Assert.Equal(.0042f, Flight.GlideStep(.42f, true, .02f, 50, 0), 6);
     }
 
     [Fact]

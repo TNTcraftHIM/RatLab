@@ -366,14 +366,12 @@ namespace RatLab.Advanced
                 (_deck != null && _wildcard == id && now >= _rotationAt) ||
                 Puppet.IsActor(rat) || Puppet.IsPropActor(rat))
                 return false;
-            if (RoleRuntime.Of(job) is { } role)
-            {
-                bool changed = RoleRuntime.RestorePracticeSkill(id, role, apply);
-                if (job == Job.Fighter)
-                    changed |= _cooldowns.RestorePracticeEscape(id, now, apply);
-                return changed;
-            }
-            return _cooldowns.RestorePracticeSkill(job, id, rat.NetworkObjectId, now, apply);
+            if (RoleRuntime.Of(job) is not { } role)
+                return false;
+            bool changed = RoleRuntime.RestorePracticeSkill(id, role, apply);
+            if (job == Job.Fighter)
+                changed |= _cooldowns.RestorePracticeEscape(id, now, apply);
+            return changed;
         }
     }
 
@@ -432,9 +430,6 @@ namespace RatLab.Advanced
 
     internal sealed partial class Cooldowns
     {
-        internal bool RestorePracticeSkill(Job job, ulong id, ulong actor, double now, bool apply) =>
-            Wait(job, id, now) > 0 && (!apply || _last.Remove((id, job)));
-
         internal bool RestorePracticeEscape(ulong id, double now, bool apply) =>
             EscapeWait(id, now) > 0 && (!apply || _escapeReady.Remove(id));
     }

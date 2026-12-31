@@ -128,7 +128,7 @@ internal static partial class Scenarios
             sent = Bus.Sent.Count;
             Bus.Inject(Chef.OwnerClientId, DuelPacket(0, style: ChefStyle.Exile));
             var lit = Effects(sent, EffectKind.ExileRing);
-            double until = Net.ServerTime.Time + Tuning.Defaults.ExileStayTenths / 10d;
+            double until = Net.ServerTime.Time + Skill("exile.stay").DefaultValue / 10d;
             Require(lit.Select(m => m.Id).OrderBy(id => id).SequenceEqual(Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId).OrderBy(id => id)) &&
                 lit.All(m => m.Cast.Actor == Chef.NetworkObjectId && m.Cast.Yaw == ExileRingSignal.Lit && m.Cast.Start == until) &&
                 Last(Chef).Exile.Empty && Last(Chef).Wait == cooldown, "an empty ring lights up for everyone and starts the cooldown at once");
@@ -146,9 +146,9 @@ internal static partial class Scenarios
         Bus.Inject(Chef.OwnerClientId, DuelPacket(0, style: ChefStyle.Exile));
         Require(Bus.Sent.Count == before && Last(Chef).Wait == 0, "no surface in range costs nothing");
 
-        // A ring is ExileRingTenths rat widths across and one touched edge is enough, so a rat reaches it from 1.5 widths away.
+        // A ring is exile.ring rat widths across and one touched edge is enough, so a rat reaches it from 1.5 widths away.
         const float body = .1f;
-        float reach = (Tuning.Defaults.ExileRingTenths / 10f + 1) * body;
+        float reach = (Skill("exile.ring").DefaultValue / 10f + 1) * body;
         var spot = Drop(out int sent);
         var witness = Effects(sent, EffectKind.ExileRing).Single(m => m.Id == Fighter.OwnerClientId).Bytes;
         var opening = Snapshot(Fighter);
@@ -202,13 +202,14 @@ internal static partial class Scenarios
 
         Open();
         spot = Drop(out sent);
-        Tick(Time.time + Tuning.Defaults.ExileStayTenths / 10f);
+        float stay = Skill("exile.stay").DefaultValue / 10f;
+        Tick(Time.time + stay);
         Runner.CharacterController.transform.position = spot;
         Physics60();
         Physics60();
         var empty = Effects(sent, EffectKind.ExileRing).Where(m => m.Cast.Yaw != ExileRingSignal.Lit).ToArray();
         Require(empty.Length == 1 && empty[0].Id == Chef.OwnerClientId && empty[0].Cast.Yaw == ExileRingSignal.Empty && Last(Chef).Exile.Empty &&
-            Last(Chef).Wait == (cooldown - Tuning.Defaults.ExileStayTenths / 10f) / 2,
+            Last(Chef).Wait == (cooldown - stay) / 2,
             "a ring nobody touched in time tells only the chef and halves the remaining cooldown once");
 
         // Nearest first, but never the same seat twice in a row while another rat is free.

@@ -13,7 +13,6 @@ internal static class Words
         name => name.ToLowerInvariant() + ".name");
     private static readonly string[] Jobs = Keys(typeof(Job), "job.");
     private static readonly string[] Styles = Keys(typeof(ChefStyle), "style.");
-    private static readonly string[] ChefNotes = Keys(typeof(ChefStyle), "chef.");
 
     private static string[] Keys(Type type, string prefix) =>
         Array.ConvertAll(Enum.GetNames(type), name => prefix + name.ToLowerInvariant());
@@ -22,7 +21,6 @@ internal static class Words
     // 登记过的职业从登记时排的号起，不在枚举里，用它自己的编号当键。
     internal static string JobKey(Job job) => (int)job < Jobs.Length ? Jobs[(int)job] : RoleRuntime.Of(job).Id;
     internal static string StyleKey(ChefStyle style) => (int)style < Styles.Length ? Styles[(int)style] : RoleRuntime.Of(style).Id;
-    internal static string ChefNoteKey(ChefStyle style) => ChefNotes[(int)style];
     internal static string JobName(Job job) => RoleName(RoleRuntime.Of(job)) ?? Names[JobKey(job)];
     internal static string StyleName(ChefStyle style) => RoleName(RoleRuntime.Of(style)) ?? Names[StyleKey(style)];
     private static string RoleName(Role role) => role?.Words[role.Name];

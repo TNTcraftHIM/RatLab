@@ -146,71 +146,22 @@ public class RosterTests
     {
         string[] fields =
         {
-            nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
-            nameof(Tuning.SixDecoyTenths),
-            nameof(Tuning.FighterCd), nameof(Tuning.Stamina), nameof(Tuning.FighterTugs), nameof(Tuning.FighterStunTenths), nameof(Tuning.GlideCost),
-            nameof(Tuning.GlideDescentTenths), nameof(Tuning.Scout), nameof(Tuning.ScoutRest), nameof(Tuning.ScoutRecharge),
-            nameof(Tuning.Spirit), nameof(Tuning.SpiritRest), nameof(Tuning.SpiritRecharge), nameof(Tuning.ThunderCd),
-            nameof(Tuning.SwapCd), nameof(Tuning.SwapCost), nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd),
-            nameof(Tuning.ChefLargeCd), nameof(Tuning.Scarecrow),
-            nameof(Tuning.WarningTenths), nameof(Tuning.EchoTenths), nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd),
-            nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths),
-            nameof(Tuning.WallCost), nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint),
-            nameof(Tuning.PuppetCost), nameof(Tuning.PuppetDrainTenths), nameof(Tuning.PuppetCd),
-            nameof(Tuning.HuntSeconds), nameof(Tuning.HuntSpeed), nameof(Tuning.HuntPressure),
-            nameof(Tuning.CloakCd), nameof(Tuning.CloakEnterTenths), nameof(Tuning.CloakExitTenths),
-            nameof(Tuning.CloakSlow), nameof(Tuning.CloakSpeed), nameof(Tuning.DuelSeconds),
-            nameof(Tuning.DuelShots), nameof(Tuning.DuelStunTenths), nameof(Tuning.ExileSeconds),
-            nameof(Tuning.ExileMissCost), nameof(Tuning.WispOpacity),
-            nameof(Tuning.MoleSwapTenths), nameof(Tuning.MoleFood), nameof(Tuning.MoleBoost),
-            nameof(Tuning.ListenScanTenths), nameof(Tuning.ListenFollow), nameof(Tuning.ListenCastTenths),
-            nameof(Tuning.ListenRootTenths), nameof(Tuning.ListenExtraCd), nameof(Tuning.HuntIntervalTenths),
-            nameof(Tuning.HuntMarkerTenths), nameof(Tuning.PatrolSpeedTenths), nameof(Tuning.PatrolChaseTenths),
-            nameof(Tuning.GunRecallCd), nameof(Tuning.TarotCooldown), nameof(Tuning.GambleRange),
-            nameof(Tuning.GambleSeconds), nameof(Tuning.GambleCooldown), nameof(Tuning.ExileRingTenths),
-            nameof(Tuning.ExileStayTenths)
+            nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd), nameof(Tuning.ChefLargeCd),
+            nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd), nameof(Tuning.CageCd)
         };
+        Assert.Equal(6, Marshal.SizeOf<Tuning>());
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
-        Assert.Equal(8, Tuning.Defaults.FighterTugs);
-        Assert.Equal(2, SkillRanges.FighterTugs.Min);
-        Assert.Equal(30, SkillRanges.FighterTugs.Max);
-        Assert.Equal(2, SkillRanges.FighterTugs.Step);
-        Assert.Equal(10, Tuning.Defaults.FighterStunTenths);
-        Assert.Equal(5, SkillRanges.FighterStunTenths.Min);
-        Assert.Equal(20, SkillRanges.FighterStunTenths.Max);
-        Assert.Equal(5, SkillRanges.FighterStunTenths.Step);
-        Assert.Equal(6, Tuning.Defaults.ScoutRest);
-        Assert.Equal(6, Tuning.Defaults.ScoutRecharge);
-        Assert.Equal(0, Tuning.Defaults.SpiritRest);
-        Assert.Equal(3, Tuning.Defaults.SpiritRecharge);
-        Assert.Equal(30, Tuning.Defaults.MoleSwapTenths);
-        Assert.Equal(10, SkillRanges.MoleSwapTenths.Min);
-        Assert.Equal(100, SkillRanges.MoleSwapTenths.Max);
-        Assert.Equal(90, Tuning.Defaults.GunRecallCd);
-        Assert.Equal(30, SkillRanges.GunRecallCd.Min);
-        Assert.Equal(180, SkillRanges.GunRecallCd.Max);
+        Assert.Equal(30, Tuning.Defaults.ChefCd);
+        Assert.Equal(26, Tuning.Defaults.ChefMidCd);
+        Assert.Equal(22, Tuning.Defaults.ChefLargeCd);
+        Assert.Equal(5, Tuning.Defaults.BreathSeconds);
+        Assert.Equal(20, Tuning.Defaults.BreathCd);
+        Assert.Equal(60, Tuning.Defaults.CageCd);
         for (int i = 0; i < fields.Length; i++)
         {
             Assert.Equal(typeof(byte), typeof(Tuning).GetField(fields[i])?.FieldType);
             Assert.Equal(i, Marshal.OffsetOf<Tuning>(fields[i]).ToInt32());
         }
-    }
-
-    [Fact]
-    public void GlidingUsesSeparateBaseAndSprintBonuses()
-    {
-        var tuning = Tuning.Defaults;
-        Assert.Equal(25, tuning.GlideSpeed);
-        Assert.Equal(45, tuning.GlideSprint);
-    }
-
-    [Fact]
-    public void PuppeteerDefaultsIncludeInitialCostExtraDrainAndCooldown()
-    {
-        var tuning = Tuning.Defaults;
-        Assert.Equal(5, tuning.PuppetCost);
-        Assert.Equal(10, tuning.PuppetDrainTenths);
-        Assert.Equal(20, tuning.PuppetCd);
     }
 
     [Fact]

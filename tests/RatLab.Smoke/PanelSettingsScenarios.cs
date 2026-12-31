@@ -234,14 +234,9 @@ internal static partial class Scenarios
     {
         internal readonly string Page, Key, Caption;
         internal readonly int Initial, Min, Max, Scale;
-        internal bool HostOnly => Key == "WatchTenths";
-        internal ConfigEntry<int> Entry => HostOnly ? HostTimer(Key) : Skill(Key);
-        internal int Step => Key switch
-        {
-            nameof(Tuning.FighterTugs) => 2,
-            nameof(Tuning.ExileRingTenths) or nameof(Tuning.FighterStunTenths) => 5,
-            _ => 1
-        };
+        internal bool HostOnly => false;
+        internal ConfigEntry<int> Entry => Skill(Key);
+        internal int Step => 1;
         internal int Edited => Initial + (Initial == Max ? -Step : Step);
 
         internal Preset(string page, string key, string caption, int initial, int min, int max, int scale = 1)
@@ -256,101 +251,18 @@ internal static partial class Scenarios
         }
     }
 
-    private static readonly Preset[] AllPresets = SkillPresets();
-    // A ported role takes its sliders along to its own section. Its bytes in Tuning stay until every role has moved.
-    private static Preset[] Presets => AllPresets.Where(p => Registered(p.Page) == null).ToArray();
-    private static FieldInfo[] TuningSettings => typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public)
-        .Where(f => !AllPresets.Any(p => p.Key == f.Name && Registered(p.Page) != null)).ToArray();
+    private static readonly Preset[] Presets = SkillPresets();
+    private static FieldInfo[] TuningSettings => typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
 
-    private static Preset[] SkillPresets()
+    private static Preset[] SkillPresets() => new Preset[]
     {
-        var options = new List<Preset>
-        {
-            new(nameof(Job.Trickster), nameof(Tuning.TricksterCd), "skill.decoy-cd", 30, 5, 120),
-            new(nameof(Job.Trickster), nameof(Tuning.SixDecoyTenths), "skill.decoy", 30, 5, 100, 10),
-            new(nameof(Job.Trickster), nameof(Tuning.SixDecoyBoostSeconds), "skill.boost", 3, 1, 10),
-            new(nameof(Job.Trickster), nameof(Tuning.Acceleration), "skill.acceleration", 35, 5, 100),
-            new(nameof(Job.Fighter), nameof(Tuning.FighterCd), "skill.fighter-cd", 45, 5, 120),
-            new(nameof(Job.Fighter), nameof(Tuning.Stamina), "skill.stamina", 4, 1, 15),
-            new(nameof(Job.Fighter), nameof(Tuning.FighterTugs), "skill.escape", 8, 2, 30),
-            new(nameof(Job.Fighter), nameof(Tuning.FighterStunTenths), "skill.fighter-stun", 10, 5, 20, 10),
-            new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCost), "skill.mask-cost", 5, 1, 30),
-            new(nameof(Job.Puppeteer), nameof(Tuning.PuppetDrainTenths), "skill.mask-drain", 10, 1, 50, 10),
-            new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCd), "skill.puppet-cd", 20, 5, 120),
-            new(nameof(Job.Scout), nameof(Tuning.Scout), "skill.scan", 4, 2, 15),
-            new(nameof(Job.Scout), nameof(Tuning.ScoutRest), "skill.scan-rest", 6, 0, 60),
-            new(nameof(Job.Scout), nameof(Tuning.ScoutRecharge), "skill.scan-refill", 6, 1, 20),
-            new(nameof(Job.Glider), nameof(Tuning.GlideCost), "skill.glide-cost", 18, 5, 100),
-            new(nameof(Job.Glider), nameof(Tuning.GlideDescentTenths), "skill.glide-drop", 6, 3, 30, 10),
-            new(nameof(Job.Glider), nameof(Tuning.GlideSpeed), "skill.glide-speed", 25, 0, 100),
-            new(nameof(Job.Glider), nameof(Tuning.GlideSprint), "skill.glide-sprint", 45, 0, 100),
-            new(nameof(Job.Glider), nameof(Tuning.WallCost), "skill.kick-cost", 25, 10, 60),
-            new(nameof(Job.Medium), nameof(Tuning.Spirit), "skill.spirit", 16, 4, 30),
-            new(nameof(Job.Medium), nameof(Tuning.SpiritRest), "skill.spirit-rest", 0, 0, 60),
-            new(nameof(Job.Medium), nameof(Tuning.SpiritRecharge), "skill.spirit-refill", 3, 1, 20),
-            new(nameof(Job.Shaman), nameof(Tuning.ThunderCd), "skill.thunder-cd", 90, 10, 180),
-            new(nameof(Job.Magician), nameof(Tuning.SwapCd), "skill.swap-cd", 20, 5, 120),
-            new(nameof(Job.Magician), nameof(Tuning.SwapCost), "skill.swap-cost", 15, 0, 60),
-            new(nameof(ChefStyle.Listen), nameof(Tuning.WarningTenths), "skill.warning", 5, 3, 30, 10),
-            new(nameof(ChefStyle.Listen), nameof(Tuning.EchoTenths), "skill.echo", 15, 5, 100, 10),
-            new(nameof(ChefStyle.Scarecrow), nameof(Tuning.Scarecrow), "skill.scarecrow", 15, 1, 20),
-            new(nameof(ChefStyle.Scarecrow), "WatchTenths", "chef.watch", 6, 2, 20, 10),
-            new(nameof(ChefStyle.Scarecrow), nameof(Tuning.RecallWindupTenths), "skill.recall-windup", 8, 3, 30, 10),
-            new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntSeconds), "skill.hunt-time", 20, 2, 20),
-            new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntSpeed), "skill.hunt-speed", 25, 5, 60),
-            new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntPressure), "skill.hunt-pressure", 15, 0, 20),
-            new("page.cooldowns", nameof(Tuning.ChefCd), "skill.chef-cd", 30, 5, 120),
-            new("page.cooldowns", nameof(Tuning.ChefMidCd), "skill.chef-mid-cd", 26, 5, 120),
-            new("page.cooldowns", nameof(Tuning.ChefLargeCd), "skill.chef-large-cd", 22, 5, 120),
-            new("page.common", nameof(Tuning.BreathSeconds), "skill.breath", 5, 1, 15),
-            new("page.common", nameof(Tuning.BreathCd), "skill.breath-cd", 20, 5, 120),
-            new("page.common", nameof(Tuning.CageCd), "skill.cage-cd", 60, 5, 180)
-        };
-
-        // The newer fields share the same range constants as the rules. Look up each
-        // field by name so porting a role out of Tuning never shifts later entries.
-        void AddField(string owner, string name, string caption)
-        {
-            var field = typeof(Tuning).GetField(name, BindingFlags.Instance | BindingFlags.Public);
-            if (field == null)
-                return;
-            var range = (SkillRange)typeof(SkillRanges).GetField(field.Name,
-                BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
-            options.Add(new Preset(owner, field.Name, "skill." + caption, (byte)field.GetValue(Tuning.Defaults),
-                range.Min, range.Max, field.Name.EndsWith("Tenths", StringComparison.Ordinal) ? 10 : 1));
-        }
-        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakCd), "cloak-cd");
-        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakEnterTenths), "cloak-enter");
-        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakExitTenths), "cloak-exit");
-        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakSlow), "cloak-slow");
-        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakSpeed), "cloak-speed");
-        AddField(nameof(ChefStyle.Gunslinger), nameof(Tuning.DuelSeconds), "duel-time");
-        AddField(nameof(ChefStyle.Gunslinger), nameof(Tuning.DuelShots), "duel-shots");
-        AddField(nameof(ChefStyle.Gunslinger), nameof(Tuning.DuelStunTenths), "duel-stun");
-        AddField(nameof(ChefStyle.Exile), nameof(Tuning.ExileSeconds), "exile-time");
-        AddField(nameof(ChefStyle.Exile), nameof(Tuning.ExileMissCost), "exile-cost");
-        AddField(nameof(Job.Wisp), nameof(Tuning.WispOpacity), "wisp-opacity");
-        AddField(nameof(ChefStyle.Shepherd), nameof(Tuning.MoleSwapTenths), "mole-swap");
-        AddField(nameof(ChefStyle.Shepherd), nameof(Tuning.MoleFood), "mole-food");
-        AddField(nameof(ChefStyle.Shepherd), nameof(Tuning.MoleBoost), "mole-boost");
-        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenScanTenths), "listen-scan");
-        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenFollow), "listen-follow");
-        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenCastTenths), "listen-cast");
-        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenRootTenths), "listen-root");
-        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenExtraCd), "listen-extra-cd");
-        AddField(nameof(ChefStyle.Hunter), nameof(Tuning.HuntIntervalTenths), "hunt-interval");
-        AddField(nameof(ChefStyle.Hunter), nameof(Tuning.HuntMarkerTenths), "hunt-marker");
-        AddField(nameof(ChefStyle.Scarecrow), nameof(Tuning.PatrolSpeedTenths), "patrol-speed");
-        AddField(nameof(ChefStyle.Scarecrow), nameof(Tuning.PatrolChaseTenths), "patrol-chase");
-        options.Add(new Preset(nameof(ChefStyle.Gunslinger), nameof(Tuning.GunRecallCd), "skill.gun-recall-cd", 90, 30, 180));
-        options.Add(new Preset(nameof(Job.Tarot), nameof(Tuning.TarotCooldown), "skill.tarot-cd", 30, 10, 120));
-        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleRange), "skill.gamble-range", 6, 2, 12));
-        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleSeconds), "skill.gamble-time", 6, 2, 10));
-        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleCooldown), "skill.gamble-cd", 30, 15, 120));
-        options.Add(new Preset(nameof(ChefStyle.Exile), nameof(Tuning.ExileRingTenths), "skill.exile-ring", 20, 10, 40, 10));
-        options.Add(new Preset(nameof(ChefStyle.Exile), nameof(Tuning.ExileStayTenths), "skill.exile-stay", 5, 0, 10, 10));
-        return options.ToArray();
-    }
+        new("page.cooldowns", nameof(Tuning.ChefCd), "skill.chef-cd", 30, 5, 120),
+        new("page.cooldowns", nameof(Tuning.ChefMidCd), "skill.chef-mid-cd", 26, 5, 120),
+        new("page.cooldowns", nameof(Tuning.ChefLargeCd), "skill.chef-large-cd", 22, 5, 120),
+        new("page.common", nameof(Tuning.BreathSeconds), "skill.breath", 5, 1, 15),
+        new("page.common", nameof(Tuning.BreathCd), "skill.breath-cd", 20, 5, 120),
+        new("page.common", nameof(Tuning.CageCd), "skill.cage-cd", 60, 5, 180)
+    };
 
     private static int EditedValue(RoleNumber number) =>
         number.Initial + (number.Initial == number.Max ? -number.Step : number.Step);
@@ -455,15 +367,9 @@ internal static partial class Scenarios
 
     private static void CheckBalancePreset(TextTable text)
     {
-        var old = new[] { ("GlideCost", 25), ("GlideDescentTenths", 9), ("Spirit", 10), ("SpiritRest", 10), ("ScoutRest", 12),
-            ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6),
-            ("ListenScanTenths", 15), ("ListenRootTenths", 6), (nameof(Tuning.GambleSeconds), 8),
-            (nameof(Tuning.FighterTugs), 10), (nameof(Tuning.DuelStunTenths), 30) };
         var portedOld = new[] { ("scout.rest", 12), ("scarecrow.watch", 12), ("glider.glide-cost", 25),
             ("glider.glide-drop", 9), ("medium.reserve", 10), ("medium.rest", 10), ("listen.scan", 15),
             ("listen.root", 6), ("gambler.time", 8), ("fighter.escape", 10), ("gunslinger.stun", 30) };
-        var unportedNames = new HashSet<string>(TuningSettings.Select(f => f.Name));
-        var unportedOld = old.Where(entry => unportedNames.Contains(entry.Item1)).ToArray();
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
         var slots = HostTimer("SkillSlots");
@@ -491,11 +397,9 @@ internal static partial class Scenarios
                 Require(Draw(text["host.enabled"]), "disable roles before testing a saved preset");
             if (tasks.Value)
                 Require(Draw(text["host.tasks"]), "disable tasks before testing a saved preset");
-            foreach (var (key, value) in unportedOld)
-                Skill(key).Value = value;
             foreach (var (key, value) in portedOld)
                 Skill(key).Value = value;
-            var others = Presets.Where(p => !p.HostOnly && unportedOld.All(entry => entry.Item1 != p.Key)).ToArray();
+            var others = Presets;
             foreach (var other in others)
                 other.Entry.Value = other.Edited;
             int saves = _advanced.Config.Saves;
@@ -513,13 +417,11 @@ internal static partial class Scenarios
             OpenOptions(reopened);
             Require(!((ConfigEntry<bool>)reopened.Items[("Match", "Enabled")]).Value &&
                 !((ConfigEntry<bool>)reopened.Items[("Match", "Tasks")]).Value && reopened.Saves == 0 &&
-                unportedOld.All(p => ((ConfigEntry<int>)reopened.Items[("Skills", p.Item1)]).Value == p.Item2) &&
                 portedOld.All(p => Skill(p.Item1).Value == p.Item2) && _advanced.Config.Saves == saves,
                 "reopening the saved preset preserves both disabled switches and all previous skill values without saving");
             ResetTab();
             Require(roles.Value && tasks.Value && slots.Value == 3 &&
-                others.Length == _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") - unportedOld.Length &&
-                unportedOld.All(p => Skill(p.Item1).Value == p.Item2) &&
+                others.Length == _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") &&
                 portedOld.All(p => Skill(p.Item1).Value == p.Item2) &&
                 others.All(p => p.Entry.Value == p.Edited) &&
                 !UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) &&
@@ -529,7 +431,6 @@ internal static partial class Scenarios
                 "disable both switches again before testing the board-wide reset");
             ResetAll();
             Require(roles.Value && tasks.Value && slots.Value == 3 && wildcard.Value &&
-                unportedOld.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
                 portedOld.All(p => Skill(p.Item1).Value == Skill(p.Item1).DefaultValue) &&
                 others.All(p => p.Entry.Value == p.Initial) &&
                 UiProbe.Footer == null && !UiProbe.FooterPin && UiProbe.ChangedTabs.Count == 0 &&
@@ -555,7 +456,7 @@ internal static partial class Scenarios
     {
         var file = new ConfigFile();
         foreach (var p in Presets)
-            file.Saved[(p.HostOnly ? "Match" : "Skills", p.Key)] = p.Entry.Value;
+            file.Saved[("Skills", p.Key)] = p.Entry.Value;
         var reopened = OpenOptions(file);
         var type = reopened.GetType();
         Require(Cards.All(card => ((ConfigEntry<int>)file.Items[("Tarot", card.ToString())]).Value == TarotOdds.Auto),
@@ -568,27 +469,10 @@ internal static partial class Scenarios
             ((ConfigEntry<int>)loaded.Items[("Tarot", "Death")]).Value == 0,
             "a new settings reader preserves explicit five-percent and zero-percent entries");
         var skills = type.GetProperty("Skills");
-        var tuningNames = new HashSet<string>(TuningSettings.Select(f => f.Name));
-        var fields = skills.PropertyType.GetFields(BindingFlags.Instance | BindingFlags.Public)
-            .Where(field => tuningNames.Contains(field.Name)).ToArray();
-        var previous = new ConfigFile();
-        var savedValues = new[] { (nameof(Tuning.WarningTenths), 18, 5), (nameof(Tuning.ListenScanTenths), 15, 25),
-            (nameof(Tuning.ListenRootTenths), 6, 12), (nameof(Tuning.ScoutRest), 12, 6), (nameof(Tuning.SpiritRest), 10, 0),
-            (nameof(Tuning.GambleSeconds), 8, 6), (nameof(Tuning.FighterTugs), 10, 8),
-            (nameof(Tuning.DuelStunTenths), 30, 15) }.Where(entry => tuningNames.Contains(entry.Item1)).ToArray();
-        foreach (var (key, prior, _) in savedValues)
-            previous.Saved[("Skills", key)] = prior;
-        var imported = OpenOptions(previous);
-        foreach (var (key, prior, current) in savedValues)
-        {
-            var saved = (ConfigEntry<int>)previous.Items[("Skills", key)];
-            Require(saved.Value == prior && (int)previous.Saved[("Skills", key)] == prior && saved.DefaultValue == current &&
-                (byte)skills.PropertyType.GetField(key).GetValue(skills.GetValue(imported)) == prior,
-                $"saved {key} is retained until the host explicitly resets it");
-        }
+        var fields = skills.PropertyType.GetFields(BindingFlags.Instance | BindingFlags.Public);
         foreach (var p in Presets)
         {
-            var entry = (ConfigEntry<int>)file.Items[(p.HostOnly ? "Match" : "Skills", p.Key)];
+            var entry = (ConfigEntry<int>)file.Items[("Skills", p.Key)];
             Require(entry.Value == p.Edited && entry.DefaultValue == p.Initial,
                 $"{p.Key} reopens with its edit and retains the factory reset value");
             // Editing one entry at a time catches swapped bindings with identical defaults.

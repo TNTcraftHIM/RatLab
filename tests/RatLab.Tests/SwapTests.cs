@@ -38,7 +38,7 @@ public class SwapTests
     [Fact]
     public void AFullMeterPaysOnlyFifteenPointsAndTheBoundaryIsInclusive()
     {
-        float cost = Tuning.Defaults.SwapCost / 100f;
+        const float cost = .15f;
         Assert.False(SwapRules.CanPay(.149f, cost));
         Assert.True(SwapRules.CanPay(.15f, cost));
         Assert.Equal(.85f, 1f - cost);

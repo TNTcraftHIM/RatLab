@@ -151,17 +151,8 @@ public class ReservoirTests
     [InlineData(60, 60)]
     public void HostDelaysPauseOnlyRefillAndPreserveBothActivationCosts(byte scoutRest, byte spiritRest)
     {
-        var previous = Tuning.Current;
-        try
-        {
-            Tuning.Current = previous with { SpiritRest = spiritRest };
-            Check(Scout(scoutRest), scoutRest, 4, 1.5f, 1.5f, 6);
-            Check(new Reservoir(16, 4, 3, spiritRest, 3), spiritRest, 16, 4, 3, 3);
-        }
-        finally
-        {
-            Tuning.Current = previous;
-        }
+        Check(Scout(scoutRest), scoutRest, 4, 1.5f, 1.5f, 6);
+        Check(new Reservoir(16, 4, 3, spiritRest, 3), spiritRest, 16, 4, 3, 3);
 
         static void Check(Reservoir meter, float delay, float capacity, float minimum, float cost, float secondsPerUnit)
         {

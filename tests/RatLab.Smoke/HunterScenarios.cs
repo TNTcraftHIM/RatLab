@@ -205,7 +205,7 @@ internal static partial class Scenarios
         SeatPlayers(4, 0);
         Skill("listen.marker").Value = 5;
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
-        Skill("listen.marker").Value = Tuning.Defaults.EchoTenths;
+        Skill("listen.marker").Value = Skill("listen.marker").DefaultValue;
         int reports = UiProbe.HuntMarks.Count, analyses = UiProbe.Analyses;
         float start = Time.time;
         HuntFrame(Runner, shift: true);

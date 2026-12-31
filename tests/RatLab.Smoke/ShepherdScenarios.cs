@@ -324,25 +324,55 @@ internal static partial class Scenarios
 
         ShepherdRound(3, localChef: true);
         Recruit(Runner);
-        GameCamera.instance.Cam.transform.eulerAngles = default;
-        Runner.CharacterController.transform.position = new Vector3(0, 0, 3);
-        Fighter.CharacterController.transform.position = new Vector3(0, 0, -3);
+        Runner.CharacterController.transform.position = Vector3.zero;
+        Fighter.CharacterController.transform.position = new Vector3(0, 0, 3);
         Physics.Path = new[] { new Collider { Parent = Runner }, new Collider { Parent = Fighter } };
-        Fighter.VisibilityCheckPoints.Add(Fighter.CharacterController.transform);
-        InputController.instance.taunt = true;
-        Draw();
-        Runner.PressTaunt();
-        Tick(Time.time + .1f);
-        float reportBefore = Last(Runner).Wait;
+        float reported = Time.time;
+        Bus.Inject(Runner.OwnerClientId, ReportPacket(new MoleView { Actor = Runner.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
+        Require(Last(Runner).Wait == 30 && Last(Chef).BoostUntil == reported + 3,
+            "the mole starts a real report cooldown and jump window before disconnecting");
+        Tick(Time.time + .5f);
+        Require(Almost(Last(Runner).Wait, 29.5f), "the report cooldown is genuinely ticking before disconnect");
         Net.Disconnect(Runner.OwnerClientId);
+        // A late death transition on a disconnecting body must not be mistaken for an in-round death that clears the report clock.
+        Runner.RatStateVar.Value = RatController.RatState.Dead;
+        Tick(Time.time + .5f);
+        Require(Last(Chef).Cue == Cue.None && Last(Chef).BoostUntil == 0,
+            "disconnecting the mole closes any open jump without emitting a death cue");
         Fighter.Grab(Chef);
         InputController.instance.sprint = true;
-        Tick(Time.time + .5f);
+        Tick(Time.time + .125f);
         Invoke(_advanced, "LateUpdate");
         InputController.instance.sprint = false;
         Require(Chef.HeldRat == Fighter && Last(Fighter).Job == Job.Mole && Last(Chef).MoleOwnerPlusOne == Fighter.OwnerClientId + 1 &&
-            Last(Fighter).Wait == reportBefore && Last(Chef).Wait == 0,
-            "a disconnected old mole allows a live replacement without changing report cooldown");
+            Almost(Last(Fighter).Wait, reported + 30 - Time.time) && Last(Fighter).Wait > 20 &&
+            Last(Chef).Wait == 0 && Last(Chef).Cue == Cue.None && Runner.RatStateVar.Subscribers == 0,
+            "a disconnected old mole allows a live replacement while preserving the remaining report cooldown");
+
+        // Remote (guest) Shepherd can also replace a disconnected Mole, while a still-connected bodyless Mole remains rejected.
+        ShepherdRound(3, localChef: false);
+        Recruit(Fighter);
+        Fighter.CharacterController.transform.position = Vector3.zero;
+        Scout.CharacterController.transform.position = new Vector3(0, 0, 3);
+        Physics.Path = new[] { new Collider { Parent = Fighter }, new Collider { Parent = Scout } };
+        float guestReported = Time.time;
+        Bus.Inject(Fighter.OwnerClientId, ReportPacket(new MoleView { Actor = Fighter.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
+        Require(Last(Fighter).Wait == 30, "the second mole starts a report cooldown before disconnecting");
+        Tick(Time.time + 3.5f);
+        Scout.Grab(Chef);
+        Fighter.ControllingClientIdVar.Value = 999;
+        int beforeBodyless = Bus.Sent.Count;
+        RequestShepherd(Chef.OwnerClientId);
+        Require(Bus.Sent.Count == beforeBodyless && Last(Chef).MoleOwnerPlusOne == Fighter.OwnerClientId + 1 &&
+            Last(Scout).Job != Job.Mole,
+            "a connected mole that temporarily has no controlled body still blocks replacement");
+        Fighter.ControllingClientIdVar.Value = Fighter.OwnerClientId;
+        Net.Disconnect(Fighter.OwnerClientId);
+        Tick(Time.time + .5f);
+        RequestShepherd(Chef.OwnerClientId);
+        Require(Chef.HeldRat == Scout && Last(Scout).Job == Job.Mole && Last(Chef).MoleOwnerPlusOne == Scout.OwnerClientId + 1 &&
+            Almost(Last(Scout).Wait, guestReported + 30 - Time.time) && Last(Chef).Cue == Cue.None,
+            "a remote shepherd replaces a disconnected mole while preserving the remaining report cooldown");
         ShepherdRound(2, style: ChefStyle.Listen);
         Runner.Grab(Chef);
         Reject("an ordinary chef cannot recruit a captive");
@@ -992,7 +1022,7 @@ internal static partial class Scenarios
         {
             echo.Value = tenths;
             ShepherdRound(3, localChef: true);
-            echo.Value = Tuning.Defaults.EchoTenths;
+            echo.Value = echo.DefaultValue;
             Recruit(Runner);
             Runner.InFirstPersonVar.Value = false;
             Fighter.CharacterController.transform.position = new Vector3(2);

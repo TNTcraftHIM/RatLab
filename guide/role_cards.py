@@ -4,7 +4,7 @@ from html import escape
 import re
 
 from brand import reject_spare_art, role_art, role_mark, switch_defaults
-from budget import ADVANCED, HERE, UNPORTED, chef_styles, own_lines, own_numbers, rat_duties, shared_rows
+from budget import ADVANCED, HERE, chef_styles, own_lines, own_numbers, rat_duties, shared_rows
 
 
 def translations(file, project=ADVANCED):
@@ -90,11 +90,9 @@ def source_value(file, pattern):
 
 
 def tuning_defaults():
-    """The numbers every chef shares. A role's own come from own_numbers, and Tuning still has unused fields of the ones that moved."""
+    """The numbers every chef shares. Every role's own numbers come from own_numbers."""
     block = source_value("Rules/Tuning.cs", r"Tuning Defaults => new\(\)\s*\{([^}]+)\}")
-    bound = re.findall(r"\bnameof\(Tuning\.(\w+)\)", (ADVANCED / "Settings/SkillOptions.cs").read_text(encoding="utf-8"))
-    shared = set(bound) - {field for fields in UNPORTED.values() for field in fields.values()}
-    return {key: int(value) for key, value in re.findall(r"(\w+)\s*=\s*(\d+)", block) if key in shared}
+    return {key: int(value) for key, value in re.findall(r"(\w+)\s*=\s*(\d+)", block)}
 
 
 def chef_presets(values):

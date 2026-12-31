@@ -1710,10 +1710,10 @@ internal static partial class Scenarios
         Require(Skill("scarecrow.watch").Value == 6 && Skill("scarecrow.duration").Value == 15 &&
             Skill("scarecrow.recall-windup").Value == 8,
             "the Warden binds its own watch, duration and return windup defaults");
-        Require(defaults.FighterTugs == 8 && defaults.DuelStunTenths == 15,
+        Require(Skill("fighter.escape").Value == 8 && Skill("gunslinger.stun").Value == 15,
             "the opening defaults keep eight effective escape presses and a 1.5-second duel stun");
         var fields = TuningSettings;
-        Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
+        Require(Skill("gunslinger.recall-cooldown").Value == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
             Skill("tarot.cooldown").Value == 30 && Skill("gambler.range").Value == 6 && Skill("gambler.time").Value == 6 && Skill("gambler.cooldown").Value == 30 &&
             Skill("puppeteer.cooldown").Value == 20 && Skill("puppeteer.cost").Value == 5 && Skill("puppeteer.drain").Value == 10 &&
             Skill("glider.glide-cost").Value == 18 && Skill("glider.glide-drop").Value == 6 &&

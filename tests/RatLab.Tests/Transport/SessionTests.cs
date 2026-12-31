@@ -179,7 +179,7 @@ public partial class SessionTests : IDisposable
         Assert.Equal((byte)Message.State, off[4]);
         Assert.Equal(new byte[FrameBytes - Head], off[Head..]);
         ReconnectAsClient();
-        var skills = Tuning.Defaults with { TarotCooldown = 45 };
+        var skills = Tuning.Defaults with { CageCd = 45 };
         Bus.Inject(0, Encode(epoch, skills));
         Bus.Inject(0, Encode(epoch, Match));
         Assert.Equal(skills, Tuning.Current);
@@ -1076,26 +1076,46 @@ public partial class SessionTests : IDisposable
     public void AFightersPressCountStaysBelowThisMatchsOwnGoalOnBothEnds(byte goal)
     {
         uint epoch = StartHostRound();
-        var skills = Tuning.Defaults with { FighterTugs = goal };
-        Tuning.Current = skills;
-        var fighter = Match with { Job = Job.Fighter };
-        var valid = Enumerable.Range(0, goal).Select(count => fighter with { Struggle = count }).ToArray();
-        var done = fighter with { Struggle = goal };
-        Session.Send(0, done);
-        Session.Send(7, done);
-        Assert.Empty(LocalView.Received);
-        Assert.Empty(Bus.Sent);
-        foreach (var state in valid)
-            Session.Send(7, state);
-        Assert.Equal(goal, Bus.Sent.Count);
-        ReconnectAsClient();
-        Bus.Inject(0, Encode(epoch, skills));
-        Bus.Inject(0, Encode(epoch, done));
-        Assert.Equal(0u, Session.Epoch);
-        foreach (var packet in Bus.Sent)
-            Bus.Inject(0, packet.Bytes);
-        Bus.Inject(0, Encode(epoch, done));
-        Assert.Equal(valid, LocalView.Received);
+        ulong fighterKey = RoleKeys.Of(Job.Fighter);
+        int liveGoal = goal;
+        Session.StruggleLimit = incoming =>
+        {
+            if (incoming == null)
+                return liveGoal;
+            for (int i = 0; i < incoming.Count; i++)
+                if (incoming[i].Role == fighterKey)
+                    return incoming[i].Values[0];
+            return 0;
+        };
+        try
+        {
+            var fighter = Match with { Job = Job.Fighter };
+            var valid = Enumerable.Range(0, goal).Select(count => fighter with { Struggle = count }).ToArray();
+            var done = fighter with { Struggle = goal };
+            Session.Send(0, done);
+            Session.Send(7, done);
+            Assert.Empty(LocalView.Received);
+            Assert.Empty(Bus.Sent);
+            foreach (var state in valid)
+                Session.Send(7, state);
+            Assert.Equal(goal, Bus.Sent.Count);
+            Session.Wire.Numbers([new RoleValues(fighterKey, [goal])]);
+            byte[] numbers = Bus.Sent[^1].Bytes;
+            var states = Bus.Sent[..^1].ToArray();
+            ReconnectAsClient();
+            Bus.Injecting = null;
+            Bus.Inject(0, numbers);
+            Bus.Inject(0, Encode(epoch, done));
+            Assert.Equal(0u, Session.Epoch);
+            foreach (var packet in states)
+                Bus.Inject(0, packet.Bytes);
+            Bus.Inject(0, Encode(epoch, done));
+            Assert.Equal(valid, LocalView.Received);
+        }
+        finally
+        {
+            Session.StruggleLimit = null;
+        }
     }
 
     [Fact]
