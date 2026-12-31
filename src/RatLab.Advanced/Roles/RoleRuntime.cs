@@ -295,8 +295,10 @@ internal static partial class RoleRuntime
                 return;
             // 还在挑的时候按下技能键，就是选定了眼前这一个。
             ChefChoice.Lock();
-            Assign(sender, side);
         }
+        // 三选一刚确认或刚超时时，还没等到下一次 Tick，按键就先把规则开出来。
+        if (side == RoleSide.Chef)
+            Assign(sender, side);
         if (!Runs.TryGetValue((sender, side), out var run))
             return;
         bool active = run.Active;

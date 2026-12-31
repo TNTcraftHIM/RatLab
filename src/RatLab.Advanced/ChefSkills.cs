@@ -42,7 +42,6 @@ internal static partial class ChefSkills
         Shepherd.Reset();
         Hunt.Reset();
         Listening.Reset();
-        Sentry.Reset();
     }
 
     internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
@@ -117,9 +116,6 @@ internal static partial class ChefSkills
             Gamble.Contains(chef))
             return false;
         var style = Style(chef.OwnerClientId);
-        // 登记过的守望者由 RoleRuntime 独占按键，旧入口只保留给未迁移或注册失败的版本。
-        if (style == ChefStyle.Scarecrow && RoleRuntime.Of(style) is not null)
-            return false;
         if (style == ChefStyle.Gunslinger)
             return RecallGun(chef);
         if (RequiresAim(style))
@@ -131,8 +127,6 @@ internal static partial class ChefSkills
             Stealth.Break(chef);
             return true;
         }
-        if (style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(chef.NetworkObjectId))
-            return Recall.Begin(chef);
         if (style == ChefStyle.Cloak)
         {
             bool entering = !Cloak.IsActive(chef);
@@ -166,9 +160,6 @@ internal static partial class ChefSkills
                 if (!Listening.Begin(chef))
                     return false;
                 break;
-            case ChefStyle.Scarecrow:
-                FieldEffects.Scarecrow(chef);
-                break;
             default:
                 return false;
         }
@@ -183,8 +174,6 @@ internal static partial class ChefSkills
     {
         bool changed = Cloak.Tick();
         changed |= Listening.Resolve();
-        changed |= Sentry.Tick();
-        changed |= Recall.Tick();
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
         if (!Gamble.Idle)

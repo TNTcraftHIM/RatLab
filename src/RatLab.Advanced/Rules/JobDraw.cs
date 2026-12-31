@@ -34,7 +34,7 @@ internal static class JobDraw
     };
     private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles =
     {
-        (ChefStyle.Listen, 1), (ChefStyle.Scarecrow, 1), (ChefStyle.Cloak, 1), (ChefStyle.Shepherd, 3), (ChefStyle.Hunter, 1),
+        (ChefStyle.Listen, 1), (ChefStyle.Cloak, 1), (ChefStyle.Shepherd, 3), (ChefStyle.Hunter, 1),
         (ChefStyle.Gunslinger, 1), (ChefStyle.Gambler, 1)
     };
     private static readonly Dictionary<Job, RoleCard> Cards = new();

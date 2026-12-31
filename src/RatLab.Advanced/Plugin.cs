@@ -21,7 +21,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static bool BreathEnabled { get; private set; }
     internal static bool TrapsEnabled { get; private set; }
     internal static bool PuzzleVariants { get; private set; }
-    internal static int WatchTenths { get; private set; } = Sentry.DefaultWatchTenths;
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
     internal static bool FastPoison => Session.Roles && (Session.Features & TaskFeatures.FastPoison) != 0;
@@ -202,7 +201,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             TrapsEnabled = _settings.TrapsEnabled;
             PoisonSeconds = _settings.PoisonSeconds;
             PoisonAlarm.Reset(_settings.PoisonAlarmEnabled);
-            WatchTenths = _settings.WatchTenths;
             // 依赖双方演出或选择的技能只在真人单厨时入池。初抽、备选和轮换条件一致。
             var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
             bool sharedScene = chef && !chef.IsBotVar.Value && rats.Count > 0;
@@ -250,7 +248,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         PoisonAlarm.Reset();
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
-        WatchTenths = Sentry.DefaultWatchTenths;
         PoisonSeconds = PoisonClock.DefaultSeconds;
         _nextFrame = 0;
         Jobs.End();

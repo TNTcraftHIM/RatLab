@@ -9,8 +9,7 @@ internal static partial class Scenarios
 {
     private static void CheckChefChoice()
     {
-        var options = JobDraw.Styles.ToDictionary(style => style,
-            style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())]);
+        var options = JobDraw.Styles.ToDictionary(style => style, StyleOption);
         var old = options.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
         void Pool(params ChefStyle[] enabled)
         {
@@ -58,7 +57,7 @@ internal static partial class Scenarios
         Request(4, 3);
         Request(4, 4);
         Require(Bus.Sent.Count == before + 2, "a confirmed choice cannot be replaced or reopened");
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Require(Last(Chef).Style == ChefStyle.Scarecrow && Last(Chef).Wait == 30 &&
             Effects(before, EffectKind.Scarecrow).Length == 4, "the chosen style is usable immediately");
         CheckGuestChoice(opening, packet.Bytes, confirmed, ChefStyle.Scarecrow);

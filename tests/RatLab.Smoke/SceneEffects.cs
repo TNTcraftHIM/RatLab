@@ -505,6 +505,7 @@ internal static class FieldEffects
             UiProbe.Patrol = null;
             _cook = null;
             _decoy = null;
+            Warden.Ended(actor);
         }
     }
     public static bool SafeReturn(ChefController chef, Vector3 point) => !Physics.Wall;
@@ -673,7 +674,7 @@ internal static class FieldEffects
             _placed = cast.Start;
             _alerted = false;
             _cook = chef;
-            _expires = cast.Start + Balance.ScarecrowSeconds;
+            _expires = cast.Start + Warden.DurationSeconds;
             _decoy = new Transform { eulerAngles = new Vector3(0, cast.Yaw) };
             _decoy.SetPositionAndRotation(new Vector3(cast.X, cast.Y, cast.Z), Quaternion.Euler(0, cast.Yaw, 0));
             if (chef.IsServer)

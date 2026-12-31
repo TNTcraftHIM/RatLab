@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 internal static partial class Sentry
 {
     public const int DefaultWatchTenths = 6;
-    public static double Seconds => Plugin.WatchTenths / 10d;
+    public static double Seconds => Warden.WatchSeconds;
     internal static Vector3? Target { get; private set; }
     private const double Interval = .05;
     // 服务器时钟与“首次看见 + 时长”分别取整，跨过同一拍时可能相差一个浮点尾数。
@@ -57,7 +57,7 @@ internal static partial class Sentry
     public static bool Tick()
     {
         if (_chef is not null && (!Plugin.Active || !_chef || !_chef.IsSpawned || !_chef.IsServer ||
-            !_anchor || _chef.NetworkManager.ServerTime.Time >= _start + Warden.DurationFor(_chef.OwnerClientId)))
+            !_anchor || _chef.NetworkManager.ServerTime.Time >= _start + Warden.DurationSeconds))
             Reset();
         bool changed = _cleared;
         _cleared = false;

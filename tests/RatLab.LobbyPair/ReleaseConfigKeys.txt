@@ -5,7 +5,6 @@ ratlab.advanced	Chef	Gunslinger
 ratlab.advanced	Chef	Hunter
 ratlab.advanced	Chef	Listen
 ratlab.advanced	Chef	QuickCarry
-ratlab.advanced	Chef	Scarecrow
 ratlab.advanced	Chef	Shepherd
 ratlab.advanced	Match	CageCheck
 ratlab.advanced	Match	CageHunger
@@ -31,7 +30,6 @@ ratlab.advanced	Match	ShuffleWalls
 ratlab.advanced	Match	SkillSlots
 ratlab.advanced	Match	Tasks
 ratlab.advanced	Match	Traps
-ratlab.advanced	Match	WatchTenths
 ratlab.advanced	Rats	Fighter
 ratlab.advanced	Rats	Glider
 ratlab.advanced	Rats	Medium
@@ -74,13 +72,9 @@ ratlab.advanced	Skills	ListenScanTenths
 ratlab.advanced	Skills	MoleBoost
 ratlab.advanced	Skills	MoleFood
 ratlab.advanced	Skills	MoleSwapTenths
-ratlab.advanced	Skills	PatrolChaseTenths
-ratlab.advanced	Skills	PatrolSpeedTenths
 ratlab.advanced	Skills	PuppetCd
 ratlab.advanced	Skills	PuppetCost
 ratlab.advanced	Skills	PuppetDrainTenths
-ratlab.advanced	Skills	RecallWindupTenths
-ratlab.advanced	Skills	Scarecrow
 ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge
 ratlab.advanced	Skills	SpiritRest
@@ -110,6 +104,12 @@ ratlab.advanced	exile	time
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost
+ratlab.advanced	scarecrow	Enabled
+ratlab.advanced	scarecrow	duration
+ratlab.advanced	scarecrow	patrol-chase
+ratlab.advanced	scarecrow	patrol-speed
+ratlab.advanced	scarecrow	recall-windup
+ratlab.advanced	scarecrow	watch
 ratlab.advanced	scout	Enabled
 ratlab.advanced	scout	refill
 ratlab.advanced	scout	reserve

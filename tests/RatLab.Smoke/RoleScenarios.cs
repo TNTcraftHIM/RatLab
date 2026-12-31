@@ -1399,13 +1399,11 @@ internal static partial class Scenarios
         SeatPlayers(4, 0);
         EnterLobby(530);
         StartRound(531, OpeningDrill, ChefStyle.Scarecrow);
-        var input = InputController.instance;
         var body = Chef.CharacterController.transform;
         body.position = new Vector3(11, 2, 3);
         int doubles = UiProbe.Doubles;
-        input.sprint = true;
-        Tick(532);
-        Require(UiProbe.Doubles == doubles + 1 && Last(Chef).Wait == 30 && Last(Chef).GripLock == 0,
+        PressShift(532);
+        Require(UiProbe.Doubles == doubles + 1 && Last(Chef).Wait == 30 && Last(Chef).BoostUntil == 547 && Last(Chef).GripLock == 0,
             "placing a scarecrow starts the primary cooldown without blocking grabs");
         body.position = new Vector3(24, 1, -4);
         var anchor = UiProbe.ChefDouble();
@@ -1413,13 +1411,11 @@ internal static partial class Scenarios
         anchor.SetPositionAndRotation(stop, Quaternion.Euler(0, 315, 0));
         anchor.eulerAngles = new Vector3(0, 315);
         int before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(533);
+        PressShift(533);
         Runner.Grab(Chef);
         Require(!Runner.IsHeldByChef && Chef.Teleports == 0 && Last(Chef).Wait == 29 && Last(Chef).EscapeLock == 0,
             "a second Shift starts return during cooldown without granting fighter immunity");
-        input.sprint = true;
-        Tick(533.25f);
+        PressShift(533.25f);
         Tick(533.75f);
         Runner.Grab(Chef);
         Require(!Runner.IsHeldByChef && Chef.Teleports == 0 && body.position.x == 24,
@@ -1430,7 +1426,7 @@ internal static partial class Scenarios
         Require(!Runner.IsHeldByChef && Chef.Teleports == 0, "a pending landing blocks a grab at the old position");
         Tick(533.8125f);
         var landed = Last(Chef);
-        Require(Chef.Teleports == 1 && body.position == stop && !UiProbe.ChefDouble() &&
+        Require(Chef.Teleports == 1 && body.position == stop && !UiProbe.ChefDouble() && landed.BoostUntil == 0 &&
             UiProbe.Doubles == doubles + 1 && Almost(landed.Wait, 562 - Time.time),
             "the owner returns once to the robot's latest point without restarting cooldown");
         var starts = Effects(before, EffectKind.RecallStart);
@@ -1448,12 +1444,12 @@ internal static partial class Scenarios
         body = Chef.CharacterController.transform;
         body.position = new Vector3(14);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         body.position = new Vector3(32);
         Tick(542);
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Tick(542.8125f);
-        Require(Chef.Teleports == 0 && body.position.x == 32 && Almost(Last(Chef).Wait, 571 - Time.time),
+        Require(Chef.Teleports == 0 && body.position.x == 32 && Last(Chef).BoostUntil == 0 && Almost(Last(Chef).Wait, 571 - Time.time),
             "the host does not move a remote chef's controller");
         byte[] placed = Effects(before, EffectKind.Scarecrow).Single(message => message.Id == 4).Bytes;
         byte[] start = Effects(before, EffectKind.RecallStart).Single(message => message.Id == 4).Bytes;
@@ -1490,23 +1486,24 @@ internal static partial class Scenarios
         EnterLobby(550);
         StartRound(551, OpeningDrill, ChefStyle.Scarecrow);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         byte[] blockedPlacement = Effects(before, EffectKind.Scarecrow).Single(message => message.Id == 4).Bytes;
         body.position = new Vector3(40);
         Tick(552);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Physics.Wall = true;
         Tick(552.8125f);
         Physics.Wall = false;
         Require(Effects(before, EffectKind.RecallBlocked).Length == 4 && UiProbe.Message == null &&
-            Effects(before, EffectKind.RecallLand).Length == 0 && body.position.x == 40 && Last(Chef).Wait == 581 - Time.time,
+            Effects(before, EffectKind.RecallLand).Length == 0 && body.position.x == 40 &&
+            Last(Chef).BoostUntil == 0 && Last(Chef).Wait == 581 - Time.time,
             "a blocked landing sends no teleport and keeps the original cooldown");
         byte[] blockedStart = Effects(before, EffectKind.RecallStart).Single(message => message.Id == 4).Bytes;
         byte[] blocked = Effects(before, EffectKind.RecallBlocked).Single(message => message.Id == 4).Bytes;
         Tick(557);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Require(Bus.Sent.Count == before, "a blocked return cannot be replayed during cooldown");
         AsGuest(Chef, messages =>
         {
@@ -1525,21 +1522,19 @@ internal static partial class Scenarios
         {
             SeatPlayers(4, 0);
             EnterLobby(Time.time + 1);
-            Skill(nameof(Tuning.RecallWindupTenths)).Value = 30;
+            Skill("scarecrow.recall-windup").Value = 30;
             StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
-            Skill(nameof(Tuning.RecallWindupTenths)).Value = 8;
-            InputController.instance.sprint = true;
-            Tick(Time.time + 1);
+            Skill("scarecrow.recall-windup").Value = 8;
+            PressShift(Time.time + 1);
             int before = Bus.Sent.Count;
-            InputController.instance.sprint = true;
-            Tick(Time.time + 1);
+            PressShift(Time.time + 1);
             Require(Last(Chef).GripLock == 3, "a three-second return reports its full windup");
             if (otherBan)
                 RatLab.API.Capture.BlockGrabs(Chef, 4);
             var food = new PickUpInteractable();
             food.PickupServerRpc(new(Chef), Chef.OwnerClientId);
             Tick(Time.time + .25f);
-            Require(Effects(before, EffectKind.RecallBlocked).Length == 4 && Chef.Teleports == 0,
+            Require(Effects(before, EffectKind.RecallBlocked).Length == 4 && Chef.Teleports == 0 && Last(Chef).BoostUntil == 0,
                 "picking up an item cancels the pending return before its deadline");
             food.Drop(Chef);
             Tick(Time.time + .5f);
@@ -1554,24 +1549,21 @@ internal static partial class Scenarios
         SeatPlayers(4, 0);
         Chef.NetworkObjectId = 0;
         EnterLobby(560);
-        Skill(nameof(Tuning.RecallWindupTenths)).Value = 5;
-        Skill(nameof(Tuning.Scarecrow)).Value = 10;
+        Skill("scarecrow.recall-windup").Value = 5;
+        Skill("scarecrow.duration").Value = 10;
         StartRound(561, OpeningDrill, ChefStyle.Scarecrow);
-        Skill(nameof(Tuning.RecallWindupTenths)).Value = 8;
-        var input = InputController.instance;
+        Skill("scarecrow.recall-windup").Value = 8;
+        Skill("scarecrow.duration").Value = 15;
         var body = Chef.CharacterController.transform;
         body.position = new Vector3(10);
-        input.sprint = true;
-        Tick(562);
+        PressShift(562);
         body.position = new Vector3(18);
         var food = Chef.HoldCheese(810);
         int before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(562.5f);
+        PressShift(562.5f);
         Require(Effects(before, EffectKind.RecallStart).Length == 0 && Chef.Teleports == 0, "a chef cannot start return with full hands");
         food.Drop(Chef);
-        input.sprint = true;
-        Tick(563);
+        PressShift(563);
         CheckWindow(before, EffectKind.RecallStart, 0, 563.5);
         Tick(563.4375f);
         Runner.Grab(Chef);
@@ -1579,7 +1571,7 @@ internal static partial class Scenarios
         // Only the server clock crosses the deadline. A local grab timer would remain active here.
         Net.ServerTime.Offset = .0625;
         Tick(563.4375f);
-        Require(Chef.Teleports == 1 && body.position.x == 10 && Last(Chef).GripLock == 0 &&
+        Require(Chef.Teleports == 1 && body.position.x == 10 && Last(Chef).GripLock == 0 && Last(Chef).BoostUntil == 0 &&
             Last(Chef).Wait == 28.5f, "actor zero returns using the custom windup locked at round start");
         Runner.Grab(Chef);
         Require(Runner.IsHeldByChef, "the custom windup ends without any additional grab lock");
@@ -1587,27 +1579,23 @@ internal static partial class Scenarios
         Net.ServerTime.Offset = 0;
         Tick(592);
         before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(592.25f);
+        PressShift(592.25f);
         CheckCast(before, EffectKind.Scarecrow, Chef);
-        float life = Skill(nameof(Tuning.Scarecrow)).Value;
+        float life = Locked("scarecrow.duration");
         Tick(592 + life);
         before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(592.125f + life);
+        PressShift(592.125f + life);
         CheckWindow(before, EffectKind.RecallStart, 0, 592.625 + life);
         Tick(592.625f + life);
-        Require(Chef.Teleports == 2 && Last(Chef).Wait == 622.25f - Time.time,
+        Require(Chef.Teleports == 2 && Last(Chef).BoostUntil == 0 && Last(Chef).Wait == 622.25f - Time.time,
             "a return begun just before the decoy expires still finishes afterwards");
         Tick(622.25f);
         before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(622.5f);
+        PressShift(622.5f);
         CheckCast(before, EffectKind.Scarecrow, Chef);
         Tick(622 + life);
         before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(622.5f + life);
+        PressShift(622.5f + life);
         Require(Effects(before, EffectKind.RecallStart).Length == 0 && Chef.Teleports == 2 && Last(Chef).Wait == 652.5f - Time.time,
             "at the exact end of its life an expired scarecrow cannot be recalled");
     }
@@ -1621,8 +1609,9 @@ internal static partial class Scenarios
         var hunter = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Hunter))];
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
         Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
-            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 10,
-            "the chef section binds eight enabled styles and two utilities");
+            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") ==
+                JobDraw.Styles.Count(style => Registered(style.ToString()) == null) + 2,
+            "the chef section binds the unported styles and two utilities");
         StyleOption(ChefStyle.Gambler).Value = JobSwitch(Job.Tarot).Value = false;
         StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = false;
         JobSwitch(Job.Wisp).Value = false;
@@ -1735,10 +1724,11 @@ internal static partial class Scenarios
     private static void CheckSkillSettings()
     {
         var defaults = Tuning.Defaults;
-        Require(HostTimer("WatchTenths").Value == 6, "the host keeps alert time outside the per-frame skill payload");
-        Require(defaults.Scarecrow == 15 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 8 &&
-            defaults.DuelStunTenths == 15,
-            "the opening defaults keep the return windup, eight effective escape presses and a 1.5-second duel stun");
+        Require(Skill("scarecrow.watch").Value == 6 && Skill("scarecrow.duration").Value == 15 &&
+            Skill("scarecrow.recall-windup").Value == 8,
+            "the Warden binds its own watch, duration and return windup defaults");
+        Require(defaults.FighterTugs == 8 && defaults.DuelStunTenths == 15,
+            "the opening defaults keep eight effective escape presses and a 1.5-second duel stun");
         var fields = TuningSettings;
         Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
             Skill("tarot.cooldown").Value == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&

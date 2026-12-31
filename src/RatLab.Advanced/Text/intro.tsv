@@ -17,8 +17,6 @@ style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. 
 style.none.tip	留意任务声，拦住前来救援的鼠	Listen for tasks and intercept rescuers.
 style.listen	空手按 {0} 敲锅。预警结束后，鼠在地上走一步就会暴露	Press {0} empty-handed to strike the pot. After the warning, any footstep reveals a rat.
 style.listen.tip	听见脚步即可空手再敲，定住听见的鼠。监听结束后还有 {2} 秒	Once you hear rats, strike again empty-handed to root them. You have until {2}s after listening ends.
-style.scarecrow	空手按 {0} 派机器厨师。它贴身扣住一只鼠就报警	Press {0} empty-handed to send a robot chef. It alerts you when it catches a rat.
-style.scarecrow.tip	空手走近按 {1} 接手，或按 {0} 折返，自动抱住仍被扣的鼠	Empty-handed · Press {1} up close to take over, or {0} to return and grab a rat still held.
 style.cloak	空手按 {0} 隐身。完全隐身后再按一次或按 {1} 显形	Press {0} empty-handed to vanish. Once hidden, press again or {1} to reappear.
 style.cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。完全显形后才能抓鼠	Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
 style.shepherd	抱住清醒鼠按 {0} 策反，再按交互键放手。空手追报点会加速	Press {0} to recruit an awake rat you're holding, then Use to let go. Chase pings faster empty-handed.

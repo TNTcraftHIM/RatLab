@@ -11,5 +11,4 @@ internal static class Balance
     public static float StaminaSeconds => Tuning.Current.Stamina;
     public static float FighterStunSeconds => Tuning.Current.FighterStunTenths / 10f;
     public const float CageMoveReach = 2.5f;
-    public static float ScarecrowSeconds => Tuning.Current.Scarecrow;
 }

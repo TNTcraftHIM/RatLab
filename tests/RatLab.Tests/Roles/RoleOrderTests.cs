@@ -825,4 +825,36 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Throws<ArgumentException>(() => Logic.Say("pepper.typo"));
         Assert.Throws<ArgumentException>(() => Logic.Left = float.NaN);
     }
+
+    [Fact]
+    public void ChefDurationRoleRecallsInOnAgainWithoutResettingCooldownAndEndsBarOnEarlyStop()
+    {
+        var table = Seat(info =>
+        {
+            info.Side = RoleSide.Chef;
+            info.Cooldown = null;
+        }, setup: logic =>
+        {
+            logic.Again = self => self.Left = .8f;
+        }, chefCooldown: 30);
+        table.Begin();
+
+        Assert.True(table.Press());
+        Assert.Equal((true, 6f, 30f), (Logic.Active, Logic.Left, Logic.Wait));
+
+        // 生效临近结束时在 OnAgain 里切到折返读条，不能重启冷却。
+        table.Now += 5.5;
+        Assert.True(table.Press());
+        Assert.Equal((true, .8f, 24.5f), (Logic.Active, Logic.Left, Logic.Wait));
+        table.Frame();
+        Assert.Equal((true, .8f, 24.5f), (_views[0].Active, _views[0].Left, _views[0].Wait));
+
+        // 提前接手或折返结束时调 Stop，持续条立即归零，剩余冷却不变，冷却中再按不会重放。
+        table.Now += .25;
+        Logic.Stop();
+        table.Frame();
+        Assert.Equal((false, 0f, 24.25f), (Logic.Active, Logic.Left, Logic.Wait));
+        Assert.Equal((false, 0f, 24.25f), (_views[0].Active, _views[0].Left, _views[0].Wait));
+        Assert.False(table.Press());
+    }
 }

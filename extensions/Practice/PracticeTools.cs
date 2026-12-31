@@ -438,6 +438,9 @@ namespace RatLab.Advanced
             if (_cooldown == null || Gamble.Contains(chef) || Practice.BowlRound.Active ||
                 Style(chef.OwnerClientId) is ChefStyle.Shepherd or ChefStyle.None)
                 return false;
+            var style = Style(chef.OwnerClientId);
+            if (RoleRuntime.Of(style) is { } role)
+                return RoleRuntime.RestorePracticeSkill(chef.OwnerClientId, role, apply);
             var state = new Frame { Actor = chef.NetworkObjectId };
             Write(chef, ref state);
             double now = chef.NetworkManager.ServerTime.Time;

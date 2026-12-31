@@ -9,7 +9,7 @@ internal static partial class Scenarios
     {
         const string title = "报警前等待（秒）";
         const string english = "Time to alert (s)";
-        var watch = (ConfigEntry<int>)_advanced.Config.Items[("Match", "WatchTenths")];
+        var watch = Skill("scarecrow.watch");
         OpenFeature("守望者");
         Require(UiProbe.Steps[title] == 6 && UiProbe.Scales[title] == 10 &&
             Draw(title + "+") && watch.Value == 7, "the Warden page raises the default 0.6 s by one tenth");
@@ -40,7 +40,7 @@ internal static partial class Scenarios
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(7, 7);
-        var watch = (ConfigEntry<int>)_advanced.Config.Items[("Match", "WatchTenths")];
+        var watch = Skill("scarecrow.watch");
         Require(watch.Value == 6, "the host defaults to six tenths of continuous sight");
         StartRound(Time.time + 1, new Job[7] { Job.Fighter, Job.None, Job.None, Job.None, Job.None, Job.None, Job.None },
             ChefStyle.Scarecrow);
@@ -60,7 +60,7 @@ internal static partial class Scenarios
         rats[6].caged = true;
         int before = Bus.Sent.Count;
         float placement = Time.time;
-        Request(Chef.OwnerClientId, 0);
+        PressChefSkill(Chef.OwnerClientId, ChefStyle.Scarecrow);
         var stand = KitchenCast(before, EffectKind.Scarecrow, Chef);
         Require(Decode<Cast>(stand).Yaw == 90, "the scarecrow retains its placement direction");
         Chef.CharacterController.transform.forward = new Vector3(-1);
@@ -148,7 +148,7 @@ internal static partial class Scenarios
         Runner.Grab(Chef);
         var dismissed = Effects(before, EffectKind.WardenEnd);
         Require(Chef.HeldRat == Runner && Runner.IsHeldByChef && Runner.pickup.grabs == 1 &&
-            !UiProbe.ChefDouble() && dismissed.Length == 7 &&
+            !UiProbe.ChefDouble() && dismissed.Length == 7 && Last(Chef).BoostUntil == 0 && Last(Chef).Wait > 0 &&
             dismissed.All(m => m.Cast.Actor == Chef.NetworkObjectId && m.Cast.Start == placement),
             "one native grab transfers the original rat and retires the correct robot for every peer");
         Runner.PressTaunt();
@@ -188,7 +188,7 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
         Chef.CharacterController.transform.forward = new Vector3(1);
         SentryTarget(Fighter, 10.5f, 0);
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         var robot = UiProbe.ChefDouble();
         Tick(Time.time + .125f);
         Require(robot && UiProbe.SentryTarget() == null && Last(Fighter).Cue == Cue.None,
@@ -243,8 +243,8 @@ internal static partial class Scenarios
 
     private static void CheckPatrolSpeeds()
     {
-        var walk = Skill(nameof(Tuning.PatrolSpeedTenths));
-        var chase = Skill(nameof(Tuning.PatrolChaseTenths));
+        var walk = Skill("scarecrow.patrol-speed");
+        var chase = Skill("scarecrow.patrol-chase");
         foreach (var (patrol, pursuit, walkStep, chaseStep) in new[] { (5, 10, .025f, .05f), (30, 50, .15f, .25f) })
         {
             EnterLobby(Time.time + 1);
@@ -252,11 +252,11 @@ internal static partial class Scenarios
             walk.Value = patrol;
             chase.Value = pursuit;
             StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
-            walk.Value = Tuning.Defaults.PatrolSpeedTenths;
-            chase.Value = Tuning.Defaults.PatrolChaseTenths;
+            walk.Value = (int)walk.DefaultValue;
+            chase.Value = (int)chase.DefaultValue;
             Chef.CharacterController.transform.forward = new Vector3(1);
             SentryTarget(Fighter, 11, 0);
-            Request(4, 0);
+            PressChefSkill(4, ChefStyle.Scarecrow);
             var robot = UiProbe.ChefDouble();
             Tick(Time.time + .125f);
             UiProbe.Patrol(.05f);
@@ -277,7 +277,7 @@ internal static partial class Scenarios
         Chef.HeadTransform.position = new Vector3(0, 2.1f);
         SentryTarget(Fighter, .9f * Chef.Bot.InteractDistance, .1f);
         int before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Tick(Time.time + .125f);
         float first = Time.time;
         for (int i = 1; i <= 4; i++)
@@ -300,7 +300,7 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, new[] { Job.Scout, Job.Fighter, Job.None, Job.None }, ChefStyle.Scarecrow);
         var body = Chef.CharacterController.transform;
         body.position = new Vector3(4);
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         var robot = UiProbe.ChefDouble();
         body.position = new Vector3(12);
         Runner.PressTaunt();
@@ -366,7 +366,7 @@ internal static partial class Scenarios
             SentryTarget(Fighter, 1.8f, 0);
             int before = Bus.Sent.Count;
             int signals = UiProbe.SentrySignals;
-            Request(4, 0);
+            PressChefSkill(4, ChefStyle.Scarecrow);
             Tick(Time.time + .125f);
             float first = Time.time;
             for (int i = 1; i < tenths; i++)
@@ -393,7 +393,7 @@ internal static partial class Scenarios
         Chef.CharacterController.transform.forward = new Vector3(1);
         SentryTarget(Fighter, 1.8f, 0);
         int placed = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Tick(Time.time + .125f);
         Require(Last(Fighter).Cue == Cue.Watched, "a fresh decoy starts watching without another action");
         Fighter.Teleport = new Component();
@@ -420,7 +420,7 @@ internal static partial class Scenarios
         var robot = UiProbe.ChefDouble();
         int before = Bus.Sent.Count;
         var food = Chef.HoldCheese(4410);
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         for (int i = 0; i < 4; i++)
             Tick(Time.time + .125f);
         // The earlier stun also retransmits a Trap cast. Check fresh personal frames before the original deadline.
@@ -436,7 +436,7 @@ internal static partial class Scenarios
             "the same exposure reaches its original deadline while the chef still holds food");
         food.Drop(Chef);
         Runner.Grab(Chef);
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Tick(Time.time + .125f);
         Require(Runner.IsHeldByChef && UiProbe.ChefDouble() == robot && Effects(before, EffectKind.RecallStart).Length == 0,
             "a carried rat also blocks recall and leaves the patrol active");
@@ -448,7 +448,7 @@ internal static partial class Scenarios
         Chef.CameraPositionTransform.forward = new Vector3(1);
         int grabs = Fighter.pickup.grabs;
         int otherGrabs = Runner.pickup.grabs;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Require(Last(Chef).GripLock > 0 && UiProbe.SentryTarget() == null && Effects(before, EffectKind.RecallStart).Length == 4 &&
             Effects(before, EffectKind.WardenHold).All(m => m.Cast.Actor == Fighter.NetworkObjectId),
             "empty hands recall the robot still holding the original fighter");
@@ -465,13 +465,13 @@ internal static partial class Scenarios
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
 
         EnterLobby(Time.time + 1);
-        Skill(nameof(Tuning.Scarecrow)).Value = 1;
+        Skill("scarecrow.duration").Value = 1;
         watch.Value = 20;
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
-        Skill(nameof(Tuning.Scarecrow)).Value = 10;
+        Skill("scarecrow.duration").Value = 10;
         watch.Value = 6;
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Tick(Time.time + .125f);
         Require(Last(Fighter).Cue == Cue.Watched && Last(Fighter).CueUntil == Time.time + 2d,
             "a one-second dummy can expire during a two-second warning");
@@ -481,16 +481,16 @@ internal static partial class Scenarios
             "expiration clears the pending warning before it can trigger");
 
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Tick(Time.time + .125f);
         Require(Last(Fighter).Cue == Cue.Watched, "a new round restores the original lifetime and begins a fresh watch");
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Require(Last(Fighter).Cue == Cue.None && Last(Chef).GripLock > 0,
             "recall cancels the personal warning at the beginning of the windup");
         for (int i = 0; i < 11; i++)
             Tick(Time.time + .125f);
-        Require(Last(Chef).GripLock == 0 && Effects(before, EffectKind.Alert).Length == 0 &&
+        Require(Last(Chef).GripLock == 0 && Last(Chef).BoostUntil == 0 && Effects(before, EffectKind.Alert).Length == 0 &&
             Effects(before, EffectKind.RecallLand).Length == 4 && !Chef.HeldRat && !Fighter.IsHeldByChef,
             "returning during a warning never picks up the watched mouse");
     }
@@ -542,18 +542,18 @@ internal static partial class Scenarios
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(4, 4);
-            Skill(nameof(Tuning.Scarecrow)).Value = lifetime;
+            Skill("scarecrow.duration").Value = lifetime;
             StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
-            Skill(nameof(Tuning.Scarecrow)).Value = 10;
+            Skill("scarecrow.duration").Value = 15;
             Chef.CharacterController.transform.forward = new Vector3(1);
             SentryTarget(Fighter, 1.8f, 0);
             int before = Bus.Sent.Count;
-            Request(4, 0);
+            PressChefSkill(4, ChefStyle.Scarecrow);
             for (int i = 0; i < 6; i++)
                 Tick(Time.time + .125f);
             var holds = Effects(before, EffectKind.WardenHold);
             SentryTarget(Runner, .15f, 0);
-            Request(4, 0);
+            PressChefSkill(4, ChefStyle.Scarecrow);
             Require(holds.Length == 4 && holds.All(m => m.Cast.Actor == Fighter.NetworkObjectId) &&
                 Effects(before, EffectKind.RecallStart).Length == 4 && !Chef.HeldRat,
                 "a return starts with the fighter suspended and a second free rat beside the robot");
@@ -563,7 +563,8 @@ internal static partial class Scenarios
         void CheckReleased(int before, string reason)
         {
             Tick(Time.time + .8125f);
-            Require(!UiProbe.ChefDouble() && !Chef.HeldRat && Game.RatControllers.All(r => !r.IsHeldByChef && r.pickup.grabs == 0) &&
+            Require(!UiProbe.ChefDouble() && !Chef.HeldRat && Last(Chef).BoostUntil == 0 &&
+                Game.RatControllers.All(r => !r.IsHeldByChef && r.pickup.grabs == 0) &&
                 Effects(before, EffectKind.RecallLand).Length == 0 && Effects(before, EffectKind.RecallBlocked).Length == 4, reason);
         }
 
