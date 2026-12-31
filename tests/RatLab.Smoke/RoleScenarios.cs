@@ -658,15 +658,17 @@ internal static partial class Scenarios
         StartAs(190, Job.Fighter);
         Runner.Grab(Chef);
         EscapeAfterPresses(Runner, 191.125f);
+        Tick(191.25f);
+        Runner.TauntServerRpc();
         Runner.IsSprinting = true;
         Runner.SprintAmountVar.Value = .5f;
         Runner.PhysicsTick();
         Require(!Runner.IsHeldByChef && Runner.SprintAmountVar.Value == .5f && Runner.Velocity.x == 0,
-            "a successful local escape grants the same free sprint without acceleration");
-        Tick(195.125f);
+            "a local fighter can burst right after escaping, with a free sprint and no acceleration");
+        Tick(195.25f);
         Runner.PhysicsTick();
         Require(Almost(Runner.SprintAmountVar.Value, .496f) && Last(Runner).Wait == 41,
-            "the escape burst ends after four seconds and leaves forty-one seconds of cooldown");
+            "the burst ends after four seconds and leaves forty-one seconds of cooldown");
     }
 
     private static void CheckPersonalTimers()
@@ -700,8 +702,8 @@ internal static partial class Scenarios
         var ordinary = roles[Job.None].First();
         fighter.Grab(Chef);
         EscapeAfterPresses(fighter, 301);
-        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 305 && Last(Chef).EscapeLock == 10,
-            "escaping grants a four-second burst and starts the fighter's shared cooldown");
+        Require(!fighter.IsHeldByChef && Last(fighter) is { Wait: 0, BoostUntil: 0 } && Last(Chef).EscapeLock == 10,
+            "escaping protects the chef and leaves the fighter's burst ready");
         CheckRemoteDecoy(trickster, ordinary);
         Require(Last(trickster).Wait == 30 && Last(trickster).BoostUntil == 304 && Last(ordinary).BoostUntil == 0,
             "only the trickster receives three seconds of acceleration");
@@ -749,8 +751,8 @@ internal static partial class Scenarios
 
         Tick(303);
         fighter.TauntServerRpc();
-        Require(Last(fighter).Wait == 43 && Last(fighter).BoostUntil == 305 && Last(Chef).GripLock == 0 &&
-            Last(Chef).EscapeLock == 8, "an active press cannot extend the burst earned by escaping");
+        Require(Last(fighter) is { Wait: 45, BoostUntil: 307 } && Last(Chef).GripLock == 0 &&
+            Last(Chef).EscapeLock == 8, "a burst after escaping starts its own cooldown");
         Tick(305);
         Require(Last(scout) is { Energy: 0, BoostUntil: 0, Wait: 15, Cooldown: 6 },
             "an exhausted scout waits six seconds to refill and another nine to start scanning");
@@ -758,10 +760,10 @@ internal static partial class Scenarios
         Tick(306);
         fighter.TauntServerRpc();
         Require(fighter.IsHeldByChef && Last(fighter).Wait == 40 && Last(fighter).Cooldown == 45 && Last(fighter).Struggle == 1,
-            "a fighter on cooldown can start a normal tug while the escape remains unavailable");
+            "a held fighter sees the escape cooldown and can still start a normal tug");
         fighter.pickup.DropRatServerRpc(new(fighter), new(Chef));
         Tick(307);
-        Require(Last(fighter).Wait == 39 && Last(fighter).Cooldown == 45, "release keeps the same cooldown");
+        Require(Last(fighter).Wait == 41 && Last(fighter).Cooldown == 45, "release goes back to showing the burst cooldown");
         Tick(311);
         Require(Last(Chef).EscapeLock == 0, "chef immunity ends after ten seconds");
         var skipped = CarryForMove(first, 725);
@@ -864,13 +866,13 @@ internal static partial class Scenarios
         Require(!meal.IsTimingVar.Value && meal.Meals == 0 && meal.IsSpawned && second.HungerAmountVar.Value == 1,
             "a successful forced move interrupts the unfinished meal without consuming it");
         magician.caged = false;
-        Tick(345.875f);
+        Tick(347.875f);
         fighter.TauntServerRpc();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
             "manual stamina is still blocked just before forty-five seconds");
-        Tick(346);
+        Tick(348);
         fighter.TauntServerRpc();
-        Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 350 && Last(Chef).EscapeLock == 0,
+        Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 352 && Last(Chef).EscapeLock == 0,
             "manual stamina becomes available at forty-five seconds without granting chef immunity");
         Tick(364);
         second.CharacterController.transform.position = new Vector3(12);
@@ -897,20 +899,20 @@ internal static partial class Scenarios
         fighter.Grab(Chef);
         Tick(390);
         fighter.TauntServerRpc();
-        Require(fighter.IsHeldByChef && Last(fighter).Wait == 1 && Last(fighter).Struggle == 1,
-            "a manual burst permits ordinary tugs but blocks escape for the full cooldown");
+        Require(fighter.IsHeldByChef && Last(fighter).Wait == 0 && Last(fighter).Struggle == 1,
+            "a cooling burst leaves the escape ready");
         Tick(390.9f);
         PressSkill(shaman);
         Require(UiProbe.Thunder == thunder + 1, "thunder cannot repeat before its cooldown");
         Tick(391);
         PressSkill(shaman);
         Require(UiProbe.Thunder == thunder + 2 && Last(shaman).Wait == 90, "thunder is ready again after ninety seconds");
-        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 0 && Last(fighter).BoostUntil <= Time.time,
-            "thunder releases a fighter without granting an escape burst");
+        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 2 && Last(fighter).BoostUntil <= Time.time,
+            "thunder releases a fighter without granting a burst");
         fighter.Grab(Chef);
         EscapeAfterPresses(fighter, 392.125f);
-        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 396.125 && Last(Chef).EscapeLock == 10,
-            "a complete series escapes once manual stamina recovers and grants another burst");
+        Require(!fighter.IsHeldByChef && Last(fighter).Wait == .875f && Last(fighter).BoostUntil <= Time.time && Last(Chef).EscapeLock == 10,
+            "a complete series escapes while the burst is still cooling");
         Tick(393);
         fighter.Grab(Chef);
         Require(!fighter.IsHeldByChef, "the chef cannot grab during the 1.25 seconds after escape");
@@ -1821,16 +1823,18 @@ internal static partial class Scenarios
         fighter.Grab(Chef);
         EscapeAfterPresses(fighter, 489, required: 6);
         var escaped = Last(fighter);
-        Require(!fighter.IsHeldByChef && Locked().Equals(custom) && escaped.Wait == 35 &&
-            escaped.Cooldown == 35 && escaped.BoostUntil == 492,
-            "the sixth press frees the fighter using the threshold and timers captured at match start");
-        Tick(523.875f);
+        Require(!fighter.IsHeldByChef && Locked().Equals(custom) && escaped is { Wait: 0, Cooldown: 35, BoostUntil: 0 },
+            "the sixth press frees the fighter using the threshold captured at match start");
+        Tick(489.125f);
+        fighter.TauntServerRpc();
+        Require(Last(fighter) is { Wait: 35, BoostUntil: 492.125 }, "the burst uses the timers captured at match start");
+        Tick(524);
         fighter.TauntServerRpc();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
             "the configured cooldown still blocks an early burst");
-        Tick(524);
+        Tick(524.125f);
         fighter.TauntServerRpc();
-        Require(Last(fighter).Wait == 35 && Last(fighter).BoostUntil == 527, "the burst reopens at exactly thirty-five seconds");
+        Require(Last(fighter) is { Wait: 35, BoostUntil: 527.125 }, "the burst reopens at exactly thirty-five seconds");
 
         EnterLobby(525);
         StartRound(526);
@@ -1839,7 +1843,9 @@ internal static partial class Scenarios
             "edits made during the previous match take effect on the next draw");
         fighter.Grab(Chef);
         EscapeAfterPresses(fighter, 527.25f);
-        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 531.25,
+        Tick(527.375f);
+        fighter.TauntServerRpc();
+        Require(!fighter.IsHeldByChef && Last(fighter) is { Wait: 45, BoostUntil: 531.375 },
             "the next match restores eight presses, the four-second burst and forty-five-second cooldown");
     }
 }

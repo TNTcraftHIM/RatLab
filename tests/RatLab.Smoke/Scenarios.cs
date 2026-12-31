@@ -1685,9 +1685,10 @@ internal static partial class Scenarios
         Require(Last(1) is { Wait: 0, BoostUntil: 0, Cooldown: 45 } && Last(4).EscapeLock == 10,
             "escape protects the chef and leaves the burst ready");
         Fighter.pickup.CanDropVar.Value = true;
+        Tick(20.625f);
         Fighter.TauntServerRpc();
         Require(!Chef.HeldRat && Fighter.pickup.drops == drops + 1, "a repeated press cannot drop the cage-side fighter twice");
-        Require(Last(1) is { Wait: 45, BoostUntil: 24.5 }, "the next press starts the four-second burst and its own cooldown");
+        Require(Last(1) is { Wait: 45, BoostUntil: 24.625 }, "the next press starts the four-second burst and its own cooldown");
         Fighter.pickup.DropRatAndTeleportServerRpc(new(Fighter), new(Chef));
         Require(Fighter.pickup.boxes == 0, "stale delivery");
         Other.Grab(Chef);
