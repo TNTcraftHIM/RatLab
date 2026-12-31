@@ -41,7 +41,7 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 
 - **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
 - **Play only one part.** Turn **Task variants** off for abilities alone, or **Versus roles** off for tasks alone.
-- **Try Three Bowls with two players.** Keep **Versus roles** on with at least one skilled rat slot. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
+- **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
 - **Try another route.** Under **F8 → Maps**, set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
 

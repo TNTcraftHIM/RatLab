@@ -86,7 +86,7 @@ __STYLE__
               <summary>开局、开关和冷却</summary>
               <p><b>开局职业教学</b>　职业对抗生效时自动显示 11 秒，无需确认。以下技能数值按默认设置说明，实际以本局房规为准。看屏幕上方的职业、按键和提示就能直接行动。厨师选定流派后再看教学，按住 Tab 看任务书时教学暂时隐藏。</p>
               <p><b>两个总开关</b>　「职业对抗」（Versus roles）和「任务异化」（Task variants）都在「本局」页，可以分别开关，也能一起开。新装时「职业对抗」默认__DEFAULT_Enabled__，「任务异化」默认__DEFAULT_Tasks__。关着也能预设。选短局时不用改开关。</p>
-              <p><b>职业对抗</b>　「本局」页还能调「全员职业」「技能鼠上限」「鼠夹与受伤」「开笼时机判定」「毒饵警报」和「快速下药」。名额默认 3，可调 0～__SLOTS__。全员职业开启时隐藏上限，关闭后恢复原值。选职业去「老鼠」和「厨师」页，名单上的开关管抽签，点名字在右边看详情。大厅至少 2 人时，房主能在「职业对抗」下面看名额预告。选短局后，这里会提示本局暂停职业和任务异化。</p>
+              <p><b>职业对抗</b>　「本局」页还能调「全员职业」「鼠夹与受伤」「开笼时机判定」「毒饵警报」和「快速下药」。默认按开局鼠数 40% 自动分配职业（至少 1 只，最多 __SLOTS__ 种不重复），开启「全员职业」则全员分配。选职业去「老鼠」和「厨师」页，名单上的开关管抽签，点名字在右边看详情。大厅至少 2 人时，房主能在「职业对抗」下面看名额预告。选短局后，这里会提示本局暂停职业和任务异化。</p>
               <p><b>只想换任务？</b>　只开「任务异化」，老鼠和厨师保留原版能力。想只玩职业，就只开「职业对抗」。</p>
               <p><b>全员同版才生效</b>　两个开关只要开了一个，开局就会核对全员的 API 和 Advanced。有人没装、未启用或版本不同，本局整局沿用原版角色和任务，房主会看到是谁和原因。返厅处理后，下一局重新核对。</p>
               <p><b>不能中途加入</b>　职业、任务异化或地图玩法生效的对局不接受新玩家。等房主回到大厅再进。</p>
@@ -97,7 +97,7 @@ __STYLE__
                 <thead><tr><th scope="col">开局鼠数</th><th scope="col">基础冷却</th><th scope="col">追猎发动时已关至少 2 只鼠</th></tr></thead>
                 <tbody>__COOLDOWN_ROWS__</tbody>
               </table>
-              <p>房主可分别设定 7、10、13 只鼠的冷却。中间人数按相邻两项的差值均分，取最近整秒。少于 7 只沿用 7 只的值，多于 13 只沿用 13 只的值。开局后不随存活鼠数变化。</p>
+              <p>房主只设定 7 只鼠及以下的基础冷却，7～13 只鼠每多一只自动缩短基准的 2/45，四舍五入到整秒。少于 7 只按 7 只算，多于 13 只按 13 只算。开局后不随存活鼠数变化。</p>
               <p>枪手的决斗从成功入场起算。召回手枪另计。内鬼吃完食物后，食物补多少饱食度，剩下的报点冷却就减掉它的一半。吃饱了再吃也算，冷却好了再吃不会攒到下次。牧羊人策反无冷却。塔罗师和赌徒各自默认冷却 30 秒，不随人数变化。隐行者完全显形后冷却 8 秒。屏息和搬笼各自计时。</p>
               <p><b>鼠队</b>　所有鼠都能做任务、开笼。主动技能按 F 或手柄方向键右。飞鼠空手朝墙走攀爬，按一次跳跃蹬开，下落时按住跳跃滑翔。看哪飞哪，低头俯冲，抬头或后拉升高。一直抬着会慢慢往下飘，低头就能重新加速，松开跳跃收翼。</p>
               <p><b>怎么看回充提示</b>　技能条是绿的就能用。还没开始补充时写「几秒后回充」，开始后写「回充中」。储备不足时写「还要几秒可用」，这个时间已包含回充前的等待。例如侦察还剩 1 秒，收起时显示「还要 9 秒可用」。等到开始回充，提示变成「还要 3 秒可用」。</p>
@@ -111,7 +111,7 @@ __STYLE__
               <summary>鼠夹、治伤和开笼判定</summary>
               <p><b>鼠夹与受伤</b>　默认__DEFAULT_Traps__。厨师抱鼠时也能按放置键复位空夹。警报叹号旁会标出鼠夹。鼠和杂物触发时提示相同，纸团、药瓶也能骗夹。电击、摔倒、中夹等引发眩晕时会受伤。自然醒后仍有伤，走路不会治伤。笼外连续走动 0.4 秒会短促痛叫，每声至少间隔 2 秒，停下就安静。受伤时冲刺多耗 15% 体力，叠加三档追猎时，默认共多耗 60%。关闭后鼠夹和救醒都按原版处理。</p>
               <p><b>拆夹与包扎</b>　踩中地夹先晕 10 秒，醒后最多再卡 30 秒。按箭头依次按对 4 个方向挣脱，每次先松开再按。队友空手按住 E，4 秒拆夹，普通眩晕 1 秒叫醒。两者都不治伤。松开再按住 E 治疗 4 秒，自己空手站稳按住 Q 包扎 8 秒，换人保留进度。拆夹和治疗各判一次。各自到 40% 时继续按住原键，进 0.4 秒绿区点按提示键。每次失误只让伤鼠痛叫一次，进度保留。</p>
-              <p><b>开笼时机判定</b>　在「职业对抗」单独开关，默认__DEFAULT_CageCheck__。全员同版时，长按开笼到 40% 后看提示。别松开交互键，进绿区点按提示键。绿区持续 0.3 秒（300 毫秒）。按早或超时会报出笼子的位置，开笼进度保留。读条太短时跳过。关掉「鼠夹与受伤」或「任务异化」仍可单独使用。</p>
+              <p><b>开笼时机判定</b>　在「本局 → 笼子」单独开关，默认__DEFAULT_CageCheck__。全员同版时，长按开笼到 40% 后看提示。别松开交互键，进绿区点按提示键。绿区持续 0.3 秒（300 毫秒）。按早或超时会报出笼子的位置，开笼进度保留。读条太短时跳过。关掉「鼠夹与受伤」或「任务异化」仍可单独使用。</p>
               <p><b>听到提示音怎么办？</b>　开笼、治疗和拆夹的读条到 40% 前约 350 毫秒，只有当前操作者能听到提示音。借用感叹号音效，不会向厨师报点。继续按住原键，等指针进入绿区再点按提示键。</p>
             </details>
             <details>
@@ -122,7 +122,7 @@ __STYLE__
             <details>
               <summary>毒饵警报和快速下药</summary>
               <p><b>毒饵警报（Poisoned bait alert）</b>　默认__DEFAULT_PoisonAlarm__。开启后，笼外自由行动的鼠首次拿起毒饵，只有厨师听到警报、看到拿取处的固定标记。每份只报一次。只开警报，下药仍需 3 秒。</p>
-              <p><b>快速下药（Quick poisoning）</b>　默认__DEFAULT_FastPoison__。在「职业对抗」页末单独开启。厨师手持有药的鼠药瓶，对准没人拿、没人吃、尚未下药的食物。全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒。成功消耗一份药。只开快速下药不会触发毒饵警报。</p>
+              <p><b>快速下药（Quick poisoning）</b>　默认__DEFAULT_FastPoison__。在「本局 → 受伤和下药」单独开启。厨师手持有药的鼠药瓶，对准没人拿、没人吃、尚未下药的食物。全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒。成功消耗一份药。只开快速下药不会触发毒饵警报。</p>
             </details>
             <details>
               <summary>塔罗师和 15 张牌</summary>
@@ -183,14 +183,14 @@ __STYLE__
               <summary>追猎者、循声者和守望者</summary>
               <p><b>追猎者 · 分析脚印</b>　空手按左 Shift 或 RT，默认追猎 20 秒。空手靠近可见脚印，看到「分析脚印」再按交互键（默认 E / 手柄 X）。原版交互优先。没选中可重试，不能隔墙选印。每次追猎只能分析一只鼠。立即、3 秒后、6 秒后各标出留印者当时的位置，每个固定标记最多 1.5 秒。追猎结束即停止。左下角显示实际关押数和加耗原因。笼内 0、1、2、3 只及以上时，脚印分别留 4、7、7.5、8 秒。空手循迹加速从 25% 提到 40%，关住 1 只就到顶。发动时已关至少 2 只鼠，冷却最多缩短 25%，尽量留出追猎结束后 4 秒。原本更短时不延长。关住至少 3 只时脚步和心跳静音，厨师仍可见。每只笼鼠让笼外鼠饱食和冲刺多耗 15%，默认最多 45%。内鬼免疫追猎加耗。</p>
               <p><b>循声者 · 敲锅听声</b>　首声预警 0.5 秒，鼠要趁这段时间停稳。随后监听 2.5 秒，每只自由鼠首次在地面移动就被标记，再停步也算命中。听见脚步就能空手再敲一次。提前再敲会结束监听，等到监听结束后还有 6 秒。第二声预警 0.4 秒，只复查先前听见且仍能探测的鼠。命中后定身 1.2 秒，停步躲不开。两次标记各在原地保留 1.5 秒。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。</p>
-              <p><b>守望者 · 扣留与接手</b>　房主在「厨师 → 守望者」调整「报警前等待」，默认 0.6 秒，可调 0.2～2 秒，每次调整 0.1 秒。需全员同版 Advanced、真人单厨。空手派机器厨师巡逻追鼠。默认持续 15 秒，拿物或抱鼠时仍在。两边都有脚步声和近身音乐。侦察只认真人。视距 10 米，连续看见同一只自由鼠 0.6 秒，追到身边扣住才报警。每次只扣一只，时间到就松手。沿用原版垂直视角 75° 和 16∶9 画幅。看到「快躲！机器厨师 0.6 秒后能抓鼠」时，绕到背后或躲到遮挡物后。断视会重计。扣住鼠后眼睛变红，只有守望者看到报警地点。</p>
+              <p><b>守望者 · 扣留与接手</b>　房主在「厨师 → 守望者」调整「报警前等待」，默认 0.6 秒，可调 0.2～2 秒，每次调整 0.1 秒。需全员同版 Advanced、真人单厨。空手派机器厨师巡逻追鼠。默认持续 15 秒，拿物或抱鼠时仍在。两边都有脚步声和近身音乐。侦察只认真人。视距 10 米，连续看见同一只自由鼠 0.6 秒，追到身边扣住才报警。每次只扣一只，时间到就松手。沿用原版垂直视角 75° 和 16∶9 画幅。看到「快躲！机器厨师在追你」时，绕到背后或躲到遮挡物后。断视会重计。扣住鼠后眼睛变红，只有守望者看到报警地点。</p>
               <p>空手走近，瞄准被扣的鼠按 E 接手。也可空手再按左 Shift 或 RT 折返。机器厨师停步，未报警时才会晃动。读条 0.8 秒内不能抓鼠。折返成功时，机器厨师若仍扣着鼠，你会直接抱住它，无需再按 E。读条中拿物或落点受阻会取消折返。萨满落雷也能让机器厨师松手。</p>
             </details>
             <details lang="en">
               <summary>Gunslinger and Exiler</summary>
               <p>Use the same version and play the restaurant with one human chef. The host presses F8 and turns on Versus roles on the Match tab. All eight chef styles are enabled by default. To guarantee Gunslinger, turn off the other styles on the Chef tab.</p>
               <p>Keep your hands free when you pick Gunslinger. You get the restaurant’s pistol once, unless someone else holds it. It starts empty. Any rounds already loaded stay in the gun. To reload in the restaurant, aim the pistol at a loose bullet and press Use (E) when prompted. With empty hands, press Left Shift or RT to recall the pistol if nobody is holding it. Loaded rounds stay in the gun. A successful recall starts its own 90-second cooldown. The duel cooldown stays the same.</p>
-              <p>You must hold the pistol to start a duel. An empty pistol works too. Aim at a free, living rat controlled by another player and tap Left Shift or RT to fire a laser. Only you can see and hear it. The beam is about three rats wide, and touching any exposed part of a rat is enough. A rat in the center of your crosshair takes priority. Walls, furniture and other rats block the beam. The duel and its cooldown start when the laser fades. If you miss, there’s no cooldown, so you can fire again once the beam is gone. The thin ring shows how wide the beam is at the spot you’re aiming at. It doesn’t detect rats. The Exiler doesn’t use the laser. The rat drops any item where they stood. Two silhouettes stay behind while the others keep playing.</p>
+              <p>You must hold the pistol to start a duel. An empty pistol works too. Aim at a free, living rat controlled by another player and tap Left Shift or RT to fire a laser. Only you can see and hear it. The beam is about three rats wide, and touching any exposed part of a rat is enough. A rat in the center of your crosshair takes priority. Walls, furniture and other rats block the beam. The duel and its cooldown start when the laser fades. If you miss, there’s no cooldown, so you can fire again once the beam is gone. The thin ring shows how wide the beam is at the spot you’re aiming at. It doesn’t detect rats. The Exiler doesn’t use the laser. The rat drops any item where they stood. Two yellow wet-floor signs stay behind while the others keep playing.</p>
               <p><b>Exiler</b>　With empty hands, aim at a spot within 12 m and tap Left Shift or RT to drop a ring of light there. The cooldown starts right away. A rat touching the ring is banished at once. If there isn’t one, the ring stays for 0.5 seconds and takes the first rat to touch it. If nobody does, the remaining cooldown is halved. The ring is about two rats wide and everyone can see it. Furniture doesn’t block it, but walls do.</p>
               <p>After three mistakes end a trial in failure or the timer runs out, only the original Exiler sees the return point for 3 seconds. The marker stays put. The rat can move immediately. The remaining cooldown for that banishment is halved. A win gives the Exiler a brief notice without a marker. A cancelled trial gives no notice.</p>
               <p>As chef, fire with left click or Y/△. You have 10 seconds and 3 shots, separate from the pistol’s regular ammo. A shot that just misses the rat still counts, but cover blocks it. As the rat, you can run at 3.0 m/s. Slip under the long table in the middle or weave between the barrels and crates on either side. Neither player can use role abilities. Both return alive to their starting spots. A hit, even on the last shot, awards two regular bullets. Both go into the pistol if you’re holding it. With empty hands, you get one in hand and the other at your feet. If you’re holding something else, both land at your feet. The rest of your duel cooldown is cut in half. If you miss all three shots or run out of time, you return stunned for 1.5 seconds and drop the pistol at your feet. Any loaded rounds stay in the pistol. No kills or achievements.</p>
@@ -284,6 +284,7 @@ __STYLE__
               <p><b>隐行者</b>　渐隐默认 1.5 秒（0.4～4），显形默认 1.5 秒（0.6～5）。完全显形后冷却 8 秒（0～90）。渐隐不减速，完全隐身时加速 30%（0～100）。显形中段默认减速 65%（0～95），降至原来的 35%。完全显形后短冲 1 秒，峰值加速 50%。</p>
               <p><b>枪手与放逐者</b>　召回冷却默认 90 秒（30～180），每次调整 1 秒。枪手的决斗默认 10 秒（5～30）、3 发（1～6），落败眩晕 1.5 秒（0.5～10）。放逐者的光圈宽 2 个身位（1～4），停留 0.5 秒（0～1）。挑战默认 30 秒（25～60），每次失误扣 20 个百分点饱食度（0～33）。</p>
               <p><b>幽影</b>　站定时可见度默认 10%（0～60），站一会儿再减半。</p>
+              <p><b>萨满</b>　落雷冷却默认 90 秒（10～180），厨师松手后默认眩晕 1 秒（0～2）。</p>
               <p><b>牧羊人与内鬼</b>　「报点后传送时限（秒）」默认 3 秒（1～10 秒）。空手沿标记前进加速 25%（0～80）。内鬼吃完食物后，食物补多少饱食度，剩下的报点冷却就减掉它的一半，没有滑条。</p>
               <p><b>循声者</b>　首声预警默认 0.5 秒（0.3～3），监听默认 2.5 秒（0.5～4），听声标记默认 1.5 秒（0.5～10）。听见脚步就能追加一次，监听结束后还有 6 秒（1～15）。第二声预警 0.4 秒（0.2～2），定身 1.2 秒（0.1～3），本轮冷却延长 5 秒（0～30）。</p>
               <p><b>追猎者与守望者</b>　脚印分析默认每隔 3 秒（1～5）报点，每个标记显示 1.5 秒（0.5～3）。机器厨师报警前等待 0.6 秒（0.2～2），巡逻速度默认 1.6 米/秒（0.5～3），追鼠速度默认 2.8 米/秒（1～5）。</p>
@@ -292,7 +293,7 @@ __STYLE__
             </details>
             <details>
               <summary>独立练习房</summary>
-              <p>独立练习房仅限单人。按 H 选课，R 重练。练习首页「新玩法」有 8 项，分别是血月烛海、盗梦镜厅、洪灾跳板厅、打烊搬家、醉鼠归巢、密室偷吃和枪手单人试射。练塔罗师选「老鼠职业 → 塔罗师」。塔罗师按 T 选牌，方向键选择，回车重练。也可选「每次随机抽牌」。选「整张餐厅 → 双廊餐厅」，按 V 换角色。想单练一条路，在「房间改造 → 餐厅通道」选「书柜北廊（试验）」或「厨房南门（试验）」。从储藏室穿过南门就能到水槽。</p>
+              <p>独立练习房仅限单人。按 H 选课，R 重练。练习首页「新玩法」有 7 项，分别是血月烛海、盗梦镜厅、洪灾跳板厅、打烊搬家、醉鼠归巢、密室偷吃和枪手单人试射。练塔罗师选「老鼠职业 → 塔罗师」。塔罗师按 T 选牌，方向键选择，回车重练。也可选「每次随机抽牌」。选「整张餐厅 → 双廊餐厅」，按 V 换角色。想单练一条路，在「房间改造 → 餐厅通道」选「书柜北廊（试验）」或「厨房南门（试验）」。从储藏室穿过南门就能到水槽。</p>
               <p>选「躲避与放逐 → 放逐挑战 → 随机放逐」，按 R 重抽。联机时由放逐者发起挑战。各课按键见上方卡片。距离均为游戏单位。</p>
             </details>
         </div>
