@@ -46,7 +46,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(printed, /鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
   for (const phrase of [
     "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
-    "默认选中 3/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
+    "默认选中 4/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
     "幽影", "被动", "静步 16%", "走路 44%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
     "只开快速下药不会触发毒饵警报", "警报叹号旁会标出鼠夹", "鼠和杂物触发时提示相同",
@@ -96,7 +96,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "同款假碗", "假碗不能拿，离开真碗就消失", "披物时不能互动", "再按 F 把原物放在脚边", "被抓时厨师拿走原物",
     "第一人称下假身也会直立", "真身被抱、晕倒或死亡时，剩余假身一起消失",
     "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "命中赢得 2 发普通子弹", "三发全空或超时，厨师回场后眩晕 1.5 秒", "原枪掉在脚边，已装的子弹保留",
-    "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
+    "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
     "「连按两次 F 挣扎」。", "提示还差几次", "2 秒内当前水平推力提高 35%", "主动解除不加速",
     "每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开", "回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒",
     "最后一次收起 6 秒后开始回充，每 6 秒补 1 秒", "耗尽后等 15 秒可再开", "侦察回充等待", "回充中",
@@ -127,7 +127,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "开笼时机判定", "长按开笼到 40%", "0.3 秒（300 毫秒）", "报出笼子的位置，开笼进度保留",
     "拆夹和治疗各判一次", "0.4 秒绿区",
     "脚印分别留 4、7、7.5、8 秒", "冷却最多缩短 25%", "脚步和心跳静音",
-    "开局鼠数", "1、7、15 只鼠分别锁定 27、30、34 秒", "开启后可调「7 只鼠锁定（秒）」",
+    "开局鼠数", "1、7、15 只鼠分别锁定 27、30、34 秒",
     "预警 0.5 秒", "随后监听 2.5 秒", "首次在地面移动", "再停步也算命中", "听见脚步就能空手再敲一次", "提前再敲会结束监听", "监听结束后还有 6 秒", "第二声预警 0.4 秒", "定身 1.2 秒", "本轮冷却延长 5 秒",
     "最多三选一", "默认 3 秒内可隔墙看见内鬼", "按左 Shift 或 RT 传送到固定报点附近", "落地时面向报点",
     "持枪或拿普通物品也能传送，抱鼠时不能传送", "只有空手在地面朝固定报点前进才加速 25%",
@@ -172,7 +172,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   for (const key of ["Traps", "ExpandedGoals", "RandomPhone", "CageCheck",
     "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight", "PoisonAlarm", "FastPoison"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["落败眩晕 1.5 秒（0.5～10）", "格斗家挣脱所需按键默认 8 次（2～30 次，只能选偶数）", "猜碗时限默认 6 秒（2～10）", "在「本局」页关闭「全员职业」", "本页恢复默认",
+  for (const key of ["落败眩晕 1.5 秒（0.5～10）", "格斗家挣脱所需按键默认 8 次（2～30 次，只能选偶数）", "猜碗时限默认 6 秒（2～10）", "在「本局」页可开关「全员职业」", "本页恢复默认",
     "「厨师 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2～2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2～2）", "分身时长默认 3 秒（0.5～10）",
     "十一职各出场一次", "三个可重复职业中有一职 3 只，另两职各 2 只，其余八职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
@@ -249,17 +249,10 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("CageHunger"), /本局 → 笼子 → 笼内饥饿加速.*\[Match\] CageHunger/);
   assert.match(search("MoveEmptyCage"), /厨师 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
   assert.deepEqual(search("基础冷却").split("\n"), [
-    "1～7 只鼠（秒）　·　[Skills] ChefCd",
-    "10 只鼠（秒）　·　[Skills] ChefMidCd",
-    "13 只鼠起（秒）　·　[Skills] ChefLargeCd"
-  ].map(row => "房间规则 → 厨师 → 厨师通用 → 基础冷却 → " + row));
-  for (const [label, key] of [["10 rats (s)", "ChefMidCd"], ["13+ rats (s)", "ChefLargeCd"],
-    ["7 只鼠锁定（秒）", "GoalLockSeconds"], ["Lock at 7 rats (s)", "GoalLockSeconds"]]) {
-    assert.equal(search(label), search(key), label);
-    assert.ok(search(label).includes(key), label);
-  }
-  assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
-  for (const retired of ["法阵次数", "ScaleRitualUses"])
+    "房间规则 → 厨师 → 厨师通用 → 基础冷却 → 基础冷却（秒）　·　[Skills] ChefCd"
+  ]);
+  assert.equal(search("Base cooldown (s)"), search("ChefCd"));
+  for (const retired of ["ChefMidCd", "ChefLargeCd", "GoalLockSeconds", "SkillSlots", "技能鼠上限", "7 只鼠锁定（秒）", "法阵次数", "ScaleRitualUses"])
     assert.match(search(retired), /没有匹配项/, retired);
   for (const term of ["开笼时机判定", "CageCheck"])
     assert.equal(search(term), "房间规则 → 本局 → 笼子 → 开笼时机判定　·　[Match] CageCheck");
@@ -474,7 +467,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.match(html, /<input id="gambler" type="checkbox" role="switch" checked \/>/);
   assert.match(html, /<input id="gunslinger" type="checkbox" role="switch" checked \/>/);
   assert.match(html, /<input id="exile" type="checkbox" role="switch" checked \/>/);
-  assert.match(html, new RegExp('id="slots"[^>]*min="0" max="' + jobCount + '" value="3"'));
+  assert.doesNotMatch(html, /id="slots"/);
   const presets = [...html.matchAll(/data-n="(\d+)"/g)].map(match => Number(match[1]));
   assert.equal(new Set(presets).size, presets.length);
   assert.ok(presets.includes(jobCount + 1));
@@ -483,17 +476,19 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   let state = 14;
   const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 2 ** 32;
   const run = new Function("ideas", "Math", "timing", source +
-    "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, goalLockSeconds};");
-  const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, goalLockSeconds} =
+    "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, autoSlots, goalLockSeconds};");
+  const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, autoSlots, goalLockSeconds} =
     run(ideas, Object.assign(Object.create(Math), {random}), timing);
-  assert.deepEqual(timing, {chef:[[7,30],[10,26],[13,22]], lock:30});
+  assert.deepEqual(timing, {chef:[[7,30],[13,22]], lock:30});
   assert.ok(html.includes('id="roundTimes"'));
   const base = [30,29,27,26,25,23,22];
   const hunt = [24,24,24,24,24,23,22];
   const summary = [...html.matchAll(/<tr><th scope="row">(\d+) 只[^<]*<\/th><td>(\d+)<\/td><td>(\d+)<\/td><\/tr>/g)];
   assert.deepEqual(summary.map(m => m.slice(1).map(Number)), base.map((s, i) => [7+i, s, hunt[i]]));
-  assert.deepEqual([1,7,8,9,10,11,12,13,31].map(n => chefCooldown(n, [[7,10],[10,17],[13,12]])),
-    [10,10,12,15,17,15,14,12,12]);
+  assert.deepEqual([1,7,8,9,10,11,12,13,31].map(n => chefCooldown(n, 45)),
+    [45,45,43,41,39,37,35,33,33]);
+  assert.deepEqual([0,1,2,3,4,5,6,7,8,9,10,15].map(n => autoSlots(n)),
+    [0,1,1,1,2,2,2,3,3,4,4,6]);
   assert.deepEqual([0,1,7,8,15].map(n => goalLockSeconds(n)), [30,27,30,31,34]);
   for (let rats = 0; rats <= 31; rats++) {
     for (let configured = 0; configured <= 60; configured++) {

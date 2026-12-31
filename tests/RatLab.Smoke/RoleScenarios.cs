@@ -696,16 +696,15 @@ internal static partial class Scenarios
             Require(opening.Wait == seconds && opening.Cooldown == seconds,
                 $"a remote chef with {rats} starting rats spends the advertised {seconds} seconds");
         }
-        SeatPlayers(11, 0);
+        SeatPlayers(20, 0);
         foreach (var rat in Game.RatControllers)
             rat.CharacterController.transform.position = new Vector3(6);
         EnterLobby(299);
         JobSwitch(Job.Puppeteer).Value = true;
-        ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 8;
         StartRound(299.75f);
         var roles = Game.RatControllers.ToLookup(rat => Last(rat).Job);
-        Require(roles[Job.None].Count() == 3 && RatJobs.All(job => roles[job].Count() == 1),
-            "eleven rats get eight distinct skills and three ordinary seats");
+        Require(roles[Job.None].Count() == 12 && RatJobs.All(job => roles[job].Count() == 1),
+            "twenty rats auto-scale to eight distinct skills and twelve ordinary seats");
         var fighter = roles[Job.Fighter].Single();
         var trickster = roles[Job.Trickster].Single();
         var scout = roles[Job.Scout].Single();
@@ -1035,11 +1034,12 @@ internal static partial class Scenarios
             "the roster has three vanguards, four rangers and four supports");
         JobSwitch(Job.Tarot).Value = false;
         JobSwitch(Job.Wisp).Value = JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Puppeteer).Value = false;
-        ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 7;
+        MatchOption("FillRoles").Value = true;
         StartRound(211);
+        MatchOption("FillRoles").Value = false;
         var roles = Game.RatControllers.Select(r => Last(r).Job).ToArray();
         Require(roles.Length == 7 && RatJobs.Where(job => JobSwitch(job).Value).All(roles.Contains),
-            "seven slots still deal every original skill when the later jobs are disabled");
+            "fill roles still deals every original skill when the later jobs are disabled");
         var chef = Last(Chef);
         Require(chef.Job == Job.Chef && chef.Wait == 0 && chef.BreathWait == 0 && chef.Cooldown == 30,
             "seven rats retain the thirty-second cooldown and a fresh chef");
@@ -1071,17 +1071,31 @@ internal static partial class Scenarios
 
     private static void CheckFillRoles()
     {
+        var copy = new RatLab.API.TextTable(_advanced.GetType(), "settings");
+        // Verify automatic 40% skill rat scaling across 1, 7, 10 and 15 rats when FillRoles is off.
+        foreach (var (rats, skilled) in new[] { (1, 1), (7, 3), (10, 4), (15, 6) })
+        {
+            SeatPlayers((ulong)rats, 4);
+            EnterLobby(472.2f + rats * .02f);
+            OpenTab("match");
+            Require(!UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
+                UiProbe.Notes.Contains(copy.Format("rats.draw", skilled, rats - skilled)),
+                $"auto-scaling previews {skilled} skilled rats out of {rats}");
+            StartRound(472.21f + rats * .02f);
+            Require(Game.RatControllers.Count(rat => Last(rat).Job != Job.None) == skilled,
+                $"auto-scaling deals {skilled} skilled rats out of {rats}");
+        }
+
         // Five extra seats guarantee a second scout and trickster regardless of the repeat draw.
         SeatPlayers(13, 4);
         EnterLobby(473.1f);
         OpenTab("match");
-        Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 0, "fill is opt-in");
-        var copy = new RatLab.API.TextTable(_advanced.GetType(), "settings");
-        Require(UiProbe.Notes.Contains(copy.Format("rats.zero", 13)), "zero cap counts rats, not the chef");
+        Require(!UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "fill is opt-in and cap slider is gone");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "thirteen rats auto-scale to five skilled and eight ordinary");
         Draw("全员职业");
         Draw();
-        Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "fill hides the numeric cap");
-        Require(UiProbe.Notes.Contains(copy.Format("rats.repeat-pool", 13, 5, 3)), "fill ignores the hidden zero cap");
+        Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "fill switches on cleanly");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.repeat-pool", 13, 5, 3)), "fill deals roles to all thirteen rats");
         StartRound(473.25f);
         var roles = Game.RatControllers.ToLookup(rat => Last(rat).Job);
         Job[] repeatable = { Job.Scout, Job.Glider, Job.Trickster };
@@ -1108,7 +1122,8 @@ internal static partial class Scenarios
         OpenTab("match");
         Draw("全员职业");
         Draw();
-        Require(UiProbe.Steps["技能鼠上限"] == 0, "leaving fill restores the previous cap");
+        Require(!UiProbe.Toggles["全员职业"] && UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)),
+            "leaving fill restores the auto-scaled preview");
         Draw("全员职业");
         OpenTab("rats");
         Draw("欺诈师");
@@ -1150,16 +1165,8 @@ internal static partial class Scenarios
             names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
             "excluding Wildcard, Wisp and Tarot leaves eight fixed jobs available");
         OpenTab("match");
-        Require(UiProbe.Steps["技能鼠上限"] == 8 && Draw("技能鼠上限+") && Draw("技能鼠上限+") &&
-            Draw("技能鼠上限+") && !Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 11,
-            "the skill limit stops at eleven");
-        for (int i = 0; i < 11; i++)
-            Draw("技能鼠上限-");
-        Require(!Draw("技能鼠上限-") && UiProbe.Steps["技能鼠上限"] == 0, "the skill limit stops at zero");
-        StartRound(473);
-        var rats = Game.RatControllers;
-        Require(rats.All(rat => Last(rat).Job == Job.None) && Last(4).Style != ChefStyle.None,
-            "zero skill slots leave all rats ordinary without disabling chefs");
+        Require(!UiProbe.Steps.ContainsKey("技能鼠上限") && !_advanced.Config.Items.ContainsKey(("Match", "SkillSlots")),
+            "manual skill slot cap is removed in favor of automatic scaling");
         CheckFillRoles();
         EnterLobby(474);
         OpenTab("match");
@@ -1167,10 +1174,10 @@ internal static partial class Scenarios
             "the previous round's fill setting is retained");
         ResetTab();
         Require(MatchOption("Enabled").Value && MatchOption("Tasks").Value &&
-            !UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 3 &&
+            !UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
             !JobSwitch(Job.Scout).Value && !JobSwitch(Job.Trickster).Value && !JobSwitch(Job.Glider).Value &&
             MatchOption("MoveEmptyCage").Value && UiProbe.Toggles["鼠夹与受伤"],
-            "Match reset restores fill, cap and traps without touching jobs or chef utilities");
+            "Match reset restores fill and traps without touching jobs or chef utilities");
         OpenTab("rats");
         Require(Draw("幽影") && JobSwitch(Job.Wisp).Value && Draw("幽影") && !JobSwitch(Job.Wisp).Value,
             "the host can enable and exclude Wisp independently");
@@ -1191,7 +1198,7 @@ internal static partial class Scenarios
         foreach (string name in new[] { "屏息", "大房抱鼠加速", "厨师可搬空笼" })
             Draw(name);
         Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
-            UiProbe.PageRows.Contains("基础冷却") && UiProbe.Steps.Count == 6,
+            UiProbe.PageRows.Contains("基础冷却") && UiProbe.Steps.Count == 4,
             "disabling all utilities leaves breath, cage and base cooldown timers accessible");
         OpenTab("tasks");
         Draw("随机任务点");
@@ -1199,6 +1206,7 @@ internal static partial class Scenarios
         Draw("扩展任务池");
         StartRound(475);
         Draw();
+        var rats = Game.RatControllers;
         Require(rats.Count(rat => Last(rat).Job == Job.Shaman) == 1 &&
             rats.Count(rat => Last(rat).Job == Job.None) == rats.Count - 1,
             "the only enabled specialist is unique and all other rats stay ordinary");
@@ -1237,22 +1245,22 @@ internal static partial class Scenarios
         OpenTab("rats");
         ResetTab();
         OpenTab("match");
-        Require(UiProbe.Steps["技能鼠上限"] == 3, "the reset role list keeps three slots");
+        Require(!UiProbe.Steps.ContainsKey("技能鼠上限") && !UiProbe.Toggles["全员职业"],
+            "the reset role list keeps FillRoles off without a manual cap");
         OpenTab("chef");
         Require(styleNames.All(name => !UiProbe.Toggles[name]), "restoring rat jobs does not change chef options");
         Draw("隐行者");
         StartRound(477);
         Draw();
-        Require(rats.Count(rat => JobDraw.Roles.Contains(Last(rat).Job)) == 3 &&
-            rats.Count(rat => Last(rat).Job == Job.None) == 8, "resetting jobs restores three skilled rats out of eleven");
+        Require(rats.Count(rat => JobDraw.Roles.Contains(Last(rat).Job)) == 4 &&
+            rats.Count(rat => Last(rat).Job == Job.None) == 7, "resetting jobs restores four auto-scaled skilled rats out of eleven");
         Require(Last(4).Style == ChefStyle.Cloak && Last(4).MoveWait < 0 &&
             Last(4).BreathWait < 0, "the sole style is assigned without restoring utilities");
         Require(Last(4).Layout == 0 && Last(4).TaskProgress == 0,
             "disabled map options persist on a new round");
         EnterLobby(478);
         OpenTab("match");
-        for (int i = 3; i < 9; i++)
-            Draw("技能鼠上限+");
+        Draw("全员职业");
         OpenTab("chef");
         Require(!UiProbe.Toggles["守望者"] && !UiProbe.Toggles["追猎者"],
             "disabled styles remain selectable on the Chef list");
@@ -1285,8 +1293,9 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"],
             "the utility entry owns its own reset");
         OpenTab("match");
-        Require(UiProbe.Steps["技能鼠上限"] == 9 && !MatchOption("ExpandedGoals").Value,
-            "style and utility resets leave the cap and map options untouched");
+        Require(UiProbe.Toggles["全员职业"] && !MatchOption("ExpandedGoals").Value,
+            "style and utility resets leave FillRoles and map options untouched");
+        Draw("全员职业");
         StartRound(479);
         Require(Last(4).BreathWait == 0 && Last(4).MoveWait == 0,
             "resetting the utility entry readies both breath and cage movement for the next chef");
@@ -1597,7 +1606,6 @@ internal static partial class Scenarios
         EnterLobby(479);
         var shepherd = StyleOption(ChefStyle.Shepherd);
         var hunter = StyleOption(ChefStyle.Hunter);
-        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
         Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") ==
                 JobDraw.Styles.Count(style => Registered(style.ToString()) == null) + 2,
@@ -1607,10 +1615,7 @@ internal static partial class Scenarios
         JobSwitch(Job.Wisp).Value = false;
         shepherd.Value = hunter.Value = false;
         if (_config == null)
-        {
             JobSwitch(Job.Wildcard).Value = true;
-            slots.Value = 9;
-        }
         if (_config != null)
         {
             OpenTab("tasks");
@@ -1637,27 +1642,31 @@ internal static partial class Scenarios
         SeatPlayers(15, 4);
         EnterLobby(483.875f);
         shepherd.Value = true;
+        var fill = MatchOption("FillRoles");
+        fill.Value = false;
         StartRound(484);
         Require(Last(Chef).Style == ChefStyle.Shepherd && Last(Chef).Layout != 0 &&
             Last(Chef).TaskProgress == 0 && Last(Chef).Wait == 0,
             "a full room can draw Shepherd with default map rules and no cooldown");
         var frames = Game.RatControllers.Select(rat => Last(rat)).ToArray();
-        var rotating = frames.Single(frame => frame.RotationAt > 0);
-        var fixedJobs = frames.Where(frame => frame.RotationAt == 0).Select(frame => frame.Job).ToArray();
-        Require(frames.Length == 15 && fixedJobs.Count(job => job == Job.None) == 6 &&
-            RatJobs.All(job => fixedJobs.Count(role => role == job) == 1) && JobDraw.CanRepeat(rotating.Job),
-            "a full room has eight fixed jobs, one rotating job and six ordinary rats");
+        Require(frames.Length == 15 && frames.Count(frame => frame.Job == Job.None) == 9 &&
+            frames.Count(frame => frame.Job != Job.None) == 6,
+            "a full room auto-scales to six skilled rats and nine ordinary rats");
         EnterLobby(484.25f);
         JobSwitch(Job.Wisp).Value = true;
-        slots.Value = 10;
+        SeatPlayers(10, 4);
+        fill.Value = true;
         StartRound(484.5f);
         frames = Game.RatControllers.Select(rat => Last(rat)).ToArray();
         var wisp = frames.Single(frame => frame.Job == Job.Wisp);
-        Require(frames.Count(frame => frame.Job == Job.None) == 5 && wisp.RotationAt == 0 &&
-            JobDraw.CanRepeat(frames.Single(frame => frame.RotationAt > 0).Job) &&
+        var rotating = frames.Single(frame => frame.RotationAt > 0);
+        var fixedJobs = frames.Where(frame => frame.RotationAt == 0).Select(frame => frame.Job).ToArray();
+        Require(frames.Length == 10 && frames.Count(frame => frame.Job == Job.None) == 0 &&
+            RatJobs.All(job => fixedJobs.Count(role => role == job) == 1) && wisp.RotationAt == 0 &&
+            JobDraw.CanRepeat(rotating.Job) &&
             Last(Chef).WispActorPlusOne == wisp.Actor + 1 && frames.All(frame => frame.WispActorPlusOne == wisp.Actor + 1),
-            "the tenth slot admits one fixed Wisp while the wildcard borrows a repeatable skill");
-        slots.Value = 9;
+            "fill assigns all ten rats including one fixed Wisp while Wildcard borrows a repeatable skill");
+        fill.Value = false;
         JobSwitch(Job.Wisp).Value = false;
         JobSwitch(Job.Wildcard).Value = false;
         SeatPlayers(1, 0);

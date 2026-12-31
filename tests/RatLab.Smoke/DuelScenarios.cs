@@ -17,8 +17,8 @@ internal static partial class Scenarios
     {
         var styles = JobDraw.Styles.ToDictionary(style => style, style => StyleOption(style).Value);
         var roles = JobDraw.Roles.ToDictionary(job => job, job => JobSwitch(job).Value);
-        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        int oldSlots = slots.Value;
+        var fill = MatchOption("FillRoles");
+        bool oldFill = fill.Value;
         bool floor = UiProbe.AllowSceneEffect;
         UiProbe.AllowSceneEffect = true;
         // Use the lobby, the actual draw, the stock controls and network handlers. No assignment override.
@@ -26,7 +26,7 @@ internal static partial class Scenarios
             StyleOption(style).Value = style == ChefStyle.Gunslinger;
         foreach (var job in JobDraw.Roles)
             JobSwitch(job).Value = job is Job.Fighter or Job.Shaman or Job.Scout;
-        slots.Value = 3;
+        fill.Value = true;
         S.Terms["interact_shoot"] = "Shoot [amount]";
         CheckDuelDraw();
         CheckGunRecall();
@@ -45,7 +45,7 @@ internal static partial class Scenarios
         GunInteractable.InScene = Array.Empty<GunInteractable>();
         GunRange.Objects = null;
         UiProbe.AllowSceneEffect = floor;
-        slots.Value = oldSlots;
+        fill.Value = oldFill;
         foreach (var pair in styles)
             StyleOption(pair.Key).Value = pair.Value;
         foreach (var pair in roles)

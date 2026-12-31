@@ -65,11 +65,7 @@ internal sealed class SkillOptions
         _cooldowns = new[]
         {
             Bind(nameof(Tuning.ChefCd), "skill.chef-cd",
-                _values.ChefCd, SkillRanges.ChefCd, n => _values.ChefCd = n),
-            Bind(nameof(Tuning.ChefMidCd), "skill.chef-mid-cd",
-                _values.ChefMidCd, SkillRanges.ChefMidCd, n => _values.ChefMidCd = n),
-            Bind(nameof(Tuning.ChefLargeCd), "skill.chef-large-cd",
-                _values.ChefLargeCd, SkillRanges.ChefLargeCd, n => _values.ChefLargeCd = n)
+                _values.ChefCd, SkillRanges.ChefCd, n => _values.ChefCd = n)
         };
         BreathDuration = Bind(nameof(Tuning.BreathSeconds), "skill.breath",
             _values.BreathSeconds, SkillRanges.BreathSeconds, n => _values.BreathSeconds = n);

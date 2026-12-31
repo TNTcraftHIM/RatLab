@@ -5,24 +5,22 @@ namespace RatLab.Advanced;
 /// <summary>主技能按开局鼠数计时。</summary>
 internal sealed class ChefCooldown
 {
-    internal const int SmallRats = 7, MidRats = 10, LargeRats = 13;
+    internal const int SmallRats = 7, LargeRats = 13;
+    private const int ScaleStep = 2, ScaleDenominator = 45;
 
     private double _readyAt;
     public float Duration { get; }
 
-    public ChefCooldown(int rats)
+    // 以 7 只鼠为基础冷却，每多 1 只鼠缩短基础冷却的 2/45，13 只鼠起封顶，四舍五入到整秒。
+    internal static int Scale(int baseSeconds, int rats)
     {
-        var tuning = Tuning.Current;
-        Duration = rats switch
-        {
-            <= SmallRats => tuning.ChefCd,
-            < MidRats => Interpolate(tuning.ChefCd, tuning.ChefMidCd, rats - SmallRats, MidRats - SmallRats),
-            < LargeRats => Interpolate(tuning.ChefMidCd, tuning.ChefLargeCd, rats - MidRats, LargeRats - MidRats),
-            _ => tuning.ChefLargeCd
-        };
+        int extra = Math.Max(0, Math.Min(LargeRats, rats) - SmallRats);
+        return (baseSeconds * (ScaleDenominator - extra * ScaleStep) + ScaleDenominator / 2) / ScaleDenominator;
     }
 
-    // 只在相邻的两个预设之间取最近整秒，保留房主自定义的升降方向。
+    public ChefCooldown(int rats) => Duration = Scale(Tuning.Current.ChefCd, rats);
+
+    // 在相邻的两个档位之间取最近整百分点。
     private static int Interpolate(int from, int to, int step, int span) =>
         (from * (span - step) + to * step + span / 2) / span;
 

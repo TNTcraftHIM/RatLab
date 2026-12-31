@@ -393,15 +393,15 @@ private void OnDisable()
 
 **恢复默认由板子统一做，模块不用自己写按钮。** 带默认值的 `Toggle`、`Step`、`Choice` 和 `Feature` 会被[房规板](../src/RatLab.API/Panel.Board.cs)记下。房主点「恢复默认」「本页恢复默认」或「全部恢复默认」时，板子再走一遍绘制回调，让范围内的控件返回默认值，由模块照常写回配置。下局采用新值。没传默认值的控件不受影响。客机没有这几个按钮。
 
-职业对抗开局随 [`Numbers`](protocol.md#numbers) 锁定并同步全部 [70 项技能参数](protocol.md#身份与技能参数)：其中 6 项厨师共享参数（`ChefCd`、`ChefMidCd`、`ChefLargeCd`、`BreathSeconds`、`BreathCd`、`CageCd`）保存在 `[Skills]` 并作为 6 字节 `Tuning` 发送；其余 29 项鼠职数值与 35 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] watch`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 70 项里。
+职业对抗开局随 [`Numbers`](protocol.md#numbers) 锁定并同步全部 [68 项技能参数](protocol.md#身份与技能参数)：其中 4 项厨师共享参数（`ChefCd`、`BreathSeconds`、`BreathCd`、`CageCd`）保存在 `[Skills]` 并作为 4 字节 `Tuning` 发送；其余 29 项鼠职数值与 35 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] watch`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 68 项里。
 
 侦察员的 `[scout] rest` 默认 6 秒，通灵师的 `[medium] rest` 默认 0 秒，两项范围均为 0～60 秒，0 表示结束后立即开始补充；开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Match] CageHunger` 在 **本局 → 笼子**，单独保存，不增加 `Tuning` 字段。
 
 `[Match] CageCheck` 在 **本局 → 笼子**，默认开启，地夹与治疗由 `Traps` 控制。快速下药 `FastPoison` 和毒饵警报 `PoisonAlarm` 各自默认开启。旧键 `ScaleRitualUses` 不再绑定，[法阵次数](architecture.md#法阵次数)沿用原版全队 3 次。任务异化仍可调整法阵位置。
 
-「厨师通用」是「厨师」页名单上的第一项，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 把「基础冷却」画成其中一组。点它的「恢复默认」会还原三个开关、屏息时长、屏息冷却、搬笼冷却和 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。
+「厨师通用」是「厨师」页名单上的第一项，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 把「基础冷却」画成其中一组。点它的「恢复默认」会还原三个开关、屏息时长、屏息冷却、搬笼冷却和 `ChefCd`。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。
 
-[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。所有自带职业的开关与数值都保存在各自配置节下，例如 `[tarot]` 保存 `Enabled` 与 `cooldown`，`[gambler]` 保存 `Enabled`、`cooldown`、`range` 和 `time`。`[gambler] time` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
+[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。所有自带职业的开关与数值都保存在各自配置节下，例如 `[tarot]` 保存 `Enabled` 与 `cooldown`，`[gambler]` 保存 `Enabled`、`cooldown`、`range` 和 `time`。`[gambler] time` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于基础冷却。房规快照只展示设置。
 
 [抽牌概率](../src/RatLab.Advanced/Settings/TarotOptions.cs)由房主在塔罗师详情页设置，权重只供房主结算。活鼠按[本局牌率](ability-model.md#抽牌和猜碗)抽牌。首次死亡的塔罗师用原有幽灵操作，按本局天使概率尝试复活本人，不新增 API 事件。对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。所有收件人都看到抽牌者、受牌鼠和相关搭档的姓名。只有恋人配对双方看到两人的饱食度变化量。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗阶段通知](protocol.md#赌徒猜碗)只送当事双方。原版仍同步三只碗、物权和占用关系。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。天使牌使用原版幽灵复活流程。世界牌完成任务仍走[原版胜负检查](../src/RatLab.Advanced/TarotGoal.cs)。
 
@@ -415,7 +415,7 @@ private void OnDisable()
 
 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 用 `Tab` 把内容分进「本局」「老鼠」「厨师」「任务」四个页签，路径见[房规快照](protocol.md#大厅消息)。`Tab` 只给随包模块用。`[Match] Enabled` 与 `Tasks` 是「本局」页的两个总开关，均默认开启。
 
-任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认关闭，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
+任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
 ## 设置入口为什么这样分
 

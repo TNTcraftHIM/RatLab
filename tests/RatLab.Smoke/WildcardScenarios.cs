@@ -10,9 +10,11 @@ internal static partial class Scenarios
 
     private static void CheckRotatingJobs()
     {
-        SeatPlayers(8, 0);
+        SeatPlayers(7, 0);
         EnterLobby(600);
         // All five unique seats are occupied. Scout is the only repeatable job still enabled.
+        var fill = MatchOption("FillRoles");
+        fill.Value = true;
         JobSwitch(Job.Wildcard).Value = true;
         JobSwitch(Job.Wisp).Value = JobSwitch(Job.Tarot).Value = false;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
@@ -24,8 +26,8 @@ internal static partial class Scenarios
             Last(Chef).RotationAt == 0 && rats.All(rat => Last(rat).Job != Job.Wildcard),
             "only the rotating rat receives a deadline and the wire role is its actual skill");
         Require(new[] { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer }
-            .All(job => rats.Count(rat => Last(rat).Job == job) == 1) && rats.Count(rat => Last(rat).Job == Job.None) == 1,
-            "the rotating rat does not steal a unique seat or fill the spare slot");
+            .All(job => rats.Count(rat => Last(rat).Job == job) == 1) && rats.Count(rat => Last(rat).Job == Job.None) == 0,
+            "the rotating rat does not steal a unique seat");
 
         // A change to the saved options applies only on the next opening draw.
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = true;
@@ -92,7 +94,7 @@ internal static partial class Scenarios
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).Energy == 4 && Last(wildcard).Wait == 0,
             "a rejected cast at the cutoff spends neither energy nor cooldown");
 
-        SeatPlayers(10, 0);
+        SeatPlayers(9, 0);
         EnterLobby(710);
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = true;
         Skill("wildcard.rotation").Value = 20;
@@ -147,6 +149,7 @@ internal static partial class Scenarios
             Almost(Runner.SprintAmountVar.Value, .496f), "the configured kick cost does not replace continuous sprint-rate climbing");
         Runner.CharacterController.SimulateMovement = false;
         Physics.Wall = false;
+        fill.Value = false;
     }
 
     private static void CheckProjectedWildcard()
@@ -194,13 +197,9 @@ internal static partial class Scenarios
         // Timeout past the rotation deadline with deferred remote death keeps Medium until death is confirmed.
         SeatPlayers(2, 0);
         EnterLobby(Time.time + 1);
-        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        int savedSlots = slots.Value;
-        slots.Value = 1;
         UnityEngine.Random.Pick = (low, _) => low;
         StartRound(Time.time + 1);
         UnityEngine.Random.Pick = null;
-        slots.Value = savedSlots;
         var wild = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         var corpse = Game.RatControllers.Single(rat => rat != wild);
         Require(Last(wild).Job == Job.Medium, "the remote wildcard borrows Medium before testing deferred timeout");
@@ -226,20 +225,20 @@ internal static partial class Scenarios
         EnterLobby(831);
         JobSwitch(Job.Medium).Value = false;
         JobSwitch(Job.Puppeteer).Value = true;
+        var fill = MatchOption("FillRoles");
+        bool oldFill = fill.Value;
+        fill.Value = true;
         StartRound(831);
+        fill.Value = oldFill;
         var wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         Require(Last(wildcard).Job == Job.None && Game.RatControllers.Count(rat => Last(rat).Job == Job.Puppeteer) == 1,
             "the only enabled skill cannot be borrowed when a fixed puppeteer already has it");
 
-        // One skill slot leaves an ordinary teammate. The last eligible choice is the wildcard.
+        // Two rats auto-scale to one skill slot, leaving an ordinary teammate. The last eligible choice is the wildcard.
         EnterLobby(832);
-        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        int original = slots.Value;
-        slots.Value = 1;
         UnityEngine.Random.PickLast = true;
         StartRound(832);
         UnityEngine.Random.PickLast = false;
-        slots.Value = original;
         wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         var partner = Game.RatControllers.Single(rat => rat != wildcard);
         Require(Last(wildcard).Job == Job.Puppeteer && Last(wildcard).RotationAt == 842 && Last(partner).Job == Job.None,

@@ -232,11 +232,11 @@ public sealed partial class TrioProbe
             lines.Contains($"B\t{Ovens}\t1\td=1") &&
             lines.Contains($"B\t{Toilets}\t1\td=1") &&
             lines.Contains($"B\t{Heist}\t1\td=1") &&
-            lines.Contains($"B\t{Relight}\t1\td=0") &&
+            lines.Contains($"B\t{Relight}\t1\td=1") &&
             lines.Count(s => s.StartsWith("F\t" + ChefsPath + "/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{RolePath(style.Name, false)}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0") + "\td=1")) &&
-            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 87 && OddsSnapshot(-1, -1) &&
+            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 85 && OddsSnapshot(-1, -1) &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1\td=8") &&
             lines.Contains("N\t机器厨师时长（秒）\t13\t1\td=15") &&
             lines.Contains("F\t" + TasksTabPath + "/host.goals\t随机任务点\t1\td=1") &&
@@ -327,9 +327,9 @@ public sealed partial class TrioProbe
         }
         int numericTotal = skills + roleNumbers;
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "PoisonSeconds");
-        Require(advanced.Length == (installed ? 131 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 139 : installed ? 134 : 0) &&
-            numericTotal == (installed ? 69 : 0) && hostOnly == (installed ? 1 : 0) &&
+        Require(advanced.Length == (installed ? 128 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 136 : installed ? 131 : 0) &&
+            numericTotal == (installed ? 68 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || (ratCount == RatJobs.Length && styleCount == ChefStyles.Length)),
             "exact configuration inventory");
         Log($"config keys={keys.Length} advanced={advanced.Length} numeric={numericTotal} hostOnly={hostOnly} " +
@@ -372,9 +372,10 @@ public sealed partial class TrioProbe
             Require(DefaultIs("Match", "MoveEmptyCage", true), "move empty cage defaults on");
             Require(DefaultIs("Match", "ExpandedGoals", true) && DefaultIs("Match", "GoalOvens", true) &&
                 DefaultIs("Match", "GoalToilets", true) && DefaultIs("Match", "GoalHeist", true) &&
-                DefaultIs("Match", "GoalRelight", false) &&
+                DefaultIs("Match", "GoalRelight", true) && DefaultIs("Match", "GoalLock", true) &&
                 !advanced.Any(k => k.Key is "GoalDoors" or "GoalCandles" or "GoalPour" or "GoalSinks" or
-                    "Puzzles" or "ShuffleCables" or "BottleWeight" or "SafeSum"), "three goals default on, relight defaults off and old settings unbound");
+                    "Puzzles" or "ShuffleCables" or "BottleWeight" or "SafeSum" or
+                    "GoalLockSeconds" or "SkillSlots" or "ChefMidCd" or "ChefLargeCd"), "four goals and task lock default on and old settings unbound");
 
             var assembly = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
             Type AdvancedType(string name) => assembly.GetType("RatLab.Advanced." + name, true);
@@ -954,9 +955,9 @@ public sealed partial class TrioProbe
             BrandLabel.text == LocalText(Host ? "config:board.title" : "config:board.guest"), "brand identifies access");
         Require(HasTabs(), _maps ? "six board tabs" : "five board tabs");
         Require(FootRightText == ExpectedFooterStatus(), "footer status matches reports");
-        Require(Host ? FootLeftText == LocalText("api:board.changed", 13)
-            : FootLeftText == LocalText("api:board.guest-note") + " · " + LocalText("api:board.host-changed", 13),
-            "footer reports thirteen preset overrides");
+        Require(Host ? FootLeftText == LocalText("api:board.changed", 12)
+            : FootLeftText == LocalText("api:board.guest-note") + " · " + LocalText("api:board.host-changed", 12),
+            "footer reports twelve preset overrides");
         CheckBoardBounds();
         NavigationOnly(true);
         Log($"labels language={(EnglishRules ? "en" : "zh")} source={(Host ? "host" : _missing ? "fallback" : "local")} readonly={ReadOnly}");

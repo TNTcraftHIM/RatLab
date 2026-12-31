@@ -2408,7 +2408,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var defaults = Method("Tuning", "get_Defaults").Body.Instructions;
     foreach (var (field, value) in new[]
     {
-        ("ChefCd", 30), ("ChefMidCd", 26), ("ChefLargeCd", 22),
+        ("ChefCd", 30),
         ("BreathSeconds", 5), ("BreathCd", 20), ("CageCd", 60)
     })
     {
@@ -2419,7 +2419,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var ranges = Method("SkillRanges", ".cctor").Body.Instructions;
     foreach (var (key, min, max, step) in new[]
     {
-        ("ChefCd", 5, 120, 1), ("ChefMidCd", 5, 120, 1), ("ChefLargeCd", 5, 120, 1),
+        ("ChefCd", 5, 120, 1),
         ("BreathSeconds", 1, 15, 1), ("BreathCd", 5, 120, 1), ("CageCd", 5, 180, 1)
     })
     {
@@ -2927,8 +2927,6 @@ static void CheckTuning(ModuleDefinition plugin)
     var expected = new (string Field, string Type, string Reader)[]
     {
         ("ChefCd", "ChefCooldown", ".ctor"),
-        ("ChefMidCd", "ChefCooldown", ".ctor"),
-        ("ChefLargeCd", "ChefCooldown", ".ctor"),
         ("BreathSeconds", "Breath", "get_Duration"),
         ("BreathCd", "Breath", "get_Cooldown"),
         ("CageCd", "CageMove", "TryMove")
@@ -2936,7 +2934,7 @@ static void CheckTuning(ModuleDefinition plugin)
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
         fields.Select(f => f.Name).SequenceEqual(expected.Select(e => e.Field)),
-        "Tuning must contain only the six shared single-byte chef settings in wire order.");
+        "Tuning must contain only the four shared single-byte chef settings in wire order.");
     var valid = Method("SkillRanges", "Valid");
     foreach (var field in fields)
         Require(valid.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference item &&

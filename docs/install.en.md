@@ -55,7 +55,7 @@ Set your own hosting defaults from **Mod settings** on the title screen. While w
 - **Guests** see **Host rules (read-only)**. Browsing does not change their own settings. Press **F8** again or click **×** to close the board. It works with a mouse, keyboard or controller. The keys are listed just below the board.
 - **Six tabs** hold everything: Match, Rats, Chef, Tasks, Maps and Players. The board reopens on the tab you last used.
 - **Changed settings** get a pin on the tab and on the row. **Changes** on the **Match** tab lists what differs and what the default is.
-- **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **技能鼠上限** and an English guest sees **Skilled rat cap**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.
+- **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **全员职业** and an English guest sees **Roles for all**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.
 - **Chinese text** uses a cache to fill in missing characters. If a box still appears, note the menu and surrounding text.
 - **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel.
 - **Players** lists everyone in the lobby. Select a name to see the version of each plugin and how it compares with the host’s list. The bottom of every tab shows how many players have reported and the first difference. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
@@ -67,7 +67,7 @@ The lobby uses the network channel `ratlab.lobby.4`. If you keep seeing a waitin
 
 Both are on the **Match** tab. **Player limit** includes the host. It starts at 16 and can be set from 2 to 32. The upper end is experimental. Map modes have their own limits. You cannot shrink a room below its current connected or Steam lobby membership.
 
-The two rescue switches are under **Cage** and start off. In Versus, **Faster rescue** cuts cage opening time by 25%, with a 1-second minimum, when at least half the living rats and at least two are caged. **Sudoku rescue** opens an occupied cage for 5 seconds on the first solve each round. Solving it while the cage is empty uses that chance.
+The two rescue switches are under **Cage** and start on. In Versus, **Faster rescue** cuts cage opening time by 25%, with a 1-second minimum, when at least half the living rats and at least two are caged. **Sudoku rescue** opens an occupied cage for 5 seconds on the first solve each round. Solving it while the cage is empty uses that chance.
 
 ## Roles and tasks
 
@@ -92,7 +92,7 @@ Roles and tasks use the network channel `ratlab.advanced.0.0.57`. Everyone needs
 
 ## Task variants
 
-Turn on **Task variants** under **F8 → Match**. The details are under **F8 → Tasks**. **More tasks**, **Shuffle task sites**, **Shuffle revive circle** and **Random phone number** start on. **Task lock** starts off. To change only the task pool, keep **More tasks** on and turn the other four options off.
+Turn on **Task variants** under **F8 → Match**. The details are under **F8 → Tasks**. **More tasks**, **Shuffle task sites**, **Shuffle revive circle**, **Random phone number** and **Task lock** all start on. To change only the task pool, keep **More tasks** on and turn the other four options off.
 
 ### Random phone number
 
@@ -125,10 +125,10 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ### Task lock and extra tasks
 
-- **Task lock** starts off. When enabled, finishing a main task pauses the others. The host sets **Lock at 7 rats (s)** under **Task variants**. The default is 30 seconds (range 1–60).
-  - For each rat above or below seven at the start, the game adds or subtracts 1/60 of that setting. It rounds to the nearest second (half seconds round up) and limits the pause to 1–60 seconds. With the default setting, 1, 7 and 15 rats give pauses of 27, 30 and 34 seconds respectively.
+- **Task lock** starts on. When enabled, finishing a main task pauses the others, scaled automatically from a 30-second base at 7 starting rats.
+  - For each rat above or below seven at the start, the game adds or subtracts 1/60 of 30 seconds (0.5 s). It rounds to the nearest second (half seconds round up) and limits the pause to 1–60 seconds. For 1, 7 and 15 rats, the pauses are 27, 30 and 34 seconds respectively.
   - A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A paused task you aim at also shows the time in its interaction prompt. The final task counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **3/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. **Relight the long table** starts off. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
+- **More tasks** (on) — The default selection is **4/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
   - **Prioritize extra tasks** (off) — If neither opening task is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the four task switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
@@ -218,16 +218,16 @@ Press **F8** and open the **Rats** or **Chef** tab. The switch beside a name inc
 
 The shared rules are here:
 
-- **Match → Versus roles** has the skilled rat cap and **Roles for all**.
-- **Match → Cage** has the timing check and cage hunger.
+- **Match → Versus roles** has **Roles for all** and the lobby role preview.
+- **Match → Cage** has the timing check, cage hunger, faster rescue and Sudoku rescue.
 - **Match → Injuries & poison** has traps, poison-coated traps, the bait alert and quick poisoning.
 - **Chef → Chef utilities** has acceleration while carrying a rat, holding your breath and moving the empty cage.
 
-**Base cooldowns**, also under **Chef utilities**, sets the times for 7, 10 and 13 starting rats. The defaults are 30, 26 and 22 seconds respectively. Each setting accepts 5–120 seconds.
+**Base cooldown**, also under **Chef utilities**, sets the time for up to 7 starting rats (default 30 seconds, range 5–120) and shortens automatically with more rats.
 
 An 11-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you switch between keyboard and controller and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
 
-Up to three rats receive a special role by default. Under **Match → Versus roles**, set **Skilled rat cap** (0–11) or enable **Roles for all** to ignore the cap. With the 11 default roles and at least three rats, the default cap gives you one Vanguard, one Ranger and one Support. To play all 11 rat roles at once, bring at least 11 rats and one chef. Enable all rat roles and set the cap to 11.
+By default, 40% of starting rats (rounded, at least one) receive a special role — for example, 3 skilled rats at 7 rats, 4 at 10 rats and 6 at 15 rats. Enable **Roles for all** under **Match → Versus roles** to assign a role to every rat. With the 11 default roles and 7 starting rats, the automatic count gives you one Vanguard, one Ranger and one Support. To play all 11 rat roles at once, bring at least 11 rats and one chef, enable all rat roles and turn on **Roles for all**.
 
 With **Roles for all**, the game still draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
@@ -359,7 +359,7 @@ All eight chef styles start on. At the start, the chef has up to 8 seconds to ch
 
 Hunt starts its cooldown when activated. Echo, Warden, Hunter, Exiler, the Gunslinger’s duel and the Mole’s ping use the starting rat count, including ordinary rats. This count stays fixed for the round.
 
-For 7–13 rats, the default base cooldowns are **30, 29, 27, 26, 25, 23 and 22 seconds** respectively. Between the host’s settings for 7, 10 and 13 rats, each extra rat changes the time by one third of the gap. The game rounds to the nearest second. Below 7 rats it uses the 7-rat setting. Above 13 it uses the 13-rat setting.
+For 7–13 rats, the default base cooldowns are **30, 29, 27, 26, 25, 23 and 22 seconds** respectively. From the host’s single **Base cooldown** setting (7 rats or fewer), each extra rat up to 13 cuts 2/45 of that base, rounded to the nearest second. Below 7 rats it stays at the base setting. Above 13 it stays at the 13-rat value.
 
 Using Echo’s second strike extends the original cooldown by 5 seconds even if it misses. With 8 starting rats, that brings the default cooldown from 29 to 34 seconds, counted from the first strike. Skipping it costs nothing extra.
 

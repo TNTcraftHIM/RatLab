@@ -716,9 +716,9 @@ class CatalogueTests(unittest.TestCase):
 
     def test_intro_lock_and_food_values_follow_game_defaults(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
-        options = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
+        lock_rules = (advanced / "Rules/GoalLockRules.cs").read_text(encoding="utf-8")
         intro = (advanced / "RoleIntro.cs").read_text(encoding="utf-8")
-        seconds = int(re.search(r"\bDefaultGoalLockSeconds\s*=\s*(\d+)", options)[1])
+        seconds = int(re.search(r"\bBaseSeconds\s*=\s*(\d+)", lock_rules)[1])
         duration = int(re.search(r"Time\.unscaledTime\s*\+\s*(\d+)f", intro)[1])
         shepherd = budget.own_numbers("shepherd")
         shortest = source_value("ShepherdJump.cs", r"MarkerSeconds => Math\.Max\((\d+)f")
@@ -727,8 +727,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f"默认有 {shepherd['swap']:g} 秒", self.moves["shepherd.jump"]["trigger"])
         self.assertIn(f"自动显示 {duration} 秒，无需确认", (budget.HERE / "template.html").read_text(encoding="utf-8"))
         lock = next(i for i in self.ideas if i["name"] == "任务锁定")
-        self.assertIn("默认关闭", lock["play"])
-        self.assertIn(f"7 只鼠时的锁定时长，默认 {seconds} 秒", lock["play"])
+        self.assertIn("默认开启", lock["play"])
+        self.assertIn(f"7 只鼠 {seconds} 秒为基准", lock["play"])
         for text in (lock["play"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
             self.assertIn("1、7、15 只鼠分别锁定 27、30、34 秒", text)
             self.assertIn("1/60", text)
@@ -944,7 +944,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(index[f"[Skills] {field}"], pages[page] + " → " + labels[label])
         self.assertEqual(Counter(path.rsplit(" → ", 1)[0] for path in index.values()
                                  if path.startswith(pages["page.common"] + " → ")),
-                         {pages["page.common"]: 6, pages["page.cooldowns"]: 3})
+                         {pages["page.common"]: 6, pages["page.cooldowns"]: 1})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home + "职业对抗")
         self.assertEqual(index["[Match] Traps"], home + "受伤和下药 → 鼠夹与受伤")
@@ -1043,14 +1043,15 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(index["[Match] " + key], home + " → " + title)
         names = [home + " → " + title for _, title in children]
         self.assertEqual([path for path in index.values() if path in names], names)
-        self.assertTrue(index["[Match] GoalLockSeconds"].startswith(home + " → 7 只鼠锁定（秒）"))
+        self.assertNotIn("[Match] GoalLockSeconds", index)
+        self.assertNotIn("[Match] SkillSlots", index)
         self.assertNotIn("page.content", host)
         for key in ("Puzzles", "ShuffleCables", "BottleWeight", "SafeSum",
                     "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"):
             self.assertNotIn("[Match] " + key, index)
             self.assertNotIn(f'"Match", "{key}"', host)
         nested = sum(path.startswith(name + " → ") for path in index.values() for name in names)
-        self.assertEqual(sum(path.startswith(home) for path in index.values()), len(["GoalLockSeconds"]) + len(names) + nested)
+        self.assertEqual(sum(path.startswith(home) for path in index.values()), len(names) + nested)
 
     def test_cage_and_care_prompts_use_their_own_windows(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -1127,7 +1128,7 @@ class CatalogueTests(unittest.TestCase):
                 self.assertEqual(default, "Teams.DefaultSeats")
                 caption = re.search(r'panel\.Step\(Plugin\.Copy\.Label\("([^"]+)"\)', size)[1]
             else:
-                self.assertEqual(default, "false")
+                self.assertEqual(default, "true")
                 caption = re.search(rf'cage\.Toggle\(Copy\.Label\("([^"]+)"\), {field}\.Value, {default}\)', plugin)[1]
             self.assertEqual(index[f"[{section}] {key}"], homes[section] + labels[caption])
         limits = dict(re.findall(r'const int (\w+)Seats = (\d+);', teams))
@@ -1146,7 +1147,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))
             for item in keys:
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
-                initial = ", false" if item in ("Priority", "Relight") else ""
+                initial = ", false" if item == "Priority" else ""
                 self.assertIn(f'_{item.lower()} = new Option(config, "Match", "{prefix}{item}", "{label}.{item.lower()}"{initial});', host)
 
     def test_room_menu_has_five_settings_and_three_routes_to_room(self):
@@ -1281,7 +1282,7 @@ class CatalogueTests(unittest.TestCase):
     def test_reference_table_matches_the_default_cooldowns_and_hunt_floor(self):
         values = build.tuning_defaults()
         presets = build.chef_presets(values)
-        self.assertEqual(presets, [(7, 30), (10, 26), (13, 22)])
+        self.assertEqual(presets, [(7, 30), (13, 22)])
         normal = [30, 29, 27, 26, 25, 23, 22]
         hunting = [24, 24, 24, 24, 24, 23, 22]
         self.assertEqual(build.chef_times(presets), normal)

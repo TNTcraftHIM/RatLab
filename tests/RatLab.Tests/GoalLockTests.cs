@@ -16,7 +16,8 @@ public class GoalLockTests
     [InlineData(31, 42)]
     public void OpeningRatCountScalesTheDefaultPauseOnce(int rats, int expected)
     {
-        int seconds = GoalLockRules.ScaleSeconds(30, rats);
+        Assert.Equal(30, GoalLockRules.BaseSeconds);
+        int seconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, rats);
         Assert.Equal(expected, seconds);
         var clock = new GoalLockRules();
         clock.Settled(4, 3, seconds, 10.25);

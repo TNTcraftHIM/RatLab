@@ -11,8 +11,7 @@ internal static partial class Scenarios
     {
         var roles = MatchOption("Enabled");
         var locked = MatchOption("GoalLock");
-        var seconds = HostTimer("GoalLockSeconds");
-        var preset = (roles.Value, locked.Value, seconds.Value, SokLoc.instance.CurrentLanguage, Game.RatCage.LocationVar.Value);
+        var preset = (roles.Value, locked.Value, SokLoc.instance.CurrentLanguage, Game.RatCage.LocationVar.Value);
         var host = Runner.CharacterController.transform;
         var guest = Fighter.CharacterController.transform;
         var camera = Chef.CameraPositionTransform;
@@ -77,18 +76,18 @@ internal static partial class Scenarios
                 "the isolated draw trades one main card while retaining its reserve and props");
 
             locked.Value = true;
-            seconds.Value = 2;
             BeginExperimentalRound(SinkPool, GameGoal.RingBell, GameGoal.PlayTape, Sinks, GameGoal.OpenSafe);
+            int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
             int alerts = Game.alerts.Count;
             a.Send(Runner);
             Require(!kitchen.IsOpenVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Sinks, host.position) == null &&
                 Game.alerts.Count == alerts, "a hidden faucet does not offer input, an alarm or a scout target");
             Game.SettleGoals(GameGoal.RingBell);
-            CheckGoalHints((a, 2), (b, 2));
+            CheckGoalHints((a, lockSeconds), (b, lockSeconds));
             a.StartInteract(Runner);
             b.Send(Fighter);
             Require(a.Starts == 0 && !restroom.IsOpenVar.Value, "the lock blocks both local and delayed interactions");
-            Tick(Time.time + 2);
+            Tick(Time.time + lockSeconds);
             Require(Sinks.GetGoalLocation() == Location.Multiple && TaskScene.Nearest(Sinks, guest.position) == b &&
                 a.CanBeInteractedBy(Runner) && !a.CanBeInteractedBy(Chef) &&
                 PlanElement.GetGoalText(Sinks, true, false).Contains("0/8"), "an unlocked rat can choose either faucet");
@@ -132,7 +131,7 @@ internal static partial class Scenarios
             Tick(Time.time + 1.5f);
             Require(kitchen.IsOpenVar.Value && kitchen.FillAmountVar.Value == .375f && Game.RestaurantRatingVar.Value == 1,
                 "a second lock pauses a running pair and blocks a late close");
-            Tick(Time.time + 5.375f);
+            Tick(Time.time + (lockSeconds - 1.5f) + 4.875f);
             Game.SettleGoals();
             Require(!Game.GoalCompleted(Sinks) && kitchen.FillAmountVar.Value == .875f,
                 "7.875s of actual overlap does not score, even across the unlock");
@@ -180,7 +179,7 @@ internal static partial class Scenarios
             UnityEngine.Random.Pick = null;
             TaskScene.Sinks = Array.Empty<SinkOverflow>();
             (host.position, guest.position, camera.position) = positions;
-            (roles.Value, locked.Value, seconds.Value, SokLoc.instance.CurrentLanguage, Game.RatCage.LocationVar.Value) = preset;
+            (roles.Value, locked.Value, SokLoc.instance.CurrentLanguage, Game.RatCage.LocationVar.Value) = preset;
         }
     }
 

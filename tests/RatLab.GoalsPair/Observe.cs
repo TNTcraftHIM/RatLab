@@ -188,7 +188,7 @@ public sealed partial class TrioProbe
                 finally { config.SaveOnConfigSet = save; }
                 var settings = Read(Chainloader.PluginInfos["ratlab.advanced"].Instance, "_settings");
                 Require(Convert.ToInt32(Read(settings, "AllowedGoals")) == mask &&
-                    (int)Read(settings, "GoalLockSeconds") == 3, "configured enabled options " + key);
+                    (int)Read(settings, "GoalLockSeconds") == 30, "configured enabled options " + key);
             }
             bool Published()
             {
@@ -196,11 +196,10 @@ public sealed partial class TrioProbe
                 return !data.Any(row => retired.Any(name => row.StartsWith("B\t" + name + "\t", StringComparison.Ordinal))) &&
                     TaskMenu(data, enabled: true, locked: true) &&
                     data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}") &&
-                    data.Contains("N\t7 只鼠锁定（秒）\t3\t1") &&
                     titles.Select((name, i) => data.Contains($"B\t{name}\t{((mask & bits[i]) != 0 ? 1 : 0)}")).All(ok => ok);
             }
             yield return Until("lobby publishes goal pool " + mask, Published, 6);
-            Log($"POOL step={index} enabled={mask} lock=3 priority={(PriorityOpening ? 1 : 0)} retired=0");
+            Log($"POOL step={index} enabled={mask} lock=30 priority={(PriorityOpening ? 1 : 0)} retired=0");
             yield return Gate(key, mask.ToString());
             Require(PeerData(key) == mask.ToString(), "same lobby task options " + key);
         }

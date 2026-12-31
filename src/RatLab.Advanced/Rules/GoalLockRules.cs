@@ -2,6 +2,7 @@ namespace RatLab.Advanced;
 
 internal sealed class GoalLockRules
 {
+    internal const int BaseSeconds = 30;
     internal const int MaxSeconds = 60;
 
     // 以一厨七鼠为基准。七鼠增到十五鼠时，默认 30 秒只多一个旧冷却档差（4 秒）。
