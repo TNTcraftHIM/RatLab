@@ -66,7 +66,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | RatEnterable.OnNetworkSpawn | 后 | [BowlProps.Scene](../src/RatLab.Advanced/BowlProps.Scene.cs) 在客机固定小厨房内的碗，旁观者也要能解析原生占用和持有引用 |
 | Advanced | RatEnterable.LateUpdate | 前 | 拥有端核对占用、物权和位置后让真碗按原版方式跟随鼠，避免把碗带回餐厅 |
 | Advanced | GameCamera.DoThunder | 前 | 决斗双方不受餐厅落雷的闪光、音效和震屏影响 |
-| Advanced | RatEatable.IncrementFoodEatenServerRpc | 前 | 即食与读条吃完后都走此处。房主在放手前核对持有人，按食物编号去重。内鬼按食物每 10% 饱食度减 1 秒报点剩余冷却，满腹也算，保留原版计分 |
+| Advanced | RatEatable.IncrementFoodEatenServerRpc | 前 | 即食与读条吃完后都走此处。房主在放手前核对持有人，按食物编号去重。内鬼的剩余报点冷却按食物本身的分量缩短，满腹也算，保留原版计分 |
 | Advanced | Mousetrap.IsHittingAnything | 前 | 开启「鼠夹与受伤」且原夹已归房主管理时，用原版夹口和图层查询，写回命中结果与 `out RatController rc`。优先命中当前受控的鼠，忽略手持物和补饱食的食物。其它散落物能触发警报。关闭时走原版 |
 | Advanced | Mousetrap.Update | 指令替换 | `TrapSource.Route` 只替换原有报警调用。开启鼠夹增强时用原版 `ShowAlertWithIdClientRpc` 携带来源，否则仍用 `ShowAlertClientRpc`。命中、眩晕和记分留给原版 |
 | Advanced | AlertMessageElement.Start | 前 | `TrapSource.Decorate` 只认 `ratlab-trap-` 前缀，先清空临时 `Id`，再检查本机真人厨师、个人帧和警报父节点。原版随后登记同一个叹号 |

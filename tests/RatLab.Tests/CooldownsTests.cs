@@ -217,7 +217,7 @@ public class CooldownsTests
         Assert.Contains("内鬼不移动", cost);
         var report = GuideAction(guide, "mole.report");
         string ping = report.GetProperty("cost").GetString();
-        Assert.Contains("食物补多少饱食度，剩下的报点冷却就减掉同样的比例", ping);
+        Assert.Contains("食物补多少饱食度，剩下的报点冷却就减掉它的一半", ping);
         Assert.Contains("换人不重置，内鬼死亡立即清零", ping);
         Assert.Equal(report.GetProperty("budget").GetProperty("F").GetInt32(),
             moves[1].GetProperty("budget").GetProperty("F").GetInt32());

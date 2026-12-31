@@ -732,7 +732,7 @@ class CatalogueTests(unittest.TestCase):
         for text in (lock["play"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
             self.assertIn("1、7、15 只鼠分别锁定 27、30、34 秒", text)
             self.assertIn("1/60", text)
-        self.assertIn("食物补多少饱食度，剩下的报点冷却就减掉同样的比例", self.moves["mole.report"]["cost"])
+        self.assertIn("食物补多少饱食度，剩下的报点冷却就减掉它的一半", self.moves["mole.report"]["cost"])
 
     def test_scout_alert_has_no_reserve_and_cannot_be_priced_as_a_scan(self):
         scan, alert = self.by_id["scout"]["moves"]

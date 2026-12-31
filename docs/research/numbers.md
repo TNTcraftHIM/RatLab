@@ -104,7 +104,7 @@
 | 放逐每次失误扣 20% | `ExileMissCost` | 没有依据 · 只能试玩 | 三次共 60%，等于 144 秒自然挨饿 | 看回场的鼠是先救人还是先找吃的 |
 | 方向挑战每组展示 2 秒、末组 2.35 秒，跟按每步 1.25、0.9、0.65 秒 | `Rules/OrdersRound.cs PreviewSeconds` `Rules/OrdersRound.cs FinalPreviewSeconds` `Rules/OrdersRound.cs Phase.Answer` | 没有依据 · 只能试玩 | 最快一档是平均反应的 2.8 倍，四选一会更慢，没找到对应的数 | 记通关率，和绳关比 |
 | 内鬼报点后 3 秒内能传送，标记至少 3 秒 | `MoleSwapTenths` `ShepherdJump.cs MarkerSeconds` | 没有依据 · 只能试玩 | 3 秒里冲刺鼠最远跑 5 米，落地多半要再追 | 记落地后抓到几次 |
-| 食物补多少饱食度，剩余报点冷却减同样的比例。厨师朝标记跑 +25% | `ChefCooldown.ReduceByFraction` `shepherd.boost` | 房主 #15219。加速没有依据 · 只能试玩 | 还剩 20 秒时吃 50% 的食物剩 10 秒，能补满的吃完就能报 | 看内鬼有没有为此去吃，报点会不会太勤 |
+| 食物补多少饱食度，剩余报点冷却减它的一半。厨师朝标记跑 +25% | `Shepherd.MealShare` `shepherd.boost` | 房主。加速没有依据 · 只能试玩 | 一半见[房主的决定](../decisions.md#职业)。还剩 20 秒时吃 40% 的面包剩 16 秒，吃整个番茄剩 10 秒 | 看内鬼有没有为此去吃，报点会不会太勤 |
 | 赌徒选 6 米内的鼠，冷却 30 秒 | `GambleRange` `GambleCooldown` | 没有依据 · 只能试玩 | 厨师走 6 米要 1.9 秒 | 记按下时附近没鼠的次数 |
 | 监听 2.5 秒 | `ListenScanTenths` | 没有依据 · 在范围内 | Lion 的扫描 [2019 年 2 秒][Lion19]，[Y10S4.2][Lion25] 起 3 秒 | 打开原页核对 |
 | 机器厨师巡逻 1.6、追鼠 2.8 米/秒 | `PatrolSpeedTenths` `PatrolChaseTenths` | 没有依据 · 在范围内 | 巡逻是厨师走路的一半。追鼠比冲刺鼠快，比真人厨师慢 | 重算 1.6 ÷ 3.2 和 2.8 ÷ 3.2 |

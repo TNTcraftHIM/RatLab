@@ -93,7 +93,7 @@
 | 幽影、可见度 {0}% | Wisp, Visibility {0}% | [幽影](design.md#幽影)默认入池。站定可见度默认 10%。叼着的物品始终可见 |
 | 静步 | tread quietly | 幽影按趴下键切换，速度减半，没有脚步声。`wisp.walk` 提示进入，`wisp.quiet` 提示退出 |
 | 读条越久越显眼 | The longer you hold, the clearer you look. | 幽影长按任何互动时显示 `wisp.reading` |
-| 牧羊人、内鬼 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 默认按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
+| 牧羊人、内鬼 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`mole.meal` 说的是[偷吃](design.md#牧羊人和内鬼)，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
 | 换内鬼 | Replace Mole | `action.replace-mole` 在抱住另一只合格鼠时显示。原内鬼恢复原职业，新内鬼沿用报点剩余冷却 |
 | 借尸还魂 | Second life | 首次死亡时为通灵师的玩家控制幽灵后，`meter.afterlife` 显示还魂资格。靠近合格鼠尸后才按 `spirit.rise` 显示实际按键 |
 | 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |
