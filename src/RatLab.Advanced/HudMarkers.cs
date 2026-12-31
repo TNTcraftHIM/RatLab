@@ -151,6 +151,11 @@ internal static partial class NativeHud
         return marker;
     }
 
+    // 放逐者的圈亮着时，所有人在圈上方看到原版感叹号，并在那个位置听到原版提示音。
+    internal static AlertMessageElement RingAlert(Vector3 point, string id, float seconds) =>
+        GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen && GameCanvas.instance.CurrentScreen is GameScreen screen ?
+            Alert(screen, point, id, seconds) : null;
+
     private static AlertMessageElement NewPoint(GameScreen screen, string id)
     {
         var marker = Object.Instantiate(screen.AlertMessageElementPrefab);

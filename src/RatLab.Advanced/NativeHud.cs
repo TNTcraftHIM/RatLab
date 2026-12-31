@@ -256,6 +256,7 @@ internal static partial class NativeHud
         _wardenTime = default;
         HideStruggleBar();
         ChallengeRing.Hide();
+        AimFx.Preview(null);
         ChefChoiceHud.Hide();
         TarotHud.Hide();
         RoleIntro.Hide(dismiss: false);
@@ -594,6 +595,7 @@ internal static partial class NativeHud
             ShowObjectives(null);
             HideStruggleBar();
             ChallengeRing.Hide();
+            AimFx.Preview(null);
             ClearMoleMarks();
             ClearShepherdTarget();
             ScoutVision.Hide();
@@ -672,7 +674,9 @@ internal static partial class NativeHud
             actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject ||
                 (localRat.EnteredObject && (state.Job != Job.Trickster || !RatStatus.CanDecoy(localRat))));
-        ChallengeRing.Draw(screen, !busy && !cooling && !gunRecall ? gunslinger ?? exiler : null);
+        bool aiming = !busy && !cooling && !gunRecall;
+        ChallengeRing.Draw(screen, aiming ? gunslinger : null);
+        AimFx.Preview(aiming ? exiler : null);
         // 同轮报点可能标出多只鼠。只用本人帧里的传送截止时间提示一次。
         bool recruitHeld = shepherd && Shepherd.CanRecruitHeld(shepherd);
         double jumpUntil = recruited && ShepherdJump.Revealing(shepherd, state.BoostUntil) ? state.BoostUntil : 0;

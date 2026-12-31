@@ -72,7 +72,8 @@ action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
 action.gun-recall	召回枪	Recall gun
 action.exile	放逐	Banish
-exile.aim	准星靠近自由活动的鼠就能选中，离得远要对得更准	Aim near a free rat to select it. Aim more precisely at long range.
+exile.aim	把圈放在鼠脚下或它要经过的地方，沾到圈的鼠被带走	Drop the ring under a rat or in its path. A rat that touches it is banished.
+exile.empty	没有鼠踩进圈 · 剩余冷却减半	No rat stepped in · Remaining cooldown halved
 exile.active	已有一只鼠被放逐，等它回来再用	One rat is already banished. Wait for it to return.
 exile.returned	闯关成功，鼠已回场	The rat cleared the trial and is back.
 exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.

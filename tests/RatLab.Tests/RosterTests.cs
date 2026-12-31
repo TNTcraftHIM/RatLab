@@ -278,8 +278,8 @@ public class RosterTests
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(67, Marshal.SizeOf<Tuning>());
-        Assert.Equal(67, Unsafe.SizeOf<Tuning>());
+        Assert.Equal(70, Marshal.SizeOf<Tuning>());
+        Assert.Equal(70, Unsafe.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
@@ -303,7 +303,8 @@ public class RosterTests
             nameof(Tuning.ListenRootTenths), nameof(Tuning.ListenExtraCd), nameof(Tuning.HuntIntervalTenths),
             nameof(Tuning.HuntMarkerTenths), nameof(Tuning.PatrolSpeedTenths), nameof(Tuning.PatrolChaseTenths),
             nameof(Tuning.GunRecallCd), nameof(Tuning.TarotCooldown), nameof(Tuning.GambleRange),
-            nameof(Tuning.GambleSeconds), nameof(Tuning.GambleCooldown)
+            nameof(Tuning.GambleSeconds), nameof(Tuning.GambleCooldown), nameof(Tuning.ExileRingTenths),
+            nameof(Tuning.ExileStayTenths)
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         Assert.Equal(8, Tuning.Defaults.FighterTugs);

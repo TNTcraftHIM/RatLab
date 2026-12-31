@@ -37,7 +37,7 @@ internal static class WarpFx
         At(to);
     }
 
-    private static void At(Vector3 position)
+    internal static void At(Vector3 position)
     {
         // 猜碗只在餐厅端出烟。回场时布景可能已经销毁，仍按房间范围排除真碗。
         if (BowlStage.InBounds(position))

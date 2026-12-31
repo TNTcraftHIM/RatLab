@@ -112,6 +112,13 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Broadcast(GameManager.instance);
     }
 
+    // 放逐者的圈亮着时，房主每个物理帧判一次谁沾到了圈。
+    private void FixedUpdate()
+    {
+        if (CanUseRoles && Session.Epoch != 0 && Exile.Watch())
+            Broadcast(GameManager.instance);
+    }
+
     private void StartMatch(GameManager game)
     {
         // 地图在 InitializeWorld 前已决定。协商失败时仍使用餐厅预设。

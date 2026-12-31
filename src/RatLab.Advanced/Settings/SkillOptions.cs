@@ -250,7 +250,11 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.ExileSeconds), "skill.exile-time",
                 _values.ExileSeconds, SkillRanges.ExileSeconds, n => _values.ExileSeconds = n),
             Bind(nameof(Tuning.ExileMissCost), "skill.exile-cost",
-                _values.ExileMissCost, SkillRanges.ExileMissCost, n => _values.ExileMissCost = n)
+                _values.ExileMissCost, SkillRanges.ExileMissCost, n => _values.ExileMissCost = n),
+            Bind(nameof(Tuning.ExileRingTenths), "skill.exile-ring",
+                _values.ExileRingTenths, SkillRanges.ExileRingTenths, n => _values.ExileRingTenths = n, 10),
+            Bind(nameof(Tuning.ExileStayTenths), "skill.exile-stay",
+                _values.ExileStayTenths, SkillRanges.ExileStayTenths, n => _values.ExileStayTenths = n, 10)
         };
         _chefs[ChefStyle.Gambler] = new[]
         {
