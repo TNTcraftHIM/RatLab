@@ -32,3 +32,13 @@ lobby.mod-qol	房间与救援	Room & Rescue
 lobby.mod-advanced	职业与任务	Roles & Tasks
 lobby.mod-maploader	地图接口	Map API
 lobby.mod-rooms	地图与房间	Maps & Rooms
+lobby.unread	有 {0} 行这个版本读不懂，没有显示	{0} rows from a newer version are not shown
+tab.match	本局	Match
+tab.rats	老鼠	Rats
+tab.chef	厨师	Chef
+tab.tasks	任务	Tasks
+tab.maps	地图	Maps
+tab.players	玩家	Players
+tab.more	更多	More
+group.cage	笼子	Cage
+group.harm	受伤和下药	Injuries & poison

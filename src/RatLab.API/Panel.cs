@@ -57,7 +57,11 @@ public sealed partial class Panel : BaseUnityPlugin
 
     /// <summary>额外词表按资源名登记在本模组内，供客机翻译其他表中的名称。</summary>
     public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
-        TextTable[] extraTables, bool versusOnly = true)
+        TextTable[] extraTables, bool versusOnly = true) => RegisterOptions(id, words, title, draw, extraTables, versusOnly, null);
+
+    /// <summary>挂在另一个模组下面。under 填对方的插件 GUID，对方没装时这一页留在「更多」。</summary>
+    public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
+        TextTable[] extraTables, bool versusOnly, string under)
     {
         if (!ValidKey(id) || string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Provide a stable module ID and a title.");
@@ -67,9 +71,14 @@ public sealed partial class Panel : BaseUnityPlugin
             throw new ArgumentException("Provide a list of non-null text tables.", nameof(extraTables));
         if (Modules.Exists(other => other.Id == id))
             throw new InvalidOperationException($"Settings already registered by {id}.");
-        var module = new Module(id, words, title, draw, versusOnly);
+        if (under != null && (!ValidKey(under) || under == id))
+            throw new ArgumentException("Provide the GUID of another plugin.", nameof(under));
+        var module = new Module(id, words, title, draw, versusOnly, under);
         foreach (var table in extraTables)
             module.Tables.Add(table.Name, table);
+        // 页签名和组名来自核心词表，客机也要能按键换成本机语言。
+        if (!module.Tables.ContainsKey(Text.Name))
+            module.Tables.Add(Text.Name, Text);
         Modules.Add(module);
         _registrations++;
         Modules.Sort((a, b) => a.VersusOnly != b.VersusOnly
@@ -82,61 +91,40 @@ public sealed partial class Panel : BaseUnityPlugin
 
     private sealed class Module : IDisposable
     {
-        public readonly string Id;
+        public readonly string Id, Under;
         public readonly bool VersusOnly;
-        public readonly Section Page;
+        private readonly TextTable _words;
+        private readonly string _title;
+        public readonly Action<Panel> Draw;
         public readonly Dictionary<string, TextTable> Tables = new(StringComparer.Ordinal);
         public bool CaptureFailed;
-        public Module(string id, TextTable words, string title, Action<Panel> draw, bool versusOnly)
+        public string Title => _words == null ? _title : _words[_title];
+        public Caption Label => _words == null ? new Caption(_title) : _words.Label(_title);
+
+        public Module(string id, TextTable words, string title, Action<Panel> draw, bool versusOnly, string under)
         {
             Id = id;
+            Under = under;
+            _words = words;
+            _title = title;
+            Draw = draw;
             if (words != null)
                 Tables.Add("", words);
             VersusOnly = versusOnly;
-            Page = new Section(this, null, words, title, draw);
         }
 
         public void Dispose()
         {
-            if (!Modules.Remove(this))
-                return;
-            _registrations++;
-            if (_page?.Owner == this)
-                _page = null;
-        }
-    }
-
-    private sealed class Section
-    {
-        public readonly Module Owner;
-        public readonly Section Parent;
-        private readonly TextTable _words;
-        private readonly string _title;
-        public readonly Action<Panel> Draw;
-        public string Title => _words == null ? _title : _words[_title];
-        public Caption Label => _words == null ? new Caption(_title) : _words.Label(_title);
-        public Section(Module owner, Section parent, TextTable words, string title, Action<Panel> draw)
-        {
-            Owner = owner;
-            Parent = parent;
-            _words = words;
-            _title = title;
-            Draw = draw;
+            if (Modules.Remove(this))
+                _registrations++;
         }
     }
 
     private static int _registrations;
     private static readonly List<Module> Modules = new();
     private static readonly TextTable Text = new(typeof(Panel), "api");
-    private static Section _page;
-    private static object _screen;
-    private int _moduleOffset;
-    private bool _leaving;
 
-    private static bool ValidKey(string key) => !string.IsNullOrWhiteSpace(key) &&
-        key.Length <= 128 && key.IndexOfAny(InvalidKeys) < 0;
-    private static readonly char[] InvalidKeys = { '/', '\t', '\r', '\n' };
-    private static string Back(string title) => title == null ? Text["page.back"] : Text.Format("page.parent", title);
+    private static bool ValidKey(string key) => LobbyPage.ValidKey(key);
 
     /// <summary>标题界面允许预设全部选项。进入合作大厅后只显示通用房规。</summary>
     public bool Versus { get; private set; }
@@ -153,8 +141,6 @@ public sealed partial class Panel : BaseUnityPlugin
         Harmony.UnpatchID(Id);
         Modules.Clear();
         _registrations++;
-        _page = null;
-        _screen = null;
         _notice = default;
         try
         {
@@ -167,7 +153,7 @@ public sealed partial class Panel : BaseUnityPlugin
     }
 
     /// <summary>接管房间设置界面，替换时释放旧实例。</summary>
-    public static void RegisterView(IPanelView view)
+    internal static void RegisterView(IPanelView view)
     {
         if (view == null)
             throw new ArgumentNullException(nameof(view));
@@ -178,12 +164,11 @@ public sealed partial class Panel : BaseUnityPlugin
     }
 
     /// <summary>只注销当前注册的同一实例，旧插件迟到的卸载不影响新界面。</summary>
-    public static void UnregisterView(IPanelView view)
+    internal static void UnregisterView(IPanelView view)
     {
         if (view == null || !ReferenceEquals(view, _registered))
             return;
         _registered = null;
-        _page = default;
         _expand = false;
         // 扩展可能在绘制回调中换界面。等本帧的 End 完成再释放它。
         if (!ReferenceEquals(view, _drawing))
@@ -252,7 +237,6 @@ public sealed partial class Panel : BaseUnityPlugin
 
         if (!canvas || !game || canvas.ShowLoadingScreen)
         {
-            _page = default;
             _guest = _expand = false;
             _registered?.Begin(false, false, false);
             return;
@@ -301,15 +285,6 @@ public sealed partial class Panel : BaseUnityPlugin
         // 墙贴可在 Begin 里请求打开，不能清掉本帧刚产生的请求。
         bool expand = _expand && (Hosting || ReadOnly);
         _expand = false;
-        if (expand || !visible || !view.Expanded || !ReferenceEquals(_screen, screen) ||
-            (!versus && _page?.Owner.VersusOnly == true))
-        {
-            _page = null;
-            _moduleOffset = 0;
-            _showMembers = false;
-            _guestPath = "";
-        }
-        _screen = visible ? screen : null;
         _drawing = view;
         try
         {
@@ -330,54 +305,12 @@ public sealed partial class Panel : BaseUnityPlugin
         try
         {
             if (_drawing.Expanded)
-                DrawOptions(versus);
-            else
-                _page = default;
+                DrawBoard(versus);
         }
         finally
         {
-            _leaving = false;
             _drawing.End();
         }
-    }
-
-    private void DrawOptions(bool versus)
-    {
-        if ((Hosting || ReadOnly) && _page == null && DrawLobby())
-            return;
-        if (_page != null)
-        {
-            var page = _page;
-            _leaving = _drawing.Button(Back(page.Parent?.Title));
-            _drawing.Title(page.Title);
-            page.Draw(this);
-            if (_leaving && _page == page)
-                _page = page.Parent;
-            return;
-        }
-
-        int count = versus ? Modules.Count : Modules.FindIndex(m => m.VersusOnly);
-        if (count < 0)
-            count = Modules.Count;
-        int start = PageStart(_moduleOffset, count);
-        for (int i = start; i < count && i < start + EntriesPerPage; i++)
-        {
-            var module = Modules[i];
-            if (_drawing.Button(module.Page.Title))
-                _page = module.Page;
-        }
-        _moduleOffset = DrawPageButtons(start, count);
-    }
-
-    private const int EntriesPerPage = 8;
-    private static int PageStart(int offset, int count) => offset < count ? offset : 0;
-
-    private static int DrawPageButtons(int start, int count, int step = EntriesPerPage)
-    {
-        // 两个按钮都按当前页绘制，点击只改变下一帧的起点。
-        bool previous = start > 0 && _drawing.Button(Text["lobby.previous"]);
-        bool next = start + step < count && _drawing.Button(Text["lobby.next"]);
-        return previous ? start - step : next ? start + step : start;
     }
 
     /// <summary>子页的键在当前父页内唯一，显示名称随本机语言切换。</summary>
@@ -390,65 +323,75 @@ public sealed partial class Panel : BaseUnityPlugin
 
     public bool Feature(string title, bool value, Action<Panel> detail) => Feature(null, title, value, detail);
 
-    private bool Child(TextTable words, string key, Action<Panel> draw, bool? enabled)
+    /// <summary>带默认值的功能行。</summary>
+    public bool Feature(TextTable words, string key, bool value, bool initial, Action<Panel> detail) =>
+        Child(words, key, detail, value, initial);
+    public bool Feature(string title, bool value, bool initial, Action<Panel> detail) =>
+        Child(null, title, detail, value, initial);
+
+    private bool Child(TextTable words, string key, Action<Panel> draw, bool? enabled, bool? initial = null)
     {
         if (!ValidKey(key))
             throw new ArgumentException("A page key must be one nonempty path segment.", nameof(key));
         if (draw == null)
             throw new ArgumentNullException(nameof(draw));
-        if (_recording != null)
-        {
-            _recording.Visit(this, key, words == null ? new Caption(key) : words.Label(key), enabled, draw);
-            return enabled ?? false;
-        }
-        string title = words == null ? key : words[key];
-        bool open, value = false;
-        if (enabled.HasValue)
-            value = _drawing.Feature(title, enabled.Value, out open);
-        else
-            open = _drawing.Button(title);
-        if (open && !_leaving && _page != null && ReferenceEquals(_drawing, _registered))
-            _page = new Section(_page.Owner, _page, words, key, draw);
-        return value;
+        return Child(key, words == null ? new Caption(key) : words.Label(key), draw, enabled, initial);
     }
 
     /// <summary>只在按下按钮的这一帧返回 true。</summary>
-    public bool Button(string caption) => _recording == null && _drawing.Button(caption);
+    public bool Button(string caption) => _recording == null && Shown() && _drawing.Button(caption);
     public void Note(string text) => Note(new Caption(text));
 
     public void Note(Caption text)
     {
-        if (_recording == null)
-            _drawing.Note(text.Value);
-        else
+        if (_recording != null)
             _recording.Note(text);
+        else if (Shown())
+            _drawing.Note(text.Value);
     }
 
     public bool Toggle(string title, bool value) => Toggle(new Caption(title), value);
+    public bool Toggle(Caption title, bool value) => Toggle(title, value, null);
 
-    public bool Toggle(Caption title, bool value)
+    /// <summary>带默认值的开关。改过时板子上有图钉，房主能一键恢复。</summary>
+    public bool Toggle(Caption title, bool value, bool initial) => Toggle(title, value, (bool?)initial);
+    public bool Toggle(string title, bool value, bool initial) => Toggle(new Caption(title), value, (bool?)initial);
+
+    private bool Toggle(Caption title, bool value, bool? initial)
     {
         if (_recording == null)
-            return _drawing.Toggle(title.Value, value);
-        _recording.Add("B", title, value ? 1 : 0);
+            return Shown() ? _drawing.Toggle(title.Value, value, initial) : value;
+        _recording.Add("B", title, value ? 1 : 0, initial: initial.HasValue ? initial.Value ? 1 : 0 : null);
         return value;
     }
 
     /// <summary>显示互斥的具名选项。返回有效下标，客机只收到当前名称。</summary>
-    public int Choice(string title, int value, IReadOnlyList<string> choices)
+    public int Choice(string title, int value, IReadOnlyList<string> choices) => Choice(title, value, choices, null);
+
+    /// <summary>带默认项的选项。</summary>
+    public int Choice(string title, int value, IReadOnlyList<string> choices, int initial) =>
+        Choice(title, value, choices, (int?)initial);
+
+    private int Choice(string title, int value, IReadOnlyList<string> choices, int? initial)
     {
         if (choices == null || choices.Count == 0)
             throw new ArgumentException("Provide at least one choice.", nameof(choices));
         if (value < 0 || value >= choices.Count)
             throw new ArgumentOutOfRangeException(nameof(value));
         if (_recording == null)
-            return _drawing.Choice(title, value, choices);
-        _recording.Choice(new Caption(title), new Caption(choices[value]));
+            return Shown() ? _drawing.Choice(title, value, choices, initial) : value;
+        _recording.Choice(new Caption(title), new Caption(choices[value]), initial.HasValue && initial.Value != value);
         return value;
     }
 
     /// <summary>按名称键声明选项。客机只翻译房主当前选中的一项，不使用本机选项下标。</summary>
-    public int Choice(TextTable table, string key, int value, string[] keys)
+    public int Choice(TextTable table, string key, int value, string[] keys) => Choice(table, key, value, keys, null);
+
+    /// <summary>带默认项的选项。</summary>
+    public int Choice(TextTable table, string key, int value, string[] keys, int initial) =>
+        Choice(table, key, value, keys, (int?)initial);
+
+    private int Choice(TextTable table, string key, int value, string[] keys, int? initial)
     {
         if (table == null)
             throw new ArgumentNullException(nameof(table));
@@ -457,19 +400,30 @@ public sealed partial class Panel : BaseUnityPlugin
         if (value < 0 || value >= keys.Length)
             throw new ArgumentOutOfRangeException(nameof(value));
         if (_recording == null)
-            return _drawing.Choice(table[key], value, table.Choices(keys));
-        _recording.Choice(table.Label(key), table.Label(keys[value]));
+            return Shown() ? _drawing.Choice(table[key], value, table.Choices(keys), initial) : value;
+        _recording.Choice(table.Label(key), table.Label(keys[value]), initial.HasValue && initial.Value != value);
         return value;
     }
 
     public int Step(string title, int value, int min, int max, int scale = 1) =>
         Step(new Caption(title), value, min, max, scale);
 
-    public int Step(Caption title, int value, int min, int max, int scale = 1)
+    public int Step(Caption title, int value, int min, int max, int scale = 1) =>
+        Step(title, value, min, max, scale, 1, null);
+
+    /// <summary>带默认值和步长的数值。step 是点一下加减号走多少，存的仍是除以 scale 之前的整数。</summary>
+    public int Step(Caption title, int value, int min, int max, int scale, int step, int initial) =>
+        Step(title, value, min, max, scale, step, (int?)initial);
+    public int Step(string title, int value, int min, int max, int scale, int step, int initial) =>
+        Step(new Caption(title), value, min, max, scale, step, (int?)initial);
+
+    private int Step(Caption title, int value, int min, int max, int scale, int step, int? initial)
     {
+        if (step < 1)
+            throw new ArgumentOutOfRangeException(nameof(step));
         if (_recording == null)
-            return _drawing.Step(title.Value, value, min, max, scale);
-        _recording.Add("N", title, value, scale);
+            return Shown() ? _drawing.Step(title.Value, value, min, max, scale, step, initial) : value;
+        _recording.Add("N", title, value, scale, initial);
         return value;
     }
 }

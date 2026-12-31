@@ -10,20 +10,16 @@ namespace RatLab.API;
 public sealed partial class Panel
 {
     private static bool _guest;
-    private bool _showMembers;
-    private int _memberOffset;
     private float _nextCapture;
     private Func<bool> _snapshotCurrent;
-    private int _detail = -1;
     private (string Host, string Peer, string Language) _detailSource;
     private readonly List<string> _detailLines = new();
     private float _nextNames;
     private readonly SortedDictionary<ulong, string> _players = new();
     private Listing _recording;
-    private string _last, _guestPath = "";
+    private string _last;
     private (string Language, int Registrations, string Host, string Guest) _locale;
-    private readonly Dictionary<string, PageData> _published = new(StringComparer.Ordinal);
-    private const int MaxDepth = 8;
+    private readonly List<Module> _replayed = new();
 
     // 房主和客机共用一份声明。表头进入子页，E 回到上一级，按钮动作不会进入快照。
     private sealed class Listing
@@ -44,9 +40,10 @@ public sealed partial class Panel
             _rows.Append('\n');
         }
 
-        public void Visit(Panel panel, string key, Caption title, bool? enabled, Action<Panel> draw)
+        public void Visit(Panel panel, string key, Caption title, bool? enabled, Action<Panel> draw,
+            string tab = null, bool? initial = null)
         {
-            if (_depth >= MaxDepth)
+            if (_depth >= LobbyPage.MaxDepth)
                 throw new InvalidOperationException("Settings pages contain a cycle or are nested too deeply.");
             var parent = _path;
             string child = parent.Length == 0 ? key : parent + "/" + key;
@@ -56,6 +53,10 @@ public sealed partial class Panel
             _rows.Append(enabled.HasValue ? "F\t" : "P\t").Append(_path).Append('\t').Append(SingleLine(title.Value));
             if (enabled.HasValue)
                 _rows.Append(enabled.Value ? "\t1" : "\t0");
+            if (tab != null)
+                _rows.Append("\tt=").Append(tab);
+            if (initial.HasValue)
+                _rows.Append(initial.Value ? "\td=1" : "\td=0");
             EndRow(title.Tag(_primary, false));
             _depth++;
             try
@@ -85,20 +86,24 @@ public sealed partial class Panel
             EndRow(tag);
         }
 
-        public void Choice(Caption label, Caption selected)
+        public void Choice(Caption label, Caption selected, bool changed)
         {
             _rows.Append("C\t").Append(SingleLine(label.Value)).Append('\t').Append(SingleLine(selected.Value));
+            if (changed)
+                _rows.Append("\tm=1");
             string left = label.Tag(_primary, false), right = selected.Tag(_primary, false);
             EndRow(left != null && right != null ? left + "|" + right : null);
         }
 
-        public void Add(string kind, Caption label, int value, int scale = 0)
+        public void Add(string kind, Caption label, int value, int scale = 0, int? initial = null)
         {
             if (kind == "N" && scale is < 1 or > 1000)
                 throw new ArgumentOutOfRangeException(nameof(scale));
             _rows.Append(kind).Append('\t').Append(SingleLine(label.Value)).Append('\t').Append(value);
             if (scale > 0)
                 _rows.Append('\t').Append(scale);
+            if (initial.HasValue)
+                _rows.Append("\td=").Append(initial.Value);
             EndRow(label.Tag(_primary, false));
         }
 
@@ -125,7 +130,7 @@ public sealed partial class Panel
                 _shortened = false;
                 try
                 {
-                    Visit(panel, module.Id, module.Page.Label, null, module.Page.Draw);
+                    Visit(panel, module.Id, module.Label, null, module.Draw, module.Under);
                     string text = _rows.ToString();
                     int bytes = Encoding.UTF8.GetByteCount(text);
                     if (bytes > left)
@@ -185,13 +190,6 @@ public sealed partial class Panel
         }
     }
 
-    private sealed class PageData
-    {
-        public string Path, Title;
-        public PageData Parent;
-        public readonly List<(string Label, int Value, int Scale, PageData Child, string[] Choice)> Rows = new();
-    }
-
     private static string SingleLine(string text) => (text ?? "").Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
     private void PublishOptions(bool versus)
@@ -212,28 +210,36 @@ public sealed partial class Panel
         }
     }
 
-    // 换语言、模块登记或快照变化时才重新取词。客机只读数据，不执行设置回调。
+    // 换语言、模块登记或快照变化时才重新读。客机只读数据，不执行设置回调。
     private bool ReadListing()
     {
         string data = LobbySync.Snapshot;
         LobbySync.Reports.TryGetValue(NetworkManager.ServerClientId, out string host);
         var locale = (TextTable.Language, _registrations, host, LobbySync.Local);
         if (_last == data && _locale == locale)
-            return _published.Count > 0;
+            return _replayed.Count > 0;
         _last = data;
         _locale = locale;
-        _published.Clear();
+        _replayed.Clear();
         if (string.IsNullOrEmpty(data))
             return false;
-        if (!ParseListing(data))
-        {
-            _published.Clear();
-            _guestPath = "";
+        bool sameApi = LobbySync.VersionOf(host, Id) == Version && LobbySync.VersionOf(LobbySync.Local, Id) == Version;
+        var root = LobbyPage.Read(data, id => LocalModule(id)?.Tables, sameApi);
+        if (root == null)
             return false;
-        }
-        if (!_published.ContainsKey(_guestPath))
-            _guestPath = "";
-        return true;
+        Prepare(root);
+        foreach (var row in root.Rows)
+            if (row.Child != null)
+                _replayed.Add(new Module(row.Child.Path, null, row.Child.Title, row.Child.Draw, false, row.Child.Tab));
+        return _replayed.Count > 0;
+    }
+
+    private void Prepare(LobbyPage page)
+    {
+        page.Draw = _ => Replay(page);
+        foreach (var row in page.Rows)
+            if (row.Child != null)
+                Prepare(row.Child);
     }
 
     private Module LocalModule(string id)
@@ -242,174 +248,6 @@ public sealed partial class Panel
         if (version == null || version != LobbySync.VersionOf(_locale.Host, id))
             return null;
         return Modules.Find(module => module.Id == id);
-    }
-
-    private static void Translate(ref string[] fields, Module module)
-    {
-        int count = fields[0] switch { "D" => 2, "P" or "B" or "C" => 3, "N" or "F" => 4, _ => 0 };
-        if (count == 0 || fields.Length != count + 1 || !fields[count].StartsWith("@", StringComparison.Ordinal))
-            return;
-        string info = fields[count].Substring(1);
-        Array.Resize(ref fields, count);
-        if (module == null || info.Length > 2 * Caption.MaxTagLength + 1)
-            return;
-        string[] labels = info.Split('|');
-        if (labels.Length != (fields[0] == "C" ? 2 : 1))
-            return;
-        int slot = fields[0] is "P" or "F" ? 2 : 1;
-        for (int i = 0; i < labels.Length; i++)
-        {
-            labels[i] = Caption.Localize(module.Tables, labels[i], fields[slot + i], fields[0] == "D");
-            if (labels[i] == null)
-                return;
-        }
-        Array.Copy(labels, 0, fields, slot, labels.Length);
-    }
-
-    private bool ParseListing(string data)
-    {
-        string[] lines = data.Split('\n');
-        if (lines[0] != "P\t\t")
-            return false;
-        var page = new PageData { Path = "", Title = "" };
-        _published.Add("", page);
-        int depth = 0;
-        bool sameApi = LobbySync.VersionOf(_locale.Host, Id) == Version && LobbySync.VersionOf(_locale.Guest, Id) == Version;
-        Module module = null;
-        for (int i = 1; i < lines.Length; i++)
-        {
-            if (lines[i].Length == 0)
-                continue;
-            if (lines[i] == "E")
-            {
-                if (page.Parent == null)
-                    return false;
-                page = page.Parent;
-                depth--;
-                continue;
-            }
-            var fields = lines[i].Split('\t');
-            if (depth == 0)
-                module = fields.Length > 1 && fields[0] == "P" ? LocalModule(fields[1]) : null;
-            if (fields[0] == "D" && fields.Length == 3 && fields[1].Length == 0)
-            {
-                if (!sameApi || module == null || !fields[2].StartsWith("@", StringComparison.Ordinal))
-                    return false;
-                var note = Caption.ExpandNote(module.Tables, fields[2].Substring(1));
-                if (string.IsNullOrWhiteSpace(note))
-                    return false;
-                page.Rows.Add((note, 0, -1, null, null));
-                continue;
-            }
-            Translate(ref fields, module);
-            switch (fields[0])
-            {
-                case "P" when fields.Length == 3:
-                case "F" when fields.Length == 4 && fields[3] is "0" or "1" && depth > 0:
-                    string path = fields[1];
-                    string prefix = page.Path == "" ? "" : page.Path + "/";
-                    if (++depth > MaxDepth || !path.StartsWith(prefix, StringComparison.Ordinal) ||
-                        !ValidKey(path.Substring(prefix.Length)) || _published.ContainsKey(path))
-                        return false;
-                    var child = new PageData { Path = path, Title = fields[2], Parent = page };
-                    _published.Add(path, child);
-                    page.Rows.Add((child.Title, fields.Length == 3 ? -1 : fields[3] == "1" ? 1 : 0, 0, child, null));
-                    page = child;
-                    break;
-                case "D" when fields.Length == 2:
-                    page.Rows.Add((fields[1], 0, -1, null, null));
-                    break;
-                case "B" when fields.Length == 3 && fields[2] is "0" or "1" && depth > 0:
-                    page.Rows.Add((fields[1], fields[2] == "1" ? 1 : 0, 0, null, null));
-                    break;
-                case "C" when fields.Length == 3 && depth > 0:
-                    page.Rows.Add((fields[1], 0, 0, null, new[] { fields[2] }));
-                    break;
-                case "N" when fields.Length == 4 && depth > 0 && int.TryParse(fields[2], out int value) &&
-                    int.TryParse(fields[3], out int scale) && scale is > 0 and <= 1000:
-                    page.Rows.Add((fields[1], value, scale, null, null));
-                    break;
-                default:
-                    return false;
-            }
-        }
-        return depth == 0;
-    }
-
-    private bool DrawLobby()
-    {
-        if (_showMembers)
-        {
-            if (_drawing.Button(Text[_detail >= 0 ? "lobby.back" : "page.back"]))
-            {
-                if (_detail >= 0)
-                    _detail = -1;
-                else
-                    _showMembers = false;
-            }
-            _drawing.Title(Text["lobby.status"]);
-            Members();
-            return true;
-        }
-        bool listed = !ReadOnly || ReadListing();
-        if (_guestPath == "")
-        {
-            if (_drawing.Button(Text["lobby.status"]))
-            {
-                _showMembers = true;
-                _memberOffset = 0;
-                _detail = -1;
-                _nextNames = 0;
-                return true;
-            }
-            if (RefreshPlayers(out _, out _) && _rootIssueNote != null)
-                _drawing.Note(_rootIssueNote);
-        }
-        if (!ReadOnly)
-            return false;
-        if (!listed)
-        {
-            _drawing.Note(Text[string.IsNullOrEmpty(_last) ? "lobby.wait" : "lobby.invalid"]);
-            return true;
-        }
-        var current = _published[_guestPath];
-        bool root = current.Parent == null;
-        if (!root)
-        {
-            if (_drawing.Button(Back(current.Parent.Parent == null ? null : current.Parent.Title)))
-                _guestPath = current.Parent.Path;
-            _drawing.Title(current.Title);
-        }
-        else if (current.Rows.Count == 0)
-            _drawing.Note(Text["lobby.none"]);
-
-        int first = root ? PageStart(_moduleOffset, current.Rows.Count) : 0;
-        int end = root ? Math.Min(current.Rows.Count, first + EntriesPerPage) : current.Rows.Count;
-        for (int i = first; i < end; i++)
-        {
-            var (label, value, scale, child, choice) = current.Rows[i];
-            if (child != null)
-            {
-                bool open;
-                if (value < 0)
-                    open = _drawing.Button(label);
-                else
-                    _drawing.Feature(label, value == 1, out open);
-                if (open)
-                    _guestPath = child.Path;
-            }
-            else if (choice != null)
-                _drawing.Choice(label, 0, choice);
-            else if (scale < 0)
-                _drawing.Note(label);
-            else if (scale == 0)
-                _drawing.Toggle(label, value == 1);
-            else
-                _drawing.Step(label, value, value, value, scale);
-        }
-        if (root)
-            _moduleOffset = DrawPageButtons(first, current.Rows.Count);
-        return true;
     }
 
     // 上报和比对只用 GUID。内置模块在详情里附短号，第三方保留完整标识。
@@ -496,20 +334,6 @@ public sealed partial class Panel
             _detailLines.Add(ModuleName(module.Key, details: true) + "    " + status);
         }
         _detailSource = source;
-    }
-
-    private void MemberModules(string name, string host, string peer)
-    {
-        _drawing.Title(Text.Format("lobby.single", _detail + 1, _players.Count, name));
-        if (peer == null)
-            _drawing.Note(Text["lobby.unknown"]);
-        else
-        {
-            ReadModuleDetails(host, peer);
-            foreach (string line in _detailLines)
-                _drawing.Note(line);
-        }
-        _detail = DrawPageButtons(_detail, _players.Count, step: 1);
     }
 
     private string _summaryHost, _summaryLanguage, _rootIssueNote, _rosterIssueNote;
@@ -672,48 +496,5 @@ public sealed partial class Panel
             _summaryConnected = connected;
         }
         return true;
-    }
-
-    private void Members()
-    {
-        if (!RefreshPlayers(out var net, out var host))
-            return;
-        var reports = LobbySync.Reports;
-        var players = _players;
-        if (_detail >= players.Count)
-            _detail = -1;
-        if (_detail >= 0)
-        {
-            var member = players.ElementAt(_detail);
-            reports.TryGetValue(member.Key, out var manifest);
-            MemberModules(member.Value.Length == 0 ? Text.Format("lobby.player", _detail + 1) : member.Value, host, manifest);
-            return;
-        }
-        _drawing.Note(Text.Format("lobby.header", players.Count, reports.Count));
-        if (_rosterIssueNote != null)
-            _drawing.Note(_rosterIssueNote);
-        _drawing.Note(host != null ? Text.Format("lobby.version", LobbySync.VersionOf(host, Id)) : Text["lobby.host-unknown"]);
-        _drawing.Note(Text.Format("lobby.your-version", LobbySync.VersionOf(LobbySync.Local, Id) ?? Version));
-        if (LobbySync.Omitted > 0)
-            _drawing.Note(Text.Format("lobby.omitted", LobbySync.Omitted));
-        int first = PageStart(_memberOffset, players.Count);
-        int index = 0;
-        foreach (var entry in players)
-        {
-            index++;
-            if (index <= first || index > first + EntriesPerPage)
-                continue;
-            reports.TryGetValue(entry.Key, out var peer);
-            var name = entry.Value.Length > 0 ? entry.Value : Text.Format("lobby.player", index);
-            if (entry.Key == NetworkManager.ServerClientId)
-                name += " · " + Text["lobby.host"];
-            if (entry.Key == net.LocalClientId)
-                name += " · " + Text["lobby.you"];
-            _drawing.Note(name + "    " + Summary(host, peer));
-        }
-        _memberOffset = DrawPageButtons(first, players.Count);
-        if (players.Count > 0 && _drawing.Button(Text["lobby.modules"]))
-            _detail = first;
-        _drawing.Note(Text["lobby.details"]);
     }
 }
