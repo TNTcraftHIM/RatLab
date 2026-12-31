@@ -80,7 +80,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 | 查询 | 读取 | [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的例子 |
 | --- | --- | --- |
-| `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组或自定义地图挑战。设置页提示短局暂停职业与任务增强，保留开关、子页和客机只读快照 |
+| `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组挑战或自制地图。设置页提示短局暂停职业和任务异化，保留开关、子页和客机只读快照 |
 | `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、餐厅扩建、桌间隔断、餐厅重排和确认前回退均为假 |
 
 实际查询要求 `Round.Active`，因此客机和失效局返回假。需要让其他模块在开局时避让的扩展，应在 `Started` 前确定接管结果，离场时撤销。预览可在绘制与采集时多次调用，不能据此改写其他模块的配置。[开局与回退](protocol.md#确认与回退)仍由地图模块负责，接口本身不发送网络消息。
@@ -224,13 +224,13 @@ private void OnDisable()
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。核对原文时只读指定语言列，显示嵌套职业名时沿用本机词表的缺字回退。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
-以[应用本版平衡（12 项）](design.md#技能参数)为例，房规面板在 [HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs) 开头调用 [SkillOptions.BalanceUpdate](../src/RatLab.Advanced/Settings/SkillOptions.cs)，入口位于「职业与任务」首页顶部。12 项均为默认值时，`panel.Note` 显示「已采用本版平衡（12 项）」。其中任一项有改动才绘制按钮。大厅采集只记录说明，客机没有可点击的按钮。仅在房主点击后调用 `Restore()`，下局采用新值。
+以[应用本版平衡（14 项）](design.md#技能参数)为例，房规面板在 [HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs) 开头调用 [SkillOptions.BalanceUpdate](../src/RatLab.Advanced/Settings/SkillOptions.cs)，入口位于「职业与任务」首页顶部。14 项均为默认值时，`panel.Note` 显示「已采用本版平衡（14 项）」。其中任一项有改动才绘制按钮。大厅采集只记录说明，客机没有可点击的按钮。仅在房主点击后调用 `Restore()`，下局采用新值。
 
-12 项中包括赌徒的猜碗时限 `[Skills] GambleSeconds`，默认 6 秒。其余 55 项同步参数与房主单独设置的 `WatchTenths` 均保持原值。`[Skills] GunRecallCd` 仍随 [67 项参数](protocol.md#身份与技能参数)同步，[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。
+14 项中包括赌徒的猜碗时限 `[Skills] GambleSeconds`，默认 6 秒。其余 53 项同步参数与房主单独设置的 `WatchTenths` 均保持原值。`[Skills] GunRecallCd` 仍随 [67 项参数](protocol.md#身份与技能参数)同步，[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。
 
 v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
 
-`[Match] CageCheck` 在「职业对抗」页，默认开启。全员同版时职业局可启用[开笼时机判定](protocol.md#开笼时机判定)，与原版任务增强独立。地夹、拆夹和治疗仍由 `[Match] Traps` 控制。同页 `[Match] ScaleRitualUses` 默认关，开启后按开局鼠数设置[共享法阵次数](architecture.md#法阵次数)。这些房规由 Advanced 处理，不新增公开 API 事件。
+`[Match] CageCheck` 在「职业对抗」页，默认开启。全员同版时职业局可启用[开笼时机判定](protocol.md#开笼时机判定)，与任务异化独立。地夹、拆夹和治疗仍由 `[Match] Traps` 控制。同页 `[Match] ScaleRitualUses` 默认关，开启后按开局鼠数设置[共享法阵次数](architecture.md#法阵次数)。这些房规由 Advanced 处理，不新增公开 API 事件。
 
 「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
 
@@ -246,7 +246,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「原版任务增强」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认关闭，首页恢复默认只关闭这两项，子页设置保留。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「任务异化」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认关闭，首页恢复默认只关闭这两项，子页设置保留。
 
 任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
