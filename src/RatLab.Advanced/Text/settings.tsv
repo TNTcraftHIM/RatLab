@@ -75,7 +75,7 @@ job.tarot	空手自抽，瞄队友代抽。笼内可用，读条时禁用。鼠�
 chef.listen	空手敲锅。预警时鼠能走，随后监听 {0:0.#} 秒。听见脚步即标记，可立即再敲定身或继续听。	Strike the pot empty-handed. Rats can move during the warning. Then listen for {0:0.#}s. Footsteps mark rats. Strike again to root them or keep listening.
 chef.listen-follow	听到脚步即可空手再敲，最迟在监听结束后 {0} 秒。预警结束只定住再敲前听见的鼠。	Strike again empty-handed between the first footstep and {0}s after listening. After the warning, only rats heard before that strike are rooted.
 chef.scarecrow	空手派机器厨师巡逻。持续盯住同一只鼠，贴身扣住才报警。只扣一只，到时松手，不送笼。	Deploy the robot chef empty-handed. It alerts you only after catching a rat it kept in sight. It holds one, lets go on timeout and never cages it.
-chef.return	空手走近瞄准鼠，按交互键接手。也可按冲刺键折返，落地自动抱住还被扣着的鼠。	With empty hands, aim at the rat up close and press Use to take it. Or press Sprint to return and grab it on landing if still held.
+chef.return	空手走近瞄准鼠，按交互键接手。也可空手按冲刺键折返，落地自动抱住还被扣着的鼠。	With empty hands, aim at the rat up close and press Use to take it. Or press Sprint to return and grab it on landing if still held.
 chef.cloak	空手按技能，{1:0.#} 秒后隐身。再按技能或交互键，{2:0.#} 秒后显形。完全显形才可抓鼠，冷却 {0} 秒。	Cloak empty-handed in {1:0.#}s. Press Skill or Use to reappear in {2:0.#}s. Once visible, you can grab and cooldown starts for {0}s.
 chef.cloak-move	渐隐不减速。显形后加速 {0:0.#} 秒，峰值 {1}%。	No slowdown on fade-out. Once visible, gain a {0:0.#}s boost peaking at {1}%.
 chef.shepherd	抱清醒鼠按冲刺键策反，交互键放手。须另有笼外自由鼠。换人后前内鬼恢复原职业，旧报点作废。报点后 {0:0.#} 秒内按冲刺键传到最近可用报点旁，限一次。可带物，不能带鼠。	Hold an awake rat with another free. Sprint recruits, Use releases. A new Mole gives the old one their role back and clears pings. Tap Sprint within {0:0.#}s to teleport once near the closest safe ping. Items only, no rats.
