@@ -194,13 +194,9 @@ internal static partial class Scenarios
         // Timeout past the rotation deadline with deferred remote death keeps Medium until death is confirmed.
         SeatPlayers(2, 0);
         EnterLobby(Time.time + 1);
-        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        int savedSlots = slots.Value;
-        slots.Value = 1;
         UnityEngine.Random.Pick = (low, _) => low;
         StartRound(Time.time + 1);
         UnityEngine.Random.Pick = null;
-        slots.Value = savedSlots;
         var wild = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         var corpse = Game.RatControllers.Single(rat => rat != wild);
         Require(Last(wild).Job == Job.Medium, "the remote wildcard borrows Medium before testing deferred timeout");
@@ -226,20 +222,20 @@ internal static partial class Scenarios
         EnterLobby(831);
         JobSwitch(Job.Medium).Value = false;
         JobSwitch(Job.Puppeteer).Value = true;
+        var fill = MatchOption("FillRoles");
+        bool oldFill = fill.Value;
+        fill.Value = true;
         StartRound(831);
+        fill.Value = oldFill;
         var wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         Require(Last(wildcard).Job == Job.None && Game.RatControllers.Count(rat => Last(rat).Job == Job.Puppeteer) == 1,
             "the only enabled skill cannot be borrowed when a fixed puppeteer already has it");
 
-        // One skill slot leaves an ordinary teammate. The last eligible choice is the wildcard.
+        // Two rats auto-scale to one skill slot, leaving an ordinary teammate. The last eligible choice is the wildcard.
         EnterLobby(832);
-        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        int original = slots.Value;
-        slots.Value = 1;
         UnityEngine.Random.PickLast = true;
         StartRound(832);
         UnityEngine.Random.PickLast = false;
-        slots.Value = original;
         wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         var partner = Game.RatControllers.Single(rat => rat != wildcard);
         Require(Last(wildcard).Job == Job.Puppeteer && Last(wildcard).RotationAt == 842 && Last(partner).Job == Job.None,

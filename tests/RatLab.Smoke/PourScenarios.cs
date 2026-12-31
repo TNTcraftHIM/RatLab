@@ -26,8 +26,7 @@ internal static partial class Scenarios
     {
         var roles = MatchOption("Enabled");
         var locked = MatchOption("GoalLock");
-        var seconds = HostTimer("GoalLockSeconds");
-        var preset = (roles.Value, locked.Value, seconds.Value, SokLoc.instance.CurrentLanguage,
+        var preset = (roles.Value, locked.Value, SokLoc.instance.CurrentLanguage,
             Runner.DrunkAmountVar.Value, Runner.TimeSinceLastDrink);
         var host = Runner.CharacterController.transform;
         var guest = Fighter.CharacterController.transform;
@@ -82,18 +81,18 @@ internal static partial class Scenarios
                 Game.RestaurantRatingVar.Value == 3, "the bar takes one regular slot without changing the star budget");
 
             locked.Value = true;
-            seconds.Value = 2;
             BeginExperimentalRound(PourPool, GameGoal.RingBell, GameGoal.PlayTape, Pour, GameGoal.OpenSafe);
+            int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
             int alerts = Game.NamedAlerts.Count;
             a.Send(Runner);
             Require(!a.IsOpenVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Pour, Vector3.zero) == null &&
                 Game.NamedAlerts.Count == alerts, "no hidden tap, scout point or alarm");
             Game.SettleGoals(GameGoal.RingBell);
-            CheckGoalHints((a, 2), (a.Stream, 0));
+            CheckGoalHints((a, lockSeconds), (a.Stream, 0));
             a.StartInteract(Runner);
             a.Send(Runner);
             Require(a.Starts == 0 && !a.IsOpenVar.Value && Game.NamedAlerts.Count == alerts, "the lock blocks local starts and delayed toggles");
-            Tick(Time.time + 2);
+            Tick(Time.time + lockSeconds);
             Require(Pour.GetGoalLocation() == Location.Bar && TaskScene.Nearest(Pour, Vector3.zero) == a &&
                 PlanElement.GetGoalText(Pour, true, false).Contains("85～100") && !a.CanBeInteractedBy(Chef) &&
                 a.GetText(Runner).Contains("开酒头"), "after unlocking only the rat can start the pour");
@@ -131,7 +130,7 @@ internal static partial class Scenarios
             Tick(Time.time + 1.5f);
             Require(a.IsOpenVar.Value && PourStatus() == 20 && Game.RestaurantRatingVar.Value == 1,
                 "the second lock also blocks the chef and freezes a running tap");
-            Tick(Time.time + 17.5f);
+            Tick(Time.time + (lockSeconds - 1.5f) + 17f);
             Require(PourStatus() == 105 && a.Stream.GetText(Runner).Contains("喝一口") &&
                 PlanElement.GetGoalText(Pour, false, false).Contains("105 格"), "only time after the unlock counts");
             a.Stream.Send(Runner, Fighter.OwnerClientId);
@@ -194,7 +193,7 @@ internal static partial class Scenarios
             UnityEngine.Random.Pick = null;
             TaskScene.Bars = Array.Empty<BeerTapGoal>();
             (host.position, guest.position, camera.position) = positions;
-            (roles.Value, locked.Value, seconds.Value, SokLoc.instance.CurrentLanguage,
+            (roles.Value, locked.Value, SokLoc.instance.CurrentLanguage,
                 Runner.DrunkAmountVar.Value, Runner.TimeSinceLastDrink) = preset;
         }
     }

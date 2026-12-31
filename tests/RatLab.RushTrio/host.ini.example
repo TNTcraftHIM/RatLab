@@ -2,7 +2,6 @@
 Enabled = true
 Tasks = true
 CageCheck = false
-SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExpandedGoals = false

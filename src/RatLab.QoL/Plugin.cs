@@ -61,8 +61,8 @@ internal sealed class Plugin : BaseUnityPlugin
             return;
         panel.Group("cage", cage =>
         {
-            bool rescue = cage.Toggle(Copy.Label("rescue.title"), _rescue.Value, false);
-            bool sudoku = cage.Toggle(Copy.Label("sudoku.title"), _sudoku.Value, false);
+            bool rescue = cage.Toggle(Copy.Label("rescue.title"), _rescue.Value, true);
+            bool sudoku = cage.Toggle(Copy.Label("sudoku.title"), _sudoku.Value, true);
             if (rescue != _rescue.Value)
                 _rescue.Value = rescue;
             if (sudoku != _sudoku.Value)

@@ -467,14 +467,10 @@ internal static partial class Scenarios
         EnterLobby(Time.time + 1);
         SeatPlayers(1, 0);
         Runner.IsSprinting = false;
-        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        int original = slots.Value;
         var saved = JobDraw.Roles.ToDictionary(job => job, job => JobSwitch(job).Value);
         foreach (var job in saved.Keys)
             JobSwitch(job).Value = job is Job.Wildcard or Job.Wisp;
-        slots.Value = 1;
         StartRound(Time.time + 1);
-        slots.Value = original;
         foreach (var pair in saved)
             JobSwitch(pair.Key).Value = pair.Value;
         var first = Last(Runner);

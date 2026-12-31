@@ -70,20 +70,25 @@ public class ChefCooldownTests
     }
 
     [Theory]
-    [InlineData(5, 43, 82, 120, 82, 43, 5)]
-    [InlineData(120, 82, 43, 5, 43, 82, 120)]
-    [InlineData(22, 23, 25, 26, 27, 29, 30)]
-    [InlineData(30, 30, 30, 30, 31, 31, 32)]
-    public void CustomSettingsKeepBothSlopesAndStopAtTheEndpoints(
-        byte at7, int at8, int at9, byte at10, int at11, int at12, byte at13)
+    [InlineData(5, 5, 5, 5, 4, 4, 4, 4)]
+    [InlineData(30, 30, 29, 27, 26, 25, 23, 22)]
+    [InlineData(45, 45, 43, 41, 39, 37, 35, 33)]
+    [InlineData(60, 60, 57, 55, 52, 49, 47, 44)]
+    [InlineData(120, 120, 115, 109, 104, 99, 93, 88)]
+    public void BaseCooldownScalesLinearlyBetweenSevenAndThirteenRats(
+        byte baseSeconds, int at7, int at8, int at9, int at10, int at11, int at12, int at13)
     {
         float[] expected = { at7, at8, at9, at10, at11, at12, at13 };
         var previous = Tuning.Current;
         try
         {
-            Tuning.Current = previous with { ChefCd = at7, ChefMidCd = at10, ChefLargeCd = at13 };
-            for (int rats = 1; rats <= 31; rats++)
-                Assert.Equal(expected[System.Math.Clamp(rats, 7, 13) - 7], new ChefCooldown(rats).Duration);
+            Tuning.Current = previous with { ChefCd = baseSeconds };
+            for (int rats = 0; rats <= 31; rats++)
+            {
+                int clamped = System.Math.Clamp(rats, ChefCooldown.SmallRats, ChefCooldown.LargeRats);
+                Assert.Equal(expected[clamped - ChefCooldown.SmallRats], new ChefCooldown(rats).Duration);
+                Assert.Equal(expected[clamped - ChefCooldown.SmallRats], ChefCooldown.Scale(baseSeconds, rats));
+            }
         }
         finally
         {

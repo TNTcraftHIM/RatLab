@@ -426,38 +426,37 @@ internal static partial class Scenarios
         var master = MatchOption("ExpandedGoals");
         var walls = MatchOption("ShuffleWalls");
         walls.Value = false;
-        string lockTime = new RatLab.API.TextTable(_advanced.GetType(), "settings")["map.lock-time"];
-        Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw(lockTime + "+") &&
+        Require(Draw("随机复活法阵") && Draw("任务锁定") && !MatchOption("GoalLock").Value &&
             Draw("扩展任务池") && !master.Value, "turning off the extra pool keeps the Tasks sheet open");
         MatchOption("GoalPriority").Value = false;
-        MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = MatchOption("GoalHeist").Value = true;
-        MatchOption("GoalRelight").Value = false;
+        MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = MatchOption("GoalHeist").Value =
+            MatchOption("GoalRelight").Value = true;
         Draw();
         string[] pool = { "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, RelightChinese, "扩展任务优先" };
-        var defaults = new[] { true, true, true, false, false };
+        var defaults = new[] { true, true, true, true, false };
         Require(pool.Select(key => UiProbe.Toggles[key]).SequenceEqual(defaults),
-            "three approved tasks default on in the saved pool, with relight off and priority off");
+            "all four approved tasks default on in the saved pool, with priority off");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
         Require(Draw("扩展任务池") && master.Value && !MatchOption("GoalToilets").Value,
             "restoring the master preserves the previous choice");
         MatchOption("GoalOvens").Value = false;
         Draw();
-        Require(!MatchOption("GoalRelight").Value, "relight remains opt-in");
-        Require(!MatchOption("GoalOvens").Value, "microwaves stay disabled in the one-candidate setup");
-        Require(MatchOption("GoalHeist").Value, "heist remains the only selected candidate");
+        Require(MatchOption("GoalRelight").Value, "relight defaults on");
+        Require(!MatchOption("GoalOvens").Value, "microwaves stay disabled in the candidate setup");
+        Require(MatchOption("GoalHeist").Value, "heist remains selected");
         Require(Draw(HeistChinese) && !MatchOption("GoalHeist").Value && Draw("扩展任务优先") && MatchOption("GoalPriority").Value,
             "priority alone does not select a task");
         Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value &&
             !Draw("厨房门留缝") && !Draw("两桌吹烛") && !Draw("别让这杯溢了") && !Draw("两边放水"),
-            "toilets can be the sole candidate and old labels no longer accept input");
+            "toilets can be toggled and old labels no longer accept input");
         Require(Draw("扩展任务池") && !master.Value, "turn the master off before resetting the Tasks tab");
         ResetTab();
         Require(pool.Select(key => UiProbe.Toggles[key]).SequenceEqual(defaults) && !MatchOption("GoalPriority").Value &&
-            master.Value && walls.Value && MatchOption("ShuffleRitual").Value && !MatchOption("GoalLock").Value &&
-            HostTimer("GoalLockSeconds").Value == 30 && MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value &&
-            MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value,
-            "resetting the Tasks tab restores the master, site choices, pool defaults and hidden lock duration");
+            master.Value && walls.Value && MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
+            MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value &&
+            MatchOption("GoalHeist").Value && MatchOption("GoalRelight").Value,
+            "resetting the Tasks tab restores the master, site choices, all four pool defaults and task lock");
     }
 
     private static void CheckGoalChoices()
@@ -468,11 +467,10 @@ internal static partial class Scenarios
         GameGoal[] cards = { Ovens, Toilets, Heist, Relight };
         var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalRelight") };
         var master = MatchOption("ExpandedGoals");
-        options[0].Value = options[1].Value = options[2].Value = true;
-        options[3].Value = false;
+        options[0].Value = options[1].Value = options[2].Value = options[3].Value = true;
         master.Value = true;
-        Require(options[0].Value && options[1].Value && options[2].Value && !options[3].Value && master.Value,
-            "three approved candidates default on under the existing master");
+        Require(options.All(o => o.Value) && master.Value,
+            "all four approved candidates default on under the existing master");
         TaskScene.Candles = new[] { StockCandle(4102, false), StockCandle(4103, false) };
         TaskScene.Pickups = new[] { StockLighter() };
         TaskScene.Rings = new[] { new RingInteractable() };
@@ -689,7 +687,6 @@ internal static partial class Scenarios
         var stock = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
         var priority = MatchOption("GoalPriority");
         var goalLock = MatchOption("GoalLock");
-        var seconds = HostTimer("GoalLockSeconds");
         string language = SokLoc.instance.CurrentLanguage;
         string Brief() => PlanElement.GetGoalText(Heist, true, false);
         void OriginalOnly(string reason)
@@ -775,10 +772,9 @@ internal static partial class Scenarios
             ring.InNest = sign.InNest = false;
             priority.Value = false;
             goalLock.Value = true;
-            seconds.Value = 2;
             BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Heist, GameGoal.OpenSafe);
             goalLock.Value = false;
-            seconds.Value = 30;
+            int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
             plan = new PlanElement { MyGoal = Heist };
             plan.Update();
             Require(!ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner) &&
@@ -787,13 +783,13 @@ internal static partial class Scenarios
                 !PlanElement.GetGoalText(Heist, true, true).Contains("起点"),
                 "a new hidden card clears the previous completion and grants neither pickup nor scout guidance");
             Game.SettleGoals(GameGoal.RingBell);
-            CheckGoalHints((ring, 2), (sign, 2));
+            CheckGoalHints((ring, lockSeconds), (sign, lockSeconds));
             int starts = ring.Starts;
             ring.StartInteract(Runner);
             sign.InNest = true;
             SettleService();
             Require(ring.Starts == starts && Brief().Contains("0/2"), "the host freezes both pickup and progress during goal lock");
-            Tick(Time.time + 2);
+            Tick(Time.time + lockSeconds);
             SettleService();
             plan.Update();
             Require(Brief().Contains("把戒指偷回鼠窝 1/2") && TaskScene.Nearest(Heist, sign.transform.position) == ring &&
@@ -1073,15 +1069,13 @@ internal static partial class Scenarios
         Require(Game.NamedAlerts.Count == start, "an open door, the chef and a missing sender cannot raise an oven alert");
 
         var enabled = MatchOption("GoalLock");
-        var duration = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
         enabled.Value = true;
-        duration.Value = 2;
         BeginServiceRound(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
-        duration.Value = 30;
+        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
         Game.SettleGoals(GameGoal.RingBell);
         kitchen.Toggle(Runner.OwnerClientId);
-        Tick(Time.time + 2);
+        Tick(Time.time + lockSeconds);
         kitchen.Toggle(Runner.OwnerClientId);
         SettleService();
         Require(Game.NamedAlerts.Count == start, "an activation during the lock cannot alert now or on resume");
@@ -1507,12 +1501,10 @@ internal static partial class Scenarios
     {
         var paper = PreparePaper(3841);
         var enabled = MatchOption("GoalLock");
-        var duration = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
         enabled.Value = true;
-        duration.Value = 2;
         BeginServiceRound(Toilets, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
-        duration.Value = 30;
+        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
         for (int i = 0; i < 7; ++i)
         {
             ReleasePaper(i < 4 ? female : male, paper[i], Runner);
@@ -1525,12 +1517,12 @@ internal static partial class Scenarios
         Tick(start);
         int alerts = Game.NamedAlerts.Count;
         ReleasePaper(male, paper[7], Fighter);
-        Tick(start + 1.875f);
+        Tick(start + lockSeconds - .125f);
         Game.SettleGoals();
-        Require(Last(Chef).GoalLockUntil == start + 2 && ToiletStatus() == 24 && paper[7].Item.IsSpawned &&
+        Require(Last(Chef).GoalLockUntil == start + lockSeconds && ToiletStatus() == 24 && paper[7].Item.IsSpawned &&
             !Game.GoalCompleted(Toilets) && Game.RestaurantRatingVar.Value == 2 && Game.NamedAlerts.Count == alerts,
             "the lock freezes the final paper, both counts and alerts");
-        Tick(start + 2);
+        Tick(start + lockSeconds);
         SettleService();
         SettleService();
         Require(!paper[7].Item.IsSpawned && ToiletStatus() == 25 && Game.GoalCompleted(Toilets) &&
@@ -1644,12 +1636,10 @@ internal static partial class Scenarios
         east.Push(0, Runner.OwnerClientId);
         north.Push(0, Fighter.OwnerClientId);
         var enabled = MatchOption("GoalLock");
-        var duration = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
         enabled.Value = true;
-        duration.Value = 2;
         BeginExperimentalRound(DoorPool, Doors, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
-        duration.Value = 30;
+        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
         int alerts = Game.NamedAlerts.Count;
         east.Push(10, Runner.OwnerClientId);
         north.Push(10, Fighter.OwnerClientId);
@@ -1659,19 +1649,19 @@ internal static partial class Scenarios
         float start = Time.time;
         Game.SettleGoals(GameGoal.RingBell);
         Tick(start);
-        Require(Last(Chef).GoalLockUntil == start + 2 && DoorStatus() == 85 && !Game.GoalCompleted(Doors),
+        Require(Last(Chef).GoalLockUntil == start + lockSeconds && DoorStatus() == 85 && !Game.GoalCompleted(Doors),
             "an ordinary goal freezes the door timer with 7.5 seconds left");
-        Tick(start + 1.875f);
+        Tick(start + lockSeconds - .125f);
         Require(DoorStatus() == 85 && TaskProgress.Doors(Last(Chef).TaskProgress) == 85,
             "the paused countdown stays unchanged on both teams");
-        Tick(start + 2);
+        Tick(start + lockSeconds);
         Game.SettleGoals();
         Require(DoorStatus() == 85 && !Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 2,
             "unlocking resumes the same pair without using paused time or resetting the hold");
-        Tick(start + 9.499f);
+        Tick(start + lockSeconds + 7.499f);
         Game.SettleGoals();
         Require(DoorStatus() == 11 && !Game.GoalCompleted(Doors), "the hold needs its last millisecond after unlocking");
-        Tick(start + 9.5f);
+        Tick(start + lockSeconds + 7.5f);
         Game.SettleGoals();
         Require(Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 1 &&
             Game.GoalCredits.Single() == (Doors, Fighter.OwnerClientId),
@@ -1686,26 +1676,23 @@ internal static partial class Scenarios
         east.Push(0, Runner.OwnerClientId);
         north.Push(0, Fighter.OwnerClientId);
         var enabled = MatchOption("GoalLock");
-        var duration = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
         bool original = enabled.Value;
-        int seconds = duration.Value;
         enabled.Value = true;
-        duration.Value = 2;
         BeginExperimentalRound(DoorPool, Doors, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = original;
-        duration.Value = seconds;
+        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
         east.Push(10, Runner.OwnerClientId);
         north.Push(10, Fighter.OwnerClientId);
         Tick(Time.time + 6);
         float paused = Time.time;
         Game.SettleGoals(GameGoal.RingBell);
         Tick(paused);
-        Require(DoorStatus() == 30 && Last(Chef).GoalLockUntil == paused + 2, "the lock begins with two seconds left");
+        Require(DoorStatus() == 30 && Last(Chef).GoalLockUntil == paused + lockSeconds, "the lock begins with two seconds left");
         int alerts = Game.NamedAlerts.Count;
         west.Push(10, Scout.OwnerClientId);
         east.Push(0, Runner.OwnerClientId);
-        Tick(paused + 2);
-        Tick(paused + 10);
+        Tick(paused + lockSeconds);
+        Tick(paused + lockSeconds + 8);
         Game.SettleGoals();
         Require(DoorStatus() == 8 && !Game.GoalCompleted(Doors) && Game.NamedAlerts.Count == alerts,
             "changing a paused pair cancels the old hold and cannot automatically start the new one");

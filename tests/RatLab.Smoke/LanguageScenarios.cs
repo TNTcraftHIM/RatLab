@@ -567,34 +567,33 @@ internal static partial class Scenarios
         Pick("Chef utilities");
         Require(UiProbe.Toggles[settings["host.cage"]] && UiProbe.Toggles["Hold breath"] &&
             UiProbe.Toggles["Carry speed boost"] && !UiProbe.Toggles.ContainsKey("Cage hunger multiplier") &&
-            UiProbe.PageRows.Contains("Base cooldowns") && UiProbe.Steps.Count == 6 &&
-            settings["skill.chef-mid-cd"] == "10 rats (s)" && settings["skill.chef-large-cd"] == "13+ rats (s)" &&
-            UiProbe.Steps[settings["skill.chef-large-cd"]] == 22 &&
-            Draw(settings["skill.chef-mid-cd"] + "+") && Skill(nameof(Tuning.ChefMidCd)).Value == 27,
-            "English utilities embeds Base cooldowns and edits the ten-rat value in seconds");
+            UiProbe.PageRows.Contains("Base cooldowns") && UiProbe.Steps.Count == 4 &&
+            settings["skill.chef-cd"] == "Base cooldown (s)" &&
+            UiProbe.Steps[settings["skill.chef-cd"]] == 30 &&
+            Draw(settings["skill.chef-cd"] + "+") && Skill(nameof(Tuning.ChefCd)).Value == 31,
+            "English utilities embeds Base cooldowns and edits the single base cooldown in seconds");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Pane == "厨师通用" && UiProbe.PageRows.Contains("基础冷却") &&
-            settings["skill.chef-mid-cd"] == "10 只鼠（秒）" && settings["skill.chef-large-cd"] == "13 只鼠起（秒）" &&
-            UiProbe.Steps[settings["skill.chef-mid-cd"]] == 27 && !Draw("10 rats (s)-") &&
-            Draw(settings["skill.chef-mid-cd"] + "-") && Skill(nameof(Tuning.ChefMidCd)).Value == 26,
-            "changing language keeps the edited ten-rat value and rejects stale English labels");
+            settings["skill.chef-cd"] == "基础冷却（秒）" &&
+            UiProbe.Steps[settings["skill.chef-cd"]] == 31 && !Draw("Base cooldown (s)-") &&
+            Draw(settings["skill.chef-cd"] + "-") && Skill(nameof(Tuning.ChefCd)).Value == 30,
+            "changing language keeps the edited base cooldown and rejects stale English labels");
         locale.CurrentLanguage = "English";
         Draw();
         OpenTab("tasks");
         CheckTaskOrder();
         Require(UiProbe.Toggles["Shuffle task sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
             !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 13 &&
-            settings["map.lock-time"] == "Lock at 7 rats (s)" &&
-            !UiProbe.Toggles["Task lock"] && !UiProbe.Steps.ContainsKey(settings["map.lock-time"]) &&
+            UiProbe.Toggles["Task lock"] && UiProbe.Steps.Count == 0 &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles") &&
             !UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Toggles["Both microwaves"] &&
-            UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] && !UiProbe.Toggles[RelightEnglish] &&
+            UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] && UiProbe.Toggles[RelightEnglish] &&
             Draw("Both toilets") && !MatchOption("GoalToilets").Value,
             "the English Tasks sheet lists all thirteen task toggles and keeps role controls separate");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Tab == "任务" && !UiProbe.Toggles["堵住男女厕马桶"] && !UiProbe.Toggles[RelightChinese] &&
+        Require(UiProbe.Tab == "任务" && !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&
             !Draw(RelightEnglish) && !Draw("Both toilets") &&
             Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
             "the translated Tasks sheet preserves the edit, rejects stale English input and accepts Chinese");
