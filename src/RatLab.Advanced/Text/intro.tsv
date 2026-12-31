@@ -19,8 +19,6 @@ style.listen	空手按 {0} 敲锅。预警结束后，鼠在地上走一步就�
 style.listen.tip	听见脚步即可空手再敲，定住听见的鼠。监听结束后还有 {2} 秒	Once you hear rats, strike again empty-handed to root them. You have until {2}s after listening ends.
 style.scarecrow	空手按 {0} 派机器厨师。它贴身扣住一只鼠就报警	Press {0} empty-handed to send a robot chef. It alerts you when it catches a rat.
 style.scarecrow.tip	空手走近按 {1} 接手，或按 {0} 折返，自动抱住仍被扣的鼠	Empty-handed · Press {1} up close to take over, or {0} to return and grab a rat still held.
-style.cloak	空手按 {0} 隐身。完全隐身后再按一次或按 {1} 显形	Press {0} empty-handed to vanish. Once hidden, press again or {1} to reappear.
-style.cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。完全显形后才能抓鼠	Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
 style.shepherd	抱住清醒鼠按 {0} 策反，再按交互键放手。空手追报点会加速	Press {0} to recruit an awake rat you're holding, then Use to let go. Chase pings faster empty-handed.
 style.shepherd-recruit	抱住清醒鼠按 {0} 策反，再按交互键放手。抱另一只可换内鬼	Press {0} to recruit an awake rat you're holding, then Use to let go. Recruit another to switch Moles.
 style.shepherd.tip	报点后 {2:0.#} 秒内按 {0} 传到最近的可用报点旁。可带枪和物品，不能带鼠	After the Mole pings, press {0} within {2:0.#}s to teleport to the closest safe ping. Take a gun or item, leave the rat.

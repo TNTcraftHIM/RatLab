@@ -192,8 +192,7 @@ namespace RatLab.Practice
                         row.Y("puppet.stun");
                     break;
                 case Course.Cloak:
-                    var view = new Frame { Actor = chef.NetworkObjectId, Style = ChefStyle.Cloak };
-                    Cloak.Write(ref view);
+                    var view = Jobs.State(chef);
                     if (view.Cloak == CloakPhase.Hidden)
                         row.G("reveal");
                     else if (view.Cloak == CloakPhase.None && view.Wait <= 0 && !chef.IsHoldingItem)
@@ -385,6 +384,26 @@ namespace RatLab.Advanced
     {
         internal static bool RestorePracticeSkill(ulong id, Role role, bool apply) =>
             Clock(id, role) is { } clock && clock.RestorePracticeSkill(apply);
+
+        internal static bool TryPracticeChefPress(ChefController chef, Role role)
+        {
+            if (!chef || !chef.IsSpawned || role == null || role.Passive)
+                return false;
+            ulong seat = Plugin.Seat(chef);
+            if (!Runs.TryGetValue((seat, RoleSide.Chef), out var run) || run.Role != role)
+                return false;
+            var before = Jobs.State(chef);
+            bool active = run.Active;
+            bool used = run.Press(new RoleUse(default, Vector3.forward, null, 0), chef.NetworkManager.ServerTime.Time,
+                Round.SituationOf(chef));
+            if (!used)
+                return false;
+            if (!active)
+                Stealth.Break(chef);
+            var after = Jobs.State(chef);
+            return after.Cloak != before.Cloak || after.CloakAt != before.CloakAt ||
+                after.BoostUntil != before.BoostUntil || after.Wait != before.Wait;
+        }
     }
 
     internal sealed partial class RoleClock
@@ -435,9 +454,12 @@ namespace RatLab.Advanced
     {
         internal static bool RestorePracticeSkill(ChefController chef, bool apply)
         {
+            var style = Style(chef.OwnerClientId);
             if (_cooldown == null || Gamble.Contains(chef) || Practice.BowlRound.Active ||
-                Style(chef.OwnerClientId) is ChefStyle.Shepherd or ChefStyle.None)
+                style is ChefStyle.Shepherd or ChefStyle.None)
                 return false;
+            if (RoleRuntime.Of(style) is { } role)
+                return RoleRuntime.RestorePracticeSkill(chef.OwnerClientId, role, apply);
             var state = new Frame { Actor = chef.NetworkObjectId };
             Write(chef, ref state);
             double now = chef.NetworkManager.ServerTime.Time;
@@ -446,11 +468,7 @@ namespace RatLab.Advanced
                 return false;
             if (!apply)
                 return true;
-            if (state.Style != ChefStyle.Cloak)
-                return _cooldown.Reduce(now, float.MaxValue);
-            // 隐行者完全显形后才有 Wait，过渡中不允许清掉原有时序。
-            Cloak.Reset();
-            return true;
+            return _cooldown.Reduce(now, float.MaxValue);
         }
     }
 }

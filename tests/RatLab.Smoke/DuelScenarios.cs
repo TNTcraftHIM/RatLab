@@ -111,6 +111,8 @@ internal static partial class Scenarios
     {
         InputController.instance.sprint = true;
         Tick(Time.time);
+        if (InputController.instance.sprint)
+            Invoke(_advanced, "LateUpdate");
         InputController.instance.sprint = false;
     }
 

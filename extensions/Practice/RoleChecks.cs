@@ -97,12 +97,22 @@ internal static partial class RoomChecks
             !chef.FlashlightRenderer.forceRenderingOff && Jobs.State(chef) is { Wait: > 0 and <= 8, Cooldown: 8 } &&
             !Room.TryChefSkill());
 
-        static bool Shift()
+        bool Shift()
         {
+            var before = Jobs.State(chef);
             DrillInput.PressSprint = true;
-            bool pressed = LocalView.ActionPressed();
+            LocalView.SendAimed();
             DrillInput.PressSprint = false;
-            return pressed && Room.TryChefSkill();
+            var after = Jobs.State(chef);
+            return after.Cloak != before.Cloak || after.CloakAt != before.CloakAt;
+        }
+
+        bool UseKey()
+        {
+            var before = Jobs.State(chef);
+            LocalView.SendAimed();
+            var after = Jobs.State(chef);
+            return after.Cloak != before.Cloak || after.CloakAt != before.CloakAt;
         }
 
         // 让同一次 Use 按下同时经过技能输入和原生交互，确保只显形，不会顺手抓鼠。
@@ -112,19 +122,18 @@ internal static partial class RoomChecks
         yield return Delay(.25f);
         DrillInput.PressUse = true;
         Check("6 faces a grabbable rat and Use cannot start cloak", chef.IsControlled &&
-            chef.PossibleInteractables.Any(i => i is RatPickupInteractable) && !LocalView.ActionPressed());
+            chef.PossibleInteractables.Any(i => i is RatPickupInteractable) && !UseKey());
         DrillInput.PressUse = false;
         Check("Shift starts cloak once", Jobs.State(chef).Style == ChefStyle.Cloak && Shift() && !Shift());
         DrillInput.PressUse = true;
-        Check("Use cannot interrupt the fade", !LocalView.ActionPressed());
+        Check("Use cannot interrupt the fade", !UseKey());
         DrillInput.PressUse = false;
         yield return CheckCloakTransition(chef, CloakPhase.Entering);
         DrillInput.PressUse = true;
-        Check("native Use reveals a hidden chef", Jobs.State(chef).Cloak == CloakPhase.Hidden &&
-            LocalView.ActionPressed() && Room.TryChefSkill());
+        Check("native Use reveals a hidden chef", Jobs.State(chef).Cloak == CloakPhase.Hidden && UseKey());
         yield return null;
         Check("revealing blocks repeated Use and grabbing", Jobs.State(chef).Cloak == CloakPhase.Leaving &&
-            !LocalView.ActionPressed() && !chef.HeldRat);
+            !UseKey() && !chef.HeldRat);
         DrillInput.PressUse = false;
         yield return CheckCloakTransition(chef, CloakPhase.Leaving);
         Check("no queued grab or repeat cloak on the first visible frame", !chef.HeldRat && !rat.IsHeldByChef &&

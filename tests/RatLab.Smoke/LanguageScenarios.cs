@@ -47,7 +47,7 @@ internal static partial class Scenarios
             Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
                 names["job.fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
-                names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
+                Registered("Cloak").Words["cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
                 names["style.gunslinger"] == "Gunslinger" && names["style.exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
             var intro = new TextTable(_advanced.GetType(), "intro");
@@ -290,12 +290,14 @@ internal static partial class Scenarios
             wisp["wisp.quiet"].Contains(chinese ? "没有脚步声" : "no footsteps") &&
             wisp["wisp.tip"].Contains(chinese ? "长按" : "Holding"),
             "Wisp learns the quiet step key, how to leave it and that every held action reveals it");
-        Require(hud.Format("chef.cloak", 27).Contains(chinese ? "27 秒" : "27s") &&
+        var cloak = Registered("Cloak").Words;
+        Require(cloak["cloak.ready"].Contains(chinese ? "{cooldown} 秒" : "{cooldown}s") &&
+            cloak["cloak.exit-hint"].Contains("{Interact_Use}") &&
             intro.Format("style.listen.tip", "[Skill]", null, 11).Contains(chinese ? "11 秒" : "11s") &&
             hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "1.3 秒" : "1.3s") &&
             hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "+9 秒" : "+9s"),
             "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
-        foreach (string id in new[] { "shepherd.replace", "shepherd.ready", "cloak.exit-hint", "cage.teach" })
+        foreach (string id in new[] { "shepherd.replace", "shepherd.ready", "cage.teach" })
             foreach (string key in new[] { "Mouse 4", "D-Pad Left" })
                 Require(hud.Format(id, key).Contains(key),
                     $"{id} shows the supplied keyboard or gamepad binding in the current language");
@@ -545,11 +547,12 @@ internal static partial class Scenarios
             "the Warden detail distinguishes speed in tenths of m/s from alarm and lifetime settings");
         BackToPage("Chef styles");
         OpenFeature("Phantom");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 8, 1.5, 1.5)) &&
-            UiProbe.Notes.Contains(settings.Format("chef.cloak-move", 1, 50)) && UiProbe.Steps.Count == 5 &&
-            UiProbe.Steps[settings["skill.cloak-slow"]] == 65 && UiProbe.Steps[settings["skill.cloak-speed"]] == 30 &&
-            Draw(settings["skill.cloak-cd"] + "+") && Draw(settings["skill.cloak-enter"] + "-") &&
-            Draw(settings["skill.cloak-exit"] + "+") && UiProbe.Notes.Contains(settings.Format("chef.cloak", 9, 1.4, 1.6)) &&
+        var cloakWords = Registered("Cloak").Words;
+        Require(UiProbe.Notes.Contains(cloakWords["cloak.note"]) && UiProbe.Steps.Count == 5 &&
+            UiProbe.Steps[cloakWords["cloak.slow"]] == 65 && UiProbe.Steps[cloakWords["cloak.speed"]] == 30 &&
+            Draw(cloakWords["cloak.cooldown"] + "+") && Draw(cloakWords["cloak.enter"] + "-") &&
+            Draw(cloakWords["cloak.exit"] + "+") && UiProbe.Steps[cloakWords["cloak.cooldown"]] == 9 &&
+            UiProbe.Steps[cloakWords["cloak.enter"]] == 14 && UiProbe.Steps[cloakWords["cloak.exit"]] == 16 &&
             Draw("Reset this page"), "Phantom previews separate fade times and the cooldown after revealing");
         BackToPage("Chef styles");
         OpenFeature("Shepherd");

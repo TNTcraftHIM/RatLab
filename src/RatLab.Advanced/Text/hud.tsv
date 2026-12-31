@@ -43,7 +43,6 @@ action.report	向厨师报点	Ping for chef
 action.gamble	进厨房猜碗	Play Three Bowls
 action.listen	敲锅	Strike pot
 action.deploy	派机器厨师	Send robot chef
-action.cloak	隐身	Vanish
 gamble.ready	随机选 {0} 米内的鼠 · {1} 秒内揭碗	Random rat within {0} m · {1}s to lift a bowl
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
@@ -147,17 +146,8 @@ shepherd.ready	抱住清醒鼠，按 {0} 策反	Hold an awake rat and press {0} 
 action.recruit	策反	Recruit
 action.replace-mole	换内鬼	Replace Mole
 shepherd.ally	要有另一只鼠在笼外自由活动，才能策反	You need another free rat outside the cage to recruit.
-cloak.hidden	隐身中	Invisible
 cloak.faster	移速 +{0}%	Speed +{0}%
 cloak.slower	渐显中，移速 −{0}%	Fading in · Speed −{0}%
-cloak.reveal	按 {0} 或 {1} 显形，显形后才能抓鼠	Press {0} or {1} to reappear, then grab rats.
-cloak.reveal-one	按 {0} 显形，显形后才能抓鼠	Press {0} to reappear, then grab rats.
-cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
-cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
-cloak.enter	渐隐中	Fading out
-cloak.exit	渐显中	Fading in
-cloak.enter-hint	两声铃后隐身，暂时不能抓鼠	You vanish after two chimes. You can't grab yet.
-cloak.exit-hint	三声铃后显形，再按 {0} 抓鼠	After three chimes, press {0} to grab.
 breath.decoy	机器厨师在场	Robot chef active
 breath.charging	准备中	Getting ready
 breath.ready	趴下屏息	Go prone
@@ -231,7 +221,6 @@ chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Sta
 chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
 chef.recall	空手再按一次，折返到机器厨师身边	Press again empty-handed to return to the robot chef.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
-chef.cloak	显形后冷却 {0} 秒	{0}s cooldown after reappearing.
 chef.scarecrow	巡逻 {0:0.#} 秒 · 抓到鼠就报警	Patrols for {0:0.#}s · Alerts you when it catches a rat
 chef.listen	预警 {0:0.#} 秒，再监听 {1:0.#} 秒。谁走动就标出谁	Warn {0:0.#}s, then listen for {1:0.#}s. Any rat that walks is marked.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.

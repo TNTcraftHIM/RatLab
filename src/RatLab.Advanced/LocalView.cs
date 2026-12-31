@@ -25,7 +25,7 @@ internal static class LocalView
     internal static bool PuppetReady => HasRoles && _state.Job == Job.Puppeteer && _state.Wait <= FrameAge;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
-    private static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) && !Gamble.Contains(_state.Actor) &&
+    internal static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) && !Gamble.Contains(_state.Actor) &&
         GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
         GameCanvas.instance.CurrentScreen is GameScreen && InputController.instance;
 
@@ -219,7 +219,7 @@ internal static class LocalView
             return false;
         var net = chef.NetworkManager;
         return net && net == GameManager.instance.NetworkManager &&
-            CloakRules.Active(_state.Cloak, net.ServerTime.Time - _state.CloakAt);
+            CloakRules.Active(_state.Cloak, net.ServerTime.Time - _state.CloakAt, Phantom.EnterSeconds, Phantom.ExitSeconds);
     }
 
     internal static bool HunterSilenced(ChefController chef)
@@ -235,7 +235,8 @@ internal static class LocalView
 
     // 渐隐和渐显仍保留脚步、震动及近身音乐。音效只在完全隐身期间静默。
     internal static bool FullyHidden(ChefController chef) => Cloaked(chef) &&
-        CloakRules.AtTime(_state.Cloak, chef.NetworkManager.ServerTime.Time - _state.CloakAt) == CloakPhase.Hidden;
+        CloakRules.AtTime(_state.Cloak, chef.NetworkManager.ServerTime.Time - _state.CloakAt,
+            Phantom.EnterSeconds, Phantom.ExitSeconds) == CloakPhase.Hidden;
 
     public static int CarryBoost(ChefController chef) =>
         TryGetState(chef, out var state) && chef.HeldRat ? state.CarryBoost : 0;
@@ -329,13 +330,6 @@ internal static class LocalView
         // 激光还亮着就等于这一发没打完，再按不算。
         if (_state.Style == ChefStyle.Gunslinger && DuelBeam.Lit)
             return false;
-        if (_state.Style == ChefStyle.Cloak && _state.CloakActor == chef.NetworkObjectId)
-        {
-            var phase = CloakRules.AtTime(_state.Cloak, chef.NetworkManager.ServerTime.Time - _state.CloakAt);
-            if (phase != CloakPhase.None)
-                return phase == CloakPhase.Hidden &&
-                    (pressed || InputController.instance.GetInteractionStartTriggered(InteractionKey.Use));
-        }
         if (!pressed || (_state.Style == ChefStyle.Hunter && _state.HuntUntil > chef.NetworkManager.ServerTime.Time))
             return false;
         bool recall = _state.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(_state.Actor) &&

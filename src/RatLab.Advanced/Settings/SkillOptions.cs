@@ -140,19 +140,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.RecallWindupTenths), "skill.recall-windup",
                 _values.RecallWindupTenths, SkillRanges.RecallWindupTenths, n => _values.RecallWindupTenths = n, 10)
         };
-        _chefs[ChefStyle.Cloak] = new[]
-        {
-            Bind(nameof(Tuning.CloakCd), "skill.cloak-cd",
-                _values.CloakCd, SkillRanges.CloakCd, n => _values.CloakCd = n),
-            Bind(nameof(Tuning.CloakEnterTenths), "skill.cloak-enter",
-                _values.CloakEnterTenths, SkillRanges.CloakEnterTenths, n => _values.CloakEnterTenths = n, 10),
-            Bind(nameof(Tuning.CloakExitTenths), "skill.cloak-exit",
-                _values.CloakExitTenths, SkillRanges.CloakExitTenths, n => _values.CloakExitTenths = n, 10),
-            Bind(nameof(Tuning.CloakSlow), "skill.cloak-slow",
-                _values.CloakSlow, SkillRanges.CloakSlow, n => _values.CloakSlow = n),
-            Bind(nameof(Tuning.CloakSpeed), "skill.cloak-speed",
-                _values.CloakSpeed, SkillRanges.CloakSpeed, n => _values.CloakSpeed = n)
-        };
         _chefs[ChefStyle.Shepherd] = new[]
         {
             Bind(nameof(Tuning.MoleSwapTenths), "skill.mole-swap",
@@ -243,7 +230,6 @@ internal sealed class SkillOptions
         panel.Note(style switch
         {
             ChefStyle.Listen => Text.Label(key, _values.ListenScanTenths / 10f),
-            ChefStyle.Cloak => Text.Label(key, _values.CloakCd, _values.CloakEnterTenths / 10f, _values.CloakExitTenths / 10f),
             ChefStyle.Shepherd => Text.Label(key, _values.MoleSwapTenths / 10f),
             ChefStyle.Hunter => Text.Label(key, _values.HuntIntervalTenths / 10f),
             ChefStyle.Gunslinger => Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f),

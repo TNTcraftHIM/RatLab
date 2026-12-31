@@ -241,7 +241,7 @@ internal static partial class Scenarios
         JobSwitch(Job.Glider).Value = true;
         Skill("wildcard.rotation").Value = 10;
         var otherStyles = JobDraw.Styles.Where(style => style != ChefStyle.Cloak)
-            .Select(style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())])
+            .Select(StyleOption)
             .Where(option => option.Value).ToArray();
         foreach (var style in otherStyles)
             style.Value = false;
@@ -250,8 +250,7 @@ internal static partial class Scenarios
             style.Value = true;
         var rat = Game.RatControllers.Single(r => Last(r).RotationAt > 0);
         Tick(793);
-        InputController.instance.sprint = true;
-        Tick(793.25f);
+        ShiftAt(793.25f);
         Tick(794.75f);
         Require(Last(rat).Cloak == CloakPhase.Hidden, "the cloak interval crosses a wildcard rotation");
         AsGuest(rat, messages =>

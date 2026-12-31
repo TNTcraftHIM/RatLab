@@ -38,7 +38,6 @@ internal static partial class ChefSkills
         _styles = null;
         _carryBoost = 0;
         _cooldown = null;
-        Cloak.Reset();
         Shepherd.Reset();
         Hunt.Reset();
         Listening.Reset();
@@ -130,15 +129,6 @@ internal static partial class ChefSkills
         }
         if (style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(chef.NetworkObjectId))
             return Recall.Begin(chef);
-        if (style == ChefStyle.Cloak)
-        {
-            bool entering = !Cloak.IsActive(chef);
-            if ((entering && chef.IsHoldingItem) || !Cloak.Toggle(chef))
-                return false;
-            if (entering)
-                Stealth.Break(chef);
-            return true;
-        }
 
         double now = chef.NetworkManager.ServerTime.Time;
         if (style == ChefStyle.Listen && Listening.Follow(chef, now))
@@ -178,7 +168,7 @@ internal static partial class ChefSkills
 
     public static bool Tick()
     {
-        bool changed = Cloak.Tick();
+        bool changed = Cloak.Prune();
         changed |= Listening.Resolve();
         changed |= Sentry.Tick();
         changed |= Recall.Tick();
@@ -200,7 +190,7 @@ internal static partial class ChefSkills
             frame.CarryBoost = _carryBoost;
             if (frame.Style == ChefStyle.Gunslinger)
                 frame.GunRecallUntil = _cooldown.GunRecallUntil;
-            if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
+            if (frame.Style != ChefStyle.Shepherd)
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
                 frame.Cooldown = _cooldown.DurationFor(frame.Style) +

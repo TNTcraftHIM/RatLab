@@ -951,11 +951,11 @@ internal static partial class Scenarios
                 !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者") && !Draw("赌徒"),
                 "the guest sees all eight read-only host switches");
             OpenFeature("隐行者");
-            Require(UiProbe.Notes.Contains(copy.Format("chef.cloak", 8, 1.5f, 1.5f)) &&
-                UiProbe.Notes.Contains(copy.Format("chef.cloak-move", 1, 50)) &&
-                UiProbe.Steps[copy["skill.cloak-enter"]] == 15 && UiProbe.Steps[copy["skill.cloak-exit"]] == 15 &&
-                UiProbe.Steps["渐显减速（%）"] == 65 && UiProbe.Steps[copy["skill.cloak-cd"]] == 8 &&
-                !Draw(copy["skill.cloak-cd"] + "+"),
+            var cloakWords = Registered("Cloak").Words;
+            Require(UiProbe.Notes.Contains(cloakWords["cloak.note"]) &&
+                UiProbe.Steps[cloakWords["cloak.enter"]] == 15 && UiProbe.Steps[cloakWords["cloak.exit"]] == 15 &&
+                UiProbe.Steps["渐显减速（%）"] == 65 && UiProbe.Steps[cloakWords["cloak.cooldown"]] == 8 &&
+                !Draw(cloakWords["cloak.cooldown"] + "+"),
                 "the Chinese snapshot restores the read-only fade timers, fade-in slowdown and post-cloak burst");
             BackToPage("厨师流派");
             BackToPage("职业与任务");
