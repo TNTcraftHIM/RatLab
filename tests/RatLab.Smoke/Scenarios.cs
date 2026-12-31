@@ -177,6 +177,19 @@ internal static partial class Scenarios
                 .Select(role => (Number<ChefStyle>(role), role.MinRats)));
     }
 
+    // The plugin binds these before any role registers, so take the registered ones out while a second copy opens.
+    private static object OpenOptions(ConfigFile file)
+    {
+        var assembly = _advanced.GetType().Assembly;
+        const BindingFlags hidden = BindingFlags.Static | BindingFlags.NonPublic;
+        var register = assembly.GetType("RatLab.Advanced.JobDraw", throwOnError: true).GetMethod("Register", hidden);
+        register.Invoke(null, register.GetParameters()
+            .Select(p => (object)Array.CreateInstance(p.ParameterType.GetGenericArguments()[0], 0)).ToArray());
+        var options = Activator.CreateInstance(assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true), file);
+        assembly.GetType("RatLab.Advanced.RoleRuntime", throwOnError: true).GetMethod("Refresh", hidden).Invoke(null, null);
+        return options;
+    }
+
     private static BaseUnityPlugin Load(string name, bool legacyTasks = false)
     {
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
