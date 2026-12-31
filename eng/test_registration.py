@@ -170,7 +170,7 @@ class Registration(unittest.TestCase):
             (TASKS, "RelightTask.Reset();" + rest, rest, TASKS, "Receive does not call RelightTask"),
             (SESSION, "<= ChefStyle.Gambler", "<= ChefStyle.Exile", SESSION, "ChefStyle.Gambler"),
             (ADVANCED + "Rules/Roster.cs", "Tarot = 14", "Tarot = 14, Baker = 15", HUD, "Job.Baker"),
-            (FRAME, "CageCheck | FastPoison\n", "CageCheck\n", FRAME, "FastPoison"),
+            (FRAME, "CageCheck | FastPoison | PoisonTraps\n", "CageCheck | PoisonTraps\n", FRAME, "FastPoison"),
             (FRAME, "WardenEnd, WardenHold\n", "WardenEnd, WardenHold, Bell\n", SESSION, "EffectKind.Bell"),
             (OPTIONS, "Requested && _traps.Enabled", "Requested", OPTIONS, "_traps"),
             (PLUGIN, "_settings.TrapsEnabled", "true", PLUGIN, "HostOptions.TrapsEnabled"),

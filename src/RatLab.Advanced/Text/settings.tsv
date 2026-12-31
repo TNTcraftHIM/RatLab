@@ -103,7 +103,7 @@ map.safe-fixed	固定设备也会固定保险箱和密码纸。	Fixed equipment 
 map.random-phone	每局重抽号码。照电话旁便签拨号。	The number changes every round. Dial the one on the note by the phone.
 map.traps	踩夹醒后按箭头挣脱，或等 30 秒。队友 4 秒拆夹。厨师抱鼠也能复位空夹。	After waking, follow the arrows or wait 30s. A teammate frees you in 4s. Chefs can reset traps while carrying a rat.
 map.heal	受伤后走动会痛叫，冲刺多耗 15% 体力。自疗 8 秒，队友治疗 4 秒。	Injured rats squeak when moving and spend 15% more stamina sprinting. Treat in 8s alone, 4s with help.
-map.poison-traps	厨师拿着药瓶对准鼠夹，像给食物下药一样长按，把药抹上去。被这只夹子夹中的鼠会中毒：自己治不了，到时间没有队友来治就会死。	Holding the bottle, the chef coats a trap the same way food is poisoned. A rat caught by it is poisoned: it cannot treat itself and dies unless a teammate treats it in time.
+map.poison-traps	厨师拿着药瓶对准鼠夹，像给食物下药一样长按，把药抹上去。被这只夹子夹中的鼠会中毒：自己治不了，到时间没有队友来治就会死。要同时开着「鼠夹与受伤」。	Holding the bottle, the chef coats a trap the same way food is poisoned. A rat caught by it is poisoned: it cannot treat itself and dies unless a teammate treats it in time. Needs Traps & injuries on.
 trap.poison-seconds	药夹毒发时间（秒）	Trap poison timer (s)
 map.cage-check	开笼时在 0.3 秒绿区内按提示键。失误会报警，保留进度。	Tap in the 0.3s green zone. A miss alerts the chef but keeps progress.
 map.poison-alarm	笼外的鼠叼起毒饵时，厨师收到位置。每份只报一次。	The chef sees where a free rat picks up poisoned food. Once per bait.

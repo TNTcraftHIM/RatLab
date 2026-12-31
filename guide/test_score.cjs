@@ -237,7 +237,10 @@ test("the offline menu finder resolves role, option and key without an external 
   for (const key of ["快速下药", "Quick poisoning", "FastPoison"]) {
     assert.equal(search(key), "房间规则 → 职业与任务 → 职业对抗 → 快速下药　·　[Match] FastPoison");
   }
-  assert.equal(search("poison"), search("毒饵警报") + "\n" + search("快速下药"));
+  assert.equal(search("PoisonTraps"), "房间规则 → 职业与任务 → 职业对抗 → 鼠夹抹药　·　[Match] PoisonTraps");
+  assert.match(search("PoisonSeconds"), /^房间规则 → 职业与任务 → 职业对抗 → 药夹毒发时间（秒）.*\[Match\] PoisonSeconds$/);
+  assert.equal(search("poison"),
+    [search("PoisonTraps"), search("毒饵警报"), search("快速下药"), search("PoisonSeconds")].join("\n"));
   assert.match(search("受伤"), /职业对抗 → 鼠夹与受伤.*\[Match\] Traps/);
   assert.match(search("CageHunger"), /职业对抗 → 厨师通用 → 笼内饥饿加速.*\[Match\] CageHunger/);
   assert.match(search("MoveEmptyCage"), /职业对抗 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
