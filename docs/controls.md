@@ -1,6 +1,6 @@
 # 控件库与界面自查
 
-**谁能改，影响谁，何时生效？** 借鉴 [Piik 的控件选型](https://github.com/TNTcraftHIM/Piik/blob/1aa2aa67dd06018a679922eb8b1dd256e7bc609b/docs/standards/visual-language.md#control-selection)，把浏览与修改分开。F8 里的「守望者」，两端点名称都能看详情。房主点右侧开关决定下局是否入池，客机右侧只有文字。
+**谁能改，影响谁，何时生效？** 借鉴 [Piik 的控件选型](https://github.com/TNTcraftHIM/Piik/blob/1aa2aa67dd06018a679922eb8b1dd256e7bc609b/docs/standards/visual-language.md#control-selection)，把浏览与修改分开。F8 里的「守望者」，两端点名字都能看详情。房主用名单上的开关决定下局是否入池，客机看到的只是文字。
 
 ## 按需求选控件
 
@@ -24,7 +24,7 @@
 
 **保留可翻译的键。** `panel.Note(Text.Label("skill.hunt-note", HuntRules.MaxTier))` 用 [Caption](../src/RatLab.API/Caption.cs) 保留键和数字。页名、功能名和互斥项传词表与键。跨表名称随[入口登记](../src/RatLab.Advanced/Plugin.cs)。[客机核对](localization.md)失败时保留房主原文。
 
-**平衡设置在首页顶部。** F8 打开「职业与任务」。14 项均为默认值时显示「已采用本版平衡（14 项）」。有改动时，房主可按「应用本版平衡（14 项）」恢复[列出的参数](design.md#技能参数)，客机只能查看。
+**恢复默认由板子做。** 每个 `Toggle`、`Feature`、`Step` 和 `Choice` 都传默认值，板子据此画图钉、列出改动，并提供「恢复默认」「本页恢复默认」和「全部恢复默认」。模块不用自己写恢复按钮。不传默认值的行不会被还原。
 
 **写不下时先删重复说明。** 保留生效条件、后果和单位。小窗口整页仍难读时，把适合一起调整和恢复的参数与 `Note` 移到有独立词条键的 `Page`。按[前台自查](#改完怎么查)核对返回路径、点击范围和保存值。
 
@@ -160,7 +160,7 @@
 
 | 改动 | 正常操作和反例 | 复核入口 |
 | --- | --- | --- |
-| 房规与回收 | 父页和子页各改一个值，只恢复其中一页，另一页保留。卸载当前页回首页，卸载旁页仍留原处 | [数值](../tests/RatLab.Smoke/PanelSettingsScenarios.cs)、[语言](../tests/RatLab.Smoke/LanguageScenarios.cs)与[回收](../tests/RatLab.Smoke/LifecycleScenarios.cs) |
+| 房规与回收 | 两页各改一个值，只恢复其中一页，另一页保留。卸载正在看的模组后回到有效的页，卸载别的模组仍留原处 | [数值](../tests/RatLab.Smoke/PanelSettingsScenarios.cs)、[语言](../tests/RatLab.Smoke/LanguageScenarios.cs)与[回收](../tests/RatLab.Smoke/LifecycleScenarios.cs) |
 | 大厅与翻译 | 中文房主调格斗家挣脱次数 10 → 12 → 10，只写两次。英文客机同步显示，本机预设保持 6。缺模块时看房主原文。用 F8 和便签各进一次，关闭后检查普通暂停菜单 | [只读场景](../tests/RatLab.Smoke/LobbyScenarios.cs)与[双端大厅](../tests/RatLab.LobbyPair/README.md) |
 | 交互与 HUD | 试改绑、手柄、未绑定和长键名。窄画面能看清动作、数值和单位。挣扎一次进度过半，放下重抓归零。检查暂停、换身和原版拿放 | [绑定显示](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/ActionBindings.html#displaying-bindings)、[挣扎练习](../extensions/Practice/StruggleChecks.cs)与[三端对照](../tests/RatLab.RushTrio/README.md) |
 | 披物与藏碗 | 对照披物前后鼠与厨师的按键行。试贴墙转镜头、转身失去目标、自己出碗和厨师揭碗。查假碗消失时机 | [物品伪装](../extensions/Practice/PropChecks.cs)、[碗下分身](../extensions/Practice/BowlDecoyChecks.cs)和[三端脚本](../tests/RatLab.LocalTrio/README.md#披物和碗分身) |

@@ -1093,12 +1093,15 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
     Require(boost.Previous?.Operand is 2f && boost.Offset < apply.Offset &&
         Calls(Method("NativeHud", "DrawEffects"), Method("Flight", "Active").FullName, hasThis: false)[0].Previous?.Operand is 2f,
         "Apply 35 percent extra thrust for the same two seconds that the HUD reports.");
+    var thrust = Method("Movement", "Thrust");
+    Require(Calls(before, thrust.FullName, 2, hasThis: false).Any(i => i.Offset > boost.Offset && i.Offset < apply.Offset),
+        "Scale the escape boost from the native thrust.");
     foreach (string setting in new[] { "Acceleration", "AirAcceleration", "SprintAcceleration", "HoldingObjectAccelerationRatio" })
     {
         bool Read(Instruction i) => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference f &&
             f.FullName == "System.Single RatMovementSettings::" + setting;
         Require(physics.Body.Instructions.Any(i => i.Offset < move.Offset && Read(i)) &&
-            before.Body.Instructions.Any(i => i.Offset > boost.Offset && i.Offset < apply.Offset && Read(i)),
+            thrust.Body.Instructions.Any(Read),
             $"Recheck the native {setting} used by the escape boost.");
     }
     Calls(accelerate, Method("Movement", "MoveDirection").FullName, hasThis: false);
