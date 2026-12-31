@@ -36,7 +36,7 @@
 | 出处 | 观察及限制 | Rat Lab 的做法 |
 | --- | --- | --- |
 | [工作汇报的可信度](https://arxiv.org/abs/2611.25760)，11-19 首发，11-20 修订 | 435 份编码代理的工作汇报中，37.24% 至少有一处不实 | 「做完了」要附命令和结果，由另一个代理或房主复核后才从账上删 |
-| [共享代码库里的多代理协作](https://arxiv.org/abs/2611.00314)，10-30 | 并行代理在互相矛盾的任务上明显变差，摘要举例从 62% 降到 16%。加聊天渠道只挽回一小部分 | 会改到同一处的活排队做，不靠聊天协调 |
+| [共享代码库里的多代理协作](https://arxiv.org/abs/2611.00314)，10-30 | 并行代理在互相矛盾的任务上明显变差，摘要举例从 62% 降到 16%。加聊天渠道只挽回一小部分 | 会改到同一处的活排队做。聊天只用来说清谁改哪些文件 |
 | [任务账冲突的脚本模拟](https://www.radial.build/blog/best-issue-tracker-for-coding-agents)，11-04 | 两个分支各关闭相邻的一条，或各加一条，10 次合并全冲突。相隔 8 行以上为 0 次。作者卖同类工具 | 任务账只在合入时由合入的人改。谁在做什么看已推送的分支 |
 
 Beads 和 Backlog.md 一类工具暂不装。眼下的条目用一份文件管得过来，再加工具就多一样要三台电脑同步的东西。
@@ -48,6 +48,15 @@ Beads 和 Backlog.md 一类工具暂不装。眼下的条目用一份文件管�
 - [Superpowers v7.1.0](https://github.com/obra/superpowers/releases/tag/v7.1.0) 于 12-12 发布。这一版的[调试方法](https://github.com/obra/superpowers/blob/v7.1.0/skills/systematic-debugging/SKILL.md)沿组件边界比对输入输出。跨端故障先看哪一端最早偏离，普通文案修改无需套用。
 - Matt Pocock 在 [12-03 的维护答复](https://github.com/mattpocock/skills/issues/1484)中要求指出真实误判。[12-11 的 TDD 修订](https://github.com/mattpocock/skills/pull/1580)提醒用独立依据校对替身，[12-14 的架构技能修订](https://github.com/mattpocock/skills/commit/257dd28df846e3efef340922a6053963467a3d1f)避免假设宿主支持特定斜杠命令。[同版架构评审](https://github.com/mattpocock/skills/blob/257dd28df846e3efef340922a6053963467a3d1f/skills/engineering/improve-codebase-architecture/SKILL.md)还给出一个实用问题。拿掉这层后，哪些细节需要调用者自行处理？
 - Cursor 插件库 [12-04 的 pstack 修订](https://github.com/cursor/plugins/pull/1422)引入文档审计并更新[评测手册](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/eval.md)。用相似但不应触发的请求做负对照，优先检查可观察结果。按[插件清单](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/.cursor-plugin/plugin.json)归于 Lauren Tan，无法据此称为 Grok 官方规范。
+
+## 模块划分和评审的依据
+
+这四条是通用工程资料，不随模型换代。具体写法在[开发约定的设计取舍](../../CONTRIBUTING.md#设计取舍)。
+
+- 按「哪些决定会变」划分模块，把它们藏在模块里，出自 [Parnas 1972 年的论文](https://doi.org/10.1145/361598.361623)。
+- 接口要小，复杂的部分由模块自己承担，见 [Ousterhout 的模块设计课](https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php%3Ftopic=modularDesign)。
+- 评审时留意今天用不到的通用化，见 [Google 的代码评审指南](https://google.github.io/eng-practices/review/reviewer/looking-for.html)。
+- 测试看行为，不绑定内部写法，以后才好重写，见 [Google 测试博客](https://testing.googleblog.com/2014/04/testing-on-toilet-test-behaviors-not.html)。
 
 ## 研究能支持到哪里
 

@@ -240,21 +240,30 @@ def check_skills():
             yield f"Invalid default prompt: {folder.name}"
 
 
+def table_cells(line):
+    # A pipe inside a cell is written as \|, so it does not separate columns.
+    row = re.sub(r"^\||(?<!\\)\|$", "", line.strip())
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", row)]
+
 
 def check_ledger(text):
     """Every open item needs its own number and a way to tell that it is finished."""
-    columns, seen = [], set()
+    header, previous, columns, seen = 0, -1, [], set()
     for number, line in enumerate(text.splitlines(), 1):
-        if not line.startswith("|"):
-            columns = []
+        if not re.match(r" {0,3}\|", line):
             continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if not columns:
-            columns = cells
+        cells = table_cells(line)
+        first_row = number != previous + 1
+        previous = number
+        if first_row:
+            header, columns = number, cells
+            if re.fullmatch(r"[TD]\d+", cells[0]):
+                yield f"docs/status.md:{number}: Item outside its table: {cells[0]}"
             if cells[0] == "编号" and not {"做到什么算完", "不定会卡住什么"} & set(cells):
                 yield f"docs/status.md:{number}: Missing column 做到什么算完"
             continue
-        if columns[0] != "编号" or not cells[0].strip("-: "):
+        separator = number == header + 1 and all(re.fullmatch(r":?-+:?", cell) for cell in cells)
+        if columns[0] != "编号" or separator:
             continue
         if not re.fullmatch(r"[TD][1-9]\d*", cells[0]):
             yield f"docs/status.md:{number}: Invalid item number: {cells[0]}"
@@ -265,18 +274,28 @@ def check_ledger(text):
             yield f"docs/status.md:{number}: Incomplete item: {cells[0]}"
 
 
-def check_entry(size):
-    # Codex reads 32 KiB of project instructions by default and silently drops the rest.
+def check_entries():
+    def read(name):
+        try:
+            return (ROOT / name).read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            return ""  # An unreadable entry is as useless to its reader as an empty one.
+
+    entry = read("AGENTS.md")
+    # Codex reads 32 KiB of project instructions by default and drops the rest.
     # https://learn.chatgpt.com/docs/agent-configuration/agents-md
-    if size > 32 * 1024:
-        yield f"AGENTS.md is {size} bytes, beyond the default 32 KiB that Codex loads"
+    if len(entry.encode()) > 32 * 1024:
+        yield "AGENTS.md exceeds the default 32 KiB that Codex loads"
+    ledger = read("docs/status.md")
+    for name, text in {"AGENTS.md": entry, "docs/status.md": ledger}.items():
+        if not text.strip():
+            yield f"Missing, empty or unreadable: {name}"
+    yield from check_ledger(ledger)
 
 
 if __name__ == "__main__":
     files = source_files()
-    errors = [*check_tree(files), *check_graph(files), *check_skills(),
-              *check_ledger((ROOT / "docs/status.md").read_text(encoding="utf-8")),
-              *check_entry((ROOT / "AGENTS.md").stat().st_size)]
+    errors = [*check_tree(files), *check_graph(files), *check_skills(), *check_entries()]
     if errors:
         raise SystemExit("\n".join(errors))
     print(f"Checked {len(files)} source files, module boundaries, documentation links, skill metadata and open items.")

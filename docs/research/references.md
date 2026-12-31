@@ -10,7 +10,7 @@
 | [配置绑定](https://docs.bepinex.dev/v5.4.21/articles/dev_guide/plugin_tutorial/4_configuration.html) · [运行时补丁](https://docs.bepinex.dev/articles/dev_guide/runtime_patching.html) | 用 ConfigEntry 保存设置，HarmonyX 做窄范围接入，避免在磁盘改写游戏 DLL |
 | [HarmonyX 前置补丁差异](https://github.com/BepInEx/HarmonyX/wiki/Prefix-changes) | 前置跳过原函数时仍可能有其他补丁执行。不能将前置调用等同于某项效果成功 |
 | [R2API 实际分模块案例](https://github.com/risk-of-thunder/R2API/blob/master/README.md) | 只声明真正依赖的模块。三个功能插件只引用基础库，互不拉入 |
-| [Jötunn 的网络一致性和配置同步](https://github.com/Valheim-Modding/Jotunn) | 每个插件单独决定安装范围。进阶由房主直接启用。有人没装或版本不同时，这一局按原版开，并告诉房主是谁 |
+| [Jötunn 的网络一致性和配置同步](https://github.com/Valheim-Modding/Jotunn) | 每个插件单独决定安装范围。进阶由房主直接启用。有人没装或版本不同时，这一局不开职业、任务异化和地图变化，并告诉房主是谁 |
 | [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 目标为官方 Windows x64 资产。准备脚本核对 SHA-256，一键包包含加载器，四个独立模块包只发本项目 DLL |
 
 ## 网络、输入和状态
