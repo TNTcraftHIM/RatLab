@@ -26,6 +26,8 @@ public static class PluginPatches
             // Chainloader 在 Awake 返回后仍会登记被禁用的实例。
             if (id != Panel.Id)
                 RequireActive(Panel.Id);
+            if (LobbySync.IsBundled(id))
+                RequireSameRelease(id);
             if (dependency != null)
                 RequireActive(dependency);
 
@@ -68,5 +70,15 @@ public static class PluginPatches
     {
         if (!Chainloader.PluginInfos.TryGetValue(id, out var info) || !info?.Instance || !info.Instance.isActiveAndEnabled)
             throw new InvalidOperationException($"Required plugin {id} is inactive.");
+    }
+
+    // 只换了一部分 DLL 时，旧插件照样能加载，到对局里才出错。
+    // 反过来核心更旧时，BepInEx 按依赖里的最低版本拒绝加载其余插件，走不到这里。
+    private static void RequireSameRelease(string id)
+    {
+        string own = Chainloader.PluginInfos[id].Metadata.Version.ToString();
+        if (own != Panel.Version)
+            throw new InvalidOperationException(
+                $"{id} {own} is older than {Panel.Id} {Panel.Version}. Replace all six Rat Lab DLLs with the same release.");
     }
 }

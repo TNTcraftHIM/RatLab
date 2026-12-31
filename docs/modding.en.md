@@ -7,7 +7,7 @@ Rat Lab is an unofficial BepInEx mod for Rat Game. This page is for people who k
 - **What works today.** Write a plugin that does something when a round starts, a rat taunts or a round ends, and give it a settings page. Draw a small map for 2–4 players without any code.
 - **What doesn't yet.** New roles, whole restaurants and changes to the role draw. [Section 5](#5-what-is-not-possible-yet) says why and what to do instead.
 
-This page follows the 0.0.56 source. Both sample plugins build against the real Rat Lab, BepInEx and game files. The short snippets on this page have only been type-checked, and none of this has been tried between different PCs. The reference pages linked below are in Chinese, but the code in them is readable as is.
+This page follows the 0.0.57 source. Both sample plugins build against the real Rat Lab, BepInEx and game files. The short snippets on this page have only been type-checked, and none of this has been tried between different PCs. The reference pages linked below are in Chinese, but the code in them is readable as is.
 
 ## 1. Set up
 
@@ -117,7 +117,7 @@ Everyone needs the same version of all six Rat Lab plugins. Your plugin is diffe
 | Only a guest | The `Round` events never fire. It is as if the plugin weren't there |
 | Everyone | Your code is now on the guests' PCs, but it doesn't know what happened on the host until you send a message |
 
-**What `[LobbyModule]` does.** Put it on your plugin class. Each player who has the plugin then reports its GUID and version to the host on entering the lobby, and everyone can see it under **F8 → Mod status → Module details**. It doesn't install anything for anyone and doesn't keep anyone out. Leave it off if your plugin only matters on the host, only adds a settings page or only changes your own screen. Each player's list holds 512 bytes, shared by all mods. Entries that don't fit are dropped and count as missing.
+**What `[LobbyModule]` does.** Put it on your plugin class. Each player who has the plugin then reports its GUID and version to the host on entering the lobby, and everyone can see it under **F8 → Mod status → Module details**. It doesn't install anything for anyone and doesn't keep anyone out. Leave it off if your plugin only matters on the host, only adds a settings page or only changes your own screen. Each player's list holds 2 KiB, shared by all mods. Entries that don't fit are dropped and count as missing.
 
 **How to check versions.** If your mod only works when everyone has it, add `[LobbyModule]` to the class, check once in `OnStarted` and keep the answer.
 
@@ -179,12 +179,12 @@ If something you need is missing, open an issue after the repository is public a
 
 **Pick your own GUID.** Use `author.modname` with only English letters, digits, dots, hyphens and underscores, up to 64 characters. Don't change it after release, because your settings file and other mods' dependencies use it. Don't start it with `ratlab.`. That prefix marks Rat Lab's own modules and is added to the lobby list automatically. `eng/new-module.ps1` in this repository creates names like that and is meant for this repository only.
 
-**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v0.0.56 or newer)`. If it is newer, your plugin still loads, but the calls it uses may have changed. So **build and play with the same version**. For each Rat Lab release, rebuild, play a round and then publish your update.
+**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v0.0.57 or newer)`. If it is newer, your plugin still loads, but the calls it uses may have changed. So **build and play with the same version**. For each Rat Lab release, rebuild, play a round and then publish your update.
 
 For Thunderstore, list the dependency in `manifest.json` like this. **Rat Lab's team name has not been decided. `TEAM_NOT_DECIDED` is a placeholder.** Once Rat Lab is listed, use the dependency string shown on its page.
 
 ~~~json
-"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-0.0.56"]
+"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-0.0.57"]
 ~~~
 
 The other fields and the icon are described in [Thunderstore's package guide](https://wiki.thunderstore.io/mods/creating-a-package). Put your DLL in `plugins/` inside the ZIP and leave out the DLLs of Rat Lab, BepInEx and the game. Say in your README whether everyone needs the mod and which Rat Lab version you tried it with.

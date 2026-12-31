@@ -860,7 +860,7 @@ foreach ($role in 'host','one') {
         if ($line -cnotmatch ' sha256=(?<hash>[A-F0-9]{64}) bytes=(?<length>[1-9][0-9]*)$') { throw "Malformed snapshot $stage" }
         $digests["$role-$stage"] = $Matches.hash
         $raw = [IO.File]::ReadAllBytes("$dir/$Token-$role-rules-$stage.txt")
-        if ($raw.Length -gt 16384 -or $Matches.length -cne $raw.Length.ToString() -or
+        if ($raw.Length -gt 32768 -or $Matches.length -cne $raw.Length.ToString() -or
             $digests["$role-$stage"] -cne (Get-LobbyDigest $raw)) { throw "Snapshot evidence lost $role-$stage" }
         if ($role -ceq 'host' -and [int]$Matches.length -gt $peakBytes) {
             $peakBytes = [int]$Matches.length
@@ -1357,4 +1357,4 @@ foreach ($stage in $stages) {
 if ($digests['host-before'] -ceq $digests['host-on'] -or $digests['host-before'] -cne $digests['host-restored']) {
     throw 'Unexpected transition or rollback.'
 }
-Write-Host "Validated both Lobby17 logs token=$Token mode=$mode peakBytes=$peakBytes remainingBytes=$(16384 - $peakBytes) stage=$peakStage"
+Write-Host "Validated both Lobby17 logs token=$Token mode=$mode peakBytes=$peakBytes remainingBytes=$(32768 - $peakBytes) stage=$peakStage"

@@ -345,6 +345,21 @@ internal static class TrailView
 }
 
 // TrapView runs unchanged. Record every request for a ground ring before Unity renders it.
+// The smear is a networked vanilla decal. A scenario only says whether the next catch finds one.
+internal static class TrapCoat
+{
+    internal static bool Next;
+
+    internal static bool Use(Mousetrap trap)
+    {
+        bool coated = Next;
+        Next = false;
+        return coated;
+    }
+
+    internal static bool Holding(Placeable place) => false;
+}
+
 internal static class TrapPreview
 {
     public static void Mark(Cast cast, double now) =>

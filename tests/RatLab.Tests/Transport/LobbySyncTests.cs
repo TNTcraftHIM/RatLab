@@ -85,7 +85,7 @@ public sealed class LobbySyncTests : IDisposable
         var report = Assert.Single(Bus.Sent);
         Assert.Equal(TestProtocol.Lobby, report.Channel);
         Assert.Equal(0ul, report.Id);
-        Assert.Equal(NetworkDelivery.ReliableSequenced, report.Delivery);
+        Assert.Equal(NetworkDelivery.ReliableFragmentedSequenced, report.Delivery);
         uint token = BitConverter.ToUInt32(report.Bytes, 1);
         Assert.NotEqual(0u, token);
         Assert.Equal(Packet(1, token, Local), report.Bytes);
@@ -230,10 +230,10 @@ public sealed class LobbySyncTests : IDisposable
     }
 
     [Theory]
-    [InlineData(512, false)]
-    [InlineData(513, false)]
-    [InlineData(512, true)]
-    [InlineData(513, true)]
+    [InlineData(2048, false)]
+    [InlineData(2049, false)]
+    [InlineData(2048, true)]
+    [InlineData(2049, true)]
     public void AFullListKeepsWholeBundledAndReportedExtensionEntries(int bytes, bool optIn)
     {
         void Add(string id) => Chainloader.PluginInfos.Add(id, new PluginInfo
@@ -246,28 +246,28 @@ public sealed class LobbySyncTests : IDisposable
         string[] bundle = ["ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.maploader", "ratlab.qol", "ratlab.rooms"];
         foreach (var id in bundle.Skip(2))
             Add(id);
-        // All six extension IDs sort before the host modules. At 513 bytes the
+        // All extension IDs sort before the host modules. At 2049 bytes the
         // last extension, not the alphabetically last bundled module, must go.
-        var extra = new string[6];
+        var extra = new string[30];
         int left = bytes - Manifest(bundle).Length - extra.Length * (2 + Version.Length);
         for (int i = 0; i < extra.Length; i++)
         {
             int length = left / (extra.Length - i);
             Assert.InRange(length, 12, 64);
-            extra[i] = ((optIn ? "Example.mod" : "ratlab.0mod") + i).PadRight(length, 'x');
+            extra[i] = ((optIn ? "Example.mod" : "ratlab.0mod") + i.ToString("00")).PadRight(length, 'x');
             left -= length;
         }
         foreach (var id in extra.Reverse())
             Add(id);
         string full = Manifest([.. bundle, .. extra]);
         Assert.Equal(bytes, Encoding.UTF8.GetByteCount(full));
-        string expected = bytes == 512 ? full : Manifest([.. bundle, .. extra[..^1]]);
+        string expected = bytes == 2048 ? full : Manifest([.. bundle, .. extra[..^1]]);
         _net.IsHost = false;
         _net.LocalClientId = 7;
         Poll(0);
         byte[] packet = Assert.Single(Bus.Sent).Bytes;
         Assert.Equal(expected, Encoding.UTF8.GetString(packet, 5, packet.Length - 5));
-        Assert.Equal(bytes - 512, LobbySync.Omitted);
+        Assert.Equal(bytes - 2048, LobbySync.Omitted);
         LobbySync.Close();
         Assert.Equal(0, LobbySync.Omitted);
         Bus.Sent.Clear();
@@ -284,10 +284,10 @@ public sealed class LobbySyncTests : IDisposable
             Assert.True(LobbySync.AllClientsReportModule(id, Version));
         Bus.Inject(7, Packet(1, 9, Manifest(bundle[0], bundle[1], extra[^1])), TestProtocol.Lobby);
         Assert.False(LobbySync.AllClientsReportModule(extra[0], Version));
-        Assert.Equal(bytes == 512, LobbySync.AllClientsReportModule(extra[^1], Version));
+        Assert.Equal(bytes == 2048, LobbySync.AllClientsReportModule(extra[^1], Version));
         Game.CurrentGameState.Value = GameState.InitializingGame;
         Assert.True(LobbySync.AllClientsReportModule(bundle[0], Version));
-        Assert.Equal(bytes == 512, LobbySync.AllClientsReportModule(extra[^1], Version));
+        Assert.Equal(bytes == 2048, LobbySync.AllClientsReportModule(extra[^1], Version));
         LobbySync.FinishLoading();
         Assert.Empty(LobbySync.Local);
         Assert.False(LobbySync.AllClientsReportModule(bundle[0], Version));
@@ -296,7 +296,7 @@ public sealed class LobbySyncTests : IDisposable
     [Fact]
     public void AShortExtensionStillFitsAfterAnEarlierLongOneIsSkipped()
     {
-        var ids = Enumerable.Range(0, 7).Select(i => ("ratlab.0" + i).PadRight(64, 'x')).ToArray();
+        var ids = Enumerable.Range(0, 28).Select(i => ("ratlab.0" + i.ToString("00")).PadRight(64, 'x')).ToArray();
         const string small = "ratlab.z";
         foreach (string id in ids.Append(small))
             Chainloader.PluginInfos.Add(id, new PluginInfo
@@ -512,8 +512,8 @@ public sealed class LobbySyncTests : IDisposable
     {
         Poll(0);
         Bus.Inject(7, Packet(1, 77, Api), TestProtocol.Lobby);
-        string full = new string('鼠', 5461) + "\n";
-        Assert.Equal(16 * 1024, Encoding.UTF8.GetByteCount(full));
+        string full = new string('鼠', 21845) + "\n";
+        Assert.Equal(64 * 1024, Encoding.UTF8.GetByteCount(full));
         LobbySync.Publish(full);
         Poll(1);
         var sent = Assert.Single(Bus.Sent);
@@ -598,7 +598,7 @@ public sealed class LobbySyncTests : IDisposable
         Bus.Inject(7, [.. valid, 0xff], TestProtocol.Lobby);
         foreach (string invalid in new[] { "", "other=" + Version, "ratlab.config=" + Version, "ratlab.api=oops", "ratlab.api=",
             "other/mod=" + Version + "|" + Api, Api + "|" + Api, Api + "|ratlab.advanced=" + Version,
-            Api + "\n", Api + "\0", new string('x', 513) })
+            Api + "\n", Api + "\0", new string('x', 2049) })
             Bus.Inject(7, Packet(1, 17, invalid), TestProtocol.Lobby);
         Poll(1);
         Assert.Empty(Bus.Sent);
@@ -613,12 +613,12 @@ public sealed class LobbySyncTests : IDisposable
     public void UnknownMessagesAndBrokenManifestsKeepTheLastCompleteReportAndSnapshot()
     {
         // Vary only the final extension ID to cross the byte limit with otherwise valid entries.
-        string prefix = string.Concat(Enumerable.Range(0, 7).Select(i => $"Extra{i}".PadRight(53, 'x') + "=1.0.1|"));
+        string prefix = string.Concat(Enumerable.Range(0, 33).Select(i => $"Extra{i:00}".PadRight(53, 'x') + "=1.0.1|"));
         string suffix = "=9.0.0|" + Local;
-        string id = Future.PadRight(512 - prefix.Length - suffix.Length, 'x');
+        string id = Future.PadRight(2048 - prefix.Length - suffix.Length, 'x');
         Assert.InRange(id.Length, 1, 63);
         string full = prefix + id + suffix;
-        Assert.Equal(512, Encoding.UTF8.GetByteCount(full));
+        Assert.Equal(2048, Encoding.UTF8.GetByteCount(full));
         string[] invalid =
         [
             prefix + id + "x" + suffix, $"{Future}=9.0.0", $"{Future}=|{Local}",
@@ -666,7 +666,7 @@ public sealed class LobbySyncTests : IDisposable
         Bus.Inject(0, Packet(2, token ^ 1u, header + "wrong lobby"), TestProtocol.Lobby);
         Bus.Inject(0, Packet(1, token, Api), TestProtocol.Lobby);
         Bus.Inject(0, [.. replacement, 0xff], TestProtocol.Lobby);
-        foreach (string invalid in new[] { "", header + "\0", header + new string('界', 5500),
+        foreach (string invalid in new[] { "", header + "\0", header + new string('界', 22000),
             $"0\t{Api}\n\nx", $"0\t{Api}\n7\t{Api}\n\nx", $"0\t{Api}\n7\t{Local}\n7\t{Local}\n\nx",
             $"0\t{Api}\n7\0\t{Local}\n\nx", $"0\t{Api}\n07\t{Local}\n\nx",
             $"7\t{Local}\n0\t{Api}\n\nx", $"1\t{Api}\n7\t{Local}\n\nx" })
@@ -675,6 +675,11 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Equal(2, LobbySync.Reports.Count);
         Bus.Inject(0, replacement, TestProtocol.Lobby);
         Assert.Equal("new", LobbySync.Snapshot);
+        // Later hosts may send more than this version does, up to the fixed receiving limit.
+        string largest = new string('界', 21845) + ".";
+        Assert.Equal(64 * 1024, Encoding.UTF8.GetByteCount(largest));
+        Bus.Inject(0, Packet(2, token, header + largest), TestProtocol.Lobby);
+        Assert.Equal(largest, LobbySync.Snapshot);
     }
 
     [Theory]
@@ -893,7 +898,7 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Equal(Packet(1, token, Local), retry.Bytes);
         Assert.Equal(TestProtocol.Lobby, retry.Channel);
         Assert.Equal(NetworkManager.ServerClientId, retry.Id);
-        Assert.Equal(NetworkDelivery.ReliableSequenced, retry.Delivery);
+        Assert.Equal(NetworkDelivery.ReliableFragmentedSequenced, retry.Delivery);
         Assert.False(Bus.Registered(TestProtocol.Lobby));
         Assert.Equal(0, Game.CurrentGameState.Subscribers);
         Assert.Equal(0, _net.DisconnectSubscribers);
@@ -948,7 +953,7 @@ public sealed class LobbySyncTests : IDisposable
         Bus.Inject(7, Packet(2, 1, Local), TestProtocol.Lobby);
         Bus.Inject(7, Packet(1, 0, Local), TestProtocol.Lobby);
         Bus.Inject(7, Packet(1, 1, "invalid"), TestProtocol.Lobby);
-        Bus.Inject(7, Packet(1, 1, new string('x', 513)), TestProtocol.Lobby);
+        Bus.Inject(7, Packet(1, 1, new string('x', 2049)), TestProtocol.Lobby);
         Bus.Inject(7, [.. Packet(1, 1, Local), 0xff], TestProtocol.Lobby);
         ExpectIssue(7, null, null);
         Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);

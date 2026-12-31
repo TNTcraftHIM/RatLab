@@ -56,7 +56,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 样例用 `[BepInDependency(Panel.Id, Panel.Version)]` 声明编译所用 API 的最低版本。当前版本以 [Directory.Build.props](../Directory.Build.props) 为准，缺少依赖或版本过低时，BepInEx 跳过该插件并记录原因。联机模块仍须按[协议](protocol.md)使用同版。
 
-有补丁的模块可在 `Awake` 调用 [`PluginPatches.Install(this, id, register, unregister, dependency)`](../src/RatLab.API/PluginPatches.cs)。`id` 使用本插件 GUID，后三个参数可省略。安装时先核对 API 和可选依赖的有效实例，补丁全部装好后才运行 `register`。若安装失败，停用本插件并尝试撤回自身补丁。登记已开始时还会调用 `unregister`。正常卸载仍由插件退订和清理，注销方法应允许重复调用。
+有补丁的模块可在 `Awake` 调用 [`PluginPatches.Install(this, id, register, unregister, dependency)`](../src/RatLab.API/PluginPatches.cs)。`id` 使用本插件 GUID，后三个参数可省略。安装时先核对 API 和可选依赖的有效实例，随包的六个插件还要和 API 同版，补丁全部装好后才运行 `register`。若安装失败，停用本插件并尝试撤回自身补丁。登记已开始时还会调用 `unregister`。正常卸载仍由插件退订和清理，注销方法应允许重复调用。
 
 ## 房主对局事件
 
@@ -209,7 +209,7 @@ private void OnDisable()
 
 [大厅采集](../src/RatLab.API/LobbyOptions.cs)复用各个模组和嵌套子页的绘制回调。即使房主没有展开面板或没有安装 Config，回调也可能运行。将配置写入放在值发生变化或按钮确实按下的分支中。不要在绘制回调里无条件执行重置、发送消息或开始游戏。
 
-采集时 `Page`、`Feature` 按树遍历，`Toggle`、`Step`、`Choice` 返回传入值，`Button` 始终返回 `false`。快照只含公开标题、说明、状态和选择结果。单页路径以模组 ID 开头，分段键区分同名选项。仅当内容改变时广播。编码、8 级深度与 16 KiB 总量的边界见[大厅协议](protocol.md#大厅同步)。超出容量的模组整组略过并标明。
+采集时 `Page`、`Feature` 按树遍历，`Toggle`、`Step`、`Choice` 返回传入值，`Button` 始终返回 `false`。快照只含公开标题、说明、状态和选择结果。单页路径以模组 ID 开头，分段键区分同名选项。仅当内容改变时广播。编码、8 级深度与 32 KiB 总量的边界见[大厅协议](protocol.md#大厅同步)。超出容量的模组整组略过并标明。
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。只有内置模块的 `panel.Note(Caption)` 对应的 `D` 行满足[同版与双语词条条件](protocol.md#房规翻译标签)时才可只发标签。其他行保留房主原文。带原文的行翻译失败就显示原文，省略原文的行无法还原则拒绝展示这份快照。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 在 `Panel.ReadOnly` 为真时应显示只读值。
 

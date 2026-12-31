@@ -51,7 +51,8 @@ internal static class Exile
         _ring = ExileRing.Drop(spot.x, spot.y, spot.z, now);
         _ringChef = chef;
         // 圈里已有鼠就当场带走，不放感叹号。否则圈留到停留结束，所有人看得见、听得到。
-        if (!Take(now))
+        // 停留调成 0 秒时圈不亮，下一个物理帧直接按放空结算。
+        if (!Take(now) && AimRules.RingLit(_ring.Until, now))
             Session.Emit(Signal(ExileRingSignal.Lit, _ring.Until));
         return true;
     }

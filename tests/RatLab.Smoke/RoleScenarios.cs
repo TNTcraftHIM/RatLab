@@ -1354,7 +1354,7 @@ internal static partial class Scenarios
             foreach (float cooldown in new[] { -1f, float.NaN, float.PositiveInfinity })
                 Reject(36, BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
             Reject(96, BitConverter.GetBytes((int)ChefStyle.Gambler + 1), "unknown chef styles cannot open a guest session");
-            foreach (byte reserved in new byte[] { 64, 128 })
+            foreach (byte reserved in new byte[] { 128 })
                 Reject(257, new[] { reserved }, "reserved feature bits cannot open a role session");
             Reject(258, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
             Reject(259, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
@@ -1794,7 +1794,7 @@ internal static partial class Scenarios
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
-            "all 69 settings bind independently to defaults without obsolete keys");
+            "all 68 settings bind independently to defaults without obsolete keys");
 
         SeatPlayers(7, 0);
         EnterLobby(487);

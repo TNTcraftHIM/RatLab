@@ -267,6 +267,9 @@ static (TypeDefinition Entry, string Version) CheckIdentity(ModuleDefinition mod
     var metadata = entry.CustomAttributes.Single(a => a.AttributeType.FullName == "BepInEx.BepInPlugin").ConstructorArguments;
     Require(module.Assembly.Name.Name == name && (string)metadata[0].Value == id,
         $"Expected {name} with BepInPlugin GUID {id}, found {module.Assembly.Name.Name} with {metadata[0].Value}.");
+    // 只有核心和地图接口的插件类供外部引用，并由 PublicApi 守住。
+    Require(entry.IsPublic == (name is "RatLab.API" or "RatLab.MapLoader"),
+        $"{entry.FullName} must be public only when other plugins may reference it.");
     Console.WriteLine($"{name}: BepInPlugin GUID {id} verified.");
     return (entry, (string)metadata[2].Value);
 }
@@ -348,7 +351,7 @@ static void CheckLobbySync(ModuleDefinition module, List<Hook> patches)
     Calls(close, messages + "UnregisterNamedMessageHandler(System.String)");
     Calls(poll, "System.Void Unity.Netcode.NetworkManager::add_OnClientDisconnectCallback(System.Action`1<System.UInt64>)");
     Calls(close, "System.Void Unity.Netcode.NetworkManager::remove_OnClientDisconnectCallback(System.Action`1<System.UInt64>)");
-    // 上报只需普通可靠顺序消息。房规可能跨分片，仍须按收件人单发。
+    // 满额清单和房规都超过 NGO 非分片消息的上限。房规仍须按收件人单发。
     const string send = messages + "SendNamedMessage(System.String,System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)";
     var report = sync.Methods.Single(m => m.Name == "SendReport");
     const string channel = "ratlab.lobby.4";
@@ -358,9 +361,8 @@ static void CheckLobbySync(ModuleDefinition module, List<Hook> patches)
     Calls(poll, report.FullName, hasThis: false);
     Calls(sync.NestedTypes.Single(t => t.Name == "Registration").Methods.Single(m => m.Name == "StateChanged"),
         report.FullName, hasThis: false);
-    Require(Calls(report, send)[0].Previous?.OpCode.Code == Code.Ldc_I4_3 &&
-        Calls(broadcast, send)[0].Previous?.OpCode.Code == Code.Ldc_I4_4,
-        "Use reliable sequenced inventory reports and fragmented reliable lobby snapshots.");
+    Require(new[] { report, broadcast }.All(m => Calls(m, send)[0].Previous?.OpCode.Code == Code.Ldc_I4_4),
+        "Send inventory reports and lobby snapshots as fragmented reliable messages.");
     Calls(receive, "System.Void Unity.Netcode.FastBufferReader::ReadBytesSafe(System.Byte[]&,System.Int32,System.Int32)");
     foreach (var writer in new[] { report, broadcast })
         Calls(writer, "System.Void Unity.Netcode.FastBufferWriter::WriteBytesSafe(System.Byte[],System.Int32,System.Int32)");

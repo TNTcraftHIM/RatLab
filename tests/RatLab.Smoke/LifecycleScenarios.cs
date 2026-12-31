@@ -698,7 +698,13 @@ internal static partial class Scenarios
         }
 
         var first = Activator.CreateInstance(_config.GetType());
-        var next = Activator.CreateInstance(_config.GetType());
+        var next = (BaseUnityPlugin)Activator.CreateInstance(_config.GetType());
+        // Chainloader lists a plugin before its Awake runs.
+        Chainloader.PluginInfos["ratlab.config"] = new PluginInfo
+        {
+            Instance = next,
+            Metadata = next.GetType().GetCustomAttribute<BepInPlugin>()
+        };
         int cleared = UiProbe.LobbyNoteClears, ends = UiProbe.PanelEnds;
         GameCanvas.instance.SetScreen<GameScreen>();
         Capture(first, "Awake");
@@ -729,9 +735,9 @@ internal static partial class Scenarios
         }
         try
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 30; i++)
             {
-                string id = ("ratlab.0check" + i).PadRight(64, 'x');
+                string id = ("ratlab.0check" + i.ToString("00")).PadRight(64, 'x');
                 Chainloader.PluginInfos.Add(id, new PluginInfo
                 {
                     Metadata = new BepInPlugin(id, id, "1.0.0"),
@@ -781,9 +787,9 @@ internal static partial class Scenarios
             using var first = Panel.RegisterOptions("sample.first", "First", Probe);
             using var other = Panel.RegisterOptions("sample.other", "Other", p => p.Step("Stored", count, 1, 9));
             int header = System.Text.Encoding.UTF8.GetByteCount(Capture());
-            text = new string('x', 16384 - header);
-            Require(System.Text.Encoding.UTF8.GetByteCount(Capture()) == 16384, "exactly 16 KiB still fits");
-            text = new string('界', 5500);
+            text = new string('x', 32768 - header);
+            Require(System.Text.Encoding.UTF8.GetByteCount(Capture()) == 32768, "exactly 32 KiB still fits");
+            text = new string('界', 11000);
             string small = Capture();
             Require(!small.Contains("sample.first") && small.Contains("sample.other") && small.Contains("D\t"),
                 "a module over the UTF-8 limit is omitted atomically with a notice");

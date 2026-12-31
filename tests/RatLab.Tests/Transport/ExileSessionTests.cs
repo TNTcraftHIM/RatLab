@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using RatLab.Advanced;
 using Unity.Netcode;
 using Xunit;
@@ -217,18 +218,18 @@ public partial class SessionTests
         Assert.Equal(frames.Length, Bus.Sent.Count);
         var wire = Bus.Sent[0].Bytes;
         Assert.Equal(FrameBytes, wire.Length);
-        Assert.Equal(new byte[66], wire[262..328]);
-        Assert.Equal((byte)state.Kind, wire[328]);
-        Assert.Equal(state.Seed, BitConverter.ToUInt32(wire, 329));
-        Assert.Equal(state.Chef, BitConverter.ToUInt64(wire, 333));
-        Assert.Equal(state.Rat, BitConverter.ToUInt64(wire, 341));
-        Assert.Equal(state.Until, BitConverter.ToDouble(wire, 349));
-        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 357));
-        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 361));
-        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 365));
-        Assert.Equal(state.RatYaw, BitConverter.ToSingle(wire, 369));
-        Assert.Equal(new byte[45], Bus.Sent[^1].Bytes[328..373]);
-        Assert.All(Bus.Sent, packet => Assert.Equal(0d, BitConverter.ToDouble(packet.Bytes, 373)));
+        Assert.Equal(new byte[Unsafe.SizeOf<DuelState>()], wire[Wire(nameof(Frame.Duel))..Wire(nameof(Frame.Exile))]);
+        Assert.Equal((byte)state.Kind, wire[InExile(nameof(ExileState.Kind))]);
+        Assert.Equal(state.Seed, BitConverter.ToUInt32(wire, InExile(nameof(ExileState.Seed))));
+        Assert.Equal(state.Chef, BitConverter.ToUInt64(wire, InExile(nameof(ExileState.Chef))));
+        Assert.Equal(state.Rat, BitConverter.ToUInt64(wire, InExile(nameof(ExileState.Rat))));
+        Assert.Equal(state.Until, BitConverter.ToDouble(wire, InExile(nameof(ExileState.Until))));
+        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, InExile(nameof(ExileState.RatX))));
+        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, InExile(nameof(ExileState.RatY))));
+        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, InExile(nameof(ExileState.RatZ))));
+        Assert.Equal(state.RatYaw, BitConverter.ToSingle(wire, InExile(nameof(ExileState.RatYaw))));
+        Assert.Equal(new byte[Unsafe.SizeOf<ExileState>()], Bus.Sent[^1].Bytes[Wire(nameof(Frame.Exile))..Wire(nameof(Frame.GunRecallUntil))]);
+        Assert.All(Bus.Sent, packet => Assert.Equal(0d, BitConverter.ToDouble(packet.Bytes, Wire(nameof(Frame.GunRecallUntil)))));
         LocalView.Received.Clear();
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)
@@ -277,5 +278,38 @@ public partial class SessionTests
         TryInvalid(frame => Bus.Inject(0, Encode(epoch, frame)));
         Assert.Equal(epoch, Session.Epoch);
         Assert.Equal(live, Assert.Single(LocalView.Received));
+    }
+
+    [Fact]
+    public void TheExileRingReachesEveryoneButAnEmptyRingOnlyTellsTheChef()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var lit = new Cast { Kind = EffectKind.ExileRing, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = ExileRingSignal.Lit };
+        var taken = lit with { Start = 36.2, Yaw = ExileRingSignal.Taken };
+        var empty = lit with { Yaw = ExileRingSignal.Empty };
+        Session.Emit(lit);
+        Session.Emit(taken);
+        Session.Emit(empty, 9);
+        Assert.Equal(new[] { lit, taken }, FieldEffects.Events);
+        var all = Bus.Sent.FindAll(packet => packet.Id == 7);
+        var chef = Bus.Sent.FindAll(packet => packet.Id == 9);
+        Assert.Equal(2, all.Count);
+        Assert.Equal(3, chef.Count);
+        Assert.Equal((int)EffectKind.ExileRing, BitConverter.ToInt32(all[0].Bytes, 4));
+        Assert.Equal(Encode(epoch, lit), all[0].Bytes);
+        Assert.Equal(Encode(epoch, taken), all[1].Bytes);
+        Assert.Equal(Encode(epoch, empty), chef[2].Bytes);
+    }
+
+    [Fact]
+    public void AnExileRingNeedsARealSpotTimeAndOneOfTheThreeSignals()
+    {
+        var lit = new Cast { Kind = EffectKind.ExileRing, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = ExileRingSignal.Lit };
+        RejectEffectsAtBothEnds(
+        [
+            lit with { Start = -.01 }, lit with { Start = double.NaN }, lit with { X = float.NaN },
+            lit with { Z = float.PositiveInfinity }, lit with { Yaw = -1 }, lit with { Yaw = .5f }, lit with { Yaw = 3 }
+        ], lit);
     }
 }

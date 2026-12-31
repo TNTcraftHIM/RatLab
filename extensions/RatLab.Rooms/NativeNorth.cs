@@ -17,6 +17,9 @@ internal static class NativeNorth
     internal static readonly Vector3 Corner = new(-12, 0, 5);
     internal const float OfficeWidth = 1.20f;
     internal const float FrontWidth = 1.18f;
+    internal const string TorchName = "RatLab · Torch";
+    // 餐厅入口南侧木柱朝东的一面在 x=-5.8。原火把的根离金库墙面 0.178 米，这里照搬。高度让火苗刚过厨师头顶。
+    internal static readonly Vector3 TorchPoint = new(-5.622f, 1.9f, 3.41f);
 
     private static readonly Vector3 Closed = new(-5.62f, 1.400215f, 5.89f);
     private static readonly Vector3 Slide = new(0, 0, 1.49f);
@@ -67,6 +70,7 @@ internal static class NativeNorth
         var wall = Original(plan, "wall (46)", new(-7, 0, 0)).Find("Plane.021");
         var wood = Original(plan, "plankje (4)", new(1.49f, 1.866f, -13.85f));
         var light = Original(plan, "OfficePoint", new(-12.203f, 2.145f, -4.595f));
+        var torch = Original(plan, "Fakkel", new(-9.622f, 1.279f, 6.445f));
         Original(plan, "minitunnel", new(-7, .0018f, 2));
         _root = new GameObject(RootName);
         _root.SetActive(false);
@@ -80,6 +84,7 @@ internal static class NativeNorth
         Shell(_root.transform, floor, wall, wood);
         Recess(_root.transform, wood);
         Lights(_root.transform, light);
+        Torch(_root.transform, torch);
         _root.SetActive(true);
     }
 
@@ -195,6 +200,31 @@ internal static class NativeNorth
             copy.enabled = true;
             copy.gameObject.SetActive(true);
         }
+    }
+
+    // 入口在大堂暗角。借奶酪金库墙上的原版火把，从大堂另一头就能看出这里有路。
+    private static void Torch(Transform root, Transform source)
+    {
+        // 原件是托架、木柄、火苗三件显示加一盏点光，没有联网部件。
+        if (source.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) ||
+            source.GetComponentsInChildren<Light>(true).Length != 1 ||
+            source.GetComponentsInChildren<Renderer>(true).Length != 3)
+            throw new InvalidOperationException("Unexpected cheese vault torch.");
+        var copy = Object.Instantiate(source.gameObject, TorchPoint, source.rotation, root);
+        copy.name = TorchName;
+        // 火把紧挨门口。不留碰撞，免得挂住贴墙进门的厨师。
+        foreach (var solid in copy.GetComponentsInChildren<Collider>(true))
+        {
+            solid.enabled = false;
+            Object.Destroy(solid);
+        }
+        // 镜头不在金库时原件被遮挡剔除关掉，副本要重新显示。
+        foreach (var mesh in copy.GetComponentsInChildren<Renderer>(true))
+        {
+            mesh.enabled = true;
+            RoomFurnishings.Show(mesh);
+        }
+        copy.SetActive(true);
     }
 
     // 由 NativeReorder 在原件位置复位后调用，容许只完成 Select 或建图中断。
