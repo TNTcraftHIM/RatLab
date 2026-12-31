@@ -32,7 +32,7 @@ try {
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
-        $sceneFiles = 'TextTable.Font.cs','NativePanel.cs','LobbyNote.cs','IntroReminder.cs','ViewDiagnostics.cs',
+        $sceneFiles = 'TextTable.Font.cs','Board.cs','Board.Kit.cs','Board.Rows.cs','Board.Focus.cs','LobbyNote.cs','IntroReminder.cs','ViewDiagnostics.cs',
             'NativeHud.cs','NativeHud.Roles.cs','HudMarkers.cs','HudArt.cs','MarkerArt.cs','HudAlertSource.cs','RoleIcons.cs','HudFeedback.cs',
             'MoleMarks.cs','ShepherdCageHud.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelBeam.cs','DuelStageRoom.cs','AwayModel.cs',
@@ -48,7 +48,7 @@ try {
             # .NET Framework 4.8 has no MemoryMarshal, so role data uses a stand-in built on Marshal.
             $paths = @($paths | Where-Object { $_ -notlike '*\RoleData.cs' }) + 'RatLabVersion.g.cs' + "$fixture/RoleData.cs"
         }
-        if ($mod -eq 'Config') { $paths += "$fixture/NativePanel.cs" }
+        if ($mod -eq 'Config') { $paths += "$fixture/Board.cs" }
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs","$fixture/Framework.cs" }
         if ($PracticeFlight -and $mod -eq 'Advanced') {
             # Both runs use the multiplayer Session. Keep the separate solo lessons out of the flight fixture.
