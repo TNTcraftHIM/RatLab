@@ -37,7 +37,7 @@
 | 安排一局对照 | [对局计划](playtest.md)、[试玩记录表](playtest.csv)、[平衡试验空表](balance-trials.csv) | 每个场景的操作和要记的东西 |
 | 查哪些已经验证过 | [验证记录](verification.md) | 最近三版的环境、证据和缺口。更早的在[旧档](history/verification-to-v53.md) |
 | 给玩家讲职业和地图 | [玩家手册](guide/README.zh-CN.md)、[English](guide/README.md) | 每个职业的按键、被抓后和怎么对付，每张地图一句话。[改法](localization.md#github-上的玩家手册) |
-| 教朋友开一局 | [开房指南](first-night.md)、[中文安装](install.txt)、[英文指南](install.en.md) | 给玩家的步骤 |
+| 教朋友开一局 | [开房指南](first-night.md)、[中文安装](install.md)、[英文指南](install.en.md) | 给玩家的步骤 |
 | 在本仓库加职业、任务、布局、物品或房规 | [加内容要改哪里](adding-content.md) | 每类内容的改动顺序、范例提交，和没有检查会发现的步骤 |
 | 让外部作者写扩展、画地图 | [扩展入门](modding.md)、[English](modding.en.md) | 从零做到发布的步骤。接口细节仍归[公共 API](api.md) |
 | 上架 | [公开分发准备](distribution.md) | 平台要求、素材来源、包的组成 |

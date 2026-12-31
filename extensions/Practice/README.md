@@ -459,7 +459,7 @@
 
 - **随机拼房**　按 **G** 换图，**R** 重练，**T** 到铃旁或水槽，**V** 换角色，**Y** 收起小地图，按住 **Tab** 临时放大。
 - **拼房样例**　选码头、双闸回廊、折返廊、传菜窗或分席厅。按 **R** 重练当前布局，按 **G** 改用随机图。
-- **自制地图**　先备份练习副本的 `Layouts/Practice.room`。初始文件是码头的副本。用[离线编辑器](../RatLab.Rooms/Editor/room-editor.html)导出图纸，或从[双折](../../examples/TwinTurns/index.html)和[笼边岔路](../../examples/CageFork/README.md)中选一份 `Practice.room` 替换它。
+- **自制地图**　先备份练习副本的 `Layouts/Practice.room`。初始文件是码头的副本。用[离线编辑器](../RatLab.Rooms/Editor/room-editor.html)导出图纸（在 GitHub 打开它的页面，点右上角的 Download raw file 下载，再用浏览器打开），或从[双折](../../examples/TwinTurns/README.md)和[笼边岔路](../../examples/CageFork/README.md)中选一份 `Practice.room` 替换它。
 
 改图后按 **H → 拼房与自制 → 自制地图** 重读文件。**R** 只重练已载入的布局。载入失败时检查菜单顶部提示。用快捷方式直达的图纸若不可用，练习房会先开一张随机图。
 

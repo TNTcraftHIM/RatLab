@@ -80,13 +80,13 @@ python -B eng/release_preflight.py
 
 准备时 `-Offline` 禁止下载，缺档或哈希错误会停止。构建及打包时 `-Offline` 关闭 NuGet 网络审计和 SDK 工作负载清单更新，还原只使用已有 NuGet 缓存和本地 `.deps/` 源。依赖不全先备齐，打包不会代为下载两个上游 ZIP。此开关与便携检查脚本的 `--offline` 分开。相对游戏路径按调用目录解析。
 
-[构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)会先执行 `--content-only` 的全部内容检查，再构建 [Rooms](../extensions/RatLab.Rooms/README.md) 及其依赖 [MapLoader](../extensions/RatLab.MapLoader/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.txt)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
+[构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)会先执行 `--content-only` 的全部内容检查，再构建 [Rooms](../extensions/RatLab.Rooms/README.md) 及其依赖 [MapLoader](../extensions/RatLab.MapLoader/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.md)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
 
-**朋友局只交付 `.artifacts/dist/` 内本次清单列出的完整包。** [安装说明](install.txt)列出本版文件名。脚本在 `dist/` 内最后写入 `SHA256SUMS.txt`，供维护者核对和留档。不要分发目录中遗留的其他归档或个人文件。替换出错时脚本逆序回滚。若中断留下 `.artifacts/.dist-publishing`，先排除仍在运行的打包进程，再比对上次清单并保留可恢复的原件。
+**朋友局只交付 `.artifacts/dist/` 内本次清单列出的完整包。** [安装说明](install.md)列出本版文件名。脚本在 `dist/` 内最后写入 `SHA256SUMS.txt`，供维护者核对和留档。不要分发目录中遗留的其他归档或个人文件。替换出错时脚本逆序回滚。若中断留下 `.artifacts/.dist-publishing`，先排除仍在运行的打包进程，再比对上次清单并保留可恢复的原件。
 
-**从朋友局玩家角度复核。** 在 Steam 安装外准备隔离副本，按[安装与回退](install.txt)分别试全新安装和覆盖旧版。先备份插件与配置到副本外，移出重复插件。两种情况都把同一份完整包解压到 `Rat Game.exe` 同层，替换同名文件。核对六个插件各一份、加载器和三项附件齐全，已有配置、自带图和其他模组保留。覆盖不会清掉旧资料。把 `RatLab-Docs/` 中遗留的旧指南和网页另行归档，以同版单独提供的资料为准。回退时移出六个插件，整套恢复目标版本及需要的配置备份。启动检查按[隔离实机要求](#隔离实机与真人联机)执行。
+**从朋友局玩家角度复核。** 在 Steam 安装外准备隔离副本，按[安装与回退](install.md)分别试全新安装和覆盖旧版。先备份插件与配置到副本外，移出重复插件。两种情况都把同一份完整包解压到 `Rat Game.exe` 同层，替换同名文件。核对六个插件各一份、加载器和三项附件齐全，已有配置、自带图和其他模组保留。覆盖不会清掉旧资料。把 `RatLab-Docs/` 中遗留的旧指南和网页另行归档，以同版单独提供的资料为准。回退时移出六个插件，整套恢复目标版本及需要的配置备份。启动检查按[隔离实机要求](#隔离实机与真人联机)执行。
 
-[中文说明](install.txt)、[英文上手指南](install.en.md)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)可独立交付。[内置词表](localization.md)随各插件构建，不依赖外部语言文件。平台候选另按[分发核对](distribution.md)检查。`python -B eng/platform_packages.py --check` 从已核验的朋友包比对 `.artifacts/platform-packages/` 中现有的两个候选包。下文的双端、三端探针都使用含加载器的朋友包。
+[中文说明](install.md)、[英文上手指南](install.en.md)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)可独立交付。[内置词表](localization.md)随各插件构建，不依赖外部语言文件。平台候选另按[分发核对](distribution.md)检查。`python -B eng/platform_packages.py --check` 从已核验的朋友包比对 `.artifacts/platform-packages/` 中现有的两个候选包。下文的双端、三端探针都使用含加载器的朋友包。
 
 ### 地图复核
 

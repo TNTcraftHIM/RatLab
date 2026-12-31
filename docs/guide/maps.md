@@ -32,7 +32,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 
 <!-- layouts:end -->
 
-The last five in the table have not been tested in multiplayer yet.
+The last five in the table have only been tried with several copies of the game on one PC, not between different PCs.
 
 For a smaller change, try one of these. You can use both at once, but not together with a layout from the table.
 
@@ -115,4 +115,4 @@ No code needed.
 
 A finished `.room` file under any other name works the same way. Rename it to `Practice.room` first. Your friends don't need to download anything.
 
-[Make a map](../modding.en.md#4-make-a-map) walks you through it. [Twin Turns](../../examples/TwinTurns) and [Cage Fork](../../examples/CageFork/README.md) are finished maps you can start from.
+[Make a map](../modding.en.md#4-make-a-map) walks you through it. [Twin Turns](../../examples/TwinTurns/README.md) and [Cage Fork](../../examples/CageFork/README.md) are finished maps you can start from.

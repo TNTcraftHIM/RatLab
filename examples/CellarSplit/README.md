@@ -2,6 +2,10 @@
 
 [Practice.room](Practice.room) · `RatLab.Rooms/1` · UTF-8 · 174 字节 / bytes · [离线编辑器 / Offline editor](../../extensions/RatLab.Rooms/Editor/room-editor.html) · [离线校验 / Offline check](check.cjs) · [导入插件示例 / Importer plugin](CellarSplitImporter.cs) · [双语词表 / Bilingual copy](Text/cellarsplit.tsv)
 
+在 GitHub 打开 Practice.room 或编辑器的页面，点右上角的 Download raw file 下载。编辑器下载后用浏览器打开。
+
+On GitHub, open the page for Practice.room or the editor and press “Download raw file” at the top right. Open the downloaded editor in a browser.
+
 ## 布局思路与核验路线 · Layout & verified routes
 
 服务铃在东北角 **E1**（C 区），水槽在南侧中间 **D4**（H 区），鼠窝固定在 **A2**（D 区），鼠笼固定在 **F3**（F 区）。四间直走廊（`C`、`D`、`F`、`H`）围住外圈，四间拐角房（`A`、`B`、`E`、`G`）在中间分成上下两条通道，并配有 4 处鼠洞（`B2-C2`、`D2-D3`、`C3-D3`、`E1-E2`）。就算厨师堵住任意一扇门，老鼠依然能到达全部目标。

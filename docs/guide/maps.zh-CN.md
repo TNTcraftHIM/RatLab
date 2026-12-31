@@ -32,7 +32,7 @@
 
 <!-- layouts:end -->
 
-表里最后五张还没有联机测过。
+表里最后五张只在同一台电脑上开多个游戏试过，不同电脑之间还没测。
 
 只想小改一下，可以试这两样。它们能一起开，但不能和上面的布局叠加。
 
@@ -115,4 +115,4 @@
 
 别人做好的 `.room` 文件也这样用，先把文件名改成 `Practice.room`。朋友不用下载。
 
-照着[做一张地图](../modding.md#4-做一张地图)一步步来。想从成品改起，拿[双折](../../examples/TwinTurns)或[笼边岔路](../../examples/CageFork/README.md)。
+照着[做一张地图](../modding.md#4-做一张地图)一步步来。想从成品改起，拿[双折](../../examples/TwinTurns/README.md)或[笼边岔路](../../examples/CageFork/README.md)。

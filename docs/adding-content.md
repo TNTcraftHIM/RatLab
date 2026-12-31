@@ -153,7 +153,7 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 2. [Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 的 `StartMatch` 把它读出来，漏了开关能点，进局没效果。→ 内容检查
 3. 房主端存了值的，在 `Plugin.cs` 的 `Exit` 清掉。**没人查**，漏了可能带进下一局。
 4. 客机要知道时，[Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) 的 `TaskFeatures` 加一位，只剩 64 和 128。同时加进 `All`，漏了的话，开着它的那一局整局按原版玩，也没有提示，→ 内容检查。只在职业局有效的，再加进 [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 的 `RoleOnly`，**没人查**。
-5. [安装说明](install.txt)、[英文说明](install.en.md)和[对局计划](playtest.md)里的配置项总数一起改。**没人查**。
+5. [安装说明](install.md)、[英文说明](install.en.md)和[对局计划](playtest.md)里的配置项总数一起改。**没人查**。
 
 ## 技能数值
 

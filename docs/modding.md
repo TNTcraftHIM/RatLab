@@ -11,7 +11,7 @@ Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、�
 
 ## 1. 搭好环境
 
-需要四样东西：Windows x64 版 Rat Game，BepInEx 5.4.23.5，Rat Lab 的六个 DLL，[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)。前三样按[安装说明](install.txt)装好，先确认游戏能正常开。
+需要四样东西：Windows x64 版 Rat Game，BepInEx 5.4.23.5，Rat Lab 的六个 DLL，[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)。前三样按[安装说明](install.md)装好，先确认游戏能正常开。
 
 编译时要引用的 DLL 在这些地方。「游戏目录」是 `Rat Game.exe` 所在的文件夹，「配置档」是模组管理器里当前 profile 的文件夹，在 r2modman 的设置页可以打开。管理器那一列按 r2modman 的安装规则写，Rat Lab 的包还没用管理器实测过，以你电脑上的实际位置为准。
 

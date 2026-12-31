@@ -18,7 +18,7 @@ def fixture_documents():
     tag, version = package.RELEASE, package.VERSION
     channels = f"ratlab.lobby.2 ratlab.advanced.{version} ratlab.rooms.5.{version}"
     return {
-        "README.txt": (f"Rat Lab {tag} 安装与开房指南 · 插件 {version}\n"
+        "README.txt": (f"# Rat Lab {tag} 安装与开房指南 · 插件 {version}\n"
                        f"{package.BUNDLE} {channels}\n").encode("utf-8-sig"),
         "README.en.md": (f"# Rat Lab {tag} · Installation and first game\nPlugins {version}\n"
                          f"{package.BUNDLE} {channels}").encode(),

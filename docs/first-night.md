@@ -8,14 +8,14 @@
 
 ## 从安装到开局
 
-适用于 Windows x64 的 Steam 版 Rat Game（Build 27255890）。全员退出游戏，升级前把原有 Rat Lab 插件和配置备份到游戏目录外。每台电脑只选一种[安装方式](install.txt)。
+适用于 Windows x64 的 Steam 版 Rat Game（Build 27255890）。全员退出游戏，升级前把原有 Rat Lab 插件和配置备份到游戏目录外。每台电脑只选一种[安装方式](install.md)。
 
 | 拿到的文件 | 手动安装 |
 | --- | --- |
 | Nexus 或 Thunderstore 插件包 | 先装 BepInEx 5.4.23.5（Windows x64）。把包内六个 Rat Lab DLL 放进游戏目录的 `BepInEx/plugins/`，每个只保留一份 |
 | 内测整包（`RatLab-v56-WithMaps.zip`） | 共 31 项，含加载器、六插件和许可等附件。把整包解压到 `Rat Game.exe` 所在目录，选「全部替换」 |
 
-指南和地图编辑器单独提供。覆盖升级后，`RatLab-Docs/` 可能留有旧版说明和网页，请另行归档，以本版资料为准。
+安装包里没有指南和地图编辑器。职业看[职业手册](guide/roles.zh-CN.md)，地图看[地图手册](guide/maps.zh-CN.md)，编辑器见[用自己的地图开局](#用自己的地图开局)。覆盖升级后，`RatLab-Docs/` 可能留有旧版说明和网页，请移到别处，以本页和两本手册为准。
 
 1. **建房。** 从 Steam 启动，选餐厅、普通主题、真人单厨对抗。房主在 **F8 → 房间与救援 → 总人数** 查看容量，再邀请朋友。默认 16 人，房主和厨师都占席位。
 2. **等人到齐。** 让朋友先加入大厅。职业、任务异化或地图玩法生效后，本局会拒绝中途加入。错过开局就等房主返厅再进。
@@ -401,13 +401,13 @@ v44 已有下列七张图。15 号洗杯后廊在 v45 加入，见[选图步骤]
 
 **原房重组**把四个原版房间重新拼成环线。随机只抽 A 交错厨房、B 并排厨房、C 双厨换向、D 交错库房和 E 双环厨房。想比较中路，先选 E，再手选 F 鼠道厨房。E 的中门双方都能走，F 的中洞只有鼠能过。
 
-**自制地图**第一次可选「双闸回廊」。从 E1 的铃到 E4 的水槽，鼠能沿 E 列穿过两个洞。厨师可以从鼠笼一侧包抄。坐标对应[编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)的格子，任务书用房区字母指路。
+**自制地图**第一次可选「双闸回廊」。从 E1 的铃到 E4 的水槽，鼠能沿 E 列穿过两个洞。厨师可以从鼠笼一侧包抄。坐标对应[编辑器](#用自己的地图开局)的格子，任务书用房区字母指路。
 
 ## 用自己的地图开局
 
-想直接玩，选源码里的[双折](../examples/TwinTurns/index.html)或[笼边岔路](../examples/CageFork/README.md)，拿到 `Practice.room` 后从第 3 步开始。两张示例都需另取文件。「笼边岔路」从 E4 水槽到 F1 服务铃，贴着 F3 鼠笼走只要四步，向西绕开鼠笼要八步。
+想直接玩，打开[双折](../examples/TwinTurns/README.md)或[笼边岔路](../examples/CageFork/README.md)，照那一页下载 `Practice.room`，再从第 3 步开始。「笼边岔路」从 E4 水槽到 F1 服务铃，贴着 F3 鼠笼走只要四步，向西绕开鼠笼要八步。
 
-1. 用浏览器打开单独收到的 `room-editor.html`，或打开[仓库中的地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)。可以从样例改起，也可导入符合[模板](../extensions/RatLab.Rooms/Editor/Tiled/README.md)的 Tiled `.tmj`。
+1. 在 GitHub 打开[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)的页面，点右上角的 Download raw file 下载，再用浏览器打开下载好的文件。可以从样例改起，也可导入符合[模板](../extensions/RatLab.Rooms/Editor/Tiled/README.md)的 Tiled `.tmj`。
 2. 在 6×4 格上画八间三格房，安排门、墙和鼠洞。鼠窝在 A2，鼠笼在 F3。服务铃可选 E1 或 F1，水槽可选 D4 或 E4。两项任务的完成条件固定。检查鼠路和厨师送笼路线，点「导出 Practice.room」。
 3. **只在房主游戏目录**放入 `BepInEx/config/RatLab/Layouts/Practice.room`。没有目录就创建，有旧图先备份。文件须为 1～1024 字节的 UTF-8 布局，去掉下载时多出的序号。若要先在[练习副本](../extensions/Practice/README.md)试跑，另放到该副本的 `Layouts/Practice.room`，按 **H** 选「拼房与自制 → 自制地图」。
 4. 在「地图与房间」将「地图来源」设为「自制地图」，「拼房地图」选「房主自带图」。每局开局只读一次，换文件下一局生效。客机在内存中接收，无需复制。游戏只读拼房布局，不能直接加载 `.tmj`、外部模型或脚本。
