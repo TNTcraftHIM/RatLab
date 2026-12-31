@@ -613,7 +613,7 @@ internal static partial class RoomChecks
             $"jump={Shepherd.CanJump(chef)} callout={CalloutLabel(jumpPrompt)} until={Jobs.State(chef).BoostUntil:F2}");
         Check("chef sees the teleport prompt during a successful report", chef.IsControlled &&
             Shepherd.CanJump(chef) && HunterLabel(NativeHud.StyleName(ChefStyle.Shepherd)) && CalloutLabel(jumpPrompt));
-        Check("chef receives two silent paw prints without a self or rear marker", chef.IsControlled &&
+        Check("chef receives two silent marks without a self or rear marker", chef.IsControlled &&
             Marked(left) && Marked(right) && SignalAlerts.Count == alerts &&
             !screen.GetAlertWithId(Id(mole)) && !screen.GetAlertWithId(Id(behind)));
         screen.UpdateRatStats();

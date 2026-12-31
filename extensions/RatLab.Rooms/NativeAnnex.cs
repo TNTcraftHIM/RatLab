@@ -149,24 +149,24 @@ internal static class NativeAnnex
                 NativePantry.Build(_root.transform);
             _root.SetActive(true);
             NativeDoorways.Open(room == ShortcutRoute.Pantry);
-            if (!passage)
-                RoomStations.PlaceBell(BellPoint(office ? 1 : 0, slot));
-            else
-            {
+            // 按铃练习也用同一张地图和门牌，只有纯通道向任务模块提供扩建房型。
+            if (passage)
                 Room = room;
-                AnnexSigns.Place(_root.transform, room);
-                var origin = group.transform.Find("RatLab · Structure");
-                _map = NativeFloorPlan.Draw(plan =>
-                {
-                    dining?.Invoke(plan);
-                    Draw(plan, new Bounds(origin.TransformPoint(source.center), source.size), room, office);
-                });
-                // 房主在 InitializeWorld 抽签。等 InitLevel 搭好承重箱后再交给任务模块搬原件。
-                if (Storage(room))
-                {
-                    _storage = origin;
-                    AnnexReady?.Invoke();
-                }
+            else
+                RoomStations.PlaceBell(BellPoint(office ? 1 : 0, slot));
+
+            AnnexSigns.Place(_root.transform, room);
+            var origin = group.transform.Find("RatLab · Structure");
+            _map = NativeFloorPlan.Draw(plan =>
+            {
+                dining?.Invoke(plan);
+                Draw(plan, new Bounds(origin.TransformPoint(source.center), source.size), room, office);
+            });
+            // 房主在 InitializeWorld 抽签。等 InitLevel 搭好承重箱后再交给任务模块搬原件。
+            if (passage && Storage(room))
+            {
+                _storage = origin;
+                AnnexReady?.Invoke();
             }
         }
         catch

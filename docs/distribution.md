@@ -1,6 +1,6 @@
 # Rat Lab 公开分发前检查清单
 
-**v57（`0.0.57`）仍在开发，尚未公开。** 按[房主的决定](decisions.md#发布和权限)，测试包沿用开发号。获准首发后才改为 `1.0.0`，按[发布步骤](#公开那天一次做完)重新打包和验收。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
+按[房主的决定](decisions.md#发布和权限)，首发前的测试包沿用开发号 v57（`0.0.57`）。获准首发后才改为 `1.0.0`，按[发布步骤](#公开那天一次做完)重新打包和验收。进度见[项目状态](status.md)。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
 **旧版记录见 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传。
 
@@ -92,22 +92,22 @@ python -B eng/platform_packages.py --check
 
 ## 公开那天一次做完
 
-房主点头后再开始，按顺序做，一步确认对了再做下一步。命令在主仓库根目录（须具备 `.deps/` 加载器缓存，或按[本地打包](maintenance.md#本地打包)传 `-Offline -Archive -DoorstopArchive`）用 **PowerShell 7** 运行，`gh` 登录 `TNTcraftHIM`。开工前先核对环境（`eng/*.ps1` 需要 PowerShell 7.0+，`gh` 需支持 `assets[].digest`；缺哪项可先 `winget install Microsoft.PowerShell GitHub.cli`）：
+房主点头后再开始，按顺序做。先在主仓库根目录核对 **PowerShell 7** 和 GitHub CLI，确认 `gh` 支持 `assets[].digest` 并已用 `TNTcraftHIM` 登录。离线准备归档时，按[本地打包](maintenance.md#本地打包)运行 `./eng/prepare.ps1 -ForPackage -Offline`。`-Archive` 和 `-DoorstopArchive` 只传给准备脚本，打包用 `./eng/package.ps1 -Offline`。
 
 ~~~powershell
 pwsh --version; gh --version; gh auth status
 ~~~
 
-第 1～6 步外人看不到，都能重来。**第 7 步把仓库公开，之后被人下载走的东西收不回来。**
+先用 `gh repo view TNTcraftHIM/RatLab --json visibility` 确认仓库仍为私有。第 1～6 步在私有仓库完成。**第 7 步把仓库公开，之后被人下载走的东西收不回来。**
 
 1. [ ] **切换首发版本并填好最后的文字。**
-   - 获准后按[版本变更与回退](maintenance.md#版本变更与回退)把 `Directory.Build.props` 的 `Version` 改为 `1.0.0`，并更新 `PackageTimestamp`。同步两版首页、安装与地图指南、三份发布说明、变更记录和测试里的包名、插件版本与频道。首发完整包名为 `RatLab-v1.0.0-WithMaps.zip`。状态页先记为待发布，公开后再补实际日期和链接。
-   - 把 [Release 正文](../release/GITHUB.md)开头的「待填」换成下面其中一组，中英各留一行。再搜一遍别处的同类说法，打完过一局就一起改。
+   - 获准后按[版本变更与回退](maintenance.md#版本变更与回退)把 `Directory.Build.props` 的 `Version` 改为 `1.0.0`，并更新 `PackageTimestamp`。同步两版首页、中英文安装指南、地图指南、三份发布说明、变更记录和测试里的包名、插件版本与[联机频道](protocol.md)。首发时大厅仍用 `ratlab.lobby.4`，进阶对局用 `ratlab.advanced.1.0.0`，地图用 `ratlab.rooms.7.1.0.0`。首发完整包名为 `RatLab-v1.0.0-WithMaps.zip`。状态页先记为待发布，公开后再补实际日期和链接。
+   - 把 [Release 正文](../release/GITHUB.md)开头的「待填」换成与实际记录相符的中英文说明，实测过的场次注明构建与人数。若只测过开发包，保留它的版本，首发包另记「未验证」。再对照本批记录核对其他页面，保留旧版实测原文。
 
      | 结果 | 填什么 |
      | --- | --- |
-     | 没打完过一局 | 「**还没在不同电脑之间打完过一局。** 这一版只在同一台电脑上开多个游戏测过。」和 "**No full round has been played between different PCs yet.** This version has only been tested on one PC running several copies of the game." |
-     | 打完过一局 | 「**已在不同电脑之间经 Steam 打完过一局**，N 人。」和 "**One full round has been played between different PCs over Steam**, with N players." N 填实际人数 |
+     | 本批没有跨电脑完整局记录 | 「**尚未验证本批次在不同电脑之间经 Steam 打完一局。**」和 "**A full Steam round on separate PCs has not yet been verified for this build.**" |
+     | 本批打完过一局 | 「**已在不同电脑之间经 Steam 打完过一局**，N 人。」和 "**One full round has been played between different PCs over Steam**, with N players." N 填实际人数 |
 
      ~~~powershell
      git grep -nE "待填|TO FILL IN" -- release
@@ -128,10 +128,11 @@ pwsh --version; gh --version; gh auth status
      ~~~powershell
      git fetch origin
      git log -n 3 --oneline origin/review/next
-     git merge-base --is-ancestor origin/main origin/review/next; $LASTEXITCODE
+     git merge-base --is-ancestor origin/main origin/review/next
+     if ($LASTEXITCODE -ne 0) { throw '无法快进 main，先核对两条分支。' }
      git push origin origin/review/next:refs/heads/main
      ~~~
-   - 确认：`origin/review/next` 包含第 1～2 步提交、`python -B eng/verify.py` 通过且第三条返回 0 才推。推完 `git rev-parse origin/main origin/review/next` 的两行相同。
+   - 确认：`origin/review/next` 包含第 1～2 步提交、`python -B eng/verify.py` 通过且祖先检查返回 0 才推。推完 `git rev-parse origin/main origin/review/next` 的两行相同。
    - 撤回：能，用 `git revert` 再推一次，不强推。
 4. [ ] **查一遍要公开的历史并清理开发分支。** 公开后，所有分支、标签、提交说明和 Actions 日志谁都能看。
    - 做：先扫描差异、提交说明、作者邮箱、远程分支/标签和 Actions 记录；确认不需要公开的开发/代理分支在公开前删掉（已合进 `main` 的直接删，仍要留底的先确认没有私人信息）。
@@ -194,14 +195,14 @@ pwsh --version; gh --version; gh auth status
    - 做：开无痕窗口，打开 `https://github.com/TNTcraftHIM/RatLab`，中英文首页各看一遍。
    - 确认：图能显示。安装说明、职业手册和地图手册能打开。能下载完整包，SHA-256 对得上。`room-editor.html` 下载后能在浏览器里打开。Issues 能打开。
    - 撤回：这一步只看不改。发现错字直接改 `main`，包有问题就按第 6 步的撤回处理。
-9. [ ] **上架 Thunderstore。** 先定 Team 名，见[项目状态](status.md#等房主决定)的 D7，并做完 [Thunderstore](#thunderstore)一节。
-   - 在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传第 2 步核验过的 `RatLab-v1.0.0-Thunderstore.zip`。在中英文模组作者指南中把 `TEAM_NOT_DECIDED` 与 `<团队名>` / `<team>` 换成实际 Team 名，按平台页面核对依赖字符串，并结清[项目状态](status.md#等房主决定)里的 D7。
-   - 没登录的浏览器能打开页面，依赖里有 BepInExPack。`git grep -n "TEAM_NOT_DECIDED" -- docs/modding.md docs/modding.en.md` 应无输出。用管理器装一次，F8 里六个插件都是 `1.0.0`。
-   - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
-10. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
-    - 在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传第 2 步核验过的 `RatLab-v1.0.0-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
-    - 确认：文件扫描通过，没登录的浏览器能打开页面。
-    - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。
+9. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
+   - 在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传第 2 步核验过的 `RatLab-v1.0.0-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
+   - 确认：文件扫描通过，没登录的浏览器能打开页面。
+   - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。
+10. [ ] **上架 Thunderstore。** 先定 Team 名，见[项目状态](status.md#等房主决定)的 D7，并做完 [Thunderstore](#thunderstore)一节。
+    - 在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传第 2 步核验过的 `RatLab-v1.0.0-Thunderstore.zip`。在中英文模组作者指南中把 `TEAM_NOT_DECIDED` 与 `<团队名>` / `<team>` 换成实际 Team 名，按平台页面核对依赖字符串，并结清[项目状态](status.md#等房主决定)里的 D7。
+    - 没登录的浏览器能打开页面，依赖里有 BepInExPack。`git grep -n "TEAM_NOT_DECIDED" -- docs/modding.md docs/modding.en.md` 应无输出。用管理器装一次，F8 里六个插件都是 `1.0.0`。
+    - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
 11. [ ] **首页补上平台链接。** 哪个平台上架了就写哪个，没上架的不写。
     - 做：在两版 README 的安装步骤下面各加一句，把「页面地址」换成实际的，再合进 `main`。
 

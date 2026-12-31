@@ -76,7 +76,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Match/RandomPhone'] -ne "$isHost" -or $settings['Match/CageCheck'] -ne "$isHost" -or
         $settings['Match/CageHunger'] -ne "$isHost" -or $settings['Match/MoveEmptyCage'] -ne "$isHost" -or
         $settings['Match/GoalOvens'] -ne "$isHost" -or $settings['Match/GoalToilets'] -ne "$isHost" -or
-        $settings['Match/GoalHeist'] -ne "$isHost" -or $settings['Match/GoalRelight'] -ne "$isHost" -or
+        $settings['Match/GoalHeist'] -ne "$isHost" -or $settings['Match/GoalPaper'] -ne "$isHost" -or $settings['Match/GoalRelight'] -ne "$isHost" -or
         $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonTraps'] -ne "$isHost" -or
         $settings['Match/PoisonSeconds'] -ne $(if ($isHost) { '45' } else { '30' }) -or
         $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or $settings['Match/FastPoison'] -ne "$(!$isHost)" -or

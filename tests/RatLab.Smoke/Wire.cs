@@ -30,6 +30,7 @@ internal static partial class Scenarios
         [typeof(CareRequest)] = Message.Care,
         [typeof(SnareRequest)] = Message.Snare,
         [typeof(CageReport)] = Message.Cage,
+        [typeof(PaperRequest)] = Message.Paper,
         [typeof(ScoutSignal)] = Message.Sight
     };
 

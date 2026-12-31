@@ -101,14 +101,15 @@ internal sealed class NativeFloorPlan
         _vertices.Add(b - side);
     }
 
-    internal void Outline(Vector3 center, float width, float depth, float stroke = .12f)
+    internal void Outline(Vector3 center, float width, float depth, float stroke = .12f) =>
+        Outline(center, Vector3.right * (width * .5f), Vector3.forward * (depth * .5f), stroke);
+
+    internal void Outline(Vector3 center, Vector3 halfWidth, Vector3 halfDepth, float stroke = .12f)
     {
-        var x = Vector3.right * (width * .5f);
-        var z = Vector3.forward * (depth * .5f);
         for (int i = -1; i <= 1; i += 2)
         {
-            Line(center + i * z - x, center + i * z + x, stroke);
-            Line(center + i * x - z, center + i * x + z, stroke);
+            Line(center + i * halfDepth - halfWidth, center + i * halfDepth + halfWidth, stroke);
+            Line(center + i * halfWidth - halfDepth, center + i * halfWidth + halfDepth, stroke);
         }
     }
 

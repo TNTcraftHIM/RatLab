@@ -291,6 +291,17 @@ internal static partial class Session
             SendPacket(NetworkManager.ServerClientId, Message.Cage, in report);
     }
 
+    // 任务局没有职业也能抽纸，这一条不要求 Roles。
+    public static void RequestPaper(ulong actor)
+    {
+        if (Epoch == 0)
+            return;
+        if (_host)
+            PaperTask.Receive(_network.LocalClientId, actor);
+        else
+            SendPacket(NetworkManager.ServerClientId, Message.Paper, new PaperRequest { Actor = actor });
+    }
+
     private static bool Loading => _network && !_network.IsHost && GameManager.instance &&
         GameManager.instance.CurrentGameState.Value == GameState.InitializingGame;
 
@@ -325,7 +336,7 @@ internal static partial class Session
             return;
         if (_network.IsHost)
         {
-            if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender))
+            if (_phase == Phase.Off || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender))
                 return;
         }
         else if (sender != NetworkManager.ServerClientId)
@@ -336,7 +347,11 @@ internal static partial class Session
             return;
         reader.ReadByteSafe(out byte kind);
         if (_network.IsHost)
-            FromPlayer(sender, (Message)kind, reader);
+        {
+            // 只开任务的局没有职业，玩家只会发抽纸。
+            if (_phase == Phase.Match || (Message)kind == Message.Paper)
+                FromPlayer(sender, (Message)kind, reader);
+        }
         else if (_epoch == 0 || (Message)kind is Message.State or Message.Tasks)
             FromHost(epoch, (Message)kind, reader);
         else if (_phase == Phase.Match)
@@ -378,6 +393,10 @@ internal static partial class Session
                 reader.ReadValueSafe(out CageReport cage);
                 if ((_features & TaskFeatures.CageCheck) != 0 && cage.Valid)
                     CageCheck.Report(sender, cage.Actor, cage.Door, cage.Result);
+                break;
+            case Message.Paper:
+                reader.ReadValueSafe(out PaperRequest paper);
+                PaperTask.Receive(sender, paper.Actor);
                 break;
             case Message.Ready:
                 reader.ReadValueSafe(out GambleReady ready);
