@@ -17,8 +17,7 @@ internal static class TarotAngel
         var candidates = new List<GhostController>();
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
             if (id != recipient.OwnerClientId && Jobs.OpeningRat(id) && Round.ControlledPlayer(id) is GhostController ghost &&
-                ghost && ghost.IsSpawned && ghost != Projection.Spirit && ghost.ControllingClientIdVar.Value == id &&
-                DeadTeammate(id))
+                ghost != Projection.Spirit && !HasLivingRat(id))
                 candidates.Add(ghost);
         if (candidates.Count == 0)
             return null;
@@ -37,7 +36,7 @@ internal static class TarotAngel
         {
             item.Drop(target);
             if (!Plugin.Active || round != Round.Id || !target || Round.ControlledPlayer(owner) != target ||
-                target.HeldObject || !DeadTeammate(owner))
+                target.HeldObject || HasLivingRat(owner))
                 return null;
         }
 
@@ -52,24 +51,18 @@ internal static class TarotAngel
         return null;
     }
 
-    // 中途加入的旁观幽灵没有遗体。通灵师旧尸尚在时，也要排除同一玩家仍存活的原身。
-    private static bool DeadTeammate(ulong id)
+    // 借尸会移除原主的遗体。原版复活先生成新鼠，再移除幽灵，所以只查本人是否已有活鼠。
+    internal static bool HasLivingRat(ulong id)
     {
         var game = GameManager.instance;
 #if RATLAB_PRACTICE
-        // 单人课的陪练与玩家共用网络所有者，首死翻牌后松口只需复核本人仍是死亡幽灵。
+        // 单人课的陪练与玩家共用网络所有者。
         if (game.InTestModeVar.Value)
-            return Round.ControlledPlayer(id) is GhostController ghost && ghost != Projection.Spirit;
+            return false;
 #endif
-        bool dead = false;
         foreach (var rat in game.RatControllers)
-        {
-            if (!rat || !rat.IsSpawned || rat.OwnerClientId != id)
-                continue;
-            if (rat.RatStateVar.Value != RatController.RatState.Dead)
-                return false;
-            dead |= rat.ControllingClientIdVar.Value == RatStatus.Parked;
-        }
-        return dead;
+            if (rat && rat.IsSpawned && rat.OwnerClientId == id && rat.RatStateVar.Value != RatController.RatState.Dead)
+                return true;
+        return false;
     }
 }
