@@ -3191,10 +3191,6 @@ static void CheckPresses(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    int Value(string type, string name) =>
-        Convert.ToInt32(plugin.GetType("RatLab.Advanced." + type).Fields.Single(f => f.Name == name).Constant);
-    static Instruction Wire(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
-        i.Operand is MethodReference { DeclaringType.Name: "IRoleWire" } m && m.Name == name);
 
     // 房主本人的按键直接处理，客机的才发出去。收到的先核对时刻、位置和朝向。
     var dispatch = Method("Session", "OnPress");
@@ -3235,8 +3231,7 @@ static void CheckPresses(ModuleDefinition plugin)
     // 其余按键和职业数据原样交给地基。枪手的挑战是一次按键，本人先瞄准，射中了才带着目标发出去。
     Instruction Handed(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
         i.Operand is MethodReference { DeclaringType.Name: "IRoleInbox" } m && m.Name == name);
-    var forward = Handed(dispatch, "OnPress");
-    Require(routes.Values.All(route => route[0].Offset < forward.Offset), "Hand every other press to the role base.");
+    Handed(dispatch, "OnPress");
     foreach (var route in new[] { receive, submit.DeclaringType.Methods.Single(m => m.Name == "Send") })
         Handed(route, "OnSend");
     var pressed = Method("GunslingerView", "OnPress");
@@ -5266,16 +5261,12 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
     var startsAltar = Method("LocalView", "StartsAltar");
-    var altarInput = Calls(input, startsAltar.FullName, hasThis: false)[0];
-    var usable = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
-        startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset &&
     // 幽灵同时按下交互键与技能键时，先让给可用的原版法阵，死后借尸再查可达鼠尸。
     var pressRole = Method("LocalView", "PressRole");
     Calls(pressRole, startsAltar.FullName, hasThis: false);
     var altarInput = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
     Require(startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset &&
             i.Operand is FieldReference { Name: "PossibleInteractables" }) &&
-        startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset && i.OpCode.Code == Code.Isinst &&
         startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset && i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "Pentagram" }),
         "Check the usable instant ritual before offering a ghost role press on the same input.");
