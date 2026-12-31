@@ -139,12 +139,7 @@ internal static partial class Jobs
 
     public static bool Use(RatController rat) => TryUse(rat);
 
-    // 延迟到达的请求不能等冷却结束后才生效。实际施放仍以房主收到请求的时间起算。
-    internal static bool UsePuppet(RatController rat, PuppetRequest request) =>
-        rat && rat.IsServer && rat.IsSpawned && rat.NetworkObjectId == request.Actor && _cooldowns != null &&
-        _cooldowns.Wait(Job.Puppeteer, Plugin.Seat(rat), request.At) <= 0 && TryUse(rat, request);
-
-    private static bool TryUse(RatController rat, PuppetRequest? prop = null)
+    private static bool TryUse(RatController rat)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
             Duel.Contains(rat) || Gamble.Contains(rat))
@@ -159,15 +154,11 @@ internal static partial class Jobs
         if (RotationDue(id))
             return false;
         var role = RoleRuntime.Of(job);
-        // 被抱时只认原版嘲讽。披物请求不能再算一次挣扎。
+        // 被登记职业接管按键后，拉扯由 RoleRuntime 统一处理。
         if (rat.IsHeldByChef)
-            return !prop.HasValue &&
-                (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
+            return (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
         // 登记过的职业只认按键请求，原版嘲讽照旧出声，不算按键。
         if (role != null || job is Job.None or Job.Mole || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
-            return false;
-        // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
-        if (prop.HasValue && job != Job.Puppeteer)
             return false;
         if (Energy.TryGetValue((id, job), out var energy))
         {
@@ -177,11 +168,8 @@ internal static partial class Jobs
             _recallAfter = Time.time + .3f;
             return energy.Begin(Time.time);
         }
-        if (job == Job.Puppeteer && (Puppet.IsActor(rat) || Puppet.IsPropActor(rat)))
-            return !prop.HasValue && Puppet.Uncover();
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
-            Job.Puppeteer => Puppet.TryStart(rat, prop),
             Job.Fighter => RatStatus.Free(rat),
             _ => false
         });

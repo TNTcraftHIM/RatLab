@@ -137,22 +137,6 @@ internal static partial class Session
     private static void OnPress(ulong sender, in RolePress press)
     {
         ulong target = press.TargetPlusOne - 1;
-        switch (RoleKeys.Job(press.Role))
-        {
-            case Job.Puppeteer when press.TargetPlusOne != 0:
-                Plugin.RequestPuppet(sender, new PuppetRequest
-                {
-                    Target = target,
-                    At = press.At,
-                    X = press.Eye.x,
-                    Y = press.Eye.y,
-                    Z = press.Eye.z,
-                    Dx = press.Aim.x,
-                    Dy = press.Aim.y,
-                    Dz = press.Aim.z
-                });
-                return;
-        }
         if (RoleKeys.Style(press.Role) is ChefStyle.Gunslinger or ChefStyle.Exile)
             Plugin.RequestDuel(sender, new DuelRequest
             {
@@ -181,14 +165,6 @@ internal static partial class Session
             Plugin.RequestDuel(sender, request);
     }
 
-    // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。
-    public static void RequestPuppet(PuppetRequest request)
-    {
-        if (!_host)
-            Wire.Press(new RolePress(RoleKeys.Of(Job.Puppeteer), request.At, new Vector3(request.X, request.Y, request.Z),
-                new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
-    }
-
     // 挑战和落圈是一次按键，决斗里的每一枪是另外的操作。落圈不选目标。
     public static void RequestDuel(ChefStyle style, DuelRequest request)
     {
@@ -199,6 +175,16 @@ internal static partial class Session
                 new Vector3(request.Dx, request.Dy, request.Dz), style == ChefStyle.Exile ? 0 : request.Target + 1));
         else
             Wire.Send(RoleKeys.Of(style), Shot, RoleData.Pack(request));
+    }
+
+    // 旧练习样例仍调用这个名字，但现在只转换成统一的 RolePress，不再绕过 RoleRuntime。
+    internal static void RequestPuppet(PuppetRequest request)
+    {
+        if (_host)
+            return;
+        Wire.Press(new RolePress(RoleKeys.Of(Job.Puppeteer), request.At,
+            new Vector3(request.X, request.Y, request.Z), new Vector3(request.Dx, request.Dy, request.Dz),
+            request.Target + 1));
     }
 
     private static List<RoleValues> ReadNumbers(FastBufferReader reader)

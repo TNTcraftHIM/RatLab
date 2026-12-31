@@ -13,7 +13,6 @@ internal sealed partial class Cooldowns
     {
         Job.Fighter => Tuning.Current.FighterCd,
         Job.Shaman => Tuning.Current.ThunderCd,
-        Job.Puppeteer => Tuning.Current.PuppetCd,
         Job.Tarot => Tuning.Current.TarotCooldown,
         _ => 0f
     };

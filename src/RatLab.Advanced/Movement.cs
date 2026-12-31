@@ -225,8 +225,10 @@ internal static class Movement
 
         if (state.Job == Job.Puppeteer)
         {
-            if (Flight.Active(remaining, Balance.PuppetBoostSeconds) && Free(rat))
-                Accelerate(rat, Thrust(rat), Balance.PuppetBoostPercent * .01f);
+            float seconds = RoleRuntime.Number(Job.Puppeteer, Puppeteer.BoostSeconds);
+            float percent = RoleRuntime.Number(Job.Puppeteer, Puppeteer.BoostPercent);
+            if (Flight.Active(remaining, seconds) && Free(rat))
+                Accelerate(rat, Thrust(rat), percent * .01f);
             return true;
         }
 

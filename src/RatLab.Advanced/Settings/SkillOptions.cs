@@ -76,15 +76,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.FighterStunTenths), "skill.fighter-stun",
                 _values.FighterStunTenths, SkillRanges.FighterStunTenths, n => _values.FighterStunTenths = n, 10)
         };
-        _rats[Job.Puppeteer] = new[]
-        {
-            Bind(nameof(Tuning.PuppetCost), "skill.mask-cost",
-                _values.PuppetCost, SkillRanges.PuppetCost, n => _values.PuppetCost = n),
-            Bind(nameof(Tuning.PuppetDrainTenths), "skill.mask-drain",
-                _values.PuppetDrainTenths, SkillRanges.PuppetDrainTenths, n => _values.PuppetDrainTenths = n, 10),
-            Bind(nameof(Tuning.PuppetCd), "skill.puppet-cd",
-                _values.PuppetCd, SkillRanges.PuppetCd, n => _values.PuppetCd = n)
-        };
         _rats[Job.Glider] = new[]
         {
             Bind(nameof(Tuning.GlideCost), "skill.glide-cost",

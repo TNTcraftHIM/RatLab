@@ -386,7 +386,7 @@ internal static partial class NativeHud
         bool hunting = chef && state.Style == ChefStyle.Hunter && hunt > 0;
         bool freeSprint = boosted && state.Job == Job.Fighter;
         bool escaped = boosted && state.Job == Job.Puppeteer &&
-            Flight.Active(state.BoostUntil - server, Balance.PuppetBoostSeconds);
+            Flight.Active(state.BoostUntil - server, RoleRuntime.Number(Job.Puppeteer, Puppeteer.BoostSeconds));
         if (!escaped)
             ClearNotice(ref _puppetNotice);
         int cloakSpeed = Mathf.RoundToInt(CloakRules.SpeedPercent(state, server));
@@ -1177,7 +1177,6 @@ internal static partial class NativeHud
 
     private static void DrawPuppet(RatController rat, bool carrying, bool cooling, bool boosted, string value)
     {
-        var tuning = Tuning.Current;
         bool target = false;
         string action = null;
         string hint = "";
@@ -1210,13 +1209,13 @@ internal static partial class NativeHud
                 else
                     value = Text["puppet.no-target"];
                 string detail = !target ? "puppet.aim" : prop ? "puppet.item-ready" : "puppet.ready";
-                hint = Text.Format("puppet.cost", tuning.PuppetCost, Text[detail]);
+                hint = Text.Format("puppet.cost", RoleRuntime.Number(Job.Puppeteer, Puppeteer.Cost), Text[detail]);
             }
         }
         if (rat.EnteredObject is RatEnterable bowl && bowl && bowl.EnteredBy == rat)
-            hint = Text.Format("puppet.bowl", Balance.PuppetBoostSeconds);
+            hint = Text.Format("puppet.bowl", RoleRuntime.Number(Job.Puppeteer, Puppeteer.BoostSeconds));
         if (carrying)
-            hint = Text.Format("puppet.drain", tuning.PuppetDrainTenths / 10f, hint);
+            hint = Text.Format("puppet.drain", RoleRuntime.Number(Job.Puppeteer, Puppeteer.Drain) / 10f, hint);
         string key = ActionPrompt("Taunt", action);
         _primary.Tint(SkillColor(target && key != Unbound, carrying || boosted));
         _primary.Label(Words.JobName(Job.Puppeteer), action ?? value, key);
@@ -1478,7 +1477,8 @@ internal static partial class NativeHud
         if (rat.HeldObject && job is Job.Medium or Job.Glider or Job.Puppeteer)
             return (Text["blocked.hands"], Text["blocked.hands-hint"]);
         if (job == Job.Puppeteer && !Puppet.CanPay(rat.HungerAmountVar.Value))
-            return (Text["blocked.hungry"], Text.Format("blocked.puppet-cost", Tuning.Current.PuppetCost));
+            return (Text["blocked.hungry"], Text.Format("blocked.puppet-cost",
+                RoleRuntime.Number(Job.Puppeteer, Puppeteer.Cost)));
         if (job == Job.Glider && Movement.NeedsLanding)
             return (Text["blocked.exhausted"], Text["blocked.land"]);
         if (job == Job.Medium && rat.GetCurrentInteractable())

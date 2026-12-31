@@ -36,7 +36,6 @@ ratlab.advanced	Match	WatchTenths
 ratlab.advanced	Rats	Fighter
 ratlab.advanced	Rats	Glider
 ratlab.advanced	Rats	Medium
-ratlab.advanced	Rats	Puppeteer
 ratlab.advanced	Rats	Wildcard
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
@@ -80,9 +79,6 @@ ratlab.advanced	Skills	MoleFood
 ratlab.advanced	Skills	MoleSwapTenths
 ratlab.advanced	Skills	PatrolChaseTenths
 ratlab.advanced	Skills	PatrolSpeedTenths
-ratlab.advanced	Skills	PuppetCd
-ratlab.advanced	Skills	PuppetCost
-ratlab.advanced	Skills	PuppetDrainTenths
 ratlab.advanced	Skills	RecallWindupTenths
 ratlab.advanced	Skills	RotationSeconds
 ratlab.advanced	Skills	Scarecrow
@@ -110,6 +106,12 @@ ratlab.advanced	Tarot	World
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost
+ratlab.advanced	puppeteer	Enabled
+ratlab.advanced	puppeteer	boost
+ratlab.advanced	puppeteer	boost-speed
+ratlab.advanced	puppeteer	cooldown
+ratlab.advanced	puppeteer	cost
+ratlab.advanced	puppeteer	drain
 ratlab.advanced	scout	Enabled
 ratlab.advanced	scout	refill
 ratlab.advanced	scout	reserve

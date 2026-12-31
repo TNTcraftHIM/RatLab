@@ -1,0 +1,15 @@
+key	Chinese (Simplified)	English
+puppeteer	傀儡师	Puppeteer
+puppeteer.use	空手按 {key} 披上瞄准的物品，或用队友、鼠尸伪装。昏迷队友也行	Press {key} empty-handed to wear an item or mimic a teammate or corpse. Stunned teammates work too.
+puppeteer.tip	披物时不能互动。厨师抓走替身、拿走原物或掀碗时，你加速 2 秒	Item form blocks interactions. Get a 2s boost if the chef takes your item, stand-in or bowl.
+puppeteer.cooldown	伪装冷却（秒）	Disguise cooldown (s)
+puppeteer.cost	伪装消耗饱食度（%）	Disguise cost (% Fullness)
+puppeteer.drain	伪装每秒消耗（‰）	Disguise drain per second (‰)
+puppeteer.boost	脱身加速时长（秒）	Escape boost (s)
+puppeteer.boost-speed	脱身加速（%）	Escape speed boost (%)
+puppeteer.action	伪装	Disguise
+puppeteer.drop	解除伪装	Drop disguise
+puppeteer.aim	对准物品，或靠近队友、鼠尸	Aim at an item, or get near a teammate or corpse.
+puppeteer.ready	替身能挡一次抓捕	Your stand-in blocks one grab.
+puppeteer.active	披着外形时不能互动	Interactions are blocked while disguised.
+puppeteer.hungry	饱食度达到 {cost}% 才能伪装	Reach {cost}% Fullness to disguise.
