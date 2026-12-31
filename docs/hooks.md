@@ -77,8 +77,15 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 | Advanced | RatReviveInteractable.GetText | 后 | 按目标是否受困和清醒分别提示解救、叫醒或治疗 |
 | Advanced | RatReviveInteractable.GetStatusBarText | 后 | 读条文字随目标状态切换 |
 | Advanced | RatReviveInteractable.CompleteStatusInteraction | 前 | 房主核对双方、距离、遮挡和实际读条。仍被夹时先拆夹，仍眩晕时交给原版叫醒。只有给清醒且脱夹的目标治疗才清除伤势 |
-| Advanced | Placeable.CanBeInteractedBy | 后 | 原夹已触发且夹口无阻时，空手厨师可直接复位。抱鼠时只记下本帧准星扫到的第一只可复位鼠夹，让原版继续找交互目标 |
-| Advanced | Placeable.GetText | 后 | 瞄准可复位的原夹时替换放置提示 |
+| Advanced | Placeable.CanBeInteractedBy | 后 | 开启[药夹](protocol.md#药夹)时，拿着有药的瓶子、没抱鼠也没隐身的厨师可以对准地上没抹过药的鼠夹。原夹已触发且夹口无阻时，空手厨师可直接复位。抱鼠时只记下本帧准星扫到的第一只可复位鼠夹，让原版继续找交互目标 |
+| Advanced | Placeable.GetText | 后 | 瞄准可复位的原夹时替换放置提示。可抹药时显示「给鼠夹抹药」 |
+| Advanced | Placeable.InteractionKey | 属性读取后 | 厨师拿着有药的瓶子对准地上的鼠夹时，把这次交互换成下药键。其余情况保持原版放置键 |
+| Advanced | Interactable.InteractionType | 属性读取后 | 同一时机把鼠夹放置组件的交互改成长按读条，其余交互不变 |
+| Advanced | Interactable.InteractionTime | 属性读取后 | 抹药读条取下药时长，原版 3 秒，快速下药生效时 0.8 秒 |
+| Advanced | Interactable.GetStatusBarText | 后 | 抹药读条显示「正在抹药」 |
+| Advanced | Interactable.CompleteStatusInteraction | 前 | 房主在读条满时复核真人厨师、药瓶剂量、夹子位置和距离，生成原版毒药贴花挂到鼠夹下并扣一剂。挂不上就收回贴花，不扣药 |
+| Advanced | Mousetrap.Update | 后 | 各端发现鼠夹下挂着毒药贴花时把夹子染成粉色，贴花消失时还原 |
+| Advanced | RatController.GetPoisonAmount | 后 | 被药夹夹中的鼠按已过时间比例套用原版中毒画面，取原值和它之间较大的一个 |
 | Advanced | Placeable.CompleteInstantInteraction | 前 | 复位借用原版计时交互请求，跳过放手和传送。抱鼠时仍抱着原鼠，手持鼠夹时仍按原版放置 |
 | Advanced | PlayerController.PerformInteractions | 前 | 猜碗期间从厨师原版候选中只保留本阶段可揭的碗或可抓的目标鼠。入局鼠、披物和被扣留的鼠清空候选，仍由原版收尾。决斗双方仅保留厨师的这把枪的射击交互。厨师隐身或短晕时清空候选，保留原生取消流程。瞄准笼身且无原版候选时，`CageMove.OfferBody` 尝试补入笼门。抱鼠时仅在无候选或只有本人放鼠时追加复位，送笼等操作优先。最后由 `Hunt.Interact` 读取交互键，已有交互或使用键候选时不分析脚印，不改候选 |
 | Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | [CloakGuard](../src/RatLab.Advanced/CloakGuard.cs) 在追抓阶段只允许当事厨师按原版条件抓目标鼠，房主复核距离、朝向和遮挡。拒绝决斗中、短晕、未完全显形或读条中的受限抓取。守望者走近接手须瞄准。折返成功后仅本次自动交接免去手动瞄准 |
