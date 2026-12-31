@@ -1201,21 +1201,15 @@ internal static partial class NativeHud
         _hint.color = Color.white;
         string hint;
         if (reading)
-            hint = Text[visibility < 1f ? "wisp.rescue" : "wisp.reading"];
+            hint = Text["wisp.reading"];
         else if (blocked || !RatStatus.Free(rat))
             hint = "";
-        else if (rat.HeldObject)
+        else if (rat.HeldObject && !QuietStep.On(rat))
             hint = Text["wisp.item"];
-        else if (WispRules.MinOpacity == 0f)
-            hint = Text["wisp.passive-hidden"];
-        else if (percent == 0)
-            hint = Text["wisp.hidden"];
-        else if (visibility > WispRules.MinOpacity)
-            hint = Text["wisp.passive"];
         else
         {
-            string key = HudArt.Binding("Sprint");
-            hint = key == Unbound ? MissingBinding : Text.Format("wisp.still", key);
+            string key = HudArt.Binding("Prone");
+            hint = key == Unbound ? MissingBinding : Text.Format(QuietStep.On(rat) ? "wisp.quiet" : "wisp.walk", key);
         }
         HudArt.Set(_hint, hint);
     }
