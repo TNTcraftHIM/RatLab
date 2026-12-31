@@ -91,14 +91,17 @@ public readonly struct Caption
     public override string ToString() => Value;
 
     // 仅采集时编码。默认表省略表名，附表用稳定名称。只传数字和一层无参数词条。
-    internal string Tag(TextTable primary, bool note = true)
+    // 保留旧重载给只使用本模块词表的调用方。房规采集若带 aliases，会按实际词表反查稳定别名。
+    internal string Tag(TextTable primary, bool note = true) => Tag(primary, null, note);
+
+    internal string Tag(TextTable primary, IReadOnlyDictionary<string, TextTable> aliases, bool note = true)
     {
         if (_table == null || !ValidName(_table.Name) || !ValidName(_key) || _arguments.Length > (note ? MaxArguments : 0))
             return null;
-        string token = _table == primary ? _key : _table.Name + ":" + _key;
+        string token = _table == primary ? _key : Alias(_table, aliases) + ":" + _key;
         foreach (var item in _arguments)
         {
-            if (item is Caption child && child.Tag(primary, false) is string nested)
+            if (item is Caption child && child.Tag(primary, aliases, false) is string nested)
                 token += ",$" + nested;
             else if (item is sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal)
             {
@@ -111,6 +114,15 @@ public readonly struct Caption
                 return null;
         }
         return token.Length <= MaxTagLength ? token : null;
+    }
+
+    private static string Alias(TextTable table, IReadOnlyDictionary<string, TextTable> aliases)
+    {
+        if (aliases != null)
+            foreach (var pair in aliases)
+                if (ReferenceEquals(pair.Value, table))
+                    return pair.Key;
+        return table.Name;
     }
 
     private static bool TryNumber(string text, out decimal value)

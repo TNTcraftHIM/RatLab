@@ -134,16 +134,40 @@ public sealed partial class Panel : BaseUnityPlugin
 
     private static bool ValidKey(string key) => LobbyPage.ValidKey(key);
 
+    // 词表的传输别名由登记者决定。核心模块沿用词表名，外部职业带上插件 GUID 和职业名，
+    // 这样两个插件都叫 wisp 时不会把客机的翻译串到一起。返回新字典，不能污染模块自己的登记表。
+    internal static Dictionary<string, TextTable> TablesOf(Module module, bool ownRolesOnly = false)
+    {
+        if (module == null)
+            return null;
+        var tables = new Dictionary<string, TextTable>(module.Tables, StringComparer.Ordinal);
+        foreach (var role in Roles.All)
+        {
+            if (role.Words == null || ownRolesOnly && role.Guid != module.Id)
+                continue;
+            string alias = role.Guid == module.Id ? role.Words.Name : role.Id;
+            tables.TryAdd(alias, role.Words);
+        }
+        return tables;
+    }
+
     /// <summary>标题界面允许预设全部选项。进入合作大厅后只显示通用房规。</summary>
     public bool Versus { get; private set; }
     private static IPanelView _registered, _drawing;
     private static bool _expand;
     private static (GameManager Game, int RoundId, string Text, string Subtitle, float Expires) _notice;
 
-    private void Awake() => PluginPatches.Install(this, Id);
+    private void Awake()
+    {
+        PluginPatches.Install(this, Id);
+        Roles.Changed += RolesChanged;
+    }
+
+    private static void RolesChanged() => _registrations++;
 
     private void OnDestroy()
     {
+        Roles.Changed -= RolesChanged;
         LobbySync.Close();
         ReadOnly = _guest = false;
         Harmony.UnpatchID(Id);

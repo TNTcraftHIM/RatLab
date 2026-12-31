@@ -28,6 +28,7 @@ public sealed partial class Panel
         private readonly List<(int Position, string Suffix)> _labels = new();
         private readonly HashSet<string> _paths = new(StringComparer.Ordinal);
         private TextTable _primary;
+        private Dictionary<string, TextTable> _tables;
         private Dictionary<string, TextTable> _noteTables;
         private bool _shortened;
         private string _path = "";
@@ -57,7 +58,7 @@ public sealed partial class Panel
                 _rows.Append("\tt=").Append(tab);
             if (initial.HasValue)
                 _rows.Append(initial.Value ? "\td=1" : "\td=0");
-            EndRow(title.Tag(_primary, false));
+            EndRow(title.Tag(_primary, _tables, false));
             _depth++;
             try
             {
@@ -74,7 +75,7 @@ public sealed partial class Panel
         public void Note(Caption text)
         {
             string value = SingleLine(text.Value);
-            string tag = text.Tag(_primary);
+            string tag = text.Tag(_primary, _tables);
             if (_noteTables != null && tag != null && value.Length > 0 && Caption.ExpandNote(_noteTables, tag) == value)
             {
                 // 缺正文时键和参数是必需字段，随模块一起计入 UTF-8 预算。
@@ -91,7 +92,7 @@ public sealed partial class Panel
             _rows.Append("C\t").Append(SingleLine(label.Value)).Append('\t').Append(SingleLine(selected.Value));
             if (changed)
                 _rows.Append("\tm=1");
-            string left = label.Tag(_primary, false), right = selected.Tag(_primary, false);
+            string left = label.Tag(_primary, _tables, false), right = selected.Tag(_primary, _tables, false);
             EndRow(left != null && right != null ? left + "|" + right : null);
         }
 
@@ -104,7 +105,7 @@ public sealed partial class Panel
                 _rows.Append('\t').Append(scale);
             if (initial.HasValue)
                 _rows.Append("\td=").Append(initial.Value);
-            EndRow(label.Tag(_primary, false));
+            EndRow(label.Tag(_primary, _tables, false));
         }
 
         public string Capture(Panel panel, bool versus)
@@ -123,10 +124,13 @@ public sealed partial class Panel
                 _rows.Clear();
                 _labels.Clear();
                 module.Tables.TryGetValue("", out _primary);
+                _tables = TablesOf(module);
                 // 扩展上报了同一版本，也可能只在房主端注册词表。保留原文，仍按余量附带翻译标签。
                 string version = compact && LobbySync.IsBundled(module.Id)
                     ? LobbySync.VersionOf(LobbySync.Local, module.Id) : null;
-                _noteTables = version != null && AllClientsReportModule(module.Id, version) ? module.Tables : null;
+                // 外部职业的版本不由这个模块的上报覆盖，说明保留正文；本模块职业才可压缩成词条键。
+                _noteTables = version != null && AllClientsReportModule(module.Id, version)
+                    ? TablesOf(module, ownRolesOnly: true) : null;
                 _shortened = false;
                 try
                 {
@@ -224,7 +228,7 @@ public sealed partial class Panel
         if (string.IsNullOrEmpty(data))
             return false;
         bool sameApi = LobbySync.VersionOf(host, Id) == Version && LobbySync.VersionOf(LobbySync.Local, Id) == Version;
-        var root = LobbyPage.Read(data, id => LocalModule(id)?.Tables, sameApi);
+        var root = LobbyPage.Read(data, id => TablesOf(LocalModule(id)), sameApi);
         if (root == null)
             return false;
         Prepare(root);

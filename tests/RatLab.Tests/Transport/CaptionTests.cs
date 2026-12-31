@@ -193,6 +193,19 @@ public sealed class CaptionTests : IDisposable
     }
 
     [Fact]
+    public void RoleTablesCanUseAPluginQualifiedAliasWithoutChangingTheLegacyTag()
+    {
+        var role = _roles.Label("job.glider");
+        var aliases = new Dictionary<string, TextTable>(_tables)
+        {
+            ["example.roles.glider"] = _roles
+        };
+
+        Assert.Equal("roles:job.glider", role.Tag(_settings));
+        Assert.Equal("example.roles.glider:job.glider", role.Tag(_settings, aliases));
+    }
+
+    [Fact]
     public void OnlyNotesCanTranslateNumbersAndOneLevelOfRoleNames()
     {
         var glider = _roles.Label("job.glider");
