@@ -469,7 +469,8 @@ internal static partial class Scenarios
             bool savedOwner = actor.IsOwner;
             Net.LocalClientId = actor.OwnerClientId;
             actor.IsOwner = true;
-            try { return actor.CanControlCharacter(); }
+            try
+            { return actor.CanControlCharacter(); }
             finally { Net.LocalClientId = savedId; actor.IsOwner = savedOwner; }
         }
         var notice = Effects(before, EffectKind.FighterStun).Single();

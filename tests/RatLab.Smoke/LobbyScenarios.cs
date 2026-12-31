@@ -495,32 +495,32 @@ internal static partial class Scenarios
         PressF8();
         OpenTab("more");
         Pick("地图与房间");
-        Require(UiProbe.MapChoices.Count == 15 &&
+        Require(UiProbe.MapChoices.Count == 14 &&
             UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
             UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all fourteen map names reach the host in manual order");
         for (int index = 1; index < keys.Length; index++)
             Require(Draw("地图+") && UiProbe.Steps["地图"] == index && UiProbe.Notes.Contains(words[keys[index]]),
                 $"the host can select map {index + 1}");
-        Require(!Draw("地图+") && UiProbe.Buttons.Contains("手选地图 (15/15) +"), "the final map caps the host stepper");
-        string saved = keys[14];
+        Require(!Draw("地图+") && UiProbe.Buttons.Contains("手选地图 (14/14) +"), "the final map caps the host stepper");
+        string saved = keys[13];
         try
         {
-            keys[14] = keys[1];
+            keys[13] = keys[1];
             Draw();
             Require(UiProbe.Notes.Contains("失重厅") && !UiProbe.Notes.Contains("打烊搬家"),
                 "a provider can replace a key in the same choice array without retaining the previous label");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Steps["Map"] == 14 && UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
+            Require(UiProbe.Steps["Map"] == 13 && UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
                 UiProbe.Notes.Contains("Gravity Hall"), "switching language resolves the current keys at the same index");
-            keys[14] = saved;
+            keys[13] = saved;
             Draw();
-            Require(UiProbe.Notes.Contains("Closing Time") && UiProbe.Buttons.Contains("Pick a map (15/15) +"),
+            Require(UiProbe.Notes.Contains("Closing Time") && UiProbe.Buttons.Contains("Pick a map (14/14) +"),
                 "restoring the original key updates the displayed English name");
         }
         finally
         {
-            keys[14] = saved;
+            keys[13] = saved;
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         }
         Draw();

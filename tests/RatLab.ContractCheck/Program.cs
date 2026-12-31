@@ -735,7 +735,7 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
     var stop = Method("Puppeteer", "OnStop");
     Call(stop, "Puppet", "Uncover");
     Require(!stop.Body.Instructions.Any(i => i.Operand is MethodReference
-        { DeclaringType.Name: "Puppet", Name: "Release" }),
+    { DeclaringType.Name: "Puppet", Name: "Release" }),
         "Puppeteer.OnStop must call Puppet.Uncover instead of Puppet.Release so grab escape boost survives.");
     Call(Method("Puppeteer", "OnEnd"), "Puppet", "Release");
 
@@ -3228,7 +3228,7 @@ static void CheckPresses(ModuleDefinition plugin)
 
     // 所有已搬走的老鼠按键都直接进 Inbox，Session.OnPress 不再按 Job 分发旧入口。
     Require(!dispatch.Body.Instructions.Any(i => i.Operand is MethodReference
-        { DeclaringType.Name: "RoleKeys", Name: "Job" }),
+    { DeclaringType.Name: "RoleKeys", Name: "Job" }),
         "Every rat press must route to RoleInbox rather than legacy Job dispatch.");
 
     // 其余按键和职业数据原样交给地基。枪手的挑战是一次按键，本人先瞄准，射中了才带着目标发出去。
