@@ -75,8 +75,8 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> RelightPage(string name, int step, int done)
     {
         bool hidden = done == 0;
-        string plan = hidden ? "???" : step < 2 ? $"回头点灯 · 空手吹灭长桌上两支蜡烛 {step}/2，再拿打火机点回这两支" :
-            $"回头点灯 · 拿打火机点回长桌上刚吹灭的两支蜡烛 {step - 2}/2";
+        string plan = hidden ? "???" : step < 2 ? $"回头点灯 · 空手吹灭长桌两支蜡烛 {step}/2，再用打火机点回" :
+            $"回头点灯 · 用打火机点回长桌两支蜡烛 {step - 2}/2";
         string brief = step < 2 ? $"空手吹灭长桌蜡烛 {step}/2" : $"拿打火机点回长桌蜡烛 {step - 2}/2";
         string location = Location.MainRestaurant.TranslateEnum();
         yield return Until("relight page " + name, () => StableBook(done, 0, 0, 0) && RelightFlames(step) &&
@@ -166,11 +166,8 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> RelightLock(int done)
     {
         int step = done == 1 ? 0 : 4;
-        yield return Until("relight lock " + done, () => CurrentFrame() && LockUntil > Server &&
-            Score(done) && RelightFlames(step), 4);
+        yield return WaitForLock(done, () => RelightFlames(step));
         double deadline = LockUntil;
-        Require(deadline - Server is > 1.4 and <= 3.2 && (!Host || Math.Abs(deadline - Awards[done - 1].At - 3) < .001),
-            "relight lock follows native credit " + done);
         if (done == 1)
         {
             _watch = _first;
@@ -179,7 +176,9 @@ public sealed partial class TrioProbe
                 yield return wait;
             if (!IsChef)
             {
-                yield return Until("locked candle hint", () => _lockHint != null, 1.1f);
+                // Match GoalLockRules.DisplaySeconds at whole-second boundaries.
+                yield return Until("locked candle hint", () =>
+                    _lockHint == $"任务暂停 {Math.Ceiling(deadline - Server - 1e-7)} 秒", 1.1f);
                 Require(Rat.PossibleInteractables.Contains(_first) && Server < deadline, "locked candle available");
                 Log($"RELIGHT-HINT id={_first.NetworkObjectId} text={_lockHint}");
                 Use(_first, Rat);
@@ -199,10 +198,10 @@ public sealed partial class TrioProbe
                 Use(_bell, Rat);
             yield return Delay(.25f);
         }
-        Require(Server < deadline && LockUntil == deadline && RelightFlames(step) && Score(done) &&
-            _bell.RingTimesVar.Value == 0, "locked relight and score unchanged " + done);
-        yield return Until("relight lock expired", () => CurrentFrame() && LockUntil == 0 && Server >= deadline &&
-            Score(done) && RelightFlames(step) && _bell.RingTimesVar.Value == 0, 6);
+        bool Unchanged() => RelightFlames(step) && _bell.RingTimesVar.Value == 0;
+        Require(Server < deadline && LockUntil == deadline && Score(done) && Unchanged(),
+            "locked relight and score unchanged " + done);
+        yield return WaitForUnlock(done, deadline, Unchanged);
         string row = $"RELIGHT-LOCK n={done} until={Stamp(deadline)} packed={Progress} points={Points()} stars={3 - done}";
         Log(row);
         yield return Gate("relight-lock-" + done, row);

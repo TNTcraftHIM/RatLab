@@ -1,4 +1,4 @@
-"""Keep the three technical docs aligned with live Tuning, Message wire kinds and Role API counts."""
+"""Keep technical docs aligned with live Tuning, Message wire kinds and Role API counts."""
 from pathlib import Path
 import re
 import unittest
@@ -8,7 +8,8 @@ ADVANCED = ROOT / "src/RatLab.Advanced"
 TUNING_CS = ADVANCED / "Rules/Tuning.cs"
 MESSAGE_CS = ADVANCED / "Network/Message.cs"
 WIRE_PS1 = ROOT / "tests/RatLab.LocalPair/Wire.ps1"
-DOCS = ("docs/protocol.md", "docs/api.md", "docs/architecture.md")
+DOCS = ("docs/protocol.md", "docs/api.md", "docs/architecture.md", "docs/maintenance.md",
+        "docs/compatibility.md", "tests/RatLab.RushTrio/README.md")
 
 # Unambiguous Tuning fields retired in fd445c9f when every built-in role moved to RoleInfo/RoleNumber.
 # Excludes identifiers still used outside Tuning (Acceleration, Scarecrow, Scout, Stamina, Spirit).

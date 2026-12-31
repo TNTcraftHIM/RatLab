@@ -64,15 +64,16 @@ PAGES = {
 DOCUMENTS = GUIDES.keys() | PAGES.keys()
 
 
-def check_match_channel(name, text, expected):
-    # Ignore the config filename (ratlab.advanced.cfg), but reject mixed old and new channels.
-    pattern = rf"(?<![\w.-]){re.escape(MATCH_PREFIX)}v?\d[\w.-]*"
-    channels = {value.rstrip(".") for value in re.findall(pattern, text, re.ASCII | re.I)}
-    if channels != {expected}:
-        raise ValueError(f"{name}: expected only match channel {expected}")
+def check_channels(name, text, channels):
+    # Ignore config filenames such as ratlab.advanced.cfg, but reject mixed old and new channels.
+    for prefix, expected in channels:
+        pattern = rf"(?<![\w.-]){re.escape(prefix)}v?\d[\w.-]*"
+        found = {value.rstrip(".") for value in re.findall(pattern, text, re.ASCII | re.I)}
+        if found != {expected}:
+            raise ValueError(f"{name}: expected only channel {expected}")
 
 
-def check_document(name, text):
+def check_document(name, text, channels=None):
     if name in GUIDES:
         first = text.partition("\n")[0].rstrip("\r")
         title = GUIDES[name]
@@ -80,7 +81,8 @@ def check_document(name, text):
         if (not references_only(text, BUNDLE) or not (first == title or first.startswith(title + " · ")) or
                 set(versions) != {VERSION}):
             raise ValueError(f"Wrong release or guide in {name}")
-        check_match_channel(name, text, MATCH_PREFIX + VERSION)
+        # Legacy ZIP preflight can validate the match channel without a source checkout.
+        check_channels(name, text, channels or ((MATCH_PREFIX, MATCH_PREFIX + VERSION),))
         return
 
     role, version = PAGES[name]
@@ -105,11 +107,14 @@ def project_license():
     return text.encode("utf-8")
 
 
-def install_notes():
+def source_channels():
+    sources = {}
+
     def constant(file, name, expression=r'"([^"]+)"'):
-        source = (ROOT / file).read_text(encoding="utf-8-sig")
+        if file not in sources:
+            sources[file] = (ROOT / file).read_text(encoding="utf-8-sig")
         pattern = rf"^\s*(?:public|internal|private)\s+const\s+string\s+{name}\s*=\s*([^;]+);"
-        values = re.findall(pattern, source, re.M)
+        values = re.findall(pattern, sources[file], re.M)
         match = re.fullmatch(expression, values[0].strip()) if len(values) == 1 else None
         if not match:
             raise ValueError(f"{file}: missing or unexpected {name} constant")
@@ -124,15 +129,22 @@ def install_notes():
     constant(plugin, "Version", r"(Panel\.Version)")
     revision = constant("extensions/RatLab.Rooms/RoomSync.cs", "Channel",
                         r'RoomsPlugin\.Id\s*\+\s*"(\.\d+\.)"\s*\+\s*RoomsPlugin\.Version')
-    rooms = constant(plugin, "Id") + revision + VERSION
+    room_id = constant(plugin, "Id")
+    return (
+        (lobby.rpartition(".")[0] + ".", lobby),
+        (MATCH_PREFIX, advanced),
+        (room_id + ".", room_id + revision + VERSION),
+    )
+
+
+def install_notes(channels=None):
     notes = (ROOT / "docs/install.md").read_text(encoding="utf-8-sig")
     header = notes.partition("\n")[0]
     if not references_only(notes, BUNDLE):
         raise ValueError(f"docs/install.md: expected only {BUNDLE}")
-    check_match_channel("docs/install.md", notes, advanced)
-    for value in (RELEASE, VERSION, lobby, rooms):
-        text = header if value in (RELEASE, VERSION) else notes
-        if not re.search(rf"(?<![\w.-]){re.escape(value)}(?![\w.-])", text, re.ASCII):
+    check_channels("docs/install.md", notes, channels or source_channels())
+    for value in (RELEASE, VERSION):
+        if not re.search(rf"(?<![\w.-]){re.escape(value)}(?![\w.-])", header, re.ASCII):
             raise ValueError(f"docs/install.md: missing current {value}")
     return notes.encode("utf-8-sig")
 
@@ -444,8 +456,9 @@ def read_plugin(path):
 def player_documents():
     rooms = ROOT / "extensions/RatLab.Rooms"
     pages = ARTIFACTS / "guide"
+    channels = source_channels()
     entries = {
-        "RatLab-Docs/README.txt": install_notes(),
+        "RatLab-Docs/README.txt": install_notes(channels),
         "RatLab-Docs/README.en.md": (ROOT / "docs/install.en.md").read_bytes(),
         "RatLab-Docs/Maps.txt": (rooms / "安装说明.txt").read_text(encoding="utf-8-sig").encode("utf-8-sig"),
         "RatLab-Docs/RatLab-Guide.html": (pages / "RatLab-Guide.html").read_bytes(),
@@ -453,7 +466,7 @@ def player_documents():
         "RatLab-Docs/room-editor.html": (rooms / "Editor/room-editor.html").read_bytes(),
     }
     for name, data in entries.items():
-        check_document(name, data.decode("utf-8-sig"))
+        check_document(name, data.decode("utf-8-sig"), channels)
     return entries
 
 

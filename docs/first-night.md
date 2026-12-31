@@ -12,7 +12,7 @@
 
 | 拿到的文件 | 手动安装 |
 | --- | --- |
-| [GitHub 完整包](https://github.com/TNTcraftHIM/RatLab/releases/latest)（`RatLab-v57-WithMaps.zip`） | 含加载器和六个插件。把整包解压到 `Rat Game.exe` 所在目录，选「全部替换」 |
+| [GitHub 完整包](https://github.com/TNTcraftHIM/RatLab/releases/latest)（`RatLab-v57-WithMaps.zip`） | 含加载器和六个插件。首次安装解压到 `Rat Game.exe` 所在目录。已有加载器先看[更新说明](install.md#排查停用与回退) |
 | Nexus 或 Thunderstore 插件包 | 先装 BepInEx 5.4.23.5（Windows x64）。把包内六个 Rat Lab DLL 放进游戏目录的 `BepInEx/plugins/`，每个只保留一份 |
 
 安装包里没有指南和地图编辑器。职业看[职业手册](guide/roles.zh-CN.md)，地图看[地图手册](guide/maps.zh-CN.md)，编辑器见[用自己的地图开局](#用自己的地图开局)。
@@ -116,7 +116,10 @@
 
 这五张在**展开列表的第三页**，按图名选即可。下表的 18、20～23 是配置编号。
 
-[v56 同机双端换图](verification.md#v56-朋友局候选)试过 18、20、22 号和旧版 21 号「洪灾跳板厅」。重做后的 21 号[沉船餐厅](verification.md#沉船餐厅)和 23 号[没画完的餐厅](design.md#没画完的餐厅)只在单人练习房试过。这五张图都还没测过跨电脑 Steam 联机。
+我们在一台电脑上同时开两份游戏试过这五张图，还没测过跨电脑 Steam 联机。
+
+- [v56](verification.md#v56-朋友局候选) 试过 18、20、22 号和旧版 21 号「洪灾跳板厅」。
+- [v57 开发包](verification.md#冻结包同机验收) 在普通和节日两种主题下试过 18 号、重做后的 21 号「沉船餐厅」和 23 号「没画完的餐厅」。七局换图后两端都正常回到大厅，客机退出游戏时崩溃。
 
 想先走一趟，可以在练习房首页点图名，或按 **H → 整张餐厅 → PgDn → [整厅异象](../extensions/Practice/README.md#整厅异象)**。选图后按 **V** 换角色，按 **R** 重开同一张图。练习编号和联机手选号相同。
 

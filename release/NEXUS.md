@@ -25,9 +25,9 @@ Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x6
 
 ## Installation
 
-**Manual install.** Close the game. In Steam, open Rat Game → Manage → Browse local files. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first (`BepInEx_win_x64_5.4.23.5.zip`). Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. Check that `BepInEx/plugins/RatLab.API.dll` is present. Vortex installation remains untested.
+**Manual install.** Close the game. In Steam, open Rat Game → Manage → Browse local files. If needed, install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) (`BepInEx_win_x64_5.4.23.5.zip`). Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. Check that `BepInEx/plugins/RatLab.API.dll` is present. Vortex installation remains untested. Use either a mod manager or a manual install.
 
-Before upgrading, back up your plugins and settings outside the game folder. Settings are in `BepInEx/config/`, in files that start with `ratlab.`. Replace matching files and move any duplicate Rat Lab DLLs, including backups in subfolders, outside the game directory. Keep one copy of each file below.
+Before a manual upgrade, back up your plugins and settings outside the game folder. Settings are in `BepInEx/config/ratlab.*.cfg`. Move duplicate Rat Lab DLLs and any old `RatLab.dll` or `RatLab.Multiplayer.dll` outside the game folder, including copies in subfolders. Replace matching files and keep one copy of each DLL below. If you used the old Multiplayer plugin, set your player limit again after upgrading.
 
 ```
 RatLab.API.dll        RatLab.Config.dll
@@ -40,10 +40,10 @@ To uninstall, close the game and remove only those six files or uninstall Rat La
 ## Your first round
 
 1. Give everyone the same six plugins from the same build. Host a private **Versus** match in the restaurant with one human chef.
-2. New installs enable **Versus roles** and **Task variants** by default. Upgrades keep your settings. To turn both back on, the host presses **F8** in the lobby and uses the switches on the **Match** tab. Start when everyone has joined. Nobody has to confirm anything.
+2. **Versus roles** and **Task variants** start on unless the host previously turned them off. To change either setting, open **F8 → Match** in the lobby. Start when everyone has joined. Nobody has to confirm anything.
 3. Check your opening tip. As a rat, hold **Tab** to see your tasks.
 
-Rat Lab compares versions by itself at the start. If someone is missing the mod or has another version, this round uses the original roles and tasks. The host sees which player to check and why. To change the rules, press **F8** in the lobby. Guests can read the host’s rules.
+If the API or Advanced version check fails at the start, this round uses the original roles and tasks. The host sees which player to check and why. Guests can read the host’s rules with **F8**.
 
 Default controls are **F** for rat abilities, **Left Shift** for chef abilities and **E** to interact. A controller uses other buttons, so follow the prompts on your screen. **F8** opens the rules only in the lobby.
 
@@ -73,7 +73,9 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 
 **全员都要装同一版的六个插件，只有房主装不行。**
 
-**Nexus Mods 插件包 0.0.57**　手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `BepInEx/` 合并到 `Rat Game.exe` 所在目录。检查 `BepInEx/plugins/` 下六个 Rat Lab DLL 各一份。
+**Nexus Mods 插件包 0.0.57**　手装先退出游戏，确认已安装 BepInEx 5.4.23.5 Windows x64，再把包内 `BepInEx/` 合并到 `Rat Game.exe` 所在目录。检查 `BepInEx/plugins/` 下六个 Rat Lab DLL 各一份。手装和管理器安装只选一种，别混着用。
+
+手动升级前，把插件和 `BepInEx/config/ratlab.*.cfg` 备份到游戏目录外，再把旧版 `RatLab.dll`、`RatLab.Multiplayer.dll` 和重复的 Rat Lab 插件也移出去。别漏了子目录里的备份。用过旧版独立人数插件的，升级后记得重新设置人数上限。
 
 **主要内容**
 
@@ -82,8 +84,8 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 - **15 张变了样的餐厅。** **沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。
 - **药夹和搬笼。** 厨师可以给鼠夹抹药，也可以把空笼子搬到别处。
 
-1. 全员装好同一版的六个插件，开一间餐厅对抗房，由一位真人当厨师。新装时「职业对抗」和「任务异化」默认开启，升级保留原来的设置。想把两项重新打开，房主在大厅按 **F8**，在「本局」页打开开关。人齐就能开局，不用谁按确认。
-2. 鼠队按住 **Tab** 看任务。开局核对版本时，如果有人没装或版本不同，本局沿用原版角色和任务，房主会看到玩家和原因。
+1. 全员装好同一版的六个插件，开一间餐厅对抗房，由一位真人当厨师。「职业对抗」和「任务异化」默认开启，房主关过的仍然关闭。在大厅按 **F8 → 本局** 可以分别调整。人齐即可开局，无需逐个确认。
+2. 鼠队按住 **Tab** 看任务。开局时 API 或 Advanced 版本核对未通过，本局沿用原版角色和任务，房主会看到玩家和原因。
 3. 想换地图，在大厅按 **F8 → 地图**，「地图来源」选「原版餐厅」，把 **餐厅布局** 切到「随机大改」，开放厨房和失重厅各占一半。恢复原图时，餐厅布局选「保持原图」，桌间隔断选「不加隔断」。
 
 **自制地图**　插件包不含编辑器。把「地图来源」设为「自制地图」，直接在「拼房地图」选随机生成、码头、双闸回廊或折返廊即可。已有兼容的 `Practice.room` 时，只需房主备份旧图，将新图放在当前 BepInEx 配置目录的 `RatLab/Layouts/` 下，再选「房主自带图」。

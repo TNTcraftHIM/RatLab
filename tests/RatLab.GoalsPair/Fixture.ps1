@@ -6,6 +6,7 @@ function Get-GoalsInputs {
         '../Directory.Build.props','../Directory.Build.targets','../src/Directory.Build.props',
         'RatLab.LocalPair/RatLab.LocalPair.csproj','RatLab.LocalPair/Directory.Build.props',
         'RatLab.LocalPair/Isolation.cs','RatLab.LocalPair/LoopbackTransport.cs','RatLab.LocalPair/HudCapture.cs',
+        'RatLab.LocalPair/Packet.cs','RatLab.LocalPair/Wire.ps1',
         'RatLab.LocalPair/prepare.ps1','RatLab.LocalPair/run.ps1','RatLab.LocalPair/Release.ps1',
         'RatLab.LocalPair/host.ini.example','RatLab.LocalPair/one.ini.example',
         'RatLab.LocalTrio/TrioIsolation.cs','RatLab.LocalTrio/TrioPaths.ps1',

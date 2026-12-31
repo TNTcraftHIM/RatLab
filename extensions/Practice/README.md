@@ -365,7 +365,7 @@
 | 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
 | 23 | 没画完的餐厅 | 等裂缝那边变白，直穿吧台和桌子，换厨师伸手去抓 |
 
-18、20、22 号图试过[同机双端换图](../../docs/first-night.md#五张整厅图)。另外两张只在单人练习房试过。在普通和节日两种主题下，[沉船餐厅](../../docs/verification.md#沉船餐厅)各通过 69 项自检，[没画完的餐厅](../../docs/design.md#没画完的餐厅)各通过 42 项。这五张图都还没测过跨电脑联机。
+单人练习房里，普通和节日两种主题都做了自检。[沉船餐厅](../../docs/verification.md#沉船餐厅)每种主题通过 69 项，[没画完的餐厅](../../docs/design.md#没画完的餐厅)每种主题通过 42 项。这五张图也都试过[同机双端换图](../../docs/first-night.md#五张整厅图)，还没测过跨电脑 Steam 联机。
 
 ### 开放厨房
 
@@ -547,7 +547,7 @@ Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a 
 | 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |
 | 23 | Unfinished Diner | Wait for a half to turn white, run straight through the bar and tables, then reach in as chef. |
 
-We tested switching to layouts 18, 20 and 22 with two copies of the game on one PC. We tested the other two layouts only in solo practice under both the regular and holiday themes. Sinking Bistro passed 69 checks per theme and Unfinished Diner passed 42. None of these five layouts has been tested across PCs.
+In solo practice, we ran checks under both the regular and holiday themes. Sinking Bistro passed 69 checks per theme and Unfinished Diner passed 42 per theme. We also tested all five layouts with [two copies of the game on one PC](../../docs/first-night.md#五张整厅图). None has been tested over Steam on separate PCs.
 
 #### Twin Passages
 

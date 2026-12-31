@@ -6,13 +6,13 @@ Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.5
 
 ## Install once on each PC
 
-Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If you already have Rat Lab and want a newer version, see [Update](#troubleshooting-and-rollback).
+Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If you already have Rat Lab or a mod loader, see [Update](#troubleshooting-and-rollback) first.
 
 **Use one installation method per PC.** The full package from [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) includes the loader and is ready to use once extracted. For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
 
 | Package | Manual installation |
 | --- | --- |
-| Full package (`RatLab-v57-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
+| Full package (`RatLab-v57-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. For a fresh install, extract the whole ZIP beside `Rat Game.exe`. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
 | Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
 | Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
 
@@ -166,7 +166,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
 - **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
-We tested switching to **layouts 18, 20 and 22** with two copies of the game on one PC. **Sinking Bistro (21)** and **Unfinished Diner (23)** have only been tested in solo practice. None of these five layouts has been tested across PCs.
+We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one PC across two development builds. In the seven-round test of 18, 21 and 23, both players returned to the lobby. The guest’s game [crashed on exit](#troubleshooting-and-rollback). We haven’t tested these layouts over Steam on separate PCs.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
@@ -468,8 +468,9 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 - **Crash only when quitting?** This can happen in the base game too. Right-click Rat Game in your Steam library, open **Properties → General → Launch Options**, add `-force-d3d11` and restart the game. Remove that option if it doesn’t help.
 - **Guides.** The [role guide](guide/roles.md) covers every rat role and chef style. The [map guide](guide/maps.md) covers every map and how to draw your own.
 - **Disable.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader.
-- **Update.** Everyone updates together. Close the game. Back up the six Rat Lab DLLs and the files in `BepInEx/config/` that start with `ratlab.` outside the game folder, then replace the files with the new package. Your settings are kept.
-- **Roll back.** Put the six DLLs and the settings from your backup back together.
-- **Played a test build before the public release?** Your old settings carry over. To use the current defaults, move the files in `BepInEx/config/` that start with `ratlab.` outside the game folder before you start the game. `RatLab-Docs/` may still hold old guides and pages. Use the ones on GitHub instead.
+- **Update.** Everyone updates together. Close the game. Back up your Rat Lab plugins and the files in `BepInEx/config/` that start with `ratlab.` outside the game folder. If you used a mod manager, update in the same profile.
+- **Manual update.** If you already have BepInEx 5.4.23.5 for Windows x64, replace only the six Rat Lab DLLs in `BepInEx/plugins/`. Extracting the full ZIP also replaces the loader. Back up any custom `doorstop_config.ini` in the game folder first.
+- **Played an early test build?** Check `plugins` and its subfolders. Move old copies of `RatLab.dll`, `RatLab.Multiplayer.dll` and duplicate plugins outside the game folder. If you used the separate player limit plugin, set the limit again. Old guides may remain in `RatLab-Docs/`. Use the guides for your version on GitHub.
+- **Roll back or reset.** To roll back, restore the previous plugins and matching settings together. To use the new defaults, move the files in `BepInEx/config/` that start with `ratlab.` outside the game folder before you start the game.
 
 Testing is still pending for full lobbies and Steam sessions across different PCs.

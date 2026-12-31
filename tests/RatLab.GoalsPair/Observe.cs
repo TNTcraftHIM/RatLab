@@ -47,8 +47,9 @@ public sealed partial class TrioProbe
         }
         if (packet.Kind == "State")
         {
-            // Off uses the full frame. From GunRecallUntil through CageMultiplier all role state is idle.
-            if (packet.Name("Phase") != "Off" || !packet.Idle("GunRecallUntil"))
+            // An optional Off belongs to this round. Features through CageMultiplier must all be idle.
+            if (packet.Epoch == 0 || packet.Epoch != _observedEpoch || packet.Name("Phase") != "Off" ||
+                packet.Get<ulong>("WispActorPlusOne") != 0 || !packet.Idle("Features"))
                 _wireBad++;
             return;
         }
@@ -122,37 +123,38 @@ public sealed partial class TrioProbe
             "raw NGO locks, toilet counters and no retired flags");
     }
 
-    // lobby.3 may append a localization tag. Keep paths, titles and setting values exact.
+    // lobby.4 may append a localization tag. Preserve the tab, path, actual value and default.
     private static string[] TaskRuleRows()
     {
         var rows = ((string)Read(_lobby, "Snapshot")).Split('\n');
         for (int i = 0; i < rows.Length; i++)
         {
-            var fields = rows[i].Split('\t');
-            int width = fields[0] switch { "B" => 3, "F" or "N" => 4, _ => 0 };
-            if (width != 0 && fields.Length == width + 1 && fields[width].Length > 1 && fields[width][0] == '@')
-                rows[i] = rows[i].Substring(0, rows[i].LastIndexOf('\t'));
+            int last = rows[i].LastIndexOf('\t');
+            if (last > 0 && last + 2 < rows[i].Length && rows[i][last + 1] == '@')
+                rows[i] = rows[i].Substring(0, last);
         }
         return rows;
     }
 
-    // Compare the published controls in display order. Child pages can add their own rows
-    // between the two features, so the parent controls do not have to be adjacent.
+    // The master switch is on Match. Task choices and the lock live on Tasks.
     private static bool TaskMenu(string[] rows, bool enabled, bool locked)
     {
-        const string page = "ratlab.advanced/host.tasks";
+        const string master = "ratlab.advanced/match/host.tasks", page = "ratlab.advanced/tasks";
         var expected = new[]
         {
-            $"F\t{page}\t任务异化\t{(enabled ? 1 : 0)}",
-            $"F\t{page}/host.expanded-goals\t扩展任务池\t1",
-            $"F\t{page}/host.goals\t随机任务点\t0",
-            "B\t随机复活法阵\t0", "B\t随机电话号码\t0", $"B\t任务锁定\t{(locked ? 1 : 0)}"
+            $"F\t{master}\t任务异化\t{(enabled ? 1 : 0)}\td=1",
+            $"P\t{page}\t任务\tt=tasks",
+            $"F\t{page}/host.expanded-goals\t扩展任务池\t1\td=1",
+            $"F\t{page}/host.goals\t随机任务点\t0\td=1",
+            "B\t随机复活法阵\t0\td=1", "B\t随机电话号码\t0\td=1", $"B\t任务锁定\t{(locked ? 1 : 0)}\td=1"
         };
-        return rows.Where(row => row.StartsWith("F\t" + page + "\t", StringComparison.Ordinal) ||
+        return rows.Where(row => row.StartsWith("F\t" + master + "\t", StringComparison.Ordinal) ||
+            row.StartsWith("P\t" + page + "\t", StringComparison.Ordinal) ||
             row.StartsWith("F\t" + page + "/", StringComparison.Ordinal) ||
             row.StartsWith("B\t随机复活法阵\t", StringComparison.Ordinal) ||
             row.StartsWith("B\t随机电话号码\t", StringComparison.Ordinal) ||
-            row.StartsWith("B\t任务锁定\t", StringComparison.Ordinal)).SequenceEqual(expected);
+            row.StartsWith("B\t任务锁定\t", StringComparison.Ordinal) ||
+            row.StartsWith("N\t7 只鼠锁定（秒）\t", StringComparison.Ordinal)).SequenceEqual(expected);
     }
 
     // Keep the business logic untouched. Set only the same public configuration entries as the
@@ -162,10 +164,15 @@ public sealed partial class TrioProbe
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Require(config.TryGetEntry<bool>("Match", "GoalPriority", out var priority) &&
             priority.Value == (Host && PriorityOpening), "only the host edits the opening priority");
-        string[] keys = { "GoalOvens", "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight" };
-        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "偷走戒指和预订牌", "去洗手间抽纸", "回头点灯" };
         // Bits 2 through 5 remain reserved for retired tasks.
-        int[] bits = { 1, 2, 64, 256, 128 };
+        (string Key, string Title, int Bit)[] goals =
+        {
+            ("GoalOvens", "两台微波炉同时运转", 1),
+            ("GoalToilets", "堵住男女厕马桶", 2),
+            ("GoalHeist", "偷走戒指和预订牌", 64),
+            ("GoalPaper", "去洗手间抽纸", 256),
+            ("GoalRelight", "回头点灯", 128)
+        };
         string[] retired = { "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水", "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示" };
         int index = 0;
         foreach (int mask in PaperRound || RelightScenario ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 64, 67, PoolMask })
@@ -178,28 +185,28 @@ public sealed partial class TrioProbe
                 try
                 {
                     config.SaveOnConfigSet = false;
-                    for (int i = 0; i < keys.Length; i++)
+                    foreach (var goal in goals)
                     {
-                        if (!config.TryGetEntry<bool>("Match", keys[i], out var entry))
-                            throw new InvalidOperationException(keys[i]);
-                        entry.Value = (mask & bits[i]) != 0;
+                        if (!config.TryGetEntry<bool>("Match", goal.Key, out var entry))
+                            throw new InvalidOperationException(goal.Key);
+                        entry.Value = (mask & goal.Bit) != 0;
                     }
                 }
                 finally { config.SaveOnConfigSet = save; }
                 var settings = Read(Chainloader.PluginInfos["ratlab.advanced"].Instance, "_settings");
                 Require(Convert.ToInt32(Read(settings, "AllowedGoals")) == mask &&
-                    (int)Read(settings, "GoalLockSeconds") == 30, "configured enabled options " + key);
+                    (int)Read(settings, "GoalLockSeconds") == BaseLockSeconds, "configured enabled options " + key);
             }
             bool Published()
             {
                 var data = TaskRuleRows();
                 return !data.Any(row => retired.Any(name => row.StartsWith("B\t" + name + "\t", StringComparison.Ordinal))) &&
                     TaskMenu(data, enabled: true, locked: true) &&
-                    data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}") &&
-                    titles.Select((name, i) => data.Contains($"B\t{name}\t{((mask & bits[i]) != 0 ? 1 : 0)}")).All(ok => ok);
+                    data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}\td=0") &&
+                    goals.All(goal => data.Contains($"B\t{goal.Title}\t{((mask & goal.Bit) != 0 ? 1 : 0)}\td=1"));
             }
             yield return Until("lobby publishes goal pool " + mask, Published, 6);
-            Log($"POOL step={index} enabled={mask} lock=30 priority={(PriorityOpening ? 1 : 0)} retired=0");
+            Log($"POOL step={index} enabled={mask} lock={BaseLockSeconds} priority={(PriorityOpening ? 1 : 0)} retired=0");
             yield return Gate(key, mask.ToString());
             Require(PeerData(key) == mask.ToString(), "same lobby task options " + key);
         }

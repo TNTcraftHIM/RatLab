@@ -269,6 +269,33 @@ class CompletePackage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Session.cs"):
             package.install_notes()
 
+    def test_shared_prefix_cannot_hide_the_lobby_channel(self):
+        lobby = self.panel.with_name("LobbySync.cs")
+        original = lobby.read_text(encoding="utf-8")
+        for other in ("advanced", "rooms"):
+            with self.subTest(other=other):
+                lobby.write_text(original.replace("ratlab.lobby.", f"ratlab.{other}."), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "channel"):
+                    package.player_documents()
+
+    def test_each_guide_requires_only_current_channels(self):
+        channels = (
+            (b"ratlab.lobby.2", b"ratlab.lobby.1"),
+            (f"ratlab.advanced.{package.VERSION}".encode(), b"ratlab.advanced.0.0.0"),
+            (f"ratlab.rooms.5.{package.VERSION}".encode(), f"ratlab.rooms.4.{package.VERSION}".encode()),
+        )
+        for guide in (self.notes, self.notes.with_name("install.en.md"), self.rooms_plugin.with_name("安装说明.txt")):
+            original = guide.read_bytes()
+            for current, old in channels:
+                for replacement in (b"", old, current + b" " + old):
+                    with self.subTest(guide=guide.name, channel=current, replacement=replacement):
+                        guide.write_bytes(original.replace(current, replacement))
+                        with self.assertRaises(ValueError) as error:
+                            package.player_documents()
+                        self.assertIn(current.decode(), str(error.exception))
+            guide.write_bytes(original + b"\nratlab.lobby.cfg ratlab.advanced.cfg ratlab.rooms.cfg")
+            package.player_documents()
+
     def test_version_and_channel_mismatches_block_distribution(self):
         for file, token in ((self.panel, "BuildInfo.Version"), (self.notes, package.VERSION), (self.notes, package.RELEASE),
                             (self.session, "RatLab.API.Panel.Version"), (self.session, "ratlab.advanced."),

@@ -51,6 +51,9 @@ def readme(name, loader):
         raise ValueError(f"{name} must start with {heading}")
     if not package.references_only(text, archive):
         raise ValueError(f"{name} must identify {archive}")
+    releases = re.findall(r"\bRat Lab\s+(v\d[\w.+-]*)", text, re.ASCII | re.I)
+    if {tag.rstrip(".") for tag in releases} != {package.RELEASE}:
+        raise ValueError(f"{name} needs the current release {package.RELEASE}")
     for label, version in ((r"(?:Plugins|插件包|Rat Lab)", package.VERSION), ("BepInEx", loader)):
         declared = re.findall(rf"\b{label}\s+(\d+(?:\.\d+)+)(?![\w-]|\.\d)", text, re.I)
         if set(declared) != {version}:

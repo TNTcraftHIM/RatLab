@@ -17,9 +17,13 @@ No ZIP or game copies are needed for this build. Each preparation builds the sha
 
 ## 实机 / Live run
 
-每局在原版大厅等两端上报同版 API 和 Advanced。房主预设只开任务，客机两个总开关均关。任务菜单比较开关和数值，说明行可使用同版模块的本地化标签。
+每局在原版大厅等两端上报同版 API 和 Advanced。房主预设只开任务，客机两个总开关均关。任务菜单比较开关状态和排列顺序，说明行可使用同版模块的本地化标签。
 
-Both peers report matching API and Advanced versions before each round. The host enables tasks only. The guest disables both modes locally. Checks compare task switches and values even when notes use compact localization tags.
+Both peers report matching API and Advanced versions before each round. The host enables tasks only. The guest disables both modes locally. Checks compare the state and order of task switches even when notes use compact localization tags.
+
+**任务锁定。** `[Match] GoalLock` 默认开启，旧键 `GoalLockSeconds` 不再绑定。`Expanded` 和 `Relight` 的[测试预设](Fixture.ps1)都由房主开启锁定、客机本地关闭。两端在 F8 房规中都应看到房主已开启「任务锁定」。[大厅日志](Observe.cs)的 `lock=30` 是七鼠固定基准。每局一厨一鼠，[房主探针](Probe.cs)在开局时核对锁定时长为 30 × 54 / 60 = 27 秒。前两次扣星后，分别核对两端的锁定截止时间。更新探针后须重新准备副本，实机重跑两个场景。
+
+**Task lock.** `[Match] GoalLock` defaults to on. The old `GoalLockSeconds` key is unbound. In both `Expanded` and `Relight`, the host enables the lock and the guest disables it locally. Both F8 snapshots must show the host’s switch on. The lobby log records the fixed seven-rat base as `lock=30`. At kickoff, the host checks that the lock lasts 27 seconds for one rat. Compare both peers’ deadlines after each of the first two scores. Prepare fresh copies and rerun both live scenarios with the updated probe.
 
 ~~~powershell
 . './tests/RatLab.LocalPair/Release.ps1'
@@ -43,15 +47,11 @@ Keep the six-plugin release ZIP with `SHA256SUMS.txt`. Preparation creates and c
 
 To inspect the alerts, append `-Pictures` to the `Expanded` run. Open `host-ovens.png`, `one-ovens.png` and `one-toilets.png` under `$d/<token>/`. The probe observes both live alerts on the chef’s HUD. If the log shows `overlap=True`, check the picture for obscured markers.
 
-**任务锁定。** 新配置默认关闭，时长按开局 7 只鼠设置，初值 30 秒。`Expanded` 和 `Relight` 的房主显式开启并设为 3 秒，客机保留默认值。两端都要在房规中看到「7 只鼠锁定（秒）」为 3。每局一厨一鼠，房主按开局鼠数把 3 × 54 / 60 算出的 2.7 秒取整为 3 秒。两次原生扣星都要检查实际截止时间。
+默认运行 `Expanded`。`All` 保留为它的同义参数。两端关闭职业，房主打开任务异化和扩展任务池，关闭随机任务点、复活法阵和随机电话号码。核对两端收到的 F8 快照，「本局」页展示「任务异化」总开关，「任务」页依次列出扩展任务池、随机任务点、随机复活法阵、随机电话号码和任务锁定。两端保留 `CageCheck = true` 的默认值。纯任务局不开启开笼时机判定，纯任务消息里的 `Features` 保持 0，不能带标志位 16。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端预设都显式关闭 `GoalRelight`，只在点灯专项内临时打开。
 
-**Task lock.** The default is off, with a 30-second reference for seven rats. In both `Expanded` and `Relight`, the host sets **Lock at 7 rats (s)** to 3 and enables the lock. The guest keeps the local defaults. Both peers check the host’s value in the Chinese lobby snapshot. With one rat, 2.7 seconds rounds to 3. Check the actual deadline after each of the first two scores.
+两端核对四个插件版本均与 [Directory.Build.props](../../Directory.Build.props) 一致，频道为 `ratlab.advanced.` 加插件完整版本号。纯任务局收 `Tasks`。结束时可以在本地清理。若收到 `State` 的 `Off` 帧，须属于本局，且不能残留功能标记、幽影、决斗、放逐、召回或笼内倍率。格式见[联机协议](../../docs/protocol.md#消息)，预期长度见 [Wire.ps1](../RatLab.LocalPair/Wire.ps1)。本场客机逐条核对种类、局次和长度，再对照还原的 `Frame` 检查任务进度、锁定和职业状态。收到开局数值 `Numbers` 判失败。塔罗师和赌徒默认勾选，房主预设另行取消勾选。两端都应使用默认的 `Tuning`，不加载职业参数表。`RoleDefault` 读取配置项的默认值，保留两端各自的预设。格斗家挣脱次数默认为 8，决斗落败眩晕为 1.5 秒。塔罗冷却为 30 秒，赌徒选人距离、猜碗时限和赌徒冷却依次为 6 米、6 秒和 30 秒。房主不应收到客机的进阶消息。
 
-默认运行 `Expanded`。`All` 保留为它的同义参数。两端关闭职业，房主打开任务异化和扩展任务池，关闭随机任务点、复活法阵和随机电话号码。核对两端收到的 F8 快照，进入“任务异化”后先列“扩展任务池”，随后是随机任务点、随机复活法阵、随机电话号码和任务锁定。两端保留 `CageCheck = true` 的默认值。纯任务局不开启开笼时机判定，纯任务消息里的 `Features` 保持 0，不能带标志位 16。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端预设都显式关闭 `GoalRelight`，只在点灯专项内临时打开。
-
-两端核对四个插件版本均与 [Directory.Build.props](../../Directory.Build.props) 一致，频道为 `ratlab.advanced.` 加插件完整版本号。纯任务局收 `Tasks`，结束时的 `Off` 走 `State`，格式见[联机协议](../../docs/protocol.md#消息)，预期长度见 [Wire.ps1](../RatLab.LocalPair/Wire.ps1)。本场客机逐条核对种类、局次和长度，再对照还原的 `Frame` 检查任务进度、锁定和职业默认值。收到开局数值 `Numbers` 判失败。塔罗师和赌徒默认勾选，房主预设另行取消勾选。职业总开关关闭时，本地的技能参数全部取默认值。另核对格斗家挣脱次数为 8、决斗落败眩晕为 1.5 秒。塔罗冷却为 30 秒，赌徒选人距离、猜碗时限和赌徒冷却依次为 6 米、6 秒和 30 秒。房主不应收到客机的进阶消息。
-
-`Expanded` runs by default. `All` remains an alias for it. Both peers disable roles and random phone numbers. Both copies of the lobby rules must list More tasks first under Task variants, followed by Shuffle task sites, Shuffle revive circle, Random phone number and Task lock. Both peers keep the default cage timing setting on. Task-only rounds must leave the cage flag (16) clear in every task message. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules and the release binaries. The channel appends the full plugin version to `ratlab.advanced.`. Task-only rounds send `Tasks`, and the closing `Off` is a `State`. The [protocol](../../docs/protocol.md#消息) describes the format, and [Wire.ps1](../RatLab.LocalPair/Wire.ps1) holds the expected sizes. The guest checks the kind, epoch and size of every message and rejects any `Numbers`. It then compares task progress, locks and role defaults with the restored `Frame`. The Tarot Reader and Gambler are enabled by default. The host preset disables both. Both peers use the default for every skill setting. Check that the Fighter needs 8 presses to escape and the duel loss stun is 1.5 seconds. The tarot cooldown is 30 seconds. The Gambler has a 6-metre range, a 6-second choice window and a 30-second cooldown. The host should receive no Advanced messages from the guest.
+`Expanded` runs by default. `All` remains an alias for it. Both peers disable roles and random phone numbers. Both snapshots must show **Task variants** on the **Match** tab. The **Tasks** tab lists More tasks, Shuffle task sites, Shuffle revive circle, Random phone number and Task lock in that order. Both peers keep the default cage timing setting on. Task-only rounds must leave the cage flag (16) clear in every task message. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules and the release binaries. The channel appends the full plugin version to `ratlab.advanced.`. Task-only rounds send `Tasks` and can close locally. An optional `State` with phase `Off` must match the current round and clear feature flags, the Wisp, duel, exile, gun recall and cage hunger. The [protocol](../../docs/protocol.md#消息) describes the format, and [Wire.ps1](../RatLab.LocalPair/Wire.ps1) holds the expected sizes. The guest checks the kind, epoch and size of every message and rejects any `Numbers`. It then compares task progress, locks and role state with the restored `Frame`. The Tarot Reader and Gambler are enabled by default. The host preset disables both. Both peers use default `Tuning` and load no role sheets. `RoleDefault` reads each setting’s declared default and leaves local presets intact. The Fighter defaults to 8 presses to escape and the duel loss stun to 1.5 seconds. The tarot cooldown is 30 seconds. The Gambler has a 6-metre range, a 6-second choice window and a 30-second cooldown. The host should receive no Advanced messages from the guest.
 
 | 局次 / Round | 老鼠 / Rat | 三次计分 / Three native scores | 备用 / Reserve |
 | --- | --- | --- | --- |
@@ -62,15 +62,15 @@ To inspect the alerts, append `-Pictures` to the `Expanded` run. Open `host-oven
 
 Both goals are enabled at kickoff. The guest observes every lobby selection. In round one the stock restroom reserve excludes the toilet pair. Priority moves the ovens from reserve to the first slot and restores the original reserve. In round two a regular draw selects both approved tasks. Both peers check the eight replicated paper balls and the native awards.
 
-两局都操作原版厨房门，留缝超过八秒无扩展进度或得分。前两次扣星后用原版交互尝试敲铃或推瓶，核对两端三秒锁的截止时刻、冻结进度与解锁。末项瞄准原版酒瓶并检查按键、十秒时长、原生计分板和返厅清理。探针固定原版候选顺序和抽签种子，预摆角色后调用游戏交互。不覆盖真人走位、公网延迟和自然抽签概率。
+两局都操作原版厨房门，留缝超过八秒无扩展进度或得分。前两次扣星后用原版交互尝试敲铃或推瓶，核对两端的截止时刻、冻结进度与解锁。末项瞄准原版酒瓶并检查按键、十秒时长、原生计分板和返厅清理。探针固定原版候选顺序和抽签种子，预摆角色后调用游戏交互。不覆盖真人走位、公网延迟和自然抽签概率。
 
-Stock doors must give no credit after eight seconds. The probe exercises two three-second locks per round, then checks the final stock bottle prompt, duration, scoreboard and lobby cleanup. Candidate order, seed and actor positions are staged. It does not test human navigation, WAN latency or natural odds.
+Stock doors must give no credit after eight seconds. During each lock, the rat tries the bell or bottle. Both peers check the deadline, frozen progress and unlock. The probe then checks the final stock bottle prompt, duration, scoreboard and lobby cleanup. Candidate order, seed and actor positions are staged. It does not test human navigation, WAN latency or natural odds.
 
 ## 回头点灯 / Relight
 
 用 `-Scenario Relight -Run` 单独跑两局，先由客机当鼠，再由房主当鼠。每局房主只在大厅内存里选中「回头点灯」（`GoalRelight`，任务 1008，掩码 128），不启用扩展优先。旧实验键 `GoalCandles` 仍不绑定。测试固定抽签种子，保留推瓶、敲铃和备用电脑，第三项由正式抽签替换为回头点灯。
 
-1. 推瓶前长桌不可用。推瓶揭晓后，三秒锁内从原版交互行和延迟请求两处复查火焰没有变化。
+1. 推瓶前长桌不可用。推瓶揭晓长桌后，在锁定期间通过原版交互和延迟请求复查火焰没有变化。
 2. 解锁后空手吹灭同张长桌的两支真烛。只在第二支灭时向厨师报告该烛位置。空手重亮、重复操作不改进度。
 3. 瞄准场景里的原版打火机，拾取后两端确认同一物件、持有人和所有权。按吹灭的逆序点回同两支。两局互换起手的烛。原版吹烛计数、其他桌烛和五支法阵烛均须保持原样。本场只检查法阵烛没有被误改，不触发幽灵复活。
 4. 点回第二支时只扣一星，长桌任务占第二次计分。客机须依次收到 `TaskProgress` 的 0、16、32、48、64，最低字节高四位对应 0～4，低四位双炉进度为 0。锁内试敲铃，解锁后才用铃完成第三星，再查原生计分板和换局清理。

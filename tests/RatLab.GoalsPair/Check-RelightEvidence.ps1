@@ -24,7 +24,7 @@ function Test-RelightRecords {
         $b = $devices[5 - $round]
         $lighter = $devices[5]
         if (@($rows -cmatch '^POOL ').Count -ne 1) { throw 'Unexpected relight selection.' }
-        $null = Get-ExpandedRecord '^POOL step=1 enabled=128 lock=3 priority=0 retired=0$'
+        $null = Get-ExpandedRecord '^POOL step=1 enabled=128 lock=30 priority=0 retired=0$'
         if ($role -eq 'host') {
             $null = Get-ExpandedRecord '^RELIGHT-DRAW stock=7,12,5,3 count=[1-9]\d* seed=[1-9]\d* pool=128$'
             $null = Get-ExpandedRecord '^OK relight replaces the third stock goal only$'
@@ -69,9 +69,9 @@ function Test-RelightRecords {
             if ($pages[$i].Contains('---MISSING---') -or $todo.Contains('???') -or
                 ($i -eq 0 -and (!$card.Contains('???') -or $pages[$i].Contains('蜡烛'))) -or
                 ($i -gt 0 -and (!$card.Contains('~<i>') -or !$todo.Contains('<size=70%>'))) -or
-                ($i -in 1,2 -and (!$card.Contains("回头点灯 · 空手吹灭长桌上两支蜡烛 $n/2，再拿打火机点回这两支") -or
+                ($i -in 1,2 -and (!$card.Contains("回头点灯 · 空手吹灭长桌两支蜡烛 $n/2，再用打火机点回") -or
                     !$todo.Contains("空手吹灭长桌蜡烛 $n/2"))) -or
-                ($i -ge 3 -and (!$card.Contains("回头点灯 · 拿打火机点回长桌上刚吹灭的两支蜡烛 $n/2") -or
+                ($i -ge 3 -and (!$card.Contains("回头点灯 · 用打火机点回长桌两支蜡烛 $n/2") -or
                     !$todo.Contains("拿打火机点回长桌蜡烛 $n/2")))) { throw "Wrong relight text $step." }
             Compare-ExpandedRecord "relight-page-$step" $pages[$i]
         }
@@ -82,9 +82,7 @@ function Test-RelightRecords {
             if ($row -cnotmatch "^RELIGHT-LOCK n=$n until=(?<stamp>[1-9]\d*) packed=$code points=$n stars=$(3-$n)$") {
                 throw "Invalid relight lock $n."
             }
-            $next = [BitConverter]::Int64BitsToDouble([long]$Matches.stamp)
-            if (![double]::IsFinite($next) -or $next -le $deadline) { throw 'Invalid relight deadline.' }
-            $deadline = $next
+            $deadline = Get-GoalDeadline $Matches.stamp $deadline
             Compare-ExpandedRecord "relight-lock-$n" $row
             $null = Get-ExpandedRecord "^OK relight lock follows native credit $n$"
             $null = Get-ExpandedRecord "^OK locked relight and score unchanged $n$"
@@ -106,7 +104,10 @@ function Test-RelightRecords {
         if ($chef) {
             if (@($rows -cmatch '^(RELIGHT-HINT |AIM station=)').Count) { throw 'Rat-only relight prompt on chef.' }
         } else {
-            $null = Get-ExpandedRecord "^RELIGHT-HINT id=$a text=任务暂停 [123] 秒$"
+            # The first hint follows lock receipt, positioning and the wait for the interaction row.
+            if ((Get-ExpandedRecord '^RELIGHT-HINT ') -cnotmatch "^RELIGHT-HINT id=$a text=任务暂停 2[4-7] 秒$") {
+                throw 'Wrong relight lock hint.'
+            }
             $null = Get-ExpandedRecord '^OK physical lighter selection$'
             $null = Get-ExpandedRecord '^AIM station=PickUpInteractable eye=.+ key=.+ label=.+$'
             $null = Get-ExpandedRecord '^AIM station=PushableBottle eye=.+ key=Hold .+ label=.+$'
