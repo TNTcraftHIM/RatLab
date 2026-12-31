@@ -676,12 +676,5 @@ internal static class NativeUnfinishedDiner
             if (_driver == this)
                 Reset();
         }
-
-        // 贴花投影器还开着就关游戏，这个版本的游戏会在退出的最后一步崩。关之前先收掉。
-        private void OnApplicationQuit()
-        {
-            if (_driver == this)
-                Reset();
-        }
     }
 }

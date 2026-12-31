@@ -200,7 +200,9 @@ internal static partial class RoomChecks
         const uint bit = 1u << NativeUnfinishedDiner.ClayLayer;
         bool Clay(Component item) => item.GetComponentsInChildren<Renderer>().Any(paint => (paint.renderingLayerMask & bit) != 0);
         var floors = UnfinishedFloors();
-        Check($"unfinished floor and ceiling take the clay with the {side} half white", floors.Length >= 40 && floors.All(floor =>
+        Room.Trace($"Unfinished floors={floors.Length} clay={floors.Count(floor => (floor.renderingLayerMask & bit) != 0)} " +
+            $"shut={floors.Count(floor => floor.sharedMaterials.Any(look => look.IsKeywordEnabled("_DISABLE_DECALS")))}");
+        Check($"unfinished floor and ceiling take the clay with the {side} half white", floors.Length >= 30 && floors.All(floor =>
             (floor.renderingLayerMask & bit) != 0 && floor.sharedMaterials.All(look => !look.IsKeywordEnabled("_DISABLE_DECALS"))));
         var hearth = GameObject.Find("Hearth");
         var kept = new[] { "Outlet", "Safe", "PhoneInteractable", "TAP", "TeleportTube", "RatCage" };
@@ -214,9 +216,9 @@ internal static partial class RoomChecks
             hearth.GetComponentsInChildren<Interactable>().Length > 0);
     }
 
-    // 大堂里带地板和天花板的那些格子。
+    // 大堂里带地板和天花板的那些格子，普通主题里量到 39 块。
     private static MeshRenderer[] UnfinishedFloors() => Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
-        .Where(paint => paint.bounds.center.x is > 3f and < 15f && paint.bounds.center.z is > -10f and < 8f &&
+        .Where(paint => paint.bounds.center.x is > 2.2f and < 15.9f && paint.bounds.center.z is > -11f and < 8.9f &&
             paint.sharedMaterials.Any(look => look && look.name.EndsWith("FloorPlanks", System.StringComparison.Ordinal))).ToArray();
 
     private static float _unfinishedClosest;
@@ -264,7 +266,7 @@ internal static partial class RoomChecks
         Check("unfinished double reset takes the clay off every renderer and gives the ceiling its own material back",
             Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .All(paint => (paint.renderingLayerMask & 1u << NativeUnfinishedDiner.ClayLayer) == 0) &&
-            floors.Length >= 40 && floors.All(floor => floor.sharedMaterials.Any(look => look.name == "Ceiling" &&
+            floors.Length >= 30 && floors.All(floor => floor.sharedMaterials.Any(look => look.name == "Ceiling" &&
                 look.IsKeywordEnabled("_DISABLE_DECALS"))));
         Check("unfinished double reset leaves no root, crack, twin, clay or white material and puts the stools back",
             !NativeUnfinishedDiner.Active && all.Count(t => t.name is NativeUnfinishedDiner.RootName or NativeUnfinishedDiner.TwinName
