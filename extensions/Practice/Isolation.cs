@@ -3,6 +3,7 @@ using System.Linq;
 using BepInEx;
 using HarmonyLib;
 using Netcode.Transports.Facepunch;
+using RatLab.Rooms;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -81,9 +82,9 @@ internal static class Isolation
             output = FMOD.OUTPUTTYPE.NOSOUND;
     }
 
-    // 静音时原版仍会为鼠脚步查询声音网格，练习场地可能超出网格范围。
+    // 静音时原版仍会为鼠脚步查询声音网格，练习场地可能超出网格范围。洪灾跳板厅在网格内，水花又跟着脚步出，照常放行。
     [HarmonyPrefix, HarmonyPatch(typeof(RatController), nameof(RatController.PlayFootstepSound))]
-    private static bool PlayRatFootstep() => !Room.Silent;
+    private static bool PlayRatFootstep() => !Room.Silent || NativeReorder.WithFloodedBistro;
 
     [HarmonyPrefix, HarmonyPatch(typeof(SettingsScreen), nameof(SettingsScreen.SaveSettings))]
     private static bool SkipSaving() => false;

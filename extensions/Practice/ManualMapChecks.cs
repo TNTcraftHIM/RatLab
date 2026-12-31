@@ -19,7 +19,7 @@ internal static partial class RoomChecks
         if (layout == 0)
         {
             Check("restaurant variants release their roots and restore the window table",
-                variants.Length == 0 && !ink && table && Near(table.transform.position, new Vector3(7.805f, 1.13f, 7.4f)));
+                variants.Length == 0 && NativeMirrorFigures.Count == 0 && !ink && table && Near(table.transform.position, new Vector3(7.805f, 1.13f, 7.4f)));
             return;
         }
 
