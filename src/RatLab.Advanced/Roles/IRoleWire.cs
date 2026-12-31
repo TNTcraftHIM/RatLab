@@ -50,7 +50,8 @@ internal interface IRoleWire
     void Signal(ulong to, ulong role, ulong owner, byte code, byte[] data);
     void Say(ulong to, ulong role, string key);
 
-    // 房主发给全员。数值每局只发一次，排在每人的首份状态帧之后、所有通知之前。
+    // 房主发给全员，包括自己。数值每局只发一次，排在每人的首份状态帧之后、所有通知之前。
+    void SignalAll(ulong role, ulong owner, byte code, byte[] data);
     void Numbers(IReadOnlyList<RoleValues> roles);
     void Away(ulong body, bool away);
 }

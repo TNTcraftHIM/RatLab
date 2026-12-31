@@ -63,7 +63,7 @@ public enum Location { None, StorageRoom }
 public sealed class Cage : TestObject { public NetworkVariable<Location> LocationVar { get; } = new(); }
 public partial class PlayerController : TestObject
 {
-    public ulong OwnerClientId => 0;
+    public ulong OwnerClientId { get; set; }
     public NetworkManager NetworkManager => NetworkManager.Singleton;
     public bool IsSpawned => true;
 }

@@ -76,7 +76,10 @@ public sealed partial class RatController
     public Unity.Netcode.NetworkVariable<RatState> RatStateVar { get; } = new();
 }
 
-public sealed class ChefController : PlayerController { }
+public sealed class ChefController : PlayerController
+{
+    public Unity.Netcode.NetworkVariable<bool> IsBotVar { get; } = new();
+}
 public sealed class GhostController : PlayerController { }
 
 namespace RatLab.API
@@ -87,5 +90,33 @@ namespace RatLab.API
         internal static readonly Dictionary<PlayerController, Situation> Situations = new();
         public static Situation SituationOf(PlayerController player) =>
             player && Situations.TryGetValue(player, out var situation) ? situation : Situation.None;
+
+        internal static readonly List<(PlayerController Player, object Owner)> Occupied = new();
+        internal static IDisposable Occupy(PlayerController player, object owner)
+        {
+            Occupied.Add((player, owner));
+            return new Handle(player, owner);
+        }
+
+        private sealed class Handle : IDisposable
+        {
+            private readonly (PlayerController, object) _item;
+            internal Handle(PlayerController player, object owner) => _item = (player, owner);
+            public void Dispose() => Occupied.Remove(_item);
+        }
+    }
+}
+
+namespace RatLab.Advanced
+{
+    // 准星查询要用镜头和物理，这里只记下 View 传来的参数。
+    internal static class RoleAim
+    {
+        internal static (float Degrees, float Metres) Asked;
+        internal static PlayerController Nearest(PlayerController me, float degrees, float metres, Func<PlayerController, bool> fits)
+        {
+            Asked = (degrees, metres);
+            return fits(me) ? me : null;
+        }
     }
 }

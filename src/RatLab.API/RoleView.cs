@@ -89,12 +89,12 @@ public abstract class RoleView
     // 受保护的方法只有派生类能调，运行底子从下面这几个进来。
     internal void Connect(IRoleSeat seat) => _seat = seat;
     internal void Disconnect() => _seat = null;
-    internal void Start() => OnStart();
-    internal void Receive(in RoleSignal signal) => OnReceive(signal);
-    internal void Tick() => OnTick();
-    internal void End() => OnEnd();
-    internal NetworkObject FindTarget() => Target();
-    internal string FindBlocked() => Blocked();
-    internal string FindHint() => Hint();
-    internal string FindStatus() => Status();
+    internal void RunStart() => OnStart();
+    internal void RunReceive(in RoleSignal signal) => OnReceive(signal);
+    internal void RunTick() => OnTick();
+    internal void RunEnd() => OnEnd();
+    internal NetworkObject AskTarget() => Target();
+    internal string AskBlocked() => Blocked();
+    internal string AskHint() => Hint();
+    internal string AskStatus() => Status();
 }

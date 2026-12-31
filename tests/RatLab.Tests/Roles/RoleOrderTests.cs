@@ -1,0 +1,605 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RatLab.Advanced;
+using RatLab.API;
+using Xunit;
+
+namespace RatLab.Tests;
+
+// 测试名里的编号对应 docs/role-api.md「先后顺序」的八条。
+[Collection("Roles")]
+public sealed class RoleOrderTests : IDisposable
+{
+    private static readonly RoleNumber Cooldown = new("cooldown", initial: 45, min: 15, max: 120, step: 5);
+    private static readonly RoleNumber Duration = new("duration", initial: 60, min: 10, max: 100, scale: 10);
+    private static readonly RoleNumber Block = new("block", initial: 2, min: 1, max: 5);
+    private readonly List<RoleTable> _tables = new();
+    private readonly List<TableLogic> _logics = new();
+    private readonly List<TableView> _views = new();
+    private RoleTable _table;
+    private TableLogic Logic => _logics[^1];
+
+    public void Dispose() => _tables.ForEach(table => table.Dispose());
+
+    // 6 秒的持续技，45 秒冷却。change 改登记表，setup 在 OnStart 之前改这一份规则。
+    private RoleTable Seat(Action<RoleInfo> change = null, Action<TableLogic> setup = null, Action<TableView> view = null,
+        float chefCooldown = 0)
+    {
+        RoleTable table = null;
+        var info = new RoleInfo("pepper", RoleRegistrationTests.Words)
+        {
+            Cooldown = Cooldown,
+            Duration = Duration,
+            Numbers = new[] { Block },
+            Logic = () =>
+            {
+                var logic = new TableLogic(table.Log);
+                setup?.Invoke(logic);
+                _logics.Add(logic);
+                return logic;
+            },
+            View = () =>
+            {
+                var made = new TableView(table.Log);
+                view?.Invoke(made);
+                _views.Add(made);
+                return made;
+            },
+            Received = signal => table.Log.Add($"heard {signal.Code} from {signal.OwnerId}")
+        };
+        change?.Invoke(info);
+        table = _table = new RoleTable(info, chefCooldown);
+        _tables.Add(table);
+        return table;
+    }
+
+    [Fact]
+    public void Rule1StateAndNumbersArriveBeforeOnStartSoItsSignalsAreHeard()
+    {
+        var table = Seat(setup: logic => logic.Start = self =>
+        {
+            self.SignalAll(3);
+            self.Say("pepper.use");
+        });
+        table.Begin();
+        Assert.Equal("view start | start | heard 3 from 7 | view 3 | heard 3 from 7 | " +
+            "7 say Press G to stop the nearest chef from grabbing for 2s.", table.Story());
+        Assert.Empty(table.Errors);
+    }
+
+    [Fact]
+    public void Rule2TheViewWaitsForBothTheFirstStateAndTheNumbersInEitherOrder()
+    {
+        var table = Seat(view: view => view.Start = self => view.Log.Add($"block {self.Number(Block)}"));
+        var numbers = new[] { new RoleValues(table.Sheet.Role.Key, new[] { 45, 60, 4 }) };
+        Role Find(ulong key) => key == table.Sheet.Role.Key ? table.Sheet.Role : null;
+
+        table.Frame();
+        Assert.Null(table.Mine.Sheet);
+        table.Mine.Numbers(numbers, Find);
+        Assert.Equal("view start | block 4", table.Story());
+
+        table.Log.Clear();
+        table.Stages[RoleTable.Watcher].Numbers(numbers, Find);
+        Assert.Empty(table.Log);
+        table.Stages[RoleTable.Watcher].Observe(table.Sheet.Role, 0, 0);
+        Assert.Equal("view start | block 4", table.Story());
+        // 后面的状态帧不重建画面。
+        table.Frame();
+        Assert.Equal(2, _views.Count);
+    }
+
+    [Fact]
+    public void Rule3OnTickRunsEveryFrameWhetherOrNotTheSkillIsActive()
+    {
+        var table = Seat();
+        table.Begin();
+        table.Log.Clear();
+        table.Tick(.1);
+        table.Press();
+        table.Tick(.1);
+        table.Run.End();
+        table.Tick(.1);
+        Assert.Equal(new[] { "tick", "use", "tick", "stop 5.9", "end" }, table.Log);
+
+        var passive = Seat(info =>
+        {
+            info.Passive = true;
+            info.Cooldown = info.Duration = null;
+        });
+        passive.Begin();
+        passive.Tick(.1);
+        Assert.False(passive.Press());
+        passive.Run.End();
+        Assert.Equal(new[] { "view start", "start", "tick", "end" }, passive.Log);
+        Assert.False(Logic.Active);
+    }
+
+    [Fact]
+    public void Rule4CooldownStartsWhenTheSkillIsUsedAndOnStopCanRestartIt()
+    {
+        var table = Seat();
+        table.Begin();
+        Assert.True(table.Press());
+        Assert.Equal(45, table.Clock.Wait);
+        table.Tick(6);
+        Assert.Equal(39, table.Clock.Wait);
+        Assert.False(table.Press());
+        table.Tick(39);
+        Assert.True(table.Press());
+
+        var fromStop = Seat(setup: logic => logic.Stopped = self => self.Wait = self.Cooldown);
+        fromStop.Begin();
+        fromStop.Press();
+        fromStop.Tick(6);
+        Assert.Equal(45, fromStop.Clock.Wait);
+    }
+
+    [Fact]
+    public void Rule4AFailedUseCostsNothing()
+    {
+        var table = Seat(setup: logic => logic.Use = self =>
+        {
+            self.Left = 3;
+            self.Wait = 3;
+            return false;
+        });
+        table.Begin();
+        Assert.False(table.Press());
+        Assert.Equal(0, table.Clock.Wait);
+        Assert.False(table.Clock.Active);
+        Assert.True(table.Clock.Ready(0));
+    }
+
+    [Theory]
+    [InlineData(null, null, 6, 45)]
+    [InlineData(2f, null, 2, 45)]
+    [InlineData(null, 10f, 6, 10)]
+    [InlineData(0f, 0f, 0, 0)]
+    [InlineData(float.PositiveInfinity, null, float.PositiveInfinity, 45)]
+    public void Rule5DefaultsFillOnlyWhatTheAuthorLeftAlone(float? left, float? wait, float expectedLeft, float expectedWait)
+    {
+        var table = Seat(setup: logic => logic.Use = self =>
+        {
+            if (left is float seconds)
+                self.Left = seconds;
+            if (wait is float cooldown)
+                self.Wait = cooldown;
+            return true;
+        });
+        table.Begin();
+        Assert.True(table.Press());
+        Assert.Equal((expectedLeft, expectedWait), (table.Clock.Left, table.Clock.Wait));
+        Assert.Equal(expectedLeft > 0, table.Clock.Active);
+    }
+
+    [Fact]
+    public void Rule5LeftAloneMakesAnInstantSkillLast()
+    {
+        var table = Seat(info => info.Duration = null, logic => logic.Use = self =>
+        {
+            self.Left = 2;
+            return true;
+        });
+        table.Begin();
+        table.Press();
+        Assert.True(Logic.Active);
+        table.Tick(2);
+        Assert.Equal("view start | start | use | stop 0", table.Story());
+    }
+
+    [Fact]
+    public void Rule6OnStopRunsOnceAndTellsTimeoutFromAnEarlyStop()
+    {
+        var table = Seat(info => info.Cooldown = null, logic => logic.Again = self =>
+        {
+            self.Stop();
+            self.Stop();
+            logic.Log.Add($"after {self.Left} {self.Active}");
+        });
+        table.Begin();
+        table.Press();
+        table.Tick(2);
+        table.Press();
+        table.Press();
+        table.Tick(7);
+        table.Tick(7);
+        Assert.Equal("view start | start | use | again | stop 4 | after 0 False | use | stop 0", table.Story());
+
+        // 没生效过的不调。
+        var instant = Seat(info => info.Duration = null);
+        instant.Begin();
+        instant.Press();
+        instant.Run.End();
+        Assert.Equal("view start | start | use | end", instant.Story());
+    }
+
+    [Fact]
+    public void Rule6StoppingAgainInsideOnStopDoesNothingAndLeftStaysZeroAfterwards()
+    {
+        var table = Seat(setup: logic => logic.Stopped = self =>
+        {
+            self.Stop();
+            self.Left = 9;
+        });
+        table.Begin();
+        table.Press();
+        table.Tick(1, Situation.Caged);
+        Assert.Equal("view start | start | use | stop 5", table.Story());
+        Assert.Equal(0, table.Clock.Left);
+        Assert.False(table.Clock.Active);
+    }
+
+    [Fact]
+    public void Rule7PressingWhileActiveGoesToOnAgainWithoutCheckingTheSituationTable()
+    {
+        var table = Seat();
+        table.Begin();
+        table.Press();
+        table.Press(Situation.Busy | Situation.Tunnel, presses: 3);
+        Assert.Equal("view start | start | use | again", table.Story());
+        Assert.Equal(3, Logic.Last.Presses);
+        Assert.True(table.Clock.Active);
+    }
+
+    [Fact]
+    public void Rule8EndingStopsAnActiveSkillFirstAndHappensOnce()
+    {
+        var table = Seat();
+        var friend = new RatController();
+        table.Begin();
+        Logic.Occupy(friend);
+        Logic.Occupy(friend);
+        table.Press();
+        table.Run.End();
+        table.Run.End();
+        Assert.Equal("view start | start | use | stop 6 | end", table.Story());
+        Assert.Empty(Round.Occupied);
+        Assert.Null(Logic.Player);
+        Assert.False(Logic.Active);
+        Assert.Throws<InvalidOperationException>(() => Logic.SignalAll(1));
+    }
+
+    [Theory]
+    [InlineData("start", "start | end")]
+    [InlineData("use", "start | use | end")]
+    [InlineData("again", "start | use | again | stop 6 | end")]
+    [InlineData("tick", "start | use | stop 6 | end")]
+    [InlineData("stop", "start | use | stop 6 | end")]
+    [InlineData("receive", "start | use | receive 1 | stop 6 | end")]
+    public void Rule8AnExceptionEndsOnlyThisPlayersRole(string where, string story)
+    {
+        void Fail(TableLogic _) => throw new InvalidCastException(where);
+        var table = Seat(info => info.View = null, logic =>
+        {
+            if (where == "start")
+                logic.Start = Fail;
+            if (where == "use")
+                logic.Use = _ => throw new InvalidCastException(where);
+            if (where == "again")
+                logic.Again = Fail;
+            if (where == "tick")
+                logic.Tick = self => { if (self.Active) Fail(self); };
+            if (where == "stop")
+                logic.Stopped = Fail;
+            if (where == "receive")
+                logic.Received = (self, _) => Fail(self);
+        });
+        table.Begin();
+        table.Press();
+        if (where == "again")
+            table.Press();
+        if (where == "receive")
+            table.Run.Receive(1, Array.Empty<byte>());
+        if (where == "stop")
+            table.Run.End();
+        table.Tick();
+        // 出过错就不再调作者的代码。
+        table.Press();
+        table.Tick();
+        Assert.True(table.Run.Ended);
+        Assert.Equal(story, table.Story());
+        var error = Assert.Single(table.Errors);
+        Assert.Contains("example.pepperrat.pepper", error.Message);
+        Assert.IsType<InvalidCastException>(error.InnerException);
+    }
+
+    [Fact]
+    public void AMatchThatEndsInsideOnUseLeavesNothingActive()
+    {
+        var table = Seat(setup: logic => logic.Use = _ =>
+        {
+            _table.Run.End();
+            return true;
+        });
+        table.Begin();
+        table.Press();
+        table.Tick(1);
+        Assert.Equal("view start | start | use | end", table.Story());
+        Assert.False(table.Clock.Active);
+        Assert.Equal(0, table.Clock.Wait);
+    }
+
+    [Theory]
+    [InlineData(Situation.Held, true)]
+    [InlineData(Situation.Caged, true)]
+    [InlineData(Situation.Trapped, false)]
+    [InlineData(Situation.Covered, false)]
+    [InlineData(Situation.Busy, false)]
+    [InlineData(Situation.Carrying, false)]
+    [InlineData(Situation.Away, false)]    // 自己拉走的不算，被别人拉走由 taken 说明
+    public void OnlyBeingHeldOrCagedStopsAnActiveSkillUnlessTheRoleAllowsIt(Situation now, bool stops)
+    {
+        var table = Seat();
+        table.Begin();
+        table.Press();
+        Assert.Equal(stops, table.Tick(1, now));
+
+        var allowed = Seat(info => info.AllowWhile = Situation.Held | Situation.Caged);
+        allowed.Begin();
+        allowed.Press();
+        Assert.False(allowed.Tick(1, now));
+        Assert.True(allowed.Tick(0, now, taken: true));
+    }
+
+    [Fact]
+    public void AReviveKeepsTheRoleAndOnlySwapsTheBody()
+    {
+        var table = Seat();
+        table.Begin();
+        table.Press();
+        table.Tick(1, taken: true, dead: true);
+        var revived = new RatController { OwnerClientId = RoleTable.Owner };
+        table.Current = revived;
+        table.Tick(1);
+        Assert.Equal("view start | start | use | stop 5", table.Story());
+        Assert.Same(revived, Logic.Rat);
+        revived.RatStateVar.Value = RatController.RatState.Dead;
+        Assert.Null(Logic.Rat);
+        table.Current = null;
+        Assert.Null(Logic.Player);
+    }
+
+    [Fact]
+    public void AGhostSkillWorksOnceAndOnlyAfterTheFirstDeath()
+    {
+        var table = Seat(info =>
+        {
+            info.AllowWhile = Situation.Ghost;
+            info.Cooldown = info.Duration = null;
+        });
+        table.Begin();
+        table.Tick(dead: true);
+        Assert.True(table.Press(Situation.Ghost));
+        Assert.False(table.Press(Situation.Ghost));
+        table.Tick();
+        Assert.True(table.Press());
+
+        // 首次死亡没用掉，第二次死亡也不能再用。
+        var second = Seat(info =>
+        {
+            info.AllowWhile = Situation.Ghost;
+            info.Cooldown = info.Duration = null;
+        });
+        second.Begin();
+        second.Tick(dead: true);
+        second.Tick();
+        second.Tick(dead: true);
+        Assert.False(second.Press(Situation.Ghost));
+    }
+
+    [Fact]
+    public void APressMadeDuringTheCooldownIsRefusedEvenIfItArrivesAfterwards()
+    {
+        var table = Seat(info => info.Duration = null);
+        table.Begin();
+        table.Press();
+        table.Now = 45.05;
+        Assert.False(table.Press(at: 44.9));
+        Assert.True(table.Press(at: 45.01));
+    }
+
+    [Fact]
+    public void OwnCooldownIsAlwaysAskedAndNeverStartsByItself()
+    {
+        var table = Seat(info =>
+        {
+            info.OwnCooldown = true;
+            info.Duration = null;
+        }, logic => logic.Use = self =>
+        {
+            logic.Log.Add($"wait {self.Wait}");
+            if (self.Wait > 0)
+                return false;
+            self.Wait = self.Cooldown;
+            return true;
+        });
+        table.Begin();
+        Assert.True(table.Press());
+        Assert.Equal(45, table.Clock.Wait);
+        Assert.False(table.Press());
+        Assert.Equal("view start | start | use | wait 0 | use | wait 45", table.Story());
+    }
+
+    [Fact]
+    public void AChefWithoutACooldownUsesTheSharedOne()
+    {
+        var table = Seat(info =>
+        {
+            info.Side = RoleSide.Chef;
+            info.Cooldown = info.Duration = null;
+        }, chefCooldown: 55);
+        table.Begin();
+        Assert.Equal(55, Logic.Cooldown);
+        Assert.True(table.Press());
+        Assert.Equal(55, table.Clock.Wait);
+        Logic.Wait -= 5;
+        Assert.Equal(50, table.Clock.Wait);
+        Logic.Wait -= 500;
+        Assert.Equal(0, table.Clock.Wait);
+    }
+
+    [Fact]
+    public void AReserveReplacesCooldownAndDuration()
+    {
+        // 装满 6 秒，至少剩 1.5 秒才能开，每次至少扣 1.5 秒，停 5 秒后每 2 秒回 1 秒。
+        var table = Seat(info =>
+        {
+            info.Cooldown = info.Duration = null;
+            info.Reserve = new RoleReserve(new("seconds", 6, 2, 10), 1.5f, 1.5f, new("rest", 5, 0, 20), new("refill", 2, 1, 9));
+        });
+        table.Begin();
+        Assert.Equal(6, table.Clock.Energy);
+        table.Press();
+        table.Tick(1);
+        Logic.Stop();
+        Assert.Equal("view start | start | use | stop 5", table.Story());
+        Assert.Equal((4.5f, 0f, 5f), (table.Clock.Energy, table.Clock.Wait, table.Clock.Rest));
+        table.Press();
+        table.Tick(4.5);
+        Assert.Equal(0, table.Clock.Energy);
+        // 5 秒后开始回，回到 1.5 秒要再等 3 秒。
+        Assert.Equal(8, table.Clock.Wait);
+        Assert.False(table.Press());
+        table.Tick(8);
+        Assert.True(table.Press());
+        Assert.Throws<InvalidOperationException>(() => Logic.Wait = 1);
+        Assert.Throws<InvalidOperationException>(() => Logic.Left = 1);
+    }
+
+    [Fact]
+    public void ACooldownSurvivesBeingSwappedAwayAndBack()
+    {
+        var table = Seat();
+        table.Begin();
+        table.Press();
+        table.Run.End();
+        table.Now += 15;
+        var again = new RoleRun(RoleTable.Owner, table.Sheet, table.Clock, table, () => table.Current);
+        again.Start();
+        Assert.Equal(2, _logics.Count);
+        Assert.Equal(30, Logic.Wait);
+        Assert.False(again.Press(default, table.Now, Situation.None));
+    }
+
+    [Fact]
+    public void SignalsReachTheRightComputersWithTheirData()
+    {
+        var chef = new ChefController { OwnerClientId = RoleTable.Watcher };
+        var table = Seat(view: view => view.Received = (self, signal) =>
+            view.Log.Add(signal.Code == 4 ? $"{signal.Read<(int, float)>()}" : ""));
+        table.Begin();
+        table.Log.Clear();
+        Logic.SignalSelfWith(4, (3, 1.5f));
+        Logic.SignalTo(chef, 5);
+        chef.IsBotVar.Value = true;
+        Logic.SignalTo(chef, 6);
+        Assert.Equal("heard 4 from 7 | view 4 | (3, 1.5) | heard 5 from 7", table.Story());
+        Assert.Throws<ArgumentException>(() => Logic.SignalSelfWith(4, default(TooBig)));
+
+        table.Log.Clear();
+        _views[^1].Send(9);
+        Assert.Equal("receive 9", table.Story());
+    }
+
+    // 257 字节，比上限多一个。
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Size = RoleData.MaxBytes + 1)]
+    private struct TooBig { }
+
+    [Fact]
+    public void ReadingASignalAsTheWrongTypeFailsOnlyThatView()
+    {
+        var table = Seat(view: view => view.Received = (_, signal) => signal.Read<double>());
+        table.Begin();
+        Logic.SignalSelfWith(4, 3);
+        Logic.SignalSelf(5);
+        table.Mine.Tick();
+        Assert.Equal("view start | start | heard 4 from 7 | view 4 | view end", table.Story());
+        Assert.False(table.Run.Ended);
+        Assert.NotNull(table.Mine.Sheet);
+        Assert.Contains("carries 4 bytes", Assert.Single(table.Errors).InnerException.Message);
+
+        // 本局不再重试，下一局重新来。
+        table.Mine.Observe(null, 0, 0);
+        table.Frame();
+        Assert.Single(_views);
+        table.Mine.End();
+        table.Mine.Numbers(new[] { table.Sheet.Pack() }, _ => table.Sheet.Role);
+        table.Frame();
+        Assert.Equal(2, _views.Count);
+    }
+
+    [Fact]
+    public void ChangingRolesEndsTheOldViewAndClearsItsBoost()
+    {
+        var table = Seat(view: view => view.Tick = self => self.Boost = .35f);
+        table.Begin();
+        table.Mine.Tick();
+        Assert.Equal((.35f, "pepper.nobody", null, "3/5"),
+            (table.Mine.Boost, table.Mine.BlockedBy, table.Mine.Hint, table.Mine.Status));
+        table.Mine.Observe(null, 0, 0);
+        Assert.Equal("view start | start | view end", table.Story());
+        Assert.Equal(0, table.Mine.Boost);
+        Assert.Null(table.Mine.Status);
+        Assert.Null(_views[0].Player);
+    }
+
+    [Fact]
+    public void TheViewReadsTheSameTimersAsTheHost()
+    {
+        var table = Seat();
+        table.Begin();
+        table.Press();
+        table.Frame();
+        table.Now += 2;
+        Assert.Equal((true, 4f, 43f), (_views[0].Active, _views[0].Left, _views[0].Wait));
+        table.Now += 4;
+        Assert.False(_views[0].Active);
+        Assert.Same(table.Body, _views[0].Nearest(3, 5, _ => true));
+        Assert.Equal((3f, 5f), RoleAim.Asked);
+    }
+
+    [Fact]
+    public void AnUnknownRoleIsTreatedAsNoRole()
+    {
+        var table = Seat();
+        table.Mine.Numbers(new[] { new RoleValues(123, new[] { 1 }) }, _ => null);
+        table.Mine.Signal(123, 8, 1, Array.Empty<byte>(), RoleTable.Owner);
+        table.Mine.Say(123, "pepper");
+        table.Mine.Observe(null, 0, 0);
+        Assert.Null(table.Mine.Sheet);
+        Assert.Empty(table.Log);
+    }
+
+    [Theory]
+    [InlineData(RoleSide.Rats, Situation.None, Situation.None,
+        Situation.Held | Situation.Caged | Situation.Trapped | Situation.Ghost | Situation.Busy | Situation.Away)]
+    [InlineData(RoleSide.Chef, Situation.None, Situation.None, Situation.Carrying | Situation.Away)]
+    [InlineData(RoleSide.Rats, Situation.Held | Situation.Away, Situation.Covered,
+        Situation.Caged | Situation.Trapped | Situation.Ghost | Situation.Busy | Situation.Covered | Situation.Away)]
+    [InlineData(RoleSide.Chef, Situation.Carrying, Situation.Airborne, Situation.Airborne | Situation.Away)]
+    public void TheSituationTableStartsFromTheDefaultsOfEachSide(RoleSide side, Situation allow, Situation block, Situation expected)
+    {
+        foreach (Situation one in Enum.GetValues<Situation>())
+        {
+            var table = Seat(info => (info.Side, info.AllowWhile, info.BlockWhile) = (side, allow, block));
+            table.Begin();
+            Assert.Equal(expected, RoleGate.Blocks(table.Sheet.Role));
+            // 没死过的幽灵是离体，放开了也不能再放一次。
+            Assert.Equal((expected & one) == 0 && one != Situation.Ghost, table.Press(one));
+        }
+    }
+
+    [Fact]
+    public void WordsUseNumbersByNameAndUnknownNamesStayVisible()
+    {
+        var table = Seat();
+        Assert.Equal("G 45 6 2 {blok} {0}", table.Sheet.Fill("{key} {cooldown} {duration} {block} {blok} {0}", "G"));
+        Assert.Throws<ArgumentException>(() => table.Sheet.Of(new RoleNumber("block", 2, 1, 5)));
+        table.Begin();
+        table.Run.Receive(0, Array.Empty<byte>());
+        Assert.Throws<ArgumentException>(() => Logic.Say("pepper.typo"));
+        Assert.Throws<ArgumentException>(() => Logic.Left = float.NaN);
+    }
+}
