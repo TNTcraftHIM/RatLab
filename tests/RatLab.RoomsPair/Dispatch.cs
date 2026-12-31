@@ -20,6 +20,7 @@ public sealed partial class TrioProbe
         Require((int)Rooms("NativeAnnex", "Room") == 0 && (int)Rooms("NativeAnnex", "Spot") == (moved ? -1 : 0) &&
             Rooms("NativeAnnex", "_supply") == null && !GameObject.Find(HatchName) &&
             ReferenceEquals(Rooms("NativeAnnex", "_root"), room) && ReferenceEquals(Rooms("NativeDoorways", "_trim"), trim) &&
+            map.GetComponentsInChildren<Transform>(true).Count(t => t.name == "RatLab · Floor plan") == (moved ? 1 : 0) &&
             (moved ? room && room.activeInHierarchy && trim && trim.activeInHierarchy && ink && ink.gameObject.activeInHierarchy :
                 !room && !trim && !ink) && (paper.name == "RatLab · Floor plan") == moved,
             "dispatch shell, doors and map follow the selected layout");
@@ -70,7 +71,7 @@ public sealed partial class TrioProbe
                 Physics.OverlapCapsule(new(-10.18f, y, -11.60f), new(-7.55f, y, -11.60f), radius,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(c => c.transform.IsChildOf(north));
             Require(!Solid(.115f, .10f) && Solid(.415f, .40f), "dispatch shelf admits a mouse but blocks a chef");
-            vertices = CheckDispatchMap(quad, paper, ink, room, trim);
+            vertices = CheckDispatchMap(quad, paper, ink, room, trim, north, south);
         }
         else
             CheckPantry(null);
@@ -105,17 +106,11 @@ public sealed partial class TrioProbe
         return fixtures + $" phone={Position(phone.transform.position)}";
     }
 
-    private static int CheckDispatchMap(Transform quad, Mesh paper, Transform ink, GameObject room, GameObject trim)
+    private static int CheckDispatchMap(Transform quad, Mesh paper, Transform ink, GameObject room, GameObject trim,
+        Transform north, Transform south)
     {
-        var panels = paper.vertices;
-        bool Gap(Vector3 point)
-        {
-            var p = quad.InverseTransformPoint(point);
-            for (int i = 0; i < panels.Length; i += 4)
-                if (p.x >= panels[i].x && p.x <= panels[i + 2].x && p.y >= panels[i].y && p.y <= panels[i + 2].y)
-                    return false;
-            return true;
-        }
+        var tab = TabGeometry.Capture(ink, quad);
+        bool Gap(Vector3 point) => TabPaperCut(quad, paper, point);
         var frames = trim.GetComponentsInChildren<Transform>().Where(t => t.Find("Cube.330")).ToArray();
         var signs = room.GetComponentsInChildren<TextMeshPro>();
         void Door(Vector3 center, Vector3 outside, Location destination)
@@ -126,17 +121,21 @@ public sealed partial class TrioProbe
             var offset = Vector3.Cross(Vector3.up, outside) * .75f;
             Require(frames.Length == 3 && frames.Any(t => Vector3.Distance(t.position, center) < .01f) &&
                 Facing(outside, "配货间") && Facing(-outside, destination.TranslateEnum()) &&
-                Gap(center) && !Gap(center - offset) && !Gap(center + offset),
+                Gap(center) && !Gap(center - offset) && !Gap(center + offset) &&
+                tab.PassageClear(new Vector2(center.x, center.z), .40f),
                 $"dispatch {destination} frame, facing signs and Tab opening");
         }
         Door(new(-9, 0, -7), Vector3.forward, Location.BackOffice);
         Door(new(-6, 0, -10), Vector3.right, Location.Kitchen);
         Door(new(-6, 0, -16), Vector3.right, Location.StorageRoom);
-        var vertices = ink.GetComponent<MeshFilter>().sharedMesh.vertices;
-        Require(ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.isActiveAndEnabled && t.text == "配货间" &&
-            FlatDistance(t.transform.position, new(-9, 0, -9.2f)) < .1f) &&
-            vertices.Count(v => FlatDistance(v, new(-9, 0, -12.5f)) < 2f) == 16,
-            "dispatch Tab names the room and outlines the shelves");
-        return vertices.Length;
+        var racks = new Bounds((north.position + south.position) * .5f, new Vector3(1, 0, 3.54f));
+        var labels = ink.GetComponentsInChildren<TextMeshPro>(true);
+        Require(labels.Length == 1 && labels[0].isActiveAndEnabled && labels[0].text == "配货间" &&
+            FlatDistance(labels[0].transform.position, new(-9, 0, -9.2f)) < .1f &&
+            tab.StyleOk && tab.MatchesQuadShape(BoundsFootprintXZ(racks), filled: true) &&
+            tab.HitPoint(new Vector2(-12, -12), .01f, TabPaint.Stock) &&
+            tab.HitPoint(new Vector2(-9, -17), .01f, TabPaint.Stock),
+            "dispatch Tab names the room and fills both racks");
+        return tab.TotalVerts;
     }
 }

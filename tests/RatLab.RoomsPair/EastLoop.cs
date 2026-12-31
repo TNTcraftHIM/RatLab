@@ -167,20 +167,13 @@ public sealed partial class TrioProbe
         var paper = quad.GetComponent<MeshFilter>().sharedMesh;
         var ink = map.Find("RatLab · Floor plan");
         var storage = map.Find("Text (TMP) (2)");
-        Require(map.GetComponentsInChildren<Transform>().Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
+        Require(map.GetComponentsInChildren<Transform>(true).Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
             (paper.name == "RatLab · Floor plan") == active && (bool)ink == active && storage &&
             (active ? FlatDistance(storage.position, new(-2.9f, 0, -19.75f)) < .01f : Mathf.Abs(storage.position.z + 17.58f) < .01f),
             "east Tab overlay and storage label match the selected layout");
 
-        var panels = active ? paper.vertices : Array.Empty<Vector3>();
-        bool Gap(Vector3 p)
-        {
-            var local = quad.InverseTransformPoint(p);
-            for (int i = 0; i < panels.Length; i += 4)
-                if (local.x >= panels[i].x && local.x <= panels[i + 2].x && local.y >= panels[i].y && local.y <= panels[i + 2].y)
-                    return false;
-            return true;
-        }
+        var tab = TabGeometry.Capture(ink, quad);
+        bool Gap(Vector3 p) => TabPaperCut(quad, paper, p);
         static bool Clear(Vector3 p) =>
             !Physics.RaycastAll(p + new Vector3(-.4f, 1.705f, 0), Vector3.right, .8f, Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore).Any(h => !h.rigidbody && !h.collider.GetComponentInParent<PlayerController>());
@@ -200,6 +193,10 @@ public sealed partial class TrioProbe
         int signs = 0;
         if (active)
         {
+            var counter = new Bounds(shelf.position, new Vector3(.986f, 0, 1.746f));
+            Require(tab.StyleOk && HasEastPassageTabInk(tab, quad, paper) &&
+                tab.MatchesQuadShape(BoundsFootprintXZ(counter), filled: true),
+                "east Tab uses the stock sides and draws the counter and passage");
             var names = east.GetComponentsInChildren<TextMeshPro>().Where(t => t.isActiveAndEnabled).Select(t => t.text).ToArray();
             signs = names.Length;
             Require(names.Count(n => n == EastRoomName) == 2 && names.Contains(Location.StorageRoom.TranslateEnum()) &&
@@ -213,7 +210,7 @@ public sealed partial class TrioProbe
             $"openings={(active ? 4 : 0)} signs={signs} label={(active ? EastRoomName : "-")}");
         return $" spawn={Position(spawn.position)} shelf={Position(shelf.position)} food={Position(food.position)}" +
             $" basin={Position(basin.transform.position)} stool={Position(Root("kruk_round (2)").position)} water={Position(water)}" +
-            $" book={Position(destination.position)} tapIds={basin.NetworkObjectId},{tap.NetworkObjectId} tab={(ink ? ink.GetComponent<MeshFilter>().sharedMesh.vertexCount : 0)}";
+            $" book={Position(destination.position)} tapIds={basin.NetworkObjectId},{tap.NetworkObjectId} tab={tab.TotalVerts}";
     }
 
     private static bool WaterAligned(SinkOverflow basin) =>

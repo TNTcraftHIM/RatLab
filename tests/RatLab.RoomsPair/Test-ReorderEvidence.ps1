@@ -70,7 +70,7 @@ function New-ReorderLog([string]$role) {
             else { 'pc=-679,110,85 box=-495,175,-1410 tape=-1265,61,191' }
         $front = if ($room -in 8,9) { '1481,63,-787/1052,113,562' } else { '1326,63,-597/781,113,740' }
         $bell = if ($room -eq 22) { '-252,114,-242' } else { '-143,130,290' }
-        if ($room -eq 22) { $front = '1326,63,-597/1440,113,500' }
+        if ($room -eq 22) { $front = '1326,63,-597/1440,113,490' }
         if ($room -eq 20) { $front = '1326,63,-597/803,113,725' }
         $extra = ''
         $cage = '0,0,0'
@@ -106,11 +106,11 @@ function New-ReorderLog([string]$role) {
             $spawns = if ($room -eq 10) { '839,0,120/1270,0,-938' } elseif ($room -eq 7) { '1278,0,-799/1023,0,156' }
                 elseif ($fourTables) { '1278,0,-799/408,0,630' } else { '1279,0,-738/860,0,137' }
             if ($dispatch -or $eastLoop -or $room -in 16,18,21) { $spawns = '1278,0,-799/1023,0,156' }
-            if ($room -eq 22) { $spawns = '1278,0,-799/1256,0,740' }
+            if ($room -eq 22) { $spawns = '1278,0,-799/110,0,540' }
             if ($room -eq 20) { $spawns = '1278,0,-799/822,0,117' }
             if ($room -eq 17) {
-                $front = '1326,63,-597/1440,113,500'
-                $spawns = '1278,0,-799/1256,0,740'
+                $front = '1326,63,-597/1440,113,490'
+                $spawns = '1278,0,-799/110,0,540'
             }
             if ($r -eq 4) { $cage = if ($dispatch) { '-181,0,-1664' } else { '-1019,0,-337' } }
             $extra = " epoch=$r placement=$slot storage=$($r -eq 4) altar=$altar wine=$wine ring=$ring items=45,46 signs=$spawns"
@@ -131,8 +131,8 @@ function New-ReorderLog([string]$role) {
                 foreach ($destination in 'BackOffice','Kitchen','StorageRoom') {
                     "$p OK dispatch $destination frame, facing signs and Tab opening"
                 }
-                "$p OK dispatch Tab names the room and outlines the shelves"
-                $extra += ' racks=-900,35,-1160/-900,35,-1340 supply=-1109,107,-1594 boxes=-799,-3,-830/-1095,0,-833 notice=-1180,172,-1000 tab=24'
+                "$p OK dispatch Tab names the room and fills both racks"
+                $extra += ' racks=-900,35,-1160/-900,35,-1340 supply=-1109,107,-1594 boxes=-799,-3,-830/-1095,0,-833 notice=-1180,172,-1000 tab=12'
             } else {
                 "$p OK kitchen wall 38 and crawlspace edge match this round"
                 "$p OK kitchen wall 39 and crawlspace edge match this round"
@@ -159,10 +159,10 @@ function New-ReorderLog([string]$role) {
             "$p PANTRY_SHAPE original=2 panels=0 clear=0 walls=10 chefBlocks=0"
             "$p OK single Tab overlay on reorder, none after reset"
             if ($room) {
-                "$p OK Tab outlines real tables and connects the moved vents"
+                "$p OK Tab fills the four moved tables and follows the vents"
                 "$p OK east altar site 5 has floor and two metres of mouse clearance"
                 $front = '1326,63,-597/1165,113,489'
-                $tab = if ($room -eq 12) { 272 } else { 288 }
+                $tab = if ($room -eq 12) { 64 } else { 80 }
                 $extra += " roundTables=798,105,743/415,105,575/1040,105,90 markers=1201,0,446/787,0,793/408,0,630/1019,0,147 tab=$tab"
             } else {
                 $extra += ' roundTables=1074,105,494/1004,105,104/445,105,414 markers=824,0,776/1030,0,522/1023,0,156/424,0,470 tab=0'
@@ -173,9 +173,10 @@ function New-ReorderLog([string]$role) {
             # The faucet may either share the sink's network object or own a separate one.
             $tap = if ($r -eq 2) { 82 } else { 83 }
             if ($room) {
+                "$p OK east Tab uses the stock sides and draws the counter and passage"
                 "$p EAST_SHAPE menu=16 north=True east=True west=True openings=4 signs=4 label=洗杯后廊"
                 $cards = if ($r -eq 2) { '13,8,3,7,1' } else { '8,12,3,7,1' }
-                $extra += " spawn=25,142,-375 shelf=400,35,-1600 food=377,72,-1632 basin=656,127,-1190 stool=735,106,-1222 water=658,122,-1188 book=-562,140,738 tapIds=82,$tap tab=60"
+                $extra += " spawn=25,142,-375 shelf=400,35,-1600 food=377,72,-1632 basin=656,127,-1190 stool=735,106,-1222 water=658,122,-1188 book=-562,140,738 tapIds=82,$tap tab=48"
             } else {
                 "$p EAST_SHAPE menu=0 north=False east=False west=True openings=0 signs=0 label=-"
                 $extra += " spawn=-989,142,-392 shelf=131,35,-1798 food=108,72,-1830 basin=656,127,-1255 stool=740,106,-1042 water=658,122,-1253 book=-562,145,452 tapIds=82,$tap tab=0"
@@ -296,6 +297,22 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
     $original = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
     if ($newMap -or $fourTables -or $dispatch -or $eastLoop -or $mode -ceq 'reorder-tasks') {
         $hostLog = Get-Content -LiteralPath "$dir/$token-host.log" -Raw
+        if ($fourTables -or $dispatch -or $eastLoop) {
+            # Changing tessellation on both peers is valid. A one-sided change is not.
+            $alternate = $original -creplace ' tab=[1-9]\d*', ' tab=96'
+            Set-Content -LiteralPath "$dir/$token-one.log" -Value $alternate
+            try {
+                & $checker -Destination $dir -Token $token -PluginVersion $version
+                throw "Accepted mismatched Tab meshes for $mode."
+            } catch {
+                if ($_.Exception.Message -cne 'Worlds differ in round 1.') { throw }
+                $rejected++
+            }
+            Set-Content -LiteralPath "$dir/$token-host.log" -Value ($hostLog -creplace ' tab=[1-9]\d*', ' tab=96')
+            & $checker -Destination $dir -Token $token -PluginVersion $version
+            Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
+            Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
+        }
         # Alter both worlds together. Equality between peers must not rescue an impossible placement.
         $mutations = @(
             @('placement=779 storage=False','placement=779 storage=True'),
@@ -315,7 +332,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             @('/None/None/157','/None/None/158')
         )
         if ($fourTables) {
-            $tab = if ($matrix[0] -eq 12) { 272 } else { 288 }
+            $tab = if ($matrix[0] -eq 12) { 64 } else { 80 }
             $pc = if ($matrix[0] -eq 12) { '-679,110,85' } else { '-522,110,-2085' }
             $mutations = @(
                 @("request=$($matrix[0])",'request=11'),
@@ -327,8 +344,9 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('408,0,630','1023,0,156'),
                 @('1019,0,147','424,0,470'),
                 @('original=2 panels=0 clear=0 walls=10','original=0 panels=10 clear=4 walls=6'),
-                @("tab=$tab",'tab=192'),
-                @('tab=0','tab=272'),
+                @("tab=$tab",'tab=0'),
+                @('tab=0',"tab=$tab"),
+                @('Tab fills the four moved tables','Tab skipped tables'),
                 @('east altar site 5','east altar site 4'),
                 @('wine=1352,113,-667','wine=280,222,-795'),
                 @("pc=$pc",'pc=0,110,0')
@@ -367,8 +385,9 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('supply=-1109,107,-1594','supply=-534,107,-1534'),
                 @('notice=-536,0,-937','notice=-1180,172,-1000'),
                 @('boxes=-799,-3,-830','boxes=-904,-3,-603'),
-                @('tab=24','tab=8'),
-                @('tab=0','tab=24'),
+                @('tab=12','tab=0'),
+                @('tab=0','tab=12'),
+                @('dispatch Tab names the room','dispatch Tab is blank'),
                 @('original=2 panels=0','original=0 panels=10')
             )
         }
@@ -402,8 +421,9 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('stool=740,106,-1042','stool=735,106,-1222'),
                 @('water=658,122,-1188','water=658,122,-1253'),
                 @('book=-562,140,738','book=-562,145,452'),
-                @('tab=60','tab=24'),
-                @('tab=0','tab=60'),
+                @('tab=48','tab=0'),
+                @('tab=0','tab=48'),
+                @('east Tab uses the stock sides','east Tab missed the side walls'),
                 @('tapIds=82,83 tab=0','tapIds=82,89 tab=0'),
                 @('tapIds=82,82','tapIds=82,83'),
                 @('draw=OverflowSinkToilet','draw=natural'),
@@ -503,6 +523,8 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             }
             if ($mode -ceq 'reorder-22') {
                 $mutations += @(
+                    @('1440,113,490','1440,113,500'),
+                    @('110,0,540','1256,0,740'),
                     @('manual=13 titles=0 room=南巷','manual=13 titles=0 room=打烊搬家'),
                     @('manual=13 titles=0 room=南巷','manual=13 titles=0 room=Closing_Time'),
                     @('manual=13 titles=0 room=南巷','manual=13 titles=0 room=开放厨房'),
@@ -547,8 +569,8 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('code=26 layout=15','code=26 layout=14'),
                 @('code=26 layout=15','code=25 layout=13'),
                 @('request=11','request=17'),
-                @('1440,113,500','781,113,740'),
-                @('1256,0,740','1023,0,156')
+                @('1440,113,490','781,113,740'),
+                @('110,0,540','1023,0,156')
             )
         }
         $mutations += ,@($advancedChannel,'ratlab.advanced.v53')
