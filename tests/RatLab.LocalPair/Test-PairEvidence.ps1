@@ -22,6 +22,7 @@ $cloak = Get-RatLabRoleKey 'Cloak'
 $rejected = 0
 function New-PairLog([string]$Role, [switch]$Pictures) {
     $isHost = $Role -eq 'host'
+    $arrivals = 0
     $prefix = "[Pair17] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
     "$prefix round=0 t=1 ported=$portedRoles"
@@ -112,6 +113,12 @@ function New-PairLog([string]$Role, [switch]$Pictures) {
         "$line music mask=$(if ($requests) { 0 } else { 1023 }) errors=0"
         "$line evidence requests=$requests $traffic wireErrors=0 visual=$visual beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7 shakes=0 bells=7 leaks=0 taskRings=0->0"
         "$line ROUND END epoch=$epoch localErrors=0 peerErrors=0"
+        if (!$Pictures -and !$requests) {
+            $from = if ($round -eq 2) { 0 } else { $guest }
+            $arrivals++
+            "$line OK ignored Sight epoch=$epoch sender=$from chef=6 rat=5 consumed=0"
+        }
+        "$line OK returned epoch=$epoch gameSends=23 pairedSight=12 lobbyArrivals=$arrivals"
         if ($round -ge 2) { "$line OK closed connection drops NGO bindings and previous epoch" }
     }
     "$prefix round=3 t=4 CHECKS count=148 errors=0 exit=completed"
@@ -144,6 +151,16 @@ try {
     New-PairLog 'host' | Set-Content -LiteralPath $logs.HostLog
     New-PairLog 'one' | Set-Content -LiteralPath $logs.GuestLog
     & $checker @logs | Out-Null
+    Test-Rejection $logs.HostLog 'OK returned epoch=108 ' 'OK returned epoch=27 ' 'host round 3 missing clean return'
+    Test-Rejection $logs.GuestLog 'OK returned epoch=27 ' "OK returned epoch=27 gameSends=1 pairedSight=0 lobbyArrivals=0`n[Pair17] role=one round=2 t=2 OK returned epoch=27 " 'one round 2 missing clean return'
+    Test-Rejection $logs.HostLog 'gameSends=23' 'gameSends=0' 'host round 1 missing clean return'
+    Test-Rejection $logs.GuestLog 'pairedSight=12' 'pairedSight=0' 'one round 1 unmatched sight'
+    Test-Rejection $logs.HostLog 'ignored Sight epoch=108' 'ignored Sight epoch=27' 'host round 3 invalid lobby receipt'
+    Test-Rejection $logs.HostLog 'ignored Sight epoch=108 sender=2' 'ignored Sight epoch=108 sender=1' 'host round 3 invalid lobby receipt'
+    Test-Rejection $logs.HostLog 'rat=5 consumed=0' 'rat=5 consumed=1' 'host round 1 invalid lobby receipt'
+    Test-Rejection $logs.GuestLog 'OK ignored Sight epoch=27' 'OK ignored State epoch=27' 'one round 2 invalid lobby receipt'
+    Test-Rejection $logs.HostLog 'lobbyArrivals=2' 'lobbyArrivals=1' 'host round 3 invalid lobby receipt'
+    Test-Rejection $logs.HostLog 'OK ignored Sight epoch=108' 'OK skipped Sight epoch=108' 'host round 3 invalid lobby receipt'
     Test-Rejection $logs.HostLog "MVID=$moduleIds" 'MVID=' 'host wrong wire version or missing module IDs'
     Test-Rejection $logs.GuestLog "assemblyCSharp=$gameId" 'assemblyCSharp=e' 'one wrong wire version or missing module IDs'
     Test-Rejection $logs.HostLog 'chef=6/1 rat=5/0' 'chef=5/1 rat=5/0' 'host round 1 chef and rat share an actor'
