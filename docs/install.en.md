@@ -26,7 +26,7 @@ For manual installs, check that each DLL appears once under `BepInEx/plugins/`.
 | Room options, rescue, roles and tasks | `RatLab.QoL.dll`, `RatLab.Advanced.dll` |
 | Maps | `RatLab.MapLoader.dll`, `RatLab.Rooms.dll` |
 
-The two plugin packages omit the loader and offline tools. In the internal test bundle, `RatLab-Docs/THIRD-PARTY-NOTICES.txt` lists the bundled licenses. Leave `UnityDoorstop-4.5.0-source.zip` in that folder. It requires no setup. The solo practice room is separate.
+The two plugin packages omit the loader, the map editor and the other offline tools. In the internal test bundle, `RatLab-Docs/THIRD-PARTY-NOTICES.txt` lists the bundled licenses. Leave `UnityDoorstop-4.5.0-source.zip` in that folder. It requires no setup. The solo practice room is separate.
 
 ## Start a round with friends
 
@@ -67,13 +67,13 @@ Both rescue switches are off by default. In Versus, **Faster rescue** cuts cage 
 
 ## Roles & Tasks
 
-The following settings apply in the original restaurant, including single-room expansions, dining dividers and the ten experimental layouts. Both short challenges pause these features for that round and keep your presets.
+The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 15 overhauls. Both short challenges pause these features for that round and keep your presets.
 
 | Versus Roles | Task variants | Result |
 | --- | --- | --- |
 | Off | Off | Standard abilities and tasks. Room, rescue and map settings still apply separately. |
 | On | Off | Rat roles, chef styles, utilities, **Traps & injuries**, **Cage timing check**, **Scale ritual uses**, **Poisoned bait alert** and **Quick poisoning** follow the host’s settings. The regular tasks and their locations stay unchanged. |
-| Off | On | Enhanced tasks only, with no role abilities, injuries, trap upgrades, quick poisoning or cage timing checks. The team shares the usual three circle uses. If a matching Advanced report is missing at the start, the original tasks remain. |
+| Off | On | Task variants only, with no role abilities, injuries, trap upgrades, quick poisoning or cage timing checks. The team shares the usual three circle uses. If a matching Advanced report is missing at the start, the original tasks remain. |
 | On | On | Both sets of rules apply. Without matching reports from everyone, Tarot Reader, Warden, Gambler, Gunslinger, Exiler, random phone numbers, cage timing checks, quick poisoning and extra goals are skipped. Other roles, site and circle shuffles and Goal lock still follow the host’s settings. |
 
 **Missing a role or style?** Tarot Reader, Warden, Gambler, Gunslinger and Exiler require matching Advanced reports from every player before the round starts, even with **Task variants** off. If no enabled style is eligible, the chef gets no main skill.
@@ -193,7 +193,7 @@ Start with 2–4 players, including one human chef. Both challenges have two fix
   - Press **Tab** to check the four room labels. With two kitchens, find **East kitchen** or **West kitchen** first, then check which wall the clue names. In **Staggered stockrooms**, the map marks **SE office**, **NW office**, **NE stockroom** and **SW stockroom**. Follow the bell clue to the southeast office coffee table or northeast stockroom shelf. The alarm is on the south wall of the southwest stockroom.
 - **Custom maps.** Select **Custom maps** as the **Map source**. Under **Room map**, choose Generated, Quayside, Twin Locks, Switchback or Host drawing. Ring the service bell repeatedly and overflow the sink. The three named maps are built in.
 
-**Host drawing.** Open `RatLab-Docs/room-editor.html` from the internal test bundle or the map workshop. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **导出 Practice.room**.
+**Host drawing.** Get the map editor first. The internal test bundle includes `RatLab-Docs/room-editor.html`. The plugin packages do not include it, so download the raw [room-editor.html](https://github.com/TNTcraftHIM/RatLab/blob/main/extensions/RatLab.Rooms/Editor/room-editor.html) from the GitHub repository. Open it in a browser. The editor is in Chinese. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **导出 Practice.room** (Export Practice.room).
 
 You can also use the `Practice.room` file from `examples/TwinTurns` or `examples/CageFork` in the source repository. These two examples are separate from the multiplayer ZIP.
 
@@ -203,9 +203,9 @@ Only the host needs the file. Under the folder containing `Rat Game.exe`, create
 
 Set **Map source** to **Custom maps** and choose **Room map → Host drawing**. The host reads a UTF-8 layout of up to 1,024 bytes at the start of each round. Guests receive it in memory. Replacing the file takes effect next round.
 
-A missing or invalid file, unsupported player count or theme, or incomplete map confirmation keeps everyone in the original restaurant. The host’s saved roles and tasks follow the usual version checks. If the map fails to load after confirmation, the group returns to the lobby.
+A missing or invalid file, unsupported player count or theme, or incomplete map confirmation keeps everyone in the original restaurant and shows **This map couldn't be used. Playing the original restaurant.** The host’s saved roles and tasks follow the usual version checks. If the map fails to load after confirmation, the group returns to the lobby.
 
-Rounds with an expansion, an experimental layout, a divider or a challenge lock out late joins and do not unlock achievements or hats. Wait for the host to return to the lobby to join. Use `RatLab-Docs/remix-paths.html` in the internal test bundle to compare remix routes.
+Rounds with an expansion, an overhaul, a divider or a challenge lock out late joins and do not unlock achievements or hats. Wait for the host to return to the lobby to join. Use `RatLab-Docs/remix-paths.html` in the internal test bundle to compare remix routes.
 
 ## Versus Roles
 
@@ -387,7 +387,7 @@ With empty hands, aim near a free rat player and tap **Sprint** (Left Shift or R
 
 You return after clearing the challenge, running out of time or making **three mistakes**. A timeout in Direction Challenge adds one mistake. Gap Jump only counts rope collisions. With default settings, each mistake costs **20% Fullness**, up to 60%, even if you finish.
 
-If you clear the trial, only the Exiler gets the message **The rat is back.** It gives no location. If you make three mistakes or time runs out after you enter, the Exiler sees a fixed **3-second marker** at your return point. The remaining cooldown for this banishment is halved. With 12 seconds left, the Exiler now waits 6. If the skill is already ready, the next use still costs the full cooldown. You return without a stun. An interruption gives no marker or cooldown reduction.
+If you clear the trial, only the Exiler gets the message **The rat cleared the trial and is back.** It gives no location. If you make three mistakes or time runs out after you enter, the Exiler sees a fixed **3-second marker** at your return point. The remaining cooldown for this banishment is halved. With 12 seconds left, the Exiler now waits 6. If the skill is already ready, the next use still costs the full cooldown. You return without a stun. An interruption gives no marker or cooldown reduction.
 
 ### Chef Utilities
 
@@ -399,7 +399,7 @@ If you clear the trial, only the Exiler gets the message **The rat is back.** It
 
 ## Cage timing check
 
-Open **F8 → Roles & Tasks → Versus Roles → Cage timing check**. It starts on and requires matching Advanced reports from everyone. **Traps & injuries** is a separate switch. Task enhancements alone won’t enable the check.
+Open **F8 → Roles & Tasks → Versus Roles → Cage timing check**. It starts on and requires matching Advanced reports from everyone. **Traps & injuries** is a separate switch. **Task variants** alone won’t enable the check.
 
 Aim at the cage door and hold **E**. The check appears at **40% progress**. About **0.35 seconds before the check appears**, only the rat opening the cage hears the game’s exclamation sound once. This cue does not alert the chef. Keep holding **E** and wait for the marker to enter the **0.3-second** green zone before tapping **C**. Follow the prompt if you use a gamepad or changed your bindings. A miss alerts the chef to the cage’s location. You keep your progress. Faster rescue can leave too little time for the check, in which case it’s skipped. Eating and waking a teammate require no timing input.
 
