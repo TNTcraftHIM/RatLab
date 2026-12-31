@@ -77,6 +77,9 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles["开笼时机判定"] && UiProbe.Notes.Contains(text["map.cage-check"]) &&
             Draw("开笼时机判定") && !MatchOption("CageCheck").Value && roles.Value && tasks.Value,
             "the host can turn off cage timing independently of either master");
+        Require(!UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(text["map.fast-poison"]) &&
+            Draw("快速下药") && MatchOption("FastPoison").Value && !MatchOption("PoisonAlarm").Value,
+            "the host can prepare quick poisoning independently of bait alerts");
         BackToPage("职业与任务");
         Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
         OpenFeature("任务异化");
@@ -91,16 +94,17 @@ internal static partial class Scenarios
         BackToPage("任务异化");
         Require(!UiProbe.Buttons.Contains("任务内容"), "disabling tasks does not expose the experimental page");
         BackToPage("职业与任务");
-        Require(Draw("任务异化") && roles.Value && tasks.Value,
-            "start the module reset with both switches on so either missing reset is observable");
-        Require(Draw("恢复本页默认") && !roles.Value && !tasks.Value &&
-            !MatchOption("CageCheck").Value && MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
-            "home reset switches both systems off without rewriting their child settings");
-        Require(Draw("任务异化") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]),
+        Require(Draw("职业对抗") && !roles.Value && !tasks.Value,
+            "start the module reset with both switches off so either missing reset is observable");
+        Require(Draw("恢复本页默认") && roles.Value && tasks.Value &&
+            !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value &&
+            MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
+            "home reset enables both systems without rewriting their child settings");
+        Require(Draw("职业对抗") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]),
             "task-only mode shows the participant version requirement on the module home");
         OpenFeature("任务异化");
         Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) && !UiProbe.Toggles.ContainsKey("开笼时机判定") &&
-            UiProbe.Notes.Contains(text.Format("map.goals", 3)) && !UiProbe.Notes.Contains(pool),
+            !UiProbe.Toggles.ContainsKey("快速下药") && UiProbe.Notes.Contains(text.Format("map.goals", 3)) && !UiProbe.Notes.Contains(pool),
             "task-only mode uses the three saved tasks and full layout range");
         int summary = UiProbe.PageRows.IndexOf(text.Format("map.goals", 3));
         Require(UiProbe.PageRows.IndexOf("扩展任务池") < summary && summary < UiProbe.PageRows.IndexOf("随机任务点") &&
@@ -117,12 +121,13 @@ internal static partial class Scenarios
             MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value && !roles.Value && tasks.Value,
             "resetting the pool restores all four cards with priority off");
         BackToPage("任务异化");
-        Require(Draw("恢复本页默认") && !MatchOption("CageCheck").Value && tasks.Value && !roles.Value,
-            "task settings do not reset the saved cage timing preference");
+        Require(Draw("恢复本页默认") && !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && tasks.Value && !roles.Value,
+            "task settings preserve both role-only timing preferences");
         BackToPage("职业与任务");
         OpenFeature("职业对抗");
-        Require(!UiProbe.Toggles["开笼时机判定"] && Draw("恢复本页默认") && MatchOption("CageCheck").Value &&
-            tasks.Value && !roles.Value, "the role detail reset restores cage timing without enabling roles");
+        Require(!UiProbe.Toggles["开笼时机判定"] && UiProbe.Toggles["快速下药"] && Draw("恢复本页默认") &&
+            MatchOption("CageCheck").Value && !MatchOption("FastPoison").Value && tasks.Value && !roles.Value,
+            "the role detail reset restores both timing defaults without enabling roles");
         BackToPage("职业与任务");
         Require(Draw("职业对抗") && roles.Value && tasks.Value && !UiProbe.Notes.Contains(text["tasks.solo"]),
             "enabling roles again preserves tasks and removes the task-only notice");

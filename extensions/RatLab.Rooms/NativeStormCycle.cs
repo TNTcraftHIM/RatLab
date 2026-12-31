@@ -51,12 +51,6 @@ internal static class NativeStormCycle
         ("LightSwitch (4)", new Vector3(7.795f, 1.527f, -11.201f))
     };
 
-    private static readonly (string Name, Vector3 Position)[] DormantChandelierSpecs =
-    {
-        ("Lamp (3)", new Vector3(9.253f, 4.628f, -3.010f)),
-        ("Lamp (20)", new Vector3(5.504f, 3.277f, -0.846f))
-    };
-
     // 52 盏确定性浮空烛海坐标（32 餐厅 + 10 西南吧厨区 + 10 西北备餐/北厅区），均避开墙体、吊灯与橱柜。
     private static readonly Vector3[] FloatingCandleSpots =
     {
@@ -136,16 +130,13 @@ internal static class NativeStormCycle
         internal readonly bool InitialOn;
         internal readonly Material InitialMaterial;
         internal readonly bool InitialSoundPlaying;
-        internal readonly (GameObject Obj, bool ActiveSelf)[] ActiveStates;
 
-        internal AmbientLampEntry(Lamp lamp, bool initialOn, Material initialMaterial,
-            bool initialSoundPlaying, (GameObject Obj, bool ActiveSelf)[] activeStates)
+        internal AmbientLampEntry(Lamp lamp, bool initialOn, Material initialMaterial, bool initialSoundPlaying)
         {
             Lamp = lamp;
             InitialOn = initialOn;
             InitialMaterial = initialMaterial;
             InitialSoundPlaying = initialSoundPlaying;
-            ActiveStates = activeStates;
         }
     }
 
@@ -367,7 +358,6 @@ internal static class NativeStormCycle
         AmbientLamps.Clear();
         var excludedLamps = new HashSet<Lamp>();
         var excludedLights = new HashSet<Light>();
-        var capturedLamps = new HashSet<Lamp>();
 
         void ExcludeTree(GameObject obj, HashSet<Lamp> lampsOut, HashSet<Light> lightsOut)
         {
@@ -407,32 +397,6 @@ internal static class NativeStormCycle
             }
         }
 
-        void AddAmbientLamp(Lamp lamp)
-        {
-            if (!lamp || !capturedLamps.Add(lamp))
-                return;
-            var activeStates = new List<(GameObject Obj, bool ActiveSelf)>();
-            var seen = new HashSet<GameObject>();
-            void RecordChain(Transform node)
-            {
-                for (var t = node; t; t = t.parent)
-                {
-                    if (seen.Add(t.gameObject))
-                        activeStates.Add((t.gameObject, t.gameObject.activeSelf));
-                    if (t == lamp.transform)
-                        break;
-                }
-            }
-            RecordChain(lamp.transform);
-            RecordChain(lamp.MyLight.transform);
-            if (lamp.BulbRenderer)
-                RecordChain(lamp.BulbRenderer.transform);
-            var initialMaterial = lamp.BulbRenderer ? lamp.BulbRenderer.sharedMaterial : null;
-            bool initialSound = lamp.gameObject.activeInHierarchy && lamp.SoundEmitter && lamp.SoundEmitter.IsPlaying();
-            AmbientLamps.Add(new AmbientLampEntry(lamp, lamp.MyLight.enabled,
-                initialMaterial, initialSound, activeStates.ToArray()));
-        }
-
         foreach (var entry in Switches)
             ExcludeSwitch(entry.Switch, excludedLamps, excludedLights);
 
@@ -452,51 +416,17 @@ internal static class NativeStormCycle
                 ExcludeTree(obj, excludedLamps, excludedLights);
         }
 
-        var allLamps = Object.FindObjectsByType<Lamp>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        foreach (var lamp in allLamps)
+        // 原本停用的吊灯还挂有碰撞体，只切换场景中已激活的灯具。
+        foreach (var lamp in Object.FindObjectsByType<Lamp>(FindObjectsSortMode.None))
         {
-            if (!lamp || lamp.gameObject.scene != scene || !lamp.gameObject.activeInHierarchy ||
-                !lamp.MyLight || !lamp.MyLight.gameObject.activeInHierarchy)
+            if (!lamp || lamp.gameObject.scene != scene || !lamp.MyLight || !lamp.MyLight.gameObject.activeInHierarchy)
                 continue;
             if (excludedLamps.Contains(lamp) || excludedLights.Contains(lamp.MyLight) ||
                 IsExcludedAmbientLamp(lamp))
                 continue;
-            AddAmbientLamp(lamp);
-        }
-
-        foreach (var (name, position) in DormantChandelierSpecs)
-        {
-            Lamp match = null;
-            float bestSqr = float.MaxValue;
-            bool ambiguous = false;
-            foreach (var lamp in allLamps)
-            {
-                if (!lamp || lamp.gameObject.scene != scene || lamp.name != name || !lamp.MyLight)
-                    continue;
-                if (lamp.transform.parent && !lamp.transform.parent.gameObject.activeInHierarchy)
-                    continue;
-                if (excludedLamps.Contains(lamp) || excludedLights.Contains(lamp.MyLight) ||
-                    IsExcludedAmbientLamp(lamp))
-                    continue;
-                float sqr = (lamp.transform.position - position).sqrMagnitude;
-                if (!match)
-                {
-                    match = lamp;
-                    bestSqr = sqr;
-                }
-                else
-                {
-                    ambiguous = true;
-                    if (sqr < bestSqr)
-                    {
-                        match = lamp;
-                        bestSqr = sqr;
-                    }
-                }
-            }
-            if (!match || (ambiguous && bestSqr > SwitchTolerance * SwitchTolerance))
-                continue;
-            AddAmbientLamp(match);
+            var material = lamp.BulbRenderer ? lamp.BulbRenderer.sharedMaterial : null;
+            bool playing = lamp.SoundEmitter && lamp.SoundEmitter.IsPlaying();
+            AmbientLamps.Add(new AmbientLampEntry(lamp, lamp.MyLight.enabled, material, playing));
         }
 
         AmbientLamps.Sort((a, b) => string.CompareOrdinal(a.Lamp.name, b.Lamp.name));
@@ -547,15 +477,6 @@ internal static class NativeStormCycle
             var lamp = entry.Lamp;
             if (!lamp)
                 continue;
-            if (on)
-            {
-                for (int i = entry.ActiveStates.Length - 1; i >= 0; i--)
-                {
-                    var obj = entry.ActiveStates[i].Obj;
-                    if (obj && !obj.activeSelf)
-                        obj.SetActive(true);
-                }
-            }
             if (lamp.MyLight)
                 lamp.MyLight.enabled = on;
             if (lamp.BulbRenderer)
@@ -592,12 +513,6 @@ internal static class NativeStormCycle
                 lamp.MyLight.enabled = entry.InitialOn;
             if (lamp.BulbRenderer && lamp.BulbRenderer.sharedMaterial != entry.InitialMaterial)
                 lamp.BulbRenderer.sharedMaterial = entry.InitialMaterial;
-            for (int i = 0; i < entry.ActiveStates.Length; i++)
-            {
-                var (obj, activeSelf) = entry.ActiveStates[i];
-                if (obj && obj.activeSelf != activeSelf)
-                    obj.SetActive(activeSelf);
-            }
             if (entry.InitialSoundPlaying && lamp.SoundEmitter && lamp.gameObject.activeInHierarchy && !lamp.SoundEmitter.IsPlaying())
                 lamp.SoundEmitter.Play();
         }

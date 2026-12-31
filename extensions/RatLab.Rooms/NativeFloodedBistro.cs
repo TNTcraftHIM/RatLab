@@ -67,13 +67,13 @@ internal static class NativeFloodedBistro
         new("Panel D (NW Alcove)", -5.80f, 2.15f, 2.90f, 8.70f)
     };
 
-    // 南侧 z=-4 留给厨师通行。第三箱贴法阵西缘外侧，按整块 1.4 米方形计净距，兼顾相邻跳距。
+    // 南侧 z=-4 留给厨师通行。第三箱南缘 z=-2.79，避开第 6 法阵及其向北延伸至 z=-2.80 的检查区。
     internal static readonly Vector3[] StoneCenters =
     {
         new(3.65f, 0f, -3.15f), // S1: 吧台西入口北沿（距 WorkingDoor (5) 门轴 (2.0,-4.6) 箱缘 1.816m）
         new(4.85f, 0f, -3.10f), // S2: 1.201m
-        new(5.80f, 0f, -2.85f), // S3: 0.982m，距第 6 法阵板缘 0.08m
-        new(7.00f, 0f, -2.25f), // S4: 1.342m
+        new(5.80f, 0f, -2.52f), // S3: 1.113m，箱缘距第 6 法阵中心 1.161m
+        new(7.00f, 0f, -2.25f), // S4: 1.230m，箱缘距第 6 法阵中心 1.130m
         new(7.40f, 0f, -1.40f), // S5: 0.939m
         new(7.65f, 0f, -0.55f)  // S6: 0.886m（距法阵 Site 5 心距 5.092m）
     };

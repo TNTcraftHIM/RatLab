@@ -119,7 +119,12 @@ internal static partial class Scenarios
         Game.StartRound();
         GameCanvas.instance.ShowLoadingScreen = false;
         Draw();
-        Require(UiProbe.Toast == toast, "a notice queued during loading cannot appear in the next world");
+        if (_advanced == null)
+            Require(UiProbe.Toast == toast, "a notice queued during loading cannot appear in the next world");
+        else
+            Require(UiProbe.ToastCount == notices + 4 && UiProbe.PreviousToast == toast &&
+                UiProbe.Toast.MessageText.text.Contains(new TextTable(_api.GetType(), "api")["lobby.missing"]),
+                "a direct restart without reports shows only the new host notice, never either queued result");
         Runner.TauntServerRpc();
         Capture.GuardThisRound();
         Runner.Grab(Chef);
@@ -264,6 +269,7 @@ internal static partial class Scenarios
         Chainloader.PluginInfos.Add(id, new PluginInfo { Instance = goals });
         try
         {
+            CheckOpeningReports();
             SeatPlayers(1, 1);
             var rules = _advanced as IRestaurantRules;
             Require(rules != null, "Advanced declares the host's restaurant layout requirements");
@@ -290,24 +296,25 @@ internal static partial class Scenarios
             Require(Round.GoalsReplaced(preview: true) && !Round.GoalsReplaced(preview: false),
                 "a selected goal override is only a preview in the lobby");
             // A missing acknowledgement keeps the ordinary role roster and task settings.
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.CageCheck &&
                 (Last(Chef).Layout & 7) != 0 && UiProbe.CableOrder == 0,
                 "unconfirmed goals cannot suppress restaurant settings");
 
-            ReportTaskVersions(Panel.Version);
+            ReportTaskVersions(null);
             goals.Active = true;
             int sent = Bus.Sent.Count;
+            int notices = UiProbe.ToastCount;
             Game.StartRound();
             GameCanvas.instance.SetScreen<GameScreen>();
             Tick(Time.time + 1);
             Draw();
-            Require(Round.GoalsReplaced(preview: false) && Bus.Sent.Count == sent &&
+            Require(Round.GoalsReplaced(preview: false) && Bus.Sent.Count == sent && UiProbe.ToastCount == notices &&
                 UiProbe.LocalFrame == null && UiProbe.CableOrder == 0 && roles.Value && tasks.Value && ritual.Value,
                 "confirmed goals suspend both features for this round without changing the presets");
             goals.Active = goals.Selected = false;
             ReportTaskVersions(Panel.Version);
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.CageCheck &&
                 (Last(Chef).Layout & 7) != 0 && UiProbe.CableOrder == 0,
                 "returning to ordinary goals restores both presets");
@@ -319,6 +326,67 @@ internal static partial class Scenarios
         }
         Require(!Round.GoalsReplaced(preview: true) && !Round.GoalsReplaced(preview: false),
             "no persistent override after plugin removal");
+    }
+
+    private static void CheckOpeningReports()
+    {
+        var roles = MatchOption("Enabled");
+        var tasks = MatchOption("Tasks");
+        var language = SokLoc.instance.CurrentLanguage;
+        var saved = (roles.Value, tasks.Value);
+        try
+        {
+            SeatPlayers(1, 0);
+            Runner.UserNameVar.Value = new("小麦");
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            foreach (var mode in new[] { (true, false), (false, true), (true, true) })
+            {
+                (roles.Value, tasks.Value) = mode;
+                ReportTaskVersions(null);
+                StartRejectedRound(Time.time + 1, "小麦 · 未上报");
+                ReportTaskVersions("");
+                StartRejectedRound(Time.time + 1, "小麦 · 未启用 职业与任务");
+                ReportTaskVersions("0.0.55");
+                StartRejectedRound(Time.time + 1, "小麦 · 版本不同 职业与任务 0.0.55");
+                ReportTaskVersions(Panel.Version, apiVersion: "0.0.55");
+                StartRejectedRound(Time.time + 1, "小麦 · 版本不同 核心接口 0.0.55");
+                Require((roles.Value, tasks.Value) == mode, "one incompatible round cannot edit either master");
+            }
+
+            // Only a missing report from the same connection may arrive during loading.
+            ReportTaskVersions(null);
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            SendMatchReports(Panel.Version);
+            StartSession(Time.time + 1, Phase.Match);
+            Require(Last(Runner).Phase == Phase.Match && !Bus.Registered(TestProtocol.Lobby),
+                "the original guest completes the reports before world initialization");
+            ReportTaskVersions("");
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            SendMatchReports(Panel.Version);
+            StartRejectedRound(Time.time + 1, "小麦 · 未启用 职业与任务");
+
+            Runner.UserNameVar.Value = new("<b>guest</b>");
+            SokLoc.instance.CurrentLanguage = "English";
+            ReportTaskVersions(Panel.Version);
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            Net.ConnectedClients[Runner.OwnerClientId] = new object();
+            SendMatchReports(Panel.Version);
+            StartRejectedRound(Time.time + 1, "Player 2 · Not reported");
+
+            roles.Value = tasks.Value = false;
+            ReportTaskVersions(null);
+            int sent = Bus.Sent.Count, notices = UiProbe.ToastCount;
+            Game.StartRound();
+            Tick(Time.time + 1);
+            Draw();
+            Require(Bus.Sent.Count == sent && UiProbe.LocalFrame == null && UiProbe.ToastCount == notices,
+                "no version warning is needed when the host chose native rules");
+        }
+        finally
+        {
+            (roles.Value, tasks.Value) = saved;
+            SokLoc.instance.CurrentLanguage = language;
+        }
     }
 
     // Run last, after the original Config has been removed. The API must still see world changes.

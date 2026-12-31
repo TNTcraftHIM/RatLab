@@ -7,6 +7,8 @@ param(
     [switch]$Cloak,
     [switch]$Puppet,
     [switch]$Layout,
+    [switch]$DrunkRun,
+    [switch]$VaultSnack,
     [switch]$PhoneRelay,
     [switch]$Exile,
     [switch]$Duel,
@@ -42,7 +44,7 @@ $courses = @(
     'Layout','Annex','Remix','DoubleLoop','MousePassage','Branch','Kitchen','Toilets',
     'Computer','Struggle','Escort','Puppet','Traps','Shepherd','Hunter','Warden','Cloak',
     'Tubes','Sorting','StorageTurn','OfficeTurn','MirrorSwap','DecoyBurst','Exile',
-    'Duel','Orders','NorthSouth','Dive','PhoneRelay'
+    'Duel','Orders','NorthSouth','Dive','PhoneRelay','DrunkRun','VaultSnack'
 )
 function Get-CourseFlag([string]$Name) {
     switch ($Name) {
@@ -51,6 +53,8 @@ function Get-CourseFlag([string]$Name) {
         'MirrorSwap' { 'mirror-swap' }
         'DecoyBurst' { 'decoy-burst' }
         'PhoneRelay' { 'phone-relay' }
+        'DrunkRun' { 'drunk-run' }
+        'VaultSnack' { 'vault-snack' }
         default { $Name.ToLowerInvariant() }
     }
 }
