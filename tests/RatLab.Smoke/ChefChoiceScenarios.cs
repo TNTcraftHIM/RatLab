@@ -138,6 +138,30 @@ internal static partial class Scenarios
         Request(4, 2);
         Require(Bus.Sent.Count == before, "a replacement chef body cannot inherit the previous offer");
 
+        Pool(ChefStyle.Shepherd, ChefStyle.Hunter);
+        foreach (bool timeout in new[] { false, true })
+        {
+            Begin(0, 3);
+            Tick(Time.time);
+            Require(Last(Chef).Style == ChefStyle.Shepherd && !Chef.HeldRat && Last(Chef).MoleOwnerPlusOne == 0,
+                "the local chef opens with Shepherd and no recruit or ping");
+            int denials = UiProbe.Denials;
+            InputController.instance.sprint = true;
+            Tick(Time.time);
+            Require(UiProbe.Denials == denials + 1 && Last(Chef).Wait == 0,
+                "empty-handed Shift without a ping cannot confirm the first style");
+            if (timeout)
+            {
+                for (int i = 0; i < 8; i++)
+                    Tick(Time.time + 1);
+            }
+            UiProbe.ChefSlot = 2;
+            Tick(Time.time);
+            Require(Last(Chef).Style == (timeout ? ChefStyle.Shepherd : ChefStyle.Hunter) &&
+                UiProbe.ChefSlot == (timeout ? 2 : 0), "slot two remains available only until the original offer expires");
+            UiProbe.ChefSlot = 0;
+        }
+
         Pool(ChefStyle.Listen, ChefStyle.Shepherd, ChefStyle.Hunter);
         Begin(3, 3);
         before = Bus.Sent.Count;

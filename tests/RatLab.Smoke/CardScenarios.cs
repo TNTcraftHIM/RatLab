@@ -1039,7 +1039,31 @@ internal static partial class Scenarios
         }
 
         Begin();
+        var cargo = CarryForMove(Fighter, 9358);
+        var trap = new Mousetrap { NetworkObjectId = 9359 };
+        trap.Hit(Fighter);
+        Tick(Time.time + .5f);
+        Fighter.RatStateVar.Value = State.Normal;
+        float awake = Time.time;
+        Tick(awake + .125f);
+        Require(UiProbe.Held(Fighter) && UiProbe.Locked(trap) && !Fighter.IsStunnedOrDead() &&
+            !Fighter.Revive.IsTimingVar.Value && !Fighter.GetCurrentInteractable() && cargo.HeldBy == Fighter,
+            "the sole in-range rat has woken in the trap and is not receiving help");
         int sent = Bus.Sent.Count;
+        Request(3, 0);
+        var afterRequest = DecodeSnapshot(Snapshot(Chef));
+        Require(Notices(sent).Length == 0 && afterRequest.Wait == 0 && UiProbe.Held(Fighter) &&
+            Fighter.HeldObject == cargo && cargo.HeldBy == Fighter && cargo.Drops == 0,
+            $"an awake captive cannot enter Three Bowls (notices={Notices(sent).Length}, wait={afterRequest.Wait}, drops={cargo.Drops})");
+        Tick(awake + 30);
+        Require(!UiProbe.Held(Fighter) && !UiProbe.Locked(trap) && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12,
+            "timing out frees the same rat but leaves its injury");
+        Arm();
+        Require(cargo.Drops == 1 && !cargo.HeldBy && !Fighter.HeldObject,
+            "the same injured rat can enter once free and drops its cargo exactly once");
+
+        Begin();
+        sent = Bus.Sent.Count;
         Fighter.CharacterController.transform.position = new Vector3(6.01f);
         Request(3, 0);
         Fighter.CharacterController.transform.position = new Vector3(6);

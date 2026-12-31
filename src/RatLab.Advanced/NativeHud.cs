@@ -26,7 +26,7 @@ internal static partial class NativeHud
     private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _cageMove, _silent, _warden;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
-        bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting,
+        bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Unavailable, bool Interacting,
         bool GunRecall, double JumpUntil, string Taunt) _lastSkill;
     private static SlicedFilledImage _struggleBar;
     private static Image _struggleTrack;
@@ -699,8 +699,9 @@ internal static partial class NativeHud
             (state.Job is Job.Medium or Job.Tarot || gambler || jumpUntil > 0) && actor.GetCurrentInteractable();
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
+        bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
         var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
-            state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, stunned, interacting, gunRecall, jumpUntil,
+            state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, unavailable, interacting, gunRecall, jumpUntil,
             tug ? HudArt.Binding("Taunt", pathOnly: true) : null);
         bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak || carrying != _carrying;
         // 和房主采用相同的换位优先级。只在提示刷新时查找候选，不能让一次按键出现两个动作。
@@ -746,7 +747,7 @@ internal static partial class NativeHud
             Feedback(state, chef, cue, signal, now, refresh, calloutScale);
         if (state.Job == Job.Wisp)
         {
-            DrawWisp(localRat, interacting, stunned || cageBlocked, refresh, tug);
+            DrawWisp(localRat, interacting, unavailable || cageBlocked, refresh, tug);
             if (!tug)
                 return;
         }
@@ -756,8 +757,8 @@ internal static partial class NativeHud
             DrawHeld(state, primary && state.Job != Job.Wisp, wait, age, refresh);
             return;
         }
-        // 鼠眩晕时保留警告和读条，撤下按键行的旧动作。
-        if (stunned)
+        // 真人抱鼠优先显示挣扎或换位。其余受困时保留解夹和机器厨师提示，撤下旧技能动作。
+        if (unavailable)
         {
             ActionPrompt(null, null);
             if (primary)
@@ -765,7 +766,7 @@ internal static partial class NativeHud
                 _primary.Set(0, Coral);
                 _primary.Label(Words.JobName(state.Job), Text["blocked.unavailable"], null);
             }
-            HudArt.Set(_hint, Puppet.IsShell(localRat) ? Text["puppet.carried"] : primary ? Text["blocked.stunned"] : "");
+            HudArt.Set(_hint, Puppet.IsShell(localRat) ? Text["puppet.carried"] : primary && stunned ? Text["blocked.stunned"] : "");
             return;
         }
         if (!primary)

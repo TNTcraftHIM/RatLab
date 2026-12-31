@@ -272,7 +272,7 @@ internal static partial class Scenarios
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(3, 3);
-        StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+        StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None }, ChefStyle.Listen);
         var stale = new Mousetrap { NetworkObjectId = 4708, DelayOwnerUpdate = true };
         stale.Hit(Fighter);
         Require(UiProbe.Locked(stale) && !UiProbe.Held(Fighter), "an unconfirmed contact reserves only its trap");
@@ -303,6 +303,9 @@ internal static partial class Scenarios
         Tick(Time.time + .25f);
         Runner.RatStateVar.Value = RatController.RatState.Normal;
         Require(UiProbe.Held(Runner), "a fresh hit can hold the same injured body again");
+        Runner.TauntServerRpc();
+        Require(Last(Runner) is { Job: Job.Fighter, BoostUntil: 0, Wait: 0, Struggle: 0 },
+            "a Brawler waking in a trap cannot trigger a burst or spend cooldown");
         for (int i = 0; i < 4; i++)
         {
             Draw();
@@ -313,6 +316,10 @@ internal static partial class Scenarios
         }
         Require(!UiProbe.Held(Runner) && !UiProbe.Locked(trap) && UiProbe.TrapRemaining(Runner) == 12,
             "a local four-direction escape also leaves the injury for treatment");
+        Tick(Time.time + .125f);
+        Runner.TauntServerRpc();
+        Require(Last(Runner).BoostUntil > Time.time && Last(Runner).TrapMeters == 12,
+            "the injured Brawler can burst again once free");
     }
 
     private static void CheckDisarmTiming()
