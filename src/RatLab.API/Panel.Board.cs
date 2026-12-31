@@ -178,6 +178,13 @@ public sealed partial class Panel
         return true;
     }
 
+    // 点了名单上的另一项。它这一帧已经画过了，记成「见到了」，帧末才不会被当成消失的项清掉。
+    private void Pick(string path)
+    {
+        _picked[_tab] = path;
+        _pickedSeen = true;
+    }
+
     private bool Armed(string id) => _armed.Id == id && Time.unscaledTime < _armed.Until;
 
     // 第一次按只是上膛，键上的字换成「再点一次确认」。
@@ -292,7 +299,7 @@ public sealed partial class Panel
                 var icon = Icons?.Invoke(key);
                 bool changed = _changedPaths.Contains(path);
                 if (_drawing.Item(key, title.Value, icon, enabled, initial, changed ? Mark.Changed : Mark.None, selected, out bool next))
-                    _picked[_tab] = path;
+                    Pick(path);
                 if (selected)
                 {
                     _where = Where.Pane;
@@ -436,8 +443,6 @@ public sealed partial class Panel
         // 记住的那一项这一帧没出现（模组卸了，或房主换了设置），下一帧改选第一项。
         if (_items > 0 && !_pickedSeen)
             _picked.Remove(_tab);
-        if (ReadOnly && _shown.Count == 0 && _tab != TabPlayers)
-            _drawing.Note(Text[string.IsNullOrEmpty(_last) ? "lobby.wait" : "lobby.invalid"]);
         DrawFooter();
     }
 
@@ -447,7 +452,7 @@ public sealed partial class Panel
         bool selected = Picked(module.Id);
         bool changed = _changedPaths.Contains(module.Id);
         if (_drawing.Item(module.Id, module.Title, null, null, null, changed ? Mark.Changed : Mark.None, selected, out _))
-            _picked[_tab] = module.Id;
+            Pick(module.Id);
         if (!selected)
             return;
         if (_drawing.Pane(module.Id, module.Title, null, changed && !ReadOnly ? Text["board.reset"] : null))
@@ -480,9 +485,10 @@ public sealed partial class Panel
     private void DrawFooter()
     {
         string note = _changes == 0 ? null : Text.Format(ReadOnly ? "board.host-changed" : "board.changed", _changes);
-        // 客机这一页只能看。
+        // 客机这一页只能看。房规还没到或者读不出来时只有「玩家」一个页签，这句话写在哪一页都看得到的底边。
         if (ReadOnly)
-            note = note == null ? Text["board.guest-note"] : Text["board.guest-note"] + " · " + note;
+            note = _shown.Count == 0 ? Text[string.IsNullOrEmpty(_last) ? "lobby.wait" : "lobby.invalid"] :
+                note == null ? Text["board.guest-note"] : Text["board.guest-note"] + " · " + note;
         string arm = "tab:" + _tab;
         string reset = ReadOnly || !_changedTabs.Contains(_tab) ? null : Text[Armed(arm) ? "board.confirm" : "board.reset-tab"];
         string status = null;
@@ -516,7 +522,7 @@ public sealed partial class Panel
             bool selected = Picked(key);
             bool same = peer != null && host != null && peer == host;
             if (_drawing.Item(key, name, null, null, null, same ? Mark.Ok : Mark.Alert, selected, out _))
-                _picked[_tab] = key;
+                Pick(key);
             if (!selected)
                 continue;
             _drawing.Pane(key, name, null, null);
