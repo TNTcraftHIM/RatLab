@@ -125,7 +125,7 @@
         "tags": ["物品", "活队友", "尸体", "脱身加速", "饱食度", "同职业限一人"],
         "atoms": [
           {"op": "check_hunger", "effect": "本人饱食度须严格高于起手消耗，默认刚好 5% 不能发动", "source": "src/RatLab.Advanced/Puppet.cs#CanPay"},
-          {"op": "check_state", "effect": "发动时双方均在笼外，未被抱、未躲藏、不在管道或危险区。内鬼鼠也能当替身。双方须符合伪装所需的控制权条件", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
+          {"op": "check_state", "effect": "发动时双方均在笼外，未被抱、未躲藏、不在管道或危险区。内鬼也能当替身。双方须符合伪装所需的控制权条件", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
           {"op": "check_shell", "effect": "傀儡师须清醒。活队友即使昏迷也可被带走，不解除眩晕，不治疗伤势。鼠尸须已交出控制权且没叼东西", "source": "src/RatLab.Advanced/Puppet.cs#ControlMatches"},
           {"op": "choose_shell", "effect": "本人须空手且未读条。选择 0.75 米内无遮挡的最近合格目标，跳过正在读条的队友，叼着东西的队友仍可选。没有合格目标时保留原版挑衅", "source": "src/RatLab.Advanced/Puppet.cs#FindTarget"},
           {"op": "choose_prop", "effect": "优先选准星下能披的原物。物品须无人持有，鼠能叼、厨师能拿。戒指、预订牌和被占用的碗除外", "source": "src/RatLab.Advanced/PropPickup.cs#Eligible"},
@@ -302,7 +302,7 @@
   },
   {
     "id": "wisp",
-    "name": "幽影鼠",
+    "name": "幽影",
     "kind": "rat",
     "duty": "游侠",
     "moves": [
@@ -311,11 +311,11 @@
         "name": "淡影",
         "intent": "在厨师经过时放慢脚步，借桌脚遮住淡淡的身影，等他走过再去做任务。",
         "mechanisms": ["信息与误导"],
-        "trigger": "幽影鼠默认开启，每局最多 1 只。在笼外自由行动时自动生效。停稳后可见度降至 10%，速度达到 1.5 米/秒后升至 100%。从 10% 到完全显形需 0.15 秒，反向需 0.4 秒。站定按住冲刺键可耗体力淡至 0%。开笼和治疗随进度显形，叫醒队友也一样。进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%。其他长按交互开始读条就完全显形。",
+        "trigger": "幽影默认开启，每局最多 1 只。在笼外自由行动时自动生效。停稳后可见度降至 10%，速度达到 1.5 米/秒后升至 100%。从 10% 到完全显形需 0.15 秒，反向需 0.4 秒。站定按住冲刺键可耗体力淡至 0%。开笼和治疗随进度显形，叫醒队友也一样。进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%。其他长按交互开始读条就完全显形。",
         "cost": "不消耗技能储备，没有冷却。想保持淡影就得放慢脚步。取消或完成读条后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。",
         "resourceKey": "self.wisp.fade",
         "counter": "看桌脚边的轮廓和悬着的物品，听脚步。探测和抓取照常。被抱、眩晕或入笼后身影恢复。",
-        "metric": "固定位置和光照，分别让普通鼠与幽影鼠停步、慢走和跑动。对照瞄准笼门和开笼读条，记录厨师首次发现、转身追赶和抓到鼠的时刻。",
+        "metric": "固定位置和光照，分别让普通鼠与幽影停步、慢走和跑动。对照瞄准笼门和开笼读条，记录厨师首次发现、转身追赶和抓到鼠的时刻。",
         "tags": ["被动", "可见度", "同职业限一人"],
         "atoms": [
           {"op": "identify_wisp", "effect": "在各端对局状态中指出当前拥有淡影的鼠身，百变鼠按本轮技能判定", "source": "src/RatLab.Advanced/Jobs.cs#State"},
@@ -742,9 +742,9 @@
           {"op": "check_replacement", "effect": "原内鬼仍在活动或已确认死亡时可以换人。掉线和离体不算死亡", "source": "src/RatLab.Advanced/Shepherd.cs#CanChangeOwner"},
           {"op": "let_go", "effect": "策反时只切换身份，仍保留原版抱持。另按 E 放下新内鬼，松手前已改阵营", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
           {"op": "replace_job", "effect": "新内鬼获得报点。前内鬼回到鼠队，恢复原职业或普通鼠身份", "source": "src/RatLab.Advanced/Jobs.cs#BecomeMole"},
-          {"op": "exclude_alive", "effect": "判定对手全灭时不计内鬼鼠", "source": "src/RatLab.Advanced/MoleResult.cs#AnyOpponent"},
-          {"op": "exclude_cage", "effect": "判定对手全部入笼时不要求关住内鬼鼠", "source": "src/RatLab.Advanced/MoleResult.cs#AccountedFor"},
-          {"op": "score_side", "effect": "内鬼鼠随厨师胜负结算，保留已有个人统计", "source": "src/RatLab.Advanced/MoleResult.cs#Bonus"},
+          {"op": "exclude_alive", "effect": "判定对手全灭时不计内鬼", "source": "src/RatLab.Advanced/MoleResult.cs#AnyOpponent"},
+          {"op": "exclude_cage", "effect": "判定对手全部入笼时不要求关住内鬼", "source": "src/RatLab.Advanced/MoleResult.cs#AccountedFor"},
+          {"op": "score_side", "effect": "内鬼随厨师胜负结算，保留已有个人统计", "source": "src/RatLab.Advanced/MoleResult.cs#Bonus"},
           {"op": "clear_jump", "effect": "换人撤掉旧报点和传送机会，新内鬼继承当前报点冷却", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
           {"op": "death_notice", "effect": "内鬼死亡时通知牧羊人，换人前复活仍是内鬼", "source": "src/RatLab.Advanced/Shepherd.cs#Tick"},
           {"op": "identify_mole", "effect": "在记分榜标明内鬼身份", "source": "src/RatLab.Advanced/MoleResult.cs#Name"}
@@ -1036,7 +1036,7 @@
   },
   {
     "id": "mole",
-    "name": "内鬼鼠",
+    "name": "内鬼",
     "kind": "ally",
     "duty": "策反身份",
     "moves": [
@@ -1052,7 +1052,7 @@
         "metric": "核对内鬼看到的目标名字、双方标记位置和空报提示。分别记录标记后厨师是否改道、满腹吃完不同食物后的剩余冷却和报点就绪后进食是否预存。",
         "tags": ["策反后获得", "本人和牧羊人可见", "名字", "固定标记"],
         "atoms": [
-          {"op": "read_view", "effect": "按键时读取内鬼鼠当前身体和镜头视野", "source": "src/RatLab.Advanced/MoleVision.cs#TryRead"},
+          {"op": "read_view", "effect": "按键时读取内鬼当前身体和镜头视野", "source": "src/RatLab.Advanced/MoleVision.cs#TryRead"},
           {"op": "check_view", "effect": "房主核对身体、视角和镜头位置，不接受失效视角", "source": "src/RatLab.Advanced/MoleVision.cs#TryCreate"},
           {"op": "check_target", "effect": "只选视野内无遮挡的其他自由活鼠，跳过被抱、眩晕、离体肉身、尸体和笼中鼠。傀儡师只报本人位置，被模仿的队友不重复标记", "source": "src/RatLab.Advanced/MoleVision.cs#Seen"},
           {"op": "spend_report", "effect": "身份、身体、冷却与视角通过后即计报点冷却，未命中也计时。换人沿用原截止时刻", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
@@ -1062,7 +1062,7 @@
           {"op": "show_points", "effect": "内鬼本人看到目标名字和固定标记，标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。报空时提示没有可标记的鼠", "source": "src/RatLab.Advanced/MoleMarks.cs#MoleMark"}
         ],
         "purpose": "侦察",
-        "baseline": "内鬼鼠照常会饿、会死，也能复活。它随厨师胜负。厨师尚未从这次按键收到位置。",
+        "baseline": "内鬼照常会饿、会死，也能复活。它随厨师胜负。厨师尚未从这次按键收到位置。",
         "groups": {
           "gate": ["read_view", "check_view", "check_target"],
           "pay": ["spend_report", "reduce_report", "reset_report"],

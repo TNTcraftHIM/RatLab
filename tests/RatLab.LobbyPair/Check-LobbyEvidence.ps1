@@ -997,7 +997,7 @@ foreach ($role in 'host','one') {
         if ($records[0] -cne [regex]::Unescape('P\t\t')) { throw "Missing root $role-$stage" }
         $jobs = @($records -cmatch '^F\tratlab\.advanced/page\.rats/')
         $expectedJobs = @('trickster\t欺诈师\t1','fighter\t格斗家\t1','puppeteer\t傀儡师\t1','scout\t侦察员\t1',
-            'glider\t飞鼠\t1','wildcard\t百变鼠\t1',"wisp\t幽影鼠\t$wisp",'medium\t通灵师\t1','shaman\t萨满\t1',
+            'glider\t飞鼠\t1','wildcard\t百变鼠\t1',"wisp\t幽影\t$wisp",'medium\t通灵师\t1','shaman\t萨满\t1',
             'magician\t魔术师\t0',"tarot\t塔罗师\t$tarot") |
             ForEach-Object { [regex]::Unescape("F\t$ratsPage/job.$_") }
         if (($jobs -join '|') -cne ($expectedJobs -join '|')) { throw "Expected eleven rat jobs $role-$stage" }
@@ -1267,7 +1267,7 @@ foreach ($role in 'host','one') {
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
         # Normalize only the validated switches and the single fighter increment.
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace
-            '((?:host\.enabled\t职业对抗|host\.tasks\t任务异化|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|style\.cloak\t隐行者|job\.wisp\t幽影鼠|job\.tarot\t塔罗师|style\.gambler\t赌徒|B\t(?:毒饵警报|快速下药|厨师可搬空笼|笼内饥饿加速|随机电话号码|开笼时机判定|扩展任务优先|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌|回头点灯))\t)[01](?=\||$)', '${1}0'
+            '((?:host\.enabled\t职业对抗|host\.tasks\t任务异化|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|style\.cloak\t隐行者|job\.wisp\t幽影|job\.tarot\t塔罗师|style\.gambler\t赌徒|B\t(?:毒饵警报|快速下药|厨师可搬空笼|笼内饥饿加速|随机电话号码|开笼时机判定|扩展任务优先|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌|回头点灯))\t)[01](?=\||$)', '${1}0'
         if ($stage -ceq 'FighterTugs-increased') {
             $stable = $stable.Replace("N`t挣脱所需按键（次）`t12`t1","N`t挣脱所需按键（次）`t10`t1")
         }

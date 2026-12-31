@@ -1116,7 +1116,7 @@ internal static partial class Scenarios
         OpenPage("职业与任务");
         OpenPage("老鼠职业");
         string[] names = { "格斗家", "欺诈师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "傀儡师", "百变鼠" };
-        Require(!UiProbe.Toggles["百变鼠"] && !UiProbe.Toggles["幽影鼠"] && !UiProbe.Toggles["塔罗师"] &&
+        Require(!UiProbe.Toggles["百变鼠"] && !UiProbe.Toggles["幽影"] && !UiProbe.Toggles["塔罗师"] &&
             names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
             "excluding Wildcard, Wisp and Tarot leaves eight fixed jobs available");
         BackToPage("职业与任务");
@@ -1147,16 +1147,16 @@ internal static partial class Scenarios
             "role reset restores fill, cap and traps without touching either master, jobs or utilities");
         BackToPage("职业与任务");
         OpenPage("老鼠职业");
-        Require(Draw("幽影鼠") && JobSwitch(Job.Wisp).Value && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value,
+        Require(Draw("幽影") && JobSwitch(Job.Wisp).Value && Draw("幽影") && !JobSwitch(Job.Wisp).Value,
             "the host can enable and exclude Wisp independently");
         Draw("恢复本页默认");
         Draw();
         Require(UiProbe.Toggles.Count == 11 && names.All(name => UiProbe.Toggles[name]) && UiProbe.Toggles["塔罗师"] &&
-            UiProbe.Toggles["幽影鼠"] && JobSwitch(Job.Wisp).Value && JobSwitch(Job.Tarot).Value &&
+            UiProbe.Toggles["幽影"] && JobSwitch(Job.Wisp).Value && JobSwitch(Job.Tarot).Value &&
             !MatchOption("FillRoles").Value && MatchOption("Enabled").Value,
             "the rat list restores eleven jobs without changing the module switches");
         Draw("塔罗师");
-        Draw("幽影鼠");
+        Draw("幽影");
         foreach (string name in names.Where(name => name != "萨满"))
             Draw(name);
         BackToPage("职业与任务");

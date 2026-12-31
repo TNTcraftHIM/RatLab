@@ -634,7 +634,7 @@ internal static partial class Scenarios
             Presets.All(p => p.Entry.Value == p.Edited), "map reset restores a hidden lock timer and no skill values");
         BackToPage("职业与任务");
         OpenPage("老鼠职业");
-        Require(Draw("欺诈师") && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value &&
+        Require(Draw("欺诈师") && Draw("幽影") && !JobSwitch(Job.Wisp).Value &&
             Draw("塔罗师") && !JobSwitch(Job.Tarot).Value && Draw("恢复本页默认") && UiProbe.Toggles.Count == 11 &&
             UiProbe.Toggles.Values.All(on => on) && JobSwitch(Job.Wisp).Value && JobSwitch(Job.Tarot).Value &&
             Presets.All(p => p.Entry.Value == p.Edited),

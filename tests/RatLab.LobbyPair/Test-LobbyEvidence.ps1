@@ -833,11 +833,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += Get-FixtureRoles advanced
         $chefIntro = "Title=$(Get-LobbyLabel 'page.chefs' $english) | Note=$(Get-LobbyLabel 'chef.draw' $english)"
         $rows += if ($role -eq 'host') {
-                'view=rats active=[Button=返回职业与任务 | Feature=幽影鼠/关闭 | Feature=塔罗师/开启]',"view=chef active=[Button=返回职业与任务 | $chefIntro | Feature=赌徒/开启]"
+                'view=rats active=[Button=返回职业与任务 | Feature=幽影/关闭 | Feature=塔罗师/开启]',"view=chef active=[Button=返回职业与任务 | $chefIntro | Feature=赌徒/开启]"
         } elseif ($english) {
                 'view=rats active=[Button=Back to Roles & Tasks | FeatureValue=Magician/Off | FeatureValue=Brawler/On | FeatureValue=Wisp/Off | FeatureValue=Tarot Reader/On]'
         } else {
-                'view=rats active=[Button=Back to 职业与任务 | FeatureValue=幽影鼠/Off | FeatureValue=塔罗师/On]'
+                'view=rats active=[Button=Back to 职业与任务 | FeatureValue=幽影/Off | FeatureValue=塔罗师/On]'
         }
         if ($role -ceq 'host') {
             $rows += 'labels language=zh source=host readonly=False',
@@ -1074,7 +1074,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "B\t快速下药\t$fast","D\t$(Get-LobbyLabel 'map.fast-poison')",'E',
                 "D\t$(Get-LobbyLabel 'home.roles')",
                 'P\tratlab.advanced/page.rats\t老鼠职业',
-                $ratRows.Replace('10\t1\t@skill.escape',"$presses\t1\t@skill.escape").Replace('幽影鼠\t0',"幽影鼠\t$wisp").Replace('塔罗师\t1',"塔罗师\t$tarot").Replace('@ODDS@',$chanceBlock),$preview,'E',
+                $ratRows.Replace('10\t1\t@skill.escape',"$presses\t1\t@skill.escape").Replace('幽影\t0',"幽影\t$wisp").Replace('塔罗师\t1',"塔罗师\t$tarot").Replace('@ODDS@',$chanceBlock),$preview,'E',
                 'P\tratlab.advanced/page.chefs\t厨师流派',"D\t$(Get-LobbyLabel 'chef.draw')",
                 'F\tratlab.advanced/page.chefs/style.listen\t回声者\t1',$echoRows,"D\t$(Get-LobbyLabel 'chef.listen,2.5')",
                 'P\tratlab.advanced/page.chefs/style.listen/page.listen-follow\t再次敲锅',
@@ -1187,7 +1187,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'extraGoal') { $rules = $rules.Replace("B`t堵住男女厕马桶","B`t屏息`t1`nB`t堵住男女厕马桶") }
             if ($Fault -eq 'extraToggle') { $rules = $rules.Replace("B`t任务锁定","B`t屏息`t1`nB`t任务锁定") }
             if ($Fault -eq 'extraPage') { $rules = $rules.Replace("B`t任务锁定","P`tratlab.advanced/host.tasks/page.content`t厨师通用`nE`nB`t任务锁定") }
-            if ($Fault -eq 'unexpectedWisp') { $rules = $rules.Replace("幽影鼠`t0","幽影鼠`t1") }
+            if ($Fault -eq 'unexpectedWisp') { $rules = $rules.Replace("幽影`t0","幽影`t1") }
             if ($Fault -eq 'linkedGambler' -and !$tarot) { $rules = $rules.Replace("赌徒`t1","赌徒`t0") }
             if ($Fault -eq 'tarotNotRestored' -and $stage -eq 'Tarot-restored') { $rules = $rules.Replace("塔罗师`t1","塔罗师`t0") }
             if (($Fault -ceq 'fastLinkedAlarm' -and $poison) -or ($Fault -ceq 'fastNotRestored' -and $stage -ceq 'FastPoison-restored')) {
@@ -1603,7 +1603,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'writableWisp' { $rows = $rows -replace 'FeatureValue=Wisp','Feature=Wisp' }
                 'writableOvens' { $rows = $rows -replace 'Value=Both microwaves','Toggle=Both microwaves' }
                 'writablePoison' { $rows = $rows -replace 'Value=毒饵警报','Toggle=毒饵警报' }
-                'wrongWispFallback' { $rows = $rows -replace 'Title=幽影鼠','Title=Wisp' }
+                'wrongWispFallback' { $rows = $rows -replace 'Title=幽影','Title=Wisp' }
                 'wrongPantryLanguage' { $rows = $rows.Replace((Get-FixtureValue annex pantry),(Get-FixtureValue annex pantry $false)) }
                 'oldTaskVariantsLabel' { $rows = $rows.Replace('Title=Task variants','Title=Vanilla Task Enhancements') }
                 'oldTaskVariantsFallback' { $rows = $rows.Replace('Title=任务异化','Title=原版任务增强') }

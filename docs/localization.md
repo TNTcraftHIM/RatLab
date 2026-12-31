@@ -38,7 +38,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 - [练习手册](../extensions/Practice/README.md)附英文快速入门。游戏内换语言不会重命名「进入练习房」快捷方式。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)、[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)都有简中和英文，按浏览器语言起步，页头可切换。编辑器的文字集中在页面里的一张双语表，由[核对脚本](../extensions/RatLab.Rooms/Editor/verify-room-editor.cjs)检查有没有漏译。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，按钮名和编辑器的英文界面一致。
 - **内测整包**共 31 项。`RatLab-Docs/` 只放 BepInEx 原厂变更记录、项目许可、第三方声明和附带源码。可单独提供[中文说明书](install.txt)、[英文上手指南](install.en.md)、[地图指南](../extensions/RatLab.Rooms/安装说明.txt)、中文[图鉴](../guide/template.html)和中英[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)。升级后请单独归档残留旧资料，按本版文件核对。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。
-- **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页已列入[完整包清单](../eng/package.py)，也能单独生成。
+- **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页已列入[完整包清单](../eng/package.py)，也能单独生成。
 
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
 
@@ -49,9 +49,9 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 分组 | 中文和英文 |
 | --- | --- |
 | 先锋 | 欺诈师 Trickster、格斗家 Brawler、傀儡师 Puppeteer |
-| 游侠 | 侦察员 Scout、飞鼠 Glider、百变鼠 Wildcard、幽影鼠 Wisp |
+| 游侠 | 侦察员 Scout、飞鼠 Glider、百变鼠 Wildcard、幽影 Wisp |
 | 支援 | 萨满 Shaman、通灵师 Medium、魔术师 Magician、塔罗师 Tarot Reader |
-| 策反身份 | 内鬼鼠 Mole |
+| 策反身份 | 内鬼 Mole |
 | 厨师流派 | 回声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、追猎者 Hunter、枪手 Gunslinger、放逐者 Exiler、赌徒 Gambler |
 
 ## 设置与提示
@@ -79,10 +79,10 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 快躲！机器厨师 {0:F1} 秒后能抓鼠 | Hide! Robot chef can grab in {0:F1}s! | `sentry.watched` 只给被看见的鼠显示。持续可见时间达到要求后，还要核对距离和遮挡 |
 | 机器厨师抓到鼠了！ | Robot chef caught a rat! | `sentry.alert` 给守望者，被扣的鼠看到 `sentry.held`。守望者走近后可按 `sentry.take` 显示的交互键接手 |
 | 空手按 {0} 折返，落地自动抱住鼠 | Press {0} empty-handed to return and grab the rat. | 机器仍扣着鼠时，`chef.recall-held` 显示当前冲刺键。读条时改用 `chef.recalling-held`。未扣鼠时沿用普通折返提示 |
-| 幽影鼠、可见度 {0}% | Wisp, Visibility {0}% | [幽影鼠](design.md#幽影鼠)默认入池。站定可见度默认 10%，站稳后提示按住冲刺键耗体力隐身。设为 0% 时提示站定自动隐身。叼着的物品始终可见 |
-| 救援中，随进度显形 | Rescuing reveals you gradually. | 开笼、拆地夹、叫醒或治疗队友时，尚未完全显形的幽影鼠看到 `wisp.rescue` |
-| 读条中，完全显形 | Fully visible during this action. | 幽影鼠读条时完全显形就显示 `wisp.reading`。其他原生长按交互一开始读条就完全显形 |
-| 牧羊人、内鬼鼠 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 默认按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
+| 幽影、可见度 {0}% | Wisp, Visibility {0}% | [幽影](design.md#幽影)默认入池。站定可见度默认 10%，站稳后提示按住冲刺键耗体力隐身。设为 0% 时提示站定自动隐身。叼着的物品始终可见 |
+| 救援中，随进度显形 | Rescuing reveals you gradually. | 开笼、拆地夹、叫醒或治疗队友时，尚未完全显形的幽影看到 `wisp.rescue` |
+| 读条中，完全显形 | Fully visible during this action. | 幽影读条时完全显形就显示 `wisp.reading`。其他原生长按交互一开始读条就完全显形 |
+| 牧羊人、内鬼 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 默认按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
 | 换内鬼 | Replace Mole | `action.replace-mole` 在抱住另一只合格鼠时显示。原内鬼恢复原职业，新内鬼沿用报点剩余冷却 |
 | 借尸还魂 | Second life | 首次死亡时为通灵师的玩家控制幽灵后，`meter.afterlife` 显示还魂资格。靠近合格鼠尸后才按 `spirit.rise` 显示实际按键 |
 | 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |

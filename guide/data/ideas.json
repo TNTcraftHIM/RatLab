@@ -78,7 +78,7 @@
     "practice": "按 H 选「老鼠职业 → 飞鼠 → 飞鼠 · 爬墙与滑翔」。T 到墙脚练攀爬，G 到空中，试着在同一落点比较普通滑翔与冲刺滑翔。"
   },
   {
-    "name": "幽影鼠",
+    "name": "幽影",
     "job": {
       "group": "游侠",
       "enabledByDefault": true,
@@ -88,7 +88,7 @@
     },
     "query": "躲藏和移动伪装",
     "status": "进阶",
-    "play": "默认开启，每局最多 1 只。落地站定按住左 Shift 或手柄 RT，消耗体力渐隐到 0%，松开或体力耗尽后恢复。左下角的可见度随身影渐变，普通停步降至 10%，速度达到 1.5 米/秒后升至 100%。厨师和队友能看到鼠身和帽子一起变淡。自己切到第三人称也能看到。第一人称看左下角的可见度。开启幽影鼠且开局无人抽到时，百变鼠也有机会借到这招。",
+    "play": "默认开启，每局最多 1 只。落地站定按住左 Shift 或手柄 RT，消耗体力渐隐到 0%，松开或体力耗尽后恢复。左下角的可见度随身影渐变，普通停步降至 10%，速度达到 1.5 米/秒后升至 100%。厨师和队友能看到鼠身和帽子一起变淡。自己切到第三人称也能看到。第一人称看左下角的可见度。开启幽影且开局无人抽到时，百变鼠也有机会借到这招。",
     "counter": "开笼和治疗随进度显形，叫醒队友也一样。进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%。原本更显眼时，救人不会让你变淡。推瓶子或长按吃东西等其他读条一开始就完全显形。取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。脚步、探测和抓取照常。被抱、眩晕、入笼、钻碗、穿管、被傀儡师模仿或死亡时不生效。",
     "source": "RatLab.Advanced / JobDraw.EnabledByDefault · RotationDeck.Next · Jobs.State · WispRules.Opacity · WispRules.WithProgress · WispRules.Step · InteractionTimer.Observe · Wisp.Opacity · Wisp.Reading · WispVisual.Apply · NativeHud.Draw"
   },
@@ -97,7 +97,7 @@
     "job": {
       "group": "游侠",
       "position": "轮换应变",
-      "action": "每 30 秒自动换技能，按当前提示操作。幽影鼠站定按住冲刺键可完全隐去",
+      "action": "每 30 秒自动换技能，按当前提示操作。幽影站定按住冲刺键可完全隐去",
       "effect": "冷却与储备保留。笼内可用离体、换位或抽牌，按当前职业判定"
     },
     "query": "老鼠",
@@ -223,14 +223,14 @@
     "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.CanChangeOwner · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor · ScoutVision.ShowMole · MoleVision.VisibleMole · ShepherdJump.Mark · ShepherdJump.Open · ShepherdJump.Try · ShepherdLanding.Try · ShepherdJump.Land"
   },
   {
-    "name": "内鬼鼠",
-    "title": "内鬼鼠 · 给厨师报点",
+    "name": "内鬼",
+    "title": "内鬼 · 给厨师报点",
     "chefAlly": true,
     "query": "饥饿",
     "status": "进阶",
     "play": "只能由牧羊人策反获得，暂时代替原职业，不占开局名额，百变鼠也抽不到。照常会饿、会死，也能复活。你能看牌，也会受塔罗牌影响。魔术师能换到你，傀儡师能拿你当替身。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。报点后自己能看到目标名字和固定标记，牧羊人也能看到固定位置。标记不跟随移动。标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。报空有提示，也计冷却。你可以叼着东西报点。牧羊人传送时，你的位置不变，叼着的东西也不会掉。",
     "counter": "按吃完的食物计算，每 10% 饱食度缩短 1 秒报点冷却。吃饱了再吃也算，冷却好了再吃不会攒到下次。奶酪块补 50%，可减 5 秒。剩余不足 5 秒就立即就绪。报点命中才给牧羊人透视和传送机会，默认时限为 3 秒。报点按开局鼠数计算基础冷却。换人不重置报点冷却，死亡立即清零。只有当前内鬼随厨师胜负。",
-    "practice": "按 H 选「厨师技能 → 牧羊人」，策反后按 E 松手，切到内鬼再按 F 报点。按 G 切回内鬼鼠，空手按 Y 拿三角奶酪，按住右键吃完。中途松手不会缩短冷却。",
+    "practice": "按 H 选「厨师技能 → 牧羊人」，策反后按 E 松手，切到内鬼再按 F 报点。按 G 切回内鬼，空手按 Y 拿三角奶酪，按住右键吃完。中途松手不会缩短冷却。",
     "source": "RatLab.Advanced / Shepherd.StateChanged · Shepherd.Tick · Shepherd.Report · Shepherd.Eat · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus · NativeHud.MoleMark · ShepherdJump.Open · ShepherdJump.MarkerSeconds"
   },
   {

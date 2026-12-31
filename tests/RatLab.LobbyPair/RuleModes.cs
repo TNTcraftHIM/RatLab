@@ -20,7 +20,7 @@ public sealed partial class TrioProbe
     private static string BothOff => Catalog["home.both-off"].Chinese;
     private static string Paused => Catalog["home.challenge"].Chinese;
     private const string EscapeTitle = "挣脱所需按键（次）";
-    private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报", FastPoison = "快速下药";
+    private const string Wisp = "幽影", Traps = "鼠夹与受伤", Poison = "毒饵警报", FastPoison = "快速下药";
     private const string Tarot = "塔罗师", Gambler = "赌徒";
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";

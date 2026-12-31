@@ -126,7 +126,7 @@ internal static class DuelGhost
             return copy;
         copy = FadedLit.Copy(lit);
         copies.Add((source, skin), copy);
-        // 和幽影鼠一样，鼠身贴图是分区遮罩。衣服、手和帽子沿用自己的彩色贴图。
+        // 和幽影一样，鼠身贴图是分区遮罩。衣服、手和帽子沿用自己的彩色贴图。
         Color color;
         if (source.HasProperty("_FurColor"))
             color = source.GetColor(skin ? "_SkinColor" : "_FurColor");

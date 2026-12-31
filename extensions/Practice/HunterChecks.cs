@@ -145,7 +145,7 @@ internal static partial class RoomChecks
             state.Job == Job.Mole && state.Actor == mole.NetworkObjectId && state.MoleOwnerPlusOne == owner + 1 &&
             state.Wait == 0 && state.Cooldown == Tuning.Current.ChefCd && Jobs.State(chef).MoleOwnerPlusOne == owner + 1 &&
             mice.Skip(1).All(r => Jobs.State(r).Job != Job.Mole && !Shepherd.IsMole(Plugin.Seat(r))) &&
-            HunterLabel("内鬼鼠") && !Jobs.Use(mole));
+            HunterLabel("内鬼") && !Jobs.Use(mole));
         Check("separate practice seats still share one local network connection",
             game.NetworkManagerReal.ConnectedClientsIds.Count == 1 && Plugin.Seat(chef) != owner &&
             Round.ControlledPlayer(Plugin.Seat(chef)) == chef &&
@@ -211,7 +211,7 @@ internal static partial class RoomChecks
         Check("live replacement inherits the report deadline and cannot immediately report", inherited.Wait > 0 &&
             inherited.Cooldown == state.Cooldown && System.Math.Abs(Deadline(second) - deadline) < .01 &&
             MoleVision.TryRead(second, out var eye) && !Shepherd.Report(second, eye) && Jobs.State(chef).Wait == 0 &&
-            HunterLabel("内鬼鼠"));
+            HunterLabel("内鬼"));
         Room.HunterG();
         bool watchingChef = chef.IsControlled && !second.IsControlled;
         Room.HunterG();
@@ -671,6 +671,6 @@ internal static partial class RoomChecks
         Room.HunterG();
         yield return Delay(.2f);
         Check("switching back to the mole cannot reveal the chef markers", mole.IsControlled &&
-            HunterLabel("内鬼鼠") && !screen.GetAlertWithId(Id(left)) && !screen.GetAlertWithId(Id(right)));
+            HunterLabel("内鬼") && !screen.GetAlertWithId(Id(left)) && !screen.GetAlertWithId(Id(right)));
     }
 }

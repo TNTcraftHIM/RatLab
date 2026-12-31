@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace RatLab.Advanced;
 
-/// <summary>各端只替换幽影鼠的鼠身和帽子。显隐、表情、动作、手中物都由原版控制。</summary>
+/// <summary>各端只替换幽影的鼠身和帽子。显隐、表情、动作、手中物都由原版控制。</summary>
 internal static class WispVisual
 {
     private static readonly List<(Renderer Mesh, Material[] Original, Material[] Fade, ShadowCastingMode Shadow)> Parts = new();

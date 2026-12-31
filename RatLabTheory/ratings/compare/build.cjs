@@ -89,7 +89,8 @@ function card(r){
   const old = byId(previous,r.id);
   const a = byId(abilities,r.id), peak = budget.peak(model,a);
   const then = priorPeaks[r.id] ?? peak;
-  assert.equal(a.name,r.name);
+  // 现行译名可以更新。用稳定 ID 和身份类别核对来源，旧票仍显示各自的历史名称。
+  assert.equal(a.kind, {rat:'rat', chef:'style', mole:'ally'}[r.side]);
   assert.equal(r.name,old.name);
   assert.equal(r.duty,old.duty);
   assert.equal(!!r.change,!!brief[r.id][2]);

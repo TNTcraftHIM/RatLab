@@ -1320,7 +1320,7 @@ static void CheckGoalLock(List<Hook> patches)
     Require(timer.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Offset < complete.Offset &&
         i.Operand is FieldReference { FullName: "System.Single Interactable::interactionTimer" }),
         "LateUpdate must still advance the interaction timer before completion.");
-    // 幽影鼠需在所有端观察原版读条，即使房主随后决定暂停本次任务计时。
+    // 幽影需在所有端观察原版读条，即使房主随后决定暂停本次任务计时。
     const string timing = "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar";
     const string actor = "PlayerController Interactable::get_InteractingPlayer()";
     var timers = tick.Handler.Module.GetType("RatLab.Advanced.InteractionTimer");
@@ -2772,7 +2772,7 @@ static void CheckTuning(ModuleDefinition plugin)
             sizeof(uint) + body.Take(position).Sum(f => Bytes(f.FieldType)) == offset,
             $"Expected {type} Frame.{name} at wire offset {offset} including the epoch.");
     }
-    // 纯任务包没有职业字段。幽影鼠、召回和饥饿倍率的还原值由双端探针核对。
+    // 纯任务包没有职业字段。幽影、召回和饥饿倍率的还原值由双端探针核对。
     var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
     Require(Bytes(tasks) == 29 && tasks.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
         tasks.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(

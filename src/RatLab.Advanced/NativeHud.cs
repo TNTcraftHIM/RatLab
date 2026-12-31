@@ -752,7 +752,7 @@ internal static partial class NativeHud
         }
         if (tug)
         {
-            // 普通鼠没有技能条，幽影鼠保留可见度条。两者都需要被抱时的操作说明。
+            // 普通鼠没有技能条，幽影保留可见度条。两者都需要被抱时的操作说明。
             DrawHeld(state, primary && state.Job != Job.Wisp, wait, age, refresh);
             return;
         }

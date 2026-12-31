@@ -162,7 +162,7 @@ class CatalogueTests(unittest.TestCase):
         jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
         self.assertEqual(len(jobs), 11)
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "游侠"},
-                         {"侦察员", "飞鼠", "百变鼠", "幽影鼠"})
+                         {"侦察员", "飞鼠", "百变鼠", "幽影"})
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "先锋"},
                          {"欺诈师", "格斗家", "傀儡师"})
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "支援"},
@@ -172,7 +172,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual({name for name, job in jobs.items() if job.get("needsTeammate")},
                          {"魔术师", "傀儡师"})
         self.assertTrue(all(job.get("enabledByDefault", True) for job in jobs.values()))
-        self.reject(jobs["幽影鼠"], "enabledByDefault", 0, "false", None)
+        self.reject(jobs["幽影"], "enabledByDefault", 0, "false", None)
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         draw = (advanced / "Rules/JobDraw.cs").read_text(encoding="utf-8")
         self.assertIn("EnabledByDefault(Job job) => Roles.Contains(job)", draw)
@@ -188,7 +188,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_mole_is_recruited_only_and_has_its_own_report(self):
         ally, = [idea for idea in self.ideas if idea.get("chefAlly")]
-        self.assertEqual(ally["name"], "内鬼鼠")
+        self.assertEqual(ally["name"], "内鬼")
         self.assertEqual(self.by_id["mole"]["kind"], "ally")
         self.assertTrue({"job", "chefStyle", "chefTool"}.isdisjoint(ally))
         self.reject(ally, "chefAlly", False, "true", 1)
