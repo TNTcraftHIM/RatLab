@@ -36,7 +36,7 @@ try {
             'NativeHud.cs','HudMarkers.cs','HudArt.cs','MarkerArt.cs','HudAlertSource.cs','RoleIcons.cs','HudFeedback.cs',
             'MoleMarks.cs','ShepherdCageHud.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelStageRoom.cs','AwayModel.cs',
-            'ExileHud.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
+            'ExileHud.cs','AimFx.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
             'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
             'WireShuffle.cs','BowlStage.cs','BowlHud.cs','BowlProps.Scene.cs','TarotHud.cs',

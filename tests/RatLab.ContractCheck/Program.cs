@@ -51,7 +51,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 134)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 143)
 };
 
 foreach (var item in expected)

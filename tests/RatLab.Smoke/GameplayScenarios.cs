@@ -36,7 +36,7 @@ internal static partial class Scenarios
         var locate = assembly.GetType("RatLab.Advanced.RatStatus").GetMethod("CanLocate");
         var scan = assembly.GetType("RatLab.Advanced.LocalView")
             .GetMethod("Scouting", BindingFlags.Static | BindingFlags.NonPublic);
-        bool Locatable() => (bool)locate.Invoke(null, new object[] { Runner });
+        bool Locatable() => (bool)locate.Invoke(null, new object[] { Runner, false });
         bool Scanning() => (bool)scan.Invoke(null, new object[] { Runner, null });
         void SetCover(Component cover)
         {
@@ -792,7 +792,7 @@ internal static partial class Scenarios
             messages.Inject(0, hidden);
             PressUse(993);
             var stop = messages.Sent.Single();
-            Require(stop.Id == 0 && stop.Bytes.SequenceEqual(System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })),
+            Require(stop.Id == 0 && stop.Bytes.SequenceEqual(Command(0)),
                 "a hidden guest pressing Use sends exactly one normal action command to leave");
             messages.Inject(0, leaving);
             InputController.instance.sprint = true;

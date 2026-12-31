@@ -86,20 +86,21 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             messages.Inject(Fighter.OwnerClientId, tug);
-            foreach (var (offset, value) in new[] { (24, 0f), (24, float.NaN), (24, 2f), (28, 1f), (32, 1f), (36, 1f) })
+            foreach (var (field, value) in new[] { (nameof(Cast.X), 0f), (nameof(Cast.X), float.NaN), (nameof(Cast.X), 2f),
+                (nameof(Cast.Y), 1f), (nameof(Cast.Z), 1f), (nameof(Cast.Yaw), 1f) })
             {
                 var invalid = (byte[])tug.Clone();
-                System.BitConverter.GetBytes(value).CopyTo(invalid, offset);
+                System.BitConverter.GetBytes(value).CopyTo(invalid, At<Cast>(field));
                 messages.Inject(0, invalid);
             }
             foreach (double stamp in new[] { double.NaN, double.PositiveInfinity, -1, time - .5, time + .5 })
             {
                 var invalid = (byte[])tug.Clone();
-                System.BitConverter.GetBytes(stamp).CopyTo(invalid, 16);
+                System.BitConverter.GetBytes(stamp).CopyTo(invalid, At<Cast>(nameof(Cast.Start)));
                 messages.Inject(0, invalid);
             }
             var wrongRat = (byte[])tug.Clone();
-            System.BitConverter.GetBytes(Scout.NetworkObjectId).CopyTo(wrongRat, 8);
+            System.BitConverter.GetBytes(Scout.NetworkObjectId).CopyTo(wrongRat, At<Cast>(nameof(Cast.Actor)));
             messages.Inject(0, wrongRat);
             Chef.PhysicsTick();
             Require(body.transform.position == Vector3.zero && body.transform.eulerAngles.y == 30,
@@ -279,7 +280,7 @@ internal static partial class Scenarios
             foreach (int presses in new[] { -1, 2 })
             {
                 var bad = (byte[])halfway.Clone();
-                System.BitConverter.GetBytes(presses).CopyTo(bad, sizeof(uint) + 104);
+                System.BitConverter.GetBytes(presses).CopyTo(bad, Wire(nameof(Frame.Struggle)));
                 messages.Inject(0, bad);
                 Draw();
                 Require(UiProbe.LocalFrame == null, "a non-fighter can only receive zero or one pending press");
@@ -495,7 +496,7 @@ internal static partial class Scenarios
             foreach (int presses in new[] { -1, 30, 31 })
             {
                 var bad = (byte[])progress.Clone();
-                System.BitConverter.GetBytes(presses).CopyTo(bad, sizeof(uint) + 104);
+                System.BitConverter.GetBytes(presses).CopyTo(bad, Wire(nameof(Frame.Struggle)));
                 messages.Inject(0, bad);
                 Draw();
                 Require(UiProbe.LocalFrame == null, "the guest cannot display negative or completed escape progress");

@@ -691,7 +691,7 @@ internal static partial class Scenarios
 
     private static byte[] ReportPacket(MoleView view)
     {
-        using var packet = new FastBufferWriter(32, Allocator.Temp);
+        using var packet = new FastBufferWriter(Bytes<MoleView>(), Allocator.Temp);
         packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(in view);
         return packet.Data;
@@ -1151,17 +1151,17 @@ internal static partial class Scenarios
             Draw();
             var request = messages.Sent.Single();
             var view = Decode<MoleView>(request.Bytes);
-            Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.Length == 32 &&
+            Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.Length == Bytes<MoleView>() &&
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
-                "the guest sends only its own 32-byte camera request with signed pitch");
+                "the guest sends only its own camera request with signed pitch");
             GameCamera.instance.Cam.transform.eulerAngles = default;
             Game.EndGame(GameResult.RatsCompletedGoals);
             CheckMoleBoard(false, recipient.OwnerClientId);
         }, snapshot, messages =>
         {
             var wrong = (byte[])snapshot.Clone();
-            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, sizeof(uint) + 236);
+            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, Wire(nameof(Frame.MoleOwnerPlusOne)));
             messages.Inject(0, wrong);
             Draw();
             Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,

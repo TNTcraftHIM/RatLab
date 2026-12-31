@@ -143,7 +143,7 @@ internal static partial class Scenarios
     private static byte[] WithPlan(byte[] snapshot, int plan, bool annexOven = false)
     {
         var frame = (byte[])snapshot.Clone();
-        int layout = frame.Length == TaskFrameBytes ? 16 : sizeof(uint) + 100;
+        int layout = frame.Length == TaskFrameBytes ? At<TaskFrame>(nameof(TaskFrame.Layout)) : Wire(nameof(Frame.Layout));
         BitConverter.GetBytes((plan << 3) | (annexOven ? 0x1000 : 0)).CopyTo(frame, layout);
         return frame;
     }
@@ -1585,7 +1585,7 @@ internal static partial class Scenarios
         float opened = Time.time;
         Tick(opened);
         Require(DoorStatus() == 90 && TaskProgress.Doors(Last(Chef).TaskProgress) == 90 &&
-            Snapshot(Chef)[139] == 90 && TaskScene.Nearest(Doors, east.transform.position) == east &&
+            Snapshot(Chef)[Wire(nameof(Frame.TaskProgress)) + 2] == 90 && TaskScene.Nearest(Doors, east.transform.position) == east &&
             UiProbe.Toast?.MessageText.text == "厨房东门留了条缝",
             "an eight-second hold starts at code 90 on both teams and scouting points to an active gap");
         Tick(opened + 2);

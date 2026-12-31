@@ -47,7 +47,7 @@ internal static partial class Scenarios
         var active = Snapshot(free);
         Require(AudioProbe.Chimes.Count == 1, "entering a silent hunt after the preview still rings once");
         Require(Last(Chef).Wait == 24 && Last(Chef).Cooldown == 29 && Last(Chef).HuntUntil == start + 20 && Last(Chef).HuntTier == 4 &&
-            UiProbe.TrailSeconds == 8 && active[256] == 4 &&
+            UiProbe.TrailSeconds == 8 && active[Wire(nameof(Frame.HuntTier))] == 4 &&
             rats.All(rat => Last(rat).HuntTier == 4 && Last(rat).HuntUntil == start + 20),
             "the twenty-second hunt reports four actual prisoners to both sides with the capped trail window");
         // No native Update ran here. Only the extra fraction of the normal .25 / 10 hunger expense is present.
@@ -531,7 +531,7 @@ internal static partial class Scenarios
             "thirty prisoners reach both peers while the remaining free rat pays the same forty-five percent");
         Runner.caged = true;
         Tick(Time.time + .125f);
-        Require(Last(Runner).HuntTier == 31 && Snapshot(Chef)[256] == 31,
+        Require(Last(Runner).HuntTier == 31 && Snapshot(Chef)[Wire(nameof(Frame.HuntTier))] == 31,
             "the host counts and serializes all thirty-one living prisoners");
     }
 }

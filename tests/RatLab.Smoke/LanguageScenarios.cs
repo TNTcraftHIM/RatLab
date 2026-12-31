@@ -259,10 +259,11 @@ internal static partial class Scenarios
             !duel.Contains("[Use]"), "the Gunslinger sees the duel duration and separate ammunition before shooting");
         var exile = intro.Format("style.exile.tip", null, null, 13);
         string near = chinese ? "准星靠近" : "Aim near";
-        Require(hud["duel.aim"].Contains(near) && hud["exile.aim"].Contains(near) && duel.Contains(near) &&
-            intro.Format("style.exile", "[Skill]", null, 42).Contains(near) &&
+        Require(hud["duel.aim"].Contains(near) && duel.Contains(near) &&
             hud.Format("duel.shoot", "[Fire]").Contains(chinese ? "对准鼠按 [Fire]" : "Aim at the rat and press [Fire]"),
-            "the two selection hints allow near aim while actual shooting still requires the center ray");
+            "the duel hint allows near aim while actual shooting still requires the center ray");
+        Require(hud["exile.aim"].Contains(chinese ? "圈" : "ring") && !hud["exile.aim"].Contains(near),
+            "the Exiler is told to place a ring instead of choosing a rat");
         Require(hud["exile.failed"] == (chinese ? "闯关失败，鼠已回场" : "The rat failed the trial and is back.") &&
             exile.Contains(chinese ? "回场点 3 秒" : "return spot for 3s") &&
             new TextTable(_advanced.GetType(), "settings").Format("chef.exile-return", 13)

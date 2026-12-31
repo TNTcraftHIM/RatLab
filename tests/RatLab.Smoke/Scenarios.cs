@@ -20,12 +20,35 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 384;
-    private const int TaskFrameBytes = 33;
+    // Match packets start with the four-byte epoch. Lengths and offsets come from the wire structs,
+    // so a new field needs no new numbers in these scenarios.
+    private const int Head = sizeof(uint);
+    private static readonly int FrameBytes = Bytes<Frame>(), TaskFrameBytes = Bytes<TaskFrame>();
     private static readonly string OtherPatchChannel = DifferentPatch(new Version(RatLab.API.Panel.Version));
 
     private static string DifferentPatch(Version version) =>
         "ratlab.advanced." + new Version(version.Major, version.Minor, version.Build == 0 ? 1 : version.Build - 1);
+
+    private static int Bytes<T>() => Head + Marshal.SizeOf<T>();
+    private static int At<T>(string field) => Head + (int)Marshal.OffsetOf<T>(field);
+    private static int Wire(string field) => At<Frame>(field);
+    private static int Setting(string field) => Wire(nameof(Frame.Tuning)) + (int)Marshal.OffsetOf<Tuning>(field);
+    private static int InDuel(string field) => Wire(nameof(Frame.Duel)) + (int)Marshal.OffsetOf<DuelState>(field);
+    private static int InExile(string field) => Wire(nameof(Frame.Exile)) + (int)Marshal.OffsetOf<ExileState>(field);
+    private static bool IsState(byte[] bytes) => bytes.Length == FrameBytes || bytes.Length == TaskFrameBytes;
+    private static bool Distinct(params int[] sizes) => sizes.Distinct().Count() == sizes.Length;
+
+    private static bool Packed(Type type)
+    {
+        int next = 0;
+        foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).OrderBy(f => f.MetadataToken))
+        {
+            if ((int)Marshal.OffsetOf(type, field.Name) != next)
+                return false;
+            next += Marshal.SizeOf(field.FieldType.IsEnum ? Enum.GetUnderlyingType(field.FieldType) : field.FieldType);
+        }
+        return next == Marshal.SizeOf(type);
+    }
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -158,6 +181,10 @@ internal static partial class Scenarios
         }
     }
 
+    // One switch per role, chef style and card, one number per tuning byte, breath and quick carry,
+    // and 27 match rules. Nothing in the source lists the match rules, so a new one is counted here.
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + Marshal.SizeOf<Tuning>() + 2 + 27;
+
     private static BaseUnityPlugin Load(string name, bool legacyTasks = false)
     {
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
@@ -174,7 +201,7 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 131, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => AdvancedKeys, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -200,7 +227,7 @@ internal static partial class Scenarios
                 !MatchOption("FillRoles").Value && MatchOption("FastPoison").Value &&
                 !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
                 "both master switches default on, fill stays off and quick poisoning is enabled");
-            Require(_advanced.Config.Items.Count == 131 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == AdvancedKeys && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
                 !_advanced.Config.Items.ContainsKey(("Skills", "WispFullTenths")) &&
@@ -213,116 +240,47 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        // PoisonGuard adds two candidate/timing postfixes and prefixes for dosing and the empty bottle prompt.
-        // TrapSnare adds one postfix that shows trap poison through the native poison screen.
-        int expected = 9 + (_qol != null ? 7 : 0) + (_advanced != null ? 141 : 0);
-#if RATLAB_PRACTICE
-        if (_advanced != null)
-            expected--; // The remote F prefix is only present in multiplayer.
-#endif
+        // Every declared patch must land on a stand-in exactly once. A missing one means the game method was not found.
+        var kinds = new[] { typeof(HarmonyPrefix), typeof(HarmonyPostfix), typeof(HarmonyTranspiler), typeof(HarmonyFinalizer) };
+        var declared = new[] { _api, _config, _qol, _advanced }.Where(plugin => plugin != null)
+            .SelectMany(plugin => plugin.GetType().Assembly.GetTypes())
+            .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            .Where(method => kinds.Any(kind => method.IsDefined(kind, false))).ToArray();
         var registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
             .SelectMany(p => p.Prefixes.Concat(p.Postfixes).Concat(p.Transpilers).Concat(p.Finalizers)).ToArray();
         int apiHooks = registrations.Count(p => p.owner == RatLab.API.Panel.Id);
-        Require(apiHooks == 9 && registrations.Length == expected,
-            $"patch count {registrations.Length}, expected {expected} including 9 API hooks, found {apiHooks} API hooks");
+        var missed = declared.Where(method => registrations.Count(p => p.PatchMethod == method) != 1).Select(method => $"{method.DeclaringType.Name}.{method.Name}");
+        Require(apiHooks > 0 && registrations.Length == declared.Length && !missed.Any(),
+            $"{registrations.Length} registered patches for {declared.Length} declared, {apiHooks} from the API, wrong: {string.Join(", ", missed)}");
         if (_advanced != null)
         {
-            Require(sizeof(uint) + Marshal.SizeOf<Frame>() == FrameBytes &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.WispActorPlusOne)).ToInt32() == 68 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HiddenUntil)).ToInt32() == 76 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Energy)).ToInt32() == 92 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Layout)).ToInt32() == 100 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Struggle)).ToInt32() == 104 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CloakActor)).ToInt32() == 116 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CloakAt)).ToInt32() == 124 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Cloak)).ToInt32() == 132 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.TaskProgress)).ToInt32() == 133 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 137 &&
-                Marshal.SizeOf<Tuning>() == 66 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.SixDecoyBoostSeconds)).ToInt32() == 1 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.SixDecoyTenths)).ToInt32() == 3 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.FighterTugs)).ToInt32() == 6 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.WallCost)).ToInt32() == 28 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSpeed)).ToInt32() == 30 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSprint)).ToInt32() == 31 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.PuppetCost)).ToInt32() == 32 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.PuppetDrainTenths)).ToInt32() == 33 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.PuppetCd)).ToInt32() == 34 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.HuntSeconds)).ToInt32() == 35 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.HuntSpeed)).ToInt32() == 36 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.HuntPressure)).ToInt32() == 37 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.CloakCd)).ToInt32() == 38 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.PatrolChaseTenths)).ToInt32() == 60 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GunRecallCd)).ToInt32() == 61 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.TarotCooldown)).ToInt32() == 62 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleRange)).ToInt32() == 63 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleSeconds)).ToInt32() == 64 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleCooldown)).ToInt32() == 65 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 211 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetActor)).ToInt32() == 212 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetShell)).ToInt32() == 220 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.GoalLockUntil)).ToInt32() == 228 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.MoleOwnerPlusOne)).ToInt32() == 236 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 244 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 252 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 253 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 257 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 258 && Marshal.SizeOf<DuelState>() == 66 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 324 && Marshal.SizeOf<ExileState>() == 45 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32() == 369 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CageMultiplier)).ToInt32() == 377 &&
-                sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
-                (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
+            // RosterTests pins every wire offset once. Here the same structs must stay packed in this CLR too.
+            foreach (var type in new[] { typeof(Frame), typeof(TaskFrame), typeof(Tuning), typeof(DuelState), typeof(ExileState),
+                typeof(Cast), typeof(MoleView), typeof(DuelRequest), typeof(ExileReport), typeof(CareRequest), typeof(SnareRequest),
+                typeof(CageReport), typeof(PuppetRequest), typeof(TarotRequest), typeof(TarotResult), typeof(GambleReady), typeof(GambleNotice) })
+                Require(Packed(type), $"{type.Name} has no gap between its wire fields");
+            // The receiver tells messages apart by length alone.
+            Require(Distinct(sizeof(byte), sizeof(float), Marshal.SizeOf<MoleView>(), Marshal.SizeOf<DuelRequest>(),
+                    Marshal.SizeOf<ExileReport>(), Marshal.SizeOf<CareRequest>(), Marshal.SizeOf<SnareRequest>(),
+                    Marshal.SizeOf<CageReport>(), Marshal.SizeOf<PuppetRequest>(), Marshal.SizeOf<TarotRequest>(),
+                    Marshal.SizeOf<GambleReady>()) &&
+                Distinct(Marshal.SizeOf<Frame>(), Marshal.SizeOf<TaskFrame>(), Marshal.SizeOf<Cast>(),
+                    Marshal.SizeOf<TarotResult>(), Marshal.SizeOf<GambleNotice>()),
+                "every request and every host message keeps its own length");
+            Require((byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.CageCheck == 16 &&
                 (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.PoisonTraps == 64 && (byte)TaskFeatures.All == 127 && (int)Phase.Tasks == 2,
-                "the 384-byte role frame ends with the recall deadline and cage multiplier");
-            Require(sizeof(uint) + Marshal.SizeOf<CareRequest>() == 30 && sizeof(uint) + Marshal.SizeOf<SnareRequest>() == 17 &&
-                sizeof(uint) + Marshal.SizeOf<CageReport>() == 21,
-                "care, escape and cage timing requests retain distinct lengths including the epoch");
-            Require(sizeof(uint) + Marshal.SizeOf<PuppetRequest>() == 52 &&
-                Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.Target)).ToInt32() == 8 &&
-                Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.At)).ToInt32() == 16 &&
-                Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.X)).ToInt32() == 24 &&
-                Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.Dx)).ToInt32() == 36,
-                "the 52-byte prop request carries both objects, a timestamp, origin and aim including the epoch");
-            Require(sizeof(uint) + Marshal.SizeOf<TarotRequest>() == 28 && sizeof(uint) + Marshal.SizeOf<TarotResult>() == 39 &&
-                Marshal.OffsetOf<TarotResult>(nameof(TarotResult.Partner)).ToInt32() == 26 &&
-                Marshal.OffsetOf<TarotResult>(nameof(TarotResult.ShareDelta)).ToInt32() == 34,
-                "the Tarot request and shared result preserve the partner and fullness delta");
+                "feature bits and the tasks phase keep their wire codes");
             Require(Enum.GetValues(typeof(TarotCard)).Cast<TarotCard>().SequenceEqual(new[]
             {
                 TarotCard.None, TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown,
                 TarotCard.Tower, TarotCard.HangedMan, TarotCard.Fool, TarotCard.Lovers, TarotCard.Death,
                 TarotCard.Devil, TarotCard.World, TarotCard.Magician, TarotCard.Star, TarotCard.Hierophant, TarotCard.Angel
             }) && (byte)TarotRules.Last == 15, "all fifteen card codes preserve their wire order");
-            Require(sizeof(uint) + Marshal.SizeOf<GambleReady>() == 16 &&
-                Marshal.OffsetOf<GambleReady>(nameof(GambleReady.Actor)).ToInt32() == 4 &&
-                sizeof(uint) + Marshal.SizeOf<GambleNotice>() == 54 &&
-                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Bowl)).ToInt32() == 21 &&
-                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Result)).ToInt32() == 22 &&
-                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Left)).ToInt32() == 26 &&
-                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Middle)).ToInt32() == 34 &&
-                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Right)).ToInt32() == 42,
-                "the ready message names the turn and actor, and the private preparation notice carries three bowl IDs");
-            Require(sizeof(uint) + Marshal.SizeOf<TaskFrame>() == TaskFrameBytes &&
-                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Phase)).ToInt32() == 0 &&
-                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Actor)).ToInt32() == 4 &&
-                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Layout)).ToInt32() == 12 &&
-                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.TaskProgress)).ToInt32() == 16 &&
-                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.GoalLockUntil)).ToInt32() == 20 &&
-                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Features)).ToInt32() == 28,
-                "the 33-byte task frame ends with the locked features and carries no role fields");
-            Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
-                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
-                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
-                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Dx)).ToInt32() == 20 &&
-                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Shot)).ToInt32() == 32 &&
-                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Until)).ToInt32() == 33 &&
-                (byte)DuelPhase.None == 0 && (byte)DuelPhase.Active == 1 && (byte)DuelPhase.Won == 2 &&
-                (byte)DuelPhase.Lost == 3 && (byte)DuelPhase.Cancelled == 4,
-                "duel requests retain the epoch, target, eye, direction, shot count and deadline");
+            Require((byte)DuelPhase.None == 0 && (byte)DuelPhase.Active == 1 && (byte)DuelPhase.Won == 2 &&
+                (byte)DuelPhase.Lost == 3 && (byte)DuelPhase.Cancelled == 4, "duel phases keep their wire codes");
             Require((int)OvenProgress.Done == 4 && TaskProgress.Valid(9) &&
                 Enumerable.Range(5, 4).All(n => !TaskProgress.Valid(n) && TaskProgress.Valid(n << 8)),
                 "the four reserved oven codes stay invalid as ovens and valid as independent toilet counts");
@@ -337,20 +295,11 @@ internal static partial class Scenarios
             Require(relit == (packed | 4 << 4) && TaskProgress.Valid(relit) && TaskProgress.Ovens(relit) == 9 &&
                 TaskProgress.Relight(relit) == 4 && !TaskProgress.Valid(packed | 5 << 4),
                 "the relight count shares the first byte without changing any existing progress field");
-            Require(sizeof(uint) + Marshal.SizeOf<MoleView>() == 32 &&
-                Marshal.OffsetOf<MoleView>(nameof(MoleView.Actor)).ToInt32() == 0 &&
-                Marshal.OffsetOf<MoleView>(nameof(MoleView.Yaw)).ToInt32() == 8 &&
-                Marshal.OffsetOf<MoleView>(nameof(MoleView.Pitch)).ToInt32() == 12 &&
-                Marshal.OffsetOf<MoleView>(nameof(MoleView.Distance)).ToInt32() == 16 &&
-                Marshal.OffsetOf<MoleView>(nameof(MoleView.Fov)).ToInt32() == 20 &&
-                Marshal.OffsetOf<MoleView>(nameof(MoleView.Aspect)).ToInt32() == 24,
-                "the 32-byte mole request contains the epoch, body and camera parameters");
             Require((int)CloakPhase.None == 0 && (int)CloakPhase.Entering == 1 && (int)CloakPhase.Hidden == 2 &&
                 (int)CloakPhase.Leaving == 3, "cloak transition codes remain stable");
             Require((int)Cue.None == 0 && (int)Cue.Windup == 1 && (int)Cue.Heard == 2 && (int)Cue.Miss == 3 &&
                 (int)Cue.Detected == 4 && (int)Cue.Quiet == 5 && (int)Cue.FollowWindup == 6 && (int)Cue.Rooted == 7 &&
-                (int)Cue.Watched == 8 && (int)Cue.MoleDown == 9 && (int)Cue.Listening == 10 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Cue)).ToInt32() == 40,
+                (int)Cue.Watched == 8 && (int)Cue.MoleDown == 9 && (int)Cue.Listening == 10,
                 "the listening window adds one cue and preserves all previous codes");
             Require((int)Job.Puppeteer == 10 && (int)Job.Mole == 11 && (int)Job.Wildcard == 12 &&
                 (int)Job.Wisp == 13 && (int)Job.Tarot == 14 &&
@@ -364,7 +313,7 @@ internal static partial class Scenarios
                     ChefStyle.Gunslinger, ChefStyle.Exile, ChefStyle.Gambler
                 }) &&
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
-                Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Rat == 1 && (int)EffectKind.Scarecrow == 2 &&
+                (int)EffectKind.Rat == 1 && (int)EffectKind.Scarecrow == 2 &&
                 (int)EffectKind.Swapped == 3 && (int)EffectKind.Swapping == 4 && (int)EffectKind.NoSwap == 5 &&
                 (int)EffectKind.ThunderDrop == 6 && (int)EffectKind.Breath == 7 && (int)EffectKind.Echo == 8 &&
                 (int)EffectKind.RecallStart == 9 &&
@@ -374,8 +323,9 @@ internal static partial class Scenarios
                 (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && (int)EffectKind.ExileFailed == 20 &&
                 (int)EffectKind.NoCageSite == 21 && (int)EffectKind.ExileReturned == 22 &&
                 (int)EffectKind.Bowl == 23 && (int)EffectKind.SnarePrompt == 24 && (int)EffectKind.WardenEnd == 25 &&
-                (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && Enum.GetValues(typeof(EffectKind)).Length == 27,
-                "trap prompts, Warden actions and away signs retain the 36-byte cast");
+                (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 &&
+                (int)EffectKind.ExileRing == 28 && Enum.GetValues(typeof(EffectKind)).Length == 28,
+                "roles, styles and effects keep their wire codes, with the exile ring added last");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -476,14 +426,16 @@ internal static partial class Scenarios
     }
 
     private static void Request(ulong id, byte command) =>
-        Bus.Inject(id, BitConverter.GetBytes(_epoch).Concat(new[] { command }).ToArray());
+        Bus.Inject(id, Command(command));
+
+    private static byte[] Command(byte action) => BitConverter.GetBytes(_epoch).Concat(new[] { action }).ToArray();
 
     private static byte[] AimedRequest(float yaw) =>
         BitConverter.GetBytes(_epoch).Concat(BitConverter.GetBytes(yaw)).ToArray();
 
     private static byte[] ActionPacket<T>(T payload) where T : unmanaged, INetworkSerializeByMemcpy
     {
-        using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<T>(), Allocator.Temp);
+        using var packet = new FastBufferWriter(Bytes<T>(), Allocator.Temp);
         packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(in payload);
         return packet.Data;
@@ -491,7 +443,7 @@ internal static partial class Scenarios
 
     private static T Decode<T>(byte[] bytes) where T : unmanaged, INetworkSerializeByMemcpy
     {
-        if (bytes.Length != sizeof(uint) + Marshal.SizeOf<T>())
+        if (bytes.Length != Bytes<T>())
             throw new InvalidOperationException($"Incomplete {typeof(T).Name} packet.");
         var reader = new FastBufferReader(bytes);
         reader.ReadValueSafe(out uint epoch);
@@ -508,7 +460,7 @@ internal static partial class Scenarios
     private static byte[][] StatePackets(int start, bool roles)
     {
         var packets = Bus.Sent.Skip(start).Where(m => m.Channel != TestProtocol.Lobby &&
-            (!roles || m.Bytes.Length is FrameBytes or TaskFrameBytes)).ToArray();
+            (!roles || IsState(m.Bytes))).ToArray();
         int size = roles ? FrameBytes : TaskFrameBytes;
         Require(packets.Length > 0 && packets.All(m => m.Channel == TestProtocol.Channel &&
             m.Bytes.Length == size && m.Delivery == NetworkDelivery.ReliableSequenced),
@@ -527,7 +479,7 @@ internal static partial class Scenarios
 
     private static byte[] Snapshot(PlayerController player) =>
         Bus.Sent.Last(m => m.Id == player.OwnerClientId && m.Channel == TestProtocol.Channel &&
-            m.Bytes.Length is FrameBytes or TaskFrameBytes).Bytes;
+            IsState(m.Bytes)).Bytes;
 
     private static void DropAsGuest(PickUpInteractable item, PlayerController actor)
     {
@@ -590,7 +542,7 @@ internal static partial class Scenarios
             Tick(Time.time);
             var ready = messages.Sent.Single();
             Require(ready.Channel == TestProtocol.Channel && ready.Id == NetworkManager.ServerClientId &&
-                ready.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 4 })),
+                ready.Bytes.SequenceEqual(Command(4)),
                 "a playable guest chef asks only the server for the opening offer on the first input tick");
             messages.Sent.RemoveAt(0);
         }
@@ -618,7 +570,7 @@ internal static partial class Scenarios
 
     private static void CheckCast(int start, EffectKind kind, PlayerController actor, float yaw = 0)
     {
-        var casts = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == sizeof(uint) + Marshal.SizeOf<Cast>()).ToArray();
+        var casts = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == Bytes<Cast>()).ToArray();
         Require(casts.Select(m => m.Id).OrderBy(x => x).SequenceEqual(Net.ConnectedClientsIds
             .Where(id => id != Net.LocalClientId).OrderBy(x => x)), "one cast per remote, none looped to host");
         Require(casts.All(m =>
@@ -1039,7 +991,7 @@ internal static partial class Scenarios
             enabled.Value = true;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
-            Require(Last(Runner).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) && enabled.DefaultValue,
+            Require(Last(Runner).Features == RoleSwitches && enabled.DefaultValue,
                 "a matched role room starts cage timing independently of task variants");
             cage.transform.position = new Vector3(50, 0, 2);
             door.NetworkObjectId = 5010;
@@ -1101,7 +1053,7 @@ internal static partial class Scenarios
             door.StopInteract(Fighter);
             Fighter.CurrentInteractable = null;
             enabled.Value = false;
-            MatchOption("FastPoison").Value = false;
+            MatchOption("FastPoison").Value = MatchOption("PoisonTraps").Value = false;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
             Require(Last(Runner).Features == TaskFeatures.None, "an explicit opt-out keeps native opening unchanged");
@@ -1392,7 +1344,7 @@ internal static partial class Scenarios
     private static bool NoMark(Frame frame) => frame.X == 0 && frame.Y == 0 && frame.Z == 0;
 
     private static (ulong Id, byte[] Bytes, Cast Cast)[] Effects(int start, EffectKind kind) =>
-        Bus.Sent.Skip(start).Where(m => m.Bytes.Length == sizeof(uint) + Marshal.SizeOf<Cast>())
+        Bus.Sent.Skip(start).Where(m => m.Bytes.Length == Bytes<Cast>())
             .Select(m => (m.Id, m.Bytes, Cast: Decode<Cast>(m.Bytes))).Where(m => m.Cast.Kind == kind).ToArray();
 
     private static void CheckTargetedSwap()
@@ -2209,7 +2161,7 @@ internal static partial class Scenarios
             var clock = NetworkManager.Singleton.ServerTime;
             clock.Offset = denial.Cast.Start + .5 - Time.time;
             var wrongBody = (byte[])denial.Bytes.Clone();
-            BitConverter.GetBytes(Chef.NetworkObjectId + 1).CopyTo(wrongBody, 8);
+            BitConverter.GetBytes(Chef.NetworkObjectId + 1).CopyTo(wrongBody, At<Cast>(nameof(Cast.Actor)));
             messages.Inject(0, wrongBody);
             Require(CageReason() == null, "a different chef body cannot receive the denial");
             messages.Inject(0, denial.Bytes);
@@ -2223,7 +2175,7 @@ internal static partial class Scenarios
             Require(CageReason() == null, "a replay cannot renew the denial at the 2 second boundary");
             // The guest's estimate of server time may trail the next denial slightly.
             var next = (byte[])denial.Bytes.Clone();
-            BitConverter.GetBytes(clock.Time + .25).CopyTo(next, 16);
+            BitConverter.GetBytes(clock.Time + .25).CopyTo(next, At<Cast>(nameof(Cast.Start)));
             messages.Inject(0, next);
             Require(CageReason() == "cage.no-site", "a newer decision can report another blocked attempt");
             door.StartInteract(Chef);

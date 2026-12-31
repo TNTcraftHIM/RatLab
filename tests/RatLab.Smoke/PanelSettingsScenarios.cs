@@ -216,7 +216,7 @@ internal static partial class Scenarios
         internal readonly int Initial, Min, Max, Scale;
         internal bool HostOnly => Key == "WatchTenths";
         internal ConfigEntry<int> Entry => HostOnly ? HostTimer(Key) : Skill(Key);
-        internal int Step => Key == nameof(Tuning.FighterTugs) ? 2 : 1;
+        internal int Step => Key switch { nameof(Tuning.FighterTugs) => 2, nameof(Tuning.ExileRingTenths) => 5, _ => 1 };
         internal int Edited => Initial + (Initial == Max ? -Step : Step);
 
         internal Preset(string page, string key, string caption, int initial, int min, int max, int scale = 1)

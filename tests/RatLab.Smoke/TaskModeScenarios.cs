@@ -8,8 +8,10 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
-    private const int TaskFeaturesByte = 32;
+    private static readonly int TaskFeaturesByte = At<TaskFrame>(nameof(TaskFrame.Features));
     private const TaskFeatures RetiredFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes;
+    // The bits only a role match may send. Each switch defaults to on, so a default role match without tasks opens with all of them.
+    private const TaskFeatures RoleSwitches = TaskFeatures.All & ~(RetiredFeatures | TaskFeatures.Phone);
 
     // This path uses real lobby reports, host presets, opening draws and private frames.
     private static void CheckIndependentTasks()
@@ -54,24 +56,24 @@ internal static partial class Scenarios
 
         tasks.Value = false;
         BeginServiceRound(original);
-        Require(Last(Runner).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison),
-            "tasks-only keeps cage timing and quick poisoning");
+        Require(Last(Runner).Features == RoleSwitches,
+            "tasks-only keeps every role switch");
         Require(Last(Chef).Layout == 0 && Last(Chef).Job == Job.Chef, "tasks-only keeps the chef role and layout");
         Require(StockPhone(phone) && TaskScene.PhoneShows == shows, "tasks-only keeps the original phone");
         Require(Last(Chef).TrapMeters == 0, "tasks-only keeps the trap setting");
         Require(Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)), "tasks-only keeps original goals");
         var cage = MatchOption("CageCheck");
         cage.Value = false;
-        Require(Last(Runner).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison),
-            "mid-round edits do not remove a live cage check or quick poisoning");
+        Require(Last(Runner).Features == RoleSwitches,
+            "mid-round edits do not remove a live role switch");
         BeginServiceRound(original);
-        Require(Last(Chef).Features == TaskFeatures.FastPoison && Last(Runner).Features == TaskFeatures.FastPoison,
+        Require(Last(Chef).Features == (RoleSwitches & ~TaskFeatures.CageCheck) && Last(Runner).Features == Last(Chef).Features,
             "the next same-version role match honors the disabled cage check");
         cage.Value = true;
         MatchOption("Traps").Value = false;
         BeginServiceRound(original);
-        Require(Last(Chef).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) && Last(Runner).TrapMeters == -1,
-            "turning traps off does not suppress the role-only cage timing check");
+        Require(Last(Chef).Features == (RoleSwitches & ~TaskFeatures.PoisonTraps) && Last(Runner).TrapMeters == -1,
+            "turning traps off takes trap poison with it and leaves the other role switches alone");
         MatchOption("Traps").Value = true;
         var roleFrame = (byte[])Snapshot(Chef).Clone();
         CheckOriginalQuestions();
@@ -87,7 +89,7 @@ internal static partial class Scenarios
             BeginServiceRound(original);
             Tick(Time.time + 1);
             var packets = StatePackets(start, withRoles);
-            var active = withRoles ? TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.FastPoison : TaskFeatures.Phone;
+            var active = withRoles ? TaskFeatures.Phone | RoleSwitches : TaskFeatures.Phone;
             Require(packets.All(packet => DecodeSnapshot(packet).Features == active) &&
                 Last(Runner).Features == active && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
                 Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Toilets, (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }),
@@ -166,7 +168,7 @@ internal static partial class Scenarios
                 snapshot.Length == TaskFrameBytes && Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
                 "the guest restores the host's task state and neutral role defaults from 33 bytes");
             var legacy = (byte[])UiProbe.LocalFrame.Clone();
-            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 228);
+            BitConverter.GetBytes(0d).CopyTo(legacy, Wire(nameof(Frame.GoalLockUntil)));
             messages.Inject(0, legacy);
             messages.Inject(0, roleFrame);
             Draw();
@@ -207,7 +209,7 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,
                 "a valid tasks-only frame cannot open a guest session on a retired channel or a different patch");
-            foreach (byte flag in new byte[] { (byte)TaskFeatures.CageCheck, (byte)TaskFeatures.FastPoison, 64, 128 })
+            foreach (byte flag in Enumerable.Range(0, 8).Select(bit => (byte)(1 << bit)).Where(bit => ((TaskFeatures)bit & ~(RetiredFeatures | TaskFeatures.Phone)) != 0))
             {
                 var invalid = (byte[])snapshot.Clone();
                 invalid[TaskFeaturesByte] = flag;
@@ -221,7 +223,7 @@ internal static partial class Scenarios
         var stale = (byte[])snapshot.Clone();
         stale[TaskFeaturesByte] = (byte)RetiredFeatures;
         int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete, 3);
-        BitConverter.GetBytes(packed).CopyTo(stale, 20);
+        BitConverter.GetBytes(packed).CopyTo(stale, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff),
@@ -240,7 +242,7 @@ internal static partial class Scenarios
         Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
         roles.Value = true;
         BeginServiceRound(original);
-        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) &&
+        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == RoleSwitches &&
             Last(Chef).GoalLockUntil == 0 && UiProbe.CableOrder == 0, "a later role match keeps the cage check without inheriting archived flags or locks");
         var taskFrame = (byte[])snapshot.Clone();
         BitConverter.GetBytes(_epoch).CopyTo(taskFrame, 0);

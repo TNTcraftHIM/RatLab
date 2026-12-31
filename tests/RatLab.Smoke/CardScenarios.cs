@@ -258,7 +258,7 @@ internal static partial class Scenarios
                 Draw();
                 UnityEngine.Random.Pick = null;
                 Require(rolls == 1 && Last(Runner).Wait == 0 && UiProbe.TarotShows == shows &&
-                    !Bus.Sent.Skip(sent).Any(m => m.Bytes.Length == 39) && item.HeldBy == Fighter &&
+                    !Bus.Sent.Skip(sent).Any(m => m.Bytes.Length == Bytes<TarotResult>()) && item.HeldBy == Fighter &&
                     Fighter.HeldObject == item && item.Drops == 0,
                     $"no valid Angel costs nothing and leaves the item held even with {fool}% Fool available");
                 GunRange.Objects = null;
@@ -329,7 +329,7 @@ internal static partial class Scenarios
             int sent = Bus.Sent.Count, alerts = Game.alerts.Count, shows = UiProbe.TarotShows;
             Read();
             var result = UiProbe.Tarot;
-            var received = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 39).ToArray();
+            var received = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == Bytes<TarotResult>()).ToArray();
             ulong partner = card == TarotCard.Lovers ? Scout.NetworkObjectId : 0;
             int delta = card == TarotCard.Lovers ? 12 : 0;
             Require(picks == number && Last(Runner) is { Cooldown: 30, Wait: 30 } && result.HasValue &&
@@ -374,7 +374,7 @@ internal static partial class Scenarios
         UnityEngine.Random.Pick = null;
 
         // Replay the same valid rat event after each recipient's own frame, including a deliberately misrouted copy.
-        var shown = Bus.Sent.Last(m => m.Id == ghost.OwnerClientId && m.Bytes.Length == 39).Bytes;
+        var shown = Bus.Sent.Last(m => m.Id == ghost.OwnerClientId && m.Bytes.Length == Bytes<TarotResult>()).Bytes;
         foreach (var viewer in new PlayerController[] { Chef, Scout, ghost })
         {
             AsGuest(viewer, messages =>
@@ -447,7 +447,7 @@ internal static partial class Scenarios
             InputController.instance.taunt = true;
             Draw();
             UnityEngine.Random.Pick = null;
-            var results = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 39).ToArray();
+            var results = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == Bytes<TarotResult>()).ToArray();
             Require(rolls == 1 && retries == (redraw ? 1 : 0) && Last(Runner).Wait == 30 && UiProbe.TarotShows == shows + 1 &&
                 results.Select(m => m.Id).OrderBy(id => id).SequenceEqual(new ulong[] { 1, 2 }) &&
                 results[0].Bytes.SequenceEqual(results[1].Bytes),
@@ -490,7 +490,7 @@ internal static partial class Scenarios
                 angel.Partner != teammate.NetworkObjectId &&
                 Game.RatControllers.Count(r => r.ControllingClientIdVar.Value == teammate.OwnerClientId) == 1,
                 "Angel identifies the revived teammate's new body and restores exactly one controller");
-            var packet = Bus.Sent.Last(m => m.Id == living.OwnerClientId && m.Bytes.Length == 39).Bytes;
+            var packet = Bus.Sent.Last(m => m.Id == living.OwnerClientId && m.Bytes.Length == Bytes<TarotResult>()).Bytes;
             CheckAngelGuest(spirit, ghostFrame, living, packet);
             CheckAngelGuest(spirit, ghostFrame, living, packet, deferDestroy: true);
             AsGuest(Chef, messages =>
@@ -712,7 +712,7 @@ internal static partial class Scenarios
         Game.DeferGhostDestroy = deferDestroy;
         Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
         UnityEngine.Random.Pick = null;
-        var result = Decode<TarotResult>(Bus.Sent.Last(p => p.Id == Fighter.OwnerClientId && p.Bytes.Length == 39).Bytes);
+        var result = Decode<TarotResult>(Bus.Sent.Last(p => p.Id == Fighter.OwnerClientId && p.Bytes.Length == Bytes<TarotResult>()).Bytes);
         var rat = Game.RatControllers.Single(r => r.IsControlled && r.IsOwner && r.IsSpawned);
         Require(!ghost.IsSpawned && Game.GetControlledPlayerController() == (deferDestroy ? (PlayerController)ghost : rat) &&
             rat != old && result.Card == TarotCard.Angel && result.Partner == rat.NetworkObjectId,
@@ -753,7 +753,7 @@ internal static partial class Scenarios
             UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Lovers) : 0;
             Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
             UnityEngine.Random.Pick = null;
-            var notices = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 39).ToArray();
+            var notices = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == Bytes<TarotResult>()).ToArray();
             Require(notices.Select(m => m.Id).OrderBy(id => id).SequenceEqual(new[] { mole.OwnerClientId, Fighter.OwnerClientId, Scout.OwnerClientId }) &&
                 Last(Fighter).Wait == 30 && UiProbe.TarotShows == shows && !UiProbe.Tarot.HasValue,
                 $"all three rat seats including the mole receive the result and the host chef does not (ghost={dead})");
@@ -792,7 +792,7 @@ internal static partial class Scenarios
             UnityEngine.Random.Pick = null;
             Require(UiProbe.Tarot?.Target == Fighter.NetworkObjectId && UiProbe.Tarot?.Card == (byte)card &&
                 Last(Fighter).Job == Job.Mole && Last(Runner).Wait == 30 &&
-                Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 39).Select(m => m.Id).OrderBy(id => id)
+                Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == Bytes<TarotResult>()).Select(m => m.Id).OrderBy(id => id)
                     .SequenceEqual(new[] { Fighter.OwnerClientId, Scout.OwnerClientId }),
                 $"{card} can directly target the recruited rat without sending the chef a card");
         }
@@ -943,7 +943,7 @@ internal static partial class Scenarios
         static byte[] Ready(PlayerController actor, uint turn = 1) =>
             ActionPacket(new GambleReady { Turn = turn, Actor = actor.NetworkObjectId });
         static (ulong Id, byte[] Bytes, GambleNotice Notice)[] Notices(int start) => Bus.Sent.Skip(start)
-            .Where(m => m.Bytes.Length == 54).Select(m => (m.Id, m.Bytes, Decode<GambleNotice>(m.Bytes))).ToArray();
+            .Where(m => m.Bytes.Length == Bytes<GambleNotice>()).Select(m => (m.Id, m.Bytes, Decode<GambleNotice>(m.Bytes))).ToArray();
         static bool NoRefresh(int start) => !Bus.Sent.Skip(start)
             .Any(m => m.Channel == TestProtocol.Channel && m.Bytes.Length == FrameBytes);
         int cursor = 0;

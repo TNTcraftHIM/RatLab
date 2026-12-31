@@ -187,23 +187,23 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         Request(3, 4);
         var aimOffer = Effects(before, EffectKind.ChefChoice).Single().Bytes;
-        var aim = DuelPacket(Runner.NetworkObjectId);
-        Runner.caged = true;
+        var aim = DuelPacket(0);
+        var target = GunRange.Objects;
+        GunRange.Objects = Array.Empty<Collider>();
         Bus.Inject(3, aim);
         Request(3, 2);
         Require(Last(Chef).Style == ChefStyle.Gambler && Last(Chef).Wait == 0 && Last(Chef).Exile.Empty,
-            "a target lost during transit cannot confirm Exiler on the host");
-        Runner.caged = false;
+            "a spot the host cannot find leaves the Exiler offer open");
+        GunRange.Objects = target;
         AsGuest(Chef, messages =>
         {
             messages.Inject(0, aimOffer);
             PressShift();
-            Require(messages.Sent.Single().Bytes.SequenceEqual(aim), "the guest sees a valid target before the host rechecks");
+            Require(messages.Sent.Single().Bytes.SequenceEqual(aim), "the guest sees a valid spot before the host rechecks");
             messages.Inject(0, opening);
             UiProbe.ChefSlot = 2;
             Tick(Time.time);
-            Require(messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(
-                BitConverter.GetBytes(_epoch).Concat(new byte[] { 2 })), "a rejected aim keeps the guest's original offer");
+            Require(messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(Command(2)), "a rejected aim keeps the guest's original offer");
         }, opening);
         GunRange.Objects = null;
         GunInteractable.InScene = Array.Empty<GunInteractable>();

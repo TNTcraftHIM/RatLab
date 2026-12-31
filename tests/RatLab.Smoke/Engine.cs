@@ -97,6 +97,7 @@ public static class UiProbe
     public static readonly List<(ulong Chef, ulong Rat, double At, bool Seen)> ScoutSight = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static readonly List<(ulong Actor, double Start)> ExileReturns = new();
+    public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point, float Signal)> ExileRings = new();
     public static UnityEngine.Transform DuelRoom;
     public sealed class AwayMark
     {
@@ -357,7 +358,7 @@ namespace UnityEngine
         public void SetParent(Transform owner, bool worldPositionStays) => parent = owner;
         public Transform parent;
         public string name;
-        public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
+        public Vector3 position, localPosition, eulerAngles, localScale = Vector3.one, forward = new(0, 0, 1), right = new(1);
         public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation, localRotation;
         public void SetPositionAndRotation(Vector3 point, Quaternion facing)
@@ -648,6 +649,7 @@ namespace UnityEngine
         public static float Max(float a, float b) => Math.Max(a, b);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static float Clamp(float value, float min, float max) => Max(min, Min(max, value));
+        public static float Repeat(float value, float length) => Clamp(value - (float)Math.Floor(value / length) * length, 0, length);
     }
 }
 namespace Unity.Collections

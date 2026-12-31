@@ -295,7 +295,7 @@ public class PlayerController : Behaviour
             HeldObject.HardSetPosition();
         CharacterController.enabled = true;
     }
-    public CharacterController CharacterController = new();
+    public CharacterController CharacterController = new() { transform = { localScale = Vector3.one * 2 } };
     public V<ulong> ControllingClientIdVar = new();
     public bool IsControlled => NetworkManager.LocalClientId == ControllingClientIdVar.Value;
     [MethodImpl(MethodImplOptions.NoInlining)]

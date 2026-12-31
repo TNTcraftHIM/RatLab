@@ -176,6 +176,13 @@ internal static class BanishCourse
     internal static void Clear() => UiProbe.ExileRoom = UiProbe.ExileGap = false;
 }
 
+internal static class AimFx
+{
+    // The ring is a mesh with a native alert above it. Keep only what the host told this player to draw.
+    internal static void Play(Cast cast) =>
+        UiProbe.ExileRings.Add((cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw));
+}
+
 internal static class ExileHud
 {
     internal static void Draw() { }
@@ -585,6 +592,11 @@ internal static class FieldEffects
         if (cast.Kind == EffectKind.NoCageSite)
         {
             CageHint.NoSite(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.ExileRing)
+        {
+            AimFx.Play(cast);
             return;
         }
         UiProbe.LastActor = cast.Actor;
