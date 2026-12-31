@@ -9,6 +9,6 @@ rescue.title	逆风开笼	Faster rescue
 rescue.note	被关活鼠达半数且至少 2 只，开笼省时 25%	25% less time if at least half are caged (2+).
 rescue.description	至少半数活鼠被关且不少于 2 只时，开笼用时缩短 25%，最短 1 秒。	If at least half the living rats are caged (minimum 2), opening the cage takes 25% less time, down to 1 second.
 sudoku.title	数独开笼	Sudoku rescue
-sudoku.note	首次解开时笼里有活鼠才开门 5 秒，空笼也算	First solve opens the cage for 5s if a rat is inside. Empty uses it up.
+sudoku.note	首次解开时，笼里有活鼠就开门 5 秒。笼子空着，机会也用掉	First solve opens the cage for 5s if a rat is inside. An empty cage still uses it up.
 sudoku.description	每局首次解完数独时，若笼里有活鼠，笼门打开 5 秒。空笼也会用掉这次机会。	The first Sudoku solved each round opens the cage for 5 seconds if a living rat is inside. An empty cage uses up the chance.
 sudoku.solved	数独解开，笼门开启 5 秒。	Sudoku solved! The cage is open for 5s.

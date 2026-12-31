@@ -244,7 +244,7 @@ The host can adjust these defaults for the next round. Upgrading preserves saved
 | Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
 | Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets. On defeat the chef drops the gun and is stunned for 1.5 s. Gun recall has a separate 90 s cooldown. |
 | Exiler | The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
-| Shepherd | **Teleport window after ping (s)** defaults to 3 (range 1–10). Each 10% Fullness worth of food reduces the Mole’s ping cooldown by 1 s. **Speed to ping, hands free (%)** defaults to 25%. |
+| Shepherd | **Teleport window after ping (s)** defaults to 3 (range 1–10). Each 10% Fullness worth of food reduces the Mole’s ping cooldown by 1 s. **Speed to ping, empty-handed (%)** defaults to 25%. |
 | Echo | Warn for 0.5 s and listen for up to 2.5 s. Strike again from the first footstep until 6 s after listening was due to end. The second strike warns for 0.4 s, roots for 1.2 s and adds 5 s to cooldown. |
 | Hunter | Readings repeat at 3 s intervals. Each marker lasts 1.5 s. |
 | Warden | The robot chef patrols at 1.6 m/s and chases at 2.8 m/s. |
@@ -367,7 +367,7 @@ Only a successful recall starts the separate **90-second cooldown**. The host ca
 
 **Load in the restaurant.** Aim the gun at a loose bullet on the floor and follow the reload prompt.
 
-**Start a duel.** Hold the gun, even if empty. Aim at a free rat player and tap **Sprint** once (Left Shift or RT by default). A small ring appears around your crosshair when you can select a target. The center takes priority. At close range you can aim up to 2° off target. Aim more precisely at a distance. Walls block selection. Neither player can be in a timed interaction. Missing costs no cooldown. The cooldown starts when the duel begins. Wait for the cooldown and the result message to end before challenging again.
+**Start a duel.** Hold the gun, even if empty. Aim at a free rat and tap **Sprint** once (Left Shift or RT by default). A small ring appears around your crosshair when you can select a target. The center takes priority. At close range you can aim up to 2° off target. Aim more precisely at a distance. Walls block selection, and decoys can't be selected. Neither player can be in a timed interaction. Missing costs no cooldown. The cooldown starts when the duel begins. Wait for the cooldown and the result message to end before challenging again.
 
 Both players leave a still, translucent image where they stood. Others can pass through the images but cannot interact with them. The rat drops its carried item at that spot. Everyone else keeps playing in the restaurant. In the duel room both players keep control of their characters. Neither can use role abilities.
 
@@ -380,7 +380,7 @@ If all shots miss or time runs out, both players return immediately. The chef **
 
 ### Exiler
 
-With empty hands, aim near a free rat player and tap **Sprint** (Left Shift or RT). The same small targeting ring appears when you can select a rat. Aim within 2° up close and closer to the center at a distance. Walls block selection. Missing costs no cooldown. The chef keeps playing in the restaurant. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
+With empty hands, aim near a free rat and tap **Sprint** (Left Shift or RT). The same small targeting ring appears when you can select a rat. Aim within 2° up close and closer to the center at a distance. Walls block selection, and decoys can't be selected. Missing costs no cooldown. The chef keeps playing in the restaurant. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
 
 - **Gap Jump** — Press **Jump** (Space by default) to pass between the two ropes. Each collision counts as a mistake.
 - **Direction Challenge** — Release all movement keys or let the stick return to center between inputs. You can then enter the next direction immediately. In **Memory**, watch the sequence and repeat it after it disappears. In **Tempo**, follow each direction as it appears. Wrong inputs and missed beats count as mistakes.

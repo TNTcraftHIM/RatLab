@@ -99,9 +99,9 @@ internal static partial class Scenarios
                 hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud.Format("duel.win", 2).Contains("2 发普通子弹") &&
                 hud.Format("duel.hit", 2).Contains("2 发普通子弹") &&
                 intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("掉枪并眩晕 2.7 秒") &&
-                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("2 发实弹") &&
+                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("2 发普通子弹") &&
                 hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
-                hud.Format("duel.empty", 3).Contains("枪已掉落，实弹不变") &&
+                hud.Format("duel.empty", 3).Contains("枪已掉落，普通子弹不变") &&
                 hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("仍可用"),
                 "the same Chinese entries distinguish a missed challenge, running out of time and winning ammunition");
             Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒" && hud.Format("goals.paused", 15) == "任务暂停，15 秒后继续",

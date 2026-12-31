@@ -102,8 +102,8 @@ duel.wait	等待决斗结果	Waiting for the result
 duel.back	已回到原地	Back where you started
 duel.win	打中了！赢得 {0} 发普通子弹	Hit! You earned {0} bullets.
 duel.hit	你被击中了，厨师赢得 {0} 发普通子弹	You were hit. The chef earned {0} bullets.
-duel.empty	决斗弹用完了 · 枪已掉落，实弹不变 · 眩晕 {0:0.##} 秒	Out of duel shots · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
-duel.timeout	时间到 · 枪已掉落，实弹不变 · 眩晕 {0:0.##} 秒	Time's up · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
+duel.empty	决斗弹用完了 · 枪已掉落，普通子弹不变 · 眩晕 {0:0.##} 秒	Out of duel shots · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
+duel.timeout	时间到 · 枪已掉落，普通子弹不变 · 眩晕 {0:0.##} 秒	Time's up · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
 duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The chef dropped the gun and is stunned for {0:0.##}s.
 duel.cancelled	决斗取消	Duel cancelled
 hunt.ready	追猎 {0} 秒，空手循迹加速	Hunt for {0}s. Follow tracks empty-handed to speed up.
@@ -122,7 +122,7 @@ hunt.tier-capped	笼内 {0} 只鼠（按 3 只计）	{0} caged (only 3 count)
 hunt.silent	脚步和心跳静音	Silent footsteps and heartbeat
 hunt.preview	笼内 {0} 只鼠 · 追猎时笼外鼠饱食消耗和冲刺耗体 +{1}%	{0} caged · Hunt adds {1}% to free rats' hunger and sprint costs
 hunt.preview-count	笼内 {0} 只鼠 · 以下强化仅在追猎时生效	{0} caged · Bonuses apply only during a hunt
-hunt.preview-tracks	追猎时脚印留 {0:0.#} 秒 · 空手循迹加速 {1}%	Hunt · Tracks last {0:0.#}s · +{1}% trail speed, hands free
+hunt.preview-tracks	追猎时脚印留 {0:0.#} 秒 · 空手循迹加速 {1}%	Hunt · Tracks last {0:0.#}s · +{1}% trail speed, empty-handed
 hunt.preview-cooldown	现在发动追猎，冷却少 {0:0.##} 秒	Hunt now for {0:0.##}s less cooldown
 hunt.preview-silent	追猎时脚步和心跳静音	Silent footsteps and heartbeat during a hunt
 hunt.preview-both	现在追猎，冷却少 {0:0.##} 秒，脚步和心跳静音	Hunt now · {0:0.##}s less cooldown · Silent steps and heartbeat
