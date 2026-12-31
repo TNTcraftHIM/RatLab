@@ -77,11 +77,13 @@ ${grip}
     <circle cx="-150" cy="-120" r="15" fill="${pink}"/>
     <circle cx="-86" cy="-118" r="16" fill="${cream}"/><circle cx="-91" cy="-123" r="7.5" fill="${navy}"/>
     <path d="M-146 -166l-10 -18m-7 31l-17 -9" stroke="${cream}" stroke-linecap="round" stroke-width="8"/>
-    <path d="M-177 -5L-90 -46L-61 -34L-62 -5Z" fill="#ffcc52" stroke="#c16a29" stroke-width="3.75" stroke-linejoin="round"/>
-    <path d="M-177 -5L-90 -46L-61 -34Z" fill="${cream}" stroke="${cream}" stroke-width="6" stroke-linejoin="round"/>
-    <g fill="#eb8a2b"><circle cx="-129" cy="-23" r="5"/><circle cx="-102" cy="-33" r="7"/><circle cx="-98" cy="-9" r="4"/></g>
-    <path d="M-76 -47Q-87 -59 -96 -48M-64 -28Q-78 -21 -81 -29" stroke="${navy}" fill="none" stroke-width="9" stroke-linecap="round"/>
-    <path d="M-197 -2l-5 -9l-8 9Z" fill="${cream}"/><circle cx="-223" cy="-6" r="4" fill="${cream}"/>
+    <g stroke-linejoin="round">
+      <path d="M-182 -5L-98 -63L-62 -42V-5Z" fill="url(#cheese)" stroke="${ink}" stroke-width="8"/>
+      <path d="M-174 -10L-98 -57L-74 -43Z" fill="#fcef66"/>
+      <path d="M-178 -6L-67 -43" stroke="#cc751e" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#b65720"><circle cx="-113" cy="-36" r="6"/><circle cx="-92" cy="-22" r="7"/><circle cx="-128" cy="-13" r="4"/></g>
+    </g>
+    <path d="M-72 -57Q-85 -69 -97 -60M-65 -28Q-79 -21 -82 -29" stroke="${navy}" fill="none" stroke-width="11" stroke-linecap="round"/>
   </g>
 </g>`;
 }
@@ -96,6 +98,9 @@ function sheet(width, height, x, y, radius, floor, tile, parts) {
 </radialGradient>
 <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
   <stop offset=".1" stop-color="#fcef66"/><stop offset=".8" stop-color="#fbb04c"/>
+</linearGradient>
+<linearGradient id="cheese" x1="0" y1="0" x2="0" y2="1">
+  <stop offset=".25" stop-color="#fcef66"/><stop offset="1" stop-color="#fbb04c"/>
 </linearGradient>
 ${checks("cool",tile,"#163d49","#102f39")}
 ${checks("warm",80,"#ffe3a6","#ffd27c")}
