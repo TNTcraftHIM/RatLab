@@ -89,6 +89,7 @@ internal static partial class Scenarios
                 CheckGuestItemAlignment();
                 CheckEnhancedTraps();
                 CheckTug();
+                CheckCoveredSwap();
                 CheckHunter();
                 CheckListenFollow();
                 CheckSentry();

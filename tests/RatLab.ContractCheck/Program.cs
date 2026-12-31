@@ -3282,7 +3282,7 @@ static void CheckCardActions(ModuleDefinition plugin)
         ("Movement", "Control"), ("Movement", "Before"), ("Movement", "AfterInput"), ("ChefMovement", "Before"),
         ("PuppetView", "Emote"), ("PuppetView", "Look"), ("CloakGuard", "PrepareInteractions"),
         ("CloakGuard", "Allowed"), ("DuelGun", "Drop"), ("DuelGuard", "Enter"),
-        ("RatStatus", "OnFoot"), ("Swap", "Free"), ("Jobs", "TryUse"), ("ChefSkills", "Begin")
+        ("RatStatus", "OnFoot"), ("Swap", "Movable"), ("Jobs", "TryUse"), ("ChefSkills", "Begin")
     })
         Calls(Method(type, name), "System.Boolean RatLab.Advanced.Gamble::Contains(PlayerController)", hasThis: false);
 
@@ -4271,7 +4271,7 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "Block late container requests and thunder only for duelists.");
     Calls(enter.Original, "System.Void RatEnterable::set_EnteredBy(RatController)");
     foreach (var gate in new[] { align.Handler, enter.Handler, thunder.Handler, Method("Jobs", "TryUse"),
-        Method("Swap", "Free"), Method("CloakGuard", "PrepareInteractions") })
+        Method("Swap", "Movable"), Method("CloakGuard", "PrepareInteractions") })
         Calls(gate, "System.Boolean RatLab.Advanced.Duel::Contains(PlayerController)", hasThis: false);
     Call(Method("Movement", "Control"), "Duel", "Stunned");
     Call(Method("Movement", "Before"), "Movement", "RunDuel");
