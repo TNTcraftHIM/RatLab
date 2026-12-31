@@ -1,6 +1,6 @@
 # 维护手册
 
-先看[工程分层](README.md)和[历史验证边界](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 使用 Python 核对仓库、运行测试并生成图鉴。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。接着执行 `node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。完整检查和打包都会执行这两步。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
+先看[工程分层](README.md)和[历史验证边界](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 只跳过需要 .NET SDK 的 C# 检查，其余 Python 测试、图鉴生成和离线页面核对照常执行。缺少 Node.js 或 .NET SDK 时，脚本在开头就会指出。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。`node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。打包会先执行同一套内容检查。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
 
 ## 工具与本机输入
 
@@ -75,7 +75,7 @@ python -B eng/release_preflight.py
 
 准备时 `-Offline` 禁止下载，缺档或哈希错误会停止。构建及打包时 `-Offline` 关闭 NuGet 网络审计和 SDK 工作负载清单更新，还原只使用已有 NuGet 缓存和本地 `.deps/` 源。依赖不全先备齐，打包不会代为下载两个上游 ZIP。此开关与便携检查脚本的 `--offline` 分开。相对游戏路径按调用目录解析。
 
-[构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)还会检查内容、生成图鉴、运行计分测试，并构建 [Rooms](../extensions/RatLab.Rooms/README.md) 及其依赖 [MapLoader](../extensions/RatLab.MapLoader/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.txt)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
+[构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)会先执行 `--content-only` 的全部内容检查，再构建 [Rooms](../extensions/RatLab.Rooms/README.md) 及其依赖 [MapLoader](../extensions/RatLab.MapLoader/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.txt)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
 
 **朋友局只交付 `.artifacts/dist/` 内本次清单列出的完整包。** [安装说明](install.txt)列出本版文件名。脚本在 `dist/` 内最后写入 `SHA256SUMS.txt`，供维护者核对和留档。不要分发目录中遗留的其他归档或个人文件。替换出错时脚本逆序回滚。若中断留下 `.artifacts/.dist-publishing`，先排除仍在运行的打包进程，再比对上次清单并保留可恢复的原件。
 
