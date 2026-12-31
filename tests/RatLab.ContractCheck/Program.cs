@@ -2424,8 +2424,15 @@ static int LoadInt(Instruction load)
 }
 
 // 搬进自己类里的职业把滑条一起带走，旧字段只留着占联机格式的位置。每搬一个数值，在这里加一行：旧字段、职业类。
-static Dictionary<string, string> MovedNumbers() => new() { ["ThunderCd"] = "Shaman", ["WispOpacity"] = "Wisp",
-    ["TricksterCd"] = "Trickster", ["SixDecoyTenths"] = "Trickster", ["SixDecoyBoostSeconds"] = "Trickster", ["Acceleration"] = "Trickster" };
+static Dictionary<string, string> MovedNumbers() => new()
+{
+    ["ThunderCd"] = "Shaman",
+    ["WispOpacity"] = "Wisp",
+    ["TricksterCd"] = "Trickster",
+    ["SixDecoyTenths"] = "Trickster",
+    ["SixDecoyBoostSeconds"] = "Trickster",
+    ["Acceleration"] = "Trickster"
+};
 
 static void CheckSkillBalance(ModuleDefinition plugin)
 {
@@ -2518,7 +2525,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         $"Give every synchronized number its own setting, or name the role class that took it: {string.Join(", ", moved)}.");
     // 每个数值行都把默认值交给设置板。漏传就看不出改过，也恢复不了。
     var row = Method("SkillOptions/Slider", "Draw").Body.Instructions.Single(i => i.Operand is MethodReference
-        { DeclaringType.FullName: "RatLab.API.Panel", Name: "Step" });
+    { DeclaringType.FullName: "RatLab.API.Panel", Name: "Step" });
     Require(row.Previous.Previous.Operand is FieldReference { Name: "_initial" } || row.Previous.Operand is FieldReference { Name: "_initial" },
         "Pass each default to the board so that it can show and undo a change.");
 }
@@ -5290,7 +5297,7 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     var removeLife = Call(Method("FirstLife", "Consume"), "FirstLife", "Find");
     // 登记过的职业先认自己的幽灵，没有认领的才轮到首死资格。
     Require(state.Body.Instructions.First(i => i.Offset > eligible.Offset && i.OpCode.Code == Code.Stfld).Operand is FieldReference
-        { DeclaringType.Name: "Frame", Name: "Job" } &&
+    { DeclaringType.Name: "Frame", Name: "Job" } &&
         Calls(state, Method("RoleRuntime", "AsGhost").FullName, hasThis: false)[0].Offset < eligible.Offset &&
         LoadInt(choice.Next) == 14 && choice.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
         choice.Next.Next.Operand == revive.Previous && choice.Offset < spendLife.Offset && spendLife.Offset < last.Offset &&

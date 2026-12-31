@@ -51,13 +51,6 @@ internal static class Tarot
         return InReach(rat, nearest) ? nearest : null;
     }
 
-    internal static void Request(RatController rat)
-    {
-        var target = Aim(rat);
-        if (target)
-            Session.RequestTarot(target.NetworkObjectId, rat.NetworkManager.ServerTime.Time);
-    }
-
     // 房主只复核按下时选中的身体。网络编号 0 有效，只有明确指定本人时才能自抽。
     private static RatController Recipient(RatController rat, ulong target)
     {
@@ -174,7 +167,7 @@ internal static class Tarot
         return true;
     }
 
-    // Jobs.Return 已核对并消耗其第一具死亡幽灵的机会。只抽一次，不进入正常补抽。
+    // 是不是首次死亡由地基核对，放成就收走机会。只抽一次，不进入正常补抽。
     internal static bool LastDraw(GhostController ghost)
     {
         if (!Plugin.Active || !ghost || !ghost.IsServer || !ghost.IsSpawned || ghost == Projection.Spirit ||

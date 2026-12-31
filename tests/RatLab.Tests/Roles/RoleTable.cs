@@ -21,6 +21,7 @@ internal sealed class RoleTable : IRoleWire, IDisposable
     internal readonly RoleSheet Sheet;
     internal readonly RoleClock Clock;
     internal readonly RoleRun Run;
+    internal readonly RoleLife Life = new();
     internal PlayerController Current;
     internal double Now;
 
@@ -32,7 +33,7 @@ internal sealed class RoleTable : IRoleWire, IDisposable
             Sheet = RoleSheet.FromSettings(Roles.All[^1], chefCooldown);
         Current = Body;
         Clock = new RoleClock(Sheet, () => Now);
-        Run = new RoleRun(Owner, Sheet, Clock, this, () => Current);
+        Run = new RoleRun(Owner, Sheet, Clock, Life, this, () => Current);
         foreach (ulong id in new[] { Owner, Watcher })
             Stages[id] = new RoleStage(this, () => Now, () => id == Owner ? Current : null, owner => owner == Owner ? Current : null,
                 text => Log.Add($"{id} say {text}"), _ => "G");
@@ -57,7 +58,8 @@ internal sealed class RoleTable : IRoleWire, IDisposable
     internal bool Tick(double seconds = 0, Situation now = Situation.None, bool taken = false, bool dead = false)
     {
         Now += seconds;
-        return Run.Tick(now, taken, dead);
+        Life.See(dead, Run.Role);
+        return Run.Tick(now, taken);
     }
 
     // Log 里除掉每帧的记录。

@@ -92,7 +92,7 @@
 
 ## 地图扩展联机
 
-[Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在原餐厅、真人单厨对抗中启用。房主在「地图与房间 → 地图来源」选择「原版餐厅」或「自制地图」。`ratlab.rooms.cfg` 在 `[Match]` 下保存 `Mode`、`Room`、`Layout`、`Drawing` 和 `Screen`。菜单显示顺序、配置编号和网络房型分别映射，不能互相代用。
+[Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在原餐厅、真人单厨对抗中启用。房主在「F8 → 地图 → 地图来源」选择「原版餐厅」或「自制地图」。`ratlab.rooms.cfg` 在 `[Match]` 下保存 `Mode`、`Room`、`Layout`、`Drawing` 和 `Screen`。菜单显示顺序、配置编号和网络房型分别映射，不能互相代用。
 
 | 地图来源与布局 | 房主配置 | 适用条件 |
 | --- | --- | --- |

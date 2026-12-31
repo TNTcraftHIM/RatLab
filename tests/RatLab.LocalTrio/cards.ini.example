@@ -35,7 +35,6 @@ Breath = false
 QuickCarry = false
 
 [Skills]
-TarotCooldown = 30
 GambleRange = 6
 GambleSeconds = 6
 GambleCooldown = 30
@@ -73,6 +72,7 @@ Enabled = false
 
 [tarot]
 Enabled = true
+cooldown = 30
 
 [listen]
 Enabled = false

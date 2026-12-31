@@ -36,7 +36,6 @@ Breath = false
 QuickCarry = false
 
 [Skills]
-TarotCooldown = 30
 
 # Roles with their own class read these. The rest still read [Rats] and [Chef].
 [scout]
@@ -71,6 +70,7 @@ Enabled = false
 
 [tarot]
 Enabled = true
+cooldown = 30
 
 [listen]
 Enabled = true

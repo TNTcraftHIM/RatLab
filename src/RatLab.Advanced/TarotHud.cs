@@ -24,7 +24,7 @@ internal static class TarotHud
     private static bool Involved => _viewer == _result.Target || _viewer == _result.Partner;
     private static bool HasPartner => _result.Card is TarotCard.Lovers or TarotCard.Magician or TarotCard.Star or TarotCard.Angel;
 
-    internal static string Name(RatController rat) => PlayerName(rat) ?? Words.Events["swap.name"];
+    internal static string Name(PlayerController player) => PlayerName(player) ?? Words.Events["swap.name"];
 
     private static string PlayerName(PlayerController rat)
     {
