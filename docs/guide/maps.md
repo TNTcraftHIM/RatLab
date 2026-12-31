@@ -14,14 +14,14 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | --- | --- |
 | **Open Kitchen** | Arches open the kitchen to the north and east. Rats can slip under the island. A screen hides the bell. A south alley links storage to the restroom. |
 | **Gravity Hall** | The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off. |
-| **Three-door packing room** | Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around. |
-| **Glasswash passage** | Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door. |
-| **Swap office and storage** | The office and storage room trade places, along with their furniture and tasks. |
-| **Turn the long table** | The long table turns across the room. Skirt the angled tables on either side. |
-| **Swap rooms and turn table** | The long table turns and smaller tables sit at an angle. The office and storage room trade places. |
-| **Long table in the center** | The long table moves to the center. Two tables take its place. The office and storage swap places. |
-| **Four-table shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
-| **Two rooms, four tables** | Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office. |
+| **Three-Door Packing Room** | Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around. |
+| **Glasswash Passage** | Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door. |
+| **Office and Storage Swap** | The office and storage room trade places, along with their furniture and tasks. |
+| **Sideways Long Table** | The long table turns across the room. Skirt the angled tables on either side. |
+| **Sideways Table, Swapped Rooms** | The long table turns and smaller tables sit at an angle. The office and storage room trade places. |
+| **Central Long Table** | The long table moves to the center. Two tables take its place. The office and storage swap places. |
+| **Four-Table Shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
+| **Two Rooms, Four Tables** | Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office. |
 | **Blood Moon** | Watch for changes in the candlelight when thunder rolls under the blood moon. |
 | **Giant Feast** | Run between the giant tables, hop onto the platform from a crate, or flank along the sides. |
 | **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. |
@@ -73,17 +73,17 @@ Both east and south exits use rat holes one cell east of the nest.
 
 The next two aren't built in. Download one, rename it to `Practice.room` and have the host [put it in the map folder](#draw-your-own).
 
-### Serving hatch
+### Serving Hatch
 
 From the sink to the bell. Only rats fit through the hatch at D2–D3. Guard the door south of it to push them back to the outer hall. [Download ScreenedHatch.room](../../extensions/RatLab.Rooms/Editor/Samples/ScreenedHatch.room)
 
-<img src="maps/ScreenedHatch.svg" width="480" height="336" alt="Floor plan of Serving hatch. Nest at A2, cage at F3, bell at E1, sink at D4">
+<img src="maps/ScreenedHatch.svg" width="480" height="336" alt="Floor plan of Serving Hatch. Nest at A2, cage at F3, bell at E1, sink at D4">
 
-### Split dining room
+### Split Dining Room
 
 From the nest to the bell. Guarding the east side of C2 slows this run. The rats can turn on the tap instead, still in five moves. [Download SplitDining.room](../../extensions/RatLab.Rooms/Editor/Samples/SplitDining.room)
 
-<img src="maps/SplitDining.svg" width="480" height="336" alt="Floor plan of Split dining room. Nest at A2, cage at F3, bell at F1, sink at D4">
+<img src="maps/SplitDining.svg" width="480" height="336" alt="Floor plan of Split Dining Room. Nest at A2, cage at F3, bell at F1, sink at D4">
 
 <!-- customs:end -->
 
@@ -95,10 +95,10 @@ Another short game for 2–4 players, with four of the original rooms joined in 
 
 | Name | What changes |
 | --- | --- |
-| **Staggered kitchens** | Staggered kitchens. Return through the office or stockroom. |
-| **Side-by-side kitchens** | Side-by-side kitchens with a return path through the next room. |
-| **Opposite kitchens** | The kitchens face opposite ways. Watch which side the exit is on. |
-| **Staggered stockrooms** | A short loop between staggered offices and stockrooms. |
+| **Staggered Kitchens** | Staggered kitchens. Return through the office or stockroom. |
+| **Side-by-Side Kitchens** | Side-by-side kitchens with a return path through the next room. |
+| **Opposite Kitchens** | The kitchens face opposite ways. Watch which side the exit is on. |
+| **Staggered Stockrooms** | A short loop between staggered offices and stockrooms. |
 | **Double Loop** | The middle door is a shortcut for both sides. |
 | **Rat Passage** | Only rats fit through the center. The chef can intercept on either side. |
 
