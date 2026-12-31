@@ -308,6 +308,8 @@ internal static partial class Scenarios
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleRange), "skill.gamble-range", 6, 2, 12));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleSeconds), "skill.gamble-time", 6, 2, 10));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleCooldown), "skill.gamble-cd", 30, 15, 120));
+        options.Add(new Preset(nameof(ChefStyle.Exile), nameof(Tuning.ExileRingTenths), "skill.exile-ring", 20, 10, 40, 10));
+        options.Add(new Preset(nameof(ChefStyle.Exile), nameof(Tuning.ExileStayTenths), "skill.exile-stay", 5, 0, 10, 10));
         return options.ToArray();
     }
 

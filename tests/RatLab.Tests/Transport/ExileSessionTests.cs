@@ -275,4 +275,37 @@ public partial class SessionTests
         Assert.Equal(epoch, Session.Epoch);
         Assert.Equal(live, Assert.Single(LocalView.Received));
     }
+
+    [Fact]
+    public void TheExileRingReachesEveryoneButAnEmptyRingOnlyTellsTheChef()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var lit = new Cast { Kind = EffectKind.ExileRing, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = ExileRingSignal.Lit };
+        var taken = lit with { Start = 36.2, Yaw = ExileRingSignal.Taken };
+        var empty = lit with { Yaw = ExileRingSignal.Empty };
+        Session.Emit(lit);
+        Session.Emit(taken);
+        Session.Emit(empty, 9);
+        Assert.Equal(new[] { lit, taken }, FieldEffects.Events);
+        var all = Bus.Sent.FindAll(packet => packet.Id == 7);
+        var chef = Bus.Sent.FindAll(packet => packet.Id == 9);
+        Assert.Equal(2, all.Count);
+        Assert.Equal(3, chef.Count);
+        Assert.Equal((int)EffectKind.ExileRing, BitConverter.ToInt32(all[0].Bytes, 4));
+        Assert.Equal(Encode(epoch, lit), all[0].Bytes);
+        Assert.Equal(Encode(epoch, taken), all[1].Bytes);
+        Assert.Equal(Encode(epoch, empty), chef[2].Bytes);
+    }
+
+    [Fact]
+    public void AnExileRingNeedsARealSpotTimeAndOneOfTheThreeSignals()
+    {
+        var lit = new Cast { Kind = EffectKind.ExileRing, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = ExileRingSignal.Lit };
+        RejectEffectsAtBothEnds(
+        [
+            lit with { Start = -.01 }, lit with { Start = double.NaN }, lit with { X = float.NaN },
+            lit with { Z = float.PositiveInfinity }, lit with { Yaw = -1 }, lit with { Yaw = .5f }, lit with { Yaw = 3 }
+        ], lit);
+    }
 }
