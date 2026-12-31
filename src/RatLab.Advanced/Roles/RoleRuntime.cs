@@ -255,7 +255,7 @@ internal static partial class RoleRuntime
         if (!Runs.TryGetValue((sender, side), out var run))
             return;
         bool active = run.Active;
-        int presses = CountPress(sender, player as RatController);
+        int presses = RoleGate.TakesTug(role) ? CountPress(sender, player as RatController) : 0;
         bool used = run.Press(new RoleUse(press.Eye, press.Aim, Find(player, press.TargetPlusOne), presses), press.At, now);
         if (match != _match)
             return;
