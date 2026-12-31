@@ -5462,10 +5462,31 @@ static void CheckTrapRoundState(ModuleDefinition plugin)
     var follow = trapView.Methods.Single(m => m.Name == "Follow");
     Calls(find, current.FullName, hasThis: false);
     Calls(follow, current.FullName, hasThis: false);
-    Require(follow.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldc_R4 && i.Operand is float seconds &&
-            Math.Abs(seconds - 2f) < .001f) &&
-        follow.Body.Instructions.Any(i => i.OpCode.Code == Code.Add),
-        "TrapView must add the two-second frame-gap TTL to RepeatSeconds.");
+
+    const string unscaled = "System.Single UnityEngine.Time::get_unscaledTime()";
+    const string received = "System.Single RatLab.Advanced.TrapView::_received";
+    var update = Method("TrapView", "Update");
+    Calls(Method("TrapView", ".ctor"), update.FullName);
+    Calls(Method("TrapView", "Apply"), update.FullName);
+    var stamp = Calls(update, unscaled, hasThis: false)[0];
+    var writes = trapView.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
+        .Where(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { FullName: received });
+    Require(stamp.Previous?.OpCode.Code == Code.Ldarg_0 && writes.SequenceEqual(new[] { stamp.Next }),
+        "Only an injury or its refresh may set TrapView._received to unscaled time.");
+
+    // RepeatSeconds + 2f 已折叠成一个常量。Follow 里另有一次加 2 秒，用于痛叫间隔。
+    var repeat = plugin.GetType("RatLab.Advanced.TrapSnare").Fields.Single(f => f.Name == "RepeatSeconds");
+    var read = follow.Body.Instructions.SingleOrDefault(i => LoadsField(i, received));
+    var now = read?.Previous?.Previous;
+    var limit = read?.Next?.Next;
+    var branch = limit?.Next;
+    Require(now?.OpCode.Code == Code.Call && now.Operand is MethodReference { FullName: unscaled } &&
+        read?.Next?.OpCode.Code == Code.Sub && repeat.Constant is float seconds &&
+        limit?.OpCode.Code == Code.Ldc_R4 && limit.Operand is float ttl && ttl == seconds + 2f &&
+        branch?.OpCode.Code is Code.Ble_Un or Code.Ble_Un_S &&
+        branch.Next?.OpCode.Code == Code.Ldc_I4_0 && branch.Next.Next?.OpCode.Code == Code.Ret &&
+        branch.Operand == branch.Next.Next.Next,
+        "TrapView.Follow must expire an injury only after RepeatSeconds + 2s since its last unscaled receipt.");
 
     var previewClear = Calls(draw, Method("TrapPreview", "Clear").FullName, hasThis: false);
     var tick = Calls(draw, trapView.Methods.Single(m => m.Name == "Tick").FullName, hasThis: false);
