@@ -105,11 +105,12 @@ internal static partial class Jobs
             Puppet.Release();
         if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
             return false;
+        RoleRuntime.StopBeforeRotation(_wildcard, last);
         EndStruggle(_wildcard);
         var skill = _deck.Next();
         _assigned[_wildcard] = skill;
         PrepareEnergy(_wildcard, skill);
-        _rotationAt = now + Tuning.Current.RotationSeconds;
+        _rotationAt = now + RoleRuntime.HostNumber(Job.Wildcard, Wildcard.Rotation);
         return true;
     }
 

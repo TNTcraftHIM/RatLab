@@ -84,7 +84,6 @@ ratlab.advanced	Skills	PuppetCd
 ratlab.advanced	Skills	PuppetCost
 ratlab.advanced	Skills	PuppetDrainTenths
 ratlab.advanced	Skills	RecallWindupTenths
-ratlab.advanced	Skills	RotationSeconds
 ratlab.advanced	Skills	Scarecrow
 ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge

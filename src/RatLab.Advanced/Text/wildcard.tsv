@@ -1,0 +1,4 @@
+key	Chinese (Simplified)	English
+wildcard	百变鼠	Wildcard
+wildcard.tip	技能会从已开启的职业中随机轮换	Skills rotate among enabled roles
+wildcard.rotation	换招间隔（秒）	Rotation interval (seconds)

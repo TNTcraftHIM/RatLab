@@ -98,11 +98,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.WallCost), "skill.kick-cost",
                 _values.WallCost, SkillRanges.WallCost, n => _values.WallCost = n)
         };
-        _rats[Job.Wildcard] = new[]
-        {
-            Bind(nameof(Tuning.RotationSeconds), "skill.rotation",
-                _values.RotationSeconds, SkillRanges.RotationSeconds, n => _values.RotationSeconds = n)
-        };
         _rats[Job.Medium] = new[]
         {
             Bind(nameof(Tuning.Spirit), "skill.spirit",
