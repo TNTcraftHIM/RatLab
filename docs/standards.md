@@ -69,12 +69,12 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 只写玩家现在能做什么、结果是什么，不解释原理 | 对局里没时间读 | 房主 #13139，[微软十条要点](https://learn.microsoft.com/en-us/style-guide/top-10-tips-style-voice)，2026-10-15 | 人看 |
-| 中文用全角标点。中文和英文、数字、按键之间空一格。填人名、职业名或地名的参数两边不空 | 混排时看得清，名字读起来又是一句话 | [W3C 中文排版需求](https://www.w3.org/TR/clreq/)，2026-11-04 草案 | 能用脚本查，还没加 |
+| 中文用全角标点。中文和英文、数字、按键之间空一格。填人名、职业名或地名的参数两边不空 | 混排时看得清，名字读起来又是一句话 | [W3C 中文排版需求](https://www.w3.org/TR/clreq/)，2026-11-04 草案 | 词表由 `eng/test_localization.py` 查。全角标点，以及不带数字格式的参数该不该空格，由人看 |
 | 对局提示的中文句末不加句号。设置说明写成完整句子，加句号 | 提示一闪而过，少一个符号就少读一点 | [Netflix 简中字幕规范](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215986007)，2025-07-04 | 人看 |
 | 英文的完整句子加句点，标签和按钮不加 | 有没有句点能区分说明和标签 | [Windows 应用文案](https://learn.microsoft.com/en-us/windows/apps/design/style/writing-style)，2026-06-27 | 人看 |
 | 英文只大写第一个词。职业、牌、模块和地图的名字算专名，可以每个词大写，同一张列表里只用一种 | 全站只认一种写法，玩家扫得快 | [微软大小写规则](https://learn.microsoft.com/en-us/style-guide/capitalization)，2026-10-15 | 人看 |
-| 用阿拉伯数字。数字范围中文用 `～`，英文用 `–`。负数用 `−`，倍数用 `×` | 减号、连字符和范围号长得像，容易读错 | [微软数字规则](https://learn.microsoft.com/en-us/style-guide/numbers)，2026-10-15。[微软简中指南](https://aka.ms/chinese-simplified-styleguide)，2024 | 能用脚本查，还没加 |
-| 秒数中文写「3 秒」，英文写 `3s`。并列的两段用 ` · ` 隔开，两边各一个空格 | 同一种信息每次长得一样 | 现有写法 | 能用脚本查，还没加 |
+| 用阿拉伯数字。数字范围中文用 `～`，英文用 `–`。负数用 `−`，倍数用 `×` | 减号、连字符和范围号长得像，容易读错 | [微软数字规则](https://learn.microsoft.com/en-us/style-guide/numbers)，2026-10-15。[微软简中指南](https://aka.ms/chinese-simplified-styleguide)，2024 | 词表由 `eng/test_localization.py` 查，网页和文档由人看 |
+| 秒数中文写「3 秒」，英文写 `3s`。并列的两段用 ` · ` 隔开，两边各一个空格 | 同一种信息每次长得一样 | 现有写法 | 词表由 `eng/test_localization.py` 查，网页和文档由人看 |
 
 ## 界面
 

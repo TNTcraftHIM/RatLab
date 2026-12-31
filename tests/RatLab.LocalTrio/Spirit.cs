@@ -122,7 +122,7 @@ public sealed partial class TrioProbe
         }
         yield return Until(step + " original capture and first hunger tier", () => !_chef.HeldRat && !rat.IsHeldByChef &&
             rat.IsInCage() && !door.IsOpenVar.Value && Score(rat, ScoreDataField_Rat.TimesTrapped) == count + 1 &&
-            Rate == (rat.IsOwner ? 2 : 0) && SkillLine("第 1 次入笼  ·  饥饿 ×2") == rat.IsOwner);
+            Rate == (rat.IsOwner ? 2 : 0) && SkillLine("第 1 次入笼 · 饥饿 ×2") == rat.IsOwner);
         if (Host)
         {
             float hungry = rat.HungerAmountVar.Value, free = helper.HungerAmountVar.Value;
@@ -148,7 +148,7 @@ public sealed partial class TrioProbe
         if (rat.IsOwner)
             rat.TeleportTo(Floor(Lane), Quaternion.identity);
         yield return Until(step + " normal hunger outside", () => LiveBody(rat) && Rate == 0 &&
-            !SkillLine("第 1 次入笼  ·  饥饿 ×2"));
+            !SkillLine("第 1 次入笼 · 饥饿 ×2"));
         yield return Gate(step + "-free");
     }
 

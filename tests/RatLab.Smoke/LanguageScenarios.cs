@@ -57,7 +57,7 @@ internal static partial class Scenarios
                 intro.Format("style.exile", "RT", null, 42).Contains("RT"), "English uses the current Exiler binding");
             Require(choice["style.gunslinger"].Contains("Recall") && hud["action.gun-recall"] == "Recall gun" &&
                 choice["style.gunslinger"].Contains("bullets") && hud.Format("duel.recall", 105).Contains("105s") &&
-                hud["duel.recall-held"].Contains("holding the gun") && hud["duel.recall-held"].Contains("put it down") &&
+                hud["duel.recall-held"].Contains("in use") && hud["duel.recall-held"].Contains("later") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("Shift") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("recall") &&
                 intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("Fire") &&
@@ -94,17 +94,17 @@ internal static partial class Scenarios
                 intro.Format("style.exile", "左 Shift", null, 42).Contains("左 Shift") && hud["action.exile"] == "放逐",
                 "the same Exiler controls follow the language change");
             Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("召回") &&
-                choice["style.gunslinger"].Contains("普通子弹") && hud["duel.recall-held"].Contains("等放下再召回") &&
+                choice["style.gunslinger"].Contains("普通子弹") && hud["duel.recall-held"].Contains("放下才能召回") &&
                 hud["action.gun-recall"] == "召回枪" && hud.Format("duel.recall", 105).Contains("105 秒") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("左 Shift") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("空手") &&
-                hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud.Format("duel.win", 2).Contains("2 发普通子弹") &&
-                hud.Format("duel.hit", 2).Contains("2 发普通子弹") &&
+                hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud.Format("duel.win", 2).Contains("2 发子弹") &&
+                hud.Format("duel.hit", 2).Contains("2 发子弹") &&
                 intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("掉枪并眩晕 2.7 秒") &&
                 intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("2 发普通子弹") &&
                 hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
                 hud.Format("duel.empty", 3).Contains("枪已掉落，普通子弹不变") &&
-                hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("仍可用"),
+                hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("可再试"),
                 "the same Chinese entries distinguish a missed challenge, running out of time and winning ammunition");
             Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒" && hud.Format("goals.paused", 15) == "任务暂停，15 秒后继续",
                 "the goal pause notice and the countdown use the local language and remaining seconds");
@@ -194,11 +194,11 @@ internal static partial class Scenarios
         Require(tarot["lovers.name"] == (chinese ? "恋人" : "The Lovers") &&
             tarot["lovers.split"] == (chinese ? "恋人 · 平分饱食度" : "The Lovers · Split Fullness"),
             "the ordinary Lovers face and the confirmed split have distinct titles");
-        Require(tarot.Format("lovers.gain", "Lou", 12) == (chinese ? "Lou分给你 12 点" : "Lou gave you 12 Fullness") &&
-            tarot.Format("lovers.give", "Mika", 12) == (chinese ? "你分给Mika 12 点" : "You gave Mika 12 Fullness"),
+        Require(tarot.Format("lovers.gain", "Lou", 12) == (chinese ? "Lou分给你 12 点" : "Lou gave you 12 Fullness.") &&
+            tarot.Format("lovers.give", "Mika", 12) == (chinese ? "你分给Mika 12 点" : "You gave Mika 12 Fullness."),
             "both personal captions name only the other rat and use unsigned amounts");
-        Require(tarot.Format("lovers.equal", "Lou") == (chinese ? "你和Lou现在一样饱" : "You and Lou are equally full") &&
-            tarot.Format("lovers.effect", "Mika", "Lou") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full"),
+        Require(tarot.Format("lovers.equal", "Lou") == (chinese ? "你和Lou现在一样饱" : "You and Lou are equally full.") &&
+            tarot.Format("lovers.effect", "Mika", "Lou") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full."),
             "a rounded zero and an observer's summary omit the transfer amount");
         void CheckLine(string key)
         {
@@ -418,14 +418,14 @@ internal static partial class Scenarios
             UiProbe.Steps.Count == 0 && UiProbe.Toggles.Count == 0,
             "the module root switches languages without reopening settings");
         OpenPage("Roles & Tasks");
-        Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles.TryGetValue("Versus Roles", out bool roles) && roles &&
+        Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles.TryGetValue("Versus roles", out bool roles) && roles &&
             UiProbe.Toggles.TryGetValue("Task variants", out bool tasks) && tasks &&
             UiProbe.Notes.Contains(settings["home.notice"]) && settings["home.notice"].Contains("all versions match") &&
             UiProbe.Notes.Contains(settings["home.roles"]) && settings["home.roles"].Contains("quick poisoning") &&
             UiProbe.Notes.Contains(settings["home.tasks"]) && UiProbe.Buttons.Contains("Back to room rules") &&
             !Draw("Enable Advanced Versus") && !Draw("职业对抗") && !Draw("任务异化"),
             "only the two current English feature switches are actionable on the module home");
-        OpenFeature("Versus Roles");
+        OpenFeature("Versus roles");
         Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && !UiProbe.Toggles["Poisoned bait alert"] &&
             UiProbe.Notes.Contains(settings["map.poison-alarm"]) &&
             !UiProbe.Toggles["Quick poisoning"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
@@ -446,8 +446,8 @@ internal static partial class Scenarios
         locale.CurrentLanguage = "English";
         Draw();
         BackToPage("Roles & Tasks");
-        OpenPage("Rat Roles");
-        Require(!UiProbe.Toggles.ContainsKey("Versus Roles") && UiProbe.Toggles["Puppeteer"] &&
+        OpenPage("Rat roles");
+        Require(!UiProbe.Toggles.ContainsKey("Versus roles") && UiProbe.Toggles["Puppeteer"] &&
             UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Wisp"] &&
             UiProbe.Toggles["Tarot Reader"] && UiProbe.Toggles.Count == 11 &&
             UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
@@ -457,11 +457,11 @@ internal static partial class Scenarios
         Require(UiProbe.Notes.Contains(settings["job.scout.alert"]) && UiProbe.Steps.Count == 3 &&
             UiProbe.Steps["Scan refill delay (s)"] == 6 && UiProbe.Steps[settings["skill.scan-refill"]] == 6,
             "the Scout page separates the six-second delay and six-second refill rate");
-        BackToPage("Rat Roles");
+        BackToPage("Rat roles");
         OpenFeature("Medium");
         Require(UiProbe.Steps["Spirit refill delay (s)"] == 0 && UiProbe.Steps[settings["skill.spirit-refill"]] == 3 &&
             !Draw("Spirit refill delay (s)-"), "the Medium refills immediately by default and cannot select a negative delay");
-        BackToPage("Rat Roles");
+        BackToPage("Rat roles");
         OpenFeature("Wisp");
         Require(UiProbe.Steps[settings["skill.wisp-opacity"]] == 10 && UiProbe.Steps[settings["skill.wisp-full"]] == 15 &&
             UiProbe.Scales[settings["skill.wisp-full"]] == 10 && UiProbe.Notes.Contains(settings.Format("job.wisp", 10, 1.5)),
@@ -471,16 +471,16 @@ internal static partial class Scenarios
             !UiProbe.Notes.Any(note => note.Contains("Hold Sprint")) && Draw("Reset this page") &&
             UiProbe.Notes.Contains(settings.Format("job.wisp", 10, 1.5)),
             "zero visibility at rest removes the active Sprint instruction until the page is reset");
-        BackToPage("Rat Roles");
+        BackToPage("Rat roles");
         OpenFeature("Puppeteer");
         Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Disguise cooldown (s)"] == 20 &&
             UiProbe.Steps["Disguise cost (%)"] == 5 && UiProbe.Scales["Fullness drain (%/s)"] == 10 &&
-            UiProbe.Buttons.Contains("Back to Rat Roles") && !JobSwitch(Job.Puppeteer).Value,
+            UiProbe.Buttons.Contains("Back to Rat roles") && !JobSwitch(Job.Puppeteer).Value,
             "a disabled role still exposes its English controls and units");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Notes.Contains("傀儡师") && !UiProbe.Notes.Contains("Puppeteer") &&
-            UiProbe.Steps["伪装冷却（秒）"] == 20 && !Draw("Back to Rat Roles") && !Draw("Disguise cooldown (s)+"),
+            UiProbe.Steps["伪装冷却（秒）"] == 20 && !Draw("Back to Rat roles") && !Draw("Disguise cooldown (s)+"),
             "the active detail, controls and dynamic parent button reject stale labels");
         BackToPage("老鼠职业");
         Require(!UiProbe.Toggles["傀儡师"] && !UiProbe.Toggles.ContainsKey("Puppeteer") &&
@@ -492,7 +492,7 @@ internal static partial class Scenarios
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 8 && UiProbe.Steps.Count == 0 &&
+        Require(UiProbe.Notes.Contains("Chef styles") && UiProbe.Toggles.Count == 8 && UiProbe.Steps.Count == 0 &&
             UiProbe.Toggles["Echo"] && UiProbe.Toggles["Warden"] && UiProbe.Toggles["Phantom"] &&
             UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] &&
             UiProbe.Toggles["Gunslinger"] && UiProbe.Toggles["Exiler"] && UiProbe.Toggles["Gambler"],
@@ -504,7 +504,7 @@ internal static partial class Scenarios
             UiProbe.Notes.Contains(settings.Format("chef.exile", 31)) && UiProbe.Notes.Contains(settings.Format("chef.exile-return", 19)) &&
             UiProbe.Notes.Any(note => note.Contains("19% Fullness")) && Draw("Reset this page"),
             "the English Exiler detail previews the edited deadline and cost per mistake");
-        BackToPage("Chef Styles");
+        BackToPage("Chef styles");
         OpenFeature("Gunslinger");
         Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 1.5)) &&
             UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3 &&
@@ -517,7 +517,7 @@ internal static partial class Scenarios
             Draw("Reset this page") && UiProbe.Steps["Gun recall cooldown (s)"] == 90 &&
             UiProbe.Steps["Stun on loss (s)"] == 15 && UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 1.5)),
             "the English Gunslinger page edits and resets recall, duel time, shots and fractional stun");
-        BackToPage("Chef Styles");
+        BackToPage("Chef styles");
         OpenFeature("Echo");
         Require(UiProbe.Notes.Contains(settings.Format("chef.listen", 2.5)) && UiProbe.Steps[settings["skill.warning"]] == 5 &&
             UiProbe.Scales[settings["skill.warning"]] == 10 && UiProbe.Steps[settings["skill.listen-scan"]] == 25 &&
@@ -539,7 +539,7 @@ internal static partial class Scenarios
             UiProbe.Steps[settings["skill.listen-root"]] == 12,
             "the second strike page independently restores the 1.2-second root");
         BackToPage("Echo");
-        BackToPage("Chef Styles");
+        BackToPage("Chef styles");
         OpenFeature("Warden");
         Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Notes.Contains(settings["chef.return"]) &&
             UiProbe.Steps["Time to alert (s)"] == 6 &&
@@ -547,7 +547,7 @@ internal static partial class Scenarios
             UiProbe.Steps["Patrol speed (m/s)"] == 16 && UiProbe.Scales["Patrol speed (m/s)"] == 10 &&
             UiProbe.Steps["Chase speed (m/s)"] == 28 && UiProbe.Scales["Chase speed (m/s)"] == 10,
             "the Warden detail distinguishes speed in tenths of m/s from alarm and lifetime settings");
-        BackToPage("Chef Styles");
+        BackToPage("Chef styles");
         OpenFeature("Phantom");
         Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 8, 1.5, 1.5)) &&
             UiProbe.Notes.Contains(settings.Format("chef.cloak-move", 1, 50)) && UiProbe.Steps.Count == 5 &&
@@ -555,7 +555,7 @@ internal static partial class Scenarios
             Draw(settings["skill.cloak-cd"] + "+") && Draw(settings["skill.cloak-enter"] + "-") &&
             Draw(settings["skill.cloak-exit"] + "+") && UiProbe.Notes.Contains(settings.Format("chef.cloak", 9, 1.4, 1.6)) &&
             Draw("Reset this page"), "Phantom previews separate fade times and the cooldown after revealing");
-        BackToPage("Chef Styles");
+        BackToPage("Chef styles");
         OpenFeature("Shepherd");
         Require(UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3)) &&
             UiProbe.Notes.Contains(settings.Format("chef.mole-food", 10)) && UiProbe.Steps[settings["skill.mole-boost"]] == 25 &&
@@ -564,7 +564,7 @@ internal static partial class Scenarios
             UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3.1)) &&
             UiProbe.Notes.Contains(settings.Format("chef.mole-food", 9)) && Draw("Reset this page"),
             "Shepherd previews the fractional teleport window and the food needed to shorten a ping cooldown");
-        BackToPage("Chef Styles");
+        BackToPage("Chef styles");
         OpenFeature("Hunter");
         Require(UiProbe.Notes.Contains(settings.Format("chef.hunter", 3)) && UiProbe.Notes.Contains(settings.Format("skill.hunt-note", 3)) &&
             UiProbe.Steps[settings["skill.hunt-interval"]] == 30 && UiProbe.Steps[settings["skill.hunt-marker"]] == 15 &&
@@ -580,7 +580,7 @@ internal static partial class Scenarios
         OpenFeature("职业对抗");
         locale.CurrentLanguage = "English";
         Draw();
-        OpenPage("Chef Utilities");
+        OpenPage("Chef utilities");
         Require(UiProbe.Toggles[settings["host.cage"]] && UiProbe.Toggles["Hold breath"] &&
             UiProbe.Toggles["Cage hunger multiplier"] && UiProbe.Notes.Contains(settings["chef.cage-hunger"]) &&
             UiProbe.Steps.Count == 3 && UiProbe.Notes.Contains(settings.Format("chef.breath", .6f)) &&
@@ -596,13 +596,13 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Notes.Contains("基础冷却") && UiProbe.Notes.Contains(settings["skill.chef-note"]) &&
             settings["skill.chef-mid-cd"] == "10 只鼠（秒）" && settings["skill.chef-large-cd"] == "13 只鼠起（秒）" &&
-            UiProbe.Steps[settings["skill.chef-mid-cd"]] == 27 && !Draw("Back to Chef Utilities") &&
+            UiProbe.Steps[settings["skill.chef-mid-cd"]] == 27 && !Draw("Back to Chef utilities") &&
             Draw(settings["skill.chef-mid-cd"] + "-") && Skill(nameof(Tuning.ChefMidCd)).Value == 26,
             "changing language keeps the edited ten-rat value and replaces the old back button");
         BackToPage("厨师通用");
         locale.CurrentLanguage = "English";
         Draw();
-        BackToPage("Versus Roles");
+        BackToPage("Versus roles");
         BackToPage("Roles & Tasks");
         OpenFeature("Task variants");
         Require(UiProbe.Toggles["Shuffle task sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
@@ -633,7 +633,7 @@ internal static partial class Scenarios
         Draw();
         BackToPage("Task variants");
         BackToPage("Roles & Tasks");
-        OpenPage("Rat Roles");
+        OpenPage("Rat roles");
         OpenFeature("Brawler");
         Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Presses to escape"] == 8 &&
             UiProbe.Scales["Presses to escape"] == 1 && UiProbe.Steps["Free sprint (s)"] == 4 &&

@@ -53,7 +53,7 @@ function Test-PourRecords {
             Compare-ExpandedRecord "pour-lock-$n" $locks[$n-1]
         }
         $pages = @($rows -cmatch '^POUR-PAGE ')
-        $target = '85～100 格全关，厨师关完也算。'
+        $target = '85～100 格全关，厨师关完也算'
         if ($pages.Count -ne (2+$round) -or
             $pages[0] -cne "POUR-PAGE marks=0 plan=去吧台开酒头，每开一个每秒加 5 格。$target short=去吧台开酒头，85～100 格全关" -or
             $pages[1] -cnotmatch "^POUR-PAGE marks=([4-9]|[1-7]\d|8[0-4]) plan=吧台接酒 \1 格 · 开着 1 个酒头~$target short=开着 1 个酒头 · \1 格，85～100 格全关$" -or
@@ -67,7 +67,7 @@ function Test-PourRecords {
             ([int]$Matches.a - [int]$Matches.b) -notin 5..16))) { throw 'Invalid pour rescue.' }
         if ($round -eq 2) {
             $level = $Matches.a
-            if ($pages[2] -cne "POUR-PAGE marks=$level plan=对准酒流喝一口 · $level 格。每口最多减 15 格，醉满无效。超量时全关会清零。 short=对准酒流喝一口 · $level 格") {
+            if ($pages[2] -cne "POUR-PAGE marks=$level plan=对准酒流喝一口 · $level 格。每口最多减 15 格，醉满无效。超量时全关会清零 short=对准酒流喝一口 · $level 格") {
                 throw 'Wrong pour rescue page.'
             }
         }

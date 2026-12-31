@@ -224,7 +224,7 @@ public sealed partial class TrioProbe
     private static bool HasCageNotice()
     {
         var label = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Skill/CageMove")?.GetComponent<TextMeshProUGUI>();
-        return Visible(label) && !label.isTextOverflowing && label.text == "Caged #1  ·  Hunger drain ×2";
+        return Visible(label) && !label.isTextOverflowing && label.text == "Caged #1 · Hunger drain ×2";
     }
 
     private static IEnumerable<Func<bool>> Hunt()

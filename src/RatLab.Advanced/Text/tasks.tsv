@@ -43,21 +43,21 @@ relight.light	回头点灯 · 拿打火机点回长桌上刚吹灭的两支蜡�
 relight.light-short	拿打火机点回长桌蜡烛 {0}/2	Relight long-table candles with a lighter {0}/2
 relight.ready	长桌上的两支蜡烛已重新点亮 2/2	Both long-table candles relit 2/2
 relight.complete	{0}重新点亮了长桌上的两支蜡烛！	{0} relit both candles on the long table!
-pour.plan	去吧台开酒头，每开一个每秒加 {2} 格。{0}～{1} 格全关，厨师关完也算。	Open a tap at the bar. Each adds {2} marks per second. Close all at {0}–{1}. The chef can finish it too.
+pour.plan	去吧台开酒头，每开一个每秒加 {2} 格。{0}～{1} 格全关，厨师关完也算	Open a tap at the bar. Each adds {2} marks per second. Close all at {0}–{1}. The chef can finish it too.
 pour.short	去吧台开酒头，{0}～{1} 格全关	Open a bar tap. Close all at {0}–{1}
 pour.watch	开着 {1} 个酒头 · {0} 格，{2}～{3} 格全关	{1} open · {0} marks · Close all at {2}–{3}
 pour.filling	吧台接酒 {0} 格 · 开着 {1} 个酒头	Bar · {0} marks · Open taps {1}
-pour.target	{0}～{1} 格全关，厨师关完也算。	Close all at {0}–{1}. The chef can finish it too.
+pour.target	{0}～{1} 格全关，厨师关完也算	Close all at {0}–{1}. The chef can finish it too.
 pour.close	快关酒头，还剩 {1} 个 · {0} 格	Close the taps now! {1} left · {0} marks
 pour.reopen	再开酒头接酒 · {0} 格	Reopen a tap · {0} marks
-pour.leak	再开酒头接酒 · {0} 格。关早了，{1} 秒后每秒漏 {2} 格。	Reopen a tap · {0} marks. Close early and lose {2} marks per second after {1}s.
+pour.leak	再开酒头接酒 · {0} 格。关早了，{1} 秒后每秒漏 {2} 格	Reopen a tap · {0} marks. Close early and lose {2} marks per second after {1}s.
 pour.closed	酒头已关 · {0} 格	Taps closed · {0} marks
 pour.sip	对准酒流喝一口 · {0} 格	Drink from the stream · {0} marks
-pour.rescue	对准酒流喝一口 · {0} 格。每口最多减 {1} 格，醉满无效。超量时全关会清零。	Drink from the stream · {0} marks. A sip removes up to {1} marks unless fully drunk. Closing all now empties the glass.
+pour.rescue	对准酒流喝一口 · {0} 格。每口最多减 {1} 格，醉满无效。超量时全关会清零	Drink from the stream · {0} marks. A sip removes up to {1} marks unless fully drunk. Closing all now empties the glass.
 pour.spilled	溢了！关完酒头再接	Spilled! Close all taps and start again
 pour.ready	酒头已全关，酒量正好	Just right! All taps closed
 pour.complete	{0}接好了这杯酒！	{0} poured the perfect drink!
-sinks.plan	打开厨房和洗手间的水龙头，同时放水累计 {0}/{1} 秒。关水暂停，重开继续。	Run the kitchen and restroom faucets together · {0}/{1}s. Reopen a closed faucet to resume.
+sinks.plan	打开厨房和洗手间的水龙头，同时放水累计 {0}/{1} 秒。关水暂停，重开继续	Run the kitchen and restroom faucets together · {0}/{1}s. Reopen a closed faucet to resume.
 sinks.short	厨房和洗手间同时放水 · {0}/{1} 秒	Run both faucets · {0}/{1}s
 sinks.restroom	去洗手间开水龙头 · {0}/{1} 秒	Open the restroom faucet · {0}/{1}s
 sinks.kitchen	去厨房开水龙头 · {0}/{1} 秒	Open the kitchen faucet · {0}/{1}s

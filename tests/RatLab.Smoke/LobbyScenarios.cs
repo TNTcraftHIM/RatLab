@@ -86,7 +86,7 @@ internal static partial class Scenarios
                 return;
             }
             panel.Choice("扩建房间", expansion, new[] { "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室", "传菜间" });
-            panel.Choice("桌间隔断", 0, new[] { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" });
+            panel.Choice("桌间隔断", 0, new[] { "不加隔断", "随机", "靠厨房开洞", "靠窗开洞" });
         }) : null;
         if (enabled != null)
         {
@@ -815,7 +815,7 @@ internal static partial class Scenarios
             Require(UiProbe.PageRows.Where(UiProbe.Steps.ContainsKey)
                     .SequenceEqual(new[] { "地图来源", "餐厅布局", "扩建房间", "桌间隔断" }) &&
                 UiProbe.Notes.Contains("原版餐厅") && UiProbe.Notes.Contains("单间扩建") &&
-                UiProbe.Notes.Contains("备货间") && UiProbe.Notes.Contains("保留原布局") &&
+                UiProbe.Notes.Contains("备货间") && UiProbe.Notes.Contains("不加隔断") &&
                 !Draw("地图来源+") && !Draw("餐厅布局-") && !Draw("扩建房间+") && !Draw("桌间隔断+"),
                 "guests see the four selected room values in order but cannot change them");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
@@ -870,7 +870,7 @@ internal static partial class Scenarios
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Steps["Skilled rat cap"] == 5 && UiProbe.Notes.Contains("Versus Roles") &&
+            Require(UiProbe.Steps["Skilled rat cap"] == 5 && UiProbe.Notes.Contains("Versus roles") &&
                 UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
                 UiProbe.Toggles["Poisoned bait alert"] && !Draw("Poisoned bait alert") && !MatchOption("PoisonAlarm").Value &&
                 UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&

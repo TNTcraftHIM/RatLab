@@ -1,16 +1,16 @@
 key	Chinese (Simplified)	English
-exile.run	{4} · 绳 {0}/{1}    失误 {2}/{3}	{4} · Ropes {0}/{1}    Mistakes {2}/{3}
-exile.gap.run	跳缝 · {4} · {0}/{1}    失误 {2}/{3}	Gap Jump · {4} · {0}/{1}    Mistakes {2}/{3}
+exile.run	{4} · 绳 {0}/{1} · 失误 {2}/{3}	{4} · Ropes {0}/{1} · Mistakes {2}/{3}
+exile.gap.run	跳缝 · {4} · {0}/{1} · 失误 {2}/{3}	Gap Jump · {4} · {0}/{1} · Mistakes {2}/{3}
 exile.normal	普通	Normal
 exile.fast	加速	Fast
 exile.extreme	极限	Extreme
 exile.move	轻点 {0} 小跳，按住跳得更高，也可以站着不动	Tap {0} to hop, hold to jump higher, or stand still.
 exile.gap.move	按 {0} 跳跃，穿过两根绳之间的空隙	Press {0} to jump through the gap between the ropes.
-exile.controls	Y 改练跳缝    T 换难度    G 放弃算三次失误	Y Gap Jump    T Difficulty    G Quit (3 mistakes)
-exile.gap.controls	Y 改练跳绳    T 换难度    G 放弃算三次失误	Y Jump Rope    T Difficulty    G Quit (3 mistakes)
-exile.retry	Y 改练跳缝    T 换难度	Y Gap Jump    T Difficulty
-exile.gap.retry	Y 改练跳绳    T 换难度	Y Jump Rope    T Difficulty
-exile.mix.controls	T 换难度    G 放弃算三次失误	T Difficulty    G Quit (3 mistakes)
+exile.controls	Y 改练跳缝 · T 换难度 · G 放弃算 3 次失误	Y Gap Jump · T Difficulty · G Quit (3 mistakes)
+exile.gap.controls	Y 改练跳绳 · T 换难度 · G 放弃算 3 次失误	Y Jump Rope · T Difficulty · G Quit (3 mistakes)
+exile.retry	Y 改练跳缝 · T 换难度	Y Gap Jump · T Difficulty
+exile.gap.retry	Y 改练跳绳 · T 换难度	Y Jump Rope · T Difficulty
+exile.mix.controls	T 换难度 · G 放弃算 3 次失误	T Difficulty · G Quit (3 mistakes)
 exile.difficulty	T 换难度	T Difficulty
 exile.home	撑过了最后一根绳！回到厨房，饱食度还剩 {0}%	Last rope cleared! Back in the kitchen with {0}% Fullness.
 exile.gap.home	穿过最后一道缝！回到厨房，饱食度还剩 {0}%	Last gap cleared! Back in the kitchen with {0}% Fullness.
@@ -31,32 +31,32 @@ duel.recall	空手按 {0} 召回原枪	Empty hands · {0} Recall gun
 duel.recall-wait	召回冷却还剩 {0} 秒	Recall ready in {0}s
 duel.missed	时间到，鼠逃脱了	Time's up. The rat got away.
 duel.reward	重练或离开时会收回没用掉的奖励子弹	Unused bonus bullets are removed on retry or exit.
-orders.memory	记单 · 3、5、7 个方向    失误 {0}/{1}	Memory · Sets of 3, 5, 7    Mistakes {0}/{1}
-orders.tempo	跟按 · 4、6、8 拍    失误 {0}/{1}	Tempo · Sets of 4, 6, 8    Mistakes {0}/{1}
+orders.memory	记单 · 3、5、7 个方向 · 失误 {0}/{1}	Memory · Sets of 3, 5, 7 · Mistakes {0}/{1}
+orders.tempo	跟按 · 4、6、8 拍 · 失误 {0}/{1}	Tempo · Sets of 4, 6, 8 · Mistakes {0}/{1}
 orders.remember	等箭头消失再按。每按错一次扣 20 点饱食度	Wait for the arrows to vanish. Each wrong key costs 20 Fullness.
 orders.follow	跟着亮键按。按错或漏拍一次扣 20 点饱食度	Follow the lit keys. A wrong key or missed beat costs 20 Fullness.
 orders.keys	每按一下都要松开 · G 切换模式	Release between inputs · G Switch mode
-orders.win	三组完成 · 回到原地，饱食度还剩 {0}%	All 3 sets cleared · Back with {0}% Fullness
-orders.fail	失误三次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Back with {0}% Fullness
+orders.win	3 组完成 · 回到原地，饱食度还剩 {0}%	All 3 sets cleared · Back with {0}% Fullness
+orders.fail	失误 3 次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Back with {0}% Fullness
 orders.timeout	时间到，计一次失误 · 饱食度还剩 {0}%	Time's up · 1 more mistake · {0}% Fullness left
 orders.again	G 切换模式	G Switch mode
 duel.empty	决斗弹打空，鼠逃脱了	Out of duel shots. The rat got away.
 rescue.enabled	逆风开笼 · 开启	Faster rescue · On
 rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off
 map.failed	地图载入失败，已回到餐厅	Map failed to load. Back in the restaurant.
-relay.clue	前六位 {0}    后四位见{1}台灯旁的便签	First six {0}    Last four on the note by the lamp in {1}
-relay.clue-two	前八位 {0}    后两位见{1}台灯旁的便签	First eight {0}    Last two by the lamp in {1}
-relay.unavailable	报尾号未能开始，已回到任务点巡览	Phone Relay unavailable. Back to Task locations.
-trick.try-burst	G  试镜像围圈	G  Try Mirror Ring
-trick.back	G  回六鼠分身	G  Back to Six Decoys
-trick.try-swap	G  试镜像换身	G  Try Mirror Swap
-trick.try-bowl	Y 躲进碗里    G 试镜像换身	Y Hide under a bowl    G Try Mirror Swap
+relay.clue	前六位 {0} · 后四位见{1}台灯旁的便签	First six {0} · Last four on the note by the lamp in {1}
+relay.clue-two	前八位 {0} · 后两位见{1}台灯旁的便签	First eight {0} · Last two by the lamp in {1}
+relay.unavailable	报尾号未能开始，已回到任务点巡览	Phone relay unavailable. Back to Task locations.
+trick.try-burst	G 试镜像围圈	G Try Mirror Ring
+trick.back	G 回六鼠分身	G Back to Six Decoys
+trick.try-swap	G 试镜像换身	G Try Mirror Swap
+trick.try-bowl	Y 躲进碗里 · G 试镜像换身	Y Hide under a bowl · G Try Mirror Swap
 trick.no-bowl	没找到空碗	No empty bowl available.
-burst.left	还剩 {0} 只分身    {1:F1} 秒	Decoys left  {0}    {1:F1}s
+burst.left	还剩 {0} 只分身 · {1:F1} 秒	Decoys left {0} · {1:F1}s
 burst.turn	向左或向右挪一小步，穿过分身。再试试停步和跳跃	Sidestep through a decoy. Try stopping and jumping.
 burst.send	空手站稳按 {0}，和分身围成一圈	Stand empty-handed. Press {0} to form a ring with the decoys.
 burst.hint	分身会镜像你的动作。碰墙或走到边缘的分身会消失	Each decoy mirrors you until it hits a wall or ledge.
-hands.empty	先放下手里的东西	Put down what you're holding first
+hands.empty	先放下手里的东西	Put down what you're holding first.
 prop.wear	空手对准眼前的物品，按 {0} 披上	Aim at the item with empty hands. Press {0} to wear it.
 prop.blocked	披着物品时可以移动，不能互动	You can move while disguised as an item, but can't interact.
 prop.worn	披着物品不能互动，按 {0} 把它放在脚边	You can't interact. Press {0} to drop the item at your feet.
@@ -79,63 +79,63 @@ prop.lifted	厨师揭开了碗	The chef lifted the bowl.
 prop.lifted-paired	厨师揭开了碗，你还披着替身	The chef lifted the bowl. Your disguise is still on.
 prop.leave	按 {0} 自己出来不会加速	Press {0} to leave on your own without a boost.
 prop.missing	没找到可用的练习物品	No practice item available.
-mirror.land	落地后再试	Land first, then try again
-mirror.busy	先结束手上的操作	Finish your current action first
-mirror.space	两侧空间不足，换个地方再试	No room on either side. Try another spot
-mirror.blocked	分身前方没路了，换个方向再试	Decoy blocked. Try another direction
-mirror.path	两边都要能站稳，中间不能有障碍	Both ends need solid ground and a clear path
-mirror.send	空手按 {0} 放出分身	With empty hands, press {0} for a decoy
-mirror.used	已换位，分身从原处继续跑	Swapped! Your decoy runs from your old spot
-mirror.timer	分身还剩 {0:F1} 秒    这次不能再换	Decoy lasts {0:F1}s more    Swap used
-mirror.swap	再按 {0} 换位    还剩 {1:F1} 秒	Press {0} again to swap    {1:F1}s left
+mirror.land	落地后再试	Land first, then try again.
+mirror.busy	先结束手上的操作	Finish your current action first.
+mirror.space	两侧空间不足，换个地方再试	No room on either side. Try another spot.
+mirror.blocked	分身前方没路了，换个方向再试	Decoy blocked. Try another direction.
+mirror.path	两边都要能站稳，中间不能有障碍	Both ends need solid ground and a clear path.
+mirror.send	空手按 {0} 放出分身	With empty hands, press {0} for a decoy.
+mirror.used	已换位，分身从原处继续跑	Swapped! Your decoy runs from your old spot.
+mirror.timer	分身还剩 {0:F1} 秒 · 这次不能再换	Decoy lasts {0:F1}s more · Swap used
+mirror.swap	再按 {0} 换位 · 还剩 {1:F1} 秒	Press {0} again to swap · {1:F1}s left
 mirror.strafe	左右移动拉开距离，分身碰墙就会消失	Move sideways to split up. Walls stop the decoy.
-mirror.window	{1} 秒内再按 {0}，和分身换位一次	Press {0} again within {1}s to swap once
-struggle.wait	刚刚挣脱，稍后再按 Y	Just escaped. Wait a moment, then press Y
-struggle.rat	G 换普通鼠	G Regular rat
+mirror.window	{1} 秒内再按 {0}，和分身换位一次	Press {0} again within {1}s to swap once.
+struggle.wait	刚刚挣脱，稍后再按 Y	Just escaped. Wait a moment, then press Y.
+struggle.rat	G 换普通鼠	G Ordinary rat
 struggle.brawler	G 换格斗家	G Brawler
-struggle.free	已脱身，趁爆发冲出去	Escaped! Sprint while Burst lasts
-struggle.grab	按 Y 让厨师抱起你	Press Y to get picked up
-struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle
+struggle.free	已脱身，趁爆发冲出去	Escaped! Sprint while Burst lasts.
+struggle.grab	按 Y 让厨师抱起你	Press Y to get picked up.
+struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.cooldown	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
 struggle.escape	格斗家 · 连按 {0} {1} 次挣脱	Brawler · Tap {0} {1} times to escape
-struggle.retry	{0}    R 重练	{0}    R Retry
-struggle.release	{0}    Y 让厨师放手	{0}    Y Have the chef let go
+struggle.retry	{0} · R 重练	{0} · R Retry
+struggle.release	{0} · Y 让厨师放手	{0} · Y Have the chef let go
 escort.caged	送进笼子了！	Rat caged!
-escort.dropped	老鼠已经落地	The rat is on the ground
+escort.dropped	老鼠已经落地	The rat is on the ground.
 escort.retry	R 重新抱起老鼠	R Pick up the rat again
-escort.pause	T 暂停连拉    G 单拉	T Pause tugs    G Tug once
-escort.tug	G 拉一下    T 连续拉扯	G Tug once    T Keep tugging
-escort.cage	对准笼子，按 {0} 送鼠入笼	Aim at the cage. Press {0} to cage the rat
-escort.tugs	已拉扯 {0} 次    {1}	Tugs  {0}    {1}
-hunt.free-hands	先放下老鼠，再调整笼内数量	Put down the rat before changing the cage count
-hunt.retry	放下老鼠后按 T 重摆陪练	Put the rat down. Press T to reset targets
+escort.pause	T 暂停连拉 · G 单拉	T Pause tugs · G Tug once
+escort.tug	G 拉一下 · T 连续拉扯	G Tug once · T Keep tugging
+escort.cage	对准笼子，按 {0} 送鼠入笼	Aim at the cage. Press {0} to cage the rat.
+escort.tugs	已拉扯 {0} 次 · {1}	Tugs {0} · {1}
+hunt.free-hands	先放下老鼠，再调整笼内数量	Put down the rat before changing the cage count.
+hunt.retry	放下老鼠后按 T 重摆陪练	Put the rat down. Press T to reset targets.
 mole.dead	内鬼已死，报点冷却已重置。可再策反	Mole dead. Ping cooldown reset. Recruit another rat.
 mole.ping	你是内鬼，面向其他鼠按 {0} 报点	You're the Mole. Face other rats and press {0} to ping.
 mole.wait	你是新内鬼，再等 {0} 秒就能报点	You're the new Mole. Ping ready in {0}s.
-mole.no-cheese	没找到奶酪，试试餐厅里的食物	No cheese found. Try other food in the restaurant
-mole.retry-cheese	没拿到奶酪，空手按 Y 再试	No cheese picked up. Press Y with empty hands
-mole.free-hands	请先放下手里的东西	Put down what you're holding first
-mole.retry	没抱起鼠，按 Y 重试	Couldn't pick up the rat. Press Y to retry
+mole.no-cheese	没找到奶酪，试试餐厅里的食物	No cheese found. Try other food in the restaurant.
+mole.retry-cheese	没拿到奶酪，空手按 Y 再试	No cheese picked up. Press Y with empty hands.
+mole.free-hands	请先放下手里的东西	Put down what you're holding first.
+mole.retry	没抱起鼠，按 Y 重试	Couldn't pick up the rat. Press Y to retry.
 mole.more	需要两只行动自由的鼠，现任内鬼也算	Two rats must be free. Your current Mole counts.
-mole.missed	没看到自由鼠，已切回厨师	No free rats in sight. Back to chef
-mole.found	厨师收到 {0} 个位置	Pings sent to the chef  {0}
+mole.missed	没看到自由鼠，已切回厨师	No free rats in sight. Back to chef.
+mole.found	厨师收到 {0} 个位置	Pings sent to the chef · {0}
 actor.ally	练习队友	Practice teammate
-glide.no-space	墙边没有足够空间，按 G 练习滑翔	No room by the wall. Press G to try gliding
-spirit.vessel	已到队友的鼠尸旁，按 {0} 永久借尸	Press {0} to possess this corpse permanently
+glide.no-space	墙边没有足够空间，按 G 练习滑翔	No room by the wall. Press G to try gliding.
+spirit.vessel	已到队友的鼠尸旁，按 {0} 永久借尸	Press {0} to possess this corpse permanently.
 actor.player	练习玩家	Practice player
-relay.escaped	双双脱险 · {0:F1} 秒    G 换路线	Both escaped · {0:F1}s    G Switch routes
-relay.late	迟了一步，队友还在笼里    R 重试	Too late! Teammate still caged    R Retry
-relay.failed	没救到队友    R 重试	Rescue failed    R Retry
+relay.escaped	双双脱险 · {0:F1} 秒 · G 换路线	Both escaped · {0:F1}s · G Switch routes
+relay.late	迟了一步，队友还在笼里 · R 重试	Too late! Teammate still caged · R Retry
+relay.failed	没救到队友 · R 重试	Rescue failed · R Retry
 relay.leave	等队友跑出来	Wait for your teammate to leave
 relay.rescue	换进去了，快救他	Swapped! Free your teammate
 relay.approach	等队友跑近	Wait for your teammate to approach
-relay.timer	剩 {0} 秒    {1}    G 换路线	{0}s left    {1}    G Switch routes
-challenge.best	完成 · {0:F1} 秒    最快 {1:F1} 秒	Done · {0:F1}s    Best {1:F1}s
-challenge.failed	时间到 · 已关 {0} 只   R 重试	Time's up · {0} caged   R Retry
-challenge.progress	剩余 {0} 秒    已关 {1} / {2}	{0}s left    {1} / {2} caged
+relay.timer	剩 {0} 秒 · {1} · G 换路线	{0}s left · {1} · G Switch routes
+challenge.best	完成 · {0:F1} 秒 · 最快 {1:F1} 秒	Done · {0:F1}s · Best {1:F1}s
+challenge.failed	时间到 · 已关 {0} 只 · R 重试	Time's up · {0} caged · R Retry
+challenge.progress	剩余 {0} 秒 · 已关 {1}/{2}	{0}s left · {1}/{2} caged
 actor.chef	练习厨师	Practice chef
 actor.millet	小米	Millet
-computer.missing	未找到办公室电脑，按 R 重试	Office computer missing. Press R to retry
+computer.missing	未找到办公室电脑，按 R 重试	Office computer missing. Press R to retry.
 cage.arrived	已来到笼门前	At the cage door
 swap.body	魔术师换走了你的身体！	The Magician moved your body!
 relay.won	换位成功，两只鼠都跑了！	Swap worked! Both rats escaped!
@@ -164,58 +164,58 @@ tour.computer	电脑	Computer
 tour.unavailable	本局没有这处点位	No site this round
 tour.station	{0} · {1}	{0} · {1}
 tour.clue	{0} · {1} · {2}	{0} · {1} · {2}
-annex.sorting	扩建 · 分拣间	Annex · Sorting room
-annex.rotated-stock	扩建 · 转向备货间	Annex · Rotated stockroom
-annex.rotated-office	扩建 · 转向值班室	Annex · Rotated office
-annex.stock	扩建 · 备货间	Annex · Stockroom
-annex.office	扩建 · 值班室	Annex · Staff office
-annex.chef	G 换房间    T 换门    V 切老鼠	G Room    T Door    V Play rat
-annex.rat	G 换房间    T 换门    V 切厨师	G Room    T Door    V Play chef
-annex.bell	G 换房间    T 换门    Y 到铃旁    V 切厨师	G Room    T Door    Y Bell    V Play chef
-annex.switch	绕过货架，试试从两排架子之间换道	Switch aisles between the two rows of shelves
-annex.duck	从两排货架底下钻过去，沿侧道返回	Slip under both rows. Return by the side aisle
-annex.detour	从货架旁绕行，往返办公室和储藏室	Pass the shelves between office and storage
-annex.desk-route	绕过书桌，找通往另一侧的门	Go around the desk to find the other door
-annex.intercept	穿过新房间，试试从另一扇门拦截	Cut through and intercept at the other door
-annex.return	服务铃完成！试试另一条回程	Bell done! Take a different way back
-bell.ring	对准服务铃，按 {0} 响铃	Aim at the bell. Press {0} to ring it
-annex.low	轻点跳跃，上货架底层按铃	Hop onto the low shelf and ring the bell
-annex.table	跳上茶几按铃	Jump onto the coffee table to ring the bell
-annex.cabinet	跳上台灯旁的矮柜按铃	Jump to the cabinet by the lamp. Ring the bell
-annex.desk	跳上书桌按铃	Jump onto the desk and ring the bell
-remix.staggered	环线 · 交错厨房	Staggered kitchens
-remix.parallel	环线 · 并排厨房	Side-by-side kitchens
-remix.opposite	环线 · 双厨换向	Opposite kitchens
-remix.stock	环线 · 交错库房	Staggered stockrooms
+annex.sorting	扩建 · 分拣间	Extra room · Sorting room
+annex.rotated-stock	扩建 · 转向备货间	Extra room · Rotated stockroom
+annex.rotated-office	扩建 · 转向值班室	Extra room · Rotated office
+annex.stock	扩建 · 备货间	Extra room · Stockroom
+annex.office	扩建 · 值班室	Extra room · Staff office
+annex.chef	G 换房间 · T 换门 · V 切老鼠	G Room · T Door · V Play rat
+annex.rat	G 换房间 · T 换门 · V 切厨师	G Room · T Door · V Play chef
+annex.bell	G 换房间 · T 换门 · Y 到铃旁 · V 切厨师	G Room · T Door · Y Bell · V Play chef
+annex.switch	绕过货架，试试从两排架子之间换道	Switch aisles between the two rows of shelves.
+annex.duck	从两排货架底下钻过去，沿侧道返回	Slip under both rows. Return by the side aisle.
+annex.detour	从货架旁绕行，往返办公室和储藏室	Pass the shelves between office and storage.
+annex.desk-route	绕过书桌，找通往另一侧的门	Go around the desk to find the other door.
+annex.intercept	穿过新房间，试试从另一扇门拦截	Cut through and intercept at the other door.
+annex.return	服务铃完成！试试另一条回程	Bell done! Take a different way back.
+bell.ring	对准服务铃，按 {0} 响铃	Aim at the bell. Press {0} to ring it.
+annex.low	轻点跳跃，上货架底层按铃	Hop onto the low shelf and ring the bell.
+annex.table	跳上茶几按铃	Jump onto the coffee table to ring the bell.
+annex.cabinet	跳上台灯旁的矮柜按铃	Jump to the cabinet by the lamp. Ring the bell.
+annex.desk	跳上书桌按铃	Jump onto the desk and ring the bell.
+remix.staggered	环线 · 交错厨房	Staggered Kitchens
+remix.parallel	环线 · 并排厨房	Side-by-Side Kitchens
+remix.opposite	环线 · 双厨换向	Opposite Kitchens
+remix.stock	环线 · 交错库房	Staggered Stockrooms
 remix.double	环线 · 双环厨房	Double Loop
 remix.passage	环线 · 鼠道厨房	Rat Passage
 remix.north-south	环线 · 南北双厨	North and South Kitchens
-remix.switch-rat	G 换铃位    T 下一扇门    Y 到铃旁    V 切厨师	G Move bell    T Next door    Y Bell    V Play chef
-remix.switch-chef	G 换铃位    T 下一扇门    V 切到老鼠	G Move bell    T Next door    V Play rat
-remix.west	去西边的办公室，跳上茶几按铃	West office · Jump onto the coffee table and ring the bell
-remix.east	去东边的办公室，跳上茶几按铃	East office · Jump onto the coffee table and ring the bell
-remix.flank	从另一间厨房绕到办公室后门	Cut through the other kitchen to the back office door
-remix.return	沿桌边绕过沙发，从另一扇门撤到厨房	Slip past the sofa and take the other door to the kitchen
-remix.chef	G 换布局    T 下一扇门    V 切到老鼠	G Layout    T Next door    V Play rat
-remix.rat	G 换布局    T 下一扇门    Y 到铃旁    V 切厨师	G Layout    T Next door    Y Bell    V Play chef
-remix.intercept	中央鼠洞只通老鼠，从外圈绕到另一侧拦截	Only rats fit. Go around to intercept
-remix.papers	服务铃完成，沿着地上的告示纸钻回另一间厨房	Bell done! Follow the notes to the other kitchen
-remix.cut	穿过厨房中门，试着抢先拦住回程	Use the middle door to cut off the return
-remix.loop	沿四扇门走一圈，熟悉回程路线	Circle through all four doors to learn the route
-remix.middle	服务铃完成，试试走厨房中门回来	Bell done! Return through the middle door
-remix.other	服务铃完成，试试从另一扇门回来	Bell done! Return through another door
-remix.se	去东南办公室，跳上茶几按铃	SE office · Jump to the coffee table for the bell
-remix.ne	去东北备货间，轻跳上货架底层按铃	NE stockroom · Hop to the low shelf for the bell
-remix.office	去办公室，跳上茶几按铃	Office · Jump to the coffee table for the bell
-remix.shelf	去备货间，轻跳上货架底层按铃	Stockroom · Hop to the low shelf for the bell
-branch.catch	抓住陪练鼠，送到笼子里	Catch the practice rat and take it to the cage
-branch.done	两项完成！按 G 随机换一张图	Both done! Press G for a random map
-branch.fill	打开水龙头，等水漫出来	Turn on the tap. Let the sink overflow
-branch.ring	跳上小桌，连续按响服务铃	Hop onto the table and ring the bell repeatedly
-branch.both	连续按响服务铃，让水槽溢水	Ring the bell repeatedly and overflow the sink
+remix.switch-rat	G 换铃位 · T 下一扇门 · Y 到铃旁 · V 切厨师	G Move bell · T Next door · Y Bell · V Play chef
+remix.switch-chef	G 换铃位 · T 下一扇门 · V 切到老鼠	G Move bell · T Next door · V Play rat
+remix.west	去西边的办公室，跳上茶几按铃	West office · Jump onto the coffee table and ring the bell.
+remix.east	去东边的办公室，跳上茶几按铃	East office · Jump onto the coffee table and ring the bell.
+remix.flank	从另一间厨房绕到办公室后门	Cut through the other kitchen to the back office door.
+remix.return	沿桌边绕过沙发，从另一扇门撤到厨房	Slip past the sofa and take the other door to the kitchen.
+remix.chef	G 换布局 · T 下一扇门 · V 切到老鼠	G Layout · T Next door · V Play rat
+remix.rat	G 换布局 · T 下一扇门 · Y 到铃旁 · V 切厨师	G Layout · T Next door · Y Bell · V Play chef
+remix.intercept	中央鼠洞只通老鼠，从外圈绕到另一侧拦截	Only rats fit. Go around to intercept.
+remix.papers	服务铃完成，沿着地上的告示纸钻回另一间厨房	Bell done! Follow the notes to the other kitchen.
+remix.cut	穿过厨房中门，试着抢先拦住回程	Use the middle door to cut off the return.
+remix.loop	沿四扇门走一圈，熟悉回程路线	Circle through all four doors to learn the route.
+remix.middle	服务铃完成，试试走厨房中门回来	Bell done! Return through the middle door.
+remix.other	服务铃完成，试试从另一扇门回来	Bell done! Return through another door.
+remix.se	去东南办公室，跳上茶几按铃	SE office · Jump to the coffee table for the bell.
+remix.ne	去东北备货间，轻跳上货架底层按铃	NE stockroom · Hop to the low shelf for the bell.
+remix.office	去办公室，跳上茶几按铃	Office · Jump to the coffee table for the bell.
+remix.shelf	去备货间，轻跳上货架底层按铃	Stockroom · Hop to the low shelf for the bell.
+branch.catch	抓住陪练鼠，送到笼子里	Catch the practice rat and take it to the cage.
+branch.done	两项完成！按 G 随机换一张图	Both done! Press G for a random map.
+branch.fill	打开水龙头，等水漫出来	Turn on the tap. Let the sink overflow.
+branch.ring	跳上小桌，连续按响服务铃	Hop onto the table and ring the bell repeatedly.
+branch.both	连续按响服务铃，让水槽溢水	Ring the bell repeatedly and overflow the sink.
 branch.missing	地图加载失败。请检查地图文件再试	Map load failed. Check the map file and try again.
 branch.fallback	自制地图加载失败，已切到随机拼房	Map load failed. Using a random layout.
-branch.controls	G 随机换图    T 到{0}    V 切到{1}	G Random map    T {0}    V Play as {1}
+branch.controls	G 随机换图 · T 到{0} · V 切到{1}	G Random map · T {0} · V Play as {1}
 branch.bell	铃旁	Bell
 map.nest	起点	Nest
 map.cage	鼠笼	Cage
@@ -224,92 +224,92 @@ map.sink	水槽	Sink
 map.chef	厨师	Chef
 map.rat	老鼠	Rat
 map.here	{0}区 · {1}	{0} · {1}
-map.bell-off	服务铃  —	Bell  —
-map.bell-done	服务铃  完成	Bell  Done
-map.bell-count	服务铃  {0}/{1}	Bell  {0}/{1}
-map.sink-off	水槽  —	Sink  —
-map.sink-done	水槽  完成	Sink  Done
-map.filling	水槽注水  {0}%	Filling  {0}%
-map.level	水槽  {0}%	Sink  {0}%
+map.bell-off	服务铃 —	Bell —
+map.bell-done	服务铃 · 完成	Bell · Done
+map.bell-count	服务铃 {0}/{1}	Bell {0}/{1}
+map.sink-off	水槽 —	Sink —
+map.sink-done	水槽 · 完成	Sink · Done
+map.filling	水槽注水 {0}%	Filling {0}%
+map.level	水槽 {0}%	Sink {0}%
 map.door	门	Door
 map.hole	鼠洞	Hole
 map.pin-nest	起	Nest
 map.pin-cage	笼	Cage
 map.pin-bell	铃	Bell
 map.pin-sink	水	Sink
-tube.missing	未找到完整的原版鼠道	Couldn't find a full pair of rat tubes
-retry	按 R 重试	Press R to retry
-tube.return	钻进鼠道，再掉头钻回鼠窝	Enter the tube, then turn back to the nest
-tube.exits	通往{0}    T 换到{1}    G 换两处出口	To {0}    T {1}    G Shuffle exits
-hands.container	先空手离开容器，或按 R 重练	Leave the container empty-handed or press R
+tube.missing	未找到完整的原版管道	Couldn't find a full pair of rat tubes.
+retry	按 R 重试	Press R to retry.
+tube.return	钻进管道，再掉头钻回鼠窝	Enter the tube, then turn back to the nest.
+tube.exits	通往{0} · T 换到{1} · G 换两处出口	To {0} · T {1} · G Shuffle exits
+hands.container	先空手离开容器，或按 R 重练	Leave the container empty-handed or press R.
 door.east	东门	East door
 door.north	北门	North door
 door.west	西门	West door
 door.missing	厨房门暂不可用	Kitchen doors unavailable
-door.done	连续留缝 {0} 秒，挑战完成！	Done! Doors stayed ajar for {0}s
-door.retry	按 R 重练，门保持原样	R Retry    Doors stay as they are
-door.hold	保持这两扇门的缝隙	Keep these two doors ajar
-door.timer	保持住，还差 {0:0.0} 秒	Hold on    {0:0.0}s left
-door.rearm	先关到只剩一条门缝	First, leave just one door ajar
-door.count	两扇门连续留缝 {0} 秒    {1}/2	Keep two doors ajar for {0}s    {1}/2
-door.aim	靠近并对准厨房门板	Get close and aim at a kitchen door
-door.close	{0}    {1} 关门	{0}    {1} Close
-door.close-gap	去关一扇留缝的门	Close one of the doors left ajar
-door.next	{0}已留缝，去另一扇门	{0} ajar. Go to another door
-door.shut	{0}    {1} 先关上大开的门	{0} wide open    {1} Close first
-door.open	{0}    {1} 推开小缝	{0}    {1} Open slightly
-door.focus	{0}    T 换门	{0}    T Next door
+door.done	连续留缝 {0} 秒，挑战完成！	Done! Doors stayed ajar for {0}s.
+door.retry	按 R 重练，门保持原样	R Retry · Doors stay as they are
+door.hold	保持这两扇门的缝隙	Keep these two doors ajar.
+door.timer	保持住，还差 {0:0.0} 秒	Hold on · {0:0.0}s left
+door.rearm	先关到只剩一条门缝	First, leave just one door ajar.
+door.count	两扇门连续留缝 {0} 秒 · {1}/2	Keep two doors ajar for {0}s · {1}/2
+door.aim	靠近并对准厨房门板	Get close and aim at a kitchen door.
+door.close	{0} · {1} 关门	{0} · {1} Close
+door.close-gap	去关一扇留缝的门	Close one of the doors left ajar.
+door.next	{0}已留缝，去另一扇门	{0} ajar. Go to another door.
+door.shut	{0} · {1} 先关上大开的门	{0} wide open · {1} Close first
+door.open	{0} · {1} 推开小缝	{0} · {1} Open slightly
+door.focus	{0} · T 换门	{0} · T Next door
 variant.safe	保险箱缺位提示	Missing safe digit
 variant.wires	咬线换位	Shuffle cable positions
 variant.bottle	酒瓶重量变化	Vary bottle weight
-variant.missing	这项练习暂时不可用	This drill is unavailable
-variant.retry	按 R 重试，或按 Y 换下一项	R Retry    Y Next drill
+variant.missing	这项练习暂时不可用	This drill is unavailable.
+variant.retry	按 R 重试，或按 Y 换下一项	R Retry · Y Next drill
 safe.done	保险箱已打开	Safe open
 safe.retry	按 R 换一个问号位置	R Move the missing digit
-safe.wrong	密码不对，再核对四位数字	Wrong code. Check all four digits
-safe.enter	瞄准数字键，按 {0} 输入四位密码	Aim at the keys. Press {0} for each digit
-safe.first	T 回第一张纸    按住 {0} 看总和	T First note    Hold {0} for the sum
-safe.solve	用总和减去已知三位，算出问号	Subtract the three known digits from the sum
-safe.next	T 看第二张纸    按住 {0} 看总和	T Second note    Hold {0} for the sum
-safe.focus	T 去保险箱    按住 {0} 看总和	T Safe    Hold {0} for the sum
+safe.wrong	密码不对，再核对四位数字	Wrong code. Check all four digits.
+safe.enter	瞄准数字键，按 {0} 输入四位密码	Aim at the keys. Press {0} for each digit.
+safe.first	T 回第一张纸 · 按住 {0} 看总和	T First note · Hold {0} for the sum
+safe.solve	用总和减去已知三位，算出问号	Subtract the three known digits from the sum.
+safe.next	T 看第二张纸 · 按住 {0} 看总和	T Second note · Hold {0} for the sum
+safe.focus	T 去保险箱 · 按住 {0} 看总和	T Safe · Hold {0} for the sum
 wires.done	四根线都咬断了	All four cables cut
 wires.retry	按 R 换一组线位	R Shuffle the cables
-wires.find	从数字沿线找到对应颜色，按 1 到 4 排序	Trace the colors from numbers 1 to 4
-wires.bite	按纸条顺序对准电线，按 {0} 咬断	Follow the note. Aim and press {0} to bite
+wires.find	从数字沿线找到对应颜色，按 1 到 4 排序	Trace the colors from numbers 1 to 4.
+wires.bite	按纸条顺序对准电线，按 {0} 咬断	Follow the note. Aim and press {0} to bite.
 bottle.done	酒瓶已推倒	Bottle knocked over
 bottle.retry	按 R 试另一档重量	R Try another weight
-bottle.push	对准瓶身，按住 {0} 推酒瓶	Aim at the bottle. Hold {0} to push
-bottle.resume	松手后可以接着推    T 回瓶旁	You can pause and resume    T Back to bottle
-variant.drop	先放下手里的东西，再按 T	Put down what you're holding, then press T
-wires.back	已咬断 {0}/4    T 回到电线前	Cut {0}/4    T Back to cables
-wires.note	已咬断 {0}/4    T 再看纸条	Cut {0}/4    T Check the note
-toilets.crowded	马桶附近没有足够空位，按 R 重练	No room by the toilet. Press R to retry
-toilets.empty	练习纸团用完了，按 R 重练	Out of paper balls. Press R to retry
-toilets.done	练习不扣星，按 R 换个顺序再试	No stars lost in practice    R Try a new order
+bottle.push	对准瓶身，按住 {0} 推酒瓶	Aim at the bottle. Hold {0} to push.
+bottle.resume	松手后可以接着推 · T 回瓶旁	You can pause and resume · T Back to bottle
+variant.drop	先放下手里的东西，再按 T	Put down what you're holding, then press T.
+wires.back	已咬断 {0}/4 · T 回到电线前	Cut {0}/4 · T Back to cables
+wires.note	已咬断 {0}/4 · T 再看纸条	Cut {0}/4 · T Check the note
+toilets.crowded	马桶附近没有足够空位，按 R 重练	No room by the toilet. Press R to retry.
+toilets.empty	练习纸团用完了，按 R 重练	Out of paper balls. Press R to retry.
+toilets.done	练习不扣星，按 R 换个顺序再试	No stars lost in practice · R Try a new order
 toilets.missing	投纸练习暂不可用	Paper drill unavailable
 toilets.retry	按 R 重新布置纸团	R Reset paper balls
-toilets.drop	先放下手里的东西，再按 G 取纸	Free your hands, then press G for paper
-toilets.women	男厕已满，按 T 去女厕	Men's full    T Women's
-toilets.men	女厕已满，按 T 去男厕	Women's full    T Men's
+toilets.drop	先放下手里的东西，再按 G 取纸	Free your hands, then press G for paper.
+toilets.women	男厕已满，按 T 去女厕	Men's full · T Women's
+toilets.men	女厕已满，按 T 去男厕	Women's full · T Men's
 toilets.male	男厕	Men's
 toilets.female	女厕	Women's
-toilets.aim	瞄准{0}马桶松手    G 辅助投纸	Aim at the {0} toilet and drop    G Auto-drop
-toilets.get	靠近纸团捡起    G 取纸到{0}	Pick up paper nearby    G Bring paper to {0}
+toilets.aim	瞄准{0}马桶松手 · G 辅助投纸	Aim at the {0} toilet and drop · G Auto-drop
+toilets.get	靠近纸团捡起 · G 取纸到{0}	Pick up paper nearby · G Bring paper to {0}
 trap.missing	没有可用的鼠夹	No trap available
-trap.caught	厨师抓住了你	The chef caught you
-trap.free	再按两次 T，切回厨师放手	Press T twice to play chef and let go
-trap.unhurt	你没有受伤	You're unhurt
+trap.caught	厨师抓住了你	The chef caught you.
+trap.free	再按两次 T，切回厨师放手	Press T twice to play chef and let go.
+trap.unhurt	你没有受伤	You're unhurt.
 trap.switch	按 T 切到队友，再切回厨师	T Play teammate, then T for chef
 trap.stun	你被击晕了，还剩 {0} 秒	Stunned for {0}s more
 trap.help	醒后可以包扎，或按 T 换队友	Bandage yourself when awake, or press T for a teammate.
 trap.wake	醒后可以挣脱。按 T 换角色	Escape when awake. Press T to switch roles.
-trap.stuck	你醒了，脚还夹着	You're awake but still trapped
+trap.stuck	你醒了，脚还夹着	You're awake but still trapped.
 trap.escape	按提示挣脱，或按 T 换角色	Follow the prompts to escape, or press T to switch roles.
 trap.assist	瞄准{0}，按住 {1} 拆夹	Aim at {0}. Hold {1} to free them.
 trap.unclip	解救队友（{0} 秒）	Free teammate ({0}s)
 trap.unclipping	正在拆夹	Disarming trap
 trap.assist-hint	空手按满 {0} 秒，队友醒了也别松手	Hold for {0}s with empty hands, even if they wake up.
-bottle.wait	进绿区时按一下	Tap in the green zone
+bottle.wait	进绿区时按一下	Tap in the green zone.
 bottle.tap	现在按！	Tap now!
 bottle.hit	稳住了！	Good timing!
 heal.hit	按对了！	Good timing!
@@ -329,45 +329,45 @@ trap.noise	走动或包扎失手时会痛叫	Moving or missing a timing check ca
 trap.chef	按 T 切回厨师	T Back to chef
 trap.release	按 T 切回厨师放手	T Play chef to let go
 trap.near	空手靠近，按满 {0} 秒	Get close with empty hands. Hold for {0}s.
-trap.drop	按 {0} 放下老鼠	Press {0} to put down the rat
-trap.held	放下老鼠时避开夹口	Drop the rat clear of the trap
-trap.place	瞄准地面，按 {0} 布夹	Aim at the floor. Press {0} to set the trap
-trap.preview	半透明鼠夹显示落点	The see-through trap shows where it'll land
+trap.drop	按 {0} 放下老鼠	Press {0} to put down the rat.
+trap.held	放下老鼠时避开夹口	Drop the rat clear of the trap.
+trap.place	瞄准地面，按 {0} 布夹	Aim at the floor. Press {0} to set the trap.
+trap.preview	半透明鼠夹显示落点	The see-through trap shows where it'll land.
 trap.retry	按 R 重新布夹	R Place the trap again
-trap.trigger	按 G 让陪练踩夹	Press G to send the rat onto the trap
-trap.circle	留意地上的橙色圆圈	Watch the orange circle on the floor
-trap.reset	瞄准已触发的空夹，按 {0} 复位	Aim at the empty sprung trap. Press {0} to reset
-trap.uninjured	{0}没有受伤	{0} is unhurt
-trap.held-rat	{0}被抓住了	{0} got caught
-trap.treat	瞄准{0}，按住 {1} 治疗	Aim at {0}. Hold {1} to treat the injury
+trap.trigger	按 G 让陪练踩夹	Press G to send the rat onto the trap.
+trap.circle	留意地上的橙色圆圈	Watch the orange circle on the floor.
+trap.reset	瞄准已触发的空夹，按 {0} 复位	Aim at the empty sprung trap. Press {0} to reset.
+trap.uninjured	{0}没有受伤	{0} is unhurt.
+trap.held-rat	{0}被抓住了	{0} got caught.
+trap.treat	瞄准{0}，按住 {1} 治疗	Aim at {0}. Hold {1} to treat the injury.
 trap.revive	瞄准{0}，按住 {1} 叫醒	Aim at {0}. Hold {1} to wake them.
 trap.wake-action	叫醒队友	Wake teammate
 trap.waking	正在叫醒队友	Waking teammate
 trap.again	松开后再按住 {0} 秒治疗	Release, then hold again for {0}s to heal.
-trap.grab	瞄准{0}，按 {1} 抓鼠	Aim at {0}. Press {1} to grab
+trap.grab	瞄准{0}，按 {1} 抓鼠	Aim at {0}. Press {1} to grab.
 trap.rat	按 T 切换角色，接手{0}或救援	Press T to play as {0} or a rescuer.
-trap.clear	夹口要空着，按 T 让{0}走开	Keep jaws clear    T Move {0} away
+trap.clear	夹口要空着，按 T 让{0}走开	Keep jaws clear · T Move {0} away
 locktrap.mount	在锁上装夹	Trap the lock
 locktrap.disarm	解除鼠夹	Disarm trap
-locktrap.hold	先拿起鼠夹，才能装到门锁上	Pick up the trap before fitting it to the lock
-locktrap.place	瞄准笼门，按 {0} 装夹	Aim at the cage door and press {0} to set the trap
-locktrap.preview	门锁上方出现半透明鼠夹再按	Press when the trap preview appears above the lock
+locktrap.hold	先拿起鼠夹，才能装到门锁上	Pick up the trap before fitting it to the lock.
+locktrap.place	瞄准笼门，按 {0} 装夹	Aim at the cage door and press {0} to set the trap.
+locktrap.preview	门锁上方出现半透明鼠夹再按	Press when the trap preview appears above the lock.
 locktrap.armed	笼门已装夹	Cage door trapped
-locktrap.choice	老鼠先拆夹再开锁，就不会被夹晕	As a rat, disarm the trap before unlocking to avoid a stun
-locktrap.remove	对准笼门，按 {0} 拆夹	Aim at the cage door. Press {0} to disarm the trap
-locktrap.cancel	松开 {0} 停止开锁，再按 {1} 拆夹	Release {0} to stop, then press {1} to disarm
-locktrap.risk	按住 {0} 硬开，到 {1:0%} 会被夹晕，进度归零	Hold {0} to force the lock. At {1:0%}, the trap stuns you and resets progress
-locktrap.hit	中夹了！开锁中断	Caught! Unlocking stopped
-locktrap.awake	鼠夹已失效，醒来后再按住 {0} 开锁	Trap spent. Hold {0} to unlock when you wake up
-locktrap.unlock	对准笼门，按住 {0} 开锁	Aim at the cage door. Hold {0} to unlock
-locktrap.empty	锁上还没装夹，换回厨师就能装	No trap on the lock yet. Switch to chef to set one
-locktrap.spent	鼠夹已失效	The trap is disarmed
-locktrap.rescue	老鼠现在能安全开锁救出队友	The rat can now unlock the cage safely
-locktrap.open	笼门已开，所有鼠都能逃出	Cage open! All the rats can escape
-ovens.missing	找不到两台微波炉    R 重试	Two microwaves required    R Retry
-ovens.blocked	炉前没有落脚点    R 重试	No room in front of the microwave    R Retry
-ovens.done	2 / 2    两台同时运转！    R 重练	2 / 2    Both running!    R Retry
-ovens.progress	{0} / 2    {1} {2:F1} 米    {3}    T 换炉	{0} / 2    {1} {2:F1}m    {3}    T Switch
+locktrap.choice	老鼠先拆夹再开锁，就不会被夹晕	As a rat, disarm the trap before unlocking to avoid a stun.
+locktrap.remove	对准笼门，按 {0} 拆夹	Aim at the cage door. Press {0} to disarm the trap.
+locktrap.cancel	松开 {0} 停止开锁，再按 {1} 拆夹	Release {0} to stop, then press {1} to disarm.
+locktrap.risk	按住 {0} 硬开，到 {1:0%} 会被夹晕，进度归零	Hold {0} to force the lock. At {1:0%}, the trap stuns you and resets progress.
+locktrap.hit	中夹了！开锁中断	Caught! Unlocking stopped.
+locktrap.awake	鼠夹已失效，醒来后再按住 {0} 开锁	Trap spent. Hold {0} to unlock when you wake up.
+locktrap.unlock	对准笼门，按住 {0} 开锁	Aim at the cage door. Hold {0} to unlock.
+locktrap.empty	锁上还没装夹，换回厨师就能装	No trap on the lock yet. Switch to chef to set one.
+locktrap.spent	鼠夹已失效	The trap is disarmed.
+locktrap.rescue	老鼠现在能安全开锁救出队友	The rat can now unlock the cage safely.
+locktrap.open	笼门已开，所有鼠都能逃出	Cage open! All the rats can escape.
+ovens.missing	找不到两台微波炉 · R 重试	Two microwaves required · R Retry
+ovens.blocked	炉前没有落脚点 · R 重试	No room in front of the microwave · R Retry
+ovens.done	2/2 · 两台同时运转！ · R 重练	2/2 · Both running! · R Retry
+ovens.progress	{0}/2 · {1} {2:F1} 米 · {3} · T 换炉	{0}/2 · {1} {2:F1} m · {3} · T Switch
 ovens.ready	两台微波炉都转起来了！	Both microwaves are running!
 ovens.kitchen	厨房	Kitchen
 ovens.storage	储藏室	Storage

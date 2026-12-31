@@ -235,7 +235,7 @@ foreach ($role in 'host','one','two') {
         $null = Get-RemoteLine " rescued tier=0 until=$huntDeadline score=1 cageMultiplier=0$"
         $pressure = Get-RemoteLine ' hud stage=pressure '
         $released = Get-RemoteLine ' hud stage=released '
-        if (($pressure.Contains('Caged #1  ·  Hunger drain ×2')) -ne $ordinary -or
+        if (($pressure.Contains('Caged #1 · Hunger drain ×2')) -ne $ordinary -or
             (!$ordinary -and $pressure -cmatch 'Hunger drain ×|饥饿 ×') -or
             $released.Contains('Hunger drain ×') -or $released.Contains('饥饿 ×')) {
             throw "Incorrect cage hunger display $role"

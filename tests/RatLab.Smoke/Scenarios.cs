@@ -893,7 +893,7 @@ internal static partial class Scenarios
     {
         bool english = SokLoc.instance.CurrentLanguage == "English";
         OpenPage(english ? "Roles & Tasks" : "职业与任务");
-        OpenFeature(english ? "Versus Roles" : "职业对抗");
+        OpenFeature(english ? "Versus roles" : "职业对抗");
     }
 
     private static void OpenTasksPage()

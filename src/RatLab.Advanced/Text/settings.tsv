@@ -2,11 +2,11 @@ key	Chinese (Simplified)	English
 page.advanced	职业与任务	Roles & Tasks
 match.incompatible	本局沿用原版角色和任务 · {0}	Original roles and tasks this round · {0}
 match.rules-failed	职业和任务没能启用，本局用原版规则。	Roles and tasks couldn't be used. Playing by the original rules.
-host.enabled	职业对抗	Versus Roles
+host.enabled	职业对抗	Versus roles
 host.tasks	任务异化	Task variants
 host.fill	全员职业	Roles for all
 rats.slots	技能鼠上限	Skilled rat cap
-host.slot-description	技能鼠名额，0 至 {0}。其余老鼠保留普通身份。	Give skills to 0–{0} rats. The rest play as ordinary rats.
+host.slot-description	技能鼠名额 0～{0} 只。其余老鼠保留普通身份。	Give skills to 0–{0} rats. The rest play as ordinary rats.
 host.goals	随机任务点	Shuffle task sites
 host.ritual	随机复活法阵	Shuffle revive circle
 host.random-phone	随机电话号码	Random phone number
@@ -21,10 +21,10 @@ host.cage	厨师可搬空笼	Move empty cage
 host.cage-hunger	笼内饥饿加速	Cage hunger multiplier
 host.breath	屏息	Hold breath
 host.carry	大房抱鼠加速	Carry speed boost
-page.rats	老鼠职业	Rat Roles
-page.chefs	厨师流派	Chef Styles
+page.rats	老鼠职业	Rat roles
+page.chefs	厨师流派	Chef styles
 page.listen-follow	再次敲锅	Second strike
-page.common	厨师通用	Chef Utilities
+page.common	厨师通用	Chef utilities
 page.cooldowns	基础冷却	Base cooldowns
 page.odds	抽牌概率	Draw chances
 page.odds-rare	大奖、风险与愚者	Rare cards & Fool
@@ -36,10 +36,10 @@ odds.reset	全部恢复自动	Reset all chances
 odds.release	让{0}恢复自动	Set {0} to auto
 odds.free	初抽概率（%） · 自动分配 {0}%	Draw chance (%) · {0}% left for auto
 odds.fixed	最后一张补足 100%。先调其他牌或恢复自动。	The last card brings the total to 100%. Adjust another or reset.
-odds.cfg	{0}初抽概率（%）。−1 自动分配，0 禁用直抽。	{0} draw chance (%). -1 = automatic, 0 = no direct draw.
+odds.cfg	{0}初抽概率（%）。-1 自动分配，0 禁用直抽。	{0} draw chance (%). -1 = automatic, 0 = no direct draw.
 page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务异化。切回餐厅后沿用这里的设置。	Challenges pause roles and task variants. Your settings are saved.
-home.both-off	职业对抗和任务异化已关闭。房主点「恢复本页默认」可同时开启。	Versus Roles and Task variants are off. The host can select “Reset this page” to enable both.
+home.both-off	职业对抗和任务异化已关闭。房主点「恢复本页默认」可同时开启。	Versus roles and Task variants are off. The host can select “Reset this page” to enable both.
 home.notice	点名称看详情。全员同版，房主的设置下局自动生效。	Select a name for details. Host settings apply next round if all versions match.
 home.roles	职业名额、厨师通用、鼠夹与受伤、开笼判定、毒饵警报和快速下药。	Role slots, chef tools, traps, cage timing, bait alerts and quick poisoning.
 home.tasks	新增和组合任务、换位置、改号码。点名称细调。	New and combined tasks, shuffled sites and numbers. Select the name to adjust.
@@ -47,7 +47,7 @@ tasks.off	任务异化已关。可先设置，开启后生效。	Task variants a
 tasks.solo	只改任务，角色沿用原版。	Only tasks change. Roles stay as in the base game.
 rats.repeat	仅{0}、{1}和{2}可重复。	Only {0}, {1} and {2} can repeat.
 rats.pool	只抽已开启的职业，剩余玩家为普通鼠。	Only enabled roles are drawn. Other players stay ordinary.
-rats.off	职业对抗已关，开局不抽鼠职。	Versus Roles is off. No rat roles will be drawn.
+rats.off	职业对抗已关，开局不抽鼠职。	Versus roles is off. No rat roles will be drawn.
 rats.closed	鼠职全关，普通鼠 {0} 只。	All rat roles are off. Ordinary rats · {0}
 rats.solo	已开启的职业都需要队友，单鼠将是普通鼠。	All enabled roles need a teammate. A lone rat stays ordinary.
 rats.zero	技能鼠上限为 0，普通鼠 {0} 只。	Skilled rat cap is 0. Ordinary rats · {0}
@@ -89,7 +89,7 @@ chef.gambler	空手按冲刺键带 {0} 米内随机一鼠进厨房。{1} 秒内�
 chef.carry	抱鼠时走路和蹲走起步更快。开局 3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数过渡。	Accelerate faster when carrying a rat, even when crouched. The bonus rises from zero at 3 rats to 15% at 6, 25% at 8 and 35% at 12.
 chef.breath	空手趴下 {0:0.#} 秒隐藏心跳。	Lie prone empty-handed for {0:0.#}s to hide your heartbeat.
 chef.cage	职业局默认都能搬笼。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
-chef.cage-hunger	厨师送笼后饱食消耗依次为 2、4、6 倍，第三次封顶。出笼恢复。死后复活清零，归位或生前借尸不清零。	When the chef cages you, Fullness drains at 2x, 4x, then 6x max. Normal outside. Revival resets the count. Returning or possessing while alive keeps it.
+chef.cage-hunger	厨师送笼后饱食消耗依次为 2、4、6 倍，第三次封顶。出笼恢复。死后复活清零，归位或生前借尸不清零。	When the chef cages you, Fullness drains at ×2, ×4, then ×6 at most. Normal outside. Revival resets the count. Returning or possessing while alive keeps it.
 chef.watch	报警前等待（秒）	Time to alert (s)
 map.sites	{0} 套基础摆位。	{0} base combinations.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.

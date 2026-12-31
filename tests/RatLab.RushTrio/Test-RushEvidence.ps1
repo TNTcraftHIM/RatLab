@@ -145,7 +145,7 @@ try {
         Test-RushRejection $seats.None 'cageMultiplier=2' 'cageMultiplier=4' 'prison tier=1'
         Test-RushRejection $seats.Fighter 'cageMultiplier=0' 'cageMultiplier=2' 'prison tier=1'
         Test-RushRejection $seats.None 'cageMultiplier=0' 'cageMultiplier=2' 'rescued tier=0'
-        Test-RushRejection $seats.None 'Caged #1  ·  Hunger drain ×2' 'Caged #2  ·  Hunger drain ×4' 'Incorrect cage hunger display'
+        Test-RushRejection $seats.None 'Caged #1 · Hunger drain ×2' 'Caged #2 · Hunger drain ×4' 'Incorrect cage hunger display'
         Test-RushRejection $seats.Fighter 'rescued tier=0 ' 'rescued tier=1 ' 'rescued tier=0'
         Test-RushRejection host '(hunger free=\S+ prisoner=\S+ ratio=)\S+' '$1wrong' 'Bad hunger pressure sample'
         Test-RushRejection host '(hunger free=\S+ prisoner=\S+ ratio=)\S+' '${1}1.1500' 'Bad hunger pressure sample'

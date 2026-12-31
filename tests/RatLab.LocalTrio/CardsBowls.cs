@@ -63,7 +63,7 @@ public sealed partial class TrioProbe
                 action.text == (_answer switch { 1 => "厨师左侧 · 1 号碗", 2 => "厨师正中 · 2 号碗", 3 => "厨师右侧 · 3 号碗", _ => null }) &&
                 Mathf.Abs(GameCamera.instance.Cam.fieldOfView - GameCamera.instance.FirstPersonRatFov) < .2f &&
                 Visible(hint) && !hint.isTextTruncated && !hint.isTextOverflowing &&
-                hint.text == (heldMove ? "松开方向键，别让碗动" : "你被赌徒选中了，别暴露你在哪个碗下。"));
+                hint.text == (heldMove ? "松开方向键，别让碗动" : "你被赌徒选中了，别暴露你在哪个碗下"));
     }
 
     private static IEnumerable<Func<bool>> CheckBowls()

@@ -356,7 +356,7 @@ def render_roles(inputs, roster):
                          "12% for Wheel of Fortune upright and 10% reversed, 3% each for The Tower and The Devil, 8% for The Hanged Man, 16% for The Magician and 12% each for The Lovers and The Star. "
                          "The Hierophant opens a cage holding a live rat, even if the recipient is outside."))
             settings = text(("以房主的「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」为准。改过的牌固定，余量按自动牌的默认权重分配。0% 只禁直抽，100% 只抽该牌。没有有效牌时不出牌，不扣冷却。",
-                             "The host sets draw chances in Roles & Tasks → Rat Roles → Tarot Reader → Draw chances. "
+                             "The host sets draw chances in Roles & Tasks → Rat roles → Tarot Reader → Draw chances. "
                              "Edited chances stay fixed. Automatic cards split the rest by their default weights. At 0% a card cannot be drawn directly. At 100% it is the only draw. If no card is valid, there is no draw or cooldown."))
             fallback = text(("天使无人可救或恋人无搭档时补抽。按剩余牌权重补抽，排除愚者和无效牌。只有首抽的真愚者才从其余 14 张中等概率借一张假面。",
                              "Redraw by remaining weight if a card has no valid target, including unpaired Lovers. Redraws exclude The Fool and failed cards. "

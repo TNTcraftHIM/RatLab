@@ -147,7 +147,7 @@ public sealed partial class TrioProbe
         yield return Until("bottle reveals bar", () => _bottle.WasPushedVar.Value && Score(1), _bottle.InteractionTime + 6);
         foreach (var wait in PourLock(1))
             yield return wait;
-        const string target = "85～100 格全关，厨师关完也算。";
+        const string target = "85～100 格全关，厨师关完也算";
         yield return Until("pour plan", () => StableBook(1, 0, 0, 0) && Progress == 0 &&
             PourPage("去吧台开酒头，每开一个每秒加 5 格。" + target, "去吧台开酒头，85～100 格全关"), 6);
         Require(PourTarget() == Tap && !Tap.CanBeInteractedBy(Chef) && Pour.GetGoalLocation() == Location.Bar,
@@ -167,7 +167,7 @@ public sealed partial class TrioProbe
         if (Rescue)
         {
             yield return Until("overfill without credit", () => Marks is >= 101 and <= 108 && Score(2) &&
-                _stream.GetText(Rat).Contains("喝一口") && PourPage($"对准酒流喝一口 · {Marks} 格。每口最多减 15 格，醉满无效。超量时全关会清零。",
+                _stream.GetText(Rat).Contains("喝一口") && PourPage($"对准酒流喝一口 · {Marks} 格。每口最多减 15 格，醉满无效。超量时全关会清零",
                     $"对准酒流喝一口 · {Marks} 格"), 24);
             int before = Marks;
             yield return Gate("pour-sip");
