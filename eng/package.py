@@ -50,7 +50,7 @@ def references_only(text, archive):
 # Repository guides and tools are validated separately from the installation inventory.
 # The editor targets a room file format, independently of the plugin version.
 GUIDES = {
-    "RatLab-Docs/README.txt": f"Rat Lab {RELEASE} 安装与开房指南",
+    "RatLab-Docs/README.txt": f"# Rat Lab {RELEASE} 安装与开房指南",
     "RatLab-Docs/README.en.md": f"# Rat Lab {RELEASE} · Installation and first game",
     "RatLab-Docs/Maps.txt": f"Rat Lab {RELEASE} 地图指南",
 }
@@ -123,15 +123,15 @@ def install_notes():
     revision = constant("extensions/RatLab.Rooms/RoomSync.cs", "Channel",
                         r'RoomsPlugin\.Id\s*\+\s*"(\.\d+\.)"\s*\+\s*RoomsPlugin\.Version')
     rooms = constant(plugin, "Id") + revision + VERSION
-    notes = (ROOT / "docs/install.txt").read_text(encoding="utf-8-sig")
+    notes = (ROOT / "docs/install.md").read_text(encoding="utf-8-sig")
     header = notes.partition("\n")[0]
     if not references_only(notes, BUNDLE):
-        raise ValueError(f"docs/install.txt: expected only {BUNDLE}")
-    check_match_channel("docs/install.txt", notes, advanced)
+        raise ValueError(f"docs/install.md: expected only {BUNDLE}")
+    check_match_channel("docs/install.md", notes, advanced)
     for value in (RELEASE, VERSION, lobby, rooms):
         text = header if value in (RELEASE, VERSION) else notes
         if not re.search(rf"(?<![\w.-]){re.escape(value)}(?![\w.-])", text, re.ASCII):
-            raise ValueError(f"docs/install.txt: missing current {value}")
+            raise ValueError(f"docs/install.md: missing current {value}")
     return notes.encode("utf-8-sig")
 
 

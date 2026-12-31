@@ -124,4 +124,4 @@
 - **不同版本同局。** 房主定了全员同版。
 - **把 `AssemblyVersion` 固定成 `1.0.0.0`。** 我们的 DLL 没有强名称签名。这种情况下 [Unity 的 Mono](https://github.com/Unity-Technologies/mono/blob/unity-6000.0-mbe/mono/metadata/appdomain.c) 和 [BepInEx](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx.Preloader/Entrypoint.cs) 都接受同名的其他版本，[微软文档](https://learn.microsoft.com/en-us/dotnet/standard/library-guidance/versioning)也这么写。这是读源码得出的，没有实机试过。
 - **做一套设置迁移。** 键名和编号不改，就没有要迁移的东西。
-- **降级后遇到不认识的地图编号，改回原版餐厅。** 首版不做。现在会变成编号最近的图，并覆盖存下的编号。[中文安装](install.txt)和[英文指南](install.en.md)已经写了降级前先备份设置。
+- **降级后遇到不认识的地图编号，改回原版餐厅。** 首版不做。现在会变成编号最近的图，并覆盖存下的编号。[中文安装](install.md)和[英文指南](install.en.md)已经写了降级前先备份设置。

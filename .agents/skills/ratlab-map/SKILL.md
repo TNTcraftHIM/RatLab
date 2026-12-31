@@ -34,7 +34,7 @@ git grep -l -E '打烊搬家|Closing Time|rooms\.closing|reorder-closing|NativeC
 | 任务和法阵 | [RestaurantMap](../../../src/RatLab.Advanced/RestaurantMap.cs) 里写着哪些布局动了长桌、备餐岛和东侧。动了其中一样，就把布局号加进去 |
 | 测试 | `extensions/RatLab.Rooms/tests/Program.cs`、`tests/RatLab.Tests/SeatingTests.cs`、`guide/test_budget.py`，以及 `tests` 下的 `RatLab.RoomsPair`、`RatLab.LobbyPair`、`RatLab.Smoke`。有几处写死了图的总数 |
 | 练习房 | `extensions/Practice` 的 `ReorderLab.cs`、`PracticeCatalog.cs`、`Text/catalog.tsv`，加一份这张图的检查 |
-| 说明 | 上面三份资料、[练习房](../../../extensions/Practice/README.md#整厅异象)、[中文](../../../docs/install.txt)和[英文](../../../docs/install.en.md)安装说明、`extensions/RatLab.Rooms/安装说明.txt`、[变更记录](../../../CHANGELOG.md) |
+| 说明 | 上面三份资料、[练习房](../../../extensions/Practice/README.md#整厅异象)、[中文](../../../docs/install.md)和[英文](../../../docs/install.en.md)安装说明、`extensions/RatLab.Rooms/安装说明.txt`、[变更记录](../../../CHANGELOG.md) |
 
 ## 交什么
 

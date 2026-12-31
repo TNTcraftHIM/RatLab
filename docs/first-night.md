@@ -8,7 +8,7 @@
 
 ## 从安装到开局
 
-适用于 Windows x64 的 Steam 版 Rat Game（Build 27255890）。全员退出游戏，升级前把原有 Rat Lab 插件和配置备份到游戏目录外。每台电脑只选一种[安装方式](install.txt)。
+适用于 Windows x64 的 Steam 版 Rat Game（Build 27255890）。全员退出游戏，升级前把原有 Rat Lab 插件和配置备份到游戏目录外。每台电脑只选一种[安装方式](install.md)。
 
 | 拿到的文件 | 手动安装 |
 | --- | --- |

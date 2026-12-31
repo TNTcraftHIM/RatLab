@@ -4,7 +4,7 @@
 
 **当前为 v56 开发源码，尚未打包。** Windows x64，Rat Game Build 27255890。现成的六插件候选包为 v55，未公开上架。单人练习单独启动。历史多人记录来自本机隔离进程，跨电脑 Steam、真人平衡和语音仍待核对。
 
-[开房指南](../first-night.md) · [中文安装](../install.txt) · [English setup](../install.en.md) · [验证记录](../verification.md#v56-源码核对) · [对局计划](../playtest.md) · [历史记录](status-to-v43.md)
+[开房指南](../first-night.md) · [中文安装](../install.md) · [English setup](../install.en.md) · [验证记录](../verification.md#v56-源码核对) · [对局计划](../playtest.md) · [历史记录](status-to-v43.md)
 
 ## 本轮范围
 

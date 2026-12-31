@@ -66,7 +66,7 @@
 ## 打包
 
 - 新装、升级和地图玩法用同一份完整包。只交付 `SHA256SUMS.txt` 里唯一列出的 ZIP。内容以[打包脚本](eng/package.py)为准，别混入旧归档、配置、练习房或测试工具。
-- 版本号取自 [Directory.Build.props](Directory.Build.props)。换版时核对各插件版本、协议频道、[中文安装说明](docs/install.txt)和[英文指南](docs/install.en.md)。
+- 版本号取自 [Directory.Build.props](Directory.Build.props)。换版时核对各插件版本、协议频道、[中文安装说明](docs/install.md)和[英文指南](docs/install.en.md)。
 - 验收直接用这份 ZIP，记下游戏 Build、源码提交、包的 SHA-256 和没测的范围。
 
 ## 提交、复核与交接

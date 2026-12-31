@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v56-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下六个 DLL，共 8 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
 | [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v56-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
-| 内部朋友局 | `RatLab-v56-WithMaps.zip` 共 31 项。加载器 22 项含原厂变更记录，另有六插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 仅作[朋友局安装](install.txt)或构建输入。嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
+| 内部朋友局 | `RatLab-v56-WithMaps.zip` 共 31 项。加载器 22 项含原厂变更记录，另有六插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 仅作[朋友局安装](install.md)或构建输入。嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
 
 [中英文指南](localization.md)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)可按需单独交付。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
 

@@ -44,7 +44,7 @@ class CompletePackage(unittest.TestCase):
         self.root = Path(temp.name)
         self.artifacts = self.root / ".artifacts"
         self.dist = self.artifacts / "dist"
-        self.notes = self.root / "docs/install.txt"
+        self.notes = self.root / "docs/install.md"
         self.panel = self.root / "src/RatLab.API/Panel.cs"
         self.session = self.root / "src/RatLab.Advanced/Network/Session.cs"
         for folder in (self.artifacts / "plugins", self.artifacts / "guide", self.notes.parent,
@@ -232,7 +232,7 @@ class CompletePackage(unittest.TestCase):
         for extra in ("RatLab-API.zip", f"RatLab-{package.RELEASE}.zip", self.full.replace(".zip", "-Update.zip")):
             with self.subTest(extra=extra):
                 self.notes.write_text(original + extra, encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "install.txt"):
+                with self.assertRaisesRegex(ValueError, "install.md"):
                     self.build()
                 self.assertFalse(self.dist.exists())
 
