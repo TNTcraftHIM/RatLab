@@ -760,4 +760,5 @@ internal static class PropLook
 {
     public static void Tick() { }
     public static void Reset() { }
+    public static void ClearView(UnityEngine.Vector3 camera) { }
 }

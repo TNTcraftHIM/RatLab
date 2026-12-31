@@ -12,6 +12,9 @@ internal static class PropLook
     private static readonly Dictionary<Renderer, (bool Off, ShadowCastingMode Shadow)> Hidden = new();
     private static readonly List<Collider> Disabled = new();
     private static readonly List<GameObject> Unmarked = new();
+    private static readonly List<(Renderer Mesh, bool Off)> Worn = new();
+    // 离物品表面这么近时，画面里只剩被镜头灯照白的一片。练习房贴墙逐档拍图定的。
+    private const float ViewClearance = .2f;
     private static readonly int Marked = LayerMask.NameToLayer("Item"), Plain = LayerMask.NameToLayer("ItemNoHighlight");
     private static RatController _actor;
     private static PickUpInteractable _item;
@@ -44,6 +47,9 @@ internal static class PropLook
             _actor = rat;
             _item = item;
             _offset = AtFeet(rat.CharacterController, item);
+            foreach (var mesh in item.GetComponentsInChildren<Renderer>())
+                if (mesh is MeshRenderer or SkinnedMeshRenderer)
+                    Worn.Add((mesh, mesh.forceRenderingOff));
             _rotation = item.transform.rotation;
             _body = item.GetComponent<Rigidbody>();
             if (_body)
@@ -86,6 +92,17 @@ internal static class PropLook
         if (rat.SpeakingIcon && rat.SpeakingIcon.gameObject.activeSelf)
             rat.SpeakingIcon.gameObject.SetActive(false);
         item.HardSetPosition();
+    }
+
+    // 贴着墙时镜头会被推到物品跟前。只在本人屏幕上先不画它，别人看到的不变。
+    internal static void ClearView(Vector3 camera)
+    {
+        bool near = false;
+        foreach (var (mesh, _) in Worn)
+            near |= mesh && mesh.bounds.SqrDistance(camera) < ViewClearance * ViewClearance;
+        foreach (var (mesh, off) in Worn)
+            if (mesh)
+                mesh.forceRenderingOff = near || off;
     }
 
     private static void Hide(Renderer[] parts)
@@ -171,6 +188,10 @@ internal static class PropLook
             if (part)
                 part.enabled = true;
         Disabled.Clear();
+        foreach (var (mesh, off) in Worn)
+            if (mesh)
+                mesh.forceRenderingOff = off;
+        Worn.Clear();
         foreach (var part in Unmarked)
             if (part)
                 part.layer = Marked;
