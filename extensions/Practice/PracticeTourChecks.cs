@@ -31,9 +31,11 @@ internal static partial class RoomChecks
         // 普通课与戒指课不带整厅编号。另核对每项的编号，防止两张图互换后总数仍相同。
         int choice = HubLayouts.FirstOrDefault(item => item.Id == entry.Id).Choice;
         bool unique = shown.Add(entry.Id);
-        if (choice == ReorderLab.East && entry.MenuTitle != NativeEastLoop.Name)
+        // 图名是「环廊餐厅」。NativeEastLoop.Name 是图里那条后廊的名字，只写在门牌和 Tab 地图上。
+        string map = AnnexNames.Words["rooms.east-layout"];
+        if (choice == ReorderLab.East && entry.MenuTitle != map)
         {
-            Room.Trace($"Hub {entry.Id} title={entry.MenuTitle} map={NativeEastLoop.Name}");
+            Room.Trace($"Hub {entry.Id} title={entry.MenuTitle} map={map}");
             return false;
         }
         if (!unique || entry.ReorderChoice != choice)

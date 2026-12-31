@@ -33,7 +33,6 @@ internal static partial class RoomChecks
         var view = GameCamera.instance.Cam.transform;
         var previous = DrillInput.Move;
         var sprint = (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint);
-        var copy = new API.TextTable(typeof(Room), "hud");
         var lesson = new API.TextTable(typeof(Room), "wisp-lesson");
         IEnumerator Sprint(bool held)
         {
@@ -52,7 +51,7 @@ internal static partial class RoomChecks
                 $"velocity={rat.SyncedVelocity.Value.magnitude:F3} timing={Wisp.Reading(rat)} " +
                 $"sprinting={rat.IsSprinting} stamina={rat.SprintAmountVar.Value:F3}");
             return value && value.isActiveAndEnabled && gauge && gauge.isActiveAndEnabled &&
-                value.text == copy.Format("wisp.visibility", percent) &&
+                value.text == Wisp.Text.Format("wisp.visibility", percent) &&
                 Mathf.Abs(gauge.fillAmount - percent / 100f) < .01f;
         }
 
