@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -77,23 +78,34 @@ public sealed partial class TrioProbe
             PourFrames.Add(pour);
     }
 
+    private static int RoleDefault(string role, string key) =>
+        Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<int>(role, key, out var entry)
+            ? (int)entry.DefaultValue : -1;
+
     private static bool CurrentFrame()
     {
         if (!Fresh)
             return false;
         var frame = Frame;
         var tuning = Read(_session.Assembly.GetType("RatLab.Advanced.Tuning", true), "Current");
+        var runtime = _session.Assembly.GetType("RatLab.Advanced.RoleRuntime", true);
         ulong actor = (ulong)Read(frame, "Actor");
-        // Check the expanded frame on both peers. A tasks-only round sends no settings, so both keep the defaults.
+        // Check the expanded frame on both peers. A tasks-only round sends no settings, so both keep the defaults
+        // and load no RoleSheets for migrated roles.
         return Convert.ToInt32(Read(frame, "Phase")) == 2 && (int)Read(frame, "Layout") == 0 &&
             Convert.ToByte(Read(frame, "Features")) == 0 && Progress == (int)Read(frame, "TaskProgress") &&
             Convert.ToInt32(Read(frame, "Job")) == 0 && Convert.ToInt32(Read(frame, "Style")) == 5 &&
             (float)Read(frame, "TrapMeters") == -1 && (float)Read(frame, "BreathWait") == -1 &&
-            (ulong)Read(frame, "WispActorPlusOne") == 0 && (byte)Read(tuning, "GunRecallCd") == 90 &&
-            (byte)Read(tuning, "FighterTugs") == 8 && (byte)Read(tuning, "DuelStunTenths") == 15 &&
-            (byte)Read(tuning, "TarotCooldown") == 30 && (byte)Read(tuning, "GambleRange") == 6 &&
-            (byte)Read(tuning, "GambleSeconds") == 6 && (byte)Read(tuning, "GambleCooldown") == 30 &&
-            tuning.Equals(Read(tuning.GetType(), "Defaults")) &&
+            (ulong)Read(frame, "WispActorPlusOne") == 0 &&
+            (byte)Read(tuning, "ChefCd") == 30 && (byte)Read(tuning, "BreathSeconds") == 5 &&
+            (byte)Read(tuning, "CageCd") == 60 && tuning.Equals(Read(tuning.GetType(), "Defaults")) &&
+            Read(runtime, "Sheet") == null &&
+            ((ICollection)Read(runtime, "Sheets")).Count == 0 &&
+            ((ICollection)Read(runtime, "Listed")).Count == 0 &&
+            RoleDefault("gunslinger", "recall-cooldown") == 90 &&
+            RoleDefault("fighter", "escape") == 8 && RoleDefault("gunslinger", "stun") == 15 &&
+            RoleDefault("tarot", "cooldown") == 30 && RoleDefault("gambler", "range") == 6 &&
+            RoleDefault("gambler", "time") == 6 && RoleDefault("gambler", "cooldown") == 30 &&
             (bool)Read(Read(frame, "Duel"), "Empty") && (bool)Read(Read(frame, "Exile"), "Empty") &&
             (double)Read(frame, "GunRecallUntil") == 0 && (byte)Read(frame, "CageMultiplier") == 0 &&
             actor == Game.GetControlledPlayerController().NetworkObjectId &&

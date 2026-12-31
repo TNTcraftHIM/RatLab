@@ -22,7 +22,7 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
     "$p OK fresh room allows moving an empty cage"
     "$p $RatLabLayout"
     "$p OK cage check default 16"
-    "$p OK medium afterlife command 5"
+    "$p OK choice wire replaces legacy afterlife command"
     "$p OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
     "$p OK current action numbers"
     "$p version=$version modules=$ids rooms=$rooms"

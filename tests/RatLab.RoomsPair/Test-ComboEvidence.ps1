@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
@@ -26,7 +26,7 @@ function New-ComboLog([string]$role) {
         "$prefix r=0 OK fresh room allows moving an empty cage"
         "$prefix r=0 $RatLabLayout"
         "$prefix r=0 OK cage check default 16"
-        "$prefix r=0 OK medium afterlife command 5"
+        "$prefix r=0 OK choice wire replaces legacy afterlife command"
         "$prefix r=0 OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
         "$prefix r=0 OK current action numbers"
     }
@@ -238,7 +238,7 @@ foreach ($mode in $modes) {
         'tarot 14 and gambler 8'='tarot 15 and gambler 9'
         "Press:$($RatLabWire.Press)"="Press:$($RatLabWire.Press - 1)"; "settings=$RatLabSettings"="settings=$($RatLabSettings - 1)"
         'fresh room allows moving'='fresh room disallows moving'; 'OK current action numbers'='OK stale action numbers'
-        'cage check default 16'='cage check default 8'; 'afterlife command 5'='afterlife command 0'
+        'cage check default 16'='cage check default 8'; 'legacy afterlife command'='legacy action command'
         'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
         'kitchen wall 39'='kitchen wall 42'; 'original kitchen rack'='moved kitchen rack'
         'PANTRY_CHEF gates=2'='PANTRY_CHEF gates=0'; 'steps=310'='steps=2'; 'span=40'='span=240'

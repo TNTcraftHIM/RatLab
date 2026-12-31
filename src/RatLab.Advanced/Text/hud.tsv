@@ -14,6 +14,7 @@ puppet.carried	队友正带着你，醒来时间不变	A teammate is carrying yo
 puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
 puppet.escaped	成功脱身，快跑！	You're free. Run!
 puppet.boost	脱身加速 {0:F1} 秒	Escape boost {0:F1}s
+target.item	这件东西	this item
 breath.name	屏息	Hold breath
 breath.cloaked	隐身时禁用	Off while cloaked
 wildcard.next	{0} 秒后轮换	Switch in {0}s
