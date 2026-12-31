@@ -248,6 +248,9 @@ internal static partial class RoleRuntime
         {
             if ((now & RoleGate.Blocks(role)) != 0)
                 return;
+            // 需要瞄准的厨师先在房主重查落点。失败时保留三选一，不能把无效的第一项锁死。
+            if (role.Name == "exile" && !Exile.CanDrop((ChefController)player))
+                return;
             // 还在挑的时候按下技能键，就是选定了眼前这一个。
             ChefChoice.Lock();
             Assign(sender, side);
@@ -307,6 +310,7 @@ internal static partial class RoleRuntime
     internal static RoleSheet SheetFor(Role role) => Stage.Of(role);
     // 自带职业的数值，每台电脑都读得到，不管自己抽到什么。开局数值到齐以后才能用。
     internal static float Number(Job job, RoleNumber number) => SheetFor(Of(job)).Of(number);
+    internal static float Number(ChefStyle style, RoleNumber number) => SheetFor(Of(style)).Of(number);
     internal static RoleStage View => Stage;
 
     // 换职业和收尾时画面已经摘掉，这里自然是 0。

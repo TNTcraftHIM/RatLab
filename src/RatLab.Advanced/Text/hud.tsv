@@ -55,14 +55,6 @@ action.hunt	追猎	Hunt
 action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
 action.gun-recall	召回枪	Recall gun
-action.exile	放逐	Banish
-exile.aim	把圈放在鼠脚下或它要经过的地方，沾到圈的鼠被带走	Drop the ring under a rat or in its path. A rat that touches it is banished.
-exile.empty	没有鼠踩进圈 · 剩余冷却减半	No rat stepped in · Remaining cooldown halved
-exile.active	已有一只鼠被放逐，等它回来再用	One rat is already banished. Wait for it to return.
-exile.returned	闯关成功，鼠已回场	The rat cleared the trial and is back.
-exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.
-exile.rope	跳缝 {0}/{1} · 失误 {2}/{3} · 剩 {4} 秒	Gap Jump {0}/{1} · Mistakes {2}/{3} · {4}s left
-exile.jump	按 {0} 跳跃，穿过上下两根绳之间的空隙	Press {0} to jump through the gap between the two ropes.
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
 orders.card-watch	先看，别按	Watch only
 orders.card-recall	凭记忆依次按	Repeat from memory

@@ -10,7 +10,7 @@ internal static class ExileCourse
     internal static OrdersRound Orders { get; private set; }
     internal static string[] Labels => OrdersInput.Labels;
     internal static float Now { get; private set; }
-    internal static float Remaining => ExileState.Seconds - Now;
+    internal static float Remaining => Exiler.Seconds - Now;
     private static RatController _rat;
     private static double _until;
     private static float _landed;
@@ -47,7 +47,7 @@ internal static class ExileCourse
     }
 
     private static float Elapsed() =>
-        Mathf.Clamp(ExileState.Seconds - (float)(_until - _rat.NetworkManager.ServerTime.Time), Now, ExileState.Seconds);
+        Mathf.Clamp(Exiler.Seconds - (float)(_until - _rat.NetworkManager.ServerTime.Time), Now, Exiler.Seconds);
 
     internal static (int Misses, bool Won, bool Fell) Tick()
     {
