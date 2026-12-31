@@ -66,7 +66,8 @@ internal static class NativeMirrorHall
 
     private static readonly Color CoolSteelBlue = new(0.45f, 0.72f, 1.00f);
     private static readonly Color WarmAmber = new(1.00f, 0.64f, 0.28f);
-    private static readonly Color MirrorColorFilter = new(0.78f, 0.88f, 1.00f);
+    // 冷暖对照交给厅里的七盏灯，滤镜只留一点冷色，整屏发蓝看久了累。待试玩。
+    private static readonly Color MirrorColorFilter = new(0.96f, 0.98f, 1.00f);
     private static readonly Color MirrorVignetteColor = new(0.06f, 0.12f, 0.22f);
 
     private static readonly Vector3[] CoolLightPositions =
@@ -945,9 +946,7 @@ internal static class NativeMirrorHall
         _colorAdjust.colorFilter.overrideState = true;
         _colorAdjust.colorFilter.value = MirrorColorFilter;
         _colorAdjust.contrast.overrideState = true;
-        _colorAdjust.contrast.value = 14f;
-        _colorAdjust.saturation.overrideState = true;
-        _colorAdjust.saturation.value = -18f;
+        _colorAdjust.contrast.value = 4f;
 
         _vignette = _runtimeProfile.Add<Vignette>(overrides: false);
         _vignette.hideFlags = HideFlags.DontSave;
@@ -955,7 +954,7 @@ internal static class NativeMirrorHall
         _vignette.color.overrideState = true;
         _vignette.color.value = MirrorVignetteColor;
         _vignette.intensity.overrideState = true;
-        _vignette.intensity.value = 0.24f;
+        _vignette.intensity.value = 0.14f;
         _vignette.smoothness.overrideState = true;
         _vignette.smoothness.value = 0.50f;
 
