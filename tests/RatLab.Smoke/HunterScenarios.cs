@@ -5,6 +5,16 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
+    private static void PressHunter(ulong id) =>
+        Bus.Inject(id, PressPacket(RoleKeys.Of(ChefStyle.Hunter), Time.time, default, Vector3.forward));
+
+    private static void PressHunterShift()
+    {
+        InputController.instance.sprint = true;
+        Draw();
+        InputController.instance.sprint = false;
+    }
+
     private static void CheckHunter()
     {
         EnterLobby(Time.time + 1);
@@ -21,6 +31,7 @@ internal static partial class Scenarios
         var carried = Chef.HoldCheese(4201);
         InputController.instance.sprint = true;
         Tick(Time.time + .125f);
+        Draw();
         Require(Last(Chef).Wait == 0 && Last(Runner).HuntUntil == 0, "the local hunter cannot begin while holding an item");
         carried.Drop(Chef);
 
@@ -39,7 +50,8 @@ internal static partial class Scenarios
         Time.deltaTime = .25f;
         Game.HungerTimeVar.Value = 10;
         float start = Time.time + .25f;
-        InputController.instance.sprint = true;
+        Time.time = start;
+        PressHunterShift();
         Tick(start);
         Draw();
         var active = Snapshot(free);
@@ -110,9 +122,11 @@ internal static partial class Scenarios
         int denied = UiProbe.Denials;
         InputController.instance.sprint = true;
         Tick(start + 23.9375f);
+        Draw();
         Require(UiProbe.Denials == denied + 1 && Last(Runner).HuntUntil == 0, "an early press stays blocked");
         InputController.instance.sprint = true;
         Tick(start + 24);
+        Draw();
         Require(Last(Runner).HuntUntil == start + 44 && Last(Chef).Wait == 29,
             "Shift at the cooldown deadline starts a new hunt without waiting for a ready snapshot");
 
@@ -293,7 +307,7 @@ internal static partial class Scenarios
             "one target per hunt, three reports, no cooldown extension, casts or coordinates sent to rats");
 
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
-        PressShift();
+        PressHunterShift();
         AnalyzePrint(Runner);
         Require(UiProbe.AnalysisUsed && UiProbe.HuntMarker && UiProbe.Analyses == analyses + 2,
             "a new round grants a fresh analysis even if the previous hunt had time left");
@@ -308,7 +322,7 @@ internal static partial class Scenarios
             "restoring the old body number or choosing another print cannot revive a spent analysis");
 
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
-        PressShift();
+        PressHunterShift();
         found = Time.time;
         AnalyzePrint(Runner);
         Runner.Teleport = new TeleportTube();
@@ -332,9 +346,9 @@ internal static partial class Scenarios
             EnterLobby(Time.time + 1);
             SeatPlayers(4, 0);
             OpenWithSkills(() => StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter),
-                (nameof(Tuning.HuntIntervalTenths), overlapping ? 10 : 50),
-                (nameof(Tuning.HuntMarkerTenths), overlapping ? 30 : 5));
-            PressShift();
+                ("hunter.interval", overlapping ? 10 : 50),
+                ("hunter.marker", overlapping ? 30 : 5));
+            PressHunterShift();
             int reports = UiProbe.HuntMarks.Count;
             float start = Time.time;
             void At(float elapsed)
@@ -385,7 +399,7 @@ internal static partial class Scenarios
         EnterLobby(Time.time + 1);
         SeatPlayers(4, 4);
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
-        Request(4, 0);
+        PressHunter(4);
         var active = Snapshot(Chef);
         int reports = UiProbe.HuntMarks.Count;
         AsGuest(Chef, messages =>
@@ -426,7 +440,7 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None, Job.None }, ChefStyle.Hunter);
         Scout.caged = Other.caged = true;
         Runner.PressTaunt();
-        Request(4, 0);
+        PressHunter(4);
         Require(Last(Chef).Wait == 24 && Last(Chef).Cooldown == 30,
             "two prisoners discount the opening hunt while preserving the four-second gap");
         float delta = Time.deltaTime;
@@ -457,13 +471,13 @@ internal static partial class Scenarios
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(4, 4);
-        Skill(nameof(Tuning.HuntSeconds)).Value = 2;
-        Skill(nameof(Tuning.HuntPressure)).Value = 20;
-        Skill(nameof(Tuning.HuntSpeed)).Value = 60;
+        Skill("hunter.time").Value = 2;
+        Skill("hunter.pressure").Value = 20;
+        Skill("hunter.speed").Value = 60;
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
-        Skill(nameof(Tuning.HuntSeconds)).Value = Tuning.Defaults.HuntSeconds;
-        Skill(nameof(Tuning.HuntPressure)).Value = Tuning.Defaults.HuntPressure;
-        Skill(nameof(Tuning.HuntSpeed)).Value = Tuning.Defaults.HuntSpeed;
+        Skill("hunter.time").Value = 20;
+        Skill("hunter.pressure").Value = 15;
+        Skill("hunter.speed").Value = 25;
         Fighter.caged = true;
         Tick(Time.time + .5f);
         var preview = Snapshot(Chef);
@@ -472,14 +486,13 @@ internal static partial class Scenarios
             "the host sends a private idle preview even when the hunter is remote");
         var food = Chef.HoldCheese(4202);
         int before = Bus.Sent.Count;
-        Request(4, 0);
+        PressHunter(4);
         food.Drop(Chef);
         Require(Bus.Sent.Count == before, "the host rejects a full-handed remote hunter command");
         float start = Time.time;
-        Request(4, 0);
-        before = Bus.Sent.Count;
-        Request(4, 0);
-        Require(Bus.Sent.Count == before && Last(Chef).Wait == 30 && Last(Runner).HuntUntil == start + 2 &&
+        PressHunter(4);
+        PressHunter(4);
+        Require(Last(Chef).Wait == 30 && Last(Chef).BoostUntil == start + 2 && Last(Runner).HuntUntil == start + 2 &&
             Last(Runner).HuntTier == 1, "one remote command locks the opening duration and starts one cooldown");
         Runner.IsSprinting = true;
         Runner.SprintAmountVar.Value = .5f;
@@ -509,9 +522,9 @@ internal static partial class Scenarios
         EnterLobby(Time.time + 1);
         SeatPlayers(12, 12);
         StartRound(Time.time + 1, new Job[12], ChefStyle.Hunter);
-        Request(12, 0);
+        PressHunter(12);
         Require(Last(Chef).Wait == 23 && Last(Runner).HuntUntil == Time.time + 20 &&
-            Locked().HuntPressure == 15, "the large room uses its own cooldown and restored hunt defaults");
+            Locked("hunter.pressure") == 15, "the large room uses its own cooldown and restored hunt defaults");
         StartRound(Time.time + 1, new Job[12], ChefStyle.Hunter);
         Require(Last(Chef).Wait == 0 && Last(Chef).HuntUntil == 0 && Last(Runner).HuntTier == 0 && UiProbe.TrailSeconds == 0,
             "restarting a live hunt clears its timer and view");
@@ -520,7 +533,7 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, new Job[31], ChefStyle.Hunter);
         foreach (var rat in Game.RatControllers.Skip(1))
             rat.caged = true;
-        Request(31, 0);
+        PressHunter(31);
         Runner.SprintAmountVar.Value = .5f;
         Runner.IsSprinting = true;
         Runner.PhysicsTick();

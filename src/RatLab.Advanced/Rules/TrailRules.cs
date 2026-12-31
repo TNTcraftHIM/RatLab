@@ -9,8 +9,6 @@ internal static class TrailRules
     public const float Stride = .32f;
     public const float HalfWidth = .125f, HalfLength = .15f;
     public const int ReportCount = 3;
-    public static double ReportInterval => Tuning.Current.HuntIntervalTenths / 10d;
-    public static double MarkerSeconds => Tuning.Current.HuntMarkerTenths / 10d;
     private const float Alignment = .65f;
 
     // 位置和速度的同步可能相差几个物理步。给跑动留出余量，但静止换位也不能补出一对脚印。
@@ -39,13 +37,13 @@ internal static class TrailRules
     }
 
     // 三次取样都从分析时刻起算。标记时段可以重叠，迟帧只取最近一次到点的位置。
-    public static bool TryReport(double start, double now, double huntUntil, ref int next, out double until)
+    public static bool TryReport(double start, double now, double huntUntil, double interval, double marker,
+        ref int next, out double until)
     {
         until = 0;
-        double interval = ReportInterval;
         while (next < ReportCount && now < huntUntil && now >= start + next * interval)
         {
-            double end = start + next++ * interval + MarkerSeconds;
+            double end = start + next++ * interval + marker;
             if (now < end)
                 until = Math.Min(end, huntUntil);
         }

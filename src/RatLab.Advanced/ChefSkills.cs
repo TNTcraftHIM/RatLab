@@ -39,7 +39,6 @@ internal static partial class ChefSkills
         _cooldown = null;
         Cloak.Reset();
         Shepherd.Reset();
-        Hunt.Reset();
     }
 
     internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
@@ -138,27 +137,13 @@ internal static partial class ChefSkills
         double now = chef.NetworkManager.ServerTime.Time;
         if (!_cooldown.Ready(now, !chef.IsHoldingItem))
             return false;
-        switch (style)
-        {
-            case ChefStyle.Hunter:
-                if (!Hunt.Begin(chef))
-                    return false;
-                break;
-            default:
-                return false;
-        }
-        Stealth.Break(chef);
-        _cooldown.Spend(now);
-        if (style == ChefStyle.Hunter)
-            _cooldown.Reduce(now, HuntRules.CooldownReduction(_cooldown.Duration, Hunt.Tier));
-        return true;
+        return false;
     }
 
     public static bool Tick()
     {
         bool changed = Cloak.Tick();
         changed |= Shepherd.Tick();
-        changed |= Hunt.Tick();
         changed |= Duel.Tick();
         return changed;
     }

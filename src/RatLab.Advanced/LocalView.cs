@@ -336,7 +336,7 @@ internal static class LocalView
                 return phase == CloakPhase.Hidden &&
                     (pressed || InputController.instance.GetInteractionStartTriggered(InteractionKey.Use));
         }
-        if (!pressed || (_state.Style == ChefStyle.Hunter && _state.HuntUntil > chef.NetworkManager.ServerTime.Time))
+        if (!pressed)
             return false;
         bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
         bool ready = _state.Style switch

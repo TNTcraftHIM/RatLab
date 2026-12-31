@@ -65,7 +65,6 @@ chef.cloak	空手按技能，{1:0.#} 秒后隐身。再按技能或交互键，{
 chef.cloak-move	渐隐不减速。显形后加速 {0:0.#} 秒，峰值 {1}%。	No slowdown on fade-out. Once visible, gain a {0:0.#}s boost peaking at {1}%.
 chef.shepherd	开局至少 3 只鼠。抱清醒鼠按冲刺键策反，交互键放手。须另有笼外自由鼠。换人后前内鬼恢复原职业，旧报点作废。报点后 {0:0.#} 秒内按冲刺键传到最近可用报点旁，限一次。可带物，不能带鼠。	Requires at least 3 starting rats. Hold an awake rat with another free. Sprint recruits, Use releases. A new Mole gives the old one their role back and clears pings. Tap Sprint within {0:0.#}s to teleport once near the closest safe ping. Items only, no rats.
 chef.mole-food	内鬼照常挨饿。进食每补 {0}% 饱食度，报点冷却减 1 秒。换人继承冷却，死亡清零。	Moles get hungry. Each {0}% Fullness eaten cuts ping cooldown by 1s. Replacements inherit it. Death resets it.
-chef.hunter	空手追猎。靠近脚印按交互键，每次追猎限分析一只鼠。立即报点，此后每 {0:0.#} 秒一次，最多三次。笼外鼠饱食和冲刺加耗可设为 0，最多计 3 只笼鼠。	Hunt empty-handed. Press Use by a track to ping that rat now, then every {0:0.#}s (3 pings max). One rat per hunt. Extra hunger and sprint costs for free rats count up to 3 caged rats. Set 0 to disable.
 chef.gunslinger	空手召回枪，失败不冷却。持枪发激光，沾到自由鼠就决斗，分身不算，空枪也行。{0} 秒内有 {1} 发决斗弹。命中奖 2 发普通子弹，剩余冷却减半。落败掉枪并眩晕 {2} 秒，枪内子弹保留。	Recall empty-handed. No cooldown on failure. Fire a laser at a free rat to duel, even with an empty gun. Decoys don't count. Duel shots: {1} in {0}s. Hit for +2 bullets and half the remaining cooldown. If you lose, the gun drops with its ammo and you're stunned for {2}s.
 chef.carry	抱鼠时走路和蹲走起步更快。开局 3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数过渡。	Accelerate faster when carrying a rat, even when crouched. The bonus rises from zero at 3 rats to 15% at 6, 25% at 8 and 35% at 12.
 chef.breath	空手趴下 {0:0.#} 秒隐藏心跳。	Lie prone empty-handed for {0:0.#}s to hide your heartbeat.
@@ -135,11 +134,6 @@ skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
 skill.hunt-note	笼内有鼠，脚印延长，循迹加速多 15 个百分点。发动时满 2 只，冷却最多减 25%。满 {0} 只时脚步和心跳静音，厨师仍可见。	Caged rats extend tracks and add 15 percentage points to trail speed. Start with 2+ for up to 25% less cooldown. At {0}+, footsteps and heartbeat go silent. You stay visible.
-skill.hunt-time	追猎时长（秒）	Hunt duration (s)
-skill.hunt-speed	循迹加速（%）	Trail speed (%)
-skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)
-skill.hunt-interval	分析报点间隔（秒）	Ping interval (s)
-skill.hunt-marker	单次标记时长（秒）	Ping duration (s)
 skill.chef-note	基础冷却按开局鼠数计算，在 7、10、13 只的设定值之间均匀过渡。适用于循声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点。	Starting rat count sets base cooldowns for Echo, Warden, Hunter, Gunslinger duels, Exiler and Mole pings. Times change evenly between the settings for 7, 10 and 13 rats.
 skill.rebalance	应用本版平衡（14 项）	Apply balance (14 values)
 skill.rebalance-current	已采用本版平衡（14 项）	All 14 balance values are up to date.

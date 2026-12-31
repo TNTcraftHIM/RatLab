@@ -5,5 +5,4 @@ keep	使用主技能（{0}）或等倒计时结束，保留{1}	Use your skill ({
 timeout	时间到将选定{0}	You'll keep {0} when time runs out.
 style.cloak	隐身靠近，现身抓鼠	Sneak up, then reappear
 style.shepherd	策反内鬼，传送到报点附近	Recruit a Mole, jump to pings
-style.hunter	循迹追鼠，笼内有鼠时更快	Faster on tracks with rats caged
 style.gunslinger	持枪决斗赢普通子弹，空手召回枪	Recall the gun, duel for bullets

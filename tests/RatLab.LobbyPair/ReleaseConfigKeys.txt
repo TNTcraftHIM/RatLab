@@ -1,7 +1,6 @@
 ratlab.advanced	Chef	Breath
 ratlab.advanced	Chef	Cloak
 ratlab.advanced	Chef	Gunslinger
-ratlab.advanced	Chef	Hunter
 ratlab.advanced	Chef	QuickCarry
 ratlab.advanced	Chef	Shepherd
 ratlab.advanced	Match	CageCheck
@@ -50,11 +49,6 @@ ratlab.advanced	Skills	GlideDescentTenths
 ratlab.advanced	Skills	GlideSpeed
 ratlab.advanced	Skills	GlideSprint
 ratlab.advanced	Skills	GunRecallCd
-ratlab.advanced	Skills	HuntIntervalTenths
-ratlab.advanced	Skills	HuntMarkerTenths
-ratlab.advanced	Skills	HuntPressure
-ratlab.advanced	Skills	HuntSeconds
-ratlab.advanced	Skills	HuntSpeed
 ratlab.advanced	Skills	MoleBoost
 ratlab.advanced	Skills	MoleFood
 ratlab.advanced	Skills	MoleSwapTenths
@@ -94,6 +88,12 @@ ratlab.advanced	gambler	Enabled
 ratlab.advanced	gambler	cooldown
 ratlab.advanced	gambler	range
 ratlab.advanced	gambler	time
+ratlab.advanced	hunter	Enabled
+ratlab.advanced	hunter	interval
+ratlab.advanced	hunter	marker
+ratlab.advanced	hunter	pressure
+ratlab.advanced	hunter	speed
+ratlab.advanced	hunter	time
 ratlab.advanced	listen	Enabled
 ratlab.advanced	listen	cast
 ratlab.advanced	listen	extra-cd
