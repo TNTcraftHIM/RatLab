@@ -11,23 +11,17 @@ internal sealed class LobbyNote
     private BoxCollider _slotBox;
     private Material _ink;
     private TextMeshPro _prompt;
-    private InputController _bindingInput;
-    private string _binding, _bindingLanguage;
-    private bool _bindingController, _wasFocused;
-    private float _nextBuildAttempt, _nextBindingCheck;
+    private string _binding;
+    private float _nextBuildAttempt;
 
     public void Update(bool enabled)
     {
         if (!enabled && !_ink)
-        {
-            _wasFocused = false;
             return;
-        }
         var game = GameManager.instance;
         if (!game || game.CurrentGameState.Value != GameState.InLobby)
         {
             _nextBuildAttempt = 0f;
-            _wasFocused = false;
             if (_ink)
                 Clear();
             return;
@@ -36,7 +30,6 @@ internal sealed class LobbyNote
             Clear();
         if (!enabled)
         {
-            _wasFocused = false;
             if (_note && _note.gameObject.activeSelf)
                 _note.gameObject.SetActive(false);
             return;
@@ -65,28 +58,14 @@ internal sealed class LobbyNote
         if (_prompt.gameObject.activeSelf != focused)
             _prompt.gameObject.SetActive(focused);
         if (!focused)
-        {
-            _wasFocused = false;
             return;
-        }
-        bool controller = input.CurrentSchemeIsController;
-        string language = TextTable.Language;
-        bool languageChanged = _bindingLanguage != language;
-        if (!_wasFocused || _binding == null || !ReferenceEquals(_bindingInput, input) ||
-            _bindingController != controller || languageChanged ||
-            Time.unscaledTime >= _nextBindingCheck)
+
+        // 原版按动作名缓存键位，切换设备时清空。切语言时由面板重建便签。
+        string binding = input.GetActionDisplayString("Interact_Use");
+        if (_binding != binding)
         {
-            _wasFocused = true;
-            _bindingInput = input;
-            _bindingController = controller;
-            _bindingLanguage = language;
-            _nextBindingCheck = Time.unscaledTime + 0.5f;
-            string binding = input.GetActionDisplayString(InteractionKey.Use);
-            if (_binding != binding || languageChanged)
-            {
-                _binding = binding;
-                _prompt.text = Plugin.Copy.Format("note.open", binding);
-            }
+            _binding = binding;
+            _prompt.text = Plugin.Copy.Format("note.open", binding);
         }
         if (input.GetInteractionStartTriggered(InteractionKey.Use))
             Panel.OpenSettings();
@@ -181,9 +160,7 @@ internal sealed class LobbyNote
         _slotBox = null;
         _ink = null;
         _prompt = null;
-        _bindingInput = null;
-        _binding = _bindingLanguage = null;
-        _bindingController = _wasFocused = false;
-        _nextBuildAttempt = _nextBindingCheck = 0f;
+        _binding = null;
+        _nextBuildAttempt = 0f;
     }
 }

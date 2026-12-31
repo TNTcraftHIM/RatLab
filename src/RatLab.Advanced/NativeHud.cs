@@ -65,11 +65,18 @@ internal static partial class NativeHud
     private sealed class BindingRefresh : MonoBehaviour
     {
         private void OnEnable() => InputSystem.onActionChange += OnChange;
-        private void OnDisable() => InputSystem.onActionChange -= OnChange;
+        private void OnDisable()
+        {
+            InputSystem.onActionChange -= OnChange;
+            HudArt.ClearBindings();
+        }
 
         private void OnChange(object source, InputActionChange change)
         {
-            if (change == InputActionChange.BoundControlsChanged && InputController.instance)
+            if (change != InputActionChange.BoundControlsChanged)
+                return;
+            HudArt.ClearBindings();
+            if (InputController.instance)
                 InputController.instance.ClearBindingDisplayCache();
         }
     }
@@ -264,6 +271,7 @@ internal static partial class NativeHud
         _wispLabel = _watchingHint = null;
         _nextText = _until = 0;
         _pending = null;
+        HudArt.ClearBindings();
         if (InputController.instance)
             InputController.instance.ClearBindingDisplayCache();
         ActionPrompt(null, null);

@@ -1897,7 +1897,6 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     var dial = Local("PhoneDial", "Apply");
     var reset = Local("PhoneDial", "Reset");
     Calls(phone, dial.FullName, hasThis: false);
-    Calls(receive, reset.FullName, hasThis: false);
     var note = Calls(dial, Local("PhoneClue", "ShowNumber").FullName, hasThis: false)[0];
     Calls(reset, Local("PhoneClue", "ClearNumber").FullName, hasThis: false);
     const string wanted = "System.String PhoneInteractable::WantedNumber";
@@ -1918,8 +1917,6 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
             $"Recheck native phone input comparison against {number}.");
     var wires = Local("LocalView", "ApplyWires");
     Calls(receive, wires.FullName, hasThis: false);
-    Calls(receive, "System.Void RatLab.Advanced.WireShuffle::Reset()", hasThis: false);
-    Calls(receive, "System.Void RatLab.Advanced.SafeSum::Reset()", hasThis: false);
     Calls(receive, "System.Void RatLab.Advanced.SafeSum::Apply()", hasThis: false);
     Require(Calls(wires, guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_1 &&
         features.Fields.Single(f => f.Name == "Bottle").Constant is (byte)2 &&
@@ -2843,6 +2840,22 @@ static void CheckTuning(ModuleDefinition plugin)
     var receive = Method("LocalView", "Receive");
     var install = receive.Body.Instructions.Single(i => i.OpCode.Code == Code.Stsfld &&
         i.Operand is FieldReference { FullName: current } && i.Previous?.Operand is FieldReference { FullName: snapshot });
+    // Off 分支的每项清理独立执行。新局仍在安装本轮参数后直接清掉上次的牌面和决斗。
+    var run = Method("Cleanup", "Run");
+    Require(run.HasThis && run.FullName == "System.Void RatLab.Advanced.Cleanup::Run(System.Action)" &&
+        Calls(run, "System.Void System.Action::Invoke()")[0].Previous.OpCode.Code == Code.Ldarg_1,
+        "Cleanup.Run must invoke its supplied action once.");
+    foreach (var (type, name, onOpen) in new[]
+    {
+        ("LocalView", "ResetCards", true), ("DuelView", "Clear", true),
+        ("WireShuffle", "Reset", false), ("SafeSum", "Reset", false), ("PhoneDial", "Reset", false)
+    })
+    {
+        var cleanup = Method(type, name);
+        var direct = Calls(receive, cleanup.FullName, onOpen ? 1 : 0, hasThis: false);
+        Require(CleanupCall(receive, cleanup, run).Offset < install.Offset && direct.All(i => i.Offset > install.Offset),
+            $"Keep shutdown and new-round calls separate for {cleanup.FullName}.");
+    }
     foreach (string view in new[] { "DuelView", "Exile" })
         Require(install.Offset < Calls(receive, Method(view, "Receive").FullName, hasThis: false)[0].Offset,
             $"Apply the incoming settings before {view} reads the challenge.");
@@ -2850,6 +2863,29 @@ static void CheckTuning(ModuleDefinition plugin)
     Require(ammo.Previous?.Operand is FieldReference { FullName: "System.Byte RatLab.Advanced.Tuning::DuelShots" } &&
         ammo.Previous.Previous?.Operand is FieldReference { FullName: snapshot },
         "Validate first-frame ammo with that frame's limit before installing the host's settings.");
+}
+
+static Instruction CleanupCall(MethodDefinition receive, MethodDefinition cleanup, MethodDefinition run)
+{
+    var pointers = receive.Body.Instructions.Where(i => i.OpCode.Code == Code.Ldftn && i.Operand == cleanup).ToArray();
+    Require(cleanup.IsStatic && pointers.Length == 1 && pointers[0].Previous.OpCode.Code == Code.Ldnull &&
+        pointers[0].Next.OpCode.Code == Code.Newobj &&
+        pointers[0].Next.Operand is MethodReference { FullName: "System.Void System.Action::.ctor(System.Object,System.IntPtr)" },
+        $"Expected one static cleanup delegate for {cleanup.FullName}.");
+    var call = pointers[0].Next.Next;
+    // C# 10 直接传入新委托。新版编译器也可缓存它，命中时须从同一字段跳到同一处 Run。
+    if (call.OpCode.Code == Code.Dup && call.Next.OpCode.Code == Code.Stsfld)
+    {
+        var branch = pointers[0].Previous.Previous.Previous;
+        Require(branch.Previous.Previous.OpCode.Code == Code.Ldsfld && branch.Previous.Previous.Operand == call.Next.Operand &&
+            branch.Previous.OpCode.Code == Code.Dup && branch.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+            branch.Next.OpCode.Code == Code.Pop && branch.Operand == call.Next.Next,
+            $"The cached {cleanup.FullName} delegate must reach the same cleanup call.");
+        call = call.Next.Next;
+    }
+    Require(call.OpCode.Code is Code.Call or Code.Callvirt && call.Operand == run,
+        $"Pass {cleanup.FullName} directly to Cleanup.Run.");
+    return call;
 }
 
 static void CheckActionMessages(ModuleDefinition plugin)
@@ -2964,7 +3000,6 @@ static void CheckCardActions(ModuleDefinition plugin)
     var reset = Method("LocalView", "ResetCards");
     Call(reset, "GambleView", "Clear");
     Call(reset, "TarotHud", "Reset");
-    Calls(Method("LocalView", "Receive"), reset.FullName, 2, hasThis: false);
     var receive = Method("Tarot", "Receive");
     Require(Calls(receive, clock)[0].Offset < Call(receive, "TarotHud", "Show").Offset,
         "Reject expired Tarot results before showing a card.");
@@ -3883,7 +3918,6 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
 
     // 两种角色都由拥有端传送。鼠身还要更新外观，物品的原版对齐在传送之后。
     Call(Method("LocalView", "Receive"), "DuelView", "Receive");
-    Calls(Method("LocalView", "Receive"), Method("DuelView", "Clear").FullName, 2, hasThis: false);
     Call(Method("LocalView", "Draw"), "DuelView", "Tick");
     Call(Method("DuelView", "Tick"), "DuelView", "Clear");
     var receive = Method("DuelView", "Receive");

@@ -100,6 +100,8 @@ public partial class SessionTests : IDisposable
 
     public void Dispose()
     {
+        LocalView.OnOff = null;
+        Plugin.ExitFailure = null;
         Jobs.ScoutRoute = null;
         NetworkManager.Singleton = null;
         Session.Poll();
@@ -463,15 +465,9 @@ public partial class SessionTests : IDisposable
     {
         uint first = StartHostRound();
         var failure = new InvalidOperationException("view reset");
-        LocalView.OffFailure = failure;
-        try
-        {
-            Assert.Same(failure, Assert.Throws<InvalidOperationException>(Session.EndHostMatch));
-        }
-        finally
-        {
-            LocalView.OffFailure = null;
-        }
+        LocalView.OnOff = () => throw failure;
+        Assert.Same(failure, Assert.Throws<InvalidOperationException>(Session.EndHostMatch));
+        LocalView.OnOff = null;
 
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
@@ -483,6 +479,58 @@ public partial class SessionTests : IDisposable
         Assert.NotEqual(first, StartHostRound());
         Session.EndHostMatch();
         Assert.Equal(2, Plugin.Exits);
+    }
+
+    [Fact]
+    public void EndMatchKeepsBothFailuresInOrderWithoutRepeatingCleanup()
+    {
+        StartHostRound();
+        var view = new InvalidOperationException("view reset");
+        var host = new InvalidOperationException("host exit");
+        LocalView.OnOff = () => throw view;
+        Plugin.ExitFailure = host;
+
+        var errors = Assert.Throws<AggregateException>(Session.EndHostMatch);
+        Assert.Collection(errors.InnerExceptions, e => Assert.Same(view, e), e => Assert.Same(host, e));
+        Session.EndHostMatch();
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
+        Assert.Equal(Phase.Off, Assert.Single(LocalView.Received).Phase);
+        Assert.Equal(1, Plugin.Exits);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReopeningDuringOffProtectsTheNewHostRound(bool failAfterOpen)
+    {
+        uint first = StartHostRound(), next = 0;
+        var failure = new InvalidOperationException("old view after restart");
+        LocalView.OnOff = () =>
+        {
+            LocalView.OnOff = null;
+            Assert.Equal(0u, Session.Epoch);
+            next = StartHostRound();
+            if (failAfterOpen)
+                throw failure;
+        };
+        if (failAfterOpen)
+            Assert.Same(failure, Assert.Throws<InvalidOperationException>(Session.EndHostMatch));
+        else
+            Session.EndHostMatch();
+
+        Assert.NotEqual(first, next);
+        Assert.Equal(next, Session.Epoch);
+        Assert.True(Session.Roles);
+        Assert.Equal(0, Plugin.Exits);
+        Assert.Equal(1, GameManager.instance.CurrentGameState.Subscribers);
+        Bus.Inject(7, Command(first, 0));
+        Assert.Empty(Plugin.ActionRequests);
+        Bus.Inject(7, Command(next, 0));
+        Assert.Equal(7ul, Assert.Single(Plugin.ActionRequests));
+        Session.EndHostMatch();
+        Assert.Equal(1, Plugin.Exits);
+        Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
     }
 
     [Fact]

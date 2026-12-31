@@ -45,9 +45,8 @@ internal static class LocalView
 
     internal static bool ApplyPhone() => Plugin.TaskEnabled(TaskFeatures.Phone) && PhoneDial.Apply(Session.Epoch);
 
-    private static void ResetEffects(in Frame frame)
+    private static void ResetInteractions()
     {
-        HuntSound.Reset(frame);
 #if !RATLAB_PRACTICE
         SelfCare.Reset();
         CaughtTrap.Clear();
@@ -58,9 +57,6 @@ internal static class LocalView
 
     public static void Receive(Frame frame)
     {
-        if (frame.Phase != Phase.Tasks)
-            Shepherd.Receive(frame);
-        ServiceTask.Receive(frame.Phase == Phase.Off ? 0 : frame.TaskProgress);
         if (frame.Phase == Phase.Off)
         {
             // 先撤销本轮标量状态，再按独立子系统释放场景对象、材质和输入订阅。
@@ -73,72 +69,31 @@ internal static class LocalView
             InteractionTimer.Reset();
             ChefChoice.Dismiss();
 
-            System.Collections.Generic.List<System.Exception> errors = null;
-            void Record(System.Exception error) => (errors ??= new()).Add(error);
-            void Run(System.Action cleanup)
-            {
-                try
-                {
-                    cleanup();
-                }
-                catch (System.Exception error) when (error is not System.OutOfMemoryException)
-                {
-                    Record(error);
-                }
-            }
-
-            Run(() => ResetEffects(default));
-            try
-            {
-                ResetCards();
-            }
-            catch (System.Exception error) when (error is not System.OutOfMemoryException)
-            {
-                Record(error);
-            }
-            try
-            {
-                DuelView.Clear();
-            }
-            catch (System.Exception error) when (error is not System.OutOfMemoryException)
-            {
-                Record(error);
-            }
-            Run(Exile.Clear);
-            Run(ResetCloak);
-            Run(WispVisual.Reset);
-            Run(() => Puppet.Release());
-            Run(() =>
-            {
-                PuppetLook.Reset();
-                PropLook.Reset();
-            });
-            Run(NativeHud.Reset);
-            Run(FieldEffects.Clear);
-            try
-            {
-                WireShuffle.Reset();
-                SafeSum.Reset();
-            }
-            catch (System.Exception error) when (error is not System.OutOfMemoryException)
-            {
-                Record(error);
-            }
-            try
-            {
-                PhoneDial.Reset();
-            }
-            catch (System.Exception error) when (error is not System.OutOfMemoryException)
-            {
-                Record(error);
-            }
-            Run(() => Restaurant.Apply(0));
-            if (errors == null)
-                return;
-            if (errors.Count == 1)
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(errors[0]).Throw();
-            throw new System.AggregateException(errors);
+            var cleanup = new Cleanup(() => _epoch == 0);
+            cleanup.Run(() => Shepherd.Receive(default));
+            cleanup.Run(() => ServiceTask.Receive(0));
+            cleanup.Run(() => HuntSound.Reset(default));
+            cleanup.Run(ResetInteractions);
+            cleanup.Run(ResetCards);
+            cleanup.Run(DuelView.Clear);
+            cleanup.Run(Exile.Clear);
+            cleanup.Run(ResetCloak);
+            cleanup.Run(WispVisual.Reset);
+            cleanup.Run(() => Puppet.Release());
+            cleanup.Run(PuppetLook.Reset);
+            cleanup.Run(PropLook.Reset);
+            cleanup.Run(NativeHud.Reset);
+            cleanup.Run(FieldEffects.Clear);
+            cleanup.Run(WireShuffle.Reset);
+            cleanup.Run(SafeSum.Reset);
+            cleanup.Run(PhoneDial.Reset);
+            cleanup.Run(() => Restaurant.Apply(0));
+            cleanup.Finish();
+            return;
         }
+        if (frame.Phase == Phase.Match)
+            Shepherd.Receive(frame);
+        ServiceTask.Receive(frame.TaskProgress);
         Tuning.Current = frame.Tuning;
         // 房主按开局抽签摆位。施工期间广播的是已摆好的部分，不能用回显撤掉待搬炉位。
         // 客机首帧可能早于场景机关。后续帧仍按房主锁定的局号补齐。
@@ -154,7 +109,8 @@ internal static class LocalView
         bool newRound = _epoch != epoch;
         if (newRound)
         {
-            ResetEffects(frame);
+            HuntSound.Reset(frame);
+            ResetInteractions();
             // 本机房主的私信可能先于首份个人帧。只在仍有上一局状态时清理。
             if (_epoch != 0)
                 ResetCards();

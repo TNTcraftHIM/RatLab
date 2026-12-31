@@ -31,7 +31,15 @@ internal static class NativeHud
     internal static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     private static (uint Epoch, int Multiplier) _announcedCage;
     internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
-    public static void Reset() => Hide();
+    public static void Reset()
+    {
+        Hide();
+        if (UiProbe.HudResetFailure is { } error)
+        {
+            UiProbe.HudResetFailure = null;
+            throw error;
+        }
+    }
     public static void Hide()
     {
         UiProbe.Hud = null;

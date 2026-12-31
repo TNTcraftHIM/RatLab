@@ -21,10 +21,7 @@ internal static class HudArt
     public static readonly Vector2 CheckPrompt = new(.5f, .7f);
     private const float DefaultOutlineWidth = .24f;
     private static readonly Dictionary<(TMP_FontAsset Font, Material Base, int Width), Material> OutlinedMaterials = new();
-    private static readonly Dictionary<(string Action, bool PathOnly, bool Controller, int Device), string> BindingCache = new();
-    private static InputActionAsset _bindingActions;
-    private static int _bindingVersion, _cachedBindingVersion;
-    private static bool _bindingSubscribed;
+    private static readonly Dictionary<string, (string Path, int Device, string Label)> BindingCache = new();
 
     internal static float FitWidthScale(Rect area, float baseWidth, float margin = 24f)
     {
@@ -167,14 +164,6 @@ internal static class HudArt
             if (material)
                 Object.Destroy(material);
         OutlinedMaterials.Clear();
-        if (_bindingSubscribed)
-        {
-            InputSystem.onActionChange -= OnBindingChange;
-            _bindingSubscribed = false;
-        }
-        BindingCache.Clear();
-        _bindingActions = null;
-        _cachedBindingVersion = _bindingVersion;
     }
 
     internal static void ApplyFont(TextMeshProUGUI label, TextMeshProUGUI source, bool outlined)
@@ -198,60 +187,36 @@ internal static class HudArt
             label.text = text;
     }
 
-    private static void OnBindingChange(object source, InputActionChange change)
-    {
-        if (change == InputActionChange.BoundControlsChanged)
-            _bindingVersion++;
-    }
+    internal static void ClearBindings() => BindingCache.Clear();
 
-    // 右下角的原生行可同时显示两种设备。教程和小键帽只用当前输入方案。
+    // 右下角原生行可同时显示两种设备。小键帽按当前设备取词，每个动作只保留最近一次显示值。
     internal static string Binding(string action, bool pathOnly = false)
     {
         var input = InputController.instance;
         if (!input || !input.PlayerInput || !input.PlayerInput.actions || string.IsNullOrEmpty(action))
             return NativeHud.Unbound;
-        var actions = input.PlayerInput.actions;
-        if (!_bindingSubscribed)
-        {
-            InputSystem.onActionChange += OnBindingChange;
-            _bindingSubscribed = true;
-        }
-        if (!ReferenceEquals(_bindingActions, actions) || _cachedBindingVersion != _bindingVersion || BindingCache.Count >= 64)
-        {
-            BindingCache.Clear();
-            _bindingActions = actions;
-            _cachedBindingVersion = _bindingVersion;
-        }
-        bool controller = input.CurrentSchemeIsController;
-        int device = controller && Gamepad.current != null ? Gamepad.current.deviceId : 0;
-        var cacheKey = (action, pathOnly, controller, device);
-        if (BindingCache.TryGetValue(cacheKey, out string cached))
-            return cached ?? NativeHud.Unbound;
-
-        var key = actions[action];
+        var key = input.PlayerInput.actions[action];
         var bindings = key.bindings;
-        string resolved = null;
-        for (int index = 0; index < bindings.Count; index++)
+        bool controller = input.CurrentSchemeIsController;
+        for (int i = 0; i < bindings.Count; i++)
         {
-            string path = bindings[index].effectivePath;
-            if (string.IsNullOrEmpty(path) || bindings[index].isComposite || bindings[index].isPartOfComposite)
-                continue;
-            if (path.StartsWith("<Gamepad>", StringComparison.OrdinalIgnoreCase) != controller)
+            var binding = bindings[i];
+            string path = binding.effectivePath;
+            if (string.IsNullOrEmpty(path) || binding.isComposite || binding.isPartOfComposite ||
+                path.StartsWith("<Gamepad>", StringComparison.OrdinalIgnoreCase) != controller)
                 continue;
             if (pathOnly)
-            {
-                resolved = path;
-                break;
-            }
-            string display = key.GetBindingDisplayString(index);
-            if (!string.IsNullOrWhiteSpace(display))
-            {
-                resolved = display;
-                break;
-            }
+                return path;
+            int device = controller && Gamepad.current != null ? Gamepad.current.deviceId : 0;
+            if (BindingCache.TryGetValue(action, out var cached) && cached.Path == path && cached.Device == device)
+                return cached.Label;
+            string display = key.GetBindingDisplayString(i);
+            if (string.IsNullOrWhiteSpace(display))
+                continue;
+            BindingCache[action] = (path, device, display);
+            return display;
         }
-        BindingCache[cacheKey] = resolved;
-        return resolved ?? NativeHud.Unbound;
+        return NativeHud.Unbound;
     }
 
     // 按短清单最后一行的实际字底排版。原版给文字留了固定高度和一个空行。

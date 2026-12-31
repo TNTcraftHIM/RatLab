@@ -47,23 +47,9 @@ internal static partial class Jobs
 
     public static void End()
     {
+        // 放物和销毁幽灵会触发原版回调。若已重开，不能继续清理下一局。
         int round = Round.Id;
-        List<System.Exception> errors = null;
-        void Run(System.Action cleanup)
-        {
-            // 放物、退碗和销毁幽灵可能同步开新局，旧局的后续操作不能清掉新局。
-            if (round != Round.Id || _assigned != null)
-                return;
-            try
-            {
-                cleanup();
-            }
-            catch (System.Exception error) when (error is not System.OutOfMemoryException)
-            {
-                (errors ??= new List<System.Exception>()).Add(error);
-            }
-        }
-
+        var cleanup = new Cleanup(() => round == Round.Id && _assigned == null);
         _assigned = null;
         _deck = null;
         _wildcard = 0;
@@ -73,7 +59,7 @@ internal static partial class Jobs
         _spiritReturn = null;
         Energy.Clear();
         foreach (var grip in Grips.Values)
-            Run(grip.Unsubscribe);
+            cleanup.Run(grip.Unsubscribe);
         Grips.Clear();
         FirstLife.Reset();
         Stealth.Reset();
@@ -84,16 +70,12 @@ internal static partial class Jobs
         Tug.Reset();
 
         // 清完本地记录后逐项归还场景对象。某项失败仍要让其他模块完成回收。
-        Run(() => Projection.End(false));
-        Run(ChefSkills.End);
-        Run(ServiceTask.Reset);
-        Run(() => Puppet.Release());
-        Run(TrapSnare.Reset);
-        if (errors == null)
-            return;
-        if (errors.Count == 1)
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(errors[0]).Throw();
-        throw new System.AggregateException(errors);
+        cleanup.Run(() => Projection.End(false));
+        cleanup.Run(ChefSkills.End);
+        cleanup.Run(ServiceTask.Reset);
+        cleanup.Run(() => Puppet.Release());
+        cleanup.Run(TrapSnare.Reset);
+        cleanup.Finish();
     }
 
     private static void PrepareEnergy(ulong id, Job job)
