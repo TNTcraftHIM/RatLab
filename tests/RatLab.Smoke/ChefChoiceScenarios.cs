@@ -155,7 +155,10 @@ internal static partial class Scenarios
 
         Pool(ChefStyle.Cloak, ChefStyle.Gambler);
         UnityEngine.Random.PickLast = true;
-        try { Begin(3, 3); }
+        try
+        {
+            Begin(3, 3);
+        }
         finally { UnityEngine.Random.PickLast = false; }
         Request(3, 4);
         foreach (var rat in Game.RatControllers)

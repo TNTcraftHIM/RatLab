@@ -189,9 +189,13 @@ internal static partial class RoomChecks
                 }
                 else
                 {
-                    // 只重摆出笼起点，第二次仍要重新抓持和送笼。
+                    // 先走一次真实的开笼离开状态。关门时瞬移到笼外不会算逃出，
+                    // 也不应把第二次关押误测成新的倍率。
+                    Exercises.Door.IsOpenVar.Value = true;
                     original.TeleportTo(start, Quaternion.identity);
                     Physics.SyncTransforms();
+                    yield return Delay(.25f);
+                    Exercises.Door.CloseCageServerRpc();
                     yield return Delay(.35f);
                 }
                 Check($"{path} leaving suppresses the multiplier", !original.IsInCage() && Jobs.State(original).CageMultiplier == 0);
