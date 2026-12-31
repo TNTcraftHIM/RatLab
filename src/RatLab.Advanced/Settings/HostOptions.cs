@@ -85,8 +85,8 @@ internal sealed class HostOptions
         _relight = new Option(config, "Match", "GoalRelight", "pool.relight", false);
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check");
-        _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
-        _fastPoison = new Option(config, "Match", "FastPoison", "host.fast-poison", false);
+        _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm");
+        _fastPoison = new Option(config, "Match", "FastPoison", "host.fast-poison");
         _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage");
         _cageHunger = new Option(config, "Match", "CageHunger", "host.cage-hunger");
         _breath = new Option(config, "Chef", "Breath", "host.breath");
