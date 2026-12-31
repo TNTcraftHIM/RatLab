@@ -30,7 +30,7 @@
 
 | 改了什么 | 同时核对 |
 | --- | --- |
-| 技能效果或时长 | [技能时序](docs/ability-timing.md)、[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[职业速查](guide/role_cards.py)、[游戏手册](docs/design.md) |
+| 技能效果或时长 | [技能时序](docs/ability-timing.md)、[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[职业速查](guide/role_cards.py)、[玩家手册](docs/localization.md#github-上的玩家手册)、[游戏手册](docs/design.md) |
 | Harmony 补丁 | [接入清单](docs/hooks.md)和本机契约检查 |
 | 联机消息布局 | [协议](docs/protocol.md)和频道代号，确认旧消息会被拒绝 |
 | 菜单名、提示、词表 | [文案写法](docs/game-copy.md)和[双语词表](docs/localization.md) |

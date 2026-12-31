@@ -40,6 +40,15 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 - **内测整包**共 31 项。`RatLab-Docs/` 只放 BepInEx 原厂变更记录、项目许可、第三方声明和附带源码。可单独提供[中文说明书](install.txt)、[英文上手指南](install.en.md)、[地图指南](../extensions/RatLab.Rooms/安装说明.txt)、中文[图鉴](../guide/template.html)和中英[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)。升级后请单独归档残留旧资料，按本版文件核对。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。
 - **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页已列入[完整包清单](../eng/package.py)，也能单独生成。
 
+### GitHub 上的玩家手册
+
+首页的职业表、[职业手册](guide/roles.zh-CN.md)和[地图手册](guide/maps.zh-CN.md)里，标着 `<!-- 名字:start` 的部分由[生成器](../guide/handbook.py)从词表和源码默认值填写，两种语言一起出。标记外的文字直接改页面。
+
+- 职业名、开场提示和地图说明改[正式词表](../src/RatLab.Advanced/Text)和[地图词表](../extensions/RatLab.Rooms/Text/rooms.tsv)。
+- 一句话介绍、被抓后和怎么对付改[手册词表](../guide/Text/handbook.tsv)。职业名、按键和数值写成 `{job.scout}`、`{both.Taunt}`、`{FighterCd}`，不要手打。
+- 改完运行 `python -B guide/handbook.py`，把页面一起提交。忘了重新生成，[测试](../guide/test_handbook.py)会失败。
+- 自制地图的平面图由[编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)画。改了样例或画法，运行 `node extensions/RatLab.Rooms/Editor/draw-plans.cjs`。
+
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
 
 ## 职业用语与显示位置

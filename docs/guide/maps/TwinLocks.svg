@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -42 658 460" font-family="system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">
+<title>Twin Locks</title>
+<rect x="-40" y="-42" width="658" height="460" rx="22" fill="#fff9ec"/>
+<defs><symbol id="bellIcon" viewBox="0 0 24 24"><path d="M3 16C3 7 7 6 12 6s9 3 9 10H3ZM12 6V3M10 3h4M2 20h20M7 12l1-1"/></symbol><symbol id="nestIcon" viewBox="0 0 24 24"><path d="M3 20v-8a9 9 0 0 1 18 0v8h-5v-5a4 4 0 0 0-8 0v5Z"/></symbol><symbol id="cageIcon" viewBox="0 0 24 24"><path d="M3 6h18v15H3ZM9 6V3h6v3M8 6v15m8-15v15M3 17h18"/></symbol><symbol id="sinkIcon" viewBox="0 0 24 24"><path d="M3 13h18v3q0 5-5 5H8q-5 0-5-5ZM6 13V7a3 3 0 0 1 6 0v1M17 13V9m-2 0h4"/></symbol></defs>
+<defs><pattern id="stripes" patternUnits="userSpaceOnUse" width="12" height="12">
+<path d="M-2 2L2-2M0 12L12 0M10 14L14 10" stroke="#b3371c" stroke-width="3" opacity=".46"/>
+</pattern></defs>
+<g fill="#4a616b" font-family="Consolas,monospace" font-size="18"><text x="50" y="-17">A</text><text x="-19" y="50">1</text><g transform="translate(50 50)">
+<rect x="-50" y="-50" width="100" height="100" fill="#b9e1d0" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><text x="150" y="-17">B</text><g transform="translate(150 50)">
+<rect x="-50" y="-50" width="100" height="100" fill="#b9e1d0" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><text x="250" y="-17">C</text><g transform="translate(250 50)">
+<rect x="-50" y="-50" width="100" height="100" fill="#ffd2b4" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><text x="350" y="-17">D</text><g transform="translate(350 50)">
+<rect x="-50" y="-50" width="100" height="100" fill="#cdddf7" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><text x="450" y="-17">E</text><g transform="translate(450 50)">
+<rect x="-50" y="-50" width="100" height="100" fill="#cdddf7" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><text x="550" y="-17">F</text><g transform="translate(550 50)">
+<rect x="-50" y="-50" width="100" height="100" fill="#cdddf7" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><text x="-19" y="150">2</text><g transform="translate(50 150)">
+<rect x="-50" y="-50" width="100" height="100" fill="#b9e1d0" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(150 150)">
+<rect x="-50" y="-50" width="100" height="100" fill="#ffd2b4" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(250 150)">
+<rect x="-50" y="-50" width="100" height="100" fill="#ffd2b4" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(350 150)">
+<rect x="-50" y="-50" width="100" height="100" fill="#f7e4a5" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(450 150)">
+<rect x="-50" y="-50" width="100" height="100" fill="#f7e4a5" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(550 150)">
+<rect x="-50" y="-50" width="100" height="100" fill="#d9d4f2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><text x="-19" y="250">3</text><g transform="translate(50 250)">
+<rect x="-50" y="-50" width="100" height="100" fill="#acdfe5" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(150 250)">
+<rect x="-50" y="-50" width="100" height="100" fill="#f5cbd2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(250 250)">
+<rect x="-50" y="-50" width="100" height="100" fill="#f5cbd2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(350 250)">
+<rect x="-50" y="-50" width="100" height="100" fill="#f5cbd2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(450 250)">
+<rect x="-50" y="-50" width="100" height="100" fill="#f7e4a5" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(550 250)">
+<rect x="-50" y="-50" width="100" height="100" fill="#d9d4f2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><text x="-19" y="350">4</text><g transform="translate(50 350)">
+<rect x="-50" y="-50" width="100" height="100" fill="#acdfe5" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(150 350)">
+<rect x="-50" y="-50" width="100" height="100" fill="#acdfe5" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(250 350)">
+<rect x="-50" y="-50" width="100" height="100" fill="#d6e8b2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(350 350)">
+<rect x="-50" y="-50" width="100" height="100" fill="#d6e8b2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(450 350)">
+<rect x="-50" y="-50" width="100" height="100" fill="#d6e8b2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g><g transform="translate(550 350)">
+<rect x="-50" y="-50" width="100" height="100" fill="#d9d4f2" stroke="#0e2a33" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+</g></g>
+<g transform="translate(200 50) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(150 100) rotate(90)">
+<path d="M0 -50V-0M0 50V0" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+</g><g transform="translate(300 50) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(350 100) rotate(90)">
+<path d="M0 -50V-0M0 50V0" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+</g><g transform="translate(450 100) rotate(90)">
+<path d="M0 -50V-10M0 50V10" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<circle r="11" stroke="#0b6358" stroke-width="4" fill="#ffffff"/>
+</g><g transform="translate(550 100) rotate(90)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(100 150) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(50 200) rotate(90)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(150 200) rotate(90)">
+<path d="M0 -50V-0M0 50V0" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+</g><g transform="translate(300 150) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(250 200) rotate(90)">
+<path d="M0 -50V-10M0 50V10" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<circle r="11" stroke="#0b6358" stroke-width="4" fill="#ffffff"/>
+</g><g transform="translate(350 200) rotate(90)">
+<path d="M0 -50V-0M0 50V0" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+</g><g transform="translate(500 150) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(100 250) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(150 300) rotate(90)">
+<path d="M0 -50V-0M0 50V0" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+</g><g transform="translate(250 300) rotate(90)">
+<path d="M0 -50V-0M0 50V0" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+</g><g transform="translate(400 250) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(350 300) rotate(90)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(500 250) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(450 300) rotate(90)">
+<path d="M0 -50V-10M0 50V10" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<circle r="11" stroke="#0b6358" stroke-width="4" fill="#ffffff"/>
+</g><g transform="translate(200 350) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><g transform="translate(500 350) rotate(0)">
+<path d="M0 -50V-19M0 50V19" stroke="#0e2a33" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5.5" y="-19" width="11" height="38" fill="#fbb04c"/>
+<path d="M-6 -19h12M-6 19h12" stroke="#0e2a33" stroke-width="4" stroke-linecap="round"/>
+</g><rect width="600" height="400" rx="4" fill="none" stroke="#0e2a33" stroke-width="8"/>
+<g transform="translate(50 50)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">A</text>
+</g><g transform="translate(150 50)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">A</text>
+</g><g transform="translate(250 50)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">B</text>
+</g><g transform="translate(350 50)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">C</text>
+</g><g transform="translate(450 50)">
+<text x="-30" y="-30" font-size="17" fill="#0e2a33">C</text>
+<g transform="translate(0 -8)">
+<circle r="21.5" fill="#fbb04c" stroke="#0e2a33" stroke-width="2.8"/>
+<use href="#bellIcon" x="-14" y="-14" width="28" height="28" fill="none"
+stroke="#0e2a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="0" y="36" fill="#0e2a33" font-size="17">Bell</text>
+</g>
+</g><g transform="translate(550 50)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">C</text>
+</g><g transform="translate(50 150)">
+<text x="-30" y="-30" font-size="17" fill="#0e2a33">A</text>
+<g transform="translate(0 -8)">
+<circle r="21.5" fill="#0e2a33" stroke="#0e2a33" stroke-width="2.8"/>
+<use href="#nestIcon" x="-14" y="-14" width="28" height="28" fill="none"
+stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="0" y="36" fill="#0e2a33" font-size="17">Nest</text>
+</g>
+</g><g transform="translate(150 150)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">B</text>
+</g><g transform="translate(250 150)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">B</text>
+</g><g transform="translate(350 150)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">D</text>
+</g><g transform="translate(450 150)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">D</text>
+</g><g transform="translate(550 150)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">E</text>
+</g><g transform="translate(50 250)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">F</text>
+</g><g transform="translate(150 250)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">G</text>
+</g><g transform="translate(250 250)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">G</text>
+</g><g transform="translate(350 250)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">G</text>
+</g><g transform="translate(450 250)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">D</text>
+</g><g transform="translate(550 250)">
+<text x="-30" y="-30" font-size="17" fill="#0e2a33">E</text>
+<g transform="translate(0 -8)">
+<circle r="21.5" fill="#ffffff" stroke="#0e2a33" stroke-width="2.8"/>
+<use href="#cageIcon" x="-14" y="-14" width="28" height="28" fill="none"
+stroke="#0e2a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="0" y="36" fill="#0e2a33" font-size="17">Cage</text>
+</g>
+</g><g transform="translate(50 350)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">F</text>
+</g><g transform="translate(150 350)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">F</text>
+</g><g transform="translate(250 350)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">H</text>
+</g><g transform="translate(350 350)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">H</text>
+</g><g transform="translate(450 350)">
+<text x="-30" y="-30" font-size="17" fill="#0e2a33">H</text>
+<g transform="translate(0 -8)">
+<circle r="21.5" fill="#63e3cf" stroke="#0e2a33" stroke-width="2.8"/>
+<use href="#sinkIcon" x="-14" y="-14" width="28" height="28" fill="none"
+stroke="#0e2a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="0" y="36" fill="#0e2a33" font-size="17">Sink</text>
+</g>
+</g><g transform="translate(550 350)">
+<text x="0" y="0" font-size="25" fill="#0e2a33">E</text>
+</g>
+</svg>

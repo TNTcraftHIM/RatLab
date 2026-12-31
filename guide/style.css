@@ -54,7 +54,8 @@ article details div { overflow-wrap: anywhere; }
 .options { gap: 8px; margin-bottom: 18px; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .idea, .config, .preview { padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
-.idea h2 { margin: 10px 0 6px; }
+.idea h2 { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; }
+.role-icon { flex: none; width: 40px; height: 40px; }
 .idea details p { margin-top: 8px; }
 .idea button { margin-top: 10px; min-height: 28px; color: var(--teal); font-size: 15px; font-weight: 700; text-align: left; }
 #ideas > h2 { margin: 36px 0 12px; }
@@ -123,6 +124,7 @@ article details div { overflow-wrap: anywhere; }
 .roster thead th { font-size: 14px; white-space: nowrap; }
 #jobs tr > * { border-top: 1px solid var(--line); }
 #jobs th { font-size: 17px; }
+#jobs .role-icon { width: 32px; height: 32px; margin-right: 8px; vertical-align: middle; }
 #jobs :is(th, td:first-of-type, .range, .example) { white-space: nowrap; }
 .roster :is(th:nth-child(3), th:nth-child(4), .range, .example) { text-align: center; font-variant-numeric: tabular-nums; }
 .roster .example { font-weight: 700; }

@@ -525,6 +525,7 @@ $cards = "${trio}-cards"
 
 - 只运行测试时可用 `dotnet test tests/RatLab.Tests -c Release`。
 - 更新图鉴数据后用 `python guide/build.py`，检查 `.artifacts/guide` 里的文件可在离线浏览器中使用。
+- 改了职业名、地图名、默认键或默认数值后，运行 `python -B guide/handbook.py` 更新首页和[玩家手册](guide/README.zh-CN.md)，见[改法](localization.md#github-上的玩家手册)。它们只放在 GitHub 上，不进安装包。
 - 调整职业、默认键或开场介绍后，另打开同目录的 `RatLab-Roles.html`，检查中英文、键鼠和手柄下的操作条件。图鉴、职业速查和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)均可单独复制，均不写入 v56 整包。平衡工作台和路线对比页留在仓库。颜色、字体和字标统一由[品牌样式](../guide/brand.css)提供，改动后同步地图编辑器里的同一段并运行 `python -B guide/test_brand.py`。
 - 升级加载器时核对官方发布资产、哈希、依赖、目标运行时和启动日志。对照新包的 `.doorstop_version`、源码根目录、提交和许可，更新 `Directory.Build.props` 的加载器版本和摘要及[第三方来源记录](../notices/sources.json)与上游许可原文，再从空依赖目录重建。来源摘要变化要复核原因，勿直接重填哈希。
 - 每次修改 GitHub Actions 固定版本时，核对提交确实属于官方仓库，并在 PR 记录升级依据。CI 不需要游戏副本、Steam 账号或额外凭据。

@@ -139,13 +139,14 @@ function recipes(mode) {
     .map((idea) => {
       const tag = ideaGroup(idea);
       if (mode !== modes[0] && mode !== tag) return "";
-      const { name, title = name, query: term, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool } = idea;
+      const { name, title = name, query: term, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool, icon = "" } = idea;
       const category = job ? job.group + " · " + job.position : chefAlly ? "策反身份" :
         chefStyle ? "厨师流派" : chefTool ? chefTool + "工具" : "";
       return (
         '<div class="idea"><span class="tag">' +
         esc(category ? tag + " · " + category : tag) +
         "</span><h2>" +
+        icon +
         esc(title) +
         "</h2><p>" +
         esc(play) +
@@ -393,10 +394,10 @@ function simulate() {
     '<span data-duty="' + esc(duty) + '">' + esc(duty) + " " + roster.filter((r) => r.job.group === duty).length + "</span>"
   ).join("") + '<span class="plain-rat">普通鼠 ' + ordinary + '</span>';
   $("jobs").innerHTML = teams.flatMap((team) => team.map((item) => {
-    const { name, job } = item;
+    const { name, job, icon } = item;
     const count = roster.filter((r) => r === item).length;
     return (
-      '<tr><th scope="row">' + esc(name) + '</th><td><span data-duty="' + esc(job.group) + '">' +
+      '<tr><th scope="row">' + icon + esc(name) + '</th><td><span data-duty="' + esc(job.group) + '">' +
       esc(job.group) + "</span> " + esc(job.position) + "</td>" +
       '<td class="range">' + jobRange(item, rats, roster.length, allJobs, enabled) + '</td><td class="example">' + count + "</td>" +
       '<td class="action">' + esc(job.action) + '</td><td class="effect">' + esc(job.effect) + "</td></tr>"
