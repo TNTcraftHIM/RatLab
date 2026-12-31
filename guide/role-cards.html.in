@@ -3,120 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#164e42">
-<title>Rat Lab v__VERSION__ · 职业速查 / Role cards</title>
+<title>Rat Lab · 职业速查 / Role cards</title>
 <style>
-*{box-sizing:border-box}
-:root{--ink:#173d34;--rat:#155747;--chef:#994227;--quiet:#465f55;--rule:#c5cec0;--paper:#fffcf2}
-body{margin:0;color:var(--ink);background-color:#dbe6db;
-background-image:linear-gradient(90deg,#fff3 50%,transparent 50%),linear-gradient(#fff3 50%,transparent 50%);
-background-size:44px 44px;font:1rem/1.5 system-ui,"Microsoft YaHei",sans-serif}
-main{max-width:910px;margin:clamp(14px,6vh,70px) auto 32px;background:var(--paper);border:1px solid #b7c8b7;
-box-shadow:0 10px 32px #28433119,0 3px 0 #fffdf1,0 4px 0 #b6c8b7;position:relative}
-main:before{content:"";display:block;height:7px;background:repeating-linear-gradient(90deg,var(--rat) 0 13px,transparent 13px 26px)}
-header,.tools,.switch,.brand,h2{display:flex;align-items:center}
-header,.tools,h2{justify-content:space-between;gap:8px}
-header,.tools,section,footer{padding-inline:clamp(14px,3.6vw,36px)}
-header{padding-block:22px 15px}
-svg{width:65px;margin-right:14px}
-.brand{line-height:1.18}
-.brand b{font:700 .75rem/1.35 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:var(--quiet)}
-h1,h2,p,dl,dd{margin:0}
-h1{font-size:clamp(1.32rem,4vw,1.85rem);letter-spacing:.015em;margin-top:3px}
-.tools{padding-block:4px 14px;flex-wrap:wrap}
-.switch{border-radius:9px;padding:3px;background:#e7eadf}
-label{display:grid;place-items:center;padding-inline:13px;min-height:38px;border-radius:6px;
-font-weight:650;font-size:.91rem;cursor:pointer;touch-action:manipulation;user-select:none;line-height:1.22}
+__BRAND__
+label{cursor:pointer;touch-action:manipulation;user-select:none}
 input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;margin:0}
 #zh:checked~* .en,#en:checked~* .zh,#kb:checked~* .pad,#pad:checked~* .key,
-#rats:checked~.chefs,#chefs:checked~.rats,article{display:none}
-#zh:checked~header [for=zh],#en:checked~header [for=en],#kb:checked~.tools [for=kb],#pad:checked~.tools [for=pad]{
-background:white;box-shadow:0 1px 3px #0c382225}
-#rats:checked~.tools [for=rats],#chefs:checked~.tools [for=chefs],input:checked+label{
-background:var(--accent,var(--rat));color:white;border-color:var(--accent,var(--rat))}
-#zh:focus-visible~header [for=zh],#en:focus-visible~header [for=en],#kb:focus-visible~.tools [for=kb],
-#pad:focus-visible~.tools [for=pad],#rats:focus-visible~.tools [for=rats],#chefs:focus-visible~.tools [for=chefs],
-input:focus-visible+label{outline:3px solid #2369bb;outline-offset:2px}
-.chefs,[for=chefs]{--accent:var(--chef)}
-.rats{--accent:var(--rat)}
-section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;position:relative}
-section>label{border:1px solid var(--rule);min-height:44px;background:#fffef7;padding:4px;
-font-size:.97rem;align-self:start;text-align:center;overflow-wrap:anywhere}
+main>section,article{display:none}
+#rats:checked~main>.rats,#chefs:checked~main>.chefs,#basics:checked~main>.basics{display:grid}
+.rats{--accent:var(--mint)}
+.chefs{--accent:var(--coral)}
+
+.site .bar{max-width:1000px;padding-bottom:10px}
+.switch{display:flex;border:1px solid var(--soft);border-radius:10px;padding:3px}
+.switch label{display:grid;place-items:center;min-height:36px;padding-inline:13px;border-radius:7px;font-size:15px;font-weight:700}
+.switch:first-of-type{margin-left:auto}
+.site .holes{max-width:1000px;margin:auto;padding-inline:24px}
+#zh:checked~.site [for=zh],#en:checked~.site [for=en],#kb:checked~.site [for=kb],#pad:checked~.site [for=pad]{
+background:var(--cream);color:var(--navy)}
+#rats:checked~.site [for=rats],#chefs:checked~.site [for=chefs],#basics:checked~.site [for=basics]{
+background:var(--paper);color:var(--navy)}
+#zh:focus-visible~.site [for=zh],#en:focus-visible~.site [for=en],#kb:focus-visible~.site [for=kb],
+#pad:focus-visible~.site [for=pad],#rats:focus-visible~.site [for=rats],#chefs:focus-visible~.site [for=chefs],
+#basics:focus-visible~.site [for=basics]{outline:3px solid var(--gold);outline-offset:2px}
+
+main{max-width:1000px;margin:auto;padding:26px 24px 0}
+section{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative}
+section>label{display:grid;place-items:center;align-self:start;min-height:46px;padding:4px;border:1px solid var(--line);
+border-radius:12px;background:var(--white);font-weight:700;line-height:1.22;text-align:center;overflow-wrap:anywhere}
+section>label:hover{border-color:var(--navy)}
+input:checked+label{background:var(--accent);border-color:var(--accent)}
+input:focus-visible+label{outline:3px solid var(--teal);outline-offset:2px}
 input:checked+label+article{display:block}
-article{order:1;grid-column:1/-1;margin-top:10px;border-top:2px solid var(--accent);padding-top:15px}
-h2{color:var(--accent);font-size:1.55rem;line-height:1.25}
-small{font-size:.83rem;letter-spacing:.06em;font-weight:650}
-.action{font-size:1.14rem;font-weight:600;line-height:1.65;margin:9px 0 13px}
-kbd{display:inline-block;font:700 .96em/1.34 system-ui,sans-serif;background:#ffda7d;
-color:#362e16;padding:0 6px;border:1px solid #cf9d3f;border-bottom-width:2px;border-radius:5px;white-space:nowrap}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 14px;border-top:1px dashed #bdc5b8;padding-top:12px}
-dt{font-weight:750;color:var(--accent)}
-.tip{font-size:.97rem;color:var(--quiet);margin-top:12px}
-details{margin-top:10px;border-top:1px dashed var(--rule);padding-top:8px}
-summary{font-weight:700;color:var(--accent);cursor:pointer}
-article ul{padding-left:18px;font-size:.94rem;margin:8px 0 2px}
+article{order:1;grid-column:1/-1;margin-top:14px}
+h2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:26px;line-height:1.25}
+small{padding:3px 11px;border-radius:20px;background:var(--accent);font-size:14px}
+.action{font-size:18px;font-weight:650;line-height:1.65;margin:10px 0 16px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:9px 16px;border-top:1px solid var(--line);padding-top:14px}
+dt{font-weight:800}
+.tip{color:var(--soft);margin-top:14px}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details p{margin-top:8px}
+summary{font-weight:700;color:var(--teal);min-height:28px}
+article ul{padding-left:20px;font-size:15px;margin-top:8px}
 article li+li{margin-top:4px}
-footer{margin-top:20px;padding-block:13px 18px;font-size:.83rem;color:var(--quiet);border-top:1px dashed var(--rule)}
-@media(hover:hover){label:hover{background:#e2ebdf}}
+
+.basics{grid-template-columns:minmax(0,1fr);gap:26px}
+.basics h2{font-size:20px}
+.basics h2 span{padding:3px 14px;border-radius:20px;background:var(--accent)}
+.basics dl{border:0;padding-top:12px;gap:10px 16px}
+.basics dt{max-width:6.5em}
+footer{max-width:1000px;margin:26px auto 0;padding:14px 24px 26px;font-size:14px;color:var(--soft)}
 @media(min-width:790px){
- section{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,4fr);grid-template-rows:repeat(2,max-content) minmax(49px,1fr)}
- .rats{grid-template-rows:repeat(4,max-content) minmax(49px,1fr)}
- article{grid-area:1/4/-1/5;border:0;border-left:1px dashed #a8b2a6;margin:0 0 0 15px;padding:0 0 4px 26px}
- section>label{min-height:49px}
+ main>.rats,main>.chefs{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,4.2fr);
+ grid-template-rows:repeat(5,max-content) minmax(0,1fr)}
+ article{grid-area:1/4/-1/5;margin:0 0 0 26px}
+ .basics{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
 }
-@media(max-width:945px){main{margin-inline:14px}}
 @media(max-width:560px){
- main{margin:0 auto;border:0;box-shadow:none;min-height:100vh}
- header{padding-block:14px 11px}
- svg{width:47px;margin-right:9px}
- label{padding-inline:10px}
- .tools{padding-bottom:10px}
+ .site .bar{padding-bottom:8px}
+ .site h1{flex:1 1 40%}
+ .switch:first-of-type{margin-left:0}
+ .switch label{padding-inline:11px;font-size:14px}
+ .site .holes{padding-inline:14px}
+ main{padding:16px 14px 0}
  section{gap:6px}
- section>label{font-size:clamp(.84rem,3.85vw,1rem)}
-}
-@media(max-width:375px){
- .tools label{padding-inline:7px;font-size:.82rem}
- .action{font-size:1.05rem}
- section>label{padding:2px}
-}
-@media(max-width:375px) and (max-height:645px){
- header{padding-block:8px 6px}
- section>label{min-height:40px}
- article{margin-top:6px;padding-top:10px}
- .action{margin:6px 0 10px;line-height:1.5}
- dl{padding-top:8px}
+ section>label{font-size:clamp(13.5px,3.85vw,16px)}
+ .action{font-size:17px}
+ dl{gap:8px 12px}
+ .basics dt{max-width:5em}
+ footer{padding-inline:14px}
 }
 </style>
 </head>
 <body>
-<main>
 <input type="radio" name="language" id="zh" checked>
 <input type="radio" name="language" id="en">
-<input type="radio" name="side" id="rats" checked>
-<input type="radio" name="side" id="chefs">
 <input type="radio" name="input" id="kb" checked>
 <input type="radio" name="input" id="pad">
-<header>
- <div class="brand">__LOGO__<div><b>RAT LAB · V__VERSION__</b>
- <h1><span class="zh">职业速查</span><span class="en" lang="en">Role cards</span></h1></div></div>
- <div class="switch"><label for="zh">中文</label><label for="en" lang="en">EN</label></div>
-</header>
-<div class="tools">
- <div class="switch">
+<input type="radio" name="side" id="rats" checked>
+<input type="radio" name="side" id="chefs">
+<input type="radio" name="side" id="basics">
+<header class="site">
+ <div class="bar">__LOGO__
+  <h1><span class="zh">职业速查</span><span class="en" lang="en">Role cards</span></h1>
+  <div class="switch"><label for="zh">中文</label><label for="en" lang="en">English</label></div>
+  <div class="switch">
+   <label for="kb"><span class="zh">键鼠</span><span class="en" lang="en">Keyboard</span></label>
+   <label for="pad"><span class="zh">手柄</span><span class="en" lang="en">Gamepad</span></label>
+  </div>
+ </div>
+ <div class="holes">
   <label for="rats"><span class="zh">老鼠</span><span class="en" lang="en">Rats</span></label>
   <label for="chefs"><span class="zh">厨师</span><span class="en" lang="en">Chefs</span></label>
+  <label for="basics"><span class="zh">通用</span><span class="en" lang="en">Basics</span></label>
  </div>
- <div class="switch">
-  <label for="kb"><span class="zh">键鼠</span><span class="en" lang="en">Keyboard</span></label>
-  <label for="pad"><span class="zh">手柄</span><span class="en" lang="en">Gamepad</span></label>
- </div>
-</div>
+</header>
+<main>
 <section class="rats" aria-label="老鼠 / Rats">__RATS__
 </section>
 <section class="chefs" aria-label="厨师 / Chefs">__CHEFS__
 </section>
-<footer><span class="zh">职业对抗 · 默认房规与键位。改过设置请看游戏提示。</span>
-<span class="en" lang="en">Versus Roles · Default rules and controls. Follow in-game prompts for custom settings.</span></footer>
+<section class="basics" aria-label="通用 / Basics">__BASICS__
+</section>
 </main>
+<footer><span class="zh">按默认房规和键位写。房主改过设置时，看游戏里的提示。Rat Lab v__VERSION__</span>
+<span class="en" lang="en">Default rules and controls. Follow in-game prompts if the host changed them. Rat Lab v__VERSION__</span></footer>
 </body>
 </html>

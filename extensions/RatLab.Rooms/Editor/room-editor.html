@@ -4,69 +4,105 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#153f3c">
-<meta name="description" content="为 Rat Lab 的自制地图绘制整张地图。检查鼠路、送笼和守门，导出 Practice.room，供单人试跑或 2–4 人联机。">
+<meta name="description" content="为 Rat Lab 的自制地图绘制整张图。检查鼠路、送笼和守门，导出 Practice.room，供单人试跑或 2–4 人联机。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>自制地图 · Rat Lab 拼房编辑器</title>
 <style>
+/* 这一段与 guide/brand.css 逐字相同，guide/test_brand.py 会核对。页头字标同理。 */
+/* 所有离线网页共用。前五色取自 release/icon.svg 的字标，其余六色只管正文、分隔线和提示。 */
 :root {
-  --bg:#f3f2eb; --ink:#193c39; --muted:#566d67; --border:#d3dbd0; --paper:#fffef9;
-  --dark:#153f3c; --green:#156450; --soft:#e3f2e8; --gold:#ffd57b; --red:#a03522;
-  --alert:#ffede2; --mono:Consolas,"SFMono-Regular",monospace;
+  --navy: #102832;
+  --cream: #ffe9bb;
+  --gold: #ffc451;
+  --mint: #63e3cf;
+  --coral: #ff846b;
+  --paper: #fff9ec;
+  --white: #ffffff;
+  --line: #e6d9bd;
+  --soft: #4a616b;
+  --teal: #0b6358;
+  --red: #b3371c;
+  --font: system-ui, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --mono: ui-monospace, Consolas, "Microsoft YaHei UI", monospace;
 }
-* {box-sizing:border-box}
-[hidden] {display:none!important}
-body {margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif}
-h1,h2,h3,p {margin:0}
-h1 {font-size:27px; letter-spacing:.08em; line-height:1.38}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--navy); font: 16px/1.65 var(--font); }
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
+button, input, select { font: inherit; color: inherit; accent-color: var(--teal); }
+button { background: none; border: 0; padding: 0; }
+button, select, summary { cursor: pointer; }
+a { color: var(--teal); text-underline-offset: 3px; }
+code { font: .875em/1.6 var(--mono); overflow-wrap: anywhere; }
+kbd {
+  display: inline-block; padding: 0 7px; border: 1px solid var(--gold); border-bottom-width: 3px; border-radius: 6px;
+  background: var(--cream); font: 700 .92em/1.4 var(--font); white-space: nowrap;
+}
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+/* 深蓝绿页头是墙，选中的页签是墙根的鼠洞，和下方正文连成一片。 */
+.site { background: var(--navy); color: var(--cream); }
+.site .bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  max-width: 1180px; margin: auto; padding: 16px 24px;
+}
+.site a { color: var(--cream); }
+.site h1 { font-size: 26px; line-height: 1.25; }
+.site :focus-visible { outline-color: var(--gold); }
+.logo { display: block; flex: none; width: 92px; }
+.holes { display: flex; gap: 4px; }
+.holes > * {
+  display: grid; place-items: center; min-height: 48px; padding: 10px 24px 6px; border-radius: 26px 26px 0 0;
+  color: var(--cream); font-weight: 700; line-height: 1.2; cursor: pointer;
+}
+.holes > :hover { color: var(--gold); }
+@media (max-width: 560px) {
+  .site .bar { gap: 10px 12px; padding: 12px 14px; }
+  .site h1 { font-size: 21px; }
+  .logo { width: 70px; }
+  .holes > * { min-height: 44px; padding-inline: 17px; }
+}
+
+body {font-size:15px; line-height:1.55}
 h2 {font-size:18px; line-height:1.5}
 h3 {font-size:15px}
 small {font-size:13px}
-code,kbd {font:600 .98em var(--mono); color:var(--ink)}
-kbd {display:inline-block; padding:1px 7px; background:var(--paper); border-radius:5px; border:1px solid #afbea9; box-shadow:0 2px 0 #c4cdbd}
 .wrap {width:min(1080px,94%); margin:auto}
 .row,button,.slot h3,.legend span {display:flex; align-items:center; gap:8px}
 .row {justify-content:space-between}
 .icon {width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:2}
 .flip {transform:scaleX(-1)}
-button,input,select,textarea {border-radius:9px; background:var(--paper); border:1px solid #bdcbbf; color:inherit; font:inherit; min-height:40px; padding:7px 13px}
-button,select,summary {cursor:pointer; touch-action:manipulation}
+button,input,select,textarea {border-radius:9px; background:var(--white); border:1px solid var(--line); min-height:40px; padding:7px 13px}
+button,select,summary {touch-action:manipulation}
 button {justify-content:center; font-size:14px; font-weight:650; white-space:nowrap; gap:6px; line-height:1.3}
 input,select {min-width:0}
 button:disabled {opacity:.48; cursor:default}
-button:enabled:hover,select:enabled:hover {border-color:var(--green); background:#ebf1e9}
+button:enabled:hover,select:enabled:hover {border-color:var(--teal); background:var(--cream)}
 button:enabled:active {transform:translateY(1px)}
-button.primary,.switch button[aria-pressed=true] {color:var(--paper); border-color:var(--dark); background:var(--dark)}
-button.primary:hover,.switch button[aria-pressed=true]:hover {background:#1b5952}
-:focus-visible {outline:3px solid #d0601c; outline-offset:3px}
-header {background:var(--dark); color:var(--paper)}
-header .wrap {padding:14px 0}
-.brand {gap:14px}
-.brand small {font:650 11px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif; letter-spacing:.13em; color:var(--gold)}
-.logo {width:66px}
-.actions {gap:12px;flex-wrap:wrap}
-.actions button {min-height:44px; padding:10px 17px; color:inherit; border-color:#71928a; background:#214d48}
-.actions button:hover {color:var(--dark); background:var(--paper)}
-#export {color:#153831; background:var(--gold); border-color:var(--gold)}
-#export:enabled:hover {background:#ffe4a3; border-color:#ffe4a3}
+button.primary,.switch button[aria-pressed=true] {color:var(--cream); border-color:var(--navy); background:var(--navy)}
+button.primary:enabled:hover {background:var(--teal)}
+.site .bar {width:min(1080px,94%); padding-inline:0}
+.actions {gap:12px;flex-wrap:wrap;margin-left:auto}
+.actions button {min-height:44px; padding:10px 17px; color:var(--cream); border-color:var(--soft); background:none}
+.actions button:enabled:hover {color:var(--navy)}
+#export {color:var(--navy); background:var(--gold); border-color:var(--gold)}
 .toolbar {padding:16px 0}
 .history select {font-size:14px;min-width:110px;max-width:10em;padding-inline:8px}
-#exampleTest {color:var(--green);background:var(--soft)}
 .toolbar label {font-weight:700; margin-right:3px}
 #seed {width:136px; font:600 16px/1.3 var(--mono); padding-inline:10px}
-#notice {margin-bottom:12px; padding:9px 15px; background:var(--soft); color:#124833; border-left:4px solid var(--green); border-radius:5px; font-size:14px; overflow-wrap:anywhere}
-#notice.error,#reason.error,#verdict.error {color:var(--red); background:var(--alert); border-color:var(--red)}
+#notice {margin-bottom:12px; padding:9px 15px; background:var(--cream); border-left:4px solid var(--teal); border-radius:5px; font-size:14px; overflow-wrap:anywhere}
+#notice.error,#reason.error,#verdict.error {color:var(--red); background:var(--white); border-color:var(--red)}
 .layout {display:grid; gap:17px; grid-template-columns:minmax(0, 2fr) minmax(305px, 1fr); align-items:start}
-.sheet {background:var(--paper); border:1px solid var(--border); border-radius:16px; box-shadow:0 2px 3px #13383206}
+.sheet {background:var(--white); border:1px solid var(--line); border-radius:16px}
 .mainSheet {overflow:hidden}
 .mapHead {padding:12px 20px}
 .titleLine {gap:9px; flex-wrap:wrap}
-.titleLine small {background:#f9edc9; color:#734407; padding:1px 7px; border-radius:5px; white-space:nowrap}
-.switch {padding:3px; border-radius:10px; background:#e9eee7; gap:0}
-.switch button {background:transparent; color:#41605a; border-color:transparent; padding:6px 13px; min-height:34px; border-radius:7px; flex:1}
-.switch button:enabled:hover {border-color:transparent; background:#f9fbf8}
-.switch button[aria-pressed=true]:enabled:hover {background:#1b5952}
-.draft {border-block:1px solid var(--border); background-color:#f4f6ef; background-image:radial-gradient(#617e6926 1px,transparent 1px); background-size:13px 13px}
+.titleLine small {background:var(--gold); padding:1px 9px; border-radius:20px; white-space:nowrap}
+.switch {padding:3px; border-radius:10px; background:var(--paper); gap:0}
+.switch button {background:transparent; color:var(--soft); border-color:transparent; padding:6px 13px; min-height:34px; border-radius:7px; flex:1}
+.switch button:enabled:hover {border-color:transparent; background:var(--cream)}
+.switch button[aria-pressed=true]:enabled:hover {background:var(--navy)}
+.draft {border-block:1px solid var(--line); background:var(--paper)}
 .frame {padding:34px 26px 0 43px; max-width:716px; margin:auto}
 .board {position:relative; width:100%; aspect-ratio:3 / 2; user-select:none; -webkit-user-select:none; touch-action:manipulation}
 .board::before {content:""; display:block; padding-bottom:66.6667%}
@@ -80,70 +116,69 @@ header .wrap {padding:14px 0}
 .hit.vertical {width:var(--edge); height:15%}
 .hit:enabled:hover {background:transparent; border-color:transparent}
 @media(hover:hover) {
-  .hit:enabled:hover {background:#ffffff50; border:2px dashed #965017}
-  .hit.cell:enabled:hover {background:var(--paint); border:2px solid var(--dark); opacity:.63}
+  .hit:enabled:hover {background:none; border:2px dashed var(--red)}
+  .hit.cell:enabled:hover {background:var(--paint); border:2px solid var(--navy); opacity:.63}
 }
-.hit:focus-visible {outline-offset:0; outline:3px solid #bb3818; box-shadow:0 0 0 5px white}
-.legend {justify-content:center; gap:12px; padding:14px 4px; font-size:14px; color:var(--muted)}
+.hit:focus-visible {outline-offset:0; outline:3px solid var(--red); box-shadow:0 0 0 5px var(--white)}
+.legend {justify-content:center; gap:12px; padding:14px 4px; font-size:14px; color:var(--soft)}
 .legend span {gap:6px}
-.legend b {color:#788e83; font-family:var(--mono)}
-.legend i {display:block; width:21px; height:6px; border-radius:2px; background:var(--dark)}
-.legend .door {background:#efa833; height:12px; border-inline:4px solid var(--dark); border-radius:0}
-.legend .hole {border-radius:50%; width:15px; height:15px; border:3px solid #136381; background:#e7fbff}
-.legend .route {background:#107b56}
-.legend .guard {height:16px; width:16px; border-radius:50%; background:#b33e28; position:relative}
-.legend .guard::after {content:"×"; position:absolute; color:white; inset:0; text-align:center; font:bold 15px/16px sans-serif}
-.legend .hatch {height:15px; background:repeating-linear-gradient(-45deg,#e19773 0 2px,transparent 2px 5px)}
+.legend b { font-family:var(--mono)}
+.legend i {display:block; width:21px; height:6px; border-radius:2px; background:var(--navy)}
+.legend .door {background:var(--gold); height:12px; border-inline:4px solid var(--navy); border-radius:0}
+.legend .hole {border-radius:50%; width:15px; height:15px; border:3px solid var(--teal); background:var(--white)}
+.legend .route {background:var(--teal)}
+.legend .guard {height:16px; width:16px; border-radius:50%; background:var(--red); position:relative}
+.legend .guard::after {content:"×"; position:absolute; color:var(--white); inset:0; text-align:center; font:bold 15px/16px sans-serif}
+.legend .hatch {height:15px; background:repeating-linear-gradient(-45deg,var(--coral) 0 2px,transparent 2px 5px)}
 .mapTools {padding:13px 20px 17px}
-.mapTools p,.anchors,details p,footer {font-size:13px; color:var(--muted)}
+.mapTools p,.anchors,details p,footer {font-size:13px; color:var(--soft)}
 .mapTools>.row {justify-content:flex-start; gap:12px}
 #palette {display:grid; grid-template-columns:repeat(8,1fr); gap:9px; margin-top:9px}
-#palette button {padding:0; border:1px solid #193c392e; color:var(--ink); background:var(--tint); min-height:40px; font:bold 17px var(--mono)}
-#palette button[aria-pressed=true] {outline:2px solid var(--ink); outline-offset:2px}
-#palette button.error {border:2px dashed var(--red); color:#922812}
-#palette button:hover {box-shadow:inset 0 0 0 2px #193c3977}
+#palette button {padding:0; border:1px solid var(--soft); background:var(--tint); min-height:40px; font:bold 17px var(--mono)}
+#palette button[aria-pressed=true] {outline:2px solid var(--navy); outline-offset:2px}
+#palette button.error {border:2px dashed var(--red); color:var(--red)}
+#palette button:hover {box-shadow:inset 0 0 0 2px var(--navy)}
 #palette small {font-size:13px}
 #routeInputs {flex-wrap:wrap; gap:8px}
 #routeInputs label {font-weight:bold}
 #origin {flex:0 1 auto;padding:6px}
 #guard {flex:auto; padding:6px; font:600 15px var(--mono)}
 #steps {font-size:14px; margin-top:10px}
-#arrival {font-size:14px; margin:4px 0; color:var(--ink); font-weight:650; font-variant-numeric:tabular-nums}
+#arrival {font-size:14px; margin:4px 0; color:var(--navy); font-weight:650; font-variant-numeric:tabular-nums}
 aside {display:grid; gap:14px}
 aside .sheet {padding:16px 19px}
 .slot {margin-top:11px}
 .slot .icon {width:21px; height:21px}
 .slot button {min-width:68px; font:bold 16px var(--mono)}
 .anchors {margin-top:12px}
-#verdict {font-size:13px; background:var(--soft); color:var(--green); padding:4px 10px; border-radius:6px}
+#verdict {font-size:13px; background:var(--mint); padding:4px 10px; border-radius:6px}
 #rules {margin:9px 0 12px}
-#rules .row {font-size:14px; padding:7px 0; border-bottom:1px dashed #d0d9ce; font-variant-numeric:tabular-nums}
-#rules .row span::before {content:"✓"; color:#187859; font:bold 15px/1 sans-serif; display:inline-block; width:22px}
+#rules .row {font-size:14px; padding:7px 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums}
+#rules .row span::before {content:"✓"; color:var(--teal); font:bold 15px/1 sans-serif; display:inline-block; width:22px}
 #rules .error span::before {content:"!"; color:var(--red)}
-#rules .muted span::before {content:"−"; color:var(--muted)}
-#rules .row.muted {color:var(--muted)}
+#rules .muted span::before {content:"−"; color:var(--soft)}
+#rules .row.muted {color:var(--soft)}
 .error {color:var(--red)}
-#reason {font-size:14px; padding:10px 12px; border-radius:9px; color:var(--green); background:var(--soft); line-height:1.7}
-#shortReason {display:none; padding:10px 13px; background:var(--alert); color:var(--red); font-size:14px}
-.guide {background:#fff7df; border-color:#e9dcae}
+#reason {font-size:14px; padding:10px 12px; border-radius:9px; background:var(--cream); line-height:1.7}
+#shortReason {display:none; padding:10px 13px; color:var(--red); font-size:14px; font-weight:650}
 .guide h2 {font-size:16px}
 .guide p {font-size:14px; margin-top:6px; line-height:1.75}
 .guide .path code,details code {overflow-wrap:anywhere}
 .guide .switch {margin-top:10px}
 .guide .switch button {min-width:0;flex:1}
-.guide .path {padding:8px 10px;background:#fffdf6;border:1px solid #e9dcae;border-radius:7px}
+.guide .path {padding:8px 10px;background:var(--paper);border:1px solid var(--line);border-radius:7px}
 details {margin-top:12px; padding:0 19px}
-summary {font-weight:bold; padding:13px 0; color:var(--green)}
-summary small {font:400 13px var(--mono); color:var(--muted)}
+summary {font-weight:bold; padding:13px 0; color:var(--teal)}
+summary small {font:400 13px var(--mono); color:var(--soft)}
 details[open] {padding-bottom:15px}
 details p {line-height:1.7; margin:5px 0; font-size:14px}
-textarea {font:15px/1.42 var(--mono); width:100%; display:block; padding:12px; resize:vertical; margin:10px 0; background:#f6f8f2}
+textarea {font:15px/1.42 var(--mono); width:100%; display:block; padding:12px; resize:vertical; margin:10px 0; background:var(--paper)}
 .dataActions {justify-content:start; flex-wrap:wrap}
 footer {padding:17px 0 22px; flex-wrap:wrap}
 @media(min-width:841px) and (max-height:820px) {
   .wrap {width:min(1010px,94%)}
   .layout {grid-template-columns:minmax(0, 1.85fr) minmax(305px,1fr)}
-  header .wrap {padding:8px 0}
+  .site .bar {width:min(1010px,94%); padding-block:8px}
   .toolbar {padding:11px 0}
   .mapHead {padding-block:9px}
   .mapTools {padding-block:10px 14px}
@@ -155,7 +190,7 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   #rules .row {padding-block:5px}
 }
 @media(max-width:960px) {
-  .wrap {width:96%}
+  .wrap,.site .bar {width:96%}
   .layout {gap:11px}
   .frame {padding:30px 18px 0 31px}
   .mapHead,.mapTools,aside .sheet {padding-inline:14px}
@@ -167,7 +202,7 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   #seed {width:115px}
 }
 @media(max-width:840px) {
-  .wrap {width:min(94%,680px)}
+  .wrap,.site .bar {width:min(94%,680px)}
   .layout {grid-template-columns:1fr}
   #shortReason:not(:empty) {display:block}
   .toolbar {flex-wrap:wrap; padding:11px 0; gap:9px}
@@ -179,14 +214,10 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   .checks {grid-row:1/3; grid-column:2}
   .actions {justify-content:flex-end; gap:8px}
   .actions button {padding:8px 10px}
-  header .wrap {flex-wrap:wrap; padding:11px 0}
-  .brand {gap:8px}
-  .logo {width:51px}
-  h1 {font-size:22px}
   h2 {font-size:17px}
 }
 @media(max-width:620px) {
-  .wrap {width:94%}
+  .wrap,.site .bar {width:94%}
   .actions,.history {flex-basis:100%}
   .actions button,.history button {flex:auto; min-height:39px}
   .toolbar button,button {font-size:13px; padding:7px 9px}
@@ -256,22 +287,10 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
     <symbol id="routeIcon" viewBox="0 0 24 24"><circle cx="5" cy="18" r="3"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h13m-4-4 4 4-4 4"/></symbol>
   </defs>
 </svg>
-<header>
-  <div class="wrap row">
-    <div class="brand row">
-      <svg class="logo" viewBox="0 0 64 58" fill="none" aria-hidden="true">
-        <g stroke="#143c39" stroke-width="3.1" stroke-linejoin="round">
-          <path fill="#fadd9a" d="M5 13Q7 6 16 6h31q10 0 11 10v29q-2 9-11 9H13Q5 53 5 45Z"/>
-          <path fill="#f8ba60" d="M8 27h47v18q-2 6-10 6H15q-7 0-7-7Z" stroke="none"/>
-          <path fill="#f3a080" d="M33 19C33 4 49 2 52 14q2 10-9 12"/>
-          <path fill="#fffaf0" d="M18 40q-6-4 4-10 6-16 20-12 14 3 10 17-6 17-34 5Z"/>
-          <path fill="#f3a080" d="M29 26C16 30 15 9 27 10q11 0 8 12"/>
-          <circle fill="#143c39" cx="27.5" cy="32" r="1.4"/><circle fill="#143c39" cx="15.8" cy="36" r="1.8"/>
-          <path d="M21 39 11 45m13-3-5 6" stroke-linecap="round" stroke-width="2"/>
-        </g>
-      </svg>
-      <div><small>RAT LAB　/　自制地图</small><h1>拼房编辑器</h1></div>
-    </div>
+<header class="site">
+  <div class="bar">
+    <svg class="logo" viewBox="22 100 470 308" role="img" aria-label="Rat Lab"><g transform="translate(26 106) scale(.88)"><path fill="#ffe9bb" fill-rule="evenodd" transform="translate(0 0)" d="M0 16Q0 1 15 1H80C127 1 153 17 153 54C153 79 141 93 119 101L153 144Q163 160 144 160H105Q96 160 87 146L60 107H51V146Q51 160 37 160H14Q0 160 0 146ZM51 40V73H78Q100 73 100 56Q100 40 79 40Z" /><g transform="translate(170 -2)"><path fill="#ffc451" d="M68 19C56 -1 29 -6 16 10C1 27 13 53 35 55L2 145Q-4 161 13 161H47Q58 161 61 148L67 130H118L124 148Q127 161 139 161H173Q188 161 182 145L149 55C172 53 183 27 168 10C155 -6 128 -1 116 19Q91 4 68 19Z" /><path fill="#102832" d="M75 97L87 57Q92 40 97 57L109 97Z" /><path fill="#102832" d="M75 97Q92 108 109 97L92 116Z" /><path fill="#ff846b" d="M84 98Q92 91 100 98L92 106Z" /><circle cx="53" cy="79" r="7.5" fill="#102832" /><circle cx="131" cy="79" r="7.5" fill="#102832" /><path d="M13 84l25 7M9 106l29 -4M171 84l-25 7M175 106l-29 -4" stroke="#102832" stroke-width="5" stroke-linecap="round" /></g><path fill="#ffe9bb" fill-rule="evenodd" transform="translate(368 0)" d="M0 13Q0 1 12 1H143Q154 1 154 13V32Q154 44 143 44H104V147Q104 160 92 160H63Q51 160 51 147V44H12Q0 44 0 32Z" /><path fill="#ffe9bb" fill-rule="evenodd" transform="translate(0 179)" d="M0 15Q0 1 14 1H39Q52 1 52 15V116H123Q140 116 140 131V147Q140 160 126 160H14Q0 160 0 147Z" /><g transform="translate(166 178)"><path fill="#63e3cf" d="M57 2H129Q138 2 138 11V18Q138 27 126 27V45L181 145Q188 161 170 161H139Q129 161 125 150L119 136H66L60 150Q56 161 46 161H15Q-1 161 5 146L60 45V27Q49 27 49 18V11Q49 2 57 2Z" /><path fill="#102832" d="M81 28H105V54L131 111H55L81 54Z" /><path fill="#ffc451" d="M55 111L68 83C88 71 99 98 118 83L131 111Z" /><circle fill="#ffe9bb" cx="100" cy="67" r="6" /><circle fill="#ffe9bb" cx="89" cy="47" r="3.8" /></g><path fill="#ffe9bb" fill-rule="evenodd" transform="translate(368 179)" d="M0 14Q0 1 14 1H88C131 1 149 17 149 43C149 60 140 71 127 77C146 82 157 94 157 114C157 144 135 160 91 160H14Q0 160 0 146ZM50 37V63H77Q97 63 97 50Q97 37 78 37ZM50 96V124H82Q104 124 104 110Q104 96 83 96Z" /></g></svg>
+    <h1>拼房编辑器</h1>
     <div class="row actions">
       <input type="file" id="file" accept=".room,.tmj" hidden>
       <button id="import" title="导入 .room 或 Tiled .tmj"><svg class="icon"><use href="#importIcon"/></svg>导入地图</button>
@@ -874,7 +893,7 @@ function fromTmj(map) {
 const el = id => document.getElementById(id);
 const colors = ["#b9e1d0","#ffd2b4","#cdddf7","#f7e4a5","#d9d4f2","#acdfe5","#f5cbd2","#d6e8b2"];
 const stationIcons = ["bellIcon","sinkIcon","cageIcon","nestIcon"];
-const stationTones = ["#fbd26c","#d4ecf4","#e9eff8","#20584d"];
+const stationTones = ["var(--gold)","var(--mint)","var(--white)","var(--navy)"];
 const cx = i => 50 + (i % W) * 100, cy = i => 50 + Math.floor(i / W) * 100;
 const steps = path => path ? (path.length - 1) + " 步" : "不通";
 const pressed = (button, state) => button.setAttribute("aria-pressed", String(state));
@@ -888,13 +907,13 @@ let textEdited = false;
 
 // 图面仅绘制已检查的编号与枚举。文件名和任意输入只交给文本控件。
 function station(index, chosen) {
-  const ink = index === 3 ? "#fffef9" : "#183f3b";
+  const ink = index === 3 ? "var(--white)" : "var(--navy)";
   return `<g transform="translate(0 -8)">
-    ${chosen ? '<circle r="27" fill="#fffdf6" stroke="#126745" stroke-width="3"/>' : ""}
-    <circle r="21.5" fill="${stationTones[index]}" stroke="#183f3b" stroke-width="2.8"/>
+    ${chosen ? '<circle r="27" fill="var(--white)" stroke="var(--teal)" stroke-width="3"/>' : ""}
+    <circle r="21.5" fill="${stationTones[index]}" stroke="var(--navy)" stroke-width="2.8"/>
     <use href="#${stationIcons[index]}" x="-14" y="-14" width="28" height="28" fill="none"
       stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="0" y="36" fill="#143b38" font-size="17">${names[index]}</text>
+    <text x="0" y="36" fill="var(--navy)" font-size="17">${names[index]}</text>
   </g>`;
 }
 
@@ -903,15 +922,15 @@ function passage(edge, warning, guarded) {
   if (kind === "open") return "";
   const x = (cx(a) + cx(b))/2, y = (cy(a) + cy(b))/2;
   const gap = {wall:0, door:19, hole:10}[kind];
-  const door = `<rect x="-5.5" y="-19" width="11" height="38" fill="#f3ad32"/>
-    <path d="M-6 -19h12M-6 19h12" stroke="#193c39" stroke-width="4" stroke-linecap="round"/>`;
-  const hole = `<circle r="11" stroke="#136381" stroke-width="4" fill="#e7fbff"/>`;
-  const mark = `<circle r="14" fill="#b13c26" stroke="#fffdf6" stroke-width="2"/>
+  const door = `<rect x="-5.5" y="-19" width="11" height="38" fill="var(--gold)"/>
+    <path d="M-6 -19h12M-6 19h12" stroke="var(--navy)" stroke-width="4" stroke-linecap="round"/>`;
+  const hole = `<circle r="11" stroke="var(--teal)" stroke-width="4" fill="var(--white)"/>`;
+  const mark = `<circle r="14" fill="var(--red)" stroke="var(--white)" stroke-width="2"/>
     <path d="M-5-5 5 5M-5 5 5-5" stroke="white" stroke-width="3" stroke-linecap="round"/>`;
   return `<g transform="translate(${x} ${y}) rotate(${a + 1 === b ? 0 : 90})">
-    <path d="M0 -50V-${gap}M0 50V${gap}" stroke="#193c39" stroke-width="6" stroke-linecap="round"/>
+    <path d="M0 -50V-${gap}M0 50V${gap}" stroke="var(--navy)" stroke-width="6" stroke-linecap="round"/>
     ${kind === "door" ? door : kind === "hole" ? hole : ""}
-    ${warning ? '<rect x="-12" y="-26" width="24" height="52" rx="8" fill="none" stroke="#bd3d20" stroke-width="4"/>' : ""}
+    ${warning ? '<rect x="-12" y="-26" width="24" height="52" rx="8" fill="none" stroke="var(--red)" stroke-width="4"/>' : ""}
     ${guarded ? mark : ""}
   </g>`;
 }
@@ -934,14 +953,14 @@ function drawMap() {
     if (i < W) floor += `<text x="${x}" y="-17">${cellName(i)[0]}</text>`;
     if (i % W === 0) floor += `<text x="-19" y="${y}">${cellName(i)[1]}</text>`;
     floor += `<g transform="${at}">
-      <rect x="-50" y="-50" width="100" height="100" fill="${colors[id]}" stroke="#2b624e" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+      <rect x="-50" y="-50" width="100" height="100" fill="${colors[id]}" stroke="var(--navy)" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
       ${!view.paths[i] ? '<rect x="-49" y="-49" width="98" height="98" fill="url(#stripes)"/>' : ""}
-      ${!testing && bad.some(r => r.name === letters[id]) ? '<rect x="-42" y="-42" width="84" height="84" rx="10" fill="none" stroke="#b5311c" stroke-width="3" stroke-dasharray="5 4"/>' : ""}
+      ${!testing && bad.some(r => r.name === letters[id]) ? '<rect x="-42" y="-42" width="84" height="84" rx="10" fill="none" stroke="var(--red)" stroke-width="3" stroke-dasharray="5 4"/>' : ""}
     </g>`;
     const index = anchors.indexOf(i);
     const small = index >= 0 || testing;
     marks += `<g transform="${at}">
-      <text x="${small ? -30 : 0}" y="${small ? -30 : 0}" font-size="${small ? 17 : 25}" fill="#274942">${letters[id]}</text>
+      <text x="${small ? -30 : 0}" y="${small ? -30 : 0}" font-size="${small ? 17 : 25}" fill="var(--navy)">${letters[id]}</text>
       ${index >= 0 ? station(index, testing && index === target) : ""}
     </g>`;
     const hit = el("c" + i);
@@ -961,16 +980,16 @@ function drawMap() {
   if (path) {
     const points = path.map(i => cx(i) + "," + cy(i)).join(" ");
     route = `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="${points}" stroke="#fffef9" stroke-width="10"/>
-      <polyline points="${points}" stroke="#107b56" stroke-width="5.5"/>
+      <polyline points="${points}" stroke="var(--white)" stroke-width="10"/>
+      <polyline points="${points}" stroke="var(--teal)" stroke-width="5.5"/>
     </g>`;
   }
   el("map").innerHTML = `
     <defs><pattern id="stripes" patternUnits="userSpaceOnUse" width="12" height="12">
-      <path d="M-2 2L2-2M0 12L12 0M10 14L14 10" stroke="#b84424" stroke-width="3" opacity=".46"/>
+      <path d="M-2 2L2-2M0 12L12 0M10 14L14 10" stroke="var(--red)" stroke-width="3" opacity=".46"/>
     </pattern></defs>
-    <g fill="#536c63" font-family="Consolas,monospace" font-size="18">${floor}</g>
-    ${walls}<rect width="600" height="400" rx="4" fill="none" stroke="#193c39" stroke-width="8"/>
+    <g fill="var(--soft)" font-family="Consolas,monospace" font-size="18">${floor}</g>
+    ${walls}<rect width="600" height="400" rx="4" fill="none" stroke="var(--navy)" stroke-width="8"/>
     ${route}${marks}`;
   el("board").setAttribute("aria-label", testing ? "点厨门试守，查看鼠的路线" : "六列四行，点格心刷房号，点房区共边切换通道");
 }

@@ -133,7 +133,7 @@ class RoleCardTests(unittest.TestCase):
                         self.assertNotIn("empty-handed" if en else "空手", tip)
                     if role == "style.gunslinger":
                         self.assertEqual(keys("tip"), [("Left click" if en else "鼠标左键", "Y / △")])
-                        tip = "".join(card.find(f"p[@class='tip']/span[@class='{lang}']").itertext())
+                        tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
                         self.assertRegex(tip, r"drop the gun.*1\.5s" if en else r"掉枪.*眩晕 1\.5 秒")
                     if role == "style.scarecrow":
                         self.assertEqual(keys("tip"), [use, sprint])
@@ -150,6 +150,76 @@ class RoleCardTests(unittest.TestCase):
                     if role == "style.exile":
                         notice = card.find(f"dl/dd/span[@class='{lang}']").text
                         self.assertIn("return notice" if en else "回场提示", notice)
+
+    def basics(self, changes=()):
+        """Render the shared rules, optionally from edited game sources."""
+        read = Path.read_text
+
+        def changed(path, **kwargs):
+            data = read(path, **kwargs)
+            for file, old, new in changes:
+                if path == role_cards.ADVANCED / file:
+                    self.assertIn(old, data)
+                    data = data.replace(old, new)
+            return data
+
+        inputs = build.load("inputs")
+        with patch.object(Path, "read_text", changed):
+            body = role_cards.render_basics(inputs, role_cards.keycaps(inputs))
+        root = ElementTree.fromstring(f"<section>{body}</section>")
+
+        def copy(node, lang, device):
+            if node.get("class") in ({"zh", "en"} - {lang}) | ({"key", "pad"} - {device}):
+                return ""
+            return (node.text or "") + "".join(copy(child, lang, device) + (child.tail or "") for child in node)
+
+        return {(side.get("class"), lang, device): {
+            copy(term, lang, device): copy(body, lang, device) for term, body in zip(side.findall("dl/dt"), side.findall("dl/dd"))
+        } for side in root.findall("div") for lang in ("zh", "en") for device in ("key", "pad")}
+
+    def test_basics_cover_shared_rules_in_both_languages_and_devices(self):
+        rules = role_cards.translations("settings.tsv")
+        pages = self.basics()
+        rats, chefs = pages["rats", "zh", "key"], pages["chefs", "zh", "key"]
+        self.assertEqual(list(rats), ["被抱时", "鼠夹", "受伤", "开笼", "进笼后", "法阵复活"])
+        self.assertEqual(list(chefs), ["主技能冷却", "抱鼠", "放夹", "屏息", "搬空笼", "毒饵警报", "下毒"])
+        self.assertEqual(rats["被抱时"], "连按两次 F 挣扎，只能拉偏厨师，不能挣脱。")
+        self.assertEqual(rats["鼠夹"], rules["map.traps"][0])
+        self.assertIn("站稳按住 Q 自疗，对准伤鼠按住 E 治疗", rats["受伤"])
+        self.assertIn(rules["map.cage-check"][0], rats["开笼"])
+        self.assertEqual(rats["进笼后"], rules["chef.cage-hunger"][0])
+        self.assertIn("按 Q 点亮 5 支蜡烛，幽灵到法阵按 E 复活。全队共享 3 次", rats["法阵复活"])
+        self.assertEqual(chefs["主技能冷却"], "开局不到 8 只鼠时 30 秒，8 只起 26 秒，12 只起 22 秒。隐行者和赌徒另算。")
+        self.assertIn("空手趴下 0.6 秒隐藏心跳。按 C 趴下，每次 5 秒，冷却 20 秒", chefs["屏息"])
+        self.assertIn("长按 E。冷却 60 秒", chefs["搬空笼"])
+        self.assertIn("长按 鼠标左键。快速下药 · " + rules["map.fast-poison"][0], chefs["下毒"])
+        english, pad = pages["chefs", "en", "pad"], pages["rats", "zh", "pad"]
+        self.assertIn("Press L3 to go prone. Lasts 5s with a 20s cooldown.", english["Hold breath"])
+        self.assertIn("Press B / ○ to place a trap", english["Placing traps"])
+        self.assertIn("连按两次 方向键右", pad["被抱时"])
+        self.assertIn("按 Y / △ 点亮", pad["法阵复活"])
+        for page in pages.values():
+            for line in (*page, *page.values()):
+                self.assertTrue(line.strip())
+                self.assertNotRegex(line, r"\{|默认[开关]|Off by default|On by default")
+
+    def test_basics_follow_the_source_defaults(self):
+        option = '"Match", "{}", "{}"'
+        off = option.format("Traps", "host.traps")
+        on = option.format("PoisonAlarm", "host.poison-alarm") + ", false"
+        pages = self.basics([
+            ("Settings/HostOptions.cs", off, off + ", false"), ("Settings/HostOptions.cs", on, on.removesuffix(", false")),
+            ("Rules/Tuning.cs", "BreathSeconds = 5", "BreathSeconds = 7"), ("Rules/Tuning.cs", "CageCd = 60", "CageCd = 45"),
+            ("Rules/ChefCooldown.cs", "rats >= 8 ? Tuning", "rats >= 9 ? Tuning")])
+        stock = self.basics()
+        note = "房主开启后生效。"
+        for page, trap, alarm in ((stock, False, True), (pages, True, False)):
+            self.assertEqual(page["rats", "zh", "key"]["鼠夹"].startswith(note), trap)
+            self.assertEqual(page["chefs", "zh", "key"]["毒饵警报"].startswith(note), alarm)
+        chefs = pages["chefs", "zh", "key"]
+        self.assertIn("每次 7 秒", chefs["屏息"])
+        self.assertIn("冷却 45 秒", chefs["搬空笼"])
+        self.assertIn("开局不到 9 只鼠时", chefs["主技能冷却"])
 
     def test_new_defaults_and_input_labels_reach_the_cards(self):
         read = Path.read_text
@@ -169,13 +239,12 @@ class RoleCardTests(unittest.TestCase):
         inputs = build.load("inputs")
         next(row for row in inputs if row["id"] == "Taunt")["detail"] = "G 或手柄方向键右。"
         next(row for row in inputs if row["id"] == "Interact_Use")["detail"] = "J 或手柄 X／□。"
-        card = (build.HERE / "card.html").read_text(encoding="utf-8")
         with patch.object(Path, "read_text", changed):
-            page = role_cards.render_roles(card, inputs, role_cards.load_roster())
+            page = role_cards.render_roles(inputs, role_cards.load_roster())
         self.assertIn("2.3 秒后和 4.6 秒后", page)
         self.assertIn("in 2.3s and in 4.6s", page)
         for phrase in ("随机拉一只 7 米内的鼠", "random rat within 7 m", "9 秒内走近", "within 9s",
-                       "1.7 秒内再按", "again within 1.7s",
+                       "1.7 秒内再按", "within 1.7s to grab",
                        "冷却 43 秒", "Cooldown lasts 43s", "冷却 49 秒", "Cooldown lasts 49s"):
             self.assertIn(phrase, page)
         self.assertIn('<span class="key">G</span>', page)

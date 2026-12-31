@@ -20,7 +20,7 @@
 
 按[模块职责](docs/architecture.md)找到已有的写入者。优先复用原版动作，核对计分、成就和回收时机。独立试验可从 [extensions](extensions/) 开始，脚手架见[公共 API](docs/api.md)，订阅示例见[事件与状态](docs/events.md)。
 
-- 调整能力时按[技能时序](docs/ability-timing.md)确定支付与恢复节点，核对[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[速查卡](guide/card.html)与[对抗手册](docs/design.md)中受影响的内容。交付变动记入[变更记录](CHANGELOG.md)。
+- 调整能力时按[技能时序](docs/ability-timing.md)确定支付与恢复节点，核对[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[职业速查](guide/role_cards.py)与[对抗手册](docs/design.md)中受影响的内容。交付变动记入[变更记录](CHANGELOG.md)。
 - 改补丁时同步[接入清单](docs/hooks.md)和本机契约检查。改传输布局时更新[协议](docs/protocol.md)与频道代号，验证旧消息失效。
 
 ## C# 约定
