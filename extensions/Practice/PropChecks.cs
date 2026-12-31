@@ -58,6 +58,9 @@ internal static partial class RoomChecks
             !GameManager.instance.AllPlayerControllers.Any(p => p is GhostController && p && p.IsSpawned));
     }
 
+    private static bool SkillLabel(string key) => GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill")
+        .GetComponentsInChildren<TMPro.TextMeshProUGUI>().Any(l => l.text == Puppeteer.Text[key]);
+
     private static bool PropAction(string key) => GameCanvas.instance.GetScreen<GameScreen>().InteractElements
         .Any(e => e && e.Enable && e.ControlName?.ToLowerInvariant() == "taunt" && e.InteractText.text == Puppeteer.Text[key]);
 
@@ -101,7 +104,7 @@ internal static partial class RoomChecks
                 Physics.SyncTransforms();
                 Check("the aimed food takes priority over the nearby ally", Puppet.HasPropTarget(rat));
                 eye.rotation = Quaternion.Euler(0, 180, 0) * aim;
-                rat.TauntServerRpc();
+                Cast(rat);
                 Check("a same-frame turn cannot redirect the stale pickup to the ally or charge the pilot",
                     rat.PossibleInteractables.Contains(item) && !Puppet.Prop && !Puppet.Active && !rat.HeldObject &&
                     !item.HeldBy && Jobs.State(rat).Wait == 0 && rat.HungerAmountVar.Value == initial);
@@ -125,7 +128,7 @@ internal static partial class RoomChecks
             // 同帧的房主读条尚未进入本机提示缓存，不能趁这时披物。
             var door = Exercises.Door;
             door.StartTimedInteractionServerRpc(new(rat));
-            rat.TauntServerRpc();
+            Cast(rat);
             Check("F refuses a live timer before its first progress frame", door.IsTimingVar.Value &&
                 door.InteractingPlayer == rat && rat.PossibleInteractables.Contains(item) && !Puppet.Prop &&
                 !rat.HeldObject && Jobs.State(rat).Wait == 0 && rat.HungerAmountVar.Value == initial);
@@ -147,7 +150,7 @@ internal static partial class RoomChecks
         yield return Delay(.28f);
         Check($"{scene} the pilot moves and only F offers to drop the item", Worn() && rat.CanControlCharacter() &&
             Vector3.Distance(start, rat.CharacterController.transform.position) > .1f &&
-            rat.PossibleInteractables.Count == 0 && !rat.GetCurrentInteractable() && PropAction("puppeteer.drop-item") &&
+            rat.PossibleInteractables.Count == 0 && !rat.GetCurrentInteractable() && SkillLabel("puppeteer.drop-item") &&
             !GameCanvas.instance.GetScreen<GameScreen>().InteractElements.Any(e => e && e.Enable && e.gameObject.activeInHierarchy &&
                 (string.IsNullOrEmpty(e.ControlName) || e.ControlName.StartsWith("Interact_", System.StringComparison.OrdinalIgnoreCase) ||
                 e.ControlName.ToLowerInvariant() == "emote")));
@@ -157,6 +160,7 @@ internal static partial class RoomChecks
             layers.Any(l => l.layer == marked) && layers.All(l => l.Part.layer != marked) &&
             GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill").GetComponentsInChildren<TMPro.TextMeshProUGUI>()
                 .Any(l => l.text.StartsWith("现在扮成" + PropHint.ItemName(item))));
+        yield return CheckPropWall(scene, rat, item);
         if (food)
             yield return CheckPropBite(scene, rat, meal, false);
         yield return HubKey(Key.E);
@@ -225,6 +229,26 @@ internal static partial class RoomChecks
         if (Room.HasArg("-ratlab-preview"))
             Check($"{scene} hiding the original pickup changes its pixels in the native view",
                 VisibleSamples(scene + "-wearing", bounds.center, meshes) > 20);
+    }
+
+    // 身后立一面墙，镜头被推到物品跟前时本人屏幕上不画它，离开后立刻画回来。
+    private static IEnumerator CheckPropWall(string scene, RatController rat, PickUpInteractable item)
+    {
+        var meshes = item.GetComponentsInChildren<MeshRenderer>();
+        var origin = rat.CharacterController.transform.position;
+        var back = Vector3.ProjectOnPlane(GameCamera.instance.transform.position - origin, Vector3.up).normalized;
+        var wall = new GameObject("Practice prop wall");
+        wall.AddComponent<BoxCollider>().size = new Vector3(1f, 1f, .04f);
+        wall.transform.SetPositionAndRotation(origin + back * .17f, Quaternion.LookRotation(back));
+        Physics.SyncTransforms();
+        yield return Delay(.2f);
+        float near = Vector3.Distance(GameCamera.instance.transform.position, origin);
+        bool hidden = meshes.All(m => m.forceRenderingOff);
+        Object.Destroy(wall);
+        yield return Delay(.6f);
+        Room.Trace($"{scene} wall camera={near:F2} away={Vector3.Distance(GameCamera.instance.transform.position, rat.CharacterController.transform.position):F2}");
+        Check($"{scene} the worn item leaves the wearer's view against a wall and comes back", near < .2f && hidden &&
+            Puppet.Prop == item && meshes.All(m => !m.forceRenderingOff));
     }
 
     private static IEnumerator CheckPropCatch(string scene, RatController rat, ChefController chef, PickUpInteractable item)
