@@ -975,7 +975,7 @@ static void CheckReserveHud(ModuleDefinition plugin)
 {
     var hud = plugin.GetType("RatLab.Advanced.NativeHud");
     var draw = hud.Methods.Single(m => m.Name == "Draw");
-    var hint = hud.Methods.Single(m => m.Name == "Hint");
+    var hint = hud.Methods.Single(m => m.Name == "Hint" && m.Parameters.Count == 5);
     var refill = hud.Methods.Single(m => m.Name == "Recharge");
     Calls(hud.Methods.Single(m => m.Name == "DrawRole"), refill.FullName, hasThis: false);
     // 常规及无主技能共用这次计算，扣减必须早于第一处。
