@@ -7,11 +7,12 @@ internal enum CareState { Hidden, Ready, Busy, Moving, Hands, Healing }
 internal static class SelfCare
 {
     internal static float Seconds => TrapSnare.SelfSeconds;
-    private const double Pulse = .15;
+    private const double Pulse = .15, Timeout = .75;
     private static uint _epoch;
     private static double _injury, _next;
     private static float _confirmed;
     private static double _confirmedAt;
+    private static int _retries;
     private static RatController _rat;
     private static GameScreen _screen;
     private static Vector3 _origin;
@@ -55,31 +56,51 @@ internal static class SelfCare
         }
 
         double now = rat.NetworkManager.ServerTime.Time;
+        float current = TrapSnare.CareProgress(rat);
+        var position = rat.CharacterController.transform.position;
         if (!Active)
         {
             _rat = rat;
             _screen = screen;
-            _origin = rat.CharacterController.transform.position;
+            _origin = position;
             _injury = TrapView.InjuryStart(rat);
             _epoch = Session.Epoch;
-            _confirmed = Progress;
+            _confirmed = current;
             _confirmedAt = now;
+            _retries = rat.IsServer ? 0 : (int)(Timeout / Pulse) - 1;
             Send(CareRequest.StartAction);
             _next = now + Pulse;
         }
-        else if (now >= _next)
+        else if (current > _confirmed)
+        {
+            _confirmed = current;
+            _confirmedAt = now;
+            _retries = 0;
+        }
+
+        // 急停时 moveTimer 先归零，身体仍会滑过一厘米。客机未收到进展前跟随余滑，
+        // 方向、跳跃和其他动作仍立即打断。房主始终从实际接受起手的位置查位移。
+        if (_retries > 0)
+            _origin = position;
+        else if ((position - _origin).sqrMagnitude > .0001f)
+        {
+            Cancel();
+            return;
+        }
+
+        if (now >= _next)
         {
             // 房主拒绝起手或心跳断掉后，不能让没有推进的旧按键一直占住读条。
-            float current = Progress;
-            if (current > _confirmed)
-            {
-                _confirmed = current;
-                _confirmedAt = now;
-            }
-            else if (now - _confirmedAt >= .75)
+            if (now - _confirmedAt >= Timeout)
             {
                 Cancel();
                 return;
+            }
+            if (_retries > 0)
+            {
+                // 房主可能还没看到停步。重复起手不会重置计时，确认在途时仍要续报。
+                _retries--;
+                Send(CareRequest.StartAction);
             }
             Send(CareRequest.Hold);
             _next = now + Pulse;
@@ -89,7 +110,7 @@ internal static class SelfCare
         if (!Active)
             return;
         screen.StatusBarText.text = CareHint.Copy["trap.self-care"];
-        screen.StatusBar.fillAmount = Progress;
+        screen.StatusBar.fillAmount = current;
         screen.StatusBar.transform.parent.localScale = Vector3.one;
     }
 
@@ -110,8 +131,7 @@ internal static class SelfCare
             Active && (_rat != rat || _screen != screen || _epoch != Session.Epoch || _injury != TrapView.InjuryStart(rat)))
             return CareState.Busy;
         if (!body.isGrounded || !rat.IsGroundedVar.Value || rat.moveTimer != 0f ||
-            input.GetMove() != Vector2.zero || input.GetJumpStarted() ||
-            Active && (body.transform.position - _origin).sqrMagnitude > .0001f)
+            input.GetMove() != Vector2.zero || input.GetJumpStarted())
             return CareState.Moving;
         // 同帧点按再松开的原版动作已从登记表移除，候选列表仍能看出这一按用在了哪里。
         foreach (var action in rat.PossibleInteractables)
