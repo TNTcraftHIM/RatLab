@@ -57,7 +57,7 @@ hunt.preview	笼内 {0} 只鼠，追猎更强	{0} caged · Your hunt is stronger
 hunt.warning	厨师追猎中 · 剩 {1} 秒	The chef is hunting · {1}s left
 hunt.drain	你饿得更快，冲刺更费体力	You get hungry and tired faster
 hunt.hunger	你饿得更快	You get hungry faster
-chef.carry	抱着鼠时走得更利索。开局鼠越多，加得越多，3 只及以下不加。	You move off faster while carrying a rat. More starting rats, bigger boost. None at 3 or fewer.
+chef.carry	抱鼠加速 +{0}%	Carry speed +{0}%
 shepherd.callout-ready	按 {0} 传过去	Press {0} to teleport
 shepherd.callout-hands	先放下鼠，再按 {1} 传送 · {0:F1} 秒	Release the rat, then press {1} to teleport · {0:F1}s
 shepherd.callout-busy	结束当前操作后可传送 · {0:F1} 秒	Finish your action to teleport · {0:F1}s
