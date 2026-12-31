@@ -524,11 +524,15 @@ internal static partial class Scenarios
         Fighter.caged = false;
         Tick(58.5625f);
         int beforeThunder = Bus.Sent.Count;
+        Other.StunTimer = 4;
+        Other.RatStateVar.Value = RatController.RatState.Stunned;
         Fighter.TauntServerRpc();
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
         Require(Last(1).Wait == 90 && UiProbe.Thunder == 1 && !Scout.IsHeldByChef && Chef.HeldRat == null,
             "after release the shaman can free the captive with thunder");
+        Require(Other.RatStateVar.Value == RatController.RatState.Normal && Other.StunTimer == 0,
+            "thunder wakes an ordinary stunned rat without changing its other state");
         var drops = Effects(beforeThunder, EffectKind.ThunderDrop);
         Require(drops.Length == 2 && drops.All(m => m.Cast.Actor == Chef.NetworkObjectId) &&
             drops.Any(m => m.Id == Chef.OwnerClientId) && drops.Any(m => m.Id == Fighter.OwnerClientId),

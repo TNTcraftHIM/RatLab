@@ -612,7 +612,7 @@ internal static partial class Session
             cast.Yaw is ExileRingSignal.Lit or ExileRingSignal.Taken or ExileRingSignal.Empty,
         EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
             cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
-        EffectKind.NoCageSite or EffectKind.ExileReturned or EffectKind.WardenEnd or EffectKind.WardenHold =>
+        EffectKind.NoCageSite or EffectKind.ExileReturned or EffectKind.WardenEnd or EffectKind.WardenHold or EffectKind.FighterStun =>
             ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw == 0,
         EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.Alert or EffectKind.RecallStart or EffectKind.RecallLand or
             EffectKind.RecallBlocked => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= -360 and <= 360,

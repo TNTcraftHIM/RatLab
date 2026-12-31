@@ -26,7 +26,25 @@ internal static class Powers
             if (chef.OwnerClientId != rat.OwnerClientId)
                 Session.Emit(notice, rat.OwnerClientId);
         }
+        WakeStunned(game);
         return true;
+    }
+
+    // 落雷会提前结束原版眩晕。夹住的鼠先解除扣留，再恢复行动，伤势记录由 TrapSnare 保留。
+    private static void WakeStunned(GameManager game)
+    {
+        foreach (var mouse in game.RatControllers)
+        {
+            if (!mouse || !mouse.IsServer || !mouse.IsSpawned ||
+                mouse.RatStateVar.Value != RatController.RatState.Stunned ||
+                Duel.Contains(mouse) || !RatStatus.CurrentBody(mouse))
+                continue;
+
+            if (CaughtTrap.Held(mouse))
+                CaughtTrap.Free(mouse);
+            mouse.StunTimer = 0;
+            mouse.RatStateVar.Value = RatController.RatState.Normal;
+        }
     }
 
     // 只在施放成功的这一刻松手。随后重抓、捡回和原版天气均不会再次触发。

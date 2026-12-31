@@ -100,7 +100,7 @@ shaman.thunder
 
 [能力目录](../guide/data/abilities.json)现有 24 个身份与工具条目、28 个动作、266 个原子操作和 130 个局面。[结果类型表](../guide/data/effects.json)中，40 种类型有直接点值，另 6 种只记录过程。局面数是预先列出的分支数。
 
-[技能参数](../src/RatLab.Advanced/Settings/SkillOptions.cs)共 68 项。鼠职 28 项，厨师流派 34 项，厨师通用 6 项。除守望者的报警前等待由房主单独设置，其他 67 项随对局同步。下表按[当前默认值和范围](../src/RatLab.Advanced/Rules/Tuning.cs)列出抽牌与猜碗的四项参数。选鼠范围用米，其余用秒。「猜碗时限」只调揭碗时间，追抓固定为 2 秒。
+[技能参数](../src/RatLab.Advanced/Settings/SkillOptions.cs)共 70 项。鼠职 28 项，厨师流派 36 项，厨师通用 6 项。除守望者的报警前等待由房主单独设置，其他 69 项随对局同步。下表按[当前默认值和范围](../src/RatLab.Advanced/Rules/Tuning.cs)列出抽牌与猜碗的四项参数。选鼠范围用米，其余用秒。「猜碗时限」只调揭碗时间，追抓固定为 2 秒。
 
 v56 首页「应用本版平衡（14 项）」在原 12 项上加入 `FighterTugs` 和 `DuelStunTenths`。已经保存的正式键保留原值。
 
