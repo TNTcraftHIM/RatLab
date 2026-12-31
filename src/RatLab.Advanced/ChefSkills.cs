@@ -162,10 +162,6 @@ internal static partial class ChefSkills
             return false;
         switch (style)
         {
-            case ChefStyle.Gambler:
-                if (!Gamble.Start(chef, now))
-                    return false;
-                break;
             case ChefStyle.Hunter:
                 if (!Hunt.Begin(chef))
                     return false;

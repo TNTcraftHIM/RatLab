@@ -11,9 +11,9 @@ class GamblerRoleTests(unittest.TestCase):
         self.assertIn("[BuiltInRole]", source)
         self.assertIn('new("gambler", Text)', source)
         self.assertIn("Side = RoleSide.Chef", source)
-        self.assertIn('new RoleNumber("cooldown", initial: 30, min: 15, max: 120)', source)
-        self.assertIn('new RoleNumber("range", initial: 6, min: 2, max: 12)', source)
-        self.assertIn('new RoleNumber("time", initial: 6, min: 2, max: 10)', source)
+        self.assertIn('RoleNumber CooldownNumber = new("cooldown", initial: 30, min: 15, max: 120)', source)
+        self.assertIn('RoleNumber RangeNumber = new("range", initial: 6, min: 2, max: 12)', source)
+        self.assertIn('RoleNumber TimeNumber = new("time", initial: 6, min: 2, max: 10)', source)
         self.assertIn("Gamble.Start(chef", source)
 
     def test_role_words_cover_registration_action_and_settings(self):

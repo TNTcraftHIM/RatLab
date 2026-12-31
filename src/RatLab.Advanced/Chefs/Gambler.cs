@@ -6,16 +6,19 @@ namespace RatLab.Advanced;
 internal sealed class Gambler : RoleLogic
 {
     internal static readonly TextTable Text = new(typeof(Gambler), "gambler");
+    internal static readonly RoleNumber CooldownNumber = new("cooldown", initial: 30, min: 15, max: 120);
+    internal static readonly RoleNumber RangeNumber = new("range", initial: 6, min: 2, max: 12);
+    internal static readonly RoleNumber TimeNumber = new("time", initial: 6, min: 2, max: 10);
 
     [BuiltInRole]
     internal static RoleInfo Info => new("gambler", Text)
     {
         Side = RoleSide.Chef,
-        Cooldown = new RoleNumber("cooldown", initial: 30, min: 15, max: 120),
+        Cooldown = CooldownNumber,
         Numbers = new[]
         {
-            new RoleNumber("range", initial: 6, min: 2, max: 12),
-            new RoleNumber("time", initial: 6, min: 2, max: 10)
+            RangeNumber,
+            TimeNumber
         },
         BlockWhile = Situation.Busy,
         Logic = () => new Gambler(),
@@ -23,7 +26,8 @@ internal sealed class Gambler : RoleLogic
     };
 
     protected override bool OnUse(in RoleUse use) =>
-        Player is ChefController chef && Gamble.Start(chef, chef.NetworkManager.ServerTime.Time);
+        Player is ChefController chef && Gamble.Start(chef, chef.NetworkManager.ServerTime.Time,
+            (int)Number(RangeNumber), (int)Number(TimeNumber));
 }
 
 internal sealed class GamblerView : RoleView

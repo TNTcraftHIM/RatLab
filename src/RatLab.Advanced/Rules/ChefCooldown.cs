@@ -39,7 +39,7 @@ internal sealed class ChefCooldown
 
     public float Remaining(double now) => (float)Math.Max(0, _readyAt - now);
     public bool Ready(double now, bool emptyHands) => emptyHands && now >= _readyAt;
-    public float DurationFor(ChefStyle style) => style == ChefStyle.Gambler ? Tuning.Current.GambleCooldown : Duration;
+    public float DurationFor(ChefStyle style) => Duration;
 
     public void Spend(double now, ChefStyle style = ChefStyle.None) => _readyAt = now + DurationFor(style);
     public void SpendGunRecall(double now) => GunRecallUntil = now + Tuning.Current.GunRecallCd;
