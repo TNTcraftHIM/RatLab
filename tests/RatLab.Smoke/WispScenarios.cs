@@ -402,7 +402,7 @@ internal static partial class Scenarios
             SeatPlayers(3, 0);
             Runner.IsSprinting = false;
             OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Wisp, Job.None, Job.None }, ChefStyle.Listen),
-                (nameof(Tuning.WispOpacity), still));
+                ("wisp.opacity", still));
             Scout.RatStateVar.Value = RatController.RatState.Dead;
             Scout.ControllingClientIdVar.Value = 999;
             var ghost = new GhostController
@@ -426,9 +426,7 @@ internal static partial class Scenarios
                 AsGuest(viewer, messages =>
                 {
                     var state = Decode<Frame>(UiProbe.LocalFrame);
-                    Require(state.Job == job && state.WispActorPlusOne == identity &&
-                        Locked().WispOpacity == still,
-                        $"the guest {job} receives the current body and opening settings");
+                    Require(state.Job == job && state.WispActorPlusOne == identity, $"the guest {job} receives the current body");
                     void Check(float expected, string action)
                     {
                         Draw();

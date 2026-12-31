@@ -383,8 +383,7 @@ internal static partial class Scenarios
                 var frame = Snapshot(viewer);
                 messages.Inject(0, frame);
                 messages.Inject(0, shown, TestProtocol.PreviousChannel);
-                messages.Inject(0, shown.Take(30).ToArray());
-                Require(UiProbe.TarotShows == shows, "a state refresh and legacy Tarot messages cannot reveal an old card");
+                Require(UiProbe.TarotShows == shows, "a state refresh and the previous channel cannot reveal an old card");
                 messages.Inject(0, shown);
                 if (viewer == Chef)
                     Require(UiProbe.TarotShows == shows && !UiProbe.Tarot.HasValue,

@@ -195,7 +195,6 @@ internal static partial class Jobs
         {
             Job.Puppeteer => Puppet.TryStart(rat, prop),
             Job.Fighter => RatStatus.Free(rat),
-            Job.Magician => Swap.Try(rat),
             _ => false
         });
     }
@@ -275,9 +274,6 @@ internal static partial class Jobs
         if (!Tug.TryHolder(rat, out var chef))
             return false;
         ulong id = Plugin.Seat(rat);
-        if (job == Job.Magician && _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Swap.Try(rat)))
-            return true;
-
         bool canEscape = job == Job.Fighter && EscapeLock <= 0 && _cooldowns.EscapeWait(id, now) <= 0;
         var grip = StruggleFor(rat);
         ulong holder = chef.NetworkObjectId;

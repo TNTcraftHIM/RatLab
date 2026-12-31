@@ -4,7 +4,7 @@ from html import escape
 import re
 
 from brand import reject_spare_art, role_art, role_mark, switch_defaults
-from budget import ADVANCED, HERE, chef_styles, rat_duties, shared_rows
+from budget import ADVANCED, HERE, chef_styles, own_numbers, own_words, rat_duties, shared_rows
 
 
 def number_keys(role, line):
@@ -128,7 +128,6 @@ def intro_numbers(values):
     return {
         "job.fighter": (values["Stamina"],),
         "job.fighter.tip": (values["FighterTugs"],),
-        "job.magician": (values["SwapCost"],),
         "job.wisp": (values["WispOpacity"],),
         "style.gambler": (values["GambleRange"],),
         "style.gambler.tip": (values["GambleSeconds"], chase),
@@ -294,7 +293,8 @@ def render_roles(inputs, roster):
             inside = text(("技能停用，喊队友来开笼。", "Skills are off. Call a teammate to open the cage."))
             held = text(hud["struggle.tug"], taunt)
             if role == "job.magician":
-                inside = text(hud["swap.caged"], values["SwapCost"])
+                cost = f"{own_numbers('magician')['cost']:g}"
+                inside = text([line.replace("{cost}", cost) for line in own_words("magician")["magician.caged"]])
                 held = text(("能换位时按 {0} 换位，否则连按两次挣扎。",
                              "Press {0} to swap if possible. Otherwise tap twice to struggle."), taunt)
                 tip = text(("双方叼的东西都会留在各自出发点。", "Both rats drop their items where they started."))
