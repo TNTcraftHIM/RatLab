@@ -88,7 +88,7 @@ goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows f
 goal.duel	10 秒内有 3 发，命中赢 2 发普通子弹。落败掉枪并短暂眩晕	3 shots in 10s. A hit wins 2 bullets. Lose and you drop the gun, stunned.
 goal.dive	按住跳跃，低头加速，抬头升高。按 Y 回起点换手感	Hold Jump. Look down for speed, up to climb. Y retries in the other mode.
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
-goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and hold Sprint to vanish. Rescues reveal you gradually.
+goal.wisp	越慢越淡，按趴下键静步，读条越久越显眼	Slow down to fade. Press Prone to tread quietly. Longer actions reveal you more.
 goal.tarot	按 T 选牌，对准队友替它抽，移开准星给自己抽	Press T to choose. Aim at a teammate to draw for them or look away for yourself.
 goal.sprint	放出三对分身。按 Y 躲进碗里，就能分出 6 只碗	Make three pairs of decoys. Press Y to try it under a bowl.
 goal.mirror-swap	放出分身，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.

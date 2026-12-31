@@ -109,7 +109,6 @@ ratlab.advanced	Skills	ThunderCd
 ratlab.advanced	Skills	TricksterCd
 ratlab.advanced	Skills	WallCost
 ratlab.advanced	Skills	WarningTenths
-ratlab.advanced	Skills	WispFullTenths
 ratlab.advanced	Skills	WispOpacity
 ratlab.advanced	Tarot	Angel
 ratlab.advanced	Tarot	Death

@@ -25,7 +25,7 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
     "$p OK action packet 5 bytes, medium afterlife command 5"
     "$p OK gamble ready 16 and notice 54"
     "$p OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
-    "$p OK 383-byte Advanced state, 67 settings and current action numbers"
+    "$p OK 382-byte Advanced state, 66 settings and current action numbers"
     "$p version=$version modules=$ids rooms=$rooms"
     $matrix = 16,16,0
     for ($r=1; $r -le 3; $r++) {

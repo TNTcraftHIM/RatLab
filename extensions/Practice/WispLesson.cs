@@ -15,7 +15,7 @@ internal static class WispLesson
     private static Light _lamp;
     internal static bool Preview { get; private set; }
     internal static bool Rescuing => _patient;
-    internal static string MoveHint => Copy.Prompt("move", PracticeHud.SprintKey);
+    internal static string MoveHint => Copy.Prompt("move", PracticeHud.ProneKey);
 
     internal static void Start()
     {
@@ -55,7 +55,7 @@ internal static class WispLesson
         {
             if (Preview)
                 return (Copy.Format("preview", Mathf.RoundToInt(Wisp.Opacity(_rat) * 100f)),
-                    Copy.Prompt("return", PracticeHud.SprintKey));
+                    Copy.Prompt("return", PracticeHud.ProneKey));
             if (Wisp.Reading(_rat))
                 return (Copy["hold"], Copy["cancel"]);
             if (_patient)

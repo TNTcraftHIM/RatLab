@@ -29,7 +29,7 @@ function New-SeatHeader {
     "boot token=$Token batch=True loopback=127.0.0.1:27841"
     'OK exact plugin set and version','OK no ritual scaling setting is bound','OK role cage check defaults on and follows the host fixture','OK Advanced wire sizes'
     if ($Scenario -ceq 'Props') { 'OK props request=52 bowl=23' }
-    "channel=ratlab.advanced.$version payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29"
+    "channel=ratlab.advanced.$version payload=382 frame=378 report=32 cast=40 action=5 aimed=8 tuning=66 sight=29"
     "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)"
     'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated'
     'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'

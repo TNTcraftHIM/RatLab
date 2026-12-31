@@ -9,7 +9,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const int FrameBytes = 383;
+    private const int FrameBytes = 382;
     private const int TaskFrameBytes = 33;
     private static double Server => Net.ServerTime.Time;
     private static double LockUntil => (double)Read(Frame, "GoalLockUntil");
@@ -51,7 +51,7 @@ public sealed partial class TrioProbe
         if (size == FrameBytes)
         {
             // Off uses the full frame. From GunRecallUntil through CageMultiplier all role state is idle.
-            if (BitConverter.ToInt32(data, pos + 20) != 0 || data.Skip(pos + 374).Any(b => b != 0))
+            if (BitConverter.ToInt32(data, pos + 20) != 0 || data.Skip(pos + 373).Any(b => b != 0))
                 _wireBad++;
             return;
         }

@@ -27,7 +27,7 @@ function Read-SeatNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = "channel=ratlab\.advanced\.$([regex]::Escape($version)) payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29"
+$wire = "channel=ratlab\.advanced\.$([regex]::Escape($version)) payload=382 frame=378 report=32 cast=40 action=5 aimed=8 tuning=66 sight=29"
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $roles = 'host','one','two'

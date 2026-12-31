@@ -65,7 +65,7 @@ internal static class RoleIntro
             (Job.Trickster, _) => ("Taunt", "Sprint"),
             (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),
             (Job.None, _) => (null, null),
-            (Job.Wisp, _) => ("Sprint", null),
+            (Job.Wisp, _) => ("Prone", null),
             _ => ("Taunt", null)
         };
         static string Binding(string input, bool pathOnly = false) =>
@@ -104,7 +104,6 @@ internal static class RoleIntro
                 "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
                 "job.magician" => Copy.Format(id, button, second, tuning.SwapCost),
                 "job.wisp" => Copy.Format(id, button, second, tuning.WispOpacity),
-                "job.wisp-passive" => Copy.Format(id, button, second, tuning.WispFullTenths / 10d),
                 "job.wildcard" => Copy.Format(id, button, second, tuning.RotationSeconds),
                 "style.listen.tip" => Copy.Format(id, button, second, tuning.ListenFollow),
                 "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),
@@ -124,7 +123,6 @@ internal static class RoleIntro
         {
             Job.None when wildcard => "job.gap",
             Job.Glider when tuning.GlideSprint == 0 || second == NativeHud.Unbound => "job.glide-only",
-            Job.Wisp when tuning.WispOpacity == 0 => "job.wisp-passive",
             Job.Chef when frame.Style == ChefStyle.Shepherd && tuning.MoleBoost == 0 => "style.shepherd-recruit",
             _ => key
         };

@@ -97,7 +97,7 @@ def intro_actions(role):
     return {
         "job.none": ("ShowTodo", "Interact_Use"),
         "job.glider": ("Jump", "Sprint"),
-        "job.wisp": ("Sprint",),
+        "job.wisp": ("Prone",),
         "job.trickster": ("Taunt", "Sprint"),
         "style.hunter": ("Sprint", "Interact_Use"),
         "style.scarecrow": ("Sprint", "Interact_Use"),

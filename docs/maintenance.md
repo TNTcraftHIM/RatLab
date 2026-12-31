@@ -287,7 +287,7 @@ foreach ($room in 18..22) {
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $maps -Scenario MissingScreen -Run
 ~~~
 
-**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)，Advanced 绑定 128 个配置键，四插件合计 131 个，六插件合计 136 个。缺件组客机无玩法配置键。职业对抗页连标题和返回在内，房主 16 行，客机少重置按钮，共 15 行。核对「毒饵警报」之后是「快速下药」，没有法阵次数开关。数值 `N` 仍为 85 条。
+**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)，Advanced 绑定 127 个配置键，四插件合计 130 个，六插件合计 135 个。缺件组客机无玩法配置键。职业对抗页连标题和返回在内，房主 16 行，客机少重置按钮，共 15 行。核对「毒饵警报」之后是「快速下药」，没有法阵次数开关。数值 `N` 仍为 85 条。
 
 **大厅日志预期。** 四插件组 `Both` 与客机缺件组 `Missing` 各 49 对快照，房主各写入 75 次。六插件组 `Maps` 共 213 对快照、房主 233 次写入。两项总开关都关时，页首应提示房主可以用「恢复本页默认」同时开启。复位和返回原状态应保持子页自定义值。其中 [164 个选图操作](../tests/RatLab.LobbyPair/MapOptions.cs)有 149 个改变设置，15 个只浏览或重选，合计 158 次地图配置写入。部分操作同时更改 `Room` 和 `Mode`，按这个顺序分别计数。三组均要求客机写入 0 次。以上来自源码计数和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)的内存样本，实机点击、画面和网络时序仍待验证。
 
@@ -296,7 +296,7 @@ foreach ($room in 18..22) {
 | 入口 | 判定依据 |
 | --- | --- |
 | [大厅双端](../tests/RatLab.LobbyPair/README.md) | 准备时用 `-Maps`，`All` 包含核心插件同装、客机缺件与六件同装的地图组。查职业和任务独立、旧试验开关失效、任务池 4/4 和优先开关、房规中英文、客机只读及逐级返回。恢复抽签页默认后核对鼠职 11/11、流派 8/8，再查塔罗师与赌徒的四项参数。另查首页平衡按钮和已采用提示均为 14 项，职业对抗下的开笼判定、毒饵警报和快速下药开关。核对「随机大改」与「手选地图」分开显示。按[地图复核](#地图复核)检查 15 张图首尾循环、三页列表与选择记忆。客机仅见当前地图及说明，无页码、箭头或选图按钮。主客切换中英文后，标题和当前值要对应同一房型。核对重排时隐藏隔断、切回单间扩建时恢复开洞预设 |
-| [职业双端](../tests/RatLab.LocalPair/README.md) | 只提取四个核心插件，查侦察员与隐行者换边、断开重连。按[首帧检查](../tests/RatLab.LocalPair/Observation.cs)核对 `Phase.Match`、383 字节状态包、67 项同步参数和空的决斗、放逐状态。按测试预设核对 `Features`。启用 `Phone` 和 `CageCheck` 时为 24，同时启用 `FastPoison` 时为 56。核对两端电话目标和便签的十位数字。开笼部分只核对开关及协议。检查 `FighterTugs` 采用房主的 12，客机本地保留 6。含局号的字节偏移 212～215 应为房主的 `43/9/7/53`。这三局不应出现抽牌或猜碗消息。对照角色归属、铃声触发、隐身阶段与冷却 |
+| [职业双端](../tests/RatLab.LocalPair/README.md) | 只提取四个核心插件，查侦察员与隐行者换边、断开重连。按[首帧检查](../tests/RatLab.LocalPair/Observation.cs)核对 `Phase.Match`、382 字节状态包、66 项同步参数和空的决斗、放逐状态。按测试预设核对 `Features`。启用 `Phone` 和 `CageCheck` 时为 24，同时启用 `FastPoison` 时为 56。核对两端电话目标和便签的十位数字。开笼部分只核对开关及协议。检查 `FighterTugs` 采用房主的 12，客机本地保留 6。含局号的字节偏移 212～215 应为房主的 `43/9/7/53`。这三局不应出现抽牌或猜碗消息。对照角色归属、铃声触发、隐身阶段与冷却 |
 | [任务双端](../tests/RatLab.GoalsPair/README.md) | 同样只提取四个核心插件。跑 `Expanded`，[测试配置](../tests/RatLab.GoalsPair/Fixture.ps1)中房主单开任务，旧八键全开，`GoalHeist`、`GoalRelight` 和 `RandomPhone` 均关闭。纯任务局禁用开笼判定和快速下药，核对客机收到的 [33 字节任务帧](protocol.md#taskframe)为 `Phase.Tasks`、`Features = 0`，再比对房主本地状态与客机还原结果。对照双炉、双厕、敲铃、推瓶和星数，单列实际抽中的任务。测试打开任务锁定，两端大厅都应显示房主的 7 鼠基准 3 秒。一厨一鼠算得 2.7 秒，取整后实际锁 3 秒。核对前两次扣星的截止时间。这组不覆盖偷窃任务，需另验戒指与预订牌的交付、丢失和归属 |
 | [回头点灯](../tests/RatLab.GoalsPair/RelightRound.cs) | 单跑 `Relight`，`All` 只跑 `Expanded`。两局互换厨鼠。7 鼠基准也设为 3 秒。推瓶揭晓后查实际 3 秒锁，空手吹灭长桌两支蜡烛，叼打火机逆序点回。核对仅第二次吹灭报警、点回两支才扣一星、敲铃收尾与计分板。预摆角色，另验真人寻路 |
 | [地图双端](../tests/RatLab.RoomsPair/README.md) | 默认从同一 ZIP 提取六个正式插件，缺件对照由探针另行准备。`Terrain` 检查六间扩建房的普通、节日主题与回原图。`Mix` 核对单开职业或任务、进短局与恢复。`AdvancedConflict` 核对双开预设与坏图回退。`MissingChallenge` 查地图回执不齐。`NativeBell` 查扩建时原位敲铃。`All` 不覆盖所有场景。`Interrupt`、`PlayerMaps`、`Matrix` 等需另选 |

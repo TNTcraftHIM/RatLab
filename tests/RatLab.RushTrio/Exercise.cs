@@ -108,21 +108,21 @@ public sealed partial class TrioProbe
         {
             _frames++;
             // Only the ordinary guest is caged. The multiplier is the final byte.
-            byte rate = data[p + 382];
-            _badPacket |= I(20) is not (0 or 1) || data[p + 262] != 0 || data.Skip(p + 263).Take(119).Any(b => b != 0) ||
+            byte rate = data[p + 381];
+            _badPacket |= I(20) is not (0 or 1) || data[p + 261] != 0 || data.Skip(p + 262).Take(119).Any(b => b != 0) ||
                 (rate != 0 && (rate != 2 || GuestCooks || !Shell || I(20) != 1 || I(24) != 0));
             if (I(20) == 1)
             {
-                byte level = data[p + 257];
+                byte level = data[p + 256];
                 int job = I(24), progress = I(108);
                 bool ready = job == 3 && F(28) == 0 && F(32) == 0;
-                _badPacket |= level > 1 || F(258) != -1 || I(137) != 0 || F(96) != 0 ||
+                _badPacket |= level > 1 || F(257) != -1 || I(137) != 0 || F(96) != 0 ||
                     (job is not (0 or 3) && !(GuestCooks && job == 4 && I(100) == 4)) ||
                     progress < 0 || progress >= (ready ? FighterPresses : job == 4 ? 1 : 2) ||
                     data[p + 153] != 45 || data[p + 154] != 4 || data[p + 155] != FighterPresses ||
                     data[p + 184] != 20 || data[p + 185] != 25 || data[p + 186] != 15 || data[p + 194] != 15 ||
-                    data[p + 207] != 30 || data[p + 208] != 15 || data[p + 211] != 90 || !DefaultCards(data, p);
-                if (level == 1 && BitConverter.ToDouble(data, p + 249) > 0)
+                    data[p + 206] != 30 || data[p + 207] != 15 || data[p + 210] != 90 || !DefaultCards(data, p);
+                if (level == 1 && BitConverter.ToDouble(data, p + 248) > 0)
                     _tierFrames++;
             }
             return;

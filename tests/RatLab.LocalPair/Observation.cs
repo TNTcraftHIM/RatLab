@@ -12,7 +12,7 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
-    private const int FrameBytes = 383;
+    private const int FrameBytes = 382;
     private const int ReportBytes = 32;
     private const int TrapKind = 13, BowlKind = 23, SnarePrompt = 24, WardenEnd = 25, WardenHold = 26;
     private const byte PhoneFeature = 8, CageCheck = 16, ExpectedFeatures = PhoneFeature | CageCheck;
@@ -122,23 +122,23 @@ public sealed partial class PairProbe
             Marshal.SizeOf(Advanced("TaskFrame")) == 29);
         Require("private scout sight packet", (int)Read(_session, "SightBytes") == SightPacket.Bytes &&
             SightPacket.Layout(Advanced("ScoutSignal")));
-        Require("frame 379 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 379 && Marshal.SizeOf(tuning) == 67 &&
+        Require("frame 378 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 378 && Marshal.SizeOf(tuning) == 66 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
-            Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 212 &&
-            Offset("PuppetActor") == 213 && Offset("PuppetShell") == 221 && Offset("GoalLockUntil") == 229 &&
-            Offset("MoleOwnerPlusOne") == 237 && Offset("HuntUntil") == 245 && Offset("HuntTier") == 253 &&
-            Offset("TrapMeters") == 254 && Offset("Features") == 258 && Offset("Duel") == 259 &&
-            Marshal.SizeOf(Advanced("DuelState")) == 66 && Offset("Exile") == 325 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
+            Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 211 &&
+            Offset("PuppetActor") == 212 && Offset("PuppetShell") == 220 && Offset("GoalLockUntil") == 228 &&
+            Offset("MoleOwnerPlusOne") == 236 && Offset("HuntUntil") == 244 && Offset("HuntTier") == 252 &&
+            Offset("TrapMeters") == 253 && Offset("Features") == 257 && Offset("Duel") == 258 &&
+            Marshal.SizeOf(Advanced("DuelState")) == 66 && Offset("Exile") == 324 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
             SkillOffset("FighterTugs") == 6 && SkillOffset("WarningTenths") == 22 &&
             SkillOffset("ScoutRest") == 10 && SkillOffset("SpiritRest") == 13 &&
             SkillOffset("CloakCd") == 38 && SkillOffset("CloakExitTenths") == 40 &&
             SkillOffset("DuelStunTenths") == 45 && SkillOffset("PatrolChaseTenths") == 61 && SkillOffset("GunRecallCd") == 62 &&
             SkillOffset("TarotCooldown") == 63 && SkillOffset("GambleRange") == 64 &&
             SkillOffset("GambleSeconds") == 65 && SkillOffset("GambleCooldown") == 66 &&
-            Offset("GunRecallUntil") == 370 && Offset("CageMultiplier") == 378 &&
+            Offset("GunRecallUntil") == 369 && Offset("CageMultiplier") == 377 &&
             Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte) &&
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Phone")) == PhoneFeature &&
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "CageCheck")) == CageCheck &&
@@ -264,7 +264,7 @@ public sealed partial class PairProbe
         }
         var f = State;
         ulong actor = BitConverter.ToUInt64(wire, 4);
-        ulong mole = BitConverter.ToUInt64(wire, 241);
+        ulong mole = BitConverter.ToUInt64(wire, 240);
         byte phase = wire[136];
         int Int(int n) => BitConverter.ToInt32(wire, n);
         bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
@@ -275,13 +275,13 @@ public sealed partial class PairProbe
             BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
             BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
             Int(137) == 0 && Int(137) == (int)Read(f, "TaskProgress") && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
-            wire[216] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 217) == (ulong)Read(f, "PuppetActor") &&
-            BitConverter.ToUInt64(wire, 225) == (ulong)Read(f, "PuppetShell") &&
-            BitConverter.ToDouble(wire, 233) == (double)Read(f, "GoalLockUntil") &&
+            wire[215] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 216) == (ulong)Read(f, "PuppetActor") &&
+            BitConverter.ToUInt64(wire, 224) == (ulong)Read(f, "PuppetShell") &&
+            BitConverter.ToDouble(wire, 232) == (double)Read(f, "GoalLockUntil") &&
             mole == 0 && mole == (ulong)Read(f, "MoleOwnerPlusOne") &&
-            BitConverter.ToDouble(wire, 249) == (double)Read(f, "HuntUntil") && wire[257] == (byte)Read(f, "HuntTier") &&
-            BitConverter.ToSingle(wire, 258) == (float)Read(f, "TrapMeters") &&
-            wire[262] == ExpectedFeatures && wire[262] == Convert.ToByte(Read(f, "Features")) &&
+            BitConverter.ToDouble(wire, 248) == (double)Read(f, "HuntUntil") && wire[256] == (byte)Read(f, "HuntTier") &&
+            BitConverter.ToSingle(wire, 257) == (float)Read(f, "TrapMeters") &&
+            wire[261] == ExpectedFeatures && wire[261] == Convert.ToByte(Read(f, "Features")) &&
             wire.Skip(263).All(b => b == 0) && (double)Read(f, "GunRecallUntil") == 0 && (byte)Read(f, "CageMultiplier") == 0;
         if (!matches)
             _wireErrors++;
@@ -292,16 +292,16 @@ public sealed partial class PairProbe
             _firstActor = actor;
             var tuning = Read(f, "Tuning");
             var fields = tuning.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-            Check("first frame all 67 tuning bytes", fields.Length == 67 && fields.All(field =>
+            Check("first frame all 66 tuning bytes", fields.Length == 66 && fields.All(field =>
                 wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
             Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} " +
                 $"fighterTugs={wire[155]} refillDelay={wire[159]}/{wire[162]} glide={wire[179]}/{wire[180]} puppet={wire[181]}/{wire[182]}/{wire[183]} " +
                 $"hunt={wire[184]}/{wire[185]}/{wire[186]} cloakTuning={wire[187]}/{wire[188]}/{wire[189]}/{wire[190]}/{wire[191]} " +
-                $"duel={wire[192]}/{wire[193]}/{wire[194]} exile={wire[195]}/{wire[196]} wisp={wire[197]}/{wire[198]} " +
-                $"mole={wire[199]}/{wire[200]}/{wire[201]} warning={wire[171]} listen={wire[202]}/{wire[203]}/{wire[204]}/{wire[205]}/{wire[206]} " +
-                $"huntTiming={wire[207]}/{wire[208]} patrol={wire[209]}/{wire[210]} gunRecallCd={wire[211]} " +
-                $"tarotCd={wire[212]} gamble={wire[213]}/{wire[214]}/{wire[215]} " +
-                $"gunRecallUntil={BitConverter.ToDouble(wire, 374)} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 258)} features={wire[262]} cageMultiplier={wire[382]}");
+                $"duel={wire[192]}/{wire[193]}/{wire[194]} exile={wire[195]}/{wire[196]} wisp={wire[197]} " +
+                $"mole={wire[198]}/{wire[199]}/{wire[200]} warning={wire[171]} listen={wire[201]}/{wire[202]}/{wire[203]}/{wire[204]}/{wire[205]} " +
+                $"huntTiming={wire[206]}/{wire[207]} patrol={wire[208]}/{wire[209]} gunRecallCd={wire[210]} " +
+                $"tarotCd={wire[211]} gamble={wire[212]}/{wire[213]}/{wire[214]} " +
+                $"gunRecallUntil={BitConverter.ToDouble(wire, 373)} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 257)} features={wire[261]} cageMultiplier={wire[381]}");
         }
         _wireFrames++;
         _wireBits |= 1 << phase;

@@ -138,9 +138,7 @@ internal sealed class SkillOptions
         _rats[Job.Wisp] = new[]
         {
             Bind(nameof(Tuning.WispOpacity), "skill.wisp-opacity",
-                _values.WispOpacity, SkillRanges.WispOpacity, n => _values.WispOpacity = n),
-            Bind(nameof(Tuning.WispFullTenths), "skill.wisp-full",
-                _values.WispFullTenths, SkillRanges.WispFullTenths, n => _values.WispFullTenths = n, 10)
+                _values.WispOpacity, SkillRanges.WispOpacity, n => _values.WispOpacity = n)
         };
         _rats[Job.Medium] = new[]
         {
@@ -316,9 +314,7 @@ internal sealed class SkillOptions
         Page(panel, _rats[job]);
         if (job == Job.Wisp)
         {
-            float fullSpeed = _values.WispFullTenths / 10f;
-            panel.Note(_values.WispOpacity == 0 ? Text.Label("job.wisp.still", fullSpeed) :
-                Text.Label(key, _values.WispOpacity, fullSpeed));
+            panel.Note(Text.Label(key, _values.WispOpacity));
             panel.Note(Text.Label("job.wisp.note"));
         }
         else if (job == Job.Scout)

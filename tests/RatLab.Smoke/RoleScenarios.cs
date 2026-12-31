@@ -1355,14 +1355,14 @@ internal static partial class Scenarios
                 Reject(36, BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
             Reject(96, BitConverter.GetBytes((int)ChefStyle.Gambler + 1), "unknown chef styles cannot open a guest session");
             foreach (byte reserved in new byte[] { 64, 128 })
-                Reject(258, new[] { reserved }, "reserved feature bits cannot open a role session");
-            Reject(259, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
-            Reject(260, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
-            Reject(325, new byte[] { 3 }, "an unknown challenge cannot open a guest session");
-            Reject(326, BitConverter.GetBytes(1u), "a cleared exile cannot retain a random seed");
-            Reject(370, BitConverter.GetBytes(501d), "a chef without the Gunslinger style cannot receive a gun recall deadline");
+                Reject(257, new[] { reserved }, "reserved feature bits cannot open a role session");
+            Reject(258, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
+            Reject(259, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
+            Reject(324, new byte[] { 3 }, "an unknown challenge cannot open a guest session");
+            Reject(325, BitConverter.GetBytes(1u), "a cleared exile cannot retain a random seed");
+            Reject(369, BitConverter.GetBytes(501d), "a chef without the Gunslinger style cannot receive a gun recall deadline");
             foreach (byte invalid in new byte[] { 1, 3, 5, 7, 8, 255 })
-                Reject(378, new[] { invalid }, "an unsupported cage multiplier cannot open a guest session");
+                Reject(377, new[] { invalid }, "an unsupported cage multiplier cannot open a guest session");
             Reject(132, new byte[] { 4 }, "an unknown cloak phase cannot open the guest session");
             foreach (int offset in new[] { 175, 176 })
                 Reject(offset, new byte[] { 101 }, "the server cannot send a movement bonus above 100 percent");
@@ -1375,27 +1375,27 @@ internal static partial class Scenarios
             foreach (var (offset, value) in new[] { (180, 1), (180, 21), (181, 4), (181, 61), (182, 21) })
                 Reject(offset, new[] { (byte)value }, $"out-of-range hunt setting {value} at {offset}");
             Reject(183, new byte[] { 91 }, "the first new tuning byte rejects excessive cloak cooldown");
-            Reject(206, new byte[] { 9 }, "the chase speed cannot be below one");
+            Reject(205, new byte[] { 9 }, "the chase speed cannot be below one");
             foreach (byte value in new byte[] { 0, 29, 181, 255 })
-                Reject(207, new[] { value }, "the gun recall cooldown is limited to 30 through 180 seconds");
-            foreach (var (offset, min, max) in new[] { (208, 10, 120), (209, 2, 12), (210, 2, 10), (211, 15, 120) })
+                Reject(206, new[] { value }, "the gun recall cooldown is limited to 30 through 180 seconds");
+            foreach (var (offset, min, max) in new[] { (207, 10, 120), (208, 2, 12), (209, 2, 10), (210, 15, 120) })
                 foreach (int value in new[] { min - 1, max + 1 })
                     Reject(offset, new[] { (byte)value }, $"out-of-range role setting {value} at {offset}");
-            Reject(212, new byte[] { 36 }, "an invalid carry tier cannot start the guest session");
+            Reject(211, new byte[] { 36 }, "an invalid carry tier cannot start the guest session");
             var body = BitConverter.GetBytes(Runner.NetworkObjectId);
-            Reject(213, body.Concat(body).ToArray(), "a puppet cannot wear itself");
-            Reject(253, new byte[] { 32 }, "a room with one chef cannot hold more than 31 caged rats");
+            Reject(212, body.Concat(body).ToArray(), "a puppet cannot wear itself");
+            Reject(252, new byte[] { 32 }, "a room with one chef cannot hold more than 31 caged rats");
             foreach (float injury in new[] { -2, -.1f, 1, 11.9f, 12.1f, float.NaN, float.PositiveInfinity })
-                Reject(254, BitConverter.GetBytes(injury), "only the disabled, healthy and injured flags can open a session");
+                Reject(253, BitConverter.GetBytes(injury), "only the disabled, healthy and injured flags can open a session");
             foreach (double time in new[] { -1d, double.NaN, double.PositiveInfinity })
             {
                 Reject(60, BitConverter.GetBytes(time), "invalid listen deadlines cannot start a guest session");
                 Reject(76, BitConverter.GetBytes(time), "invalid breath deadlines cannot start a guest session");
                 Reject(137, BitConverter.GetBytes(time), "invalid rotation deadlines cannot start the guest session");
                 Reject(124, BitConverter.GetBytes(time), "invalid cloak deadlines cannot start the guest session");
-                Reject(229, BitConverter.GetBytes(time), "invalid goal deadlines cannot start the guest session");
-                Reject(245, BitConverter.GetBytes(time), "invalid hunt deadlines cannot start the guest session");
-                Reject(370, BitConverter.GetBytes(time), "invalid gun recall deadlines cannot start the guest session");
+                Reject(228, BitConverter.GetBytes(time), "invalid goal deadlines cannot start the guest session");
+                Reject(244, BitConverter.GetBytes(time), "invalid hunt deadlines cannot start the guest session");
+                Reject(369, BitConverter.GetBytes(time), "invalid gun recall deadlines cannot start the guest session");
             }
         });
         AsGuest(ordinary, messages =>
@@ -1787,14 +1787,14 @@ internal static partial class Scenarios
             defaults.DuelStunTenths == 15,
             "the opening defaults keep the return windup, eight effective escape presses and a 1.5-second duel stun");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
-        Require(fields.Length == 67 && defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
+        Require(fields.Length == 66 && defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
             defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
             defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
-            "all 67 settings bind independently to defaults without obsolete keys");
+            "all 66 settings bind independently to defaults without obsolete keys");
 
         SeatPlayers(7, 0);
         EnterLobby(487);

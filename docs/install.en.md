@@ -253,7 +253,7 @@ The host can adjust these defaults for the next round. Upgrading preserves saved
 | --- | --- |
 | Tarot Reader | Card draw cooldown is 30 s (range 10–120). |
 | Gambler | Rat selection range is 6 m (range 2–12). Guess time limit defaults to 6 s (range 2–10), followed by 2 s to catch the rat if you lift the right bowl. Guess cooldown is 30 s (range 15–120). |
-| Wisp | Visibility at rest is 10%. Full visibility starts at 1.5 m/s. |
+| Wisp | Visibility at rest is 10%. |
 | Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
 | Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets. On defeat the chef drops the gun and is stunned for 1.5 s. Gun recall has a separate 90 s cooldown. |
 | Exiler | The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
@@ -303,7 +303,7 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
   - Tap **Taunt** to see the chef through walls, even while the Phantom is invisible, and mark the nearest revealed, unfinished task. Tap again to stop. You start with 4 seconds of reserve. Each scan costs at least 1.5 seconds. With 1.5 seconds left you can scan again immediately.
   - Refilling starts 6 seconds after your last scan ends. Each 6 seconds of refilling restores 1 second of reserve. Two half-second scans leave 1 second in reserve, so you can scan again after 9 seconds. Starting from empty takes 15 seconds.
 - **Glider** — With empty hands, walk into a wall to climb and tap **Jump** to push off. Hold **Jump** while falling to glide. Look down to dive, look up or pull back to climb, and hold **Sprint** for speed. Dive to recover from a stall. Release **Jump** to fold your wings.
-- **Wisp** — Slow down to fade. All teammates and the chef see the same visibility level. Check **Visibility** at the lower left. It settles at 10% when still and reaches 100% at 1.5 m/s. Stand still on the ground and hold **Sprint** (Left Shift or RT) to spend stamina and reach 0%. Releasing Sprint, moving or running out of stamina restores speed-based visibility. Carried items stay visible. Footsteps, detection and grabs still work.
+- **Wisp** — Slow down to fade. All teammates and the chef see the same visibility level. Check **Visibility** at the lower left. It is 10% at rest, 5% after 1.5 seconds, 44% when walking and 100% when sprinting or falling. Press **C** or L3 to tread quietly at half speed, with no footsteps and 16% visibility. Press it again to stop. Holding any action makes you clearer the longer it takes, from about 27% to 100%. Carried items stay visible. Detection and grabs still work.
   - While opening the cage, waking a teammate or treating injuries, your minimum visibility is the square root of rescue progress. At one quarter, you are at least 50% visible. At halfway, the minimum is about 70.7%, so the display reads at least 71%. Other timed actions such as eating or pushing a bottle reveal you immediately. When the action ends, you can fade again.
   - Fading stops while held, caged, stunned, dead, used as a Puppeteer disguise, in a container, in a pipe or in a duel. You can still struggle when conscious and held.
 - **Wildcard** — Switch skills every 30 seconds. Wisp and Tarot Reader can appear if enabled and no one started with that role. Some turns have no skill. Switching skills or reviving preserves cooldowns and remaining reserves.

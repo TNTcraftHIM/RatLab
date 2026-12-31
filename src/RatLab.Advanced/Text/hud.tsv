@@ -40,13 +40,10 @@ meter.recall	折返 {0:F1} 秒	Returning {0:F1}s
 meter.spirit	离体剩 {0:F1} 秒	Spirit {0:F1}s
 meter.afterlife	借尸还魂	Second life
 wisp.visibility	可见度 {0}%	Visibility {0}%
-wisp.passive	减速会变淡	Slow down to fade.
-wisp.passive-hidden	站定后自动隐身，移动时逐渐显形	Stand still to vanish. Moving reveals you gradually.
-wisp.still	站定按住 {0} 隐身，消耗体力	Stand still and hold {0} to vanish. Uses stamina.
-wisp.hidden	松开或体力耗尽后恢复	Release or run out of stamina to reappear.
+wisp.walk	越慢越淡，按 {0} 静步	Slow down to fade. Press {0} to tread quietly.
+wisp.quiet	静步中，没有脚步声，再按 {0} 退出	Treading quietly, no footsteps. Press {0} again to stop.
 wisp.item	叼着的东西仍可见	Carried items stay visible.
-wisp.rescue	救援中，随进度显形	Rescuing reveals you gradually.
-wisp.reading	读条中，完全显形	Fully visible during this action.
+wisp.reading	读条越久越显眼	The longer you hold, the clearer you look.
 action.report	向厨师报点	Ping for chef
 action.tarot	为自己抽牌	Draw for yourself
 action.tarot-ally	替队友抽牌	Draw for ally

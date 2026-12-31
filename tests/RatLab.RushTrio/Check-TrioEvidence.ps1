@@ -39,7 +39,7 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-RemoteLine " channel=ratlab\.advanced\.$versionPattern payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29$"
+    $null = Get-RemoteLine " channel=ratlab\.advanced\.$versionPattern payload=382 frame=378 report=32 cast=40 action=5 aimed=8 tuning=66 sight=29$"
     $null = Get-RemoteLine ' OK Advanced wire sizes$'
     $null = Get-RemoteLine ' OK host disables cage timing and traps without changing guest presets$'
     $null = Get-RemoteLine ' OK Tarot and Gambler default on but stay out of Rush$'

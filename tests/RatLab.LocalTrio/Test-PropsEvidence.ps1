@@ -122,8 +122,8 @@ $partner = if ($pilot -eq 'one') { 'two' } else { 'one' }
 Test-SeatWire
 Test-SeatRejection host $channelPattern 'advanced.v47' 'Advanced wire layout'
 Test-SeatRejection one $channelPattern 'advanced.v46' 'Advanced wire layout'
-Test-SeatRejection two 'payload=383 frame=379' 'payload=405 frame=401' 'Advanced wire layout'
-Test-SeatRejection two 'tuning=67' 'tuning=72' 'Advanced wire layout'
+Test-SeatRejection two 'payload=382 frame=378' 'payload=405 frame=401' 'Advanced wire layout'
+Test-SeatRejection two 'tuning=66' 'tuning=72' 'Advanced wire layout'
 Test-SeatRejection host 'OK props request=52' 'OK props request=48' 'props protocol'
 Test-SeatRejection one 'request=52 bowl=23' 'request=52 bowl=22' 'props protocol'
 Test-SeatRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'

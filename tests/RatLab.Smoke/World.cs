@@ -139,11 +139,12 @@ public class InputController : Component
     public string GetActionDisplayString(InteractionKey key) => Binding;
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
     public bool g, f8;
-    public bool sprint, sprintHeld, taunt, use;
+    public bool sprint, sprintHeld, taunt, use, prone;
     public bool GetInteractionStartTriggered(InteractionKey key) => key == InteractionKey.Use && use;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
     public bool GetSprint() => sprintHeld;
+    public bool GetProneTriggered() { bool pressed = prone; prone = false; return pressed; }
     public bool GetKeyDown(UnityEngine.InputSystem.Key key)
     {
         if (key == UnityEngine.InputSystem.Key.F8)
@@ -613,8 +614,17 @@ public sealed class HideInObjectHelper : Component
     public bool IsInObject;
     public bool VisibleToCamera(Vector3 eye) => !IsInObject;
 }
+public enum SurfaceType { Wood, Water }
+public sealed class SurfaceDataStore
+{
+    public SurfaceType SurfaceType;
+}
 public class RatController : PlayerController
 {
+    public int Footsteps;
+    // An animation event on every machine calls this for every rat.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void PlayFootstepSound(Vector3 pos, SurfaceDataStore surfaceData) => Footsteps++;
     public float MaxInteractDistance = .5f, InteractRadius = .2f;
     public readonly RatReviveInteractable Revive;
     public Transform AllVisuals = new GameObject().transform;
@@ -709,7 +719,7 @@ public class RatController : PlayerController
     public RatPickupInteractable pickup;
     public class Speed
     {
-        public float Acceleration = .35f, Drag = .8f, AirDrag = .95f;
+        public float Acceleration = .35f, Drag = .8f, AirDrag = .95f, WaterDrag = .7f;
         public float HoldingObjectAccelerationRatio = .5f;
         public float SprintAcceleration = .42f;
         public float AirAcceleration = .30f;

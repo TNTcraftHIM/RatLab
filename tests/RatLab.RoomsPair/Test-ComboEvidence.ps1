@@ -29,7 +29,7 @@ function New-ComboLog([string]$role) {
         "$prefix r=0 OK action packet 5 bytes, medium afterlife command 5"
         "$prefix r=0 OK gamble ready 16 and notice 54"
         "$prefix r=0 OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
-        "$prefix r=0 OK 383-byte Advanced state, 67 settings and current action numbers"
+        "$prefix r=0 OK 382-byte Advanced state, 66 settings and current action numbers"
     }
     "$prefix r=0 version=$version modules=$loaded rooms=$dll"
     for ($r=1; $r -le $rounds; $r++) {
@@ -235,10 +235,10 @@ foreach ($mode in $modes) {
     & $checker -Destination $dir -Token $token -PluginVersion $version
     $faults = @{
         'eight chef styles enabled by default'='seven chef styles enabled by default'; 'original=0 panels=10'='original=2 panels=10'
-        'eleven mouse jobs'='ten mouse jobs'; '383-byte Advanced state'='379-byte Advanced state'
+        'eleven mouse jobs'='ten mouse jobs'; '382-byte Advanced state'='379-byte Advanced state'
         'tarot 14 and gambler 8'='tarot 15 and gambler 9'
-        '383-byte Advanced state, 67 settings'='405-byte Advanced state, 72 settings'
-        '67 settings and current action numbers'='72 settings and current action numbers'
+        '382-byte Advanced state, 66 settings'='405-byte Advanced state, 72 settings'
+        '66 settings and current action numbers'='72 settings and current action numbers'
         'fresh room allows moving'='fresh room disallows moving'; '39-byte tarot'='30-byte tarot'
         'puppet request 52'='puppet request 48'; 'bowl effect 23'='bowl effect 22'
         'gamble ready 16'='gamble ready 9'; 'notice 54'='notice 31'

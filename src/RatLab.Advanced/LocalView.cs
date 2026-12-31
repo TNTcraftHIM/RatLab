@@ -199,6 +199,9 @@ internal static class LocalView
     public static bool TryGetState(ChefController chef, out Frame state) =>
         TryGetActorFrame(chef, out state) && state.Job == Job.Chef && !Gamble.Contains(chef);
 
+    // 全员的个人帧都带着幽影的身体编号，厨师和队友也能用。
+    internal static bool IsWisp(RatController rat) => HasRoles && _state.WispActorPlusOne == rat.NetworkObjectId + 1;
+
     // 侦察只向正在使用这项技能的本人开放。百变鼠轮换到期时即使旧帧尚未更新也要撤掉。
     internal static bool Scouting(RatController rat, bool? inCage = null) =>
         TryGetState(rat, out var state) && state.Job == Job.Scout &&

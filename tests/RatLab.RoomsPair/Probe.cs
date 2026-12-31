@@ -303,18 +303,18 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Marshal.OffsetOf(notice, "Bowl").ToInt32() == 21 && Marshal.OffsetOf(notice, "Result").ToInt32() == 22 &&
             Marshal.OffsetOf(notice, "Left").ToInt32() == 26 && Marshal.OffsetOf(notice, "Middle").ToInt32() == 34 &&
             Marshal.OffsetOf(notice, "Right").ToInt32() == 42, "gamble ready 16 and notice 54");
-        Require(bytes == 383 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 67 &&
-            tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 67 &&
-            Marshal.OffsetOf(frame, "Tuning").ToInt32() == 145 && Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 &&
-            Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 63 && Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 64 &&
-            Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 65 && Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 66 &&
-            Marshal.OffsetOf(frame, "GunRecallUntil").ToInt32() == 370 && Marshal.OffsetOf(frame, "CageMultiplier").ToInt32() == 378 &&
-            Marshal.OffsetOf(frame, "Features").ToInt32() == 258 && Marshal.OffsetOf(frame, "Duel").ToInt32() == 259 &&
-            Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Marshal.OffsetOf(frame, "Exile").ToInt32() == 325 &&
+        Require(bytes == 382 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 66 &&
+            tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 66 &&
+            Marshal.OffsetOf(frame, "Tuning").ToInt32() == 145 && Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 61 &&
+            Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 62 && Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 63 &&
+            Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 64 && Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 65 &&
+            Marshal.OffsetOf(frame, "GunRecallUntil").ToInt32() == 369 && Marshal.OffsetOf(frame, "CageMultiplier").ToInt32() == 377 &&
+            Marshal.OffsetOf(frame, "Features").ToInt32() == 257 && Marshal.OffsetOf(frame, "Duel").ToInt32() == 258 &&
+            Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Marshal.OffsetOf(frame, "Exile").ToInt32() == 324 &&
             Marshal.SizeOf(AdvancedType("ExileState")) == 45 && (int)Advanced("Session", "ExileBytes") == 22 &&
             Code("Job", "Mole") == 11 && Code("EffectKind", "Patrol") == 19 &&
             Code("EffectKind", "Tug") == 12 && Code("EffectKind", "ShepherdJump") == 16 && Code("EffectKind", "MoleMark") == 17,
-            "383-byte Advanced state, 67 settings and current action numbers");
+            "382-byte Advanced state, 66 settings and current action numbers");
     }
 
     private static IEnumerable<Func<bool>> Run()

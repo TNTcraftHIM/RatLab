@@ -51,7 +51,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 132)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 134)
 };
 
 foreach (var item in expected)
@@ -1083,14 +1083,14 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
         !Puppet("Detach").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_escape" }),
         "Keep the two-second server deadline only when the shell was caught. Clear it on ordinary release.");
 
-    // 两个加速入口只共用推力计算。外层被抓不强制冲刺，也要保留叼物减速。
+    // 静步和两个加速入口只共用推力计算。外层被抓不强制冲刺，也要保留叼物减速。
     var before = Method("Movement", "Before");
     var boost = Calls(before, Method("Flight", "Active").FullName, 2, hasThis: false)[0];
     var accelerate = Method("Movement", "Accelerate");
-    var apply = Calls(before, accelerate.FullName, 2, hasThis: false)[0];
+    var apply = Calls(before, accelerate.FullName, 3, hasThis: false).Single(i => i.Previous?.Operand is .35f);
     var physics = game.GetType("RatController").Methods.Single(m => m.Name == "FixedUpdate");
     var move = Calls(physics, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)")[0];
-    Require(boost.Previous?.Operand is 2f && apply.Previous?.Operand is .35f && boost.Offset < apply.Offset &&
+    Require(boost.Previous?.Operand is 2f && boost.Offset < apply.Offset &&
         Calls(Method("NativeHud", "DrawEffects"), Method("Flight", "Active").FullName, hasThis: false)[0].Previous?.Operand is 2f,
         "Apply 35 percent extra thrust for the same two seconds that the HUD reports.");
     foreach (string setting in new[] { "Acceleration", "AirAcceleration", "SprintAcceleration", "HoldingObjectAccelerationRatio" })
@@ -1335,30 +1335,37 @@ static void CheckGoalLock(List<Hook> patches)
     var wisp = tick.Handler.Module.GetType("RatLab.Advanced.Wisp");
     var reading = wisp.Methods.Single(m => m.Name == "Reading");
     Calls(collect, actor);
-    var floor = wisp.Methods.Single(m => m.Name == "InteractionFloor");
+    var progress = wisp.Methods.Single(m => m.Name == "Progress");
     var opacity = wisp.Methods.Single(m => m.Name == "Opacity");
-    Calls(reading, floor.FullName, hasThis: false);
-    var current = Calls(floor, actor)[0];
-    var progress = Calls(floor, "System.Single RatLab.Advanced.WispRules::WithProgress(System.Single,System.Single)", hasThis: false)[0];
+    Calls(reading, progress.FullName, hasThis: false);
     var active = timers.Methods.Single(m => m.Name == "get_Active");
     var prune = timers.Methods.Single(m => m.Name == "Prune");
     Calls(active, prune.FullName, hasThis: false);
     Calls(collect, prune.FullName, hasThis: false);
-    Require(Calls(floor, active.FullName, hasThis: false)[0].Offset < current.Offset &&
+    var current = Calls(progress, actor)[0];
+    Require(Calls(progress, active.FullName, hasThis: false)[0].Offset < current.Offset &&
         prune.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference { FullName: timing }) &&
-        new[] { "CageDoorInteractable", "RatReviveInteractable" }.All(type =>
-            floor.Body.Instructions.Any(i => i.Offset > current.Offset && i.Offset < progress.Offset &&
-                i.OpCode.Code == Code.Isinst && i.Operand is TypeReference t && t.FullName == type)) &&
-        floor.Body.Instructions.Any(i => i.Offset > current.Offset && i.Offset < progress.Offset &&
-            i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference
-            { FullName: "Unity.Netcode.NetworkVariable`1<System.Single> Interactable::FillAmountVar" }),
-        "Resolve the live Wisp interaction and use the native progress of both rescue actions.");
-    var speed = Calls(opacity, "System.Single RatLab.Advanced.WispRules::Opacity(System.Single,System.Boolean,System.Boolean,System.Single)", hasThis: false)[0];
-    var step = Calls(opacity, "System.Single RatLab.Advanced.WispRules::Step(System.Single,System.Single,System.Single)", hasThis: false)[0];
-    var lower = Calls(opacity, floor.FullName, hasThis: false)[0];
-    Require(speed.Offset < step.Offset && step.Offset < lower.Offset &&
-        lower.Offset < Calls(opacity, "System.Single UnityEngine.Mathf::Max(System.Single,System.Single)", hasThis: false)[0].Offset,
-        "Apply the rescue floor after fading, without dimming a visible Wisp.");
+        progress.Body.Instructions.Any(i => i.Offset > current.Offset && i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference
+        { FullName: "Unity.Netcode.NetworkVariable`1<System.Single> Interactable::FillAmountVar" }) &&
+        progress.Body.Instructions.All(i => i.OpCode.Code != Code.Isinst),
+        "Every held interaction must reveal the Wisp by its native progress, without special cases.");
+    const string rules = "System.Single RatLab.Advanced.WispRules::";
+    var order = new[]
+    {
+        progress.FullName, rules + "Strength(System.Single,System.Single,System.Nullable`1<System.Single>)",
+        rules + "Standing(System.Single)", rules + "Opacity(System.Single,System.Single)",
+        rules + "Step(System.Single,System.Single,System.Single)"
+    }.Select(name => Calls(opacity, name, hasThis: false)[0].Offset).ToArray();
+    Require(order.SequenceEqual(order.OrderBy(offset => offset)),
+        "Combine speed and progress into one strength, turn it into opacity, then fade.");
+
+    // 静步借用厨师的趴下键。原版先读完冲刺键和脚步的地面，再轮到这两处。
+    var quiet = RequireHook(patches, "System.Void RatController::Update()", "HarmonyPostfix", "QuietStep");
+    Calls(quiet.Handler, "System.Boolean InputController::GetProneTriggered()");
+    Calls(quiet.Handler, reading.FullName, hasThis: false);
+    var footstep = RequireHook(patches, "System.Void RatController::PlayFootstepSound(UnityEngine.Vector3,SurfaceDataStore)", "HarmonyPrefix", "QuietStep");
+    Require(footstep.Handler.ReturnType.MetadataType == MetadataType.Boolean,
+        "The quiet step must be able to skip the native footstep sound.");
 
     // 自动判定装置在各自的 Update 写入完成标记。马桶还会消耗掉进检测区的物品。
     foreach (var (type, field) in new[]
@@ -2751,21 +2758,21 @@ static void CheckTuning(ModuleDefinition plugin)
     var tuning = plugin.GetType("RatLab.Advanced.Tuning");
     Require(plugin.GetType("RatLab.Advanced.Session").Fields.Any(f => f.Name == "Channel" && f.Constant is AdvancedChannel) &&
         frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
-        Bytes(tuning) == 67 && Bytes(frame) == 379 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
+        Bytes(tuning) == 66 && Bytes(frame) == 378 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        $"Recheck {AdvancedChannel}, the 379-byte role frame body and 18-byte exile report.");
-    // 偏移从包含四字节局号的 383 字节消息开头算。
+        $"Recheck {AdvancedChannel}, the 378-byte role frame body and 18-byte exile report.");
+    // 偏移从包含四字节局号的 382 字节消息开头算。
     var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
     foreach (var (name, type, offset) in new[]
     {
         ("Job", "RatLab.Advanced.Job", 24), ("Style", "RatLab.Advanced.ChefStyle", 100),
-        ("Tuning", "RatLab.Advanced.Tuning", 149), ("CarryBoost", "System.Byte", 216),
-        ("PuppetActor", "System.UInt64", 217), ("PuppetShell", "System.UInt64", 225),
-        ("GoalLockUntil", "System.Double", 233), ("MoleOwnerPlusOne", "System.UInt64", 241),
-        ("HuntUntil", "System.Double", 249), ("HuntTier", "System.Byte", 257),
-        ("TrapMeters", "System.Single", 258), ("Features", "RatLab.Advanced.TaskFeatures", 262),
-        ("Duel", "RatLab.Advanced.DuelState", 263), ("Exile", "RatLab.Advanced.ExileState", 329),
-        ("GunRecallUntil", "System.Double", 374), ("CageMultiplier", "System.Byte", 382)
+        ("Tuning", "RatLab.Advanced.Tuning", 149), ("CarryBoost", "System.Byte", 215),
+        ("PuppetActor", "System.UInt64", 216), ("PuppetShell", "System.UInt64", 224),
+        ("GoalLockUntil", "System.Double", 232), ("MoleOwnerPlusOne", "System.UInt64", 240),
+        ("HuntUntil", "System.Double", 248), ("HuntTier", "System.Byte", 256),
+        ("TrapMeters", "System.Single", 257), ("Features", "RatLab.Advanced.TaskFeatures", 261),
+        ("Duel", "RatLab.Advanced.DuelState", 262), ("Exile", "RatLab.Advanced.ExileState", 328),
+        ("GunRecallUntil", "System.Double", 373), ("CageMultiplier", "System.Byte", 381)
     })
     {
         int position = Array.FindIndex(body, f => f.Name == name);
@@ -2839,7 +2846,6 @@ static void CheckTuning(ModuleDefinition plugin)
         ("ExileSeconds", "ExileState", "get_Seconds"),
         ("ExileMissCost", "ExileState", "get_MissCost"),
         ("WispOpacity", "WispRules", "get_MinOpacity"),
-        ("WispFullTenths", "WispRules", "get_FullSpeed"),
         ("MoleSwapTenths", "ShepherdJump", "get_Seconds"),
         ("MoleFood", "Shepherd", "get_MealReduction"),
         ("MoleBoost", "ChefMovement", "ReportBoost"),
