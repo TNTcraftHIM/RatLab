@@ -254,7 +254,7 @@ class CatalogueTests(unittest.TestCase):
             ("scarecrow", "StandIn", {"Alert"}),
             ("scarecrow", "Patrol", {"Tick"}),
             ("scarecrow", "BreathAudio", {"Distance", "UpdateWarden"}),
-            ("scarecrow", "NativeHud", {"Sentry"}),
+            ("scarecrow", "HudMarkers", {"Sentry"}),
             ("hunter", "LocalView", {"CanInspectTrail"}),
             ("hunter", "Hunt", {"Begin", "Interact", "Draw", "Report", "Count", "Tick", "SpendSprint", "Reset"}),
             ("hunter", "TrailView", {"Sample", "Draw"}),
