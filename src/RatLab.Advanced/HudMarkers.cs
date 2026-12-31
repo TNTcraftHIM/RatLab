@@ -21,7 +21,7 @@ internal static partial class NativeHud
     private static string ObjectiveName(GameGoal goal) =>
         PlanElement.GetGoalText(goal, preferShort: true).TrimStart('•', '·', ' ');
 
-    private static void ShowObjectives(RatController rat)
+    private static void DrawObjectives(RatController rat)
     {
         if (!rat && !_objective)
             return;
@@ -82,7 +82,7 @@ internal static partial class NativeHud
         return marker;
     }
 
-    internal static void CageMoved(int site)
+    private static void DrawCageMoved(int site)
     {
         string place = CageMove.Name(site);
         RatLab.API.Panel.Notify(Text.Format("cage.moved", place));
@@ -100,7 +100,7 @@ internal static partial class NativeHud
         marker.MaxTime = 5f;
     }
 
-    public static void Echo(Cast cast) => PointMarker(cast, false);
+    private static void DrawEcho(Cast cast) => PointMarker(cast, false);
 
     internal static AlertMessageElement HuntMarker(Cast cast) => PointMarker(cast, true);
 
@@ -173,7 +173,7 @@ internal static partial class NativeHud
         return marker;
     }
 
-    internal static void Sentry(Vector3 point)
+    private static void DrawSentry(Vector3 point)
     {
         var game = GameManager.instance;
         if (!game || game.GetControlledPlayerController() is not ChefController ||
