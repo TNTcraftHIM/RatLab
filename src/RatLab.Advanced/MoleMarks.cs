@@ -71,8 +71,10 @@ internal static partial class NativeHud
 
     private static TextMeshProUGUI NewMoleMiss(GameScreen screen)
     {
-        var label = HudArt.Label(HudArt.Rect(screen.transform, "Mole miss", HudArt.Mid, 0, 64, 520, 36),
-            24, HudArt.Gold, TextAlignmentOptions.Center, true);
+        var label = HudArt.SingleLine(HudArt.Rect(screen.transform, "Mole miss", HudArt.Mid, 0, 64, 520, 36),
+            24, 16, HudArt.Gold, TextAlignmentOptions.Center, true);
+        if (screen.transform is RectTransform canvas)
+            label.rectTransform.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 520f);
         HudArt.Set(label, Text["mole.empty"]);
         return label;
     }
@@ -117,7 +119,11 @@ internal static partial class NativeHud
         }
         // 只读固定标记的屏幕位置。同处或贴边的昵称分行，不随目标移动，也不继承标记的弹跳缩放。
         if (MoleMarks.Count == 0)
+        {
+            if (_moleMiss && _screen.transform is RectTransform view)
+                _moleMiss.rectTransform.localScale = Vector3.one * HudArt.FitWidthScale(view.rect, 520f);
             return;
+        }
         var panel = (RectTransform)_screen.transform;
         var area = panel.rect;
         var bar = _screen.StatusBar ? _screen.StatusBar.transform.parent as RectTransform : null;
@@ -154,8 +160,9 @@ internal static partial class NativeHud
         float top = area.height * .5f - 18;
         // 预留准星和紧急横幅。报点比警告先更新，不能依赖上一帧的横幅可见性。
         var warning = _callout.anchoredPosition;
-        var warningSize = _callout.sizeDelta * 1.07f;
+        var warningSize = _callout.sizeDelta * (1.07f * HudArt.FitWidthScale(area, _callout.sizeDelta.x));
         bool intro = RoleIntro.Showing;
+        float introBottom = intro && RoleIntro.Panel ? RoleIntro.Panel.rect.height * RoleIntro.Panel.localScale.y + 16f : 176f;
         // 先在图标上下找空行。多人集中在同一点时，向画面内侧另起一列。
         for (int column = 0; column < 3; column++)
         {
@@ -168,7 +175,7 @@ internal static partial class NativeHud
                      Mathf.Abs(y - warning.y) < warningSize.y / 2 + 18) ||
                     (barSize.x > 0 && Mathf.Abs(x - barCenter.x) < (MoleLabelWidth + barSize.x) / 2 &&
                      Mathf.Abs(y - barCenter.y) < barSize.y / 2 + 18) ||
-                    (intro && Mathf.Abs(x) < 432 + MoleLabelWidth / 2 && y > top - 140))
+                    (intro && Mathf.Abs(x) < 432 + MoleLabelWidth / 2 && y > top - introBottom))
                     continue;
                 bool free = true;
                 foreach (var pos in MolePositions)

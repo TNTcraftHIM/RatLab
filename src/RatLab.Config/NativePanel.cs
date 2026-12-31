@@ -77,11 +77,11 @@ internal sealed class NativePanel : IPanelView
             _language = TextTable.Language;
         }
         _note.Update(lobbyNote);
-        // 点击墙贴时 OpenSettings 已切换屏幕，API 到下一帧才绘制只读页。
-        SetGuestScreen((visible && Panel.ReadOnly || lobbyNote) && GameCanvas.instance
-            ? GameCanvas.instance.CurrentScreen as PauseScreen : null);
         if (!visible)
         {
+            // 点击墙贴时 OpenSettings 已切换屏幕，API 到下一帧才绘制只读页。
+            SetGuestScreen(lobbyNote && GameCanvas.instance
+                ? GameCanvas.instance.CurrentScreen as PauseScreen : null);
             if (_root && _root.gameObject.activeSelf)
                 _root.gameObject.SetActive(false);
             Expanded = false;
@@ -107,13 +107,18 @@ internal sealed class NativePanel : IPanelView
         else if (_pressed == _tab)
             Expanded = !Expanded;
 
+        bool guestOverlay = Panel.ReadOnly && Expanded;
+        // 客机折叠只读页时恢复原版暂停菜单，避免停留在空白模糊界面。
+        SetGuestScreen(guestOverlay && GameCanvas.instance
+            ? GameCanvas.instance.CurrentScreen as PauseScreen : null);
+
         string tab = Panel.ReadOnly
             ? (Expanded ? "guest.hide" : "guest.show")
             : (Expanded ? "rules.hide" : "rules.show");
         _tab.Display(Plugin.Copy[tab], true, Gold);
-        if (_close.Button.gameObject.activeSelf != Panel.ReadOnly)
-            _close.Button.gameObject.SetActive(Panel.ReadOnly);
-        if (Panel.ReadOnly)
+        if (_close.Button.gameObject.activeSelf != guestOverlay)
+            _close.Button.gameObject.SetActive(guestOverlay);
+        if (guestOverlay)
             _close.Display("×", true, Wheat);
         if (_body.gameObject.activeSelf != Expanded)
             _body.gameObject.SetActive(Expanded);
@@ -137,13 +142,6 @@ internal sealed class NativePanel : IPanelView
         float height = Expanded ? size.y + 78f : 66f;
         const float tilt = .018f; // 1° 的正弦向上取整
         float top = height + Width * tilt;
-        if (_pauseMenu)
-        {
-            float zoom = Mathf.Clamp(Mathf.Min((area.width - 80f) / (Width + height * tilt),
-                (area.height - 80f) / top), .05f, 1.12f);
-            Place(zoom, ((Width - height * tilt) * zoom - area.width) / 2, (area.height - top * zoom) / 2);
-            return;
-        }
         var screen = GameCanvas.instance.CurrentScreen;
         float room = screen switch
         {
@@ -151,19 +149,29 @@ internal sealed class NativePanel : IPanelView
             PauseScreen => (area.width - 420f) / 2f - 20f,
             _ => area.width - 778f
         };
+        // 客机只读页遮蔽暂停菜单；窄屏大厅设置展开时也改居中，避免右侧空间不足把文字压扁。
+        if (_pauseMenu || (Expanded && screen is LobbySettingsScreen && room < 320f))
+        {
+            float zoom = Mathf.Clamp(Mathf.Min((area.width - 80f) / (Width + height * tilt),
+                (area.height - 80f) / top), .05f, 1.12f);
+            Place(zoom, ((Width - height * tilt) * zoom - area.width) / 2, (area.height - top * zoom) / 2);
+            return;
+        }
         // 大厅设置只有居中的原版面板。主菜单右上有邀请栏，需要更多留白。
         const float bottom = 86f;
-        float inset = Mathf.Clamp(room * .08f, 4f, 24f);
+        float baseInset = Mathf.Clamp(room * .08f, 4f, 24f);
         float width = Expanded ? Width : 325f;
-        float scale = Mathf.Min(1.12f, (room - 2f * inset) / width);
+        // 锁定缩放前先计入 1° 倾角在右上角带来的横向扩宽，防止右缘避让把面板左推挤入原版设置区。
+        float scale = Mathf.Min(1.12f, Mathf.Min((room - 2f * baseInset) / width,
+            (room - baseInset - 4f) / (width + height * tilt)));
         if (Expanded)
         {
             float headroom = screen is LobbySettingsScreen ? 40f : 142f;
             scale = Mathf.Min(scale, (area.height - bottom - headroom) / top);
         }
-        // 小界面倍率下画布更高，贴纸右上角可能伸出原来的 24 单位留白。
-        inset = Mathf.Max(inset, height * scale * tilt + 4f);
-        Place(Mathf.Max(.05f, scale), -inset, bottom);
+        scale = Mathf.Max(.05f, scale);
+        float inset = Mathf.Max(baseInset, height * scale * tilt + 4f);
+        Place(scale, -inset, bottom);
     }
 
     private void Place(float scale, float x, float y)
@@ -203,7 +211,9 @@ internal sealed class NativePanel : IPanelView
     {
         if (row.Type is Kind.Value or Kind.FeatureValue)
         {
-            row.Amount.text = value ? Plugin.Copy["toggle.on"] : Plugin.Copy["toggle.off"];
+            string text = value ? Plugin.Copy["toggle.on"] : Plugin.Copy["toggle.off"];
+            if (row.Amount.text != text)
+                row.Amount.text = text;
             row.Amount.color = value ? Ink : Brown;
             row.LastAmount = null;
             return value;
@@ -221,8 +231,10 @@ internal sealed class NativePanel : IPanelView
             value = Adjust(row, value, min, max, "-", "+");
         if (row.LastAmount != value || row.LastScale != scale)
         {
-            row.Amount.text = scale == 1 ? value.ToString(CultureInfo.InvariantCulture) :
+            string text = scale == 1 ? value.ToString(CultureInfo.InvariantCulture) :
                 ((float)value / scale).ToString("0.0", CultureInfo.InvariantCulture);
+            if (row.Amount.text != text)
+                row.Amount.text = text;
             row.Amount.color = Ink;
             row.LastScale = scale;
             row.LastAmount = value;
@@ -234,9 +246,32 @@ internal sealed class NativePanel : IPanelView
     {
         var row = Next(title, Panel.ReadOnly ? Kind.ChoiceValue : Kind.Choice);
         if (row.Type == Kind.Choice)
-            value = Adjust(row, value, 0, choices.Count - 1, "<", ">");
-        // 客机只收到当前一项，索引始终为零。按显示文字刷新，不能只比较索引。
-        row.Amount.text = choices[value];
+        {
+            bool wrap = choices.Count > 1;
+            if (wrap)
+            {
+                if (_pressed == row.Left)
+                    value = value > 0 ? value - 1 : choices.Count - 1;
+                else if (_pressed == row.Right)
+                    value = value + 1 < choices.Count ? value + 1 : 0;
+            }
+            row.Left.Display("<", wrap, Wheat);
+            row.Right.Display(">", wrap, Wheat);
+        }
+        // 客机只收到当前一项，索引始终为零；房主多选项附带紧凑序号，按显示文字与计数刷新。
+        string selected = choices[value];
+        int count = row.Type == Kind.Choice ? choices.Count : 0;
+        if (row.LastAmount != value || row.LastScale != count || row.LastChoice != selected)
+        {
+            string text = count > 1
+                ? string.Format(CultureInfo.InvariantCulture, "{0} ({1}/{2})", selected, value + 1, count)
+                : selected;
+            if (row.Amount.text != text)
+                row.Amount.text = text;
+            row.LastAmount = value;
+            row.LastScale = count;
+            row.LastChoice = selected;
+        }
         return value;
     }
 
@@ -281,6 +316,7 @@ internal sealed class NativePanel : IPanelView
         public TextMeshProUGUI Title, Amount;
         public int? LastAmount;
         public int LastScale;
+        public string LastChoice;
         public Key Left, Right;
         public float Height;
     }
@@ -368,12 +404,12 @@ internal sealed class NativePanel : IPanelView
             // 选择项在标题下独占一行。客机省略按钮，把整行留给房主选中的文字。
             bool editable = kind == Kind.Choice;
             row.Title = Label(row.Root, 26, 366, 40, 25, TextAlignmentOptions.Left);
-            row.Title.fontSizeMin = 16;
+            row.Title.fontSizeMin = 17;
             row.Title.color = Brown;
             float x = editable ? 84 : 26;
             row.Amount = Label(row.Root, x, Width - 2 * x, 56, 26, TextAlignmentOptions.Center);
             row.Amount.rectTransform.anchoredPosition = new Vector2(x, -40);
-            row.Amount.fontSizeMin = 16;
+            row.Amount.fontSizeMin = 17;
             if (editable)
             {
                 row.Left = Button(row.Root, 22, 42, 52, 52);
@@ -439,7 +475,8 @@ internal sealed class NativePanel : IPanelView
             Button.ButtonEnabled = enabled;
             Fill.color = enabled && Button.Hovered ? Color.white : tint;
             Text.color = enabled ? Ink : new Color32(160, 135, 105, 255);
-            Text.text = caption;
+            if (Text.text != caption)
+                Text.text = caption;
         }
     }
 
