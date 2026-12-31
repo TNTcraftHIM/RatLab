@@ -173,7 +173,7 @@ It checks the whole map first and only then writes the host's `Practice.room`, w
 | Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Roles & Tasks** and sets how many with **Skilled rat cap** |
 | Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
 
-If something you need is missing, open an [issue](https://github.com/TNTcraftHIM/RatLab/issues) and describe the effect you want.
+If something you need is missing, open an issue after the repository is public and describe the effect you want.
 
 ## 6. Publish your plugin
 
