@@ -83,6 +83,26 @@ public class AimRulesTests
     public void TheRingStaysForTheWholeLingerOnTheHostClock(double after, bool expired) =>
         Assert.Equal(expired, ExileRing.Drop(0, 0, 0, now: 100).Expired(100 + after));
 
+    // 停留调成 0 秒，或客机收到时已经到点，圈都不该亮：不出感叹号，也不响警示音。
+    [Fact]
+    public void ARingWithNoLingerLeftIsNotAnnounced()
+    {
+        var ring = ExileRing.Drop(0, 0, 0, now: 100);
+        Assert.True(AimRules.RingLit(ring.Until, 100));
+        Assert.True(AimRules.RingLit(ring.Until, 100.49));
+        Assert.False(AimRules.RingLit(ring.Until, 100.5));
+        var saved = Tuning.Current;
+        try
+        {
+            Tuning.Current.ExileStayTenths = 0;
+            Assert.False(AimRules.RingLit(ExileRing.Drop(0, 0, 0, now: 100).Until, 100));
+        }
+        finally
+        {
+            Tuning.Current = saved;
+        }
+    }
+
     [Fact]
     public void ZeroLingerJudgesOnlyTheMomentItLands()
     {
