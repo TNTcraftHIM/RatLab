@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
 using RatLab.Advanced;
@@ -9,9 +10,30 @@ internal static partial class Scenarios
 {
     private static void CheckChefChoice()
     {
-        var options = JobDraw.Styles.ToDictionary(style => style,
-            style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())]);
+        var options = JobDraw.Styles.ToDictionary(style => style, StyleOption);
         var old = options.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
+        UnityEngine.Random.Pick = null;
+        UnityEngine.Random.PickLast = false;
+        try
+        {
+            CheckChefChoiceCases(options);
+        }
+        finally
+        {
+            UnityEngine.Random.Pick = null;
+            UnityEngine.Random.PickLast = false;
+            UiProbe.ChefSlot = 0;
+            if (InputController.instance != null)
+                InputController.instance.sprint = false;
+            GunRange.Objects = null;
+            GunInteractable.InScene = Array.Empty<GunInteractable>();
+            foreach (var pair in old)
+                options[pair.Key].Value = pair.Value;
+        }
+    }
+
+    private static void CheckChefChoiceCases(Dictionary<ChefStyle, ConfigEntry<bool>> options)
+    {
         void Pool(params ChefStyle[] enabled)
         {
             foreach (var pair in options)
@@ -198,7 +220,10 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             messages.Inject(0, aimOffer);
-            PressShift();
+            InputController.instance.sprint = true;
+            Tick(Time.time);
+            Invoke(_advanced, "LateUpdate");
+            InputController.instance.sprint = false;
             Require(messages.Sent.Single().Bytes.SequenceEqual(aim), "the guest sees a valid spot before the host rechecks");
             messages.Inject(0, opening);
             UiProbe.ChefSlot = 2;
@@ -206,6 +231,12 @@ internal static partial class Scenarios
             Require(messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(
                 Command(2)), "a rejected aim keeps the guest's original offer");
         }, opening);
+        StartDuelRound(3);
+        Request(3, 4);
+        Bus.Inject(3, DuelPacket(0, style: ChefStyle.Exile));
+        Request(3, 2);
+        Require(Last(Chef).Style == ChefStyle.Exile && Last(Chef).Wait > 0 && !Last(Chef).Exile.Empty,
+            "a valid remote Exiler aim during ChefChoice locks the opening style and banishes the rat");
         GunRange.Objects = null;
         GunInteractable.InScene = Array.Empty<GunInteractable>();
 
@@ -289,8 +320,6 @@ internal static partial class Scenarios
             Require(Bus.Sent.Count == before && Last(Chef).Style == style,
                 "zero or one available style retains the original assignment with no offer");
         }
-        foreach (var pair in old)
-            options[pair.Key].Value = pair.Value;
     }
 
     private static void CheckGuestChoice(byte[] opening, byte[] offer, byte[] confirmed, ChefStyle second)
