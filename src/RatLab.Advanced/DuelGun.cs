@@ -171,9 +171,8 @@ internal static class DuelGun
             return true;
         if (Active(__instance))
             return GameManager.instance.GetControlledPlayerController() is RatController rat && Duel.Contains(rat);
-        // 结果帧偶尔抢在末枪的效果前。餐厅的下一枪有自己的落点，正常播放。
-        var state = Duel.State;
-        return state.Phase == DuelPhase.None || state.Gun != __instance.NetworkObjectId || !DuelStage.Contains(hitTarget);
+        // 旁观者的入场帧可能晚到，枪手也可能已在本机归位。决斗房固定在餐厅枪程之外。
+        return !Session.Roles || !DuelStage.Contains(hitTarget);
     }
 
     internal static bool Fire(ChefController chef, RatController rat, DuelRequest request, out bool hit)

@@ -34,6 +34,7 @@ internal static partial class Scenarios
         CheckGunRecallGuest();
         CheckGunRecallRecovery();
         CheckGunBar();
+        CheckLateDuelEffect();
         CheckChallengeAim();
         CheckDuelWin();
         CheckDuelLoss();
@@ -512,6 +513,57 @@ internal static partial class Scenarios
         Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, null, null);
     }
 
+    // The host accepts the last shot just before expiry. Its effect reaches the shooter after local retreat.
+    private static void CheckLateDuelEffect()
+    {
+        GunInteractable gun = null;
+        OpenWithSkills(() => gun = StartDuelRound(3), ("gunslinger.shots", 1));
+        var opening = Snapshot(Chef);
+        Bus.Inject(3, DuelPacket(Runner.NetworkObjectId));
+        Tick(Time.time + .25f);
+        var duel = Last(Chef).Duel;
+        Tick((float)duel.Until - .015625f);
+        var active = Snapshot(Chef);
+        var position = UiProbe.DuelRoom.position + new Vector3(0, .01f, -2);
+        var target = GunTarget(Runner);
+        Chef.CharacterController.transform.position = position;
+        AimAt(target.bounds.center);
+        GunRange.Objects = new[] { target };
+        var shot = DuelPacket(duel.Gun, 1, duel.Until);
+        Bus.Inject(3, shot);
+        var won = Snapshot(Chef);
+        var impact = gun.GunTrailRenderer.GetPosition(1);
+        Require(Decode<Frame>(won).Duel.Phase == DuelPhase.Won && gun.Effects == 1,
+            "the host accepts one winning shot before the guest's local timeout");
+
+        Chef.CharacterController.transform.position = ChefHome;
+        AsGuest(Chef, messages =>
+        {
+            gun.SetOwner(3);
+            messages.Inject(0, active);
+            Chef.CharacterController.transform.position = position;
+            AimAt(target.bounds.center);
+            int sounds = AudioProbe.GunShots.Count;
+            gun.CompleteInstantInteraction(Chef);
+            Require(messages.Sent.Single().Bytes.SequenceEqual(shot) && AudioProbe.GunShots.Count == sounds + 1,
+                "the guest hears the final shot on the trigger frame");
+            Tick((float)duel.Until);
+            Draw();
+            Require(!UiProbe.DuelRoom && Chef.CharacterController.transform.position == ChefHome,
+                "the guest returns on the local deadline before the effect and result arrive");
+            int writes = gun.GunTrailRenderer.Writes;
+            GameCamera.instance.Screenshake = 0;
+            gun.GunEffectClientRpc(impact);
+            Require(gun.Effects == 1 && AudioProbe.GunShots.Count == sounds + 1 &&
+                gun.GunTrailRenderer.Writes == writes && GameCamera.instance.Screenshake == 0,
+                "a final shot echoed after local timeout cannot replay sound, trail or shake");
+            messages.Inject(0, won);
+            Draw();
+            Require(Decode<Frame>(UiProbe.LocalFrame).Duel.Phase == DuelPhase.Won && Chef.Teleports == 2,
+                "the delayed win still arrives without a second return");
+        }, opening);
+    }
+
     private static void CheckChallengeAim()
     {
         var gun = StartDuelRound(3);
@@ -552,19 +604,57 @@ internal static partial class Scenarios
             Scout.caged = false;
             var wall = Obstruction(2);
             wall.bounds = new Bounds { center = eye + new Vector3(.06f, 0, 2), extents = new Vector3(.035f, .035f, .035f) };
-            Aim(null, "a thin wall off the center line blocks the chosen edge", wall, At(Runner, .2f, 4));
+            var target = At(Runner, .24f, 8);
+            Aim(null, "the whole rat is behind a thin wall off the center line", wall, target);
             // Only the sphere sweep touches these unrelated triggers. Its last candidate still needs a clear ray.
             var trigger = Obstruction(2);
             trigger.gameObject.layer = 8;
             trigger.isTrigger = true;
             trigger.bounds = new Bounds { center = eye + new Vector3(-.2f, 0, 2), extents = new Vector3(.05f, .05f, .05f) };
             var crowded = Enumerable.Repeat(trigger, 300);
-            var target = At(Runner, .2f, 4);
             Aim(null, "the edge ray still checks the thin wall after a crowded sweep",
                 new[] { target }.Concat(crowded).Concat(new[] { wall }).ToArray());
             Aim(Runner, "a target beyond the initial sweep capacity remains selectable",
                 crowded.Concat(new[] { target }).ToArray());
+
+            Collider PartlyHidden(float x, float depth)
+            {
+                var body = At(Runner, x, depth);
+                GunRange.Objects = new[] { wall, body };
+                var hits = new RaycastHit[2];
+                bool Clear(float side) => GunRange.Cast(eye, new Vector3(side, 0, depth), hits, 10f, -1,
+                    QueryTriggerInteraction.Collide) == 1 && hits[0].collider == body;
+                Require(!Clear(x - .099f) && Clear(x), "the wall hides the nearest edge but leaves the center visible");
+                return body;
+            }
+            // At 7 m the covered 2 cm cap is all that overlaps the beam. At 4 m the center itself is inside.
+            Aim(null, "a visible center outside the laser cannot rescue a covered edge", wall, PartlyHidden(.38f, 7));
+            Aim(Runner, "a visible center inside the laser counts even when its nearest edge is covered", wall, PartlyHidden(.2f, 4));
+
+            // At 4 m the post hides about 4.2 cm on either side of the axis. The rat extends 10 cm each way.
+            var post = Obstruction(2);
+            post.bounds = new Bounds { center = eye + Vector3.forward * 2, extents = Vector3.one * .021f };
+            var behind = At(Runner, 0, 4);
+            Aim(Runner, "both sides of a centered rat are visible past a narrow post", post, behind);
+            Aim(Scout, "a clear 2 cm gap beats the exposed sides, despite the hidden center", post, behind, At(Scout, -.12f, 1.5f));
+            Aim(Runner, "the exposed strip just past 4.2 cm beats a clear 6 cm gap", post, behind, At(Scout, -.16f, 1.5f));
+            Aim(Runner, "the exposed sides beat a clear 16 cm gap on a closer rat", At(Scout, -.26f, 1.5f), behind, post);
         });
+
+        // A host chef runs local selection and server validation against the very same scene.
+        // At 2 m the gap includes x = .15 m, but the rat's center line at x = .16 m is blocked.
+        StartDuelRound();
+        AimAt(ChefHome + new Vector3(0, 1.6f, 4));
+        var origin = Chef.CameraPositionTransform.position;
+        Runner.CharacterController.transform.position = origin + new Vector3(.32f, -.12f, 4);
+        var left = Obstruction(2);
+        var right = Obstruction(2);
+        left.bounds = new Bounds { center = origin + new Vector3(.09f, 0, 2), extents = Vector3.one * .05f };
+        right.bounds = new Bounds { center = origin + new Vector3(.40f, 0, 2), extents = Vector3.one * .246f };
+        GunRange.Objects = new[] { left, right, GunTarget(Runner) };
+        Challenge();
+        Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Rat == Runner.NetworkObjectId,
+            "widening the server tolerance preserves the laser hit through the gap");
     }
 
     private static void CheckDuelWin()
@@ -634,6 +724,7 @@ internal static partial class Scenarios
         Runner.TeleporterFadeProgress = .25f;
         var leaving = WarpCheckpoint();
         int knocks = AudioProbe.Knocks.Count;
+        var spectatorOpening = Snapshot(Scout);
         Challenge();
         Runner.TeleporterFadeProgress = 0;
         Draw();
@@ -727,12 +818,13 @@ internal static partial class Scenarios
         gun.CompleteInstantInteraction(Chef);
         Require(gun.StockShots == 1 && gun.BulletCountVar.Value == 1, "the next stock shot uses just one of the two rewards");
         Runner.CharacterController.transform.position = RatHome;
-        CheckRatAndSpectator(entered, remaining, won, spectator, Snapshot(Scout), gun);
+        CheckRatAndSpectator(entered, remaining, won, spectatorOpening, spectator, Snapshot(Scout), gun);
     }
 
-    private static void CheckRatAndSpectator(byte[] entered, byte[] remaining, byte[] won, byte[] spectator,
-        byte[] spectatorWon, GunInteractable gun)
+    private static void CheckRatAndSpectator(byte[] entered, byte[] remaining, byte[] won, byte[] spectatorOpening,
+        byte[] spectator, byte[] spectatorWon, GunInteractable gun)
     {
+        var arenaImpact = gun.GunTrailRenderer.GetPosition(1);
         float walkFromRest = Runner.Movement.Acceleration * Runner.Movement.Drag;
         var originalLook = Quaternion.Euler(10, 25, 0);
         Runner.FirstPersonCameraPosition.rotation = originalLook;
@@ -796,16 +888,29 @@ internal static partial class Scenarios
         AsGuest(Scout, messages =>
         {
             var origin = Scout.CharacterController.transform.position;
-            int effects = gun.Effects, sounds = AudioProbe.GunShots.Count;
+            gun.SetOwner(Chef.OwnerClientId);
+            int effects = gun.Effects, sounds = AudioProbe.GunShots.Count, writes = gun.GunTrailRenderer.Writes;
+            Require(!UiProbe.DuelRoom && Decode<Frame>(UiProbe.LocalFrame).Duel.Empty,
+                "the spectator still has the restaurant frame when the gun effect arrives");
+            GameCamera.instance.Screenshake = 0;
+            gun.GunEffectClientRpc(arenaImpact);
+            Require(gun.Effects == effects && AudioProbe.GunShots.Count == sounds &&
+                gun.GunTrailRenderer.Writes == writes && GameCamera.instance.Screenshake == 0,
+                "an arena shot arriving before the first duel frame stays silent for the spectator");
+            gun.GunEffectClientRpc(RatHome);
+            Require(gun.Effects == effects + 1 && AudioProbe.GunShots.Count == sounds + 1 &&
+                gun.GunTrailRenderer.GetPosition(1) == RatHome && GameCamera.instance.Screenshake == .3f,
+                "the same gun still plays a restaurant impact before the first duel frame");
+            messages.Inject(0, spectator);
             GameCamera.instance.Screenshake = 0;
             gun.GunEffectClientRpc(UiProbe.DuelRoom.position);
             Require(UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 2 && Scout.CanControlCharacter() &&
-                Scout.CharacterController.transform.position == origin && gun.Effects == effects &&
-                AudioProbe.GunShots.Count == sounds && GameCamera.instance.Screenshake == 0,
+                Scout.CharacterController.transform.position == origin && gun.Effects == effects + 1 &&
+                AudioProbe.GunShots.Count == sounds + 1 && GameCamera.instance.Screenshake == 0,
                 "a third player builds the room but receives neither transport nor the gun's camera shake");
             NetworkManager.Singleton.Disconnect(0);
             Require(!UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0, "a disconnect clears the observer's scene");
-        }, spectator);
+        }, spectatorOpening);
         var watching = WarpCheckpoint();
         AsGuest(Scout, messages =>
         {
