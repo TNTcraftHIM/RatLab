@@ -982,11 +982,18 @@ internal static partial class Scenarios
     private static void StartSession(float time, Phase phase, Job[] drill = null, params ChefStyle[] chefs)
     {
         int sent = Bus.Sent.Count;
+        // The host only reads the numbers of enabled roles, so a drilled role is on while the round opens.
+        var off = drill == null ? Array.Empty<RatLab.API.Role>() : drill.Select(job => job.ToString())
+            .Concat(chefs.Select(style => style.ToString())).Select(Registered).Where(role => role?.Enabled.Value == false).Distinct().ToArray();
+        foreach (var role in off)
+            role.Enabled.Value = true;
         Game.StartRound();
         GameCanvas.instance.CurrentScreen = new GameScreen();
         if (_advanced != null && drill != null)
             AssignDrill(drill, chefs);
         Tick(time);
+        foreach (var role in off)
+            role.Enabled.Value = false;
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
@@ -1675,11 +1682,12 @@ internal static partial class Scenarios
         Chef.IsBotVar.Value = false;
         Fighter.caged = false;
         EscapeAfterPresses(Fighter, 20.5f);
+        Require(Last(1) is { Wait: 0, BoostUntil: 0, Cooldown: 45 } && Last(4).EscapeLock == 10,
+            "escape protects the chef and leaves the burst ready");
         Fighter.pickup.CanDropVar.Value = true;
         Fighter.TauntServerRpc();
         Require(!Chef.HeldRat && Fighter.pickup.drops == drops + 1, "a repeated press cannot drop the cage-side fighter twice");
-        Require(Last(1).Wait == 45 && Last(1).Cooldown == 45 && Last(1).BoostUntil == 24.5 && Last(4).EscapeLock == 10,
-            "escape grants a four-second burst, starts shared cooldown and protects the chef");
+        Require(Last(1) is { Wait: 45, BoostUntil: 24.5 }, "the next press starts the four-second burst and its own cooldown");
         Fighter.pickup.DropRatAndTeleportServerRpc(new(Fighter), new(Chef));
         Require(Fighter.pickup.boxes == 0, "stale delivery");
         Other.Grab(Chef);

@@ -26,7 +26,7 @@ internal static partial class Scenarios
         MatchOption("CageCheck").Value = true;
         MatchOption("PoisonAlarm").Value = true;
         MatchOption("FastPoison").Value = true;
-        MatchOption("PoisonTraps").Value = false;
+        MatchOption("PoisonTraps").Value = true;
         int shows = TaskScene.PhoneShows;
         Require(roles.Value && tasks.Value && MatchOption("RandomPhone").Value &&
             RetiredTasks.All(key => !_advanced.Config.Items.ContainsKey(("Match", key))),
@@ -360,7 +360,6 @@ internal static partial class Scenarios
                     config.Saved[("Match", "FastPoison")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
-                    config.Saved[("Rats", "Wisp")] = saved.Value;
                     config.Saved[("Rats", "Tarot")] = saved.Value;
                     config.Saved[("Chef", "Gunslinger")] = saved.Value;
                     config.Saved[("Chef", "Exile")] = saved.Value;
@@ -404,10 +403,9 @@ internal static partial class Scenarios
                 Require(((ConfigEntry<bool>)config.Items[("Rats", "Tarot")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Gambler")]).Value == (saved ?? true),
                     "Tarot and Gambler default on while preserving both saved choices");
-                Require(((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value == (saved ?? true) &&
-                    ((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true) &&
+                Require(((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),
-                    "Wisp, Gunslinger and Exiler default to on while preserving each explicit imported switch");
+                    "Gunslinger and Exiler default to on while preserving each explicit imported switch");
                 enabled.Value = !roles;
                 Require(quick.Value == (saved ?? true) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");

@@ -80,7 +80,8 @@ internal static partial class Scenarios
     {
         var lens = GameCamera.instance.Cam.transform;
         if (shot == 0)
-            return PressPacket(RoleKeys.Of(style), NetworkManager.Singleton.ServerTime.Time, lens.position, lens.forward, target + 1);
+            return PressPacket(RoleKeys.Of(style), NetworkManager.Singleton.ServerTime.Time, lens.position, lens.forward,
+                style == ChefStyle.Exile ? 0 : target + 1);
         var request = new DuelRequest
         {
             Target = target,

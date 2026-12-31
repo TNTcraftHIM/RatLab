@@ -187,7 +187,7 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         Request(3, 4);
         var aimOffer = Effects(before, EffectKind.ChefChoice).Single().Bytes;
-        var aim = DuelPacket(0);
+        var aim = DuelPacket(0, style: ChefStyle.Exile);
         var target = GunRange.Objects;
         GunRange.Objects = Array.Empty<Collider>();
         Bus.Inject(3, aim);

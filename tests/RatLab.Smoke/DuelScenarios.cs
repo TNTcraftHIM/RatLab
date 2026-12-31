@@ -1011,7 +1011,7 @@ internal static partial class Scenarios
             gun.Update();
             PressShift();
             var packet = messages.Sent.Single();
-            Require(packet.Id == 0 && packet.Channel == TestProtocol.Channel && packet.Bytes.SequenceEqual(start) &&
+            Require(packet.Id == 0 && packet.Channel == TestProtocol.Channel && packet.Bytes.SequenceEqual(DuelPacket(Runner.NetworkObjectId)) &&
                 packet.Delivery == NetworkDelivery.ReliableSequenced && Chef.Teleports == 0 && gun.EquipAwards == 0,
                 "one guest Shift sends exactly the host-tested eye ray and waits for the server before moving");
             messages.Inject(0, active);

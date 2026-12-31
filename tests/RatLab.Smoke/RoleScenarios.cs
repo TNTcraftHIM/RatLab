@@ -1701,7 +1701,12 @@ internal static partial class Scenarios
         UnityEngine.Random.PickLast = false;
     }
 
-    private static ConfigEntry<int> Skill(string name) => (ConfigEntry<int>)_advanced.Config.Items[("Skills", name)];
+    // A registered role keeps its numbers in its own section, so name those "role.number".
+    private static ConfigEntry<int> Skill(string name)
+    {
+        int dot = name.IndexOf('.');
+        return (ConfigEntry<int>)_advanced.Config.Items[dot < 0 ? ("Skills", name) : (name.Substring(0, dot), name.Substring(dot + 1))];
+    }
 
     // Restore the lobby values before acting so live effects must use the opening snapshot.
     private static void OpenWithSkills(Action open, params (string Key, int Value)[] options)

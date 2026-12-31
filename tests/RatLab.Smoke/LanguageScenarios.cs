@@ -45,7 +45,7 @@ internal static partial class Scenarios
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
             Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
-                names["job.fighter"] == "Brawler" && names["job.wisp"] == "Wisp" && names["style.hunter"] == "Hunter" &&
+                names["job.fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
                 names["style.gunslinger"] == "Gunslinger" && names["style.exile"] == "Exiler",
@@ -284,11 +284,11 @@ internal static partial class Scenarios
             glide.Contains(chinese ? "俯冲" : "dive") && glide.Contains(chinese ? "拉升" : "climb") &&
             glideOnly.Contains("[Jump]") && glideOnly.Contains(chinese ? "俯冲" : "dive") &&
             glideOnly.Contains(chinese ? "拉升" : "climb"), "both Glider instructions describe pitch control");
-        var wisp = intro.Format("job.wisp", "[Prone]", null, 23);
-        Require(wisp.Contains("[Prone]") && wisp.Contains("23%") &&
-            hud.Format("wisp.walk", "[Prone]").Contains("[Prone]") && hud.Format("wisp.quiet", "[Prone]").Contains("[Prone]") &&
-            hud.Format("wisp.quiet", "[Prone]").Contains(chinese ? "没有脚步声" : "no footsteps") &&
-            intro["job.wisp.tip"].Contains(chinese ? "长按" : "Holding"),
+        var wisp = Registered("Wisp").Words;
+        Require(wisp["wisp.use"].Contains("{Prone}") && wisp["wisp.use"].Contains("{opacity}%") &&
+            wisp["wisp.walk"].Contains("{Prone}") && wisp["wisp.quiet"].Contains("{Prone}") &&
+            wisp["wisp.quiet"].Contains(chinese ? "没有脚步声" : "no footsteps") &&
+            wisp["wisp.tip"].Contains(chinese ? "长按" : "Holding"),
             "Wisp learns the quiet step key, how to leave it and that every held action reveals it");
         Require(hud.Format("chef.cloak", 27).Contains(chinese ? "27 秒" : "27s") &&
             intro.Format("style.listen.tip", "[Skill]", null, 11).Contains(chinese ? "11 秒" : "11s") &&
