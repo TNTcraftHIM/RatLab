@@ -107,7 +107,7 @@ $last = './.artifacts/trio-lastdraw'
 
 ## 开笼与治疗
 
-[Care 预设](care.ini.example)开启职业、鼠夹与开笼时机判定，关闭任务增强。只打一局，由房主当回声者，客机塔罗师作为伤鼠，普通鼠作为助手。
+[Care 预设](care.ini.example)开启职业、鼠夹与开笼时机判定，关闭任务异化。只打一局，由房主当回声者，客机塔罗师作为伤鼠，普通鼠作为助手。
 
 ~~~powershell
 $care = './.artifacts/trio-care'

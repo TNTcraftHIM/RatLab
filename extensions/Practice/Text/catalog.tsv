@@ -10,7 +10,7 @@ group.maps	拼房与自制	Custom maps
 row.trickster	欺诈师	Trickster
 hint.trickster	练六鼠分身，或试试镜像换身和镜像围圈	Try Six Decoys, Mirror Swap or Mirror Ring.
 row.puppeteer	傀儡师	Puppeteer
-hint.puppeteer	扮成队友、鼠尸或物品，让厨师抓错	Disguise yourself as a teammate, a body or an item.
+hint.puppeteer	扮成队友、鼠尸或物品，让厨师抓错	Disguise yourself as a teammate, a corpse or an item.
 row.glider	飞鼠	Glider
 hint.glider	练爬墙和滑翔，或去试飞场对比两种手感	Climb and glide, or compare two flight modes.
 row.carry	押送与挣扎	Carry or struggle
@@ -43,9 +43,9 @@ title.reorder-east-loop	洗杯后廊	Glasswash passage
 goal.reorder-east-loop	从洗手间穿过后廊去储藏室，换厨师试试拦截	Go from the restroom to storage. Try to intercept as chef.
 goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip under the prep island. Try both arches or the south alley as chef.
 goal.reorder-anomaly	跑上斜坡，跳到浮桌上，再从木箱落地	Run up the ramp, jump to the floating table, then drop from the crate.
-goal.reorder-storm	留意血月下的烛光，试着穿过忽明忽暗的前厅	Cross the dining room as the candlelight changes.
+goal.reorder-storm	留意血月下的烛光，穿过忽明忽暗的前厅	Cross the dining room as the candles dim under the blood moon.
 goal.reorder-colossal	从两张巨桌之间穿过，踩木箱上平台	Run between the giant tables and jump from a crate to the platform.
-goal.reorder-mirror	抬头看倒悬的餐厅，换厨师在十字路口拦截	Look up at the inverted room. Switch to chef and guard the crossing.
+goal.reorder-mirror	沿地面的十字通道跑，换厨师守住路口	Run along the crossing aisles. Switch to chef and guard the crossing.
 goal.reorder-flooded	蹚水去吧台，再沿木箱跳回前厅	Wade to the bar and hop back across the crates.
 goal.reorder-closing	穿过厨房拱门，沿装卸坡跑上长桌	Go through a kitchen arch and up the loading ramp onto the long table.
 goal.reorder-circuit	同时开两台微波炉，堵住两厕，把戒指和预订牌都留在鼠窝	Both microwaves on. Both toilets clogged. Ring and sign in the nest.
@@ -85,22 +85,22 @@ mix.retry	重新抽取	Draw again
 goal.exile-mix	跳绳和记单各占 50%，按 R 重抽	Rope or orders, 50% each. Press R to draw again.
 goal.exile	按 Y 在跳绳和跳缝之间切换	Press Y to switch between Jump Rope and Gap Jump.
 goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows from memory or follow the lit keys.
-goal.duel	10 秒内有 3 发，命中补 2 发实弹。落败掉枪并短暂眩晕	3 shots in 10s. Hit for 2 bullets. On defeat, you drop the gun and get stunned.
+goal.duel	10 秒内有 3 发，命中赢 2 发普通子弹。落败掉枪并短暂眩晕	3 shots in 10s. A hit wins 2 bullets. Lose and you drop the gun, stunned.
 goal.dive	按住跳跃，低头加速，抬头升高。按 Y 回起点换手感	Hold Jump. Look down for speed, up to climb. Y retries in the other mode.
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
 goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and hold Sprint to vanish. Rescues reveal you gradually.
-goal.tarot	按 T 选牌，对准队友替它抽，移开准星给自己抽	Press T to choose. Aim at an ally to draw for them or look away for yourself.
+goal.tarot	按 T 选牌，对准队友替它抽，移开准星给自己抽	Press T to choose. Aim at a teammate to draw for them or look away for yourself.
 goal.sprint	放出三对分身。按 Y 躲进碗里，就能分出六只碗	Make three pairs of decoys. Press Y to try it under a bowl.
-goal.mirror-swap	放出假鼠，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
-goal.decoy-burst	第三人称观察六只假鼠向反方向转身	Watch six decoys turn opposite you in third person.
+goal.mirror-swap	放出分身，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
+goal.decoy-burst	第三人称观察六只分身向反方向转身	Watch six decoys turn opposite you in third person.
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
 goal.escape	被抓后连按挣扎，挣脱时自动爆发	Tap Struggle to break free and trigger Burst.
 goal.rescue	躲到书柜后侦察，收回 6 秒后开始回充	Scout behind the shelf. Recharge starts 6s after stopping.
 goal.spirit	离体看青绿色鼠尸，借尸后剩 4 秒就能再开	Find teal corpses in spirit form. Go again with 4s left.
 goal.thunder	发动落雷，让厨师松手	Call down lightning to make the chef let go.
 goal.wildcard	查看抽到的能力，在下一次轮换前试用	Try the skill you drew before the next draw.
-goal.puppetally	用队友伪装，或按 Y 练习带走昏迷队友	Use an ally as a stand-in. Press Y to try carrying a stunned ally.
-goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a dead rat as a stand-in. Get a 2s boost if it is caught.
+goal.puppetally	用队友伪装，或按 Y 练习带走昏迷队友	Use a teammate as a stand-in. Press Y to try carrying a stunned teammate.
+goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a corpse as a stand-in. Get a 2s boost if it is caught.
 goal.puppetprop	扮成食物或道具。厨师拿走它时，趁机加速逃跑	Look like food or an item. Speed away when the chef takes it.
 goal.listen	空手敲锅，监听 2.5 秒。听见脚步就能再敲，定身 1.2 秒	Listen for 2.5s. Once you hear rats, strike again to root them for 1.2s.
 goal.warden	机器厨师扣住一只鼠后，走近接手	Approach the robot chef and take the rat it caught.
@@ -109,13 +109,13 @@ goal.shepherd	策反老鼠，练习报点传送，再抱另一只鼠换内鬼	Re
 goal.hunter	空手追猎，靠近脚印按交互键找出留印的鼠	Hunt empty-handed. Press Use near a track to find the rat.
 goal.gambler	猜碗时按 T 换边。揭对碗后再抓鼠	T switches sides in Three Bowls. Lift the right bowl, then grab the rat.
 goal.cloak	从鼠的视角观察厨师隐身和显形	Play a rat and watch the chef vanish and reappear.
-goal.swap	和队友换位，试试被抓或入笼时发动	Swap places with an ally while held or caged.
-goal.rescuerelay	换位出笼，10 秒内回头救出队友	Swap out of the cage and free your ally within 10s.
+goal.swap	和队友换位，试试被抓或入笼时发动	Swap places with a teammate while held or caged.
+goal.rescuerelay	换位出笼，10 秒内回头救出队友	Swap out of the cage and free your teammate within 10s.
 goal.capture	抓住一只鼠，带到笼边关进去	Catch a rat and carry it to the cage.
 goal.escort	抱鼠走向笼子，往拉扯的反方向修正	Carry a rat to the cage. Steer against its tugs.
 goal.struggle	被抱后连按两次嘲讽键挣扎，拉偏厨师	While held, tap Taunt twice to pull the chef off course.
 goal.closingtime	打烊前把 3 只鼠关进笼子	Cage three rats before closing time.
-goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revival circle.
+goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revive circle.
 goal.drunk-run	在吧台喝满醉意，趁没醒酒钻回鼠窝	Get drunk at the bar and reach the nest before you sober up.
 goal.vault-snack	拉书打开密室，叼一块三角奶酪回窝吃完	Pull the book, then take a cheese wedge home and finish it there.
 title.phone-relay	报尾号	Phone Relay

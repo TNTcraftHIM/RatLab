@@ -25,9 +25,9 @@ card.death	受牌的鼠死亡	The chosen rat dies
 card.devil	传送到厨师身旁	Move to the chef
 card.world	完成一项已揭晓任务	Finish a revealed task
 card.magician	随机换位	Swap at random
-card.star	传送到队友身旁	Move next to an ally
+card.star	传送到队友身旁	Move next to a teammate
 card.hierophant	打开关着鼠的笼门	Open an occupied cage
-card.angel	需队友的死亡幽灵	Needs an ally ghost
+card.angel	要有队友的幽灵	Needs a teammate's ghost
 start	点击或按回车选课	Click or press Enter to choose
 lessons	{0} 项练习	{0} lessons
 back	返回	Back

@@ -7,10 +7,10 @@
 | 改动 | 检查入口 | 能回答的问题 |
 | --- | --- | --- |
 | 说明或项目技能 | `python -B eng/check.py` | 仓库内链接、模块依赖和技能元数据是否符合约定。外部来源、文意和技能是否选对需另核 |
-| 目录数据、图鉴或 Python 校验脚本 | `python -B eng/verify.py --content-only` | 在上项基础上执行 Python 测试并生成离线图鉴。涉及显示时再检查实际页面 |
-| 试算与导出 | 生成图鉴后执行 `node guide/test_score.cjs` | 使用 Node.js 20+ 核对打包页面、公式、手册示例与两张表，无需 npm 依赖 |
+| 数据、词表、离线网页或 Python 脚本 | `python -B eng/verify.py --content-only` | 在上项基础上执行 Python 测试，生成离线图鉴，并用 Node.js 20+ 核对各离线页面、公式、地图文件和页面里的菜单名。无需 .NET SDK 和 npm 依赖。涉及显示时再检查实际页面 |
+| 试算与导出 | 生成图鉴后执行 `node guide/test_score.cjs` | 只复核打包页面、公式、手册示例与两张表。上项已包含，改公式时可单独反复跑 |
 | C# 源码与引用 | `./eng/check-managed.ps1` | [在内存中查类型和签名](docs/maintenance.md#日常改动只查源码)。不生成插件，也不执行补丁或验证游戏效果 |
-| 运行行为 | `python -B eng/verify.py` | 含以上各项，另查 C# 空白、锁定依赖还原、真实计时与目录档位和便携测试。与 [Ubuntu CI](.github/workflows/verify.yml) 共用入口，无需安装游戏 |
+| 运行行为 | `python -B eng/verify.py` | 含内容检查，另用 .NET 10 SDK 查 C# 空白、锁定依赖还原、真实计时与目录档位和便携测试。与 [Ubuntu CI](.github/workflows/verify.yml) 共用入口，无需安装游戏 |
 | 接入或联机 | [维护手册](docs/maintenance.md#分层验证) | 按影响补做 Windows 插件组合、本机契约、隔离实机和跨机验证。用[验证记录](docs/verification.md)区分各层证据 |
 | 交付 | [本地打包](docs/maintenance.md#本地打包)与[完整包检查](docs/maintenance.md#只核对现有完整包) | 核对唯一完整包和 SHA-256。在隔离副本上分别验证新装、保留配置升级与回退 |
 
@@ -20,7 +20,7 @@
 
 按[模块职责](docs/architecture.md)找到已有的写入者。优先复用原版动作，核对计分、成就和回收时机。独立试验可从 [extensions](extensions/) 开始，脚手架见[公共 API](docs/api.md)，订阅示例见[事件与状态](docs/events.md)。
 
-- 调整能力时按[技能时序](docs/ability-timing.md)确定支付与恢复节点，核对[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[速查卡](guide/card.html)与[对抗手册](docs/design.md)中受影响的内容。交付变动记入[变更记录](CHANGELOG.md)。
+- 调整能力时按[技能时序](docs/ability-timing.md)确定支付与恢复节点，核对[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[职业速查](guide/role_cards.py)与[对抗手册](docs/design.md)中受影响的内容。交付变动记入[变更记录](CHANGELOG.md)。
 - 改补丁时同步[接入清单](docs/hooks.md)和本机契约检查。改传输布局时更新[协议](docs/protocol.md)与频道代号，验证旧消息失效。
 
 ## C# 约定

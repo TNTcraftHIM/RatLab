@@ -1,13 +1,13 @@
 key	Chinese (Simplified)	English
-choose	选择厨师流派  ·  剩 {0} 秒	Choose your chef style  ·  {0}s left
+choose	选择厨师流派 · 剩 {0} 秒	Choose your chef style · {0}s left
 auto	默认	Auto
 keep	使用主技能（{0}）或等倒计时结束，保留{1}	Use your skill ({0}) or wait to keep {1}.
 timeout	时间到将选定{0}	You'll keep {0} when time runs out.
 style.listen	敲锅听脚步，再敲定身	Hear footsteps, then root rats
-style.scarecrow	机器厨师抓鼠，折返自动接手	Return to take the robot’s catch
+style.scarecrow	机器厨师抓鼠，折返自动接手	Return to take the robot's catch
 style.cloak	隐身靠近，现身抓鼠	Sneak up, then reappear
-style.shepherd	策反内鬼，传送到报点附近	Recruit a mole. Teleport to pings.
-style.hunter	循迹追鼠，笼内有鼠时更快	Follow tracks faster with rats caged
-style.gunslinger	持枪决斗赢实弹，空手召回枪	Recall your gun. Duel for bullets.
-style.exile	空手瞄准，放逐一只鼠去闯关	Banish a rat to a minigame
+style.shepherd	策反内鬼，传送到报点附近	Recruit a Mole, jump to pings
+style.hunter	循迹追鼠，笼内有鼠时更快	Faster on tracks with rats caged
+style.gunslinger	持枪决斗赢普通子弹，空手召回枪	Recall gun. Duel for bullets.
+style.exile	空手瞄准，放逐一只鼠去闯关	Banish a rat to a challenge
 style.gambler	揭碗后亲手抓鼠	Lift a bowl, then grab the rat

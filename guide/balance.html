@@ -5,124 +5,108 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rat Lab · 能力预算工作台</title>
 <style>
-:root{--bg:#f4f1e7;--ink:#123d34;--soft:#4b665c;--paper:#fffef8;--line:#d7ddcf;--amber:#ffd374;--green:#116149;--sun:#fff2ce;--mint:#e4f0e7;--orange:#a53516;--dark:#123d34;--light:#fff9ee}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.64 system-ui,"Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
-button,select,input{font:inherit;color:inherit;accent-color:var(--green)}button,select{min-height:40px;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:6px 12px}
-button:hover,select:hover{border-color:var(--green)}button[aria-pressed=true],button.solid{background:var(--dark);color:var(--light);border-color:var(--dark)}
-a{color:var(--green);text-underline-offset:3px}
-:focus-visible{outline:3px solid #dd8c21;outline-offset:3px}button:disabled{opacity:.55;cursor:default}
-h1,h2,h3,p,ol,ul{margin:0}
-h1{font-size:clamp(24px,3.2vw,35px);line-height:1.27;letter-spacing:.025em}
+__BRAND__
+.site .links{margin-left:auto}
+main{font-size:15px;font-variant-numeric:tabular-nums}
+button,select{min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--white);padding:6px 12px}
+button:hover,select:hover{border-color:var(--navy)}button[aria-pressed=true]{background:var(--navy);color:var(--cream);border-color:var(--navy)}button:disabled{opacity:.6;cursor:default}
 h2{font-size:21px;line-height:1.4}h3{font-size:17px;line-height:1.4}small,.quiet,.hint{color:var(--soft);font-size:13px}small{display:block}
-[hidden]{display:none!important}
-.wrap{max-width:1220px;margin:auto;padding:0 26px}
-header{color:var(--light);background:var(--dark);border-bottom:4px solid var(--amber)}
-header .wrap{padding-block:21px;display:flex;align-items:center;gap:18px}
-header .mark{font:750 12px system-ui;letter-spacing:.2em;color:var(--amber);margin-bottom:5px}
-header svg{flex:none;width:71px}
-header .links{margin-left:auto;align-self:center}
-header .links a{color:var(--light);font-weight:600;text-decoration-thickness:1px}
+.wrap{max-width:1180px;margin:auto;padding:0 24px}
 .links,.line,.between,.pills{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.links{gap:18px}.between{justify-content:space-between;row-gap:6px}
-.lead{padding-block:16px}.lead p{font-size:14px;max-width:56em}.label{display:inline-block;font-size:12px;font-weight:700;color:var(--green);background:var(--mint);padding:2px 9px;border-radius:20px}
+.lead{padding-block:16px}.lead p{font-size:14px;max-width:56em}.label{display:inline-block;font-size:13px;font-weight:700;background:var(--gold);padding:2px 11px;border-radius:20px}
 .layout{display:grid;grid-template-columns:minmax(260px, .8fr) minmax(0,1.88fr);align-items:start;gap:18px}
-.card{background:var(--paper);padding:20px 21px;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 0 #173c3110;min-width:0}
+.card{background:var(--white);padding:20px 21px;border:1px solid var(--line);border-radius:16px;min-width:0}
 .pills button{flex:1;font-size:14px;white-space:nowrap;padding:6px 9px;font-weight:650}
 #sides{margin-top:14px}#list{margin-top:13px;display:grid;gap:4px}
 .entry{display:block;border:1px solid transparent;padding:9px 11px;width:100%;text-align:left;background:transparent}
 .entry .between{align-items:baseline;font-weight:700}.entry b{font-size:16px}.entry small{display:inline;margin-left:7px;font-weight:400}.entry .n{font-weight:730}
-.entry.over .n{color:var(--orange)}
-.entry[aria-pressed=true]{color:var(--ink);background:var(--mint);border-color:var(--green)}
-.track{height:6px;border-radius:4px;display:block;position:relative;background:#163c3314;margin:6px 0 1px}
-.track i{background:var(--green);height:100%;display:block;border-radius:4px}
-.track em{position:absolute;top:-3px;height:12px;width:2px;border-radius:2px;background:var(--ink)}
-.over .track i{background:#cc602f}
-.soft{margin-top:13px;padding:12px 14px;background:var(--bg);border-radius:10px}
+.entry.over .n{color:var(--red)}
+.entry[aria-pressed=true]{color:var(--navy);background:var(--cream);border-color:var(--navy)}
+.track{height:6px;border-radius:4px;display:block;position:relative;background:var(--line);margin:6px 0 1px}
+.track i{background:var(--teal);height:100%;display:block;border-radius:4px}
+.track em{position:absolute;top:-3px;height:12px;width:2px;border-radius:2px;background:var(--navy)}
+.over .track i{background:var(--coral)}
+.soft{margin-top:13px;padding:12px 14px;background:var(--paper);border-radius:10px}
 .side .hint{margin:9px 0;line-height:1.55}
-#role{font-size:29px;line-height:1.3}#classification{font-size:13px;color:var(--green);font-weight:680;letter-spacing:.035em;margin-bottom:3px}
+#role{font-size:29px;line-height:1.3}#classification{font-size:13px;color:var(--teal);font-weight:680;letter-spacing:.035em;margin-bottom:3px}
 #summary{margin:9px 0 14px;line-height:1.6}
 #ref{font-weight:600}.top{align-items:flex-start}.top .limit{text-align:right}
 .limit b{font-weight:740;font-size:21px}#moves{margin-bottom:12px;max-width:22em}
 .step{padding-top:16px;margin-top:17px;border-top:1px solid var(--line)}
 #cases{margin:8px 0 12px}.case{flex:1 0 125px;text-align:left;min-height:69px;padding:9px 12px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;line-height:1.5;font-weight:610}
 #cases:has(> :nth-child(6)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.case small{margin-top:4px;font-weight:500;font-size:13px}.case[aria-pressed=true] small{color:var(--amber)}
-.breakdown{border-radius:12px;background:var(--sun);padding:15px 16px;display:grid;grid-template-columns:auto 1fr;gap:19px;align-items:center}
+.case small{margin-top:4px;font-weight:500;font-size:13px}.case[aria-pressed=true] small{color:var(--gold)}
+.breakdown{border-radius:12px;background:var(--cream);padding:15px 16px;display:grid;grid-template-columns:auto 1fr;gap:19px;align-items:center}
 .tally{display:flex;align-items:baseline;gap:4px;white-space:nowrap}.tally strong{font-size:44px;font-weight:780;line-height:1.2;letter-spacing:-.035em}
 #score .quiet,#math{font-size:14px}#math{font-weight:650;line-height:1.6}
-#math sub{font-weight:400}#delta{color:#6e511c;font-size:13px;margin-top:4px}
+#math sub{font-weight:400}#delta{color:var(--soft);font-size:13px;margin-top:4px}
 #atoms{margin:6px 0 0;display:grid;gap:7px;list-style:none;padding:0}
 .group{border-radius:10px;border:1px solid var(--line);padding:9px 13px}
-.group.active{border-left:4px solid var(--green);padding-left:10px}
+.group.active{border-left:4px solid var(--teal);padding-left:10px}
 .group h3{font-size:15px;display:flex;gap:10px;align-items:center}
-.group h3 b{font-size:17px;color:var(--green)}
+.group h3 b{font-size:17px;color:var(--teal)}
 .group .line span{font-size:13px;color:var(--soft)}
 .group .rule{font-size:14px;color:var(--soft);margin-top:3px}
-.group details,.group summary{font-size:13px}.group summary{color:var(--green);font-weight:600;cursor:pointer}summary{cursor:pointer}
+.group details,.group summary{font-size:13px}.group summary{color:var(--teal);font-weight:600}summary{min-height:24px}
 .group details{margin-top:5px}
 .ops{padding:4px 0 0 18px}.ops li{margin:6px 0}.ops li::marker{color:var(--soft)}
-code{font:12px/1.5 Consolas,monospace;word-break:break-all;white-space:normal;display:block;color:var(--soft)}
+code{display:block;color:var(--soft);font-size:13px}
 .pair{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;margin-top:14px}
 .pair p{font-size:14px;margin-top:3px}.pair div{min-width:0}
 .info{font-size:14px;margin:10px 0}.info b{font-weight:720;margin-right:7px}
 .editor{margin-top:15px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
 .editor label{display:grid;gap:3px;grid-template-columns:1fr auto;font-size:14px;font-weight:600}
-.editor output{font-size:14px;font-weight:720;color:var(--green)}
-.editor input{width:100%;margin:3px 0;grid-column:1/-1}input[type=range]{cursor:pointer}
+.editor output{font-size:14px;font-weight:720;color:var(--teal)}
+.editor input{width:100%;margin:3px 0;grid-column:1/-1}input[type=range]{min-height:24px;cursor:pointer}
 summary strong{font-size:15px}
-.settings{background:var(--bg);padding:13px 14px;border-radius:11px;margin-top:13px}.settings small{margin-top:4px}
+.settings{background:var(--paper);padding:13px 14px;border-radius:11px;margin-top:13px}.settings small{margin-top:4px}
 #allPrices{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 .price{padding:13px 2px;border-top:1px solid var(--line)}.price p{font-size:14px;margin-top:4px}.price .quiet{display:inline}
 .price input{width:100%;margin:6px 0 0}.price code{display:inline}.price output{font-weight:800}
 .notes{margin-top:18px}.notes details{margin-top:12px}.notes p{margin-top:8px}.notes p,.notes li{max-width:78em;font-size:14px}.notes ul{padding-left:20px}
 #borrow{margin-bottom:12px}
 #borrow select,.pick select{min-width:0;max-width:100%;margin-left:7px}
-.noteRow{background:var(--mint);padding:12px 15px;margin-top:12px;border-radius:10px}
+.noteRow{background:var(--cream);padding:12px 15px;margin-top:12px;border-radius:10px}
 #duel{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
 #duel h3{margin-top:12px;font-size:15px;margin-bottom:4px}
 #duel p{font-size:14px}
 #teamInfo{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0}
 #teamInfo span{border:1px solid var(--line);padding:4px 10px;border-radius:6px;font-size:14px}
-#teamInfo span:last-child{background:var(--mint)}
+#teamInfo span:last-child{background:var(--cream)}
 footer{padding:20px 0 38px;font-size:13px;color:var(--soft)}
 @media(max-width:860px){
-.wrap{padding-inline:16px}.layout{grid-template-columns:1fr;gap:14px}.side{padding-block:14px}#list{grid-template-columns:repeat(3,1fr)}.entry{min-width:0;padding:7px}.entry small{display:none}#sides{margin-top:8px}
-header svg{width:60px}.side .hint{margin:6px 0}.side .soft{padding:8px 10px;margin-top:8px}.entry b{font-size:15px}
+.wrap{padding-inline:14px}.layout{grid-template-columns:1fr;gap:14px}.side{padding-block:14px}#list{grid-template-columns:repeat(3,1fr)}.entry{min-width:0;padding:7px}.entry small{display:none}#sides{margin-top:8px}
+.side .hint{margin:6px 0}.side .soft{padding:8px 10px;margin-top:8px}.entry b{font-size:15px}
 }
 @media(max-width:600px){
 #cases:has(> :nth-child(6)){grid-template-columns:repeat(2,minmax(0,1fr))}
-header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:13px;gap:15px}header .mark{font-size:10px}header svg{width:48px}
-.wrap{padding-inline:11px}.card{padding:14px}.entry b,.entry .n{font-size:13px}.entry .between{gap:2px 3px}
+.card{padding:14px}.entry b,.entry .n{font-size:13px}.entry .between{gap:2px 3px}
 .pills{gap:5px}.pills button{padding:5px 7px}button,select{min-height:44px}.lead{padding-block:10px}.lead p{font-size:13px}
 #list{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px;gap:2px}
 .top .limit{text-align:left}.top .limit b{font-size:18px}#role{font-size:24px}
 #allPrices,.pair,#duel{grid-template-columns:1fr}.pair{gap:10px}
 .breakdown{gap:9px;padding:12px;grid-template-columns:1fr}
 .tally strong{font-size:34px}.case{flex-basis:111px}.group{padding-inline:10px}
-.price{padding-block:9px}.price input,.editor input{height:24px}
+.price{padding-block:9px}
 .editor{gap:9px 11px}.editor label{font-size:13px}
 #teamInfo span{font-size:13px}.group .between{gap:2px}.group .line{gap:5px}.top{gap:6px}
 }
 </style>
 </head>
 <body>
-<header><div class="wrap">
-<svg viewBox="0 0 78 70" aria-hidden="true"><g stroke="#153b32" stroke-width="2.5" stroke-linejoin="round">
-<path d="M8 39C0 27 9 16 20 19q8-20 24-7 19-7 23 6 9 13-5 19l-2 13H23l-2-10Z" fill="#fff8e7"/>
-<path d="M20 37q10 6 41 0M32 26l2 8m10-12-1 11" fill="none"/>
-<path fill="#ffd374" d="M5 44 32 36 70 47 68 63 22 66 5 59Z"/><path d="m8 45 15 6 45-4M23 51v13" fill="none"/>
-<g fill="#b8702f" stroke="none"><circle cx="16" cy="54" r="3.1"/><circle cx="36" cy="56" r="2.7"/><circle cx="56" cy="54" r="2.1"/></g></g></svg>
-<div><div class="mark">RAT LAB　/　BALANCE　V__VERSION__ 体验版</div><h1>能力预算工作台</h1></div>
-<div class="links"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Card.html">职业速查</a></div>
+<header class="site"><div class="bar">
+__LOGO__
+<h1>能力预算工作台</h1>
+<nav class="links" aria-label="相关页面"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Roles.html">职业速查</a></nav>
 </div></header>
 <main class="wrap">
-<div class="lead between"><p><b>先选局面，再看分数。</b> 单次上限取一招在所列局面中的最高分，不能推算胜率。职业对抗默认关闭。开启后默认勾选十一种鼠职和八种流派。毒饵警报和快速下药默认关闭，可分别开启。警报只计拿取位置这条线索。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
+<div class="lead between"><p><b>先选局面，再看分数。</b> 单次上限取一招在所列局面中的最高分，不能推算胜率。默认勾选十一种鼠职和八种流派。毒饵警报和快速下药默认关闭，可分别开启。警报只计拿取位置这条线索。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
 <div class="layout">
 <aside class="card side">
 <div class="between"><h2>单次上限</h2><small id="ref"></small></div>
 <div id="sides" class="pills" role="group" aria-label="阵营与类别"></div>
 <div id="list" aria-label="选择职业或工具"></div>
-<p class="hint">橙色表示超过本侧参考线。单次上限只检查已列出的效果组合，职业强弱还要看它改变了哪些对局。</p>
+<p class="hint">珊瑚色表示超过本侧参考线。单次上限只检查已列出的效果组合，职业强弱还要看它改变了哪些对局。</p>
 <p id="foot" class="soft hint"></p>
 </aside>
 <article class="card" id="detail">
@@ -175,9 +159,9 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 </section>
 <section class="card notes between">
 <div><h3>带走本次试算</h3><p class="hint" id="exportLabel"></p></div>
-<div class="line"><button id="exportAtoms">原子操作 CSV</button><button class="solid" id="export">全部局面 CSV</button></div>
+<div class="line"><button id="exportAtoms">原子操作 CSV</button><button id="export">全部局面 CSV</button></div>
 </section>
-<footer>离线试算 · 所有修改只在此页生效，刷新恢复初值。方法参考 <a href="https://www.leagueoflegends.com/en-us/news/dev/quick-gameplay-thoughts-may-14/">Riot 反制设计</a>、<a href="https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm">NIST 分组对照</a>。评分与数值由 Rat Lab 提出。</footer>
+<footer>Rat Lab v__VERSION__ · 离线试算 · 所有修改只在此页生效，刷新恢复初值。方法参考 <a href="https://www.leagueoflegends.com/en-us/news/dev/quick-gameplay-thoughts-may-14/">Riot 反制设计</a>、<a href="https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm">NIST 分组对照</a>。评分与数值由 Rat Lab 提出。</footer>
 </main>
 <script>
 __SCORE_CODE__

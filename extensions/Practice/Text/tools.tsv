@@ -6,23 +6,23 @@ flight.classic	换原手感	Use prior flight
 flight.new	换新手感	Use new flight
 tips.show	展开提示	Show tips
 tips.hide	收起提示	Hide tips
-refill	补满饱食体力	Food + stamina
+refill	补满饱食度和体力	Fullness + stamina
 cooldown	结束冷却	End cooldown
 recharge	补满技能	Refill skill
-refilled	饱食和体力已补满	Food and stamina refilled
+refilled	饱食度和体力已补满	Fullness and stamina refilled
 restored	个人冷却已结束	Personal cooldown cleared
 charged	技能储备已补满	Skill energy refilled
 play.chef	切到厨师	Play as chef
 play.rat	切到老鼠	Play as rat
-tarot.away	移远队友	Move ally away
-tarot.near	叫回队友	Bring ally back
+tarot.away	移远队友	Move teammate away
+tarot.near	叫回队友	Bring teammate back
 tarot.pick	选牌	Choose card
 tarot.in	放进笼子	Move into cage
 tarot.out	移出笼子	Move out
 pace	换难度重练	Change pace
 gap	改练跳缝	Try Gap Jump
 rope	改练跳绳	Try Jump Rope
-forfeit	放弃算三错	Quit · 3 hits
+forfeit	放弃（算 3 次失误）	Quit (3 mistakes)
 tempo	改练跟按	Try rhythm
 memory	改练记单	Try memory
 cheese	拿块奶酪	Take cheese
@@ -59,7 +59,7 @@ cloak	让厨师隐身	Cloak chef
 ordinary	换普通鼠	Ordinary rat
 fighter	换格斗家	Play Brawler
 escort	练厨师押送	Try escort
-helper	切到队友	Play as helper
+helper	切到队友	Play as teammate
 trap	让陪练踩夹	Test trap
 keyboard	回到键盘	Keyboard
 toilet	去另一厕	Other toilet
@@ -67,7 +67,7 @@ paper.drop	投纸团	Drop paper
 paper.take	拿纸团	Grab paper
 map.hide	收起地图	Hide map
 map.show	展开地图	Show map
-tube	到另一个管口	Other tunnel
+tube	到另一个管口	Other tube
 exits	重排出口	Shuffle exits
 door	下一扇门	Next door
 tug	拉扯一次	Tug once
@@ -77,7 +77,7 @@ struggle	练被抱挣扎	Try struggle
 bell	到铃边	Go to bell
 bell.move	换个铃位	Move bell
 next.room	换个房间	Next room
-revive	练习救醒	Try revival
+revive	练习救醒	Try waking
 open.cage	练习开笼	Try the cage
 fade	预览幽影外观	Preview fading
 mole	切到内鬼	Play as mole
@@ -88,8 +88,8 @@ warden	躲机器厨师	Dodge robot chef
 stop	陪练停步	Stop rat
 run	陪练跑动	Run rat
 style	换厨师流派	Next style
-ally	摆好队友	Set up ally
-puppet.stun	让队友昏迷	Stun ally
+ally	摆好队友	Set up teammate
+puppet.stun	让队友昏迷	Stun teammate
 prop.next	换物品重练	Next item
 prop.grab	让厨师拿走物品	Chef takes item
 prop.drop	让厨师放下物品	Chef drops item

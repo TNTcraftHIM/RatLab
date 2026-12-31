@@ -2,7 +2,7 @@
 
 **v56（`0.0.56`）尚未构建。** 下列版本号、默认值和验收步骤按当前源码编写。已有构建与实测的版本、摘要和范围以[验证记录](verification.md)为准。
 
-先看[工程分层](README.md)和[历史验证边界](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 使用 Python 核对仓库、运行测试并生成图鉴。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。接着执行 `node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。完整检查和打包都会执行这两步。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
+先看[工程分层](README.md)和[历史验证边界](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 只跳过需要 .NET SDK 的 C# 检查，其余 Python 测试、图鉴生成和离线页面核对照常执行。缺少 Node.js 或 .NET SDK 时，脚本在开头就会指出。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。`node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。打包会先执行同一套内容检查。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
 
 ## 工具与本机输入
 
@@ -49,7 +49,7 @@ tar -tf $package
 | --- | --- |
 | 游戏根目录及 `BepInEx/core/` | 与[指定版本](../Directory.Build.props)的 BepInEx Windows x64 原包对照。根目录有 `.doorstop_version`、`doorstop_config.ini`、`winhttp.dll`，原包的 `changelog.txt` 改放在 `RatLab-Docs/BepInEx-changelog.txt` |
 | `BepInEx/plugins/` | 恰好六个文件，各一份。应为 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll`、`RatLab.Advanced.dll`、`RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll` |
-| `RatLab-Docs/` | 除加载器变更记录外，核对 `README.txt`、`README.en.md`、`Maps.txt`、`RatLab-Guide.html`、`RatLab-Card.html`、`RatLab-Balance.html`、`room-editor.html` 和 `remix-paths.html` |
+| `RatLab-Docs/` | 除加载器变更记录外，核对 `README.txt`、`README.en.md`、`Maps.txt`、`RatLab-Guide.html`、`RatLab-Roles.html` 和 `room-editor.html` |
 | v40 起的 `RatLab-Docs/` 附件 | 增加 `THIRD-PARTY-NOTICES.txt` 与 `UnityDoorstop-4.5.0-source.zip` 各一份。后者是随附源码，安装时保留归档即可。v39 原件没有这两项 |
 
 报告重复、缺失或多余的路径。完整包不含游戏程序集、练习房、探针、配置或房主的 `Practice.room`。文件名无法证实版本或来源。排查已安装的副本时，再逐件比较六个 DLL 与可信完整包内同路径文件的 SHA-256。探针按场景提取插件，不能代替逐项核对归档。
@@ -77,7 +77,7 @@ python -B eng/release_preflight.py
 
 准备时 `-Offline` 禁止下载，缺档或哈希错误会停止。构建及打包时 `-Offline` 关闭 NuGet 网络审计和 SDK 工作负载清单更新，还原只使用已有 NuGet 缓存和本地 `.deps/` 源。依赖不全先备齐，打包不会代为下载两个上游 ZIP。此开关与便携检查脚本的 `--offline` 分开。相对游戏路径按调用目录解析。
 
-[构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)还会检查内容、生成图鉴、运行计分测试，并构建 [Rooms](../extensions/RatLab.Rooms/README.md) 及其依赖 [MapLoader](../extensions/RatLab.MapLoader/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.txt)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
+[构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)会先执行 `--content-only` 的全部内容检查，再构建 [Rooms](../extensions/RatLab.Rooms/README.md) 及其依赖 [MapLoader](../extensions/RatLab.MapLoader/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.txt)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
 
 **朋友局只交付 `.artifacts/dist/` 内本次清单列出的完整包。** [安装说明](install.txt)列出本版文件名。脚本在 `dist/` 内最后写入 `SHA256SUMS.txt`，供维护者核对和留档。不要分发目录中遗留的其他归档或个人文件。替换出错时脚本逆序回滚。若中断留下 `.artifacts/.dist-publishing`，先排除仍在运行的打包进程，再比对上次清单并保留可恢复的原件。
 
@@ -517,7 +517,7 @@ $cards = "${trio}-cards"
 
 - 只运行测试时可用 `dotnet test tests/RatLab.Tests -c Release`。
 - 更新图鉴数据后用 `python guide/build.py`，检查 `.artifacts/guide` 里的文件可在离线浏览器中使用。
-- 调整职业、默认键或开场介绍后，另打开同目录的 `RatLab-Roles.html`，检查中英文、键鼠和手柄下的操作条件。该页可以单独复制。随包的图鉴、速查卡和平衡工作台仍按[归档入口](../eng/package.py)列出的清单收录。
+- 调整职业、默认键或开场介绍后，另打开同目录的 `RatLab-Roles.html`，检查中英文、键鼠和手柄下的操作条件。该页可以单独复制。随包网页只有图鉴、职业速查和地图编辑器，以[归档入口](../eng/package.py)的清单为准。平衡工作台和路线对比页留在仓库。颜色、字体和字标统一由[品牌样式](../guide/brand.css)提供，改动后同步地图编辑器里的同一段并运行 `python -B guide/test_brand.py`。
 - 升级加载器时核对官方发布资产、哈希、依赖、目标运行时和启动日志。对照新包的 `.doorstop_version`、源码根目录、提交和许可，更新 `Directory.Build.props` 的加载器版本和摘要及[第三方来源记录](../notices/sources.json)与上游许可原文，再从空依赖目录重建。来源摘要变化要复核原因，勿直接重填哈希。
 - 每次修改 GitHub Actions 固定版本时，核对提交确实属于官方仓库，并在 PR 记录升级依据。CI 不需要游戏副本、Steam 账号或额外凭据。
 

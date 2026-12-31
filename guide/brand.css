@@ -1,0 +1,52 @@
+/* 所有离线网页共用。前五色取自 release/icon.svg 的字标，其余六色只管正文、分隔线和提示。 */
+:root {
+  --navy: #102832;
+  --cream: #ffe9bb;
+  --gold: #ffc451;
+  --mint: #63e3cf;
+  --coral: #ff846b;
+  --paper: #fff9ec;
+  --white: #ffffff;
+  --line: #e6d9bd;
+  --soft: #4a616b;
+  --teal: #0b6358;
+  --red: #b3371c;
+  --font: system-ui, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --mono: ui-monospace, Consolas, "Microsoft YaHei UI", monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--navy); font: 16px/1.65 var(--font); }
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
+button, input, select { font: inherit; color: inherit; accent-color: var(--teal); }
+button { background: none; border: 0; padding: 0; }
+button, select, summary { cursor: pointer; }
+a { color: var(--teal); text-underline-offset: 3px; }
+code { font: .875em/1.6 var(--mono); overflow-wrap: anywhere; }
+kbd { padding: 0 7px; border: 1px solid var(--gold); border-bottom-width: 3px; border-radius: 6px;
+  background: var(--cream); font: 700 .92em/1.4 var(--font); white-space: nowrap;
+}
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+/* 深蓝绿页头是墙，选中的页签是墙根的鼠洞，和下方正文连成一片。 */
+.site { background: var(--navy); color: var(--cream); }
+.site .bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  max-width: 1180px; margin: auto; padding: 16px 24px;
+}
+.site a { color: var(--cream); }
+.site h1 { font-size: 26px; line-height: 1.25; }
+.site :focus-visible { outline-color: var(--gold); }
+.logo { display: block; flex: none; width: 92px; }
+.holes { display: flex; gap: 4px; }
+.holes > * {
+  display: grid; place-items: center; min-height: 48px; padding: 10px 24px 6px; border-radius: 26px 26px 0 0;
+  color: var(--cream); font-weight: 700; line-height: 1.2; cursor: pointer;
+}
+.holes > :hover { color: var(--gold); }
+@media (max-width: 560px) {
+  .site .bar { gap: 10px 12px; padding: 12px 14px; }
+  .site h1 { font-size: 21px; }
+  .logo { width: 70px; }
+  .holes > * { min-height: 44px; padding-inline: 17px; }
+}

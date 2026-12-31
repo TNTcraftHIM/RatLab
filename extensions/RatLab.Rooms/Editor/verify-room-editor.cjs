@@ -220,6 +220,19 @@ const examplesToCheck = [
   ["SplitDining","分席厅",3,"C2-D2",6,8]
 ];
 assert.match(html,/BepInEx\/config\/RatLab\/Layouts\/Practice\.room/);
+// 菜单名从游戏词表读取，改名后这里会先报出过期的说明。第 1 列中文，第 2 列英文。
+const labels = new Map(["../Text/rooms.tsv","../../../src/RatLab.Advanced/Text/settings.tsv"].flatMap(file =>
+  fs.readFileSync(path.join(__dirname,file),"utf8").split(/\r?\n/).map(row => [row.split("\t")[0],row.split("\t")])));
+const menu = (key, column=1) => { const row=labels.get(key); assert.ok(row?.[column],key); return row[column]; };
+// 从大厅菜单起，依次找到地图来源、自制地图和拼房地图。
+const followsMenu = (copy, column, file) => {
+  let step = 0;
+  for (const key of ["rooms.menu","rooms.select","rooms.title","rooms.drawing"]) {
+    const next = copy.indexOf(menu(key,column),step);
+    assert.ok(next>=0,file+" 选图步骤缺少 "+menu(key,column));
+    step = next+menu(key,column).length;
+  }
+};
 // 编辑器和工坊可以跨版本使用。只检查玩家指引，保留 Tiled 与 .room 的格式版本。
 for (const file of ["room-editor.html","Tiled/README.md","Workshop/start.html.in","Workshop/start.txt",
                     "Workshop/tiled.txt","Workshop/twin.html.in"]) {
@@ -232,11 +245,18 @@ for (const file of ["room-editor.html","Tiled/README.md","Workshop/start.html.in
   if (file === "Tiled/README.md")
     assert.match(copy,/Custom maps → Your map/);
 }
+for (const [file, ...columns] of [["room-editor.html",1],["Tiled/README.md",1,2],["Workshop/README.md",1],
+    ["Workshop/start.html.in",1],["Workshop/start.txt",1],["Workshop/tiled.txt",1],["Workshop/twin.html.in",1,2],
+    ["../../../examples/TwinTurns/index.html",1,2],["../../../examples/CageFork/README.md",1,2]]) {
+  const copy = fs.readFileSync(path.join(__dirname,file),"utf8").replaceAll("&amp;","&");
+  for (const column of columns) followsMenu(copy,column,file);
+  assert.doesNotMatch(copy,/对局类型|自定义地图挑战|任务增强|原版地图增强|Match type|Custom map challenge|task enhancements/i,file+" 仍有旧菜单名");
+}
 assert.match(html,/同一份[^。<]*完整包/);
 assert.match(html,/模组状态[^。<]*六个插件/);
-for (const term of ["职业与任务","职业对抗","原版任务增强","地图与房间","对局类型","自定义地图挑战","拼房地图","房主自带图"])
-  assert.ok(html.includes(term),"房主带图说明缺少菜单项 "+term);
-assert.match(html,/进入挑战后[^。]*暂停[^。]*职业对抗[^。]*原版任务增强/);
+for (const key of ["page.advanced","rooms.host-drawing"])
+  assert.ok(html.includes(menu(key)),"房主带图说明缺少菜单项 "+menu(key));
+assert.match(html,new RegExp(`进入挑战后[^。]*暂停[^。]*${menu("host.enabled")}[^。]*${menu("host.tasks")}`));
 assert.doesNotMatch(html,/(?:关闭|关掉)[^。<]*职业对抗/,"挑战直接选图，保留餐厅预设");
 assert.doesNotMatch(html,/仅供单人练习|快捷方式旁|[a-z]+:\/\/localhost/i);
 const options = html.split('id="example"')[1].split("</select>")[0];

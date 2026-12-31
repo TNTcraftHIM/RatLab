@@ -302,15 +302,6 @@
     "source": "RatLab.Advanced / HostOptions.CageCheck · Plugin.StartMatch · CageCheck.Tick · CageCheck.Report · TimingWindow.CageFits · TimingWindow.Step"
   },
   {
-    "name": "法阵次数随鼠数调整",
-    "roleRule": true,
-    "query": "五芒星复活",
-    "status": "进阶",
-    "play": "在「职业与任务 → 职业对抗」中设置。「法阵次数随鼠数调整」默认关，全队共享 3 次。开启后按开局鼠数计算，每满 2 只鼠给 1 次，不足一对不计。天使复活和通灵师还魂不扣法阵次数。",
-    "counter": "按开局鼠数算，不含厨师。例如 1 只鼠没有法阵复活机会，5 只鼠共 2 次，8 只鼠共 4 次。活鼠点亮五支蜡烛后，幽灵在法阵成功复活才扣一次。开启「随机复活法阵」只改变位置。",
-    "source": "RatLab.Advanced / HostOptions.ScaleRitualUses · Plugin.StartMatch · RitualUses.Start · RitualUses.CanRevive · RitualUses.Spend"
-  },
-  {
     "name": "毒饵警报",
     "title": "毒饵警报与快速下药",
     "chefTool": "可选",
@@ -392,7 +383,7 @@
     "query": "复活",
     "status": "进阶",
     "play": "启用「任务异化」后默认随机，房主可单独关闭。法阵和五支蜡烛一起移动，落点包括原来的茶几和 5 块地面。笼子在储藏室时，法阵会避开储藏室。",
-    "counter": "活鼠用打火机点亮五支蜡烛，幽灵再到法阵复活。本项只调位置。次数另看「职业对抗 → 法阵次数随鼠数调整」。",
+    "counter": "活鼠用打火机点亮五支蜡烛，幽灵再到法阵复活。只改变位置，全队仍共享 3 次。",
     "source": "RatLab.Advanced / Restaurant.Draw · Seating.Draw"
   },
   {

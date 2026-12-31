@@ -10,13 +10,19 @@ const esc = (s) =>
 const all = "全部原版",
   net = "联网预制体",
   names = [all, ...unique(rows.map((x) => x.group))];
+// Redrawing a row of buttons keeps the keyboard focus on the same button.
+function redraw(id, html) {
+  const at = [...$(id).children].indexOf(document.activeElement);
+  $(id).innerHTML = html;
+  $(id).children[at]?.focus();
+}
 let group = all,
   size = 25;
 function page(id) {
   document.querySelectorAll("main section").forEach((s) => (s.hidden = s.id !== id));
   document
     .querySelectorAll("nav button")
-    .forEach((b) => b.classList.toggle("active", b.dataset.page === id));
+    .forEach((b) => (b.dataset.page === id ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   window.scrollTo(0, 0);
   history.replaceState(null, "", "#" + id);
 }
@@ -52,11 +58,11 @@ function draw() {
         r.roles.includes(role) ||
         /所有玩家|全员|房间内玩家|游戏内玩家|大厅玩家|参与对局的玩家/.test(r.roles)),
   );
-  $("groups").innerHTML = names
+  redraw("groups", names
     .map(
       (g, i) =>
-        '<button class="' +
-        (group === g ? "on" : "") +
+        '<button aria-pressed="' +
+        (group === g) +
         '" data-index="' +
         i +
         '">' +
@@ -65,7 +71,7 @@ function draw() {
         found.filter((r) => inside(r, g)).length +
         "</i></button>",
     )
-    .join("");
+    .join(""));
   $("groups")
     .querySelectorAll("button")
     .forEach((b) => (b.onclick = () => setGroup(names[+b.dataset.index])));
@@ -80,14 +86,11 @@ function draw() {
     results
       .slice(0, size)
       .map((r) => {
-        const caution = /调试|测试|备用|保留/.test(r.kind) || /未见挂载|默认隐藏/.test(r.detail);
         const cat = group === all ? r.group + " / " + r.kind : r.kind;
         return (
-          '<article><div><span class="tag ' +
-          (caution ? "caution" : "") +
-          '">' +
+          '<article><div><span class="tag">' +
           esc(cat) +
-          '</span><h3 class="name">' +
+          "</span><h3>" +
           esc(r.name) +
           '</h3><span class="muted">' +
           esc(r.roles) +
@@ -95,15 +98,15 @@ function draw() {
           esc(r.detail) +
           "</p>" +
           (r.maps ? '<span class="muted">' + esc(r.maps) + "</span>" : "") +
-          "<details><summary><code>" +
+          "<details><summary>源码出处</summary><div><code>" +
           esc(r.id) +
-          "</code></summary><div>" +
+          "</code><br>" +
           esc(r.source) +
           "</div></details></div></article>"
         );
       })
       .join("") ||
-    "<article><h3>没找到匹配项</h3><p>试试更短的词，或切换左侧分类。联网预制体单独列出。</p></article>";
+    "<article><h3>没找到匹配项</h3><p>试试更短的词，或换个分类。联网预制体单独列出。</p></article>";
   $("more").hidden = results.length <= size;
   $("more").textContent = "再看 " + Math.max(0, Math.min(25, results.length - size)) + " 条";
 }
@@ -126,39 +129,37 @@ function ideaGroup(idea) {
 }
 function recipes(mode) {
   const modes = ["全部玩法", "职业对抗", "任务异化", "QoL", "原版可试"];
-  $("modes").innerHTML = modes
-    .map((m) => '<button class="option ' + (mode === m ? "on" : "") + '">' + m + "</button>")
-    .join("");
+  redraw("modes", modes
+    .map((m) => '<button class="option" aria-pressed="' + (mode === m) + '">' + m + "</button>")
+    .join(""));
   $("modes")
     .querySelectorAll("button")
     .forEach((b) => (b.onclick = () => recipes(b.textContent)));
   $("cards").innerHTML = ideas
-    .map((idea, i) => {
+    .map((idea) => {
       const tag = ideaGroup(idea);
       if (mode !== modes[0] && mode !== tag) return "";
       const { name, title = name, query: term, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool } = idea;
       const category = job ? job.group + " · " + job.position : chefAlly ? "策反身份" :
         chefStyle ? "厨师流派" : chefTool ? chefTool + "工具" : "";
       return (
-        '<div class="idea"><div class="between"><span class="idx">' +
-        String(i + 1).padStart(2, "0") +
-        '</span><span class="tag">' +
+        '<div class="idea"><span class="tag">' +
         esc(category ? tag + " · " + category : tag) +
-        "</span></div><h2>" +
+        "</span><h2>" +
         esc(title) +
         "</h2><p>" +
         esc(play) +
-        "</p><p>" +
+        "</p><details><summary>应对和细节</summary><p>" +
         esc(counter) +
         "</p>" +
         (practice ? "<p>" + esc(practice) + "</p>" : "") +
-        '<div class="foot"><button data-query="' +
+        "</details><details><summary>源码出处</summary><code>" +
+        esc(code) +
+        '</code></details><button data-query="' +
         esc(term) +
         '">查原版「' +
         esc(term) +
-        "」 ↗</button><details><summary>实现线索</summary><code>" +
-        esc(code) +
-        "</code></details></div></div>"
+        "」</button></div>"
       );
     })
     .join("");
@@ -166,7 +167,6 @@ function recipes(mode) {
     .querySelectorAll("button")
     .forEach((b) => (b.onclick = () => showQuery(b.dataset.query)));
 }
-$("tryTeams").onclick = () => page("teams");
 function findSettings() {
   const input = $("settingQuery").value.trim().toLowerCase();
   const query = (Object.hasOwn(searchNames, input) ? searchNames[input] : input)
@@ -391,14 +391,9 @@ function simulate() {
   function previewChef(selected) {
     $("chart").querySelector(".cook").textContent = selected.name;
     $("cooldown").textContent = "本局厨师 · " + selected.name + " · " + styleTiming(selected, rats);
-    $("chefOptions").replaceChildren(...offer.map((style, index) => {
-      const button = document.createElement("button");
-      button.className = "option" + (style === selected ? " on" : "");
-      button.setAttribute("aria-pressed", String(style === selected));
-      button.textContent = style.name + (index === 0 ? "（默认）" : "");
-      button.onclick = () => previewChef(style);
-      return button;
-    }));
+    redraw("chefOptions", offer.map((style, index) => '<button class="option" aria-pressed="' +
+      (style === selected) + '">' + esc(style.name) + (index === 0 ? "（默认）" : "") + "</button>").join(""));
+    $("chefOptions").querySelectorAll("button").forEach((b, i) => (b.onclick = () => previewChef(offer[i])));
   }
   previewChef(chef);
   const hints = [];
@@ -408,7 +403,7 @@ function simulate() {
   if (n > 16) hints.push("超过 16 人属于实验范围，未做联机压力测试。");
   $("warning").textContent = hints.join("");
   document.querySelectorAll("#presets button").forEach((b) => {
-    b.classList.toggle("on", +b.dataset.n === n);
+    b.setAttribute("aria-pressed", String(+b.dataset.n === n));
   });
 }
 $("another").onclick = simulate;

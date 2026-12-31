@@ -20,8 +20,8 @@ course.rescuerelay	魔术师救援	Magician rescue
 course.twinovens	同时开两台微波炉	Two microwaves
 course.prepcounter	摆柜绕路实验	Counter detours
 course.wildcard	百变鼠	Wildcard
-course.puppetally	傀儡师·队友	Puppeteer · Ally
-course.puppetcorpse	傀儡师·鼠尸	Puppeteer · Corpse
+course.puppetally	傀儡师 · 队友	Puppeteer · Teammate
+course.puppetcorpse	傀儡师 · 鼠尸	Puppeteer · Corpse
 course.puppetprop	傀儡师 · 物品伪装	Puppeteer · Item disguise
 course.cloak	隐行者观摩	Watch Phantom
 course.struggle	被抱挣扎	Struggle
@@ -29,7 +29,7 @@ course.traps	布夹与治伤	Traps & first aid
 course.computer	原版电脑加法	PC addition
 course.toilets	同时堵住男女厕所	Clog both toilets
 course.branch	自制拼房	Custom map
-course.tubes	鼠道换位	Shuffle tunnels
+course.tubes	鼠道换位	Shuffle tubes
 course.annex	扩建餐厅	Extra rooms
 course.doors	厨房门留缝	Doors ajar
 course.escort	厨师押送	Carry a rat
@@ -55,9 +55,9 @@ goal.dodge	预警 0.5 秒内停稳，监听时别动 2.5 秒	Stop during the 0.5
 goal.flight	T 到墙脚，朝墙走，按 {0} 蹬开	T Go to wall    Move into it. Press {0} to kick off.
 goal.spirit	按 {0} 离体，飞近奶酪按 {1} 拿放	{0} Leave body    {1} Pick up or drop cheese
 goal.thunder	按 {0} 落雷，让厨师松手	Press {0} to zap the chef and force a drop.
-goal.layout	找出换了位置的任务和法阵	Find the moved tasks and revival circle.
-goal.swap	按 {0} 和随机队友换位，双方叼的东西各留原地	Press {0} to swap with a random ally. You both leave items behind.
-goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back to free your ally.
+goal.layout	找出换了位置的任务和法阵	Find the moved tasks and revive circle.
+goal.swap	按 {0} 和随机队友换位，双方叼的东西各留原地	Press {0} to swap with a random teammate. You both leave items behind.
+goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back to free your teammate.
 goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0} to start.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.
 goal.cloak	观察厨师的身体和手电	Watch the chef and their flashlight.
@@ -67,20 +67,20 @@ gambler.stage	G 重摆陪练    V 换流派	G Reset targets    V Next style
 gambler.drop	G 放手    V 换流派	G Let go    V Next style
 tarot.random	塔罗师 · 随机抽牌	Tarot · Random
 tarot.pick	T 选牌	T Choose card
-tarot.away	G 移远队友	G Move ally away
-tarot.near	G 叫回队友	G Bring ally back
+tarot.away	G 移远队友	G Move teammate away
+tarot.near	G 叫回队友	G Bring teammate back
 tarot.in	Y 进笼	Y Cage
 tarot.out	Y 出笼	Y Free
 tarot.last	按 {0} 给自己抽最后一张牌	Press {0} for one final draw for yourself.
 tarot.odds	有 {0}% 的机会抽到天使复活，选牌不影响结果	{0}% chance to revive with The Angel. Your choice has no effect.
-tarot.dead	到法阵复活	Use the ritual circle to revive.
+tarot.dead	到法阵复活	Use the revive circle to come back.
 tarot.reset	按 R 重练这张牌，或按 T 换牌	Press R to retry this card or T to choose another.
 tarot.cage	笼里的鼠会出来，笼外的鼠会进去	A caged rat escapes. A free rat goes into the cage.
 tarot.open	笼里关着活鼠，站在笼内或笼外都能开门	With a live rat inside, you can open the cage from either side.
 tarot.opened	笼门已开，笼里的鼠可以跑出去	The door is open. The rats inside can run out.
 tarot.unavailable	这张牌暂时不能用，不会进入冷却	Card unavailable. No cooldown.
 tarot.empty	笼里没有活鼠，按 R 重练教皇	No live rats inside. Press R to retry The Hierophant.
-tarot.angel	单人练习没有队友幽灵，按 T 换牌	No ally ghost in solo practice. Press T to choose another card.
+tarot.angel	单人练习没有队友幽灵，按 T 换牌	No teammate ghost in solo practice. Press T to choose another card.
 tarot.tasks	按住 {0} 看世界牌完成了哪项任务	Hold {0} to see which task The World completed.
 hub.controls	H 换课    R 重练	H Lessons    R Retry
 hub.tour	T 下一站    Y 去推酒瓶    G 重抽点位	T Next stop    Y Go to bottle    G Shuffle
@@ -112,7 +112,7 @@ vault.take	对准北墙架上的三角奶酪，按 {0} 叼起	Aim at a cheese we
 vault.wrong	这块不算，要找密室里的三角奶酪	Only wedges from the secret room count.
 vault.drop	按 {0} 放下，再去密室拿一块	Press {0} to drop it and get another wedge.
 vault.home	叼着奶酪，找管口回鼠窝	Carry the wedge through a tube to the nest.
-vault.wait	先别吃，回窝再动口	Save the cheese until you’re home.
+vault.wait	先别吃，回窝再动口	Save the cheese until you're home.
 vault.eat	在鼠窝里吃完这块奶酪	Finish the cheese inside the nest.
 vault.hold	按住 {0} 吃完	Hold {0} to eat.
 vault.done	吃完了！密室偷吃成功	You finished the secret cheese at home!
@@ -173,7 +173,7 @@ warden.controls	G 陪练跑动或停步    Y 试躲警报    V 换流派	G Start
 echo.stop	预警 0.5 秒后监听 2.5 秒    G 让陪练停步	0.5s warning, then 2.5s of listening    G Stop the rat
 echo.run	监听时鼠走一步就会被标记    G 让陪练跑动	One step while you listen marks the rat    G Start the rat
 relay.clear	让出笼门	Step clear of the cage door.
-relay.open	对准笼门，长按 {0} 救队友	Aim at the door. Hold {0} to free your ally.
+relay.open	对准笼门，长按 {0} 救队友	Aim at the door. Hold {0} to free your teammate.
 counter.missing	备餐柜未载入    R 重试	Counter missing    R Retry
 counter.rat	鼠视角    T 切到厨师视角	Rat view    T Play as chef
 counter.chef	厨师视角    T 切到鼠视角	Chef view    T Play as rat
@@ -221,7 +221,7 @@ mole.eat	按住 {0} 吃完。每补 {1}% 饱食度，报点冷却减 1 秒	Hold 
 mole.rat	Y 拿奶酪    G 切回厨师    T 重摆目标	Y Get cheese    G Play as chef    T Reset targets
 mole.controls	G 切回厨师    T 重摆目标	G Play as chef    T Reset targets
 puppet.caught	你被抓了	You got caught!
-puppet.took-corpse	厨师抓走了鼠尸	The chef caught the dead rat.
+puppet.took-corpse	厨师抓走了鼠尸	The chef caught the corpse.
 puppet.took-ally	厨师抓走了队友	The chef caught your teammate.
 puppet.drop	G  让厨师放手	G  Have the chef let go
 puppet.grab	按 G 让厨师来抓	Press G to have the chef grab you.
@@ -229,12 +229,12 @@ puppet.reveal	按 {0} 解除伪装	Press {0} to drop your disguise.
 puppet.released	伪装已解除	Disguise dropped
 puppet.again	按 G 让厨师再抓一次	Press G for another grab.
 puppet.corpse	空手靠近鼠尸，按 {0} 伪装	Press {0} empty-handed near the corpse to disguise yourself.
-puppet.expect-corpse	鼠尸替你被抓时，你会加速 2 秒	Get a 2s boost when the chef catches the dead rat.
-puppet.ally	空手靠近队友，按 {0} 伪装	Press {0} empty-handed near your ally to disguise yourself.
-puppet.expect-ally	Y 让队友昏迷    替身被抓后加速 2 秒	Y Stun ally    Get a 2s boost if the stand-in is caught.
-puppet.stunned	空手靠近昏迷队友，按 {0} 带走	Press {0} empty-handed near your stunned ally to carry them.
-puppet.no-heal	带走不会让队友提前醒来	Carrying your ally won't wake them early.
-puppet.carry	队友仍在昏迷，带它离开危险区	Your ally is still stunned. Carry them to safety.
+puppet.expect-corpse	鼠尸替你被抓时，你会加速 2 秒	Get a 2s boost when the chef catches the corpse.
+puppet.ally	空手靠近队友，按 {0} 伪装	Press {0} empty-handed near your teammate to disguise yourself.
+puppet.expect-ally	Y 让队友昏迷    替身被抓后加速 2 秒	Y Stun teammate    Get a 2s boost if the stand-in is caught.
+puppet.stunned	空手靠近昏迷队友，按 {0} 带走	Press {0} empty-handed near your stunned teammate to carry them.
+puppet.no-heal	带走不会让队友提前醒来	Carrying your teammate won't wake them early.
+puppet.carry	队友仍在昏迷，带它离开危险区	Your teammate is still stunned. Carry them to safety.
 puppet.put-down	按 {0} 放下队友，昏迷倒计时照常继续	Press {0} to set them down. The stun timer keeps running.
 cloak.enter	厨师正在隐身	The chef is fading out.
 cloak.hidden	按 {0} 试侦察    G 让厨师显形	{0} Scout    G Reveal the chef
@@ -246,10 +246,10 @@ spirit.caged	笼内也能离体，归位仍在笼内	Leave your body in the cage
 spirit.body	剩余储备够 4 秒就能再开    离体后按 Y 找青绿色鼠尸	Reuse with 4s left. In spirit form, press Y to find a teal corpse.
 spirit.die	G 练死后借尸    主动离体不算死亡	G Try revival after death    Projection doesn't count as death
 spirit.wait	等待变成幽灵	Waiting to become a ghost
-spirit.find	首次死亡，按 Y 飞到队友遗体旁	First death. Press Y to fly to a teammate's body.
-spirit.revive	按 {0} 借尸复活，送笼次数清零	Press {0} to revive in this body and reset your cage count.
-spirit.other	只能借其他鼠的遗体，不能借自己的	You can only claim another rat's body.
-spirit.spent	这次死亡不能再借尸	You can't claim another body this time.
+spirit.find	首次死亡，按 Y 飞到队友的鼠尸旁	First death. Press Y to fly to a teammate's corpse.
+spirit.revive	按 {0} 借尸复活，送笼次数清零	Press {0} to revive in this corpse and reset your cage count.
+spirit.other	只能借别的鼠尸，不能借自己的尸体	You can only claim another rat's corpse, not your own.
+spirit.spent	这次死亡不能再借尸	You can't claim another corpse this time.
 wildcard.projecting	通灵师    离体结束后轮换	Medium    Skill changes when you return
 wildcard.skill	本轮能力    {0}	Current skill    {0}
 wildcard.gap	空档	No skill
@@ -266,7 +266,7 @@ wildcard.magician	G 让厨师抱住陪练    按 {0} 换位	G Have the chef grab
 wildcard.medium	按 {0} 离体    Y 准备借尸    G 回起点	{0} Leave body    Y Go to corpse    G Back to start
 wildcard.call	G 叫来队友	G Call a teammate
 wildcard.grab	G 让厨师来抓，换招时解除伪装	G Get grabbed. Your disguise drops when skills change.
-wildcard.disguise	G 叫来队友，空手靠近按 {0} 伪装	G Call an ally. Press {0} nearby with empty hands to disguise yourself.
+wildcard.disguise	G 叫来队友，空手靠近按 {0} 伪装	G Call a teammate. Press {0} nearby with empty hands to disguise yourself.
 wildcard.trickster	G 回起点    按 {0} 放出分身	G Back to start    {0} Send decoys
 breakfree.press	按方向挣脱 {0}/{1}	Break free {0}/{1}
 breakfree.release	松开再按 {0}/{1}	Let go first {0}/{1}

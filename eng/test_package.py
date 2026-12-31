@@ -55,7 +55,8 @@ class CompletePackage(unittest.TestCase):
             (self.artifacts / "plugins" / name).write_bytes(data)
             self.expected["BepInEx/plugins/" + name] = data
         (self.artifacts / "plugins/RatLab.Multiplayer.dll").write_bytes(b"MZold")
-        for item in ("Card", "Guide", "Balance"):
+        # Balance is built next to the player pages and must stay out of the archive.
+        for item in ("Guide", "Roles", "Balance"):
             (self.artifacts / "guide" / f"RatLab-{item}.html").write_bytes(b"guide")
         self.notes.with_name("install.en.md").write_bytes(b"English quick start")
         self.panel.write_text("public const string Version = BuildInfo.Version;", encoding="utf-8")
@@ -100,10 +101,11 @@ class CompletePackage(unittest.TestCase):
             data = b"MZ" + name.encode()
             path.write_bytes(data)
             extras["BepInEx/plugins/" + path.name] = data
-        (self.root / "extensions/RatLab.Rooms/安装说明.txt").write_text("地图说明", encoding="utf-8")
-        for path in ("extensions/RatLab.Rooms/Editor/room-editor.html", "docs/research/remix-paths.html"):
-            (self.root / path).parent.mkdir(parents=True)
-            (self.root / path).write_text("offline map help", encoding="utf-8")
+        rooms = self.root / "extensions/RatLab.Rooms"
+        (rooms / "安装说明.txt").write_text("地图说明", encoding="utf-8")
+        editor = rooms / "Editor/room-editor.html"
+        editor.parent.mkdir()
+        editor.write_text("offline map help", encoding="utf-8")
         return extras
 
     def snapshot(self):
@@ -130,11 +132,9 @@ class CompletePackage(unittest.TestCase):
             "RatLab-Docs/README.txt": self.notes.read_text(encoding="utf-8").encode("utf-8-sig"),
             "RatLab-Docs/README.en.md": b"English quick start",
             "RatLab-Docs/RatLab-Guide.html": b"guide",
-            "RatLab-Docs/RatLab-Card.html": b"guide",
-            "RatLab-Docs/RatLab-Balance.html": b"guide",
+            "RatLab-Docs/RatLab-Roles.html": b"guide",
             "RatLab-Docs/Maps.txt": "地图说明".encode("utf-8-sig"),
             "RatLab-Docs/room-editor.html": b"offline map help",
-            "RatLab-Docs/remix-paths.html": b"offline map help",
         }
         with ZipFile(self.dist / self.full) as full:
             self.assertEqual(sorted(expected), full.namelist())
