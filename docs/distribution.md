@@ -26,7 +26,7 @@
 
 ## 本地候选包
 
-[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包及单行 `SHA256SUMS.txt`。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。准备正式候选时，先核实版本状态并更新两份说明中的未打包提示。
+[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包及单行 `SHA256SUMS.txt`。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。两份说明直接面向拿到文件的玩家。准备候选时核对平台标题、ZIP 名、插件和加载器版本、手动安装目录。构建和验证状态另记在[验证记录](verification.md)。
 
 以下是后续打包步骤，须先备好同版朋友包及加载器缓存。第一行生成或更新本地候选，第二行对已有候选和清单逐字节复核，不改动原件。已另存可信朋友包摘要时，两行均可加 `--sha256` 并在其后传入朋友包的 64 位十六进制摘要。
 

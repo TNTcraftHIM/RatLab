@@ -2,19 +2,19 @@
 
 Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.56
 
-**v56 is still in development.** No build or package is available yet. Use these steps once you receive a matching build.
+**Everyone in the lobby needs all six Rat Lab plugins from the same build.** Check each player’s versions under **F8 → Mod status → Module details**.
 
 ## Install once on each PC
 
 Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If upgrading, back up the Rat Lab plugins and settings outside the game folder. Remove duplicate DLLs, including copies in subfolders. Keep your saved settings.
 
-**Use one installation method per PC.** Everyone needs the same build of all six plugins. For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
+**Use one installation method per PC.** For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
 
 | Package | Manual installation |
 | --- | --- |
 | Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
 | Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
-| Internal test bundle (planned name `RatLab-v56-WithMaps.zip`) | Includes the loader, plugins and tools. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
+| Internal test bundle (`RatLab-v56-WithMaps.zip`) | Includes the loader, plugins and tools. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
 
 The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 
@@ -33,6 +33,11 @@ The two plugin packages omit the loader, the map editor and the other offline to
 1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
 2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Mod status → Module details**.
 3. A new install has **Versus Roles** and **Task variants** on, so you can start right away. Upgrading keeps your saved switches. To change the rules, the host opens **Roles & Tasks**. The switch on the right turns a feature on or off. Select the name to edit details.
+
+   **Upgrading from v55?** Even if you never changed them, v55 saved both switches as off by default. If both are still off, the host can select **F8 → Roles & Tasks → Reset this page** to enable both and keep all subpage settings.
+
+   **Apply balance (14 values)** resets only the 14 skill values. To keep other custom settings, adjust **Rat Roles → Brawler → Presses to escape** to **8** and **Chef Styles → Gunslinger → Stun on loss (s)** to **1.5** individually.
+
 4. Open **Maps & Rooms**. Set **Map source** to **Original restaurant**. Choose **Original layout** for both **Restaurant layout** and **Dining divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
 6. Nobody can join a modded round after it starts, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
@@ -163,7 +168,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
 - **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15 and 18–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
-**Rooms 18–22 are in the v56 source only.** They have yet to be packaged or tested in multiplayer.
+**Layouts 18–22** are available under **Pick a map**. Multiplayer behavior on these five layouts remains unverified.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |

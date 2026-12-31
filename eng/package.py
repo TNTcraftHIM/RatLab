@@ -42,8 +42,45 @@ NOTICE_MEMBER = "RatLab-Docs/THIRD-PARTY-NOTICES.txt"
 SOURCE_MEMBER = f"RatLab-Docs/UnityDoorstop-{SOURCES['UnityDoorstop']['version']}-source.zip"
 
 
-def has_current_bundle(text):
-    return set(re.findall(r"(?<![\w.-])RatLab-[\w.-]+\.zip(?![\w.-])", text, re.ASCII | re.I)) == {BUNDLE}
+def references_only(text, archive):
+    return set(re.findall(r"(?<![\w.-])RatLab-[\w.-]+\.zip(?![\w.-])", text, re.ASCII | re.I)) == {archive}
+
+
+# These roles are shared by the writer and the offline reader. The editor targets
+# a room file format, independently of the game plugin's release number.
+GUIDES = {
+    "RatLab-Docs/README.txt": f"Rat Lab {RELEASE} 安装与开房指南",
+    "RatLab-Docs/README.en.md": f"# Rat Lab {RELEASE} · Installation and first game",
+    "RatLab-Docs/Maps.txt": f"Rat Lab {RELEASE} 地图指南",
+}
+PAGES = {
+    "RatLab-Docs/RatLab-Guide.html": ("guide", VERSION),
+    "RatLab-Docs/RatLab-Roles.html": ("roles", VERSION),
+    "RatLab-Docs/room-editor.html": ("room-editor", "RatLab.Rooms/1"),
+}
+DOCUMENTS = GUIDES.keys() | PAGES.keys()
+
+
+def check_document(name, text):
+    if name in GUIDES:
+        first = text.partition("\n")[0].rstrip("\r")
+        title = GUIDES[name]
+        versions = re.findall(r"(?:插件|Plugins)\s+(\d+(?:\.\d+)+)(?![\w-]|\.\d)", text)
+        if (not references_only(text, BUNDLE) or not (first == title or first.startswith(title + " · ")) or
+                set(versions) != {VERSION}):
+            raise ValueError(f"Wrong release or guide in {name}")
+        return
+
+    role, version = PAGES[name]
+    # Check the two identifiers on the root element, not a string in the body.
+    root = re.match(r"\s*<!doctype html>\s*<html\s+([^>]*)>", text, re.I)
+    attrs = re.findall(r'\bdata-ratlab-(page|version)\s*=\s*"([^"]*)"', root[1] if root else "")
+    # Role cards use CSS radio buttons. The guide and editor use inline JavaScript.
+    complete = ("</article>" in text and "<script" not in text.lower()) if role == "roles" else "</script>" in text
+    if (sorted(attrs) != [("page", role), ("version", version)] or not complete or
+            not text.rstrip().endswith("</html>") or "<main" not in text or "</main>" not in text or
+            "<style" not in text or "</style>" not in text):
+        raise ValueError(f"Wrong or incomplete offline page in {name}")
 
 
 def project_license():
@@ -76,7 +113,7 @@ def install_notes():
     rooms = constant(plugin, "Id") + revision + VERSION
     notes = (ROOT / "docs/install.txt").read_text(encoding="utf-8-sig")
     header = notes.partition("\n")[0]
-    if not has_current_bundle(notes):
+    if not references_only(notes, BUNDLE):
         raise ValueError(f"docs/install.txt: expected only {BUNDLE}")
     for value in (RELEASE, VERSION, lobby, advanced, rooms):
         text = header if value in (RELEASE, VERSION) else notes
@@ -210,25 +247,32 @@ def read_plugin(path):
     return data
 
 
+def player_documents():
+    rooms = ROOT / "extensions/RatLab.Rooms"
+    pages = ARTIFACTS / "guide"
+    entries = {
+        "RatLab-Docs/README.txt": install_notes(),
+        "RatLab-Docs/README.en.md": (ROOT / "docs/install.en.md").read_bytes(),
+        "RatLab-Docs/Maps.txt": (rooms / "安装说明.txt").read_text(encoding="utf-8-sig").encode("utf-8-sig"),
+        "RatLab-Docs/RatLab-Guide.html": (pages / "RatLab-Guide.html").read_bytes(),
+        "RatLab-Docs/RatLab-Roles.html": (pages / "RatLab-Roles.html").read_bytes(),
+        "RatLab-Docs/room-editor.html": (rooms / "Editor/room-editor.html").read_bytes(),
+    }
+    for name, data in entries.items():
+        check_document(name, data.decode("utf-8-sig"))
+    return entries
+
+
 def build():
-    notes = install_notes()
-    entries = distribution_inputs()
+    entries = player_documents()
+    entries.update(distribution_inputs())
     for module in PLUGINS:
         filename = f"RatLab.{module}.dll"
         folder = ARTIFACTS / "plugins"
         if module in ("MapLoader", "Rooms"):
             folder = ROOT / "extensions" / f"RatLab.{module}" / "bin/Release/netstandard2.1"
         entries["BepInEx/plugins/" + filename] = read_plugin(folder / filename)
-    # Pages for players only. The balance workbench and the route study stay in the repository.
-    for file in ("RatLab-Guide.html", "RatLab-Roles.html"):
-        entries["RatLab-Docs/" + file] = (ARTIFACTS / "guide" / file).read_bytes()
-    rooms = ROOT / "extensions/RatLab.Rooms"
-    instructions = (rooms / "安装说明.txt").read_text(encoding="utf-8-sig")
     entries[LICENSE_MEMBER] = project_license()
-    entries["RatLab-Docs/README.txt"] = notes
-    entries["RatLab-Docs/README.en.md"] = (ROOT / "docs/install.en.md").read_bytes()
-    entries["RatLab-Docs/Maps.txt"] = instructions.encode("utf-8-sig")
-    entries["RatLab-Docs/room-editor.html"] = (rooms / "Editor/room-editor.html").read_bytes()
     with TemporaryDirectory(dir=ARTIFACTS, prefix=".pack-") as directory:
         stage = Path(directory)
         manifest = write_package(stage / BUNDLE, entries) + "\n"

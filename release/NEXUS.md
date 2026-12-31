@@ -1,10 +1,10 @@
-# Rat Lab
+# Rat Lab · Nexus Mods
 
 **One chef, one last task and your teammates in a cage.** Pick the lock or race across the floating tables to finish the job.
 
 **Everyone in the lobby needs the same version of all six Rat Lab plugins.** One host cannot install it for the group.
 
-**Source version 0.0.56 is in development. No v56 package has been built or published.** These instructions describe the planned Nexus Mods package. Local checks on the v55 candidate covered archive contents and manual installation in isolated folders. Cross-PC Steam play, full lobbies and mod manager installation remain unverified.
+**Rat Lab v56 · Plugins 0.0.56 · `RatLab-v56-Nexus.zip`**
 
 Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x64 and game build 27255890. The mod’s text is in English and Simplified Chinese and follows your game language.
 
@@ -72,7 +72,7 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 
 **全员都要装同一版的六个插件，只有房主装不行。**
 
-**0.0.56 仍在开发，尚未打包或上架。** 下面是 Nexus Mods 插件包的安装与开房说明。手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `BepInEx/` 合并到 `Rat Game.exe` 所在目录。检查 `BepInEx/plugins/` 下六个 Rat Lab DLL 各一份。
+**Nexus Mods 插件包 0.0.56**　手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `BepInEx/` 合并到 `Rat Game.exe` 所在目录。检查 `BepInEx/plugins/` 下六个 Rat Lab DLL 各一份。
 
 1. 全员使用同一批六插件。创建真人单厨的餐厅对抗房，等人到齐就开局。「职业对抗」和「任务异化」默认都开，谁都不用手动确认。
 2. 鼠队按住 **Tab** 看任务。API 或 Advanced 版本核对未通过时，本局沿用原版角色和任务，房主会看到玩家和原因。

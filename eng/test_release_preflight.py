@@ -12,11 +12,13 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 if __package__:
     from . import install_card, package, release_preflight as preflight
+    from .test_documents import fixture_documents
     from .test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 else:
     import install_card
     import package
     import release_preflight as preflight
+    from test_documents import fixture_documents
     from test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 
 
@@ -85,8 +87,7 @@ class Preflight(unittest.TestCase):
         self.files[package.LICENSE_MEMBER] = package.project_license()
         for name in preflight.PLUGINS:
             self.files[name] = b"MZBSJB\0" + Path(name).name.encode() + b"\0" + package.VERSION.encode() + b"\0"
-        for name in preflight.DOCUMENTS:
-            self.files[name] = f"{package.BUNDLE} {package.VERSION}".encode()
+        self.files.update({"RatLab-Docs/" + name: data for name, data in fixture_documents().items()})
         self.write()
 
     def write(self, files=None):
