@@ -233,6 +233,8 @@ internal static partial class Scenarios
                 "a reader's first owned ghost gets the last draw alongside a living Medium");
             return ghost;
         }
+        void LastDraw(ulong id) =>
+            Bus.Inject(id, PressPacket(RoleKeys.Of(Job.Tarot), Net.ServerTime.Time, default, Vector3.forward));
         void Roll(int angel, int ticket, bool wins)
         {
             var ghost = Start(angel);
@@ -249,12 +251,12 @@ internal static partial class Scenarios
                 rolls++;
                 return ticket;
             };
-            Request(Scout.OwnerClientId, 5);
+            LastDraw(Scout.OwnerClientId);
             Request(owner, 0);
             Require(rolls == 0 && ghost.IsSpawned && Last(ghost).Job == Job.Tarot,
                 "a different player or a normal return cannot consume the reader's chance");
-            Request(owner, 5);
-            Request(owner, 5);
+            LastDraw(owner);
+            LastDraw(owner);
             UnityEngine.Random.Pick = null;
             var results = Bus.Sent.Skip(sent).Where(p => Is<TarotResult>(p.Bytes)).ToArray();
             Require(rolls == 1 && results.Length == 4 && results.Select(p => p.Id).Distinct().Count() == 4 &&
@@ -274,7 +276,7 @@ internal static partial class Scenarios
                 ghost = DieAndSpawn(live);
             }
             int after = Bus.Sent.Count;
-            Request(owner, 5);
+            LastDraw(owner);
             Require(ghost.IsSpawned && Last(ghost).Job == Job.Ghost && Bus.Sent.Count == after &&
                 altar.UsesLeftVar.Value == uses, "a lost draw and a second death both leave an ordinary ghost");
         }
@@ -298,20 +300,20 @@ internal static partial class Scenarios
             Require(revived && !ghost.IsSpawned && altar.UsesLeftVar.Value == uses - 1, "the native altar can win the revival race");
             var next = DieAndSpawn(revived);
             int sent = Bus.Sent.Count;
-            Request(next.OwnerClientId, 5);
+            LastDraw(next.OwnerClientId);
             Require(next.IsSpawned && Last(next).Job == Job.Ghost && Bus.Sent.Count == sent,
                 "an unused draw cannot survive a prior altar revival");
 
             ghost = Start(100);
             ghost.NetworkObjectId++;
             Tick(Time.time + .5f);
-            Request(ghost.OwnerClientId, 5);
+            LastDraw(ghost.OwnerClientId);
             Require(ghost.IsSpawned && Last(ghost).Job == Job.Ghost, "a replacement ghost cannot inherit a pending draw");
 
             ghost = Start(100);
             Net.ConnectedClients[ghost.OwnerClientId] = new object();
             Tick(Time.time + .5f);
-            Request(ghost.OwnerClientId, 5);
+            LastDraw(ghost.OwnerClientId);
             Require(ghost.IsSpawned && Last(ghost).Job == Job.Ghost, "a replacement connection cannot inherit a pending draw");
 
             ghost = Start(100);
@@ -321,7 +323,7 @@ internal static partial class Scenarios
             var original = Runner;
             original.IsSpawned = false;
             Game.RatControllers.Remove(original);
-            Request(ghost.OwnerClientId, 5);
+            LastDraw(ghost.OwnerClientId);
             Require(!ghost.IsSpawned && medium.IsSpawned && Last(medium).Job == Job.Medium &&
                 Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId) is RatController reader &&
                 Last(reader).Job == Job.Tarot, "self Angel needs no original corpse and cannot revive the other ghost");
@@ -338,7 +340,7 @@ internal static partial class Scenarios
             Recruit(Runner);
             ghost = DieAndSpawn(Runner);
             sent = Bus.Sent.Count;
-            Request(ghost.OwnerClientId, 5);
+            LastDraw(ghost.OwnerClientId);
             Require(ghost.IsSpawned && Last(ghost).Job == Job.Ghost && Bus.Sent.Count == sent,
                 "a recruited reader is still the Mole and cannot draw on death");
 
@@ -351,15 +353,18 @@ internal static partial class Scenarios
                 ghost.PossibleInteractables.Add(TaskScene.Ritual);
                 InputController.instance.use = InputController.instance.taunt = true;
                 Tick(Time.time + .125f);
+                Draw();
                 Require(messages.Sent.Count == 0, "a usable altar takes priority over a simultaneous Tarot F");
                 ghost.PossibleInteractables.Clear();
                 InputController.instance.use = false;
                 InputController.instance.taunt = true;
                 Tick(Time.time + .125f);
+                Draw();
+                var lens = GameCamera.instance.Cam.transform;
                 var request = messages.Sent.Single();
                 Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.SequenceEqual(
-                    Command(5)),
-                    "a guest reader sends command 5 without a nearby body or a target choice");
+                    PressPacket(RoleKeys.Of(Job.Tarot), ghost.NetworkManager.ServerTime.Time, lens.position, lens.forward)),
+                    "a guest reader sends a Tarot press without a nearby body or a target choice");
             });
         }
         finally
@@ -387,7 +392,7 @@ internal static partial class Scenarios
             "a living reader uses the full deck and the ordinary cooldown");
         var ghost = DieAndSpawn(reader);
         UnityEngine.Random.Pick = (low, high) => high == 100 ? 0 : low;
-        Request(ghost.OwnerClientId, 5);
+        Bus.Inject(ghost.OwnerClientId, PressPacket(RoleKeys.Of(Job.Tarot), Net.ServerTime.Time, default, Vector3.forward));
         UnityEngine.Random.Pick = null;
         Require(!ghost.IsSpawned && UiProbe.TarotShows == shows + 2 && UiProbe.Tarot?.Card == (byte)TarotCard.Angel &&
             Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId) is RatController live && Last(live).Wait > 0,
@@ -398,27 +403,37 @@ internal static partial class Scenarios
     {
         // The first draw takes Tarot and leaves the gap in its place, so the same pick then draws the gap.
         var pool = JobDraw.Roles.Where(job => job != Job.Wildcard && JobDraw.FitsRatCount(job, 3)).ToList();
-        foreach (bool borrowed in new[] { true, false })
+        var tarot = JobSwitch(Job.Tarot);
+        bool wasTarot = tarot.Value;
+        tarot.Value = true;
+        try
         {
-            EnterLobby(Time.time + 1);
-            SeatPlayers(3, 3);
-            ReportTaskVersions(RatLab.API.Panel.Version);
-            UnityEngine.Random.Pick = (low, high) => low == 0 && high == pool.Count ? pool.IndexOf(Job.Tarot) : null;
-            StartSession(Time.time + 1, Phase.Match, new[] { Job.Wildcard, Job.None, Job.None }, ChefStyle.Listen);
-            if (!borrowed)
-                Tick((float)Last(Runner).RotationAt + .125f);
-            var dying = Last(Runner);
-            Require(dying.Job == (borrowed ? Job.Tarot : Job.None), "the wildcard starts with the expected borrowed skill");
-            Tick((float)dying.RotationAt - 1f);
-            Runner.KillMeServerRpc();
-            Tick(Time.time + .125f);
-            Tick((float)dying.RotationAt + 2);
-            UnityEngine.Random.Pick = null;
-            Game.CreateGhostRatServerRpc(0, 0, Vector3.zero);
-            Tick(Time.time + .5f);
-            var ghost = Game.Ghosts.Single();
-            Require(Last(ghost).Job == (borrowed ? Job.Tarot : Job.Ghost),
-                "a death snapshots the skill before the three-second ghost delay crosses the next rotation");
+            foreach (bool borrowed in new[] { true, false })
+            {
+                EnterLobby(Time.time + 1);
+                SeatPlayers(3, 3);
+                ReportTaskVersions(RatLab.API.Panel.Version);
+                UnityEngine.Random.Pick = (low, high) => low == 0 && high == pool.Count ? pool.IndexOf(Job.Tarot) : null;
+                StartSession(Time.time + 1, Phase.Match, new[] { Job.Wildcard, Job.None, Job.None }, ChefStyle.Listen);
+                if (!borrowed)
+                    Tick((float)Last(Runner).RotationAt + .125f);
+                var dying = Last(Runner);
+                Require(dying.Job == (borrowed ? Job.Tarot : Job.None), "the wildcard starts with the expected borrowed skill");
+                Tick((float)dying.RotationAt - 1f);
+                Runner.KillMeServerRpc();
+                Tick(Time.time + .125f);
+                Tick((float)dying.RotationAt + 2);
+                UnityEngine.Random.Pick = null;
+                Game.CreateGhostRatServerRpc(0, 0, Vector3.zero);
+                Tick(Time.time + .5f);
+                var ghost = Game.Ghosts.Single();
+                Require(Last(ghost).Job == (borrowed ? Job.Tarot : Job.Ghost),
+                    "a death snapshots the skill before the three-second ghost delay crosses the next rotation");
+            }
+        }
+        finally
+        {
+            tarot.Value = wasTarot;
         }
     }
 

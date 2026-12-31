@@ -408,10 +408,11 @@ public partial class SessionTests
     {
         StartClientRound();
         SetSightClock(40);
-        var ring = Aim with { Target = 0 };
+        // 放逐者按下时没有目标，只带准星方向。
+        var ring = new RolePress(RoleKeys.Of(ChefStyle.Exile), Heading(90).At, default, Heading(90).Aim, 0);
         Session.Wire.Press(Heading(90));
         Session.RequestDuel(ChefStyle.Gunslinger, Aim);
-        Session.RequestDuel(ChefStyle.Exile, ring);
+        Session.Wire.Press(ring);
         Assert.All(Bus.Sent, packet => Assert.Equal((byte)Message.Press, packet.Bytes[4]));
         Assert.Equal(new[] { RoleKeys.Of(Job.Trickster), RoleKeys.Of(ChefStyle.Gunslinger), RoleKeys.Of(ChefStyle.Exile) },
             Bus.Sent.Select(packet => BitConverter.ToUInt64(packet.Bytes, Head)));
@@ -427,8 +428,8 @@ public partial class SessionTests
             BitConverter.GetBytes(epoch).CopyTo(packet.Bytes, 0);
             Bus.Inject(7, packet.Bytes);
         }
-        Assert.Equal(new[] { (7ul, Aim), (7ul, ring) }, Plugin.DuelRequests);
+        Assert.Equal(new[] { (7ul, Aim) }, Plugin.DuelRequests);
         // 搬完的职业不再转给旧入口。
-        Assert.Equal(("press", 7ul, Heading(90)), Assert.Single(inbox.Heard));
+        Assert.Equal(new object[] { ("press", 7ul, Heading(90)), ("press", 7ul, ring) }, inbox.Heard);
     }
 }

@@ -38,14 +38,13 @@ internal static partial class NativeHud
         bool failed = cast.Kind == EffectKind.ExileFailed;
         if (failed)
             ReportPoint(screen, new Vector3(cast.X, cast.Y, cast.Z), $"ratlab-exile-{cast.Actor}-{cast.Start:R}", left, sound: true);
-        Notify(Text[failed ? "exile.failed" : "exile.returned"], left);
+        Notify(Exiler.Text[failed ? "exile.failed" : "exile.returned"], left);
     }
 
-    private static void DrawChallenge(ChefStyle style, bool busy, bool cooling, string value, bool ongoing, bool gunRecall)
+    private static void DrawChallenge(bool busy, bool cooling, string value, bool ongoing, bool gunRecall)
     {
-        bool exile = style == ChefStyle.Exile;
         string action = null;
-        string hint = exile && ongoing ? Text["exile.active"] : "";
+        string hint = "";
         if (gunRecall)
         {
             hint = Text.Format("duel.recall", Tuning.Current.GunRecallCd);
@@ -59,17 +58,17 @@ internal static partial class NativeHud
                 value = Text["blocked.unavailable"];
             else if (busy)
             {
-                value = Text[exile ? "blocked.hands" : "blocked.unavailable"];
-                hint = exile ? "" : Text["duel.equip"];
+                value = Text["blocked.unavailable"];
+                hint = Text["duel.equip"];
             }
             else
             {
-                action = Text[exile ? "action.exile" : "action.duel"];
-                hint = Text[exile ? "exile.aim" : "duel.aim"];
+                action = Text["action.duel"];
+                hint = Text["duel.aim"];
             }
         }
         string key = ActionPrompt("Sprint", action);
-        _primary.Label(StyleName(style), action ?? value, key);
+        _primary.Label(StyleName(ChefStyle.Gunslinger), action ?? value, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 

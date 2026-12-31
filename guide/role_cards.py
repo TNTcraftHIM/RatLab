@@ -124,6 +124,7 @@ def intro_actions(role):
 def intro_numbers(values):
     reward = int(source_value("DuelSupply.cs", r"RewardRounds\s*=\s*(\d+);"))
     chase = float(source_value("Rules/GambleRules.cs", r"\bChaseSeconds\s*=\s*([.\d]+)"))
+    rotation = int(source_value("Rats/Wildcard.cs", r'new\("rotation",\s*initial:\s*(\d+)'))
     interval = values["HuntIntervalTenths"] / 10
     return {
         "job.fighter": (values["Stamina"],),
@@ -131,7 +132,7 @@ def intro_numbers(values):
         "job.wisp": (values["WispOpacity"],),
         "style.gambler": (values["GambleRange"],),
         "style.gambler.tip": (values["GambleSeconds"], chase),
-        "job.wildcard": (values["RotationSeconds"],),
+        "job.wildcard": (rotation,),
         "style.listen.tip": (values["ListenFollow"],),
         "style.shepherd.tip": (values["MoleSwapTenths"] / 10,),
         "style.hunter": (values["HuntSeconds"],),

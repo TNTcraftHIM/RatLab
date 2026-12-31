@@ -50,6 +50,9 @@ internal static partial class NativeHud
         var reason = active > 0f ? Situation.None : RoleRuntime.Blocked(role, actor);
         // 自己管冷却的职业也一样：写了 Wait 就画成灰色加倒计时，按下去有没有用由它自己判断。
         bool cooling = wait > 0f;
+        // 厨师常常抱着鼠等冷却，这时先写还剩几秒。身体不归自己管的那几种情形才排在倒计时前面。用储备的没有倒计时。
+        if (cooling && role.Reserve == null)
+            reason &= Situation.Away | Situation.Held | Situation.Caged | Situation.Ghost;
         string own = reason == Situation.None && !cooling && active == 0f ? view.BlockedBy : null;
         // 主动职业眩晕时不会画到这里，保留自己那条的被动职业会。
         bool free = reason == Situation.None && !cooling && own == null && !(role.Passive && RatStatus.Stunned(actor));

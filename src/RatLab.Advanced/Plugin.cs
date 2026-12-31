@@ -108,8 +108,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
                         NativeHud.Say(NativeHud.Text["duel.recall-held"]);
                     Session.RequestAction();
                 }
-                else if (state.Style == ChefStyle.Exile ? Exile.TryRequest(chef, out var request) :
-                    DuelAim.TryRequest(chef, out request))
+                else if (DuelAim.TryRequest(chef, out var request))
                     Session.RequestDuel(state.Style, request);
                 else
                     NativeHud.DuelMiss();

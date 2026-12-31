@@ -155,7 +155,7 @@ public class RosterTests
             nameof(Tuning.ChefLargeCd), nameof(Tuning.Scarecrow),
             nameof(Tuning.WarningTenths), nameof(Tuning.EchoTenths), nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd),
             nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths),
-            nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds), nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint),
+            nameof(Tuning.WallCost), nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint),
             nameof(Tuning.PuppetCost), nameof(Tuning.PuppetDrainTenths), nameof(Tuning.PuppetCd),
             nameof(Tuning.HuntSeconds), nameof(Tuning.HuntSpeed), nameof(Tuning.HuntPressure),
             nameof(Tuning.CloakCd), nameof(Tuning.CloakEnterTenths), nameof(Tuning.CloakExitTenths),

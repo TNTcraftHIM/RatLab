@@ -77,8 +77,8 @@ internal static partial class Scenarios
                 "English distinguishes the cage count, the cap and sprint immunity");
             CheckRoleIntros(intro, hud, chinese: false);
             Require(hud["action.analyze"] == "Analyze track" &&
-                Registered("Trickster").Words["trickster.use"].Contains("6 decoys") && intro["job.scout.tip"].Contains("Vigilance") &&
-                intro.Format("job.scout", "F").Contains("nearest task"),
+                Registered("Trickster").Words["trickster.use"].Contains("6 decoys") && Registered("Scout").Words["scout.tip"].Contains("Vigilance") &&
+                Registered("Scout").Words["scout.use"].Contains("nearest task"),
                 "English names track analysis, six decoys and both scout abilities");
             float warning = Tuning.Defaults.WarningTenths / 10f;
             float scan = Tuning.Defaults.ListenScanTenths / 10f;
@@ -113,8 +113,8 @@ internal static partial class Scenarios
                 "Chinese hunt captions explain the current cost and show the actual number of prisoners");
             CheckRoleIntros(intro, hud, chinese: true);
             Require(hud["action.analyze"] == "分析脚印" &&
-                Registered("Trickster").Words["trickster.use"].Contains("6 只分身") && intro["job.scout.tip"].Contains("警觉") &&
-                intro.Format("job.scout", "F").Contains("最近的任务"),
+                Registered("Trickster").Words["trickster.use"].Contains("6 只分身") && Registered("Scout").Words["scout.tip"].Contains("警觉") &&
+                Registered("Scout").Words["scout.use"].Contains("最近的任务"),
                 "the Chinese lesson names the passive separately from the scout's nearest-task scan");
             Require(hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
                 hud.Format("listen.rat", scan).Contains("别动") && hud.Format("listen.exposed", 8).Contains("现在就能再敲") &&
@@ -389,14 +389,8 @@ internal static partial class Scenarios
             settings["skill.spirit-rest"].Contains(chinese ? "回充等待" : "refill delay"),
             "the spirit lesson distinguishes minimum spend, restart threshold and refill delay");
         Require(settings["job.medium"].Contains(chinese ? "0 秒" : "0s delay") &&
-            settings["job.scout"].Contains(chinese ? "0 秒" : "0s delay") &&
-            settings["skill.rebalance"] == (chinese ? "应用本版平衡（14 项）" : "Apply balance (14 values)") &&
-            settings["skill.rebalance-current"] == (chinese ? "已采用本版平衡（14 项）" : "All 14 balance values are up to date.") &&
-            settings["skill.rebalance-scope"].Contains(chinese ? "挣脱所需按键" : "presses to escape") &&
-            settings["skill.rebalance-scope"].Contains(chinese ? "落败眩晕" : "stun on loss") &&
-            settings["skill.rebalance-scope"].Contains(chinese ? "侦察回充等待" : "scan refill delay") &&
-            settings["skill.rebalance-scope"].Contains(chinese ? "猜碗时限" : "guess time limit"),
-            "both languages label the fourteen-value update and name the Brawler, Gunslinger, Gambler and Scout changes");
+            Registered("Scout").Words["scout.note"].Contains(chinese ? "0 秒" : "0s delay"),
+            "both languages explain that a zero delay refills right away");
         string ready = chinese ? "现在可用" : "Ready now";
         string delayed = chinese ? "6 秒后回充" : "Recharge starts in 6s";
         string refilling = chinese ? "回充中" : "Recharging";
