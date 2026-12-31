@@ -1,7 +1,7 @@
 key	Chinese (Simplified)	English
-rats.intro	每局最多 {slots} 只老鼠有职业，{duty.vanguard}、{duty.ranger}、{duty.support}各一只。房主可以改名额。	Up to {slots} rats get a role each round: one {duty.vanguard}, one {duty.ranger} and one {duty.support}. The host can change the cap.
-rats.head	每局最多 {slots} 只有职业	Up to {slots} with a role each round
-chefs.intro	开局给出最多 {offers} 种流派，厨师选一种。没单独写冷却的，都按开局的老鼠数算，{SmallRats} 只及以下 {ChefCd} 秒，{LargeRats} 只及以上 {ChefLargeCd} 秒，中间逐只缩短。	The chef picks one of up to {offers} styles at the start. Unless a style lists its own cooldown, the wait depends on how many rats start the round. It is {ChefCd}s with {SmallRats} or fewer, {ChefLargeCd}s with {LargeRats} or more, and shrinks step by step in between.
+rats.intro	每局按开局老鼠数的 {slotPercent}% 自动分配职业，至少一只，尽量让{duty.vanguard}、{duty.ranger}、{duty.support}均衡。房主也可以开启全员职业。	About {slotPercent}% of starting rats get a role each round (at least one), balanced across {duty.vanguard}, {duty.ranger} and {duty.support}. The host can also turn on Roles for all.
+rats.head	约 {slotPercent}% 老鼠有职业	About {slotPercent}% get a role
+chefs.intro	开局给出最多 {offers} 种流派，厨师选一种。没单独写冷却的，都按开局的老鼠数算，默认 {ChefCd} 秒，在 {SmallRats} 到 {LargeRats} 只之间逐只缩短。	The chef picks one of up to {offers} styles at the start. Unless a style lists its own cooldown, the wait starts at {ChefCd}s and shrinks step by step from {SmallRats} to {LargeRats} starting rats.
 chefs.head	开局从 {offers} 种流派里选	Picks from {offers} styles at the start
 chefs.breath	空手按 {both.Prone} 趴下，最多 {BreathSeconds} 秒，靠近老鼠时不响紧张音乐。冷却 {BreathCd} 秒。	Go prone empty-handed with {both.Prone}. For up to {BreathSeconds}s, rats get no warning music as you close in. {BreathCd}s cooldown.
 chefs.cage	空手对准关好的空笼，按住 {both.Interact_Use}，笼子会随机搬到另一处。冷却 {CageCd} 秒。	With empty hands, aim at a closed, empty cage and hold {both.Interact_Use}. It moves to another spot at random. {CageCd}s cooldown.

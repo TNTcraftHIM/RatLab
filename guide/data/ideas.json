@@ -398,9 +398,9 @@
     "name": "任务锁定",
     "query": "任务",
     "status": "进阶",
-    "play": "房主可在「任务异化」开启「任务锁定」，默认关闭。每完成一项主线，新任务照常揭晓，其余主线暂停。锁定开始时收到通知，左上角和被暂停的任务交互行显示剩余时间。房主设定开局 7 只鼠时的锁定时长，默认 30 秒，可调 1～60 秒。开局每多或少一只，时长增减设定值的 1/60，四舍五入到整秒，限制在 1～60 秒。按默认值，1、7、15 只鼠分别锁定 27、30、34 秒。最后一项完成后立即结算。",
+    "play": "房主可在「任务异化」开关「任务锁定」，默认开启。每完成一项主线，新任务照常揭晓，其余主线暂停。锁定开始时收到通知，左上角和被暂停的任务交互行显示剩余时间。固定以开局 7 只鼠 30 秒为基准，开局每多或少一只，时长增减基准的 1/60，四舍五入到整秒，限制在 1～60 秒。按此规则，1、7、15 只鼠分别锁定 27、30、34 秒。最后一项完成后立即结算。",
     "counter": "扩展任务池里的主线也受锁定限制。等待期间可以转点、开笼或点亮复活法阵。正在流的水和啤酒暂停累计，解锁后再看任务进度。",
-    "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLockRules.ScaleSeconds · GoalLock.Tick · GoalLock.Hint · NativeHud.DrawGoalLock"
+    "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLockRules.BaseSeconds · GoalLockRules.ScaleSeconds · GoalLock.Tick · GoalLock.Hint · NativeHud.DrawGoalLock"
   },
   {
     "name": "逆风开笼",

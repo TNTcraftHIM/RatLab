@@ -123,8 +123,6 @@ def settings_index(roster=None, rooms=None, maps=None):
 
     for tab, method in re.findall(r"panel\.Tab\(Panel\.Tab(\w+), (\w+)\)", host):
         visit(method, board["tab." + tab.lower()])
-    add("Match", "SkillSlots", match, text["host.enabled"], text["rats.slots"] + "（关闭全员职业后显示）")
-    add("Match", "GoalLockSeconds", board["tab.tasks"], text["map.lock-time"] + " · 开启任务锁定后显示")
     add("Match", "PoisonSeconds", match, board["group.harm"], text["trap.poison-seconds"] + " · 开启" + text["host.poison-traps"] + "后显示")
 
     # Host-only sliders are referenced by variable inside the role arrays.
@@ -238,7 +236,7 @@ def build(out=None):
     search_names = setting_search_names(settings, rooms)
     values = tuning_defaults()
     timing = {"chef": chef_presets(values),
-              "lock": int(source_value("Settings/HostOptions.cs", r"\bDefaultGoalLockSeconds\s*=\s*(\d+)"))}
+              "lock": int(source_value("Rules/GoalLockRules.cs", r"\bBaseSeconds\s*=\s*(\d+)"))}
     duties, styles, names = roster
     roles = ["job.mole", *("job." + job.lower() for job in duties), *("style." + style.lower() for style in styles)]
     marks = {names[role][0]: role_mark(role) for role in roles}

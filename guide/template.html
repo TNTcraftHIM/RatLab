@@ -205,11 +205,11 @@ __STYLE__
             <details>
               <summary>房规面板怎么用</summary>
               <p>标题画面点「房间规则」。开局前在大厅按 <b>F8</b> 或对准「模组设置」墙贴按使用键（默认 <b>E</b>）。房主可以修改，其他同版玩家只能查看。只读页优先使用自己的游戏语言，缺少对应插件时显示房主的原文。开局后规则锁定。普通对抗固定 1 名厨师。</p>
-              <p><b>人数和开笼</b>　都在「本局」页。「总人数」包含房主，默认 16，可调至 2～32 人，不能低于已连接人数或 Steam 大厅人数。对抗模式下还可开启「逆风开笼」和「数独开笼」，两项默认关闭。</p>
+              <p><b>人数和开笼</b>　都在「本局」页。「总人数」包含房主，默认 16，可调至 2～32 人，不能低于已连接人数或 Steam 大厅人数。对抗模式下「逆风开笼」和「数独开笼」两项默认开启。</p>
               <dl class="settings">
               <div>
               <dt>本局</dt>
-              <dd>两个总开关、技能鼠名额和总人数。「笼子」一组有开笼时机判定、笼内饥饿加速、逆风开笼和数独开笼。「受伤和下药」一组有鼠夹与受伤、鼠夹抹药、毒饵警报和快速下药。「改动」列出改过什么、默认是多少。</dd>
+              <dd>两个总开关、全员职业和总人数。「笼子」一组有开笼时机判定、笼内饥饿加速、逆风开笼和数独开笼。「受伤和下药」一组有鼠夹与受伤、鼠夹抹药、毒饵警报和快速下药。「改动」列出改过什么、默认是多少。</dd>
               </div>
               <div>
               <dt>老鼠</dt>
@@ -221,7 +221,7 @@ __STYLE__
               </div>
               <div>
               <dt>厨师通用</dt>
-              <dd>「厨师」页名单的第一项。可调屏息时长、屏息冷却和搬笼冷却，「基础冷却」分别设定开局 7、10、13 只鼠时的时长。屏息默认__DEFAULT_Breath__，搬空笼默认__DEFAULT_MoveEmptyCage__。大房抱鼠加速默认__DEFAULT_QuickCarry__，抱鼠走路和蹲走的加速度随开局鼠数变化。3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数均匀过渡。</dd>
+              <dd>「厨师」页名单的第一项。可调屏息时长、屏息冷却和搬笼冷却，「基础冷却」设定基础冷却时长，开局鼠数在 7～13 只之间自动缩短。屏息默认__DEFAULT_Breath__，搬空笼默认__DEFAULT_MoveEmptyCage__。大房抱鼠加速默认__DEFAULT_QuickCarry__，抱鼠走路和蹲走的加速度随开局鼠数变化。3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数均匀过渡。</dd>
               </div>
               <div>
               <dt>任务</dt>
@@ -233,14 +233,14 @@ __STYLE__
             </details>
             <details>
               <summary>任务异化和扩展任务池</summary>
-              <p><b>扩展任务池（More tasks）</b>　默认选中 3/4 项。抽到「两台微波炉同时运转」时，按 Tab 看第二台的位置。关好炉门，趁第一台还在转时启动另一台。厨房一台固定，另一台在储藏室或本局扩建房。抽到「堵住男女厕马桶」时，往男厕和女厕的马桶各丢 4 团纸，共 8 团。抽到「偷走戒指和预订牌」时，把两件都带回鼠窝。两件同时在窝里才算完成。抽到「回头点灯」时，空手吹灭长桌两支蜡烛，再叼打火机点回这两支。第二支吹灭时只有厨师收到位置警报。整份任务清单（含备用）有原版吹蜡烛任务时，跳过回头点灯。</p>
+              <p><b>扩展任务池（More tasks）</b>　默认选中 4/4 项。抽到「两台微波炉同时运转」时，按 Tab 看第二台的位置。关好炉门，趁第一台还在转时启动另一台。厨房一台固定，另一台在储藏室或本局扩建房。抽到「堵住男女厕马桶」时，往男厕和女厕的马桶各丢 4 团纸，共 8 团。抽到「偷走戒指和预订牌」时，把两件都带回鼠窝。两件同时在窝里才算完成。抽到「回头点灯」时，空手吹灭长桌两支蜡烛，再叼打火机点回这两支。第二支吹灭时只有厨师收到位置警报。整份任务清单（含备用）有原版吹蜡烛任务时，跳过回头点灯。</p>
               <p>全员上报同版 Advanced 后，已开启且符合条件的扩展任务和原版主线一起抽取。可能一项也没抽到。四项都关只抽原版。任务总数和初始星数不变，已抽中的录像带、安眠药和保险箱任务保留。</p>
               <p><b>扩展任务优先</b>　默认__DEFAULT_GoalPriority__。在「扩展任务池」开启后，若开局前两项都没抽到扩展任务，且有可替换的主线，系统会从勾选且可用的扩展任务中随机补上一项。前两项已有扩展任务时，保留原抽签结果。这个开关不计入已选项数。</p>
               <p><b>随机任务点（Shuffle task sites）</b>　可分别选择「警报器和接线盒」「咖啡机、电视、酒瓶和微波炉」「保险箱和密码纸」。F8 显示基础摆位数。全开共 384 套，酒瓶在吧台、厨房、餐厅长桌各 128 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。固定设备时，酒瓶留在吧台，保险箱和密码纸也固定，原选择保留。三组都关仍有 8 套桌面摆位。关闭「随机任务点」后，任务点随所在房间移动。</p>
               <p><b>随机复活法阵（Shuffle revive circle）</b>　法阵和五支蜡烛一起换位置，复活次数不变。</p>
               <p><b>随机电话号码（Random phone number）</b>　房主在「任务」单独开关，默认__DEFAULT_RandomPhone__。全员上报同版 Advanced 后，每局重抽十位号码，电话旁的号码纸同步更新。抽到「拨打恶作剧电话」时，照便签逐位拨号，开头的 0 也要拨。关闭「随机任务点」仍可换号，关闭「随机电话号码」仍可换位置。房主端未能更新便签时，本局沿用原版号码。</p>
               <p><b>任务锁定（Task lock）</b>　默认__DEFAULT_GoalLock__。开启后，每完成一项主线，新任务照常揭晓，其余主线暂停。左上角和被暂停的任务交互行显示剩余时间。最后一项立即结算。</p>
-              <p>开启后可调「7 只鼠锁定（秒）」，默认 30 秒。开局每比 7 只多或少一只，就加或减设定值的 1/60，结果四舍五入到整秒，最短 1 秒、最长 60 秒。按默认值，1、7、15 只鼠分别锁定 27、30、34 秒。</p>
+              <p>固定以开局 7 只鼠 30 秒为基准。开局每比 7 只多或少一只，就加或减基准的 1/60，结果四舍五入到整秒，最短 1 秒、最长 60 秒。按此规则，1、7、15 只鼠分别锁定 27、30、34 秒。</p>
             </details>
             <details>
               <summary>地图与房间</summary>
@@ -272,11 +272,11 @@ __STYLE__
             <details>
               <summary>配置键、默认值和范围</summary>
               <p>房主在开局前修改，开局时锁定。<code>ratlab.advanced.cfg</code> 中的 <code>[Match]</code>、<code>[Rats]</code> 等为分组。职业的开关和数值在「查设置路径」里按职业名查，会列出菜单路径和配置键。下面只写各职业的默认值和范围。</p>
-              <p><code>[Match]</code>　<code>Enabled</code> 职业对抗默认__DEFAULT_Enabled__，<code>Tasks</code> 任务异化默认__DEFAULT_Tasks__。<code>SkillSlots</code> 名额 3（0～__SLOTS__），<code>FillRoles</code> 全员职业默认__DEFAULT_FillRoles__。各职业默认都开。</p>
+              <p><code>[Match]</code>　<code>Enabled</code> 职业对抗默认__DEFAULT_Enabled__，<code>Tasks</code> 任务异化默认__DEFAULT_Tasks__。<code>FillRoles</code> 全员职业默认__DEFAULT_FillRoles__（关闭时按开局鼠数 40% 自动分配，至少 1 只，最多 __SLOTS__ 只）。各职业默认都开。</p>
               <p><b>塔罗师和赌徒</b>　抽牌冷却默认 30 秒（10～120）。选鼠范围默认 6 米（2～12），猜碗时限默认 6 秒（2～10），猜碗冷却默认 30 秒（15～120）。</p>
               <p><code>[Tarot]</code>　每张牌的配置键可在「查设置路径」中按牌名查找。<code>-1</code> 表示自动，0～100 表示固定百分比。固定值总和不能超过 100%，全部固定时合计必须是 100%。总和有误时用默认分布，可点「全部恢复自动」后重调。房主开局时确定分布，牌率不随每帧发送。</p>
               <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤默认__DEFAULT_Traps__，<code>CageCheck</code> 开笼时机判定默认__DEFAULT_CageCheck__，<code>CageHunger</code> 笼内饥饿加速默认__DEFAULT_CageHunger__，<code>MoveEmptyCage</code> 厨师可搬空笼默认__DEFAULT_MoveEmptyCage__，<code>PoisonAlarm</code> 毒饵警报默认__DEFAULT_PoisonAlarm__，<code>FastPoison</code> 快速下药默认__DEFAULT_FastPoison__。升级保留已存的开关。想恢复搬笼，在「厨师 → 厨师通用」打开「厨师可搬空笼」。</p>
-              <p>任务异化中的 <code>ExpandedGoals</code> 扩展任务池默认__DEFAULT_ExpandedGoals__，<code>ShuffleGoals</code> 随机任务点默认__DEFAULT_ShuffleGoals__，<code>ShuffleRitual</code> 随机复活法阵默认__DEFAULT_ShuffleRitual__，<code>RandomPhone</code> 随机电话号码默认__DEFAULT_RandomPhone__。<code>GoalLock</code> 任务锁定默认__DEFAULT_GoalLock__，<code>GoalLockSeconds</code> 是开局 7 只鼠时的锁定时长，默认 30 秒（1～60）。</p>
+              <p>任务异化中的 <code>ExpandedGoals</code> 扩展任务池默认__DEFAULT_ExpandedGoals__，<code>ShuffleGoals</code> 随机任务点默认__DEFAULT_ShuffleGoals__，<code>ShuffleRitual</code> 随机复活法阵默认__DEFAULT_ShuffleRitual__，<code>RandomPhone</code> 随机电话号码默认__DEFAULT_RandomPhone__。<code>GoalLock</code> 任务锁定默认__DEFAULT_GoalLock__，以开局 7 只鼠 30 秒为基准随鼠数自动换算。</p>
               <p><code>[Match]</code>　随机任务点的墙面、设备、保险箱分别用 <code>ShuffleWalls</code>、<code>ShuffleEquipment</code>、<code>ShuffleSafe</code>。扩展任务池的双炉、双厕、偷走戒指和预订牌、回头点灯分别用 <code>GoalOvens</code>、<code>GoalToilets</code>、<code>GoalHeist</code>、<code>GoalRelight</code>。这七项默认全开。扩展任务优先用 <code>GoalPriority</code>，默认__DEFAULT_GoalPriority__。</p>
               <p><b>欺诈师</b>　分身时长默认 3 秒（0.5～10），冲刺加速时长默认 3 秒（1～10）。</p>
               <p><b>侦察员和通灵师</b>　侦察回充等待默认 6 秒，离体回充等待默认 0 秒。两项都可调 0～60 秒。设为 0 秒时，收招后立即开始回充，仍要按「每补回 1 秒需时」逐步补足储备。</p>
@@ -301,7 +301,7 @@ __STYLE__
         <div class="intro">
           <div>
             <h1>这局怎么分职业？</h1>
-            <p><b>8 人单厨，默认 3 个职业名额。</b>7 只鼠里，先锋、游侠、支援各 1 只，另有 4 只普通鼠。开局前在大厅按 F8，在「本局」页关闭「全员职业」后调整「技能鼠上限」。</p>
+            <p><b>8 人单厨，自动分配 3 个职业名额。</b>7 只鼠里，先锋、游侠、支援各 1 只，另有 4 只普通鼠。开局前在大厅按 F8，在「本局」页可开关「全员职业」。</p>
             <p>默认勾选十一种鼠职和八种流派。选 12 人再开「全员职业」，十一职各出场一次。厨师最多三选一。牧羊人需要开局至少 3 只鼠，单厨局共 4 人起。内鬼只由牧羊人策反产生，不进开局池或百变鼠轮换池。两种短局不使用职业。</p>
           </div>
         </div>
@@ -321,10 +321,6 @@ __STYLE__
             <label class="toggle" for="exile">放逐者 <input id="exile" type="checkbox" role="switch" checked /></label>
             <label class="toggle" for="gambler">赌徒 <input id="gambler" type="checkbox" role="switch" checked /></label>
             <label class="toggle" for="allJobs">全员职业 <input id="allJobs" type="checkbox" role="switch" /></label>
-            <div class="quota">
-              <label for="slots">技能鼠上限（0～__SLOTS__）<output id="slotsN">3</output></label>
-              <input id="slots" type="range" min="0" max="__SLOTS__" value="3" />
-            </div>
             <div class="options" id="presets">
               <button class="option" data-n="2">2 人</button>
               <button class="option" data-n="4">4 人</button>

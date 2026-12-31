@@ -30,7 +30,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 房主临时切为简体中文，客机临时切为英文。检查原生用户名 host 与 one、两端实际加载的插件、网络编号及双方的上报清单。两端都能在大厅看到本地化的中性便签（中文「模组设置」，英文 `Mod settings`，场景对象名 `RatLab · 模组设置`）。打开设置板前已有房主的设置快照。
 
-两端均核对大厅频道 `ratlab.lobby.4`。加载 Advanced 的一端还须报告 `ratlab.advanced.` 加本次插件完整版本号，Maps 两端另核对 `ratlab.rooms.7.` 加本次插件版本号。Missing 客机只报告大厅频道。加载 Advanced 时从插件中算出每种[对局消息](../../docs/protocol.md#消息)的长度和 [`Numbers`](../../docs/protocol.md#numbers) 中的技能参数项数，与 [Wire.ps1](../RatLab.LocalPair/Wire.ps1) 对照。通灵师已改走公开职业接口的幽灵按键请求（`AllowWhile` 含 `Ghost`），旧的 `Session.Afterlife` 与 `Message.Action` 已由 `Message.Choice` 取代。假碗事件编号为 23。各插件注册的配置项数量在[探针](Observe.cs)里核对：Advanced 131 项（其中 69 项技能/职业数值、1 项仅房主裁决的 `PoisonSeconds`、11 种老鼠、8 种厨师），四插件 134 项，六插件 139 项，缺件客机 0 项。全部 20 个内建职业均已迁入公开职业接口（19 个可选职业走分节配置，例如 `[fighter]`、`[puppeteer]`、`[medium]`、`[gunslinger]`、`[scarecrow]`、`[tarot]`，策反内鬼无独立配置项）。
+两端均核对大厅频道 `ratlab.lobby.4`。加载 Advanced 的一端还须报告 `ratlab.advanced.` 加本次插件完整版本号，Maps 两端另核对 `ratlab.rooms.7.` 加本次插件版本号。Missing 客机只报告大厅频道。加载 Advanced 时从插件中算出每种[对局消息](../../docs/protocol.md#消息)的长度和 [`Numbers`](../../docs/protocol.md#numbers) 中的技能参数项数，与 [Wire.ps1](../RatLab.LocalPair/Wire.ps1) 对照。通灵师已改走公开职业接口的幽灵按键请求（`AllowWhile` 含 `Ghost`），旧的 `Session.Afterlife` 与 `Message.Action` 已由 `Message.Choice` 取代。假碗事件编号为 23。各插件注册的配置项数量在[探针](Observe.cs)里核对：Advanced 128 项（其中 68 项技能/职业数值、1 项仅房主裁决的 `PoisonSeconds`、11 种老鼠、8 种厨师），四插件 131 项，六插件 136 项，缺件客机 0 项。全部 20 个内建职业均已迁入公开职业接口（19 个可选职业走分节配置，例如 `[fighter]`、`[puppeteer]`、`[medium]`、`[gunslinger]`、`[scarecrow]`、`[tarot]`，策反内鬼无独立配置项）。
 
 核对开笼时机判定标志值 16、推瓶重量标志值 2 和电话号码标志值 8。脱夹提示事件为 24。守望者的结束和扣留事件分别为 25 和 26。
 
@@ -38,7 +38,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 ### 六页签板面与「玩家」名单
 
-四插件组顶栏显示 5 个页签：本局（`Match`）、老鼠（`Rats`）、厨师（`Chef`）、任务（`Tasks`）、玩家（`Players`）。六插件组在任务和玩家之间增加地图（`Maps`），共 6 个页签。核对整板在屏幕内、无截断行，且底部状态栏（`Foot`）在房主端显示初始预设的 13 处改动计数（`本局 4`、`老鼠 3`、`厨师 5`、`任务 1`）与成员对齐状态。
+四插件组顶栏显示 5 个页签：本局（`Match`）、老鼠（`Rats`）、厨师（`Chef`）、任务（`Tasks`）、玩家（`Players`）。六插件组在任务和玩家之间增加地图（`Maps`），共 6 个页签。核对整板在屏幕内、无截断行，且底部状态栏（`Foot`）在房主端显示初始预设的 12 处改动计数（`本局 4`、`老鼠 3`、`厨师 5`）与成员对齐状态。
 
 在「玩家」页签检查名单里的姓名、自己标记和双方核心接口版本。点选两名玩家在右侧详情区查看模块清单，按公布的 GUID 顺序核对每项用途、短号和版本。例如房主看到「职业与任务 (advanced)」，客机看到 `Roles & Tasks (advanced)`。实际公布的 `ratlab.advanced` 等 GUID 和版本号须完整保留。
 
@@ -53,7 +53,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 - Both 和 Maps 的说明均应省略正文。英文客机在「本局」「老鼠」「厨师」「任务」「地图」页签看到对应英文标题与参数说明。房间上限显示房主的 12 人，机器厨师时长显示 13 秒（客机本地分别预设 9 人和 6 秒）。在守望者、赌徒、塔罗概率、任务和厨师通用视图把客机语言切到简体中文再切回英文，数值与说明都按房主数值实时刷新，快照、客机配置和持久化语言设置不得变化。
 - Missing 客机缺少 QoL 和 Advanced，两模块的说明行均须保留正文。相关标题、说明及参数名称须保留房主中文原文，数值仍取自房主。导航、页签、开关值和只读标记继续使用本机英文。
 
-装有 Advanced 的一端核对 v57 默认值：`[Match] Traps`、`PoisonTraps`、`PoisonAlarm`、`FastPoison`、`RandomPhone`、`CageCheck`、`MoveEmptyCage`、`CageHunger`、`ExpandedGoals`、`GoalOvens`、`GoalToilets`、`GoalHeist` 默认开启，`PoisonSeconds` 默认 45 秒（20～90 秒，步长 5），`GoalPriority` 和 `GoalRelight` 默认关闭；守望者 `[scarecrow] duration` 默认 15 秒；幽影 `[wisp] Enabled` 默认开启（职业编号 13，职责游侠）。房主预设保留 13 处改动：总人数 12、鼠夹与受伤关、毒饵警报关、快速下药关、格斗家挣脱 10 次、幽影关、魔术师关、机器厨师时长 13 秒、隐行者关、枪手关、枪手落败眩晕 3.0 秒、放逐者关、回头点灯开。客机本地预设与房主相反。
+装有 Advanced 的一端核对 v57 默认值：`[Match] Traps`、`PoisonTraps`、`PoisonAlarm`、`FastPoison`、`RandomPhone`、`CageCheck`、`MoveEmptyCage`、`CageHunger`、`ExpandedGoals`、`GoalOvens`、`GoalToilets`、`GoalHeist`、`GoalRelight`、`GoalLock` 默认开启，`PoisonSeconds` 默认 45 秒（20～90 秒，步长 5），`GoalPriority` 默认关闭；守望者 `[scarecrow] duration` 默认 15 秒；幽影 `[wisp] Enabled` 默认开启（职业编号 13，职责游侠）。房主预设保留 12 处改动：总人数 12、鼠夹与受伤关、毒饵警报关、快速下药关、格斗家挣脱 10 次、幽影关、魔术师关、机器厨师时长 13 秒、隐行者关、枪手关、枪手落败眩晕 3.0 秒、放逐者关。客机本地预设与房主相反。
 
 主客机的旧预设写入 `GoalDoors`、`GoalCandles`、`GoalPour`、`GoalSinks`、`Puzzles`、`ShuffleCables`、`BottleWeight`、`SafeSum` 和 `ScaleRitualUses` 等已退役键。检查这些键均未绑定，保存后原值仍保留。
 
@@ -61,7 +61,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 - **本局（`Match`）**：纸面三栏布局，包含职业对抗（`host.enabled`，含全员职业、技能鼠上限）、任务异化（`host.tasks`）、房间容量（`room`）、开笼与饥饿（`cage`，含开笼时机判定、笼内饥饿加速）、伤势与毒饵（`harm`，含鼠夹与受伤、鼠夹抹药、药夹毒发时间、毒饵警报、快速下药）以及改动便签（`changes`）。单独关闭「鼠夹抹药」（`PoisonTraps`）时，`药夹毒发时间（秒）`（`PoisonSeconds`）须从界面和快照中隐藏，快照数值行由 87 条降为 86 条，恢复后回到 87 条。
 - **老鼠（`Rats`）**：左栏列出 11 种老鼠职业及在局数量（初始 `9/11`），右栏展示所选职业说明与参数。核对欺诈师、格斗家、傀儡师、侦察员、飞鼠、百变鼠、幽影、通灵师、萨满、魔术师和塔罗师的详情、数值和说明。在格斗家详情页把挣脱所需按键从 10 点按 `＋`、`−` 往返 10 → 12 → 10，只写入两次 `[fighter] escape`，其余参数不变。
-- **厨师（`Chef`）**：左栏首项为「厨师通用」（`page.common`），其后列出 8 种厨师流派及在局数量（初始 `5/8`）。在「厨师通用」检查抱鼠减速、吐息、搬空笼及冷却和基础冷却（1～7 / 10 / 13+ 鼠对应 30 / 26 / 22 秒）。在左栏只点隐行者右侧开关完成开启再关闭，名单留在原页，两次同步到客机均不超过 500 毫秒。依次检查循声者、守望者、牧羊人、猎手、枪手、放逐者、赌徒和隐行者的详情；打开关闭中的枪手详情不得启用枪手。
+- **厨师（`Chef`）**：左栏首项为「厨师通用」（`page.common`），其后列出 8 种厨师流派及在局数量（初始 `5/8`）。在「厨师通用」检查抱鼠减速、吐息、搬空笼及冷却和基础冷却（默认 30 秒，随开局鼠数自动缩短）。在左栏只点隐行者右侧开关完成开启再关闭，名单留在原页，两次同步到客机均不超过 500 毫秒。依次检查循声者、守望者、牧羊人、猎手、枪手、放逐者、赌徒和隐行者的详情；打开关闭中的枪手详情不得启用枪手。
 - **任务（`Tasks`）**：双栏纸面布局。左栏为扩展任务池（`host.expanded-goals`），依次包含四项任务候选（双炉、双厕、偷走戒指和预订牌、回头点灯）和扩展任务优先。右栏为随机任务点（`host.goals`）与附加项（`extras`，含随机复活法阵、随机电话号码、任务锁定）。验证无已退役的 `page.content` 入口，关闭任一候选时已选数由 4/4 变为 3/4 再恢复。
 
 **塔罗师与抽牌概率。** 塔罗师是 14 号支援职业，赌徒是 8 号厨师流派。抽牌概率直接内联在老鼠页签的「塔罗师」详情页下方，分为三组（`page.odds-rare`、`page.odds-food`、`page.odds-move`），每组五张牌。检查 15 个 `[Tarot]` 配置键默认为 −1（自动），界面显示生效百分比（合计 100%）和 `d=` 基准值；客机不显示单牌恢复和「恢复默认概率」按钮。英文客机的职业名显示 `Magician`，牌名显示 `The Magician`。

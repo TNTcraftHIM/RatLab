@@ -86,9 +86,9 @@ public sealed partial class TrioProbe
             changesCard[0].name == "Head" && RowTitle(changesCard[0]) == LocalText("api:group.changes") &&
             (!changesCard.Any(r => r.name == "Button") || Host);
         return HeadSwitch(RolesEnabledTitle, roles) && HeadSwitch(TaskTitle, tasks) &&
-            Value("技能鼠上限", "3", numeric: true) && Value("全员职业", ToggleText(false)) &&
+            Value("全员职业", ToggleText(false)) &&
             Value("总人数", players.ToString(), numeric: true) &&
-            Value("逆风开笼", ToggleText(false)) && Value("数独开笼", ToggleText(false)) &&
+            Value("逆风开笼", ToggleText(true)) && Value("数独开笼", ToggleText(true)) &&
             Value(CageTiming, ToggleText(timing)) && Value(CageHunger, ToggleText(hunger)) &&
             Value(Traps, ToggleText(traps)) && Value(PoisonTrapsTitle, ToggleText(poisonTraps)) &&
             poisonSecondsOk && Value(Poison, ToggleText(poison)) && Value(FastPoison, ToggleText(fast)) &&
@@ -106,9 +106,7 @@ public sealed partial class TrioProbe
         Value(MoveCage, ToggleText(move)) &&
         Value("搬笼冷却（秒）", "60", numeric: true) &&
         FindRow("Head", "基础冷却") &&
-        Value("1～7 只鼠（秒）", "30", numeric: true) &&
-        Value("10 只鼠（秒）", "26", numeric: true) &&
-        Value("13 只鼠起（秒）", "22", numeric: true);
+        Value("基础冷却（秒）", "30", numeric: true);
 
     private static bool TasksView(bool sites = true, bool phone = true, bool pool = true,
         bool ovens = true, bool toilets = true, bool heist = true, bool relight = true, bool priority = false)
@@ -137,7 +135,7 @@ public sealed partial class TrioProbe
             Value("保险箱和密码纸", ToggleText(true)) &&
             Value("随机复活法阵", ToggleText(true)) &&
             Value(Phone, ToggleText(phone)) &&
-            Value("任务锁定", ToggleText(false)) &&
+            Value("任务锁定", ToggleText(true)) &&
             !FindRow(Host ? "Toggle" : "Value", Traps) &&
             !FindRow(Host ? "Toggle" : "Value", Poison) &&
             !FindRow(Host ? "Toggle" : "Value", FastPoison);
@@ -217,7 +215,7 @@ public sealed partial class TrioProbe
                 "ExpandedGoals" => TasksTabPath + "/host.expanded-goals",
                 _ => null
             };
-            bool defaultVal = key is not ("GoalPriority" or "GoalRelight");
+            bool defaultVal = key != "GoalPriority";
             bool Visible(bool enabled) => key switch
             {
                 "ExpandedGoals" => TasksView(pool: enabled),

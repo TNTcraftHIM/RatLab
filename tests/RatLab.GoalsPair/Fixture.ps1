@@ -36,8 +36,9 @@ function Get-GoalsSettings([string]$Role) {
     }
     if ($Role -eq 'host') {
         foreach ($key in 'GoalLock','GoalOvens','GoalToilets') { $values["Match/$key"] = 'true' }
-        $values['Match/GoalLockSeconds'] = '3'
         $values['Match/ShuffleGoals'] = $values['Match/ShuffleRitual'] = 'false'
+    } else {
+        $values['Match/GoalLock'] = 'false'
     }
     return $values
 }

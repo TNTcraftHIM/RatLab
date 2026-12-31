@@ -140,9 +140,9 @@ internal static partial class Scenarios
                 "the host starts both poison aids independently");
             Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
             Draw();
-            Require(UiProbe.Notes.Contains(text.Format("rats.draw", 3, 1)) &&
+            Require(UiProbe.Notes.Contains(text.Format("rats.draw", 2, 2)) &&
                 !UiProbe.Notes.Contains(text["rats.off"]) && !UiProbe.Notes.Contains(text["home.challenge"]),
-                "roles alone keep the normal rat preview");
+                "roles alone keep the auto-scaled rat preview");
             OpenTab("tasks");
             CheckTaskOrder();
             Require(UiProbe.Toggles["警报器和接线盒"] && UiProbe.Toggles["咖啡机、电视、酒瓶和微波炉"] &&
@@ -197,11 +197,11 @@ internal static partial class Scenarios
             Require(!MatchOption("GoalOvens").Value && !MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value,
                 "selected task details can be disabled");
             ResetTab();
-            Require(MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value &&
+            Require(MatchOption("GoalHeist").Value && MatchOption("GoalRelight").Value &&
                 !MatchOption("GoalPriority").Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value &&
                 !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && tasks.Value && !roles.Value &&
                 !UiProbe.ChangedTabs.Contains(BoardText["tab.tasks"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.match"]),
-                "resetting the Tasks tab restores three approved cards with relight and priority off while preserving Match preferences");
+                "resetting the Tasks tab restores all four approved cards with priority off while preserving Match preferences");
             OpenTab("match");
             Require(!UiProbe.Toggles["开笼时机判定"] && UiProbe.Toggles["快速下药"] &&
                 !UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"],
@@ -209,8 +209,8 @@ internal static partial class Scenarios
             Require(Draw("职业对抗") && roles.Value && tasks.Value && !MatchOption("CageCheck").Value,
                 "enabling roles again preserves tasks and cage timing");
             Draw();
-            Require(!UiProbe.Notes.Contains(text["rats.off"]) && UiProbe.Notes.Contains(text.Format("rats.draw", 3, 1)),
-                "enabling roles again restores the rat preview");
+            Require(!UiProbe.Notes.Contains(text["rats.off"]) && UiProbe.Notes.Contains(text.Format("rats.draw", 2, 2)),
+                "enabling roles again restores the auto-scaled rat preview");
             ResetTab();
             Require(MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && roles.Value && tasks.Value &&
                 UiProbe.Footer == null && !UiProbe.FooterPin,
@@ -257,8 +257,6 @@ internal static partial class Scenarios
     private static Preset[] SkillPresets() => new Preset[]
     {
         new("page.cooldowns", nameof(Tuning.ChefCd), "skill.chef-cd", 30, 5, 120),
-        new("page.cooldowns", nameof(Tuning.ChefMidCd), "skill.chef-mid-cd", 26, 5, 120),
-        new("page.cooldowns", nameof(Tuning.ChefLargeCd), "skill.chef-large-cd", 22, 5, 120),
         new("page.common", nameof(Tuning.BreathSeconds), "skill.breath", 5, 1, 15),
         new("page.common", nameof(Tuning.BreathCd), "skill.breath-cd", 20, 5, 120),
         new("page.common", nameof(Tuning.CageCd), "skill.cage-cd", 60, 5, 180)
@@ -372,9 +370,9 @@ internal static partial class Scenarios
             ("listen.root", 6), ("gambler.time", 8), ("fighter.escape", 10), ("gunslinger.stun", 30) };
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
-        var slots = HostTimer("SkillSlots");
+        var fill = MatchOption("FillRoles");
         var wildcard = JobSwitch(Job.Wildcard);
-        var original = (roles.Value, tasks.Value, slots.Value, wildcard.Value);
+        var original = (roles.Value, tasks.Value, fill.Value, wildcard.Value);
         ConfigEntry<bool> rescue = null, sudoku = null;
         ConfigEntry<int> seats = null;
         bool hadRescue = false, hadSudoku = false;
@@ -404,8 +402,8 @@ internal static partial class Scenarios
                 other.Entry.Value = other.Edited;
             int saves = _advanced.Config.Saves;
             RequireBothOffNotice(text);
-            int expectedChanges = 2 + (slots.Value != 3 ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + portedOld.Length +
-                (_qol == null ? 0 : (rescue.Value ? 1 : 0) + (sudoku.Value ? 1 : 0) + (UiProbe.Steps["总人数"] != 16 ? 1 : 0));
+            int expectedChanges = 2 + (fill.Value ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + portedOld.Length +
+                (_qol == null ? 0 : (!rescue.Value ? 1 : 0) + (!sudoku.Value ? 1 : 0) + (UiProbe.Steps["总人数"] != 16 ? 1 : 0));
             Require(UiProbe.Footer == BoardText.Format("board.changed", expectedChanges) && UiProbe.FooterPin &&
                 UiProbe.Changes.Count == 13 &&
                 UiProbe.Changes[12] == BoardText.Format("board.more-changes", expectedChanges - 12) &&
@@ -420,7 +418,7 @@ internal static partial class Scenarios
                 portedOld.All(p => Skill(p.Item1).Value == p.Item2) && _advanced.Config.Saves == saves,
                 "reopening the saved preset preserves both disabled switches and all previous skill values without saving");
             ResetTab();
-            Require(roles.Value && tasks.Value && slots.Value == 3 &&
+            Require(roles.Value && tasks.Value && !fill.Value &&
                 others.Length == _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") &&
                 portedOld.All(p => Skill(p.Item1).Value == p.Item2) &&
                 others.All(p => p.Entry.Value == p.Edited) &&
@@ -430,7 +428,7 @@ internal static partial class Scenarios
             Require(Draw(text["host.enabled"]) && Draw(text["host.tasks"]) && !roles.Value && !tasks.Value,
                 "disable both switches again before testing the board-wide reset");
             ResetAll();
-            Require(roles.Value && tasks.Value && slots.Value == 3 && wildcard.Value &&
+            Require(roles.Value && tasks.Value && !fill.Value && wildcard.Value &&
                 portedOld.All(p => Skill(p.Item1).Value == Skill(p.Item1).DefaultValue) &&
                 others.All(p => p.Entry.Value == p.Initial) &&
                 UiProbe.Footer == null && !UiProbe.FooterPin && UiProbe.ChangedTabs.Count == 0 &&
@@ -439,7 +437,7 @@ internal static partial class Scenarios
         }
         finally
         {
-            (roles.Value, tasks.Value, slots.Value, wildcard.Value) = original;
+            (roles.Value, tasks.Value, fill.Value, wildcard.Value) = original;
             if (_qol != null)
             {
                 rescue.Value = hadRescue;
@@ -651,19 +649,15 @@ internal static partial class Scenarios
             "all role, style, registered role and utility presets retain independent edits after the utility reset");
 
         OpenTab("tasks");
-        string lockTime = text["map.lock-time"];
-        Require(lockTime == "7 只鼠锁定（秒）" && Draw("任务锁定") && Draw(lockTime + "+") && Draw("任务锁定") &&
-            HostTimer("GoalLockSeconds").Value == 31 && !UiProbe.Steps.ContainsKey(lockTime),
-            "disabling task lock hides its edited duration without discarding it");
-        Require(Draw("任务锁定") && UiProbe.Steps[lockTime] == 31 && Draw("随机复活法阵") && !MatchOption("ShuffleRitual").Value,
-            "re-enabling task lock shows the edited duration alongside other task edits");
+        Require(UiProbe.Toggles["任务锁定"] && UiProbe.Steps.Count == 0 && Draw("任务锁定") && !MatchOption("GoalLock").Value &&
+            Draw("随机复活法阵") && !MatchOption("ShuffleRitual").Value,
+            "disabling task lock and ritual shuffle records task edits without any manual lock duration");
         ResetTab();
-        Require(!MatchOption("GoalLock").Value && !UiProbe.Steps.ContainsKey(lockTime) && MatchOption("ShuffleRitual").Value &&
-            HostTimer("GoalLockSeconds").Value == 30 &&
+        Require(MatchOption("GoalLock").Value && MatchOption("ShuffleRitual").Value && UiProbe.Steps.Count == 0 &&
             Presets.All(p => p.Entry.Value == p.Edited) &&
             Roles.All.All(role => Enumerable.Range(0, role.Numbers.Count).All(i =>
                 role.Settings[i].Value == EditedValue(role.Numbers[i]))),
-            "the Tasks tab reset restores task switches and hidden lock duration while leaving all skill values alone");
+            "the Tasks tab reset restores task lock and task switches while leaving all skill values alone");
 
         OpenTab("rats");
         string allOn = new TextTable(_config.GetType(), "config")["board.all-on"];

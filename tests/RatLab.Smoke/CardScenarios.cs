@@ -74,8 +74,8 @@ internal static partial class Scenarios
     {
         var jobs = JobDraw.Roles.ToDictionary(job => job, job => JobSwitch(job).Value);
         var styles = JobDraw.Styles.ToDictionary(style => style, style => StyleOption(style).Value);
-        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        var saved = (slots.Value, UnityEngine.Random.Pick, UnityEngine.Random.PickLast, Physics.Wall, GunRange.Objects, UiProbe.Interactables);
+        var fill = MatchOption("FillRoles");
+        var saved = (fill.Value, UnityEngine.Random.Pick, UnityEngine.Random.PickLast, Physics.Wall, GunRange.Objects, UiProbe.Interactables);
         try
         {
             foreach (var job in JobDraw.Roles)
@@ -84,23 +84,23 @@ internal static partial class Scenarios
                 StyleOption(style).Value = StyleOption(style).DefaultValue;
             Require(jobs.Count == 11 && styles.Count == 8 && jobs.Keys.All(job => JobSwitch(job).Value) &&
                 styles.Keys.All(style => StyleOption(style).Value), "all eleven rat jobs and eight chef styles default on");
-            slots.Value = 11;
+            fill.Value = true;
             SeatPlayers(12, 12);
             ReportTaskVersions(RatLab.API.Panel.Version);
             UnityEngine.Random.PickLast = true;
             StartSession(Time.time + 1, Phase.Match);
             var frames = Game.RatControllers.Select(r => Last(r)).ToArray();
-            Require(frames.Count(f => f.Job == Job.None) == 1 && frames.Count(f => f.Job == Job.Tarot) == 1 &&
+            Require(frames.Count(f => f.Job == Job.None) == 0 && frames.Count(f => f.Job == Job.Tarot) == 1 &&
                 JobDraw.CanRepeat(frames.Single(f => f.RotationAt > 0).Job) &&
                 Last(Chef) is { Style: ChefStyle.Gambler, Cooldown: 30 },
-                "all eleven skill slots fit and Gambler keeps its own cooldown in a large room");
+                "fill roles fits all eleven jobs and Gambler keeps its own cooldown in a large room");
 
             UnityEngine.Random.PickLast = false;
+            fill.Value = false;
             foreach (var job in JobDraw.Roles)
                 JobSwitch(job).Value = job == Job.Tarot;
             foreach (var style in JobDraw.Styles)
                 StyleOption(style).Value = style == ChefStyle.Gambler;
-            slots.Value = 3;
             SeatPlayers(4, 4);
             ReportTaskVersions("0.0.54");
             StartRejectedRound(Time.time + 1);
@@ -118,13 +118,13 @@ internal static partial class Scenarios
             CheckAngelDelivery(Job.None);
             CheckAngelDelivery(Job.Medium, deferDestroy: true);
             CheckMoleTarot();
-            CheckCagedTarot(slots);
+            CheckCagedTarot();
             CheckRemoteTarot();
             CheckGamble();
         }
         finally
         {
-            (slots.Value, UnityEngine.Random.Pick, UnityEngine.Random.PickLast, Physics.Wall, GunRange.Objects, UiProbe.Interactables) = saved;
+            (fill.Value, UnityEngine.Random.Pick, UnityEngine.Random.PickLast, Physics.Wall, GunRange.Objects, UiProbe.Interactables) = saved;
             foreach (var pair in jobs)
                 JobSwitch(pair.Key).Value = pair.Value;
             foreach (var pair in styles)
@@ -812,13 +812,12 @@ internal static partial class Scenarios
         GunRange.Objects = null;
     }
 
-    private static void CheckCagedTarot(ConfigEntry<int> slots)
+    private static void CheckCagedTarot()
     {
         foreach (var (wildcard, self) in new[] { (false, false), (false, true), (true, false), (true, true) })
         {
             SeatPlayers(2, 2);
             JobSwitch(Job.Wildcard).Value = wildcard;
-            slots.Value = 1;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
             Runner.caged = Fighter.caged = true;
@@ -859,7 +858,6 @@ internal static partial class Scenarios
                 $"a caged reader draws once for the chosen body (wildcard={wildcard}, self={self})");
             GunRange.Objects = null;
         }
-        slots.Value = 3;
         JobSwitch(Job.Wildcard).Value = false;
     }
 

@@ -97,19 +97,24 @@ def tuning_defaults():
 
 def chef_presets(values):
     source = (ADVANCED / "Rules/ChefCooldown.cs").read_text(encoding="utf-8")
-    sizes = {key: int(n) for key, n in re.findall(r"\b(SmallRats|MidRats|LargeRats)\s*=\s*(\d+)", source)}
-    return [(sizes["SmallRats"], values["ChefCd"]), (sizes["MidRats"], values["ChefMidCd"]),
-            (sizes["LargeRats"], values["ChefLargeCd"])]
+    constants = {key: int(n) for key, n in re.findall(
+        r"\b(SmallRats|LargeRats|ScaleStep|ScaleDenominator)\s*=\s*(\d+)", source)}
+    small, large = constants["SmallRats"], constants["LargeRats"]
+    step, denominator = constants["ScaleStep"], constants["ScaleDenominator"]
+    base = values["ChefCd"]
+    floor = (base * (denominator - (large - small) * step) + denominator // 2) // denominator
+    return [(small, base), (large, floor)]
 
 
 def chef_times(presets):
-    times = []
-    for (start, first), (end, last) in zip(presets, presets[1:]):
-        width = end - start
-        if width <= 0:
-            raise ValueError("Expected increasing starting rat counts")
-        times.extend((first * (width - i) + last * i + width // 2) // width for i in range(width))
-    return times + [presets[-1][1]]
+    (start, base), (end, _) = presets[0], presets[-1]
+    if end <= start:
+        raise ValueError("Expected increasing starting rat counts")
+    source = (ADVANCED / "Rules/ChefCooldown.cs").read_text(encoding="utf-8")
+    constants = {key: int(n) for key, n in re.findall(
+        r"\b(ScaleStep|ScaleDenominator)\s*=\s*(\d+)", source)}
+    step, denominator = constants["ScaleStep"], constants["ScaleDenominator"]
+    return [(base * (denominator - i * step) + denominator // 2) // denominator for i in range(end - start + 1)]
 
 
 def row(heading, value):

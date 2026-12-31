@@ -2,11 +2,11 @@
 # 探针按待测插件里的结构现算（Packet.cs），核对脚本拿它和这张表比。
 # Numbers 只算 Tuning 那一段。登记职业每个再加 12 字节和每项 4 字节。
 $RatLabWire = [ordered]@{
-    State = 325; Tasks = 34; Numbers = 11; Effect = 41; Gamble = 55; Card = 40; Press = 53; Choice = 6
+    State = 325; Tasks = 34; Numbers = 9; Effect = 41; Gamble = 55; Card = 40; Press = 53; Choice = 6
     Report = 33; Exile = 23; Ready = 17; Care = 31; Snare = 18; Cage = 22; Sight = 30; Send = 55
 }
 # 开局数值里 Tuning 的项数，每项一个字节。
-$RatLabSettings = 6
+$RatLabSettings = 4
 $RatLabLayout = 'wire=' + (@($RatLabWire.Keys | ForEach-Object { "${_}:$($RatLabWire[$_])" }) -join ',') + " settings=$RatLabSettings"
 
 # 职业在线上的编号，是「ratlab.advanced.职业名」的 64 位 FNV-1a。探针印成 16 位十六进制。
