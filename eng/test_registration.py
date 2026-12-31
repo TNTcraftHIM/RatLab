@@ -115,6 +115,18 @@ def roles(files):
             if name.lower() not in own and not re.search(rf"\b{kind}\.{name}\b", files[HUD]):
                 yield f"{HUD}: {kind}.{name} is never mentioned, so its skill bar has no text"
 
+    # Glider's movement remains in the shared physics hook, but its tunables and HUD
+    # ownership must come from the registered passive role rather than the legacy sliders.
+    glider = own.get("glider")
+    if glider:
+        for marker in ("Passive = true", "GlideCost", "GlideDescent", "GlideSpeed", "GlideSprint", "WallCost"):
+            if marker not in glider:
+                yield f"RatLab.Advanced/Rats/Glider.cs: missing {marker} in the registered role"
+        if re.search(r"new\(Job\.Glider\s*,", files[ADVANCED + "Rules/JobDraw.cs"]):
+            yield f"{ADVANCED}Rules/JobDraw.cs: Glider is still in the legacy Unported list"
+        if re.search(r"_rats\[Job\.Glider\]", files[SLIDERS]):
+            yield f"{SLIDERS}: Glider still has a duplicate legacy settings page"
+
 
 def messages(files):
     # With a flag outside All, Session refuses to start the round and every frame. Nobody is told why.

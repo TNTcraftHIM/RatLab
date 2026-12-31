@@ -58,8 +58,6 @@ rats.repeat-pool	当前 {0} 只鼠都有职业。最后 {1} 个名额从 {2} 种
 chef.draw	开局最多三选一，超时选第一种。牧羊人至少要有 3 只鼠。没有可选流派时，厨师无主技能。	Choose from up to 3 styles. If time runs out, you get the first. Shepherd needs at least 3 rats. No eligible style means no main skill.
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
 job.puppeteer	空手瞄准物品披上，期间不能互动。扮队友、内鬼或鼠尸仍可互动。厨师拿走原物、抓替身或揭碗时加速 35%，持续 2 秒。主动解除不加速。	Aim empty-handed to wear an item or mimic a teammate, Mole or corpse. Item form blocks interactions. Gain 35% speed for 2s if the chef takes your item, stand-in or bowl, not if you drop it yourself.
-job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
-job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
 chef.shepherd	开局至少 3 只鼠。抱清醒鼠按冲刺键策反，交互键放手。须另有笼外自由鼠。换人后前内鬼恢复原职业，旧报点作废。报点后 {0:0.#} 秒内按冲刺键传到最近可用报点旁，限一次。可带物，不能带鼠。	Requires at least 3 starting rats. Hold an awake rat with another free. Sprint recruits, Use releases. A new Mole gives the old one their role back and clears pings. Tap Sprint within {0:0.#}s to teleport once near the closest safe ping. Items only, no rats.
 chef.mole-food	内鬼照常挨饿。进食每补 {0}% 饱食度，报点冷却减 1 秒。换人继承冷却，死亡清零。	Moles get hungry. Each {0}% Fullness eaten cuts ping cooldown by 1s. Replacements inherit it. Death resets it.
@@ -101,11 +99,6 @@ pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	
 pool.relight	回头点灯	Relight the long table
 pool.relight-note	空手吹灭餐厅长桌两支蜡烛，再叼打火机点回。有原版吹蜡烛任务则跳过。	Blow out both long-table candles empty-handed and relight with a lighter. Skipped with the original candle task.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
-skill.glide-cost	滑翔耗体（%/秒）	Glide drain (%/s)
-skill.glide-drop	滑翔下降速度（米/秒）	Glide descent (m/s)
-skill.glide-speed	滑翔水平推力（%）	Glide thrust (%)
-skill.glide-sprint	冲刺追加推力（%）	Sprint thrust bonus (%)
-skill.kick-cost	蹬墙耗体（%）	Wall kick cost (%)
 skill.mask-cost	伪装消耗饱食度（%）	Disguise cost (%)
 skill.mask-drain	维持伪装（%/秒）	Fullness drain (%/s)
 skill.puppet-cd	伪装冷却（秒）	Disguise cooldown (s)

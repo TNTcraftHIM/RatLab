@@ -2466,7 +2466,12 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["ListenFollow"] = "EchoChef",
     ["ListenCastTenths"] = "EchoChef",
     ["ListenRootTenths"] = "EchoChef",
-    ["ListenExtraCd"] = "EchoChef"
+    ["ListenExtraCd"] = "EchoChef",
+    ["GlideCost"] = "Glider",
+    ["GlideDescentTenths"] = "Glider",
+    ["GlideSpeed"] = "Glider",
+    ["GlideSprint"] = "Glider",
+    ["WallCost"] = "Glider"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)

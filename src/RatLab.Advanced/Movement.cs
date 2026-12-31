@@ -194,7 +194,7 @@ internal static class Movement
             var direction = MoveDirection();
             _flight.ObservePosition(position.x, position.z);
             // 贴墙前进即爬。蹬开消耗原生跳跃的这一次按下沿，避免离地宽限期叠跳。
-            if (_flight.CanKick(___inputJumpStart, ___timeSinceGrounded, energy, onWall) && Kick(rat, position))
+            if (_flight.CanKick(___inputJumpStart, ___timeSinceGrounded, energy, Glider.WallCostFraction, onWall) && Kick(rat, position))
             {
                 ___inputJumpStart = false;
                 __state = (Step.WallJump, energy, position.y);
@@ -217,7 +217,8 @@ internal static class Movement
                         _wing = default;
                     __state = (Soar(rat, direction, pitch), energy, position.y);
                 }
-                else if (_flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
+                else if (_flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded,
+                    energy, Glider.DescentPerSecond))
                     __state = (Glide(rat, direction), energy, position.y);
             }
             return true;
@@ -269,7 +270,7 @@ internal static class Movement
             return;
         }
         if (__state.Action == Step.WallJump && rat.Velocity.y > 0f)
-            rat.SprintAmountVar.Value = _flight.SpendKick(__state.Energy, rat.SprintAmountVar.Value);
+            rat.SprintAmountVar.Value = _flight.SpendKick(__state.Energy, rat.SprintAmountVar.Value, Glider.WallCostFraction);
         // 原版在落地步内判定摔伤。只记下实际滑翔步结束时的高度，停飞后由原版累计剩余落差。
         if (!InFlight(__state.Action))
             return;
@@ -286,7 +287,7 @@ internal static class Movement
             return;
 
         _active = __state.Action;
-        rat.SprintAmountVar.Value = _flight.Spend(__state.Energy, rat.SprintAmountVar.Value, Time.fixedDeltaTime);
+        rat.SprintAmountVar.Value = _flight.Spend(__state.Energy, rat.SprintAmountVar.Value, Time.fixedDeltaTime, Glider.CostPerSecond);
     }
 
     private static Step Soar(RatController rat, Vector3 direction, float pitch)
@@ -315,12 +316,11 @@ internal static class Movement
         if (PracticeWingsuit)
         {
             // 推力加成影响巡航速度，冲刺门槛和扣费仍由原版决定。
-            var tuning = Tuning.Current;
-            float efficiency = 1f + (tuning.GlideSpeed + (sprint ? tuning.GlideSprint : 0)) * .01f;
+            float efficiency = 1f + (Glider.SpeedPercent + (sprint ? Glider.SprintPercent : 0)) * .01f;
             if (sprint)
                 efficiency *= movement.SprintAcceleration / movement.AirAcceleration;
             _wing.StepWingsuit(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, look.y,
-                dt, tuning.GlideDescentTenths * .1f, efficiency, movement.Gravity);
+                dt, Glider.DescentPerSecond, efficiency, movement.Gravity);
         }
         else
 #endif
@@ -340,8 +340,9 @@ internal static class Movement
         // 原生冲刺负责按键、力竭锁定和扣费。只在冲刺已经生效且仍按住时追加冲刺加成。
         bool sprint = rat.IsSprinting && InputController.instance.GetSprint();
         float acceleration = sprint ? rat.Movement.SprintAcceleration : rat.Movement.AirAcceleration;
-        rat.Velocity += direction * Flight.GlideStep(acceleration, sprint, Time.fixedDeltaTime, Tuning.Current);
-        return sprint && Tuning.Current.GlideSprint > 0 ? Step.FastGlide : Step.Glide;
+        rat.Velocity += direction * Flight.GlideStep(acceleration, sprint, Time.fixedDeltaTime,
+            Glider.SpeedPercent, Glider.SprintPercent);
+        return sprint && Glider.SprintPercent > 0 ? Step.FastGlide : Step.Glide;
     }
 
     // 控制器半径是局部尺寸。使用物理世界包围盒，避免角色缩放后射线够不到墙。

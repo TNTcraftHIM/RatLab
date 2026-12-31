@@ -122,9 +122,9 @@ internal static partial class Scenarios
         EnterLobby(800);
         JobSwitch(Job.Wildcard).Value = false;
         JobSwitch(Job.Glider).Value = true;
-        Skill(nameof(Tuning.WallCost)).Value = 40;
+        Skill("glider.kick-cost").Value = 40;
         StartRound(800);
-        Skill(nameof(Tuning.WallCost)).Value = 25;
+        Skill("glider.kick-cost").Value = 25;
         Physics.Wall = true;
         Runner.IsSprinting = false;
         Runner.Airborne(.3f, -.1f);

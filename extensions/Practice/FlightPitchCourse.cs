@@ -12,7 +12,7 @@ internal static class FlightPitchCourse
 {
     private const int Gold = 0xffb732, Teal = 0x31e5d0, White = 0xffefd6, Ink = 0x212e3c;
     private const float GoldHeight = 5.75f, TealHeight = 3.50f;
-    private static readonly TextTable Copy = new(typeof(FlightPitchCourse), "glider");
+    private static readonly TextTable Copy = new(typeof(FlightPitchCourse), "glider-lesson");
     private static readonly Vector3 Floor = new(40, 1, 44);
     internal static readonly Vector3 Start = Floor + Vector3.up * 6.50f;
     private static readonly Vector3 AirDrop = Start + Vector3.right * .70f;
