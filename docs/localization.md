@@ -134,8 +134,8 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 正在拆夹、正在叫醒队友 | Disarming trap, Waking teammate | `trap.unclipping` 与 `trap.waking` 区分两种操作。拆夹可以跨过自然醒，松开再按才能开始治疗 |
 | 正在包扎、正在治疗队友 | Bandaging, Treating injury | 伤鼠自己包扎需 8 秒，队友治疗需 4 秒。两人共用伤鼠的治疗进度。伤鼠在左下角看已治百分比，队友接手后按剩余进度读条 |
 | 开笼时机判定 | Cage timing check | 职业对抗页的 `host.cage-check`。全员同版时按预设生效。开笼失手用 `cage.miss`，拆地夹或治疗失手用 `heal.miss` |
-| 毒饵警报 | Poisoned bait alert | [毒饵警报](design.md#毒饵警报)默认关闭。`poison.alarm` 告诉厨师标记指向毒饵被拿起的位置 |
-| 快速下药 | Quick poisoning | `host.fast-poison` 与 `map.fast-poison`。默认关，原版 3 秒。全员同版的职业局开启后为 0.8 秒，与毒饵警报独立 |
+| 毒饵警报 | Poisoned bait alert | [毒饵警报](design.md#毒饵警报)默认开启。`poison.alarm` 告诉厨师标记指向毒饵被拿起的位置 |
+| 快速下药 | Quick poisoning | `host.fast-poison` 与 `map.fast-poison`。默认开，全员同版的职业局为 0.8 秒，关掉是原版 3 秒，与毒饵警报独立 |
 | 地图与房间、地图来源 | Maps & Rooms, Map source | 来源选原版餐厅或自制地图 |
 | 原版餐厅、餐厅布局 | Original restaurant, Restaurant layout | 保持原图、随机大改、手选地图、单间扩建、原房重组挑战 |
 | 单间扩建、扩建房间 | Add a room, Extra room | 单间随机只抽 1～5，6「传菜间」需手选 |
