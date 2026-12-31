@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -79,13 +80,21 @@ internal static class NativeFloodedBistro
     {
         if (!Active)
             return;
-        // 实线是开局的水边，虚线是沉到底的水边。
+        // 实线是开局的水边，虚线是沉到底的水边。虚线碰到房名就断开，按房名当前语言的实际字宽量。
+        const float stroke = .24f;
+        var names = Array.ConvertAll(plan.Map.GetComponentsInChildren<TextMeshPro>(), name =>
+        {
+            name.ForceMeshUpdate();
+            return name.renderer.bounds;
+        });
         for (float x = NativeFloodSurface.West; x < NativeFloodSurface.East; x += 1f)
         {
             float next = Mathf.Min(x + 1f, NativeFloodSurface.East), middle = (x + next) / 2f;
-            plan.Line(new Vector3(x, 0f, StartShore), new Vector3(middle, 0f, StartShore + .3f), .24f);
-            plan.Line(new Vector3(middle, 0f, StartShore + .3f), new Vector3(next, 0f, StartShore), .24f);
-            plan.Line(new Vector3(x, 0f, EndShore), new Vector3(middle, 0f, EndShore), .24f);
+            plan.Line(new Vector3(x, 0f, StartShore), new Vector3(middle, 0f, StartShore + .3f), stroke);
+            plan.Line(new Vector3(middle, 0f, StartShore + .3f), new Vector3(next, 0f, StartShore), stroke);
+            if (!Array.Exists(names, name => name.min.x < middle && name.max.x > x &&
+                name.min.z < EndShore + stroke / 2f && name.max.z > EndShore - stroke / 2f))
+                plan.Line(new Vector3(x, 0f, EndShore), new Vector3(middle, 0f, EndShore), stroke);
         }
     }
 
