@@ -36,6 +36,7 @@ internal sealed partial class RoleClock
     // 本次冷却的总长度，给技能条算进度。冷却中追加时间会一起拉长，下次放成时还原。
     internal float Span => _span;
     internal bool Active { get; private set; }
+    internal double Until => !Active ? 0 : _reserve != null ? _now() + _reserve.Left((float)_now()) : _until;
     internal bool Expired => Active && (_reserve?.Expired((float)_now()) ?? _now() >= _until);
 
     // 给技能条看的储备。没有储备的职业是 0。

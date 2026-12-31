@@ -262,12 +262,7 @@ internal static class LocalView
         // 准星下是谁要在按键之前问好，按下那一刻发给房主。
         RoleRuntime.TickView();
         if (RoleRuntime.Of(_state) is { } role)
-        {
             PressRole(role);
-            return;
-        }
-        if (_state.Job == Job.Mole && AcceptInput)
-            Shepherd.SendReport();
     }
 
     // 登记过的职业不分鼠和厨师，都从这里按。能不能放和技能条问的是同一处。
@@ -303,37 +298,14 @@ internal static class LocalView
 
     public static bool ActionPressed()
     {
-        if (!AcceptInput)
+        if (!AcceptInput || _state.Job != Job.Medium || !InputController.instance.GetTauntTriggered())
             return false;
-
-        if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
-        {
-            var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
-            if (!Matches(ghost) || !ghost.CanControlCharacter())
-                return false;
-            if (!Afterlife)
-                return true; // 主动离体的通灵师发普通归位请求。
-            return !StartsAltar(ghost) && Projection.VesselFor(ghost);
-        }
-
-        if (_state.Job != Job.Chef || _state.Style == ChefStyle.None || RoleRuntime.Of(_state.Style) != null)
+        var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
+        if (!Matches(ghost) || !ghost.CanControlCharacter())
             return false;
-
-        if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
-            !Matches(chef) || Duel.Stunned(chef) || !chef.CanControlCharacter())
-            return false;
-
-        bool pressed = InputController.instance.GetSprintStarted();
-        if (!pressed)
-            return false;
-        bool ready = _state.Style == ChefStyle.Shepherd ? Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef) : !chef.IsHoldingItem;
-        // 主冷却可能在两次同步之间结束。按技能栏的帧龄放行请求，房主仍按服务器时间裁决。
-        if (!ready || _state.Wait > FrameAge)
-        {
-            NativeHud.Denied();
-            return false;
-        }
-        return true;
+        if (!Afterlife)
+            return true; // 主动离体的通灵师发普通归位请求。
+        return !StartsAltar(ghost) && Projection.VesselFor(ghost);
     }
 
     public static void Draw()

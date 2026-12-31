@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 /// <summary>同一次报点只移动牧羊人一次。鼠的位置只在报点时记录，按键时由房主选最近的安全落点。</summary>
 internal static class ShepherdJump
 {
-    internal static float Seconds => Tuning.Current.MoleSwapTenths / 10f;
+    internal static float Seconds => ShepherdRole.SwapSeconds;
     // 循声者本局没开时没有它的数值表，只取 3 秒和传送时限中的较大者。
     internal static float MarkerSeconds => Math.Max(3f, Math.Max(Seconds,
         RoleRuntime.SheetFor(RoleRuntime.Of(ChefStyle.Listen)) is { } echo ? echo.Of(EchoChef.Marker) : 0f));
@@ -30,6 +30,7 @@ internal static class ShepherdJump
         _chef = null;
         _mole = null;
         _until = 0;
+        Shepherd.CloseJump();
     }
 
     internal static void Mark(ulong actor, Vector3 point) => Marks.Add((actor, point));

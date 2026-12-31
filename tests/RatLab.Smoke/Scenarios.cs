@@ -174,9 +174,9 @@ internal static partial class Scenarios
     {
         T Number<T>(RatLab.API.Role role) => (T)Enum.Parse(typeof(T), role.Name, ignoreCase: true);
         JobDraw.Register(
-            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Rats)
+            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Rats && !role.Recruited)
                 .Select(role => new RoleCard(Number<Job>(role), role.Duty, role.MinRats, role.Repeatable)),
-            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Chef)
+            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Chef && !role.Recruited)
                 .Select(role => (Number<ChefStyle>(role), role.MinRats)));
     }
 
@@ -213,8 +213,9 @@ internal static partial class Scenarios
         Invoke(plugin, "Awake");
         DealRegistered();
         int expectedKeys = name switch { "Advanced" => AdvancedKeys, "QoL" => 3, _ => 0 };
+        int roleSaves = RatLab.API.Roles.All.Count(role => !role.Recruited || role.Numbers.Count > 0);
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
-            plugin.Config.Saves == (expectedKeys == 0 ? 0 : name == "Advanced" ? 1 + RatLab.API.Roles.All.Count : 1) &&
+            plugin.Config.Saves == (expectedKeys == 0 ? 0 : name == "Advanced" ? 1 + roleSaves : 1) &&
             plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves its own options once, each registered role once, and restores autosave, observed {plugin.Config.Saves} saves");
         return plugin;
@@ -941,7 +942,7 @@ internal static partial class Scenarios
         int sent = Bus.Sent.Count;
         // The host only reads the numbers of enabled roles, so a drilled role is on while the round opens.
         var off = drill == null ? Array.Empty<RatLab.API.Role>() : drill.Select(job => job.ToString())
-            .Concat(chefs.Select(style => style.ToString())).Select(Registered).Where(role => role?.Enabled.Value == false).Distinct().ToArray();
+            .Concat(chefs.Select(style => style.ToString())).Select(Registered).Where(role => role?.Enabled?.Value == false).Distinct().ToArray();
         foreach (var role in off)
             role.Enabled.Value = true;
         Game.StartRound();

@@ -118,6 +118,7 @@ public sealed class ShepherdAndCageHudTests : IDisposable
     public void HudUsesTheCurrentBindingAndLanguageForEachPromptAndCageTier()
     {
         var hud = new TextTable(typeof(ShepherdAndCageHudTests), "hud");
+        var shepherd = new TextTable(typeof(ShepherdAndCageHudTests), "shepherd");
         foreach (bool chinese in new[] { true, false })
         {
             SokLoc.instance.CurrentLanguage = chinese ? "Chinese (Simplified)" : "English";
@@ -127,10 +128,12 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             Assert.Contains(target, ready);
             Assert.Contains("RT", ready);
             Assert.Contains("RT", hud.Format("shepherd.callout-hands", 2.5f, "RT"));
-            Assert.Contains(target, hud["shepherd.nearest"], StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(target, shepherd["shepherd.nearest"], StringComparison.OrdinalIgnoreCase);
             Assert.Contains(chinese ? "冲刺" : "Sprint", hud.Format("shepherd.callout-unbound", 2.5f));
             Assert.Contains(chinese ? "安全落点" : "safe landing", hud.Format("shepherd.callout-blocked", 2.5f));
-            foreach (string suffix in new[] { "jump", "jump-hands", "jump-busy", "callout-ready", "callout-hands",
+            foreach (string suffix in new[] { "jump", "jump-hands", "jump-busy" })
+                Assert.Contains(seconds, shepherd.Format("shepherd." + suffix, 2.5f, "RT"));
+            foreach (string suffix in new[] { "callout-ready", "callout-hands",
                 "callout-busy", "callout-unbound", "callout-blocked" })
                 Assert.Contains(seconds, hud.Format("shepherd." + suffix, 2.5f, "RT"));
             Assert.Contains(chinese ? "传送" : "Teleport", ready);

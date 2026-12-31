@@ -53,7 +53,8 @@ internal static partial class NativeHud
         // 厨师常常抱着鼠等冷却，这时先写还剩几秒。身体不归自己管的那几种情形才排在倒计时前面。用储备的没有倒计时。
         if (cooling && role.Reserve == null)
             reason &= Situation.Away | Situation.Held | Situation.Caged | Situation.Ghost;
-        string own = reason == Situation.None && !cooling && active == 0f ? view.BlockedBy : null;
+        // 生效中只写还剩多久。自己管冷却的职业这时还能再按，能不能按照样问它。
+        string own = reason == Situation.None && !cooling && (active == 0f || role.OwnCooldown) ? view.BlockedBy : null;
         // 主动职业眩晕时不会画到这里，保留自己那条的被动职业会。
         bool free = reason == Situation.None && !cooling && own == null && !(role.Passive && RatStatus.Stunned(actor));
         bool ready = free && !role.Passive;
@@ -83,16 +84,19 @@ internal static partial class NativeHud
             return;
         }
 
-        string key = role.Passive || hunt || (!ready && active == 0f) ? null : HudArt.Binding(input);
+        string key = role.Passive || hunt || (!ready && (active == 0f || own != null)) ? null : HudArt.Binding(input);
         _primary.Tint(SkillColor(free && key != Unbound, view.Glow ?? active > 0f));
         string value, hint = view.Hint is { } line && sheet != null ? Line(sheet, line).Replace("{target}", Target(view)) : null;
         if (hunt && hint != null && view.Hint is "hunter.follow" or "hunter.analyze")
             hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
                 HuntRules.Speed(state.HuntTier, Hunter.BaseSpeed));
+        // 减多少秒是牧羊人那份数值，内鬼自己的数值表里没有。
+        if (hint != null && view.Hint == "mole.meal")
+            hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint, Shepherd.MealReduction);
         if (OwnBar(role))
         {
             value = view.Status;
-            hint ??= own != null ? Line(sheet, own) : "";
+            hint ??= own != null ? (own.Length == 0 || sheet == null ? "" : Line(sheet, own)) : "";
         }
         else if (reason != Situation.None)
         {
@@ -103,7 +107,7 @@ internal static partial class NativeHud
         else if (own != null)
         {
             value = view.Status ?? Text["blocked.unavailable"];
-            hint = Line(sheet, own);
+            hint = own.Length == 0 || sheet == null ? "" : Line(sheet, own);
         }
         else
         {

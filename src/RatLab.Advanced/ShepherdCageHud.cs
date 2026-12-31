@@ -10,6 +10,7 @@ internal static partial class NativeHud
     private static AlertMessageElement _nearestReport;
     private static TextMeshProUGUI _nearestReportLabel;
     private static (string Key, string Message) _shepherdCue;
+    internal static string ShepherdCueKey => _shepherdCue.Key;
 
     private static void ObserveCageHunger(int multiplier)
     {
@@ -69,7 +70,7 @@ internal static partial class NativeHud
             _nearestReportLabel = HudArt.SingleLine(
                 HudArt.Rect(panel, "Shepherd nearest report", HudArt.Mid, 0, 0, MoleLabelWidth, 32),
                 20, 14, Speed, TextAlignmentOptions.Center, outlined: true);
-            HudArt.Set(_nearestReportLabel, Text["shepherd.nearest"]);
+            HudArt.Set(_nearestReportLabel, ShepherdRole.Text["shepherd.nearest"]);
         }
         _nearestReportLabel.rectTransform.anchoredPosition = position;
         HudArt.Visible(_nearestReportLabel, true);

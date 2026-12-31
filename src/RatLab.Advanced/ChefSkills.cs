@@ -38,10 +38,8 @@ internal static partial class ChefSkills
         Shepherd.Reset();
     }
 
-    internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
-    {
+    internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled) =>
         ChefChoice.Prepare(chef, Style(chef.OwnerClientId), rats, pick, enabled);
-    }
 
     internal static bool Choose(ChefController chef, byte action)
     {
@@ -51,28 +49,7 @@ internal static partial class ChefSkills
         return true;
     }
 
-    public static bool Begin(ChefController chef)
-    {
-        if (!chef || !chef.IsServer || !chef.IsSpawned || Duel.Contains(chef) || Duel.Stunned(chef) ||
-            Gamble.Contains(chef))
-            return false;
-        var style = Style(chef.OwnerClientId);
-        if (style == ChefStyle.Shepherd)
-        {
-            if (!Shepherd.Begin(chef))
-                return false;
-            Stealth.Break(chef);
-            return true;
-        }
-        return false;
-    }
-
-    public static bool Tick()
-    {
-        bool changed = Cloak.Prune();
-        changed |= Shepherd.Tick();
-        return changed;
-    }
+    public static bool Tick() => Cloak.Prune();
 
     public static void Write(PlayerController player, ref Frame frame)
     {
@@ -84,11 +61,8 @@ internal static partial class ChefSkills
             frame.CarryBoost = _carryBoost;
             if (frame.Style == ChefStyle.Gunslinger)
                 frame.GunRecallUntil = Gunslinger.RecallUntil;
-            if (frame.Style != ChefStyle.Shepherd)
-            {
-                frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-                frame.Cooldown = _cooldown.Duration;
-            }
+            frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
+            frame.Cooldown = _cooldown.Duration;
         }
         Hunt.Write(ref frame);
         Shepherd.Write(player, ref frame);

@@ -83,16 +83,6 @@ internal sealed class SkillOptions
                 _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
         };
 
-        _chefs[ChefStyle.Shepherd] = new[]
-        {
-            Bind(nameof(Tuning.MoleSwapTenths), "skill.mole-swap",
-                _values.MoleSwapTenths, SkillRanges.MoleSwapTenths, n => _values.MoleSwapTenths = n, 10),
-            Bind(nameof(Tuning.MoleFood), "skill.mole-food",
-                _values.MoleFood, SkillRanges.MoleFood, n => _values.MoleFood = n),
-            Bind(nameof(Tuning.MoleBoost), "skill.mole-boost",
-                _values.MoleBoost, SkillRanges.MoleBoost, n => _values.MoleBoost = n)
-        };
-
         _cooldowns = new[]
         {
             Bind(nameof(Tuning.ChefCd), "skill.chef-cd",
@@ -136,12 +126,7 @@ internal sealed class SkillOptions
 
     internal void Chef(Panel panel, ChefStyle style)
     {
-        string key = Words.ChefNoteKey(style);
-        panel.Note(style switch
-        {
-            ChefStyle.Shepherd => Text.Label(key, _values.MoleSwapTenths / 10f),
-            _ => Text.Label(key)
-        });
+        panel.Note(Text.Label(Words.ChefNoteKey(style)));
         Page(panel, _chefs[style]);
     }
 

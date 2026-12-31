@@ -963,7 +963,7 @@ public sealed class Room : BaseUnityPlugin
         if (!Round.Active || TrainingRules.KitchenCourse(Current) || GamblerLesson && !Exercises.Chef.IsControlled)
             return false;
         var role = RoleRuntime.Of(ChefSkills.Assigned(Exercises.Chef.OwnerClientId));
-        if (!(role != null ? RoleRuntime.TryPracticeChefPress(Exercises.Chef, role) : ChefSkills.Begin(Exercises.Chef)))
+        if (role == null || !RoleRuntime.TryPracticeChefPress(Exercises.Chef, role))
             return false;
         Refresh();
         return true;

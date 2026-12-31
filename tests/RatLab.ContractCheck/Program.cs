@@ -2147,7 +2147,7 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
         "The scout draws a private silhouette without changing the chef's world renderers.");
 
     var shepherd = plugin.GetType("RatLab.Advanced.Shepherd");
-    var request = shepherd.Methods.Single(m => m.Name == "SendReport");
+    var request = plugin.GetType("RatLab.Advanced.MoleRoleView").Methods.Single(m => m.Name == "OnPress");
     Calls(request, read.FullName, hasThis: false);
     var session = plugin.GetType("RatLab.Advanced.Session");
     var submit = session.Methods.Single(m => m.Name == "RequestReport");
@@ -2356,13 +2356,11 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         "On success realign only the still-held item after moving. A blocked jump gives feedback only.");
 
     var target = Method("NativeHud", "TickShepherdTarget");
-    var panel = Method("NativeHud", "DrawShepherd");
-    var draw = Method("NativeHud", "Draw");
+    var panel = Method("ShepherdView", "Status");
     Jump(Method("Shepherd", "CanJump"), "Ready");
     var hands = Calls(target, heldRat)[0];
     var canJump = Call(target, "Shepherd", "CanJump");
-    Require(Calls(draw, heldRat)[0].Offset < Call(draw, "Shepherd", "CanRecruitHeld").Offset &&
-        target.Body.Instructions.Any(i => i.Offset < canJump.Offset && i.Operand is ParameterDefinition { Name: "interacting" } &&
+    Require(target.Body.Instructions.Any(i => i.Offset < canJump.Offset && i.Operand is ParameterDefinition { Name: "interacting" } &&
             i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction { OpCode.Code: Code.Ldc_I4_0 }) &&
         canJump.Offset < hands.Offset && hands.Offset < Call(target, "HudCueRules", "ShepherdCalloutKey").Offset &&
         panel.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: heldRat } &&
@@ -2436,6 +2434,8 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["Scout"] = "Scout",
     ["ScoutRest"] = "Scout",
     ["ScoutRecharge"] = "Scout",
+    ["SwapCd"] = "Magician",
+    ["SwapCost"] = "Magician",
     ["TarotCooldown"] = "TarotReader",
     ["ExileSeconds"] = "Exiler",
     ["ExileMissCost"] = "Exiler",
@@ -2474,6 +2474,9 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["GlideSpeed"] = "Glider",
     ["GlideSprint"] = "Glider",
     ["WallCost"] = "Glider",
+    ["MoleSwapTenths"] = "ShepherdRole",
+    ["MoleFood"] = "ShepherdRole",
+    ["MoleBoost"] = "ShepherdRole",
     ["DuelSeconds"] = "Gunslinger",
     ["DuelShots"] = "Gunslinger",
     ["DuelStunTenths"] = "Gunslinger",
@@ -3351,7 +3354,7 @@ static void CheckCardActions(ModuleDefinition plugin)
         ("Movement", "Control"), ("Movement", "Before"), ("Movement", "AfterInput"), ("ChefMovement", "Before"),
         ("PuppetView", "Emote"), ("PuppetView", "Look"), ("CloakGuard", "PrepareInteractions"),
         ("CloakGuard", "Allowed"), ("DuelGun", "Drop"), ("DuelGuard", "Enter"),
-        ("RatStatus", "OnFoot"), ("Swap", "Movable"), ("Jobs", "TryUse"), ("ChefSkills", "Begin")
+        ("RatStatus", "OnFoot"), ("Swap", "Movable"), ("Jobs", "TryUse")
     })
         Calls(Method(type, name), "System.Boolean RatLab.Advanced.Gamble::Contains(PlayerController)", hasThis: false);
 
@@ -4019,13 +4022,6 @@ static void CheckExile(ModuleDefinition plugin)
     var half = Method("Exiler", "HalveWait").Body.Instructions;
     Require(half.Any(i => i.Operand is MethodReference { Name: "get_Wait" } && i.Next.Operand is 2f && i.Next.Next.OpCode.Code == Code.Div &&
         i.Next.Next.Next.Operand is MethodReference { Name: "set_Wait" }), "Halve only the wait that is left.");
-    // 枪手决斗赢了仍走共用计时器。
-    var reduce = Method("ChefCooldown", "Halve");
-    var remaining = Calls(reduce, Method("ChefCooldown", "Remaining").FullName)[0];
-    var apply = Calls(reduce, Method("ChefCooldown", "Reduce").FullName)[0];
-    Require(remaining.Previous.OpCode.Code == Code.Ldarg_1 && remaining.Next.Operand is .5f &&
-        remaining.Next.Next.OpCode.Code == Code.Mul && remaining.Next.Next.Next == apply,
-        "Halve only the cooldown left at settlement.");
 
     Call(Method("FieldEffects", "Play"), "NativeHud", "ExileReturned");
     var marker = Method("NativeHud", "ExileReturned");
@@ -4082,8 +4078,10 @@ static void CheckGunRecall(ModuleDefinition plugin)
     var action = Method("Plugin", "RequestAction");
     foreach (string route in new[] { "RequestAction", "FromPlayer" })
         Calls(Method("Session", route), action.FullName, hasThis: false);
-    Require(Calls(action, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
-        Call(action, "ChefSkills", "Begin").Offset, "Resolve the requesting chef on the host before recall.");
+    var host = plugin.GetType("RatLab.Advanced.RoleRuntime").Methods.Single(m => m.Name == "Press" && m.Parameters.Count == 2);
+    foreach (var (route, act) in new[] { (action, Method("Jobs", "Return")), (host, Method("RoleRun", "Press")) })
+        Require(Calls(route, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
+            Calls(route, act.FullName, hasThis: act.HasThis)[0].Offset, $"Resolve the player on the host before {act.Name}.");
 
     var recall = Method("Gunslinger", "RecallGun");
     var until = Method("Gunslinger", "get_RecallUntil");
@@ -4140,8 +4138,7 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     // 按键、两条上报路径与房主复核。只查方法存在会漏掉已写好却没有接入的分支。
     var input = game.GetType("InputController").Methods.Single(m => m.Name == "GetSprintStarted");
     Calls(input, "System.Boolean UnityEngine.InputSystem.InputAction::WasPressedThisFrame()");
-    foreach (string source in new[] { "ActionPressed", "PressRole" })
-        Calls(Method("LocalView", source), input.FullName);
+    Calls(Method("LocalView", "PressRole"), input.FullName);
     // 画面先答应，这一下才发出去。激光还亮着时不再打一发，没射中就提示重来。
     var stage = Method("RoleStage", "Press");
     Require(stage.Body.Instructions.Single(i => i.OpCode.Code == Code.Newobj && i.Operand is MethodReference { DeclaringType.FullName: "System.Action" }).Offset <
@@ -4247,7 +4244,10 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "Let the role alone report both duelists away.");
     // 赢了减半的只是决斗那一份。
     var halved = Method("Gunslinger", "Won").Body.Instructions;
-    Require(halved.Any(i => i.Operand is 2d && i.Next.OpCode.Code == Code.Div), "Halve what is left of the duel cooldown after a win.");
+    Require(halved.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference { Name: "_duelAt" } &&
+        i.Next.Operand is MethodReference { Name: "get_Now" } && i.Next.Next.OpCode.Code == Code.Sub &&
+        i.Next.Next.Next.Operand is 2d && i.Next.Next.Next.Next.OpCode.Code == Code.Div),
+        "Halve only the duel cooldown left at settlement.");
     Require(Call(arrive, "DuelAim", "Eligible").Offset < allowed.Offset && allowed.Offset < room.Offset &&
         room.Offset < armed.Offset && armed.Offset < freed.Offset,
         "Only release the rat's item after validating both bodies, room and gun.");
@@ -5338,12 +5338,14 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         afterlife.Body.Instructions.Any(i => i.OpCode.Code == Code.Isinst && i.Operand is TypeReference { Name: "GhostController" }),
         "Recognize a dead Medium or Tarot reader from the controlled ghost's job and inactive projection clock.");
     var input = Method("LocalView", "ActionPressed");
-    var altarInput = Calls(input, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
+    var startsAltar = Method("LocalView", "StartsAltar");
+    var altarInput = Calls(input, startsAltar.FullName, hasThis: false)[0];
+    var usable = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
     Require(Calls(input, afterlife.FullName, hasThis: false)[0].Offset < altarInput.Offset &&
         altarInput.Offset < Call(input, "Projection", "VesselFor").Offset &&
-        input.Body.Instructions.Any(i => i.Offset < altarInput.Offset &&
+        startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset &&
             i.Operand is FieldReference { Name: "PossibleInteractables" }) &&
-        input.Body.Instructions.Any(i => i.Offset < altarInput.Offset && i.OpCode.Code == Code.Isinst &&
+        startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset && i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "Pentagram" }),
         "Check the usable instant ritual before offering a passive return on the same input.");
     Calls(Method("Plugin", "Update"), afterlife.FullName, hasThis: false);

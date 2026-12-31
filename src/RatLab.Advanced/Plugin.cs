@@ -254,19 +254,10 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             return;
         uint epoch = Session.Epoch;
         var player = Round.ControlledPlayer(sender);
-        bool used = player switch
-        {
-            ChefController chef when !afterlife => ChefSkills.Begin(chef),
-            GhostController => Jobs.Return(sender, afterlife),
-            _ => false
-        };
+        bool used = player is GhostController && Jobs.Return(sender, afterlife);
         // 放物、替换身体等原版回调都可能在技能返回前结束本局。
         if (used && CanUseRoles && Session.Epoch == epoch)
-        {
-            if (player is ChefController)
-                ChefChoice.Lock();
             Broadcast(GameManager.instance);
-        }
     }
 
     internal static void RequestChoice(ulong sender, byte action)
