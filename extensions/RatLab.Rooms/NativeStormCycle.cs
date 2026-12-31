@@ -956,7 +956,7 @@ internal static class NativeStormCycle
 
     private static void ApplyWarningWave(float warningElapsed)
     {
-        // 预警灯使用单频 1.5 Hz 脉动。全画面还会叠加其他光源，不能由此推断整场闪烁强度。
+        // 预警灯使用单频 1.5 Hz 脉动。WCAG 2.2 2.3.1 与 XAG 118 还需评估整个画面。
         float wave = 0.80f + 0.20f * Mathf.Sin(2f * Mathf.PI * 1.5f * warningElapsed);
         foreach (var (light, intensity) in WarningLamps)
         {
