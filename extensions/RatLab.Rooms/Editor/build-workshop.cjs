@@ -8,9 +8,25 @@ const read = file => fs.readFileSync(path.join(__dirname, file));
 const template = file => read("Workshop/" + file).toString("utf8").replace(/\r\n/g, "\n");
 const editor = read("room-editor.html");
 const model = editor.toString("utf8").match(/<script id="model">([\s\S]*?)<\/script>/)[1];
-const {W,H,nest,examples,readBytes,readTmj,parseRoom,inspect,walk,doorName,cellName} =
-  vm.runInNewContext(model+"\n({W,H,nest,examples,readBytes,readTmj,parseRoom,inspect,walk,doorName,cellName})",
+const {W,H,nest,copy,examples,readBytes,readTmj,parseRoom,inspect,walk,doorName,cellName} =
+  vm.runInNewContext(model+"\n({W,H,nest,copy,examples,readBytes,readTmj,parseRoom,inspect,walk,doorName,cellName})",
     {TextDecoder,TextEncoder});
+
+// 起始页的两种语言写在一起。[[中文 || English]] 展开成两段，由页头的单选钮决定显示哪一段，和职业速查页相同。
+// 缺一半、写反或漏在外面的中文都会让生成失败。练习房快捷方式的文件名是中文，英文说明照写。
+const han = /[\u4e00-\u9fff]/, shortcut = "进入练习房";
+const pairs = /\[\[([\s\S]*?)\]\]/g;
+function bilingual(page) {
+  // 标题和读屏标签放不下标签，直接写成「中文 / English」。链接里的中文是文件名。
+  const loose = page.replace(pairs,"").replace(/<style>[\s\S]*?<\/style>|<!--[\s\S]*?-->|^\/\/.*$/gm,"").replace(">中文</label>","")
+    .replace(/class="zh"[^>]*>[^<]*/g,"").split(/[<>"]/).filter(part => han.test(part) && !/ \/ .*[A-Za-z]{3}/.test(part));
+  assert.deepEqual(loose,[],"起始页有只写了中文的地方");
+  return page.replace(pairs,(_,body) => {
+    const [zh,en,...rest] = body.split("||").map(half => half.trim());
+    assert.ok(zh && en && !rest.length && han.test(zh) && !han.test(en.replaceAll(shortcut,"")),"起始页这句要写全中英两半 "+body.trim());
+    return `<span class="zh" lang="zh-CN">${zh}</span><span class="en" lang="en">${en}</span>`;
+  });
+}
 
 // 两页共用一个小图。坐标、房区和通道来自编辑器已校验的模型。
 const colors = ["#d3e9d7","#ffe4c7","#e0e7fa","#f8e8b8","#eadff5","#c8e7ef","#f9d7d8","#e0e8be"];
@@ -53,7 +69,8 @@ function board(g, tracks, guard=null) {
       marks.push(`<rect x="${x-21}" y="${y-14}" width="42" height="28" rx="5" fill="${ink}"/>`,
         text(x,y-3,cellName(i),'font-size="8" fill="#d4d9bd"'),
         text(x,y+8,"",`id="station${j}" font-size="9" fill="white"`));
-    } else marks.push(circle(x,y,15,ink),text(x,y+5,"窝铃水笼"[j],'fill="white"'));
+    } else marks.push(circle(x,y,15,ink),text(x,y+5,"窝铃水笼"[j],'class="zh" fill="white"'),
+      text(x,y+4,["Nest","Bell","Sink","Cage"][j],'class="en" font-size="10.5" fill="white"'));
   });
   return `<g fill="${ink}" font-size="13">${cells.join("")}</g>
     <g fill="none" stroke="${ink}" stroke-width="4.5">${walls.join("")}<rect x="22" y="22" width="${W*54}" height="${H*54}"/></g>
@@ -61,24 +78,26 @@ function board(g, tracks, guard=null) {
 }
 
 function preview(key,blurb,g,external) {
-  const {from,name,door} = examples.get(key);
+  const {from,door} = examples.get(key), [zh,en] = copy["map."+key];
   const info = inspect(g);
   const edge = info.trials.find(t => doorName(t.edge)===door)?.edge;
   assert.ok(edge, key+" 的试守门不存在");
   const source = from===3 ? nest : g.goals[from], target = g.goals[0];
   const routes = [null,edge].map(held => walk(g,false,held,source).paths[target]);
   const paths = routes.map((p,i) => `<g class="${i?"after":"before"}">${track(p,"#146448")}</g>`).join("");
-  const desc = routes.map(p => p.map(cellName).join("、"));
+  const desc = routes.map(p => p.map(cellName).join(" "));
+  const step = p => `[[${p.length-1} 步 || ${p.length-1} moves]]`;
+  const count = info.holes+" rat hole"+(info.holes===1?"":"s");
   return `<article id="${key}">
-    <div class="summary"><div><h3>${name}</h3><small>${key}</small></div>
-      <span class="tag">${external?"外置":"内置"} · ${info.trials.length} 门 · ${info.holes} 洞</span></div>
+    <div class="summary"><div><h3>[[${zh} || ${en}]]</h3><small>${key}</small></div>
+      <span class="tag">[[${external?"外置":"内置"} · ${info.trials.length} 门 · ${info.holes} 洞 || ${external?"Host drawing":"Built in"} · ${info.trials.length} doors · ${count}]]</span></div>
     <p>${blurb}</p>
-    <label class="switch"><input type="checkbox" aria-label="守住 ${door}"><span>守住 ${door.replace("-","–")}</span>
-      <b>${cellName(source)} → ${cellName(target)}　<span class="before">${routes[0].length-1} 步</span><span class="after">${routes[1].length-1} 步</span></b></label>
+    <label class="switch"><input type="checkbox" aria-label="守住 / Guard ${door}"><span>[[守住 || Guard]] ${door.replace("-","–")}</span>
+      <b>${cellName(source)} → ${cellName(target)}　<span class="before">${step(routes[0])}</span><span class="after">${step(routes[1])}</span></b></label>
     <div class="board"><svg role="img" viewBox="0 0 354 246" xmlns="http://www.w3.org/2000/svg">
-      <title>${name}，无人守门 ${desc[0]}，守 ${door} 后 ${desc[1]}</title>${board(g,paths,edge)}</svg></div>
-    <div class="links"><a class="btn" href="room-editor.html#${key}/guard">试守这张图</a>
-      <a href="room-editor.html#${key}">编辑</a><a href="Layouts/${key}.room" download>原图</a><a href="Tiled/${key}.tmj" download>Tiled</a></div>
+      <title>${zh} / ${en} · 无人守门 / No guard ${desc[0]} · 守住 / Guard ${door} ${desc[1]}</title>${board(g,paths,edge)}</svg></div>
+    <div class="links"><a class="btn" href="room-editor.html#${key}/guard">[[试守这张图 || Test this map]]</a>
+      <a href="room-editor.html#${key}">[[编辑 || Edit]]</a><a href="Layouts/${key}.room" download>[[原图 || Original]]</a><a href="Tiled/${key}.tmj" download>Tiled</a></div>
   </article>`;
 }
 
@@ -111,9 +130,11 @@ function twinCard(g) {
   return page.replace("<!-- board -->",svg).replace("/* paths */",JSON.stringify(routes));
 }
 
+const entrance = "00-从这里开始 Start here.html";
 function build(destination) {
   const files = new Map([["room-editor.html",editor],["Tiled/README.md",read("Tiled/README.md")]]);
-  for (const [file,src] of [["开始与试图.txt","start.txt"],["Tiled/编辑说明.txt","tiled.txt"]])
+  for (const [file,src] of [["开始与试图.txt","start.txt"],["Start here.txt","start.en.txt"],
+      ["Tiled/编辑说明.txt","tiled.txt"],["Tiled/Editing guide.txt","tiled.en.txt"]])
     files.set(file,"\uFEFF"+template(src).replaceAll("\n","\r\n"));
   const seen = new Set();
   const start = template("start.html.in").replace(/<!-- preview (\w+) \| (.+?) -->/g, (_,key,note) => {
@@ -131,15 +152,15 @@ function build(destination) {
     if (key==="TwinLocks") files.set("TwinLocks.html",twinCard(g));
     return preview(key,note,g,external);
   });
-  files.set("00-从这里开始.html",start);
+  files.set(entrance,bilingual(start));
   assert.equal(seen.size,examples.size);
-  assert.equal(files.size,16);
+  assert.equal(files.size,18);
   // 先完成所有读取和验证。目标目录必须由本次调用新建，遇到已有路径或同名文件就停止。
   fs.mkdirSync(path.dirname(destination),{recursive:true});
   fs.mkdirSync(destination);
   for (const dir of ["Layouts","Tiled"]) fs.mkdirSync(path.join(destination,dir));
   for (const [file,data] of files) fs.writeFileSync(path.join(destination,file),data,{flag:"wx"});
-  console.log("已生成 "+files.size+" 个文件。入口为 "+path.join(destination,"00-从这里开始.html"));
+  console.log("已生成 "+files.size+" 个文件。入口为 "+path.join(destination,entrance));
 }
 
 try {

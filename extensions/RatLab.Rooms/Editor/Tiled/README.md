@@ -65,11 +65,11 @@
 
 ## English quick start
 
-Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and enable View → Snapping → Snap to Fine Grid. In Switchback, delete the point at (192, 144) on the Holes layer. Save a copy as .tmj. Open the [offline editor](../room-editor.html), click **导入地图** to import, then choose **试守**. With D1–E1 guarded, the shortest run to the bell now takes eight moves instead of six.
+Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and enable View → Snapping → Snap to Fine Grid. In Switchback, delete the point at (192, 144) on the Holes layer. Save a copy as .tmj. Open the [offline editor](../room-editor.html), click **Import map**, then **Guard test**. The editor starts in your browser's language, with a switch at the top. With D1–E1 guarded, the shortest run to the bell now takes eight moves instead of six.
 
-Click **导出 Practice.room** to download the game file. Keep a backup of your current map. **导出 Tiled .tmj** creates an editable template from any valid .room file.
+Click **Export Practice.room** to download the game file. Keep a backup of your current map. **Export Tiled .tmj** creates an editable template from any valid .room file.
 
-**Solo practice.** Save the map as `Layouts/Practice.room` in the separate practice copy. Start **进入练习房** and choose **Custom maps → Your map**. After replacing the file, press **H** and select **Your map** again. Press **R** to restart the loaded map or **G** for a random layout.
+**Solo practice.** Save the map as `Layouts/Practice.room` in the separate practice copy. Double-click the practice shortcut, **进入练习房**, and choose **Custom maps → Your map**. After replacing the file, press **H** and select **Your map** again. Press **R** to restart the loaded map or **G** for a random layout.
 
 **Multiplayer.** Everyone installs the same full package. Only the host needs to save the file at `BepInEx/config/RatLab/Layouts/Practice.room` in the multiplayer game folder. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, open **F8 → Mod status** and check all six plugin versions for each player. Under **Maps & Rooms**, set **Map source** to **Custom maps** and **Room map** to **Host drawing**. Replacing the file takes effect next round.
 
