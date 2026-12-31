@@ -41,7 +41,6 @@ internal struct TaskFrame : INetworkSerializeByMemcpy
         GoalLockUntil = GoalLockUntil,
         Features = Features,
         Style = ChefStyle.None,
-        TrapMeters = -1,
-        BreathWait = -1
+        TrapMeters = -1
     };
 }

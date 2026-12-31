@@ -60,7 +60,6 @@ internal static partial class Jobs
         foreach (var grip in Grips.Values)
             cleanup.Run(grip.Unsubscribe);
         Grips.Clear();
-        Stealth.Reset();
         CageMove.Reset();
         CageHunger.Reset();
         Swap.Reset();
@@ -143,8 +142,7 @@ internal static partial class Jobs
     {
         if (_assigned == null)
             return false;
-        bool changed = Plugin.BreathEnabled && Stealth.Tick();
-        changed |= TrapSnare.Tick();
+        bool changed = TrapSnare.Tick();
         changed |= Puppet.Tick();
         changed |= GoalLock.Tick();
         changed |= ServiceTask.Tick();
@@ -311,10 +309,6 @@ internal static partial class Jobs
             else
                 EndStruggle(id);
         }
-        if (Plugin.BreathEnabled)
-            Stealth.Write(ref result);
-        else
-            result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
         RoleRuntime.Write(id, ref result);
         // 傀儡师的脱身加速独立于伪装持续：替身或原物被抓后伪装已收招，揭碗时伪装仍在继续，两处都由 Puppet 记截止时刻。

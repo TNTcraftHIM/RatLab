@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -148,13 +149,11 @@ public class RosterTests
         string[] fields =
         {
             nameof(Tuning.ChefCd),
-            nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd), nameof(Tuning.CageCd)
+            nameof(Tuning.CageCd)
         };
-        Assert.Equal(4, Marshal.SizeOf<Tuning>());
+        Assert.Equal(2, Marshal.SizeOf<Tuning>());
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         Assert.Equal(30, Tuning.Defaults.ChefCd);
-        Assert.Equal(5, Tuning.Defaults.BreathSeconds);
-        Assert.Equal(20, Tuning.Defaults.BreathCd);
         Assert.Equal(60, Tuning.Defaults.CageCd);
         for (int i = 0; i < fields.Length; i++)
         {
@@ -164,17 +163,22 @@ public class RosterTests
     }
 
     [Fact]
-    public void CastCodesAreContiguous()
+    public void CastCodesKeepTheirWireNumbersWithoutRetiredBreath()
     {
-        EffectKind[] kinds = { EffectKind.Rat, EffectKind.Scarecrow, EffectKind.Swapped, EffectKind.Swapping,
-            EffectKind.NoSwap, EffectKind.ThunderDrop, EffectKind.Breath, EffectKind.Echo, EffectKind.RecallStart,
-            EffectKind.RecallLand, EffectKind.RecallBlocked, EffectKind.Tug, EffectKind.Trap,
-            EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdJump, EffectKind.MoleMark, EffectKind.PoisonAlarm,
-            EffectKind.Patrol, EffectKind.ExileFailed, EffectKind.NoCageSite, EffectKind.ExileReturned, EffectKind.Bowl,
-            EffectKind.SnarePrompt, EffectKind.WardenEnd, EffectKind.WardenHold,
-            EffectKind.Away, EffectKind.ExileRing, EffectKind.FighterStun, EffectKind.ExileFine };
-        Assert.Equal(kinds, Enum.GetValues<EffectKind>());
-        for (int index = 0; index < kinds.Length; index++)
-            Assert.Equal(index + 1, (int)kinds[index]);
+        (EffectKind Kind, int Code)[] kinds =
+        {
+            (EffectKind.Rat, 1), (EffectKind.Scarecrow, 2), (EffectKind.Swapped, 3), (EffectKind.Swapping, 4),
+            (EffectKind.NoSwap, 5), (EffectKind.ThunderDrop, 6), (EffectKind.Echo, 8), (EffectKind.RecallStart, 9),
+            (EffectKind.RecallLand, 10), (EffectKind.RecallBlocked, 11), (EffectKind.Tug, 12), (EffectKind.Trap, 13),
+            (EffectKind.Alert, 14), (EffectKind.ChefChoice, 15), (EffectKind.ShepherdJump, 16), (EffectKind.MoleMark, 17),
+            (EffectKind.PoisonAlarm, 18), (EffectKind.Patrol, 19), (EffectKind.ExileFailed, 20), (EffectKind.NoCageSite, 21),
+            (EffectKind.ExileReturned, 22), (EffectKind.Bowl, 23), (EffectKind.SnarePrompt, 24), (EffectKind.WardenEnd, 25),
+            (EffectKind.WardenHold, 26), (EffectKind.Away, 27), (EffectKind.ExileRing, 28), (EffectKind.FighterStun, 29),
+            (EffectKind.ExileFine, 30)
+        };
+        Assert.Equal(kinds.Select(x => x.Kind), Enum.GetValues<EffectKind>());
+        foreach (var (kind, code) in kinds)
+            Assert.Equal(code, (int)kind);
+        Assert.False(Enum.IsDefined(typeof(EffectKind), 7));
     }
 }

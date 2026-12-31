@@ -133,7 +133,7 @@ public partial class SessionTests
     {
         SetClient();
         ChangeState(GameState.InGame);
-        var skills = Tuning.Defaults with { BreathCd = 18 };
+        var skills = Tuning.Defaults with { CageCd = 45 };
         Bus.Inject(0, Encode(81, skills));
         Bus.Inject(0, Encode(81, Match));
         Bus.Inject(0, EncodeTasks(81, Tasks));

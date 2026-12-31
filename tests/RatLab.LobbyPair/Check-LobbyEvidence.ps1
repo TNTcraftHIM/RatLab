@@ -189,8 +189,6 @@ Add-Tuning $magicianPage 'magician:magician.cooldown' 20 1 20
 Add-Tuning $magicianPage 'magician:magician.cost' 15 1 15
 Add-Tuning $tarotPage 'tarot:tarot.cooldown' 30 1 30
 
-Add-Tuning $commonPage 'skill.breath' 5 1 5
-Add-Tuning $commonPage 'skill.breath-cd' 20 1 20
 Add-Tuning $commonPage 'skill.cage-cd' 60 1 60
 Add-Tuning $cooldownPage 'skill.chef-cd' 30 1 30
 
@@ -604,12 +602,10 @@ function Assert-CommonView([string]$Name, [int]$Move = 1, [bool]$InEnglish = $en
     $items = @(
         "Pane=$(Get-LobbyLabel 'page.common' $InEnglish)",
         "$toggleKind=$(Get-LobbyLabel 'host.carry' $InEnglish)/$($t[1])",
-        "$toggleKind=$(Get-LobbyLabel 'host.breath' $InEnglish)/$($t[1])",
         "$toggleKind=$(Get-LobbyLabel 'host.cage' $InEnglish)/$($t[$Move])",
         "Head=$(Get-LobbyLabel 'page.cooldowns' $InEnglish)"
     )
-    foreach ($entry in @('skill.breath',5),@('skill.breath-cd',20),@('skill.cage-cd',60),
-        @('skill.chef-cd',30)) {
+    foreach ($entry in @('skill.cage-cd',60),@('skill.chef-cd',30)) {
         $label = Get-LobbyLabel $entry[0] $InEnglish
         $items += if ($role -ceq 'host') { "Step=$label/-/$($entry[1])/+" } else { "Value=$label/$($entry[1])" }
     }
@@ -700,8 +696,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 137 } elseif ($advanced) { 132 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=129 numeric=68 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 134 } elseif ($advanced) { 129 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=126 numeric=66 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 8 and range 2 to 30$'
@@ -1008,7 +1004,7 @@ foreach ($role in 'host','one') {
             @('hunter','追猎者',1),@('gunslinger','枪手',0),@('exile','放逐者',0),@('gambler','赌徒',$gambler)
         ) | ForEach-Object { "F`t$(Get-RolePath $_[0] $false)`t$($_[1])`t$($_[2])`td=1" }
         if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected eight chef styles $role-$stage" }
-        $expectedN = 84 + $poisonTraps
+        $expectedN = 82 + $poisonTraps
         if (@($records -cmatch '^N\t').Count -ne $expectedN) {
             throw "Wrong numeric settings inventory $role-$stage (expected $expectedN)"
         }

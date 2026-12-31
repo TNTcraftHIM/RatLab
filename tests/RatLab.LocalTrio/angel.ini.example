@@ -12,7 +12,6 @@ CageCheck = true
 RandomPhone = false
 
 [Chef]
-Breath = false
 QuickCarry = false
 
 # All 20 built-in roles use Role API sections below.

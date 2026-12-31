@@ -308,32 +308,21 @@ internal static partial class Scenarios
         SeatPlayers(2, 2);
         Runner.IsSprinting = false;
         Runner.NetworkObjectId = 0;
-        var breath = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", "Breath")];
-        bool enabled = breath.Value;
-        breath.Value = true;
         StartRound(Time.time + 1, new[] { Job.Wisp, Job.None }, ChefStyle.Listen);
-        breath.Value = enabled;
         Require(Last(Runner).Job == Job.Wisp && Last(Runner).WispActorPlusOne == 1 &&
             Last(Chef).WispActorPlusOne == 1 && UiProbe.WispRat == Runner && Almost(UiProbe.WispMeter, .1f) &&
             Almost(UiProbe.WispOpacity, UiProbe.WispMeter), "network body zero is visible to its owner and the chef");
         CheckQuietStep();
-        Chef.MovementStateVar.Value = ChefMovementState.Prone;
-        Tick(Time.time + .125f);
-        Tick(Time.time + .625f);
         var chefFrame = Snapshot(Chef);
-        var hiding = Decode<Frame>(chefFrame);
-        Require(hiding.HiddenUntil > Time.time && hiding.HiddenActor == Chef.NetworkObjectId &&
-            hiding.WispActorPlusOne == 1 && Last(Runner).HiddenUntil == 0 && Last(Runner).WispActorPlusOne == 1,
-            "the shared Wisp identity leaves the chef's breath deadline private");
         Runner.SyncedVelocity.Value = new Vector3(1.2f);
         int before = Bus.Sent.Count;
         PressListen(Chef.OwnerClientId);
         float scan = (float)Last(Chef).CueUntil;
         Tick(scan + .125f);
         var echo = Effects(before, EffectKind.Echo).Single();
-        Require(Last(Chef).HiddenUntil == 0 && Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Heard &&
+        Require(Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Heard &&
             Last(Runner).Cue == Cue.Detected && echo.Id == Chef.OwnerClientId && echo.Cast.Actor == Runner.NetworkObjectId &&
-            echo.Cast.Start == Time.time + 1.5, "listening breaks breath and detects a moving Wisp with body ID zero");
+            echo.Cast.Start == Time.time + 1.5, "listening detects a moving Wisp with body ID zero");
         Runner.SyncedVelocity.Value = Vector3.zero;
         Tick(scan + Locked("listen.scan") / 10f + .125f);
         var heard = Snapshot(Chef);

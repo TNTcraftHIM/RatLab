@@ -20,9 +20,9 @@ public sealed class RatFeedbackRulesTests : IDisposable
     public void Dispose() => SokLoc.instance = null;
 
     [Fact]
-    public void FrameWireSizeStaysUnchangedAt312Bytes()
+    public void FrameWireSizeStaysUnchangedAt296Bytes()
     {
-        Assert.Equal(312, Marshal.SizeOf<Frame>());
+        Assert.Equal(296, Marshal.SizeOf<Frame>());
         Assert.Equal(3, Marshal.SizeOf<ThunderOutcome>());
     }
 

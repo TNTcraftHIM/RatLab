@@ -338,8 +338,6 @@ internal static partial class RoleRuntime
         else if (choosing)
             // 还没选定，这里会收掉刚才试放的那一份。
             Assign(sender, side);
-        if (used && !active && player is ChefController chef && chef)
-            Stealth.Break(chef);
         // 被抱着时按一下只算一件事。技能没放成，才当作普通的拉扯。
         bool tug = !used && presses > 0;
         if (tug)

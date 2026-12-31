@@ -77,7 +77,7 @@ internal static class RoleBook
     internal static string Join(IEnumerable<KeyValuePair<string, int[]>> roles) => string.Join(",", roles
         .OrderBy(role => role.Key, StringComparer.Ordinal).Select(role => $"{role.Key}:{string.Join("/", role.Value)}"));
 
-    // 厨师通用冷却/屏息/搬笼等 Tuning 参数快照。
+    // 厨师通用冷却/搬笼等 Tuning 参数快照。
     internal static string Tuning() => string.Join("/", Find("advanced", "RatLab.Advanced.Tuning")
         .GetFields(BindingFlags.Public | BindingFlags.Instance).Select(field => field.GetValue(Current("Current"))));
 

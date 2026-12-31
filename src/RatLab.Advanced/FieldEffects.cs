@@ -56,7 +56,6 @@ internal sealed class FieldEffects : MonoBehaviour
         ChefMovement.ClearReports();
         Hunt.ClearView();
         TrapView.Clear();
-        Stealth.ClearView();
         if (_root)
         {
             _root.SetActive(false);
@@ -353,11 +352,6 @@ internal sealed class FieldEffects : MonoBehaviour
         if (cast.Kind == EffectKind.Echo)
         {
             NativeHud.Echo(cast);
-            return;
-        }
-        if (cast.Kind == EffectKind.Breath)
-        {
-            Stealth.Apply(cast.Actor, cast.Start);
             return;
         }
         if (cast.Kind == EffectKind.NoSwap)

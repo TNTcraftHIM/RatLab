@@ -74,7 +74,7 @@ internal static class NativeFloodSplash
         _drops = null;
     }
 
-    // 静步、屏息和完全隐身由别的前缀拦下这一声。原版没响，水花也不出。
+    // 静步和完全隐身由别的前缀拦下这一声。原版没响，水花也不出。
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.PlayFootstepSound))]
     private static void RatStep(RatController __instance, Vector3 pos, bool __runOriginal)
     {

@@ -38,7 +38,7 @@ internal static partial class NativeHud
         _takeHint;
     private static string _watchingHint;
     private static GameScreen _screen;
-    private static Meter _primary, _breath;
+    private static Meter _primary, _secondary;
     // _cooledAt 是上一帧看到的冷却几时走完。
     private static float _pop, _denied, _until, _nextText, _cooledAt;
     private static int _lastSequence, _heardSequence;
@@ -212,7 +212,7 @@ internal static partial class NativeHud
         var native = (RectTransform)screen.SprintBar.transform.parent;
         float width = native.rect.width * native.lossyScale.x / screen.transform.lossyScale.x;
         _primary = new Meter(0, width, icon: true);
-        _breath = new Meter(50, width);
+        _secondary = new Meter(50, width);
         _hint = HudArt.Row(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, HudArt.RowHeight));
         _result = new StatusLine("Result");
         _boost = new StatusLine("Boost");
@@ -435,7 +435,7 @@ internal static partial class NativeHud
         if (GambleView.Active || Exile.Contains(state.Actor) || duel == DuelPhase.Active ||
             (duel == DuelPhase.Lost && state.Job == Job.Chef))
         {
-            // 只收起进场者的技能。放逐者留在餐厅，仍能看到自己的冷却和屏息。
+            // 只收起进场者的技能。放逐者留在餐厅，仍能看到自己的冷却和搬笼。
             if (_root.gameObject.activeSelf)
             {
                 HideSkills();
@@ -483,7 +483,7 @@ internal static partial class NativeHud
             _nextText = 0;
         }
         bool primary = playing && (chef ? state.Style != ChefStyle.None : state.Job != Job.None);
-        bool breath = chef && state.BreathWait >= 0;
+        bool cageMove = playing && chef && state.MoveWait >= 0;
         bool wildcard = playing && !mole && state.RotationAt > 0;
         bool teach = playing && !ghost && duel == DuelPhase.None && !ChefChoice.Pending &&
             !GameManager.instance.InTestModeVar.Value && InputController.instance;
@@ -518,9 +518,9 @@ internal static partial class NativeHud
         RoleIntro.Draw(screen, state, teach);
         HudArt.Visible(_root, true);
         HudArt.Visible(_primary.Root, primary);
-        HudArt.Visible(_breath.Root, breath || wildcard);
-        _breath.Root.anchoredPosition = new Vector2(0, primary ? 50 : 0);
-        float top = (primary ? 50 : 0) + (breath || wildcard ? 50 : 0) + 9;
+        HudArt.Visible(_secondary.Root, cageMove || wildcard);
+        _secondary.Root.anchoredPosition = new Vector2(0, primary ? 50 : 0);
+        float top = (primary ? 50 : 0) + (cageMove || wildcard ? 50 : 0) + 9;
         _rows = 0;
         _rowLimit = Time.unscaledTime < _until ? MaxRows - 1 : MaxRows;
         // 自己的技能为什么用不了排在最下面，贴着技能条。没字就不占位，上面的字才不会悬空。
@@ -562,8 +562,7 @@ internal static partial class NativeHud
         if (multiplier > 0)
             _cageMove.Draw(ref top, "cage.hunger", multiplier);
         else
-            _cageMove.Draw(ref top, chef ? CageHint.Reason(actor as ChefController) : null,
-                Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
+            _cageMove.Draw(ref top, chef ? CageHint.Reason(actor as ChefController) : null);
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
         DrawPoisoned(playing ? localRat : null);
         var view = (RectTransform)screen.transform;
@@ -591,7 +590,6 @@ internal static partial class NativeHud
         }
 
         float now = Time.unscaledTime;
-        bool decoy = chef && FieldEffects.DecoyFor(state.Actor);
         // 被抱或眩晕可能先于房主的收招帧。剪影通过本机复核后，才给同一只鼠标任务。
         RatController scout = null;
         if (state.Job == Job.Scout && active > 0f)
@@ -639,7 +637,7 @@ internal static partial class NativeHud
         }
         _cooledAt = now + state.Wait;
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
-        bool busy = actor is ChefController chefActor ? chefActor.IsHoldingItem :
+        bool busy = actor is ChefController chefActor ? chefActor.IsHoldingItem || chefActor.HeldRat :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         // 同轮报点可能标出多只鼠。只用本人帧里的传送截止时间提示一次。
         bool recruitHeld = shepherd && Shepherd.CanRecruitHeld(shepherd);
@@ -677,23 +675,18 @@ internal static partial class NativeHud
             _lastCloak = cloak;
             _nextText = now + .07f;
         }
-        if (breath && cloak != CloakPhase.None)
-        {
-            _breath.Set(0, Unavailable);
-            _breath.Label(Text["breath.name"], Text["breath.cloaked"], "—");
-        }
-        else if (breath)
-            DrawBreath(state, age, server, decoy, refresh, actor is ChefController cook && !cook.IsHoldingItem);
+        if (cageMove)
+            DrawCageMove(state, age, cloak != CloakPhase.None, refresh, busy);
         else if (wildcard)
         {
             float left = Left(state.RotationAt, server);
             float rotation = RoleRuntime.Number(Job.Wildcard, Wildcard.Rotation);
-            _breath.Set(left / rotation, left > 0 && primary ? Amber : Unavailable);
+            _secondary.Set(left / rotation, left > 0 && primary ? Amber : Unavailable);
             if (refresh)
             {
                 string value = left > 0 ? Text.Format("wildcard.next", Mathf.CeilToInt(left)) :
                     ghost ? Text["wildcard.return"] : Text["wildcard.switching"];
-                _breath.Label(Words.JobName(Job.Wildcard), value, null);
+                _secondary.Label(Words.JobName(Job.Wildcard), value, null);
             }
         }
         var (warnWildcard, rotatedWildcard) = HudCueRules.ObserveWildcard(Session.Epoch, wildcard, state.RotationAt, server,
@@ -956,21 +949,18 @@ internal static partial class NativeHud
         Say(ShepherdRole.Text[success ? "shepherd.jumped" : "shepherd.blocked"]);
     }
 
-    private static void DrawBreath(Frame state, float age, double server, bool decoy, bool refresh, bool emptyHands)
+    private static void DrawCageMove(in Frame state, float age, bool cloaked, bool refresh, bool holding)
     {
-        float hidden = Left(state.HiddenUntil, server);
-        bool self = state.HiddenActor == state.Actor && hidden > 0f;
-        float rest = Mathf.Max(0, state.BreathWait - age);
-        float charge = state.BreathCharge > 0 ? Mathf.Min(1, state.BreathCharge + age / (float)Breath.Windup) : 0;
-        float fill = hidden > 0 ? hidden / (float)Breath.Duration : charge > 0 ? charge : 1 - rest / (float)Breath.Cooldown;
-        bool eligible = emptyHands && !decoy;
-        _breath.Set(fill, SkillColor(eligible && rest <= 0, eligible && (self || charge > 0)));
+        string key = HudArt.Binding(UseControl);
+        var bar = HudCueRules.CageMoveBar(true, true, state.MoveWait, age, Tuning.Current.CageCd, holding, cloaked,
+            key != Unbound);
+        _secondary.Set(bar.Fill, SkillColor(bar.Ready));
         if (refresh)
         {
-            string text = decoy ? Text["breath.decoy"] : self ? Text.Format("meter.remaining", hidden) :
-                rest > 0 ? Text.Format("meter.cooldown", Mathf.CeilToInt(rest)) :
-                charge > 0 ? Text["breath.charging"] : Text[emptyHands ? "breath.ready" : "blocked.hands"];
-            _breath.Label(Text["breath.name"], text, HudArt.Binding("Prone"));
+            string text = bar.CooldownSeconds > 0
+                ? Text.Format(bar.StatusKey, bar.CooldownSeconds)
+                : Text[bar.StatusKey];
+            _secondary.Label(Text["cage.name"], text, key);
         }
     }
 
@@ -1038,20 +1028,8 @@ internal static partial class NativeHud
 
     private static string Hint(PlayerController actor, Frame s, float active, float wait, float grip)
     {
-        if (actor is ChefController chef)
-        {
-            // 有流派的厨师由技能条写，这里只剩屏息。
-            bool breath = s.BreathWait >= 0;
-            if (grip > 0)
-                return Text["chef.no-grab"];
-            if (chef.IsHoldingItem)
-                return breath ? Text["chef.breath-empty"] : "";
-
-            if (breath && s.HiddenActor == s.Actor && s.HiddenUntil > actor.NetworkManager.ServerTime.Time)
-                return Text["chef.breath"];
-
-            return "";
-        }
+        if (actor is ChefController)
+            return grip > 0 ? Text["chef.no-grab"] : "";
         if (wait > 0)
             return "";
 

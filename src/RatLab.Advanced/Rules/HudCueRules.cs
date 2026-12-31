@@ -158,4 +158,40 @@ internal static class HudCueRules
     internal static int CageMultiplier(in Frame frame, bool playing) =>
         playing && frame.Phase == Phase.Match && frame.Job is not (Job.Chef or Job.Ghost) &&
         frame.CageMultiplier is 2 or 4 or 6 ? frame.CageMultiplier : 0;
+
+    internal static CageMoveBarState CageMoveBar(bool playing, bool chef, float moveWait, float age,
+        float cooldown, bool holding, bool cloaked, bool keyBound = true)
+    {
+        if (!playing || !chef || moveWait < 0f)
+            return default;
+        float rest = Math.Max(0f, moveWait - Math.Max(0f, age));
+        if (rest > 0f)
+        {
+            float fill = cooldown > 0f ? Math.Max(0f, Math.Min(1f, 1f - rest / cooldown)) : 0f;
+            return new CageMoveBarState(true, false, fill, "meter.cooldown", Math.Max(1, (int)Math.Ceiling(rest)));
+        }
+        if (cloaked)
+            return new CageMoveBarState(true, false, 0f, "blocked.unavailable");
+        if (holding)
+            return new CageMoveBarState(true, false, 0f, "blocked.hands");
+        return new CageMoveBarState(true, keyBound, keyBound ? 1f : 0f, "cage.ready");
+    }
+}
+
+internal readonly struct CageMoveBarState
+{
+    public readonly bool Visible;
+    public readonly bool Ready;
+    public readonly float Fill;
+    public readonly string StatusKey;
+    public readonly int CooldownSeconds;
+
+    public CageMoveBarState(bool visible, bool ready, float fill, string statusKey, int cooldownSeconds = 0)
+    {
+        Visible = visible;
+        Ready = ready;
+        Fill = fill;
+        StatusKey = statusKey;
+        CooldownSeconds = cooldownSeconds;
+    }
 }

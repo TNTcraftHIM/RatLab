@@ -120,7 +120,7 @@ internal static partial class Scenarios
         {
             var state = Last(actor);
             Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.None &&
-                state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 && state.BreathWait == -1 &&
+                state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 &&
                 state.WispActorPlusOne == 0 && state.Duel.Empty && state.GunRecallUntil == 0 && state.CageMultiplier == 0 &&
                 state.Layout != 0 && state.Layout == Last(Chef).Layout,
                 "every body, including the chef, receives the same tasks-only layout with no role or trap powers");

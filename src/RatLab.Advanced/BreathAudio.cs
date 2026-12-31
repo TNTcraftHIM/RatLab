@@ -125,19 +125,19 @@ internal static class BreathAudio
     private static float Distance(float original)
     {
         var game = GameManager.instance;
-        // 屏息与替身同样属于厨师。鼠刚换身体时，仍按本局有效的场景效果计算距离。
-        if ((!Stealth.AnyHidden && !FieldEffects.ChefDouble) || !LocalView.InMatch ||
+        // 替身同样属于厨师。鼠刚换身体时，仍按本局有效的场景效果计算距离。
+        if (!FieldEffects.ChefDouble || !LocalView.InMatch ||
             game.GetControlledPlayerController() is not RatController rat || !rat.IsSpawned)
             return original;
 
         var chef = Stealth.CurrentChef(game);
-        // 渐变期间仍听得到真实距离，即使之前的屏息结束通知还在路上。
+        // 渐变期间仍听得到真实距离。
         if (!chef || LocalView.Cloaked(chef))
             return original;
-        // 放出假人即打断屏息。沿用原版已计算的最近真身距离，只给同一条鼠方音轨写一次。
+        // 沿用原版已计算的最近真身距离，只给同一条鼠方音轨写一次。
         var decoy = FieldEffects.DecoyFor(chef.NetworkObjectId);
-        if (decoy)
-            return System.Math.Min(original, Vector3.Distance(decoy.position, rat.CharacterController.transform.position));
-        return Stealth.Hidden(chef.NetworkObjectId, rat.NetworkManager.ServerTime.Time) ? 50f : original;
+        return decoy
+            ? System.Math.Min(original, Vector3.Distance(decoy.position, rat.CharacterController.transform.position))
+            : original;
     }
 }

@@ -19,7 +19,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private static uint _opened;
     internal static TarotOdds CardOdds { get; private set; } = TarotOdds.Default;
     internal static bool MovingCage { get; private set; }
-    internal static bool BreathEnabled { get; private set; }
     internal static bool TrapsEnabled { get; private set; }
     internal static bool PuzzleVariants { get; private set; }
     internal static int GoalLockSeconds { get; private set; }
@@ -187,7 +186,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Tuning.Current = _settings.Skills;
             CardOdds = _settings.CardOdds;
             MovingCage = _settings.MovingCage;
-            BreathEnabled = _settings.Breath;
             TrapsEnabled = _settings.TrapsEnabled;
             PoisonSeconds = _settings.PoisonSeconds;
             PoisonAlarm.Reset(_settings.PoisonAlarmEnabled);
@@ -236,7 +234,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         // 原生清理回调可能失败或重开，先撤掉上一局的设置。
         CardOdds = TarotOdds.Default;
         PoisonAlarm.Reset();
-        MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
+        MovingCage = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
         PoisonSeconds = PoisonClock.DefaultSeconds;
         _nextFrame = 0;

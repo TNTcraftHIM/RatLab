@@ -446,7 +446,6 @@ internal static class FieldEffects
             ServiceTask.Experimental = true;
             return Session.BeginMatch(true, roles, (TaskFeatures)features);
         };
-        UiProbe.Hidden = Stealth.Hidden;
         UiProbe.BowlInBounds = BowlStage.InBounds;
         UiProbe.ClearBowlStage = BowlStage.Clear;
         UiProbe.CareProgress = TrapSnare.CareProgress;
@@ -489,7 +488,6 @@ internal static class FieldEffects
     public static void Clear()
     {
         UiProbe.FieldClears++;
-        Stealth.ClearView();
         ChefMovement.ClearReports();
         Recall.Reset();
         Tug.Reset();
@@ -664,8 +662,6 @@ internal static class FieldEffects
         }
         if (cast.Kind == EffectKind.Trap)
             TrapView.Apply(cast);
-        if (cast.Kind == EffectKind.Breath)
-            Stealth.Apply(cast.Actor, cast.Start);
         if (cast.Kind == EffectKind.Echo)
         {
             var game = GameManager.instance;

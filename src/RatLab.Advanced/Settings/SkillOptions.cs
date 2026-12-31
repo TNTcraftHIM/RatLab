@@ -44,7 +44,7 @@ internal sealed class SkillOptions
 
     internal readonly TarotOptions Cards;
     internal readonly Slider PoisonSeconds;
-    internal readonly Slider BreathDuration, BreathCooldown, CageCooldown;
+    internal readonly Slider CageCooldown;
     private readonly Slider[] _cooldowns;
     private readonly List<Slider> _synced = new();
     private Tuning _values = Tuning.Defaults;
@@ -67,10 +67,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.ChefCd), "skill.chef-cd",
                 _values.ChefCd, SkillRanges.ChefCd, n => _values.ChefCd = n)
         };
-        BreathDuration = Bind(nameof(Tuning.BreathSeconds), "skill.breath",
-            _values.BreathSeconds, SkillRanges.BreathSeconds, n => _values.BreathSeconds = n);
-        BreathCooldown = Bind(nameof(Tuning.BreathCd), "skill.breath-cd",
-            _values.BreathCd, SkillRanges.BreathCd, n => _values.BreathCd = n);
         CageCooldown = Bind(nameof(Tuning.CageCd), "skill.cage-cd",
             _values.CageCd, SkillRanges.CageCd, n => _values.CageCd = n);
     }

@@ -78,7 +78,6 @@ public static class UiProbe
     public static double BoostUntil;
     public static int Style, Sequence, Decoys, Doubles, Moves;
     public static int CageNotices, LastCageSite, CageMultiplier;
-    public static Func<ulong, double, bool> Hidden;
     public static Func<double, bool> DecoyActive;
     public static UnityEngine.Transform[] DecoyAnchors;
     public static Action<int[], int[]> AssignDrill;

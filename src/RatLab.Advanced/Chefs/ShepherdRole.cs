@@ -60,7 +60,6 @@ internal sealed class ShepherdRole : RoleLogic
                 Refuse("shepherd.ally");
             return;
         }
-        Stealth.Break(chef);
         SyncJump();
     }
 

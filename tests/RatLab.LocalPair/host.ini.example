@@ -14,7 +14,6 @@ FastPoison = false
 PoisonTraps = false
 
 [Chef]
-Breath = true
 QuickCarry = true
 
 # All 20/20 roles read their own section (Mole is recruited and has no switch).

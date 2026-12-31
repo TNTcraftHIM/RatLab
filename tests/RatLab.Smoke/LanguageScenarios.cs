@@ -244,10 +244,12 @@ internal static partial class Scenarios
             puppeteer["puppeteer.active"].Contains("{target}") && puppeteer["puppeteer.target"].Contains("{target}") &&
             hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
             "the Puppeteer sees who the disguise is and the carried teammate is told that the wake timing stays");
-        Require(hud.Format("cage.cooldown", 17).Contains(chinese ? "17 秒" : "17s") &&
-            new[] { "cage.hands", "cage.occupied", "cage.open", "cage.busy", "cage.closer" }.All(key =>
+        Require(hud["cage.name"] == (chinese ? "搬笼" : "Move cage") &&
+            hud["cage.ready"] == (chinese ? "长按空笼" : "Hold on empty cage") &&
+            !hud.Contains("cage.cooldown") && !hud.Contains("cage.hands") && !hud.Contains("breath.name") &&
+            new[] { "cage.occupied", "cage.open", "cage.busy", "cage.closer", "cage.no-site" }.All(key =>
                 hud[key] != key && hud[key].Length > 0 && hud[key].Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese),
-            "each cage denial and the remaining move cooldown use the recipient's language");
+            "move-cage bar labels and remaining cage denials use the recipient's language without retired breath or duplicate hints");
         CheckPair("style.none");
         // Wildcard borrows the current skill's action, or job.gap, and supplies its own tip.
         CheckLine("job.gap");
@@ -543,9 +545,9 @@ internal static partial class Scenarios
         locale.CurrentLanguage = "English";
         Draw();
         Pick("Chef utilities");
-        Require(UiProbe.Toggles[settings["host.cage"]] && UiProbe.Toggles["Hold breath"] &&
+        Require(UiProbe.Toggles[settings["host.cage"]] && !UiProbe.Toggles.ContainsKey("Hold breath") &&
             UiProbe.Toggles["Carry speed boost"] && !UiProbe.Toggles.ContainsKey("Cage hunger multiplier") &&
-            UiProbe.PageRows.Contains("Base cooldowns") && UiProbe.Steps.Count == 4 &&
+            UiProbe.PageRows.Contains("Base cooldowns") && UiProbe.Steps.Count == 2 &&
             settings["skill.chef-cd"] == "At 7 rats (s)" &&
             UiProbe.Steps[settings["skill.chef-cd"]] == 30 &&
             Draw(settings["skill.chef-cd"] + "+") && Skill(nameof(Tuning.ChefCd)).Value == 31,

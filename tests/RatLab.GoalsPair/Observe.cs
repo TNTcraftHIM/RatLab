@@ -95,9 +95,9 @@ public sealed partial class TrioProbe
         return Convert.ToInt32(Read(frame, "Phase")) == 2 && (int)Read(frame, "Layout") == 0 &&
             Convert.ToByte(Read(frame, "Features")) == 0 && Progress == (int)Read(frame, "TaskProgress") &&
             Convert.ToInt32(Read(frame, "Job")) == 0 && Convert.ToInt32(Read(frame, "Style")) == 5 &&
-            (float)Read(frame, "TrapMeters") == -1 && (float)Read(frame, "BreathWait") == -1 &&
+            (float)Read(frame, "TrapMeters") == -1 &&
             (ulong)Read(frame, "WispActorPlusOne") == 0 &&
-            (byte)Read(tuning, "ChefCd") == 30 && (byte)Read(tuning, "BreathSeconds") == 5 &&
+            (byte)Read(tuning, "ChefCd") == 30 &&
             (byte)Read(tuning, "CageCd") == 60 && tuning.Equals(Read(tuning.GetType(), "Defaults")) &&
             Read(runtime, "Sheet") == null &&
             ((ICollection)Read(runtime, "Sheets")).Count == 0 &&
