@@ -7,7 +7,7 @@ Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、�
 - **现在能做的。** 写一个插件，在开局、嘲讽、结束时做点事，再加一页房规。画一张给 2～4 人玩的小地图，不用写代码。
 - **现在还不能做的。** 新职业、整张餐厅、改职业抽签。原因和替代办法在[第 5 节](#5-现在还做不到的)。
 
-本页按 0.0.56 的源码写。两个示例插件都对着真实的 Rat Lab、BepInEx 和游戏文件编译过。页面里的短代码只做过类型检查。不同电脑之间都还没试过。
+本页按 0.0.57 的源码写。两个示例插件都对着真实的 Rat Lab、BepInEx 和游戏文件编译过。页面里的短代码只做过类型检查。不同电脑之间都还没试过。
 
 ## 1. 搭好环境
 
@@ -179,12 +179,12 @@ bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath, out v
 
 **起一个自己的 GUID。** 用 `作者名.模组名`，只用英文字母、数字、点、连字符和下划线，最长 64 个字符。发布后别再改，配置文件名和别人的依赖都跟着它。不要用 `ratlab.` 开头，那是 Rat Lab 自己的模块，会被自动写进大厅清单。仓库里的 `eng/new-module.ps1` 生成的就是这种名字，只给本仓库用。
 
-**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v0.0.56 or newer)`。玩家的更新，插件照样加载，但接口可能已经变了。所以**编译和开房要用同一版**，Rat Lab 每出一版就重新编译、试一局、再发更新。
+**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v0.0.57 or newer)`。玩家的更新，插件照样加载，但接口可能已经变了。所以**编译和开房要用同一版**，Rat Lab 每出一版就重新编译、试一局、再发更新。
 
 Thunderstore 的 `manifest.json` 里这样写依赖。**Rat Lab 的团队名还没定，`TEAM_NOT_DECIDED` 是占位**，上架后换成包页面上显示的依赖字符串。
 
 ~~~json
-"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-0.0.56"]
+"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-0.0.57"]
 ~~~
 
 其他字段和图标要求见 [Thunderstore 的打包说明](https://wiki.thunderstore.io/mods/creating-a-package)。你的 DLL 放进 ZIP 的 `plugins/`，不要把 Rat Lab、BepInEx 或游戏的 DLL 打进去。说明里写清要不要全员安装，以及试过的 Rat Lab 版本。

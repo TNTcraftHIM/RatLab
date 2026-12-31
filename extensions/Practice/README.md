@@ -33,7 +33,7 @@
 
 - **键盘**　左右键换分类，上下键选行，回车展开或开始。「厨师技能」「老鼠职业」「餐厅任务」「整张餐厅」各有两页，用 **PgUp / PgDn** 或菜单上方的箭头翻页。在子菜单点「返回」或按 **Esc** 退一层，按 **H** 直接继续练习。
 - **手柄**　先按键盘 **H** 打开菜单。方向键或左摇杆移动，LB / RB 翻页，面键下方确认，面键右侧或 Start 退一层。
-- **游戏中**　默认 **F** 嘲讽、发动鼠职技能或挣扎，**E** 交互，**左 Shift** 冲刺或发动厨师技能。老鼠和幽灵按住 **Tab** 看任务书。改键或换设备后以提示为准。**G、T、Y、V** 的作用随练习变化。
+- **游戏中**　默认 **F** 嘲讽、发动鼠职技能或挣扎，**E** 交互，**左 Shift** 冲刺或发动厨师技能。老鼠和幽灵按住 **Tab** 看任务书。手柄的按键不一样，以屏幕上的提示为准。**G、T、Y、V** 的作用随练习变化。
 
 菜单打开时会暂停场地动作和练习计时。部分技能按实时时间冷却，打开菜单时仍可能恢复。
 
@@ -211,7 +211,7 @@
 
 ### 开笼判定
 
-按 **H → 老鼠职业 → PgDn → 侦察员 · 警觉**。按 **T** 到笼前，空手对准笼门按住 **E**。开锁进度到 **40%** 时出题。出题前最多 **350 毫秒**，只有开锁者本机会播放原版感叹号音，厨师听不到这声预告。保持长按，指针进入绿区时点一下 **C**，继续按住 **E** 到开门。绿区持续 **0.3 秒**，改键后看屏幕提示。失手不打断开锁。按 **R** 重练。
+按 **H → 老鼠职业 → PgDn → 侦察员 · 警觉**。按 **T** 到笼前，空手对准笼门按住 **E**。开锁进度到 **40%** 时出题。出题前最多 **350 毫秒**，只有开锁者本机会播放原版感叹号音，厨师听不到这声预告。保持长按，指针进入绿区时点一下 **C**，继续按住 **E** 到开门。绿区持续 **0.3 秒**，手柄的按键不一样，以屏幕上的提示为准。失手不打断开锁。按 **R** 重练。
 
 ### 笼门装夹
 
@@ -220,14 +220,14 @@
 - **先拆夹。** 按右键解除鼠夹。门还关着，接着按住使用键（默认 **E**）直到开门，放出三只鼠。
 - **直接开锁。** 按 **R** 重练，重新装夹，按 **T** 换成鼠。这次直接按住 **E**。进度未到 **25%** 就松手，夹子仍能触发。读到 **25%** 时你会被夹晕，进度归零。醒来后重新按住 **E**，同一只夹子不会再次触发。
 
-开锁途中想拆夹，先松开开锁键。读条时按 **T** 也会中断开锁，切回厨师。改键和手柄按屏幕提示操作。笼门装夹只在这堂单人课开放，地面放夹和复位见「布夹与治伤」。
+开锁途中想拆夹，先松开开锁键。读条时按 **T** 也会中断开锁，切回厨师。手柄的按键不一样，以屏幕上的提示为准。笼门装夹只在这堂单人课开放，地面放夹和复位见「布夹与治伤」。
 
 <details>
 <summary>被抱挣扎、地面布夹与治伤</summary>
 
 ### 被抱挣扎
 
-- 被抱后看屏幕上的“连按两次 F 挣扎”。改键后按提示中的实际按键。按第一下时下方进度条亮一半，第二下填满，随机把厨师往一侧拉。两次拉扯至少间隔 0.2 秒。第二下太早就不计这一下，半条保留，稍后再按一次。
+- 被抱后看屏幕上的“连按两次 F 挣扎”。手柄的按键不一样，以屏幕上的提示为准。按第一下时下方进度条亮一半，第二下填满，随机把厨师往一侧拉。两次拉扯至少间隔 0.2 秒。第二下太早就不计这一下，半条保留，稍后再按一次。
 - **G** 在普通鼠和格斗家之间切换。普通鼠可以持续拉扯。格斗家技能就绪、厨师不免疫时，左下角显示本次被抱的有效按键。默认 **8 次按键、4 次拉扯**后挣脱并爆发。中途被放下或重新被抓，会从头计数。
 - 按 **Y** 让厨师放手或重新抱起。按 **V** 接手厨师，**G** 模拟一次拉扯，**T** 开关连续拉扯。对准笼门按 **E** 送鼠入笼。再按 **V** 切回鼠方。
 
@@ -491,7 +491,7 @@ The menu has **8 categories, 54 rows and 85 drills**. The number beside a catego
 
 **Language.** Choose English or Simplified Chinese in the game's settings. Practice prompts use Simplified Chinese for Traditional Chinese and fall back to English for other unsupported languages or before the game sets a language. The game translates its own location names. A message already on screen may stay in its original language until it disappears. The practice copy does not save settings.
 
-**Controls.** The examples use keyboard defaults. **F** is Taunt, **E** is Use and **Left Shift** is Sprint. Rats and ghosts can hold **Tab** to open the task book. If you remap an action or switch to a controller, follow the prompt for the active device. If the action is unbound, switch to a device with a button assigned to it.
+**Controls.** The examples use keyboard defaults. **F** is Taunt, **E** is Use and **Left Shift** is Sprint. Rats and ghosts can hold **Tab** to open the task book. A controller uses other buttons, so follow the prompts on your screen.
 
 ### Gambler
 
@@ -598,7 +598,7 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 Both drills are exclusive to solo practice. Press **R** to retry. **Phone relay** and **Bring the ring home** are now on page two of **Tasks**.
 
-**Rat roles → Page Down → Scout · Vigilance.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Only the player opening the cage hears the game’s exclamation-mark sound up to 350 ms before the prompt at 40% progress. The chef does not hear that cue. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. If you changed your controls, use the key shown. Missing the cue keeps the lock progress intact. Press **R** to retry.
+**Rat roles → Page Down → Scout · Vigilance.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Only the player opening the cage hears the game’s exclamation-mark sound up to 350 ms before the prompt at 40% progress. The chef does not hear that cue. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. A controller uses other buttons, so follow the prompts on your screen. Missing the cue keeps the lock progress intact. Press **R** to retry.
 
 **Tasks → Task locations.** Press **Y** to go to the wine bottle. Hold **Use** to push. At **40% progress**, keep holding and tap the displayed key (default **C**) when the marker enters the green zone. You get one check in this drill, without an advance sound cue. Watch the prompt for feedback. Letting go and resuming won’t reroll the check.
 
@@ -606,7 +606,7 @@ In multiplayer, hold **E** to push the bottle. There’s no timing check for thi
 
 **Poison practice.** Launch a separate copy with `-ratlab-practice -ratlab-poison`. Pick up the bottle on the left with **E**. Aim at the cheese on the right and hold the left mouse button for **0.8 seconds**. Releasing early cancels the action. An empty bottle shows no prompt. You cannot poison the same cheese twice. Press **R** for a fresh pair.
 
-Multiplayer uses a **3-second hold** by default. This drill’s faster timing and safeguards apply only when the host enables **Versus roles → Quick poisoning** and everyone passes the API and Advanced version check. **Poisoned bait alert** is independent. Both switches start off.
+In multiplayer, **Versus roles → Quick poisoning** starts on. Once everyone passes the API and Advanced version check, this drill’s 0.8-second hold and empty-bottle and repeat-poisoning safeguards apply. Turning **Quick poisoning** off restores the original **3-second hold**. **Poisoned bait alert** is a separate switch, and both start on.
 
 **Catch & rescue → Traps & rescue → Traps & first aid.** Place a trap. Press **G** to spring it, then **T** to play as the trapped rat. The chef sees the same trap icon whether a rat or a loose object triggered the trap. After the 10-second stun, follow four direction prompts. Release the key or center the stick between prompts. The rat gets free after 30 seconds awake even without input.
 
@@ -621,7 +621,7 @@ Releasing a ground trap and treating an injury each get one timing check at 40% 
 - **Disarm first.** Right-click to disarm the trap. The door stays shut. Hold **Use** (**E** by default) to let all three rats out.
 - **Try the lock first.** Press **R** to restart, mount the trap again and press **T**. Hold **E** without disarming. Letting go before **25%** leaves the trap armed. At **25%** it stuns you and resets the bar. When you wake up, hold **E** again. The trap only fires once.
 
-Press **T** again to switch back to the chef. Follow the on-screen prompts for remapped controls. Trapping the cage lock is exclusive to this solo drill.
+Press **T** again to switch back to the chef. A controller uses other buttons, so follow the prompts on your screen. Trapping the cage lock is exclusive to this solo drill.
 
 **Tasks → Phone relay.** Remember the last four digits on the note by the office lamp. Press **G** near the note to switch between two and four digits before dialing. Hop down and cross the kitchen. If a door opens only partway, wait for it to stop and slip through at an angle on the handle side. Turn right after the second door. Jump onto the beer crate, sprint-jump to the back cabinet and go around the cutting board.
 
