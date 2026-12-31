@@ -2,6 +2,10 @@
 
 [Practice.room](Practice.room) · `RatLab.Rooms/1` · UTF-8 · 174 字节 / bytes · [离线编辑器 / Offline editor](../../extensions/RatLab.Rooms/Editor/room-editor.html)
 
+在 GitHub 打开 Practice.room 或编辑器的页面，点右上角的 Download raw file 下载。编辑器下载后用浏览器打开。
+
+On GitHub, open the page for Practice.room or the editor and press “Download raw file” at the top right. Open the downloaded editor in a browser.
+
 ## 单鼠试跑 · Solo rat route
 
 | 路段 / Leg | 格子 / Cells |

@@ -2,7 +2,9 @@
 
 在 Rat Lab 的**自制地图**中，你可以用 6 × 4 格重新安排八个房区。挑战供 2～4 人游玩，含一名真人厨师。两项任务是连续敲响服务铃和让厨房水槽溢水。
 
-试着用一个鼠洞改变追逐路线。用 Tiled 打开[折返廊](Switchback.tmj)，在 Holes 层删除 B2 和 C2 之间的点 (192, 144)，另存副本。把原图和副本依次导入[离线编辑器](../room-editor.html)，点「试守」，目标选服务铃，守门选 D1–E1。无人守门时，两张图都只要 6 步。这个门被守住后，原图仍需 6 步，封洞的副本要走 8 步。
+试着用一个鼠洞改变追逐路线。用 Tiled 打开[折返廊](Switchback.tmj)，在 Holes 层删除 B2 和 C2 之间的点 (192, 144)，另存副本。把原图和副本依次导入离线编辑器，点「试守」，目标选服务铃，守门选 D1–E1。无人守门时，两张图都只要 6 步。这个门被守住后，原图仍需 6 步，封洞的副本要走 8 步。
+
+[离线编辑器](../room-editor.html)和下面的 `.tmj` 样例都要先下载。在 GitHub 打开它们的页面，点右上角的 Download raw file。编辑器下载后用浏览器打开。
 
 ## 从编辑到游戏
 
@@ -34,8 +36,8 @@
 
 | 地图 | 服务铃 | 水阀 | 厨门 | 鼠洞 | 适合试的改动 |
 | --- | --- | --- | ---: | ---: | --- |
-| [传菜窗 ScreenedHatch](ScreenedHatch.tmj) | E1 | D4 | 14 | 1 | [从水槽去铃](../room-editor.html#ScreenedHatch/guard)，守 D3–D4 后需要从 4 步绕到 6 步 |
-| [分席厅 SplitDining](SplitDining.tmj) | F1 | D4 | 15 | 2 | [守 C2–D2](../room-editor.html#SplitDining/guard)，鼠从窝到铃从 6 步增加至 8 步，改选水槽仍为 5 步 |
+| [传菜窗 ScreenedHatch](ScreenedHatch.tmj) | E1 | D4 | 14 | 1 | 在编辑器的样例里选「传菜窗」，点「试守样例」。从水槽去铃，守 D3–D4 后要从 4 步绕到 6 步 |
+| [分席厅 SplitDining](SplitDining.tmj) | F1 | D4 | 15 | 2 | 在编辑器的样例里选「分席厅」，点「试守样例」。守 C2–D2 后，鼠从窝到铃从 6 步增加至 8 步，改选水槽仍为 5 步 |
 | [双闸回廊 Twin Locks](TwinLocks.tmj) | E1 | E4 | 13 | 3 | 封住 E1–E2 的洞，试守 C1–D1。鼠到铃的最短路从 5 步增至 7 步 |
 | [码头 Quayside](Quayside.tmj) | F1 | D4 | 12 | 3 | 改 B3–C3，观察中央通道 |
 | [折返廊 Switchback](Switchback.tmj) | F1 | E4 | 13 | 4 | B2 向东、向南各有鼠洞。把向东的 B2–C2 改成厨门，厨师从 F3 到 A2 最短路从 8 步变成 6 步 |
@@ -65,7 +67,7 @@
 
 ## English quick start
 
-Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and enable View → Snapping → Snap to Fine Grid. In Switchback, delete the point at (192, 144) on the Holes layer. Save a copy as .tmj. Open the [offline editor](../room-editor.html), click **Import map**, then **Guard test**. The editor starts in your browser's language, with a switch at the top. With D1–E1 guarded, the shortest run to the bell now takes eight moves instead of six.
+Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and enable View → Snapping → Snap to Fine Grid. In Switchback, delete the point at (192, 144) on the Holes layer. Save a copy as .tmj. To get the [offline editor](../room-editor.html) or a sample, open its page on GitHub and press “Download raw file” at the top right. Open the editor in a browser, click **Import map**, then **Guard test**. The editor starts in your browser's language, with a switch at the top. With D1–E1 guarded, the shortest run to the bell now takes eight moves instead of six.
 
 Click **Export Practice.room** to download the game file. Keep a backup of your current map. **Export Tiled .tmj** creates an editable template from any valid .room file.
 
