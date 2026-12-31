@@ -93,7 +93,7 @@ internal sealed class PuppeteerView : RoleView
         if (worn && !_worn && Prop && GameCanvas.instance && GameCanvas.instance.GetScreen<GameScreen>() is { } screen)
             PropHint.ClearPrevious(screen);
         if (_worn && !worn && Rat && Rat.HungerAmountVar.Value <= 0f)
-            Say("puppeteer.exhausted");
+            NativeHud.Announce(Puppeteer.Text["puppeteer.exhausted"], urgent: true);
         _worn = worn;
     }
 

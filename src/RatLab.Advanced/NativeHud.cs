@@ -45,7 +45,7 @@ internal static partial class NativeHud
     private static uint _announcedRound;
     private static (uint Epoch, Job Viewer, ulong Mole) _announcedRecruit;
     private static (uint Epoch, ulong Actor, double Until) _announcedPuppet;
-    private static GameMessageElement _puppetNotice;
+    private static bool _carried;
     private static Cue _lastCue;
     private static CloakPhase _lastCloak;
     private static bool _cooling;
@@ -267,7 +267,6 @@ internal static partial class NativeHud
         RoleIntro.Hide(dismiss: false);
         ClearMoleMarks();
         ClearShepherdCageHud();
-        ClearNotice(ref _puppetNotice);
         ActionPrompt(null, null);
         _nextText = 0;
         ScoutVision.Hide();
@@ -411,8 +410,6 @@ internal static partial class NativeHud
         bool freeSprint = boosted && state.Job == Job.Fighter;
         bool escaped = boosted && state.Job == Job.Puppeteer &&
             Flight.Active(state.BoostUntil - server, Balance.PuppetBoostSeconds);
-        if (!escaped)
-            ClearNotice(ref _puppetNotice);
         int cloakSpeed = Mathf.RoundToInt(Phantom.SpeedPercent(state, server));
         if (cloakSpeed != 0)
             _boost.Draw(ref bottom, cloakSpeed > 0 ? "cloak.faster" : "cloak.slower", Math.Abs(cloakSpeed), negative: cloakSpeed < 0);
@@ -431,7 +428,7 @@ internal static partial class NativeHud
             if (_announcedPuppet != current)
             {
                 _announcedPuppet = current;
-                ShortNotice(ref _puppetNotice, Text[PuppetEscape], left);
+                Announce(Text[PuppetEscape], urgent: true);
             }
         }
         else
@@ -508,6 +505,15 @@ internal static partial class NativeHud
         bool dead = state.Job == Job.Ghost || (ghost && role == null) ||
             (actor is RatController mouse && mouse.RatStateVar.Value == RatController.RatState.Dead);
         bool watching = roles && !dead && actor is RatController shell && PuppetView.Watching(shell);
+        if (watching != _carried)
+        {
+            // 突然动不了，或替他挨了一抓，都要当场知道。
+            _carried = watching;
+            if (watching)
+                Announce(Text.Format("puppet.taken", Words.JobName(Job.Puppeteer)), urgent: true);
+            else if (roles && !dead && actor is RatController { IsHeldByChef: true })
+                Announce(Text["puppet.blocked"], urgent: true);
+        }
         bool playing = roles && !dead && !watching;
         bool mole = playing && state.Job == Job.Mole;
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
