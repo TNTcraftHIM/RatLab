@@ -41,8 +41,9 @@ rooms.tables	四桌换位	Four-table shuffle
 rooms.cross	两间房，四张桌	Two rooms, four tables
 rooms.dispatch-layout	三门配货间	Three-door packing room
 rooms.east-layout	洗杯后廊	Glasswash passage
-rooms.open-kitchen-layout	开放厨房	Open kitchen
-rooms.gravity-layout	失重厅	Gravity hall
+rooms.open-kitchen-layout	开放厨房	Open Kitchen
+rooms.south-alley	南巷	South Alley
+rooms.gravity-layout	失重厅	Gravity Hall
 rooms.storm-layout	血月烛海	Blood Moon
 rooms.colossal-layout	巨人宴厅	Giant Feast
 rooms.mirror-layout	盗梦镜厅	Mirror Hall

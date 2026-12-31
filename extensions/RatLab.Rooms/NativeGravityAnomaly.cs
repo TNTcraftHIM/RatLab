@@ -64,11 +64,7 @@ internal static class NativeGravityAnomaly
     internal static Bounds Float1Bounds { get; private set; }
     internal static Bounds Float2Bounds { get; private set; }
 
-    internal static string RoomLabel =>
-        SokLoc.instance != null &&
-        SokLoc.instance.CurrentLanguage is "Chinese (Simplified)" or "Chinese (Traditional)"
-            ? "失重厅"
-            : "Gravity Hall";
+    internal static string RoomLabel => AnnexNames.Words["rooms.gravity-layout"];
 
     internal static void Select(NativeReorder.Plan plan)
     {

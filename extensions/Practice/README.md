@@ -790,6 +790,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
+**指定餐厅主题**　普通主题加 `-ratlab-regular`，节日主题加 `-ratlab-holidays`，每次只选一个。不传参数时沿用游戏按日期选择的主题。两项新任务分别用两种主题各跑一次。菜单自检在首次进场和每次餐厅重载后核对实际主题及节日装饰的显示状态。醉鼠归巢按 **R** 原地重练，密室偷吃按 **R** 会重载餐厅。
+
 85 项中，63 项按常规练习巡检，20 项按餐厅布局和开局任务巡检。「叼戒指回窝」和「密室偷吃」另验重载。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
