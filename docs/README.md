@@ -6,7 +6,7 @@
 
 | 层 | 放什么 | 能不能当现行规则 |
 | --- | --- | --- |
-| 入口：仓库根目录 | [给玩家的介绍](../README.md)、[协作入口](../AGENTS.md)、[开发约定](../CONTRIBUTING.md)、[变更记录](../CHANGELOG.md) | 能 |
+| 入口：仓库根目录 | 给玩家的介绍（[中文](../README.zh-CN.md)、[English](../README.md)）、[协作入口](../AGENTS.md)、[开发约定](../CONTRIBUTING.md)、[变更记录](../CHANGELOG.md) | 能 |
 | 现行：`docs/` | 下面两张表 | 能 |
 | 依据：[`docs/research/`](research/)、[RatLabTheory](../RatLabTheory/README.md) | 调研、试算、对照局面 | 不能。它解释为什么，采纳后的规则写进现行文档 |
 | 旧档：[`docs/history/`](history/README.md) | 旧版本的验证、变更、状态和原型 | 不能。写的是当时的情况 |
@@ -34,6 +34,7 @@
 | 装工具、跑检查、打包、排错 | [维护手册](maintenance.md) | 可照做的命令和步骤 |
 | 安排一局对照 | [对局计划](playtest.md)、[试玩记录表](playtest.csv)、[平衡试验空表](balance-trials.csv) | 每个场景的操作和要记的东西 |
 | 查哪些已经验证过 | [验证记录](verification.md) | 最近三版的环境、证据和缺口。更早的在[旧档](history/verification-to-v53.md) |
+| 给玩家讲职业和地图 | [玩家手册](guide/README.zh-CN.md)、[English](guide/README.md) | 每个职业的按键、被抓后和怎么对付，每张地图一句话。[改法](localization.md#github-上的玩家手册) |
 | 教朋友开一局 | [开房指南](first-night.md)、[中文安装](install.txt)、[英文指南](install.en.md) | 给玩家的步骤 |
 | 让外部作者写扩展、画地图 | [扩展入门](modding.md)、[English](modding.en.md) | 从零做到发布的步骤。接口细节仍归[公共 API](api.md) |
 | 上架 | [公开分发准备](distribution.md) | 平台要求、素材来源、包的组成 |

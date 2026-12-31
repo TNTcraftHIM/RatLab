@@ -53,6 +53,7 @@ def main():
         *(f"{rooms}/Layouts/{name}.room" for name in builtin),
         *(f"{rooms}/Editor/Samples/{name}.room" for name in samples),
         *(f"{rooms}/Editor/Tiled/{name}.tmj" for name in builtin + samples))
+    run("node", f"{rooms}/Editor/draw-plans.cjs", "--check")
     with TemporaryDirectory() as scratch:
         run(*python, "eng/workshop.py", str(Path(scratch) / "workshop"))
         reviews = "RatLabTheory/ratings"
