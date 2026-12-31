@@ -180,9 +180,18 @@ def own_ranges(name):
     ranges = {}
     for key, initial, rest in re.findall(
             r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:\s*)?(\d+)([^)]*)\)', own_roles()[name][1]):
-        named = {field: int(value) for field, value in re.findall(r"\b(min|max|scale):\s*(\d+)", rest)}
+        # A limit shared with the packet check is a constant of another class, such as DuelState.MaxShots.
+        named = {field: int(value if value.isdigit() else source_constant(value))
+                 for field, value in re.findall(r"\b(min|max|scale):\s*(\d+|\w+\.\w+)", rest)}
         ranges[key] = tuple(int(value) / named.get("scale", 1) for value in (initial, named["min"], named["max"]))
     return ranges
+
+
+def source_constant(path):
+    """The value of an integer constant written as Class.Name."""
+    owner, name = path.split(".")
+    code = next(file for file in ADVANCED.rglob(owner + ".cs")).read_text(encoding="utf-8")
+    return re.search(rf"\bconst \w+ {name} = (\d+);", code)[1]
 
 
 def own_words(name):
