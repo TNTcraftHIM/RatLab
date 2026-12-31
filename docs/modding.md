@@ -206,7 +206,9 @@ private void OnDestroy()
 不是职业的玩法也可以拆成「基座插件 + 下游扩展」，参考[载具基座](../examples/VehicleBase/README.md)与[奶酪车](../examples/CheeseCart/README.md)：
 
 - **非职业插件仍需要 `[LobbyModule]`**，房主在 `Round.Started` 里用 `Panel.MatchVersionIssue(Id, Version)` 核对版本。
-- **用 `Round.Occupy` 占用身体。** 房主在普通对抗进行中，先用 `Round.SituationOf(rat)` 排除 `Away | Held | Caged | Trapped | Ghost` 并确认 `rat && rat.IsSpawned`（不要传 `null`，否则抛 `ArgumentNullException`），再调 `Round.Occupy(rat)` 保存返回的句柄。句柄释放前该鼠带有 `Situation.Away`，自身放不了职业技能、别的职业也选不中它；下车、到时、昏迷/死亡/被抓、`Round.Ended` 或卸载插件时记得 `Dispose()`。
+- **用 `Round.Occupy` 占用身体。** 房主在普通对抗进行中，先用 `Round.SituationOf(rat)` 排除 `Away | Held | Caged | Trapped | Ghost` 并确认 `rat && rat.IsSpawned`（不要传 `null`，否则抛 `ArgumentNullException`），再调 `Round.Occupy(rat)` 保存返回的句柄。句柄释放前该鼠带有 `Situation.Away`，自身放不了职业技能、别的职业也选不中它；下车、到时、昏迷/死亡/被抓、`Round.Ended` 或卸载插件时记得 `Dispose()`。注意两件事：
+  1. `Round.Occupy` 通过 `RatLab.Advanced` 在「职业对抗」开启时把 `Situation.Away` 同步给客机；未安装 `RatLab.Advanced` 或关掉「职业对抗」时，客机不会收到 `Away`（只有房主看得到）。
+  2. 原版厨师抓取（`Capture.PickUp`）不会自动避开带有 `Situation.Away` 的身体；载具或小游戏插件若把鼠身留在场内，需要自行挪开或关闭其拾取碰撞体，或者在被抓时自动下车（像 `VehicleBase` 在 `Update()` 里做的那样）。
 - **把扩展设置页挂到基座页签下。** 先编译并把基座 DLL 放进 `BepInEx\plugins\`，再编译引用它的下游扩展；扩展用 `Panel.RegisterOptions(Id, Text, "title", DrawPage, BasePlugin.Id)`（奶酪车传 `VehicleBasePlugin.Id`）挂在基座下面。只要有扩展挂接，基座就会升成独立的 F8 顶层页签，左侧列出基座和挂接的扩展，各自仍用自己的 `.cfg` 保存设置。
 
 <a id="4-做一张地图"></a>
