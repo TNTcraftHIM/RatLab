@@ -13,7 +13,7 @@
 | 地图接口 | Rat Lab Map API | `ratlab.maploader` | `RatLab.MapLoader.dll` |
 | 地图与房间 | Rat Lab Maps & Rooms | `ratlab.rooms` | `RatLab.Rooms.dll` |
 
-独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`。替换设置界面才用 `RegisterView` 和 `UnregisterView`。读取房主场景用 [地图快照](../extensions/RatLab.MapLoader/README.md)，它不会替你的模块生成关卡。现有接口不提供第三方职业注册。
+独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`。设置界面由随包的设置插件画，不对外开放替换。读取房主场景用 [地图快照](../extensions/RatLab.MapLoader/README.md)，它不会替你的模块生成关卡。现有接口不提供第三方职业注册。
 
 ## 发布后如何维护扩展
 
@@ -186,10 +186,12 @@ private void OnDisable()
 | 接口 | 使用方式 |
 | --- | --- |
 | `Panel.RegisterOptions(id, words, titleKey, draw, versusOnly)` | 每个模组用自己的稳定 ID 注册一次，返回的句柄只注销这一份入口。默认只用于对抗。传 `versusOnly: false` 可用于合作大厅。省略词表时使用固定标题 |
+| `Panel.RegisterOptions(id, words, titleKey, draw, under)` | 挂在另一个模组下面，`under` 填对方的插件 GUID。对方装了，它就自己占一个页签，左边列出挂着的模组；没装，这一页留在「更多」 |
 | `panel.Hosting`、`panel.ConnectedClientCount`、`panel.Versus` | 房主绘制或采集大厅房规时，`ConnectedClientCount` 是含房主本人的 NGO 连接数，Steam 大厅人数另查。标题页可预设，连接数为 0。通用页面可按对抗模式显示专属项 |
 | `panel.Page(words, key, draw)` | 普通子页，支持继续嵌套。返回按钮由 API 画，逐级返回。语言变化时按 key 重取标题 |
 | `panel.Feature(words, key, value, detail)` | 同一行左侧名称进入详情，右侧返回新的开关值。即使关着，也能预设参数。仅在返回值变化时写回 |
 | `panel.Toggle(title, value)`、`panel.Step(title, value, min, max, scale)` | 布尔值和有界整数。时间、点数和百分比写清单位。`scale=10` 将 15 显示为 1.5 |
+| `panel.Toggle(title, value, initial)`、`panel.Step(title, value, min, max, scale, step, initial)`、`panel.Choice(table, key, index, keys, initial)`、`panel.Feature(words, key, value, initial, detail)` | 带默认值的写法。改过的行在板子上钉图钉并写出默认值，房主能逐行、整页或全部恢复，客机也看得到哪些改过。`step` 是滑条每格走多少 |
 | `panel.Choice(title, index, labels)` | 一组互斥选项，下标从 0 开始。随包视图在可编辑且至少有两个选项时显示双向循环箭头和从 1 开始的序号，客机只读当前选项名 |
 | `panel.Note(text)`、`panel.Button(caption)` | 说明可同步。动作只在本机点击时触发，客机没有重置按钮。说明里不要放路径、密钥或其他私人信息 |
 | `Panel.OpenSettings()`、`Panel.ReadOnly` | 在大厅请求进入当前身份的设置界面。客机借用本机暂停菜单，只读浏览，不会进入原生房主设置 |
@@ -199,7 +201,7 @@ private void OnDisable()
 
 **长列表。** [地图选择](../extensions/RatLab.Rooms/RoomsPlugin.cs)将 15 张图保留在同一条 `Choice` 中，再用 `Panel.Button` 提供每页 5 张的浏览按钮。切页不写设置，选中时才将下标映射为配置号。按钮和页码不会发给客机。`Step` 仍按给定上下限增减。使用词表重载时传入稳定的键数组，`TextTable` 按需读取当前语言的选项。
 
-[Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.RegisterView(view)`，销毁时调用 `Panel.UnregisterView(view)`。注册视图时拒绝 `null`。普通模组只需 `RegisterOptions` 注册自己的设置页。迟到的旧实例注销不影响新界面。
+[Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.RegisterView(view)`，销毁时调用 `Panel.UnregisterView(view)`。这个接口和两个方法都是内部的，只有随包的设置插件在用，所以以后还能加成员。普通模组只需 `RegisterOptions` 注册自己的设置页。迟到的旧实例注销不影响新界面。
 
 从 v41 起，房主端的 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 在大厅先调用 [PublishOptions](../src/RatLab.API/LobbyOptions.cs)。需要采集房规时，它会执行已登记的回调，例如 [Advanced 的 HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs)。采集返回后才读取当前登记的视图。若回调首次注册或替换了视图，当帧使用新实例。若注销后没有接替者，当帧跳过绘制。已释放的旧实例不会再收到 `Begin` 或第二次 `Dispose`。
 
@@ -233,7 +235,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 [`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。插件作者请使用[开局模块查询](#查询开局模块)。更新插件版本时同步检查 BepInEx 元数据。六个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
 
-[NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。 首页差异摘要按房主清单逐项比较，单个玩家可能同时有缺项和错版。看见摘要时先查「模块详情」，再按[开局校验](#查询开局模块)判断具体玩法是否可用。
+[房规板](../src/RatLab.Config/Board.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规板。没有可调选项时，板上仍有「玩家」页签列出每人的[模组状态](design.md#大厅房规与模组状态)。页脚的差异摘要按房主清单逐项比较，单个玩家可能同时有缺项和错版。看见摘要时先到「玩家」页签点那个人，再按[开局校验](#查询开局模块)判断具体玩法是否可用。
 
 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「任务异化」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认开启，首页恢复默认只开启这两项，子页设置保留。
 

@@ -32,11 +32,11 @@ internal sealed class HostOptions
 
         internal bool Enabled => _setting.Value;
 
-        internal void Draw(Panel panel, bool reset = false)
+        internal void Draw(Panel panel)
         {
-            bool current = reset ? (bool)_setting.DefaultValue : Enabled;
-            bool value = _detail == null ? panel.Toggle(_labels.Label(_title), current) :
-                panel.Feature(_labels, _title, current, _detail);
+            bool initial = (bool)_setting.DefaultValue;
+            bool value = _detail == null ? panel.Toggle(_labels.Label(_title), Enabled, initial) :
+                panel.Feature(_labels, _title, Enabled, initial, _detail);
             if (value != Enabled)
                 _setting.Value = value;
         }
@@ -68,7 +68,7 @@ internal sealed class HostOptions
         _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", JobDraw.Roles.Count));
         _all = new Option(config, "Match", "FillRoles", "host.fill", false);
         _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles);
-        _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskRules);
+        _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskState);
         _shuffle = new Option(config, "Match", "ShuffleGoals", "host.goals", detail: SiteRange);
         _walls = new Option(config, "Match", "ShuffleWalls", "map.walls");
         _equipment = new Option(config, "Match", "ShuffleEquipment", "map.equipment");
@@ -127,19 +127,34 @@ internal sealed class HostOptions
     public bool Allows(Job job) => RoleRuntime.Of(job) is { } role ? RoleRuntime.Offers(role) : _rats[job].Enabled;
     public bool Allows(ChefStyle style) => RoleRuntime.Of(style) is { } role ? RoleRuntime.Offers(role) : _chefs[style].Enabled;
 
+    // 四个页签各一段。本局页的笼子和受伤两组，房间模块也往里放自己的行。
     public void Draw(Panel panel)
     {
-        bool challenge = Round.GoalsReplaced(preview: true);
-        _skills.BalanceUpdate(panel);
-        panel.Note(Text.Label(challenge ? "home.challenge" :
-            !Requested && !Tasks ? "home.both-off" : "home.notice"));
-        bool reset = panel.Button(Text["page.reset"]);
-        _enabled.Draw(panel, reset);
-        panel.Note(Text.Label("home.roles"));
-        panel.Page(Text, "page.rats", Rats);
-        panel.Page(Text, "page.chefs", Chefs);
-        _tasks.Draw(panel, reset);
-        panel.Note(Text.Label(!challenge && Tasks && !Requested ? "tasks.solo" : "home.tasks"));
+        panel.Tab(Panel.TabMatch, Match);
+        panel.Tab(Panel.TabRats, Rats);
+        panel.Tab(Panel.TabChef, Chefs);
+        panel.Tab(Panel.TabTasks, TaskRules);
+    }
+
+    private void Match(Panel panel)
+    {
+        _enabled.Draw(panel);
+        _tasks.Draw(panel);
+        panel.Group("cage", cage =>
+        {
+            _cageCheck.Draw(cage);
+            _cageHunger.Draw(cage);
+        });
+        panel.Group("harm", harm =>
+        {
+            _traps.Draw(harm);
+            // 抹药靠鼠夹，药效秒数只在抹药开着时出现。
+            _poisonTraps.Draw(harm);
+            if (_poisonTraps.Enabled)
+                _skills.PoisonSeconds.Draw(harm);
+            _poisonAlarm.Draw(harm);
+            _fastPoison.Draw(harm);
+        });
     }
 
     private static Caption JobLabel(Job job) => RoleRuntime.Of(job) != null
@@ -147,40 +162,28 @@ internal sealed class HostOptions
 
     private void Roles(Panel panel)
     {
-        bool reset = panel.Button(Text["page.reset"]);
-        _all.Draw(panel, reset);
         if (!Fill)
         {
-            int slots = panel.Step(Text.Label("rats.slots"), reset ? DefaultSlots : Slots, 0, JobDraw.Roles.Count);
+            int slots = panel.Step(Text.Label("rats.slots"), Slots, 0, JobDraw.Roles.Count, 1, 1, DefaultSlots);
             if (slots != Slots)
                 _slots.Value = slots;
         }
-        panel.Note(RatPreview(panel) ?? (Fill
-            ? Text.Label("rats.repeat", JobLabel(Job.Trickster), JobLabel(Job.Glider), JobLabel(Job.Scout))
-            : Text.Label("rats.pool")));
-        panel.Page(Text, "page.common", Common);
-        _traps.Draw(panel, reset);
-        panel.Note(Text.Label("map.traps"));
-        panel.Note(Text.Label("map.heal"));
-        _poisonTraps.Draw(panel, reset);
-        panel.Note(Text.Label("map.poison-traps"));
-        if (_poisonTraps.Enabled)
-            _skills.PoisonSeconds.Draw(panel, reset);
-        _cageCheck.Draw(panel, reset);
-        panel.Note(Text.Label("map.cage-check"));
-        _poisonAlarm.Draw(panel, reset);
-        panel.Note(Text.Label("map.poison-alarm"));
-        _fastPoison.Draw(panel, reset);
-        panel.Note(Text.Label("map.fast-poison"));
+        _all.Draw(panel);
+        if (RatPreview(panel) is { } preview)
+            panel.Note(preview);
+    }
+
+    private static void TaskState(Panel panel)
+    {
+        if (Round.GoalsReplaced(preview: true))
+            panel.Note(Text.Label("home.challenge"));
     }
 
     private void Rats(Panel panel)
     {
-        bool reset = panel.Button(Text["page.reset"]);
         foreach (var option in _rats.Values)
-            option.Draw(panel, reset);
-        RoleOptions.Draw(panel, RoleSide.Rats, reset);
-        panel.Note(RatPreview(panel) ?? Text.Label("role.open"));
+            option.Draw(panel);
+        RoleOptions.Draw(panel, RoleSide.Rats);
     }
 
     // 只数单厨局中一定能发出的名额，不抽签、不猜玩家身份。
@@ -224,96 +227,57 @@ internal sealed class HostOptions
 
     private void Chefs(Panel panel)
     {
-        panel.Note(Text.Label("chef.draw"));
-        bool reset = panel.Button(Text["page.reset"]);
+        panel.Page(Text, "page.common", Common);
         foreach (var option in _chefs.Values)
-            option.Draw(panel, reset);
-        RoleOptions.Draw(panel, RoleSide.Chef, reset);
+            option.Draw(panel);
+        RoleOptions.Draw(panel, RoleSide.Chef);
     }
 
     private void Common(Panel panel)
     {
-        bool reset = panel.Button(Text["page.reset"]);
+        _carry.Draw(panel);
+        _breath.Draw(panel);
+        _skills.BreathDuration.Draw(panel);
+        _skills.BreathCooldown.Draw(panel);
+        _cage.Draw(panel);
+        _skills.CageCooldown.Draw(panel);
         panel.Page(Text, "page.cooldowns", _skills.Cooldowns);
-        _carry.Draw(panel, reset);
-        panel.Note(Text.Label("chef.carry"));
-        _breath.Draw(panel, reset);
-        panel.Note(Text.Label("chef.breath", RatLab.Advanced.Breath.Windup));
-        _skills.BreathDuration.Draw(panel, reset);
-        _skills.BreathCooldown.Draw(panel, reset);
-        _cage.Draw(panel, reset);
-        panel.Note(Text.Label("chef.cage"));
-        _skills.CageCooldown.Draw(panel, reset);
-        _cageHunger.Draw(panel, reset);
-        panel.Note(Text.Label("chef.cage-hunger"));
     }
-
-    private Caption ScopeSummary => !Tasks ? Text.Label("tasks.off") :
-        Shuffle ? Text.Label("map.sites", Seating.Count(Keep)) : Text.Label("map.original");
 
     private void SiteRange(Panel panel)
     {
-        bool reset = panel.Button(Text["page.reset"]);
-        panel.Note(Text.Label("map.tables"));
-        _walls.Draw(panel, reset);
-        _equipment.Draw(panel, reset);
-        panel.Note(Text.Label("map.pairs"));
+        _walls.Draw(panel);
+        _equipment.Draw(panel);
         if (_equipment.Enabled)
-            _safe.Draw(panel, reset);
+            _safe.Draw(panel);
         else
             panel.Note(Text.Label("map.safe-fixed"));
-        panel.Note(ScopeSummary);
     }
 
     private void GoalChoices(Panel panel)
     {
-        bool reset = panel.Button(Text["page.reset"]);
-        panel.Note(Text.Label("pool.draw"));
-        _priority.Draw(panel, reset);
-        panel.Note(Text.Label("pool.priority-note"));
-        _ovens.Draw(panel, reset);
-        panel.Note(Text.Label("pool.ovens-note"));
-        _toilets.Draw(panel, reset);
-        panel.Note(Text.Label("pool.toilets-note", TaskProgress.PerToilet));
-        _heist.Draw(panel, reset);
-        panel.Note(Text.Label("pool.heist-note"));
-        _relight.Draw(panel, reset);
-        panel.Note(Text.Label("pool.relight-note"));
-        panel.Note(GoalSummary);
+        _ovens.Draw(panel);
+        _toilets.Draw(panel);
+        _heist.Draw(panel);
+        _relight.Draw(panel);
+        _priority.Draw(panel);
     }
-
-    private Caption GoalSummary => !Tasks ? Text.Label("tasks.off") : !ExpandedGoals ? Text.Label("pool.off") :
-        AllowedGoals == GoalPool.None ? Text.Label("pool.empty") :
-        Text.Label("map.goals", (_ovens.Enabled ? 1 : 0) + (_toilets.Enabled ? 1 : 0) +
-            (_heist.Enabled ? 1 : 0) + (_relight.Enabled ? 1 : 0));
 
     private void TaskRules(Panel panel)
     {
-        bool reset = panel.Button(Text["page.reset"]);
-        if (Round.GoalsReplaced(preview: true))
-            panel.Note(Text.Label("home.challenge"));
-        else if (!Tasks)
-            panel.Note(Text.Label("tasks.off"));
-        else if (!Requested)
-            panel.Note(Text.Label("tasks.solo"));
-        _expandedGoals.Draw(panel, reset);
-        if (Tasks)
-            panel.Note(GoalSummary);
-        _shuffle.Draw(panel, reset);
-        if (Tasks)
-            panel.Note(ScopeSummary);
-        _ritual.Draw(panel, reset);
-        _randomPhone.Draw(panel, reset);
-        panel.Note(Text.Label("map.random-phone"));
-        _goalLock.Draw(panel, reset);
-        if (reset && _goalLockSeconds.Value != DefaultGoalLockSeconds)
-            _goalLockSeconds.Value = DefaultGoalLockSeconds;
-        if (_goalLock.Enabled)
+        _expandedGoals.Draw(panel);
+        _shuffle.Draw(panel);
+        panel.Card("extras", extras =>
         {
-            int seconds = panel.Step(Text.Label("map.lock-time"), _goalLockSeconds.Value, 1, GoalLockRules.MaxSeconds);
+            _ritual.Draw(extras);
+            _randomPhone.Draw(extras);
+            _goalLock.Draw(extras);
+            if (!_goalLock.Enabled)
+                return;
+            int seconds = extras.Step(Text.Label("map.lock-time"), _goalLockSeconds.Value, 1, GoalLockRules.MaxSeconds, 1, 1,
+                DefaultGoalLockSeconds);
             if (seconds != _goalLockSeconds.Value)
                 _goalLockSeconds.Value = seconds;
-        }
-        panel.Note(Text.Label("map.lock-trigger"));
+        });
     }
 }

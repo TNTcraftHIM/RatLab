@@ -30,42 +30,43 @@ internal static class RoleIcons
         return image;
     }
 
-    internal static void Set(RawImage image, string key)
+    /// <summary>房规板和 HUD 都按名单项的键来取图。不是职业的键、图集没读到，都返回 null。</summary>
+    internal static RatLab.API.Icon? Find(string key)
     {
-        if (Array.IndexOf(Keys, key) < 0 && Find(key) is { } role)
+        if (Array.IndexOf(Keys, key) < 0 && Registered(key) is { } role)
         {
             if (!Own.TryGetValue(key, out var icon))
                 Own.Add(key, icon = LoadOwn(role));
             if (icon)
-            {
-                image.texture = icon;
-                image.uvRect = new Rect(0, 0, 1, 1);
-                image.enabled = true;
-                return;
-            }
+                return new RatLab.API.Icon(icon, new Rect(0, 0, 1, 1));
             key = Paw;
         }
         int i = Array.IndexOf(Keys, key);
         if (i >= 0 && !_loaded)
             Load();
         if (i < 0 || !_atlas)
+            return null;
+        // PNG 从左上排起，UI 纹理坐标从左下起。每格四周留两个透明像素。
+        return new RatLab.API.Icon(_atlas, new Rect((i % Columns) / (float)Columns,
+            (Rows - 1 - i / Columns) / (float)Rows, 1f / Columns, 1f / Rows));
+    }
+
+    internal static void Set(RawImage image, string key)
+    {
+        if (Find(key) is not { } icon)
         {
             if (image.enabled)
                 image.enabled = false;
             return;
         }
-
-        // PNG 从左上排起，UI 纹理坐标从左下起。每格四周留两个透明像素。
-        var uv = new Rect((i % Columns) / (float)Columns, (Rows - 1 - i / Columns) / (float)Rows,
-            1f / Columns, 1f / Rows);
-        if (image.enabled && image.texture == _atlas && image.uvRect == uv)
+        if (image.enabled && image.texture == icon.Texture && image.uvRect == icon.Area)
             return;
-        image.texture = _atlas;
-        image.uvRect = uv;
+        image.texture = icon.Texture;
+        image.uvRect = icon.Area;
         image.enabled = true;
     }
 
-    private static RatLab.API.Role Find(string id)
+    private static RatLab.API.Role Registered(string id)
     {
         foreach (var role in RatLab.API.Roles.All)
             if (role.Id == id)
