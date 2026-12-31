@@ -41,6 +41,7 @@ public sealed partial class TextTable
     }
 
     internal string Name { get; }
+    internal bool Contains(string key) => _rows.ContainsKey(key);
 
     private int Column(string language)
     {

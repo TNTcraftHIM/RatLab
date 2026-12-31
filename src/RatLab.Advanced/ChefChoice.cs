@@ -18,6 +18,8 @@ internal static class ChefChoice
     // 备选还没过期时，初抽的枪手仍可改选。此时不能提前拿走餐厅里的枪。
     internal static bool CanChange => _chef && _chef.IsSpawned && _chef.NetworkManager.ServerTime.Time < _deadline;
 
+    internal static bool Choosing(ulong id) => CanChange && _chef.OwnerClientId == id;
+
     internal static void Prepare(ChefController chef, ChefStyle first, int rats, Func<int, int> pick, Func<ChefStyle, bool> enabled)
     {
         Lock();
@@ -64,9 +66,9 @@ internal static class ChefChoice
                 Kind = EffectKind.ChefChoice,
                 Actor = chef.NetworkObjectId,
                 Start = _deadline,
-                X = (int)_offer.At(1),
-                Y = (int)_offer.At(2),
-                Z = (int)_offer.At(3)
+                X = RoleRuntime.Share(_offer.At(1)),
+                Y = RoleRuntime.Share(_offer.At(2)),
+                Z = RoleRuntime.Share(_offer.At(3))
             }, chef.OwnerClientId);
             return false;
         }
@@ -99,7 +101,8 @@ internal static class ChefChoice
         // 初抽技能由房主确认后才收起候选。渐隐和首次策反不会立即产生主冷却。
         else if (frame.Job != Job.Chef || frame.Actor != _actor || frame.Style != _first || frame.Wait > 0 ||
             (frame.Style == ChefStyle.Cloak && frame.CloakActor == _actor && frame.Cloak != CloakPhase.None) ||
-            (frame.Style == ChefStyle.Shepherd && frame.MoleOwnerPlusOne != 0))
+            (frame.Style == ChefStyle.Shepherd && frame.MoleOwnerPlusOne != 0) ||
+            (RoleRuntime.Of(frame.Style) != null && frame.BoostUntil > 0))
             Dismiss();
     }
 
@@ -116,6 +119,7 @@ internal static class ChefChoice
         double now = GameManager.instance.NetworkManager.ServerTime.Time;
         if (!(now < _until && now < cast.Start && cast.Start <= now + Window + 1))
             return;
+        (cast.X, cast.Y, cast.Z) = (Local(cast.X), Local(cast.Y), Local(cast.Z));
         var offer = ChefOffer.Read(cast, _first);
         if (offer.Count == 0)
             return;
@@ -123,6 +127,8 @@ internal static class ChefChoice
         _shown = offer;
         _prompt = Prompt.Open;
     }
+
+    private static float Local(float number) => (float)RoleRuntime.Shared((int)number);
 
     internal static byte Poll()
     {

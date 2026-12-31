@@ -1,0 +1,100 @@
+using System;
+using Unity.Netcode;
+
+namespace RatLab.API;
+
+/// <summary>
+/// 本人电脑上的手感和画面，每局一份。规则那边的字段在这里读不到，要用就让 <see cref="RoleLogic"/> 发通知过来。
+/// 从 <see cref="OnStart"/> 到 <see cref="OnEnd"/> 之间才能用下面的受保护成员。
+/// 这里抛出的异常只停掉这台电脑上这个职业的画面，规则照常。
+/// </summary>
+public abstract class RoleView
+{
+    private IRoleSeat _seat;
+
+    private IRoleSeat Seat => _seat ??
+        throw new InvalidOperationException($"{GetType().Name} is only connected from OnStart to OnEnd.");
+
+    /// <summary>自己此刻控制的身体，可能是幽灵。还没开始时是 null。</summary>
+    public PlayerController Player => _seat?.Player;
+
+    /// <summary>自己活着的鼠身，否则是 null。</summary>
+    public RatController Rat => Player is RatController rat && rat && rat.RatStateVar.Value != RatController.RatState.Dead
+        ? rat : null;
+
+    /// <summary>自己是厨师时的身体，否则是 null。</summary>
+    public ChefController Chef => Player as ChefController;
+
+    /// <summary>技能正在生效，由房主说了算。</summary>
+    public bool Active => _seat != null && _seat.Active;
+
+    /// <summary>还能持续几秒，和规则那边是同一份。</summary>
+    public float Left => _seat?.Left ?? 0f;
+
+    /// <summary>冷却还剩几秒，和规则那边是同一份。</summary>
+    public float Wait => _seat?.Wait ?? 0f;
+
+    /// <summary>自己此刻的情形。</summary>
+    public Situation Situation => Round.SituationOf(Player);
+
+    /// <summary>自己的水平推力加成，0.35 是 +35%。换职业或结束时自动归零。</summary>
+    public float Boost { get; set; }
+
+    /// <summary>这具身体此刻的情形，同 <see cref="Round.SituationOf"/>。</summary>
+    protected Situation SituationOf(PlayerController player) => Round.SituationOf(player);
+
+    /// <summary>本局的数值，已经除以 <c>scale</c>。只能读自己登记过的。</summary>
+    protected float Number(RoleNumber number) => Seat.Number(number);
+
+    /// <summary>在本机左下角显示词表里的一行，<c>{cooldown}</c> 这样的名字会换成本局数值。</summary>
+    protected void Say(string key) => Seat.Say(key);
+
+    /// <summary>发给自己的 <see cref="RoleLogic"/>，由那边的 <c>OnReceive</c> 收。给技能键以外的操作用。</summary>
+    protected void Send(byte code) => Seat.Send(code, Array.Empty<byte>());
+
+    /// <summary>发给自己的 <see cref="RoleLogic"/>，附带最多 256 字节的数据，超了抛异常。</summary>
+    protected void Send<T>(byte code, in T data) where T : unmanaged => Seat.Send(code, RoleData.Pack(data));
+
+    /// <summary>
+    /// 准星周围 <paramref name="degrees"/> 度以内、<paramref name="metres"/> 米以内、看得见又合格的玩家，
+    /// 取夹角最小的那个，没有就是 null。
+    /// </summary>
+    protected PlayerController Nearest(float degrees, float metres, Func<PlayerController, bool> fits) =>
+        Seat.Nearest(degrees, metres, fits);
+
+    /// <summary>抽到职业后调一次，这时本局数值已经到了。</summary>
+    protected virtual void OnStart() { }
+
+    /// <summary>自己的 <see cref="RoleLogic"/> 发来的通知，在 <see cref="RoleInfo.Received"/> 之后调。</summary>
+    protected virtual void OnReceive(in RoleSignal signal) { }
+
+    /// <summary>每帧一次，没在生效时也调。</summary>
+    protected virtual void OnTick() { }
+
+    /// <summary>职业结束时调一次，用来收掉自己放的画面和声音。</summary>
+    protected virtual void OnEnd() { }
+
+    /// <summary>现在按下去会选中谁，他身上会亮轮廓。每帧问一次，按下时发给房主。</summary>
+    protected virtual NetworkObject Target() => null;
+
+    /// <summary>自己的限制，返回原因的词表键，能放就返回 null。只管显示，规则要在 <c>OnUse</c> 里再判一次。</summary>
+    protected virtual string Blocked() => null;
+
+    /// <summary>换掉默认的按键说明，返回词表键，不换就返回 null。</summary>
+    protected virtual string Hint() => null;
+
+    /// <summary>换掉技能条右侧默认的倒计时，直接返回要写的短文字，不换就返回 null。</summary>
+    protected virtual string Status() => null;
+
+    // 受保护的方法只有派生类能调，运行底子从下面这几个进来。
+    internal void Connect(IRoleSeat seat) => _seat = seat;
+    internal void Disconnect() => _seat = null;
+    internal void RunStart() => OnStart();
+    internal void RunReceive(in RoleSignal signal) => OnReceive(signal);
+    internal void RunTick() => OnTick();
+    internal void RunEnd() => OnEnd();
+    internal NetworkObject AskTarget() => Target();
+    internal string AskBlocked() => Blocked();
+    internal string AskHint() => Hint();
+    internal string AskStatus() => Status();
+}

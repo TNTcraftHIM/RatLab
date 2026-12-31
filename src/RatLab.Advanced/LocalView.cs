@@ -1,4 +1,5 @@
 using HarmonyLib;
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -70,6 +71,7 @@ internal static class LocalView
             ChefChoice.Dismiss();
 
             var cleanup = new Cleanup(() => _epoch == 0);
+            cleanup.Run(() => RoleRuntime.Observe(default));
             cleanup.Run(() => Shepherd.Receive(default));
             cleanup.Run(() => ServiceTask.Receive(0));
             cleanup.Run(() => HuntSound.Reset(default));
@@ -95,7 +97,6 @@ internal static class LocalView
         if (frame.Phase == Phase.Match)
             Shepherd.Receive(frame);
         ServiceTask.Receive(frame.TaskProgress);
-        Tuning.Current = frame.Tuning;
         // 房主按开局抽签摆位。施工期间广播的是已摆好的部分，不能用回显撤掉待搬炉位。
         // 客机首帧可能早于场景机关。后续帧仍按房主锁定的局号补齐。
         if (!GameManager.instance.IsHost)
@@ -159,7 +160,10 @@ internal static class LocalView
         _state = frame;
         _receivedAt = Time.unscaledTime;
         if (frame.Phase == Phase.Match)
+        {
+            RoleRuntime.Observe(frame);
             Puppet.Receive(frame);
+        }
         DuelView.Receive(frame.Duel, frame.Actor);
         Exile.Receive(frame.Exile, frame.Actor);
     }
@@ -254,6 +258,13 @@ internal static class LocalView
     // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取朝向或目标。
     public static void SendAimed()
     {
+        // 准星下是谁要在按键之前问好，按下那一刻发给房主。
+        RoleRuntime.TickView();
+        if (RoleRuntime.Of(_state) is { } role)
+        {
+            PressRole(role);
+            return;
+        }
         if (_state.Job == Job.Mole && AcceptInput)
         {
             Shepherd.SendReport();
@@ -275,6 +286,25 @@ internal static class LocalView
         }
         else if (rat.FirstPersonCameraPosition)
             Session.RequestAimed(rat.FirstPersonCameraPosition.eulerAngles.y);
+    }
+
+    // 登记过的职业不分鼠和厨师，都从这里按。能不能放和技能条问的是同一处。
+    private static void PressRole(Role role)
+    {
+        if (role.Passive || !AcceptInput)
+            return;
+        var input = InputController.instance;
+        if (!(role.Side == RoleSide.Chef ? input.GetSprintStarted() : input.GetTauntTriggered()))
+            return;
+        var me = GameManager.instance.GetControlledPlayerController();
+        if (!Matches(me) || !me.CanControlCharacter() || RatStatus.Stunned(me) || (me is RatController rat && SkillExpired(rat)))
+            return;
+        bool held = me is RatController { IsHeldByChef: true } && RoleGate.TakesTug(role);
+        bool active = _state.BoostUntil > me.NetworkManager.ServerTime.Time;
+        if (held || active || (RoleRuntime.Blocked(role, me) == Situation.None && (role.OwnCooldown || _state.Wait <= FrameAge)))
+            RoleRuntime.Press(role);
+        else if (role.Side == RoleSide.Chef)
+            NativeHud.Denied();
     }
 
     internal static bool CanRecallGun(ChefController chef) =>
@@ -300,7 +330,7 @@ internal static class LocalView
             return _state.Job == Job.Tarot || Projection.VesselFor(ghost);
         }
 
-        if (_state.Job != Job.Chef || _state.Style == ChefStyle.None)
+        if (_state.Job != Job.Chef || _state.Style == ChefStyle.None || RoleRuntime.Of(_state.Style) != null)
             return false;
 
         if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
@@ -431,7 +461,7 @@ internal static class LocalView
             if (SkillExpired(rat))
                 state.Job = Job.None;
             // 入笼时先收起增益。同一次绘制共用这次碰撞查询，不跨帧保存。
-            if (state.BoostUntil > 0 && !SkillRules.CanUseInCage(state.Job))
+            if (state.BoostUntil > 0 && RoleRuntime.Of(state.Job) == null && !SkillRules.CanUseInCage(state.Job))
             {
                 inCage = rat.IsInCage();
                 if (inCage.Value)

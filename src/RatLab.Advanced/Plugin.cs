@@ -13,7 +13,9 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private const string Id = "ratlab.advanced";
     private HostOptions _settings;
     private System.IDisposable _options;
+    private List<System.IDisposable> _roles;
     private static float _nextFrame;
+    private static uint _opened;
     internal static TarotOdds CardOdds { get; private set; } = TarotOdds.Default;
     internal static bool MovingCage { get; private set; }
     internal static bool BreathEnabled { get; private set; }
@@ -41,12 +43,22 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
 
     // 练习房的多只陪练共享本机所有权，使用独立席位。联机以原生所有者为准。
     internal static ulong Seat(PlayerController player) => player.OwnerClientId;
+    internal static bool Online(ulong seat) => GameManager.instance.NetworkManager.ConnectedClients.ContainsKey(seat);
+
+    // 职业的状态当场变了，不等下一次定时广播。
+    internal static void Refresh()
+    {
+        if (CanUseRoles)
+            Broadcast(GameManager.instance);
+    }
 
     private void Awake() => PluginPatches.Install(this, Id, Register, Unregister);
 
     private void Register()
     {
         Config.BindOptions(config => _settings = new HostOptions(config));
+        RoleRuntime.Open(this);
+        _roles = BuiltInRoles.Register(this);
         _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names, Words.Cards });
         Panel.Icons = RoleIcons.Find;
         Round.Started += StartMatch;
@@ -65,6 +77,8 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         Round.Started -= StartMatch;
         Panel.Icons = null;
         _options?.Dispose();
+        _roles?.ForEach(role => role.Dispose());
+        RoleRuntime.Close();
     }
 
     private void OnDestroy()
@@ -96,7 +110,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
                 }
                 else if (state.Style == ChefStyle.Exile ? Exile.TryRequest(chef, out var request) :
                     DuelAim.TryRequest(chef, out request))
-                    Session.RequestDuel(request);
+                    Session.RequestDuel(state.Style, request);
                 else
                     NativeHud.DuelMiss();
             }
@@ -297,10 +311,10 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Gamble.Ready(sender, turn, actor);
     }
 
-    internal static void RequestTarot(ulong sender, ulong caster, ulong target, double at)
+    internal static void RequestTarot(ulong sender, ulong target, double at)
     {
         if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
-            rat.OwnerClientId != sender || rat.NetworkObjectId != caster)
+            rat.OwnerClientId != sender)
             return;
         if (Jobs.UseTarot(rat, target, at) && CanUseRoles)
             Broadcast(GameManager.instance);
@@ -309,9 +323,9 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static void RequestPuppet(ulong sender, PuppetRequest request)
     {
         if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
-            rat.IsOwner || rat.OwnerClientId != sender || rat.NetworkObjectId != request.Actor ||
-            rat.IsHeldByChef || Jobs.Assigned(sender) != Job.Puppeteer || !request.Valid(rat.NetworkManager.ServerTime.Time))
+            rat.IsOwner || rat.OwnerClientId != sender || rat.IsHeldByChef || Jobs.Assigned(sender) != Job.Puppeteer)
             return;
+        request.Actor = rat.NetworkObjectId;
         uint epoch = Session.Epoch;
         if (Jobs.UsePuppet(rat, request) && CanUseRoles && Session.Epoch == epoch)
             Broadcast(GameManager.instance);
@@ -369,8 +383,15 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
                     GoalLockUntil = GoalLock.Until
                 });
         }
-        if (Session.Roles)
-            ChefSkills.Grant();
+        if (!Session.Roles)
+            return;
+        // 数值每局只发一次，排在全员的首份状态之后。客机两样都到了才进局。
+        if (_opened != Session.Epoch)
+        {
+            _opened = Session.Epoch;
+            RoleRuntime.Launch();
+        }
+        ChefSkills.Grant();
     }
 
     private void LateUpdate()
