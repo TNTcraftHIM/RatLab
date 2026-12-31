@@ -24,7 +24,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | **Two Rooms, Four Tables** | Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office. |
 | **Blood Moon** | Watch for changes in the candlelight when thunder rolls under the blood moon. |
 | **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. |
-| **Flooded Bistro** | Wade through shallow water or hop across crates between the bar and the dining room. |
+| **Flooded Bistro** | Wade through shallow water or hop across crates to the dining room. Don't run in the water, everyone hears the splash. Chefs should crouch. |
 | **Closing Time** | Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom. |
 
 **Random overhaul** · Open Kitchen and Gravity Hall have equal odds. Use Pick a map for the other layouts.
