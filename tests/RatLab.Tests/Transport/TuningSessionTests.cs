@@ -9,74 +9,12 @@ public partial class SessionTests
 {
     // 按设置名找到它在开局数值里的那个字节，依协议独立列出两个闭区间端点。
     [Theory]
-    [InlineData(nameof(Tuning.TricksterCd), 5, 120)]
-    [InlineData(nameof(Tuning.SixDecoyBoostSeconds), 1, 10)]
-    [InlineData(nameof(Tuning.Acceleration), 5, 100)]
-    [InlineData(nameof(Tuning.SixDecoyTenths), 5, 100)]
-    [InlineData(nameof(Tuning.FighterCd), 5, 120)]
-    [InlineData(nameof(Tuning.Stamina), 1, 15)]
-    [InlineData(nameof(Tuning.FighterTugs), 2, 30)]
-    [InlineData(nameof(Tuning.FighterStunTenths), 5, 20)]
-    [InlineData(nameof(Tuning.GlideCost), 5, 100)]
-    [InlineData(nameof(Tuning.GlideDescentTenths), 3, 30)]
-    [InlineData(nameof(Tuning.Scout), 2, 15)]
-    [InlineData(nameof(Tuning.ScoutRest), 0, 60)]
-    [InlineData(nameof(Tuning.ScoutRecharge), 1, 20)]
-    [InlineData(nameof(Tuning.Spirit), 4, 30)]
-    [InlineData(nameof(Tuning.SpiritRest), 0, 60)]
-    [InlineData(nameof(Tuning.SpiritRecharge), 1, 20)]
-    [InlineData(nameof(Tuning.ThunderCd), 10, 180)]
-    [InlineData(nameof(Tuning.SwapCd), 5, 120)]
-    [InlineData(nameof(Tuning.SwapCost), 0, 60)]
     [InlineData(nameof(Tuning.ChefCd), 5, 120)]
     [InlineData(nameof(Tuning.ChefMidCd), 5, 120)]
     [InlineData(nameof(Tuning.ChefLargeCd), 5, 120)]
-    [InlineData(nameof(Tuning.Scarecrow), 1, 20)]
-    [InlineData(nameof(Tuning.WarningTenths), 3, 30)]
-    [InlineData(nameof(Tuning.EchoTenths), 5, 100)]
     [InlineData(nameof(Tuning.BreathSeconds), 1, 15)]
     [InlineData(nameof(Tuning.BreathCd), 5, 120)]
     [InlineData(nameof(Tuning.CageCd), 5, 180)]
-    [InlineData(nameof(Tuning.RecallWindupTenths), 3, 30)]
-    [InlineData(nameof(Tuning.WallCost), 10, 60)]
-    [InlineData(nameof(Tuning.GlideSpeed), 0, 100)]
-    [InlineData(nameof(Tuning.GlideSprint), 0, 100)]
-    [InlineData(nameof(Tuning.PuppetCost), 1, 30)]
-    [InlineData(nameof(Tuning.PuppetDrainTenths), 1, 50)]
-    [InlineData(nameof(Tuning.PuppetCd), 5, 120)]
-    [InlineData(nameof(Tuning.HuntSeconds), 2, 20)]
-    [InlineData(nameof(Tuning.HuntSpeed), 5, 60)]
-    [InlineData(nameof(Tuning.HuntPressure), 0, 20)]
-    [InlineData(nameof(Tuning.CloakCd), 0, 90)]
-    [InlineData(nameof(Tuning.CloakEnterTenths), 4, 40)]
-    [InlineData(nameof(Tuning.CloakExitTenths), 6, 50)]
-    [InlineData(nameof(Tuning.CloakSlow), 0, 95)]
-    [InlineData(nameof(Tuning.CloakSpeed), 0, 100)]
-    [InlineData(nameof(Tuning.DuelSeconds), 5, 30)]
-    [InlineData(nameof(Tuning.DuelShots), 1, 6)]
-    [InlineData(nameof(Tuning.DuelStunTenths), 5, 100)]
-    [InlineData(nameof(Tuning.ExileSeconds), 25, 60)]
-    [InlineData(nameof(Tuning.ExileMissCost), 0, 33)]
-    [InlineData(nameof(Tuning.WispOpacity), 0, 60)]
-    [InlineData(nameof(Tuning.MoleSwapTenths), 10, 100)]
-    [InlineData(nameof(Tuning.MoleFood), 1, 50)]
-    [InlineData(nameof(Tuning.MoleBoost), 0, 80)]
-    [InlineData(nameof(Tuning.ListenScanTenths), 5, 40)]
-    [InlineData(nameof(Tuning.ListenFollow), 1, 15)]
-    [InlineData(nameof(Tuning.ListenCastTenths), 2, 20)]
-    [InlineData(nameof(Tuning.ListenRootTenths), 1, 30)]
-    [InlineData(nameof(Tuning.ListenExtraCd), 0, 30)]
-    [InlineData(nameof(Tuning.HuntIntervalTenths), 10, 50)]
-    [InlineData(nameof(Tuning.HuntMarkerTenths), 5, 30)]
-    [InlineData(nameof(Tuning.PatrolSpeedTenths), 5, 30)]
-    [InlineData(nameof(Tuning.PatrolChaseTenths), 10, 50)]
-    [InlineData(nameof(Tuning.GunRecallCd), 30, 180)]
-    [InlineData(nameof(Tuning.TarotCooldown), 10, 120)]
-    [InlineData(nameof(Tuning.GambleRange), 2, 12)]
-    [InlineData(nameof(Tuning.GambleSeconds), 2, 10)]
-    [InlineData(nameof(Tuning.GambleCooldown), 15, 120)]
-    [InlineData(nameof(Tuning.ExileRingTenths), 10, 40)]
-    [InlineData(nameof(Tuning.ExileStayTenths), 0, 10)]
     public void AMatchOpensOnlyWithEverySettingInItsRange(string field, int min, int max)
     {
         byte[] With(int value)
@@ -88,8 +26,7 @@ public partial class SessionTests
         Tuning Read(int value) => MemoryMarshal.Read<Tuning>(With(value).AsSpan(Head));
         for (int raw = 0; raw <= byte.MaxValue; raw++)
         {
-            bool allowed = raw >= min && raw <= max && (field != nameof(Tuning.FighterTugs) || raw % 2 == 0) &&
-                (field is not (nameof(Tuning.ExileRingTenths) or nameof(Tuning.FighterStunTenths)) || raw % 5 == 0);
+            bool allowed = raw >= min && raw <= max;
             Assert.Equal(allowed, SkillRanges.Valid(Read(raw)));
         }
         SetClient();
@@ -116,9 +53,7 @@ public partial class SessionTests
         int role, byte delay, float minimum, float low, float wait)
     {
         uint epoch = StartHostRound();
-        var tuning = role == (int)Job.Scout
-            ? Tuning.Defaults with { ScoutRest = delay }
-            : Tuning.Defaults with { SpiritRest = delay };
+        var tuning = Tuning.Defaults with { ChefCd = (byte)(30 + delay / 2) };
         Tuning.Current = tuning;
         var ready = Match with { Job = (Job)role, Energy = minimum, Cooldown = delay };
         Frame[] states =
@@ -173,7 +108,7 @@ public partial class SessionTests
             Duel = Arena with { Ammo = shots }
         };
         var invalid = live with { Duel = Arena with { Ammo = DuelState.MaxShots + 1 } };
-        var skills = Tuning.Defaults with { DuelShots = shots };
+        var skills = Tuning.Defaults with { ChefCd = (byte)(30 + shots * 5) };
         Tuning.Current = skills;
         Session.Send(7, invalid);
         Session.Send(0, invalid);
@@ -186,15 +121,16 @@ public partial class SessionTests
         Bus.Sent.Clear();
         LocalView.Received.Clear();
         ReconnectAsClient();
-        Tuning.Current.DuelShots = previous;
+        byte prior = (byte)(30 + previous * 5);
+        Tuning.Current.ChefCd = prior;
         Bus.Inject(0, Encode(epoch, skills));
         Bus.Inject(0, Encode(epoch, invalid));
         Assert.Equal(0u, Session.Epoch);
-        Assert.Equal(previous, Tuning.Current.DuelShots);
+        Assert.Equal(prior, Tuning.Current.ChefCd);
         Bus.Inject(0, wire);
         Bus.Inject(0, Encode(epoch, invalid));
         Assert.Equal(live, Assert.Single(LocalView.Received));
-        Assert.Equal(shots, Tuning.Current.DuelShots);
+        Assert.Equal(skills.ChefCd, Tuning.Current.ChefCd);
         Bus.Inject(0, Encode(epoch, default(Frame)));
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(Tuning.Defaults, Tuning.Current);

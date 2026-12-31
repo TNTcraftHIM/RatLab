@@ -45,34 +45,17 @@ public class ListenTests
     [Fact]
     public void ListenUsesOnlyTheTimingsPassedAtStart()
     {
-        var previous = Tuning.Current;
-        try
-        {
-            Tuning.Current = previous with
-            {
-                WarningTenths = 30,
-                ListenScanTenths = 40,
-                ListenFollow = 15,
-                ListenCastTenths = 20,
-                ListenRootTenths = 30,
-                EchoTenths = 100
-            };
-            var pulse = new Listen(new ListenTimings(.4f, 1.2f, 3f, .3f, .8f, 2f));
-            Assert.True(pulse.TryBegin(10));
-            Assert.Equal(10.4, pulse.Until, 5);
-            Assert.True(pulse.Advance(pulse.Until));
-            Assert.Equal(11.6, pulse.Until, 5);
-            Assert.Equal(14.6, pulse.FollowUntil, 5);
-            Assert.True(pulse.TryFollow(12, hit: true));
-            Assert.Equal(12.3, pulse.Until, 5);
-            Assert.True(pulse.Advance(pulse.Until));
-            Assert.Equal(13.1, pulse.RootUntil, 5);
-            Assert.Equal(14.3, pulse.Until, 5);
-        }
-        finally
-        {
-            Tuning.Current = previous;
-        }
+        var pulse = new Listen(new ListenTimings(.4f, 1.2f, 3f, .3f, .8f, 2f));
+        Assert.True(pulse.TryBegin(10));
+        Assert.Equal(10.4, pulse.Until, 5);
+        Assert.True(pulse.Advance(pulse.Until));
+        Assert.Equal(11.6, pulse.Until, 5);
+        Assert.Equal(14.6, pulse.FollowUntil, 5);
+        Assert.True(pulse.TryFollow(12, hit: true));
+        Assert.Equal(12.3, pulse.Until, 5);
+        Assert.True(pulse.Advance(pulse.Until));
+        Assert.Equal(13.1, pulse.RootUntil, 5);
+        Assert.Equal(14.3, pulse.Until, 5);
     }
 
     [Fact]

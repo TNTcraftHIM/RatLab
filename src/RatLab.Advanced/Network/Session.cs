@@ -426,7 +426,7 @@ internal static partial class Session
                     _firstState = frame;
                     Arrive();
                 }
-                else if (ValidRoles(frame, _network.LocalClientId, Tuning.Current) && AcceptFrame(epoch, frame.Phase, frame.Features))
+                else if (ValidRoles(frame, _network.LocalClientId) && AcceptFrame(epoch, frame.Phase, frame.Features))
                     LocalView.Receive(frame);
                 break;
             case Message.Numbers:
@@ -499,7 +499,7 @@ internal static partial class Session
     private static void Arrive()
     {
         if (_firstState is not Frame frame || _firstNumbers is not var (skills, roles) ||
-            !ValidRoles(frame, _network.LocalClientId, skills, roles))
+            !ValidRoles(frame, _network.LocalClientId, roles))
             return;
         Open(_arriving, Phase.Match, frame.Features);
         Tuning.Current = skills;
@@ -528,7 +528,7 @@ internal static partial class Session
         ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。剩余时间可以是无穷大，表示一直生效到自己收招。
-    private static bool ValidRoles(in Frame frame, ulong recipient, in Tuning tuning, IReadOnlyList<RoleValues> roles = null) =>
+    private static bool ValidRoles(in Frame frame, ulong recipient, IReadOnlyList<RoleValues> roles = null) =>
         frame.Phase == Phase.Match && ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features) &&
         (frame.Job is Job.None or Job.Chef or Job.Ghost || RoleKeys.Of(frame.Job) != 0) &&
         (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
@@ -538,7 +538,7 @@ internal static partial class Session
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
-        frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame, tuning, roles) &&
+        frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame, roles) &&
         (frame.Style == ChefStyle.None || RoleKeys.Of(frame.Style) != 0) &&
         (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame) && ValidExile(frame) &&
         frame.Cue is >= Cue.None and <= Cue.Listening &&
@@ -580,11 +580,11 @@ internal static partial class Session
             (frame.Actor != frame.Exile.Rat || frame.Job is not (Job.Ghost or Job.Mole));
     }
 
-    private static bool ValidStruggle(in Frame frame, in Tuning tuning, IReadOnlyList<RoleValues> roles) => frame.Job switch
+    private static bool ValidStruggle(in Frame frame, IReadOnlyList<RoleValues> roles) => frame.Job switch
     {
         Job.Chef or Job.Ghost => frame.Struggle == 0,
         Job.Fighter when frame.Wait == 0 && frame.EscapeLock == 0 =>
-            frame.Struggle >= 0 && frame.Struggle < (StruggleLimit != null ? StruggleLimit(roles) : tuning.FighterTugs),
+            frame.Struggle >= 0 && frame.Struggle < (StruggleLimit != null ? StruggleLimit(roles) : 8),
         _ => frame.Struggle is 0 or 1
     };
 
@@ -693,7 +693,7 @@ internal static partial class Session
     public static void Send(ulong to, Frame value)
     {
         if (!CanSend(to) ||
-            (value.Phase == Phase.Off ? !ValidOff(value) : _phase != Phase.Match || !ValidRoles(value, to, Tuning.Current)))
+            (value.Phase == Phase.Off ? !ValidOff(value) : _phase != Phase.Match || !ValidRoles(value, to)))
             return;
         if (value.Phase != Phase.Off)
             value.Features = _features;

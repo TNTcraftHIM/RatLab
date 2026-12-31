@@ -61,16 +61,17 @@ internal static class Shepherd
         chef && !chef.HeldObject && chef.HeldRat is RatController rat && rat && rat.IsSpawned &&
         !rat.IsStunnedOrDead() && !IsMole(Plugin.Seat(rat));
 
-    // 活鼠可直接换人。只有幽灵、身体暂缺或掉线时，不能把失去控制误判成死亡。
+    // 联机对局中掉线的旧内鬼不再出现在 ConnectedClients。练习房使用虚拟席位，不走断线放行。
+    private static bool Disconnected(ulong owner) =>
+        GameManager.instance is { IsHost: true } game && !game.InTestModeVar.Value &&
+        game.NetworkManager && !game.NetworkManager.ConnectedClients.ContainsKey(owner);
+
+    // 活鼠或已掉线的旧内鬼都可直接换人且不重置报点冷却；仅在仍在线却暂时没有身体或身为幽灵且未确认死亡时拒绝。
     private static bool CanChangeOwner()
     {
         if (_owner is not ulong owner)
             return true;
-        // In a real match a disconnected former Mole has no ControlledPlayer entry.
-        // Practice uses virtual seat ids, so only the real network path gets this exception.
-        var game = GameManager.instance;
-        if (game && game.IsHost && !game.InTestModeVar.Value && game.NetworkManager &&
-            !game.NetworkManager.ConnectedClients.ContainsKey(owner))
+        if (Disconnected(owner))
             return true;
         var current = Round.ControlledPlayer(owner);
         return (current is RatController rat && rat && rat != Projection.Body &&
@@ -91,9 +92,9 @@ internal static class Shepherd
 
     private static void StateChanged(RatController.RatState previous, RatController.RatState current)
     {
-        // 较早的订阅者可能已换人。旧身体的回调不能清掉新内鬼的报点冷却。
+        // 较早的订阅者可能已换人或掉线。旧身体的回调不能清掉新内鬼或断线换人后的报点冷却。
         if (!_body || !_body.IsSpawned || _body.NetworkObjectId != _bodyId || _body.RatStateVar.Value != current ||
-            _owner is not ulong owner || owner != Plugin.Seat(_body) || _body == Projection.Body)
+            _owner is not ulong owner || owner != Plugin.Seat(_body) || _body == Projection.Body || Disconnected(owner))
             return;
         if (current != RatController.RatState.Dead)
         {

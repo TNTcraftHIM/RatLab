@@ -180,7 +180,7 @@
 | 职业编号的对照 | [RoleKeys.cs](../src/RatLab.Advanced/Network/RoleKeys.cs) |
 | 个人状态、事件、治疗、脱夹和开笼的字段 | [Rules/Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) |
 | 纯任务状态 | [Network/Frame.cs](../src/RatLab.Advanced/Network/Frame.cs) |
-| 自带职业的开局参数 | [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) |
+| 厨师共享的开局参数 | [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) |
 | 决斗、放逐、翻牌、猜碗、报点和警觉 | [DuelState](../src/RatLab.Advanced/Rules/DuelState.cs)、[ExileState](../src/RatLab.Advanced/Rules/ExileState.cs)、[CardMessages](../src/RatLab.Advanced/Rules/CardMessages.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[ScoutSignal](../src/RatLab.Advanced/Network/ScoutSignal.cs) |
 | 开局抽取角色 | [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) |
 
@@ -231,7 +231,7 @@
 | --- | --- | --- | --- | --- |
 | 房主到客机 | 1 `State` | [职业编号](#职业编号)，后接 [Frame](#frame) | 职业局约每 0.4 秒给每人发本人那一份，状态变化时立即发。结束用的 `Off` 也是这一种 | 各字段的范围和组合。进局后 `Phase` 和 `Features` 不能变 |
 | 房主到客机 | 2 `Tasks` | [TaskFrame](#taskframe) | 纯任务局，节奏同上 | 阶段只能是 `Tasks`，其余同上 |
-| 房主到客机 | 3 `Numbers` | [自带职业的参数，后接登记职业的数值](#numbers) | 职业局每局一次，排在全员的首份 `State` 之后 | 只在进局前收。`Tuning` 每一项都要在范围内 |
+| 房主到客机 | 3 `Numbers` | [厨师共享参数，后接登记职业的数值](#numbers) | 职业局每局一次，排在全员的首份 `State` 之后 | 只在进局前收。`Tuning` 每一项都要在范围内 |
 | 房主到客机 | 4 `Effect` | [Cast](#cast) | 起手、命中、换位这类一次性事件 | 按事件种类核对时刻、坐标和朝向 |
 | 房主到客机 | 5 `Signal` | [职业通知](#职业通知和操作) | 登记职业发通知，给一个人或全员 | 只核对局次和发件人，内容交给职业代码 |
 | 房主到客机 | 6 `Say` | [职业通知](#职业通知和操作) | 登记职业要在一个人的屏幕上显示一句话 | 同上 |
@@ -333,14 +333,13 @@
 
 开局数值每局只发一次。[Plugin.Broadcast](../src/RatLab.Advanced/Plugin.cs) 在本局第一次给全员发完 `State` 之后发它。正文依次是两段。
 
-1. **自带职业的参数**，即整个 [Tuning](../src/RatLab.Advanced/Rules/Tuning.cs)，按声明顺序每项 1 字节。含义见[身份与技能参数](#身份与技能参数)。
-2. **登记职业的数值**，每个职业一段，一直读到包尾。每段依次是 `ulong` 职业编号、`int` 个数，再接这么多个 `int`。数值是除以显示倍率之前的整数，顺序同职业登记时的 `Numbers`。现在还没有登记的职业，这一段是空的。
+1. **厨师共享参数**，即整个 [Tuning](../src/RatLab.Advanced/Rules/Tuning.cs)（共 6 字节：`ChefCd`、`ChefMidCd`、`ChefLargeCd`、`BreathSeconds`、`BreathCd`、`CageCd`），按声明顺序每项 1 字节。含义见[身份与技能参数](#身份与技能参数)。
+2. **登记职业的数值**，每个职业一段，一直读到包尾。每段依次是 `ulong` 职业编号、`int` 个数，再接这么多个 `int`。数值是除以显示倍率之前的整数，顺序同职业登记时的 `Numbers`。
 
 - **走 `ReliableFragmentedSequenced`。** 职业装多了会超过单包上限 1296 字节，所以要分片。分片和别的消息走同一条可靠通道，先后不会乱。
-- **参数越界就不进局。** 客机用 `SkillRanges.Valid` 核对 `Tuning` 每一项，任一项越界或不合步进就丢弃整条。这台电脑本局收不到别的数值，也就一直不进局。
-- **首份 `State` 用同一局的参数核对。** 决斗弹数和挣脱次数的上限取自这份 `Tuning`，不取本机的旧值。
+- **参数越界就不进局。** 客机用 `SkillRanges.Valid` 核对 `Tuning` 每一项，任一项越界就丢弃整条。这台电脑本局收不到别的数值，也就一直不进局。
+- **首份 `State` 用同一局的参数核对。** 挣脱次数上限取自同批收到的登记职业数值，决斗弹数按 `DuelState.MaxShots` 固定上限核对，不取本机的旧值。
 - 进局后再收到 `Numbers` 不处理。
-- 自带职业全部搬到职业接口后，删掉第一段。
 
 ### 操作码和厨师选择
 
@@ -521,7 +520,7 @@
 | Until | `double` | 进行中为决斗截止时间，结算后为结果撤下时间，均按服务器时钟 |
 | ChefX, ChefY, ChefZ, ChefYaw | 四个 `float` | 厨师在餐厅的出发点和水平朝向 |
 | RatX, RatY, RatZ, RatYaw | 四个 `float` | 鼠在餐厅的出发点和水平朝向 |
-| Ammo | `byte` | 进行中为 1～`DuelShots`，结果为 0～`DuelShots`，上限取本局的 `Tuning` |
+| Ammo | `byte` | 进行中为 1～`DuelState.MaxShots`，结果为 0～`DuelState.MaxShots`，上限按固定滑条上限核对 |
 
 `None` 须全零。`Active` 时[房主](../src/RatLab.Advanced/Duel.cs)锁定双方身体和原地坐标，按 `DuelSeconds` 和 `DuelShots` 开始，默认 10 秒、3 发。[各端](../src/RatLab.Advanced/DuelView.cs)按帧搭建决斗场、在原地立起暂离牌，双方仍各自控制原来的身体。[决斗场](../src/RatLab.Advanced/DuelStageRoom.cs)中央有一张备餐长桌，鼠能从桌底穿过。两侧各有一个木桶和一组叠箱。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按每秒 3.0 米的水平目标速度移动。场地和速度由同版代码确定，不增加帧字段。留在餐厅的人继续游戏。决斗期间双方不能发动其他技能或被换走。房主下发的是绝对截止时间，迟到的帧不会重新计时。
 
@@ -673,11 +672,11 @@
 
 策反成功后，房主把内鬼的玩家编号随全员 Frame 下发，写在 `MoleOwnerPlusOne`。内鬼死亡时该编号保留。先复活则身份仍跟随该玩家，换人成功才改成新玩家编号。内鬼本人控制活鼠时收到 `Job.Mole` 及报点的 `Wait` 和 `Cooldown`。若帧内职业为内鬼，房主和客机都要求编号非零并且指向收件人。幽灵和旁观者的帧也可携带该编号。其他玩家可在结算时看到内鬼标识。该编号在对局中已同步，不能依靠界面隐藏来保密。
 
-**自带职业的参数不在状态里。** 它们叫 `Tuning`，随开局的 [`Numbers`](#numbers) 发一次。[Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 定下字段顺序和默认值，同一文件的 `SkillRanges` 定下范围和步进，和面板显示顺序无关。每项 1 字节，`Tenths` 后缀表示十分之一单位，例如 `WarningTenths = 5` 就是首声敲锅预警 0.5 秒。每项的玩法含义见[游戏手册](design.md#技能参数)，配置键见[核对生效值](maintenance.md#核对生效值)。
+**厨师共享参数不在状态里。** 它们叫 `Tuning`（共 6 字节：`ChefCd`、`ChefMidCd`、`ChefLargeCd`、`BreathSeconds`、`BreathCd`、`CageCd`），随开局的 [`Numbers`](#numbers) 发一次，随后紧接全部登记职业各自的 `RoleValues`。[Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 定下共享字段的顺序和默认值，同一文件的 `SkillRanges` 定下范围，和面板显示顺序无关，每项 1 字节。各项的玩法含义见[游戏手册](design.md#技能参数)，配置键见[核对生效值](maintenance.md#核对生效值)。
 
-已有预设传房主保存的值。房主恢复默认后，下局使用默认值。房主手填的值不合步进时，开局快照先向下取整，例如 `FighterTugs = 3` 变成 2。线上直接传 3，客机会丢弃整条 `Numbers`。
+已有预设传房主保存的值。房主恢复默认后，下局使用默认值。线上任一共享字节超出 `SkillRanges` 范围时，客机会丢弃整条 `Numbers`。
 
-`[Match] WatchTenths` 由房主单独锁定，不在 `Tuning` 里。默认 6，范围 2～20，换算成守望者的 0.6 秒和 0.2～2 秒。房主用 `Cue.Watched` 和 `CueUntil` 下发每只鼠的截止时间。
+守望者的报警前等待 `watch` 已随角色登记在 `[scarecrow]` 下并通过 `Numbers` 同步，房主用 `Cue.Watched` 和 `CueUntil` 下发每只鼠的截止时间。
 
 ### 追猎加成
 
@@ -878,8 +877,8 @@
 | 25 · WardenEnd | 全员 | 原厨师，`Start` 为机器厨师派出时刻。结束这次部署 |
 | 26 · WardenHold | 全员 | 被扣住的鼠身，`Start` 沿用同一次派出时刻 |
 | 27 · Away | 全员 | [猜碗](#赌徒猜碗)两人的身体各一条，`Start` 为最晚回来的服务器时刻，0 表示已经回来。`X、Y、Z、Yaw` 为原位与朝向 |
-| 28 · ExileRing | 亮起和带走发给全员，放空只发给放圈的厨师 | 放圈的厨师，`X、Y、Z` 为圆心。`Yaw` 为 0 表示亮起，`Start` 是熄灭时刻。`Yaw` 为 1 表示带走一只鼠，2 表示放空，`Start` 都是发生时刻。落下时圈里已有鼠就只发带走。圈的大小各端按本局的 `Tuning` 自己算 |
-| 29 · FighterStun | 被挣脱的厨师本人 | 厨师编号，`Start` 是松手时刻。眩晕时长不随包发，由两端按 `FighterStunTenths` 各自算 |
+| 28 · ExileRing | 亮起和带走发给全员，放空只发给放圈的厨师 | 放圈的厨师，`X、Y、Z` 为圆心。`Yaw` 为 0 表示亮起，`Start` 是熄灭时刻。`Yaw` 为 1 表示带走一只鼠，2 表示放空，`Start` 都是发生时刻。落下时圈里已有鼠就只发带走。圈的大小各端按本局的放逐者数值自己算 |
+| 29 · FighterStun | 被挣脱的厨师本人 | 厨师编号，`Start` 是松手时刻。眩晕时长不随包发，由两端按本局的格斗家数值各自算 |
 | 30 · ExileFine | 仅刚回场的鼠本人 | 鼠的身体，`Start` 为结算时刻，`Yaw` 为闯关失误实际扣掉的饱食度百分点，大于 0、不超过 100，`X、Y、Z` 全为 0 |
 
 [房主](../src/RatLab.Advanced/CageMove.cs)在读条结束时复核条件。仅当其余条件通过且没有合格笼位时，才向厨师本人发送 `NoCageSite`，不进冷却。[Session.Emit](../src/RatLab.Advanced/Network/Session.cs) 要求指定收件人。房主当厨师时在本机处理，客机当厨师时单发一包，不广播。两端都要求 `Start` 非负且有限，坐标与朝向全为零。

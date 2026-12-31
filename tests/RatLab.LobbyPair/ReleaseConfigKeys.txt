@@ -5,8 +5,6 @@ ratlab.advanced	Match	CageHunger
 ratlab.advanced	Match	Enabled
 ratlab.advanced	Match	ExpandedGoals
 ratlab.advanced	Match	FastPoison
-ratlab.advanced	Match	PoisonSeconds
-ratlab.advanced	Match	PoisonTraps
 ratlab.advanced	Match	FillRoles
 ratlab.advanced	Match	GoalHeist
 ratlab.advanced	Match	GoalLock

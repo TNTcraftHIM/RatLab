@@ -395,7 +395,7 @@ public partial class SessionTests
         Session.SendGamble(7, Preparing with { Until = rules.Until });
         Assert.True(rules.Ready(GambleSide.Chef, rules.Turn, opened));
         Assert.True(rules.Ready(GambleSide.Rat, rules.Turn, opened));
-        Assert.True(rules.Open(opened, Tuning.Current.GambleSeconds));
+        Assert.True(rules.Open(opened, 6));
         Session.SendGamble(7, Pending with { Until = rules.Until });
         Assert.True(rules.Lift(2, 46.5));
         Assert.Equal(GambleResult.Chasing, rules.FinishLift(dropped));

@@ -83,8 +83,8 @@ internal static partial class Scenarios
                 Registered("Scout").Words["scout.use"].Contains("nearest task"),
                 "English names track analysis, the decoy key and the scout's scan");
             var echo = Registered("Listen").Words;
-            float warning = Tuning.Defaults.WarningTenths / 10f;
-            float scan = Tuning.Defaults.ListenScanTenths / 10f;
+            float warning = Skill("listen.warning").DefaultValue / 10f;
+            float scan = Skill("listen.scan").DefaultValue / 10f;
             Require(echo["listen"] == "Echo" && echo["listen.card"].Contains("footsteps") && echo["listen.action"] == "Strike pot" &&
                 hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
                 hud.Format("listen.rat", scan).Contains("Stay still") && hud.Format("listen.exposed", 8).Contains("again now") &&

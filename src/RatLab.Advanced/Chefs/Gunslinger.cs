@@ -10,9 +10,9 @@ internal sealed class Gunslinger : RoleLogic
     internal static readonly TextTable Text = new(typeof(Gunslinger), "gunslinger");
     // 默认值和范围见 docs/design.md 的可调数值表。
     private static readonly RoleNumber Time = new("time", initial: 10, min: 5, max: 30),
-        Shots = new("shots", initial: 3, min: 1, max: DuelState.MaxShots),
-        Stun = new("stun", initial: 15, min: 5, max: 100, scale: 10);
-    internal static readonly RoleNumber RecallCooldown = new("recall-cooldown", initial: 90, min: 30, max: 180);
+        Shots = new("shots", initial: 3, min: 1, max: DuelState.MaxShots);
+    internal static readonly RoleNumber Stun = new("stun", initial: 15, min: 5, max: 100, scale: 10),
+        RecallCooldown = new("recall-cooldown", initial: 90, min: 30, max: 180);
     // 决斗里的一枪，附带 DuelRequest。
     internal const byte Shot = 1;
 

@@ -135,16 +135,8 @@ internal static partial class Jobs
         if (RotationDue(id))
             return false;
         var role = RoleRuntime.Of(job);
-        // 被登记职业接管按键后，拉扯由 RoleRuntime 统一处理。
-        if (rat.IsHeldByChef)
-            return (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
-        // 登记过的职业只认按键请求，原版嘲讽照旧出声，不算按键。
-        if (role != null || job == Job.None || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
-            return false;
-        return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
-        {
-            _ => false
-        });
+        // 被登记职业接管按键后，拉扯由 RoleRuntime 统一处理；其余职业与普通鼠被抱时走原版嘲讽挣扎。
+        return rat.IsHeldByChef && (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
     }
 
     public static bool Tick()

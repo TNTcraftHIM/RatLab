@@ -175,14 +175,6 @@ def drawn_roles():
     return {name: role for name, role in own_roles().items() if "Recruited = true" not in role[1]}
 
 
-# Two roles still keep their numbers in Tuning.cs. The keys are the ones their own classes use, so copy that
-# names a number reads the same before and after they move.
-UNPORTED = {
-    "puppeteer": {"cooldown": "PuppetCd", "cost": "PuppetCost", "drain": "PuppetDrainTenths"},
-    "medium": {"reserve": "Spirit", "rest": "SpiritRest", "refill": "SpiritRecharge"},
-}
-
-
 def own_numbers(name):
     """The sliders of a role in menu order, by config key, with their defaults in the unit players read."""
     return {key: initial for key, (initial, _, _) in own_ranges(name).items()}
@@ -190,9 +182,7 @@ def own_numbers(name):
 
 def own_ranges(name):
     """Default, minimum and maximum of each slider, by config key, in the unit players read."""
-    roles = own_roles()
-    return slider_ranges(name, roles[name][1]) if name in roles else {
-        key: tuning_range(field) for key, field in UNPORTED[name].items()}
+    return slider_ranges(name, own_roles()[name][1])
 
 
 def slider_ranges(name, code):
@@ -206,14 +196,6 @@ def slider_ranges(name, code):
                  for field, value in re.findall(r"\b(initial|min|max|scale):\s*(\d+|\w+\.\w+)", args)}
         ranges[key] = tuple(named[field] / named.get("scale", 1) for field in ("initial", "min", "max"))
     return ranges
-
-
-def tuning_range(field):
-    """The same three values of a slider that is still a field of Tuning."""
-    code = (ADVANCED / "Rules/Tuning.cs").read_text(encoding="utf-8")
-    initial = re.search(rf"^\s*{field} = (\d+)", code, re.M)[1]
-    limits = re.search(rf"\b{field} = new\((\d+), (\d+)", code).groups()
-    return tuple(int(value) / (10 if field.endswith("Tenths") else 1) for value in (initial, *limits))
 
 
 def source_constant(path):
