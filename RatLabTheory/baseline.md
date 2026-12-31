@@ -12,7 +12,7 @@
 
 ## 0.1 版研究底本
 
-底本为 Rat Lab `90cd5f7`，联机包 v25 r9（构建 `9432d05`），游戏 Build 27255890。r9 已有练习 B 的六鼠分身，随后加入固定镜面交错（`d9d2cd9`）。表内省略了 C# 路径前缀 `src/RatLab.Advanced/`。技能初值见 `Rules/Tuning.cs` 的 `Defaults`，报警等待另见 `Sentry.cs` 的 `DefaultWatchTenths`，实局取房主配置。同机记录按版本查 `docs/verification.md`。
+底本为 Rat Lab `90cd5f7`，联机包 v25 r9（构建 `9432d05`），游戏 Build 27255890。r9 已有练习 B 的六鼠分身，随后加入固定镜面交错（`d9d2cd9`）。表内省略了 C# 路径前缀 `src/RatLab.Advanced/`。技能初值见 `Rules/Tuning.cs` 的 `Defaults`，报警等待另见 `Sentry.cs` 的 `DefaultWatchTenths`，实局取房主配置。同机记录按版本查 `docs/history/verification-to-v53.md`。
 
 | 需要复核的机制 | 工程路径与关键符号 | 证据与局限 |
 | --- | --- | --- |
@@ -44,7 +44,7 @@
 
 这里的路径以 Rat Lab 仓库为根，单独拿到白皮书时可用上表理解算例。记录只锚定这一版。普通双 F、魔术师优先、侦察回充、守望折返与镜像交错来自这份版本快照。题设中的路线用时、守路先验和到洞报点均为教学设定。
 
-- 版本 0.1 的估分反例取自 docs/research/role-estimates/votes.csv。只重算旧方法的敏感性，没有重新打分。
-- 第 12 章的练习 B 取自 docs/verification.md 中的镜像交错验证，单人脚本测到了几何变化，未测真人识别。
+- 版本 0.1 的估分反例取自 docs/history/role-estimates/votes.csv。只重算旧方法的敏感性，没有重新打分。
+- 第 12 章的练习 B 取自 docs/history/verification-to-v53.md 中的镜像交错验证，单人脚本测到了几何变化，未测真人识别。
 - 第 21 章的四格取自 docs/research/cage-example.csv，10 对均为教学假设。正式配对表 docs/balance-trials.csv 仍为空表。
 - 资料索引解释其他学科的证据能否迁移。本作的具体房规、数字与源码以对应提交为准。新版本需核对变化再复用结论。

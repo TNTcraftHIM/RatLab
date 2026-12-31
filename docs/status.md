@@ -2,7 +2,7 @@
 
 **当前为 v56 开发源码，尚未打包。** Windows x64，Rat Game Build 27255890。现成的六插件候选包为 v55，未公开上架。单人练习单独启动。历史多人记录来自本机隔离进程，跨电脑 Steam、真人平衡和语音仍待核对。
 
-[开房指南](first-night.md) · [中文安装](install.txt) · [English setup](install.en.md) · [验证记录](verification.md#v56-源码核对) · [对局计划](playtest.md) · [历史记录](research/history-to-v43.md)
+[开房指南](first-night.md) · [中文安装](install.txt) · [English setup](install.en.md) · [验证记录](verification.md#v56-源码核对) · [对局计划](playtest.md) · [历史记录](history/status-to-v43.md)
 
 ## 本轮范围
 
@@ -15,9 +15,9 @@
 
 [v55 候选检查](verification.md#v55-发布候选检查)列出三份归档摘要。六插件大厅同机双端核对 153 对房规快照、26 页离屏预览和客机只读。14 至 16 号图已完成普通和节日主题的单人视野复测。该批次未包含新增的五张手选图。
 
-[v54 检查](verification.md#v54-开放厨房和即时反馈)包含开放厨房普通与节日主题各 62 项实机检查、恋人牌面 71 项实机检查，以及关押、音效、传送与决斗的离线模拟。[上版检查](verification.md#v53-最后一次翻牌与猜碗)覆盖首死翻牌和入碗松键。[v52 抽牌和关押](verification.md#v52-抽牌与关押)保留旧版证据。[v51 实测](verification.md#v51-塔罗与随机整厅)包含 304 项练习断言。活鼠抽到的天使需要另一名真实的死亡幽灵。首次死亡后的翻牌只救本人。
+[v54 检查](verification.md#v54-开放厨房和即时反馈)包含开放厨房普通与节日主题各 62 项实机检查、恋人牌面 71 项实机检查，以及关押、音效、传送与决斗的离线模拟。[上版检查](history/verification-to-v53.md#v53-最后一次翻牌与猜碗)覆盖首死翻牌和入碗松键。[v52 抽牌和关押](history/verification-to-v53.md#v52-抽牌与关押)保留旧版证据。[v51 实测](history/verification-to-v53.md#v51-塔罗与随机整厅)包含 304 项练习断言。活鼠抽到的天使需要另一名真实的死亡幽灵。首次死亡后的翻牌只救本人。
 
-[重排与交接](verification.md#v50-餐厅重排与交接)分开记录同机双端、练习和成品。[通灵师还魂](verification.md#v49-通灵师还魂)另有同机三端记录。[真碗与门洞](verification.md#v48-赌徒实物三碗)通过了同机换厨与双端换图。另见[披物和假碗](verification.md#v47-披物与假碗)。职业帧含局号 383 字节。[v46 双语大厅、翻牌与换人](verification.md#v46-鼠方翻牌与牧羊人换人)和 [v45 洗杯后廊](verification.md#v45-牌局与洗杯后廊)分版留档。开房前请比对同一批完整包摘要。
+[重排与交接](history/verification-to-v53.md#v50-餐厅重排与交接)分开记录同机双端、练习和成品。[通灵师还魂](history/verification-to-v53.md#v49-通灵师还魂)另有同机三端记录。[真碗与门洞](history/verification-to-v53.md#v48-赌徒实物三碗)通过了同机换厨与双端换图。另见[披物和假碗](history/verification-to-v53.md#v47-披物与假碗)。职业帧含局号 383 字节。[v46 双语大厅、翻牌与换人](history/verification-to-v53.md#v46-鼠方翻牌与牧羊人换人)和 [v45 洗杯后廊](history/verification-to-v53.md#v45-牌局与洗杯后廊)分版留档。开房前请比对同一批完整包摘要。
 
 ## 近期变化
 
@@ -64,19 +64,19 @@
 
 [联机协议](protocol.md)对应大厅 `ratlab.lobby.3`、进阶对局 `ratlab.advanced.v53` 和地图 `ratlab.rooms.7.0.0.56`。维护时对照[模块地图](architecture.md)、[维护手册](maintenance.md)与[变更记录](../CHANGELOG.md)。
 
-[v44 回头点灯与三门配货间](verification.md#v44-回头点灯与三门配货间)、[v43 四桌双端复测](verification.md#v43-四桌同机复测)和 [v42 同包五局](verification.md#v42-同包五局)分批记录。更早的配置、菜单与待验事项见[旧状态页](research/history-to-v43.md)。
+[v44 回头点灯与三门配货间](history/verification-to-v53.md#v44-回头点灯与三门配货间)、[v43 四桌双端复测](history/verification-to-v53.md#v43-四桌同机复测)和 [v42 同包五局](history/verification-to-v53.md#v42-同包五局)分批记录。更早的配置、菜单与待验事项见[旧状态页](history/status-to-v43.md)。
 
 ### v41 本机补测
-见[侦察员警觉与隔离练习房](research/history-to-v43.md#v41-本机补测)和[客机厨师搬笼记录](verification.md#v41-客机搬笼)。
+见[侦察员警觉与隔离练习房](history/status-to-v43.md#v41-本机补测)和[客机厨师搬笼记录](history/verification-to-v53.md#v41-客机搬笼)。
 
 ### v40 同机双端验证
-[双语大厅、三局警觉、地图任务、枪手决斗与加载中断](research/history-to-v43.md#v40-同机双端验证)按各自的插件组合记录。
+[双语大厅、三局警觉、地图任务、枪手决斗与加载中断](history/status-to-v43.md#v40-同机双端验证)按各自的插件组合记录。
 
 ### v40 同机三端验证
-[送笼和饥饿倍率](research/history-to-v43.md#v40-同机三端验证)记录了房主当厨师时连续送笼和换局复位。
+[送笼和饥饿倍率](history/status-to-v43.md#v40-同机三端验证)记录了房主当厨师时连续送笼和换局复位。
 
 ### v24 本机验证基线
-[加载中断、重连和地图回归](research/history-to-v43.md#v24-本机验证基线)保留当时的复现条件。
+[加载中断、重连和地图回归](history/status-to-v43.md#v24-本机验证基线)保留当时的复现条件。
 
 ## 分发与平衡
 
