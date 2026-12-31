@@ -306,4 +306,190 @@ public sealed class ProbeContractTests
 
         Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
     }
+
+    [Fact]
+    public void RoomsPairTabFloorPlansMatchNativeDrawContract()
+    {
+        var words = new Dictionary<string, (string Zh, string En)>(StringComparer.Ordinal);
+        foreach (string raw in File.ReadAllLines(Path.Combine(Root, "extensions/RatLab.Rooms/Text/rooms.tsv")))
+        {
+            string[] cols = raw.Split('\t');
+            if (cols.Length >= 3)
+                words[cols[0]] = (cols[1], cols[2]);
+        }
+
+        string[] removedTitleKeys =
+        {
+            "rooms.open-kitchen-layout",
+            "rooms.gravity-layout",
+            "rooms.storm-layout",
+            "rooms.mirror-layout",
+            "rooms.flooded-layout",
+            "rooms.closing-layout",
+            "rooms.unfinished-layout"
+        };
+        foreach (string key in removedTitleKeys.Concat(new[] { "rooms.south-alley" }))
+            Assert.True(words.ContainsKey(key), $"Missing key {key} in rooms.tsv");
+
+        var southAlley = words["rooms.south-alley"];
+        string[] nativeFiles =
+        {
+            "extensions/RatLab.Rooms/NativeOpenKitchen.cs",
+            "extensions/RatLab.Rooms/NativeGravityAnomaly.cs",
+            "extensions/RatLab.Rooms/NativeStormCycle.cs",
+            "extensions/RatLab.Rooms/NativeMirrorHall.cs",
+            "extensions/RatLab.Rooms/NativeFloodedBistro.cs",
+            "extensions/RatLab.Rooms/NativeClosingTime.cs",
+            "extensions/RatLab.Rooms/NativeUnfinishedDiner.cs"
+        };
+        foreach (string rel in nativeFiles)
+        {
+            string text = File.ReadAllText(Path.Combine(Root, rel));
+            foreach (string key in removedTitleKeys)
+                Assert.DoesNotContain($"\"{key}\"", text, StringComparison.Ordinal);
+        }
+        Assert.Contains("rooms.south-alley",
+            File.ReadAllText(Path.Combine(Root, "extensions/RatLab.Rooms/NativeOpenKitchen.cs")),
+            StringComparison.Ordinal);
+        string reorderDraw = File.ReadAllText(Path.Combine(Root, "extensions/RatLab.Rooms/NativeReorder.cs"));
+        Assert.Contains("WithGravityTables", reorderDraw, StringComparison.Ordinal);
+        Assert.Contains("table_high (1)", reorderDraw, StringComparison.Ordinal);
+
+        string ReadRel(string rel) => File.ReadAllText(Path.Combine(Root, rel));
+        var errors = new List<string>();
+
+        // 1. OpenKitchen probe, checker and synthetic test.
+        string okCs = ReadRel("tests/RatLab.RoomsPair/OpenKitchen.cs");
+        string okPs1 = ReadRel("tests/RatLab.RoomsPair/OpenKitchenEvidence.ps1");
+        string okTest = ReadRel("tests/RatLab.RoomsPair/Test-OpenKitchenEvidence.ps1");
+        var okTitle = words["rooms.open-kitchen-layout"];
+
+        if (Regex.IsMatch(okCs, @"labels\.Any\s*\([^)]*archLabel") ||
+            okCs.Contains("archLabel + \"/\" + alleyLabel", StringComparison.Ordinal))
+            errors.Add("OpenKitchen.cs still requires removed Open Kitchen map title on Tab floor plan.");
+        if (!okCs.Contains("omits the map title", StringComparison.Ordinal) ||
+            !okCs.Contains("OpenKitchenNorthArch", StringComparison.Ordinal) ||
+            !okCs.Contains("OpenKitchenEastArch", StringComparison.Ordinal) ||
+            !okCs.Contains("OpenKitchenNorthPier", StringComparison.Ordinal) ||
+            !okCs.Contains("PassageClear", StringComparison.Ordinal) ||
+            !okCs.Contains("MatchesQuadShape", StringComparison.Ordinal) ||
+            !okCs.Contains("alleyLabel", StringComparison.Ordinal) ||
+            !okCs.Contains("tabTitles=", StringComparison.Ordinal) ||
+            !okCs.Contains("roomLabel=", StringComparison.Ordinal) ||
+            okCs.Contains("new Vector2(2f, -15f)", StringComparison.Ordinal) ||
+            okCs.Contains("new Vector2(6f, -16.5f)", StringComparison.Ordinal) ||
+            !okCs.Contains("new Vector2(6f, -18.675f)", StringComparison.Ordinal))
+            errors.Add("OpenKitchen.cs must verify no map title, plan-style South Alley walls (SE cap without double-stroked stock sides), passages, and South Alley room clue.");
+
+        if (okPs1.Contains($"{okTitle.Zh}/{southAlley.Zh}", StringComparison.Ordinal) ||
+            okPs1.Contains($"{okTitle.En}/{southAlley.En}", StringComparison.Ordinal))
+            errors.Add("OpenKitchenEvidence.ps1 still accepts removed Open Kitchen map title in labels.");
+        if (okPs1.Contains("64 * [int]$active", StringComparison.Ordinal))
+            errors.Add("OpenKitchenEvidence.ps1 pins brittle exact Tab vertex total 64 instead of style-resilient > 0 + peer match.");
+        if (!okPs1.Contains("tabTitles", StringComparison.Ordinal) ||
+            !okPs1.Contains("tabOpenings", StringComparison.Ordinal) ||
+            !okPs1.Contains("roomLabel", StringComparison.Ordinal) ||
+            !okPs1.Contains($"'{southAlley.Zh}','{southAlley.En}'", StringComparison.Ordinal))
+            errors.Add("OpenKitchenEvidence.ps1 must enforce tabTitles=0, tabOpenings=4, and South Alley roomLabel.");
+
+        if (okTest.Contains($"$labels = if ($active) {{ '{okTitle.Zh}/{southAlley.Zh}' }}", StringComparison.Ordinal))
+            errors.Add("Test-OpenKitchenEvidence.ps1 still emits removed Open Kitchen map title as valid evidence.");
+        if (!okTest.Contains($"roomLabel={okTitle.Zh}", StringComparison.Ordinal) ||
+            !okTest.Contains($"roomLabel={okTitle.En}", StringComparison.Ordinal) ||
+            !okTest.Contains("tabTitles=1", StringComparison.Ordinal) ||
+            !okTest.Contains("tabOpenings=2", StringComparison.Ordinal))
+            errors.Add("Test-OpenKitchenEvidence.ps1 must negatively mutate leaked map titles (Zh/En) and missing Tab openings.");
+
+        // 2. GravityAnomaly probe, checker and synthetic test.
+        string gaCs = ReadRel("tests/RatLab.RoomsPair/GravityAnomaly.cs");
+        string gaPs1 = ReadRel("tests/RatLab.RoomsPair/GravityAnomalyEvidence.ps1");
+        string gaTest = ReadRel("tests/RatLab.RoomsPair/Test-GravityAnomalyEvidence.ps1");
+        var gaTitle = words["rooms.gravity-layout"];
+
+        if (Regex.IsMatch(gaCs, @"labels\.Any\s*\([^)]*\btext\s*==\s*label\b") ||
+            gaCs.Contains("carries the localized room label", StringComparison.Ordinal))
+            errors.Add("GravityAnomaly.cs still requires removed Gravity Hall map title on Tab floor plan.");
+        if (!gaCs.Contains("omits the map title", StringComparison.Ordinal) ||
+            !gaCs.Contains("tabLabels=", StringComparison.Ordinal) ||
+            !gaCs.Contains("tabTitles=", StringComparison.Ordinal) ||
+            !gaCs.Contains("MatchesQuadShape", StringComparison.Ordinal) ||
+            !gaCs.Contains("MatchesCircleShape", StringComparison.Ordinal) ||
+            !gaCs.Contains("MatchesOrientedQuadShape", StringComparison.Ordinal) ||
+            !gaCs.Contains("HasRelocatedGravityTablesTabInk", StringComparison.Ordinal))
+            errors.Add("GravityAnomaly.cs must assert zero Tab titles/labels while verifying style-resilient shapes for covers, ramp, floats, and 5 relocated tables.");
+        if (gaCs.Contains("TopBounds(tableHigh1)", StringComparison.Ordinal) ||
+            !gaCs.Contains("ProjectedTableCorners(tableHigh1)", StringComparison.Ordinal))
+            errors.Add("GravityAnomaly.cs must project angled table_high (1) via mesh 4-corner projection, not world-axis TopBounds.");
+
+        if (gaPs1.Contains($"'{gaTitle.Zh}','{gaTitle.En}'", StringComparison.Ordinal))
+            errors.Add("GravityAnomalyEvidence.ps1 still accepts removed Gravity Hall map title.");
+        if (Regex.IsMatch(gaPs1, @"\b(?:180|452)\s*\*\s*\[int\]\$active"))
+            errors.Add("GravityAnomalyEvidence.ps1 pins a brittle exact Tab vertex total instead of style-resilient > 0 + peer match.");
+        if (!gaPs1.Contains("tabLabels", StringComparison.Ordinal) ||
+            !gaPs1.Contains("tabTitles", StringComparison.Ordinal))
+            errors.Add("GravityAnomalyEvidence.ps1 must enforce tabLabels=0 and tabTitles=0.");
+
+        if (gaTest.Contains($"$label = if ($active) {{ '{gaTitle.Zh}' }}", StringComparison.Ordinal))
+            errors.Add("Test-GravityAnomalyEvidence.ps1 still emits removed Gravity Hall map title as valid evidence.");
+        if (!gaTest.Contains($"label={gaTitle.Zh}", StringComparison.Ordinal) ||
+            !gaTest.Contains($"label={gaTitle.En}", StringComparison.Ordinal) ||
+            !gaTest.Contains("tabTitles=1", StringComparison.Ordinal) ||
+            !gaTest.Contains("tabLabels=1", StringComparison.Ordinal))
+            errors.Add("Test-GravityAnomalyEvidence.ps1 must negatively mutate leaked Gravity Hall titles and stray Tab labels.");
+
+        // 3. ManualMaps probe (Rooms 18, 20, 21, 22), ReorderEvidence checker and Test-ReorderEvidence synthetic test.
+        string mmCs = ReadRel("tests/RatLab.RoomsPair/ManualMaps.cs");
+        string rePs1 = ReadRel("tests/RatLab.RoomsPair/ReorderEvidence.ps1");
+        string reTest = ReadRel("tests/RatLab.RoomsPair/Test-ReorderEvidence.ps1");
+
+        if (mmCs.Contains("t.text == map.Label", StringComparison.Ordinal) ||
+            mmCs.Contains("manual index and labelled Tab overlay", StringComparison.Ordinal))
+            errors.Add("ManualMaps.cs still looks up removed map titles on Tab floor plan.");
+        if (!mmCs.Contains("omits the map title", StringComparison.Ordinal) ||
+            !mmCs.Contains("titles=", StringComparison.Ordinal) ||
+            !mmCs.Contains("room=", StringComparison.Ordinal) ||
+            !mmCs.Contains("TabGeometry", StringComparison.Ordinal) ||
+            !mmCs.Contains("CheckManualTab", StringComparison.Ordinal) ||
+            !mmCs.Contains("HasRelocatedGravityTablesTabInk", StringComparison.Ordinal) ||
+            !mmCs.Contains("NativeClosingTime", StringComparison.Ordinal))
+            errors.Add("ManualMaps.cs must verify no map title and style-resilient per-map Tab geometry/clues (including 5 relocated tables & South Alley on Closing Time).");
+        if (mmCs.Contains("TopBounds(tableHigh1)", StringComparison.Ordinal) ||
+            !mmCs.Contains("ProjectedTableCorners(tableHigh1)", StringComparison.Ordinal))
+            errors.Add("ManualMaps.cs must project angled table_high (1) via mesh 4-corner projection on Closing Time, not world-axis TopBounds.");
+        if (mmCs.Contains("Stepping stones", StringComparison.Ordinal) ||
+            !mmCs.Contains(words["rooms.flooded-layout"].Zh, StringComparison.Ordinal) ||
+            !mmCs.Contains(words["rooms.flooded-layout"].En, StringComparison.Ordinal) ||
+            !mmCs.Contains("layers.Length == 0 && tab == 0", StringComparison.Ordinal) ||
+            !mmCs.Contains("GetTriangles(s)", StringComparison.Ordinal) ||
+            !mmCs.Contains("GetPropertyBlock(block, s)", StringComparison.Ordinal))
+            errors.Add("ManualMaps.cs must inspect multi-submesh Tab ink, check Sinking Bistro shorelines (no retired stepping stones), and require zero Tab layers on Blood Moon.");
+
+        if (rePs1.Contains("manual index and labelled Tab overlay", StringComparison.Ordinal) ||
+            rePs1.Contains($"'{words["rooms.storm-layout"].Zh}','{words["rooms.mirror-layout"].Zh}'", StringComparison.Ordinal))
+            errors.Add("ReorderEvidence.ps1 still requires removed map titles on ManualMaps.");
+        if (rePs1.Contains("$expectedTabs", StringComparison.Ordinal))
+            errors.Add("ReorderEvidence.ps1 pins brittle exact Tab vertex totals instead of style-resilient > 0 / == 0 + peer match.");
+        if (!rePs1.Contains("manual Tab floor plan omits the map title", StringComparison.Ordinal) ||
+            !rePs1.Contains("$tab -eq 0", StringComparison.Ordinal) ||
+            !rePs1.Contains($"'{southAlley.Zh}','{southAlley.En.Replace(' ', '_')}'", StringComparison.Ordinal))
+            errors.Add("ReorderEvidence.ps1 must verify zero titles, stock Blood Moon Tab (tab=0), non-zero Tab on Rooms 20/21/22, and South Alley clue only on Room 22.");
+
+        if (reTest.Contains("OK manual index and labelled Tab overlay", StringComparison.Ordinal) ||
+            reTest.Contains($"18 {{ '{words["rooms.storm-layout"].Zh}'", StringComparison.Ordinal))
+            errors.Add("Test-ReorderEvidence.ps1 still emits removed manual map titles as valid evidence.");
+        foreach (string key in new[] { "rooms.storm-layout", "rooms.mirror-layout", "rooms.flooded-layout", "rooms.closing-layout" })
+        {
+            var title = words[key];
+            if (!reTest.Contains($"room={title.Zh}", StringComparison.Ordinal) ||
+                !reTest.Contains($"room={title.En.Replace(' ', '_')}", StringComparison.Ordinal))
+                errors.Add($"Test-ReorderEvidence.ps1 must negatively mutate leaked {key} title ({title.Zh} / {title.En}).");
+        }
+        if (!reTest.Contains("titles=1", StringComparison.Ordinal) ||
+            !reTest.Contains("South_Alley", StringComparison.Ordinal) ||
+            !reTest.Contains("pieces=62 tab=0", StringComparison.Ordinal) ||
+            !reTest.Contains("pieces=62 tab=12", StringComparison.Ordinal))
+            errors.Add("Test-ReorderEvidence.ps1 must test titles=1 rejection, Blood Moon tab=0 enforcement (rejecting tab=12), and English South_Alley acceptance on Room 22.");
+
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+    }
 }

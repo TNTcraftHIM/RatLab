@@ -256,22 +256,31 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     $slot = [array]::IndexOf(@(18,20,21,22), $Number)
     $tab = [int]$World.tab
     $pieces = [int]$World.pieces
+    $titles = [int]$World.titles
     $null = Read-ComboLine $Side $round 'OK only the 15 multiplayer layouts are available'
     $null = Read-ComboLine $Side $round 'OK host selection matches the requested restaurant'
     foreach ($module in 'StormCycle','MirrorHall','FloodedBistro','ClosingTime') {
         $null = Read-ComboLine $Side $round "OK Native$module root follows the selected map"
     }
+    $null = Read-ComboLine $Side $round 'OK manual Tab floor plan omits the map title'
     $null = Read-ComboLine $Side $round 'OK manual scenery and Tab clear on the original restaurant'
+    if ($titles -ne 0) {
+        throw "Stray map title on Tab floor plan for room $Number on $Side."
+    }
     if (!$Number) {
-        if ($World.manual -cne '-1' -or $pieces -ne 0 -or $tab -ne 0) {
+        if ($World.manual -cne '-1' -or $World.room -cne '-' -or $pieces -ne 0 -or $tab -ne 0) {
             throw 'Manual map remained on the original restaurant.'
         }
         return
     }
     $null = Read-ComboLine $Side $round 'OK manual map uses only local scenery'
-    $null = Read-ComboLine $Side $round 'OK manual index and Tab overlay'
+    $null = Read-ComboLine $Side $round 'OK manual index, Tab geometry and room clues match the selected map'
+    $roomOk = if ($Number -eq 22) { $World.room -cin '南巷','South_Alley' } else { $World.room -ceq '-' }
+    # Blood Moon (Room 18) keeps the stock Tab map with zero overlay layers (tab=0);
+    # Rooms 20/21/22 draw non-zero Tab geometry (style-resilient across outlines/fills).
+    $tabOk = if ($Number -eq 18) { $tab -eq 0 } else { $tab -gt 0 }
     $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,2,3)[$slot] }
-    if ([int]$World.manual -ne ($slot + 10) -or ($tab -eq 0) -ne ($Number -eq 18) -or $tab % 4 -or $wrongCount) {
+    if ([int]$World.manual -ne ($slot + 10) -or !$roomOk -or !$tabOk -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
@@ -340,7 +349,7 @@ function Assert-ReorderRound {
         if ($eastLoop) { $extra += ' spawn=\S+ shelf=\S+ food=\S+ basin=\S+ stool=\S+ water=\S+ book=\S+ tapIds=\d+,\d+ tab=\d+' }
         if ($openKitchen) { $extra += ' switch=\S+ basin=\S+ water=\S+ gifts=\d+/\d+ tab=\d+' }
         if ($gravityAnomaly) { $extra += ' table6=\S+ high1=\S+ candle=\S+ gift=\S+ giftOn=(True|False) float1=\S+ float2=\S+ tab=\d+' }
-        if ($newMap) { $extra += ' manual=-?\d+ pieces=\d+ tab=\d+' }
+        if ($newMap) { $extra += ' manual=-?\d+ titles=\d+ room=\S+ pieces=\d+ tab=\d+' }
         if ($dispatch) {
             $extra += ' racks=\S+ supply=\S+ boxes=\S+ notice=\S+ tab=\d+'
             if ($tasks) { $extra += ' phone=\S+' }
