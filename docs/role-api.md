@@ -190,6 +190,8 @@ public abstract class RoleView                      // 本人电脑上的手感�
     protected virtual string Blocked() => null;         // 自己的限制，返回原因的词表键
     protected virtual string Hint() => null;            // 换掉默认的按键说明，返回词表键
     protected virtual string Status() => null;          // 换掉右侧默认的倒计时，直接写文字
+    protected virtual float? Fill() => null;            // 技能条填多满，0 到 1，超出按最近的一头算。null 就按默认画
+    protected virtual bool Glow() => Active;            // 技能条要不要亮成金色
 }
 
 public readonly struct RoleUse                      // 一次按键
@@ -343,13 +345,15 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 | 部件 | 谁画 | 作者能给什么 |
 | --- | --- | --- |
-| 技能条 | 地基 | 图标和名字。绿色能用，金色正在生效并倒数，灰色不能用并写出原因 |
+| 技能条 | 地基 | 图标和名字。绿色能用，金色正在生效并倒数，灰色不能用并写出原因。条不表示时间时用 `Fill` 写填多满，用 `Glow` 写何时变金色 |
 | 开局教学 | 地基 | `.use` 和可选的 `.tip` 两行 |
 | 自己的结果提示 | 地基，左下 | `Say(词表键)`，按收到的人的语言显示 |
 | 技能条上的文字 | 地基 | `Blocked` 写不能用的原因，`Hint` 换按键说明，`Status` 写右侧的短数字 |
 | 场景里的效果 | 作者自己做 | 粒子、模型和声音随意 |
 
-位置和颜色照[对局里的提醒](standards.md#界面)。被动职业也有技能条，常亮，不写按键。
+位置和颜色照[对局里的提醒](standards.md#界面)。
+
+被动职业也有技能条，不写按键，挡住它的情形照样让条变灰。它写了 `Status` 就一直用自己的文字，被抱住和不能行动时也留着，没写才由地基写原因。
 
 现有画面里还有几处重复要一起收掉。7 种常用颜色一共写了 18 遍，改用一张 `Palette` 表。技能条里按职业写的分支全部拿掉，每个职业在自己的 `View` 里说要显示什么，位置和颜色仍由地基定。
 

@@ -520,7 +520,7 @@ public sealed class RoleOrderTests : IDisposable
         using var table = new RoleTable(info, chefCooldown: 26);
         table.Begin();
         Assert.Equal(26, table.Clock.Cooldown);
-        Assert.Equal("26 s", table.Mine.Sheet.Fill("{cooldown} s", ""));
+        Assert.Equal("26 s", table.Mine.Sheet.Fill("{cooldown} s", input => input));
     }
 
     // 257 字节，比上限多一个。
@@ -563,6 +563,44 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Equal(0, table.Mine.Boost);
         Assert.Null(table.Mine.Status);
         Assert.Null(_views[0].Player);
+    }
+
+    [Fact]
+    public void TheBarFollowsTheSkillUnlessTheViewDrawsItsOwn()
+    {
+        var plain = Seat();
+        plain.Begin();
+        Assert.Null(plain.Mine.Glow);
+        plain.Press();
+        plain.Frame();
+        plain.Mine.Tick();
+        Assert.Equal((null, true), (plain.Mine.Fill, plain.Mine.Glow));
+        plain.Now += 6;
+        plain.Mine.Tick();
+        Assert.False(plain.Mine.Glow);
+
+        var passive = Seat(info =>
+        {
+            info.Passive = true;
+            info.Cooldown = info.Duration = null;
+        }, view: view => (view.Filled, view.Glowing) = (() => .4f, () => true));
+        passive.Begin();
+        passive.Mine.Tick();
+        Assert.Equal((.4f, true), (passive.Mine.Fill, passive.Mine.Glow));
+        passive.Mine.Observe(null, 0, 0);
+        Assert.Equal((null, null), (passive.Mine.Fill, passive.Mine.Glow));
+    }
+
+    [Fact]
+    public void ABrokenBarTurnsOffOnlyThatView()
+    {
+        var table = Seat(view: view => view.Filled = () => throw new InvalidOperationException("no stamina"));
+        table.Begin();
+        table.Mine.Tick();
+        Assert.Contains("no stamina", Assert.Single(table.Errors).InnerException.Message);
+        Assert.Null(table.Mine.Fill);
+        Assert.NotNull(table.Mine.Sheet);
+        Assert.False(table.Run.Ended);
     }
 
     [Fact]
@@ -615,7 +653,8 @@ public sealed class RoleOrderTests : IDisposable
     public void WordsUseNumbersByNameAndUnknownNamesStayVisible()
     {
         var table = Seat();
-        Assert.Equal("G 45 6 2 {blok} {0}", table.Sheet.Fill("{key} {cooldown} {duration} {block} {blok} {0}", "G"));
+        Assert.Equal("[Taunt] [Jump] 45 6 2 {blok} {0}", table.Sheet.Fill(
+            "{key} {Jump} {cooldown} {duration} {block} {blok} {0}", input => $"[{input}]"));
         Assert.Throws<ArgumentException>(() => table.Sheet.Of(new RoleNumber("block", 2, 1, 5)));
         table.Begin();
         table.Run.Receive(0, Array.Empty<byte>());

@@ -37,14 +37,23 @@ internal sealed class RoleSheet
         return _values[index] / (float)number.Scale;
     }
 
-    // {cooldown} 这样的名字换成本局数值，{key} 换成当前按键。没登记过的名字原样留着，一眼能看出写错了。
-    internal string Fill(string text, string key)
+    // 技能键在游戏里的动作名。
+    internal static string InputOf(Role role) => role.Side == RoleSide.Chef ? "Sprint" : "Taunt";
+
+    // {cooldown} 这样的名字换成本局数值，{key} 换成技能键，{Jump} 换成那个动作的键。binding 按动作名给出当前按键。
+    // 没登记过的名字原样留着，一眼能看出写错了。
+    internal string Fill(string text, Func<string, string> binding)
     {
-        text = text.Replace("{key}", key);
+        text = Bind(text, "{key}", InputOf(Role), binding);
+        foreach (string input in RoleCheck.Inputs)
+            text = Bind(text, "{" + input + "}", input, binding);
         foreach (var number in Role.Numbers)
             text = text.Replace("{" + number.Key + "}", Of(number).ToString("0.##", CultureInfo.InvariantCulture));
         return UsesShared(Role) ? text.Replace(Shared, Cooldown.ToString(CultureInfo.InvariantCulture)) : text;
     }
+
+    private static string Bind(string text, string name, string input, Func<string, string> binding) =>
+        text.Contains(name) ? text.Replace(name, binding(input)) : text;
 
     internal RoleValues Pack() => new(Role.Key, _values);
 
