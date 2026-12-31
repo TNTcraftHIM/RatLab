@@ -256,6 +256,9 @@ namespace RatLab.Advanced
                 Gamble.Ready(Plugin.Seat(player), turn, actor);
         }
 
+        public static void RequestPaper(ulong actor) =>
+            PaperTask.Receive(GameManager.instance.NetworkManagerReal.LocalClientId, actor);
+
         public static void RequestExile(ExileReport report) => throw new System.InvalidOperationException("Solo room has no opposing player.");
     }
 }

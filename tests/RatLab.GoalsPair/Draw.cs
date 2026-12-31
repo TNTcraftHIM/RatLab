@@ -65,6 +65,7 @@ public sealed partial class TrioProbe
             config.SaveOnConfigSet = false;
             Set("GoalPriority", PriorityOpening);
             Set("GoalRelight", RelightScenario);
+            Set("GoalPaper", false);
             Set("GoalOvens", !RelightScenario);
             Set("GoalToilets", !RelightScenario);
         }

@@ -82,14 +82,14 @@ internal static partial class Scenarios
     private static ConfigEntry<int> HostTimer(string key) =>
         (ConfigEntry<int>)_advanced.Config.Items[("Match", key)];
 
-    // The Tasks tab is one sheet: the extra pool and its five choices, the shuffled sites and their three groups,
+    // The Tasks tab is one sheet: the extra pool and its six choices, the shuffled sites and their three groups,
     // then the three extras.
     private static void CheckTaskOrder()
     {
         var text = new TextTable(_advanced.GetType(), "settings");
         var toggles = new[]
         {
-            "host.expanded-goals", "pool.ovens", "pool.toilets", "pool.heist", "pool.relight", "pool.priority",
+            "host.expanded-goals", "pool.ovens", "pool.toilets", "pool.heist", "pool.paper", "pool.relight", "pool.priority",
             "host.goals", "map.walls", "map.equipment", "map.safe", "host.ritual", "host.random-phone", "host.lock"
         }.Select(key => text[key]).ToArray();
         Require(UiProbe.PageRows.Where(UiProbe.Toggles.ContainsKey).SequenceEqual(toggles),

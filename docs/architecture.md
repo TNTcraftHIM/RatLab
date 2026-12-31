@@ -384,7 +384,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **单人练习的戒指。** 在 `RATLAB_PRACTICE` 构建中，只有[叼戒指回窝](../extensions/Practice/README.md#叼戒指回窝)会换到两个新点。[TrainingRules.RingSite](../extensions/Practice/TrainingRules.cs)同时为戒指盒和任务地点指定吧台 10 号或厨房 7 号。普通巡览与联机仍查 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的原表。拿过的戒指不再跟盒子移动，因此[进出课程、重练和换点](../extensions/Practice/Room.cs)都重新加载餐厅。[RingRun](../extensions/Practice/RingRun.cs)通过 [PracticeGoals](../extensions/Practice/PracticeGoals.cs) 只放入原版 `StealRing` 一张任务卡，保留初始星数和原版管道抽签。[练习隔离](../extensions/Practice/Isolation.cs)在本课就绪且任务未完成时放行原版 `CheckWinConditions`，由游戏扣星、计分和划掉任务卡。
 
-[ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 在各端登记双炉（1001）、双厕（1002）、[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)（1007）与回头点灯（1008）。四项默认勾选。房主在原版抽签后保留录像带、安眠药和保险箱槽位，再用可用候选替换其余任务，不增加星数或备用位。原版每次揭晓前两项未完成任务，只有已揭晓且未锁定的任务参与结算。
+[ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 在各端登记双炉（1001）、双厕（1002）、[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)（1007）、回头点灯（1008）与[抽纸](../src/RatLab.Advanced/PaperTask.cs)（1009）。五项默认勾选。房主在原版抽签后保留录像带、安眠药和保险箱槽位，再用可用候选替换其余任务，不增加星数或备用位。原版每次揭晓前两项未完成任务，只有已揭晓且未锁定的任务参与结算。
 
 房主打开[扩展任务优先](design.md#扩展任务池)后仍先正常抽签。仅当前两项没有扩展任务且有可替换的主线位置时，才从本局可用的候选中随机选一项放入开局。若它已在后面抽中，原位置恢复对应的原版任务，避免重复。首两项都受保护时，后续抽签结果照常保留。
 
@@ -444,7 +444,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在原版 `CheckWinConditions` 前后比较餐厅星数。房主在整批结算后按[时钟规则](../src/RatLab.Advanced/Rules/GoalLockRules.cs)决定是否开始一次暂停，完成最后一项时不再计时。`GoalLockUntil` 是服务器截止时间，0 表示未锁定。开关来自[任务异化设置](../src/RatLab.Advanced/Settings/HostOptions.cs)，7 鼠基准时长固定 30 秒并按开局鼠数换算，独立于技能参数。各端按局次和截止时间去重起始通知，倒计时显示在左上角，紧随可见的原版短清单。打开任务书或没有短清单时独立靠左。只有瞄准被暂停的任务交互时，才在对应交互行显示剩余秒数。
 
-锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。四种扩展任务同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
+锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。五种扩展任务同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
 
 ### 厨师主技能的归属
 

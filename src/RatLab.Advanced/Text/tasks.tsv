@@ -64,6 +64,11 @@ sinks.kitchen	去厨房开水龙头 · {0}/{1} 秒	Open the kitchen faucet · {0
 sinks.running	两边都在放水 · {0}/{1} 秒	Both faucets running · {0}/{1}s
 sinks.ready	两边放水已满 {1} 秒	Both faucets ran together for {1}s
 sinks.complete	{0}让厨房和洗手间同时放够了水！	{0} kept both faucets running!
+paper.plan	去洗手间抽纸 {0}/{1}，几只鼠可以一起抽	Pull paper towels in the restroom {0}/{1}. Several rats can help.
+paper.short	去洗手间抽纸 {0}/{1}	Pull paper towels in the restroom {0}/{1}
+paper.pull	抽纸 {0}/{1}	Pull paper {0}/{1}
+paper.ready	洗手间的纸抽够了 {0}/{1}	Enough paper towels pulled {0}/{1}
+paper.complete	{0}抽走了最后一张纸！	{0} pulled the last paper towel!
 layout.nest	鼠窝	Rat nest
 layout.pill	安眠药起点 · {0}	Pill starts in {0}
 layout.tape	录像带起点 · {0}	Tape starts in {0}

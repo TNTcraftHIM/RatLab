@@ -961,6 +961,7 @@ public abstract class Interactable : Behaviour
     public PlayerController CompletedBy { get; set; }
     private float interactionTimer;
     public IGameGoalObject GoalParent;
+    protected Collider[] allColliders => new[] { new Collider { bounds = new Bounds(transform.position, new Vector3(.2f, .7f, .6f)) } };
     public T GetComponentInParent<T>() where T : class => this as T ?? GoalParent as T ?? (this as RatReviveInteractable)?.Target as T;
     public int Starts;
     public int Taps;

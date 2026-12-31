@@ -105,7 +105,7 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 1. 新建任务自己的文件，照 [Relight.cs](../src/RatLab.Advanced/Relight.cs)，写清能不能开、进度、最近的目标和收尾。
 2. [ServiceTask.cs](../src/RatLab.Advanced/ServiceTask.cs)
-   - `GoalPool` 加一位并进 `All`，任务编号接着 1008 往后，`Cards` 按编号顺序加。→ 内容检查查 `All`
+   - `GoalPool` 加一位并进 `All`，任务编号接着 1009 往后，`Cards` 按编号顺序加。→ 内容检查查 `All`
    - `Offer` 加一行。→ 内容检查
    - `IsCustom`、`Status`、`FindNearest`。→ 内容检查。漏了 `IsCustom`，这项任务永远抽不到。
    - 用 `TryPrepare` 准备物件的，`GetAllGoals`、`DrawCore`、`Receive`、`Reset` 四处都要收回。→ 内容检查

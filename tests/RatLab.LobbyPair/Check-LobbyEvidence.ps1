@@ -88,7 +88,7 @@ $writes = @(Get-RoleWriteKey 'cloak' 'Enabled' 'Chef' 'Cloak') * 2
 $writes += @(Get-RoleWriteKey 'fighter' 'escape' 'Skills' 'FighterTugs') * 2
 $switches = 'CageCheck','CageHunger','PoisonTraps','PoisonAlarm','FastPoison','MoveEmptyCage',
     'Wisp','Tarot','Gambler',
-    'ExpandedGoals','GoalPriority','GoalOvens','GoalToilets','GoalHeist','GoalRelight','ShuffleGoals','RandomPhone'
+    'ExpandedGoals','GoalPriority','GoalOvens','GoalToilets','GoalHeist','GoalPaper','GoalRelight','ShuffleGoals','RandomPhone'
 foreach ($key in $switches) {
     $stages += "$key-changed","$key-restored"
     $writeKey = switch ($key) {
@@ -575,7 +575,7 @@ function Assert-MatchView([string]$Name, [bool]$RolesOn, [bool]$TasksOn, [int]$T
     }
 }
 function Assert-TasksView([string]$Name, [int]$Pool = 1, [int]$Sites = 1, [int]$Ovens = 1, [int]$Toilets = 1,
-    [int]$Heist = 1, [int]$Relight = 1, [int]$Priority = 0, [int]$Phone = 1, [bool]$InEnglish = $english) {
+    [int]$Heist = 1, [int]$Paper = 1, [int]$Relight = 1, [int]$Priority = 0, [int]$Phone = 1, [bool]$InEnglish = $english) {
     $t = if ($role -ceq 'host' -or $Name -ceq 'tasks-zh') { '关闭','开启' } else { 'Off','On' }
     $tabEn = $role -ceq 'one' -and $Name -cne 'tasks-zh'
     $controls = @(
@@ -583,6 +583,7 @@ function Assert-TasksView([string]$Name, [int]$Pool = 1, [int]$Sites = 1, [int]$
         "$toggleKind=$(Get-LobbyLabel 'pool.ovens' $InEnglish)/$($t[$Ovens])",
         "$toggleKind=$(Get-LobbyLabel 'pool.toilets' $InEnglish)/$($t[$Toilets])",
         "$toggleKind=$(Get-LobbyLabel 'pool.heist' $InEnglish)/$($t[$Heist])",
+        "$toggleKind=$(Get-LobbyLabel 'pool.paper' $InEnglish)/$($t[$Paper])",
         "$toggleKind=$(Get-LobbyLabel 'pool.relight' $InEnglish)/$($t[$Relight])",
         "$toggleKind=$(Get-LobbyLabel 'pool.priority' $InEnglish)/$($t[$Priority])",
         "$headKind=$(Get-LobbyLabel 'host.goals' $InEnglish)/$($t[$Sites])",
@@ -699,8 +700,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 136 } elseif ($advanced) { 131 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=128 numeric=68 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 137 } elseif ($advanced) { 132 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=129 numeric=68 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 8 and range 2 to 30$'
@@ -734,7 +735,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK random phone number defaults on$'
         $null = Get-LobbyRecord ' OK cage hunger defaults on$'
         $null = Get-LobbyRecord ' OK move empty cage defaults on$'
-        $null = Get-LobbyRecord ' OK four goals and task lock default on and old settings unbound$'
+        $null = Get-LobbyRecord ' OK five goals and task lock default on and old settings unbound$'
         $null = Get-LobbyRecord ' OK wisp is ranger 13$'
     }
     $toggleKind = if ($role -ceq 'host') { 'Toggle' } else { 'Value' }
@@ -806,8 +807,8 @@ foreach ($role in 'host','one') {
     if ($english) {
         Assert-TarotPane odds-zh 'odds-restored' $false
         Assert-TarotPane odds-en 'odds-restored' $true
-        Assert-TasksView tasks-zh 1 1 1 1 1 1 0 1 $false
-        Assert-TasksView tasks-en 1 1 1 1 1 1 0 1 $true
+        Assert-TasksView tasks-zh 1 1 1 1 1 1 1 0 1 $false
+        Assert-TasksView tasks-en 1 1 1 1 1 1 1 0 1 $true
         Assert-CommonView common-zh 1 $false
         Assert-CommonView common-en 1 $true
         Assert-RolePane warden-zh 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13)) $false
@@ -900,6 +901,7 @@ foreach ($role in 'host','one') {
         $ovens = [int]($stage -cne 'GoalOvens-changed')
         $toilets = [int]($stage -cne 'GoalToilets-changed')
         $heist = [int]($stage -cne 'GoalHeist-changed')
+        $paper = [int]($stage -cne 'GoalPaper-changed')
         $relight = [int]($stage -cne 'GoalRelight-changed')
         $poisonTraps = [int]($stage -cne 'PoisonTraps-changed')
         $poison = [int]($stage -ceq 'PoisonAlarm-changed')
@@ -951,11 +953,11 @@ foreach ($role in 'host','one') {
         } elseif ($stage -cmatch '-(changed|restored)$') {
             $null = Get-LobbyRecord " OK isolated switch $stage$"
             $null = Get-LobbyRecord " OK matching switch $stage$"
-            if ($stage -cmatch '^Goal(Priority|Ovens|Toilets|Heist|Relight)-') {
+            if ($stage -cmatch '^Goal(Priority|Ovens|Toilets|Heist|Paper|Relight)-') {
                 $null = Get-LobbyRecord " OK goal leaves master on $stage$"
-                Assert-TasksView $stage $pool $shuffle $ovens $toilets $heist $relight $priority $phone
+                Assert-TasksView $stage $pool $shuffle $ovens $toilets $heist $paper $relight $priority $phone
             } elseif ($stage -cmatch '^(ExpandedGoals|ShuffleGoals|RandomPhone)-') {
-                Assert-TasksView $stage $pool $shuffle $ovens $toilets $heist $relight $priority $phone
+                Assert-TasksView $stage $pool $shuffle $ovens $toilets $heist $paper $relight $priority $phone
             } elseif ($stage -clike 'Wisp-*') {
                 Assert-LobbyView $stage @("$itemKind=$(Get-LobbyLabel 'wisp:wisp' $english)/$($toggle[$wisp])")
             } elseif ($stage -clike 'Tarot-*') {
@@ -1078,7 +1080,7 @@ foreach ($role in 'host','one') {
             throw "Wrong restaurant preview $role-$stage"
         }
         if (($groups["$tasksTab/host.goals"] -join '|') -cne '警报器和接线盒=1|咖啡机、电视、酒瓶和微波炉=1|保险箱和密码纸=1' -or
-            ($groups["$tasksTab/host.expanded-goals"] -join '|') -cne "两台微波炉同时运转=$ovens|堵住男女厕马桶=$toilets|偷走戒指和预订牌=$heist|回头点灯=$relight|扩展任务优先=$priority") {
+            ($groups["$tasksTab/host.expanded-goals"] -join '|') -cne "两台微波炉同时运转=$ovens|堵住男女厕马桶=$toilets|偷走戒指和预订牌=$heist|去洗手间抽纸=$paper|回头点灯=$relight|扩展任务优先=$priority") {
             throw 'Wrong task feature group or changed child setting.'
         }
         if ($maps) {
@@ -1120,7 +1122,7 @@ foreach ($role in 'host','one') {
         $cloakPathEsc = [regex]::Escape($cloakPage)
         $normalized = $rules -creplace "(?m)^(F\t$cloakPathEsc\t隐行者\t)[01](?=\td=1\t@)",'${1}0'
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace
-            '((?:host\.enabled\t职业对抗|host\.tasks\t任务异化|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|cloak\t隐行者|wisp\t幽影|tarot\t塔罗师|gambler\t赌徒|B\t(?:鼠夹抹药|毒饵警报|快速下药|厨师可搬空笼|笼内饥饿加速|随机电话号码|开笼时机判定|扩展任务优先|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌|回头点灯))\t)[01](?=\td=)', '${1}0'
+            '((?:host\.enabled\t职业对抗|host\.tasks\t任务异化|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|cloak\t隐行者|wisp\t幽影|tarot\t塔罗师|gambler\t赌徒|B\t(?:鼠夹抹药|毒饵警报|快速下药|厨师可搬空笼|笼内饥饿加速|随机电话号码|开笼时机判定|扩展任务优先|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌|去洗手间抽纸|回头点灯))\t)[01](?=\td=)', '${1}0'
         if ($stage -ceq 'FighterTugs-increased') {
             $stable = $stable.Replace("N`t挣脱所需按键（次）`t12`t1`td=8","N`t挣脱所需按键（次）`t10`t1`td=8")
         }

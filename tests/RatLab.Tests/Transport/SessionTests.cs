@@ -91,6 +91,7 @@ public partial class SessionTests : IDisposable
         TrapSnare.Requests.Clear();
         CaughtTrap.Answers.Clear();
         CageCheck.Reports.Clear();
+        PaperTask.Pulls.Clear();
         Plugin.ChoiceRequests.Clear();
         Plugin.ReportRequests.Clear();
         Plugin.ExileRequests.Clear();
@@ -2788,6 +2789,7 @@ public partial class SessionTests : IDisposable
         [typeof(CareRequest)] = Message.Care,
         [typeof(SnareRequest)] = Message.Snare,
         [typeof(CageReport)] = Message.Cage,
+        [typeof(PaperRequest)] = Message.Paper,
         [typeof(ScoutSignal)] = Message.Sight
     };
 

@@ -360,6 +360,16 @@
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceHeist.TryPrepare · ServiceHeist.ReadNest · ServiceHeist.Tick"
   },
   {
+    "name": "去洗手间抽纸",
+    "title": "去洗手间抽纸 · 扩展任务池",
+    "query": "让洗手间水槽溢出",
+    "status": "进阶",
+    "play": "从地上跳到垃圾桶，再站上掀开的桶盖，对准抽纸架按使用键。一共抽 20 张，每只鼠隔 0.5 秒抽一次，几只鼠可以一起抽。",
+    "counter": "每抽一张，厨师都会看到位置。洗手间只有这一个抽纸架，听到叹号就去门口，逼鼠抽几张就跑。",
+    "practice": "一只鼠连抽，另一只在门口看人。下一局两只一起抽，比较哪种先抽满 20 张。",
+    "source": "RatLab.Advanced / HostOptions.AllowedGoals · ServiceTask.Draw · PaperTask.CanOffer · PaperTask.Receive · PaperDispenser.CanBeInteractedBy · ServiceAlerts.Report"
+  },
+  {
     "name": "回头点灯",
     "title": "回头点灯 · 扩展任务池",
     "query": "熄灭餐桌蜡烛",

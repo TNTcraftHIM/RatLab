@@ -7,7 +7,7 @@ using UnityEngine;
 internal static partial class Scenarios
 {
     private const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
-    private const GameGoal Heist = (GameGoal)1007, Relight = (GameGoal)1008;
+    private const GameGoal Heist = (GameGoal)1007, Relight = (GameGoal)1008, Paper = (GameGoal)1009;
     private const string HeistChinese = "偷走戒指和预订牌", HeistEnglish = "Steal the ring and reserved sign";
     private const string RelightChinese = "回头点灯", RelightEnglish = "Relight the long table";
 
@@ -362,6 +362,7 @@ internal static partial class Scenarios
         CheckHeist();
         CheckCandles();
         CheckRelight();
+        CheckPaperTask();
         CheckPour();
         CheckSinks();
         CheckFaucetPriority();
@@ -464,13 +465,14 @@ internal static partial class Scenarios
         GameGoal[] original = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall,
             GameGoal.HackComputer, GameGoal.PushBottle };
         int[] slots = { 1, 3, 4, 5 };
-        GameGoal[] cards = { Ovens, Toilets, Heist, Relight };
-        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalRelight") };
+        GameGoal[] cards = { Ovens, Toilets, Heist, Paper, Relight };
+        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalPaper"),
+            MatchOption("GoalRelight") };
         var master = MatchOption("ExpandedGoals");
-        options[0].Value = options[1].Value = options[2].Value = options[3].Value = true;
+        Require(options.All(o => o.DefaultValue) && master.DefaultValue,
+            "all five approved candidates default on under the existing master");
         master.Value = true;
-        Require(options.All(o => o.Value) && master.Value,
-            "all four approved candidates default on under the existing master");
+        TaskScene.Props[PaperRackName] = new GameObject(PaperRackName);
         TaskScene.Candles = new[] { StockCandle(4102, false), StockCandle(4103, false) };
         TaskScene.Pickups = new[] { StockLighter() };
         TaskScene.Rings = new[] { new RingInteractable() };
@@ -491,20 +493,21 @@ internal static partial class Scenarios
             TaskScene.Scanning = type => searched |= type == typeof(MicrowaveTimerInteractable) ? 1 :
                 type == typeof(ClogToiletInteractable) || type == typeof(Cloggable) ? 2 :
                 type == typeof(StealInteractable) || type == typeof(RingInteractable) ? 4 :
-                type == typeof(CandleInteractable) || type == typeof(PickUpInteractable) ? 8 :
-                type == typeof(BigRotatingDoorInteractable) || type == typeof(BeerTapGoal) || type == typeof(SinkOverflow) ? 16 : 0;
-            for (int mask = 0; mask < 16; mask++)
+                type == typeof(CandleInteractable) || type == typeof(PickUpInteractable) ? 16 :
+                type == typeof(BigRotatingDoorInteractable) || type == typeof(BeerTapGoal) || type == typeof(SinkOverflow) ? 32 : 0;
+            const int unscanned = 8; // 抽纸架按名字取，不扫场景。
+            for (int mask = 0; mask < 32; mask++)
             {
                 for (int i = 0; i < cards.Length; i++)
                     options[i].Value = (mask & (1 << i)) != 0;
                 var allowed = cards.Where((_, i) => options[i].Value).ToArray();
                 var expected = original.ToArray();
-                for (int i = 0; i < allowed.Length; i++)
+                for (int i = 0; i < Math.Min(allowed.Length, slots.Length); i++)
                     if (allowed[i] != Relight || slots[i] < original.Length - 1)
                         expected[slots[i]] = allowed[i];
                 calls = searched = 0;
                 BeginServiceRound(original);
-                Require(calls == allowed.Length && searched == mask &&
+                Require(calls == allowed.Length && searched == (mask & ~unscanned) &&
                     Game.ChosenGoals.SequenceEqual(expected.Select(g => (int)g)) &&
                     Game.ChosenGoals.Distinct().Count() == original.Length && Game.RestaurantRatingVar.Value == 5 &&
                     Game.GoalCountVar.Value == 5 && Game.GetCurrentGoals().SequenceEqual(expected.Take(2)),
@@ -516,7 +519,7 @@ internal static partial class Scenarios
             Require(calls == 0 && searched == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)) &&
                 options.All(o => o.Value), "the master skips all selected tasks without erasing the selection");
             master.Value = true;
-            options[2].Value = options[3].Value = false;
+            options[2].Value = options[3].Value = options[4].Value = false;
             var conflict = original.ToArray();
             conflict[4] = GameGoal.ClogToiletMale;
             calls = searched = 0;
@@ -540,6 +543,7 @@ internal static partial class Scenarios
             TaskScene.Pickups = Array.Empty<PickUpInteractable>();
             TaskScene.Rings = Array.Empty<RingInteractable>();
             TaskScene.StealItems = Array.Empty<StealInteractable>();
+            TaskScene.ClearProps();
             master.Value = true;
             foreach (var option in options)
                 option.Value = true;
@@ -899,8 +903,8 @@ internal static partial class Scenarios
             var native = (GameGoal[])Enum.GetValues(typeof(GameGoal));
             var pickable = Game.GetPickableGoals();
             Require(pickable.Count == 18 && pickable.SequenceEqual(native.Where(g => g != GameGoal.SetOffTraps)) &&
-                Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets, Heist, Relight })),
-                "the live cache registers four approved cards in addition to stock and keeps all 18 pickable goals");
+                Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets, Heist, Relight, Paper })),
+                "the live cache registers five approved cards in addition to stock and keeps all 18 pickable goals");
             foreach (var goal in stale)
                 Require(PlanElement.GetGoalText(goal, false, false) == "• " + goal &&
                     TaskScene.Nearest(goal, Vector3.zero) == null,
