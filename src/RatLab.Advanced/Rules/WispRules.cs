@@ -4,7 +4,6 @@ namespace RatLab.Advanced;
 
 internal static class WispRules
 {
-    public static float MinOpacity => Tuning.Current.WispOpacity / 100f;
     // 速度折成显形程度的次方。1 是直线，2 让慢走更淡。换手感只改这一处。
     public const double SpeedPower = 2;
     // 长按一开始就露出这么多，之后按读条补满。
@@ -26,7 +25,8 @@ internal static class WispRules
     // 落地后控制器会留下每秒几厘米的抖动。
     public static bool Still(float strength) => strength < .001f;
 
-    public static float Standing(float stillSeconds) => stillSeconds < SettleSeconds ? MinOpacity : MinOpacity / 2f;
+    // resting 是房主设的站定可见度，0 到 1。
+    public static float Standing(float stillSeconds, float resting) => stillSeconds < SettleSeconds ? resting : resting / 2f;
 
     // 在平方根上插值，看起来才是均匀变清楚。不透明度本身到 25% 就已经很显眼。
     public static float Opacity(float strength, float standing)
@@ -37,12 +37,12 @@ internal static class WispRules
     }
 
     // 两段时长指站定可见度到 100% 的区间。
-    public static float Step(float current, float target, float elapsed)
+    public static float Step(float current, float target, float elapsed, float resting)
     {
         if (!(elapsed > 0f))
             return current;
         float duration = target > current ? RevealSeconds : FadeSeconds;
-        float change = (1f - MinOpacity) * (elapsed / duration);
+        float change = (1f - resting) * (elapsed / duration);
         return target > current ? Math.Min(target, current + change) : Math.Max(target, current - change);
     }
 

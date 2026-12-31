@@ -287,7 +287,7 @@ class CatalogueTests(unittest.TestCase):
             ("poison", "PoisonAlarm", {"PickedUp", "Show"}),
             ("wisp", "Rules/WispRules", {"Strength", "Opacity", "Step"}),
             ("wisp", "InteractionTimer", {"Observe"}),
-            ("wisp", "Wisp", {"Reading", "Opacity"}),
+            ("wisp", "Rats/Wisp", {"Reading", "Opacity"}),
             ("wisp", "WispVisual", {"Apply"}),
             ("cage", "CageMove", {"OfferBody", "TryMove"}),
         ):
@@ -581,9 +581,9 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(wisp["groups"].keys() - budget.ZERO, {"pose"})
         self.assertEqual(wisp["groups"]["pose"], ["fade_body"])
         rules = (budget.HERE.parent / "src/RatLab.Advanced/Rules/WispRules.cs").read_text(encoding="utf-8")
-        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        opacity = int(re.search(r"\bWispOpacity\s*=\s*(\d+)", tuning)[1]) / 100
-        self.assertIn("Tuning.Current.WispOpacity", rules)
+        role = (budget.HERE.parent / "src/RatLab.Advanced/Rats/Wisp.cs").read_text(encoding="utf-8")
+        opacity = int(re.search(r'"opacity", initial: (\d+)', role)[1]) / 100
+        self.assertIn("RoleRuntime.Number(Job.Wisp, Resting)", role)
         reveal = float(re.search(r"\bRevealSeconds\s*=\s*([.\d]+)f", rules)[1])
         fade = float(re.search(r"\bFadeSeconds\s*=\s*([.\d]+)f", rules)[1])
         for text in (wisp["trigger"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
