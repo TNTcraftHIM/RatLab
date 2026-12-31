@@ -472,15 +472,24 @@ public sealed partial class TrioProbe
         button.OnPointerUp(evt);
         button.OnPointerExit(evt);
     }
-    private static string Status => Host ? "模组状态" : "Mod status";
+    private static string Status => LobbyText("status");
     private static string BackTitle(string parent) => parent == null
         ? ChineseMenu ? "返回房间规则" : "Back to room rules"
         : ChineseMenu ? "返回" + parent : "Back to " + Displayed(parent);
     private static bool Page(string title, string parent = null) =>
         FindRow("Title", title) && FindRow("Button", BackTitle(parent));
-    private static bool Home() => FindRow("Button", Status) && FindRow("Button", "房间与救援") && FindRow("Button", RulesTitle) &&
-        (!_maps || FindRow("Button", MapsTitle)) && Rows.Count(row => row.name != "Edge") == (_maps ? 4 : 3) &&
-        Body.GetComponentsInChildren<CustomButton>().Length == (_maps ? 4 : 3);
+    private static bool Home()
+    {
+        if (!FindRow("Button", Status) || !FindRow("Button", "房间与救援") || !FindRow("Button", RulesTitle) ||
+            (_maps && !FindRow("Button", MapsTitle)))
+            return false;
+        int buttons = _maps ? 4 : 3;
+        var rows = VisibleRows.Where(row => row.name != "Edge").ToArray();
+        return rows.Length == buttons + (_missing ? 1 : 0) &&
+            Body.GetComponentsInChildren<CustomButton>().Length == buttons &&
+            rows[0] == FindRow("Button", Status) &&
+            (!_missing || rows[1] == FindRow("Note", LobbyText("missing") + " 1"));
+    }
     private static bool Rats() => RatPage(false);
     private static bool RatPage(bool wisp, bool tarot = true) => Page("老鼠职业", RulesTitle) &&
         Rows.Count(r => r.name == FeatureKind) == RatJobs.Length && RatJobs.All(job =>
@@ -526,12 +535,50 @@ public sealed partial class TrioProbe
     {
         string self = " · " + LobbyText("you");
         string peer = _missing ? LobbyText("missing") + " " + ModuleCaption("ratlab.advanced") : LobbyText("match");
+        var notes = VisibleRows.Where(row => row.name == "Note").SelectMany(Texts).ToArray();
+        if (notes.Length != (_missing ? 7 : 6) || (_missing && notes[1] != LobbyText("missing") + " 1 (one)"))
+            return false;
         // Returning from module details repaints the body one frame before the back button.
         return FindRow("Button", Host ? "返回房间规则" : "Back to room rules") &&
             FindRow("Button", LobbyText("modules")) && ReadableNote(LobbyText("header", 2, 2)) &&
             ReadableNote(LobbyText("version", ProbeBuild.Version)) && ReadableNote(LobbyText("your-version", ProbeBuild.Version)) &&
             ReadableNote("host · " + LobbyText("host") + (Host ? self : "") + "    " + LobbyText("match")) &&
             ReadableNote("one" + (Host ? "" : self) + "    " + peer);
+    }
+
+    // Run the loaded API's classifier against copies of the reports. Never edit the live membership or the wire.
+    private static void CheckIssueSummaries()
+    {
+        var panel = Chainloader.PluginInfos["ratlab.api"].Instance;
+        var collect = AccessTools.Method(_panel, "CollectIssues");
+        var format = AccessTools.Method(collect.ReturnType, "Format");
+        var original = Reports.ToDictionary(item => item.Key, item => item.Value);
+        ulong guest = original.Keys.Single(id => id != Unity.Netcode.NetworkManager.ServerClientId);
+        string host = original[Unity.Netcode.NetworkManager.ServerClientId];
+        string partial = string.Join("|", host.Split('|').Where(item => !item.StartsWith("ratlab.advanced=", StringComparison.Ordinal)));
+        string Old(string report) => report.Replace("ratlab.api=" + ProbeBuild.Version, "ratlab.api=0.0.1");
+        void Sample(string kind, string peer, params string[] reasons)
+        {
+            var sample = new Dictionary<ulong, string>(original);
+            if (peer == null)
+                sample.Remove(guest);
+            else
+                sample[guest] = peer;
+            object result = collect.Invoke(panel, new object[] { host, sample });
+            string Render(bool names) => (string)format.Invoke(result, new object[] { names }) ?? "-";
+            string ExpectedIssues(bool names) => reasons.Length == 0 ? "-" :
+                string.Join(" · ", reasons.Select(key => LobbyText(key) + (names ? " 1 (one)" : " 1")));
+            string root = Render(false), roster = Render(true);
+            Require(root == ExpectedIssues(false) && roster == ExpectedIssues(true), "classified report " + kind);
+            Log($"classification case={kind} root=[{root}] roster=[{roster}]");
+        }
+        Sample("match", host);
+        Sample("absent", null, "unknown");
+        Sample("missing", partial, "missing");
+        Sample("mismatch", Old(host), "mismatch");
+        Sample("both", Old(partial), "missing", "mismatch");
+        Require(Reports.Count == original.Count && original.All(item => Reports[item.Key] == item.Value) && HasRoster(),
+            "classification kept the live reports and roster");
     }
 
     private static bool Details(bool host)
@@ -554,7 +601,18 @@ public sealed partial class TrioProbe
     {
         yield return Until("home data", Home);
         if (!Host)
+        {
             Require(GuestMenuIsolated(), "original pause controls hidden");
+            string snapshot = Snapshot;
+            Click(Body.parent.Find("Control"));
+            yield return Until("guest collapses room rules", () => !Busy && Canvas.CurrentScreen is PauseScreen pause &&
+                ReadOnly && Body && !Body.gameObject.activeInHierarchy && !Body.parent.Find("Close").gameObject.activeInHierarchy &&
+                pause.StartGameButton.gameObject.activeInHierarchy && Body.parent.Find("Control").gameObject.activeInHierarchy);
+            Require(_writes == 0 && Snapshot == snapshot, "guest collapse restores original pause controls");
+            Click(Body.parent.Find("Control"));
+            yield return Until("guest expands room rules", () => GuestMenuIsolated() && Home());
+            Require(_writes == 0 && Snapshot == snapshot && ConfigDefaults(), "guest expanded read-only rules unchanged");
+        }
         var tab = Body.parent.Find("Control/Label").GetComponent<TextMeshProUGUI>();
         Require(Visible(tab) && (Host || tab.text.Contains("read-only")), "tab identifies access");
         Require(Home(), _maps ? "four top level buttons only" : "three top level buttons only");
@@ -564,6 +622,7 @@ public sealed partial class TrioProbe
         yield return Open(Status, HasRoster);
         NavigationOnly(false);
         Dump("roster");
+        CheckIssueSummaries();
         Log($"roster host=match one={(_missing ? "missing" : "match")} names=host,one version={ProbeBuild.Version}");
         Picture("roster");
         yield return Open(LobbyText("modules"), () => Details(true));

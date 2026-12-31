@@ -2,7 +2,7 @@
 
 [English quick start](#english-quick-start) · [语言和按键](#语言和按键) · [本机重建](#本机重建) · [练习自检](#练习自检)
 
-双击独立副本里的 **进入练习房**。餐厅加载后先看「新玩法」。首页八项都能直接开练，分别是[开放厨房](#开放厨房)、[失重厅](#失重厅)、守望者、追猎者、[通灵师 · 死后借尸](#死后借尸)、[布夹与治伤](#布夹与治伤)、[开笼判定](#开笼判定)和[塔罗师 · 选牌](#塔罗师)。这些入口和原目录共用课程。
+双击独立副本里的 **进入练习房**。首页「新玩法」有八个直达入口。前五张是[整厅异象](#整厅异象)里的血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅和打烊搬家。接下来是[醉鼠归巢](#醉鼠归巢)、[密室偷吃](#密室偷吃)和[枪手 · 单人试射](#厨师技能)。点击即可开练，按 **H** 会定位到原分类中的同一课。
 
 想找其他练习，左边选分类，右边点项目。标有「2 项练习」等字样的行会展开，再点一个选项就开始。首次点 **继续练习** 会进入「厨师技能 → 枪手 · 单人试射」。
 
@@ -104,7 +104,7 @@
 
 ### 塔罗师
 
-首页点第八项 **塔罗师 · 选牌**，或按 **H → 老鼠职业 → PgDn → 塔罗师**，选第二页第五行。默认随机。
+按 **H → 老鼠职业 → PgDn → 塔罗师**，选第二页第五行。默认随机。
 
 1. **按 T 选牌。** 也可以按 **H** 点「选牌」。同一页有 15 张牌和随机选项，共 4 行，每行 4 项。点击一项，或用方向键选中再按回车，立即重开这堂课。只想看看，按 **Esc** 返回。
 2. **按 F 抽牌。** 先选「太阳」，对准身边的陪练，看到「替队友抽牌」后按 **F**，确认队友的饱食度回满。再按 **R** 重练同一张，按 **G** 移远队友，或直接移开准星，试着给自己抽。
@@ -211,7 +211,7 @@
 
 ### 开笼判定
 
-从首页「新玩法」选「开笼判定」。按 **T** 到笼前，空手对准笼门按住 **E**。开锁进度到 **40%** 时出题。出题前最多 **350 毫秒**，只有开锁者本机会播放原版感叹号音，厨师听不到这声预告。保持长按，指针进入绿区时点一下 **C**，继续按住 **E** 到开门。绿区持续 **0.3 秒**，改键后看屏幕提示。失手不打断开锁。按 **R** 重练。
+按 **H → 老鼠职业 → PgDn → 侦察员 · 警觉**。按 **T** 到笼前，空手对准笼门按住 **E**。开锁进度到 **40%** 时出题。出题前最多 **350 毫秒**，只有开锁者本机会播放原版感叹号音，厨师听不到这声预告。保持长按，指针进入绿区时点一下 **C**，继续按住 **E** 到开门。绿区持续 **0.3 秒**，改键后看屏幕提示。失手不打断开锁。按 **R** 重练。
 
 ### 笼门装夹
 
@@ -465,7 +465,7 @@
 
 ## English quick start
 
-This guide covers the v56 development source (0.0.56). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. Its eight shortcuts lead to [Open kitchen](#open-kitchen), [Gravity hall](#gravity-hall), Warden, Hunter, Medium · Revival, Traps & first aid, Cage timing and [Tarot · Choose a card](#tarot-reader). All eight use the same drills as the category list.
+This guide covers the v56 development source (0.0.56). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. The first five shortcuts open [Blood Moon, Giant Feast, Mirror Hall, Flooded Bistro and Closing Time](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
 
 In multiplayer, new settings enable **Versus Roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
 
@@ -506,7 +506,7 @@ Open **Chef skills** and press **Page Down**. Choose **Gambler**, the only entry
 
 ### Tarot Reader
 
-Select **Tarot · Choose a card** at the bottom of **New drills**, or open **Rat roles**, press **Page Down** and choose **Tarot Reader** in the fifth row. The drill starts in random mode.
+Open **Rat roles**, press **Page Down** and choose **Tarot Reader** in the fifth row. The drill starts in random mode.
 
 1. Press **T**, or open **H** and select **Choose card**. Choose from 15 cards and a random option in a 4 × 4 grid. Click it or use the arrow keys and **Enter** to restart the drill. Press **Esc** to go back without changing your choice.
 2. Choose **The Sun**. Aim at your nearby ally and press **F** when you see **Draw for ally**. Their Fullness bar should fill up. Press **R** to retry the same card. Press **G** to move the ally away or look away to try it on yourself.
@@ -598,7 +598,7 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 Both drills are exclusive to solo practice. Press **R** to retry. **Phone Relay** and **Bring the ring home** are now on page two of **Tasks**.
 
-**New drills → Cage timing.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Only the player opening the cage hears the game’s exclamation-mark sound up to 350 ms before the prompt at 40% progress. The chef does not hear that cue. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. If you changed your controls, use the key shown. Missing the cue keeps the lock progress intact. Press **R** to retry.
+**Rat roles → Page Down → Scout · Vigilance.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Only the player opening the cage hears the game’s exclamation-mark sound up to 350 ms before the prompt at 40% progress. The chef does not hear that cue. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. If you changed your controls, use the key shown. Missing the cue keeps the lock progress intact. Press **R** to retry.
 
 **Tasks → Task locations.** Press **Y** to go to the wine bottle. Hold **Use** to push. At **40% progress**, keep holding and tap the displayed key (default **C**) when the marker enters the green zone. You get one check in this drill, without an advance sound cue. Watch the prompt for feedback. Letting go and resuming won’t reroll the check.
 
@@ -796,6 +796,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
 
+- 加 `-ratlab-hub-featured`，从「新玩法」逐项进入八个原有练习，核对按 **R** 重练、按 **H** 定位原分类。
 - 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、54 行、85 项。核对 40 行直达、14 行展开，以及返回、翻页和当前项定位。逐一检查 [63 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[菜单检查](PracticeMenuChecks.cs)核对赌徒重摆陪练和换流派、塔罗师移远与叫回队友，以及随机放逐的重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
 - 加 `-ratlab-hub-lock-trap`，检查[笼门装夹](PracticeLockTrapChecks.cs)的预览与实物位置、按 T 换人、提前松手、拆夹后开锁和中夹后重试。核对两次都放出三只鼠，换课后鼠夹数量和门锁恢复。改键与中途切回厨师按[手动步骤](../../docs/playtest.md#笼门装夹)另验。
 - 加 `-ratlab-hub-maps`，核对[整张餐厅 17 项和餐厅通道 3 项](PracticeMapChecks.cs)，合计 19 种布局。检查三门配货间第二行直达、洗杯后廊、开放厨房和失重厅第二页直达、整厅异象展开选图、前后组合的两种长桌摆法、换边和重开。电脑开局查扣星、得分和揭晓桌烛。换戒指开局查首卡。从戒指开局和双廊餐厅切回「四桌换位」查任务书与短清单。从四桌、配货间和洗杯后廊分别返回常规练习，查桌位、门洞、货架与通风管复原。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
@@ -823,7 +824,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 追加参数 | 检查范围 | 完成标记 |
 | --- | --- | --- |
 | `-ratlab-bowls-check` | [单人实物三碗](BowlRoundChecks.cs)核对按住 **D** 换边时碗保持不动，松开再按才能推碗。厨师走近揭碗后再次按键抓鼠。分别试揭碗超时、揭空、揭对后鼠逃走、实际抓住，查回场与清理 | `BOWLS CHECKS COMPLETE failures=0` |
-| `-ratlab-tarot-check` | [塔罗师](TarotChecks.cs)检查笼内外自抽与代抽、被抱挣扎、持物与超距拒绝、牌面可见范围、恋人分摊、4 秒牌面、30 秒冷却和换课清理。[牌组检查](TarotDeckChecks.cs)另核对 100 个抽取值、愚者的 14 种假面和八种特殊牌。首页选牌按[练习计划](../../docs/playtest.md#开发版单人练习)逐项核对 | `TAROT CHECKS COMPLETE failures=0` |
+| `-ratlab-tarot-check` | [塔罗师](TarotChecks.cs)检查笼内外自抽与代抽、被抱挣扎、持物与超距拒绝、牌面可见范围、恋人分摊、4 秒牌面、30 秒冷却和换课清理。[牌组检查](TarotDeckChecks.cs)另核对 100 个抽取值、愚者的 14 种假面和八种特殊牌。练习选牌按[练习计划](../../docs/playtest.md#开发版单人练习)逐项核对 | `TAROT CHECKS COMPLETE failures=0` |
 
 要单查[首次死亡后的翻牌](TarotLastChecks.cs)，在 `-ratlab-tarot-check` 后加 `-ratlab-tarot-last-only`。先看法阵复活，再看持物幽灵按 **F** 抽到天使或愚者。核对手中物品、新鼠位置、第二次死亡和换课清理。
 

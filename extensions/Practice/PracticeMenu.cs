@@ -226,7 +226,7 @@ internal static class PracticeMenu
                 float width = half;
                 var card = _rows[i] = new Control(_list, "Lesson" + i, i % 2 * (half + 12), i / 2 * 139, width, 131,
                     () => PracticeHub.Enter(index));
-                Label(card.Root, "Title", Copy["title." + entry.Id], 21, 15, width - 161, 49, 32, Ink);
+                Label(card.Root, "Title", entry.Title, 21, 15, width - 161, 49, 32, Ink);
                 Label(card.Root, "Goal", Copy["hint." + entry.Id], 21, 68, width - 43, 43, 22, Brown);
                 card.Enter = Keycap(card.Root, "Enter", width - 129, 81);
                 card.Enter.anchoredPosition += Vector2.up * 26f;

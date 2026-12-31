@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using TMPro;
 using UnityEngine;
@@ -58,6 +59,29 @@ public sealed partial class TrioProbe
         "10002", "10001", "10000", "10001", "10002", "11002", "12002", "13002", "14002", "15002", "16002",
         "36002", "10002", "30002", "20002", "00002", "00001", "00000"
     };
+    // After the ordinary walk, exercise both directions across each boundary.
+    // Page 0 is collapsed. Button-only actions must leave the wire and both configurations unchanged.
+    private static readonly (string State, string Row, string Input, int Page)[] BrowserSteps =
+    {
+        ("00003", Divider, "<", 0), ("00000", Divider, ">", 0), ("30000", Variant, "<", 0),
+        ("30600", Remix, "<", 0), ("30000", Remix, ">", 0), ("00000", Variant, ">", 0),
+        ("20000", Source, "<", 0), ("20040", Drawing, "<", 0), ("20000", Drawing, ">", 0),
+        ("00000", Source, ">", 0), ("111000", Variant, ">", 0), ("116000", Variant, ">", 0),
+        ("116000", null, "open", 1), ("122000", Manual, "<", 3), ("116000", Manual, ">", 1),
+        ("116000", null, "next", 2), ("116000", null, "next", 3), ("116000", null, "next", 1),
+        ("116000", null, "close", 0), ("116000", null, "open", 1), ("17000", null, "pick5", 0),
+        ("17000", null, "open", 1), ("18000", Manual, ">", 2), ("18000", null, "pick6", 0),
+        ("18000", null, "open", 2), ("112000", null, "pick9", 0), ("112000", null, "open", 2),
+        ("112000", null, "next", 3), ("121000", null, "pick14", 0), ("121000", null, "open", 3),
+        ("111000", Variant, "<", 0), ("121000", Variant, ">", 0), ("10000", Variant, ">", 0),
+        ("16000", Extra, "<", 0), ("10000", Extra, ">", 0), ("30000", Variant, ">", 0),
+        ("00000", Variant, ">", 0), ("111000", Variant, ">", 0), ("121000", Variant, ">", 0),
+        ("121000", null, "open", 3), ("221000", Source, ">", 0), ("021000", Source, "<", 0),
+        ("111000", Variant, ">", 0), ("121000", Variant, ">", 0), ("121000", null, "open", 3),
+        ("121000", null, "next", 1), ("116000", null, "pick1", 0), ("10000", Variant, ">", 0),
+        ("30000", Variant, ">", 0), ("00000", Variant, ">", 0)
+    };
+
     private static int[] MapValues(string code) => new[] { code[0] - '0', Convert.ToInt32(code.Substring(1, code.Length - 4), 10),
         code[code.Length - 3] - '0', code[code.Length - 2] - '0', code[code.Length - 1] - '0' };
     private static int MapVariant(int mode, int room) =>
@@ -87,7 +111,8 @@ public sealed partial class TrioProbe
     }
 
     private static IEnumerable<string> StepsForRules(bool roles, bool tasks) =>
-        roles && tasks ? ChallengeChecks.Concat(DividerSteps) : roles || tasks ? ChallengeChecks : MapSteps;
+        roles && tasks ? ChallengeChecks.Concat(DividerSteps).Concat(BrowserSteps.Select(step => step.State)) :
+            roles || tasks ? ChallengeChecks : MapSteps;
 
     private static int MapWrites
     {
@@ -120,8 +145,11 @@ public sealed partial class TrioProbe
             return false;
         var labels = row.Cast<Transform>().Where(t => t.name == "Label")
             .Select(t => t.GetComponent<TextMeshProUGUI>()).ToArray();
-        if (labels.Length != 2 || labels.Any(l => !Visible(l) || l.raycastTarget) ||
-            labels[0].text != Displayed(title) || labels[1].text != Displayed(selected) ||
+        string caption = Displayed(selected);
+        if (Host && last > 0)
+            caption += $" ({index + 1}/{last + 1})";
+        if (labels.Length != 2 || labels.Any(l => !Visible(l) || l.raycastTarget || l.fontSizeMin < 17) ||
+            labels[0].text != Displayed(title) || labels[1].text != caption ||
             row.GetComponentsInChildren<CustomButton>(true).Length != (Host ? 2 : 0))
             return false;
         if (!Host)
@@ -129,7 +157,7 @@ public sealed partial class TrioProbe
         var left = Arrow(row, "<");
         var right = Arrow(row, ">");
         return left.transform.localPosition.x < right.transform.localPosition.x &&
-            left.ButtonEnabled == (index != 0) && right.ButtonEnabled == (index != last);
+            left.ButtonEnabled == (last > 0) && right.ButtonEnabled == (last > 0);
     }
 
     private static bool MapHints(int mode, int room, int layout, int drawing, int screen, string[] records)
@@ -176,7 +204,55 @@ public sealed partial class TrioProbe
             (text.Contains("不用复制") || text.Contains("无需复制"));
     }
 
-    private static bool Selected(int mode, int room, int layout, int drawing, int screen = 0)
+    private const int PerPage = 5;
+    private static string BrowseTitle(string key, params object[] values) =>
+        string.Format(CultureInfo.InvariantCulture, Catalog["rooms.browse-" + key].Chinese, values);
+
+    private static string MapButton(int index, int room) =>
+        (ManualRoutes[index].Room == room ? "• " : "") + $"{index + 1}. {Maps[index]}";
+
+    private static string NextPage(int page)
+    {
+        int first = page % (Maps.Length / PerPage) * PerPage;
+        return BrowseTitle("next", first + 1, first + PerPage);
+    }
+
+    private static bool BrowserVisible(bool manual, int room, int page)
+    {
+        var captions = new List<string> { BackTitle(null) };
+        if (manual && Host)
+        {
+            if (page == 0)
+                captions.Add(BrowseTitle("open"));
+            else
+            {
+                captions.Add(BrowseTitle("close", page, Maps.Length / PerPage));
+                for (int i = (page - 1) * PerPage; i < page * PerPage; i++)
+                    captions.Add(MapButton(i, room));
+                captions.Add(NextPage(page));
+            }
+        }
+        return VisibleRows.Where(row => row.name == "Button").SelectMany(Texts).SequenceEqual(captions);
+    }
+
+    private static void BrowserClick(string title, string input, int room, int page)
+    {
+        if (title != null)
+        {
+            Click(Arrow(FindRow("Choice", title), input).transform);
+            return;
+        }
+        string button = input switch
+        {
+            "open" => BrowseTitle("open"),
+            "close" => BrowseTitle("close", page, Maps.Length / PerPage),
+            "next" => NextPage(page),
+            _ => MapButton(int.Parse(input.Substring(4), CultureInfo.InvariantCulture) - 1, room)
+        };
+        Click(FindRow("Button", button));
+    }
+
+    private static bool Selected(int mode, int room, int layout, int drawing, int screen = 0, int page = 0)
     {
         if (!Page(MapsTitle))
             return false;
@@ -217,7 +293,8 @@ public sealed partial class TrioProbe
             .Skip(1).TakeWhile(s => s != "E").ToArray();
         var visible = VisibleRows.Where(r => r.name is "Choice" or "ChoiceValue")
             .Select(r => Texts(r).First()).ToArray();
-        return records.Where(s => s.StartsWith("C\t", StringComparison.Ordinal)).SequenceEqual(expected) &&
+        return BrowserVisible(variant == 2, room, page) &&
+            records.Where(s => s.StartsWith("C\t", StringComparison.Ordinal)).SequenceEqual(expected) &&
             visible.SequenceEqual(expected.Select(row => Displayed(row.Split('\t')[1]))) &&
             MapHints(mode, room, layout, drawing, screen, records);
     }
@@ -249,7 +326,7 @@ public sealed partial class TrioProbe
         NavigationOnly(true);
         Require(_writes == before && (Host || _writes == 0), "initial named map selection " + rules);
         var previous = MapValues("00000");
-        int next = 0;
+        int next = 0, page = 0;
         foreach (string code in StepsForRules(roles, tasks))
         {
             string stage = $"choice-{rules}-{++next}";
@@ -257,66 +334,58 @@ public sealed partial class TrioProbe
             int mode = values[0], room = values[1], layout = values[2], drawing = values[3], screen = values[4];
             var changes = MapChanges(previous, values);
             int writesBeforeClick = _writes;
+            string prior = Snapshot;
             yield return Gate("ready-" + stage);
-            if (Host)
+            int check = next - ChallengeChecks.Length - DividerSteps.Length - 1;
+            if (roles && tasks && check >= 0)
+            {
+                var step = BrowserSteps[check];
+                if (Host)
+                    BrowserClick(step.Row, step.Input, previous[1], page);
+                page = step.Page;
+            }
+            else if (Host)
             {
                 var (title, increase) = NextArrow(previous, values);
                 Click(Arrow(FindRow("Choice", title), increase ? ">" : "<").transform);
             }
             previous = values;
-            yield return Until(stage, () => Selected(mode, room, layout, drawing, screen), 5);
+            yield return Until(stage, () => Selected(mode, room, layout, drawing, screen, page), 5);
             NavigationOnly(true);
-            if (Host && mode == 1 && room == ManualRoutes[ManualRoutes.Length - 1].Room)
-            {
-                int writes = _writes;
-                string snapshot = Snapshot;
-                Click(Arrow(FindRow("Choice", Manual), ">").transform, expectEnabled: false);
-                yield return Delay(.35f);
-                Require(writes == _writes && snapshot == Snapshot && Selected(mode, room, layout, drawing, screen),
-                    "layout stops at upper bound " + stage);
-            }
-            if (Host && roles && tasks && (next == 9 || next == ChallengeChecks.Length + DividerSteps.Length))
-            {
-                int writes = _writes;
-                string snapshot = Snapshot;
-                Click(Arrow(FindRow("Choice", Divider), screen == 0 ? "<" : ">").transform, expectEnabled: false);
-                yield return Delay(.35f);
-                Require(writes == _writes && snapshot == Snapshot && Selected(mode, room, layout, drawing, screen),
-                    "divider stops at boundary " + stage);
-            }
+            if (changes.Length == 0)
+                Require(prior == Snapshot && _writes == writesBeforeClick, "browser navigation without edits " + stage);
             if (roles && tasks && next is 4 or 5 or 6)
                 foreach (var wait in InspectMapRules(stage, mode))
                     yield return wait;
             Require(SplitSnapshot(SnapshotRows, roles, tasks, mode >= 2) &&
                 Setting<bool>("advanced", "Match", "Enabled") == (Host && roles) &&
                 Setting<bool>("advanced", "Match", "Tasks") == (Host && tasks), "restaurant presets preserved " + stage);
-            if (drawing == 4)
+            if (!active && drawing == 4)
             {
                 int writes = _writes;
                 string snapshot = Snapshot;
-                if (Host)
-                {
-                    Click(Arrow(FindRow("Choice", "拼房地图"), ">").transform, expectEnabled: false);
-                    yield return Delay(.35f);
-                    Require(_writes == writes && Selected(mode, room, layout, drawing) &&
-                        MapConfig(mode, room, layout, drawing), "host drawing stops at upper bound");
-                }
                 yield return Back();
                 yield return Open(MapsTitle, () => Selected(mode, room, layout, drawing));
                 NavigationOnly(true);
                 Require(_writes == writes && snapshot == Snapshot, "host drawing navigation preserves selections");
             }
             UnityEngine.Canvas.ForceUpdateCanvases();
-            Require(Rows.Where(r => r.name is "Note" or "Choice" or "ChoiceValue")
+            Require(Rows.Where(r => r.name is "Note" or "Choice" or "ChoiceValue" or "Button")
                 .SelectMany(r => r.GetComponentsInChildren<TextMeshProUGUI>())
                 .All(label => Visible(label) && !label.isTextTruncated), "readable map hints " + stage);
             Require(Host ? _writes == writesBeforeClick + changes.Length &&
                 Changed.Skip(writesBeforeClick).SequenceEqual(changes) &&
                 MapConfig(mode, room, layout, drawing, screen) : _writes == 0 && MapConfig(2, 2, 6, 3, 3), "named selection " + stage);
+            if (roles && tasks && check >= 0)
+            {
+                var step = BrowserSteps[check];
+                string action = step.Row == null ? step.Input : step.Row + step.Input;
+                Log($"browser stage={stage} action={(Host ? action : "observe")} page={(Host ? page : 0)} writes={_writes - writesBeforeClick}");
+            }
             Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 22 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 41 or 43 or 47 or 57 or 59 or 62))
+                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 41 or 43 or 47 or 57 or 59 or 62 or 77 or 78 or 87))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);
