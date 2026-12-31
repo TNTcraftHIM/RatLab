@@ -178,9 +178,14 @@ internal static partial class RoleRuntime
             run.End();
             ended = true;
         }
+        return Open(id, side, role) || ended;
+    }
+
+    private static bool Open(ulong id, RoleSide side, Role role)
+    {
         if (role == null || Clock(id, role) is not { } clock)
-            return ended;
-        run = new RoleRun(id, SheetOf(role), clock, Life(id), Session.Wire, () => Body(id, side));
+            return false;
+        var run = new RoleRun(id, SheetOf(role), clock, Life(id), Session.Wire, () => Body(id, side));
         Runs.Add((id, side), run);
         run.Start();
         return true;
@@ -286,18 +291,13 @@ internal static partial class RoleRuntime
             return;
         int match = _match;
         var now = Round.SituationOf(player);
-        if (side == RoleSide.Chef && ChefChoice.Choosing(sender))
+        // 还在挑的时候按下技能键，先拿眼前这一个试放，放成了才算选定。
+        bool choosing = side == RoleSide.Chef && ChefChoice.Choosing(sender);
+        if (choosing)
         {
             if ((now & RoleGate.Blocks(role)) != 0)
                 return;
-            // 需要瞄准或找目标的厨师先在房主重查条件。失败时保留三选一，不能把无效的第一项锁死。
-            if (role.Name == "exile" && !Exile.CanDrop((ChefController)player))
-                return;
-            if (role == Of(ChefStyle.Gambler) && !Gamble.CanStart((ChefController)player, (int)SheetOf(role).Of(Gambler.Range)))
-                return;
-            // 还在挑的时候按下技能键，就是选定了眼前这一个。
-            ChefChoice.Lock();
-            Assign(sender, side);
+            Open(sender, side, role);
         }
         if (!Runs.TryGetValue((sender, side), out var run))
             return;
@@ -306,6 +306,11 @@ internal static partial class RoleRuntime
         bool used = run.Press(new RoleUse(press.Eye, press.Aim, Find(player, press.TargetPlusOne), presses), press.At, now);
         if (match != _match)
             return;
+        if (choosing && used)
+            ChefChoice.Lock();
+        else if (choosing)
+            // 还没选定，这里会收掉刚才试放的那一份。
+            Assign(sender, side);
         if (used && !active && player is ChefController chef && chef)
             Stealth.Break(chef);
         // 被抱着时按一下只算一件事。技能没放成，才当作普通的拉扯。

@@ -26,16 +26,6 @@ internal static class Gamble
         chef.CharacterController && chef.CharacterController.enabled && !chef.IsHoldingItem &&
         !chef.GetCurrentInteractable() && Duel.State.Phase == DuelPhase.None && Exile.State.Kind == ExileKind.None;
 
-    // 开局三选一期间按键时先核对有没有合格目标，没抽到鼠就留着备选不锁死。
-    internal static bool CanStart(ChefController chef, int range)
-    {
-        if (!Plugin.Active || Session.Epoch == 0 || !CanUse(chef) || !chef.IsServer ||
-            Round.ControlledPlayer(Plugin.Seat(chef)) != chef)
-            return false;
-        Physics.SyncTransforms();
-        return Draw(chef, range, pick: false) != null;
-    }
-
     internal static bool Start(Gambler role, int range, int seconds)
     {
         var chef = role.Chef;
@@ -80,7 +70,7 @@ internal static class Gamble
         }
     }
 
-    private static RatController Draw(ChefController chef, int range, bool pick = true)
+    private static RatController Draw(ChefController chef, int range)
     {
         var body = chef.CharacterController.bounds;
         Interactable[] actions = null;
@@ -102,8 +92,6 @@ internal static class Gamble
             }
             if (RatStatus.Interacting(rat, actions))
                 continue;
-            if (!pick)
-                return rat;
             // 第 n 只以 1/n 的概率接替上一只，所有合格的鼠等概率。
             if (++count == 1 || Random.Range(0, count) == 0)
                 selected = rat;
