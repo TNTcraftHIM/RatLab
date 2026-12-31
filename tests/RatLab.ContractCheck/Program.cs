@@ -2070,7 +2070,10 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     var scouting = plugin.GetType("RatLab.Advanced.LocalView").Methods.Single(m => m.Name == "Scouting");
     Calls(scan, scouting.FullName, hasThis: false);
     // 侦察和离体共用遮罩。只有剪影通过复核，才能把鼠身交给任务标记。
-    var show = Calls(hud, scan.FullName, 2, hasThis: false)[0];
+    // NativeHud.Draw has one single-source ScoutVision.Show call. The old
+    // contract counted the pre-RoleAPI duplicate path and became stale after
+    // the Mole/Scout silhouette merge.
+    var show = Calls(hud, scan.FullName, hasThis: false).Single();
     var objectives = hud.DeclaringType.Methods.Single(m => m.Name == "ShowObjectives");
     var pins = Calls(hud, objectives.FullName, 2, hasThis: false);
     Require(pins[0].Previous?.OpCode.Code == Code.Ldnull &&
