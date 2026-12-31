@@ -49,7 +49,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "默认选中 5/5 项", "在抽纸架上抽 20 张", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
     "幽影", "被动", "静步 16%", "走路 44%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
-    "只开快速下药不会触发毒饵警报", "警报叹号旁会标出鼠夹", "鼠和杂物触发时提示相同",
+    "只开快速下药不会触发毒饵警报", "叹号下会写「鼠夹响了」", "鼠和杂物触发时提示相同",
     "长按任何互动时，读条越久越显眼", "取消或完成后按速度渐变",
     "酒瓶在吧台、厨房、餐厅长桌各 128 套", "固定设备时，酒瓶留在吧台",
     "名额预告", "地图 → 地图来源", "原版餐厅", "餐厅布局", "保持原图", "单间扩建 → 扩建房间", "手选地图 → 地图",
@@ -391,7 +391,7 @@ test("role and task cards follow the independent switches and keep their stock r
   const poison = ideas.find(row => row.name === "毒饵警报");
   assert.equal(classify(poison), "职业对抗");
   assert.match(poison.play, /两项默认开.*只开警报，下药仍需 3 秒.*全员同版且开启快速下药后，按住左键 0\.8 秒下药.*只开快速下药不会触发毒饵警报/);
-  assert.match(trap.play, /警报叹号旁会标出鼠夹.*鼠和杂物触发时提示相同/);
+  assert.match(trap.play, /叹号下会写「鼠夹响了」.*鼠和杂物触发时提示相同/);
   for (const id of ["Poisonable", "Poisonable.PoisonFoodServerRpc", "Interact_LMB"])
     assert.match(rows.find(row => row.id === id).detail, /原版.*3 秒/, id);
   assert.match(rows.find(row => row.id === "Throwable").detail, /未见挂载.*左键/);
