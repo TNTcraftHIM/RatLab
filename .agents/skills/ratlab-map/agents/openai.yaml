@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rat Lab 餐厅布局"
+  short_description: "加、改或复核原版餐厅的布局变化，核对编号、任务摆位和还原"
+  default_prompt: "使用 $ratlab-map 处理这张餐厅布局。先确认房主的决定和三个编号，再写明走过的路线、主题、环境和没试的部分。"

@@ -1,33 +1,70 @@
 # Agent 工程依据与取舍
 
-采纳后的规则写在[协作入口](../../AGENTS.md)和[开发约定](../../CONTRIBUTING.md)，这里只留依据。
+采纳后的规则写在[协作入口](../../AGENTS.md)、[任务说明](../prompts.md)和[开发约定](../../CONTRIBUTING.md)，这里只留依据。
 
-核对日期为 2026-12-28，「任务账和认领」一节为 12-31。近 90 个自然日取 09-30 至 12-28，另看 [GPT‑6.3 Astra 公告](https://learn.chatgpt.com/docs/whats-new/gpt-63-astra)（12-11）之后的变化。下文月日均指 2026 年。滚动文档只记查阅日，项目发布日与单个文件修订日分开。
+核对日期为 2026-12-31。来源取最近三个月（10-01 至 12-31），或对应最新一代模型的。更早的会注明。下文月日均指 2026 年，滚动更新的文档只记查阅日。
 
 ## 为什么在入口写明技能何时用
 
-[OpenAI 的技能文档](https://learn.chatgpt.com/docs/build-skills)说明，Codex CLI 从 [0.176.0（12-10 发布）](https://github.com/openai/codex/releases/tag/rust-v0.176.0)起，默认只在初始技能清单中提供名称和位置。描述仍是 [Agent Skills 规范](https://agentskills.io/specification)要求的元数据。`default_prompt` 是界面可用的起始提示，不能假定每次调用都带上它。因此[项目入口](../../AGENTS.md)用一张表写明什么时候用哪个技能，正文说明怎么做。
+三种工具发现技能的办法不一样，但都会读 AGENTS.md，所以技能表放在那里，而且要写成链接。
 
-[仓库指引](https://learn.chatgpt.com/docs/agent-configuration/agents-md)按项目根到工作目录的路径加载，技能从工作目录向上查找。从仓库外层打开会话时，不能假设子目录中的入口、技能或[钩子](https://learn.chatgpt.com/docs/hooks)已经加载。钩子还取决于项目是否受信任和实际工具调用。图片预览保留[直接调用方式](../../CONTRIBUTING.md#核对画面)。
+- **Codex**　从 [0.176.0（12-10）](https://github.com/openai/codex/releases/tag/rust-v0.176.0)起，默认只列技能的名称和位置，不列描述，见[技能文档](https://learn.chatgpt.com/docs/build-skills)。`default_prompt` 是界面里的起始提示，不能假定每次都带上。
+- **Claude Code**　仓库或上级目录有 CLAUDE.md 时，只通过它的导入读 AGENTS.md，也不读 `.agents/`，见[记忆文档](https://code.claude.com/docs/en/memory#agents-md)。所以根目录的 CLAUDE.md 只有一行导入，技能要靠链接打开。
+- **Antigravity**　读仓库里的 [AGENTS.md](https://antigravity.google/docs/rules) 和 [`.agents/skills/`](https://antigravity.google/docs/skills)（12-31 查阅）。
+- [仓库指引](https://learn.chatgpt.com/docs/agent-configuration/agents-md)按项目根到工作目录加载。从仓库外层打开会话时，不能假设入口、技能或[钩子](https://learn.chatgpt.com/docs/hooks)已经加载。图片预览因此保留[直接调用方式](../../CONTRIBUTING.md#核对画面)。
 
-以“只定位故障”和“修复并验证”为对照。两者都需要追到首次偏差，只有后者需要写入。原来的模块起始提示预设要开发新玩法，容易让两类任务混在一起。另一组对照是“只查成品”和“重新打包”。[发布技能](../../.agents/skills/ratlab-release/SKILL.md)先明确待测对象，避免用新包替换原证据。检验这类修改要看实际选择和操作，文件格式通过不能证明触发正确。
+技能只写照着现有文档做会漏掉的东西，例如一张新图要改哪些地方。每份写明先读什么、交什么、什么时候停。[技能写法](https://agentskills.io/skill-creation/best-practices)和 [OpenAI 的技能文档](https://learn.chatgpt.com/docs/build-skills)都这样建议（12-31 查阅）。格式检查通过不能证明代理会在对的时候用它，要看实际任务。
 
-## 成熟项目怎样分工
+## 参考了哪两个项目
 
-**Piik**　[12-26 合入的 f293842](https://github.com/TNTcraftHIM/Piik/pull/624)用于固定取样。核对同一提交的[指引](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/AGENTS.md)、[长期设计](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/canon.md)、[文档归属](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/standards/documentation.md#owners)、[治理依据](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/research/agent-context-governance.md)和[链接检查](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/scripts/check-docs.mjs)。Rat Lab 沿用三点。每件事只有一份负责文档，见[文档地图](../README.md)。全项目只有一本任务账，见[项目状态](../status.md)。房主定过的事单独记录，见[房主的决定](../decisions.md)。
+**Piik**　房主的另一个项目。读的是房主指定的 `work/3.3.0`，提交 [bef8fe2d](https://github.com/TNTcraftHIM/Piik/tree/bef8fe2dd67a2f451fb3c74009e47fcbf9b58a44)（12-30）。读了[指引](https://github.com/TNTcraftHIM/Piik/blob/bef8fe2dd67a2f451fb3c74009e47fcbf9b58a44/AGENTS.md)、[工程标准](https://github.com/TNTcraftHIM/Piik/blob/bef8fe2dd67a2f451fb3c74009e47fcbf9b58a44/docs/standards/engineering.md)、[文档标准](https://github.com/TNTcraftHIM/Piik/blob/bef8fe2dd67a2f451fb3c74009e47fcbf9b58a44/docs/standards/documentation.md)、[治理依据](https://github.com/TNTcraftHIM/Piik/blob/bef8fe2dd67a2f451fb3c74009e47fcbf9b58a44/docs/research/agent-context-governance.md)、[检查脚本](https://github.com/TNTcraftHIM/Piik/blob/bef8fe2dd67a2f451fb3c74009e47fcbf9b58a44/scripts/check-docs.mjs)，以及改动它们的提交说明。说明里的统计是作者自报，没有复算。
 
-两点没有照搬。12-31 查看时，Piik 的待办为 62 KB，验证状态为 77 KB，已超出它自己写的「保持紧凑」。不少条目是整段叙述，没写怎样算做完。Rat Lab 因此让[检查脚本](../../eng/check.py)要求每条待办写明完成条件，并把旧版验证移到[旧档](../history/README.md)。Piik 的部署权限与兼容承诺只适用于原项目。
+- [cf1e3826](https://github.com/TNTcraftHIM/Piik/commit/cf1e38265d98cfd56911d8dd8b7a1e283b3d502c)（11-25）和 [4af6c39a](https://github.com/TNTcraftHIM/Piik/commit/4af6c39a3ae1b4319979a9b8020f4f249bd5cecc)（12-01）两次清理规则。后一次数出 2,582 条规定，其中 402 条重复，115 条和代码对不上，54 条叫代理去加没人要的上限、检查或测试。
+- [9aac6ffc](https://github.com/TNTcraftHIM/Piik/commit/9aac6ffcdc8bd96046a6515f698c6dc2f28f95e4)（11-25）抽查 105 次提交，十条反复返工的链都从新加状态、计时器或兜底开始。
+- [9d7f91e8](https://github.com/TNTcraftHIM/Piik/commit/9d7f91e84ad296e7e3c53269cbf7a6a32fdb6907)（11-25）写明，房主的授权只记在某个代理自己的笔记里时，别的代理看不到。被要求找问题的复核者总会找出一些。
 
-**OpenCode**　[12-22 发布的 v2.6.7](https://github.com/anomalyco/opencode/releases/tag/v2.6.7)把[基础提示](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/runner/prompt/system.txt)、[模型适配](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/optimize.ts)和[角色](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/agent.ts)分开。[压缩交接](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/compaction.ts#L163-L205)保留决定、工作状态和阻塞，省略由宿主重新加载的项目说明。Rat Lab 交接保留差异，接手时重新核对实际工作树。上游专属工具和模型模板没有跨环境最优的证据。
+它自己的待办有 59 KB，验证状态有 81 KB，仍超出它写的「保持紧凑」。Rat Lab 用[检查脚本](../../eng/check.py)要求每条待办写明完成条件，并把旧版验证移到[旧档](../history/README.md)。
+
+**OpenCode**　读的是默认分支提交 [736689f2](https://github.com/anomalyco/opencode/tree/736689f25066cf26e09cb91fa50cc3465b00b46f)（12-30），在 v2.7.0（12-29）之后。读了[基础提示](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/session/runner/prompt/system.txt)、[按模型分的提示](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/system-prompt)、[模型适配](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/optimize.ts)、[角色](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/agent.ts)、[压缩交接](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/session/compaction.ts)、[目标判定](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/goal/judge.txt)和[它自己的 AGENTS.md](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/AGENTS.md)。
+
+- 基础提示很短，按模型另加一份，而且经常增删。只对某个模型有用的写法不适合放进三家共用的 AGENTS.md。
+- [#71301](https://github.com/anomalyco/opencode/pull/71301)（12-15）让代理多用提问工具，四天后被 [#73580](https://github.com/anomalyco/opencode/pull/73580) 撤回，因为小事也来问的次数明显变多。
+
+## 采用了什么，没采用什么
+
+先看本仓库真出过什么问题，再找做法。上文链接过的来源这里只写名字。
+
+| 我们出过的问题 | 采用的做法 | 依据 |
+| --- | --- | --- |
+| 有代理爱加多余的防备代码和检查，房主 #14213 | 外来数据只在入口查一次。要加检查、重试或兜底，先说出它挡住的真实错误 | Piik 9aac6ffc，OpenCode 的 AGENTS.md |
+| 编译和测试的许可变过两次（#13539、#14172、#14181），指引里一度还留着旧的请示步骤 | 问之前先查房主答过没有。派活时写明哪些事已经定了 | [gpt-astra-6.3 提示](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/system-prompt/gpt-astra-6.3.txt)，Piik 9d7f91e8 |
+| 旧审计里几条最响亮的建议核对后并不该做 | 别的代理的建议先核对再用 | Anthropic 12-15、12-21 |
+| 改一个职业参数，入口指向的 16 份文档合计约 490 KB | 长文档先搜标题，只读一节 | 12-31 按入口走查 |
+| 旧技能是大段文字。加地图和准备发版时，走不到要看的文档 | 每份技能写明先读什么、交什么、什么时候停。另加餐厅布局技能 | OpenAI 技能文档 |
+| 旧的 `prompts.md` 太抽象，在 `439a757` 删掉了 | 重写成可以直接复制的短稿，内容取自实际派过的活 | 12-31 的派活记录 |
+| 开发约定只有「来回三轮就请房主定」，没说什么样的问题值得报 | 复核只报有后果的问题，改完只看改过的地方 | Piik 9d7f91e8，Anthropic 12-16 |
+
+没有采用的：
+
+- **每类任务固定套几份通用技能**（Piik）。内容多是现在的模型本来就会做的，还占上下文。
+- **仓库里放代理之间的信箱**（Piik 5356e71a）。我们用房间和分支，Piik 自己也在 [1e71016f](https://github.com/TNTcraftHIM/Piik/commit/1e71016f587b02ca6dc262a1b2a2af692276bdbf) 删了。
+- **规则分层，另写一套谁压过谁**（Piik cf1e3826）。房主的决定和文档四层已经说清。
+- **全大写的强调和固定步骤**。Anthropic 12-08 的实验建议删掉。
+- **没有要求就不派子代理，默认不写新测试**（OpenCode）。和房主 #14030、「修缺陷先复现」相反。
+- **按模型各写一份提示**（OpenCode）。AGENTS.md 是几家共用的。
+
+`docs/engineering.md` 也在 `439a757` 删过，这次没有恢复。内容已经在开发约定里，细则归 `docs/standards.md`。
 
 ## 官方做法与适用条件
 
 | 一手资料 | 对本项目的影响 |
 | --- | --- |
 | OpenAI [10-14 软件维护案例](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)与较早的 [02-11 工程案例](https://openai.com/index/harness-engineering/) | 清理前确定要保留的行为，把能稳定判断的条件交给工具。沿用仓库现有检查，不移植整套基础设施 |
-| Anthropic [12-08 流程实验](https://claude.dev/blog/unhobbling-agent-harnesses/)和 [12-16 Claude Code 工程实践](https://claude.dev/blog/rethinking-claude-code-best-practices/) | 去掉可从代码直接读出的重复说明。模型和工具变化后，重查旧流程能否阻止具体错误 |
-| Anthropic [12-21 Opus 5.6 案例](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) | 需求改变时重跑仍有效的验收项，按影响控制检查范围。演示结果限于所测模型和任务 |
-| OpenAI [12-17、12-23 Codex CLI 记录](https://learn.chatgpt.com/docs/changelog)与[长任务指南](https://learn.chatgpt.com/docs/long-running-work?surface=app) | 恢复线程与获得权限是两件事。并行工作分开写入，整合后复查共同路径。具体审批由当前环境决定 |
+| Anthropic [12-08 流程实验](https://claude.dev/blog/unhobbling-agent-harnesses/) | 去掉强调语气、固定步骤和验证仪式，写明规则什么时候适用、为什么 |
+| Anthropic [12-16 Claude Code 工程实践](https://claude.dev/blog/rethinking-claude-code-best-practices/) | 入口只写代码里看不出来的事。复核由没写这段代码的代理做，给出文件和行号，限制轮数。他们有一个改动一夜之间来回五十多轮 |
+| Anthropic [12-21 Opus 5.6 案例](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) | 改哪里先跑哪里的检查，最后跑一次全套。要紧的规则写进入口，不靠别的代理转述。结果限于所测模型和任务 |
+| Anthropic [12-15 多代理规模报告](https://www.anthropic.com/institute/scaling-agents) | 有一队代理给自己加了一套手续，一天里向另一个代理请示 61,435 次。多出来的审批不是谨慎 |
+| OpenAI [12-17、12-23 Codex CLI 记录](https://learn.chatgpt.com/docs/changelog)与[长任务指南](https://learn.chatgpt.com/docs/long-running-work?surface=app) | 恢复线程与获得权限是两件事。写清结果、约束和验证办法，并行工作分开写入，整合后复查共同路径 |
 
 ## 任务账和认领
 

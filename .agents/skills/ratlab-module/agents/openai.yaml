@@ -1,4 +1,4 @@
 interface:
-  display_name: "Rat Lab 模块评审与开发"
-  short_description: "追踪模块职责和各端行为，按目标给出定位依据或验证改动"
-  default_prompt: "使用 $ratlab-module 按本次目标追踪行为来源，说明影响范围、可复核的证据和未验证项。"
+  display_name: "Rat Lab 代码"
+  short_description: "定位、修改或评审 C# 代码，查联机、界面和练习房的问题"
+  default_prompt: "使用 $ratlab-module 处理这次的问题。只要求定位或评审时不改代码。写明触发条件、文件和行号、跑过的检查和没验证的部分。"
