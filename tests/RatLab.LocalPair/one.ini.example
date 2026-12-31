@@ -12,7 +12,6 @@ Cloak = false
 Listen = true
 
 [Skills]
-ScoutRest = 12
 SpiritRest = 10
 GunRecallCd = 30
 GambleRange = 3
@@ -34,6 +33,13 @@ Enabled = false
 
 [listen]
 Enabled = true
+
+[scout]
+rest = 12
+
+[magician]
+cooldown = 19
+cost = 10
 
 [tarot]
 cooldown = 19
