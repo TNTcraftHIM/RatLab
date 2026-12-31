@@ -7,8 +7,11 @@ internal static partial class Scenarios
 {
     private static void CheckEnhancedTraps()
     {
-        var trigger = TrapSnare.PlateExtents(new Vector3(.0395f, .01f, .0465f));
-        var oversized = TrapSnare.PlateExtents(new Vector3(.2f, .01f, .15f));
+        var plate = _advanced.GetType().Assembly.GetType("RatLab.Advanced.TrapSnare", throwOnError: true)
+            .GetMethod("PlateExtents", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        Vector3 Extents(float x, float z) => (Vector3)plate.Invoke(null, new object[] { new Vector3(x, .01f, z) });
+        var trigger = Extents(.0395f, .0465f);
+        var oversized = Extents(.2f, .15f);
         Require(Almost(trigger.x, .1f) && Almost(trigger.z, .115f) &&
             Almost(oversized.x, .2f) && Almost(oversized.z, .15f),
             "the whole trap plate is the shared contact range without shrinking a larger collider");
