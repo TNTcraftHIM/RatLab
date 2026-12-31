@@ -73,19 +73,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.PuppetCd), "skill.puppet-cd",
                 _values.PuppetCd, SkillRanges.PuppetCd, n => _values.PuppetCd = n)
         };
-        _rats[Job.Glider] = new[]
-        {
-            Bind(nameof(Tuning.GlideCost), "skill.glide-cost",
-                _values.GlideCost, SkillRanges.GlideCost, n => _values.GlideCost = n),
-            Bind(nameof(Tuning.GlideDescentTenths), "skill.glide-drop",
-                _values.GlideDescentTenths, SkillRanges.GlideDescentTenths, n => _values.GlideDescentTenths = n, 10),
-            Bind(nameof(Tuning.GlideSpeed), "skill.glide-speed",
-                _values.GlideSpeed, SkillRanges.GlideSpeed, n => _values.GlideSpeed = n),
-            Bind(nameof(Tuning.GlideSprint), "skill.glide-sprint",
-                _values.GlideSprint, SkillRanges.GlideSprint, n => _values.GlideSprint = n),
-            Bind(nameof(Tuning.WallCost), "skill.kick-cost",
-                _values.WallCost, SkillRanges.WallCost, n => _values.WallCost = n)
-        };
         _rats[Job.Medium] = new[]
         {
             Bind(nameof(Tuning.Spirit), "skill.spirit",

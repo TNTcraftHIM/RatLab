@@ -1,9 +1,6 @@
 key	Chinese (Simplified)	English
 job.none	按住 {0} 查看任务，按 {1} 和物品互动	Hold {0} for tasks. Press {1} to interact.
 job.none.tip	开笼救队友。被抱住时连按两次 {0} 挣扎	Open the cage to free teammates. When held, tap {0} twice to struggle.
-job.glider	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升。按住 {1} 加速	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb. Hold {1} to boost.
-job.glide-only	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb.
-job.glider.tip	飞得太慢会失速，低头俯冲恢复。朝墙走能爬墙，按 {0} 蹬开	Dive to recover from a stall. Move into a wall to climb it. Press {0} to kick off.
 job.medium	空手按 {0} 离体。靠近紫色原身再按归位，剩 4 秒可再开	Tap {0} empty-handed to leave your body, and again by your purple body to return. Go again with 4s left.
 job.medium.tip	靠近青绿色鼠尸按 {0} 借尸。首次死亡后，可借另一只鼠的尸体还魂一次	Press {0} by a teal corpse to possess it. After your first death, revive once in another rat's corpse.
 job.puppeteer	空手按 {0} 披上瞄准的物品，或用队友、鼠尸伪装。昏迷队友也行	Press {0} empty-handed to wear an item or mimic a teammate or corpse. Stunned teammates work too.

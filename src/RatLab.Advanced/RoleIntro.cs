@@ -63,7 +63,6 @@ internal static class RoleIntro
             (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak) =>
                 ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
-            (Job.Glider, _) => ("Jump", "Sprint"),
             (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),
             (Job.None, _) => (null, null),
             _ => ("Taunt", null)
@@ -79,6 +78,9 @@ internal static class RoleIntro
             more = wildcard ? Own(RoleRuntime.Of(Job.Wildcard), "wildcard.use") : Own(role, role?.Name + ".tip");
 
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长显示期限。
+        // 冲刺加成调成 0 就不教冲刺。
+        if (role != null && role == RoleRuntime.Of(Job.Glider) && RoleRuntime.Sheet?.Of(Glider.GlideSprint) == 0f)
+            use = Own(role, "glider.glide-only");
         var current = (frame.Job, frame.Style, wildcard, role != null ? use : Binding(primary, true),
             role != null || wildcard ? more : Binding(secondary, true),
             ordinaryRat ? HudArt.Binding("Taunt", true) : null);
@@ -126,7 +128,6 @@ internal static class RoleIntro
         var actionKey = frame.Job switch
         {
             Job.None when wildcard => "job.gap",
-            Job.Glider when tuning.GlideSprint == 0 || second == NativeHud.Unbound => "job.glide-only",
             Job.Chef when frame.Style == ChefStyle.Shepherd && tuning.MoleBoost == 0 => "style.shepherd-recruit",
             _ => key
         };

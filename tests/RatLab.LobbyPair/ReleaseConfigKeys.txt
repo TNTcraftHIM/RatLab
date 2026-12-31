@@ -28,7 +28,6 @@ ratlab.advanced	Match	ShuffleWalls
 ratlab.advanced	Match	SkillSlots
 ratlab.advanced	Match	Tasks
 ratlab.advanced	Match	Traps
-ratlab.advanced	Rats	Glider
 ratlab.advanced	Rats	Medium
 ratlab.advanced	Rats	Puppeteer
 ratlab.advanced	Skills	BreathCd
@@ -45,10 +44,6 @@ ratlab.advanced	Skills	CloakSpeed
 ratlab.advanced	Skills	DuelSeconds
 ratlab.advanced	Skills	DuelShots
 ratlab.advanced	Skills	DuelStunTenths
-ratlab.advanced	Skills	GlideCost
-ratlab.advanced	Skills	GlideDescentTenths
-ratlab.advanced	Skills	GlideSpeed
-ratlab.advanced	Skills	GlideSprint
 ratlab.advanced	Skills	GunRecallCd
 ratlab.advanced	Skills	HuntIntervalTenths
 ratlab.advanced	Skills	HuntMarkerTenths
@@ -64,7 +59,6 @@ ratlab.advanced	Skills	PuppetDrainTenths
 ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge
 ratlab.advanced	Skills	SpiritRest
-ratlab.advanced	Skills	WallCost
 ratlab.advanced	Tarot	Angel
 ratlab.advanced	Tarot	Death
 ratlab.advanced	Tarot	Devil
@@ -94,6 +88,12 @@ ratlab.advanced	gambler	Enabled
 ratlab.advanced	gambler	cooldown
 ratlab.advanced	gambler	range
 ratlab.advanced	gambler	time
+ratlab.advanced	glider	Enabled
+ratlab.advanced	glider	glide-cost
+ratlab.advanced	glider	glide-drop
+ratlab.advanced	glider	glide-speed
+ratlab.advanced	glider	glide-sprint
+ratlab.advanced	glider	kick-cost
 ratlab.advanced	listen	Enabled
 ratlab.advanced	listen	cast
 ratlab.advanced	listen	extra-cd

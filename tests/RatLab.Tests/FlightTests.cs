@@ -5,6 +5,9 @@ namespace RatLab.Tests;
 
 public class FlightTests
 {
+    // 飞鼠登记的默认值，和 docs/design.md 的可调数值表一致。
+    private const float KickCost = .25f, Cost = .18f, Descent = .6f;
+
     [Theory]
     [InlineData(0f, 1f, 0f)]
     [InlineData(-.259f, 0f, 0f)]
@@ -222,7 +225,7 @@ public class FlightTests
         void Fly(float direction, bool sprint)
         {
             float acceleration = sprint ? .42f : .30f;
-            float extra = Flight.GlideStep(acceleration, sprint, dt, Tuning.Defaults);
+            float extra = Flight.GlideStep(acceleration, sprint, dt, Tuning.Defaults.GlideSpeed, Tuning.Defaults.GlideSprint);
             step = System.Math.Clamp(step + direction * (acceleration * dt + extra), -1f, 1f) * .8f;
         }
         for (int i = 0; i < 100; i++)
@@ -245,13 +248,13 @@ public class FlightTests
     {
         var tuning = Tuning.Defaults;
         tuning.GlideSpeed = 0;
-        Assert.Equal(0f, Flight.GlideStep(.3f, false, .02f, tuning));
-        Assert.Equal(.42f * .45f * .02f, Flight.GlideStep(.42f, true, .02f, tuning), 6);
+        Assert.Equal(0f, Flight.GlideStep(.3f, false, .02f, tuning.GlideSpeed, tuning.GlideSprint));
+        Assert.Equal(.42f * .45f * .02f, Flight.GlideStep(.42f, true, .02f, tuning.GlideSpeed, tuning.GlideSprint), 6);
         tuning.GlideSprint = 0;
-        Assert.Equal(0f, Flight.GlideStep(.42f, true, .02f, tuning));
+        Assert.Equal(0f, Flight.GlideStep(.42f, true, .02f, tuning.GlideSpeed, tuning.GlideSprint));
         tuning.GlideSpeed = 50;
-        Assert.Equal(.003f, Flight.GlideStep(.3f, false, .02f, tuning), 6);
-        Assert.Equal(.0042f, Flight.GlideStep(.42f, true, .02f, tuning), 6);
+        Assert.Equal(.003f, Flight.GlideStep(.3f, false, .02f, tuning.GlideSpeed, tuning.GlideSprint), 6);
+        Assert.Equal(.0042f, Flight.GlideStep(.42f, true, .02f, tuning.GlideSpeed, tuning.GlideSprint), 6);
     }
 
     [Fact]
@@ -259,8 +262,8 @@ public class FlightTests
     {
         var flight = new Flight();
         Assert.True(flight.CanClimb(1));
-        Assert.True(flight.CanKick(true, 0f, 1, climbing: true));
-        Assert.False(flight.CanKick(false, 0f, 1, climbing: true));
+        Assert.True(flight.CanKick(true, 0f, 1, KickCost, climbing: true));
+        Assert.False(flight.CanKick(false, 0f, 1, KickCost, climbing: true));
         Assert.True(flight.CanClimb(.02f));
         Assert.False(flight.CanClimb(0));
         Assert.Equal(.496f, flight.SpendClimb(.5f, .502f, .02f, 5f), 6);
@@ -290,7 +293,7 @@ public class FlightTests
         bool pressed, float airborne, float energy, bool ready)
     {
         var flight = new Flight();
-        Assert.Equal(ready, flight.CanKick(pressed, airborne, energy));
+        Assert.Equal(ready, flight.CanKick(pressed, airborne, energy, KickCost));
         Assert.False(flight.Exhausted);
     }
 
@@ -309,35 +312,35 @@ public class FlightTests
         var flight = new Flight();
         for (int i = 0; i < 8; i++)
         {
-            Assert.True(flight.CanKick(true, .5f, 1));
+            Assert.True(flight.CanKick(true, .5f, 1, KickCost));
             flight.PushOff(1, 2, -.6f, -.8f);
             flight.ObservePosition(1, 2);
-            Assert.False(flight.CanKick(true, .5f, 1));
+            Assert.False(flight.CanKick(true, .5f, 1, KickCost));
             flight.ObservePosition(1.08f, 1.94f); // 沿墙移动
-            Assert.False(flight.CanKick(true, .5f, 1));
+            Assert.False(flight.CanKick(true, .5f, 1, KickCost));
             flight.ObservePosition(.94f, 1.92f);
-            Assert.False(flight.CanKick(false, .5f, 1));
+            Assert.False(flight.CanKick(false, .5f, 1, KickCost));
         }
         flight.PushOff(1, 2, 0, 1);
         flight.Land();
-        Assert.True(flight.CanKick(true, .5f, 1));
+        Assert.True(flight.CanKick(true, .5f, 1, KickCost));
     }
 
     [Fact]
     public void AWallJumpCostsOnceAndLeavesOrdinarySprintAndGlideCostsIntact()
     {
         var flight = new Flight();
-        Assert.Equal(.25f, flight.SpendKick(.5f, .504f), 6);
-        Assert.Equal(.246f, flight.SpendKick(.5f, .496f), 6);
+        Assert.Equal(.25f, flight.SpendKick(.5f, .504f, KickCost), 6);
+        Assert.Equal(.246f, flight.SpendKick(.5f, .496f, KickCost), 6);
         float y = -.1f;
-        Assert.True(flight.LimitDescent(ref y, .25f, .02f, .5f, .25f));
-        Assert.Equal(.2464f, flight.Spend(.25f, .26f, .02f), 6);
-        Assert.Equal(0, flight.SpendKick(.25f, .254f));
+        Assert.True(flight.LimitDescent(ref y, .25f, .02f, .5f, .25f, Descent));
+        Assert.Equal(.2464f, flight.Spend(.25f, .26f, .02f, Cost), 6);
+        Assert.Equal(0, flight.SpendKick(.25f, .254f, KickCost));
         Assert.True(flight.Exhausted);
-        Assert.False(flight.CanKick(true, 2, .5f));
-        Assert.False(flight.LimitDescent(ref y, .25f, .02f, 2, .5f));
+        Assert.False(flight.CanKick(true, 2, .5f, KickCost));
+        Assert.False(flight.LimitDescent(ref y, .25f, .02f, 2, .5f, Descent));
         flight.Land();
-        Assert.True(flight.CanKick(true, .4f, .5f));
+        Assert.True(flight.CanKick(true, .4f, .5f, KickCost));
     }
 
     [Theory]
@@ -362,13 +365,13 @@ public class FlightTests
         float origin = 12;
         float energy = exhaust ? .003f : .5f;
         float vertical = -.2f;
-        Assert.True(flight.LimitDescent(ref vertical, .25f, .02f, .5f, energy));
+        Assert.True(flight.LimitDescent(ref vertical, .25f, .02f, .5f, energy, Descent));
         Assert.True(Flight.RecordGlide(false, vertical, 7, ref origin));
-        flight.Spend(energy, energy, .02f);
+        flight.Spend(energy, energy, .02f, Cost);
         Assert.Equal(exhaust, flight.Exhausted);
         vertical = -.2f;
         bool holding = exhaust;
-        if (holding && flight.LimitDescent(ref vertical, .25f, .02f, .6f, .2f))
+        if (holding && flight.LimitDescent(ref vertical, .25f, .02f, .6f, .2f, Descent))
             Flight.RecordGlide(false, vertical, 3, ref origin);
         Assert.Equal(7, origin);
         // 老鼠预制体的阈值为 2，脚本默认值为 4。两种情况下都由原版按最后的滑翔高度结算。
@@ -385,7 +388,7 @@ public class FlightTests
     {
         var flight = new Flight();
         float y = -0.1f;
-        Assert.True(flight.LimitDescent(ref y, 0.25f, dt, 0.3f, 1f));
+        Assert.True(flight.LimitDescent(ref y, 0.25f, dt, 0.3f, 1f, Descent));
         Assert.True(y < 0f);
         Assert.Equal(-0.6f, (y - 0.25f * dt) / dt, 5);
     }
@@ -399,7 +402,7 @@ public class FlightTests
     {
         var flight = new Flight();
         float y = velocity;
-        Assert.False(flight.LimitDescent(ref y, 0.25f, 0.02f, airborne, 1f));
+        Assert.False(flight.LimitDescent(ref y, 0.25f, 0.02f, airborne, 1f, Descent));
         Assert.Equal(velocity, y);
     }
 
@@ -407,8 +410,8 @@ public class FlightTests
     public void GlidingSuppressesRecoveryButDoesNotRefundSprint()
     {
         var flight = new Flight();
-        Assert.Equal(0.4964f, flight.Spend(0.5f, 0.504f, 0.02f), 6);
-        Assert.Equal(0.4924f, flight.Spend(0.5f, 0.496f, 0.02f), 6);
+        Assert.Equal(0.4964f, flight.Spend(0.5f, 0.504f, 0.02f, Cost), 6);
+        Assert.Equal(0.4924f, flight.Spend(0.5f, 0.496f, 0.02f, Cost), 6);
     }
 
     [Theory]
@@ -422,14 +425,14 @@ public class FlightTests
         for (int second = 1; second <= 5; second++)
         {
             for (int i = 0; i < ticksPerSecond; i++)
-                energy = flight.Spend(energy, energy, 1f / ticksPerSecond);
+                energy = flight.Spend(energy, energy, 1f / ticksPerSecond, Cost);
             Assert.Equal(1f - second * .18f, energy, 4);
             Assert.False(flight.Exhausted);
         }
-        energy = flight.Spend(energy, energy, .55f);
+        energy = flight.Spend(energy, energy, .55f, Cost);
         Assert.Equal(.001f, energy, 4);
         Assert.False(flight.Exhausted);
-        Assert.Equal(0f, flight.Spend(energy, energy, .01f));
+        Assert.Equal(0f, flight.Spend(energy, energy, .01f, Cost));
         Assert.True(flight.Exhausted);
     }
 
@@ -438,10 +441,10 @@ public class FlightTests
     {
         var flight = new Flight();
         float y = -0.2f;
-        Assert.Equal(0f, flight.Spend(0.003f, 0.003f, 0.02f));
-        Assert.False(flight.LimitDescent(ref y, 0.25f, 0.02f, 1f, 0.5f));
+        Assert.Equal(0f, flight.Spend(0.003f, 0.003f, 0.02f, Cost));
+        Assert.False(flight.LimitDescent(ref y, 0.25f, 0.02f, 1f, 0.5f, Descent));
         flight.Land();
-        Assert.True(flight.LimitDescent(ref y, 0.25f, 0.02f, 0.3f, 0.5f));
+        Assert.True(flight.LimitDescent(ref y, 0.25f, 0.02f, 0.3f, 0.5f, Descent));
     }
 
     [Fact]
@@ -449,8 +452,8 @@ public class FlightTests
     {
         var flight = new Flight();
         float y = -0.2f;
-        Assert.False(flight.LimitDescent(ref y, 0.25f, 0.02f, 0.3f, 0f));
-        Assert.False(flight.LimitDescent(ref y, 0.25f, 0.02f, 0.5f, 0.1f));
+        Assert.False(flight.LimitDescent(ref y, 0.25f, 0.02f, 0.3f, 0f, Descent));
+        Assert.False(flight.LimitDescent(ref y, 0.25f, 0.02f, 0.5f, 0.1f, Descent));
         Assert.Equal(-0.2f, y);
     }
 

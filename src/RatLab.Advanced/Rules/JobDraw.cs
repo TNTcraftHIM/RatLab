@@ -28,7 +28,6 @@ internal static class JobDraw
     private static readonly RoleCard[] Unported =
     {
         new(Job.Puppeteer, RoleDuty.Vanguard, minRats: 2),
-        new(Job.Glider, RoleDuty.Ranger, repeatable: true),
         new(Job.Medium, RoleDuty.Support)
     };
     private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles =
