@@ -261,7 +261,6 @@ internal static partial class NativeHud
         _heldHint = default;
         _takeHint = _cageTeachHint = default;
         HideStruggleBar();
-        ChallengeRing.Hide();
         AimFx.Preview(null);
         ChefChoiceHud.Hide();
         TarotHud.Hide();
@@ -327,13 +326,12 @@ internal static partial class NativeHud
         if (_goalLock)
             HudArt.ApplyFont(_goalLock, source, true);
         _lockSeconds = 0;
-        RefreshMoleMarks();
         ClearShepherdCageHud();
-        // 搬笼标记仍按原版倒计时，换语言只更新地点文字。
+        // 搬笼标记仍按原版倒计时，换语言只更新文字。
         if (_cageLabel)
         {
             HudArt.ApplyFont(_cageLabel, source, true);
-            HudArt.Set(_cageLabel, Text.Format("cage.marker", CageMove.Name(_cageSite)));
+            HudArt.Set(_cageLabel, Text["cage.marker"]);
         }
     }
 
@@ -615,7 +613,6 @@ internal static partial class NativeHud
             PlaceRoot(screen, view, area, chef, ghost, top);
             ShowObjectives(null);
             HideStruggleBar();
-            ChallengeRing.Hide();
             AimFx.Preview(null);
             ClearMoleMarks();
             ClearShepherdTarget();

@@ -20,7 +20,6 @@ public sealed partial class TrioProbe
     private static Vector3 _landing;
     private static float _landingYaw;
     private static AlertMessageElement _observedPin;
-    private static TextMeshProUGUI _caption;
     private static GameScreen Screen => Canvas.GetScreen<GameScreen>();
     private static double Server => Net.ServerTime.Time;
     private static string PointKey(Vector3 p) =>
@@ -141,7 +140,7 @@ public sealed partial class TrioProbe
         .GetComponentsInChildren<AlertMessageElement>().Where(a => a && a.isActiveAndEnabled &&
             a.Id != null && a.Id.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
 
-    // Named pins live on the GameScreen. An empty report shares the personal result line.
+    // Both reports share the personal result line.
     private static TextMeshProUGUI Caption(string name) =>
         Screen.transform.Find(name)?.GetComponent<TextMeshProUGUI>();
 
@@ -171,35 +170,31 @@ public sealed partial class TrioProbe
             throw new InvalidOperationException("changed report participants or unexpected packet");
         var echo = Pins("ratlab-echo-");
         var mine = Pins("ratlab-mole-");
-        var hit = Caption("Goal");
         var miss = EmptyCaption();
         if (Caption("Mole miss") || EmptyCaption("Skill feedback/Feedback") ||
             echo.Length > 1 || mine.Length > 1 || (!Host && echo.Length != 0) ||
-            (!Shell && (mine.Length != 0 || Visible(hit) || miss || _gotMark != 0)) ||
+            (!Shell && (mine.Length != 0 || miss || _gotMark != 0)) ||
             (_markPhase == 1 && miss) ||
-            (_markPhase == 2 && (echo.Length != 0 || mine.Length != 0 || Visible(hit))) ||
+            (_markPhase == 2 && (echo.Length != 0 || mine.Length != 0)) ||
             echo.Concat(mine).Any(p => p.Id != (Host ? "ratlab-echo-" : "ratlab-mole-") + _actor.NetworkObjectId ||
                 !p.WorldPos.Equals(_fixedPoint)))
             throw new InvalidOperationException("report marker moved or leaked");
     }
 
-    private static bool LiveCaption()
+    private static bool LivePin()
     {
         var pin = Pins("ratlab-mole-").SingleOrDefault();
-        var label = Caption("Goal");
         return _gotMark == 1 && pin && pin.transform.localScale.x > .01f && pin.WorldPos.Equals(_fixedPoint) &&
-            pin.MaxTime is > 2.5f and <= MarkSeconds && Server < _expires && InFrame(label) && !label.parseCtrlCharacters &&
-            label.text == "Marked " + _pilotPeer && _actor.UserNameVar.Value.ToString() == _pilotPeer;
+            pin.MaxTime is > 2.5f and <= MarkSeconds && Server < _expires;
     }
 
     private static IEnumerable<Func<bool>> FollowMark()
     {
         if (Shell)
         {
-            yield return Until("mole sees named target and native pin", LiveCaption, 3);
-            _caption = Caption("Goal");
+            yield return Until("mole sees one native pin", LivePin, 3);
             _observedPin = Pins("ratlab-mole-").Single();
-            Log($"mark-caption target={_actor.NetworkObjectId} name={_pilotPeer} text=[{_caption.text}] visible=True");
+            Log($"mark-pin target={_actor.NetworkObjectId} visible=True");
         }
         if (Host)
             Require("chef received only original echo", _sentEcho == 1 && _sentMark == 1 && Pin() &&
@@ -218,11 +213,11 @@ public sealed partial class TrioProbe
             var pin = Host ? Pin() : _observedPin;
             Require("snapshot stays at reported point", pin && pin.WorldPos.Equals(_fixedPoint) &&
                 Vector3.Distance(Body(_actor), pin.WorldPos) > .06f && Server < _expires &&
-                (Host || (LiveCaption() && _caption == Caption("Goal"))));
+                (Host || LivePin()));
             Log($"mark-fixed actor={_actor.NetworkObjectId} xyz={PointKey(pin.WorldPos)} movedMm={(int)(1000 * moved)}");
         }
         else
-            Require("target receives neither report effect", _gotMark == 0 && !Pin() && !Caption("Goal"));
+            Require("target receives neither report effect", _gotMark == 0 && !Pin());
 
         var chefStart = Body(_chef);
         var moleStart = Body(_shell);
@@ -258,13 +253,13 @@ public sealed partial class TrioProbe
     {
         if (Shell)
         {
-            yield return Until("natural mole pin and label expiry", () => !_observedPin && !_caption, 4);
+            yield return Until("natural mole pin expiry", () => !_observedPin, 4);
             double delta = Server - _expires;
-            Require("mole hit expired on time", delta >= -.001 && delta < .3 && !Caption("Goal") && Pins("ratlab-mole-").Length == 0);
+            Require("mole hit expired on time", delta >= -.001 && delta < .3 && Pins("ratlab-mole-").Length == 0);
             Log($"mark-expired hitMs={(int)(delta * 1000)}");
         }
         yield return Gate("mark-expired");
-        Require("no residual report effects", !Pin() && !Caption("Goal") && !EmptyCaption() &&
+        Require("no residual report effects", !Pin() && !EmptyCaption() &&
             Pins("ratlab-mole-").Length == 0 && (Host ? _sentEcho == 1 && _sentMark == 1 : _gotMark == (Shell ? 1 : 0)));
         if (_miss)
             foreach (var wait in EmptyReport())
@@ -299,7 +294,7 @@ public sealed partial class TrioProbe
                 (float)Read(State, "Wait") > 0, 4);
             var notice = EmptyCaption();
             Require("only reporter sees empty result", notice.text == "No rats in sight" && _taunts == 2 &&
-                !Pin() && !Caption("Goal") && Server < _expires);
+                !Pin() && Server < _expires);
             Log($"mark-miss actor={_shell.NetworkObjectId} text=[{notice.text}] visible=True");
             yield return Until("empty result expires", () => !EmptyCaption(), 4);
             double delta = Server - _expires;

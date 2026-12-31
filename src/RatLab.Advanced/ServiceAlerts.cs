@@ -62,17 +62,6 @@ internal static class ServiceAlerts
         _ => null
     };
 
-    // 最后一次警报随结算到达，此时任务已从揭晓栏移走。只认本局已公开的机关。
-    internal static string Source(string station, Vector3 point)
-    {
-        if (GoalFor(station) is not GameGoal goal || !LocalView.InMatch || !ServiceTask.IsCustom(goal) ||
-            (!ServiceTask.Revealed(goal) && !GameManager.instance.GoalCompleted(goal)))
-            return null;
-        if (station == Storage && (Seating.AnnexOven(Restaurant.Layout) || !StorageAt(point)))
-            return "ratlab.oven";
-        return station == Relight ? Long : station;
-    }
-
     private static bool StorageAt(Vector3 point)
     {
         if (Round.Active)

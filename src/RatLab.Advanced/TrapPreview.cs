@@ -134,7 +134,6 @@ internal static class TrapPreview
 [HarmonyPatch]
 internal static class TrapSource
 {
-    internal const string Badge = "RatLab · Trap source";
     private const string Prefix = "ratlab-trap-";
     private static uint _sequence;
 
@@ -159,20 +158,13 @@ internal static class TrapSource
     [HarmonyPrefix, HarmonyPatch(typeof(AlertMessageElement), "Start")]
     private static void Decorate(AlertMessageElement __instance)
     {
-        if (__instance.Id == null)
+        if (__instance.Id == null || !__instance.Id.StartsWith(Prefix, StringComparison.Ordinal))
             return;
-        if (!__instance.Id.StartsWith(Prefix, StringComparison.Ordinal))
-        {
-            // 任务机关按原编号续时。原版、技能及其他未登记来源的叹号保持原样。
-            if (ServiceAlerts.Source(__instance.Id, __instance.WorldPos) is string station)
-                HudAlertSource.Attach(__instance, station);
-            return;
-        }
 
         // 原版 Start 随后把叹号登记进列表。只撤下鼠夹自己的临时编号。
         __instance.Id = null;
         if (GameManager.instance && GameManager.instance.GetControlledPlayerController() is ChefController chef &&
             chef && chef.IsOwner && LocalView.TryGetActorFrame(chef, out var frame) && frame.TrapMeters >= 0)
-            HudAlertSource.Attach(__instance, HudAlertSource.Trap);
+            NativeHud.Source(__instance, "trap.source");
     }
 }

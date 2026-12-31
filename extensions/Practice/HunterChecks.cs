@@ -297,24 +297,21 @@ internal static partial class RoomChecks
         int alerts = SignalAlerts.Count;
         bool reported = MoleVision.TryRead(mole, out var view) && Shepherd.Report(mole, view);
         yield return Delay(.25f);
-        var labels = screen.GetComponentsInChildren<TextMeshProUGUI>();
-        Check("the mole sees both silent paw prints with names and no chef markers",
+        Check("the mole sees both silent marks and no chef markers",
             reported && mole.IsControlled && Session.LastReport.Count == 2 && SignalAlerts.Count == alerts &&
             HunterLabel(MoleRole.Text.Format("mole.reported", 2)) &&
             mice.Skip(1).Take(2).All(rat =>
             {
                 var pin = screen.GetAlertWithId($"ratlab-mole-{rat.NetworkObjectId}");
-                string name = rat.UserNameVar.Value.ToString();
                 return SignalPin(pin) && Vector3.Distance(pin.WorldPos, rat.CharacterController.transform.position) < .05f &&
-                    labels.Count(t => t.isActiveAndEnabled && t.text == name) == 1 &&
                     !screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}");
             }));
         Snapshot("mole-report");
-        // 内鬼端每帧给原版锚点续时，不能因此重置已经变淡的爪印。
+        // 内鬼端每帧给原版锚点续时，不能因此重置已经变淡的叹号。
         var molePins = mice.Skip(1).Take(2).Select(r => screen.GetAlertWithId($"ratlab-mole-{r.NetworkObjectId}")).ToArray();
-        var moleAlpha = molePins.Select(PawAlpha).ToArray();
+        var moleAlpha = molePins.Select(MarkAlpha).ToArray();
         yield return Delay(.4f);
-        CheckPawPair("Mole", molePins, moleAlpha);
+        CheckFadingPair("Mole", molePins, moleAlpha);
         yield return CheckMoleRole();
         if (_failed == 0)
             yield return CheckShepherdCarry(gun: true);
@@ -638,7 +635,7 @@ internal static partial class RoomChecks
             yield break;
         // 两只陪练都离开报点。沿原方向走几个物理步，像循迹课一样扣除上一帧惯性和原版摩擦。
         var pins = targets.Select(r => screen.GetAlertWithId(Id(r))).ToArray();
-        var initialAlpha = pins.Select(PawAlpha).ToArray();
+        var initialAlpha = pins.Select(MarkAlpha).ToArray();
         var cook = chef.CharacterController.transform;
         var start = cook.position;
         foreach (var rat in targets)
@@ -656,10 +653,10 @@ internal static partial class RoomChecks
         DrillInput.Move = Vector2.zero;
         // 几个物理步可能挤在同一帧，等一次画布刷新再比较各自的透明度。
         yield return null;
-        Check("the same two paw prints stay at the reported positions after both mice move",
+        Check("the same two marks stay at the reported positions after both mice move",
             SignalAlerts.Count == alerts && targets.Select((rat, i) => pins[i] == screen.GetAlertWithId(Id(rat)) && Marked(rat) &&
                 Vector3.Distance(rat.CharacterController.transform.position, pins[i].WorldPos) > .4f).All(ok => ok));
-        CheckPawPair("Shepherd", pins, initialAlpha);
+        CheckFadingPair("Shepherd", pins, initialAlpha);
         Check($"walking toward both reports applies one 25% boost (peak {peak:F3})",
             Vector3.Dot(cook.position - start, cook.forward) > .01f && Mathf.Abs(peak - 1.25f) < .025f);
         Snapshot("shepherd-report");

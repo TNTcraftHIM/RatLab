@@ -200,7 +200,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 | 专项参数 | 重点检查 | 结束标记 |
 | --- | --- | --- |
 | `-ratlab-afterlife-check` | [还魂与法阵](../extensions/Practice/AfterlifeChecks.cs)分两轮。确认前两次送笼为 2、4 倍，其中一轮在两次送笼间主动借尸换身。首次死亡拒绝自己遗体和迟到的归位操作。分别借尸还魂及点亮五烛用法阵复活，再送笼回到 2 倍。主动归位保留倍率，第二次死亡不能再还魂 | `AFTERLIFE CHECKS COMPLETE failures=0` |
-| `-ratlab-traps-check` | [地夹](../extensions/Practice/TrapChecks.cs)核对鼠触发与杂物误触都只有一次原版警报，叹号附加同一鼠夹来源牌，另查醒后方向自救、队友拆夹和包扎提示。[交接](../extensions/Practice/CareChecks.cs)分别试自己包扎一半交队友、队友治疗一半交本人。查再次眩晕保留进度、重练清理 | `TRAPS CHECKS COMPLETE failures=0` |
+| `-ratlab-traps-check` | [地夹](../extensions/Practice/TrapChecks.cs)核对鼠触发与杂物误触都只有一次原版警报，叹号下都写「鼠夹响了」，另查醒后方向自救、队友拆夹和包扎提示。[交接](../extensions/Practice/CareChecks.cs)分别试自己包扎一半交队友、队友治疗一半交本人。查再次眩晕保留进度、重练清理 | `TRAPS CHECKS COMPLETE failures=0` |
 | `-ratlab-poison-check` | [下药专项](../extensions/Practice/PoisonChecks.cs)对照普通课程 3 秒和专项 0.8 秒。中断后重新计时，读满消耗一剂，重按和重复请求不再扣药。空瓶可放下。重练和退课后原有食物、瓶子与贴花应保持原状 | `POISON CHECKS COMPLETE failures=0` |
 
 普通练习课不开笼内饥饿加速，只有还魂自检专门开启。单机借用无人陪练的遗体。联机另查另一玩家的幽灵和法阵机会是否保留。用[传输测试](../tests/RatLab.Tests/Transport/SessionTests.cs)对照操作 0 与 5，用[模拟送笼](../tests/RatLab.Smoke/CageHungerScenarios.cs)对照主动换身和死后复活。跨机时序、实体手柄和实际痛叫听感另验。
@@ -221,7 +221,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 **语言和画面。** [练习词表](../extensions/Practice/Text/)随插件构建，改词后须重新构建。在同一课内从简中切到英文再切回，核对菜单、按键、陪练名字、小地图与进度。再试手柄与改绑。加 `-ratlab-struggle-check -ratlab-preview` 对比 `hud-struggle-first.png` 与 `hud-struggle-second.png`，另跑 `-ratlab-tug-check` 查厨师侧移、镜头和放手复原。自动截图使用单独的 HDRP 渲染请求。核对右下挣扎提示、中下半条与满条、左下格斗家次数和书柜后剪影方向。离屏字体曾出现实心方块，需与实际画面对照。
 
-**真人验证。** 按[对局计划](playtest.md)交换主客，全员使用同一份完整包，六个插件的版本都应与[本次构建](../Directory.Build.props)一致。先查[大厅](playtest.md#大厅只读与版本报告)的逐人版本、只读权限和重启后预设，再查[原版任务](playtest.md#原版任务内容)与[职业和任务回归](playtest.md#职业与任务回归)。另验随机电话的号码、便签和实际拨号，再验[牧羊人报点传送](protocol.md#报点传送)、放逐选人、枪手的激光和细圈、幽影显形、飞鼠俯冲、戒指与预订牌交付、14 张手选重排图与随机大改。记录首次分歧、房主裁决、客机画面和返厅重开的表现。静音测试不能证明听感，同机回环不能证明跨机 Steam 联机。
+**真人验证。** 按[对局计划](playtest.md)交换主客，全员使用同一份完整包，六个插件的版本都应与[本次构建](../Directory.Build.props)一致。先查[大厅](playtest.md#大厅只读与版本报告)的逐人版本、只读权限和重启后预设，再查[原版任务](playtest.md#原版任务内容)与[职业和任务回归](playtest.md#职业与任务回归)。另验随机电话的号码、便签和实际拨号，再验[牧羊人报点传送](protocol.md#报点传送)、放逐选人、枪手的激光、幽影显形、飞鼠俯冲、戒指与预订牌交付、14 张手选重排图与随机大改。记录首次分歧、房主裁决、客机画面和返厅重开的表现。静音测试不能证明听感，同机回环不能证明跨机 Steam 联机。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
@@ -433,7 +433,7 @@ $cards = "${trio}-cards"
 | 抽到普通鼠或厨师没有主技能 | 核对开局鼠数、“全员职业”和各职业开关，见[分配规则](design.md#怎么分队) | 默认按开局鼠数 40% 自动决定技能鼠人数（至少 1 只）。全员职业给每只鼠分配职业，但只允许启用的侦察员、欺诈师和飞鼠重复。流派全关时无主技能。单鼠局排除魔术师和傀儡师，不足 3 只鼠排除牧羊人。缺报时整局回退。枪手、放逐者、守望者、塔罗师和赌徒另要求真人单厨且至少一只鼠 |
 | 枪手没出现在候选中 | 先核对全员上报同版 API 和 Advanced、餐厅真人单厨对抗和 `[Chef] Gunslinger`，新配置默认勾选，升级保留原值 | 开局最多三个候选。排查时单开枪手。选定后只尝试发放一次餐厅现有的枪，先看枪是否已被拿走、厨师手里是否有物，见[配枪与奖励](../src/RatLab.Advanced/DuelSupply.cs) |
 | 枪手空手按 Shift 没拿到枪 | 先核对技能条显示召回、双手空闲、没有读条、已结束短晕和决斗。场上应有唯一一把已生成且无人持有的原枪 | 若提示枪在别人手里，等对方放下再试。提示不拦截请求，核对房主的[拾取确认](../src/RatLab.Advanced/DuelSupply.cs)和本人帧的 `GunRecallUntil`。成功后按 `[Skills] GunRecallCd` 计时，默认 90 秒。换局清零。枪的编号和弹数应保持不变 |
-| 枪手的细圈里有鼠却没射中，或圈外的鼠被射中 | [细圈](../src/RatLab.Advanced/DuelHud.cs)只表示激光在准星落点处[有多粗](design.md#枪手和放逐者怎么选人)，不探测鼠，空地也会显示。鼠比落点近时，在圈外一点也会沾到 | 先看准星正中有没有不合格的鼠、鼠身露出的部分有没有被挡，再查[激光判定](../src/RatLab.Advanced/DuelAim.cs)的 `Select` |
+| 准星对着鼠却没射中，或旁边的鼠被射中 | 激光有[粗细](design.md#枪手和放逐者怎么选人)，准星正中没有鼠时会沾到旁边的 | 先看准星正中有没有不合格的鼠、鼠身露出的部分有没有被挡，再查[激光判定](../src/RatLab.Advanced/DuelAim.cs)的 `Select` |
 | 按 Shift 未进入决斗 | 确认已选枪手、本人手持餐厅枪、技能就绪。空枪也能射。激光亮着时再按没有反应。落空会冒一小团烟，提示「没射中鼠，可再试」 | 没有激光时先查[准星与视点](../src/RatLab.Advanced/DuelAim.cs)。激光套住了鼠却没进场，就查房主的 `Resolve` 和[进入条件](../src/RatLab.Advanced/DuelGuard.cs)。鼠挪得太远、被挡住，或激光灭之前被抱走、钻进管道、枪脱手，都会取消。客机发出[按键请求](protocol.md#press)后由房主复核。拒绝和取消都不消耗技能 |
 | 决斗中途结束或回场异常 | 比对两端[决斗状态](protocol.md#枪手决斗)、双方身体编号、枪的持有者和服务器截止时间 | 末发命中算胜，奖励两发普通子弹，剩余决斗冷却减半。打空或超时回场时掉落原枪，核对枪编号与实弹数保持不变，按 `DuelStunTenths / 10` 秒核对厨师眩晕，新预设为 1.5 秒。失去控制权或持枪条件时检查取消分支。胜利和取消的结果提示保留 1.25 秒。见[回场和清理](../src/RatLab.Advanced/DuelView.cs) |
 | 按冲刺键没有放逐 | 核对同版报告、流派、冷却与空手状态。准星靠近无遮挡、能自由行动的真人鼠 | 检查[房主复核](../src/RatLab.Advanced/ExileGuard.cs)与[回场结算](../src/RatLab.Advanced/Exile.cs)。厨师留在餐厅。逐端记录目标、挑战类型、失误、超时、回场位置和饱食度 |

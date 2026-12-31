@@ -53,7 +53,7 @@ $point = $Matches.point
 $same = "actor=$actor until=$deadline xyz=$point empty=False valid=True"
 $null = Read-Mark host "mark-send kind=17 epoch=$epoch to=$sender $same"
 $null = Read-Mark $reporter "mark-rx kind=17 bytes=$($RatLabWire.Effect) epoch=$epoch from=0 $same"
-$null = Read-Mark $reporter "mark-caption target=$actor name=$target text=\[Marked $target\] visible=True"
+$null = Read-Mark $reporter "mark-pin target=$actor visible=True"
 foreach ($role in 'host',$reporter) {
     $line = Read-Mark $role "mark-fixed actor=$actor xyz=$point movedMm=\d+"
     if ([int]($line.Split('=')[-1]) -lt 60) { throw "$role target never moved away from the marker." }

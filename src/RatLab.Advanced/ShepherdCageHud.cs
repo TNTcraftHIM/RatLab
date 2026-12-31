@@ -24,7 +24,7 @@ internal static partial class NativeHud
         ShortNotice(ref _cageNotice, message, 2.8f);
     }
 
-    // 只在技能文案刷新时试落点。可传送时只在正中提示一次按键，爪印旁不再加字。
+    // 只在技能文案刷新时试落点。可传送时只在正中提示一次按键，叹号旁不再加字。
     private static void TickShepherdTarget(ChefController chef, float left, double server, bool refresh, bool interacting)
     {
         if (!chef || left <= 0f)

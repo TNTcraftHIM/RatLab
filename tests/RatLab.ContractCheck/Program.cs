@@ -226,7 +226,6 @@ foreach (var item in expected)
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
         CheckShepherdJump(module);
-        CheckChallengeRing(module);
         CheckRoleEffects(module);
         CheckSkillBalance(module);
         CheckHunt(game.MainModule, module, patches);
@@ -2154,38 +2153,6 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
         "Both the copied positions and the empty report must go to the reporting rat's seat.");
     var effects = plugin.GetType("RatLab.Advanced.FieldEffects").Methods.Single(m => m.Name == "Play");
     Calls(effects, "System.Void RatLab.Advanced.NativeHud::MoleMark(RatLab.Advanced.Cast)", hasThis: false);
-}
-
-static void CheckChallengeRing(ModuleDefinition plugin)
-{
-    MethodDefinition Method(string type, string name) =>
-        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    var view = Method("GunslingerView", "OnTick");
-    var ring = Method("ChallengeRing", "Draw");
-    var draw = Calls(view, ring.FullName, hasThis: false)[0];
-    Require(Calls(view, Method("GunslingerView", "CanRecall").FullName, hasThis: false)[0].Offset < draw.Offset &&
-        Calls(view, Method("GunslingerView", "get_Stuck").FullName)[0].Offset < draw.Offset,
-        "Decide CanRecall and CanChallenge before offering the challenge ring.");
-    Calls(Method("GunslingerView", "get_Stuck"), Method("Duel", "CanChallenge").FullName, hasThis: false);
-    foreach (var end in new[] { Method("NativeHud", "HideSkills"), Method("GunslingerView", "OnEnd") })
-        Calls(end, Method("ChallengeRing", "Hide").FullName, hasThis: false);
-    Calls(ring, Method("ChefChoice", "get_Pending").FullName, hasThis: false);
-    Calls(ring, "System.Boolean PlayerController::CanControlCharacter()");
-    // 圈的大小和激光的判定用同一个粗细，落点只量到墙和家具，不许碰鼠。
-    foreach (var source in new[] { ring, Method("DuelAim", "Select") })
-        Calls(source, Method("BeamRules", "Radius").FullName, hasThis: false);
-    var clear = Method("DuelAim", "Clear");
-    Calls(ring, clear.FullName, hasThis: false);
-    var instructions = ring.Body.Instructions;
-    Require(new[] { "UnityEngine.UI.Image GameScreen::CrosshairImage", "UnityEngine.Canvas GameCanvas::MyCanvas" }
-        .All(name => instructions.Any(i => i.Operand is FieldReference f && f.FullName == name)) &&
-        new[] { "get_pixelHeight", "get_scaleFactor", "get_fieldOfView", "get_rect" }.All(name =>
-            instructions.Any(i => i.Operand is MethodReference m && m.Name == name)) &&
-        Calls(ring, "System.Void UnityEngine.UI.Graphic::set_raycastTarget(System.Boolean)")[0].Previous?.OpCode.Code == Code.Ldc_I4_0 &&
-        !instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Physics" or "DuelAim" } probe &&
-            probe.Name != "Clear") &&
-        !clear.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: var call } && call.Contains("RatController")),
-        "Size the ring from the live viewport and canvas without consuming clicks or probing for rats.");
 }
 
 static void CheckShepherdJump(ModuleDefinition plugin)
@@ -5336,7 +5303,7 @@ static void CheckTrapSource(List<Hook> patches, MethodDefinition trigger)
             i.Operand is FieldReference { Name: "_sequence", FieldType.Name: "UInt32" }),
         "Each snap must use exactly one native alert, with a fresh source ID only when traps are enabled.");
 
-    // 原生 Start 登记标记前先撤下临时 ID。来源牌和地圈都不能重播警报。
+    // 原生 Start 登记标记前先撤下临时 ID。叹号下的字和地圈都不能重播警报。
     Calls(badge.Original, "System.Void System.Collections.Generic.List`1<AlertMessageElement>::Add(!0)");
     var tagged = Calls(badge.Handler, "System.Boolean System.String::StartsWith(System.String,System.StringComparison)")[0];
     var clear = badge.Handler.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&

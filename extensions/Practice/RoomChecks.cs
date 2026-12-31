@@ -40,7 +40,7 @@ internal static partial class RoomChecks
             }
             else
                 cam.cullingMask |= uiMask;
-            if (Room.LegacyChecks && !Room.HasArg("-ratlab-goal-lock-check"))
+            if (Room.LegacyChecks && !Room.HasArg("-ratlab-goal-lock-check") && !Room.HasArg("-ratlab-hud-check"))
                 GameCanvas.instance.GetScreen<GameScreen>().TodoText.gameObject.SetActive(false);
             Canvas.ForceUpdateCanvases();
             UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(cam,
@@ -177,7 +177,7 @@ internal static partial class RoomChecks
             return;
         var nearest = candidates[0];
         var pin = screen.GetAlertWithId("ratlab-goal-" + nearest.Goal);
-        Check($"scout labels only nearest objective {nearest.Goal} with a gold signpost",
+        Check($"scout labels only nearest objective {nearest.Goal} in plain text",
             SignalPin(pin, PlanElement.GetGoalText(nearest.Goal, preferShort: true).TrimStart('•', '·', ' ')) &&
             Vector3.Distance(pin.WorldPos, nearest.Point) < .01f &&
             screen.AlertMessageElements.Count(IsObjectivePin) == 1);
@@ -359,8 +359,8 @@ internal static partial class RoomChecks
         var cagePin = screen.GetAlertWithId("ratlab-cage");
         var hud = new TextTable(typeof(NativeHud), "hud");
         string place = CageMove.Name((int)cage.LocationVar.Value);
-        Check("one silent five-second signpost names the moved cage",
-            SignalPin(cagePin, hud.Format("cage.marker", place)) && cagePin.MaxTime == 5 &&
+        Check("a silent five-second word marks the moved cage",
+            SignalPin(cagePin, hud["cage.marker"]) && cagePin.MaxTime == 5 &&
             Vector3.Distance(cagePin.WorldPos, cage.transform.position) < .01f && SignalAlerts.Count == alerts &&
             screen.AlertMessageElements.Count(pin => pin && pin.Id == "ratlab-cage") == 1);
         Snapshot("cage-moved");
@@ -708,6 +708,8 @@ internal static partial class RoomChecks
             yield return CheckBranch();
         if (section == "away")
             yield return CheckAway();
+        if (section == "hud")
+            yield return CheckHud();
         if (section == "cull")
             yield return CheckCull();
         if (all || section == "struggle")
@@ -887,7 +889,7 @@ internal static partial class RoomChecks
         var section = new[] { "heading", "coffee", "tv", "safe", "wine", "phone", "wiring", "variants", "remix", "mirror",
             "mirror-swap", "decoy-burst", "tricks", "doors", "escort", "tug", "sentry", "chase", "sites", "drawing", "annex",
             "sorting", "storage-turn", "office-turn", "tubes", "branch", "v17", "struggle", "hunter", "traps", "computer", "toilets", "layout",
-            "away", "cull" }
+            "away", "hud", "cull" }
             .FirstOrDefault(name => Room.HasArg("-ratlab-" + name + "-check"));
         if (section != null)
         {

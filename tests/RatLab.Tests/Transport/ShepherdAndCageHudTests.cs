@@ -149,33 +149,4 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             }
         }
     }
-
-    [Fact]
-    public void PawMarkBlueMeetsWcagContrastOnLightAndDarkFloors()
-    {
-        static double Linear(byte channel)
-        {
-            double s = channel / 255d;
-            return s <= 0.04045d ? s / 12.92d : Math.Pow((s + 0.055d) / 1.055d, 2.4d);
-        }
-        static double Luminance((byte R, byte G, byte B) rgb) =>
-            0.2126d * Linear(rgb.R) + 0.7152d * Linear(rgb.G) + 0.0722d * Linear(rgb.B);
-        static double Contrast((byte R, byte G, byte B) a, (byte R, byte G, byte B) b)
-        {
-            double la = Luminance(a), lb = Luminance(b);
-            return (Math.Max(la, lb) + 0.05d) / (Math.Min(la, lb) + 0.05d);
-        }
-
-        var paw = HudCueRules.PawColor;
-        Assert.True(paw.B > paw.G && paw.B > paw.R, "Paw mark color must be blue.");
-        foreach (var surface in new (byte R, byte G, byte B)[]
-        {
-            (255, 255, 255), // pure white
-            (242, 238, 230), // cream tile #F2EEE6
-            (229, 224, 213), // light floor #E5E0D5
-            (216, 210, 198), // warm beige floor #D8D2C6
-            (40, 36, 32)     // dark floor/shadow #282420
-        })
-            Assert.True(Contrast(paw, surface) >= 3.0d, $"Contrast {Contrast(paw, surface):F2}:1 against {surface} is below 3:1.");
-    }
 }
