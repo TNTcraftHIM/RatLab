@@ -6,7 +6,8 @@ internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
     Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak,
-    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring, LockTrap, PuppetProp, Tarot
+    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring, LockTrap, PuppetProp, Tarot,
+    DrunkRun, VaultSnack
 }
 
 internal enum ChefTrial { None, Exile, Duel, Orders }

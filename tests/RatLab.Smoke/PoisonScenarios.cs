@@ -28,7 +28,10 @@ internal static partial class Scenarios
         {
             SeatPlayers(3, 3);
             ReportTaskVersions(version);
-            StartRound(Time.time + 1);
+            if (version == RatLab.API.Panel.Version)
+                StartSession(Time.time + 1, Phase.Match);
+            else
+                StartRejectedRound(Time.time + 1);
         }
 
         var roles = MatchOption("Enabled");
@@ -66,6 +69,9 @@ internal static partial class Scenarios
             tasks.Value = fast.Value = false;
             StartRoles(RatLab.API.Panel.Version);
             fast.Value = true;
+            stock = Meal(4816);
+            stock.Food.IsPoisonedVar.Value = true;
+            bottle = new RatPoison { NetworkObjectId = 4817 };
             bottle.UsesLeftVar.Value = 2;
             bottle.PickupServerRpc(new(Chef), Chef.OwnerClientId);
             Require(Last(Runner).Features == TaskFeatures.CageCheck && stock.InteractionTime == 3 &&
@@ -73,15 +79,14 @@ internal static partial class Scenarios
             stock.StartInteract(Chef);
             stock.Advance(3);
             stock.PoisonFoodServerRpc(new(bottle));
-            Require(stock.Decals == 3 && bottle.UsesLeftVar.Value == 0 && HasPoisonPrompt(Chef.HeldObject),
+            Require(stock.Decals == 2 && bottle.UsesLeftVar.Value == 0 && HasPoisonPrompt(Chef.HeldObject),
                 "with the shortcut off, the native dose and repeat delivery both run and the empty prompt remains");
 
             alarm.Value = cage.Value = false;
-            foreach (string version in new[] { null, "", "0.0.54" })
+            foreach (string version in new[] { null, "", "0.0.54", "0.0.55" })
             {
                 StartRoles(version);
-                Require(Last(Runner).Features == TaskFeatures.None && Last(Chef).Features == TaskFeatures.None &&
-                    stock.InteractionTime == 3 && HasPoisonPrompt(bottle) && fast.Value,
+                Require(stock.InteractionTime == 3 && HasPoisonPrompt(bottle) && fast.Value,
                     "missing, API-only and older peers each keep native poisoning without changing the preset");
             }
 

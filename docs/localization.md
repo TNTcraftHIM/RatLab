@@ -16,7 +16,7 @@
 
 ## 本版覆盖
 
-联机词表提供简体中文和英文。按模块的 `Text/*.tsv` 统计，每张表单独计键。例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。用[词表检查](#验收)核对当前源码，另在实机检查字形和排版。联机房规以[实际设置](../src/RatLab.Advanced/Settings/HostOptions.cs)为准。
+v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv` 统计，每张表单独计键。例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。用[词表检查](#验收)核对当前源码，另在实机检查字形和排版。联机房规以[实际设置](../src/RatLab.Advanced/Settings/HostOptions.cs)为准。
 
 [搬空笼](playtest.md#侦察帧率和搬空笼提示)读条结束却没有合格笼位时，[21 号事件](protocol.md#cast)只给厨师本人，不带译文或地点。厨师端按本机语言读取 `hud.tsv` 的 `cage.no-site`。英文显示 “No open spot. Release and try again.”，简中显示「没有空位，松开再试」。
 
@@ -56,7 +56,7 @@
 
 ## 设置与提示
 
-开局[职业教学](../src/RatLab.Advanced/RoleIntro.cs)使用[中英文词表](../src/RatLab.Advanced/Text/intro.tsv)，按当前键位显示 8 秒。改键、换输入设备、切语言或百变轮换时更新内容，原 8 秒期限不延长。当前设备没有绑定操作时，键帽显示“未绑定”，教学会说明“当前设备还没绑定这个操作”。只开任务异化时不显示职业教学。
+开局[职业教学](../src/RatLab.Advanced/RoleIntro.cs)使用[中英文词表](../src/RatLab.Advanced/Text/intro.tsv)，按当前键位显示 8 秒。改键、换输入设备、切语言或百变轮换时更新内容，原 8 秒期限不延长。当前设备没有绑定操作时，键帽显示“未绑定”，教学会说明“当前设备还没绑定这个操作”。只开「任务异化」时不显示职业教学。
 
 同一个功能在房规里写名称，在交互键旁写玩家现在能做的动作。练习中的辅助键只写进练习教程。其他语言先对照本机实际界面和[玩法手册](design.md)。
 
@@ -71,7 +71,7 @@
 | 警觉 | Vigilance | 侦察员的开局提示与房规说明。技能生效时仅显示厨师来向的亮边，主动技能键仍是「侦察」 |
 | 挣扎 | Struggle | 右下角原版嘲讽键。被抱时每两次有效按键拉扯一次。能换位时优先显示换位 |
 | 挣脱 {0}/{1} | Escape {0}/{1} | 格斗家左下技能栏的累计按键次数。下方原版救援条提示本组第一键和第二键 |
-| 挣脱所需按键（次） | Presses to escape | 格斗家在同次被抱中累计的有效按键，默认 8 次。冷却或厨师免疫时只作普通拉扯 |
+| 挣脱所需按键（次） | Presses to escape | 格斗家在同次被抱中累计的有效按键，默认 8 次，合 4 次拉扯。冷却或厨师免疫时只作普通拉扯 |
 | 敲锅预警（秒）、听声标记时长（秒） | Echo warning (s), Echo mark time (s) | 首声预警默认 0.5 秒，两声标记默认各 1.5 秒。内鬼的固定报点取 3 秒、传送时限与听声标记时长中的最大值 |
 | 敲锅预警、正在监听、脚步暴露 | Pot warning, Listening for footsteps, Heard | 先提示还能走多久，再提示停稳。首次听见时仅该鼠切换为暴露提示，厨师此时即可再敲。追加期限包含余下监听时间和设定的追加时限 |
 | 第二声！即将定身 | Second strike! Root incoming! | `listen.follow-rat` 提示第二声预警，默认 0.4 秒。命中后显示 `listen.rooted`，默认定身 1.2 秒。只在首声提示鼠停步 |
@@ -109,36 +109,29 @@
 | 松开方向键，别让碗动 | Release the movement keys to keep the bowl still | 入碗鼠仍有移动输入时，键盘用 `bowl.release-keys`，手柄用 `bowl.release-stick`。回中后换成 `bowl.move`，不加时 |
 | 房间与救援 | Room & Rescue | 首页入口，设置人数和对抗模式的开笼规则 |
 | 职业与任务 | Roles & Tasks | 点名称进入房规模块。首页顶部显示本版平衡状态或按钮，下方列出职业对抗、老鼠职业、厨师流派和任务异化 |
-| 职业对抗 | Versus Roles | 全员职业、技能鼠上限、厨师通用、鼠夹与受伤、开笼时机判定、法阵次数随鼠数调整、毒饵警报和快速下药 |
-| 任务异化 | Task variants | 随机任务点、随机复活法阵、随机电话号码、扩展任务池和任务锁定。只开任务时，全员上报同版 Advanced 才生效 |
+| 职业对抗 | Versus Roles | 全员职业、技能鼠上限、厨师通用、鼠夹与受伤、开笼时机判定、毒饵警报和快速下药 |
+| 任务异化 | Task variants | 扩展任务池、随机任务点、随机复活法阵、随机电话号码和任务锁定 |
 | 老鼠职业、厨师流派 | Rat Roles, Chef Styles | 两页均从「职业与任务」首层进入。页内点职业名看详情，右侧开关决定是否入池。挣脱所需按键看格斗家，追猎看追猎者 |
 | 厨师通用 | Chef Utilities | 按开局鼠数分档的冷却、大房抱鼠加速、屏息、厨师可搬空笼和笼内饥饿加速 |
 | 基础冷却 | Base cooldowns | v42 在「厨师通用」下新增的 `page.cooldowns` 子页。只调整和恢复按开局鼠数分档的三项冷却 |
 | 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家本条命的送笼次数和饥饿倍率。第 3 次起用 `cage.hunger-cap` 提示至少 3 次，倍率为 6。死后复活清零，生前换身保留次数 |
-| 应用本版平衡（14 项） | Apply balance (14 values) | `skill.rebalance-scope` 列出会恢复的 14 项，含侦察回充等待和猜碗时限。至少一项偏离默认值时房主才看到按钮 |
+| 应用本版平衡（14 项） | Apply balance (14 values) | `skill.rebalance-scope` 列出会恢复的 14 项，在原 12 项基础上增加格斗家挣脱所需按键和枪手落败眩晕。至少一项偏离默认值时房主才看到按钮 |
 | 已采用本版平衡（14 项） | All 14 balance values are up to date. | 14 项均为默认值时，首页顶部用 `skill.rebalance-current` 提示 |
 | 鼠夹与受伤 | Traps & injuries | `[Match] Traps` 默认开启。鼠被击晕后受伤。醒后仍被地夹扣住时先按方向挣脱，或等待自动松开。走动不会治伤 |
 | 原地复位鼠夹 | Reset trap in place | 厨师空手或抱鼠时，对准触发过的空夹按放置键。复位不影响伤势 |
+| 鼠夹 | Trap | [来源标记](../src/RatLab.Advanced/TrapPreview.cs)优先取原版物品名。缺词时用左列或英文回退。真鼠和杂物触发都显示同款夹形图标，不附命中结论 |
 | 解救队友（{0} 秒）、叫醒队友 | Free teammate ({0}s), Wake teammate | 夹住时按住交互键 4 秒拆夹，未中夹的普通叫醒需 1 秒。两者都留下伤势 |
 | 正在拆夹、正在叫醒队友 | Disarming trap, Waking teammate | `trap.unclipping` 与 `trap.waking` 区分两种操作。拆夹可以跨过自然醒，松开再按才能开始治疗 |
 | 正在包扎、正在治疗队友 | Bandaging, Treating injury | 伤鼠自己包扎需 8 秒，队友治疗需 4 秒。两人共用伤鼠的治疗进度。伤鼠在左下角看已治百分比，队友接手后按剩余进度读条 |
 | 开笼时机判定 | Cage timing check | 职业对抗页的 `host.cage-check`。全员同版时按预设生效。开笼失手用 `cage.miss`，拆地夹或治疗失手用 `heal.miss` |
-| 法阵次数随鼠数调整 | Scale ritual uses | 职业对抗页的 `host.ritual-uses`，默认关。`map.ritual-uses` 说明开局每满两只鼠增加一次全队共享次数。与「随机复活法阵」分开翻译 |
 | 毒饵警报 | Poisoned bait alert | [毒饵警报](design.md#毒饵警报)默认关闭。`poison.alarm` 告诉厨师标记指向毒饵被拿起的位置 |
-| 地图与房间、地图来源 | Maps & Rooms, Map source | 地图扩展入口。来源分原版餐厅和自制地图，原房重组挑战在原版餐厅的「餐厅布局」里选 |
-| 餐厅布局 | Restaurant layout | 依次为保持原图、随机大改、手选地图、单间扩建和原房重组挑战。单间扩建里的「随机」只抽 1～5 号，传菜间需手选 |
-| 传菜间 | Service pantry | 扩建房间，需手选。`rooms.pantry-note` 分别提示鼠进厨房的洞口和厨师包抄的路线 |
-| 办公室与仓库对调 | Swap office and storage | `rooms.swap` 对应 7，仓库指任务书中的储藏室。两间房的家具与机关随房间移动 |
-| 前厅长桌横摆 | Turn the long table | `rooms.dining` 对应 8，说明长桌横摆、双人桌斜排和可绕行的方向 |
-| 长桌横摆与后场对调 | Swap rooms and turn table | `rooms.swap-dining` 对应 9。前厅长桌横摆，办公室与仓库互换位置 |
-| 长桌居中 | Long table in the center | `rooms.central` 对应 10。前厅长桌移到中央，原位摆两张小桌，办公室与仓库互换位置 |
-| 随机大改、手选地图 | Random overhaul, Pick a map | `rooms.random-reorder` 对应 11，每局从 16、17 号图中等概率抽一张。`rooms.manual` 列出 7～10、12～22 共 15 张指定图。随机和手选都用 `rooms.reorder-rules` 和 `rooms.reorder-settings` 说明任务数与开洞预设 |
-| 四桌换位 | Four-table shuffle | `rooms.tables` 对应 12，仅手选。`rooms.tables-note` 说明四组桌椅换位，长桌和后场不动 |
-| 两间房，四张桌 | Two rooms, four tables | `rooms.cross` 对应 13，仅手选。`rooms.cross-note` 说明四桌换位，厨房西门通储藏室，南门通办公室 |
-| 三门配货间、洗杯后廊 | Three-door packing room, Glasswash passage | `rooms.dispatch-layout`、`rooms.east-layout` 对应 14 和 15，仅手选 |
-| 开放厨房、失重厅 | Open kitchen, Gravity hall | `rooms.open-kitchen-layout`、`rooms.gravity-layout` 对应 16 和 17，可手选，也可由「随机大改」抽中 |
-| 血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅、打烊搬家 | Blood Moon, Giant Feast, Mirror Hall, Flooded Bistro, Closing Time | 依次对应 18～22，仅手选 |
-| 桌间隔断 | Dining divider | 原版餐厅中独立于扩建的下一行。单开或叠加扩建时都显示。选随机大改、手选地图或挑战时隐藏 |
+| 快速下药 | Quick poisoning | `host.fast-poison` 与 `map.fast-poison`。默认关，原版 3 秒。全员同版的职业局开启后为 0.8 秒，与毒饵警报独立 |
+| 地图与房间、地图来源 | Maps & Rooms, Map source | 来源选原版餐厅或自制地图 |
+| 原版餐厅、餐厅布局 | Original restaurant, Restaurant layout | 保持原图、随机大改、手选地图、单间扩建、原房重组挑战 |
+| 单间扩建、扩建房间 | Add a room, Extra room | 单间随机只抽 1～5，6「传菜间」需手选 |
+| 随机大改 | Random overhaul | `rooms.random-reorder` 对应 11，只抽 16 开放厨房或 17 失重厅，各占一半 |
+| 手选地图、地图 | Pick a map, Map | [中英文名称和顺序](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)取自 `ManualMaps` 和 [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)。v55 有十项，v56 源码追加五项 |
+| 桌间隔断 | Dining divider | 原版餐厅中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战或餐厅重排时隐藏 |
 | 保留原布局、随机、靠厨房开洞、靠窗开洞 | Original layout, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
 | 自制地图、拼房地图、房主自带图 | Custom maps, Room map, Host drawing | 房主自带图对应 `Drawing = 4`。文件缺失或无效时核对回退原版餐厅的提示 |
@@ -151,14 +144,14 @@
 | 偷走戒指和预订牌 | Steal the ring and reserved sign | `pool.heist` 对应房规。送回一件后，`heist.ring` 或 `heist.sign` 提示还缺哪一件。两件同时在鼠窝才算完成 |
 | 回头点灯 | Relight the long table | `pool.relight` 对应房规。先空手吹灭两支长桌蜡烛，后拿打火机点回原来的两支。两段各自显示进度 |
 
-[职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)的两个总开关独立保存，默认均关闭。选挑战时，地图页和职业与任务页都会提醒短局暂停职业和任务异化。切回餐厅沿用原预设。
+[职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)的两个总开关独立保存，新配置默认都开。餐厅局启用职业或任务时，自动核对全员的 API 和 Advanced。核验失败，房主看到 `match.incompatible`（本局沿用原版规则 / Original rules this round）及首位未通过者和原因。选挑战时，地图页和职业与任务页都会提醒短局暂停职业与任务异化。切回餐厅沿用原预设。
 
 ### 原版文字与换位提示
 
 - [餐厅换位](../src/RatLab.Advanced/Restaurant.cs)沿用原版房间名。服务铃、酒瓶、保险箱移出原房时，任务标题去掉旧地点。安眠药、录像带与密码纸标明起点，拿走后不跟踪持有者。侦察标记不附起点。
 - [餐厅重排](../extensions/RatLab.Rooms/SwapSlots.cs)沿用原版位置名，后场对调时厨房西门和南门的门牌互换，小地图办公室、储藏室交换文字位置。切语言时核对标识和房间内容一致，换回原图后再核对一次。
 - [完成通知](../src/RatLab.Advanced/TaskBook.cs)保留原版姓名、音效与剩余任务数。移位的铃和酒瓶使用中性标题。德语保险箱移出吧台时，只将原版完成模板里的 `Bartresor` 换为 `Tresor`，再填玩家名。其他原版语言仍可能与回退英文并列。
-- [两种地图挑战](../extensions/RatLab.Rooms/RoomHints.cs)按当局区域、家具或墙面重写任务提示。扩建与桌间隔断都不接管这些文字。[中途加入](../extensions/RatLab.Rooms/RoomsPlugin.cs)用固定英文原因识别断开事件，安装了对应模块的客机弹窗另取本机 `rooms.late`。配置文件里的编号说明与菜单排列顺序不同，不能按菜单下标推算配置值。
+- [两种地图挑战](../extensions/RatLab.Rooms/RoomHints.cs)按当局区域、家具或墙面重写任务提示。扩建与桌间隔断都不接管这些文字。[中途加入](../src/RatLab.API/LateJoin.cs)被拒时，API 根据固定英文原因识别断开事件，客机弹窗取本机 `match.late`。配置文件里的编号说明与菜单排列顺序不同，不能按菜单下标推算配置值。
 
 ## 添加或修正翻译
 
@@ -200,7 +193,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 在 [Windows 组合测试](maintenance.md#组合测试)中切换已打开的子页。按钮仍操作同一个配置，改语言前的旧点击不能落到另一项。取一次不存在的语言，核对回退。
 - 离线词表和字体检查只能发现静态缺项。简中字体需要运行时补入部分字形，仍要在游戏中检查方框、截断和切换语言后的残留。手柄键名、玩家昵称和原版自带译文另测。
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对房主的平衡按钮和双方的平衡说明能随本机语言切换，确认数字、是否启用、选中房型和任务数均取房主值。让同版客机停在守望者详情页切换中英文，核对当前页、父页名和机器厨师时长。进场后对照机器扣鼠前后的折返提示，并检查近身接手和折返使用各自的按键。打开“模块详情”，检查版本差异和翻页。关闭后应恢复普通暂停页。
-- 在「原版餐厅」比较单间扩建的「随机」和「随机大改」的候选范围。确认随机大改的说明只写开放厨房和失重厅，其余 13 张仅手选。在「手选地图」依次切换 15 张图，核对两端选项名和说明，确认隔断行隐藏。核对「两间房，四张桌」的逗号与行尾，检查 18～22 号的图名、说明，以及选到最后一张「打烊搬家」时右箭头是否停用。切回传菜间后核对隔断预设。
+- 在「原版餐厅」比较「单间扩建 → 随机」和「随机大改」。按「手选地图」顺序检查两端 15 个图名和说明，复核第 10 项中文逗号和最后五项的中英文名称。切到末项「打烊搬家」时右箭头应停用。单人 H 菜单另查「整张餐厅 → 整厅异象」（Restaurant variants），五项名称和编号 18～22 应与联机一致。重排时隐藏隔断，切回传菜间后恢复预设。
 - 开启「任务异化」和「扩展任务池」，勾选四项后切换「扩展任务优先」，两端仍应显示 4/4。只取消「偷走戒指和预订牌」后应显示 3/4。关闭「随机任务点」，开启「随机电话号码」，核对两端房规说明。开局后对照两端电话旁便签上的十位号码。
 - 在[独立练习副本](maintenance.md#隔离实机与真人联机)切换简中和英文，核对[菜单](../extensions/Practice/PracticeMenu.cs)的分组、展开、返回和当前练习。选「餐厅任务 → 叼戒指回窝」（Tasks → Bring the ring home），核对吧台、厨房的任务地点以及叼起、窝外松口和送达时的提示。
 - 展开「整张餐厅 → 两间房，四张桌」（Full restaurant → Two rooms, four tables），选「整局 · 先偷戒指或咬线」（Full run · Ring or wires first?）。开局只揭晓戒指和电线，没有单项练习的拾回提示。再选「双廊餐厅」（Twin Passages），核对双炉、双厕及揭晓后的组合偷取。切换语言后还要检查[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体、文字和进度。
@@ -208,6 +201,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 在本机游戏副本确认模组入口、职业与流派详情、厨师通用、首次技能、临时观战、策反与结算。切换当前游戏语言、长按键名和分辨率，检查截断、方框、重复、右下角错误按键。房主和客机用不同语言，比较同一局号和同一事件的收件人。看见译文不等于理解正确。
 - 给欺诈师的分身与冲刺加速设不同秒数。核对追猎的起手、未瞄准、已分析和持物提示。侦察员分别试警觉与主动侦察。敲锅要从两端区分预警时能走、监听时停稳、已暴露和第二声定身。
 - 分别看普通鼠和格斗家被抱、魔术师优先换位、厨师免疫和冷却。试追猎时顺行、逆行和抱鼠，检查关押数变化、静音和伤势加耗。再试地夹自救、队友拆夹、普通叫醒、自行包扎和接力治疗，核对方向、按键次数、倒计时与已治百分比。切换语言不应改变进度。
+- 在同版职业局切换「快速下药」，用有药和空瓶各试一次。下药沿用原版操作名。开启后空瓶不补默认下药提示，手动放下仍可用。关闭后沿用原版提示。另查[练习课的放下空瓶提示](../extensions/Practice/Text/practice.tsv)。
 - 双炉核对 1/2 时的房间提示，男女厕分别核对 0/4 到 4/4 的进度。「偷走戒指和预订牌」分别先送回戒指或预订牌，核对 1/2 时剩余物品的名称和起点。「回头点灯」分别检查吹灭和点回阶段。四项都核对任务书、短清单和完成者姓名。用英文判断下一步，再对照实际目标。
 - 从[翻牌界面](../src/RatLab.Advanced/TarotHud.cs)检查 15 个牌名和效果。对照幽灵翻牌成功与失败、活鼠直接抽中愚者、不满足条件时补抽、没有可用牌时不展示。换位、传送和复活时核对搭档姓名。互换配对双方，核对[恋人提示](game-copy.md#同一张牌给谁看)的姓名、增减方向和零点措辞。代抽的第三人看不到点数。语言切换前后不得改动结算牌或重新计时。
 - 分别以厨师和鼠身份确认枪手命中、打空、超时、取消的结果文字与实际掉枪、普通弹量和眩晕一致。

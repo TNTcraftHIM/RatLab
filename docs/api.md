@@ -1,5 +1,7 @@
 # Rat Lab Core API 扩展手册
 
+**v56 源码约定，尚未构建或实测。** 当前实现以本仓库源码为准，旧版实测范围见[验证记录](verification.md)。
+
 大厅翻译的是用途。扩展引用程序集时使用 DLL 文件名，声明 BepInEx 依赖时使用 GUID。第三方插件只需要引用自己调用的接口。
 
 | 大厅用途 | BepInEx 名称 | 依赖标识 | 程序集 |
@@ -36,6 +38,8 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 3. 退出后移走样例 DLL。若其他插件依赖 API，请保留 API。
 
 样例用 `[BepInDependency(Panel.Id, Panel.Version)]` 声明编译所用 API 的最低版本。当前版本以 [Directory.Build.props](../Directory.Build.props) 为准，缺少依赖或版本过低时，BepInEx 跳过该插件并记录原因。联机模块仍须按[协议](protocol.md)使用同版。
+
+有补丁的模块可在 `Awake` 调用 [`PluginPatches.Install(this, id, register, unregister, dependency)`](../src/RatLab.API/PluginPatches.cs)。`id` 使用本插件 GUID，后三个参数可省略。安装时先核对 API 和可选依赖的有效实例，补丁全部装好后才运行 `register`。若安装失败，停用本插件并尝试撤回自身补丁。登记已开始时还会调用 `unregister`。正常卸载仍由插件退订和清理，注销方法应允许重复调用。
 
 ## 房主对局事件
 
@@ -76,11 +80,11 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 ### 谁接管本局任务
 
-替换整组对局目标的插件可在已加载的插件实例上实现 [`IGoalOverride`](../src/RatLab.API/IGoalOverride.cs)。[`Round.GoalsReplaced(bool preview)`](../src/RatLab.API/Round.cs) 查询当前可用的实例，任一实现返回真即成立。两个只读属性分别回答以下问题。
+替换整组对局目标的插件可在已加载的插件实例上实现 [`IGoalOverride`](../src/RatLab.API/IGoalOverride.cs)。[`Round.GoalsReplaced(bool preview)`](../src/RatLab.API/Round.cs) 只查询当前有效且已启用的实例，任一实现返回真即成立。两个只读属性分别回答以下问题。
 
 | 查询 | 读取 | [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的例子 |
 | --- | --- | --- |
-| `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组挑战或自制地图。设置页提示短局暂停职业和任务异化，保留开关、子页和客机只读快照 |
+| `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组或自制地图。设置页提示短局暂停职业对抗和任务异化，保留开关、子页和客机只读快照 |
 | `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、餐厅扩建、桌间隔断、餐厅重排和确认前回退均为假 |
 
 实际查询要求 `Round.Active`，因此客机和失效局返回假。需要让其他模块在开局时避让的扩展，应在 `Started` 前确定接管结果，离场时撤销。预览可在绘制与采集时多次调用，不能据此改写其他模块的配置。[开局与回退](protocol.md#确认与回退)仍由地图模块负责，接口本身不发送网络消息。
@@ -102,8 +106,15 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 12 | 洗杯后廊，储藏室东门通洗手间前室，另开书柜北廊 | 24 |
 | 13 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)，北、东拱门和南巷 | 25 |
 | 15 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)，翻桌掩体、斜坡和跳台 | 26 |
+| 16 | 打烊搬家，中岛转向、桌椅收边和装卸坡 | 31 |
+| 17 | 血月烛海 | 27 |
+| 21 | 巨人宴厅 | 28 |
+| 22 | 盗梦镜厅 | 29 |
+| 23 | 洪灾跳板厅 | 30 |
 
-手选 `Room = 12～17` 时依次返回 8、9、11、12、13、15。布局 14 未分配。`Room = 11` 从 7～10、16、17 号图中等概率抽一张，`ReorderLayout` 对应 1～4、13、15。12～15 号图仅手选。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的 5～7、10 不占用联机房型。判断后场对调时匹配 1、3、4、9，判断长桌移动时只匹配 2、3、4。布局 8、9、11、12、13、15 均保留[长桌酒瓶点](slot-review.md#餐厅长桌的酒瓶)。
+联机可手选 15 张重排图。`Room = 11`「随机大改」只在开放厨房和失重厅中等概率抽取，分别返回布局 13 或 15。其余重排只支持手选。[菜单顺序与配置号](protocol.md#消息与编号)由 [ManualMaps](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 映射。不要按菜单下标推算布局。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的布局 5～7、10 不占用联机房型。
+
+后场对调匹配布局 1、3、4、9，横摆长桌匹配 2、3、4，转动中岛匹配 13、16。失重厅与打烊搬家共用东坡限制，避开 5、6 号法阵点。[任务摆位筛选](protocol.md#餐厅摆位与微波炉)由任务模块按实际布局处理。
 
 [RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
 
@@ -156,7 +167,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 通灵师死后控制原版幽灵。房主用 `Round.ControlledPlayer(clientId)` 查询当前身体。还魂由 Advanced 处理，幽灵按键不触发鼠身的 `Round.Taunted`，复活也不会重新触发 `Round.Started`。
 
-**策反复用原版放手。** [牧羊人](../src/RatLab.Advanced/Shepherd.cs) 抱另一只清醒鼠时可直接换人。`Capture.TryEscape(rat, 0f, 0f)` 只负责核对并解绑，不负责换职业。Advanced 再次检查本局、控制权和笼外对手后，才更新内鬼身份。[职业恢复、报点冷却和死亡](protocol.md#重新策反)沿用现有状态帧，API 不新增事件。
+**策反保留原版抱持。** [牧羊人](../src/RatLab.Advanced/Shepherd.cs) 在房主确认双方控制权、双向抱持和笼外对手后更新内鬼身份。成功后仍抱着这只鼠，由厨师按原版交互键放手。策反不调用 `Capture.TryEscape`。[职业恢复、报点冷却和死亡](protocol.md#重新策反)沿用现有状态帧。
 
 **傀儡师的挡抓由 Advanced 处理。** [Puppet.TryCatch](../src/RatLab.Advanced/Puppet.cs) 在 `Capture` 等前缀放行后处理。厨师抓到鼠替身就抱走替身，抓到披物的鼠则由 [PropPickup](../src/RatLab.Advanced/PropPickup.cs) 把同一件原物交给厨师。转抓或交接失败都不改抓本体。躲在普通碗下时只能先拿碗。若带着鼠替身，揭碗后配对仍在，厨师须空手才能再抓。
 
@@ -166,13 +177,21 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 `Panel.AllClientsReportModule(id, version)` 供房主在大厅、同一连接的加载阶段及 `Round.Started` 回调中使用。它核对房主仍在运行的插件实例，以及房主和每条当前连接在本次大厅上报的指定模块及版本。该项未上报、版本不符或重连接管旧编号均返回 `false`。其他模块缺报不影响这一项。报告是玩家自报，不能证明 DLL 内容。
 
-在 `Round.Started` 回调内可用 `bool sameVersion = Panel.AllClientsReportModule("ratlab.advanced", Panel.Version);` 核对进阶模块。要检查自己的插件，请传入该插件的 GUID 和版本字符串。
+例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.Version)` 只检查指定模块。开局要同时检查核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.Version)`。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，请传入对应 GUID 和版本字符串。只有符合[大厅清单格式](protocol.md#大厅消息)且仍在启用的 `ratlab.` 模块才参与自动上报。
 
-[大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
+注册设置页可以使用其他前缀。例如[茶歇示例](../examples/TeaBreak/README.md)用 `example.teabreak` 注册页面，客机能读到房主原文。即使全员安装了它，`Panel.AllClientsReportModule("example.teabreak", "1.0.0")` 也会返回 `false`。
 
-例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。只开任务且保留餐厅目标时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报或版本不符时，跳过塔罗师、赌徒、守望者、枪手、放逐者、随机电话号码、开笼判定和扩展任务，其他职业仍可分配。这五个职业还要求恰有一名真人厨师及至少一只鼠。详见[对局生命周期](protocol.md#对局生命周期)。
+[大厅同步](../src/RatLab.API/LobbySync.cs)保留原连接的报告到开局通知结束。未收到本厅汇总的客机在离厅加载时补报一次。房主只接受离厅时尚未上报的原连接，并且须在 `Round.Active` 生效前收到。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要依据阵容作决定的扩展应在回调内保存结果。
 
-餐厅扩建、桌间隔断和重排由 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在房主提议和确认地图时各检查一次。房主未安装 Advanced 时可独立改图。若已登记 `ratlab.advanced`，须有同版有效实例并实现 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs)，否则保留原图。Advanced 通过 `AllowsLayoutChanges` 读取自己的预设，两项都关时无需客机上报，任一项开启时要求全员上报同版 Advanced。客机无权批准改图。两种独立挑战跳过此检查，仍按地图协议确认。
+例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。餐厅局任一总开关启用时，房主核对自身和所有当前连接的 API 及 Advanced。未通过就向房主提示，本局不分配职业，也不改任务，保留预设。详见[对局生命周期](protocol.md#对局生命周期)。
+
+餐厅扩建、桌间隔断和重排由 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在房主提议和确认地图时各检查一次。房主未安装 Advanced 时可独立改图。若已登记 `ratlab.advanced`，须有同版有效实例并实现 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs)，否则保留原图。Advanced 通过 `AllowsLayoutChanges` 读取自己的预设，两项都关时无需客机上报，任一项开启时要求全员上报同版 API 和 Advanced。客机无权批准改图。两种独立挑战跳过此检查，仍按地图协议确认。
+
+### 锁定开局名单
+
+需要固定开局阵容的插件在已加载实例上实现 [`IOpeningRoster`](../src/RatLab.API/LateJoin.cs) 的只读属性 `bool Locked { get; }`。返回值只反映当前生效的玩法。Advanced 在 `Session.Epoch != 0` 时锁定，Rooms 要求 `BranchRound.Enabled` 且同步对象仍属于本次游戏。只有预设、正在协商或已回退的模块不应持锁。
+
+任一有效且启用的实现返回真时，API 拦截已通过原版审批但尚未登记的新连接。房主、已登记但还在加载的连接和原版拒绝原因都保留。被拒的玩家须等房主返厅后再加入。不要在查询属性时改预设或主动断开现有玩家。
 
 ## 设置与规则的归属
 
@@ -222,15 +241,15 @@ private void OnDisable()
 
 采集时 `Page`、`Feature` 按树遍历，`Toggle`、`Step`、`Choice` 返回传入值，`Button` 始终返回 `false`。快照只含公开标题、说明、状态和选择结果。单页路径以模组 ID 开头，分段键区分同名选项。仅当内容改变时广播。编码、8 级深度与 16 KiB 总量的边界见[大厅协议](protocol.md#大厅同步)。超出容量的模组整组略过并标明。
 
-客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。核对原文时只读指定语言列，显示嵌套职业名时沿用本机词表的缺字回退。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
+客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。只有 `panel.Note(Caption)` 对应的 `D` 行满足[同版与双语词条条件](protocol.md#房规翻译标签)时才可只发标签。其他行保留房主原文。带原文的行翻译失败就显示原文，省略原文的行无法还原则拒绝展示这份快照。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 在 `Panel.ReadOnly` 为真时应显示只读值。
 
 以[应用本版平衡（14 项）](design.md#技能参数)为例，房规面板在 [HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs) 开头调用 [SkillOptions.BalanceUpdate](../src/RatLab.Advanced/Settings/SkillOptions.cs)，入口位于「职业与任务」首页顶部。14 项均为默认值时，`panel.Note` 显示「已采用本版平衡（14 项）」。其中任一项有改动才绘制按钮。大厅采集只记录说明，客机没有可点击的按钮。仅在房主点击后调用 `Restore()`，下局采用新值。
 
-14 项中包括赌徒的猜碗时限 `[Skills] GambleSeconds`，默认 6 秒。其余 53 项同步参数与房主单独设置的 `WatchTenths` 均保持原值。`[Skills] GunRecallCd` 仍随 [67 项参数](protocol.md#身份与技能参数)同步，[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。
+14 项中包括格斗家挣脱次数、枪手落败眩晕和赌徒的猜碗时限 `[Skills] GambleSeconds`，默认 6 秒。其余 53 项同步参数与房主单独设置的 `WatchTenths` 均保持原值。`[Skills] GunRecallCd` 仍随 [67 项参数](protocol.md#身份与技能参数)同步，[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。
 
 v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
 
-`[Match] CageCheck` 在「职业对抗」页，默认开启。全员同版时职业局可启用[开笼时机判定](protocol.md#开笼时机判定)，与任务异化独立。地夹、拆夹和治疗仍由 `[Match] Traps` 控制。同页 `[Match] ScaleRitualUses` 默认关，开启后按开局鼠数设置[共享法阵次数](architecture.md#法阵次数)。这些房规由 Advanced 处理，不新增公开 API 事件。
+`[Match] CageCheck` 在「职业对抗」页，默认开启，地夹与治疗由 `Traps` 控制。快速下药 `FastPoison` 和毒饵警报 `PoisonAlarm` 各自默认关闭。旧键 `ScaleRitualUses` 不再绑定，[法阵次数](architecture.md#法阵次数)沿用原版全队 3 次。任务异化仍可调整法阵位置。
 
 「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
 
@@ -246,7 +265,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「任务异化」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认关闭，首页恢复默认只关闭这两项，子页设置保留。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「任务异化」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认开启，首页恢复默认只开启这两项，子页设置保留。
 
 任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 

@@ -63,6 +63,8 @@ public sealed partial class TrioProbe
             group && group.GetComponentsInChildren<MeshRenderer>().Any(r => r.enabled && !r.forceRenderingOff);
         static bool Solid(Transform group) =>
             Visible(group) && group.GetComponentsInChildren<Collider>().Any(c => c.enabled && !c.isTrigger);
+        static BoxCollider[] Boxes(Transform group) =>
+            group.GetComponentsInChildren<BoxCollider>().Where(c => c.enabled && !c.isTrigger).ToArray();
 
         if (layout == 17)
         {
@@ -86,9 +88,18 @@ public sealed partial class TrioProbe
                     Vector3.Distance(body.bounds.size, new Vector3(1.40f, 2.04f, 2f)) < .025f &&
                     Mathf.Abs(cap.bounds.max.y - 4.02f) < .025f;
             }
+            // Leave 1.40 m clear along the middle and half a metre from the southern turn to both steps.
+            const float aisleX = 7.55f, turnZ = -.08f;
+            var chairs = Boxes(Group("Colossal chairs"));
+            var catwalk = Group("Giant catwalk");
+            var steps = Boxes(catwalk).OrderBy(c => c.bounds.max.y).ToArray();
             Require(tables && tables.childCount == 2 && Solid(tables.GetChild(0)) && Solid(tables.GetChild(1)) &&
-                Table("West", 6.12f, 1.66f) && Table("East", 9.85f, 1.94f) &&
-                Solid(Group("Giant catwalk")), "two giant tables and a solid catwalk");
+                Table("West", 6.12f, 1.82f) && Table("East", 9.85f, 1.94f) &&
+                chairs.Length == 4 && chairs.Concat(Boxes(tables)).All(c =>
+                    c.bounds.max.x <= aisleX - .70f || c.bounds.min.x >= aisleX + .70f) &&
+                Visible(catwalk) && steps.Length == 2 && steps.All(c => c.bounds.min.z - turnZ >= .50f) &&
+                Mathf.Abs(steps[0].bounds.max.y - .68f) < .025f && Mathf.Abs(steps[1].bounds.max.y - 1.36f) < .025f,
+                "two giant tables and a solid catwalk");
             return tables.childCount;
         }
         if (layout == 22)
@@ -103,14 +114,20 @@ public sealed partial class TrioProbe
         {
             var water = Group("Flood water");
             var stones = Group("Stepping stones");
-            var decks = stones.GetComponentsInChildren<BoxCollider>().Where(c => c.enabled && !c.isTrigger).ToArray();
-            // The third deck was moved west to clear the sixth altar. Check the actual collider.
-            var third = decks.Single(c => c.name == "RatLab · Stone 3 deck").bounds;
+            var boxes = Boxes(stones);
+            var decks = Enumerable.Range(1, 6)
+                .Select(i => boxes.Single(c => c.name == $"RatLab · Stone {i} deck").bounds).ToArray();
+            var altars = Enumerable.Range(1, 6).Select(i => (Vector3)Call("Restaurant", "Place", i)).ToArray();
+            var hinge = new Vector3(2f, 0, -4.6f);
+            // Measure edge clearance in the floor plane, irrespective of the selected altar and its height.
+            static float Gap(Bounds deck, Vector3 point) => FlatDistance(deck.ClosestPoint(point), point);
             Require(Visible(water) && water.childCount == 4 && !water.GetComponentsInChildren<Collider>(true).Any() &&
-                Visible(stones) && decks.Length == 6 &&
-                decks.All(c => Vector3.Distance(c.bounds.size, new Vector3(.54f, .36f, .54f)) < .005f &&
-                    Mathf.Abs(c.bounds.max.y - .36f) < .005f) &&
-                Vector3.Distance(third.center, new Vector3(5.80f, .18f, -2.85f)) < .005f,
+                Visible(stones) && boxes.Length == 6 &&
+                decks.All(deck => Vector3.Distance(deck.size, new Vector3(.54f, .36f, .54f)) < .005f &&
+                    Mathf.Abs(deck.max.y - .36f) < .005f && Gap(deck, hinge) >= 1.25f &&
+                    altars.All(site => Gap(deck, site) >= 1.10f)) &&
+                FlatDistance(decks[2].center, new Vector3(5.80f, 0, -2.52f)) < .025f &&
+                Enumerable.Range(1, 5).All(i => FlatDistance(decks[i - 1].center, decks[i].center) is > .54f and < 1.40f),
                 "four water panels and six usable decks");
             return decks.Length;
         }

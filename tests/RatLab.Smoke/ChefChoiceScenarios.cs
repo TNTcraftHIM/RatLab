@@ -17,17 +17,17 @@ internal static partial class Scenarios
             foreach (var pair in options)
                 pair.Value.Value = enabled.Contains(pair.Key);
         }
-        void Begin(ulong id = 4, ulong rats = 4, bool bot = false, string version = null)
+        void Begin(ulong id = 4, ulong rats = 4, bool bot = false)
         {
             SeatPlayers(rats, id);
-            ReportTaskVersions(version ?? RatLab.API.Panel.Version);
+            ReportTaskVersions(RatLab.API.Panel.Version);
             Chef.IsBotVar.Value = bot;
-            StartRound(Time.time);
+            StartSession(Time.time, Phase.Match);
         }
         Pool(ChefStyle.Scarecrow, ChefStyle.Gambler);
-        Begin(version: "0.0.49");
-        Require(Last(Chef).Style == ChefStyle.None && (Last(Chef).Features & TaskFeatures.CageCheck) == 0,
-            "an older client excludes Warden, Gambler and the shared cage check");
+        SeatPlayers(4, 4);
+        ReportTaskVersions("0.0.49");
+        StartRejectedRound(Time.time);
         Begin(bot: true);
         Require(Last(Chef).Style == ChefStyle.None, "a bot cannot receive either shared-scene chef style");
         // Use the normal opening draw, never the drill override. The fixture picks the first available entry.
@@ -36,7 +36,7 @@ internal static partial class Scenarios
         var opening = Snapshot(Chef);
         int before = Bus.Sent.Count;
         Require(Last(Chef).Style == ChefStyle.Listen && Last(Chef).Wait == 0,
-            "the original draw is active before any client announces support");
+            "the matched room starts with the host's draw before the chef requests a choice");
         Request(1, 4);
         Request(1, 2);
         Request(4, 2);

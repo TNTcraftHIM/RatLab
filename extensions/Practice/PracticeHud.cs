@@ -296,6 +296,8 @@ internal static class PracticeHud
             : (Copy.Prompt("phone.goal", _use), PhoneRelay.Hint),
         Course.Layout when VariantLesson.Active => VariantLesson.Lesson(_map, _use),
         Course.Layout => (_goal, Exercises.Station),
+        Course.DrunkRun => (DrunkRun.Goal, DrunkRun.Hint),
+        Course.VaultSnack => VaultLesson(),
         Course.Ring when RingRun.Completed => (Copy["ring.done"], Copy["ring.once"]),
         Course.Ring when RingRun.Carrying => (Copy["ring.home"], Copy["ring.pipe"]),
         Course.Ring => (Copy[RingRun.Dropped ? "ring.recover" : RingRun.Site == 10 ? "ring.bar" : "ring.kitchen"],
@@ -335,6 +337,7 @@ internal static class PracticeHud
         Course.Sprint => TrickLesson.Controls,
         Course.Layout when PhoneRelay.Active => PhoneRelay.Completed ? null : Copy.Prompt("phone.controls", _map),
         Course.Layout when !VariantLesson.Active => Copy["hub.tour"],
+        Course.DrunkRun => DrunkRun.Controls,
         Course.Ring => Copy["ring.controls"] + "    " + Copy.Prompt("ring.book", _map),
         Course.Branch => Copy.Prompt(BranchLab.ShowMap ? "controls.hide-map" : "controls.show-map", _map),
         Course.Struggle => Copy["controls.chef"],
@@ -351,6 +354,23 @@ internal static class PracticeHud
         _ when TrainingRules.KitchenCourse(course) => Copy["controls.counter"],
         _ => null
     };
+
+    private static (string Goal, string Hint) VaultLesson()
+    {
+        if (VaultSnack.Completed)
+            return (Copy["vault.done"], "");
+        if (VaultSnack.Exhausted)
+            return (Copy["vault.empty"], Copy["vault.retry"]);
+        if (VaultSnack.InNest)
+            return (Copy["vault.eat"], Copy.Prompt("vault.hold", _eat));
+        if (VaultSnack.Carrying)
+            return (Copy["vault.home"], Copy["vault.wait"]);
+        if (VaultSnack.WrongCheese)
+            return (Copy["vault.wrong"], Copy.Prompt("vault.drop", _use));
+        if (!VaultSnack.Opened)
+            return (Copy["vault.office"], Copy.Prompt("vault.book", _use));
+        return (Copy["vault.enter"], Copy.Prompt("vault.take", _use));
+    }
 
     private static (string Goal, string Hint) BowlLesson()
     {
