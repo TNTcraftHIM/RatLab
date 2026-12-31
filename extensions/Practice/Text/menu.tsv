@@ -7,7 +7,7 @@ hint.reorder-colossal	穿过巨桌，踩木箱跳上平台	Jump from a crate to 
 hint.reorder-mirror	抬头看倒悬的餐厅，守住路口	Look up, then guard the crossing.
 hint.reorder-flooded	蹚水去吧台，踩木箱跳回来	Wade to the bar. Hop back on crates.
 hint.reorder-closing	穿过拱门，沿装卸坡跑上长桌	Run up the ramp onto the long table.
-hint.drunk-run	开酒头喝满醉意，趁没醒酒回窝	Drink up and race back to the nest.
+hint.drunk-run	开酒头喝满醉意，方向相反时趁没醒酒回窝	Drink up, then reach the nest while movement is reversed.
 hint.vault-snack	拉书开暗门，叼奶酪回窝吃	Pull the book and take cheese home.
 hint.duel	限时 10 秒，3 枪内打中陪练鼠	Hit the rat in 3 shots or fewer.
 tarot.pick	选一张牌重练	Pick a card to restart
