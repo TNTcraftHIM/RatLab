@@ -1,9 +1,9 @@
 key	Chinese (Simplified)	English
 gunslinger	枪手	Gunslinger
 gunslinger.card	持枪决斗赢普通子弹，空手召回枪	Recall the gun, duel for bullets
-gunslinger.use	空手按 {key} 召回枪。持枪按 {key} 发激光，沾到鼠就决斗，{time} 秒内有 {shots} 发决斗弹	Empty-handed, {key} recalls the gun. With it, {key} fires a laser. Touch a rat to duel ({time}s, ammo {shots}).
-gunslinger.tip	决斗中按 {Interact_LMB} 开枪。打中赢 2 发普通子弹，打空或超时就掉枪并眩晕 {stun} 秒	Press {Interact_LMB} to fire. A hit wins 2 bullets. Out of shots or time, you drop the gun, stunned for {stun}s.
-gunslinger.note	空手召回枪，失败不冷却。持枪发激光，沾到自由鼠就决斗，分身不算，空枪也行。命中奖 2 发普通子弹，剩余冷却减半。落败掉枪并眩晕，枪内子弹保留。	Recall empty-handed. No cooldown on failure. Fire a laser at a free rat to duel, even with an empty gun. Decoys don't count. Hit for +2 bullets and half the remaining cooldown. If you lose, the gun drops with its ammo and you're stunned.
+gunslinger.use	空手按 {key} 召回枪，持枪按 {key} 射激光，沾到鼠就决斗	Press {key} empty-handed to recall the gun. With it, {key} fires a laser that pulls a rat into a duel.
+gunslinger.tip	决斗里按 {Interact_LMB} 开枪。打中赢子弹，没打中就掉枪、眩晕	Press {Interact_LMB} to shoot in the duel. Hit to win bullets. Miss and you drop the gun, stunned.
+gunslinger.note	决斗里打中一枪就赢，得 2 发子弹，冷却减半。输了会掉枪、眩晕。枪里没子弹也能发起决斗。	One hit wins the duel, 2 bullets and half the cooldown. Lose and you drop the gun, stunned. You can duel with an empty gun.
 gunslinger.time	决斗时限（秒）	Duel time limit (s)
 gunslinger.shots	决斗弹数（发）	Duel shots
 gunslinger.stun	落败眩晕（秒）	Stun on loss (s)

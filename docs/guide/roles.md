@@ -29,9 +29,9 @@ Hold <kbd>Tab</kbd> for tasks. Press <kbd>E</kbd> to interact.
 
 ### <a id="trickster" href="#trickster"><img src="../../guide/roles/job.trickster.svg" width="56" height="56" alt="Trickster icon" align="absmiddle"></a>&nbsp;Trickster
 
-Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · 30s cooldown
+Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 30s cooldown
 
-Press <kbd>F</kbd> empty-handed on the ground for up to 6 decoys. Hide under a bowl to copy it.<br>Hold <kbd>Left Shift</kbd> to sprint faster. Leave the bowl and the copies vanish.
+Press <kbd>F</kbd> empty-handed to release up to 6 lookalikes. Under a bowl, you make fake bowls.<br>You sprint faster afterward, so slip away. Fake bowls vanish when you leave the real one.
 
 - **When caught** · The decoys vanish as soon as the chef grabs you.
 - **How to beat it** · Follow the footsteps to find the real rat. Decoys that hit a wall or run off a ledge vanish.
@@ -40,7 +40,7 @@ Press <kbd>F</kbd> empty-handed on the ground for up to 6 decoys. Hide under a b
 
 Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 45s cooldown
 
-Press <kbd>F</kbd> for Burst. Sprinting costs no stamina for 4s.<br>Tap <kbd>F</kbd> while held. When ready, 8 taps break free. Burst has its own cooldown.
+Press <kbd>F</kbd> for Burst. Sprinting is free for 4s.<br>While held, tap <kbd>F</kbd> 8 times to break free and stun the chef.
 
 - **How to beat it** · Remember which rat it is. After one escape it can't break free again for 45s. An escape briefly stuns you, and you can't grab anyone for 1.25s.
 
@@ -57,16 +57,16 @@ Press <kbd>F</kbd> empty-handed to wear an item or mimic a teammate or corpse. S
 
 Ranger · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 4s reserve
 
-Press <kbd>F</kbd> to see the nearest task and even a cloaked chef through walls. Tap again to stop.<br>Vigilance · The screen edge facing the chef glows when they see you, but not while they're fully cloaked.
+Press <kbd>F</kbd> to see the chef and the nearest task through walls. Press again to stop.<br>The screen edge facing the chef glows when they see you, unless they're fully cloaked.
 
 - **When caught** · Being held or caged ends the scan at once.
 - **How to beat it** · It only gets a few seconds at a time, so change your route once the scan ends. Robot chefs never show up in it.
 
 ### <a id="glider" href="#glider"><img src="../../guide/roles/job.glider.svg" width="56" height="56" alt="Glider icon" align="absmiddle"></a>&nbsp;Glider
 
-Ranger · <kbd>Space</kbd> (gamepad <kbd>A / ×</kbd>) · <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · Gliding uses 18% stamina per second, a wall kick 25%
+Ranger · <kbd>Space</kbd> (gamepad <kbd>A / ×</kbd>) · Gliding uses 18% stamina per second, a wall kick 25%
 
-Falling empty-handed, hold <kbd>Space</kbd> to glide. Look down to dive, up to climb. Hold <kbd>Left Shift</kbd> to boost.<br>Dive to recover from a stall. Move into a wall to climb it. Press <kbd>Space</kbd> to kick off.
+While falling empty-handed, hold <kbd>Space</kbd> to glide. Look down for speed, up to climb.<br>Walk into a wall to climb it, then press <kbd>Space</kbd> to kick off and glide on.
 
 - **How to beat it** · It has to land when its stamina runs out, so wait where it will come down. A long fall also stuns it.
 
@@ -74,7 +74,7 @@ Falling empty-handed, hold <kbd>Space</kbd> to glide. Look down to dive, up to c
 
 Ranger · Controls follow the current skill
 
-Your skill changes every 30s, sometimes to none. Each keeps its own cooldown and charge.
+Your skill changes every 30s, sometimes to none.
 
 - **When caught** · Your skill works in the cage only while it is Medium, Magician or Tarot Reader.
 - **How to beat it** · Work out which skill it has and play against that one. During a blank it is just an ordinary rat.
@@ -83,7 +83,7 @@ Your skill changes every 30s, sometimes to none. Each keeps its own cooldown and
 
 Ranger · <kbd>C</kbd> (gamepad <kbd>L3</kbd>) · No cooldown, but treading quietly halves its speed
 
-Fade to 10% visibility at rest. Press <kbd>C</kbd> to tread quietly, with no footsteps.<br>Holding any action makes you clearer the longer it takes. Carried items stay visible.
+The slower you move, the fainter you get. Press <kbd>C</kbd> to sneak without footsteps.<br>You show more the longer an action takes, and carried items stay visible.
 
 - **When caught** · You stop fading while held or caged.
 - **How to beat it** · Look for floating items, because what it carries stays visible. Watch for a faint outline, since sprinting shows it fully. Wait by the cage or an injured rat. The longer it works, the clearer it looks.
@@ -101,7 +101,7 @@ Tap <kbd>F</kbd> empty-handed to leave your body, and again by your purple body 
 
 Support · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 90s cooldown
 
-Outside the cage, press <kbd>F</kbd> for lightning. The chef drops what they hold, however far away.<br>The chef can grab again at once. Cooldown applies even if they hold nothing.
+Press <kbd>F</kbd> to call lightning. The chef lets go at any distance.<br>The chef can grab again at once, so run. Lightning also wakes stunned rats.
 
 - **When caught** · No lightning while held or caged, so you can't save yourself.
 - **How to beat it** · Grab again at once. The next bolt is a long way off. Cage this rat first and the others lose their safety net.
@@ -110,7 +110,7 @@ Outside the cage, press <kbd>F</kbd> for lightning. The chef drops what they hol
 
 Support · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 20s cooldown
 
-Press <kbd>F</kbd> to swap with a random teammate for 15% Fullness.<br>You can swap in a cage. When held, you swap if possible. Otherwise, you struggle.
+Press <kbd>F</kbd> to swap places with a random teammate for 15% Fullness.<br>It works while held or caged. Your teammate takes your place.
 
 - **How to beat it** · After a swap you are holding another rat, so cage that one. With nobody to swap with, it can only struggle.
 
@@ -118,7 +118,7 @@ Press <kbd>F</kbd> to swap with a random teammate for 15% Fullness.<br>You can s
 
 Support · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 30s cooldown
 
-Press <kbd>F</kbd> empty-handed to draw, even in a cage. Aim at a teammate to draw for them.<br>After your first death, press <kbd>F</kbd> for a final draw. The Angel revives you.
+Press <kbd>F</kbd> empty-handed to draw a card, or aim at a teammate to draw for them. Works in a cage.<br>Cards can help or hurt. After your first death, flip one more. The Angel brings you back.
 
 - **How to beat it** · Its luck can turn on it. The Tower tells you where a rat is, and The Devil drops one right next to you.
 
@@ -139,7 +139,7 @@ Every chef can also do two more things.
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · The second strike adds 5s to the cooldown
 
-Press <kbd>Left Shift</kbd> empty-handed to strike the pot. After the warning, any footstep reveals a rat.<br>Once you hear rats, strike again empty-handed to root them. You have until 6s after listening ends.
+Press <kbd>Left Shift</kbd> empty-handed to strike the pot. After it rings, any rat that walks is revealed.<br>Once you hear a rat, strike again to root it in place.
 
 - **How to beat it** · Stop when you hear the pot and stay put until it ends. If the chef already heard you, get into a bowl or a tube before the second strike.
 
@@ -147,7 +147,7 @@ Press <kbd>Left Shift</kbd> empty-handed to strike the pot. After the warning, a
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>)
 
-Press <kbd>Left Shift</kbd> empty-handed to send a robot chef. It alerts you when it catches a rat.<br>Empty-handed · Press <kbd>E</kbd> up close to take over, or <kbd>Left Shift</kbd> to return and grab a rat still held.
+Press <kbd>Left Shift</kbd> empty-handed to send out a robot chef. It alerts you when it catches a rat.<br>Walk over and press <kbd>E</kbd> to take the rat, or press <kbd>Left Shift</kbd> again to teleport there.
 
 - **How to beat it** · When the countdown shows, get behind a wall and break its line of sight. If it catches you, the Shaman's lightning makes it let go. It also lets go when its time runs out.
 
@@ -155,7 +155,7 @@ Press <kbd>Left Shift</kbd> empty-handed to send a robot chef. It alerts you whe
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · 8s cooldown after reappearing
 
-Press <kbd>Left Shift</kbd> empty-handed to vanish. Once hidden, press again or <kbd>E</kbd> to reappear.<br>Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
+Press <kbd>Left Shift</kbd> empty-handed to vanish. Press again or <kbd>E</kbd> to reappear.<br>Rats can't hear your steps or heartbeat while you're hidden. Reappear to grab.
 
 - **How to beat it** · Change direction when you hear the bell. The chef can't grab until fully visible. A Scout can see through the cloak.
 
@@ -163,7 +163,7 @@ Press <kbd>Left Shift</kbd> empty-handed to vanish. Once hidden, press again or 
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · Appears only with 3 or more starting rats · Turning a rat has no cooldown, but another rat must be free
 
-Press <kbd>Left Shift</kbd> to recruit an awake rat you're holding, then Use to let go. Chase pings faster empty-handed.<br>After the Mole pings, press <kbd>Left Shift</kbd> within 3s to teleport to the closest safe ping. Take a gun or item, leave the rat.
+Hold an awake rat and press <kbd>Left Shift</kbd> to turn it into your Mole.<br>When the Mole reports, quickly press <kbd>Left Shift</kbd> to teleport to the closest spot. You can't bring a rat.
 
 - **How to beat it** · Move as soon as the Mole sees you, because the chef can teleport in within 3s. When the chef picks a new Mole, the old one is back on your side.
 
@@ -171,7 +171,7 @@ Press <kbd>Left Shift</kbd> to recruit an awake rat you're holding, then Use to 
 
 <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · Ping cooldown depends on how many rats start the round, like most chef styles
 
-Win with the chef. Once released, press <kbd>F</kbd> to ping rats in sight.<br>Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
+You now win with the chef. Once released, press <kbd>F</kbd> to report the rats in sight.<br>Eat to report again sooner.
 
 - **When caught** · You can't ping from the cage. If the Shepherd recruits someone else, you get your old role back.
 - **How to beat it** · It has to see you to ping you. Stay out of its sight and don't bunch up.
@@ -180,7 +180,7 @@ Win with the chef. Once released, press <kbd>F</kbd> to ping rats in sight.<br>F
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>)
 
-Press <kbd>Left Shift</kbd> empty-handed to hunt for 20s. You speed up along tracks, even more with rats caged.<br>Press <kbd>E</kbd> near a track to ping the rat now, in 3s and in 6s while the hunt lasts.
+Press <kbd>Left Shift</kbd> empty-handed to hunt for 20s. You run faster along tracks.<br>Press <kbd>E</kbd> by a track to reveal that rat three times.
 
 - **How to beat it** · Jump or take a rat hole to break your trail. Open the cage first. The fewer rats in it, the weaker this chef gets.
 
@@ -188,7 +188,7 @@ Press <kbd>Left Shift</kbd> empty-handed to hunt for 20s. You speed up along tra
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>Left click</kbd> (gamepad <kbd>Y / △</kbd>) · Recalling the gun has its own 90s cooldown
 
-Empty-handed, <kbd>Left Shift</kbd> recalls the gun. With it, <kbd>Left Shift</kbd> fires a laser. Touch a rat to duel (10s, ammo 3).<br>Press <kbd>Left click</kbd> to fire. A hit wins 2 bullets. Out of shots or time, you drop the gun, stunned for 1.5s.
+Press <kbd>Left Shift</kbd> empty-handed to recall the gun. With it, <kbd>Left Shift</kbd> fires a laser that pulls a rat into a duel.<br>Press <kbd>Left click</kbd> to shoot in the duel. Hit to win bullets. Miss and you drop the gun, stunned.
 
 - **How to beat it** · Keep moving. Slip under the long table and circle the barrels and crates. If the chef runs out of shots or time, they drop the gun and get stunned.
 
@@ -196,7 +196,7 @@ Empty-handed, <kbd>Left Shift</kbd> recalls the gun. With it, <kbd>Left Shift</k
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>)
 
-Aim empty-handed and press <kbd>Left Shift</kbd> to drop a ring. A rat touching it is banished for up to 30s. Cooldown halves if none does or it fails.<br>Gap Jump or Direction Challenge, 50/50. Each miss costs 20% Fullness. 3 misses or a timeout mark its return spot for 3s.
+Aim at the floor empty-handed and press <kbd>Left Shift</kbd> to drop a ring. A rat that touches it is sent to a trial.<br>If no rat steps in, or it fails the trial, your cooldown is halved.
 
 - **How to beat it** · Every mistake you avoid saves Fullness. Clear the trial and the chef won't see where you come back.
 
@@ -204,7 +204,7 @@ Aim empty-handed and press <kbd>Left Shift</kbd> to drop a ring. A rat touching 
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · 30s cooldown
 
-Press <kbd>Left Shift</kbd> empty-handed to take a random rat within 6 m to the kitchen.<br>Get close and press <kbd>E</kbd> within 6s to lift a bowl. If you're right, press <kbd>E</kbd> again within 2s to grab the rat.
+Press <kbd>Left Shift</kbd> empty-handed to pull a random rat within 6 m into the bowl game.<br>Lift one bowl with <kbd>E</kbd> within 6s. Guess right, then press again to grab the rat.
 
 - **How to beat it** · Sit still, because the chef can see a bowl move. You can also talk and bluff. Run the moment the bowl lifts.
 

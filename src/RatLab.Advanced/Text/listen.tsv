@@ -1,9 +1,9 @@
 key	Chinese (Simplified)	English
 listen	循声者	Echo
 listen.card	敲锅听脚步，再敲定身	Hear footsteps, then root rats
-listen.use	空手按 {key} 敲锅。预警结束后，鼠在地上走一步就会暴露	Press {key} empty-handed to strike the pot. After the warning, any footstep reveals a rat.
-listen.tip	听见脚步即可空手再敲，定住听见的鼠。监听结束后还有 {follow-window} 秒	Once you hear rats, strike again empty-handed to root them. You have until {follow-window}s after listening ends.
-listen.note	空手敲锅。预警时鼠能走，随后监听。听见脚步即标记，可立即再敲定身或继续听。预警结束只定住再敲前听见的鼠。	Strike the pot empty-handed. Rats can move during the warning, then listen. Footsteps mark rats. Strike again to root them or keep listening. After the warning, only rats heard before that strike are rooted.
+listen.use	空手按 {key} 敲锅。锅响过后，谁在地上走动就会暴露	Press {key} empty-handed to strike the pot. After it rings, any rat that walks is revealed.
+listen.tip	听见脚步后可以再敲一次，把听见的鼠定在原地	Once you hear a rat, strike again to root it in place.
+listen.note	敲锅后先有一小段预警，鼠这时还能走。预警一过，走一步就会被标出来。听见脚步可以马上再敲，定住刚才听见的鼠。	The pot gives a short warning while rats can still move. After that, a single step marks them. Strike again to root the rats you just heard.
 listen.warning	敲锅预警（秒）	Echo warning (s)
 listen.scan	监听时长（秒）	Listening time (s)
 listen.marker	听声标记时长（秒）	Echo mark time (s)
