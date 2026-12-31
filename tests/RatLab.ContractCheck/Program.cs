@@ -2453,11 +2453,11 @@ static void CheckSkillBalance(ModuleDefinition plugin)
             $"Check the range and step for {key} in the delivered settings.");
     }
     var jobDraw = plugin.GetType("RatLab.Advanced.JobDraw");
-    foreach (var (kind, pool) in new[] { ("Job", "get_Roles"), ("ChefStyle", "get_Styles") })
+    foreach (var (kind, pool) in new[] { ("Job", "Cards"), ("ChefStyle", "StyleRats") })
     {
         var enabled = jobDraw.Methods.Single(m => m.Name == "EnabledByDefault" && m.Parameters[0].ParameterType.Name == kind);
-        Calls(enabled, Method("JobDraw", pool).FullName, hasThis: false);
-        Require(enabled.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "Contains" }) &&
+        Require(enabled.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference f && f.Name == pool) &&
+            enabled.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "ContainsKey" }) &&
             !enabled.Body.Instructions.Any(i => i.OpCode.FlowControl == FlowControl.Cond_Branch),
             $"Enable the entire registered {kind} pool by default.");
     }
@@ -2481,13 +2481,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     })
         Calls(caller, Method("Listen", "get_" + setting).FullName, hasThis: false);
 
-    // Bind 的 setter 后依次是显示倍率和 rebalanced。按 setter 实际写入的字段核对，不能只数按钮文案。
-    var expected = new HashSet<string>
-    {
-        "GlideCost", "GlideDescentTenths", "ScoutRest", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
-        "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths", "GambleSeconds",
-        "FighterTugs", "FighterStunTenths", "DuelStunTenths"
-    };
+    // Bind 的 setter 后是显示倍率。按 setter 实际写入的字段核对。
     var bound = new HashSet<string>();
     foreach (var ctor in Method("SkillOptions", ".ctor").Body.Instructions.Where(i => i.OpCode.Code == Code.Newobj &&
         i.Operand is MethodReference { DeclaringType.FullName: "System.Action`1<System.Byte>" }))
@@ -2503,41 +2497,21 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         if (key is "FighterTugs" or "FighterStunTenths" or "DuelStunTenths")
             Require(Number(ctor.Next) == (key == "FighterTugs" ? 1 : 10),
                 "Display escape presses as whole counts and duel stun tenths as seconds.");
-        Require(bound.Add(key) && ctor.Next.Next.OpCode.Code == (expected.Contains(key) ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
-            $"Unexpected balance reset membership for {key}.");
+        Require(bound.Add(key), $"Bind {key} only once.");
     }
-    Require(expected.IsSubsetOf(bound) && bound.SetEquals(plugin.GetType("RatLab.Advanced.Tuning").Fields
-        .Where(f => !f.IsStatic).Select(f => f.Name)), $"Check all synchronized settings against the {expected.Count} balance values.");
-    var settings = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.settings.tsv");
-    using var reader = new StreamReader(settings.GetResourceStream());
-    var rows = reader.ReadToEnd().Split('\n');
-    foreach (var key in new[] { "skill.rebalance", "skill.rebalance-current" })
-    {
-        var titles = rows.Single(row => row.StartsWith(key + "\t", StringComparison.Ordinal)).Split('\t').Skip(1).ToArray();
-        Require(titles.Length >= 2 && titles.All(title =>
-            System.Text.RegularExpressions.Regex.IsMatch(title, $@"(?<!\d){expected.Count}(?!\d)")),
-            $"State the number of restored settings for {key} in each language.");
-    }
-    var reset = Method("SkillOptions", "BalanceUpdate");
-    Calls(Method("HostOptions", "Draw"), reset.FullName);
-    Calls(Method("HostOptions", "Roles"), reset.FullName, 0);
-    var notes = Calls(reset, "System.Void RatLab.API.Panel::Note(RatLab.API.Caption)", 2);
-    var button = Calls(reset, "System.Boolean RatLab.API.Panel::Button(System.String)")[0];
-    var restore = Calls(reset, "System.Void RatLab.Advanced.SkillOptions/Slider::Restore()")[0];
-    const string list = "System.Collections.Generic.List`1<RatLab.Advanced.SkillOptions/Slider> RatLab.Advanced.SkillOptions::_rebalanced";
-    var code = reset.Body.Instructions;
-    var changed = code.Single(i => i.Operand is MethodReference { Name: "Exists" });
-    Require(code.Any(i => i.Offset < changed.Offset && LoadsField(i, list)) &&
-        changed.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && changed.Next.Operand is Instruction offer &&
-        offer.Offset > notes[0].Offset && offer.Offset < button.Offset && notes[0].Next.OpCode.Code == Code.Ret &&
-        code.Any(i => i.Offset > changed.Offset && i.Offset < notes[0].Offset && i.Operand as string == "skill.rebalance-current") &&
-        code.Any(i => i.Offset > notes[0].Offset && i.Offset < button.Offset && i.Operand as string == "skill.rebalance") &&
-        code.Any(i => i.Offset > notes[0].Offset && i.Offset < notes[1].Offset && i.Operand as string == "skill.rebalance-scope"),
-        "Show the current-balance note alone when the selected settings already match.");
-    Require(button.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && button.Next.Operand is Instruction skip &&
-        skip.Offset > restore.Offset && code.Any(i => i.Offset > button.Offset && i.Offset < restore.Offset && LoadsField(i, list)) &&
-        !code.Any(i => i.Operand is MethodReference { Name: "set_Value" }),
-        "Only a click may restore the designated sliders. Leave all other settings alone.");
+    // 搬进自己类里的职业把滑条一起带走，旧字段只留着占联机格式的位置。没有滑条的字段，对应的职业必须已经登记。
+    var moved = plugin.GetType("RatLab.Advanced.Tuning").Fields.Where(f => !f.IsStatic).Select(f => f.Name).ToHashSet();
+    moved.ExceptWith(bound);
+    var ported = plugin.Types.Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a => a.AttributeType.Name == "BuiltInRoleAttribute")))
+        .Select(t => t.Name).ToHashSet();
+    var owners = new Dictionary<string, string> { ["ThunderCd"] = "Shaman" };
+    Require(moved.All(key => owners.ContainsKey(key) && ported.Contains(owners[key])),
+        $"Give every synchronized number its own setting, or name the role class that took it: {string.Join(", ", moved)}.");
+    // 每个数值行都把默认值交给设置板。漏传就看不出改过，也恢复不了。
+    var row = Method("SkillOptions/Slider", "Draw").Body.Instructions.Single(i => i.Operand is MethodReference
+        { DeclaringType.FullName: "RatLab.API.Panel", Name: "Step" });
+    Require(row.Previous.Previous.Operand is FieldReference { Name: "_initial" } || row.Previous.Operand is FieldReference { Name: "_initial" },
+        "Pass each default to the board so that it can show and undo a change.");
 }
 
 static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
