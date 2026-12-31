@@ -17,10 +17,9 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 - **11 rat roles and 8 chef styles.** The Magician swaps places with a teammate, even while held. The Gambler guesses which of three bowls hides a rat. The Shepherd recruits a rat that wins with the chef. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 - **Skills you have to aim.** The Gunslinger fires a laser only the chef can see, and the rat it touches is pulled into a duel. The Exiler drops a ring of light on the floor, and a rat inside it is sent to a trial.
 - **Away signs.** While someone is away for a duel, the bowls or a trial, a yellow wet-floor sign stands where they were.
-- **Poisoned traps & Move cage bar.** The chef can coat a trap with poison—a caught rat can't treat itself, and by default dies unless a teammate treats it within 45s. A permanent bottom-left **Move cage** bar above the chef's style bar shows its key, ready or hands-full state, and cooldown refill.
-- **5 extra tasks & shuffled sites.** Run both microwaves at once, clog both toilets, steal both the ring and the reserved sign, blow out and relight the long-table candles, or **pull 20 paper towels** from the restroom dispenser (several rats can help, and every pull reveals the spot to the chef). Regular task sites move around too, and the phone number is new every round.
-- **15 rearranged restaurants.** Play layouts like Open Kitchen and Gravity Hall, or hand-pick twist maps: **Sinking Bistro** (a tilted dining hall where water rises southward as tasks finish—rats float, dive underwater or jump onto tables while the chef wades without slowing down), **Unfinished Diner** (a crack splits the hall, turning one half into raw grey-and-white untextured clay where rats run straight through furniture while the chef goes around, swapping halves every 24s), and **Blood Moon** (looks like the regular restaurant until thunder plunges the lights out as red moonlight streams through the windows and floating candles appear overhead). [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
-- **Hand-drawn Tab floor plan & compact alerts.** Rearranged tables, added rooms and new walls match the original hand-drawn Tab map style, and rat position marks appear as small silent `!` marks distinct from full alarms.
+- **Poisoned traps and a movable cage.** The chef can coat a trap with poison. A caught rat can't treat itself, and by default it dies after 45 seconds unless a teammate helps. The chef can also move the empty cage somewhere else.
+- **5 extra tasks.** Run both microwaves at once, clog both toilets, steal the ring and the reserved sign, relight the long-table candles, or pull 20 paper towels. The regular task sites move around too, and the phone number is new every round.
+- **15 changed restaurants.** The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
 - **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
 - **One settings board.** The host presses **F8** in the lobby. The six tabs are Match, Rats, Chef, Tasks, Maps and Players. With everything off, you get the original rules.
 - **Write your own roles.** Other mods can add rat roles and chef styles. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
@@ -30,7 +29,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 - A full lobby of 16 players
 - Voice chat
 - Poisoned traps across different PCs (only tested on one PC so far)
-- **Sinking Bistro** and **Unfinished Diner** in multiplayer (only tried in solo practice so far), and **Blood Moon**, **Mirror Hall** and **Closing Time** across different PCs
+- **Sinking Bistro**, **Unfinished Diner**, **Blood Moon**, **Mirror Hall** and **Closing Time** across different PCs (tested with two copies of the game on one PC)
 - Whether the current numbers are fair with real players
 - Installing through a mod manager
 - Other mods running alongside Rat Lab
@@ -69,10 +68,9 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 - **11 种老鼠职业，8 种厨师流派。** 魔术师和队友换位，被抱着也行。赌徒在三只碗里猜哪只藏着老鼠。牧羊人策反一只老鼠，让它和厨师一起赢。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
 - **要瞄准的技能。** 枪手射出一道只有厨师看得见的激光，碰到的老鼠被拉进决斗。放逐者在地上放一个光圈，圈里的老鼠被送去闯关。
 - **暂离牌。** 有人去决斗、猜碗或闯关时，原地立着一块黄色地滑牌。
-- **药夹与搬笼条。** 厨师可以给鼠夹抹药，被夹中的老鼠自己治不了，默认 45 秒内没有队友来治就会死。厨师左下角流派条上方常驻「搬笼」状态条，随时显示按键、就绪或需要空手，以及冷却回充进度。
-- **5 项额外任务与随机点位。** 同时开两台微波炉、把男女厕马桶都堵上、把戒指和预订牌一起偷回窝里、吹灭长桌蜡烛再点回来，或者**去洗手间抽纸**（在抽纸架抽满 20 张纸，几只鼠可以一起抽，每抽一张都会向厨师暴露位置）。原版任务也会换地方，电话号码每局重抽。
-- **15 张餐厅重排图。** 除了开放厨房、失重厅等布局，还可以手选特色主题图：**沉船餐厅**（餐厅向北倾斜，每完成一项任务水位往南漫涨，老鼠能浮游、下潜或跳上餐桌，厨师蹚水不减速）、**没画完的餐厅**（裂缝把前厅劈成两半，一半变成无贴图的灰白白模，老鼠能直接穿过家具而厨师得绕行，每 24 秒两半对调）和**血月烛海**（平时如常，打雷时全厅灯灭，红月照进窗户、头顶亮起浮烛）。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
-- **手绘风 Tab 平面图与轻巧局内提示。** 重排后的桌椅、新增墙面和扩建房间在 Tab 平面图上沿用原版手绘风格；老鼠暴露位置用小号原版「！」静默标记，与任务警报区分开。
+- **药夹和搬笼。** 厨师可以给鼠夹抹药。被夹中的老鼠自己治不了，默认 45 秒内没有队友来治就会死。厨师还能把空笼子搬到别处。
+- **5 项额外任务。** 同时开两台微波炉、堵上男女厕的马桶、偷走戒指和预订牌、吹灭长桌蜡烛再点回来，或者抽 20 张纸。原版任务也会换地方，电话号码每局重抽。
+- **15 张变了样的餐厅。** **沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。
 - **设置都在一张板上。** 房主在大厅按 **F8**，六个页签是本局、老鼠、厨师、任务、地图和玩家。全部关掉，规则就和原版一样。
 - **可以写自己的职业。** 别的模组能加老鼠职业和厨师流派。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
@@ -82,7 +80,7 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 - 16 人满房
 - 语音
 - 药夹跨电脑联机（目前只在单台电脑上测过）
-- 「沉船餐厅」和「没画完的餐厅」联机（目前只在单人练习里试过），以及「血月烛海」「盗梦镜厅」「打烊搬家」的跨电脑联机
+- 「沉船餐厅」「没画完的餐厅」「血月烛海」「盗梦镜厅」「打烊搬家」的跨电脑联机（在一台电脑上开两份游戏试过）
 - 现在的数值对真人玩家公不公平
 - 用模组管理器安装
 - 和其他模组一起用

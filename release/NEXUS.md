@@ -10,13 +10,10 @@ Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x6
 
 ## What it adds
 
-- **11 rat roles and 8 chef styles.** The host picks which ones can be drawn. Every chef also gets a permanent bottom-left **Move cage** bar above the style bar showing its key, ready or hands-full state, and cooldown refill.
-- **5 extra tasks & task variants.** Shuffled task sites, a random phone number and five extra tasks: run both microwaves at once, clog both toilets, steal both the ring and the reserved sign, blow out and relight the long-table candles, or **pull 20 paper towels** from the restroom dispenser (several rats can help, and every pull reveals the spot to the chef).
-- **15 rearranged restaurants**, plus extra rooms and a dining divider for the original map. Hand-picked highlights include:
-  - **Sinking Bistro** — tilted dining hall where water rises southward as tasks finish; rats float, dive by looking down or jump onto tables (surface sprinting splashes; diving doesn't splash), while the chef wades without slowing down.
-  - **Unfinished Diner** — a crack splits the hall, turning one half into raw grey-and-white untextured clay where rats run straight through furniture while the chef goes around, swapping halves every 24s.
-  - **Blood Moon** — looks like the regular restaurant until thunder strikes at irregular intervals, plunging the lights out for everyone as red moonlight streams through the windows and floating candles appear overhead.
-- **Hand-drawn Tab floor plan & compact alerts.** Moved tables, added rooms and new walls match the original hand-drawn Tab map style, and rat position marks appear as small silent `!` marks distinct from full alarms.
+- **11 rat roles and 8 chef styles.** The host picks which ones can be drawn.
+- **5 extra tasks.** Run both microwaves at once, clog both toilets, steal the ring and the reserved sign, relight the long-table candles, or pull 20 paper towels. Task sites and the phone number change every round.
+- **15 changed restaurants**, plus extra rooms and a dining divider for the original map. The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red.
+- **Poisoned traps and a movable cage.** The chef can coat a trap with poison, or move the empty cage somewhere else.
 - **Two short challenges** for 2–4 players, each with two fixed tasks.
 
 ## Try a different kind of chase
@@ -61,7 +58,7 @@ Already have a compatible `Practice.room`? Only the host needs it. Back up any p
 ## Known limits
 
 - Steam sessions across different PCs, full lobbies and mod manager installs have not been tested.
-- We tested switching to **Blood Moon**, **Mirror Hall** and **Closing Time** with two copies of the game on one PC. **Sinking Bistro** and **Unfinished Diner** have only been tested in solo practice. Select these five by hand. **Random overhaul** never draws them.
+- We tested **Sinking Bistro**, **Unfinished Diner**, **Blood Moon**, **Mirror Hall** and **Closing Time** with two copies of the game on one PC. Select these five by hand. **Random overhaul** never draws them.
 - Map changes need 2–16 players, one human chef and the regular or holiday theme. The short challenges need 2–4 players.
 - Rounds with a map change or a short challenge do not unlock achievements or hats.
 - Nobody can join a modded round midway, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
@@ -80,9 +77,10 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 
 **主要内容**
 
-- **11 种老鼠职业、8 种厨师流派。** 房主可勾选抽签范围；厨师左下角流派条上方常驻「搬笼」状态条，显示按键、就绪或需要空手，以及冷却回充。
-- **5 项额外任务与随机点位。** 含双微波炉、双马桶、偷戒指和预订牌、回头点灯，以及「去洗手间抽纸」（在抽纸架抽满 20 张纸，几只鼠可一起抽，每抽一张都会向厨师暴露位置）。
-- **15 张餐厅重排图与手绘风 Tab 平面图。** 特色手选图包括**沉船餐厅**（倾斜大厅随任务完成逐级涨水，鼠可浮游、下潜或跳上餐桌，厨师蹚水不减速）、**没画完的餐厅**（裂缝劈开前厅，一半化为无贴图灰白白模，鼠穿家具、厨师绕行，每 24 秒两半对调）与**血月烛海**（平时如常，不定时打雷灯灭，红月照窗、头顶亮起浮烛）。Tab 平面图沿用原版手绘风格，老鼠暴露位置用小号原版「！」静默标记，与任务警报区分开。
+- **11 种老鼠职业、8 种厨师流派。** 房主可以勾选哪些能抽到。
+- **5 项额外任务。** 同时开两台微波炉、堵上男女厕的马桶、偷走戒指和预订牌、吹灭长桌蜡烛再点回来，或者抽 20 张纸。任务地点和电话号码每局都会变。
+- **15 张变了样的餐厅。** **沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。
+- **药夹和搬笼。** 厨师可以给鼠夹抹药，也可以把空笼子搬到别处。
 
 1. 全员装好同一版的六个插件，开一间餐厅对抗房，由一位真人当厨师。新装时「职业对抗」和「任务异化」默认开启，升级保留原来的设置。想把两项重新打开，房主在大厅按 **F8**，在「本局」页打开开关。人齐就能开局，不用谁按确认。
 2. 鼠队按住 **Tab** 看任务。开局核对版本时，如果有人没装或版本不同，本局沿用原版角色和任务，房主会看到玩家和原因。
@@ -90,7 +88,7 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 
 **自制地图**　插件包不含编辑器。把「地图来源」设为「自制地图」，直接在「拼房地图」选随机生成、码头、双闸回廊或折返廊即可。已有兼容的 `Practice.room` 时，只需房主备份旧图，将新图放在当前 BepInEx 配置目录的 `RatLab/Layouts/` 下，再选「房主自带图」。
 
-**已知限制。** 跨电脑 Steam 联机、满房和管理器安装都没测过。我们在一台电脑上同时开两份游戏，试过切换到血月烛海、盗梦镜厅和打烊搬家。沉船餐厅和没画完的餐厅只在单人练习房试过。这五张都只能手选。带地图改动的对局和短局不解锁成就和帽子。模组局不能中途加入，掉线的人本局回不来，等房主回到大厅再进。与其他模组的兼容性没测过。
+**已知限制。** 跨电脑 Steam 联机、满房和管理器安装都没测过。我们在一台电脑上同时开两份游戏，试过沉船餐厅、没画完的餐厅、血月烛海、盗梦镜厅和打烊搬家。这五张都只能手选。带地图改动的对局和短局不解锁成就和帽子。模组局不能中途加入，掉线的人本局回不来，等房主回到大厅再进。与其他模组的兼容性没测过。
 
 ## Feedback and credits
 
