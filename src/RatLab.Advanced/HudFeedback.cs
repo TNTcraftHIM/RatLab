@@ -65,7 +65,7 @@ internal static partial class NativeHud
             HudArt.Visible(_callout, true);
             if (refresh)
             {
-                HudArt.Set(_warning, Text.Format("chef.stunned", Mathf.CeilToInt(chefStun * 10f) / 10f));
+                HudArt.Set(_warning, Text.Format(ChefStun.Reason, Mathf.CeilToInt(chefStun * 10f) / 10f));
                 _warning.color = Coral;
             }
             _callout.localScale = Vector3.one * calloutScale;

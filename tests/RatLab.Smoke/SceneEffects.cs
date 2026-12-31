@@ -583,7 +583,7 @@ internal static class FieldEffects
         {
             foreach (var chef in GameManager.instance.ChefControllers)
                 if (chef.NetworkObjectId == cast.Actor)
-                    ChefStun.Apply(chef, cast.Start);
+                    ChefStun.Apply(chef, cast.Start, Fighter.StunSeconds, "chef.stunned");
             return;
         }
         if (cast.Kind == EffectKind.Away)

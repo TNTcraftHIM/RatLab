@@ -175,7 +175,7 @@ internal static partial class Jobs
             Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds)))
             return false;
         _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
-        ChefStun.Apply(chef, now);
+        ChefStun.Apply(chef, now, Fighter.StunSeconds, "chef.stunned");
         Session.Emit(new Cast { Kind = EffectKind.FighterStun, Actor = chef.NetworkObjectId, Start = now }, chef.OwnerClientId);
         Fighter.Escaped(id, now + cooldown);
         return true;
