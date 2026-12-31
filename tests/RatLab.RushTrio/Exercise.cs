@@ -13,7 +13,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const int TugKind = 12, TrapKind = 13, BowlKind = 23, SnarePrompt = 24, WardenEnd = 25, WardenHold = 26;
+    private const int TugKind = 12;
     private const int FighterPresses = 8;
     private static int OpeningPulls => GuestCooks ? 2 : 3;
     private static int EscapePull => OpeningPulls + 5 + FighterPresses / 2;
@@ -74,73 +74,63 @@ public sealed partial class TrioProbe
         _badPacket |= !PressF || !rat.CanControlCharacter() || !held;
     }
 
-    // Read a copy of each datagram. The two rats use native taunts exclusively.
+    // Read a copy of each message. The two rats use native taunts exclusively.
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
-        int p = reader.Position, n = reader.Length - p;
-        if (n is not (FrameBytes or 5 or 40 or SightPacket.Bytes))
+        var packet = Unpack(sender, reader);
+        switch (packet?.Kind)
         {
-            _badPacket = true;
-            Log($"unexpected packet bytes={n} sender={sender}");
-            return;
-        }
-        byte[] data = reader.ToArray();
-        int I(int offset) => BitConverter.ToInt32(data, p + offset);
-        float F(int offset) => BitConverter.ToSingle(data, p + offset);
-        uint epoch = BitConverter.ToUInt32(data, p);
-        _badPacket |= epoch == 0 || (_epoch != 0 && epoch != _epoch);
-        if (n == SightPacket.Bytes)
-        {
-            // A guest chef reports sightings, but neither of these two rats is a scout.
-            _badPacket |= !GuestCooks || !Host || !SightPacket.Matches(data, p, sender, Epoch, Game);
-            return;
-        }
-        if (n == 5)
-        {
-            byte action = data[p + 4];
-            _badPacket |= !GuestCooks || !Host || action != 4 || !Game || sender != Game.ChefClientIdVar.Value ||
-                epoch != Epoch || _chefReady != 0;
-            Log($"chefReady bytes=5 sender={sender} action={action} epoch={epoch} count={++_chefReady}");
-            return;
-        }
-        _badPacket |= Host || sender != NetworkManager.ServerClientId;
-        if (n == FrameBytes)
-        {
-            _frames++;
-            // Only the ordinary guest is caged. The multiplier is the final byte.
-            byte rate = data[p + 381];
-            _badPacket |= I(20) is not (0 or 1) || data[p + 261] != 0 || data.Skip(p + 262).Take(119).Any(b => b != 0) ||
-                (rate != 0 && (rate != 2 || GuestCooks || !Shell || I(20) != 1 || I(24) != 0));
-            if (I(20) == 1)
-            {
-                byte level = data[p + 256];
-                int job = I(24), progress = I(108);
-                bool ready = job == 3 && F(28) == 0 && F(32) == 0;
-                _badPacket |= level > 1 || F(257) != -1 || I(137) != 0 || F(96) != 0 ||
-                    (job is not (0 or 3) && !(GuestCooks && job == 4 && I(100) == 4)) ||
-                    progress < 0 || progress >= (ready ? FighterPresses : job == 4 ? 1 : 2) ||
-                    data[p + 153] != 45 || data[p + 154] != 4 || data[p + 155] != FighterPresses ||
-                    data[p + 184] != 20 || data[p + 185] != 25 || data[p + 186] != 15 || data[p + 194] != 15 ||
-                    data[p + 206] != 30 || data[p + 207] != 15 || data[p + 210] != 90 || !DefaultCards(data, p);
-                if (level == 1 && BitConverter.ToDouble(data, p + 248) > 0)
+            case null:
+                break;
+            case "Sight":
+                // A guest chef reports sightings, but neither of these two rats is a scout.
+                _badPacket |= !GuestCooks || !Host || !SightPacket.Matches(packet, sender, Epoch, Game);
+                break;
+            case "Action":
+                _badPacket |= !GuestCooks || !Host || packet.Action != 4 || !Game || sender != Game.ChefClientIdVar.Value ||
+                    packet.Epoch != Epoch || _chefReady != 0;
+                Log($"chefReady message={packet.Kind} bytes={packet.Bytes} sender={sender} action={packet.Action} epoch={packet.Epoch} count={++_chefReady}");
+                break;
+            case "State":
+                bool match = ReadState(sender, packet, 0, hunger: true);
+                string job = packet.Name("Job");
+                // Only the ordinary guest is caged.
+                byte rate = packet.Get<byte>("CageMultiplier");
+                _badPacket |= rate != 0 && (rate != 2 || GuestCooks || !Shell || !match || job != "None");
+                if (!match)
+                    return;
+                _frames++;
+                byte level = packet.Get<byte>("HuntTier");
+                int progress = packet.Get<int>("Struggle");
+                bool ready = job == "Fighter" && packet.Get<float>("EscapeLock") == 0 && packet.Get<float>("Wait") == 0;
+                _badPacket |= level > 1 || packet.Get<float>("TrapMeters") != -1 || packet.Get<int>("TaskProgress") != 0 ||
+                    packet.Get<float>("Energy") != 0 ||
+                    (job is not ("None" or "Fighter") && !(GuestCooks && job == "Chef" && packet.Name("Style") == "Hunter")) ||
+                    progress < 0 || progress >= (ready ? FighterPresses : job == "Chef" ? 1 : 2);
+                if (level == 1 && packet.Get<double>("HuntUntil") > 0)
                     _tierFrames++;
-            }
-            return;
+                break;
+            case "Numbers":
+                ReadSettings(sender, packet, ("FighterCd", 45), ("Stamina", 4), ("FighterTugs", FighterPresses),
+                    ("HuntSeconds", 20), ("HuntSpeed", 25), ("HuntPressure", 15), ("DuelStunTenths", 15),
+                    ("HuntIntervalTenths", 30), ("HuntMarkerTenths", 15), ("GunRecallCd", 90));
+                break;
+            // Only a genuine grab can drive a tug. A floor snare or warden hold cannot substitute for it.
+            case "Effect" when packet.Name("Kind") != "Tug":
+                _badPacket |= Host || sender != NetworkManager.ServerClientId ||
+                    packet.Name("Kind") is "Trap" or "Bowl" or "SnarePrompt" or "WardenEnd" or "WardenHold";
+                break;
+            case "Effect" when GuestCooks && Cook:
+                ReadGuestPull(sender, packet);
+                break;
+            case "Effect":
+                _badPacket = true;
+                Log($"leaked pull to={Net.LocalClientId} count={++_leaks}");
+                break;
+            default:
+                Unexpected(packet, sender);
+                break;
         }
-        // Only a genuine grab can drive a tug. A floor snare or warden hold cannot substitute for it.
-        if (I(4) != TugKind)
-        {
-            _badPacket |= I(4) is TrapKind or BowlKind or SnarePrompt or WardenEnd or WardenHold;
-            return;
-        }
-        if (!GuestCooks || !Cook)
-        {
-            _badPacket = true;
-            Log($"leaked pull to={Net.LocalClientId} count={++_leaks}");
-            return;
-        }
-        ReadGuestPull(sender, epoch, BitConverter.ToUInt64(data, p + 8), BitConverter.ToDouble(data, p + 16),
-            F(24), F(28), F(32), F(36));
     }
 
     private static Vector3 Floor(Vector3 at, float lift = .035f)
@@ -464,8 +454,6 @@ public sealed partial class TrioProbe
         _epoch = Epoch;
         _chef = Game.ChefControllers.Single();
         var me = Game.GetControlledPlayerController();
-        var tuning = Read(State, "Tuning");
-        byte Tuned(string key) => (byte)Read(tuning, key);
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Require("host disables cage timing and traps without changing guest presets",
             config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value == !Host &&
@@ -490,8 +478,6 @@ public sealed partial class TrioProbe
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&
             Tuned("FighterCd") == 45 && Tuned("Stamina") == 4 && Tuned("FighterTugs") == FighterPresses &&
-            System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Frame"), "Struggle").ToInt32() == 104 &&
-            System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Tuning"), "FighterTugs").ToInt32() == 6 &&
             Tuned("GunRecallCd") == 90 && (double)Read(State, "GunRecallUntil") == 0 && CageRate == 0 &&
             Tuned("HuntSeconds") == 20 && Tuned("HuntSpeed") == 25 && Tuned("HuntPressure") == 15);
         Log($"huntSettings seconds={Tuned("HuntSeconds")} speed={Tuned("HuntSpeed")} pressure={Tuned("HuntPressure")}");

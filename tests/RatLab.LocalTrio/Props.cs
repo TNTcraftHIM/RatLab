@@ -20,7 +20,7 @@ public sealed partial class TrioProbe
     private static ulong _castBowl;
     private static double _castStart;
     private static float _castYaw, _firstYaw;
-    private static byte[] _castBytes;
+    private static Packet _castPacket;
     private static PickUpInteractable _wearItem;
     private static (ulong Owner, ulong Chef, ulong Pilot, ulong Partner)? _retired;
 
@@ -38,7 +38,7 @@ public sealed partial class TrioProbe
         _bowlCasts = _bowlPackets = _yawRequests = _propFrames = 0;
         _castBowl = 0;
         _castStart = _firstYaw = _castYaw = 0;
-        _castBytes = null;
+        _castPacket = null;
         _retired = null;
         _wearItem = null;
         Move = Vector2.zero;
@@ -60,90 +60,86 @@ public sealed partial class TrioProbe
         _castYaw = (float)Read(cast, "Yaw");
         _badPacket |= _bowlCasts != 1 || !Fresh || _epoch != Epoch || _castYaw is not (>= 0 and < 360) ||
             !(_castStart > 0 && _castStart <= ServerNow + .2 && ServerNow < _castStart + 3) ||
-            (Host && !Partner && (_yawRequests == 0 || _firstYaw != _castYaw));
+            (Host && !Partner && (_yawRequests == 0 || Mathf.Abs(Mathf.DeltaAngle(_firstYaw, _castYaw)) > .01f));
         if (Host)
             return;
-        _badPacket |= _bowlPackets != 1 || _castBytes == null ||
-            BitConverter.ToUInt64(_castBytes, 8) != _castBowl || BitConverter.ToDouble(_castBytes, 16) != _castStart ||
-            BitConverter.ToSingle(_castBytes, 24) != (float)Read(cast, "X") ||
-            BitConverter.ToSingle(_castBytes, 28) != (float)Read(cast, "Y") ||
-            BitConverter.ToSingle(_castBytes, 32) != (float)Read(cast, "Z") ||
-            BitConverter.ToSingle(_castBytes, 36) != _castYaw;
+        _badPacket |= _bowlPackets != 1 || !cast.Equals(_castPacket?.Body);
     }
 
     // Observe raw packets independently of the gameplay handlers. Never issue a skill from the probe.
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
-        int p = reader.Position, n = reader.Length - p;
-        if (n is not (FrameBytes or 5 or 8 or 40 or 52 or SightPacket.Bytes))
+        var packet = Unpack(sender, reader);
+        Vector3 Point(string x, string y, string z) => new(packet.Get<float>(x), packet.Get<float>(y), packet.Get<float>(z));
+        switch (packet?.Kind)
         {
-            _badPacket = true;
-            Log($"unexpected props packet size={n} sender={sender}");
-            return;
-        }
-        byte[] data = reader.ToArray();
-        uint epoch = BitConverter.ToUInt32(data, p);
-        int I(int i) => BitConverter.ToInt32(data, p + i);
-        ulong U(int i) => BitConverter.ToUInt64(data, p + i);
-        float F(int i) => BitConverter.ToSingle(data, p + i);
-        _badPacket |= epoch == 0 || (_epoch != 0 && epoch != _epoch);
-        switch (n)
-        {
-            case FrameBytes:
-                _badPacket |= Host || sender != NetworkManager.ServerClientId || I(20) is not (0 or 1) ||
-                    data[p + 261] != (I(20) == 1 ? 16 : 0) || data.Skip(p + 262).Any(b => b != 0);
-                if (I(20) != 1)
+            case null:
+                break;
+            case "State":
+                if (!ReadState(sender, packet, 16))
                     return;
                 _frames++;
-                _badPacket |= I(24) is not (2 or 4 or 10) || I(100) != 0 || I(104) != 0 ||
-                    data[p + 149] != 30 || data[p + 152] != 30 || !DefaultCards(data, p);
-                if (U(216) != 0 || U(224) != 0)
+                _badPacket |= packet.Name("Job") is not ("Trickster" or "Chef" or "Puppeteer") ||
+                    packet.Name("Style") != "Listen" || packet.Get<int>("Layout") != 0;
+                ulong wearer = packet.Get<ulong>("PuppetActor"), worn = packet.Get<ulong>("PuppetShell");
+                if (wearer != 0 || worn != 0)
                 {
                     _propFrames++;
-                    _badPacket |= !_actor || !_wearItem || U(216) != _actor.NetworkObjectId || U(224) != _wearItem.NetworkObjectId;
+                    _badPacket |= !_actor || !_wearItem || wearer != _actor.NetworkObjectId || worn != _wearItem.NetworkObjectId;
                 }
                 break;
-            case 52:
+            case "Numbers":
+                ReadSettings(sender, packet, ("TricksterCd", 30), ("SixDecoyTenths", 30));
+                break;
+            case "Press" when packet.Role == "Puppeteer":
                 _requests++;
-                var eye = new Vector3(F(28), F(32), F(36));
-                var direction = new Vector3(F(40), F(44), F(48));
-                double at = BitConverter.ToDouble(data, p + 20);
+                var direction = Point("Dx", "Dy", "Dz");
+                double at = packet.Get<double>("At");
+                ulong item = packet.Get<ulong>("TargetPlusOne") - 1;
                 bool valid = Host && _actor && _wearItem && sender != Net.LocalClientId && sender == _actor.OwnerClientId &&
-                    _requests == 1 && epoch == _epoch && U(4) == _actor.NetworkObjectId && U(12) == _wearItem.NetworkObjectId &&
+                    _requests == 1 && packet.Epoch == _epoch && item == _wearItem.NetworkObjectId &&
                     at >= 0 && at <= ServerNow + .1 && ServerNow < at + .35 && direction.sqrMagnitude is > .999f and < 1.001f &&
-                    Vector3.Distance(eye, _actor.FirstPersonCameraPosition.position) <= _actor.MaxInteractDistance &&
+                    Vector3.Distance(Point("X", "Y", "Z"), _actor.FirstPersonCameraPosition.position) <= _actor.MaxInteractDistance &&
                     Vector3.Dot(direction, _actor.FirstPersonCameraPosition.forward) >= .7f;
-                Log($"wearRequest r={_seatRound} bytes=52 sender={sender} actor={U(4)} item={U(12)} epoch={epoch} valid={valid}");
+                Log($"wearRequest r={_seatRound} message={packet.Kind} role={packet.RoleKey:x16} bytes={packet.Bytes} " +
+                    $"sender={sender} item={item} epoch={packet.Epoch} valid={valid}");
                 _badPacket |= !valid;
                 break;
-            case 8:
+            case "Press" when packet.Role == "Trickster":
                 _yawRequests++;
+                // Only the heading matters. The aim is a level unit vector and there is no target.
+                var aim = Point("Dx", "Dy", "Dz");
                 if (_yawRequests == 1)
-                    _firstYaw = F(4);
+                    _firstYaw = Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg;
                 _badPacket |= !Host || !_shell || sender == Net.LocalClientId || sender != _shell.OwnerClientId ||
-                    epoch != _epoch || F(4) is not (>= 0 and < 360);
+                    packet.Epoch != _epoch || packet.Get<ulong>("TargetPlusOne") != 0 || aim.y != 0 ||
+                    aim.sqrMagnitude is not (> .999f and < 1.001f);
                 break;
-            case 40:
+            case "Effect":
                 _bowlPackets++;
-                _badPacket |= Host || sender != NetworkManager.ServerClientId || epoch != _epoch || I(4) != 23 ||
-                    _bowlPackets != 1 || new Vector3(F(24), F(28), F(32)).sqrMagnitude is not (>= 0 and < float.PositiveInfinity);
-                _castBytes = data.Skip(p).Take(n).ToArray();
+                _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch != _epoch || packet.Name("Kind") != "Bowl" ||
+                    _bowlPackets != 1 || Point("X", "Y", "Z").sqrMagnitude is not (>= 0 and < float.PositiveInfinity);
+                _castPacket = packet;
                 break;
-            case 5:
+            case "Action":
                 _badPacket |= !Host || _seatRound != 2 || sender != Game.ChefClientIdVar.Value ||
-                    epoch != Epoch || data[p + 4] != 4;
+                    packet.Epoch != Epoch || packet.Action != 4;
                 break;
-            case SightPacket.Bytes:
+            case "Sight":
                 if (_retired is { } old && Game.CurrentGameState.Value == GameState.InLobby && Epoch == 0)
                 {
-                    bool sight = Host && _seatRound == 2 && epoch == _epoch && sender == old.Owner &&
-                        U(4) == old.Chef && (U(12) == old.Pilot || U(12) == old.Partner) &&
-                        BitConverter.ToDouble(data, p + 20) is >= 0 and < double.PositiveInfinity && data[p + 28] <= 1;
+                    ulong chef = packet.Get<ulong>("Chef"), rat = packet.Get<ulong>("Rat");
+                    bool sight = Host && _seatRound == 2 && packet.Epoch == _epoch && sender == old.Owner &&
+                        chef == old.Chef && (rat == old.Pilot || rat == old.Partner) &&
+                        packet.Get<double>("SampledAt") is >= 0 and < double.PositiveInfinity && packet.Get<byte>("Seen") <= 1;
                     _badPacket |= !sight;
-                    Log($"retired sight epoch={epoch} sender={sender} chef={U(4)} rat={U(12)} valid={sight}");
+                    Log($"retired sight epoch={packet.Epoch} sender={sender} chef={chef} rat={rat} valid={sight}");
                 }
                 else
-                    _badPacket |= !Host || _seatRound != 2 || !SightPacket.Matches(data, p, sender, Epoch, Game);
+                    _badPacket |= !Host || _seatRound != 2 || !SightPacket.Matches(packet, sender, Epoch, Game);
+                break;
+            default:
+                Unexpected(packet, sender);
                 break;
         }
     }

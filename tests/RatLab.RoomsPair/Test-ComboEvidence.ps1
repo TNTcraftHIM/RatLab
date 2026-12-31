@@ -3,6 +3,7 @@
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 $version = Get-RatLabVersion
 $advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-combo-'+[guid]::NewGuid().ToString('N')))).FullName
@@ -23,13 +24,11 @@ function New-ComboLog([string]$role) {
     if ($mode -cne 'maps-only') {
         "$prefix r=0 advancedChannel=$advancedChannel"
         "$prefix r=0 OK fresh room allows moving an empty cage"
-        "$prefix r=0 OK 39-byte tarot result"
-        "$prefix r=0 OK puppet request 52 and bowl effect 23"
-        "$prefix r=0 OK cage check default 16, cage report 21, care 30, snare 17"
-        "$prefix r=0 OK action packet 5 bytes, medium afterlife command 5"
-        "$prefix r=0 OK gamble ready 16 and notice 54"
+        "$prefix r=0 $RatLabLayout"
+        "$prefix r=0 OK cage check default 16"
+        "$prefix r=0 OK medium afterlife command 5"
         "$prefix r=0 OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
-        "$prefix r=0 OK 382-byte Advanced state, 66 settings and current action numbers"
+        "$prefix r=0 OK current action numbers"
     }
     "$prefix r=0 version=$version modules=$loaded rooms=$dll"
     for ($r=1; $r -le $rounds; $r++) {
@@ -235,16 +234,11 @@ foreach ($mode in $modes) {
     & $checker -Destination $dir -Token $token -PluginVersion $version
     $faults = @{
         'eight chef styles enabled by default'='seven chef styles enabled by default'; 'original=0 panels=10'='original=2 panels=10'
-        'eleven mouse jobs'='ten mouse jobs'; '382-byte Advanced state'='379-byte Advanced state'
+        'eleven mouse jobs'='ten mouse jobs'; "State:$($RatLabWire.State)"="State:$($RatLabWire.State - 1)"
         'tarot 14 and gambler 8'='tarot 15 and gambler 9'
-        '382-byte Advanced state, 66 settings'='405-byte Advanced state, 72 settings'
-        '66 settings and current action numbers'='72 settings and current action numbers'
-        'fresh room allows moving'='fresh room disallows moving'; '39-byte tarot'='30-byte tarot'
-        'puppet request 52'='puppet request 48'; 'bowl effect 23'='bowl effect 22'
-        'gamble ready 16'='gamble ready 9'; 'notice 54'='notice 31'
-        'action packet 5 bytes'='action packet 6 bytes'; 'afterlife command 5'='afterlife command 0'
-        'cage check default 16'='cage check default 8'; 'cage report 21'='cage report 22'
-        'care 30'='care 29'; 'snare 17'='snare 16'
+        "Press:$($RatLabWire.Press)"="Press:$($RatLabWire.Press - 1)"; "settings=$RatLabSettings"="settings=$($RatLabSettings - 1)"
+        'fresh room allows moving'='fresh room disallows moving'; 'OK current action numbers'='OK stale action numbers'
+        'cage check default 16'='cage check default 8'; 'afterlife command 5'='afterlife command 0'
         'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
         'kitchen wall 39'='kitchen wall 42'; 'original kitchen rack'='moved kitchen rack'
         'PANTRY_CHEF gates=2'='PANTRY_CHEF gates=0'; 'steps=310'='steps=2'; 'span=40'='span=240'

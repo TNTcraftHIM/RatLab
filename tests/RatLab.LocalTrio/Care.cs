@@ -105,72 +105,66 @@ public sealed partial class TrioProbe
 
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
-        int p = reader.Position, n = reader.Length - p;
-        var data = reader.ToArray();
-        int I(int i) => BitConverter.ToInt32(data, p + i);
-        ulong U(int i) => BitConverter.ToUInt64(data, p + i);
-        double D(int i) => BitConverter.ToDouble(data, p + i);
-        float F(int i) => BitConverter.ToSingle(data, p + i);
-        uint epoch = BitConverter.ToUInt32(data, p);
-        _badPacket |= epoch == 0 || _epoch != 0 && epoch != _epoch;
-        if (!Host && sender == NetworkManager.ServerClientId)
+        var packet = Unpack(sender, reader);
+        bool fromHost = !Host && sender == NetworkManager.ServerClientId;
+        switch (packet?.Kind)
         {
-            if (n == FrameBytes)
-            {
-                if (I(20) == 1)
+            case null:
+                break;
+            case "State" when fromHost:
+                if (packet.Name("Phase") == "Match")
                     _frames++;
-                return;
-            }
-            if (n == 40 && I(4) == 13)
-            {
-                if (F(36) == -2)
+                break;
+            case "Numbers" when fromHost:
+                ReadSettings(sender, packet);
+                break;
+            case "Effect" when fromHost && packet.Name("Kind") == "Trap":
+                if (packet.Get<float>("Yaw") == -2)
                 {
-                    _badPacket |= !_actor || U(8) != _actor.NetworkObjectId || D(16) != _injury;
+                    _badPacket |= !_actor || packet.Get<ulong>("Actor") != _actor.NetworkObjectId || packet.Get<double>("Start") != _injury;
                     _cries++;
                 }
-                return;
-            }
-            if (n == 40 && I(4) == 24 && Pilot && U(8) == _actor.NetworkObjectId)
-                return;
+                break;
+            case "Effect" when fromHost && packet.Name("Kind") == "SnarePrompt" && Pilot &&
+                packet.Get<ulong>("Actor") == _actor.NetworkObjectId:
+                break;
+            case "Cage" when Host && _shell && _actor:
+                _requests++;
+                _badPacket |= sender != _shell.OwnerClientId || packet.Get<ulong>("Actor") != _shell.NetworkObjectId ||
+                    packet.Get<ulong>("Door") != Game.RatCage.CageDoorInteractable.NetworkObjectId || packet.Get<byte>("Result") != 2;
+                break;
+            case "Care" when Host && _shell && _actor:
+                byte action = packet.Get<byte>("Action");
+                var op = action is 4 or 5 ? _shell : _actor;
+                _badPacket |= sender != op.OwnerClientId || packet.Get<ulong>("Actor") != op.NetworkObjectId ||
+                    packet.Get<ulong>("Target") != _actor.NetworkObjectId || packet.Get<double>("Start") != _injury ||
+                    packet.Get<byte>("Detail") != 0;
+                switch (action)
+                {
+                    case 1:
+                        _starts++;
+                        break;
+                    case 2:
+                        _pulses++;
+                        break;
+                    case 3:
+                        _stops++;
+                        break;
+                    case 4:
+                        _treat++;
+                        break;
+                    case 5:
+                        _untrap++;
+                        break;
+                    default:
+                        _badPacket = true;
+                        break;
+                }
+                break;
+            default:
+                Unexpected(packet, sender);
+                break;
         }
-        if (Host && _shell && _actor && n == 21)
-        {
-            _requests++;
-            _badPacket |= sender != _shell.OwnerClientId || U(4) != _shell.NetworkObjectId ||
-                U(12) != Game.RatCage.CageDoorInteractable.NetworkObjectId || data[p + 20] != 2;
-            return;
-        }
-        if (Host && _actor && _shell && n == 30)
-        {
-            byte action = data[p + 28];
-            var op = action is 4 or 5 ? _shell : _actor;
-            _badPacket |= sender != op.OwnerClientId || U(4) != op.NetworkObjectId ||
-                U(12) != _actor.NetworkObjectId || D(20) != _injury || data[p + 29] != 0;
-            switch (action)
-            {
-                case 1:
-                    _starts++;
-                    break;
-                case 2:
-                    _pulses++;
-                    break;
-                case 3:
-                    _stops++;
-                    break;
-                case 4:
-                    _treat++;
-                    break;
-                case 5:
-                    _untrap++;
-                    break;
-                default:
-                    _badPacket = true;
-                    break;
-            }
-            return;
-        }
-        Log($"unexpected care packet size={n} sender={sender}");
-        _badPacket = true;
     }
 
     private static void Keys(params Key[] keys) => InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(keys));

@@ -27,18 +27,18 @@ function Read-SeatNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = "channel=ratlab\.advanced\.$([regex]::Escape($version)) payload=382 frame=378 report=32 cast=40 action=5 aimed=8 tuning=66 sight=29"
+$wire = "channel=ratlab\.advanced\.$([regex]::Escape($version)) $([regex]::Escape($RatLabLayout))"
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $roles = 'host','one','two'
 
 function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
-    $select = '^(boot |OK role cage check |OK (?:Advanced|v\d+) wire sizes|OK props request=|channel=|plugins=|profile stage=(baseline|exit)|voice |' +
+    $select = '^(boot |OK role cage check |OK (?:Advanced|v\d+) wire |OK props bowl=|channel=|plugins=|profile stage=(baseline|exit)|voice |' +
         'OK assigned a real |OK three peers agree |OK lobby retires |OK no NGO bindings|PASS |' + $Events + ')'
     foreach ($role in $roles) {
         $all = Get-Content -LiteralPath "$dest/$Token-$role.log" -Encoding utf8
         $errors = @($all -match ('Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|' +
-            'Failed to load plugin|\[Trio17\].* FAIL |unexpected (props packet|prop effect|cards packet|spirit packet|angel packet|care packet|lastdraw packet)'))
+            'Failed to load plugin|\[Trio17\].* FAIL |unexpected (wire|prop effect)'))
         if ($errors.Count) { throw "$role failed $($errors[0])" }
         $lines = @(foreach ($line in $all -cmatch '\[Trio17\]') {
             if ($line -cnotmatch "\[Trio17\] $role t=$number (.+)$") { throw "$role invalid log prefix $line" }
@@ -55,8 +55,8 @@ function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
         }
         $null = Read-SeatRecord $peer "boot token=$Token batch=True loopback=127\.0\.0\.1:27841" 'loopback boot'
         $null = Read-SeatRecord $peer 'OK role cage check defaults on and follows the host fixture' 'cage timing preset'
-        $null = Read-SeatRecord $peer 'OK Advanced wire sizes' 'Advanced wire sizes'
-        if ($Scenario -ceq 'Props') { $null = Read-SeatRecord $peer 'OK props request=52 bowl=23' 'props protocol' }
+        $null = Read-SeatRecord $peer 'OK Advanced wire contract' 'Advanced wire contract'
+        if ($Scenario -ceq 'Props') { $null = Read-SeatRecord $peer 'OK props bowl=23' 'props protocol' }
         $null = Read-SeatRecord $peer $wire 'Advanced wire layout'
         $plugins = Read-SeatRecord $peer "plugins=$([regex]::Escape($version)) maps=False MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){3})" 'four modules'
         if ($peer.hostSide) { $modules = $plugins.ids }

@@ -85,6 +85,7 @@ foreach($role in 'host','one','two'){
     if(@($lines -cmatch ' stageBody owner=').Count -ne $placements -or
         @($lines -cmatch " stageBody owner=$client ").Count -ne $placements){throw "$role unexpected test placement"}
     $null=Get-RoomRecord " OK Advanced channel ratlab\.advanced\.$versionPattern idle$"
+    $null=Get-RoomRecord " $([regex]::Escape($RatLabLayout))$"
     foreach($test in 'Steam disabled','eleven rat roles and eight chef styles available',
         'cage timing is inactive without roles',
         'manual rooms 16 and 17 use codes 25 and 26','manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24',

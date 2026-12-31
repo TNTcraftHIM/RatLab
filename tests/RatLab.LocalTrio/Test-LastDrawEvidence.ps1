@@ -35,13 +35,13 @@ function New-LastDrawLog([string]$Role, [string]$First, [string]$Second, [string
         $lines += "lastStart r=$r altar=$altar uses=3 stars=$stars clean=True"
         $lines += "lastGhost r=$r old=$old ghost=$ghost owner=$owner job=Tarot parked=999 eligible=True"
         if ($Role -eq 'host') {
-            $lines += "lastRequest r=$r stage=wrong sender=$($clients[$mate]) action=5 bytes=$([int]($mate -ne 'host')*5)"
+            $lines += "lastRequest r=$r stage=wrong sender=$($clients[$mate]) action=5 bytes=$([int]($mate -ne 'host') * $RatLabWire.Action)"
         }
         $lines += "lastReject r=$r stage=wrong ghost=$ghost eligible=True deals=0"
         if ($Role -eq $pilot) { $lines += "lastKey r=$r stage=draw ghost=$ghost key=F count=1" }
         $linked = if ($win) { $NewBody } else { '0' }
         $card = if ($win) { 15 } else { 7 }
-        $bytes = [int]($pilot -ne 'host') * 5
+        $bytes = [int]($pilot -ne 'host') * $RatLabWire.Action
         if ($Role -eq 'host') {
             $lines += "lastRequest r=$r stage=draw sender=$owner action=5 bytes=$bytes"
             $lines += "lastRoll r=$r ghost=$ghost chance=5 ticket=$(6-$r) card=$card reveal=15 partner=$linked sent=2 revived=$([int]$win)"
@@ -102,7 +102,7 @@ Test-SeatRejection $roles '(lastGhost r=1 old=)(\d+) ghost=\d+' '${1}${2} ghost=
 Test-SeatRejection host 'stage=wrong sender=\d+' 'stage=wrong sender=0' 'wrong request'
 Test-SeatRejection $roles '(lastReject r=1 stage=wrong .*?)eligible=True' '${1}eligible=False' 'foreign refusal'
 Test-SeatRejection $first 'stage=draw ghost=\d+ key=F' 'stage=draw ghost=0 key=E' 'reader F'
-Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)bytes=5' '${1}bytes=0' 'draw request'
+Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)bytes=\d+' '${1}bytes=0' 'draw request'
 Test-SeatRejection host 'chance=5 ticket=5' 'chance=5 ticket=4' 'host outcome'
 Test-SeatRejection host 'chance=5 ticket=4' 'chance=2 ticket=4' 'host outcome'
 Test-SeatRejection host 'card=7 reveal=15 partner=0 sent=2' 'card=7 reveal=1 partner=0 sent=2' 'host outcome'
