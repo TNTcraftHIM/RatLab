@@ -1,71 +1,274 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using RatLab.Rooms;
 using UnityEngine;
 
 namespace RatLab.Practice;
 
+/// <summary>沉船餐厅的检查。身体只在起点摆放一次，走、潜、跳都给原版输入，让物理步自己算。</summary>
 internal static partial class RoomChecks
 {
+    // 深水和岸上各一条没有家具的直路，都朝东走，厨师也过得去。
+    private static readonly Vector3 WetLane = new(2.6f, 0f, 5.65f), DryLane = new(2.6f, 0f, -3.85f);
+
+    private static IEnumerator CheckFloodedBistro()
+    {
+        var game = GameManager.instance;
+        int stars = game.RestaurantRatingVar.Value;
+        var rat = Exercises.Mice[0];
+        var chef = Exercises.Chef;
+        var deck = GameObject.Find(NativeFloodedBistro.RootName).transform.Find(NativeFloodedBistro.DeckName);
+        if (!rat.IsControlled)
+            ReorderLab.SwitchSide();
+        yield return FloodTilt(rat);
+        yield return FloodSplash(rat, chef);
+
+        float shore = float.MaxValue, bow = 0f;
+        for (int left = stars; left > 0; left--)
+        {
+            game.RestaurantRatingVar.Value = left;
+            float target = Mathf.Clamp01((stars - left) / (stars - 1f));
+            yield return new WaitUntil(() => NativeFloodedBistro.Sunk == target);
+            yield return Delay(.3f);
+            string stage = $"flood after {stars - left} tasks";
+            float nowShore = NativeFloodedBistro.ShoreAt(target), nowBow = NativeFloodedBistro.Surface(NativeFloodedBistro.Bow);
+            Check($"{stage} reaches further south and deeper, shore={nowShore:F2} bow={nowBow:F2}",
+                nowShore < shore && nowBow > bow && Mathf.Abs(deck.position.y) < .001f);
+            (shore, bow) = (nowShore, nowBow);
+            if (!rat.IsControlled)
+                ReorderLab.SwitchSide();
+            yield return FloodSwim(stage, rat);
+            yield return FloodReach(stage, rat);
+            yield return FloodWade(stage, rat, chef);
+            yield return FloodPictures(stars - left, rat);
+        }
+        game.RestaurantRatingVar.Value = stars;
+        yield return new WaitUntil(() => NativeFloodedBistro.Sunk == 0f);
+        if (!rat.IsControlled)
+            ReorderLab.SwitchSide();
+        yield return ReorderBookView("flood");
+    }
+
+    private static float Feet(PlayerController actor) => actor.CharacterController.bounds.min.y;
+    private static float DeckAt(float z) => NativeFloodedBistro.Surface(z) - NativeFloodFloat.Draft;
+    private static Vector3 At(PlayerController actor) => actor.CharacterController.bounds.center;
+    private static void Jump(RatController rat) => AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
+
+    // 画面里的「上」要对着水面的法线，准星要和鼠眼看的方向一致。低头按 D 要正好往右走。
+    private static IEnumerator FloodTilt(RatController rat)
+    {
+        var view = GameCamera.instance.Cam.transform;
+        foreach (float yaw in new[] { 0f, 90f, 215f })
+        {
+            ReorderPosition(rat, DryLane + Vector3.right * 3f, Quaternion.Euler(0f, yaw, 0f) * Vector3.forward);
+            yield return Delay(.3f);
+            var up = Vector3.ProjectOnPlane(NativeFloodedBistro.Up, view.forward);
+            float wrong = Vector3.Angle(up, view.up), aim = Vector3.Angle(view.forward, rat.FirstPersonCameraPosition.forward);
+            Check($"flood picture stays level with the water facing {yaw:F0}, off={wrong:F2} aim={aim:F3}", wrong < .2f && aim < .1f);
+        }
+        ReorderPosition(rat, DryLane + Vector3.right * 1.5f, Quaternion.Euler(60f, 60f, 0f) * Vector3.forward);
+        yield return Delay(.3f);
+        var from = At(rat);
+        DrillInput.Move = Vector2.right;
+        yield return Delay(.8f);
+        DrillInput.Move = Vector2.zero;
+        float skew = Vector3.Angle(LayoutDrills.Flat(At(rat) - from), Quaternion.Euler(0f, 150f, 0f) * Vector3.forward);
+        Check($"flood lean stays out of steering while looking down, skew={skew:F2}", skew < .6f);
+    }
+
+    private static IEnumerator FloodStride(PlayerController actor, Vector3 lane, System.Action<float> speed)
+    {
+        ReorderPosition(actor, lane + Vector3.up * Mathf.Max(0f, actor is RatController ? DeckAt(lane.z) : 0f), Vector3.right);
+        yield return Delay(.6f);
+        DrillInput.Move = Vector2.up;
+        yield return Delay(.5f);
+        var from = At(actor);
+        float start = Time.time;
+        yield return Delay(.7f);
+        speed(LayoutDrills.Flat(At(actor) - from).magnitude / (Time.time - start));
+        DrillInput.Move = Vector2.zero;
+        yield return Delay(.3f);
+    }
+
+    // 浮着和走在地上一样快。轻轻一跳就上桌，低头往前就潜到底，水底一跳就回水面。
+    private static IEnumerator FloodSwim(string stage, RatController rat)
+    {
+        float wet = 0f, dry = 0f;
+        yield return FloodStride(rat, WetLane, v => wet = v);
+        float off = Feet(rat) - DeckAt(At(rat).z);
+        Check($"{stage} a rat floats, feet off the deck by {off:F3}", Mathf.Abs(off) < .03f && rat.IsGroundedVar.Value);
+        yield return FloodStride(rat, DryLane, v => dry = v);
+        Check($"{stage} swimming is as fast as walking, {wet:F2} vs {dry:F2} m/s", Mathf.Abs(wet / dry - 1f) < .03f);
+
+        // 北窗下的四人桌，桌面 1.13 米。从桌子南边的水面起跳。
+        var top = GameObject.Find("ReadyTable (6)").transform.Find("table_rectangular (3)").GetComponent<Renderer>().bounds;
+        ReorderPosition(rat, new Vector3(top.center.x, DeckAt(top.min.z - .35f), top.min.z - .35f), Vector3.forward);
+        yield return Delay(.5f);
+        Jump(rat);
+        DrillInput.Move = Vector2.up;
+        yield return Delay(.45f);
+        DrillInput.Move = Vector2.zero;
+        yield return Delay(.5f);
+        Check($"{stage} one jump from the water lands on the table, feet={Feet(rat):F2} top={top.max.y:F2}",
+            Mathf.Abs(Feet(rat) - top.max.y) < .06f);
+    }
+
+    // 地上够得着的东西，淹了也要潜得到、回得来。坐标是原版的鼠管口、餐厅笼位、藏身箱和掉渣的地面。
+    // Away 是下潜处离目标多远。厨房和办公室的管口在柜子和电视桌底下，要从外面的水面潜下去再走进来。
+    private static readonly (string Name, Vector3 Spot, Vector3 Open, float Away)[] Sunken =
+    {
+        ("north pipe", new(9.32f, 0f, 8.36f), Vector3.back, 0f), ("kitchen pipe", new(1.40f, 0f, .66f), Vector3.left, 1.9f),
+        ("office pipe", new(-12.6f, 0f, 2.36f), Vector3.back, 1.16f), ("dining cage", new(8.0f, 0f, 3.2f), Vector3.back, 0f),
+        ("bookcase crumbs", new(-.6f, 0f, 6f), Vector3.right, 0f), ("north box", new(11.4f, 0f, 7.3f), Vector3.back, 0f),
+        ("corner box", new(13.4f, 0f, 7.6f), Vector3.back, 0f)
+    };
+
+    private static IEnumerator FloodReach(string stage, RatController rat)
+    {
+        foreach (var (name, spot, open, far) in Sunken)
+        {
+            float deck = DeckAt(spot.z);
+            if (deck < .1f)
+                continue;
+            // 从旁边的水面低头游过去，沉到底接着走。
+            float away = Mathf.Max(.35f, deck, far);
+            var start = spot + open * away;
+            start.y = DeckAt(start.z);
+            ReorderPosition(rat, start, Vector3.down * 1.2f - open);
+            yield return Delay(.4f);
+            bool floated = Mathf.Abs(Feet(rat) - DeckAt(At(rat).z)) < .04f;
+            DrillInput.Move = Vector2.up;
+            float near = float.MaxValue;
+            for (float until = Time.time + 3.2f; Time.time < until && near > .15f; near = Mathf.Min(near, FloodGap(rat, spot)))
+                yield return null;
+            DrillInput.Move = Vector2.zero;
+            yield return Delay(.3f);
+            bool sank = Feet(rat) < .06f;
+            // 停手平视，仍留在水底。再退到开阔处起跳。
+            rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(open);
+            DrillInput.Move = Vector2.up;
+            yield return Delay(.15f + far / 1.2f);
+            DrillInput.Move = Vector2.zero;
+            yield return Delay(.2f);
+            bool stayed = Feet(rat) < .06f;
+            Jump(rat);
+            yield return Delay(1.1f);
+            bool rose = Mathf.Abs(Feet(rat) - DeckAt(At(rat).z)) < .04f;
+            Check($"{stage} a rat dives to the {name} and jumps back up, gap={near:F2} floated={floated} sank={sank} stayed={stayed} rose={rose} feet={Feet(rat):F2} at={At(rat):F2}",
+                floated && near <= .15f && sank && stayed && rose);
+        }
+    }
+
+    private static float FloodGap(RatController rat, Vector3 spot) => Feet(rat) < .06f ? LayoutDrills.Flat(At(rat) - spot).magnitude : float.MaxValue;
+
+    // 厨师踩着地走，不变慢。浮着的和潜在水底的鼠都抓得到。
+    private static IEnumerator FloodWade(string stage, RatController rat, ChefController chef)
+    {
+        ReorderLab.SwitchSide();
+        float wet = 0f, dry = 0f;
+        yield return FloodStride(chef, WetLane, v => wet = v);
+        bool floor = Feet(chef) < .1f;
+        yield return FloodStride(chef, DryLane, v => dry = v);
+        Check($"{stage} the chef wades on the floor at full speed, {wet:F2} vs {dry:F2} m/s", floor && Mathf.Abs(wet / dry - 1f) < .03f);
+
+        var grip = rat.GetComponentInChildren<RatPickupInteractable>(true);
+        foreach (bool deep in new[] { false, true })
+        {
+            var spot = WetLane + Vector3.right * 2.2f + Vector3.up * (deep ? 0f : DeckAt(WetLane.z));
+            ReorderPosition(rat, spot, Vector3.forward);
+            ReorderPosition(chef, WetLane + Vector3.right * .9f, Vector3.right);
+            yield return Delay(.5f);
+            var eye = chef.CameraPositionTransform;
+            for (float until = Time.time + .6f; Time.time < until;)
+            {
+                eye.rotation = Quaternion.LookRotation(At(rat) - eye.position);
+                yield return null;
+            }
+            Check($"{stage} the chef can grab a rat {(deep ? "on the bottom" : "on the surface")}, feet={Feet(rat):F2}",
+                Mathf.Abs(Feet(rat) - Mathf.Max(0f, deep ? 0f : DeckAt(At(rat).z))) < .05f && chef.PossibleInteractables.Contains(grip));
+        }
+    }
+
     // 门槛先由原版动画落脚，再看速度和水面。这里只给移动输入，水花全由真实脚步喷出。
-    private static IEnumerator CheckFloodSplash()
+    private static IEnumerator FloodSplash(RatController rat, ChefController chef)
     {
         var drops = GameObject.Find(NativeFloodedBistro.RootName).transform.Find(NativeFloodSplash.DropsName)
             .GetComponent<ParticleSystem>();
-        var rat = Exercises.Mice[0];
-        var chef = Exercises.Chef;
-        // 吧台到前厅之间没有家具的一条直路，也是厨师绕开木箱的通道。
-        var lane = new Vector3(3.4f, 0f, -4.2f);
         int splashes = 0, frames = 0;
-
         IEnumerator Go(PlayerController actor, Vector3 start, Vector3 heading, string preview = null)
         {
             ReorderPosition(actor, start, heading);
             yield return Delay(.5f);
-            var from = actor.CharacterController.transform.position;
             splashes = frames = 0;
             int previous = drops.particleCount;
-            bool shot = false;
             DrillInput.Move = Vector2.up;
             for (float until = Time.time + 1.2f; Time.time < until; frames++)
             {
                 yield return null;
-                if (drops.particleCount > previous)
-                    splashes++;
+                if (drops.particleCount > previous && ++splashes == 3 && preview != null)
+                    Snapshot(preview);
                 previous = drops.particleCount;
-                if (preview == null || shot || splashes < 3)
-                    continue;
-                shot = true;
-                Snapshot(preview);
             }
             DrillInput.Move = Vector2.zero;
-            float moved = LayoutDrills.Flat(actor.CharacterController.transform.position - from).magnitude;
-            Room.Trace($"Flood {actor.name} moved={moved:F2}m in 1.2s splashes={splashes} frames={frames}");
             yield return Delay(.5f);
         }
 
-        if (!rat.IsControlled)
-            ReorderLab.SwitchSide();
-        yield return Go(rat, lane, Vector3.right);
-        Check("walking rat leaves the flood water quiet", splashes == 0);
+        var swim = WetLane + Vector3.up * DeckAt(WetLane.z);
+        yield return Go(rat, swim, Vector3.right);
+        Check("a paddling rat leaves the water quiet", splashes == 0);
         rat.IsSprinting = true;
-        yield return Go(rat, lane, Vector3.right, "flood-rat-run");
-        Check($"running rat splashes once per step, got {splashes} in {frames} frames", splashes is >= 3 and <= 14);
-        // 宴会长桌高过水面，同样的速度不该有水花。
-        var top = GameObject.Find("BigTable").transform.Find("ReadyTable (12)/table_rectangular (3)").GetComponent<Renderer>().bounds;
+        yield return Go(rat, swim, Vector3.right, "flood-rat-run");
+        Check($"a sprinting rat splashes once per step, got {splashes} in {frames} frames", splashes is >= 3 and <= 14);
         rat.IsSprinting = true;
-        yield return Go(rat, new Vector3(top.min.x + .15f, top.max.y, top.min.z + .1f), Vector3.forward);
-        Check("running on a tabletop above the water stays dry", splashes == 0);
+        yield return Go(rat, new Vector3(WetLane.x, 0f, 7f), Vector3.right);
+        Check("a rat running along the bottom leaves the surface quiet", splashes == 0 && Feet(rat) < .06f);
+        rat.IsSprinting = true;
+        yield return Go(rat, DryLane, Vector3.right);
+        Check("a rat sprinting on the dry side stays dry", splashes == 0);
         rat.IsSprinting = false;
 
         ReorderLab.SwitchSide();
         chef.MovementStateVar.Value = ChefMovementState.Crouching;
-        yield return Go(chef, lane, Vector3.right);
-        Check("crouching chef leaves the flood water quiet", splashes == 0);
+        yield return Go(chef, WetLane, Vector3.right);
+        Check("a crouching chef leaves the water quiet", splashes == 0);
         chef.MovementStateVar.Value = ChefMovementState.Default;
-        yield return Go(chef, lane, Vector3.right, "flood-chef-walk");
-        Check($"striding chef splashes once per step, got {splashes} in {frames} frames", splashes is >= 2 and <= 6);
+        yield return Go(chef, WetLane, Vector3.right, "flood-chef-walk");
+        Check($"a striding chef splashes once per step, got {splashes} in {frames} frames", splashes is >= 2 and <= 6);
         ReorderLab.SwitchSide();
-        yield return ReorderBookView("flood");
+    }
+
+    // 鼠的画面用它自己的眼睛和补光，厨师和全景借机位拍。
+    private static IEnumerator FloodPictures(int tasks, RatController rat)
+    {
+        if (!Room.HasArg("-ratlab-preview"))
+            yield break;
+        float shore = NativeFloodedBistro.ShoreAt(NativeFloodedBistro.Sunk), deck = DeckAt(5.4f);
+        void Shot(string name, Vector3 from, Vector3 to)
+        {
+            var view = GameCamera.instance.Cam.transform;
+            var saved = new Pose(view.position, view.rotation);
+            view.SetPositionAndRotation(from, NativeFloodTilt.Lean(Quaternion.LookRotation(to - from)));
+            Snapshot($"flood-{tasks}-{name}");
+            view.SetPositionAndRotation(saved.position, saved.rotation);
+        }
+        ReorderPosition(Exercises.Chef, new Vector3(12.3f, 0f, 3.2f), new Vector3(-1f, 0f, .15f));
+        yield return Delay(.8f);
+        Shot("chef", new Vector3(3.4f, 2.05f, -4.2f), new Vector3(8f, .9f, 2f));
+        Shot("chef-deep", new Vector3(12.3f, 2.05f, 3.2f), new Vector3(7f, .8f, 4f));
+        Shot("room", new Vector3(14.9f, 3.7f, -8.6f), new Vector3(6f, .2f, 5f));
+        ReorderLab.SwitchSide();
+        foreach (var (name, at, heading) in new[]
+        {
+            ("rat-shore", new Vector3(9.3f, 0f, shore - .7f), new Vector3(.3f, -.03f, 1f)),
+            ("rat-deep", new Vector3(9.3f, deck, 5.4f), new Vector3(1f, -.02f, .1f)),
+            ("rat-under", new Vector3(9.3f, 0f, 5.4f), new Vector3(1f, .08f, .1f))
+        })
+        {
+            ReorderPosition(rat, at, heading);
+            yield return Delay(.8f);
+            Snapshot($"flood-{tasks}-{name}");
+        }
     }
 }

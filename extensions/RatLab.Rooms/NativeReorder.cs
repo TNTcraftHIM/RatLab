@@ -91,8 +91,6 @@ internal static class NativeReorder
                 NativeStormCycle.Select(_current);
             else if (WithMirrorHall)
                 NativeMirrorHall.Select(_current);
-            else if (WithFloodedBistro)
-                NativeFloodedBistro.Select(_current);
             if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -146,7 +144,7 @@ internal static class NativeReorder
         else if (WithMirrorHall)
             NativeMirrorHall.Build(_current);
         else if (WithFloodedBistro)
-            NativeFloodedBistro.Build();
+            NativeFloodedBistro.Build(_current);
 #if !RATLAB_PRACTICE
         if (WithEastLoop)
             NativeEastLoop.AlignOwnerSpawn(_current);
@@ -386,7 +384,7 @@ internal static class NativeReorder
 
         internal void Commit()
         {
-            // 烛海和洪灾只叠加布景，允许保留全部原生坐标。其他布局仍需确认选中了原件。
+            // 烛海和沉船只叠加布景，允许保留全部原生坐标。其他布局仍需确认选中了原件。
             if (_targets.Count == 0 && (WithStormCycle || WithFloodedBistro))
                 return;
             if (_targets.Count == 0)

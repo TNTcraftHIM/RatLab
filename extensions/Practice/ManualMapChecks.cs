@@ -28,11 +28,10 @@ internal static partial class RoomChecks
         Check($"restaurant variant {layout} uses the {theme} scene", gift &&
             theme is LevelTheme.Regular or LevelTheme.Holidays && gift.gameObject.activeInHierarchy == (theme == LevelTheme.Holidays));
         var root = variants.Length == 1 ? variants[0] : null;
-        var lesson = PracticeCatalog.Current;
-        Check($"restaurant variant {layout} has one local root and a matching Tab label",
+        Check($"restaurant variant {layout} has one local root and a Tab overlay without the map's name",
             root && root.activeInHierarchy && !root.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) &&
-            !root.GetComponentInChildren<Rigidbody>(true) && ink && lesson != null &&
-            ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.isActiveAndEnabled && t.text == lesson.Title));
+            !root.GetComponentInChildren<Rigidbody>(true) && ink && PracticeCatalog.Current is { } lesson &&
+            !ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.isActiveAndEnabled && t.text == lesson.Title));
         if (!root)
             return;
 
@@ -57,12 +56,11 @@ internal static partial class RoomChecks
                     table && Near(table.transform.position, new Vector3(8.03f, 1.13f, 7.25f)));
                 break;
             case 23:
-                var water = Group(NativeFloodedBistro.WaterGroupName);
-                var stones = Group(NativeFloodedBistro.StonesGroupName);
-                Check("flooded bistro has shallow water and six solid decks", NativeFloodedBistro.Active &&
-                    Visible(water) && water.childCount == 4 && !water.GetComponentInChildren<Collider>(true) &&
-                    Visible(stones) && stones.GetComponentsInChildren<BoxCollider>().Count(c =>
-                        c.enabled && !c.isTrigger && Mathf.Abs(c.bounds.max.y - .36f) < .005f) == 6);
+                var water = Group(NativeFloodedBistro.WaterName);
+                var deck = Group(NativeFloodedBistro.DeckName);
+                Check("sinking bistro has one water sheet and one rat-only deck", NativeFloodedBistro.Active &&
+                    Visible(water) && !water.GetComponentInChildren<Collider>(true) &&
+                    deck && !Visible(deck) && deck.GetComponentsInChildren<Collider>().Length == 1);
                 break;
             case 16:
                 Check("closing time combines the open kitchen and moving furniture",

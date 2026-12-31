@@ -316,7 +316,7 @@ internal static partial class RoomChecks
                 ReorderLab.GravityAnomaly => CheckGravityAnomaly(),
                 ReorderLab.ClosingTime => CheckClosingTime(),
                 ReorderLab.Mirror => CheckMirrorFigures(),
-                ReorderLab.Flooded => CheckFloodSplash(),
+                ReorderLab.Flooded => CheckFloodedBistro(),
                 _ => ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}")
             };
             Check("reorder routes keep the original draw and score", count == game.RestaurantRatingVar.Value &&
