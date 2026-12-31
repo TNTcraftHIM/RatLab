@@ -19,8 +19,9 @@ internal static class LobbySync
     private const string Prefix = "ratlab.";
     private const byte Report = 1, State = 2;
     private const int Header = sizeof(byte) + sizeof(uint);
-    private const int MaxMembers = 32, MaxManifest = 512;
-    internal const int MaxSnapshot = 16 * 1024;
+    // 收的上限发布后不再改，旧版会一直按它拒收。房规发多少以后可以调，不超过收的上限就行。
+    private const int MaxMembers = 32, MaxManifest = 2 * 1024;
+    internal const int MaxSnapshot = 64 * 1024, SendSnapshot = 32 * 1024;
     private const int MaxRoster = MaxMembers * (20 + 1 + MaxManifest + 1);
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private static readonly SortedDictionary<ulong, string> Members = new();
@@ -195,7 +196,8 @@ internal static class LobbySync
         packet.WriteByteSafe(Report);
         packet.WriteValueSafe(_registration.Token);
         packet.WriteBytesSafe(data, data.Length);
-        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
+        // NGO 的非分片消息连头最多 1,296 字节，装不下满额清单。
+        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     // 退订不影响正在分发的事件。即使复用同一条连接，旧回调也不能清理后一次登记。
