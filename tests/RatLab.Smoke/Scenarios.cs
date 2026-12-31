@@ -320,8 +320,9 @@ internal static partial class Scenarios
                 (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && (int)EffectKind.ExileFailed == 20 &&
                 (int)EffectKind.NoCageSite == 21 && (int)EffectKind.ExileReturned == 22 &&
                 (int)EffectKind.Bowl == 23 && (int)EffectKind.SnarePrompt == 24 && (int)EffectKind.WardenEnd == 25 &&
-                (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && (int)EffectKind.ExileRing == 28 && Enum.GetValues(typeof(EffectKind)).Length == 28,
-                "trap prompts, Warden actions, away signs and exile rings keep their codes");
+                (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && (int)EffectKind.ExileRing == 28 &&
+                (int)EffectKind.FighterStun == 29 && Enum.GetValues(typeof(EffectKind)).Length == 29,
+                "trap prompts, Warden actions, away signs, exile rings and the escape stun keep their codes");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -794,7 +795,7 @@ internal static partial class Scenarios
             Pick("萨满");
             Game.GameModeVar.Value = GameMode.Coop;
             Require(!Draw("落雷冷却（秒）+") && !Draw("萨满") && !UiProbe.Tabs.Contains(rats) &&
-                Skill(nameof(Tuning.ThunderCd)).Value == 90, "co-op cannot edit a stale versus detail or list");
+                Skill("shaman.cooldown").Value == 90, "co-op cannot edit a stale versus detail or list");
             Game.GameModeVar.Value = GameMode.Versus;
             Draw();
             CheckTabs(lobby: true);
@@ -1538,6 +1539,8 @@ internal static partial class Scenarios
         // The fixture skips the native Update that sets IsSprinting on a fresh press.
         InputController.instance.sprintHeld = Runner.IsSprinting = true;
         Runner.SprintAmountVar.Value = .3f;
+        // The role reads the sprint once a frame, and the next physics step uses it.
+        Draw();
         Runner.PhysicsTick();
         Require(Math.Abs(Runner.Velocity.x - .42f * .35f * .02f) < .00001, "extra acceleration");
         Require(Almost(Runner.SprintAmountVar.Value, .296f), "trickster pays normal sprint cost during acceleration");
@@ -1551,6 +1554,7 @@ internal static partial class Scenarios
         // The fixture skips the one-second exhaustion delay. Keep the key down into recovery.
         float old = Runner.Velocity.x;
         Runner.SprintAmountVar.Value = 0;
+        Draw();
         Runner.PhysicsTick();
         float recovered = Runner.SprintAmountVar.Value;
         Runner.PhysicsTick();
@@ -1563,6 +1567,7 @@ internal static partial class Scenarios
         InputController.instance.sprintHeld = Runner.IsSprinting = true;
         old = Runner.Velocity.x;
         Tick(16.6f);
+        Draw();
         Runner.PhysicsTick();
         Require(Runner.IsSprinting && Runner.Velocity.x > old, "sprint can resume inside the boost window");
         old = Runner.Velocity.x;
@@ -1572,6 +1577,7 @@ internal static partial class Scenarios
             "sprint and decoys remain active in the last physics step before three seconds");
         old = Runner.Velocity.x;
         Tick(18.25f);
+        Draw();
         Runner.PhysicsTick();
         Require(Runner.Velocity.x == old && !UiProbe.DecoyActive(Net.ServerTime.Time),
             "both effects end at exactly three seconds despite the interrupted sprint");
@@ -1603,11 +1609,14 @@ internal static partial class Scenarios
             PressTaunt();
             rat.caged = false;
             Require(messages.Sent.Count == 0, "non-owners, replacement actors and caged rats cannot request a decoy");
+            rat.InFirstPersonVar.Value = true;
             rat.FirstPersonCameraPosition.eulerAngles = new Vector3(23, 90, -8);
+            GameCamera.instance.LateUpdate();
             PressTaunt();
+            rat.InFirstPersonVar.Value = false;
             var request = messages.Sent.Single();
-            Require(request.Id == NetworkManager.ServerClientId && request.Bytes.SequenceEqual(AimedRequest(90)),
-                "the owner sends only a press with the camera's horizontal heading at activation");
+            Require(request.Id == NetworkManager.ServerClientId && Almost(Heading(request.Bytes), 90),
+                "the owner sends only a press with the camera's heading at activation");
         });
     }
 
@@ -1616,11 +1625,12 @@ internal static partial class Scenarios
         ulong sender = rat.OwnerClientId;
         int before = Bus.Sent.Count;
         int decoys = UiProbe.Decoys;
-        rat.PressTaunt();
+        rat.TauntServerRpc();
         Require(Bus.Sent.Count == before && UiProbe.Decoys == decoys && Last(rat).Wait == 0,
-            "an ordinary remote taunt cannot create a decoy before the camera request");
+            "the stock taunt alone cannot create a decoy");
 
         byte[] request = AimedRequest(90);
+        rat.InFirstPersonVar.Value = true;
         rat.FirstPersonCameraPosition.eulerAngles = new Vector3(0, 215);
         rat.AllVisuals.position = rat.CharacterController.transform.position + new Vector3(.03f, .11f, -.02f);
         Bus.Inject(ordinary.OwnerClientId, request);
@@ -1646,6 +1656,7 @@ internal static partial class Scenarios
         CheckCast(before, EffectKind.Rat, rat, 90);
         Require(UiProbe.Decoys == decoys + 6,
             "the six paths use the owner's requested yaw once even if the host sees a later rotation");
+        rat.InFirstPersonVar.Value = false;
     }
 
     private static void EscapeAfterPresses(RatController rat, float finish, int required = 8)
@@ -1792,18 +1803,18 @@ internal static partial class Scenarios
         Require(Join(91).Approved && Net.ConnectedClients.ContainsKey(91) && Net.IsApproved,
             "the host accepts a fresh join from the same player back in the lobby");
         Net.Disconnect(91);
-        Skill(nameof(Tuning.SixDecoyTenths)).Value = 17;
-        Skill(nameof(Tuning.SixDecoyBoostSeconds)).Value = 4;
+        Skill("trickster.decoy").Value = 17;
+        Skill("trickster.boost").Value = 4;
         StartRound(45.1f, OpeningDrill, ChefStyle.Listen);
-        Skill(nameof(Tuning.SixDecoyTenths)).Value = 30;
-        Skill(nameof(Tuning.SixDecoyBoostSeconds)).Value = 3;
+        Skill("trickster.decoy").Value = 30;
+        Skill("trickster.boost").Value = 3;
         Runner.FirstPersonCameraPosition.eulerAngles = new Vector3(12, 135, 3);
         int before = Bus.Sent.Count;
         Runner.PressTaunt();
         CheckCast(before, EffectKind.Rat, Runner, 135);
         Require(UiProbe.Decoys == decoys + 6 && Last(Runner).BoostUntil == Net.ServerTime.Time + 4 &&
             UiProbe.DecoyActive(Net.ServerTime.Time + 1.699) && !UiProbe.DecoyActive(Net.ServerTime.Time + 1.7) &&
-            Locked().SixDecoyTenths == 17 && Locked().SixDecoyBoostSeconds == 4,
+            Locked("trickster.decoy") == 17 && Locked("trickster.boost") == 4,
             "the host and peers keep the opening 1.7-second formation and four-second sprint despite later edits");
     }
 

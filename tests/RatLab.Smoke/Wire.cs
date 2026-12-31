@@ -89,6 +89,12 @@ internal static partial class Scenarios
             new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle)));
     }
 
+    private static float Heading(byte[] press)
+    {
+        var aim = Decode<PressMessage>(press).Read().Aim;
+        return Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg;
+    }
+
     private static byte[] DrawPacket(PlayerController target, double at) =>
         PressPacket(RoleKeys.Of(Job.Tarot), at, default, Vector3.forward, target.NetworkObjectId + 1);
 
@@ -142,10 +148,28 @@ internal static partial class Scenarios
     private static Frame DecodeSnapshot(byte[] bytes) =>
         Is<TaskFrame>(bytes) ? Decode<TaskFrame>(bytes).Expand() : Decode<Frame>(bytes);
 
-    // 本局锁定的数值，开局发一次。后面跟着各职业自己的数值，这里不看。
+    // 本局锁定的数值，开局发一次。后面跟着各职业自己的数值。
     private static byte[] NumbersPacket() =>
         Bus.Sent.Last(m => m.Channel == TestProtocol.Channel && Is<Tuning>(m.Bytes)).Bytes;
     private static Tuning Locked() => Body<Tuning>(NumbersPacket());
+
+    // A registered role's own number, named "role.number" like its setting.
+    private static int Locked(string name)
+    {
+        int dot = name.IndexOf('.');
+        var role = Registered(name.Substring(0, dot));
+        var reader = new FastBufferReader(NumbersPacket().Skip(Size<Tuning>()).ToArray());
+        while (true)
+        {
+            reader.ReadValueSafe(out ulong key);
+            reader.ReadValueSafe(out int count);
+            var values = new int[count];
+            for (int i = 0; i < count; i++)
+                reader.ReadValueSafe(out values[i]);
+            if (key == role.Key)
+                return values[role.Numbers.TakeWhile(number => number.Key != name.Substring(dot + 1)).Count()];
+        }
+    }
 
     // 客机凑齐数值和首份状态才进局。给每个新局次的首份状态先补上房主真的发过的那一份数值。
     private static void DeliverNumbers(CustomMessagingManager messages)

@@ -286,7 +286,9 @@ internal static partial class Scenarios
         Fighter.AllVisuals.gameObject.SetActive(false);
         var opening = Snapshot(Fighter);
         int sent = Bus.Sent.Count, copies = UiProbe.Decoys, alerts = Game.alerts.Count;
-        var request = AimedRequest(90);
+        // A camera orbiting the bowl says nothing about the body, so the formation follows the body.
+        Fighter.FirstPersonCameraPosition.eulerAngles = new Vector3(0, 90);
+        var request = AimedRequest(215);
         bowl.OwnerClientId = Scout.OwnerClientId;
         Bus.Inject(Fighter.OwnerClientId, request);
         bowl.OwnerClientId = Fighter.OwnerClientId;
@@ -302,7 +304,7 @@ internal static partial class Scenarios
             casts.All(c => c.Cast.Actor == bowl.NetworkObjectId && c.Cast.Yaw == 90 &&
                 c.Cast.X == 1 && c.Cast.Y == 0 && c.Cast.Z == 2 && c.Cast.Start == Net.ServerTime.Time) &&
             Effects(sent, EffectKind.Rat).Length == 0 && Last(Fighter).Wait == 30 && Game.alerts.Count == alerts,
-            "a hidden Trickster broadcasts one bowl cast per peer with the real bowl ID, floor and requested yaw");
+            "a hidden Trickster broadcasts one bowl cast per peer with the real bowl ID, floor and body heading");
         var anchors = UiProbe.DecoyAnchors;
         Require(UiProbe.Decoys == copies + 6 && anchors.Length == 6 && anchors.All(a => Almost(a.position.y, .15f)) &&
             anchors.Count(a => a.localScale.x < 0) == 3, "the six routes copy the bowl offset and mirror one of every pair");
@@ -316,10 +318,13 @@ internal static partial class Scenarios
             "all six bowls rise with the hidden body");
         AsGuest(Fighter, messages =>
         {
-            Fighter.FirstPersonCameraPosition.eulerAngles = new Vector3(0, 90);
             InputController.instance.taunt = true;
             Draw();
-            Require(messages.Sent.Single().Bytes.SequenceEqual(request), "the guest still sends its camera heading in a bowl");
+            Require(messages.Sent.Count == 0, "the guest cannot open a formation while the bowl is in the air");
+            Fighter.IsGroundedOrClimbing = true;
+            InputController.instance.taunt = true;
+            Draw();
+            Require(Is<PressMessage>(messages.Sent.Single().Bytes), "the guest asks the host from inside a bowl on the floor");
             messages.Inject(0, casts[0].Bytes);
             Require(UiProbe.DecoyActive(Time.time + .25), "the guest resolves the bowl by its current occupant");
             Fighter.EnteredObject = new RatEnterable { EnteredBy = Fighter, OwnerClientId = Fighter.OwnerClientId, NetworkObjectId = 4711 };

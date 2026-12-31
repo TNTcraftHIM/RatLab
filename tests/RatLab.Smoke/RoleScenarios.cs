@@ -1725,48 +1725,16 @@ internal static partial class Scenarios
         }
     }
 
-    private static void CheckTricksterPresets()
-    {
-        const string duration = nameof(Tuning.SixDecoyTenths);
-        const string sprint = nameof(Tuning.SixDecoyBoostSeconds);
-        void Check(int? savedDuration, int? savedBoost)
-        {
-            var config = new ConfigFile { SaveOnConfigSet = false };
-            config.Saved[("Skills", "DecoyTenths")] = 25;
-            config.Saved[("Skills", "Boost")] = 4;
-            config.Saved[("Skills", "TricksterCd")] = 33;
-            if (savedDuration is int durationTenths)
-                config.Saved[("Skills", duration)] = durationTenths;
-            if (savedBoost is int seconds)
-                config.Saved[("Skills", sprint)] = seconds;
-
-            OpenOptions(config);
-            config.Save();
-            ConfigEntry<int> Entry(string key) => (ConfigEntry<int>)config.Items[("Skills", key)];
-            Require(Entry(duration).Value == (savedDuration ?? 30) && Entry(sprint).Value == (savedBoost ?? 3) &&
-                Entry(duration).DefaultValue == 30 && Entry(sprint).DefaultValue == 3 && Entry("TricksterCd").Value == 33 &&
-                !config.Items.ContainsKey(("Skills", "DecoyTenths")) && !config.Items.ContainsKey(("Skills", "Boost")) &&
-                config.Saved[("Skills", "DecoyTenths")] is 25 && config.Saved[("Skills", "Boost")] is 4,
-                $"current timers {savedDuration}/{savedBoost} load independently and leave obsolete entries untouched");
-        }
-        Check(null, null);
-        Check(17, null);
-        Check(null, 5);
-        Check(22, 2);
-        Check(100, 10);
-    }
-
     private static void CheckSkillSettings()
     {
-        CheckTricksterPresets();
         var defaults = Tuning.Defaults;
         Require(HostTimer("WatchTenths").Value == 6, "the host keeps alert time outside the per-frame skill payload");
         Require(defaults.Scarecrow == 15 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 8 &&
             defaults.DuelStunTenths == 15,
             "the opening defaults keep the return windup, eight effective escape presses and a 1.5-second duel stun");
         var fields = TuningSettings;
-        Require(defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
-            defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
+        Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
+            Skill("tarot.cooldown").Value == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
             defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&

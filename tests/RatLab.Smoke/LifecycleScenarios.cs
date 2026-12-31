@@ -68,8 +68,6 @@ internal static partial class Scenarios
         int thunder = UiProbe.Thunder;
         Net.Disconnect(Other.OwnerClientId);
         Other.PressTaunt();
-        if (_advanced != null)
-            Other.PressTaunt();
         Require(Other.IsSpawned && taunts == 0 && UiProbe.Thunder == thunder,
             "a disconnected player's last taunt or skill press cannot fire a skill before despawn");
         Net.ConnectedClients.Add(Other.OwnerClientId, new object());
@@ -81,9 +79,9 @@ internal static partial class Scenarios
             "a missing holder cannot trigger a drop");
         Chef.IsSpawned = true;
         Require(Capture.TryEscape(Runner, 9, 2) && !Runner.IsHeldByChef, "a live holder can release the same rat");
-        new RatController(Runner.OwnerClientId).PressTaunt();
+        new RatController(Runner.OwnerClientId).TauntServerRpc();
         Runner.ControllingClientIdVar.Value = 999;
-        Runner.PressTaunt();
+        Runner.TauntServerRpc();
         Runner.ControllingClientIdVar.Value = Runner.OwnerClientId;
         Require(taunts == 0, "a replaced or uncontrolled rat cannot spend the owner's taunt");
         Runner.PressTaunt();
