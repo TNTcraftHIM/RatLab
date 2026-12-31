@@ -30,14 +30,13 @@ internal static partial class Scenarios
             Require(qol["room.limit"] == "Player limit", "QoL strings load even without Config");
             if (_config != null)
             {
-                Draw();
-                Require(UiProbe.Buttons.Contains("Room & Rescue") && !UiProbe.Buttons.Contains("房间与救援") &&
-                    UiProbe.Steps.Count == 0, "the room module entry follows the active language");
-                OpenPage("Room & Rescue");
-                Require(UiProbe.Steps.ContainsKey("Player limit") &&
-                    UiProbe.Toggles["Faster rescue"] && UiProbe.Toggles["Sudoku rescue"] && !UiProbe.Toggles.ContainsKey("数独开笼"),
+                Require(BoardText["tab.match"] == "Match", "the Match tab follows the active language");
+                OpenTab("match");
+                Require(!UiProbe.Tabs.Contains("本局") &&
+                    UiProbe.Steps.ContainsKey("Player limit") && !UiProbe.Steps.ContainsKey("总人数") &&
+                    UiProbe.Toggles["Faster rescue"] && UiProbe.Toggles["Sudoku rescue"] && !UiProbe.Toggles.ContainsKey("数独开笼") &&
+                    !Draw("数独开笼"),
                     "changing the game language refreshes QoL controls without changing their values");
-                BackToRules();
             }
         }
         if (_advanced != null)
