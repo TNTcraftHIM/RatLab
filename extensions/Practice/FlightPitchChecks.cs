@@ -9,6 +9,33 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    // 画面上的镜头只能在 LateUpdate 末尾读。物理步一开始侧倾就摆正了。
+    [HarmonyPatch]
+    private static class RenderedView
+    {
+        // 向右压低为负，等于侧倾角的正弦。
+        internal static float Lean { get; private set; }
+        // 技能瞄准和鼠身朝向偏离鼠眼的最大正弦，以及屏幕中心射线的。
+        internal static float Drift { get; private set; }
+        internal static float Ray { get; private set; }
+        internal static int Frames { get; private set; }
+
+        internal static void Clear() => (Lean, Drift, Ray, Frames) = (0, 0, 0, 0);
+
+        [HarmonyPostfix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(GameCamera), "LateUpdate")]
+        private static void Read(GameCamera __instance)
+        {
+            if (!Room.Dive || !Movement.Gliding || !RoleAim.TryView(out _, out var aim))
+                return;
+            var eye = Exercises.Mice[0].FirstPersonCameraPosition;
+            Frames++;
+            Lean = __instance.transform.right.y;
+            Ray = Mathf.Max(Ray, Vector3.Cross(eye.forward, __instance.GetRay().direction).magnitude);
+            // 第三人称按相机的偏航角转鼠身。
+            Drift = Mathf.Max(Drift, Vector3.Cross(eye.forward, aim).magnitude, Mathf.Abs(Mathf.DeltaAngle(eye.eulerAngles.y, __instance.transform.eulerAngles.y)) * Mathf.Deg2Rad);
+        }
+    }
+
     private static IEnumerator CheckFlightPitch()
     {
         // 平时跑动的镜头，对应平飞。Aim 以低头为正。
@@ -48,6 +75,11 @@ internal static partial class RoomChecks
             rat.FirstPersonCameraPosition.rotation = rotation;
             GameCamera.instance.transform.rotation = rotation;
         }
+        // 滚转会让右方向离开水平面，单纯低头不会。朝向由 Euler(俯仰, 偏航, 0) 写入，只留单精度误差。
+        const float FloatNoise = .0001f;
+        // 屏幕中心射线由 Unity 用近裁面上的点相减得出，没有侧倾时实测也会差到 .0006。
+        const float RayNoise = .001f;
+        bool EyeLevel() => Mathf.Abs(rat.FirstPersonCameraPosition.right.y) < FloatNoise;
         void Trace(string stage)
         {
             Room.Trace($"Dive {stage} feet={Local():F3} v={body.velocity:F3} speed={body.velocity.magnitude:F2} " +
@@ -336,8 +368,21 @@ internal static partial class RoomChecks
             yield return Fly(LevelView, 12);
             Trace("bank");
             Check("bank changes heading without rolling the rat's own eye", Movement.Gliding &&
-                Movement.Wing.Bank > 10 && body.velocity.z < -.3f && rat.InFirstPersonVar.Value &&
-                Vector3.Dot(rat.FirstPersonCameraPosition.up, Vector3.up) > .99f);
+                Movement.Wing.Bank > 10 && body.velocity.z < -.3f && rat.InFirstPersonVar.Value && EyeLevel());
+            // 接着转，不再写视角。这几步里原版自己摆镜头，侧倾才会出现。
+            RenderedView.Clear();
+            bool upright = true;
+            for (int i = 0; i < 6; i++)
+            {
+                yield return step;
+                upright &= Mathf.Abs(GameCamera.instance.transform.right.y) < FloatNoise;
+            }
+            Room.Trace($"Dive lean frames={RenderedView.Frames} lean={Mathf.Asin(RenderedView.Lean) * Mathf.Rad2Deg:F2} " +
+                $"drift={RenderedView.Drift:E1} ray={RenderedView.Ray:E1} upright={upright}");
+            Check("only the rendered camera leans into the turn, by at most five degrees", RenderedView.Frames > 0 &&
+                Mathf.Asin(-RenderedView.Lean) * Mathf.Rad2Deg is > .5f and <= 5f && EyeLevel());
+            Check("the lean leaves the crosshair, interaction ray, role aim and strafe axis alone",
+                RenderedView.Drift < FloatNoise && RenderedView.Ray < RayNoise && upright);
             bool Heading(Vector3 direction) => Movement.Gliding &&
                 Vector3.Dot(Vector3.ProjectOnPlane(body.velocity, Vector3.up).normalized, direction.normalized) > .99f;
             yield return Fly(LevelView, 20);
@@ -407,10 +452,16 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.up;
             DrillInput.HoldJump = true;
             AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
-            yield return Fly(LevelView, 36);
-            Check("the regular lesson opens the same wing and settles at the configured descent",
-                Movement.Gliding && body.velocity.x > level.x * .9f &&
-                Mathf.Abs(body.velocity.y + Glider.DescentPerSecond) < .10f);
+            int wait = 0;
+            do
+                yield return Fly(LevelView, 1);
+            while (!Movement.Gliding && ++wait < 45);
+            yield return Fly(LevelView, 35);
+            Room.Trace($"Dive regular feet={Feet():F3} v={body.velocity:F3} hall={level:F3}");
+            // 这间屋子从 1.8 米起步，再飞约 30 步就碰到台子，等不到完全稳定，稳定值由上面的远台那段查。
+            // 这里和试飞场比展翼后同一步的速度。早晚差一个物理步约 0.08 米/秒，下降滑杆差一格约 0.13，容差取在中间。
+            Check("the regular lesson flies the same wing at the same descent as the flight hall",
+                Movement.Gliding && Vector3.Distance(body.velocity, level) < .10f);
             Release();
             Room.Select(Course.Wildcard, job => job == Job.Glider);
             yield return Delay(.35f);
