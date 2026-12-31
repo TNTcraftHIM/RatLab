@@ -95,7 +95,6 @@ internal static class LocalView
         if (frame.Phase == Phase.Match)
             Shepherd.Receive(frame);
         ServiceTask.Receive(frame.TaskProgress);
-        Tuning.Current = frame.Tuning;
         // 房主按开局抽签摆位。施工期间广播的是已摆好的部分，不能用回显撤掉待搬炉位。
         // 客机首帧可能早于场景机关。后续帧仍按房主锁定的局号补齐。
         if (!GameManager.instance.IsHost)

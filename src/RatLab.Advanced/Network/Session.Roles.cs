@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
+using RatLab.API;
 using Unity.Collections;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
@@ -19,7 +22,7 @@ internal static partial class Session
             if (!Roles)
                 return;
             if (_host)
-                Inbox?.OnPress(_network.LocalClientId, press);
+                OnPress(_network.LocalClientId, press);
             else
                 SendPacket(NetworkManager.ServerClientId, Message.Press, new PressMessage(press));
         }
@@ -30,7 +33,7 @@ internal static partial class Session
                 return;
             if (_host)
             {
-                Inbox?.OnSend(_network.LocalClientId, role, code, data);
+                OnSend(_network.LocalClientId, role, code, data);
                 return;
             }
             using var packet = Packet(Message.Send, sizeof(ulong) + sizeof(byte) + data.Length);
@@ -94,11 +97,13 @@ internal static partial class Session
         {
             if (!Roles || !_host)
                 return;
-            int size = 0;
+            int size = FastBufferWriter.GetWriteSize<Tuning>();
             foreach (var role in roles)
                 size += sizeof(ulong) + sizeof(int) + role.Values.Length * sizeof(int);
             using (var packet = Packet(Message.Numbers, size))
             {
+                // 还没搬的自带职业从 Tuning 读数值，全搬完就删掉。
+                packet.WriteValueSafe(in Tuning.Current);
                 foreach (var role in roles)
                 {
                     packet.WriteValueSafe(role.Role);
@@ -124,6 +129,105 @@ internal static partial class Session
             }
             Inbox?.OnAway(body, away);
         }
+    }
+
+    // 下面这一段是还没搬的自带职业的适配。按键改成和别人一样的请求，到了房主那边再转给原来的入口。
+    // 搬完一个，它的编号就不在 Job 或 ChefStyle 里了，自然交给 Inbox。
+    private const byte Shot = 1;
+
+    private static void OnPress(ulong sender, in RolePress press)
+    {
+        ulong target = press.TargetPlusOne - 1;
+        switch (RoleKeys.Job(press.Role))
+        {
+            case Job.Trickster:
+                Plugin.RequestAimed(sender, Yaw(press.Aim));
+                return;
+            case Job.Tarot when press.TargetPlusOne != 0:
+                Plugin.RequestTarot(sender, target, press.At);
+                return;
+            case Job.Puppeteer when press.TargetPlusOne != 0:
+                Plugin.RequestPuppet(sender, new PuppetRequest
+                {
+                    Target = target,
+                    At = press.At,
+                    X = press.Eye.x,
+                    Y = press.Eye.y,
+                    Z = press.Eye.z,
+                    Dx = press.Aim.x,
+                    Dy = press.Aim.y,
+                    Dz = press.Aim.z
+                });
+                return;
+        }
+        if (RoleKeys.Style(press.Role) is ChefStyle.Gunslinger or ChefStyle.Exile)
+            Plugin.RequestDuel(sender, new DuelRequest
+            {
+                // 放逐者不选目标，带着 0 过去也没人读。
+                Target = press.TargetPlusOne == 0 ? 0 : target,
+                X = press.Eye.x,
+                Y = press.Eye.y,
+                Z = press.Eye.z,
+                Dx = press.Aim.x,
+                Dy = press.Aim.y,
+                Dz = press.Aim.z
+            });
+        else
+            Inbox?.OnPress(sender, press);
+    }
+
+    private static void OnSend(ulong sender, ulong role, byte code, byte[] data)
+    {
+        if (RoleKeys.Style(role) != ChefStyle.Gunslinger)
+        {
+            Inbox?.OnSend(sender, role, code, data);
+            return;
+        }
+        var request = RoleData.Read<DuelRequest>(data);
+        if (code == Shot && request.Valid)
+            Plugin.RequestDuel(sender, request);
+    }
+
+    // 房主本人的分身直接走原版嘲讽，只有客机要另报朝向。
+    public static void RequestAimed(float yaw)
+    {
+        if (!Roles || _host || !(yaw >= 0 && yaw < 360))
+            return;
+        double angle = yaw * Math.PI / 180;
+        Wire.Press(new RolePress(RoleKeys.Of(Job.Trickster), _network.ServerTime.Time, default,
+            new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle)), 0));
+    }
+
+    private static float Yaw(Vector3 aim)
+    {
+        float yaw = (float)(Math.Atan2(aim.x, aim.z) * 180 / Math.PI);
+        if (yaw < 0)
+            yaw += 360;
+        // 略小于 0 的角加上 360 会进位成整圈。
+        return yaw < 360 ? yaw : 0;
+    }
+
+    public static void RequestTarot(ulong target, double at) => Wire.Press(
+        new RolePress(RoleKeys.Of(Job.Tarot), at, default, new Vector3(0, 0, 1), target + 1));
+
+    // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。
+    public static void RequestPuppet(PuppetRequest request)
+    {
+        if (!_host)
+            Wire.Press(new RolePress(RoleKeys.Of(Job.Puppeteer), request.At, new Vector3(request.X, request.Y, request.Z),
+                new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
+    }
+
+    // 挑战和落圈是一次按键，决斗里的每一枪是另外的操作。
+    public static void RequestDuel(ChefStyle style, DuelRequest request)
+    {
+        if (!Roles || !request.Valid)
+            return;
+        if (request.Shot == 0)
+            Wire.Press(new RolePress(RoleKeys.Of(style), _network.ServerTime.Time, new Vector3(request.X, request.Y, request.Z),
+                new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
+        else
+            Wire.Send(RoleKeys.Of(style), Shot, RoleData.Pack(request));
     }
 
     private static List<RoleValues> ReadNumbers(FastBufferReader reader)

@@ -53,7 +53,6 @@ internal partial struct Frame
     public int TaskProgress;
     // 百变鼠下次轮换的服务器时间。普通身份为 0，Job 始终是当前实际职业。
     public double RotationAt;
-    public Tuning Tuning;
     public byte CarryBoost;
     // 本体和替身的网络编号。替身可为鼠或实际持有的物品。仅两个编号同时为 0 表示未套身。
     public ulong PuppetActor, PuppetShell;
@@ -79,7 +78,7 @@ internal partial struct Frame
 
 // 客机只为准星选中的真物品发此请求。房主复核原身体、眼位和射线，不改选附近的鼠。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
-internal partial struct PuppetRequest
+internal struct PuppetRequest
 {
     public ulong Actor, Target;
     public double At;

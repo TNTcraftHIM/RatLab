@@ -642,8 +642,8 @@ internal static partial class NativeHud
         if (state.Job == Job.Scout && state.BoostUntil > 0 && active == 0f)
         {
             state.Energy = 0f;
-            state.Cooldown = Left(state.BoostUntil + state.Tuning.ScoutRest, server);
-            state.Wait = state.Tuning.ScoutRest + Reservoir.ScoutMinimum * state.Tuning.ScoutRecharge;
+            state.Cooldown = Left(state.BoostUntil + Tuning.Current.ScoutRest, server);
+            state.Wait = Tuning.Current.ScoutRest + Reservoir.ScoutMinimum * Tuning.Current.ScoutRecharge;
             wait = Left(state.BoostUntil + state.Wait, server);
         }
         else if (charged)
@@ -841,7 +841,7 @@ internal static partial class NativeHud
             return;
         }
         // 进度保留各自的单位。颜色按本机能否发动或效果是否在持续决定。
-        float cooldown = gunRecall ? state.Tuning.GunRecallCd : state.Cooldown;
+        float cooldown = gunRecall ? Tuning.Current.GunRecallCd : state.Cooldown;
         float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
         if (recruited && !recruitHeld)
             ratio = jumpUntil > 0 ? Mathf.Clamp01(active / ShepherdJump.Seconds) : 0f;
@@ -1167,19 +1167,19 @@ internal static partial class NativeHud
             _hint.color = Color.white;
             string id = _heldSwap ? "swap.held" : escape ? _lastSkill.OrdinaryHalf ? "struggle.finish" : "struggle.escape" :
                 fighter ? "struggle.wait" : "struggle.tug";
-            int amount = _heldSwap ? state.Tuning.SwapCost : state.Tuning.FighterTugs - count;
+            int amount = _heldSwap ? Tuning.Current.SwapCost : Tuning.Current.FighterTugs - count;
             HudArt.Set(_hint, HeldHint(id, key, amount));
         }
         if (!primary)
             return;
-        float ratio = _heldSwap ? 1f : escape ? count / (float)state.Tuning.FighterTugs :
+        float ratio = _heldSwap ? 1f : escape ? count / (float)Tuning.Current.FighterTugs :
             state.Job is not (Job.Scout or Job.Medium) && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
         _primary.Set(ratio, SkillColor((_heldSwap || escape) && _lastSkill.Taunt != Unbound));
         if (!refresh)
             return;
         _primary.Root.localScale = Vector3.one;
         _primary.Root.anchoredPosition = Vector2.zero;
-        string value = _heldSwap ? Text["action.swap"] : escape ? Text.Format("meter.struggle", count, state.Tuning.FighterTugs) :
+        string value = _heldSwap ? Text["action.swap"] : escape ? Text.Format("meter.struggle", count, Tuning.Current.FighterTugs) :
             state.Wait > 0 ? Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) :
             fighter ? Text.Format("meter.immunity", Mathf.Max(1, Mathf.CeilToInt(state.EscapeLock - age))) :
             Text["blocked.held"];
@@ -1287,7 +1287,7 @@ internal static partial class NativeHud
                 {
                     ready = true;
                     action = Text["action.gamble"];
-                    hint = Text.Format("gamble.ready", state.Tuning.GambleRange, state.Tuning.GambleSeconds);
+                    hint = Text.Format("gamble.ready", Tuning.Current.GambleRange, Tuning.Current.GambleSeconds);
                 }
                 else
                     value = Text["blocked.unavailable"];
@@ -1413,7 +1413,7 @@ internal static partial class NativeHud
                 }
             }
             else
-                hint = Text.Format(state.Tuning.MoleBoost == 0 ? "shepherd.window" : "shepherd.pace", ShepherdJump.Seconds);
+                hint = Text.Format(Tuning.Current.MoleBoost == 0 ? "shepherd.window" : "shepherd.pace", ShepherdJump.Seconds);
         }
         else
         {

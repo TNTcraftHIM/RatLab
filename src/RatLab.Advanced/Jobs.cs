@@ -377,7 +377,7 @@ internal static partial class Jobs
             return default;
         ulong id = Plugin.Seat(player);
         double now = player.NetworkManager.ServerTime.Time;
-        var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, Layout = Restaurant.Layout, Tuning = Tuning.Current };
+        var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, Layout = Restaurant.Layout };
         result.GoalLockUntil = GoalLock.Until;
         result.TrapMeters = TrapSnare.Remaining(player);
         Puppet.Write(ref result);

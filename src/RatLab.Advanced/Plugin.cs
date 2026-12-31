@@ -95,7 +95,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
                 }
                 else if (state.Style == ChefStyle.Exile ? Exile.TryRequest(chef, out var request) :
                     DuelAim.TryRequest(chef, out request))
-                    Session.RequestDuel(request);
+                    Session.RequestDuel(state.Style, request);
                 else
                     NativeHud.DuelMiss();
             }
@@ -296,10 +296,10 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Gamble.Ready(sender, turn, actor);
     }
 
-    internal static void RequestTarot(ulong sender, ulong caster, ulong target, double at)
+    internal static void RequestTarot(ulong sender, ulong target, double at)
     {
         if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
-            rat.OwnerClientId != sender || rat.NetworkObjectId != caster)
+            rat.OwnerClientId != sender)
             return;
         if (Jobs.UseTarot(rat, target, at) && CanUseRoles)
             Broadcast(GameManager.instance);
@@ -308,9 +308,9 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static void RequestPuppet(ulong sender, PuppetRequest request)
     {
         if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
-            rat.IsOwner || rat.OwnerClientId != sender || rat.NetworkObjectId != request.Actor ||
-            rat.IsHeldByChef || Jobs.Assigned(sender) != Job.Puppeteer || !request.Valid(rat.NetworkManager.ServerTime.Time))
+            rat.IsOwner || rat.OwnerClientId != sender || rat.IsHeldByChef || Jobs.Assigned(sender) != Job.Puppeteer)
             return;
+        request.Actor = rat.NetworkObjectId;
         uint epoch = Session.Epoch;
         if (Jobs.UsePuppet(rat, request) && CanUseRoles && Session.Epoch == epoch)
             Broadcast(GameManager.instance);
