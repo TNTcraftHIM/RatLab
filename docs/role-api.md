@@ -78,7 +78,7 @@ internal sealed class PepperLogic : RoleLogic
 | --- | --- |
 | 职业名 `pepper`、数值键 `block` | 小写字母、数字和连字符，数值不能叫 `key`、`use`、`tip`。地基把职业名拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改，原因见[字段怎么分层](#字段怎么分层) |
 | 词表 | 嵌入资源名 `RatLab.pepper.tsv`。要有 `pepper`（名字）、`pepper.use`（动作说明）和每个数值的 `pepper.键名`。`pepper.tip` 可以不写。写法见[多语言示例](localization.md#给扩展作者的最小例子) |
-| 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
+| 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。`{key}` 是技能键，别的键写游戏的输入名：`{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`。`职业名` 和 `职业名.` 开头的行登记时逐行查，写了填不出来的名字就报错。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
 | 图标 | 嵌入资源名 `RatLab.pepper.png`，64×64，透明底。没有或读不出来就用爪印，日志写一行 |
 
 ## 公开的类型
@@ -219,7 +219,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 - 通知里要提到别人，就把游戏自带的 `NetworkObjectReference` 放进数据。`OwnerId` 只表示谁的职业发的。
 - 每名玩家每局拿到新的 `Logic` 和 `View`。状态写成普通字段，下一局自然清空。构造函数里还读不到 `Player` 和数值，准备工作写在 `OnStart`。
 - `Target` 由本人选，因为只有本人的画面知道准星下是谁。地基每帧问一次，用来亮轮廓和写名字，按下那一刻把它发给房主。房主只核对这一个还合不合格，不重新选，规则写在 `OnUse` 里。`NetworkObject` 是 Unity 联机库 `Unity.Netcode` 里的类型。
-- `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个。放逐者、枪手、塔罗师和傀儡师都要用，所以公开。
+- `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个，跳过 `Away` 的人。夹角从镜头量，距离从自己的身体量。放逐者、枪手、塔罗师和傀儡师都要用，所以公开。
 - `Send` 给按键以外的操作用，比如枪手开枪、内鬼报点时的镜头。内容由作者在 `OnReceive` 里核对。
 
 **不公开的部分。** 局次编号、连接收发、抽签过程、别人抽到了什么、技能条的坐标和颜色都不公开。缺入口就发 Issue。以后加一个成员不会弄坏已有的插件，删一个会。
@@ -320,7 +320,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 外部代码抛出异常时，地基记下插件和职业编号，按上面第 8 条收尾，让这名玩家本局变成没有职业的鼠或厨师，对局继续。`View` 和 `Received` 出错只停那台电脑上这个职业的画面，本局不再重试。只在调用外部代码的那一个入口接住，自己的代码不加这层。挡的是真会出的事：现在房主每帧先跑职业再发状态，哪个职业在这里抛错，后面的发送就停了，一秒多以后**所有人**的技能条都会消失。
 
-登记时查一次：职业名和数值键的格式、重名、词表缺不缺必需的键、数值范围、主动职业有没有 `Logic`，还有插件 GUID 有没有超过 64 个字符。大厅清单不收更长的 GUID，超了它的职业永远抽不到。全部查完才登记，不对就在启动时报错，不会留下半页设置，也不拖到开局。登记时复制一份，之后再改 `RoleInfo` 不生效。
+登记时查一次：职业名和数值键的格式、重名、词表缺不缺必需的键、文案里的 `{名字}` 填不填得出来、数值范围、主动职业有没有 `Logic`，还有插件 GUID 有没有超过 64 个字符。大厅清单不收更长的 GUID，超了它的职业永远抽不到。全部查完才登记，不对就在启动时报错，不会留下半页设置，也不拖到开局。登记时复制一份，之后再改 `RoleInfo` 不生效。
 
 ### 首发前必须定下来的
 
@@ -436,11 +436,11 @@ public readonly struct RoleSignal                   // 收到的一次通知
    - 有自己的提示、目标或加速才写 `RoleView`。
 2. **词表** `Text/<名>.tsv`。从 `roles`、`choice`、`intro`、`settings`、`hud` 把它的行剪过来，只给它用的才剪。
    - 键名是 `<名>`、`<名>.use`、`<名>.tip` 和每个数值的 `<名>.<键名>`，其余写成 `<名>.xxx`。
-   - `{0}` 换成名字：按键 `{key}`，数值 `{键名}`，厨师通用冷却 `{cooldown}`。
+   - `{0}` 换成名字：技能键 `{key}`，别的键 `{Sprint}` 这类[输入名](#作者要写什么)，数值 `{键名}`，厨师通用冷却 `{cooldown}`。
 3. **抽签**。删掉 `Rules/JobDraw.cs` 里 `Unported` 或 `UnportedStyles` 的那一行，在 `tests/RatLab.Tests/Roles/PortedRoles.cs` 加一行。两边都写着，启动时会报重复。
 4. **删旧分支**。搜 `Job.<名>` 或 `ChefStyle.<名>`，把地基已经接管的删掉：
    - 触发和冷却：`Jobs.TryUse`、`Jobs.Energy`、`ChefSkills.Begin`、`ChefSkills.RequiresAim`、`Cooldowns`
-   - 按键和瞄准：`LocalView`
+   - 按键和瞄准：`LocalView`，还有 `Network/Session.Roles.cs` 的 `OnPress`、`OnSend` 里它的那一支。那里会先把旧编号转给旧入口，不删 `OnUse` 就收不到按键。欺诈师、塔罗师、傀儡师、枪手和放逐者连 `RequestAimed`、`RequestTarot`、`RequestPuppet`、`RequestDuel` 里对应的一起删
    - 技能条、教学、三选一：`NativeHud`、`RoleIntro`、`ChefChoiceHud`
    - 设置：`SkillOptions` 里的滑条
    - 别的职业问到它的地方先留着，枚举成员也先留着，全部搬完再一起删。

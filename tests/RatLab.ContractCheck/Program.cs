@@ -3028,7 +3028,11 @@ static void CheckTuning(ModuleDefinition plugin)
         "Capture the host's settings at match start and send them as the round's numbers.");
     // 数值每局只发一次，漏发的客机永远进不了局。先发全员的首份状态，再按局次编号补这一次。
     var broadcast = Method("Plugin", "Broadcast");
-    var once = broadcast.Body.Instructions.Single(i => i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Numbers" });
+    var launch = Method("RoleRuntime", "Launch");
+    var once = Calls(broadcast, launch.FullName, hasThis: false).Single();
+    Require(plugin.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions, (m, i) => (m, i))
+        .Single(x => x.i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Numbers" }).m == launch,
+        "Only launching the roles sends the round's numbers.");
     Require(Calls(broadcast, Method("Session", "Send").FullName, hasThis: false)[0].Offset < once.Offset &&
         broadcast.Body.Instructions.Any(i => i.Offset < once.Offset && i.OpCode.Code == Code.Ldsfld &&
             i.Operand is FieldReference { Name: "_opened" } && i.Next.Operand is MethodReference { Name: "get_Epoch" } &&
@@ -3954,10 +3958,11 @@ static void CheckExile(ModuleDefinition plugin)
             i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand is Instruction skip &&
             skip.Offset > Math.Max(positions[^1].Offset, halve.Offset) && skip.Offset <= notify.Offset),
         "Only a failed exile may reveal the saved point and halve the remaining cooldown.");
-    var reduce = Method("ChefSkills", "HalveExileCooldown");
+    Calls(Method("ChefSkills", "HalveExileCooldown"), Method("ChefCooldown", "Halve").FullName);
+    var reduce = Method("ChefCooldown", "Halve");
     var remaining = Calls(reduce, Method("ChefCooldown", "Remaining").FullName)[0];
     var apply = Calls(reduce, Method("ChefCooldown", "Reduce").FullName)[0];
-    Require(remaining.Previous.OpCode.Code == Code.Ldarg_0 && remaining.Next.Operand is .5f &&
+    Require(remaining.Previous.OpCode.Code == Code.Ldarg_1 && remaining.Next.Operand is .5f &&
         remaining.Next.Next.OpCode.Code == Code.Mul && remaining.Next.Next.Next == apply,
         "Halve only the cooldown left at settlement.");
 

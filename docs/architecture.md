@@ -362,7 +362,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 毒饵警报
 
-**下药与拿取分开。** 「职业与任务 → 职业对抗」中的「快速下药」与「毒饵警报」相邻，两个开关独立，默认都开。仅当房主启用职业对抗、勾选 `[Match] FastPoison` 且全员上报同版 API 和 Advanced 时，开局才写入 [标志 32](protocol.md#快速下药)。`Plugin.FastPoison` 从当前职业会话的 `Session.Features` 读取该位。
+**下药与拿取分开。** 「本局」中的「快速下药」与「毒饵警报」相邻，两个开关独立，默认都开。仅当房主启用职业对抗、勾选 `[Match] FastPoison` 且全员上报同版 API 和 Advanced 时，开局才写入 [标志 32](protocol.md#快速下药)。`Plugin.FastPoison` 从当前职业会话的 `Session.Features` 读取该位。
 
 启用后，[PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 沿用原版左键长按，读条缩短为 0.8 秒。空瓶撤下下药提示，房主在计时完成后复核原瓶、厨师及食物。每次有效操作只由原版消耗一剂。关闭、缺报或纯任务局均沿用原版 3 秒和原提示。练习房仅在下药专项启用短读条。
 
@@ -370,7 +370,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 任务异化与扩展任务池
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)只绑定联机房规。「职业与任务 → 任务异化」先列扩展任务池，再列随机任务点、随机复活法阵、随机电话号码和任务锁定。原 `Tasks` 配置和[快照路径](protocol.md#大厅同步)保留。八项旧试验设置不参与开局，无须删除原配置。原版 18 项任务沿用游戏的操作和判定，电话可按本局号码判定。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)只绑定联机房规。「任务」先列扩展任务池，再列随机任务点、随机复活法阵、随机电话号码和任务锁定。原 `Tasks` 配置和[快照路径](protocol.md#大厅同步)保留。八项旧试验设置不参与开局，无须删除原配置。原版 18 项任务沿用游戏的操作和判定，电话可按本局号码判定。
 
 **正式项目与试验的边界。** [Advanced 项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)排除 `Trials/**/*.cs`，也单独排除电脑改题、对应题库和推瓶重量源码。[练习项目](../extensions/Practice/RatLab.Practice.csproj)显式包含试验分部，[离线组合测试](../eng/smoke.ps1)递归取源。保险箱缺位、厨房门缝、接酒和双水槽的 [13 处试验补丁](hooks.md#隔离试验的接入记录)只在这些环境核对。正式联机仍保留任务编号与进度编码、共用判断和清理逻辑。双炉仍用 `ServiceGoals.Turned` 核对原生开炉，回头点灯仍用桌烛入口，任务锁仍控制原版水槽与酒桶的自动进度。
 

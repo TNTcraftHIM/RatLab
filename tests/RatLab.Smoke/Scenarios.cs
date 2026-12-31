@@ -156,6 +156,10 @@ internal static partial class Scenarios
         }
     }
 
+    // One switch per role, chef style and card, one number per tuning byte, breath and quick carry,
+    // and 27 match rules. Nothing in the source lists the match rules, so a new one is counted here.
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + Marshal.SizeOf<Tuning>() + 2 + 27;
+
     private static BaseUnityPlugin Load(string name, bool legacyTasks = false)
     {
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
@@ -172,7 +176,7 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 131, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => AdvancedKeys, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -198,7 +202,7 @@ internal static partial class Scenarios
                 !MatchOption("FillRoles").Value && MatchOption("FastPoison").Value &&
                 !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
                 "both master switches default on, fill stays off and quick poisoning is enabled");
-            Require(_advanced.Config.Items.Count == 131 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == AdvancedKeys && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
                 !_advanced.Config.Items.ContainsKey(("Skills", "WispFullTenths")) &&
@@ -211,20 +215,20 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        // PoisonGuard adds two candidate/timing postfixes and prefixes for dosing and the empty bottle prompt.
-        // TrapSnare adds one postfix that shows trap poison through the native poison screen.
-        int expected = 9 + (_qol != null ? 7 : 0) + (_advanced != null ? 141 : 0);
-#if RATLAB_PRACTICE
-        if (_advanced != null)
-            expected--; // The remote F prefix is only present in multiplayer.
-#endif
+        // Every declared patch must land on a stand-in exactly once. A missing one means the game method was not found.
+        var kinds = new[] { typeof(HarmonyPrefix), typeof(HarmonyPostfix), typeof(HarmonyTranspiler), typeof(HarmonyFinalizer) };
+        var declared = new[] { _api, _config, _qol, _advanced }.Where(plugin => plugin != null)
+            .SelectMany(plugin => plugin.GetType().Assembly.GetTypes())
+            .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            .Where(method => kinds.Any(kind => method.IsDefined(kind, false))).ToArray();
         var registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
             .SelectMany(p => p.Prefixes.Concat(p.Postfixes).Concat(p.Transpilers).Concat(p.Finalizers)).ToArray();
         int apiHooks = registrations.Count(p => p.owner == RatLab.API.Panel.Id);
-        Require(apiHooks == 9 && registrations.Length == expected,
-            $"patch count {registrations.Length}, expected {expected} including 9 API hooks, found {apiHooks} API hooks");
+        var missed = declared.Where(method => registrations.Count(p => p.PatchMethod == method) != 1).Select(method => $"{method.DeclaringType.Name}.{method.Name}");
+        Require(apiHooks > 0 && registrations.Length == declared.Length && !missed.Any(),
+            $"{registrations.Length} registered patches for {declared.Length} declared, {apiHooks} from the API, wrong: {string.Join(", ", missed)}");
         if (_advanced != null)
         {
             Require((byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
@@ -626,12 +630,15 @@ internal static partial class Scenarios
                 "preparing role switches does not enable the module");
             BackToPage("职业与任务");
             OpenFeature("职业对抗");
-            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] &&
+            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] && UiProbe.Toggles["鼠夹抹药"] &&
                 UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && !UiProbe.Toggles["快速下药"] &&
-                UiProbe.Toggles.Count == 5 &&
+                UiProbe.Toggles.Count == 6 &&
+                UiProbe.PageRows.IndexOf("鼠夹与受伤") < UiProbe.PageRows.IndexOf("鼠夹抹药") &&
+                UiProbe.PageRows.IndexOf("鼠夹抹药") < UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") &&
+                UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") < UiProbe.PageRows.IndexOf("开笼时机判定") &&
                 UiProbe.PageRows.IndexOf("开笼时机判定") < UiProbe.PageRows.IndexOf("毒饵警报") &&
                 UiProbe.PageRows.IndexOf("毒饵警报") < UiProbe.PageRows.IndexOf("快速下药") &&
-                UiProbe.Steps.Count == 1 && UiProbe.Steps["技能鼠上限"] == 3 &&
+                UiProbe.Steps.Count == 2 && UiProbe.Steps["技能鼠上限"] == 3 && UiProbe.Steps["药夹毒发时间（秒）"] == 45 &&
                 UiProbe.Buttons.SetEquals(new[] { "返回职业与任务", "恢复本页默认", "厨师通用" }),
                 "the versus detail keeps the cap and utilities without duplicating either roster");
             Require(Draw("快速下药") && MatchOption("FastPoison").Value && !MatchOption("PoisonAlarm").Value &&
@@ -918,7 +925,7 @@ internal static partial class Scenarios
             enabled.Value = true;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
-            Require(Last(Runner).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) && enabled.DefaultValue,
+            Require(Last(Runner).Features == RoleSwitches && enabled.DefaultValue,
                 "a matched role room starts cage timing independently of task variants");
             cage.transform.position = new Vector3(50, 0, 2);
             door.NetworkObjectId = 5010;
@@ -980,7 +987,7 @@ internal static partial class Scenarios
             door.StopInteract(Fighter);
             Fighter.CurrentInteractable = null;
             enabled.Value = false;
-            MatchOption("FastPoison").Value = false;
+            MatchOption("FastPoison").Value = MatchOption("PoisonTraps").Value = false;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
             Require(Last(Runner).Features == TaskFeatures.None, "an explicit opt-out keeps native opening unchanged");

@@ -4,9 +4,18 @@ from html import escape
 import re
 
 from brand import reject_spare_art, role_art, role_mark, switch_defaults
-from budget import HERE, chef_styles, rat_duties
+from budget import ADVANCED, HERE, chef_styles, rat_duties, shared_rows
 
-ADVANCED = HERE.parent / "src/RatLab.Advanced"
+
+def number_keys(role, line):
+    """The table of a role names its keys. The pages number them in the order of intro_actions."""
+    def slot(token):
+        keys = intro_actions(role)
+        if token[1] != "key" and token[1] not in keys:
+            raise ValueError(f"Add {token[0]} of {role} to intro_actions")
+        return "{%d}" % (0 if token[1] == "key" else keys.index(token[1]))
+
+    return re.sub(r"\{([A-Za-z][\w-]*)\}", slot, line)
 
 
 def translations(file, project=ADVANCED):
@@ -18,6 +27,11 @@ def translations(file, project=ADVANCED):
             if not key or key in result or not all(pair):
                 raise ValueError(f"Missing or duplicate translation in {file}: {key}")
             result[key] = pair
+    if project == ADVANCED:
+        rows = {key: tuple(number_keys(key.removesuffix(".tip"), line) for line in pair) for key, pair in shared_rows(file).items()}
+        if repeated := rows.keys() & result.keys():
+            raise ValueError(f"Rows of roles with their own table are still in {file}: {sorted(repeated)}")
+        result.update(rows)
     return result
 
 

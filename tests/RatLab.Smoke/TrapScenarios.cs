@@ -146,6 +146,140 @@ internal static partial class Scenarios
         CheckTrapTimeout();
         CheckDisarmTiming();
         CheckNativeInjuries();
+        CheckPoisonedTrap();
+    }
+
+    private static (ulong Id, byte[] Bytes, Cast Cast)[] Doses(int start) =>
+        Effects(start, EffectKind.Trap).Where(m => m.Cast.Yaw == TrapSignal.Poison).ToArray();
+
+    private static void CheckPoisonedTrap()
+    {
+        void Open()
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 0);
+            StartRound((float)Math.Ceiling(Time.time + 1), new Job[3], ChefStyle.Listen);
+        }
+        // The host notices the owner's stun on its next tick, which is when the countdown starts.
+        static float Confirm(Mousetrap trap)
+        {
+            trap.ConfirmStun();
+            Tick(Time.time + .25f);
+            return Time.time;
+        }
+        static Mousetrap Coated(ulong id)
+        {
+            UiProbe.CoatNextTrap = true;
+            return new Mousetrap { NetworkObjectId = id, DelayOwnerUpdate = true };
+        }
+        ulong[] guests = { 1, 2, 3 };
+
+        var limit = HostTimer("PoisonSeconds");
+        int seconds = limit.Value;
+        Open();
+        var scrap = new PickUpInteractable();
+        var trap = Coated(4720);
+        int before = Bus.Sent.Count;
+        trap.Press(new Collider { Parent = scrap, attachedRigidbody = scrap });
+        trap.HasTriggeredVar.Value = false;
+        trap.Hit(Scout);
+        Confirm(trap);
+        Require(!UiProbe.CoatNextTrap && UiProbe.Held(Scout) && !UiProbe.Poisoned(Scout) && Doses(before).Length == 0,
+            "scrap springing a coated trap wastes the coat, so the next rat is only injured");
+
+        trap = Coated(4721);
+        before = Bus.Sent.Count;
+        trap.Hit(Fighter);
+        Tick(Time.time + .5f);
+        Require(!UiProbe.Poisoned(Fighter) && Doses(before).Length == 0, "contact alone does not poison");
+        float caught = Confirm(trap);
+        var news = Effects(before, EffectKind.Trap).Where(m => m.Cast.Actor == Fighter.NetworkObjectId).ToArray();
+        Require(guests.All(id => news.Where(m => m.Id == id).Select(m => m.Cast.Yaw).SequenceEqual(new[] { TrapSignal.Injury, TrapSignal.Poison })) &&
+            news.All(m => m.Cast.Start == caught) && Doses(before).All(m => m.Cast.X == seconds && m.Cast.Y == 0 && m.Cast.Z == seconds) &&
+            UiProbe.Poisoned(Fighter) && UiProbe.PoisonLeft(Fighter) == seconds && !UiProbe.Poisoned(Scout),
+            "the confirmed stun injures the rat and starts one running countdown for everyone");
+        before = Bus.Sent.Count;
+        Tick(caught + 8);
+        Require(guests.All(id => Doses(before).Single(m => m.Id == id).Cast is { Y: 0 } cast && cast.Start == caught &&
+            cast.X == seconds - 8 && cast.Z == seconds), "the eight-second refresh repeats the time left, not a new countdown");
+
+        // Freeing and waking leave the poison alone. Only a teammate's treatment ends it.
+        var opening = Snapshot(Runner);
+        var help = Fighter.Revive;
+        Runner.CharacterController.transform.position = Fighter.CharacterController.transform.position;
+        Fighter.RatStateVar.Value = RatController.RatState.Normal;
+        before = Bus.Sent.Count;
+        help.StartInteract(Runner);
+        CareStep(help, 4);
+        var injured = Effects(before, EffectKind.Trap).Last(m => m.Id == Runner.OwnerClientId && m.Cast.Yaw == TrapSignal.Injury);
+        var dose = Doses(before).Last(m => m.Id == Runner.OwnerClientId);
+        foreach (byte action in new[] { CareRequest.StartAction, CareRequest.Hold })
+            Bus.Inject(Fighter.OwnerClientId, ActionPacket(new CareRequest
+            {
+                Actor = Fighter.NetworkObjectId,
+                Target = Fighter.NetworkObjectId,
+                Start = caught,
+                Action = action
+            }));
+        Tick(Time.time + .25f);
+        Require(!UiProbe.Held(Fighter) && UiProbe.Poisoned(Fighter) && !UiProbe.CanTreatSelf(Fighter) &&
+            UiProbe.CareProgress(Fighter) == 0 && help.GetText(Runner) == "解毒并治伤（4 秒）",
+            "a freed rat is still poisoned, cannot bandage itself and asks a teammate for the cure");
+
+        trap = Coated(4722);
+        trap.Hit(Fighter);
+        Confirm(trap);
+        float left = UiProbe.PoisonLeft(Fighter);
+        Require(UiProbe.Held(Fighter) && !UiProbe.CoatNextTrap && left == seconds - 12.5f, "a second coated trap does not restart the clock");
+        help.StartInteract(Runner);
+        CareStep(help, 4);
+        Require(!UiProbe.Held(Fighter) && !Fighter.IsStunnedOrDead() && UiProbe.PoisonLeft(Fighter) == left - 4, "waking a teammate does not cure it");
+        before = Bus.Sent.Count;
+        help.StartInteract(Runner);
+        CareStep(help, 4);
+        var cured = Effects(before, EffectKind.Trap).Single(m => m.Id == Runner.OwnerClientId && m.Cast.Yaw == 0);
+        Require(!UiProbe.Poisoned(Fighter), "the cure takes effect at once, before another stun could carry the old countdown over");
+        before = Bus.Sent.Count;
+        Tick(caught + seconds + 1);
+        Require(!UiProbe.Poisoned(Fighter) && UiProbe.TrapRemaining(Fighter) == 0 && !Fighter.IsStunnedOrDead() && Doses(before).Length == 0,
+            "one treatment cures both poison and injury, and the rat outlives the old deadline");
+
+        AsGuest(Runner, messages =>
+        {
+            messages.Inject(0, dose.Bytes);
+            Require(!UiProbe.Poisoned(Fighter), "a countdown without its injury is ignored");
+            messages.Inject(0, injured.Bytes);
+            messages.Inject(Fighter.OwnerClientId, dose.Bytes);
+            Require(!UiProbe.Poisoned(Fighter), "a peer cannot poison a teammate");
+            messages.Inject(0, dose.Bytes);
+            Tick(Time.time + 2);
+            Require(UiProbe.PoisonLeft(Fighter) == dose.Cast.X - 2 && Almost(Fighter.GetPoisonAmount(), 1 - (dose.Cast.X - 2) / seconds) &&
+                help.GetText(Runner) == "解毒并治伤（4 秒）", "a guest counts down by itself between refreshes");
+            var paused = (byte[])dose.Bytes.Clone();
+            BitConverter.GetBytes(1f).CopyTo(paused, At<Cast>(nameof(Cast.Y)));
+            messages.Inject(0, paused);
+            Tick(Time.time + 2);
+            Require(UiProbe.PoisonLeft(Fighter) == dose.Cast.X, "a stopped clock stays put on guests");
+            messages.Inject(0, cured.Bytes);
+            Require(!UiProbe.Poisoned(Fighter) && Fighter.GetPoisonAmount() == 0, "the cure clears the guest's countdown and screen tint");
+        }, opening);
+
+        const int shorter = 20;
+        limit.Value = shorter;
+        Open();
+        limit.Value = seconds;
+        var cheese = CarryForMove(Fighter, 4723);
+        trap = Coated(4724);
+        trap.Hit(Fighter);
+        caught = Confirm(trap);
+        Tick(caught + shorter - .5f);
+        Require(Fighter.RatStateVar.Value == RatController.RatState.Stunned && UiProbe.PoisonLeft(Fighter) == .5f && cheese.HeldBy == Fighter,
+            "the host's own limit keeps the rat alive until its last half second");
+        before = Bus.Sent.Count;
+        Tick(caught + shorter);
+        Require(Fighter.RatStateVar.Value == RatController.RatState.Dead && !cheese.HeldBy && !UiProbe.Poisoned(Fighter) &&
+            guests.All(id => Effects(before, EffectKind.Trap).Single(m => m.Id == id).Cast.Yaw == 0),
+            "an untreated rat drops its item and dies on the deadline, which ends the injury for everyone");
     }
 
     private static void CheckResetTrap(Mousetrap trap, PickUpInteractable food)

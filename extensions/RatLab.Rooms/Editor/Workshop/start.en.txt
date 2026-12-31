@@ -20,7 +20,7 @@ The Layouts folder in this kit holds all five original .room files. Copy one to 
 
    BepInEx\config\RatLab\Layouts\Practice.room
 
-3. Choose the original Restaurant Versus mode for 2–4 players, including one human chef. In the lobby, open F8 → Mod status and check the versions of all six plugins for each player. The host then goes back to the room rules and opens Maps & Rooms. Set Map source to Custom maps and Room map to Host drawing.
+3. Choose the original Restaurant Versus mode for 2–4 players, including one human chef. In the lobby, open F8 → Players and check the versions of all six plugins for each player. The host then opens the Maps tab. Set Map source to Custom maps and Room map to Host drawing.
 4. Start as usual. Guests don't need to copy the map, download a tool or change presets. The challenge pauses Versus roles and Task variants for that round. Your settings come back when you return to the restaurant.
 5. The host's game reads the map once at the start of each round, so a new file applies from the next round. If you still get the original restaurant, that round uses your restaurant presets. Check the file name, UTF-8 encoding, the 1024-byte limit, everyone's plugins, the number of players and the selected map.
 

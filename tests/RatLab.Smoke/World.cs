@@ -295,7 +295,7 @@ public class PlayerController : Behaviour
             HeldObject.HardSetPosition();
         CharacterController.enabled = true;
     }
-    public CharacterController CharacterController = new();
+    public CharacterController CharacterController = new() { transform = { localScale = Vector3.one * 2 } };
     public V<ulong> ControllingClientIdVar = new();
     public bool IsControlled => NetworkManager.LocalClientId == ControllingClientIdVar.Value;
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -640,6 +640,7 @@ public class RatController : PlayerController
     public V<RatState> RatStateVar = new();
     // The native owner writes the death state. One scenario defers that replication to a later tick.
     public bool DeferDeath;
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public float GetPoisonAmount() => 0f;
 
     public void KillMeServerRpc()
@@ -648,6 +649,8 @@ public class RatController : PlayerController
             RatStateVar.Value = RatState.Dead;
     }
     public int ReviveRequests;
+    // The game relays this one straight into ReviveClientRpc, for any caller.
+    public void ReviveServerRpc() => ReviveClientRpc();
     public void ReviveClientRpc()
     {
         ReviveRequests++;
