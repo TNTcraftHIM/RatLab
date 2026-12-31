@@ -64,7 +64,9 @@ if (!$MapsOnly) {
 foreach ($role in 'host','one') {
     $isHost = $role -ceq 'host'
     $seconds = if ($isHost) { 13 } else { 6 }
+    # Seed the host's older saved settings. They must survive loading until the host opts in.
     $presses = if ($isHost) { 10 } else { 6 }
+    $stun = if ($isHost) { 30 } else { 15 }
     $recall = if ($isHost) { 90 } else { 30 }
     $scanRest = if ($isHost) { 6 } else { 12 }
     $spiritRest = if ($isHost) { 0 } else { 10 }
@@ -72,14 +74,15 @@ foreach ($role in 'host','one') {
     $cfg = "$dest/$role/BepInEx/config"
     Set-Content -LiteralPath "$cfg/ratlab.advanced.cfg" -Encoding ascii -Value @(
         '[Match]',"Enabled = $isHost","Tasks = $isHost","RandomPhone = $isHost","CageCheck = $isHost",
-        "ScaleRitualUses = $(!$isHost)","Traps = $(!$isHost)",
+        "Traps = $(!$isHost)",
         "CageHunger = $isHost","MoveEmptyCage = $isHost",
-        "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost","GoalRelight = $isHost",
+        "PoisonAlarm = $(!$isHost)","FastPoison = $(!$isHost)",
+        "GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost","GoalRelight = $isHost",
         # Old presets must survive a save without registering any of these controls.
         'GoalDoors = true','GoalCandles = true','GoalPour = true','GoalSinks = true',
         'Puzzles = true','ShuffleCables = true','BottleWeight = true','SafeSum = true',
         '[Chef]',"Cloak = $(!$isHost)","Gunslinger = $(!$isHost)","Exile = $(!$isHost)","Gambler = $isHost",
-        '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses","GunRecallCd = $recall",
+        '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses","DuelStunTenths = $stun","GunRecallCd = $recall",
         "ScoutRest = $scanRest","SpiritRest = $spiritRest",
         "TarotCooldown = $(if ($isHost) { 30 } else { 45 })","GambleRange = $(if ($isHost) { 6 } else { 9 })",
         "GambleSeconds = $(if ($isHost) { 6 } else { 7 })","GambleCooldown = $(if ($isHost) { 30 } else { 75 })",

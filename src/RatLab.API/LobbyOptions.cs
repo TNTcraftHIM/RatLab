@@ -13,6 +13,7 @@ public sealed partial class Panel
     private bool _showMembers;
     private int _memberOffset;
     private float _nextCapture;
+    private Func<bool> _snapshotCurrent;
     private int _detail = -1;
     private (string Host, string Peer, string Language) _detailSource;
     private readonly List<string> _detailLines = new();
@@ -31,6 +32,8 @@ public sealed partial class Panel
         private readonly List<(int Position, string Suffix)> _labels = new();
         private readonly HashSet<string> _paths = new(StringComparer.Ordinal);
         private TextTable _primary;
+        private Dictionary<string, TextTable> _noteTables;
+        private bool _shortened;
         private string _path = "";
         private int _depth;
 
@@ -69,8 +72,17 @@ public sealed partial class Panel
 
         public void Note(Caption text)
         {
-            _rows.Append("D\t").Append(SingleLine(text.Value));
-            EndRow(text.Tag(_primary));
+            string value = SingleLine(text.Value);
+            string tag = text.Tag(_primary);
+            if (_noteTables != null && tag != null && value.Length > 0 && Caption.ExpandNote(_noteTables, tag) == value)
+            {
+                // 缺正文时键和参数是必需字段，随模块一起计入 UTF-8 预算。
+                _rows.Append("D\t\t@").Append(tag).Append('\n');
+                _shortened = true;
+                return;
+            }
+            _rows.Append("D\t").Append(value);
+            EndRow(tag);
         }
 
         public void Choice(Caption label, Caption selected)
@@ -94,6 +106,8 @@ public sealed partial class Panel
         {
             const string root = "P\t\t\n";
             var sections = new List<(string Id, string Text, int Bytes, (int Position, string Suffix)[] Labels)>();
+            var required = new List<(string Id, string Version)>();
+            bool compact = LobbySync.Reports.Count > 1 && AllClientsReportModule(Id, Version);
             int left = LobbySync.MaxSnapshot - root.Length, used = 0;
             bool skipped = false;
             foreach (var module in Modules.ToArray())
@@ -104,6 +118,9 @@ public sealed partial class Panel
                 _rows.Clear();
                 _labels.Clear();
                 module.Tables.TryGetValue("", out _primary);
+                string version = compact ? LobbySync.VersionOf(LobbySync.Local, module.Id) : null;
+                _noteTables = version != null && AllClientsReportModule(module.Id, version) ? module.Tables : null;
+                _shortened = false;
                 try
                 {
                     Visit(panel, module.Id, module.Page.Label, null, module.Page.Draw);
@@ -116,6 +133,8 @@ public sealed partial class Panel
                         if (!LobbySync.ValidSnapshot(text))
                             throw new InvalidOperationException("Invalid settings data.");
                         sections.Add((module.Id, text, bytes, _labels.ToArray()));
+                        if (_shortened)
+                            required.Add((module.Id, version));
                         used += bytes;
                     }
                     module.CaptureFailed = false;
@@ -151,6 +170,15 @@ public sealed partial class Panel
                 }
                 _rows.Append(section.Text, from, section.Text.Length - from);
             }
+            // 只在待发送时复核本次用到的词表。失配时在本帧采集完整说明。
+            panel._snapshotCurrent = required.Count == 0 ? null : () =>
+            {
+                if (AllClientsReportModule(Id, Version) &&
+                    required.All(pair => AllClientsReportModule(pair.Id, pair.Version)))
+                    return true;
+                panel._nextCapture = 0;
+                return false;
+            };
             return _rows.ToString();
         }
     }
@@ -244,6 +272,7 @@ public sealed partial class Panel
         var page = new PageData { Path = "", Title = "" };
         _published.Add("", page);
         int depth = 0;
+        bool sameApi = LobbySync.VersionOf(_locale.Host, Id) == Version && LobbySync.VersionOf(_locale.Guest, Id) == Version;
         Module module = null;
         for (int i = 1; i < lines.Length; i++)
         {
@@ -260,6 +289,16 @@ public sealed partial class Panel
             var fields = lines[i].Split('\t');
             if (depth == 0)
                 module = fields.Length > 1 && fields[0] == "P" ? LocalModule(fields[1]) : null;
+            if (fields[0] == "D" && fields.Length == 3 && fields[1].Length == 0)
+            {
+                if (!sameApi || module == null || !fields[2].StartsWith("@", StringComparison.Ordinal))
+                    return false;
+                var note = Caption.ExpandNote(module.Tables, fields[2].Substring(1));
+                if (string.IsNullOrWhiteSpace(note))
+                    return false;
+                page.Rows.Add((note, 0, -1, null, null));
+                continue;
+            }
             Translate(ref fields, module);
             switch (fields[0])
             {

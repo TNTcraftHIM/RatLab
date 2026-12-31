@@ -17,6 +17,7 @@ foreach (string path in args)
     resolver.AddSearchDirectory(path);
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
+using var netcode = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Unity.Netcode.Runtime.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
 const string TrapUpdate = "System.Void Mousetrap::Update()";
 const string PlainAlert = "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)";
@@ -29,10 +30,10 @@ const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnex
     "System.Action`3<UnityEngine.Transform,UnityEngine.Vector3,UnityEngine.Quaternion>)";
 var expected = new Dictionary<string, (string Id, int Patches)>
 {
-    ["RatLab.API"] = ("ratlab.api", 5),
+    ["RatLab.API"] = ("ratlab.api", 8),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 150)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 145)
 };
 
 foreach (var item in expected)
@@ -75,7 +76,8 @@ foreach (var item in expected)
             string member = arguments.Select(a => a.Value).OfType<string>().Single();
             if (arguments.Any(a => a.Type.Name == "MethodType" && Convert.ToInt32(a.Value) == 1))
                 member = "get_" + member;
-            var gameType = game.MainModule.GetType(target) ?? throw new InvalidDataException($"Missing {target}");
+            var originals = target == "Unity.Netcode.NetworkConnectionManager" ? netcode.MainModule : game.MainModule;
+            var gameType = originals.GetType(target) ?? throw new InvalidDataException($"Missing {target}");
             var parameterTypes = arguments.Where(a => a.Type.FullName == "System.Type[]")
                 .Select(a => ((CustomAttributeArgument[])a.Value).Select(t => ((TypeReference)t.Value).FullName))
                 .SingleOrDefault();
@@ -96,10 +98,15 @@ foreach (var item in expected)
         }
     }
     Require(patches.Count == item.Value.Patches, $"{name}: expected {item.Value.Patches} patches, found {patches.Count}.");
+    if (patches.Count > 0)
+        Calls(entry.Methods.Single(m => m.Name == "Awake"),
+            "System.Void RatLab.API.PluginPatches::Install(BepInEx.BaseUnityPlugin,System.String,System.Action,System.Action,System.String)",
+            hasThis: false);
     if (name == "RatLab.API")
     {
         CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
         CheckLobbySync(module);
+        CheckLateJoin(module, patches);
         CheckFontPreparation(module);
         var layout = module.GetType("RatLab.API.IRestaurantLayout")
             ?? throw new InvalidDataException("Missing restaurant layout API.");
@@ -191,7 +198,7 @@ foreach (var item in expected)
         CheckRevival(game.MainModule, module, patches);
         CheckTraps(patches, module);
         CheckTrapCare(module, patches);
-        CheckComputer(patches);
+        CheckComputer(game.MainModule);
         CheckAlarm(game.MainModule, module);
     }
 
@@ -276,6 +283,8 @@ static void CheckLobbySync(ModuleDefinition module)
     var receive = sync.Methods.Single(m => m.Name == "Receive");
     Calls(panel.Methods.Single(m => m.Name == "AllClientsReportModule"),
         "System.Boolean RatLab.API.LobbySync::AllClientsReportModule(System.String,System.String)", hasThis: false);
+    Calls(panel.Methods.Single(m => m.Name == "MatchVersionIssue"),
+        sync.Methods.Single(m => m.Name == "ModuleIssue").FullName, hasThis: false);
     Calls(module.GetType("RatLab.API.Round").Methods.Single(m => m.Name == "Begin"),
         "System.Void RatLab.API.LobbySync::FinishLoading()", hasThis: false);
     Calls(panel.Methods.Single(m => m.Name == "LateUpdate"), poll.FullName, hasThis: false);
@@ -287,19 +296,58 @@ static void CheckLobbySync(ModuleDefinition module)
     Calls(close, "System.Void Unity.Netcode.NetworkManager::remove_OnClientDisconnectCallback(System.Action`1<System.UInt64>)");
     // 上报只需普通可靠顺序消息。房规可能跨分片，仍须按收件人单发。
     const string send = messages + "SendNamedMessage(System.String,System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)";
-    Require(Calls(poll, send)[0].Previous?.OpCode.Code == Code.Ldc_I4_3 &&
+    var report = sync.Methods.Single(m => m.Name == "SendReport");
+    Calls(poll, report.FullName, hasThis: false);
+    Calls(sync.NestedTypes.Single(t => t.Name == "Registration").Methods.Single(m => m.Name == "StateChanged"),
+        report.FullName, hasThis: false);
+    Require(Calls(report, send)[0].Previous?.OpCode.Code == Code.Ldc_I4_3 &&
         Calls(broadcast, send)[0].Previous?.OpCode.Code == Code.Ldc_I4_4,
         "Use reliable sequenced inventory reports and fragmented reliable lobby snapshots.");
     Calls(receive, "System.Void Unity.Netcode.FastBufferReader::ReadBytesSafe(System.Byte[]&,System.Int32,System.Int32)");
-    foreach (var writer in new[] { poll, broadcast })
+    foreach (var writer in new[] { report, broadcast })
         Calls(writer, "System.Void Unity.Netcode.FastBufferWriter::WriteBytesSafe(System.Byte[],System.Int32,System.Int32)");
     var manifest = sync.Methods.Single(m => m.Name == "Manifest");
     Calls(manifest, "System.Collections.Generic.Dictionary`2<System.String,BepInEx.PluginInfo> BepInEx.Bootstrap.Chainloader::get_PluginInfos()",
         hasThis: false);
     Calls(manifest, "BepInEx.BaseUnityPlugin BepInEx.PluginInfo::get_Instance()");
+    Calls(manifest, "System.Boolean UnityEngine.Behaviour::get_isActiveAndEnabled()");
     const string version = "System.Version BepInEx.BepInPlugin::get_Version()";
     Require(manifest.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: version }),
         "The lobby must read the loaded module version from its BepInEx metadata.");
+}
+
+static void CheckLateJoin(ModuleDefinition module, List<Hook> patches)
+{
+    const string approval = "System.Void Unity.Netcode.NetworkConnectionManager::HandleConnectionApproval(" +
+        "System.UInt64,Unity.Netcode.NetworkManager/ConnectionApprovalResponse)";
+    var check = RequireHook(patches, approval, "HarmonyPrefix", "LateJoin", handler: "CheckJoin");
+    var restore = RequireHook(patches, approval, "HarmonyPostfix", "LateJoin", handler: "KeepHostApproval");
+    var explain = RequireHook(patches, "System.Void GameCanvas::ShowDisconnectedModal()", "HarmonyPostfix", "LateJoin");
+    var roster = module.GetType("RatLab.API.IOpeningRoster");
+    Require(roster.IsPublic && roster.IsInterface && roster.Properties.Any(p =>
+        p.Name == "Locked" && p.PropertyType.MetadataType == MetadataType.Boolean && p.SetMethod == null),
+        "Opening roster providers must expose a read-only match lock.");
+    var gate = Calls(check.Handler, "System.Boolean RatLab.API.IOpeningRoster::get_Locked()")[0];
+    var saved = Calls(check.Handler, "System.Boolean Unity.Netcode.NetworkManager::get_IsApproved()")[0];
+    Require(Calls(check.Handler, "System.Boolean UnityEngine.Behaviour::get_isActiveAndEnabled()")[0].Offset < gate.Offset &&
+        gate.Offset < saved.Offset && check.Handler.Parameters.Any(p => p.Name == "__state" &&
+            p.IsOut && p.ParameterType.FullName == "System.Boolean&") &&
+        restore.Handler.Parameters.Any(p => p.Name == "__state" && p.ParameterType.FullName == "System.Boolean") &&
+        check.Handler.Body.Instructions.Any(i => i.Offset > saved.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { Name: "Approved" } && i.Previous.OpCode.Code == Code.Ldc_I4_0),
+        "Only an active roster lock may reject a new approval after saving the host's state.");
+    // 当前 NGO 会先把远端审批结果写给本机。只有这条原生写入仍存在时才需要恢复房主。
+    var local = Calls(check.Original, "System.Void Unity.Netcode.NetworkClient::set_IsApproved(System.Boolean)")[0];
+    Require(local.Previous.Operand is FieldReference { Name: "Approved" } &&
+        local.Previous.Previous.Previous.Operand is FieldReference { Name: "LocalClient" } &&
+        check.Original.DeclaringType.Module.GetType("Unity.Netcode.NetworkManager").Properties
+            .Any(p => p.Name == "IsApproved" && p.SetMethod != null) &&
+        restore.Handler.Body.Instructions.Any(i => i.Operand is "IsApproved"),
+        "Recheck the local approval write and the host-only restoration path.");
+    const string label = "System.Void ModalScreen::SetLabel(System.String)";
+    Calls(explain.Original, label);
+    Require(Calls(explain.Handler, "System.String Unity.Netcode.NetworkManager::get_DisconnectReason()")[0].Offset <
+        Calls(explain.Handler, label)[0].Offset, "Explain only a matching disconnection reason.");
 }
 
 static void CheckTaunt(MethodDefinition client)
@@ -1288,8 +1336,10 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
 {
     var cards = plugin.GetType("RatLab.Advanced.ServiceTask");
     var start = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "StartMatch");
-    var checkVersions = Calls(start,
-        "System.Boolean RatLab.API.Panel::AllClientsReportModule(System.String,System.String)", hasThis: false)[0];
+    const string issue = "System.String RatLab.API.Panel::MatchVersionIssue(System.String,System.String)";
+    var checkVersions = Calls(start, issue, hasThis: false)[0];
+    Calls(start.DeclaringType.Methods.Single(m => m.Name.EndsWith("get_AllowsLayoutChanges", StringComparison.Ordinal)),
+        issue, hasThis: false);
     // PrepareTasks 和厨师候选筛选共用闭包。按实际调用找到唯一抽签入口，再核对两处调用。
     const string draw = "System.Void RatLab.Advanced.ServiceTask::Draw(GameManager,RatLab.Advanced.GoalPool)";
     var localMethods = start.DeclaringType.Methods.Concat(start.DeclaringType.NestedTypes.SelectMany(t => t.Methods));
@@ -1297,6 +1347,10 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         i.Operand is MethodReference called && called.FullName == draw));
     var begin = Calls(start, "System.Boolean RatLab.Advanced.Session::BeginMatch(System.Boolean,System.Boolean,RatLab.Advanced.TaskFeatures)",
         hasThis: false)[0];
+    Require(checkVersions.Offset < begin.Offset &&
+        start.Body.Instructions.Any(i => i.Offset > begin.Offset && i.Operand is "match.incompatible") &&
+        begin.Offset < Calls(start, "System.Void RatLab.API.Panel::Notify(System.String)", hasThis: false)[0].Offset,
+        "Notify the host if the opening version check prevented a match.");
     var phone = Calls(start, "System.Boolean RatLab.Advanced.HostOptions::get_RandomPhone()")[0];
     Require(checkVersions.Offset < phone.Offset && phone.Offset < begin.Offset &&
         phone.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && phone.Next.Operand is Instruction enabledPhone &&
@@ -1792,12 +1846,19 @@ static void CheckServicePour(List<Hook> patches)
         "Recheck the native drink amount, hat award and sound before debiting the cup.");
 }
 
-// 这些变体只改线的几何、推瓶耗时与密码提示。原版仍判定颜色、结算酒瓶和比对输入。
+// 正式程序集与练习房、离线冒烟的编译清单不同。直接检查交付物中的类型和实际注册目标。
 static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
 {
     MethodDefinition Native(string type, string name) => game.GetType(type).Methods.Single(m => m.Name == name);
     MethodDefinition Local(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+
+    foreach (string name in new[] { "ComputerVariants", "ComputerQuestions", "BottleWeight" })
+        Require(plugin.GetType("RatLab.Advanced." + name) == null, $"Practice-only {name} must stay out of Advanced.");
+    foreach (var patch in patches)
+        Require(patch.Original.FullName is not ("System.Void Computer::GeneratePuzzles()" or
+            "System.Single PushableBottle::get_InteractionTime()" or "System.String PushableBottle::GetText(PlayerController)" or
+            "System.String PushableBottle::GetStatusBarText()"), $"Keep native task behavior for {patch.Original.FullName}.");
 
     const string guard = "System.Boolean RatLab.Advanced.Plugin::TaskEnabled(RatLab.Advanced.TaskFeatures)";
     var receive = Local("LocalView", "Receive");
@@ -1844,9 +1905,9 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     Calls(receive, "System.Void RatLab.Advanced.SafeSum::Reset()", hasThis: false);
     Calls(receive, "System.Void RatLab.Advanced.SafeSum::Apply()", hasThis: false);
     Require(Calls(wires, guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_1 &&
-        Calls(Local("BottleWeight", "get_Grade"), guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_2 &&
+        features.Fields.Single(f => f.Name == "Bottle").Constant is (byte)2 &&
         Calls(Local("SafeSum", "Apply"), guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_4,
-        "Expected independent cable, bottle and safe feature bits 1, 2 and 4.");
+        "Keep the cable and safe bits at 1 and 4 and reserve the old bottle bit at 2.");
 
     var colors = game.GetType("CableColor").Fields.Where(f => f.HasConstant).OrderBy(f => Convert.ToInt32(f.Constant));
     Require(colors.Select(f => $"{f.Name}={f.Constant}").SequenceEqual(new[] { "Red=0", "Blue=1", "Green=2", "Purple=3" }),
@@ -1860,10 +1921,8 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
             LoadsField(i, "UnityEngine.GameObject CutCableInteractable::BrokenCable")),
         "Native cutting must check the wire's own color and switch its broken geometry.");
 
-    var duration = RequireHook(patches, "System.Single PushableBottle::get_InteractionTime()", "HarmonyPostfix", "BottleWeight");
-    RequireHook(patches, "System.String PushableBottle::GetText(PlayerController)", "HarmonyPostfix", "BottleWeight");
-    RequireHook(patches, "System.String PushableBottle::GetStatusBarText()", "HarmonyPostfix", "BottleWeight");
-    Require(duration.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+    var duration = Native("PushableBottle", "get_InteractionTime");
+    Require(duration.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
         i.Operand is FieldReference { FullName: "System.Single GameDifficultySettings::PushBottleTime" }) &&
         Native("PushableBottle", "get_ResetOnStart").Body.Instructions.First().OpCode.Code == Code.Ldc_I4_0,
         "Bottle time must use the current difficulty and preserve progress across interactions.");
@@ -4930,69 +4989,31 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
             i.Operand is MethodReference { Name: "get_OwnerClientId" }),
         "Check ownership and control of the new rat before resetting a ritual revival.");
 
-    // 原版扣次 RPC 本身无参。房规仅接管本局法阵，复活前后沿用同一份余次快照。
-    var mark = RequireHook(patches, "System.Void Pentagram::MarkAsUsedServerRpc()", "HarmonyPrefix", "RitualUses");
-    const string server = "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()";
-    const string setUses = "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)";
-    var startup = Method("Plugin", "StartMatch");
-    var scale = Calls(startup, Method("HostOptions", "get_ScaleRitualUses").FullName)[0];
-    var begin = Method("RitualUses", "Start");
-    var enable = Calls(startup, begin.FullName, hasThis: false)[0];
-    var count = Calls(begin, setUses)[0];
-    Call(Method("Plugin", "Exit"), "RitualUses", "Reset");
-    Require(Call(startup, "Jobs", "Start").Offset < scale.Offset &&
-        scale.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && scale.Next.Operand == enable.Next &&
-        enable.Previous.Operand is MethodReference { Name: "get_Count" } &&
-        Calls(begin, server, 2).All(i => i.Offset < count.Offset) &&
-        count.Previous.OpCode.Code == Code.Div && count.Previous.Previous.OpCode.Code == Code.Ldc_I4_2 &&
-        count.Previous.Previous.Previous.OpCode.Code == Code.Ldarg_1 &&
-        count.Previous.Previous.Previous.Previous.Operand is FieldReference { DeclaringType.Name: "Pentagram", Name: "UsesLeftVar" },
-        "Only an opted-in host may initialize the active altar with half the opening rat count.");
-    var onServer = Calls(mark.Handler, server)[0];
-    var tracked = Call(mark.Handler, "Plugin", "get_Active");
-    Require(Calls(action, mark.Original.FullName)[0].Offset < Calls(action, ritual)[0].Offset &&
-        mark.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
-        mark.Handler.Body.Instructions[0].Operand is FieldReference { Name: "_altar" } &&
-        mark.Handler.Body.Instructions[1].OpCode.Code == Code.Ldarg_0 &&
-        mark.Handler.Body.Instructions[2].Operand is MethodReference { Name: "op_Inequality" } &&
-        onServer.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && onServer.Next.Operand is Instruction allow &&
-        allow.OpCode.Code == Code.Ldc_I4_1 && allow.Next.OpCode.Code == Code.Ret &&
-        tracked.Next.OpCode.Code == Code.Ldc_I4_0 && tracked.Next.Next.OpCode.Code == Code.Ceq,
-        "Suppress the native advance charge only on the registered server altar during this match.");
-
-    var gate = Method("RitualUses", "CanRevive");
-    var authorize = Calls(before.Handler, gate.FullName, hasThis: false)[0];
-    var current = Calls(before.Handler, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
-    var usable = Calls(gate, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
-    Require(current.Previous.Operand is MethodReference { Name: "get_OwnerClientId" } &&
-        current.Next.Next.Operand is MethodReference { Name: "op_Equality" } && current.Offset < authorize.Offset &&
-        authorize.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
-        authorize.Next.Next.OpCode.Code == Code.Ldc_I4_0 && authorize.Next.Next.Next.OpCode.Code == Code.Ret &&
-        gate.Body.Instructions.Any(i => i.Offset < usable.Offset && i.OpCode.Code == Code.Ldarg_1 &&
-            i.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Next.Operand is Instruction deny &&
-            deny.OpCode.Code == Code.Ldc_I4_0 && deny.Next.OpCode.Code == Code.Ret) &&
-        usable.Previous.OpCode.Code == Code.Ldarg_0 && usable.Previous.Previous.Operand is FieldReference { Name: "_altar" },
-        "Check the current ghost of its original owner against the registered altar before reviving.");
-    var angel = Method("TarotAngel", "ReviveGhost");
-    var exemption = Calls(angel, Method("TarotAngel", "set_Reviving").FullName, 2, hasThis: false);
-    var cast = Calls(angel, ritual)[0];
-    var exempt = Call(gate, "TarotAngel", "get_Reviving");
-    Require(exempt.Next.OpCode.Code == Code.Ldarg_0 && exempt.Next.Next.Operand is MethodReference { Name: "op_Equality" } &&
-        exemption[0].Offset < cast.Offset && exemption[1].Previous.OpCode.Code == Code.Ldnull &&
-        angel.Body.ExceptionHandlers.Any(h => h.HandlerType == ExceptionHandlerType.Finally &&
-            h.TryStart.Offset <= cast.Offset && h.TryEnd.Offset > cast.Offset &&
-            h.HandlerStart.Offset <= exemption[1].Offset && h.HandlerEnd.Offset > exemption[1].Offset),
-        "Limit the charge exemption to the ghost inside this Angel revival and clear it even on failure.");
-    var spend = Method("RitualUses", "Spend");
-    var write = Calls(spend, setUses)[0];
-    var read = Calls(spend, "!0 Unity.Netcode.NetworkVariable`1<System.Int32>::get_Value()")[0];
-    Require(ritualReset.Offset < Calls(after.Handler, spend.FullName, hasThis: false)[0].Offset &&
-        after.Handler.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "Item4" }) &&
-        read.Previous.Operand is FieldReference { Name: "UsesLeftVar" } && read.Next.OpCode.Code == Code.Ldarg_0 &&
-        read.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S && read.Next.Next.Operand == write.Next &&
+    // 法阵沿用原版三次。只有玩家点击法阵才先扣一次，天使复用复活 RPC，不接管余次。
+    const string mark = "System.Void Pentagram::MarkAsUsedServerRpc()";
+    const string charges = "Unity.Netcode.NetworkVariable`1<System.Int32> Pentagram::UsesLeftVar";
+    var altar = action.DeclaringType;
+    var initial = altar.Methods.Single(m => m.Name == ".ctor").Body.Instructions.Single(i =>
+        i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { FullName: charges });
+    var charge = altar.Methods.Single(m => m.FullName == mark);
+    var write = Calls(charge, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
+    Require(initial.Previous.OpCode.Code == Code.Newobj && LoadInt(initial.Previous.Previous.Previous.Previous) == 3 &&
+        Calls(action, mark)[0].Offset < Calls(action, ritual)[0].Offset &&
+        charge.Body.Instructions.Any(i => i.Offset < write.Offset && LoadsField(i, charges)) &&
         write.Previous.OpCode.Code == Code.Sub && write.Previous.Previous.OpCode.Code == Code.Ldc_I4_1 &&
-        write.Previous.Previous.Previous.OpCode.Code == Code.Ldarg_0,
-        "After a successful revival charge the unchanged altar snapshot once, including nested host RPC calls.");
+        !patches.Any(p => p.Original.FullName == mark) && plugin.GetType("RatLab.Advanced.RitualUses") == null,
+        "Keep the native three-use altar and its single charge before revival.");
+    var angel = Method("TarotAngel", "ReviveGhost");
+    Calls(angel, ritual);
+    Calls(angel, mark, 0);
+    var current = Calls(before.Handler, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
+    Require(current.Previous.Operand is MethodReference { Name: "get_OwnerClientId" } &&
+        current.Next.Next.Operand is MethodReference { Name: "op_Equality" } &&
+        current.Offset < Calls(before.Handler, "System.Int32 RatLab.API.Round::get_Id()", hasThis: false)[0].Offset &&
+        Calls(after.Handler, "System.Int32 RatLab.API.Round::get_Id()", hasThis: false)[0].Offset < ritualReset.Offset &&
+        after.Handler.Body.Instructions.Any(i => i.Offset < ritualReset.Offset &&
+            i.Operand is FieldReference { Name: "RatStateVar" }),
+        "Record only the controlled ghost and verify the round and living replacement before resetting its delivery count.");
 
     // 主动借尸和死后还魂共用造鼠动作，只有后者成功才消耗资格、清掉本人的送笼次数。
     var inhabit = Method("Projection", "Inhabit");
@@ -5330,36 +5351,24 @@ static bool BindsPrivateMember(TypeDefinition type, string target, string name)
             i.Next?.OpCode.Code is Code.Ldc_I4 or Code.Ldc_I4_S && (Convert.ToInt32(i.Next.Operand) & flags) == flags);
 }
 
-static void CheckComputer(List<Hook> patches)
+static void CheckComputer(ModuleDefinition game)
 {
-    var mix = RequireHook(patches, "System.Void Computer::GeneratePuzzles()", "HarmonyPostfix", "ComputerVariants");
-    var game = mix.Original.Module;
+    var computer = game.GetType("Computer");
     var init = game.GetType("GameManager").Methods.Single(m => m.Name == "InitGoalsServer");
-    Require(Calls(init, mix.Original.FullName)[0].Offset < Calls(init, "System.Void ElectricalBox::SetRandomPuzzle()")[0].Offset,
+    Require(Calls(init, "System.Void Computer::GeneratePuzzles()")[0].Offset < Calls(init, "System.Void ElectricalBox::SetRandomPuzzle()")[0].Offset,
         "Recheck when computer and electrical puzzles are generated.");
-    var puzzle = game.GetType("ComputerPuzzle");
-    const string cache = "System.String ComputerPuzzle::txt";
-    Require(puzzle.Fields.Any(f => f.FullName == cache && f.IsPrivate && !f.IsStatic && !f.IsInitOnly) &&
-        BindsPrivateMember(mix.Handler.DeclaringType, "ComputerPuzzle", "txt"),
-        "Computer variants need the writable private puzzle text cache.");
-    var text = puzzle.Methods.Single(m => m.Name == "GetText");
-    var read = text.Body.Instructions.FirstOrDefault(i => LoadsField(i, cache));
-    Require(read?.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && read.Next.Operand is Instruction cached &&
-        LoadsField(cached.Next, cache) && cached.Next.Next?.OpCode.Code == Code.Ret,
-        "ComputerPuzzle.GetText must return the cached question when present.");
-    var update = mix.Original.DeclaringType.Methods.Single(m => m.Name == "Update");
+    var text = game.GetType("ComputerPuzzle").Methods.Single(m => m.Name == "GetText");
+    var update = computer.Methods.Single(m => m.Name == "Update");
     var display = Calls(update, text.FullName)[0];
-    var submit = mix.Original.DeclaringType.Methods.Single(m => m.Name == "SubmitAnswerServerRpc");
+    var submit = computer.Methods.Single(m => m.Name == "SubmitAnswerServerRpc");
     const string answer = "System.Int32 ComputerPuzzle::Result";
     Require(update.Body.Instructions.Any(i => i.Offset < display.Offset &&
         LoadsField(i, "Unity.Netcode.NetworkVariable`1<Unity.Collections.FixedString64Bytes> Computer::PuzzleTextVar")) &&
         display.Next?.Next?.Operand is MethodReference
         { FullName: "System.Void Unity.Netcode.NetworkVariable`1<Unity.Collections.FixedString64Bytes>::set_Value(!0)" } &&
         submit.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldflda && i.Operand is FieldReference { FullName: answer } &&
-            i.Next?.Operand is MethodReference { FullName: "System.String System.Int32::ToString()" }) &&
-        mix.Handler.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { FullName: answer }),
-        "Computer variants must pair the synchronized question with the Result read on submission.");
-    Calls(mix.Handler, "System.Void System.Reflection.FieldInfo::SetValue(System.Object,System.Object)");
+            i.Next?.Operand is MethodReference { FullName: "System.String System.Int32::ToString()" }),
+        "The native computer must synchronize the displayed question and check Result on submission.");
 }
 
 static void CheckAlarm(ModuleDefinition game, ModuleDefinition plugin)

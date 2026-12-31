@@ -12,6 +12,25 @@ public sealed partial class TextTable
 
     internal bool Has(string key) => _rows.ContainsKey(key);
     internal bool HasTranslation(string key, string text) => !string.IsNullOrEmpty(text) && Array.IndexOf(_rows[key], text, 1) >= 1;
+    internal bool Bilingual(string key, int arguments)
+    {
+        int chinese = Array.IndexOf(_languages, SimplifiedChinese, 1);
+        var row = _rows[key];
+        return chinese > 0 && Usable(row[chinese]) && Usable(row[_english]);
+
+        bool Usable(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return false;
+            if (arguments == 0)
+                return text.IndexOf('{') < 0 && text.IndexOf('}') < 0;
+            for (int i = 0; i < arguments; i++)
+                if (text.IndexOf("{" + i.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal) < 0)
+                    return false;
+            return true;
+        }
+    }
+
     internal string InLanguage(string key, string language) => Cell(key, Column(language));
     internal IEnumerable<string> Languages
     {
@@ -84,17 +103,24 @@ public readonly struct Caption
         return true;
     }
 
-    internal static string Localize(Dictionary<string, TextTable> tables, string tag, string original, bool note)
+    internal static string Localize(Dictionary<string, TextTable> tables, string tag, string original, bool note) =>
+        Resolve(tables, tag, original, note, compact: false);
+
+    internal static string ExpandNote(Dictionary<string, TextTable> tables, string tag) =>
+        Resolve(tables, tag, null, note: true, compact: true);
+
+    private static string Resolve(Dictionary<string, TextTable> tables, string tag, string original, bool note, bool compact)
     {
         if (string.IsNullOrEmpty(tag) || tag.Length > MaxTagLength)
             return null;
         // 大多数行没有参数。只比较已指定的那一行，避免为每个控件拆分和格式化文本。
         if (tag.IndexOf(',') < 0)
-            return Find(tag, out var source, out var name) && source.HasTranslation(name, original) ? source[name] : null;
+            return Find(tag, out var source, out var name) && (compact || source.HasTranslation(name, original))
+                ? source[name] : null;
         if (!note)
             return null;
         string[] parts = tag.Split(',');
-        if (parts.Length > MaxArguments + 1 || !Find(parts[0], out var table, out var key))
+        if (parts.Length > MaxArguments + 1 || !Find(parts[0], out var table, out var key, parts.Length - 1))
             return null;
         var values = new object[parts.Length - 1];
         var names = new (TextTable Table, string Key)[values.Length];
@@ -119,6 +145,13 @@ public readonly struct Caption
         // 只核对指定键对应的译文。不同表里的相同键可以有不同含义。
         try
         {
+            if (compact)
+            {
+                // 缺少参数或任一语言的格式不合法时，发送端保留原文，客机拒绝缺正文的坏行。
+                _ = Render("Chinese (Simplified)");
+                _ = Render("English");
+                return Render();
+            }
             foreach (var language in table.Languages)
                 if (Render(language) == original)
                     return Render();
@@ -126,13 +159,14 @@ public readonly struct Caption
         catch (FormatException) { }
         return null;
 
-        bool Find(string address, out TextTable owner, out string id)
+        bool Find(string address, out TextTable owner, out string id, int arguments = 0)
         {
             owner = null;
             int sep = address.IndexOf(':');
             id = address.Substring(sep + 1);
             string alias = sep < 0 ? "" : address.Substring(0, sep);
-            return (sep < 0 || ValidName(alias)) && ValidName(id) && tables.TryGetValue(alias, out owner) && owner.Has(id);
+            return (sep < 0 || ValidName(alias)) && ValidName(id) && tables.TryGetValue(alias, out owner) &&
+                owner.Has(id) && (!compact || owner.Bilingual(id, arguments));
         }
 
         // 核对房主原文只读指定列。实际显示时，嵌套的职业名也要经过附表的本机补字。

@@ -51,7 +51,7 @@ internal sealed class HostOptions
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
     private readonly Option _priority, _ovens, _toilets, _heist, _relight;
-    private readonly Option _poisonAlarm, _fastPoison, _cageHunger, _ritualUses;
+    private readonly Option _poisonAlarm, _fastPoison, _cageHunger;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
     private readonly Option _traps, _cageCheck, _breath, _cage, _carry;
 
@@ -66,8 +66,8 @@ internal sealed class HostOptions
                 detail: p => _skills.Chef(p, style), labels: Words.Names));
         _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", _rats.Count));
         _all = new Option(config, "Match", "FillRoles", "host.fill", false);
-        _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles, initial: false);
-        _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskRules, initial: false);
+        _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles);
+        _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskRules);
         _shuffle = new Option(config, "Match", "ShuffleGoals", "host.goals", detail: SiteRange);
         _walls = new Option(config, "Match", "ShuffleWalls", "map.walls");
         _equipment = new Option(config, "Match", "ShuffleEquipment", "map.equipment");
@@ -85,7 +85,6 @@ internal sealed class HostOptions
         _relight = new Option(config, "Match", "GoalRelight", "pool.relight");
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check");
-        _ritualUses = new Option(config, "Match", "ScaleRitualUses", "host.ritual-uses", initial: false);
         _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
         _fastPoison = new Option(config, "Match", "FastPoison", "host.fast-poison", false);
         _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage");
@@ -116,7 +115,6 @@ internal sealed class HostOptions
         (_relight.Enabled ? GoalPool.Relight : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
     public bool CageCheck => Requested && _cageCheck.Enabled;
-    public bool ScaleRitualUses => Requested && _ritualUses.Enabled;
     public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
     public bool FastPoison => Requested && _fastPoison.Enabled;
     public bool QuickCarry => Requested && _carry.Enabled;
@@ -161,8 +159,6 @@ internal sealed class HostOptions
         panel.Note(Text.Label("map.heal"));
         _cageCheck.Draw(panel, reset);
         panel.Note(Text.Label("map.cage-check"));
-        _ritualUses.Draw(panel, reset);
-        panel.Note(Text.Label("map.ritual-uses"));
         _poisonAlarm.Draw(panel, reset);
         panel.Note(Text.Label("map.poison-alarm"));
         _fastPoison.Draw(panel, reset);

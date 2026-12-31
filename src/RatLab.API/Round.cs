@@ -34,7 +34,8 @@ public static class Round
         if (!preview && !Active)
             return false;
         foreach (var info in Chainloader.PluginInfos.Values)
-            if (info?.Instance is IGoalOverride goals && info.Instance && (preview ? goals.Selected : goals.Active))
+            if (info?.Instance is IGoalOverride goals && info.Instance && info.Instance.isActiveAndEnabled &&
+                (preview ? goals.Selected : goals.Active))
                 return true;
         return false;
     }

@@ -6,7 +6,6 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using RatLab.API;
 using RatLab.MapLoader;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace RatLab.Rooms;
@@ -15,11 +14,10 @@ namespace RatLab.Rooms;
 [BepInDependency(Panel.Id, Panel.Version)]
 [BepInDependency(Map.Id, Map.Version)]
 [HarmonyPatch]
-public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLayout
+public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLayout, IOpeningRoster
 {
     public const string Id = "ratlab.rooms";
     public const string Version = Panel.Version;
-    private const string LateJoin = "Rat Lab Maps & Rooms · Match in progress. Please join in the lobby.";
     internal static readonly TextTable Words = new(typeof(RoomsPlugin), "rooms");
     // 地图来源和餐厅布局都从原有配置反推。客机浏览、后台采集和旧预设载入都不改配置。
     private const int Restaurant = 0, Shortcut = 1, Shuffle = 2, Remix = 3;
@@ -83,12 +81,15 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     private static uint _loadTicket;
     private static GameCanvas _loadingCanvas;
 
-    private void Awake()
+    private void Awake() => PluginPatches.Install(this, Id, Register, Unregister, Map.Id);
+
+    private void Register()
     {
         Config.BindOptions(BindSettings);
         _options = Panel.RegisterOptions(Id, Words, "rooms.menu", Options);
-        new Harmony(Id).PatchAll(typeof(RoomsPlugin).Assembly);
     }
+
+    private void Unregister() => _options?.Dispose();
 
     private static void BindSettings(ConfigFile config)
     {
@@ -106,13 +107,14 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
 
     private void OnDestroy()
     {
-        _options?.Dispose();
+        Unregister();
         Harmony.UnpatchID(Id);
         Leave();
     }
 
     bool IGoalOverride.Selected => _mode?.Value is Remix or Shuffle;
     bool IGoalOverride.Active => BranchRound.OwnsStations;
+    bool IOpeningRoster.Locked => BranchRound.Enabled && _sync != null && _sync.Current(GameManager.instance);
     int IRestaurantLayout.ReorderLayout => BranchRound.ReorderLayout;
     string IRestaurantLayout.RoomName(Location location) => AnnexNames.Resolve(NativeAnnex.Room, location);
     string IRestaurantLayout.AlternateStation(GameGoal goal, Location room, out Vector3 point) =>
@@ -134,7 +136,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
 
     // 未安装 Advanced 时地图可独立使用。已登记但缺实例、缺接口或版本不符时保留原图。
     private static bool CompatibleRules => !Chainloader.PluginInfos.TryGetValue(AdvancedId, out var info) ||
-        info?.Instance is IRestaurantRules rules && info.Instance && info.Metadata?.GUID == AdvancedId &&
+        info?.Instance is IRestaurantRules rules && info.Instance && info.Instance.isActiveAndEnabled && info.Metadata?.GUID == AdvancedId &&
         info.Metadata.Version?.ToString() == Version && rules.AllowsLayoutChanges;
 
     private static int Choice(Panel panel, int value, string title, string[] keys) =>
@@ -379,39 +381,6 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             Panel.Notify(Words[_fallback]);
         if (!BranchRound.Enabled && !_return)
             Close();
-    }
-
-    // 原版会为中途加入者创建可复活的幽灵。只在拼房生效后拒绝尚未通过审批的新连接。
-    [HarmonyPrefix, HarmonyPatch(typeof(NetworkConnectionManager), "HandleConnectionApproval")]
-    private static void CheckJoin(NetworkManager ___NetworkManager, ulong ownerClientId,
-        NetworkManager.ConnectionApprovalResponse response, out bool __state)
-    {
-        __state = false;
-        var net = ___NetworkManager;
-        if (!BranchRound.Enabled || _sync == null || !_sync.Current(GameManager.instance) ||
-            !ReferenceEquals(net, NetworkManager.Singleton) || !net.IsHost || ownerClientId == net.LocalClientId ||
-            net.ConnectedClients.ContainsKey(ownerClientId) || !response.Approved)
-            return;
-        __state = net.IsApproved;
-        response.Approved = false;
-        response.Reason = LateJoin;
-    }
-
-    [HarmonyPostfix, HarmonyPatch(typeof(NetworkConnectionManager), "HandleConnectionApproval")]
-    private static void KeepHostApproval(NetworkManager ___NetworkManager, bool __state)
-    {
-        // 当前 NGO 也把远端的审批结果写进 LocalClient。拒绝新申请不能改变本机的状态。
-        if (__state && ___NetworkManager.IsHost && !___NetworkManager.IsApproved)
-            AccessTools.PropertySetter(typeof(NetworkManager), nameof(NetworkManager.IsApproved))
-                .Invoke(___NetworkManager, new object[] { true });
-    }
-
-    [HarmonyPostfix, HarmonyPatch(typeof(GameCanvas), nameof(GameCanvas.ShowDisconnectedModal))]
-    private static void Explain(GameCanvas __instance)
-    {
-        var net = NetworkManager.Singleton;
-        if (net && net.DisconnectReason == LateJoin)
-            __instance.ModalScreen.SetLabel(Words["rooms.late"]);
     }
 
     internal static void Abort(string reason)

@@ -44,6 +44,8 @@ namespace UnityEngine
 {
     public class TestObject
     {
+        public bool enabled = true;
+        public bool isActiveAndEnabled => enabled;
         public static implicit operator bool(TestObject value) => value != null;
     }
 
@@ -163,8 +165,31 @@ namespace Unity.Netcode
         }
     }
 
+    public sealed class NetworkConnectionManager
+    {
+        private readonly NetworkManager NetworkManager;
+        public NetworkConnectionManager(NetworkManager network) => NetworkManager = network;
+
+        // NGO writes the approval into LocalClient before deciding whether to add the remote connection.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void HandleConnectionApproval(ulong ownerClientId, NetworkManager.ConnectionApprovalResponse response)
+        {
+            NetworkManager.IsApproved = response.Approved;
+            if (response.Approved && !NetworkManager.ConnectedClients.ContainsKey(ownerClientId))
+                NetworkManager.ConnectedClients.Add(ownerClientId, new object());
+        }
+    }
+
     public sealed partial class NetworkManager : UnityEngine.TestObject
     {
+        public sealed class ConnectionApprovalResponse
+        {
+            public bool Approved;
+            public string Reason;
+        }
+        public bool IsApproved { get; internal set; }
+        public string DisconnectReason { get; set; }
+
         public sealed class Clock
         {
             public double Offset { get; set; }

@@ -67,13 +67,13 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $isHost = $Role -ceq 'host'
     $seconds = if ($isHost) { 13 } else { 6 }
     $presses = if ($isHost) { 10 } else { 6 }
+    $stun = if ($isHost) { 30 } else { 15 }
     $recall = if ($isHost) { 90 } else { 30 }
     $scanRest = if ($isHost) { 6 } else { 12 }
     $spiritRest = if ($isHost) { 0 } else { 10 }
     $seats = if ($isHost) { 12 } else { 9 }
     if ($settings['Match/Enabled'] -ne "$isHost" -or $settings['Match/Tasks'] -ne "$isHost" -or
         $settings['Match/RandomPhone'] -ne "$isHost" -or $settings['Match/CageCheck'] -ne "$isHost" -or
-        $settings['Match/ScaleRitualUses'] -ne "$(!$isHost)" -or
         $settings['Match/CageHunger'] -ne "$isHost" -or $settings['Match/MoveEmptyCage'] -ne "$isHost" -or
         $settings['Match/GoalOvens'] -ne "$isHost" -or $settings['Match/GoalToilets'] -ne "$isHost" -or
         $settings['Match/GoalHeist'] -ne "$isHost" -or $settings['Match/GoalRelight'] -ne "$isHost" -or
@@ -81,10 +81,11 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Chef/Gunslinger'] -ne "$(!$isHost)" -or
         $settings['Rats/Tarot'] -ne "$isHost" -or $settings['Chef/Gambler'] -ne "$isHost" -or
         $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or
+        $settings['Match/FastPoison'] -ne "$(!$isHost)" -or
         $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
         $settings['Skills/Scarecrow'] -ne "$seconds" -or $settings['Skills/FighterTugs'] -ne "$presses" -or
-        $settings['Skills/GunRecallCd'] -ne "$recall" -or
+        $settings['Skills/DuelStunTenths'] -ne "$stun" -or $settings['Skills/GunRecallCd'] -ne "$recall" -or
         $settings['Skills/ScoutRest'] -ne "$scanRest" -or $settings['Skills/SpiritRest'] -ne "$spiritRest" -or
         $settings['Skills/TarotCooldown'] -ne $(if ($isHost) { '30' } else { '45' }) -or
         $settings['Skills/GambleRange'] -ne $(if ($isHost) { '6' } else { '9' }) -or

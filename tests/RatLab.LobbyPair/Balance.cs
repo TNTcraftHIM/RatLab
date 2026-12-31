@@ -8,11 +8,12 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private const string Apply = "skill.rebalance", Scope = "skill.rebalance-scope", Current = "skill.rebalance-current";
-    private static readonly string[] BalanceWrites =
+    private static readonly string[] BalanceWrites = new[]
     {
-        "Scarecrow", "GambleCooldown", "GambleSeconds", "GambleSeconds",
-        "GambleCooldown", "Scarecrow", "Scarecrow", "Scarecrow"
-    };
+        "FighterTugs", "Scarecrow", "DuelStunTenths",
+        "GambleCooldown", "GambleSeconds", "GambleSeconds", "GambleCooldown"
+    }.Concat(Enumerable.Repeat("DuelStunTenths", 15))
+        .Concat(new[] { "FighterTugs", "Scarecrow", "Scarecrow", "Scarecrow" }).ToArray();
 
     private static bool BalanceRow(Transform row) => Texts(row).Any(text =>
         text == Catalog[Apply].Chinese || text == Catalog[Apply].English ||
@@ -38,7 +39,7 @@ public sealed partial class TrioProbe
         int note = Array.IndexOf(rows, FindRow("Note", Catalog[key].Chinese));
         bool editable = Host && !current;
         return title >= 0 && note == title + (editable ? 2 : 1) &&
-            (!editable || rows[title + 1] == FindRow("Button", "应用本版平衡（12 项）")) &&
+            (!editable || rows[title + 1] == FindRow("Button", "应用本版平衡（14 项）")) &&
             rows.Count(BalanceRow) == (editable ? 2 : 1) &&
             Array.FindIndex(rows, r => r.name == FeatureKind) > note;
     }
@@ -51,13 +52,17 @@ public sealed partial class TrioProbe
         SkillSteps(("skill.scarecrow", seconds, 1), ("skill.patrol-speed", 16, 10), ("skill.patrol-chase", 28, 10),
             ("chef.watch", 6, 10), ("skill.recall-windup", 8, 10));
 
-    private static IEnumerable<Func<bool>> BalanceStep(string key, int value, Func<bool> visible, string arrow = "+")
+    private static bool GunslingerPage(int tenths) =>
+        SkillSteps(("skill.duel-time", 10, 1), ("skill.duel-shots", 3, 1), ("skill.duel-stun", tenths, 10),
+            ("skill.gun-recall-cd", 90, 1)) && NoteFromCatalog("chef.gunslinger", 10, 3, tenths / 10f);
+
+    private static IEnumerable<Func<bool>> BalanceStep(string key, int value, Func<bool> visible, string arrow = "+", int scale = 1)
     {
         string stage = $"balance-{key}-{value}";
         yield return Gate("ready-" + stage);
         if (Host)
             Click(Arrow(FindRow("Step", Catalog[key].Chinese), arrow).transform);
-        yield return Until(stage, () => visible() && SnapshotRows.Contains($"N\t{Catalog[key].Chinese}\t{value}\t1"));
+        yield return Until(stage, () => visible() && SnapshotRows.Contains($"N\t{Catalog[key].Chinese}\t{value}\t{scale}"));
         NavigationOnly(true);
     }
 
@@ -66,7 +71,10 @@ public sealed partial class TrioProbe
         yield return Gate("ready-" + stage);
         if (Host && apply)
             Click(FindRow("Button", Catalog[Apply].Chinese));
+        bool restored = stage == "balance-restored";
         yield return Until(stage, () => RulePage(true, true, current: apply) &&
+            SnapshotRows.Contains($"N\t{EscapeTitle}\t{(restored ? 10 : 8)}\t1") &&
+            SnapshotRows.Contains($"N\t{Catalog["skill.duel-stun"].Chinese}\t{(restored ? 30 : 15)}\t10") &&
             SnapshotRows.Contains($"N\t{Catalog["skill.scarecrow"].Chinese}\t{warden}\t1") &&
             SnapshotRows.Contains($"N\t{Catalog["skill.gamble-time"].Chinese}\t{guess}\t1") &&
             SnapshotRows.Contains($"N\t{Catalog["skill.gamble-cd"].Chinese}\t{cooldown}\t1"));
@@ -107,6 +115,26 @@ public sealed partial class TrioProbe
         foreach (var wait in BalanceStep("skill.gamble-cd", 30, () => GambleDetails(6, 30), "-"))
             yield return wait;
         yield return Back("厨师流派", () => Chefs(false));
+
+        // Confirm the defaults on each detail page, then restore the host's original preset with real steps.
+        yield return OpenDetails("枪手", "厨师流派", () => GunslingerPage(15));
+        Dump("gunslinger-balanced");
+        for (int tenths = 16; tenths <= 30; tenths++)
+            foreach (var wait in BalanceStep("skill.duel-stun", tenths, () => GunslingerPage(tenths), scale: 10))
+                yield return wait;
+        Dump("gunslinger-restored");
+        yield return Back("厨师流派", () => Chefs(false));
+        yield return Back(RulesTitle, Combined);
+        yield return Open("老鼠职业", Rats);
+        yield return OpenDetails("格斗家", "老鼠职业", () => FighterPage(8));
+        Dump("fighter-balanced");
+        foreach (var wait in BalanceStep("skill.escape", 10, () => FighterPage(10)))
+            yield return wait;
+        Dump("fighter-restored");
+        yield return Back("老鼠职业", Rats);
+        yield return Back(RulesTitle, Combined);
+
+        yield return Open("厨师流派", () => Chefs(false));
         yield return OpenDetails("守望者", "厨师流派", () => WardenPage(10));
         for (int seconds = 11; seconds <= 13; seconds++)
             foreach (var wait in BalanceStep("skill.scarecrow", seconds, () => WardenPage(seconds)))

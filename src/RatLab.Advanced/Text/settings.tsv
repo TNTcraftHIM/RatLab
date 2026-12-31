@@ -1,5 +1,6 @@
 key	Chinese (Simplified)	English
 page.advanced	职业与任务	Roles & Tasks
+match.incompatible	本局沿用原版规则 · {0}	Original rules this round · {0}
 host.enabled	职业对抗	Versus Roles
 host.tasks	任务异化	Task variants
 host.fill	全员职业	Roles for all

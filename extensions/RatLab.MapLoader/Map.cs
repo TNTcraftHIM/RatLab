@@ -45,17 +45,23 @@ public sealed class Map : BaseUnityPlugin
     private static bool Observing => _goals != null && Round.Active &&
         ReferenceEquals(_game, GameManager.instance) && _scene == SceneManager.GetActiveScene();
 
-    private void Awake()
+    private void Awake() => PluginPatches.Install(this, Id, Register, Unregister);
+
+    private static void Register()
     {
-        new Harmony(Id).PatchAll(typeof(Map).Assembly);
         Round.Started += Begin;
         Round.Ended += End;
     }
 
-    private void OnDestroy()
+    private static void Unregister()
     {
         Round.Started -= Begin;
         Round.Ended -= End;
+    }
+
+    private void OnDestroy()
+    {
+        Unregister();
         Harmony.UnpatchID(Id);
         End();
         Changed = null;

@@ -7,8 +7,6 @@ namespace RatLab.Advanced;
 
 internal static class TarotAngel
 {
-    internal static GhostController Reviving { get; private set; }
-
     internal static RatController Revive(RatController recipient)
     {
         if (!Plugin.Active || !recipient || !recipient.IsServer || !recipient.IsSpawned ||
@@ -28,7 +26,7 @@ internal static class TarotAngel
         return ReviveGhost(candidates[Random.Range(0, candidates.Count)]);
     }
 
-    // 普通天使救队友，首死天使只救自己。两条路径共用原版复活与免费标记。
+    // 普通天使救队友，首死天使只救自己。两条路径都只调用原版复活。
     internal static RatController ReviveGhost(GhostController target)
     {
         var game = GameManager.instance;
@@ -44,15 +42,7 @@ internal static class TarotAngel
         }
 
         // 原版在幽灵位置生成新鼠，再销毁该幽灵。这里只调用复活本身，不操作法阵或旧尸体。
-        Reviving = target;
-        try
-        {
-            game.ReviveGhostRatServerRpc(new NetworkBehaviourReference(target));
-        }
-        finally
-        {
-            Reviving = null;
-        }
+        game.ReviveGhostRatServerRpc(new NetworkBehaviourReference(target));
         if (!Plugin.Active || round != Round.Id || (target && target.IsSpawned))
             return null;
         foreach (var rat in game.RatControllers)

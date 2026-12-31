@@ -21,9 +21,18 @@ namespace HarmonyLib
     public sealed class HarmonyPostfix : Attribute { }
     public sealed class Harmony
     {
-        public Harmony(string id) { }
-        public void PatchAll(System.Reflection.Assembly assembly) { }
-        public static void UnpatchID(string id) { }
+        private readonly string _id;
+        internal static readonly System.Collections.Generic.HashSet<string> Installed = new();
+        internal static Exception Failure;
+        public Harmony(string id) => _id = id;
+        public void PatchAll(System.Reflection.Assembly assembly)
+        {
+            Installed.Add(_id);
+            if (Failure != null)
+                throw Failure;
+        }
+        public void UnpatchSelf() => UnpatchID(_id);
+        public static void UnpatchID(string id) => Installed.Remove(id);
     }
 }
 
