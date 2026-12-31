@@ -44,7 +44,7 @@ foreach ($role in 'host','one','two') {
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
     Require-TrioRecord ' channel=ratlab\.advanced\.v53 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29$' 'v53 wire layout'
-    Require-TrioRecord ' OK ritual scaling defaults off$' 'ordinary altar preset'
+    Require-TrioRecord ' OK no ritual scaling setting is bound$' 'removed altar setting'
     Require-TrioRecord ' OK role cage check defaults on and follows the host fixture$' 'cage timing preset'
     Require-TrioRecord ' OK v53 wire sizes$' 'v53 wire sizes'
     Require-TrioRecord ' OK shuffled v53 layout and no hunt or trap$' 'v53 round settings'

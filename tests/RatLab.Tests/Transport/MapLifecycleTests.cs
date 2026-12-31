@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using BepInEx;
+using BepInEx.Bootstrap;
+using HarmonyLib;
 using RatLab.API;
 using RatLab.MapLoader;
 using Unity.Netcode;
@@ -16,6 +19,8 @@ public sealed class MapLifecycleTests : IDisposable
 
     public MapLifecycleTests()
     {
+        Chainloader.PluginInfos[Panel.Id] = new PluginInfo { Instance = new BaseUnityPlugin() };
+        Harmony.Installed.Add(Panel.Id);
         NetworkManager.Singleton = new NetworkManager { IsHost = true };
         GameManager.instance = new GameManager();
     }
@@ -24,6 +29,9 @@ public sealed class MapLifecycleTests : IDisposable
     {
         Hook(typeof(Map), "OnDestroy", _map);
         Round.Shutdown();
+        Chainloader.PluginInfos.Remove(Panel.Id);
+        Harmony.Installed.Clear();
+        Harmony.Failure = null;
         GameManager.instance = null;
         NetworkManager.Singleton = null;
     }
@@ -48,6 +56,54 @@ public sealed class MapLifecycleTests : IDisposable
         Assert.Equal(expected, game.ChosenGoals.Subscribers);
         Assert.Equal(expected, game.RestaurantRatingVar.Subscribers);
         Assert.Equal(expected, game.RatCage.LocationVar.Subscribers);
+    }
+
+    [Fact]
+    public void FailedPatchRemovesOnlyItsOwnerBeforeAnyRoundSubscriptions()
+    {
+        Harmony.Failure = new MissingMethodException("Map patch target");
+        // The Unity test logger throws with the supplied exception as its cause.
+        var invocation = Assert.Throws<TargetInvocationException>(() => Hook(typeof(Map), "Awake", _map));
+        var logged = Assert.IsType<InvalidOperationException>(invocation.InnerException?.InnerException);
+        Assert.Contains(Map.Id, logged.Message);
+        Assert.Same(Harmony.Failure, logged.InnerException);
+        Assert.False(_map.enabled);
+        Assert.Equal(Panel.Id, Assert.Single(Harmony.Installed));
+        Start();
+        InitLevel();
+        CheckSubscriptions(Game, 0);
+        Assert.Null(Map.Current);
+    }
+
+    [Fact]
+    public void DisabledBaseCannotStartDependentPatches()
+    {
+        Chainloader.PluginInfos[Panel.Id].Instance.enabled = false;
+        var invocation = Assert.Throws<TargetInvocationException>(() => Hook(typeof(Map), "Awake", _map));
+        Assert.Contains(Panel.Id, invocation.ToString());
+        Assert.False(_map.enabled);
+        Assert.DoesNotContain(Map.Id, Harmony.Installed);
+    }
+
+    [Fact]
+    public void FailedRegistrationReleasesCallbacksAndDisablesTheModule()
+    {
+        var failure = new InvalidOperationException("Settings registration failed");
+        bool installed = false, called = false;
+        void Observe(GameManager game) => called = true;
+        var logged = Assert.Throws<InvalidOperationException>(() =>
+            PluginPatches.Install(_map, Map.Id, () =>
+            {
+                installed = Harmony.Installed.Contains(Map.Id);
+                Round.Started += Observe;
+                throw failure;
+            }, () => Round.Started -= Observe));
+        Assert.True(installed);
+        Assert.Same(failure, logged.InnerException?.InnerException);
+        Assert.False(_map.enabled);
+        Assert.Equal(Panel.Id, Assert.Single(Harmony.Installed));
+        Start();
+        Assert.False(called);
     }
 
     [Theory]

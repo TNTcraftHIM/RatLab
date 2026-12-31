@@ -25,6 +25,8 @@ row.combined	前后组合	Combined layouts
 hint.combined	对调办公室和储藏室，选长桌横摆或居中	Swap the office and storage. Pick where the long table goes.
 row.two-rooms	两间房，四张桌	Two rooms, four tables
 hint.two-rooms	办公室和储藏室对调，前厅四桌换位。选一组开局任务	Office and storage swap. Four tables move. Pick the opening tasks.
+row.variants	整厅异象	Restaurant variants
+hint.variants	选一张图，换边试走同一条路	Pick a map and try the same route from both sides.
 row.annex	扩建房间	Extra rooms
 hint.annex	在办公室和储藏室之间加一间房，找条近路	Try a shortcut through a new room between the office and storage.
 row.remix	原房重组	Room remix
@@ -39,12 +41,13 @@ title.reorder-dispatch	三门配货间	Three-door packing room
 goal.reorder-dispatch	从配货间穿过三扇门去厨房、储藏室或办公室	Reach the kitchen, storage or office through the packing room.
 title.reorder-east-loop	洗杯后廊	Glasswash passage
 goal.reorder-east-loop	从洗手间穿过后廊去储藏室，换厨师试试拦截	Go from the restroom to storage. Try to intercept as chef.
-title.reorder-openkitchen	开放厨房	Open kitchen
 goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip under the prep island. Try both arches or the south alley as chef.
-title.reorder-anomaly	失重厅	Gravity hall
 goal.reorder-anomaly	跑上斜坡，跳到浮桌上，再从木箱落地	Run up the ramp, jump to the floating table, then drop from the crate.
-title.reorder-closing	打烊搬家	Closing Time
-goal.reorder-closing	钻过备餐岛，穿过拱门到前厅，换厨师从另一侧拦截	Slip under the prep island and through the arch. Switch to chef and cut off the other route.
+goal.reorder-storm	留意血月下的烛光，试着穿过忽明忽暗的前厅	Cross the dining room as the candlelight changes.
+goal.reorder-colossal	从两张巨桌之间穿过，踩木箱上平台	Run between the giant tables and jump from a crate to the platform.
+goal.reorder-mirror	抬头看倒悬的餐厅，换厨师在十字路口拦截	Look up at the inverted room. Switch to chef and guard the crossing.
+goal.reorder-flooded	蹚水去吧台，再沿木箱跳回前厅	Wade to the bar and hop back across the crates.
+goal.reorder-closing	穿过厨房拱门，沿装卸坡跑上长桌	Go through a kitchen arch and up the loading ramp onto the long table.
 goal.reorder-circuit	同时开两台微波炉，堵住两厕，把戒指和预订牌都留在鼠窝	Both microwaves on. Both toilets clogged. Ring and sign in the nest.
 title.reorder-back	后场换房	Back rooms swapped
 title.reorder-front	前厅重排	Dining room rearranged
@@ -113,6 +116,8 @@ goal.escort	抱鼠走向笼子，往拉扯的反方向修正	Carry a rat to the 
 goal.struggle	被抱后连按两次嘲讽键挣扎，拉偏厨师	While held, tap Taunt twice to pull the chef off course.
 goal.closingtime	打烊前把 3 只鼠关进笼子	Cage three rats before closing time.
 goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revival circle.
+goal.drunk-run	在吧台喝满醉意，趁没醒酒钻回鼠窝	Get drunk at the bar and reach the nest before you sober up.
+goal.vault-snack	拉书打开密室，叼一块三角奶酪回窝吃完	Pull the book, then take a cheese wedge home and finish it there.
 title.phone-relay	报尾号	Phone Relay
 goal.phone-relay	记住或报出办公室便签上的尾号。拨错会报警	Read or relay the digits. Wrong numbers raise an alarm.
 goal.ring	从吧台或厨房叼起戒指，钻管回鼠窝	Carry the ring from the bar or kitchen home through a tube.

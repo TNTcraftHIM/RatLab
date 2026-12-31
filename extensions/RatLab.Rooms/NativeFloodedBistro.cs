@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
@@ -66,13 +67,13 @@ internal static class NativeFloodedBistro
         new("Panel D (NW Alcove)", -5.80f, 2.15f, 2.90f, 8.70f)
     };
 
-    // 南侧 z=-4 留给厨师通行。第三箱贴法阵西缘外侧，按整块 1.4 米方形计净距，兼顾相邻跳距。
+    // 南侧 z=-4 留给厨师通行。第三箱南缘 z=-2.79，避开第 6 法阵及其向北延伸至 z=-2.80 的检查区。
     internal static readonly Vector3[] StoneCenters =
     {
         new(3.65f, 0f, -3.15f), // S1: 吧台西入口北沿（距 WorkingDoor (5) 门轴 (2.0,-4.6) 箱缘 1.816m）
         new(4.85f, 0f, -3.10f), // S2: 1.201m
-        new(5.80f, 0f, -2.85f), // S3: 0.982m，距第 6 法阵板缘 0.08m
-        new(7.00f, 0f, -2.25f), // S4: 1.342m
+        new(5.80f, 0f, -2.52f), // S3: 1.113m，箱缘距第 6 法阵中心 1.161m
+        new(7.00f, 0f, -2.25f), // S4: 1.230m，箱缘距第 6 法阵中心 1.130m
         new(7.40f, 0f, -1.40f), // S5: 0.939m
         new(7.65f, 0f, -0.55f)  // S6: 0.886m（距法阵 Site 5 心距 5.092m）
     };
@@ -143,15 +144,6 @@ internal static class NativeFloodedBistro
         }
     }
 
-    private sealed class StoneRecord
-    {
-        internal Vector3 Center;
-        internal Transform VisualHolder;
-        internal BoxCollider Collider;
-        internal Bounds VisualBounds;
-        internal Bounds ColliderBounds;
-    }
-
     private readonly struct CausticLightEntry
     {
         internal readonly Light Light;
@@ -169,7 +161,6 @@ internal static class NativeFloodedBistro
     private static readonly List<WaterPanelEntry> WaterPanels = new();
     private static readonly List<Material> RuntimeMaterials = new();
     private static readonly List<Mesh> RuntimeMeshes = new();
-    private static readonly List<StoneRecord> Stones = new();
     private static readonly List<CausticLightEntry> CausticLights = new();
 
     private static GameObject _root;
@@ -181,9 +172,6 @@ internal static class NativeFloodedBistro
     private static float _animTime;
 
     internal static bool Active => _root && _root.activeSelf;
-    internal static int WaterPanelCount => WaterPanels.Count;
-    internal static int SteppingStoneCount => Stones.Count;
-    internal static int CausticLightCount => CausticLights.Count;
     internal static bool HasFloodVolume => _volume && _volume.isActiveAndEnabled && _runtimeProfile;
     internal static float VolumePriority => _volume ? _volume.priority : 0f;
     internal static string WaterMeshDonor { get; private set; }
@@ -194,25 +182,19 @@ internal static class NativeFloodedBistro
 
     internal static string RoomLabel => AnnexNames.Words["rooms.flooded-layout"];
 
-    internal static Bounds GetStoneVisualBounds(int i) => Stones[i].VisualBounds;
-    internal static Bounds GetStoneColliderBounds(int i) => Stones[i].ColliderBounds;
-    internal static Vector3 GetStoneCenter(int i) => Stones[i].Center;
-
     internal static void Select(NativeReorder.Plan plan)
     {
         if (plan == null || !plan.Scene.isLoaded)
             throw new InvalidOperationException("A loaded restaurant plan is required for flooded bistro.");
         var roots = plan.Roots;
-        bool hasCrate = FindCrateDonor(roots) != null;
-        bool hasSlab = FindWoodSlabDonor(roots) != null;
-        if (!hasCrate && !hasSlab)
+        if (!FindCrateDonor(roots) && !FindWoodSlabDonor(roots))
             throw new InvalidOperationException("Missing crate or wood slab donor for flooded bistro stepping stones.");
     }
 
     internal static void Build()
     {
         if (_root || _runtimeProfile || RuntimeMaterials.Count > 0 || RuntimeMeshes.Count > 0 ||
-            WaterPanels.Count > 0 || Stones.Count > 0 || CausticLights.Count > 0)
+            WaterPanels.Count > 0 || CausticLights.Count > 0)
             Reset();
 
         var scene = SceneManager.GetActiveScene();
@@ -227,7 +209,7 @@ internal static class NativeFloodedBistro
             _animTime = 0f;
             _driver = _root.AddComponent<FloodDriver>();
 
-            BuildFloodVolume(scene, _root.transform);
+            BuildFloodVolume(_root.transform);
             BuildWaterPanels(roots, _root.transform);
             BuildSteppingStones(roots, _root.transform);
             BuildCausticLights(roots, _root.transform);
@@ -235,22 +217,13 @@ internal static class NativeFloodedBistro
             _root.SetActive(true);
             Physics.SyncTransforms();
 
-            for (int i = 0; i < Stones.Count; i++)
-            {
-                var record = Stones[i];
-                if (record.VisualHolder)
-                    record.VisualBounds = MeasureMeshBounds(record.VisualHolder);
-                if (record.Collider)
-                    record.ColliderBounds = record.Collider.bounds;
-            }
-
             UpdateCausticLights(0f);
             UpdateWaterScroll(0f);
 
             Debug.Log($"[RatLab.Rooms] Flooded bistro {Layout} ready: " +
                 $"panels={WaterPanels.Count} (mesh={WaterMeshDonor}, mat={WaterMaterialDonor}, " +
                 $"runtimeQuad={WaterUsedRuntimeQuad}, transparent={WaterUsedTransparent}, waterY={WaterY:F3}m), " +
-                $"stones={Stones.Count} (donor={StoneDonorName}, topY={StoneTopY:F2}m), " +
+                $"stones={StoneCenters.Length} (donor={StoneDonorName}, topY={StoneTopY:F2}m), " +
                 $"lights={CausticLights.Count}, volume={HasFloodVolume}(prio={VolumePriority:F0}).");
         }
         catch
@@ -306,7 +279,6 @@ internal static class NativeFloodedBistro
             WaterUsedTransparent = false;
             StoneDonorName = null;
             WaterPanels.Clear();
-            Stones.Clear();
             CausticLights.Clear();
             Physics.SyncTransforms();
         }
@@ -352,23 +324,8 @@ internal static class NativeFloodedBistro
         _runtimeProfile = null;
     }
 
-    private static void BuildFloodVolume(Scene scene, Transform parent)
+    private static void BuildFloodVolume(Transform parent)
     {
-        bool hasStockVolume = false;
-        foreach (var go in scene.GetRootGameObjects())
-        {
-            if (!go || go.name != "HDRPSettings")
-                continue;
-            var skyFog = go.transform.Find("Sky and Fog Global Volume");
-            if (skyFog && skyFog.GetComponent<Volume>())
-            {
-                hasStockVolume = true;
-                break;
-            }
-        }
-        if (!hasStockVolume)
-            Debug.LogWarning("[RatLab.Rooms] FloodedBistro: HDRPSettings/Sky and Fog Global Volume not found; spawning standalone flood Volume.");
-
         var volumeGo = new GameObject(VolumeObjectName)
         {
             hideFlags = HideFlags.DontSave
@@ -659,10 +616,9 @@ internal static class NativeFloodedBistro
         for (int i = 0; i < StoneCenters.Length; i++)
         {
             var center = StoneCenters[i];
-            Transform holder;
             if (useCrate)
             {
-                holder = new GameObject($"RatLab · Stone {i + 1} visual").transform;
+                var holder = new GameObject($"RatLab · Stone {i + 1} visual").transform;
                 holder.SetParent(group, false);
                 var copy = CloneVisualOnly(crateDonor, holder);
                 copy.localScale = crateDonor.lossyScale;
@@ -687,7 +643,7 @@ internal static class NativeFloodedBistro
             }
             else
             {
-                holder = CreateAlignedWoodVisual(group, woodSlabDonor, $"Stone {i + 1} visual",
+                CreateAlignedWoodVisual(group, woodSlabDonor, $"Stone {i + 1} visual",
                     new Vector3(center.x, (StoneTopY + FloorFlushY) * 0.5f, center.z),
                     StoneFootprint, StoneTopY - FloorFlushY, StoneFootprint);
             }
@@ -698,19 +654,10 @@ internal static class NativeFloodedBistro
             var box = deck.GetComponent<BoxCollider>();
             box.size = new Vector3(StoneFootprint, StoneTopY, StoneFootprint);
             deck.AddComponent<SurfaceData>().MySurfaceType = surfaceType;
-
-            Stones.Add(new StoneRecord
-            {
-                Center = center,
-                VisualHolder = holder,
-                Collider = box,
-                VisualBounds = MeasureMeshBounds(holder),
-                ColliderBounds = new Bounds(deck.transform.position, box.size)
-            });
         }
     }
 
-    private static Transform CreateAlignedWoodVisual(Transform parent, Transform donor, string label,
+    private static void CreateAlignedWoodVisual(Transform parent, Transform donor, string label,
         Vector3 center, float wantX, float wantY, float wantZ)
     {
         var filter = donor.GetComponent<MeshFilter>();
@@ -752,7 +699,6 @@ internal static class NativeFloodedBistro
         copyRenderer.receiveShadows = true;
         copyRenderer.forceRenderingOff = false;
         copyRenderer.allowOcclusionWhenDynamic = false;
-        return holder;
     }
 
     private static void BuildCausticLights(IReadOnlyList<GameObject> roots, Transform parent)
@@ -866,7 +812,7 @@ internal static class NativeFloodedBistro
         var t = FindPath(roots, FallbackWoodSlabPath);
         if (t && t.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh &&
             t.TryGetComponent<MeshRenderer>(out var mr) && mr.enabled && !mr.isPartOfStaticBatch &&
-            mr.sharedMaterials != null && mr.sharedMaterials.Length > 0 && mr.sharedMaterials.All(m => m))
+            mr.sharedMaterials is { Length: > 0 } materials && materials.All(m => m))
             return t;
         return null;
     }
@@ -909,7 +855,7 @@ internal static class NativeFloodedBistro
             if (!mf || !mf.sharedMesh)
                 continue;
             if (mf.TryGetComponent<MeshRenderer>(out var mr) && mr.enabled && !mr.isPartOfStaticBatch &&
-                mr.sharedMaterials != null && mr.sharedMaterials.Length > 0 && mr.sharedMaterials.All(m => m))
+                mr.sharedMaterials is { Length: > 0 } materials && materials.All(m => m))
                 return true;
         }
         return false;
@@ -938,33 +884,6 @@ internal static class NativeFloodedBistro
             if (child.gameObject.activeSelf)
                 CloneVisualOnly(child, copy);
         return copy;
-    }
-
-    private static Bounds MeasureMeshBounds(Transform root)
-    {
-        bool initialized = false;
-        var result = default(Bounds);
-        foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
-        {
-            if (!mf || !mf.sharedMesh)
-                continue;
-            var b = mf.sharedMesh.bounds;
-            var t = mf.transform;
-            for (int ix = -1; ix <= 1; ix += 2)
-                for (int iy = -1; iy <= 1; iy += 2)
-                    for (int iz = -1; iz <= 1; iz += 2)
-                    {
-                        var corner = t.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3(ix, iy, iz)));
-                        if (!initialized)
-                        {
-                            result = new Bounds(corner, Vector3.zero);
-                            initialized = true;
-                        }
-                        else
-                            result.Encapsulate(corner);
-                    }
-        }
-        return result;
     }
 
     private static void DrawDashedRect(NativeFloorPlan plan, Vector3 center, float width, float depth, float stroke, int segments)
@@ -1026,7 +945,6 @@ internal static class NativeFloodedBistro
             WaterUsedTransparent = false;
             StoneDonorName = null;
             WaterPanels.Clear();
-            Stones.Clear();
             CausticLights.Clear();
         }
     }

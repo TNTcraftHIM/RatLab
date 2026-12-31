@@ -51,7 +51,8 @@ public sealed class Room : BaseUnityPlugin
     internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
         !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
         Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or
-            Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix or Course.Ring or Course.LockTrap);
+            Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix or Course.Ring or
+            Course.LockTrap or Course.DrunkRun or Course.VaultSnack);
     internal static bool HasArg(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
 
     private void Awake()
@@ -259,6 +260,8 @@ public sealed class Room : BaseUnityPlugin
                 _pending = default;
                 if (entry == PracticeCatalog.Ring)
                     Select(Course.Ring, kitchenRing: kitchenRing);
+                else if (entry == PracticeCatalog.Vault)
+                    Select(Course.VaultSnack);
                 else if (!entry.Enter())
                     ShowMapFailure();
             }
@@ -322,6 +325,8 @@ public sealed class Room : BaseUnityPlugin
                     HasArg("-ratlab-tubes") ? Course.Tubes :
                     HasArg("-ratlab-branch") ? Course.Branch :
                     HasArg("-ratlab-layout") ? Course.Layout :
+                    HasArg("-ratlab-drunk-run") ? Course.DrunkRun :
+                    HasArg("-ratlab-vault-snack") ? Course.VaultSnack :
                     HasArg("-ratlab-struggle") ? Course.Struggle :
                     HasArg("-ratlab-traps") ? Course.Traps :
                     HasArg("-ratlab-computer") ? Course.Computer :
@@ -349,6 +354,8 @@ public sealed class Room : BaseUnityPlugin
         {
             if (Current == Course.Wisp)
                 WispLesson.Tick();
+            else if (Current == Course.DrunkRun)
+                DrunkRun.Tick();
             switch (Trial)
             {
                 case ChefTrial.Exile:
@@ -407,6 +414,8 @@ public sealed class Room : BaseUnityPlugin
             return;
         if (Current == Course.Ring)
             ChangeMap(PracticeCatalog.Ring, kitchenRing: RingRun.Site == 7);
+        else if (Current == Course.VaultSnack)
+            ChangeMap(PracticeCatalog.Vault);
         else if (ReorderLab.Requested || RandomExile)
             PracticeCatalog.Current?.Enter();
         else if (PhoneRelay.Active)
@@ -420,7 +429,7 @@ public sealed class Room : BaseUnityPlugin
     // 菜单与课内按键复用同一个入口，不在游玩时监听数字、地图或标点选课。
     internal static void Assist(Key key)
     {
-        if (!Ready || PracticeHub.Open || Current == Course.Doors || VariantLesson.Active)
+        if (!Ready || PracticeHub.Open || Current is Course.Doors or Course.DrunkRun or Course.VaultSnack || VariantLesson.Active)
             return;
         if (PhoneRelay.Active)
         {
@@ -833,8 +842,8 @@ public sealed class Room : BaseUnityPlugin
         _tauntFrame = -1;
         // 每次从快捷方式直达的课次相同。电话练习单独抽种子，避免重开游戏总是同一串号码。
         Session.Epoch = phoneRelay ? (uint)UnityEngine.Random.Range(1, int.MaxValue) : (uint)Round.Id;
-        bool special = course is Course.Ring or Course.LockTrap || phoneRelay || trial != ChefTrial.None ||
-            variant != TaskFeatures.None || trick != TrickMode.Original;
+        bool special = course is Course.Ring or Course.LockTrap or Course.DrunkRun or Course.VaultSnack ||
+            phoneRelay || trial != ChefTrial.None || variant != TaskFeatures.None || trick != TrickMode.Original;
         var job = special ? Job.None : course switch
         {
             Course.Sprint => Job.Trickster,
@@ -888,7 +897,8 @@ public sealed class Room : BaseUnityPlugin
             TrickLesson.Begin(trick);
         if (course == Course.Doors)
             DoorLesson.Start();
-        if (phoneRelay || dive || trial != ChefTrial.None || course is Course.Branch or Course.Annex or Course.Tubes or Course.Remix or Course.Ring)
+        if (phoneRelay || dive || trial != ChefTrial.None || course is Course.Branch or Course.Annex or Course.Tubes or
+            Course.Remix or Course.Ring or Course.DrunkRun or Course.VaultSnack)
         {
             try
             {
@@ -898,6 +908,16 @@ public sealed class Room : BaseUnityPlugin
                 {
                     if (!RingRun.Begin(kitchenRing))
                         throw new InvalidOperationException("Ring delivery is unavailable in this restaurant.");
+                }
+                else if (course == Course.DrunkRun)
+                {
+                    if (!DrunkRun.Begin())
+                        throw new InvalidOperationException("Beer taps are unavailable in this restaurant.");
+                }
+                else if (course == Course.VaultSnack)
+                {
+                    if (!VaultSnack.Begin())
+                        throw new InvalidOperationException("The secret room is unavailable in this restaurant.");
                 }
                 else if (phoneRelay)
                 {
@@ -959,6 +979,8 @@ public sealed class Room : BaseUnityPlugin
     [HarmonyPrefix, HarmonyPatch(typeof(RatController), "FixedUpdate")]
     private static void Advance(RatController __instance)
     {
+        if (Current == Course.DrunkRun && Ready)
+            DrunkRun.BeforeMove(__instance);
         if (Ready && !ReorderLab.Requested && !Sentry.Held(__instance))
             Exercises.MoveDummy(__instance);
     }
@@ -981,9 +1003,10 @@ public sealed class Room : BaseUnityPlugin
         Trace($"Skill used in {Current}");
     }
 
-    // 已经拿过的戒指不会跟着盒子换位。进出、换点和重练都用原版新局重建实物与计分。
+    // 捡过的戒指、吃掉的奶酪和已开启的暗门都随原版餐厅重建。
     internal static bool NeedsReload(PracticeEntry entry) =>
-        entry.ReorderChoice != 0 || ReorderLab.Requested || entry == PracticeCatalog.Ring || Current == Course.Ring;
+        entry.ReorderChoice != 0 || ReorderLab.Requested || entry == PracticeCatalog.Ring ||
+        entry == PracticeCatalog.Vault || Current is Course.Ring or Course.VaultSnack;
 
     private static void ShowMapFailure()
     {
@@ -1068,6 +1091,10 @@ public sealed class Room : BaseUnityPlugin
             PhoneRelay.End();
         if (Current == Course.Ring)
             Restaurant.Apply(0);
+        else if (Current == Course.DrunkRun)
+            DrunkRun.End();
+        else if (Current == Course.VaultSnack)
+            VaultSnack.End();
         if (TrickLesson.Experimental)
             TrickLesson.End();
         if (VariantLesson.Active)

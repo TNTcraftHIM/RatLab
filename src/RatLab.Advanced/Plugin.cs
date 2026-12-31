@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 
 [BepInPlugin(Id, "Rat Lab Roles & Tasks", Panel.Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
-public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
+public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
 {
     private const string Id = "ratlab.advanced";
     private HostOptions _settings;
@@ -25,8 +25,10 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     internal static bool FastPoison => Session.Roles && (Session.Features & TaskFeatures.FastPoison) != 0;
     private static bool CanUseRoles => Round.Active && Session.Roles;
 
+    bool IOpeningRoster.Locked => Session.Epoch != 0;
+
     bool IRestaurantRules.AllowsLayoutChanges => GameManager.instance && GameManager.instance.IsHost &&
-        _settings != null && ((!_settings.Requested && !_settings.Tasks) || Panel.AllClientsReportModule(Id, Panel.Version));
+        _settings != null && ((!_settings.Requested && !_settings.Tasks) || Panel.MatchVersionIssue(Id, Panel.Version) == null);
 
     // 正式职业局单独同步开笼判定，旧试验仍限于隔离测试。
     internal static TaskFeatures Features => ServiceTask.Experimental
@@ -37,26 +39,32 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     // 练习房的多只陪练共享本机所有权，使用独立席位。联机以原生所有者为准。
     internal static ulong Seat(PlayerController player) => player.OwnerClientId;
 
-    private void Awake()
+    private void Awake() => PluginPatches.Install(this, Id, Register, Unregister);
+
+    private void Register()
     {
         Config.BindOptions(config => _settings = new HostOptions(config));
         _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names, Words.Cards });
         Round.Started += StartMatch;
         Round.Ended += Session.EndHostMatch;
         Round.Taunted += OnTaunt;
-        new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
 #if NETSTANDARD2_1
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-ratlab-perf") >= 0)
             StartCoroutine(PerfMeter.Watch(Logger));
 #endif
     }
 
-    private void OnDestroy()
+    private void Unregister()
     {
         Round.Taunted -= OnTaunt;
         Round.Ended -= Session.EndHostMatch;
         Round.Started -= StartMatch;
         _options?.Dispose();
+    }
+
+    private void OnDestroy()
+    {
+        Unregister();
         Harmony.UnpatchID(Id);
         Session.Close();
     }
@@ -107,23 +115,27 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         bool replaced = Round.GoalsReplaced(preview: false);
         bool roles = !replaced && _settings.Requested;
         bool tasks = !replaced && _settings.Tasks;
-        bool sameVersion = (tasks || roles) && Panel.AllClientsReportModule(Id, Panel.Version);
-        bool ready = tasks && sameVersion;
-        // 纯任务局要求全员同版。职业局缺报仍可按预设启用随机点位、法阵和锁定。
-        var features = ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None;
-        if (roles && sameVersion && _settings.CageCheck)
+        bool wanted = tasks || roles;
+        string issue = wanted ? Panel.MatchVersionIssue(Id, Panel.Version) : null;
+        var features = tasks && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None;
+        if (roles && _settings.CageCheck)
             features |= TaskFeatures.CageCheck;
-        if (roles && sameVersion && _settings.FastPoison)
+        if (roles && _settings.FastPoison)
             features |= TaskFeatures.FastPoison;
-        if (!Session.BeginMatch(roles || ready, roles, features))
+        // 即使回退原版也要让会话收尾，不能沿用上一局的身份或任务。
+        if (!Session.BeginMatch(wanted && issue == null, roles, features))
+        {
+            if (issue != null)
+                Panel.Notify(HostOptions.Text.Format("match.incompatible", issue));
             return;
+        }
 
         PuzzleVariants = false;
         GoalLockSeconds = _settings.GoalLockSeconds;
         int Layout() => tasks ? Restaurant.Draw(_settings.Shuffle, _settings.Ritual, _settings.Keep) : 0;
         void PrepareTasks()
         {
-            if (ready && _settings.ExpandedGoals)
+            if (tasks && _settings.ExpandedGoals)
                 ServiceTask.Draw(game, _settings.AllowedGoals |
                     (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None));
         }
@@ -152,9 +164,9 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
             else if (player is ChefController)
                 chefs.Add(id);
         }
-        // 依赖双方演出或选择的技能只在全员同版、真人单厨时入池。初抽、备选和轮换条件一致。
+        // 依赖双方演出或选择的技能只在真人单厨时入池。初抽、备选和轮换条件一致。
         var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
-        bool sharedScene = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
+        bool sharedScene = chef && !chef.IsBotVar.Value && rats.Count > 0;
         bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) &&
             style is not (ChefStyle.Gambler or ChefStyle.Scarecrow))) && _settings.Allows(style);
         bool AllowsRat(Job job) => (sharedScene || job != Job.Tarot) && _settings.Allows(job);
@@ -162,8 +174,6 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),
             JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), AllowsRat, _settings.QuickCarry,
             _settings.CageHungerEnabled);
-        if (_settings.ScaleRitualUses)
-            RitualUses.Start(game, rats.Count);
         PrepareTasks();
         if (chef)
             ChefSkills.Offer(chef, rats.Count, Pick, Allows);
@@ -171,14 +181,14 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
 
     internal static void Exit()
     {
-        Jobs.End();
-        RitualUses.Reset();
+        // 原生清理回调可能失败或重开，先撤掉上一局的设置。
         CardOdds = TarotOdds.Default;
         PoisonAlarm.Reset();
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
         WatchTenths = Sentry.DefaultWatchTenths;
         _nextFrame = 0;
+        Jobs.End();
     }
 
     internal static void RequestAction(ulong sender, bool afterlife = false)

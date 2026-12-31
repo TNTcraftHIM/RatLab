@@ -18,7 +18,9 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool FasterRescue => Round.Active && _roundRescue;
     internal static bool Sudoku => Round.Active && _roundSudoku;
 
-    private void Awake()
+    private void Awake() => PluginPatches.Install(this, Id, Register, Unregister);
+
+    private void Register()
     {
         Config.BindOptions(config =>
         {
@@ -26,16 +28,20 @@ public sealed class Plugin : BaseUnityPlugin
             _rescue = config.Bind("Cage", "Rescue", false, Copy["rescue.description"]);
             _sudoku = config.Bind("Cage", "Sudoku", false, Copy["sudoku.description"]);
         });
-        Round.Started += StartRound;
         _options = Panel.RegisterOptions(Id, Copy, "page.qol", Draw, versusOnly: false);
-        new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
+        Round.Started += StartRound;
     }
 
     private void OnDestroy()
     {
+        Harmony.UnpatchID(Id);
+        Unregister();
+    }
+
+    private void Unregister()
+    {
         Round.Started -= StartRound;
         _options?.Dispose();
-        Harmony.UnpatchID(Id);
         RoomSize.Unbind();
         _roundRescue = _roundSudoku = false;
     }

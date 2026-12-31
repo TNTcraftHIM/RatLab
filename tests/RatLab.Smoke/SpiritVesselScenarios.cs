@@ -6,19 +6,18 @@ using State = RatController.RatState;
 
 internal static partial class Scenarios
 {
-    private static void CheckRitualUses()
+    private static void CheckNativeRitual()
     {
-        var scale = MatchOption("ScaleRitualUses");
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
-        var saved = (scale.Value, roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect);
+        var saved = (roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect);
         Pentagram Start(int rats, params Job[] jobs)
         {
             SeatPlayers((ulong)rats, (ulong)rats);
             ReportTaskVersions(RatLab.API.Panel.Version);
             var altar = TaskScene.Ritual = new Pentagram();
             if (roles.Value)
-                StartRound(Time.time + 1, jobs.Length == 0 ? new Job[rats] : jobs, ChefStyle.Listen);
+                StartSession(Time.time + 1, Phase.Match, jobs.Length == 0 ? new Job[rats] : jobs, ChefStyle.Listen);
             else
                 StartSession(Time.time + 1, Phase.Tasks);
             return altar;
@@ -36,83 +35,65 @@ internal static partial class Scenarios
         try
         {
             UiProbe.AllowSceneEffect = true;
-            roles.Value = true;
-            tasks.Value = false;
-            Require(!scale.DefaultValue && !scale.Value, "scaling the revive circle is opt-in");
+            roles.Value = false;
+            tasks.Value = true;
             var altar = Start(3);
             var ghost = DieAndSpawn(Runner);
             Require(altar.UsesLeftVar.Value == 3 && altar.CanBeInteractedBy(ghost),
-                "a default role room preserves the three native uses");
+                "a tasks-only room preserves the three native uses");
             altar.CompleteInstantInteraction(ghost);
-            Require(Revived(ghost) && altar.UsesLeftVar.Value == 2, "the default interaction still spends one native use");
+            Require(Revived(ghost) && altar.UsesLeftVar.Value == 2, "a native revival returns control and spends one use");
 
-            scale.Value = true;
-            roles.Value = false;
-            tasks.Value = true;
-            altar = Start(3);
-            altar.MarkAsUsedServerRpc();
-            Require(altar.UsesLeftVar.Value == 2, "a tasks-only room retains the unmodified ritual despite the saved option");
             roles.Value = true;
             tasks.Value = false;
             foreach (int count in new[] { 1, 2, 4, 5, 31 })
             {
                 altar = Start(count);
-                Require(altar.UsesLeftVar.Value == count / 2, $"only the {count} opening rats count toward shared uses");
+                Require(altar.UsesLeftVar.Value == 3, $"a role room with {count} rats starts with three native uses");
             }
             Net.Disconnect(30);
             Tick(Time.time + .5f);
-            Require(altar.UsesLeftVar.Value == 15, "a departure cannot recalculate the opening budget");
+            Require(altar.UsesLeftVar.Value == 3, "a departure leaves the native circle untouched");
 
-            altar = Start(3, Job.None, Job.None, Job.Tarot);
+            altar = Start(5, Job.None, Job.None, Job.Tarot, Job.None, Job.None);
             var first = DieAndSpawn(Runner);
-            var second = DieAndSpawn(Fighter);
-            scale.Value = false;
-            altar.MarkAsUsedServerRpc();
             altar.Lights[4].IsOnVar.Value = false;
-            Game.ReviveGhostRatServerRpc(new(first));
-            Require(!altar.CanBeInteractedBy(first) && first.IsSpawned && altar.UsesLeftVar.Value == 1,
-                "a lone decrement and an unlit circle cannot spend the only use, even after a preset edit");
+            Require(!altar.CanBeInteractedBy(first) && first.IsSpawned && altar.UsesLeftVar.Value == 3,
+                "a single unlit candle hides the native revive action");
             altar.Lights[4].IsOnVar.Value = true;
-            Game.ReviveDelivery = _ => { };
-            altar.CompleteInstantInteraction(first);
-            Require(first.IsSpawned && altar.UsesLeftVar.Value == 1, "a failed revival does not consume the final use");
+            int remaining = 3;
             Game.ReviveDelivery = Game.ReviveGhostRatServerRpc;
-            altar.CompleteInstantInteraction(first);
-            altar.CompleteInstantInteraction(second);
-            Require(Revived(first) && second.IsSpawned && altar.UsesLeftVar.Value == 0 && !altar.CanBeInteractedBy(second),
-                "two ghosts contesting the last use yield one successful native revival");
+            foreach (var spirit in new[] { first, DieAndSpawn(Fighter), DieAndSpawn(Other) })
+            {
+                Require(altar.CanBeInteractedBy(spirit), "a lit circle is available to each of the first three ghosts");
+                altar.CompleteInstantInteraction(spirit);
+                remaining--;
+                Require(Revived(spirit) && altar.UsesLeftVar.Value == remaining,
+                    "each native revival returns a live body to its owner and spends exactly one use");
+            }
+            var last = DieAndSpawn(Game.RatControllers[4]);
+            Require(!altar.CanBeInteractedBy(last) && last.IsSpawned && altar.UsesLeftVar.Value == 0,
+                "the exhausted circle cannot offer a fourth revival");
 
             altar.Lights[0].IsOnVar.Value = false;
             DrawAngel();
-            Require(Revived(second) && altar.UsesLeftVar.Value == 0 && Last(Scout).Wait == 30,
+            Require(Revived(last) && altar.UsesLeftVar.Value == 0 && Last(Scout).Wait == 30,
                 "Angel still revives the remaining ghost when the circle is dark and exhausted");
 
-            scale.Value = true;
             altar = Start(4, Job.Medium, Job.None, Job.None, Job.None);
             Runner.TauntServerRpc();
             ghost = Game.Ghosts.Single();
-            altar.CompleteInstantInteraction(ghost);
-            Require(ghost.IsSpawned && !altar.CanBeInteractedBy(ghost) && altar.UsesLeftVar.Value == 2,
+            Require(ghost.IsSpawned && !altar.CanBeInteractedBy(ghost) && altar.UsesLeftVar.Value == 3,
                 "a living projection cannot spend a use or create an extra rat");
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);
-            Require(Runner.IsControlled && !ghost.IsSpawned && altar.UsesLeftVar.Value == 2,
+            Require(Runner.IsControlled && !ghost.IsSpawned && altar.UsesLeftVar.Value == 3,
                 "returning to a living Medium's body leaves the circle untouched");
-            var disconnected = DieAndSpawn(Fighter);
-            Net.Disconnect(disconnected.OwnerClientId);
-            altar.CompleteInstantInteraction(disconnected);
-            Require(disconnected.IsSpawned && altar.UsesLeftVar.Value == 2,
-                "a departed ghost cannot spend a shared use");
-            var remote = DieAndSpawn(Scout);
-            Game.ReviveDelivery = Game.ReviveGhostRatServerRpc;
-            altar.CompleteInstantInteraction(remote);
-            Require(Revived(remote) && altar.UsesLeftVar.Value == 1,
-                "nested send and server execution together consume one of two uses");
             altar = Start(4, Job.Medium, Job.None, Job.Tarot, Job.None);
             Other.CharacterController.transform.position = new Vector3(5);
             var teammate = DieAndSpawn(Other);
             DrawAngel();
-            Require(Revived(teammate) && altar.UsesLeftVar.Value == 2, "Angel never spends an available circle use");
+            Require(Revived(teammate) && altar.UsesLeftVar.Value == 3, "Angel never spends an available circle use");
             var medium = DieAndSpawn(Runner);
             var corpse = Fighter;
             corpse.RatStateVar.Value = State.Dead;
@@ -120,19 +101,14 @@ internal static partial class Scenarios
             corpse.CharacterController.transform.position = medium.CharacterController.transform.position;
             InputController.instance.taunt = true;
             Tick(Time.time + .125f);
-            Require(Revived(medium) && !corpse.IsSpawned && altar.UsesLeftVar.Value == 2,
-                "a dead Medium returning through a teammate's corpse preserves both circle uses");
-            EnterLobby(Time.time + 1);
-            altar.MarkAsUsedServerRpc();
-            Require(altar.UsesLeftVar.Value == 1, "leaving the round restores the native decrement on the old circle");
-            scale.Value = false;
-            Require(Start(4).UsesLeftVar.Value == 3, "a new unscaled room starts with the original three uses");
+            Require(Revived(medium) && !corpse.IsSpawned && altar.UsesLeftVar.Value == 3,
+                "a dead Medium returning through a teammate's corpse preserves all three circle uses");
         }
         finally
         {
             Game.ReviveDelivery = null;
             UnityEngine.Random.Pick = null;
-            (scale.Value, roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect) = saved;
+            (roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect) = saved;
         }
     }
 
@@ -251,7 +227,7 @@ internal static partial class Scenarios
             ReportTaskVersions(RatLab.API.Panel.Version);
             TaskScene.Ritual = new Pentagram();
             Chance(TarotCard.Angel).Value = angel;
-            StartRound(Time.time + 1, new[] { Job.Tarot, Job.Medium, Job.None, Job.None }, ChefStyle.Listen);
+            StartSession(Time.time + 1, Phase.Match, new[] { Job.Tarot, Job.Medium, Job.None, Job.None }, ChefStyle.Listen);
             var ghost = DieAndSpawn(Runner);
             Require(Last(ghost) is { Job: Job.Tarot, BoostUntil: 0 } && ghost.IsSpawned &&
                 ghost.ControllingClientIdVar.Value == ghost.OwnerClientId && Last(Fighter).Job == Job.Medium,
@@ -400,7 +376,7 @@ internal static partial class Scenarios
         EnterLobby(Time.time + 1);
         SeatPlayers(3, 3);
         ReportTaskVersions(RatLab.API.Panel.Version);
-        StartRound(Time.time + 1, new[] { Job.Medium, Job.Tarot, Job.None }, ChefStyle.Listen);
+        StartSession(Time.time + 1, Phase.Match, new[] { Job.Medium, Job.Tarot, Job.None }, ChefStyle.Listen);
         var reader = Fighter;
         reader.HungerAmountVar.Value = .25f;
         int shows = UiProbe.TarotShows;
@@ -428,7 +404,7 @@ internal static partial class Scenarios
             SeatPlayers(3, 3);
             ReportTaskVersions(RatLab.API.Panel.Version);
             UnityEngine.Random.PickLast = true;
-            StartRound(Time.time + 1, new[] { Job.Wildcard, Job.None, Job.None }, ChefStyle.Listen);
+            StartSession(Time.time + 1, Phase.Match, new[] { Job.Wildcard, Job.None, Job.None }, ChefStyle.Listen);
             if (!borrowed)
                 Tick((float)Last(Runner).RotationAt + .125f);
             var dying = Last(Runner);

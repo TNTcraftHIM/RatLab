@@ -161,6 +161,44 @@ class LanguageTables(unittest.TestCase):
         keys = self.enum_keys(rules, "Course", "course.", start=1)
         self.assertEqual(keys, {k for k in table if k.startswith("course.")})
 
+        # Basic lessons use a course key for their title and a separate menu ID for their goal.
+        catalog = (practice / "PracticeCatalog.cs").read_text(encoding="utf-8")
+        goals = check_table((practice / "Text/catalog.tsv").read_text(encoding="utf-8-sig"))
+        basic = re.findall(r'Basic\("([^"]+)",\s*Course\.(\w+)\)', catalog)
+        self.assertIn(("drunk-run", "DrunkRun"), basic)
+        self.assertIn(("vault-snack", "VaultSnack"), basic)
+        for name, course in basic:
+            with self.subTest(lesson=name):
+                self.assertIn("course." + course.lower(), table)
+                self.assertIn("goal." + name, goals)
+
+    def test_practice_restaurant_variants_share_room_titles_and_have_local_goals(self):
+        practice = ROOT / "extensions/Practice"
+        rooms = ROOT / "extensions/RatLab.Rooms"
+        catalog = (practice / "PracticeCatalog.cs").read_text(encoding="utf-8")
+        labels = check_table((practice / "Text/catalog.tsv").read_text(encoding="utf-8-sig"))
+        titles = check_table((rooms / "Text/rooms.tsv").read_text(encoding="utf-8-sig"))
+        entries = re.findall(r'new PracticeEntry\("(reorder-[a-z-]+)",\s*(?:ReorderLab\.)?(\w+)\)', catalog)
+        self.assertEqual(len(entries), 20)
+        self.assertEqual({"goal." + key for key, _ in entries},
+                         {key for key in labels if key.startswith("goal.reorder-")})
+        self.assertTrue({"row.variants", "hint.variants"} <= labels)
+
+        # Choices 16–22 use the matching multiplayer room label, never a second local title.
+        lab = (practice / "ReorderLab.cs").read_text(encoding="utf-8")
+        numbers = {key: int(n) for key, n in re.findall(r'\b(\w+)\s*=\s*(\d+)\b', lab)}
+        routes = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
+        shared = {int(n): key for n, key in re.findall(r'\((\d+),\s*\d+,\s*\w+,\s*"(rooms\.[a-z-]+)"\)', routes)}
+        names = ["openkitchen", "anomaly", "storm", "colossal", "mirror", "flooded", "closing"]
+        for number, name in enumerate(names, 16):
+            key = "reorder-" + name
+            with self.subTest(choice=number):
+                self.assertEqual(numbers[dict(entries)[key]], number)
+                self.assertIn(shared[number], titles)
+                self.assertNotIn("title." + key, labels)
+        self.assertEqual({"title." + key for key, _ in entries if key.removeprefix("reorder-") not in names},
+                         {key for key in labels if key.startswith("title.reorder-")})
+
     def test_translations_can_reorder_values_and_have_optional_languages(self):
         data = ("key\tEnglish\tChinese (Simplified)\tFrench\n"
                 "x\t{0} in <b>{1:F1}s</b>\t<b>{1:F1} 秒</b>后{0}\t")

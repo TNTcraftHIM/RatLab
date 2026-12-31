@@ -96,7 +96,7 @@ internal static partial class Scenarios
                 CheckCageHunger();
                 CheckCageTiming();
                 CheckSpiritVessels();
-                CheckRitualUses();
+                CheckNativeRitual();
                 CheckScoutSignals();
                 CheckDuel();
                 CheckExile();
@@ -168,7 +168,7 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 129, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => 128, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -189,7 +189,12 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 129 && RetiredTasks.All(key =>
+            Require(MatchOption("Enabled").DefaultValue && MatchOption("Enabled").Value &&
+                MatchOption("Tasks").DefaultValue && MatchOption("Tasks").Value &&
+                !MatchOption("FillRoles").Value && !MatchOption("FastPoison").Value &&
+                !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
+                "both master switches default on, fill and quick poisoning stay off, and ritual uses remain native");
+            Require(_advanced.Config.Items.Count == 128 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
@@ -201,7 +206,7 @@ internal static partial class Scenarios
             _config = Load("Config");
 
         // PoisonGuard adds two candidate/timing postfixes and prefixes for dosing and the empty bottle prompt.
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 139 : 0);
+        int expected = 8 + (_qol != null ? 7 : 0) + (_advanced != null ? 138 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.
@@ -682,9 +687,9 @@ internal static partial class Scenarios
             }
             if (_advanced != null)
             {
-                Require(!MatchOption("Enabled").Value && !MatchOption("Tasks").Value, "both systems start disabled without Config");
-                MatchOption("Enabled").Value = true;
-                Require(!MatchOption("Tasks").Value, "turning on roles cannot silently turn on tasks");
+                Require(MatchOption("Enabled").Value && MatchOption("Tasks").Value, "both systems start enabled without Config");
+                MatchOption("Tasks").Value = false;
+                Require(MatchOption("Enabled").Value, "disabling tasks leaves roles enabled without Config");
                 MatchOption("Tasks").Value = true;
                 Require(MatchOption("MoveEmptyCage").Value, "a new role preset permits cage movement without Config");
             }
@@ -714,15 +719,18 @@ internal static partial class Scenarios
         }
         if (_advanced != null)
         {
-            Require(!Draw("老鼠职业") && !Draw("职业对抗") && !MatchOption("Enabled").Value && !MatchOption("Tasks").Value,
+            Require(!Draw("老鼠职业") && !Draw("职业对抗") && MatchOption("Enabled").Value && MatchOption("Tasks").Value,
                 "the root cannot toggle Advanced or enter its nested pages");
             OpenPage("职业与任务");
-            Require(!UiProbe.Toggles["职业对抗"] && !UiProbe.Toggles["任务异化"] &&
+            Require(UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] &&
                 UiProbe.Toggles.Count == 2 && UiProbe.Steps.Count == 0 &&
                 UiProbe.Buttons.SetEquals(new[] { "返回房间规则", "恢复本页默认", "职业对抗 ›", "老鼠职业", "厨师流派", "任务异化 ›" }) &&
                 UiProbe.Navigation.Where(button => button is not ("返回房间规则" or "恢复本页默认"))
                     .SequenceEqual(new[] { "职业对抗 ›", "老鼠职业", "厨师流派", "任务异化 ›" }),
                 "the module home places the two roster pages between the independent feature switches");
+            Require(Draw("职业对抗") && !MatchOption("Enabled").Value && MatchOption("Tasks").Value &&
+                Draw("任务异化") && !MatchOption("Tasks").Value,
+                "the host can disable both defaults before preparing the next role preset");
             OpenPage("老鼠职业");
             Require(Draw("傀儡师") && !JobSwitch(Job.Puppeteer).Value && !MatchOption("Enabled").Value,
                 "preparing role switches does not enable the module");
@@ -730,10 +738,8 @@ internal static partial class Scenarios
             OpenFeature("职业对抗");
             Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] &&
                 UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && !UiProbe.Toggles["快速下药"] &&
-                UiProbe.Toggles.Count == 6 &&
-                !UiProbe.Toggles["法阵次数随鼠数调整"] &&
-                UiProbe.PageRows.IndexOf("开笼时机判定") < UiProbe.PageRows.IndexOf("法阵次数随鼠数调整") &&
-                UiProbe.PageRows.IndexOf("法阵次数随鼠数调整") < UiProbe.PageRows.IndexOf("毒饵警报") &&
+                UiProbe.Toggles.Count == 5 &&
+                UiProbe.PageRows.IndexOf("开笼时机判定") < UiProbe.PageRows.IndexOf("毒饵警报") &&
                 UiProbe.PageRows.IndexOf("毒饵警报") < UiProbe.PageRows.IndexOf("快速下药") &&
                 UiProbe.Steps.Count == 1 && UiProbe.Steps["技能鼠上限"] == 3 &&
                 UiProbe.Buttons.SetEquals(new[] { "返回职业与任务", "恢复本页默认", "厨师通用" }),
@@ -743,8 +749,7 @@ internal static partial class Scenarios
                 "preparing quick poisoning leaves both modes and the bait alert off");
             Require(Draw("鼠夹与受伤") && !MatchOption("Traps").Value && Draw("毒饵警报") && MatchOption("PoisonAlarm").Value &&
                 Draw("开笼时机判定") && !MatchOption("CageCheck").Value &&
-                Draw("法阵次数随鼠数调整") && MatchOption("ScaleRitualUses").Value && Draw("恢复本页默认") &&
-                !MatchOption("ScaleRitualUses").Value && MatchOption("Traps").Value && MatchOption("CageCheck").Value &&
+                Draw("恢复本页默认") && MatchOption("Traps").Value && MatchOption("CageCheck").Value &&
                 !MatchOption("PoisonAlarm").Value && !MatchOption("FastPoison").Value,
                 "resetting the role page restores traps and cage timing without touching individual job switches");
             BackToPage("职业与任务");
@@ -946,8 +951,17 @@ internal static partial class Scenarios
     private static void AssignDrill(Job[] rats, params ChefStyle[] chefs) =>
         UiProbe.AssignDrill(Array.ConvertAll(rats, job => (int)job), Array.ConvertAll(chefs, style => (int)style));
 
-    private static void StartRound(float time, Job[] drill = null, params ChefStyle[] chefs) =>
+    private static void StartRound(float time, Job[] drill = null, params ChefStyle[] chefs)
+    {
+        // Ordinary gameplay scenarios use a matched lobby. Admission tests stage the reports themselves.
+        if (_advanced != null)
+        {
+            if (!Bus.Registered(TestProtocol.Lobby))
+                EnterLobby(Time.time);
+            SendMatchReports(RatLab.API.Panel.Version);
+        }
         StartSession(time, Phase.Match, drill, chefs);
+    }
 
     private static void StartSession(float time, Phase phase, Job[] drill = null, params ChefStyle[] chefs)
     {
@@ -965,6 +979,26 @@ internal static partial class Scenarios
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
+    }
+
+    // Do not replace a missing or wrong report. Verify the actual host opening and the first two draws.
+    private static void StartRejectedRound(float time, string reason = null)
+    {
+        int sent = Bus.Sent.Count, notices = UiProbe.ToastCount;
+        Game.StartRound();
+        GameCanvas.instance.SetScreen<GameScreen>();
+        Tick(time);
+        Draw();
+        string message = UiProbe.Toast?.MessageText.text;
+        var text = new RatLab.API.TextTable(_advanced.GetType(), "settings");
+        Require(Bus.Sent.Count == sent && UiProbe.Hud == null && UiProbe.LocalFrame == null &&
+            UiProbe.ToastCount == notices + 1 && message != null &&
+            (reason == null ? message.StartsWith(text.Format("match.incompatible", ""), StringComparison.Ordinal) :
+                message == text.Format("match.incompatible", reason)),
+            $"an incompatible opening has no role or task traffic and shows one local notice, got {message}");
+        Draw();
+        Require(UiProbe.ToastCount == notices + 1 && Bus.Sent.Count == sent && UiProbe.LocalFrame == null,
+            "drawing the vanilla world again cannot resend a warning or resume the previous session");
     }
 
     private static void CheckCapacity()
@@ -992,7 +1026,7 @@ internal static partial class Scenarios
             tasks.Value = false;
             enabled.Value = true;
             ReportTaskVersions(RatLab.API.Panel.Version);
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             Require(Last(Runner).Features == TaskFeatures.CageCheck && enabled.DefaultValue,
                 "a matched role room starts cage timing independently of task variants");
             cage.transform.position = new Vector3(50, 0, 2);
@@ -1055,7 +1089,7 @@ internal static partial class Scenarios
             Fighter.CurrentInteractable = null;
             enabled.Value = false;
             ReportTaskVersions(RatLab.API.Panel.Version);
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             Require(Last(Runner).Features == TaskFeatures.None, "an explicit opt-out keeps native opening unchanged");
         }
         finally
@@ -1632,15 +1666,32 @@ internal static partial class Scenarios
 
     private static void CheckLateJoin()
     {
+        var manager = new NetworkConnectionManager(Net);
+        NetworkManager.ConnectionApprovalResponse Join(ulong id)
+        {
+            var response = new NetworkManager.ConnectionApprovalResponse { Approved = true };
+            manager.HandleConnectionApproval(id, response);
+            return response;
+        }
+
         Other.pickup.DropRatServerRpc(new(Other), new(Chef));
         Tick(39);
-        Net.ConnectedClients.Add(90, new object());
+        // A connection approved before the roster closed can finish loading after the opening frame.
+        var loading = new object();
+        Net.ConnectedClients.Add(90, loading);
+        Require(Join(Net.LocalClientId).Approved && Join(90).Approved && Net.ConnectedClients[90] == loading,
+            "host and previously approved connections are unaffected by a locked roster");
+        int seats = Net.ConnectedClients.Count;
+        var denied = Join(91);
+        Require(!denied.Approved && !string.IsNullOrEmpty(denied.Reason) && Net.IsApproved &&
+            Net.ConnectedClients.Count == seats && !Net.ConnectedClients.ContainsKey(91),
+            "a late request is denied before spawning and leaves host approval intact");
         Scout.TauntServerRpc();
         Require(Last(2).BoostUntil > Time.time && Last(4).Phase == Phase.Match,
             "a new connection does not stop an existing player's same-frame action");
         Tick(40);
         Require(Last(2).Job == Job.Scout && Last(2).BoostUntil > Time.time && Last(1).Job == Job.Fighter,
-            "a late join does not reroll or cancel ongoing skills");
+            "finishing an earlier connection and rejecting a new one do not reroll or cancel ongoing skills");
         Net.Disconnect(90);
 
         // A fresh guest has neither the host's local settings nor an existing session.
@@ -1654,6 +1705,15 @@ internal static partial class Scenarios
         Time.time = 3;
         AsGuest(Chef, messages =>
         {
+            var guest = NetworkManager.Singleton;
+            guest.DisconnectReason = denied.Reason;
+            GameCanvas.instance.ShowDisconnectedModal();
+            Require(GameCanvas.instance.ModalScreen.Label == new RatLab.API.TextTable(typeof(RatLab.API.Panel), "api")["match.late"],
+                "the guest receives the local instruction to wait for the lobby");
+            guest.DisconnectReason = null;
+            GameCanvas.instance.ShowDisconnectedModal();
+            Require(GameCanvas.instance.ModalScreen.Label == "label_client_disconnected",
+                "an unrelated disconnect keeps its original message");
             messages.Inject(1, echo.Bytes);
             Require(UiProbe.Echoes == 0, "a peer cannot send a listen marker");
             messages.Inject(NetworkManager.ServerClientId, echo.Bytes);
@@ -1696,6 +1756,9 @@ internal static partial class Scenarios
         });
         settings.Value = true;
         EnterLobby(45f);
+        Require(Join(91).Approved && Net.ConnectedClients.ContainsKey(91) && Net.IsApproved,
+            "the host accepts a fresh join from the same player back in the lobby");
+        Net.Disconnect(91);
         Skill(nameof(Tuning.SixDecoyTenths)).Value = 17;
         Skill(nameof(Tuning.SixDecoyBoostSeconds)).Value = 4;
         StartRound(45.1f, OpeningDrill, ChefStyle.Listen);

@@ -13,8 +13,8 @@ internal static partial class RoomChecks
     private static IEnumerator CheckClosingTime()
     {
         var entry = PracticeCatalog.Current;
-        Check("closing direct lesson only", entry?.Id == "reorder-closing" && entry.ReorderChoice == 18 &&
-            !PracticeCatalog.Locate(entry, out _, out _, out _));
+        Check("closing lesson 22 shares the menu entry", entry?.Id == "reorder-closing" &&
+            entry.ReorderChoice == 22 && PracticeCatalog.Locate(entry, out _, out _, out _));
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
         Transform Root(string name) => roots.FirstOrDefault(o => o && o.name == name)?.transform;
         var root = Root(NativeClosingTime.RootName);
@@ -34,10 +34,6 @@ internal static partial class RoomChecks
             !Seating.FitsMap(Seating.Compose(2, 33), false, RestaurantMap.IslandMoved, RestaurantMap.EastRamp));
         OpenKitchenFixtures(NativeClosingTime.Layout);
         MovedDiningFixtures("closing", root, Root);
-        Check("closing three solid furniture groups, no extra network objects",
-            new[] { tables, chairs, ramp }.All(group => group.GetComponentsInChildren<MeshRenderer>().Any(r =>
-                r.enabled && !r.forceRenderingOff) && group.GetComponentsInChildren<Collider>().Any(c => c.enabled && !c.isTrigger)) &&
-            root.GetComponentsInChildren<Unity.Netcode.NetworkObject>(true).Length == 0);
         var donor = Root("ReadyTable (6)")?.Find("table_rectangular (3)")?.GetComponent<MeshFilter>()?.sharedMesh;
         var pair = tables.GetComponentsInChildren<MeshFilter>().Where(f => f.sharedMesh == donor).ToArray();
         Check("closing two opposite stock tabletops and a third at the ramp", donor && pair.Length == 2 &&

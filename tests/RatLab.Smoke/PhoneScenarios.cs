@@ -82,9 +82,9 @@ internal static partial class Scenarios
 
             random.Value = false;
             Require(PhoneMatches(phone, phone.WantedNumber), "editing the preset cannot change a live number");
-            StartRound(Time.time + 1);
-            Require(StockPhone(phone) && Last(Fighter).Features == TaskFeatures.None,
-                "a direct restart without fresh lobby reports restores the original number and disables shared timing");
+            StartRejectedRound(Time.time + 1);
+            Require(StockPhone(phone),
+                "a direct restart without fresh reports ends the session and restores the original number");
 
             random.Value = true;
             TaskScene.PhonePaperReady = false;

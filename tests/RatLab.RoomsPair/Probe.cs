@@ -270,7 +270,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         var report = AdvancedType("CageReport");
         Require(settings.TryGetEntry<bool>("Match", "CageCheck", out var cageCheck) &&
             (bool)cageCheck.DefaultValue && cageCheck.Value && Code("TaskFeatures", "CageCheck") == 16 &&
-            Code("TaskFeatures", "All") == 31 && Marshal.OffsetOf(AdvancedType("TaskFrame"), "Features").ToInt32() == 28 &&
+            settings.TryGetEntry<bool>("Match", "FastPoison", out var poison) && !(bool)poison.DefaultValue && !poison.Value &&
+            Code("TaskFeatures", "FastPoison") == 32 &&
+            Code("TaskFeatures", "All") == 63 && Marshal.OffsetOf(AdvancedType("TaskFrame"), "Features").ToInt32() == 28 &&
             (int)Advanced("Session", "CageReportBytes") == 21 && Marshal.SizeOf(report) == 17 &&
             Marshal.OffsetOf(report, "Actor").ToInt32() == 0 && Marshal.OffsetOf(report, "Door").ToInt32() == 8 &&
             Marshal.OffsetOf(report, "Result").ToInt32() == 16 &&

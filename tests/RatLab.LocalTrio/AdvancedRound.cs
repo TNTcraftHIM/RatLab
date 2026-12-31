@@ -29,9 +29,7 @@ public sealed partial class TrioProbe
         if (Scenario is "Local" or "Cards" or "Props" or "Spirit" or "Angel" or "Care" or "LastDraw")
         {
             var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-            Require("ritual scaling defaults off",
-                settings.TryGetEntry<bool>("Match", "ScaleRitualUses", out var scaling) &&
-                !(bool)scaling.DefaultValue && !scaling.Value);
+            Require("no ritual scaling setting is bound", !settings.TryGetEntry<bool>("Match", "ScaleRitualUses", out _));
             Require("role cage check defaults on and follows the host fixture",
                 settings.TryGetEntry<bool>("Match", "CageCheck", out var check) && (bool)check.DefaultValue &&
                 check.Value == (!Host || Scenario != "Spirit"));

@@ -110,17 +110,32 @@ public sealed partial class TrioProbe
         var route = _rooms.GetType("RatLab.Rooms.ShortcutRoute", true);
         var choose = AccessTools.Method(route, "Choose");
         var layout = AccessTools.Method(route, "ReorderLayout");
+        var decode = AccessTools.Method(route, "Room");
+        var index = AccessTools.Method(route, "ManualIndex");
+        var supports = AccessTools.Method(route, "Supports");
         var selected = AccessTools.Method(route, "Selected");
         int Choose(int room, Func<int, int, int> pick) => (byte)choose.Invoke(null, new object[] { room, false, pick });
         bool Accepts(int expansion, int code) => (bool)selected.Invoke(null, new object[] { expansion, 0, code, 0 });
         bool Manual(int room, int code, int plan) =>
             Choose(room, (_, _) => throw new InvalidOperationException("Unexpected random draw.")) == code &&
-            (int)layout.Invoke(null, new object[] { code }) == plan && Accepts(room + 1, code) &&
+            (int)decode.Invoke(null, new object[] { code }) == room && (int)layout.Invoke(null, new object[] { code }) == plan &&
+            Enumerable.Range(17, 15).All(other => Accepts(room + 1, other) == (other == code)) &&
+            !(bool)selected.Invoke(null, new object[] { room + 1, 1, code, 0 }) &&
             !Accepts(1, code);
+        int[] rooms = { 16, 17, 14, 15, 7, 8, 9, 10, 12, 13, 18, 19, 20, 21, 22 };
+        Require("all 15 manual maps keep their selection order",
+            ((Array)Rooms("ShortcutRoute", "ManualMaps")).Length == rooms.Length &&
+            rooms.Select((number, i) => (int)index.Invoke(null, new object[] { number }) == i).All(ok => ok));
         Require("manual rooms 16 and 17 use codes 25 and 26", Manual(16, 25, 13) && Manual(17, 26, 15));
         Require("manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24",
             Enumerable.Range(7, 4).All(room => Manual(room, room + 10, room - 6)) &&
             Manual(12, 21, 8) && Manual(13, 22, 9) && Manual(14, 23, 11) && Manual(15, 24, 12));
+        Require("manual rooms 18 to 22 use codes 27 to 31 and layouts 17 21 22 23 16",
+            Manual(18, 27, 17) && Manual(19, 28, 21) && Manual(20, 29, 22) &&
+            Manual(21, 30, 23) && Manual(22, 31, 16));
+        Require("all manual layouts support 2 to 16 players",
+            Enumerable.Range(17, 15).All(code => Enumerable.Range(1, 17).All(players =>
+                (bool)supports.Invoke(null, new object[] { code, players }) == (players is >= 2 and <= 16))));
         // Enumerate both draws and independently check every restaurant code against the host's selection.
         var pool = new[] { 25, 26 };
         bool Draw(int index)
@@ -138,7 +153,7 @@ public sealed partial class TrioProbe
         Require("random rooms stay in 1 to 5 and random overhaul only draws 16 and 17",
             Enumerable.Range(1, 5).All(i => Choose(0, (min, max) => min == 1 && max == 6 ? i : -1) == i + 3) &&
             Enumerable.Range(0, pool.Length).All(Draw) &&
-            Enumerable.Range(4, 23).All(code => Accepts(12, code) == pool.Contains(code)));
+            Enumerable.Range(0, 256).All(code => Accepts(12, code) == pool.Contains(code)));
     }
 
     private static IEnumerable<Func<bool>> StartRound()

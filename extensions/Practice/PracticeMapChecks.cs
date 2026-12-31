@@ -17,8 +17,28 @@ internal static partial class RoomChecks
         ("reorder-back", 1), ("reorder-front", 2), ("reorder-both", 3), ("reorder-four", 4),
         ("reorder-pantry", 5), ("reorder-north", 6), ("reorder-south", 7), ("reorder-tables", 8),
         ("reorder-cross", 9), ("reorder-delivery", 10), ("reorder-circuit", 11), ("reorder-dispatch", 12),
-        ("reorder-east-loop", 13), ("reorder-openkitchen", 16), ("reorder-anomaly", 17)
+        ("reorder-east-loop", 13), ("reorder-openkitchen", 16), ("reorder-anomaly", 17),
+        ("reorder-storm", 18), ("reorder-colossal", 19), ("reorder-mirror", 20),
+        ("reorder-flooded", 21), ("reorder-closing", 22)
     };
+    private static readonly string[] HubVariants =
+    {
+        "reorder-storm", "reorder-colossal", "reorder-mirror", "reorder-flooded", "reorder-closing"
+    };
+
+    // 独立核对菜单里的标题。选课编号与联机手选编号相同，布局编号另查实景。
+    private static string HubMapTitle(string id) => id switch
+    {
+        "reorder-openkitchen" => AnnexNames.Words["rooms.open-kitchen-layout"],
+        "reorder-anomaly" => AnnexNames.Words["rooms.gravity-layout"],
+        "reorder-storm" => AnnexNames.Words["rooms.storm-layout"],
+        "reorder-colossal" => AnnexNames.Words["rooms.colossal-layout"],
+        "reorder-mirror" => AnnexNames.Words["rooms.mirror-layout"],
+        "reorder-flooded" => AnnexNames.Words["rooms.flooded-layout"],
+        "reorder-closing" => AnnexNames.Words["rooms.closing-layout"],
+        _ => PracticeCatalog.Copy["title." + id]
+    };
+
     private static readonly GameGoal[] CircuitGoals = { ServiceTask.Ovens, ServiceTask.Toilets, ServiceTask.Heist };
 
     private static IEnumerator HubAwaitLoad(string id, int round)
@@ -48,6 +68,11 @@ internal static partial class RoomChecks
             ReorderLab.East => 12,
             ReorderLab.OpenKitchen => 13,
             ReorderLab.GravityAnomaly => 15,
+            ReorderLab.Storm => 17,
+            ReorderLab.Colossal => 21,
+            ReorderLab.Mirror => 22,
+            ReorderLab.Flooded => 23,
+            ReorderLab.ClosingTime => 16,
             _ => choice
         };
         bool pantry = layout is 5 or 10;
@@ -76,7 +101,7 @@ internal static partial class RoomChecks
             NativeNorth.Active == north && NativeReorder.WithPantry == pantry &&
             NativeReorder.WithNorth == north && NativeReorder.WithSouth == (layout == 7) &&
             NativeReorder.WithDispatch == (layout == NativeDispatch.Layout) && NativeReorder.WithEastLoop == (layout == 12) &&
-            NativeReorder.WithOpenKitchen == (layout == 13) && NativeOpenKitchen.Active == (layout == 13) &&
+            NativeReorder.WithOpenKitchen == (layout is 13 or 16) && NativeOpenKitchen.Active == (layout is 13 or 16) &&
             NativeReorder.WithGravityAnomaly == (layout == 15) && NativeGravityAnomaly.Active == (layout == 15) &&
             NativeReorder.LongTableMoved == (layout is 2 or 3 or 4 or 5) &&
             NativeReorder.WithFourTables == (layout is 8 or 9) && NativeReorder.BackRoomsSwapped == back &&
@@ -96,6 +121,8 @@ internal static partial class RoomChecks
             OpenKitchenFixtures();
         if (layout == 15)
             GravityAnomalyFixtures();
+        if (layout is 0 or 16 or 17 or 21 or 22 or 23)
+            ManualMapFixtures(layout);
         Check($"restaurant {layout} is isolated with five bodies and no old lesson props",
             Room.Ready && Isolation.LocalProfile && game.CurrentLevel.Id == LevelId.Restaurant &&
             game.InTestModeVar.Value == (layout != 10) && ReorderLab.CircuitActive == (layout == 10) &&
@@ -191,6 +218,7 @@ internal static partial class RoomChecks
             ReorderLab.East => (6, null),
             ReorderLab.OpenKitchen => (7, null),
             ReorderLab.GravityAnomaly => (8, null),
+            >= ReorderLab.Storm and <= ReorderLab.ClosingTime => (9, HubVariants),
             5 or 6 or 7 => (-1, new[] { "reorder-pantry", "reorder-north", "reorder-south" }),
             _ => throw new System.ArgumentOutOfRangeException(nameof(choice))
         };
@@ -198,26 +226,26 @@ internal static partial class RoomChecks
         string category = restaurantRow < 0 ? "group.rooms" : "group.restaurant";
         Check($"{id} reopens on its own row in {category}", HubFocused(id) &&
             PracticeCatalog.GroupTitle(group) == copy[category] && PracticeHub.Parent == (options == null ? -1 : row) &&
-            (restaurantRow < 0 || group == 5 && row == restaurantRow && PracticeCatalog.Count(group) == 9));
+            (restaurantRow < 0 || group == 5 && row == restaurantRow && PracticeCatalog.Count(group) == 10));
         if (choice is ReorderLab.East or ReorderLab.OpenKitchen or ReorderLab.GravityAnomaly)
             Check($"{id} opens directly on restaurant page two", option == 0 &&
                 PracticeHub.Page == 1 && PracticeHub.Pages == 2 && HubButton("Previous") && HubButton("Next") &&
-                HubButton("Lesson0") && HubButton("Lesson1") && HubButton("Lesson2") && !HubButton("Lesson3"));
+                HubButton("Lesson0") && HubButton("Lesson1") && HubButton("Lesson2") && HubButton("Lesson3") && !HubButton("Lesson4"));
         if (options == null)
             yield break;
         bool shown = PracticeHub.Pages == 1 && PracticeHub.Count == options.Length && !HubButton("Lesson" + options.Length);
         for (int i = 0; i < options.Length; i++)
-            shown &= HubRow(HubSlot(i), copy["title." + options[i]], copy["goal." + options[i]]);
+            shown &= HubRow(HubSlot(i), HubMapTitle(options[i]), copy["goal." + options[i]]);
         Check($"{id} shows only the matching restaurant choices in order", shown);
         if (option != options.Length - 1)
             yield break;
         int round = Round.Id;
         yield return HubClick("Back");
         Check($"back from {id} keeps the same restaurant and selected row", HubCursor(group, -1, row) &&
-            Round.Id == round && ReorderLab.Choice == choice && HubCaption("Current lesson", copy["title." + id]));
+            Round.Id == round && ReorderLab.Choice == choice && HubCaption("Current lesson", HubMapTitle(id)));
         yield return HubKey(Key.Enter);
         Check($"expanding again does not load {options[0]}", HubCursor(group, row, 0) && Round.Id == round &&
-            ReorderLab.Choice == choice && HubCaption("Current lesson", copy["title." + id]));
+            ReorderLab.Choice == choice && HubCaption("Current lesson", HubMapTitle(id)));
     }
 
     private static IEnumerator PracticeMapChecks()
@@ -284,7 +312,7 @@ internal static partial class RoomChecks
             }
             // 回普通课后检查旧桌位、门洞、通风管和上局的独立场景根。
             if (choice is not (ReorderLab.Circuit or ReorderLab.Dispatch or ReorderLab.East or
-                ReorderLab.OpenKitchen or ReorderLab.GravityAnomaly))
+                (>= ReorderLab.OpenKitchen and <= ReorderLab.ClosingTime)))
                 continue;
             string leaving = PracticeCatalog.Current.Id;
             yield return HubSelect("sprint");

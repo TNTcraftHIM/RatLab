@@ -73,14 +73,16 @@ internal static partial class Scenarios
         }) : null;
         if (enabled != null)
         {
-            Require(!enabled.Value && !MatchOption("Tasks").Value && MatchOption("CageCheck").Value && !MatchOption("GoalPriority").Value &&
+            var tasks = MatchOption("Tasks");
+            Require(enabled.DefaultValue && enabled.Value && tasks.DefaultValue && tasks.Value &&
+                MatchOption("CageCheck").Value && !MatchOption("GoalPriority").Value &&
                 MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value && MatchOption("GoalHeist").Value &&
                 MatchOption("GoalRelight").Value && !MatchOption("PoisonAlarm").Value &&
                 !MatchOption("FastPoison").Value && JobSwitch(Job.Wisp).Value,
-                "both systems and priority start off with all four approved cards selected");
+                "roles and task variants start enabled with four approved goals and priority off");
+            enabled.Value = false;
+            Require(tasks.Value, "disabling roles after binding leaves task variants enabled");
             enabled.Value = true;
-            Require(!MatchOption("Tasks").Value, "changing the role switch after binding cannot change the task switch");
-            MatchOption("Tasks").Value = true;
         }
         int? roleSaves = _advanced?.Config.Saves, roomSaves = _qol?.Config.Saves;
         Draw();
@@ -99,14 +101,13 @@ internal static partial class Scenarios
             BitConverter.ToUInt32(packet.Bytes, 1) == BitConverter.ToUInt32(report.Bytes, 1)),
             "host snapshots reach only clients who reported, including when no Config renderer is installed");
         var snapshot = replies.Last().Bytes;
-        byte[] changed = null, tasksOnly = null;
+        byte[] changed = null, tasksOnly = null, compact = null;
         if (enabled != null)
         {
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
             slots.Value = 5;
             MatchOption("RandomPhone").Value = false;
             MatchOption("CageCheck").Value = false;
-            MatchOption("ScaleRitualUses").Value = true;
             MatchOption("ExpandedGoals").Value = false;
             MatchOption("GoalPriority").Value = true;
             MatchOption("GoalOvens").Value = false;
@@ -126,8 +127,7 @@ internal static partial class Scenarios
             Time.time = 2.875f;
             Draw();
             changed = replies.Last().Bytes;
-            string body = Encoding.UTF8.GetString(changed, 5, changed.Length - 5);
-            string rules = body.Substring(body.IndexOf("\n\n", StringComparison.Ordinal) + 2);
+            string rules = PublishedRules(changed);
             const string taskPath = "F\tratlab.advanced/host.tasks";
             int taskPage = rules.IndexOf(taskPath + "\t任务异化\t1", StringComparison.Ordinal);
             int extra = rules.IndexOf(taskPath + "/host.expanded-goals\t", StringComparison.Ordinal);
@@ -138,12 +138,12 @@ internal static partial class Scenarios
                 rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited) &&
                 Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
                 "the 16 KiB lobby snapshot contains every skill and all fifteen translated effective percentages");
+            compact = CheckCompactNotes(host, manifest, rules);
             Chance(TarotCard.Angel).Value = Chance(TarotCard.Death).Value = TarotOdds.Auto;
             foreach (var p in Presets)
                 p.Entry.Value = p.Initial;
             MatchOption("RandomPhone").Value = true;
             MatchOption("CageCheck").Value = true;
-            MatchOption("ScaleRitualUses").Value = false;
             MatchOption("ExpandedGoals").Value = true;
             MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
@@ -181,7 +181,7 @@ internal static partial class Scenarios
             enabled.Value = false;
             MatchOption("Tasks").Value = false;
             if (menu)
-                CheckGuestWithoutAdvanced(changed);
+                CheckGuestWithoutAdvanced(changed, compact);
         }
         NetworkManager.Singleton = guest;
         Time.time = 6;
@@ -189,15 +189,88 @@ internal static partial class Scenarios
         Require(!host.CustomMessagingManager.Registered(TestProtocol.Lobby) && host.DisconnectSubscribers == 0 &&
             sent.Count == 2, "rejoining the lobby replaces the host binding and requests a fresh snapshot");
         if (menu)
-            ReplayGuestRules(guest, snapshot, changed, tasksOnly, enabled);
+            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, enabled);
         Game.CurrentGameState.Value = GameState.InitializingGame;
         Require(!guest.CustomMessagingManager.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 &&
             Game.CurrentGameState.Subscribers == 0, "leaving the lobby releases the channel before the next draw");
         NetworkManager.Singleton = Net;
+        if (enabled != null)
+            enabled.Value = MatchOption("Tasks").Value = true;
         Time.time = 0;
         Game.CurrentGameState.Value = GameState.InLobby;
         canvas.SetScreen<GameScreen>();
         Draw();
+    }
+
+    private static string PublishedRules(byte[] packet)
+    {
+        string body = Encoding.UTF8.GetString(packet, 5, packet.Length - 5);
+        return body.Substring(body.IndexOf("\n\n", StringComparison.Ordinal) + 2);
+    }
+
+    private static void ReportModules(NetworkManager host, ulong id, string modules)
+    {
+        byte[] packet = new byte[] { 1 }.Concat(BitConverter.GetBytes((uint)id)).Concat(Encoding.UTF8.GetBytes(modules)).ToArray();
+        host.CustomMessagingManager.Inject(id, packet, TestProtocol.Lobby);
+    }
+
+    private static byte[] CheckCompactNotes(NetworkManager host, string manifest, string original)
+    {
+        const string marker = "D\t\t@map.fast-poison\n";
+        string full = "D\t" + new TextTable(_advanced.GetType(), "settings")["map.fast-poison"];
+        var replies = host.CustomMessagingManager.Sent;
+        Require(original.Contains(full) && !original.Contains("D\t\t@"),
+            "a peer who has not reported needs the host's full descriptions");
+        byte[] Compact()
+        {
+            int start = replies.Count;
+            Time.time += .375f;
+            Draw();
+            Time.time += .5f;
+            Draw();
+            var packet = replies.Skip(start).LastOrDefault(m => m.Id == 1).Bytes;
+            Require(packet != null, "matching reports publish a fresh snapshot for an existing guest");
+            string rules = PublishedRules(packet);
+            Require(rules.Contains(marker) && !rules.Contains(full) && rules.Contains("D\t\t@rats.draw,4,0\n") &&
+                Encoding.UTF8.GetByteCount(rules) <= 16 * 1024 &&
+                Presets.All(p => rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n")) &&
+                Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
+                "matched guests receive compact descriptions, complete skill rows and all fifteen effective percentages");
+            return packet;
+        }
+
+        for (ulong id = 2; id <= 4; id++)
+            ReportModules(host, id, manifest);
+        var compact = Compact();
+        foreach (string peer in new[]
+        {
+            string.Join("|", manifest.Split('|').Where(row => !row.StartsWith("ratlab.advanced=", StringComparison.Ordinal))),
+            manifest.Replace("ratlab.advanced=" + Panel.Version, "ratlab.advanced=0.0.55"),
+            manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.55")
+        })
+        {
+            host.ConnectedClients.Add(5, new object());
+            int start = replies.Count;
+            ReportModules(host, 5, peer);
+            // The newcomer arrives after capture. Check its first reply, even if a second draw repairs a stale snapshot.
+            Time.time += .5f;
+            Draw();
+            Draw();
+            var reply = replies.Skip(start).FirstOrDefault(m => m.Id == 5).Bytes;
+            Require(reply != null, "a new peer receives a snapshot after the host refreshes the listing");
+            string first = PublishedRules(reply);
+            Require(first.Contains(full) && !first.Contains(marker) && first.Contains("@skill.gun-recall-cd") &&
+                Encoding.UTF8.GetByteCount(first) <= 16 * 1024,
+                "the first reply to a missing or mismatched module carries usable host text");
+            host.Disconnect(5);
+            Compact();
+        }
+        for (ulong id = 2; id <= 4; id++)
+        {
+            host.Disconnect(id);
+            host.ConnectedClients.Add(id, new object());
+        }
+        return compact;
     }
 
     private static void CheckSettingsBudget(NetworkManager host, bool maps)
@@ -209,8 +282,7 @@ internal static partial class Scenarios
         Time.time += .5f;
         Draw();
         byte[] packet = host.CustomMessagingManager.Sent.Last().Bytes;
-        string body = Encoding.UTF8.GetString(packet, 5, packet.Length - 5);
-        string rules = body.Substring(body.IndexOf("\n\n", StringComparison.Ordinal) + 2);
+        string rules = PublishedRules(packet);
         int first = rules.IndexOf("P\tb.small\t", StringComparison.Ordinal);
         Require(Encoding.UTF8.GetByteCount(rules) <= 16384 && rules.StartsWith("P\t\t\nD\t") &&
             !rules.Contains("a.large") && first >= 0 && first < rules.IndexOf("P\tratlab.advanced\t", StringComparison.Ordinal) &&
@@ -219,7 +291,7 @@ internal static partial class Scenarios
             "an earlier large extension cannot crowd out bundled settings; smaller modules stay in menu order");
     }
 
-    private static void CheckGuestWithoutAdvanced(byte[] snapshot)
+    private static void CheckGuestWithoutAdvanced(byte[] snapshot, byte[] compact)
     {
         const string id = "ratlab.advanced";
         var plugin = Chainloader.PluginInfos[id];
@@ -235,13 +307,21 @@ internal static partial class Scenarios
             string own = Encoding.UTF8.GetString(report, 5, report.Length - 5);
             Require(!own.Contains(id), "the returning guest reports no Advanced plugin");
             // Rebind only this guest's token and manifest. Keep the host's actual tagged settings.
-            string body = Encoding.UTF8.GetString(snapshot, 5, snapshot.Length - 5);
-            int start = body.IndexOf("\n1\t", StringComparison.Ordinal) + 3;
-            int end = body.IndexOf('\n', start);
-            byte[] packet = snapshot.Take(1).Concat(report.Skip(1).Take(sizeof(uint)))
-                .Concat(Encoding.UTF8.GetBytes(body.Substring(0, start) + own + body.Substring(end))).ToArray();
-            messages.Inject(0, packet, TestProtocol.Lobby);
+            void Receive(byte[] packet)
+            {
+                string body = Encoding.UTF8.GetString(packet, 5, packet.Length - 5);
+                int start = body.IndexOf("\n1\t", StringComparison.Ordinal) + 3;
+                int end = body.IndexOf('\n', start);
+                byte[] rebound = packet.Take(1).Concat(report.Skip(1).Take(sizeof(uint)))
+                    .Concat(Encoding.UTF8.GetBytes(body.Substring(0, start) + own + body.Substring(end))).ToArray();
+                messages.Inject(0, rebound, TestProtocol.Lobby);
+            }
+            Receive(compact);
             PressF8();
+            Require(UiProbe.Notes.Contains(new TextTable(typeof(Panel), "api")["lobby.invalid"]) &&
+                !UiProbe.Buttons.Contains("职业与任务"), "a missing dictionary cannot silently erase a compact note");
+            Receive(snapshot);
+            Draw();
             Require(UiProbe.Buttons.Contains("职业与任务") && (_qol == null || UiProbe.Buttons.Contains("Room & Rescue")),
                 "only the missing module falls back to the host's language");
             OpenPage("职业与任务");
@@ -260,11 +340,7 @@ internal static partial class Scenarios
 
     private static void CheckHostReports(NetworkManager host, string manifest)
     {
-        void Report(ulong id, string modules)
-        {
-            byte[] packet = new byte[] { 1 }.Concat(BitConverter.GetBytes((uint)id)).Concat(Encoding.UTF8.GetBytes(modules)).ToArray();
-            host.CustomMessagingManager.Inject(id, packet, TestProtocol.Lobby);
-        }
+        void Report(ulong id, string modules) => ReportModules(host, id, modules);
 
         string older = manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.16");
         Report(2, older);
@@ -426,7 +502,46 @@ internal static partial class Scenarios
             "all synchronized settings and the host-only timer are readable without touching the guest's local preset");
     }
 
-    private static void ReplayGuestRules(NetworkManager guest, byte[] snapshot, byte[] changed, byte[] tasksOnly,
+    private static void CheckGuestNotes(CustomMessagingManager messages, byte[] compact)
+    {
+        var settings = new TextTable(_advanced.GetType(), "settings");
+        int saves = _advanced.Config.Saves;
+        string body = Encoding.UTF8.GetString(compact, 5, compact.Length - 5);
+        const string marker = "D\t\t@map.fast-poison\n";
+        void ReplaceNote(string row)
+        {
+            var bytes = Encoding.UTF8.GetBytes(body.Replace(marker, row));
+            messages.Inject(0, compact.Take(5).Concat(bytes).ToArray(), TestProtocol.Lobby);
+            Draw();
+        }
+        string invalid = new TextTable(typeof(Panel), "api")["lobby.invalid"];
+        foreach (string row in new[] { "D\t\t@missing.key\n", "D\t\t@rats.draw,4,?\n" })
+        {
+            ReplaceNote(row);
+            Require(UiProbe.Notes.Contains(invalid) && !UiProbe.Buttons.Contains("职业与任务"),
+                "an unknown key or malformed compact argument rejects the whole listing");
+        }
+        ReplaceNote("D\tRaw\nD\t\nD\tHost\t@x\n");
+        OpenPage("职业与任务");
+        OpenFeature("职业对抗");
+        Require(UiProbe.Notes.Contains("Raw") && UiProbe.Notes.Contains("Host"),
+            "untagged text and a legacy fallback survive an empty spacer and an unknown optional tag");
+        messages.Inject(0, compact, TestProtocol.Lobby);
+        Draw();
+        Require(UiProbe.Notes.Contains(settings["map.fast-poison"]) && UiProbe.Notes.Contains(settings.Format("rats.draw", 4, 0)) &&
+            UiProbe.Toggles["快速下药"] && !Draw("快速下药"), "the guest recovers the compact Chinese preset on the same page");
+        SokLoc.instance.CurrentLanguage = "English";
+        Draw();
+        Require(UiProbe.Notes.Contains(settings["map.fast-poison"]) && UiProbe.Notes.Contains(settings.Format("rats.draw", 4, 0)) &&
+            UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&
+            _advanced.Config.Saves == saves, "compact notes relocalize without a new packet or guest writes");
+        SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        BackToPage("职业与任务");
+        BackToRules();
+    }
+
+    private static void ReplayGuestRules(NetworkManager guest, byte[] snapshot, byte[] changed, byte[] tasksOnly, byte[] compact,
         ConfigEntry<bool> enabled)
     {
         var messages = guest.CustomMessagingManager;
@@ -455,6 +570,9 @@ internal static partial class Scenarios
         Require(Panel.ReadOnly && UiProbe.Buttons.Contains("模组状态"), "guests can navigate to module status");
         if (enabled != null)
         {
+            CheckGuestNotes(messages, ForGuest(compact));
+            messages.Inject(0, current, TestProtocol.Lobby);
+            Draw();
             Require(UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0 && UiProbe.Buttons.Contains("职业与任务"),
                 "guest home has only module entrances");
             OpenPage("地图与房间");
@@ -504,7 +622,6 @@ internal static partial class Scenarios
                 UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&
                 UiProbe.Notes.Contains(copy["map.fast-poison"]) &&
                 !UiProbe.Toggles["Cage timing check"] && !Draw("Cage timing check") && MatchOption("CageCheck").Value &&
-                UiProbe.Toggles["Scale ritual uses"] && !Draw("Scale ritual uses") && !MatchOption("ScaleRitualUses").Value &&
                 UiProbe.Notes.Contains(copy["map.cage-check"]) &&
                 !Draw("Skilled rat cap+") && !Draw("返回职业与任务") && slots.Value == 3 && !enabled.Value && !tasks.Value,
                 "a live update shows the host's preview and cap in the guest's language without changing local settings");
@@ -515,7 +632,6 @@ internal static partial class Scenarios
                 !UiProbe.Toggles["开笼时机判定"] && !Draw("开笼时机判定") && MatchOption("CageCheck").Value &&
                 UiProbe.Toggles["快速下药"] && !Draw("快速下药") && !MatchOption("FastPoison").Value &&
                 UiProbe.Notes.Contains(copy["map.fast-poison"]) &&
-                UiProbe.Toggles["法阵次数随鼠数调整"] && !Draw("法阵次数随鼠数调整") && !MatchOption("ScaleRitualUses").Value &&
                 UiProbe.Buttons.Contains("返回职业与任务") && !UiProbe.Steps.ContainsKey("Skilled rat cap"),
                 "switching languages on the same snapshot keeps the active page, preview and cap");
             BackToPage("职业与任务");

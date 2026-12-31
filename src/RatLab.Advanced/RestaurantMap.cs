@@ -26,7 +26,7 @@ internal static class RestaurantMap
         get
         {
             foreach (var info in Chainloader.PluginInfos.Values)
-                if (info?.Instance is IRestaurantLayout map && info.Instance)
+                if (info?.Instance is IRestaurantLayout map && info.Instance && info.Instance.isActiveAndEnabled)
                     return map;
             return null;
         }

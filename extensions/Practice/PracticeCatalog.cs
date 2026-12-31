@@ -28,12 +28,16 @@ internal sealed class PracticeEntry
     }
 
     internal PracticeEntry(string id, int choice)
-        : this(id, () => PracticeCatalog.Copy["title." + id], () => NativeReorder.Active && ReorderLab.Choice == choice, null)
+        : this(id, null, () => NativeReorder.Active && ReorderLab.Choice == choice, null)
     {
         ReorderChoice = choice;
+        var (copy, key) = choice >= ReorderLab.OpenKitchen
+            ? (AnnexNames.Words, ShortcutRoute.ManualMaps[ShortcutRoute.ManualIndex(choice)].Title)
+            : (PracticeCatalog.Copy, "title." + id);
+        _title = () => copy[key];
     }
 
-    // 整张餐厅和戒指课要换场，普通课程仍在本场切换。
+    // 整厅课和需要还原实物的任务要换场，普通课程仍在本场切换。
     internal bool Enter()
     {
         if (!Room.Ready)
@@ -46,10 +50,9 @@ internal static class PracticeCatalog
 {
     internal static readonly TextTable Copy = new(typeof(PracticeCatalog), "catalog");
     private static readonly PracticeEntry CustomMap = Drawing("practice", "Practice");
-    // 仅供直达后的课名和重开使用，不进入选课列表。
-    private static readonly PracticeEntry ClosingMap = new("reorder-closing", ReorderLab.ClosingTime);
     private static readonly Random ExileDraw = new();
     internal static readonly PracticeEntry Ring = Basic("ring", Course.Ring);
+    internal static readonly PracticeEntry Vault = Basic("vault-snack", Course.VaultSnack);
 
     // 只有一项的行直接进入，有多个选项时再选一次。标题随游戏语言读取，重练仍由具体课程决定。
     private readonly struct Row
@@ -119,6 +122,8 @@ internal static class PracticeCatalog
         }),
         ("group.tasks", new Row[]
         {
+            new(Basic("drunk-run", Course.DrunkRun)),
+            new(Vault),
             new(Basic("layout", Course.Layout)),
             new(Basic("computer", Course.Computer)),
             new(Basic("twinovens", Course.TwinOvens)),
@@ -142,7 +147,13 @@ internal static class PracticeCatalog
                 new PracticeEntry("reorder-delivery", ReorderLab.Delivery)),
             new(new PracticeEntry("reorder-east-loop", ReorderLab.East)),
             new(new PracticeEntry("reorder-openkitchen", ReorderLab.OpenKitchen)),
-            new(new PracticeEntry("reorder-anomaly", ReorderLab.GravityAnomaly))
+            new(new PracticeEntry("reorder-anomaly", ReorderLab.GravityAnomaly)),
+            new("variants",
+                new PracticeEntry("reorder-storm", ReorderLab.Storm),
+                new PracticeEntry("reorder-colossal", ReorderLab.Colossal),
+                new PracticeEntry("reorder-mirror", ReorderLab.Mirror),
+                new PracticeEntry("reorder-flooded", ReorderLab.Flooded),
+                new PracticeEntry("reorder-closing", ReorderLab.ClosingTime))
         }),
         ("group.rooms", new Row[]
         {
@@ -219,8 +230,6 @@ internal static class PracticeCatalog
     {
         get
         {
-            if (ClosingMap.Matches())
-                return ClosingMap;
             foreach (var group in Groups)
                 foreach (var row in group.Rows)
                     foreach (var item in row.Options)

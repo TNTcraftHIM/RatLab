@@ -5,6 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
@@ -48,12 +49,6 @@ internal static class NativeStormCycle
         ("LightSwitch (1)", new Vector3(-6.197f, 1.683f, -4.976f)),
         ("LightSwitch (2)", new Vector3(-2.109f, 1.634f, -13.20f)),
         ("LightSwitch (4)", new Vector3(7.795f, 1.527f, -11.201f))
-    };
-
-    private static readonly (string Name, Vector3 Position)[] DormantChandelierSpecs =
-    {
-        ("Lamp (3)", new Vector3(9.253f, 4.628f, -3.010f)),
-        ("Lamp (20)", new Vector3(5.504f, 3.277f, -0.846f))
     };
 
     // 52 盏确定性浮空烛海坐标（32 餐厅 + 10 西南吧厨区 + 10 西北备餐/北厅区），均避开墙体、吊灯与橱柜。
@@ -135,16 +130,13 @@ internal static class NativeStormCycle
         internal readonly bool InitialOn;
         internal readonly Material InitialMaterial;
         internal readonly bool InitialSoundPlaying;
-        internal readonly (GameObject Obj, bool ActiveSelf)[] ActiveStates;
 
-        internal AmbientLampEntry(Lamp lamp, bool initialOn, Material initialMaterial,
-            bool initialSoundPlaying, (GameObject Obj, bool ActiveSelf)[] activeStates)
+        internal AmbientLampEntry(Lamp lamp, bool initialOn, Material initialMaterial, bool initialSoundPlaying)
         {
             Lamp = lamp;
             InitialOn = initialOn;
             InitialMaterial = initialMaterial;
             InitialSoundPlaying = initialSoundPlaying;
-            ActiveStates = activeStates;
         }
     }
 
@@ -238,7 +230,6 @@ internal static class NativeStormCycle
     private static float _safePulseRemaining;
 
     internal static bool Active => _root && _root.activeSelf;
-    internal static StormPhase Phase => _phase;
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -255,15 +246,17 @@ internal static class NativeStormCycle
 
         try
         {
-            CaptureSwitches(scene);
-            CaptureAmbientLamps(scene);
+            var roots = scene.GetRootGameObjects();
+            var switches = Object.FindObjectsByType<LightSwitchInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            CaptureSwitches(scene, switches);
+            CaptureAmbientLamps(scene, switches);
             _root = new GameObject(RootName);
             _driver = _root.AddComponent<StormDriver>();
 
-            BuildBloodMoonVolume(scene, _root.transform);
+            BuildBloodMoonVolume(_root.transform);
             ApplySceneLightTints(scene);
-            BuildFloatingCandles(scene, _root.transform);
-            BuildBloodMoonLights(scene, _root.transform);
+            BuildFloatingCandles(scene, roots, _root.transform);
+            BuildBloodMoonLights(roots, _root.transform);
 
             UpdateCycle(initial: true);
             Debug.Log($"[RatLab.Rooms] Blood Moon ready. Phase={_phase}, candles={FloatingCandles.Count}, lights={BloodMoonLights.Count}.");
@@ -335,16 +328,15 @@ internal static class NativeStormCycle
         Switches.Clear();
     }
 
-    private static void CaptureSwitches(Scene scene)
+    private static void CaptureSwitches(Scene scene, LightSwitchInteractable[] switches)
     {
         Switches.Clear();
-        var active = Object.FindObjectsByType<LightSwitchInteractable>(FindObjectsSortMode.None);
         float maxSqr = SwitchTolerance * SwitchTolerance;
 
         foreach (var (name, target) in SwitchSpecs)
         {
             LightSwitchInteractable match = null;
-            foreach (var candidate in active)
+            foreach (var candidate in switches)
             {
                 if (!candidate || candidate.gameObject.scene != scene || !candidate.gameObject.activeInHierarchy ||
                     !candidate.enabled || candidate.name != name)
@@ -361,12 +353,11 @@ internal static class NativeStormCycle
         }
     }
 
-    private static void CaptureAmbientLamps(Scene scene)
+    private static void CaptureAmbientLamps(Scene scene, LightSwitchInteractable[] switches)
     {
         AmbientLamps.Clear();
         var excludedLamps = new HashSet<Lamp>();
         var excludedLights = new HashSet<Light>();
-        var capturedLamps = new HashSet<Lamp>();
 
         void ExcludeTree(GameObject obj, HashSet<Lamp> lampsOut, HashSet<Light> lightsOut)
         {
@@ -406,37 +397,10 @@ internal static class NativeStormCycle
             }
         }
 
-        void AddAmbientLamp(Lamp lamp)
-        {
-            if (!lamp || !capturedLamps.Add(lamp))
-                return;
-            var activeStates = new List<(GameObject Obj, bool ActiveSelf)>();
-            var seen = new HashSet<GameObject>();
-            void RecordChain(Transform node)
-            {
-                for (var t = node; t; t = t.parent)
-                {
-                    if (seen.Add(t.gameObject))
-                        activeStates.Add((t.gameObject, t.gameObject.activeSelf));
-                    if (t == lamp.transform)
-                        break;
-                }
-            }
-            RecordChain(lamp.transform);
-            RecordChain(lamp.MyLight.transform);
-            if (lamp.BulbRenderer)
-                RecordChain(lamp.BulbRenderer.transform);
-            var initialMaterial = lamp.BulbRenderer ? lamp.BulbRenderer.sharedMaterial : null;
-            bool initialSound = lamp.gameObject.activeInHierarchy && lamp.SoundEmitter && lamp.SoundEmitter.IsPlaying();
-            AmbientLamps.Add(new AmbientLampEntry(lamp, lamp.MyLight.enabled,
-                initialMaterial, initialSound, activeStates.ToArray()));
-        }
-
         foreach (var entry in Switches)
             ExcludeSwitch(entry.Switch, excludedLamps, excludedLights);
 
-        var allSwitches = Object.FindObjectsByType<LightSwitchInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        foreach (var control in allSwitches)
+        foreach (var control in switches)
         {
             if (!control || control.gameObject.scene != scene || control.name != "LightSwitch (3)")
                 continue;
@@ -452,51 +416,17 @@ internal static class NativeStormCycle
                 ExcludeTree(obj, excludedLamps, excludedLights);
         }
 
-        var allLamps = Object.FindObjectsByType<Lamp>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        foreach (var lamp in allLamps)
+        // 原本停用的吊灯还挂有碰撞体，只切换场景中已激活的灯具。
+        foreach (var lamp in Object.FindObjectsByType<Lamp>(FindObjectsSortMode.None))
         {
-            if (!lamp || lamp.gameObject.scene != scene || !lamp.gameObject.activeInHierarchy ||
-                !lamp.MyLight || !lamp.MyLight.gameObject.activeInHierarchy)
+            if (!lamp || lamp.gameObject.scene != scene || !lamp.MyLight || !lamp.MyLight.gameObject.activeInHierarchy)
                 continue;
             if (excludedLamps.Contains(lamp) || excludedLights.Contains(lamp.MyLight) ||
                 IsExcludedAmbientLamp(lamp))
                 continue;
-            AddAmbientLamp(lamp);
-        }
-
-        foreach (var (name, position) in DormantChandelierSpecs)
-        {
-            Lamp match = null;
-            float bestSqr = float.MaxValue;
-            bool ambiguous = false;
-            foreach (var lamp in allLamps)
-            {
-                if (!lamp || lamp.gameObject.scene != scene || lamp.name != name || !lamp.MyLight)
-                    continue;
-                if (lamp.transform.parent && !lamp.transform.parent.gameObject.activeInHierarchy)
-                    continue;
-                if (excludedLamps.Contains(lamp) || excludedLights.Contains(lamp.MyLight) ||
-                    IsExcludedAmbientLamp(lamp))
-                    continue;
-                float sqr = (lamp.transform.position - position).sqrMagnitude;
-                if (!match)
-                {
-                    match = lamp;
-                    bestSqr = sqr;
-                }
-                else
-                {
-                    ambiguous = true;
-                    if (sqr < bestSqr)
-                    {
-                        match = lamp;
-                        bestSqr = sqr;
-                    }
-                }
-            }
-            if (!match || (ambiguous && bestSqr > SwitchTolerance * SwitchTolerance))
-                continue;
-            AddAmbientLamp(match);
+            var material = lamp.BulbRenderer ? lamp.BulbRenderer.sharedMaterial : null;
+            bool playing = lamp.SoundEmitter && lamp.SoundEmitter.IsPlaying();
+            AmbientLamps.Add(new AmbientLampEntry(lamp, lamp.MyLight.enabled, material, playing));
         }
 
         AmbientLamps.Sort((a, b) => string.CompareOrdinal(a.Lamp.name, b.Lamp.name));
@@ -547,15 +477,6 @@ internal static class NativeStormCycle
             var lamp = entry.Lamp;
             if (!lamp)
                 continue;
-            if (on)
-            {
-                for (int i = entry.ActiveStates.Length - 1; i >= 0; i--)
-                {
-                    var obj = entry.ActiveStates[i].Obj;
-                    if (obj && !obj.activeSelf)
-                        obj.SetActive(true);
-                }
-            }
             if (lamp.MyLight)
                 lamp.MyLight.enabled = on;
             if (lamp.BulbRenderer)
@@ -592,12 +513,6 @@ internal static class NativeStormCycle
                 lamp.MyLight.enabled = entry.InitialOn;
             if (lamp.BulbRenderer && lamp.BulbRenderer.sharedMaterial != entry.InitialMaterial)
                 lamp.BulbRenderer.sharedMaterial = entry.InitialMaterial;
-            for (int i = 0; i < entry.ActiveStates.Length; i++)
-            {
-                var (obj, activeSelf) = entry.ActiveStates[i];
-                if (obj && obj.activeSelf != activeSelf)
-                    obj.SetActive(activeSelf);
-            }
             if (entry.InitialSoundPlaying && lamp.SoundEmitter && lamp.gameObject.activeInHierarchy && !lamp.SoundEmitter.IsPlaying())
                 lamp.SoundEmitter.Play();
         }
@@ -654,24 +569,9 @@ internal static class NativeStormCycle
         WarningLamps.Clear();
     }
 
-    private static void BuildBloodMoonVolume(Scene scene, Transform parent)
+    private static void BuildBloodMoonVolume(Transform parent)
     {
         CleanupBloodMoonVolume();
-        bool hasStockVolume = false;
-        foreach (var go in scene.GetRootGameObjects())
-        {
-            if (!go || go.name != "HDRPSettings")
-                continue;
-            var skyFog = go.transform.Find("Sky and Fog Global Volume");
-            if (skyFog && skyFog.GetComponent<Volume>())
-            {
-                hasStockVolume = true;
-                break;
-            }
-        }
-        if (!hasStockVolume)
-            Debug.LogWarning("[RatLab.Rooms] StormCycle: HDRPSettings/Sky and Fog Global Volume not found; spawning standalone blood moon Volume.");
-
         var volumeGo = new GameObject(VolumeObjectName);
         volumeGo.hideFlags = HideFlags.DontSave;
         volumeGo.transform.SetParent(parent, false);
@@ -807,10 +707,10 @@ internal static class NativeStormCycle
         _thunderSnapshot = default;
     }
 
-    private static void BuildFloatingCandles(Scene scene, Transform parent)
+    private static void BuildFloatingCandles(Scene scene, GameObject[] roots, Transform parent)
     {
         FloatingCandles.Clear();
-        var donor = FindCandleDonor(scene);
+        var donor = FindCandleDonor(scene, roots);
         if (!donor)
             throw new InvalidOperationException("Missing static-safe Candle donor for storm cycle floating candle sea.");
 
@@ -863,9 +763,9 @@ internal static class NativeStormCycle
         }
     }
 
-    private static Transform FindCandleDonor(Scene scene)
+    private static Transform FindCandleDonor(Scene scene, GameObject[] roots)
     {
-        foreach (var go in scene.GetRootGameObjects())
+        foreach (var go in roots)
         {
             if (!go || go.name != "ReadyTable_2p (2)")
                 continue;
@@ -909,8 +809,7 @@ internal static class NativeStormCycle
             {
                 if (!mf || !mf.sharedMesh || mf.GetComponent<Light>() || mf.GetComponent<CandleFlicker>())
                     continue;
-                if (mf.TryGetComponent<MeshRenderer>(out var mr) && mr.enabled && !mr.isPartOfStaticBatch &&
-                    mr.sharedMaterials != null && mr.sharedMaterials.Length > 0 && mr.sharedMaterials[0])
+                if (mf.TryGetComponent<MeshRenderer>(out var mr) && mr.enabled && !mr.isPartOfStaticBatch && mr.sharedMaterial)
                     return true;
             }
         }
@@ -963,38 +862,11 @@ internal static class NativeStormCycle
         return copy;
     }
 
-    private static Bounds MeasureMeshBounds(Transform root)
-    {
-        bool initialized = false;
-        var result = default(Bounds);
-        foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
-        {
-            if (!mf || !mf.sharedMesh)
-                continue;
-            var b = mf.sharedMesh.bounds;
-            var t = mf.transform;
-            for (int ix = -1; ix <= 1; ix += 2)
-                for (int iy = -1; iy <= 1; iy += 2)
-                    for (int iz = -1; iz <= 1; iz += 2)
-                    {
-                        var corner = t.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3(ix, iy, iz)));
-                        if (!initialized)
-                        {
-                            result = new Bounds(corner, Vector3.zero);
-                            initialized = true;
-                        }
-                        else
-                            result.Encapsulate(corner);
-                    }
-        }
-        return result;
-    }
-
-    private static void BuildBloodMoonLights(Scene scene, Transform parent)
+    private static void BuildBloodMoonLights(GameObject[] roots, Transform parent)
     {
         BloodMoonLights.Clear();
         Transform donor = null;
-        foreach (var go in scene.GetRootGameObjects())
+        foreach (var go in roots)
         {
             if (go && go.name == "OfficePoint")
             {
@@ -1053,13 +925,13 @@ internal static class NativeStormCycle
         }
     }
 
-    private static void UpdateBloodMoonLights(double time)
+    private static void UpdateBloodMoonLights(double time, bool phaseChanged)
     {
         bool dark = _phase == StormPhase.Dark;
         for (int i = 0; i < BloodMoonLights.Count; i++)
         {
             var entry = BloodMoonLights[i];
-            if (!entry.Light)
+            if ((!entry.Flickers && !phaseChanged) || !entry.Light)
                 continue;
             float target = dark ? entry.DarkIntensity : entry.LitIntensity;
             if (entry.Flickers)
@@ -1093,7 +965,8 @@ internal static class NativeStormCycle
         double elapsed = _animTime % CycleDuration;
         var next = elapsed < LitDuration ? StormPhase.Lit :
             elapsed < LitDuration + WarningDuration ? StormPhase.Warning : StormPhase.Dark;
-        if (initial || next != _phase)
+        bool phaseChanged = initial || next != _phase;
+        if (phaseChanged)
         {
             RestoreWarningLamps();
             // 预警期间不覆盖玩家手动开关灯。初次加载只对齐当前光照，不触发雷声。
@@ -1111,7 +984,7 @@ internal static class NativeStormCycle
             ApplyBloodMoonGrade(_phase);
         }
         UpdateFloatingCandles();
-        UpdateBloodMoonLights(_animTime);
+        UpdateBloodMoonLights(_animTime, phaseChanged);
         if (_phase == StormPhase.Warning)
             ApplyWarningWave((float)(elapsed - LitDuration));
     }

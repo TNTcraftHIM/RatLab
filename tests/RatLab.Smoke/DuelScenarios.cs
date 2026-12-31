@@ -69,7 +69,13 @@ internal static partial class Scenarios
         GunInteractable.InScene = new[] { gun };
         if (taken)
             gun.Pickup.PickupServerRpc(new(Scout), Scout.OwnerClientId);
-        StartRound((float)Math.Ceiling(Time.time + 1));
+        float start = (float)Math.Ceiling(Time.time + 1);
+        if (version != RatLab.API.Panel.Version)
+        {
+            StartRejectedRound(start);
+            return gun;
+        }
+        StartSession(start, Phase.Match);
         AimAt(RatHome + Vector3.up * .12f);
         GunRange.Objects = new[] { GunTarget(Runner) };
         return gun;
@@ -114,8 +120,8 @@ internal static partial class Scenarios
         foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38" })
         {
             var skipped = StartDuelRound(3, version: version);
-            Require(Last(Chef).Style == ChefStyle.None && !Chef.HeldObject && skipped.Pickup.Pickups == 0,
-                "a missing or outdated manifest removes the only enabled style and leaves the restaurant gun alone");
+            Require(!Chef.HeldObject && skipped.Pickup.Pickups == 0,
+                "a rejected role round leaves the restaurant gun alone");
         }
         var gun = StartDuelRound(3, bot: true);
         Require(Last(Chef).Style == ChefStyle.None && gun.Pickup.Pickups == 0, "a bot cannot draw Gunslinger");

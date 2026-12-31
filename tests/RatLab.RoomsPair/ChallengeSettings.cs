@@ -23,7 +23,7 @@ public sealed partial class TrioProbe
     // 配货间依次核对全关、只开任务、只开职业、全开，最后回原图全关。
     private static bool PresetRoles => DispatchCase ? _round is 3 or 4 : AdvancedConflict || MissingChallenge || NativeBellCase ||
         (Mix ? _round == 1 : Combo && _round < ComboRounds);
-    private static bool PresetTasks => OpenKitchenCase || GravityAnomalyCase || EastLoopCase ? _round == 2 : DispatchCase ? _round is 2 or 4 :
+    private static bool PresetTasks => NewMapCase || OpenKitchenCase || GravityAnomalyCase || EastLoopCase ? _round == 2 : DispatchCase ? _round is 2 or 4 :
         ReorderTasks ? _round < ComboRounds : !NativeBellCase && (AdvancedConflict || MissingChallenge ||
         (Mix ? _round is 2 or 3 or 4 : Combo && _round < ComboRounds));
 

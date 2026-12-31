@@ -79,12 +79,20 @@ public class PauseScreen { }
 public class LobbySettingsScreen { }
 public class CustomizationScreen { }
 public class TransitionScreen { public bool InTransition; }
+public class ModalScreen
+{
+    public string Label { get; private set; }
+    public void SetLabel(string text) => Label = text;
+}
 public class GameCanvas : Component
 {
     public static GameCanvas instance = new();
     public bool ShowLoadingScreen;
     public object CurrentScreen = new StartScreen();
     public TransitionScreen TransitionScreen = new();
+    public readonly ModalScreen ModalScreen = new();
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void ShowDisconnectedModal() => ModalScreen.SetLabel("label_client_disconnected");
     public void SetScreen<T>() where T : new() => CurrentScreen = new T();
     public T GetScreen<T>() where T : new() => CurrentScreen is T screen ? screen : new T();
 }

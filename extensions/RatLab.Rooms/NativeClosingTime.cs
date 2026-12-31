@@ -119,7 +119,8 @@ internal static class NativeClosingTime
                 Place(stock, carton, top.center.x, top.max.y, top.center.z, .46f, sideways);
             }
 
-            var lamp = Root("Lamp (6)");
+            // 储藏室 Lamp (6) 的灯罩与顶盖渲染器默认关闭。借前厅完整灯具，只复制可见部件。
+            var lamp = Root("Lamp (7)");
             var source = Root("OfficePoint").GetComponent<Light>();
             WorkLight(lamp, source, 6.26f, 5.31f);
             WorkLight(lamp, source, 9.50f, 1.35f);
@@ -144,9 +145,10 @@ internal static class NativeClosingTime
         holder.SetParent(_root.transform, false);
         holder.SetPositionAndRotation(new Vector3(x, lamp.position.y, z), lamp.rotation);
         holder.localScale = lamp.lossyScale;
-        CloneStaticTree(lamp.Find("lampje"), holder);
-        CloneStaticTree(lamp.Find("Sphere"), holder);
-        var light = Object.Instantiate(source, holder.position + Vector3.down * .25f, Quaternion.identity, holder);
+        CloneVisualOnly(lamp.Find("lampje"), holder);
+        CloneVisualOnly(lamp.Find("Sphere"), holder);
+        // 灯具轴心不同，保留原搬运道补光的世界高度。
+        var light = Object.Instantiate(source, new Vector3(x, 3.526f, z), Quaternion.identity, holder);
         light.useColorTemperature = false;
         light.color = new Color(1f, .79f, .57f);
         light.intensity = source.intensity * 2.6f;
