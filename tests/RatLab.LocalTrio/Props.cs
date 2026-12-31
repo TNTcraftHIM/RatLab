@@ -93,19 +93,13 @@ public sealed partial class TrioProbe
                 break;
             case "Numbers":
                 ReadRoleSettings(sender, packet,
+                    ("Puppeteer", "cost", "PuppetCost", 5),
+                    ("Puppeteer", "drain", "PuppetDrainTenths", 10),
+                    ("Puppeteer", "cooldown", "PuppetCd", 20),
                     ("Trickster", "cooldown", "TricksterCd", 30),
                     ("Trickster", "boost", "SixDecoyBoostSeconds", 3),
                     ("Trickster", "decoy", "SixDecoyTenths", 30),
                     ("Listen", "warning", "WarningTenths", 5));
-                if (!RoleBook.Ported("Puppeteer"))
-                {
-                    if (RoleBook.HasTuning("PuppetCost"))
-                        _badPacket |= packet.Get<byte>("PuppetCost") != 5;
-                    if (RoleBook.HasTuning("PuppetDrainTenths"))
-                        _badPacket |= packet.Get<byte>("PuppetDrainTenths") != 10;
-                    if (RoleBook.HasTuning("PuppetCd"))
-                        _badPacket |= packet.Get<byte>("PuppetCd") != 20;
-                }
                 break;
             case "Press" when packet.Role == "Puppeteer":
                 _requests++;
@@ -139,9 +133,9 @@ public sealed partial class TrioProbe
                     _bowlPackets != 1 || Point("X", "Y", "Z").sqrMagnitude is not (>= 0 and < float.PositiveInfinity);
                 _castPacket = packet;
                 break;
-            case "Action":
+            case "Choice":
                 _badPacket |= !Host || _seatRound != 2 || sender != Game.ChefClientIdVar.Value ||
-                    packet.Epoch != Epoch || packet.Action != 4;
+                    packet.Epoch != Epoch || packet.Choice != 4;
                 break;
             case "Sight":
                 if (_retired is { } old && Game.CurrentGameState.Value == GameState.InLobby && Epoch == 0)

@@ -146,13 +146,16 @@ public sealed partial class TrioProbe
                 else
                     _badPacket |= !Host || _cardsRound != 2 || !SightPacket.Matches(packet, sender, Epoch, Game);
                 break;
-            case "Action":
+            case "Choice":
                 _badPacket |= !Host || _cardsRound != 2 || sender != Game.ChefClientIdVar.Value || packet.Epoch != Epoch ||
-                    (RoleBook.Ported("Gambler") ? packet.Action != 4 : packet.Action is not (0 or 4));
-                if (!RoleBook.Ported("Gambler") && packet.Action == 0)
-                    _requests++;
+                    packet.Choice != 4;
                 break;
-            case "Press" when RoleBook.Ported("Gambler") && packet.Role == "Gambler":
+            case "Away":
+                _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch != Epoch ||
+                    (packet.AwayBody != _chef?.NetworkObjectId && packet.AwayBody != _actor?.NetworkObjectId &&
+                     packet.AwayBody != _shell?.NetworkObjectId);
+                break;
+            case "Press" when packet.Role == "Gambler":
                 _requests++;
                 _badPacket |= !Host || _cardsRound != 2 || sender != Game.ChefClientIdVar.Value || packet.Epoch != Epoch ||
                     !RolePressed(packet, "Gambler");

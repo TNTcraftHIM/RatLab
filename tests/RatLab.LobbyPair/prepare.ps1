@@ -74,20 +74,26 @@ foreach ($role in 'host','one') {
     $cfg = "$dest/$role/BepInEx/config"
     Set-Content -LiteralPath "$cfg/ratlab.advanced.cfg" -Encoding ascii -Value @(
         '[Match]',"Enabled = $isHost","Tasks = $isHost","RandomPhone = $isHost","CageCheck = $isHost",
-        "Traps = $(!$isHost)",
+        "Traps = $(!$isHost)","PoisonTraps = $isHost","PoisonSeconds = $(if ($isHost) { 45 } else { 30 })",
         "CageHunger = $isHost","MoveEmptyCage = $isHost",
         "PoisonAlarm = $(!$isHost)","FastPoison = $(!$isHost)",
         "GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost","GoalRelight = $isHost",
         # Old presets must survive a save without registering any of these controls.
         'GoalDoors = true','GoalCandles = true','GoalPour = true','GoalSinks = true',
         'Puzzles = true','ShuffleCables = true','BottleWeight = true','SafeSum = true',
-        '[Chef]',"Cloak = $(!$isHost)","Gunslinger = $(!$isHost)","Exile = $(!$isHost)","Gambler = $isHost",
-        '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses","DuelStunTenths = $stun","GunRecallCd = $recall",
-        "ScoutRest = $scanRest","SpiritRest = $spiritRest",
-        "TarotCooldown = $(if ($isHost) { 30 } else { 45 })","GambleRange = $(if ($isHost) { 6 } else { 9 })",
-        "GambleSeconds = $(if ($isHost) { 6 } else { 7 })","GambleCooldown = $(if ($isHost) { 30 } else { 75 })",
         '[Tarot]',"Sun = $(if ($isHost) { -1 } else { 100 })",
-        '[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)","Tarot = $isHost")
+        '[cloak]',"Enabled = $(!$isHost)",
+        '[exile]',"Enabled = $(!$isHost)",
+        '[fighter]',"escape = $presses",
+        '[gambler]',"Enabled = $isHost","range = $(if ($isHost) { 6 } else { 9 })",
+        "time = $(if ($isHost) { 6 } else { 7 })","cooldown = $(if ($isHost) { 30 } else { 75 })",
+        '[gunslinger]',"Enabled = $(!$isHost)","stun = $stun","recall-cooldown = $recall",
+        '[magician]',"Enabled = $(!$isHost)",
+        '[medium]',"rest = $spiritRest",
+        '[scarecrow]',"duration = $seconds",
+        '[scout]',"rest = $scanRest",
+        '[tarot]',"Enabled = $isHost","cooldown = $(if ($isHost) { 30 } else { 45 })",
+        '[wisp]',"Enabled = $(!$isHost)")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")
 }
 if ($Maps -or $MapsOnly) {

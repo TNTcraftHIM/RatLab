@@ -47,6 +47,9 @@ internal sealed class Packet
     // Send 消息的操作编号和附加数据长度。
     internal readonly byte Code;
     internal readonly int DataBytes;
+    // Away 消息的身体编号和暂离标志。
+    internal readonly ulong AwayBody;
+    internal readonly bool AwayFlag;
     // 开局数值里登记职业的那一段：小写职业名和它的数值。
     internal readonly List<KeyValuePair<string, int[]>> Roles = new();
 
@@ -71,6 +74,38 @@ internal sealed class Packet
             Role = RoleName(RoleKey);
             Code = _data[Head + sizeof(ulong)];
             DataBytes = Bytes - sendHead;
+            Valid = RoleKey != 0 && Role != null && DataBytes <= 256;
+            return;
+        }
+        if (Kind == "Away")
+        {
+            const int awaySize = Head + sizeof(ulong) + sizeof(byte);
+            if (Bytes != awaySize || _data[Head + sizeof(ulong)] > 1)
+                return;
+            AwayBody = BitConverter.ToUInt64(_data, Head);
+            AwayFlag = _data[Head + sizeof(ulong)] != 0;
+            Valid = true;
+            return;
+        }
+        if (Kind is "Say" or "Refuse")
+        {
+            const int textHead = Head + sizeof(ulong);
+            if (Bytes <= textHead)
+                return;
+            RoleKey = BitConverter.ToUInt64(_data, Head);
+            Role = RoleName(RoleKey);
+            Valid = RoleKey != 0 && Role != null;
+            return;
+        }
+        if (Kind == "Signal")
+        {
+            const int signalHead = Head + 2 * sizeof(ulong) + sizeof(byte);
+            if (Bytes < signalHead)
+                return;
+            RoleKey = BitConverter.ToUInt64(_data, Head);
+            Role = RoleName(RoleKey);
+            Code = _data[Head + 2 * sizeof(ulong)];
+            DataBytes = Bytes - signalHead;
             Valid = RoleKey != 0 && Role != null && DataBytes <= 256;
             return;
         }

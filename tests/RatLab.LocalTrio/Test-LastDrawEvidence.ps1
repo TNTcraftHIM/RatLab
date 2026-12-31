@@ -104,7 +104,7 @@ Test-SeatRejection host 'stage=wrong sender=\d+' 'stage=wrong sender=0' 'wrong r
 Test-SeatRejection $roles '(lastReject r=1 stage=wrong .*?)eligible=True' '${1}eligible=False' 'foreign refusal'
 Test-SeatRejection $first 'stage=draw ghost=\d+ key=F' 'stage=draw ghost=0 key=E' 'reader F'
 Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)bytes=\d+' '${1}bytes=0' 'draw request'
-Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)bytes=\d+' "`${1}bytes=$($RatLabWire.Action)" 'draw request'
+Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)bytes=\d+' "`${1}bytes=$($RatLabWire.Choice)" 'draw request'
 Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)role=\w+' ('${1}role=' + (Get-RatLabRoleKey 'Medium')) 'draw request'
 Test-SeatRejection host 'chance=5 ticket=5' 'chance=5 ticket=4' 'host outcome'
 Test-SeatRejection host 'chance=5 ticket=4' 'chance=2 ticket=4' 'host outcome'

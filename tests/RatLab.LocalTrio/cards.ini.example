@@ -11,16 +11,11 @@ GoalLock = false
 CageHunger = false
 RandomPhone = false
 
-[Rats]
-Medium = false
-Puppeteer = false
-
 [Chef]
-Gunslinger = false
 Breath = false
 QuickCarry = false
 
-# Roles on the Role API read these. Medium, Puppeteer and Gunslinger also stay in [Rats]/[Chef] until moved.
+# All 20 built-in roles use Role API sections below.
 [scout]
 Enabled = false
 

@@ -15,6 +15,8 @@ ratlab.advanced	Match	GoalRelight
 ratlab.advanced	Match	GoalToilets
 ratlab.advanced	Match	MoveEmptyCage
 ratlab.advanced	Match	PoisonAlarm
+ratlab.advanced	Match	PoisonSeconds
+ratlab.advanced	Match	PoisonTraps
 ratlab.advanced	Match	RandomPhone
 ratlab.advanced	Match	ShuffleEquipment
 ratlab.advanced	Match	ShuffleGoals

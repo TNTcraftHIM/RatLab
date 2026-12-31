@@ -13,22 +13,14 @@ ShuffleGoals = true
 ShuffleRitual = true
 RandomPhone = false
 
-[Rats]
-Medium = false
-Puppeteer = true
-
 [Chef]
-Gunslinger = false
 Breath = true
 QuickCarry = true
 
 [Skills]
 ChefCd = 30
-PuppetCost = 5
-PuppetDrainTenths = 10
-PuppetCd = 20
 
-# Roles on the Role API read these. Medium, Puppeteer and Gunslinger also stay in [Rats]/[Chef] until moved.
+# All 20 built-in roles use Role API sections below.
 [scout]
 Enabled = false
 
@@ -58,6 +50,9 @@ Enabled = false
 
 [puppeteer]
 Enabled = true
+cost = 5
+drain = 10
+cooldown = 20
 
 [tarot]
 Enabled = false

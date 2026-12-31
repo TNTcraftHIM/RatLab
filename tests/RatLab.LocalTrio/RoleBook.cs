@@ -10,8 +10,8 @@ using HarmonyLib;
 
 namespace RatLab.LocalTrio;
 
-// Resolves role switches, live synced numbers and wire keys across both ported roles
-// (registered through RatLab.API.Roles) and remaining legacy roles (Puppeteer, Medium, Gunslinger).
+// Resolves role switches, live synced numbers and wire keys through RatLab.API.Roles
+// (with legacy Tuning fallbacks retained for shared RushTrio checks).
 internal static class RoleBook
 {
     private const int PacketHead = sizeof(uint) + sizeof(byte);

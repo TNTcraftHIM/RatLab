@@ -16,9 +16,11 @@ public sealed partial class TrioProbe
     internal static Vector2 Move => Vector2.zero;
     private static readonly Vector3 Lane = new(-10.887f, 0, -3.924f);
     private static int _presses, _cages;
+    private static ulong _donor;
     private static bool _rising;
     private static byte Rate => (byte)Read(State, "CageMultiplier");
-    private static bool Afterlife => (bool)Read(_local, "Afterlife");
+    private static bool Afterlife => Fresh && Job == "Medium" &&
+        Game.GetControlledPlayerController() is GhostController && (double)Read(State, "BoostUntil") == 0;
     private static bool Live => !_badPacket && Fresh && Epoch == _epoch &&
         Game.CurrentGameState.Value == GameState.InGame && Game.CurrentGameResult.Value == GameResult.None;
 
@@ -26,6 +28,7 @@ public sealed partial class TrioProbe
     private static void ResetMeasurements()
     {
         _presses = _cages = 0;
+        _donor = 0;
         _rising = false;
     }
 
@@ -42,16 +45,12 @@ public sealed partial class TrioProbe
         {
             case null:
                 break;
-            case "Action" when !RoleBook.Ported("Medium"):
+            case "Press" when packet.Role == "Medium":
                 _requests++;
                 _badPacket |= !Host || !_rising || _requests != 1 || !_actor || sender != _actor.OwnerClientId ||
-                    packet.Epoch != _epoch || packet.Action != 5 || Game.GetControlledPlayerControllerForClient(sender) is not GhostController;
-                Log($"spiritWire message={packet.Kind} epoch={packet.Epoch} sender={sender} action={packet.Action} bytes={packet.Bytes}");
-                break;
-            case "Press" when RoleBook.Ported("Medium") && packet.Role == "Medium":
-                _requests++;
-                _badPacket |= !Host || !_rising || _requests != 1 || !_actor || sender != _actor.OwnerClientId ||
-                    packet.Epoch != _epoch || !RolePressed(packet, "Medium") || Game.GetControlledPlayerControllerForClient(sender) is not GhostController;
+                    packet.Epoch != _epoch || packet.Get<ulong>("TargetPlusOne") != _donor + 1 ||
+                    packet.Get<double>("At") is not (>= 0 and < double.PositiveInfinity) ||
+                    Game.GetControlledPlayerControllerForClient(sender) is not GhostController;
                 Log($"spiritWire message={packet.Kind} role={packet.RoleKey:x16} epoch={packet.Epoch} sender={sender} bytes={packet.Bytes}");
                 break;
             case "State":
@@ -67,16 +66,10 @@ public sealed partial class TrioProbe
                 break;
             case "Numbers":
                 ReadRoleSettings(sender, packet,
+                    ("Medium", "reserve", "Spirit", 16),
+                    ("Medium", "rest", "SpiritRest", 0),
+                    ("Medium", "refill", "SpiritRecharge", 3),
                     ("Listen", "warning", "WarningTenths", 5));
-                if (!RoleBook.Ported("Medium"))
-                {
-                    if (RoleBook.HasTuning("Spirit"))
-                        _badPacket |= packet.Get<byte>("Spirit") != 16;
-                    if (RoleBook.HasTuning("SpiritRest"))
-                        _badPacket |= packet.Get<byte>("SpiritRest") != 0;
-                    if (RoleBook.HasTuning("SpiritRecharge"))
-                        _badPacket |= packet.Get<byte>("SpiritRecharge") != 3;
-                }
                 break;
             default:
                 Unexpected(packet, sender);
@@ -223,6 +216,7 @@ public sealed partial class TrioProbe
             (seek || !Physics.Linecast(ghost.CharacterController.bounds.center, destination.CharacterController.bounds.center,
                 LayerMask.GetMask("Default", "DontPush"), QueryTriggerInteraction.Ignore)));
         Log($"spiritAim step={step} ghost={ghost.NetworkObjectId} donor={(seek ? "-" : donor.NetworkObjectId.ToString())} ready={rise}");
+        _donor = rise ? donor.NetworkObjectId : 0;
         _rising = rise;
         yield return Gate(step + "-aim");
         if (seek)

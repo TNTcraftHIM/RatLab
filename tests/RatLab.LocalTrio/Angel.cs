@@ -240,8 +240,8 @@ public sealed partial class TrioProbe
                     packet.Get<byte>("Card") != ExpectedCard || packet.Get<byte>("Reveal") != ExpectedCard ||
                     packet.Get<sbyte>("ShareDelta") != 0 || (!Second && _wirePartner != 0);
                 break;
-            case "Action":
-                _badPacket |= !Host || !Second || sender != Game.ChefClientIdVar.Value || packet.Action != 4;
+            case "Choice":
+                _badPacket |= !Host || !Second || sender != Game.ChefClientIdVar.Value || packet.Choice != 4;
                 break;
             case "Sight":
                 if (_finished is { } old && Game.CurrentGameState.Value == GameState.InLobby && Epoch == 0)

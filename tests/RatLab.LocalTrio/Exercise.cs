@@ -107,23 +107,20 @@ public sealed partial class TrioProbe
                 break;
             case "Numbers":
                 ReadRoleSettings(sender, packet,
+                    ("Puppeteer", "cost", "PuppetCost", 5),
+                    ("Puppeteer", "drain", "PuppetDrainTenths", 10),
+                    ("Puppeteer", "cooldown", "PuppetCd", 20),
                     ("Shepherd", "swap", "MoleSwapTenths", 30),
-                    ("Shepherd", "food", "MoleFood", 10),
                     ("Shepherd", "boost", "MoleBoost", 25),
                     ("Mole", "{cooldown}", "ChefCd", 30));
-                if (!RoleBook.Ported("Gunslinger") && RoleBook.HasTuning("GunRecallCd"))
-                    _badPacket |= packet.Get<byte>("GunRecallCd") != 90;
-                if (!RoleBook.Ported("Puppeteer"))
-                {
-                    if (RoleBook.HasTuning("PuppetCost"))
-                        _badPacket |= packet.Get<byte>("PuppetCost") != 5;
-                    if (RoleBook.HasTuning("PuppetCd"))
-                        _badPacket |= packet.Get<byte>("PuppetCd") != 20;
-                }
                 break;
-            case "Press" when RoleBook.Ported("Puppeteer") && packet.Role == "Puppeteer":
+            case "Press" when packet.Role == "Puppeteer":
                 _badPacket |= !Host || !_actor || sender != _actor.OwnerClientId || packet.Epoch != _epoch ||
                     packet.Get<double>("At") is not (>= 0 and < double.PositiveInfinity);
+                break;
+            case "Away":
+                _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch != _epoch ||
+                    !_shell || packet.AwayBody != _shell.NetworkObjectId;
                 break;
             case "Report":
                 ulong body = packet.Get<ulong>("Actor");
@@ -294,7 +291,7 @@ public sealed partial class TrioProbe
             (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 && (double)Read(State, "GunRecallUntil") == 0 &&
             (byte)Read(State, "CageMultiplier") == 0 &&
-            (RoleBook.Ported("Gunslinger") || Tuned("GunRecallCd") == 90) &&
+            RoleNumber("Puppeteer", "cooldown", "PuppetCd") == 20 &&
             RoleNumber("Shepherd", "swap", "MoleSwapTenths") == 30 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");

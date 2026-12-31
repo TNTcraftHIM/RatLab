@@ -36,7 +36,10 @@ public sealed partial class TrioProbe
         }
         static int Code(string type, string name) => Convert.ToInt32(Enum.Parse(Advanced(type), name));
         Require("Advanced wire contract", (string)Read(_session, "Channel") == MatchChannel &&
-            (byte)Read(_session, "Afterlife") == 5 && (byte)Read(Advanced("CareRequest"), "UntrapCue") == 5 &&
+            AccessTools.Field(_session, "Afterlife") == null &&
+            !Enum.IsDefined(Advanced("Message"), "Action") && Enum.IsDefined(Advanced("Message"), "Choice") &&
+            Enum.IsDefined(Advanced("Message"), "Refuse") &&
+            (byte)Read(Advanced("CareRequest"), "UntrapCue") == 5 &&
             Code("Job", "Tarot") == 14 && Code("ChefStyle", "Gambler") == 8 &&
             !Enum.IsDefined(Advanced("Job"), 15) && !Enum.IsDefined(Advanced("ChefStyle"), 9) &&
             Code("EffectKind", "ShepherdJump") == 16 && Code("EffectKind", "Patrol") == 19 && Code("EffectKind", "SnarePrompt") == 24 &&
