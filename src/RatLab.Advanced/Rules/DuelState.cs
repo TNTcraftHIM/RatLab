@@ -8,9 +8,8 @@ internal enum DuelPhase : byte { None, Active, Won, Lost, Cancelled }
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal struct DuelState
 {
-    internal static int Seconds => Tuning.Current.DuelSeconds;
-    internal static byte Shots => Tuning.Current.DuelShots;
-    internal static double StunSeconds => Tuning.Current.DuelStunTenths / 10d;
+    // 房主最多能给几发，登记的滑条到此为止。首份状态比本局数值先到，只能按这个上限挡坏包。
+    internal const byte MaxShots = 6;
     internal const float RatSpeed = 3f;
     internal const double ResultSeconds = 1.25;
 
@@ -25,12 +24,9 @@ internal struct DuelState
         ChefX == 0 && ChefY == 0 && ChefZ == 0 && ChefYaw == 0 && RatX == 0 && RatY == 0 && RatZ == 0 &&
         RatYaw == 0 && Ammo == 0;
 
-    public readonly bool Valid => ValidFor(Shots);
-
-    // 收到首帧时本机还没有应用房主的参数。校验余弹必须用同一帧的上限。
-    internal readonly bool ValidFor(byte shots) => Phase == DuelPhase.None ? Empty :
+    public readonly bool Valid => Phase == DuelPhase.None ? Empty :
         Phase is >= DuelPhase.Active and <= DuelPhase.Cancelled && Chef != Rat && Gun != Chef && Gun != Rat &&
-        Until is > 0 and < double.PositiveInfinity && Ammo <= shots && (Phase != DuelPhase.Active || Ammo > 0) &&
+        Until is > 0 and < double.PositiveInfinity && Ammo <= MaxShots && (Phase != DuelPhase.Active || Ammo > 0) &&
         Finite(ChefX, ChefY, ChefZ) && Finite(RatX, RatY, RatZ) &&
         ChefYaw is >= -360 and <= 360 && RatYaw is >= -360 and <= 360;
 
@@ -51,7 +47,7 @@ internal struct DuelRequest
     // 同一把枪可参加多次决斗。房主用本场的截止时间排除上一场迟到的开火请求。
     public double Until;
 
-    public readonly bool Valid => Shot <= DuelState.Shots && DuelState.Finite(X, Y, Z) &&
+    public readonly bool Valid => Shot <= DuelState.MaxShots && DuelState.Finite(X, Y, Z) &&
         (Shot == 0 ? Until == 0 : Until is > 0 and < double.PositiveInfinity) &&
         Dx * Dx + Dy * Dy + Dz * Dz is >= .999f and <= 1.001f;
 }

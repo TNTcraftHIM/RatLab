@@ -109,7 +109,7 @@ internal static class DuelGun
             request.Target = state.Gun;
             request.Shot = state.Ammo;
             request.Until = state.Until;
-            Session.RequestDuel(ChefStyle.Gunslinger, request);
+            GunslingerView.Shoot(request);
             if (!__instance.IsServer)
                 DuelFlash.Play(__instance, chef, request, ref ___muzzleTime, ___gunTrailMaterial);
         }
@@ -130,7 +130,7 @@ internal static class DuelGun
 
     // 只有枪手局允许远程拿枪。房主按请求到达的顺序裁决，不让迟到的拾取或放下覆盖新持有人。
     private static bool RestaurantGun(PickUpInteractable item) =>
-        item.IsServer && Plugin.Active && ChefSkills.Gunslinger && item.TryGetComponent<GunInteractable>(out _);
+        item.IsServer && Plugin.Active && ChefSkills.HasGunslinger && item.TryGetComponent<GunInteractable>(out _);
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.DropServerRpc))]
     private static bool Drop(PickUpInteractable __instance, NetworkBehaviourReference player)

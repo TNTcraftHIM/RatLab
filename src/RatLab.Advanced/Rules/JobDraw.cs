@@ -30,10 +30,7 @@ internal static class JobDraw
         new(Job.Puppeteer, RoleDuty.Vanguard, minRats: 2),
         new(Job.Medium, RoleDuty.Support)
     };
-    private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles =
-    {
-        (ChefStyle.Gunslinger, 1)
-    };
+    private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles = { };
     private static readonly Dictionary<Job, RoleCard> Cards = new();
     private static readonly Dictionary<ChefStyle, int> StyleRats = new();
 

@@ -9,7 +9,6 @@ internal static partial class ChefSkills
     private static ChefCooldown _cooldown;
     private static byte _carryBoost;
     private static Dictionary<ulong, ChefStyle> _styles;
-    private static ChefController _pendingGun;
 
     private static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) &&
         !RoleRuntime.Off(id, RoleRuntime.Of(style)) ? style : ChefStyle.None;
@@ -18,7 +17,7 @@ internal static partial class ChefSkills
 
     internal static bool RequiresAim(ChefStyle style) => style is ChefStyle.Gunslinger or ChefStyle.Exile;
 
-    internal static bool Gunslinger => _styles != null && _styles.ContainsValue(ChefStyle.Gunslinger) &&
+    internal static bool HasGunslinger => _styles != null && _styles.ContainsValue(ChefStyle.Gunslinger) &&
         !ChefChoice.CanChange;
 
     public static void Start(int rats, Dictionary<ulong, ChefStyle> styles, bool quickCarry)
@@ -32,7 +31,6 @@ internal static partial class ChefSkills
     public static void End()
     {
         ChefChoice.Lock();
-        _pendingGun = null;
         Duel.Reset();
         _styles = null;
         _carryBoost = 0;
@@ -40,95 +38,18 @@ internal static partial class ChefSkills
         Shepherd.Reset();
     }
 
-    internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
-    {
+    internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled) =>
         ChefChoice.Prepare(chef, Style(chef.OwnerClientId), rats, pick, enabled);
-        if (Style(chef.OwnerClientId) == ChefStyle.Gunslinger)
-            _pendingGun = chef;
-    }
 
     internal static bool Choose(ChefController chef, byte action)
     {
         if (!ChefChoice.Select(chef, action, out var style))
             return false;
         _styles[chef.OwnerClientId] = style;
-        _pendingGun = style == ChefStyle.Gunslinger ? chef : null;
         return true;
     }
 
-    // 无备选、确认选择和选择到期共用一次发枪机会。先发该玩家的身份帧，再走原版拾取。
-    internal static void Grant()
-    {
-        if (!_pendingGun || ChefChoice.CanChange)
-            return;
-        var chef = _pendingGun;
-        _pendingGun = null;
-        if (chef.IsSpawned && Round.ControlledPlayer(chef.OwnerClientId) == chef)
-            DuelSupply.Grant(chef);
-    }
-
-    private static bool RecallGun(ChefController chef)
-    {
-        double now = chef.NetworkManager.ServerTime.Time;
-        if (_pendingGun || ChefChoice.CanChange || !Duel.CanRecall(chef) ||
-            now < _cooldown.GunRecallUntil || RatStatus.Interacting(chef))
-            return false;
-
-        // 原版拾取确认拿到同一把枪后才扣费。回调若已换局，不能触碰下一局的冷却和屏息。
-        uint epoch = Session.Epoch;
-        if (epoch == 0 || !DuelSupply.Grant(chef) || Session.Epoch != epoch)
-            return false;
-        _cooldown.SpendGunRecall(now);
-        Stealth.Break(chef);
-        return true;
-    }
-
-    internal static bool Challenge(ChefController chef, DuelRequest request)
-    {
-        if (!chef || !chef.IsServer || !chef.IsSpawned)
-            return false;
-        var style = Style(chef.OwnerClientId);
-        double now = chef.NetworkManager.ServerTime.Time;
-        if (style != ChefStyle.Gunslinger || _cooldown.Remaining(now) > 0 || !Duel.Begin(chef, request, now))
-            return false;
-        ChefChoice.Lock();
-        _pendingGun = null;
-        // 等激光亮完、两人真的进场才扣冷却，见 DuelEntered。
-        return true;
-    }
-
-    internal static void DuelEntered(ChefController chef, double now)
-    {
-        Stealth.Break(chef);
-        _cooldown.Spend(now);
-    }
-
-    // 赢了决斗，剩余冷却减半，让枪手能接着打。待试玩。
-    internal static void DuelWon(double now) => _cooldown.Halve(now);
-
-    public static bool Begin(ChefController chef)
-    {
-        if (!chef || !chef.IsServer || !chef.IsSpawned || Duel.Contains(chef) || Duel.Stunned(chef) ||
-            Gamble.Contains(chef))
-            return false;
-        var style = Style(chef.OwnerClientId);
-        if (style == ChefStyle.Gunslinger)
-            return RecallGun(chef);
-        if (RequiresAim(style))
-            return false;
-
-        double now = chef.NetworkManager.ServerTime.Time;
-        if (!_cooldown.Ready(now, !chef.IsHoldingItem))
-            return false;
-        return false;
-    }
-
-    public static bool Tick()
-    {
-        bool changed = Cloak.Prune();
-        changed |= Duel.Tick();
-        return changed;
-    }
+    public static bool Tick() => Cloak.Prune();
 
     public static void Write(PlayerController player, ref Frame frame)
     {
@@ -139,7 +60,7 @@ internal static partial class ChefSkills
             frame.Style = Style(player.OwnerClientId);
             frame.CarryBoost = _carryBoost;
             if (frame.Style == ChefStyle.Gunslinger)
-                frame.GunRecallUntil = _cooldown.GunRecallUntil;
+                frame.GunRecallUntil = Gunslinger.RecallUntil;
             frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
             frame.Cooldown = _cooldown.Duration;
         }

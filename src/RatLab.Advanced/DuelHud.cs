@@ -41,37 +41,6 @@ internal static partial class NativeHud
         Notify(Exiler.Text[failed ? "exile.failed" : "exile.returned"], left);
     }
 
-    private static void DrawChallenge(bool busy, bool cooling, string value, bool ongoing, bool gunRecall)
-    {
-        string action = null;
-        string hint = "";
-        if (gunRecall)
-        {
-            hint = Text.Format("duel.recall", Tuning.Current.GunRecallCd);
-            if (!cooling)
-                action = Text["action.gun-recall"];
-        }
-        else if (!cooling)
-        {
-            // 房主可把冷却调得比挑战还短。结束前不能再发起下一场。
-            if (ongoing)
-                value = Text["blocked.unavailable"];
-            else if (busy)
-            {
-                value = Text["blocked.unavailable"];
-                hint = Text["duel.equip"];
-            }
-            else
-            {
-                action = Text["action.duel"];
-                hint = Text["duel.aim"];
-            }
-        }
-        string key = ActionPrompt("Sprint", action);
-        _primary.Label(StyleName(ChefStyle.Gunslinger), action ?? value, key);
-        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
-    }
-
     private static void BuildDuel()
     {
         HudArt.DestroyOwned(_duelRibbon);
@@ -106,22 +75,23 @@ internal static partial class NativeHud
 
         // 个人帧可能稍迟于截止时刻。倒计时到零后等判定，末发命中仍可赢。
         double left = active || duel.Phase == DuelPhase.Lost
-            ? Math.Min(active ? DuelState.Seconds : DuelState.StunSeconds,
+            ? Math.Min(active ? Gunslinger.Seconds : Gunslinger.StunSeconds,
                 Math.Ceiling(Math.Max(0d, duel.Until - server) * 10) / 10d) : 0;
         string control = active && chef ? HudArt.Binding("Interact_LMB", true) : null;
         var current = (duel.Phase, chef, left, duel.Ammo, control);
         if (_lastDuel == current)
             return duel.Phase;
         _lastDuel = current;
-        HudArt.Set(_duelScore, active ? Text.Format("duel.active", left, duel.Ammo) : Text["duel.back"]);
+        var words = Gunslinger.Text;
+        HudArt.Set(_duelScore, active ? words.Format("gunslinger.active", left, duel.Ammo) : words["gunslinger.back"]);
         string hint = duel.Phase switch
         {
-            DuelPhase.Active when left == 0 => Text["duel.wait"],
-            DuelPhase.Active when !chef => Text["duel.dodge"],
-            DuelPhase.Active => control == Unbound ? MissingBinding : Text.Format("duel.shoot", HudArt.Binding("Interact_LMB")),
-            DuelPhase.Won => Text.Format(chef ? "duel.win" : "duel.hit", DuelSupply.RewardRounds),
-            DuelPhase.Lost => Text.Format(!chef ? "duel.escape" : duel.Ammo == 0 ? "duel.empty" : "duel.timeout", left),
-            _ => Text["duel.cancelled"]
+            DuelPhase.Active when left == 0 => words["gunslinger.wait"],
+            DuelPhase.Active when !chef => words["gunslinger.dodge"],
+            DuelPhase.Active => control == Unbound ? MissingBinding : words.Format("gunslinger.shoot", HudArt.Binding("Interact_LMB")),
+            DuelPhase.Won => words.Format(chef ? "gunslinger.win" : "gunslinger.hit", DuelSupply.RewardRounds),
+            DuelPhase.Lost => words.Format(!chef ? "gunslinger.escape" : duel.Ammo == 0 ? "gunslinger.empty" : "gunslinger.timeout", left),
+            _ => words["gunslinger.cancelled"]
         };
         HudArt.Set(_duelHint, hint);
         return duel.Phase;
@@ -139,10 +109,10 @@ internal sealed class ChallengeRing : Graphic
 
     internal static void Hide() => HudArt.Visible(_ring, false);
 
-    internal static void Draw(GameScreen screen, ChefController chef)
+    internal static void Draw(ChefController chef)
     {
         var rig = GameCamera.instance;
-        if (!chef || ChefChoice.Pending || Duel.State.Phase != DuelPhase.None || Exile.State.Kind != ExileKind.None ||
+        if (!chef || !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen || ChefChoice.Pending || Duel.State.Phase != DuelPhase.None || Exile.State.Kind != ExileKind.None ||
             !rig || !rig.Cam || !rig.Cam.isActiveAndEnabled || !chef.CanControlCharacter() || chef.IsBotVar.Value ||
             !chef.CharacterController || !chef.CharacterController.enabled || !chef.CameraPositionTransform ||
             !screen.CrosshairImage || !screen.CrosshairImage.isActiveAndEnabled || !InputController.instance)

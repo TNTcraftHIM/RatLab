@@ -162,7 +162,7 @@ public partial class SessionTests
     [Theory]
     [InlineData(1, 6)]
     [InlineData(6, 1)]
-    public void DuelFramesAndShotsUseThisMatchsOwnLimit(byte previous, byte shots)
+    public void DuelFramesAreCheckedAgainstTheFixedLimitWhateverTheOldNumbersSay(byte previous, byte shots)
     {
         uint epoch = StartHostRound();
         var live = Match with
@@ -172,10 +172,7 @@ public partial class SessionTests
             Style = ChefStyle.Gunslinger,
             Duel = Arena with { Ammo = shots }
         };
-        byte excess = (byte)(shots + 1);
-        var invalid = live with { Duel = Arena with { Ammo = excess } };
-        var shot = Aim with { Target = Arena.Gun, Shot = shots, Until = Arena.Until };
-        var tooMany = shot with { Shot = excess };
+        var invalid = live with { Duel = Arena with { Ammo = DuelState.MaxShots + 1 } };
         var skills = Tuning.Defaults with { DuelShots = shots };
         Tuning.Current = skills;
         Session.Send(7, invalid);
@@ -185,11 +182,6 @@ public partial class SessionTests
         byte[] wire = Assert.Single(Bus.Sent).Bytes;
         Assert.Equal(live, Assert.Single(LocalView.Received));
         Assert.Equal(shots, wire[InDuel(nameof(DuelState.Ammo))]);
-        Session.RequestDuel(ChefStyle.Gunslinger, tooMany);
-        Bus.Inject(7, Encode(epoch, tooMany));
-        Session.RequestDuel(ChefStyle.Gunslinger, shot);
-        Bus.Inject(7, Encode(epoch, shot));
-        Assert.Equal(new[] { (0ul, shot), (7ul, shot) }, Plugin.DuelRequests);
 
         Bus.Sent.Clear();
         LocalView.Received.Clear();
@@ -203,9 +195,6 @@ public partial class SessionTests
         Bus.Inject(0, Encode(epoch, invalid));
         Assert.Equal(live, Assert.Single(LocalView.Received));
         Assert.Equal(shots, Tuning.Current.DuelShots);
-        Session.RequestDuel(ChefStyle.Gunslinger, tooMany);
-        Session.RequestDuel(ChefStyle.Gunslinger, shot);
-        Assert.Equal(Encode(epoch, shot), Assert.Single(Bus.Sent).Bytes);
         Bus.Inject(0, Encode(epoch, default(Frame)));
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(Tuning.Defaults, Tuning.Current);

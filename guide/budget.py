@@ -235,7 +235,7 @@ def rat_duties(draw):
     """Keep the menu and budget tied to the draw, including jobs without sliders."""
     jobs = re.findall(r"\bnew\(Job\.(\w+), RoleDuty\.(\w+)", draw)
     jobs += [(name.capitalize(), re.search(r"\bDuty = RoleDuty\.(\w+)", code)[1])
-             for name, (folder, code) in own_roles().items() if folder == "Rats"]
+             for name, (folder, code) in own_roles().items() if folder == "Rats" and "Recruited = true" not in code]
     duties = dict(jobs)
     if len(duties) != len(jobs) or set(duties.values()) != {"Vanguard", "Ranger", "Support"}:
         raise ValueError("Missing or duplicate rat roles")

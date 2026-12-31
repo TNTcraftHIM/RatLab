@@ -296,52 +296,16 @@ internal static class LocalView
         return false;
     }
 
-    internal static bool CanRecallGun(ChefController chef) =>
-        !ChefChoice.Pending && Duel.CanRecall(chef) && !chef.GetCurrentInteractable();
-
     public static bool ActionPressed()
     {
-        if (!AcceptInput)
+        if (!AcceptInput || _state.Job != Job.Medium || !InputController.instance.GetTauntTriggered())
             return false;
-
-        if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
-        {
-            var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
-            if (!Matches(ghost) || !ghost.CanControlCharacter())
-                return false;
-            if (!Afterlife)
-                return true; // 主动离体的通灵师发普通归位请求。
-            return !StartsAltar(ghost) && Projection.VesselFor(ghost);
-        }
-
-        if (_state.Job != Job.Chef || _state.Style == ChefStyle.None || RoleRuntime.Of(_state.Style) != null)
+        var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
+        if (!Matches(ghost) || !ghost.CanControlCharacter())
             return false;
-
-        if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
-            !Matches(chef) || Duel.Stunned(chef) || !chef.CanControlCharacter())
-            return false;
-
-        bool pressed = InputController.instance.GetSprintStarted();
-        // 激光还亮着就等于这一发没打完，再按不算。
-        if (_state.Style == ChefStyle.Gunslinger && DuelBeam.Lit)
-            return false;
-        if (!pressed)
-            return false;
-        bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
-        bool ready = _state.Style switch
-        {
-            ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
-            _ => !chef.IsHoldingItem
-        };
-        // 主冷却可能在两次同步之间结束。按技能栏的帧龄放行请求，房主仍按服务器时间裁决。
-        bool cooling = gunRecall ? _state.GunRecallUntil > chef.NetworkManager.ServerTime.Time :
-            _state.Wait > FrameAge;
-        if (!ready || cooling)
-        {
-            NativeHud.Denied();
-            return false;
-        }
-        return true;
+        if (!Afterlife)
+            return true; // 主动离体的通灵师发普通归位请求。
+        return !StartsAltar(ghost) && Projection.VesselFor(ghost);
     }
 
     public static void Draw()

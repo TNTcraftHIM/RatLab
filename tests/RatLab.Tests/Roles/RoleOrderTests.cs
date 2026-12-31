@@ -546,6 +546,28 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Equal("view start | start | use | wait 0 | use | wait 45", table.Story());
     }
 
+    // 枪手放下枪就不写决斗冷却，捡起来再写回剩下的。技能条的进度仍按整份冷却算。
+    [Fact]
+    public void AWaitTakenOffTheBarComesBackAtTheSameProgress()
+    {
+        var table = Seat(info =>
+        {
+            info.OwnCooldown = true;
+            info.Duration = null;
+        });
+        table.Begin();
+        Logic.Wait = 45;
+        table.Now = 10;
+        Logic.Wait = 0;
+        Assert.Equal(0, table.Clock.Wait);
+        table.Now = 20;
+        Logic.Wait = 25;
+        Assert.Equal(25, table.Clock.Wait);
+        Assert.Equal(45, table.Clock.Span);
+        Logic.Wait /= 2;
+        Assert.Equal(45, table.Clock.Span);
+    }
+
     [Fact]
     public void AChefWithoutACooldownUsesTheSharedOne()
     {

@@ -128,15 +128,16 @@ public sealed class CaptionTests : IDisposable
     public void BothDuelistsSeeTheRewardAndTheRatPromptsIdentifyEligibleTargets()
     {
         var hud = new TextTable(typeof(CaptionTests), "hud");
-        foreach (string key in new[] { "duel.win", "duel.hit" })
-            Assert.Contains("2 发子弹", hud.Format(key, 2));
+        var duel = new TextTable(typeof(CaptionTests), "gunslinger");
+        foreach (string key in new[] { "gunslinger.win", "gunslinger.hit" })
+            Assert.Contains("2 发子弹", duel.Format(key, 2));
         Assert.Contains("可借", hud["spirit.ready"]);
         var intro = new TextTable(typeof(CaptionTests), "intro");
         Assert.Contains("昏迷", intro["job.puppeteer"]);
         Assert.Contains("一次抓捕", hud["puppet.ready"]);
         SokLoc.instance.CurrentLanguage = "English";
-        foreach (string key in new[] { "duel.win", "duel.hit" })
-            Assert.Contains("2 bullets", hud.Format(key, 2));
+        foreach (string key in new[] { "gunslinger.win", "gunslinger.hit" })
+            Assert.Contains("2 bullets", duel.Format(key, 2));
         Assert.Contains("possessed", hud["spirit.ready"]);
         Assert.Contains("Stunned", intro["job.puppeteer"]);
         Assert.Contains("one grab", hud["puppet.ready"]);

@@ -250,7 +250,6 @@ namespace RatLab.Advanced
                 Gamble.Ready(Plugin.Seat(player), turn, actor);
         }
 
-        public static void RequestDuel(ChefStyle style, DuelRequest request) => throw new System.InvalidOperationException("Solo room has no opposing player.");
         public static void RequestExile(ExileReport report) => throw new System.InvalidOperationException("Solo room has no opposing player.");
     }
 }
