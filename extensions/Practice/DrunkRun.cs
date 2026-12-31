@@ -1,9 +1,11 @@
 using System.Linq;
+using HarmonyLib;
 using UnityEngine;
 
 namespace RatLab.Practice;
 
 // 只在单人课订阅本机控制鼠的原版醉意。酒头、喝酒、进食和酒醒仍由原版处理。
+[HarmonyPatch]
 internal static class DrunkRun
 {
     private static RatController _rat;
@@ -35,6 +37,15 @@ internal static class DrunkRun
 
     internal static string Controls => Completed || Returning || NeedsSober
         ? null : PracticeHud.Copy.Prompt("drunk.controls", PracticeHud.UseKey);
+
+    // 只属于练习课。酒意仍在时，原版移动输入整体反向；酒醒后同一补丁自然停止。
+    [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetMove))]
+    [HarmonyPriority(Priority.Last)]
+    private static void ReverseMove(ref Vector2 __result)
+    {
+        if (Returning)
+            __result = -__result;
+    }
 
     internal static bool Begin()
     {

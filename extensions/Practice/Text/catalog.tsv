@@ -116,7 +116,7 @@ goal.escort	抱鼠走向笼子，往拉扯的反方向修正	Carry a rat to the 
 goal.struggle	被抱后连按两次嘲讽键挣扎，拉偏厨师	While held, tap Taunt twice to pull the chef off course.
 goal.closingtime	打烊前把 3 只鼠关进笼子	Cage three rats before closing time.
 goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revive circle.
-goal.drunk-run	在吧台喝满醉意，趁没醒酒钻回鼠窝	Get drunk at the bar and reach the nest before you sober up.
+goal.drunk-run	喝到醉意满格，反着方向走回鼠窝	Drink until the meter is full, then get home with your controls reversed.
 goal.vault-snack	拉书打开密室，叼一块三角奶酪回窝吃完	Pull the book, then take a cheese wedge home and finish it there.
 title.phone-relay	报尾号	Phone relay
 goal.phone-relay	记住或报出办公室便签上的尾号。拨错会报警	Read or relay the digits. Wrong numbers raise an alarm.
