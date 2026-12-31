@@ -83,15 +83,18 @@ internal static partial class Scenarios
     private static ConfigEntry<int> HostTimer(string key) =>
         (ConfigEntry<int>)_advanced.Config.Items[("Match", key)];
 
+    // The Tasks tab is one sheet: the extra pool and its five choices, the shuffled sites and their three groups,
+    // then the three extras.
     private static void CheckTaskOrder()
     {
         var text = new TextTable(_advanced.GetType(), "settings");
-        var toggles = new[] { "host.expanded-goals", "host.goals", "host.ritual", "host.random-phone", "host.lock" }
-            .Select(key => text[key]).ToArray();
-        Require(UiProbe.PageRows.Where(UiProbe.Toggles.ContainsKey).SequenceEqual(toggles) &&
-            UiProbe.Navigation.Where(link => link.EndsWith(" ›", StringComparison.Ordinal))
-                .SequenceEqual(toggles.Take(2).Select(caption => caption + " ›")),
-            "the extra task pool comes first and only it and shuffled sites have detail links");
+        var toggles = new[]
+        {
+            "host.expanded-goals", "pool.ovens", "pool.toilets", "pool.heist", "pool.relight", "pool.priority",
+            "host.goals", "map.walls", "map.equipment", "map.safe", "host.ritual", "host.random-phone", "host.lock"
+        }.Select(key => text[key]).ToArray();
+        Require(UiProbe.PageRows.Where(UiProbe.Toggles.ContainsKey).SequenceEqual(toggles),
+            "the extra task pool comes first, then the shuffled sites, each followed by its own choices, then the extras");
     }
 
     // Enter on the module home with both systems enabled. Restore that preset before the gameplay scenarios.
