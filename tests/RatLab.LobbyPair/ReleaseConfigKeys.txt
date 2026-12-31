@@ -1,6 +1,5 @@
 ratlab.advanced	Chef	Breath
 ratlab.advanced	Chef	Cloak
-ratlab.advanced	Chef	Exile
 ratlab.advanced	Chef	Gambler
 ratlab.advanced	Chef	Gunslinger
 ratlab.advanced	Chef	Hunter
@@ -53,8 +52,6 @@ ratlab.advanced	Skills	DuelSeconds
 ratlab.advanced	Skills	DuelShots
 ratlab.advanced	Skills	DuelStunTenths
 ratlab.advanced	Skills	EchoTenths
-ratlab.advanced	Skills	ExileMissCost
-ratlab.advanced	Skills	ExileSeconds
 ratlab.advanced	Skills	FighterCd
 ratlab.advanced	Skills	FighterTugs
 ratlab.advanced	Skills	GambleCooldown
@@ -107,6 +104,11 @@ ratlab.advanced	Tarot	Tower
 ratlab.advanced	Tarot	WheelDown
 ratlab.advanced	Tarot	WheelUp
 ratlab.advanced	Tarot	World
+ratlab.advanced	exile	Enabled
+ratlab.advanced	exile	cost
+ratlab.advanced	exile	ring
+ratlab.advanced	exile	stay
+ratlab.advanced	exile	time
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost
