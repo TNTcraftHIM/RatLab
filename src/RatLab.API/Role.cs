@@ -22,7 +22,7 @@ internal sealed class Role
     internal readonly RoleSide Side;
     internal readonly RoleDuty Duty;
     internal readonly int MinRats;
-    internal readonly bool Repeatable, Passive, OwnCooldown;
+    internal readonly bool Repeatable, Passive, OwnCooldown, SharesCooldown;
     internal readonly RoleNumber Cooldown, Duration;
     internal readonly RoleReserve Reserve;
     internal readonly Situation AllowWhile, BlockWhile;
@@ -47,6 +47,7 @@ internal sealed class Role
         Repeatable = info.Repeatable;
         Passive = info.Passive;
         OwnCooldown = info.OwnCooldown;
+        SharesCooldown = Shares(info);
         Cooldown = info.Cooldown;
         Duration = info.Duration;
         Reserve = info.Reserve;
@@ -69,6 +70,10 @@ internal sealed class Role
         Settings = Numbers.Select(number => file.Bind(Name, number.Key, number.Initial, new ConfigDescription(
             Words[Name + "." + number.Key], new AcceptableValueRange<int>(number.Min, number.Max)))).ToArray();
     });
+
+    // 厨师不填冷却就用房主调的通用冷却。被动和用储备的没有冷却可填。
+    internal static bool Shares(RoleInfo info) =>
+        info.Side == RoleSide.Chef && info.Cooldown == null && !info.Passive && info.Reserve == null;
 
     internal static IEnumerable<RoleNumber> List(RoleInfo info) =>
         new[] { info.Cooldown, info.Duration, info.Reserve?.Seconds, info.Reserve?.Rest, info.Reserve?.Refill }

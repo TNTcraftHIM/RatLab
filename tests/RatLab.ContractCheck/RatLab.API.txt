@@ -14,18 +14,6 @@ RatLab.API.IGoalOverride | abstract property System.Boolean get_Selected()
 RatLab.API.IGoalOverride | interface
 RatLab.API.IOpeningRoster | abstract property System.Boolean get_Locked()
 RatLab.API.IOpeningRoster | interface
-RatLab.API.IPanelView | abstract System.Boolean Button(System.String caption)
-RatLab.API.IPanelView | abstract System.Boolean Feature(System.String title, System.Boolean value, out System.Boolean open)
-RatLab.API.IPanelView | abstract System.Boolean Toggle(System.String title, System.Boolean value)
-RatLab.API.IPanelView | abstract System.Int32 Choice(System.String title, System.Int32 value, System.Collections.Generic.IReadOnlyList`1<System.String> choices)
-RatLab.API.IPanelView | abstract System.Int32 Step(System.String title, System.Int32 value, System.Int32 min, System.Int32 max, System.Int32 scale)
-RatLab.API.IPanelView | abstract System.Void Begin(System.Boolean visible, System.Boolean expand, System.Boolean lobbyNote)
-RatLab.API.IPanelView | abstract System.Void End()
-RatLab.API.IPanelView | abstract System.Void Note(System.String text)
-RatLab.API.IPanelView | abstract System.Void Title(System.String text)
-RatLab.API.IPanelView | abstract property System.Boolean get_Expanded()
-RatLab.API.IPanelView | implements System.IDisposable
-RatLab.API.IPanelView | interface
 RatLab.API.LobbyModuleAttribute | System.Void .ctor()
 RatLab.API.LobbyModuleAttribute | sealed class : System.Attribute
 RatLab.API.Panel | System.Boolean Button(System.String caption)
@@ -55,8 +43,6 @@ RatLab.API.Panel | static System.IDisposable RegisterOptions(System.String id, R
 RatLab.API.Panel | static System.IDisposable RegisterOptions(System.String id, System.String title, System.Action`1<RatLab.API.Panel> draw, System.Boolean versusOnly = true)
 RatLab.API.Panel | static System.String MatchVersionIssue(System.String id, System.String version)
 RatLab.API.Panel | static System.Void Notify(System.String message)
-RatLab.API.Panel | static System.Void RegisterView(RatLab.API.IPanelView view)
-RatLab.API.Panel | static System.Void UnregisterView(RatLab.API.IPanelView view)
 RatLab.API.Panel | static property System.Boolean get_ReadOnly()
 RatLab.API.Panel | static property System.String get_RuntimeVersion()
 RatLab.API.PluginPatches | static System.Void Install(BepInEx.BaseUnityPlugin plugin, System.String id, System.Action register = null, System.Action unregister = null, System.String dependency = null)

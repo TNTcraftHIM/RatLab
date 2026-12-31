@@ -150,12 +150,31 @@ public sealed class RoleRegistrationTests : IDisposable
         {
             Logic = () => new Logic(),
             Cooldown = cooldown,
+            Numbers = new[] { Block },
             Reserve = new RoleReserve(new("seconds", 60, 20, 100, scale: 10), minStart, 1.5f, new("rest", 5, 0, 20), new("refill", 2, 1, 9))
         };
         Refused("Reserve replaces", Scout(1.5f, Cooldown));
         Refused("minStart", Scout(2.1f));
         Refused("minStart", Scout(0));
-        Assert.Equal(new[] { "seconds", "rest", "refill" }, Register(Scout(2)).Numbers.Select(number => number.Key));
+        Assert.Equal(new[] { "seconds", "rest", "refill", "block" }, Register(Scout(2)).Numbers.Select(number => number.Key));
+    }
+
+    // 两种语言各写错一个，都要报出来。{0} 是给 Format 用的，不管。
+    [Fact]
+    public void NamesInTheTextThatNothingFillsInAreRefusedInEveryLanguage()
+    {
+        var info = new RoleInfo("typo", Words) { Logic = () => new Logic(), Cooldown = Cooldown };
+        var error = Assert.Throws<ArgumentException>(() => Roles.Register(_plugin, info));
+        Assert.Contains("row 'typo.use': nothing fills in {Sprnt}", error.Message);
+        Assert.Contains("row 'typo.nobody': nothing fills in {cooldwn}", error.Message);
+        Assert.DoesNotContain("{0}", error.Message);
+        Assert.DoesNotContain("in {cooldown}", error.Message);
+
+        // 老鼠没填冷却就没有冷却可写，厨师有通用的那一份。
+        info.Cooldown = null;
+        Refused("nothing fills in {cooldown}", info);
+        info.Side = RoleSide.Chef;
+        Assert.DoesNotContain("in {cooldown}", Assert.Throws<ArgumentException>(() => Roles.Register(_plugin, info)).Message);
     }
 
     [Fact]
