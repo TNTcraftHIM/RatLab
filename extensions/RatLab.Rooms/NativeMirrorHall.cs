@@ -254,14 +254,13 @@ internal static class NativeMirrorHall
 
         var rt6 = FindRoot("ReadyTable (6)")?.Find("table_rectangular (3)");
         if (rt6 && rt6.TryGetComponent<MeshRenderer>(out var rt6Mr))
-            plan.Outline(rt6Mr.bounds.center, rt6Mr.bounds.size.x, rt6Mr.bounds.size.z, stroke: .14f);
+            plan.Furniture(rt6Mr.bounds.center, rt6Mr.bounds.size.x, rt6Mr.bounds.size.z);
         else
-            plan.Outline(new Vector3(MovedTable6.x, 0f, MovedTable6.y), 1.80f, 1.05f, stroke: .14f);
+            plan.Furniture(new Vector3(MovedTable6.x, 0f, MovedTable6.y), 1.80f, 1.05f);
 
         DrawTableCircle(plan, FindRoot("ReadyTable_2p (2)")?.Find("table_round"), MovedTable2p2);
         DrawTableCircle(plan, FindRoot("ReadyTable_2p (3)")?.Find("table_round"), MovedTable2p3);
         DrawTableCircle(plan, FindRoot("ReadyTable_2p (4)")?.Find("table_round"), MovedTable2p4);
-
     }
 
     private static void DrawTableCircle(NativeFloorPlan plan, Transform table, Vector2 fallbackXZ)
@@ -280,14 +279,7 @@ internal static class NativeMirrorHall
             radius = 0.62f;
         }
 
-        var offset = Vector3.right * radius;
-        var previous = center + offset;
-        for (int i = 1; i <= 20; i++)
-        {
-            var next = center + Quaternion.Euler(0f, i * 18f, 0f) * offset;
-            plan.Line(previous, next, .12f);
-            previous = next;
-        }
+        plan.Furniture(center, radius);
     }
 
     internal static void Reset()
