@@ -1,9 +1,9 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace RatLab.Advanced;
+namespace RatLab.API;
 
-/// <summary>沿用游戏里的 HDRP/Lit。只在材质副本上切透明混合，仍由场景深度遮挡。</summary>
+/// <summary>沿用游戏里的 HDRP/Lit。只在材质副本上切透明混合，仍由场景深度遮挡。职业特效和地图共用，所以放在 API 里。</summary>
 internal static class FadedLit
 {
     internal static readonly int Tint = Shader.PropertyToID("_BaseColor");

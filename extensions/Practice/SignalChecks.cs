@@ -45,15 +45,15 @@ internal static partial class RoomChecks
             pins[0] != pins[1] && left > 0f && left < before[0] && right > 0f && right < before[1]);
     }
 
-    // 没给文字就是出了事的地方，只有原版的黑圈和叹号。给了文字就是要去的地方，只写这几个字，不带符号。
+    // 没给文字就是鼠刚才在的地方，只有原版的黑圈和叹号，六成大小。给了文字就是要去的地方，只有一块写着字的牌子。
     private static bool SignalPin(AlertMessageElement pin, string caption = null)
     {
         if (!pin || !pin.isActiveAndEnabled)
             return false;
         var layers = pin.GetComponentsInChildren<Graphic>().Where(layer => layer.isActiveAndEnabled).ToArray();
         if (caption != null)
-            return layers.Length == 1 && layers[0] is TMP_Text word && word.text == caption &&
-                !string.IsNullOrWhiteSpace(caption) && !word.raycastTarget;
-        return layers.Length == 2 && MarkAlpha(pin) is > 0f and <= 1f && layers.OfType<TMP_Text>().Single().text == "!";
+            return layers.Length == 2 && layers.OfType<TMP_Text>().Single() is { raycastTarget: false } word && word.text == caption &&
+                !string.IsNullOrWhiteSpace(caption);
+        return layers.Length == 2 && Mathf.Abs(pin.transform.parent.localScale.x - .6f) < .001f && MarkAlpha(pin) is > 0f and <= 1f && layers.OfType<TMP_Text>().Single().text == "!";
     }
 }

@@ -71,7 +71,7 @@ The two rescue switches are under **Cage** and start on. In Versus, **Faster res
 
 ## Roles and tasks
 
-The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 14 overhauls. Both short challenges pause these features for that round and keep your presets.
+The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 15 overhauls. Both short challenges pause these features for that round and keep your presets.
 
 | Versus roles | Task variants | Result |
 | --- | --- | --- |
@@ -159,14 +159,14 @@ Use the regular or holiday theme and 2–16 players, including one human chef, f
 
 Adding a room or divider leaves the bell in place. **Task variants → Shuffle task sites** controls whether it moves. If **Versus roles** or **Task variants** is on and the version check fails, the map stays original too.
 
-### Fourteen restaurant overhauls
+### Fifteen restaurant overhauls
 
 Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
-- **Pick a map** lets you choose any of the 14 layouts by name on the **Map** row. Layouts 7–10, 12–15, 18 and 20–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
+- **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
-**Layouts 18 and 20–22** are available under **Pick a map**. They have only been tried with several copies of the game on one PC, not between different PCs.
+**Layouts 18 and 20–22** are available under **Pick a map**. They have only been tried with several copies of the game on one PC, not between different PCs. **Layout 23** was added later and has not been tried in multiplayer yet.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
@@ -184,8 +184,9 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
 | 21 | **Sinking Bistro** | The ship lists north, where the water is deep. Rats float, and each finished task lets in more water. Running on the water splashes loudly for everyone to hear. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
+| 23 | **Unfinished Diner** | A crack splits the dining room into a colored half and a see-through white half. Rats run straight through furniture in the white half. The chef has to go around. The halves swap on a timer, and the service bell rings just before each swap. |
 
-All 14 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
+All 15 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 
 **Finding the bell in layout 14.** Selecting **Three-Door Packing Room** alone leaves the service bell in place. With **Task variants → Shuffle task sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
 

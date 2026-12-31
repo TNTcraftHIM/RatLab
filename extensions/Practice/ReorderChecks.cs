@@ -284,6 +284,7 @@ internal static partial class RoomChecks
                 ReorderLab.Mirror => layout == 22,
                 ReorderLab.Flooded => layout == 23,
                 ReorderLab.ClosingTime => layout == 16,
+                ReorderLab.Unfinished => layout == 24,
                 _ => layout is >= 1 and <= 9 && layout == ReorderLab.Choice
             };
             Check("reorder legal goals and first two reveals", matches && layout == ReorderLab.ActiveLayout &&
@@ -297,6 +298,7 @@ internal static partial class RoomChecks
                 (game.RatCage.LocationVar.Value != Location.Kitchen ||
                     AtMostOne(GameGoal.SleepingPill, GameGoal.GasLeak, GameGoal.OverflowSinkKitchen)));
         }
+        ManualMapTasks();
         if (Room.HasArg("-ratlab-circuit-goals"))
         {
             Check("circuit goals require the circuit lesson", circuit);
@@ -309,7 +311,7 @@ internal static partial class RoomChecks
             yield return CheckCull();
             yield break;
         }
-        if (ReorderLab.Choice is >= ReorderLab.OpenKitchen and <= ReorderLab.ClosingTime)
+        if (ReorderLab.Choice is >= ReorderLab.OpenKitchen and <= ReorderLab.Unfinished)
         {
             if (_failed != 0)
                 yield break;
@@ -323,6 +325,7 @@ internal static partial class RoomChecks
                 ReorderLab.Storm => CheckStormLight(),
                 ReorderLab.Mirror => CheckMirrorFigures(),
                 ReorderLab.Flooded => CheckFloodedBistro(),
+                ReorderLab.Unfinished => CheckUnfinishedDiner(),
                 _ => ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}")
             };
             Check("reorder routes keep the original draw and score", count == game.RestaurantRatingVar.Value &&
@@ -345,6 +348,8 @@ internal static partial class RoomChecks
                 ClosingRestored();
             if (ReorderLab.Choice == ReorderLab.Flooded)
                 yield return FloodRestored();
+            if (ReorderLab.Choice == ReorderLab.Unfinished)
+                UnfinishedRestored();
             yield break;
         }
         if (delivery)
@@ -721,6 +726,11 @@ internal static partial class RoomChecks
                 rat.InFirstPerson() && !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.GetCurrentTeleport());
         bool At(Vector3 p) => Free() && body.isGrounded && Mathf.Abs(body.bounds.min.y - (ramp ? p.y : 0)) < .12f &&
             LayoutDrills.Flat(body.bounds.center - p).magnitude < .15f;
+        // 原版开局会随机放碗、碎瓶，正好落在终点就把老鼠垫高。走线只查固定地形，不与这些散件碰撞。
+        foreach (var loose in Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
+            if (loose.GetComponent<PickUpInteractable>() || loose.name.StartsWith("Fracture Object"))
+                foreach (var shape in loose.GetComponentsInChildren<Collider>())
+                    Physics.IgnoreCollision(body, shape);
         // 折返后原地抓鼠。抱鼠时重新定位会掩盖过门失败。
         if (carrying == null)
             ReorderPosition(actor, path[0], path[1] - path[0]);
@@ -965,6 +975,8 @@ internal static partial class RoomChecks
             var feet = center + side * .17f;
             feet.y = point.y;
             ReorderPosition(rat, feet, -side);
+            // 传送后眼位还要约四分之一秒才跟上身体，提前瞄准会让准星慢慢滑出按键。
+            yield return Delay(.42f);
             yield return WaitForKey(true, aim: true);
             Room.Trace($"Reorder desk at={body.bounds.center:F3} target={center:F3} grounded={body.isGrounded} key={key.name}");
             if (!stable)

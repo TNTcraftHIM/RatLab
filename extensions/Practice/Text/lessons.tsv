@@ -319,11 +319,11 @@ trap.self	站稳，空手按住 {0} 包扎 {1} 秒	Stand still empty-handed and 
 trap.self-care	正在包扎	Bandaging
 trap.care-action	包扎	Bandage
 trap.care-hold	长按 {0}	Hold {0}
-trap.care-progress	受伤 · 已包扎 {0}%	Injured · Bandaged {0}%
-trap.care-stop	受伤 · 先站稳	Injured · Stand still
-trap.care-drop	受伤 · 先放下物品	Injured · Drop the item
-trap.care-busy	受伤 · 先结束交互	Injured · Finish interacting
-trap.care-ready	受伤 · 可包扎	Injured · Ready to bandage
+trap.care-progress	已包扎 {0}%	Bandaged {0}%
+trap.care-stop	受伤了，站稳才能包扎	Hurt. Stand still to bandage.
+trap.care-drop	受伤了，空手才能包扎	Hurt. Free your hands to bandage.
+trap.care-busy	受伤了，先结束手上的操作	Hurt. Finish what you're doing first.
+trap.care-ready	受伤了	You're hurt.
 trap.treat-action	治疗队友（{0} 秒）	Heal teammate ({0}s)
 trap.noise	走动或包扎失手时会痛叫	Moving or missing a timing check can make you squeak.
 trap.chef	按 T 切回厨师	T Back to chef

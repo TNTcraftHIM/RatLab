@@ -270,7 +270,7 @@ internal static partial class RoomChecks
 
     private static readonly string[] HubShortcuts =
     {
-        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing",
+        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing", "reorder-unfinished",
         "drunk-run", "vault-snack", "duel"
     };
 
@@ -342,7 +342,7 @@ internal static partial class RoomChecks
             bool shown = count > 0 && HubRow("Group" + group, PracticeCatalog.GroupTitle(group), count: count.ToString());
             if (restaurant)
                 shown &= group == 5 && count == 10 &&
-                    Enumerable.Range(0, count).Sum(row => PracticeCatalog.OptionCount(group, row)) == 16;
+                    Enumerable.Range(0, count).Sum(row => PracticeCatalog.OptionCount(group, row)) == 17;
             if (PracticeCatalog.GroupTitle(group) == PracticeCatalog.Copy["group.tasks"])
             {
                 string[] tasks = { "drunk-run", "vault-snack", "layout", "computer", "twinovens", "toilets", "phone-relay", "ring" };
@@ -385,7 +385,7 @@ internal static partial class RoomChecks
         }
         Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one " +
             $"({rows - expanded} direct, {expanded} expandable)", HubCatalogMatches(ids) &&
-            PracticeCatalog.GroupCount == 8 && rows == 54 && expanded == 14 && lessons == 84 && ids.Count == lessons &&
+            PracticeCatalog.GroupCount == 8 && rows == 54 && expanded == 14 && lessons == 85 && ids.Count == lessons &&
             current.IsCurrent && HubPaused && Round.Id == round && TextTable.Language == language);
         yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }

@@ -7,6 +7,7 @@ namespace RatLab.Practice;
 internal static class RemixLab
 {
     private static int _layout, _spot, _door;
+    private static NativeFloorPlan _map;
     private static (int Count, float At, PlayerController Who) _before;
     private static bool _active;
     internal static int Index => _layout;
@@ -54,6 +55,11 @@ internal static class RemixLab
     {
         _door = 0;
         NativeRemix.Build(_layout, _spot);
+        _map = NativeFloorPlan.Draw(map =>
+        {
+            var area = NativeRemixMap.DrawRooms(map);
+            NativeRemixMap.Focus(map, area);
+        });
         var bell = RoomStations.Bell;
         _before = (bell.RingTimesVar.Value, bell.LastRingTimeVar.Value, bell.CompletedBy);
         _active = true;
@@ -158,6 +164,8 @@ internal static class RemixLab
         }
         _active = false;
         _before = default;
+        _map?.Clear();
+        _map = null;
         NativeRemix.Clear();
     }
 }

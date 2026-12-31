@@ -152,7 +152,8 @@ internal static class PracticeCatalog
                 new PracticeEntry("reorder-storm", ReorderLab.Storm),
                 new PracticeEntry("reorder-mirror", ReorderLab.Mirror),
                 new PracticeEntry("reorder-flooded", ReorderLab.Flooded),
-                new PracticeEntry("reorder-closing", ReorderLab.ClosingTime))
+                new PracticeEntry("reorder-closing", ReorderLab.ClosingTime),
+                new PracticeEntry("reorder-unfinished", ReorderLab.Unfinished))
         }),
         ("group.rooms", new Row[]
         {
@@ -194,7 +195,7 @@ internal static class PracticeCatalog
     // 首页只保存已有课程的引用，选课、跨图和重练都沿用原入口。
     internal static readonly PracticeEntry[] Featured = Array.ConvertAll(new[]
     {
-        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing",
+        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing", "reorder-unfinished",
         "drunk-run", "vault-snack", "duel"
     }, id =>
     {
