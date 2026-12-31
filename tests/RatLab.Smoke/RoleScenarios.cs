@@ -110,9 +110,11 @@ internal static partial class Scenarios
         Require(!Runner.IsSprinting, "scanning does not allow an exhausted sprint");
         Tick(52.5f);
         sent = Bus.Sent.Count;
+        var others = Last(Fighter);
         Runner.PressTaunt();
         Draw();
-        Require(Bus.Sent.Count > sent && Last(Fighter) is { Energy: 0, Cooldown: 0 }, "closing a scan keeps the refill delay private");
+        Require(Bus.Sent.Count > sent && Last(Fighter).Energy == 0 && Last(Fighter).Cooldown == others.Cooldown,
+            "closing a scan keeps the refill delay private");
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 2.5f, Wait: 0, Cooldown: 6 },
             "the local HUD gets both a ready 2.5 seconds and the delay before refilling");
         Tick(53);
@@ -139,8 +141,10 @@ internal static partial class Scenarios
         Scout.PressTaunt();
         Require(Bus.Sent.Count > sent && Last(Scout).BoostUntil == 58.625, "opening a remote scan immediately updates the scout");
         Tick(54.75f);
+        others = Last(Fighter);
         Scout.PressTaunt();
-        Require(Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 } && Last(Fighter) is { Energy: 0, Cooldown: 0 },
+        Require(Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 } &&
+            Last(Fighter).Energy == 0 && Last(Fighter).Cooldown == others.Cooldown,
             "closing a remote scan sends the remaining reserve only to its owner");
         sent = Bus.Sent.Count;
         Tick(55.25f);
