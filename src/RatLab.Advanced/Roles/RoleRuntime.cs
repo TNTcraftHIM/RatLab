@@ -184,14 +184,6 @@ internal static partial class RoleRuntime
         side == RoleSide.Chef ? Of(ChefSkills.Assigned(id)) :
         Runs.TryGetValue((id, side), out var run) && run.LastChance ? run.Role : Of(Jobs.Assigned(id));
 
-    // 换招先停掉旧职业的持续效果，随后 Assign 再统一调用 OnEnd 并归还 Occupy 的身体。
-    // 未迁移的旧职业没有 RoleRun，继续由 Jobs 的兼容清理处理。
-    internal static void StopBeforeRotation(ulong id, Job job)
-    {
-        if (Runs.TryGetValue((id, RoleSide.Rats), out var run) && run.Role == Of(job) && !run.Ended)
-            run.Stop();
-    }
-
     private static PlayerController Body(ulong id, RoleSide side)
     {
         var player = Round.ControlledPlayer(id);

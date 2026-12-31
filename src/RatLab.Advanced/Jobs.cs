@@ -105,7 +105,6 @@ internal static partial class Jobs
             Puppet.Release();
         if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
             return false;
-        RoleRuntime.StopBeforeRotation(_wildcard, last);
         EndStruggle(_wildcard);
         var skill = _deck.Next();
         _assigned[_wildcard] = skill;
