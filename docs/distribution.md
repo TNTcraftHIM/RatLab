@@ -1,16 +1,16 @@
 # Rat Lab 公开分发前检查清单
 
-**v56（0.0.56）已生成[本地预演包](verification.md#v56-新版频道预演)，尚未上架。** 下表按[项目版本](../Directory.Build.props)和[平台打包脚本](../eng/platform_packages.py)列出计划产物。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
+**第一个公开版本是 v57（0.0.57）。** 公开当天照[公开那天一次做完](#公开那天一次做完)按顺序做，其余各节是每一步要查的细节。下表按[项目版本](../Directory.Build.props)和[平台打包脚本](../eng/platform_packages.py)列出计划产物。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
-**旧版记录见 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传，v56 最终交付批次需另行验收。
+**旧版记录见 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传。
 
 2026-12-31 复核两站的公开规则。游戏分区与加载器查询记录见下文。正式提交前再次检查版本、规则、材料及授权。
 
 | 发布去向 | 计划文件与结构 | 发布前还缺什么 |
 | --- | --- | --- |
-| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v56-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下六个 DLL，共 8 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
-| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v56-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
-| 内部朋友局 | `RatLab-v56-WithMaps.zip` 共 31 项。加载器 22 项含原厂变更记录，另有六插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 仅作[朋友局安装](install.md)或构建输入。嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
+| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v57-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下六个 DLL，共 8 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
+| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v57-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
+| GitHub Releases | `RatLab-v57-WithMaps.zip` 共 31 项。加载器 22 项含原厂变更记录，另有六插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 核对[随包交付的加载器](#随包交付加载器时)。只放 GitHub，嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
 
 [中英文指南](localization.md)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)不随包发，玩家到 GitHub 看。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
 
@@ -19,7 +19,7 @@
 ## 先由作者决定
 
 - [x] 项目署名为 **TNTcraft (@TNTcraftHIM)**。项目自有代码与随附文档采用 [MIT](../LICENSE)，打包脚本将完整声明放入平台包根目录 `LICENSE` 和朋友包 `RatLab-Docs/LICENSE.txt`。许可条款可对照 [Open Source Initiative](https://opensource.org/license/mit)。
-- [ ] 确认两个平台的上传账号、维护权限和反馈渠道。分别记录发布授权和可供审核的源码范围。仓库在首发时公开，见[房主的决定](decisions.md)。公开后，玩家说明再链接 Releases 和 Issues，之前先别放，免得链接打不开。日志只收脱敏片段。
+- [ ] 确认两个平台的上传账号、维护权限和反馈渠道。分别记录发布授权和可供审核的源码范围。玩家说明已经链接 GitHub 的 Releases 和 Issues，仓库公开前这些链接打不开。日志只收脱敏片段。
 - [ ] 核对代码、文字、译文、地图、图标与演示素材的作者和授权记录，确认允许使用、转载、修改和分叉的范围。项目许可不改变原游戏、加载器或其他上游组件的权利。若使用他人作品，保留许可、作者链和来源链接。
 - [ ] 按 [Steam 订户协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核对修改、分发及多人公平性。未找到 Sokpop 明确许可本模组的公开声明。必要时经授权通过 [Sokpop 联系入口](https://sokpop.co/faq/)询问。其他模组的页面不能证明 Rat Lab 获准发布。
 - [ ] 玩家页写明非官方、与 Sokpop Collective 和 Valve 无隶属或背书关系。宣传优先用自有图标。复核截图、商标和[平台标识的使用范围](https://partner.steamgames.com/doc/marketing/branding?l=english&language=english)，遮挡昵称、房间号和账号信息。
@@ -40,7 +40,7 @@
 
 ## 本地候选包
 
-[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包及单行 `SHA256SUMS.txt`。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。两份说明直接面向拿到文件的玩家。准备候选时核对平台标题、ZIP 名、插件和加载器版本、手动安装目录。构建和验证状态另记在[验证记录](verification.md)。
+[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包及单行 `SHA256SUMS.txt`。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。两份说明直接面向拿到文件的玩家。[GitHub Release 正文](../release/GITHUB.md)不进任何包。准备候选时核对平台标题、ZIP 名、插件和加载器版本、手动安装目录。构建和验证状态另记在[验证记录](verification.md)。
 
 以下是后续打包步骤，须先备好同版朋友包及加载器缓存。第一行生成或更新本地候选，第二行对已有候选和清单逐字节复核，不改动原件。已另存可信朋友包摘要时，两行均可加 `--sha256` 并在其后传入朋友包的 64 位十六进制摘要。
 
@@ -84,29 +84,128 @@ python -B eng/platform_packages.py --check
 
 - [ ] 按[首次投稿指南](https://wiki.thunderstore.io/mods/your-first-upload)确认 Team、维护成员和长期包名。个人作者也需要 Team，团队名不可改。尚未核验任何账号或 Team 的权限。
 - [ ] 核对[包格式](https://wiki.thunderstore.io/mods/creating-a-package)。根目录为 256×256 PNG 的 `icon.png`、UTF-8 `README.md`、UTF-8 `manifest.json`。六个 DLL 在 `plugins/`。[BepInEx 打包规则](https://wiki.thunderstore.io/mods/packaging-your-mods)允许省略 `BepInEx/` 前缀，该游戏按配置将插件跟踪到子目录。手装时同样只将六个 DLL 放到 `BepInEx/plugins/` 下。
-- [ ] 清单使用 `name` = `RatLab`、`version_number` = `0.0.56`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
+- [ ] 清单使用 `name` = `RatLab`、`version_number` = `0.0.57`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
 - [ ] 选 `Mods`。按前述 AI 使用记录核对 `AI Generated` 分类。含 AI 生成代码或资源时按[全站规则](https://wiki.thunderstore.io/moderation/global-rules)加选。仅 README 或图标通常不强制，仍应核对最终包所含代码和其他素材。未测试或不能工作的 AI 模组禁止上传。排除混淆代码、下载执行外部代码、自更新、暗中收集用户信息和开发用文件。每版核对内容分级及[投稿页](https://thunderstore.io/package/create/)显示的社区附加规则。
 - [ ] 在干净配置档用 **Import local mod** 导入最终 ZIP，核对插件位置、加载器、启动日志、F8 和实际房规。区分本地导入、手装依赖、从平台按清单自动装依赖三种结果。若只有手工装依赖才能运行，记录限制，不能声称自动安装已通过。
 - [ ] [更新](https://wiki.thunderstore.io/mods/updating-a-package)沿用 Team 和包名，版本号递增。已发版本除 README 与变更记录外不能原位替换。即使[弃用](https://wiki.thunderstore.io/moderation/removing-a-package)，仍可能作为依赖下载。
 
 ## 公开那天一次做完
 
-仓库公开和两个平台上架放在同一天。先等房主点头，再按顺序做。
+房主点头后再开始，按顺序做，一步确认对了再做下一步。命令在仓库根目录用 PowerShell 7 运行，`gh` 登录 TNTcraftHIM。
 
-- [ ] 把定稿合进 `main`。GitHub 首页显示的是默认分支，`main` 长期落后，不合就会让人看到旧版说明。
-- [ ] 仓库改为公开。历史已按固定模式扫过，没有令牌、个人路径和内网地址。
-- [ ] 建 Release，附上完整包、`room-editor.html` 和 `Editor/Samples` 里的两张 `.room` 示例图，写明 SHA-256。
-- [ ] 改掉两版 [README](../README.zh-CN.md) 开头的「还没有公开发布」，安装表换成三处下载链接。
-- [ ] [项目状态](status.md)、[首次开局](first-night.md)和两版安装说明里的「尚未公开发布」一起改。
-- [ ] 用没登录的浏览器从首页点一遍，能看到图、能下载安装包和编辑器、能打开 Issues。
+第 1～6 步外人看不到，都能重来。**第 7 步把仓库公开，之后被人下载走的东西收不回来。**
+
+1. [ ] **填好最后的文字。**
+   - 做：把 [Release 正文](../release/GITHUB.md)开头的「待填」换成下面其中一组，中英各留一行。再搜一遍别处的同类说法，打完过一局就一起改。
+
+     | 结果 | 填什么 |
+     | --- | --- |
+     | 没打完过一局 | 「**还没在不同电脑之间打完过一局。** 这一版只在同一台电脑上开多个游戏测过。」和 "**No full round has been played between different PCs yet.** This version has only been tested on one PC running several copies of the game." |
+     | 打完过一局 | 「**已在不同电脑之间经 Steam 打完过一局**，N 人。」和 "**One full round has been played between different PCs over Steam**, with N players." N 填实际人数 |
+
+     ~~~powershell
+     git grep -n "待填" -- release
+     git grep -nE "跨电脑|不同电脑|跨机|different PCs" -- README.md README.zh-CN.md release docs/install.md docs/install.en.md docs/first-night.md docs/modding.md docs/modding.en.md docs/status.md docs/guide
+     git grep -nE "尚未公开|内测|朋友局" -- docs/design.md docs/localization.md extensions
+     ~~~
+   - 确认：第一条没有输出。其余两条逐行看过，没有过期的话。
+   - 撤回：能，改回来就行。
+2. [ ] **打包。** 平台说明会装进两个平台包，所以排在第 1 步后面。
+   - 做：按[本地打包](maintenance.md#本地打包)出完整包，再按[本地候选包](#本地候选包)出两份平台包。打包以后只许再改文档，改了代码就重新打。
+   - 确认：`python -B eng/release_preflight.py` 和 `python -B eng/platform_packages.py --check` 都通过。用这份完整包进游戏开过一局。提交号和三份 SHA-256 记进[验证记录](verification.md)。
+   - 撤回：能，重新打一份。
+3. [ ] **合进 `main`。** GitHub 首页显示 `main`，不合的话别人看到的是旧说明。
+   - 做：先跑 `python -B eng/verify.py`，再快进。
+
+     ~~~powershell
+     git fetch origin
+     git merge-base --is-ancestor origin/main origin/review/next; $LASTEXITCODE
+     git push origin origin/review/next:refs/heads/main
+     ~~~
+   - 确认：第二条返回 0 才推。推完 `git rev-parse origin/main origin/review/next` 的两行相同。
+   - 撤回：能，用 `git revert` 再推一次，不强推。
+4. [ ] **查一遍要公开的历史。** 公开后，所有分支、提交说明和 Actions 日志谁都能看。
+   - 做：
+
+     ~~~powershell
+     git fetch --prune origin
+     git log --remotes --oneline -G'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIVATE KEY|[A-Za-z]:[\\/]Users[\\/][A-Za-z0-9]|192\.168\.[0-9]+\.[0-9]+'
+     git log --remotes --format='%ae%n%ce' | Sort-Object -Unique
+     git ls-remote --heads origin
+     ~~~
+   - 确认：第二条没有输出。第三条只有 `users.noreply.github.com` 的地址。第四条里没有不想公开的分支。
+   - 撤回：这一步只看不改。查到东西就停，先处理再公开。
+5. [ ] **写好仓库的介绍。**
+   - 做：运行下面的命令。再到 Settings → General → Social preview 上传[横幅](../release/banner.jpg)，别人贴链接时会显示这张图。
+
+     ~~~powershell
+     gh repo edit TNTcraftHIM/RatLab --description "Unofficial Rat Game mod. Roles for rats and chefs, new tasks and changed restaurants. Rat Game 非官方模组" --add-topic rat-game --add-topic bepinex --add-topic mod
+     ~~~
+   - 确认：仓库首页右上角的 About 显示新介绍和三个话题。
+   - 撤回：能，随时改。
+6. [ ] **建 Release。** 先存草稿，看过再发布。这时仓库还没公开，只有自己人看得到。
+   - 做：备齐附件并算 SHA-256，再存草稿。两份平台包不放在这里，免得玩家下错。
+
+     ~~~powershell
+     $out = '.artifacts/github-release'
+     Remove-Item $out -Recurse -Force -ErrorAction Ignore
+     New-Item $out -ItemType Directory | Out-Null
+     Copy-Item .artifacts/dist/RatLab-v57-WithMaps.zip, extensions/RatLab.Rooms/Editor/room-editor.html, extensions/RatLab.Rooms/Editor/Samples/*.room $out
+     $sums = Get-ChildItem $out | Get-FileHash | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path $_.Path -Leaf) }
+     Set-Content $out/SHA256SUMS.txt (($sums -join "`n") + "`n") -NoNewline
+     $files = (Get-ChildItem $out).FullName
+     gh release create v0.0.57 $files -R TNTcraftHIM/RatLab --target main --title 'Rat Lab v57' --notes-file release/GITHUB.md --draft
+     gh release view v0.0.57 -R TNTcraftHIM/RatLab --json isDraft,assets --jq '.isDraft, (.assets[] | .digest, .name)'
+     ~~~
+
+     在网页上看过草稿后发布。别勾 Pre-release，勾了首页的下载链接会打不开。
+
+     ~~~powershell
+     gh release edit v0.0.57 -R TNTcraftHIM/RatLab --draft=false --latest
+     ~~~
+   - 确认：附件正好五个，GitHub 算出的摘要和 `SHA256SUMS.txt` 一致，完整包的摘要和第 2 步记下的一致。发布后 `git ls-remote origin refs/tags/v0.0.57 refs/heads/main` 的两行是同一个提交。
+   - 撤回：仓库公开前能，`gh release delete v0.0.57 -R TNTcraftHIM/RatLab --cleanup-tag --yes` 后重来。公开后只能把页面和标签删掉，别人下载走的收不回。`0.0.57` 发出去以后不换内容，要修就发 v58。
+7. [ ] **把仓库改为公开。** 做之前再问房主一次。
+   - 做：Settings → General → 最下面的 Danger Zone → Change visibility → Make public。或者运行下面的命令。
+
+     ~~~powershell
+     gh repo edit TNTcraftHIM/RatLab --visibility public --accept-visibility-change-consequences
+     ~~~
+   - 确认：`gh repo view TNTcraftHIM/RatLab --json visibility` 显示 `PUBLIC`。
+   - 撤回：能改回私有，但已经被下载、复制（fork）的收不回，star 和关注会清空，见 [GitHub 的说明](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)。
+8. [ ] **用没登录的浏览器从首页点一遍。**
+   - 做：开无痕窗口，打开 `https://github.com/TNTcraftHIM/RatLab`，中英文首页各看一遍。
+   - 确认：图能显示。安装说明、职业手册和地图手册能打开。能下载完整包，SHA-256 对得上。`room-editor.html` 下载后能在浏览器里打开。Issues 能打开。
+   - 撤回：这一步只看不改。发现错字直接改 `main`，包有问题就按第 6 步的撤回处理。
+9. [ ] **上架 Thunderstore。** 先定 Team 名，见[项目状态](status.md#等房主决定)的 D7，并做完 [Thunderstore](#thunderstore)一节。
+   - 做：在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传 `RatLab-v57-Thunderstore.zip`。
+   - 确认：没登录的浏览器能打开页面，依赖里有 BepInExPack。用管理器装一次，F8 里六个插件都是 0.0.57。
+   - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
+10. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
+    - 做：在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传 `RatLab-v57-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
+    - 确认：文件扫描通过，没登录的浏览器能打开页面。
+    - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。
+11. [ ] **首页补上平台链接。** 哪个平台上架了就写哪个，没上架的不写。
+    - 做：在两版 README 的安装步骤下面各加一句，把「页面地址」换成实际的，再合进 `main`。
+
+      ~~~markdown
+      也可以从 [Nexus Mods](页面地址) 或 [Thunderstore](页面地址) 下载。这两个包不含加载器，装法见[安装说明](docs/install.md)。
+      Also on [Nexus Mods](页面地址) and [Thunderstore](页面地址). Those packages don't include the mod loader. See the [install guide](docs/install.en.md).
+      ~~~
+    - 确认：没登录的浏览器点得开。
+    - 撤回：能，改回来就行。
+12. [ ] **记下来。**
+    - 做：把日期、三处页面地址、提交号、包的 SHA-256 和审核结果写进[验证记录](verification.md)，更新[项目状态](status.md)。
+    - 确认：`python -B eng/check.py` 通过，已推送。
+    - 撤回：能。要到 Sokpop 的 Discord 或别处发公告，另外问房主。
 
 ## 玩家页与验收
 
 向工作人员或玩家说明以下内容。仅在获准后对外发送。
 
-1. **联机范围。** 面向知情同意、全员使用同批六插件的好友房。新装的「职业对抗」和「任务异化」默认都开，升级沿用已保存的开关。开局自动核对版本。即使这两项都关闭，[大厅协议](protocol.md#大厅同步)也会上报 Rat Lab 模块 ID 和版本，房主向已上报成员同步网络编号、模块清单和房规。[房间设置](../src/RatLab.QoL/RoomSize.cs)可以改变 Steam 大厅容量。
+1. **联机范围。** 面向知情同意、全员使用同批六插件的好友房。「职业对抗」和「任务异化」默认都开，更新沿用已保存的开关。开局自动核对版本。即使这两项都关闭，[大厅协议](protocol.md#大厅同步)也会上报 Rat Lab 模块 ID 和版本，房主向已上报成员同步网络编号、模块清单和房规。[房间设置](../src/RatLab.QoL/RoomSize.cs)可以改变 Steam 大厅容量。
 2. **对局传输。** [玩法协议](protocol.md)同步角色、操作、进度、瞄准射线、决斗及放逐状态。警觉传身体编号、时间和可见标记，不传屏幕图像。自带图经房主校验后通过游戏连接发给客机，客机在内存接收布局字节。发布前复核实际构建的通信内容、用途和接收方。
-3. **验收版本。** 用最终平台包分别试新装、升级、停用和回退，记录 Windows、游戏 Build、加载器、语言、主客身份、房规和包摘要。F8 核对六插件均为 `0.0.56`，另查加载日志、中文和英文、客机只读、切换房主、地图加载、返厅与重开。按[分层验证](maintenance.md#分层验证)分开记录同机、异机 Steam 与真人体验，不用旧版成绩代替本版。
+3. **验收版本。** 用最终平台包分别试新装、升级、停用和回退，记录 Windows、游戏 Build、加载器、语言、主客身份、房规和包摘要。F8 核对六插件均为 `0.0.57`，另查加载日志、中文和英文、客机只读、切换房主、地图加载、返厅与重开。按[分层验证](maintenance.md#分层验证)分开记录同机、异机 Steam 与真人体验，不用旧版成绩代替本版。
 4. **安装与撤回。** Nexus 手装先按[上游指南](https://docs.bepinex.dev/v5.4.21/articles/user_guide/installation/index.html)核对加载器，再把 `BepInEx/` 合并到 `Rat Game.exe` 同层。Thunderstore 手装把包内 `plugins/` 合并到实际 `BepInEx/plugins/`。升级前退出并备份 Rat Lab 插件与配置，移走重复副本和旧独立人数插件。手装与管理器只用一种。停用时移走六个 DLL 或停用对应配置档中的包，保护共享加载器、其他模组、配置和自制地图。回退时整套换回旧版。
 5. **发布记录。** 获得明确发布授权后，记录日期、平台、账号或 Team、链接、版本、SHA-256、审核结果和回退方案。反馈只收复现所需的脱敏日志片段。若另在 [Sokpop Discord](https://discord.com/invite/Ye3HrWW)分享，先核对频道置顶和[社区准则](https://discord.com/guidelines)，单独确认公告授权。
 
@@ -136,7 +235,7 @@ python -B eng/release_preflight.py $package --manifest $manifest --loader $loade
 
 ## 随包交付加载器时
 
-**本节只适用于随附加载器的朋友包。** 从 v40 开始，[打包脚本](../eng/package.py)在 `RatLab-Docs/` 内增加下列两项。v39 原包保持原样。这两项说明第三方加载器的来源与许可。从 v55 起另附项目自己的 MIT 声明。
+**本节只适用于随附加载器的完整包，也就是 GitHub Releases 上的那一份。** 从 v40 开始，[打包脚本](../eng/package.py)在 `RatLab-Docs/` 内增加下列两项。v39 原包保持原样。这两项说明第三方加载器的来源与许可。从 v55 起另附项目自己的 MIT 声明。
 
 | 随附文件 | 来源与验证 |
 | --- | --- |

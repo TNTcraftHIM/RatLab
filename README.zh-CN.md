@@ -10,7 +10,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 [怎么开始](#怎么开始) · [职业手册](docs/guide/roles.zh-CN.md) · [地图手册](docs/guide/maps.zh-CN.md) · [全部说明](docs/guide/README.zh-CN.md) · [更新记录](CHANGELOG.md)
 
-> **还没有公开发布。** 早期版本和朋友联机玩过。现在这版只在同一台电脑上开多个游戏测过，不同电脑之间的 Steam 联机还没测。详见[项目状态](docs/status.md)。
+> **[下载 Rat Lab](https://github.com/TNTcraftHIM/RatLab/releases/latest)**，Windows x64。这一版在同一台电脑上开多个游戏测过，还没有在不同电脑之间经 Steam 打完过一局。
 
 ## 职业
 
@@ -45,19 +45,15 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ## 怎么开始
 
-所有人都要装，而且要装同一个版本。先退出游戏，按拿到的包选一种装法，每台电脑只用一种。
+所有人都要装，而且要装同一个版本。
 
-| 拿到的包 | 怎么装 |
-| --- | --- |
-| 朋友给的完整包 | 解压到 `Rat Game.exe` 旁边，选「全部替换」。加载器已经在里面 |
-| Nexus 包 | 先装 [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)（Windows x64），再把包里的 `BepInEx` 文件夹合并到 `Rat Game.exe` 旁边 |
-| Thunderstore 包 | 先装同一个 BepInEx，再把包里 `plugins` 下的六个 DLL 放进 `BepInEx/plugins/` |
+1. 从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v57-WithMaps.zip`。
+2. 退出游戏，把压缩包解压到 `Rat Game.exe` 旁边，选「全部替换」。加载器已经在里面。
+3. 一个人开 **Versus** 餐厅房，选一位真人当厨师，等大家到齐。
+4. 职业和新任务都开着，可以直接开局。想改规则，房主在大厅按 **F8**。
+5. 开局后，屏幕上方会告诉你这局的职业和按键。老鼠按住 **Tab** 看任务。
 
-1. 一个人开 **Versus** 餐厅房，选一位真人当厨师，等大家到齐。
-2. 新装时职业和新任务都开着，可以直接开局。升级会保留你关掉的选项。想改规则，房主在大厅按 **F8**。
-3. 开局后，屏幕上方会告诉你这局的职业和按键。老鼠按住 **Tab** 看任务。
-
-这局用了职业、新任务或地图变化，就不能中途加入，晚到的朋友等大家回到大厅再进。升级、卸载和排错见[安装说明](docs/install.md)。
+这局用了职业、新任务或地图变化，就不能中途加入，晚到的朋友等大家回到大厅再进。更新、卸载和排错见[安装说明](docs/install.md)。
 
 ## 版本和限制
 
@@ -71,7 +67,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ## 参与开发
 
-欢迎反馈问题、改翻译、写扩展。
+欢迎改翻译、写扩展。遇到问题到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈。
 
 | 方向 | 从这里开始 |
 | --- | --- |
