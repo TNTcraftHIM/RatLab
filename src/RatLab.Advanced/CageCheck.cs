@@ -1,4 +1,5 @@
 using RatLab.API;
+using UnityEngine;
 #if RATLAB_PRACTICE
 using RatLab.Practice;
 #endif
@@ -12,6 +13,8 @@ internal static class CageCheck
     private static CageDoorInteractable _door;
     private static bool _reported;
     private static float _last;
+    // 客机首个越过 40% 的本地时刻。之后用本机经过的秒数保持判定的正计时。
+    private static float _clientStart = -1f;
 
     private static CageDoorInteractable Door()
     {
@@ -37,6 +40,7 @@ internal static class CageCheck
     private static void EndAttempt()
     {
         _last = 0;
+        _clientStart = -1f;
         _reported = false;
         Check.Reset();
     }
@@ -80,7 +84,7 @@ internal static class CageCheck
         float duration = door.InteractionTime;
         float elapsed = door.FillAmountVar.Value * duration;
         if (elapsed + .01f < _last && !door.IsServer)
-            Check.Reset();
+            EndAttempt();
         _last = elapsed;
         float start = duration * TimingWindow.Trigger;
         if (Check.Done || !TimingWindow.CageFits(duration) || elapsed >= duration)
@@ -89,7 +93,17 @@ internal static class CageCheck
                 Check.Pause();
             return;
         }
-        bool? hit = Check.Step(rat, elapsed, duration, guaranteed: true, healing: false, startSeconds: start);
+        float? activeSeconds = null;
+        float? startSeconds = start;
+        if (!door.IsServer && elapsed >= start)
+        {
+            if (_clientStart < 0f)
+                _clientStart = Time.time;
+            activeSeconds = Mathf.Max(0f, Time.time - _clientStart);
+            startSeconds = 0f;
+        }
+        bool? hit = Check.Step(rat, elapsed, duration, guaranteed: true, healing: false,
+            activeSeconds: activeSeconds, startSeconds: startSeconds);
         if (!Check.Done)
             return;
         byte result = (byte)(hit switch

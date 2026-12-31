@@ -41,7 +41,7 @@ internal sealed class TrapView
 
     private static TrapView Find(RatController rat)
     {
-        if (rat && rat.IsSpawned && LocalView.InMatch)
+        if (rat && rat.IsSpawned && LocalView.CurrentRound)
             foreach (var trap in AttachedRats)
                 if (trap._actor == rat.NetworkObjectId && ReferenceEquals(trap._rat, rat))
                     return trap;
@@ -124,6 +124,12 @@ internal sealed class TrapView
         }
         var chef = game.GetControlledPlayerController() as ChefController;
         TrapPreview.Draw(chef && chef.IsSpawned && chef.NetworkObjectId == frame.Actor ? chef : null);
+        Tick();
+    }
+
+    // 断帧期间不应重新画待放置鼠夹，但仍要让已收到的受伤鼠按 TTL 退场。
+    internal static void Tick()
+    {
         for (int i = AttachedRats.Count - 1; i >= 0; i--)
             if (!AttachedRats[i].Follow())
                 AttachedRats.RemoveAt(i);
@@ -131,7 +137,7 @@ internal sealed class TrapView
 
     private bool Follow()
     {
-        if (Time.unscaledTime - _received > TrapSnare.RepeatSeconds + 2f)
+        if (!LocalView.CurrentRound || Time.unscaledTime - _received > TrapSnare.RepeatSeconds + 2f)
             return false;
         // 补发可能早于对应网络对象生成。绑定后只跟随这个身体，不转移给复用编号的新鼠。
         if (ReferenceEquals(_rat, null))

@@ -141,6 +141,7 @@ internal static class CageMove
         var spots = Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None)
             .Where(s => !(s.Location == Location.StorageRoom && Seating.Uses(Restaurant.Layout, 3)) &&
                 Vector3.Distance(s.transform.position, cage.transform.position) > 2f &&
+                !CageMoveRules.ExileReturnBlocks(s.transform.position, Exile.State, game.NetworkManager.ServerTime.Time) &&
                 !game.AllPlayerControllers.Exists(p => p && p.IsSpawned && p is not GhostController &&
                     Vector3.Distance(p.CharacterController.transform.position, s.transform.position) < 1.8f)).ToArray();
         if (spots.Length == 0)

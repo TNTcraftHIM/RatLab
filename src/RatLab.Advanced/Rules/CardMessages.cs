@@ -10,7 +10,7 @@ internal partial struct TarotRequest
     public double At;
 
     public readonly bool Valid(double now) => At is >= 0 and < double.PositiveInfinity &&
-        now is >= 0 and < double.PositiveInfinity && At <= now + .1d && now < At + .35d;
+        now is >= 0 and < double.PositiveInfinity && At <= now + .1d && now < At + 1d;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]

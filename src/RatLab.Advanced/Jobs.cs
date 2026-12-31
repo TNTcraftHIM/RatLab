@@ -15,6 +15,7 @@ internal static partial class Jobs
     private static ulong _wildcard;
     private static double _rotationAt;
     private static Dictionary<ulong, Job> _assigned;
+    private static HashSet<ulong> _openingRats;
     private static float _recallAfter, _escapeUntil;
     private static (ulong Player, int Frame)? _spiritReturn;
 
@@ -29,6 +30,9 @@ internal static partial class Jobs
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;
+        // Keep the first roster separate from live role changes and late joins.
+        // Wildcard rotation and recruitment may replace a job, but never a seat.
+        _openingRats = new HashSet<ulong>(assigned.Keys);
         foreach (var pair in _assigned)
         {
             if (pair.Value is Job.Medium or Job.Tarot or Job.Wildcard)
@@ -53,6 +57,7 @@ internal static partial class Jobs
         _assigned = null;
         _deck = null;
         _wildcard = 0;
+        _openingRats = null;
         _rotationAt = 0;
         _cooldowns = null;
         _recallAfter = _escapeUntil = 0f;
@@ -127,6 +132,8 @@ internal static partial class Jobs
     internal static Job Assigned(ulong id) =>
         Shepherd.IsMole(id) ? Job.Mole :
         _assigned != null && _assigned.TryGetValue(id, out var job) ? job : Job.None;
+
+    internal static bool OpeningRat(ulong id) => _openingRats != null && _openingRats.Contains(id);
 
     public static bool Use(RatController rat, float? yaw = null) => TryUse(rat, yaw, null);
 

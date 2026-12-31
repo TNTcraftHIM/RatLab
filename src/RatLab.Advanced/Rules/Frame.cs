@@ -87,7 +87,7 @@ internal partial struct PuppetRequest
 
     public readonly bool Valid(double now) => Actor != Target &&
         At is >= 0 and < double.PositiveInfinity && now is >= 0 and < double.PositiveInfinity &&
-        At <= now + .1d && now < At + .35d &&
+        At <= now + .1d && now < At + 1d &&
         DuelState.Finite(X, Y, Z) && DuelState.Finite(Dx, Dy, Dz) && (Dx != 0 || Dy != 0 || Dz != 0);
 }
 
