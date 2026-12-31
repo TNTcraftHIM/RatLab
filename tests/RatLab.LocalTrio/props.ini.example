@@ -5,32 +5,18 @@ SkillSlots = 2
 FillRoles = false
 ExpandedGoals = false
 Traps = false
-Puzzles = false
+PoisonTraps = false
+FastPoison = false
 GoalLock = false
 CageHunger = false
 RandomPhone = false
 
 [Rats]
-Scout = false
-Glider = false
-Wildcard = false
-Wisp = false
-Trickster = true
-Fighter = false
 Medium = false
-Magician = false
 Puppeteer = true
-Tarot = false
 
 [Chef]
-Listen = true
-Scarecrow = false
-Cloak = false
-Shepherd = false
-Hunter = false
 Gunslinger = false
-Exile = false
-Gambler = false
 Breath = false
 QuickCarry = false
 
@@ -38,11 +24,8 @@ QuickCarry = false
 PuppetCost = 5
 PuppetDrainTenths = 10
 PuppetCd = 20
-TricksterCd = 30
-SixDecoyTenths = 30
-SixDecoyBoostSeconds = 3
 
-# Roles with their own class read these. The rest still read [Rats] and [Chef].
+# Roles on the Role API read these. Medium, Puppeteer and Gunslinger also stay in [Rats]/[Chef] until moved.
 [scout]
 Enabled = false
 
@@ -57,6 +40,9 @@ Enabled = false
 
 [trickster]
 Enabled = true
+cooldown = 30
+boost = 3
+decoy = 30
 
 [fighter]
 Enabled = false

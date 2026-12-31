@@ -49,7 +49,8 @@ public sealed partial class TrioProbe
         Log($"channel={Read(_session, "Channel")} {Packet.Layout()}");
     }
 
-    private static byte Tuned(string skill) => (byte)Read(Read(Advanced("Tuning"), "Current"), skill);
+    private static byte Tuned(string skill) => RoleBook.Skill(skill);
+    private static int RoleNumber(string role, string key, string legacySkill) => RoleBook.Setting(role, key, legacySkill);
 
     // Copy a message before Session reads it. Null means it was already rejected here.
     private static Packet Unpack(ulong sender, FastBufferReader reader)
@@ -76,12 +77,22 @@ public sealed partial class TrioProbe
         return match;
     }
 
+    // Retained for RushTrio compatibility; safely skips fields once retired from Tuning.
     private static void ReadSettings(ulong sender, Packet packet, params (string Skill, byte Value)[] expected)
     {
         var cards = new (string Skill, byte Value)[]
             { ("TarotCooldown", 30), ("GambleRange", 6), ("GambleSeconds", 6), ("GambleCooldown", 30) };
         _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch == _settingsEpoch ||
-            cards.Concat(expected).Any(setting => packet.Get<byte>(setting.Skill) != setting.Value);
+            cards.Concat(expected).Any(setting => RoleBook.HasTuning(setting.Skill) && packet.Get<byte>(setting.Skill) != setting.Value);
+        _settingsEpoch = packet.Epoch;
+    }
+
+    // Validates Numbers wire values across ported roles (trailing RoleValues) and unported roles (Tuning).
+    private static void ReadRoleSettings(ulong sender, Packet packet,
+        params (string Role, string Key, string LegacySkill, int Value)[] expected)
+    {
+        _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch == _settingsEpoch ||
+            expected.Any(setting => !RoleBook.PacketMatches(packet, setting.Role, setting.Key, setting.LegacySkill, setting.Value));
         _settingsEpoch = packet.Epoch;
     }
 
@@ -89,6 +100,12 @@ public sealed partial class TrioProbe
     private static bool DrawsFor(Packet packet, RatController target) => packet.Role == "Tarot" && target &&
         packet.Get<ulong>("TargetPlusOne") == target.NetworkObjectId + 1 &&
         packet.Get<double>("At") is >= 0 and < double.PositiveInfinity;
+
+    private static bool RolePressed(Packet packet, string role) => packet.Role == role &&
+        packet.Get<ulong>("TargetPlusOne") == 0 &&
+        packet.Get<double>("At") is >= 0 and < double.PositiveInfinity;
+
+    private static bool DrawsLast(Packet packet) => RolePressed(packet, "Tarot");
 
     private static Func<bool> WaitForReports()
     {

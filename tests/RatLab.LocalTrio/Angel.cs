@@ -222,7 +222,9 @@ public sealed partial class TrioProbe
                 }
                 break;
             case "Numbers":
-                ReadSettings(sender, packet);
+                ReadRoleSettings(sender, packet,
+                    ("Tarot", "cooldown", "TarotCooldown", 30),
+                    ("Listen", "warning", "WarningTenths", 5));
                 break;
             case "Press":
                 _requests++;

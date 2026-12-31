@@ -106,7 +106,24 @@ public sealed partial class TrioProbe
                 }
                 break;
             case "Numbers":
-                ReadSettings(sender, packet, ("GunRecallCd", 90), ("MoleSwapTenths", 30));
+                ReadRoleSettings(sender, packet,
+                    ("Shepherd", "swap", "MoleSwapTenths", 30),
+                    ("Shepherd", "food", "MoleFood", 10),
+                    ("Shepherd", "boost", "MoleBoost", 25),
+                    ("Mole", "{cooldown}", "ChefCd", 30));
+                if (!RoleBook.Ported("Gunslinger") && RoleBook.HasTuning("GunRecallCd"))
+                    _badPacket |= packet.Get<byte>("GunRecallCd") != 90;
+                if (!RoleBook.Ported("Puppeteer"))
+                {
+                    if (RoleBook.HasTuning("PuppetCost"))
+                        _badPacket |= packet.Get<byte>("PuppetCost") != 5;
+                    if (RoleBook.HasTuning("PuppetCd"))
+                        _badPacket |= packet.Get<byte>("PuppetCd") != 20;
+                }
+                break;
+            case "Press" when RoleBook.Ported("Puppeteer") && packet.Role == "Puppeteer":
+                _badPacket |= !Host || !_actor || sender != _actor.OwnerClientId || packet.Epoch != _epoch ||
+                    packet.Get<double>("At") is not (>= 0 and < double.PositiveInfinity);
                 break;
             case "Report":
                 ulong body = packet.Get<ulong>("Actor");
@@ -239,11 +256,10 @@ public sealed partial class TrioProbe
     // Local runs one real chef and two rats. Check the real draw before staging the skill exercise.
     private static void StageShepherd()
     {
-        var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         var shepherd = Enum.Parse(Advanced("ChefStyle"), "Shepherd");
         var choices = ((IEnumerable)Read(Advanced("JobDraw"), "Styles")).Cast<object>().ToArray();
         Require("only Shepherd enabled", choices.Contains(shepherd) && choices.All(style =>
-            settings.TryGetEntry<bool>("Chef", style.ToString(), out var rule) && rule.Value == style.Equals(shepherd)));
+            RoleBook.Switch(style.ToString()).Value == style.Equals(shepherd)));
 
         var styles = (IDictionary)Read(Advanced("ChefSkills"), "_styles");
         Require("two rats exclude the sole enabled style", Host && Net.IsHost && !Game.UseSteamNetwork &&
@@ -278,7 +294,8 @@ public sealed partial class TrioProbe
             (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 && (double)Read(State, "GunRecallUntil") == 0 &&
             (byte)Read(State, "CageMultiplier") == 0 &&
-            Tuned("GunRecallCd") == 90 && Tuned("MoleSwapTenths") == 30 &&
+            (RoleBook.Ported("Gunslinger") || Tuned("GunRecallCd") == 90) &&
+            RoleNumber("Shepherd", "swap", "MoleSwapTenths") == 30 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         var seats = Roles.Select(role => Data(role, "seat").Split('|')).ToArray();

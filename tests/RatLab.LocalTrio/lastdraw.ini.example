@@ -5,42 +5,26 @@ SkillSlots = 1
 FillRoles = false
 ExpandedGoals = false
 Traps = false
-Puzzles = false
+PoisonTraps = false
+FastPoison = false
 GoalLock = false
 CageHunger = false
 CageCheck = true
 RandomPhone = false
 
 [Rats]
-Scout = false
-Glider = false
-Wildcard = false
-Wisp = false
-Trickster = false
-Fighter = false
 Medium = false
-Magician = false
 Puppeteer = false
-Tarot = true
 
 [Chef]
-Listen = true
-Scarecrow = false
-Cloak = false
-Shepherd = false
-Hunter = false
 Gunslinger = false
-Exile = false
-Gambler = false
 Breath = false
 QuickCarry = false
-
-[Skills]
 
 [Tarot]
 Angel = 5
 
-# Roles with their own class read these. The rest still read [Rats] and [Chef].
+# Roles on the Role API read these. Medium, Puppeteer and Gunslinger also stay in [Rats]/[Chef] until moved.
 [scout]
 Enabled = false
 

@@ -42,11 +42,17 @@ public sealed partial class TrioProbe
         {
             case null:
                 break;
-            case "Action":
+            case "Action" when !RoleBook.Ported("Medium"):
                 _requests++;
                 _badPacket |= !Host || !_rising || _requests != 1 || !_actor || sender != _actor.OwnerClientId ||
                     packet.Epoch != _epoch || packet.Action != 5 || Game.GetControlledPlayerControllerForClient(sender) is not GhostController;
                 Log($"spiritWire message={packet.Kind} epoch={packet.Epoch} sender={sender} action={packet.Action} bytes={packet.Bytes}");
+                break;
+            case "Press" when RoleBook.Ported("Medium") && packet.Role == "Medium":
+                _requests++;
+                _badPacket |= !Host || !_rising || _requests != 1 || !_actor || sender != _actor.OwnerClientId ||
+                    packet.Epoch != _epoch || !RolePressed(packet, "Medium") || Game.GetControlledPlayerControllerForClient(sender) is not GhostController;
+                Log($"spiritWire message={packet.Kind} role={packet.RoleKey:x16} epoch={packet.Epoch} sender={sender} bytes={packet.Bytes}");
                 break;
             case "State":
                 byte rate = packet.Get<byte>("CageMultiplier");
@@ -60,7 +66,17 @@ public sealed partial class TrioProbe
                     packet.Get<int>("Layout") != 0 || packet.Get<double>("BoostUntil") != 0 || (job == "Ghost" && rate != 0);
                 break;
             case "Numbers":
-                ReadSettings(sender, packet);
+                ReadRoleSettings(sender, packet,
+                    ("Listen", "warning", "WarningTenths", 5));
+                if (!RoleBook.Ported("Medium"))
+                {
+                    if (RoleBook.HasTuning("Spirit"))
+                        _badPacket |= packet.Get<byte>("Spirit") != 16;
+                    if (RoleBook.HasTuning("SpiritRest"))
+                        _badPacket |= packet.Get<byte>("SpiritRest") != 0;
+                    if (RoleBook.HasTuning("SpiritRecharge"))
+                        _badPacket |= packet.Get<byte>("SpiritRecharge") != 3;
+                }
                 break;
             default:
                 Unexpected(packet, sender);
