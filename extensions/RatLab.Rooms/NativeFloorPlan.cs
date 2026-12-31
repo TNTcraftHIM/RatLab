@@ -286,17 +286,34 @@ internal sealed class NativeFloorPlan
 
     internal void Clear()
     {
-        while (_restore.Count > 0)
-            _restore.Pop()();
-        if (Root)
+        try
         {
-            Root.gameObject.SetActive(false);
-            Object.Destroy(Root.gameObject);
+            while (_restore.Count > 0)
+            {
+                try
+                {
+                    _restore.Pop()();
+                }
+                catch (Exception error)
+                {
+                    Debug.LogWarning($"[RatLab.Rooms] Floor plan restore failed: {error}");
+                }
+            }
+            if (Root)
+            {
+                Root.gameObject.SetActive(false);
+                Object.Destroy(Root.gameObject);
+            }
         }
-        if (_ink)
-            Object.Destroy(_ink);
-        if (_cut)
-            Object.Destroy(_cut);
+        finally
+        {
+            if (_ink)
+                Object.Destroy(_ink);
+            if (_cut)
+                Object.Destroy(_cut);
+            _ink = null;
+            _cut = null;
+        }
         if (_view && _view.isActiveAndEnabled && _view == MinimapCamera.instance)
             _view.ScheduleMinimapUpdate();
     }

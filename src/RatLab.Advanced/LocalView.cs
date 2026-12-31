@@ -63,30 +63,81 @@ internal static class LocalView
         ServiceTask.Receive(frame.Phase == Phase.Off ? 0 : frame.TaskProgress);
         if (frame.Phase == Phase.Off)
         {
-            ResetEffects(frame);
-            InteractionTimer.Reset();
-            ResetCards();
-            DuelView.Clear();
-            Exile.Clear();
-            ChefChoice.Dismiss();
+            // 先撤销本轮标量状态，再按独立子系统释放场景对象、材质和输入订阅。
             _state = default;
             OrdinaryHalf = false;
             _cage = default;
             _epoch = 0;
             _receivedAt = 0;
             Tuning.Current = Tuning.Defaults;
-            ResetCloak();
-            WispVisual.Reset();
-            Puppet.Release();
-            PuppetLook.Reset();
-            PropLook.Reset();
-            NativeHud.Reset();
-            FieldEffects.Clear();
-            WireShuffle.Reset();
-            SafeSum.Reset();
-            PhoneDial.Reset();
-            Restaurant.Apply(0);
-            return;
+            InteractionTimer.Reset();
+            ChefChoice.Dismiss();
+
+            System.Collections.Generic.List<System.Exception> errors = null;
+            void Record(System.Exception error) => (errors ??= new()).Add(error);
+            void Run(System.Action cleanup)
+            {
+                try
+                {
+                    cleanup();
+                }
+                catch (System.Exception error) when (error is not System.OutOfMemoryException)
+                {
+                    Record(error);
+                }
+            }
+
+            Run(() => ResetEffects(default));
+            try
+            {
+                ResetCards();
+            }
+            catch (System.Exception error) when (error is not System.OutOfMemoryException)
+            {
+                Record(error);
+            }
+            try
+            {
+                DuelView.Clear();
+            }
+            catch (System.Exception error) when (error is not System.OutOfMemoryException)
+            {
+                Record(error);
+            }
+            Run(Exile.Clear);
+            Run(ResetCloak);
+            Run(WispVisual.Reset);
+            Run(() => Puppet.Release());
+            Run(() =>
+            {
+                PuppetLook.Reset();
+                PropLook.Reset();
+            });
+            Run(NativeHud.Reset);
+            Run(FieldEffects.Clear);
+            try
+            {
+                WireShuffle.Reset();
+                SafeSum.Reset();
+            }
+            catch (System.Exception error) when (error is not System.OutOfMemoryException)
+            {
+                Record(error);
+            }
+            try
+            {
+                PhoneDial.Reset();
+            }
+            catch (System.Exception error) when (error is not System.OutOfMemoryException)
+            {
+                Record(error);
+            }
+            Run(() => Restaurant.Apply(0));
+            if (errors == null)
+                return;
+            if (errors.Count == 1)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            throw new System.AggregateException(errors);
         }
         Tuning.Current = frame.Tuning;
         // 房主按开局抽签摆位。施工期间广播的是已摆好的部分，不能用回显撤掉待搬炉位。

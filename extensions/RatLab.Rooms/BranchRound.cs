@@ -242,9 +242,20 @@ internal static class BranchRound
         _seed = 0;
         _before = null;
         _picking = _placed = false;
-        if (before.HasValue && game && game.IsHost && game.IsSpawned && !game.NetworkManager.ShutdownInProgress &&
-            ReferenceEquals(game.NetworkManager, NetworkManager.Singleton))
-            game.GoalCountVar.Value = before.Value;
+        if (before.HasValue && game && game.IsHost && game.IsSpawned && game.NetworkManager &&
+            !game.NetworkManager.ShutdownInProgress &&
+            ReferenceEquals(game.NetworkManager, NetworkManager.Singleton) &&
+            game.GoalCountVar != null)
+        {
+            try
+            {
+                game.GoalCountVar.Value = before.Value;
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning($"[RatLab.Rooms] GoalCountVar restore skipped during teardown: {error}");
+            }
+        }
         // 重排直接还原本局移动的原件，不经过短局的机关和出生点清理。
         if (wasReordered)
         {

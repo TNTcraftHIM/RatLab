@@ -208,6 +208,8 @@ internal static partial class NativeHud
         _pending = null;
         RoleIntro.Hide();
         Hide();
+        ChefChoiceHud.Reset();
+        ScoutAlert.Reset();
     }
 
     public static void Hide()

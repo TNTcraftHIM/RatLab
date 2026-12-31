@@ -83,6 +83,7 @@ internal static class MoleResult
             return;
         }
         _owner = id;
+        _game.CurrentGameState.OnValueChanged -= Changed;
         _game.CurrentGameState.OnValueChanged += Changed;
     }
 
@@ -94,7 +95,7 @@ internal static class MoleResult
             Clear();
     }
 
-    private static void Clear()
+    internal static void Clear()
     {
         if (_game)
             _game.CurrentGameState.OnValueChanged -= Changed;
