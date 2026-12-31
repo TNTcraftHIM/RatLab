@@ -92,7 +92,7 @@ internal static partial class Scenarios
             if (Chef.IsOwner)
                 PressShift();
             else
-                Bus.Inject(Chef.OwnerClientId, DuelPacket(Runner.NetworkObjectId));
+                Bus.Inject(Chef.OwnerClientId, DuelPacket(Runner.NetworkObjectId, style: ChefStyle.Exile));
         }
         finally
         {
@@ -111,10 +111,7 @@ internal static partial class Scenarios
     private static void Progress(ExileState state, ExileEvent action, byte misses = 0, ulong? sender = null)
     {
         var report = new ExileReport { Rat = state.Rat, Until = state.Until, Event = action, Misses = misses };
-        using var packet = new FastBufferWriter(22, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in report);
-        Bus.Inject(sender ?? Runner.OwnerClientId, packet.Data);
+        Bus.Inject(sender ?? Runner.OwnerClientId, ActionPacket(report));
     }
 
     private static void CheckExileRope()
@@ -372,7 +369,7 @@ internal static partial class Scenarios
 
         StartDuelRound(3);
         sent = Bus.Sent.Count;
-        var request = DuelPacket(Runner.NetworkObjectId);
+        var request = DuelPacket(Runner.NetworkObjectId, style: ChefStyle.Exile);
         var replacement = GunTarget(Scout);
         replacement.bounds = Runner.CharacterController.bounds;
         GunRange.Objects = new[] { replacement };
@@ -410,11 +407,11 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             messages.Inject(Scout.OwnerClientId, failure.Bytes);
-            foreach (var (offset, bytes) in new[] { (16, BitConverter.GetBytes(double.NaN)),
-                (24, BitConverter.GetBytes(float.NaN)), (36, BitConverter.GetBytes(1f)) })
+            foreach (var (field, bytes) in new[] { (nameof(Cast.Start), BitConverter.GetBytes(double.NaN)),
+                (nameof(Cast.X), BitConverter.GetBytes(float.NaN)), (nameof(Cast.Yaw), BitConverter.GetBytes(1f)) })
             {
                 var malformed = (byte[])failure.Bytes.Clone();
-                bytes.CopyTo(malformed, offset);
+                bytes.CopyTo(malformed, At<Cast>(field));
                 messages.Inject(0, malformed);
             }
             Require(UiProbe.ExileFailures.Count == failures, "peer and malformed failure messages cannot reach the scene");
@@ -432,7 +429,7 @@ internal static partial class Scenarios
         int sent = Bus.Sent.Count;
         int failures = UiProbe.ExileFailures.Count;
         Request(3, 0);
-        Bus.Inject(3, DuelPacket(Scout.NetworkObjectId));
+        Bus.Inject(3, DuelPacket(Scout.NetworkObjectId, style: ChefStyle.Exile));
         Require(Last(Chef).Wait == 0 && Last(Chef).Exile.Empty, "neither an unaimed command nor a mismatched body can start exile");
         var order = Banish(ExileKind.Order, memory ? 2 : 1);
         Draw();
@@ -500,10 +497,10 @@ internal static partial class Scenarios
                 var notice = returned.Single();
                 messages.Inject(Scout.OwnerClientId, notice.Bytes);
                 messages.Inject(0, notice.Bytes, TestProtocol.PreviousChannel);
-                foreach (int offset in new[] { 24, 28, 32, 36 })
+                foreach (string field in new[] { nameof(Cast.X), nameof(Cast.Y), nameof(Cast.Z), nameof(Cast.Yaw) })
                 {
                     var bad = (byte[])notice.Bytes.Clone();
-                    BitConverter.GetBytes(1f).CopyTo(bad, offset);
+                    BitConverter.GetBytes(1f).CopyTo(bad, At<Cast>(field));
                     messages.Inject(0, bad);
                 }
                 Require(UiProbe.ExileReturns.Count == seen, "peer and coordinate-bearing win notices cannot reach the HUD");

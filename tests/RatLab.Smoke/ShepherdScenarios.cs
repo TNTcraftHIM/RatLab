@@ -354,7 +354,7 @@ internal static partial class Scenarios
             "a synchronous exit on manual release never republishes an old identity");
         ShepherdRound(3);
         Fighter.Grab(Chef);
-        var old = BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 }).ToArray();
+        var old = Command(0);
         ShepherdRound(3);
         Fighter.Grab(Chef);
         Bus.Inject(Chef.OwnerClientId, old);
@@ -572,7 +572,7 @@ internal static partial class Scenarios
             Fighter.RatStateVar.Value = RatController.RatState.Normal;
             messages.Inject(0, down);
             Press();
-            Require(messages.Sent.Count == 1 && messages.Sent[0].Id == 0 && messages.Sent[0].Bytes.Length == 5,
+            Require(messages.Sent.Count == 1 && messages.Sent[0].Id == 0 && messages.Sent[0].Bytes.SequenceEqual(Command(0)),
                 "the remote chef can use Shift on the host's confirmed death cue even before local body state catches up");
             messages.Inject(0, live);
             Press();
@@ -689,13 +689,7 @@ internal static partial class Scenarios
         Require(UiProbe.Decoys == decoys && Last(Runner).Wait == 0, "neither old decoy input route casts after recruitment");
     }
 
-    private static byte[] ReportPacket(MoleView view)
-    {
-        using var packet = new FastBufferWriter(32, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in view);
-        return packet.Data;
-    }
+    private static byte[] ReportPacket(MoleView view) => ActionPacket(view);
 
     private static void CheckMoleInjury()
     {
@@ -853,7 +847,7 @@ internal static partial class Scenarios
         echoes = Effects(before, EffectKind.Echo);
         Require(marks.Count == 0 && UiProbe.Echoes == local + 1 && sent.Length == 2 && echoes.Length == 2 &&
             sent.All(mark => mark.Id == Fighter.OwnerClientId) && echoes.All(e => e.Id == Chef.OwnerClientId) &&
-            sent.Zip(echoes, (mark, echo) => mark.Bytes.Skip(8).SequenceEqual(echo.Bytes.Skip(8))).All(same => same),
+            sent.Zip(echoes, (mark, echo) => mark.Bytes.Skip(At<Cast>(nameof(Cast.Actor))).SequenceEqual(echo.Bytes.Skip(At<Cast>(nameof(Cast.Actor))))).All(same => same),
             "both remote recipients get identical report payloads except for the effect code and neither bystander gets a copy");
         var active = Snapshot(Fighter);
         float reported = Time.time;
@@ -1151,17 +1145,17 @@ internal static partial class Scenarios
             Draw();
             var request = messages.Sent.Single();
             var view = Decode<MoleView>(request.Bytes);
-            Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.Length == 32 &&
+            Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
-                "the guest sends only its own 32-byte camera request with signed pitch");
+                "the guest sends only its own camera request with signed pitch");
             GameCamera.instance.Cam.transform.eulerAngles = default;
             Game.EndGame(GameResult.RatsCompletedGoals);
             CheckMoleBoard(false, recipient.OwnerClientId);
         }, snapshot, messages =>
         {
             var wrong = (byte[])snapshot.Clone();
-            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, sizeof(uint) + 236);
+            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, At<Frame>(nameof(Frame.MoleOwnerPlusOne)));
             messages.Inject(0, wrong);
             Draw();
             Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,

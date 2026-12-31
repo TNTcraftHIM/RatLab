@@ -299,7 +299,7 @@ internal static partial class Scenarios
         Bus.Inject(Fighter.OwnerClientId, request);
         var casts = Effects(sent, EffectKind.Bowl);
         Require(casts.Select(c => c.Id).OrderBy(id => id).SequenceEqual(new ulong[] { 1, 2, 3 }) &&
-            casts.All(c => c.Bytes.Length == 40 && c.Cast.Actor == bowl.NetworkObjectId && c.Cast.Yaw == 90 &&
+            casts.All(c => c.Cast.Actor == bowl.NetworkObjectId && c.Cast.Yaw == 90 &&
                 c.Cast.X == 1 && c.Cast.Y == 0 && c.Cast.Z == 2 && c.Cast.Start == Net.ServerTime.Time) &&
             Effects(sent, EffectKind.Rat).Length == 0 && Last(Fighter).Wait == 30 && Game.alerts.Count == alerts,
             "a hidden Trickster broadcasts one bowl cast per peer with the real bowl ID, floor and requested yaw");
@@ -319,7 +319,7 @@ internal static partial class Scenarios
             Fighter.FirstPersonCameraPosition.eulerAngles = new Vector3(0, 90);
             InputController.instance.taunt = true;
             Draw();
-            Require(messages.Sent.Single().Bytes.SequenceEqual(request), "the guest still sends the eight-byte yaw request in a bowl");
+            Require(messages.Sent.Single().Bytes.SequenceEqual(request), "the guest still sends its camera heading in a bowl");
             messages.Inject(0, casts[0].Bytes);
             Require(UiProbe.DecoyActive(Time.time + .25), "the guest resolves the bowl by its current occupant");
             Fighter.EnteredObject = new RatEnterable { EnteredBy = Fighter, OwnerClientId = Fighter.OwnerClientId, NetworkObjectId = 4711 };

@@ -99,9 +99,10 @@ internal static class NativeHud
         UiProbe.OrdinaryHalf = LocalView.OrdinaryHalf;
         UiProbe.ScoutVision = actor is RatController viewer && LocalView.Scouting(viewer, knownInCage);
         GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), Text);
-        using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>(), Allocator.Temp);
+        using var packet = new FastBufferWriter(sizeof(uint) + sizeof(byte) + FastBufferWriter.GetWriteSize<StateMessage>(), Allocator.Temp);
         packet.WriteValueSafe(Session.Epoch);
-        packet.WriteValueSafe(in state);
+        packet.WriteByteSafe((byte)Message.State);
+        packet.WriteValueSafe(new StateMessage(state));
         UiProbe.LocalFrame = packet.Data;
         UiProbe.AnalysisAvailable = Hunt.CanAnalyze;
         UiProbe.AnalysisUsed = Hunt.Analyzed;

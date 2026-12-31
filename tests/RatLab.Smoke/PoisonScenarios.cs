@@ -176,7 +176,7 @@ internal static partial class Scenarios
             AsGuest(Chef, messages =>
             {
                 var changed = (byte[])snapshot.Clone();
-                changed[sizeof(uint) + 257] = 0;
+                changed[At<Frame>(nameof(Frame.Features))] = 0;
                 messages.Inject(0, changed);
                 Draw();
                 Require(Decode<Frame>(UiProbe.LocalFrame).Features == TaskFeatures.FastPoison && !fast.Value &&
@@ -277,10 +277,10 @@ internal static partial class Scenarios
         {
             messages.Inject(Fighter.OwnerClientId, alarmPacket.Bytes);
             var malformed = (byte[])alarmPacket.Bytes.Clone();
-            BitConverter.GetBytes(float.NaN).CopyTo(malformed, 24);
+            BitConverter.GetBytes(float.NaN).CopyTo(malformed, At<Cast>(nameof(Cast.X)));
             messages.Inject(0, malformed);
             var staleAlert = (byte[])alarmPacket.Bytes.Clone();
-            BitConverter.GetBytes(alarmPacket.Cast.Start - 3).CopyTo(staleAlert, 16);
+            BitConverter.GetBytes(alarmPacket.Cast.Start - 3).CopyTo(staleAlert, At<Cast>(nameof(Cast.Start)));
             messages.Inject(0, staleAlert);
             Require(Screen().PoisonAlerts.Count == 0, "peers, non-finite coordinates and late alarms cannot mark the map");
             messages.Inject(0, alarmPacket.Bytes);

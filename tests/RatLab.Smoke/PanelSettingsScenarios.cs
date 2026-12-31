@@ -216,7 +216,12 @@ internal static partial class Scenarios
         internal readonly int Initial, Min, Max, Scale;
         internal bool HostOnly => Key == "WatchTenths";
         internal ConfigEntry<int> Entry => HostOnly ? HostTimer(Key) : Skill(Key);
-        internal int Step => Key == nameof(Tuning.FighterTugs) ? 2 : 1;
+        internal int Step => Key switch
+        {
+            nameof(Tuning.FighterTugs) => 2,
+            nameof(Tuning.ExileRingTenths) => 5,
+            _ => 1
+        };
         internal int Edited => Initial + (Initial == Max ? -Step : Step);
 
         internal Preset(string page, string key, string caption, int initial, int min, int max, int scale = 1)
@@ -656,7 +661,7 @@ internal static partial class Scenarios
         foreach (var field in fields)
             field.SetValue(edited, (byte)Presets.Single(p => p.Key == field.Name).Edited);
         StartRound(487.25f);
-        Require(Last(Chef).Tuning.Equals(edited) && Game.RatControllers.All(rat => Last(rat).Tuning.Equals(edited)),
+        Require(Locked().Equals(edited),
             "all skill edits survive lobby navigation and reach every player's opening frame");
         foreach (var preset in Presets)
             preset.Entry.Value = preset.Initial;
@@ -664,11 +669,11 @@ internal static partial class Scenarios
             (int)_advanced.GetType().GetProperty(p.Key, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null) == p.Edited),
             "the host captured the alert time before the in-match config edit");
         Tick(487.375f);
-        Require(Last(Chef).Tuning.Equals(edited) && Game.RatControllers.All(rat => Last(rat).Tuning.Equals(edited)),
+        Require(Locked().Equals(edited),
             "restoring the preset in a running match leaves the active tuning unchanged");
         EnterLobby(487.5f);
         StartRound(487.75f);
-        Require(Last(Chef).Tuning.Equals(Tuning.Defaults) && Game.RatControllers.All(rat => Last(rat).Tuning.Equals(Tuning.Defaults)),
+        Require(Locked().Equals(Tuning.Defaults),
             "the restored defaults reach the host and all rats on the next draw");
         EnterLobby(487.875f);
     }

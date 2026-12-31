@@ -43,6 +43,7 @@ const string PlainAlert = "System.Void GameManager::ShowAlertClientRpc(UnityEngi
 const string NamedAlert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
 const string AdvancedChannel = "ratlab.advanced." + RatLab.BuildInfo.Version;
 const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
+const string CanLocate = "System.Boolean RatLab.Advanced.RatStatus::CanLocate(RatController,System.Boolean)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
     "System.Action`3<UnityEngine.Transform,UnityEngine.Vector3,UnityEngine.Quaternion>)";
@@ -51,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 134)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 143)
 };
 
 foreach (var item in expected)
@@ -184,8 +185,10 @@ foreach (var item in expected)
     if (name == "RatLab.Advanced")
     {
         CheckChefChoice(module);
+        CheckMessages(module);
         CheckTuning(module);
         CheckActionMessages(module);
+        CheckPresses(module);
         CheckCardActions(module);
         CheckPrivateBowls(module);
         CheckBowlRoom(module, patches);
@@ -729,28 +732,21 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
         Call(select, "PropPickup", "Eligible").Offset < Call(select, "Puppet", "StillInReach").Offset &&
         select.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "PossibleInteractables" }),
         "Recheck the native pickup candidate before sending a prop request.");
-    var valid = Method("PuppetRequest", "Valid");
-    var validate = Calls(send, valid.FullName)[0];
-    var wire = send.Body.Instructions.Single(i => i.Operand is GenericInstanceMethod { Name: "SendPacket" } m &&
-        m.GenericArguments.Single().Name == "PuppetRequest");
-    Require(validate.Offset < wire.Offset && send.Body.Instructions.Any(i => i.Offset < validate.Offset &&
+    // 时刻和朝向在 CheckPresses 里随按键一起核对，房主起身前还要用 PuppetRequest.Valid 再查一次。
+    var press = send.Body.Instructions.Single(i => i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Press" });
+    Require(send.Body.Instructions.Any(i => i.Offset < press.Offset &&
         i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference { Name: "_host" } &&
-        i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction skip && skip.Offset > wire.Offset) &&
-        wire.Previous.Previous.Previous.OpCode.Code == Code.Ldc_I4_0,
-        "Only a client may send a fresh prop request to the host.");
-    var receive = Method("Session", "Receive");
-    var read = Calls(receive, "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<RatLab.Advanced.PuppetRequest>" +
-        "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
-    var checkedRead = Calls(receive, valid.FullName)[0];
+        i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction skip && skip.Offset > press.Offset),
+        "Only a client may send a prop request to the host.");
+    var valid = Method("PuppetRequest", "Valid");
     var request = Method("Plugin", "RequestPuppet");
-    Require(read.Offset < checkedRead.Offset && checkedRead.Offset < Calls(receive, request.FullName, hasThis: false)[0].Offset,
-        "Validate the received peer aim and timestamp before dispatch.");
     var cast = Method("Jobs", "UsePuppet");
     var activate = Calls(request, cast.FullName, hasThis: false)[0];
     Require(Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
-        activate.Offset && request.Body.Instructions.Any(i => i.Offset < activate.Offset &&
-            i.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "Actor" }),
-        "Resolve the sender and check the exact rat body before starting a disguise.");
+        activate.Offset && request.Body.Instructions.Any(i => i.Offset < activate.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "Actor" } &&
+            i.Previous.Operand is MethodReference { Name: "get_NetworkObjectId" }),
+        "Resolve the sender and fill in its current rat body before starting a disguise.");
     var wait = Calls(cast, Method("Cooldowns", "Wait").FullName)[0];
     Require(wait.Previous.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "At" } &&
         wait.Offset < Call(cast, "Jobs", "TryUse").Offset, "Check the cooldown at the requested instant.");
@@ -989,10 +985,12 @@ static void CheckReserves(ModuleDefinition plugin)
                 $"Validate and use the host's {prefix}{suffix} for this round's reserve.");
         }
     var roles = Method("Session", "ValidRoles");
-    foreach (string field in new[] { "Wait", "Cooldown" })
-        Require(roles.Body.Instructions.Any(i => i.Operand is FieldReference f && f.Name == field &&
+    // 无限的 Wait 表示技能一直生效到自己收招，只挡负数和 NaN。Cooldown 仍须有限。
+    Require(roles.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Wait" } &&
+            i.Next?.Operand is 0f && i.Next.Next?.OpCode.Code is Code.Blt_Un or Code.Blt_Un_S) &&
+        roles.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Cooldown" } &&
             i.Next?.OpCode.Code == Code.Conv_R8 && i.Next.Next?.Operand is MethodReference { Name: "ValidTime" }),
-            $"Check the incoming {field} timer before using it for a reserve.");
+        "Check the incoming Wait and Cooldown timers before using them for a reserve.");
     CheckReserveHud(plugin);
     var use = Method("Jobs", "TryUse");
     Calls(Method("Jobs", "Use"), use.FullName, hasThis: false);
@@ -1464,7 +1462,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         start.Body.Instructions.Any(i => i.Offset > checkVersions.Offset && i.Offset < phone.Offset &&
             i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand == phone.Next.Next),
         "Only confirmed task matches may set the phone bit.");
-    foreach (var (option, bit) in new[] { ("CageCheck", 16), ("FastPoison", 32) })
+    foreach (var (option, bit) in new[] { ("CageCheck", 16), ("FastPoison", 32), ("PoisonTraps", 64) })
     {
         var setting = Calls(start, $"System.Boolean RatLab.Advanced.HostOptions::get_{option}()")[0];
         var enable = start.Body.Instructions.Single(i => i.Offset > setting.Offset && i.Offset < begin.Offset &&
@@ -1893,15 +1891,16 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     Require(features.Fields.Single(f => f.Name == "Phone").Constant is (byte)8 &&
         features.Fields.Single(f => f.Name == "CageCheck").Constant is (byte)16 &&
         features.Fields.Single(f => f.Name == "FastPoison").Constant is (byte)32 &&
-        features.Fields.Single(f => f.Name == "All").Constant is (byte)63 &&
+        features.Fields.Single(f => f.Name == "PoisonTraps").Constant is (byte)64 &&
+        features.Fields.Single(f => f.Name == "All").Constant is (byte)127 &&
         Calls(phone, guard, hasThis: false)[0].Previous?.OpCode.Code == Code.Ldc_I4_8 &&
         Local("Plugin", "get_Features").Body.Instructions.Any(i => i.OpCode.Code == Code.And &&
             i.Previous?.Operand is (sbyte)24), "Only the phone and cage timing bits may pass the live feature mask.");
     var begin = Local("Session", "BeginMatch");
-    // 开局和收到纯任务首帧时要同时拒绝开笼判定和快速下药。
+    // 开局和收到纯任务首帧时要同时拒绝开笼判定、快速下药和给鼠夹抹药。
     foreach (var gate in new[] { begin, Local("Session", "ValidTasks") })
     {
-        var branch = gate.Body.Instructions.Single(i => i.Operand is (sbyte)(16 | 32) && i.Next.OpCode.Code == Code.And).Next.Next;
+        var branch = gate.Body.Instructions.Single(i => i.Operand is (sbyte)(16 | 32 | 64) && i.Next.OpCode.Code == Code.And).Next.Next;
         var nonzero = branch.OpCode.Code switch
         {
             Code.Brtrue or Code.Brtrue_S => branch.Operand as Instruction,
@@ -1909,7 +1908,7 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
             _ => null
         };
         Require(nonzero is { OpCode.Code: Code.Ldc_I4_0, Next.OpCode.Code: Code.Ret },
-            $"Task-only matches must reject both role bits in {gate.FullName}.");
+            $"Task-only matches must reject all three role bits in {gate.FullName}.");
     }
     Calls(begin, phone.FullName, hasThis: false);
     Calls(receive, phone.FullName, hasThis: false);
@@ -2082,7 +2081,8 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
             Require(method.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
                 i.Operand is FieldReference f && f.FullName == field), $"{method.FullName} must still read {field}.");
     Calls(create, clear.FullName, hasThis: false);
-    Calls(seen, "System.Boolean RatLab.Advanced.RatStatus::CanLocate(RatController)", hasThis: false);
+    Require(Calls(seen, CanLocate, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_0,
+        "A report must not reveal a rat inside a tube.");
     Calls(seen, visible.FullName);
     Calls(mole, visible.FullName);
     Calls(visible, clear.FullName, hasThis: false);
@@ -2146,7 +2146,7 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     var submit = session.Methods.Single(m => m.Name == "RequestReport");
     Calls(request, submit.FullName, hasThis: false);
     var host = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "RequestReport");
-    foreach (var route in new[] { submit, session.Methods.Single(m => m.Name == "Receive") })
+    foreach (var route in new[] { submit, session.Methods.Single(m => m.Name == "FromPlayer") })
         Calls(route, host.FullName, hasThis: false);
     var report = shepherd.Methods.Single(m => m.Name == "Report");
     var source = Calls(host, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
@@ -2295,7 +2295,7 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         "Address the chef and preserve the original chef body and report deadline for both outcomes.");
     var valid = Method("Session", "ValidCast");
     Calls(Method("Session", "Emit"), valid.FullName, hasThis: false);
-    Calls(Method("Session", "Receive"), valid.FullName, hasThis: false);
+    Calls(FromHost(plugin, opening: false), valid.FullName, hasThis: false);
     var checks = valid.Body.Instructions;
     var blocked = checks.Single(i => i.Operand is -1f && i.Previous?.Operand is FieldReference { Name: "Yaw" });
     Require(checks.Any(i => i.Offset < blocked.Offset && i.Operand is FieldReference { Name: "Start" } &&
@@ -2678,7 +2678,7 @@ static void CheckChefChoice(ModuleDefinition plugin)
     var entry = plugin.GetType("RatLab.Advanced.Plugin");
     var request = entry.Methods.Single(m => m.Name == "RequestChoice");
     var session = plugin.GetType("RatLab.Advanced.Session");
-    foreach (var route in new[] { "RequestAction", "Receive" })
+    foreach (var route in new[] { "RequestAction", "FromPlayer" })
         Calls(session.Methods.Single(m => m.Name == route), request.FullName, hasThis: false);
     var actor = Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
     var skills = plugin.GetType("RatLab.Advanced.ChefSkills");
@@ -2707,34 +2707,255 @@ static bool ReadsSaved(Instruction store, Instruction load) => (store.OpCode.Cod
     _ => false
 };
 
-// 只检查读取局号之前的长度筛选。帧长提前算入 isFrame，仅客机接收；侦察信号在两个方向各出现一次。
-static void CheckPacketLengths(MethodDefinition receive, Dictionary<string, int> lengths)
+// 从调用处往回数，找到第 index 个实参开始求值的那条指令。实例方法的第 0 个是 this。
+static Instruction Argument(Instruction call, int index)
 {
-    var fields = receive.DeclaringType.Fields.Where(f => f.Name.EndsWith("Bytes", StringComparison.Ordinal)).ToArray();
-    var literals = fields.Where(f => f.HasConstant).ToArray();
-    foreach (var f in literals)
-        lengths.Add(f.Name, (int)f.Constant);
-    var position = Calls(receive, "System.Int32 Unity.Netcode.FastBufferReader::get_Position()")[0];
-    var stored = position.Next.Next;
-    var host = Calls(receive, "System.Boolean Unity.Netcode.NetworkManager::get_IsHost()", 2)[0].Next;
-    Require(position.Next.OpCode.Code == Code.Sub && host.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
-        "Recheck the incoming packet size and host/client split in Session.Receive.");
-    var client = (Instruction)host.Operand;
-    var epoch = Calls(receive, "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<System.UInt32>" +
-        "(!!0&,Unity.Netcode.FastBufferWriter/ForPrimitives)")[0];
-    var routes = new Dictionary<(string Receiver, int Size), string>();
-    foreach (var read in receive.Body.Instructions.TakeWhile(i => i != epoch).Where(i => ReadsSaved(stored, i)))
+    static int Pops(Instruction i) => i.OpCode.StackBehaviourPop switch
     {
-        string receiver = read.Offset > host.Offset && read.Offset < client.Offset ? "host" : "client";
-        string field = read.Next.Operand is FieldReference f ? f.Name :
-            literals.Single(c => (int)c.Constant == LoadInt(read.Next)).Name;
-        int size = lengths[field];
-        if (!routes.TryAdd((receiver, size), field))
-            throw new InvalidDataException($"Session.Receive: {receiver} cannot distinguish {routes[(receiver, size)]} " +
-                $"from {field} at {size} bytes.");
+        StackBehaviour.Pop0 => 0,
+        StackBehaviour.Pop1 or StackBehaviour.Popi or StackBehaviour.Popref => 1,
+        StackBehaviour.Varpop when i.Operand is MethodReference m =>
+            m.Parameters.Count + (m.HasThis && i.OpCode.Code != Code.Newobj ? 1 : 0),
+        StackBehaviour.Popi_popi_popi or StackBehaviour.Popref_popi_popi or StackBehaviour.Popref_popi_popi8 or
+            StackBehaviour.Popref_popi_popr4 or StackBehaviour.Popref_popi_popr8 or StackBehaviour.Popref_popi_popref => 3,
+        _ => 2
+    };
+    static int Pushes(Instruction i) => i.OpCode.StackBehaviourPush switch
+    {
+        StackBehaviour.Push0 => 0,
+        StackBehaviour.Push1_push1 => 2,
+        StackBehaviour.Varpush => i.Operand is MethodReference { ReturnType.MetadataType: MetadataType.Void } ? 0 : 1,
+        _ => 1
+    };
+    int missing = Pops(call);
+    var start = call;
+    while (missing > index)
+    {
+        start = start.Previous;
+        missing += Pops(start) - Pushes(start);
     }
-    Require(routes.Values.ToHashSet().SetEquals(fields.Select(f => f.Name)),
-        "Every Session packet length must be checked before reading the epoch.");
+    return start;
+}
+
+// switch 的每个编号各走哪一段。连着的编号编成跳转表，零散的编成逐个相等比较，两种都收。
+static Dictionary<int, Instruction[]> Cases(MethodDefinition method, Func<Instruction, bool> selector)
+{
+    var starts = new Dictionary<int, Instruction>();
+    foreach (var i in method.Body.Instructions)
+        if (i.OpCode.Code is Code.Beq or Code.Beq_S && selector(i.Previous.Previous))
+            starts.Add(LoadInt(i.Previous), (Instruction)i.Operand);
+        else if (i.Operand is Instruction[] table)
+        {
+            bool shifted = i.Previous.OpCode.Code == Code.Sub;
+            if (!selector(shifted ? i.Previous.Previous.Previous : i.Previous))
+                continue;
+            for (int n = 0; n < table.Length; n++)
+                // 表里空着的编号和默认分支一样，直接返回。
+                if (table[n].OpCode.Code != Code.Ret)
+                    starts.Add((shifted ? LoadInt(i.Previous.Previous) : 0) + n, table[n]);
+        }
+    var heads = starts.Values.ToHashSet();
+    return starts.ToDictionary(s => s.Key, s => method.Body.Instructions.SkipWhile(i => i != s.Value)
+        .TakeWhile(i => i == s.Value || !heads.Contains(i)).ToArray());
+}
+
+// 客机收房主消息的两个重载。带局次编号的那个还管进局，另一个只在对局中用。
+static MethodDefinition FromHost(ModuleDefinition plugin, bool opening) =>
+    plugin.GetType("RatLab.Advanced.Session").Methods.Single(m => m.Name == "FromHost" &&
+        opening == (m.Parameters[0].ParameterType.MetadataType == MetadataType.UInt32));
+
+// 长度不再区分消息。写错种类、发错方向或两端读写顺序不同，编译都能过，所以把每种消息的两端逐项对上。
+static void CheckMessages(ModuleDefinition plugin)
+{
+    var session = plugin.GetType("RatLab.Advanced.Session");
+    MethodDefinition Method(string name) => session.Methods.Single(m => m.Name == name);
+    var codes = plugin.GetType("RatLab.Advanced.Message").Fields.Where(f => f.HasConstant).ToArray();
+    Require(codes.All(f => f.Constant is byte) && codes.Select(f => f.Constant).Distinct().Count() == codes.Length,
+        "Each Message needs its own one-byte code.");
+    var names = codes.ToDictionary(f => (int)(byte)f.Constant, f => f.Name);
+
+    // 正文依次写了或读了哪些类型。Rest 和 ReadNumbers 接着读同一个包，要展开算。
+    static IEnumerable<string> Items(IEnumerable<Instruction> code) => code.Select(i => i.Operand).OfType<MethodReference>()
+        .SelectMany(call => call.Name switch
+        {
+            "WriteValueSafe" or "ReadValueSafe" => new[] { ((GenericInstanceMethod)call).GenericArguments.Single().FullName },
+            "WriteByteSafe" or "ReadByteSafe" => new[] { "System.Byte" },
+            "WriteBytesSafe" or "ReadBytesSafe" => new[] { "System.Byte[]" },
+            _ when call.DeclaringType.Name == "Session" && call.Parameters.Any(p => p.ParameterType.Name == "FastBufferReader") =>
+                Items(call.Resolve().Body.Instructions),
+            _ => Enumerable.Empty<string>()
+        });
+    static string Body(IEnumerable<Instruction> code) => string.Join(", ", Items(code));
+    static bool ToHost(Instruction recipient) => LoadInt(recipient) == 0 && recipient.Next.OpCode.Code == Code.Conv_I8;
+
+    var sent = new HashSet<(int Kind, bool ToHost, string Body)>();
+    var methods = session.NestedTypes.Prepend(session).SelectMany(t => t.Methods).Where(m => m.HasBody).ToArray();
+    static IEnumerable<Instruction> Own(MethodDefinition method, params string[] called) => method.Body.Instructions
+        .Where(i => i.Operand is MethodReference { DeclaringType.Name: "Session" or "RoleWire" } m && called.Contains(m.Name));
+    var packer = Method("Packet");
+    var sender = Method("SendPacket");
+    foreach (var method in methods.Where(m => m != sender))
+    {
+        foreach (var call in Own(method, "SendPacket"))
+            sent.Add((LoadInt(Argument(call, 1)), ToHost(Argument(call, 0)),
+                ((GenericInstanceMethod)call.Operand).GenericArguments.Single().FullName));
+        foreach (var call in Own(method, "Packet"))
+        {
+            // 先拼好包再交给别人发的，去调用它的地方找收件人。
+            var posts = (method.ReturnType.Name == "FastBufferWriter" ? methods.Where(m => Own(m, method.Name).Any()) : new[] { method })
+                .SelectMany(m => Own(m, "Post", "PostAll")).ToArray();
+            Require(posts.Length > 0, $"{method.FullName} builds a message without sending it.");
+            foreach (var exit in posts)
+                sent.Add((LoadInt(Argument(call, 0)), ((MethodReference)exit.Operand).Name == "Post" && ToHost(Argument(exit, 0)),
+                    Body(method.Body.Instructions.SkipWhile(i => i != call))));
+        }
+    }
+    var read = session.Methods.Where(m => m.Name is "FromPlayer" or "FromHost").SelectMany(m => Cases(m, i =>
+        {
+            int slot = i.OpCode.Code switch
+            {
+                Code.Ldarg_0 => 0,
+                Code.Ldarg_1 => 1,
+                Code.Ldarg_2 => 2,
+                _ => -1
+            };
+            return slot >= 0 && m.Parameters[slot].ParameterType.Name == "Message";
+        }).Select(c => (Kind: c.Key, ToHost: m.Name == "FromPlayer", Body: Body(c.Value)))).ToArray();
+    string Show(IEnumerable<(int Kind, bool ToHost, string Body)> messages) => string.Join("; ", messages.Select(m =>
+        $"{names.GetValueOrDefault(m.Kind, m.Kind.ToString())} to {(m.ToHost ? "the host" : "clients")} [{m.Body}]"));
+    Require(sent.SetEquals(read), $"Read every message exactly as it is written. Only sent: {Show(sent.Except(read))}. " +
+        $"Only read: {Show(read.Except(sent))}.");
+    Require(read.Select(m => (m.Kind, m.ToHost)).Distinct().Count() == read.Length &&
+        names.Keys.ToHashSet().SetEquals(read.Select(m => m.Kind)), "Handle every Message once on each side that receives it.");
+    // 各入口只发自己那一种。按键和职业数据走 IRoleWire，由 CheckPresses 核对。
+    foreach (var (route, kind) in new[]
+    {
+        ("Send", "State"), ("SendTasks", "Tasks"), ("Emit", "Effect"), ("SendGamble", "Gamble"), ("SendTarot", "Card"),
+        ("RequestAction", "Action"), ("RequestReport", "Report"), ("RequestExile", "Exile"), ("ReadyGamble", "Ready"),
+        ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("ReportSight", "Sight"), ("RelaySight", "Sight")
+    })
+    {
+        var calls = Own(Method(route), "SendPacket", "Packet").ToArray();
+        Require(calls.Length > 0 && calls.All(i => names[LoadInt(Argument(i, ((MethodReference)i.Operand).Name == "Packet" ? 0 : 1))] == kind),
+            $"Session.{route} must send {kind}.");
+    }
+
+    // 包头固定是局次编号和种类。HeadBytes 少算一个字节，写正文时就会越界抛错。
+    var handle = Method("Handle");
+    var dispatch = Calls(handle, Method("FromPlayer").FullName, hasThis: false)[0];
+    Require(Body(packer.Body.Instructions) == "System.UInt32, System.Byte" &&
+        Body(handle.Body.Instructions.TakeWhile(i => i != dispatch)) == Body(packer.Body.Instructions) &&
+        session.Fields.Single(f => f.Name == "HeadBytes").Constant is sizeof(uint) + sizeof(byte),
+        "Start every message with its epoch and one kind byte.");
+    foreach (bool opening in new[] { true, false })
+        Calls(handle, FromHost(plugin, opening).FullName, hasThis: false);
+
+    // 加载时先到的消息留到进局后按原来的顺序补处理，新来的排在它们后面。
+    var receive = Method("Receive");
+    var replay = Method("HandleEarly");
+    Calls(replay, handle.FullName, hasThis: false);
+    Calls(Method("Poll"), replay.FullName, hasThis: false);
+    Require(Method("Poll").Body.Instructions.Any(i => i.OpCode.Code == Code.Ldftn && i.Operand == receive) &&
+        Calls(receive, replay.FullName, hasThis: false)[0].Offset < Calls(receive, handle.FullName, hasThis: false)[0].Offset,
+        "Handle early messages before the one that just arrived.");
+
+    // 发送只有两个出口，都走同一条可靠有序通道。只有数值可能超过单包上限，才用分片。
+    const string deliver = "System.Void Unity.Netcode.CustomMessagingManager::SendNamedMessage(System.String," +
+        "System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)";
+    var post = Method("Post");
+    var postAll = Method("PostAll");
+    var one = Calls(post, deliver)[0];
+    var all = Calls(postAll, deliver)[0];
+    Require(Argument(one, 2).OpCode.Code == Code.Ldarg_0 && LoadInt(Argument(one, 4)) == 3 &&
+        Argument(all, 4).OpCode.Code == Code.Ldarg_1 && methods.SelectMany(m => Own(m, "PostAll"), (m, call) => (m, call))
+            .All(p => LoadInt(Argument(p.call, 1)) == (p.m.Name == "Numbers" ? 4 : 3)),
+        "Unicast to the intended recipient and keep every message reliable and in order.");
+    var channels = plugin.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
+        .Where(i => i.Operand is MethodReference { DeclaringType.Name: "CustomMessagingManager" }).ToArray();
+    const string messaging = "System.Void Unity.Netcode.CustomMessagingManager::";
+    Calls(Method("Poll"), messaging + "RegisterNamedMessageHandler(System.String," +
+        "Unity.Netcode.CustomMessagingManager/HandleNamedMessageDelegate)");
+    Calls(Method("Close"), messaging + "UnregisterNamedMessageHandler(System.String)");
+    Require(channels.Length == 4 &&
+        channels.All(i => Argument(i, 1).Operand as string == AdvancedChannel),
+        "Register, send and unregister on the versioned match channel only.");
+    var build = Calls(sender, packer.FullName, hasThis: false)[0];
+    var payload = Calls(sender, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<T>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
+    var leave = Calls(sender, post.FullName, hasThis: false)[0];
+    Require(build.Offset < payload.Offset && payload.Offset < leave.Offset && Argument(build, 0).OpCode.Code == Code.Ldarg_1 &&
+        Argument(leave, 0).OpCode.Code == Code.Ldarg_0, "Pass the kind and recipient through SendPacket unchanged.");
+
+    CheckLayouts(plugin, sent.SelectMany(m => m.Body.Split(", ")).Where(n => n.StartsWith("RatLab.", StringComparison.Ordinal)));
+}
+
+// 正文结构按内存原样收发。逐个核对字段的先后、类型和枚举宽度，再要求紧排，长度和偏移随之确定，不另写数字。
+static void CheckLayouts(ModuleDefinition plugin, IEnumerable<string> messages)
+{
+    var layouts = new Dictionary<string, string>
+    {
+        ["StateMessage"] = "UInt64 Role,Frame Frame",
+        // 中间夹着几个单字节字段，漏掉 Pack = 1 后面会整体错位。
+        ["Frame"] = "UInt64 Actor,Double BoostUntil,Phase:Int32 Phase,Job:Int32 Job,Single EscapeLock,Single Wait,Single GripLock," +
+            "Single Cooldown,Cue:Int32 Cue,Int32 Sequence,Single X,Single Y,Single Z,Double CueUntil,UInt64 WispActorPlusOne," +
+            "Double HiddenUntil,Single BreathWait,Single BreathCharge,Single Energy,ChefStyle:Int32 Style,Int32 Layout," +
+            "Int32 Struggle,Single MoveWait,Int32 CageSite,UInt64 CloakActor,Double CloakAt,CloakPhase:Byte Cloak," +
+            "Int32 TaskProgress,Double RotationAt,Byte CarryBoost,UInt64 PuppetActor,UInt64 PuppetShell,Double GoalLockUntil," +
+            "UInt64 MoleOwnerPlusOne,Double HuntUntil,Byte HuntTier,Single TrapMeters,TaskFeatures:Byte Features,DuelState Duel," +
+            "ExileState Exile,Double GunRecallUntil,Byte CageMultiplier",
+        ["DuelState"] = "DuelPhase:Byte Phase,UInt64 Chef,UInt64 Rat,UInt64 Gun,Double Until,Single ChefX,Single ChefY," +
+            "Single ChefZ,Single ChefYaw,Single RatX,Single RatY,Single RatZ,Single RatYaw,Byte Ammo",
+        ["ExileState"] = "ExileKind:Byte Kind,UInt32 Seed,UInt64 Chef,UInt64 Rat,Double Until,Single RatX,Single RatY," +
+            "Single RatZ,Single RatYaw",
+        // 纯任务包没有职业字段。幽影、召回和饥饿倍率的还原值由双端探针核对。
+        ["TaskFrame"] = "Phase:Int32 Phase,UInt64 Actor,Int32 Layout,Int32 TaskProgress,Double GoalLockUntil,TaskFeatures:Byte Features",
+        ["Cast"] = "EffectKind:Int32 Kind,UInt64 Actor,Double Start,Single X,Single Y,Single Z,Single Yaw",
+        ["GambleNotice"] = "UInt32 Turn,Double Until,UInt64 Actor,GambleSide:Byte Side,Byte Bowl,GambleResult:Int32 Result," +
+            "UInt64 Left,UInt64 Middle,UInt64 Right",
+        ["TarotResult"] = "UInt64 Caster,UInt64 Target,Double Until,TarotCard:Byte Card,TarotCard:Byte Reveal,UInt64 Partner,SByte ShareDelta",
+        ["PressMessage"] = "UInt64 Role,Double At,Single X,Single Y,Single Z,Single Dx,Single Dy,Single Dz,UInt64 TargetPlusOne",
+        ["DuelRequest"] = "UInt64 Target,Single X,Single Y,Single Z,Single Dx,Single Dy,Single Dz,Byte Shot,Double Until",
+        ["MoleView"] = "UInt64 Actor,Single Yaw,Single Pitch,Single Distance,Single Fov,Single Aspect",
+        ["ExileReport"] = "UInt64 Rat,Double Until,ExileEvent:Byte Event,Byte Misses",
+        ["GambleReady"] = "UInt32 Turn,UInt64 Actor",
+        ["CareRequest"] = "UInt64 Actor,UInt64 Target,Double Start,Byte Action,Byte Detail",
+        ["SnareRequest"] = "UInt64 Actor,UInt32 Turn,Byte Direction",
+        ["CageReport"] = "UInt64 Actor,UInt64 Door,Byte Result",
+        ["ScoutSignal"] = "UInt64 Chef,UInt64 Rat,Double SampledAt,Byte Seen"
+    };
+    // 数值全是单字节，先后由 CheckTuning 对着设置核对。
+    var seen = new HashSet<string> { "Tuning" };
+    string Name(TypeReference type)
+    {
+        if (type.IsPrimitive)
+            return type.Name;
+        var definition = type.Resolve();
+        if (definition.IsEnum)
+            return $"{type.Name}:{definition.Fields.Single(f => !f.IsStatic).FieldType.Name}";
+        Visit(definition);
+        return type.Name;
+    }
+    void Visit(TypeDefinition type)
+    {
+        Require(type.IsNotPublic && type.IsValueType && type.IsSequentialLayout && type.PackingSize == 1 && type.ClassSize <= 0,
+            $"Unexpected wire type: {type.FullName}");
+        if (!seen.Add(type.Name))
+            return;
+        string fields = string.Join(",", type.Fields.Where(f => !f.IsStatic).Select(f => $"{Name(f.FieldType)} {f.Name}"));
+        Require(layouts.TryGetValue(type.Name, out var expected) && fields == expected,
+            $"Recheck the wire order of {type.Name}: {fields}");
+    }
+    foreach (string message in messages)
+    {
+        var type = plugin.GetType(message);
+        Require(type.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy"),
+            $"{message} must be copied byte for byte.");
+        Visit(type);
+    }
+    // 决斗里的每一枪装在 Send 的数据里，不直接当正文。
+    Visit(plugin.GetType("RatLab.Advanced.DuelRequest"));
+    Require(layouts.Keys.All(seen.Contains), "Drop the layout of a struct that is no longer sent: " +
+        string.Join(", ", layouts.Keys.Where(n => !seen.Contains(n))));
 }
 
 static void CheckTuning(ModuleDefinition plugin)
@@ -2742,101 +2963,9 @@ static void CheckTuning(ModuleDefinition plugin)
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
 
-    // 只读交付 DLL，核对顺序紧排的实际字段，避免条件编译改变便携测试所见的帧。
-    int Bytes(TypeReference type)
-    {
-        switch (type.MetadataType)
-        {
-            case MetadataType.Byte or MetadataType.SByte:
-                return 1;
-            case MetadataType.Int32 or MetadataType.UInt32 or MetadataType.Single:
-                return 4;
-            case MetadataType.UInt64 or MetadataType.Double:
-                return 8;
-        }
-        var definition = type.Resolve();
-        Require(definition.IsEnum || (definition.IsValueType && definition.IsSequentialLayout &&
-            definition.PackingSize == 1 && definition.ClassSize <= 0), $"Unexpected wire type: {type.FullName}");
-        return definition.Fields.Where(f => !f.IsStatic).Sum(f => Bytes(f.FieldType));
-    }
-    var frame = plugin.GetType("RatLab.Advanced.Frame");
     var tuning = plugin.GetType("RatLab.Advanced.Tuning");
-    Require(plugin.GetType("RatLab.Advanced.Session").Fields.Any(f => f.Name == "Channel" && f.Constant is AdvancedChannel) &&
-        frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
-        Bytes(tuning) == 66 && Bytes(frame) == 378 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
-        Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        $"Recheck {AdvancedChannel}, the 378-byte role frame body and 18-byte exile report.");
-    // 偏移从包含四字节局号的 382 字节消息开头算。
-    var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
-    foreach (var (name, type, offset) in new[]
-    {
-        ("Job", "RatLab.Advanced.Job", 24), ("Style", "RatLab.Advanced.ChefStyle", 100),
-        ("Tuning", "RatLab.Advanced.Tuning", 149), ("CarryBoost", "System.Byte", 215),
-        ("PuppetActor", "System.UInt64", 216), ("PuppetShell", "System.UInt64", 224),
-        ("GoalLockUntil", "System.Double", 232), ("MoleOwnerPlusOne", "System.UInt64", 240),
-        ("HuntUntil", "System.Double", 248), ("HuntTier", "System.Byte", 256),
-        ("TrapMeters", "System.Single", 257), ("Features", "RatLab.Advanced.TaskFeatures", 261),
-        ("Duel", "RatLab.Advanced.DuelState", 262), ("Exile", "RatLab.Advanced.ExileState", 328),
-        ("GunRecallUntil", "System.Double", 373), ("CageMultiplier", "System.Byte", 381)
-    })
-    {
-        int position = Array.FindIndex(body, f => f.Name == name);
-        Require(position >= 0 && body[position].FieldType.FullName == type &&
-            sizeof(uint) + body.Take(position).Sum(f => Bytes(f.FieldType)) == offset,
-            $"Expected {type} Frame.{name} at wire offset {offset} including the epoch.");
-    }
-    // 纯任务包没有职业字段。幽影、召回和饥饿倍率的还原值由双端探针核对。
-    var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
-    Require(Bytes(tasks) == 29 && tasks.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
-        tasks.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(
-            new[] { "Phase Phase", "UInt64 Actor", "Int32 Layout", "Int32 TaskProgress", "Double GoalLockUntil", "TaskFeatures Features" }),
-        "Keep the 29-byte task body in wire order, with the four-byte epoch first.");
-    var cast = plugin.GetType("RatLab.Advanced.Cast");
-    Require(Bytes(cast) == 36 && cast.Fields.Where(f => !f.IsStatic).Select(f => f.Name).SequenceEqual(
-        new[] { "Kind", "Actor", "Start", "X", "Y", "Z", "Yaw" }), "Keep the 36-byte cast body in wire order.");
-    var sight = plugin.GetType("RatLab.Advanced.ScoutSignal");
-    Require(Bytes(sight) == 25 && sight.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
-        sight.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(
-            new[] { "UInt64 Chef", "UInt64 Rat", "Double SampledAt", "Byte Seen" }),
-        "Keep the scout signal at 25 bytes plus its four-byte epoch, without adding it to the role frame.");
-    // 只比总长会漏掉等宽字段互换，尤其是两种身体编号和玩家选择与真碗的位置。
-    foreach (var (type, wireBytes, fieldOrder) in new[]
-    {
-        ("CareRequest", 30, "UInt64 Actor,UInt64 Target,Double Start,Byte Action,Byte Detail"),
-        ("SnareRequest", 17, "UInt64 Actor,UInt32 Turn,Byte Direction"),
-        ("CageReport", 21, "UInt64 Actor,UInt64 Door,Byte Result"),
-        ("GambleReady", 16, "UInt32 Turn,UInt64 Actor"),
-        ("PuppetRequest", 52, "UInt64 Actor,UInt64 Target,Double At,Single X,Single Y,Single Z,Single Dx,Single Dy,Single Dz"),
-        ("TarotRequest", 28, "UInt64 Caster,UInt64 Target,Double At"),
-        ("TarotResult", 39, "UInt64 Caster,UInt64 Target,Double Until,TarotCard Card,TarotCard Reveal,UInt64 Partner,SByte ShareDelta"),
-        ("GambleNotice", 54, "UInt32 Turn,Double Until,UInt64 Actor,GambleSide Side,Byte Bowl,GambleResult Result," +
-            "UInt64 Left,UInt64 Middle,UInt64 Right")
-    })
-    {
-        var packet = plugin.GetType("RatLab.Advanced." + type);
-        Require(packet.IsNotPublic && Bytes(packet) + sizeof(uint) == wireBytes &&
-            packet.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
-            packet.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(fieldOrder.Split(',')),
-            $"Recheck {type} fields and the {wireBytes}-byte packet including the epoch.");
-    }
-    var lengths = new Dictionary<string, int>();
-    foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("TaskFrame", "TaskFrameBytes"),
-        ("MoleView", "ReportBytes"), ("DuelRequest", "DuelBytes"),
-        ("Cast", "CastBytes"), ("ExileReport", "ExileBytes"), ("ScoutSignal", "SightBytes"),
-        ("GambleReady", "ReadyBytes"), ("GambleNotice", "GambleNoticeBytes"),
-        ("PuppetRequest", "PuppetBytes"),
-        ("CareRequest", "CareBytes"), ("SnareRequest", "SnareBytes"),
-        ("CageReport", "CageReportBytes"),
-        ("TarotRequest", "TarotRequestBytes"), ("TarotResult", "TarotResultBytes") })
-    {
-        var size = Calls(Method("Session", ".cctor"),
-            $"System.Int32 Unity.Netcode.FastBufferWriter::GetWriteSize<RatLab.Advanced.{type}>()", hasThis: false)[0];
-        Require(size.Previous?.OpCode.Code == Code.Ldc_I4_4 && size.Next?.OpCode.Code == Code.Add &&
-            size.Next.Next?.OpCode.Code == Code.Stsfld && size.Next.Next.Operand is FieldReference field && field.Name == length,
-            $"Include the four-byte epoch in {length}.");
-        lengths.Add(length, sizeof(uint) + Bytes(plugin.GetType("RatLab.Advanced." + type)));
-    }
-    CheckPacketLengths(Method("Session", "Receive"), lengths);
+    Require(plugin.GetType("RatLab.Advanced.Session").Fields.Any(f => f.Name == "Channel" && f.Constant is AdvancedChannel),
+        $"Recheck the match channel {AdvancedChannel}.");
     // 和便携测试独立核对交付件顺序。字段总长度相同也可能出现位置互换或只改了菜单。
     var added = new (string Field, string Type, string Reader)[]
     {
@@ -2867,21 +2996,21 @@ static void CheckTuning(ModuleDefinition plugin)
         ("TarotCooldown", "Cooldowns", "Duration"),
         ("GambleRange", "Gamble", "InReach"),
         ("GambleSeconds", "Gamble", "Prepare"),
-        ("GambleCooldown", "ChefCooldown", "DurationFor")
+        ("GambleCooldown", "ChefCooldown", "DurationFor"),
+        ("ExileRingTenths", "AimRules", "get_RingBodies"),
+        ("ExileStayTenths", "AimRules", "get_RingSeconds")
     };
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
-        fields.Skip(38).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
-        "The 29 additional tuning bytes must follow the original 38 bytes in wire order.");
+        fields.TakeLast(added.Length).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
+        "The added tuning bytes must follow the original ones in wire order.");
     var valid = Method("SkillRanges", "Valid");
-    Calls(Method("Session", "ValidRoles"), valid.FullName, hasThis: false);
     foreach (var field in fields)
         Require(valid.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference item &&
             item.FullName == field.FullName && i.Previous.Previous?.Operand is FieldReference { DeclaringType.Name: "SkillRanges" } range &&
             range.Name == field.Name && i.Next?.Operand is MethodReference { DeclaringType.Name: "SkillRange", Name: "Contains" }),
             $"Validate {field.Name} against its matching setting range.");
     const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
-    const string snapshot = "RatLab.Advanced.Tuning RatLab.Advanced.Frame::Tuning";
     foreach (var (field, type, reader) in added)
     {
         bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
@@ -2891,18 +3020,54 @@ static void CheckTuning(ModuleDefinition plugin)
             $"Use this round's {field} in {type}.{reader}.");
     }
     var host = Calls(Method("Plugin", "StartMatch"), Method("HostOptions", "get_Skills").FullName)[0];
+    var writer = plugin.GetType("RatLab.Advanced.Session").NestedTypes.Single(t => t.Name == "RoleWire")
+        .Methods.Single(m => m.Name == "Numbers");
     Require(host.Next?.OpCode.Code == Code.Stsfld && host.Next.Operand is FieldReference { FullName: current } &&
-        Method("Jobs", "State").Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
-            i.Operand is FieldReference { FullName: snapshot } && i.Previous?.Operand is FieldReference { FullName: current }),
-        "Capture the host's settings at match start and include them in each role frame.");
+        Argument(Calls(writer, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<RatLab.Advanced.Tuning>" +
+            "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0], 1).Operand is FieldReference { FullName: current },
+        "Capture the host's settings at match start and send them as the round's numbers.");
+    // 数值每局只发一次，漏发的客机永远进不了局。先发全员的首份状态，再按局次编号补这一次。
+    var broadcast = Method("Plugin", "Broadcast");
+    var once = broadcast.Body.Instructions.Single(i => i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Numbers" });
+    Require(Calls(broadcast, Method("Session", "Send").FullName, hasThis: false)[0].Offset < once.Offset &&
+        broadcast.Body.Instructions.Any(i => i.Offset < once.Offset && i.OpCode.Code == Code.Ldsfld &&
+            i.Operand is FieldReference { Name: "_opened" } && i.Next.Operand is MethodReference { Name: "get_Epoch" } &&
+            i.Next.Next.OpCode.Code is Code.Beq or Code.Beq_S && i.Next.Next.Operand == once.Next) &&
+        broadcast.Body.Instructions.Any(i => i.Offset < once.Offset && i.OpCode.Code == Code.Stsfld &&
+            i.Operand is FieldReference { Name: "_opened" } && i.Previous.Operand is MethodReference { Name: "get_Epoch" }),
+        "Send the round's numbers exactly once, after everyone's first state.");
+    var opening = FromHost(plugin, opening: true);
+    var numbers = Calls(opening, "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<RatLab.Advanced.Tuning>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
+    var inRange = Calls(opening, valid.FullName, hasThis: false)[0];
+    var keep = opening.Body.Instructions.Single(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { Name: "_firstNumbers" });
+    Require(numbers.Offset < inRange.Offset && inRange.Offset < keep.Offset && inRange.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        inRange.Next.Operand is Instruction reject && reject.Offset > keep.Offset, "Check the host's settings before keeping them.");
+    // 进局时先用一起到的数值核对首份状态，再安装，最后才交给界面和各职业。
     var receive = Method("LocalView", "Receive");
-    var install = receive.Body.Instructions.Single(i => i.OpCode.Code == Code.Stsfld &&
-        i.Operand is FieldReference { FullName: current } && i.Previous?.Operand is FieldReference { FullName: snapshot });
-    // Off 分支的每项清理独立执行。新局仍在安装本轮参数后直接清掉上次的牌面和决斗。
+    var arrive = Method("Session", "Arrive");
+    var ready = Calls(arrive, Method("Session", "ValidRoles").FullName, hasThis: false)[0];
+    var install = arrive.Body.Instructions.Single(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { FullName: current });
+    var show = Calls(arrive, receive.FullName, hasThis: false)[0];
+    Require(Argument(ready, 2).Operand is VariableDefinition { VariableType.Name: "Tuning" } &&
+        ready.Offset < Calls(arrive, Method("Session", "Open").FullName, hasThis: false)[0].Offset &&
+        Calls(arrive, Method("Session", "Open").FullName, hasThis: false)[0].Offset < install.Offset && install.Offset < show.Offset &&
+        show.Offset < arrive.Body.Instructions.Single(i => i.Operand is MethodReference { Name: "OnNumbers" }).Offset,
+        "Install the received settings between opening the round and showing its first state.");
+    var defaults = receive.Body.Instructions.Single(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { FullName: current });
+    Require(defaults.Previous.Operand is MethodReference { Name: "get_Defaults" } &&
+        plugin.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody && m.Body.Instructions.Any(i =>
+            i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { FullName: current })).ToHashSet()
+            .SetEquals(new[] { Method("Tuning", ".cctor"), Method("Plugin", "StartMatch"), arrive, receive }),
+        "Settings change only when a round opens and return to the defaults when it closes.");
+    // Off 分支的每项清理独立执行。新局安装本轮参数后，在这里直接清掉上次的牌面和决斗。
     var run = Method("Cleanup", "Run");
     Require(run.HasThis && run.FullName == "System.Void RatLab.Advanced.Cleanup::Run(System.Action)" &&
         Calls(run, "System.Void System.Action::Invoke()")[0].Previous.OpCode.Code == Code.Ldarg_1,
         "Cleanup.Run must invoke its supplied action once.");
+    var closed = Calls(receive, Method("Cleanup", "Finish").FullName)[0];
+    Require(defaults.Offset < closed.Offset && closed.Next.OpCode.Code == Code.Ret,
+        "Restore the defaults and stop after closing a round.");
     foreach (var (type, name, onOpen) in new[]
     {
         ("LocalView", "ResetCards", true), ("DuelView", "Clear", true),
@@ -2911,16 +3076,19 @@ static void CheckTuning(ModuleDefinition plugin)
     {
         var cleanup = Method(type, name);
         var direct = Calls(receive, cleanup.FullName, onOpen ? 1 : 0, hasThis: false);
-        Require(CleanupCall(receive, cleanup, run).Offset < install.Offset && direct.All(i => i.Offset > install.Offset),
+        Require(CleanupCall(receive, cleanup, run).Offset < closed.Offset && direct.All(i => i.Offset > closed.Offset),
             $"Keep shutdown and new-round calls separate for {cleanup.FullName}.");
     }
     foreach (string view in new[] { "DuelView", "Exile" })
-        Require(install.Offset < Calls(receive, Method(view, "Receive").FullName, hasThis: false)[0].Offset,
-            $"Apply the incoming settings before {view} reads the challenge.");
+        Require(closed.Offset < Calls(receive, Method(view, "Receive").FullName, hasThis: false)[0].Offset,
+            $"Hand the challenge to {view} only while the round is open.");
+    // 首份状态到的时候本机还是默认数值。上限只能用传进来的那一份，不能读 Tuning.Current。
     var ammo = Calls(Method("Session", "ValidDuel"), Method("DuelState", "ValidFor").FullName)[0];
     Require(ammo.Previous?.Operand is FieldReference { FullName: "System.Byte RatLab.Advanced.Tuning::DuelShots" } &&
-        ammo.Previous.Previous?.Operand is FieldReference { FullName: snapshot },
-        "Validate first-frame ammo with that frame's limit before installing the host's settings.");
+        ammo.Previous.Previous?.OpCode.Code == Code.Ldarg_1 &&
+        new[] { "ValidRoles", "ValidDuel", "ValidStruggle" }.All(name => !Method("Session", name).Body.Instructions.Any(i =>
+            i.Operand is FieldReference { FullName: current })),
+        "Validate the first state with the settings that arrived with it.");
 }
 
 static Instruction CleanupCall(MethodDefinition receive, MethodDefinition cleanup, MethodDefinition run)
@@ -2951,20 +3119,20 @@ static void CheckActionMessages(ModuleDefinition plugin)
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
 
-    var receive = Method("Session", "Receive");
     foreach (var (packet, route, handler) in new[]
     {
         ("CareRequest", "RequestCare", Method("TrapSnare", "Receive")),
         ("SnareRequest", "RequestSnare", Method("CaughtTrap", "Answer")),
         ("CageReport", "RequestCage", Method("CageCheck", "Report")),
         ("GambleReady", "ReadyGamble", Method("Plugin", "ReadyGamble")),
-        ("TarotRequest", "RequestTarot", Method("Plugin", "RequestTarot")),
         ("GambleNotice", "SendGamble", Method("GambleView", "Receive")),
         ("TarotResult", "SendTarot", Method("Tarot", "Receive"))
     })
     {
         var send = Method("Session", route);
-        var valid = Method(packet, packet == "TarotRequest" ? "Valid" : "get_Valid");
+        bool notice = packet is "GambleNotice" or "TarotResult";
+        var receive = notice ? FromHost(plugin, opening: false) : Method("Session", "FromPlayer");
+        var valid = Method(packet, "get_Valid");
         var read = Calls(receive, $"System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<RatLab.Advanced.{packet}>" +
             "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
         var checkedRead = Calls(receive, valid.FullName)[0];
@@ -2974,9 +3142,9 @@ static void CheckActionMessages(ModuleDefinition plugin)
         Require(read.Offset < checkedRead.Offset && checkedRead.Offset < Calls(receive, handler.FullName, hasThis: false)[0].Offset &&
             checkedSend.Offset < Calls(send, handler.FullName, hasThis: false)[0].Offset && checkedSend.Offset < remote.Offset,
             $"Validate {packet} before sending, local delivery and remote handling.");
-        if (packet is "GambleNotice" or "TarotResult")
+        if (notice)
             Require(Calls(send, Method("Session", "CanSend").FullName, hasThis: false)[0].Offset < checkedSend.Offset &&
-                remote.Previous.Previous.OpCode.Code == Code.Ldarg_0,
+                Argument(remote, 0).OpCode.Code == Code.Ldarg_0,
                 $"Deliver {packet} only to the selected recipient.");
     }
 
@@ -2984,17 +3152,88 @@ static void CheckActionMessages(ModuleDefinition plugin)
     foreach (var (kind, value) in new[] { ("SnarePrompt", 24), ("WardenEnd", 25), ("WardenHold", 26), ("Away", 27) })
         Require(kinds.Single(f => f.Name == kind).Constant is int code && code == value,
             $"Expected event {value} for {kind}.");
+}
 
-    var writer = Method("Session", "SendPacket");
-    var epoch = Calls(writer, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<System.UInt32>" +
-        "(!!0&,Unity.Netcode.FastBufferWriter/ForPrimitives)")[0];
-    var payload = Calls(writer, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<T>" +
-        "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
-    var deliver = Calls(writer, "System.Void Unity.Netcode.CustomMessagingManager::SendNamedMessage(System.String," +
-        "System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)")[0];
-    Require(epoch.Offset < payload.Offset && payload.Offset < deliver.Offset && deliver.Previous.OpCode.Code == Code.Ldc_I4_3 &&
-        deliver.Previous.Previous.Previous.OpCode.Code == Code.Ldarg_0,
-        "Write the epoch first and unicast each message to its intended recipient.");
+// 瞄准、抽牌、披物和决斗挑战共用一种按键消息，房主再按职业转给各自的入口。字段对应和数值边界由便携测试逐项核对。
+static void CheckPresses(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    int Value(string type, string name) =>
+        Convert.ToInt32(plugin.GetType("RatLab.Advanced." + type).Fields.Single(f => f.Name == name).Constant);
+    static Instruction Wire(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
+        i.Operand is MethodReference { DeclaringType.Name: "IRoleWire" } m && m.Name == name);
+
+    // 房主本人的按键直接处理，客机的才发出去。收到的先核对时刻、位置和朝向。
+    var dispatch = Method("Session", "OnPress");
+    var submit = plugin.GetType("RatLab.Advanced.Session").NestedTypes.Single(t => t.Name == "RoleWire")
+        .Methods.Single(m => m.Name == "Press");
+    var local = Calls(submit, dispatch.FullName, hasThis: false)[0];
+    var remote = submit.Body.Instructions.Single(i => i.Operand is GenericInstanceMethod { Name: "SendPacket" } m &&
+        m.GenericArguments.Single().Name == "PressMessage");
+    var guest = submit.Body.Instructions.Single(i => i.Operand is FieldReference { Name: "_host" }).Next;
+    Require(Calls(submit, Method("Session", "get_Roles").FullName, hasThis: false)[0].Offset < guest.Offset &&
+        guest.OpCode.Code is Code.Brfalse or Code.Brfalse_S && guest.Offset < local.Offset &&
+        guest.Operand is Instruction target && target.Offset > local.Offset && target.Offset <= remote.Offset,
+        "Handle the host's own press locally and send a client's press to the host.");
+    var receive = Method("Session", "FromPlayer");
+    var valid = Calls(receive, Method("PressMessage", "Valid").FullName)[0];
+    var accept = Calls(receive, dispatch.FullName, hasThis: false)[0];
+    Require(Calls(receive, "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<RatLab.Advanced.PressMessage>" +
+            "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0].Offset < valid.Offset && valid.Offset < accept.Offset &&
+        valid.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && valid.Next.Operand is Instruction reject && reject.Offset > accept.Offset,
+        "Validate the received press before dispatch.");
+
+    // 两端用同一个职业编号认按键。有一端写错，按键就会落进别的技能，或者没人接。
+    var job = Calls(dispatch, Method("RoleKeys", "Job").FullName, hasThis: false)[0];
+    var routes = Cases(dispatch, i => ReadsSaved(job.Next, i));
+    var roles = new[] { ("Trickster", "RequestAimed"), ("Tarot", "RequestTarot"), ("Puppeteer", "RequestPuppet") };
+    Require(routes.Keys.ToHashSet().SetEquals(roles.Select(r => Value("Job", r.Item1))), "Recheck which rats share the press message.");
+    foreach (var (name, entry) in roles)
+    {
+        var send = Method("Session", entry);
+        var key = Calls(send, "System.UInt64 RatLab.Advanced.RoleKeys::Of(RatLab.Advanced.Job)", hasThis: false)[0];
+        var route = routes[Value("Job", name)];
+        var call = route.First(i => i.Operand is MethodReference { DeclaringType.Name: "Plugin" });
+        Require(LoadInt(key.Previous) == Value("Job", name) && key.Offset < Wire(send, "Press").Offset &&
+            ((MethodReference)call.Operand).Name == entry, $"Send {name}'s press under its own role and route it to Plugin.{entry}.");
+        // 编号加一后 0 表示没选中，直接减一会变成一个不存在的对象。
+        if (name != "Trickster")
+            Require(route[1].Operand is FieldReference { Name: "TargetPlusOne" } && route[2].OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+                route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
+    }
+
+    // 枪手和放逐者的挑战也是按键，决斗里的每一枪走职业数据，用同一个编号区分。
+    var duel = Method("Session", "RequestDuel");
+    var keys = Calls(duel, "System.UInt64 RatLab.Advanced.RoleKeys::Of(RatLab.Advanced.ChefStyle)", 2, hasThis: false);
+    var challenge = Wire(duel, "Press");
+    var shot = Wire(duel, "Send");
+    var checkedAim = Calls(duel, Method("DuelRequest", "get_Valid").FullName)[0];
+    Require(keys.All(k => k.Previous.OpCode.Code == Code.Ldarg_0) && checkedAim.Offset < challenge.Offset && checkedAim.Offset < shot.Offset &&
+        duel.Body.Instructions.Any(i => i.Offset < challenge.Offset && i.Operand is FieldReference { Name: "Shot" } &&
+            i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction fire &&
+            fire.Offset > challenge.Offset && fire.Offset <= shot.Offset),
+        "Check the chef's aim, then send a challenge as a press and each shot as role data.");
+    int gunslinger = Value("ChefStyle", "Gunslinger");
+    var style = Calls(dispatch, Method("RoleKeys", "Style").FullName, hasThis: false)[0];
+    var begin = Calls(dispatch, Method("Plugin", "RequestDuel").FullName, hasThis: false)[0];
+    Require(Value("ChefStyle", "Exile") == gunslinger + 1 && dispatch.Body.Instructions.Any(i => i.Offset > style.Offset &&
+            i.Offset < begin.Offset && i.OpCode.Code == Code.Sub && LoadInt(i.Previous) == gunslinger && LoadInt(i.Next) == 1 &&
+            i.Next.Next.OpCode.Code is Code.Bgt_Un or Code.Bgt_Un_S),
+        "Route only the gunslinger's and exiler's presses to the challenge.");
+    var gun = Method("Session", "OnSend");
+    const string data = "RatLab.API.RoleData::";
+    Calls(duel, "System.Byte[] " + data + "Pack<RatLab.Advanced.DuelRequest>(!!0&)", hasThis: false);
+    var read = Calls(gun, "!!0 " + data + "Read<RatLab.Advanced.DuelRequest>(System.Byte[])", hasThis: false)[0];
+    var code = gun.Body.Instructions.Single(i => i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S);
+    var checkedShot = Calls(gun, Method("DuelRequest", "get_Valid").FullName)[0];
+    var hit = Calls(gun, Method("Plugin", "RequestDuel").FullName, hasThis: false)[0];
+    Require(LoadInt(Calls(gun, Method("RoleKeys", "Style").FullName, hasThis: false)[0].Next) == gunslinger &&
+        read.Offset < code.Offset && code.Offset < checkedShot.Offset && checkedShot.Offset < hit.Offset &&
+        LoadInt(code.Previous) == LoadInt(Argument(shot, 2)) && LoadInt(code.Previous) > 0 &&
+        checkedShot.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && new[] { code, checkedShot.Next }.All(i =>
+            i.Operand is Instruction drop && drop.Offset > hit.Offset),
+        "Read and validate the gunslinger's shot under the same code it was sent with.");
 }
 
 static void CheckCardActions(ModuleDefinition plugin)
@@ -3030,8 +3269,10 @@ static void CheckCardActions(ModuleDefinition plugin)
     Call(Method("LocalView", "SendAimed"), "Tarot", "Request");
     Require(Call(Method("Tarot", "Request"), "Session", "RequestTarot").Previous.Operand is MethodReference { FullName: clock },
         "Timestamp the selected Tarot target with server time.");
+    // 请求里不带施法者编号，只能由连接查出当前身体。
     var request = Method("Plugin", "RequestTarot");
-    Require(Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
+    Require(!Method("Session", "RequestTarot").Parameters.Concat(request.Parameters).Any(p => p.Name is "caster" or "actor") &&
+        Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
         Calls(request, tarot.FullName, hasThis: false)[0].Offset, "Resolve the caster from the requesting connection.");
     CheckTarotDraw(plugin);
 
@@ -3646,18 +3887,24 @@ static void CheckExile(ModuleDefinition plugin)
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
     var begin = Method("Exile", "Begin");
+    var take = Method("Exile", "Take");
     var challenge = Method("ChefSkills", "Challenge");
-    Call(begin, "ExileState", "get_Seconds");
+    Call(take, "ExileState", "get_Seconds");
     var cost = Method("ExileState", "Cost");
     Calls(Method("Exile", "Finish"), cost.FullName);
     Calls(cost, Method("ExileState", "get_MissCost").FullName, 2, hasThis: false);
+    // 先放圈，圈里有鼠或亮着时沾到才带走。两条路都走 Take，选人时已查过能不能进场。
     var local = Method("Exile", "TryRequest");
-    Require(Call(local, "DuelAim", "Ray").Offset < Call(local, "DuelAim", "Select").Offset &&
-        Call(begin, "DuelAim", "Ray").Offset < Call(begin, "DuelAim", "Select").Offset &&
-        Call(begin, "ExileGuard", "CanEnter").Offset < Call(begin, "DuelGuard", "Release").Offset &&
+    foreach (var source in new[] { local, begin })
+        Require(Call(source, "DuelAim", "Ray").Offset < Call(source, "ExileAim", "Spot").Offset,
+            "Both peers must check the sight line before placing the ring.");
+    Call(Method("ExileAim", "Pick"), "ExileGuard", "CanEnter");
+    Call(Method("Exile", "Watch"), "Exile", "Take");
+    Require(Call(begin, "ExileAim", "Spot").Offset < Call(begin, "Exile", "Take").Offset &&
+        Call(take, "ExileAim", "Pick").Offset < Call(take, "DuelGuard", "Release").Offset &&
         Call(challenge, "Exile", "Begin").Offset < Calls(challenge, ChefSpend)[0].Offset,
         "Check exile eligibility before releasing the item and starting cooldown.");
-    foreach (string route in new[] { "RequestExile", "Receive" })
+    foreach (string route in new[] { "RequestExile", "FromPlayer" })
         Call(Method("Session", route), "Plugin", "RequestExile");
     Call(Method("Session", "ValidRoles"), "Session", "ValidExile");
     Call(Method("Plugin", "RequestExile"), "Exile", "Report");
@@ -3766,7 +4013,7 @@ static void CheckGunRecall(ModuleDefinition plugin)
     Call(empty, "Duel", "get_State");
     Call(empty, "Exile", "get_State");
     var action = Method("Plugin", "RequestAction");
-    foreach (string route in new[] { "RequestAction", "Receive" })
+    foreach (string route in new[] { "RequestAction", "FromPlayer" })
         Calls(Method("Session", route), action.FullName, hasThis: false);
     Require(Calls(action, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
         Call(action, "ChefSkills", "Begin").Offset, "Resolve the requesting chef on the host before recall.");
@@ -3885,23 +4132,8 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Calls(hit, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
         "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
     var request = Method("Plugin", "RequestDuel");
-    foreach (string route in new[] { "RequestDuel", "Receive" })
+    foreach (string route in new[] { "OnPress", "OnSend" })
         Calls(Method("Session", route), request.FullName, hasThis: false);
-    foreach (string route in new[] { "Poll", "RequestAction", "RequestDuel", "RequestExile", "Send", "SendTasks",
-        "ReadyGamble", "RequestTarot", "RequestPuppet", "SendGamble", "SendTarot",
-        "RequestCare", "RequestSnare", "RequestCage" })
-    {
-        var entry = Method("Session", route);
-        string operation = route == "Poll" ? "RegisterNamedMessageHandler" : "SendNamedMessage";
-        // 两种帧可以共用发送函数。沿实际调用核对频道，不依赖辅助函数名。
-        var routes = entry.Body.Instructions.Where(i => i.OpCode.Code == Code.Call).Select(i => i.Operand)
-            .OfType<MethodReference>().Where(m => m.DeclaringType.FullName == entry.DeclaringType.FullName)
-            .Select(m => m.Resolve()).Prepend(entry);
-        Require(routes.Any(m => m.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr && i.Operand as string == AdvancedChannel) &&
-            m.Body.Instructions.Any(i => i.Operand is MethodReference called &&
-                called.DeclaringType.FullName == "Unity.Netcode.CustomMessagingManager" && called.Name == operation)),
-            $"Recheck the match channel used by Session.{route}.");
-    }
     foreach (string route in new[] { "Send", "SendTasks" })
         Call(Method("Plugin", "Broadcast"), "Session", route);
     var sender = Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
@@ -3990,8 +4222,10 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Call(receive, "DuelView", "Leave");
     Call(Method("DuelView", "Clear"), "DuelView", "Leave");
     Call(receive, "DuelStage", "Ensure");
-    Call(receive, "AwaySign", "Show");
-    Call(leave, "AwaySign", "Return");
+    foreach (var (side, name) in new[] { (receive, "Show"), (leave, "Return") })
+        Require(Calls(side, Method("AwaySign", name).FullName, 2, hasThis: false)
+            .Select(i => (Argument(i, 0).Next.Operand as FieldReference)?.Name).SequenceEqual(new[] { "Chef", "Rat" }),
+            $"Mark both duelists' places with AwaySign.{name}.");
     Call(Method("Exile", "Receive"), "AwaySign", "Show");
     Call(Method("FieldEffects", "Play"), "AwaySign", "Receive");
     Call(Method("LocalView", "Draw"), "AwaySign", "Tick");
@@ -4517,12 +4751,14 @@ static void CheckScoutSight(ModuleDefinition plugin, List<Hook> patches)
     Calls(observe, "System.Boolean RatLab.Advanced.LocalView::FullyHidden(ChefController)", hasThis: false);
     Calls(visible, sight.Methods.Single(m => m.Name == "Rendered").FullName, hasThis: false);
     var relay = session.Methods.Single(m => m.Name == "RelaySight");
-    var receive = session.Methods.Single(m => m.Name == "Receive");
-    var send = session.Methods.Single(m => m.Name == "SendSight");
+    var fromPlayer = session.Methods.Single(m => m.Name == "FromPlayer");
+    var fromHost = FromHost(plugin, opening: false);
+    static Instruction Send(MethodDefinition from) => from.Body.Instructions.Single(i =>
+        i.Operand is GenericInstanceMethod { Name: "SendPacket" } m && m.GenericArguments.Single().Name == "ScoutSignal");
     var valid = plugin.GetType("RatLab.Advanced.ScoutSignal").Methods.Single(m => m.Name == "Valid");
     var display = plugin.GetType("RatLab.Advanced.ScoutAlert").Methods.Single(m => m.Name == "Receive");
-    foreach (var route in new[] { report, receive })
-        Require(Calls(route, valid.FullName)[0].Offset < Calls(route, relay.FullName, hasThis: false)[0].Offset,
+    foreach (var (route, handler) in new[] { (report, relay), (fromPlayer, relay), (fromHost, display) })
+        Require(Calls(route, valid.FullName)[0].Offset < Calls(route, handler.FullName, hasThis: false)[0].Offset,
             $"Check the original scout sample time before processing {route.Name}.");
     var fresh = display.DeclaringType.Methods.Single(m => m.Name == "Fresh");
     Calls(display, fresh.FullName, hasThis: false);
@@ -4538,21 +4774,11 @@ static void CheckScoutSight(ModuleDefinition plugin, List<Hook> patches)
     Calls(recipient, "System.Boolean RatLab.Advanced.Shepherd::IsMole(System.UInt64)", hasThis: false);
     var resolve = Calls(relay, recipient.FullName, hasThis: false)[0];
     Require(resolve.Offset < Calls(relay, display.FullName, hasThis: false)[0].Offset &&
-        resolve.Offset < Calls(relay, send.FullName, hasThis: false)[0].Offset &&
+        resolve.Offset < Send(relay).Offset &&
         relay.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "LastSight" }),
         "Verify both bodies, resolve a single scout recipient and reject repeated or stale reports.");
-    Calls(receive, display.FullName, hasThis: false);
-    Calls(report, send.FullName, hasThis: false);
+    Require(Calls(report, valid.FullName)[0].Offset < Send(report).Offset, "Check the scout sample before a client sends it.");
     Calls(display, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()");
-    var epoch = Calls(send, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<System.UInt32>" +
-        "(!!0&,Unity.Netcode.FastBufferWriter/ForPrimitives)")[0];
-    var signal = Calls(send, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<RatLab.Advanced.ScoutSignal>" +
-        "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
-    var deliver = Calls(send, "System.Void Unity.Netcode.CustomMessagingManager::SendNamedMessage(System.String," +
-        "System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)")[0];
-    Require(epoch.Offset < signal.Offset && signal.Offset < deliver.Offset && deliver.Previous?.OpCode.Code == Code.Ldc_I4_3 &&
-        send.Body.Instructions.Any(i => i.Operand as string == AdvancedChannel),
-        "Write epoch then sight signal on the versioned, reliable sequenced channel.");
 
     var entry = plugin.GetType("RatLab.Advanced.Plugin");
     var awake = entry.Methods.Single(m => m.Name == "Awake");
@@ -4683,7 +4909,8 @@ static void CheckSentry(ModuleDefinition game, ModuleDefinition plugin)
     var sentry = plugin.GetType("RatLab.Advanced.Sentry");
     var tick = sentry.Methods.Single(m => m.Name == "Tick");
     var visible = sentry.Methods.Single(m => m.Name == "Visible");
-    Calls(tick, "System.Boolean RatLab.Advanced.RatStatus::CanLocate(RatController)", hasThis: false);
+    Require(Calls(tick, CanLocate, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_0,
+        "The sentry must not spot a rat inside a tube.");
     Require(tick.Body.Instructions.Any(i => i.Operand is MethodReference
     { FullName: "System.Boolean RatLab.Advanced.RatStatus::CurrentBody(RatController,System.Boolean)" }),
         "Check the current body before a new catch and when retaining a rat.");
@@ -5005,15 +5232,12 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     Instruction Call(MethodDefinition from, string type, string name) =>
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
-    // 死后还魂和主动归位不能互相代用。两端仍发送局号和一个动作字节。
+    // 死后还魂和主动归位不能互相代用。正文只有一个动作字节，由 CheckMessages 核对。
     var request = Method("Session", "RequestAction");
-    var wire = request.DeclaringType.Fields;
-    var epoch = Calls(request, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<System.UInt32>" +
-        "(!!0&,Unity.Netcode.FastBufferWriter/ForPrimitives)")[0];
-    Require(wire.Any(f => f.Name == "ActionBytes" && f.Constant is 5) &&
-        wire.Any(f => f.Name == "Afterlife" && f.Constant is (byte)5) &&
-        epoch.Offset < Calls(request, "System.Void Unity.Netcode.FastBufferWriter::WriteByteSafe(System.Byte)")[0].Offset,
-        "Send action 5 for a dead medium using the existing five-byte action packet.");
+    Require(request.DeclaringType.Fields.Any(f => f.Name == "Afterlife" && f.Constant is (byte)5) &&
+        Call(request, "Session", "Packet").Offset <
+        Calls(request, "System.Void Unity.Netcode.FastBufferWriter::WriteByteSafe(System.Byte)")[0].Offset,
+        "Send action 5 for a dead medium as an ordinary action message.");
     var afterlife = Method("LocalView", "get_Afterlife");
     Require(new[] { 8, 14 }.All(job => afterlife.Body.Instructions.Any(i => LoadInt(i) == job)) &&
         new[] { "Job", "BoostUntil" }.All(name => afterlife.Body.Instructions.Any(i =>
@@ -5031,7 +5255,7 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         "Check the usable instant ritual before offering a passive return on the same input.");
     Calls(Method("Plugin", "Update"), afterlife.FullName, hasThis: false);
     var host = Method("Plugin", "RequestAction");
-    foreach (var route in new[] { request, Method("Session", "Receive") })
+    foreach (var route in new[] { request, Method("Session", "FromPlayer") })
     {
         var dispatch = Calls(route, host.FullName, hasThis: false)[0];
         Require(dispatch.Previous.OpCode.Code == Code.Ceq && dispatch.Previous.Previous.OpCode.Code == Code.Ldc_I4_5,
