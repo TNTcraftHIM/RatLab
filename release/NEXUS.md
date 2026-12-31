@@ -10,9 +10,13 @@ Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x6
 
 ## What it adds
 
-- **11 rat roles and 8 chef styles.** The host picks which ones can be drawn.
-- **Task variants.** Shuffled task sites, a random phone number and five extra tasks. You might have to pull 20 paper towels or steal both the ring and the reserved sign.
-- **15 rearranged restaurants**, plus extra rooms and a dining divider for the original map.
+- **11 rat roles and 8 chef styles.** The host picks which ones can be drawn. Every chef also gets a permanent bottom-left **Move cage** HUD bar above the style bar showing its key, ready or hands-full state, and cooldown refill.
+- **5 extra tasks & task variants.** Shuffled task sites, a random phone number and five extra tasks: run both microwaves at once, clog both toilets, steal both the ring and the reserved sign, blow out and relight the long-table candles, or **pull 20 paper towels** from the restroom dispenser (several rats can help, and every pull reveals the spot to the chef).
+- **15 rearranged restaurants**, plus extra rooms and a dining divider for the original map. Hand-picked highlights include:
+  - **Sinking Bistro** — tilted dining hall where water rises southward as tasks finish; rats float, dive by looking down or jump onto tables (surface sprinting splashes; diving stays quiet), while the chef wades without slowing down.
+  - **Unfinished Diner** — a crack splits the hall, turning one half into raw grey-and-white untextured clay where rats run straight through furniture while the chef goes around, swapping halves every 24s.
+  - **Blood Moon** — looks like the regular restaurant until thunder strikes at irregular intervals, plunging the lights out for everyone as red moonlight streams through the windows and floating candles appear overhead.
+- **Vanilla-style Tab floor plan & cleaner alerts.** Moved tables, added rooms and new walls match the original hand-drawn Tab map style, and rat position marks appear as quieter compact native `!` alerts distinct from full alarms.
 - **Two short challenges** for 2–4 players, each with two fixed tasks.
 
 ## Try a different kind of chase
@@ -73,6 +77,8 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 **全员都要装同一版的六个插件，只有房主装不行。**
 
 **Nexus Mods 插件包 0.0.57**　手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `BepInEx/` 合并到 `Rat Game.exe` 所在目录。检查 `BepInEx/plugins/` 下六个 Rat Lab DLL 各一份。
+
+**主要内容**　含 **11 种老鼠职业**、**8 种厨师流派**（厨师左下角流派条上方常驻「搬笼」状态条，显示按键、就绪或需要空手与冷却回充）、**5 项额外任务**（含「去洗手间抽纸」：在抽纸架抽满 20 张纸，几只鼠可一起抽，每抽一张都会向厨师暴露位置）与 **15 张餐厅重排图**。可手选的特色图包括：**沉船餐厅**（倾斜大厅随任务完成逐级涨水，鼠可浮游、下潜或跳上餐桌，厨师蹚水不减速）、**没画完的餐厅**（裂缝将前厅一分为二，一半化为无贴图灰白白模，鼠可穿家具而厨师需绕行，每 24 秒两半对调）与**血月烛海**（平时如常，不定时打雷灯灭，红月照窗、头顶亮起浮烛）。重排后的 Tab 平面图沿用原版手绘风，老鼠暴露位置也改为更清爽的原版「！」小标记。
 
 1. 全员装好同一版的六个插件，开一间餐厅对抗房，由一位真人当厨师。新装时「职业对抗」和「任务异化」默认开启，升级保留原来的设置。想把两项重新打开，房主在大厅按 **F8**，在「本局」页打开开关。人齐就能开局，不用谁按确认。
 2. 鼠队按住 **Tab** 看任务。API 或 Advanced 版本核对未通过时，本局沿用原版角色和任务，房主会看到玩家和原因。
