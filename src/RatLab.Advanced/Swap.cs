@@ -98,7 +98,8 @@ internal static class Swap
         // 原版进食 RPC 还会清除醉意。饱食度本身由房主写入。
         rat.HungerAmountVar.Value -= cost;
         if (target.OwnerClientId != rat.OwnerClientId)
-            Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = rat.NetworkObjectId }, target.OwnerClientId);
+            Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = rat.NetworkObjectId, Yaw = target.IsHeldByChef ? 1f : 0f },
+                target.OwnerClientId);
         Session.Emit(new Cast { Kind = EffectKind.Swapping, Actor = target.NetworkObjectId }, rat.OwnerClientId);
         return true;
     }

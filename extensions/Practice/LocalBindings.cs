@@ -130,6 +130,12 @@ namespace RatLab.Advanced
                 if (to == Me)
                     Inbox.OnSay(role, key);
             }
+
+            public void Refuse(ulong to, ulong role, string key)
+            {
+                if (to == Me)
+                    Inbox.OnRefuse(role, key);
+            }
         }
         public static ChefStyle Style { get; set; }
         private static readonly List<Cast> Reports = new();

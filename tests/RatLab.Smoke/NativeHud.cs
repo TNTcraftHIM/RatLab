@@ -39,9 +39,13 @@ internal static class NativeHud
     internal static string Unbound => Text["binding.unbound"];
     internal static string ShepherdCueKey => null;
     private static (uint Epoch, int Multiplier) _announcedCage;
+    private static WildcardCueState _wildcardCue;
     internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
     public static void Reset()
     {
+        UiProbe.Message = null;
+        UiProbe.Banner = null;
+        UiProbe.BannerUrgent = false;
         Hide();
         if (UiProbe.HudResetFailure is { } error)
         {
@@ -57,6 +61,16 @@ internal static class NativeHud
     }
     public static void Off() => UiProbe.Hud = "off";
     public static void Denied() => UiProbe.Denials++;
+    internal static void Refused(string text)
+    {
+        Denied();
+        Say(text);
+    }
+    internal static void Announce(string text, bool urgent = false, float duration = 0f)
+    {
+        UiProbe.Banner = text;
+        UiProbe.BannerUrgent = urgent;
+    }
     internal static void Pulse(bool ready) => UiProbe.Chimes += ready ? 1 : 0;
     internal static void AnalysisStarted() => UiProbe.Analyses++;
     internal static AlertMessageElement HuntMarker(Cast cast)
@@ -101,6 +115,24 @@ internal static class NativeHud
             mouse.RatStateVar.Value != RatController.RatState.Dead && !PuppetView.Watching(mouse));
         if (HudCueRules.ShouldAnnounceCageHunger(Session.Epoch, multiplier, ref _announcedCage))
             UiProbe.HungerNotices++;
+        bool playing = state.Phase == Phase.Match && state.Job != Job.Ghost &&
+            !(actor is GhostController && RoleRuntime.Of(state) == null) &&
+            !(actor is RatController deadRat && (deadRat.RatStateVar.Value == RatController.RatState.Dead || PuppetView.Watching(deadRat)));
+        double server = actor.NetworkManager.ServerTime.Time;
+        var (warnWildcard, rotatedWildcard) = HudCueRules.ObserveWildcard(Session.Epoch,
+            playing && state.Job != Job.Mole && state.RotationAt > 0, state.RotationAt, server, ref _wildcardCue);
+        if (warnWildcard)
+            UiProbe.WildcardWarnings++;
+        if (rotatedWildcard)
+        {
+            UiProbe.WildcardRotations++;
+            Announce(state.Job == Job.None ? Text["wildcard.rotated-none"]
+                : Text.Format("wildcard.rotated", Words.JobName(state.Job)));
+        }
+        UiProbe.ChefStunLeft = actor is ChefController stunChef ? ChefStun.Left(stunChef) : 0f;
+        UiProbe.ChefNoGrabLeft = actor is ChefController && !Recall.Pending(state.Actor)
+            ? UnityEngine.Mathf.Max(0f, state.GripLock - age) : 0f;
+        UiProbe.FighterEscapeSeconds = FighterView.EscapeSeconds;
         UiProbe.OrdinaryHalf = LocalView.OrdinaryHalf;
         UiProbe.ScoutVision = actor is RatController viewer && LocalView.Scouting(viewer, knownInCage);
         GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), Text);

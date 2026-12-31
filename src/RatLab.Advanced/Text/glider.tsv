@@ -11,6 +11,7 @@ glider.kick-cost	蹬墙耗体（%）	Wall kick cost (%)
 meter.stamina	{0}% 体力	Stamina {0}%
 blocked.hands	需要空手	Hands full
 blocked.exhausted	体力耗尽	Exhausted
+blocked.land	落地后再滑翔或爬墙	Land before gliding or climbing again.
 glide.climb	爬墙中 · 按跳跃蹬开	Climbing · Press Jump to kick off.
 glide.ready	下落时按住跳跃滑翔 · 朝墙走就爬	Hold Jump as you fall to glide. Move into walls to climb.
 glide.fast	冲刺更费体力 · 低头俯冲，抬头或后拉升高	Sprint costs more stamina. Look down to dive, up to climb.

@@ -105,10 +105,16 @@ internal sealed class FieldEffects : MonoBehaviour
                 QueryTriggerInteraction.Ignore));
     }
 
-    internal static bool TryDecoy(RatController rat, float heading)
+    internal static bool TryDecoy(RatController rat, float heading, out bool blocked)
     {
-        if (!Floor(rat.CharacterController.transform.position, out var floor) || !rat.IsGroundedOrClimbing)
+        blocked = false;
+        if (!rat.IsGroundedOrClimbing)
             return false;
+        if (!Floor(rat.CharacterController.transform.position, out var floor))
+        {
+            blocked = true;
+            return false;
+        }
         // 只锁定按键瞬间的水平朝向。原版模型旋转有平滑延迟，不能拿它当镜面。
         var direction = Quaternion.Euler(0, heading, 0) * Vector3.forward;
         var origin = rat.AllVisuals.position;
@@ -123,7 +129,10 @@ internal sealed class FieldEffects : MonoBehaviour
             cast.Yaw = heading;
         }
         if (!DecoyGroup.CanStart(rat, cast))
+        {
+            blocked = true;
             return false;
+        }
         Session.Emit(cast);
         return true;
     }
@@ -361,13 +370,20 @@ internal sealed class FieldEffects : MonoBehaviour
                 NativeHud.Notify(Words.Events["thunder.team"]);
             return;
         }
-        if (cast.Kind is EffectKind.Swapped or EffectKind.Swapping)
+        if (cast.Kind == EffectKind.Swapping)
         {
             string other = SwapRules.DisplayName(actor ? actor.UserNameVar.Value.ToString() : null) ?? Words.Events["swap.name"];
-            bool spirit = game.GetControlledPlayerController() is GhostController;
-            NativeHud.Say(cast.Kind == EffectKind.Swapping
-                ? Words.Events.Format("swap.self", other, RoleRuntime.Number(Job.Magician, Magician.Cost))
-                : Words.Events.Format(spirit ? "swap.body" : "swap.other", other), 2f);
+            NativeHud.Say(Words.Events.Format("swap.self", other, RoleRuntime.Number(Job.Magician, Magician.Cost)), 2f);
+            return;
+        }
+        if (cast.Kind == EffectKind.Swapped)
+        {
+            string other = SwapRules.DisplayName(actor ? actor.UserNameVar.Value.ToString() : null) ?? Words.Events["swap.name"];
+            var me = game.GetControlledPlayerController();
+            bool spirit = me is GhostController;
+            bool held = cast.Yaw != 0f || (me is RatController mouse && mouse.IsHeldByChef);
+            string text = Words.Events.Format(HudCueRules.SwappedKey(spirit, held), other);
+            NativeHud.Announce(text, urgent: held, duration: HudCueRules.ReadSeconds(text, 2f));
             return;
         }
         if (!actor)

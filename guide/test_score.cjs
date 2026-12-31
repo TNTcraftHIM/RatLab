@@ -59,14 +59,14 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "原办公室", "原储藏室", "西南备货间南墙", "A～H 分区", "按 Tab",
     "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
     "客机无需复制地图", "六种扩建", "扩建房不再复制微波炉和电脑", "厨房一台固定", "全场仍只有两台", "有一半机会移入扩建房", "随机只抽备货间、值班室、分拣间、转向备货间、转向值班室", "传菜间需手选",
-    "15 种整厅重排", "7「办公室与储藏室对调」", "8「前厅长桌横摆」", "9「长桌横摆与后场对调」", "10「长桌居中」",
+    "14 种整厅重排", "7「办公室与储藏室对调」", "8「前厅长桌横摆」", "9「长桌横摆与后场对调」", "10「长桌居中」",
     "11「随机大改」（Random overhaul）只抽 16「开放厨房」和 17「失重厅」，各有一半机会", "其他整厅地图请手选", "12「四桌换位」（Four-Table Shuffle）", "13「两间房，四张桌」（Two Rooms, Four Tables）",
     "长桌和后场不动", "从厨房往西到储藏室，往南到办公室", "照常抽任务",
     "14「三门配货间」（Three-Door Packing Room）", "老鼠钻架底，厨师绕行",
     "15「环廊餐厅」（Ring Corridor）", "储藏室经后廊直通洗手间", "办公室北廊通前厅", "厨师从厨房东门内出发",
     "16「开放厨房」（Open Kitchen）", "17「失重厅」（Gravity Hall）",
-    "18「血月烛海」（Blood Moon）", "19「巨人宴厅」（Giant Feast）", "20「盗梦镜厅」（Mirror Hall）",
-    "21「洪灾跳板厅」（Flooded Bistro）", "22「打烊搬家」（Closing Time）", "这五张图只可手选，尚未完成联机实测",
+    "18「血月烛海」（Blood Moon）", "20「盗梦镜厅」（Mirror Hall）",
+    "21「洪灾跳板厅」（Flooded Bistro）", "22「打烊搬家」（Closing Time）", "这四张图只可手选，尚未完成联机实测",
     "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
     "原版餐厅 → 桌间隔断", "不加隔断", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
     "任务锁定", "30 秒", "鼠夹与受伤", "厨师通用", "短局", "八种流派，默认全选", "十一种鼠职，默认全选",
@@ -116,7 +116,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "再按左 Shift 或 RT 折返", "折返成功时，机器厨师若仍扣着鼠，你会直接抱住它，无需再按 E",
     "完整包", "抱住另一只清醒鼠", "按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "牧羊人收到提示，报点冷却清零", "换人前复活仍是内鬼",
     "固定报点", "加速 25%",
-    "每 10% 饱食度缩短 1 秒报点冷却", "吃饱了再吃也算，冷却好了再吃不会攒到下次", "目标名字和固定标记", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
+    "食物补多少饱食度，剩下的报点冷却就减掉同样的比例", "吃饱了再吃也算，冷却好了再吃不会攒到下次", "目标名字和固定标记", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
     "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
     "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
     "醒后最多再卡 30 秒", "依次按对 4 个方向挣脱", "4 秒拆夹", "普通眩晕 1 秒叫醒",
@@ -152,7 +152,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   const shown = printed.replace(/<[^>]+>/g, "");
   const manualList = shown.split("手选地图 → 地图")[1].split("单间扩建 → 扩建房间")[0];
   assert.deepEqual([...manualList.matchAll(/(\d+)「[^」]+」（[^）]+）/g)].map(match => Number(match[1])),
-    [16, 17, 14, 15, 7, 8, 9, 10, 12, 13, 18, 19, 20, 21, 22], "manual map order");
+    [16, 17, 14, 15, 7, 8, 9, 10, 12, 13, 18, 20, 21, 22], "manual map order");
   assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「任务异化」|想玩短局请把两项都关掉|只要其中一项仍开着/);
   assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两三五六]项都关只抽原版|默认选中 [34]\/[356] 项|\b0[–～]9\b|五种扩建/);
   assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容/);
@@ -165,7 +165,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家", "从「自制地图」切回「原版餐厅」时默认保持原图",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 不加隔断，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与储藏室对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
-    "10 长桌居中、11 随机大改（16、17）、12 四桌换位、13 两间房，四张桌、14 三门配货间、15 环廊餐厅、16 开放厨房、17 失重厅、18 血月烛海、19 巨人宴厅、20 盗梦镜厅、21 洪灾跳板厅、22 打烊搬家。",
+    "10 长桌居中、11 随机大改（16、17）、12 四桌换位、13 两间房，四张桌、14 三门配货间、15 环廊餐厅、16 开放厨房、17 失重厅、18 血月烛海、20 盗梦镜厅、21 洪灾跳板厅、22 打烊搬家。",
     "四项都关只抽原版",
     "扩展任务优先用 <code>GoalPriority</code>，默认", "不计入已选项数",
     "1 为随机大改、手选地图或单间扩建，2 为自制地图，3 为原房重组挑战"]) assert.ok(html.includes(phrase), phrase);
@@ -204,10 +204,9 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("欺诈师 分身时长"), /老鼠 → 欺诈师 → 分身时长（秒）/);
   assert.match(search("欺诈师 冲刺加速时长"), /老鼠 → 欺诈师 → 冲刺加速时长（秒）/);
   assert.match(search("追猎者 时长"), /厨师 → 追猎者 → 追猎时长（秒）/);
-  assert.match(search("牧羊人 需饱食度"), /厨师 → 牧羊人 → 减 1 秒需饱食度（%）/);
   assert.match(search("牧羊人 传送时限"), /厨师 → 牧羊人 → 报点后传送时限（秒）/);
   assert.match(search("隐行者 渐显"), /隐行者 → 渐显时长/);
-  assert.match(search("循声者 再次敲锅时限"), /循声者 → 再次敲锅 → 再次敲锅时限/);
+  assert.match(search("循声者 再次敲锅时限"), /厨师 → 循声者 → 再次敲锅时限（秒）/);
   assert.match(search("放逐者 每次失误"), /放逐者 → 每次失误扣饱食度/);
   assert.match(search("枪手 决斗弹数"), /枪手 → 决斗弹数/);
   // Fifteen cards, and the switch and cooldown of the Tarot Reader.
@@ -231,7 +230,11 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("召回冷却"), /^房间规则 → 厨师 → 枪手 → 召回冷却（秒）[^\n]*$/);
   assert.match(search("幽影 站定"), /幽影 → 站定可见度/);
   assert.match(search("枪手"), /厨师 → 枪手（名单上的开关）/);
-  assert.equal(search("Gunslinger"), search("枪手").split("\n")[0]);
+  // Both languages find the same rows, whichever word table a role keeps its names in.
+  for (const [zh, en] of [["枪手", "Gunslinger"], ["隐行者", "Phantom"], ["傀儡师", "Puppeteer"], ["光圈停留（秒）", "Ring linger (s)"], ["离体储备（秒）", "Spirit reserve (s)"]]) {
+    assert.doesNotMatch(search(zh), /没有匹配项/);
+    assert.equal(search(en), search(zh));
+  }
   assert.match(search("幽影"), /老鼠 → 幽影（名单上的开关）.*\[wisp\] Enabled/);
   assert.match(search("毒饵警报"), /受伤和下药 → 毒饵警报.*\[Match\] PoisonAlarm/);
   assert.equal(search("Poisoned bait alert"), search("毒饵警报"));
@@ -289,12 +292,12 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.equal(search("短局"), mode);
   assert.equal(search("挑战局"), search("挑战"));
   const random = restaurant + "随机大改 · 开放厨房 · 失重厅　·　[Match] Room";
-  const manual = restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 环廊餐厅 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌 · 血月烛海 · 巨人宴厅 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家　·　[Match] Room";
+  const manual = restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 环廊餐厅 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌 · 血月烛海 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家　·　[Match] Room";
   const annex = restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间　·　[Match] Room";
   for (const term of ["随机大改", "Random overhaul", "随机整厅重排"]) assert.equal(search(term), random, term);
   for (const term of ["捷径房间","单间扩建","Add a room","Extra room","扩建","备货间","值班室","分拣间","转向备货间","转向值班室","传菜间"])
     assert.equal(search(term), annex, term);
-  for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","办公室与储藏室对调","前厅长桌横摆","长桌横摆与后场对调","长桌居中","四桌换位","两间房，四张桌","血月烛海","Blood Moon","巨人宴厅","Giant Feast","盗梦镜厅","Mirror Hall","洪灾跳板厅","Flooded Bistro","打烊搬家","Closing Time","三门配货间","配货间","环廊餐厅","环廊","Ring Corridor","洗杯后廊","后廊"])
+  for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","办公室与储藏室对调","前厅长桌横摆","长桌横摆与后场对调","长桌居中","四桌换位","两间房，四张桌","血月烛海","Blood Moon","盗梦镜厅","Mirror Hall","洪灾跳板厅","Flooded Bistro","打烊搬家","Closing Time","三门配货间","配货间","环廊餐厅","环廊","Ring Corridor","洗杯后廊","后廊"])
     assert.equal(search(term), manual, term);
   for (const term of ["开放厨房","失重厅","Open Kitchen","Gravity Hall"])
     assert.equal(search(term), random + "\n" + manual, term);
@@ -548,7 +551,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     const index = Math.max(0, Math.min(6, n - 7));
     const seconds = base[index];
     assert.equal(chefCooldown(n), seconds);
-    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒");
+    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。食物补多少饱食度，剩下的报点冷却就减掉同样的比例");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);

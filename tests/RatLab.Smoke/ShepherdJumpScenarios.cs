@@ -78,10 +78,11 @@ internal static partial class Scenarios
         int echoes = UiProbe.Echoes;
         PingForJump();
         PressShift();
-        Require(Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 30 && UiProbe.Echoes == echoes && Chef.Teleports == 0,
-            "an empty report spends its cooldown without enabling the chef's jump");
+        Require(Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 0 && UiProbe.Echoes == echoes && Chef.Teleports == 0,
+            "an empty report leaves cooldown ready without enabling the chef's jump");
 
-        Tick(Mathf.CeilToInt(Time.time) + 30);
+        // 报空不进冷却，转头看到目标即可立刻报点，不必等待 30 秒。
+        Tick(Mathf.CeilToInt(Time.time));
         float start = Time.time;
         double until = Net.ServerTime.Time + 3;
         Fighter.CharacterController.transform.position = new Vector3(0, 0, 8);
@@ -217,17 +218,23 @@ internal static partial class Scenarios
         foreach (bool miss in new[] { false, true })
         {
             OpenWithSkills(() => PrepareJump(), ("shepherd.swap", 100), (nameof(Tuning.ChefCd), 5));
+            var first = Fighter.CharacterController.transform.position;
             PingForJump();
+            double initial = Last(Chef).BoostUntil;
             Tick(Time.time + 5);
             var next = Fighter.CharacterController.transform.position = new Vector3(4, 0, miss ? -8 : 8);
             PingForJump();
-            Require(Last(Chef).BoostUntil == (miss ? 0 : Time.time + 10), "a fresh report replaces the old grant even on a miss");
-            Require(UiProbe.NearestReport(Chef) == (miss ? (Vector3?)null : next),
-                "a new round of reports cannot select an earlier point whose marker has not expired");
+            Require(Last(Chef).BoostUntil == (miss ? initial : Time.time + 10) &&
+                Last(Runner).Wait == (miss ? 0 : 5),
+                miss ? "an empty scan neither charges cooldown nor cancels an active jump window"
+                     : "a fresh hit replaces the old grant");
+            Require(UiProbe.NearestReport(Chef) == (miss ? first : next),
+                miss ? "an empty scan keeps the earlier active report target"
+                     : "a new round of reports cannot select an earlier point whose marker has not expired");
             PressShift();
-            Require(Chef.Teleports == (miss ? 0 : 1), "a second report removes all old target coordinates");
-            if (!miss)
-                CheckJumpPose(next + (new Vector3(0, 0, -2) - next).normalized * 2.25f, next);
+            Require(Chef.Teleports == 1, "the active jump target remains usable");
+            var expected = miss ? first : next;
+            CheckJumpPose(expected + (new Vector3(0, 0, -2) - expected).normalized * 2.25f, expected);
         }
     }
 

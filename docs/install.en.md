@@ -163,9 +163,9 @@ Adding a room or divider leaves the bell in place. **Task variants → Shuffle t
 Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
-- **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15 and 18–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
+- **Pick a map** lets you choose any of the 14 layouts by name on the **Map** row. Layouts 7–10, 12–15, 18 and 20–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
-**Layouts 18–22** are available under **Pick a map**. They have only been tried with several copies of the game on one PC, not between different PCs.
+**Layouts 18 and 20–22** are available under **Pick a map**. They have only been tried with several copies of the game on one PC, not between different PCs.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
@@ -180,7 +180,6 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 | 12 | **Four-Table Shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
 | 13 | **Two Rooms, Four Tables** | The four tables move as in 12. The long table stays put. From the kitchen, head west to storage and south to the office. |
 | 18 | **Blood Moon** | Watch the candlelight change when you hear thunder under the blood moon. |
-| 19 | **Giant Feast** | Run between two giant tables and climb onto the platform via a crate. The chef can approach from either side. |
 | 20 | **Mirror Hall** | A dining room hangs upside down overhead. Follow the aisles on the floor and intercept rats at the crossing. |
 | 21 | **Flooded Bistro** | Wade through shallow water or hop from crate to crate between the bar and the dining room. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |

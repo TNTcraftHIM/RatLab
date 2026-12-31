@@ -28,7 +28,6 @@ public sealed partial class TrioProbe
         (12, 21, 8, "rooms.tables", "四桌换位"),
         (13, 22, 9, "rooms.cross", "两间房，四张桌"),
         (18, 27, 17, "rooms.storm-layout", "血月烛海"),
-        (19, 28, 21, "rooms.colossal-layout", "巨人宴厅"),
         (20, 29, 22, "rooms.mirror-layout", "盗梦镜厅"),
         (21, 30, 23, "rooms.flooded-layout", "洪灾跳板厅"),
         (22, 31, 16, "rooms.closing-layout", "打烊搬家")

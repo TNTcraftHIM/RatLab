@@ -12,7 +12,7 @@ internal static partial class RoomChecks
     private static void ManualMapFixtures(int layout)
     {
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
-        var variants = roots.Where(o => o && o.name is NativeStormCycle.RootName or NativeColossalBanquet.RootName
+        var variants = roots.Where(o => o && o.name is NativeStormCycle.RootName
             or NativeMirrorHall.RootName or NativeFloodedBistro.RootName or NativeClosingTime.RootName).ToArray();
         var table = GameObject.Find("ReadyTable (6)");
         var ink = GameObject.Find("Minimap/RatLab · Floor plan");
@@ -49,13 +49,6 @@ internal static partial class RoomChecks
                 Check("blood moon illuminates 52 floating candles without collision", NativeStormCycle.Active &&
                     Visible(candles) && candles.childCount == 52 && !root.GetComponentInChildren<Collider>(true) &&
                     lights && lights.GetComponentsInChildren<Light>(true).Length == 8);
-                break;
-            case 21:
-                var tables = Group(NativeColossalBanquet.TablesGroupName);
-                Check("giant feast keeps both tables and the catwalk solid", NativeColossalBanquet.Active &&
-                    tables && tables.childCount == 2 && Solid(tables.GetChild(0)) && Solid(tables.GetChild(1)) &&
-                    Solid(Group(NativeColossalBanquet.CatwalkGroupName)) &&
-                    table && Near(table.transform.position, new Vector3(14.4f, 1.13f, 4.9f)));
                 break;
             case 22:
                 var ceiling = Group(NativeMirrorHall.CeilingGroupName);

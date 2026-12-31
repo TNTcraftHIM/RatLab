@@ -171,7 +171,7 @@ private void OnDestroy()
 }
 ~~~
 
-- **`RoleLogic` (host-only).** One instance is created per player who draws the role, per round, on the host's PC only, so round state lives in plain fields. `OnUse(in RoleUse use)` runs when the player presses the skill key and cooldown/situation checks pass; return `false` to cancel without spending cooldown. `PepperLogic` checks `use.Target` first, falls back to the nearest chef in range, calls `Capture.GuardThisRound()` and `Capture.BlockGrabs(near, Number(PepperPlugin.Block))`, sends `SignalTo(near, PepperPlugin.CodeSneeze)` to the chef, and calls `Say("pepper.hit")` for the caster.
+- **`RoleLogic` (host-only).** One instance is created per player who draws the role, per round, on the host's PC only, so round state lives in plain fields. `OnUse(in RoleUse use)` runs when the player presses the skill key and cooldown/situation checks pass; call `Refuse(key)` first when only the host knows why, then return `false` to cancel without spending cooldown. `PepperLogic` checks `use.Target` first, falls back to the nearest chef in range, calls `Capture.GuardThisRound()` and `Capture.BlockGrabs(near, Number(PepperPlugin.Block))`, sends `SignalTo(near, PepperPlugin.CodeSneeze)` to the chef, and calls `Say("pepper.hit")` for the caster.
 - **`RoleView` (player-only).** Runs on the role owner's PC and cannot read `RoleLogic` fields directly — send signals for anything the view needs. `Target()` uses `Nearest(60f, range, ...)` to highlight a target and pass it as `use.Target`; `Blocked()` returns a TSV key such as `"pepper.nobody"` when the button should show as blocked (display-only; `OnUse` must still validate on the host).
 - **`Received` (recipient PC).** Static callback `Action<RoleSignal>` invoked on whichever PC receives `SignalSelf`, `SignalTo` or `SignalAll` (and before `RoleView.OnReceive` if sent to the owner). Always check `signal.Code` first before reading a payload or calling `signal.Say("pepper.sneeze")`.
 - **Bilingual table.** `Text/pepper.tsv` is UTF-8 and tab-separated with `key`, `Chinese (Simplified)` and `English` columns, supplying `pepper`, `pepper.use`, optional `pepper.tip`, each `pepper.<number-key>` and in-round notices. Placeholders like `{key}`, `{cooldown}`, `{range}` and `{block}` are filled automatically using the round's scaled values.
@@ -251,7 +251,7 @@ It checks the whole map first and only then writes the host's `Practice.room`, w
 
 | What you want | Why not | What you can do today |
 | --- | --- | --- |
-| Add a layout for the whole restaurant | The fifteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 5 |
+| Add a layout for the whole restaurant | The fourteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 5 |
 | Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Rats** / **Chef** and sets how many under **F8 → Match → Versus roles** (**Skilled rat cap**) |
 | Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
 

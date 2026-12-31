@@ -43,7 +43,7 @@
     "play": "笼外自由时按 F 发动体力爆发，4 秒内冲刺免耗。被抱时连按 F，每两次有效按键摇晃一次。技能就绪且厨师不在免疫期，才会累计挣脱进度并提示还差几次。默认同一次被抱按满 8 次（4 组）就能挣脱，厨师眩晕 1 秒。",
     "counter": "爆发和挣脱各自冷却 45 秒。挣脱冷却或免疫期间仍可挣扎，不能预存挣脱次数。若第一下按在冷却结束前，这一组只让厨师摇晃，下一组才开始计数。松手、换位或重抓后重新计数。挣脱后本人免抓 0.5 秒。厨师先眩晕 1 秒，从松手起共 1.25 秒不能抓鼠，10 秒内免疫格斗家挣脱。",
     "practice": "按 H 选「抓捕与救援 → 押送与挣扎 → 被抱挣扎」。G 切换格斗家和普通鼠，Y 让厨师抱起或放下，V 切换到厨师视角。",
-    "source": "RatLab.Advanced / Jobs.Use · Jobs.TugFree · Tug.Try · Struggle.RecordPress · Jobs.Escape · ChefStun.Apply · Movement.After"
+    "source": "RatLab.Advanced / Fighter.OnUse · Jobs.TugFree · Tug.Try · Struggle.RecordPress · Jobs.Escape · ChefStun.Apply · Movement.After"
   },
   {
     "name": "傀儡师",
@@ -59,7 +59,7 @@
     "play": "饱食度高于 5% 时，空手对准近处的物品，看到「披上物品」按 F。优先选中厨师和鼠都能拿的原物。戒指、预订牌和已有鼠的碗不能披。披物时不能互动，再按 F 把原物放在脚边。被抓时厨师拿走原物。移开准星，按 F 伪装成 0.75 米内最近的合格队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。傀儡师本人须清醒。可以带走昏迷的队友，不会解除眩晕，也不会治伤。发动时双方须在笼外、未读条、没进碗或管道，之间不能有遮挡。用队友或鼠尸伪装成功后仍能互动，可以带着替身钻鼠洞、躲进碗里。厨师要先拿走碗才能抓鼠，揭碗后伪装仍在。活队友可以叼着东西，伪装成功才会把东西留在原地。内鬼也能当替身。还叼着东西的鼠尸不能选。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
     "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。再按 F 解除伪装。在碗里按 F 会自动出碗并解除伪装，不用另按交互键。饱食耗尽也会解除。冷却期间不能再次伪装。厨师抓住替身、拿走你披的原物或掀开你躲的普通碗时，你自动加速。2 秒内当前水平推力提高 35%。不用冲刺也能加速，冲刺照常耗体。主动解除不加速。自己出碗也不加速。你会在当前位置现身，不会隐身或传送回起点。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
     "practice": "按 H 进「老鼠职业 → 傀儡师」，选「傀儡师 · 物品伪装」。按 F 披上食物，G 让厨师拿走。按 R 重练，试着自己按 F 放下。按两次 Y 换到碗，躲进碗里再让厨师掀碗。另选「傀儡师·队友」或「傀儡师·鼠尸」试带着替身互动。",
-    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · PropPickup.Eligible · PropInteraction.Blocked · PropPickup.TryTransfer · PropPickup.Drop · Puppet.BowlLifted · Puppet.CanEnter · Puppet.ControlMatches · Puppet.HidePickup · Puppet.Detach · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
+    "source": "RatLab.Advanced / Puppet.FindTarget · Puppet.TryStart · PropPickup.Eligible · PropInteraction.Blocked · PropPickup.TryTransfer · PropPickup.Drop · Puppet.BowlLifted · Puppet.CanEnter · Puppet.ControlMatches · Puppet.HidePickup · Puppet.Detach · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Uncover · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
   },
   {
     "name": "飞鼠",
@@ -136,7 +136,7 @@
     "status": "进阶",
     "play": "自由行动、空手且未读条时按 F 离体，笼内也可用。幽灵按 E 拿放。离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸。离体满 0.3 秒后，原身还活着时可按 F 返回。只选 0.75 米内无遮挡的目标，优先回未被抱的原身，否则借用最近的合格队友尸体。被厨师抱住或正被傀儡师模仿的鼠尸暂时不能借。成功返回时放下持物。回到笼中原身仍在笼里。首次死亡后，靠近另一只鼠的尸体按 F 还魂。不能借自己的尸体。先用法阵复活就失去这次机会，被天使救回也一样。第二次死亡不能还魂。",
     "counter": "生前主动借尸后原身死亡，保留本人的职业、饱食度和剩余储备。归位或生前借尸不重置送笼次数。死后还魂或在法阵复活，送笼次数清零。被天使救回也会清零。原主的幽灵不受影响。离体超时原身死亡，保留幽灵及其持物。默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒。只剩 3 秒时，等 3 秒就能再开。空储备补到 4 秒需 12 秒，角色仍须能行动。",
-    "source": "RatLab.Advanced / Projection.TryLeave · Projection.CanSeeVessels · ScoutVision.DrawVessels · Projection.CanInhabit · Projection.Destination · Projection.End · Projection.Inhabit · Projection.TryRevive · CageHunger.Revived · Jobs.Return · Reservoir.Spirit · Reservoir.End · Reservoir.Wait",
+    "source": "RatLab.Advanced / Projection.TryLeave · Projection.CanSeeVessels · ScoutVision.DrawVessels · Projection.CanInhabit · Projection.Destination · Projection.End · Projection.Inhabit · Projection.TryRevive · CageHunger.Revived · Projection.TryReturn · Reservoir.End · Reservoir.Wait",
     "practice": "按 H 选「老鼠职业 → 通灵师 · 离体与借尸」。按 F 离体，靠近原身再按 F 归位。试试离体后按 Y 准备鼠尸，再按 F 主动借尸。按 R 重练，空手按 G 体验死亡。变成幽灵后按 Y 准备另一只鼠的尸体，看到提示按 F 还魂。"
   },
   {
@@ -184,7 +184,7 @@
     "play": "空手按左 Shift 或手柄 RT。首声向全图笼外自由鼠预警 0.5 秒，随后监听 2.5 秒。被预警的鼠在监听时首次在地面移动，立刻标出当时位置，每只只报一次。侦察员和傀儡师也能被听见，被模仿的队友不单独标记。听见脚步就能空手再敲一次。提前再敲会结束监听，等到监听结束后还有 6 秒。第二声预警 0.4 秒，只复查首声命中的同一具鼠身。仍能被探测的自由鼠会被定身 1.2 秒，再报一次位置。每次标记原地保留 1.5 秒。",
     "counter": "预警时可以走，进入监听前停稳，直到监听结束。已经被听见再停步也算命中。想躲开第二声，尽快躲藏或钻管。定身时仍可转动镜头、使用物品，也能被厨师抓起。首声起手即冷却，按开局鼠数计算基础冷却。首声落空不能追加。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。",
     "practice": "按 H 选「厨师技能 → 循声者」。听见陪练就再敲一次。重练时按 G 让它停步，等监听结束再敲。改选「躲避与放逐 → 静步躲开循声者」，对照预警时走动和监听时走动。",
-    "source": "RatLab.Advanced / Listening.Begin · Listening.Follow · Listening.Resolve · Listen.Footstep · Listen.CanFollow · ChefSkills.Begin · Movement.Rooted · NativeHud.Feedback · NativeHud.Echo"
+    "source": "RatLab.Advanced / Listening.Begin · Listening.Follow · Listening.Resolve · Listen.Footstep · Listen.CanFollow · RoleClock.Use · EchoChef.OnAgain · Movement.Rooted · NativeHud.Feedback · NativeHud.Echo"
   },
   {
     "name": "守望者",
@@ -206,7 +206,7 @@
     "play": "空手按左 Shift 或手柄 RT，响两声定位铃，1.5 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.5 秒显形。铃声间隔随渐隐、显形时长变化，不额外震动。渐隐不减速，完全隐身时加速 30%。显形中段降至原来的 35%，完全显形后短冲 1 秒，峰值加速 50%。隐身不限时，过渡中不能切换。默认完全显形后冷却 8 秒。房主可在隐行者页分别调整渐隐时长、显形时长、隐身加速、显形减速和冷却。",
     "counter": "仅完全隐身时隐藏脚步和心跳音乐，脚步自带的震动与近身跳吓也会消失。进出隐身时脚步和心跳音乐照常，听到显形第一声铃就改道。侦察员仍能看到隐行者的轮廓。隐身会打断屏息，完全显形前不能抓鼠、拿物、交互、搬笼或屏息。按使用键显形不会自动抓鼠。",
     "practice": "按 H 选「躲避与放逐 → 隐行者观摩」，G 控制厨师隐身或显形，F 试侦察。改选「厨师技能 → 隐行者」接手，V 轮换流派，R 重练。",
-    "source": "RatLab.Advanced / LocalView.ActionPressed · ChefSkills.Begin · CloakRules.Toggle · CloakRules.Tick · ScoutVision.Show · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab · BreathAudio.PlayFootstep · BreathAudio.SetThreat",
+    "source": "RatLab.Advanced / Phantom.OnUse · Phantom.OnReceive · CloakRules.Enter · CloakRules.Leave · Phantom.OnStop · ScoutVision.Show · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab · BreathAudio.PlayFootstep · BreathAudio.SetThreat",
     "revealCooldown": 8
   },
   {
@@ -229,7 +229,7 @@
     "query": "饥饿",
     "status": "进阶",
     "play": "只能由牧羊人策反获得，暂时代替原职业，不占开局名额，百变鼠也抽不到。照常会饿、会死，也能复活。你能看牌，也会受塔罗牌影响。魔术师能换到你，傀儡师能拿你当替身。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。报点后自己能看到目标名字和固定标记，牧羊人也能看到固定位置。标记不跟随移动。标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。报空有提示，也计冷却。你可以叼着东西报点。牧羊人传送时，你的位置不变，叼着的东西也不会掉。",
-    "counter": "按吃完的食物计算，每 10% 饱食度缩短 1 秒报点冷却。吃饱了再吃也算，冷却好了再吃不会攒到下次。奶酪块补 50%，可减 5 秒。剩余不足 5 秒就立即就绪。报点命中才给牧羊人透视和传送机会，默认时限为 3 秒。报点按开局鼠数计算基础冷却。换人不重置报点冷却，死亡立即清零。只有当前内鬼随厨师胜负。",
+    "counter": "按吃完的食物计算，食物补多少饱食度，剩下的报点冷却就减掉同样的比例。吃饱了再吃也算，冷却好了再吃不会攒到下次。小奶酪补 50%，剩 20 秒就变成 10 秒。整块奶酪能补满，吃完立刻就绪。报点命中才给牧羊人透视和传送机会，默认时限为 3 秒。报点按开局鼠数计算基础冷却。换人不重置报点冷却，死亡立即清零。只有当前内鬼随厨师胜负。",
     "practice": "按 H 选「厨师技能 → 牧羊人」，策反后按 E 松手，切到内鬼再按 F 报点。按 G 切回内鬼，空手按 Y 拿三角奶酪，按住右键吃完。中途松手不会缩短冷却。",
     "source": "RatLab.Advanced / Shepherd.StateChanged · Shepherd.Tick · Shepherd.Report · Shepherd.Eat · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus · NativeHud.MoleMark · ShepherdJump.Open · ShepherdJump.MarkerSeconds"
   },
@@ -242,7 +242,7 @@
     "play": "空手按左 Shift 或手柄 RT，默认追猎 20 秒。空手顺着脚印跑，笼内无鼠时加速度提高 25%，脚印保留 4 秒，爪尖指向行进方向。空手靠近可见脚印，看到「分析脚印」再按交互键（默认 E / 手柄 X）。原版交互优先。没选中可重试，不能隔墙选印。每次追猎只能分析一只鼠。立即、3 秒后、6 秒后各标出留印者当时的位置，每个固定标记最多 1.5 秒，只有厨师看得见。追猎结束即停止。仍可改追或抓其他鼠。发动即计冷却。按开局鼠数计算基础冷却。发动时已关至少 2 只鼠，冷却最多缩短 25%，尽量留出追猎结束后 4 秒，原本更短时不延长。",
     "counter": "跳开或钻洞可断迹。分析命中后，绕到墙后仍会报点，躲藏、钻管或眩晕只跳过当次。换身、死亡、被抱或入笼会终止报点。左下角显示实际关押数和加耗原因。关住 1、2、3 只鼠，脚印分别留 7、7.5、8 秒，空手循迹加速均为 40%。3 只起脚步和心跳静音，厨师仍可见。每只笼鼠让笼外鼠自然饱食和实际冲刺消耗多 15%，默认最多 45%。内鬼免疫追猎加耗。受伤另加 15 个百分点冲刺消耗。救出后立即重算，不改已开始的冷却。",
     "practice": "按 H 选「厨师技能 → 追猎者」。按左 Shift 开追猎，靠近可见脚印，等提示出现再按 E，观察三次报点。平视循迹时，近印滑出画面下沿仍有加速。G 调笼鼠数量，T 重摆陪练。",
-    "source": "RatLab.Advanced / ChefSkills.Begin · Hunt.Begin · LocalView.CanInspectTrail · TrailRules.AnalysisScore · Hunt.Interact · Hunt.Draw · Hunt.Report · Hunt.Tick · Hunt.SpendSprint · HuntRules.Pressure · NativeHud.DrawEffects · TrailView.Sample · TrailView.Draw · TrailRules.Following · TrailRules.TryReport · ChefMovement.Before · HuntRules.CooldownReduction · HuntRules.TrackSeconds · HuntRules.Speed · HuntRules.Silent",
+    "source": "RatLab.Advanced / Hunter.OnUse · Hunt.Begin · LocalView.CanInspectTrail · TrailRules.AnalysisScore · Hunt.Interact · Hunt.Draw · Hunt.Report · Hunt.Tick · Hunt.SpendSprint · HuntRules.Pressure · NativeHud.DrawEffects · TrailView.Sample · TrailView.Draw · TrailRules.Following · TrailRules.TryReport · ChefMovement.Before · HuntRules.CooldownReduction · HuntRules.TrackSeconds · HuntRules.Speed · HuntRules.Silent",
     "huntSeconds": 20
   },
   {
@@ -256,7 +256,7 @@
     "play": "默认开启。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。空手按左 Shift 或手柄 RT 召回无人持有的原枪，保留枪内普通子弹。成功后才开始独立冷却，默认 90 秒，不影响决斗冷却。餐厅里持枪对准子弹，看到装填提示再按使用键（默认 E），这是原版操作。决斗必须持枪，空枪也行。点按左 Shift 或手柄 RT 射出激光，沾到真人自由鼠露在外面的身体就算。准星正中的鼠优先，激光穿不过墙和柜子，只有你自己看得见。激光灭的那一刻两人一起进场，进场才开始冷却，鼠叼着的东西留在原地。落空会冒一小团烟，不扣冷却，灭了就能再射。准星细圈表示激光在落点处有多粗，不探测鼠。10 秒内最多 3 发，按左键或手柄 Y／△ 开火，准星偏一点点也算打中，掩体挡得住。决斗不消耗原枪的子弹，最后一发命中也算赢。",
     "counter": "鼠的目标移速为 3.0 米/秒，可跳跃、变向。躲枪时可从中央长桌下钻过，或绕两侧的桶和箱子折返。双方都不能用职业技能。餐厅继续，两人原地各立一块黄色暂离牌，外圈是剩余时间，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中赢得 2 发普通子弹，优先装进枪里。空手时手里拿 1 发，另 1 发落在脚边。拿着别的东西时，两发都落在脚边。剩余的决斗冷却减半。三发全空或超时无奖励，厨师回场后眩晕 1.5 秒。原枪掉在脚边，已装的子弹保留。不计击杀或成就。",
     "practice": "约一位朋友开真人单厨餐厅。全员同版。房主按 F8，在「本局」页开启「职业对抗」，再到「厨师」页只开枪手。让鼠先拿着枪，试一次召回。等鼠放下枪，再空手按左 Shift，检查弹量和两招冷却。持枪发起决斗后，让鼠从长桌下钻过，枪手等鼠从另一侧探头再开火。最后一发命中时，检查原枪是否多 2 发普通子弹。打空或超时时，找找掉下的枪，核对原来的弹量。",
-    "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanRecall · ChefSkills.RecallGun · ChefCooldown.SpendGunRecall · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Select · DuelBeam.Fire · DuelAim.Resolve · Duel.Begin · Duel.Enter · DuelStageRoom.Cover · Movement.RunDuel · Duel.Fire · DuelAim.Reaches · Duel.Finish · ChefSkills.DuelWon · DuelSupply.Reward · DuelGun.Disarm"
+    "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanRecall · Gunslinger.RecallGun · Duel.CanChallenge · Gunslinger.Challenge · DuelAim.Select · DuelBeam.Fire · DuelAim.Resolve · Duel.Begin · Duel.Enter · Gunslinger.Entered · DuelStageRoom.Cover · Movement.RunDuel · Duel.Fire · DuelAim.Reaches · Duel.Finish · Gunslinger.Won · DuelSupply.Reward · DuelGun.Disarm"
   },
   {
     "name": "放逐者",
@@ -267,7 +267,7 @@
     "play": "空手瞄准 12 米内的一处，点按左 Shift 或手柄 RT，在那里落下一个直径 2 个身位的光圈。圈里有鼠就当场带走，没有就留 0.5 秒，第一只沾到的鼠被带走。隔着墙的不算，刚钻进洞口的算。鼠叼着的东西留在原地，只有它去闯关，你留在餐厅继续抓鼠。限时 30 秒，跳缝和方向挑战各半。方向挑战分记单和跟按。光圈一落下就进冷却，放空时剩余冷却减半。同时只能放逐一只鼠。",
     "counter": "看到地上的光圈和圆心的感叹号、听到警示音就绕开，圈只留 0.5 秒，隔着墙的圈带不走你。跳缝时按跳跃穿过上下两根绳之间的空隙。记单先看方向，等箭头消失再按。跟按照着亮键输入，每次松开再按。碰绳、按错或漏拍各算一次失误，第三次回场。方向挑战超时再计一次。回场时每次失误扣 20% 饱食度，最多扣 60%，通关不补。因三次失误判负或超时，只有原放逐者能看到回场点。标记固定 3 秒，不跟踪鼠，也不造成眩晕。放逐者本次剩余冷却减半。通关时原放逐者只收到回场提示，取消不提示。",
     "practice": "两人开真人单厨餐厅。厨师流派只勾放逐者，依次对照鼠空嘴和叼物。分别试带失误通关和三次失误判负，回场后立即跑开，对照回场提示、固定标记、剩余冷却、饱食度和物品归属。",
-    "source": "RatLab.Advanced / Exile.TryRequest · ExileAim.Spot · Exile.Begin · ExileAim.Pick · ExileGuard.CanEnter · Exile.Watch · AimFx.Play · ExileCourse.Begin · Exile.Report · Exile.Finish · ChefSkills.HalveExileCooldown · NativeHud.ExileReturned · Exile.Leave"
+    "source": "RatLab.Advanced / Exile.CanDrop · ExileAim.Spot · Exile.Begin · ExileAim.Pick · ExileGuard.CanEnter · Exile.Watch · AimFx.Play · ExileCourse.Begin · Exile.Report · Exile.Finish · Exiler.HalveWait · NativeHud.ExileReturned · Exile.Leave"
   },
   {
     "name": "赌徒",

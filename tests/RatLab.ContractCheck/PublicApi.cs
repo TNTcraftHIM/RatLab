@@ -74,9 +74,10 @@ internal static class PublicApi
                 yield return ($"{t.FullName} | {flags}{f.FieldType.FullName} {f.Name}{value}", null);
             }
             // 分开记录每个公开访问器。只读属性新增 setter 可以通过，移除 getter 会报错。
-            foreach (var m in t.Methods.Where(m => m.IsPublic))
+            // 能继承的类里，受保护的成员也是给作者用的。去掉 virtual 会让重写的方法编不过，所以一并记下。
+            foreach (var m in t.Methods.Where(m => m.IsPublic || !t.IsSealed && (m.IsFamily || m.IsFamilyOrAssembly)))
             {
-                string flags = (m.IsStatic ? "static " : "") + (m.IsAbstract ? "abstract " : "") +
+                string flags = (m.IsPublic ? "" : m.IsVirtual && !m.IsAbstract ? "protected virtual " : "protected ") + (m.IsStatic ? "static " : "") + (m.IsAbstract ? "abstract " : "") +
                     (m.IsGetter || m.IsSetter ? "property " : m.IsAddOn || m.IsRemoveOn ? "event " : "");
                 if (m.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.ExtensionAttribute"))
                     flags += "extension ";

@@ -252,12 +252,16 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     if (($events -join ',') -cne ($sequence -join ',')) {
         throw "Missing, duplicate or out-of-order manual map evidence on $Side round $round."
     }
-    $labels = @('血月烛海','巨人宴厅','盗梦镜厅','洪灾跳板厅','打烊搬家')
+    # Room 19 left with its map, so the numbers have a gap.
+    $slot = [array]::IndexOf(@(18,20,21,22), $Number)
+    # Room 19 left with its map, so the numbers have a gap.
+    $slot = [array]::IndexOf(@(18,20,21,22), $Number)
+    $labels = @('血月烛海','盗梦镜厅','洪灾跳板厅','打烊搬家')
     $tab = [int]$World.tab
     $pieces = [int]$World.pieces
-    $null = Read-ComboLine $Side $round 'OK only the 15 multiplayer layouts are available'
+    $null = Read-ComboLine $Side $round 'OK only the 14 multiplayer layouts are available'
     $null = Read-ComboLine $Side $round 'OK host selection matches the requested restaurant'
-    foreach ($module in 'StormCycle','ColossalBanquet','MirrorHall','FloodedBistro','ClosingTime') {
+    foreach ($module in 'StormCycle','MirrorHall','FloodedBistro','ClosingTime') {
         $null = Read-ComboLine $Side $round "OK Native$module root follows the selected map"
     }
     $null = Read-ComboLine $Side $round 'OK manual scenery and Tab clear on the original restaurant'
@@ -269,13 +273,13 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     $null = Read-ComboLine $Side $round 'OK manual map uses only local scenery'
     $null = Read-ComboLine $Side $round 'OK manual index and labelled Tab overlay'
-    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(52,2,0,6,3)[$Number-18] }
-    if ([int]$World.manual -ne ($Number - 8) -or $World.label -cne $labels[$Number-18] -or $tab -le 0 -or $tab % 4 -or $wrongCount) {
+    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(52,0,6,3)[$slot] }
+    if ([int]$World.manual -ne ($slot + 10) -or $World.label -cne $labels[$slot] -or $tab -le 0 -or $tab % 4 -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
-    $feature = @('blood moon floating candles and lights','two giant tables and a solid catwalk',
+    $feature = @('blood moon floating candles and lights',
         'mirrored ceiling has no solid copies','four water panels and six usable decks',
-        'closing time uses the open kitchen and three solid furniture groups')[$Number-18]
+        'closing time uses the open kitchen and three solid furniture groups')[$slot]
     $null = Read-ComboLine $Side $round "OK $feature"
 }
 

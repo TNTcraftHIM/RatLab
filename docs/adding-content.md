@@ -117,11 +117,11 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 7. [TaskBook.cs](../src/RatLab.Advanced/TaskBook.cs)：`Messages`、`Place`、`Caption`。→ 内容检查。漏了 `Caption` 会显示成旧的厨房门任务的文字。`Describe` 里完成后的状态，**没人查**。
 8. [HostOptions.cs](../src/RatLab.Advanced/Settings/HostOptions.cs)：开关、`AllowedGoals`、`GoalChoices`。→ 内容检查。`GoalSummary` 的计数，**没人查**。
 9. 文字写进 [tasks.tsv](../src/RatLab.Advanced/Text/tasks.tsv) 和 `settings.tsv` 的 `pool.x`、`pool.x-note`、`map.goals`，图鉴写进 `ideas.json`。→ 内容检查
-10. 在十五张整厅图和单间扩建里各走一遍，看目标够不够得着。**没人查**。
+10. 在十四张整厅图和单间扩建里各走一遍，看目标够不够得着。**没人查**。
 
 ## 整张餐厅布局
 
-范例是失重厅，提交 `24dc138`。同一次提交还有开放厨房。每张图有三个号：`Room` 是配置里存的，房型是联机时发的，布局是代码里用的，对照表在[十五张图](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)。
+范例是失重厅，提交 `24dc138`。同一次提交还有开放厨房。每张图有三个号：`Room` 是配置里存的，房型是联机时发的，布局是代码里用的，对照表在[十四张图](../extensions/RatLab.Rooms/README.md#十四张餐厅重排图)。
 
 1. 新建 `Native*.cs`，照 [NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) 写布局号和 `Select`、`Build`、`Draw`、`Reset`。
 2. [NativeShortcutRoute.cs](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)：`ManualMaps` 加一行，菜单会自动出现。→ 内容检查、规则测试。`LastRoom` 改成最大的 `Room`，漏了的话，新图的号会被压回旧的上限，开出来是另一张图。→ 内容检查
@@ -178,6 +178,6 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 做完这三件，以后加内容要改的地方会少很多。它们各自独立，不做也能照上面的步骤加内容。
 
-1. **一张图只写一处。** 已在 `feat/rooms-single-source-postv1` 写好，首发后合并。[NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在 [NativeColossalBanquet.cs](../extensions/RatLab.Rooms/NativeColossalBanquet.cs)、[NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)、[NativeFloodedBistro.cs](../extensions/RatLab.Rooms/NativeFloodedBistro.cs) 里各有一份，并成一份。
+1. **一张图只写一处。** 已在 `feat/rooms-single-source-postv1` 写好，首发后合并。[NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在各张地图的实现文件里各有一份，并成一份。
 2. **职业的基本信息收进一张表。** 编号、分组、能否重复、最少几只鼠、冷却写在一起，供 [JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs)、[Cooldowns.cs](../src/RatLab.Advanced/Rules/Cooldowns.cs)、[ChefCooldown.cs](../src/RatLab.Advanced/Rules/ChefCooldown.cs)、[ChefOffer.cs](../src/RatLab.Advanced/Rules/ChefOffer.cs)、[Session.cs](../src/RatLab.Advanced/Network/Session.cs)、[Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 和 [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs) 读取。
 3. **把正式局抽不到的旧试验移出 Advanced。** 有 [SafeSum.cs](../src/RatLab.Advanced/SafeSum.cs)、[WireShuffle.cs](../src/RatLab.Advanced/WireShuffle.cs)、[ServicePour.cs](../src/RatLab.Advanced/ServicePour.cs)、[ServiceSinks.cs](../src/RatLab.Advanced/ServiceSinks.cs)、[MeteredPour.cs](../src/RatLab.Advanced/Rules/MeteredPour.cs)、[FaucetHold.cs](../src/RatLab.Advanced/Rules/FaucetHold.cs) 六个文件，以及 `ServiceTask`、`ServiceGoals`、`TaskBook`、`GoalLock`、`LocalView`、`Restaurant.Hints` 里对应的分支。移走后，任务进度能空出两个字节。模拟局有不少场景在用它们，要一起搬。

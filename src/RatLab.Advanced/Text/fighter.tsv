@@ -11,3 +11,6 @@ fighter.action	爆发	Burst
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.
 fighter.shared	爆发与挣脱各自 {cooldown} 秒冷却	Burst and Escape each have a {cooldown}s cooldown.
 fighter.ready	冲刺 {stamina} 秒不耗体力 · 被抓后连按可挣脱	Sprinting costs no stamina for {stamina}s. If caught, keep tapping to break free.
+fighter.escaped	挣脱成功，快跑！	Broke free! Run!
+fighter.escape-wait	冲刺 {stamina} 秒不耗体力 · 挣脱还要 {0} 秒	Free sprint {stamina}s · Escape in {0}s
+fighter.escape-only	挣脱还要 {0} 秒	Escape in {0}s

@@ -163,7 +163,7 @@ internal static partial class RoomChecks
         GravityObstacles(root, floatGroup, Root);
     }
 
-    // 失重厅、打烊搬家和巨人宴厅共用迁桌位。圆桌曾和四人桌一起封住东北角，厨师最近只到警报器 3.2 米外。
+    // 失重厅、打烊搬家和共用迁桌位。圆桌曾和四人桌一起封住东北角，厨师最近只到警报器 3.2 米外。
     // 厨师从大堂实走到纸箱垛旁。原版在这里最近能站到 1.23 米（同一套量法）。
     private static IEnumerator AlarmCornerWalk(string label, ChefController chef)
     {

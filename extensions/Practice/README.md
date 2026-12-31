@@ -2,7 +2,7 @@
 
 [English quick start](#english-quick-start) · [语言和按键](#语言和按键) · [本机重建](#本机重建) · [练习自检](#练习自检)
 
-双击独立副本里的 **进入练习房**。首页「新玩法」有八个直达入口。前五张是[整厅异象](#整厅异象)里的血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅和打烊搬家。接下来是[醉鼠归巢](#醉鼠归巢)、[密室偷吃](#密室偷吃)和[枪手 · 单人试射](#厨师技能)。点击即可开练，按 **H** 会定位到原分类中的同一课。
+双击独立副本里的 **进入练习房**。首页「新玩法」有八个直达入口。前四张是[整厅异象](#整厅异象)里的血月烛海、盗梦镜厅、洪灾跳板厅和打烊搬家。接下来是[醉鼠归巢](#醉鼠归巢)、[密室偷吃](#密室偷吃)和[枪手 · 单人试射](#厨师技能)。点击即可开练，按 **H** 会定位到原分类中的同一课。
 
 想找其他练习，左边选分类，右边点项目。标有「2 项练习」等字样的行会展开，再点一个选项就开始。首次点 **继续练习** 会进入「厨师技能 → 枪手 · 单人试射」。
 
@@ -353,7 +353,7 @@
 | [失重厅](#失重厅) | 鼠跳浮桌，厨师绕翻桌截击 |
 | [整厅异象](#整厅异象) | 第二页第四行。展开后在五张地图中选一张，按 **V** 换边试走同一条路 |
 
-**联机选图**　房主在 **F8 → 地图** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）只抽开放厨房（16）或失重厅（17），各占 50%。选「手选地图」可指定[十五张餐厅重排图](../../docs/first-night.md#十五张餐厅重排图)中的任意一张。以下五张图尚未打包或联机实测。联机照常抽任务，星数和「任务异化」由房主设置。
+**联机选图**　房主在 **F8 → 地图** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）只抽开放厨房（16）或失重厅（17），各占 50%。选「手选地图」可指定[十四张餐厅重排图](../../docs/first-night.md#十四张餐厅重排图)中的任意一张。以下五张图尚未打包或联机实测。联机照常抽任务，星数和「任务异化」由房主设置。
 
 ### 整厅异象
 
@@ -362,7 +362,6 @@
 | 编号 | 地图 | 试一试 |
 | --- | --- | --- |
 | 18 | 血月烛海 | 看烛光怎样随雷光变化。练习副本默认静音 |
-| 19 | 巨人宴厅 | 穿过巨桌之间的过道，踩木箱跳上平台 |
 | 20 | 盗梦镜厅 | 抬头看倒悬的餐厅，换厨师守住地面的十字路口 |
 | 21 | 洪灾跳板厅 | 蹚水去吧台，再沿木箱跳回前厅 |
 | 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
@@ -466,7 +465,7 @@
 
 ## English quick start
 
-This guide covers the v57 development source (0.0.57). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. The first five shortcuts open [Blood Moon, Giant Feast, Mirror Hall, Flooded Bistro and Closing Time](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
+This guide covers the v57 development source (0.0.57). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. The first five shortcuts open [Blood Moon, Mirror Hall, Flooded Bistro and Closing Time](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
 
 In multiplayer, new settings enable **Versus roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
 
@@ -542,7 +541,6 @@ Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a 
 | Number | Map | What to try |
 | --- | --- | --- |
 | 18 | Blood Moon | Watch the lights change around you. Practice is muted by default. |
-| 19 | Giant Feast | Run between the tables and jump from a crate to the platform. |
 | 20 | Mirror Hall | Look up at the upside-down room, then guard the crossing below. |
 | 21 | Flooded Bistro | Wade to the bar and jump back along the crates. |
 | 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |
@@ -779,7 +777,6 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 开放厨房 | `-Reorder 16` | `-ratlab-reorder 16` |
 | 失重厅 | `-Reorder 17` | `-ratlab-reorder 17` |
 | 整厅异象 → 血月烛海 | `-Reorder 18` | `-ratlab-reorder 18` |
-| 整厅异象 → 巨人宴厅 | `-Reorder 19` | `-ratlab-reorder 19` |
 | 整厅异象 → 盗梦镜厅 | `-Reorder 20` | `-ratlab-reorder 20` |
 | 整厅异象 → 洪灾跳板厅 | `-Reorder 21` | `-ratlab-reorder 21` |
 | 整厅异象 → 打烊搬家 | `-Reorder 22` | `-ratlab-reorder 22` |
@@ -813,7 +810,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | [环廊餐厅的通路](EastLoopChecks.cs) | `-ratlab-reorder 13` | 启动参数 13 对应布局 12。查厨师出生点、北廊与 Tab 地图。从储藏室起步，厨师绕架往返、抱鼠过两扇门，鼠钻架底、踩圆凳跳上水槽开关龙头。换图后核对通风管和水槽复原 |
 | 开放厨房 | `-ratlab-reorder 16` | 启动参数 16 对应布局 13。查北门、东门、备餐岛下通路、屏风、服务铃和南巷 |
 | 失重厅 | `-ratlab-reorder 17` | 启动参数 17 对应布局 15。查倒悬桌椅、翻桌掩体、木斜坡和浮空跳板 |
-| [整厅异象](#整厅异象) | `-ratlab-reorder 18` 至 `-ratlab-reorder 22`，每次指定一个编号 | 依次对应场景布局 17、21、22、23、16。逐图核对标题、地图与换场清理。另见[打烊搬家](ClosingChecks.cs)的开放厨房、桌椅和斜坡检查 |
+| [整厅异象](#整厅异象) | `-ratlab-reorder` 加 18、20、21 或 22，每次指定一个编号 | 依次对应场景布局 17、21、22、23、16。逐图核对标题、地图与换场清理。另见[打烊搬家](ClosingChecks.cs)的开放厨房、桌椅和斜坡检查 |
 | [双廊餐厅的通路](CircuitMapChecks.cs) | `-ratlab-reorder 11` | 厨鼠往返北廊、拉书过门、走传菜间两扇门，鼠另钻厨房货架下的鼠洞。核对 Tab 地图、房名、换图和复原 |
 | [双廊餐厅的结算](CircuitGoalChecks.cs) | `-ratlab-reorder 11 -ratlab-circuit-goals` | 第一台停下再开第二台不计分，两台同时运转才揭卡。戒指带出窝后单送预订牌不计分。两件同窝后再向两厕各投 4 团，查计分板个人完成 3 项、餐厅零星 |
 | [办公室送戒指](DeliveryChecks.cs) | `-ratlab-reorder 10` | 叼起仍有三星，穿管进窝后剩两星，个人完成数加一。戒指划掉，电线和桌烛可见，预订牌仍隐藏。松口不重复计分。另见[两条三星路线的实测](../../docs/history/verification-to-v53.md#第十课从出生到结算) |

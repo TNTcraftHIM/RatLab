@@ -41,7 +41,7 @@ internal static partial class NativeHud
     // 被动职业没有「能不能按」，它自己写了右侧短字就一直用自己的，被抱住和不能行动时也留着。
     private static bool OwnBar(Role role) => role is { Passive: true } && RoleRuntime.View.Status != null;
 
-    private static void DrawRole(Role role, PlayerController actor, in Frame state, float active, float wait, bool refresh)
+    private static void DrawRole(Role role, PlayerController actor, in Frame state, float active, float wait, float grip, bool refresh)
     {
         // 首份状态可能比数值先到，那时先只写名字。
         var sheet = RoleRuntime.Sheet;
@@ -58,17 +58,23 @@ internal static partial class NativeHud
         // 主动职业眩晕时不会画到这里，保留自己那条的被动职业会。
         bool free = reason == Situation.None && !cooling && own == null && !(role.Passive && RatStatus.Stunned(actor));
         bool ready = free && !role.Passive;
+        bool chefStunned = actor is ChefController stunChef && ChefStun.Active(stunChef);
+        bool noGrab = role.Side == RoleSide.Chef && grip > 0f && !Recall.Pending(state.Actor);
+        // 死后那一次不看储备也不扣，不能写还剩几秒。
+        bool lastChance = actor is GhostController && active == 0f;
         // 装满是多少秒，没有储备的职业是 0。
-        float full = role.Reserve is { } reserve && sheet != null ? sheet.Of(reserve.Seconds) : 0f;
+        float full = role.Reserve is { } reserve && sheet != null && !lastChance ? sheet.Of(reserve.Seconds) : 0f;
 
         if (_roleSpan.Until != state.BoostUntil)
             _roleSpan = (state.BoostUntil, active);
-        float ratio = view.Fill ?? (
-            active > 0f ? float.IsInfinity(active) ? 1f : active / (full > 0f ? full : _roleSpan.Total) :
-            reason != Situation.None ? 0f :
-            role.Passive ? 1f :
-            role.Reserve != null ? full > 0f ? state.Energy / full : 0f :
-            wait > 0f ? float.IsInfinity(wait) ? 0f : 1f - wait / state.Cooldown : 1f);
+        float ratio = noGrab
+            ? Mathf.Clamp01(1f - grip / Mathf.Max(Balance.GrabLockSeconds, Fighter.StunSeconds))
+            : view.Fill ?? (
+                active > 0f ? float.IsInfinity(active) ? 1f : active / (full > 0f ? full : _roleSpan.Total) :
+                reason != Situation.None ? 0f :
+                role.Passive ? 1f :
+                role.Reserve != null && !lastChance ? full > 0f ? state.Energy / full : 0f :
+                wait > 0f ? float.IsInfinity(wait) ? 0f : 1f - wait / state.Cooldown : 1f);
         _primary.Fill(ratio);
         bool hunt = active > 0f && role == RoleRuntime.Of(ChefStyle.Hunter);
         if (!refresh)
@@ -85,18 +91,36 @@ internal static partial class NativeHud
         }
 
         string key = role.Passive || hunt || (!ready && (active == 0f || own != null)) ? null : HudArt.Binding(input);
-        _primary.Tint(SkillColor(free && key != Unbound, view.Glow ?? active > 0f));
+        // 离体快撑不住时改用红橙，见 docs/standards.md 的颜色表。
+        _primary.Tint(actor is GhostController && active is > 0f and < 3f ? Coral :
+            SkillColor(free && !chefStunned && key != Unbound, view.Glow ?? active > 0f));
         string value, hint = view.Hint is { } line && sheet != null ? Hint(sheet, view, line) : null;
         if (hunt && hint != null && view.Hint is "hunter.follow" or "hunter.analyze")
             hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
                 HuntRules.Speed(state.HuntTier, Hunter.BaseSpeed));
-        // 减多少秒是牧羊人那份数值，内鬼自己的数值表里没有。
-        if (hint != null && view.Hint == "mole.meal")
-            hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint, Shepherd.MealReduction);
+        if (hint != null && view.Hint is "fighter.escape-wait" or "fighter.escape-only")
+            hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
+                Math.Max(1, FighterView.EscapeSeconds));
         if (OwnBar(role))
         {
             value = view.Status;
-            hint ??= own != null ? (own.Length == 0 || sheet == null ? "" : Line(sheet, own)) : "";
+            if (hint == null)
+            {
+                string situationHint = null, situationStatus = null;
+                if (reason != Situation.None)
+                {
+                    var why = Array.Find(Reasons, item => (item.Flag & reason) != 0);
+                    situationStatus = why.Status;
+                    situationHint = why.Hint != null && !(why.Flag == Situation.Carrying && role.Side == RoleSide.Chef)
+                        ? why.Hint : null;
+                }
+                string fallback = HudCueRules.OwnBarFallbackKey(
+                    actor is RatController rat && Puppet.IsShell(rat),
+                    RatStatus.Stunned(actor),
+                    situationHint, situationStatus);
+                hint = fallback != null ? Text[fallback]
+                    : own != null && own.Length > 0 && sheet != null ? Line(sheet, own) : "";
+            }
         }
         else if (reason != Situation.None)
         {
@@ -112,7 +136,7 @@ internal static partial class NativeHud
         else
         {
             // 有储备的职业右侧一直写读数，它的 Status 只写在原版那一行按键上。
-            value = (role.Reserve == null ? view.Status : null) ?? (role.Passive ? "" :
+            value = (role.Reserve == null || lastChance ? view.Status : null) ?? (role.Passive ? "" :
                 active > 0f ? float.IsInfinity(active) ? "" : Text.Format("meter.remaining", active) :
                 role.Reserve != null ? Text.Format("meter.reserve", cooling ? Mathf.Floor(state.Energy * 10f) / 10f : state.Energy) :
                 cooling ? float.IsInfinity(wait) ? Text["blocked.unavailable"] :
@@ -139,6 +163,11 @@ internal static partial class NativeHud
             key = ActionPrompt(Hunt.CanAnalyze ? UseControl : null, action);
             if (Hunt.CanAnalyze)
                 hint = action == null ? MissingBinding : HunterAnalyzeHint(action, key);
+        }
+        if (noGrab)
+        {
+            value = Text.Format("meter.no-grab", grip);
+            hint = Text["chef.no-grab"];
         }
         _primary.Label(role.Words[role.Name], value, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);

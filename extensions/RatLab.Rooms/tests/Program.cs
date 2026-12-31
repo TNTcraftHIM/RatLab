@@ -211,7 +211,7 @@ internal static class Program
         {
             (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
             (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12),
-            (16, 25, 13), (17, 26, 15), (18, 27, 17), (19, 28, 21),
+            (16, 25, 13), (17, 26, 15), (18, 27, 17),
             (20, 29, 22), (21, 30, 23), (22, 31, 16)
         };
         Check(ShortcutRoute.Rooms == routes.Length, "passage room count");
@@ -226,11 +226,11 @@ internal static class Program
             (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
             (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
             (12, "rooms.tables"), (13, "rooms.cross"),
-            (18, "rooms.storm-layout"), (19, "rooms.colossal-layout"), (20, "rooms.mirror-layout"),
+            (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
             (21, "rooms.flooded-layout"), (22, "rooms.closing-layout")
         };
         Check(ShortcutRoute.ManualMaps.Length == manual.Length && manual.Length == reordered.Length,
-            "manual map list covers exactly the fifteen restaurant layouts");
+            "manual map list covers exactly the fourteen restaurant layouts");
         for (int index = 0; index < manual.Length; index++)
         {
             var expected = reordered.Single(r => r.Room == manual[index].Room);

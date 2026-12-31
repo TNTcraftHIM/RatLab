@@ -458,10 +458,12 @@ internal static partial class Scenarios
         var first = Runner;
         var original = Last(first);
         Recruit(first);
+        Scout.CharacterController.transform.position = new Vector3(0, 0, 4);
         GameCamera.instance.Cam.transform.eulerAngles = default;
         InputController.instance.taunt = true;
         Draw();
         Require(Last(first).Wait == 30, "the first mole has an outstanding report cooldown");
+        Tick(Time.time + 3.5f);
         Fighter.Grab(Chef);
         void Reject(string reason)
         {
@@ -781,34 +783,37 @@ internal static partial class Scenarios
         InputController.instance.taunt = true;
         Draw();
         Physics.Wall = false;
-        Require(Last(revived).Wait == 29 && marks.Count == 3 && marks[2].Yaw == 1,
-            "the revived mole can spend the fresh report on an empty view");
+        Require(Last(revived).Wait == 0 && marks.Count == 3 && marks[2].Yaw == 1,
+            "an empty view gives private empty feedback without spending report cooldown");
+        InputController.instance.taunt = true;
+        Draw();
+        Require(Last(revived).Wait == 29 && marks.Count == 4 && marks[3].Yaw == 0 && Effects(before, EffectKind.Echo).Length == 3,
+            "the revived mole can immediately report again after an empty view");
         PickFood(Runner, 4198, .5f).CompleteInstantInteraction(Runner);
         PickFood(revived, 4199, .5f).CompleteInstantInteraction(revived);
         Tick(Time.time + .125f);
-        Require(Last(revived).Wait == 23.875f && Last(revived).Cooldown == 29,
-            "only the current body can take five seconds off the new report cooldown");
-        Tick(Time.time + 23.875f);
+        Require(Last(revived).Wait == 14.375f && Last(revived).Cooldown == 29,
+            "only the current body can halve the remaining report cooldown");
+        Tick(Time.time + 14.375f);
         Net.Disconnect(Chef.OwnerClientId);
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 0 && marks.Count == 3,
+        Require(Last(revived).Wait == 0 && marks.Count == 4,
             "a missing shepherd cannot receive intelligence, consume a charge or trigger empty feedback");
         Net.ConnectedClients.Add(Chef.OwnerClientId, new object());
         Physics.Wall = true;
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 29 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 4 &&
-            marks[3] == (revived.NetworkObjectId, Net.ServerTime.Time + 3, 0f, 0f, 0f, 1f),
-            "a wall behind player colliders prevents reports while the empty scan still spends cooldown");
+        Require(Last(revived).Wait == 0 && Effects(before, EffectKind.Echo).Length == 3 && marks.Count == 5 &&
+            marks[4] == (revived.NetworkObjectId, Net.ServerTime.Time + 3, 0f, 0f, 0f, 1f),
+            "a wall behind player colliders prevents reports while the empty scan costs no cooldown");
         Physics.Wall = false;
-        Tick(Time.time + 29);
         Physics.Path = Enumerable.Range(0, 16).Select(_ => new Collider { Parent = revived }).ToArray();
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 29 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 5 &&
-            marks[4].Yaw == 1 && Effects(before, EffectKind.MoleMark).Length == 0,
-            "a saturated visibility query cannot prove a clear line of sight");
+        Require(Last(revived).Wait == 0 && Effects(before, EffectKind.Echo).Length == 3 && marks.Count == 6 &&
+            marks[5].Yaw == 1 && Effects(before, EffectKind.MoleMark).Length == 0,
+            "a saturated visibility query cannot prove a clear line of sight and costs no cooldown");
 
         marks.Clear();
         ShepherdRound(12, localChef: true);
@@ -875,8 +880,8 @@ internal static partial class Scenarios
         Require(miss.Id == Fighter.OwnerClientId && miss.Cast.Actor == Fighter.NetworkObjectId &&
             miss.Cast.Start == Net.ServerTime.Time + 3 && miss.Cast.Yaw == 1 &&
             miss.Cast.X == 0 && miss.Cast.Y == 0 && miss.Cast.Z == 0 && Effects(before, EffectKind.Echo).Length == 0 &&
-            Last(Chef).BoostUntil == 0 && Last(Fighter).Wait == 30,
-            "a valid empty scan sends one private miss and opens no jump");
+            Last(Chef).BoostUntil == 0 && Last(Fighter).Wait == 0,
+            "a valid empty scan sends one private miss without opening a jump or charging cooldown");
         Time.time = reported;
         AsGuest(Fighter, messages =>
         {
@@ -910,6 +915,8 @@ internal static partial class Scenarios
         ShepherdRound(3, localChef: true, second: Job.None);
         Recruit(Runner);
         Runner.InFirstPersonVar.Value = false;
+        Fighter.CharacterController.transform.position = new Vector3(2);
+        Scout.CharacterController.transform.position = new Vector3(-7);
         ulong owner = Runner.OwnerClientId;
         var packet = ReportPacket(new MoleView { Actor = Runner.NetworkObjectId, Yaw = 90, Distance = 4, Fov = 43, Aspect = 2 });
         PickFood(Runner, 4200, .5f).CompleteInstantInteraction(Runner);
@@ -924,51 +931,67 @@ internal static partial class Scenarios
         meal.StartInteract(Runner);
         meal.Advance(1.25f);
         meal.StopInteract(Runner);
-        Tick(start + .5f);
-        Require(Last(Runner).Wait == 29.5f && other.Meals == 2 && !Fighter.HeldObject && Runner.HungerAmountVar.Value == .25f &&
+        Tick(start + 10f);
+        Require(Last(Runner).Wait == 20f && other.Meals == 2 && !Fighter.HeldObject && Runner.HungerAmountVar.Value == .25f &&
             meal.Meals == 0, "feeding, an interrupted bite and another player's food leave the report clock alone");
 
+        // 剩余 20 秒时吃 10% 薯条 -> 剩 18 秒；重复计分 RPC 去重，只生效一次。
+        meal.PickupInteractable.Drop(Runner);
+        var fries = PickFood(Runner, 4203, .1f);
+        fries.IncrementFoodEatenServerRpc(owner);
+        fries.CompleteInstantInteraction(Runner);
+        Tick(start + 10f);
+        Require(fries.Meals == 2 && Almost(Last(Runner).Wait, 18f) && Last(Runner).Cooldown == 30,
+            "ten percent food cuts remaining cooldown by ten percent even if the native meal counter runs twice");
+
+        // 等到剩 10 秒，吃 40% 面包 -> 剩 6 秒，再吃 50% 小奶酪 -> 剩 3 秒。
+        Tick(start + 18f);
+        PickFood(Runner, 4204, .4f).CompleteInstantInteraction(Runner);
+        Tick(start + 18f);
+        Require(Almost(Last(Runner).Wait, 6f) && Last(Runner).Energy == 0 && Last(Chef).Wait == 0,
+            "forty percent food cuts ten remaining seconds to six");
+        PickFood(Runner, 4205, .5f).CompleteInstantInteraction(Runner);
+        Tick(start + 18f);
+        Require(Almost(Last(Runner).Wait, 3f), "half food halves six remaining seconds to three");
+
+        PickFood(Runner, 4206, 0f).CompleteInstantInteraction(Runner);
+        PickFood(Runner, 4207, -.25f).CompleteInstantInteraction(Runner);
+        // No discount means no immediate frame. Wait for the ordinary 0.4-second broadcast.
+        Tick(start + 18.5f);
+        Require(Almost(Last(Runner).Wait, 2.5f), "empty and negative food leave the report deadline unchanged");
+        Bus.Inject(owner, packet);
+        Require(Almost(Last(Runner).Wait, 2.5f), "remaining cooldown still blocks a report");
+
+        // 读条吃满一份 100% 食物直接把剩余冷却清零，并正常回复饱食度。
+        meal.PickupInteractable.PickupServerRpc(new(Runner), owner);
+        meal.PickupInteractable.Update();
         meal.StartInteract(Runner);
         meal.Advance(meal.InteractionTime);
-        Tick(start + .625f);
-        Require(Last(Runner).Wait == 19.375f && Last(Runner).Energy == 0 && Last(Chef).Wait == 0 &&
+        Tick(start + 18.5f);
+        Require(Last(Runner).Wait == 0 && Last(Runner).Energy == 0 && Last(Chef).Wait == 0 &&
             meal.Meals == 1 && !Runner.HeldObject && Runner.HungerAmountVar.Value == 1,
-            "finishing a full bar of food restores hunger and saves ten seconds");
-        var snack = PickFood(Runner, 4203, .1f);
-        snack.IncrementFoodEatenServerRpc(owner);
-        snack.CompleteInstantInteraction(Runner);
-        Tick(start + .75f);
-        Require(snack.Meals == 2 && Last(Runner).Wait == 18.25f && Last(Runner).Cooldown == 30,
-            "ten percent saves one second even if the native meal counter runs twice");
-        PickFood(Runner, 4204, .25f).CompleteInstantInteraction(Runner);
-        Tick(start + .875f);
-        Require(Last(Runner).Wait == 15.625f && Last(Runner).Energy == 0 && Last(Chef).Wait == 0,
-            "a quarter bar saves two and a half seconds only on the mole's report");
-        PickFood(Runner, 4205, 0f).CompleteInstantInteraction(Runner);
-        PickFood(Runner, 4206, -.25f).CompleteInstantInteraction(Runner);
-        // No discount means no immediate frame. Wait for the ordinary 0.4-second broadcast.
-        Tick(start + 1.375f);
-        Require(Last(Runner).Wait == 15.125f, "empty and negative food leave the report deadline unchanged");
-        Tick(start + 16.375f);
-        Bus.Inject(owner, packet);
-        Require(Last(Runner).Wait == .125f, "the final fraction still blocks a report");
-        PickFood(Runner, 4207, .5f).CompleteInstantInteraction(Runner);
-        Tick(start + 16.375f);
-        Require(Last(Runner).Wait == 0, "the last bite cannot reduce the clock below zero");
+            "finishing a full meal restores hunger and clears remaining report cooldown immediately");
+
         Bus.Inject(owner, packet);
         Require(Last(Runner).Wait == 30, "the next report always costs the full opening tier");
+        // 满腹再吃仍按食物本身的 FoodAmount 扣比例；超过 1.0 截断到 0，不会变负。
+        PickFood(Runner, 4208, .5f).CompleteInstantInteraction(Runner);
+        Tick(start + 18.5f);
+        Require(Almost(Last(Runner).Wait, 15f), "eating while already full still scales remaining cooldown by food amount");
+        PickFood(Runner, 4209, 1.5f).CompleteInstantInteraction(Runner);
+        Tick(start + 18.5f);
+        Require(Last(Runner).Wait == 0, "food above full clamps remaining cooldown to zero");
     }
 
     private static void CheckMoleTuning()
     {
-        var food = Skill("shepherd.food");
+        Require(Registered("Shepherd").Numbers.Select(n => n.Key).SequenceEqual(new[] { "swap", "boost" }),
+            "Shepherd exposes only teleport window and approach boost sliders without a food slider");
         var echo = Skill("listen.marker");
-        foreach (var (points, tenths, saved) in new[] { (1, 100, 25f), (50, 5, .5f) })
+        foreach (int tenths in new[] { 100, 5 })
         {
-            food.Value = points;
             echo.Value = tenths;
             ShepherdRound(3, localChef: true);
-            food.Value = food.DefaultValue;
             echo.Value = Tuning.Defaults.EchoTenths;
             Recruit(Runner);
             Runner.InFirstPersonVar.Value = false;
@@ -981,10 +1004,10 @@ internal static partial class Scenarios
             Require(mark.Actor == Fighter.NetworkObjectId && mark.Start == Net.ServerTime.Time + Math.Max(3, tenths / 10d) &&
                 UiProbe.EchoUntil == mark.Start && Last(Chef).BoostUntil == Net.ServerTime.Time + 3,
                 "both markers cover the three-second jump window and honor longer marker settings");
-            PickFood(Runner, 4208, .25f).CompleteInstantInteraction(Runner);
+            PickFood(Runner, 4210, .25f).CompleteInstantInteraction(Runner);
             Tick(Time.time + .125f);
-            Require(Last(Runner).Wait == 30 - saved - .125f && Last(Runner).Cooldown == 30,
-                "a quarter bar saves the configured fraction of the current report cooldown");
+            Require(Almost(Last(Runner).Wait, 30 * .75f - .125f) && Last(Runner).Cooldown == 30,
+                "a quarter bar cuts a quarter of the remaining report cooldown");
         }
     }
 

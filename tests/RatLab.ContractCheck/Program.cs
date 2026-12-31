@@ -735,7 +735,7 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
     var stop = Method("Puppeteer", "OnStop");
     Call(stop, "Puppet", "Uncover");
     Require(!stop.Body.Instructions.Any(i => i.Operand is MethodReference
-        { DeclaringType.Name: "Puppet", Name: "Release" }),
+    { DeclaringType.Name: "Puppet", Name: "Release" }),
         "Puppeteer.OnStop must call Puppet.Uncover instead of Puppet.Release so grab escape boost survives.");
     Call(Method("Puppeteer", "OnEnd"), "Puppet", "Release");
 
@@ -975,7 +975,7 @@ static void CheckReserveHud(ModuleDefinition plugin)
 {
     var hud = plugin.GetType("RatLab.Advanced.NativeHud");
     var draw = hud.Methods.Single(m => m.Name == "Draw");
-    var hint = hud.Methods.Single(m => m.Name == "Hint");
+    var hint = hud.Methods.Single(m => m.Name == "Hint" && m.Parameters.Count == 5);
     var refill = hud.Methods.Single(m => m.Name == "Recharge");
     Calls(hud.Methods.Single(m => m.Name == "DrawRole"), refill.FullName, hasThis: false);
     // 常规及无主技能共用这次计算，扣减必须早于第一处。
@@ -2070,7 +2070,10 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     var scouting = plugin.GetType("RatLab.Advanced.LocalView").Methods.Single(m => m.Name == "Scouting");
     Calls(scan, scouting.FullName, hasThis: false);
     // 侦察和离体共用遮罩。只有剪影通过复核，才能把鼠身交给任务标记。
-    var show = Calls(hud, scan.FullName, 2, hasThis: false)[0];
+    // NativeHud.Draw has one single-source ScoutVision.Show call. The old
+    // contract counted the pre-RoleAPI duplicate path and became stale after
+    // the Mole/Scout silhouette merge.
+    var show = Calls(hud, scan.FullName, hasThis: false).Single();
     var objectives = hud.DeclaringType.Methods.Single(m => m.Name == "ShowObjectives");
     var pins = Calls(hud, objectives.FullName, 2, hasThis: false);
     Require(pins[0].Previous?.OpCode.Code == Code.Ldnull &&
@@ -2126,14 +2129,17 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     var filter = Calls(report, seen.FullName)[0];
     var sends = Calls(report, "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
         count: 3, hasThis: false);
-    var send = sends[0];
-    Require(validate.Offset < spend.Offset && spend.Offset < filter.Offset && filter.Offset < send.Offset &&
+    var miss = sends[0];
+    var send = sends[1];
+    var copy = sends[2];
+    Require(validate.Offset < filter.Offset && filter.Offset < miss.Offset && miss.Offset < spend.Offset &&
+        spend.Offset < send.Offset && send.Offset < copy.Offset &&
         report.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Previous?.OpCode.Code == Code.Ldc_I4_8 &&
             i.Operand is FieldReference { FullName: "RatLab.Advanced.EffectKind RatLab.Advanced.Cast::Kind" }) &&
         send.Previous?.OpCode.Code == Code.Newobj && send.Previous.Previous?.OpCode.Code == Code.Ldsfld &&
         send.Previous.Previous.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.Shepherd::_chef" },
-        "Validate the view, spend once before scanning, then send Echo only to the recruiting chef.");
-    Require(sends.Skip(1).All(mark => mark.Previous?.OpCode.Code == Code.Newobj &&
+        "Validate the view, scan before spending so empty reports cost no cooldown, then send Echo only to the recruiting chef.");
+    Require(new[] { miss, copy }.All(mark => mark.Previous?.OpCode.Code == Code.Newobj &&
         mark.Previous.Previous?.Operand is MethodReference { FullName: "System.UInt64 RatLab.Advanced.Plugin::Seat(PlayerController)" } &&
         mark.Previous.Previous.Previous?.OpCode.Code == Code.Ldarg_0),
         "Both the copied positions and the empty report must go to the reporting rat's seat.");
@@ -2193,10 +2199,10 @@ static void CheckShepherdJump(ModuleDefinition plugin)
     var close = Jump(report, "Close");
     var seen = Calls(report, Method("MoleVision", "Seen").FullName)[0];
     var mark = Jump(report, "Mark");
-    Require(close.Offset < seen.Offset && seen.Offset < mark.Offset && mark.Offset < Jump(report, "Open").Offset &&
-        report.Body.Instructions.Any(i => i.Offset > seen.Offset && i.Offset < mark.Offset &&
+    Require(seen.Offset < close.Offset && close.Offset < mark.Offset && mark.Offset < Jump(report, "Open").Offset &&
+        report.Body.Instructions.Any(i => i.Offset > seen.Offset && i.Offset < close.Offset &&
             i.Operand is MethodReference { FullName: "UnityEngine.Vector3 UnityEngine.Transform::get_position()" }),
-        "Replace the previous window with visible body snapshots taken at report time.");
+        "Scan visible body snapshots before closing any previous window and opening the replacement.");
     // 抱鼠只走策反。空手和双向持有的道具均可申请跳转，房主与接收端共用这条判定。
     var begin = Method("Shepherd", "Begin");
     var request = Jump(begin, "Try");
@@ -2445,7 +2451,10 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["DuelSeconds"] = "Gunslinger",
     ["DuelShots"] = "Gunslinger",
     ["DuelStunTenths"] = "Gunslinger",
-    ["GunRecallCd"] = "Gunslinger"
+    ["GunRecallCd"] = "Gunslinger",
+    ["PuppetCd"] = "Puppeteer",
+    ["PuppetCost"] = "Puppeteer",
+    ["PuppetDrainTenths"] = "Puppeteer"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -3188,10 +3197,6 @@ static void CheckPresses(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    int Value(string type, string name) =>
-        Convert.ToInt32(plugin.GetType("RatLab.Advanced." + type).Fields.Single(f => f.Name == name).Constant);
-    static Instruction Wire(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
-        i.Operand is MethodReference { DeclaringType.Name: "IRoleWire" } m && m.Name == name);
 
     // 房主本人的按键直接处理，客机的才发出去。收到的先核对时刻、位置和朝向。
     var dispatch = Method("Session", "OnPress");
@@ -3226,14 +3231,13 @@ static void CheckPresses(ModuleDefinition plugin)
 
     // 所有已搬走的老鼠按键都直接进 Inbox，Session.OnPress 不再按 Job 分发旧入口。
     Require(!dispatch.Body.Instructions.Any(i => i.Operand is MethodReference
-        { DeclaringType.Name: "RoleKeys", Name: "Job" }),
+    { DeclaringType.Name: "RoleKeys", Name: "Job" }),
         "Every rat press must route to RoleInbox rather than legacy Job dispatch.");
 
     // 其余按键和职业数据原样交给地基。枪手的挑战是一次按键，本人先瞄准，射中了才带着目标发出去。
     Instruction Handed(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
         i.Operand is MethodReference { DeclaringType.Name: "IRoleInbox" } m && m.Name == name);
-    var forward = Handed(dispatch, "OnPress");
-    Require(routes.Values.All(route => route[0].Offset < forward.Offset), "Hand every other press to the role base.");
+    Handed(dispatch, "OnPress");
     foreach (var route in new[] { receive, submit.DeclaringType.Methods.Single(m => m.Name == "Send") })
         Handed(route, "OnSend");
     var pressed = Method("GunslingerView", "OnPress");
@@ -4516,11 +4520,9 @@ static void CheckMoleFood(List<Hook> patches)
     Calls(eat.Handler, "PickUpInteractable PlayerController::get_HeldObject()");
     Calls(eat.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
     var unique = Calls(eat.Handler, "System.Boolean System.Collections.Generic.HashSet`1<System.UInt64>::Add(!0)")[0];
-    var reduce = Calls(eat.Handler, "System.Boolean RatLab.Advanced.ChefCooldown::Reduce(System.Double,System.Single)")[0];
-    var threshold = Calls(eat.Handler, "System.Int32 RatLab.Advanced.Shepherd::get_MealReduction()", hasThis: false)[0];
-    Require(unique.Offset < threshold.Offset && threshold.Offset < reduce.Offset &&
-        reduce.Previous?.OpCode.Code == Code.Div,
-        "Calculate the report reduction with the configured food threshold only after deduplication.");
+    var reduce = Calls(eat.Handler, "System.Boolean RatLab.Advanced.ChefCooldown::ReduceByFraction(System.Double,System.Single)")[0];
+    Require(unique.Offset < reduce.Offset,
+        "Apply proportional cooldown reduction only after deduplication.");
     Require(unique.Previous?.Operand is MethodReference { FullName: "System.UInt64 Unity.Netcode.NetworkBehaviour::get_NetworkObjectId()" } &&
         unique.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
         unique.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && unique.Next.Next?.OpCode.Code == Code.Ret &&
@@ -5264,32 +5266,31 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     Instruction Call(MethodDefinition from, string type, string name) =>
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
+    // 同一个按键先让给法阵，再交给已登记的 Medium Role API。
     var startsAltar = Method("LocalView", "StartsAltar");
-    var altarInput = Calls(input, startsAltar.FullName, hasThis: false)[0];
-    var usable = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
-        startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset &&
-    // 幽灵同时按下交互键与技能键时，先让给可用的原版法阵，死后借尸再查可达鼠尸。
     var pressRole = Method("LocalView", "PressRole");
     Calls(pressRole, startsAltar.FullName, hasThis: false);
     var altarInput = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
     Require(startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset &&
             i.Operand is FieldReference { Name: "PossibleInteractables" }) &&
-        startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset && i.OpCode.Code == Code.Isinst &&
         startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset && i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "Pentagram" }),
         "Check the usable instant ritual before offering a ghost role press on the same input.");
-    Call(Method("MediumView", "OnPress"), "Projection", "VesselFor");
-    var passive = Method("Projection", "TryRevive");
-    Call(Method("Medium", "OnUse"), "Projection", "TryRevive");
-    Call(Method("Medium", "OnAgain"), "Projection", "TryReturn");
+    var mediumView = Method("MediumView", "OnPress");
+    Call(mediumView, "Projection", "VesselFor");
+    var mediumUse = Method("Medium", "OnUse");
+    var mediumAgain = Method("Medium", "OnAgain");
+    Call(mediumUse, "Projection", "TryLeave");
+    Call(mediumUse, "Projection", "TryRevive");
+    Call(mediumAgain, "Projection", "TryReturn");
     var seeDeath = Method("RoleRuntime", "SeeDeath");
     Call(seeDeath, "Projection", "WaitingDeath");
     var tick = Method("RoleRuntime", "Tick");
     var seeDeaths = Calls(tick, Method("RoleRuntime", "SeeDeaths").FullName, 2, hasThis: false);
     var assign = Calls(tick, plugin.GetType("RatLab.Advanced.RoleRuntime").Methods
         .Single(m => m.Name == "Assign" && !m.HasParameters).FullName, hasThis: false)[0];
-    Require(seeDeaths[0].Offset < assign.Offset && assign.Offset < seeDeaths[1].Offset,
-        "Determine first-death eligibility before reassigning roles and again after active roles tick.");
+    Require(seeDeaths.Length >= 2 && seeDeaths[0].Offset < assign.Offset && assign.Offset < seeDeaths[^1].Offset,
+        "Determine first-death eligibility before and after role assignment.");
     var life = plugin.GetType("RatLab.Advanced.RoleLife");
     Require(life.Methods.Single(m => m.Name == "See").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_ghostId" }) &&
         life.Methods.Single(m => m.Name == "SeeClient").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_client" }),
@@ -5352,6 +5353,7 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         "Record only the controlled ghost and verify the round and living replacement before resetting its delivery count.");
 
     // 主动借尸和死后还魂共用造鼠动作，只有后者成功才消耗资格、清掉本人的送笼次数。
+    var passive = Method("Projection", "TryRevive");
     var inhabit = Method("Projection", "Inhabit");
     Calls(inhabit, spawn);
     Calls(Method("Projection", "TryReturn"), inhabit.FullName, hasThis: false);

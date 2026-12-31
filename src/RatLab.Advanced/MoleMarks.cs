@@ -8,8 +8,8 @@ internal static partial class NativeHud
 {
     private static readonly List<(ulong Actor, AlertMessageElement Pin, TextMeshProUGUI Label, string Name)> MoleMarks = new();
     private static readonly List<Vector2> MolePositions = new();
-    private static bool _moleMiss;
-    private static double _moleDeadline;
+    private static string _moleResult;
+    private static double _moleDeadline, _moleMissDeadline;
     private const float MoleLabelWidth = 280;
 
     // 同一轮报点共用截止时间。只给报点的内鬼回显，不走厨师的警报声、标记加速或网络广播。
@@ -26,20 +26,23 @@ internal static partial class NativeHud
         bool miss = cast.Yaw == 1;
         double now = me.NetworkManager.ServerTime.Time;
         if ((!miss && cast.Yaw != 0) || miss != (cast.Actor == me.NetworkObjectId) ||
-            !(cast.Start > now && cast.Start < double.PositiveInfinity) || cast.Start < _moleDeadline)
+            !(cast.Start > now && cast.Start < double.PositiveInfinity))
+            return;
+        if (miss)
+        {
+            if (cast.Start <= _moleMissDeadline)
+                return;
+            _moleMissDeadline = cast.Start;
+            _moleResult = MoleRole.Text["mole.empty"];
+            Say(_moleResult, Mathf.Min(Left(cast.Start, now), 1.4f));
+            return;
+        }
+        if (cast.Start < _moleDeadline)
             return;
         if (cast.Start > _moleDeadline)
         {
             ClearMoleMarks();
             _moleDeadline = cast.Start;
-        }
-        if (_moleMiss || (miss && MoleMarks.Count != 0))
-            return;
-        if (miss)
-        {
-            Say(MoleRole.Text["mole.empty"], Left(cast.Start, now));
-            _moleMiss = true;
-            return;
         }
         foreach (var shown in MoleMarks)
             if (shown.Actor == cast.Actor)
@@ -65,10 +68,12 @@ internal static partial class NativeHud
         label.rectTransform.SetParent(screen.transform, false);
         LastPosition(pin);
         MoleMarks.Add((cast.Actor, pin, label, name));
+        _moleResult = MoleRole.Text.Format("mole.reported", MoleMarks.Count);
+        Say(_moleResult, Left(cast.Start, now));
     }
 
     private static string MarkText(string name, int index) =>
-        MoleRole.Text.Format("mole.mark", name ?? MoleRole.Text.Format("mole.unknown", index + 1));
+        name ?? MoleRole.Text.Format("mole.unknown", index + 1);
 
     // TMP 的描边材质实例可能仍引用上一种语言的字形图集。切语言后重建文字，沿用报点时的名字和位置。
     private static void RefreshMoleMarks()
@@ -92,17 +97,29 @@ internal static partial class NativeHud
             HudArt.Visible(label, visible);
             MoleMarks[i] = (mark.Actor, mark.Pin, label, mark.Name);
         }
+        if (MoleMarks.Count > 0 && _moleDeadline > 0 && GameManager.instance && GameManager.instance.NetworkManager)
+        {
+            float left = Left(_moleDeadline, GameManager.instance.NetworkManager.ServerTime.Time);
+            if (left > 0f)
+            {
+                _moleResult = MoleRole.Text.Format("mole.reported", MoleMarks.Count);
+                _pending = _moleResult;
+                _until = Time.unscaledTime + left;
+            }
+        }
     }
 
     private static void TickMoleMarks(bool mole, double server)
     {
-        if (_moleDeadline == 0)
+        if (_moleDeadline == 0 && _moleMissDeadline == 0)
             return;
-        if (!mole || server >= _moleDeadline)
+        if (!mole)
         {
             ClearMoleMarks();
             return;
         }
+        if (_moleDeadline > 0 && server >= _moleDeadline)
+            ClearMoleMarks();
         // 只读固定标记的屏幕位置。同处或贴边的昵称分行，不随目标移动，也不继承标记的弹跳缩放。
         if (MoleMarks.Count == 0)
             return;
@@ -188,12 +205,13 @@ internal static partial class NativeHud
         MoleMarks.Clear();
         MolePositions.Clear();
         // 换身份、下一轮报点或房主时限到达时，只移除自己的回显，保留更新的技能结果。
-        if (_moleMiss && _pending == MoleRole.Text["mole.empty"])
+        if (_moleResult != null && _pending == _moleResult)
         {
             _pending = null;
             _until = 0;
         }
-        _moleMiss = false;
+        _moleResult = null;
         _moleDeadline = 0;
+        _moleMissDeadline = 0;
     }
 }

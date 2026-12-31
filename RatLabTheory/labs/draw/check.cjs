@@ -22,7 +22,7 @@ const drawn = [
   ...[...source.matchAll(/new\(Job\.(\w+), RoleDuty\.(\w+)([^)]*)\)/g)].map(([, job, duty, rest]) => ({
     id: job.toLowerCase(), name: labels["job." + job.toLowerCase()], duty,
     repeat: rest.includes("repeatable: true"), rats: Number(rest.match(/minRats: (\d+)/)?.[1] ?? 1)})),
-  ...own("Rats").map(({id, code}) => ({
+  ...own("Rats").filter(({code}) => !code.includes("Recruited = true")).map(({id, code}) => ({
     id, name: table(id)[id], duty: code.match(/\bDuty = RoleDuty\.(\w+)/)[1],
     repeat: code.includes("Repeatable = true"), rats: Number(code.match(/\bMinRats = (\d+)/)?.[1] ?? 1)}))
 ];

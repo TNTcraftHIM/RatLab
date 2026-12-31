@@ -29,8 +29,16 @@ internal sealed class Trickster : RoleLogic
     // 假身在每台电脑上各自到点消失。本局数值开局就发给了全员，都读那一份。
     internal static float DecoySeconds => RoleRuntime.Number(Job.Trickster, Decoy);
 
-    protected override bool OnUse(in RoleUse use) =>
-        RatStatus.CanDecoy(Rat) && FieldEffects.TryDecoy(Rat, Heading(Rat, use.Aim));
+    protected override bool OnUse(in RoleUse use)
+    {
+        if (!RatStatus.CanDecoy(Rat))
+            return false;
+        if (FieldEffects.TryDecoy(Rat, Heading(Rat, use.Aim), out bool blocked))
+            return true;
+        if (blocked)
+            Refuse("trickster.no-room");
+        return false;
+    }
 
     // 队形朝着鼠身的正前方。快速转身时，房主这边的客机鼠会慢半拍，改用按下那一刻的镜头。
     // 躲在碗下时镜头绕着碗转，和鼠身的朝向无关。

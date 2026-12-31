@@ -33,7 +33,7 @@ internal static partial class RoleRuntime
 
     // 本机的画面。开局三选一要按房主发来的名单传流派，两台电脑上的编号不一样。
     private static readonly RoleStage Stage = new(Session.Wire, () => Now, () => Me, Body,
-        text => NativeHud.Say(text), input => HudArt.Binding(input));
+        text => NativeHud.Say(text), input => HudArt.Binding(input), NativeHud.Refused);
     private static readonly List<Role> Listed = new();
 
     private static double Now => GameManager.instance.NetworkManager.ServerTime.Time;
@@ -468,6 +468,7 @@ internal static partial class RoleRuntime
         }
 
         public void OnSay(ulong role, string key) => Stage.Say(role, key);
+        public void OnRefuse(ulong role, string key) => Stage.Refuse(role, key);
 
         public void OnNumbers(IReadOnlyList<RoleValues> roles)
         {

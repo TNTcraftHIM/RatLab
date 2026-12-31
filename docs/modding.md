@@ -171,7 +171,7 @@ private void OnDestroy()
 }
 ~~~
 
-- **`RoleLogic`（只在房主运行）。** 每名抽到该职业的玩家每局各建一份实例，状态直接放字段里，下局重新创建。玩家按技能键且冷却和情形都通过时触发 `OnUse(in RoleUse use)`，返回 `false` 就不进冷却。`PepperLogic` 先验 `use.Target`，没有就找 `range` 内最近的厨师，调 `Capture.GuardThisRound()` 和 `Capture.BlockGrabs(near, Number(PepperPlugin.Block))`，再通过 `SignalTo(near, PepperPlugin.CodeSneeze)` 通知厨师、`Say("pepper.hit")` 提示本人。
+- **`RoleLogic`（只在房主运行）。** 每名抽到该职业的玩家每局各建一份实例，状态直接放字段里，下局重新创建。玩家按技能键且冷却和情形都通过时触发 `OnUse(in RoleUse use)`，返回 `false` 就不进冷却。房主才知道的原因先调 `Refuse(词条键)` 再返回 `false`，不然玩家会觉得按键坏了。`PepperLogic` 先验 `use.Target`，没有就找 `range` 内最近的厨师，调 `Capture.GuardThisRound()` 和 `Capture.BlockGrabs(near, Number(PepperPlugin.Block))`，再通过 `SignalTo(near, PepperPlugin.CodeSneeze)` 通知厨师、`Say("pepper.hit")` 提示本人。
 - **`RoleView`（只在本人电脑运行）。** 读不到 `RoleLogic` 的字段，要靠信号同步。`Target()` 用 `Nearest(60f, range, ...)` 决定准星高亮并随按键发给房主；`Blocked()` 返回 `"pepper.nobody"` 这类词条键提示不可发动（只管显示，房主在 `OnUse` 里仍要重判）。
 - **`Received`（在收件方电脑运行）。** 收到 `SignalSelf`、`SignalTo` 或 `SignalAll` 时先调静态回调 `Received(RoleSignal)`（收件人是本人时，随后再调 `RoleView.OnReceive`）。进去先核对 `signal.Code`，再决定读数据或调 `signal.Say("pepper.sneeze")`。
 - **双语词表。** `Text/pepper.tsv` 用 UTF-8 与制表符，包含 `key`、`Chinese (Simplified)`、`English` 列，写清职业名 `pepper`、动作说明 `pepper.use`、可选提示 `pepper.tip`、各数值键 `pepper.<键名>` 和对局提示。文案中的 `{key}`、`{cooldown}`、`{range}`、`{block}` 会由底子自动按本局除以 `scale` 后的值填充。
@@ -251,7 +251,7 @@ bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath, out v
 
 | 想做的 | 为什么不行 | 现在能怎么做 |
 | --- | --- | --- |
-| 加一张整个餐厅的布局 | 十五张重排图都是写在 `RatLab.Rooms` 里的代码，没有文件格式，也不能注册。首发没有对外的接口 | 做第 5 节的 6×4 小图 |
+| 加一张整个餐厅的布局 | 十四张重排图都是写在 `RatLab.Rooms` 里的代码，没有文件格式，也不能注册。首发没有对外的接口 | 做第 5 节的 6×4 小图 |
 | 改职业怎么抽 | 抽签是内部代码 | 房主在 **F8 → 老鼠** / **厨师** 选哪些职业进抽签，在 **F8 → 本局 → 职业对抗** 用「技能鼠上限」定名额 |
 | 换掉整局的任务 | 没有添加任务的接口 | 你的插件自己接管整局目标时，实现 [`IGoalOverride`](api.md#谁接管本局任务)，Rat Lab 的职业和任务异化会让开 |
 

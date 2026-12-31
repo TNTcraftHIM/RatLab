@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using RatLab.API;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
@@ -8,7 +9,6 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Shepherd
 {
-    internal static int MealReduction => ShepherdRole.MealReduction; // 报点提前 1 秒所需的饱食度百分点。
     private static ShepherdRole _shepherd;
     private static MoleRole _mole;
     private static ulong? _owner;
@@ -18,6 +18,7 @@ internal static class Shepherd
     private static ulong _bodyId;
     private static bool _observedDeath, _reportedDown;
     private static readonly HashSet<ulong> Meals = new();
+    private static readonly List<(ulong Actor, Vector3 Point)> Spotted = new();
     private static bool _reportChanged;
 
     public static void Start(int rats)
@@ -37,6 +38,7 @@ internal static class Shepherd
         _chef = 0;
         _report = null;
         Meals.Clear();
+        Spotted.Clear();
         _reportChanged = false;
     }
 
@@ -130,7 +132,7 @@ internal static class Shepherd
             Plugin.Seat(rat) != owner || Round.ControlledPlayer(owner) != rat || !Meals.Add(__instance.NetworkObjectId))
             return;
         double now = rat.NetworkManager.ServerTime.Time;
-        if (_report.Reduce(now, __instance.FoodAmount * 100f / MealReduction))
+        if (_report.ReduceByFraction(now, __instance.FoodAmount))
         {
             _reportChanged = true;
             _mole?.SyncWait(now);
@@ -234,11 +236,8 @@ internal static class Shepherd
         if (_report.Remaining(now) > 0 || !MoleVision.TryCreate(rat, view, out var sight))
             return false;
 
-        _report.Spend(now);
-        _mole?.SyncWait(now);
         double until = now + ShepherdJump.MarkerSeconds;
-        // 吃完食物可能在上一轮报点结束前再次发动。本轮即使报空也要撤销旧机会。
-        ShepherdJump.Close();
+        Spotted.Clear();
         foreach (var other in GameManager.instance.RatControllers)
         {
             if (!other || !other.IsSpawned || IsMole(Plugin.Seat(other)) ||
@@ -247,11 +246,31 @@ internal static class Shepherd
             var point = other.CharacterController.transform.position;
             if (!(point.sqrMagnitude < float.PositiveInfinity))
                 continue;
-            ShepherdJump.Mark(other.NetworkObjectId, point);
+            Spotted.Add((other.NetworkObjectId, point));
+        }
+        // 报空不进冷却，也不撤销尚未过期的传送机会，只给本人回显空报提示。
+        if (Spotted.Count == 0)
+        {
+            Session.Emit(new Cast
+            {
+                Kind = EffectKind.MoleMark,
+                Actor = rat.NetworkObjectId,
+                Start = until,
+                Yaw = 1
+            }, Plugin.Seat(rat));
+            return false;
+        }
+        _report.Spend(now);
+        _mole?.SyncWait(now);
+        // 吃完食物可能在上一轮报点结束前再次发动。有新报点才取代旧机会。
+        ShepherdJump.Close();
+        foreach (var (actor, point) in Spotted)
+        {
+            ShepherdJump.Mark(actor, point);
             var mark = new Cast
             {
                 Kind = EffectKind.Echo,
-                Actor = other.NetworkObjectId,
+                Actor = actor,
                 Start = until,
                 X = point.x,
                 Y = point.y,
@@ -262,15 +281,8 @@ internal static class Shepherd
             mark.Kind = EffectKind.MoleMark;
             Session.Emit(mark, Plugin.Seat(rat));
         }
-        if (!ShepherdJump.Open(chef, rat, now))
-            Session.Emit(new Cast
-            {
-                Kind = EffectKind.MoleMark,
-                Actor = rat.NetworkObjectId,
-                Start = until,
-                Yaw = 1
-            }, Plugin.Seat(rat));
-        else
+        Spotted.Clear();
+        if (ShepherdJump.Open(chef, rat, now))
             _shepherd?.OpenJump(ShepherdJump.Until(chef), ShepherdJump.Seconds);
         return true;
     }

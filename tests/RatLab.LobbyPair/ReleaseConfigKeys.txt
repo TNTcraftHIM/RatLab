@@ -115,7 +115,6 @@ ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
 ratlab.advanced	shepherd	Enabled
 ratlab.advanced	shepherd	boost
-ratlab.advanced	shepherd	food
 ratlab.advanced	shepherd	swap
 ratlab.advanced	tarot	Enabled
 ratlab.advanced	tarot	cooldown
