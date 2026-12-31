@@ -79,7 +79,7 @@ internal sealed class PepperLogic : RoleLogic
 | 职业名 `pepper`、数值键 `block` | 小写字母、数字和连字符，数值不能叫 `key`、`use`、`tip`。地基把职业名拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改，原因见[字段怎么分层](#字段怎么分层) |
 | 词表 | 嵌入资源名 `RatLab.pepper.tsv`。要有 `pepper`（名字）、`pepper.use`（动作说明）和每个数值的 `pepper.键名`。`pepper.tip` 可以不写。写法见[多语言示例](localization.md#给扩展作者的最小例子) |
 | 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
-| 图标 | 嵌入资源名 `RatLab.pepper.png`，64×64，透明底。没有就用爪印 |
+| 图标 | 嵌入资源名 `RatLab.pepper.png`，64×64，透明底。没有或读不出来就用爪印，日志写一行 |
 
 ## 公开的类型
 
@@ -177,6 +177,7 @@ public abstract class RoleView                      // 本人电脑上的手感�
     protected void Send<T>(byte code, in T data) where T : unmanaged;
     protected PlayerController Nearest(float degrees, float metres, Func<PlayerController, bool> fits);
     protected virtual void OnStart() { }
+    protected virtual void OnReceive(in RoleSignal signal) { }  // 自己的 Logic 发来的
     protected virtual void OnTick() { }
     protected virtual void OnEnd() { }
     protected virtual NetworkObject Target() => null;   // 现在按下去会选中谁，他身上会亮轮廓
@@ -208,7 +209,9 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 - 房主自己玩时，规则和画面在同一台电脑上。写在一个类里，作者很容易让画面直接读规则的字段，自己开房一切正常，朋友加入就坏了。分开后拿不到对方的字段。
 - `Received` 是一次性的回调，不为每个旁观者留一个对象。这样没有谁来清理的问题，也不会把本人的画面带到别人的电脑上。
-- 每名玩家每局拿到新的 `Logic` 和 `View`。状态写成普通字段，下一局自然清空。
+- 通知都先到 `Received`。如果是自己的职业发的，再交给本人的 `View.OnReceive`。画面要一直显示的东西在这里存成字段，比如追猎者的层数、枪手剩几发子弹。
+- 通知里要提到别人，就把游戏自带的 `NetworkObjectReference` 放进数据。`OwnerId` 只表示谁的职业发的。
+- 每名玩家每局拿到新的 `Logic` 和 `View`。状态写成普通字段，下一局自然清空。构造函数里还读不到 `Player` 和数值，准备工作写在 `OnStart`。
 - `Target` 由本人选，因为只有本人的画面知道准星下是谁。地基每帧问一次，用来亮轮廓和写名字，按下那一刻把它发给房主。房主只核对这一个还合不合格，不重新选，规则写在 `OnUse` 里。`NetworkObject` 是 Unity 联机库 `Unity.Netcode` 里的类型。
 - `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个。放逐者、枪手、塔罗师和傀儡师都要用，所以公开。
 - `Send` 给按键以外的操作用，比如枪手开枪、内鬼报点时的镜头。内容由作者在 `OnReceive` 里核对。
@@ -222,9 +225,9 @@ public readonly struct RoleSignal                   // 收到的一次通知
 3. `OnTick` 每帧一次，从 `OnStart` 之后到 `OnEnd` 之前都在跑，瞬发和被动职业也一样。只想在生效期间做事，先看 `Active`。
 4. 冷却从放成那一刻算，和现在一致。要从收招算起，就在 `OnStop` 里把 `Wait` 设回冷却值。
 5. `OnUse` 返回 `true` 以后，作者没动过的 `Left` 和 `Wait` 才填默认值。没写 `Duration` 但自己给了 `Left`，也算正在生效。
-6. `OnStop` 只在真的生效过之后调一次。`Stop()` 当场就调它，里面还能读到剩下多少 `Left`，出来以后归零。没有生效过的技能不调。
+6. `OnStop` 只在真的生效过之后调一次，没有生效过的技能不调。`Stop()` 当场就调它。不管怎么停的，里面都能读到剩下多少 `Left`，出来以后归零。0 是时间用完了，大于 0 是提前停的。通灵师、放逐者和枪手要分清这两种。
 7. 生效期间再按一次走 `OnAgain`，也会重新选一次 `Target`。什么都不写就是没反应。想让它提前收招，写一句 `Stop()`。
-8. 对局结束、断线、被策反、百变鼠换走或出错，还在生效的先 `OnStop`，再 `OnEnd`。
+8. 对局结束、断线、被策反、百变鼠换走或出错，还在生效的先 `OnStop`，再 `OnEnd`。`OnEnd` 只调一次。
 
 **厨师多三条。** 触发键是冲刺键，原版厨师不冲刺，不会冲突。不填 `Cooldown` 就用房主调的厨师通用冷却，它随开局鼠数变，用 `Cooldown` 读得到。开局三选一由地基负责，外部流派一样进候选，卡片上写名字和 `.use`，选定以后才调 `OnStart`。
 
@@ -232,7 +235,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 **留在别人画面里的特效**，挂在 `signal.Player` 的身体下面，断线、换图时跟着身体一起消失。要按人收掉，用 `OwnerId` 认人。
 
-被动职业设 `Passive = true`。它照样可以有 `Logic`。想让所有人都看见，在 `OnStart` 里 `SignalAll`，在 `OnEnd` 里再发一次收掉。
+被动职业设 `Passive = true`。它照样可以有 `Logic`，但没有生效和收招，`Active` 一直是 `false`，也不调 `OnStop`。想让所有人都看见，在 `OnStart` 里 `SignalAll`，在 `OnEnd` 里再发一次收掉。
 
 ## 什么时候不能放
 
@@ -309,7 +312,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 外部代码抛出异常时，地基记下插件和职业编号，按上面第 8 条收尾，让这名玩家本局变成没有职业的鼠或厨师，对局继续。`View` 和 `Received` 出错只停那台电脑上这个职业的画面，本局不再重试。只在调用外部代码的那一个入口接住，自己的代码不加这层。挡的是真会出的事：现在房主每帧先跑职业再发状态，哪个职业在这里抛错，后面的发送就停了，一秒多以后**所有人**的技能条都会消失。
 
-登记时查一次：职业名和数值键的格式、重名、词表缺不缺必需的键、数值范围、主动职业有没有 `Logic`，还有插件 GUID 有没有超过 64 个字符。大厅清单不收更长的 GUID，超了它的职业永远抽不到。不对就在启动时报错，不留到开局。登记时复制一份，之后再改 `RoleInfo` 不生效。
+登记时查一次：职业名和数值键的格式、重名、词表缺不缺必需的键、数值范围、主动职业有没有 `Logic`，还有插件 GUID 有没有超过 64 个字符。大厅清单不收更长的 GUID，超了它的职业永远抽不到。全部查完才登记，不对就在启动时报错，不会留下半页设置，也不拖到开局。登记时复制一份，之后再改 `RoleInfo` 不生效。
 
 ### 首发前必须定下来的
 
@@ -402,8 +405,8 @@ public readonly struct RoleSignal                   // 收到的一次通知
 | 守望者 | `Duration`、`OnAgain` 召回 | 稻草人和机器厨师 |
 | 隐行者 | `OnAgain` 现身、`OwnCooldown` | 隐身材质和静音 |
 | 牧羊人 | 放开 `Carrying`、`MinRats = 3`、`OwnCooldown`、`Blocked` | 策反和报点标记 |
-| 追猎者 | `Left`、`Wait` 减时、`Hint` | 分析和层数 |
-| 枪手 | `Target`、`OwnCooldown`、放开 `Carrying`、`Occupy`、`Send` 开枪 | 决斗场和枪 |
+| 追猎者 | `Left`、`Wait` 减时、`Hint`、`View.OnReceive` 收层数 | 分析和层数 |
+| 枪手 | `Target`、`OwnCooldown`、放开 `Carrying`、`Occupy`、`Send` 开枪、`View.OnReceive` 收弹数 | 决斗场和枪 |
 | 放逐者 | `Target`、`Wait` 减半、`Occupy` | 闯关场 |
 | 赌徒 | `Blocked`、自己的 `Cooldown`、`Occupy` | 猜碗场 |
 
