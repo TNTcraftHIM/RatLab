@@ -61,7 +61,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ## 版本和限制
 
-**v56** · Windows x64 · Rat Game Build 27255890
+**v57** · Windows x64 · Rat Game Build 27255890
 
 - 开局时模组会自动核对版本。有人没装或版本不同，这一局就按原版的职业和任务玩，房主会看到是谁。
 - 大厅默认最多 16 人，含厨师。

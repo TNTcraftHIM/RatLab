@@ -1,6 +1,6 @@
-# Rat Lab v56 · Installation and first game
+# Rat Lab v57 · Installation and first game
 
-Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.56
+Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.57
 
 **Everyone in the lobby needs all six Rat Lab plugins from the same build.** Check each player’s versions under **F8 → Mod status → Module details**.
 
@@ -14,7 +14,7 @@ Close the game. In Steam, browse the local files for Rat Game and find `Rat Game
 | --- | --- |
 | Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
 | Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
-| Internal test bundle (`RatLab-v56-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
+| Internal test bundle (`RatLab-v57-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
 
 The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 
@@ -36,7 +36,7 @@ Upgrading can leave older guides, role cards or an editor in `RatLab-Docs/`. Arc
 2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Mod status → Module details**.
 3. A new install has **Versus roles** and **Task variants** on, so you can start right away. Upgrading keeps your saved switches. To change the rules, the host opens **Roles & Tasks**. The switch on the right turns a feature on or off. Select the name to edit details.
 
-   **Upgrading from v55?** Even if you never changed them, v55 saved both switches as off by default. If both are still off, the host can select **F8 → Roles & Tasks → Reset this page** to enable both and keep all subpage settings.
+   **Upgrading from v57?** Even if you never changed them, v57 saved both switches as off by default. If both are still off, the host can select **F8 → Roles & Tasks → Reset this page** to enable both and keep all subpage settings.
 
    **Apply balance (14 values)** resets only the 14 skill values. To keep other custom settings, adjust **Rat roles → Brawler → Presses to escape** to **8** and **Chef styles → Gunslinger → Stun on loss (s)** to **1.5** individually.
 
@@ -93,7 +93,7 @@ The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`
 
 The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
 
-Roles & Tasks uses `ratlab.advanced.0.0.56`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.56**.
+Roles & Tasks uses `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.57**.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches on and keeps the settings inside. You can still edit those settings while a switch is off.
 
@@ -146,7 +146,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps & Rooms · Six plugins
 
-In the lobby, the host opens **F8 → Maps & Rooms**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.56`.
+In the lobby, the host opens **F8 → Maps & Rooms**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.57`.
 
 ### Original restaurant
 
@@ -234,7 +234,7 @@ With **Roles for all**, the game still draws only from enabled, eligible roles w
 
 The host can choose **F8 → Roles & Tasks → Apply balance (14 values)** for the next round. Upgrading preserves saved values. If **All 14 balance values are up to date** appears, no action is needed.
 
-- Two settings join the list in v56. The **Brawler** needs **8 valid presses** to escape. On defeat the **Gunslinger** drops the gun and is stunned for **1.5 seconds**. The corresponding `[Skills]` entries are `FighterTugs = 8` and `DuelStunTenths = 15`.
+- Two settings join the list in v57. The **Brawler** needs **8 valid presses** to escape. On defeat the **Gunslinger** drops the gun and is stunned for **1.5 seconds**. The corresponding `[Skills]` entries are `FighterTugs = 8` and `DuelStunTenths = 15`.
 - The same button restores the Gambler’s 6-second guess timer, the Scout refill delay, all four Echo timings, Glider drain and descent, all three Medium reserve and refill settings, and the Warden’s robot duration. The other 53 synced values and the Warden alert delay stay unchanged.
 
 The host sets the draw chances separately under **Rat roles → Tarot Reader → Draw chances**. Under **Rat roles → Brawler → Presses to escape**, choose an even number from 2 to 30. The default is 8 valid presses, or 4 tugs.
@@ -456,11 +456,11 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.57 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Use the channel where you received Rat Lab to report the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
 - **Offline guides.** The role cards (`RatLab-Roles.html`) and map editor (`room-editor.html`) are available separately in English and Simplified Chinese. The catalog (`RatLab-Guide.html`) is mainly in Chinese. Use copies supplied for this release.
 - **Disable or roll back.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader. To roll back, restore the older plugins and their matching configuration together.
-- **Saved maps.** Back up `BepInEx/config/ratlab.rooms.cfg` outside the game folder before downgrading. Older builds can overwrite newer map IDs. Restore the backup before launching v56 again.
+- **Saved maps.** Back up `BepInEx/config/ratlab.rooms.cfg` outside the game folder before downgrading. Older builds can overwrite newer map IDs. Restore the backup before launching v57 again.
 
 Testing is still pending for full lobbies and Steam sessions across different PCs.

@@ -1,6 +1,6 @@
 # Rat Lab 联机协议
 
-**v56 源码（`0.0.56`）改用对局频道 `ratlab.advanced.0.0.56`，大厅改用 `ratlab.lobby.4`，地图频道为 `ratlab.rooms.7.0.0.56`。** 下文描述当前源码，既有版本的实测另见[验证记录](verification.md)。联机各端应使用同批六插件，版本清单无法区分同号的不同构建。
+**v57 源码（`0.0.57`）改用对局频道 `ratlab.advanced.0.0.57`，大厅改用 `ratlab.lobby.4`，地图频道为 `ratlab.rooms.7.0.0.57`。** 下文描述当前源码，既有版本的实测另见[验证记录](verification.md)。联机各端应使用同批六插件，版本清单无法区分同号的不同构建。
 
 含 4 字节局次标识，职业局（含职业与任务同开）与 `Off` 结束帧使用 383 字节的 [Frame](#frame)，纯任务局使用 33 字节的 [TaskFrame](#taskframe)。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
@@ -32,7 +32,7 @@
 
 **上报。** API 从 `Chainloader.PluginInfos` 读取启用中的实例，登记键须与元数据 GUID 一致。以小写 `ratlab.` 开头且带后缀的模块自动参与。其他插件只有在本机插件类直接标注 [`LobbyModule`](api.md#查询开局模块) 时才参与。房间成员可见入选的 GUID 和版本。接收端只验证清单格式，无法验证远端插件类。
 
-每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `example.teabreak=1.1.0|ratlab.api=0.0.56`。ID 长 1～64 个字符，不能单独使用 `ratlab.`，只允许英文字母、数字、点、连字符和下划线。版本必须是 BepInEx 5 使用的 `System.Version` 规范数字串。比较完整版本，不把补丁号不同的模块视为同版。额外模块不影响已知模块的核对。未知消息类型不更新名单，损坏的清单不能覆盖上次有效结果。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。即便显示「已报项一致」，也要按[维护手册](maintenance.md#只核对现有完整包)核对当批摘要和六个插件。
+每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `example.teabreak=1.1.0|ratlab.api=0.0.57`。ID 长 1～64 个字符，不能单独使用 `ratlab.`，只允许英文字母、数字、点、连字符和下划线。版本必须是 BepInEx 5 使用的 `System.Version` 规范数字串。比较完整版本，不把补丁号不同的模块视为同版。额外模块不影响已知模块的核对。未知消息类型不更新名单，损坏的清单不能覆盖上次有效结果。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。即便显示「已报项一致」，也要按[维护手册](maintenance.md#只核对现有完整包)核对当批摘要和六个插件。
 
 **清单超限时**，[发送端](../src/RatLab.API/LobbySync.cs)先为实际加载的 API、Config、QoL、Advanced、MapLoader 和 Rooms 保留位置。剩余扩展按 ID 顺序逐项尝试，放不下的整项略过，继续检查后面较短的条目。最终清单仍按 ID 排序，最多 512 字节。本机显示略去的数量，线上只发入选条目。`Panel.AllClientsReportModule` 要求指定 ID 和版本出现在房主及所有当前连接的清单中，略去的条目按未上报处理。接收端仍拒绝超长包。
 
@@ -105,7 +105,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.56`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含插件版本号，v55 及更早版本不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.57`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含插件版本号，v57 及更早版本不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -166,7 +166,7 @@
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.0.0.56` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.0.0.57` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
 
 ## 对局生命周期
 
@@ -555,7 +555,7 @@
 
 策反成功后，房主把内鬼的玩家编号随全员 Frame 下发，含局次时起始偏移为 241。内鬼死亡时该编号保留。先复活则身份仍跟随该玩家，换人成功才改成新玩家编号。内鬼本人控制活鼠时收到 `Job.Mole` 及报点的 `Wait` 和 `Cooldown`。若帧内职业为内鬼，房主和客机都要求编号非零并且指向收件人。幽灵和旁观者的帧也可携带该编号。其他玩家可在结算时看到内鬼标识。该编号在对局中已同步，不能依靠界面隐藏来保密。
 
-`Tuning` 位于 Frame 的 145～211 字节，计入局次后占字节 149～215。按 [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 的声明顺序传输，独立于面板显示顺序。`Tenths` 后缀表示十分之一单位。`Scarecrow`、`WarningTenths`、`EchoTenths` 在偏移 166、167、168 处，默认分别传 10、5、15，表示机器厨师 10 秒、首声敲锅预警 0.5 秒、位置标记 1.5 秒。已有 `WarningTenths = 18` 的配置仍传 18，表示 1.8 秒。`ListenScanTenths`、`ListenRootTenths` 在偏移 198、201，默认分别传 25、12，表示监听 2.5 秒、定身 1.2 秒。已有预设继续传房主保存的值。房主点击[应用本版平衡（14 项）](maintenance.md#核对生效值)后，所列参数下局使用默认值。v56 增加的是按钮覆盖范围，`Tuning` 仍为 67 字节。
+`Tuning` 位于 Frame 的 145～211 字节，计入局次后占字节 149～215。按 [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 的声明顺序传输，独立于面板显示顺序。`Tenths` 后缀表示十分之一单位。`Scarecrow`、`WarningTenths`、`EchoTenths` 在偏移 166、167、168 处，默认分别传 10、5、15，表示机器厨师 10 秒、首声敲锅预警 0.5 秒、位置标记 1.5 秒。已有 `WarningTenths = 18` 的配置仍传 18，表示 1.8 秒。`ListenScanTenths`、`ListenRootTenths` 在偏移 198、201，默认分别传 25、12，表示监听 2.5 秒、定身 1.2 秒。已有预设继续传房主保存的值。房主点击[应用本版平衡（14 项）](maintenance.md#核对生效值)后，所列参数下局使用默认值。v57 增加的是按钮覆盖范围，`Tuning` 仍为 67 字节。
 
 `[Match] WatchTenths` 由房主单独锁定，不占 `Tuning` 的 67 字节。默认 6，范围 2～20，换算成守望者的 0.6 秒和 0.2～2 秒。房主用 `Cue.Watched` 和 `CueUntil` 下发每只鼠的截止时间。
 
@@ -892,13 +892,13 @@
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[纯任务收发](../tests/RatLab.Tests/Transport/TaskFrameSessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[任务双端探针](../tests/RatLab.GoalsPair/README.md)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
 
-v56 的进阶对局频道使用 `ratlab.advanced.` 加编译时的完整版本号。旧房主可能在版本不一致时仍开始职业局。客户端只注册本版频道，旧频道的开局、操作与结束消息均不能修改本局。职业帧内格斗家按键数和枪手落败眩晕只改预设默认，旧配置中的有效值照常同步。快速下药复用 `Features` 的第 5 位（值 32，从零计），仍走原版交互，地夹来源复用原版带编号的警报。地图新增手选房型 27～31，地图频道随插件版本更新。
+v57 的进阶对局频道使用 `ratlab.advanced.` 加编译时的完整版本号。旧房主可能在版本不一致时仍开始职业局。客户端只注册本版频道，旧频道的开局、操作与结束消息均不能修改本局。职业帧内格斗家按键数和枪手落败眩晕只改预设默认，旧配置中的有效值照常同步。快速下药复用 `Features` 的第 5 位（值 32，从零计），仍走原版交互，地夹来源复用原版带编号的警报。地图新增手选房型 27～31，地图频道随插件版本更新。
 
-v55 沿用 `ratlab.advanced.v53` 的消息布局。地图频道更新到 `ratlab.rooms.7.0.0.55`。「随机大改」只接受网络房型 25、26。个人 `Cast` 必须指定收件人。
+v57 沿用 `ratlab.advanced.0.0.57` 的消息布局。地图频道更新到 `ratlab.rooms.7.0.0.57`。「随机大改」只接受网络房型 25、26。个人 `Cast` 必须指定收件人。
 
-v54 沿用 `ratlab.advanced.v53` 的消息布局。传送效果和决斗开火反馈由本机处理，地图频道按插件版本更新。
+v54 沿用 `ratlab.advanced.0.0.57` 的消息布局。传送效果和决斗开火反馈由本机处理，地图频道按插件版本更新。
 
-v53 使用 `ratlab.advanced.v53`。首次死亡后的塔罗师复用 5 字节操作包和 39 字节翻牌结果。赌徒开场和松键提示按原有阶段在本机显示。消息长度不变。
+v53 使用 `ratlab.advanced.0.0.57`。首次死亡后的塔罗师复用 5 字节操作包和 39 字节翻牌结果。赌徒开场和松键提示按原有阶段在本机显示。消息长度不变。
 
 v52 使用 `ratlab.advanced.v52`。39 字节翻牌结果扩展 `Partner` 的适用牌面，追猎者的职业帧在发动前也能带关押数。包长保持不变，旧版按频道隔离。
 
@@ -920,6 +920,6 @@ v44 更新了职业帧和纯任务帧的[任务进度](#扩展任务进度)编�
 
 v43 新增[地图房型 21、22](#消息与编号)，沿用 6 字节地图消息，未改变进阶对局帧。检查两端的 `Room`、实际房型与 `ReorderLayout` 时，按[重排复核表](slot-review.md#餐厅重排的现场复核)分别记录房主配置与运行值。
 
-v42 的新频道仅在 `Tasks` 阶段改用 33 字节任务帧，不兼容早期 v42 构建。大厅房规调整页面层级，搬笼补图由各端本地处理。v41 在原有 Cast 布局中追加 21 号事件。v40 沿用 v39 的进阶对局协议。地图频道随插件版本更新，大厅仍用 `ratlab.lobby.3`。
+v42 的新频道仅在 `Tasks` 阶段改用 33 字节任务帧，不兼容早期 v42 构建。大厅房规调整页面层级，搬笼补图由各端本地处理。v41 在原有 Cast 布局中追加 21 号事件。v40 沿用 v39 的进阶对局协议。地图频道随插件版本更新，大厅仍用 `ratlab.lobby.4`。
 
 v39 只收 `ratlab.advanced.v39`，新增 29 字节警觉消息。Frame 尾部增加 1 字节，含局次共 379 字节。旧版 378 字节状态包长度不符。v38 将 16 号事件改为 `ShepherdJump`，Cast 仍为 40 字节。v37 未激活的储备技能复用 `Cooldown` 表示回充等待。v37 RC2 新增 `ExileFailed = 20`，保留 `Patrol = 19` 和 40 字节 Cast。v36 在 `Tuning` 末尾新增 1 字节，后续字段后移 1 字节。帧尾再加 8 字节召回截止时间，状态包从 v35 的 369 字节增至 378 字节，Cast 仍为 40 字节。v34 调整监听与定身默认值。v33 在 `Frame.Layout` 增加 `0x1000`，傀儡师复用 `BoostUntil`。v32 新增 `TaskFeatures.Phone = 8`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](history/verification-to-v53.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。
