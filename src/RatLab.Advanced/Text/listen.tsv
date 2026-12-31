@@ -12,7 +12,6 @@ listen.cast	第二次预警（秒）	Second warning (s)
 listen.root	定身时长（秒）	Root duration (s)
 listen.extra-cd	再敲追加冷却（秒）	Extra cooldown (s)
 listen.action	敲锅	Strike pot
-listen.ready	预警 {warning} 秒，再监听 {scan} 秒。谁走动就标出谁	Warn {warning}s, then listen for {scan}s. Any rat that walks is marked.
 listen.follow	只定住已听见的鼠 {root} 秒 · 冷却 +{extra-cd} 秒	Only rats already heard are rooted for {root}s · +{extra-cd}s cooldown
 listen.meter-warning	预警 {0:F1} 秒	Warning {0:F1}s
 listen.meter-scan	监听 {0:F1} 秒	Listening {0:F1}s

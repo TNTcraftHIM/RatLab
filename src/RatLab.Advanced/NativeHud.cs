@@ -445,32 +445,19 @@ internal static partial class NativeHud
         // 预览只读追猎者本人的房主帧。等待结束帧时不沿用上次追猎的档位。
         if (chef && state.Style == ChefStyle.Hunter && state.HuntUntil == 0 && state.HuntTier > 0 && huntReady)
         {
-            int caged = state.HuntTier;
-            int costBonus = HuntRules.Pressure(caged, Hunter.PressurePerRat);
-            float reduction = HuntRules.CooldownReduction(state.Cooldown, caged, Hunter.Seconds);
-            bool silent = HuntRules.Silent(caged);
-            _hunt.Draw(ref bottom, costBonus > 0 ? "hunt.preview" : "hunt.preview-count", caged, costBonus);
-            _huntCost.Draw(ref bottom, "hunt.preview-tracks", HuntRules.TrackSeconds(caged),
-                HuntRules.Speed(caged, Hunter.BaseSpeed));
-            string extra = silent ? reduction > 0 ? "hunt.preview-both" : "hunt.preview-silent" :
-                reduction > 0 ? "hunt.preview-cooldown" : null;
-            _silent.Draw(ref bottom, extra, reduction);
+            _hunt.Draw(ref bottom, "hunt.preview", state.HuntTier);
+            _huntCost.Draw(ref bottom, null);
+            _silent.Draw(ref bottom, null);
             return;
         }
         _silent.Draw(ref bottom, hunt > 0f && HuntRules.Silent(state.HuntTier) ? "hunt.silent" : null);
         int pressure = state.HuntTier > 0 && huntReady ? HuntRules.Pressure(state.HuntTier, Hunter.PressurePerRat) : 0;
         int seconds = rat ? Mathf.CeilToInt(hunt) : 0;
         bool hungerOnly = seconds > 0 && (freeSprint || rat.IsHeldByChef);
-        bool capped = state.HuntTier > HuntRules.MaxTier;
-        string reason = null;
-        if (seconds > 0)
-            reason = capped ? "hunt.warning-capped" : "hunt.warning";
-        else if (hunting)
-            reason = capped ? "hunt.tier-capped" : "hunt.tier";
+        string reason = seconds > 0 ? "hunt.warning" : hunting ? "hunt.tier" : null;
 
-        // 从下往上排。上行显示实际关押数，下行只列本人受影响的消耗。
-        string cost = reason == null || pressure == 0 ? null :
-            hunting ? "hunt.pressure" : hungerOnly ? "hunt.hunger" : "hunt.drain";
+        // 从下往上排。下行只写给受影响的鼠看。
+        string cost = seconds == 0 || pressure == 0 ? null : hungerOnly ? "hunt.hunger" : "hunt.drain";
         _huntCost.Draw(ref bottom, cost, pressure, negative: seconds > 0);
         _hunt.Draw(ref bottom, reason, state.HuntTier, seconds);
     }
@@ -1061,7 +1048,7 @@ internal static partial class NativeHud
         if (refresh)
         {
             _hint.color = Color.white;
-            string id = escape ? _lastSkill.OrdinaryHalf ? "struggle.finish" : "struggle.escape" :
+            string id = escape ? "struggle.escape" :
                 fighter ? "struggle.wait" : "struggle.tug";
             HudArt.Set(_hint, HeldHint(id, key, required - count));
         }

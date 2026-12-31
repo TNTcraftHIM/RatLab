@@ -45,6 +45,4 @@ internal sealed class MoleRoleView : RoleView
     }
 
     protected override string Status() => Wait > 0f ? null : MoleRole.Text["mole.action"];
-
-    protected override string Hint() => Wait > 0f ? "mole.meal" : "mole.report";
 }

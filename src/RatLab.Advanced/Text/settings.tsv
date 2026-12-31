@@ -11,7 +11,7 @@ host.goals	随机任务点	Shuffle task sites
 host.ritual	随机复活法阵	Shuffle revive circle
 host.random-phone	随机电话号码	Random phone number
 host.lock	任务锁定	Task lock
-host.lock-description	开局 7 只鼠时的任务锁定秒数。每多或少一只，时长增减设定值的 1/60，四舍五入后限 1～60 秒。默认 1、7、15 只鼠分别锁 27、30、34 秒。最后一星照常结算。	Task lock in seconds for 7 starting rats. Add or subtract 1/60 of this value per extra or missing rat. Round to whole seconds within 1–60. Defaults for 1, 7 and 15 rats are 27, 30 and 34s. The last star still counts.
+host.lock-description	完成一项任务后，其他任务暂停这么久。按开局 7 只鼠算，鼠越多越久。	How long other tasks pause after one is finished, counted for 7 starting rats. More rats, longer pause.
 host.expanded-goals	扩展任务池	More tasks
 host.traps	鼠夹与受伤	Traps & injuries
 host.poison-traps	鼠夹抹药	Poison-coated traps
@@ -30,7 +30,7 @@ page.odds	抽牌概率	Draw chances
 page.odds-rare	大奖、风险与愚者	Rare cards & Fool
 page.odds-food	饱食变化	Fullness
 page.odds-move	换位与暴露	Movement & alerts
-odds.help	按百分比调整。改过的牌固定，剩余概率按原比例分给自动牌。0% 不会直接抽到，仍可能出现假牌面。	Edits lock a percentage. Other cards split the rest in their usual ratios. A 0% card can still appear as a fake.
+odds.help	改过的牌固定不动，剩下的概率由其他牌按比例分。设成 0% 就抽不到。	Cards you edit stay fixed. The others split the rest in proportion. 0% means never drawn.
 odds.invalid	牌率总和有误，本局使用默认概率。恢复自动后可重新分配。	Invalid total. Default chances apply. Reset to edit again.
 odds.reset	全部恢复自动	Reset all chances
 odds.release	让{0}恢复自动	Set {0} to auto
@@ -39,7 +39,7 @@ odds.fixed	最后一张补足 100%。先调其他牌或恢复自动。	The last 
 odds.cfg	{0}初抽概率（%）。-1 自动分配，0 禁用直抽。	{0} draw chance (%). -1 = automatic, 0 = no direct draw.
 page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务异化。切回餐厅后沿用这里的设置。	Challenges pause roles and task variants. Your settings are saved.
-home.both-off	职业对抗和任务异化已关闭。房主点「恢复本页默认」可同时开启。	Versus roles and Task variants are off. The host can select “Reset this page” to enable both.
+home.both-off	职业对抗和任务异化都关了。房主点「恢复本页默认」就能一起打开。	Versus roles and Task variants are both off. The host can select “Reset this page” to turn them on.
 home.notice	点名称看详情。全员同版，房主的设置下局自动生效。	Select a name for details. Host settings apply next round if all versions match.
 home.roles	职业名额、厨师通用、鼠夹与受伤、开笼判定、毒饵警报和快速下药。	Role slots, chef tools, traps, cage timing, bait alerts and quick poisoning.
 home.tasks	新增和组合任务、换位置、改号码。点名称细调。	New and combined tasks, shuffled sites and numbers. Select the name to adjust.
@@ -55,13 +55,13 @@ rats.draw	按当前人数，抽到职业 {0} 只，普通鼠 {1} 只。	Current 
 rats.empty	抽到职业 {0} 只，普通鼠 {1} 只。百变鼠整局没有技能可用。	Roles {0} · Ordinary rats {1} · Wildcard has no skill this round.
 rats.single	当前 {0} 只鼠都有职业，其中{1}共 {2} 只。	All {0} rats get roles. {1} fills {2} slots.
 rats.repeat-pool	当前 {0} 只鼠都有职业。最后 {1} 个名额从 {2} 种职业中轮抽。	All {0} rats get roles. The last {1} slots rotate among {2} roles.
-chef.draw	开局最多三选一，超时选第一种。牧羊人至少要有 3 只鼠。没有可选流派时，厨师无主技能。	Choose from up to 3 styles. If time runs out, you get the first. Shepherd needs at least 3 rats. No eligible style means no main skill.
+chef.draw	开局从 3 种流派里选 1 种，超时用第一种。牧羊人至少要有 3 只鼠。	Pick one of up to 3 styles at the start. If time runs out, you get the first. Shepherd needs at least 3 rats.
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
 chef.carry	抱鼠时走路和蹲走起步更快。开局 3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数过渡。	Accelerate faster when carrying a rat, even when crouched. The bonus rises from zero at 3 rats to 15% at 6, 25% at 8 and 35% at 12.
 chef.breath	空手趴下 {0:0.#} 秒隐藏心跳。	Lie prone empty-handed for {0:0.#}s to hide your heartbeat.
 chef.cage	职业局默认都能搬笼。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
-chef.cage-hunger	厨师送笼后饱食消耗依次为 2、4、6 倍，第三次封顶。出笼恢复。死后复活清零，归位或生前借尸不清零。	When the chef cages you, Fullness drains at ×2, ×4, then ×6 at most. Normal outside. Revival resets the count. Returning or possessing while alive keeps it.
-map.sites	{0} 套基础摆位。	{0} base combinations.
+chef.cage-hunger	被厨师送进笼子，饿得更快：第一次 2 倍，第二次 4 倍，第三次起 6 倍。出笼就恢复，死后复活重新算。	Caged by the chef, you get hungry faster: ×2 the first time, ×4 the second, ×6 after that. Normal outside. Reviving starts the count again.
+map.sites	有 {0} 种摆法。	{0} possible setups.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
 map.tables	随机任务点会让服务铃、电话和戒指按桌换位，电脑固定。	Shuffle moves the bell, phone and ring as a set. The computer stays put.
 map.walls	警报器和接线盒	Alarm and cable box
@@ -72,27 +72,27 @@ map.safe-fixed	固定设备也会固定保险箱和密码纸。	Fixed equipment 
 map.random-phone	每局重抽号码。照电话旁便签拨号。	The number changes every round. Dial the one on the note by the phone.
 map.traps	踩夹醒后按箭头挣脱，或等 30 秒。队友 4 秒拆夹。厨师抱鼠也能复位空夹。	After waking, follow the arrows or wait 30s. A teammate frees you in 4s. Chefs can reset traps while carrying a rat.
 map.heal	受伤后走动会痛叫，冲刺多耗 15% 体力。自疗 8 秒，队友治疗 4 秒。	Injured rats squeak when moving and spend 15% more stamina sprinting. Treat in 8s alone, 4s with help.
-map.poison-traps	厨师拿着药瓶对准鼠夹，像给食物下药一样长按，把药抹上去。被这只夹子夹中的鼠会中毒：自己治不了，到时间没有队友来治就会死。要同时开着「鼠夹与受伤」。	Holding the bottle, the chef coats a trap the same way food is poisoned. A rat caught by it is poisoned: it cannot treat itself and dies unless a teammate treats it in time. Needs Traps & injuries on.
+map.poison-traps	厨师拿着药瓶对准鼠夹长按，就能抹上药。被夹中的鼠会中毒，自己治不了，队友没赶来就会死。要先开「鼠夹与受伤」。	The chef can hold the bottle on a trap to coat it. A rat caught by it is poisoned and dies unless a teammate comes to treat it. Needs Traps & injuries on.
 trap.poison-seconds	药夹毒发时间（秒）	Trap poison timer (s)
-map.cage-check	开笼时在 0.3 秒绿区内按提示键。失误会报警，保留进度。	Tap in the 0.3s green zone. A miss alerts the chef but keeps progress.
+map.cage-check	开笼时指针进绿区就按一下。按错会报警，进度不掉。	While opening the cage, tap when the needle is in the green. A miss alerts the chef but keeps progress.
 map.poison-alarm	笼外的鼠叼起毒饵时，厨师收到位置。每份只报一次。	The chef sees where a free rat picks up poisoned food. Once per bait.
-map.fast-poison	开启后长按 0.8 秒，关闭时 3 秒。	Hold 0.8s when on, 3s when off.
+map.fast-poison	下药只要长按 0.8 秒，原版是 3 秒。	Poisoning takes a 0.8s hold instead of 3s.
 map.lock-time	7 只鼠锁定（秒）	Lock at 7 rats (s)
-map.lock-trigger	完成任务后，其他任务暂停。开局鼠越多，暂停越久。设为 30 秒时，1、7、15 只鼠分别停 27、30、34 秒。最后一星照常结算。	Finish a task to pause the rest. More starting rats mean a longer pause. A 30s setting gives 27, 30 or 34s for 1, 7 or 15 rats. The last star still counts.
+map.lock-trigger	完成一项任务，其他任务先停一会儿。开局鼠越多，停得越久。最后一颗星照常结算。	Finishing a task pauses the others for a while. More starting rats, longer pause. The last star still counts.
 map.goals	已选 {0}/4 项。抽中替换原版任务，总数不变。	Selected {0}/4. Each draw replaces one original task.
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
 pool.draw	勾选的扩展任务会加入抽选，每局不一定抽到。	Selected tasks join the draw. Some rounds may have none.
 pool.priority	扩展任务优先	Prioritize extra tasks
-pool.priority-note	开局两项均非扩展任务时，若能替换就随机补一项已选可用任务。	If neither opening task is an extra, one becomes a random selected extra when possible.
+pool.priority-note	开局两项任务里，尽量放进一项扩展任务。	One of the two opening tasks is an extra one whenever possible.
 pool.ovens	两台微波炉同时运转	Both microwaves
-pool.ovens-note	关门让两台同时运转。任务书可查另一台。	Close both doors and run them together. The task list shows where the second one is.
+pool.ovens-note	关好炉门，让两台同时转。另一台在哪，看任务书。	Close both doors and run them together. The task list shows where the second one is.
 pool.toilets	堵住男女厕马桶	Both toilets
-pool.toilets-note	男女厕各投 {0} 团纸。有原版洗手间任务或纸团补不齐则跳过。	Drop {0} paper balls into each toilet. Skipped with an original restroom task or too little paper after refills.
+pool.toilets-note	男女厕马桶各丢 {0} 团纸。本局有原版厕所任务时不出现。	Drop {0} paper balls into each toilet. Not drawn alongside the original restroom tasks.
 pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign
 pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	Steal both items. They must be in the nest together.
 pool.relight	回头点灯	Relight the long table
-pool.relight-note	空手吹灭餐厅长桌两支蜡烛，再叼打火机点回。有原版吹蜡烛任务则跳过。	Blow out both long-table candles empty-handed and relight with a lighter. Skipped with the original candle task.
+pool.relight-note	空手吹灭长桌两支蜡烛，再叼打火机点回。本局有原版吹蜡烛任务时不出现。	Blow out both long-table candles empty-handed, then relight them with a lighter. Not drawn alongside the original candle task.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
@@ -101,8 +101,8 @@ skill.chef-large-cd	13 只鼠起（秒）	13+ rats (s)
 skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
-skill.hunt-note	笼内有鼠，脚印延长，循迹加速多 15 个百分点。发动时满 2 只，冷却最多减 25%。满 {0} 只时脚步和心跳静音，厨师仍可见。	Caged rats extend tracks and add 15 percentage points to trail speed. Start with 2+ for up to 25% less cooldown. At {0}+, footsteps and heartbeat go silent. You stay visible.
-skill.chef-note	基础冷却按开局鼠数计算，在 7、10、13 只的设定值之间均匀过渡。适用于循声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点。	Starting rat count sets base cooldowns for Echo, Warden, Hunter, Gunslinger duels, Exiler and Mole pings. Times change evenly between the settings for 7, 10 and 13 rats.
+skill.hunt-note	笼里的鼠越多，追猎越强：脚印留得更久，循迹更快，冷却更短。满 {0} 只时，脚步和心跳都没有声音。	More caged rats make the hunt stronger: longer tracks, faster trails, shorter cooldown. At {0}, your footsteps and heartbeat go silent.
+skill.chef-note	开局鼠越多，冷却越短。这里填 7、10、13 只鼠时的秒数，其余人数自动算。适用于大多数厨师主技能和内鬼报点。	More starting rats, shorter cooldown. Set the seconds for 7, 10 and 13 rats and the rest is worked out. Used by most chef skills and the Mole's pings.
 skill.rebalance	应用本版平衡（14 项）	Apply balance (14 values)
 skill.rebalance-current	已采用本版平衡（14 项）	All 14 balance values are up to date.
-skill.rebalance-scope	点按恢复挣脱所需按键、落败眩晕、猜碗时限、侦察回充等待、滑翔耗体和下降速度、离体储备和回充、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Apply to reset presses to escape, stun on loss, guess time limit, scan refill delay, glide drain and descent, Spirit reserve and refill, Echo warning, listening, mark and root times, and robot duration.
+skill.rebalance-scope	把这 14 项数值改回本版的默认值，其他设置不动。	Sets these 14 values back to this version's defaults. Nothing else changes.

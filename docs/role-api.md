@@ -190,7 +190,7 @@ public abstract class RoleView                      // 本人电脑上的手感�
     protected virtual NetworkObject Target() => null;   // 现在按下去会选中谁，他身上会亮轮廓
     protected virtual bool OnPress(ref NetworkObject target) => true;  // 自己按下的那一刻，在发给房主之前。返回 false 就不发
     protected virtual string Blocked() => null;         // 自己的限制，返回原因的词表键
-    protected virtual string Hint() => null;            // 换掉默认的按键说明，返回词表键
+    protected virtual string Hint() => null;            // 技能条上面那行，没话说就返回 null
     protected virtual string Status() => null;          // 换掉右侧默认的文字，直接写。冷却和 Blocked 有原因时也先用它
     protected virtual float? Fill() => null;            // 技能条填多满，0 到 1，超出按最近的一头算。null 就按默认画
     protected virtual bool Glow() => Active;            // 技能条要不要亮成金色

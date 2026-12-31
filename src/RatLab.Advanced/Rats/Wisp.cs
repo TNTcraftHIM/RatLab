@@ -113,12 +113,10 @@ internal sealed class WispView : RoleView
     {
         if (!Rat)
             return null;
-        if (Wisp.Reading(Rat))
-            return "wisp.reading";
-        if (!RatStatus.CanLocate(Rat))
+        if (Wisp.Reading(Rat) || !RatStatus.CanLocate(Rat))
             return null;
         if (QuietStep.On(Rat))
             return "wisp.quiet";
-        return Rat.HeldObject ? "wisp.item" : "wisp.walk";
+        return Rat.HeldObject ? "wisp.item" : null;
     }
 }

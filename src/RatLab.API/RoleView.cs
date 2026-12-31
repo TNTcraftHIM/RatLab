@@ -94,7 +94,7 @@ public abstract class RoleView
     /// </summary>
     protected virtual string Blocked() => null;
 
-    /// <summary>换掉默认的按键说明，返回词表键，不换就返回 null。</summary>
+    /// <summary>技能条上面那一行，返回词表键。没有特别的事就返回 null，那一行空着，不要在这里介绍技能。</summary>
     protected virtual string Hint() => null;
 
     /// <summary>

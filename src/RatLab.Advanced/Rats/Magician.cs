@@ -36,8 +36,5 @@ internal sealed class MagicianView : RoleView
         !Swap.Free(Rat) ? "magician.blocked" :
         SwapRules.CanPay(Rat.HungerAmountVar.Value, Share) ? null : "magician.hungry";
 
-    protected override string Hint() => Wait > 0f || !Rat ? null :
-        Rat.IsHeldByChef ? "magician.held" : Rat.IsInCage() ? "magician.caged" : "magician.ready";
-
     protected override string Status() => Wait > 0f ? null : Magician.Text["magician.action"];
 }

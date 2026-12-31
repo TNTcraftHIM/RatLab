@@ -95,10 +95,7 @@ internal static partial class NativeHud
         _primary.Tint(actor is GhostController && active is > 0f and < 3f ? Coral :
             SkillColor(free && !chefStunned && key != Unbound, view.Glow ?? active > 0f));
         string value, hint = view.Hint is { } line && sheet != null ? Hint(sheet, view, line) : null;
-        if (hunt && hint != null && view.Hint is "hunter.follow" or "hunter.analyze")
-            hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
-                HuntRules.Speed(state.HuntTier, Hunter.BaseSpeed));
-        if (hint != null && view.Hint is "fighter.escape-wait" or "fighter.escape-only")
+        if (hint != null && view.Hint == "fighter.escape-only")
             hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
                 Math.Max(1, FighterView.EscapeSeconds));
         if (OwnBar(role))
@@ -144,8 +141,8 @@ internal static partial class NativeHud
                 Target(view) ?? Text["meter.ready"]);
             if (active == 0f && state.Energy < full)
                 hint = Recharge(state, wait);
-            // 按键说明只在能按的时候写。
-            hint ??= ready && active == 0f && sheet != null ? Line(sheet, role.Name + ".use") : "";
+            // 能用又没有特别的事就空着。技能怎么用，开局介绍和设置页都写了。
+            hint ??= "";
         }
         // 原版也有一行写着这个键。技能条上有动作名时借用那一行，两处不重复写按键。
         if (role.Side == RoleSide.Rats && !role.Passive)
@@ -175,7 +172,7 @@ internal static partial class NativeHud
 
     // 追猎计时始终保留。只有右下没有可用交互行时，才用副行和键帽提示分析。
     private static string HunterAnalyzeHint(string action, string key) =>
-        key == null ? Hunter.Text["hunter.once"] : key == Unbound ? MissingBinding : action;
+        key == null ? "" : key == Unbound ? MissingBinding : action;
 
     // 储备没满时写什么时候开始回、还要多久能再放。
     private static string Recharge(in Frame state, float wait)

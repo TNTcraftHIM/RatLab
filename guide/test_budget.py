@@ -805,7 +805,6 @@ class CatalogueTests(unittest.TestCase):
                 self.assertTrue(label)
                 self.assertEqual(label.count(slot), int(key == rise))
         self.assertIn("死后还魂不计入这次发动", self.moves["medium.project"]["reason"])
-        self.assertRegex(build.translations("settings.tsv")["chef.cage-hunger"][0], r"归位或生前借尸(?:保留次数|不清零)")
         self.assertIn("被天使救回", self.moves["medium.project"]["counter"])
 
     def test_both_refill_delays_accept_zero_and_the_hud_distinguishes_time_to_ready(self):

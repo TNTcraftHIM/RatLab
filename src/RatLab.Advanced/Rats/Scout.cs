@@ -33,6 +33,5 @@ internal sealed class Scout : RoleLogic
 
 internal sealed class ScoutView : RoleView
 {
-    protected override string Hint() => Active ? "scout.active" : Wait > 0f ? null : "scout.ready";
     protected override string Status() => Wait > 0f ? null : Scout.Text[Active ? "scout.stop" : "scout.action"];
 }

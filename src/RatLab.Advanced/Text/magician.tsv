@@ -5,7 +5,6 @@ magician.tip	被抱住或关在笼里也能换，队友会替你留在那儿	It 
 magician.cooldown	换位冷却（秒）	Swap cooldown (s)
 magician.cost	换位消耗饱食度（%）	Swap cost (% Fullness)
 magician.action	换位	Swap
-magician.ready	随机选一名队友 · 消耗 {cost}% 饱食度	Random teammate · Costs {cost}% Fullness
 magician.caged	花 {cost}% 饱食度换队友进笼 · 门不会开	Swap a teammate in for {cost}% Fullness. The cage stays shut.
 magician.held	按 {key} 换位，让队友替你被抓 · 消耗 {cost}% 饱食度	Press {key} to swap a teammate into the chef's grip · {cost}% Fullness
 magician.blocked	恢复自由行动后再换位	Wait until you can move freely to swap.

@@ -47,5 +47,4 @@ internal sealed class ShamanView : RoleView
 
     // 冷却时都不写，技能条照常倒数。
     protected override string Status() => Wait > 0f ? null : Shaman.Text["shaman.action"];
-    protected override string Hint() => Wait > 0f ? null : "shaman.ready";
 }

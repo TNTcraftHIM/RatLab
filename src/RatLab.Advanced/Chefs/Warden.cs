@@ -118,15 +118,9 @@ internal sealed class WardenView : RoleView
 
     protected override string Hint()
     {
-        if (Active && Chef)
-        {
-            if (Recalling)
-                return Sentry.Holding ? "scarecrow.recalling-held" : "scarecrow.recalling";
-            if (Chef.IsHoldingItem)
-                return "scarecrow.empty-hands";
-            return Sentry.Holding ? "scarecrow.recall-held" : "scarecrow.recall";
-        }
-        return Wait > 0f ? null : "scarecrow.ready";
+        if (!Active || !Chef || Recalling)
+            return null;
+        return Chef.IsHoldingItem ? "scarecrow.empty-hands" : Sentry.Holding ? "scarecrow.recall-held" : "scarecrow.recall";
     }
 
     protected override string Status()

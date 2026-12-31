@@ -68,11 +68,9 @@ internal sealed class HunterView : RoleView
     protected override string Hint()
     {
         if (!Active)
-            return Wait > 0f ? null : "hunter.ready";
+            return null;
         if (Chef && Chef.IsHoldingItem)
-            return Hunt.Analyzed ? "hunter.hands" : "hunter.free";
-        if (Hunt.Analyzed)
-            return Hunt.OnTrail ? "hunter.used" : "hunter.follow";
-        return Hunt.OnTrail ? "hunter.near" : "hunter.analyze";
+            return "hunter.hands";
+        return Hunt.Analyzed ? null : "hunter.near";
     }
 }
