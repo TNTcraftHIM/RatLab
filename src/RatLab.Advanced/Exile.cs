@@ -38,11 +38,20 @@ internal static class Exile
         DuelAim.Ray(chef, view, out var origin, out var direction) &&
         ExileAim.Spot(chef, origin, direction, preview: true, out _);
 
+    // 房主按收到的镜头核对落点。三选一期间无效按键不能把初抽锁死。
+    internal static bool CanDrop(ChefController chef, DuelRequest view) => TrySpot(chef, view, out _);
+
+    private static bool TrySpot(ChefController chef, DuelRequest view, out Vector3 spot)
+    {
+        spot = default;
+        return Ready(chef) && !_ring.Live && DuelAim.Ray(chef, view, out var eye, out var direction) &&
+            ExileAim.Spot(chef, eye, direction, preview: false, out spot);
+    }
+
     internal static bool Begin(Exiler role, DuelRequest view, float stay)
     {
         var chef = role.Chef;
-        if (!Ready(chef) || _ring.Live || !DuelAim.Ray(chef, view, out var eye, out var direction) ||
-            !ExileAim.Spot(chef, eye, direction, preview: false, out var spot))
+        if (!TrySpot(chef, view, out var spot))
             return false;
         double now = chef.NetworkManager.ServerTime.Time;
         _role = role;
