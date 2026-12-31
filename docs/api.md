@@ -153,10 +153,10 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 - **配置保存**：设置自动绑定在作者自己的 `plugin.Config` 中，节名为职业名，包含开关 `Enabled`（默认 `true`）及全部已登记 `RoleNumber` 的键（按 `Cooldown`、`Duration`、`Reserve.Seconds`、`Reserve.Rest`、`Reserve.Refill`、`Numbers` 顺序，存除以 `scale` 前的整数及范围约束）。卸载插件不在 Rat Lab 配置文件留残留。
 - **登记校验规则（[`RoleCheck`](../src/RatLab.API/RoleCheck.cs)）**：
   - 插件 GUID 长度不超过 `64` 字符（大厅清单上限）。
-  - 职业名和每个 `RoleNumber` 键名须非空，且只允许小写 `a-z`、`0-9` 和连字符 `-`。
-  - 数值键不能使用保留名 `key`、`target`、`distance`、`use`、`tip`、`note`、`card`，且在 `Cooldown`、`Duration`、`Reserve` 三项与 `Numbers` 之间不得重复；`Numbers` 中不得包含 `null`。
-  - `!Passive`（主动职业）必须提供 `Logic`；`Passive` 为 `true` 时不可设置 `Cooldown`、`Duration` 或 `Reserve`；设置了 `Reserve` 时不可再设置 `Cooldown`、`Duration` 或开启 `OwnCooldown`。
-  - 每个 `RoleNumber` 须满足 `min < max`、`min <= initial <= max`、`step >= 1`、`scale >= 1`，且 `initial - min` 与 `max - min` 均为 `step` 的整数倍。`Cooldown`、`Duration` 和 `Reserve.Rest` 的 `min` 不得小于 `0`。
+  - 职业名和每个 `RoleNumber` 键名须非空，且只允许小写 `a-z`、`0-9` 和连字符 `-`。职业名最多 `63` 个字符，`MinRats` 至少为 `1`。
+  - 数值键不能使用保留名 `key`、`target`、`distance`、`use`、`tip`、`note`、`card`，且在 `Cooldown`、`Duration`、`Reserve` 三项与 `Numbers` 之间不得重复；`Numbers` 中不得包含 `null`。`cooldown` 只能用作 `Cooldown` 那一项的键名，因为文案里的 `{cooldown}` 指冷却。
+  - `!Passive`（主动职业）必须提供 `Logic`；`Passive` 为 `true` 时不可设置 `Cooldown`、`Duration`、`Reserve` 或 `OwnCooldown`；设置了 `Reserve` 时不可再设置 `Cooldown`、`Duration` 或开启 `OwnCooldown`。
+  - 每个 `RoleNumber` 须满足 `min < max`、`min <= initial <= max`、`step >= 1`、`scale` 在 `1` 到 `1000` 之间，且 `initial - min` 与 `max - min` 均为 `step` 的整数倍。`Cooldown`、`Duration` 和 `Reserve.Rest` 的 `min` 不得小于 `0`。
   - 使用 `Reserve` 时，`seconds`、`rest`、`refill` 均不得为 `null`，`refill.Min >= 1`，`minStart > 0 && minStart * seconds.Scale <= seconds.Min`，且 `minSpend >= 0`。
   - `words` 不得为 `null`，词表（`RatLab.<表名>.tsv`）必须包含 `<name>`、主动职业的 `<name>.use` 以及每个已登记数值的 `<name>.<键名>`；`<name>.tip` 和 `<name>.note` 可选，`note` 是设置页顶上的一句说明，不能含 `{名字}`。登记时还会逐语言检查 `<name>` 与 `<name>.*` 行内所有 `{[A-Za-z]...}` 占位符，仅允许 `{key}`、`{target}`、已登记数值键、共享冷却厨师的 `{cooldown}` 以及游戏输入名 `{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`，未知占位符会直接拒登。
 

@@ -55,7 +55,7 @@ internal static class LobbySync
     // 开局同时核对核心与玩法。房规翻译等单模块查询仍然只比较指定模块。
     internal static (ulong Client, string Module, string Reported)? ModuleIssue(string id, string version, string apiVersion = null)
     {
-        if (!_host || (!Current && !Starting) || !ValidId(id) || string.IsNullOrEmpty(version))
+        if (!_host || (!Current && !Starting) || !RoleCheck.ValidGuid(id) || string.IsNullOrEmpty(version))
             return (_localId, null, null);
 
         // 房主没有上报包。客机必须仍是上报时那条 NGO 连接，重连后复用编号也不能沿用旧报告。
@@ -484,7 +484,7 @@ internal static class LobbySync
     // 只有本机能检查插件类是否主动参与。远端清单只验证格式，不能据此推断本机的安装情况。
     private static string ReportedVersion(string id, BepInEx.PluginInfo plugin)
     {
-        if (!ValidId(id))
+        if (!RoleCheck.ValidGuid(id))
             return null;
         var instance = plugin?.Instance;
         if (!instance || !instance.isActiveAndEnabled)
@@ -542,23 +542,13 @@ internal static class LobbySync
                 return false;
             string id = item.Substring(0, split);
             string version = item.Substring(split + 1);
-            if (!ValidId(id) || string.CompareOrdinal(previous, id) >= 0 ||
+            if (!RoleCheck.ValidGuid(id) || string.CompareOrdinal(previous, id) >= 0 ||
                 !Version.TryParse(version, out var number) || number.ToString() != version)
                 return false;
             api |= id == Panel.Id;
             previous = id;
         }
         return api;
-    }
-
-    private static bool ValidId(string id)
-    {
-        if (string.IsNullOrEmpty(id) || id.Length > 64 || id == Prefix)
-            return false;
-        foreach (char c in id)
-            if (c is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '-' or '_'))
-                return false;
-        return true;
     }
 
     internal static bool ValidSnapshot(string value)

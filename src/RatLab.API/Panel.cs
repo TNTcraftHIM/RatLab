@@ -361,6 +361,10 @@ public sealed partial class Panel : BaseUnityPlugin
     public bool Feature(string title, bool value, bool initial, Action<Panel> detail) =>
         Child(null, title, detail, value, initial);
 
+    // 内部调用方已有自己的标题词条，但外部职业的页键必须用稳定的 GUID.职业 ID，避免同名碰撞。
+    internal bool Feature(string key, Caption title, bool value, bool initial, Action<Panel> detail) =>
+        Child(key, title, detail, value, initial);
+
     private bool Child(TextTable words, string key, Action<Panel> draw, bool? enabled, bool? initial = null)
     {
         if (!ValidKey(key))
@@ -465,6 +469,11 @@ public sealed partial class Panel : BaseUnityPlugin
 
     private int Step(Caption title, int value, int min, int max, int scale, int step, int? initial)
     {
+        // 上下限相等就是只读的一行，塔罗师的最后一张牌这样用。
+        if (min > max)
+            throw new ArgumentOutOfRangeException(nameof(min), "The minimum is above the maximum.");
+        if (scale is < 1 or > 1000)
+            throw new ArgumentOutOfRangeException(nameof(scale), "Scale must be between 1 and 1000.");
         if (step < 1)
             throw new ArgumentOutOfRangeException(nameof(step));
         if (_recording != null)
