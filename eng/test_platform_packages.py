@@ -53,6 +53,22 @@ class PlatformAssets(unittest.TestCase):
                 with self.subTest(name=name, text=bad), self.assertRaises(ValueError):
                     self.read(name, bad)
 
+    def test_rat_lab_release_labels_must_agree_with_the_archive(self):
+        for name, version, stale in (("NEXUS.md", "0.0.57", "v56"), ("README.md", "1.0.0", "v57")):
+            release, _ = package.release_identity(version)
+            heading, archive = platforms.README_TARGETS[name]
+            target = (heading, archive.replace(package.RELEASE, release))
+            with patch.multiple(package, RELEASE=release, VERSION=version), patch.dict(
+                    platforms.README_TARGETS, {name: target}):
+                good = fixture_readme(name) + "\nBepInEx v5.4.23.5"
+                self.read(name, good)
+                for bad in (good.replace(f"Rat Lab {release}", f"Rat Lab {stale}"),
+                            good.replace(f"Rat Lab {release}", f"Rat Lab {release}-rc1"),
+                            good.replace(f"Rat Lab {release}", "Rat Lab"),
+                            good + "\nRat Lab v0.1.0", good + f"\nRat Lab {stale}-beta"):
+                    with self.subTest(name=name, text=bad), self.assertRaises(ValueError):
+                        self.read(name, bad)
+
     def test_current_plugin_loader_and_manual_path_are_required(self):
         name = "NEXUS.md"
         good = fixture_readme(name)
