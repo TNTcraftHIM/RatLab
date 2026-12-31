@@ -45,7 +45,7 @@ foreach ($mode in "Roles","Tasks","Map","Stock") {
 
 ## 通灵师还魂与送笼
 
-按下文设置 `$package` 和游戏路径。房主担任回声者，两个客机随机分到通灵师和普通鼠。[本场房规](spirit.ini.example)关闭 `CageCheck`，四次救援专门核对原生开门、计分和饥饿倍率。一局内轮流死亡，始终有另一只活鼠在笼外。
+按下文设置 `$package` 和游戏路径。房主担任循声者，两个客机随机分到通灵师和普通鼠。[本场房规](spirit.ini.example)关闭 `CageCheck`，四次救援专门核对原生开门、计分和饥饿倍率。一局内轮流死亡，始终有另一只活鼠在笼外。
 
 ~~~powershell
 $spirit = './.artifacts/trio-spirit'
@@ -61,7 +61,7 @@ $spirit = './.artifacts/trio-spirit'
 
 ## 披物和碗分身
 
-按下文设置 `$package` 和游戏路径。仅此场景使用[这份房规](props.ini.example)。房主只开傀儡师、欺诈师和回声者，两个鼠职按原抽签分配，保留相同的三条连接。第一局房主当厨师，第二局换客机 one 当厨师。两局各检查以下两段。
+按下文设置 `$package` 和游戏路径。仅此场景使用[这份房规](props.ini.example)。房主只开傀儡师、欺诈师和循声者，两个鼠职按原抽签分配，保留相同的三条连接。第一局房主当厨师，第二局换客机 one 当厨师。两局各检查以下两段。
 
 ~~~powershell
 $props = './.artifacts/trio-props'
@@ -93,7 +93,7 @@ $cards = './.artifacts/trio-cards'
 
 ## 天使与复活
 
-按下文设好 `$package` 和游戏目录。本场使用 [Angel 探针](Angel.cs) 与[独立预设](angel.ini.example)，只加载完整包里的四个正式插件。房主先当回声者，保留连接后由客机 one 当厨师。每局另两人抽到一名塔罗师和一名普通鼠。
+按下文设好 `$package` 和游戏目录。本场使用 [Angel 探针](Angel.cs) 与[独立预设](angel.ini.example)，只加载完整包里的四个正式插件。房主先当循声者，保留连接后由客机 one 当厨师。每局另两人抽到一名塔罗师和一名普通鼠。
 
 ~~~powershell
 $angel = './.artifacts/trio-angel'
@@ -109,7 +109,7 @@ $angel = './.artifacts/trio-angel'
 
 ## 塔罗师首死抽牌
 
-使用当前版本完整包和新的副本目录。正式插件仍是包中的四个 DLL。[独立预设](lastdraw.ini.example)只开塔罗师和回声者，房主将 `[Tarot] Angel` 设为 5。沿用两局换厨流程，房主先当厨师，第二局由客机 one 当厨师，两个鼠席按原生抽签分配。
+使用当前版本完整包和新的副本目录。正式插件仍是包中的四个 DLL。[独立预设](lastdraw.ini.example)只开塔罗师和循声者，房主将 `[Tarot] Angel` 设为 5。沿用两局换厨流程，房主先当厨师，第二局由客机 one 当厨师，两个鼠席按原生抽签分配。
 
 ~~~powershell
 $last = './.artifacts/trio-lastdraw'
@@ -126,7 +126,7 @@ $last = './.artifacts/trio-lastdraw'
 
 ## 开笼与治疗
 
-[Care 预设](care.ini.example)开启职业、鼠夹与开笼时机判定，关闭任务异化。只打一局，由房主当回声者，客机塔罗师作为伤鼠，普通鼠作为助手。
+[Care 预设](care.ini.example)开启职业、鼠夹与开笼时机判定，关闭任务异化。只打一局，由房主当循声者，客机塔罗师作为伤鼠，普通鼠作为助手。
 
 ~~~powershell
 $care = './.artifacts/trio-care'

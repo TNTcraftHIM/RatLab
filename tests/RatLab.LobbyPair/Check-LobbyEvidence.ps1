@@ -795,7 +795,7 @@ foreach ($role in 'host','one') {
         Assert-LobbyView room @('Title=房间与救援','Value=总人数/12','Note=已连入 2 人')
         Assert-LobbyView rules @('FeatureValue=职业对抗/On','FeatureValue=任务异化/On')
         Assert-LobbyView advanced @('Back to 职业与任务','Value=鼠夹与受伤/Off','按当前人数，抽到职业 1 只，普通鼠 0 只。')
-        Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
+        Assert-LobbyView chef @('Title=厨师流派','循声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
     if ($advanced) { $null = Get-LobbyRecord " OK channel ratlab\.advanced\.$([regex]::Escape($PluginVersion))$" }
@@ -1003,7 +1003,7 @@ foreach ($role in 'host','one') {
         if (($jobs -join '|') -cne ($expectedJobs -join '|')) { throw "Expected eleven rat jobs $role-$stage" }
         if (!$rules.Contains($chanceRows['odds-restored'])) { throw "Missing or incorrect draw chances $role-$stage" }
         $styles = @($records -cmatch '^F\tratlab\.advanced/page\.chefs/')
-        $expectedStyles = @("listen\t回声者\t1","scarecrow\t守望者\t1","cloak\t隐行者\t$bit","shepherd\t牧羊人\t1",
+        $expectedStyles = @("listen\t循声者\t1","scarecrow\t守望者\t1","cloak\t隐行者\t$bit","shepherd\t牧羊人\t1",
             "hunter\t追猎者\t1","gunslinger\t枪手\t0","exile\t放逐者\t0","gambler\t赌徒\t$gambler") |
             ForEach-Object { [regex]::Unescape("F\t$chefsPage/style.$_") }
         if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected eight chef styles $role-$stage" }

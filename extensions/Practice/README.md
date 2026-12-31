@@ -8,7 +8,7 @@
 
 **H** 随时打开或收起菜单。打开时会定位到正在玩的项目，有子菜单就直接展开。在子菜单按 **Esc** 回到原来那一行，再按一次回到游戏。**R** 总是重练当前项目，浏览别的分类时，底部「当前练习」的按钮也只对正在玩的项目生效。
 
-本页对应 **v56 开发源码（0.0.56）**，尚未构建，改动仍待实机验证。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
+本页对应 **v57 开发源码（0.0.57）**，尚未构建，改动仍待实机验证。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
 
 **改玩联机时**，新配置默认开启「职业对抗」和「任务异化」，升级保留原预设。只要启用其中一项，开局就会自动核对全员的 API 和 Advanced。未通过时，本局沿用原版角色和任务，只有房主会看到原因。职业、任务异化或地图玩法生效后，想加入须等房主[回到大厅](../../docs/first-night.md#从安装到开局)。
 
@@ -18,7 +18,7 @@
 
 | 分类 | 行数 | 练习数 | 从哪里开始 |
 | --- | ---: | ---: | --- |
-| [厨师技能](#厨师技能) | 7 | 7 | 第一页有枪手单人试射、回声者、守望者、隐行者、牧羊人和追猎者。第二页选[赌徒](#赌徒)练揭碗抓鼠 |
+| [厨师技能](#厨师技能) | 7 | 7 | 第一页有枪手单人试射、循声者、守望者、隐行者、牧羊人和追猎者。第二页选[赌徒](#赌徒)练揭碗抓鼠 |
 | [老鼠职业](#老鼠职业) | 11 | 16 | 每种职业一行。第二页第五行是[塔罗师](#塔罗师)。欺诈师选分身玩法，傀儡师选队友、鼠尸或[物品伪装](#物品伪装)，飞鼠选爬墙或[俯冲拉升](#俯冲拉升) |
 | [抓捕与救援](#抓捕与救援) | 6 | 8 | 抓鼠送笼、押送与挣扎、地面布夹和[笼门装夹](#笼门装夹)、数独越狱、限时救援或关鼠 |
 | [躲避与放逐](#躲避与放逐) | 3 | 5 | 站稳躲监听、看隐行者显形，或在放逐挑战里选随机、跳绳、记单与跟按 |
@@ -47,7 +47,7 @@
 
 | 流派 | 试一次 |
 | --- | --- |
-| 回声者 | 空手按左 Shift 敲锅。预警 0.5 秒后监听 2.5 秒。听见陪练就能空手再敲，提前敲会停止监听。也可按 G 让陪练停步，等监听结束后再敲，限时 6 秒。第二声预警 0.4 秒后定身 1.2 秒 |
+| 循声者 | 空手按左 Shift 敲锅。预警 0.5 秒后监听 2.5 秒。听见陪练就能空手再敲，提前敲会停止监听。也可按 G 让陪练停步，等监听结束后再敲，限时 6 秒。第二声预警 0.4 秒后定身 1.2 秒 |
 | 守望者 | 空手按左 Shift 派机器厨师，每次最多扣住一只鼠。空手再按左 Shift 折返，落地时它仍扣着鼠就自动接手。也可直接走近，对准鼠按 E 接手。按 Y 切到鼠视角练躲避 |
 | 隐行者 | 空手按左 Shift 隐身，再按一次或用 E 显形。隐身和显形各用 1.5 秒。完全显形后有 1 秒短冲，再按 E 抓鼠 |
 | 牧羊人 | 按左 Shift 策反，按 E 松手后才切到内鬼。按 Y 拿奶酪，面向陪练按 F 报点。切回厨师后 3 秒内按左 Shift 传送，可持枪或拿普通物品。按 G 切换视角。厨师空手按 Y 抱起另一只鼠，左 Shift 换内鬼，E 放下。T 重摆目标 |
@@ -60,7 +60,7 @@
 
 **对比追猎效果**　空手按 **G** 在笼内放 1 只鼠，观察脚印保留时间从 4 秒变为 7 秒，循迹加速从 25% 升到 40%。下次发动前放到 2 只，比较冷却。追猎时放到 3 只，看静音提示。练习副本默认静音，需在有声对局里另听脚步和心跳。
 
-**搬空笼**　用回声者、守望者或隐行者练习。空手按 **T** 到关好的空笼前，对准笼门或笼身。看右下角的「搬空笼」，按住提示的使用键 0.8 秒，默认 **E**。准星移开会中断，重新瞄准后要松开再按。左下角会显示腾手、清空笼子或等待冷却的提示。按 **T** 跟到新位置，再瞄准笼子看剩余冷却，默认 60 秒。**G** 只切换陪练跑动。
+**搬空笼**　用循声者、守望者或隐行者练习。空手按 **T** 到关好的空笼前，对准笼门或笼身。看右下角的「搬空笼」，按住提示的使用键 0.8 秒，默认 **E**。准星移开会中断，重新瞄准后要松开再按。左下角会显示腾手、清空笼子或等待冷却的提示。按 **T** 跟到新位置，再瞄准笼子看剩余冷却，默认 60 秒。**G** 只切换陪练跑动。
 
 ### 赌徒
 
@@ -69,7 +69,7 @@
 1. **进厨房。** 厨师空手靠近陪练，点按 **左 Shift** 即可发动，不用蓄力。台面上有三只倒扣的碗，鼠随机藏在一只下面。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
 2. **换边看碗。** 按 **T** 换成鼠。碗下保留第三人称环绕，视野和原版静止鼠的第一人称一样宽。只有鼠能看到藏身提示，按厨师起始方向依次为左侧 1 号、正中 2 号、右侧 3 号。切换时若还按着方向键或推着摇杆，碗会保持不动。先松开，再用 **WASD** 或摇杆推碗。转动视角不会推碗。按 **T** 切回厨师，碗留在挪过的位置，倒计时照走。
 3. **先揭碗，再抓鼠。** 走近一只碗，对准它按 **E**。揭对后厨师会自动放下碗。松开 **E**，对准露出来的鼠，在 **2 秒**内再按一次 **E**。按住不放不会自动抓鼠。
-4. 揭空、来不及揭碗，或揭对却没抓住，鼠都能逃走。抓到就抱着原鼠回场。按 **R** 立即重练，**G** 重摆陪练并保留冷却，手里有东西时先按一次 **G** 放手。**V** 切到回声者。
+4. 揭空、来不及揭碗，或揭对却没抓住，鼠都能逃走。抓到就抱着原鼠回场。按 **R** 立即重练，**G** 重摆陪练并保留冷却，手里有东西时先按一次 **G** 放手。**V** 切到循声者。
 
 [联机时](../../docs/first-night.md#两个人试塔罗师和赌徒)两人各自操作，按 **T** 换边只在单人练习生效。房主可把猜碗时限调到 **2～10 秒**。原版语音设置不变。
 
@@ -163,7 +163,7 @@
 
 **看到「成功脱身，快跑！」就起跑。** 厨师抓走鼠替身、拿走你披的物品，或揭开你藏身的碗时，水平推力提高 **35%**，持续 **2 秒**。主动解除、饱食耗尽、自己被抓、自己出碗、幽灵拿碗或厨师拿空碗都不会触发。
 
-**v56 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
+**v57 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
 
 <details>
 <summary>技能储备和普通滑翔</summary>
@@ -241,13 +241,13 @@
 6. **拆地夹和治疗各判定一次。** 拆地夹、给自己包扎或治疗队友时，出题前最多 **350 毫秒**只有操作者会听到原版感叹号提示音。听到后先别点按，进度到 40% 时继续按住 **E** 或 **Q**，指针进绿区时点按提示键（默认 **C**）。失手让伤鼠痛叫，进度保留。成功不加速。同一处伤的包扎和队友治疗共用一次判定，中断或交接不重抽。叫醒队友和吃东西不用判定。
 7. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
 
-**v56 联机也能挣脱地面鼠夹和接力包扎。** 带伤在笼外走动会痛叫，冲刺多耗 15% 体力，与追猎加耗相加。笼门装夹另有单人专课。
+**v57 联机也能挣脱地面鼠夹和接力包扎。** 带伤在笼外走动会痛叫，冲刺多耗 15% 体力，与追猎加耗相加。笼门装夹另有单人专课。
 
 </details>
 
 ## 躲避与放逐
 
-从鼠的视角选「静步躲开回声者」，在敲锅预警的 0.5 秒内停稳，接下来 2.5 秒别动。按 **R** 再试，这次一直跑，看到「脚步暴露」后再停步。回声者已经能再敲，单靠停步躲不开第二声。选「隐行者观摩」时，按 **G** 让厨师隐身或显形，按 **F** 试侦察。
+从鼠的视角选「静步躲开循声者」，在敲锅预警的 0.5 秒内停稳，接下来 2.5 秒别动。按 **R** 再试，这次一直跑，看到「脚步暴露」后再停步。循声者已经能再敲，单靠停步躲不开第二声。选「隐行者观摩」时，按 **G** 让厨师隐身或显形，按 **F** 试侦察。
 
 打开 **放逐挑战**，可以直接指定练习，也可以随机抽取。
 
@@ -268,7 +268,7 @@
 
 **记单和跟按**都要松开全部移动键或让摇杆回中，随后就能立即输入下一个方向。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
 
-**练习中的扣费时机与联机不同。** v56 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
+**练习中的扣费时机与联机不同。** v57 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
 
 两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**每次失误立即扣 20 个百分点饱食度，累计三次回场。** 练习从 65% 起步，依次降到 45%、25%、5%。过关保留剩余饱食度。饱食度可以降到 0%，归零后沿用原版 30 秒饥饿计时。
 
@@ -465,7 +465,7 @@
 
 ## English quick start
 
-This guide covers the v56 development source (0.0.56). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. The first five shortcuts open [Blood Moon, Giant Feast, Mirror Hall, Flooded Bistro and Closing Time](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
+This guide covers the v57 development source (0.0.57). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. The first five shortcuts open [Blood Moon, Giant Feast, Mirror Hall, Flooded Bistro and Closing Time](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
 
 In multiplayer, new settings enable **Versus roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
 
@@ -614,7 +614,7 @@ Walking won’t heal you. An empty-handed teammate holds **E** for 4 seconds to 
 
 Check the lower right for the bandage key and the lower left for saved progress. Stand still with empty hands and hold **Q** (**Y / △**) for 8 seconds to treat yourself. A teammate can hold **E** to treat you in 4 seconds. Both use the same progress. If you stop halfway, your teammate needs about 2 seconds to finish. In the other direction, you need about 4 seconds.
 
-Releasing a ground trap and treating an injury each get one timing check at 40% progress. Only the player disarming the trap, bandaging themselves or treating a teammate hears the game’s exclamation-mark sound up to 350 ms before the prompt. Keep holding **E** or **Q** and tap the indicated button (default **C**) in the green zone. A miss makes the injured rat squeak without losing progress. A hit gives no speed boost. Self-care and teammate treatment share one check. Eating and waking a teammate require no timing input. Ground traps and treatment work the same way in v56 multiplayer. Sprinting while injured costs an extra 15% on top of Hunt penalties.
+Releasing a ground trap and treating an injury each get one timing check at 40% progress. Only the player disarming the trap, bandaging themselves or treating a teammate hears the game’s exclamation-mark sound up to 350 ms before the prompt. Keep holding **E** or **Q** and tap the indicated button (default **C**) in the green zone. A miss makes the injured rat squeak without losing progress. A hit gives no speed boost. Self-care and teammate treatment share one check. Eating and waking a teammate require no timing input. Ground traps and treatment work the same way in v57 multiplayer. Sprinting while injured costs an extra 15% on top of Hunt penalties.
 
 **Catch & rescue → Traps & rescue → Trap the cage lock** starts you as the chef. Aim at the closed cage door. When the trap preview appears above the lock, right-click to mount the trap. Press **T** to switch to the rescuer and aim at the door.
 
@@ -652,7 +652,7 @@ Press **H → Rat roles → Puppeteer**. Choose **Puppeteer · Ally**, **Puppete
 
 Press **G** to have the chef catch your stand-in, take the item you are wearing or lift your bowl. Press **G** again to have the chef let go. When you see **“You're free. Run!”**, your horizontal thrust increases by **35% for 2 seconds**. Removing a disguise or leaving a bowl yourself gives no boost. A ghost lifting your bowl or a chef picking up an empty bowl gives none either.
 
-In v56 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
+In v57 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
 
 For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and run one check at a time. Add `-ratlab-prop-check` for items, bowls and eating in rat disguise, or `-ratlab-puppet-check` for the full set including both rat stand-ins. The item tests send **F**, **E** and right-click through the game input system and call the **G**, **Y** and **R** actions directly.
 
@@ -664,7 +664,7 @@ For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and 
 
 In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. You still hold the new Mole. Press **E** when prompted to let go. Another free rat must be outside the cage. The current Mole can count. The new Mole inherits the remaining ping cooldown. The former Mole regains their original role and its remaining cooldown. The Mole wins with the chef but can still go hungry, get hurt and be caged. If the Mole dies, the chef gets a notice and the ping cooldown and teleport window both clear. If the Mole revives first, they keep the role.
 
-Solo drills charge Fullness as mistakes happen. In v56 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
+Solo drills charge Fullness as mistakes happen. In v57 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
 
 **Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & Tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 

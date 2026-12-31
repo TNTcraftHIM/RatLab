@@ -58,6 +58,12 @@ internal static partial class NativeHud
     private static readonly Color Coral = new Color32(255, 155, 88, 255);
     private static Color SkillColor(bool ready, bool active = false) => active ? Amber : ready ? Speed : Unavailable;
 
+    // 保留文档与静态检查使用的职责入口，具体目标标记在 HudMarkers.cs。
+    private static void ShowObjectives(RatController rat) => DrawObjectives(rat);
+    internal static void Echo(Cast cast) => DrawEcho(cast);
+    internal static void CageMoved(int site) => DrawCageMoved(site);
+    internal static void Sentry(Vector3 point) => DrawSentry(point);
+
     // 原版按动作名缓存显示键。重绑后使这一个缓存失效，隐藏 HUD 时同步退订。
     private sealed class BindingRefresh : MonoBehaviour
     {

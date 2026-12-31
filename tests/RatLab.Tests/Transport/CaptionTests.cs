@@ -50,7 +50,7 @@ public sealed class CaptionTests : IDisposable
         Assert.Equal("基础冷却", page.Value);
         Assert.Contains("开局鼠数", note.Value);
         Assert.Contains("7、10、13 只的设定值之间均匀过渡", note.Value);
-        Assert.Contains("回声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点", note.Value);
+        Assert.Contains("循声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点", note.Value);
         SokLoc.instance.CurrentLanguage = "English";
         Assert.Equal("Base cooldowns", Caption.Localize(_tables, page.Tag(_settings), page.Value, false));
         var english = Caption.Localize(_tables, note.Tag(_settings), note.Value, true);

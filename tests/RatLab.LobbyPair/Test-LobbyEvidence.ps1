@@ -864,7 +864,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         } else {
             $rows += 'labels language=zh source=fallback readonly=True',
                 'view=room active=[Title=房间与救援 | Value=总人数/12 | Note=已连入 2 人]',
-                "view=chef active=[Button=Back to 职业与任务 | $chefIntro | FeatureValue=回声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On | FeatureValue=枪手/Off | FeatureValue=放逐者/Off | FeatureValue=赌徒/On]",
+                "view=chef active=[Button=Back to 职业与任务 | $chefIntro | FeatureValue=循声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On | FeatureValue=枪手/Off | FeatureValue=放逐者/Off | FeatureValue=赌徒/On]",
                 "view=warden active=[Title=守望者 | Value=机器厨师时长（秒）/13 | $wardenZh]"
         }
         if ($maps) {
@@ -1076,7 +1076,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'P\tratlab.advanced/page.rats\t老鼠职业',
                 $ratRows.Replace('10\t1\t@skill.escape',"$presses\t1\t@skill.escape").Replace('幽影\t0',"幽影\t$wisp").Replace('塔罗师\t1',"塔罗师\t$tarot").Replace('@ODDS@',$chanceBlock),$preview,'E',
                 'P\tratlab.advanced/page.chefs\t厨师流派',"D\t$(Get-LobbyLabel 'chef.draw')",
-                'F\tratlab.advanced/page.chefs/style.listen\t回声者\t1',$echoRows,"D\t$(Get-LobbyLabel 'chef.listen,2.5')",
+                'F\tratlab.advanced/page.chefs/style.listen\t循声者\t1',$echoRows,"D\t$(Get-LobbyLabel 'chef.listen,2.5')",
                 'P\tratlab.advanced/page.chefs/style.listen/page.listen-follow\t再次敲锅',
                 $followRows,"D\t$(Get-LobbyLabel 'chef.listen-follow,6')",'E','E',
                 'F\tratlab.advanced/page.chefs/style.scarecrow\t守望者\t1',"D\t$(Get-LobbyLabel 'chef.scarecrow')",

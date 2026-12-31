@@ -35,7 +35,7 @@ public sealed partial class TrioProbe
     };
     private static readonly (string Key, string Title)[] ChefStyles =
     {
-        ("Listen", "回声者"), ("Scarecrow", "守望者"), ("Cloak", "隐行者"), ("Shepherd", "牧羊人"), ("Hunter", "追猎者"),
+        ("Listen", "循声者"), ("Scarecrow", "守望者"), ("Cloak", "隐行者"), ("Shepherd", "牧羊人"), ("Hunter", "追猎者"),
         ("Gunslinger", "枪手"), ("Exile", "放逐者"), ("Gambler", Gambler)
     };
     private static bool StyleEnabled(string key, bool cloak) => key is not ("Gunslinger" or "Exile") && (key != "Cloak" || cloak);
@@ -745,16 +745,16 @@ public sealed partial class TrioProbe
         Picture("chef");
         bool EchoPage() => SkillSteps(("skill.warning", 5, 10), ("skill.listen-scan", 25, 10), ("skill.echo", 15, 10)) &&
             NoteFromCatalog("chef.listen", 2.5m) && FindRow("Button", "再次敲锅");
-        yield return OpenDetails("回声者", "厨师流派", EchoPage);
+        yield return OpenDetails("循声者", "厨师流派", EchoPage);
         NavigationOnly(true);
         Dump("echo");
-        yield return Open("再次敲锅", () => Page("再次敲锅", "回声者") &&
+        yield return Open("再次敲锅", () => Page("再次敲锅", "循声者") &&
             SkillSteps(("skill.listen-follow", 6, 1), ("skill.listen-cast", 4, 10),
                 ("skill.listen-root", 12, 10), ("skill.listen-extra-cd", 5, 1)) &&
             NoteFromCatalog("chef.listen-follow", 6));
         NavigationOnly(true);
         Dump("second-strike");
-        yield return Back("回声者", () => Page("回声者", "厨师流派") && EchoPage());
+        yield return Back("循声者", () => Page("循声者", "厨师流派") && EchoPage());
         yield return Back("厨师流派", () => Chefs(false));
         yield return OpenDetails("牧羊人", "厨师流派", () =>
             SkillSteps(("skill.mole-swap", 30, 10), ("skill.mole-food", 10, 1), ("skill.mole-boost", 25, 1)) &&

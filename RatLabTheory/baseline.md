@@ -38,7 +38,7 @@
 | 欺诈师联机仅一个镜像，持续 2.2 秒，冲刺加成持续 2 秒，冷却 30 秒 | `FieldEffects.cs` 的 `TryDecoy`、`Rules/MirrorMotion.cs` 的 `Reflect`、`Rules/Cooldowns.cs` 的 `BoostUntil` | v25 镜像换身与六鼠分身仅供练习 |
 | 守望者稻草人持续 10 秒，同一自由鼠在稻草人前方 10 米内连续可见 0.6 秒才报警，每次放置只报一次，空手折返读条 0.8 秒 | `Sentry.cs` 的 `Visible`、`Tick`，`Recall.cs` 的 `Begin`、`Windup` | 拿物或抱鼠会失去假人，报警不保证抓获 |
 | 隐行者渐隐 1.2 秒、渐显 1.8 秒，完全显形才可抓，随后冷却 8 秒 | `Rules/CloakRules.cs` 的 `AtTime`、`Tick`，`CloakGuard.cs` 的 `Allowed` | v24 双端验过铃声事件，听觉辨向待真人验证 |
-| 回声者首声预警 1.8 秒，命中后 6 秒内可追加，发出即加 5 秒冷却，预警 0.4 秒后定身 0.6 秒 | `Rules/Listen.cs` 的 `Audible`、`FollowUntil`，`Listening.cs` 的 `Begin`、`Resolve`、`ChefSkills.cs` 的 `Begin` | 首声只查起手时受预警、结算时仍可探测且水平速度超过 0.5 米/秒的鼠，追加查仍可探测的原目标，定身仍可交互 |
+| 循声者首声预警 1.8 秒，命中后 6 秒内可追加，发出即加 5 秒冷却，预警 0.4 秒后定身 0.6 秒 | `Rules/Listen.cs` 的 `Audible`、`FollowUntil`，`Listening.cs` 的 `Begin`、`Resolve`、`ChefSkills.cs` 的 `Begin` | 首声只查起手时受预警、结算时仍可探测且水平速度超过 0.5 米/秒的鼠，追加查仍可探测的原目标，定身仍可交互 |
 
 ## 怎样使用记录
 

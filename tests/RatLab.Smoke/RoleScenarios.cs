@@ -1259,7 +1259,7 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] &&
             UiProbe.Toggles["赌徒"] &&
-            UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] &&
+            UiProbe.Toggles["循声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
             HostTimer("WatchTenths").Value == 7 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
             "the chef list reset restores eight styles without editing detail values");

@@ -8,7 +8,7 @@
 
 **老鼠** [普通鼠](#none) · [欺诈师](#trickster) · [格斗家](#fighter) · [傀儡师](#puppeteer) · [侦察员](#scout) · [飞鼠](#glider) · [百变鼠](#wildcard) · [幽影](#wisp) · [通灵师](#medium) · [萨满](#shaman) · [魔术师](#magician) · [塔罗师](#tarot)
 
-**厨师** [回声者](#listen) · [守望者](#scarecrow) · [隐行者](#cloak) · [牧羊人](#shepherd) · [内鬼](#mole) · [追猎者](#hunter) · [枪手](#gunslinger) · [放逐者](#exile) · [赌徒](#gambler)
+**厨师** [循声者](#listen) · [守望者](#scarecrow) · [隐行者](#cloak) · [牧羊人](#shepherd) · [内鬼](#mole) · [追猎者](#hunter) · [枪手](#gunslinger) · [放逐者](#exile) · [赌徒](#gambler)
 
 <!-- jump:end -->
 
@@ -135,7 +135,7 @@
 - **屏息** · 空手按 <kbd>C</kbd>（手柄 <kbd>L3</kbd>）趴下，最多 5 秒，靠近老鼠时不响紧张音乐。冷却 20 秒。
 - **厨师可搬空笼** · 空手对准关好的空笼，按住 <kbd>E</kbd>（手柄 <kbd>X / □</kbd>），笼子会随机搬到另一处。冷却 60 秒。
 
-### <a id="listen" href="#listen"><img src="../../guide/roles/style.listen.svg" width="56" height="56" alt="回声者的图标" align="absmiddle"></a>&nbsp;回声者
+### <a id="listen" href="#listen"><img src="../../guide/roles/style.listen.svg" width="56" height="56" alt="循声者的图标" align="absmiddle"></a>&nbsp;循声者
 
 <kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · 敲出第二声，冷却多 5 秒
 

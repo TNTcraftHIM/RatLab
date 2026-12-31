@@ -61,7 +61,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 游侠 | 侦察员 Scout、飞鼠 Glider、百变鼠 Wildcard、幽影 Wisp |
 | 支援 | 萨满 Shaman、通灵师 Medium、魔术师 Magician、塔罗师 Tarot Reader |
 | 策反身份 | 内鬼 Mole |
-| 厨师流派 | 回声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、追猎者 Hunter、枪手 Gunslinger、放逐者 Exiler、赌徒 Gambler |
+| 厨师流派 | 循声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、追猎者 Hunter、枪手 Gunslinger、放逐者 Exiler、赌徒 Gambler |
 
 ## 设置与提示
 

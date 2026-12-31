@@ -1,6 +1,6 @@
 # Rat Lab Core API 扩展手册
 
-**v56 开发接口。** 当前实现以本仓库源码为准，旧版实测范围见[验证记录](verification.md)。
+**v57 开发接口。** 当前实现以本仓库源码为准，旧版实测范围见[验证记录](verification.md)。
 
 大厅翻译的是用途。扩展引用程序集时使用 DLL 文件名，声明 BepInEx 依赖时使用 GUID。第三方插件只需要引用自己调用的接口。
 
@@ -32,7 +32,7 @@ dotnet $check --list-api $apiDll
 
 把两个变量设为待检的实际 DLL 路径。`--list-api` 只列出候选成员。评审确认后再更新清单并重编检查器。不能仅凭签名无变化认定旧插件在新游戏中能运行。
 
-v55 首次公开前调整了四个成员。内测插件需在新版 API 上重新编译。`Present` 改为 `ConnectedClientCount`，指已连接的客户端数。`AllHave` 改为 `AllClientsReportModule`，核对已收到的版本报告。`Register` 和 `Unregister` 明确限定为视图注册与解除。以上改名不改变房规配置键或消息格式。
+v57 首次公开前调整了四个成员。内测插件需在新版 API 上重新编译。`Present` 改为 `ConnectedClientCount`，指已连接的客户端数。`AllHave` 改为 `AllClientsReportModule`，核对已收到的版本报告。`Register` 和 `Unregister` 明确限定为视图注册与解除。以上改名不改变房规配置键或消息格式。
 
 命名约定参考 [BepInEx 插件身份](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html)、[.NET 程序集命名](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/names-of-assemblies-and-dlls)和 [SkyUI 的设置注册](https://github.com/schlangster/skyui/wiki/MCM-Quickstart)。[SKSE](https://skse.silverlock.org/) 与 [F4SE](https://f4se.silverlock.org/) 将工具名称和支持的运行时分别列出。[LethalLib](https://github.com/EvaisaDev/LethalLib) 与 [LethalConfig](https://github.com/AinaVT/LethalConfig) 分开提供模组工具和设置界面。Rat Lab 据此将稳定标识、可读名称和界面职责分开。
 

@@ -807,7 +807,7 @@ internal static partial class Scenarios
                 !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits all nested pages");
             OpenPage("厨师流派");
             Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["赌徒"] && UiProbe.Steps.Count == 0 &&
-                UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
+                UiProbe.Toggles["循声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
                 UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] &&
                 Draw("枪手") && !UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && Draw("放逐者") &&
                 !UiProbe.Toggles["放逐者"] && Draw("赌徒") && !StyleOption(ChefStyle.Gambler).Value &&

@@ -6,7 +6,7 @@
 
 《彩虹六号：围攻》的 Jackal 曾经扫一次就能[连续报出多个位置](https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/1gWxzOpDKUThMgW7usLz4n/y4s23-patch-notes)。[育碧在 Y10S2 的复盘](https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/8dJbwMqIt5Y8lZgwJRjWZ/y10s2-designers-notes)指出，扫到新印后，追兵几乎不用再冒险就能跟近半分钟。该版把每次扫描的 2～5 个点减到 1 个，扫完清掉该人的旧印。餐厅也有「沿路追还是停下查」的选择。先用单点作对照，看看多给一次纠错机会，能否让厨师改走另一扇门。
 
-《黎明杀机》把追踪拆成几种动作。[训犬师](https://deadbydaylight.com/game/characters/the-houndmaster/)沿犬的搜索路线加速。[10.3.0 的喇叭](https://support.deadbydaylight.com/hc/en-us/articles/55705675383956-10-3-0-Patch-Notes)用噪声通知报点，探到多人还有杀手本能。[骑士](https://deadbydaylight.com/game/characters/the-knight/)的守卫开始追击后，被追者仍能靠救下队友脱身。餐厅可以让同伴也有机会打断追击。位置沿用[敲锅的固定标记](../../src/RatLab.Advanced/Listening.cs)，取样后留在原地。回声者能查多只跑动的鼠，追猎者只查选中脚印的主人。
+《黎明杀机》把追踪拆成几种动作。[训犬师](https://deadbydaylight.com/game/characters/the-houndmaster/)沿犬的搜索路线加速。[10.3.0 的喇叭](https://support.deadbydaylight.com/hc/en-us/articles/55705675383956-10-3-0-Patch-Notes)用噪声通知报点，探到多人还有杀手本能。[骑士](https://deadbydaylight.com/game/characters/the-knight/)的守卫开始追击后，被追者仍能靠救下队友脱身。餐厅可以让同伴也有机会打断追击。位置沿用[敲锅的固定标记](../../src/RatLab.Advanced/Listening.cs)，取样后留在原地。循声者能查多只跑动的鼠，追猎者只查选中脚印的主人。
 
 ## 从哪一刻算三秒
 

@@ -61,7 +61,7 @@ While roles, new tasks or map changes are running, nobody can join mid-round. La
 
 ## Versions and limits
 
-**v56** · Windows x64 · Rat Game Build 27255890
+**v57** · Windows x64 · Rat Game Build 27255890
 
 - Rat Lab compares versions when a round starts. If someone is missing the mod or has another version, that round uses the original roles and tasks, and the host sees who it was.
 - Lobbies hold up to 16 players by default, including the chef.

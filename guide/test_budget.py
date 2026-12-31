@@ -254,7 +254,7 @@ class CatalogueTests(unittest.TestCase):
             ("scarecrow", "StandIn", {"Alert"}),
             ("scarecrow", "Patrol", {"Tick"}),
             ("scarecrow", "BreathAudio", {"Distance", "UpdateWarden"}),
-            ("scarecrow", "HudMarkers", {"Sentry"}),
+            ("scarecrow", "NativeHud", {"Sentry"}),
             ("hunter", "LocalView", {"CanInspectTrail"}),
             ("hunter", "Hunt", {"Begin", "Interact", "Draw", "Report", "Count", "Tick", "SpendSprint", "Reset"}),
             ("hunter", "TrailView", {"Sample", "Draw"}),
@@ -418,7 +418,7 @@ class CatalogueTests(unittest.TestCase):
         outcomes = {role["name"]: {group for move in role["moves"] for group in move["groups"]} - budget.ZERO
                     for role in self.roles if role["kind"] == "style"}
         self.assertEqual(outcomes, {
-            "回声者": {"point", "root"}, "守望者": {"decoy", "alarm", "return"},
+            "循声者": {"point", "root"}, "守望者": {"decoy", "alarm", "return"},
             "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "jump"},
             "追猎者": {"trail", "point", "push", "hunger", "fatigue"},
             "枪手": {"drop", "ammo", "retrieve"}, "放逐者": {"banish", "drop", "penalty"},
@@ -812,7 +812,7 @@ class CatalogueTests(unittest.TestCase):
         warning, scan, root, mark = (defaults[k] / 10 for k in (
             "WarningTenths", "ListenScanTenths", "ListenRootTenths", "EchoTenths"))
         self.assertEqual((warning, scan, root, mark), (0.5, 2.5, 1.2, 1.5))
-        echo = next(idea for idea in self.ideas if idea["name"] == "回声者")
+        echo = next(idea for idea in self.ideas if idea["name"] == "循声者")
         move = self.moves["listen.ping"]
         for text in (echo["play"], move["trigger"]):
             self.assertIn(f"预警 {warning:g} 秒，随后监听 {scan:g} 秒", text)

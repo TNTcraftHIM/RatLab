@@ -109,7 +109,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "锁定开始时收到通知", "任务交互行显示剩余时间",
     "飞鼠", "萨满", "食物不会触发鼠夹",
     "靠近可见脚印", "按交互键（默认 E / 手柄 X）", "原版交互优先",
-    "回声者", "敲锅听声", "守望者", "机器厨师巡逻追鼠", "追到身边扣住才报警", "瞄准被扣的鼠按 E 接手", "未报警时才会晃动", "拿物或抱鼠时仍在", "两边都有脚步声和近身音乐", "侦察只认真人",
+    "循声者", "敲锅听声", "守望者", "机器厨师巡逻追鼠", "追到身边扣住才报警", "瞄准被扣的鼠按 E 接手", "未报警时才会晃动", "拿物或抱鼠时仍在", "两边都有脚步声和近身音乐", "侦察只认真人",
     "仅限单人。按 H 选课，R 重练。", "练习首页「新玩法」有 8 项", "塔罗师按 T 选牌", "选「整张餐厅 → 双廊餐厅」，按 V 换角色",
     "长桌居中", "躲避与放逐 → 放逐挑战 → 随机放逐", "按 R 重抽",
     "连续看见同一只自由鼠 0.6 秒", "报警前等待", "读条 0.8 秒",
@@ -206,7 +206,7 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("MoleFood"), /厨师流派 → 牧羊人 → 减 1 秒需饱食度（%）/);
   assert.match(search("MoleSwapTenths"), /厨师流派 → 牧羊人 → 报点后传送时限（秒）/);
   assert.match(search("CloakExitTenths"), /隐行者 → 渐显时长/);
-  assert.match(search("ListenFollow"), /回声者 → 再次敲锅 → 再次敲锅时限/);
+  assert.match(search("ListenFollow"), /循声者 → 再次敲锅 → 再次敲锅时限/);
   assert.match(search("ExileMissCost"), /放逐者 → 每次失误扣饱食度/);
   assert.match(search("DuelShots"), /枪手 → 决斗弹数/);
   assert.equal(search("抽牌概率").split("\n").length, 15);
@@ -338,7 +338,7 @@ test("role and task cards follow the independent switches and keep their stock r
   const practice = ideas.map(card => card.practice).join("\n");
   for (const path of ["老鼠职业 → 萨满", "老鼠职业 → 魔术师", "抓捕与救援 → 魔术师救援",
     "抓捕与救援 → 押送与挣扎 → 被抱挣扎", "抓捕与救援 → 鼠夹与救援 → 布夹与治伤",
-    "厨师技能 → 回声者", "躲避与放逐 → 静步躲开回声者", "房间改造 → 摆柜绕路实验"])
+    "厨师技能 → 循声者", "躲避与放逐 → 静步躲开循声者", "房间改造 → 摆柜绕路实验"])
     assert.ok(practice.includes("「" + path + "」"), path);
   const gunslinger = ideas.find(row => row.name === "枪手");
   assert.equal(classify(gunslinger), "职业对抗");
@@ -497,7 +497,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(!jobs.includes(ally) && !skillPool([wildcard], 2).includes(ally));
   const shepherd = stylePool(3).find(s => s.name === "牧羊人");
   const sentry = stylePool(2).find(s => s.name === "守望者");
-  const listener = stylePool(2).find(s => s.name === "回声者");
+  const listener = stylePool(2).find(s => s.name === "循声者");
   const cloak = stylePool(2).find(s => s.name === "隐行者");
   const hunter = stylePool(1).find(s => s.name === "追猎者");
   const allStyles = ideas.filter(idea => idea.chefStyle);

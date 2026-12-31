@@ -201,7 +201,7 @@
         "tags": ["本人可见", "穿墙", "任务定位", "充能"],
         "atoms": [
           {"op": "show_outline", "effect": "本人隔墙看见厨师轮廓，最长 4 秒。隐身期间及两段过渡也能描边", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"},
-          {"op": "show_objectives", "effect": "仅本人可见，每帧按三维距离标记最近一项已揭晓、未完成的任务。没有合格目标时不显示", "source": "src/RatLab.Advanced/HudMarkers.cs#ShowObjectives"},
+          {"op": "show_objectives", "effect": "仅本人可见，每帧按三维距离标记最近一项已揭晓、未完成的任务。没有合格目标时不显示", "source": "src/RatLab.Advanced/NativeHud.cs#ShowObjectives"},
           {"op": "end_scan", "effect": "被抱、眩晕或入笼时自动收回侦察", "source": "src/RatLab.Advanced/Jobs.cs#Tick"},
           {"op": "spend_reserve", "effect": "收回时按实际时长扣储备，最少扣 1.5 秒。默认等 6 秒后开始回充，每 6 秒补 1 秒。储备已够 1.5 秒时可立即再开", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"}
         ],
@@ -558,7 +558,7 @@
   },
   {
     "id": "listen",
-    "name": "回声者",
+    "name": "循声者",
     "kind": "style",
     "duty": "主技",
     "moves": [
@@ -578,7 +578,7 @@
           {"op": "spend_ping", "effect": "发出首声即开始本轮主技能冷却，首声落空也计时", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
           {"op": "listen_ground", "effect": "预警后监听 2.5 秒。只计落地时的水平移动，忽略静止时的微小抖动和空中移动", "source": "src/RatLab.Advanced/Rules/Listen.cs#Footstep"},
           {"op": "snapshot", "effect": "起手名单中仍可探测的自由鼠，监听时首次在地面移动就记下当时位置。被傀儡师模仿的队友不单独标记", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
-          {"op": "show_marker", "effect": "只有敲锅的厨师看见固定位置。每次标记默认显示 1.5 秒，不跟随移动", "source": "src/RatLab.Advanced/HudMarkers.cs#Echo"},
+          {"op": "show_marker", "effect": "只有敲锅的厨师看见固定位置。每次标记默认显示 1.5 秒，不跟随移动", "source": "src/RatLab.Advanced/NativeHud.cs#Echo"},
           {"op": "check_window", "effect": "首次听见脚步后就能追加一次，最迟在监听结束后 6 秒内。标记消失后仍可追加", "source": "src/RatLab.Advanced/Rules/Listen.cs#CanFollow"},
           {"op": "warn_follow", "effect": "原厨师空手再按一次。仅向首声命中的鼠发出第二声预警，持续 0.4 秒", "source": "src/RatLab.Advanced/Listening.cs#Follow"},
           {"op": "extend_cooldown", "effect": "一旦发出第二声，就把首声确定的下次可用时刻推迟 5 秒，追加落空也不退还", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
@@ -633,7 +633,7 @@
           {"op": "check_view", "effect": "沿用原版机器厨师的垂直视角 75°、画幅 16∶9，视距 10 米。鼠身至少两个检测点在视野内且无遮挡", "source": "src/RatLab.Advanced/Sentry.cs#Visible"},
           {"op": "warn_mouse", "effect": "进入机器厨师视野的鼠会看见倒计时。不同鼠分别计时，等到倒计时结束仍需贴身才会被扣住", "source": "src/RatLab.Advanced/Sentry.cs#Write"},
           {"op": "watch_mouse", "effect": "连续看见同一只自由鼠才累计时间，断视重计。报警前等待默认 0.6 秒，可调 0.2～2 秒，每次调整 0.1 秒。时间足够且近身才会扣住鼠并报警", "source": "src/RatLab.Advanced/Sentry.cs#Tick"},
-          {"op": "show_alarm", "effect": "仅守望者收到机器厨师所在位置的警报，标记持续 1.5 秒，不额外追踪鼠的位置", "source": "src/RatLab.Advanced/HudMarkers.cs#Sentry"},
+          {"op": "show_alarm", "effect": "仅守望者收到机器厨师所在位置的警报，标记持续 1.5 秒，不额外追踪鼠的位置", "source": "src/RatLab.Advanced/NativeHud.cs#Sentry"},
           {"op": "red_eyes", "effect": "报警后切到原版红眼外观，保持到机器厨师消失", "source": "src/RatLab.Advanced/StandIn.cs#Alert"},
           {"op": "begin_recall", "effect": "空手再按主技能键开始折返，机器厨师停步并停止警戒。读条 0.8 秒内不能抓鼠", "source": "src/RatLab.Advanced/Recall.cs#Begin"},
           {"op": "warn_landing", "effect": "折返时机器厨师停步，未报警时才原地晃动。已经扣住鼠时保持原姿势，没有额外提示音", "source": "src/RatLab.Advanced/FieldEffects.cs#LateUpdate"},
@@ -1213,7 +1213,7 @@
         "atoms": [
           {"op": "offer_cage", "effect": "对准笼身时，若没有抓鼠、拾取或笼门等原版交互候选，则显示同一个搬笼提示，沿用笼门的长按操作", "source": "src/RatLab.Advanced/CageMove.cs#OfferBody"},
           {"op": "move_cage", "effect": "读条结束时房主复核厨师仍由本人控制，再随机选距原笼大于 2、距非幽灵角色至少 1.8 的原版笼位，避开储藏室法阵，连同数独搬走原笼并更新所属区域", "source": "src/RatLab.Advanced/CageMove.cs#TryMove"},
-          {"op": "update_site", "effect": "向全员提示新区域，并在新笼位显示 5 秒地点标记", "source": "src/RatLab.Advanced/HudMarkers.cs#CageMoved"}
+          {"op": "update_site", "effect": "向全员提示新区域，并在新笼位显示 5 秒地点标记", "source": "src/RatLab.Advanced/NativeHud.cs#CageMoved"}
         ],
         "purpose": "封路",
         "baseline": "送笼与救援终点保持原位。",

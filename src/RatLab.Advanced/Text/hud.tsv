@@ -129,8 +129,6 @@ hunt.warning	追猎中 · 笼内 {0} 只鼠 · 剩 {1} 秒	Hunt · {0} caged · 
 hunt.warning-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计） · 剩 {1} 秒	Hunt · {0} caged (only 3 count) · {1}s left
 hunt.drain	饱食消耗、冲刺耗体 +{0}%	Hunger and sprint costs +{0}%
 hunt.hunger	饱食消耗 +{0}%	Hunger drain +{0}%
-hunt.notice	厨师追猎！消耗 +{0}%	Hunt! Hunger and sprint +{0}%
-hunt.notice-food	厨师追猎！饥饿 +{0}%	Hunt! Hunger drain +{0}%
 action.stop-scout	结束侦察	Stop scouting
 action.scout	侦察	Scout
 action.project	离体	Leave body
