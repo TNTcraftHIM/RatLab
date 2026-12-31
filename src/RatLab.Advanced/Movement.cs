@@ -89,6 +89,7 @@ internal static class Movement
         var rat = __instance;
         if (!rat.IsSpawned || !rat.IsOwner)
             return true;
+        GlideCamera.Level();
         // 判定跟随身体，切换练习视角后仍然有效。夹住的鼠继续受重力和地面碰撞约束。
         if (CaughtTrap.Held(rat))
         {

@@ -388,6 +388,8 @@ internal static partial class Scenarios
         input.Move = new Vector3(1);
         Frames(5);
         float right = Roll();
+        Runner.PhysicsTick();
+        Require(Roll() == 0f, "strafing is measured from an upright camera at every physics step");
         input.Move = default;
         Fly(first: false, LevelView, 400);
         input.Move = new Vector3(-1);

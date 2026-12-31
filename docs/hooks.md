@@ -146,7 +146,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | `PropInteraction` 在披物或穿脱当帧阻止表情轮盘打开 |
 | Advanced | HatHolder.SetIndex | 前 | 只将傀儡师本次戴帽的编号换成外层鼠的编号，两人的帽子网络变量保持原值 |
 | Advanced | RatController.InFirstPerson | 后 | 临时观战时两只鼠都按傀儡师的第一人称开关处理显隐。自由镜头、结算和装扮界面沿用原版 |
-| Advanced | GameCamera.LateUpdate | 前、后 | [GlideCamera](../src/RatLab.Advanced/GlideCamera.cs) 只在本机滑翔时放宽 `Cam.fieldOfView`，并绕视线侧倾。原版第一人称从上一帧的视野角接着插值，前缀先换回没加过的值，免得逐帧叠大。不写 `RatFov` 等原版字段 |
+| Advanced | GameCamera.LateUpdate | 前、后 | [GlideCamera](../src/RatLab.Advanced/GlideCamera.cs) 只在本机滑翔时放宽 `Cam.fieldOfView`，并绕视线侧倾。原版第一人称从上一帧的视野角接着插值，前缀先换回没加过的值，免得逐帧叠大。原版按相机右方向算横移，所以 [Movement.Before](../src/RatLab.Advanced/Movement.cs) 在每个物理步前先摆正侧倾。不写 `RatFov` 等原版字段 |
 | Advanced | GameCamera.LateUpdate | 指令替换 | 套身时改换跟随对象。屏蔽被套者与猜碗准备阶段双方的转向输入，保留本人的语音和菜单 |
 | Advanced | GameCamera.LateUpdate | 后 | 观战、披物及交还镜头时，检查身体到最终镜位的障碍。遇阻时收回镜头并清零 `camVelo` |
 | Advanced | GameManager.CheckWinConditions | 前、后 | 前缀标记结算中并按需记下餐厅星数，后缀撤下标记并比较原版结算结果。同一批完成两项只起一次锁，星数归零时不再上锁 |

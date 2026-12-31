@@ -9,6 +9,8 @@ internal static class GlideCamera
 {
     private static GlideLens _lens;
     private static float _stock, _shown;
+    private static Quaternion _level, _leaned;
+    private static bool _leaning;
 
     // 原版第一人称从上一帧的视野角接着插值。先换回没加过的那个数，不然会一帧帧叠大。
     // 别处在这之间改过视野角时，以它为准。
@@ -18,6 +20,18 @@ internal static class GlideCamera
         if (_shown > 0f && Mathf.Abs(__instance.Cam.fieldOfView - _shown) < .01f)
             __instance.Cam.fieldOfView = _stock;
         _shown = 0f;
+    }
+
+    // 侧倾只给画面看。原版按相机的右方向算 A、D 往哪走，低头又侧倾时会偏几度，所以每个物理步前先摆正。
+    // 传送等在这之间重设过朝向时不动它。原版下一帧会重新摆镜头。
+    internal static void Level()
+    {
+        if (!_leaning)
+            return;
+        _leaning = false;
+        var view = GameCamera.instance.Cam.transform;
+        if (view.rotation == _leaned)
+            view.rotation = _level;
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(GameCamera), "LateUpdate")]
@@ -38,6 +52,8 @@ internal static class GlideCamera
         var camera = __instance.Cam;
         _stock = camera.fieldOfView;
         _shown = camera.fieldOfView = _stock + _lens.Fov(rat.InFirstPersonVar.Value);
-        camera.transform.rotation *= Quaternion.Euler(0f, 0f, _lens.Roll);
+        _level = camera.transform.rotation;
+        _leaned = camera.transform.rotation = _level * Quaternion.Euler(0f, 0f, _lens.Roll);
+        _leaning = true;
     }
 }
