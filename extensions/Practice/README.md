@@ -8,7 +8,7 @@
 
 **H** 随时打开或收起菜单。打开时会定位到正在玩的项目，有子菜单就直接展开。在子菜单按 **Esc** 回到原来那一行，再按一次回到游戏。**R** 总是重练当前项目，浏览别的分类时，底部「当前练习」的按钮也只对正在玩的项目生效。
 
-本页对应 **v1.0.0 练习插件**，已完成隔离练习回归。它不随联机整包分发。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
+本页对应 **v57 练习插件（0.0.57）**，已完成隔离练习回归。它不随联机整包分发。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
 
 **改玩联机时**，新配置默认开启「职业对抗」和「任务异化」，升级保留原预设。只要启用其中一项，开局就会自动核对全员的 API 和 Advanced。未通过时，本局沿用原版角色和任务，只有房主会看到原因。职业、任务异化或地图玩法生效后，想加入须等房主[回到大厅](../../docs/first-night.md#从安装到开局)。
 
@@ -163,7 +163,7 @@
 
 **看到「成功脱身，快跑！」就起跑。** 厨师抓走鼠替身、拿走你披的物品，或揭开你藏身的碗时，水平推力提高 **35%**，持续 **2 秒**。主动解除、饱食耗尽、自己被抓、自己出碗、幽灵拿碗或厨师拿空碗都不会触发。
 
-**v1.0.0 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
+**v57 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
 
 <details>
 <summary>技能储备和普通滑翔</summary>
@@ -240,7 +240,7 @@
 7. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
 8. **药夹。** 按 **R** 重练，厨师先右键布夹。对准旁边的药瓶按 **E** 捡起，再对准鼠夹按住**鼠标左键 3 秒**，夹子变成粉色。按 **G** 让陪练踩夹。按 **T** 接手中毒的鼠，左下角有倒计时，这时不能自己包扎。再按 **T** 切到队友，先拆夹，再按住 **E** 解毒并治伤。放着不治，45 秒后这只鼠死亡。规则见[药夹](../../docs/design.md#药夹)。
 
-**v1.0.0 联机也能挣脱地面鼠夹和接力包扎。** 带伤在笼外走动会痛叫，冲刺多耗 15% 体力，与追猎加耗相加。笼门装夹另有单人专课。
+**v57 联机也能挣脱地面鼠夹和接力包扎。** 带伤在笼外走动会痛叫，冲刺多耗 15% 体力，与追猎加耗相加。笼门装夹另有单人专课。
 
 </details>
 
@@ -267,7 +267,7 @@
 
 **记单和跟按**都要松开全部移动键或让摇杆回中，随后就能立即输入下一个方向。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
 
-**练习中的扣费时机与联机不同。** v1.0.0 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
+**练习中的扣费时机与联机不同。** v57 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
 
 两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**每次失误立即扣 20 个百分点饱食度，累计三次回场。** 练习从 65% 起步，依次降到 45%、25%、5%。过关保留剩余饱食度。饱食度可以降到 0%，归零后沿用原版 30 秒饥饿计时。
 
@@ -463,7 +463,7 @@
 
 ## English quick start
 
-This guide covers the v1.0.0 development source. The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. The first five shortcuts open [Blood Moon, Mirror Hall, Flooded Bistro and Closing Time](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
+This guide covers the v57 development source (0.0.57). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. The first five shortcuts open [Blood Moon, Mirror Hall, Flooded Bistro and Closing Time](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
 
 In multiplayer, new settings enable **Versus roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
 
@@ -611,7 +611,7 @@ Walking won’t heal you. An empty-handed teammate holds **E** for 4 seconds to 
 
 Check the lower right for the bandage key and the lower left for saved progress. Stand still with empty hands and hold **Q** (**Y / △**) for 8 seconds to treat yourself. A teammate can hold **E** to treat you in 4 seconds. Both use the same progress. If you stop halfway, your teammate needs about 2 seconds to finish. In the other direction, you need about 4 seconds.
 
-Releasing a ground trap and treating an injury each get one timing check at 40% progress. Only the player disarming the trap, bandaging themselves or treating a teammate hears the game’s exclamation-mark sound up to 350 ms before the prompt. Keep holding **E** or **Q** and tap the indicated button (default **C**) in the green zone. A miss makes the injured rat squeak without losing progress. A hit gives no speed boost. Self-care and teammate treatment share one check. Eating and waking a teammate require no timing input. Ground traps and treatment work the same way in v1.0.0 multiplayer. Sprinting while injured costs an extra 15% on top of Hunt penalties.
+Releasing a ground trap and treating an injury each get one timing check at 40% progress. Only the player disarming the trap, bandaging themselves or treating a teammate hears the game’s exclamation-mark sound up to 350 ms before the prompt. Keep holding **E** or **Q** and tap the indicated button (default **C**) in the green zone. A miss makes the injured rat squeak without losing progress. A hit gives no speed boost. Self-care and teammate treatment share one check. Eating and waking a teammate require no timing input. Ground traps and treatment work the same way in v57 multiplayer. Sprinting while injured costs an extra 15% on top of Hunt penalties.
 
 **Catch & rescue → Traps & rescue → Trap the cage lock** starts you as the chef. Aim at the closed cage door. When the trap preview appears above the lock, right-click to mount the trap. Press **T** to switch to the rescuer and aim at the door.
 
@@ -649,7 +649,7 @@ Press **H → Rat roles → Puppeteer**. Choose **Puppeteer · Ally**, **Puppete
 
 Press **G** to have the chef catch your stand-in, take the item you are wearing or lift your bowl. Press **G** again to have the chef let go. When you see **“You're free. Run!”**, your horizontal thrust increases by **35% for 2 seconds**. Removing a disguise or leaving a bowl yourself gives no boost. A ghost lifting your bowl or a chef picking up an empty bowl gives none either.
 
-In v1.0.0 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
+In v57 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
 
 For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and run one check at a time. Add `-ratlab-prop-check` for items, bowls and eating in rat disguise, or `-ratlab-puppet-check` for the full set including both rat stand-ins. The item tests send **F**, **E** and right-click through the game input system and call the **G**, **Y** and **R** actions directly.
 
@@ -661,7 +661,7 @@ For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and 
 
 In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. You still hold the new Mole. Press **E** when prompted to let go. Another free rat must be outside the cage. The current Mole can count. The new Mole inherits the remaining ping cooldown. The former Mole regains their original role and its remaining cooldown. The Mole wins with the chef but can still go hungry, get hurt and be caged. If the Mole dies, the chef gets a notice and the ping cooldown and teleport window both clear. If the Mole revives first, they keep the role.
 
-Solo drills charge Fullness as mistakes happen. In v1.0.0 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
+Solo drills charge Fullness as mistakes happen. In v57 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
 
 **Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & Tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 

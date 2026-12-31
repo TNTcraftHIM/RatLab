@@ -7,7 +7,7 @@ Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、�
 - **现在能做的。** 写一个插件，在开局、嘲讽、结束时做点事，加一页房规（或挂在别的模组页签下）；注册新的老鼠职业和厨师流派；画一张给 2～4 人玩的小地图，不用写代码。
 - **现在还不能做的。** 整张餐厅布局、改职业抽签算法、添加新任务。原因和替代办法在[第 6 节](#6-现在还做不到的)。
 
-本页按 1.0.0 的源码写。六个示例插件（TeaBreak、CellarSplit、PepperRat、BellChef、VehicleBase、CheeseCart）都对着真实的 Rat Lab、BepInEx 和游戏文件在仓库外编译过。页面里的短代码只做过类型检查。两台电脑联机试玩还没做过。
+本页按 0.0.57 的源码写。六个示例插件（TeaBreak、CellarSplit、PepperRat、BellChef、VehicleBase、CheeseCart）都对着真实的 Rat Lab、BepInEx 和游戏文件在仓库外编译过。页面里的短代码只做过类型检查。两台电脑联机试玩还没做过。
 
 ## 1. 搭好环境
 
@@ -263,18 +263,18 @@ bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath, out v
 
 **起一个自己的 GUID。** 用 `作者名.模组名`，只用英文字母、数字、点、连字符和下划线，最长 64 个字符。发布后别再改，配置文件名和别人的依赖都跟着它。不要用 `ratlab.` 开头，那是 Rat Lab 自己的模块，会被自动写进大厅清单。仓库里的 `eng/new-module.ps1` 生成的就是这种名字，只给本仓库用。
 
-**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v1.0.0 or newer)`。从首次公开发布起，`RatLab.API` 和 `RatLab.MapLoader` 的公开成员只加不改，按旧公开版编译的插件能直接在新版 Rat Lab 上运行；不过首发前的开发版仍可能改动，且**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件**。
+**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v0.0.57 or newer)`。从首次公开发布起，`RatLab.API` 和 `RatLab.MapLoader` 的公开成员只加不改，按旧公开版编译的插件能直接在新版 Rat Lab 上运行；不过首发前的开发版仍可能改动，且**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件**。
 
 Thunderstore 的 `manifest.json` 里这样写依赖。**Rat Lab 的团队名还没定，`TEAM_NOT_DECIDED` 是占位**，上架后换成包页面上显示的依赖字符串。
 
 ~~~json
-"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-1.0.0"]
+"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-0.0.57"]
 ~~~
 
 其他字段和图标要求见 [Thunderstore 的打包说明](https://wiki.thunderstore.io/mods/creating-a-package)。你的 DLL 放进 ZIP 的 `plugins/`，不要把 Rat Lab、BepInEx 或游戏的 DLL 打进去。说明里写清要不要全员安装，以及试过的 Rat Lab 版本。
 
 **哪些能用，哪些别碰**
 
-- 可以用 `RatLab.API.dll` 里 `RatLab.API` 命名空间的公开类型，`RatLab.MapLoader.dll` 里的公开类型，以及地图文件格式 `RatLab.Rooms/1`。从 1.0.0 起，这三部分只增不改（确需移除时先标 `[Obsolete]` 至少保留一个公开版本），规则见[兼容规则](compatibility.md)。
+- 可以用 `RatLab.API.dll` 里 `RatLab.API` 命名空间的公开类型，`RatLab.MapLoader.dll` 里的公开类型，以及地图文件格式 `RatLab.Rooms/1`。首次公开发布前的开发版仍可能调整签名；从首次公开发布起，这三部分只增不改（确需移除时先标 `[Obsolete]` 至少保留一个公开版本），规则见[兼容规则](compatibility.md)。
 - 别依赖任何 `internal` 的东西，用反射去拿也一样。别引用 Config、QoL、Advanced、Rooms 四个 DLL 里的类，别收发名字以 `ratlab.` 开头的网络频道，别读写 `ratlab.*.cfg`。
 - 样例和本仓库一样用 [MIT 许可](../LICENSE)，可以拿去改，记得保留许可声明。

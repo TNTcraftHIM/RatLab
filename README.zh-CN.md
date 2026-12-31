@@ -47,7 +47,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 所有人都要装，而且要装同一个版本。
 
-1. 从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v1.0.0-WithMaps.zip`。
+1. 从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v57-WithMaps.zip`。
 2. 退出游戏，把压缩包解压到 `Rat Game.exe` 旁边，选「全部替换」。加载器已经在里面。
 3. 一个人开 **Versus** 餐厅房，选一位真人当厨师，等大家到齐。
 4. 职业和新任务都开着，可以直接开局。想改规则，房主在大厅按 **F8**。
@@ -57,7 +57,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ## 版本和限制
 
-**v1.0.0** · Windows x64 · Rat Game Build 27255890
+**v57** · Windows x64 · Rat Game Build 27255890
 
 - 开局时模组会自动核对版本。有人没装或版本不同，这一局就按原版的职业和任务玩，房主会看到是谁。
 - 大厅默认最多 16 人，含厨师。

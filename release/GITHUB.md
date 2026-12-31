@@ -1,4 +1,4 @@
-**v1.0.0** · Plugins 1.0.0 · Windows x64 · Rat Game Build 27255890
+**v57** · Plugins 0.0.57 · Windows x64 · Rat Game Build 27255890
 
 中文说明在后半部分。
 
@@ -10,7 +10,7 @@
 
 ### Install
 
-Everyone in the lobby needs the mod, and everyone needs the same version. Download `RatLab-v1.0.0-WithMaps.zip` below, then follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins.
+Everyone in the lobby needs the mod, and everyone needs the same version. Download `RatLab-v57-WithMaps.zip` below, then follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins.
 
 ### What it adds
 
@@ -43,7 +43,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 
 | File | What it is |
 | --- | --- |
-| `RatLab-v1.0.0-WithMaps.zip` | The mod. Six plugins and the mod loader |
+| `RatLab-v57-WithMaps.zip` | The mod. Six plugins and the mod loader |
 | `room-editor.html` | Map editor. Download it and open it in a browser |
 | `ScreenedHatch.room`, `SplitDining.room` | Two sample maps. The [map guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md#draw-your-own) says how to play them |
 | `SHA256SUMS.txt` | SHA-256 of the four files above |
@@ -52,7 +52,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 
 Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues). Include the version, the map, the number of players, whether you hosted and how to reproduce it. Remove names, account IDs, lobby IDs and local paths from any log you paste.
 
-Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). `RatLab-v1.0.0-WithMaps.zip` also bundles **BepInEx 5.4.23.5 (MIT)** and **UnityDoorstop 4.5.0 (LGPL 2.1)** under their own licenses, with full third-party notices and the Doorstop source archive in `RatLab-Docs/`. This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with the code, writing, translations and art.
+Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). `RatLab-v57-WithMaps.zip` also bundles **BepInEx 5.4.23.5 (MIT)** and **UnityDoorstop 4.5.0 (LGPL 2.1)** under their own licenses, with full third-party notices and the Doorstop source archive in `RatLab-Docs/`. This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with the code, writing, translations and art.
 
 ## 中文
 
@@ -60,7 +60,7 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 ### 怎么装
 
-房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v1.0.0-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。
+房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v57-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。
 
 ### 有什么
 
@@ -93,7 +93,7 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 | 文件 | 是什么 |
 | --- | --- |
-| `RatLab-v1.0.0-WithMaps.zip` | 模组本体，六个插件和加载器 |
+| `RatLab-v57-WithMaps.zip` | 模组本体，六个插件和加载器 |
 | `room-editor.html` | 地图编辑器，下载后用浏览器打开 |
 | `ScreenedHatch.room`、`SplitDining.room` | 两张示例地图，玩法见[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md#画一张自己的图) |
 | `SHA256SUMS.txt` | 上面四个文件的 SHA-256 |
@@ -102,4 +102,4 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 遇到问题到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈。写明版本、地图、人数、你是不是房主，还有怎么重现。贴日志前先去掉昵称、账号、房间号和本机路径。
 
-作者 **TNTcraft (@TNTcraftHIM)**。Rat Lab 自己的插件和文档采用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。`RatLab-v1.0.0-WithMaps.zip` 还随包附带按各自许可分发的 **BepInEx 5.4.23.5（MIT）** 和 **UnityDoorstop 4.5.0（LGPL 2.1）**，完整的第三方声明与 Doorstop 源码归档放在 `RatLab-Docs/` 中。这是玩家自己做的模组，和 Sokpop Collective、Valve 都没有关系。代码、文案、翻译和美术都有生成式 AI 参与。
+作者 **TNTcraft (@TNTcraftHIM)**。Rat Lab 自己的插件和文档采用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。`RatLab-v57-WithMaps.zip` 还随包附带按各自许可分发的 **BepInEx 5.4.23.5（MIT）** 和 **UnityDoorstop 4.5.0（LGPL 2.1）**，完整的第三方声明与 Doorstop 源码归档放在 `RatLab-Docs/` 中。这是玩家自己做的模组，和 Sokpop Collective、Valve 都没有关系。代码、文案、翻译和美术都有生成式 AI 参与。

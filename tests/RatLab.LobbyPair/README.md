@@ -53,7 +53,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 - Both 和 Maps 的说明均应省略正文。英文客机在「本局」「老鼠」「厨师」「任务」「地图」页签看到对应英文标题与参数说明。房间上限显示房主的 12 人，机器厨师时长显示 13 秒（客机本地分别预设 9 人和 6 秒）。在守望者、赌徒、塔罗概率、任务和厨师通用视图把客机语言切到简体中文再切回英文，数值与说明都按房主数值实时刷新，快照、客机配置和持久化语言设置不得变化。
 - Missing 客机缺少 QoL 和 Advanced，两模块的说明行均须保留正文。相关标题、说明及参数名称须保留房主中文原文，数值仍取自房主。导航、页签、开关值和只读标记继续使用本机英文。
 
-装有 Advanced 的一端核对 v1.0.0 默认值：`[Match] Traps`、`PoisonTraps`、`PoisonAlarm`、`FastPoison`、`RandomPhone`、`CageCheck`、`MoveEmptyCage`、`CageHunger`、`ExpandedGoals`、`GoalOvens`、`GoalToilets`、`GoalHeist` 默认开启，`PoisonSeconds` 默认 45 秒（20～90 秒，步长 5），`GoalPriority` 和 `GoalRelight` 默认关闭；守望者 `[scarecrow] duration` 默认 15 秒；幽影 `[wisp] Enabled` 默认开启（职业编号 13，职责游侠）。房主预设保留 13 处改动：总人数 12、鼠夹与受伤关、毒饵警报关、快速下药关、格斗家挣脱 10 次、幽影关、魔术师关、机器厨师时长 13 秒、隐行者关、枪手关、枪手落败眩晕 3.0 秒、放逐者关、回头点灯开。客机本地预设与房主相反。
+装有 Advanced 的一端核对 v57 默认值：`[Match] Traps`、`PoisonTraps`、`PoisonAlarm`、`FastPoison`、`RandomPhone`、`CageCheck`、`MoveEmptyCage`、`CageHunger`、`ExpandedGoals`、`GoalOvens`、`GoalToilets`、`GoalHeist` 默认开启，`PoisonSeconds` 默认 45 秒（20～90 秒，步长 5），`GoalPriority` 和 `GoalRelight` 默认关闭；守望者 `[scarecrow] duration` 默认 15 秒；幽影 `[wisp] Enabled` 默认开启（职业编号 13，职责游侠）。房主预设保留 13 处改动：总人数 12、鼠夹与受伤关、毒饵警报关、快速下药关、格斗家挣脱 10 次、幽影关、魔术师关、机器厨师时长 13 秒、隐行者关、枪手关、枪手落败眩晕 3.0 秒、放逐者关、回头点灯开。客机本地预设与房主相反。
 
 主客机的旧预设写入 `GoalDoors`、`GoalCandles`、`GoalPour`、`GoalSinks`、`Puzzles`、`ShuffleCables`、`BottleWeight`、`SafeSum` 和 `ScaleRitualUses` 等已退役键。检查这些键均未绑定，保存后原值仍保留。
 
@@ -89,7 +89,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 1. `balance-guess`：在赌徒页把猜碗冷却调到 31 秒、时限调到 7 秒，仅时限和冷却显示行级恢复默认按钮。
 2. `balance-row-reset`：点按猜碗时限的行级恢复按钮（`默认 6`），只把时限改回 6 秒，冷却保持 31 秒。
 3. `balance-entry-reset`：点按赌徒详情页右上角「恢复默认」，把冷却恢复到 30 秒，页内所有项归位。
-4. `balance-warden-default`：在守望者页点按「恢复默认」，机器厨师时长由 13 秒恢复为 v1.0.0 默认值 15 秒。
+4. `balance-warden-default`：在守望者页点按「恢复默认」，机器厨师时长由 13 秒恢复为 v57 默认值 15 秒。
 5. `balance-fighter-default`：在格斗家页点按挣脱按键的行级恢复按钮（`默认 8`），由 10 次恢复为 8 次，其他参数不变。
 6. `balance-gunslinger-default`：在关闭中的枪手页点按落败眩晕的行级恢复按钮（`默认 1.5`），由 3.0 秒恢复为 1.5 秒且不启用枪手。
 7. `balance-restored`：逐步把机器厨师时长调回 13 秒、挣脱次数调回 10 次、落败眩晕调回 3.0 秒，最终快照与 `before` 逐字节一致。

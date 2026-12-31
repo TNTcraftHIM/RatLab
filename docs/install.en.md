@@ -1,6 +1,6 @@
-# Rat Lab v1.0.0 · Installation and first game
+# Rat Lab v57 · Installation and first game
 
-Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 1.0.0
+Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.57
 
 **Everyone in the lobby needs all six Rat Lab plugins from the same build.** Press **F8 → Players** and select a name to check that player’s versions.
 
@@ -12,7 +12,7 @@ Close the game. In Steam, browse the local files for Rat Game and find `Rat Game
 
 | Package | Manual installation |
 | --- | --- |
-| Full package (`RatLab-v1.0.0-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
+| Full package (`RatLab-v57-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
 | Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
 | Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
 
@@ -86,7 +86,7 @@ In every case the team shares three revive circle uses. **Shuffle revive circle*
 
 Role and task settings are stored in `BepInEx/config/ratlab.advanced.cfg`. The two switches are saved independently. The host can turn either one off under **F8 → Match**.
 
-Roles and tasks use the network channel `ratlab.advanced.1.0.0`. Everyone needs the same build. Check **F8 → Players** for the plugin version, **1.0.0**.
+Roles and tasks use the network channel `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **F8 → Players** for the plugin version, **0.0.57**.
 
 **There are three ways to reset.** **Reset** beside a role restores that role only. **Reset this tab** at the bottom restores every switch and number on the tab. **Reset everything**, under **Changes** on the **Match** tab, covers all tabs. The last two ask you to press again. You can still edit settings while their main switch is off.
 
@@ -139,7 +139,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps · Six plugins
 
-In the lobby, the host opens **F8 → Maps**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.1.0.0`.
+In the lobby, the host opens **F8 → Maps**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.57`.
 
 ### Original restaurant
 
@@ -462,7 +462,7 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 1.0.0 of each required plugin. If only some files were updated, the plugins that don't match stay off, and `Player.log` or `LogOutput.log` names the older one. Replace all six DLLs with the same version. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.57 of each required plugin. If only some files were updated, the plugins that don't match stay off, and `Player.log` or `LogOutput.log` names the older one. Replace all six DLLs with the same version. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Report the problem on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues), or leave a comment on the page where you downloaded Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
 - **Guides.** The [role guide](guide/roles.md) covers every rat role and chef style. The [map guide](guide/maps.md) covers every map and how to draw your own.
