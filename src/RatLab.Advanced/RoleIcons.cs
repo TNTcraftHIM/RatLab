@@ -27,25 +27,31 @@ internal static class RoleIcons
         return image;
     }
 
-    internal static void Set(RawImage image, string key)
+    /// <summary>房规板按名单项的键来取图。不是职业的键、图集没读到，都返回 null。</summary>
+    internal static RatLab.API.Icon? Find(string key)
     {
         int i = Array.IndexOf(Keys, key);
         if (i >= 0 && !_loaded)
             Load();
         if (i < 0 || !_atlas)
+            return null;
+        // PNG 从左上排起，UI 纹理坐标从左下起。每格四周留两个透明像素。
+        return new RatLab.API.Icon(_atlas, new Rect((i % Columns) / (float)Columns,
+            (Rows - 1 - i / Columns) / (float)Rows, 1f / Columns, 1f / Rows));
+    }
+
+    internal static void Set(RawImage image, string key)
+    {
+        if (Find(key) is not { } icon)
         {
             if (image.enabled)
                 image.enabled = false;
             return;
         }
-
-        // PNG 从左上排起，UI 纹理坐标从左下起。每格四周留两个透明像素。
-        var uv = new Rect((i % Columns) / (float)Columns, (Rows - 1 - i / Columns) / (float)Rows,
-            1f / Columns, 1f / Rows);
-        if (image.enabled && image.texture == _atlas && image.uvRect == uv)
+        if (image.enabled && image.texture == icon.Texture && image.uvRect == icon.Area)
             return;
-        image.texture = _atlas;
-        image.uvRect = uv;
+        image.texture = icon.Texture;
+        image.uvRect = icon.Area;
         image.enabled = true;
     }
 

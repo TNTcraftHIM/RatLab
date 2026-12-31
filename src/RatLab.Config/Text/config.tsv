@@ -1,9 +1,13 @@
 key	Chinese (Simplified)	English
 rules.show	RAT LAB · 房间规则 +	RAT LAB · Room rules +
-rules.hide	RAT LAB · 收起规则 −	RAT LAB · Hide rules −
+board.title	RAT LAB · 房间规则	RAT LAB · Room rules
 guest.show	房主设置 · 只读 +	Host rules (read-only) +
-guest.hide	房主设置 · 只读 −	Host rules (read-only) −
+board.guest	房主设置 · 只读	Host rules · read-only
 toggle.on	开启	On
 toggle.off	关闭	Off
 note.title	模组设置	Mod settings
 note.open	[ {0} ] 打开 · 或按 F8	[ {0} ] Open · or press F8
+board.in-play	上场 {0}/{1}	{0}/{1} in play
+board.default	默认 {0}	Default {0}
+board.all-on	全开	All on
+board.all-off	全关	All off

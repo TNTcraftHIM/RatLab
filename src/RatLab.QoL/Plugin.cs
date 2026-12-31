@@ -52,18 +52,21 @@ internal sealed class Plugin : BaseUnityPlugin
         _roundSudoku = _sudoku.Value;
     }
 
-    private void Draw(Panel panel)
+    private void Draw(Panel panel) => panel.Tab(Panel.TabMatch, Match);
+
+    private void Match(Panel panel)
     {
-        RoomSize.Draw(panel);
+        panel.Card("room", RoomSize.Draw);
         if (!panel.Versus)
             return;
-        bool rescue = panel.Toggle(Copy.Label("rescue.title"), _rescue.Value);
-        panel.Note(Copy.Label("rescue.note"));
-        bool sudoku = panel.Toggle(Copy.Label("sudoku.title"), _sudoku.Value);
-        panel.Note(Copy.Label("sudoku.note"));
-        if (rescue != _rescue.Value)
-            _rescue.Value = rescue;
-        if (sudoku != _sudoku.Value)
-            _sudoku.Value = sudoku;
+        panel.Group("cage", cage =>
+        {
+            bool rescue = cage.Toggle(Copy.Label("rescue.title"), _rescue.Value, false);
+            bool sudoku = cage.Toggle(Copy.Label("sudoku.title"), _sudoku.Value, false);
+            if (rescue != _rescue.Value)
+                _rescue.Value = rescue;
+            if (sudoku != _sudoku.Value)
+                _sudoku.Value = sudoku;
+        });
     }
 }
