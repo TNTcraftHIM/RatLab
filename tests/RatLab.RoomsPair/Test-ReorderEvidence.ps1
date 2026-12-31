@@ -194,7 +194,7 @@ function New-ReorderLog([string]$role) {
                 $roomClue,$pieces,$tabVerts,$detail = switch ($room) {
                     18 { '-',62,12,'blood moon floating candles and lights' }
                     20 { '-',36,256,'mirrored ceiling has no solid copies' }
-                    21 { '-',6,284,'four water panels and six usable decks' }
+                    21 { '-',2,360,'two water sheets over one hidden rat deck' }
                     22 { '南巷',3,396,'closing time uses the open kitchen and three solid furniture groups' }
                 }
                 $manualIndex = 10 + [array]::IndexOf(@(18,20,21,22), $room)
@@ -438,6 +438,14 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
                 Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
             }
+            if ($mode -ceq 'reorder-21') {
+                # Alternate shoreline/fill vertex count must also pass on Sinking Bistro.
+                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('tab=360','tab=120')
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('tab=360','tab=120')
+                & $checker -Destination $dir -Token $token -PluginVersion $version
+                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
+            }
             if ($mode -ceq 'reorder-22') {
                 # English South Alley room clue and filled-block vertex counts (168v) must both pass on Closing Time.
                 Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('room=南巷','room=South_Alley').Replace('tab=396','tab=168')
@@ -449,7 +457,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             $first = $matrix[0]
             $firstCode = $first + 9
             $firstLayout = @{18=17; 20=22; 21=23; 22=16}[$first]
-            $firstTab = @{18=12; 20=256; 21=284; 22=396}[$first]
+            $firstTab = @{18=12; 20=256; 21=360; 22=396}[$first]
             $firstRoom = if ($first -eq 22) { '南巷' } else { '-' }
             $firstManual = 10 + [array]::IndexOf(@(18,20,21,22), $first)
             $mutations = @(
@@ -495,8 +503,8 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             }
             if ($mode -ceq 'reorder-21') {
                 $mutations += @(
-                    @('manual=12 titles=0 room=-','manual=12 titles=0 room=洪灾跳板厅'),
-                    @('manual=12 titles=0 room=-','manual=12 titles=0 room=Flooded_Bistro')
+                    @('manual=12 titles=0 room=-','manual=12 titles=0 room=沉船餐厅'),
+                    @('manual=12 titles=0 room=-','manual=12 titles=0 room=Sinking_Bistro')
                 )
             }
             if ($mode -ceq 'reorder-22') {

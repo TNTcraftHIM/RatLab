@@ -234,7 +234,6 @@ internal static partial class Scenarios
     {
         internal readonly string Page, Key, Caption;
         internal readonly int Initial, Min, Max, Scale;
-        internal bool HostOnly => false;
         internal ConfigEntry<int> Entry => Skill(Key);
         internal int Step => 1;
         internal int Edited => Initial + (Initial == Max ? -Step : Step);
@@ -365,7 +364,7 @@ internal static partial class Scenarios
 
     private static void CheckBalancePreset(TextTable text)
     {
-        var portedOld = new[] { ("scout.rest", 12), ("scarecrow.watch", 12), ("glider.glide-cost", 25),
+        var portedOld = new[] { ("scout.rest", 12), ("scarecrow.duration", 10), ("glider.glide-cost", 25),
             ("glider.glide-drop", 9), ("medium.reserve", 10), ("medium.rest", 10), ("listen.scan", 15),
             ("listen.root", 6), ("gambler.time", 8), ("fighter.escape", 10), ("gunslinger.stun", 30) };
         var roles = MatchOption("Enabled");
@@ -497,8 +496,7 @@ internal static partial class Scenarios
         var text = new TextTable(_advanced.GetType(), "settings");
         var fields = TuningSettings;
         Require(Presets.Length == fields.Length && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
-            Presets.Count(p => p.HostOnly) == 0 &&
-            fields.All(f => Presets.Any(p => !p.HostOnly && p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&
+            fields.All(f => Presets.Any(p => p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&
             Presets.All(p => p.Entry.Value == p.Initial && p.Entry.DefaultValue == p.Initial) &&
             Roles.All.All(role => Enumerable.Range(0, role.Numbers.Count).All(i =>
                 role.Settings[i].Value == role.Numbers[i].Initial && role.Settings[i].DefaultValue == role.Numbers[i].Initial)),
@@ -690,9 +688,6 @@ internal static partial class Scenarios
         foreach (var role in Roles.All)
             for (int i = 0; i < role.Numbers.Count; i++)
                 role.Settings[i].Value = role.Numbers[i].Initial;
-        Require(Presets.Where(p => p.HostOnly).All(p =>
-            (int)_advanced.GetType().GetProperty(p.Key, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null) == p.Edited),
-            "the host captured the alert time before the in-match config edit");
         Tick(487.375f);
         Require(Locked().Equals(edited) &&
             Roles.All.Where(role => role.Recruited || role.Enabled.Value).All(role =>

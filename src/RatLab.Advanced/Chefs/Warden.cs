@@ -1,4 +1,3 @@
-using System;
 using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
@@ -13,7 +12,6 @@ internal sealed class Warden : RoleLogic
     internal static readonly RoleNumber PatrolDuration = new("duration", initial: 15, min: 1, max: 20),
         PatrolSpeed = new("patrol-speed", initial: 16, min: 5, max: 30, scale: 10),
         PatrolChase = new("patrol-chase", initial: 28, min: 10, max: 50, scale: 10),
-        Watch = new("watch", initial: Sentry.DefaultWatchTenths, min: 2, max: 20, scale: 10),
         RecallWindup = new("recall-windup", initial: 8, min: 3, max: 30, scale: 10);
 
     private static Warden _current;
@@ -24,16 +22,15 @@ internal sealed class Warden : RoleLogic
     {
         Side = RoleSide.Chef,
         Duration = PatrolDuration,
-        Numbers = new[] { PatrolSpeed, PatrolChase, Watch, RecallWindup },
+        Numbers = new[] { PatrolSpeed, PatrolChase, RecallWindup },
         Logic = () => new Warden(),
         View = () => new WardenView()
     };
 
-    // 机器厨师的时长、速度、报警等待和折返读条在多台电脑上都要用，本局数值开局已发给全员。
+    // 机器厨师的时长、速度和折返读条在开局时发给全员。
     internal static float DurationSeconds => RoleRuntime.Number(ChefStyle.Scarecrow, PatrolDuration);
     internal static float WalkSpeed => RoleRuntime.Number(ChefStyle.Scarecrow, PatrolSpeed);
     internal static float ChaseSpeed => RoleRuntime.Number(ChefStyle.Scarecrow, PatrolChase);
-    internal static double WatchSeconds => Math.Round(RoleRuntime.Number(ChefStyle.Scarecrow, Watch) * 10f) / 10d;
     internal static float WindupSeconds => RoleRuntime.Number(ChefStyle.Scarecrow, RecallWindup);
 
     // 派出成功就进入持续与冷却，不等结果。折返只在 OnAgain 处理。

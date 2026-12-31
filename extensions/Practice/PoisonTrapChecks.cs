@@ -20,6 +20,14 @@ internal static partial class RoomChecks
     private static bool Pink(Mousetrap trap) => trap.GetComponentsInChildren<Renderer>().All(part => part.HasPropertyBlock());
     private static bool Plain(Mousetrap trap) => trap.GetComponentsInChildren<Renderer>().All(part => !part.HasPropertyBlock());
 
+    // 提示在本帧稍早写好，正好跨过整秒时会比现在多 1。
+    private static bool CountsDown(RatController rat)
+    {
+        int left = Mathf.CeilToInt(TrapView.PoisonLeft(rat));
+        return CareHint.Injury == TrapWords.Format("trap.care-poison", left) ||
+            CareHint.Injury == TrapWords.Format("trap.care-poison", left + 1);
+    }
+
     // 准星要落在夹口上。眼睛跟着身体平滑移动，摆两次才对得准。
     private static IEnumerator AimChef(ChefController chef, Vector3 target)
     {
@@ -165,7 +173,7 @@ internal static partial class RoomChecks
             Check("a poisoned rat cannot bandage itself and is told to find a teammate", rat.IsControlled &&
                 !TrapSnare.CanTreatSelf(rat) && SelfCare.State(rat) == CareState.Hidden && !SelfCare.Active &&
                 TrapSnare.CareProgress(rat) == 0 &&
-                CareHint.Injury == TrapWords.Format("trap.care-poison", Mathf.CeilToInt(TrapView.PoisonLeft(rat))) &&
+                CountsDown(rat) &&
                 CareHint.Injury.Contains("队友"));
 
             // 队友治疗 4 秒，毒和伤一起好。

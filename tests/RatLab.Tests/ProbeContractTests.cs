@@ -453,6 +453,11 @@ public sealed class ProbeContractTests
         if (mmCs.Contains("TopBounds(tableHigh1)", StringComparison.Ordinal) ||
             !mmCs.Contains("ProjectedTableCorners(tableHigh1)", StringComparison.Ordinal))
             errors.Add("ManualMaps.cs must project angled table_high (1) via mesh 4-corner projection on Closing Time, not world-axis TopBounds.");
+        if (mmCs.Contains("Stepping stones", StringComparison.Ordinal) ||
+            !mmCs.Contains(words["rooms.flooded-layout"].Zh, StringComparison.Ordinal) ||
+            !mmCs.Contains(words["rooms.flooded-layout"].En, StringComparison.Ordinal) ||
+            !mmCs.Contains("layers.Length <= 1", StringComparison.Ordinal))
+            errors.Add("ManualMaps.cs must check Sinking Bistro shorelines (no retired stepping stones) and allow zero Tab layers on Blood Moon.");
 
         if (rePs1.Contains("manual index and labelled Tab overlay", StringComparison.Ordinal) ||
             rePs1.Contains($"'{words["rooms.storm-layout"].Zh}','{words["rooms.mirror-layout"].Zh}'", StringComparison.Ordinal))

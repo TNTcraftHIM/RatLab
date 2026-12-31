@@ -67,7 +67,6 @@ public sealed partial class TrioProbe
             ("duration", "scarecrow", seconds, 1),
             ("patrol-speed", "patrol-speed", 16, 10),
             ("patrol-chase", "patrol-chase", 28, 10),
-            ("watch", "chef.watch", 6, 10),
             ("recall-windup", "recall-windup", 8, 10)) &&
         HasPaneReset(seconds != 15) &&
         RowPinState(RoleStepLabel("scarecrow", "duration", "scarecrow"), seconds != 15, "15");

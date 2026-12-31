@@ -324,7 +324,7 @@ internal static partial class RoomChecks
                 ReorderLab.ClosingTime => CheckClosingTime(),
                 ReorderLab.Storm => CheckStormLight(),
                 ReorderLab.Mirror => CheckMirrorFigures(),
-                ReorderLab.Flooded => CheckFloodSplash(),
+                ReorderLab.Flooded => CheckFloodedBistro(),
                 ReorderLab.Unfinished => CheckUnfinishedDiner(),
                 _ => ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}")
             };
@@ -346,6 +346,8 @@ internal static partial class RoomChecks
                 GravityRestored();
             if (ReorderLab.Choice == ReorderLab.ClosingTime)
                 ClosingRestored();
+            if (ReorderLab.Choice == ReorderLab.Flooded)
+                yield return FloodRestored();
             if (ReorderLab.Choice == ReorderLab.Unfinished)
                 UnfinishedRestored();
             yield break;

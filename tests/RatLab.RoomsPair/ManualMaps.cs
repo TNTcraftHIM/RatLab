@@ -16,7 +16,7 @@ public sealed partial class TrioProbe
         GravityLabelZh, GravityLabelEn,
         "血月烛海", "Blood Moon",
         "盗梦镜厅", "Mirror Hall",
-        "洪灾跳板厅", "Flooded Bistro",
+        "沉船餐厅", "Sinking Bistro",
         "打烊搬家", "Closing Time",
         "没画完的餐厅", "Unfinished Diner"
     };
@@ -263,8 +263,8 @@ public sealed partial class TrioProbe
 
         if (layout == 17)
         {
-            // Blood Moon keeps the stock restaurant walls uncut; after #15570 removes the SE corner bolt,
-            // zero ink is valid, and any legacy SE corner icon must stay inside the empty SE margin.
+            // Blood Moon keeps the stock restaurant walls uncut; once the SE corner bolt and grey dots
+            // are dropped, having zero Tab layers (ink == null, tab == 0) is valid.
             return paper && paper.name != "RatLab · Floor plan" &&
                 (tab.TotalVerts == 0 ||
                  (tab.Tris.Length > 0 &&
@@ -293,19 +293,15 @@ public sealed partial class TrioProbe
         }
         if (layout == 23)
         {
-            var stones = root.Find("RatLab · Stepping stones");
-            var boxes = stones.GetComponentsInChildren<BoxCollider>().Where(c => c.enabled && !c.isTrigger).ToArray();
-            var decks = Enumerable.Range(1, 6)
-                .Select(i => boxes.Single(c => c.name == $"RatLab · Stone {i} deck").bounds).ToArray();
-            var corners = new Vector2[]
-            {
-                new(15.20f, -10.35f), new(15.20f, 8.15f),
-                new(-5.25f, -12.20f), new(-5.25f, 8.15f)
-            };
+            // Sinking Bistro draws the starting shoreline wave (z ≈ 2.0..2.3m) and the final shoreline
+            // dashes (z = -2.8m) across office, kitchen and dining, leaving the south rooms dry.
+            float[] startSamples = { -10f, -2f, 6f, 14f };
+            float[] endSamples = { -10.2f, -2.2f, 5.8f, 13.8f };
             return paper && paper.name != "RatLab · Floor plan" && tab.Tris.Length > 0 &&
-                decks.All(deck => tab.MatchesQuadShape(BoundsFootprintXZ(deck), .14f)) &&
-                corners.All(corner => tab.HitPoint(corner, .20f)) &&
-                tab.PassageClear(new Vector2(5.0f, -4.2f), .45f);
+                startSamples.All(x => tab.HitPoint(new Vector2(x, 2.15f), .25f)) &&
+                endSamples.All(x => tab.HitPoint(new Vector2(x, -2.8f), .30f)) &&
+                tab.PassageClear(new Vector2(0f, -16f), .80f) &&
+                tab.PassageClear(new Vector2(8f, -7f), .80f);
         }
         if (layout != 16)
             return false;
@@ -332,8 +328,6 @@ public sealed partial class TrioProbe
             group && group.GetComponentsInChildren<MeshRenderer>().Any(r => r.enabled && !r.forceRenderingOff);
         static bool Solid(Transform group) =>
             Visible(group) && group.GetComponentsInChildren<Collider>().Any(c => c.enabled && !c.isTrigger);
-        static BoxCollider[] Boxes(Transform group) =>
-            group.GetComponentsInChildren<BoxCollider>().Where(c => c.enabled && !c.isTrigger).ToArray();
         static bool FlatNear(Transform t, Vector2 target, float tol = .035f) =>
             t && Mathf.Abs(t.position.x - target.x) < tol && Mathf.Abs(t.position.z - target.y) < tol;
 
@@ -358,24 +352,12 @@ public sealed partial class TrioProbe
         }
         if (layout == 23)
         {
-            var water = Group("Flood water");
-            var stones = Group("Stepping stones");
-            var boxes = Boxes(stones);
-            var decks = Enumerable.Range(1, 6)
-                .Select(i => boxes.Single(c => c.name == $"RatLab · Stone {i} deck").bounds).ToArray();
-            var altars = Enumerable.Range(1, 6).Select(i => (Vector3)Call("Restaurant", "Place", i)).ToArray();
-            var hinge = new Vector3(2f, 0, -4.6f);
-            // Measure edge clearance in the floor plane, irrespective of the selected altar and its height.
-            static float Gap(Bounds deck, Vector3 point) => FlatDistance(deck.ClosestPoint(point), point);
-            Require(Visible(water) && water.childCount == 4 && !water.GetComponentsInChildren<Collider>(true).Any() &&
-                Visible(stones) && boxes.Length == 6 &&
-                decks.All(deck => Vector3.Distance(deck.size, new Vector3(.54f, .36f, .54f)) < .005f &&
-                    Mathf.Abs(deck.max.y - .36f) < .005f && Gap(deck, hinge) >= 1.25f &&
-                    altars.All(site => Gap(deck, site) >= 1.10f)) &&
-                FlatDistance(decks[2].center, new Vector3(5.80f, 0, -2.52f)) < .025f &&
-                Enumerable.Range(1, 5).All(i => FlatDistance(decks[i - 1].center, decks[i].center) is > .54f and < 1.40f),
-                "four water panels and six usable decks");
-            return decks.Length;
+            var sheets = new[] { Group("Flood water"), Group("Flood foam") };
+            var deck = Group("Flood deck");
+            Require(sheets.All(sheet => Visible(sheet) && !sheet.GetComponentsInChildren<Collider>(true).Any()) &&
+                !Visible(deck) && deck.GetComponentsInChildren<MeshCollider>().Single().enabled,
+                "two water sheets over one hidden rat deck");
+            return sheets.Length;
         }
         string[] groups = { "Nested tables", "Chair stack", "Loading ramp" };
         static bool StaticBlocked(Vector3 start, Vector3 direction, float distance) =>
