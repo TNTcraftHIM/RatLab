@@ -11,13 +11,13 @@ hint.warden	走近机器厨师，接手它抓住的鼠	Take the rat from the rob
 title.hunter	追猎者	Hunter
 hint.hunter	顺着脚印追，靠近后分析	Follow and inspect tracks
 title.spirit	通灵师 · 死后借尸	Medium · Revival
-hint.spirit	按 G 体验死亡，再按 Y 找队友遗体	G Die in practice    Y Find a body
+hint.spirit	按 G 体验死亡，再按 Y 找队友的鼠尸	G Die in practice    Y Find a corpse
 title.traps	布夹与治伤	Traps & first aid
 hint.traps	练习脱夹、自疗和接力包扎	Escape a trap and share treatment
 title.rescue	开笼判定	Cage timing
 hint.rescue	按 T 到笼前，长按开锁，按提示点按	T Go to cage. Hold Use and follow cue
 title.tarot	塔罗师 · 选牌	Tarot · Choose a card
-hint.tarot	按 T 选牌，给自己或队友试牌	T Pick a card for yourself or an ally
+hint.tarot	按 T 选牌，给自己或队友试牌	T Pick a card for you or a teammate
 tarot.pick	选一张牌重练	Pick a card to restart
 tarot.navigation	方向键选牌    回车重练    Esc 返回	Arrows  Choose    Enter  Restart    Esc  Back
 card.none	按默认概率抽牌	Use default odds
@@ -33,9 +33,9 @@ card.death	受牌的鼠死亡	The chosen rat dies
 card.devil	传送到厨师身旁	Move to the chef
 card.world	完成一项已揭晓任务	Finish a revealed task
 card.magician	随机换位	Swap at random
-card.star	传送到队友身旁	Move next to an ally
+card.star	传送到队友身旁	Move next to a teammate
 card.hierophant	打开关着鼠的笼门	Open an occupied cage
-card.angel	需队友的死亡幽灵	Needs an ally ghost
+card.angel	要有队友的幽灵	Needs a teammate's ghost
 start	点击或按回车选课	Click or press Enter to choose
 lessons	{0} 项练习	{0} lessons
 back	返回	Back

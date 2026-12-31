@@ -10,12 +10,12 @@ room.office	办公室	Office
 room.unknown	未知区域	Unknown area
 swap.miss	没有可换位的队友	No teammate to swap with
 swap.name	队友	a teammate
-swap.self	和{0}换位，饱食度 -{1}%	Swapped with {0}. Fullness -{1}%.
+swap.self	和{0}换位，饱食度 −{1}%	Swapped with {0}. Fullness −{1}%.
 swap.body	{0}换走了你的身体！	{0} moved your body!
 swap.other	{0}和你换了位置！	{0} swapped places with you!
-thunder.chef	雷击脱手！快捡回来	Thunder! You dropped what you were holding.
-thunder.team	雷击命中，厨师松手了！	Thunder! The chef let go.
-recall.cancel	折返已取消	Return canceled
+thunder.chef	落雷打掉了你手里的东西，快捡回来！	Lightning made you drop what you held. Grab it!
+thunder.team	落雷命中，厨师松手了！	Lightning hit! The chef let go.
+recall.cancel	折返已取消	Return cancelled
 mole.name	[内鬼] {0}	[Mole] {0}
 poison.alarm	老鼠拿走了毒饵！标记是拿取处	A rat took the bait! The marker shows where.
 cables.unavailable	咬线换位未生效，本局沿用原版线色	Cable shuffle failed. This round uses the original wire colors.

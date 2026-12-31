@@ -8,7 +8,7 @@ rooms.pantry-note	老鼠钻东墙的洞进厨房。厨师从办公室或储藏�
 rooms.dispatch	配货间	Packing room
 rooms.east-loop	洗杯后廊	Glasswash passage
 rooms.passage-requirements	2–16 人，真人单厨。扩建不改变任务和服务铃。	2–16 players, one human chef. The expansion leaves tasks and the bell unchanged.
-rooms.fallback	地图未就绪，本局用原版餐厅。	Map not ready. Using the original restaurant.
+rooms.fallback	这张图没能启用，本局用原版餐厅。	This map couldn't be used. Playing the original restaurant.
 rooms.ready	自制地图 · 地图编号 {0}	Custom maps · Map {0}
 rooms.late	地图对局正在进行。请等房主回到大厅后再加入。	Match in progress. Please rejoin when the host returns to the lobby.
 rooms.menu	地图与房间	Maps & Rooms
@@ -58,8 +58,8 @@ rooms.tables-note	四组桌椅换位，桌烛和食物跟着走。长桌和后�
 rooms.cross-note	四桌换位，长桌不动。从厨房往西到储藏室，往南到办公室。	Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office.
 rooms.dispatch-layout-note	北门去办公室，东北门去厨房，东南门去储藏室。老鼠钻架底，厨师绕行。	Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around.
 rooms.east-layout-note	储藏室经后廊直通洗手间，办公室北廊通前厅。厨师从厨房东门内出发。	Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door.
-rooms.open-kitchen-layout-note	打通厨房北墙与东墙，备餐岛转九十度并装屏风遮铃。储藏室经南巷通洗手间。	Open the north and east kitchen walls, turn the island with a screen hiding the bell, and link storage to the restroom via a south alley.
-rooms.gravity-layout-note	前厅倒悬宴会桌椅，地面摆翻桌掩体、木斜坡与浮空跳板。厨师仍可反制。	Upside-down banquet overhead with overturned table cover, a wood ramp, and floating steps below. The chef can still counter.
+rooms.open-kitchen-layout-note	厨房北墙和东墙开了拱门，老鼠能钻过备餐岛，服务铃藏在屏风后。储藏室经南巷通洗手间。	Arches open the kitchen to the north and east. Rats can slip under the island. A screen hides the bell. A south alley links storage to the restroom.
+rooms.gravity-layout-note	前厅桌椅倒悬在头顶。老鼠从木斜坡跳上浮桌，厨师绕过翻倒的桌子拦截。	The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off.
 rooms.storm-layout-note	血月下烛火摇曳，雷声响起时留意四周的明暗变化。	Watch for changes in the candlelight when thunder rolls under the blood moon.
 rooms.colossal-layout-note	从两张巨桌之间穿过，踩木箱上平台，或沿两侧包抄。	Run between the giant tables, hop onto the platform from a crate, or flank along the sides.
 rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。	A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing.
@@ -126,4 +126,4 @@ rooms.drawing-ready	自制地图 · {0}	Custom maps · {0}
 rooms.host-drawing	房主自带图	Host drawing
 rooms.drawing-4	房主放好一份 Practice.room。开局自动共享，客机不用复制。	The host supplies Practice.room. Guests get the map automatically.
 rooms.host-folder	BepInEx/config/RatLab/Layouts/	BepInEx/config/RatLab/Layouts/
-rooms.host-invalid	房主的 Practice.room 缺失或无效。本局用原版餐厅。	Practice.room missing or invalid. Using the original restaurant.
+rooms.host-invalid	这张图没能启用，本局用原版餐厅。	This map couldn't be used. Playing the original restaurant.
