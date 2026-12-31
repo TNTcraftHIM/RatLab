@@ -29,7 +29,7 @@ public sealed partial class TrioProbe
         }
         var matches = hud.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true)
             .Where(m => m && m.MessageText && !string.IsNullOrEmpty(m.MessageText.text) && (m.MessageText.text.Contains("桌间隔断") ||
-                m.MessageText.text.Contains("地图未就绪"))).ToArray();
+                m.MessageText.text.Contains("这张图没能启用"))).ToArray();
         var visible = matches.Where(m => m.isActiveAndEnabled && m.MessageText.isActiveAndEnabled &&
             m.Timer > 0 && !Canvas.ShowLoadingScreen && Canvas.CurrentScreen == hud).ToArray();
         string texts = string.Join("|", visible.Select(m => m.MessageText.text.Replace('\n', ' ')));
