@@ -115,12 +115,12 @@ public sealed partial class TrioProbe
             _bottle.IsSpawned && !_bottle.WasPushedVar.Value && !_bottle.IsTimingVar.Value,
             "stock devices, all idle");
         // The registry includes every supported card even when it is excluded from this draw.
-        const GameGoal heist = (GameGoal)1007;
+        const GameGoal heist = (GameGoal)1007, paper = (GameGoal)1009;
         var registered = Targets.Where(pair => pair.Value?.GetType() == _task).ToArray();
         var ids = registered.Select(pair => pair.Key).OrderBy(id => id).ToArray();
         Log($"REGISTRY service={string.Join(",", ids)} draws={_draws} stock={_stockDraws} points={Points()}");
         Require(_draws == (Host ? 1 : 0) && _stockDraws == _draws && Deck().SequenceEqual(Expected) &&
-            ids.SequenceEqual(new[] { Ovens, Toilets, heist, Relight }) && registered.All(pair => pair.Value.GameGoal == pair.Key) &&
+            ids.SequenceEqual(new[] { Ovens, Toilets, heist, Relight, paper }) && registered.All(pair => pair.Value.GameGoal == pair.Key) &&
             !new[] { Doors, Candles, Pour, Sinks }.Any(Targets.ContainsKey) &&
             Convert.ToInt32(Read(_session, "Features")) == 0 &&
             Convert.ToInt32(Read(Frame, "Phase")) == 2 && !(bool)Read(_session, "Roles") &&
@@ -276,15 +276,36 @@ public sealed partial class TrioProbe
         }
     }
 
+    private static Func<bool> WaitForLock(int done, Func<bool> expected) =>
+        Until("receive task lock " + done, () =>
+        {
+            double until = LockUntil;
+            if (until <= Server || !CurrentFrame() || !Score(done) || !expected())
+                return false;
+            // Relight also waits for the last candle receipt. Only the host sees the actual scoring tick.
+            double remaining = until - Server;
+            Require(remaining > OneRatLockSeconds - (RelightScenario ? 1.6 : 1.2) && remaining <= OneRatLockSeconds + .2 &&
+                (!Host || Math.Abs(until - Awards[done - 1].At - OneRatLockSeconds) < .001),
+                (RelightScenario ? "relight lock follows native credit " : "lock tied to native star ") + done);
+            return true;
+        }, RelightScenario ? 4 : 3);
+
+    private static Func<bool> WaitForUnlock(int done, double deadline, Func<bool> unchanged) =>
+        Until("unlock " + done, () =>
+        {
+            double until = LockUntil;
+            if ((until != 0 && until != deadline) || (Host && until == 0 && Server < deadline) ||
+                !Score(done) || !unchanged())
+                throw new InvalidOperationException("task lock, progress or score changed before expiry " + done);
+            return until == 0 && Server >= deadline && CurrentFrame();
+        }, (float)(deadline - Server) + 3);
+
     private static IEnumerable<Func<bool>> StockLock(int done)
     {
         int toilet = !PaperRound ? 0 : done == 1 ? 1 : 25;
         int packed = 4 + (toilet << 8);
-        yield return Until("receive task lock " + done, () => CurrentFrame() && LockUntil > Server &&
-            Score(done) && Progress == packed && Game.GoalIsActive(GameGoal.PushBottle), 3);
+        yield return WaitForLock(done, () => Progress == packed && Game.GoalIsActive(GameGoal.PushBottle));
         double until = LockUntil;
-        Require(until - Server is > 1.8 and <= 3.2 &&
-            (!Host || Math.Abs(until - Awards[done - 1].At - 3) < .001), "lock tied to native star " + done);
         string state = $"{Stamp(until)}|{packed}";
         yield return Gate("locked-" + done, state, 4);
         Require(PeerData("locked-" + done) == state, "same lock deadline and progress " + done);
@@ -295,20 +316,20 @@ public sealed partial class TrioProbe
             else
                 Use(_bottle, Rat);
         }
+        bool Unchanged() => Progress == packed && !_bottle.IsTimingVar.Value && _bottle.FillAmountVar.Value == 0 &&
+            (done == 2 && !PaperRound || _bell.RingTimesVar.Value == 0);
         double began = Server;
         yield return Until("stock interaction blocked " + done, () =>
         {
-            if (LockUntil != until || Server >= until || !Score(done) || Progress != packed ||
-                _bottle.IsTimingVar.Value || _bottle.FillAmountVar.Value != 0 ||
-                ((done == 1 || PaperRound) && _bell.RingTimesVar.Value != 0))
+            if (LockUntil != until || Server >= until || !Score(done) || !Unchanged())
                 throw new InvalidOperationException("stock interaction or score changed inside lock " + done);
             return Server - began >= 1.05;
         }, 3);
         Log($"LOCK n={done} until={Stamp(until)} packed={Progress} frozenMs={Ms(Server - began)} points={Points()} stars={Game.RestaurantRatingVar.Value}");
         if (done == 1 && _gallery != null && IsChef)
             AlertPicture("ovens", KitchenPin, _ovens[0].transform.position, StoragePin, _ovens[1].transform.position);
-        yield return Until("unlock " + done, () => CurrentFrame() && LockUntil == 0 && Score(done), 6);
-        Require(!Host || Server >= until, "lock ends on server clock " + done);
+        yield return WaitForUnlock(done, until, Unchanged);
+        Require(Server >= until, "lock ends on server clock " + done);
         yield return Until("local lock expiry", () => Server >= until && StableBook(done, 4, toilet, 0), 4);
         yield return Gate("unlocked-" + done, seconds: 4);
     }

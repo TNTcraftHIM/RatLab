@@ -36,6 +36,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static bool RelightScenario => Scenario == "Relight";
     private static bool PourScenario => Scenario == "Pour";
     private static bool SinkScenario => Scenario == "Sinks";
+    // Seven rats use the fixed base. With one rat, 30 × 54 / 60 = 27 seconds.
+    private const int BaseLockSeconds = 30, OneRatLockSeconds = 27;
     private static int _round, _checks;
     private static float _deadline, _report;
     private static Type _task, _session, _local, _panel, _lobby, _restaurant, _goals;
@@ -252,7 +254,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Log($"version={ProbeBuild.Version} modules={ids}");
         yield return Gate("modules", ids, 85);
         Require(PeerData("modules") == ids, "matching release binaries");
-        var config = plugins["ratlab.advanced"].Instance.Config;
+        var advanced = plugins["ratlab.advanced"].Instance;
+        var config = advanced.Config;
+        var settings = Read(advanced, "_settings");
         Require(config.TryGetEntry<bool>("Match", "Enabled", out var enabled) && !enabled.Value &&
             config.TryGetEntry<bool>("Match", "GoalRelight", out var relight) && !relight.Value &&
             new[] { "Tasks", "ExpandedGoals" }
@@ -260,10 +264,11 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             "host task settings only, roles disabled on both peers");
         Require(config.TryGetEntry<bool>("Match", "GoalLock", out var goalLock) &&
             (bool)goalLock.DefaultValue && goalLock.Value == Host &&
-            !config.TryGetEntry<int>("Match", "GoalLockSeconds", out _),
-            "goal lock defaults on and uses the fixed 30s base");
+            !config.TryGetEntry<int>("Match", "GoalLockSeconds", out _) &&
+            (int)Read(settings, "GoalLockSeconds") == (Host ? BaseLockSeconds : 0),
+            $"goal lock defaults on and uses the fixed {BaseLockSeconds}s base");
         Require(config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue &&
-            timing.Value && !(bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck"),
+            timing.Value && !(bool)Read(settings, "CageCheck"),
             "cage timing defaults on but remains inactive in tasks-only rounds");
         Require(config.TryGetEntry<bool>("tarot", "Enabled", out var tarot) && (bool)tarot.DefaultValue && tarot.Value == !Host &&
             config.TryGetEntry<bool>("gambler", "Enabled", out var gambler) && (bool)gambler.DefaultValue && gambler.Value == !Host,
@@ -345,10 +350,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 (enhanced ? Epoch != 0 && Epoch != previous &&
                     (ulong)Read(Frame, "Actor") == actorId : Epoch == 0) &&
                 (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
-            // One rat scales the fixed 30s base to 30 × 54 / 60 = 27 seconds.
             if (Host && !Native)
-                Require(Game.RatControllers.Count == 1 && (int)Read(plugins["ratlab.advanced"].Instance.GetType(), "GoalLockSeconds") == 27,
-                    "one rat uses a 27-second lock");
+                Require(Game.RatControllers.Count == 1 && (int)Read(advanced.GetType(), "GoalLockSeconds") == OneRatLockSeconds,
+                    $"one rat uses a {OneRatLockSeconds}-second lock");
             previous = Epoch;
             string identity = Native ? VerifyNativeWorld(enhanced) : RelightScenario ? VerifyRelight() : CandleScenario ? VerifyCandles() :
                 PourScenario ? VerifyPour() : SinkScenario ? VerifySinks() : VerifyWorld();

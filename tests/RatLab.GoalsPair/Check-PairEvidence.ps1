@@ -44,6 +44,14 @@ function Compare-ExpandedRecord([string]$Key,[string]$Value) {
     if ($role -eq 'host') { $snapshots.Add($keyName,$Value) }
     elseif (!$snapshots.ContainsKey($keyName) -or $snapshots[$keyName] -cne $Value) { throw "Peers disagree on $keyName" }
 }
+function Get-GoalDeadline([long]$Stamp, [double]$Previous) {
+    # The host checks each award + 27s in the probe. A later award cannot occur during that lock.
+    $until = [BitConverter]::Int64BitsToDouble($Stamp)
+    if (![double]::IsFinite($until) -or $until - $Previous -lt 27) {
+        throw "Invalid one-rat lock deadline on $role r=$round."
+    }
+    return $until
+}
 function Test-GoalInput([string]$Station, [string[]]$Ids) {
     $actual = @($rows -cmatch "^INPUT station=$Station ")
     if ($actual.Count -ne $Ids.Count) { throw "Wrong input count for $Station" }
@@ -105,8 +113,10 @@ foreach ($role in 'host','one') {
     }
     $null=Get-ExpandedRecord "^channel=ratlab\.advanced\.$([regex]::Escape($PluginVersion)) $([regex]::Escape($RatLabLayout))$"
     $null=Get-ExpandedRecord '^OK cage timing defaults on but remains inactive in tasks-only rounds$'
-    $null=Get-ExpandedRecord '^OK goal lock defaults off, only the host sets 3 seconds at 7 rats$'
-    $timings = @($events -cmatch '^\w+ r=\d+ OK one rat uses a three-second lock$' -creplace '^\w+ r=(\d+) .*$', '$1')
+    if ((Get-ExpandedRecord '^OK goal lock defaults ') -cne 'OK goal lock defaults on and uses the fixed 30s base') {
+        throw "Wrong goal lock defaults on $role."
+    }
+    $timings = @($events -cmatch '^\w+ r=\d+ OK one rat uses ' -creplace '^host r=(\d+) OK one rat uses a 27-second lock$', '$1')
     if (($timings -join ',') -cne $(if ($role -ceq 'host') { '1,2' } else { '' })) {
         throw "Wrong one-rat lock evidence for $role."
     }
@@ -139,6 +149,8 @@ foreach ($role in 'host','one') {
         $devices=($Matches.body.Split('|')[-1]).Split(',')
         if (@($devices | Select-Object -Unique).Count -ne 9) { throw 'Reused station id.' }
         $pool=3
+        $draws=[int]($role -ceq 'host')
+        $null=Get-ExpandedRecord "^REGISTRY service=1001,1002,1007,1008,1009 draws=$draws stock=$draws points=0$"
         $priority=if ($round -eq 1) {1} else {0}
         $null=Get-ExpandedRecord '^OK only the host edits the opening priority$'
         if ($role -eq 'host' -and $priority) {
@@ -149,7 +161,7 @@ foreach ($role in 'host','one') {
         $masks=$active.Split(',')
         if ($options.Count -ne $masks.Count) { throw 'Wrong number of selections.' }
         for ($i=0; $i -lt $masks.Count; $i++) {
-            if ($options[$i] -cne "POOL step=$($i+1) enabled=$($masks[$i]) lock=3 priority=$priority retired=0") { throw 'Unexpected lobby selection.' }
+            if ($options[$i] -cne "POOL step=$($i+1) enabled=$($masks[$i]) lock=30 priority=$priority retired=0") { throw 'Unexpected lobby selection.' }
         }
         $supply=Get-ExpandedRecord "^SUPPLY pool=$pool selected=\d+ ids="
         Compare-ExpandedRecord paperStock $supply
@@ -230,18 +242,20 @@ foreach ($role in 'host','one') {
         for ($i=0;$i -lt 3;$i++) {
             if ($awards[$i] -cne "AWARD id=$($ids[$i]) left=$(2-$i) actor=$rat titleAndCredit=True") { throw "Bad award $($awards[$i])" }
         }
-        $deadline=0L
+        $deadline=0
+        if (@($rows -cmatch '^LOCK ').Count -ne 2) { throw 'Wrong number of task locks.' }
         foreach ($n in 1,2) {
             $lock=Get-ExpandedRecord "^LOCK n=$n "
+            # frozenMs is the blocked interaction sample, bounded by its own three-second wait.
             if ($lock -cnotmatch "^LOCK n=$n until=(?<stamp>\d+) packed=(?<packed>\d+) frozenMs=(?<frozen>\d+) points=$n stars=$(3-$n)$" -or
-                [long]$Matches.stamp -le $deadline -or [int]$Matches.frozen -lt 1050 -or [int]$Matches.frozen -ge 3000) { throw "Bad lock $lock" }
-            $deadline=[long]$Matches.stamp
+                [int]$Matches.frozen -lt 1050 -or [int]$Matches.frozen -ge 3000) { throw "Bad lock $lock" }
+            $deadline=Get-GoalDeadline $Matches.stamp $deadline
             $packed=[int]$Matches.packed
             $expectedPacked=if ($n -eq 1) { 4+$early } else { 4+25*$early }
             if ($packed -ne $expectedPacked) {
                 throw 'Invalid frozen progress.'
             }
-            Compare-ExpandedRecord "lock-$n" "$deadline/$packed"
+            Compare-ExpandedRecord "lock-$n" "$($Matches.stamp)/$packed"
             $null=Get-ExpandedRecord "^OK lock tied to native star $n$"
             $null=Get-ExpandedRecord "^OK same lock deadline and progress $n$"
             $null=Get-ExpandedRecord "^OK lock ends on server clock $n$"

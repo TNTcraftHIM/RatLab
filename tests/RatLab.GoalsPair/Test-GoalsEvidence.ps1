@@ -82,7 +82,7 @@ try {
         Test-GoalRejection one 'short=开着 1 个酒头 · (\d+) 格，85～100 格全关' 'short=吧台接酒 $1 格 · 开着 1 个酒头' 'Wrong pour task pages'
         Test-GoalRejection host 'plan=吧台接酒 \d+ 格' 'plan=吧台接酒 85 格' 'Wrong pour task pages'
         Test-GoalRejection one 'short=快关酒头，还剩 1 个' 'short=快关酒头，还剩 2 个' 'Wrong pour task pages'
-        Test-GoalRejection host '超量时全关会清零。 short=' 'short=' 'Wrong pour rescue page'
+        Test-GoalRejection host '超量时全关会清零 short=' 'short=' 'Wrong pour rescue page'
         Test-GoalRejection one 'short=对准酒流喝一口 · \d+ 格' 'short=对准酒流喝一口 · 95 格' 'Wrong pour rescue page'
         Test-GoalRejection host 'POUR-SIP before=\d+' 'POUR-SIP before=85' 'Invalid pour rescue'
         Test-GoalRejection one 'drunk=200 points=2' 'drunk=400 points=2' 'Invalid pour rescue'
@@ -153,9 +153,19 @@ try {
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.51 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.52 modules=' 'expected exactly one ^version='
     Test-GoalRejection host 'cage timing defaults on' 'cage timing defaults off' 'cage timing defaults on'
-    Test-GoalRejection host 'goal lock defaults off' 'goal lock defaults on' 'goal lock defaults off'
-    Test-GoalRejection one 'host sets 3 seconds at 7 rats' 'host sets 3 seconds at 1 rat' '3 seconds at 7 rats'
-    Test-GoalRejection host 'one rat uses a three-second lock' 'one rat uses a two-second lock' 'Wrong one-rat lock'
+    Test-GoalRejection host 'goal lock defaults on and uses the fixed 30s base' 'goal lock defaults off, only the host sets 3 seconds at 7 rats' 'Wrong goal lock defaults'
+    Test-GoalRejection one 'fixed 30s base' 'fixed 3s base' 'Wrong goal lock defaults'
+    Test-GoalRejection host 'one rat uses a 27-second lock' 'one rat uses a three-second lock' 'Wrong one-rat lock'
+    Test-GoalRejection host 'r=2 OK one rat uses a 27-second lock' 'r=1 OK one rat uses a 27-second lock' 'Wrong one-rat lock'
+    Test-GoalRejection one 'r=1 OK real actors and native restaurant' 'r=1 OK one rat uses a 27-second lock' 'Wrong one-rat lock'
+    # Both scenarios encode absolute server deadlines as double-precision bit patterns.
+    $firstLock = Select-String -LiteralPath "$temp/$Token-host.log" -Pattern '\[Expanded39\] host r=1 (?:RELIGHT-)?LOCK n=1 until=(\d+)'
+    $firstDeadline = [BitConverter]::Int64BitsToDouble([long]$firstLock.Matches[0].Groups[1].Value)
+    $tooSoon = [BitConverter]::DoubleToInt64Bits($firstDeadline + 3)
+    $infinite = [BitConverter]::DoubleToInt64Bits([double]::PositiveInfinity)
+    $otherDeadline = [BitConverter]::DoubleToInt64Bits($firstDeadline + 1)
+    Test-GoalRejection host 'LOCK n=2 until=\d+' "LOCK n=2 until=$tooSoon" 'Invalid one-rat lock deadline'
+    Test-GoalRejection one 'LOCK n=1 until=\d+' "LOCK n=1 until=$infinite" 'Invalid one-rat lock deadline'
     Test-GoalRejection one 'remains inactive in tasks-only rounds' 'active in tasks-only rounds' 'remains inactive in tasks-only rounds'
     Test-GoalRejection host 'Tarot and Gambler default on' 'Tarot and Gambler default off' 'Tarot and Gambler default on'
     $advancedPattern = "channel=ratlab\.advanced\.$versionPattern"
@@ -171,11 +181,14 @@ try {
         Write-Host "Rejected $count changed observations for $Token. Original logs untouched."
         return
     }
-    Test-GoalRejection one 'enabled=64 lock=3' 'enabled=4 lock=3' 'Unexpected lobby selection'
-    Test-GoalRejection host 'enabled=67 lock=3' 'enabled=3 lock=3' 'Unexpected lobby selection'
-    Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'
-    Test-GoalRejection one 'lock=3 priority=1' 'lock=3 priority=0' 'Unexpected lobby selection'
-    Test-GoalRejection host 'lock=3 priority=0' 'lock=3 priority=1' 'Unexpected lobby selection'
+    Test-GoalRejection one 'enabled=64 lock=30' 'enabled=4 lock=30' 'Unexpected lobby selection'
+    Test-GoalRejection host 'enabled=67 lock=30' 'enabled=3 lock=30' 'Unexpected lobby selection'
+    Test-GoalRejection one 'enabled=0 lock=30' 'enabled=1 lock=30' 'Unexpected lobby selection'
+    Test-GoalRejection one 'lock=30 priority=1' 'lock=30 priority=0' 'Unexpected lobby selection'
+    Test-GoalRejection host 'lock=30 priority=0' 'lock=30 priority=1' 'Unexpected lobby selection'
+    Test-GoalRejection host 'lock=30 priority=' 'lock=3 priority=' 'Unexpected lobby selection'
+    Test-GoalRejection one 'lock=30 priority=' 'lock=27 priority=' 'Unexpected lobby selection'
+    Test-GoalRejection one '1008,1009 draws=' '1008 draws=' 'REGISTRY service='
     Test-GoalRejection host 'scenario=Expanded' 'scenario=Sinks' 'Only Expanded and Relight are supported'
     Test-GoalRejection host 'PRESET retired=8' 'PRESET retired=0' 'PRESET retired=8'
     Test-GoalRejection one 'PRESET retired=0 bound=0' 'PRESET retired=0 bound=1' 'PRESET retired=0'
@@ -184,7 +197,7 @@ try {
     Test-GoalRejection host 'pool=3 canClog=False' 'pool=3 canClog=True' 'Invalid draw'
     Test-GoalRejection host 'pool=3 canClog=True' 'pool=63 canClog=True' 'Invalid draw'
     Test-GoalRejection one '1001,12,7,0' '1001,12,7,1002' 'Invalid actor'
-    foreach ($goal in 1003..1008) {
+    foreach ($goal in 1003..1009) {
         Test-GoalRejection host '1001,1002,7,3' "1001,1002,$goal,3" 'Invalid actor'
     }
     Test-GoalRejection host '(pool=3 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'
@@ -198,8 +211,9 @@ try {
     Test-GoalRejection host 'DROP n=4 side=M' 'DROP n=4 side=F' 'Wrong drop or credit 4'
     Test-GoalRejection one '(DROP n=7 side=F paper=\d+ points=)1' '${1}2' 'Wrong drop or credit 7'
     Test-GoalRejection host 'stock=0,0' 'stock=1,0' 'Wrong drop or credit 1'
-    Test-GoalRejection one 'LOCK n=1 until=\d+' 'LOCK n=1 until=77' 'Peers disagree on 1-lock-1'
+    Test-GoalRejection one 'LOCK n=1 until=\d+' "LOCK n=1 until=$otherDeadline" 'Peers disagree on 1-lock-1'
     Test-GoalRejection one 'frozenMs=\d+' 'frozenMs=400' 'Bad lock'
+    Test-GoalRejection host 'frozenMs=\d+' 'frozenMs=3000' 'Bad lock'
     Test-GoalRejection host 'packed=6404 frozenMs=' 'packed=71940 frozenMs=' 'Invalid frozen progress'
     Test-GoalRejection host 'durationMs=10000' 'durationMs=12500' 'NATIVE bottle'
     Test-GoalRejection one 'locks=2 features=0' 'locks=1 features=0' 'Invalid guest wire evidence'
