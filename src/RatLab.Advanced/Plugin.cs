@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BepInEx;
 using HarmonyLib;
 using RatLab.API;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -21,7 +22,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static bool BreathEnabled { get; private set; }
     internal static bool TrapsEnabled { get; private set; }
     internal static bool PuzzleVariants { get; private set; }
-    internal static int WatchTenths { get; private set; } = Sentry.DefaultWatchTenths;
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
     internal static bool FastPoison => Session.Roles && (Session.Features & TaskFeatures.FastPoison) != 0;
@@ -49,6 +49,18 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static void Refresh()
     {
         if (CanUseRoles)
+            Broadcast(GameManager.instance);
+    }
+
+    // 同一次抱持只更新本人进度，拉扯另发给厨师。魔术师换入或换出、格斗家挣脱仍刷新全员。
+    internal static void RefreshHeld(RatController rat, NetworkBehaviourReference holder)
+    {
+        if (!CanUseRoles)
+            return;
+        if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(rat) && holder.Equals(rat.HeldByVar.Value) &&
+            rat.IsHeldByChef)
+            Session.Send(rat.OwnerClientId, Jobs.State(rat));
+        else
             Broadcast(GameManager.instance);
     }
 
@@ -202,7 +214,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             TrapsEnabled = _settings.TrapsEnabled;
             PoisonSeconds = _settings.PoisonSeconds;
             PoisonAlarm.Reset(_settings.PoisonAlarmEnabled);
-            WatchTenths = _settings.WatchTenths;
             // 依赖双方演出或选择的技能只在真人单厨时入池。初抽、备选和轮换条件一致。
             var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
             bool sharedScene = chef && !chef.IsBotVar.Value && rats.Count > 0;
@@ -250,7 +261,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         PoisonAlarm.Reset();
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
-        WatchTenths = Sentry.DefaultWatchTenths;
         PoisonSeconds = PoisonClock.DefaultSeconds;
         _nextFrame = 0;
         Jobs.End();
@@ -335,12 +345,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         var holder = rat.HeldByVar.Value;
         if (!Jobs.Use(rat))
             return;
-        // 同一次抱持只更新本人进度，拉扯另发给厨师。魔术师换入或换出、格斗家挣脱仍刷新全员。
-        if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(rat) && holder.Equals(rat.HeldByVar.Value) &&
-            rat.IsHeldByChef)
-            Session.Send(rat.OwnerClientId, Jobs.State(rat));
-        else
-            Broadcast(GameManager.instance);
+        RefreshHeld(rat, holder);
     }
 
     private static void Broadcast(GameManager game)

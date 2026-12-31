@@ -274,7 +274,7 @@ function Assert-MapView([string]$Name, [string[]]$Tags) {
     if ($selection[0] -in '2','3' -and $view -cmatch '桌间隔断|Dining divider|隔断|through the divider') {
         throw "Divider visible in challenge $role-$Name"
     }
-    $expected = @("Button=$($catalog['api:page.back'][[int]$english])", "Title=$(Get-LobbyLabel 'rooms.menu' $english)")
+    $expected = @("Button=$($catalog['config:board.title'][[int]$english])", "Title=$(Get-LobbyLabel 'rooms.menu' $english)")
     foreach ($tag in $Tags) {
         $key,$value = $tag.Split('|')
         $caption = Get-LobbyLabel $key $english

@@ -82,12 +82,12 @@ public class ChefCooldownTests
     public void HuntDiscountUsesTheRoundedOpeningCooldownAndNeverExtendsIt(int rats, float expected)
     {
         var clock = new ChefCooldown(rats);
-        float duration = clock.DurationFor(ChefStyle.Hunter);
-        clock.Spend(10, ChefStyle.Hunter);
+        float duration = clock.Duration;
+        clock.Spend(10);
         Assert.Equal(expected < duration, clock.Reduce(10, HuntRules.CooldownReduction(duration, 2, 20)));
         Assert.Equal(expected, clock.Remaining(10));
         Assert.True(clock.Ready(10 + expected, true));
-        Assert.Equal(duration, clock.DurationFor(ChefStyle.Hunter));
+        Assert.Equal(duration, clock.Duration);
     }
 
     [Theory]
@@ -118,35 +118,16 @@ public class ChefCooldownTests
     [InlineData(10, 26f)]
     [InlineData(12, 23f)]
     [InlineData(13, 22f)]
-    public void GuessingTimeCountsTowardTheGamblersPersonalCooldown(int rats, float primary)
+    public void SharedChefCooldownFollowsRatCountAndNeedsEmptyHands(int rats, float primary)
     {
         const double now = 86400.125;
-        var previous = Tuning.Current;
-        try
-        {
-            var defaults = new ChefCooldown(rats);
-            defaults.Spend(now, ChefStyle.Gambler);
-            Assert.Equal(30f, defaults.Remaining(now));
-            Assert.Equal(24f, defaults.Remaining(now + Tuning.Current.GambleSeconds));
-
-            Tuning.Current.GambleCooldown = 47;
-            Tuning.Current.GambleSeconds = 5;
-            var clock = new ChefCooldown(rats);
-            Assert.Equal(primary, clock.DurationFor(ChefStyle.Gunslinger));
-            Assert.Equal(primary, clock.DurationFor(ChefStyle.Exile));
-            Assert.Equal(47f, clock.DurationFor(ChefStyle.Gambler));
-            clock.Spend(now, ChefStyle.Gambler);
-            Assert.Equal(42f, clock.Remaining(now + Tuning.Current.GambleSeconds));
-            Assert.False(clock.Ready(now + 46.999, true));
-            Assert.False(clock.Ready(now + 47, false));
-            Assert.True(clock.Ready(now + 47, true));
-            clock.Spend(now + 47, ChefStyle.Exile);
-            Assert.Equal(primary, clock.Remaining(now + 47));
-        }
-        finally
-        {
-            Tuning.Current = previous;
-        }
+        var clock = new ChefCooldown(rats);
+        Assert.Equal(primary, clock.Duration);
+        clock.Spend(now);
+        Assert.Equal(primary, clock.Remaining(now));
+        Assert.False(clock.Ready(now + primary - .001, true));
+        Assert.False(clock.Ready(now + primary, false));
+        Assert.True(clock.Ready(now + primary, true));
     }
 
     [Fact]
@@ -220,14 +201,14 @@ public class ChefCooldownTests
     {
         const double start = 86400.125;
         var clock = new ChefCooldown(rats);
-        clock.Spend(start, ChefStyle.Gunslinger);
+        clock.Spend(start);
         double now = start + elapsed;
         Assert.Equal(remaining > 0, clock.Halve(now));
         Assert.Equal(remaining, clock.Remaining(now));
         if (remaining > 0)
             Assert.False(clock.Ready(now + remaining - .001, true));
         Assert.True(clock.Ready(now + remaining, true));
-        clock.Spend(now + remaining, ChefStyle.Gunslinger);
+        clock.Spend(now + remaining);
         Assert.Equal(clock.Duration, clock.Remaining(now + remaining));
     }
 }

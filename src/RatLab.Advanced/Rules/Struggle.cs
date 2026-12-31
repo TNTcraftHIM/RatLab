@@ -3,7 +3,6 @@ namespace RatLab.Advanced;
 /// <summary>同一次抱持中每两次有效按键拉扯一次。只有技能就绪的格斗家累计挣脱进度。</summary>
 internal sealed class Struggle
 {
-    public static int Required => Tuning.Current.FighterTugs;
     private ulong _holder;
     private int _count;
     private bool _eligible;
@@ -18,15 +17,16 @@ internal sealed class Struggle
         return canEscape && (count == 0 || _eligible) ? count + 1 : (count + 1) % 2;
     }
 
-    public bool WillEscape(ulong holder, bool canEscape) => Next(holder, canEscape) >= Required;
+    public bool WillEscape(ulong holder, bool canEscape, int required) =>
+        canEscape && Next(holder, true) >= required;
 
     // 一组的第二键须等房主确认已经施力。
-    public bool RecordPress(ulong holder, bool canEscape)
+    public bool RecordPress(ulong holder, bool canEscape, int required)
     {
         _count = Next(holder, canEscape);
         _holder = holder;
         _eligible = canEscape;
-        if (_count < Required)
+        if (!canEscape || _count < required)
             return false;
         _count = 0;
         return true;

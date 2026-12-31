@@ -60,7 +60,7 @@ internal static class RoleIntro
             _ when role != null => (null, null),
             (Job.Chef, ChefStyle.None) => ("Interact_Use", null),
             (Job.Chef, ChefStyle.Gunslinger) => ("Sprint", "Interact_LMB"),
-            (Job.Chef, ChefStyle.Cloak or ChefStyle.Gambler or ChefStyle.Scarecrow) =>
+            (Job.Chef, ChefStyle.Cloak) =>
                 ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
             (Job.Glider, _) => ("Jump", "Sprint"),
@@ -107,14 +107,9 @@ internal static class RoleIntro
             // 前两格留给当前设备的按键。动作和提示各自取数，百变鼠只借用动作。
             return id switch
             {
-                "job.fighter" => Copy.Format(id, button, second, tuning.Stamina),
-                "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
-                "style.listen.tip" => Copy.Format(id, button, second, tuning.ListenFollow),
                 "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),
                 "style.gunslinger" => Copy.Format(id, button, second, tuning.DuelSeconds, tuning.DuelShots),
                 "style.gunslinger.tip" => Copy.Format(id, button, second, tuning.DuelStunTenths / 10d, DuelSupply.RewardRounds),
-                "style.gambler" => Copy.Format(id, button, second, tuning.GambleRange),
-                "style.gambler.tip" => Copy.Format(id, button, second, tuning.GambleSeconds, GambleRules.ChaseSeconds),
                 _ => Copy.Format(id, button, second)
             };
         }

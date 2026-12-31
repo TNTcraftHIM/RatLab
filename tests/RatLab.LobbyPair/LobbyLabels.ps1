@@ -12,13 +12,13 @@ function Read-ProbeTables([string]$Path, [string]$Digest) {
             foreach ($handle in $metadata.ManifestResources) {
                 $resource = $metadata.GetManifestResource($handle)
                 $name = $metadata.GetString($resource.Name)
-                if ($name -cnotmatch '^LobbyPair\.(api|settings|roles|tarot|qol|rooms)\.tsv$') { continue }
+                if ($name -cnotmatch '^LobbyPair\.(api|config|settings|roles|tarot|qol|rooms)\.tsv$') { continue }
                 if (!$resource.Implementation.IsNil) { throw "External lobby table $name" }
                 $reader = $block.GetReader([int]$resource.Offset, $dir.Size - [int]$resource.Offset)
                 $size = $reader.ReadInt32()
                 $tables.Add($Matches[1],$reader.ReadUTF8($size) -split '\r?\n')
             }
-            if ($tables.Count -ne 6) { throw 'Incomplete lobby probe translation tables.' }
+            if ($tables.Count -ne 7) { throw 'Incomplete lobby probe translation tables.' }
             return $tables
         } finally { $pe.Dispose() }
     } finally { $stream.Dispose() }
@@ -27,6 +27,7 @@ function Read-ProbeTables([string]$Path, [string]$Digest) {
 function Import-LobbyLabels([string]$EvidencePath) {
     $tables = @{
         'api' = '../../src/RatLab.API/Text/api.tsv'
+        'config' = '../../src/RatLab.Config/Text/config.tsv'
         'settings' = '../../src/RatLab.Advanced/Text/settings.tsv'
         'roles' = '../../src/RatLab.Advanced/Text/roles.tsv'
         'tarot' = '../../src/RatLab.Advanced/Text/tarot.tsv'
@@ -42,8 +43,8 @@ function Import-LobbyLabels([string]$EvidencePath) {
     }
     $labels = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach ($table in $tables.Keys) {
-        $prefix = if ($table -cin 'api','roles','tarot') { "$($table):" } else { '' }
-        $owner = if ($table -cin 'settings','roles','tarot') { 'ratlab.advanced' } else { "ratlab.$table" }
+        $prefix = if ($table -cin 'api','config','roles','tarot') { "$($table):" } else { '' }
+        $owner = if ($table -cin 'settings','roles','tarot') { 'ratlab.advanced' } elseif ($table -ceq 'config') { 'ratlab.config' } else { "ratlab.$table" }
         $entries = if ($saved) { $saved[$table] } else { [IO.File]::ReadAllLines((Join-Path $PSScriptRoot $tables[$table])) }
         foreach ($entry in $entries) {
             $fields = $entry.Split([char]9)

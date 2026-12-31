@@ -939,6 +939,8 @@ internal static partial class Scenarios
             Chef.CharacterController.transform.position = Vector3.zero;
         }
 
+        static void Cast() => Bus.Inject(Chef.OwnerClientId,
+            PressPacket(RoleKeys.Of(ChefStyle.Gambler), Net.ServerTime.Time, default, Vector3.forward));
         static byte[] Ready(PlayerController actor, uint turn = 1) =>
             ActionPacket(new GambleReady { Turn = turn, Actor = actor.NetworkObjectId });
         static (ulong Id, byte[] Bytes, GambleNotice Notice)[] Notices(int start) => Bus.Sent.Skip(start)
@@ -965,6 +967,9 @@ internal static partial class Scenarios
                 $"only both original participants get {phase}, with the answer only for the rat during preparation");
             Draw();
             bool away = phase is GambleResult.Preparing or GambleResult.Pending or GambleResult.Lifting or GambleResult.Chasing;
+            Require((RatLab.API.Round.SituationOf(Chef) & RatLab.API.Situation.Away) != 0 == away &&
+                (RatLab.API.Round.SituationOf(Fighter) & RatLab.API.Situation.Away) != 0 == away,
+                $"both bodies report Situation.Away via Occupy iff in the room ({phase})");
             Require(away ? UiProbe.AwaySigns.Count == 2 && UiProbe.AwaySigns.All(s => s.Icon == "style.gambler") &&
                 Away(chefHome).Chef && !Away(ratHome).Chef : UiProbe.AwaySigns.Count == 0,
                 $"a bystander sees both signs until the players return ({phase})");
@@ -977,7 +982,7 @@ internal static partial class Scenarios
             chefHome = Chef.CharacterController.transform.position;
             ratHome = Fighter.CharacterController.transform.position;
             UnityEngine.Random.Pick = (low, high) => low == 1 && high == 4 ? 2 : null;
-            Request(Chef.OwnerClientId, 0);
+            Cast();
             UnityEngine.Random.Pick = null;
             var pair = Pair(GambleResult.Preparing, Net.ServerTime.Time + 5);
             var notice = Decode<GambleNotice>(pair.Chef);
@@ -1057,7 +1062,7 @@ internal static partial class Scenarios
             !Fighter.Revive.IsTimingVar.Value && !Fighter.GetCurrentInteractable() && cargo.HeldBy == Fighter,
             "the sole in-range rat has woken in the trap and is not receiving help");
         int sent = Bus.Sent.Count;
-        Request(3, 0);
+        Cast();
         var afterRequest = DecodeSnapshot(Snapshot(Chef));
         Require(Notices(sent).Length == 0 && afterRequest.Wait == 0 && UiProbe.Held(Fighter) &&
             Fighter.HeldObject == cargo && cargo.HeldBy == Fighter && cargo.Drops == 0,
@@ -1072,18 +1077,18 @@ internal static partial class Scenarios
         Begin();
         sent = Bus.Sent.Count;
         Fighter.CharacterController.transform.position = new Vector3(6.01f);
-        Request(3, 0);
+        Cast();
         Fighter.CharacterController.transform.position = new Vector3(6);
         Physics.Wall = true;
-        Request(3, 0);
+        Cast();
         Physics.Wall = false;
         var cheese = Chef.HoldCheese(9360);
-        Request(3, 0);
+        Cast();
         cheese.Drop(Chef);
         var timer = new EmergencyInteractable();
         UiProbe.Interactables = new Interactable[] { timer };
         timer.StartInteract(Fighter);
-        Request(3, 0);
+        Cast();
         timer.StopInteract(Fighter);
         UiProbe.Interactables = Array.Empty<Interactable>();
         Require(Bus.Sent.Count == sent && Last(Chef).Wait == 0, "range, a wall, held cargo and an active timer each prevent a wager");
@@ -1273,7 +1278,9 @@ internal static partial class Scenarios
         Begin();
         Arm();
         Enter();
-        Time.time += Tuning.Current.GambleSeconds;
+        int gambleSeconds = Skill("gambler.time").Value;
+        int gambleCooldown = Skill("gambler.cooldown").Value;
+        Time.time += gambleSeconds;
         Face(bowls[1].transform.position);
         bowls[1].Pickup.CompleteInstantInteraction(Chef);
         Tick(Time.time);
@@ -1285,7 +1292,7 @@ internal static partial class Scenarios
         Fighter.Grab(Chef);
         Require(Fighter.pickup.grabs == 0 && !Chef.HeldRat, "the old grab stays blocked while either body is still on stage");
         Fighter.CharacterController.transform.position = new Vector3(6);
-        Tick(Time.time + Tuning.Current.GambleCooldown - Tuning.Current.GambleSeconds);
+        Tick(Time.time + gambleCooldown - gambleSeconds);
         Arm(2);
         Bus.Inject(3, Ready(Chef));
         Bus.Inject(1, Ready(Fighter));
@@ -1323,16 +1330,65 @@ internal static partial class Scenarios
             var result = Notices(cursor);
             Require(result.Length == 1 && result[0].Id != replaced.OwnerClientId &&
                 result[0].Notice.Result == GambleResult.Cancelled && !Chef.HeldRat &&
-                !Fighter.IsHeldByChef && Fighter.pickup.grabs == 0 && bowls.All(b => !b.IsSpawned),
-                $"replacing the {(chef ? "chef" : "rat")} body cancels only the original turn");
+                !Fighter.IsHeldByChef && Fighter.pickup.grabs == 0 && bowls.All(b => !b.IsSpawned) &&
+                (RatLab.API.Round.SituationOf(Chef) & RatLab.API.Situation.Away) == 0 &&
+                (RatLab.API.Round.SituationOf(Fighter) & RatLab.API.Situation.Away) == 0,
+                $"replacing the {(chef ? "chef" : "rat")} body cancels only the original turn and releases both occupations");
         }
+
+        // Disconnecting the chef mid-gamble cancels the room and releases both bodies via OnEnd -> Gamble.Reset.
+        Begin();
+        Arm();
+        Enter();
+        Net.Disconnect(Chef.OwnerClientId);
+        Tick(Time.time + .125f);
+        var dropped = Notices(cursor);
+        Require(dropped.Length == 1 && dropped[0].Id == Fighter.OwnerClientId &&
+            dropped[0].Notice.Result == GambleResult.Cancelled && bowls.All(b => !b.IsSpawned) &&
+            (RatLab.API.Round.SituationOf(Chef) & RatLab.API.Situation.Away) == 0 &&
+            (RatLab.API.Round.SituationOf(Fighter) & RatLab.API.Situation.Away) == 0,
+            "disconnecting the chef mid-gamble sends Cancelled to the rat and releases both bodies");
+
+        // Custom Role API numbers drive selection range, choice duration and personal cooldown without touching Tuning.
+        OpenWithSkills(Begin, ("gambler.range", 4), ("gambler.time", 4), ("gambler.cooldown", 45));
+        sent = Bus.Sent.Count;
+        Fighter.CharacterController.transform.position = new Vector3(4.01f);
+        Cast();
+        Require(Bus.Sent.Count == sent && Last(Chef).Wait == 0, "the custom 4m range rejects a rat at 4.01m");
+        Fighter.CharacterController.transform.position = new Vector3(4);
+        chefHome = Chef.CharacterController.transform.position;
+        ratHome = Fighter.CharacterController.transform.position;
+        cursor = Bus.Sent.Count;
+        UnityEngine.Random.Pick = (low, high) => low == 1 && high == 4 ? 2 : null;
+        Cast();
+        UnityEngine.Random.Pick = null;
+        turn = 1;
+        var customOpening = Pair(GambleResult.Preparing, Net.ServerTime.Time + 5);
+        bowls = new[] { Decode<GambleNotice>(customOpening.Chef).Left, Decode<GambleNotice>(customOpening.Chef).Middle,
+            Decode<GambleNotice>(customOpening.Chef).Right }.Select(id => (RatEnterable)Net.SpawnManager.SpawnedObjects[id].Child).ToArray();
+        Require(Last(Chef) is { Cooldown: 45, Wait: 45 }, "custom gambler.cooldown sets both frame Cooldown and Wait");
+        Chef.CharacterController.transform.position = bowls[1].transform.position + new Vector3(0, -1.05f, -1.3f);
+        Fighter.CharacterController.transform.position = bowls[1].transform.position + Vector3.up * .01f;
+        Tick(Time.time + .125f);
+        Bus.Inject(3, Ready(Chef, 1));
+        Bus.Inject(1, Ready(Fighter, 1));
+        Tick(Time.time + .125f);
+        Pair(GambleResult.Pending, Net.ServerTime.Time + 4, refresh: false);
+        Tick(Time.time + 2);
+        Draw();
+        Require(UiProbe.AwaySigns.All(sign => Almost(sign.Ring.Value, .5f)),
+            "AwaySign ring uses custom gambler.time (4s -> 50% at +2s) instead of Tuning.Current");
+        cursor = Bus.Sent.Count;
+        Time.time += 2;
+        Tick(Time.time);
+        Pair(GambleResult.Timeout);
 
         // The host now owns the rat. Only the remote chef should need a wire notice.
         Begin();
         var localHome = Runner.CharacterController.transform.position = new Vector3(6);
         Fighter.CharacterController.transform.position = new Vector3(7);
         cursor = Bus.Sent.Count;
-        Request(3, 0);
+        Cast();
         var setup = Notices(cursor).Single();
         Require(setup.Id == 3 && setup.Notice is { Result: GambleResult.Preparing, Bowl: 0 } && RefreshedAllPeers(cursor),
             "the local rat gets a direct invitation while everyone receives the opening cooldown");

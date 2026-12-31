@@ -111,7 +111,15 @@ internal static partial class Scenarios
     {
         InputController.instance.sprint = true;
         Tick(Time.time);
+        // A registered role reads its key later in the same frame.
+        Invoke(_advanced, "LateUpdate");
         InputController.instance.sprint = false;
+    }
+
+    private static void PressShift(float seconds)
+    {
+        Time.time = seconds;
+        PressShift();
     }
 
     // The laser locks the pair, and the arena opens when it goes out a quarter of a second later.

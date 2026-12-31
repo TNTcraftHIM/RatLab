@@ -109,7 +109,6 @@ internal sealed class HostOptions
         (_safe.Enabled ? FixedSites.None : FixedSites.Safe);
     public bool Ritual => Tasks && _ritual.Enabled;
     public bool RandomPhone => Tasks && _randomPhone.Enabled;
-    public int WatchTenths => _skills.Watch.Value;
     public int GoalLockSeconds => Tasks && _goalLock.Enabled ? _goalLockSeconds.Value : 0;
     public bool ExpandedGoals => Tasks && _expandedGoals.Enabled;
     public bool GoalPriority => ExpandedGoals && _priority.Enabled;

@@ -20,6 +20,8 @@ public sealed partial class Panel
     private string _last;
     private (string Language, int Registrations, string Host, string Guest) _locale;
     private readonly List<Module> _replayed = new();
+    private readonly List<string> _rootNotes = new();
+    private bool _validListing;
 
     // 房主和客机共用一份声明。表头进入子页，E 回到上一级，按钮动作不会进入快照。
     private sealed class Listing
@@ -225,16 +227,22 @@ public sealed partial class Panel
         _last = data;
         _locale = locale;
         _replayed.Clear();
+        _rootNotes.Clear();
+        _validListing = false;
+        _nextAudit = 0;
         if (string.IsNullOrEmpty(data))
             return false;
         bool sameApi = LobbySync.VersionOf(host, Id) == Version && LobbySync.VersionOf(LobbySync.Local, Id) == Version;
         var root = LobbyPage.Read(data, id => TablesOf(LocalModule(id)), sameApi);
         if (root == null)
             return false;
+        _validListing = true;
         Prepare(root);
         foreach (var row in root.Rows)
             if (row.Child != null)
                 _replayed.Add(new Module(row.Child.Path, null, row.Child.Title, row.Child.Draw, false, row.Child.Tab));
+            else if (row.Kind == 'D' && !string.IsNullOrWhiteSpace(row.Label))
+                _rootNotes.Add(Text.HasTranslation("lobby.limit", row.Label) ? Text["lobby.limit"] : row.Label);
         return _replayed.Count > 0;
     }
 

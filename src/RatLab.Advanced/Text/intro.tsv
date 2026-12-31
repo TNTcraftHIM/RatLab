@@ -1,8 +1,6 @@
 key	Chinese (Simplified)	English
 job.none	按住 {0} 查看任务，按 {1} 和物品互动	Hold {0} for tasks. Press {1} to interact.
 job.none.tip	开笼救队友。被抱住时连按两次 {0} 挣扎	Open the cage to free teammates. When held, tap {0} twice to struggle.
-job.fighter	按 {0} 爆发，{2} 秒内冲刺不耗体力	Press {0} for Burst. Sprinting costs no stamina for {2}s.
-job.fighter.tip	被抱时连按 {0}。技能就绪后，按满 {2} 次挣脱，爆发冷却独立	Tap {0} while held. When ready, {2} taps break free. Burst has its own cooldown.
 job.glider	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升。按住 {1} 加速	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb. Hold {1} to boost.
 job.glide-only	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb.
 job.glider.tip	飞得太慢会失速，低头俯冲恢复。朝墙走能爬墙，按 {0} 蹬开	Dive to recover from a stall. Move into a wall to climb it. Press {0} to kick off.
@@ -15,10 +13,6 @@ job.mole.tip	吃完食物能更快报点。厨师传送时你不动，也不掉�
 job.gap	现在没有技能，先做任务或救队友。没有可借的技能时，整局都抽空	No skill now. Do tasks or free teammates. If no skills are available, every draw is blank.
 style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. Carry them to the cage.
 style.none.tip	留意任务声，拦住前来救援的鼠	Listen for tasks and intercept rescuers.
-style.listen	空手按 {0} 敲锅。预警结束后，鼠在地上走一步就会暴露	Press {0} empty-handed to strike the pot. After the warning, any footstep reveals a rat.
-style.listen.tip	听见脚步即可空手再敲，定住听见的鼠。监听结束后还有 {2} 秒	Once you hear rats, strike again empty-handed to root them. You have until {2}s after listening ends.
-style.scarecrow	空手按 {0} 派机器厨师。它贴身扣住一只鼠就报警	Press {0} empty-handed to send a robot chef. It alerts you when it catches a rat.
-style.scarecrow.tip	空手走近按 {1} 接手，或按 {0} 折返，自动抱住仍被扣的鼠	Empty-handed · Press {1} up close to take over, or {0} to return and grab a rat still held.
 style.cloak	空手按 {0} 隐身。完全隐身后再按一次或按 {1} 显形	Press {0} empty-handed to vanish. Once hidden, press again or {1} to reappear.
 style.cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。完全显形后才能抓鼠	Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
 style.shepherd	抱住清醒鼠按 {0} 策反，再按交互键放手。空手追报点会加速	Press {0} to recruit an awake rat you're holding, then Use to let go. Chase pings faster empty-handed.
@@ -26,5 +20,3 @@ style.shepherd-recruit	抱住清醒鼠按 {0} 策反，再按交互键放手。�
 style.shepherd.tip	报点后 {2:0.#} 秒内按 {0} 传到最近的可用报点旁。可带枪和物品，不能带鼠	After the Mole pings, press {0} within {2:0.#}s to teleport to the closest safe ping. Take a gun or item, leave the rat.
 style.gunslinger	空手按 {0} 召回枪。持枪按 {0} 发激光，沾到鼠就决斗，{2} 秒内有 {3} 发决斗弹	Empty-handed, {0} recalls the gun. With it, {0} fires a laser. Touch a rat to duel ({2}s, ammo {3}).
 style.gunslinger.tip	决斗中按 {1} 开枪。打中赢 {3} 发普通子弹，打空或超时就掉枪并眩晕 {2:0.#} 秒	Press {1} to fire. A hit wins {3} bullets. Out of shots or time, you drop the gun, stunned for {2:0.#}s.
-style.gambler	空手按 {0}，随机拉一只 {2} 米内的鼠进厨房	Press {0} empty-handed to take a random rat within {2} m to the kitchen.
-style.gambler.tip	{2} 秒内走近按 {1} 揭碗。揭对自动放下，{3:0.#} 秒内再按 {1} 抓鼠	Get close and press {1} within {2}s to lift a bowl. If you're right, press {1} again within {3:0.#}s to grab the rat.

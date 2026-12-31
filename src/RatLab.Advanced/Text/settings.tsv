@@ -24,7 +24,6 @@ host.breath	屏息	Hold breath
 host.carry	大房抱鼠加速	Carry speed boost
 page.rats	老鼠职业	Rat roles
 page.chefs	厨师流派	Chef styles
-page.listen-follow	再次敲锅	Second strike
 page.common	厨师通用	Chef utilities
 page.cooldowns	基础冷却	Base cooldowns
 page.odds	抽牌概率	Draw chances
@@ -58,26 +57,19 @@ rats.single	当前 {0} 只鼠都有职业，其中{1}共 {2} 只。	All {0} rats
 rats.repeat-pool	当前 {0} 只鼠都有职业。最后 {1} 个名额从 {2} 种职业中轮抽。	All {0} rats get roles. The last {1} slots rotate among {2} roles.
 chef.draw	开局最多三选一，超时选第一种。牧羊人至少要有 3 只鼠。没有可选流派时，厨师无主技能。	Choose from up to 3 styles. If time runs out, you get the first. Shepherd needs at least 3 rats. No eligible style means no main skill.
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
-job.fighter	爆发时冲刺不耗体力。被抱时连按技能键挣脱，成功后厨师短暂眩晕。爆发和挣脱各自冷却。	Sprinting is free during Burst. While held, keep tapping Skill to break free and briefly stun the chef. Burst and Escape have separate cooldowns.
 job.puppeteer	空手瞄准物品披上，期间不能互动。扮队友、内鬼或鼠尸仍可互动。厨师拿走原物、抓替身或揭碗时加速 35%，持续 2 秒。主动解除不加速。	Aim empty-handed to wear an item or mimic a teammate, Mole or corpse. Item form blocks interactions. Gain 35% speed for 2s if the chef takes your item, stand-in or bowl, not if you drop it yourself.
 job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
-chef.listen	空手敲锅。预警时鼠能走，随后监听 {0:0.#} 秒。听见脚步即标记，可立即再敲定身或继续听。	Strike the pot empty-handed. Rats can move during the warning. Then listen for {0:0.#}s. Footsteps mark rats. Strike again to root them or keep listening.
-chef.listen-follow	听到脚步即可空手再敲，最迟在监听结束后 {0} 秒。预警结束只定住再敲前听见的鼠。	Strike again empty-handed between the first footstep and {0}s after listening. After the warning, only rats heard before that strike are rooted.
-chef.scarecrow	空手派机器厨师巡逻。持续盯住同一只鼠，贴身扣住才报警。只扣一只，到时松手，不送笼。	Deploy the robot chef empty-handed. It alerts you only after catching a rat it kept in sight. It holds one, lets go on timeout and never cages it.
-chef.return	空手走近瞄准鼠，按交互键接手。也可空手按冲刺键折返，落地自动抱住还被扣着的鼠。	With empty hands, aim at the rat up close and press Use to take it. Or press Sprint to return and grab it on landing if still held.
 chef.cloak	空手按技能，{1:0.#} 秒后隐身。再按技能或交互键，{2:0.#} 秒后显形。完全显形才可抓鼠，冷却 {0} 秒。	Cloak empty-handed in {1:0.#}s. Press Skill or Use to reappear in {2:0.#}s. Once visible, you can grab and cooldown starts for {0}s.
 chef.cloak-move	渐隐不减速。显形后加速 {0:0.#} 秒，峰值 {1}%。	No slowdown on fade-out. Once visible, gain a {0:0.#}s boost peaking at {1}%.
 chef.shepherd	开局至少 3 只鼠。抱清醒鼠按冲刺键策反，交互键放手。须另有笼外自由鼠。换人后前内鬼恢复原职业，旧报点作废。报点后 {0:0.#} 秒内按冲刺键传到最近可用报点旁，限一次。可带物，不能带鼠。	Requires at least 3 starting rats. Hold an awake rat with another free. Sprint recruits, Use releases. A new Mole gives the old one their role back and clears pings. Tap Sprint within {0:0.#}s to teleport once near the closest safe ping. Items only, no rats.
 chef.mole-food	内鬼照常挨饿。进食每补 {0}% 饱食度，报点冷却减 1 秒。换人继承冷却，死亡清零。	Moles get hungry. Each {0}% Fullness eaten cuts ping cooldown by 1s. Replacements inherit it. Death resets it.
 chef.gunslinger	空手召回枪，失败不冷却。持枪发激光，沾到自由鼠就决斗，分身不算，空枪也行。{0} 秒内有 {1} 发决斗弹。命中奖 2 发普通子弹，剩余冷却减半。落败掉枪并眩晕 {2} 秒，枪内子弹保留。	Recall empty-handed. No cooldown on failure. Fire a laser at a free rat to duel, even with an empty gun. Decoys don't count. Duel shots: {1} in {0}s. Hit for +2 bullets and half the remaining cooldown. If you lose, the gun drops with its ammo and you're stunned for {2}s.
-chef.gambler	空手按冲刺键带 {0} 米内随机一鼠进厨房。{1} 秒内走近按交互键揭一只碗。揭对自动放碗，2 秒内再按交互键抓鼠。	Tap Sprint empty-handed to take a random rat within {0} m to the kitchen. Reach a bowl and press Use within {1}s. If correct, it drops. Press Use again within 2s to grab.
 chef.carry	抱鼠时走路和蹲走起步更快。开局 3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数过渡。	Accelerate faster when carrying a rat, even when crouched. The bonus rises from zero at 3 rats to 15% at 6, 25% at 8 and 35% at 12.
 chef.breath	空手趴下 {0:0.#} 秒隐藏心跳。	Lie prone empty-handed for {0:0.#}s to hide your heartbeat.
 chef.cage	职业局默认都能搬笼。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
 chef.cage-hunger	厨师送笼后饱食消耗依次为 2、4、6 倍，第三次封顶。出笼恢复。死后复活清零，归位或生前借尸不清零。	When the chef cages you, Fullness drains at ×2, ×4, then ×6 at most. Normal outside. Revival resets the count. Returning or possessing while alive keeps it.
-chef.watch	报警前等待（秒）	Time to alert (s)
 map.sites	{0} 套基础摆位。	{0} base combinations.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
 map.tables	随机任务点会让服务铃、电话和戒指按桌换位，电脑固定。	Shuffle moves the bell, phone and ring as a set. The computer stays put.
@@ -111,10 +103,6 @@ pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	
 pool.relight	回头点灯	Relight the long table
 pool.relight-note	空手吹灭餐厅长桌两支蜡烛，再叼打火机点回。有原版吹蜡烛任务则跳过。	Blow out both long-table candles empty-handed and relight with a lighter. Skipped with the original candle task.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
-skill.fighter-cd	爆发与挣脱冷却（秒）	Burst and Escape cooldown (s)
-skill.fighter-stun	挣脱后厨师眩晕（秒）	Chef stun after escape (s)
-skill.stamina	冲刺免耗时长（秒）	Free sprint (s)
-skill.escape	挣脱所需按键（次）	Presses to escape
 skill.glide-cost	滑翔耗体（%/秒）	Glide drain (%/s)
 skill.glide-drop	滑翔下降速度（米/秒）	Glide descent (m/s)
 skill.glide-speed	滑翔水平推力（%）	Glide thrust (%)
@@ -130,17 +118,6 @@ skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
 skill.chef-mid-cd	10 只鼠（秒）	10 rats (s)
 skill.chef-large-cd	13 只鼠起（秒）	13+ rats (s)
-skill.scarecrow	机器厨师时长（秒）	Robot chef duration (s)
-skill.patrol-speed	巡逻速度（米/秒）	Patrol speed (m/s)
-skill.patrol-chase	追鼠速度（米/秒）	Chase speed (m/s)
-skill.recall-windup	折返读条（秒）	Return windup (s)
-skill.warning	敲锅预警（秒）	Echo warning (s)
-skill.listen-scan	监听时长（秒）	Listening time (s)
-skill.echo	听声标记时长（秒）	Echo mark time (s)
-skill.listen-follow	再次敲锅时限（秒）	Second strike window (s)
-skill.listen-cast	第二次预警（秒）	Second warning (s)
-skill.listen-root	定身时长（秒）	Root duration (s)
-skill.listen-extra-cd	再敲追加冷却（秒）	Extra cooldown (s)
 skill.cloak-cd	隐身冷却（秒）	Cloak cooldown (s)
 skill.cloak-enter	渐隐时长（秒）	Fade-out time (s)
 skill.cloak-exit	渐显时长（秒）	Fade-in time (s)
@@ -153,9 +130,6 @@ skill.duel-time	决斗时限（秒）	Duel time limit (s)
 skill.duel-shots	决斗弹数（发）	Duel shots
 skill.duel-stun	落败眩晕（秒）	Stun on loss (s)
 skill.gun-recall-cd	召回冷却（秒）	Gun recall cooldown (s)
-skill.gamble-range	选鼠范围（米）	Rat selection range (m)
-skill.gamble-time	猜碗时限（秒）	Guess time limit (s)
-skill.gamble-cd	猜碗冷却（秒）	Guess cooldown (s)
 skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)

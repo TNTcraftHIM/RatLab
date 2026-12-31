@@ -64,10 +64,12 @@ public class CooldownsTests
                     "gunslinger" when action == "gunslinger.recall" => Tuning.Defaults.GunRecallCd,
                     "breath" => Breath.Cooldown,
                     "trickster" => Tuning.Defaults.TricksterCd,
+                    "fighter" => Tuning.Defaults.FighterCd,
                     "magician" => Tuning.Defaults.SwapCd,
+                    "gambler" => Tuning.Defaults.GambleCooldown,
                     "cage" => Tuning.Current.CageCd,
                     _ when role.GetProperty("kind").GetString() == "style" =>
-                        new ChefCooldown(rats).DurationFor(Enum.Parse<ChefStyle>(id, ignoreCase: true)),
+                        new ChefCooldown(rats).Duration,
                     _ => Cooldowns.Duration(Enum.Parse<Job>(id, ignoreCase: true))
                 };
                 int expected = wait <= 15 ? 2 : wait <= 45 ? 1 : 0;
@@ -99,29 +101,6 @@ public class CooldownsTests
         Assert.Contains("双方就位后才开始揭碗倒计时", effects["send_secret"]);
         Assert.Contains("自动放下后，揭对才开始追抓计时", effects["commit_guess"]);
         Assert.Contains($"冷却 {Tuning.Defaults.GambleCooldown} 秒", gamble.GetProperty("cost").GetString());
-    }
-
-    [Fact]
-    public void GamblerCooldownRunsThroughSetupAndDoesNotRestartAfterTheLift()
-    {
-        const double start = 10;
-        var clock = new ChefCooldown(12);
-        var round = new GambleRules(1, 2, start);
-        clock.Spend(start, ChefStyle.Gambler);
-        double ready = start + 2;
-        Assert.True(round.Ready(GambleSide.Chef, round.Turn, start));
-        Assert.True(round.Ready(GambleSide.Rat, round.Turn, ready));
-        Assert.True(round.Open(ready, Tuning.Defaults.GambleSeconds));
-        Assert.Equal(ready + Tuning.Defaults.GambleSeconds, round.Until);
-        Assert.Equal(Tuning.Defaults.GambleCooldown - 2f, clock.Remaining(ready));
-
-        Assert.True(round.Lift(round.Answer, round.Until - 1));
-        double dropped = round.Until;
-        Assert.Equal(GambleResult.Chasing, round.FinishLift(dropped));
-        Assert.Equal(dropped + GambleRules.ChaseSeconds, round.Until);
-        double nextUse = start + Tuning.Defaults.GambleCooldown;
-        Assert.Equal((float)(nextUse - round.Until), clock.Remaining(round.Until), 4);
-        Assert.True(clock.Ready(nextUse, emptyHands: true));
     }
 
     [Fact]
@@ -158,12 +137,12 @@ public class CooldownsTests
     {
         using var guide = OpenGuide();
         string trigger = GuideAction(guide, "listen.ping").GetProperty("trigger").GetString();
-        Assert.Contains(FormattableString.Invariant($"预警 {Listen.Windup} 秒，随后监听 {Listen.ScanSeconds} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"预警 {Tuning.Defaults.WarningTenths / 10f} 秒，随后监听 {Tuning.Defaults.ListenScanTenths / 10f} 秒"), trigger);
         Assert.Contains("听见脚步就能空手再敲一次", trigger);
         Assert.Contains("提前再敲会结束监听", trigger);
-        Assert.Contains(FormattableString.Invariant($"监听结束后还有 {Listen.FollowWindow} 秒"), trigger);
-        Assert.Contains(FormattableString.Invariant($"第二声预警 {Listen.FollowWindup} 秒"), trigger);
-        Assert.Contains(FormattableString.Invariant($"定身 {Listen.RootSeconds} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"监听结束后还有 {Tuning.Defaults.ListenFollow} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"第二声预警 {Tuning.Defaults.ListenCastTenths / 10f} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"定身 {Tuning.Defaults.ListenRootTenths / 10f} 秒"), trigger);
     }
 
     [Fact]
@@ -334,7 +313,6 @@ public class CooldownsTests
     [Theory]
     [InlineData((int)Job.Puppeteer, 20)]
     [InlineData((int)Job.Tarot, 30)]
-    [InlineData((int)Job.Fighter, 45)]
     public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
     {
         var job = (Job)number;
@@ -362,13 +340,10 @@ public class CooldownsTests
             Tuning.Current.PuppetCd = 37;
             Tuning.Current.TarotCooldown = 43;
             var timers = new Cooldowns();
-            Assert.True(timers.TryUse(Job.Fighter, 7, 17, 1, () => true));
+            Assert.True(timers.TryEscape(7, 1, 45f, () => true));
             Assert.True(timers.TryUse(Job.Puppeteer, 7, 17, 2, () => true));
             Assert.True(timers.TryUse(Job.Tarot, 7, 17, 4, () => true));
-            Assert.Equal(5d, timers.BoostUntil(Job.Fighter, 7, 17));
-            Assert.Equal(0d, timers.BoostUntil(Job.Puppeteer, 7, 17));
-            Assert.Equal(0d, timers.BoostUntil(Job.Tarot, 7, 17));
-            Assert.Equal(42f, timers.Wait(Job.Fighter, 7, 4));
+            Assert.Equal(42f, timers.EscapeWait(7, 4));
             Assert.Equal(35f, timers.Wait(Job.Puppeteer, 7, 4));
             Assert.Equal(43f, timers.Wait(Job.Tarot, 7, 4));
         }

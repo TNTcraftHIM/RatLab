@@ -322,7 +322,7 @@ public sealed partial class TrioProbe
         var nest = Object.FindAnyObjectByType<TestModeEnabler>();
         if (!nest || !nest.TestModePostit)
             return false;
-        var note = nest.TestModePostit.transform.parent.Find("RatLab · 模组设置");
+        var note = nest.TestModePostit.transform.parent.Find("模组设置");
         if (!note || !note.gameObject.activeInHierarchy)
             return false;
         var mesh = note.GetComponent<MeshRenderer>();
@@ -446,7 +446,7 @@ public sealed partial class TrioProbe
     }
     private static string Status => LobbyText("status");
     private static string BackTitle(string parent) => parent == null
-        ? ChineseMenu ? "返回房间规则" : "Back to room rules"
+        ? ChineseMenu ? "模组设置" : "Mod settings"
         : ChineseMenu ? "返回" + parent : "Back to " + Displayed(parent);
     private static bool Page(string title, string parent = null) =>
         FindRow("Title", title) && FindRow("Button", BackTitle(parent));
@@ -511,7 +511,7 @@ public sealed partial class TrioProbe
         if (notes.Length != (_missing ? 7 : 6) || (_missing && notes[1] != LobbyText("missing") + " 1 (one)"))
             return false;
         // Returning from module details repaints the body one frame before the back button.
-        return FindRow("Button", Host ? "返回房间规则" : "Back to room rules") &&
+        return FindRow("Button", Host ? "模组设置" : "Mod settings") &&
             FindRow("Button", LobbyText("modules")) && ReadableNote(LobbyText("header", 2, 2)) &&
             ReadableNote(LobbyText("version", ProbeBuild.Version)) && ReadableNote(LobbyText("your-version", ProbeBuild.Version)) &&
             ReadableNote("host · " + LobbyText("host") + (Host ? self : "") + "    " + LobbyText("match")) &&

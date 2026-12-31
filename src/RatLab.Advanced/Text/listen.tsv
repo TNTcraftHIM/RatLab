@@ -1,0 +1,20 @@
+key	Chinese (Simplified)	English
+listen	循声者	Echo
+listen.card	敲锅听脚步，再敲定身	Hear footsteps, then root rats
+listen.use	空手按 {key} 敲锅。预警结束后，鼠在地上走一步就会暴露	Press {key} empty-handed to strike the pot. After the warning, any footstep reveals a rat.
+listen.tip	听见脚步即可空手再敲，定住听见的鼠。监听结束后还有 {follow-window} 秒	Once you hear rats, strike again empty-handed to root them. You have until {follow-window}s after listening ends.
+listen.note	空手敲锅。预警时鼠能走，随后监听。听见脚步即标记，可立即再敲定身或继续听。预警结束只定住再敲前听见的鼠。	Strike the pot empty-handed. Rats can move during the warning, then listen. Footsteps mark rats. Strike again to root them or keep listening. After the warning, only rats heard before that strike are rooted.
+listen.warning	敲锅预警（秒）	Echo warning (s)
+listen.scan	监听时长（秒）	Listening time (s)
+listen.marker	听声标记时长（秒）	Echo mark time (s)
+listen.follow-window	再次敲锅时限（秒）	Second strike window (s)
+listen.cast	第二次预警（秒）	Second warning (s)
+listen.root	定身时长（秒）	Root duration (s)
+listen.extra-cd	再敲追加冷却（秒）	Extra cooldown (s)
+listen.action	敲锅	Strike pot
+listen.ready	预警 {warning} 秒，再监听 {scan} 秒。谁走动就标出谁	Warn {warning}s, then listen for {scan}s. Any rat that walks is marked.
+listen.follow	只定住已听见的鼠 {root} 秒 · 冷却 +{extra-cd} 秒	Only rats already heard are rooted for {root}s · +{extra-cd}s cooldown
+listen.meter-warning	预警 {0:F1} 秒	Warning {0:F1}s
+listen.meter-scan	监听 {0:F1} 秒	Listening {0:F1}s
+listen.meter-follow	可再敲 {0:F1} 秒	2nd strike {0:F1}s
+listen.meter-root	定身倒计时 {0:F1} 秒	Root in {0:F1}s

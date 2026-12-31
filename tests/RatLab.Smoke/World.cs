@@ -168,7 +168,12 @@ public class SteamNetworkManager : Component
     public static SteamNetworkManager instance = new();
     public Steamworks.Data.Lobby? CurrentLobby = new Steamworks.Data.Lobby();
     public uint accepted;
-    [MethodImpl(MethodImplOptions.NoInlining)] public void StartHost(uint maxMembers) => accepted = maxMembers;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void StartHost(uint maxMembers)
+    {
+        accepted = maxMembers;
+        Steamworks.Data.Lobby.SeatLimit = (int)maxMembers;
+    }
 }
 public partial class GameManager : Behaviour
 {

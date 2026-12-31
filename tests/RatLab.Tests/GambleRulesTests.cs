@@ -1,9 +1,11 @@
 using System;
 using RatLab.Advanced;
+using RatLab.API;
 using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Roles")]
 public class GambleRulesTests
 {
     private const uint Turn = 0x80000031;
@@ -140,5 +142,93 @@ public class GambleRulesTests
         Assert.False(GambleRules.InRange(0, 0, 0));
         Assert.False(GambleRules.InRange(float.NaN, 0, 6));
         Assert.False(GambleRules.InRange(0, float.NegativeInfinity, 6));
+    }
+
+    [Fact]
+    public void GamblerRoleOptionsTextAndSituationGateMatchItsPersonalRules()
+    {
+        var words = new TextTable(typeof(GambleRulesTests), "gambler");
+        var cooldown = new RoleNumber("cooldown", initial: 30, min: 15, max: 120);
+        var range = new RoleNumber("range", initial: 6, min: 2, max: 12);
+        var time = new RoleNumber("time", initial: 6, min: 2, max: 10);
+        var info = new RoleInfo("gambler", words)
+        {
+            Side = RoleSide.Chef,
+            Cooldown = cooldown,
+            Numbers = new[] { range, time },
+            BlockWhile = Situation.Busy,
+            Logic = () => new RoleRegistrationTests.Logic()
+        };
+        using var table = new RoleTable(info, chefCooldown: 22);
+        Assert.Equal(Situation.Carrying | Situation.Busy | Situation.Away, RoleGate.Blocks(table.Sheet.Role));
+        Assert.Equal(30f, table.Sheet.Cooldown);
+        Assert.Equal(6f, table.Sheet.Of(range));
+        Assert.Equal(6f, table.Sheet.Of(time));
+
+        var custom = new RoleSheet(table.Sheet.Role, new[] { 47, 9, 5 });
+        Assert.Equal(47f, custom.Cooldown);
+        Assert.Equal(9f, custom.Of(range));
+        Assert.Equal(5f, custom.Of(time));
+
+        string Bind(string input) => input == "Sprint" ? "[Shift]" : "[E]";
+        var rows = System.Linq.Enumerable.ToDictionary(words.Rows, row => row[0]);
+        for (int column = 1; column <= 2; column++)
+        {
+            Assert.NotEmpty(rows["gambler"][column]);
+            Assert.NotEmpty(rows["gambler.card"][column]);
+            Assert.NotEmpty(rows["gambler.note"][column]);
+            Assert.NotEmpty(rows["gambler.action"][column]);
+            string use = custom.Fill(rows["gambler.use"][column], Bind);
+            string tip = custom.Fill(rows["gambler.tip"][column], Bind);
+            string ready = custom.Fill(rows["gambler.ready"][column], Bind);
+            Assert.Contains("[Shift]", use);
+            Assert.Contains("9", use);
+            Assert.Contains("5", tip);
+            Assert.Contains("2", tip);
+            Assert.Equal(3, tip.Split("[E]").Length);
+            Assert.Contains("9", ready);
+            Assert.Contains("5", ready);
+            Assert.DoesNotContain("{", use + tip + ready + rows["gambler.note"][column] + rows["gambler.card"][column]);
+        }
+    }
+
+    [Fact]
+    public void GamblerCooldownRunsThroughSetupAndDoesNotRestartAfterTheLift()
+    {
+        double now = 10;
+        var words = new TextTable(typeof(GambleRulesTests), "gambler");
+        var info = new RoleInfo("gambler", words)
+        {
+            Side = RoleSide.Chef,
+            Cooldown = new RoleNumber("cooldown", initial: 30, min: 15, max: 120),
+            Numbers = new[]
+            {
+                new RoleNumber("range", initial: 6, min: 2, max: 12),
+                new RoleNumber("time", initial: 6, min: 2, max: 10)
+            },
+            Logic = () => new RoleRegistrationTests.Logic()
+        };
+        using var table = new RoleTable(info, chefCooldown: (int)new ChefCooldown(12).Duration) { Now = now };
+        var round = new GambleRules(1, 2, now);
+        Assert.Equal(30f, table.Clock.Cooldown);
+        Assert.True(table.Clock.Use(() => true));
+
+        table.Now = now + 2;
+        Assert.True(round.Ready(GambleSide.Chef, round.Turn, now));
+        Assert.True(round.Ready(GambleSide.Rat, round.Turn, table.Now));
+        Assert.True(round.Open(table.Now, 6));
+        Assert.Equal(table.Now + 6, round.Until);
+        Assert.Equal(28f, table.Clock.Wait);
+
+        Assert.True(round.Lift(round.Answer, round.Until - 1));
+        double dropped = round.Until;
+        Assert.Equal(GambleResult.Chasing, round.FinishLift(dropped));
+        Assert.Equal(dropped + GambleRules.ChaseSeconds, round.Until);
+        double nextUse = now + 30;
+        table.Now = round.Until;
+        Assert.Equal((float)(nextUse - round.Until), table.Clock.Wait, 4);
+        Assert.False(table.Clock.Ready(nextUse - .001));
+        table.Now = nextUse;
+        Assert.True(table.Clock.Ready(nextUse));
     }
 }

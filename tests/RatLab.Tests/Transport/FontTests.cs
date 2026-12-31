@@ -51,9 +51,9 @@ namespace RatLab.Tests.Transport
             var intro = new TextTable(typeof(FontTests), "intro");
             const string controls = "7+W,×—";
             _font.Missing.Clear();
-            _font.Missing.UnionWith(controls + "警夹龘麤\t\n");
+            _font.Missing.UnionWith(controls + "笼夹龘麤\t\n");
             Assert.Contains("W", intro.Format("job.none", "W", "龘"));
-            Assert.Equal((controls + "警").Order(), Assert.Single(_font.Requests).Order());
+            Assert.Equal((controls + "笼").Order(), Assert.Single(_font.Requests).Order());
             Assert.Equal("夹龘麤\t\n".Order(), _font.Missing.Order());
             Assert.False(_font.isMultiAtlasTexturesEnabled);
 

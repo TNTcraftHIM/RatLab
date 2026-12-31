@@ -1289,7 +1289,7 @@ class CatalogueTests(unittest.TestCase):
         fields = set(re.findall(r"\bnameof\(Tuning\.(\w+)\)", skills))
         index = build.settings_index()
         self.assertEqual({k.removeprefix("[Skills] ") for k in index if k.startswith("[Skills] ")}, fields)
-        self.assertIn("FighterTugs", fields)
+        self.assertIn("GambleSeconds", fields)
         self.assertNotIn("WatchTenths", fields)
         self.assertIn("守望者 → 报警前等待", index["[Match] WatchTenths"])
 

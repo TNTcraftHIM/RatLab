@@ -159,7 +159,7 @@ internal static partial class NativeHud
 
         // 监听首个命中可能先于本帧的监听状态到达。一次敲锅只响一次，后续位置与内鬼报点静默。
         bool current = LocalView.TryGetState(chef, out var state);
-        left = Mathf.Min(left, current && state.Style == ChefStyle.Shepherd ? ShepherdJump.MarkerSeconds : Listen.MarkerSeconds);
+        left = Mathf.Min(left, current && state.Style == ChefStyle.Shepherd ? ShepherdJump.MarkerSeconds : EchoChef.MarkerSeconds);
         if (current && state.Style == ChefStyle.Listen &&
             state.Cue is Cue.Windup or Cue.Listening or Cue.Heard && _heardSequence != state.Sequence)
         {
@@ -230,6 +230,6 @@ internal static partial class NativeHud
     {
         // 第二声首个位置随命中帧到达。原版碰到同名标记只重置计时。
         string id = $"ratlab-{_screen.GetInstanceID()}-{state.Sequence}-{(int)state.Cue}";
-        ReportPoint(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(signal, Listen.MarkerSeconds), sound: true);
+        ReportPoint(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(signal, EchoChef.MarkerSeconds), sound: true);
     }
 }

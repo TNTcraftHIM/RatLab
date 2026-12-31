@@ -34,14 +34,11 @@ internal static partial class ChefSkills
         ChefChoice.Lock();
         _pendingGun = null;
         Duel.Reset();
-        Gamble.Reset();
         _styles = null;
         _carryBoost = 0;
         _cooldown = null;
         Cloak.Reset();
         Shepherd.Reset();
-        Listening.Reset();
-        Sentry.Reset();
     }
 
     internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
@@ -127,8 +124,6 @@ internal static partial class ChefSkills
             Stealth.Break(chef);
             return true;
         }
-        if (style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(chef.NetworkObjectId))
-            return Recall.Begin(chef);
         if (style == ChefStyle.Cloak)
         {
             bool entering = !Cloak.IsActive(chef);
@@ -140,44 +135,15 @@ internal static partial class ChefSkills
         }
 
         double now = chef.NetworkManager.ServerTime.Time;
-        if (style == ChefStyle.Listen && Listening.Follow(chef, now))
-        {
-            Stealth.Break(chef);
-            _cooldown.Extend(Listen.ExtraCooldown);
-            return true;
-        }
         if (!_cooldown.Ready(now, !chef.IsHoldingItem))
             return false;
-        switch (style)
-        {
-            case ChefStyle.Gambler:
-                if (!Gamble.Start(chef, now))
-                    return false;
-                break;
-            case ChefStyle.Listen:
-                if (!Listening.Begin(chef))
-                    return false;
-                break;
-            case ChefStyle.Scarecrow:
-                FieldEffects.Scarecrow(chef);
-                break;
-            default:
-                return false;
-        }
-        Stealth.Break(chef);
-        _cooldown.Spend(now, style);
-        return true;
+        return false;
     }
 
     public static bool Tick()
     {
         bool changed = Cloak.Tick();
-        changed |= Listening.Resolve();
-        changed |= Sentry.Tick();
-        changed |= Recall.Tick();
         changed |= Shepherd.Tick();
-        if (!Gamble.Idle)
-            changed |= Gamble.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
         changed |= Duel.Tick();
         return changed;
     }
@@ -195,13 +161,13 @@ internal static partial class ChefSkills
             if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-                frame.Cooldown = _cooldown.DurationFor(frame.Style) +
-                    (frame.Style == ChefStyle.Listen && Listening.Repeated ? Listen.ExtraCooldown : 0);
+                frame.Cooldown = _cooldown.Duration;
             }
         }
         Hunt.Write(ref frame);
         Shepherd.Write(player, ref frame);
         Cloak.Write(ref frame);
+        // 监听提示仍沿用原来的 Cue 帧，判定本身由 EchoChef.OnTick 驱动。
         Listening.Write(player, ref frame);
         Sentry.Write(player, ref frame);
     }

@@ -13,6 +13,8 @@ internal static partial class Session
     internal static readonly IRoleWire Wire = new RoleWire();
     // 由运行职业的代码在启动时填上。
     internal static IRoleInbox Inbox { get; set; }
+    // 格斗家挣脱上限随本局职业数值走，检帧时优先读同批送来的那一份。
+    internal static System.Func<IReadOnlyList<RoleValues>, int> StruggleLimit { get; set; }
 
     private sealed class RoleWire : IRoleWire
     {

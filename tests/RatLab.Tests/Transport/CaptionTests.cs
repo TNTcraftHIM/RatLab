@@ -156,17 +156,19 @@ public sealed class CaptionTests : IDisposable
     [Fact]
     public void EscapeThresholdTranslatesBothWaysWithoutRelabellingOldTugsAsPresses()
     {
-        var presses = _settings.Label("skill.escape");
-        string tag = presses.Tag(_settings);
-        Assert.Equal("skill.escape", tag);
+        var fighter = new TextTable(typeof(CaptionTests), "fighter");
+        var tables = new Dictionary<string, TextTable> { [""] = fighter };
+        var presses = fighter.Label("fighter.escape");
+        string tag = presses.Tag(fighter);
+        Assert.Equal("fighter.escape", tag);
         Assert.Equal("挣脱所需按键（次）", presses.Value);
         SokLoc.instance.CurrentLanguage = "English";
-        string english = Caption.Localize(_tables, tag, presses.Value, false);
+        string english = Caption.Localize(tables, tag, presses.Value, false);
         Assert.Equal("Presses to escape", english);
-        Assert.Null(Caption.Localize(_tables, tag, "挣脱所需拉扯（次）", false));
+        Assert.Null(Caption.Localize(tables, tag, "挣脱所需拉扯（次）", false));
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
-        Assert.Equal(presses.Value, Caption.Localize(_tables, tag, english, false));
-        Assert.Null(Caption.Localize(_tables, tag, "Tugs to escape", false));
+        Assert.Equal(presses.Value, Caption.Localize(tables, tag, english, false));
+        Assert.Null(Caption.Localize(tables, tag, "Tugs to escape", false));
     }
 
     [Fact]

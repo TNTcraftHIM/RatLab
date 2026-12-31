@@ -54,9 +54,10 @@ internal static class RoleOptions
         {
             var number = role.Numbers[i];
             var setting = role.Settings[i];
-            int value = panel.Step(role.Words.Label(role.Name + "." + number.Key), setting.Value,
+            int shown = RoleSheet.Normalize(number, setting.Value);
+            int value = panel.Step(role.Words.Label(role.Name + "." + number.Key), shown,
                 number.Min, number.Max, number.Scale, number.Step, number.Initial);
-            if (value != setting.Value)
+            if (value != shown)
                 setting.Value = value;
         }
     }

@@ -680,7 +680,7 @@ internal static partial class Scenarios
             SeatPlayers((ulong)rats, 4);
             EnterLobby(230 + (rats - 8) * 2);
             StartRound(Time.time + 1);
-            Request(4, 0);
+            PressListen(4);
             var opening = Last(Chef);
             Require(opening.Wait == seconds && opening.Cooldown == seconds,
                 $"a remote chef with {rats} starting rats spends the advertised {seconds} seconds");
@@ -1060,7 +1060,7 @@ internal static partial class Scenarios
         // Five extra seats guarantee a second scout and trickster regardless of the repeat draw.
         SeatPlayers(13, 4);
         EnterLobby(473.1f);
-        OpenRolesPage();
+        OpenTab("match");
         Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 0, "fill is opt-in");
         var copy = new RatLab.API.TextTable(_advanced.GetType(), "settings");
         Require(UiProbe.Notes.Contains(copy.Format("rats.zero", 13)), "zero cap counts rats, not the chef");
@@ -1068,8 +1068,6 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "fill hides the numeric cap");
         Require(UiProbe.Notes.Contains(copy.Format("rats.repeat-pool", 13, 5, 3)), "fill ignores the hidden zero cap");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(473.25f);
         var roles = Game.RatControllers.ToLookup(rat => Last(rat).Job);
         Job[] repeatable = { Job.Scout, Job.Glider, Job.Trickster };
@@ -1093,31 +1091,34 @@ internal static partial class Scenarios
             Last(second).BoostUntil == 477.25, "ending one scan leaves the other deadline intact");
 
         EnterLobby(473.6f);
-        OpenRolesPage();
+        OpenTab("match");
         Draw("全员职业");
+        Draw();
         Require(UiProbe.Steps["技能鼠上限"] == 0, "leaving fill restores the previous cap");
         Draw("全员职业");
-        BackToPage("职业与任务");
-        OpenPage("老鼠职业");
+        OpenTab("rats");
         Draw("欺诈师");
         Draw("侦察员");
         Draw("飞鼠");
+        OpenTab("match");
         Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "unique roles cannot fill the room alone");
+        OpenTab("rats");
         Draw("百变鼠");
+        OpenTab("match");
         Require(UiProbe.Notes.Contains(copy.Format("rats.empty", 6, 7)), "the unused skill pool really is empty");
+        OpenTab("rats");
         Draw("侦察员");
+        OpenTab("match");
         Require(UiProbe.Notes.Contains(copy.Format("rats.single", 13, "侦察员", 7)), "the one repeatable role fills the extra seats");
         Net.ConnectedClients.Add(31, new object());
         Draw();
         Require(UiProbe.Notes.Contains(copy.Format("rats.single", 14, "侦察员", 8)), "a new connection updates an open page before spawning");
         Net.Disconnect(31);
+        OpenTab("rats");
         Draw("侦察员");
         Draw("百变鼠");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
-        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "a departure restores the previous preview on the versus page");
-        BackToPage("职业与任务");
-        BackToRules();
+        OpenTab("match");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "a departure restores the previous preview on the Match tab");
         StartRound(473.8f);
         var jobs = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
         Require(jobs.Count(job => job == Job.None) == 8 && RatJobs.Except(repeatable).All(job => jobs.Count(x => x == job) == 1),
@@ -1129,75 +1130,59 @@ internal static partial class Scenarios
     private static void CheckFilteredRoles()
     {
         EnterLobby(472);
-        OpenPage("职业与任务");
-        OpenPage("老鼠职业");
+        OpenTab("rats");
         string[] names = { "格斗家", "欺诈师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "傀儡师", "百变鼠" };
         Require(!UiProbe.Toggles["百变鼠"] && !UiProbe.Toggles["幽影"] && !UiProbe.Toggles["塔罗师"] &&
             names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
             "excluding Wildcard, Wisp and Tarot leaves eight fixed jobs available");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
+        OpenTab("match");
         Require(UiProbe.Steps["技能鼠上限"] == 8 && Draw("技能鼠上限+") && Draw("技能鼠上限+") &&
             Draw("技能鼠上限+") && !Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 11,
             "the skill limit stops at eleven");
         for (int i = 0; i < 11; i++)
             Draw("技能鼠上限-");
         Require(!Draw("技能鼠上限-") && UiProbe.Steps["技能鼠上限"] == 0, "the skill limit stops at zero");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(473);
         var rats = Game.RatControllers;
         Require(rats.All(rat => Last(rat).Job == Job.None) && Last(4).Style != ChefStyle.None,
             "zero skill slots leave all rats ordinary without disabling chefs");
         CheckFillRoles();
         EnterLobby(474);
-        OpenRolesPage();
+        OpenTab("match");
         Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"),
             "the previous round's fill setting is retained");
-        Require(Draw("恢复本页默认"), "reset the role page");
-        Draw();
+        ResetTab();
         Require(MatchOption("Enabled").Value && MatchOption("Tasks").Value &&
             !UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 3 &&
             !JobSwitch(Job.Scout).Value && !JobSwitch(Job.Trickster).Value && !JobSwitch(Job.Glider).Value &&
             MatchOption("MoveEmptyCage").Value && UiProbe.Toggles["鼠夹与受伤"],
-            "role reset restores fill, cap and traps without touching either master, jobs or utilities");
-        BackToPage("职业与任务");
-        OpenPage("老鼠职业");
+            "Match reset restores fill, cap and traps without touching jobs or chef utilities");
+        OpenTab("rats");
         Require(Draw("幽影") && JobSwitch(Job.Wisp).Value && Draw("幽影") && !JobSwitch(Job.Wisp).Value,
             "the host can enable and exclude Wisp independently");
-        Draw("恢复本页默认");
-        Draw();
+        ResetTab();
         Require(UiProbe.Toggles.Count == 11 && names.All(name => UiProbe.Toggles[name]) && UiProbe.Toggles["塔罗师"] &&
             UiProbe.Toggles["幽影"] && JobSwitch(Job.Wisp).Value && JobSwitch(Job.Tarot).Value &&
             !MatchOption("FillRoles").Value && MatchOption("Enabled").Value,
-            "the rat list restores eleven jobs without changing the module switches");
+            "the Rats tab reset restores eleven jobs without changing the Match switches");
         Draw("塔罗师");
         Draw("幽影");
         foreach (string name in names.Where(name => name != "萨满"))
             Draw(name);
-        BackToPage("职业与任务");
-        OpenPage("厨师流派");
-        foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
+        OpenTab("chef");
+        var styleNames = RolePages(rats: false).Select(style => style.Page).ToArray();
+        foreach (string name in styleNames.Where(name => UiProbe.Toggles[name]))
             Draw(name);
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
-        OpenPage("厨师通用");
-        foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
+        Pick("厨师通用");
+        foreach (string name in new[] { "屏息", "大房抱鼠加速", "厨师可搬空笼" })
             Draw(name);
-        Require(UiProbe.Toggles.Values.All(on => !on) && UiProbe.Steps.Count == 3,
-            "disabling all utilities leaves breath and cage timers accessible");
-        OpenPage("基础冷却");
-        Require(UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 3,
-            "the three base cooldowns remain accessible with all utilities off");
-        BackToPage("厨师通用");
-        BackToPage("职业对抗");
-        BackToPage("职业与任务");
-        OpenFeature("任务异化");
+        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
+            UiProbe.PageRows.Contains("基础冷却") && UiProbe.Steps.Count == 6,
+            "disabling all utilities leaves breath, cage and base cooldown timers accessible");
+        OpenTab("tasks");
         Draw("随机任务点");
         Draw("随机复活法阵");
         Draw("扩展任务池");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(475);
         Draw();
         Require(rats.Count(rat => Last(rat).Job == Job.Shaman) == 1 &&
@@ -1235,18 +1220,13 @@ internal static partial class Scenarios
         CheckClientFrames(ordinary);
 
         EnterLobby(476);
-        OpenPage("职业与任务");
-        OpenPage("老鼠职业");
-        Draw("恢复本页默认");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
+        OpenTab("rats");
+        ResetTab();
+        OpenTab("match");
         Require(UiProbe.Steps["技能鼠上限"] == 3, "the reset role list keeps three slots");
-        BackToPage("职业与任务");
-        OpenPage("厨师流派");
-        Require(UiProbe.Toggles.Values.All(on => !on), "restoring rat jobs does not change chef options");
+        OpenTab("chef");
+        Require(styleNames.All(name => !UiProbe.Toggles[name]), "restoring rat jobs does not change chef options");
         Draw("隐行者");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(477);
         Draw();
         Require(rats.Count(rat => JobDraw.Roles.Contains(Last(rat).Job)) == 3 &&
@@ -1256,50 +1236,46 @@ internal static partial class Scenarios
         Require(Last(4).Layout == 0 && Last(4).TaskProgress == 0,
             "disabled map options persist on a new round");
         EnterLobby(478);
-        OpenRolesPage();
+        OpenTab("match");
         for (int i = 3; i < 9; i++)
             Draw("技能鼠上限+");
-        BackToPage("职业与任务");
-        OpenPage("厨师流派");
-        Require(UiProbe.Steps.Count == 0 && !UiProbe.Toggles["守望者"] && !UiProbe.Toggles["追猎者"],
-            "the chef list leaves numeric controls to their disabled style pages");
-        OpenFeature("守望者");
+        OpenTab("chef");
+        Require(!UiProbe.Toggles["守望者"] && !UiProbe.Toggles["追猎者"],
+            "disabled styles remain selectable on the Chef list");
+        Pick("守望者");
         Require(Draw("报警前等待（秒）+") && UiProbe.Steps["报警前等待（秒）"] == 7,
             "the warning remains editable with Warden disabled");
-        BackToPage("厨师流派");
-        OpenFeature("追猎者");
+        Pick("追猎者");
         Require(Draw("追猎时长（秒）-") && UiProbe.Steps["追猎时长（秒）"] == 19,
             "the duration remains editable with Hunter disabled");
-        BackToPage("厨师流派");
-        Draw("恢复本页默认");
+        string allOn = new RatLab.API.TextTable(_config.GetType(), "config")["board.all-on"];
+        Require(Draw(allOn), "all-on restores every style switch on the Chef list");
         Draw();
-        Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] &&
-            UiProbe.Toggles["赌徒"] &&
+        Require(styleNames.All(name => UiProbe.Toggles[name]) &&
+            UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && UiProbe.Toggles["赌徒"] &&
             UiProbe.Toggles["循声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
-            HostTimer("WatchTenths").Value == 7 && Skill("hunter.time").Value == 19,
-            "the chef list reset restores eight styles without editing detail values");
-        OpenFeature("守望者");
-        Require(Draw("恢复本页默认") && UiProbe.Steps["报警前等待（秒）"] == 6 && Skill("hunter.time").Value == 19,
+            Skill("scarecrow.watch").Value == 7 && Skill("hunter.time").Value == 19,
+            "all-on restores all eight styles without editing detail values");
+        Pick("守望者");
+        ResetEntry();
+        Require(UiProbe.Steps["报警前等待（秒）"] == 6 && Skill("hunter.time").Value == 19,
             "resetting Warden preserves Hunter");
-        BackToPage("厨师流派");
-        OpenFeature("追猎者");
-        Require(Draw("恢复本页默认") && UiProbe.Steps["追猎时长（秒）"] == 20, "reset Hunter independently");
-        BackToPage("厨师流派");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
-        OpenPage("厨师通用");
-        Require(UiProbe.Toggles.Values.All(on => !on) && Draw("恢复本页默认") &&
-            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"],
-            "the utility page owns its own reset");
-        BackToPage("职业对抗");
+        Pick("追猎者");
+        ResetEntry();
+        Require(UiProbe.Steps["追猎时长（秒）"] == 20, "reset Hunter independently");
+        Pick("厨师通用");
+        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"],
+            "Chef utilities stay off before resetting their entry");
+        ResetEntry();
+        Require(UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"],
+            "the utility entry owns its own reset");
+        OpenTab("match");
         Require(UiProbe.Steps["技能鼠上限"] == 9 && !MatchOption("ExpandedGoals").Value,
             "style and utility resets leave the cap and map options untouched");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(479);
         Require(Last(4).BreathWait == 0 && Last(4).MoveWait == 0,
-            "resetting the utility page readies both breath and cage movement for the next chef");
+            "resetting the utility entry readies both breath and cage movement for the next chef");
     }
 
     private static void CheckClientFrames(RatController ordinary)
@@ -1399,13 +1375,11 @@ internal static partial class Scenarios
         SeatPlayers(4, 0);
         EnterLobby(530);
         StartRound(531, OpeningDrill, ChefStyle.Scarecrow);
-        var input = InputController.instance;
         var body = Chef.CharacterController.transform;
         body.position = new Vector3(11, 2, 3);
         int doubles = UiProbe.Doubles;
-        input.sprint = true;
-        Tick(532);
-        Require(UiProbe.Doubles == doubles + 1 && Last(Chef).Wait == 30 && Last(Chef).GripLock == 0,
+        PressShift(532);
+        Require(UiProbe.Doubles == doubles + 1 && Last(Chef).Wait == 30 && Last(Chef).BoostUntil == 547 && Last(Chef).GripLock == 0,
             "placing a scarecrow starts the primary cooldown without blocking grabs");
         body.position = new Vector3(24, 1, -4);
         var anchor = UiProbe.ChefDouble();
@@ -1413,13 +1387,11 @@ internal static partial class Scenarios
         anchor.SetPositionAndRotation(stop, Quaternion.Euler(0, 315, 0));
         anchor.eulerAngles = new Vector3(0, 315);
         int before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(533);
+        PressShift(533);
         Runner.Grab(Chef);
         Require(!Runner.IsHeldByChef && Chef.Teleports == 0 && Last(Chef).Wait == 29 && Last(Chef).EscapeLock == 0,
             "a second Shift starts return during cooldown without granting fighter immunity");
-        input.sprint = true;
-        Tick(533.25f);
+        PressShift(533.25f);
         Tick(533.75f);
         Runner.Grab(Chef);
         Require(!Runner.IsHeldByChef && Chef.Teleports == 0 && body.position.x == 24,
@@ -1430,7 +1402,7 @@ internal static partial class Scenarios
         Require(!Runner.IsHeldByChef && Chef.Teleports == 0, "a pending landing blocks a grab at the old position");
         Tick(533.8125f);
         var landed = Last(Chef);
-        Require(Chef.Teleports == 1 && body.position == stop && !UiProbe.ChefDouble() &&
+        Require(Chef.Teleports == 1 && body.position == stop && !UiProbe.ChefDouble() && landed.BoostUntil == 0 &&
             UiProbe.Doubles == doubles + 1 && Almost(landed.Wait, 562 - Time.time),
             "the owner returns once to the robot's latest point without restarting cooldown");
         var starts = Effects(before, EffectKind.RecallStart);
@@ -1448,12 +1420,12 @@ internal static partial class Scenarios
         body = Chef.CharacterController.transform;
         body.position = new Vector3(14);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         body.position = new Vector3(32);
         Tick(542);
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Tick(542.8125f);
-        Require(Chef.Teleports == 0 && body.position.x == 32 && Almost(Last(Chef).Wait, 571 - Time.time),
+        Require(Chef.Teleports == 0 && body.position.x == 32 && Last(Chef).BoostUntil == 0 && Almost(Last(Chef).Wait, 571 - Time.time),
             "the host does not move a remote chef's controller");
         byte[] placed = Effects(before, EffectKind.Scarecrow).Single(message => message.Id == 4).Bytes;
         byte[] start = Effects(before, EffectKind.RecallStart).Single(message => message.Id == 4).Bytes;
@@ -1490,23 +1462,24 @@ internal static partial class Scenarios
         EnterLobby(550);
         StartRound(551, OpeningDrill, ChefStyle.Scarecrow);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         byte[] blockedPlacement = Effects(before, EffectKind.Scarecrow).Single(message => message.Id == 4).Bytes;
         body.position = new Vector3(40);
         Tick(552);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Physics.Wall = true;
         Tick(552.8125f);
         Physics.Wall = false;
         Require(Effects(before, EffectKind.RecallBlocked).Length == 4 && UiProbe.Message == null &&
-            Effects(before, EffectKind.RecallLand).Length == 0 && body.position.x == 40 && Last(Chef).Wait == 581 - Time.time,
+            Effects(before, EffectKind.RecallLand).Length == 0 && body.position.x == 40 &&
+            Last(Chef).BoostUntil == 0 && Last(Chef).Wait == 581 - Time.time,
             "a blocked landing sends no teleport and keeps the original cooldown");
         byte[] blockedStart = Effects(before, EffectKind.RecallStart).Single(message => message.Id == 4).Bytes;
         byte[] blocked = Effects(before, EffectKind.RecallBlocked).Single(message => message.Id == 4).Bytes;
         Tick(557);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Require(Bus.Sent.Count == before, "a blocked return cannot be replayed during cooldown");
         AsGuest(Chef, messages =>
         {
@@ -1525,21 +1498,19 @@ internal static partial class Scenarios
         {
             SeatPlayers(4, 0);
             EnterLobby(Time.time + 1);
-            Skill(nameof(Tuning.RecallWindupTenths)).Value = 30;
+            Skill("scarecrow.recall-windup").Value = 30;
             StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
-            Skill(nameof(Tuning.RecallWindupTenths)).Value = 8;
-            InputController.instance.sprint = true;
-            Tick(Time.time + 1);
+            Skill("scarecrow.recall-windup").Value = 8;
+            PressShift(Time.time + 1);
             int before = Bus.Sent.Count;
-            InputController.instance.sprint = true;
-            Tick(Time.time + 1);
+            PressShift(Time.time + 1);
             Require(Last(Chef).GripLock == 3, "a three-second return reports its full windup");
             if (otherBan)
                 RatLab.API.Capture.BlockGrabs(Chef, 4);
             var food = new PickUpInteractable();
             food.PickupServerRpc(new(Chef), Chef.OwnerClientId);
             Tick(Time.time + .25f);
-            Require(Effects(before, EffectKind.RecallBlocked).Length == 4 && Chef.Teleports == 0,
+            Require(Effects(before, EffectKind.RecallBlocked).Length == 4 && Chef.Teleports == 0 && Last(Chef).BoostUntil == 0,
                 "picking up an item cancels the pending return before its deadline");
             food.Drop(Chef);
             Tick(Time.time + .5f);
@@ -1554,24 +1525,21 @@ internal static partial class Scenarios
         SeatPlayers(4, 0);
         Chef.NetworkObjectId = 0;
         EnterLobby(560);
-        Skill(nameof(Tuning.RecallWindupTenths)).Value = 5;
-        Skill(nameof(Tuning.Scarecrow)).Value = 10;
+        Skill("scarecrow.recall-windup").Value = 5;
+        Skill("scarecrow.duration").Value = 10;
         StartRound(561, OpeningDrill, ChefStyle.Scarecrow);
-        Skill(nameof(Tuning.RecallWindupTenths)).Value = 8;
-        var input = InputController.instance;
+        Skill("scarecrow.recall-windup").Value = 8;
+        Skill("scarecrow.duration").Value = 15;
         var body = Chef.CharacterController.transform;
         body.position = new Vector3(10);
-        input.sprint = true;
-        Tick(562);
+        PressShift(562);
         body.position = new Vector3(18);
         var food = Chef.HoldCheese(810);
         int before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(562.5f);
+        PressShift(562.5f);
         Require(Effects(before, EffectKind.RecallStart).Length == 0 && Chef.Teleports == 0, "a chef cannot start return with full hands");
         food.Drop(Chef);
-        input.sprint = true;
-        Tick(563);
+        PressShift(563);
         CheckWindow(before, EffectKind.RecallStart, 0, 563.5);
         Tick(563.4375f);
         Runner.Grab(Chef);
@@ -1579,7 +1547,7 @@ internal static partial class Scenarios
         // Only the server clock crosses the deadline. A local grab timer would remain active here.
         Net.ServerTime.Offset = .0625;
         Tick(563.4375f);
-        Require(Chef.Teleports == 1 && body.position.x == 10 && Last(Chef).GripLock == 0 &&
+        Require(Chef.Teleports == 1 && body.position.x == 10 && Last(Chef).GripLock == 0 && Last(Chef).BoostUntil == 0 &&
             Last(Chef).Wait == 28.5f, "actor zero returns using the custom windup locked at round start");
         Runner.Grab(Chef);
         Require(Runner.IsHeldByChef, "the custom windup ends without any additional grab lock");
@@ -1587,27 +1555,23 @@ internal static partial class Scenarios
         Net.ServerTime.Offset = 0;
         Tick(592);
         before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(592.25f);
+        PressShift(592.25f);
         CheckCast(before, EffectKind.Scarecrow, Chef);
-        float life = Skill(nameof(Tuning.Scarecrow)).Value;
+        float life = Locked("scarecrow.duration");
         Tick(592 + life);
         before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(592.125f + life);
+        PressShift(592.125f + life);
         CheckWindow(before, EffectKind.RecallStart, 0, 592.625 + life);
         Tick(592.625f + life);
-        Require(Chef.Teleports == 2 && Last(Chef).Wait == 622.25f - Time.time,
+        Require(Chef.Teleports == 2 && Last(Chef).BoostUntil == 0 && Last(Chef).Wait == 622.25f - Time.time,
             "a return begun just before the decoy expires still finishes afterwards");
         Tick(622.25f);
         before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(622.5f);
+        PressShift(622.5f);
         CheckCast(before, EffectKind.Scarecrow, Chef);
         Tick(622 + life);
         before = Bus.Sent.Count;
-        input.sprint = true;
-        Tick(622.5f + life);
+        PressShift(622.5f + life);
         Require(Effects(before, EffectKind.RecallStart).Length == 0 && Chef.Teleports == 2 && Last(Chef).Wait == 652.5f - Time.time,
             "at the exact end of its life an expired scarecrow cannot be recalled");
     }
@@ -1620,8 +1584,10 @@ internal static partial class Scenarios
         var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
         var hunter = StyleOption(ChefStyle.Hunter);
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        Require(JobDraw.Styles.All(style => StyleOption(style).Value),
-            "all eight chef styles default on");
+        Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
+            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") ==
+                JobDraw.Styles.Count(style => Registered(style.ToString()) == null) + 2,
+            "the chef section binds the unported styles and two utilities");
         StyleOption(ChefStyle.Gambler).Value = JobSwitch(Job.Tarot).Value = false;
         StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = false;
         JobSwitch(Job.Wisp).Value = false;
@@ -1633,10 +1599,8 @@ internal static partial class Scenarios
         }
         if (_config != null)
         {
-            OpenTasksPage();
-            Draw("恢复本页默认");
-            BackToPage("职业与任务");
-            BackToRules();
+            OpenTab("tasks");
+            ResetTab();
         }
         StartRound(479.5f);
         Require(Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0 && Last(Chef).Cloak == CloakPhase.None,
@@ -1648,7 +1612,7 @@ internal static partial class Scenarios
         Require(Last(Chef).Wait is > 7.95f and <= 8f && Last(Chef).Cooldown == 8 && Last(Chef).Cloak == CloakPhase.None,
             "cloak recovery stays at eight seconds in a twelve-rat room");
         AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Listen);
-        Request(4, 0);
+        PressListen(4);
         Require(Last(Chef).Wait == 23 && Last(Chef).Cooldown == 23 && Last(Chef).Cue == Cue.Windup,
             "twelve rats set a 23-second cooldown for listening");
         Net.Disconnect(12);
@@ -1734,13 +1698,14 @@ internal static partial class Scenarios
     private static void CheckSkillSettings()
     {
         var defaults = Tuning.Defaults;
-        Require(HostTimer("WatchTenths").Value == 6, "the host keeps alert time outside the per-frame skill payload");
-        Require(defaults.Scarecrow == 15 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 8 &&
-            defaults.DuelStunTenths == 15,
-            "the opening defaults keep the return windup, eight effective escape presses and a 1.5-second duel stun");
+        Require(Skill("scarecrow.watch").Value == 6 && Skill("scarecrow.duration").Value == 15 &&
+            Skill("scarecrow.recall-windup").Value == 8,
+            "the Warden binds its own watch, duration and return windup defaults");
+        Require(defaults.FighterTugs == 8 && defaults.DuelStunTenths == 15,
+            "the opening defaults keep eight effective escape presses and a 1.5-second duel stun");
         var fields = TuningSettings;
         Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
-            Skill("tarot.cooldown").Value == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
+            Skill("tarot.cooldown").Value == 30 && Skill("gambler.range").Value == 6 && Skill("gambler.time").Value == 6 && Skill("gambler.cooldown").Value == 30 &&
             defaults.WallCost == 25 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             Skill("hunter.time").Value == 20 && Skill("hunter.speed").Value == 25 && Skill("hunter.pressure").Value == 15 &&
@@ -1753,20 +1718,17 @@ internal static partial class Scenarios
         if (_config != null)
             CheckSkillPages();
         var custom = defaults;
-        custom.FighterCd = 35;
-        custom.FighterTugs = 6;
-        custom.Stamina = 3;
         custom.ChefCd = 25;
         custom.PuppetCost = 30;
         custom.PuppetDrainTenths = 1;
         custom.PuppetCd = 120;
         custom.GlideSpeed = 0;
         custom.GlideSprint = 100;
-        void Configure(Tuning settings)
+        void Configure(Tuning settings, int fighterCd, int fighterEscape, int fighterStamina)
         {
-            Skill(nameof(Tuning.FighterCd)).Value = settings.FighterCd;
-            Skill(nameof(Tuning.FighterTugs)).Value = settings.FighterTugs;
-            Skill(nameof(Tuning.Stamina)).Value = settings.Stamina;
+            Skill("fighter.cooldown").Value = fighterCd;
+            Skill("fighter.escape").Value = fighterEscape;
+            Skill("fighter.stamina").Value = fighterStamina;
             Skill(nameof(Tuning.ChefCd)).Value = settings.ChefCd;
             Skill(nameof(Tuning.PuppetCost)).Value = settings.PuppetCost;
             Skill(nameof(Tuning.PuppetDrainTenths)).Value = settings.PuppetDrainTenths;
@@ -1775,21 +1737,23 @@ internal static partial class Scenarios
             Skill(nameof(Tuning.GlideSprint)).Value = settings.GlideSprint;
         }
 
-        Configure(custom);
+        Configure(custom, 35, 6, 3);
         StartRound(488);
         var fighter = Game.RatControllers.Single(rat => Last(rat).Job == Job.Fighter);
-        Require(Locked().Equals(custom),
+        Require(Locked().Equals(custom) && Locked("fighter.cooldown") == 35 &&
+            Locked("fighter.escape") == 6 && Locked("fighter.stamina") == 3,
             "the host and every remote receive the same custom opening settings");
 
         // A configuration edit after the opening snapshot must not change either side's current timers.
-        Configure(defaults);
+        Configure(defaults, 45, 8, 4);
         InputController.instance.sprint = true;
         Tick(488.125f);
         Require(Last(Chef).Wait == 25 && Last(Chef).Cooldown == 25, "the chef uses the opening cooldown");
         fighter.Grab(Chef);
         EscapeAfterPresses(fighter, 489, required: 6);
         var escaped = Last(fighter);
-        Require(!fighter.IsHeldByChef && Locked().Equals(custom) && escaped is { Wait: 0, Cooldown: 35, BoostUntil: 0 },
+        Require(!fighter.IsHeldByChef && Locked().Equals(custom) && Locked("fighter.escape") == 6 &&
+            escaped is { Wait: 0, Cooldown: 35, BoostUntil: 0 },
             "the sixth press frees the fighter using the threshold captured at match start");
         Tick(489.125f);
         fighter.PressTaunt();

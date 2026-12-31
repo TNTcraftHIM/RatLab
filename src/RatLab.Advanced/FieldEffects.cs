@@ -29,7 +29,7 @@ internal sealed class FieldEffects : MonoBehaviour
     internal static Transform DecoyFor(ulong actor) => _chef && _chef._cast.Actor == actor ? _chef.transform : null;
     internal static Transform WardenHand(ulong actor) => DecoyFor(actor) ? _chef._pose?.HoldPoint : null;
     internal static float ScarecrowLeft(ulong actor, double now) =>
-        DecoyFor(actor) ? Mathf.Max(0, (float)(_chef._cast.Start + Balance.ScarecrowSeconds - now)) : 0;
+        DecoyFor(actor) ? Mathf.Max(0, (float)(_chef._cast.Start + Warden.DurationSeconds - now)) : 0;
 
     // 房主确认真人接手或技能中断时提前收回。与自然到期一样不改技能冷却。
     internal static void DismissWarden(ulong actor)
@@ -178,6 +178,7 @@ internal sealed class FieldEffects : MonoBehaviour
         _chef.gameObject.SetActive(false);
         Destroy(_chef.gameObject);
         ClearWarden();
+        Warden.Ended(actor);
     }
 
     private static void ClearWarden()
@@ -322,7 +323,7 @@ internal sealed class FieldEffects : MonoBehaviour
             if (cast.Kind == EffectKind.RecallStart)
             {
                 if (_recallable != cast.Actor || cast.Start < _lastPlaced + Recall.Windup ||
-                    cast.Start >= _lastPlaced + Balance.ScarecrowSeconds + Recall.Windup)
+                    cast.Start >= _lastPlaced + Warden.DurationSeconds + Recall.Windup)
                     return;
                 _recallable = null;
                 if (_chef)
@@ -378,7 +379,7 @@ internal sealed class FieldEffects : MonoBehaviour
                 return;
             _lastPlaced = cast.Start;
             _recallable = cast.Actor;
-            if (now >= cast.Start + Balance.ScarecrowSeconds)
+            if (now >= cast.Start + Warden.DurationSeconds)
                 return;
         }
         else if (cast.Kind is not (EffectKind.Rat or EffectKind.Bowl) || actor is not RatController ||
@@ -443,7 +444,7 @@ internal sealed class FieldEffects : MonoBehaviour
         }
         bool returning = Recall.Pending(_cast.Actor);
         if (!_cook || !_cook.IsSpawned || _cook.NetworkObjectId != _cast.Actor ||
-            (!returning && now >= _cast.Start + Balance.ScarecrowSeconds))
+            (!returning && now >= _cast.Start + Warden.DurationSeconds))
         {
             RemoveDecoy(_cast.Actor);
             return;

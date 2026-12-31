@@ -78,7 +78,7 @@
 
 ## 大厅只读与版本报告
 
-房主与客机在标题页「房间规则」先存不同值，换房主时退出原房，由另一人新建。试 F8 和墙上「模组设置」便签两种入口。检查[房规显示](design.md#大厅房规与模组状态)、[模拟传输](../tests/RatLab.Tests/Transport/LobbySyncTests.cs)及[双端面板](../tests/RatLab.LobbyPair/README.md)。
+房主与客机在标题页「模组设置」先存不同值，换房主时退出原房，由另一人新建。试 F8 和墙上「模组设置」便签两种入口。检查[房规显示](design.md#大厅房规与模组状态)、[模拟传输](../tests/RatLab.Tests/Transport/LobbySyncTests.cs)及[双端面板](../tests/RatLab.LobbyPair/README.md)。
 
 | 操作 | 通过条件 |
 | --- | --- |
