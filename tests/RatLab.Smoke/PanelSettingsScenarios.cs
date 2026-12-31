@@ -264,7 +264,7 @@ internal static partial class Scenarios
             new(nameof(Job.Magician), nameof(Tuning.SwapCost), "skill.swap-cost", 15, 0, 60),
             new(nameof(ChefStyle.Listen), nameof(Tuning.WarningTenths), "skill.warning", 5, 3, 30, 10),
             new(nameof(ChefStyle.Listen), nameof(Tuning.EchoTenths), "skill.echo", 15, 5, 100, 10),
-            new(nameof(ChefStyle.Scarecrow), nameof(Tuning.Scarecrow), "skill.scarecrow", 10, 1, 20),
+            new(nameof(ChefStyle.Scarecrow), nameof(Tuning.Scarecrow), "skill.scarecrow", 15, 1, 20),
             new(nameof(ChefStyle.Scarecrow), "WatchTenths", "chef.watch", 6, 2, 20, 10),
             new(nameof(ChefStyle.Scarecrow), nameof(Tuning.RecallWindupTenths), "skill.recall-windup", 8, 3, 30, 10),
             new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntSeconds), "skill.hunt-time", 20, 2, 20),

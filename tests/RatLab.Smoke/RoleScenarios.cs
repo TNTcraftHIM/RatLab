@@ -1781,7 +1781,7 @@ internal static partial class Scenarios
         CheckTricksterPresets();
         var defaults = Tuning.Defaults;
         Require(HostTimer("WatchTenths").Value == 6, "the host keeps alert time outside the per-frame skill payload");
-        Require(defaults.Scarecrow == 10 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 8 &&
+        Require(defaults.Scarecrow == 15 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 8 &&
             defaults.DuelStunTenths == 15,
             "the opening defaults keep the return windup, eight effective escape presses and a 1.5-second duel stun");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
