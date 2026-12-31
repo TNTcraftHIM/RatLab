@@ -300,9 +300,6 @@ internal static class LocalView
         return false;
     }
 
-    internal static bool CanRecallGun(ChefController chef) =>
-        !ChefChoice.Pending && Duel.CanRecall(chef) && !chef.GetCurrentInteractable();
-
     public static bool ActionPressed()
     {
         if (!AcceptInput)
@@ -326,9 +323,6 @@ internal static class LocalView
             return false;
 
         bool pressed = InputController.instance.GetSprintStarted();
-        // 激光还亮着就等于这一发没打完，再按不算。
-        if (_state.Style == ChefStyle.Gunslinger && DuelBeam.Lit)
-            return false;
         if (_state.Style == ChefStyle.Cloak && _state.CloakActor == chef.NetworkObjectId)
         {
             var phase = CloakRules.AtTime(_state.Cloak, chef.NetworkManager.ServerTime.Time - _state.CloakAt);
@@ -338,17 +332,9 @@ internal static class LocalView
         }
         if (!pressed || (_state.Style == ChefStyle.Hunter && _state.HuntUntil > chef.NetworkManager.ServerTime.Time))
             return false;
-        bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
-        bool ready = _state.Style switch
-        {
-            ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
-            ChefStyle.Shepherd => Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef),
-            _ => !chef.IsHoldingItem
-        };
+        bool ready = _state.Style == ChefStyle.Shepherd ? Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef) : !chef.IsHoldingItem;
         // 主冷却可能在两次同步之间结束。按技能栏的帧龄放行请求，房主仍按服务器时间裁决。
-        bool cooling = gunRecall ? _state.GunRecallUntil > chef.NetworkManager.ServerTime.Time :
-            _state.Wait > FrameAge;
-        if (!ready || cooling)
+        if (!ready || _state.Wait > FrameAge)
         {
             NativeHud.Denied();
             return false;

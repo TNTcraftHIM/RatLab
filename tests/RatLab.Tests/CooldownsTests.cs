@@ -247,13 +247,12 @@ public class CooldownsTests
         Assert.Equal("self.gunslinger.recall", recall.GetProperty("resourceKey").GetString());
         Assert.Contains($"{Tuning.Defaults.GunRecallCd} 秒", recall.GetProperty("cost").GetString());
         var duel = moves["gunslinger.duel"];
-        Assert.Contains($"{DuelState.Seconds} 秒内最多 {DuelState.Shots} 发", duel.GetProperty("trigger").GetString());
+        Assert.Contains($"{Tuning.Defaults.DuelSeconds} 秒内最多 {Tuning.Defaults.DuelShots} 发", duel.GetProperty("trigger").GetString());
         Assert.Contains("2 发普通子弹", duel.GetProperty("trigger").GetString());
         var effects = duel.GetProperty("atoms").EnumerateArray().ToDictionary(
             atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
         Assert.Contains("2 发普通子弹", effects["give_round"]);
-        Assert.Equal(1.5d, DuelState.StunSeconds);
-        string loss = FormattableString.Invariant($"三发全空或超时，厨师回场后眩晕 {DuelState.StunSeconds} 秒");
+        string loss = FormattableString.Invariant($"三发全空或超时，厨师回场后眩晕 {Tuning.Defaults.DuelStunTenths / 10d} 秒");
         Assert.Contains(loss, effects["stun_chef"]);
         Assert.Contains("保留已装弹药", effects["drop_gun"]);
         string cost = duel.GetProperty("cost").GetString();

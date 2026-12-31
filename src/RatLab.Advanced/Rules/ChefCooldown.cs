@@ -2,14 +2,13 @@ using System;
 
 namespace RatLab.Advanced;
 
-/// <summary>主技能按开局鼠数计时。召枪另计，只有拿到枪才消耗。</summary>
+/// <summary>主技能按开局鼠数计时。</summary>
 internal sealed class ChefCooldown
 {
     internal const int SmallRats = 7, MidRats = 10, LargeRats = 13;
 
     private double _readyAt;
     public float Duration { get; }
-    public double GunRecallUntil { get; private set; }
 
     public ChefCooldown(int rats)
     {
@@ -41,11 +40,8 @@ internal sealed class ChefCooldown
     public bool Ready(double now, bool emptyHands) => emptyHands && now >= _readyAt;
 
     public void Spend(double now) => _readyAt = now + Duration;
-    public void SpendGunRecall(double now) => GunRecallUntil = now + Tuning.Current.GunRecallCd;
 
     public void Extend(float seconds) => _readyAt += seconds;
-
-    public bool Halve(double now) => Reduce(now, Remaining(now) * .5f);
 
     public bool Reduce(double now, float seconds)
     {

@@ -66,6 +66,12 @@ internal static class DuelBeam
     internal static void Clear() { }
 }
 
+internal static class ChallengeRing
+{
+    internal static void Draw(ChefController chef) => UiProbe.ChallengeRing = chef;
+    internal static void Hide() => UiProbe.ChallengeRing = false;
+}
+
 // Observe each delivered result after the actual host draw and network dispatch.
 internal static class TarotHud
 {

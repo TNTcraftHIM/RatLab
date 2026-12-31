@@ -82,7 +82,6 @@ namespace RatLab.Advanced
         public static readonly List<ulong> AfterlifeRequests = new();
         public static readonly List<(ulong Sender, byte Action)> ChoiceRequests = new();
         public static readonly List<(ulong Sender, MoleView View)> ReportRequests = new();
-        public static readonly List<(ulong Sender, DuelRequest Request)> DuelRequests = new();
         public static readonly List<(ulong Sender, ExileReport Report)> ExileRequests = new();
         public static readonly List<(ulong Sender, PuppetRequest Request)> PuppetRequests = new();
         public static readonly List<(ulong Sender, uint Turn, ulong Actor)> GambleReadyRequests = new();
@@ -95,7 +94,6 @@ namespace RatLab.Advanced
                 throw ExitFailure;
         }
         public static void RequestReport(ulong sender, MoleView view) => ReportRequests.Add((sender, view));
-        public static void RequestDuel(ulong sender, DuelRequest request) => DuelRequests.Add((sender, request));
         public static void RequestExile(ulong sender, ExileReport report) => ExileRequests.Add((sender, report));
         public static void RequestPuppet(ulong sender, PuppetRequest request) => PuppetRequests.Add((sender, request));
         public static void ReadyGamble(ulong sender, uint turn, ulong actor) =>

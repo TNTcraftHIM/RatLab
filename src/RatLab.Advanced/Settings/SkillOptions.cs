@@ -131,17 +131,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.HuntMarkerTenths), "skill.hunt-marker",
                 _values.HuntMarkerTenths, SkillRanges.HuntMarkerTenths, n => _values.HuntMarkerTenths = n, 10)
         };
-        _chefs[ChefStyle.Gunslinger] = new[]
-        {
-            Bind(nameof(Tuning.DuelSeconds), "skill.duel-time",
-                _values.DuelSeconds, SkillRanges.DuelSeconds, n => _values.DuelSeconds = n),
-            Bind(nameof(Tuning.DuelShots), "skill.duel-shots",
-                _values.DuelShots, SkillRanges.DuelShots, n => _values.DuelShots = n),
-            Bind(nameof(Tuning.DuelStunTenths), "skill.duel-stun",
-                _values.DuelStunTenths, SkillRanges.DuelStunTenths, n => _values.DuelStunTenths = n, 10),
-            Bind(nameof(Tuning.GunRecallCd), "skill.gun-recall-cd",
-                _values.GunRecallCd, SkillRanges.GunRecallCd, n => _values.GunRecallCd = n)
-        };
 
         _cooldowns = new[]
         {
@@ -192,7 +181,6 @@ internal sealed class SkillOptions
             ChefStyle.Cloak => Text.Label(key, _values.CloakCd, _values.CloakEnterTenths / 10f, _values.CloakExitTenths / 10f),
             ChefStyle.Shepherd => Text.Label(key, _values.MoleSwapTenths / 10f),
             ChefStyle.Hunter => Text.Label(key, _values.HuntIntervalTenths / 10f),
-            ChefStyle.Gunslinger => Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f),
             _ => Text.Label(key)
         });
         Page(panel, _chefs[style]);

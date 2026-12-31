@@ -94,7 +94,6 @@ public partial class SessionTests
         Bus.Inject(7, data);
         Assert.Equal(new[] { (7ul, PropAim with { Actor = 0 }), (7ul, other with { Actor = 0 }) }, Plugin.PuppetRequests);
         Assert.Empty(Plugin.ActionRequests);
-        Assert.Empty(Plugin.DuelRequests);
     }
 
     private static Cast RealBowl => new()

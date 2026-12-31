@@ -22,6 +22,8 @@ internal static class DuelLab
     internal static bool Exhausted { get; private set; }
     internal static bool Finished { get; private set; }
     internal static bool Stunned => _stun > 0;
+    // 失败回场后原枪已恢复实弹，空手才能走正式的召回。其余时候冲刺键不归枪手，练习房里没有对手可以决斗。
+    internal static bool CanRecall => Finished && !Won && !Stunned && Gun && GunslingerView.CanRecall(Exercises.Chef);
     internal static int Route { get; private set; }
     internal static bool FromRight { get; private set; }
     internal static bool Running => Target && Target.IsSpawned && Remaining > 0 && !Won && !Finished &&
@@ -46,7 +48,7 @@ internal static class DuelLab
             if (!Finished)
                 return Room.Lessons.Prompt("duel.controls", HudArt.Binding("Interact_LMB"));
             var chef = Exercises.Chef;
-            if (Stunned || !Gun || !LocalView.CanRecallGun(chef))
+            if (!CanRecall)
                 return "";
             double left = Jobs.State(chef).GunRecallUntil - chef.NetworkManager.ServerTime.Time;
             return left > 0 ? Room.Lessons.Format("duel.recall-wait", Mathf.CeilToInt((float)left)) :

@@ -109,25 +109,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     {
         Session.Poll();
         if (LocalView.ActionPressed())
-        {
-            if (GameManager.instance.GetControlledPlayerController() is ChefController chef &&
-                LocalView.TryGetState(chef, out var state) && ChefSkills.RequiresAim(state.Style))
-            {
-                // 只在空手时发普通技能请求。持枪瞄空依旧提示未命中。
-                if (state.Style == ChefStyle.Gunslinger && Duel.CanRecall(chef))
-                {
-                    if (DuelSupply.HeldByAnother(chef))
-                        NativeHud.Say(NativeHud.Text["duel.recall-held"]);
-                    Session.RequestAction();
-                }
-                else if (DuelAim.TryRequest(chef, out var request))
-                    Session.RequestDuel(state.Style, request);
-                else
-                    NativeHud.DuelMiss();
-            }
-            else
-                Session.RequestAction(LocalView.Afterlife ? Session.Afterlife : (byte)0);
-        }
+            Session.RequestAction(LocalView.Afterlife ? Session.Afterlife : (byte)0);
         else
         {
             byte choice = ChefChoice.Poll();
@@ -290,19 +272,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static void RequestChoice(ulong sender, byte action)
     {
         if (CanUseRoles && Round.ControlledPlayer(sender) is ChefController chef && ChefSkills.Choose(chef, action))
-        {
             Session.Send(sender, Jobs.State(chef));
-            ChefSkills.Grant();
-        }
-    }
-
-    internal static void RequestDuel(ulong sender, DuelRequest request)
-    {
-        if (!CanUseRoles || !request.Valid || Round.ControlledPlayer(sender) is not ChefController chef)
-            return;
-        bool changed = request.Shot == 0 ? ChefSkills.Challenge(chef, request) : Duel.Fire(chef, request);
-        if (changed && CanUseRoles)
-            Broadcast(GameManager.instance);
     }
 
     internal static void RequestExile(ulong sender, ExileReport report)
@@ -376,7 +346,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             _opened = Session.Epoch;
             RoleRuntime.Launch();
         }
-        ChefSkills.Grant();
     }
 
     private void LateUpdate()

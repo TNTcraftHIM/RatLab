@@ -7,6 +7,8 @@ namespace RatLab.Advanced;
 internal static class Duel
 {
     private static DuelState _state;
+    // 枪手的规则。两具身体归它占用，决斗的冷却也由它记。
+    private static Gunslinger _role;
     private static ChefController _chef;
     private static RatController _rat;
     private static ulong _chefOwner, _ratOwner;
@@ -15,8 +17,11 @@ internal static class Duel
     private static double _pullAt;
 
     // 房主可能在广播到自己的那一帧之前收到原版交互。此时须按已裁决的状态拦截。
-    internal static DuelState State => GameManager.instance && GameManager.instance.IsHost ? _state : DuelView.State;
-    internal static bool Idle => _state.Phase == DuelPhase.None && DuelView.State.Phase == DuelPhase.None;
+    internal static DuelState State => GameManager.instance && GameManager.instance.IsHost ? Settled : DuelView.State;
+    // 枪手中途断线后没人再收结果，到点就当作已经结束。
+    private static DuelState Settled =>
+        _state.Phase is DuelPhase.None or DuelPhase.Active || Gunslinger.Now < _state.Until ? _state : default;
+    internal static bool Idle => Settled.Phase == DuelPhase.None && DuelView.State.Phase == DuelPhase.None;
 
     internal static bool Contains(PlayerController player) => player && player.IsSpawned && Contains(player.NetworkObjectId);
 
@@ -25,9 +30,6 @@ internal static class Duel
         // 两种挑战共用餐厅交互、职业技能和目标筛选。放逐时只有鼠离场。
         return Fighting(actor) || Exile.Contains(actor);
     }
-
-    // 只算决斗。放逐的鼠由放逐者自己占用。
-    internal static bool Fighting(PlayerController player) => player && player.IsSpawned && Fighting(player.NetworkObjectId);
 
     private static bool Fighting(ulong actor)
     {
@@ -49,15 +51,17 @@ internal static class Duel
         !chef.IsHoldingItem && !chef.HeldObject && !chef.HeldRat &&
         State.Phase == DuelPhase.None && Exile.State.Kind == ExileKind.None;
 
-    internal static bool Begin(ChefController chef, DuelRequest request, double now)
+    internal static bool Begin(Gunslinger role, DuelRequest request)
     {
+        var chef = role.Chef;
         if (_state.Phase != DuelPhase.None || _locked || !CanChallenge(chef))
             return false;
         var rat = DuelAim.Resolve(chef, request);
         if (!rat || !DuelGuard.CanEnter(chef, rat))
             return false;
+        _role = role;
         _locked = true;
-        _pullAt = now + BeamRules.Seconds;
+        _pullAt = Gunslinger.Now + BeamRules.Seconds;
         _chef = chef;
         _rat = rat;
         return true;
@@ -82,8 +86,8 @@ internal static class Duel
             Phase = DuelPhase.Active,
             Chef = chef.NetworkObjectId,
             Rat = rat.NetworkObjectId,
-            Until = now + DuelState.Seconds,
-            Ammo = DuelState.Shots,
+            Until = now + Gunslinger.Seconds,
+            Ammo = Gunslinger.Rounds,
             ChefX = origin.x,
             ChefY = origin.y,
             ChefZ = origin.z,
@@ -106,7 +110,7 @@ internal static class Duel
             _chefOwner = chef.OwnerClientId;
             _ratOwner = rat.OwnerClientId;
             _state = next;
-            ChefSkills.DuelEntered(chef, now);
+            _role.Entered(chef, rat);
             return true;
         }
         finally
@@ -138,7 +142,7 @@ internal static class Duel
             return false;
         _state.Ammo--;
         if (hit || _state.Ammo == 0)
-            Finish(hit ? DuelPhase.Won : DuelPhase.Lost, chef.NetworkManager.ServerTime.Time);
+            Finish(hit ? DuelPhase.Won : DuelPhase.Lost, Gunslinger.Now);
         return true;
     }
 
@@ -146,7 +150,7 @@ internal static class Duel
     {
         if (_state.Phase == DuelPhase.None && !_locked)
             return false;
-        double now = GameManager.instance.NetworkManager.ServerTime.Time;
+        double now = Gunslinger.Now;
         if (_locked)
             return now >= _pullAt && Enter(now);
         if (_state.Phase == DuelPhase.Active && !Current)
@@ -164,8 +168,9 @@ internal static class Duel
     {
         // 先结束决斗，原版放手入口才会放行。结果帧立即回程，失败者单独计眩晕。
         _state.Phase = result;
-        _state.Until = now + (result == DuelPhase.Lost ? DuelState.StunSeconds : DuelState.ResultSeconds);
+        _state.Until = now + (result == DuelPhase.Lost ? Gunslinger.StunSeconds : DuelState.ResultSeconds);
         var chef = _chef;
+        _role.Returned(chef, _rat);
         _chef = null;
         _rat = null;
         if (result == DuelPhase.Lost)
@@ -176,14 +181,26 @@ internal static class Duel
             DuelStage.Clear();
         if (result == DuelPhase.Won)
         {
-            ChefSkills.DuelWon(now);
+            _role.Won();
             DuelSupply.Reward(chef, new Vector3(_state.ChefX, _state.ChefY, _state.ChefZ));
         }
+    }
+
+    // 枪手不在了。决斗中的对手照样看到「决斗取消」，再回到原地。
+    internal static void Cancel(Gunslinger role)
+    {
+        if (_role != role)
+            return;
+        _locked = false;
+        if (_state.Phase == DuelPhase.Active)
+            Finish(DuelPhase.Cancelled, Gunslinger.Now);
+        _role = null;
     }
 
     internal static void Reset()
     {
         _state = default;
+        _role = null;
         _locked = false;
         _chef = null;
         _rat = null;

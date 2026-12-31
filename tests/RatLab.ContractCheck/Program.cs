@@ -2184,13 +2184,15 @@ static void CheckChallengeRing(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    var hud = Method("NativeHud", "Draw");
+    var view = Method("GunslingerView", "OnTick");
     var ring = Method("ChallengeRing", "Draw");
-    var draw = Calls(hud, ring.FullName, hasThis: false)[0];
-    foreach (var (type, check) in new[] { ("LocalView", "CanRecallGun"), ("Duel", "CanChallenge") })
-        Require(Calls(hud, Method(type, check).FullName, hasThis: false)[0].Offset < draw.Offset,
-            $"Decide {check} before offering the challenge ring.");
-    Calls(Method("NativeHud", "HideSkills"), Method("ChallengeRing", "Hide").FullName, hasThis: false);
+    var draw = Calls(view, ring.FullName, hasThis: false)[0];
+    Require(Calls(view, Method("GunslingerView", "CanRecall").FullName, hasThis: false)[0].Offset < draw.Offset &&
+        Calls(view, Method("GunslingerView", "get_Stuck").FullName)[0].Offset < draw.Offset,
+        "Decide CanRecall and CanChallenge before offering the challenge ring.");
+    Calls(Method("GunslingerView", "get_Stuck"), Method("Duel", "CanChallenge").FullName, hasThis: false);
+    foreach (var end in new[] { Method("NativeHud", "HideSkills"), Method("GunslingerView", "OnEnd") })
+        Calls(end, Method("ChallengeRing", "Hide").FullName, hasThis: false);
     Calls(ring, Method("ChefChoice", "get_Pending").FullName, hasThis: false);
     Calls(ring, "System.Boolean PlayerController::CanControlCharacter()");
     // 圈的大小和激光的判定用同一个粗细，落点只量到墙和家具，不许碰鼠。
@@ -2457,8 +2459,8 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["ListenFollow"] = "EchoChef",
     ["ListenCastTenths"] = "EchoChef",
     ["ListenRootTenths"] = "EchoChef",
-    ["ListenExtraCd"] = "EchoChef"
-};
+    ["ListenExtraCd"] = "EchoChef",
+    ["DuelSeconds"] = "Gunslinger", ["DuelShots"] = "Gunslinger", ["DuelStunTenths"] = "Gunslinger", ["GunRecallCd"] = "Gunslinger" };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
 {
@@ -3117,13 +3119,17 @@ static void CheckTuning(ModuleDefinition plugin)
     foreach (string view in new[] { "DuelView", "Exile" })
         Require(closed.Offset < Calls(receive, Method(view, "Receive").FullName, hasThis: false)[0].Offset,
             $"Hand the challenge to {view} only while the round is open.");
-    // 首份状态到的时候本机还是默认数值。上限只能用传进来的那一份，不能读 Tuning.Current。
-    var ammo = Calls(Method("Session", "ValidDuel"), Method("DuelState", "ValidFor").FullName)[0];
-    Require(ammo.Previous?.Operand is FieldReference { FullName: "System.Byte RatLab.Advanced.Tuning::DuelShots" } &&
-        ammo.Previous.Previous?.OpCode.Code == Code.Ldarg_1 &&
+    // 首份状态比本局数值先到。子弹数只能按滑条登记的上限查，两处写的是同一个数，也不能读 Tuning.Current。
+    const int maxShots = 6;
+    Calls(Method("Session", "ValidDuel"), Method("DuelState", "get_Valid").FullName);
+    var shots = Method("Gunslinger", ".cctor").Body.Instructions.Single(i => i.Operand is "shots");
+    Require(plugin.GetType("RatLab.Advanced.DuelState").Fields.Single(f => f.Name == "MaxShots").Constant is (byte)maxShots &&
+        new[] { shots.Next, shots.Next.Next, shots.Next.Next.Next }.Select(LoadInt).SequenceEqual(new[] { 3, 1, maxShots }) &&
+        new[] { ("DuelState", "Ammo"), ("DuelRequest", "Shot") }.All(limit => Method(limit.Item1, "get_Valid").Body.Instructions.Any(i =>
+            i.Operand is FieldReference f && f.Name == limit.Item2 && LoadInt(i.Next) == maxShots)) &&
         new[] { "ValidRoles", "ValidDuel", "ValidStruggle" }.All(name => !Method("Session", name).Body.Instructions.Any(i =>
             i.Operand is FieldReference { FullName: current })),
-        "Validate the first state with the settings that arrived with it.");
+        "Validate the first state against the most shots a host can set.");
 }
 
 static Instruction CleanupCall(MethodDefinition receive, MethodDefinition cleanup, MethodDefinition run)
@@ -3248,36 +3254,35 @@ static void CheckPresses(ModuleDefinition plugin)
             route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
     }
 
-    // 枪手的挑战也是按键，决斗里的每一枪走职业数据，用同一个编号区分。
-    var duel = Method("Session", "RequestDuel");
-    var keys = Calls(duel, "System.UInt64 RatLab.Advanced.RoleKeys::Of(RatLab.Advanced.ChefStyle)", 2, hasThis: false);
-    var challenge = Wire(duel, "Press");
-    var shot = Wire(duel, "Send");
-    var checkedAim = Calls(duel, Method("DuelRequest", "get_Valid").FullName)[0];
-    Require(keys.All(k => k.Previous.OpCode.Code == Code.Ldarg_0) && checkedAim.Offset < challenge.Offset && checkedAim.Offset < shot.Offset &&
-        duel.Body.Instructions.Any(i => i.Offset < challenge.Offset && i.Operand is FieldReference { Name: "Shot" } &&
-            i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction fire &&
-            fire.Offset > challenge.Offset && fire.Offset <= shot.Offset),
-        "Check the chef's aim, then send a challenge as a press and each shot as role data.");
-    int gunslinger = Value("ChefStyle", "Gunslinger");
-    var style = Calls(dispatch, Method("RoleKeys", "Style").FullName, hasThis: false)[0];
-    var begin = Calls(dispatch, Method("Plugin", "RequestDuel").FullName, hasThis: false)[0];
-    Require(LoadInt(style.Next) == gunslinger && style.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
-        style.Next.Next.Operand is Instruction other && other.Offset > begin.Offset,
-        "Route only the gunslinger's presses to the challenge.");
-    var gun = Method("Session", "OnSend");
-    const string data = "RatLab.API.RoleData::";
-    Calls(duel, "System.Byte[] " + data + "Pack<RatLab.Advanced.DuelRequest>(!!0&)", hasThis: false);
-    var read = Calls(gun, "!!0 " + data + "Read<RatLab.Advanced.DuelRequest>(System.Byte[])", hasThis: false)[0];
-    var code = gun.Body.Instructions.Single(i => i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S);
+    // 其余按键和职业数据原样交给地基。枪手的挑战是一次按键，本人先瞄准，射中了才带着目标发出去。
+    Instruction Handed(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
+        i.Operand is MethodReference { DeclaringType.Name: "IRoleInbox" } m && m.Name == name);
+    var forward = Handed(dispatch, "OnPress");
+    Require(routes.Values.All(route => route[0].Offset < forward.Offset), "Hand every other press to the role base.");
+    foreach (var route in new[] { receive, submit.DeclaringType.Methods.Single(m => m.Name == "Send") })
+        Handed(route, "OnSend");
+    var pressed = Method("GunslingerView", "OnPress");
+    var aimed = Calls(pressed, Method("DuelAim", "TryRequest").FullName, hasThis: false)[0];
+    var chosen = Calls(pressed, "Unity.Netcode.NetworkObject Unity.Netcode.NetworkBehaviour::get_NetworkObject()")[0];
+    Require(aimed.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && aimed.Next.Operand is Instruction found &&
+        aimed.Offset < chosen.Offset && found.Offset <= chosen.Offset && chosen.Next.OpCode.Code == Code.Stind_Ref &&
+        Calls(Method("DuelAim", "TryView"), Method("DuelRequest", "get_Valid").FullName).Length == 1,
+        "Check the chef's aim, then send a challenge as a press that names the rat.");
+    // 决斗里的每一枪走职业数据，收发用同一个代号。
+    static Instruction Shot(MethodDefinition from, string type, string name) => from.Body.Instructions.Single(i =>
+        i.Operand is GenericInstanceMethod m && m.Name == name && m.DeclaringType.Name == type &&
+        m.GenericArguments.Single().Name == "DuelRequest");
+    var shot = Shot(Method("GunslingerView", "Shoot"), "RoleView", "Send");
+    var gun = Method("Gunslinger", "OnReceive");
+    var read = Shot(gun, "RoleSignal", "Read");
+    var code = gun.Body.Instructions.Single(i => i.OpCode.Code is Code.Beq or Code.Beq_S or Code.Bne_Un or Code.Bne_Un_S);
     var checkedShot = Calls(gun, Method("DuelRequest", "get_Valid").FullName)[0];
-    var hit = Calls(gun, Method("Plugin", "RequestDuel").FullName, hasThis: false)[0];
-    Require(LoadInt(Calls(gun, Method("RoleKeys", "Style").FullName, hasThis: false)[0].Next) == gunslinger &&
-        read.Offset < code.Offset && code.Offset < checkedShot.Offset && checkedShot.Offset < hit.Offset &&
-        LoadInt(code.Previous) == LoadInt(Argument(shot, 2)) && LoadInt(code.Previous) > 0 &&
-        checkedShot.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && new[] { code, checkedShot.Next }.All(i =>
-            i.Operand is Instruction drop && drop.Offset > hit.Offset),
-        "Read and validate the gunslinger's shot under the same code it was sent with.");
+    var hit = Calls(gun, Method("Duel", "Fire").FullName, hasThis: false)[0];
+    Require(code.Offset < read.Offset && read.Offset < checkedShot.Offset && checkedShot.Offset < hit.Offset &&
+        LoadInt(code.Previous) == LoadInt(Argument(shot, 1)) && LoadInt(code.Previous) > 0 &&
+        checkedShot.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && checkedShot.Next.Operand is Instruction drop &&
+        drop.Offset > hit.Offset, "Read and validate the gunslinger's shot under the same code it was sent with.");
+    Calls(gun, "ChefController RatLab.API.RoleLogic::get_Chef()");
 }
 
 static void CheckCardActions(ModuleDefinition plugin)
@@ -4025,29 +4030,30 @@ static void CheckGunRecall(ModuleDefinition plugin)
     Instruction Call(MethodDefinition from, string type, string name) =>
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
-    // 空手复用普通请求，持枪仍须带准星射线。所有权、当前流派和能否召回由房主再检查。
-    var update = Method("Plugin", "Update");
+    // 空手按下是召回，持枪仍须带准星射线。所有权、当前流派和能否召回由房主再检查。
+    var press = Method("GunslingerView", "OnPress");
     var empty = Method("Duel", "CanRecall");
     const string clock = "System.Double RatLab.Advanced.Frame::GunRecallUntil";
-    var offer = Method("LocalView", "CanRecallGun");
+    var offer = Method("GunslingerView", "CanRecall");
     Calls(offer, empty.FullName, hasThis: false);
+    Calls(offer, Method("ChefChoice", "get_Pending").FullName, hasThis: false);
     Calls(offer, "Interactable PlayerController::GetCurrentInteractable()");
-    var input = Method("LocalView", "ActionPressed");
-    var hud = Method("NativeHud", "Draw");
-    foreach (var consumer in new[] { input, hud })
-    {
-        var check = Calls(consumer, offer.FullName, hasThis: false)[0];
-        Require(consumer.Body.Instructions.Any(i => i.Offset > check.Offset && i.OpCode.Code == Code.Ldfld &&
-            i.Operand is FieldReference { FullName: clock }),
-            $"Use the independent server deadline in {consumer.FullName} when the chef has empty hands.");
-    }
-    Call(input, "Duel", "CanChallenge");
-    Require(hud.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference
-    { FullName: "System.Byte RatLab.Advanced.Tuning::GunRecallCd" }), "Scale the recall meter by its own cooldown.");
-    var request = Calls(update, Method("Session", "RequestAction").FullName, 3, hasThis: false)[0];
-    Require(Calls(update, empty.FullName, hasThis: false)[0].Offset < request.Offset &&
-        request.Previous?.OpCode.Code == Code.Ldc_I4_0 && request.Offset < Call(update, "DuelAim", "TryRequest").Offset,
-        "Recall uses ordinary action zero only after checking empty hands. Aiming still goes through DuelAim.");
+    var deadline = Method("GunslingerView", "get_RecallLeft");
+    Require(deadline.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference { FullName: clock }),
+        "Read the independent server deadline from the chef's own state.");
+    foreach (string consumer in new[] { "OnPress", "OnTick", "Blocked", "Status", "Fill" })
+        Require(Calls(Method("GunslingerView", consumer), offer.FullName, hasThis: false)[0].Offset <
+            Calls(Method("GunslingerView", consumer), deadline.FullName)[0].Offset,
+            $"Use the independent server deadline in {consumer} when the chef has empty hands.");
+    Calls(press, Method("GunslingerView", "get_Stuck").FullName);
+    Require(Method("GunslingerView", "Fill").Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference
+    { DeclaringType.Name: "Gunslinger", Name: "RecallCooldown" }), "Scale the recall meter by its own cooldown.");
+    Require(Calls(press, offer.FullName, hasThis: false)[0].Offset < Call(press, "DuelAim", "TryRequest").Offset,
+        "Decide on recall before aiming. Aiming still goes through DuelAim.");
+    var used = Method("Gunslinger", "OnUse");
+    Require(Calls(used, "Unity.Netcode.NetworkObject RatLab.API.RoleUse::get_Target()")[0].Offset <
+        Math.Min(Calls(used, Method("Gunslinger", "Challenge").FullName)[0].Offset, Calls(used, Method("Gunslinger", "RecallGun").FullName)[0].Offset),
+        "A press that names a rat is a challenge and never falls back to recall.");
     Calls(empty, "System.Boolean ChefController::get_IsHoldingItem()");
     Calls(empty, "PickUpInteractable PlayerController::get_HeldObject()");
     Calls(empty, "RatController ChefController::get_HeldRat()");
@@ -4059,29 +4065,28 @@ static void CheckGunRecall(ModuleDefinition plugin)
     Require(Calls(action, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
         Call(action, "ChefSkills", "Begin").Offset, "Resolve the requesting chef on the host before recall.");
 
-    var recall = Method("ChefSkills", "RecallGun");
-    var begin = Method("ChefSkills", "Begin");
-    var until = Method("ChefCooldown", "get_GunRecallUntil");
-    var spend = Method("ChefCooldown", "SpendGunRecall");
+    var recall = Method("Gunslinger", "RecallGun");
+    var until = Method("Gunslinger", "get_RecallUntil");
+    var spend = Method("Gunslinger", "set_RecallUntil");
     var granted = Call(recall, "DuelSupply", "Grant");
-    var paid = Calls(recall, spend.FullName)[0];
-    var epochs = Calls(recall, Method("Session", "get_Epoch").FullName, 2, hasThis: false);
-    Require(Call(begin, "ChefSkills", "RecallGun").Next?.OpCode.Code == Code.Ret &&
+    var paid = Calls(recall, spend.FullName, hasThis: false)[0];
+    // 拾取的回调可能当场结束本局。扣冷却前再取一次厨师，收场以后取不到。
+    var alive = recall.Body.Instructions.Last(i => i.Offset < paid.Offset &&
+        i.Operand is MethodReference { FullName: "ChefController RatLab.API.RoleLogic::get_Chef()" });
+    Require(Call(recall, "ChefChoice", "get_CanChange").Offset < granted.Offset &&
         Calls(recall, empty.FullName, hasThis: false)[0].Offset < granted.Offset &&
-        Calls(recall, until.FullName)[0].Offset < granted.Offset &&
+        Calls(recall, until.FullName, hasThis: false)[0].Offset < granted.Offset &&
         Call(recall, "RatStatus", "Interacting").Offset < granted.Offset &&
-        epochs[0].Offset < granted.Offset && granted.Offset < epochs[1].Offset && epochs[1].Offset < paid.Offset &&
+        granted.Offset < alive.Offset && alive.Offset < paid.Offset &&
         granted.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
         granted.Next.Operand is Instruction failure && failure.OpCode.Code == Code.Ldc_I4_0 && failure.Next?.OpCode.Code == Code.Ret,
         "Charge only after a successful pickup in the same match, outside interactions and recall cooldown.");
-    Calls(recall, Method("ChefCooldown", "Spend").FullName, 0);
-    Calls(Method("ChefSkills", "Challenge"), spend.FullName, 0);
-    Calls(Method("ChefSkills", "Grant"), spend.FullName, 0);
-    Calls(spend, Method("ChefCooldown", "set_GunRecallUntil").FullName);
-    Require(!spend.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_readyAt" }),
+    foreach (string free in new[] { "OnStart", "Challenge", "Entered", "Won" })
+        Calls(Method("Gunslinger", free), spend.FullName, 0, hasThis: false);
+    Require(!recall.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { Name: "_duelAt" }),
         "Recall must leave the duel's normal deadline alone.");
     var write = Method("ChefSkills", "Write");
-    var timer = Calls(write, until.FullName)[0];
+    var timer = Calls(write, until.FullName, hasThis: false)[0];
     Require(timer.Next?.OpCode.Code == Code.Stfld && timer.Next.Operand is FieldReference { FullName: clock } &&
         write.Body.Instructions.Any(i => i.Offset < timer.Offset && i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
             i.Previous?.OpCode.Code == Code.Ldc_I4_6 && i.Operand is Instruction skip && skip.Offset > timer.Next.Offset),
@@ -4094,7 +4099,7 @@ static void CheckGunRecall(ModuleDefinition plugin)
 
     // 持枪后，迟到的拿物和抓鼠不能把原枪顶掉。长按与点按仍能走装弹等原版交互。
     var allowed = Method("CloakGuard", "Allowed");
-    Call(allowed, "ChefSkills", "get_Gunslinger");
+    Call(allowed, "ChefSkills", "get_HasGunslinger");
     Call(allowed, "DuelGun", "Held");
     foreach (string name in new[] { "Grab", "PickUp", "StartTimer", "Tap" })
     {
@@ -4115,11 +4120,16 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     // 按键、两条上报路径与房主复核。只查方法存在会漏掉已写好却没有接入的分支。
     var input = game.GetType("InputController").Methods.Single(m => m.Name == "GetSprintStarted");
     Calls(input, "System.Boolean UnityEngine.InputSystem.InputAction::WasPressedThisFrame()");
-    Calls(Method("LocalView", "ActionPressed"), input.FullName);
-    var update = Method("Plugin", "Update");
-    var pressed = Call(update, "LocalView", "ActionPressed");
-    var aim = Call(update, "DuelAim", "TryRequest");
-    Require(pressed.Offset < aim.Offset && aim.Offset < Call(update, "Session", "RequestDuel").Offset,
+    foreach (string source in new[] { "ActionPressed", "PressRole" })
+        Calls(Method("LocalView", source), input.FullName);
+    // 画面先答应，这一下才发出去。激光还亮着时不再打一发，没射中就提示重来。
+    var stage = Method("RoleStage", "Press");
+    Require(stage.Body.Instructions.Single(i => i.OpCode.Code == Code.Newobj && i.Operand is MethodReference { DeclaringType.FullName: "System.Action" }).Offset <
+        stage.Body.Instructions.Single(i => i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Press" }).Offset,
+        "Ask the role's view before sending its press.");
+    var pressed = Method("GunslingerView", "OnPress");
+    var aim = Call(pressed, "DuelAim", "TryRequest");
+    Require(Call(pressed, "DuelBeam", "get_Lit").Offset < aim.Offset && aim.Offset < Call(pressed, "NativeHud", "DuelMiss").Offset,
         "Check the crosshair after the chef's key press and before sending a challenge.");
     var local = Method("DuelAim", "TryRequest");
     var hit = Method("DuelAim", "Hit");
@@ -4172,27 +4182,27 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
     Calls(hit, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
         "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
-    var request = Method("Plugin", "RequestDuel");
-    foreach (string route in new[] { "OnPress", "OnSend" })
-        Calls(Method("Session", route), request.FullName, hasThis: false);
     foreach (string route in new[] { "Send", "SendTasks" })
         Call(Method("Plugin", "Broadcast"), "Session", route);
-    var sender = Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
-    Require(sender.Offset < Call(request, "ChefSkills", "Challenge").Offset &&
-        sender.Offset < Call(request, "Duel", "Fire").Offset,
+    // 是谁按的由连接查出来。开枪那条按连接找到这个人自己的职业，厨师取自职业，不取自包里。
+    var request = plugin.GetType("RatLab.Advanced.RoleRuntime").Methods.Single(m => m.Name == "Press" && m.Parameters.Count == 2);
+    Require(Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
+        Calls(request, Method("RoleRun", "Press").FullName)[0].Offset,
         "Resolve the current chef from the connection for both challenges and shots.");
-    foreach (string route in new[] { "Broadcast", "RequestChoice" })
-        Call(Method("Plugin", route), "ChefSkills", "Grant");
-    Call(Method("ChefSkills", "Grant"), "DuelSupply", "Grant");
-    var challenge = Method("ChefSkills", "Challenge");
+    // 开局配枪排在全员的首份状态之后，三选一没定不发。
+    var opening = Method("Gunslinger", "OnStart");
+    Require(Call(opening, "ChefChoice", "get_CanChange").Offset < Call(opening, "DuelSupply", "Grant").Offset &&
+        Call(Method("Plugin", "Broadcast"), "Session", "Send").Offset < Call(Method("Plugin", "Broadcast"), "RoleRuntime", "Launch").Offset,
+        "Grant the opening gun once, after the identities are out and the choice is settled.");
+    var challenge = Method("Gunslinger", "Challenge");
     var begin = Method("Duel", "Begin");
     // 激光射中时只锁定。亮完再核对一次双方，真的进场才开始冷却。
     var arrive = Method("Duel", "Enter");
-    Call(arrive, "DuelState", "get_Seconds");
-    Call(arrive, "DuelState", "get_Shots");
-    Call(Method("DuelRequest", "get_Valid"), "DuelState", "get_Shots");
-    Call(Method("Duel", "Finish"), "DuelState", "get_StunSeconds");
-    Call(challenge, "Duel", "Begin");
+    Call(arrive, "Gunslinger", "get_Seconds");
+    Call(arrive, "Gunslinger", "get_Rounds");
+    Call(Method("Duel", "Finish"), "Gunslinger", "get_StunSeconds");
+    Require(Call(challenge, "Duel", "Begin").Offset < Call(challenge, "ChefChoice", "Lock").Offset, "Settle the style only once the laser has hit.");
+    Calls(challenge, Method("Stealth", "Break").FullName, 0, hasThis: false);
     Require(Call(begin, "DuelAim", "Resolve").Offset < Call(begin, "DuelGuard", "CanEnter").Offset,
         "Check the target on the host before locking the pair.");
     Call(Method("Duel", "Tick"), "Duel", "Enter");
@@ -4200,10 +4210,24 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var room = Call(arrive, "DuelStage", "Ensure");
     var armed = Call(arrive, "DuelGun", "Begin");
     var freed = Call(arrive, "DuelGuard", "Release");
-    var entered = Method("ChefSkills", "DuelEntered");
-    Calls(entered, ChefSpend);
-    Require(freed.Offset < Calls(arrive, entered.FullName, hasThis: false)[0].Offset,
+    var entered = Method("Gunslinger", "Entered");
+    Call(entered, "Stealth", "Break");
+    static bool Spends(MethodDefinition method) => method.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { DeclaringType.Name: "Gunslinger", Name: "_duelAt" });
+    Require(freed.Offset < Calls(arrive, entered.FullName)[0].Offset && Spends(entered) &&
+        plugin.GetType("RatLab.Advanced.Gunslinger").Methods.Where(m => m.HasBody && Spends(m)).Select(m => m.Name).OrderBy(n => n)
+            .SequenceEqual(new[] { "Entered", "Won" }),
         "Spend the cooldown only after entering the duel.");
+    Calls(entered, "System.Single RatLab.API.RoleLogic::get_Cooldown()");
+    // 两具身体归枪手占用，决斗一结束就还。旧的兜底也要跟着删，不然自己拉走自己会被当成别人拉的。
+    Calls(entered, "System.Void RatLab.API.RoleLogic::Occupy(PlayerController)", 2);
+    Calls(Method("Gunslinger", "Returned"), "System.Void RatLab.API.RoleLogic::Release(PlayerController)", 2);
+    Calls(Method("Duel", "Finish"), Method("Gunslinger", "Returned").FullName);
+    Require(!Method("RatStatus", "PulledAway").Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Duel" }),
+        "Let the role alone report both duelists away.");
+    // 赢了减半的只是决斗那一份。
+    var halved = Method("Gunslinger", "Won").Body.Instructions;
+    Require(halved.Any(i => i.Operand is 2d && i.Next.OpCode.Code == Code.Div), "Halve what is left of the duel cooldown after a win.");
     Require(Call(arrive, "DuelAim", "Eligible").Offset < allowed.Offset && allowed.Offset < room.Offset &&
         room.Offset < armed.Offset && armed.Offset < freed.Offset,
         "Only release the rat's item after validating both bodies, room and gun.");
@@ -4219,7 +4243,8 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
             i.Next.Next.Next?.OpCode.FlowControl == FlowControl.Cond_Branch),
             $"Check {field} against the current {expected} before firing.");
     Calls(Method("Duel", "get_Current"), "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", 2, hasThis: false);
-    Call(Method("ChefSkills", "Tick"), "Duel", "Tick");
+    Call(Method("Gunslinger", "OnTick"), "Duel", "Tick");
+    Call(Method("Gunslinger", "OnEnd"), "Duel", "Cancel");
     Call(Method("ChefSkills", "End"), "Duel", "Reset");
     Call(Method("Duel", "Reset"), "DuelGun", "Clear");
     var finish = Method("Duel", "Finish");
@@ -4243,6 +4268,7 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         holder.Offset < owned.Offset && owned.Offset < land.Offset && land.Offset < place.Offset,
         "Release the same gun through the game and check ownership before placing it back in the restaurant.");
     var reward = Call(finish, "DuelSupply", "Reward");
+    Require(Calls(finish, Method("Gunslinger", "Won").FullName)[0].Offset < reward.Offset, "Shorten the cooldown together with the prize.");
     Require(clear.Offset < reward.Offset && finish.Body.Instructions.Any(i =>
         i.Offset < reward.Offset && i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
         i.Previous?.OpCode.Code == Code.Ldc_I4_2 && i.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
@@ -4263,11 +4289,17 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Call(receive, "DuelView", "Leave");
     Call(Method("DuelView", "Clear"), "DuelView", "Leave");
     Call(receive, "DuelStage", "Ensure");
-    foreach (var (side, name) in new[] { (receive, "Show"), (leave, "Return") })
+    // 首份状态可能比本局数值先到，倒计时圈等数值到了再画。
+    var signs = Method("DuelView", "ShowSigns");
+    foreach (var route in new[] { receive, Method("DuelView", "Tick") })
+        Calls(route, signs.FullName, hasThis: false);
+    Call(signs, "Gunslinger", "get_HasNumbers");
+    foreach (var (side, name) in new[] { (signs, "Show"), (leave, "Return") })
         Require(Calls(side, Method("AwaySign", name).FullName, 2, hasThis: false)
             .Select(i => (Argument(i, 0).Next.Operand as FieldReference)?.Name).SequenceEqual(new[] { "Chef", "Rat" }),
             $"Mark both duelists' places with AwaySign.{name}.");
-    Call(Method("Exile", "Receive"), "AwaySign", "Show");
+    Call(Method("Exile", "Receive"), "Exile", "ShowSign");
+    Call(Method("Exile", "ShowSign"), "AwaySign", "Show");
     Call(Method("FieldEffects", "Play"), "AwaySign", "Receive");
     Call(Method("LocalView", "Draw"), "AwaySign", "Tick");
     Call(leave, "DuelStage", "Clear");
@@ -4434,7 +4466,7 @@ static void CheckDuelGun(List<Hook> patches)
             call.Name is "ShootServerRpc" or "KillMeServerRpc" or "UnlockHatServerRpc" or "UnlockSteamAchievement" or
                 "UnlockSteamAchievementForClientRpc" or "UpdateScoreDataChefServerRpc"),
             $"Duel shots must not invoke native kills, scoring or unlocks: {method.FullName}.");
-    var trigger = plugin.GetType("RatLab.Advanced.Session").Methods.Single(m => m.Name == "RequestDuel");
+    var trigger = plugin.GetType("RatLab.Advanced.GunslingerView").Methods.Single(m => m.Name == "Shoot");
     Calls(fire.Handler, "System.Boolean RatLab.Advanced.DuelAim::TryView(ChefController,RatLab.Advanced.DuelRequest&)",
         hasThis: false);
     Calls(fire.Handler, trigger.FullName, hasThis: false);
@@ -4455,7 +4487,7 @@ static void CheckDuelGun(List<Hook> patches)
     Calls(pickup.Handler, restaurant.FullName, hasThis: false);
     Calls(drop.Handler, restaurant.FullName, hasThis: false);
     Calls(restaurant, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
-    Calls(restaurant, "System.Boolean RatLab.Advanced.ChefSkills::get_Gunslinger()", hasThis: false);
+    Calls(restaurant, "System.Boolean RatLab.Advanced.ChefSkills::get_HasGunslinger()", hasThis: false);
     Calls(restaurant, "System.Boolean UnityEngine.Component::TryGetComponent<GunInteractable>(!!0&)");
     var owner = Calls(pickup.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
     var heldBy = Calls(pickup.Handler, "PlayerController PickUpInteractable::get_HeldBy()")[0];
