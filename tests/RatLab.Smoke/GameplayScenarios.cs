@@ -132,19 +132,19 @@ internal static partial class Scenarios
             EnterLobby(Time.time + 1);
             SeatPlayers(2, 0);
             OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Scout, Job.None }, ChefStyle.Listen),
-                (nameof(Tuning.ScoutRest), delay));
-            Runner.TauntServerRpc();
+                ("scout.rest", delay));
+            PressSkill(Runner);
             Tick(Time.time + .25f);
-            Runner.TauntServerRpc();
+            PressSkill(Runner);
             var ready = Snapshot(Runner);
             Require(Last(Runner) is { Energy: 2.5f, Wait: 0 } && Last(Runner).Cooldown == delay,
                 "enough remaining scan time always permits a restart during a refill delay");
             Tick(Time.time);
-            Runner.TauntServerRpc();
+            PressSkill(Runner);
             Require(Last(Runner).BoostUntil == Net.ServerTime.Time + 2.5 && Last(Runner).Cooldown == 0,
                 "the next input reopens the scan and removes the old inactive countdown");
             Tick(Time.time + .25f);
-            Runner.TauntServerRpc();
+            PressSkill(Runner);
             float stopped = Time.time;
             var waiting = Snapshot(Runner);
             Require(Last(Runner).Energy == 1 && Last(Runner).Wait == delay + 3 && Last(Runner).Cooldown == delay,
@@ -157,10 +157,10 @@ internal static partial class Scenarios
                 "the refill rate remains one second per six seconds with every delay");
             Tick(stopped + delay + 2.984375f);
             int before = Bus.Sent.Count;
-            Runner.TauntServerRpc();
+            PressSkill(Runner);
             Require(Bus.Sent.Count == before && Last(Runner).BoostUntil == 0, "an almost full threshold cannot activate early");
             Tick(stopped + delay + 3);
-            Runner.TauntServerRpc();
+            PressSkill(Runner);
             Require(Last(Runner).Energy == 1.5f && Last(Runner).BoostUntil == Net.ServerTime.Time + 1.5,
                 "an exact 1.5 seconds reopens the skill, including after a saved twelve-second delay");
 

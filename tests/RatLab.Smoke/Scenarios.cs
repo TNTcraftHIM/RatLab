@@ -1173,30 +1173,32 @@ internal static partial class Scenarios
         Runner.caged = Other.caged = false;
         if (_advanced != null)
         {
+            PressSkill(Scout);
             Scout.TauntServerRpc();
             Scout.TauntClientRpc();
-            Require(Scout.TauntCalls == 2 && Last(2).BoostUntil == 5, "a second client RPC stage cannot toggle the scan off");
+            Require(Scout.TauntCalls == 2 && Last(2).BoostUntil == 5, "the original taunt stages cannot toggle the scan off");
             Require(Last(2).BoostUntil > Time.time && Last(1).BoostUntil == 0 && Last(4).BoostUntil == 0,
                 "no trapped rats required and no scan grant to other players");
             Require(Last(1).Job == Job.Fighter && Last(2).Job == Job.Scout && Last(3).Job == Job.Shaman
                 && Last(4).Job == Job.Chef, "each actor receives its own role");
             Require(Last(1).Layout != 0 && Last(1).Layout == Last(4).Layout, "all players receive one layout");
             Tick(1.25f);
-            Scout.TauntServerRpc();
+            PressSkill(Scout);
             Require(Last(2) is { Energy: 2.5f, Wait: 0, Cooldown: 6, BoostUntil: 0 },
                 "after the minimum spend the scout can restart immediately while refilling waits six seconds");
             Tick(1.3f);
-            Scout.TauntServerRpc();
+            PressSkill(Scout);
             Require(Last(2) is { Energy: 2.5f, Cooldown: 0 } && Almost((float)Last(2).BoostUntil, 3.8f),
                 "a remote scout can spend the remaining time without waiting for refill");
             Tick(1.5f);
+            PressSkill(Scout);
             Scout.TauntServerRpc();
             Scout.TauntClientRpc();
             Require(Last(2) is { Energy: 1, Wait: 9, Cooldown: 6, BoostUntil: 0 },
-                "an RPC echo cannot restart the scan or spend another tap");
+                "the original taunt cannot restart the scan or spend another tap");
             Tick(1.625f);
             int sentBefore = Bus.Sent.Count;
-            Scout.TauntServerRpc();
+            PressSkill(Scout);
             Require(Bus.Sent.Count == sentBefore && Last(2) is { Energy: 1, Wait: 9, Cooldown: 6 },
                 "a third short tap cannot pay, restart, or publish a fresh deadline");
         }
@@ -1720,7 +1722,7 @@ internal static partial class Scenarios
         Require(!denied.Approved && !string.IsNullOrEmpty(denied.Reason) && Net.IsApproved &&
             Net.ConnectedClients.Count == seats && !Net.ConnectedClients.ContainsKey(91),
             "a late request is denied before spawning and leaves host approval intact");
-        Scout.TauntServerRpc();
+        PressSkill(Scout);
         Require(Last(2).BoostUntil > Time.time && Last(4).Phase == Phase.Match,
             "a new connection does not stop an existing player's same-frame action");
         Tick(40);
@@ -1917,7 +1919,7 @@ internal static partial class Scenarios
         hidden.SyncedVelocity.Value = new Vector3(2);
         captive.caged = false;
         captive.SyncedVelocity.Value = new Vector3(2);
-        captive.TauntServerRpc();
+        PressSkill(captive);
         int before = Bus.Sent.Count;
         int echoes = UiProbe.Echoes;
         InputController.instance.sprint = true;

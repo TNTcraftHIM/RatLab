@@ -557,7 +557,8 @@ internal static partial class NativeHud
         if (cue == Cue.Watched && !localRat)
             cue = Cue.None;
         bool targeted = localRat && cue is Cue.Windup or Cue.Listening or Cue.Detected or Cue.FollowWindup or Cue.Rooted or Cue.Watched;
-        bool inCage = localRat && (checkCage || hunt > 0 || targeted || state.TrapMeters > 0) &&
+        // 侦察员的剪影和警觉都不等房主的收招帧，进笼当帧就收。
+        bool inCage = localRat && (checkCage || state.Job == Job.Scout || hunt > 0 || targeted || state.TrapMeters > 0) &&
             (knownInCage ?? localRat.IsInCage());
         if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
             cue = Cue.None;
@@ -643,13 +644,14 @@ internal static partial class NativeHud
         bool gunRecall = gunslinger && LocalView.CanRecallGun(gunslinger);
         bool gunBlocked = gunslinger && !gunRecall && (duel != DuelPhase.None || !Duel.CanChallenge(gunslinger));
         float wait = gunRecall ? Left(state.GunRecallUntil, server) : Mathf.Max(0f, state.Wait - age);
-        bool charged = state.Job is Job.Scout or Job.Medium;
-        // 服务器截止时刻已过、收招帧尚未到达时，不能把上一帧的侦察余量当作可用储备。
-        if (state.Job == Job.Scout && state.BoostUntil > 0 && active == 0f)
+        bool charged = state.Job == Job.Medium || role?.Reserve != null;
+        // 服务器截止时刻已过、收招帧尚未到达时，不能把上一帧的余量当作可用储备。
+        if (role?.Reserve is { } store && state.BoostUntil > 0 && active == 0f && RoleRuntime.Sheet is { } sheet)
         {
+            float rest = sheet.Of(store.Rest);
             state.Energy = 0f;
-            state.Cooldown = Left(state.BoostUntil + Tuning.Current.ScoutRest, server);
-            state.Wait = Tuning.Current.ScoutRest + Reservoir.ScoutMinimum * Tuning.Current.ScoutRecharge;
+            state.Cooldown = Left(state.BoostUntil + rest, server);
+            state.Wait = rest + store.MinStart * sheet.Of(store.Refill);
             wait = Left(state.BoostUntil + state.Wait, server);
         }
         else if (charged)
@@ -850,7 +852,7 @@ internal static partial class NativeHud
         if (state.Job == Job.Glider)
             ratio = ((RatController)actor).SprintAmountVar.Value;
         if (charged)
-            ratio = (active > 0 ? active : state.Energy) / (state.Job == Job.Scout ? Balance.ScanSeconds : Balance.SpiritSeconds);
+            ratio = (active > 0 ? active : state.Energy) / Balance.SpiritSeconds;
         if (grip > 0f)
             ratio = Mathf.Clamp01(1 - grip / Balance.GrabLockSeconds);
         if (recall > 0f)
@@ -956,8 +958,6 @@ internal static partial class NativeHud
                 {
                     Job.Mole => Text["action.report"],
                     Job.Fighter => Text["action.burst"],
-                    Job.Scout when active > 0f => Text["action.stop-scout"],
-                    Job.Scout => Text["action.scout"],
                     Job.Medium => Text["action.project"],
                     _ => null
                 };
@@ -1162,7 +1162,7 @@ internal static partial class NativeHud
         if (!primary)
             return;
         float ratio = escape ? count / (float)Tuning.Current.FighterTugs :
-            state.Job is not (Job.Scout or Job.Medium) && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
+            state.Job != Job.Medium && RoleRuntime.Of(state)?.Reserve == null && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
         _primary.Set(ratio, SkillColor(escape && _lastSkill.Taunt != Unbound));
         if (!refresh)
             return;
@@ -1567,20 +1567,8 @@ internal static partial class NativeHud
             return GlideHint();
         if (s.Job == Job.Mole)
             return s.Wait > 0 ? Text.Format("mole.meal", Shepherd.MealReduction) : Text["mole.report"];
-        if (s.Job == Job.Scout && active > 0)
-            return Text["scout.active"];
-        if (s.Job is Job.Scout or Job.Medium && active == 0f &&
-            s.Energy < (s.Job == Job.Scout ? Balance.ScanSeconds : Balance.SpiritSeconds))
-        {
-            // 储备足够就能重开，回充等待只管何时开始补充。起手仍等房主确认。
-            if (s.Wait > 0f && wait <= 0f)
-                return Text["blocked.unavailable"];
-            int delay = Mathf.CeilToInt(s.Cooldown);
-            if (wait <= 0f)
-                return delay > 0 ? Text.Format("meter.recharge", delay) : Text["meter.recharging"];
-            int ready = Mathf.CeilToInt(wait);
-            return delay > 0 ? Text.Format("meter.recharge-wait", delay, ready) : Text.Format("meter.wait", ready);
-        }
+        if (s.Job == Job.Medium && active == 0f && s.Energy < Balance.SpiritSeconds)
+            return Recharge(s, wait);
         if (s.Job == Job.Fighter && active > 0)
             return "";
         if (s.Job == Job.Fighter && wait > 0)
@@ -1594,7 +1582,6 @@ internal static partial class NativeHud
             Job.None when s.RotationAt > 0 => Text["wildcard.idle"],
             Job.Fighter when s.EscapeLock > 0 => Text["fighter.immune"],
             Job.Fighter => Text.Format("fighter.ready", Balance.StaminaSeconds),
-            Job.Scout => Text["scout.ready"],
             Job.Medium => Text["spirit.ready"],
             _ => ""
         };
