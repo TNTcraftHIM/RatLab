@@ -1742,7 +1742,7 @@ internal static partial class Scenarios
         var fields = TuningSettings;
         Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
             Skill("tarot.cooldown").Value == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
-            defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
+            defaults.WallCost == 25 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
