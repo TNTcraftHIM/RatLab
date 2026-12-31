@@ -41,6 +41,9 @@ internal static partial class RoomChecks
         var player = bell.CompletedBy;
         int rings = bell.RingTimesVar.Value;
         float last = bell.LastRingTimeVar.Value;
+        var camera = MinimapCamera.instance.GetComponent<Camera>();
+        var mapHome = camera.transform.localPosition;
+        float zoom = camera.orthographicSize;
         var old = DrillInput.Move;
         GameObject previous = null;
         try
@@ -69,9 +72,11 @@ internal static partial class RoomChecks
                 if (!live)
                     yield break;
                 previous = root;
+                CheckRemixMap(label, camera);
                 if (spot == 0)
                 {
                     CheckRemixStructure(label, root);
+                    yield return ReorderBookView($"remix-{layout}");
                     // 连续行走先测。完成后再逐门使用巡览，不把巡览传送计入行程。
                     yield return CheckRemixRoute();
                     for (int i = 1; i <= NativeRemix.PassageCount; i++)
@@ -138,6 +143,13 @@ internal static partial class RoomChecks
                 var target = NativeRemix.BellPoint - NativeRemix.Approach * .245f;
                 Check(label + " bell shortcut lands on the same platform", LayoutDrills.Standing(rat, target));
             }
+            int lastLayout = NativeRemix.Layout;
+            Room.Retry();
+            yield return Delay(.65f);
+            Check("remix retry replaces the rooms and keeps the second bell", !previous && NativeRemix.Root &&
+                NativeRemix.Layout == lastLayout && NativeRemix.Spot == 1);
+            previous = NativeRemix.Root;
+            CheckRemixMap("remix retry", camera);
         }
         finally
         {
@@ -146,11 +158,49 @@ internal static partial class RoomChecks
             Room.Select(Course.Sprint);
         }
         yield return Delay(.50f);
+        Check("remix restores the restaurant map and camera", !camera.transform.parent.Find("RatLab · Floor plan") &&
+            Near(camera.transform.localPosition, mapHome) && Mathf.Approximately(camera.orthographicSize, zoom));
         Check("remix exits without cloned rooms or a moved bell", !previous && !NativeRemix.Root &&
             !GameObject.Find("RatLab · Remix") && bell && bell.IsSpawned && bell.NetworkObjectId == owner &&
             Near(home.position, bell.transform.position) && Quaternion.Angle(home.rotation, bell.transform.rotation) < .1f &&
             Near(alert, bell.AlertTransform.position) && bell.RingTimesVar.Value == rings && bell.CompletedBy == player &&
             bell.LastRingTimeVar.Value == last && Round.Active && rat.CanControlCharacter() && !Exercises.Chef.IsControlled);
+    }
+
+    private static void CheckRemixMap(string label, Camera camera)
+    {
+        var map = camera.transform.parent;
+        var layers = map.GetComponentsInChildren<Transform>(true).Where(t => t.name == "RatLab · Floor plan").ToArray();
+        if (layers.Length != 1 || !layers[0].gameObject.activeInHierarchy ||
+            !layers[0].TryGetComponent<MeshFilter>(out var ink) || !ink.sharedMesh)
+        {
+            Check(label + " exactly one visible Tab floor plan", false);
+            return;
+        }
+        var layer = layers[0];
+        var renderer = layer.GetComponent<MeshRenderer>();
+        Check(label + " Tab camera frames the current rooms", renderer && renderer.enabled &&
+            LayoutDrills.Flat(camera.transform.position - renderer.bounds.center).sqrMagnitude < .01f &&
+            camera.orthographicSize > renderer.bounds.extents.z && camera.orthographicSize * camera.aspect > renderer.bounds.extents.x);
+        var roomNames = layer.GetComponentsInChildren<TMPro.TextMeshPro>();
+        string[] keys = NativeRemix.Layout switch
+        {
+            3 => new[] { "rooms.map-office-nw", "rooms.map-store-ne", "rooms.map-office-se", "rooms.map-store-sw" },
+            NativeRemix.NorthSouth => new[] { "rooms.map-north", "rooms.map-south", "rooms.map-office-west", "rooms.map-office-east" },
+            _ => new[] { "rooms.map-west", "rooms.map-east", "rooms.store" }
+        };
+        Check(label + " four room labels without cage or layout title", layer.childCount == 4 && roomNames.Length == 4 &&
+            keys.All(key => roomNames.Any(t => t.text == AnnexNames.Words[key])) && NativeRemix.Floors.All(room => roomNames.Any(t =>
+                LayoutDrills.Flat(t.transform.position - layer.position - room.Area.center).sqrMagnitude < .01f)));
+        var vertices = ink.sharedMesh.vertices;
+        // 门洞两侧各留一处断口，鼠洞两端另有四笔相向的尖角。
+        for (int i = 0; i < NativeRemix.PassageCount; i++)
+        {
+            var center = NativeRemix.Door(i);
+            bool hole = i == 4 && NativeRemix.Layout == NativeRemix.MousePassage;
+            int ends = vertices.Count(p => LayoutDrills.Flat(p - center).sqrMagnitude < .49f);
+            Check($"{label} Tab opening {i}", ends == (hole ? 20 : 4));
+        }
     }
 
     private static IEnumerator CheckNorthSouthView(string label, int gate, Vector3 feet, string tag)
