@@ -161,6 +161,17 @@ class LanguageTables(unittest.TestCase):
         keys = self.enum_keys(rules, "Course", "course.", start=1)
         self.assertEqual(keys, {k for k in table if k.startswith("course.")})
 
+        # Basic lessons use a course key for their title and a separate menu ID for their goal.
+        catalog = (practice / "PracticeCatalog.cs").read_text(encoding="utf-8")
+        goals = check_table((practice / "Text/catalog.tsv").read_text(encoding="utf-8-sig"))
+        basic = re.findall(r'Basic\("([^"]+)",\s*Course\.(\w+)\)', catalog)
+        self.assertIn(("drunk-run", "DrunkRun"), basic)
+        self.assertIn(("vault-snack", "VaultSnack"), basic)
+        for name, course in basic:
+            with self.subTest(lesson=name):
+                self.assertIn("course." + course.lower(), table)
+                self.assertIn("goal." + name, goals)
+
     def test_practice_restaurant_variants_share_room_titles_and_have_local_goals(self):
         practice = ROOT / "extensions/Practice"
         rooms = ROOT / "extensions/RatLab.Rooms"

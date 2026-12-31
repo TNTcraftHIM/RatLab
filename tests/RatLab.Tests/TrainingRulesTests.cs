@@ -34,6 +34,19 @@ public class TrainingRulesTests
         Assert.False(TrainingRules.SelectHub(new[] { "-ratlab-hub" }));
     }
 
+    [Theory]
+    [InlineData("-ratlab-hub-drunk-run")]
+    [InlineData("-ratlab-hub-vault-snack")]
+    public void TaskChecksUseThePracticeHubWithoutTriggeringOtherShortcuts(string flag)
+    {
+        var args = new[] { "-ratlab-practice", "-ratlab-verify", "-ratlab-hub-check", flag };
+        Assert.True(TrainingRules.SelectHub(args));
+        Assert.False(TrainingRules.SelectHub(new[] { "-ratlab-practice", "-ratlab-verify", flag }));
+        Assert.False(TrainingRules.SelectPhoneRelay(args));
+        Assert.False(TrainingRules.SelectDive(args));
+        Assert.Equal(ChefTrial.None, TrainingRules.SelectTrial(args));
+    }
+
     [Fact]
     public void OnlyTheRingLessonUsesTwoVacantCountersOnExactPlans()
     {
@@ -75,7 +88,7 @@ public class TrainingRulesTests
     public void FieldExercisesStartWithAllRatsOutsideTheCage()
     {
         foreach (var course in new[] { Course.Struggle, Course.Traps, Course.Computer, Course.Toilets,
-                     Course.Branch, Course.Tubes, Course.Annex, Course.Tarot })
+                     Course.Branch, Course.Tubes, Course.Annex, Course.Tarot, Course.DrunkRun, Course.VaultSnack })
         {
             Assert.Equal(course == Course.Traps, TrainingRules.ChefCourse(course));
             Assert.False(TrainingRules.KitchenCourse(course));

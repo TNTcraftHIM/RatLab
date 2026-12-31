@@ -19,7 +19,7 @@ internal static partial class RoomChecks
         "wildcard", "puppetally", "puppetcorpse", "puppetprop", "tarot",
         "listen", "warden", "cloak-chef", "shepherd", "hunter", "gambler", "cloak",
         "swap", "rescuerelay", "capture", "escort", "struggle", "closingtime", "sudoku",
-        "twinovens", "toilets", "computer", "layout", "phone-relay",
+        "drunk-run", "twinovens", "toilets", "computer", "layout", "phone-relay",
         "dodge", "traps", "prepcounter", "tubes", "branch", "lock-trap",
         "annex-stock", "annex-office", "sorting", "storage-turn", "office-turn",
         "quayside", "twinlocks", "switchback", "screenedhatch", "splitdining", "practice",
@@ -43,7 +43,7 @@ internal static partial class RoomChecks
 
     private static bool HubCatalogMatches(HashSet<string> shown)
     {
-        var expected = HubLessons.Concat(HubLayouts.Select(item => item.Id)).Append("ring").ToArray();
+        var expected = HubLessons.Concat(HubLayouts.Select(item => item.Id)).Append("ring").Append("vault-snack").ToArray();
         bool same = shown.Count == expected.Length && shown.SetEquals(expected);
         if (!same)
             Room.Trace($"Hub shown={shown.Count}/{expected.Length} missing={string.Join(",", expected.Except(shown))} unexpected={string.Join(",", shown.Except(expected))}");
@@ -67,6 +67,7 @@ internal static partial class RoomChecks
                 !chef.IsHoldingItem && Exercises.CanStageGamble && !Exercises.CanSwitchGambleView,
             "cloak" => rat.IsControlled && Jobs.State(chef).Style == ChefStyle.Cloak,
             "wisp" => Skill(Job.Wisp),
+            "drunk-run" => Room.Current == Course.DrunkRun && rat.IsControlled && DrunkRun.Active && !DrunkRun.Completed,
             "phone-relay" => Skill(Job.None) && !Room.ShowSkills && !PhoneRelay.Completed &&
                 Room.Current == Course.Layout && !string.IsNullOrEmpty(PhoneRelay.Hint),
             "sprint" => Skill(Job.Trickster) && TrickLesson.Mode == TrickMode.Original,
@@ -105,6 +106,7 @@ internal static partial class RoomChecks
             (Room.Trial == ChefTrial.Orders) != (OrdersLab.Game != null))
             return false;
         return !VariantLesson.Active && !Plugin.PuzzleVariants &&
+            DrunkRun.Active == (entry.Id == "drunk-run") && VaultSnack.Active == (entry.Id == "vault-snack") &&
             PhoneRelay.Active == (entry.Id == "phone-relay") &&
             Plugin.Features == TaskFeatures.None && HubRoleMatches(entry.Id);
     }
@@ -113,7 +115,7 @@ internal static partial class RoomChecks
     {
         var courses = new HashSet<Course>();
         var tested = new HashSet<string>();
-        // 按具体课程逐一点击，合并到同一行的选项也要独立重练。整厅和戒指另验换场。
+        // 按具体课程逐一点击，合并到同一行的选项也要独立重练。整厅、戒指和密室另验换场。
         foreach (string id in HubLessons)
         {
             yield return HubSelect(id);
@@ -136,9 +138,9 @@ internal static partial class RoomChecks
                 yield break;
         }
         var supported = System.Enum.GetValues(typeof(Course)).Cast<Course>()
-            .Where(course => course is not (Course.Doors or Course.Ring));
+            .Where(course => course is not (Course.Doors or Course.Ring or Course.VaultSnack));
         Check($"tour covered {tested.Count} menu entries and {courses.Count} base lessons",
-            tested.Count == HubLessons.Length && courses.SetEquals(supported));
+            HubLessons.Length == 63 && tested.Count == HubLessons.Length && courses.SetEquals(supported));
         yield return HubSelect("traps");
         yield return new WaitForSecondsRealtime(.35f);
         var trap = Exercises.PracticeTrap;

@@ -10,9 +10,11 @@
 
 本页对应 **v56 开发源码（0.0.56）**，尚未构建，改动仍待实机验证。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
 
+**改玩联机时**，新配置默认开启「职业对抗」和「任务异化」，升级保留原预设。只要启用其中一项，开局就会自动核对全员的 API 和 Advanced。未通过时，本局沿用原版角色和任务，只有房主会看到原因。职业、任务异化或地图玩法生效后，想加入须等房主[回到大厅](../../docs/first-night.md#从安装到开局)。
+
 ## 选课
 
-菜单有 **8 类、52 行，共 83 项练习**。分类旁的数字是行数。38 行点一下就能开始，14 行展开后再选。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
+菜单有 **8 类、54 行，共 85 项练习**。分类旁的数字是行数。40 行点一下就能开始，14 行展开后再选。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
 
 | 分类 | 行数 | 练习数 | 从哪里开始 |
 | --- | ---: | ---: | --- |
@@ -20,7 +22,7 @@
 | [老鼠职业](#老鼠职业) | 11 | 16 | 每种职业一行。第二页第五行是[塔罗师](#塔罗师)。欺诈师选分身玩法，傀儡师选队友、鼠尸或[物品伪装](#物品伪装)，飞鼠选爬墙或[俯冲拉升](#俯冲拉升) |
 | [抓捕与救援](#抓捕与救援) | 6 | 8 | 抓鼠送笼、押送与挣扎、地面布夹和[笼门装夹](#笼门装夹)、数独越狱、限时救援或关鼠 |
 | [躲避与放逐](#躲避与放逐) | 3 | 5 | 站稳躲监听、看隐行者显形，或在放逐挑战里选随机、跳绳、记单与跟按 |
-| [餐厅任务](#餐厅任务) | 6 | 6 | 任务点巡览、电脑加法、两台微波炉、两间厕所、[报尾号](#报尾号)、[叼戒指回窝](#叼戒指回窝) |
+| [餐厅任务](#餐厅任务) | 8 | 8 | 第一页有[醉鼠归巢](#醉鼠归巢)、[密室偷吃](#密室偷吃)、任务点巡览、电脑加法、两台微波炉、两间厕所。第二页有[报尾号](#报尾号)和[叼戒指回窝](#叼戒指回窝) |
 | [整张餐厅](#整张餐厅) | 10 | 17 | [双廊餐厅](#双廊餐厅)、[三门配货间](#三门配货间)、后场换房、前厅摆位、前后组合、[两间房，四张桌](#两间房四张桌)，第二页有[洗杯后廊](#洗杯后廊)、[开放厨房](#开放厨房)、[失重厅](#失重厅)和[整厅异象](#整厅异象) |
 | [房间改造](#房间改造) | 6 | 17 | 五种扩建、六种原房重组、南北双厨、[餐厅通道](#餐厅通道)、摆柜绕路、鼠道换位 |
 | [拼房与自制](#拼房与自制) | 3 | 7 | 随机拼房、五张样例图，或读入自己的地图 |
@@ -29,7 +31,7 @@
 
 **在原版游戏设置里选语言。** 练习菜单、目标和课内提示随游戏切换简体中文或英文。选繁体中文时，练习文字使用简体中文。其他未覆盖语言和语言尚未初始化时，练习文字回退到英文。原版地点名等仍由游戏翻译，已经出现的短通知可能保留原语言到结束。练习副本不保存设置，快捷方式名称始终为中文。
 
-- **键盘**　左右键换分类，上下键选行，回车展开或开始。「厨师技能」「老鼠职业」「整张餐厅」各有两页，用 **PgUp / PgDn** 或菜单上方的箭头翻页。在子菜单点「返回」或按 **Esc** 退一层，按 **H** 直接继续练习。
+- **键盘**　左右键换分类，上下键选行，回车展开或开始。「厨师技能」「老鼠职业」「餐厅任务」「整张餐厅」各有两页，用 **PgUp / PgDn** 或菜单上方的箭头翻页。在子菜单点「返回」或按 **Esc** 退一层，按 **H** 直接继续练习。
 - **手柄**　先按键盘 **H** 打开菜单。方向键或左摇杆移动，LB / RB 翻页，面键下方确认，面键右侧或 Start 退一层。
 - **游戏中**　默认 **F** 嘲讽、发动鼠职技能或挣扎，**E** 交互，**左 Shift** 冲刺或发动厨师技能。老鼠和幽灵按住 **Tab** 看任务书。改键或换设备后以提示为准。**G、T、Y、V** 的作用随练习变化。
 
@@ -98,7 +100,7 @@
 1. **先练死亡。** 鼠清醒、空手、没有读条时按 **G**。等死亡动画结束，能控制幽灵后按 **Y** 飞到另一只鼠的遗体旁。找青绿色轮廓，距离不超过 **0.75 米**且无遮挡时按 **F** 还魂。自己的尸体不能借。再按 **G** 死一次，这次不能再借尸还魂。
 2. **按 R 重练，改为生前离体。** 空手按 **F**，飞回紫色原身旁按 **F** 归位。也可以在离体期间按 **Y** 准备鼠尸，靠近后按 **F** 换身。两者都够近时优先归位。离体中的 **G** 控制抱起或放下原身。
 
-本局首次死亡后只有一次还魂机会。先用法阵复活或在联机时被天使复活也会用掉它。生前离体、归位或主动借尸都保留这次机会。联机时，法阵复活、天使复活或借尸还魂都会清掉本人的送笼次数。普通练习课不启用笼内饥饿加速。送笼倍率的对照见[还魂专项](AfterlifeChecks.cs)。 联机职业局的[法阵次数随鼠数调整](../../docs/design.md#法阵次数随鼠数调整)默认关，全队共用 3 次。开启后，按开局鼠数每满两只给全队一次。
+本局首次死亡后只有一次还魂机会。先用法阵复活或在联机时被天使复活也会用掉它。生前离体、归位或主动借尸都保留这次机会。联机时，法阵复活、天使复活或借尸还魂都会清掉本人的送笼次数。普通练习课不启用笼内饥饿加速。送笼倍率的对照见[还魂专项](AfterlifeChecks.cs)。联机[法阵次数](../../docs/design.md#法阵次数)沿用原版，全队共用 **3 次**。天使复活和通灵师还魂不消耗法阵次数。
 
 ### 塔罗师
 
@@ -205,7 +207,7 @@
 
 **快速下药练习**　隔离副本用 `-ratlab-practice -ratlab-poison` 直达。要从菜单进，可再加 `-ratlab-hub`，从「抓捕与救援」选「抓鼠送笼」。瞄准左侧药瓶按 **E**，对准右侧三角奶酪按住**鼠标左键 0.8 秒**。提前松开或移开准星会取消，读满才扣药。同一块奶酪不能重复投药。空瓶不再提示下药，按 **E** 放下空瓶再抓鼠。**R** 换一对新物件。练习瓶只给这块奶酪用，切课会收走这对物件和它们留下的药迹。
 
-联机下药默认 **3 秒**。房主在 **F8 → 职业与任务 → 职业对抗** 打开「快速下药」，且全员上报同版 Advanced，才使用本课的 0.8 秒和空瓶、重复投药保护。「毒饵警报」另行开启，两项默认都关。
+联机下药默认 **3 秒**。房主在 **F8 → 职业与任务 → 职业对抗** 打开「快速下药」，且开局通过 API 和 Advanced 的同版检查，才使用本课的 0.8 秒和空瓶、重复投药保护。「毒饵警报」另行开启，两项默认都关。
 
 ### 开笼判定
 
@@ -277,14 +279,30 @@
 
 ## 餐厅任务
 
+按 **H → 餐厅任务**，前两行直接进入「醉鼠归巢」和「密室偷吃」。两项只在单人练习生效，联机任务池不变。按 **PgDn** 可到第二页练报尾号或叼戒指。
+
 | 练习 | 怎么试 |
 | --- | --- |
+| [醉鼠归巢](#醉鼠归巢) | 开酒头，喝到醉意满格，再找管口回窝 |
+| [密室偷吃](#密室偷吃) | 拉书开暗门，叼一块密室里的三角奶酪，回窝吃完 |
 | 任务点巡览 | T 看下一站，G 重抽位置，Y 直接到酒瓶旁。按住 Tab 看任务 |
 | 原版电脑加法 | 对准数字按 E 唤醒电脑，再输入答案，点回车键提交。退格键可以删一位。T 回键盘，R 换题 |
 | 同时开两台微波炉 | 关好厨房炉门，瞄准下旋钮按 E 开机。T 到储藏室，趁第一台还在转时启动第二台 |
 | 同时堵住男女厕所 | G 取纸到马桶边，再按 G 松手。T 换边，各投 4 团 |
 | [报尾号](#报尾号) | 在办公室记住两位或四位尾号，到吧台看任务书拨号 |
 | [叼戒指回窝](#叼戒指回窝) | 从吧台或厨房跳上柜子拿戒指，叼着穿管进窝 |
+
+### 醉鼠归巢
+
+开局站在吧台中间的接酒盘上。对准酒头按 **E** 开阀，再低头对准酒流连按 **E** 喝 5 口。看到醉意 **100%** 后就动身，趁醉意还在钻回鼠窝。最后一口过后约 30 秒，醉意才开始下降。途中醒酒就回吧台重新喝满。按 **R** 从头练。
+
+### 密室偷吃
+
+1. 从办公室书柜前开始。找中层凸出的书，跳到近处，瞄准后按 **E** 拉书。
+2. 到前厅西北角，穿过打开的暗门。对准北墙架上的三角奶酪按 **E** 叼起。方块奶酪和其他房间的奶酪都不算。
+3. 找管口回鼠窝。出管后按住鼠标右键吃完。判定看吃完那一刻是否在窝里，路上吃完要再拿一块。
+
+进出这节课或按 **R** 重练时会重新加载餐厅，暗门和货架上的奶酪一并复原。
 
 ### 推酒瓶时稳住瓶身
 
@@ -449,14 +467,16 @@
 
 This guide covers the v56 development source (0.0.56). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. Its eight shortcuts lead to [Open kitchen](#open-kitchen), [Gravity hall](#gravity-hall), Warden, Hunter, Medium · Revival, Traps & first aid, Cage timing and [Tarot · Choose a card](#tarot-reader). All eight use the same drills as the category list.
 
+In multiplayer, new settings enable **Versus Roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
+
 To find another drill, click a category on the left and a row on the right. A row marked “2 lessons” or more opens a list of options. Other rows start immediately. **Resume** starts you at **Chef skills → Gunslinger · Solo range** on your first visit.
 
 - **H** opens the menu at the current drill, including its selected option. Press **H** again to resume from any menu. **R** retries the drill you were playing, even while you browse other categories.
 - Use **Left / Right** to switch categories, **Up / Down** to select a row and **Enter** to open it. **Back** or **Esc** takes you up one level. At the top level **Esc** resumes play.
-- Press **H** on the keyboard first to use a controller in the menu. Use the D-pad or left stick to move, the bottom face button to confirm and the right face button or Start to go back. Use **LB / RB** or **Page Up / Page Down** to turn pages in **Chef skills**, **Rat roles** and **Full restaurant**.
+- Press **H** on the keyboard first to use a controller in the menu. Use the D-pad or left stick to move, the bottom face button to confirm and the right face button or Start to go back. Use **LB / RB** or **Page Up / Page Down** to turn pages in **Chef skills**, **Rat roles**, **Tasks** and **Full restaurant**.
 - The practice copy runs muted on display 2. Press **Alt + F4** to exit. Progress and settings are discarded on exit.
 
-The menu has **8 categories, 52 rows and 83 drills**. The number beside a category counts rows. Of the 52 rows, 38 start immediately and 14 open a list of options.
+The menu has **8 categories, 54 rows and 85 drills**. The number beside a category counts rows. Of the 54 rows, 40 start immediately and 14 open a list of options.
 
 | Category | What to choose |
 | --- | --- |
@@ -464,7 +484,7 @@ The menu has **8 categories, 52 rows and 83 drills**. The number beside a catego
 | Rat roles | One row per role. Trickster, [Puppeteer](#puppeteer) and Glider offer several options. Scout, Glider, Wildcard, Wisp and [Tarot Reader](#tarot-reader) are on page two |
 | Catch & rescue | Catch & cage, Carry or struggle, Traps & rescue, Sudoku escape, Magician rescue or Closing in 60s |
 | Dodge & exile | Dodge Echo, Watch Phantom or Exile challenges |
-| Tasks | Task locations, PC addition, Two microwaves, Clog both toilets, Phone Relay or Bring the ring home |
+| Tasks | Page one has Tipsy trip home, Vault snack, Task locations, PC addition, Two microwaves and Clog both toilets. Page two has Phone Relay and Bring the ring home |
 | Full restaurant | Twin Passages, Three-door packing room, Back rooms swapped, Dining layouts, Combined layouts or Two rooms, four tables. Page two has [Glasswash passage](#glasswash-passage), [Open kitchen](#open-kitchen), [Gravity hall](#gravity-hall) and [Restaurant variants](#restaurant-variants) |
 | Room layouts | Extra rooms, Room remix, North and South Kitchens, Restaurant passages, Counter detours or Shuffle tunnels |
 | Custom maps | Random map, Sample maps or Your map |
@@ -572,6 +592,12 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 ### Rescue, tasks and custom maps
 
+**Tasks → Tipsy trip home.** You start on the drip tray under the middle beer tap. Press **E** on the tap, aim down at the stream and tap **E** five times. Once you reach **100%**, take a tube home before you sober up. The meter starts dropping about 30 seconds after your last sip. If it empties, return to the bar and try again.
+
+**Tasks → Vault snack.** Jump up to the book sticking out of the office bookcase and press **E** to pull it. Go to the northwest corner of the dining room and enter the hidden room. Take a cheese wedge from the north wall shelf. Carry it home through a tube and hold the right mouse button to finish eating inside the nest. Only a wedge from that room counts. Entering, leaving or restarting this drill reloads the restaurant to reset the door and cheese.
+
+Both drills are exclusive to solo practice. Press **R** to retry. **Phone Relay** and **Bring the ring home** are now on page two of **Tasks**.
+
 **New drills → Cage timing.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Only the player opening the cage hears the game’s exclamation-mark sound up to 350 ms before the prompt at 40% progress. The chef does not hear that cue. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. If you changed your controls, use the key shown. Missing the cue keeps the lock progress intact. Press **R** to retry.
 
 **Tasks → Task locations.** Press **Y** to go to the wine bottle. Hold **Use** to push. At **40% progress**, keep holding and tap the displayed key (default **C**) when the marker enters the green zone. You get one check in this drill, without an advance sound cue. Watch the prompt for feedback. Letting go and resuming won’t reroll the check.
@@ -580,7 +606,7 @@ In multiplayer, hold **E** to push the bottle. There’s no timing check for thi
 
 **Poison practice.** Launch a separate copy with `-ratlab-practice -ratlab-poison`. Pick up the bottle on the left with **E**. Aim at the cheese on the right and hold the left mouse button for **0.8 seconds**. Releasing early cancels the action. An empty bottle shows no prompt. You cannot poison the same cheese twice. Press **R** for a fresh pair.
 
-Multiplayer uses a **3-second hold** by default. This drill’s faster timing and safeguards apply only when the host enables **Versus Roles → Quick poisoning** and everyone reports the same Advanced version. **Poisoned bait alert** is independent. Both switches start off.
+Multiplayer uses a **3-second hold** by default. This drill’s faster timing and safeguards apply only when the host enables **Versus Roles → Quick poisoning** and everyone passes the API and Advanced version check. **Poisoned bait alert** is independent. Both switches start off.
 
 **Catch & rescue → Traps & rescue → Traps & first aid.** Place a trap. Press **G** to spring it, then **T** to play as the trapped rat. The chef sees the same trap icon whether a rat or a loose object triggered the trap. After the 10-second stun, follow four direction prompts. Release the key or center the stick between prompts. The rat gets free after 30 seconds awake even without input.
 
@@ -632,7 +658,7 @@ For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and 
 
 ### Roles and exile
 
-**Medium · Second life.** After your first death, move within **0.75 m** of another rat’s unoccupied teal corpse. Press **F** with a clear path to return to life once. You cannot use your own corpse. Reviving through the circle or The Angel also uses up that chance. Returning to your living body or changing bodies while alive keeps the chance. In multiplayer, a revival after death resets your cage count. Ordinary solo lessons leave the cage multiplier off. In multiplayer role rounds the team shares three circle uses by default. With **Scale ritual uses** on, the team gets one use per two starting rats. The Angel and the Medium’s return through a corpse do not spend a use.
+**Medium · Second life.** After your first death, move within **0.75 m** of another rat’s unoccupied teal corpse. Press **F** with a clear path to return to life once. You cannot use your own corpse. Reviving through the circle or The Angel also uses up that chance. Returning to your living body or changing bodies while alive keeps the chance. In multiplayer, a revival after death resets your cage count. Ordinary solo lessons leave the cage multiplier off. In multiplayer the team shares three uses of the revive circle, regardless of team size. The Angel and the Medium’s return through a corpse do not spend a use.
 
 **Teleporting to a ping.** The Shepherd can bring a gun or another item. Release any rat and finish any timed interaction first. Only empty-handed movement toward a ping gets the chase bonus.
 
@@ -713,6 +739,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | [开笼判定](#开笼判定) | 从菜单选课 | `-ratlab-rescue` |
 | 牧羊人和内鬼 | `-Shepherd` | `-ratlab-shepherd` |
 | 厨师押送 | `-Escort` | `-ratlab-escort` |
+| [醉鼠归巢](#醉鼠归巢) | `-DrunkRun` | `-ratlab-drunk-run` |
+| [密室偷吃](#密室偷吃) | `-VaultSnack` | `-ratlab-vault-snack` |
 | 任务点巡览 | `-Layout` | `-ratlab-layout` |
 | 报尾号 | `-PhoneRelay` | `-ratlab-phone-relay` |
 | 被抱挣扎 | `-Struggle` | `-ratlab-struggle` |
@@ -760,16 +788,18 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 ## 练习自检
 
-在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列四个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
+在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
-83 项中，62 项按常规练习巡检，20 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
+85 项中，63 项按常规练习巡检，20 项按餐厅布局和开局任务巡检。「叼戒指回窝」和「密室偷吃」另验重载。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
 
-- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、52 行、83 项。核对 38 行直达、14 行展开，以及返回、翻页和当前项定位。逐一检查 [62 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[菜单检查](PracticeMenuChecks.cs)核对赌徒重摆陪练和换流派、塔罗师移远与叫回队友，以及随机放逐的重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、54 行、85 项。核对 40 行直达、14 行展开，以及返回、翻页和当前项定位。逐一检查 [63 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[菜单检查](PracticeMenuChecks.cs)核对赌徒重摆陪练和换流派、塔罗师移远与叫回队友，以及随机放逐的重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
 - 加 `-ratlab-hub-lock-trap`，检查[笼门装夹](PracticeLockTrapChecks.cs)的预览与实物位置、按 T 换人、提前松手、拆夹后开锁和中夹后重试。核对两次都放出三只鼠，换课后鼠夹数量和门锁恢复。改键与中途切回厨师按[手动步骤](../../docs/playtest.md#笼门装夹)另验。
 - 加 `-ratlab-hub-maps`，核对[整张餐厅 17 项和餐厅通道 3 项](PracticeMapChecks.cs)，合计 19 种布局。检查三门配货间第二行直达、洗杯后廊、开放厨房和失重厅第二页直达、整厅异象展开选图、前后组合的两种长桌摆法、换边和重开。电脑开局查扣星、得分和揭晓桌烛。换戒指开局查首卡。从戒指开局和双廊餐厅切回「四桌换位」查任务书与短清单。从四桌、配货间和洗杯后廊分别返回常规练习，查桌位、门洞、货架与通风管复原。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
 - 加 `-ratlab-hub-ring`，单独检查[叼戒指回窝](PracticeRingChecks.cs)的起点与盒位、重练与换点、入窝扣星和松口后不重复计分。把厨房的戒指带到吧台松口，核对拾回提示和任务卡保留的厨房起点。另查切回报尾号与 13 站巡览。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
+- 加 `-ratlab-hub-drunk-run`，从菜单进入[醉鼠归巢](#醉鼠归巢)，核对满醉、回窝和重练。
+- 加 `-ratlab-hub-vault-snack`，从菜单进入[密室偷吃](#密室偷吃)，核对拉书、奶酪来源、吃完的位置和场景复原。
 
 **餐厅专项**　去掉 `-ratlab-hub-check`，保留 `-ratlab-practice -ratlab-verify`，每次运行下表中的一项。普通和节日主题分别加 `-ratlab-regular`、`-ratlab-holidays`。完成标记均为 `REORDER CHECKS COMPLETE failures=0`。分段放置角色的检查不能证明玩家能从出生点连续跑完。
 

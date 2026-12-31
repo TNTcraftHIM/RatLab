@@ -37,7 +37,7 @@ internal sealed class PracticeEntry
         _title = () => copy[key];
     }
 
-    // 整张餐厅和戒指课要换场，普通课程仍在本场切换。
+    // 整厅课和需要还原实物的任务要换场，普通课程仍在本场切换。
     internal bool Enter()
     {
         if (!Room.Ready)
@@ -52,6 +52,7 @@ internal static class PracticeCatalog
     private static readonly PracticeEntry CustomMap = Drawing("practice", "Practice");
     private static readonly Random ExileDraw = new();
     internal static readonly PracticeEntry Ring = Basic("ring", Course.Ring);
+    internal static readonly PracticeEntry Vault = Basic("vault-snack", Course.VaultSnack);
 
     // 只有一项的行直接进入，有多个选项时再选一次。标题随游戏语言读取，重练仍由具体课程决定。
     private readonly struct Row
@@ -121,6 +122,8 @@ internal static class PracticeCatalog
         }),
         ("group.tasks", new Row[]
         {
+            new(Basic("drunk-run", Course.DrunkRun)),
+            new(Vault),
             new(Basic("layout", Course.Layout)),
             new(Basic("computer", Course.Computer)),
             new(Basic("twinovens", Course.TwinOvens)),

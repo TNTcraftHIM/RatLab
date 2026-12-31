@@ -34,6 +34,11 @@ internal static partial class RoomChecks
         Check("the doors check cannot replace the tour", Closed() && Round.Id == round &&
             PracticeCatalog.Current?.Id == "layout" && cards.SequenceEqual(LayoutGoals()));
         yield return HubSelect("phone-relay");
+        yield return HubOpen();
+        Check("the phone relay stays a direct choice beside the ring on task page two",
+            HubFocused("phone-relay") && PracticeHub.Parent == -1 && PracticeHub.Page == 1 &&
+            PracticeHub.Index == 6 && PracticeHub.Pages == 2 && !HubButton("Lesson2"));
+        yield return HubClick("Resume");
         int relayRound = Round.Id;
         Vector3 start = rat.CharacterController.transform.position;
         int[] relayCards = { (int)GameGoal.PrankCall };
