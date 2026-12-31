@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
@@ -9,36 +10,27 @@ using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
-/// <summary>血月烛海。灯光和浮烛在各端本地呈现，四组原版开关仍由房主同步。</summary>
+/// <summary>
+/// 血月烛海。亮着时就是原版餐厅，这里的东西一样都不出现。打雷后原版的灯全灭，浮烛亮起，窗外升起红月，过一会儿灯再亮回来。
+/// 灯光和浮烛由各端自己画，四组原版开关仍由房主同步。
+/// </summary>
 internal static class NativeStormCycle
 {
-    internal enum StormPhase
-    {
-        Lit,
-        Warning,
-        Dark
-    }
-
     internal const int Layout = 17;
     internal const string RootName = "RatLab · Storm cycle";
+    internal const string DarkGroupName = "RatLab · Only in the dark";
     internal const string VolumeObjectName = "RatLab · Blood moon volume";
     internal const string CandlesGroupName = "RatLab · Floating candles";
+    internal const string MoonObjectName = "RatLab · Blood moon";
     internal const string LightsGroupName = "RatLab · Blood moon lights";
     internal const float BloodMoonVolumePriority = 100f;
-    internal const float LitDuration = 22f;
-    internal const float WarningDuration = 1.5f;
-    internal const float DarkDuration = 14f;
-    internal const float CycleDuration = LitDuration + WarningDuration + DarkDuration;
-
     private const float SafePulseDuration = 0.65f;
     private const float SwitchTolerance = 0.25f;
 
-    private static readonly Color MoonCrimsonColor = new(1.00f, 0.22f, 0.30f);
-    private static readonly Color ThunderCrimsonColor = new(0.95f, 0.32f, 0.58f);
-    private static readonly Color VignetteBloodColor = new(0.28f, 0.03f, 0.08f);
-    private static readonly Color CandleAmberColor = new(1.00f, 0.56f, 0.22f);
-    private static readonly Color WindowCrimsonColor = new(1.00f, 0.14f, 0.28f);
-    private static readonly Color NorthWindowVioletColor = new(0.92f, 0.12f, 0.36f);
+    private static readonly Color MoonCrimsonColor = new(1.00f, 0.11f, 0.06f);
+    private static readonly Color VignetteBloodColor = new(0.25f, 0.01f, 0.02f);
+    private static readonly Color CandleAmberColor = new(1.00f, 0.60f, 0.26f);
+    private static readonly Color WindowCrimsonColor = new(1.00f, 0.13f, 0.08f);
 
     private static readonly (string Name, Vector3 Position)[] SwitchSpecs =
     {
@@ -79,84 +71,58 @@ internal static class NativeStormCycle
         new(7.30f, 2.50f, -12.30f), new(10.60f, 2.60f, -13.70f)
     };
 
-    /// <summary>整幅画面的调色。红色交给月光、洗墙灯和暗角，滤镜只留一点底色，整屏泛红看久了刺眼。</summary>
-    private readonly struct Grade
-    {
-        internal readonly Color Filter;
-        internal readonly float Exposure, Contrast, Vignette, Moon;
+    // 暗场的调色。红色交给窗外的月亮和洗墙灯，滤镜几乎不带颜色，整屏泛红看久了刺眼。曝光单位是档，每档亮一倍。都待试玩。
+    private static readonly Color DarkFilter = new(1.00f, 0.98f, 0.97f);
+    private const float DarkExposure = 0.7f, DarkContrast = 8f, DarkVignette = 0.30f;
 
-        internal Grade(Color filter, float exposure, float contrast, float vignette, float moon)
-        {
-            Filter = filter;
-            Exposure = exposure;
-            Contrast = contrast;
-            Vignette = vignette;
-            Moon = moon;
-        }
-    }
-
-    // 曝光单位是档，每档亮一倍。月光是原版强度的倍数。都待试玩。
-    private static readonly Grade LitGrade = new(new Color(1.00f, 0.97f, 0.97f), 0.8f, 4f, 0.14f, 1.15f);
-    private static readonly Grade WarningGrade = new(new Color(1.00f, 0.96f, 0.97f), 0.7f, 4f, 0.17f, 0.85f);
-    private static readonly Grade DarkGrade = new(new Color(1.00f, 0.95f, 0.96f), 0.4f, 4f, 0.20f, 0.40f);
+    // 原版场景里有一盏月光，但一直关着，而且几乎从头顶直射，照不进窗。这里另放一盏，压到地平线附近，从东北的窗户斜照进来。
+    // 照度是原版那盏的倍数。阴影距离要盖住整间餐厅，超出的地方月光会穿过屋顶。
+    private static readonly Quaternion MoonRise = Quaternion.Euler(24f, 224f, 0f);
+    private const float MoonStrength = 30f, MoonShadowDistance = 45f;
+    private const int MoonShadowCascades = 4;
 
     private readonly struct BloodMoonLightSpec
     {
         internal readonly string Name;
         internal readonly Vector3 Position;
         internal readonly Color Color;
-        internal readonly float Range;
-        internal readonly float LitMult;
-        internal readonly float DarkMult;
+        internal readonly float Range, Strength;
         internal readonly bool Flickers;
 
-        internal BloodMoonLightSpec(string name, Vector3 position, Color color, float range, float litMult, float darkMult, bool flickers)
+        internal BloodMoonLightSpec(string name, Vector3 position, Color color, float range, float strength, bool flickers)
         {
             Name = name;
             Position = position;
             Color = color;
             Range = range;
-            LitMult = litMult;
-            DarkMult = darkMult;
+            Strength = strength;
             Flickers = flickers;
         }
     }
 
-    // 暗下来时烛光一直亮着，路线、笼子和任务点还看得清，只有月光和原版的灯大幅压低。
-    // 大厅和前厅另有桌烛，压到四成才看得出变暗。吧台靠大厅南边那盏，留六成。后面几间只剩烛光，一点不减。
-    // 练习房 12 个机位的平均亮度，亮场是暗场的 2.4 倍，大厅 1.7 倍，前厅 1.5 倍。
-    private const float HallDark = 0.4f, BarDark = 0.6f, BackDark = 1f;
-
-    // 11 盏无阴影 OfficePoint 氛围灯：8 盏暖琥珀烛海天幕灯 + 3 盏东/北 BigWindow 血月洗墙灯。
+    // 12 盏无阴影的补光，只在暗场亮：8 盏琥珀色替浮烛照明，3 盏红色贴着东窗和北窗，1 盏红色挂在没有窗的厨房西门上，东半边留给烛光。
+    // 强度是原版 OfficePoint 的倍数。
     private static readonly BloodMoonLightSpec[] BloodMoonLightSpecs =
     {
-        Candle("Candle canopy dining S", new Vector3(8.50f, 3.05f, -6.10f), 8.0f, 0.42f, BarDark),
-        Candle("Candle canopy dining C", new Vector3(9.10f, 3.35f, -0.70f), 9.0f, 0.46f, HallDark),
-        Candle("Candle canopy dining N", new Vector3(8.80f, 3.15f, 4.30f), 8.5f, 0.44f, HallDark),
-        Candle("Candle canopy west S", new Vector3(-2.15f, 2.70f, -5.65f), 7.5f, 0.36f, BackDark),
-        Candle("Candle canopy west N", new Vector3(-1.25f, 2.85f, 4.10f), 7.5f, 0.36f, HallDark),
-        Candle("Candle canopy office", new Vector3(-9.50f, 2.90f, -1.80f), 7.5f, 0.36f, BackDark),
-        Candle("Candle canopy storage", new Vector3(-2.20f, 2.90f, -16.60f), 7.5f, 0.36f, BackDark),
-        Candle("Candle canopy restroom", new Vector3(9.00f, 2.90f, -13.20f), 5.5f, 0.30f, BackDark),
-        new("Blood moon east S", new Vector3(14.10f, 2.65f, -4.80f), WindowCrimsonColor, 9.5f, 0.58f, 0.10f, false),
-        new("Blood moon east N", new Vector3(14.10f, 2.65f, 2.80f), WindowCrimsonColor, 9.5f, 0.62f, 0.11f, false),
-        new("Blood moon north", new Vector3(6.20f, 2.65f, 7.05f), NorthWindowVioletColor, 9.5f, 0.58f, 0.10f, false)
+        Candle("Candle canopy dining S", new Vector3(6.00f, 3.05f, -7.20f), 8.0f, 0.70f),
+        Candle("Candle canopy dining C", new Vector3(9.10f, 3.35f, -0.70f), 9.0f, 0.40f),
+        Candle("Candle canopy dining N", new Vector3(8.80f, 3.15f, 4.30f), 8.5f, 0.34f),
+        Candle("Candle canopy west S", new Vector3(-0.60f, 2.70f, -6.40f), 7.5f, 0.90f),
+        Candle("Candle canopy west N", new Vector3(-1.25f, 2.85f, 4.10f), 7.5f, 0.28f),
+        Candle("Candle canopy office", new Vector3(-9.50f, 2.90f, -1.80f), 7.5f, 0.55f),
+        Candle("Candle canopy storage", new Vector3(-2.20f, 2.90f, -16.60f), 7.5f, 0.70f),
+        Candle("Candle canopy restroom", new Vector3(9.00f, 2.90f, -13.20f), 5.5f, 0.35f),
+        Moonlit("Blood moon east S", new Vector3(13.30f, 2.90f, -4.80f), 12f, 0.8f),
+        Moonlit("Blood moon east N", new Vector3(13.30f, 2.90f, 2.80f), 12f, 0.8f),
+        Moonlit("Blood moon north", new Vector3(3.00f, 2.90f, 7.20f), 12f, 0.6f),
+        Moonlit("Blood moon kitchen", new Vector3(-4.90f, 3.40f, -4.60f), 8.0f, 0.7f)
     };
 
-    private static BloodMoonLightSpec Candle(string name, Vector3 position, float range, float lit, float dark) =>
-        new(name, position, CandleAmberColor, range, lit, lit * dark, flickers: true);
+    private static BloodMoonLightSpec Candle(string name, Vector3 position, float range, float strength) =>
+        new(name, position, CandleAmberColor, range, strength, flickers: true);
 
-    private readonly struct SwitchEntry
-    {
-        internal readonly LightSwitchInteractable Switch;
-        internal readonly bool InitialOn;
-
-        internal SwitchEntry(LightSwitchInteractable control, bool initialOn)
-        {
-            Switch = control;
-            InitialOn = initialOn;
-        }
-    }
+    private static BloodMoonLightSpec Moonlit(string name, Vector3 position, float range, float strength) =>
+        new(name, position, WindowCrimsonColor, range, strength, flickers: false);
 
     private readonly struct AmbientLampEntry
     {
@@ -171,37 +137,6 @@ internal static class NativeStormCycle
             InitialOn = initialOn;
             InitialMaterial = initialMaterial;
             InitialSoundPlaying = initialSoundPlaying;
-        }
-    }
-
-    private readonly struct LightTintSnapshot
-    {
-        internal readonly Light Light;
-        internal readonly Color Color;
-        internal readonly float Intensity;
-        internal readonly bool UseColorTemperature;
-        internal readonly float ColorTemperature;
-        internal readonly bool RestoreIntensity;
-
-        internal LightTintSnapshot(Light light, bool restoreIntensity)
-        {
-            Light = light;
-            Color = light.color;
-            Intensity = light.intensity;
-            UseColorTemperature = light.useColorTemperature;
-            ColorTemperature = light.colorTemperature;
-            RestoreIntensity = restoreIntensity;
-        }
-
-        internal void Restore()
-        {
-            if (!Light)
-                return;
-            Light.useColorTemperature = UseColorTemperature;
-            Light.colorTemperature = ColorTemperature;
-            Light.color = Color;
-            if (RestoreIntensity)
-                Light.intensity = Intensity;
         }
     }
 
@@ -230,22 +165,21 @@ internal static class NativeStormCycle
     private readonly struct BloodMoonLight
     {
         internal readonly Light Light;
-        internal readonly float LitIntensity;
-        internal readonly float DarkIntensity;
-        internal readonly float Phase;
+        internal readonly float Intensity, Phase;
         internal readonly bool Flickers;
 
-        internal BloodMoonLight(Light light, float litIntensity, float darkIntensity, float phase, bool flickers)
+        internal BloodMoonLight(Light light, float intensity, float phase, bool flickers)
         {
             Light = light;
-            LitIntensity = litIntensity;
-            DarkIntensity = darkIntensity;
+            Intensity = intensity;
             Phase = phase;
             Flickers = flickers;
         }
     }
 
-    private static readonly List<SwitchEntry> Switches = new();
+    private static readonly List<LightSwitchInteractable> Switches = new();
+    // 变暗前开着的那几个开关。
+    private static readonly List<LightSwitchInteractable> SwitchedOff = new();
     private static readonly List<AmbientLampEntry> AmbientLamps = new();
     private static readonly List<(Light Light, float Intensity)> WarningLamps = new();
     private static readonly List<FloatingCandle> FloatingCandles = new();
@@ -258,10 +192,12 @@ internal static class NativeStormCycle
     private static VolumeProfile _runtimeProfile;
     private static ColorAdjustments _colorAdjust;
     private static Vignette _vignette;
-    private static LightTintSnapshot _moonSnapshot;
-    private static LightTintSnapshot _thunderSnapshot;
+    private static HDShadowSettings _shadows;
+    private static GameObject _darkOnly;
+    private static float? _stockThunder;
     private static StormPhase _phase;
     private static double _animTime;
+    private static bool _blackout;
     private static float _safePulseRemaining;
 
     internal static bool Active => _root && _root.activeSelf;
@@ -290,10 +226,14 @@ internal static class NativeStormCycle
             _pulseOverlay = _root.AddComponent<SafePulseOverlay>();
             _pulseOverlay.enabled = false;
 
-            BuildBloodMoonVolume(_root.transform);
-            ApplySceneLightTints(scene);
-            BuildFloatingCandles(scene, roots, _root.transform);
-            BuildBloodMoonLights(roots, _root.transform);
+            _darkOnly = new GameObject(DarkGroupName);
+            _darkOnly.SetActive(false);
+            _darkOnly.transform.SetParent(_root.transform, false);
+            BuildBloodMoonVolume(_darkOnly.transform);
+            BuildMoon(roots, _darkOnly.transform);
+            HoldStockThunder();
+            BuildFloatingCandles(scene, roots, _darkOnly.transform);
+            BuildBloodMoonLights(roots, _darkOnly.transform);
 
             UpdateCycle(initial: true);
             Debug.Log($"[RatLab.Rooms] Blood Moon ready. Phase={_phase}, candles={FloatingCandles.Count}, lights={BloodMoonLights.Count}.");
@@ -342,13 +282,8 @@ internal static class NativeStormCycle
         try
         {
             RestoreWarningLamps();
-            RestoreAmbientLamps();
-            RestoreSceneLights();
-            foreach (var entry in Switches)
-            {
-                if (CanWrite(entry.Switch) && entry.Switch.LightOnVar.Value != entry.InitialOn)
-                    entry.Switch.LightOnVar.Value = entry.InitialOn;
-            }
+            SetBlackout(false);
+            ReleaseStockThunder();
         }
         finally
         {
@@ -361,16 +296,19 @@ internal static class NativeStormCycle
         if (_pulseOverlay)
             _pulseOverlay.enabled = false;
         _root = null;
+        _darkOnly = null;
         _driver = null;
         _pulseOverlay = null;
         _phase = StormPhase.Lit;
         _animTime = 0d;
+        _blackout = false;
         _safePulseRemaining = 0f;
         WarningLamps.Clear();
         FloatingCandles.Clear();
         BloodMoonLights.Clear();
         AmbientLamps.Clear();
         Switches.Clear();
+        SwitchedOff.Clear();
     }
 
     private static void CaptureSwitches(Scene scene, LightSwitchInteractable[] switches)
@@ -394,7 +332,7 @@ internal static class NativeStormCycle
             }
             if (!match || match.LightOnVar == null)
                 throw new InvalidOperationException($"Missing active light switch {name} near {target}.");
-            Switches.Add(new SwitchEntry(match, match.LightOnVar.Value));
+            Switches.Add(match);
         }
     }
 
@@ -442,8 +380,8 @@ internal static class NativeStormCycle
             }
         }
 
-        foreach (var entry in Switches)
-            ExcludeSwitch(entry.Switch, excludedLamps, excludedLights);
+        foreach (var control in Switches)
+            ExcludeSwitch(control, excludedLamps, excludedLights);
 
         foreach (var control in switches)
         {
@@ -506,62 +444,51 @@ internal static class NativeStormCycle
         control && control.IsSpawned && control.IsServer && control.NetworkManager &&
         control.NetworkManager.IsListening && !control.NetworkManager.ShutdownInProgress;
 
-    private static void SetAllSwitches(bool on)
+    // 变暗时关掉全部原版灯，换上浮烛和红月。亮回来时照变暗前的样子还，玩家自己关掉的灯不替他打开。
+    private static void SetBlackout(bool dark)
     {
-        foreach (var entry in Switches)
+        if (_blackout == dark)
+            return;
+        _blackout = dark;
+        if (_darkOnly)
+            _darkOnly.SetActive(dark);
+        if (dark)
         {
-            if (CanWrite(entry.Switch) && entry.Switch.LightOnVar.Value != on)
-                entry.Switch.LightOnVar.Value = on;
-        }
-    }
-
-    private static void SetAllAmbientLamps(bool on)
-    {
-        foreach (var entry in AmbientLamps)
-        {
-            var lamp = entry.Lamp;
-            if (!lamp)
-                continue;
-            if (lamp.MyLight)
-                lamp.MyLight.enabled = on;
-            if (lamp.BulbRenderer)
+            foreach (var control in Switches)
             {
-                var mat = on ? lamp.OnMaterial : lamp.OffMaterial;
-                if (mat)
-                    lamp.BulbRenderer.sharedMaterial = mat;
-            }
-            if (lamp.SoundEmitter)
-            {
-                if (on && entry.InitialSoundPlaying && lamp.gameObject.activeInHierarchy)
-                {
-                    if (!lamp.SoundEmitter.IsPlaying())
-                        lamp.SoundEmitter.Play();
-                }
-                else if (!on && lamp.gameObject.activeInHierarchy && lamp.SoundEmitter.IsPlaying())
-                {
-                    lamp.SoundEmitter.Stop();
-                }
+                if (!CanWrite(control) || !control.LightOnVar.Value)
+                    continue;
+                SwitchedOff.Add(control);
+                control.LightOnVar.Value = false;
             }
         }
+        else
+        {
+            foreach (var control in SwitchedOff)
+                if (CanWrite(control))
+                    control.LightOnVar.Value = true;
+            SwitchedOff.Clear();
+        }
+        foreach (var entry in AmbientLamps)
+            SetAmbientLamp(entry, dark);
     }
 
-    private static void RestoreAmbientLamps()
+    private static void SetAmbientLamp(AmbientLampEntry entry, bool dark)
     {
-        foreach (var entry in AmbientLamps)
-        {
-            var lamp = entry.Lamp;
-            if (!lamp)
-                continue;
-            if (!entry.InitialSoundPlaying && lamp.gameObject.activeInHierarchy && lamp.SoundEmitter && lamp.SoundEmitter.IsPlaying())
-                lamp.SoundEmitter.Stop();
-            if (lamp.MyLight)
-                lamp.MyLight.enabled = entry.InitialOn;
-            if (lamp.BulbRenderer && lamp.BulbRenderer.sharedMaterial != entry.InitialMaterial)
-                lamp.BulbRenderer.sharedMaterial = entry.InitialMaterial;
-            if (entry.InitialSoundPlaying && lamp.SoundEmitter && lamp.gameObject.activeInHierarchy && !lamp.SoundEmitter.IsPlaying())
-                lamp.SoundEmitter.Play();
-        }
-        AmbientLamps.Clear();
+        var lamp = entry.Lamp;
+        if (!lamp)
+            return;
+        if (lamp.MyLight)
+            lamp.MyLight.enabled = !dark && entry.InitialOn;
+        if (lamp.BulbRenderer)
+            lamp.BulbRenderer.sharedMaterial = dark && lamp.OffMaterial ? lamp.OffMaterial : entry.InitialMaterial;
+        if (!lamp.SoundEmitter || !lamp.gameObject.activeInHierarchy)
+            return;
+        bool play = !dark && entry.InitialSoundPlaying;
+        if (play && !lamp.SoundEmitter.IsPlaying())
+            lamp.SoundEmitter.Play();
+        else if (!play && lamp.SoundEmitter.IsPlaying())
+            lamp.SoundEmitter.Stop();
     }
 
     private static bool IsThunderAllowed()
@@ -586,11 +513,11 @@ internal static class NativeStormCycle
     {
         WarningLamps.Clear();
         var seen = new HashSet<Light>();
-        foreach (var entry in Switches)
+        foreach (var control in Switches)
         {
-            if (!entry.Switch || entry.Switch.LinkedLamps == null)
+            if (!control || control.LinkedLamps == null)
                 continue;
-            foreach (var lamp in entry.Switch.LinkedLamps)
+            foreach (var lamp in control.LinkedLamps)
             {
                 if (!lamp || !lamp.MyLight || !lamp.MyLight.enabled || !seen.Add(lamp.MyLight))
                     continue;
@@ -630,18 +557,21 @@ internal static class NativeStormCycle
         _colorAdjust = _runtimeProfile.Add<ColorAdjustments>(overrides: false);
         _colorAdjust.hideFlags = HideFlags.DontSave;
         _colorAdjust.active = true;
-        _colorAdjust.colorFilter.overrideState = true;
-        _colorAdjust.postExposure.overrideState = true;
-        _colorAdjust.contrast.overrideState = true;
+        _colorAdjust.colorFilter.Override(DarkFilter);
+        _colorAdjust.postExposure.Override(DarkExposure);
+        _colorAdjust.contrast.Override(DarkContrast);
 
         _vignette = _runtimeProfile.Add<Vignette>(overrides: false);
         _vignette.hideFlags = HideFlags.DontSave;
         _vignette.active = true;
-        _vignette.color.overrideState = true;
-        _vignette.color.value = VignetteBloodColor;
-        _vignette.intensity.overrideState = true;
-        _vignette.smoothness.overrideState = true;
-        _vignette.smoothness.value = 0.45f;
+        _vignette.color.Override(VignetteBloodColor);
+        _vignette.intensity.Override(DarkVignette);
+        _vignette.smoothness.Override(0.45f);
+
+        _shadows = _runtimeProfile.Add<HDShadowSettings>(overrides: false);
+        _shadows.hideFlags = HideFlags.DontSave;
+        _shadows.maxShadowDistance.Override(MoonShadowDistance);
+        _shadows.cascadeShadowSplitCount.Override(MoonShadowCascades);
 
         _volume = volumeGo.AddComponent<Volume>();
         _volume.hideFlags = HideFlags.DontSave;
@@ -649,22 +579,6 @@ internal static class NativeStormCycle
         _volume.priority = BloodMoonVolumePriority;
         _volume.weight = 1f;
         _volume.sharedProfile = _runtimeProfile;
-    }
-
-    private static void ApplyBloodMoonGrade(StormPhase phase)
-    {
-        var grade = phase switch
-        {
-            StormPhase.Dark => DarkGrade,
-            StormPhase.Warning => WarningGrade,
-            _ => LitGrade
-        };
-        _colorAdjust.colorFilter.value = grade.Filter;
-        _colorAdjust.postExposure.value = grade.Exposure;
-        _colorAdjust.contrast.value = grade.Contrast;
-        _vignette.intensity.value = grade.Vignette;
-        if (_moonSnapshot.Light)
-            _moonSnapshot.Light.intensity = _moonSnapshot.Intensity * grade.Moon;
     }
 
     private static void CleanupBloodMoonVolume()
@@ -675,60 +589,48 @@ internal static class NativeStormCycle
             Object.Destroy(_colorAdjust);
         if (_vignette)
             Object.Destroy(_vignette);
+        if (_shadows)
+            Object.Destroy(_shadows);
         if (_runtimeProfile)
             Object.Destroy(_runtimeProfile);
         _volume = null;
         _colorAdjust = null;
         _vignette = null;
+        _shadows = null;
         _runtimeProfile = null;
     }
 
-    private static void ApplySceneLightTints(Scene scene)
+    private static void BuildMoon(GameObject[] roots, Transform parent)
     {
-        RestoreSceneLights();
-        var allLights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        Light moonLight = null;
-        Light thunderLight = null;
-
-        foreach (var light in allLights)
-        {
-            if (!light || light.gameObject.scene != scene)
-                continue;
-            if (!moonLight && light.name == "Directional Moon Light")
-                moonLight = light;
-            else if (!thunderLight && light.name == "Thunder" && light.GetComponent<ThunderLight>())
-                thunderLight = light;
-        }
-
-        if (moonLight)
-        {
-            _moonSnapshot = new LightTintSnapshot(moonLight, restoreIntensity: true);
-            moonLight.useColorTemperature = false;
-            moonLight.color = MoonCrimsonColor;
-        }
-        else
-        {
-            Debug.LogWarning("[RatLab.Rooms] StormCycle: Directional Moon Light not found.");
-        }
-
-        if (thunderLight)
-        {
-            _thunderSnapshot = new LightTintSnapshot(thunderLight, restoreIntensity: false);
-            thunderLight.useColorTemperature = false;
-            thunderLight.color = ThunderCrimsonColor;
-        }
-        else
-        {
-            Debug.LogWarning("[RatLab.Rooms] StormCycle: Thunder light not found.");
-        }
+        var stock = Array.Find(roots, go => go && go.name == "Directional Moon Light");
+        if (!stock)
+            throw new InvalidOperationException("Directional Moon Light not found for storm cycle.");
+        var moon = Object.Instantiate(stock, parent).GetComponent<Light>();
+        moon.name = MoonObjectName;
+        moon.transform.rotation = MoonRise;
+        moon.useColorTemperature = false;
+        moon.color = MoonCrimsonColor;
+        moon.intensity *= MoonStrength;
+        moon.enabled = true;
+        // 原版只在点亮时画一次阴影，人一走动窗影就错位。
+        moon.GetComponent<HDAdditionalLightData>().shadowUpdateMode = ShadowUpdateMode.EveryFrame;
     }
 
-    private static void RestoreSceneLights()
+    // 原版每隔 30～200 秒随机打一次雷。在这张图上雷声就是要变暗，那种只响不黑的先停掉，离开时接着走。
+    private static readonly AccessTools.FieldRef<GameManager, float> StockThunder =
+        AccessTools.FieldRefAccess<GameManager, float>("thunderTimer");
+
+    private static void HoldStockThunder()
     {
-        _moonSnapshot.Restore();
-        _thunderSnapshot.Restore();
-        _moonSnapshot = default;
-        _thunderSnapshot = default;
+        _stockThunder = StockThunder(GameManager.instance);
+        StockThunder(GameManager.instance) = float.PositiveInfinity;
+    }
+
+    private static void ReleaseStockThunder()
+    {
+        if (_stockThunder is float left && GameManager.instance)
+            StockThunder(GameManager.instance) = left;
+        _stockThunder = null;
     }
 
     private static void BuildFloatingCandles(Scene scene, GameObject[] roots, Transform parent)
@@ -916,9 +818,7 @@ internal static class NativeStormCycle
             copy.type = LightType.Point;
             copy.useColorTemperature = false;
             copy.color = spec.Color;
-            float litIntensity = baseIntensity * spec.LitMult;
-            float darkIntensity = baseIntensity * spec.DarkMult;
-            copy.intensity = litIntensity;
+            copy.intensity = baseIntensity * spec.Strength;
             copy.range = spec.Range;
             copy.shadows = LightShadows.None;
             if (copy.TryGetComponent<HDAdditionalLightData>(out var hd))
@@ -928,7 +828,7 @@ internal static class NativeStormCycle
             }
             copy.enabled = true;
             copy.gameObject.SetActive(true);
-            BloodMoonLights.Add(new BloodMoonLight(copy, litIntensity, darkIntensity, i * 1.13f, spec.Flickers));
+            BloodMoonLights.Add(new BloodMoonLight(copy, copy.intensity, i * 1.13f, spec.Flickers));
         }
     }
 
@@ -949,19 +849,12 @@ internal static class NativeStormCycle
         }
     }
 
-    private static void UpdateBloodMoonLights(double time, bool phaseChanged)
+    private static void FlickerCandleLights()
     {
-        bool dark = _phase == StormPhase.Dark;
-        for (int i = 0; i < BloodMoonLights.Count; i++)
-        {
-            var entry = BloodMoonLights[i];
-            if ((!entry.Flickers && !phaseChanged) || !entry.Light)
-                continue;
-            float target = dark ? entry.DarkIntensity : entry.LitIntensity;
+        foreach (var entry in BloodMoonLights)
             if (entry.Flickers)
-                target *= 1f + 0.06f * (float)(Math.Sin(time * 4.3d + entry.Phase) * Math.Cos(time * 2.1d + entry.Phase * 0.5d));
-            entry.Light.intensity = target;
-        }
+                entry.Light.intensity = entry.Intensity * (1f + 0.06f *
+                    (float)(Math.Sin(_animTime * 4.3d + entry.Phase) * Math.Cos(_animTime * 2.1d + entry.Phase * 0.5d)));
     }
 
     private static void ApplyWarningWave(float warningElapsed)
@@ -987,31 +880,24 @@ internal static class NativeStormCycle
             return;
         _animTime = net.ServerTime.Time;
 #endif
-        double elapsed = _animTime % CycleDuration;
-        var next = elapsed < LitDuration ? StormPhase.Lit :
-            elapsed < LitDuration + WarningDuration ? StormPhase.Warning : StormPhase.Dark;
-        bool phaseChanged = initial || next != _phase;
-        if (phaseChanged)
+        var (next, elapsed) = StormClock.At(_animTime);
+        if (initial || next != _phase)
         {
-            RestoreWarningLamps();
-            // 预警期间不覆盖玩家手动开关灯。初次加载只对齐当前光照，不触发雷声。
-            if (initial || next != StormPhase.Warning || _phase == StormPhase.Dark)
-            {
-                bool lit = next != StormPhase.Dark;
-                SetAllSwitches(lit);
-                SetAllAmbientLamps(lit);
-            }
             _phase = next;
+            RestoreWarningLamps();
+            SetBlackout(_phase == StormPhase.Dark);
             if (_phase == StormPhase.Warning)
                 CaptureWarningLamps();
-            else if (!initial && GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen)
+            // 雷声只在变暗时响，听见雷就是要黑了。进图时已经黑着的不补雷。
+            else if (_phase == StormPhase.Dark && !initial && GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen)
                 TriggerTransitionCue();
-            ApplyBloodMoonGrade(_phase);
         }
-        UpdateFloatingCandles();
-        UpdateBloodMoonLights(_animTime, phaseChanged);
         if (_phase == StormPhase.Warning)
-            ApplyWarningWave((float)(elapsed - LitDuration));
+            ApplyWarningWave((float)elapsed);
+        if (_phase != StormPhase.Dark)
+            return;
+        UpdateFloatingCandles();
+        FlickerCandleLights();
     }
 
     private sealed class StormDriver : MonoBehaviour

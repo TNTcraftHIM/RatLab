@@ -44,11 +44,11 @@ internal static partial class RoomChecks
         switch (layout)
         {
             case 17:
-                var candles = Group(NativeStormCycle.CandlesGroupName);
-                var lights = Group(NativeStormCycle.LightsGroupName);
-                Check("blood moon illuminates 62 floating candles without collision", NativeStormCycle.Active &&
-                    Visible(candles) && candles.childCount == 62 && !root.GetComponentInChildren<Collider>(true) &&
-                    lights && lights.GetComponentsInChildren<Light>(true).Length == 11);
+                var candles = Group(NativeStormCycle.DarkGroupName + "/" + NativeStormCycle.CandlesGroupName);
+                var lights = Group(NativeStormCycle.DarkGroupName + "/" + NativeStormCycle.LightsGroupName);
+                Check("blood moon keeps 62 candles and 12 lights out of sight until thunder", NativeStormCycle.Active &&
+                    candles && candles.childCount == 62 && !Visible(candles) && !root.GetComponentInChildren<Collider>(true) &&
+                    lights && lights.GetComponentsInChildren<Light>(true).Length == 12 && !lights.gameObject.activeInHierarchy);
                 break;
             case 22:
                 var ceiling = Group(NativeMirrorHall.CeilingGroupName);
