@@ -33,7 +33,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(html, /<code>MoveEmptyCage<\/code> 厨师可搬空笼默认[开关]/);
   const version = fs.readFileSync(path.join(__dirname, "../Directory.Build.props"), "utf8").match(/<Version>([^<]+)<\/Version>/)[1];
   assert.ok(html.includes(version));
-  assert.ok(html.includes("RatLab-v" + version.slice(4) + "-WithMaps.zip"));
+  assert.ok(html.includes("RatLab-v" + version.replace(/^0\.0\./, "") + "-WithMaps.zip"));
   assert.doesNotMatch(html, /-Update\.zip|四插件包/);
   for (const role of roles) assert.ok(html.includes(role.name), role.id);
   assert.ok(built("Balance").includes("四种支援与八种流派共 32 组"));
