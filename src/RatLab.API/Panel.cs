@@ -359,10 +359,14 @@ public sealed partial class Panel : BaseUnityPlugin
 
     private bool Toggle(Caption title, bool value, bool? initial)
     {
-        if (_recording == null)
-            return Shown() ? _drawing.Toggle(title.Value, value, initial) : value;
-        _recording.Add("B", title, value ? 1 : 0, initial: initial.HasValue ? initial.Value ? 1 : 0 : null);
-        return value;
+        int number = value ? 1 : 0;
+        int? start = initial.HasValue ? initial.Value ? 1 : 0 : null;
+        if (_recording != null)
+        {
+            _recording.Add("B", title, number, initial: start);
+            return value;
+        }
+        return Quiet(title, ref number, start, 0) ? number == 1 : _drawing.Toggle(title.Value, value, initial);
     }
 
     /// <summary>显示互斥的具名选项。返回有效下标，客机只收到当前名称。</summary>
@@ -378,10 +382,15 @@ public sealed partial class Panel : BaseUnityPlugin
             throw new ArgumentException("Provide at least one choice.", nameof(choices));
         if (value < 0 || value >= choices.Count)
             throw new ArgumentOutOfRangeException(nameof(value));
-        if (_recording == null)
-            return Shown() ? _drawing.Choice(title, value, choices, initial) : value;
-        _recording.Choice(new Caption(title), new Caption(choices[value]), initial.HasValue && initial.Value != value);
-        return value;
+        if (initial < 0 || initial >= choices.Count)
+            throw new ArgumentOutOfRangeException(nameof(initial));
+        if (_recording != null)
+        {
+            _recording.Choice(new Caption(title), new Caption(choices[value]), initial.HasValue && initial.Value != value);
+            return value;
+        }
+        return Quiet(new Caption(title), ref value, initial, 1, choices[value], initial.HasValue ? choices[initial.Value] : null)
+            ? value : _drawing.Choice(title, value, choices, initial);
     }
 
     /// <summary>按名称键声明选项。客机只翻译房主当前选中的一项，不使用本机选项下标。</summary>
@@ -399,10 +408,15 @@ public sealed partial class Panel : BaseUnityPlugin
             throw new ArgumentException("Provide at least one choice.", nameof(keys));
         if (value < 0 || value >= keys.Length)
             throw new ArgumentOutOfRangeException(nameof(value));
-        if (_recording == null)
-            return Shown() ? _drawing.Choice(table[key], value, table.Choices(keys), initial) : value;
-        _recording.Choice(table.Label(key), table.Label(keys[value]), initial.HasValue && initial.Value != value);
-        return value;
+        if (initial < 0 || initial >= keys.Length)
+            throw new ArgumentOutOfRangeException(nameof(initial));
+        if (_recording != null)
+        {
+            _recording.Choice(table.Label(key), table.Label(keys[value]), initial.HasValue && initial.Value != value);
+            return value;
+        }
+        return Quiet(table.Label(key), ref value, initial, 1, table[keys[value]], initial.HasValue ? table[keys[initial.Value]] : null)
+            ? value : _drawing.Choice(table[key], value, table.Choices(keys), initial);
     }
 
     public int Step(string title, int value, int min, int max, int scale = 1) =>
@@ -421,9 +435,12 @@ public sealed partial class Panel : BaseUnityPlugin
     {
         if (step < 1)
             throw new ArgumentOutOfRangeException(nameof(step));
-        if (_recording == null)
-            return Shown() ? _drawing.Step(title.Value, value, min, max, scale, step, initial) : value;
-        _recording.Add("N", title, value, scale, initial);
-        return value;
+        if (_recording != null)
+        {
+            _recording.Add("N", title, value, scale, initial);
+            return value;
+        }
+        return Quiet(title, ref value, initial, scale) ? value :
+            _drawing.Step(title.Value, value, min, max, scale, step, initial);
     }
 }

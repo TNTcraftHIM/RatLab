@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace RatLab.API;
 
@@ -12,6 +14,15 @@ public sealed partial class Panel
     internal const string TabMatch = "match", TabRats = "rats", TabChef = "chef", TabTasks = "tasks", TabMaps = "maps";
     private const string TabPlayers = "players", TabMore = "more";
     private static readonly string[] BuiltInTabs = { TabMatch, TabRats, TabChef, TabTasks, TabMaps };
+    // 「改动」便签最多列这么多行，再多只写还有几项。便签那一栏的高度放得下 12 行两行字的说明。
+    private const int MaxChangeLines = 12;
+    // 改过什么每隔这么久重数一遍。行上的图钉由画法当帧自己判断，这里只管页签、名单和页脚上的。
+    private const float AuditInterval = 0.25f;
+    // 会一次抹掉很多改动的键要在这么多秒内再按一次。
+    private const float ConfirmSeconds = 3f;
+
+    /// <summary>按名单项的键找小图。随包的职业模块登记自己的图集，没有图的返回 null。</summary>
+    internal static Func<string, Icon?> Icons;
 
     // 纸面页签把各组平铺在一张纸上。其余页签左边是名单，右边是选中那一项的详情。
     private static bool Paper(string tab) => tab is TabMatch or TabTasks or TabMaps;
@@ -24,7 +35,11 @@ public sealed partial class Panel
         Skip,
         Paper,
         List,
-        Pane
+        Pane,
+        /// <summary>不画，把所有页签走一遍，数出哪些行不是默认值。</summary>
+        Audit,
+        /// <summary>不画，把所有页签走一遍，把范围内的行改回默认，或者把名单上的开关全开全关。</summary>
+        Sweep
     }
 
     private Where _where;
@@ -40,11 +55,30 @@ public sealed partial class Panel
     private readonly List<string> _tabIds = new(), _tabTitles = new();
     private readonly List<bool> _tabChanged = new();
 
+    // 不画的两遍里，当前这些行算在哪个页签，一路进了哪些页。
+    private string _zone;
+    private readonly List<string> _trail = new();
+    private readonly HashSet<string> _changedTabs = new(StringComparer.Ordinal), _changedPaths = new(StringComparer.Ordinal);
+    private readonly List<string> _changeLines = new();
+    private int _changes;
+    private float _nextAudit;
+    // 等下一帧执行的清扫。Tab 和 Under 为 null 表示不限；All 有值时不恢复默认，只把名单上的开关拨到这个值。
+    private (bool Pending, string Tab, string Under, bool? All) _sweep;
+    private bool _swept;
+    private (string Id, float Until) _armed;
+
     private void Run(Module module, Where where)
     {
         _where = where;
         _level = 0;
         _path = module.Id;
+        _trail.Clear();
+        if (where is Where.Audit or Where.Sweep)
+        {
+            _zone = TabOf(module);
+            // 没放进固定页签的行，在便签里带上模组的名字。
+            _trail.Add(module.Title);
+        }
         module.Draw(this);
     }
 
@@ -72,6 +106,67 @@ public sealed partial class Panel
         return _where is Where.Paper or Where.Pane;
     }
 
+    private static string Amount(int value, int scale) => scale == 0 ? Text[value == 1 ? "value.on" : "value.off"] :
+        scale == 1 ? value.ToString(CultureInfo.InvariantCulture) :
+        ((float)value / scale).ToString("0.0", CultureInfo.InvariantCulture);
+
+    private string TabTitle(string tab) => Array.IndexOf(BuiltInTabs, tab) >= 0 || tab == TabMore
+        ? Text["tab." + tab] : _shown.Find(module => module.Id == tab)?.Title ?? tab;
+
+    // 记一处改动：所在页签、一路经过的页，都算改过。was 为 null 是客机不知道默认是哪一项。
+    private void Changed(string path, string title, string now, string was)
+    {
+        _changes++;
+        _changedTabs.Add(_zone);
+        for (string scope = path; ;)
+        {
+            _changedPaths.Add(scope);
+            int cut = scope.LastIndexOf('/');
+            if (cut < 0)
+                break;
+            scope = scope.Substring(0, cut);
+        }
+        if (_changeLines.Count >= MaxChangeLines)
+            return;
+        var head = new StringBuilder(TabTitle(_zone));
+        // 固定页签里的行不带模组名，第一段是模组名时跳过。
+        for (int i = Array.IndexOf(BuiltInTabs, _zone) >= 0 ? 1 : 0; i < _trail.Count; i++)
+            head.Append(" · ").Append(_trail[i]);
+        head.Append(" · ").Append(title);
+        _changeLines.Add(was == null ? Text.Format("board.now", head, now) : Text.Format("board.was", head, now, was));
+    }
+
+    private bool InSweep(string path) => (_sweep.Tab == null || _sweep.Tab == _zone) && (_sweep.Under == null ||
+        path == _sweep.Under || path.StartsWith(_sweep.Under + "/", StringComparison.Ordinal));
+
+    // 不画的几遍在这里处理叶子行。返回 false 时这一行照常画。scale 为 0 表示开关。
+    private bool Quiet(Caption title, ref int value, int? initial, int scale, string now = null, string was = null)
+    {
+        switch (_where)
+        {
+            case Where.Paper:
+            case Where.Pane:
+                return false;
+            case Where.Scan:
+                if (_level == 0)
+                    _scanLoose = true;
+                return true;
+            case Where.Audit:
+                if (initial.HasValue && initial.Value != value)
+                    Changed(_path, title.Value, now ?? Amount(value, scale), was ?? Amount(initial.Value, scale));
+                return true;
+            case Where.Sweep:
+                if (!_sweep.All.HasValue && initial.HasValue && initial.Value != value && InSweep(_path))
+                {
+                    value = initial.Value;
+                    _swept = true;
+                }
+                return true;
+            default:
+                return true;
+        }
+    }
+
     private bool Picked(string path)
     {
         _items++;
@@ -81,6 +176,20 @@ public sealed partial class Panel
             return false;
         _pickedSeen = true;
         return true;
+    }
+
+    private bool Armed(string id) => _armed.Id == id && Time.unscaledTime < _armed.Until;
+
+    // 第一次按只是上膛，键上的字换成「再点一次确认」。
+    private bool Confirm(string id)
+    {
+        if (Armed(id))
+        {
+            _armed = default;
+            return true;
+        }
+        _armed = (id, Time.unscaledTime + ConfirmSeconds);
+        return false;
     }
 
     /// <summary>随包模块把内容放进固定页签。写在模块页的第一层，同一个页签可以由几个模块各写一段。</summary>
@@ -95,6 +204,20 @@ public sealed partial class Panel
         }
         if (_level != 0)
             throw new InvalidOperationException("A tab belongs on the first level of a module page.");
+        if (_where is Where.Audit or Where.Sweep)
+        {
+            string zone = _zone;
+            _zone = tab;
+            try
+            {
+                Enter(tab, draw);
+            }
+            finally
+            {
+                _zone = zone;
+            }
+            return;
+        }
         if (_where == Where.Scan)
             _seenTabs.Add(tab);
         if (_where != Where.Skip || tab != _tab)
@@ -124,6 +247,7 @@ public sealed partial class Panel
             _recording.Visit(this, key, title, enabled, draw, null, initial);
             return value;
         }
+        string path = _path + "/" + key;
         switch (_where)
         {
             case Where.Scan:
@@ -132,17 +256,50 @@ public sealed partial class Panel
                 return value;
             case Where.Skip:
                 return value;
+            case Where.Audit:
+            case Where.Sweep:
+                if (_where == Where.Audit)
+                {
+                    if (enabled.HasValue && initial.HasValue && initial.Value != value)
+                        Changed(path, title.Value, Amount(value ? 1 : 0, 0), Amount(initial.Value ? 1 : 0, 0));
+                }
+                else if (enabled.HasValue)
+                {
+                    // 全开全关只拨页签名单上的那一层。
+                    bool? target = _sweep.All.HasValue ? _level == 1 && _zone == _sweep.Tab ? _sweep.All : null :
+                        InSweep(path) ? initial : null;
+                    if (target.HasValue && target.Value != value)
+                    {
+                        value = target.Value;
+                        _swept = true;
+                    }
+                }
+                bool named = title.Value.Length > 0;
+                if (named)
+                    _trail.Add(title.Value);
+                try
+                {
+                    Enter(key, draw);
+                }
+                finally
+                {
+                    if (named)
+                        _trail.RemoveAt(_trail.Count - 1);
+                }
+                return value;
             case Where.List:
-                string path = _path + "/" + key;
                 bool selected = Picked(path);
-                if (_drawing.Item(key, title.Value, enabled, initial, Mark.None, selected, out bool next))
+                var icon = Icons?.Invoke(key);
+                bool changed = _changedPaths.Contains(path);
+                if (_drawing.Item(key, title.Value, icon, enabled, initial, changed ? Mark.Changed : Mark.None, selected, out bool next))
                     _picked[_tab] = path;
                 if (selected)
                 {
                     _where = Where.Pane;
                     try
                     {
-                        _drawing.Pane(key, title.Value);
+                        if (_drawing.Pane(key, title.Value, icon, changed && !ReadOnly ? Text["board.reset"] : null))
+                            _sweep = (true, null, path, null);
                         Enter(key, draw);
                     }
                     finally
@@ -196,6 +353,31 @@ public sealed partial class Panel
                 _loose.Add(module);
         }
 
+        if (_sweep.Pending)
+        {
+            // 开关改回默认以后，它管着的行可能才出现，所以多走几遍，直到没有行再变。
+            for (int pass = 0; pass < LobbyPage.MaxDepth && !ReadOnly; pass++)
+            {
+                _swept = false;
+                foreach (var module in _shown)
+                    Run(module, Where.Sweep);
+                if (!_swept)
+                    break;
+            }
+            _sweep = default;
+            _nextAudit = 0;
+        }
+        if (Time.unscaledTime >= _nextAudit)
+        {
+            _nextAudit = Time.unscaledTime + AuditInterval;
+            _changes = 0;
+            _changedTabs.Clear();
+            _changedPaths.Clear();
+            _changeLines.Clear();
+            foreach (var module in _shown)
+                Run(module, Where.Audit);
+        }
+
         _tabIds.Clear();
         _tabTitles.Clear();
         _tabChanged.Clear();
@@ -205,7 +387,7 @@ public sealed partial class Panel
                 return;
             _tabIds.Add(id);
             _tabTitles.Add(title);
-            _tabChanged.Add(false);
+            _tabChanged.Add(_changedTabs.Contains(id));
         }
         foreach (string tab in BuiltInTabs)
             if (_seenTabs.Contains(tab))
@@ -227,25 +409,33 @@ public sealed partial class Panel
         int index = Math.Max(0, _tabIds.IndexOf(_tab));
         index = _drawing.Tabs(_tabTitles, _tabChanged, index);
         _tab = _tabIds[index];
-        _drawing.Layout(_tab, !Paper(_tab));
+        bool? all = _drawing.Layout(_tab, !Paper(_tab));
+        if (all.HasValue && !ReadOnly)
+            _sweep = (true, _tab, null, all);
         _items = 0;
         _pickedSeen = false;
         if (_tab == TabPlayers)
             DrawPlayers();
         else if (Array.IndexOf(BuiltInTabs, _tab) >= 0)
+        {
             foreach (var module in _shown)
                 Run(module, Where.Skip);
+            if (_tab == TabMatch)
+                DrawChanges();
+        }
         else
             foreach (var module in _loose)
             {
                 if (TabOf(module) != _tab)
                     continue;
                 bool selected = Picked(module.Id);
-                if (_drawing.Item(module.Id, module.Title, null, null, Mark.None, selected, out _))
+                bool changed = _changedPaths.Contains(module.Id);
+                if (_drawing.Item(module.Id, module.Title, null, null, null, changed ? Mark.Changed : Mark.None, selected, out _))
                     _picked[_tab] = module.Id;
                 if (!selected)
                     continue;
-                _drawing.Pane(module.Id, module.Title);
+                if (_drawing.Pane(module.Id, module.Title, null, changed && !ReadOnly ? Text["board.reset"] : null))
+                    _sweep = (true, null, module.Id, null);
                 Run(module, Where.Pane);
             }
         // 记住的那一项这一帧没出现（模组卸了，或房主换了设置），下一帧改选第一项。
@@ -256,15 +446,43 @@ public sealed partial class Panel
         DrawFooter();
     }
 
+    // 「本局」页右边的便签：哪些地方不是默认值。客机也看得到，只是没有恢复键。
+    private void DrawChanges()
+    {
+        _drawing.Group("changes", Text["group.changes"], null, null);
+        try
+        {
+            if (_changes == 0)
+                _drawing.Note(Text["board.no-changes"]);
+            foreach (string line in _changeLines)
+                _drawing.Note(line);
+            if (_changes > _changeLines.Count)
+                _drawing.Note(Text.Format("board.more-changes", _changes - _changeLines.Count));
+            if (_changes > 0 && !ReadOnly && _drawing.Button(Text[Armed("all") ? "board.confirm" : "board.reset-all"]) &&
+                Confirm("all"))
+                _sweep = (true, null, null, null);
+        }
+        finally
+        {
+            _drawing.EndGroup();
+        }
+    }
+
     private void DrawFooter()
     {
-        if (!RefreshPlayers(out _, out _))
+        string changes = _changes == 0 ? null : Text.Format(ReadOnly ? "board.host-changed" : "board.changed", _changes);
+        string arm = "tab:" + _tab;
+        string reset = ReadOnly || !_changedTabs.Contains(_tab) ? null : Text[Armed(arm) ? "board.confirm" : "board.reset-tab"];
+        string status = null;
+        bool alert = false;
+        if (RefreshPlayers(out _, out _))
         {
-            _drawing.Footer(null, null, false);
-            return;
+            alert = _rootIssueNote != null;
+            status = Text.Format("lobby.header", _players.Count, LobbySync.Reports.Count) + " · " +
+                (_rootIssueNote ?? Text["lobby.match"]);
         }
-        string status = Text.Format("lobby.header", _players.Count, LobbySync.Reports.Count);
-        _drawing.Footer(null, status + " · " + (_rootIssueNote ?? Text["lobby.match"]), _rootIssueNote != null);
+        if (_drawing.Footer(changes, reset, status, alert) && Confirm(arm))
+            _sweep = (true, _tab, null, null);
     }
 
     private void DrawPlayers()
@@ -285,11 +503,11 @@ public sealed partial class Panel
             string key = entry.Key.ToString(CultureInfo.InvariantCulture);
             bool selected = Picked(key);
             bool same = peer != null && host != null && peer == host;
-            if (_drawing.Item(key, name, null, null, same ? Mark.Ok : Mark.Alert, selected, out _))
+            if (_drawing.Item(key, name, null, null, null, same ? Mark.Ok : Mark.Alert, selected, out _))
                 _picked[_tab] = key;
             if (!selected)
                 continue;
-            _drawing.Pane(key, name);
+            _drawing.Pane(key, name, null, null);
             _drawing.Note(Summary(host, peer));
             if (peer != null)
             {
@@ -325,7 +543,13 @@ public sealed partial class Panel
                     Toggle(new Caption(row.Label), row.Value == 1, row.Initial.HasValue ? row.Initial.Value == 1 : null);
                     break;
                 case 'C':
-                    if (Shown())
+                    // 客机只收到当前选中的名称和「不是默认」这一个记号。
+                    if (_where == Where.Audit)
+                    {
+                        if (row.Changed)
+                            Changed(_path, row.Label, row.Selected[0], null);
+                    }
+                    else if (Shown())
                         _drawing.Choice(row.Label, 0, row.Selected, row.Changed ? -1 : null);
                     break;
                 case 'N':

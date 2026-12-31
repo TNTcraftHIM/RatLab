@@ -42,3 +42,16 @@ tab.players	玩家	Players
 tab.more	更多	More
 group.cage	笼子	Cage
 group.harm	受伤和下药	Injuries & poison
+group.changes	改动	Changes
+board.no-changes	都是默认值	All defaults
+board.changed	已改 {0} 项	{0} changed
+board.host-changed	房主改了 {0} 项	Host changed {0}
+board.more-changes	还有 {0} 项	{0} more
+board.was	{0}：{1}（默认 {2}）	{0}: {1} (default {2})
+board.now	{0}：{1}	{0}: {1}
+board.reset	恢复默认	Reset
+board.reset-tab	本页恢复默认	Reset this tab
+board.reset-all	全部恢复默认	Reset everything
+board.confirm	再点一次确认	Press again to confirm
+value.on	开启	On
+value.off	关闭	Off

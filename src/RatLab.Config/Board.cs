@@ -14,21 +14,23 @@ internal sealed partial class Board : IPanelView
     private const float BoardWidth = 1464f, BoardHeight = 788f, TabHeight = 60f, TabLift = 16f;
     private const float BodyX = 28f, BodyY = 26f, BodyWidth = 1408f, BodyHeight = 680f, FootHeight = 62f;
     private const float ListWidth = 404f, Gap = 28f, PaneWidth = BodyWidth - ListWidth - Gap;
-    private const float ListHead = 44f, PaneHead = 94f, PanePad = 28f;
+    private const float ListHead = 44f, PaneHead = 94f, PanePad = 28f, PaneIcon = 64f;
     private const float RowHeight = 56f;
     private const float StickerWidth = 325f, StickerHeight = 66f, BrandWidth = 276f;
 
     private readonly LobbyNote _note = new();
     private readonly List<Key> _tabKeys = new();
+    private readonly List<Image> _tabTacks = new();
     private readonly List<Box> _stack = new();
     private RectTransform _sticker, _screen, _frame, _sheet, _listArea, _paneArea, _paperArea, _brandNote;
-    private Key _stickerKey, _close;
+    private Key _stickerKey, _close, _allOn, _allOff, _paneReset, _footReset;
     private Box _list, _pane, _current;
     private TextMeshProUGUI _brand, _paneTitle, _listCount, _footLeft, _footRight;
-    private Image _brandFace, _footDot;
+    private Image _brandFace, _footDot, _footTack;
+    private RawImage _paneIcon;
     private GameObject _pauseMenu;
-    private string _language, _tab;
-    private bool _listing;
+    private string _language, _tab, _footText;
+    private bool _listing, _paneSeen;
     private int _tabCount, _switches, _switchesOn;
     public bool Expanded { get; private set; }
 
@@ -47,6 +49,7 @@ internal sealed partial class Board : IPanelView
         _sticker = _screen = _frame = null;
         _stickerKey = _close = _pressed = null;
         _tabKeys.Clear();
+        _tabTacks.Clear();
         _cards.Clear();
         _list = _pane = _current = null;
     }
@@ -184,13 +187,18 @@ internal sealed partial class Board : IPanelView
 
         var body = Rect(_sheet, "Body", BodyX, BodyY, BodyWidth, BodyHeight);
         _listArea = Rect(body, "List", 0, 0, ListWidth, BodyHeight);
-        _listCount = Label(_listArea, 10, 0, 220, ListHead - 6, 21, TextAlignmentOptions.Left);
+        _listCount = Label(_listArea, 10, 0, 200, ListHead - 6, 21, TextAlignmentOptions.Left);
         _listCount.color = Brown;
+        _allOn = Button(_listArea, ListWidth - 2 * 86f - 8f, 0, 82, 36, 20f);
+        _allOff = Button(_listArea, ListWidth - 86f - 4f, 0, 82, 36, 20f);
         _list = Scroller(_listArea, "Items", 0, ListHead, ListWidth, BodyHeight - ListHead);
 
         _paneArea = Rect(body, "Pane", ListWidth + Gap, 0, PaneWidth, BodyHeight);
         Paper(_paneArea, PaperWhite, 4);
-        _paneTitle = Label(_paneArea, PanePad, 10, PaneWidth - 2 * PanePad, PaneHead - 24, 34, TextAlignmentOptions.Left);
+        _paneIcon = Picture(_paneArea, PanePad, (PaneHead - PaneIcon) / 2 - 2f, PaneIcon);
+        _paneTitle = Label(_paneArea, PanePad, 10, PaneWidth - 2 * PanePad - 300f, PaneHead - 24, 34, TextAlignmentOptions.Left);
+        _paneReset = Button(_paneArea, PaneWidth - PanePad - 160f, 24, 160, ControlHeight, 22f);
+        _paneReset.Text.textWrappingMode = TextWrappingModes.NoWrap;
         Patch(_paneArea, "Rule", PanePad, PaneHead - 3, PaneWidth - 2 * PanePad, 3, Line);
         _pane = Scroller(_paneArea, "Rows", PanePad, PaneHead, PaneWidth - 2 * PanePad, BodyHeight - PaneHead - 8);
 
@@ -198,7 +206,11 @@ internal sealed partial class Board : IPanelView
 
         var foot = Rect(_sheet, "Foot", BodyX, BoardHeight - FootHeight - 6, BodyWidth, FootHeight);
         Patch(foot, "Rule", 0, 0, BodyWidth, 3, Line);
-        _footLeft = Label(foot, 0, 3, BodyWidth / 2, FootHeight - 3, 22, TextAlignmentOptions.Left);
+        _footTack = Patch(foot, "Tack", 2, (FootHeight - 16f) / 2 + 2f, 16, 16, Tack, rounded: true);
+        _footLeft = Label(foot, 28, 3, BodyWidth / 2 - 28, FootHeight - 3, 22, TextAlignmentOptions.Left);
+        _footReset = Button(foot, 0, (FootHeight - 40f) / 2 + 3f, 160, 40, 20f);
+        _footReset.Text.textWrappingMode = TextWrappingModes.NoWrap;
+        _footText = null;
         _footRight = Label(foot, BodyWidth / 2, 3, BodyWidth / 2, FootHeight - 3, 22, TextAlignmentOptions.Right);
         _footRight.color = Brown;
         _footDot = Patch(foot, "Dot", 0, 0, 16, 16, Leaf, rounded: true);
@@ -216,6 +228,7 @@ internal sealed partial class Board : IPanelView
                 key.Root.SetSiblingIndex(0);
                 key.Text.textWrappingMode = TextWrappingModes.NoWrap;
                 _tabKeys.Add(key);
+                _tabTacks.Add(Patch(key.Root, "Tack", 0, 0, 16, 16, Tack, rounded: true));
             }
             if (_pressed == _tabKeys[i])
                 selected = i;
@@ -228,15 +241,16 @@ internal sealed partial class Board : IPanelView
             if (i >= titles.Count)
                 continue;
             bool on = i == selected;
-            key.Display(titles[i], true, on ? Cream : Wheat);
-            if (!on)
-                key.Text.color = Brown;
+            key.Display(titles[i], true, on ? Cream : Wheat, on ? Ink : Brown);
             float width = Mathf.Max(96f, key.Text.GetPreferredValues(titles[i]).x + 60f);
             // 选中的页签高出一截，和纸连成一片。其余的略歪一点，像插在后面的索引卡。
             float height = on ? TabHeight + TabLift : TabHeight;
             Size(key.Root, width, height + 14f);
             Size(key.Text.rectTransform, width, height);
             Move(key.Root, x, TabHeight - height + 6f);
+            // 这一页有改动，右上角钉一颗图钉。
+            Show(_tabTacks[i], changed[i]);
+            Move(_tabTacks[i].rectTransform, width - 20f, -4f);
             var tilt = Quaternion.Euler(0, 0, on ? 0f : i % 2 == 0 ? 1.2f : -.9f);
             if (key.Root.localRotation != tilt)
                 key.Root.localRotation = tilt;
@@ -246,9 +260,11 @@ internal sealed partial class Board : IPanelView
         return selected;
     }
 
-    public void Layout(string tab, bool list)
+    public bool? Layout(string tab, bool list)
     {
+        bool? all = _pressed == _allOn ? true : _pressed == _allOff ? false : null;
         _listing = list;
+        _paneSeen = false;
         Show(_listArea, list);
         Show(_paneArea, list);
         Show(_paperArea, !list);
@@ -267,20 +283,52 @@ internal sealed partial class Board : IPanelView
             card.Rows.Height = 0;
         }
         _current = list ? _pane : null;
-        Write(_paneTitle, "");
+        return all;
     }
 
-    public void Footer(string changes, string status, bool alert)
+    // 键宽跟着字走，右边对齐到 right。
+    private static void Fit(Key key, string caption, float right, float y)
     {
+        if (key.Text.text != caption)
+        {
+            float width = key.Text.GetPreferredValues(caption).x + 44f;
+            float height = key.Root.sizeDelta.y;
+            Size(key.Root, width, height);
+            Size(key.Text.rectTransform, width, height);
+            Move(key.Root, right - width, y);
+        }
+        key.Display(caption, true, Wheat);
+    }
+
+    public bool Footer(string changes, string reset, string status, bool alert)
+    {
+        Show(_footTack, changes != null);
         Write(_footLeft, changes ?? "");
+        _footReset.Show(reset != null);
+        if (reset != null)
+        {
+            // 恢复键跟在「已改 N 项」后面。
+            string text = changes + reset;
+            if (_footText != text)
+            {
+                _footText = text;
+                float width = _footReset.Text.GetPreferredValues(reset).x + 40f;
+                Size(_footReset.Root, width, 40f);
+                Size(_footReset.Text.rectTransform, width, 40f);
+                Move(_footReset.Root, 28f + _footLeft.GetPreferredValues(changes ?? "").x + 20f, (FootHeight - 40f) / 2 + 3f);
+            }
+            _footReset.Display(reset, true, Wheat);
+        }
         Write(_footRight, status ?? "");
         Tint(_footRight, alert ? Ink : Brown);
         Show(_footDot, status != null);
-        if (status == null)
-            return;
-        Tint(_footDot, alert ? Tack : Leaf);
-        float width = Mathf.Min(BodyWidth / 2, _footRight.GetPreferredValues(status).x);
-        Move(_footDot.rectTransform, BodyWidth - width - 28f, (FootHeight - 16f) / 2 + 2f);
+        if (status != null)
+        {
+            Tint(_footDot, alert ? Tack : Leaf);
+            float width = Mathf.Min(BodyWidth / 2, _footRight.GetPreferredValues(status).x);
+            Move(_footDot.rectTransform, BodyWidth - width - 28f, (FootHeight - 16f) / 2 + 2f);
+        }
+        return reset != null && _pressed == _footReset;
     }
 
     public void End()
@@ -291,7 +339,24 @@ internal sealed partial class Board : IPanelView
         Finish(_list, BodyHeight - ListHead);
         Finish(_pane, BodyHeight - PaneHead - 8);
         if (_listing)
+        {
             Write(_listCount, _switches > 0 ? Plugin.Copy.Format("board.in-play", _switchesOn, _switches) : "");
+            // 名单上有两个以上的开关，房主才用得上全开全关。
+            bool bulk = _switches > 1 && !Panel.ReadOnly;
+            _allOn.Show(bulk);
+            _allOff.Show(bulk);
+            if (bulk)
+            {
+                _allOn.Display(Plugin.Copy["board.all-on"], true, Wheat);
+                _allOff.Display(Plugin.Copy["board.all-off"], true, Wheat);
+            }
+            if (!_paneSeen)
+            {
+                Write(_paneTitle, "");
+                Paint(_paneIcon, null);
+                _paneReset.Show(false);
+            }
+        }
         else
             Arrange();
 

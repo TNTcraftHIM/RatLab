@@ -31,15 +31,15 @@ internal sealed partial class Board
     private sealed class Key
     {
         public CustomButton Button;
-        public RectTransform Root;
+        public RectTransform Root, Knob;
         public Image Fill;
         public TextMeshProUGUI Text;
 
-        public void Display(string caption, bool enabled, Color tint)
+        public void Display(string caption, bool enabled, Color tint, Color? ink = null)
         {
             Button.ButtonEnabled = enabled;
-            Fill.color = enabled && Button.Hovered ? Color.white : tint;
-            Text.color = enabled ? Ink : Faded;
+            Tint(Fill, enabled && Button.Hovered ? Color.white : tint);
+            Tint(Text, enabled ? ink ?? Ink : Faded);
             if (Text.text != caption)
                 Text.text = caption;
         }
@@ -65,6 +65,74 @@ internal sealed partial class Board
         key.Button.transition = Selectable.Transition.None;
         key.Button.Clicked += click ?? (() => _pressed = key);
         return key;
+    }
+
+    // 开关：一条圆角槽，圆钮在右是开，在左是关，槽里另有「开启」「关闭」两个字。
+    private Key Switch(Transform parent, float x, float y)
+    {
+        var key = Button(parent, x, y, SwitchWidth, SwitchHeight, 20f);
+        key.Text.textWrappingMode = TextWrappingModes.NoWrap;
+        key.Knob = Rect(key.Root, "Knob", 0, 0, KnobSize, KnobSize);
+        Paper(key.Knob, PaperWhite, 5).transform.parent.GetComponent<Image>().raycastTarget = false;
+        return key;
+    }
+
+    private static void Flip(Key key, bool on)
+    {
+        key.Display(Plugin.Copy[on ? "toggle.on" : "toggle.off"], true, on ? Gold : Wheat, on ? Ink : Brown);
+        Move(key.Knob, on ? SwitchWidth - KnobSize - 8f : 8f, (SwitchHeight - KnobSize) / 2);
+        var margin = on ? new Vector4(6, 0, KnobSize + 8, 0) : new Vector4(KnobSize + 8, 0, 6, 0);
+        if (key.Text.margin != margin)
+            key.Text.margin = margin;
+    }
+
+    // 滑条用引擎自带的 Slider：拖圆钮、点轨道都由它管，这里只摆出轨道、已走的一段和圆钮。
+    private Slider Slide(Transform parent, float x, float y, float width, out RectTransform tick)
+    {
+        var root = Rect(parent, "Slider", x, y, width, ControlHeight);
+        // 透明底图让整条都接得住点击。
+        root.gameObject.AddComponent<Image>().color = Color.clear;
+        float top = (ControlHeight - TrackHeight) / 2;
+        Paper(Rect(root, "Track", 0, top, width, TrackHeight), Wheat, 3).transform.parent.GetComponent<Image>().raycastTarget = false;
+        var bar = Patch(Rect(root, "Fill", 3, top + 3, width - 6, TrackHeight - 6), "Bar", 0, 0, 0, 0, Gold, rounded: true);
+        // 默认值在轨道下面的小刻度。
+        tick = Patch(root, "Default", 0, ControlHeight - 10, 4, 9, Brown).rectTransform;
+        var run = Rect(root, "Run", KnobSize / 2, 0, width - KnobSize, ControlHeight);
+        var knob = Rect(run, "Knob", 0, 0, KnobSize, KnobSize - ControlHeight);
+        knob.pivot = new Vector2(.5f, .5f);
+        Paper(knob, PaperWhite, 5).transform.parent.GetComponent<Image>().raycastTarget = false;
+        var slider = root.gameObject.AddComponent<Slider>();
+        slider.transition = Selectable.Transition.None;
+        slider.navigation = new Navigation { mode = Navigation.Mode.None };
+        slider.fillRect = bar.rectTransform;
+        slider.handleRect = knob;
+        slider.wholeNumbers = true;
+        slider.minValue = 0;
+        return slider;
+    }
+
+    private static void Paint(RawImage image, Icon? icon)
+    {
+        if (icon is not { } art)
+        {
+            if (image.enabled)
+                image.enabled = false;
+            return;
+        }
+        if (image.texture != art.Texture)
+            image.texture = art.Texture;
+        if (image.uvRect != art.Area)
+            image.uvRect = art.Area;
+        if (!image.enabled)
+            image.enabled = true;
+    }
+
+    private RawImage Picture(Transform parent, float x, float y, float size)
+    {
+        var image = Rect(parent, "Icon", x, y, size, size).gameObject.AddComponent<RawImage>();
+        image.raycastTarget = false;
+        image.enabled = false;
+        return image;
     }
 
     private Image Paper(RectTransform parent, Color tint, float inset)

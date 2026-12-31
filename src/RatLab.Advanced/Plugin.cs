@@ -45,6 +45,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     {
         Config.BindOptions(config => _settings = new HostOptions(config));
         _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names, Words.Cards });
+        Panel.Icons = RoleIcons.Find;
         Round.Started += StartMatch;
         Round.Ended += Session.EndHostMatch;
         Round.Taunted += OnTaunt;
@@ -59,6 +60,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         Round.Taunted -= OnTaunt;
         Round.Ended -= Session.EndHostMatch;
         Round.Started -= StartMatch;
+        Panel.Icons = null;
         _options?.Dispose();
     }
 

@@ -3,34 +3,44 @@ using System.Globalization;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RatLab.Config;
 
 // 板子上的行：名单项、开关、数值、选项、说明、按钮和小标题。
 internal sealed partial class Board
 {
-    private const float SwitchWidth = 104f, ControlHeight = 44f, CardPad = 18f, CardGap = 18f;
+    private const float SwitchWidth = 104f, SwitchHeight = 40f, KnobSize = 26f, ControlHeight = 44f, TrackHeight = 16f;
+    private const float CardPad = 18f, CardGap = 18f, TackSize = 14f, ResetHeight = 36f, WasWidth = 150f;
+    // 详情那一格宽 920，标题之外放得下 236 的滑条。窄一些的格子用短滑条，再窄就只留加减号。
+    private const float SliderWide = 236f, SliderShort = 150f, WideBox = 800f, ShortBox = 560f;
+    // 「改动」便签那一格用黄色便签纸。
+    private const string ChangesCard = "changes";
 
     private enum Kind { Item, Note, Head, Step, Toggle, Button, Choice, Value }
 
     private sealed class Row
     {
         public Kind Type;
-        public RectTransform Root;
-        public TextMeshProUGUI Title, Amount;
-        public UnityEngine.UI.Image Back;
+        public bool Guest;
+        public RectTransform Root, Tick;
+        public TextMeshProUGUI Title, Amount, Was;
+        public Image Back, Tack;
+        public RawImage Icon;
+        public Slider Slider;
         public int? LastAmount;
         public int LastScale;
-        public string LastChoice;
-        public Key Left, Right, Name;
-        public float Height;
+        public string LastChoice, LastWas, ResetCaption;
+        public Key Left, Right, Name, Reset;
+        public float Height, TitleWidth, TitleHeight, Edge, ResetY, ResetWidth;
+        // 滑条上一帧的起点、格数和位置。标题或范围变了先不读，免得把换了一行当成玩家拖动。
+        public int SlideMin, SlideCount = -1, SlideAt;
     }
 
     // 纸面上的一格。同一个键的组画进同一格，位置在这一帧画完后按版面表排。
     private sealed class Card
     {
         public RectTransform Root;
-        public UnityEngine.UI.Image Edge;
         public Box Rows;
         public bool Seen, Framed;
         public int Column, Order;
@@ -43,7 +53,7 @@ internal sealed partial class Board
         {
             new[] { "host.enabled", "host.tasks", "room" },
             new[] { "cage", "harm" },
-            new[] { "changes" }
+            new[] { ChangesCard }
         }),
         ["tasks"] = (new[] { 690f, 690f }, new[]
         {
@@ -75,10 +85,7 @@ internal sealed partial class Board
             var root = Rect(_paperArea, key, 0, 0, width, 0);
             card = new Card { Root = root, Column = column, Order = order, Framed = framed };
             if (framed)
-            {
-                Paper(root, PaperWhite, 4);
-                card.Edge = root.GetChild(0).GetComponent<UnityEngine.UI.Image>();
-            }
+                Paper(root, key == ChangesCard ? Sticky : PaperWhite, 4);
             float pad = framed ? CardPad : 0f;
             card.Rows = new Box { Content = Rect(root, "Rows", pad, framed ? 6f : 0f, width - 2 * pad, 0), Width = width - 2 * pad };
             _cards.Add(id, card);
@@ -136,10 +143,51 @@ internal sealed partial class Board
     // 纸面上没有放进任何格子的行，合在一格里。
     private Box Target() => _current ?? OpenCard("#", framed: true, out _).Rows;
 
-    public bool Item(string key, string title, bool? value, bool? initial, Mark mark, bool selected, out bool next)
+    private static string Number(int value, int scale) => scale == 1 ? value.ToString(CultureInfo.InvariantCulture) :
+        ((float)value / scale).ToString("0.0", CultureInfo.InvariantCulture);
+
+    private static string OnOff(bool on) => Plugin.Copy[on ? "toggle.on" : "toggle.off"];
+
+    // 改过的行左边钉一颗图钉。房主那边控件左侧多一个写着默认值的键，按一下回到默认；客机只看到字。
+    // was 为 null 是不知道默认是哪一项，只钉图钉。
+    private void Pin(Row row, bool changed, string was)
+    {
+        Show(row.Tack, changed);
+        bool label = changed && was != null;
+        if (label && row.LastWas != was)
+        {
+            row.LastWas = was;
+            row.ResetCaption = Plugin.Copy.Format("board.default", was);
+            if (row.Reset != null)
+            {
+                row.ResetWidth = Mathf.Clamp(row.Reset.Text.GetPreferredValues(row.ResetCaption).x + 30f, 84f, 240f);
+                Size(row.Reset.Root, row.ResetWidth, ResetHeight);
+                Size(row.Reset.Text.rectTransform, row.ResetWidth, ResetHeight);
+                Move(row.Reset.Root, row.Edge - row.ResetWidth, row.ResetY);
+            }
+            else
+                row.Was.text = row.ResetCaption;
+        }
+        if (row.Reset != null)
+        {
+            row.Reset.Show(label);
+            if (label)
+                row.Reset.Display(row.ResetCaption, true, PaperWhite);
+        }
+        else
+            Show(row.Was, label);
+        float taken = !label ? 0f : (row.Reset != null ? row.ResetWidth : WasWidth) + 8f;
+        Size(row.Title.rectTransform, row.TitleWidth - taken, row.TitleHeight);
+    }
+
+    private bool Restore(Row row) => row.Reset != null && _pressed == row.Reset;
+
+    public bool Item(string key, string title, Icon? icon, bool? value, bool? initial, Mark mark, bool selected, out bool next)
     {
         var row = Next(_list, title, Kind.Item);
         Show(row.Back, selected);
+        Paint(row.Icon, icon);
+        Show(row.Tack, mark == Mark.Changed);
         Write(row.Name.Text, title);
         row.Name.Button.ButtonEnabled = true;
         bool open = _pressed == row.Name;
@@ -151,22 +199,25 @@ internal sealed partial class Board
             _switches++;
             if (Panel.ReadOnly)
             {
-                Write(row.Amount, Plugin.Copy[next ? "toggle.on" : "toggle.off"]);
+                Write(row.Amount, OnOff(next));
                 Tint(row.Amount, next ? Ink : Brown);
             }
             else
             {
                 if (_pressed == row.Right)
                     next = !next;
-                row.Right.Display(Plugin.Copy[next ? "toggle.on" : "toggle.off"], true, next ? Gold : Wheat);
+                Flip(row.Right, next);
             }
             if (next)
                 _switchesOn++;
             Tint(row.Name.Text, next ? Ink : Faded);
+            // 没上场的职业，图也淡下去。
+            Tint(row.Icon, next ? Color.white : new Color(1, 1, 1, .45f));
         }
         else
         {
             Tint(row.Name.Text, Ink);
+            Tint(row.Icon, Color.white);
             if (mark is Mark.Ok or Mark.Alert)
             {
                 Write(row.Amount, mark == Mark.Ok ? "✓" : "!");
@@ -178,11 +229,19 @@ internal sealed partial class Board
         return open;
     }
 
-    public void Pane(string key, string title)
+    public bool Pane(string key, string title, Icon? icon, string reset)
     {
         _current = _pane;
         _stack.Clear();
+        _paneSeen = true;
         Write(_paneTitle, title);
+        Paint(_paneIcon, icon);
+        Move(_paneTitle.rectTransform, PanePad + (icon.HasValue ? PaneIcon + 14f : 0f), 10);
+        _paneReset.Show(reset != null);
+        if (reset == null)
+            return false;
+        Fit(_paneReset, reset, PaneWidth - PanePad, 24);
+        return _pressed == _paneReset;
     }
 
     public bool Group(string key, string title, bool? value, bool? initial)
@@ -192,7 +251,7 @@ internal sealed partial class Board
         if (_listing || _current != null)
             box = _current ?? _pane;
         else
-            box = OpenCard(key, framed: value.HasValue || title.Length == 0, out fresh).Rows;
+            box = OpenCard(key, framed: value.HasValue || title.Length == 0 || key == ChangesCard, out fresh).Rows;
         _stack.Add(_current);
         _current = box;
         bool on = value ?? false;
@@ -204,15 +263,19 @@ internal sealed partial class Board
         Show(row.Amount, value.HasValue && Panel.ReadOnly);
         if (editable)
         {
-            if (_pressed == row.Right)
+            if (initial.HasValue && Restore(row))
+                on = initial.Value;
+            else if (_pressed == row.Right)
                 on = !on;
-            row.Right.Display(Plugin.Copy[on ? "toggle.on" : "toggle.off"], true, on ? Gold : Wheat);
+            Flip(row.Right, on);
         }
         else if (value.HasValue)
         {
-            Write(row.Amount, Plugin.Copy[on ? "toggle.on" : "toggle.off"]);
+            Write(row.Amount, OnOff(on));
             Tint(row.Amount, on ? Ink : Brown);
         }
+        bool changed = value.HasValue && initial.HasValue && initial.Value != on;
+        Pin(row, changed, changed ? OnOff(initial.Value) : null);
         // 带开关的组是一项功能，标题用正文色和大一号的字。没有开关的只是分组的小标题。
         Tint(row.Title, value.HasValue ? Ink : Brown);
         float size = value.HasValue ? 27f : 21f;
@@ -244,14 +307,20 @@ internal sealed partial class Board
         var row = Next(Target(), title, Panel.ReadOnly ? Kind.Value : Kind.Toggle);
         if (row.Type == Kind.Value)
         {
-            Write(row.Amount, Plugin.Copy[value ? "toggle.on" : "toggle.off"]);
+            Write(row.Amount, OnOff(value));
             Tint(row.Amount, value ? Ink : Brown);
             row.LastAmount = null;
-            return value;
         }
-        if (_pressed == row.Right)
-            value = !value;
-        row.Right.Display(Plugin.Copy[value ? "toggle.on" : "toggle.off"], true, value ? Gold : Wheat);
+        else
+        {
+            if (initial.HasValue && Restore(row))
+                value = initial.Value;
+            else if (_pressed == row.Right)
+                value = !value;
+            Flip(row.Right, value);
+        }
+        bool changed = initial.HasValue && initial.Value != value;
+        Pin(row, changed, changed ? OnOff(initial.Value) : null);
         return value;
     }
 
@@ -260,20 +329,60 @@ internal sealed partial class Board
         var row = Next(Target(), title, Panel.ReadOnly ? Kind.Value : Kind.Step);
         if (row.Type == Kind.Step)
         {
-            if (_pressed == row.Left && value > min)
+            if (initial.HasValue && Restore(row))
+                value = initial.Value;
+            else if (_pressed == row.Left && value > min)
                 value = Mathf.Max(min, value - step);
             else if (_pressed == row.Right && value < max)
                 value = Mathf.Min(max, value + step);
+            if (row.Slider)
+                value = Drag(row, value, min, max, step, initial);
             row.Left.Display("−", value > min, Wheat);
             row.Right.Display("+", value < max, Wheat);
         }
         if (row.LastAmount != value || row.LastScale != scale)
         {
-            Write(row.Amount, scale == 1 ? value.ToString(CultureInfo.InvariantCulture) :
-                ((float)value / scale).ToString("0.0", CultureInfo.InvariantCulture));
+            Write(row.Amount, Number(value, scale));
             Tint(row.Amount, Ink);
             row.LastScale = scale;
             row.LastAmount = value;
+        }
+        bool changed = initial.HasValue && initial.Value != value;
+        Pin(row, changed, changed ? Number(initial.Value, scale) : null);
+        return value;
+    }
+
+    // 滑条按步长分格，最后一格可以不足一步。读到的位置和上一帧放的不一样，就是玩家动了它。
+    private static int Drag(Row row, int value, int min, int max, int step, int? initial)
+    {
+        var slider = row.Slider;
+        int count = (max - min + step - 1) / step;
+        bool same = row.SlideCount == count && row.SlideMin == min;
+        if (same)
+        {
+            int at = Mathf.RoundToInt(slider.value);
+            if (at != row.SlideAt)
+                value = Mathf.Min(max, min + at * step);
+        }
+        else
+        {
+            row.SlideCount = count;
+            row.SlideMin = min;
+            slider.maxValue = count;
+            slider.interactable = count > 0;
+        }
+        int now = value >= max ? count : Mathf.Clamp((value - min + step / 2) / step, 0, count);
+        if (!same || now != row.SlideAt || Mathf.RoundToInt(slider.value) != now)
+        {
+            slider.SetValueWithoutNotify(now);
+            row.SlideAt = now;
+        }
+        bool marked = initial.HasValue && max > min && initial.Value >= min && initial.Value <= max;
+        Show(row.Tick, marked);
+        if (marked)
+        {
+            float run = ((RectTransform)slider.transform).sizeDelta.x - KnobSize;
+            Move(row.Tick, KnobSize / 2 + run * (initial.Value - min) / (max - min) - 2f, ControlHeight - 10f);
         }
         return value;
     }
@@ -286,7 +395,9 @@ internal sealed partial class Board
         row.Right.Show(editable);
         if (editable)
         {
-            if (_pressed == row.Left)
+            if (initial.HasValue && Restore(row))
+                value = initial.Value;
+            else if (_pressed == row.Left)
                 value = value > 0 ? value - 1 : choices.Count - 1;
             else if (_pressed == row.Right)
                 value = value + 1 < choices.Count ? value + 1 : 0;
@@ -299,6 +410,9 @@ internal sealed partial class Board
             Write(row.Amount, selected);
             row.LastChoice = selected;
         }
+        // 客机只知道「不是默认」，传来的是 −1。
+        bool changed = initial.HasValue && initial.Value != value;
+        Pin(row, changed, changed && initial.Value >= 0 ? choices[initial.Value] : null);
         return value;
     }
 
@@ -307,7 +421,7 @@ internal sealed partial class Board
         if (box.Index == box.Rows.Count)
             box.Rows.Add(CreateRow(box, kind));
         var row = box.Rows[box.Index];
-        if (!row.Root || row.Type != kind)
+        if (!row.Root || row.Type != kind || row.Guest != Panel.ReadOnly)
         {
             if (row.Root)
             {
@@ -323,8 +437,9 @@ internal sealed partial class Board
         if (row.Title.text != title)
         {
             // 原版在松开鼠标时才派发点击。标题变化时也要取消尚未松开的旧按键。
-            if (_pressed != null && (_pressed == row.Left || _pressed == row.Right || _pressed == row.Name))
+            if (_pressed != null && (_pressed == row.Left || _pressed == row.Right || _pressed == row.Name || _pressed == row.Reset))
                 _pressed = null;
+            row.SlideCount = -1;
             row.Title.text = title;
             if (kind == Kind.Note)
             {
@@ -344,80 +459,128 @@ internal sealed partial class Board
     private Row CreateRow(Box box, Kind kind)
     {
         float width = box.Width, right = width - 4f;
+        bool stacked = kind == Kind.Choice && width < 700f;
         float height = kind switch
         {
             Kind.Note => 34f,
             Kind.Head => 50f,
-            Kind.Choice => width < 700f ? 104f : RowHeight,
+            Kind.Choice => stacked ? 104f : RowHeight,
             _ => RowHeight
         };
-        var row = new Row { Type = kind, Height = height, Root = Rect(box.Content, kind.ToString(), 0, box.Height, width, height) };
+        var row = new Row
+        {
+            Type = kind,
+            Guest = Panel.ReadOnly,
+            Height = height,
+            Root = Rect(box.Content, kind.ToString(), 0, box.Height, width, height)
+        };
         float middle = (height - ControlHeight) / 2;
+        // line：标题那一行多高。controls：右边的控件一共占多宽，标题和「默认」键排在它左边。
+        float line = height, controls = 0f, size = 24f;
+        var align = TextAlignmentOptions.Left;
         switch (kind)
         {
             case Kind.Item:
-                row.Back = Paper(row.Root, Wheat, 4).transform.parent.GetComponent<UnityEngine.UI.Image>();
+                row.Back = Paper(row.Root, Wheat, 4).transform.parent.GetComponent<Image>();
                 row.Back.raycastTarget = false;
                 row.Name = Button(row.Root, 4, 4, width - 8, height - 8, 24f);
                 // 名字这一格只借原版按钮的点击和悬停音，底色由选中状态决定。
                 row.Name.Fill.transform.parent.gameObject.SetActive(false);
-                var catcher = row.Name.Root.gameObject.AddComponent<UnityEngine.UI.Image>();
+                var catcher = row.Name.Root.gameObject.AddComponent<Image>();
                 catcher.color = Color.clear;
                 row.Name.Button.Image = null;
                 row.Title = row.Name.Text;
                 row.Title.alignment = TextAlignmentOptions.Left;
-                row.Title.margin = new Vector4(54, 0, SwitchWidth + 12, 0);
-                row.Right = Button(row.Root, width - SwitchWidth - 6, (height - 40f) / 2, SwitchWidth - 4, 40f, 21f);
-                row.Amount = Label(row.Root, width - SwitchWidth - 6, 0, SwitchWidth - 4, height, 24, TextAlignmentOptions.Center);
-                break;
+                row.Title.margin = new Vector4(54, 0, SwitchWidth + 36, 0);
+                row.Icon = Picture(row.Root, 10, (height - 40f) / 2, 40f);
+                row.Tack = Patch(row.Root, "Tack", width - SwitchWidth - 32, (height - TackSize) / 2, TackSize, TackSize, Tack, rounded: true);
+                row.Right = Switch(row.Root, width - SwitchWidth - 8, (height - SwitchHeight) / 2);
+                row.Amount = Label(row.Root, width - SwitchWidth - 8, 0, SwitchWidth, height, 24, TextAlignmentOptions.Center);
+                return row;
             case Kind.Note:
                 row.Title = Label(row.Root, 32, 0, width - 36, height, 21, TextAlignmentOptions.Left);
                 row.Title.color = Brown;
-                break;
-            case Kind.Head:
-                row.Title = Label(row.Root, 32, 0, width - SwitchWidth - 48, height - 6, 21, TextAlignmentOptions.BottomLeft);
-                row.Title.color = Brown;
-                Patch(row.Root, "Rule", 0, height - 3, width, 3, Line);
-                row.Right = Button(row.Root, right - SwitchWidth, 3, SwitchWidth, 40f, 21f);
-                row.Amount = Label(row.Root, right - SwitchWidth, 0, SwitchWidth, height - 6, 24, TextAlignmentOptions.Center);
-                break;
+                return row;
             case Kind.Button:
                 row.Right = Button(row.Root, 28, middle, Mathf.Min(width - 32, 420f), ControlHeight, 22f);
                 row.Title = row.Right.Text;
+                return row;
+            case Kind.Head:
+                line = height - 6;
+                controls = SwitchWidth;
+                size = 21f;
+                align = TextAlignmentOptions.BottomLeft;
+                Patch(row.Root, "Rule", 0, height - 3, width, 3, Line);
+                row.Right = Switch(row.Root, right - SwitchWidth, 2);
+                row.Amount = Label(row.Root, right - SwitchWidth, 0, SwitchWidth, line, 24, TextAlignmentOptions.Center);
                 break;
             case Kind.Toggle:
-                row.Title = Label(row.Root, 32, 0, width - SwitchWidth - 48, height, 24, TextAlignmentOptions.Left);
-                row.Right = Button(row.Root, right - SwitchWidth, middle, SwitchWidth, ControlHeight, 21f);
+                controls = SwitchWidth;
+                row.Right = Switch(row.Root, right - SwitchWidth, (height - SwitchHeight) / 2);
                 break;
             case Kind.Value:
-                row.Title = Label(row.Root, 32, 0, width - 170, height, 24, TextAlignmentOptions.Left);
+                controls = 130f;
                 row.Amount = Label(row.Root, right - 130, 0, 130, height, 26, TextAlignmentOptions.Right);
                 break;
             case Kind.Step:
-                row.Title = Label(row.Root, 32, 0, width - 230, height, 24, TextAlignmentOptions.Left);
-                row.Left = Button(row.Root, right - 180, middle, ControlHeight, ControlHeight, 28f);
-                row.Amount = Label(row.Root, right - 132, 0, 84, height, 27, TextAlignmentOptions.Center);
-                row.Right = Button(row.Root, right - ControlHeight, middle, ControlHeight, ControlHeight, 28f);
+                float slider = width >= WideBox ? SliderWide : width >= ShortBox ? SliderShort : 0f;
+                if (slider > 0)
+                {
+                    // 减号、滑条、加号、数字。
+                    float x = right - 76f;
+                    row.Amount = Label(row.Root, x, 0, 76, height, 27, TextAlignmentOptions.Center);
+                    x -= ControlHeight + 6f;
+                    row.Right = Button(row.Root, x, middle, ControlHeight, ControlHeight, 28f);
+                    x -= slider + 8f;
+                    row.Slider = Slide(row.Root, x, middle, slider, out row.Tick);
+                    x -= ControlHeight + 8f;
+                    row.Left = Button(row.Root, x, middle, ControlHeight, ControlHeight, 28f);
+                    controls = right - x;
+                }
+                else
+                {
+                    controls = 180f;
+                    row.Left = Button(row.Root, right - 180, middle, ControlHeight, ControlHeight, 28f);
+                    row.Amount = Label(row.Root, right - 132, 0, 84, height, 27, TextAlignmentOptions.Center);
+                    row.Right = Button(row.Root, right - ControlHeight, middle, ControlHeight, ControlHeight, 28f);
+                }
                 break;
             case Kind.Choice:
-                if (width < 700f)
+                if (stacked)
                 {
-                    // 窄格里标题一行，选项另起一行。
-                    row.Title = Label(row.Root, 32, 0, width - 36, 46, 24, TextAlignmentOptions.Left);
+                    // 窄格里标题一行，选项另起一行。「默认」键排在标题那一行的右头。
+                    line = 46f;
                     row.Left = Button(row.Root, 28, 52, ControlHeight, ControlHeight, 26f);
                     row.Amount = Label(row.Root, 28 + ControlHeight + 6, 46, width - 2 * ControlHeight - 72, 56, 24, TextAlignmentOptions.Center);
                     row.Right = Button(row.Root, right - ControlHeight, 52, ControlHeight, ControlHeight, 26f);
                 }
                 else
                 {
-                    row.Title = Label(row.Root, 32, 0, width - 500, height, 24, TextAlignmentOptions.Left);
+                    controls = 440f;
                     row.Left = Button(row.Root, right - 440, middle, ControlHeight, ControlHeight, 26f);
                     row.Amount = Label(row.Root, right - 440 + ControlHeight + 6, 0, 440 - 2 * ControlHeight - 12, height, 24, TextAlignmentOptions.Center);
                     row.Right = Button(row.Root, right - ControlHeight, middle, ControlHeight, ControlHeight, 26f);
                 }
                 break;
         }
-        if (kind is not (Kind.Item or Kind.Note or Kind.Head or Kind.Button))
+        row.Edge = right - controls - (controls > 0 ? 10f : 0f);
+        row.ResetY = (line - ResetHeight) / 2;
+        row.TitleWidth = row.Edge - 32f - 4f;
+        row.TitleHeight = line;
+        row.Title = Label(row.Root, 32, 0, row.TitleWidth, line, size, align);
+        row.Tack = Patch(row.Root, "Tack", 9, (line - TackSize) / 2, TackSize, TackSize, Tack, rounded: true);
+        if (row.Guest)
+        {
+            row.Was = Label(row.Root, row.Edge - WasWidth, 0, WasWidth, line, 20, TextAlignmentOptions.Right);
+            row.Was.color = Faded;
+            row.Was.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+        else
+        {
+            row.Reset = Button(row.Root, row.Edge - 96, row.ResetY, 96, ResetHeight, 20f);
+            row.Reset.Text.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+        if (kind != Kind.Head)
             Patch(row.Root, "Dots", 0, height - 2, width, 2, Line);
         return row;
     }
