@@ -86,7 +86,7 @@ internal static class ShortcutRoute
     // 复核房主当前选择。随机单间和随机大改各自只接受本池内已抽出的实际房型。
     internal static bool Selected(int expansion, int screen, int code, int seed)
     {
-        if (!Restaurant(code) || seed is < 0 or >= 999984)
+        if (!Restaurant(code) || seed is < 0 or >= RoomPlan.CandidateLimit)
             return false;
         int room = Room(code);
         bool match = expansion switch
@@ -120,7 +120,7 @@ internal static class ShortcutRoute
     }
 
     internal static bool Fits(int seed, bool regular, bool holidays) =>
-        seed is >= 0 and < 999984 && regular != holidays && ((seed & 1) == 0 ? regular : holidays);
+        seed is >= 0 and < RoomPlan.CandidateLimit && regular != holidays && ((seed & 1) == 0 ? regular : holidays);
 
     // 餐厅扩建只借用家具。按设备根排除整棵子树，连门、旋钮和碰撞一起跳过，保留底下的货箱和书桌。
     // 电源线、插座、号码纸是独立根。电脑和电视上的礼物另挂在节日节点下。
