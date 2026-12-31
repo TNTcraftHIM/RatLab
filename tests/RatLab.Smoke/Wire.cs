@@ -214,6 +214,11 @@ internal static partial class Scenarios
     {
         int dot = name.IndexOf('.');
         var role = Registered(name.Substring(0, dot));
+        return LockedValues(role.Key)[role.Numbers.TakeWhile(number => number.Key != name.Substring(dot + 1)).Count()];
+    }
+
+    private static int[] LockedValues(ulong roleKey)
+    {
         var reader = new FastBufferReader(NumbersPacket().Skip(Size<Tuning>()).ToArray());
         while (true)
         {
@@ -222,8 +227,8 @@ internal static partial class Scenarios
             var values = new int[count];
             for (int i = 0; i < count; i++)
                 reader.ReadValueSafe(out values[i]);
-            if (key == role.Key)
-                return values[role.Numbers.TakeWhile(number => number.Key != name.Substring(dot + 1)).Count()];
+            if (key == roleKey)
+                return values;
         }
     }
 

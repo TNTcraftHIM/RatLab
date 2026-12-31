@@ -66,7 +66,7 @@ flowchart BT
 
 **开放厨房与失重厅。** `Room = 16` 对应房型 25、布局 13。[开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)打开北、东拱门，移动中岛和服务铃，增加屏风与南巷。`RoomStations.RevealOpenings` 让从拱门和南巷望得见的几间原房脱离旧墙的遮挡表，保留碰撞与主题开关。`Room = 17` 对应房型 26、布局 15。[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)增加倒悬餐桌、翻桌掩体、斜坡和两处跳台，沿用原版重力。进出两图时由 `NativeReorder` 调用各自的 `Select`、`Build`、`Draw` 与 `Reset`。练习课 `Choice` 与这两张图的 `Room` 号相同。
 
-**新增的五张手选图。** 血月烛海、洪灾跳板厅和[没画完的餐厅](../extensions/RatLab.Rooms/NativeUnfinishedDiner.cs)允许没有原件移位的布置。盗梦镜厅按自己的方案布置前厅。[打烊搬家](../extensions/RatLab.Rooms/NativeClosingTime.cs)共用开放厨房的中岛与拱门，以及失重厅的原桌椅和刷物点迁移，只提交一次移位计划。`Place` 中途失败时先由 `NativeReorder.Reset` 撤销本端布局，再由外层处理返厅。联机编号见[同一份映射表](protocol.md#消息与编号)。
+**新增的五张手选图。** 血月烛海、沉船餐厅和[没画完的餐厅](../extensions/RatLab.Rooms/NativeUnfinishedDiner.cs)允许没有原件移位的布置。盗梦镜厅按自己的方案布置前厅。[打烊搬家](../extensions/RatLab.Rooms/NativeClosingTime.cs)共用开放厨房的中岛与拱门，以及失重厅的原桌椅和刷物点迁移，只提交一次移位计划。`Place` 中途失败时先由 `NativeReorder.Reset` 撤销本端布局，再由外层处理返厅。联机编号见[同一份映射表](protocol.md#消息与编号)。
 
 **单人固定任务。** [ReorderLab](../extensions/Practice/ReorderLab.cs) 把练习选项 `Choice` 映射到布局。`Room` 是联机选图编号，见[地图协议](protocol.md#消息与编号)。进出整厅场景或重练时，[Room.ChangeMap](../extensions/Practice/Room.cs) 重新加载餐厅。[菜单检查](../extensions/Practice/PracticeMapChecks.cs)核对选项、实物、任务书和换图复原。
 
@@ -112,7 +112,7 @@ flowchart BT
 | 16 | 打烊搬家，中岛转向、桌椅收边和装卸坡 | 31 |
 | 17 | 血月烛海 | 27 |
 | 22 | 盗梦镜厅 | 29 |
-| 23 | 洪灾跳板厅 | 30 |
+| 23 | 沉船餐厅 | 30 |
 | 24 | [没画完的餐厅](design.md#没画完的餐厅)，前厅分成有颜色和白模两半，定时对调，不挪家具 | 32 |
 
 联机可手选 15 张重排图。`Room = 11`「随机大改」只在开放厨房和失重厅中等概率抽取，分别返回布局 13 或 15。其余重排只支持手选。[菜单顺序与配置号](protocol.md#消息与编号)由 [ManualMaps](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 映射。不要按菜单下标推算布局。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的布局 5～7、10 不占用联机房型。
@@ -192,7 +192,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护 4 项厨师共享参数（`[Skills]`）、仅房主使用的 `[Match] PoisonSeconds` 与塔罗牌概率；全部自带与第三方职业的开关及数值由 [RoleOptions](../src/RatLab.Advanced/Settings/RoleOptions.cs) 按各自配置节绘制和保存。新装和缺项使用默认值，升级保留已保存的有效值。恢复默认由[房规板](../src/RatLab.API/Panel.Board.cs)统一做：每一行画的时候都带着自己的默认值，点「恢复默认」「本页恢复默认」或「全部恢复默认」时，板子把范围内的行走一遍，逐行改回去，下局生效。抽牌概率的行没有默认值，要点它自己的「全部恢复自动」。
 
-职业局房主从 `Snapshot()` 取得 4 字节厨师共享 `Tuning`，连同 `RoleRuntime` 打包的各登记职业数值（自带职业合计 29 项鼠职 + 35 项厨师流派，与 4 字节共享参数共 68 项[同步参数](design.md#技能参数)），随 [`Numbers`](protocol.md#numbers) 每局发一次。厨师共享逻辑读 `Tuning.Current`，设置面板和[收到时的核对](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围；守望者的报警等待 `watch` 已随角色登记在 `[scarecrow]` 下同步，房主计算截止时间，客机按 `CueUntil` 显示。`[Match] PoisonSeconds` 仅房主读取，任务锁定另行处理。
+职业局房主从 `Snapshot()` 取得 4 字节厨师共享 `Tuning`，连同 `RoleRuntime` 打包的各登记职业数值（自带职业合计 29 项鼠职 + 34 项厨师流派，与 4 字节共享参数共 67 项[同步参数](design.md#技能参数)），随 [`Numbers`](protocol.md#numbers) 每局发一次。厨师共享逻辑读 `Tuning.Current`，设置面板和[收到时的核对](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围。`[Match] PoisonSeconds` 仅房主读取，任务锁定另行处理。
 
 ### 大厅里的模块报告和房规
 
@@ -457,7 +457,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [FieldEffects](../src/RatLab.Advanced/FieldEffects.cs) 只在房主端用 [Patrol](../src/RatLab.Advanced/Patrol.cs) 驱动机器厨师，检查地面和障碍，优先追向最近的可见自由鼠。巡逻和追鼠速度分别读取守望者的 `patrol-speed` 和 `patrol-chase` 参数（`[scarecrow]`），默认每秒 1.6 米和 2.8 米。真人拿物、抱鼠不撤回它。房主至多每秒发 8 次变化后的[位置和朝向](protocol.md#cast)，客机在相邻姿态间插值。
 
-[Sentry](../src/RatLab.Advanced/Sentry.cs) 在房主端按机器厨师当下的位置和朝向，从站立眼高向下俯视 14°，沿用原版 `ChefBot` 的 75° 垂直视角和 16∶9 画幅。每 0.05 秒检查前方 10 米内的自由鼠，至少两个身体可见点在视野内且无遮挡才开始该鼠的计时，默认 0.6 秒。断视、换身体或采样间隔超过 0.2 秒会重算。`Cue.Watched` 只写入对应鼠的帧。达到时限且伸手可及才[扣住一只鼠](../src/RatLab.Advanced/Sentry.Hold.cs)。房主复核抓取保护、距离、手部净空和遮挡，先让目标松口再固定到手部。各端按 `Alert` 停步、亮红眼，收到 `WardenHold` 后绑定被扣鼠。守望者收到地点提示。机器厨师不能送笼。守望者空手走近并瞄准被扣鼠，按交互键即可接手。部署到期、目标失效或萨满落雷会放开。
+[Sentry](../src/RatLab.Advanced/Sentry.cs) 在房主端按机器厨师当下的位置和朝向，从站立眼高向下俯视 14°，沿用原版 `ChefBot` 的 75° 垂直视角和 16∶9 画幅。每 0.05 秒检查前方 10 米内的自由鼠，至少两个身体可见点在视野内且无遮挡就算看见。最近的可见鼠立即成为 `Target`。房主对每只可见鼠分别计时，把 `Cue.Watched` 和 `CueUntil` 写入该鼠的帧。断视、换身体或采样间隔超过 0.2 秒会重算。
+
+同一只鼠连续可见满 0.6 秒（`Sentry.Seconds`）且伸手可及才尝试[抓取](../src/RatLab.Advanced/Sentry.Hold.cs)。房主复核抓取保护、距离、手部净空和遮挡，先让目标松口再固定到手部。抓住后才发出警报。各端按 `Alert` 停步、亮红眼，收到 `WardenHold` 后绑定被扣鼠。守望者收到地点提示。机器厨师不能送笼。守望者空手走近并瞄准被扣鼠，按交互键即可接手。部署到期、目标失效或萨满落雷会放开。
 
 [BreathAudio](../src/RatLab.Advanced/BreathAudio.cs) 保留真人脚步，按[机器厨师的步伐](../src/RatLab.Advanced/Rules/WardenSteps.cs)在它脚下另播脚步声。活鼠的近身音乐取原版厨师距离与机器厨师距离中的较小值。警觉和主动侦察的厨师轮廓只跟真人。
 

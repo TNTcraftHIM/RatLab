@@ -94,8 +94,6 @@ internal static class NativeReorder
                 NativeStormCycle.Select(_current);
             else if (WithMirrorHall)
                 NativeMirrorHall.Select(_current);
-            else if (WithFloodedBistro)
-                NativeFloodedBistro.Select(_current);
             else if (WithUnfinishedDiner)
                 NativeUnfinishedDiner.Select(_current);
             if (DiningMoved)
@@ -151,7 +149,7 @@ internal static class NativeReorder
         else if (WithMirrorHall)
             NativeMirrorHall.Build(_current);
         else if (WithFloodedBistro)
-            NativeFloodedBistro.Build();
+            NativeFloodedBistro.Build(_current);
         else if (WithUnfinishedDiner)
             NativeUnfinishedDiner.Build(_current);
 #if !RATLAB_PRACTICE
@@ -412,7 +410,7 @@ internal static class NativeReorder
 
         internal void Commit()
         {
-            // 烛海、洪灾和没画完的餐厅不经这份计划挪原件，允许保留全部原生坐标。其他布局仍需确认选中了原件。
+            // 烛海、沉船和没画完的餐厅不经这份计划挪原件，允许保留全部原生坐标。其他布局仍需确认选中了原件。
             if (_targets.Count == 0 && (WithStormCycle || WithFloodedBistro || WithUnfinishedDiner))
                 return;
             if (_targets.Count == 0)
