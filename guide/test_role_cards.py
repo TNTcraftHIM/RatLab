@@ -54,7 +54,7 @@ class RoleCardTests(unittest.TestCase):
                 ghost = "".join(card.findall("p[@class='tip']")[-1].itertext())
                 self.assertIn("默认 2%", ghost)
                 self.assertIn("All other results are The Fool", ghost)
-                self.assertIn("no ritual use", ghost)
+                self.assertIn("without using up a circle revival", ghost)
                 self.assertIn("Only the paired rats", details)
                 for key in ("gain", "give", "equal"):
                     zh, en = deck["lovers." + key]
@@ -112,7 +112,7 @@ class RoleCardTests(unittest.TestCase):
                             self.assertIn("8 taps (4 pairs)" if en else "8 次有效按键（4 组）", held)
                         if role == "job.medium":
                             self.assertEqual(keys("tip"), [taunt, taunt])
-                            for phrase in (("first death", "another rat’s corpse", "circle revival", "second death", "resets your cage count")
+                            for phrase in (("first death", "another rat's corpse", "circle revival", "second death", "resets your cage count")
                                            if en else ("首次死亡", "另一只鼠的尸体", "法阵复活", "第二次死亡", "送笼次数清零")):
                                 self.assertIn(phrase, tip)
                         if role == "job.tarot":

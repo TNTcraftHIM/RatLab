@@ -239,8 +239,8 @@ def render_roles(inputs, roster):
                 action += text(("。双方都没在读条时才能发动。找笼外清醒、没躲藏的鼠，隔墙不算。",
                                 " Neither player can be mid-interaction. Look for an awake rat in the open, outside the cage."))
                 inside = text(("鼠的视野更宽，左、中、右按厨师视角标注。可用语音骗厨师，移动会带动碗。",
-                               "The rat gets a wider view. Left, middle and right are shown from the chef’s perspective. Rats can bluff, but moving shifts the bowl."))
-                tip += text(("。揭对后自动放下碗。松开交互键，对准鼠再抓。抓住才能抱回餐厅。冷却 {0} 秒。",
+                               "The rat gets a wider view. Left, middle and right are shown from the chef's perspective. Rats can bluff, but moving shifts the bowl."))
+                tip += text(("。再抓前先松开交互键，对准鼠。抓住才能抱回餐厅。冷却 {0} 秒。",
                              " The bowl drops automatically. Release Use and aim at the rat. "
                              "Catch it to carry it back. Cooldown lasts {0}s."), values["GambleCooldown"])
             elif role == "style.cloak":
@@ -256,26 +256,26 @@ def render_roles(inputs, roster):
                 tip = text(("双方叼的东西都会留在各自出发点。", "Both rats drop their items where they started."))
             elif role == "job.medium":
                 inside = text(("能离体。", "You can leave your body. ")) + text(hud["spirit.caged"])
-                held += text(("，不能离体。", ". You can’t leave your body."))
+                held += text(("，不能离体。", ". You can't leave your body."))
                 tip = text(("靠近青绿色鼠尸按 {0} 借尸。归位和借尸都须在 {1} 米内且无遮挡。借尸或超时，原身死亡。",
                             "Press {0} near a teal corpse to possess it. Return or possess within {1} m with a clear path. "
                             "Possession or timeout kills your original body."), taunt, reach)
             elif role == "job.fighter":
                 presses, = params[role + ".tip"]
                 held = text(("连按 {0}，每两次拉扯一次。爆发就绪且厨师不免疫时，同一次被抱累计 {1} 次有效按键（{2} 组）就能挣脱并爆发。",
-                             "Tap {0} twice per tug. Escape and trigger Burst with {1} taps ({2} pairs) in one grab. Taps only count when Burst is ready and the chef isn’t immune."),
+                             "Tap {0} twice per tug. Escape and trigger Burst with {1} taps ({2} pairs) in one grab. Taps only count when Burst is ready and the chef isn't immune."),
                             taunt, presses, presses // 2)
                 tip = text(hud["fighter.shared"], values["FighterCd"])
             elif role == "job.wildcard":
                 action = text(("点当前抽到的鼠职查按法。抽空时先做任务或救队友。",
-                               "Pick the role you’ve drawn to see its controls. Blank draw? Do tasks or free a teammate."))
+                               "Pick the role you've drawn to see its controls. Blank draw? Do tasks or free a teammate."))
                 allowed = [tuple(map(escape, names["job." + k.lower()])) for k in cage]
                 inside = text(("当前抽到{0}、{1}或{2}时才可用技能。",
                                "Only if your current draw is {0}, {1} or {2}."), *allowed)
-                held = text(("按当前鼠职的提示换位或挣扎。", "Follow your current skill’s prompt to swap or struggle."))
+                held = text(("按当前鼠职的提示换位或挣扎。", "Follow your current skill's prompt to swap or struggle."))
             elif role == "job.none":
                 inside = text(("喊队友来开笼。", "Call a teammate to open the cage."))
-                held += text(("，能干扰厨师走路，但不能挣脱。", ". You can pull the chef off course but can’t escape."))
+                held += text(("，能干扰厨师走路，但不能挣脱。", ". You can pull the chef off course but can't escape."))
                 tip = ""
             elif role == "job.mole":
                 inside = text(("出笼恢复自由行动后才能报点。", "Get out of the cage and move freely before pinging."))
@@ -294,13 +294,13 @@ def render_roles(inputs, roster):
             elif role == "job.wisp":
                 tip = text(("落地站稳才能完全隐身，仍会被抓。", "Full invisibility requires standing still on the ground. You can still be grabbed. ")) + tip
             elif role == "job.shaman":
-                tip += text(("。机器厨师也会松手。决斗中的厨师不受影响。", " The robot lets go too. Lightning doesn’t affect a chef in a duel."))
+                tip += text(("。机器厨师也会松手。决斗中的厨师不受影响。", " The robot lets go too. Lightning doesn't affect a chef in a duel."))
 
         note = f'<p class="tip">{tip}</p>' if tip else ""
         if role == "job.medium":
             afterlife = text(("首次死亡后，靠近另一只鼠的尸体，按 {0} 还魂。不能借自己的尸体。先用法阵复活就失去这次机会，被天使救回也一样。第二次死亡不能还魂。",
-                              "After your first death, press {0} near another rat’s corpse to revive. You can’t use your own. "
-                              "A circle revival or a revival by The Angel spends this chance. You can’t do this after a second death."), taunt)
+                              "After your first death, press {0} near another rat's corpse to revive. You can't use your own. "
+                              "A circle revival or a revival by The Angel spends this chance. You can't do this after a second death."), taunt)
             count = text(("死后复活，送笼次数清零。归位或生前借尸不清零。",
                           "Reviving after death resets your cage count. Returning or possessing while alive keeps it."))
             note += f'<p class="tip"><strong>{text(hud["meter.afterlife"])}</strong> {afterlife} {count}</p>'
@@ -333,7 +333,7 @@ def render_roles(inputs, roster):
                              "Only The Fool on the first draw borrows one of the other 14 faces with equal odds."))
             ghost = text(("首次死亡后，仍有复活资格时，操控幽灵按 {0} 可另抽一次。天使让自己复活，概率随房主设置，默认 2%，不扣法阵次数。其余都是愚者，不能再抽。",
                           "After your first death, press {0} as a ghost for one draw if still eligible to revive. "
-                          "The Angel revives you with no ritual use. Its chance follows the host setting (2% by default). "
+                          "The Angel revives you without using up a circle revival. Its chance follows the host setting (2% by default). "
                           "All other results are The Fool. No second draw."), taunt)
             note += f'<p class="tip">{ghost}</p>'
             note += f'<details><summary>{text(("活鼠 15 张牌与幽灵抽一次", "15 cards and one ghost draw"))}</summary>'
