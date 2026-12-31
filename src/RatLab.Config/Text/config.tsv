@@ -1,6 +1,6 @@
 key	Chinese (Simplified)	English
-rules.show	RAT LAB · 房间规则 +	RAT LAB · Room rules +
-board.title	RAT LAB · 房间规则	RAT LAB · Room rules
+rules.show	模组设置 +	Mod settings +
+board.title	模组设置	Mod settings
 guest.show	房主设置 · 只读 +	Host rules (read-only) +
 board.guest	房主设置 · 只读	Host rules · read-only
 toggle.on	开启	On
