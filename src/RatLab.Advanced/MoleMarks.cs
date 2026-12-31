@@ -10,7 +10,8 @@ internal static partial class NativeHud
     private static readonly List<Vector2> MolePositions = new();
     private static string _moleResult;
     private static double _moleDeadline, _moleMissDeadline;
-    private const float MoleLabelWidth = 280;
+    // 32 个字母或 20 个汉字的名字，缩到最小的 16 号正好写全。
+    private const float MoleLabelWidth = 340;
 
     // 同一轮报点共用截止时间。只给报点的内鬼回显，不走厨师的警报声、标记加速或网络广播。
     public static void MoleMark(Cast cast)

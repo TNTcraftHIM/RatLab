@@ -47,6 +47,23 @@ internal static partial class RoomChecks
             Check($"{step} labels the actual binding", taunt &&
                 taunt.InteractText.text == (step == "active" ? "解除伪装" : "伪装") &&
                 labels.Any(s => s.Contains(HudArt.Binding("Taunt"))) && !labels.Any(s => s.Contains("冷却")));
+        if (step == "released")
+            return;
+        var ally = Exercises.Mice[1];
+        Check($"the {step} hint names the stand-in", labels.Any(s =>
+            s.StartsWith((step == "active" ? "现在扮成" : "目标 · ") + TarotHud.Name(ally))));
+        if (step == "ready")
+        {
+            // 鼻子不变形，描边网格比它宽出的一半就是边宽。量错距离时会顶到上限 12 毫米，糊住半张脸。
+            var nose = (SkinnedMeshRenderer)ally.HighlightedRenderers[0];
+            var rim = AccessTools.StaticFieldRefAccess<System.Collections.Generic.List<Mesh>>(typeof(ScoutVision), "Rims");
+            var bare = new Mesh();
+            nose.BakeMesh(bare, useScale: false);
+            static float Width(Mesh mesh) => mesh.vertices.Max(v => v.x) - mesh.vertices.Min(v => v.x);
+            float edge = rim.Count == 0 ? 0f : (Width(rim[0]) - Width(bare)) / 2f;
+            Object.Destroy(bare);
+            Check($"the target outline is a thin line, got {edge * 1000:F1} mm", edge is > .001f and < .004f);
+        }
     }
 
     private static bool VisibleRat(RatController rat)

@@ -59,7 +59,7 @@ internal static partial class RoomChecks
     }
 
     private static bool PropAction(string key) => GameCanvas.instance.GetScreen<GameScreen>().InteractElements
-        .Any(e => e && e.Enable && e.ControlName?.ToLowerInvariant() == "taunt" && e.InteractText.text == NativeHud.Text[key]);
+        .Any(e => e && e.Enable && e.ControlName?.ToLowerInvariant() == "taunt" && e.InteractText.text == Puppeteer.Text[key]);
 
     private static IEnumerator CheckProp(RatController rat, ChefController chef, bool food)
     {
@@ -73,7 +73,7 @@ internal static partial class RoomChecks
         Room.Trace($"{scene} target={item?.name} pos={item?.transform.position:F3} eye={eye.position:F3} " +
             $"aim={eye.forward:F3} reach={rat.MaxInteractDistance:F3} radius={rat.InteractRadius:F3} " +
             $"options={string.Join(",", rat.PossibleInteractables.Select(i => i.name))}");
-        Check($"{scene} starts facing a real pickup with an F prompt", ready && PropAction("action.wear-item"));
+        Check($"{scene} starts facing a real pickup with an F prompt", ready && PropAction("puppeteer.wear-item"));
         Snapshot(scene + "-ready");
         if (!ready)
             yield break;
@@ -82,6 +82,9 @@ internal static partial class RoomChecks
         var interpolation = body.interpolation;
         var colliders = item.GetComponentsInChildren<Collider>(true).Select(c => (Part: c, Enabled: c.enabled)).ToArray();
         var grab = rat.GetComponentInChildren<RatPickupInteractable>();
+        // 只有本人看不到自己身上的白边，脱下、被拿走都要回到原来的层。
+        var layers = item.GetComponentsInChildren<Transform>(true).Select(t => (Part: t.gameObject, t.gameObject.layer)).ToArray();
+        int marked = LayerMask.NameToLayer("Item");
         string pickup = item.GetText(chef);
         string normal = grab.GetText(chef);
         float initial = rat.HungerAmountVar.Value;
@@ -144,12 +147,16 @@ internal static partial class RoomChecks
         yield return Delay(.28f);
         Check($"{scene} the pilot moves and only F offers to drop the item", Worn() && rat.CanControlCharacter() &&
             Vector3.Distance(start, rat.CharacterController.transform.position) > .1f &&
-            rat.PossibleInteractables.Count == 0 && !rat.GetCurrentInteractable() && PropAction("action.drop-item") &&
+            rat.PossibleInteractables.Count == 0 && !rat.GetCurrentInteractable() && PropAction("puppeteer.drop-item") &&
             !GameCanvas.instance.GetScreen<GameScreen>().InteractElements.Any(e => e && e.Enable && e.gameObject.activeInHierarchy &&
                 (string.IsNullOrEmpty(e.ControlName) || e.ControlName.StartsWith("Interact_", System.StringComparison.OrdinalIgnoreCase) ||
                 e.ControlName.ToLowerInvariant() == "emote")));
         Check($"{scene} chef sees the pickup name instead of the rat", normal != pickup && grab.GetText(chef) == pickup);
         CheckPropLook(scene, rat, item);
+        Check($"{scene} the wearer's own item loses its outline and the hint names it",
+            layers.Any(l => l.layer == marked) && layers.All(l => l.Part.layer != marked) &&
+            GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill").GetComponentsInChildren<TMPro.TextMeshProUGUI>()
+                .Any(l => l.text.StartsWith("现在扮成" + PropHint.ItemName(item))));
         if (food)
             yield return CheckPropBite(scene, rat, meal, false);
         yield return HubKey(Key.E);
@@ -176,7 +183,8 @@ internal static partial class RoomChecks
         Check($"{scene} F leaves the same physical item at the pilot's feet", !Puppet.Prop && !rat.HeldObject &&
             item.IsSpawned && item.NetworkObjectId == id && !item.HeldBy && item.OwnerClientId == NetworkManager.ServerClientId &&
             Vector3.ProjectOnPlane(delta, Vector3.up).magnitude < .75f && Mathf.Abs(body.position.y - feet.min.y) < .3f &&
-            !body.isKinematic && body.interpolation == interpolation && colliders.All(c => c.Part && c.Part.enabled == c.Enabled));
+            !body.isKinematic && body.interpolation == interpolation && colliders.All(c => c.Part && c.Part.enabled == c.Enabled) &&
+            layers.All(l => l.Part.layer == l.layer));
         Check($"{scene} voluntary release restores first person and has no second fee, boost or notice",
             rat.InFirstPerson() && !MaskedRat(rat) && grab.GetText(chef) == normal && EscapeNotices() == 0 &&
             Mathf.Abs(before - rat.HungerAmountVar.Value) < .004f && Jobs.State(rat) is { Wait: > 0, BoostUntil: 0 });
@@ -197,6 +205,7 @@ internal static partial class RoomChecks
         Check($"{scene} retry equips a real prop again", item && Puppet.Prop == item && rat.HeldObject == item);
         if (item && Puppet.Prop == item)
             yield return CheckPropCatch(scene, rat, chef, item);
+        Check($"{scene} the chef takes the item with its outline back", layers.All(l => l.Part.layer == l.layer));
     }
 
     private static void CheckPropLook(string scene, RatController rat, PickUpInteractable item)

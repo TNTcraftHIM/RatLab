@@ -137,17 +137,21 @@ internal static class RoomStations
         Show(moved);
     }
 
-    // 旧烘焙表把后廊当作封闭管道。选定主题、移完家具后只补一次，退图统一由 Plan.Restore 交还。
+    // 原版各房间的范围。墙轴各内收 1 cm，避开相邻房间。
+    private static readonly Bounds Kitchen = Area(-6, 2, -13, 3), Hall = Area(-6, 16, 3, 9),
+        Bar = Area(2, 16, -11, 3), Office = Area(-14, -6, -7, 3),
+        Storage = Area(-6, 2, -23, -13), Washroom = Area(6, 12, -19, -11);
+
+    private static Bounds Area(float west, float east, float south, float north) =>
+        new(new((west + east) / 2, 2.2f, (south + north) / 2), new(east - west - .02f, 4.4f, north - south - .02f));
+
+    // 旧烘焙表仍按拆掉的墙和管道遮挡。选定主题、移完家具后只补一次，退图统一由 Plan.Restore 交还。
     internal static void RevealOpenings(NativeReorder.Plan plan, HashSet<Renderer> hidden = null)
     {
-        // 配货间从 x=-8 向厨房看，保护门正对的一排地板、吊灯和对面三格柜台。
-        // 洗杯后廊与开放厨房共用储藏室和洗手间两扇门。墙轴各内收 1 cm，避开相邻房间。
-        var (first, second) = NativeReorder.WithDispatch
-            ? (new Bounds(new(-2f, 2.2f, -10f), new(7.98f, 4.4f, 1.98f)),
-               new Bounds(new(1f, 2.2f, -10f), new(1.98f, 4.4f, 5.98f)))
-            : (new Bounds(new(-2f, 2.2f, -18f), new(7.98f, 4.4f, 9.98f)),
-               new Bounds(new(9f, 2.2f, -15f), new(5.98f, 4.4f, 7.98f)));
-
+        // 列出从新门洞望得见的房间。开放厨房的两道拱门把厨房、前厅和吧台连成一间，西门开着时还能望进办公室。
+        var rooms = NativeReorder.WithDispatch ? new[] { Kitchen } :
+            NativeReorder.WithOpenKitchen ? new[] { Storage, Washroom, Office, Hall, Kitchen, Bar } :
+            new[] { Storage, Washroom, Office, Hall };
         var visible = new HashSet<Renderer>();
         foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
             foreach (var group in area.bakeGroups)
@@ -161,7 +165,7 @@ internal static class RoomStations
                         if (mesh is not MeshRenderer || !mesh.enabled || !mesh.gameObject.activeInHierarchy)
                             continue;
                         var bounds = mesh.bounds;
-                        if (!first.Intersects(bounds) && !second.Intersects(bounds))
+                        if (!rooms.Any(room => room.Intersects(bounds)))
                             continue;
                     }
                     // Init 可早于原版 Start。已摘除的移位件不能重复记录，待拆墙门只摘除、不显示。

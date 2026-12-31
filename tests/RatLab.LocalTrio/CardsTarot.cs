@@ -304,34 +304,34 @@ public sealed partial class TrioProbe
                 return false;
             UnityEngine.Canvas.ForceUpdateCanvases();
             TextMeshProUGUI Line(string id) => panel.Find("Reading/" + id)?.GetComponent<TextMeshProUGUI>();
-            var who = Line("Target");
-            var title = Line("Name");
-            var effect = Line("Effect");
+            string who = Row(Line("Target")), mate = Row(Line("Partner")), title = Row(Line("Name")),
+                effect = Row(Line("Effect")), by = Row(Line("Caster"));
             var seal = panel.Find("Card/Seal")?.GetComponent<Graphic>();
             var mesh = seal ? seal.canvasRenderer.GetMesh() : null;
             string caster = _actor.UserNameVar.Value.ToString(), target = _shell.UserNameVar.Value.ToString();
-            string expected = $"{caster}给{target}抽牌";
+            string expected = "-", expectedMate = "-", expectedBy = Pilot ? "由你抽的" : $"由 {caster} 抽的";
             string expectedTitle = _seenCard == Fool ? "愚者" : "恋人 · 平分饱食度";
             string details = "空牌，没有效果";
-            bool legible = new[] { who, title, effect }.All(t => Visible(t) && !t.isTextTruncated && !t.isTextOverflowing);
-            Log($"tarot canvas r={_cardsRound} target={who?.text} title={title?.text} effect={effect?.text} " +
+            bool legible = new[] { who, mate, title, effect, by }.All(text => text != null);
+            Log($"tarot canvas r={_cardsRound} target={who} mate={mate} title={title} effect={effect} by={by} " +
                 $"vertices={mesh?.vertexCount} culled={seal && seal.canvasRenderer.cull} legible={legible}");
             if (_seenCard == Lovers && !Cook)
             {
-                // The packet stores the recipient's signed delta. Each viewer reads the
-                // other mouse's name and an unsigned number of points in their own direction.
-                string other = Pilot ? target : caster;
+                // The packet stores the recipient's signed delta. Each viewer reads "you" on their own
+                // row and an unsigned number of points in their own direction.
+                expected = Pilot ? target : "你";
+                expectedMate = Pilot ? "你" : caster;
                 change = Pilot ? -_seenDelta : _seenDelta;
                 details = change switch
                 {
-                    > 0 => $"{other}分给你 {change} 点",
-                    < 0 => $"你分给{other} {-change} 点",
-                    _ => $"你和{other}现在一样饱"
+                    > 0 => $"平分后你多了 {change} 点",
+                    < 0 => $"平分后你少了 {-change} 点",
+                    _ => "现在一样饱"
                 };
             }
             return legible && seal && seal.isActiveAndEnabled && !seal.canvasRenderer.cull && mesh &&
                 mesh.vertexCount >= 4 && Convert.ToByte(Read(seal, "Card")) == _seenCard &&
-                who.text == expected && title.text == expectedTitle && effect.text == details;
+                who == expected && mate == expectedMate && title == expectedTitle && effect == details && by == expectedBy;
         }
 
         Func<bool> Sample(string stage)

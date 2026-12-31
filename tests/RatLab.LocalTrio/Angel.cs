@@ -306,18 +306,18 @@ public sealed partial class TrioProbe
             Convert.ToByte(Read(seal, "Card")) != ExpectedCard)
             return false;
         TextMeshProUGUI Line(string key) => panel.Find("Reading/" + key)?.GetComponent<TextMeshProUGUI>();
-        var heading = Line("Target");
-        var title = Line("Name");
-        var effect = Line("Effect");
-        if (!new[] { heading, title, effect }.All(t => Visible(t) && !t.isTextTruncated && !t.isTextOverflowing) ||
-            heading.text != $"{_actor.UserNameVar.Value}给自己抽牌" || title.text != (Second ? "天使" : "太阳") ||
-            effect.text != (Second ? $"{_shell.UserNameVar.Value}复活了" : $"{_actor.UserNameVar.Value}的饱食度回满了"))
+        // The Sun lands on the reader. The Angel names the revived mouse and then who drew it.
+        var shown = Second ? _shell : _actor;
+        string heading = Row(Line("Target")), title = Row(Line("Name")), effect = Row(Line("Effect")), by = Row(Line("Caster"));
+        if (heading != (viewer == shown ? "你" : shown.UserNameVar.Value.ToString()) || title != (Second ? "天使" : "太阳") ||
+            effect != (Second ? "复活了" : "饱食度回满了") ||
+            by != (!Second ? "-" : viewer == _actor ? "由你抽的" : $"由 {_actor.UserNameVar.Value} 抽的"))
             return false;
         _face = Convert.ToByte(Read(seal, "Card"));
         _view = "rat";
         Log($"angelCanvas r={_seatRound} viewer={viewer.NetworkObjectId} caster={Read(_received, "Caster")} " +
-            $"target={Read(_received, "Target")} revived={partner} heading={heading.text} title={title.text} " +
-            $"effect={effect.text} vertices={mesh.vertexCount}");
+            $"target={Read(_received, "Target")} revived={partner} heading={heading} title={title} " +
+            $"effect={effect} by={by} vertices={mesh.vertexCount}");
         return true;
     }
 

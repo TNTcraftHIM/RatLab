@@ -101,6 +101,7 @@ internal static class MoleResult
             _game.CurrentGameState.OnValueChanged -= Changed;
         _game = null;
         _owner = null;
+        MoleBoard.Clear();
     }
 
     private static bool Scoring => _owner.HasValue && _game && _game == GameManager.instance && _game.IsSpawned &&
@@ -125,18 +126,23 @@ internal static class MoleResult
             hasBonus = !GameManager.IsRatWin(_game.CurrentGameResult.Value);
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.GetNameForScoreData))]
-    private static void Name(ScoreData scoreData, ref string __result)
+    // 原版按成绩单的顺序给每只鼠加一行。数出内鬼后面还有几只，就知道哪一行是它。
+    private static int RowsBelow()
     {
-        if (!scoreData.IsChefData && Scoring && scoreData.ClientId == _owner)
-            __result = Words.Events.Format("mole.name", __result);
+        int below = 0;
+        foreach (var score in _game.ScoreDatas)
+            if (!score.IsChefData)
+                below = score.ClientId == _owner ? 0 : below + 1;
+        return below;
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(ScoreScreen), nameof(ScoreScreen.EnterScreen))]
-    private static void Pose()
+    private static void Present(ScoreScreen __instance)
     {
+        MoleBoard.Clear();
         if (!Scoring)
             return;
+        MoleBoard.Show(__instance, RowsBelow());
         var actor = _game.GetControlledPlayerControllerForClient(_owner.Value);
         if (!actor || !actor.MyFakePlayer || !actor.MyFakePlayer.IsGameEndPlayer)
             return;

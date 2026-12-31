@@ -18,7 +18,6 @@ swap.held	{0}和你换了位置，你被抓着！	{0} swapped with you! You're c
 thunder.chef	东西被雷打落，快捡！	Lightning! Pick it back up!
 thunder.team	落雷命中，厨师松手了！	Lightning! The chef let go.
 recall.cancel	折返已取消	Return cancelled
-mole.name	[内鬼] {0}	[Mole] {0}
 poison.alarm	老鼠拿走了毒饵！已标出拿取的位置	A rat took the bait! The marker shows where.
 bottle.normal	推酒瓶 · 常速	Push bottle · Normal
 bottle.heavy	推酒瓶 · 稍慢	Push bottle · Slow

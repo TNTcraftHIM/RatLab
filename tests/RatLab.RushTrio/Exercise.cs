@@ -86,10 +86,10 @@ public sealed partial class TrioProbe
                 // A guest chef reports sightings, but neither of these two rats is a scout.
                 _badPacket |= !GuestCooks || !Host || !SightPacket.Matches(packet, sender, Epoch, Game);
                 break;
-            case "Action":
-                _badPacket |= !GuestCooks || !Host || packet.Action != 4 || !Game || sender != Game.ChefClientIdVar.Value ||
+            case "Choice":
+                _badPacket |= !GuestCooks || !Host || packet.Choice != 4 || !Game || sender != Game.ChefClientIdVar.Value ||
                     packet.Epoch != Epoch || _chefReady != 0;
-                Log($"chefReady message={packet.Kind} bytes={packet.Bytes} sender={sender} action={packet.Action} epoch={packet.Epoch} count={++_chefReady}");
+                Log($"chefReady message={packet.Kind} bytes={packet.Bytes} sender={sender} choice={packet.Choice} epoch={packet.Epoch} count={++_chefReady}");
                 break;
             case "State":
                 bool match = ReadState(sender, packet, 0, hunger: true);
@@ -111,9 +111,19 @@ public sealed partial class TrioProbe
                     _tierFrames++;
                 break;
             case "Numbers":
-                ReadSettings(sender, packet, ("FighterCd", 45), ("Stamina", 4), ("FighterTugs", FighterPresses),
-                    ("HuntSeconds", 20), ("HuntSpeed", 25), ("HuntPressure", 15), ("DuelStunTenths", 15),
-                    ("HuntIntervalTenths", 30), ("HuntMarkerTenths", 15), ("GunRecallCd", 90));
+                ReadRoleSettings(sender, packet,
+                    ("Fighter", "cooldown", null, 45),
+                    ("Fighter", "stamina", null, 4),
+                    ("Fighter", "escape", null, FighterPresses),
+                    ("Fighter", "stun", null, 10),
+                    ("Hunter", "time", null, 20),
+                    ("Hunter", "speed", null, 25),
+                    ("Hunter", "pressure", null, 15),
+                    ("Hunter", "interval", null, 30),
+                    ("Hunter", "marker", null, 15),
+                    ("Hunter", "{cooldown}", null, 30),
+                    ("Mole", "{cooldown}", null, 30));
+                _badPacket |= packet.Get<byte>("ChefCd") != 30;
                 break;
             // Only a genuine grab can drive a tug. A floor snare or warden hold cannot substitute for it.
             case "Effect" when packet.Name("Kind") != "Tug":
@@ -462,25 +472,38 @@ public sealed partial class TrioProbe
             (float)Read(State, "TrapMeters") == -1);
         Require("Tarot and Gambler default on but stay out of Rush",
             config.TryGetEntry<bool>("tarot", "Enabled", out var tarot) && (bool)tarot.DefaultValue && !tarot.Value &&
-            config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && !gambler.Value);
-        bool HostValue(string key, int expected, int guest) =>
-            config.TryGetEntry<int>("Skills", key, out var entry) && (int)entry.DefaultValue == expected &&
-            entry.Value == (Host ? expected : guest) && Tuned(key) == expected;
-        Require("card settings follow the host", config.TryGetEntry<int>("tarot", "cooldown", out var draw) &&
-            (int)draw.DefaultValue == 30 && draw.Value == (Host ? 30 : 19) && HostValue("GambleRange", 6, 3) &&
-            HostValue("GambleSeconds", 6, 2) && HostValue("GambleCooldown", 30, 17));
+            config.TryGetEntry<bool>("gambler", "Enabled", out var gambler) && (bool)gambler.DefaultValue && !gambler.Value);
+        bool PresetNumber(string role, string key, int expected, int guest)
+        {
+            var entry = RoleBook.Number(role, key);
+            return (int)entry.DefaultValue == expected && entry.Value == (Host ? expected : guest);
+        }
+        bool LiveNumber(string role, string key, int expected, int guest) =>
+            PresetNumber(role, key, expected, guest) && RoleNumber(role, key, null) == expected;
+        string[] retiredSkills =
+        {
+            "GambleRange", "GambleSeconds", "GambleCooldown", "FighterTugs", "DuelStunTenths",
+            "FighterCd", "Stamina", "GunRecallCd", "HuntSeconds", "HuntSpeed", "HuntPressure"
+        };
+        Require("card settings follow the host",
+            retiredSkills.All(key => !config.TryGetEntry<int>("Skills", key, out _)) &&
+            PresetNumber("tarot", "cooldown", 30, 19) && PresetNumber("gambler", "range", 6, 3) &&
+            PresetNumber("gambler", "time", 6, 2) && PresetNumber("gambler", "cooldown", 30, 17));
         Require("fighter and duel settings follow the host",
-            HostValue("FighterTugs", FighterPresses, 6) && HostValue("DuelStunTenths", 15, 30));
-        Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")} " +
-            $"duelStunTenths={Tuned("DuelStunTenths")}");
+            LiveNumber("fighter", "escape", FighterPresses, 6) && PresetNumber("gunslinger", "stun", 15, 30));
+        Log($"tugSettings required={RoleNumber("fighter", "escape", null)} cooldown={RoleNumber("fighter", "cooldown", null)} stamina={RoleNumber("fighter", "stamina", null)} " +
+            $"duelStunTenths={(int)RoleBook.Number("gunslinger", "stun").DefaultValue}");
         Require("Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&
-            Tuned("FighterCd") == 45 && Tuned("Stamina") == 4 && Tuned("FighterTugs") == FighterPresses &&
-            Tuned("GunRecallCd") == 90 && (double)Read(State, "GunRecallUntil") == 0 && CageRate == 0 &&
-            Tuned("HuntSeconds") == 20 && Tuned("HuntSpeed") == 25 && Tuned("HuntPressure") == 15);
-        Log($"huntSettings seconds={Tuned("HuntSeconds")} speed={Tuned("HuntSpeed")} pressure={Tuned("HuntPressure")}");
+            RoleNumber("fighter", "cooldown", null) == 45 && RoleNumber("fighter", "stamina", null) == 4 &&
+            RoleNumber("fighter", "escape", null) == FighterPresses &&
+            (int)RoleBook.Number("gunslinger", "recall-cooldown").DefaultValue == 90 &&
+            (double)Read(State, "GunRecallUntil") == 0 && CageRate == 0 &&
+            LiveNumber("hunter", "time", 20, 7) && LiveNumber("hunter", "speed", 25, 19) &&
+            LiveNumber("hunter", "pressure", 15, 3) && Tuned("ChefCd") == 30);
+        Log($"huntSettings seconds={RoleNumber("hunter", "time", null)} speed={RoleNumber("hunter", "speed", null)} pressure={RoleNumber("hunter", "pressure", null)}");
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         RatController Rat(string job)
         {

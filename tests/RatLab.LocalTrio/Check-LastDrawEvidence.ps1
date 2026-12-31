@@ -73,9 +73,12 @@ foreach ($round in 1,2) {
             continue
         }
         $title = if ($win) { '天使' } else { '愚者' }
-        $effect = if ($win) { "$($reader.role)复活了" } else { '空牌，没有效果' }
+        $effect = if ($win) { '复活了' } else { '空牌，没有效果' }
+        $mine = $peer.role -ceq $reader.role
+        $heading = if (!$win) { '-' } elseif ($mine) { '你' } else { $reader.role }
+        $by = if ($win) { '-' } elseif ($mine) { '由你抽的' } else { "由 $($reader.role) 抽的" }
         $canvas = Read-SeatRecord $peer ("lastCanvas r=$round viewer=$viewer caster=$ghost target=$ghost " +
-            "heading=$($reader.role)给自己抽牌 title=$title effect=$effect vertices=(?<vertices>\d+)") "named canvas $round"
+            "heading=$heading title=$title effect=$effect by=$by vertices=(?<vertices>\d+)") "named canvas $round"
         if ([int]$canvas.vertices -lt 4) { throw "Missing card artwork $round" }
         $receipt = Read-SeatRecord $peer ($prefix + "seen=1 wire=$([int](!$peer.hostSide)) card=$card reveal=15 " +
             "partner=$partner until=(?<until>$number) face=$card flashed=$(!$win)") "mouse receipt $round"

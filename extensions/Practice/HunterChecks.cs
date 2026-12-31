@@ -332,6 +332,7 @@ internal static partial class RoomChecks
         ulong owner = Plugin.Seat(first);
         var seats = Exercises.Mice.ToDictionary(r => Plugin.Seat(r), r => r == first ? Job.Fighter : Job.None);
         Jobs.Start(seats, new Dictionary<ulong, ChefStyle> { [chef.OwnerClientId] = ChefStyle.Shepherd });
+        RoleRuntime.Launch();
         Room.Refresh();
         yield return Delay(.75f);
         var grip = first.GetComponentInChildren<RatPickupInteractable>();
@@ -341,8 +342,13 @@ internal static partial class RoomChecks
         Room.Refresh();
         yield return Delay(.4f);
         double Now() => chef.NetworkManager.ServerTime.Time;
-        bool used = first.CanControlCharacter() && !chef.HeldRat && Jobs.State(first).Job == Job.Fighter && Jobs.Use(first);
-        double skill = Now() + Jobs.State(first).Wait;
+        bool ready = first.CanControlCharacter() && !chef.HeldRat && !first.IsHeldByChef &&
+            Jobs.State(first) is { Job: Job.Fighter, Wait: 0 };
+        if (ready)
+            RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
+        var fighter = Jobs.State(first);
+        bool used = ready && fighter.BoostUntil > Now();
+        double skill = Now() + fighter.Wait;
         Check("the first rat spends its own fighter cooldown before recruitment", used && skill > Now() + 5);
         Exercises.SwitchSide();
         first.ControllingClientIdVar.Value = Exercises.VesselSeat;

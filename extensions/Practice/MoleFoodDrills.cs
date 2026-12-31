@@ -96,12 +96,12 @@ internal static partial class RoomChecks
             Room.HunterY();
         yield return Delay(.15f);
         var meal = mole.HeldObject ? mole.HeldObject.GetComponent<RatEatable>() : null;
-        float portion = meal ? Mathf.Clamp01(meal.FoodAmount) : 0;
+        float portion = meal ? meal.FoodAmount / 2 : 0;
         float initial = mole.HungerAmountVar.Value;
         float fed = meal ? Mathf.Min(1f, initial + meal.FoodAmount) : initial;
         bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(mole) &&
             mole.IsControlled && portion > 0 && Jobs.State(mole).Wait > meal.InteractionTime + 1;
-        Check("Y serves a timed meal with room for the full portion discount", ready);
+        Check("Y serves a timed meal with room for the full discount", ready);
         if (!ready)
             yield break;
 
@@ -125,7 +125,7 @@ internal static partial class RoomChecks
         double expectedReady = finishedAt + remainingBefore * (1d - portion);
         yield return Delay(.2f);
         var state = Jobs.State(mole);
-        bool matched = portion >= 1f ? state.Wait == 0 : System.Math.Abs(ReadyAt() - expectedReady) < .1;
+        bool matched = System.Math.Abs(ReadyAt() - expectedReady) < .1;
         Room.Trace($"Mole meal portion={portion:F2} remainingBefore={remainingBefore:F3} wait={state.Wait:F2}");
         Check($"meal at {initial:F3} fills to {fed:F3} and reduces only the report deadline", (!meal || !meal.IsSpawned) &&
             !mole.HeldObject && Mathf.Abs(mole.HungerAmountVar.Value - fed) < .001f && matched &&

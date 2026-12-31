@@ -10,43 +10,46 @@ tarot.self	对准身边的队友，可以替他抽	Aim at a nearby teammate to d
 tarot.ally	目标 · {target}	Target · {target}
 tarot.last-action	最后一次翻牌	Final draw
 tarot.last	抽到天使就复活，否则仍是幽灵	Draw The Angel to revive. Otherwise you stay a ghost.
-target.self	{0}给自己抽牌	{0} drew for themselves
-target.ally	{0}给{1}抽牌	{0} drew for {1}
 target.rat	一只鼠	a rat
+target.you	你	You
+partner.and	和 {0}	and {0}
+partner.beside	到 {0} 身旁	went to {0}
+partner.you	你	you
+caster.by	由 {0} 抽的	Drawn by {0}
+caster.you	由你抽的	Drawn by you
 turning	翻牌中	Drawing…
 sun.name	太阳	The Sun
-sun.effect	{0}的饱食度回满了	{0} is full again.
+sun.effect	饱食度回满了	filled up.
 moon.name	月亮	The Moon
-moon.effect	{0}的饱食度清零了	{0} lost all Fullness.
+moon.effect	饱食度清零了	lost all Fullness.
 wheelup.name	命运之轮 · 正位	Wheel of Fortune · Upright
 wheelup.effect	鼠队饱食度 +25%	Rat team Fullness +25%
 wheeldown.name	命运之轮 · 逆位	Wheel of Fortune · Reversed
 wheeldown.effect	鼠队饱食度 −25%	Rat team Fullness −25%
 tower.name	高塔	The Tower
-tower.effect	{0}暴露了位置，叼着的东西掉了	{0} was revealed and dropped any item.
+tower.effect	暴露了位置，叼着的东西掉了	got spotted and dropped any item.
 hangedman.name	倒吊人	The Hanged Man
-hangedman.effect	{0}穿过了笼门	{0} crossed the cage door.
+hangedman.effect	穿过了笼门	crossed the cage door.
 fool.name	愚者	The Fool
 fool.effect	空牌，没有效果	Blank card. No effect.
 lovers.name	恋人	The Lovers
 lovers.split	恋人 · 平分饱食度	The Lovers · Split Fullness
-lovers.effect	{0}和{1}现在一样饱	{0} and {1} are equally full.
-lovers.none	{0}没有搭档，饱食度不变	{0} had no partner. No change.
+lovers.effect	现在一样饱	are equally full.
+lovers.none	没有搭档，饱食度不变	had no partner. No change.
 lovers.other	另一只鼠	another rat
-lovers.gain	{0}分给你 {1} 点	{0} gave you {1} Fullness.
-lovers.give	你分给{0} {1} 点	You gave {0} {1} Fullness.
-lovers.equal	你和{0}现在一样饱	You and {0} are equally full.
+lovers.gain	平分后你多了 {0} 点	shared Fullness. You gained {0}.
+lovers.give	平分后你少了 {0} 点	shared Fullness. You lost {0}.
 death.name	死神	Death
-death.effect	{0}死亡，可以复活	{0} died and can be revived.
+death.effect	死亡，可以复活	died and can be revived.
 devil.name	恶魔	The Devil
-devil.effect	{0}飞到了厨师身旁	{0} flew to the chef.
+devil.effect	飞到了厨师身旁	flew to the chef.
 world.name	世界	The World
-world.effect	{0}完成了一项已揭晓的任务	{0} finished a revealed task.
+world.effect	完成了一项已揭晓的任务	finished a revealed task.
 magician.name	魔术师	The Magician
-magician.effect	{0}和{1}交换了位置	{0} swapped places with {1}.
+magician.effect	交换了位置	swapped places.
 star.name	星星	The Star
-star.effect	{0}传送到了{1}身旁	{0} teleported next to {1}.
+star.effect	现身了	in a flash.
 hierophant.name	教皇	The Hierophant
-hierophant.effect	{0}打开了笼门	{0} opened the cage.
+hierophant.effect	打开了笼门	opened the cage.
 angel.name	天使	The Angel
-angel.effect	{0}复活了	{0} came back to life.
+angel.effect	复活了	came back to life.

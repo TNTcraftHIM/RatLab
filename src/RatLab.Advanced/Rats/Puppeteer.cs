@@ -70,7 +70,9 @@ internal sealed class PuppeteerView : RoleView
     private bool Prop => Rat && Puppet.IsPropActor(Rat);
     private bool Worn => Prop || (Rat && Puppet.IsActor(Rat));
 
-    protected override NetworkObject Target() => Rat ? Puppet.PreviewObject(Rat) : null;
+    // 披着时指身上这件或这只，提示靠它写名字。按下时 OnPress 会清空，照旧是解除。
+    protected override NetworkObject Target() => !Rat ? null : Prop ? Puppet.Prop.NetworkObject :
+        Worn ? Puppet.Shell.NetworkObject : Puppet.PreviewObject(Rat);
 
     protected override bool OnPress(ref NetworkObject target)
     {
@@ -97,26 +99,13 @@ internal sealed class PuppeteerView : RoleView
         _worn = worn;
     }
 
+    // 没有目标时技能条右侧已经写了，上面一行留空。
     protected override string Blocked() => !Rat || Worn ? null :
         !Puppet.CanPay(Rat.HungerAmountVar.Value) ? "puppeteer.hungry" :
-        !Puppet.PreviewTarget(Rat, out _) ? "puppeteer.aim" : null;
+        !Puppet.PreviewTarget(Rat, out _) ? "" : null;
 
-    protected override string Hint()
-    {
-        if (!Rat)
-            return null;
-        if (Worn)
-            return Rat.EnteredObject is RatEnterable bowl && bowl && bowl.EnteredBy == Rat ? "puppeteer.bowl" :
-                Prop ? "puppeteer.item-active" : Puppet.Shell.RatStateVar.Value switch
-                {
-                    RatController.RatState.Dead => "puppeteer.corpse-active",
-                    RatController.RatState.Stunned => "puppeteer.stunned-active",
-                    _ => "puppeteer.ally-active"
-                };
-        if (Wait > 0f)
-            return null;
-        return !Puppet.PreviewTarget(Rat, out bool prop) ? "puppeteer.aim" : prop ? "puppeteer.item-ready" : "puppeteer.ready";
-    }
+    protected override string Hint() => !Rat ? null : Worn ? "puppeteer.active" :
+        Wait <= 0f && Puppet.PreviewTarget(Rat, out _) ? "puppeteer.target" : null;
 
     protected override string Status()
     {

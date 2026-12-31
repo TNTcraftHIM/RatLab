@@ -11,6 +11,8 @@ internal static class PropLook
 {
     private static readonly Dictionary<Renderer, (bool Off, ShadowCastingMode Shadow)> Hidden = new();
     private static readonly List<Collider> Disabled = new();
+    private static readonly List<GameObject> Unmarked = new();
+    private static readonly int Marked = LayerMask.NameToLayer("Item"), Plain = LayerMask.NameToLayer("ItemNoHighlight");
     private static RatController _actor;
     private static PickUpInteractable _item;
     private static Rigidbody _body;
@@ -61,6 +63,14 @@ internal static class PropLook
                 _body.interpolation = RigidbodyInterpolation.None;
             }
             Hide(rat.GetComponentsInChildren<Renderer>(true));
+            // 原版给 Item 层的东西描白边，隔着遮挡也画。披着的这件一直在画面正中，只在本人这台电脑上换到不描边的层。
+            if (rat.IsControlled)
+                foreach (var part in item.GetComponentsInChildren<Transform>(true))
+                    if (part.gameObject.layer == Marked)
+                    {
+                        Unmarked.Add(part.gameObject);
+                        part.gameObject.layer = Plain;
+                    }
         }
 
         // 帽子可能在本帧 PlayerController.Update 中换新。语音仍由本人控制。
@@ -161,6 +171,10 @@ internal static class PropLook
             if (part)
                 part.enabled = true;
         Disabled.Clear();
+        foreach (var part in Unmarked)
+            if (part)
+                part.layer = Marked;
+        Unmarked.Clear();
         foreach (var pair in Hidden)
             if (pair.Key)
             {

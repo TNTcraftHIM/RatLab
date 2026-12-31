@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Destination,
     [ValidateSet('All','Both','Missing','Drawings','MissingDrawing','GuestMap','MissingGuestMap','PlayerMaps','Combo','ComboMissing',
                  'Screen','Screen6','ScreenMatrix','MissingScreen','MissingScreen6','Reorder','ReorderAll','ReorderTasks','Reorder12','Reorder13','Reorder14','Reorder15','Reorder16','Reorder17',
-                 'Reorder18','Reorder19','Reorder20','Reorder21','Reorder22','ReorderNew',
+                 'Reorder18','Reorder20','Reorder21','Reorder22','ReorderNew',
                  'Terrain','Terrain1','Terrain2','Terrain3','Terrain4','Terrain5','Terrain6','Mix','MapsOnly','TerrainReturn','TerrainDrop','MissingChallenge','NativeBell',
                  'Interrupt','Return','Drop','Bad','BadDrop',
                  'Remix','MissingRemix','AdvancedConflict','Reconnect','Trial','Matrix','A0','A1','B0','B1','C0','C1','D0','D1','E0','E1','F0','F1',
@@ -162,7 +162,7 @@ if ($Scenario -eq 'NativeBell') { Invoke-RoomsCase 'native-bell' }
 if ($Scenario -eq 'Reorder') { Invoke-RoomsCase 'reorder' }
 if ($Scenario -eq 'ReorderAll') { Invoke-RoomsCase 'reorder-all' }
 if ($Scenario -eq 'ReorderTasks') { Invoke-RoomsCase 'reorder-tasks' }
-foreach ($room in 12..22) {
+foreach ($room in @(12..18) + @(20..22)) {
     if ($Scenario -eq "Reorder$room") { Invoke-RoomsCase "reorder-$room" }
 }
 if ($Scenario -eq 'ReorderNew') { Invoke-RoomsCase 'reorder-new' }

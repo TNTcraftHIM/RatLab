@@ -76,7 +76,7 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
         Assert-ReorderAnchor $signs[1] '860,0,137'
     } else {
         Assert-ReorderAnchor $signs[0] '1278,0,-799'
-        $second = if ($Room -in 12,13) { '408,0,630' } elseif ($Room -in 17,19,22) { '1256,0,740' }
+        $second = if ($Room -in 12,13) { '408,0,630' } elseif ($Room -in 17,22) { '1256,0,740' }
             elseif ($Room -eq 20) { '822,0,117' } else { '1023,0,156' }
         Assert-ReorderAnchor $signs[1] $second
     }
@@ -241,7 +241,7 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
         $sequence += 'MAP_RETRY'
         $counts = if ($Side -ceq 'host') { 'offers=2 ready=0 opens=0' } else { 'offers=0 ready=1 opens=2' }
         $null = Read-ComboLine $Side $round 'OK one retry after the native mask'
-        $null = Read-ComboLine $Side $round "MAP_RETRY code=29 seed=$($World.seed) $counts"
+        $null = Read-ComboLine $Side $round "MAP_RETRY code=30 seed=$($World.seed) $counts"
     }
     $sequence += 'REORDER_CONTROL','COMBO_WORLD','REORDER_NATURAL','COMBO_RETURN'
     $events = foreach ($row in $rows) {
@@ -252,8 +252,6 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     if (($events -join ',') -cne ($sequence -join ',')) {
         throw "Missing, duplicate or out-of-order manual map evidence on $Side round $round."
     }
-    # Room 19 left with its map, so the numbers have a gap.
-    $slot = [array]::IndexOf(@(18,20,21,22), $Number)
     # Room 19 left with its map, so the numbers have a gap.
     $slot = [array]::IndexOf(@(18,20,21,22), $Number)
     $labels = @('血月烛海','盗梦镜厅','洪灾跳板厅','打烊搬家')
@@ -273,7 +271,7 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     $null = Read-ComboLine $Side $round 'OK manual map uses only local scenery'
     $null = Read-ComboLine $Side $round 'OK manual index and labelled Tab overlay'
-    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(52,0,6,3)[$slot] }
+    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,6,3)[$slot] }
     if ([int]$World.manual -ne ($slot + 10) -or $World.label -cne $labels[$slot] -or $tab -le 0 -or $tab % 4 -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
@@ -289,7 +287,7 @@ function Assert-ReorderRound {
     $roles = $dispatch -and $round -in 3,4
     $tasks = (($newMap -or $eastLoop -or $openKitchen -or $gravityAnomaly) -and $round -eq 2) -or ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
     $request = if ($round -eq $rounds) { 0 } elseif ($gravityAnomaly) { 17 } elseif ($openKitchen) { 16 } elseif ($eastLoop) { 15 } elseif ($dispatch) { 14 }
-        elseif ($mode -ceq 'reorder-new') { 17 + $round } elseif ($newMap) { [int]($mode -split '-')[1] }
+        elseif ($mode -ceq 'reorder-new') { @(18,20,21,22)[$round - 1] } elseif ($newMap) { [int]($mode -split '-')[1] }
         elseif ($fourTables) { [int]($mode -split '-')[1] } elseif ($tasks) { 6 + $round }
         elseif ($round -eq 1 -or $mode -ceq 'reorder') { 7 } elseif ($round -eq 2) { 9 } else { 8 }
     $room = $request
@@ -301,7 +299,7 @@ function Assert-ReorderRound {
             default { throw 'Random overhaul must offer room 16 or 17.' }
         }
     }
-    $layout = if ($room -ge 18) { @(17,21,22,23,16)[$room-18] } elseif ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 }
+    $layout = if ($room -ge 18) { @{18=17; 20=22; 21=23; 22=16}[$room] } elseif ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 }
         elseif ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
     $code = if ($room -in 12..22) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
     $chef = if ($round % 2) { 'host' } else { 'one' }
@@ -376,7 +374,7 @@ function Assert-ReorderRound {
             Assert-ReorderAnchor $tables[1] '1052,113,563'
         } else {
             Assert-ReorderAnchor $tables[0] '1326,63,-597'
-            $table = if ($room -in 12,13) { '1165,113,489' } elseif ($room -in 17,19,22) { '1440,113,500' }
+            $table = if ($room -in 12,13) { '1165,113,489' } elseif ($room -in 17,22) { '1440,113,500' }
                 elseif ($room -eq 20) { '803,113,725' } else { '781,113,740' }
             Assert-ReorderAnchor $tables[1] $table
         }
