@@ -44,7 +44,7 @@ public sealed partial class TrioProbe
         ("combined", "Tasks", true, true)
     };
 
-    // 2 Cloak + 2 Fighter + 2*17 switches + 4 RuleModes + 15 CheckTabReset = 57 writes.
+    // Cloak and Fighter each change twice. Each switch is toggled and restored before the rule modes and reset checks.
     private static int RuleWrites => 2 + 2 + 2 * (9 + TaskSwitches.Length) + RuleModes.Length + 15;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>

@@ -240,7 +240,7 @@ $allMaps = '111000','116000','10000','11000','12000','13000','14000','15000','16
     '20000','20010','20020','20030','20040','20030','20020','20010','20000','00000'
 $dividerSteps = '00001','00002','00003','00002','111002',
     '116002','117002','114002','115002','17002','18002','19002','110002','112002','113002',
-    '118002','120002','121002','122002','121002','120002','118002','113002',
+    '118002','120002','121002','122002','123002','122002','121002','120002','118002','113002',
     '112002','110002','19002','18002','17002','115002','114002','117002','116002',
     '111002','011002','211002','011002','111002','116002',
     '10002','10001','10000','10001','10002','11002','12002','13002','14002','15002','16002',
@@ -299,7 +299,7 @@ $browserPlan = @(
     '00003 桌间隔断< 0', '00000 桌间隔断> 0', '30000 餐厅布局< 0', '30600 房间布局< 0',
     '30000 房间布局> 0', '00000 餐厅布局> 0', '20000 地图来源< 0', '20040 拼房地图< 0',
     '20000 拼房地图> 0', '00000 地图来源> 0', '111000 餐厅布局> 0', '116000 餐厅布局> 0',
-    '116000 open 1', '122000 地图< 3', '116000 地图> 1', '116000 next 2',
+    '116000 open 1', '123000 地图< 3', '116000 地图> 1', '116000 next 2',
     '116000 next 3', '116000 next 1', '116000 close 0', '116000 open 1',
     '17000 pick5 0', '17000 open 1', '18000 地图> 2', '18000 pick6 0',
     '18000 open 2', '112000 pick9 0', '112000 open 2', '112000 next 3',
@@ -828,7 +828,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
         foreach ($route in '7 code 17 layout 1','8 code 18 layout 2','9 code 19 layout 3','10 code 20 layout 4',
             '12 code 21 layout 8','13 code 22 layout 9','14 code 23 layout 11','15 code 24 layout 12','16 code 25 layout 13','17 code 26 layout 15',
-            '18 code 27 layout 17','20 code 29 layout 22','21 code 30 layout 23','22 code 31 layout 16') {
+            '18 code 27 layout 17','20 code 29 layout 22','21 code 30 layout 23','22 code 31 layout 16','23 code 32 layout 24') {
             $null = Get-LobbyRecord " OK manual room $route$"
         }
         $null = Get-LobbyRecord ' OK random overhaul draw 0 code 25$'
@@ -846,7 +846,7 @@ foreach ($role in 'host','one') {
         if ($lines -cmatch ' (?:map|browser) stage=') { throw 'Unexpected map selections.' }
     }
     if (@($lines -cmatch ' OK random overhaul draw ').Count -ne 2 * [int]$maps) { throw "Wrong random overhaul size $role" }
-    if (@($lines -cmatch ' OK manual room ').Count -ne 14 * [int]$maps) { throw "Unexpected manual rooms $role" }
+    if (@($lines -cmatch ' OK manual room ').Count -ne $manualKeys.Count * [int]$maps) { throw "Unexpected manual rooms $role" }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
