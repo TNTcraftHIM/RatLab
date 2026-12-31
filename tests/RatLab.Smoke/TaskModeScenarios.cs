@@ -341,7 +341,6 @@ internal static partial class Scenarios
 
     private static void CheckTaskMigration()
     {
-        var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
         foreach (bool? savedRoles in new bool?[] { null, false, true })
             foreach (bool? saved in new bool?[] { null, false, true })
             {
@@ -368,7 +367,7 @@ internal static partial class Scenarios
                     config.Saved[("Chef", "Gambler")] = saved.Value;
                 }
                 object options = null;
-                config.BindOptions(file => options = Activator.CreateInstance(type, file));
+                config.BindOptions(file => options = OpenOptions(file));
                 Require(RetiredTasks.All(key => !config.Items.ContainsKey(("Match", key)) &&
                     config.Saved.TryGetValue(("Match", key), out var value) && value is true),
                     "the simulated preset retains all legacy task values without binding or rewriting them");
@@ -388,7 +387,7 @@ internal static partial class Scenarios
                 Require(cage.DefaultValue && cage.Value == (saved ?? true),
                     "cage timing defaults on and preserves either explicit setting independently of the role switch");
                 var quick = (ConfigEntry<bool>)config.Items[("Match", "FastPoison")];
-                bool QuickEnabled() => (bool)type.GetProperty("FastPoison").GetValue(options);
+                bool QuickEnabled() => (bool)options.GetType().GetProperty("FastPoison").GetValue(options);
                 Require(quick.DefaultValue && quick.Value == (saved ?? true) && QuickEnabled() == (roles && quick.Value) &&
                     (bool)config.Saved[("Match", "FastPoison")] == quick.Value,
                     "quick poisoning defaults on and its saved preference only applies with roles enabled");
