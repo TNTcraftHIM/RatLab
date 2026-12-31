@@ -113,6 +113,7 @@ def settings_index(roster=None, rooms=None, maps=None):
     role_page = text["host.enabled"]
     add("Match", "SkillSlots", role_page, text["rats.slots"] + "（关闭全员职业后显示）")
     add("Match", "GoalLockSeconds", text["host.tasks"], text["map.lock-time"] + " · 开启任务锁定后显示")
+    add("Match", "PoisonSeconds", role_page, text["trap.poison-seconds"] + " · 开启" + text["host.poison-traps"] + "后显示")
 
     # Host-only sliders are referenced by variable inside the role arrays.
     sliders = {var: (key, label) for var, key, label in re.findall(

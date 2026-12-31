@@ -151,10 +151,10 @@ internal static partial class Scenarios
             int sites = rules.IndexOf(taskPath + "/host.goals\t", StringComparison.Ordinal);
             Require(taskPage >= 0 && taskPage < extra && extra < sites,
                 "the lobby preserves the task path and publishes the extra pool before the shuffled sites");
-            Require(Encoding.UTF8.GetByteCount(rules) <= 16 * 1024 && Presets.All(p =>
+            Require(Encoding.UTF8.GetByteCount(rules) <= 32 * 1024 && Presets.All(p =>
                 rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited) &&
                 Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
-                "the 16 KiB lobby snapshot contains every skill and all fifteen translated effective percentages");
+                "the 32 KiB lobby snapshot contains every skill and all fifteen translated effective percentages");
             compact = CheckCompactNotes(host, manifest, rules, out disabled);
             Chance(TarotCard.Angel).Value = Chance(TarotCard.Death).Value = TarotOdds.Auto;
             foreach (var p in Presets)
@@ -391,7 +391,7 @@ internal static partial class Scenarios
             Require(rules.Contains(marker) && !rules.Contains(full) &&
                 rules.Contains(off ? "D\t\t@rats.off\n" : "D\t\t@rats.draw,4,0\n") &&
                 rules.Contains("D\t\t@home.both-off\n") == off && rules.Contains("D\t\t@home.notice\n") != off &&
-                Encoding.UTF8.GetByteCount(rules) <= 16 * 1024 &&
+                Encoding.UTF8.GetByteCount(rules) <= 32 * 1024 &&
                 Presets.All(p => rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n")) &&
                 Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
                 "matched guests receive compact descriptions, complete skill rows and all fifteen effective percentages");
@@ -435,7 +435,7 @@ internal static partial class Scenarios
             Require(reply != null, "a new peer receives a snapshot after the host refreshes the listing");
             string first = PublishedRules(reply);
             Require(first.Contains(full) && !first.Contains(marker) && first.Contains("@skill.gun-recall-cd") &&
-                Encoding.UTF8.GetByteCount(first) <= 16 * 1024,
+                Encoding.UTF8.GetByteCount(first) <= 32 * 1024,
                 "the first reply to a missing or mismatched module carries usable host text");
             host.Disconnect(5);
             Compact();
@@ -450,7 +450,7 @@ internal static partial class Scenarios
 
     private static void CheckSettingsBudget(NetworkManager host, bool maps)
     {
-        using var large = Panel.RegisterOptions("a.large", "Large", p => p.Note(new string('x', 10000)), false);
+        using var large = Panel.RegisterOptions("a.large", "Large", p => p.Note(new string('x', 26000)), false);
         using var small = Panel.RegisterOptions("b.small", "Small", p => p.Toggle("Extra", true), false);
         Time.time += .375f;
         Draw();
@@ -459,7 +459,7 @@ internal static partial class Scenarios
         byte[] packet = host.CustomMessagingManager.Sent.Last().Bytes;
         string rules = PublishedRules(packet);
         int first = rules.IndexOf("P\tb.small\t", StringComparison.Ordinal);
-        Require(Encoding.UTF8.GetByteCount(rules) <= 16384 && rules.StartsWith("P\t\t\nD\t") &&
+        Require(Encoding.UTF8.GetByteCount(rules) <= 32768 && rules.StartsWith("P\t\t\nD\t") &&
             !rules.Contains("a.large") && first >= 0 && first < rules.IndexOf("P\tratlab.advanced\t", StringComparison.Ordinal) &&
             rules.Contains("P\tratlab.qol\t") == (_qol != null) && rules.Contains("P\tratlab.rooms\t") == maps &&
             rules.Contains("B\tExtra\t1\n") && rules.Contains("@skill.gun-recall-cd"),
@@ -510,7 +510,7 @@ internal static partial class Scenarios
         var packet = sent.Skip(start).Last(m => m.Id == 1).Bytes;
         string rules = PublishedRules(packet);
         Require(rules.Contains("C\t地图\t打烊搬家") && !rules.Contains("手选地图 (15/15)") &&
-            !rules.Contains("失重厅") && Encoding.UTF8.GetByteCount(rules) <= 16 * 1024,
+            !rules.Contains("失重厅") && Encoding.UTF8.GetByteCount(rules) <= 32 * 1024,
             "the host publishes the chosen map without the map browser button or unselected maps");
         return packet;
     }

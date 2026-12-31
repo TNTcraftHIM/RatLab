@@ -174,7 +174,7 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 127, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => 131, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -200,7 +200,7 @@ internal static partial class Scenarios
                 !MatchOption("FillRoles").Value && MatchOption("FastPoison").Value &&
                 !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
                 "both master switches default on, fill stays off and quick poisoning is enabled");
-            Require(_advanced.Config.Items.Count == 127 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 131 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
                 !_advanced.Config.Items.ContainsKey(("Skills", "WispFullTenths")) &&
@@ -214,7 +214,8 @@ internal static partial class Scenarios
             _config = Load("Config");
 
         // PoisonGuard adds two candidate/timing postfixes and prefixes for dosing and the empty bottle prompt.
-        int expected = 9 + (_qol != null ? 7 : 0) + (_advanced != null ? 140 : 0);
+        // TrapSnare adds one postfix that shows trap poison through the native poison screen.
+        int expected = 9 + (_qol != null ? 7 : 0) + (_advanced != null ? 141 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.

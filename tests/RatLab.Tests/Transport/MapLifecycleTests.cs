@@ -20,6 +20,7 @@ public sealed class MapLifecycleTests : IDisposable
     public MapLifecycleTests()
     {
         Chainloader.PluginInfos[Panel.Id] = new PluginInfo { Instance = new BaseUnityPlugin() };
+        ListMap(Panel.Version);
         Harmony.Installed.Add(Panel.Id);
         NetworkManager.Singleton = new NetworkManager { IsHost = true };
         GameManager.instance = new GameManager();
@@ -29,12 +30,18 @@ public sealed class MapLifecycleTests : IDisposable
     {
         Hook(typeof(Map), "OnDestroy", _map);
         Round.Shutdown();
-        Chainloader.PluginInfos.Remove(Panel.Id);
+        Chainloader.PluginInfos.Clear();
         Harmony.Installed.Clear();
         Harmony.Failure = null;
         GameManager.instance = null;
         NetworkManager.Singleton = null;
     }
+
+    private void ListMap(string version) => Chainloader.PluginInfos[Map.Id] = new PluginInfo
+    {
+        Metadata = new BepInPlugin(Map.Id, "", version),
+        Instance = _map
+    };
 
     private static void Hook(Type type, string method, object instance, params object[] args) =>
         type.GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance).Invoke(instance, args);
@@ -83,6 +90,28 @@ public sealed class MapLifecycleTests : IDisposable
         Assert.Contains(Panel.Id, invocation.ToString());
         Assert.False(_map.enabled);
         Assert.DoesNotContain(Map.Id, Harmony.Installed);
+    }
+
+    [Fact]
+    public void AnOlderBundledDllIsDisabledAndNamedBeforeItsPatches()
+    {
+        ListMap("0.0.1");
+        var invocation = Assert.Throws<TargetInvocationException>(() => Hook(typeof(Map), "Awake", _map));
+        string logged = invocation.InnerException?.InnerException?.InnerException?.Message;
+        Assert.Contains($"{Map.Id} 0.0.1 is older than {Panel.Id} {Panel.Version}", logged);
+        Assert.False(_map.enabled);
+        Assert.DoesNotContain(Map.Id, Harmony.Installed);
+    }
+
+    [Fact]
+    public void AnExternalPluginKeepsItsOwnVersion()
+    {
+        const string id = "example.teabreak";
+        var plugin = new BaseUnityPlugin();
+        Chainloader.PluginInfos[id] = new PluginInfo { Metadata = new BepInPlugin(id, "", "1.1.0"), Instance = plugin };
+        PluginPatches.Install(plugin, id);
+        Assert.True(plugin.enabled);
+        Assert.Contains(id, Harmony.Installed);
     }
 
     [Fact]

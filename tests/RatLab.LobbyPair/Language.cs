@@ -101,7 +101,7 @@ public sealed partial class TrioProbe
                 continue;
             var fields = row.Split('\t');
             int width = fields[0] switch { "D" => 2, "F" or "N" => 4, "P" or "B" or "C" => 3, _ => -1 };
-            // This three-module fixture fits the 16 KiB limit, so no label needs to be dropped.
+            // This three-module fixture fits the 32 KiB sending limit, so no label needs to be dropped.
             if (fields.Length != width + 1 || !fields[width].StartsWith("@", StringComparison.Ordinal))
                 throw new InvalidDataException("missing lobby.4 label " + row);
             var tags = fields[width].Substring(1).Split('|');

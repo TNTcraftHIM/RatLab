@@ -160,13 +160,10 @@ internal sealed class HostOptions
         _traps.Draw(panel, reset);
         panel.Note(Text.Label("map.traps"));
         panel.Note(Text.Label("map.heal"));
-        if (_traps.Enabled)
-        {
-            _poisonTraps.Draw(panel, reset);
-            panel.Note(Text.Label("map.poison-traps"));
-            if (_poisonTraps.Enabled)
-                _skills.PoisonSeconds.Draw(panel, reset);
-        }
+        _poisonTraps.Draw(panel, reset);
+        panel.Note(Text.Label("map.poison-traps"));
+        if (_poisonTraps.Enabled)
+            _skills.PoisonSeconds.Draw(panel, reset);
         _cageCheck.Draw(panel, reset);
         panel.Note(Text.Label("map.cage-check"));
         _poisonAlarm.Draw(panel, reset);
