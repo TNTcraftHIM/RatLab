@@ -84,8 +84,10 @@ __STYLE__
               <summary>开局、开关和冷却</summary>
               <p><b>开局职业教学</b>　职业对抗生效时自动显示 8 秒，无需确认。以下技能数值按默认设置说明，实际以本局房规为准。看屏幕上方的职业、按键和提示就能直接行动。厨师选定流派后再看教学，按住 Tab 看任务书时教学暂时隐藏。</p>
               <p><b>职业与任务（Roles &amp; Tasks）</b>　「职业对抗」和「任务异化」（Task variants）可以分别开关，也能一起开。新装时「职业对抗」默认__DEFAULT_Enabled__，「任务异化」默认__DEFAULT_Tasks__。点名字改设置，点右侧开关启用。选短局时不用改开关。</p>
-              <p><b>职业对抗</b>　这里调「全员职业」「技能鼠上限」「鼠夹与受伤」「开笼时机判定」「法阵次数随鼠数调整」「毒饵警报」和「快速下药」。名额默认 3，可调 0–__SLOTS__。全员职业开启时隐藏上限，关闭后恢复原值。从「职业与任务」直接进「老鼠职业」或「厨师流派」。点名字看详情，右侧开关管抽签。大厅至少 2 人时，房主可在职业对抗和老鼠职业两页看名额预告。选短局后，这里会提示本局暂停职业和任务异化。</p>
-              <p><b>只想换任务？</b>　只开「任务异化」，全员需使用同版插件，否则沿用原版任务。老鼠和厨师保留原版能力。想只玩职业，就只开「职业对抗」。</p>
+              <p><b>职业对抗</b>　这里调「全员职业」「技能鼠上限」「鼠夹与受伤」「开笼时机判定」「毒饵警报」和「快速下药」。名额默认 3，可调 0–__SLOTS__。全员职业开启时隐藏上限，关闭后恢复原值。从「职业与任务」直接进「老鼠职业」或「厨师流派」。点名字看详情，右侧开关管抽签。大厅至少 2 人时，房主可在职业对抗和老鼠职业两页看名额预告。选短局后，这里会提示本局暂停职业和任务异化。</p>
+              <p><b>只想换任务？</b>　只开「任务异化」，老鼠和厨师保留原版能力。想只玩职业，就只开「职业对抗」。</p>
+              <p><b>全员同版才生效</b>　两个开关只要开了一个，开局就会核对全员的 API 和 Advanced。有人没装、未启用或版本不同，本局整局沿用原版角色和任务，房主会看到是谁和原因。返厅处理后，下一局重新核对。</p>
+              <p><b>不能中途加入</b>　职业、任务异化或地图玩法生效的对局不接受新玩家。等房主回到大厅再进。</p>
               <p><b>笼内可用通灵师、魔术师和塔罗师的技能。</b>百变鼠按当前技能判定。入笼会中断侦察和滑翔。职业、个人冷却和剩余储备保留。笼中鼠不会被敲锅标记。</p>
               <p><b>冷却</b>　塔罗师和赌徒各自默认冷却 30 秒，不随人数分档。隐行者完全显形后冷却 8 秒。回声者、守望者、追猎者、枪手决斗、放逐者和内鬼鼠报点按开局鼠数计算基础冷却，7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。枪手的决斗从成功入场起算。召回手枪另计。内鬼吃完食物后，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。屏息和搬笼各自计时。</p>
               <p><b>鼠队</b>　所有鼠都能做任务、开笼。主动技能按 F 或手柄方向键右。飞鼠空手朝墙走攀爬，按一次跳跃蹬开，下落时按住跳跃滑翔。平视起飞沿用普通滑翔。低头俯冲，抬头或后拉升高。速度太低会失速，低头俯冲恢复，松开跳跃收翼。</p>
@@ -106,7 +108,7 @@ __STYLE__
             <details>
               <summary>笼内饥饿和法阵复活</summary>
               <p><b>笼内饥饿加速</b>　职业局默认__DEFAULT_CageHunger__。每条命单独累计，只有厨师真正把你送进笼子才计次。关门期间沿用同一档，未出笼就被重抓不会叠加倍率。被抱或在笼外时正常消耗。单独传送，或开门后自由走出，才结束这次关押。笼内饱食度自然消耗第 1 次为 2 倍，第 2 次为 4 倍，第 3 次起为 6 倍。死后复活，送笼次数清零。归位或生前借尸不清零。饱食度归零后仍有 30 秒宽限。内鬼也按同一规则消耗。房主可在「职业与任务 → 职业对抗 → 厨师通用」关闭。自己走进笼子或被魔术师换进笼子都不计次。</p>
-              <p><b>法阵复活次数</b>　在「职业对抗」里设置。「法阵次数随鼠数调整」默认__DEFAULT_ScaleRitualUses__，全队共享 3 次。开启后按开局鼠数计算，每满 2 只鼠给 1 次，不足一对不计。天使复活和通灵师还魂不扣法阵次数。例如开局 1 只鼠可用 0 次，5 只鼠可用 2 次，8 只鼠可用 4 次。任务页的「随机复活法阵」只改变位置。</p>
+              <p><b>法阵复活次数</b>　沿用原版，全队共享 3 次，不随鼠数变化。天使复活和通灵师还魂不扣法阵次数。</p>
             </details>
             <details>
               <summary>毒饵警报和快速下药</summary>
@@ -223,7 +225,7 @@ __STYLE__
               <p>全员上报同版 Advanced 后，已开启且符合条件的扩展任务和原版主线一起抽取。可能一项也没抽到。四项都关只抽原版。任务总数和初始星数不变，已抽中的录像带、安眠药和保险箱任务保留。</p>
               <p><b>扩展任务优先</b>　默认__DEFAULT_GoalPriority__。在「扩展任务池」开启后，若开局前两项都没抽到扩展任务，且有可替换的主线，系统会从勾选且可用的扩展任务中随机补上一项。前两项已有扩展任务时，保留原抽签结果。这个开关不计入已选项数。</p>
               <p><b>随机任务点（Shuffle goal sites）</b>　可分别选择「警报器和接线盒」「咖啡机、电视、酒瓶和微波炉」「保险箱和密码纸」。F8 显示基础摆位数。全开共 384 套，酒瓶在吧台、厨房、餐厅长桌各 128 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。固定设备时，酒瓶留在吧台，保险箱和密码纸也固定，原选择保留。三组都关仍有 8 套桌面摆位。关闭「随机任务点」后，任务点随所在房间移动。</p>
-              <p><b>随机复活法阵（Shuffle revive circle）</b>　法阵和五支蜡烛一起换位置。复活次数另看「职业对抗 → 法阵次数随鼠数调整」。</p>
+              <p><b>随机复活法阵（Shuffle revive circle）</b>　法阵和五支蜡烛一起换位置，复活次数不变。</p>
               <p><b>随机电话号码（Random phone number）</b>　房主在「职业与任务 → 任务异化」单独开关，默认__DEFAULT_RandomPhone__。全员上报同版 Advanced 后，每局重抽十位号码，电话旁的号码纸同步更新。抽到「拨打恶作剧电话」时，照便签逐位拨号，开头的 0 也要拨。关闭「随机任务点」仍可换号，关闭「随机电话号码」仍可换位置。房主端未能更新便签时，本局沿用原版号码。</p>
               <p><b>任务锁定（Goal lock）</b>　默认__DEFAULT_GoalLock__，开启才显示时长。开启后每完成一项主线会揭晓新目标，暂停推进 30 秒。锁定开始时收到通知，被暂停的任务交互行显示剩余时间。最后一项立即结算。</p>
             </details>
@@ -260,7 +262,7 @@ __STYLE__
               <p><code>[Match]</code>　<code>Enabled</code> 职业对抗默认__DEFAULT_Enabled__，<code>Tasks</code> 任务异化默认__DEFAULT_Tasks__。<code>SkillSlots</code> 名额 3（0–__SLOTS__），<code>FillRoles</code> 全员职业默认__DEFAULT_FillRoles__。<code>[Rats] Wisp</code> 幽影鼠、<code>[Chef] Gunslinger</code> 枪手、<code>[Chef] Exile</code> 放逐者、<code>[Rats] Fighter</code> 和 <code>[Chef] Hunter</code> 默认开。</p>
               <p><code>[Rats] Tarot</code> 塔罗师和 <code>[Chef] Gambler</code> 赌徒默认开。在 <code>[Skills]</code> 中，<code>TarotCooldown</code> 抽牌冷却默认 30 秒（10–120），<code>GambleRange</code> 选鼠范围默认 6 米（2–12），<code>GambleSeconds</code> 猜碗时限默认 6 秒（2–10），<code>GambleCooldown</code> 猜碗冷却默认 30 秒（15–120）。</p>
               <p><code>[Tarot]</code>　每张牌的配置键可在「查设置路径」中按牌名查找。<code>-1</code> 表示自动，0～100 表示固定百分比。固定值总和不能超过 100%，全部固定时合计必须是 100%。总和有误时用默认分布，可点「全部恢复自动」后重调。房主开局时确定分布，牌率不随每帧发送。</p>
-              <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤默认__DEFAULT_Traps__，<code>CageCheck</code> 开笼时机判定默认__DEFAULT_CageCheck__，<code>CageHunger</code> 笼内饥饿加速默认__DEFAULT_CageHunger__，<code>MoveEmptyCage</code> 厨师可搬空笼默认__DEFAULT_MoveEmptyCage__，<code>ScaleRitualUses</code> 法阵次数随鼠数调整默认__DEFAULT_ScaleRitualUses__，<code>PoisonAlarm</code> 毒饵警报默认__DEFAULT_PoisonAlarm__，<code>FastPoison</code> 快速下药默认__DEFAULT_FastPoison__。升级保留已存的开关。想恢复搬笼，进「职业对抗 → 厨师通用」勾选「厨师可搬空笼」。</p>
+              <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤默认__DEFAULT_Traps__，<code>CageCheck</code> 开笼时机判定默认__DEFAULT_CageCheck__，<code>CageHunger</code> 笼内饥饿加速默认__DEFAULT_CageHunger__，<code>MoveEmptyCage</code> 厨师可搬空笼默认__DEFAULT_MoveEmptyCage__，<code>PoisonAlarm</code> 毒饵警报默认__DEFAULT_PoisonAlarm__，<code>FastPoison</code> 快速下药默认__DEFAULT_FastPoison__。升级保留已存的开关。想恢复搬笼，进「职业对抗 → 厨师通用」勾选「厨师可搬空笼」。</p>
               <p>任务异化中的 <code>ExpandedGoals</code> 扩展任务池默认__DEFAULT_ExpandedGoals__，<code>ShuffleGoals</code> 随机任务点默认__DEFAULT_ShuffleGoals__，<code>ShuffleRitual</code> 随机复活法阵默认__DEFAULT_ShuffleRitual__，<code>RandomPhone</code> 随机电话号码默认__DEFAULT_RandomPhone__。<code>GoalLock</code> 任务锁定默认__DEFAULT_GoalLock__，<code>GoalLockSeconds</code> 30 秒（1–60）。</p>
               <p><code>[Match]</code>　随机任务点的墙面、设备、保险箱分别用 <code>ShuffleWalls</code>、<code>ShuffleEquipment</code>、<code>ShuffleSafe</code>。扩展任务池的双炉、双厕、偷走戒指和预订牌、回头点灯分别用 <code>GoalOvens</code>、<code>GoalToilets</code>、<code>GoalHeist</code>、<code>GoalRelight</code>。这七项默认全开。扩展任务优先用 <code>GoalPriority</code>，默认__DEFAULT_GoalPriority__。</p>
               <p><code>[Skills]</code>　欺诈师的 <code>SixDecoyTenths</code> 是分身时长，默认填 30（5–100，单位 0.1 秒）。<code>SixDecoyBoostSeconds</code> 是冲刺加速时长，默认填 3（1–10，单位秒）。旧键 <code>DecoyTenths</code> 和 <code>Boost</code> 的自定义值不会迁移。需要时请在「老鼠职业 → 欺诈师」重新设置。</p>

@@ -121,7 +121,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
     "醒后最多再卡 30 秒", "依次按对 4 个方向挣脱", "4 秒拆夹", "普通眩晕 1 秒叫醒",
     "按住 E 治疗 4 秒", "按住 Q 包扎 8 秒", "换人保留进度", "失误只让伤鼠痛叫一次",
-    "全队共享 3 次", "每满 2 只鼠给 1 次", "天使复活和通灵师还魂不扣法阵次数",
+    "全队共享 3 次，不随鼠数变化", "天使复活和通灵师还魂不扣法阵次数",
     "谁给谁抽牌和实际生效的对象姓名", "只有配对双方能看到饱食度变化的具体数字",
     "开笼、治疗和拆夹的读条到 40% 前约 350 毫秒", "只有当前操作者能听到提示音", "借用感叹号音效，不会向厨师报点", "舍入为 0 时只说两人一样饱",
     "开笼时机判定", "长按开笼到 40%", "0.3 秒（300 毫秒）", "报出笼子的位置，开笼进度保留",
@@ -163,14 +163,14 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
   for (const phrase of ["在「房间改造 → 餐厅通道」选「书柜北廊（试验）」或「厨房南门（试验）」",
     "两个开关分别保存", "扩建或加隔断不会搬动服务铃",
-    "改用原版餐厅，职业和任务仍按房主设置", "只开「任务异化」，全员需使用同版插件", "从「自制地图」切回「原版餐厅」时默认保持原图",
+    "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家", "从「自制地图」切回「原版餐厅」时默认保持原图",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与仓库对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
     "10 长桌居中、11 随机大改（16、17）、12 四桌换位、13 两间房，四张桌、14 三门配货间、15 洗杯后廊、16 开放厨房、17 失重厅、18 血月烛海、19 巨人宴厅、20 盗梦镜厅、21 洪灾跳板厅、22 打烊搬家。",
     "四项都关只抽原版",
     "扩展任务优先用 <code>GoalPriority</code>，默认", "不计入已选项数",
     "1 为随机大改、手选地图或单间扩建，2 为自制地图，3 为原房重组挑战"]) assert.ok(html.includes(phrase), phrase);
-  for (const key of ["ScoutRest", "SpiritRest", "Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone", "CageCheck", "ScaleRitualUses",
+  for (const key of ["ScoutRest", "SpiritRest", "Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone", "CageCheck",
     "[Rats] Tarot", "[Chef] Gambler", "TarotCooldown", "GambleRange", "GambleSeconds", "GambleCooldown", "GunRecallCd", "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight", "PoisonAlarm", "FastPoison", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
   for (const key of ["落败眩晕 1.5 秒（0.5–10）", "格斗家挣脱所需按键默认 8 次（2–30 次，只能选偶数）", "猜碗时限默认 6 秒（2–10）", "职业与任务 → 职业对抗", "恢复本页默认",
@@ -246,8 +246,8 @@ test("the offline menu finder resolves role, option and key without an external 
     "12 只鼠起（秒）　·　[Skills] ChefLargeCd"
   ].map(row => "房间规则 → 职业与任务 → 职业对抗 → 厨师通用 → 基础冷却 → " + row));
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
-  for (const term of ["法阵次数随鼠数调整", "ScaleRitualUses"])
-    assert.equal(search(term), "房间规则 → 职业与任务 → 职业对抗 → 法阵次数随鼠数调整　·　[Match] ScaleRitualUses");
+  for (const retired of ["法阵次数", "ScaleRitualUses"])
+    assert.match(search(retired), /没有匹配项/, retired);
   for (const term of ["开笼时机判定", "CageCheck"])
     assert.equal(search(term), "房间规则 → 职业与任务 → 职业对抗 → 开笼时机判定　·　[Match] CageCheck");
   for (const term of ["随机电话号码", "RandomPhone", "Random phone number"])
@@ -329,7 +329,6 @@ test("role and task cards follow the independent switches and keep their stock r
     assert.ok(rows.some(row => row.name === card.query), card.query);
     return card;
   };
-  assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 26);
   const practice = ideas.map(card => card.practice).join("\n");
   for (const path of ["老鼠职业 → 萨满", "老鼠职业 → 魔术师", "抓捕与救援 → 魔术师救援",
     "抓捕与救援 → 押送与挣扎 → 被抱挣扎", "抓捕与救援 → 鼠夹与救援 → 布夹与治伤",
@@ -392,9 +391,8 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.equal(relight.query, "熄灭餐桌蜡烛");
   assert.match(relight.play, /空手吹灭.*长桌.*两支蜡烛.*叼打火机.*这两支/);
   assert.match(relight.counter, /原版吹蜡烛任务.*不会抽到/);
-  const uses = ideas.find(row => row.name === "法阵次数随鼠数调整");
-  assert.equal(classify(uses), "职业对抗");
-  assert.match(uses.counter, /1 只鼠没有法阵复活机会.*5 只鼠共 2 次.*8 只鼠共 4 次/);
+  assert.match(ideas.find(row => row.name === "随机复活法阵").counter, /五支蜡烛.*只改变位置，全队仍共享 3 次/);
+  assert.doesNotMatch(html, /法阵次数随鼠数|ScaleRitualUses|每满 2 只鼠/);
   const cageCheck = ideas.find(row => row.name === "开笼时机判定");
   assert.equal(classify(cageCheck), "职业对抗");
   assert.equal(cageCheck.query, "开笼和再关笼");

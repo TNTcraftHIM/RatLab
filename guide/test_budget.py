@@ -977,8 +977,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
         self.assertEqual(index["[Match] CageCheck"], home + "开笼时机判定")
-        self.assertEqual(index["[Match] ScaleRitualUses"], home + "法阵次数随鼠数调整")
-        self.assertNotIn("[Match] BottleCheck", index)
+        for retired in ("ScaleRitualUses", "BottleCheck"):
+            self.assertNotIn("[Match] " + retired, index)
         self.assertEqual(index["[Match] PoisonAlarm"], home + "毒饵警报")
         self.assertEqual(index["[Match] FastPoison"], home + "快速下药")
         self.assertEqual(list(index).index("[Match] FastPoison"), list(index).index("[Match] PoisonAlarm") + 1)
@@ -1037,17 +1037,19 @@ class CatalogueTests(unittest.TestCase):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
         plugin = " ".join((advanced / "Plugin.cs").read_text(encoding="utf-8").split())
-        self.assertIn('"Enabled", "host.enabled", detail: Roles, initial: false', host)
+        # A fresh install starts with both main switches on. Saved choices stay as they are.
+        self.assertIn("string title, bool initial = true", host)
+        self.assertIn('"Enabled", "host.enabled", detail: Roles);', host)
+        self.assertIn('"Tasks", "host.tasks", detail: TaskRules);', host)
         self.assertIn('"PoisonAlarm", "host.poison-alarm", false', host)
         self.assertIn('"FastPoison", "host.fast-poison", false', host)
-        self.assertIn('"Tasks", "host.tasks", detail: TaskRules, initial: false', host)
-        self.assertIn("sameVersion = (tasks || roles) && Panel.AllClientsReportModule(Id, Panel.Version)", plugin)
-        self.assertIn("ready = tasks && sameVersion", plugin)
-        self.assertIn("ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
-        self.assertIn("Session.BeginMatch(roles || ready, roles, features)", plugin)
+        # One missing or different copy returns the whole round to the original rules.
+        self.assertIn("bool wanted = tasks || roles; string issue = wanted ? Panel.MatchVersionIssue(Id, Panel.Version) : null;", plugin)
+        self.assertIn("tasks && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
+        self.assertIn("if (!Session.BeginMatch(wanted && issue == null, roles, features))", plugin)
         self.assertIn("ServiceTask.Experimental ? Session.Features : Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck)", plugin)
-        self.assertIn("if (roles && sameVersion && _settings.CageCheck) features |= TaskFeatures.CageCheck", plugin)
-        self.assertIn("if (roles && sameVersion && _settings.FastPoison) features |= TaskFeatures.FastPoison", plugin)
+        self.assertIn("if (roles && _settings.CageCheck) features |= TaskFeatures.CageCheck", plugin)
+        self.assertIn("if (roles && _settings.FastPoison) features |= TaskFeatures.FastPoison", plugin)
         self.assertIn('_cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check")', host)
         self.assertIn("CageCheck => Requested && _cageCheck.Enabled", host)
         self.assertIn("CageCheck = 16", (advanced / "Rules/Frame.cs").read_text(encoding="utf-8"))
@@ -1055,7 +1057,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("RandomPhone => Tasks && _randomPhone.Enabled", host)
         self.assertNotIn("_settings.PuzzleVariants", plugin)
         self.assertNotIn("ServiceTask.DrawExperimental", plugin)
-        self.assertIn("sharedScene = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0", plugin)
+        self.assertIn("sharedScene = chef && !chef.IsBotVar.Value && rats.Count > 0", plugin)
         self.assertIn("(sharedScene || (!ChefSkills.RequiresAim(style) && style is not (ChefStyle.Gambler or ChefStyle.Scarecrow))) && _settings.Allows(style)", plugin)
         self.assertIn("(sharedScene || job != Job.Tarot) && _settings.Allows(job)", plugin)
         self.assertIn("JobDraw.Rats(rats, Pick, AllowsRat,", plugin)
@@ -1102,19 +1104,13 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("拆夹和治疗分别", next(a["effect"] for a in self.moves["trap.set"]["atoms"]
                                                if a["op"] == "play_cry"))
 
-    def test_ritual_uses_are_a_role_rule_separate_from_random_placement(self):
-        advanced = build.ADVANCED
-        host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
-        self.assertIn('"ScaleRitualUses", "host.ritual-uses", initial: false', host)
-        self.assertIn("Requested && _ritualUses.Enabled", host)
-        self.assertIn("RitualUses.Start(game, rats.Count)", (advanced / "Plugin.cs").read_text(encoding="utf-8"))
-        uses = (advanced / "RitualUses.cs").read_text(encoding="utf-8")
-        self.assertIn("rats / 2", uses)
-        self.assertIn("TarotAngel.Reviving", uses)
-        rule = next(row for row in self.ideas if row["name"] == "法阵次数随鼠数调整")
-        self.assertTrue(rule["roleRule"])
-        self.assertIn("默认关，全队共享 3 次", rule["play"])
-        self.assertIn("每满 2 只鼠给 1 次", rule["play"])
+    def test_revive_circle_keeps_the_three_stock_uses(self):
+        for source in build.ADVANCED.rglob("*.cs"):
+            self.assertNotIn("ScaleRitualUses", source.read_text(encoding="utf-8"), source.name)
+        stock = next(row for row in budget.load_json(budget.HERE / "data/actions.json") if row["id"] == "Pentagram")
+        self.assertIn("每座法阵初始可用 3 次", stock["detail"])
+        placement = next(row for row in self.ideas if row["name"] == "随机复活法阵")
+        self.assertIn("只改变位置，全队仍共享 3 次", placement["counter"])
 
     def test_three_bottle_sites_share_the_existing_384_layouts(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
