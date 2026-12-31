@@ -1,0 +1,10 @@
+key	Chinese (Simplified)	English
+fighter	格斗家	Brawler
+fighter.use	按 {key} 爆发，{stamina} 秒内冲刺不耗体力。被抱时连按技能键挣脱	Press {key} for Burst. Sprinting costs no stamina for {stamina}s. Keep tapping while held to escape.
+fighter.tip	挣脱和爆发各自冷却。成功挣脱会让厨师短暂眩晕	Escape and Burst have separate cooldowns. A successful escape briefly stuns the chef.
+fighter.cooldown	爆发冷却（秒）	Burst cooldown (s)
+fighter.stamina	爆发时长（秒）	Burst duration (s)
+fighter.escape	挣脱所需按键（次）	Presses to escape
+fighter.stun	挣脱后厨师眩晕（秒）	Chef stun after escape (s)
+fighter.action	爆发	Burst
+fighter.ready	冲刺不耗体力 · 被抱时连按可挣脱	Free sprint · Keep tapping while held to escape

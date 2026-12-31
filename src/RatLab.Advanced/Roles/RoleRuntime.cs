@@ -241,7 +241,7 @@ internal static class RoleRuntime
         if (used && !active && player is ChefController chef && chef)
             Stealth.Break(chef);
         // 被抱着时按一下只算一件事。技能没放成，才当作普通的拉扯。
-        if (!used && presses > 0)
+        if (!used && presses > 0 && !RoleGate.TakesTug(role))
             used = Jobs.Pull((RatController)player);
         if (used && match == _match)
             Plugin.Refresh();
@@ -285,6 +285,17 @@ internal static class RoleRuntime
     internal static RoleSheet SheetFor(Role role) => Stage.Of(role);
     // 自带职业的数值，每台电脑都读得到，不管自己抽到什么。开局数值到齐以后才能用。
     internal static float Number(Job job, RoleNumber number) => SheetFor(Of(job)).Of(number);
+    internal static float NumberOr(Job job, RoleNumber number, float fallback)
+    {
+        try
+        {
+            return Of(job) is { } role && SheetOf(role) is { } sheet ? sheet.Of(number) : fallback;
+        }
+        catch (InvalidOperationException)
+        {
+            return fallback;
+        }
+    }
     internal static RoleStage View => Stage;
 
     // 换职业和收尾时画面已经摘掉，这里自然是 0。

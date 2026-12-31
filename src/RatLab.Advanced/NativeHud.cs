@@ -1172,19 +1172,19 @@ internal static partial class NativeHud
             _hint.color = Color.white;
             string id = _heldSwap ? "swap.held" : escape ? _lastSkill.OrdinaryHalf ? "struggle.finish" : "struggle.escape" :
                 fighter ? "struggle.wait" : "struggle.tug";
-            int amount = _heldSwap ? Tuning.Current.SwapCost : Tuning.Current.FighterTugs - count;
+        int amount = _heldSwap ? Tuning.Current.SwapCost : Struggle.Required - count;
             HudArt.Set(_hint, HeldHint(id, key, amount));
         }
         if (!primary)
             return;
-        float ratio = _heldSwap ? 1f : escape ? count / (float)Tuning.Current.FighterTugs :
+        float ratio = _heldSwap ? 1f : escape ? count / (float)Struggle.Required :
             state.Job is not (Job.Scout or Job.Medium) && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
         _primary.Set(ratio, SkillColor((_heldSwap || escape) && _lastSkill.Taunt != Unbound));
         if (!refresh)
             return;
         _primary.Root.localScale = Vector3.one;
         _primary.Root.anchoredPosition = Vector2.zero;
-        string value = _heldSwap ? Text["action.swap"] : escape ? Text.Format("meter.struggle", count, Tuning.Current.FighterTugs) :
+        string value = _heldSwap ? Text["action.swap"] : escape ? Text.Format("meter.struggle", count, Struggle.Required) :
             state.Wait > 0 ? Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) :
             fighter ? Text.Format("meter.immunity", Mathf.Max(1, Mathf.CeilToInt(state.EscapeLock - age))) :
             Text["blocked.held"];

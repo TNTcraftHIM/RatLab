@@ -3,7 +3,11 @@ namespace RatLab.Advanced;
 /// <summary>同一次抱持中每两次有效按键拉扯一次。只有技能就绪的格斗家累计挣脱进度。</summary>
 internal sealed class Struggle
 {
+#if RATLAB_PRACTICE
     public static int Required => Tuning.Current.FighterTugs;
+#else
+    public static int Required => (int)RoleRuntime.NumberOr(Job.Fighter, Fighter.EscapeNumber, Tuning.Current.FighterTugs);
+#endif
     private ulong _holder;
     private int _count;
     private bool _eligible;
