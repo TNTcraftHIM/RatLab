@@ -25,7 +25,6 @@ internal static class ShortcutRoute
         (12, 21, 8, "rooms.tables"),
         (13, 22, 9, "rooms.cross"),
         (18, 27, 17, "rooms.storm-layout"),
-        (19, 28, 21, "rooms.colossal-layout"),
         (20, 29, 22, "rooms.mirror-layout"),
         (21, 30, 23, "rooms.flooded-layout"),
         (22, 31, 16, "rooms.closing-layout")

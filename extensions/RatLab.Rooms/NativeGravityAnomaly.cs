@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Rooms;
 
-/// <summary>失重厅的倒悬宴席、翻桌掩体与斜坡。原桌椅与刷物点的迁移也供打烊搬家和巨人宴厅使用。</summary>
+/// <summary>失重厅的倒悬宴席、翻桌掩体与斜坡。原桌椅与刷物点的迁移也供打烊搬家和使用。</summary>
 internal static class NativeGravityAnomaly
 {
     internal const int Layout = 15;
