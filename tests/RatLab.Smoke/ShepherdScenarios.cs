@@ -322,7 +322,7 @@ internal static partial class Scenarios
         Fighter.VisibilityCheckPoints.Add(Fighter.CharacterController.transform);
         InputController.instance.taunt = true;
         Draw();
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Tick(Time.time + .1f);
         float reportBefore = Last(Runner).Wait;
         Net.Disconnect(Runner.OwnerClientId);
@@ -390,7 +390,7 @@ internal static partial class Scenarios
     {
         ShepherdRound(3, localChef: true, first: Job.Fighter, second: Job.Scout);
         float cast = Time.time;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Wait == 45, "the original fighter spends its own ability before recruitment");
         RecruitHeld(Runner);
         Fighter.CharacterController.transform.position = new Vector3(0, 0, 3);
@@ -418,7 +418,7 @@ internal static partial class Scenarios
         }
         Approach(1.25f);
         Tick(Time.time + .5f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Last(Fighter).BoostUntil > Time.time, "the replacement has an active scout reserve");
         Recruit(Fighter);
         Approach(1);
@@ -623,13 +623,13 @@ internal static partial class Scenarios
             ShepherdRound(3, first: job);
             if (job == Job.Scout)
             {
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 Require(Last(Runner).BoostUntil > Time.time, "the scout has an active ability before recruitment");
             }
             if (job == Job.Fighter)
             {
                 Runner.Grab(Chef);
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 Require(Last(Runner).Struggle == 1 && Last(Runner).Wait == 0,
                     "the captive fighter has started an escape before recruitment");
             }
@@ -650,7 +650,7 @@ internal static partial class Scenarios
         Recruit(Runner);
         Runner.CharacterController.transform.position = new Vector3(.3f);
         int before = Bus.Sent.Count;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Effects(before, EffectKind.NoSwap).Length == 0 && Effects(before, EffectKind.Swapping).Single().Id == Fighter.OwnerClientId &&
             Almost(Fighter.HungerAmountVar.Value, .85f) && Last(Fighter).Wait == 20 && Last(Runner).Job == Job.Mole &&
             Runner.CharacterController.transform.position == Vector3.zero && Fighter.CharacterController.transform.position.x == .3f,
@@ -663,7 +663,7 @@ internal static partial class Scenarios
             Runner.RatStateVar.Value = condition;
             if (condition == RatController.RatState.Dead)
                 Runner.ControllingClientIdVar.Value = 999;
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             Require(Last(Chef).PuppetShell == Runner.NetworkObjectId && Last(Fighter).PuppetActor == Fighter.NetworkObjectId &&
                 Last(Fighter).Wait == 20 && Runner.RatStateVar.Value == condition && Almost(Fighter.HungerAmountVar.Value, .95f),
                 $"puppetry accepts the {condition} mole under the same conditions as an ordinary rat");
@@ -672,7 +672,7 @@ internal static partial class Scenarios
         ShepherdRound(3, first: Job.Puppeteer);
         Fighter.CharacterController.transform.position = new Vector3(.2f);
         Scout.CharacterController.transform.position = new Vector3(2);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId, "the puppet is active before the redirected catch");
         Runner.Grab(Chef);
         Require(Chef.HeldRat == Fighter, "the shepherd really holds the outer rat");
@@ -685,7 +685,7 @@ internal static partial class Scenarios
         int decoys = UiProbe.Decoys;
         UiProbe.AllowSceneEffect = true;
         Bus.Inject(Runner.OwnerClientId, AimedRequest(45));
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(UiProbe.Decoys == decoys && Last(Runner).Wait == 0, "neither old decoy input route casts after recruitment");
     }
 
@@ -722,7 +722,7 @@ internal static partial class Scenarios
         rats[7].RatStateVar.Value = RatController.RatState.Dead;
         Fighter.VisibilityCheckPoints.Add(Fighter.CharacterController.transform);
         int before = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Wait == 0 && Effects(before, EffectKind.Echo).Length == 0 && marks.Count == 0,
             "native F cannot duplicate a camera report");
         GameCamera.instance.Cam.transform.eulerAngles = default;

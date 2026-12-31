@@ -669,6 +669,8 @@ namespace UnityEngine
         public const float Deg2Rad = (float)(Math.PI / 180);
         public static float Sqrt(float n) => (float)Math.Sqrt(n);
         public static float Abs(float n) => Math.Abs(n);
+        public const float Rad2Deg = (float)(180 / Math.PI);
+        public static float Atan2(float y, float x) => (float)Math.Atan2(y, x);
         public static float Tan(float n) => (float)Math.Tan(n);
         public static int CeilToInt(float n) => (int)Math.Ceiling(n);
         public static int RoundToInt(float n) => (int)Math.Round(n);

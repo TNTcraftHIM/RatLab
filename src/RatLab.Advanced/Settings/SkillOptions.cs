@@ -85,15 +85,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.PuppetCd), "skill.puppet-cd",
                 _values.PuppetCd, SkillRanges.PuppetCd, n => _values.PuppetCd = n)
         };
-        _rats[Job.Scout] = new[]
-        {
-            Bind(nameof(Tuning.Scout), "skill.scan",
-                _values.Scout, SkillRanges.Scout, n => _values.Scout = n),
-            Bind(nameof(Tuning.ScoutRest), "skill.scan-rest",
-                _values.ScoutRest, SkillRanges.ScoutRest, n => _values.ScoutRest = n),
-            Bind(nameof(Tuning.ScoutRecharge), "skill.scan-refill",
-                _values.ScoutRecharge, SkillRanges.ScoutRecharge, n => _values.ScoutRecharge = n)
-        };
         _rats[Job.Glider] = new[]
         {
             Bind(nameof(Tuning.GlideCost), "skill.glide-cost",
@@ -120,13 +111,6 @@ internal sealed class SkillOptions
                 _values.SpiritRest, SkillRanges.SpiritRest, n => _values.SpiritRest = n),
             Bind(nameof(Tuning.SpiritRecharge), "skill.spirit-refill",
                 _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
-        };
-        _rats[Job.Magician] = new[]
-        {
-            Bind(nameof(Tuning.SwapCd), "skill.swap-cd",
-                _values.SwapCd, SkillRanges.SwapCd, n => _values.SwapCd = n),
-            Bind(nameof(Tuning.SwapCost), "skill.swap-cost",
-                _values.SwapCost, SkillRanges.SwapCost, n => _values.SwapCost = n)
         };
 
         _chefs[ChefStyle.Listen] = new[]

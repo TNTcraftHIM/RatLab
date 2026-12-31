@@ -1,6 +1,7 @@
 #Requires -Version 7.0
 
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 
 function Resolve-TrioDestination([string]$Path) {
     $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path

@@ -31,6 +31,7 @@
              Condition="'$(TrioScenario)' == 'Rush' or '$(TrioScenario)' == 'Rooms'" />
     <Compile Include="../RatLab.LocalPair/Isolation.cs" Link="Shared/Isolation.cs" />
     <Compile Include="../RatLab.LocalPair/LoopbackTransport.cs" Link="Shared/LoopbackTransport.cs" />
+    <Compile Include="../RatLab.LocalPair/Packet.cs" Link="Shared/Packet.cs" />
     <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll" Private="false" />
     <Reference Include="$(Managed)/Unity.InputSystem.dll" Private="false" Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Care' or '$(TrioScenario)' == 'LastDraw'" />

@@ -338,7 +338,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             return;
         // 同一次抱持只更新本人进度，拉扯另发给厨师。魔术师换入或换出、格斗家挣脱仍刷新全员。
         if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(rat) && holder.Equals(rat.HeldByVar.Value) &&
-            (rat.IsHeldByChef || Jobs.Assigned(rat.OwnerClientId) == Job.Scout))
+            rat.IsHeldByChef)
             Session.Send(rat.OwnerClientId, Jobs.State(rat));
         else
             Broadcast(GameManager.instance);

@@ -152,9 +152,7 @@ public sealed partial class TrioProbe
             (_seenCard == Lovers ? _seenPartner != _actor.NetworkObjectId || _seenDelta is < -50 or > 50 :
                 _seenPartner != 0 || _seenDelta != 0);
         if (!Host)
-            _badPacket |= _tarotBytes == null || BitConverter.ToDouble(_tarotBytes, 20) != _readingUntil ||
-                _tarotBytes[28] != _seenCard || _tarotBytes[29] != _seenReveal ||
-                BitConverter.ToUInt64(_tarotBytes, 30) != _seenPartner || unchecked((sbyte)_tarotBytes[38]) != _seenDelta;
+            _badPacket |= !result.Equals(_tarotPacket?.Body);
     }
 
     private static void TarotAlert(Vector3 worldPos)
@@ -375,7 +373,7 @@ public sealed partial class TrioProbe
                 Convert.ToByte(Read(shown, "Card")) == _seenCard && Convert.ToByte(Read(shown, "Reveal")) == _seenReveal :
                 !visible && !full && face == 0 && TarotCleared() && (!cast || ServerNow >= _readingUntil) &&
                 (!Cook || (_seenCard == 0 && _seenReveal == 0 && _readingUntil == 0 && _seenPartner == 0 &&
-                    _seenDelta == 0 && _tarotBytes == null)));
+                    _seenDelta == 0 && _tarotPacket == null)));
             return CardsGate("tarot-" + stage);
         }
     }

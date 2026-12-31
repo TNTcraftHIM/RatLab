@@ -21,7 +21,7 @@ internal static partial class Scenarios
             Tick(Time.time + .125f);
             float hunger = Runner.HungerAmountVar.Value;
             int before = Bus.Sent.Count;
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Bus.Sent.Count == before && Runner.HungerAmountVar.Value == hunger &&
                 Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Last(Runner).BoostUntil == 0, reason);
         }
@@ -71,7 +71,7 @@ internal static partial class Scenarios
         door.StartInteract(Fighter);
         var cargo = CarryForMove(Scout, 1047, sign: true);
         Tick(1042);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetActor == Runner.NetworkObjectId && Last(Fighter).PuppetShell == Scout.NetworkObjectId &&
             Last(Runner).PuppetShell == Scout.NetworkObjectId && door.InteractingPlayer == Fighter && door.IsTimingVar.Value,
             "a busy nearest teammate is skipped without cancelling their interaction");
@@ -83,7 +83,7 @@ internal static partial class Scenarios
             "only the actor pays five points and starts a twenty-second cooldown on pairing");
 
         int sent = Bus.Sent.Count;
-        Scout.TauntServerRpc();
+        Scout.PressTaunt();
         Require(Bus.Sent.Count == sent && Last(Scout).BoostUntil == 0 && Last(Scout).Energy == 4,
             "a passenger cannot start a scan through an already submitted native taunt");
         var item = new PickUpInteractable();
@@ -114,12 +114,12 @@ internal static partial class Scenarios
         Time.deltaTime = delta;
         Require(Almost(Runner.HungerAmountVar.Value, .94f) && Scout.HungerAmountVar.Value == 1,
             "one second costs one additional point even when the HUD draws twice per tick");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetActor == 0 && Last(Scout).PuppetShell == 0 && Almost(Runner.HungerAmountVar.Value, .94f) &&
             Last(Runner).Wait == 19 && Last(Runner).Cooldown == 20 && Last(Runner).BoostUntil == 0,
             "voluntary release during cooldown costs nothing and grants no escape boost");
         Tick(1043.125f);
-        Scout.TauntServerRpc();
+        Scout.PressTaunt();
         Require(Last(Scout).BoostUntil > Time.time, "the released passenger can immediately use their own skill");
         door.StartTimedInteractionServerRpc(new(Scout));
         door.PerformTapServerRpc(new(Scout));
@@ -130,11 +130,11 @@ internal static partial class Scenarios
         item.Drop(Scout);
         Tick(1061.875f);
         sent = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Bus.Sent.Count == sent && Last(Runner).Wait == .125f && Last(Scout).PuppetActor == 0 &&
             Almost(Runner.HungerAmountVar.Value, .94f), "an early retry after voluntary release costs nothing");
         Tick(1062);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Scout).PuppetActor == Runner.NetworkObjectId && Last(Runner).Wait == 20 &&
             Almost(Runner.HungerAmountVar.Value, .89f), "the cooldown expires exactly twenty seconds after pairing");
         Time.deltaTime = 1;
@@ -143,7 +143,7 @@ internal static partial class Scenarios
         Time.deltaTime = delta;
         Require(Last(Runner).Wait == 0 && Last(Scout).PuppetActor == Runner.NetworkObjectId &&
             Almost(Runner.HungerAmountVar.Value, .69f), "the cooldown can expire while the passenger remains attached");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Wait == 0 && Last(Scout).PuppetActor == 0 && Almost(Runner.HungerAmountVar.Value, .69f) &&
             Last(Runner).BoostUntil == 0, "voluntary release after cooldown also stays free and grants no boost");
 
@@ -192,7 +192,7 @@ internal static partial class Scenarios
                 help.StartInteract(Scout);
                 help.LateUpdate();
                 Require(!Available(), "a teammate's active revival cannot be interrupted by the disguise prompt");
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 Require(Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1 &&
                     help.IsTimingVar.Value && help.InteractingPlayer == Scout && help.FillAmountVar.Value == .25f,
                     "an attempted disguise preserves the live rescue, its progress and the caster's resources");
@@ -200,7 +200,7 @@ internal static partial class Scenarios
                 Scout.CharacterController.transform.position = new Vector3(3);
                 Tick(Time.time + .125f);
                 Require(Available(), "a stunned live teammate becomes eligible after the rescue stops");
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 Require(Last(Runner).PuppetShell == Fighter.NetworkObjectId && Last(Runner).Wait == 20 &&
                     Almost(Runner.HungerAmountVar.Value, .95f), "wearing a stunned ally spends the ordinary cost once");
                 Runner.CharacterController.transform.position = new Vector3(3);
@@ -212,7 +212,7 @@ internal static partial class Scenarios
                 Tick(Time.time + .5f);
                 Require(!help.IsTimingVar.Value && help.Revives == 0 && Last(Fighter).TrapMeters == (enhanced ? 12 : -1),
                     "a late revival request cannot treat the passenger in either trap mode");
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 Require(Last(Runner).PuppetShell == 0 && Last(Runner).BoostUntil == 0 &&
                     Fighter.RatStateVar.Value == RatController.RatState.Stunned && help.CanBeInteractedBy(Scout),
                     "voluntary release restores the native rescue without waking the ally or granting escape speed");
@@ -222,7 +222,7 @@ internal static partial class Scenarios
             }
 
             Prepare(enhanced: true, observe: false);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Last(Fighter).PuppetActor == Runner.NetworkObjectId && Last(Fighter).TrapMeters == 12,
                 "a disguise starting before the first host injury tick retains the new injury");
             Fighter.RatStateVar.Value = RatController.RatState.Normal;
@@ -230,7 +230,7 @@ internal static partial class Scenarios
             Require(Last(Fighter).PuppetActor == Runner.NetworkObjectId && Last(Fighter).TrapMeters == 12 &&
                 Last(Runner).Wait == 19.5f && Almost(Runner.HungerAmountVar.Value, .9475f),
                 "a natural wake keeps the same disguise, injury, ongoing drain and original cooldown");
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Scout.CharacterController.transform.position = Fighter.CharacterController.transform.position;
             Require(Fighter.Revive.CanBeInteractedBy(Scout) && Fighter.Revive.Revives == 0 && Last(Fighter).TrapMeters == 12,
                 "a naturally awakened ally can still receive treatment after release");
@@ -238,7 +238,7 @@ internal static partial class Scenarios
             foreach (string end in new[] { "capture", "death", "disconnect" })
             {
                 Prepare(enhanced: true, observe: false);
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 double until = Net.ServerTime.Time + 2;
                 if (end == "capture")
                     Runner.Grab(Chef);
@@ -269,7 +269,7 @@ internal static partial class Scenarios
         {
             Tick(Time.time + .125f);
             Require(!Available(), reason);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1, reason);
         }
 
@@ -278,7 +278,7 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
         Fighter.CharacterController.transform.position = new Vector3(.751f);
         Require(!Available(), "a teammate just outside reach cannot enable disguise");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1,
             "a taunt with no target costs nothing");
         Fighter.CharacterController.transform.position = new Vector3(.75f);
@@ -313,7 +313,7 @@ internal static partial class Scenarios
             door.LateUpdate();
             Tick(Time.time + .125f);
             Require(!Available(), "a native timer on either body prevents the disguise prompt");
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(door.IsTimingVar.Value && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0,
                 "a taunt cannot interrupt the ongoing interaction or start cooldown");
             door.StopInteract(busy);
@@ -323,18 +323,18 @@ internal static partial class Scenarios
         Runner.Grab(Chef);
         Tick(Time.time + .125f);
         Require(!Available(), "being held suppresses the target even with a free teammate nearby");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Struggle == 1 && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0,
             "a held puppeteer struggles without attempting a disguise");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Tick(Time.time + .125f);
         Runner.TeleporterFadeProgress = .25f;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.TeleporterFadeProgress = 0;
         Require(!Available() && Last(Runner).PuppetShell == Fighter.NetworkObjectId && Last(Runner).Wait == 20,
             "the host accepts a disguise during the local screen fade and only release remains available");
         Tick(Time.time + .125f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Available() && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 19.875f,
             "after release the reachable target and remaining cooldown are independent");
     }
@@ -344,7 +344,7 @@ internal static partial class Scenarios
         SeatPlayers(2, 2);
         EnterLobby(Time.time + .125f);
         StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var entrance = new TeleportTube { LinkedTeleporter = new TeleportTube() };
         var exit = entrance.LinkedTeleporter.TargetTransform;
         exit.position = new Vector3(4, 1, -3);
@@ -409,7 +409,7 @@ internal static partial class Scenarios
 
         SeatPlayers(2, 0);
         StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.Teleport = entrance;
         Fighter.RatStateVar.Value = RatController.RatState.Dead;
         Tick(Time.time + .5f);
@@ -425,7 +425,7 @@ internal static partial class Scenarios
             EnterLobby(Time.time + .125f);
             StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter, Job.None }, ChefStyle.Listen);
             Scout.CharacterController.transform.position = new Vector3(3);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Last(Runner).PuppetShell == Fighter.NetworkObjectId, "the remote pilot has a live passenger");
         }
 
@@ -481,7 +481,7 @@ internal static partial class Scenarios
         Require(bowl.LeaveCalls == 1 && !bowl.EnteredBy && Chef.HeldObject == bowl.Pickup &&
             Last(Runner).PuppetShell == Fighter.NetworkObjectId && Last(Runner).BoostUntil == until,
             "a chef lifting an occupied bowl grants escape while the original passenger stays attached");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).PuppetShell == 0 && Last(Runner).BoostUntil == until,
             "voluntary release preserves the remaining boost without restarting it");
 
@@ -490,7 +490,7 @@ internal static partial class Scenarios
         bowl.LetRatEnterServerRpc(new(Runner));
         Tick(Time.time + .5f);
         var covered = Snapshot(Fighter);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var released = Snapshot(Fighter);
         Require(!Runner.EnteredObject && !bowl.EnteredBy && bowl.IsOwner && bowl.LeaveCalls == 1 &&
             Last(Fighter).PuppetActor == 0 && Last(Runner).Wait == 19.5f && Last(Runner).BoostUntil == 0,
@@ -522,7 +522,7 @@ internal static partial class Scenarios
         Fighter.CharacterController.transform.position = new Vector3(.75f);
         Scout.CharacterController.transform.position = new Vector3(.751f);
         Other.CharacterController.transform.position = new Vector3(3);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId, "the exact reach boundary is eligible");
         RatLab.API.Capture.BlockGrabs(Chef, .25f);
         Runner.Grab(Chef);
@@ -552,7 +552,7 @@ internal static partial class Scenarios
         CheckPuppetStep(1.35f);
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
         float hunger = Runner.HungerAmountVar.Value;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetActor == 0 && Runner.HungerAmountVar.Value == hunger && Last(Runner).BoostUntil == 1093.5,
             "dropping the passenger and retrying during cooldown do not cancel or renew the boost");
         Tick(1093.5f);
@@ -562,19 +562,19 @@ internal static partial class Scenarios
 
         Fighter.RatStateVar.Value = RatController.RatState.Dead;
         Tick(1111);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == hunger,
             "a dead body still controlled by its owner and a rat beyond reach are excluded");
         Fighter.ControllingClientIdVar.Value = 999;
         var stale = CarryForMove(Fighter, 1052);
         Tick(1111.125f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == hunger &&
             stale.HeldBy == Fighter && Fighter.HeldObject == stale && stale.Drops == 0,
             "a parked corpse with stale cargo does not receive the living teammate's forced drop");
         stale.Drop(Fighter);
         Tick(1111.25f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId && Fighter.RatStateVar.Value == RatController.RatState.Dead &&
             Last(Runner).Wait == 20, "a parked corpse starts the same cooldown without revival");
         Runner.Grab(Chef);
@@ -585,10 +585,10 @@ internal static partial class Scenarios
             "the same two-second escape applies to a captured corpse without changing its state or controller");
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
         Tick(1131.125f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Wait == .125f && Last(Chef).PuppetActor == 0, "grabbing a corpse cannot shorten cooldown");
         Tick(1131.25f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId, "a dropped corpse can be worn again at the deadline");
         Fighter.Grab(Chef);
         Tick(1131.375f);
@@ -633,7 +633,7 @@ internal static partial class Scenarios
         EnterLobby(Time.time + .125f);
         var jobs = new[] { Job.Puppeteer, Job.None };
         StartRound(Time.time + .125f, jobs, ChefStyle.Listen);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).PuppetShell == Fighter.NetworkObjectId, "the remote puppeteer has a passenger");
         Fighter.HeldByVar.Value = new(Chef);
         Tick(Time.time + .5f);
@@ -644,7 +644,7 @@ internal static partial class Scenarios
         double offset = Net.ServerTime.Offset;
         Net.ServerTime.Offset = 7.5;
         StartRound(Time.time + .125f, jobs, ChefStyle.Listen);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var paired = Snapshot(Runner);
         Tick(Time.time + .5f);
         double until = Net.ServerTime.Time + 2;
@@ -702,7 +702,7 @@ internal static partial class Scenarios
         UnityEngine.Random.Pick = (low, high) => low == 0 && high == pool.Count ? pool.IndexOf(Job.Puppeteer) : null;
         StartRound(Time.time + .125f, new[] { Job.Wildcard, Job.None }, ChefStyle.Listen);
         UnityEngine.Random.Pick = pick;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var paired = Last(Runner);
         Require(paired.Job == Job.Puppeteer && paired.RotationAt > Net.ServerTime.Time &&
             paired.PuppetShell == Fighter.NetworkObjectId, "the wildcard has a live disguise before changing skills");
@@ -723,14 +723,14 @@ internal static partial class Scenarios
         {
             EnterLobby(Time.time + .125f);
             StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter, Job.Shaman }, ChefStyle.Listen);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             paired = Snapshot(Fighter);
             Require(Decode<Frame>(paired).PuppetShell == Fighter.NetworkObjectId, "the fighter is the live outer rat");
             float hunger = Runner.HungerAmountVar.Value;
             double until = Net.ServerTime.Time + 2;
             target.Grab(Chef);
             Require(Chef.HeldRat == Fighter && Fighter.IsHeldByChef && !Runner.IsHeldByChef, "the outer rat is held");
-            PressSkill(Scout);
+            Scout.PressTaunt();
             Require(!Chef.HeldRat && !Fighter.IsHeldByChef, "thunder drops the passenger before the next host update");
             Tick(Time.time + .125f);
             Require(Last(Chef).PuppetActor == 0 && Last(Fighter).PuppetShell == 0 && Runner.HungerAmountVar.Value == hunger &&
@@ -786,7 +786,7 @@ internal static partial class Scenarios
         Skill(nameof(Tuning.PuppetDrainTenths)).Value = 10;
         Skill(nameof(Tuning.PuppetCd)).Value = 20;
         Runner.HungerAmountVar.Value = .08f;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Almost(Runner.HungerAmountVar.Value, .01f) && Last(Runner).PuppetShell == Fighter.NetworkObjectId &&
             Last(Runner).Cooldown == 5 && Last(Runner).Wait == 5 && Last(Fighter).Wait == 0,
             "a remote actor uses the opening cost and personal cooldown after the config changes");
@@ -805,11 +805,11 @@ internal static partial class Scenarios
             bowl.LeaveCalls == 1, "exhaustion exits the bowl once and preserves cooldown without granting a boost");
         Runner.HungerAmountVar.Value = 1;
         Tick(1143);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Runner.HungerAmountVar.Value == 1 && Last(Runner).Wait == 3 && Last(Fighter).PuppetActor == 0,
             "a released puppet charges no further upkeep and refilling hunger cannot bypass cooldown");
         Tick(1146);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Fighter).PuppetActor == Runner.NetworkObjectId && Last(Runner).Wait == 5,
             "the remote owner can wear the same teammate at the custom deadline");
         Net.Disconnect(Runner.OwnerClientId);
@@ -828,7 +828,7 @@ internal static partial class Scenarios
         Other.CharacterController.transform.position = new Vector3(.3f);
         var nearest = CarryForMove(Fighter, 1152);
         var farther = CarryForMove(Scout, 1153);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId,
             "a farther empty-handed rat cannot displace the nearest eligible carrying teammate");
         RequireLeftBehind(nearest, Fighter, new Vector3(.1f));
@@ -846,7 +846,7 @@ internal static partial class Scenarios
             "reconnecting after the tube cannot restore a released pair");
         Net.Disconnect(Fighter.OwnerClientId);
         Tick(1171);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Scout.NetworkObjectId, "a stale disconnected body cannot be reselected");
         RequireLeftBehind(farther, Scout, new Vector3(.2f));
         Scout.IsSpawned = false;
@@ -855,7 +855,7 @@ internal static partial class Scenarios
             "despawning the passenger ends the pairing without granting a boost or refunding cooldown");
         Scout.IsSpawned = true;
         Tick(1191);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Chef).PuppetActor == Runner.NetworkObjectId, "the actor can pair again after a despawn");
         StartRound(1191.375f, PuppetDrill, ChefStyle.Listen);
         Require(Last(Chef).PuppetActor == 0 && Last(Scout).PuppetShell == 0 && Last(Runner).Wait == 0,
@@ -867,11 +867,11 @@ internal static partial class Scenarios
         {
             SeatPlayers(4, 4);
             StartRound(1193, PuppetDrill, ChefStyle.Listen);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Last(Fighter).PuppetShell == Fighter.NetworkObjectId, "the next round starts paired");
         }
         old.HeldByVar.OnValueChanged += Restart;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.Grab(Chef);
         old.HeldByVar.OnValueChanged -= Restart;
         RequireNoListeners(old.HeldByVar.GetType(), old.HeldByVar);

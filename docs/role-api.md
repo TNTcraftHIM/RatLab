@@ -76,8 +76,8 @@ internal sealed class PepperLogic : RoleLogic
 
 | 东西 | 规则 |
 | --- | --- |
-| 职业名 `pepper`、数值键 `block` | 小写字母、数字和连字符，数值不能叫 `key`、`target`、`use`、`tip`。地基把职业名拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改，原因见[字段怎么分层](#字段怎么分层) |
-| 词表 | 嵌入资源名 `RatLab.pepper.tsv`。要有 `pepper`（名字）、`pepper.use`（动作说明）和每个数值的 `pepper.键名`。`pepper.tip` 可以不写。写法见[多语言示例](localization.md#给扩展作者的最小例子) |
+| 职业名 `pepper`、数值键 `block` | 小写字母、数字和连字符，数值不能叫 `key`、`target`、`use`、`tip`、`note`。地基把职业名拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改，原因见[字段怎么分层](#字段怎么分层) |
+| 词表 | 嵌入资源名 `RatLab.pepper.tsv`。要有 `pepper`（名字）、`pepper.use`（动作说明）和每个数值的 `pepper.键名`。`pepper.tip`（开局教学的第二行）和 `pepper.note`（设置页顶上的一句，不能写 `{名字}`）可以不写。写法见[多语言示例](localization.md#给扩展作者的最小例子) |
 | 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。`{key}` 是技能键，`{target}` 是 `Target` 选中的玩家，只在 `Hint` 里填。别的键写游戏的输入名：`{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`。`职业名` 和 `职业名.` 开头的行登记时逐行查，写了填不出来的名字就报错。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
 | 图标 | 嵌入资源名 `RatLab.pepper.png`，64×64，透明底。没有或读不出来就用爪印，日志写一行 |
 
@@ -284,14 +284,14 @@ public readonly struct RoleSignal                   // 收到的一次通知
 | 侦察员 | 否 | 否 | 否 | 能 | **能** | **能** | 能 | 只改自己的视野 |
 | 格斗家 | 改走挣脱 | 否 | 否 | 能 | **能** | **能** | 能 | 爆发不挪动自己 |
 | 塔罗师 | 否 | 能 | 否 | 否 | 否 | 否 | **能** | 有几张牌要挪动身体。在碗下抽，这些牌会被剔掉，等于挑牌 |
-| 魔术师 | 能 | 能 | 否 | 能 | 否 | 否 | 能 | 自己在碗下不能放。**队友在碗下或洞口可以选中**，换位时先让双方离开容器 |
+| 魔术师 | 能 | 能 | 否 | 能 | 否 | 否 | 能 | 自己在碗下不能放。**队友在碗下或洞口可以选中**，换位后由魔术师接手那只碗 |
 | 通灵师 | 否 | 能 | 否 | 否 | 否 | 否 | 否 | 离体会留下原身，手里的东西和占着的容器没人管 |
 | 傀儡师 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 披物和借身会改变东西归谁。已经披上的不受影响 |
 | 欺诈师 | 否 | 否 | 否 | 能 | 否 | 能 | 否 | 还要站在地上。假鼠手里是空的，叼着东西一眼就能认出真身 |
 | 飞鼠 | 否 | 否 | 否 | 否 | 否 | 否 | 否 | 滑翔和爬墙要空手 |
 | 幽影 | 否 | 否 | 否 | 能 | 否 | 否 | 能 | 被动，「否」是整个显形。读条时越久越显眼，叼着的东西一直看得见 |
 
-魔术师那一条要先改 `Swap.Exchange`。它现在不会让碗和洞口松开，直接放行会把容器卡死。
+魔术师换到碗下的队友时，`Swap.Exchange` 先让队友按原版出碗，再让魔术师钻进去。碗只认一个主人，少了哪一步都会卡死。洞口没有占用关系，只要让落地的鼠沿用队友的朝向，免得马上被送进洞。
 
 厨师流派里，枪手和牧羊人放开 `Carrying`，因为一个拿着枪，一个抱着鼠，其余照默认。厨师选目标是另一回事，写在各自的规则里。躲进碗下能避开敲锅、追猎和报点，这是鼠的正经对策，保留。
 
@@ -357,6 +357,8 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 位置和颜色照[对局里的提醒](standards.md#界面)。
 
+用储备的职业，右侧一直写还剩几秒，`Status` 只写在原版那一行按键上，生效时也写，比如「结束侦察」。储备没满时，下面那行由地基写几秒后回充、还要多久能再放，盖过 `Hint`。
+
 被动职业也有技能条，不写按键，挡住它的情形照样让条变灰。它写了 `Status` 就一直用自己的文字，被抱住和不能行动时也留着，没写才由地基写原因。
 
 现有画面里还有几处重复要一起收掉。7 种常用颜色一共写了 18 遍，改用一张 `Palette` 表。技能条里按职业写的分支全部拿掉，每个职业在自己的 `View` 里说要显示什么，位置和颜色仍由地基定。
@@ -383,7 +385,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 **必填的不再增加。** 旧插件不会写新字段，所以新字段的默认值必须等于没有它时的做法。`RoleNumber` 和 `RoleReserve` 也只加可选属性，不动构造函数。Protobuf 劝人[永远别加必填字段](https://protobuf.dev/best-practices/dos-donts/#add-required)，Kubernetes 要求[没用到新东西的旧调用，结果和以前一样](https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api_changes.md#on-compatibility)。
 
-**地基的名字和作者的名字分开。** 作者起的名字只用小写。`key`、`target`、`use`、`tip` 已经给文案用了，数值不能叫这四个名字，这份名单发布后不再加长。以后地基要新名字，一律大写开头，和 `Enabled` 一样。不分开的话，哪天地基加一个 `weight` 设置，而作者早就有一个叫 `weight` 的数值，BepInEx 会把[同一项设置](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Configuration/ConfigFile.cs)交给两边，互相改值。Kubernetes 的标签也这样分，[不带前缀的归用户，自己的都带前缀](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#syntax-and-character-set)。
+**地基的名字和作者的名字分开。** 作者起的名字只用小写。`key`、`target`、`use`、`tip`、`note` 已经给文案用了，数值不能叫这五个名字，这份名单发布后不再加长。以后地基要新名字，一律大写开头，和 `Enabled` 一样。不分开的话，哪天地基加一个 `weight` 设置，而作者早就有一个叫 `weight` 的数值，BepInEx 会把[同一项设置](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Configuration/ConfigFile.cs)交给两边，互相改值。Kubernetes 的标签也这样分，[不带前缀的归用户，自己的都带前缀](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#syntax-and-character-set)。
 
 **换了意思就换名字，旧名字不再用。** 设置文件里存的是除以 `scale` 之前的整数。`scale` 从 1 改成 10 还沿用旧键，房主存的 45 秒就变成 4.5 秒。职业改名等于换了一个新职业，房主调过的值不会跟过去。Protobuf 同样规定[编号不复用，类型不乱改](https://protobuf.dev/best-practices/dos-donts/#reuse-number)。
 
@@ -412,7 +414,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 | 幽影 | 被动、`Fill`、`Glow`、`Hint` | 身体编号仍在状态帧里，半透明材质，静步 |
 | 格斗家 | `Duration`、放开 `Held`、`Presses` | 免费冲刺 |
 | 欺诈师 | `Aim`、`Duration`、`Boost` | 假鼠和假碗 |
-| 侦察员 | `Reserve`、`OnAgain` 收招、`Send` | 剪影，厨师看见你时的预警 |
+| 侦察员 | `Reserve`、`OnAgain` 收招 | 剪影，厨师看见你时的预警和它的转发 |
 | 飞鼠 | 被动 | 滑翔、爬墙和蹬墙 |
 | 魔术师 | 放开 `Held` 和 `Caged`、`Blocked` | 换位落点 |
 | 傀儡师 | `Target`、`Left` 不限时、`OnAgain` 揭开、`Occupy` 替身 | 披物和替身 |
@@ -443,8 +445,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
    - `Duty`、`MinRats`、`Repeatable`、按键、情形和默认值照抄原来的。`AllowWhile` 按[上面那张表](#什么时候不能放)填。
    - 有自己的提示、目标或加速才写 `RoleView`。
 2. **词表** `Text/<名>.tsv`。从 `roles`、`choice`、`intro`、`settings`、`hud` 把它的行剪过来，只给它用的才剪。
-   - 键名是 `<名>`、`<名>.use`、`<名>.tip` 和每个数值的 `<名>.<键名>`，其余写成 `<名>.xxx`。
-   - 设置页上的说明写成 `<名>.note`，显示在数值上面，没有就不写。
+   - 键名是 `<名>`、`<名>.use`、`<名>.tip` 和每个数值的 `<名>.<键名>`。`settings.tsv` 里那句说明叫 `<名>.note`，去掉里面的数字。其余写成 `<名>.xxx`。
    - `{0}` 换成名字：技能键 `{key}`，选中的玩家 `{target}`，别的键 `{Sprint}` 这类[输入名](#作者要写什么)，数值 `{键名}`，厨师通用冷却 `{cooldown}`。
 3. **抽签**。删掉 `Rules/JobDraw.cs` 里 `Unported` 或 `UnportedStyles` 的那一行，在 `tests/RatLab.Tests/Roles/PortedRoles.cs` 加一行。两边都写着，启动时会报重复。
 4. **删旧分支**。搜 `Job.<名>` 或 `ChefStyle.<名>`，把地基已经接管的删掉：

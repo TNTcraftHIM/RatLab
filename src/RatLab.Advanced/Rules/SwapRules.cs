@@ -2,8 +2,7 @@ namespace RatLab.Advanced;
 
 internal static class SwapRules
 {
-    public static float Cost => Tuning.Current.SwapCost / 100f;
-    public static bool CanPay(float hunger) => hunger >= Cost;
+    public static bool CanPay(float hunger, float cost) => hunger >= cost;
 
     // 只在可选时跳过上次人选，将一次等概率抽签映射到剩余下标。
     public static int Draw(int count, int previous, System.Func<int, int> pick)

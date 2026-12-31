@@ -42,7 +42,7 @@
 
 按 <kbd>F</kbd> 爆发，4 秒内冲刺不耗体力。<br>被抱时连按 <kbd>F</kbd>。技能就绪后，按满 8 次挣脱，爆发冷却独立。
 
-- **怎么对付** · 记住是哪只。它爆发或挣脱过一次，接下来 45 秒就挣不脱了。被挣脱后，你有 1.25 秒不能抓鼠。
+- **怎么对付** · 记住是哪只。它挣脱过一次，接下来 45 秒就挣不脱了。被挣脱后你会晕一下，1.25 秒不能抓鼠。
 
 ### <a id="puppeteer" href="#puppeteer"><img src="../../guide/roles/job.puppeteer.svg" width="56" height="56" alt="傀儡师的图标" align="absmiddle"></a>&nbsp;傀儡师
 

@@ -16,6 +16,7 @@ if (!$PSBoundParameters.ContainsKey('PluginVersion')) {
     if (!$PluginVersion) { throw 'Set -PluginVersion for standalone log checks.' }
 }
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 Assert-RatLabVersion $PluginVersion
 $mode = (Get-Content -LiteralPath "$dir/$Token-permit" -Raw).Trim()
 if ($mode -cnotin 'both','missing','maps') { throw 'Unexpected lobby scenario.' }
@@ -649,10 +650,9 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK ScoutRest default 6 and range 0 to 60$'
         $null = Get-LobbyRecord ' OK SpiritRest default 0 and range 0 to 60$'
         $null = Get-LobbyRecord ' OK eleven mouse jobs and eight chef styles default on, poison and priority default off$'
-        $null = Get-LobbyRecord ' OK advanced frame 382 including epoch and tuning 66, task frame 33$'
-        $null = Get-LobbyRecord ' OK tarot request 28 result 39, gamble ready 16 notice 54$'
-        $null = Get-LobbyRecord ' OK action packet 5 bytes, medium afterlife command 5$'
-        $null = Get-LobbyRecord ' OK puppet request 52 and bowl effect 23$'
+        $null = Get-LobbyRecord " $([regex]::Escape($RatLabLayout))$"
+        $null = Get-LobbyRecord ' OK medium afterlife command 5$'
+        $null = Get-LobbyRecord ' OK bowl effect 23$'
         $null = Get-LobbyRecord ' OK tarot is support 14 and gambler is style 8$'
         $null = Get-LobbyRecord ' OK TarotCooldown default 30 and range 10 to 120$'
         $null = Get-LobbyRecord ' OK GambleRange default 6 and range 2 to 12$'
@@ -662,10 +662,10 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK cage timing defaults on$'
         $null = Get-LobbyRecord ' OK ritual scaling not bound$'
         $null = Get-LobbyRecord ' OK quick poisoning defaults off$'
-        $null = Get-LobbyRecord ' OK quick poisoning flag 32, all features 63$'
+        $null = Get-LobbyRecord ' OK quick poisoning flag 32, all features 127$'
         $null = Get-LobbyRecord ' OK fifteen tarot chances default auto and range -1 to 100$'
-        $null = Get-LobbyRecord ' OK cage timing flag 16 and report 21$'
-        $null = Get-LobbyRecord ' OK care 30, snare 17 and prompt 24, warden ends 25 and holds 26$'
+        $null = Get-LobbyRecord ' OK cage timing flag 16$'
+        $null = Get-LobbyRecord ' OK snare prompt 24, warden ends 25 and holds 26$'
         $null = Get-LobbyRecord ' OK random phone number defaults on$'
         $null = Get-LobbyRecord ' OK cage hunger defaults on$'
         $null = Get-LobbyRecord ' OK move empty cage defaults on$'

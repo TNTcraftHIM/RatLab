@@ -31,7 +31,7 @@ function Require-TrioRecord([string]$Pattern, [string]$What) {
 foreach ($role in 'host','one','two') {
     $logs[$role] = "$dest/$Token-$role.log"
     $all = Get-Content -LiteralPath $logs[$role] -Encoding utf8
-    $problems = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* FAIL ')
+    $problems = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* (FAIL|unexpected wire) ')
     if ($problems.Count) { throw "$role failed: $($problems | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $markLines[$role] = @($lines -cmatch ' mark-')
@@ -43,10 +43,10 @@ foreach ($role in 'host','one','two') {
     $reportCount = if ($profile -ceq 'hit-miss') { 2 } else { 1 }
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord " channel=ratlab\.advanced\.$([regex]::Escape($version)) payload=382 frame=378 report=32 cast=40 action=5 aimed=8 tuning=66 sight=29$" 'Advanced wire layout'
+    Require-TrioRecord " channel=ratlab\.advanced\.$([regex]::Escape($version)) $([regex]::Escape($RatLabLayout))$" 'Advanced wire layout'
     Require-TrioRecord ' OK no ritual scaling setting is bound$' 'removed altar setting'
     Require-TrioRecord ' OK role cage check defaults on and follows the host fixture$' 'cage timing preset'
-    Require-TrioRecord ' OK Advanced wire sizes$' 'Advanced wire sizes'
+    Require-TrioRecord ' OK Advanced wire contract$' 'Advanced wire contract'
     Require-TrioRecord ' OK shuffled layout and no hunt or trap$' 'round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
@@ -106,7 +106,7 @@ foreach ($role in 'host','one','two') {
         Require-TrioRecord ' hud stage=recruited .*job=Chef .*放下内鬼' 'manual release prompt'
     }
     if (!$hostSide) {
-        if (@($lines -cmatch ' (report bytes=|Echo id=|unexpected guest effect)').Count) { throw "$role received a private report" }
+        if (@($lines -cmatch ' (report bytes=|Echo id=)').Count) { throw "$role received a private report" }
         foreach ($stage in 'before','worn','moving','resumed','free') {
             Require-TrioRecord " OK $stage first-person camera follows correct body$" "view at $stage"
         }
@@ -171,7 +171,7 @@ foreach ($role in 'host','one','two') {
         throw "$role wrong recruitment, grip or manual release sequence."
     }
 }
-if (@($hostLines -cmatch " report bytes=32 epoch=$($chef.epoch) sender=$($outer.local) actor=$($outer.actor) .* valid=True$").Count -ne $reportCount -or
+if (@($hostLines -cmatch " report bytes=$($RatLabWire.Report) epoch=$($chef.epoch) sender=$($outer.local) actor=$($outer.actor) .* valid=True$").Count -ne $reportCount -or
     @($hostLines -cmatch " Echo id=ratlab-echo-$($pilot.actor) ").Count -ne 1) { throw 'Wrong report sender, body or target.' }
 foreach ($stage in 'worn','moving','stale','resumed','free') {
     $free = $stage -in 'stale','free'

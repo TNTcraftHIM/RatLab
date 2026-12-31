@@ -1064,7 +1064,7 @@ internal static partial class RoomChecks
         grab.DropRatServerRpc(new(teammate), new(chef));
         grip.PickUpRatServerRpc(new(rat), new(chef));
         yield return Delay(.2f);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         Check("fighter on cooldown can still start a normal tug", rat.IsHeldByChef && Jobs.State(rat).Struggle == 1 &&
             System.Math.Abs(Jobs.State(rat).Wait + game.NetworkManager.ServerTime.Time - sprintAt - 45) < .1);
         Room.Select(Course.Rescue);
@@ -1074,7 +1074,7 @@ internal static partial class RoomChecks
         Check("solid bookcase obstructs view", Physics.Linecast(camera.transform.position,
             chef.CharacterController.transform.position, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore));
         Snapshot("wall-before");
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.38f);
         Check("rendered cyan silhouette behind wall", OutlineCovers(chef) &&
             ScoutVision.Image.color is { r: < .5f, g: > .7f, b: > .8f });
@@ -1089,7 +1089,7 @@ internal static partial class RoomChecks
         Room.Trace($"Cage count={Exercises.Trapped}, outside={rat.CharacterController.transform.position}, interact={string.Join(",", rat.PossibleInteractables.ConvertAll(x => x.GetType().Name))}");
         Check("two held and outsider free", Exercises.Trapped == 2 && !rat.IsInCage());
         Check("ready to open with E", rat.PossibleInteractables.Exists(x => x is CageDoorInteractable));
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.25f);
         Check("scout active", Jobs.State(rat).BoostUntil > rat.NetworkManager.ServerTime.Time && ScoutVision.Image);
         CheckScoutTarget(rat, screen);
@@ -1105,28 +1105,29 @@ internal static partial class RoomChecks
             !rat.IsSprinting);
         rat.IsSprinting = false;
         float stoppedAt = Time.time;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.16f);
         var scoutReserve = Jobs.State(rat);
         Check("scout released with another scan available", !ScoutVision.Image &&
             !screen.AlertMessageElements.Any(IsObjectivePin) && scoutReserve.BoostUntil == 0 &&
             scoutReserve.Energy is >= 1.5f and <= 2.5f && scoutReserve.Wait == 0 &&
             Mathf.Abs(scoutReserve.Cooldown + (Time.time - stoppedAt) - 6f) < .01f);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         var rescan = Jobs.State(rat);
         Check("scout spends the existing reserve while recharge is paused",
             rescan.BoostUntil > rat.NetworkManager.ServerTime.Time && rescan.Energy == scoutReserve.Energy);
         yield return Delay(.16f);
         float secondStop = Time.time;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         var spent = Jobs.State(rat);
         // 收招和读帧在同一帧，直接核对剩余秒数，避免把单精度时钟加回去时舍入。
         const float expectedCooldown = 6f;
         float expectedWait = expectedCooldown + (1.5f - spent.Energy) * 6f;
         bool chargedTwice = spent.BoostUntil == 0 && spent.Energy == scoutReserve.Energy - 1.5f && spent.Energy < 1.5f;
         bool refillMatches = spent.Cooldown == expectedCooldown && Mathf.Abs(spent.Wait - expectedWait) < .01f;
-        bool restarted = Jobs.Use(rat);
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         var rejected = Jobs.State(rat);
+        bool restarted = rejected.BoostUntil > 0;
         bool unchanged = !restarted && rejected.BoostUntil == spent.BoostUntil && rejected.Cooldown == spent.Cooldown &&
             rejected.Energy == spent.Energy && rejected.Wait == spent.Wait;
         Room.Trace($"Scout stop={secondStop:R} energy={scoutReserve.Energy:R}->{spent.Energy:R}->{rejected.Energy:R} " +
@@ -1134,7 +1135,7 @@ internal static partial class RoomChecks
             $"chargedTwice={chargedTwice} refillMatches={refillMatches} restarted={restarted} unchanged={unchanged}");
         Check("scout below threshold waits for the pause and refill, rejected press spends nothing",
             chargedTwice && refillMatches && unchanged);
-        var scout = Reservoir.Scout();
+        var scout = new Reservoir(4f, Scout.Minimum, Scout.Minimum, 6f, 6f);
         Check("two brief scans leave 1s, recharge begins after 6s and the next scan is ready after 9s",
             scout.Begin(0) && scout.End(.25f) && scout.Begin(.25f) && scout.End(.5f) &&
             scout.Left(6.5f) == 1 && !scout.CanStart(9.49f) && scout.Left(9.5f) == 1.5f && scout.CanStart(9.5f));
