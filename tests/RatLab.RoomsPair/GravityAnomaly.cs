@@ -34,6 +34,130 @@ public sealed partial class TrioProbe
     private static readonly Vector3 GravityFloat2Top = new(9.62f, 1.10f, 5.80f);
     private static readonly Vector3 GravityFloorExit = new(8.60f, 0f, 5.80f);
 
+    private static Vector2[] BoundsFootprintXZ(Bounds b) => new[]
+    {
+        new Vector2(b.min.x, b.min.z),
+        new Vector2(b.max.x, b.min.z),
+        new Vector2(b.max.x, b.max.z),
+        new Vector2(b.min.x, b.max.z)
+    };
+
+    // Project an angled table's tabletop mesh corners onto the floor plane (XZ) instead of inflating it
+    // with a world-axis Bounds AABB.
+    private static Vector2[] ProjectedTableCorners(Transform table)
+    {
+        var filters = table.GetComponentsInChildren<MeshFilter>(true)
+            .Where(mf => mf && mf.sharedMesh && mf.TryGetComponent<MeshRenderer>(out var mr) && mr.enabled)
+            .ToArray();
+        if (filters.Length == 0)
+            return Array.Empty<Vector2>();
+        var frame = filters.Length == 1 ? filters[0].transform : table;
+        Bounds localBounds = default;
+        bool initialized = false;
+        foreach (var mf in filters)
+        {
+            var b = mf.sharedMesh.bounds;
+            for (int ix = -1; ix <= 1; ix += 2)
+                for (int iy = -1; iy <= 1; iy += 2)
+                    for (int iz = -1; iz <= 1; iz += 2)
+                    {
+                        var world = mf.transform.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3(ix, iy, iz)));
+                        var local = frame.InverseTransformPoint(world);
+                        if (!initialized)
+                        {
+                            localBounds = new Bounds(local, Vector3.zero);
+                            initialized = true;
+                        }
+                        else
+                            localBounds.Encapsulate(local);
+                    }
+        }
+        var center = frame.TransformPoint(localBounds.center);
+        var axes = new[]
+        {
+            frame.TransformVector(Vector3.right * localBounds.extents.x),
+            frame.TransformVector(Vector3.up * localBounds.extents.y),
+            frame.TransformVector(Vector3.forward * localBounds.extents.z)
+        };
+        int upAxis = 0;
+        for (int i = 1; i < 3; i++)
+            if (Mathf.Abs(axes[i].y) > Mathf.Abs(axes[upAxis].y))
+                upAxis = i;
+        Vector3 u = axes[upAxis == 0 ? 1 : 0];
+        Vector3 v = axes[upAxis == 2 ? 1 : 2];
+        var c = new Vector2(center.x, center.z);
+        var hx = new Vector2(u.x, u.z);
+        var hz = new Vector2(v.x, v.z);
+        return new[] { c - hx - hz, c + hx - hz, c + hx + hz, c - hx + hz };
+    }
+
+    private static bool PolygonsOverlapXZ(Vector2[] a, Vector2[] b, float margin = .02f)
+    {
+        if (a.Length < 3 || b.Length < 3)
+            return false;
+        static bool Separated(Vector2[] poly, Vector2[] first, Vector2[] second, float pad)
+        {
+            for (int i = 0; i < poly.Length; i++)
+            {
+                var edge = poly[(i + 1) % poly.Length] - poly[i];
+                if (edge.sqrMagnitude < 1e-8f)
+                    continue;
+                var axis = new Vector2(-edge.y, edge.x).normalized;
+                float minA = float.MaxValue, maxA = float.MinValue;
+                float minB = float.MaxValue, maxB = float.MinValue;
+                foreach (var p in first)
+                {
+                    float proj = Vector2.Dot(p, axis);
+                    if (proj < minA)
+                        minA = proj;
+                    if (proj > maxA)
+                        maxA = proj;
+                }
+                foreach (var p in second)
+                {
+                    float proj = Vector2.Dot(p, axis);
+                    if (proj < minB)
+                        minB = proj;
+                    if (proj > maxB)
+                        maxB = proj;
+                }
+                if (minA + pad >= maxB || minB + pad >= maxA)
+                    return true;
+            }
+            return false;
+        }
+        return !Separated(a, a, b, margin) && !Separated(b, a, b, margin);
+    }
+
+    // Style-resilient check for NativeReorder.Draw(WithGravityTables): works whether the 5 relocated tables
+    // (1 rect + 3 round + 1 angled table_high (1) projected via its 4 mesh corners) are drawn as thin outlines
+    // or borderless light-grey filled blocks/disks.
+    private static bool HasRelocatedGravityTablesTabInk(GameObject[] roots, TabGeometry tab)
+    {
+        Transform Root(string name) => roots.Single(o => o && o.name == name).transform;
+        static (Vector2 Center, float Radius) RoundDisk(Transform table)
+        {
+            var round = table.Find("table_round");
+            var b = round.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var c = round.TransformPoint(b.center);
+            float r = round.TransformVector(Vector3.right * b.extents.x).magnitude;
+            return (new Vector2(c.x, c.z), r);
+        }
+
+        var rt6 = Root("ReadyTable (6)").Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
+        var d2 = RoundDisk(Root("ReadyTable_2p (2)"));
+        var d3 = RoundDisk(Root("ReadyTable_2p (3)"));
+        var d4 = RoundDisk(Root("ReadyTable_2p (4)"));
+        var tableHigh1 = Root("GameObject (4)").Find("table_high (1)");
+        var highCorners = ProjectedTableCorners(tableHigh1);
+        return tab.StyleOk && tab.Tris.Length > 0 &&
+            tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f) &&
+            tab.MatchesCircleShape(d2.Center, d2.Radius, .16f) &&
+            tab.MatchesCircleShape(d3.Center, d3.Radius, .16f) &&
+            tab.MatchesCircleShape(d4.Center, d4.Radius, .16f) &&
+            tab.MatchesOrientedQuadShape(highCorners, 1.4f, .16f);
+    }
+
     private static bool _gravityDriving, _gravityJump, _gravityJumpSent, _gravityAirborne;
     private static int _gravityLeg, _gravityJumpCount;
     private static float _gravityPeak, _gravityDistance;
@@ -338,9 +462,6 @@ public sealed partial class TrioProbe
                     b.Encapsulate(rends[i].bounds);
                 return b;
             }
-            static bool OverlapXZ(Bounds a, Bounds b, float margin = .02f) =>
-                a.min.x + margin < b.max.x && a.max.x - margin > b.min.x &&
-                a.min.z + margin < b.max.z && a.max.z - margin > b.min.z;
 
             var b1 = (Bounds)Rooms("NativeGravityAnomaly", "Bunker1Bounds");
             var b2 = (Bounds)Rooms("NativeGravityAnomaly", "Bunker2Bounds");
@@ -349,15 +470,25 @@ public sealed partial class TrioProbe
             var t2p3 = TopBounds(table2p3.Find("table_round"));
             var t2p4 = TopBounds(table2p4.Find("table_round"));
             var t6 = TopBounds(table6.Find("table_rectangular (3)"));
-            var tHigh = TopBounds(tableHigh1);
+            var tHighCorners = ProjectedTableCorners(tableHigh1);
             var banquet = TopBounds(Root("BigTable").Find("ReadyTable (12)/table_rectangular (3)"));
             banquet.Encapsulate(TopBounds(Root("BigTable").Find("ReadyTable (13)/table_rectangular (3)")));
-            var solids = new[] { t2p2, t2p3, t2p4, t6, tHigh, banquet, b1, b2, ramp };
+            // Three round tables, one axis-aligned rectangular table, and one angled high table (projected via
+            // its 4 tabletop mesh corners, not a world-axis Bounds AABB), plus banquet and anomaly structures.
+            var solids = new[]
+            {
+                BoundsFootprintXZ(t2p2), BoundsFootprintXZ(t2p3), BoundsFootprintXZ(t2p4),
+                BoundsFootprintXZ(t6), tHighCorners, BoundsFootprintXZ(banquet),
+                BoundsFootprintXZ(b1), BoundsFootprintXZ(b2), BoundsFootprintXZ(ramp)
+            };
             for (int i = 0; i < solids.Length; i++)
                 for (int j = i + 1; j < solids.Length; j++)
-                    if (OverlapXZ(solids[i], solids[j]))
+                    if (PolygonsOverlapXZ(solids[i], solids[j]))
                         tableOverlaps++;
-            Require(tableOverlaps == 0, "moved dining tables, banquet and anomaly structures do not overlap");
+            Require(tHighCorners.Length == 4 &&
+                Vector2.Distance(tHighCorners[0], tHighCorners[1]) > .4f &&
+                Vector2.Distance(tHighCorners[1], tHighCorners[2]) > .4f &&
+                tableOverlaps == 0, "moved dining tables, banquet and anomaly structures do not overlap");
 
             float g1 = b2.min.x - b1.max.x;
             float g2 = ramp.min.x - b2.max.x;
@@ -368,7 +499,7 @@ public sealed partial class TrioProbe
                 "four-way dining aisles around bunkers and ramp stay >= 1.60m");
         }
 
-        // Only layouts that cut new openings replace Quad. This map draws on a separate layer.
+        // Only layouts that cut new openings replace Quad. This map draws on a separate layer without a map title.
         var map = Root("Minimap");
         var quad = map.Find("Quad");
         var paper = quad.GetComponent<MeshFilter>().sharedMesh;
@@ -376,28 +507,44 @@ public sealed partial class TrioProbe
         Require(map.GetComponentsInChildren<Transform>().Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
             paper && paper.name != "RatLab · Floor plan" && (bool)ink == active,
             "gravity anomaly Tab floor plan matches selected layout");
-        var overlay = ink ? ink.GetComponent<MeshFilter>().sharedMesh : null;
-        int tabVerts = overlay ? overlay.vertexCount : 0;
-        bool chinese = SokLoc.instance.CurrentLanguage is "Chinese (Simplified)" or "Chinese (Traditional)";
-        string label = chinese ? GravityLabelZh : GravityLabelEn;
+        int tabTitles = map.GetComponentsInChildren<TextMeshPro>(true)
+            .Count(t => t.isActiveAndEnabled && IsRemovedMapTitle(t.text));
+        Require(tabTitles == 0, "gravity anomaly Tab floor plan omits the map title");
+        var tabGeom = TabGeometry.Capture(ink, quad.gameObject.layer);
+        int tabVerts = tabGeom.TotalVerts;
+        int tabLabels = 0;
         if (active)
         {
-            // Each stroke is a quad. Count the two covers, ramp, treads, arrow, decks and jump links.
-            const int strokes = 2 * 4 + 4 + 3 + 2 + 2 * 4 * 3 + 2 * 2;
-            Require(tabVerts == strokes * 4 && overlay.name == "RatLab · Floor plan" &&
-                ink.GetComponent<MeshRenderer>().enabled,
-                "gravity anomaly Tab overlay contains all 45 strokes");
-            var marks = overlay.vertices;
-            Require(marks.Count(v => FlatDistance(v, new(5.12f, 0, 4.75f)) < 1f) == 16 &&
-                marks.Count(v => FlatDistance(v, new(8.12f, 0, 1.16f)) < 1f) == 16 &&
-                marks.Any(v => FlatDistance(v, GravityRampToe) < 1f) &&
-                marks.Count(v => FlatDistance(v, GravityFloat1Top) < .75f) >= 48 &&
-                marks.Count(v => FlatDistance(v, GravityFloat2Top) < .6f) >= 48,
-                "gravity anomaly Tab covers, ramp and two floating platforms match the room");
-            var labels = ink.GetComponentsInChildren<TextMeshPro>().Where(t => t.isActiveAndEnabled).ToArray();
-            Require(
-                labels.Any(t => t.text == label && FlatDistance(t.transform.position, new(8.50f, 0f, 2.55f)) < .02f),
-                "gravity anomaly Tab floor plan carries the localized room label");
+            var b1 = (Bounds)Rooms("NativeGravityAnomaly", "Bunker1Bounds");
+            var b2 = (Bounds)Rooms("NativeGravityAnomaly", "Bunker2Bounds");
+            var ramp = (Bounds)Rooms("NativeGravityAnomaly", "RampBounds");
+            var f1 = (Bounds)Rooms("NativeGravityAnomaly", "Float1Bounds");
+            var f2Rot = Quaternion.Euler(0f, 14f, 0f);
+            var f2Hx = f2Rot * (Vector3.right * .36f);
+            var f2Hz = f2Rot * (Vector3.forward * .36f);
+            var f2Center = new Vector2(GravityFloat2Top.x, GravityFloat2Top.z);
+            var f2Corners = new[]
+            {
+                f2Center - new Vector2(f2Hx.x, f2Hx.z) - new Vector2(f2Hz.x, f2Hz.z),
+                f2Center + new Vector2(f2Hx.x, f2Hx.z) - new Vector2(f2Hz.x, f2Hz.z),
+                f2Center + new Vector2(f2Hx.x, f2Hx.z) + new Vector2(f2Hz.x, f2Hz.z),
+                f2Center - new Vector2(f2Hx.x, f2Hx.z) + new Vector2(f2Hz.x, f2Hz.z)
+            };
+            Require(tabVerts > 0 && tabGeom.StyleOk && tabGeom.Tris.Length > 0 &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b1), .18f) &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b2), .18f) &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(ramp), .18f) &&
+                tabGeom.HitPoint(new Vector2(11.01f, 3.85f), .18f) &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(f1), .18f) &&
+                tabGeom.MatchesQuadShape(f2Corners, .18f) &&
+                tabGeom.HitPoint(new Vector2(10.955f, 4.787f), .14f) &&
+                tabGeom.HitPoint(new Vector2(10.191f, 5.657f), .14f) &&
+                HasRelocatedGravityTablesTabInk(roots, tabGeom),
+                "gravity anomaly Tab covers, ramp, floating platforms, jump links and five relocated tables match the room");
+            var allLabels = ink.GetComponentsInChildren<TextMeshPro>(true);
+            tabLabels = allLabels.Length;
+            Require(tabLabels == 0 && !allLabels.Any(t => t.text is GravityLabelZh or GravityLabelEn),
+                "gravity anomaly Tab floor plan adds no labels");
         }
 
         Log($"GRAVITY_SHAPE active={active} root={(bool)rootObj} menu={menu} netObjs={netObjs} " +
@@ -406,7 +553,7 @@ public sealed partial class TrioProbe
             $"stockMats={stockMats} floorHole={floorHoleOk} food24Ok={food24Ok} " +
             $"diningFood={diningFoods.Length}/{diningBad} spawnsOk={spawnsOk} vacatedClear={vacatedClear} " +
             $"windowChairsMaxX={windowChairsMaxX:F3} tableOverlaps={tableOverlaps} aislesCm={aislesCm} " +
-            $"floatCols={floatCols} chefSightClear={chefSightClear} tab={tabVerts} label={(active ? label : "-")}");
+            $"floatCols={floatCols} chefSightClear={chefSightClear} tab={tabVerts} tabLabels={tabLabels} tabTitles={tabTitles}");
 
         return $" table6={Position(table6.position)} high1={Position(tableHigh1.position)}" +
             $" candle={Position(candle.transform.position)} gift={Position(gift.position)} giftOn={giftActive}" +

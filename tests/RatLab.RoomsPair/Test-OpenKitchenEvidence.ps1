@@ -54,7 +54,8 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
         $bell = if ($tasks) { '120,140,-771' } elseif ($active) { '-252,114,-242' } else { '-143,130,290' }
         $shownGifts = if ($theme -eq 2) { 3 } else { 0 }
         $tab = if ($active) { $tabVerts } else { 0 }
-        $labels = if ($active) { '开放厨房/南巷' } else { '-' }
+        $tabOpenings = if ($active) { 4 } else { 0 }
+        $roomLabel = if ($active) { '南巷' } else { '-' }
         $cards = if ($withSinkGoal -and $active -and $r -eq 2) { '8,12,3,7,1' } else { '3,12,7,1,4' }
         $extra = ''
         if ($tasks) {
@@ -69,7 +70,11 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
             "gift3@${giftFlag}:-295,112,-213,gift3 (1)@${giftFlag}:-74,32,304,gift1_open (1)@${giftFlag}:126,285,-1828"
         }
         "$p KITCHEN_GIFTS active=$active theme=$theme count=3/$shownGifts items=$gItems"
-        "$p KITCHEN_SHAPE active=$active root=$active menu=$menu netObjs=0 doorsOff=True grillesOff=True eastPipeOff=True westOk=True phone=True kitchenSink=True gas=True switch=$switch basin=$basin water=$water waterAligned=True bell=$bell screenBarBlocked=$active screenNorthBlocked=$active screenWestClear=$active islandClear=$active shelfClear=$active archClear=True seamTrim=True tab=$tab labels=$labels"
+        "$p OK open kitchen Tab floor plan omits the map title"
+        if ($active) {
+            "$p OK open kitchen Tab cuts four openings, outlines island and south alley, and names only South Alley"
+        }
+        "$p KITCHEN_SHAPE active=$active root=$active menu=$menu netObjs=0 doorsOff=True grillesOff=True eastPipeOff=True westOk=True phone=True kitchenSink=True gas=True switch=$switch basin=$basin water=$water waterAligned=True bell=$bell screenBarBlocked=$active screenNorthBlocked=$active screenWestClear=$active islandClear=$active shelfClear=$active archClear=True seamTrim=True tab=$tab tabOpenings=$tabOpenings tabTitles=0 roomLabel=$roomLabel"
         $extra += " switch=$switch basin=$basin water=$water gifts=3/$shownGifts tab=$tab"
         "$p COMBO_WORLD code=$code layout=$layout theme=$theme seed=$seed goals=4 stars=4 points=0 draw=natural cards=$cards owners=$owner,$(1-$owner) ids=200,201,44,37,12,68,47,89 cage=0,0,0 pc=-679,110,85 box=-495,175,-1410 tape=-1265,61,191 bell=$bell sink=-535,23,-769 tables=1326,63,-597/781,113,740$extra"
         if ($active) {
@@ -106,26 +111,30 @@ function Write-Pair([string]$tok, [int]$hostTab, [int]$guestTab, [bool]$sinkGoal
 }
 
 $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
-# Both active layouts draw 64 vertices, with or without the sink task.
+# Outline-style (64 verts) and filled-block-style (40 verts) Tab overlays must both pass.
 Write-Pair $token 64 64 $false
 & $checker -Destination $dir -Token $token -PluginVersion $version
+
+$tokenFilled = 'rooms17_'+[guid]::NewGuid().ToString('N')
+Write-Pair $tokenFilled 40 40 $false
+& $checker -Destination $dir -Token $tokenFilled -PluginVersion $version
 
 # The second sample includes the optional OverflowSinkToilet interaction.
 $token2 = 'rooms17_'+[guid]::NewGuid().ToString('N')
 Write-Pair $token2 64 64 $true
 & $checker -Destination $dir -Token $token2 -PluginVersion $version
 
-# English label variant with spaces must also parse cleanly.
-$enHost = (Get-Content -LiteralPath "$dir/$token-host.log" -Raw).Replace('labels=开放厨房/南巷','labels=Open Kitchen/South Alley')
-$enOne = (Get-Content -LiteralPath "$dir/$token-one.log" -Raw).Replace('labels=开放厨房/南巷','labels=Open Kitchen/South Alley')
+# English room-clue variant with a space must also parse cleanly (without any map title).
+$enHost = (Get-Content -LiteralPath "$dir/$token-host.log" -Raw).Replace('roomLabel=南巷','roomLabel=South Alley')
+$enOne = (Get-Content -LiteralPath "$dir/$token-one.log" -Raw).Replace('roomLabel=南巷','roomLabel=South Alley')
 Set-Content -LiteralPath "$dir/$token-host.log" -Value $enHost
 Set-Content -LiteralPath "$dir/$token-one.log" -Value $enOne
 & $checker -Destination $dir -Token $token -PluginVersion $version
 
 $hostBase = Get-Content -LiteralPath "$dir/$token2-host.log" -Raw
 $oneBase = Get-Content -LiteralPath "$dir/$token2-one.log" -Raw
-Set-Content -LiteralPath "$dir/$token-host.log" -Value (Get-Content -LiteralPath "$dir/$token-host.log" -Raw).Replace('labels=Open Kitchen/South Alley','labels=开放厨房/南巷')
-Set-Content -LiteralPath "$dir/$token-one.log" -Value (Get-Content -LiteralPath "$dir/$token-one.log" -Raw).Replace('labels=Open Kitchen/South Alley','labels=开放厨房/南巷')
+Set-Content -LiteralPath "$dir/$token-host.log" -Value (Get-Content -LiteralPath "$dir/$token-host.log" -Raw).Replace('roomLabel=South Alley','roomLabel=南巷')
+Set-Content -LiteralPath "$dir/$token-one.log" -Value (Get-Content -LiteralPath "$dir/$token-one.log" -Raw).Replace('roomLabel=South Alley','roomLabel=南巷')
 $origHost = Get-Content -LiteralPath "$dir/$token-host.log" -Raw
 $origOne = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
 
@@ -166,9 +175,20 @@ $sharedMutations = @(
     @('count=3/3','count=3/2'),
     @('gifts=3/3','gifts=2/2'),
     @('tab=64','tab=0'),
-    @('tab=64','tab=60'),
-    @('r=3 KITCHEN_SHAPE active=False root=False menu=0 netObjs=0 doorsOff=True grillesOff=True eastPipeOff=True westOk=True phone=True kitchenSink=True gas=True switch=180,155,-290 basin=656,127,-1255 water=658,122,-1253 waterAligned=True bell=-143,130,290 screenBarBlocked=False screenNorthBlocked=False screenWestClear=False islandClear=False shelfClear=False archClear=True seamTrim=True tab=0','r=3 KITCHEN_SHAPE active=False root=False menu=0 netObjs=0 doorsOff=True grillesOff=True eastPipeOff=True westOk=True phone=True kitchenSink=True gas=True switch=180,155,-290 basin=656,127,-1255 water=658,122,-1253 waterAligned=True bell=-143,130,290 screenBarBlocked=False screenNorthBlocked=False screenWestClear=False islandClear=False shelfClear=False archClear=True seamTrim=True tab=12'),
-    @('labels=开放厨房/南巷','labels=洗杯后廊'),
+    @('tabOpenings=4','tabOpenings=2'),
+    @('tabOpenings=4','tabOpenings=0'),
+    @('tabTitles=0','tabTitles=1'),
+    @('r=3 KITCHEN_SHAPE active=False root=False menu=0 netObjs=0 doorsOff=True grillesOff=True eastPipeOff=True westOk=True phone=True kitchenSink=True gas=True switch=180,155,-290 basin=656,127,-1255 water=658,122,-1253 waterAligned=True bell=-143,130,290 screenBarBlocked=False screenNorthBlocked=False screenWestClear=False islandClear=False shelfClear=False archClear=True seamTrim=True tab=0 tabOpenings=0 tabTitles=0 roomLabel=-','r=3 KITCHEN_SHAPE active=False root=False menu=0 netObjs=0 doorsOff=True grillesOff=True eastPipeOff=True westOk=True phone=True kitchenSink=True gas=True switch=180,155,-290 basin=656,127,-1255 water=658,122,-1253 waterAligned=True bell=-143,130,290 screenBarBlocked=False screenNorthBlocked=False screenWestClear=False islandClear=False shelfClear=False archClear=True seamTrim=True tab=12 tabOpenings=0 tabTitles=0 roomLabel=-'),
+    @('tab=0 tabOpenings=0 tabTitles=0 roomLabel=-','tab=0 tabOpenings=2 tabTitles=0 roomLabel=-'),
+    @('tab=0 tabOpenings=0 tabTitles=0 roomLabel=-','tab=0 tabOpenings=0 tabTitles=0 roomLabel=南巷'),
+    @('roomLabel=南巷','roomLabel=开放厨房/南巷'),
+    @('roomLabel=南巷','roomLabel=开放厨房'),
+    @('roomLabel=南巷','roomLabel=Open Kitchen/South Alley'),
+    @('roomLabel=南巷','roomLabel=Open Kitchen'),
+    @('roomLabel=南巷','roomLabel=洗杯后廊'),
+    @('roomLabel=南巷','roomLabel=-'),
+    @('OK open kitchen Tab floor plan omits the map title','OK open kitchen Tab floor plan leaked a title'),
+    @('OK open kitchen Tab cuts four openings, outlines island and south alley, and names only South Alley','OK open kitchen Tab skipped geometry'),
     @('crossings=1','crossings=0'),
     @('distance=1950','distance=800'),
     @('peak=68','peak=210'),

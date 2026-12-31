@@ -53,8 +53,8 @@ public sealed partial class TrioProbe
     private static readonly string[] DividerSteps =
     {
         "00001", "00002", "00003", "00002", "111002", "116002", "117002", "114002", "115002", "17002",
-        "18002", "19002", "110002", "112002", "113002", "118002", "120002", "121002", "122002",
-        "121002", "120002", "118002", "113002", "112002", "110002", "19002", "18002", "17002",
+        "18002", "19002", "110002", "112002", "113002", "118002", "120002", "121002", "122002", "123002",
+        "122002", "121002", "120002", "118002", "113002", "112002", "110002", "19002", "18002", "17002",
         "115002", "114002", "117002", "116002", "111002", "011002", "211002", "011002", "111002", "116002",
         "10002", "10001", "10000", "10001", "10002", "11002", "12002", "13002", "14002", "15002", "16002",
         "36002", "10002", "30002", "20002", "00002", "00001", "00000"
@@ -67,7 +67,7 @@ public sealed partial class TrioProbe
         ("30600", Remix, "<", 0), ("30000", Remix, ">", 0), ("00000", Variant, ">", 0),
         ("20000", Source, "<", 0), ("20040", Drawing, "<", 0), ("20000", Drawing, ">", 0),
         ("00000", Source, ">", 0), ("111000", Variant, ">", 0), ("116000", Variant, ">", 0),
-        ("116000", null, "open", 1), ("122000", Manual, "<", 3), ("116000", Manual, ">", 1),
+        ("116000", null, "open", 1), ("123000", Manual, "<", 3), ("116000", Manual, ">", 1),
         ("116000", null, "next", 2), ("116000", null, "next", 3), ("116000", null, "next", 1),
         ("116000", null, "close", 0), ("116000", null, "open", 1), ("17000", null, "pick5", 0),
         ("17000", null, "open", 1), ("18000", Manual, ">", 2), ("18000", null, "pick6", 0),
@@ -384,7 +384,7 @@ public sealed partial class TrioProbe
             Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 22 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 39 or 41 or 45 or 55 or 57 or 60 or 75 or 76 or 85))
+                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 41 or 43 or 47 or 57 or 59 or 62 or 77 or 78 or 87))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);
