@@ -98,8 +98,8 @@ internal static partial class Scenarios
                 hud["action.gun-recall"] == "召回枪" && hud.Format("duel.recall", 105).Contains("105 秒") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("左 Shift") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("空手") &&
-                hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud.Format("duel.win", 2).Contains("2 发普通子弹") &&
-                hud.Format("duel.hit", 2).Contains("2 发普通子弹") &&
+                hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud.Format("duel.win", 2).Contains("2 发子弹") &&
+                hud.Format("duel.hit", 2).Contains("2 发子弹") &&
                 intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("掉枪并眩晕 2.7 秒") &&
                 intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("2 发普通子弹") &&
                 hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
