@@ -34,7 +34,7 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 正式插件的 GUID 写 `ratlab.模块名`，全小写，发布后不改。`ratlab.` 只留给本仓库的正式插件，示例用 `example.` 开头 | 依赖和大厅核对都按 GUID 认插件，大厅还把 `ratlab.` 开头的当成自己的模块 | [BepInEx 插件入门](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html)，无日期。它建议反写域名，但不强制 | 人看 |
-| 设置的节名和键名用英文 `PascalCase`。时长以单位结尾，整秒用 `Seconds`，十分之一秒用 `Tenths`，冷却用 `Cd`。其他单位写进这项设置的说明 | 有人直接改配置文件，键名要看得出填几 | [BepInEx 配置教程](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/4_configuration.html)，无日期。`Cd` 是现有多数写法 | 人看 |
+| 设置的节名和键名用英文 `PascalCase`。新键的时长以单位结尾，整秒用 `Seconds`，十分之一秒用 `Tenths`，冷却用 `Cd`。其他单位写进这项设置的说明。早先没写单位的键照旧，不为统一去改名 | 有人直接改配置文件，键名要看得出填几 | [BepInEx 配置教程](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/4_configuration.html)，无日期。`Cd` 是现有多数写法 | 人看 |
 | `Job`、`ChefStyle`、`TarotCard` 的成员名和 `Tuning` 的字段名就是设置键，改名等于改键 | 改了名，玩家存的旧设置就读不到了 | [发布后如何维护扩展](api.md#发布后如何维护扩展) | 人看。代码和测试都用 `nameof`，一起改名时测试照样通过 |
 | 词表键写成 `分组.用连字符的名字`，全小写。`ratlab.` 开头的键同时是联机警报的编号，不能单独改 | 同组的词排在一起，也不会撞名 | 现有写法 | `eng/test_localization.py` 查字符和重复，分组由人看 |
 
@@ -43,6 +43,7 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 一样东西在一种语言里只有一个名字，名词对照见[词汇表](localization.md#职业用语与显示位置) | 玩家要靠名字喊话和查手册 | 房主 #13433，[Apple 写作指南](https://developer.apple.com/design/human-interface-guidelines/writing)，2025-12-16 | 人看 |
+| 新职业先定英文名，要是真的职业、职位、幻想游戏里的职业，或者一个现成的单词，例如 Medium、Warden、Shaman、Wisp。再倒推中文名，一眼能懂就好，不为整齐硬加后缀 | 现成的词自带人物感，也不会各叫各的 | 房主 #14268、#14269、#14272 | 人看 |
 | 同一个菜单里的选项，中文和英文都不能重名。词表里两行完全相同时，说明为什么要两行 | 重名的选项分不出差别 | 同上 | 人看 |
 | 代码里的名字可以和显示名不同，例如 `Fighter` 显示为「格斗家」。界面上不出现代码名、错误码和设置键。要玩家自己放的文件名和目录可以写 | 玩家看不懂，也没法照着做 | [Windows 应用文案](https://learn.microsoft.com/en-us/windows/apps/design/style/writing-style)，2026-06-27 | 人看 |
 
@@ -59,7 +60,7 @@
 | 同一个量只写一处，别处引用它 | 改了一处漏一处，两边就对不上 | [模块划分的依据](research/agent-engineering.md#模块划分和评审的依据) | 人看 |
 | 改数值时，沿一次操作核对单位、计时起点和收发两端 | 单位差十倍、计时起点不同，只看一处看不出来 | 现有写法 | `tests/RatLab.Tests` 和 `guide/test_budget.py` 核对默认值 |
 
-每个常量的来源正在逐项登记，会写进 `docs/research/numbers.md`。
+玩家能感觉到的数，来源都登记在[数值从哪来](research/numbers.md)。改数时同一次提交改那一行。
 
 ## 文案
 
