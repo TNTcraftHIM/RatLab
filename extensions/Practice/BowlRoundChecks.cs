@@ -121,7 +121,7 @@ internal static partial class RoomChecks
             earliest = Now();
             yield return null;
         }
-        double start = BowlRound.Until - Tuning.Current.GambleSeconds;
+        double start = BowlRound.Until - Gambler.Seconds;
         Room.Trace($"Bowls opening phase={BowlRound.Phase}/{Gamble.Phase} now={Now():F3} start={start:F3} until={BowlRound.Until:F3}");
         Check("bowls the host starts a full clock only after setup", Gamble.Phase == GambleResult.Pending &&
             BowlRound.Phase == BowlPhase.Choosing && start >= earliest - .01 && start <= Now() + .01);
@@ -343,7 +343,7 @@ internal static partial class RoomChecks
                 double cooldown = Now() + state.Wait;
                 Check("bowls one challenge occupies only these two players and spends one cooldown",
                     Gamble.Contains(chef) && Gamble.Contains(rat) && Exercises.Mice.Skip(1).All(r => !Gamble.Contains(r)) &&
-                    state.Cooldown == Tuning.Current.GambleCooldown && state.Wait > 0 && !Room.TryChefSkill());
+                    state.Cooldown == Gambler.CooldownSeconds && state.Wait > 0 && !Room.TryChefSkill());
                 int answer = System.Array.FindIndex(bowls, b => b.EnteredBy == rat) + 1;
                 double until = BowlRound.Until;
                 Check("bowls exactly one object contains the original mouse", answer > 0 &&
@@ -442,7 +442,7 @@ internal static partial class RoomChecks
                     }
                 }
 
-                float end = Time.realtimeSinceStartup + Tuning.Current.GambleSeconds + 1;
+                float end = Time.realtimeSinceStartup + Gambler.Seconds + 1;
                 while (BowlRound.Active && Time.realtimeSinceStartup < end)
                     yield return null;
                 yield return Delay(.2f);

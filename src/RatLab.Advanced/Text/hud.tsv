@@ -40,11 +40,9 @@ meter.recall	折返 {0:F1} 秒	Returning {0:F1}s
 meter.spirit	离体剩 {0:F1} 秒	Spirit {0:F1}s
 meter.afterlife	借尸还魂	Second life
 action.report	向厨师报点	Ping for chef
-action.gamble	进厨房猜碗	Play Three Bowls
 action.listen	敲锅	Strike pot
 action.deploy	派机器厨师	Send robot chef
 action.cloak	隐身	Vanish
-gamble.ready	随机选 {0} 米内的鼠 · {1} 秒内揭碗	Random rat within {0} m · {1}s to lift a bowl
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.

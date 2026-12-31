@@ -202,15 +202,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.ExileStayTenths), "skill.exile-stay",
                 _values.ExileStayTenths, SkillRanges.ExileStayTenths, n => _values.ExileStayTenths = n, 10)
         };
-        _chefs[ChefStyle.Gambler] = new[]
-        {
-            Bind(nameof(Tuning.GambleRange), "skill.gamble-range",
-                _values.GambleRange, SkillRanges.GambleRange, n => _values.GambleRange = n),
-            Bind(nameof(Tuning.GambleSeconds), "skill.gamble-time",
-                _values.GambleSeconds, SkillRanges.GambleSeconds, n => _values.GambleSeconds = n),
-            Bind(nameof(Tuning.GambleCooldown), "skill.gamble-cd",
-                _values.GambleCooldown, SkillRanges.GambleCooldown, n => _values.GambleCooldown = n)
-        };
 
         _cooldowns = new[]
         {
@@ -264,7 +255,6 @@ internal sealed class SkillOptions
             ChefStyle.Hunter => Text.Label(key, _values.HuntIntervalTenths / 10f),
             ChefStyle.Gunslinger => Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f),
             ChefStyle.Exile => Text.Label(key, _values.ExileSeconds),
-            ChefStyle.Gambler => Text.Label(key, _values.GambleRange, _values.GambleSeconds),
             _ => Text.Label(key)
         });
         Page(panel, _chefs[style]);

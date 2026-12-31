@@ -76,7 +76,6 @@ chef.hunter	空手追猎。靠近脚印按交互键，每次追猎限分析一�
 chef.gunslinger	空手召回枪，失败不冷却。持枪发激光，沾到自由鼠就决斗，分身不算，空枪也行。{0} 秒内有 {1} 发决斗弹。命中奖 2 发普通子弹，剩余冷却减半。落败掉枪并眩晕 {2} 秒，枪内子弹保留。	Recall empty-handed. No cooldown on failure. Fire a laser at a free rat to duel, even with an empty gun. Decoys don't count. Duel shots: {1} in {0}s. Hit for +2 bullets and half the remaining cooldown. If you lose, the gun drops with its ammo and you're stunned for {2}s.
 chef.exile	空手瞄准一处，按冲刺键放下光圈，沾到的鼠被放逐。跳缝、方向挑战（记单或跟按）各半，限 {0} 秒。碰绳、按错、漏拍各算一次失误，方向挑战超时再加一次。	Aim empty-handed and press Sprint to drop a ring. A rat touching it is banished. Gap Jump or Direction Challenge (Memory or Tempo), 50/50, {0}s max. Rope hits, wrong keys, missed beats and direction timeouts count as mistakes.
 chef.exile-return	回场每错一次扣 {0}% 饱食度，通关也扣。通关只通知你。错 3 次或超时，剩余冷却减半，仅你可见回场点标记，持续 3 秒。	Each mistake costs {0}% Fullness on return, even on a win. Only you are told of a win. After 3 mistakes or a timeout, remaining cooldown halves. Only you see the return point for 3s.
-chef.gambler	空手按冲刺键带 {0} 米内随机一鼠进厨房。{1} 秒内走近按交互键揭一只碗。揭对自动放碗，2 秒内再按交互键抓鼠。	Tap Sprint empty-handed to take a random rat within {0} m to the kitchen. Reach a bowl and press Use within {1}s. If correct, it drops. Press Use again within 2s to grab.
 chef.carry	抱鼠时走路和蹲走起步更快。开局 3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数过渡。	Accelerate faster when carrying a rat, even when crouched. The bonus rises from zero at 3 rats to 15% at 6, 25% at 8 and 35% at 12.
 chef.breath	空手趴下 {0:0.#} 秒隐藏心跳。	Lie prone empty-handed for {0:0.#}s to hide your heartbeat.
 chef.cage	职业局默认都能搬笼。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
@@ -161,9 +160,6 @@ skill.exile-time	放逐时限（秒）	Exile time limit (s)
 skill.exile-cost	每次失误扣饱食度（%）	Fullness per mistake (%)
 skill.exile-ring	光圈直径（身位）	Ring diameter (rat widths)
 skill.exile-stay	光圈停留（秒）	Ring linger (s)
-skill.gamble-range	选鼠范围（米）	Rat selection range (m)
-skill.gamble-time	猜碗时限（秒）	Guess time limit (s)
-skill.gamble-cd	猜碗冷却（秒）	Guess cooldown (s)
 skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)

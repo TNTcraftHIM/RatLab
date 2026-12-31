@@ -142,7 +142,7 @@ public class AimRulesTests
     public void AMissedRingHalvesTheWaitFromThatMoment()
     {
         var clock = new ChefCooldown(7);
-        clock.Spend(100, ChefStyle.Exile);
+        clock.Spend(100);
         double end = 100 + AimRules.RingSeconds;
         Assert.True(clock.Reduce(end, clock.Remaining(end) * .5f));
         Assert.Equal((Tuning.Defaults.ChefCd - .5f) / 2, clock.Remaining(end));

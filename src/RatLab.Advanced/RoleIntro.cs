@@ -60,7 +60,7 @@ internal static class RoleIntro
             _ when role != null => (null, null),
             (Job.Chef, ChefStyle.None) => ("Interact_Use", null),
             (Job.Chef, ChefStyle.Gunslinger) => ("Sprint", "Interact_LMB"),
-            (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak or ChefStyle.Gambler or ChefStyle.Scarecrow) =>
+            (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak or ChefStyle.Scarecrow) =>
                 ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
             (Job.Glider, _) => ("Jump", "Sprint"),
@@ -117,8 +117,6 @@ internal static class RoleIntro
                 "style.gunslinger.tip" => Copy.Format(id, button, second, tuning.DuelStunTenths / 10d, DuelSupply.RewardRounds),
                 "style.exile" => Copy.Format(id, button, second, tuning.ExileSeconds),
                 "style.exile.tip" => Copy.Format(id, button, second, tuning.ExileMissCost),
-                "style.gambler" => Copy.Format(id, button, second, tuning.GambleRange),
-                "style.gambler.tip" => Copy.Format(id, button, second, tuning.GambleSeconds, GambleRules.ChaseSeconds),
                 _ => Copy.Format(id, button, second)
             };
         }

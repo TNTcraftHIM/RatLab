@@ -326,12 +326,15 @@ internal static partial class Scenarios
             intro["job.mole.tip"].Contains(chinese ? "更快报点" : "ping sooner") &&
             intro["job.mole.tip"].Contains(chinese ? "不掉物" : "keep your item"),
             "the chef can retry a blocked landing while the mole keeps the carried item");
-        var entry = intro.Format("style.gambler", "[Skill]", "[Use]", 7);
-        var lifting = intro.Format("style.gambler.tip", "[Skill]", "[Use]", 6, 2);
-        Require(entry.Contains("[Skill]") && entry.Contains("7") &&
-            lifting.Split(new[] { "[Use]" }, System.StringSplitOptions.None).Length == 3 &&
-            lifting.Contains("6") && lifting.Contains("2"),
-            "the Gambler lesson shows the range and two separate uses with their deadlines");
+        var gambler = Registered("Gambler").Words;
+        Require(gambler["gambler"] == (chinese ? "赌徒" : "Gambler") &&
+            gambler["gambler.card"] == (chinese ? "揭碗后亲手抓鼠" : "Lift a bowl, then grab the rat") &&
+            gambler["gambler.action"] == (chinese ? "进厨房猜碗" : "Play Three Bowls") &&
+            gambler["gambler.use"].Contains("{key}") && gambler["gambler.use"].Contains("{range}") &&
+            gambler["gambler.tip"].Split(new[] { "{Interact_Use}" }, System.StringSplitOptions.None).Length == 3 &&
+            gambler["gambler.tip"].Contains("{time}") && gambler["gambler.tip"].Contains("2") &&
+            gambler["gambler.ready"].Contains("{range}") && gambler["gambler.ready"].Contains("{time}"),
+            "the Gambler copy keeps the card, range, ready hint and two separate uses with their deadlines");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
         var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);
         var tracks = hud.Format("hunt.preview-tracks", 7.5, 40);

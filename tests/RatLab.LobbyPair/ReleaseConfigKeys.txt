@@ -1,7 +1,6 @@
 ratlab.advanced	Chef	Breath
 ratlab.advanced	Chef	Cloak
 ratlab.advanced	Chef	Exile
-ratlab.advanced	Chef	Gambler
 ratlab.advanced	Chef	Gunslinger
 ratlab.advanced	Chef	Hunter
 ratlab.advanced	Chef	Listen
@@ -57,9 +56,6 @@ ratlab.advanced	Skills	ExileMissCost
 ratlab.advanced	Skills	ExileSeconds
 ratlab.advanced	Skills	FighterCd
 ratlab.advanced	Skills	FighterTugs
-ratlab.advanced	Skills	GambleCooldown
-ratlab.advanced	Skills	GambleRange
-ratlab.advanced	Skills	GambleSeconds
 ratlab.advanced	Skills	GlideCost
 ratlab.advanced	Skills	GlideDescentTenths
 ratlab.advanced	Skills	GlideSpeed
@@ -107,6 +103,10 @@ ratlab.advanced	Tarot	Tower
 ratlab.advanced	Tarot	WheelDown
 ratlab.advanced	Tarot	WheelUp
 ratlab.advanced	Tarot	World
+ratlab.advanced	gambler	Enabled
+ratlab.advanced	gambler	cooldown
+ratlab.advanced	gambler	range
+ratlab.advanced	gambler	time
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost

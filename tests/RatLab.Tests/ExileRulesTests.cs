@@ -33,14 +33,14 @@ public class ExileRulesTests
     {
         const double start = 86400.125;
         var clock = new ChefCooldown(rats);
-        clock.Spend(start, ChefStyle.Exile);
+        clock.Spend(start);
         double now = start + elapsed;
         Assert.Equal(remaining > 0, clock.Reduce(now, clock.Remaining(now) * .5f));
         Assert.Equal(remaining, clock.Remaining(now));
         if (remaining > 0)
             Assert.False(clock.Ready(now + remaining - .001, true));
         Assert.True(clock.Ready(now + remaining, true));
-        clock.Spend(now + remaining, ChefStyle.Exile);
+        clock.Spend(now + remaining);
         Assert.Equal(clock.Duration, clock.Remaining(now + remaining));
     }
 

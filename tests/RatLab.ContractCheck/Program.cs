@@ -2434,7 +2434,10 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["Acceleration"] = "Trickster",
     ["Scout"] = "Scout",
     ["ScoutRest"] = "Scout",
-    ["ScoutRecharge"] = "Scout"
+    ["ScoutRecharge"] = "Scout",
+    ["GambleRange"] = "Gambler",
+    ["GambleSeconds"] = "Gambler",
+    ["GambleCooldown"] = "Gambler"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -3275,17 +3278,15 @@ static void CheckCardActions(ModuleDefinition plugin)
         Calls(request, tarot.FullName, hasThis: false)[0].Offset, "Resolve the caster from the requesting connection.");
     CheckTarotDraw(plugin);
 
-    var begin = Method("ChefSkills", "Begin");
-    var start = Call(begin, "Gamble", "Start");
-    foreach (var method in new[] { Method("ChefCooldown", "Spend"), Method("ChefSkills", "Write") })
-        Calls(method, Method("ChefCooldown", "DurationFor").FullName);
-    Require(Calls(begin, Method("ChefCooldown", "Ready").FullName)[0].Offset < start.Offset &&
-        start.Offset < Calls(begin, ChefSpend)[0].Offset && start.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
-        start.Next.Next.OpCode.Code == Code.Ldc_I4_0 && start.Next.Next.Next.OpCode.Code == Code.Ret,
-        "Charge the gambler only after the host has started a round.");
-    Require(Call(Method("ChefSkills", "Tick"), "Gamble", "Tick").Previous.Operand is MethodReference { FullName: clock },
+    Call(Method("Gambler", "OnUse"), "Gamble", "Start");
+    Require(Call(Method("Gambler", "OnTick"), "Gamble", "Tick").Previous.Operand is MethodReference { FullName: clock },
         "Expire the wager on the server clock.");
-    Call(Method("ChefSkills", "End"), "Gamble", "Reset");
+    Call(Method("Gambler", "OnEnd"), "Gamble", "Reset");
+    var start = Method("Gamble", "Start");
+    Require(Call(start, "DuelGuard", "Release").Offset < Calls(start, Method("Gambler", "Pull").FullName, 2)[0].Offset,
+        "Occupy both participants only after the rat let go of its item.");
+    Call(Method("Gamble", "Finish"), "Gamble/Match", "Release");
+    Calls(Method("Gamble/Match", "Release"), Method("Gambler", "Return").FullName, 2);
     foreach (var (type, name) in new[]
     {
         ("Movement", "Control"), ("Movement", "Before"), ("Movement", "AfterInput"), ("ChefMovement", "Before"),
