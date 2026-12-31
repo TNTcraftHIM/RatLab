@@ -187,9 +187,10 @@ public abstract class RoleView                      // 本人电脑上的手感�
     protected virtual void OnTick() { }
     protected virtual void OnEnd() { }
     protected virtual NetworkObject Target() => null;   // 现在按下去会选中谁，他身上会亮轮廓
+    protected virtual bool OnPress(ref NetworkObject target) => true;  // 自己按下的那一刻，在发给房主之前。返回 false 就不发
     protected virtual string Blocked() => null;         // 自己的限制，返回原因的词表键
     protected virtual string Hint() => null;            // 换掉默认的按键说明，返回词表键
-    protected virtual string Status() => null;          // 换掉右侧默认的倒计时，直接写文字
+    protected virtual string Status() => null;          // 换掉右侧默认的文字，直接写。冷却和 Blocked 有原因时也先用它
     protected virtual float? Fill() => null;            // 技能条填多满，0 到 1，超出按最近的一头算。null 就按默认画
     protected virtual bool Glow() => Active;            // 技能条要不要亮成金色
 }
@@ -221,6 +222,8 @@ public readonly struct RoleSignal                   // 收到的一次通知
 - 通知里要提到别人，就把游戏自带的 `NetworkObjectReference` 放进数据。`OwnerId` 只表示谁的职业发的。
 - 每名玩家每局拿到新的 `Logic` 和 `View`。状态写成普通字段，下一局自然清空。构造函数里还读不到 `Player` 和数值，准备工作写在 `OnStart`。
 - `Target` 由本人选，因为只有本人的画面知道准星下是谁。地基每帧问一次，用来亮轮廓和写名字，按下那一刻把它发给房主。房主只核对这一个还合不合格，不重新选，规则写在 `OnUse` 里。`NetworkObject` 是 Unity 联机库 `Unity.Netcode` 里的类型。
+- `OnPress` 在自己按下的那一刻调，用来当场放画面和声音，比如枪手的激光。只在这一下会发给房主时才调，情形不允许或还在冷却就不调，`OwnCooldown` 的职业冷却中也调。`Blocked` 有原因时照样调。它可以换掉 `Target`，比如不想提前亮轮廓的就在这里才选。返回 `false` 就不发，开局三选一也不会因此选定。它出错时这一下照常发出去。
+- 技能条先看情形，再看冷却，最后看 `Blocked`。`Wait` 大于 0 就是灰色加倒计时，`OwnCooldown` 的职业也一样。`Blocked` 有原因时，原因写在上面一行，右侧先写 `Status`，没有才写「不能用」。
 - `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个，跳过 `Away` 的人。夹角从镜头量，距离从自己的身体量。放逐者、枪手、塔罗师和傀儡师都要用，所以公开。
 - `Send` 给按键以外的操作用，比如枪手开枪、内鬼报点时的镜头。内容由作者在 `OnReceive` 里核对。
 

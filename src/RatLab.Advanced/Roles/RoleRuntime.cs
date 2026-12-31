@@ -334,14 +334,10 @@ internal static class RoleRuntime
 
     internal static Situation Blocked(Role role, PlayerController me) => Round.SituationOf(me) & RoleGate.Blocks(role);
 
-    // 所有职业同一种请求。目标是刚问过画面的那一个，房主不重新选。
     internal static void Press(Role role)
     {
-        if (!RoleAim.TryView(out var eye, out var aim))
-            return;
-        var target = Stage.Target;
-        Session.Wire.Press(new RolePress(role.Key, Now, eye, aim,
-            target && target.IsSpawned ? target.NetworkObjectId + 1 : 0));
+        if (RoleAim.TryView(out var eye, out var aim))
+            Stage.Press(role, eye, aim);
     }
 
     // 还在枚举里的流派两边编号一样，后登记的按本局数值名单里的位置传。

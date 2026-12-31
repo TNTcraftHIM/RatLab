@@ -48,7 +48,8 @@ internal static partial class NativeHud
         var view = RoleRuntime.View;
         string input = RoleSheet.InputOf(role);
         var reason = active > 0f ? Situation.None : RoleRuntime.Blocked(role, actor);
-        bool cooling = !role.OwnCooldown && wait > 0f;
+        // 自己管冷却的职业也一样：写了 Wait 就画成灰色加倒计时，按下去有没有用由它自己判断。
+        bool cooling = wait > 0f;
         string own = reason == Situation.None && !cooling && active == 0f ? view.BlockedBy : null;
         // 主动职业眩晕时不会画到这里，保留自己那条的被动职业会。
         bool free = reason == Situation.None && !cooling && own == null && !(role.Passive && RatStatus.Stunned(actor));
@@ -82,7 +83,7 @@ internal static partial class NativeHud
         }
         else if (own != null)
         {
-            value = Text["blocked.unavailable"];
+            value = view.Status ?? Text["blocked.unavailable"];
             hint = Line(sheet, own);
         }
         else

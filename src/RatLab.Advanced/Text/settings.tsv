@@ -118,7 +118,7 @@ pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	
 pool.relight	回头点灯	Relight the long table
 pool.relight-note	空手吹灭餐厅长桌两支蜡烛，再叼打火机点回。有原版吹蜡烛任务则跳过。	Blow out both long-table candles empty-handed and relight with a lighter. Skipped with the original candle task.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
-skill.fighter-cd	爆发与挣脱冷却（秒）	Shared cooldown (s)
+skill.fighter-cd	爆发与挣脱冷却（秒）	Burst and Escape cooldown (s)
 skill.fighter-stun	挣脱后厨师眩晕（秒）	Chef stun after escape (s)
 skill.stamina	冲刺免耗时长（秒）	Free sprint (s)
 skill.escape	挣脱所需按键（次）	Presses to escape

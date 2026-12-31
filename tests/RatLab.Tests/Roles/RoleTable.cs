@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RatLab.Advanced;
 using RatLab.API;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace RatLab.Tests;
@@ -13,6 +14,8 @@ internal sealed class RoleTable : IRoleWire, IDisposable
     internal const ulong Owner = 7, Watcher = 8;
     internal readonly List<string> Log = new();
     internal readonly List<Exception> Errors = new();
+    // 房主收到的按键请求。
+    internal readonly List<RolePress> Presses = new();
     internal readonly RatController Body = new() { OwnerClientId = Owner };
     internal readonly Dictionary<ulong, RoleStage> Stages = new();
     internal readonly RoleSheet Sheet;
@@ -62,7 +65,7 @@ internal sealed class RoleTable : IRoleWire, IDisposable
     // Log 里除掉每帧的记录。
     internal string Story() => string.Join(" | ", Log.FindAll(line => line != "tick" && line != "view tick"));
 
-    public void Press(in RolePress press) => throw new NotSupportedException();
+    public void Press(in RolePress press) => Presses.Add(press);
     public void Send(ulong role, byte code, byte[] data) => Run.Receive(code, data);
     public void Signal(ulong to, ulong role, ulong owner, byte code, byte[] data) => Stages[to].Signal(role, owner, code, data, to);
     public void SignalAll(ulong role, ulong owner, byte code, byte[] data)
@@ -121,6 +124,9 @@ internal sealed class TableView : RoleView
     internal Action<TableView> Start = _ => { }, Tick = _ => { };
     internal Func<float?> Filled = () => null;
     internal Func<bool> Glowing;
+    internal NetworkObject Chosen;
+    internal delegate bool PressRule(ref NetworkObject target);
+    internal PressRule Pressed;
     internal Action<TableView, RoleSignal> Received = (_, _) => { };
 
     internal TableView(List<string> log) => Log = log;
@@ -133,6 +139,8 @@ internal sealed class TableView : RoleView
     protected override void OnReceive(in RoleSignal signal) { Log.Add($"view {signal.Code}"); Received(this, signal); }
     protected override void OnTick() { Log.Add("view tick"); Tick(this); }
     protected override void OnEnd() => Log.Add("view end");
+    protected override NetworkObject Target() => Chosen;
+    protected override bool OnPress(ref NetworkObject target) => Pressed?.Invoke(ref target) ?? base.OnPress(ref target);
     protected override string Blocked() => "pepper.nobody";
     protected override string Status() => "3/5";
     protected override float? Fill() => Filled();
