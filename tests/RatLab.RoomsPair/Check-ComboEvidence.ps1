@@ -7,6 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 Assert-RatLabVersion $PluginVersion
 $target = (Resolve-Path -LiteralPath $Destination).Path
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
@@ -65,13 +66,11 @@ foreach ($role in 'host','one') {
     } else {
         $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.$version"
         $null = Read-ComboLine $role 0 'OK fresh room allows moving an empty cage'
-        $null = Read-ComboLine $role 0 'OK 39-byte tarot result'
-        $null = Read-ComboLine $role 0 'OK puppet request 52 and bowl effect 23'
-        $null = Read-ComboLine $role 0 'OK cage check default 16, cage report 21, care 30, snare 17'
-        $null = Read-ComboLine $role 0 'OK action packet 5 bytes, medium afterlife command 5'
-        $null = Read-ComboLine $role 0 'OK gamble ready 16 and notice 54'
+        $null = Read-ComboLine $role 0 ([regex]::Escape($RatLabLayout))
+        $null = Read-ComboLine $role 0 'OK cage check default 16'
+        $null = Read-ComboLine $role 0 'OK medium afterlife command 5'
         $null = Read-ComboLine $role 0 'OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8'
-        $null = Read-ComboLine $role 0 'OK 382-byte Advanced state, 66 settings and current action numbers'
+        $null = Read-ComboLine $role 0 'OK current action numbers'
     }
     $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){$more} rooms=$dll"
     $count = @($records[$role] -cmatch ' r=\d+ OK ').Count

@@ -3,6 +3,7 @@
 param([string]$Destination = [IO.Path]::GetTempPath())
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 $version = Get-RatLabVersion
 $advancedChannel = "ratlab.advanced.$version"
 . "$PSScriptRoot/LobbyLabels.ps1"
@@ -215,8 +216,8 @@ $expectedErrors = @{
     wrongCageTimingFallback = 'Wrong display one-advanced'
     oldPoisonConfig = 'one expected one record matching  config keys=130 advanced=127'
     fastDefaultOn = 'one expected one record matching  OK quick poisoning defaults off'
-    wrongFastFlag = 'one expected one record matching  OK quick poisoning flag 32, all features 63'
-    staleFeatureMask = 'one expected one record matching  OK quick poisoning flag 32, all features 63'
+    wrongFastFlag = 'one expected one record matching  OK quick poisoning flag 32, all features 127'
+    staleFeatureMask = 'one expected one record matching  OK quick poisoning flag 32, all features 127'
     clippedRolePage = 'one expected one record matching  OK role page rows=15 readable and inside screen'
     fastLinkedAlarm = 'Wrong quick poisoning value or page host-PoisonAlarm-changed'
     alarmLinkedFast = 'Wrong poison alarm after cage timing host-FastPoison-changed'
@@ -740,10 +741,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rows += if ($role -ceq 'host') { 'preset fighter=10 duelStun=30' } else { 'preset fighter=6 duelStun=15' }
             $rows += "OK channel $advancedChannel",'OK fighter default 8 and range 2 to 30',
                 'OK DuelStunTenths default 15 and range 5 to 100',
-                'OK advanced frame 382 including epoch and tuning 66, task frame 33',
-                'OK action packet 5 bytes, medium afterlife command 5',
-                'OK puppet request 52 and bowl effect 23',
-                'OK tarot request 28 result 39, gamble ready 16 notice 54','OK tarot is support 14 and gambler is style 8',
+                $RatLabLayout,'OK medium afterlife command 5','OK bowl effect 23','OK tarot is support 14 and gambler is style 8',
                 'OK TarotCooldown default 30 and range 10 to 120','OK GambleRange default 6 and range 2 to 12',
                 'OK GambleSeconds default 6 and range 2 to 10','OK GambleCooldown default 30 and range 15 to 120',
                 'OK gun recall default 90 and range 30 to 180',
@@ -751,10 +749,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK MoleSwapTenths default 30 and range 10 to 100',
                 'OK ScoutRest default 6 and range 0 to 60','OK SpiritRest default 0 and range 0 to 60',
                 'OK eleven mouse jobs and eight chef styles default on, poison and priority default off','OK wisp is ranger 13',
-                'OK both root switches default on','OK cage timing defaults on','OK ritual scaling not bound','OK cage timing flag 16 and report 21',
-                'OK quick poisoning defaults off','OK quick poisoning flag 32, all features 63',
+                'OK both root switches default on','OK cage timing defaults on','OK ritual scaling not bound','OK cage timing flag 16',
+                'OK quick poisoning defaults off','OK quick poisoning flag 32, all features 127',
                 'OK fifteen tarot chances default auto and range -1 to 100',
-                'OK care 30, snare 17 and prompt 24, warden ends 25 and holds 26',
+                'OK snare prompt 24, warden ends 25 and holds 26',
                 'OK random phone number defaults on','OK four goals default on and old settings unbound'
         }
         $rows += 'OK exact configuration inventory'
@@ -1521,11 +1519,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'guestMissingScope' { $rows = $rows.Replace("$balanceScope | $switchRows",$switchRows) }
                 'cageOffDefault' { $rows = $rows.Replace('cage timing defaults on','cage timing defaults off') }
                 'oldCageTimingFlag' { $rows = $rows.Replace('cage timing flag 16','cage timing flag 2') }
-                'wrongCageTimingReport' { $rows = $rows.Replace('flag 16 and report 21','flag 16 and report 17') }
-                'obsoleteDone' { $rows = $rows.Replace('cage timing flag 16 and report 21','cage timing flag 16, report 21 and done 12') }
-                'wrongCare' { $rows = $rows.Replace('care 30, snare 17','care 26, snare 17') }
-                'wrongSnare' { $rows = $rows.Replace('snare 17 and prompt 24','snare 13 and prompt 24') }
-                'wrongSnarePrompt' { $rows = $rows.Replace('snare 17 and prompt 24','snare 17 and prompt 23') }
+                'wrongCageTimingReport' { $rows = $rows.Replace("Cage:$($RatLabWire.Cage)","Cage:$($RatLabWire.Cage - 1)") }
+                'obsoleteDone' { $rows = $rows.Replace('cage timing flag 16','cage timing flag 16 and done 12') }
+                'wrongCare' { $rows = $rows.Replace("Care:$($RatLabWire.Care)","Care:$($RatLabWire.Care - 1)") }
+                'wrongSnare' { $rows = $rows.Replace("Snare:$($RatLabWire.Snare)","Snare:$($RatLabWire.Snare - 1)") }
+                'wrongSnarePrompt' { $rows = $rows.Replace('snare prompt 24','snare prompt 23') }
                 'swappedWarden' { $rows = $rows.Replace('warden ends 25 and holds 26','warden ends 26 and holds 25') }
                 'staleCageTimingView' { $rows = $rows.Replace('Cage timing check/Off','Cage timing check/On') }
                 'writableCageTiming' { $rows = $rows.Replace('Value=Cage timing check','Toggle=Cage timing check') }
@@ -1533,7 +1531,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldPoisonConfig' { $rows = $rows.Replace('keys=130 advanced=127','keys=129 advanced=126') }
                 'fastDefaultOn' { $rows = $rows.Replace('quick poisoning defaults off','quick poisoning defaults on') }
                 'wrongFastFlag' { $rows = $rows.Replace('quick poisoning flag 32','quick poisoning flag 16') }
-                'staleFeatureMask' { $rows = $rows.Replace('all features 63','all features 31') }
+                'staleFeatureMask' { $rows = $rows.Replace('all features 127','all features 63') }
                 'clippedRolePage' { $rows = $rows -cnotmatch 'role page rows=15 readable and inside screen' }
                 'staleFastView' { $rows = $rows.Replace('Quick poisoning/On','Quick poisoning/Off') }
                 'localFastView' { $rows = $rows.Replace('Quick poisoning/Off','Quick poisoning/On') }
@@ -1555,14 +1553,13 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldWarningView' { $rows = $rows -replace 'Echo warning \(s\)/0\.5','Echo warning (s)/1.8' }
                 'wrongWispRole' { $rows = $rows -replace 'wisp is ranger 13','wisp is support 13' }
                 'wrongDefaults' { $rows = $rows -notmatch 'eleven mouse jobs and eight chef styles default on, poison and priority default off' }
-                'oldRoleFrame' { $rows = $rows -replace 'frame 382 including epoch and tuning 66','frame 379 including epoch and tuning 63' }
-                'v44RoleFrame' { $rows = $rows -replace 'frame 382 including epoch and tuning 66','frame 401 including epoch and tuning 68' }
+                'wrongRoleFrame' { $rows = $rows.Replace("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)") }
+                'wrongSettingsCount' { $rows = $rows.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)") }
                 'wrongRosterIds' { $rows = $rows -replace 'tarot is support 14 and gambler is style 8','tarot is support 15 and gambler is style 9' }
-                'v45RoleFrame' { $rows = $rows -replace 'frame 382 including epoch and tuning 66','frame 405 including epoch and tuning 72' }
                 'v45Config' { $rows = $rows -replace 'advanced=127 synced=66 hostOnly=1 rats=11 styles=8','advanced=118 synced=72 hostOnly=1 rats=12 styles=9' }
-                'wrongTaskFrame' { $rows = $rows -replace 'task frame 33','task frame 37' }
-                'wrongTarotBytes' { $rows = $rows -replace 'tarot request 28 result 39','tarot request 24 result 26' }
-                'wrongGambleBytes' { $rows = $rows -replace 'gamble ready 16 notice 54','gamble choice 5 notice 27' }
+                'wrongTaskFrame' { $rows = $rows.Replace("Tasks:$($RatLabWire.Tasks)","Tasks:$($RatLabWire.Tasks + 1)") }
+                'wrongTarotBytes' { $rows = $rows.Replace("Card:$($RatLabWire.Card)","Card:$($RatLabWire.Card - 1)") }
+                'wrongGambleBytes' { $rows = $rows.Replace("Gamble:$($RatLabWire.Gamble)","Gamble:$($RatLabWire.Gamble - 1)") }
                 'wrongTarotRole' { $rows = $rows -replace 'tarot is support 14','tarot is ranger 14' }
                 'wrongGamblerId' { $rows = $rows -replace 'gambler is style 8','gambler is style 9' }
                 'wrongTarotBounds' { $rows = $rows -replace 'TarotCooldown default 30 and range 10 to 120','TarotCooldown default 30 and range 5 to 120' }
@@ -1658,15 +1655,13 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'v49Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v49') }
                 'v50Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v50') }
                 'v48Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v48') }
-                'wrongAfterlifeBytes' { $rows = $rows -replace 'action packet 5 bytes','action packet 6 bytes' }
+                'wrongAfterlifeBytes' { $rows = $rows.Replace("Action:$($RatLabWire.Action)","Action:$($RatLabWire.Action - 1)") }
                 'wrongAfterlifeCommand' { $rows = $rows -replace 'medium afterlife command 5','medium afterlife command 0' }
                 'missingMediumNote' { $rows = $rows -notmatch '^view=medium ' }
                 'v47Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v47') }
-                'v47GambleBytes' { $rows = $rows -replace 'gamble ready 16 notice 54','gamble choice 9 notice 31' }
                 'v46Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v46') }
-                'shortPuppetRequest' { $rows = $rows -replace 'puppet request 52','puppet request 48' }
+                'shortPress' { $rows = $rows.Replace("Press:$($RatLabWire.Press)","Press:$($RatLabWire.Press - 1)") }
                 'wrongBowlKind' { $rows = $rows -replace 'bowl effect 23','bowl effect 22' }
-                'v45TarotBytes' { $rows = $rows -replace 'tarot request 28 result 39','tarot request 28 result 30' }
                 'oldRooms' { $rows = $rows -replace "ratlab\.rooms\.7\.$([regex]::Escape($version))",'ratlab.rooms.7.0.0.38' }
                 'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.52') }
                 'oldPluginRelease' { $rows = $rows.Replace("ratlab.advanced=$version",'ratlab.advanced=0.0.52') }
@@ -1763,18 +1758,18 @@ foreach ($fault in 'oldModuleId','wrongModuleShortCode','wrongModuleVersion','re
     'wrongRecallScale','localRecall','wrongRecallRange',
     'oldSwapWindow','renamedMoleKey',
     'v50Advanced','v49Advanced','v49Config','v48Advanced','wrongAfterlifeBytes','wrongAfterlifeCommand','missingMediumNote',
-    'v47Advanced','v47GambleBytes','v46Advanced','shortPuppetRequest','wrongBowlKind','v45Advanced','v45TarotBytes','oldCageDefault','localCageMove','staleMoveCage','writableMoveCage','linkedCageHunger','cageMoveNotRestored',
+    'v47Advanced','v46Advanced','shortPress','wrongBowlKind','v45Advanced','oldCageDefault','localCageMove','staleMoveCage','writableMoveCage','linkedCageHunger','cageMoveNotRestored',
     'oldRatsPath','oldChefPath','liftedUtilities','missingRatsLink','missingChefsLink','oldRatsBack','oldChefsBack','duplicateRoleLinks',
     'oldAward','missingPuppetNote','missingBowlNote','linkedCageMove','missingCageHunger','localCageHunger','writableCageHunger',
     'misplacedCooldown','misplacedCooldownNote','writableCooldown',
     'oldScoutRest','oldSpiritRest','oldBalance','guestBalance','wrongRestRange','lateBalance','nestedBalance',
     'duplicateBalance','nestedCurrent','guestMissingScope','currentWithButton','staleBalance','staleGuess','resetOtherSkill','unrestoredBalance',
     'unexpectedWisp','wrongWispTag','wrongWispRole','staleWispView','writableWisp','wrongDefaults',
-    'v44Advanced','v44Config','v44RoleFrame','wrongTaskFrame','wrongTarotBytes','wrongGambleBytes','wrongTarotRole','wrongGamblerId',
+    'v44Advanced','v44Config','wrongSettingsCount','wrongTaskFrame','wrongTarotBytes','wrongGambleBytes','wrongTarotRole','wrongGamblerId',
     'wrongTarotBounds','shortGambleWindow','v50GambleWindow','wrongGamblerBounds','cardsDefaultOff','wrongTarotScale','wrongGambleRange','oldCardTag',
     'linkedGambler','tarotNotRestored','staleTarot','staleGambler','localTarotCooldown','localGambleTime','wrongGambleSwitch',
     'writableTarot','writableGambler','misplacedTarotNote','misplacedGamblerNote','misplacedGambleCooldown',
-    'v42Advanced','oldRoleFrame','v45RoleFrame','v45Config','wrongRosterIds',
+    'v42Advanced','wrongRoleFrame','v45Config','wrongRosterIds',
     'unexpectedPoison','poisonAlsoEnablesTraps','stalePoisonView',
     'oldPoisonConfig','fastDefaultOn','wrongFastFlag','staleFeatureMask','clippedRolePage','fastLinkedAlarm','alarmLinkedFast',
     'fastNotRestored','misplacedFastNote','staleFastView','localFastView','fastBeforeAlarm',

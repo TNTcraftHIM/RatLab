@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Spirit
 $peers = Read-SeatPeers ('spirit( |[A-Z])|ritual |cageDrain |OK native drain |OK one real prisoner |OK native rescue permitted |' +
     'OK only the dead player|OK only a first ghost |OK owner-controlled F |OK spent passive |OK one new body |' +
-    'OK only one 5-byte |OK spirit state retired ')
+    'OK only one afterlife |OK spirit state retired ')
 $seats = Read-SeatRoster 1 Listen Medium
 $epoch = $seats.epoch
 $medium = $seats.jobs.Medium
@@ -55,7 +55,7 @@ function Test-SpiritAim([string]$Step, [string]$Ghost, [string]$Corpse) {
     $null = Read-SeatRecord $medium "OK owner-controlled F on ghost $Step" "F control $Step"
     $null = Read-SeatRecord $medium "spiritF step=$Step ghost=$Ghost" "F press $Step"
     if ($Step -ceq 'rise') {
-        $null = Read-SeatRecord $peers[0] "spiritWire epoch=$epoch sender=$($medium.client) action=5 bytes=5" 'afterlife request'
+        $null = Read-SeatRecord $peers[0] "spiritWire message=Action epoch=$epoch sender=$($medium.client) action=5 bytes=$($RatLabWire.Action)" 'afterlife request'
     } else {
         $null = Read-SpiritShared 'OK spent passive leaves second ghost and valid corpse intact' 'second request denied'
     }
@@ -109,7 +109,7 @@ Test-SpiritLife spent $medium $ghost 1
 foreach ($peer in $peers) {
     $frames = if ($peer.hostSide) { '0' } else { '[1-9]\d*' }
     $presses = if ($peer.job -ceq 'Medium') { 2 } else { 0 }
-    $null = Read-SeatRecord $peer 'OK only one 5-byte afterlife request and four first-tier captures' 'final state'
+    $null = Read-SeatRecord $peer 'OK only one afterlife request and four first-tier captures' 'final state'
     $null = Read-SeatRecord $peer ("spiritEnd epoch=$epoch frames=$frames presses=$presses " +
         "requests=$([int]$peer.hostSide) cages=4 clear=True") 'spirit counters'
     $null = Read-SeatRecord $peer 'OK lobby retires match' 'round retirement'

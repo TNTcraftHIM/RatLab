@@ -11,6 +11,7 @@
                       LogicalName="LobbyPair.%(Filename).tsv" />
     <Compile Include="../RatLab.LocalPair/Isolation.cs" Link="Shared/Isolation.cs" />
     <Compile Include="../RatLab.LocalPair/LoopbackTransport.cs" Link="Shared/LoopbackTransport.cs" />
+    <Compile Include="../RatLab.LocalPair/Packet.cs" Link="Shared/Packet.cs" />
     <Compile Include="../RatLab.LocalTrio/TrioIsolation.cs" Link="Shared/TrioIsolation.cs" />
     <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll;$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.Networking.Transport.dll" Private="false" />

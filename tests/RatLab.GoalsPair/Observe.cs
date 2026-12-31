@@ -9,8 +9,6 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const int FrameBytes = 382;
-    private const int TaskFrameBytes = 33;
     private static double Server => Net.ServerTime.Time;
     private static double LockUntil => (double)Read(Frame, "GoalLockUntil");
     private static string Stamp(double n) => BitConverter.DoubleToInt64Bits(n).ToString(CultureInfo.InvariantCulture);
@@ -35,39 +33,34 @@ public sealed partial class TrioProbe
         WireLocks.Clear();
     }
 
-    // A reader copied by value shares its cursor with NGO. Never advance the original reader.
     private static void ObserveWire(ulong sender, FastBufferReader reader)
     {
         if (_round is not (1 or 2 or 3))
             return;
-        int pos = reader.Position;
-        int size = reader.Length - pos;
-        if (Host || sender != NetworkManager.ServerClientId || size is not (TaskFrameBytes or FrameBytes))
+        var packet = new Packet(reader);
+        if (Host || sender != NetworkManager.ServerClientId || !packet.Valid || packet.Kind is not ("Tasks" or "State"))
         {
+            Log($"unexpected wire message={packet.Kind} bytes={packet.Bytes} sender={sender} valid={packet.Valid}");
             _wireBad++;
             return;
         }
-        var data = reader.ToArray();
-        if (size == FrameBytes)
+        if (packet.Kind == "State")
         {
             // Off uses the full frame. From GunRecallUntil through CageMultiplier all role state is idle.
-            if (BitConverter.ToInt32(data, pos + 20) != 0 || data.Skip(pos + 373).Any(b => b != 0))
+            if (packet.Name("Phase") != "Off" || !packet.Idle("GunRecallUntil"))
                 _wireBad++;
             return;
         }
-        uint epoch = BitConverter.ToUInt32(data, pos);
         if (_observedEpoch == 0)
-            _observedEpoch = epoch;
-        int phase = BitConverter.ToInt32(data, pos + 4);
-        _latestActor = BitConverter.ToUInt64(data, pos + 8);
-        int layout = BitConverter.ToInt32(data, pos + 16);
-        _latestPacked = BitConverter.ToInt32(data, pos + 20);
-        _latestLock = BitConverter.ToDouble(data, pos + 24);
-        byte features = data[pos + 32];
+            _observedEpoch = packet.Epoch;
+        _latestActor = packet.Get<ulong>("Actor");
+        _latestPacked = packet.Get<int>("TaskProgress");
+        _latestLock = packet.Get<double>("GoalLockUntil");
         int oven = _latestPacked & 15, relight = (_latestPacked >> 4) & 15;
         int toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
-        int pour = data[pos + 23];
-        if (epoch == 0 || epoch != _observedEpoch || phase != 2 || layout != 0 || features != 0 ||
+        int pour = (_latestPacked >> 24) & 255;
+        if (packet.Epoch == 0 || packet.Epoch != _observedEpoch || packet.Name("Phase") != "Tasks" ||
+            packet.Get<int>("Layout") != 0 || packet.Get<byte>("Features") != 0 ||
             pour != 0 || door != 0 ||
             !(oven is <= 4 or 9) || toilet > 25 || (!PaperRound && toilet != 0) ||
             (RelightScenario ? oven != 0 || toilet != 0 || relight > 4 : relight != 0) ||
@@ -89,9 +82,9 @@ public sealed partial class TrioProbe
         if (!Fresh)
             return false;
         var frame = Frame;
-        var tuning = Read(frame, "Tuning");
+        var tuning = Read(_session.Assembly.GetType("RatLab.Advanced.Tuning", true), "Current");
         ulong actor = (ulong)Read(frame, "Actor");
-        // Check the expanded frame on both peers. No role defaults travel in TaskFrame.
+        // Check the expanded frame on both peers. A tasks-only round sends no settings, so both keep the defaults.
         return Convert.ToInt32(Read(frame, "Phase")) == 2 && (int)Read(frame, "Layout") == 0 &&
             Convert.ToByte(Read(frame, "Features")) == 0 && Progress == (int)Read(frame, "TaskProgress") &&
             Convert.ToInt32(Read(frame, "Job")) == 0 && Convert.ToInt32(Read(frame, "Style")) == 5 &&
