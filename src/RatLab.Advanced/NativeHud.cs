@@ -469,7 +469,7 @@ internal static partial class NativeHud
         bool chef = roles ? state.Job == Job.Chef : actor is ChefController;
         bool ghost = actor is GhostController;
         var role = roles ? RoleRuntime.Of(state) : null;
-        bool dead = state.Job == Job.Ghost || (ghost && role == null && state.Job != Job.Medium) ||
+        bool dead = state.Job == Job.Ghost || (ghost && role == null) ||
             (actor is RatController mouse && mouse.RatStateVar.Value == RatController.RatState.Dead);
         bool watching = roles && !dead && actor is RatController shell && PuppetView.Watching(shell);
         bool playing = roles && !dead && !watching;
@@ -615,8 +615,6 @@ internal static partial class NativeHud
             if (ScoutVision.Show(inCage: inCage))
                 scout = localRat;
         }
-        else if (state.Job == Job.Medium && actor is GhostController spirit)
-            ScoutVision.Show(state.BoostUntil > 0 ? Projection.BodyOf(spirit) : null, spirit);
         else if (recruited)
             ScoutVision.ShowMole(shepherd, state);
         // 选中自己就不描边。
@@ -630,7 +628,7 @@ internal static partial class NativeHud
         bool gunRecall = gunslinger && LocalView.CanRecallGun(gunslinger);
         bool gunBlocked = gunslinger && !gunRecall && (duel != DuelPhase.None || !Duel.CanChallenge(gunslinger));
         float wait = gunRecall ? Left(state.GunRecallUntil, server) : Mathf.Max(0f, state.Wait - age);
-        bool charged = state.Job == Job.Medium || role?.Reserve != null;
+        bool charged = role?.Reserve != null;
         // 服务器截止时刻已过、收招帧尚未到达时，不能把上一帧的余量当作可用储备。
         if (role?.Reserve is { } store && state.BoostUntil > 0 && active == 0f && RoleRuntime.Sheet is { } sheet)
         {
@@ -680,7 +678,7 @@ internal static partial class NativeHud
             if (AudioManager.instance)
                 AudioManager.instance.Checkbox_Check.Play();
         }
-        bool interacting = (state.Job == Job.Medium || jumpUntil > 0) && actor.GetCurrentInteractable();
+        bool interacting = jumpUntil > 0 && actor.GetCurrentInteractable();
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
@@ -776,20 +774,6 @@ internal static partial class NativeHud
         _primary.Root.anchoredPosition = new Vector2(deny * 9 * Mathf.Sin(deny * 17f), 0f);
         _hint.color = Color.Lerp(Color.white, Coral, deny);
 
-        // 只有真正死亡的首次幽灵有还魂资格。主动离体的临界帧仍携带原截止时间。
-        if (ghost && state.Job == Job.Medium && state.BoostUntil == 0)
-        {
-            if (refresh)
-            {
-                var target = Projection.VesselFor((GhostController)actor);
-                string key = target ? HudArt.Binding("Taunt") : null;
-                _primary.Set(target ? 1f : 0f, SkillColor(target && key != Unbound));
-                _primary.Label(Words.JobName(Job.Medium), Text["meter.afterlife"], key);
-                HudArt.Set(_hint, !target ? Text["spirit.seek"] : key == Unbound ? MissingBinding :
-                    Text.Format("spirit.rise", key));
-            }
-            return;
-        }
         if (role != null)
         {
             DrawRole(role, actor, state, active, wait, refresh);
@@ -817,8 +801,6 @@ internal static partial class NativeHud
             ratio = puppet.HungerAmountVar.Value;
         if (state.Job == Job.Glider)
             ratio = ((RatController)actor).SprintAmountVar.Value;
-        if (charged)
-            ratio = (active > 0 ? active : state.Energy) / Balance.SpiritSeconds;
         if (grip > 0f)
             ratio = Mathf.Clamp01(1 - grip / Balance.GrabLockSeconds);
         if (hunting)
@@ -894,7 +876,6 @@ internal static partial class NativeHud
                 string action = state.Job switch
                 {
                     Job.Mole => Text["action.report"],
-                    Job.Medium => Text["action.project"],
                     _ => null
                 };
                 key = ActionPrompt(control, ready ? action : null);
@@ -1096,7 +1077,7 @@ internal static partial class NativeHud
         if (!primary)
             return;
         float ratio = escape ? count / (float)required :
-            state.Job != Job.Medium && RoleRuntime.Of(state)?.Reserve == null && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
+            RoleRuntime.Of(state)?.Reserve == null && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
         _primary.Set(ratio, SkillColor(escape && _lastSkill.Taunt != Unbound));
         if (!refresh)
             return;
@@ -1383,14 +1364,12 @@ internal static partial class NativeHud
             return (Text["blocked.held"], Text["blocked.held-hint"]);
         if (rat.GetCurrentTeleport() || rat.EnteredObject)
             return (Text["blocked.unavailable"], Text["blocked.hidden"]);
-        if (rat.HeldObject && job is Job.Medium or Job.Glider or Job.Puppeteer)
+        if (rat.HeldObject && job is Job.Glider or Job.Puppeteer)
             return (Text["blocked.hands"], Text["blocked.hands-hint"]);
         if (job == Job.Puppeteer && !Puppet.CanPay(rat.HungerAmountVar.Value))
             return (Text["blocked.hungry"], Text.Format("blocked.puppet-cost", Tuning.Current.PuppetCost));
         if (job == Job.Glider && Movement.NeedsLanding)
             return (Text["blocked.exhausted"], Text["blocked.land"]);
-        if (job == Job.Medium && rat.GetCurrentInteractable())
-            return (Text["blocked.busy"], Text["blocked.project"]);
         return default;
     }
 
@@ -1418,27 +1397,6 @@ internal static partial class NativeHud
 
     private static string Hint(PlayerController actor, Frame s, float active, float wait, float grip)
     {
-        if (actor is GhostController ghost)
-        {
-            if (Projection.VesselFor(ghost))
-            {
-                string key = HudArt.Binding("Taunt");
-                return key == Unbound ? MissingBinding : Text.Format("spirit.possess", key);
-            }
-            var body = Projection.BodyOf(ghost);
-            if (!body)
-                return Text["spirit.lost"];
-            float distance = Vector3.Distance(ghost.CharacterController.transform.position, body.CharacterController.transform.position);
-            if (body.IsHeldByChef)
-                return Text.Format("spirit.held", distance);
-            if (distance > RatStatus.Reach)
-                return Text.Format("spirit.far", distance);
-            if (!RatStatus.ClearPath(ghost, body))
-                return Text["spirit.blocked"];
-            if (body.IsInCage())
-                return Text["spirit.caged"];
-            return ghost.HeldObject ? Text["spirit.drop"] : Text["spirit.return"];
-        }
         if (actor is ChefController chef)
         {
             bool primary = s.Style != ChefStyle.None;
@@ -1466,8 +1424,6 @@ internal static partial class NativeHud
             return GlideHint();
         if (s.Job == Job.Mole)
             return s.Wait > 0 ? Text.Format("mole.meal", Shepherd.MealReduction) : Text["mole.report"];
-        if (s.Job == Job.Medium && active == 0f && s.Energy < Balance.SpiritSeconds)
-            return Recharge(s, wait);
         if (wait > 0)
             return "";
         var mouse = (RatController)actor;
@@ -1475,7 +1431,6 @@ internal static partial class NativeHud
         return s.Job switch
         {
             Job.None when s.RotationAt > 0 => Text["wildcard.idle"],
-            Job.Medium => Text["spirit.ready"],
             _ => ""
         };
     }

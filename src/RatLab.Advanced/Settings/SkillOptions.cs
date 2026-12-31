@@ -86,16 +86,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.WallCost), "skill.kick-cost",
                 _values.WallCost, SkillRanges.WallCost, n => _values.WallCost = n)
         };
-        _rats[Job.Medium] = new[]
-        {
-            Bind(nameof(Tuning.Spirit), "skill.spirit",
-                _values.Spirit, SkillRanges.Spirit, n => _values.Spirit = n),
-            Bind(nameof(Tuning.SpiritRest), "skill.spirit-rest",
-                _values.SpiritRest, SkillRanges.SpiritRest, n => _values.SpiritRest = n),
-            Bind(nameof(Tuning.SpiritRecharge), "skill.spirit-refill",
-                _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
-        };
-
         _chefs[ChefStyle.Cloak] = new[]
         {
             Bind(nameof(Tuning.CloakCd), "skill.cloak-cd",

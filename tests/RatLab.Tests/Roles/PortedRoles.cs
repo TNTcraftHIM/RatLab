@@ -17,6 +17,7 @@ internal static class PortedRoles
         new RoleCard(Job.Trickster, RoleDuty.Vanguard, repeatable: true),
         new RoleCard(Job.Fighter, RoleDuty.Vanguard),
         new RoleCard(Job.Scout, RoleDuty.Ranger, repeatable: true),
-        new RoleCard(Job.Magician, RoleDuty.Support, minRats: 2)
+        new RoleCard(Job.Magician, RoleDuty.Support, minRats: 2),
+        new RoleCard(Job.Medium, RoleDuty.Support)
     }, new[] { (ChefStyle.Scarecrow, 1), (ChefStyle.Exile, 1), (ChefStyle.Gambler, 1), (ChefStyle.Listen, 1) });
 }

@@ -360,6 +360,12 @@ internal static partial class RoleRuntime
     internal static Job? AsGhost(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) && (run.LastChance ||
         (run.Active && (run.Role.AllowWhile & Situation.Ghost) != 0)) ? Number<Job>(run.Role) : null;
 
+    internal static void ConsumeLife(ulong id)
+    {
+        if (Lives.TryGetValue(id, out var life))
+            life.Spend();
+    }
+
     // 三个字段的意思和还没搬的职业一样，见 Frame。
     internal static void Write(ulong id, ref Frame frame)
     {

@@ -20,8 +20,6 @@ internal static class LocalView
     internal static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
     private static float FrameAge => Time.unscaledTime - _receivedAt;
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
-    internal static bool Afterlife => HasRoles && _state.Job is Job.Medium or Job.Tarot && _state.BoostUntil == 0 &&
-        GameManager.instance.GetControlledPlayerController() is GhostController ghost && Matches(ghost);
     internal static bool PuppetReady => HasRoles && _state.Job == Job.Puppeteer && _state.Wait <= FrameAge;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
@@ -307,16 +305,6 @@ internal static class LocalView
     {
         if (!AcceptInput)
             return false;
-
-        if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
-        {
-            var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
-            if (!Matches(ghost) || !ghost.CanControlCharacter())
-                return false;
-            if (!Afterlife)
-                return true; // 主动离体的通灵师发普通归位请求。
-            return !StartsAltar(ghost) && Projection.VesselFor(ghost);
-        }
 
         if (_state.Job != Job.Chef || _state.Style == ChefStyle.None || RoleRuntime.Of(_state.Style) != null)
             return false;
