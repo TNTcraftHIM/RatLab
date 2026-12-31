@@ -51,6 +51,9 @@ internal static class TarotHud
         _result = result;
         _viewer = viewer.NetworkObjectId;
         ReadNames(game, viewer.NetworkManager.ServerTime.Time);
+        // 翻出一张牌，用原版弹窗冒出来的那一声。
+        if (AudioManager.instance)
+            AudioManager.instance.Popup_Appear.Play();
     }
 
     // 复活的新身体和玩家名可能晚于牌面。只补缺少的名字，已经读到的名字保留到这张牌收起。
