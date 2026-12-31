@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using RatLab.API;
 
 namespace RatLab.Advanced;
@@ -7,6 +8,8 @@ namespace RatLab.Advanced;
 // 一个职业本局锁定的数值。房主开局抄一份发给全员，之后两边都只读这一份。
 internal sealed class RoleSheet
 {
+    // 冷却没填的厨师用通用冷却，接在 Numbers 后面一起发给全员，两边的 {cooldown} 才填得出来。
+    private const string Shared = "{cooldown}";
     private readonly int[] _values;
 
     internal RoleSheet(Role role, int[] values)
@@ -16,6 +19,11 @@ internal sealed class RoleSheet
     }
 
     internal Role Role { get; }
+
+    // 本局的冷却值。老鼠没填就是没有冷却。
+    internal float Cooldown => Role.Cooldown != null ? Of(Role.Cooldown) : UsesShared(Role) ? _values[^1] : 0f;
+
+    private static bool UsesShared(Role role) => role.Side == RoleSide.Chef && role.Cooldown == null;
 
     internal float Of(RoleNumber number)
     {
@@ -35,11 +43,15 @@ internal sealed class RoleSheet
         text = text.Replace("{key}", key);
         foreach (var number in Role.Numbers)
             text = text.Replace("{" + number.Key + "}", Of(number).ToString("0.##", CultureInfo.InvariantCulture));
-        return text;
+        return UsesShared(Role) ? text.Replace(Shared, Cooldown.ToString(CultureInfo.InvariantCulture)) : text;
     }
 
     internal RoleValues Pack() => new(Role.Key, _values);
 
-    internal static RoleSheet FromSettings(Role role) =>
-        new(role, Array.ConvertAll(role.Settings, entry => entry.Value));
+    // chefCooldown 是按开局鼠数算好的通用冷却，整秒。
+    internal static RoleSheet FromSettings(Role role, int chefCooldown)
+    {
+        var values = role.Settings.Select(entry => entry.Value);
+        return new(role, (UsesShared(role) ? values.Append(chefCooldown) : values).ToArray());
+    }
 }

@@ -162,8 +162,8 @@ internal sealed class RoleRun : IRoleHost
 
     public void SignalTo(PlayerController player, byte code, byte[] data)
     {
-        // 机器厨师没有电脑。它归房主所有，不挡住就会发到房主那里。
-        if (player is not ChefController chef || !chef.IsBotVar.Value)
+        // 身体已经不在场的是刚掉线的人。机器厨师没有电脑，它归房主所有，不挡住就会发到房主那里。
+        if (player && player.IsSpawned && (player is not ChefController chef || !chef.IsBotVar.Value))
             _wire.Signal(player.OwnerClientId, Role.Key, Owner, code, data);
     }
 

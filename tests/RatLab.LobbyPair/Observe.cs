@@ -112,7 +112,7 @@ public sealed partial class TrioProbe
     private static string RecordSnapshot(string stage)
     {
         string rules = Snapshot;
-        if (Encoding.UTF8.GetByteCount(rules) > 16 * 1024)
+        if (Encoding.UTF8.GetByteCount(rules) > 32 * 1024)
             throw new InvalidOperationException("oversize snapshot " + stage);
         string hash = Digest(rules);
         Put("rules-" + stage + ".txt", rules);

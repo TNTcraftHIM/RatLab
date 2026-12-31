@@ -1214,7 +1214,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'missingVersion') { $rules = $rules.Replace("D`t$(Get-LobbyLabel 'pool.draw')`n",'') }
             if ($Fault -eq 'wrongExpansion') { $rules = $rules.Replace('转向值班室','值班室') }
             if ($Fault -eq 'wrongMission' -and $selected -eq '3000') { $rules = $rules.Replace('警报器。','水槽。') }
-            if ($Fault -eq 'oversize') { $rules += '单' * 5500 }
+            if ($Fault -eq 'oversize') { $rules += '单' * 11000 }
             if ($Fault -eq 'wrongPreview') { $rules = $rules.Replace('普通鼠 0 只','普通鼠 1 只') }
             if ($Fault -eq 'wrongGroup') { $rules = $rules.Replace('保险箱和密码纸','两台微波炉同时运转') }
             if ($Fault -eq 'otherSwitch' -and $stage -eq 'ShuffleGoals-changed') { $rules = $rules.Replace([regex]::Unescape('B\t屏息\t1'),[regex]::Unescape('B\t屏息\t0')) }

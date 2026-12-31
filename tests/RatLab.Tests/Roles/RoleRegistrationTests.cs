@@ -25,7 +25,7 @@ public sealed class RoleRegistrationTests : IDisposable
 
     private static RoleNumber Cooldown => new("cooldown", initial: 45, min: 15, max: 120, step: 5);
     private static RoleNumber Block => new("block", initial: 2, min: 1, max: 5);
-    private static RoleInfo Pepper => new("pepper", Words) { Cooldown = Cooldown, Numbers = new[] { Block }, Logic = () => new Logic() };
+    internal static RoleInfo Pepper => new("pepper", Words) { Cooldown = Cooldown, Numbers = new[] { Block }, Logic = () => new Logic() };
 
     public void Dispose() => _registered.ForEach(role => role.Dispose());
 

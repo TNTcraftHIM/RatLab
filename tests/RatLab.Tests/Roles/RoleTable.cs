@@ -21,14 +21,14 @@ internal sealed class RoleTable : IRoleWire, IDisposable
     internal PlayerController Current;
     internal double Now;
 
-    internal RoleTable(RoleInfo info, float chefCooldown = 0)
+    internal RoleTable(RoleInfo info, int chefCooldown = 0)
     {
         Debug.ExceptionLogged = Errors.Add;
         var plugin = RoleRegistrationTests.Plugin("example.pepperrat");
         using (Roles.Register(plugin, info))
-            Sheet = RoleSheet.FromSettings(Roles.All[^1]);
+            Sheet = RoleSheet.FromSettings(Roles.All[^1], chefCooldown);
         Current = Body;
-        Clock = new RoleClock(Sheet, info.Cooldown == null ? chefCooldown : Sheet.Of(info.Cooldown), () => Now);
+        Clock = new RoleClock(Sheet, () => Now);
         Run = new RoleRun(Owner, Sheet, Clock, this, () => Current);
         foreach (ulong id in new[] { Owner, Watcher })
             Stages[id] = new RoleStage(this, () => Now, () => id == Owner ? Current : null, owner => owner == Owner ? Current : null,

@@ -108,7 +108,7 @@ public sealed partial class Panel
             var sections = new List<(string Id, string Text, int Bytes, (int Position, string Suffix)[] Labels)>();
             var required = new List<(string Id, string Version)>();
             bool compact = LobbySync.Reports.Count > 1 && AllClientsReportModule(Id, Version);
-            int left = LobbySync.MaxSnapshot - root.Length, used = 0;
+            int left = LobbySync.SendSnapshot - root.Length, used = 0;
             bool skipped = false;
             foreach (var module in Modules.ToArray())
             {

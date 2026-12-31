@@ -33,7 +33,10 @@ public abstract class RoleLogic
     /// </summary>
     protected float Left { get => Host.Left; set => Host.Left = value; }
 
-    /// <summary>冷却还剩几秒，可以加减。用储备的职业写不了。</summary>
+    /// <summary>
+    /// 冷却还剩几秒，可以加减。写成 <see cref="float.PositiveInfinity"/> 就本局不能再放，适合一局一次的技能。
+    /// 用储备的职业写不了。
+    /// </summary>
     protected float Wait { get => Host.Wait; set => Host.Wait = value; }
 
     /// <summary>本局的冷却值。厨师没填时，是按开局鼠数算好的通用冷却。</summary>
@@ -49,10 +52,10 @@ public abstract class RoleLogic
     /// 把一具身体拉去别处，在 <see cref="Release"/> 或 <see cref="OnEnd"/> 之前别的职业不能选它，它也放不了技能。
     /// 拉自己不会让自己收招。
     /// </summary>
-    protected void Occupy(PlayerController player) => Host.Occupy(player);
+    protected void Occupy(PlayerController player) => Host.Occupy(Given(player));
 
-    /// <summary>还回 <see cref="Occupy"/> 拉走的身体。没拉过就什么都不做。</summary>
-    protected void Release(PlayerController player) => Host.Release(player);
+    /// <summary>还回 <see cref="Occupy"/> 拉走的身体。没拉过或已经不在场就什么都不做。</summary>
+    protected void Release(PlayerController player) => Host.Release(Given(player));
 
     /// <summary>在本人左下角显示词表里的一行，按他的语言，<c>{cooldown}</c> 这样的名字会换成本局数值。</summary>
     protected void Say(string key) => Host.Say(key);
@@ -66,12 +69,12 @@ public abstract class RoleLogic
     /// <summary>通知本人，附带最多 256 字节的数据，超了抛异常。</summary>
     protected void SignalSelf<T>(byte code, in T data) where T : unmanaged => Host.SignalSelf(code, RoleData.Pack(data));
 
-    /// <summary>通知一名玩家。机器厨师没有电脑，发给它的直接丢掉。</summary>
-    protected void SignalTo(PlayerController player, byte code) => Host.SignalTo(player, code, Array.Empty<byte>());
+    /// <summary>通知一名玩家。已经不在场的人和没有电脑的机器厨师，发给他们的直接丢掉。</summary>
+    protected void SignalTo(PlayerController player, byte code) => Host.SignalTo(Given(player), code, Array.Empty<byte>());
 
     /// <summary>通知一名玩家，附带最多 256 字节的数据，超了抛异常。</summary>
     protected void SignalTo<T>(PlayerController player, byte code, in T data) where T : unmanaged =>
-        Host.SignalTo(player, code, RoleData.Pack(data));
+        Host.SignalTo(Given(player), code, RoleData.Pack(data));
 
     /// <summary>通知房里每个人，包括本人和厨师。</summary>
     protected void SignalAll(byte code) => Host.SignalAll(code, Array.Empty<byte>());
@@ -99,6 +102,10 @@ public abstract class RoleLogic
 
     /// <summary>职业结束时调一次，只调一次：对局结束、断线、被换走或出错。还在生效的先调 <see cref="OnStop"/>。</summary>
     protected virtual void OnEnd() { }
+
+    // 身体可能刚被销毁，那不是作者的错。没赋过值的才是。
+    private static PlayerController Given(PlayerController player) => player is null
+        ? throw new ArgumentNullException(nameof(player)) : player;
 
     // 受保护的方法只有派生类能调，运行底子从下面这几个进来。
     // 名字带 Run，免得自带职业在自己的程序集里起名时撞上。

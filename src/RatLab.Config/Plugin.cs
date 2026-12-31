@@ -5,7 +5,7 @@ namespace RatLab.Config;
 
 [BepInPlugin(Id, "Rat Lab Settings", Panel.Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
-public sealed class Plugin : BaseUnityPlugin
+internal sealed class Plugin : BaseUnityPlugin
 {
     private const string Id = "ratlab.config";
     internal static readonly TextTable Copy = new(typeof(Plugin), "config");

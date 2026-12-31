@@ -23,7 +23,7 @@ internal readonly struct RolePress
     internal readonly ulong TargetPlusOne;
 }
 
-// 一个职业本局锁定的数值，顺序同 Role.Numbers，都是除以 scale 之前的整数。
+// 一个职业本局锁定的数值，顺序同 Role.Numbers，都是除以 scale 之前的整数。没填冷却的厨师在末尾多一项通用冷却。
 internal readonly struct RoleValues
 {
     internal RoleValues(ulong role, int[] values)
