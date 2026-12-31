@@ -47,6 +47,7 @@ internal sealed class FieldEffects : MonoBehaviour
     internal static void Clear()
     {
         ClearWarden();
+        AimFx.Clear();
         _lastPlaced = -1;
         _recallable = null;
         Recall.Reset();
@@ -237,6 +238,11 @@ internal sealed class FieldEffects : MonoBehaviour
         if (cast.Kind is EffectKind.ExileFailed or EffectKind.ExileReturned)
         {
             NativeHud.ExileReturned(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.ExileRing)
+        {
+            AimFx.Play(cast);
             return;
         }
         if (cast.Kind == EffectKind.NoCageSite)

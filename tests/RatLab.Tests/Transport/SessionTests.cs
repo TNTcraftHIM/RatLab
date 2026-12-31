@@ -13,7 +13,7 @@ public sealed class NetworkTransportCollection { }
 public partial class SessionTests : IDisposable
 {
     private const string PreviousChannel = TestProtocol.PreviousChannel;
-    private const int FrameBytes = 382;
+    private const int FrameBytes = 385;
     private const TaskFeatures TaskOnlyFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes | TaskFeatures.Phone;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;

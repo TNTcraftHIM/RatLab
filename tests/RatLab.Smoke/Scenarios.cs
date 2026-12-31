@@ -20,7 +20,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 382;
+    private const int FrameBytes = 385;
     private const int TaskFrameBytes = 33;
     private static readonly string OtherPatchChannel = DifferentPatch(new Version(RatLab.API.Panel.Version));
 
@@ -276,7 +276,7 @@ internal static partial class Scenarios
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.CageCheck == 16 &&
                 (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.PoisonTraps == 64 && (byte)TaskFeatures.All == 127 && (int)Phase.Tasks == 2,
-                "the 382-byte role frame ends with the recall deadline and cage multiplier");
+                "the 385-byte role frame ends with the recall deadline and cage multiplier");
             Require(sizeof(uint) + Marshal.SizeOf<CareRequest>() == 30 && sizeof(uint) + Marshal.SizeOf<SnareRequest>() == 17 &&
                 sizeof(uint) + Marshal.SizeOf<CageReport>() == 21,
                 "care, escape and cage timing requests retain distinct lengths including the epoch");

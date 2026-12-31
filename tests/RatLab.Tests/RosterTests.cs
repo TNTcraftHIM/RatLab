@@ -57,7 +57,7 @@ public class RosterTests
             Assert.Equal(code, (int)cues[code]);
         // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
         Assert.Equal(378, Marshal.SizeOf<Frame>());
-        Assert.Equal(382, sizeof(uint) + Unsafe.SizeOf<Frame>());
+        Assert.Equal(385, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -278,8 +278,8 @@ public class RosterTests
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(66, Marshal.SizeOf<Tuning>());
-        Assert.Equal(66, Unsafe.SizeOf<Tuning>());
+        Assert.Equal(69, Marshal.SizeOf<Tuning>());
+        Assert.Equal(69, Unsafe.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
@@ -303,7 +303,8 @@ public class RosterTests
             nameof(Tuning.ListenRootTenths), nameof(Tuning.ListenExtraCd), nameof(Tuning.HuntIntervalTenths),
             nameof(Tuning.HuntMarkerTenths), nameof(Tuning.PatrolSpeedTenths), nameof(Tuning.PatrolChaseTenths),
             nameof(Tuning.GunRecallCd), nameof(Tuning.TarotCooldown), nameof(Tuning.GambleRange),
-            nameof(Tuning.GambleSeconds), nameof(Tuning.GambleCooldown)
+            nameof(Tuning.GambleSeconds), nameof(Tuning.GambleCooldown), nameof(Tuning.ExileRingTenths),
+            nameof(Tuning.ExileStayTenths)
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         Assert.Equal(8, Tuning.Defaults.FighterTugs);

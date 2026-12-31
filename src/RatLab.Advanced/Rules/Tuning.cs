@@ -75,6 +75,8 @@ internal struct Tuning
     public byte GambleRange;
     public byte GambleSeconds;
     public byte GambleCooldown;
+    public byte ExileRingTenths;
+    public byte ExileStayTenths;
 
     public static Tuning Defaults => new()
     {
@@ -143,7 +145,9 @@ internal struct Tuning
         TarotCooldown = 30,
         GambleRange = 6,
         GambleSeconds = 6,
-        GambleCooldown = 30
+        GambleCooldown = 30,
+        ExileRingTenths = 20,
+        ExileStayTenths = 5
     };
 
     public static Tuning Current = Defaults;
@@ -215,6 +219,9 @@ internal static class SkillRanges
         TarotCooldown = new(10, 120), GambleRange = new(2, 12),
         GambleSeconds = new(2, 10), GambleCooldown = new(15, 120);
 
+    // 光圈直径按身位计，每格半个身位。
+    internal static readonly SkillRange ExileRingTenths = new(10, 40, 5), ExileStayTenths = new(0, 10);
+
     // 收包只检查，不把越界的房规改成另一套参数。
     internal static bool Valid(in Tuning t) =>
         TricksterCd.Contains(t.TricksterCd) && SixDecoyBoostSeconds.Contains(t.SixDecoyBoostSeconds) &&
@@ -249,5 +256,6 @@ internal static class SkillRanges
         HuntMarkerTenths.Contains(t.HuntMarkerTenths) && PatrolSpeedTenths.Contains(t.PatrolSpeedTenths) &&
         PatrolChaseTenths.Contains(t.PatrolChaseTenths) && GunRecallCd.Contains(t.GunRecallCd) &&
         TarotCooldown.Contains(t.TarotCooldown) && GambleRange.Contains(t.GambleRange) &&
-        GambleSeconds.Contains(t.GambleSeconds) && GambleCooldown.Contains(t.GambleCooldown);
+        GambleSeconds.Contains(t.GambleSeconds) && GambleCooldown.Contains(t.GambleCooldown) &&
+        ExileRingTenths.Contains(t.ExileRingTenths) && ExileStayTenths.Contains(t.ExileStayTenths);
 }
