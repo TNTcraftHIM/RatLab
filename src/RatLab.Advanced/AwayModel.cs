@@ -9,7 +9,7 @@ namespace RatLab.Advanced;
 internal sealed class AwayModel
 {
     // 牌子不能比本人大，不然厨师会照着它伸手抓空。宽、高、厚，单位米。
-    // 厨师的碰撞体宽 0.8、高 2.36。抓老鼠看的是直径 0.254 的球，最矮的墙洞高 0.24，所以连耳朵做到 0.22。
+    // 厨师的碰撞体宽 0.8、高 2.36。老鼠的宽高都是 0.2，最矮的墙洞高 0.24，所以连耳朵做到 0.22。
     private static readonly Vector3 ChefSign = new(.78f, 1.34f, .78f), RatSign = new(.2f, .172f, .2f);
     // 徽章差不多占满牌面。
     private const float ChefBadge = .66f, RatBadge = .15f;

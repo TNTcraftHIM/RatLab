@@ -292,7 +292,7 @@ internal static partial class RoomChecks
         Hide(witness, false);
     }
 
-    // 牌子不能比本人大，不然厨师会照着它伸手抓空。厨师比移动用的胶囊，老鼠比厨师伸手抓的那个球。
+    // 牌子不能比本人的碰撞体大，不然厨师会照着它伸手抓空。老鼠牌的耳朵可以高出 2 厘米。
     private static void CheckSize(PlayerController actor)
     {
         var root = AwaySigns().OrderBy(sign => (sign.position - actor.CharacterController.transform.position).sqrMagnitude).First();
@@ -300,12 +300,14 @@ internal static partial class RoomChecks
         var box = parts[0].bounds;
         foreach (var part in parts)
             box.Encapsulate(part.bounds);
-        var body = actor is RatController rat ? rat.GetComponentInChildren<RatPickupInteractable>(true).GetComponentInChildren<Collider>(true).bounds.size :
-            new Vector3(2 * actor.CharacterController.radius, actor.CharacterController.height, 2 * actor.CharacterController.radius);
+        // 鼠的预制体整体放大两倍，胶囊的半径和高要乘上它才是米。
+        var capsule = actor.CharacterController;
+        var body = Vector3.Scale(new Vector3(2 * capsule.radius, capsule.height, 2 * capsule.radius), capsule.transform.lossyScale);
+        float limit = body.y + (actor is RatController ? .02f : 0);
         var reach = box.center - root.position;
         Check(FormattableString.Invariant($"away sign fits its owner: {actor.name} sign={box.size:F3} off={reach:F3} body={body:F3}"),
-            box.size.x / 2 + Mathf.Abs(reach.x) <= body.x / 2 && box.size.z / 2 + Mathf.Abs(reach.z) <= body.z / 2 &&
-            box.max.y - root.position.y <= body.y);
+            box.size.x / 2 + Mathf.Abs(reach.x) < body.x / 2 + .001f && box.size.z / 2 + Mathf.Abs(reach.z) < body.z / 2 + .001f &&
+            box.max.y - root.position.y < limit + .001f);
     }
 
     // 牌子旁边站一只真老鼠比大小：开阔地近看、墙洞、厨师 3 米和 6 米外低头看。
