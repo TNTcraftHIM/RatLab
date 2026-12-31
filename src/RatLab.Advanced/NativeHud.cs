@@ -488,7 +488,6 @@ internal static partial class NativeHud
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
         var hunter = playing && chef && state.Style == ChefStyle.Hunter ? actor as ChefController : null;
         var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
-        var exiler = playing && chef && state.Style == ChefStyle.Exile ? actor as ChefController : null;
         var gambler = playing && chef && state.Style == ChefStyle.Gambler ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
@@ -499,7 +498,7 @@ internal static partial class NativeHud
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         // 放开 Ghost 的职业变成幽灵后也按同一个键。
         string control = taunt || (playing && role is { Side: RatLab.API.RoleSide.Rats, Passive: false }) ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
-            shepherd || hunter || gunslinger || exiler || gambler ? "Sprint" : null;
+            shepherd || hunter || gunslinger || gambler ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -680,13 +679,11 @@ internal static partial class NativeHud
             Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
         bool busy = gunslinger ? gunBlocked :
-            exiler ? !Exile.Ready(exiler) :
             shepherd ? shepherd.HeldRat :
             actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         bool aiming = !busy && !cooling && !gunRecall;
         ChallengeRing.Draw(screen, aiming ? gunslinger : null);
-        AimFx.Preview(aiming ? exiler : null);
         // 同轮报点可能标出多只鼠。只用本人帧里的传送截止时间提示一次。
         bool recruitHeld = shepherd && Shepherd.CanRecruitHeld(shepherd);
         double jumpUntil = recruited && ShepherdJump.Revealing(shepherd, state.BoostUntil) ? state.BoostUntil : 0;
@@ -732,7 +729,8 @@ internal static partial class NativeHud
         else if (wildcard)
         {
             float left = Left(state.RotationAt, server);
-            _breath.Set(left / Tuning.Current.RotationSeconds, left > 0 && primary ? Amber : Unavailable);
+            float rotation = RoleRuntime.Number(Job.Wildcard, Wildcard.Rotation);
+            _breath.Set(left / rotation, left > 0 && primary ? Amber : Unavailable);
             if (refresh)
             {
                 string value = left > 0 ? Text.Format("wildcard.next", Mathf.CeilToInt(left)) :
@@ -901,12 +899,11 @@ internal static partial class NativeHud
                 DrawHunter(hunter, state, hunt, following, value, grip, control);
                 return;
             }
-            if (gunslinger || exiler)
+            if (gunslinger)
             {
-                bool ongoing = gunslinger ? duel != DuelPhase.None : state.Exile.Kind != ExileKind.None;
-                bool exiling = exiler && ongoing && state.Exile.Chef == state.Actor && state.Exile.Until > server;
-                _primary.Tint(SkillColor(!cooling && !busy && !ongoing, exiling));
-                DrawChallenge(state.Style, busy, cooling, value, ongoing, gunRecall);
+                bool ongoing = duel != DuelPhase.None;
+                _primary.Tint(SkillColor(!cooling && !busy && !ongoing));
+                DrawChallenge(busy, cooling, value, ongoing, gunRecall);
                 return;
             }
             if (shepherd)

@@ -2187,7 +2187,7 @@ static void CheckChallengeRing(ModuleDefinition plugin)
     var hud = Method("NativeHud", "Draw");
     var ring = Method("ChallengeRing", "Draw");
     var draw = Calls(hud, ring.FullName, hasThis: false)[0];
-    foreach (var (type, check) in new[] { ("LocalView", "CanRecallGun"), ("Duel", "CanChallenge"), ("Exile", "Ready") })
+    foreach (var (type, check) in new[] { ("LocalView", "CanRecallGun"), ("Duel", "CanChallenge") })
         Require(Calls(hud, Method(type, check).FullName, hasThis: false)[0].Offset < draw.Offset,
             $"Decide {check} before offering the challenge ring.");
     Calls(Method("NativeHud", "HideSkills"), Method("ChallengeRing", "Hide").FullName, hasThis: false);
@@ -2434,7 +2434,12 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["Acceleration"] = "Trickster",
     ["Scout"] = "Scout",
     ["ScoutRest"] = "Scout",
-    ["ScoutRecharge"] = "Scout"
+    ["ScoutRecharge"] = "Scout",
+    ["TarotCooldown"] = "TarotReader",
+    ["ExileSeconds"] = "Exiler",
+    ["ExileMissCost"] = "Exiler",
+    ["ExileRingTenths"] = "Exiler",
+    ["ExileStayTenths"] = "Exiler"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -2521,7 +2526,8 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     // 没有滑条的字段，对应的职业必须已经登记。
     var moved = plugin.GetType("RatLab.Advanced.Tuning").Fields.Where(f => !f.IsStatic).Select(f => f.Name).ToHashSet();
     moved.ExceptWith(bound);
-    var ported = plugin.Types.Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a => a.AttributeType.Name == "BuiltInRoleAttribute")))
+    var ported = plugin.GetTypes().Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a =>
+        a.AttributeType.Name == "BuiltInRoleAttribute")))
         .Select(t => t.Name).ToHashSet();
     var owners = MovedNumbers();
     Require(moved.All(key => owners.ContainsKey(key) && ported.Contains(owners[key])),
@@ -3189,9 +3195,20 @@ static void CheckPresses(ModuleDefinition plugin)
         valid.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && valid.Next.Operand is Instruction reject && reject.Offset > accept.Offset,
         "Validate the received press before dispatch.");
 
+    // 只有明确接收拉扯的职业才累计抱持中的按键。其它职业即使被抱着按键，
+    // 也不能污染同一张 Grips 表，或被误当成普通挣扎。
+    var heldPress = plugin.GetType("RatLab.Advanced.RoleRuntime").Methods.Single(m =>
+        m.Name == "Press" && m.Parameters.Count == 2);
+    var tugGate = heldPress.Body.Instructions.Single(i => i.Operand is MethodReference
+    { DeclaringType.Name: "RoleGate", Name: "TakesTug" });
+    var countPress = heldPress.Body.Instructions.Single(i => i.Operand is MethodReference
+    { DeclaringType.Name: "RoleRuntime", Name: "CountPress" });
+    Require(tugGate.Offset < countPress.Offset,
+        "Gate held-press counting by RoleGate.TakesTug before touching the struggle counter.");
+
     // 两端用同一个职业编号认按键。有一端写错，按键就会落进别的技能，或者没人接。
     var job = Calls(dispatch, Method("RoleKeys", "Job").FullName, hasThis: false)[0];
-    var routes = Cases(dispatch, i => ReadsSaved(job.Next, i));
+    var routes = Cases(dispatch, i => i == job || ReadsSaved(job.Next, i));
     var roles = new[] { ("Puppeteer", "RequestPuppet") };
     Require(routes.Keys.ToHashSet().SetEquals(roles.Select(r => Value("Job", r.Item1))), "Recheck which rats share the press message.");
     foreach (var (name, entry) in roles)
@@ -3207,7 +3224,7 @@ static void CheckPresses(ModuleDefinition plugin)
             route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
     }
 
-    // 枪手和放逐者的挑战也是按键，决斗里的每一枪走职业数据，用同一个编号区分。
+    // 枪手的挑战也是按键，决斗里的每一枪走职业数据，用同一个编号区分。
     var duel = Method("Session", "RequestDuel");
     var keys = Calls(duel, "System.UInt64 RatLab.Advanced.RoleKeys::Of(RatLab.Advanced.ChefStyle)", 2, hasThis: false);
     var challenge = Wire(duel, "Press");
@@ -3221,10 +3238,9 @@ static void CheckPresses(ModuleDefinition plugin)
     int gunslinger = Value("ChefStyle", "Gunslinger");
     var style = Calls(dispatch, Method("RoleKeys", "Style").FullName, hasThis: false)[0];
     var begin = Calls(dispatch, Method("Plugin", "RequestDuel").FullName, hasThis: false)[0];
-    Require(Value("ChefStyle", "Exile") == gunslinger + 1 && dispatch.Body.Instructions.Any(i => i.Offset > style.Offset &&
-            i.Offset < begin.Offset && i.OpCode.Code == Code.Sub && LoadInt(i.Previous) == gunslinger && LoadInt(i.Next) == 1 &&
-            i.Next.Next.OpCode.Code is Code.Bgt_Un or Code.Bgt_Un_S),
-        "Route only the gunslinger's and exiler's presses to the challenge.");
+    Require(LoadInt(style.Next) == gunslinger && style.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
+        style.Next.Next.Operand is Instruction other && other.Offset > begin.Offset,
+        "Route only the gunslinger's presses to the challenge.");
     var gun = Method("Session", "OnSend");
     const string data = "RatLab.API.RoleData::";
     Calls(duel, "System.Byte[] " + data + "Pack<RatLab.Advanced.DuelRequest>(!!0&)", hasThis: false);
@@ -3253,26 +3269,23 @@ static void CheckCardActions(ModuleDefinition plugin)
         jobs.Single(f => f.Name == "Tarot").Constant is 14 && jobs.Count(f => f.IsLiteral) == 15,
         "Keep the existing job codes and assign 14 to Tarot.");
     // 追到实际传给冷却判定的委托，避免把瞄准预览当成发动。
-    var callbacks = Calls(Method("Jobs", "TryUse"), Method("Cooldowns", "TryUse").FullName, 2)
+    var callbacks = Calls(Method("Jobs", "TryUse"), Method("Cooldowns", "TryUse").FullName, 1)
         .Select(i => i.Previous.Previous).ToArray();
     Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference),
         "Each rat skill must provide an activation callback.");
     var acts = callbacks.Select(i => ((MethodReference)i.Operand).Resolve()).ToArray();
-    foreach (var target in new[] { Method("Tarot", "Draw"), Method("Puppet", "TryStart") })
+    foreach (var target in new[] { Method("Puppet", "TryStart") })
         Calls(acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName)),
             target.FullName, hasThis: false);
-    var tarot = Method("Jobs", "UseTarot");
-    var wait = Calls(tarot, Method("Cooldowns", "Wait").FullName)[0];
-    Require(wait.Previous.OpCode.Code == Code.Ldarg_2 && wait.Offset < Call(tarot, "Jobs", "TryUse").Offset,
-        "Recheck the cooldown at the reported cast time before using the shared rat activation path.");
-    Call(Method("LocalView", "SendAimed"), "Tarot", "Request");
-    Require(Call(Method("Tarot", "Request"), "Session", "RequestTarot").Previous.Operand is MethodReference { FullName: clock },
-        "Timestamp the selected Tarot target with server time.");
-    // 请求里不带施法者编号，只能由连接查出当前身体。
-    var request = Method("Plugin", "RequestTarot");
-    Require(!Method("Session", "RequestTarot").Parameters.Concat(request.Parameters).Any(p => p.Name is "caster" or "actor") &&
-        Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
-        Calls(request, tarot.FullName, hasThis: false)[0].Offset, "Resolve the caster from the requesting connection.");
+    // Tarot 已迁移到 Role API。按键统一从 LocalView 进入 RoleRuntime，再由
+    // RoleRun 执行具体 RoleLogic，不能继续要求旧 Jobs.UseTarot/RequestTarot 路径。
+    var tarotReader = Method("TarotReader", "OnUse");
+    Calls(tarotReader, Method("Tarot", "Draw").FullName, hasThis: false);
+    Calls(tarotReader, Method("Tarot", "LastDraw").FullName, hasThis: false);
+    Require(plugin.GetTypes().Where(t => t.FullName.StartsWith("RatLab.Advanced.RoleRun", StringComparison.Ordinal))
+            .SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
+            .Any(i => i.Operand is MethodReference { Name: "RunUse" }),
+        "Route registered Tarot input through RoleRuntime and RoleRun instead of a legacy Jobs entry.");
     CheckTarotDraw(plugin);
 
     var begin = Method("ChefSkills", "Begin");
@@ -3312,10 +3325,10 @@ static void CheckTarotDraw(ModuleDefinition plugin)
     static bool ResultField(Instruction i, string name) =>
         i.Operand is FieldReference { DeclaringType.Name: "TarotResult" } field && field.Name == name;
 
-    // 笼内可用职业的完整名单由 CageSkillTests 对照。瞄准和房主复核都不能再套用仅限笼外的定位条件。
-    Call(Method("LocalView", "SendAimed"), "RatStatus", "CageBlocks");
-    Call(Method("Jobs", "TryUse"), "RatStatus", "CageBlocks");
-    Call(Method("RatStatus", "CageBlocks"), "SkillRules", "CanUseInCage");
+    // 笼内可用职业由 RoleInfo.AllowWhile 决定。输入先经过 RoleRuntime 的
+    // 通用情形门禁，再交给 Tarot 自己的 Ready/Draw，不能再依赖旧 Jobs.CageBlocks。
+    var roleInput = Method("LocalView", "PressRole");
+    Calls(roleInput, Method("RoleRuntime", "Blocked").FullName, hasThis: false);
     var ready = Method("Tarot", "Ready");
     Call(ready, "RatStatus", "Free");
     var aim = Method("Tarot", "Aim");
@@ -3887,22 +3900,25 @@ static void CheckExile(ModuleDefinition plugin)
 
     var begin = Method("Exile", "Begin");
     var take = Method("Exile", "Take");
-    var challenge = Method("ChefSkills", "Challenge");
-    Call(take, "ExileState", "get_Seconds");
-    var cost = Method("ExileState", "Cost");
-    Calls(Method("Exile", "Finish"), cost.FullName);
-    Calls(cost, Method("ExileState", "get_MissCost").FullName, 2, hasThis: false);
+    Call(take, "Exiler", "get_Seconds");
+    var cost = Calls(Method("Exile", "Finish"), Method("ExileState", "Cost").FullName)[0];
+    Require(Call(Method("Exile", "Finish"), "Exiler", "get_MissPercent").Offset < cost.Offset,
+        "Charge each miss with this round's number.");
     // 先放圈，圈里有鼠或亮着时沾到才带走。两条路都走 Take，选人时已查过能不能进场。
-    var local = Method("Exile", "TryRequest");
+    var local = Method("Exile", "CanDrop");
     foreach (var source in new[] { local, begin })
         Require(Call(source, "DuelAim", "Ray").Offset < Call(source, "ExileAim", "Spot").Offset,
             "Both peers must check the sight line before placing the ring.");
     Call(Method("ExileAim", "Pick"), "ExileGuard", "CanEnter");
     Call(Method("Exile", "Watch"), "Exile", "Take");
     Require(Call(begin, "ExileAim", "Spot").Offset < Call(begin, "Exile", "Take").Offset &&
-        Call(take, "ExileAim", "Pick").Offset < Call(take, "DuelGuard", "Release").Offset &&
-        Call(challenge, "Exile", "Begin").Offset < Calls(challenge, ChefSpend)[0].Offset,
-        "Check exile eligibility before releasing the item and starting cooldown.");
+        Call(take, "ExileAim", "Pick").Offset < Call(take, "DuelGuard", "Release").Offset,
+        "Check exile eligibility before releasing the item.");
+    // 冷却由职业的 OnUse 返回 true 才开始。
+    Call(Method("Exiler", "OnUse"), "Exile", "Begin");
+    Require(Call(take, "DuelGuard", "Release").Offset < Calls(take, Method("Exiler", "Pull").FullName)[0].Offset,
+        "Occupy the rat only after it let go of its item.");
+    Calls(Method("Exile", "Finish"), Method("Exiler", "Return").FullName);
     foreach (string route in new[] { "RequestExile", "FromPlayer" })
         Call(Method("Session", route), "Plugin", "RequestExile");
     Call(Method("Session", "ValidRoles"), "Session", "ValidExile");
@@ -3938,12 +3954,12 @@ static void CheckExile(ModuleDefinition plugin)
         "Send one return notice addressed to the original chef and body.");
 
     // 两种回场共用一次单发。成功分支须绕过坐标写入与减冷却，不能在复位后重新取鼠的位置。
-    var halve = Call(finish, "ChefSkills", "HalveExileCooldown");
+    var halve = Calls(finish, Method("Exiler", "HalveWait").FullName)[0];
     var chooseKind = finish.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&
         i.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Kind" });
     Require(chooseKind.Previous.Operand is (sbyte)20 && chooseKind.Previous.Previous.Previous.Operand is (sbyte)22 &&
-        halve.Previous.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Start" },
-        "Distinguish failed and successful returns and use the server settlement time for the reduction.");
+        halve.Previous.Operand is FieldReference { DeclaringType.Name: "Exile", Name: "_role" },
+        "Distinguish failed and successful returns and shorten the cooldown of the role that banished the rat.");
     var positions = finish.Body.Instructions.Where(i => i.OpCode.Code == Code.Stfld &&
         i.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "X" or "Y" or "Z" or "Yaw" }).ToArray();
     Require(positions.Length == 3 && new[] { "X", "Y", "Z" }.All(axis => positions.Any(i =>
@@ -3953,7 +3969,10 @@ static void CheckExile(ModuleDefinition plugin)
             i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand is Instruction skip &&
             skip.Offset > Math.Max(positions[^1].Offset, halve.Offset) && skip.Offset <= notify.Offset),
         "Only a failed exile may reveal the saved point and halve the remaining cooldown.");
-    Calls(Method("ChefSkills", "HalveExileCooldown"), Method("ChefCooldown", "Halve").FullName);
+    var half = Method("Exiler", "HalveWait").Body.Instructions;
+    Require(half.Any(i => i.Operand is MethodReference { Name: "get_Wait" } && i.Next.Operand is 2f && i.Next.Next.OpCode.Code == Code.Div &&
+        i.Next.Next.Next.Operand is MethodReference { Name: "set_Wait" }), "Halve only the wait that is left.");
+    // 枪手决斗赢了仍走共用计时器。
     var reduce = Method("ChefCooldown", "Halve");
     var remaining = Calls(reduce, Method("ChefCooldown", "Remaining").FullName)[0];
     var apply = Calls(reduce, Method("ChefCooldown", "Reduce").FullName)[0];

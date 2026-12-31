@@ -22,10 +22,17 @@ internal static class Duel
 
     internal static bool Contains(ulong actor)
     {
-        var state = State;
         // 两种挑战共用餐厅交互、职业技能和目标筛选。放逐时只有鼠离场。
-        return (state.Phase == DuelPhase.Active && (state.Chef == actor || state.Rat == actor)) ||
-            Exile.Contains(actor);
+        return Fighting(actor) || Exile.Contains(actor);
+    }
+
+    // 只算决斗。放逐的鼠由放逐者自己占用。
+    internal static bool Fighting(PlayerController player) => player && player.IsSpawned && Fighting(player.NetworkObjectId);
+
+    private static bool Fighting(ulong actor)
+    {
+        var state = State;
+        return state.Phase == DuelPhase.Active && (state.Chef == actor || state.Rat == actor);
     }
 
     internal static bool Stunned(ChefController chef)

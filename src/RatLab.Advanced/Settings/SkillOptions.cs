@@ -98,11 +98,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.WallCost), "skill.kick-cost",
                 _values.WallCost, SkillRanges.WallCost, n => _values.WallCost = n)
         };
-        _rats[Job.Wildcard] = new[]
-        {
-            Bind(nameof(Tuning.RotationSeconds), "skill.rotation",
-                _values.RotationSeconds, SkillRanges.RotationSeconds, n => _values.RotationSeconds = n)
-        };
         _rats[Job.Medium] = new[]
         {
             Bind(nameof(Tuning.Spirit), "skill.spirit",
@@ -191,17 +186,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.GunRecallCd), "skill.gun-recall-cd",
                 _values.GunRecallCd, SkillRanges.GunRecallCd, n => _values.GunRecallCd = n)
         };
-        _chefs[ChefStyle.Exile] = new[]
-        {
-            Bind(nameof(Tuning.ExileSeconds), "skill.exile-time",
-                _values.ExileSeconds, SkillRanges.ExileSeconds, n => _values.ExileSeconds = n),
-            Bind(nameof(Tuning.ExileMissCost), "skill.exile-cost",
-                _values.ExileMissCost, SkillRanges.ExileMissCost, n => _values.ExileMissCost = n),
-            Bind(nameof(Tuning.ExileRingTenths), "skill.exile-ring",
-                _values.ExileRingTenths, SkillRanges.ExileRingTenths, n => _values.ExileRingTenths = n, 10),
-            Bind(nameof(Tuning.ExileStayTenths), "skill.exile-stay",
-                _values.ExileStayTenths, SkillRanges.ExileStayTenths, n => _values.ExileStayTenths = n, 10)
-        };
         _chefs[ChefStyle.Gambler] = new[]
         {
             Bind(nameof(Tuning.GambleRange), "skill.gamble-range",
@@ -263,7 +247,6 @@ internal sealed class SkillOptions
             ChefStyle.Shepherd => Text.Label(key, _values.MoleSwapTenths / 10f),
             ChefStyle.Hunter => Text.Label(key, _values.HuntIntervalTenths / 10f),
             ChefStyle.Gunslinger => Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f),
-            ChefStyle.Exile => Text.Label(key, _values.ExileSeconds),
             ChefStyle.Gambler => Text.Label(key, _values.GambleRange, _values.GambleSeconds),
             _ => Text.Label(key)
         });

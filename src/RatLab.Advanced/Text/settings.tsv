@@ -62,7 +62,6 @@ job.fighter	爆发时冲刺不耗体力。被抱时连按技能键挣脱，成�
 job.puppeteer	空手瞄准物品披上，期间不能互动。扮队友、内鬼或鼠尸仍可互动。厨师拿走原物、抓替身或揭碗时加速 35%，持续 2 秒。主动解除不加速。	Aim empty-handed to wear an item or mimic a teammate, Mole or corpse. Item form blocks interactions. Gain 35% speed for 2s if the chef takes your item, stand-in or bowl, not if you drop it yourself.
 job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
-job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
 chef.listen	空手敲锅。预警时鼠能走，随后监听 {0:0.#} 秒。听见脚步即标记，可立即再敲定身或继续听。	Strike the pot empty-handed. Rats can move during the warning. Then listen for {0:0.#}s. Footsteps mark rats. Strike again to root them or keep listening.
 chef.listen-follow	听到脚步即可空手再敲，最迟在监听结束后 {0} 秒。预警结束只定住再敲前听见的鼠。	Strike again empty-handed between the first footstep and {0}s after listening. After the warning, only rats heard before that strike are rooted.
@@ -74,8 +73,6 @@ chef.shepherd	开局至少 3 只鼠。抱清醒鼠按冲刺键策反，交互键
 chef.mole-food	内鬼照常挨饿。进食每补 {0}% 饱食度，报点冷却减 1 秒。换人继承冷却，死亡清零。	Moles get hungry. Each {0}% Fullness eaten cuts ping cooldown by 1s. Replacements inherit it. Death resets it.
 chef.hunter	空手追猎。靠近脚印按交互键，每次追猎限分析一只鼠。立即报点，此后每 {0:0.#} 秒一次，最多三次。笼外鼠饱食和冲刺加耗可设为 0，最多计 3 只笼鼠。	Hunt empty-handed. Press Use by a track to ping that rat now, then every {0:0.#}s (3 pings max). One rat per hunt. Extra hunger and sprint costs for free rats count up to 3 caged rats. Set 0 to disable.
 chef.gunslinger	空手召回枪，失败不冷却。持枪发激光，沾到自由鼠就决斗，分身不算，空枪也行。{0} 秒内有 {1} 发决斗弹。命中奖 2 发普通子弹，剩余冷却减半。落败掉枪并眩晕 {2} 秒，枪内子弹保留。	Recall empty-handed. No cooldown on failure. Fire a laser at a free rat to duel, even with an empty gun. Decoys don't count. Duel shots: {1} in {0}s. Hit for +2 bullets and half the remaining cooldown. If you lose, the gun drops with its ammo and you're stunned for {2}s.
-chef.exile	空手瞄准一处，按冲刺键放下光圈，沾到的鼠被放逐。跳缝、方向挑战（记单或跟按）各半，限 {0} 秒。碰绳、按错、漏拍各算一次失误，方向挑战超时再加一次。	Aim empty-handed and press Sprint to drop a ring. A rat touching it is banished. Gap Jump or Direction Challenge (Memory or Tempo), 50/50, {0}s max. Rope hits, wrong keys, missed beats and direction timeouts count as mistakes.
-chef.exile-return	回场每错一次扣 {0}% 饱食度，通关也扣。通关只通知你。错 3 次或超时，剩余冷却减半，仅你可见回场点标记，持续 3 秒。	Each mistake costs {0}% Fullness on return, even on a win. Only you are told of a win. After 3 mistakes or a timeout, remaining cooldown halves. Only you see the return point for 3s.
 chef.gambler	空手按冲刺键带 {0} 米内随机一鼠进厨房。{1} 秒内走近按交互键揭一只碗。揭对自动放碗，2 秒内再按交互键抓鼠。	Tap Sprint empty-handed to take a random rat within {0} m to the kitchen. Reach a bowl and press Use within {1}s. If correct, it drops. Press Use again within 2s to grab.
 chef.carry	抱鼠时走路和蹲走起步更快。开局 3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数过渡。	Accelerate faster when carrying a rat, even when crouched. The bonus rises from zero at 3 rats to 15% at 6, 25% at 8 and 35% at 12.
 chef.breath	空手趴下 {0:0.#} 秒隐藏心跳。	Lie prone empty-handed for {0:0.#}s to hide your heartbeat.
@@ -157,10 +154,6 @@ skill.duel-time	决斗时限（秒）	Duel time limit (s)
 skill.duel-shots	决斗弹数（发）	Duel shots
 skill.duel-stun	落败眩晕（秒）	Stun on loss (s)
 skill.gun-recall-cd	召回冷却（秒）	Gun recall cooldown (s)
-skill.exile-time	放逐时限（秒）	Exile time limit (s)
-skill.exile-cost	每次失误扣饱食度（%）	Fullness per mistake (%)
-skill.exile-ring	光圈直径（身位）	Ring diameter (rat widths)
-skill.exile-stay	光圈停留（秒）	Ring linger (s)
 skill.gamble-range	选鼠范围（米）	Rat selection range (m)
 skill.gamble-time	猜碗时限（秒）	Guess time limit (s)
 skill.gamble-cd	猜碗冷却（秒）	Guess cooldown (s)
