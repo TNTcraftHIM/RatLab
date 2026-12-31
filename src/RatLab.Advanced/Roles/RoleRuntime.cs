@@ -95,6 +95,7 @@ internal static partial class RoleRuntime
     internal static Role Of(Job job) => Rats.TryGetValue(job, out var role) ? role : null;
     internal static Role Of(ChefStyle style) => Chefs.TryGetValue(style, out var role) ? role : null;
     internal static Role Of(in Frame frame) => frame.Job == Job.Chef ? Of(frame.Style) : Of(frame.Job);
+    internal static Role WildcardRole => Rats.Values.Single(role => role.Name == "wildcard");
 
     // 抽签时问：房主开着，而且同房的人都装了同一版。
     internal static bool Offers(Role role) => role.Enabled.Value && (role.Plugin == _plugin ||

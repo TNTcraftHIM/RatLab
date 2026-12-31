@@ -22,9 +22,11 @@ internal static class Words
     // 登记过的职业从登记时排的号起，不在枚举里，用它自己的编号当键。
     internal static string JobKey(Job job) => (int)job < Jobs.Length ? Jobs[(int)job] : RoleRuntime.Of(job).Id;
     internal static string StyleKey(ChefStyle style) => (int)style < Styles.Length ? Styles[(int)style] : RoleRuntime.Of(style).Id;
+    internal static string WildcardKey => RoleRuntime.WildcardRole.Id;
     internal static string ChefNoteKey(ChefStyle style) => ChefNotes[(int)style];
     internal static string JobName(Job job) => RoleName(RoleRuntime.Of(job)) ?? Names[JobKey(job)];
     internal static string StyleName(ChefStyle style) => RoleName(RoleRuntime.Of(style)) ?? Names[StyleKey(style)];
+    internal static string WildcardName => RoleName(RoleRuntime.WildcardRole);
     private static string RoleName(Role role) => role?.Words[role.Name];
     internal static string Duty(Job job) => Names[JobDraw.Duty(job)];
 }

@@ -72,9 +72,15 @@ internal static class RoleIntro
             input == null ? null : HudArt.Binding(input, pathOnly);
 
         // 登记过的职业可以写任意几个键，直接比较填好的两句。
-        string Own(string row) => role?.Words.Contains(row) == true && RoleRuntime.Sheet is { } sheet
+        string Own(Role owner, string row) => owner?.Words.Contains(row) == true && RoleRuntime.Sheet is { } sheet
             ? NativeHud.Line(sheet, row) : "";
-        string use = Own(role?.Name + ".use"), more = Own(role?.Name + ".tip");
+        string use = Own(role, role?.Name + ".use"), more = Own(role, role?.Name + ".tip");
+        if (wildcard)
+        {
+            var rotating = RoleRuntime.WildcardRole;
+            use = Own(rotating, rotating.Name + ".use");
+            more = Own(rotating, rotating.Name + ".tip");
+        }
 
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长显示期限。
         var current = (frame.Job, frame.Style, wildcard, role != null ? use : Binding(primary, true),
@@ -87,11 +93,11 @@ internal static class RoleIntro
         _shown = current;
         var title = chef ? Words.StyleName(frame.Style) : Words.JobName(frame.Job);
         if (wildcard)
-            title = frame.Job == Job.None ? Words.JobName(Job.Wildcard) : Words.JobName(Job.Wildcard) + " · " + title;
+            title = frame.Job == Job.None ? Words.WildcardName : Words.WildcardName + " · " + title;
         else if (!chef && frame.Job is not (Job.None or Job.Mole))
             title = Words.Duty(frame.Job) + " · " + title;
         string key = chef ? Words.StyleKey(frame.Style) : Words.JobKey(frame.Job);
-        RoleIcons.Set(_icon, wildcard && frame.Job == Job.None ? Words.JobKey(Job.Wildcard) : key);
+        RoleIcons.Set(_icon, wildcard && frame.Job == Job.None ? Words.WildcardKey : key);
         _title.rectTransform.anchoredPosition = new Vector2(_icon.enabled ? 20 : 0, 0);
         _title.rectTransform.sizeDelta = new Vector2(_icon.enabled ? 340 : 380, 37);
         var tuning = Tuning.Current;
@@ -108,8 +114,6 @@ internal static class RoleIntro
             {
                 "job.fighter" => Copy.Format(id, button, second, tuning.Stamina),
                 "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
-                "job.wildcard" => Copy.Format(id, button, second,
-                    Mathf.RoundToInt(RoleRuntime.Number(Job.Wildcard, Wildcard.Rotation))),
                 "style.listen.tip" => Copy.Format(id, button, second, tuning.ListenFollow),
                 "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),
                 "style.hunter" => Copy.Format(id, button, second, tuning.HuntSeconds),
@@ -126,8 +130,6 @@ internal static class RoleIntro
         HudArt.Set(_title, title);
         if (role != null)
         {
-            if (wildcard)
-                more = Line("job.wildcard", first);
             HudArt.Set(_action, use);
             HudArt.Set(_tip, more == use ? "" : more);
             return;
@@ -140,7 +142,7 @@ internal static class RoleIntro
             _ => key
         };
         string action = Line(actionKey, first);
-        string tip = Line(wildcard ? "job.wildcard" : key + ".tip", ordinaryRat ? HudArt.Binding("Taunt") : first);
+        string tip = wildcard ? null : Line(key + ".tip", ordinaryRat ? HudArt.Binding("Taunt") : first);
         HudArt.Set(_action, action);
         HudArt.Set(_tip, tip == action ? "" : tip);
     }
