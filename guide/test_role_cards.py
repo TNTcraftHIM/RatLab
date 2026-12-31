@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree
 
+import brand
 import build
 import role_cards
 
@@ -22,7 +23,7 @@ class RoleCardTests(unittest.TestCase):
             page = (Path(out) / "RatLab-Roles.html").read_text(encoding="utf-8")
         version = ElementTree.parse(build.HERE.parent / "Directory.Build.props").findtext(".//Version")
         self.assertIn("Rat Lab v" + version.removeprefix("0.0."), page)
-        self.assertNotRegex(page, r"<script|<link|\b(?:href|src)=|url\(|@import|\{\d[:}]|__[A-Z]+__")
+        self.assertNotRegex(page.replace(brand.favicon(), ""), r"<script|<link|\b(?:href|src)=|url\((?!#)|@import|\{\d[:}]|__[A-Z]+__")
         duties, styles, names = role_cards.load_roster()
         roles = ["job." + job.lower() for job in duties] + ["job.none", "job.mole"]
         roles += ["style." + style.lower() for style in styles]
