@@ -6,8 +6,8 @@ namespace RatLab.Advanced;
 /// <summary>房主从机器厨师的当前眼位采样。持续看见且已追到身边，才扣住一只鼠并报警。</summary>
 internal static partial class Sentry
 {
-    public const int DefaultWatchTenths = 6;
-    public static double Seconds => Warden.WatchSeconds;
+    // 抓取前须连续看见同一只鼠的秒数。沿用原默认值，待试玩。
+    public const double Seconds = .6;
     internal static Vector3? Target { get; private set; }
     private const double Interval = .05;
     // 服务器时钟与“首次看见 + 时长”分别取整，跨过同一拍时可能相差一个浮点尾数。

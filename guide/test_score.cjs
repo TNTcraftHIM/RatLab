@@ -109,10 +109,10 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "锁定开始时收到通知", "任务交互行显示剩余时间",
     "飞鼠", "萨满", "食物不会触发鼠夹",
     "靠近可见脚印", "按交互键（默认 E / 手柄 X）", "原版交互优先",
-    "循声者", "敲锅听声", "守望者", "机器厨师巡逻追鼠", "追到身边扣住才报警", "瞄准被扣的鼠按 E 接手", "未报警时才会晃动", "拿物或抱鼠时仍在", "两边都有脚步声和近身音乐", "侦察只认真人",
+    "循声者", "敲锅听声", "守望者", "机器厨师巡逻追鼠", "抓住鼠才报警", "瞄准被扣的鼠按 E 接手", "未报警时才会晃动", "拿物或抱鼠时仍在", "两边都有脚步声和近身音乐", "侦察只认真人",
     "仅限单人。按 H 选课，R 重练。", "练习首页「新玩法」有 7 项", "塔罗师按 T 选牌", "选「整张餐厅 → 双廊餐厅」，按 V 换角色",
     "长桌居中", "躲避与放逐 → 放逐挑战 → 随机放逐", "按 R 重抽",
-    "连续看见同一只自由鼠 0.6 秒", "报警前等待", "读条 0.8 秒",
+    "它看见鼠就追，追到伸手够得着才抓住。", "读条 0.8 秒",
     "再按左 Shift 或 RT 折返", "折返成功时，机器厨师若仍扣着鼠，你会直接抱住它，无需再按 E",
     "完整包", "抱住另一只清醒鼠", "按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "牧羊人收到提示，报点冷却清零", "换人前复活仍是内鬼",
     "固定报点", "加速 25%",
@@ -139,7 +139,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   for (const pattern of [
     /机器厨师巡逻追鼠[^。]*。[^。]*15 秒/, /抱鼠时[^。]*复位/
   ]) assert.ok(pattern.test(text), "missing " + pattern);
-  const stale = html.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP|ROOM_[A-Z_]+)__|追逐参数|侦察与支援参数|厨师参数/);
+  const stale = html.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP|ROOM_[A-Z_]+)__|追逐参数|侦察与支援参数|厨师参数|报警前等待|Time to alert/i);
   assert.ok(!stale, "stale text " + stale?.[0]);
   assert.doesNotMatch(text, /应用本版平衡|恢复本页默认|职业与任务 →|老鼠职业 → 塔罗师 → 抽牌|厨师流派 →|自选地图和进阶对抗互斥|自选地图不使用进阶职业|全员装地图扩展，关进阶对抗|去捷径里找|原餐厅、餐厅捷径|进阶首页|进阶对抗默认关闭/);
   assert.doesNotMatch(text, /审判|八种结果等概率|1\.4 秒内再按 E 抓鼠|推瓶时机判定|BottleCheck|累计走满 12 米恢复|一并治好|机器厨师巡逻追鼠，不能抓鼠|每档再加 5 个百分点/);
@@ -173,8 +173,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight", "PoisonAlarm", "FastPoison"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
   for (const key of ["落败眩晕 1.5 秒（0.5～10）", "格斗家挣脱所需按键默认 8 次（2～30 次，只能选偶数）", "猜碗时限默认 6 秒（2～10）", "在「本局」页可开关「全员职业」", "本页恢复默认",
-    "「厨师 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2～2 秒，每次调整 0.1 秒",
-    "报警前等待 0.6 秒（0.2～2）", "分身时长默认 3 秒（0.5～10）",
+    "巡逻速度默认 1.6 米/秒（0.5～3）", "追鼠速度默认 2.8 米/秒（1～5）", "分身时长默认 3 秒（0.5～10）",
     "十一职各出场一次", "三个可重复职业中有一职 3 只，另两职各 2 只，其余八职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
     "快躲！机器厨师在追你", "视距 10 米", "垂直视角 75°", "16∶9"])
     assert.ok(html.includes(key), key);
@@ -198,7 +197,9 @@ test("the offline menu finder resolves role, option and key without an external 
   // A role moves to its own config section when it is ported, so look its rows up by the words on the board.
   assert.match(search("格斗家 挣脱所需"), /房间规则 → 老鼠 → 格斗家 → 挣脱所需按键（次）/);
   assert.match(search("[trickster] decoy"), /老鼠 → 欺诈师 → 分身时长（秒）/);
-  assert.match(search("报警前等待"), /厨师 → 守望者 → 报警前等待（秒）/);
+  assert.equal(search("守望者").split("\n").length, 5);
+  assert.match(search("折返读条"), /厨师 → 守望者 → 折返读条（秒）/);
+  assert.match(search("报警前等待"), /没有匹配项/);
   assert.match(search("侦察员 侦察回充"), /老鼠 → 侦察员 → 侦察回充等待（秒）/);
   assert.match(search("通灵师 离体回充"), /老鼠 → 通灵师 → 离体回充等待（秒）/);
   assert.match(search("欺诈师 分身时长"), /老鼠 → 欺诈师 → 分身时长（秒）/);
@@ -523,7 +524,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.deepEqual(styleOffer(3, [shepherd]), [shepherd]);
   assert.match(html, /鼠数不足且只勾牧羊人时，厨师没有流派。开局后有人离队不重抽/);
   assert.deepEqual(styleOffer(1, [gunslinger]), [gunslinger]);
-  assert.match(sentry.play, /瞄准被扣的鼠.*默认 E/);
+  assert.match(sentry.play, /它看见鼠就追，追到伸手够得着才抓住。.*抓住鼠才报警.*瞄准被扣的鼠.*默认 E/);
+  assert.doesNotMatch(sentry.play + sentry.counter, /倒计时|看见[^。]*0\.6 秒/);
   assert.match(sentry.counter, /折返成功时.*仍扣着鼠.*直接抱住它/);
   assert.ok(hunter);
   const gambler = allStyles.find(s => s.name === "赌徒");

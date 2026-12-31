@@ -47,7 +47,7 @@ public sealed class Room : BaseUnityPlugin
     internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
     internal static bool GamblerLesson => Current == Course.Listening && Session.Style == ChefStyle.Gambler;
     internal static bool SeparateSeats => Current == Course.Listening &&
-        Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter or ChefStyle.Gambler;
+        Session.Style is ChefStyle.Scarecrow or ChefStyle.Shepherd or ChefStyle.Hunter or ChefStyle.Gambler;
     internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
         !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
         Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or
@@ -875,8 +875,9 @@ public sealed class Room : BaseUnityPlugin
         if (SeparateSeats)
         {
             roster.Clear();
+            // 切到侦察员时，守望者仍要用自己的席位推进巡逻和扣留。
             foreach (var rat in Exercises.Mice)
-                roster[Plugin.Seat(rat)] = Job.None;
+                roster[Plugin.Seat(rat)] = Session.Style == ChefStyle.Scarecrow && rat == Exercises.Mice[0] ? Job.Scout : Job.None;
         }
         // 单机陪练共享房主的网络所有权。抽签只需知道有队友，不另授予它们技能。
         if (course == Course.Wildcard)

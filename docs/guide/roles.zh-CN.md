@@ -149,7 +149,7 @@
 
 空手按 <kbd>左 Shift</kbd> 派出机器厨师，它抓住鼠就报警。<br>走过去按 <kbd>E</kbd> 接手，或再按 <kbd>左 Shift</kbd> 直接传到它身边。
 
-- **怎么对付** · 看到「快躲！机器厨师在追你」就立刻躲到墙后断视。被扣住时等它超时松手，或让萨满落雷救场。
+- **怎么对付** · 它看见鼠就追，追到伸手够得着才抓住。看到「快躲！机器厨师在追你」就躲到墙后。被抓后可以等它到时松手，或让萨满落雷救你。
 
 ### <a id="cloak" href="#cloak"><img src="../../guide/roles/style.cloak.svg" width="56" height="56" alt="隐行者的图标" align="absmiddle"></a>&nbsp;隐行者
 

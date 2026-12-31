@@ -134,8 +134,8 @@ internal static partial class RoomChecks
             Room.StartHunters(ChefStyle.Scarecrow);
             yield return Delay(.75f);
             var home = chef.CharacterController.transform.position;
-            Check("robot double lasts ten seconds", HunterShift() && FieldEffects.ChefDouble &&
-                Mathf.Abs(FieldEffects.ScarecrowLeft(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time) - 10) < .1f);
+            Check("robot double starts with the full fifteen seconds", HunterShift() && FieldEffects.ChefDouble &&
+                Mathf.Abs(FieldEffects.ScarecrowLeft(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time) - 15) < .1f);
             chef.TeleportTo(home + Vector3.right * 2, Quaternion.LookRotation(Vector3.left));
             yield return Delay(.4f);
             CheckSentryTravel(home, chef);
