@@ -98,7 +98,7 @@ internal static partial class Scenarios
         door.StartInteract(Runner);
         door.LateUpdate();
         Require(!ordinary.HeldBy && door.FillAmountVar.Value > 0, "drops and cage timers stay available");
-        Scout.TauntServerRpc();
+        Scout.PressTaunt();
         UiProbe.KitchenRunning = UiProbe.StorageRunning = true;
         Tick(1223.5f);
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;

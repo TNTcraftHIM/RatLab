@@ -607,14 +607,14 @@ internal static partial class Scenarios
         Require(gun.GetText(Chef) == "Shoot 3" && gun.BulletCountVar.Value == 0 && gun.Pickup.HeldBy == Chef &&
             spare.IsSpawned && gun.StockShots == 0 && gun.Reload.Loads == 0,
             "the original gun reports duel ammunition and rejects stale drop, pickup, reload and lethal requests");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var cupboard = new RatEnterable();
         cupboard.LetRatEnterServerRpc(new(Runner));
         PressShift();
         Require(Last(Runner).Wait == 0 && Last(Runner).BoostUntil == 0 && !Runner.EnteredObject &&
             Last(Chef).Duel.Equals(state) && Chef.Teleports == 1, "neither participant can cast or enter a hiding place");
         var teammate = Game.RatControllers.First(rat => rat != Runner && Last(rat).Job is Job.Fighter or Job.Scout);
-        teammate.TauntServerRpc();
+        teammate.PressTaunt();
         Require(Last(teammate).BoostUntil > Net.ServerTime.Time && Last(Chef).Duel.Equals(state),
             "a nonparticipant's ability remains available during the duel");
         item.PickupServerRpc(new(teammate), teammate.OwnerClientId);

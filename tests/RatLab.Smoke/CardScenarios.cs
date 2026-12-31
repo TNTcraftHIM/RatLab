@@ -304,7 +304,7 @@ internal static partial class Scenarios
             InputController.instance.taunt = true;
             Draw();
         }
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Fighter.RatStateVar.Value = State.Dead;
         Read();
         Fighter.RatStateVar.Value = State.Normal;

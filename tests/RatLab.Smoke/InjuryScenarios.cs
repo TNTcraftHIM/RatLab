@@ -354,7 +354,7 @@ internal static partial class Scenarios
             Tick(Time.time + .125f);
             var source = guest.position;
             var destination = host.position;
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(host.position.x == source.x && guest.position.x == destination.x,
                 "both injured rats really swap across a short gap");
             // The fixture delivers the RPC immediately. Replay old guest coordinates before the owner's teleport arrives.

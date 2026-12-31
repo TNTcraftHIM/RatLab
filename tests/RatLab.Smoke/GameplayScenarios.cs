@@ -51,13 +51,13 @@ internal static partial class Scenarios
             StartRound(Time.time + 1, new[] { Job.Scout, Job.None }, ChefStyle.Listen);
             SetCover(cover);
             int before = Bus.Sent.Count;
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(!Locatable() && !Scanning() && Last(Runner) is { Energy: 4, BoostUntil: 0 } && Bus.Sent.Count == before,
                 $"a scout inside {cover.GetType().Name} cannot be located or start a scan");
 
             SetCover(null);
             Tick(Time.time + .125f);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             double deadline = Net.ServerTime.Time + 4;
             Require(Locatable() && Scanning() && Last(Runner).BoostUntil == deadline,
                 "leaving cover restores eligibility and permits a full scan");
@@ -72,7 +72,7 @@ internal static partial class Scenarios
             Require(Locatable() && Scanning() && outside.BoostUntil == deadline && outside.Energy == 3,
                 "leaving cover mid-scan restores eligibility without refreshing the scan");
             SetCover(cover);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(!Scanning() && Last(Runner) is { BoostUntil: 0, Energy: 2.5f, Wait: 0, Cooldown: 6 },
                 "a delivered taunt can close the hidden scan for the usual minimum cost");
             SetCover(null);
@@ -90,7 +90,7 @@ internal static partial class Scenarios
             SeatPlayers(2, 0);
             OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Medium, Job.None }, ChefStyle.Listen),
                 (nameof(Tuning.SpiritRest), delay));
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             float returned = Time.time + 12 + extra;
             Tick(returned);
             Request(Runner.OwnerClientId, 0);
@@ -102,17 +102,17 @@ internal static partial class Scenarios
             if (extra > 0)
             {
                 int projections = UiProbe.Projections;
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 Tick(returned + delay);
                 Require(Last(Runner).Energy == body.Energy && Last(Runner).Wait == 3 * extra && Last(Runner).Cooldown == 0,
                     "the refill begins at the configured boundary without granting the missing fraction early");
                 Tick(returned + delay + 2 * extra);
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 Require(Game.Ghosts.Count == 0 && UiProbe.Projections == projections,
                     "neither a sub-threshold reserve nor an early retry creates a ghost");
                 Tick(returned + delay + 3 * extra);
             }
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             var ghost = Last(Runner);
             Require(Game.Ghosts.Count == 1 && ghost.Actor == Game.Ghosts[0].NetworkObjectId &&
                 ghost.Energy == 4 && ghost.Cooldown == 0 && ghost.BoostUntil == Net.ServerTime.Time + 4,
@@ -133,18 +133,18 @@ internal static partial class Scenarios
             SeatPlayers(2, 0);
             OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Scout, Job.None }, ChefStyle.Listen),
                 (nameof(Tuning.ScoutRest), delay));
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Tick(Time.time + .25f);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             var ready = Snapshot(Runner);
             Require(Last(Runner) is { Energy: 2.5f, Wait: 0 } && Last(Runner).Cooldown == delay,
                 "enough remaining scan time always permits a restart during a refill delay");
             Tick(Time.time);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Last(Runner).BoostUntil == Net.ServerTime.Time + 2.5 && Last(Runner).Cooldown == 0,
                 "the next input reopens the scan and removes the old inactive countdown");
             Tick(Time.time + .25f);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             float stopped = Time.time;
             var waiting = Snapshot(Runner);
             Require(Last(Runner).Energy == 1 && Last(Runner).Wait == delay + 3 && Last(Runner).Cooldown == delay,
@@ -157,10 +157,10 @@ internal static partial class Scenarios
                 "the refill rate remains one second per six seconds with every delay");
             Tick(stopped + delay + 2.984375f);
             int before = Bus.Sent.Count;
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Bus.Sent.Count == before && Last(Runner).BoostUntil == 0, "an almost full threshold cannot activate early");
             Tick(stopped + delay + 3);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Last(Runner).Energy == 1.5f && Last(Runner).BoostUntil == Net.ServerTime.Time + 1.5,
                 "an exact 1.5 seconds reopens the skill, including after a saved twelve-second delay");
 
@@ -365,7 +365,7 @@ internal static partial class Scenarios
     private static void CheckCagedScan()
     {
         StartAs(923, Job.Scout);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).BoostUntil == 927 && UiProbe.ScoutVision, "scouting is active before cage entry");
         Runner.Grab(Chef);
         Require(Runner.IsHeldByChef && Last(Runner).BoostUntil == 927 && !UiProbe.ScoutVision,
@@ -378,12 +378,12 @@ internal static partial class Scenarios
         var stopped = Last(Runner);
         Require(stopped.BoostUntil <= Time.time && stopped.Energy == 2.5f && stopped.Wait == 0 && stopped.Cooldown == 6,
             "cage entry closes the scan and starts the delay after its minimum spend");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).BoostUntil == 0 && Last(Runner).Energy == 2.5f,
             "being ready never bypasses a closed cage");
         Runner.caged = false;
         Tick(923.5f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).BoostUntil == 926 && Last(Runner).Energy == 2.5f && UiProbe.ScoutVision,
             "release permits reusing the remainder without refreshing to a full reserve");
         Runner.RatStateVar.Value = RatController.RatState.Stunned;
@@ -412,7 +412,7 @@ internal static partial class Scenarios
         StartRound(926, new[] { Job.Scout, Job.None, Job.None, Job.None }, ChefStyle.Cloak);
         Request(Chef.OwnerClientId, 0);
         Require(!Active(Runner), "an idle scout has no special sight during cloak entry");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Cloak == CloakPhase.Entering && Active(Runner) && !Active(Fighter),
             "only the active scout sees the entering chef");
         Tick(927.5f);
@@ -423,7 +423,7 @@ internal static partial class Scenarios
         Request(Chef.OwnerClientId, 0);
         Require(Last(Runner).Cloak == CloakPhase.Leaving && Active(Runner), "the scout sees the entire exit transition");
         Tick(927.75f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(!Active(Runner) && Last(Runner).Cloak == CloakPhase.Leaving,
             "stopping scout sight leaves the chef's cloak untouched");
     }
@@ -703,7 +703,7 @@ internal static partial class Scenarios
         var feet = Chef.CharacterController.bounds.center;
         feet.y = Chef.CharacterController.bounds.min.y;
         camera.transform.position = feet + Vector3.up * 2.5f;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Last(Fighter).Job == Job.Scout && Last(Fighter).BoostUntil > 994.5,
             "the remote scout is scanning across both cloak transitions");
         Request(4, 0);
@@ -719,7 +719,7 @@ internal static partial class Scenarios
             "a nearby entry chime cannot rotate or shake the camera");
         CheckHostRestrictions(CloakPhase.Entering);
         UiProbe.AllowSceneEffect = true;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Draw();
         Require(Game.GetControlledPlayerController() is GhostController && AudioProbe.Beats(1) &&
             AudioProbe.Matches(false), "a medium changing bodies during entry keeps native footsteps and no repeated chime");
@@ -968,7 +968,7 @@ internal static partial class Scenarios
         Request(4, 0);
         var bodyFrame = Snapshot(Fighter);
         UiProbe.AllowSceneEffect = true;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         var ghost = Game.Ghosts.Single();
         var ghostFrame = Snapshot(ghost);
         Tick(1032.5f);

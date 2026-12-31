@@ -16,12 +16,12 @@ internal static partial class Scenarios
         Scout.CharacterController.transform.position = Other.CharacterController.transform.position = new Vector3(8);
         StartRound(926.25f, new[] { Job.Puppeteer, Job.Scout, Job.None, Job.None }, ChefStyle.Listen);
         Physics.Path = new[] { new Collider { Parent = actor }, new Collider() };
-        actor.TauntServerRpc();
+        actor.PressTaunt();
         Require(Last(shell).PuppetShell == 0 && actor.HungerAmountVar.Value == 1,
             "ignoring a player hit does not hide the wall behind it or cost hunger");
         Tick(926.375f);
         Physics.Path = new[] { new Collider { Parent = actor }, new Collider { Parent = shell } };
-        actor.TauntServerRpc();
+        actor.PressTaunt();
         Physics.Path = System.Array.Empty<Collider>();
         var paired = Snapshot(shell);
         var frame = Decode<Frame>(paired);
@@ -69,7 +69,7 @@ internal static partial class Scenarios
         Require(camera.Cam.transform.position.x == 1, "the pilot's own first-person camera remains native");
         Physics.CameraWallX = float.PositiveInfinity;
         Tick(926.625f);
-        actor.TauntServerRpc();
+        actor.PressTaunt();
         var released = Snapshot(shell);
         Require(Decode<Frame>(released).PuppetActor == 0 && Decode<Frame>(released).PuppetShell == 0,
             "a release clears the two body IDs together");

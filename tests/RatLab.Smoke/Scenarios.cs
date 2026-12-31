@@ -1173,7 +1173,7 @@ internal static partial class Scenarios
         Runner.caged = Other.caged = false;
         if (_advanced != null)
         {
-            Scout.TauntServerRpc();
+            Scout.PressTaunt();
             Scout.TauntClientRpc();
             Require(Scout.TauntCalls == 2 && Last(2).BoostUntil == 5, "a second client RPC stage cannot toggle the scan off");
             Require(Last(2).BoostUntil > Time.time && Last(1).BoostUntil == 0 && Last(4).BoostUntil == 0,
@@ -1182,21 +1182,21 @@ internal static partial class Scenarios
                 && Last(4).Job == Job.Chef, "each actor receives its own role");
             Require(Last(1).Layout != 0 && Last(1).Layout == Last(4).Layout, "all players receive one layout");
             Tick(1.25f);
-            Scout.TauntServerRpc();
+            Scout.PressTaunt();
             Require(Last(2) is { Energy: 2.5f, Wait: 0, Cooldown: 6, BoostUntil: 0 },
                 "after the minimum spend the scout can restart immediately while refilling waits six seconds");
             Tick(1.3f);
-            Scout.TauntServerRpc();
+            Scout.PressTaunt();
             Require(Last(2) is { Energy: 2.5f, Cooldown: 0 } && Almost((float)Last(2).BoostUntil, 3.8f),
                 "a remote scout can spend the remaining time without waiting for refill");
             Tick(1.5f);
-            Scout.TauntServerRpc();
+            Scout.PressTaunt();
             Scout.TauntClientRpc();
             Require(Last(2) is { Energy: 1, Wait: 9, Cooldown: 6, BoostUntil: 0 },
                 "an RPC echo cannot restart the scan or spend another tap");
             Tick(1.625f);
             int sentBefore = Bus.Sent.Count;
-            Scout.TauntServerRpc();
+            Scout.PressTaunt();
             Require(Bus.Sent.Count == sentBefore && Last(2) is { Energy: 1, Wait: 9, Cooldown: 6 },
                 "a third short tap cannot pay, restart, or publish a fresh deadline");
         }
@@ -1394,7 +1394,7 @@ internal static partial class Scenarios
         CheckOriginalQuestions();
         InputController.instance.sprint = true;
         Tick(2);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.PhysicsTick();
         Require(Runner.TauntCalls == 1, "the original taunt still runs without Advanced");
         Require(Runner.Velocity.x == 0 && Bus.Handler == null && Bus.Sent.All(packet => packet.Channel == TestProtocol.Lobby),
@@ -1514,24 +1514,24 @@ internal static partial class Scenarios
         Fighter.CharacterController.transform.position = new Vector3(25);
         int before = Bus.Sent.Count;
         UiProbe.AllowSceneEffect = false;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before, "obstructed decoy is rejected");
         Tick(15.1f);
         UiProbe.AllowSceneEffect = true;
         Runner.IsSprinting = false;
         Runner.HeldObject = new PickUpInteractable();
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before, "cannot cast while carrying");
         Runner.HeldObject = null;
         Tick(15.2f);
         Runner.caged = true;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before && Last(Runner).Wait == 0,
             "a caged trickster spends nothing even when placement is clear");
         Runner.caged = false;
         Tick(15.25f);
-        Runner.TauntServerRpc();
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
+        Runner.PressTaunt();
         CheckCast(before, EffectKind.Rat, Runner);
         Require(UiProbe.Decoys == 6 && UiProbe.LastActor == Runner.NetworkObjectId && Game.alerts.Count == 0,
             "two rapid taunts create one six-rat formation without a public alert");
@@ -1616,7 +1616,7 @@ internal static partial class Scenarios
         ulong sender = rat.OwnerClientId;
         int before = Bus.Sent.Count;
         int decoys = UiProbe.Decoys;
-        rat.TauntServerRpc();
+        rat.PressTaunt();
         Require(Bus.Sent.Count == before && UiProbe.Decoys == decoys && Last(rat).Wait == 0,
             "an ordinary remote taunt cannot create a decoy before the camera request");
 
@@ -1642,7 +1642,7 @@ internal static partial class Scenarios
 
         Bus.Inject(sender, request);
         Bus.Inject(sender, request);
-        rat.TauntServerRpc();
+        rat.PressTaunt();
         CheckCast(before, EffectKind.Rat, rat, 90);
         Require(UiProbe.Decoys == decoys + 6,
             "the six paths use the owner's requested yaw once even if the host sees a later rotation");
@@ -1654,7 +1654,7 @@ internal static partial class Scenarios
         for (int press = 1; press <= required; press++)
         {
             Tick(finish - (required - press) * .125f);
-            rat.TauntServerRpc();
+            rat.PressTaunt();
             if (press < required)
                 Require(rat.IsHeldByChef && Last(rat).Struggle == press && Last(rat).Wait == 0 &&
                     rat.HeldByVar.Subscribers == (Chef.IsOwner && press >= 2 ? 2 : 1),
@@ -1676,7 +1676,7 @@ internal static partial class Scenarios
         Fighter.pickup.CanDropVar.Value = false;
         Tick(18.26f);
         Chef.IsBotVar.Value = true;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Fighter.IsHeldByChef && !Fighter.IsInCage() && Last(1).Struggle == 0 && Last(1).Wait == 0 &&
             Last(4).EscapeLock == 0, "a bot holder cannot start a fighter escape or trigger immunity");
         Chef.IsBotVar.Value = false;
@@ -1685,7 +1685,7 @@ internal static partial class Scenarios
         Require(Last(1) is { Wait: 0, BoostUntil: 0, Cooldown: 45 } && Last(4).EscapeLock == 10,
             "escape protects the chef and leaves the burst ready");
         Fighter.pickup.CanDropVar.Value = true;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(!Chef.HeldRat && Fighter.pickup.drops == drops + 1, "a repeated press cannot drop the cage-side fighter twice");
         Require(Last(1) is { Wait: 45, BoostUntil: 24.5 }, "the next press starts the four-second burst and its own cooldown");
         Fighter.pickup.DropRatAndTeleportServerRpc(new(Fighter), new(Chef));
@@ -1719,7 +1719,7 @@ internal static partial class Scenarios
         Require(!denied.Approved && !string.IsNullOrEmpty(denied.Reason) && Net.IsApproved &&
             Net.ConnectedClients.Count == seats && !Net.ConnectedClients.ContainsKey(91),
             "a late request is denied before spawning and leaves host approval intact");
-        Scout.TauntServerRpc();
+        Scout.PressTaunt();
         Require(Last(2).BoostUntil > Time.time && Last(4).Phase == Phase.Match,
             "a new connection does not stop an existing player's same-frame action");
         Tick(40);
@@ -1799,7 +1799,7 @@ internal static partial class Scenarios
         Skill(nameof(Tuning.SixDecoyBoostSeconds)).Value = 3;
         Runner.FirstPersonCameraPosition.eulerAngles = new Vector3(12, 135, 3);
         int before = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         CheckCast(before, EffectKind.Rat, Runner, 135);
         Require(UiProbe.Decoys == decoys + 6 && Last(Runner).BoostUntil == Net.ServerTime.Time + 4 &&
             UiProbe.DecoyActive(Net.ServerTime.Time + 1.699) && !UiProbe.DecoyActive(Net.ServerTime.Time + 1.7) &&
@@ -1916,7 +1916,7 @@ internal static partial class Scenarios
         hidden.SyncedVelocity.Value = new Vector3(2);
         captive.caged = false;
         captive.SyncedVelocity.Value = new Vector3(2);
-        captive.TauntServerRpc();
+        captive.PressTaunt();
         int before = Bus.Sent.Count;
         int echoes = UiProbe.Echoes;
         InputController.instance.sprint = true;

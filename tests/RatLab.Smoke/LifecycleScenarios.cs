@@ -67,9 +67,9 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Listen);
         int thunder = UiProbe.Thunder;
         Net.Disconnect(Other.OwnerClientId);
-        Other.TauntServerRpc();
+        Other.PressTaunt();
         if (_advanced != null)
-            PressSkill(Other);
+            Other.PressTaunt();
         Require(Other.IsSpawned && taunts == 0 && UiProbe.Thunder == thunder,
             "a disconnected player's last taunt or skill press cannot fire a skill before despawn");
         Net.ConnectedClients.Add(Other.OwnerClientId, new object());
@@ -81,12 +81,12 @@ internal static partial class Scenarios
             "a missing holder cannot trigger a drop");
         Chef.IsSpawned = true;
         Require(Capture.TryEscape(Runner, 9, 2) && !Runner.IsHeldByChef, "a live holder can release the same rat");
-        new RatController(Runner.OwnerClientId).TauntServerRpc();
+        new RatController(Runner.OwnerClientId).PressTaunt();
         Runner.ControllingClientIdVar.Value = 999;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.ControllingClientIdVar.Value = Runner.OwnerClientId;
         Require(taunts == 0, "a replaced or uncontrolled rat cannot spend the owner's taunt");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.TauntClientRpc();
         Require(taunts == 1 && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 9, "one valid taunt and a live grab ban");
         var toast = UiProbe.Toast;
@@ -127,7 +127,7 @@ internal static partial class Scenarios
             Require(UiProbe.ToastCount == notices + 4 && UiProbe.PreviousToast == toast &&
                 UiProbe.Toast.MessageText.text.Contains(new TextTable(_api.GetType(), "api")["lobby.missing"]),
                 "a direct restart without reports shows only the new host notice, never either queued result");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Capture.GuardThisRound();
         Runner.Grab(Chef);
         Require(Runner.IsHeldByChef && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0,
@@ -203,7 +203,7 @@ internal static partial class Scenarios
         Round.Taunted += AnotherTaunt;
         Round.Taunted += Taunt;
         int native = Runner.TauntCalls;
-        ExpectRoundErrors(Runner.TauntServerRpc,
+        ExpectRoundErrors(Runner.PressTaunt,
             (nameof(Round.Taunted), (Action<RatController>)FailTaunt, failure),
             (nameof(Round.Taunted), (Action<RatController>)AnotherTaunt, other));
         Require(taunted == 1 && Runner.TauntCalls == native + 1, "both the next listener and the native taunt still run");
@@ -220,7 +220,7 @@ internal static partial class Scenarios
         int original = Fighter.TauntCalls;
         try
         {
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             throw new InvalidOperationException("a fatal callback was swallowed");
         }
         catch (OutOfMemoryException error) when (ReferenceEquals(error, fatal)) { }
@@ -265,10 +265,10 @@ internal static partial class Scenarios
         void RestartOnTaunt(RatController rat) => Game.StartRound();
         Round.Taunted += RestartOnTaunt;
         Round.Taunted += Taunt;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(taunted == 1 && Round.Id == prior + 6, "a taunt cannot cross a nested restart");
         Round.Taunted -= RestartOnTaunt;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(taunted == 2, "the new world accepts its own same-frame taunt");
         Round.Taunted -= Taunt;
 

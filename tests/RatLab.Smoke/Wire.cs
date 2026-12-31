@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using RatLab.Advanced;
 using RatLab.API;
@@ -58,9 +59,28 @@ internal static partial class Scenarios
     private static byte[] PressPacket(ulong role, double at, Vector3 eye, Vector3 aim, ulong target = 0) =>
         ActionPacket(new PressMessage(new RolePress(role, at, eye, aim, target)));
 
-    // A registered role answers this press and no longer listens to the taunt. A held rat still struggles with the taunt.
-    private static void PressSkill(RatController rat) => Bus.Inject(rat.OwnerClientId, PressPacket(RoleKeys.Of(Last(rat).Job),
-        Net.ServerTime.Time, rat.CharacterController.transform.position, Vector3.forward));
+    // One press of the Taunt key. The stock taunt always goes out. A registered role reads its own press after it,
+    // unless a chef holds the rat and the role leaves that press to the struggle.
+    private static void PressTaunt(this RatController rat)
+    {
+        bool held = rat.IsHeldByChef;
+        rat.TauntServerRpc();
+        var plugin = _advanced.GetType().Assembly;
+        object Ask(string type, string method, object value) => plugin.GetType("RatLab.Advanced." + type, throwOnError: true)
+            .GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic, null, new[] { value.GetType() }, null)
+            .Invoke(null, new[] { value });
+        if (Ask("RoleRuntime", "Of", Ask("Jobs", "Assigned", rat.OwnerClientId)) is not RatLab.API.Role role ||
+            (held && !(bool)Ask("RoleGate", "TakesTug", role)))
+            return;
+        // The host reads its own key and ignores packets from itself.
+        if (rat.OwnerClientId == Net.LocalClientId)
+        {
+            Ask("RoleRuntime", "Press", role);
+            return;
+        }
+        var camera = rat.FirstPersonCameraPosition;
+        Bus.Inject(rat.OwnerClientId, PressPacket(role.Key, Net.ServerTime.Time, camera.position, camera.forward));
+    }
 
     private static byte[] AimedRequest(float yaw)
     {

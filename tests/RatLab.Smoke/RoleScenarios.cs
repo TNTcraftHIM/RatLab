@@ -45,7 +45,7 @@ internal static partial class Scenarios
         Runner.IsSprinting = false;
         Runner.SprintAmountVar.Value = 0;
         InputController.instance.sprintHeld = true;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.PhysicsTick();
         Draw();
         Require(UiProbe.BoostUntil == 0 && UiProbe.Wait == 0 && !Runner.IsSprinting,
@@ -53,7 +53,7 @@ internal static partial class Scenarios
         Runner.caged = false;
         Runner.SprintAmountVar.Value = 0;
         Tick(46);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.PhysicsTick();
         Draw();
         Require(UiProbe.BoostUntil == 50 && UiProbe.Wait == 45, "release permits an immediate four-second burst");
@@ -65,7 +65,7 @@ internal static partial class Scenarios
         Require(Almost(Runner.SprintAmountVar.Value, .32f), "carrying an item preserves a fighter's active burst");
         Runner.HeldObject = null;
         Tick(49.75f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.PhysicsTick();
         Draw();
         Require(Almost(Runner.SprintAmountVar.Value, .32f) && UiProbe.BoostUntil == 50 && Runner.Velocity.x == speed,
@@ -88,7 +88,7 @@ internal static partial class Scenarios
             "walking into a wall does not lift a scout");
         Runner.CharacterController.SimulateMovement = false;
         Physics.Wall = false;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var caged = Last(Runner);
         Require(caged.BoostUntil == 0 && caged.Wait == 0 && caged.Energy == 4,
             "a caged scout retains its full reserve without gaining vision");
@@ -98,7 +98,7 @@ internal static partial class Scenarios
         Runner.SprintAmountVar.Value = .32f;
         InputController.instance.sprintHeld = true;
         int sent = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.PhysicsTick();
         Draw();
         Require(Bus.Sent.Count == sent, "opening a local scan does not refresh other players");
@@ -110,23 +110,23 @@ internal static partial class Scenarios
         Require(!Runner.IsSprinting, "scanning does not allow an exhausted sprint");
         Tick(52.5f);
         sent = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Draw();
         Require(Bus.Sent.Count == sent, "closing a local scan keeps the refill delay private");
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 2.5f, Wait: 0, Cooldown: 6 },
             "the local HUD gets both a ready 2.5 seconds and the delay before refilling");
         Tick(53);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Draw();
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 55.5, Energy: 2.5f, Wait: 0, Cooldown: 0 },
             "the second window uses the remaining time and clears the inactive refill delay");
         Tick(53.25f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Draw();
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 1, Wait: 9, Cooldown: 6 },
             "the HUD distinguishes six seconds to refill from nine seconds to scan again");
         Tick(54);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Draw();
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 1, Wait: 8.25f, Cooldown: 5.25f },
             "a denied press restarts neither timer");
@@ -136,11 +136,11 @@ internal static partial class Scenarios
         StartRound(54.5f, OpeningDrill, ChefStyle.Listen);
         Tick(54.625f);
         sent = Bus.Sent.Count;
-        Scout.TauntServerRpc();
+        Scout.PressTaunt();
         Require(Bus.Sent.Count == sent + 1 && Last(Scout).BoostUntil == 58.625,
             "opening a remote scan immediately updates just the scout");
         Tick(54.75f);
-        Scout.TauntServerRpc();
+        Scout.PressTaunt();
         Require(Bus.Sent.Count == sent + 2 && Bus.Sent[sent + 1].Id == Scout.OwnerClientId &&
             Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 },
             "closing a remote scan only sends the remaining reserve to its owner");
@@ -450,7 +450,7 @@ internal static partial class Scenarios
         StartAs(56.5f, Job.Medium);
         UiProbe.AllowSceneEffect = true;
         Runner.caged = true;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var spirit = Game.Ghosts.Single();
         Require(Game.GetControlledPlayerController() == spirit && !Runner.IsControlled, "the local medium can project from the cage");
         Require(AudioProbe.Matches(false), "a spirit retains native ghost music and footstep behavior");
@@ -473,16 +473,16 @@ internal static partial class Scenarios
     private static void CheckSpiritRecharge()
     {
         StartAs(196, Job.Medium);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         InputController.instance.taunt = true;
         Tick(196.5f);
         // The restored rat can observe the same F later in the frame than the ghost.
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Runner.IsControlled && Game.Ghosts.Count == 0 &&
             Last(Runner) is { Energy: 13, Wait: 0, Cooldown: 0, BoostUntil: 0 } && Locked().SpiritRest == 0,
             "the return press cannot also start another projection even without a refill delay");
         Tick(196.5f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var again = Last(Runner);
         Require(Game.Ghosts.Count == 1 && again.Actor == Game.Ghosts[0].NetworkObjectId &&
             again.Energy == 13 && again.BoostUntil == Time.time + 13d,
@@ -507,16 +507,16 @@ internal static partial class Scenarios
             "new roles reach their own actors");
         UiProbe.AllowSceneEffect = false;
         Fighter.caged = true;
-        PressSkill(Fighter);
-        Scout.TauntServerRpc();
-        Other.TauntServerRpc();
+        Fighter.PressTaunt();
+        Scout.PressTaunt();
+        Other.PressTaunt();
         Tick(58.5f);
         Require(UiProbe.Thunder == 0 && Last(1).Wait == 0 && Game.Ghosts.Count == 0,
             "a caged shaman and a failed projection spend no cooldown");
         UiProbe.AllowSceneEffect = true;
         Scout.Grab(Chef);
         Require(Scout.IsHeldByChef, "the chef is holding a rat before thunder");
-        PressSkill(Fighter);
+        Fighter.PressTaunt();
         Require(Last(1).Wait == 0 && UiProbe.Thunder == 0 && Scout.IsHeldByChef && Chef.HeldRat == Scout,
             "a caged shaman cannot drop a captive or spend thunder");
         Fighter.caged = false;
@@ -525,15 +525,15 @@ internal static partial class Scenarios
         Other.RatStateVar.Value = RatController.RatState.Stunned;
         // Thunder never moves the shaman, so a container does not stop it.
         Fighter.EnteredObject = new RatEnterable();
-        PressSkill(Fighter);
+        Fighter.PressTaunt();
         Fighter.EnteredObject = null;
         // 鼠的状态只有拥有它的电脑能写。房主只发叫醒，对方醒了再同步回来。
         Require(Other.ReviveRequests == 1 && Fighter.ReviveRequests == 0 && Scout.ReviveRequests == 0 &&
             Other.RatStateVar.Value == RatController.RatState.Stunned,
             "thunder asks only the stunned rat to wake up and leaves its state to its owner");
         Other.RatStateVar.Value = RatController.RatState.Normal;
-        Scout.TauntServerRpc();
-        Other.TauntServerRpc();
+        Scout.PressTaunt();
+        Other.PressTaunt();
         Require(Last(1).Wait == 90 && UiProbe.Thunder == 1 && !Scout.IsHeldByChef && Chef.HeldRat == null,
             "after release the shaman can free the captive with thunder from inside a container");
         var drops = Effects(beforeThunder, EffectKind.ThunderDrop);
@@ -556,10 +556,10 @@ internal static partial class Scenarios
         Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Last(3) is { Energy: 13, Wait: 0 },
             "the remote owner returns to the original body with its remaining reserve ready");
         Tick(59);
-        PressSkill(Fighter);
-        Scout.TauntServerRpc();
+        Fighter.PressTaunt();
+        Scout.PressTaunt();
         Require(UiProbe.Thunder == 1, "a repeated taunt does not trigger thunder again");
-        Other.TauntServerRpc();
+        Other.PressTaunt();
         Request(3, 0);
         float reserve = 13f + .125f / 3;
         Require(Game.Ghosts.Count == 1 && Last(3).Actor == Game.Ghosts[0].NetworkObjectId &&
@@ -593,7 +593,7 @@ internal static partial class Scenarios
             restarted = Bus.Sent.Count;
         }
         Chef.HeldRatVar.OnValueChanged += Restart;
-        PressSkill(Other);
+        Other.PressTaunt();
         Chef.HeldRatVar.OnValueChanged -= Restart;
         Require(restarted >= 0 && _epoch != oldEpoch && Last(Other) is { Job: Job.Shaman, Wait: 0 },
             "restarting inside a thunder drop leaves the next shaman ready");
@@ -705,21 +705,21 @@ internal static partial class Scenarios
         CheckRemoteDecoy(trickster, ordinary);
         Require(Last(trickster).Wait == 30 && Last(trickster).BoostUntil == 304 && Last(ordinary).BoostUntil == 0,
             "only the trickster receives three seconds of acceleration");
-        scout.TauntServerRpc();
+        scout.PressTaunt();
         Require(Last(scout).BoostUntil == 305 && Last(scout).Energy == 4, "the scout has a full scan reserve");
         int thunder = UiProbe.Thunder;
-        glider.TauntServerRpc();
+        glider.PressTaunt();
         Require(UiProbe.Thunder == thunder, "a glider cannot summon thunder");
         Chef.CharacterController.transform.position = new Vector3(100);
         var food = Chef.HoldCheese(720);
-        PressSkill(shaman);
+        shaman.PressTaunt();
         Require(Last(shaman).Wait == 90 && Last(glider).Wait == 0 && UiProbe.Thunder == thunder + 1 &&
             !food.HeldBy && !Chef.HeldObject, "thunder drops a distant chef's held item immediately");
         var recovered = Chef.HoldCheese(721);
         // All rats start at x=6. Coincident positions cannot be exchanged.
         int beforeSwap = Bus.Sent.Count;
         var warp = WarpCheckpoint();
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         var rejection = Effects(beforeSwap, EffectKind.NoSwap).Single();
         Require(rejection.Id == magician.OwnerClientId && magician.HungerAmountVar.Value == 1,
             "no valid destination only notifies the caster and costs no hunger");
@@ -735,7 +735,7 @@ internal static partial class Scenarios
         second.CharacterController.transform.position = new Vector3(10);
         beforeSwap = Bus.Sent.Count;
         warp = WarpCheckpoint();
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         Require(magician.CharacterController.transform.position.x == 8 && first.CharacterController.transform.position.x == 6 &&
             second.CharacterController.transform.position.x == 10, "the first swap exchanges positions with the first eligible rat");
         CheckWarp(warp, "the host plays both endpoints once", new Vector3(6), new Vector3(8));
@@ -748,7 +748,7 @@ internal static partial class Scenarios
             "each participant receives only the other rat's identity");
 
         Tick(303);
-        fighter.TauntServerRpc();
+        fighter.PressTaunt();
         Require(Last(fighter).Wait == 43 && Last(fighter).BoostUntil == 305 && Last(Chef).GripLock == 0 &&
             Last(Chef).EscapeLock == 8, "an active press cannot extend the burst earned by escaping");
         Tick(305);
@@ -756,7 +756,7 @@ internal static partial class Scenarios
             "an exhausted scout waits six seconds to refill and another nine to start scanning");
         fighter.Grab(Chef);
         Tick(306);
-        fighter.TauntServerRpc();
+        fighter.PressTaunt();
         Require(fighter.IsHeldByChef && Last(fighter).Wait == 40 && Last(fighter).Cooldown == 45 && Last(fighter).Struggle == 1,
             "a fighter on cooldown can start a normal tug while the escape remains unavailable");
         fighter.pickup.DropRatServerRpc(new(fighter), new(Chef));
@@ -767,14 +767,14 @@ internal static partial class Scenarios
         var skipped = CarryForMove(first, 725);
         var selected = CarryForMove(second, 726);
         warp = WarpCheckpoint();
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         Require(Last(magician).Wait == 11 && Almost(magician.HungerAmountVar.Value, .85f) &&
             magician.CharacterController.transform.position.x == 8 && skipped.Drops == 0 && selected.Drops == 0,
             "cooldown blocks a second charge, teleport and any candidate drops");
         CheckWarp(warp, "cooldown produces no warp effects");
         Tick(322);
         warp = WarpCheckpoint();
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         Require(magician.CharacterController.transform.position.x == 10 && second.CharacterController.transform.position.x == 8 &&
             first.CharacterController.transform.position.x == 6 && Almost(magician.HungerAmountVar.Value, .7f) &&
             Last(magician).Wait == 20, "after twenty seconds the next swap skips the previous teammate");
@@ -805,7 +805,7 @@ internal static partial class Scenarios
                 meal.IsTimingVar.Value && meal.InteractingPlayer == second && meal.FillAmountVar.Value == .5f, reason);
         }
         magician.HungerAmountVar.Value = .14f;
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         Require(Last(magician).Wait == 0 && magician.HungerAmountVar.Value == .14f && second.CharacterController.transform.position.x == 8,
             "insufficient hunger cannot pay for a swap");
         StillHolding("an unaffordable swap cannot release either item or interrupt a teammate's meal");
@@ -813,35 +813,35 @@ internal static partial class Scenarios
         magician.HungerAmountVar.Value = .15f;
         magician.caged = second.caged = true;
         beforeSwap = Bus.Sent.Count;
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         Require(Effects(beforeSwap, EffectKind.NoSwap).Length == 1 && magician.HungerAmountVar.Value == .15f,
             "a swap between two caged rats remains invalid and costs nothing");
         StillHolding("the same-cage rejection preserves both items and the ongoing bite");
         second.caged = false;
         Tick(342.5f);
         foodItem.HeldByVar.Value = new(first);
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         StillHolding("a one-sided second grip cannot release the caster's valid sign");
         Require(foodItem.HeldBy == first, "a rejected swap never rewrites a foreign holder");
         foodItem.HeldByVar.Value = new(second);
         Tick(342.625f);
         foodItem.OwnerClientId = first.OwnerClientId;
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         StillHolding("a stale item owner blocks both drops even when the holder links agree");
         foodItem.OwnerClientId = second.OwnerClientId;
         Tick(342.75f);
         sign.IsSpawned = false;
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         StillHolding("a despawning item in the caster's hands cannot force the target to release");
         sign.IsSpawned = true;
         Tick(342.875f);
         second.Teleport = new Component();
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         StillHolding("a teammate entering a teleport tube remains ineligible with their cargo intact");
         second.Teleport = null;
         Tick(343);
         second.DeathZone = new DeathZone();
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         StillHolding("the magician cannot pull a teammate out of a death zone");
         second.DeathZone = null;
         Tick(343.5f);
@@ -851,7 +851,7 @@ internal static partial class Scenarios
         CheckWarp(warp, "rejected grip and unsafe swaps leave both effects silent");
         // The former sign grip would hit the wall, but the rat's body fits and the sign stays behind.
         Physics.LandingObstacle = new Bounds { center = destination + sign.holdOffset, extents = new Vector3(.03f, .03f, .03f) };
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         Physics.LandingObstacle = null;
         meal.Advance(1);
         UiProbe.Interactables = actions;
@@ -865,11 +865,11 @@ internal static partial class Scenarios
             "a successful forced move interrupts the unfinished meal without consuming it");
         magician.caged = false;
         Tick(345.875f);
-        fighter.TauntServerRpc();
+        fighter.PressTaunt();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
             "manual stamina is still blocked just before forty-five seconds");
         Tick(346);
-        fighter.TauntServerRpc();
+        fighter.PressTaunt();
         Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 350 && Last(Chef).EscapeLock == 0,
             "manual stamina becomes available at forty-five seconds without granting chef immunity");
         Tick(364);
@@ -879,14 +879,14 @@ internal static partial class Scenarios
         magician.HungerAmountVar.Value = 1;
         var cargo = CarryForMove(magician, 724);
         magician.pickup.IsSpawned = false;
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         Tick(364.5f);
         Require(Chef.HeldRat == second && cargo.Drops == 0 && cargo.HeldBy == magician && magician.HeldObject == cargo &&
             magician.HungerAmountVar.Value == 1 && Last(magician).Wait == 0,
             "an unavailable replacement grip cannot displace the passenger or release the magician's item");
         magician.pickup.IsSpawned = true;
         beforeSwap = Bus.Sent.Count;
-        magician.TauntServerRpc();
+        magician.PressTaunt();
         Require(RefreshedAllPeers(beforeSwap), "a free magician swapping into a grip immediately refreshes every player");
         Require(Chef.HeldRat == magician && magician.IsHeldByChef && !second.IsHeldByChef &&
             second.CharacterController.transform.position.x == 10 && !magician.pickup.CanDropVar.Value && magician.pickup.timer == 0,
@@ -896,14 +896,14 @@ internal static partial class Scenarios
         Tick(389);
         fighter.Grab(Chef);
         Tick(390);
-        fighter.TauntServerRpc();
+        fighter.PressTaunt();
         Require(fighter.IsHeldByChef && Last(fighter).Wait == 1 && Last(fighter).Struggle == 1,
             "a manual burst permits ordinary tugs but blocks escape for the full cooldown");
         Tick(390.9f);
-        PressSkill(shaman);
+        shaman.PressTaunt();
         Require(UiProbe.Thunder == thunder + 1, "thunder cannot repeat before its cooldown");
         Tick(391);
-        PressSkill(shaman);
+        shaman.PressTaunt();
         Require(UiProbe.Thunder == thunder + 2 && Last(shaman).Wait == 90, "thunder is ready again after ninety seconds");
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == 0 && Last(fighter).BoostUntil <= Time.time,
             "thunder releases a fighter without granting an escape burst");
@@ -1038,7 +1038,7 @@ internal static partial class Scenarios
 
         var medium = Game.RatControllers.Single(r => Last(r.OwnerClientId).Job == Job.Medium);
         medium.caged = false;
-        medium.TauntServerRpc();
+        medium.PressTaunt();
         Tick(228.7f);
         Require(Game.Ghosts.Count == 1 && medium.RatStateVar.Value != RatController.RatState.Dead,
             "the medium remains alive until the sixteen-second deadline");
@@ -1070,18 +1070,18 @@ internal static partial class Scenarios
             roles[job].Count() is 2 or 3 : roles[job].Count() == 1), "only the three mobile jobs repeat when filling thirteen seats");
         var first = roles[Job.Scout].First();
         var second = roles[Job.Scout].Last();
-        first.TauntServerRpc();
-        second.TauntServerRpc();
+        first.PressTaunt();
+        second.PressTaunt();
         Require(Last(first).BoostUntil == 477.25 && Last(second).BoostUntil == 477.25, "two scouts can scan together");
         var trickster = roles[Job.Trickster].First();
         if (trickster.IsOwner)
-            trickster.TauntServerRpc();
+            trickster.PressTaunt();
         else
             Bus.Inject(trickster.OwnerClientId, AimedRequest(45));
         Require(Last(trickster).Wait == 30 && Last(roles[Job.Trickster].Last()).Wait == 0,
             "one decoy leaves a second trickster ready");
         Tick(473.5f);
-        first.TauntServerRpc();
+        first.PressTaunt();
         Require(Last(first).BoostUntil <= Time.time && Last(first).Energy == 2.5f &&
             Last(second).BoostUntil == 477.25, "ending one scan leaves the other deadline intact");
 
@@ -1202,7 +1202,7 @@ internal static partial class Scenarios
             "the disabled pool and both map shuffles remain off");
         var ordinary = rats.First(rat => rat.OwnerClientId != 0 && Last(rat).Job == Job.None);
         int before = Bus.Sent.Count;
-        ordinary.TauntServerRpc();
+        ordinary.PressTaunt();
         Request(4, 0);
         Request(4, 64);
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
@@ -1825,11 +1825,11 @@ internal static partial class Scenarios
             escaped.Cooldown == 35 && escaped.BoostUntil == 492,
             "the sixth press frees the fighter using the threshold and timers captured at match start");
         Tick(523.875f);
-        fighter.TauntServerRpc();
+        fighter.PressTaunt();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
             "the configured cooldown still blocks an early burst");
         Tick(524);
-        fighter.TauntServerRpc();
+        fighter.PressTaunt();
         Require(Last(fighter).Wait == 35 && Last(fighter).BoostUntil == 527, "the burst reopens at exactly thirty-five seconds");
 
         EnterLobby(525);

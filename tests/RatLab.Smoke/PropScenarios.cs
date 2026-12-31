@@ -55,13 +55,13 @@ internal static partial class Scenarios
         Require(PropPrompt(Runner), "a visible pickup offers the prop action");
         Runner.FirstPersonCameraPosition.forward = new Vector3(1);
         Require(!PropPrompt(Runner), "turning away clears a stale prop prompt before pressing F");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(!Runner.HeldObject && Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1,
             "turning away from a selected item cannot redirect F to a nearby teammate");
         Runner.FirstPersonCameraPosition.forward = Vector3.forward;
         Tick(Time.time + .125f);
         Runner.EmoteIndexVar.Value = 1;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(item.HeldBy == Runner && Runner.HeldObject == item && item.Pickups == 1 && item.NetworkObject.DontDestroyWithOwner &&
             Last(Chef).PuppetActor == Runner.NetworkObjectId && Last(Chef).PuppetShell == item.NetworkObjectId &&
             Last(Runner).Wait == 20 && Almost(Runner.HungerAmountVar.Value, .95f),
@@ -99,7 +99,7 @@ internal static partial class Scenarios
             item.Drops == 0 && item.Pickups == 1 && item.HeldBy == Runner && Runner.HeldObject == item,
             "interaction, throw, reload and late pickup or drop calls cannot consume or replace a worn object");
         item.Body.angularVelocity = item.Body.linearVelocity = Vector3.up;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         item.StartInteract(Runner);
         Runner.Update();
         camera.LateUpdate();
@@ -187,7 +187,7 @@ internal static partial class Scenarios
             Physics.LandingZones = item.Parts;
             Fighter.FirstPersonCameraPosition.forward = new Vector3(1);
             Require(!PropPrompt(Fighter), "an item at the guest's feet outside the submitted eye ray is not offered");
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             Require(messages.Sent.Count == 0 && Fighter.TauntCalls == calls,
                 "a stale guest item cannot send a pickup or redirect F to a teammate");
             item.Parts[0].bounds = original;
@@ -195,7 +195,7 @@ internal static partial class Scenarios
             Fighter.InFirstPersonVar.Value = true;
             Fighter.FirstPersonCameraPosition.forward = Vector3.forward;
             Require(PropPrompt(Fighter), "the matching guest eye ray offers the selected item again");
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             request.At = Fighter.NetworkManager.ServerTime.Time;
             var outbound = messages.Sent.Single();
             Require(outbound.Channel == TestProtocol.Channel && outbound.Id == NetworkManager.ServerClientId &&
@@ -208,13 +208,13 @@ internal static partial class Scenarios
             Fighter.Update();
             Require(!Fighter.HeldObject && Fighter.EmoteCamera, "the pairing frame can arrive before native possession");
             int before = Fighter.TauntCalls, count = messages.Sent.Count;
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             Require(Fighter.TauntCalls == before + 1 && messages.Sent.Count == count, "guest F releases via the stock taunt");
             messages.Inject(0, released);
             Fighter.Update();
             Require(!Fighter.EmoteCamera, "the unpaired frame ends the guest's orbit camera");
             Fighter.PossibleInteractables.Add(item);
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             Require(Fighter.TauntCalls == before + 2 && messages.Sent.Count == count,
                 "a selected prop during cooldown still permits a stock taunt without an item request");
         }, opening);
@@ -240,7 +240,7 @@ internal static partial class Scenarios
         bowl.LetRatLeaveServerRpc();
         Runner.EmoteIndexVar.Value = 1;
         Require(PropPrompt(Runner), "the host may wear a nearby pickup while emoting");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(item.HeldBy == Runner && Runner.HeldObject == item && item.Pickups == 1,
             "the native overlap candidate shown in third person becomes the worn item");
     }
@@ -261,7 +261,7 @@ internal static partial class Scenarios
 
         var item = Equip();
         Runner.CharacterController.transform.position = new Vector3(3);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Fighter.CharacterController.transform.position.x == 3 && item.Drops == 1 && item.DroppedFrom == Vector3.zero &&
             !item.HeldBy && !Fighter.HeldObject && !item.NetworkObject.DontDestroyWithOwner && Last(Chef).PuppetShell == 0,
             "a swap uncovers and releases the prop at departure before moving its wearer");
