@@ -35,7 +35,8 @@ internal static class PaperTask
 
     internal static void Receive(ulong sender, ulong actor)
     {
-        if (!Open || GoalLock.Until > 0 || Round.ControlledPlayer(sender) is not RatController rat ||
+        // 进度要到本帧稍后才汇总。最后一张时两只鼠同帧抽，只记先到的那一张。
+        if (Done || !Open || GoalLock.Until > 0 || Round.ControlledPlayer(sender) is not RatController rat ||
             rat.NetworkObjectId != actor || !ServiceGoals.InReach(rat, _rack.Closest(rat.CharacterController.transform.position)))
             return;
         double now = NetworkManager.Singleton.ServerTime.Time;

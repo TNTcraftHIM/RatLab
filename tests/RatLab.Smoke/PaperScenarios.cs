@@ -92,9 +92,11 @@ internal static partial class Scenarios
                 Tick(Time.time + .5f);
             }
             Require(rack.GetText(Runner) == "抽纸 19/20" && Game.NamedAlerts.Count == alerts + 19, "nineteen pulls, nineteen alerts");
+            // 最后一张时两只鼠同帧抽，进度还没汇总，提示仍在。
             Ask(Fighter);
+            Require(Press(Runner), "the prompt has not caught up within the same frame");
             Tick(Time.time + .5f);
-            Require(!Press(Runner) && Pulls() == 20, "the twentieth pull closes the dispenser");
+            Require(!Press(Runner) && Pulls() == 20, "two rats on the last sheet in one frame still stop at twenty");
             SettleService();
             Require(Game.GoalCompleted(Paper) && Game.RestaurantRatingVar.Value == 1 && Game.NamedAlerts.Count == alerts + 20 &&
                 Game.GoalCredits.Single() == (Paper, Fighter.OwnerClientId) && UiProbe.PaperSheets == sheets + 20 &&

@@ -120,8 +120,9 @@ internal static class NativeFloodedBistro
         {
             if (_driver != this)
                 return;
-            // 客机可能先建好场景、后收到星数。对局开始前直接对上，开局后才慢慢涨。
-            float step = GameManager.instance.CurrentGameState.Value == GameState.InGame ? Time.deltaTime / SinkSeconds : 1f;
+            // 客机先建好场景，星数和开局状态随后才一起到。加载画面还在时直接对上，之后才慢慢涨。
+            float step = GameManager.instance.CurrentGameState.Value == GameState.InGame && !GameCanvas.instance.ShowLoadingScreen
+                ? Time.deltaTime / SinkSeconds : 1f;
             float sunk = Mathf.MoveTowards(_sunk, Target, step);
             if (sunk != _sunk)
             {
