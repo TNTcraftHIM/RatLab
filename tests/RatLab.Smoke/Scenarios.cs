@@ -320,8 +320,9 @@ internal static partial class Scenarios
                 (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && (int)EffectKind.ExileFailed == 20 &&
                 (int)EffectKind.NoCageSite == 21 && (int)EffectKind.ExileReturned == 22 &&
                 (int)EffectKind.Bowl == 23 && (int)EffectKind.SnarePrompt == 24 && (int)EffectKind.WardenEnd == 25 &&
-                (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && (int)EffectKind.ExileRing == 28 && Enum.GetValues(typeof(EffectKind)).Length == 28,
-                "trap prompts, Warden actions, away signs and exile rings keep their codes");
+                (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && (int)EffectKind.ExileRing == 28 && (int)EffectKind.FighterStun == 29 &&
+                Enum.GetValues(typeof(EffectKind)).Length == 29,
+                "trap prompts, Warden actions, away signs, exile rings and the fighter stun keep their codes");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -348,6 +349,10 @@ internal static partial class Scenarios
             IsOwner = chefId == Net.LocalClientId,
             ControllingClientIdVar = new(chefId)
         });
+        // The host finds the player a press selected through the list of spawned objects.
+        var spawned = Net.SpawnManager.SpawnedObjects;
+        foreach (var player in Game.RatControllers.Cast<PlayerController>().Concat(Game.ChefControllers))
+            spawned[player.NetworkObjectId] = player.NetworkObject;
     }
 
     private static void PressF8()
