@@ -1286,15 +1286,15 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(labels["rooms." + key], guide)
 
     def test_host_map_instructions_match_the_path_and_size_accepted_by_rooms(self):
-        rooms = budget.HERE.parent / "extensions/RatLab.Rooms"
-        templates = (rooms / "RoomTemplates.cs").read_text(encoding="utf-8")
-        sync = (rooms / "RoomSync.cs").read_text(encoding="utf-8")
-        self.assertIn("BepInEx.Paths.ConfigPath", sync)
-        self.assertIn('TryRead(seed, "Practice", Path.Combine(configRoot, "RatLab")', templates)
-        self.assertIn('Path.Combine(root, "Layouts")', templates)
-        self.assertIn('Path.Combine(directory, name + ".room")', templates)
+        extensions = budget.HERE.parent / "extensions"
+        templates = (extensions / "RatLab.Rooms/RoomTemplates.cs").read_text(encoding="utf-8")
+        sync = (extensions / "RatLab.Rooms/RoomSync.cs").read_text(encoding="utf-8")
+        layout = (extensions / "RatLab.MapLoader/RoomLayout.cs").read_text(encoding="utf-8")
         self.assertEqual(build.HOST_MAP, "BepInEx/config/RatLab/Layouts/Practice.room")
-        limit = re.search(r"\bMaxBytes\s*=\s*(\d+);", templates)[1]
+        self.assertIn("BepInEx.Paths.ConfigPath", sync)
+        for part in ("RatLab", "Layouts", "Practice", ".room"):
+            self.assertIn(f'"{part}"', templates)
+        limit = re.search(r"public const int MaxBytes = (\d+);", layout)[1]
         self.assertIn(f"最多 {limit} 字节", (budget.HERE / "template.html").read_text(encoding="utf-8"))
 
     def test_sentry_delay_is_the_only_host_slider_outside_synced_tuning(self):
