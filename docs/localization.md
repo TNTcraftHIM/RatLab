@@ -144,7 +144,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 偷走戒指和预订牌 | Steal the ring and reserved sign | `pool.heist` 对应房规。送回一件后，`heist.ring` 或 `heist.sign` 提示还缺哪一件。两件同时在鼠窝才算完成 |
 | 回头点灯 | Relight the long table | `pool.relight` 对应房规。先空手吹灭两支长桌蜡烛，后拿打火机点回原来的两支。两段各自显示进度 |
 
-[职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)的两个总开关独立保存，新配置默认都开。餐厅局启用职业或任务时，自动核对全员的 API 和 Advanced。核验失败，房主看到 `match.incompatible`（本局沿用原版规则 / Original rules this round）及首位未通过者和原因。选挑战时，地图页和职业与任务页都会提醒短局暂停职业与任务异化。切回餐厅沿用原预设。
+[职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)的两个总开关独立保存，新配置默认都开。餐厅局启用职业或任务时，自动核对全员的 API 和 Advanced。核验失败，房主看到 `match.incompatible`（本局沿用原版角色和任务 / Original roles and tasks this round）及首位未通过者和原因。选挑战时，地图页和职业与任务页都会提醒短局暂停职业与任务异化。切回餐厅沿用原预设。
 
 ### 原版文字与换位提示
 

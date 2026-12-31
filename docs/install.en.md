@@ -31,7 +31,7 @@ The two plugin packages omit the loader, the map editor and the other offline to
 ## Start a round with friends
 
 1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
-2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If a player has no mod or a different version, the whole round uses the original rules and the host sees who it is. To check early, open **F8 → Mod status → Module details**.
+2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Mod status → Module details**.
 3. A new install has **Versus Roles** and **Task variants** on, so you can start right away. Upgrading keeps your saved switches. To change the rules, the host opens **Roles & Tasks**. The switch on the right turns a feature on or off. Select the name to edit details.
 4. Open **Maps & Rooms**. Set **Map source** to **Original restaurant**. Choose **Original layout** for both **Restaurant layout** and **Dining divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
@@ -80,7 +80,7 @@ The following settings apply in the original restaurant, including single-room e
 
 In every case the team shares three revive circle uses. **Shuffle revive circle** only moves the circle.
 
-**Everyone needs the same version.** With either switch on, the host’s PC checks API and Advanced for every player at the start. If a report or either plugin is missing, or a version differs, the round still starts, but without roles, task variants, extra rooms, overhauls or dividers. Only the host sees **Original rules this round**, followed by the first player who failed the check and the reason. **Room & Rescue** settings still apply.
+**Everyone needs the same version.** With either switch on, the host’s PC checks API and Advanced for every player at the start. If a report or either plugin is missing, or a version differs, the round still starts, but without roles, task variants, extra rooms, overhauls or dividers. Only the host sees **Original roles and tasks this round**, followed by the first player who failed the check and the reason. **Room & Rescue** settings still apply.
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Enabled` or `Tasks`, the missing switch starts on. The host can turn it off under **F8 → Roles & Tasks**.
 
@@ -443,7 +443,7 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original rules this round**, have the named player install the same plugins. Then start again from the lobby.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Use the channel where you received Rat Lab to report the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
 - **Offline guides.** The internal test bundle includes `RatLab-Docs/RatLab-Roles.html` for roles and controls in English and Simplified Chinese. The catalog (`RatLab-Guide.html`) and map editor (`room-editor.html`) in the same folder are mainly in Chinese.

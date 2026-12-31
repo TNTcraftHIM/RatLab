@@ -44,7 +44,7 @@ To uninstall, close the game and remove only those six files or uninstall Rat La
 2. Wait until everyone is in the lobby, then start. **Versus Roles** and **Task variants** are on by default, and nobody has to confirm anything.
 3. Check your opening tip. As a rat, hold **Tab** to see your tasks.
 
-Rat Lab compares versions by itself at the start. If a player has no mod or a different version, the whole round uses the original rules and the host sees who it is. To change the rules, press **F8** in the lobby. Guests can read the host’s rules.
+Rat Lab compares versions by itself at the start. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To change the rules, press **F8** in the lobby. Guests can read the host’s rules.
 
 Default controls are **F** for rat abilities, **Left Shift** for chef abilities and **E** to interact. Follow the on-screen prompts if you change the bindings. **F8** opens the rules only in the lobby.
 
@@ -68,7 +68,7 @@ Already have a compatible `Practice.room`? Only the host needs it. Back up any p
 
 ## Multiplayer
 
-Play with people who agree to the rules. Even with roles and task variants off, Rat Lab reports plugin IDs and versions to the host. Reporting players receive lobby network IDs, plugin lists and the host’s settings. The game connection carries round state, actions and any host-supplied map layout. If the host sees **Original rules this round** with a player’s name, compare that player’s six files before the next round.
+Play with people who agree to the rules. Even with roles and task variants off, Rat Lab reports plugin IDs and versions to the host. Reporting players receive lobby network IDs, plugin lists and the host’s settings. The game connection carries round state, actions and any host-supplied map layout. If the host sees **Original roles and tasks this round** with a player’s name, compare that player’s six files before the next round.
 
 ## 中文快速开始
 
@@ -77,7 +77,7 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 **0.0.56 仍在开发，尚未打包或上架。** 下面是 Thunderstore 插件包的安装与开房说明。手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `plugins/` 下的六个 DLL 放进游戏目录的 `BepInEx/plugins/`。手装与管理器安装只选一种。
 
 1. 全员使用同一批六插件。创建真人单厨的餐厅对抗房，等人到齐就开局。「职业对抗」和「任务异化」默认都开，谁都不用手动确认。
-2. 鼠队按住 **Tab** 看任务。有人没装或版本不同时，这一局整局用原版规则，房主会看到是谁。
+2. 鼠队按住 **Tab** 看任务。API 或 Advanced 版本核对未通过时，本局沿用原版角色和任务，房主会看到玩家和原因。
 3. 想换地图，在大厅按 **F8**，到 **地图与房间 → 地图来源 → 原版餐厅**，把 **餐厅布局** 切到「随机大改」，开放厨房和失重厅各占一半。恢复原图时，餐厅布局选「保持原图」，桌间隔断选「保留原布局」。
 
 **自制地图**　插件包不含编辑器。把「地图来源」设为「自制地图」，直接在「拼房地图」选随机生成、码头、双闸回廊或折返廊即可。已有兼容的 `Practice.room` 时，只需房主备份旧图，将新图放在当前 BepInEx 配置目录的 `RatLab/Layouts/` 下，再选「房主自带图」。

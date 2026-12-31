@@ -161,7 +161,7 @@
 
 [Plugin.StartMatch](../src/RatLab.Advanced/Plugin.cs) 在房主的 `InitializeWorld` 结束后、原版 `LevelStartClientRpc` 初始化任务前调用 `Round.GoalsReplaced(preview: false)`。原房重组挑战或自制地图已接管目标时，清理旧会话，本局不建立 Advanced 会话。无需修改预设、发送额外的停用帧或等到 `Built` 才决定是否分配职业。
 
-下表适用于普通餐厅、扩建、隔断、重排及地图确认前回退的餐厅。任一总开关开启时，房主调用 [`Panel.MatchVersionIssue`](api.md#查询开局模块) 核对本机及每条当前连接上的 `ratlab.api`、`ratlab.advanced` 与要求的版本。两者中任一项缺报、缺件、停用或版本不符时结束旧会话，不建立新会话。房主收到「本局沿用原版规则」和首个问题的玩家、原因。职业与任务同时回退，下一局重新检查。以下启用结果以检查通过为前提。
+下表适用于普通餐厅、扩建、隔断、重排及地图确认前回退的餐厅。任一总开关开启时，房主调用 [`Panel.MatchVersionIssue`](api.md#查询开局模块) 核对本机及每条当前连接上的 `ratlab.api`、`ratlab.advanced` 与要求的版本。两者中任一项缺报、缺件、停用或版本不符时结束旧会话，不建立新会话。房主收到「本局沿用原版角色和任务」和首个问题的玩家、原因。职业与任务同时回退，下一局重新检查。以下启用结果以检查通过为前提。
 
 | `Match.Enabled` 职业 | `Match.Tasks` 任务异化 | 生效阶段与规则 |
 | --- | --- | --- |
