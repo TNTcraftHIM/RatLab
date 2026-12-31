@@ -128,12 +128,12 @@ internal static partial class RoomChecks
             var vertices = layers[0].sharedMesh.vertices;
             int Around(Transform top, float radius = 2) =>
                 vertices.Count(v => LayoutDrills.Flat(v - top.position).sqrMagnitude < radius * radius);
-            // 两个矩形和三条圆周。后场另外四段管线必须在同一图层，接到实际管口。
-            Expect("combined map vertex count", vertices.Length == (moved ? 272 : 0) + (back ? 16 : 0));
+            // 一张四角桌和三张圆桌。后场另外四段管线必须在同一图层，接到实际管口。
+            Expect("combined map vertex count", vertices.Length == (moved ? 64 : 0) + (back ? 16 : 0));
             if (moved)
-                Expect("map outlines the long table, four-top and all three round tables",
-                    Around(table.transform, 5) == 16 && Around(four) == 16 && Around(entrance) == 80 &&
-                    Around(reserved) == 80 && Around(spice) == 80);
+                Expect("map adds the four moved tables and leaves the original long table alone",
+                    Around(table.transform, 5) == 0 && Around(four) == 4 && Around(entrance) == 20 &&
+                    Around(reserved) == 20 && Around(spice) == 20);
             if (back)
                 Expect("map pipe reaches both vents and the bend", vertices.Count(v => v.x < 0) == 16 &&
                     Around(Root("wall_ventilation_hole (2)").Find("Plane.058/Plane.068"), .1f) >= 2 &&
@@ -315,6 +315,7 @@ internal static partial class RoomChecks
         {
             if (_failed != 0)
                 yield break;
+            CheckReorderInk(layout);
             if (ReorderLab.Choice >= ReorderLab.Storm)
                 ManualMapFixtures(layout);
             yield return ReorderLab.Choice switch
@@ -324,7 +325,7 @@ internal static partial class RoomChecks
                 ReorderLab.ClosingTime => CheckClosingTime(),
                 ReorderLab.Storm => CheckStormLight(),
                 ReorderLab.Mirror => CheckMirrorFigures(),
-                ReorderLab.Flooded => CheckFloodSplash(),
+                ReorderLab.Flooded => CheckFloodedBistro(),
                 ReorderLab.Unfinished => CheckUnfinishedDiner(),
                 _ => ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}")
             };
@@ -333,6 +334,7 @@ internal static partial class RoomChecks
             NativeReorder.Reset();
             NativeReorder.Reset();
             yield return Delay(.3f);
+            CheckReorderInk(0);
             var roots = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects();
             Check("reorder restores the dining room and removes the map overlay", !NativeReorder.Active &&
                 !NativeOpenKitchen.Active && !NativeGravityAnomaly.Active &&
@@ -346,6 +348,8 @@ internal static partial class RoomChecks
                 GravityRestored();
             if (ReorderLab.Choice == ReorderLab.ClosingTime)
                 ClosingRestored();
+            if (ReorderLab.Choice == ReorderLab.Flooded)
+                yield return FloodRestored();
             if (ReorderLab.Choice == ReorderLab.Unfinished)
                 UnfinishedRestored();
             yield break;
@@ -380,6 +384,7 @@ internal static partial class RoomChecks
             .SelectMany(g => g.renderers.Where(furnishings.Contains).Select(mesh => (Group: g, Mesh: mesh))).ToArray();
         void Fixtures(string phase, int variant)
         {
+            CheckReorderInk(variant);
             bool moved = ReorderBack(variant);
             Vector3 Rear(float x, float y, float z) =>
                 moved ? new Vector3(-12 - x, y, -20 - z) : new Vector3(x, y, z);
@@ -426,6 +431,8 @@ internal static partial class RoomChecks
                 LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
         }
         Fixtures("active", layout);
+        if (layout == 2 && Room.HasArg("-ratlab-preview"))
+            yield return ReorderBookView("sideways");
         if (east)
             Check("east chef actually spawned inside the kitchen east door",
                 LayoutDrills.Flat(chef.CharacterController.bounds.center - new Vector3(.25f, 0, -3.75f)).magnitude < .1f);

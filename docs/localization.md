@@ -75,7 +75,6 @@
 | 本局、老鼠、厨师、任务、地图、玩家、更多 | Match, Rats, Chef, Tasks, Maps, Players, More | 房规板的页签。「更多」只在装了没放进固定页签的模组时出现 |
 | 恢复默认、本页恢复默认、全部恢复默认 | Reset, Reset this tab, Reset everything | 分别还原一个职业、一整页和所有页 |
 | 未检测到、未上报 | Not detected, Not reported | 前者没有可比较的报告，后者的报告中没有该模块 |
-| 报警前等待（秒） | Time to alert (s) | 机器厨师连续看见同一只鼠的等待时间，默认 0.6 秒。等候结束、贴近并扣住鼠才报警 |
 | 任务暂停 | Tasks paused | 开始时通知一次。倒计时紧随左上角的短任务清单，打开任务书或没有短清单时独立显示在左上角。瞄准被暂停的目标时，右下交互行也显示剩余秒数 |
 | 放出分身 | Send decoys | 欺诈师一次放出最多六只，分身时长与冲刺加速时长分开调整。藏在碗下时改为「放出假碗」（Send decoy bowls） |
 | 警觉 | Vigilance | 侦察员的开局提示与房规说明。技能生效时仅显示厨师来向的亮边，主动技能键仍是「侦察」 |
@@ -85,7 +84,8 @@
 | 敲锅预警（秒）、听声标记时长（秒） | Echo warning (s), Echo mark time (s) | 首声预警默认 0.5 秒，两声标记默认各 1.5 秒。内鬼的固定报点取 3 秒、传送时限与听声标记时长中的最大值 |
 | 敲锅预警、正在监听、被听见了 | Pot warning, Listening for footsteps, Heard | 先提示几秒后开始听，再提示停稳。首次听见时仅该鼠切换为暴露提示，厨师此时即可再敲。追加期限包含余下监听时间和设定的追加时限 |
 | 又敲了！马上被定住 | Second strike! You're about to be rooted! | `listen.follow-rat` 提示第二声预警，默认 0.4 秒。命中后显示 `listen.rooted`，默认定身 1.2 秒。只在首声提示鼠停步 |
-| 机器厨师时长（秒） | Robot chef duration (s) | 守望者详情与流派提示均读取本局时长，默认 15 秒。词表键沿用 `skill.scarecrow` |
+| 机器厨师时长（秒） | Robot chef duration (s) | `scarecrow.duration` 是守望者的房规，默认 15 秒 |
+| 它看见鼠就追，追到伸手够得着才抓住。 | It chases rats on sight and can only grab one within reach. | `scarecrow.note` 里说明追鼠和抓鼠的条件。`scarecrow.use` 提醒守望者抓到鼠才报警 |
 | 快躲！机器厨师在追你 | Hide! The robot chef is after you! | `sentry.chasing` 只给被看见的鼠显示，看不见时撤下。机器厨师要追到手边才抓得住 |
 | 机器厨师抓到鼠了！ | Robot chef caught a rat! | `sentry.alert` 给守望者，被扣的鼠看到 `sentry.held`。守望者走近后可按 `sentry.take` 显示的交互键接手 |
 | 空手按 {0} 折返，落地自动抱住鼠 | Press {0} empty-handed to return and grab the rat. | 机器仍扣着鼠时，`chef.recall-held` 显示当前冲刺键。读条时改用 `chef.recalling-held`。未扣鼠时沿用普通折返提示 |

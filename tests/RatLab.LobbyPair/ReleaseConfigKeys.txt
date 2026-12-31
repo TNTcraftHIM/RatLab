@@ -102,7 +102,6 @@ ratlab.advanced	scarecrow	duration
 ratlab.advanced	scarecrow	patrol-chase
 ratlab.advanced	scarecrow	patrol-speed
 ratlab.advanced	scarecrow	recall-windup
-ratlab.advanced	scarecrow	watch
 ratlab.advanced	scout	Enabled
 ratlab.advanced	scout	refill
 ratlab.advanced	scout	reserve

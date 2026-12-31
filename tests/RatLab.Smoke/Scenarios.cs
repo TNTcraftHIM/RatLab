@@ -206,7 +206,10 @@ internal static partial class Scenarios
             foreach (string key in RetiredTasks)
                 plugin.Config.Saved[("Match", key)] = true;
         if (legacyTasks)
+        {
             plugin.Config.Saved[("Skills", "WispFullTenths")] = 15;
+            plugin.Config.Saved[("scarecrow", "watch")] = 20;
+        }
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         // BepInEx fills in Info before Awake. Role registration reads the plugin id from it.
         plugin.Info = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -249,7 +252,9 @@ internal static partial class Scenarios
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
                 !_advanced.Config.Items.ContainsKey(("Skills", "WispFullTenths")) &&
-                _advanced.Config.Saved.ContainsKey(("Skills", "WispFullTenths")) == legacy,
+                _advanced.Config.Saved.ContainsKey(("Skills", "WispFullTenths")) == legacy &&
+                !_advanced.Config.Items.ContainsKey(("scarecrow", "watch")) &&
+                _advanced.Config.Saved.ContainsKey(("scarecrow", "watch")) == legacy,
                 "Advanced binds only current settings and leaves retired entries untouched");
             Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Tarot") == 15 &&
                 Cards.All(card => Chance(card).DefaultValue == -1 && Chance(card).Value == -1),

@@ -1231,8 +1231,8 @@ internal static partial class Scenarios
         Require(!UiProbe.Toggles["守望者"] && !UiProbe.Toggles["追猎者"],
             "disabled styles remain selectable on the Chef list");
         Pick("守望者");
-        Require(Draw("报警前等待（秒）+") && UiProbe.Steps["报警前等待（秒）"] == 7,
-            "the warning remains editable with Warden disabled");
+        Require(Draw("折返读条（秒）+") && UiProbe.Steps["折返读条（秒）"] == 9,
+            "the return windup remains editable with Warden disabled");
         Pick("追猎者");
         Require(Draw("追猎时长（秒）-") && UiProbe.Steps["追猎时长（秒）"] == 19,
             "the duration remains editable with Hunter disabled");
@@ -1243,11 +1243,11 @@ internal static partial class Scenarios
             UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && UiProbe.Toggles["赌徒"] &&
             UiProbe.Toggles["循声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
-            Skill("scarecrow.watch").Value == 7 && Skill("hunter.time").Value == 19,
+            Skill("scarecrow.recall-windup").Value == 9 && Skill("hunter.time").Value == 19,
             "all-on restores all eight styles without editing detail values");
         Pick("守望者");
         ResetEntry();
-        Require(UiProbe.Steps["报警前等待（秒）"] == 6 && Skill("hunter.time").Value == 19,
+        Require(UiProbe.Steps["折返读条（秒）"] == 8 && Skill("hunter.time").Value == 19,
             "resetting Warden preserves Hunter");
         Pick("追猎者");
         ResetEntry();
@@ -1720,9 +1720,11 @@ internal static partial class Scenarios
     private static void CheckSkillSettings()
     {
         var defaults = Tuning.Defaults;
-        Require(Skill("scarecrow.watch").Value == 6 && Skill("scarecrow.duration").Value == 15 &&
-            Skill("scarecrow.recall-windup").Value == 8,
-            "the Warden binds its own watch, duration and return windup defaults");
+        Require(Registered("Scarecrow").Numbers.Select(n => n.Key).SequenceEqual(
+                new[] { "duration", "patrol-speed", "patrol-chase", "recall-windup" }) &&
+            Skill("scarecrow.duration").Value == 15 && Skill("scarecrow.patrol-speed").Value == 16 &&
+            Skill("scarecrow.patrol-chase").Value == 28 && Skill("scarecrow.recall-windup").Value == 8,
+            "the Warden registers only its duration, patrol and chase speeds and return windup in wire order");
         Require(Skill("fighter.escape").Value == 8 && Skill("gunslinger.stun").Value == 15,
             "the opening defaults keep eight effective escape presses and a 1.5-second duel stun");
         var fields = TuningSettings;

@@ -100,7 +100,7 @@ shaman.thunder
 
 [能力目录](../guide/data/abilities.json)现有 23 个身份与工具条目、27 个动作、268 个原子操作和 128 个局面。[结果类型表](../guide/data/effects.json)中，39 种类型有直接点值，另 6 种只记录过程。局面数是预先列出的分支数。
 
-[技能参数](../src/RatLab.Advanced/Settings/SkillOptions.cs)共 66 项。鼠职 29 项，厨师流派 35 项，厨师通用 2 项，全部随对局同步。默认值和范围见[老鼠职业详情](design.md#老鼠职业详情29-项)和[厨师流派详情](design.md#厨师流派详情35-项)。
+自带[技能参数](design.md#技能参数)共 65 项。鼠职 29 项，厨师流派 34 项，厨师通用 2 项，按本局使用的职业同步。默认值和范围见[老鼠职业详情](design.md#老鼠职业详情29-项)和[厨师流派详情](design.md#厨师流派详情34-项)。
 
 [v39 四项评分](../RatLabTheory/ratings/README.md)保留当时 18 个身份、56 项技能与被动的版本范围。新版的[单次预算](roles.md#三-如何计分)按当前动作计算，不补写历史评分。
 
@@ -168,9 +168,9 @@ shaman.thunder
 
 ### 守望者巡逻、警戒和折返
 
-`scarecrow.double` 从[守望者](design.md#守望者)空手派出机器厨师时开始主技能冷却。机器厨师默认活动 10 秒，能[巡逻和追鼠](../src/RatLab.Advanced/Patrol.cs)。外观、追逐、脚步和近身音乐合计一次 `decoy`。
+`scarecrow.double` 从[守望者](design.md#守望者)空手派出机器厨师时开始主技能冷却。机器厨师默认活动 15 秒，能[巡逻和追鼠](../src/RatLab.Advanced/Patrol.cs)。外观、追逐、脚步和近身音乐合计一次 `decoy`。
 
-机器厨师对[视野内的自由鼠](../src/RatLab.Advanced/Sentry.cs)分别计时，断视重计。同一只鼠默认连续可见 0.6 秒，还须追到手边、无遮挡才能[扣住](../src/RatLab.Advanced/Sentry.Hold.cs)。鼠嘴里的物品会先掉下。机器厨师扣住一只就停步、亮红眼并报警，此次不再追下一只。只有守望者收到机器厨师停下地点的标记，计一次 `alarm`。在远处看满时间，或伸手时仍隔着柜板，都不会报警。
+机器厨师立即追向最近的[可见自由鼠](../src/RatLab.Advanced/Sentry.cs)，对每只鼠分别计时，断视重计。同一只鼠连续可见满 0.6 秒、伸手可及且无遮挡时才尝试[扣住](../src/RatLab.Advanced/Sentry.Hold.cs)。鼠嘴里的物品会先掉下。机器厨师扣住一只就停步、亮红眼并报警，此次不再追下一只。只有守望者收到机器厨师停下地点的标记，计一次 `alarm`。在远处看满时间，或伸手时仍隔着柜板，都不会报警。
 
 守望者可空手走近，对准被扣的鼠按交互键接手，也可在报警前后空手[折返](../src/RatLab.Advanced/Recall.cs)。读条默认 0.8 秒，期间真人不能手动抓鼠。机器停止搜鼠，未报警时会[原地晃动](../src/RatLab.Advanced/FieldEffects.cs)，已扣住鼠时保持原姿势。折返不延长扣留。成功落地时若仍扣着原鼠，[房主自动交接](../src/RatLab.Advanced/Sentry.Hold.cs)。未扣鼠时只移动守望者。
 

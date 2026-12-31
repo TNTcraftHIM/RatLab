@@ -2,7 +2,7 @@
 
 [English quick start](#english-quick-start) · [语言和按键](#语言和按键) · [本机重建](#本机重建) · [练习自检](#练习自检)
 
-双击独立副本里的 **进入练习房**。首页「新玩法」有八个直达入口。前五张是[整厅异象](#整厅异象)里的血月烛海、盗梦镜厅、洪灾跳板厅、打烊搬家和没画完的餐厅。接下来是[醉鼠归巢](#醉鼠归巢)、[密室偷吃](#密室偷吃)和[枪手 · 单人试射](#厨师技能)。点击即可开练，按 **H** 会定位到原分类中的同一课。
+双击独立副本里的 **进入练习房**。首页「新玩法」有八个直达入口。前五张是[整厅异象](#整厅异象)里的血月烛海、盗梦镜厅、沉船餐厅、打烊搬家和没画完的餐厅。接下来是[醉鼠归巢](#醉鼠归巢)、[密室偷吃](#密室偷吃)和[枪手 · 单人试射](#厨师技能)。点击即可开练，按 **H** 会定位到原分类中的同一课。
 
 想找其他练习，左边选分类，右边点项目。标有「2 项练习」等字样的行会展开，再点一个选项就开始。首次点 **继续练习** 会进入「厨师技能 → 枪手 · 单人试射」。
 
@@ -361,7 +361,7 @@
 | --- | --- | --- |
 | 18 | 血月烛海 | 看烛光怎样随雷光变化。练习副本默认静音 |
 | 20 | 盗梦镜厅 | 抬头看倒悬的餐厅，找到自己和吧台后面的人。换厨师守住地面的十字路口 |
-| 21 | 洪灾跳板厅 | 蹚水去吧台，慢走和冲刺各试一次，看水花。再沿木箱跳回前厅 |
+| 21 | 沉船餐厅 | 往北走进水里浮起来，慢游和冲刺各试一次，看水花。从水面跳上北窗的餐桌，再低头潜到水底。换厨师蹚水去抓 |
 | 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
 | 23 | 没画完的餐厅 | 等裂缝那边变白，直穿吧台和桌子，换厨师伸手去抓 |
 
@@ -466,7 +466,7 @@
 
 ## English quick start
 
-This guide covers the v57 practice plugin (0.0.57), built separately from the multiplayer package. Double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills** with eight shortcuts. The first five open [Blood Moon, Mirror Hall, Flooded Bistro, Closing Time and Unfinished Diner](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
+This guide covers the v57 practice plugin (0.0.57), built separately from the multiplayer package. Double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills** with eight shortcuts. The first five open [Blood Moon, Mirror Hall, Sinking Bistro, Closing Time and Unfinished Diner](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
 
 In multiplayer, new settings enable **Versus roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
 
@@ -543,7 +543,7 @@ Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a 
 | --- | --- | --- |
 | 18 | Blood Moon | Watch the lights change around you. Practice is muted by default. |
 | 20 | Mirror Hall | Look up at the upside-down room, find yourself and anyone behind the bar, then guard the crossing below. |
-| 21 | Flooded Bistro | Wade to the bar, once walking and once sprinting, and watch for the splash. Jump back along the crates. |
+| 21 | Sinking Bistro | Walk north until you float. Swim slowly, then sprint, and watch for the splash. Hop onto a table by the north window, then look down and dive. Switch to the chef and wade in after the rat. |
 | 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |
 | 23 | Unfinished Diner | Wait for a half to turn white, run straight through the bar and tables, then reach in as chef. |
 
@@ -782,7 +782,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 失重厅 | `-Reorder 17` | `-ratlab-reorder 17` |
 | 整厅异象 → 血月烛海 | `-Reorder 18` | `-ratlab-reorder 18` |
 | 整厅异象 → 盗梦镜厅 | `-Reorder 20` | `-ratlab-reorder 20` |
-| 整厅异象 → 洪灾跳板厅 | `-Reorder 21` | `-ratlab-reorder 21` |
+| 整厅异象 → 沉船餐厅 | `-Reorder 21` | `-ratlab-reorder 21` |
 | 整厅异象 → 打烊搬家 | `-Reorder 22` | `-ratlab-reorder 22` |
 | 整厅异象 → 没画完的餐厅 | `-Reorder 23` | `-ratlab-reorder 23` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |

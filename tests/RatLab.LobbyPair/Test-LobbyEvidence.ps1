@@ -196,7 +196,9 @@ $expectedErrors = @{
     resetGuestWrites = 'Wrong reset state one-reset-match'
     wrongResetCount = 'Wrong reset record count one'
     missingArmCheck = 'host expected one record matching  OK first reset click only arms confirmation'
-    oldConfigInventory = 'one expected one record matching  config keys=129 advanced=126'
+    oldConfigInventory = 'one expected one record matching  config keys=128 advanced=125'
+    oldSkillCount = 'one expected one record matching  config keys=128 advanced=125 numeric=65'
+    extraWardenStep = 'Wrong slider count one-warden'
     wrongRoleFrame = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongSettingsCount = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongPoisonFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, all features 127'
@@ -579,8 +581,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=134 advanced=126 numeric=66 hostOnly=1 rats=11 styles=8' }
-            else { 'config keys=129 advanced=126 numeric=66 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=133 advanced=125 numeric=65 hostOnly=1 rats=11 styles=8' }
+            else { 'config keys=128 advanced=125 numeric=65 hostOnly=1 rats=11 styles=8' }
 
         $source = if ($isHost) { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
         $rows += "labels language=$source readonly=$(!$isHost)"
@@ -599,7 +601,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += Make-TarotPane tarot
         $rows += Make-TarotPane odds
         $rows += Make-RolePane echo 'listen' $false 'listen:listen.note' @(@('listen:listen.warning','0.5'),@('listen:listen.scan','2.5'),@('listen:listen.marker','1.5'),@('listen:listen.follow-window',6),@('listen:listen.cast','0.4'),@('listen:listen.root','1.2'),@('listen:listen.extra-cd',5))
-        $rows += Make-RolePane warden 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13),@('scarecrow:scarecrow.patrol-speed','1.6'),@('scarecrow:scarecrow.patrol-chase','2.8'),@('scarecrow:scarecrow.watch','0.6'),@('scarecrow:scarecrow.recall-windup','0.8'))
+        $wardenSteps = @(@('scarecrow:scarecrow.duration',13),@('scarecrow:scarecrow.patrol-speed','1.6'),@('scarecrow:scarecrow.patrol-chase','2.8'),@('scarecrow:scarecrow.recall-windup','0.8'))
+        $rows += Make-RolePane warden 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps
         $rows += Make-RolePane shepherd 'shepherd' $false 'shepherd:shepherd.note' @(@('shepherd:shepherd.swap','3.0'),@('shepherd:shepherd.boost',25))
         $rows += Make-RolePane hunter 'hunter' $false 'hunter:hunter.note' @(@('hunter:hunter.time',20),@('hunter:hunter.speed',25),@('hunter:hunter.pressure',15),@('hunter:hunter.interval','3.0'),@('hunter:hunter.marker','1.5'))
         $rows += Make-RolePane gunslinger 'gunslinger' $false 'gunslinger:gunslinger.note' @(@('gunslinger:gunslinger.time',10),@('gunslinger:gunslinger.shots',3),@('gunslinger:gunslinger.stun','3.0'),@('gunslinger:gunslinger.recall-cooldown',90))
@@ -614,8 +617,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rows += Make-TasksView tasks-en 1 1 1 1 1 1 1 0 1 $true
             $rows += Make-CommonView common-zh 1 $false
             $rows += Make-CommonView common-en 1 $true
-            $rows += Make-RolePane warden-zh 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13)) $false
-            $rows += Make-RolePane warden-en 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13)) $true
+            $rows += Make-RolePane warden-zh 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps $false
+            $rows += Make-RolePane warden-en 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps $true
             $rows += Make-RolePane gambler-zh 'gambler' $false 'gambler:gambler.note' @(@('gambler:gambler.cooldown',30),@('gambler:gambler.range',6),@('gambler:gambler.time',6)) $false
             $rows += Make-RolePane gambler-en 'gambler' $false 'gambler:gambler.note' @(@('gambler:gambler.cooldown',30),@('gambler:gambler.range',6),@('gambler:gambler.time',6)) $true
             foreach ($page in 'odds','tasks','common','warden','gambler') {
@@ -872,7 +875,6 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 (Get-FixRowN 'scarecrow:scarecrow.duration' $wardenDur 1 15),
                 (Get-FixRowN 'scarecrow:scarecrow.patrol-speed' 16 10 16),
                 (Get-FixRowN 'scarecrow:scarecrow.patrol-chase' 28 10 28),
-                (Get-FixRowN 'scarecrow:scarecrow.watch' 6 10 6),
                 (Get-FixRowN 'scarecrow:scarecrow.recall-windup' 8 10 8),'E',
                 "F`t$(Get-FixRolePath 'cloak' $false)`t隐行者`t$bit`td=1`t@cloak:cloak",
                 "D`t$(Get-LobbyLabel 'cloak:cloak.note')`t@cloak:cloak.note",
@@ -1043,7 +1045,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'translatedMissing' { $rows = $rows.Replace('Value=总人数/12','Value=Player limit/12') }
                 'wrongTaskOrder' { $rows = $rows.Replace('Value=Both microwaves/On | Value=Both toilets/On','Value=Both toilets/On | Value=Both microwaves/On') }
                 'wrongResetCount' { $rows = $rows -cnotmatch '^reset stage=reset-tasks ' }
-                'oldConfigInventory' { $rows = $rows.Replace('keys=129 advanced=126','keys=127 advanced=124') }
+                'oldConfigInventory' { $rows = $rows.Replace('keys=128 advanced=125','keys=129 advanced=126') }
+                'oldSkillCount' { $rows = $rows.Replace('numeric=65','numeric=66') }
+                'extraWardenStep' { $rows = $rows.Replace('view=warden active=[','view=warden active=[Value=Time to alert (s)/0.6 | ') }
                 'wrongRoleFrame' { $rows = $rows.Replace("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)") }
                 'wrongSettingsCount' { $rows = $rows.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)") }
                 'wrongPoisonFlag' { $rows = $rows.Replace('poison traps 64','poison traps 32') }
@@ -1116,7 +1120,7 @@ foreach ($fault in 'retiredBalanceRow','retiredBalanceView','wrongTabCount',
     'guestEditableToggle','guestEditableStep','guestEditableHead','guestEditableItem','guestPaneReset','guestResetChances','guestReleaseButton',
     'untranslatedGuest','wrongTaskOrder','poisonTimerLeaked',
     'wrongResetDigest','resetHostWrongWrites','resetGuestWrites','wrongResetCount','missingArmCheck',
-    'oldConfigInventory','wrongRoleFrame','wrongSettingsCount','wrongPoisonFlag',
+    'oldConfigInventory','oldSkillCount','extraWardenStep','wrongRoleFrame','wrongSettingsCount','wrongPoisonFlag',
     'oldRelightDefault','oldFastPoisonDefault','oldScarecrowDefault','oldFighterDefault','oldDuelDefault','wrongRestRange','wrongChanceRange',
     'retiredRitualRow','retiredRitualHint','wrongWrite','extraChange',
     'wrongBalanceRowReset','wrongBalanceEntryReset','wrongBalanceWarden','wrongBalanceFighter','wrongBalanceGunslinger','staleBalanceRestored',

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using HarmonyLib;
 using RatLab.Advanced;
+using RatLab.API;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -36,7 +37,7 @@ internal static partial class RoomChecks
     private static IEnumerator CheckSentryAlarm()
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
-        var text = new RatLab.API.TextTable(typeof(NativeHud), "hud");
+        var text = NativeHud.Text;
         Room.StartHunters(ChefStyle.Scarecrow);
         Exercises.PrepareSentryLane();
         var chef = Exercises.Chef;
@@ -66,6 +67,10 @@ internal static partial class RoomChecks
         yield return Delay(glimpse);
         var flash = Jobs.State(rat);
         Room.Trace($"Sentry glimpse cue={flash.Cue} target={Sentry.Target} robot={robot.position:F2} front={front:F2}");
+        Check("the robot pursues the visible mouse before it can grab or sound an alarm",
+            flash.Cue == Cue.Watched && Now() < flash.CueUntil && Sentry.Target.HasValue &&
+            LayoutDrills.Flat(robot.position - front).magnitude < LayoutDrills.Flat(home - front).magnitude - .1f &&
+            !Sentry.Holding && Pins() == 0 && SentryNotices(screen) == 0);
         rat.TeleportTo(side, gaze);
         yield return Delay(.2f);
         Check("brief exposure leaves no warning or alarm", flash.Cue == Cue.Watched && !Watching() && Pins() == 0);
@@ -131,11 +136,9 @@ internal static partial class RoomChecks
                 warning.CueUntil >= clear + Sentry.Seconds - .001 && warning.CueUntil <= clear + Sentry.Seconds + .2 &&
                 warning.CueUntil > Now() && Jobs.State(chef).Cue == Cue.None &&
                 Exercises.Mice.Skip(1).All(other => Jobs.State(other).Cue == Cue.None));
-            Check("the exposed mouse sees its central countdown before the alarm", LocalView.TryGetActorFrame(rat, out var local) &&
-                local.Cue == Cue.Watched && Feedback().StartsWith(text["sentry.watched"].Split('{')[0],
-                    System.StringComparison.Ordinal) && Pins() == 0 && SentryNotices(screen) == 0);
+            Check("the exposed mouse sees the chase warning without a countdown", LocalView.TryGetActorFrame(rat, out var local) &&
+                local.Cue == Cue.Watched && Feedback() == text["sentry.chasing"] && Pins() == 0 && SentryNotices(screen) == 0);
             Snapshot("sentry-warning");
-            Exercises.SwitchSide();
             // 离屏截图可能跨过连续采样间隔，以最后一次房主下发的截止时间为准。
             limit = Time.unscaledTime + (float)Sentry.Seconds + 2;
             due = warning.CueUntil;
@@ -145,9 +148,14 @@ internal static partial class RoomChecks
                 if (Watching())
                     due = Jobs.State(rat).CueUntil;
             } while (Watching() && Now() < due + .12 && Time.unscaledTime < limit);
-            Check("a finished warning outside arm's reach is still a chase, with no alarm", robot && Watching() &&
-                Now() >= due && Sentry.Target.HasValue && !Sentry.Holding && Pins() == 0 &&
+            Check("outside arm's reach the mouse still sees the chase warning after the full exposure", robot && Watching() &&
+                Now() >= due && Sentry.Target.HasValue && !Sentry.Holding && Feedback() == text["sentry.chasing"] &&
+                Pins() == 0 && SentryNotices(screen) == 0 &&
                 LayoutDrills.Flat(robot.position - rat.CharacterController.transform.position).magnitude > chef.Bot.InteractDistance);
+            Room.Assist(Key.Y);
+            yield return Delay(.15f);
+            Check("the Warden gets no alarm while the robot cannot reach the mouse", chef.IsControlled &&
+                Watching() && !Sentry.Holding && Pins() == 0 && SentryNotices(screen) == 0 && Feedback() == "");
         }
         finally
         {
@@ -162,7 +170,7 @@ internal static partial class RoomChecks
         var hand = FieldEffects.WardenHand(chef.NetworkObjectId);
         yield return Delay(.15f);
         string take = text.Format("sentry.take", HudArt.Binding("Interact_Use"));
-        Check("one native notice and pin replace the countdown when the robot catches the mouse", chef.IsControlled &&
+        Check("one native notice and pin mark the catch within arm's reach", chef.IsControlled &&
             chef.OwnerClientId == owner && Now() >= due && !Watching() && !Sentry.Target.HasValue &&
             Vector3.Distance(point, home) > .15f && LayoutDrills.Flat(point - front).magnitude <= chef.Bot.InteractDistance &&
             Pins() == 1 && SentryPins(screen, point) == 1 && SentryNotices(screen) == 1 && Feedback() == "" &&
@@ -436,6 +444,9 @@ internal static partial class RoomChecks
         var robot = FieldEffects.ChefDouble;
         yield return Delay(.15f);
         Room.Trace($"Sentry preview target={Sentry.Target} cue={Jobs.State(rat).Cue} glow={Glowing()} trapped={Exercises.Trapped}");
+        Check("the scout and the Warden keep separate seats while the player controls the mouse",
+            Plugin.Seat(chef) != Plugin.Seat(rat) && Round.ControlledPlayer(Plugin.Seat(chef)) == chef &&
+            Round.ControlledPlayer(Plugin.Seat(rat)) == rat && GameManager.instance.GetControlledPlayerController() == rat);
         Check("one Y press starts a live preview with only the scout exposed", robot && rat.IsControlled &&
             !chef.IsControlled && Jobs.State(rat) is { Job: Job.Scout, Cue: Cue.Watched } && !Glowing() &&
             Exercises.Mice.Skip(1).All(other => !RatStatus.CanLocate(other)));
@@ -500,5 +511,17 @@ internal static partial class RoomChecks
         yield return Delay(.2f);
         Check("Y returns control without reviving an expired robot", chef.IsControlled && !rat.IsControlled &&
             !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef).Wait > 0 && !FieldEffects.ChefDouble);
+        Room.Assist(Key.Y);
+        yield return Delay(.15f);
+        var fresh = FieldEffects.ChefDouble;
+        Check("Y starts a fresh chase after expiry", fresh && rat.IsControlled && Jobs.State(rat).Cue == Cue.Watched &&
+            SentryFeedback(screen) == NativeHud.Text["sentry.chasing"]);
+        Room.Retry();
+        yield return Delay(.2f);
+        Check("retry clears the chase and returns control to a ready Warden", !fresh && !FieldEffects.ChefDouble &&
+            !Sentry.Target.HasValue && !Sentry.Holding && !Recall.Pending(chef.NetworkObjectId) &&
+            chef.IsControlled && !rat.IsControlled && Round.ControlledPlayer(Plugin.Seat(rat)) == rat &&
+            Jobs.State(chef) is { Style: ChefStyle.Scarecrow, Wait: 0 } && Jobs.State(rat) is { Job: Job.Scout, Cue: Cue.None } &&
+            SentryFeedback(screen) == "" && SentryPins(screen) == 0 && SentryNotices(screen) == 0);
     }
 }

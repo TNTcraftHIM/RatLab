@@ -17,6 +17,7 @@ function Test-PairCondition([bool]$Passed, [string]$Detail) {
 $hostRounds = @{}
 $hostPhones = @{}
 $hostPhases = @{}
+$hostSights = @{}
 $modules = @{}
 $moved = @{}
 function Test-CloakRound([string[]]$Rows, [string]$Label, [int]$Round, [bool]$Chef, [bool]$Server) {
@@ -130,6 +131,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition (!@($expectedPorted | Where-Object { $_ -cnotin $ported }).Count) "$role lost a ported role"
     if ($build.Count -eq 1) { $modules[$role] = ($build[0] -split ' MVID=')[1] }
     $epochs = [Collections.Generic.HashSet[uint32]]::new()
+    $arrivals = 0
     foreach ($round in 1..3) {
         $roundLines = @($lines -match " round=$round ")
         $isChef = $isHost -eq ($round -eq 2)
@@ -240,6 +242,23 @@ foreach ($role in 'host','one') {
         }
         $end = @($roundLines -match ' ROUND END ')
         Test-PairCondition ($end.Count -eq 1 -and $end[0].EndsWith(" ROUND END epoch=$epoch localErrors=0 peerErrors=0")) "$label expected one clean end for epoch $epoch"
+        $returns = @($roundLines -cmatch ' returned epoch=')
+        if ($returns.Count -ne 1 -or $returns[0] -cnotmatch " OK returned epoch=$epoch gameSends=[1-9][0-9]* pairedSight=(?<count>[0-9]+) lobbyArrivals=(?<total>[0-9]+)$" -or
+            [array]::IndexOf($roundLines, $returns[0]) -le [array]::IndexOf($roundLines, $end[0])) {
+            $bad.Add("$label missing clean return")
+        } else {
+            $count = [int]$Matches.count
+            if ($isHost) { $hostSights[$round] = $count }
+            else { Test-PairCondition ($hostSights[$round] -eq $count) "$label unmatched sight" }
+            $ignored = @($roundLines -cmatch ' ignored ')
+            $arrivals += $ignored.Count
+            $chef = $record.chef.Split('/')[0]
+            $rat = $record.rat.Split('/')[0]
+            Test-PairCondition ($arrivals -eq [int]$Matches.total -and $ignored.Count -le $count -and (!$isChef -or !$ignored.Count) -and
+                (!$ignored.Count -or ([array]::IndexOf($roundLines, $ignored[0]) -gt [array]::IndexOf($roundLines, $end[0]) -and
+                [array]::LastIndexOf($roundLines, $ignored[-1]) -lt [array]::IndexOf($roundLines, $returns[0]))) -and
+                !@($ignored -cnotmatch " OK ignored Sight epoch=$epoch sender=$chefId chef=$chef rat=$rat consumed=0$").Count) "$label invalid lobby receipt"
+        }
         if ($round -ge 2) {
             Test-PairCondition (@($roundLines -match ' OK closed connection drops NGO bindings and previous epoch').Count -eq 1) "$label missing native disconnect"
         }

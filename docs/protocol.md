@@ -136,7 +136,7 @@
 | 26 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) | `Room = 17`，`ReorderLayout = 15`，可手选或由 11 抽取 |
 | 27 | 血月烛海 | `Room = 18`，`ReorderLayout = 17`，仅手选 |
 | 29 | 盗梦镜厅 | `Room = 20`，`ReorderLayout = 22`，仅手选 |
-| 30 | 洪灾跳板厅 | `Room = 21`，`ReorderLayout = 23`，仅手选 |
+| 30 | 沉船餐厅 | `Room = 21`，`ReorderLayout = 23`，仅手选 |
 | 31 | 打烊搬家 | `Room = 22`，`ReorderLayout = 16`，仅手选 |
 | 32 | 没画完的餐厅 | `Room = 23`，`ReorderLayout = 24`，仅手选 |
 
@@ -335,7 +335,7 @@
 开局数值每局只发一次。[Plugin.Broadcast](../src/RatLab.Advanced/Plugin.cs) 在本局第一次给全员发完 `State` 之后通过 `RoleRuntime.Launch` 发它。整包基础长度为 **7 字节**（5 字节包头 + 2 字节 `Tuning`），后面按本局启用的登记职业逐段追加 `RoleValues`，每个职业多占 `12 + 4 × 项数` 字节。正文依次是两段。
 
 1. **厨师共享参数**，即整个 [Tuning](../src/RatLab.Advanced/Rules/Tuning.cs)（共 2 字节：`ChefCd`、`CageCd`），按声明顺序每项 1 字节。含义见[身份与技能参数](#身份与技能参数)。
-2. **登记职业的数值**，每个职业一段，一直读到包尾。每段依次是 `ulong` 职业编号（8 字节）、`int` 个数（4 字节），再接这么多个 `int`（每项 4 字节）。数值是除以显示倍率之前的整数，顺序同职业登记时的 `Numbers`。自带职业共 29 项鼠职数值与 35 项厨师流派数值，连同 2 字节共享参数合计 **66 项**同步技能参数。
+2. **登记职业的数值**，每个职业一段，一直读到包尾。每段依次是 `ulong` 职业编号（8 字节）、`int` 个数（4 字节），再接这么多个 `int`（每项 4 字节）。数值是除以显示倍率之前的整数，按 [Role.Numbers](../src/RatLab.API/Role.cs) 的顺序写入。使用通用冷却的职业由 [RoleSheet](../src/RatLab.Advanced/Roles/RoleSheet.cs) 在末尾再追加本局冷却秒数。自带职业共 29 项鼠职数值与 34 项厨师流派数值，连同 2 字节共享参数合计 **65 项**可调的同步技能参数。
 
 - **走 `ReliableFragmentedSequenced`。** 职业装多了会超过单包上限 1296 字节，所以要分片。分片和别的消息走同一条可靠通道，先后不会乱。
 - **参数越界就不进局。** 客机用 `SkillRanges.Valid` 核对 `Tuning` 每一项，任一项越界就丢弃整条。这台电脑本局收不到别的数值，也就一直不进局。
@@ -669,11 +669,11 @@
 
 策反成功后，房主把内鬼的玩家编号随全员 Frame 下发，写在 `MoleOwnerPlusOne`。内鬼死亡时该编号保留。先复活则身份仍跟随该玩家，换人成功才改成新玩家编号。内鬼本人控制活鼠时收到 `Job.Mole` 及报点的 `Wait` 和 `Cooldown`。若帧内职业为内鬼，房主和客机都要求编号非零并且指向收件人。幽灵和旁观者的帧也可携带该编号。其他玩家可在结算时看到内鬼标识。该编号在对局中已同步，不能依靠界面隐藏来保密。
 
-**厨师共享参数不在状态里。** 它们叫 `Tuning`（共 2 字节：`ChefCd`、`CageCd`），随开局的 [`Numbers`](#numbers) 发一次，随后紧接全部登记职业各自的 `RoleValues`（自带职业合计 29 项鼠职数值与 35 项厨师流派数值，连同 2 字节共享参数共 **66 项**同步技能参数）。[Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 定下共享字段的顺序和默认值，同一文件的 `SkillRanges` 定下范围，和面板显示顺序无关，每项 1 字节。各项的玩法含义见[游戏手册](design.md#技能参数)，配置键见[核对生效值](maintenance.md#核对生效值)。
+**厨师共享参数不在状态里。** 它们叫 `Tuning`（共 2 字节：`ChefCd`、`CageCd`），随开局的 [`Numbers`](#numbers) 发一次，随后紧接本局各职业的 `RoleValues`（自带职业合计 29 项鼠职数值与 34 项厨师流派数值，连同 2 字节共享参数共 **65 项**同步技能参数）。[Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 定下共享字段的顺序和默认值，同一文件的 `SkillRanges` 定下范围，和面板显示顺序无关，每项 1 字节。各项的玩法含义见[游戏手册](design.md#技能参数)，配置键见[核对生效值](maintenance.md#核对生效值)。
 
 已有预设传房主保存的值。房主恢复默认后，下局使用默认值。线上任一共享字节超出 `SkillRanges` 范围时，客机会丢弃整条 `Numbers`。
 
-守望者的报警前等待 `watch` 已随角色登记在 `[scarecrow]` 下并通过 `Numbers` 同步，房主用 `Cue.Watched` 和 `CueUntil` 下发每只鼠的截止时间。
+[守望者](../src/RatLab.Advanced/Chefs/Warden.cs)的 `RoleValues` 依次写入 `duration`、`patrol-speed`、`patrol-chase`、`recall-windup` 四个配置值，末尾追加按开局鼠数算好的通用冷却。共 5 个整数，连同职业编号和个数占 32 字节。房主用 [Sentry.Seconds](../src/RatLab.Advanced/Sentry.cs) 计算每只鼠连续可见的截止时间。这个常量不进 `Numbers`，只有对应鼠的帧带 `Cue.Watched` 和 `CueUntil`。
 
 ### 追猎加成
 
@@ -821,7 +821,7 @@
 | 5 | Quiet | 本声收到预警但未命中的鼠，反馈持续到本声标记时限 |
 | 6 | FollowWindup | 厨师和首声命中的原身体，第二声预警取循声者的 `cast` 参数，默认 0.4 秒 |
 | 7 | Rooted | 对命中的鼠表示定身截止，判定后取循声者的 `root` 参数，默认 1.2 秒。对厨师表示新标记截止，默认判定后 1.5 秒 |
-| 8 | Watched | 守望者的机器厨师正在观察收件鼠，`CueUntil` 为初次看见该鼠的服务器时刻加上本局“报警前等待”（默认 0.6 秒）。到时仍须贴近才能扣鼠 |
+| 8 | Watched | 机器厨师看见收件鼠。`CueUntil` 等于本次连续看见该鼠的起始服务器时刻加 0.6 秒，断视重计。时间到且伸手可及才尝试抓取，抓住后才发 [`Alert`](#守望者扣鼠与折返) |
 | 9 | MoleDown | 只发给牧羊人，表示现任内鬼已死亡，报点冷却已重置。没有独立倒计时 |
 | 10 | Listening | 尚未听中目标的厨师和首声名单中尚未被听到的鼠。原定监听期为预警结束后取循声者的 `scan` 参数，默认 2.5 秒 |
 
@@ -928,6 +928,8 @@
 | `CareRequest` | `Care` | `ulong Actor`、`ulong Target`、`double Start`、`byte Action`、`byte Detail` |
 
 `CareRequest.Start` 须非负、有限且匹配伤势起点。操作 1、2、3 对应自行包扎的按下、保持、松开，要求 `Actor = Target` 且 `Detail = 0`。保持约每 0.15 秒上报一次，超过 0.35 秒未续报则停止。操作 4 报告本人或队友的治疗判定，操作 5（`UntrapCue`）只报队友拆地夹的判定。`Detail = 0` 表示失手，1 表示命中或无惩罚跳过。[本机判定](../src/RatLab.Advanced/CareCheck.cs)分别从各自的四成进度起算，命中区间为 `[800, 1200)` 毫秒。房主核对伤势、实际操作者、动作和读条。拆夹和治疗各判一次，失误均只让伤鼠痛叫，保留当前进度。普通叫醒不出题。队友救援沿用原生读条，厨师复位仍用放置键。
+
+急停时，客机可能先于房主判定自己已站稳。玩家持续按住包扎键、伤势不变且尚未收到进展时，[SelfCare](../src/RatLab.Advanced/SelfCare.cs) 随保持请求最多补发四次按下。房主仍检查实际位置和操作资格。已经受理的治疗只计一次，不重置计时。收到进展后停止补发，松手或重新移动会中断。
 
 ### 守望者扣鼠与折返
 

@@ -600,9 +600,9 @@ internal static partial class RoomChecks
         var grip = mouse.GetComponentInChildren<RatPickupInteractable>();
         var origin = chef.CharacterController.transform.position;
         float placed = Time.time;
-        Check("ten second scarecrow creates one cooldown", Room.TryChefSkill() && FieldEffects.DecoyFor(actor) &&
+        Check("deploying the robot starts its full patrol and one cooldown", Room.TryChefSkill() && FieldEffects.DecoyFor(actor) &&
             Vector3.Distance(FieldEffects.DecoyFor(actor).position, origin) < .01f &&
-            Mathf.Abs(FieldEffects.ScarecrowLeft(actor, chef.NetworkManager.ServerTime.Time) - 10f) < .01f &&
+            Mathf.Abs(FieldEffects.ScarecrowLeft(actor, chef.NetworkManager.ServerTime.Time) - Warden.DurationSeconds) < .01f &&
             Mathf.Abs(Jobs.State(chef).Wait - 30) < .01f);
         chef.TeleportTo(origin + Vector3.right * 2f, Quaternion.LookRotation(Vector3.left));
         yield return Delay(.4f);

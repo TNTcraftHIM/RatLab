@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Bootstrap;
 using HarmonyLib;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -21,7 +22,10 @@ public sealed partial class PairProbe
     private static int _actions, _requests, _wireFrames, _wireBits, _wireErrors, _rings;
     private static int _readySent, _readyReceived, _scans;
     private static int _tauntFrame = -1;
-    private static int _enter, _exit, _poseBits, _lobbyTraffic;
+    private static int _enter, _exit, _poseBits, _gameSends, _lobbyTraffic;
+    private static readonly List<string> Sights = new();
+    private static (uint Epoch, ulong Sender, ulong Chef, ulong Rat) _returning;
+    private static byte _sightKind;
     private static double _enterAt, _leaveAt;
     private static bool _observing, _firstAccepted;
     private static Packet _wireState, _wireNumbers;
@@ -58,8 +62,15 @@ public sealed partial class PairProbe
     private static void InstallObservers(Harmony harmony)
     {
         HarmonyMethod Hook(string method) => new(typeof(PairProbe), method);
+        _sightKind = (byte)Enum.Parse(Advanced("Message"), "Sight");
+        harmony.Patch(AccessTools.Method(typeof(CustomMessagingManager), nameof(CustomMessagingManager.SendNamedMessage),
+            new[] { typeof(string), typeof(ulong), typeof(FastBufferWriter), typeof(NetworkDelivery) }),
+            postfix: Hook(nameof(AfterSendMessage)));
         harmony.Patch(AccessTools.Method(_session, "Handle"), prefix: Hook(nameof(BeforeHandle)),
             postfix: Hook(nameof(AfterHandle)));
+        foreach (var method in AccessTools.GetDeclaredMethods(_session).Where(m => m.Name is "FromPlayer" or "FromHost" or "RelaySight"))
+            harmony.Patch(method, prefix: Hook(nameof(CheckDispatch)));
+        harmony.Patch(AccessTools.Method(Advanced("ScoutAlert"), "Receive"), prefix: Hook(nameof(CheckDispatch)));
         harmony.Patch(AccessTools.Method(_session, "RequestChoice"), postfix: Hook(nameof(AfterRequest)));
         var wire = AccessTools.Inner(_session, "RoleWire");
         harmony.Patch(AccessTools.Method(wire, "Press"), postfix: Hook(nameof(AfterPress)));
@@ -72,6 +83,8 @@ public sealed partial class PairProbe
 
     private static void ResetObservers()
     {
+        _gameSends = 0;
+        Sights.Clear();
         _actions = _requests = _wireFrames = _wireBits = _wireErrors = _beatInstances = 0;
         _readySent = _readyReceived = _scans = 0;
         _bellEvents = _leaks = _shakeCount = 0;
@@ -135,29 +148,96 @@ public sealed partial class PairProbe
             Flag("Phone") == PhoneFeature && Flag("CageCheck") == CageCheck);
     }
 
-    private static void BeforeHandle(ulong sender, FastBufferReader reader, out Packet __state)
+    private static void CheckDispatch()
     {
         if (Game && Game.CurrentGameState.Value == GameState.InLobby)
-            _lobbyTraffic++;
-        __state = new Packet(reader);
-        // No enhanced traps, warden, decoys or cage door interaction in this exercise.
-        if (__state.Valid && (Host ? __state.Kind is "Choice" or "Press" or "Send" or "Sight" : __state.Kind is "State" or "Numbers" or "Sight" ||
-            (__state.Kind == "Effect" && __state.Name("Kind") is not ("Trap" or "Bowl" or "SnarePrompt" or "WardenEnd" or "WardenHold"))))
-            return;
-        _wireErrors++;
-        Log($"unexpected wire message={__state.Kind} bytes={__state.Bytes} sender={sender} valid={__state.Valid}");
-        __state = null;
+            Check("advanced dispatch in lobby", false);
     }
 
-    private static void AfterHandle(ulong sender, Packet __state)
+    private static bool FreshSight(Packet packet)
     {
-        var packet = __state;
+        if (!packet.Valid || packet.Kind != "Sight" || packet.Get<byte>("Seen") > 1)
+            return false;
+        double sample = packet.Get<double>("SampledAt"), now = Net.ServerTime.Time;
+        return sample >= 0 && sample <= now + .1 && now < sample + .35;
+    }
+
+    // One chef and one scout. Compare the entire ordered stream, including any packet still in flight
+    // when the other machine first reaches the lobby. A replay cannot borrow an earlier send.
+    private static void AfterSendMessage(string __0, ulong __1, FastBufferWriter __2, NetworkDelivery __3)
+    {
+        if (__0 != "ratlab.advanced." + ProbeBuild.Version)
+            return;
+        if (!Game || Game.CurrentGameState.Value != GameState.InGame || Epoch == 0)
+        {
+            Check("advanced send outside live game", false);
+            return;
+        }
+        _gameSends++;
+        var bytes = __2.ToArray();
+        if (bytes.Length <= sizeof(uint) || bytes[sizeof(uint)] != _sightKind)
+            return;
+        using var copy = new FastBufferReader(bytes, Allocator.Temp);
+        var packet = new Packet(copy);
+        if (!OwnChef || __3 != NetworkDelivery.ReliableSequenced || packet.Epoch != Epoch || !FreshSight(packet))
+            Check("invalid outgoing Sight", false);
+        Sights.Add($"{Net.LocalClientId}/{__1}/{Convert.ToBase64String(bytes)}");
+    }
+
+    private static bool Retired()
+    {
+        var alert = Advanced("ScoutAlert");
+        return _returning.Epoch != 0 && Game.CurrentGameState.Value == GameState.InLobby &&
+            (uint)Read(_session, "_epoch") == 0 && (uint)Read(_session, "_previous") == _returning.Epoch &&
+            ((Dictionary<ulong, double>)Read(_session, "LastSight")).Count == 0 &&
+            ((uint, double))Read(alert, "_latest") == default && !(bool)Read(alert, "_visible");
+    }
+
+    private static void BeforeHandle(ulong sender, FastBufferReader reader, out (Packet Packet, bool Lobby) __state)
+    {
+        var packet = new Packet(reader);
+        __state = (packet, Game && Game.CurrentGameState.Value == GameState.InLobby);
+        if (packet.Kind == "Sight")
+        {
+            string key = $"{sender}/{Net.LocalClientId}/{Convert.ToBase64String(reader.ToArray(), reader.Position, packet.Bytes)}";
+            if (__state.Lobby && Sights.Contains(key))
+                Check("replayed lobby Sight", false);
+            Sights.Add(key);
+        }
+        if (__state.Lobby)
+        {
+            _lobbyTraffic++;
+            if (!Retired())
+                Check("unexpected lobby traffic", false);
+            return;
+        }
+        // No enhanced traps, warden, decoys or cage door interaction in this exercise.
+        if (packet.Valid && (Host ? packet.Kind is "Choice" or "Press" or "Send" or "Sight" : packet.Kind is "State" or "Numbers" or "Sight" ||
+            (packet.Kind == "Effect" && packet.Name("Kind") is not ("Trap" or "Bowl" or "SnarePrompt" or "WardenEnd" or "WardenHold"))))
+            return;
+        _wireErrors++;
+        Log($"unexpected wire message={packet.Kind} bytes={packet.Bytes} sender={sender} valid={packet.Valid}");
+        __state = default;
+    }
+
+    private static void AfterHandle(ulong sender, FastBufferReader reader, (Packet Packet, bool Lobby) __state)
+    {
+        var packet = __state.Packet;
+        if (__state.Lobby)
+        {
+            // The old bodies may already be despawned. Use the identity agreed before returning.
+            int consumed = packet.Bytes - (reader.Length - reader.Position);
+            Check($"ignored {packet.Kind} epoch={packet.Epoch} sender={sender} chef={_returning.Chef} rat={_returning.Rat} consumed={consumed}",
+                !OwnChef && consumed == 0 && Retired() && packet.Epoch == _returning.Epoch && sender == _returning.Sender &&
+                FreshSight(packet) && packet.Get<ulong>("Chef") == _returning.Chef && packet.Get<ulong>("Rat") == _returning.Rat);
+            return;
+        }
         if (packet == null || packet.Kind == "Effect" || _stopped)
             return;
         if (packet.Kind == "Sight")
         {
             // Either the guest chef reports to the host scout, or the host forwards to the guest scout.
-            if (Epoch != 0 && (OwnChef || !SightPacket.Matches(packet, sender, Epoch, Game)))
+            if (OwnChef || !SightPacket.Matches(packet, sender, Epoch, Game))
                 _wireErrors++;
             return;
         }
@@ -326,7 +406,6 @@ public sealed partial class PairProbe
             Epoch == (uint)Read(_local, "_epoch") && Fresh && Phase == "None" && (ulong)Read(f, "CloakActor") == 0);
         Check("native host API started once, guest remains observer", (bool)Read(_api, "Active") == Host &&
             (bool)Read(_module, "Active") == Host && (int)Read(_api, "Id") == apiId + (Host ? 1 : 0));
-        Check("no advanced traffic in lobby", _lobbyTraffic == 0);
         if (!Host)
             Check("guest adopted server epoch and own actor", _firstAccepted && _firstEpoch == Epoch && _firstActor == actor.NetworkObjectId);
         bool Control(PlayerController who, bool mine) => who.IsControlled == mine && who.IsOwner == mine &&

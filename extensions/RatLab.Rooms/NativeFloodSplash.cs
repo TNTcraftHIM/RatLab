@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Rooms;
 
-/// <summary>洪灾跳板厅的水花。各端跟着自己听到的原版脚步判断，不发联机消息。</summary>
+/// <summary>沉船餐厅的水花。各端跟着自己听到的原版脚步判断，不发联机消息。</summary>
 [HarmonyPatch]
 internal static class NativeFloodSplash
 {
@@ -78,7 +78,7 @@ internal static class NativeFloodSplash
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.PlayFootstepSound))]
     private static void RatStep(RatController __instance, Vector3 pos, bool __runOriginal)
     {
-        if (__runOriginal && _drops && Running(__instance) && Wading(__instance.CharacterController))
+        if (__runOriginal && _drops && Running(__instance) && Wading(__instance.CharacterController, ref pos))
             Splash(pos, RatDrops, _ratSteps ??= new Voices(__instance.FootstepSound, RatVolume));
     }
 
@@ -87,7 +87,7 @@ internal static class NativeFloodSplash
     private static void ChefStep(FootstepPlayer __instance, ChefController ___chefController, Vector3 pos, bool __runOriginal)
     {
         if (__runOriginal && _drops && ___chefController.MovementStateVar.Value == ChefMovementState.Default &&
-            Wading(___chefController.CharacterController))
+            Wading(___chefController.CharacterController, ref pos))
             Splash(pos, ChefDrops, _chefSteps ??= new Voices(__instance.Sound, ChefVolume));
     }
 
@@ -101,18 +101,18 @@ internal static class NativeFloodSplash
         return rat.SyncedVelocity.Value.magnitude > thrust * gait.Drag / (1f - gait.Drag);
     }
 
-    // 地面在 0 米。站上木箱或桌面高过水面，钻进地下管廊低于地面，都不算蹚水。
-    // 机器厨师的控制器是关着的，取不到 bounds，只能从胶囊尺寸算脚底。
-    private static bool Wading(CharacterController body)
+    // 脚在水下、头在水上才溅。浮着的鼠算，潜到水底的不算，站在桌上和钻进地下管廊的也不算。
+    // 机器厨师的控制器是关着的，取不到 bounds，只能从胶囊尺寸算高低。
+    private static bool Wading(CharacterController body, ref Vector3 step)
     {
-        var at = body.transform.position;
-        float feet = at.y + (body.center.y - body.height / 2f) * body.transform.lossyScale.y - body.skinWidth;
-        return Mathf.Abs(feet) < NativeFloodedBistro.WaterY && NativeFloodedBistro.Covers(at);
+        float scale = body.transform.lossyScale.y;
+        float middle = body.transform.position.y + body.center.y * scale, half = body.height / 2f * scale + body.skinWidth;
+        step.y = NativeFloodedBistro.Surface(step.z);
+        return NativeFloodedBistro.Aboard(step) && step.y > middle - half && step.y < middle + half;
     }
 
     private static void Splash(Vector3 at, int drops, Voices steps)
     {
-        at.y = NativeFloodedBistro.WaterY;
         _drops.Emit(new ParticleSystem.EmitParams { position = at, applyShapeToPosition = true }, drops);
         steps.Play(at);
     }

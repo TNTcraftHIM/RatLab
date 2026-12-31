@@ -202,7 +202,6 @@ Add-Tuning $listenPage 'listen:listen.extra-cd' 5 1 5
 Add-Tuning $wardenPage 'scarecrow:scarecrow.duration' 13 1 15
 Add-Tuning $wardenPage 'scarecrow:scarecrow.patrol-speed' 16 10 16
 Add-Tuning $wardenPage 'scarecrow:scarecrow.patrol-chase' 28 10 28
-Add-Tuning $wardenPage 'scarecrow:scarecrow.watch' 6 10 6
 Add-Tuning $wardenPage 'scarecrow:scarecrow.recall-windup' 8 10 8
 Add-Tuning $cloakPage 'cloak:cloak.cooldown' 8 1 8
 Add-Tuning $cloakPage 'cloak:cloak.enter' 15 10 15
@@ -485,7 +484,7 @@ function Get-LobbyRows([string]$Text) {
         $decoded[$cacheKey]
     }
 }
-function Assert-LobbyView([string]$Name, [string[]]$Expected, [bool]$InEnglish = $english) {
+function Assert-LobbyView([string]$Name, [string[]]$Expected, [bool]$InEnglish = $english, [int]$SliderCount = -1) {
     $line = Get-LobbyRecord " view=$Name active="
     if ($InEnglish -and $line -cmatch '[\u3400-\u9fff]') { throw "Untranslated row $role-$Name" }
     if ($role -ceq 'one' -and $line -cmatch '(?:Toggle|Step|Choice|Button|PaneReset)=|(?:Head|Item)=[^|\]]+/(?:On|Off|开启|关闭)(?= \||\]|$)') {
@@ -493,6 +492,9 @@ function Assert-LobbyView([string]$Name, [string[]]$Expected, [bool]$InEnglish =
     }
     foreach ($text in $Expected) {
         if (!$line.Contains($text)) { throw "Wrong display $role-$Name $text" }
+    }
+    if ($SliderCount -ge 0 -and [regex]::Matches($line, '(?:\[| \| )(?:Step|Value)=').Count -ne $SliderCount) {
+        throw "Wrong slider count $role-$Name"
     }
 }
 function Assert-NoRetiredBalance([string]$Name) {
@@ -621,7 +623,7 @@ function Assert-RolePane([string]$Name, [string]$RoleKey, [bool]$Rat, [string]$N
         $label = Get-LobbyLabel $tag $InEnglish
         $expected += if ($role -ceq 'host') { "Step=$label/-/$amount/+" } else { "Value=$label/$amount" }
     }
-    Assert-LobbyView $Name $expected $InEnglish
+    Assert-LobbyView $Name $expected $InEnglish -SliderCount $Sliders.Count
 }
 function Assert-TarotPane([string]$Name, [string]$Sample = 'odds-restored', [bool]$InEnglish = $english) {
     $free = if ($Sample -cin 'odds-pair','odds-release') { 97 } else { 100 }
@@ -696,8 +698,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 134 } elseif ($advanced) { 129 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=126 numeric=66 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 133 } elseif ($advanced) { 128 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=125 numeric=65 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 8 and range 2 to 30$'
@@ -790,7 +792,8 @@ foreach ($role in 'host','one') {
     Assert-TarotPane odds
 
     Assert-RolePane echo 'listen' $false 'listen:listen.note' @(@('listen:listen.warning','0.5'),@('listen:listen.scan','2.5'),@('listen:listen.marker','1.5'),@('listen:listen.follow-window',6),@('listen:listen.cast','0.4'),@('listen:listen.root','1.2'),@('listen:listen.extra-cd',5))
-    Assert-RolePane warden 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13),@('scarecrow:scarecrow.patrol-speed','1.6'),@('scarecrow:scarecrow.patrol-chase','2.8'),@('scarecrow:scarecrow.watch','0.6'),@('scarecrow:scarecrow.recall-windup','0.8'))
+    $wardenSteps = @(@('scarecrow:scarecrow.duration',13),@('scarecrow:scarecrow.patrol-speed','1.6'),@('scarecrow:scarecrow.patrol-chase','2.8'),@('scarecrow:scarecrow.recall-windup','0.8'))
+    Assert-RolePane warden 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps
     Assert-RolePane shepherd 'shepherd' $false 'shepherd:shepherd.note' @(@('shepherd:shepherd.swap','3.0'),@('shepherd:shepherd.boost',25))
     Assert-RolePane hunter 'hunter' $false 'hunter:hunter.note' @(@('hunter:hunter.time',20),@('hunter:hunter.speed',25),@('hunter:hunter.pressure',15),@('hunter:hunter.interval','3.0'),@('hunter:hunter.marker','1.5'))
     Assert-RolePane gunslinger 'gunslinger' $false 'gunslinger:gunslinger.note' @(@('gunslinger:gunslinger.time',10),@('gunslinger:gunslinger.shots',3),@('gunslinger:gunslinger.stun','3.0'),@('gunslinger:gunslinger.recall-cooldown',90))
@@ -807,8 +810,8 @@ foreach ($role in 'host','one') {
         Assert-TasksView tasks-en 1 1 1 1 1 1 1 0 1 $true
         Assert-CommonView common-zh 1 $false
         Assert-CommonView common-en 1 $true
-        Assert-RolePane warden-zh 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13)) $false
-        Assert-RolePane warden-en 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13)) $true
+        Assert-RolePane warden-zh 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps $false
+        Assert-RolePane warden-en 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps $true
         Assert-RolePane gambler-zh 'gambler' $false 'gambler:gambler.note' @(@('gambler:gambler.cooldown',30),@('gambler:gambler.range',6),@('gambler:gambler.time',6)) $false
         Assert-RolePane gambler-en 'gambler' $false 'gambler:gambler.note' @(@('gambler:gambler.cooldown',30),@('gambler:gambler.range',6),@('gambler:gambler.time',6)) $true
         foreach ($page in 'odds','tasks','common','warden','gambler') {
@@ -1004,7 +1007,7 @@ foreach ($role in 'host','one') {
             @('hunter','追猎者',1),@('gunslinger','枪手',0),@('exile','放逐者',0),@('gambler','赌徒',$gambler)
         ) | ForEach-Object { "F`t$(Get-RolePath $_[0] $false)`t$($_[1])`t$($_[2])`td=1" }
         if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected eight chef styles $role-$stage" }
-        $expectedN = 82 + $poisonTraps
+        $expectedN = 81 + $poisonTraps
         if (@($records -cmatch '^N\t').Count -ne $expectedN) {
             throw "Wrong numeric settings inventory $role-$stage (expected $expectedN)"
         }

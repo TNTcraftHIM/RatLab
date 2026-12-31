@@ -394,7 +394,7 @@ private void OnDisable()
 
 **恢复默认由板子统一做，模块不用自己写按钮。** 带默认值的 `Toggle`、`Step`、`Choice` 和 `Feature` 会被[房规板](../src/RatLab.API/Panel.Board.cs)记下。房主点「恢复默认」「本页恢复默认」或「全部恢复默认」时，板子再走一遍绘制回调，让范围内的控件返回默认值，由模块照常写回配置。下局采用新值。没传默认值的控件不受影响。客机没有这几个按钮。
 
-职业对抗开局随 [`Numbers`](protocol.md#numbers) 锁定并同步全部 [66 项技能参数](protocol.md#身份与技能参数)：其中 2 项厨师共享参数（`ChefCd`、`CageCd`）保存在 `[Skills]` 并作为 2 字节 `Tuning` 发送；其余 29 项鼠职数值与 35 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] watch`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 66 项里。
+职业对抗自带 [65 项技能参数](protocol.md#身份与技能参数)，本局用到的参数随开局的 [`Numbers`](protocol.md#numbers) 同步。其中 2 项厨师共享参数（`ChefCd`、`CageCd`）保存在 `[Skills]` 并作为 2 字节 `Tuning` 发送。其余 29 项鼠职数值与 34 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] recall-windup`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 65 项里。
 
 侦察员的 `[scout] rest` 默认 6 秒，通灵师的 `[medium] rest` 默认 0 秒，两项范围均为 0～60 秒，0 表示结束后立即开始补充；开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Match] CageHunger` 在 **本局 → 笼子**，单独保存，不增加 `Tuning` 字段。
 

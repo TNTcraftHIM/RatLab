@@ -333,7 +333,8 @@ internal static partial class NativeHud
         // 搬笼标记仍按原版倒计时，换语言只更新文字。
         if (_cageLabel)
         {
-            HudArt.ApplyFont(_cageLabel, source, true);
+            HudArt.ApplyFont(_cageLabel, source, false);
+            _cageLabel.fontStyle = FontStyles.Normal;
             HudArt.Set(_cageLabel, Text["cage.marker"]);
         }
     }

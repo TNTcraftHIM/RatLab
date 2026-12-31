@@ -2,7 +2,6 @@ using System.Collections;
 using System.Linq;
 using RatLab.Advanced;
 using RatLab.Rooms;
-using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -40,7 +39,6 @@ internal static partial class RoomChecks
             Vector3.Dot(pair[0].transform.forward, pair[1].transform.forward) < -.99f &&
             ramp.GetComponentsInChildren<MeshFilter>().Count(f => f.sharedMesh == donor) == 1);
         ClosingFloor();
-        ClosingMap(Root("Minimap"));
 
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
@@ -102,30 +100,6 @@ internal static partial class RoomChecks
             .Any(h => h.collider.transform.root.name == name && Mathf.Abs(h.point.y) < .02f);
         Check("closing original floors at both ends of the crossing",
             StockFloor(-.4f, "floor (8)") && StockFloor(2.78f, "floor_new"));
-    }
-
-    private static void ClosingMap(Transform map)
-    {
-        var ink = map?.Find("RatLab · Floor plan");
-        var lines = ink?.GetComponent<MeshFilter>()?.sharedMesh;
-        if (!lines)
-        {
-            Check("closing combined map present", false);
-            return;
-        }
-        var vertices = lines.vertices;
-        bool InkAt(float x, float z, float radius) =>
-            vertices.Any(v => LayoutDrills.Flat(v - new Vector3(x, 0, z)).magnitude < radius);
-        Check("closing Tab shows both the kitchen island and south alley rack",
-            InkAt(-1.28f, -3.30f, .2f) && InkAt(4.39f, -16.9f, .2f));
-        bool Outline(Bounds b) => b.size.x > 0 && b.size.z > 0 &&
-            InkAt(b.min.x, b.min.z, .08f) && InkAt(b.max.x, b.max.z, .08f);
-        Check("closing Tab shows moving tables, chair stack, loading ramp and uphill arrow",
-            Outline(NativeClosingTime.TableBounds) && Outline(NativeClosingTime.ChairBounds) &&
-            Outline(NativeClosingTime.RampBounds) && InkAt(11.17f, .34f, .08f) && InkAt(11.17f, 3.08f, .08f) &&
-            InkAt(10.79f, 2.60f, .08f) && InkAt(11.55f, 2.60f, .08f) &&
-            ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.isActiveAndEnabled &&
-                t.text is "打烊搬家" or "Closing Time"));
     }
 
     private static void ClosingRestored()

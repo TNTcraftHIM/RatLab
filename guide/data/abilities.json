@@ -616,10 +616,10 @@
         "name": "巡逻与折返",
         "intent": "派机器厨师巡逻追鼠。扣住一只后，决定走近接手，还是折返直接抱鼠。",
         "mechanisms": ["信息与误导", "机动与位置"],
-        "trigger": "空手按左 Shift 或手柄 RT 派机器厨师巡逻追鼠，默认持续 15 秒。默认连续看见同一只自由鼠 0.6 秒，追到身边扣住才报警。每次只扣一只。可空手走近瞄准被扣的鼠，按交互键接手。也可空手再按左 Shift 或手柄 RT 折返，无需等到报警。",
+        "trigger": "空手按左 Shift 或手柄 RT 派机器厨师巡逻，默认持续 15 秒。它看见鼠就追，追到伸手够得着才抓住。每次只抓一只，抓住鼠才报警。可空手走近瞄准被扣的鼠，按交互键接手。也可空手再按左 Shift 或手柄 RT 折返，无需等到报警。",
         "cost": "放置和折返只计一次主技能冷却。按开局鼠数计算基础冷却。拿物或抱鼠时机器厨师继续活动，放下后才能折返。折返读条 0.8 秒内不能抓鼠。成功落地时，机器厨师若仍扣着鼠，守望者会直接抱住它。读条时拿物或落点受阻会取消折返。",
         "resourceKey": "self.scarecrow.double",
-        "counter": "侦察员用警觉和轮廓辨认真身。看到倒计时就躲到遮挡物后或绕到机器厨师背后，断开视线就重新计时。眼睛变红表示已经扣住鼠。时间到或萨满落雷会让机器厨师松手。折返时若已经松手，守望者不会自动抓鼠。",
+        "counter": "侦察员用警觉和轮廓辨认真身。看到「快躲！机器厨师在追你」就躲到墙后或绕到机器厨师背后。眼睛变红表示已经扣住鼠。时间到或萨满落雷会让机器厨师松手。折返时若已经松手，守望者不会自动抓鼠。",
         "metric": "固定同一出发点，比较走近接手、报警前折返、报警后折返和只派机器厨师。分别记录中断视线次数、首次报警时刻、折返受阻次数、近身接手次数与折返直接抱鼠次数。",
         "tags": ["机器厨师", "巡逻", "警报", "红眼", "折返", "接近音乐", "脚步声"],
         "atoms": [
@@ -629,8 +629,8 @@
           {"op": "robot_steps", "effect": "保留真身脚步，另按机器厨师的步伐在它脚下播放脚步声", "source": "src/RatLab.Advanced/BreathAudio.cs#UpdateWarden"},
           {"op": "eye_height", "effect": "按站立眼高观察，视野跟着机器厨师移动和转向", "source": "src/RatLab.Advanced/Sentry.cs#Watch"},
           {"op": "check_view", "effect": "沿用原版机器厨师的垂直视角 75°、画幅 16∶9，视距 10 米。鼠身至少两个检测点在视野内且无遮挡", "source": "src/RatLab.Advanced/Sentry.cs#Visible"},
-          {"op": "warn_mouse", "effect": "进入机器厨师视野的鼠会看见倒计时。不同鼠分别计时，等到倒计时结束仍需贴身才会被扣住", "source": "src/RatLab.Advanced/Sentry.cs#Write"},
-          {"op": "watch_mouse", "effect": "连续看见同一只自由鼠才累计时间，断视重计。报警前等待默认 0.6 秒，可调 0.2～2 秒，每次调整 0.1 秒。时间足够且近身才会扣住鼠并报警", "source": "src/RatLab.Advanced/Sentry.cs#Tick"},
+          {"op": "warn_mouse", "effect": "进入机器厨师视野的鼠会看到「快躲！机器厨师在追你」。离开视野或机器厨师抓到鼠后，提示消失", "source": "src/RatLab.Advanced/Sentry.cs#Write"},
+          {"op": "watch_mouse", "effect": "机器厨师要能持续看见鼠，伸手时还不能有墙或柜板挡着。抓住鼠才报警", "source": "src/RatLab.Advanced/Sentry.cs#Tick"},
           {"op": "show_alarm", "effect": "仅守望者收到机器厨师所在位置的警报，标记持续 1.5 秒，不额外追踪鼠的位置", "source": "src/RatLab.Advanced/NativeHud.cs#Sentry"},
           {"op": "red_eyes", "effect": "报警后切到原版红眼外观，保持到机器厨师消失", "source": "src/RatLab.Advanced/StandIn.cs#Alert"},
           {"op": "begin_recall", "effect": "空手再按主技能键开始折返，机器厨师停步并停止警戒。读条 0.8 秒内不能抓鼠", "source": "src/RatLab.Advanced/Recall.cs#Begin"},
@@ -657,7 +657,7 @@
           {"name": "未报警，折返受阻", "results": ["decoy"], "used": true},
           {"name": "拿物，无法起手", "results": [], "used": false}
         ],
-        "reason": "外观、巡逻、追鼠、脚步和近身音乐合计一次误导。扣住后发出的警报只计一条弱线索。倒计时和红眼不重复计分，扣留、近身接手和折返抱鼠另记。发起折返才承担读条风险，成功落地才计位移。",
+        "reason": "外观、巡逻、追鼠、脚步和近身音乐合计一次误导。扣住后发出的警报只计一条弱线索。追逐提示和红眼不重复计分，扣留、近身接手和折返抱鼠另记。发起折返才承担读条风险，成功落地才计位移。",
         "budget": {"A": 1, "F": 1, "R": 0, "C": 1}
       }
     ]

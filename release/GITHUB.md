@@ -28,7 +28,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 
 - A full lobby of 16 players
 - Voice chat
-- Poisoned traps between two computers. They have only run in solo practice and in simulated tests
+- Poisoned traps across PCs. We tested coating a trap, catching a rat and curing it on one PC
 - Whether the current numbers are fair with real players
 - Installing through a mod manager
 - Other mods running alongside Rat Lab
@@ -78,7 +78,7 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 - 16 人满房
 - 语音
-- 药夹在两台电脑之间联机。只在单人练习房和模拟测试里跑过
+- 药夹跨电脑联机。同机三端已试过施药、踩夹和队友解毒
 - 现在的数值对真人玩家公不公平
 - 用模组管理器安装
 - 和其他模组一起用

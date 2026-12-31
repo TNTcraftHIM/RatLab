@@ -497,12 +497,12 @@ internal static partial class Scenarios
             "resetting Echo restores its scan timers and follow-up root together");
         Pick("Warden");
         var wardenWords = Registered("Scarecrow").Words;
-        Require(UiProbe.Notes.Contains(wardenWords["scarecrow.note"]) &&
-            UiProbe.Steps["Time to alert (s)"] == 6 &&
-            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[wardenWords["scarecrow.duration"]] == 15 &&
+        Require(UiProbe.Notes.Contains(wardenWords["scarecrow.note"]) && UiProbe.Steps.Count == 4 &&
+            UiProbe.Steps[wardenWords["scarecrow.duration"]] == 15 &&
+            UiProbe.Steps["Return windup (s)"] == 8 && UiProbe.Scales["Return windup (s)"] == 10 &&
             UiProbe.Steps["Patrol speed (m/s)"] == 16 && UiProbe.Scales["Patrol speed (m/s)"] == 10 &&
             UiProbe.Steps["Chase speed (m/s)"] == 28 && UiProbe.Scales["Chase speed (m/s)"] == 10,
-            "the Warden detail distinguishes speed in tenths of m/s from alarm and lifetime settings");
+            "the Warden detail shows duration, return windup and both speeds in their own units");
         Pick("Phantom");
         var cloakWords = Registered("Cloak").Words;
         Require(UiProbe.Notes.Contains(cloakWords["cloak.note"]) && UiProbe.Steps.Count == 5 &&

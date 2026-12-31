@@ -28,7 +28,7 @@ internal static partial class RoomChecks
                 yield return Delay(.4f);
                 var chef = Exercises.Chef;
                 Check($"chef lesson V reaches {next}", Room.Current == Course.Listening && Session.Style == next &&
-                    Room.SeparateSeats == (next is ChefStyle.Shepherd or ChefStyle.Hunter or ChefStyle.Gambler) &&
+                    Room.SeparateSeats == (next is ChefStyle.Scarecrow or ChefStyle.Shepherd or ChefStyle.Hunter or ChefStyle.Gambler) &&
                     chef.IsControlled && Jobs.State(chef).Style == next && (next == ChefStyle.Shepherd
                         ? chef.HeldRat == Exercises.Mice[0] : !chef.IsHoldingItem));
             }

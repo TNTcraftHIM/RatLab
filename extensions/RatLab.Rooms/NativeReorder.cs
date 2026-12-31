@@ -94,8 +94,6 @@ internal static class NativeReorder
                 NativeStormCycle.Select(_current);
             else if (WithMirrorHall)
                 NativeMirrorHall.Select(_current);
-            else if (WithFloodedBistro)
-                NativeFloodedBistro.Select(_current);
             else if (WithUnfinishedDiner)
                 NativeUnfinishedDiner.Select(_current);
             if (DiningMoved)
@@ -151,7 +149,7 @@ internal static class NativeReorder
         else if (WithMirrorHall)
             NativeMirrorHall.Build(_current);
         else if (WithFloodedBistro)
-            NativeFloodedBistro.Build();
+            NativeFloodedBistro.Build(_current);
         else if (WithUnfinishedDiner)
             NativeUnfinishedDiner.Build(_current);
 #if !RATLAB_PRACTICE
@@ -181,7 +179,7 @@ internal static class NativeReorder
             // 高脚桌斜放，原网格的 XY 面是桌面。按实际朝向画，外接矩形会占用旁边的通道。
             var high = Root("GameObject (4)").Find("table_high (1)");
             var bounds = high.GetComponent<MeshFilter>().sharedMesh.bounds;
-            plan.Outline(high.TransformPoint(bounds.center),
+            plan.Furniture(high.TransformPoint(bounds.center),
                 high.TransformVector(Vector3.right * bounds.extents.x),
                 high.TransformVector(Vector3.up * bounds.extents.y));
         }
@@ -248,20 +246,21 @@ internal static class NativeReorder
 
         // 桌根偏在椅背，桌面才是俯视轮廓。两段宴会桌合并绘制，不采样其上的物品或任务点。
         Bounds Top(Transform parent) => parent.Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
-        var banquet = Root("BigTable");
-        var longTable = Top(banquet.Find("ReadyTable (12)"));
-        longTable.Encapsulate(Top(banquet.Find("ReadyTable (13)")));
-        plan.Outline(longTable.center, longTable.size.x, longTable.size.z, stroke: .18f);
         DrawSmallTables(includeThirdRound: WithFourTables);
-
-        // 横摆后长桌或双人桌占用了壁炉字样的右半边。把地名放到桌下方的空白处。
-        if (!WithFourTables)
+        if (LongTableMoved)
+        {
+            var banquet = Root("BigTable");
+            var longTable = Top(banquet.Find("ReadyTable (12)"));
+            longTable.Encapsulate(Top(banquet.Find("ReadyTable (13)")));
+            plan.Furniture(longTable.center, longTable.size.x, longTable.size.z);
+            // 横摆后把壁炉的地名挪到桌下的空白处。
             plan.Move(plan.Map.Find("Text (TMP) (8)"), Vector3.back * 1.75f);
+        }
 
         void DrawSmallTables(bool includeThirdRound)
         {
             var group = Top(Root("ReadyTable (6)"));
-            plan.Outline(group.center, group.size.x, group.size.z);
+            plan.Furniture(group.center, group.size.x, group.size.z);
             Circle(Root("ReadyTable_2p (3)").Find("table_round"));
             Circle(Root("ReadyTable_2p (4)").Find("table_round"));
             if (includeThirdRound)
@@ -272,14 +271,8 @@ internal static class NativeReorder
         {
             var bounds = table.GetComponent<MeshFilter>().sharedMesh.bounds;
             var center = table.TransformPoint(bounds.center);
-            var radius = Vector3.right * table.TransformVector(Vector3.right * bounds.extents.x).magnitude;
-            var previous = center + radius;
-            for (int i = 1; i <= 20; i++)
-            {
-                var next = center + Quaternion.Euler(0, i * 18, 0) * radius;
-                plan.Line(previous, next, .12f);
-                previous = next;
-            }
+            float radius = table.TransformVector(Vector3.right * bounds.extents.x).magnitude;
+            plan.Furniture(center, radius);
         }
     }
 
@@ -412,7 +405,7 @@ internal static class NativeReorder
 
         internal void Commit()
         {
-            // 烛海、洪灾和没画完的餐厅不经这份计划挪原件，允许保留全部原生坐标。其他布局仍需确认选中了原件。
+            // 烛海、沉船和没画完的餐厅不经这份计划挪原件，允许保留全部原生坐标。其他布局仍需确认选中了原件。
             if (_targets.Count == 0 && (WithStormCycle || WithFloodedBistro || WithUnfinishedDiner))
                 return;
             if (_targets.Count == 0)
