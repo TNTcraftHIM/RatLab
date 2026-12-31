@@ -827,7 +827,7 @@ internal static partial class Scenarios
             BackToPage("职业与任务");
             OpenPage("老鼠职业");
             Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["格斗家"] &&
-                UiProbe.Toggles["幽影鼠"] && UiProbe.Toggles["塔罗师"] && UiProbe.Toggles.Values.All(on => on) && UiProbe.Steps.Count == 0,
+                UiProbe.Toggles["幽影"] && UiProbe.Toggles["塔罗师"] && UiProbe.Toggles.Values.All(on => on) && UiProbe.Steps.Count == 0,
                 "all eleven rat switches include Tarot by default");
             OpenFeature("萨满");
             Game.GameModeVar.Value = GameMode.Coop;

@@ -34,7 +34,7 @@ course.annex	扩建餐厅	Extra rooms
 course.doors	厨房门留缝	Doors ajar
 course.escort	厨师押送	Carry a rat
 course.remix	原房重组	Room remix
-course.wisp	幽影鼠 · 开笼显形	Wisp · Cage rescue
+course.wisp	幽影 · 开笼显形	Wisp · Cage rescue
 course.ring	叼戒指回窝	Bring the ring home
 course.locktrap	笼门装夹	Trap the cage lock
 course.tarot	塔罗师	Tarot Reader
@@ -125,7 +125,7 @@ hub.drop	G 让厨师放手	G Have the chef let go
 hub.catch	R 再被抓一次	R Get caught again
 hub.chef-cloak	空手隐身 · G 切换陪练跑动	Cloak empty-handed · G Start or stop the rat
 hub.warden-rat	守望者 · 鼠视角	Warden · Rat view
-hub.wisp-revive	幽影鼠 · 救醒队友	Wisp · Wake a teammate
+hub.wisp-revive	幽影 · 救醒队友	Wisp · Wake a teammate
 hub.wisp-view	G 练救醒 · T 练开笼 · V 看鼠身	G Revive drill · T Cage drill · V Preview
 hub.wisp-play	V 回第一人称	V First person
 hub.cloak	G 让厨师隐身	G Cloak the chef

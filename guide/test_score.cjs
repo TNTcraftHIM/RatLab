@@ -47,7 +47,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   for (const phrase of [
     "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
     "默认选中 4/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
-    "幽影鼠", "被动", "1.5 米/秒", "10%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
+    "幽影", "被动", "1.5 米/秒", "10%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
     "只开快速下药不会触发毒饵警报", "警报叹号旁会标出鼠夹", "鼠和杂物触发时提示相同",
     "长按交互开始读条就完全显形，取消或完成后按速度渐变",
@@ -228,10 +228,10 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("GambleCooldown"), /厨师流派 → 赌徒 → 猜碗冷却（秒）/);
   for (const term of ["召回冷却", "GunRecallCd"])
     assert.equal(search(term), "房间规则 → 职业与任务 → 厨师流派 → 枪手 → 召回冷却（秒）　·　[Skills] GunRecallCd");
-  assert.match(search("WispOpacity"), /幽影鼠 → 站定可见度/);
+  assert.match(search("WispOpacity"), /幽影 → 站定可见度/);
   assert.match(search("枪手"), /厨师流派 → 枪手（右侧开关）.*\[Chef\] Gunslinger/);
   assert.equal(search("Gunslinger"), search("枪手").split("\n")[0]);
-  assert.match(search("幽影鼠"), /老鼠职业 → 幽影鼠（右侧开关）.*\[Rats\] Wisp/);
+  assert.match(search("幽影"), /老鼠职业 → 幽影（右侧开关）.*\[Rats\] Wisp/);
   assert.match(search("毒饵警报"), /职业对抗 → 毒饵警报.*\[Match\] PoisonAlarm/);
   assert.equal(search("Poisoned bait alert"), search("毒饵警报"));
   for (const key of ["快速下药", "Quick poisoning", "FastPoison"]) {
@@ -491,7 +491,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     }
   }
   const ally = ideas.find(idea => idea.chefAlly);
-  assert.equal(ally.name, "内鬼鼠");
+  assert.equal(ally.name, "内鬼");
   assert.match(ally.play, /照常会饿、会死，也能复活.*魔术师能换到你.*傀儡师能拿你当替身/);
   assert.match(ally.counter, /换人不重置报点冷却，死亡立即清零/);
   assert.ok(!jobs.includes(ally) && !skillPool([wildcard], 2).includes(ally));
@@ -539,7 +539,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     const index = Math.max(0, Math.min(6, n - 7));
     const seconds = base[index];
     assert.equal(chefCooldown(n), seconds);
-    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒");
+    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
@@ -550,7 +550,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   const mask = jobs.find(r => r.name === "傀儡师");
   assert.equal(jobs.length, 11);
   assert.deepEqual(teams.map(team => team.length), [3, 4, 4]);
-  const wisp = jobs.find(r => r.name === "幽影鼠");
+  const wisp = jobs.find(r => r.name === "幽影");
   assert.equal(wisp.job.group, "游侠");
   assert.equal(wisp.job.enabledByDefault, true);
   const withoutWisp = jobs.filter(r => r !== wisp);
@@ -611,7 +611,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.deepEqual(skillPool(jobs, jobCount), repeatable);
   const manual = fs.readFileSync(path.join(__dirname, "../docs/roles.md"), "utf8");
   for (const [enabled, prefix] of [
-    [nine, ""], [original, "含幽影鼠，"], [withoutWisp, "仅含塔罗师，"], [jobs, "默认十一职，"]
+    [nine, ""], [original, "含幽影，"], [withoutWisp, "仅含塔罗师，"], [jobs, "默认十一职，"]
   ]) {
     for (const [all, label] of [[false, "按名额分配，名额充足"], [true, "全员职业"]]) {
       const title = prefix + label;
