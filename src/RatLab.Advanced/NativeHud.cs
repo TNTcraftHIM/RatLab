@@ -553,8 +553,6 @@ internal static partial class NativeHud
         {
             _announcedRecruit = default;
             // 幽灵没有技能横幅，换身体还会清空待播文字。原版个人通知能跨过这次切换。
-            if (_pending == Text["round.mole"])
-                _pending = null;
             RatLab.API.Panel.Notify(Text["round.released"]);
         }
         if (_lastCue == Cue.MoleDown && state.Cue != Cue.MoleDown)
@@ -563,7 +561,10 @@ internal static partial class NativeHud
         {
             _announcedRecruit = recruit;
             _nextText = 0;
-            Say(mole ? Text["round.mole"] : Text["round.recruited"], 2.5f);
+            if (mole)
+                Announce(Text["round.mole"], duration: 2.5f);
+            else
+                Say(Text["round.recruited"], 2.5f);
         }
         RoleIntro.Draw(screen, state, teach);
         HudArt.Visible(_root, true);
