@@ -4,6 +4,8 @@ using System.Linq;
 using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+using DecalLayers = UnityEngine.Rendering.HighDefinition.RenderingLayerMask;
 using Object = UnityEngine.Object;
 
 namespace RatLab.Rooms;
@@ -16,6 +18,7 @@ internal static class NativeUnfinishedDiner
     internal const string CrackName = "RatLab · Crack";
     internal const string TwinName = "RatLab · Ghost twin";
     internal const string FrameName = "RatLab · Crooked frame";
+    internal const string ClayName = "RatLab · Clay";
 
     // 24 秒一换、提前 2 秒预告，都还没有试玩依据，待试玩。血月亮场 22 秒，取同一个量级。
     internal const float HalfCycle = 24f, Warning = 2f;
@@ -46,6 +49,22 @@ internal static class NativeUnfinishedDiner
     private static readonly int Emissive = Shader.PropertyToID("_EmissiveColor");
     private static readonly int BaseMap = Shader.PropertyToID("_BaseColorMap");
 
+    // 白模：一层灰白的贴花盖住白的那半，地板、墙、柱子、窗帘、灯和摆件的贴图颜色都没了，光影还在。
+    // 原版的贴花和所有渲染器只用第 1 个渲染层。这里另用第 7 层，只有点名的布景收得到，玩家、物品、任务机关不沾。
+    internal const int ClayLayer = 6;
+    private const int MaskSize = 1024;
+    private static readonly Rect MaskArea = Rect.MinMaxRect(-6.2f, -11.2f, 16.2f, 9.2f);
+    // 白模盖到墙心：墙朝里的那面盖得到，墙另一面的房间不沾。北厅比大堂往西多出一块。
+    private const float ClaySouth = -11f, ClayNorth = 8.9f, ClayEast = 15.9f, AnnexSouth = 3.1f;
+    private static float ClayWest(float z) => z > AnnexSouth ? -5.9f : 2.05f;
+    // 从地板面下 6 厘米盖到天花板上面（天花板 4.4 米）。地板下的夹层不盖。
+    private const float ClayMiddle = 2.32f, ClayDepth = 4.76f;
+    private static readonly Color Clay = new(.74f, .74f, .72f, 1f);
+    // 灯照不到的地方原本近乎全黑，白模自己再发一点光把它垫成中灰。待试玩。
+    private const float ClayLift = .1f;
+    // 发光的边沿着裂缝一格一格走，每格横移不超过 4 厘米，离裂缝线最多差 2 厘米，和遮罩一个像素差不多。
+    private const float LiftStep = .04f;
+
     private sealed class Piece
     {
         internal bool East, White;
@@ -56,6 +75,10 @@ internal static class NativeUnfinishedDiner
     private static readonly List<Piece> Pieces = new();
     private static readonly Dictionary<Material, Material> Blanks = new();
     private static readonly List<(Transform Item, Vector3 Position, Vector3 Scale)> Stretched = new();
+    private static readonly List<(Renderer Paint, uint Layers, Material[] Looks)> Clayed = new();
+    private static readonly List<Object> ClayParts = new();
+    // 0 是东半边白时用的那套投影，1 是西半边白时用的。
+    private static readonly GameObject[] ClayHalves = new GameObject[2];
     private static GameObject _root;
     private static Driver _driver;
     private static Material _glow;
@@ -106,6 +129,8 @@ internal static class NativeUnfinishedDiner
         {
             Stretch(plan);
             Physics.SyncTransforms();
+            // 白模先铺，家具后收：家具记下的「上色」材质就是铺过之后的那份，还原时家具先退、白模后退，退回原版。
+            BuildClay(plan);
             Collect(plan);
             if (Count(true) == 0 || Count(false) == 0)
                 throw new InvalidOperationException("The unfinished diner needs furniture on both sides of the crack.");
@@ -154,6 +179,18 @@ internal static class NativeUnfinishedDiner
         Object.Destroy(_strips);
         _glow = null;
         _strips = null;
+        foreach (var (paint, layers, looks) in Clayed)
+        {
+            if (!paint)
+                continue;
+            paint.renderingLayerMask = layers;
+            paint.sharedMaterials = looks;
+        }
+        Clayed.Clear();
+        foreach (var part in ClayParts)
+            Object.Destroy(part);
+        ClayParts.Clear();
+        ClayHalves[0] = ClayHalves[1] = null;
         for (int i = Stretched.Count - 1; i >= 0; i--)
         {
             var (item, position, scale) = Stretched[i];
@@ -381,6 +418,142 @@ internal static class NativeUnfinishedDiner
 
     private static void Shine(float level) => _glow.SetColor(Emissive, Glow * level);
 
+    private static void BuildClay(NativeReorder.Plan plan)
+    {
+        // 原版毒液、弹孔用的贴花着色器，不带新着色器。
+        var decal = Shader.Find("HDRP/Decal");
+        var lift = Dress(new Material(decal), null);
+        float bandWest = Crack.Min(point => point.x) - .05f, bandEast = Crack.Max(point => point.x) + .05f;
+        var cuts = new List<float> { ClaySouth };
+        for (int i = 1; i < Crack.Length; i++)
+        {
+            int steps = Mathf.CeilToInt(Mathf.Abs(Crack[i].x - Crack[i - 1].x) / LiftStep);
+            for (int step = 1; step <= steps; step++)
+                cuts.Add(Mathf.Lerp(Crack[i - 1].y, Crack[i].y, (float)step / steps));
+        }
+        cuts[^1] = ClayNorth;
+        for (int half = 0; half < 2; half++)
+        {
+            bool east = half == 0;
+            var holder = new GameObject(ClayName);
+            holder.SetActive(false);
+            holder.transform.SetParent(_root.transform, false);
+            Project(holder.transform, Dress(new Material(decal), Mask(east)), MaskArea.xMin, MaskArea.xMax, MaskArea.yMin, MaskArea.yMax);
+            // 游戏里的贴花自发光不认贴图，只认投影盒。离裂缝远的地方用大盒子，裂缝来回摆的那一带切成横条，每条一头顶在裂缝上。
+            if (east)
+                Project(holder.transform, lift, bandEast, ClayEast, ClaySouth, ClayNorth);
+            else
+            {
+                Project(holder.transform, lift, ClayWest(ClaySouth), bandWest, ClaySouth, AnnexSouth);
+                Project(holder.transform, lift, ClayWest(ClayNorth), bandWest, AnnexSouth, ClayNorth);
+            }
+            for (int i = 1; i < cuts.Count; i++)
+            {
+                float crack = CrackX((cuts[i - 1] + cuts[i]) * .5f);
+                Project(holder.transform, lift, east ? crack : bandWest, east ? bandEast : crack, cuts[i - 1], cuts[i]);
+            }
+            ClayHalves[half] = holder;
+        }
+
+        // 只有布景收白模这一层：墙、地、天花、柱子、窗帘、灯、摆件。玩家、物品、任务机关、门、能躲的箱子、鼠窝口保持原色，在灰白里一眼找得到。
+        var room = new Bounds(new Vector3(MaskArea.center.x, ClayMiddle, MaskArea.center.y), new Vector3(MaskArea.width, ClayDepth, MaskArea.height));
+        var open = new Dictionary<Material, Material>();
+        foreach (var paint in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            if (paint is not (MeshRenderer or SkinnedMeshRenderer) || paint.gameObject.scene != plan.Scene ||
+                paint.gameObject.layer != 0 || !paint.bounds.Intersects(room) ||
+                paint.GetComponentInParent<NetworkObject>() || paint.GetComponentInParent<Interactable>() ||
+                paint.GetComponentInParent<Rigidbody>() || paint.GetComponentInParent<PlayerController>() ||
+                paint.GetComponentInParent<RatEnterable>() || paint.GetComponentInParent<HideInObject>() ||
+                paint.transform.root.name.StartsWith("TeleportTube", StringComparison.Ordinal))
+                continue;
+            var looks = paint.sharedMaterials;
+            Clayed.Add((paint, paint.renderingLayerMask, looks));
+            paint.renderingLayerMask |= 1u << ClayLayer;
+            // 原版天花板和房梁的材质关了贴花。换一份打开的，别的不动。
+            if (!looks.Any(Shut))
+                continue;
+            paint.sharedMaterials = looks.Select(look =>
+            {
+                if (!Shut(look))
+                    return look;
+                if (!open.TryGetValue(look, out var copy))
+                {
+                    open[look] = copy = new Material(look) { name = "RatLab · " + look.name };
+                    copy.SetFloat("_SupportDecals", 1f);
+                    HDMaterial.ValidateMaterial(copy);
+                    ClayParts.Add(copy);
+                }
+                return copy;
+            }).ToArray();
+        }
+    }
+
+    private static bool Shut(Material look) => look && look.shader.name == "HDRP/Lit" && look.IsKeywordEnabled("_DISABLE_DECALS");
+
+    // 有遮罩的那份盖颜色：只改底色、金属度和光滑度，不动法线，木纹砖缝的凹凸还看得出形状。没遮罩的那份只发光。
+    // 排在毒液、弹孔之前画，它们照样盖在上面。
+    private static Material Dress(Material clay, Texture2D mask)
+    {
+        clay.name = ClayName;
+        ClayParts.Add(clay);
+        if (mask)
+            ClayParts.Add(mask);
+        clay.SetTexture(BaseMap, mask);
+        clay.SetColor(FadedLit.Tint, Clay);
+        float colour = mask ? 1f : 0f;
+        foreach (var (name, value) in new[]
+                 {
+                     ("_AffectAlbedo", colour), ("_AffectMetal", colour), ("_AffectSmoothness", colour), ("_AffectNormal", 0f),
+                     ("_AffectAO", 0f), ("_AffectEmission", 1f - colour), ("_Smoothness", .12f), ("_Metallic", 0f), ("_DecalBlend", 1f),
+                     ("_MaskBlendSrc", 0f), ("_NormalBlendSrc", 0f), ("_DrawOrder", -50f), ("_UseEmissiveIntensity", 0f)
+                 })
+            clay.SetFloat(name, value);
+        HDMaterial.ValidateMaterial(clay);
+        clay.SetColor(Emissive, Clay * ClayLift);
+        return clay;
+    }
+
+    // 朝下投的一个盒子。贴花是按体积盖的，盒子里朝哪边的面都盖得到，天花板也算。
+    private static void Project(Transform holder, Material look, float west, float east, float south, float north)
+    {
+        var one = new GameObject(ClayName);
+        one.transform.SetParent(holder, false);
+        one.transform.SetPositionAndRotation(new Vector3((west + east) * .5f, ClayMiddle, (south + north) * .5f), Quaternion.Euler(90f, 0f, 0f));
+        var decal = one.AddComponent<DecalProjector>();
+        decal.material = look;
+        decal.pivot = Vector3.zero;
+        decal.size = new Vector3(east - west, north - south, ClayDepth);
+        // 不按朝向淡出，墙和天花板跟地板一样盖满。
+        decal.startAngleFade = 180f;
+        decal.endAngleFade = 180f;
+        decal.decalLayerMask = (DecalLayers)(1u << ClayLayer);
+    }
+
+    // 遮罩按裂缝画：白的那半不透明，另一半透明。
+    private static Texture2D Mask(bool east)
+    {
+        var mask = new Texture2D(MaskSize, MaskSize, TextureFormat.RGBA32, false)
+        {
+            name = ClayName, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+        };
+        var pixels = new Color32[MaskSize * MaskSize];
+        for (int row = 0; row < MaskSize; row++)
+        {
+            float z = MaskArea.yMin + (row + .5f) / MaskSize * MaskArea.height;
+            float crack = CrackX(z), west = ClayWest(z);
+            for (int column = 0; column < MaskSize; column++)
+            {
+                float x = MaskArea.xMin + (column + .5f) / MaskSize * MaskArea.width;
+                bool white = z > ClaySouth && z < ClayNorth && x < ClayEast && x > west && x > crack == east;
+                pixels[row * MaskSize + column] = new Color32(255, 255, 255, white ? (byte)255 : (byte)0);
+            }
+        }
+        mask.SetPixels32(pixels);
+        mask.Apply(false, true);
+        return mask;
+    }
+
     // 各端都从房主的时钟算是第几个半周期，迟到或卡了一下，下一帧直接对上，不发消息。
     private static void Tick(bool initial)
     {
@@ -402,6 +575,8 @@ internal static class NativeUnfinishedDiner
             _warned = false;
             _scan = 0;
             Shine(1f);
+            ClayHalves[0].SetActive(EastWhite);
+            ClayHalves[1].SetActive(!EastWhite);
         }
         Repaint();
         if (into >= HalfCycle - Warning)

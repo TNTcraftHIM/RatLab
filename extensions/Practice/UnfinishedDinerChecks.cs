@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Linq;
 using RatLab.Rooms;
+using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
@@ -35,6 +37,7 @@ internal static partial class RoomChecks
             NativeUnfinishedDiner.Half == 0 && NativeUnfinishedDiner.EastWhite);
         Room.Trace($"Unfinished west={NativeUnfinishedDiner.Count(false)} east={NativeUnfinishedDiner.Count(true)} twins={twins.Length}");
         UnfinishedStretch(root.transform);
+        UnfinishedClay(chef, rat);
         Rigidbody[] OnTables() => Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None)
             .Where(b => !b.isKinematic && b.position.y > 1f && b.position.x > 2.2f && b.position.z > -10.8f && b.position.z < 8.6f &&
                 !b.GetComponentInParent<PlayerController>() &&
@@ -82,6 +85,7 @@ internal static partial class RoomChecks
         kept += items.Length;
 
         // 状态二：西半边白，东半边实。
+        UnfinishedClay(chef, rat);
         yield return UnfinishedPush(chef, edge, table - edge, 90, watch: table);
         Check("unfinished chef is still stopped by the white round table", _unfinishedClosest > 1.25f);
         Room.Trace($"Unfinished chef closest to the white table centre {_unfinishedClosest:F2} m");
@@ -177,6 +181,38 @@ internal static partial class RoomChecks
             reach < chef.MaxGrabDistance && offered == reachable);
     }
 
+    // 白模只盖白的那半，边跟着裂缝走；玩家、物品和任务机关不收白模，地板和天花板收。
+    private static void UnfinishedClay(ChefController chef, RatController rat)
+    {
+        bool east = NativeUnfinishedDiner.EastWhite;
+        var boxes = Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None)
+            .Where(box => box.name == NativeUnfinishedDiner.ClayName).ToArray();
+        var strips = boxes.Where(box => box.size.y < .5f).ToArray();
+        bool Hugs(DecalProjector strip)
+        {
+            var at = strip.transform.position;
+            float crack = NativeUnfinishedDiner.CrackX(at.z);
+            return at.x > crack == east && Mathf.Abs(at.x + (east ? -.5f : .5f) * strip.size.x - crack) < .001f;
+        }
+        string side = east ? "east" : "west";
+        Check($"unfinished clay covers only the {side} half and its edge follows the crack",
+            strips.Length >= 200 && boxes.Length - strips.Length == (east ? 2 : 3) && strips.All(Hugs));
+        const uint bit = 1u << NativeUnfinishedDiner.ClayLayer;
+        bool Clay(Component item) => item.GetComponentsInChildren<Renderer>().Any(paint => (paint.renderingLayerMask & bit) != 0);
+        var floors = UnfinishedFloors();
+        Check($"unfinished floor and ceiling take the clay with the {side} half white", floors.Length >= 40 && floors.All(floor =>
+            (floor.renderingLayerMask & bit) != 0 && floor.sharedMaterials.All(look => !look.IsKeywordEnabled("_DISABLE_DECALS"))));
+        Check($"unfinished players, items, doors and task objects keep their colours with the {side} half white", !Clay(chef) && !Clay(rat) &&
+            Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).All(body => !Clay(body)) &&
+            Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None).All(action => !Clay(action)) &&
+            Object.FindObjectsByType<NetworkObject>(FindObjectsSortMode.None).All(item => !Clay(item)));
+    }
+
+    // 大堂里带地板和天花板的那些格子。
+    private static MeshRenderer[] UnfinishedFloors() => Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+        .Where(paint => paint.bounds.center.x is > 3f and < 15f && paint.bounds.center.z is > -10f and < 8f &&
+            paint.sharedMaterials.Any(look => look && look.name.EndsWith("FloorPlanks", System.StringComparison.Ordinal))).ToArray();
+
     private static float _unfinishedClosest;
 
     private static Transform UnfinishedFind(string name, float x, float z) =>
@@ -218,9 +254,15 @@ internal static partial class RoomChecks
         var bar = GameObject.Find("new_bar");
         var stool = UnfinishedFind("kruk_round", 6.89f, -9.21f);
         var frame = UnfinishedFind("WorkingDoor", 9f, -10.983f)?.Find("doorframe")?.GetComponent<MeshRenderer>();
-        Check("unfinished double reset leaves no root, crack, twin or white material and puts the stools back",
+        var floors = UnfinishedFloors();
+        Check("unfinished double reset takes the clay off every renderer and gives the ceiling its own material back",
+            Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .All(paint => (paint.renderingLayerMask & 1u << NativeUnfinishedDiner.ClayLayer) == 0) &&
+            floors.Length >= 40 && floors.All(floor => floor.sharedMaterials.Any(look => look.name == "Ceiling" &&
+                look.IsKeywordEnabled("_DISABLE_DECALS"))));
+        Check("unfinished double reset leaves no root, crack, twin, clay or white material and puts the stools back",
             !NativeUnfinishedDiner.Active && all.Count(t => t.name is NativeUnfinishedDiner.RootName or NativeUnfinishedDiner.TwinName
-                or NativeUnfinishedDiner.CrackName or NativeUnfinishedDiner.FrameName) == 0 &&
+                or NativeUnfinishedDiner.CrackName or NativeUnfinishedDiner.FrameName or NativeUnfinishedDiner.ClayName) == 0 &&
             bar && bar.GetComponentsInChildren<Collider>().All(c => c.enabled) &&
             bar.GetComponentsInChildren<MeshRenderer>()
                 .All(r => r.sharedMaterials.All(m => m && !m.name.StartsWith("RatLab · ", System.StringComparison.Ordinal))) &&
