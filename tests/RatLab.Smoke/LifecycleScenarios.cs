@@ -68,8 +68,10 @@ internal static partial class Scenarios
         int thunder = UiProbe.Thunder;
         Net.Disconnect(Other.OwnerClientId);
         Other.TauntServerRpc();
+        if (_advanced != null)
+            PressSkill(Other);
         Require(Other.IsSpawned && taunts == 0 && UiProbe.Thunder == thunder,
-            "a disconnected player's last taunt cannot fire a skill before despawn");
+            "a disconnected player's last taunt or skill press cannot fire a skill before despawn");
         Net.ConnectedClients.Add(Other.OwnerClientId, new object());
         Runner.Grab(Chef);
         Chef.IsSpawned = false;

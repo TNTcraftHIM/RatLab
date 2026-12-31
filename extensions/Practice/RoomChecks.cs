@@ -411,7 +411,7 @@ internal static partial class RoomChecks
         var forward = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
         var right = Vector3.Cross(Vector3.up, forward);
         double cast = game.NetworkManager.ServerTime.Time;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Trickster));
         var state = Jobs.State(rat);
         Check("trickster starts one cooldown and a three-second boost", state.Wait is > 29 and <= 30 &&
             System.Math.Abs(state.BoostUntil - cast - 3) < .05);

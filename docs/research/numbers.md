@@ -50,7 +50,7 @@
 | 近身目标 0.75 米（归位、借尸、伪装、代抽） | `RatStatus.cs Reach` | 没有依据 · 只能试玩 | 原版[第一人称探测 0.3 米][输入]量的是镜头，这里量两只鼠身，不能直接比 | 看要不要贴上去才选得中，会不会选错人 |
 | 换位冷却 20 秒，扣 15% | `SwapCd` `SwapCost` | 没有依据 · 只能试玩 | 15% 等于 36 秒自然挨饿 | 记被换走的人停工几秒 |
 | 百变鼠每 30 秒换招 | `RotationSeconds` | 没有依据 · 只能试玩 | v11 加入后没变过，没写原因 | 看有没有还没用就换掉的招 |
-| 幽影站定 5%～10%，静步 16%，走路 44%，开始互动 27%，冲刺 100% | `WispOpacity` `Rules/WispRules.cs SpeedPower` `Rules/WispRules.cs ActionStart` `Rules/WispRules.cs SettleSeconds` | 房主看录像定下 #14743 | 在 2、5、10 米和画面边缘各拍一段，按「正面看得清，远处和余光不显眼」选定 | 暗处和亮处各站一次，问厨师看没看见 |
+| 幽影站定 5%～10%，静步 16%，走路 44%，开始互动 27%，冲刺 100% | `Rats/Wisp.cs Resting` `Rules/WispRules.cs SpeedPower` `Rules/WispRules.cs ActionStart` `Rules/WispRules.cs SettleSeconds` | 房主看录像定下 #14743 | 在 2、5、10 米和画面边缘各拍一段，按「正面看得清，远处和余光不显眼」选定 | 暗处和亮处各站一次，问厨师看没看见 |
 | 幽影显形 0.15 秒，变淡 0.4 秒 | `Rules/WispRules.cs RevealSeconds` `Rules/WispRules.cs FadeSeconds` | 没有依据 · 只能试玩 | 显形比平均反应快，来得及露馅 | 起跑时问厨师有没有觉得突然冒出来 |
 | 塔罗师冷却 30 秒 | `TarotCooldown` | 没有依据 · 只能试玩 | 四张大奖合计 8%。单抽合计 8%，符合房主要的「低」（#13278）。按 10 分钟抽满 20 次算，一局里至少出一张的机会是 81% | 记一局抽几次、出几张大奖。每局都出就加长冷却 |
 | 其余 11 种牌合计 92%，命运之轮 ±25% | `Rules/TarotRules.cs WheelUp` | 没有依据 · 只能试玩 | 合计 100% 重算过，每张多少没写原因 | 记哪张牌让人想再抽、哪张没人在意 |

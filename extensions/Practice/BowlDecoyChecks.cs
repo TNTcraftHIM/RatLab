@@ -35,7 +35,7 @@ internal static partial class RoomChecks
         if (!root)
             return false;
         string binding = InputController.instance.GetActionDisplayString("Taunt");
-        string action = NativeHud.Text["action.bowl-decoy"];
+        string action = Trickster.Text["trickster.action-bowl"];
         var labels = root.GetComponentsInChildren<TextMeshProUGUI>();
         bool key = screen.InteractElements.Any(row => row && row.isActiveAndEnabled && row.Enable &&
             row.ControlName?.ToLowerInvariant() == "taunt" && row.ControlText.text == binding && row.InteractText.text == action);
@@ -43,7 +43,7 @@ internal static partial class RoomChecks
             $"hint={string.Join(" | ", labels.Select(label => label.text))}");
         return rat.PossibleInteractables.Contains(rat.EnteredObject) && !string.IsNullOrWhiteSpace(binding) &&
             (key || labels.Any(t => HubShows(t, action)) && labels.Any(t => HubShows(t, binding))) &&
-            labels.Any(t => HubShows(t, NativeHud.Text.Format("trickster.bowl", Balance.BoostSeconds)));
+            labels.Any(t => HubShows(t, RoleRuntime.Sheet.Fill(Trickster.Text["trickster.bowl"], _ => binding)));
     }
 
     private static IEnumerator CheckBowlDecoys(RatController rat, ChefController chef)
@@ -138,7 +138,7 @@ internal static partial class RoomChecks
                 bool SamePayment() => Jobs.State(rat).BoostUntil == state.BoostUntil &&
                     System.Math.Abs(Now() + Jobs.State(rat).Wait - cast.Start - 30) < .06;
                 Check($"{trial} pays one cooldown and starts the original three-second sprint bonus", SamePayment() &&
-                    state.Cooldown == 30 && Balance.BoostSeconds == 3 && Balance.DecoySeconds == 3 &&
+                    state.Cooldown == 30 && Trickster.DecoySeconds == 3 &&
                     System.Math.Abs(state.BoostUntil - cast.Start - 3) < .05);
                 if (trial == "expiry")
                 {

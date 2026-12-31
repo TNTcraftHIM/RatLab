@@ -64,10 +64,8 @@ internal static class RoleIntro
                 ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
             (Job.Glider, _) => ("Jump", "Sprint"),
-            (Job.Trickster, _) => ("Taunt", "Sprint"),
             (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),
             (Job.None, _) => (null, null),
-            (Job.Wisp, _) => ("Prone", null),
             _ => ("Taunt", null)
         };
         static string Binding(string input, bool pathOnly = false) =>
@@ -111,7 +109,6 @@ internal static class RoleIntro
                 "job.fighter" => Copy.Format(id, button, second, tuning.Stamina),
                 "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
                 "job.magician" => Copy.Format(id, button, second, tuning.SwapCost),
-                "job.wisp" => Copy.Format(id, button, second, tuning.WispOpacity),
                 "job.wildcard" => Copy.Format(id, button, second, tuning.RotationSeconds),
                 "style.listen.tip" => Copy.Format(id, button, second, tuning.ListenFollow),
                 "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),

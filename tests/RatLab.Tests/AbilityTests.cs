@@ -15,7 +15,7 @@ public class AbilityTests
         Assert.True(timer.TryUse(Job.Fighter, 1, 20, 2, () => true));
         Assert.Equal(45f, timer.Wait(Job.Fighter, 1, 2));
         Assert.Equal(6d, timer.BoostUntil(Job.Fighter, 1, 20));
-        Assert.Equal(0f, timer.Wait(Job.Trickster, 1, 2));
+        Assert.Equal(0f, timer.Wait(Job.Magician, 1, 2));
         Assert.False(timer.TryUse(Job.Fighter, 1, 20, 46.99, Escape));
         Assert.Equal(0, escapes);
         Assert.True(timer.TryUse(Job.Fighter, 1, 20, 47, Escape));
@@ -26,7 +26,6 @@ public class AbilityTests
     }
 
     [Theory]
-    [InlineData(2, 30)]
     [InlineData(3, 45)]
     [InlineData(7, 90)]
     public void EveryInstantSkillIsReusableAsSoonAsItsCooldownEnds(int number, int seconds)
@@ -49,18 +48,6 @@ public class AbilityTests
         Assert.False(timers.TryUse(Job.Fighter, 4, 14, 10, () => false));
         Assert.Equal(0f, timers.Wait(Job.Fighter, 4, 10));
         Assert.Equal(0d, timers.BoostUntil(Job.Fighter, 4, 14));
-    }
-
-    [Fact]
-    public void SimultaneousTrickstersKeepTheirOwnBoostAndCooldown()
-    {
-        var timers = new Cooldowns();
-        Assert.True(timers.TryUse(Job.Trickster, 4, 14, 5, () => true));
-        Assert.True(timers.TryUse(Job.Trickster, 8, 18, 5.2, () => true));
-        Assert.Equal(8, timers.BoostUntil(Job.Trickster, 4, 14), 4);
-        Assert.Equal(8.2, timers.BoostUntil(Job.Trickster, 8, 18), 4);
-        Assert.Equal(0, timers.BoostUntil(Job.Trickster, 4, 24));
-        Assert.Equal(25f, timers.Wait(Job.Trickster, 4, 10));
     }
 
     [Fact]

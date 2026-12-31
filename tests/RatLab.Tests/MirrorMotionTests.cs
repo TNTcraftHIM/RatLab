@@ -10,27 +10,12 @@ public class MirrorMotionTests
     [Fact]
     public void DelayedMessagesExpireAtTheOriginalDeadline()
     {
-        Assert.True(MirrorMotion.Active(8, 10.999));
-        Assert.False(MirrorMotion.Active(8, 11));
-        Assert.False(MirrorMotion.Active(8, 11.001));
-        Assert.True(MirrorMotion.Active(11, 11));
-    }
-
-    [Fact]
-    public void AShorterDecoyDoesNotShortenTheBoost()
-    {
-        var previous = Tuning.Current;
-        try
-        {
-            Tuning.Current.SixDecoyTenths = 17;
-            Assert.True(MirrorMotion.Active(8, 9.699));
-            Assert.False(MirrorMotion.Active(8, 9.7));
-            Assert.Equal(3f, Balance.BoostSeconds);
-        }
-        finally
-        {
-            Tuning.Current = previous;
-        }
+        Assert.True(MirrorMotion.Active(8, 10.999, 3));
+        Assert.False(MirrorMotion.Active(8, 11, 3));
+        Assert.False(MirrorMotion.Active(8, 11.001, 3));
+        Assert.True(MirrorMotion.Active(11, 11, 3));
+        Assert.True(MirrorMotion.Active(8, 9.699, 1.7f));
+        Assert.False(MirrorMotion.Active(8, 9.7, 1.7f));
     }
 
     [Theory]
