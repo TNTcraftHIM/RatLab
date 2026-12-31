@@ -1336,8 +1336,7 @@ internal static partial class Scenarios
             Reject(nameof(Frame.Struggle), BitConverter.GetBytes(1), "a chef cannot have passenger struggle progress");
             foreach (float cooldown in new[] { -1f, float.NaN, float.PositiveInfinity })
                 Reject(nameof(Frame.Cooldown), BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
-            foreach (byte reserved in new byte[] { 128 })
-                Reject(nameof(Frame.Features), new[] { reserved }, "reserved feature bits cannot open a role session");
+            Reject(nameof(Frame.Features), new[] { unchecked((byte)~TaskFeatures.All) }, "reserved feature bits cannot open a role session");
             Reject(nameof(Frame.Duel), new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
             Reject(nameof(Frame.Duel), new byte[] { 0, 1 }, "a cleared duel cannot retain a chef");
             Reject(nameof(Frame.Exile), new byte[] { 3 }, "an unknown challenge cannot open a guest session");
@@ -1577,25 +1576,26 @@ internal static partial class Scenarios
         input.sprint = true;
         Tick(592.25f);
         CheckCast(before, EffectKind.Scarecrow, Chef);
-        Tick(602);
+        float life = Skill(nameof(Tuning.Scarecrow)).Value;
+        Tick(592 + life);
         before = Bus.Sent.Count;
         input.sprint = true;
-        Tick(602.125f);
-        CheckWindow(before, EffectKind.RecallStart, 0, 602.625);
-        Tick(602.625f);
+        Tick(592.125f + life);
+        CheckWindow(before, EffectKind.RecallStart, 0, 592.625 + life);
+        Tick(592.625f + life);
         Require(Chef.Teleports == 2 && Last(Chef).Wait == 622.25f - Time.time,
-            "a return begun just before ten seconds finishes even after the decoy expires");
+            "a return begun just before the decoy expires still finishes afterwards");
         Tick(622.25f);
         before = Bus.Sent.Count;
         input.sprint = true;
         Tick(622.5f);
         CheckCast(before, EffectKind.Scarecrow, Chef);
-        Tick(632);
+        Tick(622 + life);
         before = Bus.Sent.Count;
         input.sprint = true;
-        Tick(632.5f);
-        Require(Effects(before, EffectKind.RecallStart).Length == 0 && Chef.Teleports == 2 && Last(Chef).Wait == 20,
-            "at exactly ten seconds an expired scarecrow cannot be recalled");
+        Tick(622.5f + life);
+        Require(Effects(before, EffectKind.RecallStart).Length == 0 && Chef.Teleports == 2 && Last(Chef).Wait == 652.5f - Time.time,
+            "at the exact end of its life an expired scarecrow cannot be recalled");
     }
 
     private static void CheckRoomLimits()

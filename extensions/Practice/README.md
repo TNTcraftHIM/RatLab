@@ -207,7 +207,7 @@
 
 **快速下药练习**　隔离副本用 `-ratlab-practice -ratlab-poison` 直达。要从菜单进，可再加 `-ratlab-hub`，从「抓捕与救援」选「抓鼠送笼」。瞄准左侧药瓶按 **E**，对准右侧三角奶酪按住**鼠标左键 0.8 秒**。提前松开或移开准星会取消，读满才扣药。同一块奶酪不能重复投药。空瓶不再提示下药，按 **E** 放下空瓶再抓鼠。**R** 换一对新物件。练习瓶只给这块奶酪用，切课会收走这对物件和它们留下的药迹。
 
-联机时「快速下药」默认开启。开局通过 API 和 Advanced 的同版检查，就用本课的 0.8 秒和空瓶、重复投药保护。房主在 **F8 → 职业与任务 → 职业对抗** 关掉，才是原版的 **3 秒**。「毒饵警报」是另一个开关，两项默认都开。
+联机时「快速下药」默认开启。开局通过 API 和 Advanced 的同版检查，就用本课的 0.8 秒和空瓶、重复投药保护。房主在 **F8 → 本局** 关掉，才是原版的 **3 秒**。「毒饵警报」是另一个开关，两项默认都开。
 
 ### 开笼判定
 
@@ -353,7 +353,7 @@
 | [失重厅](#失重厅) | 鼠跳浮桌，厨师绕翻桌截击 |
 | [整厅异象](#整厅异象) | 第二页第四行。展开后在五张地图中选一张，按 **V** 换边试走同一条路 |
 
-**联机选图**　房主在 **F8 → 地图与房间** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）只抽开放厨房（16）或失重厅（17），各占 50%。选「手选地图」可指定[十五张餐厅重排图](../../docs/first-night.md#十五张餐厅重排图)中的任意一张。以下五张图尚未打包或联机实测。联机照常抽任务，星数和「任务异化」由房主设置。
+**联机选图**　房主在 **F8 → 地图** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）只抽开放厨房（16）或失重厅（17），各占 50%。选「手选地图」可指定[十五张餐厅重排图](../../docs/first-night.md#十五张餐厅重排图)中的任意一张。以下五张图尚未打包或联机实测。联机照常抽任务，星数和「任务异化」由房主设置。
 
 ### 整厅异象
 
@@ -533,7 +533,7 @@ You can also draw in the cage when awake, empty-handed and between timed actions
 
 Two pages offer 17 drills across 16 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Ring Corridor**, **Open Kitchen**, **Gravity Hall** or **Restaurant variants**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
 
-**Multiplayer maps.** In **F8 → Maps & Rooms**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open Kitchen (16) or Gravity Hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls). The five variants below are pending packaging and multiplayer testing.
+**Multiplayer maps.** In **F8 → Maps**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open Kitchen (16) or Gravity Hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls). The five variants below are pending packaging and multiplayer testing.
 
 #### Restaurant variants
 

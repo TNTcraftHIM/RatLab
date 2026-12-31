@@ -33,7 +33,7 @@ internal static partial class Scenarios
         CheckGunRecallGuards();
         CheckGunRecallGuest();
         CheckGunRecallRecovery();
-        CheckChallengeAim(ChefStyle.Gunslinger);
+        CheckChallengeAim();
         CheckDuelWin();
         CheckDuelLoss();
         CheckDuelLastShot();
@@ -63,9 +63,6 @@ internal static partial class Scenarios
         Chef.RightArmTransform.position = ChefHome + new Vector3(.25f, 1f);
         Chef.BodyTargetTransform.position = ChefHome + Vector3.up;
         Runner.CharacterController.transform.position = RatHome;
-        // The stock rat is twice the size of its local capsule, so its body radius is 0.1 m.
-        foreach (var rat in Game.RatControllers)
-            rat.CharacterController.transform.localScale = new Vector3(2, 2, 2);
         var gun = new GunInteractable(0);
         gun.BulletCountVar.Value = bullets;
         GunInteractable.InScene = new[] { gun };
@@ -448,14 +445,13 @@ internal static partial class Scenarios
             next.Pickup.Pickups == 1, "a new round clears both timers, restores the preset and grants the new map's gun once");
     }
 
-    private static void CheckChallengeAim(ChefStyle style)
+    private static void CheckChallengeAim()
     {
         var gun = StartDuelRound(3);
-        Require(Last(Chef).Style == style, "the aim check uses the intended host-selected chef style");
+        Require(Last(Chef).Style == ChefStyle.Gunslinger, "the aim check uses the intended host-selected chef style");
         AsGuest(Chef, messages =>
         {
-            if (style == ChefStyle.Gunslinger)
-                gun.SetOwner(Chef.OwnerClientId);
+            gun.SetOwner(Chef.OwnerClientId);
             AimAt(ChefHome + new Vector3(0, 1.6f, 4));
             var eye = Chef.CameraPositionTransform.position;
             Collider At(RatController rat, float side, float depth)
@@ -470,7 +466,7 @@ internal static partial class Scenarios
                 PressShift();
                 Require(expected ? messages.Sent.Count == sent + 1 &&
                     messages.Sent.Last().Bytes.SequenceEqual(DuelPacket(expected.NetworkObjectId)) :
-                    messages.Sent.Count == sent, $"{style}: {reason}");
+                    messages.Sent.Count == sent, reason);
             }
 
             // GunRange uses radius 0.1 m. The clear gap to the crosshair is measured from its surface.

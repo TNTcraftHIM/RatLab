@@ -119,12 +119,12 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
       <h3>[[和朋友玩　·　2～4 人 || With friends · 2–4 players]]</h3>
       <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code>
       <ol>
-        <li>[[全员安装同一份完整包。房主选择原版餐厅对抗，人数含一名真人厨师。在大厅按 <kbd>F8</kbd> →“模组状态”，逐人核对六个插件的版本。 ||
-          Everyone installs the same full package. The host picks the original Restaurant Versus mode, with one human chef among the players. In the lobby, open <kbd>F8</kbd> → <strong>Mod status</strong> and check the versions of all six plugins for each player.]]</li>
+        <li>[[全员安装同一份完整包。房主选择原版餐厅对抗，人数含一名真人厨师。在大厅按 <kbd>F8</kbd>，打开“玩家”页，逐人核对六个插件的版本。 ||
+          Everyone installs the same full package. The host picks the original Restaurant Versus mode, with one human chef among the players. In the lobby, open <kbd>F8</kbd> → <strong>Players</strong> and check the versions of all six plugins for each player.]]</li>
         <li>[[房主把一张图放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。 ||
           The host puts one map at the path above in the multiplayer game folder. Create the folders if they are missing. Guests don't need to copy or select anything.]]</li>
-        <li>[[在大厅按 <kbd>F8</kbd> 打开“地图与房间”。“地图来源”选<strong>自制地图</strong>，“拼房地图”选<strong>房主自带图</strong>。 ||
-          In the lobby, press <kbd>F8</kbd> and open <strong>Maps & Rooms</strong>. Set <strong>Map source</strong> to <strong>Custom maps</strong> and <strong>Room map</strong> to <strong>Host drawing</strong>.]]</li>
+        <li>[[在大厅按 <kbd>F8</kbd>，打开“地图”页。“地图来源”选<strong>自制地图</strong>，“拼房地图”选<strong>房主自带图</strong>。 ||
+          In the lobby, press <kbd>F8</kbd> and open the <strong>Maps</strong> tab. Set <strong>Map source</strong> to <strong>Custom maps</strong> and <strong>Room map</strong> to <strong>Host drawing</strong>.]]</li>
         <li>[[照常开局。进入挑战后，本局暂停“职业对抗”和“任务异化”。切回餐厅后沿用原设置。 ||
           Start as usual. The challenge pauses <strong>Versus roles</strong> and <strong>Task variants</strong> for that round. Your settings come back when you return to the restaurant.]]</li>
       </ol>
@@ -155,7 +155,7 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
     <summary>[[手绘整张图，还是在原餐厅里改？ || Draw a whole map, or change the original restaurant?]]</summary>
     <p>[[想用工坊画整张图，“地图来源”选“自制地图”，再选“房主自带图”。想用原版房间组成环线，“地图来源”选“原版餐厅”，“餐厅布局”选“原房重组挑战”。两种短局都限 2～4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。 ||
       To play a map drawn here, set <b>Map source</b> to <b>Custom maps</b> and choose <b>Host drawing</b>. For a loop of original rooms, set <b>Map source</b> to <b>Original restaurant</b> and <b>Restaurant layout</b> to <b>Remix challenge</b>. Both are short games for 2–4 players with two fixed tasks. Just pick the challenge. Your restaurant presets are kept.]]</p>
-    <p>[[想保留原版任务和整局流程，在“餐厅布局”里选“单间扩建”，可以增加一间房和一条近路，职业与任务两个开关可分别设置。 ||
+    <p>[[想保留原版任务和整局流程，在“餐厅布局”里选“单间扩建”，可以增加一间房和一条近路，“职业对抗”和“任务异化”可以分别开关。 ||
       To keep the original tasks and a full game, choose <b>Add a room</b> under <b>Restaurant layout</b>. It adds one room and a shortcut. Roles and tasks keep their own switches.]]</p>
   </details>
   <details id="edit" open>
