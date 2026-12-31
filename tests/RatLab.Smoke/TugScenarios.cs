@@ -618,4 +618,70 @@ internal static partial class Scenarios
             Almost(Fighter.HungerAmountVar.Value, .85f) && Effects(before, EffectKind.Tug).Length == 1 &&
             Effects(before, EffectKind.NoSwap).Length == 0, "a cooling magician can still complete a normal tug");
     }
+
+    // A teammate under a bowl or in a pipe mouth can be picked. The caster and the Magician card keep the stricter rule.
+    private static void CheckCoveredSwap()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new[] { Job.None, Job.Magician, Job.None }, ChefStyle.Listen);
+        var home = new Vector3(6);
+        var cover = new Vector3(2);
+        void Place()
+        {
+            Tick(Time.time + 20.5f);
+            Fighter.CharacterController.transform.position = Scout.CharacterController.transform.position = home;
+            Runner.CharacterController.transform.position = cover;
+            Fighter.HungerAmountVar.Value = 1;
+        }
+        bool Swapped() => Fighter.CharacterController.transform.position == cover && Last(Fighter).Wait == 20 &&
+            Almost(Fighter.HungerAmountVar.Value, .85f);
+        bool Kept() => Fighter.CharacterController.transform.position == home && Last(Fighter).Wait == 0 &&
+            Fighter.HungerAmountVar.Value == 1;
+        var bowl = RatEnterable.Spawn(4730, cover);
+        bool TakenOver() => !Runner.EnteredObject && Fighter.EnteredObject == bowl && bowl.EnteredBy == Fighter &&
+            bowl.OwnerClientId == Fighter.OwnerClientId;
+
+        Place();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        PressSkill(Fighter);
+        Require(Swapped() && Runner.CharacterController.transform.position == home && TakenOver(),
+            "a magician takes over the bowl and its owner while the hidden teammate walks free");
+        Place();
+        PressSkill(Fighter);
+        Require(Kept() && TakenOver(), "a magician under a bowl cannot swap");
+        bowl.LetRatLeaveServerRpc();
+
+        bowl.LetRatEnterServerRpc(new(Runner));
+        bowl.EnteredBy = Scout;
+        PressSkill(Fighter);
+        Require(Kept() && Runner.EnteredObject == bowl, "a bowl registered to another rat leaves the teammate out of the draw");
+        bowl.EnteredBy = Runner;
+
+        Fighter.Grab(Chef);
+        PressSkill(Fighter);
+        Require(Swapped() && Chef.HeldRat == Runner && !Fighter.IsHeldByChef && TakenOver(),
+            "a held magician pulls the hidden teammate out of the bowl into the chef's grip");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        bowl.LetRatLeaveServerRpc();
+
+        Place();
+        var outward = Quaternion.Euler(0, 180, 0);
+        Runner.Teleport = new TeleportTube();
+        Runner.FirstPersonCameraPosition.rotation = outward;
+        Fighter.FirstPersonCameraPosition.rotation = Quaternion.Euler(0, 90, 0);
+        PressSkill(Fighter);
+        Require(Swapped() && Runner.CharacterController.transform.position == home &&
+            Fighter.FirstPersonCameraPosition.rotation.Equals(outward),
+            "a magician landing in a pipe mouth faces the way the teammate did, so the pipe does not pull him in");
+        Runner.Teleport = null;
+
+        Place();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        Runner.RatStateVar.Value = RatController.RatState.Stunned;
+        PressSkill(Fighter);
+        Require(Kept() && Runner.EnteredObject == bowl, "a stunned teammate stays out of the draw under a bowl too");
+        Runner.RatStateVar.Value = RatController.RatState.Normal;
+        bowl.LetRatLeaveServerRpc();
+    }
 }
