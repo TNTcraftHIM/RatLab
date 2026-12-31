@@ -662,11 +662,9 @@ internal static partial class Scenarios
             "an unrelated removal preserves the selected entry");
         owner.Dispose();
         Draw();
-        Require(UiProbe.Items.SequenceEqual(new[] { "Host settings" }) && UiProbe.Pane == null && !UiProbe.Notes.Contains("child"),
-            "removing the selected owner clears the stale pane");
-        Draw();
-        Require(UiProbe.Pane == "Host settings" && UiProbe.Notes.Contains("home") && !UiProbe.Notes.Contains("child"),
-            "removing the selected owner falls back to the first remaining entry");
+        Require(UiProbe.Items.SequenceEqual(new[] { "Host settings" }) && UiProbe.Pane == "Host settings" &&
+            UiProbe.Notes.Contains("home") && !UiProbe.Notes.Contains("child"),
+            "removing the selected owner immediately clears the stale pane and falls back to the first remaining entry");
 
         Game.GameModeVar.Value = GameMode.Coop;
         var common = Panel.RegisterOptions("custom.example.owner", "Test mod", Owner, false);
@@ -850,12 +848,8 @@ internal static partial class Scenarios
             handles[8].Dispose();
             Draw();
             Require(UiProbe.Items.SequenceEqual(Enumerable.Range(0, 8).Select(i => "Sample " + i)) &&
-                UiProbe.Pane == null && !UiProbe.PageRows.Contains("Page 9"),
-                "removing the selected provider clears the stale selection");
-            Draw();
-            Require(UiProbe.Pane == "Sample 0" && UiProbe.PageRows.Contains("Page 0") &&
-                UiProbe.Items.SequenceEqual(Enumerable.Range(0, 8).Select(i => "Sample " + i)),
-                "removing the selected provider falls back to the first remaining entry");
+                UiProbe.Pane == "Sample 0" && UiProbe.PageRows.Contains("Page 0") && !UiProbe.PageRows.Contains("Page 9"),
+                "removing the selected provider immediately clears the stale selection and falls back to the first remaining entry");
             bool duplicate = false;
             try
             { Panel.RegisterOptions("sample.mod0", "Duplicate", _ => { }); }

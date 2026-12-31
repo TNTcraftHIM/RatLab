@@ -747,10 +747,9 @@ internal static partial class Scenarios
             seconds.Value = 60;
             Require(!Draw(lockTime + "+") && UiProbe.Steps[lockTime] == 60, "the longest goal lock is sixty seconds");
             ResetTab();
-            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime) && !MatchOption("GoalLock").Value,
-                "the tab reset switches goal locking off and hides its duration again");
-            // The sweep turned the switch off before it reached the duration behind it.
-            seconds.Value = 30;
+            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime) && !MatchOption("GoalLock").Value &&
+                seconds.Value == 30,
+                "the tab reset restores the hidden lock duration before switching goal locking off");
             Draw("panel");
             Require(!UiProbe.Expanded && UiProbe.Tabs.Count == 0, "the folded board draws no tabs");
             Draw("panel");
@@ -904,56 +903,6 @@ internal static partial class Scenarios
     {
         Recount();
         Require(Draw(key) && Draw(BoardText["board.confirm"]), $"{key} on {UiProbe.Tab} takes effect on the second press");
-        Draw();
-    }
-
-    private static void OpenRolesPage()
-    {
-        bool english = SokLoc.instance.CurrentLanguage == "English";
-        OpenPage(english ? "Roles & Tasks" : "职业与任务");
-        OpenFeature(english ? "Versus roles" : "职业对抗");
-    }
-
-    private static void OpenTasksPage()
-    {
-        bool english = SokLoc.instance.CurrentLanguage == "English";
-        OpenPage(english ? "Roles & Tasks" : "职业与任务");
-        OpenFeature(english ? "Task variants" : "任务异化");
-    }
-
-    private static void OpenPage(string title)
-    {
-        Require(Draw(title) && !UiProbe.Notes.Contains(title), $"open {title} without replacing the current frame");
-        Draw();
-        Require(UiProbe.Notes.Contains(title) && !UiProbe.Buttons.Contains(title),
-            $"only {title} draws on the next frame");
-    }
-
-    private static void OpenFeature(string title)
-    {
-        bool enabled = UiProbe.Toggles[title];
-        Require(Draw(title + " ›") && UiProbe.Toggles[title] == enabled,
-            $"opening {title} leaves the quick switch alone");
-        Draw();
-        Require(UiProbe.Notes.Contains(title) && !UiProbe.Buttons.Contains(title + " ›") &&
-            !UiProbe.Toggles.ContainsKey(title), $"{title} details occupy a separate page");
-        if (title is "任务异化" or "Task variants")
-            CheckTaskOrder();
-    }
-
-    private static void BackToPage(string title)
-    {
-        string back = SokLoc.instance.CurrentLanguage == "English" ? "Back to " + title : "返回" + title;
-        Require(!UiProbe.Buttons.Contains("返回房间规则") && !UiProbe.Buttons.Contains("Back to room rules") && Draw(back),
-            $"nested navigation returns to {title}");
-        Draw();
-        Require(UiProbe.Notes.Contains(title), $"back reaches the immediate parent {title}");
-    }
-
-    private static void BackToRules()
-    {
-        Require(Draw(SokLoc.instance.CurrentLanguage == "English" ? "Back to room rules" : "返回房间规则"),
-            "leave the current module");
         Draw();
     }
 

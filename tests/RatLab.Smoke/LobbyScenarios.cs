@@ -731,9 +731,9 @@ internal static partial class Scenarios
                             !Draw(label + "+") && !Draw(label + "-"),
                             $"ported {key}/{number.Key} is read-only on the guest");
                     }
-                    if (key == nameof(Job.Wisp))
-                        Require(UiProbe.Notes.Contains(role.Words["wisp.note"]),
-                            "the Wisp pane translates its description while the role is disabled");
+                    if (role.Words.Contains(role.Name + ".note"))
+                        Require(UiProbe.Notes.Contains(role.Words[role.Name + ".note"]),
+                            $"ported {key} translates its usage note on the guest");
                     if (key == nameof(Job.Tarot))
                     {
                         int saves = _advanced.Config.Saves;
@@ -860,9 +860,7 @@ internal static partial class Scenarios
         Require(UiProbe.Footer == BoardText["lobby.wait"], "a peer cannot populate the host's settings page");
         messages.Inject(0, current, TestProtocol.Lobby);
         Draw();
-        string BaseFooter() => _qol == null && enabled == null ? BoardText["lobby.none"] :
-            _qol != null ? BoardText["board.guest-note"] + " · " + BoardText.Format("board.host-changed", 1) :
-            BoardText["board.guest-note"];
+        string BaseFooter() => _qol == null && enabled == null ? BoardText["lobby.none"] : BoardText["board.guest-note"];
         Require(Panel.ReadOnly && UiProbe.Tabs.Contains(BoardText["tab.players"]) &&
             UiProbe.Status == "5 人 · 2 人已上报 · 未检测到 3" && UiProbe.StatusAlert &&
             UiProbe.Footer == BaseFooter(),
@@ -898,7 +896,7 @@ internal static partial class Scenarios
             var tasks = MatchOption("Tasks");
             var copy = new TextTable(_advanced.GetType(), "settings");
             int saves = _advanced.Config.Saves;
-            Require((_qol == null ? UiProbe.Changes.SequenceEqual(new[] { BoardText["board.no-changes"] }) : UiProbe.Changes.Count == 1) &&
+            Require(UiProbe.Changes.SequenceEqual(new[] { BoardText["board.no-changes"] }) &&
                 !UiProbe.Buttons.Contains(BoardText["board.reset-all"]) &&
                 !UiProbe.Buttons.Contains(BoardText["board.reset-tab"]),
                 "a default host snapshot shows no unexpected changes and exposes no reset buttons to guests");
@@ -930,7 +928,7 @@ internal static partial class Scenarios
                 !Draw("职业对抗") && !Draw("任务异化") && !enabled.Value && !tasks.Value &&
                 UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)) &&
                 UiProbe.Toggles["快速下药"] && UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
-                UiProbe.Footer == BaseFooter() && UiProbe.FooterPin == (_qol != null),
+                UiProbe.Footer == BaseFooter() && !UiProbe.FooterPin,
                 "neither guest switches nor steppers write local defaults on the Match tab");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             SokLoc.instance.CurrentLanguage = "English";

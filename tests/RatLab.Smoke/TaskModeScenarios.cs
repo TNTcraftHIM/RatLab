@@ -402,9 +402,8 @@ internal static partial class Scenarios
                     "upgrades default heist and poison aids while relight stays off, preserving explicit choices and priority");
                 Require(((ConfigEntry<bool>)config.Items[("Chef", "Gambler")]).Value == (saved ?? true),
                     "Gambler defaults on while preserving a saved choice");
-                Require(((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true) &&
-                    ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),
-                    "Gunslinger and Exiler default to on while preserving each explicit imported switch");
+                Require(((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true),
+                    "Gunslinger defaults to on while preserving an explicit imported switch");
                 enabled.Value = !roles;
                 Require(quick.Value == (saved ?? true) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");

@@ -12,7 +12,7 @@ internal static partial class Scenarios
     private static void CheckShepherdDraw()
     {
         var options = Enum.GetValues(typeof(ChefStyle)).Cast<ChefStyle>().Where(style => style != ChefStyle.None)
-            .ToDictionary(style => style, style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())]);
+            .ToDictionary(style => style, StyleOption);
         var previous = options.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
         foreach (var pair in options)
             pair.Value.Value = pair.Key == ChefStyle.Shepherd;

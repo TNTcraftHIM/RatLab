@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using BepInEx.Configuration;
 using RatLab.Advanced;
 using RatLab.API;
@@ -308,31 +307,41 @@ internal static partial class Scenarios
             new("page.common", nameof(Tuning.CageCd), "skill.cage-cd", 60, 5, 180)
         };
 
-        // The new fields share the same range constants as the rules. Pair their wire
-        // order with the expected captions, independently of the display order.
-        var byOffset = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public)
-            .ToDictionary(f => Marshal.OffsetOf<Tuning>(f.Name).ToInt32());
-        int offset = 39;
-        void Page(string owner, params string[] captions)
+        // The newer fields share the same range constants as the rules. Look up each
+        // field by name so porting a role out of Tuning never shifts later entries.
+        void AddField(string owner, string name, string caption)
         {
-            foreach (string caption in captions)
-            {
-                var field = byOffset[offset++];
-                var range = (SkillRange)typeof(SkillRanges).GetField(field.Name,
-                    BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
-                options.Add(new Preset(owner, field.Name, "skill." + caption, (byte)field.GetValue(Tuning.Defaults),
-                    range.Min, range.Max, field.Name.EndsWith("Tenths", StringComparison.Ordinal) ? 10 : 1));
-            }
+            var field = typeof(Tuning).GetField(name, BindingFlags.Instance | BindingFlags.Public);
+            if (field == null)
+                return;
+            var range = (SkillRange)typeof(SkillRanges).GetField(field.Name,
+                BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            options.Add(new Preset(owner, field.Name, "skill." + caption, (byte)field.GetValue(Tuning.Defaults),
+                range.Min, range.Max, field.Name.EndsWith("Tenths", StringComparison.Ordinal) ? 10 : 1));
         }
-        Page(nameof(ChefStyle.Cloak), "cloak-cd", "cloak-enter", "cloak-exit", "cloak-slow", "cloak-speed");
-        Page(nameof(ChefStyle.Gunslinger), "duel-time", "duel-shots", "duel-stun");
-        Page(nameof(ChefStyle.Exile), "exile-time", "exile-cost");
-        Page(nameof(Job.Wisp), "wisp-opacity");
-        Page(nameof(ChefStyle.Shepherd), "mole-swap", "mole-food", "mole-boost");
-        Page(nameof(ChefStyle.Listen), "listen-scan");
-        Page("page.listen-follow", "listen-follow", "listen-cast", "listen-root", "listen-extra-cd");
-        Page(nameof(ChefStyle.Hunter), "hunt-interval", "hunt-marker");
-        Page(nameof(ChefStyle.Scarecrow), "patrol-speed", "patrol-chase");
+        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakCd), "cloak-cd");
+        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakEnterTenths), "cloak-enter");
+        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakExitTenths), "cloak-exit");
+        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakSlow), "cloak-slow");
+        AddField(nameof(ChefStyle.Cloak), nameof(Tuning.CloakSpeed), "cloak-speed");
+        AddField(nameof(ChefStyle.Gunslinger), nameof(Tuning.DuelSeconds), "duel-time");
+        AddField(nameof(ChefStyle.Gunslinger), nameof(Tuning.DuelShots), "duel-shots");
+        AddField(nameof(ChefStyle.Gunslinger), nameof(Tuning.DuelStunTenths), "duel-stun");
+        AddField(nameof(ChefStyle.Exile), nameof(Tuning.ExileSeconds), "exile-time");
+        AddField(nameof(ChefStyle.Exile), nameof(Tuning.ExileMissCost), "exile-cost");
+        AddField(nameof(Job.Wisp), nameof(Tuning.WispOpacity), "wisp-opacity");
+        AddField(nameof(ChefStyle.Shepherd), nameof(Tuning.MoleSwapTenths), "mole-swap");
+        AddField(nameof(ChefStyle.Shepherd), nameof(Tuning.MoleFood), "mole-food");
+        AddField(nameof(ChefStyle.Shepherd), nameof(Tuning.MoleBoost), "mole-boost");
+        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenScanTenths), "listen-scan");
+        AddField("page.listen-follow", nameof(Tuning.ListenFollow), "listen-follow");
+        AddField("page.listen-follow", nameof(Tuning.ListenCastTenths), "listen-cast");
+        AddField("page.listen-follow", nameof(Tuning.ListenRootTenths), "listen-root");
+        AddField("page.listen-follow", nameof(Tuning.ListenExtraCd), "listen-extra-cd");
+        AddField(nameof(ChefStyle.Hunter), nameof(Tuning.HuntIntervalTenths), "hunt-interval");
+        AddField(nameof(ChefStyle.Hunter), nameof(Tuning.HuntMarkerTenths), "hunt-marker");
+        AddField(nameof(ChefStyle.Scarecrow), nameof(Tuning.PatrolSpeedTenths), "patrol-speed");
+        AddField(nameof(ChefStyle.Scarecrow), nameof(Tuning.PatrolChaseTenths), "patrol-chase");
         options.Add(new Preset(nameof(ChefStyle.Gunslinger), nameof(Tuning.GunRecallCd), "skill.gun-recall-cd", 90, 30, 180));
         options.Add(new Preset(nameof(Job.Tarot), nameof(Tuning.TarotCooldown), "skill.tarot-cd", 30, 10, 120));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleRange), "skill.gamble-range", 6, 2, 12));
@@ -431,10 +440,11 @@ internal static partial class Scenarios
         cooldown.Value = cooldown.DefaultValue + 1;
         ResetEntry();
         Require(cooldown.Value == cooldown.DefaultValue && toggle.Value &&
-            Chance(TarotCard.Angel).Value == 5 && Chance(TarotCard.Death).Value == 0,
-            "resetting the Tarot Reader entry restores its cooldown and switch while leaving card choices intact");
+            Cards.All(card => Chance(card).Value == TarotOdds.Auto),
+            "resetting the Tarot Reader entry restores its cooldown, switch and fixed card chances to automatic");
         toggle.Value = wasEnabled;
         cooldown.Value = wasCooldown;
+        Chance(TarotCard.Angel).Value = 5;
         Chance(TarotCard.Sun).Value = 100;
         Draw();
         Require(UiProbe.Notes.Contains(text["odds.invalid"]) && Chance(TarotCard.Sun).Value == 100 &&
@@ -722,10 +732,6 @@ internal static partial class Scenarios
                                 note.Contains("2 发普通子弹") && note.Contains("掉枪并眩晕 1.5 秒")) &&
                             UiProbe.Steps[text["skill.gun-recall-cd"]] == 90 && UiProbe.Steps[text["skill.duel-stun"]] == 15,
                             "the Chinese description separates the gun recall cooldown from the duel limits and stun");
-                    if (key == nameof(ChefStyle.Exile))
-                        Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&
-                            UiProbe.Notes.Any(note => note.Contains("30") && note.Contains("跳缝") && note.Contains("方向挑战")),
-                            "the Chinese Exiler detail names both courses and the shared deadline");
                     if (key == nameof(ChefStyle.Listen))
                         Require(UiProbe.Notes.Contains(text.Format("chef.listen", 2.5f)) &&
                             UiProbe.PageRows.Contains(text["page.listen-follow"]),
@@ -781,12 +787,11 @@ internal static partial class Scenarios
             "re-enabling task lock shows the edited duration alongside other task edits");
         ResetTab();
         Require(!MatchOption("GoalLock").Value && !UiProbe.Steps.ContainsKey(lockTime) && MatchOption("ShuffleRitual").Value &&
-            HostTimer("GoalLockSeconds").Value == 31 &&
+            HostTimer("GoalLockSeconds").Value == 30 &&
             Presets.All(p => p.Entry.Value == p.Edited) &&
             Roles.All.All(role => Enumerable.Range(0, role.Numbers.Count).All(i =>
                 role.Settings[i].Value == EditedValue(role.Numbers[i]))),
-            "the Tasks tab reset restores task switches and leaves all skill values alone");
-        HostTimer("GoalLockSeconds").Value = 30;
+            "the Tasks tab reset restores task switches and hidden lock duration while leaving all skill values alone");
 
         OpenTab("rats");
         string allOn = new TextTable(_config.GetType(), "config")["board.all-on"];

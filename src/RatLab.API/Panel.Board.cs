@@ -50,7 +50,7 @@ public sealed partial class Panel
     // 记住选中的页签和每个页签里选中的那一项，再按 F8 回到原处。
     private string _tab = TabMatch;
     private readonly Dictionary<string, string> _picked = new(StringComparer.Ordinal);
-    private bool _pickedSeen, _scanLoose;
+    private bool _pickedSeen, _scanLoose, _boardReadOnly;
     private int _items;
     private readonly HashSet<string> _seenTabs = new(StringComparer.Ordinal);
     private readonly List<Module> _shown = new(), _loose = new();
@@ -397,6 +397,15 @@ public sealed partial class Panel
 
     private void DrawBoard(bool versus)
     {
+        // 房主和客机切角色时清掉上次选中的页签和项，不把客机看过的页带进自己的房间。
+        if (_boardReadOnly != ReadOnly)
+        {
+            _boardReadOnly = ReadOnly;
+            _tab = TabMatch;
+            _picked.Clear();
+            _armed = default;
+            _sweep = default;
+        }
         _shown.Clear();
         if (ReadOnly)
         {

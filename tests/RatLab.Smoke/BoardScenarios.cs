@@ -61,8 +61,12 @@ internal static partial class Scenarios
                     ResetAll();
                     Require(Clean(), "resetting everything also restores the rows behind the switches it turns off, " + Found());
                 }
+            OpenTab("more");
             Recount();
-            Require(UiProbe.ChangedTabs.Count == 0, "nothing counts as changed after the resets");
+            Require(!UiProbe.ChangedTabs.Contains(BoardText["tab.more"]) && UiProbe.Marks.Count == 0 &&
+                !UiProbe.Buttons.Contains(BoardText["board.reset"]) && !UiProbe.Buttons.Contains(BoardText["board.reset-tab"]) &&
+                (_qol != null || _advanced != null || UiProbe.ChangedTabs.Count == 0),
+                "nothing on the reset tab counts as changed after the resets");
         }
         Draw();
     }

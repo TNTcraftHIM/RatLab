@@ -10,22 +10,23 @@ internal static partial class Scenarios
         const string title = "报警前等待（秒）";
         const string english = "Time to alert (s)";
         var watch = (ConfigEntry<int>)_advanced.Config.Items[("Match", "WatchTenths")];
-        OpenFeature("守望者");
+        Pick("守望者");
         Require(UiProbe.Steps[title] == 6 && UiProbe.Scales[title] == 10 &&
-            Draw(title + "+") && watch.Value == 7, "the Warden page raises the default 0.6 s by one tenth");
+            Draw(title + "+") && watch.Value == 7, "the Warden pane raises the default 0.6 s by one tenth");
         SokLoc.instance.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Warden") && UiProbe.Buttons.Contains("Back to Chef styles") &&
+        Require(UiProbe.Tab == "Chef" && UiProbe.Pane == "Warden" &&
             UiProbe.Steps[english] == 7 && UiProbe.Scales[english] == 10 &&
             Draw(english + "-") && watch.Value == 6, "the English alert control keeps the same units and setting");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
         watch.Value = 2;
         Require(!Draw(title + "-") && UiProbe.Steps[title] == 2, "the shortest warning is 0.2 s");
         watch.Value = 20;
         Require(!Draw(title + "+") && UiProbe.Steps[title] == 20, "the longest warning is 2.0 s");
-        Require(Draw("恢复本页默认") && UiProbe.Steps[title] == 6 && watch.Value == 6,
-            "resetting Warden restores the 0.6 s alert without leaving the page");
-        BackToPage("厨师流派");
+        ResetEntry();
+        Require(UiProbe.Pane == "守望者" && UiProbe.Steps[title] == 6 && watch.Value == 6,
+            "resetting Warden restores the 0.6 s alert without leaving the pane");
     }
 
     private static void SentryTarget(RatController rat, float x, float y = 1.5f, float z = 0, int count = 2)
