@@ -57,7 +57,7 @@ Already have a compatible `Practice.room`? Only the host needs it. Back up any p
 ## Known limits
 
 - Steam sessions across different PCs, full lobbies and mod manager installs have not been tested.
-- The last five layouts (**Blood Moon**, **Giant Feast**, **Mirror Hall**, **Flooded Bistro** and **Closing Time**) have not been tested in multiplayer. Select them by hand. **Random overhaul** never draws them.
+- The last five layouts (**Blood Moon**, **Giant Feast**, **Mirror Hall**, **Flooded Bistro** and **Closing Time**) have only been tried with several copies of the game on one PC, not between different PCs. Select them by hand. **Random overhaul** never draws them.
 - Map changes need 2–16 players, one human chef and the regular or holiday theme. The short challenges need 2–4 players.
 - Rounds with a map change or a short challenge do not unlock achievements or hats.
 - Nobody can join a modded round midway, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
@@ -80,13 +80,13 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 
 **自制地图**　插件包不含编辑器。把「地图来源」设为「自制地图」，直接在「拼房地图」选随机生成、码头、双闸回廊或折返廊即可。已有兼容的 `Practice.room` 时，只需房主备份旧图，将新图放在当前 BepInEx 配置目录的 `RatLab/Layouts/` 下，再选「房主自带图」。
 
-**已知限制。** 跨电脑 Steam 联机、满房和管理器安装都没测过。末尾五张图（血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅、打烊搬家）没有联机测过，只能手选。带地图改动的对局和短局不解锁成就和帽子。模组局不能中途加入，掉线的人本局回不来，等房主回到大厅再进。与其他模组的兼容性没测过。
+**已知限制。** 跨电脑 Steam 联机、满房和管理器安装都没测过。末尾五张图（血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅、打烊搬家）只在同一台电脑上开多个游戏试过，不同电脑之间还没测，只能手选。带地图改动的对局和短局不解锁成就和帽子。模组局不能中途加入，掉线的人本局回不来，等房主回到大厅再进。与其他模组的兼容性没测过。
 
 ## Feedback and credits
 
-Send feedback through the same channel where you received Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant lines from `BepInEx/LogOutput.log`. Remove names, account and lobby IDs, and local paths.
+Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues), or leave a comment on the page where you downloaded Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant lines from `BepInEx/LogOutput.log`. Remove names, account and lobby IDs, and local paths.
 
-请通过获取模组的渠道反馈，说明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
+请在 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈，或在你下载的页面留言。说明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
 
 Rat Lab by **TNTcraft (@TNTcraftHIM)**. Rat Lab’s code and documentation use the MIT license. Rat Game and its assets belong to their respective owners. This independent mod uses the installed game’s resources and is unaffiliated with Sokpop Collective and Valve.
 
