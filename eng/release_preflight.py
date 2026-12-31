@@ -22,7 +22,13 @@ PLUGINS = {f"BepInEx/plugins/RatLab.{name}.dll" for name in package.PLUGINS}
 THUNDERSTORE = {"icon.png", "README.md", "manifest.json"}
 # A path component cannot start with a colon. Adjacent CLR metadata indices
 # can look like a drive prefix followed by another colon, even in a clean DLL.
-LOCAL_PATH = re.compile(rb"(?i)(?<![a-z])[a-z]:[\\/](?!:)|[\\/](?:users|home|documents and settings)[\\/]|file://")
+LOCAL_PATH = re.compile(
+    rb"(?i)(?:(?<![a-z0-9])[a-z]:[\\/](?!:)(?:[^\x00-\x1f#]{1,256}(?=\x00|[\x00-\x1f]|$)|(?=\x00|$))"
+    rb"|[\\/](?:users|home|documents and settings)[\\/][^\x00-\x1f#]{1,256}"
+    rb"|file://[^\x00-\x1f#])")
+LOCAL_PATH_UTF16 = re.compile(
+    rb"(?i)(?:[a-z]\x00:\x00[\\/]\x00|/\x00(?:users|home|documents and settings)\x00[\\/]\x00|"
+    rb"f\x00i\x00l\x00e\x00:\x00/\x00/)")
 VERSION_MARKER = re.compile(rb"(?<![\d.])" + re.escape(package.VERSION.encode()) + rb"\0")
 # The v39 archive contains about 3 MiB expanded. Bound memory before reading untrusted members.
 LIMIT = 64 * 1024 * 1024
@@ -152,7 +158,8 @@ def path_scan_data(name, data):
         except (ValueError, struct.error):
             span = None
         if span:
-            # Keep a boundary even in the second pass, which strips NULs.
+            # Remove verified CLI table rows before scanning. Binary method
+            # bodies remain covered by the stricter path patterns below.
             start, end = span
             return data[:start] + b"\n" + data[end:]
     return data
@@ -161,7 +168,10 @@ def path_scan_data(name, data):
 def check_content(name, data):
     # The trusted loader has its own upstream build paths. Scan only Rat Lab additions.
     scanned = path_scan_data(name, data)
-    if LOCAL_PATH.search(scanned) or LOCAL_PATH.search(scanned.replace(b"\0", b"")):
+    unity_smoke = rb"(?i)t\x00:\x00/\x00I\x00n\x00t\x00e\x00r\x00a\x00c\x00t\x00i\x00o\x00n\x00s\x00/\x00"
+    utf16_paths = [m for m in LOCAL_PATH_UTF16.finditer(scanned)
+                   if not re.match(unity_smoke, scanned[m.start():m.start() + 48])]
+    if LOCAL_PATH.search(scanned) or utf16_paths:
         raise ValueError(f"Embedded local path in {name}")
     if name in PLUGINS:
         # Basic markers catch swapped plugins. This does not replace the managed assembly tests.

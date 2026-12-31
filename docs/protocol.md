@@ -728,7 +728,7 @@
 
 厨师的 `BreathWait` 和 `MoveWait` 为 −1 时，分别表示停用屏息和搬空笼。主技能按 `Style` 判断。隐行者完全显形后开始 `CloakCd` 冷却，默认 8 秒，`Wait` 为剩余秒数，`Cooldown` 为总秒数。牧羊人同一时间只有一名内鬼，抱住另一只清醒鼠可[直接换人](#重新策反)。内鬼报点、敲锅、机器厨师、追猎、决斗和放逐按开局总鼠数确定基础冷却。[厨师计时器](../src/RatLab.Advanced/Rules/ChefCooldown.cs)在 7、10、13 只鼠的三个设定值间线性插值，四舍五入到整秒。两端以外沿用最近的设定值。三个字段仍传原始设置，`Cooldown` 与 `Wait` 传当次实际值。[屏息](../src/RatLab.Advanced/Stealth.cs)只向厨师本人写入非负有限的 `HiddenUntil`，其余身份为 0。`HiddenActor` 在厨师帧且 `HiddenUntil > 0` 时取本帧 `Actor`，否则为 0。其他玩家通过 `Breath` 事件接收效果。
 
-格斗家的 `Wait` 和 `Cooldown` 表示体力爆发与挣脱的共用冷却，默认 45 秒。`EscapeLock` 为当前厨师的挣脱免疫剩余时间。就绪时同次被抱累计满 `FighterTugs`，最后一次发力后尝试原版放手。成功才计一次冷却并获得 4 秒冲刺免耗，截止时间由 `BoostUntil` 表示。冷却或免疫期间仍能普通挣扎。
+格斗家的 `Cooldown` 是爆发和挣脱各自的冷却长度，默认 45 秒。`Wait` 被抱时是挣脱还要等的时间，其余时候是爆发的。`EscapeLock` 为当前厨师的挣脱免疫剩余时间。就绪时同次被抱累计满 `FighterTugs`，最后一次发力后尝试原版放手。成功才计挣脱的冷却，并向厨师发 `EffectKind.FighterStun`，眩晕时长取 `FighterStunTenths`。`BoostUntil` 只由主动爆发写入。冷却或免疫期间仍能普通挣扎。
 
 ### 餐厅摆位与微波炉
 
@@ -878,6 +878,7 @@
 | 26 · WardenHold | 全员 | 被扣住的鼠身，`Start` 沿用同一次派出时刻 |
 | 27 · Away | 全员 | [猜碗](#赌徒猜碗)两人的身体各一条，`Start` 为最晚回来的服务器时刻，0 表示已经回来。`X、Y、Z、Yaw` 为原位与朝向 |
 | 28 · ExileRing | 亮起和带走发给全员，放空只发给放圈的厨师 | 放圈的厨师，`X、Y、Z` 为圆心。`Yaw` 为 0 表示亮起，`Start` 是熄灭时刻。`Yaw` 为 1 表示带走一只鼠，2 表示放空，`Start` 都是发生时刻。落下时圈里已有鼠就只发带走。圈的大小各端按本局的 `Tuning` 自己算 |
+| 29 · FighterStun | 被挣脱的厨师本人 | 厨师编号，`Start` 是松手时刻。眩晕时长不随包发，由两端按 `FighterStunTenths` 各自算 |
 
 [房主](../src/RatLab.Advanced/CageMove.cs)在读条结束时复核条件。仅当其余条件通过且没有合格笼位时，才向厨师本人发送 `NoCageSite`，不进冷却。[Session.Emit](../src/RatLab.Advanced/Network/Session.cs) 要求指定收件人。房主当厨师时在本机处理，客机当厨师时单发一包，不广播。两端都要求 `Start` 非负且有限，坐标与朝向全为零。
 

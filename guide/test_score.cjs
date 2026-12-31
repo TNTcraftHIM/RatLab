@@ -46,7 +46,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(printed, /鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
   for (const phrase of [
     "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
-    "默认选中 4/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
+    "默认选中 3/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
     "幽影", "被动", "静步 16%", "走路 44%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
     "只开快速下药不会触发毒饵警报", "警报叹号旁会标出鼠夹", "鼠和杂物触发时提示相同",
@@ -192,7 +192,7 @@ test("the offline menu finder resolves role, option and key without an external 
     fields.settingQuery.oninput();
     return fields.settingPaths.textContent;
   };
-  assert.equal(search("格斗家").split("\n").length, 4);
+  assert.equal(search("格斗家").split("\n").length, 5);
   assert.match(search("强度不存在"), /没有匹配项/);
   assert.match(search("  fightertugs "), /房间规则 → 老鼠 → 格斗家 → 挣脱所需按键（次）/);
   assert.match(search("报警前等待"), /厨师 → 守望者 → 报警前等待（秒）.*WatchTenths/);
