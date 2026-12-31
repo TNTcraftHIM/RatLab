@@ -4,9 +4,10 @@ namespace RatLab.Advanced;
 
 internal struct Flight
 {
-    private static float DescentPerSecond => Tuning.Current.GlideDescentTenths / 10f;
-    private static float CostPerSecond => Tuning.Current.GlideCost / 100f;
-    private static float KickCost => Tuning.Current.WallCost / 100f;
+    // 这些重载只给旧的纯规则测试保留，运行中的滑翔分支必须传入 Role API 数值。
+    private static float LegacyDescentPerSecond => Tuning.Defaults.GlideDescentTenths / 10f;
+    private static float LegacyCostPerSecond => Tuning.Defaults.GlideCost / 100f;
+    private static float LegacyKickCost => Tuning.Defaults.WallCost / 100f;
     private const float GroundGrace = .2f;
     private float _wallX, _wallZ, _clearAt;
     public bool Exhausted { get; private set; }
@@ -17,13 +18,19 @@ internal struct Flight
         !Exhausted && energy > 0 && _wallX == 0 && _wallZ == 0;
 
     public bool CanKick(bool pressed, float airborne, float energy, bool climbing = false) =>
-        pressed && (climbing || airborne > GroundGrace) && energy >= KickCost && CanClimb(energy);
+        pressed && (climbing || airborne > GroundGrace) && energy >= LegacyKickCost && CanClimb(energy);
+
+    public bool CanKick(bool pressed, float airborne, float energy, float kickCost, bool climbing = false) =>
+        pressed && (climbing || airborne > GroundGrace) && energy >= kickCost && CanClimb(energy);
 
     public static float ClimbStep(float gravity, float dt) => (1.2f + gravity) * dt;
 
     // 只补本步水平推力，原版随后加上基础推力、限速并施加空气阻力。
     public static float GlideStep(float acceleration, bool sprinting, float dt, in Tuning tuning) =>
         acceleration * ((tuning.GlideSpeed + (sprinting ? tuning.GlideSprint : 0)) / 100f) * dt;
+
+    public static float GlideStep(float acceleration, bool sprinting, float dt, float speedPercent, float sprintPercent) =>
+        acceleration * ((speedPercent + (sprinting ? sprintPercent : 0f)) / 100f) * dt;
 
     public bool CanOpen(float airborne, float energy)
     {
@@ -63,17 +70,27 @@ internal struct Flight
 
     public bool LimitDescent(ref float y, float gravity, float dt, float airborne, float energy)
     {
+        return LimitDescent(ref y, gravity, dt, airborne, energy, LegacyDescentPerSecond);
+    }
+
+    public bool LimitDescent(ref float y, float gravity, float dt, float airborne, float energy,
+        float descentPerSecond)
+    {
         // 原版保留 0.2 秒离地起跳宽限。y 是每步位移，原版稍后还会扣除重力。
-        float floor = -Math.Max(0f, DescentPerSecond - gravity) * dt;
+        float floor = -Math.Max(0f, descentPerSecond - gravity) * dt;
         if (!CanOpen(airborne, energy) || y >= floor)
             return false;
         y = floor;
         return true;
     }
 
-    public float SpendKick(float before, float after) => Charge(before, after, KickCost);
+    public float SpendKick(float before, float after) => Charge(before, after, LegacyKickCost);
 
-    public float Spend(float before, float after, float dt) => Charge(before, after, CostPerSecond * dt);
+    public float SpendKick(float before, float after, float kickCost) => Charge(before, after, kickCost);
+
+    public float Spend(float before, float after, float dt) => Charge(before, after, LegacyCostPerSecond * dt);
+
+    public float Spend(float before, float after, float dt, float costPerSecond) => Charge(before, after, costPerSecond * dt);
 
     private float Charge(float before, float after, float cost)
     {

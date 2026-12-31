@@ -63,7 +63,6 @@ internal static class RoleIntro
             (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak or ChefStyle.Gambler or ChefStyle.Scarecrow) =>
                 ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
-            (Job.Glider, _) => ("Jump", "Sprint"),
             (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),
             (Job.None, _) => (null, null),
             _ => ("Taunt", null)
@@ -134,7 +133,6 @@ internal static class RoleIntro
         var actionKey = frame.Job switch
         {
             Job.None when wildcard => "job.gap",
-            Job.Glider when tuning.GlideSprint == 0 || second == NativeHud.Unbound => "job.glide-only",
             Job.Chef when frame.Style == ChefStyle.Shepherd && tuning.MoleBoost == 0 => "style.shepherd-recruit",
             _ => key
         };

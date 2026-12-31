@@ -1,0 +1,17 @@
+key	Chinese (Simplified)	English
+glider	飞鼠	Glider
+glider.use	空手时用移动和跳跃键滑翔、爬墙和蹬墙	Glide, climb and kick from walls with the movement and jump keys while empty-handed.
+glider.tip	低头俯冲加速，抬头或后拉升高。冲刺键可进一步加速	Dive to gain speed, then look up or pull back to climb. Sprint to go faster.
+glider.glide-cost	滑翔每秒消耗体力（%）	Glide stamina cost per second (%)
+glider.glide-drop	最低下落速度（米/秒）	Minimum descent speed (m/s)
+glider.glide-speed	滑翔加速（%）	Glide acceleration (%)
+glider.glide-sprint	冲刺滑翔加速（%）	Sprint glide acceleration (%)
+glider.kick-cost	蹬墙消耗体力（%）	Wall-kick stamina cost (%)
+glider.stamina	体力 {0}%	Stamina {0}%
+glider.ready	下落时按住跳跃键展开滑翔	Hold Jump while falling to open the wings.
+glider.climb	贴墙移动即可爬墙，按跳跃键蹬开	Move into a wall to climb. Press Jump to kick away.
+glider.fast	冲刺滑翔中	Fast glide
+glider.sprint	按住 {Sprint} 加速滑翔	Hold {Sprint} to glide faster.
+glider.wall	调整视线控制滑翔方向	Look around to steer the glide.
+glider.land	体力耗尽，落地后才能再次滑翔	Stamina is empty. Land before gliding again.
+glider.hands	空手才能滑翔或爬墙	You need empty hands to glide or climb.

@@ -494,7 +494,7 @@ internal static partial class NativeHud
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
             localRat.CanControlCharacter() && Tug.CanPull(localRat);
-        bool taunt = localRat && (tug || (role != null ? !role.Passive : state.Job is not (Job.Glider or Job.None)));
+        bool taunt = localRat && (tug || (role != null ? !role.Passive : state.Job != Job.None));
         bool hunting = hunter && state.HuntUntil > server;
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         // 放开 Ghost 的职业变成幽灵后也按同一个键。
@@ -849,8 +849,6 @@ internal static partial class NativeHud
             ratio = decoy / Balance.ScarecrowSeconds;
         if (state.Job == Job.Fighter && active > 0f)
             ratio = active / Balance.StaminaSeconds;
-        if (state.Job == Job.Glider)
-            ratio = ((RatController)actor).SprintAmountVar.Value;
         if (charged)
             ratio = (active > 0 ? active : state.Energy) / Balance.SpiritSeconds;
         if (grip > 0f)
@@ -926,8 +924,6 @@ internal static partial class NativeHud
                 value = Text.Format("meter.reserve", reserve);
             }
 
-            if (state.Job == Job.Glider)
-                value = Text.Format("meter.stamina", Mathf.CeilToInt(ratio * 100f));
             if (chef && (winding || cue == Cue.Listening))
             {
                 string stage = cue == Cue.FollowWindup ? "meter.root" :
@@ -983,10 +979,9 @@ internal static partial class NativeHud
                         _ => value
                     };
             }
-            bool running = chef ? winding || cue == Cue.Listening || (cue == Cue.Rooted && signal > 0) :
-                state.Job == Job.Glider ? Movement.Gliding || Movement.Climbing : active > 0;
+            bool running = chef ? winding || cue == Cue.Listening || (cue == Cue.Rooted && signal > 0) : active > 0;
             _primary.Tint(ghost && active is > 0 and < 3 ? Coral :
-                SkillColor(ready && !ghost && key != Unbound && (state.Job != Job.Glider || ratio > 0), running));
+                SkillColor(ready && !ghost && key != Unbound, running));
             _primary.Label(label, value, key);
             HudArt.Set(_hint, hint);
         }
@@ -1475,37 +1470,13 @@ internal static partial class NativeHud
             return (Text["blocked.held"], Text["blocked.held-hint"]);
         if (rat.GetCurrentTeleport() || rat.EnteredObject)
             return (Text["blocked.unavailable"], Text["blocked.hidden"]);
-        if (rat.HeldObject && job is Job.Medium or Job.Glider or Job.Puppeteer)
+        if (rat.HeldObject && job is Job.Medium or Job.Puppeteer)
             return (Text["blocked.hands"], Text["blocked.hands-hint"]);
         if (job == Job.Puppeteer && !Puppet.CanPay(rat.HungerAmountVar.Value))
             return (Text["blocked.hungry"], Text.Format("blocked.puppet-cost", Tuning.Current.PuppetCost));
-        if (job == Job.Glider && Movement.NeedsLanding)
-            return (Text["blocked.exhausted"], Text["blocked.land"]);
         if (job == Job.Medium && rat.GetCurrentInteractable())
             return (Text["blocked.busy"], Text["blocked.project"]);
         return default;
-    }
-
-    private static string GlideHint()
-    {
-        if (Movement.Climbing)
-            return Text["glide.climb"];
-        if (!Movement.Gliding)
-            return Text["glide.ready"];
-        var tuning = Tuning.Current;
-        if (Movement.FastGlide)
-            return Text["glide.fast"];
-        if (tuning.GlideSprint != 0)
-        {
-            string sprint = HudArt.Binding("Sprint");
-            if (sprint != Unbound)
-                return Text.Format("glide.sprint", sprint);
-        }
-#if RATLAB_PRACTICE
-        if (Movement.PracticeDive && !Movement.PracticeClassic)
-            return RatLab.Practice.FlightPitchCourse.SteeringHint;
-#endif
-        return Text["glide.wall"];
     }
 
     private static string Hint(PlayerController actor, Frame s, float active, float wait, float grip)
@@ -1563,8 +1534,6 @@ internal static partial class NativeHud
                 _ => Text.Format("chef.listen", Listen.Windup, Listen.ScanSeconds)
             };
         }
-        if (s.Job == Job.Glider)
-            return GlideHint();
         if (s.Job == Job.Mole)
             return s.Wait > 0 ? Text.Format("mole.meal", Shepherd.MealReduction) : Text["mole.report"];
         if (s.Job == Job.Medium && active == 0f && s.Energy < Balance.SpiritSeconds)
