@@ -766,7 +766,14 @@ internal static partial class NativeHud
                 _primary.Set(0, Coral);
                 _primary.Label(Words.JobName(state.Job), Text["blocked.unavailable"], null);
             }
-            HudArt.Set(_hint, Puppet.IsShell(localRat) ? Text["puppet.carried"] : primary && stunned ? Text["blocked.stunned"] : "");
+            string hint = "";
+            if (Puppet.IsShell(localRat))
+                hint = Text["puppet.carried"];
+            else if (primary && stunned)
+                hint = Text["blocked.stunned"];
+            else if (primary && state.Job == Job.Magician)
+                hint = Text["blocked.swap"];
+            HudArt.Set(_hint, hint);
             return;
         }
         if (!primary)
