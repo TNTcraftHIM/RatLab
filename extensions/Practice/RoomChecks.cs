@@ -1015,27 +1015,27 @@ internal static partial class RoomChecks
         Snapshot("struggle");
         yield return PressForEscape(rat);
         double escapedAt = game.NetworkManager.ServerTime.Time;
-        rat.SprintAmountVar.Value = 0;
-        rat.IsSprinting = true;
+        double escapeReady = Jobs.EscapeReadyAt(Plugin.Seat(rat));
         yield return Delay(.25f);
-        Check("Fighter escaped", !rat.IsHeldByChef && Capture.BlockSecondsLeft(chef.OwnerClientId) > 0);
+        Check("Fighter escaped", !rat.IsHeldByChef && !chef.HeldRat && Capture.BlockSecondsLeft(chef.OwnerClientId) > 0);
         Check("chef immunity after escape", Jobs.State(chef).EscapeLock is > 9 and <= 10);
         var escape = Jobs.State(rat);
-        Check("escape gives four seconds of free sprint and one 45 second cooldown", escape.Cooldown == 45 &&
-            escape.Wait is > 44 and <= 45 && System.Math.Abs(escape.BoostUntil - escapedAt - 4) < .05 &&
-            rat.IsSprinting && rat.SprintAmountVar.Value == 0);
-        rat.TauntServerRpc();
-        Check("escape prevents an extra cast", Jobs.State(rat).BoostUntil == escape.BoostUntil &&
-            Jobs.State(rat).Wait == escape.Wait);
-        rat.IsSprinting = false;
+        Check("escape starts its own cooldown and leaves burst ready", escape.Struggle == 0 && escape.Cooldown == 45 &&
+            escape.Wait == 0 && escape.BoostUntil == 0 && System.Math.Abs(escapeReady - escapedAt - 45) < .05);
         grip.PickUpRatServerRpc(new(rat), new(chef));
         Check("escape still blocks immediate regrab", !chef.HeldRat && !rat.IsHeldByChef);
+        // 两次起手错开，重新被抱时才能分辨显示的是哪一份冷却。
+        double burstAt = game.NetworkManager.ServerTime.Time;
+        RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
+        var burst = Jobs.State(rat);
+        Check("a fresh press after escape starts an independent burst", burst.Wait is > 44.8f and <= 45 &&
+            System.Math.Abs(burst.BoostUntil - burstAt - 4) < .05 && Jobs.EscapeReadyAt(Plugin.Seat(rat)) == escapeReady);
         yield return Delay(Balance.GrabLockSeconds);
         grip.PickUpRatServerRpc(new(rat), new(chef));
         yield return Delay(.75f);
         var held = Jobs.State(rat);
-        Check("regrab preserves the shared 45 second cooldown", rat.IsHeldByChef && chef.HeldRat == rat &&
-            held.Cooldown == 45 && System.Math.Abs(held.Wait + game.NetworkManager.ServerTime.Time - escapedAt - 45) < .1);
+        Check("regrab shows the original escape cooldown", rat.IsHeldByChef && chef.HeldRat == rat &&
+            held.Cooldown == 45 && System.Math.Abs(held.Wait + game.NetworkManager.ServerTime.Time - escapeReady) < .1);
         // R 重练后按 G 脱手，单独验证自由状态下主动发动。
         Room.Select(Course.Escape);
         yield return Delay(.65f);
@@ -1051,7 +1051,7 @@ internal static partial class RoomChecks
         double sprintAt = game.NetworkManager.ServerTime.Time;
         rat.SprintAmountVar.Value = 0;
         rat.IsSprinting = true;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
         yield return Delay(.25f);
         var sprint = Jobs.State(rat);
         Check("free fighter activates four seconds of stamina on a 45 second cooldown", sprint.Cooldown == 45 &&
@@ -1064,7 +1064,7 @@ internal static partial class RoomChecks
         yield return Delay(.2f);
         Check("fighter sprint leaves chef free to grab", Capture.BlockSecondsLeft(chef.OwnerClientId) == 0 &&
             chef.HeldRat == teammate && teammate.IsHeldByChef);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
         yield return Delay(Mathf.Max(0, (float)(sprintAt + 3.55 - game.NetworkManager.ServerTime.Time)));
         Check("repeat F leaves the active stamina deadline unchanged", rat.IsSprinting && rat.SprintAmountVar.Value == 0 &&
             Jobs.State(rat).BoostUntil == sprint.BoostUntil);
@@ -1072,9 +1072,12 @@ internal static partial class RoomChecks
         Check("empty sprint stops at expiry during cooldown", !rat.IsSprinting && Jobs.State(rat).Wait is > 39 and < 42);
         grab.DropRatServerRpc(new(teammate), new(chef));
         grip.PickUpRatServerRpc(new(rat), new(chef));
-        yield return Delay(.2f);
-        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
-        Check("fighter on cooldown can still start a normal tug", rat.IsHeldByChef && Jobs.State(rat).Struggle == 1 &&
+        yield return Delay(.65f);
+        yield return PressPullKey();
+        Check("a cooling burst still allows the first escape press", rat.IsHeldByChef && chef.HeldRat == rat &&
+            Jobs.State(rat) is { Struggle: 1, Wait: 0, EscapeLock: 0 });
+        grip.DropRatServerRpc(new(rat), new(chef));
+        Check("release shows the original burst cooldown", !rat.IsHeldByChef && !chef.HeldRat &&
             System.Math.Abs(Jobs.State(rat).Wait + game.NetworkManager.ServerTime.Time - sprintAt - 45) < .1);
         Room.Select(Course.Rescue);
         Exercises.Wall();
