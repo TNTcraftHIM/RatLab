@@ -5,6 +5,7 @@
 | 这次要改什么 | 从这里开始 |
 | --- | --- |
 | 房间人数、普通开笼 | [QoL](../src/RatLab.QoL) 持有房规。其他模块读取人数，只用来预览或判断本局条件 |
+| 加职业、任务、布局、物品或房规 | 按[加内容要改哪里](adding-content.md)的顺序改，没有检查会发现的步骤在那里标了出来 |
 | 职业能否入池 | [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 统一判定。大厅预览、正式分配和百变鼠候选都按老鼠总数判断是否有队友 |
 | 新插件展示自己的设置 | 接入 [Panel](api.md#设置与规则的归属)，用[茶歇示例](../examples/TeaBreak/README.md)验证。房规可读不代表插件已安装 |
 | 地图作者添加布局 | [自带图](../extensions/RatLab.Rooms/README.md#画自己的布局)可直接用图纸。需要查询本局场景的插件另看 [MapLoader](../extensions/RatLab.MapLoader/README.md) |
