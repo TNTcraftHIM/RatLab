@@ -19,9 +19,10 @@ class EchoRoleTests(unittest.TestCase):
 
     def test_old_listener_tick_is_disabled_when_role_api_is_registered(self):
         source = self.read("ChefSkills.cs")
-        self.assertIn("if (RoleRuntime.Of(ChefStyle.Listen) == null)", source)
-        self.assertIn("changed |= Listening.Resolve();", source)
         self.assertIn("if (RoleRuntime.Of(style) != null)", source)
+        self.assertNotIn("Listening.Begin(chef)", source)
+        self.assertNotIn("Listening.Follow(chef, now)", source)
+        self.assertNotIn("Listening.Resolve()", source)
 
     def test_listen_reads_role_profile_before_legacy_tuning(self):
         source = self.read("Rules/Listen.cs")

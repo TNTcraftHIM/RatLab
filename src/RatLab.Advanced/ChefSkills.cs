@@ -155,12 +155,6 @@ internal static partial class ChefSkills
         }
 
         double now = chef.NetworkManager.ServerTime.Time;
-        if (style == ChefStyle.Listen && Listening.Follow(chef, now))
-        {
-            Stealth.Break(chef);
-            _cooldown.Extend(Listen.ExtraCooldown);
-            return true;
-        }
         if (!_cooldown.Ready(now, !chef.IsHoldingItem))
             return false;
         switch (style)
@@ -171,10 +165,6 @@ internal static partial class ChefSkills
                 break;
             case ChefStyle.Hunter:
                 if (!Hunt.Begin(chef))
-                    return false;
-                break;
-            case ChefStyle.Listen:
-                if (!Listening.Begin(chef))
                     return false;
                 break;
             case ChefStyle.Scarecrow:
@@ -193,8 +183,6 @@ internal static partial class ChefSkills
     public static bool Tick()
     {
         bool changed = Cloak.Tick();
-        if (RoleRuntime.Of(ChefStyle.Listen) == null)
-            changed |= Listening.Resolve();
         changed |= Sentry.Tick();
         changed |= Recall.Tick();
         changed |= Shepherd.Tick();
@@ -219,8 +207,7 @@ internal static partial class ChefSkills
             if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-                frame.Cooldown = _cooldown.DurationFor(frame.Style) +
-                    (frame.Style == ChefStyle.Listen && Listening.Repeated ? Listen.ExtraCooldown : 0);
+                frame.Cooldown = _cooldown.DurationFor(frame.Style);
             }
         }
         Hunt.Write(ref frame);
