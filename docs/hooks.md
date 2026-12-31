@@ -201,9 +201,10 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 
 - [枪手](../src/RatLab.Advanced/Duel.cs)限同版上报齐全的真人单厨职业局。确定流派后，房主只尝试一次，把餐厅现有的无主枪交给空手厨师。原枪初始空膛，若已装弹则保留。用空枪和装弹枪分别复测。手动拿起、放下及餐厅射击仍走原版。
 - 客机枪手持有本场原枪、请求有效且未超时、射线起点在决斗房内时，本地播放枪口闪光、弹线、震屏和枪声。两份[决斗状态](../src/RatLab.Advanced/DuelView.cs)之间只播一次。即使房主拒绝这枪，下份状态余弹未变，仍可重试。核对连续点击、末枪回传晚于结果，以及回餐厅后的第一枪。
-- [准星判定](../src/RatLab.Advanced/DuelAim.cs)读取实际视点和准星方向。放逐和发起决斗共用 `Select`，先查中心，未命中时才查近旁的 `GunHitbox`。偏角上限 2°，到鼠身边缘的偏移上限 0.22 米。每个备选再沿视线核对实际遮挡。房主只接受原目标，失效时不改选。决斗射击用 `Hit`，仍须直接打中。
+- [激光判定](../src/RatLab.Advanced/DuelAim.cs)读取实际视点和准星方向。`Select` 先用 `Hit` 查准星正中，没有鼠时才从沾到激光的 `GunHitbox` 里挑离中线最近的一只。每个备选再沿视线核对实际遮挡。房主用 `Resolve` 只复核原目标，失效时不改选。决斗弹和房主复核共用 `Reaches`，只换粗细，数值在 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs)。放逐者找落点另用 [ExileAim](../src/RatLab.Advanced/ExileAim.cs)，见[放逐者](design.md#放逐者)。
+- [激光画面](../src/RatLab.Advanced/DuelBeam.cs)只在枪手本机画和响，不发网络。光带材质抄厨师手电的 `FlashlightLightOff`，落点的红光抄 `FlashlightLight`。射中和落空两声取原版电线谜题的 `event:/Interactions/CableZap/Success` 和 `event:/Interactions/CableZap/Fail`（待试听），落空的烟用 [WarpFx.Puff](../src/RatLab.Advanced/WarpFx.cs)。换局时由 [FieldEffects](../src/RatLab.Advanced/FieldEffects.cs) 拆掉。游戏更新后核对这几个名字还在，联机时核对其他人看不见、听不到。
 - [放逐结算](../src/RatLab.Advanced/Exile.cs)只在第三次失误正式结算或有效挑战超时时发出一次 `ExileFailed`。核对原厨师看到的三秒标记在出发点，鼠移开时不跟随。正常通关、取消、未入场和掉线不发提示，不额外击晕。
-- 决斗只消耗 [DuelState](../src/RatLab.Advanced/Rules/DuelState.cs) 的 3 发弹药。房主核对同一把枪、同一场的截止时刻与开枪前余量。10 秒内末发命中仍算赢，结算时按原版 `LoadGunServerRpc` 的加弹方式给手中原枪补两发普通子弹，只响一次。未能装入的部分才在原回场点生成。胜利和取消提示保留 1.25 秒，取消不奖励。核对原版击杀数、成就、帽子、餐厅其他玩家的镜头与胜负结算。
+- 决斗只消耗 [DuelState](../src/RatLab.Advanced/Rules/DuelState.cs) 的 3 发弹药。房主核对同一把枪、同一场的截止时刻与开枪前余量。10 秒内末发命中仍算赢，结算时按原版 `LoadGunServerRpc` 的加弹方式给手中原枪补两发普通子弹，只响一次。未能装入的部分才在原回场点生成。命中后剩余的主技能冷却减半，召回冷却不变。胜利和取消提示保留 1.25 秒，取消不奖励。核对原版击杀数、成就、帽子、餐厅其他玩家的镜头与胜负结算。
 - 三发全空或超时，双方回场。厨师在 `Lost` 期间按本局 `DuelStunTenths` 眩晕，新预设默认 1.5 秒。房主先写结果和服务器截止时间，再用 [DuelGun.Disarm](../src/RatLab.Advanced/DuelGun.cs) 核对原枪。调用 `PickUpInteractable.Drop`，放手并收回物权后才把原枪同步到回场点附近。保留普通子弹。复核房主和客机厨师回场时的持有关系、落枪点、普通弹数、重新拾取与迟到请求。
 
 - **原版介绍页。** `IntroScreen.OnEnable()` 先重置页码、刷新内容，后缀再核对 `GameCanvas.instance.CurrentScreen`。切换勾选时同步本机 `GameSettings.Current.SkipIntro` 和原版设置页的 `SkipIntro` 开关，调用 `SettingsScreen.SaveSettings()` 保存。勾选后本次仍可正常翻页，下次进局才跳过介绍。要恢复显示，在原版设置里取消跳过介绍，退出设置后再开一局。派对模式按原版规则始终跳过。此项不影响其他玩家或 Advanced 的职业教学。
@@ -259,7 +260,7 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 - [牧羊人](../src/RatLab.Advanced/Shepherd.cs)策反时检查双方持有关系，保留原版抱持和放手计时，厨师按使用键放下新内鬼。内鬼沿用本人的鼠身体和控制权。内鬼照常挨饿，送笼按实际次数加耗。内鬼存活时换人保留报点剩余冷却，确认死亡才重置报点冷却。换人和死亡都关闭旧传送机会，复活后核对玩家编号与新身体。
 - [内鬼报点](../src/RatLab.Advanced/MoleVision.cs)按 F 提交[身体编号与镜头参数](protocol.md#moleview)。房主还原镜头，检查镜头路径、画幅、可见点与遮挡。套身中的鼠只按实际行动的本体判定。有效请求先计冷却，每个命中位置分别向牧羊人单发 `Echo`，向内鬼本人单发 `MoleMark`。报空仅给内鬼发提示。
 - [报点传送](../src/RatLab.Advanced/ShepherdJump.cs)沿用 `BoostUntil` 发送截止时间。房主按请求到达时厨师的位置，依次尝试距离最近的快照，使用[落点检查](../src/RatLab.Advanced/ShepherdLanding.cs)排除障碍和无支撑地面。厨师可以持枪或拿着其他物品传送。用 `PropPickup.Held` 核对双向持有和物权，移动双臂后对仍持有的原物调用 `HardSetPosition`。抱鼠或交互读条期间不传送。复查跨端事件到达、原地换方向、全部受阻后重试与到期回收。
-- [选人小圈](../src/RatLab.Advanced/DuelHud.cs)按相机视口、垂直视角及画布缩放换算选人偏角，不探测鼠。远处实际容差还受 22 厘米限制。决斗开枪、枪手空手、暂停、读条和没有控制权时检查小圈隐藏。
+- [枪手的细圈](../src/RatLab.Advanced/DuelHud.cs)按相机视口、垂直视角及画布缩放，把激光在准星落点处的粗细换算到画布，不探测鼠。准星扫过桌沿时圈平滑变化。决斗开枪、枪手空手、冷却、暂停、读条和没有控制权时检查细圈隐藏。换成放逐者时不应出现。
 - [本地相机诊断](../src/RatLab.Config/ViewDiagnostics.cs) 在大厅或对局中每秒采样一次，持续六次异常才记一条 [RatLab.View]。恢复后再记一次。只记录场景、角色数、遮罩和相机距离，不改画面、输入或玩家位置。
 - [机器厨师](../src/RatLab.Advanced/Patrol.cs)由房主驱动，巡逻、追鼠，扣住一只就停步。真人拿物或抱鼠时它仍在活动。[BreathAudio.UpdateWarden](../src/RatLab.Advanced/BreathAudio.cs)保留真人脚步，另在机器厨师脚下播放脚步声，不触发真人震动。侦察轮廓和警觉只认真人。
 - [守望者](../src/RatLab.Advanced/Sentry.cs)与赌徒一样要求全员同版、真人单厨和至少一只鼠。机器厨师沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。机器厨师从站立眼高向下俯视 14°，视野随它移动和转向。至少两个鼠身可见点通过视野、距离与遮挡检查。同一身体默认连续可见 0.6 秒，再核对 `ChefBot.InteractDistance`、手到身体的净空及抓取保护。只在实际扣鼠后亮[红眼](../src/RatLab.Advanced/StandIn.cs)，向守望者提示机器厨师所在位置。
@@ -267,7 +268,7 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 - [开笼时机判定](../src/RatLab.Advanced/CageCheck.cs)读取 `CageDoorInteractable` 的 `InteractionTime`、`FillAmountVar`、`InteractingPlayer`，监听 `IsTimingVar` 区分每次长按。失误按原版 `ShowAlertClientRpc` 报出笼位，不写开门状态、进度或救援分。开笼、拆夹和治疗的预告音由 [TimingCheck](../src/RatLab.Advanced/TimingCheck.cs) 在操作端播放，复用 `AudioManager.ButtonHover`。
 - [鼠夹预览](../src/RatLab.Advanced/TrapPreview.cs)调用原版私有实例方法 `Placeable.GetFreePlacePosition()`，其返回类型是 `Vector3?`。只在能放置时绘制原版鼠夹的半透明模型。预览不参与碰撞，实际放置仍由原版重新求点。鼠夹触发后厨师可见原地标记，警报音沿用原版。其他眩晕不加鼠夹标记。
 - [LobbySync](../src/RatLab.API/LobbySync.cs) 由 `Panel.LateUpdate` 驱动。进入大厅时登记 NGO 命名消息、状态变化和断线回调，房主另订阅停服。离厅时清空界面快照。正常开局只给退出大厅时尚未上报的原连接保留补报机会，到 `Round.Active` 生效为止。`Round.Started` 回调结束后清理报告。断线、换网络实例或卸载时清理旧登记。详见[大厅协议](protocol.md#大厅同步)。
-- [Config](../src/RatLab.Config/Plugin.cs) 注册原生界面。[Panel](../src/RatLab.API/Panel.cs) 在大厅等待画面为两端处理 F8。房主打开 `LobbySettingsScreen`，客机通过 `PauseScreen` 看独立的[只读面板](../src/RatLab.Config/NativePanel.cs)。页面由 `Panel.RegisterOptions` 分模块注册。核对首页翻页、逐级返回、任务异化的名称与开关各自响应，以及地图来源和餐厅布局切换后旧行收起。关闭面板后普通暂停恢复。
+- [Config](../src/RatLab.Config/Plugin.cs) 注册原生界面。[Panel](../src/RatLab.API/Panel.cs) 在大厅等待画面为两端处理 F8。房主打开 `LobbySettingsScreen`，客机通过 `PauseScreen` 看同一张[只读的板](../src/RatLab.Config/Board.cs)。页面由 `Panel.RegisterOptions` 分模块注册。核对页签切换、名单选中项和右边详情对得上、任务异化的名称与开关各自响应，以及地图来源和餐厅布局切换后旧行收起。关闭板子后普通暂停恢复。
 - [大厅便签](../src/RatLab.Config/LobbyNote.cs) 复用邀请便签外观和原版使用键。房主和客机各自在本机显示。第一人称正面瞄准、够得着、无遮挡且没有其他使用键候选时才可打开。便签不创建网络对象或交互碰撞体。
 - [两台微波炉](../src/RatLab.Advanced/ServiceGoals.cs)只在已揭晓、未锁定时判定。两台计时器同时运转且两扇炉门都关上才算完成。[扩建换位](../extensions/RatLab.Rooms/NativeOvenMove.cs)沿用储藏室原炉和炉门的网络身份，连同插头、插座一起移动。检查先到的进度能否等到房名更新，退厅时先复位再撤扩建。
 - [扩建炉位](architecture.md#扩建房的微波炉)借 `AnnexReady` 补搬真机。核对房主回显基础方案时是否保留待搬请求，客机先收基础方案和先收炉位两种次序都要查。重复帧不能增加订阅，取消搬动、换局要撤销等待。核对保险箱及已叼走的戒指仍在原处。

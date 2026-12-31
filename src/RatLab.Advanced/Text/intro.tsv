@@ -12,8 +12,6 @@ job.wisp	越慢越淡，站定时可见度 {2}%。按 {0} 静步，没有脚步�
 job.wisp.tip	长按互动时，读条越久越显眼。叼着的东西一直看得见	Holding any action makes you clearer the longer it takes. Carried items stay visible.
 job.scout	按 {0} 隔墙看厨师和最近的任务，厨师隐身也能看见。再按收起	Press {0} to see the nearest task and even a cloaked chef through walls. Tap again to stop.
 job.scout.tip	警觉 · 真人厨师看见你时，他那侧的屏幕边缘会亮。厨师完全隐身时不亮	Vigilance · The screen edge facing the chef glows when they see you, but not while they're fully cloaked.
-job.shaman	在笼外按 {0} 落雷，让厨师松手。距离不限	Outside the cage, press {0} for lightning. The chef drops what they hold, however far away.
-job.shaman.tip	厨师能马上再抓。即使厨师空手，落雷也会进入冷却	The chef can grab again at once. Cooldown applies even if they hold nothing.
 job.medium	空手按 {0} 离体。靠近紫色原身再按归位，剩 4 秒可再开	Tap {0} empty-handed to leave your body, and again by your purple body to return. Go again with 4s left.
 job.medium.tip	靠近青绿色鼠尸按 {0} 借尸。首次死亡后，可借另一只鼠的尸体还魂一次	Press {0} by a teal corpse to possess it. After your first death, revive once in another rat's corpse.
 job.magician	按 {0} 和随机队友换位，成功后扣 {2}% 饱食度	Press {0} to swap with a random teammate for {2}% Fullness.
@@ -39,7 +37,7 @@ style.shepherd-recruit	抱住清醒鼠按 {0} 策反，再按交互键放手。�
 style.shepherd.tip	报点后 {2:0.#} 秒内按 {0} 传到最近的可用报点旁。可带枪和物品，不能带鼠	After the Mole pings, press {0} within {2:0.#}s to teleport to the closest safe ping. Take a gun or item, leave the rat.
 style.hunter	空手按 {0} 追猎 {2} 秒。循迹加速，笼内有鼠时更快	Press {0} empty-handed to hunt for {2}s. You speed up along tracks, even more with rats caged.
 style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
-style.gunslinger	空手按 {0} 召回枪。持枪时准星靠近鼠，按 {0} 决斗，{2} 秒内有 {3} 发决斗弹	Empty-handed, {0} recalls the gun. Aim near a rat with it and press {0} to duel ({2}s, ammo {3}).
+style.gunslinger	空手按 {0} 召回枪。持枪按 {0} 发激光，沾到鼠就决斗，{2} 秒内有 {3} 发决斗弹	Empty-handed, {0} recalls the gun. With it, {0} fires a laser. Touch a rat to duel ({2}s, ammo {3}).
 style.gunslinger.tip	决斗中按 {1} 开枪。打中赢 {3} 发普通子弹，打空或超时就掉枪并眩晕 {2:0.#} 秒	Press {1} to fire. A hit wins {3} bullets. Out of shots or time, you drop the gun, stunned for {2:0.#}s.
 style.exile	空手瞄准一处，按 {0} 放下光圈，沾到的鼠去闯关，最多 {2} 秒。放空或鼠没通关，剩余冷却减半	Aim empty-handed and press {0} to drop a ring. A rat touching it is banished for up to {2}s. Cooldown halves if none does or it fails.
 style.exile.tip	跳缝和方向挑战各半。鼠每次失误扣 {2}% 饱食度。失误 3 次或超时，标出回场点 3 秒	Gap Jump or Direction Challenge, 50/50. Each miss costs {2}% Fullness. 3 misses or a timeout mark its return spot for 3s.

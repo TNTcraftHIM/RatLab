@@ -30,9 +30,6 @@ internal static class RoomSize
         var room = panel.Hosting ? SteamNetworkManager.instance?.CurrentLobby : null;
         int? members = room?.MemberCount;
         DrawCapacity(panel, room, Teams.MinimumSeats(panel.ConnectedClientCount, members ?? 0));
-        if (panel.Hosting)
-            panel.Note(members.HasValue ? Plugin.Copy.Label("room.lobby", panel.ConnectedClientCount, members.Value)
-                : Plugin.Copy.Label("room.connected", panel.ConnectedClientCount));
     }
 
     private static void DrawCapacity(Panel panel, Lobby? room, int minimum)
@@ -40,7 +37,7 @@ internal static class RoomSize
         int current = room?.MaxMembers ?? _seats.Value;
         if (current < Teams.MinSeats)
             current = _seats.Value;
-        int next = panel.Step(Plugin.Copy.Label("room.limit"), current, minimum, Teams.MaxSeats);
+        int next = panel.Step(Plugin.Copy.Label("room.limit"), current, minimum, Teams.MaxSeats, 1, 1, Teams.DefaultSeats);
         if (next == current || minimum > Teams.MaxSeats)
             return;
 

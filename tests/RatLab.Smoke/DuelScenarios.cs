@@ -10,7 +10,6 @@ internal static partial class Scenarios
 {
     private static readonly Vector3 ChefHome = new(3, 0, 4);
     private static readonly Vector3 RatHome = new(3, 0, 8);
-
     private static ConfigEntry<bool> StyleOption(ChefStyle style) =>
         (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())];
 
@@ -64,6 +63,9 @@ internal static partial class Scenarios
         Chef.RightArmTransform.position = ChefHome + new Vector3(.25f, 1f);
         Chef.BodyTargetTransform.position = ChefHome + Vector3.up;
         Runner.CharacterController.transform.position = RatHome;
+        // The stock rat is twice the size of its local capsule, so its body radius is 0.1 m.
+        foreach (var rat in Game.RatControllers)
+            rat.CharacterController.transform.localScale = new Vector3(2, 2, 2);
         var gun = new GunInteractable(0);
         gun.BulletCountVar.Value = bullets;
         GunInteractable.InScene = new[] { gun };
@@ -113,6 +115,20 @@ internal static partial class Scenarios
         InputController.instance.sprint = true;
         Tick(Time.time);
         InputController.instance.sprint = false;
+    }
+
+    // The laser locks the pair, and the arena opens when it goes out a quarter of a second later.
+    private static void Challenge()
+    {
+        int lasers = UiProbe.LaserHits;
+        var chef = Chef.CharacterController.transform.position;
+        var rat = Runner.CharacterController.transform.position;
+        PressShift();
+        Require(UiProbe.LaserHits == lasers + 1, "the shooter sees one laser, not another for the host's own check");
+        Require(Last(Chef).Duel.Empty && Last(Chef).Wait == 0 &&
+            Chef.CharacterController.transform.position == chef && Runner.CharacterController.transform.position == rat,
+            "a laser hit neither moves anyone nor spends the cooldown while the beam is still lit");
+        Tick(Time.time + .25f);
     }
 
     private static void CheckDuelDraw()
@@ -403,8 +419,8 @@ internal static partial class Scenarios
         GunInteractable gun = null;
         OpenWithSkills(() => gun = StartDuelRound(bullets: 2), (nameof(Tuning.ChefCd), 120),
             (nameof(Tuning.DuelSeconds), 5), (nameof(Tuning.DuelStunTenths), 5), (nameof(Tuning.GunRecallCd), 30));
+        Challenge();
         float start = Time.time;
-        PressShift();
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).GunRecallUntil == 0,
             "a duel never charges recall");
         PressShift();
@@ -458,14 +474,16 @@ internal static partial class Scenarios
             }
 
             // GunRange uses radius 0.1 m. The clear gap to the crosshair is measured from its surface.
-            Aim(Runner, "an offset of 0.1 m at four meters permits selection", At(Runner, .2f, 4));
-            Aim(null, "an offset of 0.15 m at four meters exceeds two degrees", At(Runner, .25f, 4));
-            Aim(Runner, "a 0.21 m gap is inside the distant cap", At(Runner, .31f, 10));
-            Aim(null, "a 0.23 m gap exceeds the distant cap", At(Runner, .33f, 10));
+            // Three 0.2 m bodies make a laser 0.3 m from center to edge, the same at any distance.
+            foreach (float depth in new[] { 2f, 4f, 10f })
+            {
+                Aim(Runner, $"a 0.28 m gap at {depth} m is inside the laser", At(Runner, .38f, depth));
+                Aim(null, $"a 0.32 m gap at {depth} m is outside the laser", At(Runner, .42f, depth));
+            }
             Aim(Runner, "an exact center hit wins over a closer side target", At(Scout, .15f, 3), At(Runner, 0, 6));
-            Aim(Scout, "the smaller edge angle wins independently of scene order", At(Runner, .2f, 4), At(Scout, -.15f, 5));
-            Aim(Scout, "equal angles favor the nearer body over a lower id", At(Runner, .2f, 4), At(Scout, -.15f, 2));
-            Aim(Runner, "equal angles and distances break ties by body id", At(Scout, -.2f, 4), At(Runner, .2f, 4));
+            Aim(Scout, "the rat nearer the crosshair wins independently of scene order", At(Runner, .2f, 4), At(Scout, -.15f, 5));
+            Aim(Scout, "equal gaps favor the nearer body over a lower id", At(Runner, .2f, 4), At(Scout, -.15f, 2));
+            Aim(Runner, "equal gaps and distances break ties by body id", At(Scout, -.2f, 4), At(Runner, .2f, 4));
             Scout.caged = true;
             Aim(null, "an ineligible rat under the crosshair cannot be skipped", At(Runner, .2f, 4), At(Scout, 0, 2));
             Scout.caged = false;
@@ -516,8 +534,8 @@ internal static partial class Scenarios
         gun.Update();
         Require(gun.EquipAwards == 1, "a deliberate stock pickup still reaches the normal award path");
         int misses = UiProbe.DuelMisses;
-        AimAt(target.bounds.center + new Vector3(.28f));
-        Miss("selection cannot snap to a rat outside the narrow angle");
+        AimAt(target.bounds.center + new Vector3(.45f));
+        Miss("the laser cannot snap to a rat it does not touch");
         Require(UiProbe.DuelMisses == misses + 1, "an actual aim miss reaches the free retry hint once");
         AimAt(target.bounds.center);
         GunRange.Objects = new[] { target, Obstruction(1) };
@@ -553,7 +571,7 @@ internal static partial class Scenarios
         Runner.TeleporterFadeProgress = .25f;
         var leaving = WarpCheckpoint();
         int knocks = AudioProbe.Knocks.Count;
-        PressShift();
+        Challenge();
         Runner.TeleporterFadeProgress = 0;
         Draw();
         var state = Last(Chef).Duel;
@@ -628,7 +646,7 @@ internal static partial class Scenarios
         AimAt(target.bounds.center + new Vector3(.20f));
         gun.CompleteInstantInteraction(Chef);
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 1 && gun.BulletCountVar.Value == 0,
-            "the same near miss that qualified for a challenge still misses the actual duel shot");
+            "a gap wide enough for the laser still misses the actual duel shot");
         AimAt(target.bounds.center);
         GunRange.Objects = contacts.Concat(new[] { target }).ToArray();
         gun.CompleteInstantInteraction(Chef);
@@ -798,7 +816,7 @@ internal static partial class Scenarios
             AimAt(Runner.CharacterController.bounds.center);
             Chef.CharacterController.transform.eulerAngles = new Vector3(0, 90);
             GunRange.Objects = new[] { GunTarget(Runner) };
-            PressShift();
+            Challenge();
             float start = Time.time;
             Runner.CharacterController.transform.position = Chef.CharacterController.transform.position + Vector3.forward * 4;
             AimAt(Runner.CharacterController.bounds.center);
@@ -820,11 +838,14 @@ internal static partial class Scenarios
                     gun.BulletCountVar.Value == 4 && gun.Reload.Loads == 1 && gun.Pickup.Drops == 0 &&
                     Chef.CanControlCharacter() && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef,
                     "a hit just before ten seconds keeps the loaded gun and adds two real rounds");
+                Require(Last(Chef).Wait == (Last(Chef).Cooldown - 9.984375f) / 2 && Last(Chef).GunRecallUntil == 0,
+                    "winning halves the rest of the duel cooldown and leaves recall alone");
             }
             else
             {
                 Require(result.Phase == DuelPhase.Lost && result.Until == Net.ServerTime.Time + 1.5 &&
-                    result.Ammo == 3 && gun.Effects == 0 && !Chef.CanControlCharacter(),
+                    result.Ammo == 3 && gun.Effects == 0 && !Chef.CanControlCharacter() &&
+                    Last(Chef).Wait == Last(Chef).Cooldown - 10,
                     "the same crosshair at the exact deadline cannot spend a shot or turn a timeout into a win");
                 CheckDroppedGun(gun, Vector3.forward * -.55f, 90);
             }
@@ -837,9 +858,11 @@ internal static partial class Scenarios
         Require(bullets.Count == 0, "wins with a usable gun, misses and timeouts have left no loose ammunition");
         var gun = StartDuelRound(3, bullets: 2);
         Bus.Inject(3, DuelPacket(Runner.NetworkObjectId));
+        Tick(Time.time + .25f);
         var duel = Last(Chef).Duel;
         Chef.CharacterController.transform.position = UiProbe.DuelRoom.position + new Vector3(0, .01f, -2);
-        AimAt(Runner.CharacterController.bounds.center);
+        // The bullet passes about 5 cm from the body. Restaurant shots would miss, duel shots forgive 8 cm.
+        AimAt(Runner.CharacterController.bounds.center + new Vector3(.15f));
         GunRange.Objects = new[] { GunTarget(Runner) };
         var shot = DuelPacket(duel.Gun, duel.Ammo, duel.Until);
         Bus.Inject(3, shot);
@@ -910,6 +933,24 @@ internal static partial class Scenarios
             "the host rejects old, wrong-owner, retargeted, displaced and obstructed requests for free");
         GunRange.Objects = new[] { GunTarget(Runner) };
         Bus.Inject(3, start);
+        Runner.caged = true;
+        Tick(Time.time + .25f);
+        Require(Last(Chef).Duel.Empty && Last(Chef).Wait == 0 && !UiProbe.DuelRoom,
+            "a rat caged while the beam is lit cancels the pull for free");
+        Runner.caged = false;
+        // The rat has run on during the trip. The host still accepts the one the guest hit, but not a rat that is long gone.
+        Runner.CharacterController.transform.position = RatHome + new Vector3(1.4f);
+        GunRange.Objects = new[] { GunTarget(Runner) };
+        before = Bus.Sent.Count;
+        Bus.Inject(3, start);
+        Require(Bus.Sent.Count == before, "the host refuses a rat more than half a meter outside the laser");
+        Runner.CharacterController.transform.position = RatHome + new Vector3(-.5f);
+        GunRange.Objects = new[] { GunTarget(Runner) };
+        Bus.Inject(3, start);
+        Require(Bus.Sent.Count > before, "the host accepts a rat that ran less than half a meter past the edge");
+        Runner.CharacterController.transform.position = RatHome;
+        GunRange.Objects = new[] { GunTarget(Runner) };
+        Tick(Time.time + .25f);
         var active = Snapshot(Chef);
         var state = Decode<Frame>(active).Duel;
         Require(state.Phase == DuelPhase.Active && Last(Runner).Duel.Equals(state) &&
@@ -1076,8 +1117,8 @@ internal static partial class Scenarios
             OpenWithSkills(() => gun = StartDuelRound(bullets: 2),
                 (nameof(Tuning.DuelShots), shots), (nameof(Tuning.DuelSeconds), seconds),
                 (nameof(Tuning.DuelStunTenths), longDuel ? 100 : 5));
+            Challenge();
             float start = Time.time;
-            PressShift();
             var active = Snapshot(Scout);
             Require(Last(Chef).Duel.Ammo == shots && Last(Chef).Duel.Until == start + seconds &&
                 gun.GetText(Chef) == $"Shoot {shots}", "the live gun and arena use the host's opening shot count and time");
@@ -1120,7 +1161,7 @@ internal static partial class Scenarios
     {
         Net.ServerTime.Offset = 1.5;
         var gun = StartDuelRound(0, bullets: 2);
-        PressShift();
+        Challenge();
         float start = Time.time;
         GunInArena(gun);
         Require(Last(Chef).Duel.Until == start + 11.5, "the duel uses synchronized server time");
@@ -1154,7 +1195,7 @@ internal static partial class Scenarios
         PressShift();
         Require(Last(Chef).Duel.Empty && Last(Chef).Wait > 0, "the ordinary main skill cooldown outlasts the stun");
         Tick(start + Last(Chef).Cooldown);
-        PressShift();
+        Challenge();
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 3 && gun.Pickup.Pickups == 2 &&
             gun.BulletCountVar.Value == 2, "the recovered gun gets three fresh duel rounds without another grant");
         Game.CurrentGameState.Value = GameState.InLobby;
@@ -1162,7 +1203,7 @@ internal static partial class Scenarios
             "the lobby transition returns a still-active chef without a result");
         Net.ServerTime.Offset = 0;
         gun = StartDuelRound(bullets: 2);
-        PressShift();
+        Challenge();
         Net.Disconnect(Runner.OwnerClientId);
         Tick(Time.time + .125f);
         Require(Last(Chef).Duel.Phase == DuelPhase.Cancelled && Chef.CanControlCharacter() &&
@@ -1172,7 +1213,7 @@ internal static partial class Scenarios
             BulletInteractable.Spawned.Count == 0, "a disconnect cancels without stun, drop or reward");
 
         StartDuelRound();
-        PressShift();
+        Challenge();
         int rating = Game.RestaurantRatingVar.Value;
         Game.CheckResults = true;
         Game.RestaurantRatingVar.Value = 1;

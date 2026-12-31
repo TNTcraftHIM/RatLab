@@ -132,7 +132,7 @@ internal static partial class Session
     }
 
     // 下面这一段是还没搬的自带职业的适配。按键改成和别人一样的请求，到了房主那边再转给原来的入口。
-    // 搬完一个，它的编号就不在 Job 或 ChefStyle 里了，自然交给 Inbox。
+    // 搬完的职业还用着旧枚举里的编号，所以搬一个就要删掉它在 OnPress、OnSend 里的那一支和对应的 Request 方法，按键才会到 Inbox。
     private const byte Shot = 1;
 
     private static void OnPress(ulong sender, in RolePress press)

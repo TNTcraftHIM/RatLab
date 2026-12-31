@@ -11,7 +11,7 @@
 | 进子页、切开关 | [Panel.RegisterOptions](../src/RatLab.API/Panel.cs) 登记入口。`Page` 进子页，`Toggle` 切开关，两者共用一行时选 `Feature`。见 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) | 玩法插件只在值变化或 `Button` 确认点击时写配置。卸载时释放注册句柄 |
 | 调数值、选地图 | 数值用 `Step`，显示倍率与步长分开处理，见 [SkillOptions.Slider](../src/RatLab.Advanced/Settings/SkillOptions.cs)。互斥项用 `Choice` | [RoomsPlugin.Options](../extensions/RatLab.Rooms/RoomsPlugin.cs) 把下标换回配置值。「原房重组挑战」下标 1 对应 `Mode = 3` |
 | 按 F8、用大厅便签 | 两处都走 `Panel.OpenSettings()`。[LobbyNote](../src/RatLab.Config/LobbyNote.cs) 读使用键，遇到原版交互时让路 | 关客机页恢复暂停菜单。便签离厅时清理，只销毁自建对象和独立材质 |
-| 统一房规行的外观和点击 | [NativePanel](../src/RatLab.Config/NativePanel.cs) 的 `Next` 按行复用，`CreateRow` 组装原版 `CustomButton` 和文字，`End` 清掉点击 | [Config](../src/RatLab.Config/Plugin.cs) 用同一 [IPanelView](../src/RatLab.API/IPanelView.cs) 注册与注销。Panel 在绘制结束后释放被替换的视图 |
+| 统一房规行的外观和点击 | [Board](../src/RatLab.Config/Board.Rows.cs) 的 `Next` 按行复用，`CreateRow` 组装原版 `CustomButton`、引擎自带的 `Slider` 和文字，`End` 清掉点击 | [Config](../src/RatLab.Config/Plugin.cs) 用同一 [IPanelView](../src/RatLab.API/IPanelView.cs) 注册与注销。Panel 在绘制结束后释放被替换的视图 |
 | 在原版介绍页勾选跳过 | [IntroReminder](../src/RatLab.QoL/IntroReminder.cs) 复用原版勾选行，只在建行时绑定监听 | 用 [SetIsOnWithoutNotify](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Toggle.html#UnityEngine_UI_Toggle_SetIsOnWithoutNotify_System_Boolean_) 回填。玩家改动才保存本机设置 |
 | 看来向或固定位置 | [ScoutAlert](../src/RatLab.Advanced/ScoutAlert.cs)在原画布的屏幕边缘显示方向。[追猎分析](../src/RatLab.Advanced/Hunt.cs)用 `NativeHud.HuntMarker` 标出固定位置 | 亮边不拦截点击，收到断视通知立即熄灭，迟到的旧采样不能再次点亮。分析逐次取样，标记到期或追猎结束时清除 |
 | 看结果、冷却或伤势 | [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 的 `Say` 在左下短报本人结果，`Meter` 和 `StatusLine` 显示持续状态。远处事件用 [Notify](../src/RatLab.Advanced/HudFeedback.cs) 送到右上原生消息区 | 个人 HUD 只认本局当前身体。暂停、帧过期时收起，换身、换局时重置。过场不补播远处事件 |
@@ -37,6 +37,7 @@
 | 接下来做什么，何时继续 | 左上原生短清单。任务锁紧跟最后一行可见文字 | 按 Tab 打开任务书、厨师没有短清单时，倒计时独立放在左上。练习教学占位时接在教学下方 |
 | 我的操作成功了吗，还能做什么 | 左下个人技能和状态 | 命中、落空、被听见等结果短暂显示。冷却、储备、伤势和受阻原因另占状态行，条件消失就收起 |
 | 瞄准这里能按什么 | 右下原版交互行，长按进度沿用原生读条 | 键帽跟随当前绑定。只把被锁住的主线动作改成暂停提示，放下物品、开笼救援仍按各自条件判断 |
+| 枪手的激光有多粗 | 准星外的[细圈](../src/RatLab.Advanced/DuelHud.cs) | 只在枪手持枪、能发动时出现，[看近处大，看远处小](design.md#枪手和放逐者怎么选人)。它不探测鼠，变大不表示前面有鼠 |
 | 别处发生了什么 | 右上原生消息区 | 机器厨师报警、放逐对象回场、笼位变化等短报一次。任务暂停的重复帧不重播，持续倒计时留在左上 |
 | 抽到哪张牌，谁受影响 | 上方居中的[塔罗牌](../src/RatLab.Advanced/TarotHud.cs) | 与职业介绍、流派选择、任务区或通知横向相交时向下避让。空间不足、打开任务书或出现紧急预警时暂时收起，原截止时间照走 |
 | 现在要躲、停还是按键 | 准星附近的[预警](../src/RatLab.Advanced/HudFeedback.cs)和短时输入 | 鼠看机器厨师的注视和循声者的敲锅、监听预警。厨师在技能条看施放进度。[牧羊人](../src/RatLab.Advanced/ShepherdCageHud.cs)有可用落点且能传送时才在中央提示按键和时限 |

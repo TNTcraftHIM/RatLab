@@ -1,0 +1,15 @@
+using System.Runtime.CompilerServices;
+using RatLab.Advanced;
+using RatLab.API;
+
+namespace RatLab.Tests;
+
+// 搬完的自带职业由登记表交给抽签。单测不启动插件，在这里照登记表各写一行，抽签测试仍按全部职业算。
+internal static class PortedRoles
+{
+    [ModuleInitializer]
+    internal static void Register() => JobDraw.Register(new[]
+    {
+        new RoleCard(Job.Shaman, RoleDuty.Support)
+    }, System.Array.Empty<(ChefStyle, int)>());
+}

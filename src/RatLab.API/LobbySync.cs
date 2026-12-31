@@ -491,7 +491,7 @@ internal static class LobbySync
             return null;
         var metadata = plugin.Metadata;
         if (metadata?.GUID != id || (!id.StartsWith(Prefix, StringComparison.Ordinal) &&
-            !instance.GetType().IsDefined(typeof(LobbyModuleAttribute), inherit: false)))
+            !Roles.Owns(id) && !instance.GetType().IsDefined(typeof(LobbyModuleAttribute), inherit: false)))
             return null;
         return metadata.Version?.ToString();
     }

@@ -129,10 +129,14 @@ internal static partial class NativeHud
     }
 }
 
-/// <summary>只画起手选人的最大偏角。远处还受横向距离限制，提示不探测鼠或遮挡。</summary>
+/// <summary>枪手准星外的细圈，画的是激光在准星落点处有多粗。看近处大，看远处小，不探测鼠。</summary>
 internal sealed class ChallengeRing : Graphic
 {
     private static ChallengeRing _ring;
+    // 线宽和两侧的淡出，画布像素。圈再大线也一样细。
+    private const float HalfLine = .7f, Soft = 1.6f;
+    // 准星扫过桌沿时距离会突变，圈每秒追上差距的这么多倍，不会一跳一跳。
+    private const float Follow = 18f;
 
     internal static void Hide() => HudArt.Visible(_ring, false);
 
@@ -157,8 +161,9 @@ internal sealed class ChallengeRing : Graphic
             Hide();
             return;
         }
-        float diameter = cam.pixelHeight / canvas.scaleFactor * DuelAim.AssistSlope /
-            Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad);
+        var eye = cam.transform.position;
+        float spread = BeamRules.Radius(ExileAim.BodyRadius()) / DuelAim.Clear(eye, cam.transform.forward);
+        float diameter = cam.pixelHeight / canvas.scaleFactor * spread / Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad);
         if (!_ring || _ring.transform.parent != screen.transform)
         {
             HudArt.DestroyOwned(_ring);
@@ -170,12 +175,13 @@ internal sealed class ChallengeRing : Graphic
         var center = cam.rect.center;
         if (rect.anchorMin != center)
             rect.anchorMin = rect.anchorMax = center;
-        if (rect.sizeDelta.x != diameter)
-            rect.sizeDelta = Vector2.one * diameter;
+        if (_ring.gameObject.activeSelf)
+            diameter = Mathf.Lerp(rect.sizeDelta.x, diameter, 1f - Mathf.Exp(-Follow * Time.unscaledDeltaTime));
+        rect.sizeDelta = Vector2.one * diameter;
         HudArt.Visible(_ring, true);
     }
 
-    // 仅在改尺寸或重新显示时重建细环。内外各一条透明渐变，保留中心的原版准星。
+    // 改尺寸或重新显示时重建细环。内外各一条透明渐变，保留中心的原版准星。
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
@@ -186,11 +192,11 @@ internal sealed class ChallengeRing : Graphic
         for (int i = 0; i <= segments; i++)
         {
             float angle = 2f * Mathf.PI * i / segments;
-            var point = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-            mesh.AddVert(point * .93f, edge, Vector2.zero);
-            mesh.AddVert(point * .98f, line, Vector2.zero);
-            mesh.AddVert(point * 1.02f, line, Vector2.zero);
-            mesh.AddVert(point * 1.07f, edge, Vector2.zero);
+            var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            mesh.AddVert(ray * (radius - HalfLine - Soft), edge, Vector2.zero);
+            mesh.AddVert(ray * (radius - HalfLine), line, Vector2.zero);
+            mesh.AddVert(ray * (radius + HalfLine), line, Vector2.zero);
+            mesh.AddVert(ray * (radius + HalfLine + Soft), edge, Vector2.zero);
             if (i == 0)
                 continue;
             for (int j = i * 4; j < i * 4 + 3; j++)

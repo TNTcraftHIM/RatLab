@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
-/// <summary>侦察、通灵和报点换位共用本机剪影。牧羊人平时只看见无遮挡的内鬼。</summary>
+/// <summary>侦察、通灵和报点换位共用本机剪影。牧羊人平时只看见无遮挡的内鬼，准星选中的目标也这样描边。</summary>
 internal static class ScoutVision
 {
     private static readonly Dictionary<Animator, SkinnedMeshRenderer[]> Bodies = new();
@@ -36,16 +36,34 @@ internal static class ScoutVision
         }
         if (_draw != null)
             Hide();
-        if (!rat || !chef.FlashlightLightOff)
-            return;
+        if (rat)
+            // 原版高亮清单包含鼻、身体、尾和耳朵。只读启用中的部件，不开嗅觉模式或改原材质。
+            DrawRim(rat.AllVisuals.position, rat.HighlightedRenderers);
+    }
 
+    // 准星选中的对象。鼠用原版高亮清单，厨师和幽灵取全身。
+    public static void ShowTarget(Unity.Netcode.NetworkObject target)
+    {
+        if (_draw != null)
+            Hide();
+        DrawRim(target.transform.position, target.TryGetComponent<RatController>(out var rat)
+            ? rat.HighlightedRenderers : target.GetComponentsInChildren<Renderer>());
+    }
+
+    private static void DrawRim(Vector3 center, IReadOnlyList<Renderer> parts)
+    {
+        Material source = null;
+        foreach (var chef in GameManager.instance.ChefControllers)
+            if (chef && chef.FlashlightLightOff)
+                source = chef.FlashlightLightOff;
+        if (!source)
+            return;
         var camera = GameCamera.instance.Cam;
-        float distance = Vector3.Distance(camera.transform.position, rat.AllVisuals.position);
+        float distance = Vector3.Distance(camera.transform.position, center);
         float width = Mathf.Clamp(distance * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f) *
             3f / Mathf.Max(1, camera.pixelHeight), .0015f, .012f);
         int index = 0;
-        // 原版高亮清单包含鼻、身体、尾和耳朵。只读启用中的部件，不开嗅觉模式或改原材质。
-        foreach (var part in rat.HighlightedRenderers)
+        foreach (var part in parts)
         {
             if (part is not SkinnedMeshRenderer shape || !shape || !shape.enabled || !shape.sharedMesh ||
                 !shape.gameObject.activeInHierarchy || shape.forceRenderingOff ||
@@ -53,7 +71,7 @@ internal static class ScoutVision
                 continue;
             if (!_rim)
             {
-                _rim = FadedLit.Copy(chef.FlashlightLightOff);
+                _rim = FadedLit.Copy(source);
                 _rim.SetColor(FadedLit.Tint, new Color32(160, 245, 212, 170));
                 _rim.SetColor("_EmissiveColor", new Color(.45f, 1.5f, 1f));
                 _rim.SetFloat("_CullMode", (float)CullMode.Front);
@@ -62,7 +80,7 @@ internal static class ScoutVision
             }
             if (index == Rims.Count)
             {
-                var mesh = new Mesh { name = "RatLab · 内鬼轮廓" };
+                var mesh = new Mesh { name = "RatLab · 目标轮廓" };
                 mesh.MarkDynamic();
                 Rims.Add(mesh);
             }

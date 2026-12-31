@@ -13,6 +13,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private const string Id = "ratlab.advanced";
     private HostOptions _settings;
     private System.IDisposable _options;
+    private List<System.IDisposable> _roles;
     private static float _nextFrame;
     private static uint _opened;
     internal static TarotOdds CardOdds { get; private set; } = TarotOdds.Default;
@@ -42,13 +43,24 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
 
     // 练习房的多只陪练共享本机所有权，使用独立席位。联机以原生所有者为准。
     internal static ulong Seat(PlayerController player) => player.OwnerClientId;
+    internal static bool Online(ulong seat) => GameManager.instance.NetworkManager.ConnectedClients.ContainsKey(seat);
+
+    // 职业的状态当场变了，不等下一次定时广播。
+    internal static void Refresh()
+    {
+        if (CanUseRoles)
+            Broadcast(GameManager.instance);
+    }
 
     private void Awake() => PluginPatches.Install(this, Id, Register, Unregister);
 
     private void Register()
     {
         Config.BindOptions(config => _settings = new HostOptions(config));
+        RoleRuntime.Open(this);
+        _roles = BuiltInRoles.Register(this);
         _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names, Words.Cards });
+        Panel.Icons = RoleIcons.Find;
         Round.Started += StartMatch;
         Round.Ended += Session.EndHostMatch;
         Round.Taunted += OnTaunt;
@@ -63,7 +75,10 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         Round.Taunted -= OnTaunt;
         Round.Ended -= Session.EndHostMatch;
         Round.Started -= StartMatch;
+        Panel.Icons = null;
         _options?.Dispose();
+        _roles?.ForEach(role => role.Dispose());
+        RoleRuntime.Close();
     }
 
     private void OnDestroy()
@@ -374,7 +389,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         if (_opened != Session.Epoch)
         {
             _opened = Session.Epoch;
-            Session.Wire.Numbers(System.Array.Empty<RoleValues>());
+            RoleRuntime.Launch();
         }
         ChefSkills.Grant();
     }

@@ -395,9 +395,9 @@
 | 32 | Shot | `byte`，0 请求决斗或放逐，1～`DuelShots` 表示这次开火前剩余的决斗弹数 |
 | 33 | Until | `double`，挑战时为 0，开火时原样回传当前 `Active` 帧的服务器截止时间 |
 
-发起决斗须持原枪（空枪也可），放逐须空手。可选人时本机绘制[准星小圈](../src/RatLab.Advanced/DuelHud.cs)，只表示近处最大偏角 2°。绘制不检查目标或遮挡，不产生网络请求。两者的 `Shot = 0` 请求共用 [DuelAim.Select](../src/RatLab.Advanced/DuelAim.cs)。先查准星正中的鼠，挡在前面的鼠不合格时拒绝请求。准星没有直接命中鼠身时，候选 `GunHitbox` 边缘的横向偏差须同时不超过 0.22 米和前向深度乘 `tan(2°)`。从镜头向候选再发射线复核遮挡，不能穿过墙、柜子或前排鼠。按偏角、深度、身体网络编号从小到大选择。
+**发起决斗**须持原枪（空枪也可）。按下后[激光](../src/RatLab.Advanced/DuelBeam.cs)立刻在本机画出，不产生网络请求，准星外的[细圈](../src/RatLab.Advanced/DuelHud.cs)也一样。没射中鼠就不发请求。射中时用 `Shot = 0` 发出，`Target` 是[选中的那只鼠](design.md#枪手和放逐者怎么选人)。[DuelAim.Select](../src/RatLab.Advanced/DuelAim.cs) 先查准星正中的鼠，挡在前面的鼠不合格时不发请求。正中没有鼠时，候选是 `GunHitbox` 边缘沾到激光的鼠，从镜头向它再发射线复核遮挡，按离中线的距离、前向深度、身体网络编号从小到大选择。放逐须空手，也用 `Shot = 0`，见 [ExileState](#exilestate)。
 
-房主按收到的镜头和本端同步位置复算，只接受和请求 `Target` 相同的原身体。目标更换或失效时不改选、不扣冷却。决斗开火仍用 `DuelAim.Hit` 检查原始中心射线，不应用上述范围。
+房主按收到的镜头和本端同步位置复算，只接受和请求 `Target` 相同的原身体，允许它比激光再偏开 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs) 的 `HostSlack`。通过后先锁定这一对，`Phase` 仍为 `None`，不通知任何人。激光亮的时间从房主收到请求时重新算，到点再核对一次双方状态和持枪，通过才进入 `Active` 并开始主技能冷却。目标更换、失效或中途脱手时取消，不改选、不扣冷却。决斗开火用同一套几何，只认本场的鼠，粗细换成 `BulletRadius`。
 
 开火时房主复核枪编号、当前余弹、截止时间和双方身体。不同场的同一把枪也要匹配本场的 `Until`。重复发来的上一发请求不能再扣弹。有效射击由房主判定命中，末发命中仍算厨师赢。决斗弹量独立于原枪弹量。
 
@@ -420,7 +420,7 @@
 
 `None` 须全零。`Active` 时[房主](../src/RatLab.Advanced/Duel.cs)锁定双方身体和原地坐标，按 `DuelSeconds` 和 `DuelShots` 开始，默认 10 秒、3 发。[各端](../src/RatLab.Advanced/DuelView.cs)按帧搭建决斗场、在原地立起暂离牌，双方仍各自控制原来的身体。[决斗场](../src/RatLab.Advanced/DuelStageRoom.cs)中央有一张备餐长桌，鼠能从桌底穿过。两侧各有一个木桶和一组叠箱。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按每秒 3.0 米的水平目标速度移动。场地和速度由同版代码确定，不增加帧字段。留在餐厅的人继续游戏。决斗期间双方不能发动其他技能或被换走。房主下发的是绝对截止时间，迟到的帧不会重新计时。
 
-`Won`、`Lost` 或 `Cancelled` 一到就回场。命中时[奖励](../src/RatLab.Advanced/DuelSupply.cs)两发普通子弹，优先装枪。无法装入的部分在厨师餐厅出发点生成，空手时至多持有一发。打空或超时，房主按 `Gun` 核对原枪，调用[原版放手并同步落点](../src/RatLab.Advanced/DuelGun.cs)，枪落在厨师餐厅出发点附近，枪内实弹数不变。`Lost` 的 `Until` 是服务器结算时刻加 `DuelStunTenths / 10` 秒，新预设默认 1.5 秒，厨师在此期间眩晕。`Won` 和 `Cancelled` 只保留 1.25 秒结果提示。取消不计胜负。换局、断线和餐厅提前结束时，各端清除决斗状态、暂离牌和场地。
+`Won`、`Lost` 或 `Cancelled` 一到就回场。命中时[奖励](../src/RatLab.Advanced/DuelSupply.cs)两发普通子弹，优先装枪。无法装入的部分在厨师餐厅出发点生成，空手时至多持有一发。厨师剩余的主技能冷却同时减半，个人帧更新 `Wait`，`Cooldown` 仍为本局基础时长，`GunRecallUntil` 不变。打空或超时，房主按 `Gun` 核对原枪，调用[原版放手并同步落点](../src/RatLab.Advanced/DuelGun.cs)，枪落在厨师餐厅出发点附近，枪内实弹数不变。`Lost` 的 `Until` 是服务器结算时刻加 `DuelStunTenths / 10` 秒，新预设默认 1.5 秒，厨师在此期间眩晕。`Won` 和 `Cancelled` 只保留 1.25 秒结果提示。取消不计胜负。换局、断线和餐厅提前结束时，各端清除决斗状态、暂离牌和场地。
 
 ## ExileState
 

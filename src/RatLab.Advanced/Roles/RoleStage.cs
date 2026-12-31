@@ -66,6 +66,11 @@ internal sealed class RoleStage : IRoleSeat
         Open();
     }
 
+    // 死后等复活。职业还是原来那个，只是没在生效。
+    internal void Idle() => _until = 0;
+
+    internal RoleSheet Of(Role role) => _sheets.TryGetValue(role.Key, out var sheet) ? sheet : null;
+
     private void Open()
     {
         if (_role == null || Sheet != null || !_sheets.TryGetValue(_role.Key, out var sheet))

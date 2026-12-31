@@ -2185,17 +2185,20 @@ static void CheckChallengeRing(ModuleDefinition plugin)
     Calls(Method("NativeHud", "HideSkills"), Method("ChallengeRing", "Hide").FullName, hasThis: false);
     Calls(ring, Method("ChefChoice", "get_Pending").FullName, hasThis: false);
     Calls(ring, "System.Boolean PlayerController::CanControlCharacter()");
-    const string slope = "System.Single RatLab.Advanced.DuelAim::AssistSlope";
+    // 圈的大小和激光的判定用同一个粗细，落点只量到墙和家具，不许碰鼠。
     foreach (var source in new[] { ring, Method("DuelAim", "Select") })
-        Require(source.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference { FullName: slope }),
-            $"Use the same maximum aim angle in {source.FullName}.");
+        Calls(source, Method("BeamRules", "Radius").FullName, hasThis: false);
+    var clear = Method("DuelAim", "Clear");
+    Calls(ring, clear.FullName, hasThis: false);
     var instructions = ring.Body.Instructions;
     Require(new[] { "UnityEngine.UI.Image GameScreen::CrosshairImage", "UnityEngine.Canvas GameCanvas::MyCanvas" }
         .All(name => instructions.Any(i => i.Operand is FieldReference f && f.FullName == name)) &&
         new[] { "get_pixelHeight", "get_scaleFactor", "get_fieldOfView", "get_rect" }.All(name =>
             instructions.Any(i => i.Operand is MethodReference m && m.Name == name)) &&
         Calls(ring, "System.Void UnityEngine.UI.Graphic::set_raycastTarget(System.Boolean)")[0].Previous?.OpCode.Code == Code.Ldc_I4_0 &&
-        !instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Physics" or "DuelAim" }),
+        !instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Physics" or "DuelAim" } probe &&
+            probe.Name != "Clear") &&
+        !clear.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: var call } && call.Contains("RatController")),
         "Size the ring from the live viewport and canvas without consuming clicks or probing for rats.");
 }
 
@@ -4079,8 +4082,9 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "Check the crosshair after the chef's key press and before sending a challenge.");
     var local = Method("DuelAim", "TryRequest");
     var hit = Method("DuelAim", "Hit");
-    var trace = Method("DuelAim", "Trace");
     var select = Method("DuelAim", "Select");
+    var touched = Method("DuelAim", "Touched");
+    var reaches = Method("DuelAim", "Reaches");
     var held = Method("DuelGun", "Held");
     foreach (var check in new[] { Method("Duel", "CanChallenge"), Method("DuelGun", "Begin"), Method("DuelGun", "Ready") })
         Calls(check, held.FullName, hasThis: false);
@@ -4093,38 +4097,39 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Require(center.Previous?.OpCode.Code == Code.Newobj && center.Previous.Previous?.Operand is 0f &&
         center.Previous.Previous.Previous?.Operand is .5f && center.Previous.Previous.Previous.Previous?.Operand is .5f,
         "Use the actual center of the chef's camera.");
-    foreach (var source in new[] { local, Method("DuelAim", "Resolve") })
+    foreach (var (source, pick) in new[] { (local, "Select"), (Method("DuelAim", "Resolve"), "Reaches") })
     {
         Call(source, "Duel", "CanChallenge");
-        Require(Call(source, "DuelAim", "Ray").Offset < Call(source, "DuelAim", "Select").Offset,
+        Require(Call(source, "DuelAim", "Ray").Offset < Call(source, "DuelAim", pick).Offset,
             "Both peers must check the sight line before selecting a challenge target.");
     }
-    Calls(hit, trace.FullName, hasThis: false);
-    Calls(hit, select.FullName, 0, hasThis: false);
-    // 选人先查正中目标，球扫只给落空的准星补候选。实弹与决斗弹仍只走原射线。
-    var rays = Calls(select, trace.FullName, 2, hasThis: false);
-    foreach (var ray in rays)
-    {
-        var complete = ray.Next?.Next?.Next;
-        Require(complete?.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
-            complete.Next?.OpCode.Code == Code.Ldnull && complete.Next.Next?.OpCode.Code == Code.Ret,
-            "Reject an incomplete direct or edge trace before checking the target.");
-    }
-    var eligible = Calls(select, Method("DuelAim", "Eligible").FullName, 2, hasThis: false);
+    // 激光只在厨师本机画。房主复核时不能再放一次，也没有别的地方能放。
+    Require(plugin.Types.SelectMany(t => t.Methods).Where(m => m.HasBody && m != local).All(m =>
+            !m.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "DuelBeam", Name: "Fire" })) &&
+        Call(local, "DuelAim", "Select").Offset < Call(local, "DuelBeam", "Fire").Offset,
+        "Show the laser only on the shooting chef's own machine.");
+    Calls(hit, touched.FullName, 0, hasThis: false);
+    // 先查正中目标，球扫只给落空的线补候选。激光和决斗弹共用这一套，只差粗细。
     var query = Method("HitQuery", "Cast");
-    var sweep = Calls(select, query.FullName, hasThis: false)[0];
-    Calls(trace, query.FullName, hasThis: false);
-    var edge = Calls(select, "UnityEngine.Vector3 UnityEngine.Collider::ClosestPoint(UnityEngine.Vector3)")[0];
-    Require(rays[0].Offset < eligible[0].Offset && eligible[0].Offset < sweep.Offset && sweep.Offset < eligible[1].Offset &&
-        eligible[1].Offset < edge.Offset && edge.Offset < rays[1].Offset && !trace.Body.Instructions.Any(i =>
-            i.Operand is MethodReference { Name: "SphereCastNonAlloc" }),
-        "Check both target paths and trace the candidate edge for cover without widening shots.");
+    Calls(hit, query.FullName, hasThis: false);
+    foreach (var source in new[] { select, reaches })
+        Require(Calls(source, hit.FullName, hasThis: false)[0].Offset < Calls(source, touched.FullName, hasThis: false)[0].Offset,
+            "Give the rat under the crosshair priority over a nearby one.");
+    var eligible = Method("DuelAim", "Eligible").FullName;
+    Calls(select, eligible, hasThis: false);
+    var sweep = Calls(touched, query.FullName, hasThis: false)[0];
+    var checkedRat = Calls(touched, eligible, hasThis: false)[0];
+    var edge = Calls(touched, "UnityEngine.Vector3 UnityEngine.Collider::ClosestPoint(UnityEngine.Vector3)")[0];
+    var width = Calls(touched, Method("BeamRules", "Touches").FullName, hasThis: false)[0];
+    var recheck = Calls(touched, hit.FullName, hasThis: false)[0];
+    Require(sweep.Offset < checkedRat.Offset && checkedRat.Offset < edge.Offset && edge.Offset < width.Offset &&
+        width.Offset < recheck.Offset, "Measure the exposed edge against the beam and trace it for cover.");
     // 在共享查询处核对 Unity 签名。满缓冲、遮挡和同样偏差下的选人与开枪由 DuelScenarios 对照。
     Calls(query, "System.Int32 UnityEngine.Physics::SphereCastNonAlloc(UnityEngine.Vector3,System.Single," +
         "UnityEngine.Vector3,UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
     Calls(query, "System.Int32 UnityEngine.Physics::RaycastNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
         "UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
-    Calls(trace, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
+    Calls(hit, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
         "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
     var request = Method("Plugin", "RequestDuel");
     foreach (string route in new[] { "OnPress", "OnSend" })
@@ -4140,19 +4145,26 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Call(Method("ChefSkills", "Grant"), "DuelSupply", "Grant");
     var challenge = Method("ChefSkills", "Challenge");
     var begin = Method("Duel", "Begin");
-    Call(begin, "DuelState", "get_Seconds");
-    Call(begin, "DuelState", "get_Shots");
+    // 激光射中时只锁定。亮完再核对一次双方，真的进场才开始冷却。
+    var arrive = Method("Duel", "Enter");
+    Call(arrive, "DuelState", "get_Seconds");
+    Call(arrive, "DuelState", "get_Shots");
     Call(Method("DuelRequest", "get_Valid"), "DuelState", "get_Shots");
     Call(Method("Duel", "Finish"), "DuelState", "get_StunSeconds");
-    Require(Call(challenge, "Duel", "Begin").Offset <
-        Calls(challenge, ChefSpend)[0].Offset,
+    Call(challenge, "Duel", "Begin");
+    Require(Call(begin, "DuelAim", "Resolve").Offset < Call(begin, "DuelGuard", "CanEnter").Offset,
+        "Check the target on the host before locking the pair.");
+    Call(Method("Duel", "Tick"), "Duel", "Enter");
+    var allowed = Call(arrive, "DuelGuard", "CanEnter");
+    var room = Call(arrive, "DuelStage", "Ensure");
+    var armed = Call(arrive, "DuelGun", "Begin");
+    var freed = Call(arrive, "DuelGuard", "Release");
+    var entered = Method("ChefSkills", "DuelEntered");
+    Calls(entered, ChefSpend);
+    Require(freed.Offset < Calls(arrive, entered.FullName, hasThis: false)[0].Offset,
         "Spend the cooldown only after entering the duel.");
-    var target = Call(begin, "DuelAim", "Resolve");
-    var allowed = Call(begin, "DuelGuard", "CanEnter");
-    var room = Call(begin, "DuelStage", "Ensure");
-    var armed = Call(begin, "DuelGun", "Begin");
-    Require(target.Offset < allowed.Offset && allowed.Offset < room.Offset && room.Offset < armed.Offset &&
-        armed.Offset < Call(begin, "DuelGuard", "Release").Offset,
+    Require(Call(arrive, "DuelAim", "Eligible").Offset < allowed.Offset && allowed.Offset < room.Offset &&
+        room.Offset < armed.Offset && armed.Offset < freed.Offset,
         "Only release the rat's item after validating both bodies, room and gun.");
     Call(Method("DuelGuard", "Release"), "RatStatus", "DropForMove");
     var fire = Method("Duel", "Fire");
@@ -4365,8 +4377,8 @@ static void CheckDuelGun(List<Hook> patches)
     Calls(shoot.Original, "System.Void GameManager::UpdateScoreDataChefServerRpc(System.UInt64,ScoreDataField_Chef,System.Int32)");
     var plugin = shoot.Handler.Module;
     var hit = plugin.GetType("RatLab.Advanced.DuelAim").Methods.Single(m => m.Name == "Hit");
-    var trace = hit.DeclaringType.Methods.Single(m => m.Name == "Trace");
-    foreach (var ray in new[] { shoot.Original, trace, hit.DeclaringType.Methods.Single(m => m.Name == "Select") })
+    var touched = hit.DeclaringType.Methods.Single(m => m.Name == "Touched");
+    foreach (var ray in new[] { shoot.Original, hit, touched })
     {
         Calls(ray, "!!0 UnityEngine.Component::GetComponentInParent<RatController>()");
         Require(ray.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
@@ -4387,7 +4399,9 @@ static void CheckDuelGun(List<Hook> patches)
     Calls(fire.Handler, trigger.FullName, hasThis: false);
     var resolve = shoot.Handler.DeclaringType.Methods.Single(m => m.Name == "Fire");
     var rayCheck = hit.DeclaringType.Methods.Single(m => m.Name == "Ray");
-    var impact = Calls(resolve, hit.FullName, hasThis: false)[0];
+    var impact = Calls(resolve, hit.DeclaringType.Methods.Single(m => m.Name == "Reaches").FullName, hasThis: false)[0];
+    Require(resolve.Body.Instructions.Any(i => i.Offset < impact.Offset && i.Operand is .08f),
+        "Duel bullets forgive eight centimeters, not the width of the laser.");
     Calls(resolve, hit.DeclaringType.Methods.Single(m => m.Name == "Select").FullName, 0, hasThis: false);
     Require(Calls(resolve, rayCheck.FullName, hasThis: false)[0].Offset < impact.Offset &&
         impact.Offset < Calls(resolve, effect.Original.FullName)[0].Offset,

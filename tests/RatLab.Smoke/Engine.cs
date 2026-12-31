@@ -93,7 +93,7 @@ public static class UiProbe
     public static bool AllowSceneEffect;
     public static Interactable[] Interactables = Array.Empty<Interactable>();
     public static int Thunder, Projections;
-    public static int Denials, DuelMisses;
+    public static int Denials, DuelMisses, LaserHits;
     public static readonly List<(ulong Chef, ulong Rat, double At, bool Seen)> ScoutSight = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static readonly List<(ulong Actor, double Start)> ExileReturns = new();

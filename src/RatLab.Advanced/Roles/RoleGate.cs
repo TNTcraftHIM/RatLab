@@ -12,6 +12,9 @@ internal static class RoleGate
     internal static Situation Blocks(Role role) =>
         ((role.Side == RoleSide.Chef ? Chef : Rats) & ~role.AllowWhile) | role.BlockWhile | Situation.Away;
 
+    // 被抱着也能放的职业，那时按一下先试技能，没放成才当作拉扯。拉扯跟着按键请求走，原版嘲讽不再算一次。
+    internal static bool TakesTug(Role role) => !role.Passive && (role.AllowWhile & Situation.Held) != 0;
+
     // 生效期间遇到就收招。踩中鼠夹、进碗、读条和厨师抱起鼠都不收。
     internal static Situation Breaks(Role role) => (Situation.Held | Situation.Caged) & ~role.AllowWhile;
 }
