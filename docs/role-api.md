@@ -31,7 +31,7 @@ public sealed class PepperPlugin : BaseUnityPlugin
     private IDisposable _role;
 
     private void Awake() => _role = Roles.Register(this,
-        new RoleInfo("example.pepper", new TextTable(typeof(PepperPlugin), "pepper"))
+        new RoleInfo("pepper", new TextTable(typeof(PepperPlugin), "pepper"))
         {
             Duty = RoleDuty.Support,
             Cooldown = new RoleNumber("cooldown", initial: 45, min: 15, max: 120, step: 5),
@@ -71,6 +71,8 @@ internal sealed class PepperView : RoleView
 }
 ~~~
 
+职业编号由地基拼成 `插件 GUID.名字`，这里是 `example.pepperrat.pepper`。不同插件的职业不会撞名，发布后别改。
+
 词表 `pepper.tsv` 里有名字 `pepper`、动作说明 `pepper.use`、设置行 `pepper.cooldown` 和 `pepper.block`，再加自己用到的 `pepper.sneeze`。图标是同名的 `pepper.png`，和词表一样嵌进 DLL。
 
 ## 公开的类型
@@ -80,7 +82,7 @@ internal sealed class PepperView : RoleView
 | 类型 | 是什么 | 成员 |
 | --- | --- | --- |
 | `Roles` | 登记入口 | `Register(BaseUnityPlugin plugin, RoleInfo role) → IDisposable` |
-| `RoleInfo` | 一个职业的登记表 | 编号、词表、`Duty`、`MinRats`、`Repeatable`、`Cooldown`、`Duration`、`Stoppable`、`Numbers`、`BlockedBy`、`Logic`、`View` |
+| `RoleInfo` | 一个职业的登记表 | 名字、词表、`Duty`、`MinRats`、`Repeatable`、`Cooldown`、`Duration`、`Stoppable`、`Numbers`、`BlockedBy`、`Logic`、`View` |
 | `RoleDuty` | 抽签时归哪一组 | 先锋、游侠、支援 |
 | `RoleNumber` | 房主能调的一个整数 | 键名、初始值、下限、上限、步长、显示倍率 |
 | `Situation` | 鼠现在处于什么情形 | 见[什么时候不能放](#什么时候不能放) |
@@ -229,6 +231,27 @@ internal sealed class PepperView : RoleView
 - `RatLab.API` 和 `RatLab.MapLoader` 的公开成员只加不改。非改不可时，先标 `[Obsolete]` 留过一个公开版本，再删。
 - [契约检查](maintenance.md#分层验证)逐条比对公开成员，改了会失败。
 - 外部插件按老版本编译，能在新版 Rat Lab 上直接用。同房各人仍要装同一版。
+
+**留给自己的余地。** 要加的东西一律用这几种不破坏旧插件的写法：
+
+- `RoleInfo` 是类，字段都有默认值。加一项就多一个可选字段。
+- `RoleLogic` 和 `RoleView` 是抽象类，新方法只加有空实现的，不加必须实现的。
+- 已公开的方法不加参数，加可选参数也不行，旧 DLL 会找不到方法。要加就加一个重载。
+- 新增的 `Situation` 默认不挡，旧职业不受影响。
+
+## 别的模组踩过的坑
+
+代码和更新记录在 2026-12-31 打开核对过。
+
+| 他们做过什么 | 后来怎样 | 这里怎么做 |
+| --- | --- | --- |
+| Among Us 的职业库 MiraAPI 把人数上限、图标等写在职业接口上 | [0.1.9](https://github.com/All-Of-Us-Mods/MiraAPI/releases/tag/0.1.9) 改成单独的配置对象 | 一开始就用登记表 |
+| 同一个库按加载顺序给职业[排号](https://github.com/All-Of-Us-Mods/MiraAPI/blob/0.6.3/MiraAPI/Roles/CustomRoleManager.cs)，从 100 起递增 | 两边加载顺序不同就可能认错，没查到真出过事 | 联机传编号的散列，不传序号 |
+| 同一个库用 0 表示次数无限 | 后来补了一个[开关](https://github.com/All-Of-Us-Mods/MiraAPI/blob/0.6.3/MiraAPI/Hud/CustomActionButton.cs)说明 0 是不是无限 | 不用特殊数字。没有冷却就不填 |
+| Among Us 的联机库 Reactor 默认要求人人都装 | [2.0.0](https://github.com/NuclearPowered/Reactor/releases/tag/2.0.0) 改成插件自己声明才要求 | 登记了职业才核对，缺了只是不抽，不拦人 |
+| 致命公司的 LethalLib 在 0.12.0 改了公开方法的参数 | [0.12.1](https://github.com/EvaisaDev/LethalLib/blob/main/CHANGELOG.md) 为了兼容改回去，删掉的属性也补回来 | 契约检查挡住改动，只加重载 |
+
+微软的[兼容规则](https://learn.microsoft.com/en-us/dotnet/standard/library-guidance/breaking-changes)同样建议对外用抽象类而不用接口，并提醒加参数会让已编译的程序报找不到方法。
 
 ## 这次不做
 
