@@ -42,8 +42,7 @@ internal static class Powers
 
             if (CaughtTrap.Held(mouse))
                 CaughtTrap.Free(mouse);
-            mouse.StunTimer = 0;
-            mouse.RatStateVar.Value = RatController.RatState.Normal;
+            mouse.ReviveServerRpc();
         }
     }
 
