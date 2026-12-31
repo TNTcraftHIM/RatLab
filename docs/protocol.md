@@ -136,7 +136,7 @@
 | 26 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) | `Room = 17`，`ReorderLayout = 15`，可手选或由 11 抽取 |
 | 27 | 血月烛海 | `Room = 18`，`ReorderLayout = 17`，仅手选 |
 | 29 | 盗梦镜厅 | `Room = 20`，`ReorderLayout = 22`，仅手选 |
-| 30 | 洪灾跳板厅 | `Room = 21`，`ReorderLayout = 23`，仅手选 |
+| 30 | 沉船餐厅 | `Room = 21`，`ReorderLayout = 23`，仅手选 |
 | 31 | 打烊搬家 | `Room = 22`，`ReorderLayout = 16`，仅手选 |
 
 [房型编码](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)拒绝旧房型 1、2 和未定义值。房主提议前抽定实际房型，提交前按当前选择和有效隔断值复核。客机不重抽。

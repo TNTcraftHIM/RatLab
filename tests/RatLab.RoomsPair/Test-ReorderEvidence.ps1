@@ -193,7 +193,7 @@ function New-ReorderLog([string]$role) {
                 $label,$pieces,$detail = switch ($room) {
                     18 { '血月烛海',62,'blood moon floating candles and lights' }
                     20 { '盗梦镜厅',36,'mirrored ceiling has no solid copies' }
-                    21 { '洪灾跳板厅',6,'four water panels and six usable decks' }
+                    21 { '沉船餐厅',2,'two water sheets over one hidden rat deck' }
                     22 { '打烊搬家',3,'closing time uses the open kitchen and three solid furniture groups' }
                 }
                 $manualIndex = 10 + [array]::IndexOf(@(18,20,21,22), $room)

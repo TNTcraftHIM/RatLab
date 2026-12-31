@@ -29,7 +29,7 @@ public sealed partial class TrioProbe
         (13, 22, 9, "rooms.cross", "两间房，四张桌"),
         (18, 27, 17, "rooms.storm-layout", "血月烛海"),
         (20, 29, 22, "rooms.mirror-layout", "盗梦镜厅"),
-        (21, 30, 23, "rooms.flooded-layout", "洪灾跳板厅"),
+        (21, 30, 23, "rooms.flooded-layout", "沉船餐厅"),
         (22, 31, 16, "rooms.closing-layout", "打烊搬家")
     };
     private static readonly string[] Maps = ManualRoutes.Select(m => m.Title).ToArray();

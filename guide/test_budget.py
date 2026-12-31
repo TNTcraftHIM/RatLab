@@ -1168,7 +1168,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 开放厨房 · 失重厅",
             restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 环廊餐厅 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌"
-            " · 血月烛海 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家",
+            " · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
         self.assertEqual(index["[Match] Screen"], root + "原版餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
@@ -1229,7 +1229,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertTrue(line.startswith(f'{number}「{zh}」（<span lang="en">{en}</span>）'), key)
             self.assertTrue(line.endswith(rooms[key + "-note"][0]), key)
         for number, zh, en in ((18, "血月烛海", "Blood Moon"),
-                               (20, "盗梦镜厅", "Mirror Hall"), (21, "洪灾跳板厅", "Flooded Bistro"),
+                               (20, "盗梦镜厅", "Mirror Hall"), (21, "沉船餐厅", "Sinking Bistro"),
                                (22, "打烊搬家", "Closing Time")):
             self.assertEqual(rooms[titles[number]], (zh, en))
             self.assertNotIn(number, pool)

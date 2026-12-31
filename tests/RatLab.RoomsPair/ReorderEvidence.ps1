@@ -254,7 +254,7 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     # Room 19 left with its map, so the numbers have a gap.
     $slot = [array]::IndexOf(@(18,20,21,22), $Number)
-    $labels = @('血月烛海','盗梦镜厅','洪灾跳板厅','打烊搬家')
+    $labels = @('血月烛海','盗梦镜厅','沉船餐厅','打烊搬家')
     $tab = [int]$World.tab
     $pieces = [int]$World.pieces
     $null = Read-ComboLine $Side $round 'OK only the 14 multiplayer layouts are available'
@@ -271,12 +271,12 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     $null = Read-ComboLine $Side $round 'OK manual map uses only local scenery'
     $null = Read-ComboLine $Side $round 'OK manual index and labelled Tab overlay'
-    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,6,3)[$slot] }
+    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,2,3)[$slot] }
     if ([int]$World.manual -ne ($slot + 10) -or $World.label -cne $labels[$slot] -or $tab -le 0 -or $tab % 4 -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
-        'mirrored ceiling has no solid copies','four water panels and six usable decks',
+        'mirrored ceiling has no solid copies','two water sheets over one hidden rat deck',
         'closing time uses the open kitchen and three solid furniture groups')[$slot]
     $null = Read-ComboLine $Side $round "OK $feature"
 }

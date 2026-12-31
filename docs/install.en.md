@@ -181,7 +181,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 | 13 | **Two Rooms, Four Tables** | The four tables move as in 12. The long table stays put. From the kitchen, head west to storage and south to the office. |
 | 18 | **Blood Moon** | Watch the candlelight change when you hear thunder under the blood moon. |
 | 20 | **Mirror Hall** | A dining room hangs upside down overhead. Follow the aisles on the floor and intercept rats at the crossing. |
-| 21 | **Flooded Bistro** | Wade through shallow water or hop from crate to crate between the bar and the dining room. |
+| 21 | **Sinking Bistro** | The ship lists north, where the water is deep. Rats float, and each finished task lets in more water. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
 
 All 15 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
