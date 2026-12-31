@@ -305,6 +305,8 @@ internal static class RoleRuntime
     // 数值到齐以后才有。技能条和教学都等它，数字不会先显示默认值。
     internal static RoleSheet Sheet => Stage.Sheet;
     internal static RoleSheet SheetFor(Role role) => Stage.Of(role);
+    // 自带职业的数值，每台电脑都读得到，不管自己抽到什么。开局数值到齐以后才能用。
+    internal static float Number(Job job, RoleNumber number) => SheetFor(Of(job)).Of(number);
     internal static RoleStage View => Stage;
 
     // 换职业和收尾时画面已经摘掉，这里自然是 0。

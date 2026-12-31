@@ -20,4 +20,7 @@ internal static class BuiltInRoles
         // 反射给出的先后没有保证，排一下名单才固定。
         .OrderBy(property => property.DeclaringType.Name, StringComparer.Ordinal)
         .Select(property => Roles.Register(plugin, (RoleInfo)property.GetValue(null))).ToList();
+
+    /// <summary>这个职业是本插件自己登记的，不是外部作者的。</summary>
+    internal static bool Has(Role role) => role.Plugin.GetType().Assembly == typeof(BuiltInRoles).Assembly;
 }

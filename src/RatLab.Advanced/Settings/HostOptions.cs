@@ -47,6 +47,8 @@ internal sealed class HostOptions
     public TarotOdds CardOdds => _skills.Cards.Snapshot();
     private readonly Dictionary<Job, Option> _rats;
     private readonly Dictionary<ChefStyle, Option> _chefs;
+    // 同一批开关按职业名再记一份，名单按名字排位置。
+    private readonly Dictionary<string, Action<Panel>> _ratRows, _chefRows;
     private readonly ConfigEntry<int> _slots, _goalLockSeconds;
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
@@ -65,6 +67,8 @@ internal sealed class HostOptions
         _chefs = JobDraw.Styles.ToDictionary(style => style,
             style => new Option(config, "Chef", style.ToString(), Words.StyleKey(style), initial: JobDraw.EnabledByDefault(style),
                 detail: p => _skills.Chef(p, style), labels: Words.Names));
+        _ratRows = _rats.ToDictionary(pair => pair.Key.ToString().ToLowerInvariant(), pair => (Action<Panel>)pair.Value.Draw);
+        _chefRows = _chefs.ToDictionary(pair => pair.Key.ToString().ToLowerInvariant(), pair => (Action<Panel>)pair.Value.Draw);
         _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", JobDraw.Roles.Count));
         _all = new Option(config, "Match", "FillRoles", "host.fill", false);
         _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles);
@@ -179,12 +183,7 @@ internal sealed class HostOptions
             panel.Note(Text.Label("home.challenge"));
     }
 
-    private void Rats(Panel panel)
-    {
-        foreach (var option in _rats.Values)
-            option.Draw(panel);
-        RoleOptions.Draw(panel, RoleSide.Rats, _skills.More);
-    }
+    private void Rats(Panel panel) => RoleOptions.Draw(panel, RoleSide.Rats, _ratRows, _skills.More);
 
     // 只数单厨局中一定能发出的名额，不抽签、不猜玩家身份。
     private Caption? RatPreview(Panel panel)
@@ -228,9 +227,7 @@ internal sealed class HostOptions
     private void Chefs(Panel panel)
     {
         panel.Page(Text, "page.common", Common);
-        foreach (var option in _chefs.Values)
-            option.Draw(panel);
-        RoleOptions.Draw(panel, RoleSide.Chef);
+        RoleOptions.Draw(panel, RoleSide.Chef, _chefRows);
     }
 
     private void Common(Panel panel)

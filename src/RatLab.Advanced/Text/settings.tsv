@@ -58,8 +58,6 @@ rats.single	当前 {0} 只鼠都有职业，其中{1}共 {2} 只。	All {0} rats
 rats.repeat-pool	当前 {0} 只鼠都有职业。最后 {1} 个名额从 {2} 种职业中轮抽。	All {0} rats get roles. The last {1} slots rotate among {2} roles.
 chef.draw	开局最多三选一，超时选第一种。牧羊人至少要有 3 只鼠。没有可选流派时，厨师无主技能。	Choose from up to 3 styles. If time runs out, you get the first. Shepherd needs at least 3 rats. No eligible style means no main skill.
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
-job.trickster	空手在地面放最多 6 个分身，遇阻消失。碗下改放同款假碗，出碗即消失。	Spawn up to 6 ground decoys empty-handed. They vanish on impact. Under a bowl, spawn matching bowls that vanish on exit.
-job.trickster.boost	放分身后冲刺加速，体力消耗不变。	Decoys boost sprint speed at normal stamina cost.
 job.fighter	爆发时冲刺不耗体力。被抱时连按技能键挣脱，成功后厨师短暂眩晕。爆发和挣脱各自冷却。	Sprinting is free during Burst. While held, keep tapping Skill to break free and briefly stun the chef. Burst and Escape have separate cooldowns.
 job.puppeteer	空手瞄准物品披上，期间不能互动。扮队友、内鬼或鼠尸仍可互动。厨师拿走原物、抓替身或揭碗时加速 35%，持续 2 秒。主动解除不加速。	Aim empty-handed to wear an item or mimic a teammate, Mole or corpse. Item form blocks interactions. Gain 35% speed for 2s if the chef takes your item, stand-in or bowl, not if you drop it yourself.
 job.scout	隔墙看厨师真身和最近已揭晓任务。至少扣 1.5 秒，剩 1.5 秒可再开。等待 0 秒则收起即回充。	See the real chef and nearest revealed task through walls. Costs at least 1.5s, reuse at 1.5s. With a 0s delay, refilling starts when you stop.
@@ -67,8 +65,6 @@ job.scout.alert	警觉 · 真人厨师看见你时，屏幕朝他的一侧发亮
 job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
 job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
-job.wisp	站定可见度 {0}%，站一会儿再减半。越快越显眼，冲刺和下落时 100%。按趴下键静步，速度减半，没有脚步声。	{0}% visible at rest, half that after a moment. Clearer the faster you move, 100% when sprinting or falling. Press Prone to tread quietly at half speed, with no footsteps.
-job.wisp.note	长按互动时，读条越久越显眼。被抱或入笼即显，叼物可见，手电无效，探测照旧。	Holding any action makes you clearer the longer it takes. Grabs and caging reveal you at once. Carried items stay visible. Flashlights have no effect. Scans still work.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
 job.magician	叼物、入笼也能和随机队友换位，含内鬼。成功才扣饱食度，叼物各留原地。被抱先换位，不能换则挣扎。	Swap with a random teammate, even the Mole, while carrying or caged. Swaps cost Fullness and leave items behind. When held, swap if able or struggle.
 chef.listen	空手敲锅。预警时鼠能走，随后监听 {0:0.#} 秒。听见脚步即标记，可立即再敲定身或继续听。	Strike the pot empty-handed. Rats can move during the warning. Then listen for {0:0.#}s. Footsteps mark rats. Strike again to root them or keep listening.
@@ -122,10 +118,6 @@ pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	
 pool.relight	回头点灯	Relight the long table
 pool.relight-note	空手吹灭餐厅长桌两支蜡烛，再叼打火机点回。有原版吹蜡烛任务则跳过。	Blow out both long-table candles empty-handed and relight with a lighter. Skipped with the original candle task.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
-skill.decoy-cd	分身冷却（秒）	Decoy cooldown (s)
-skill.decoy	分身时长（秒）	Decoy duration (s)
-skill.boost	冲刺加速时长（秒）	Sprint boost (s)
-skill.acceleration	冲刺加速度（%）	Sprint acceleration (%)
 skill.fighter-cd	爆发与挣脱冷却（秒）	Shared cooldown (s)
 skill.fighter-stun	挣脱后厨师眩晕（秒）	Chef stun after escape (s)
 skill.stamina	冲刺免耗时长（秒）	Free sprint (s)
@@ -147,7 +139,6 @@ skill.spirit-refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
 skill.swap-cd	换位冷却（秒）	Swap cooldown (s)
 skill.swap-cost	换位消耗饱食度（%）	Swap cost (% Fullness)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
-skill.wisp-opacity	站定可见度（%）	Visibility at rest (%)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
 skill.chef-mid-cd	10 只鼠（秒）	10 rats (s)
 skill.chef-large-cd	13 只鼠起（秒）	13+ rats (s)

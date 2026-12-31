@@ -239,7 +239,11 @@ internal static partial class Scenarios
         }
     }
 
-    private static readonly Preset[] Presets = SkillPresets();
+    private static readonly Preset[] AllPresets = SkillPresets();
+    // A ported role takes its sliders along to its own section. Its bytes in Tuning stay until every role has moved.
+    private static Preset[] Presets => AllPresets.Where(p => Registered(p.Page) == null).ToArray();
+    private static FieldInfo[] TuningSettings => typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public)
+        .Where(f => !AllPresets.Any(p => p.Key == f.Name && Registered(p.Page) != null)).ToArray();
 
     private static Preset[] SkillPresets()
     {
@@ -433,8 +437,7 @@ internal static partial class Scenarios
         Draw();
         RequireBothOffNotice(text);
         var reopened = new ConfigFile(_advanced.Config.ConfigFilePath, false) { SaveOnConfigSet = false };
-        var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
-        Activator.CreateInstance(type, reopened);
+        OpenOptions(reopened);
         Require(!((ConfigEntry<bool>)reopened.Items[("Match", "Enabled")]).Value &&
             !((ConfigEntry<bool>)reopened.Items[("Match", "Tasks")]).Value && reopened.Saves == 0 &&
             old.All(p => ((ConfigEntry<int>)reopened.Items[("Skills", p.Item1)]).Value == p.Item2),
@@ -488,14 +491,14 @@ internal static partial class Scenarios
         var file = new ConfigFile();
         foreach (var p in Presets)
             file.Saved[(p.HostOnly ? "Match" : "Skills", p.Key)] = p.Entry.Value;
-        var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
-        var reopened = Activator.CreateInstance(type, file);
+        var reopened = OpenOptions(file);
+        var type = reopened.GetType();
         Require(Cards.All(card => ((ConfigEntry<int>)file.Items[("Tarot", card.ToString())]).Value == TarotOdds.Auto),
             "an older file without a Tarot section receives automatic probabilities for all cards");
         file.Saved[("Tarot", "Angel")] = 5;
         file.Saved[("Tarot", "Death")] = 0;
         var loaded = new ConfigFile(file, false);
-        Activator.CreateInstance(type, loaded);
+        OpenOptions(loaded);
         Require(((ConfigEntry<int>)loaded.Items[("Tarot", "Angel")]).Value == 5 &&
             ((ConfigEntry<int>)loaded.Items[("Tarot", "Death")]).Value == 0,
             "a new settings reader preserves explicit five-percent and zero-percent entries");
@@ -508,7 +511,7 @@ internal static partial class Scenarios
             (nameof(Tuning.DuelStunTenths), 30, 15) };
         foreach (var (key, prior, _) in savedValues)
             previous.Saved[("Skills", key)] = prior;
-        var imported = Activator.CreateInstance(type, previous);
+        var imported = OpenOptions(previous);
         foreach (var (key, prior, current) in savedValues)
         {
             var saved = (ConfigEntry<int>)previous.Items[("Skills", key)];
@@ -535,7 +538,7 @@ internal static partial class Scenarios
     private static void CheckSkillPages()
     {
         var text = new TextTable(_advanced.GetType(), "settings");
-        var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
+        var fields = TuningSettings;
         Require(Presets.Length == fields.Length + 1 && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
             Presets.Count(p => p.HostOnly) == 1 &&
             fields.All(f => Presets.Any(p => !p.HostOnly && p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&

@@ -94,7 +94,6 @@ public partial class SessionTests : IDisposable
         Plugin.ActionRequests.Clear();
         Plugin.AfterlifeRequests.Clear();
         Plugin.ChoiceRequests.Clear();
-        Plugin.AimedRequests.Clear();
         Plugin.ReportRequests.Clear();
         Plugin.DuelRequests.Clear();
         Plugin.ExileRequests.Clear();
@@ -139,6 +138,7 @@ public partial class SessionTests : IDisposable
     [Fact]
     public void HostStartsWithoutRepliesAndRefreshesTheEpochEveryRound()
     {
+        var inbox = Listen();
         Session.Poll();
         Assert.Empty(Bus.Sent);
         Assert.Equal(0u, Session.Epoch);
@@ -168,7 +168,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(7, Direction(first, 42));
         Bus.Inject(7, Encode(first, Camera));
         Assert.Empty(Plugin.ActionRequests);
-        Assert.Empty(Plugin.AimedRequests);
+        Assert.Empty(inbox.Heard);
         Assert.Empty(Plugin.ReportRequests);
     }
 
@@ -399,12 +399,13 @@ public partial class SessionTests : IDisposable
     [Fact]
     public void TasksRejectEveryRoleRequestAndEffectInBothDirectionsUntilANewRound()
     {
+        var inbox = Listen();
         var cast = new Cast { Kind = EffectKind.Echo, Actor = 5, Start = 44 };
         void Press()
         {
             for (byte command = 0; command <= 5; command++)
                 Session.RequestAction(command);
-            Session.RequestAimed(90);
+            Session.Wire.Press(PepperPress);
             Session.RequestReport(Camera);
             Session.RequestDuel(ChefStyle.Gunslinger, Aim);
             Session.RequestExile(Entered);
@@ -430,7 +431,7 @@ public partial class SessionTests : IDisposable
         Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Plugin.AfterlifeRequests);
         Assert.Empty(Plugin.ChoiceRequests);
-        Assert.Empty(Plugin.AimedRequests);
+        Assert.Empty(inbox.Heard);
         Assert.Empty(Plugin.ReportRequests);
         Assert.Empty(Plugin.DuelRequests);
         Assert.Empty(Plugin.ExileRequests);
@@ -745,7 +746,7 @@ public partial class SessionTests : IDisposable
         state.Value = GameState.InitializingGame;
         state.Value = GameState.InGame;
         Session.RequestAction();
-        Session.RequestAimed(30);
+        Session.Wire.Press(PepperPress);
         Bus.Inject(0, Encode(81, hidden));
         Bus.Inject(0, Encode(81, new Cast { Kind = EffectKind.Rat }));
         Assert.Equal(0u, Session.Epoch);
@@ -821,7 +822,7 @@ public partial class SessionTests : IDisposable
         var old = Bus;
         _net.CustomMessagingManager = new CustomMessagingManager { Injecting = NumbersFirst };
         Assert.Equal(0u, Session.Epoch);
-        Session.RequestAimed(30);
+        Session.Wire.Press(PepperPress);
         old.Inject(0, Encode(81, new Cast { Kind = EffectKind.Scarecrow }));
         Assert.Empty(old.Sent);
         Assert.Empty(FieldEffects.Events);
@@ -1779,6 +1780,7 @@ public partial class SessionTests : IDisposable
     [Fact]
     public void HostRoutesOnlyConnectedSendersAndTheCurrentCommand()
     {
+        var inbox = Listen();
         uint epoch = StartHostRound();
         byte[] action = Command(epoch, 0);
         for (int code = 6; code <= byte.MaxValue; code++)
@@ -1798,7 +1800,7 @@ public partial class SessionTests : IDisposable
         Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Plugin.AfterlifeRequests);
         Assert.Empty(Plugin.ChoiceRequests);
-        Assert.Empty(Plugin.AimedRequests);
+        Assert.Empty(inbox.Heard);
         Bus.Inject(7, action);
         Session.RequestAction();
         Assert.Equal(new[] { 7ul, 0ul }, Plugin.ActionRequests);
@@ -1906,7 +1908,6 @@ public partial class SessionTests : IDisposable
         Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Plugin.AfterlifeRequests);
         Assert.Empty(Plugin.ActionRequests);
-        Assert.Empty(Plugin.AimedRequests);
         Assert.Empty(Bus.Sent);
     }
 
@@ -1985,23 +1986,20 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
-    public void ClientSendsActionsAndTricksterYawOnlyAfterTheFirstSnapshot()
+    public void ClientSendsActionsAndPressesOnlyAfterTheFirstSnapshot()
     {
         SetClient();
         ChangeState(GameState.InGame);
         Session.RequestAction();
-        Session.RequestAimed(80);
+        Session.Wire.Press(PepperPress);
         Assert.Empty(Bus.Sent);
         Bus.Inject(0, Encode(81, Match with { Job = Job.Chef, Style = ChefStyle.Hunter }));
         Session.RequestAction();
         Bus.Inject(0, Encode(81, Match with { Job = Job.Trickster }));
-        Session.RequestAimed(float.NaN);
-        Session.RequestAimed(-1);
-        Session.RequestAimed(360);
-        Session.RequestAimed(270.125f);
+        Session.Wire.Press(PepperPress);
         ChangeState(GameState.GameEnd);
         Session.RequestAction();
-        Session.RequestAimed(0);
+        Session.Wire.Press(PepperPress);
         Assert.Equal(2, Bus.Sent.Count);
         Assert.All(Bus.Sent, packet =>
         {
@@ -2009,16 +2007,18 @@ public partial class SessionTests : IDisposable
             Assert.Equal(NetworkManager.ServerClientId, packet.Id);
         });
         Assert.Equal(Command(81, 0), Bus.Sent[0].Bytes);
-        Assert.Equal(Direction(81, 270.125f), Bus.Sent[1].Bytes);
+        Assert.Equal(Encode(81, PepperPress), Bus.Sent[1].Bytes);
     }
 
     [Fact]
-    public void AimedRequestsCannotCrossWorldModeOrAuthorityBoundariesBetweenPolls()
+    public void PressesCannotCrossWorldModeOrAuthorityBoundariesBetweenPolls()
     {
+        var inbox = Listen();
         uint epoch = StartHostRound();
         var game = GameManager.instance;
         _net.ConnectedClients.Add(19, new object());
-        byte[] input = Direction(epoch, 42.25f);
+        var press = Heading(42.25f);
+        byte[] input = Encode(epoch, press);
         game.GameModeVar.Value = GameMode.Coop;
         Bus.Inject(19, input);
         game.GameModeVar.Value = GameMode.Versus;
@@ -2031,32 +2031,30 @@ public partial class SessionTests : IDisposable
         _net.IsHost = false;
         Bus.Inject(19, input);
         _net.IsHost = true;
-        Assert.Empty(Plugin.AimedRequests);
+        Assert.Empty(inbox.Heard);
         Bus.Inject(19, input);
         GameManager.instance = new GameManager();
         GameManager.instance.CurrentGameState.Value = GameState.InGame;
         Bus.Inject(19, input);
         Session.Poll();
         Bus.Inject(19, input);
-        Assert.Equal((19ul, 42.25f), Assert.Single(Plugin.AimedRequests));
+        Assert.Equal(("press", 19ul, press), Assert.Single(inbox.Heard));
         Assert.Equal(0u, Session.Epoch);
         Assert.Empty(Bus.Sent);
     }
 
     [Fact]
-    public void HostRoutesOnlyValidCameraYawFromTheConnectedRemoteSender()
+    public void HostRoutesPressesOnlyFromAConnectedSenderDuringTheMatch()
     {
+        var inbox = Listen();
         uint epoch = StartHostRound();
         var valid = Direction(epoch, 359.99f);
-        Session.RequestAimed(30);
-        Assert.Empty(Bus.Sent);
         Bus.Inject(0, valid);
         Bus.Inject(9, valid);
         Bus.Inject(7, Direction(epoch - 1, 0));
         foreach (float yaw in new[] { float.NaN, float.NegativeInfinity, float.PositiveInfinity })
             Bus.Inject(7, Direction(epoch, yaw));
-        Assert.Empty(Plugin.AimedRequests);
-        Bus.Inject(7, Direction(epoch, 0));
+        Assert.Empty(inbox.Heard);
         Bus.Inject(7, valid);
         _net.Disconnect(7);
         Bus.Inject(7, valid);
@@ -2065,20 +2063,20 @@ public partial class SessionTests : IDisposable
         Bus.Inject(7, valid);
         ChangeState(GameState.InGame);
         Bus.Inject(7, valid);
-        Assert.All(Plugin.AimedRequests, request => Assert.Equal(7ul, request.Sender));
-        Assert.Equal(2, Plugin.AimedRequests.Count);
-        Assert.Equal(0f, Plugin.AimedRequests[0].Yaw);
-        Assert.Equal(359.99f, Plugin.AimedRequests[1].Yaw, .001f);
+        Assert.Equal(("press", 7ul, Heading(359.99f)), Assert.Single(inbox.Heard));
+        Assert.Empty(Bus.Sent);
         Assert.Empty(Plugin.ActionRequests);
     }
 
     // 分身只用按键里的水平朝向。
-    private static byte[] Direction(uint epoch, float yaw)
+    private static RolePress Heading(float yaw)
     {
         double angle = yaw * Math.PI / 180;
-        return Encode(epoch, new RolePress(RoleKeys.Of(Job.Trickster), NetworkManager.Singleton.ServerTime.Time, default,
-            new UnityEngine.Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle)), 0));
+        return new RolePress(RoleKeys.Of(Job.Trickster), NetworkManager.Singleton.ServerTime.Time, default,
+            new UnityEngine.Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle)), 0);
     }
+
+    private static byte[] Direction(uint epoch, float yaw) => Encode(epoch, Heading(yaw));
 
     private static byte[] Encode(uint epoch, in RolePress press) => Encode(epoch, new PressMessage(press));
 
@@ -2133,7 +2131,6 @@ public partial class SessionTests : IDisposable
         Session.RequestReport(local);
         Assert.Equal(new[] { (7ul, view), (0ul, local) }, Plugin.ReportRequests);
         Assert.Empty(Plugin.ActionRequests);
-        Assert.Empty(Plugin.AimedRequests);
         Assert.Empty(Bus.Sent);
     }
 

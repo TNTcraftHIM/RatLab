@@ -668,7 +668,7 @@
 
 ### 身份与技能参数
 
-职业局全员帧都带同一个 `WispActorPlusOne`。非零时，只有 `Job.Wisp` 的收件人帧可以且必须指向自己的身体。结束帧要求为零，纯任务帧不传该字段。[房主](../src/RatLab.Advanced/Jobs.cs)核对当前身体，百变鼠按本轮技能判定。各端按编号[查找鼠身](../src/RatLab.Advanced/Wisp.cs)，用原版同步的三维速度和交互进度[计算可见度](../src/RatLab.Advanced/Rules/WispRules.cs)。`WispOpacity` 默认 10%。厨师、队友和本人第三人称按同一规则显示，第一人称沿用原版隐藏。透明度不另发消息。
+职业局全员帧都带同一个 `WispActorPlusOne`。非零时，只有 `Job.Wisp` 的收件人帧可以且必须指向自己的身体。结束帧要求为零，纯任务帧不传该字段。[房主](../src/RatLab.Advanced/Jobs.cs)核对当前身体，百变鼠按本轮技能判定。各端按编号[查找鼠身](../src/RatLab.Advanced/Rats/Wisp.cs)，用原版同步的三维速度和交互进度[计算可见度](../src/RatLab.Advanced/Rules/WispRules.cs)。职业数值 `opacity` 默认 10%。厨师、队友和本人第三人称按同一规则显示，第一人称沿用原版隐藏。透明度不另发消息。
 
 策反成功后，房主把内鬼的玩家编号随全员 Frame 下发，写在 `MoleOwnerPlusOne`。内鬼死亡时该编号保留。先复活则身份仍跟随该玩家，换人成功才改成新玩家编号。内鬼本人控制活鼠时收到 `Job.Mole` 及报点的 `Wait` 和 `Cooldown`。若帧内职业为内鬼，房主和客机都要求编号非零并且指向收件人。幽灵和旁观者的帧也可携带该编号。其他玩家可在结算时看到内鬼标识。该编号在对局中已同步，不能依靠界面隐藏来保密。
 

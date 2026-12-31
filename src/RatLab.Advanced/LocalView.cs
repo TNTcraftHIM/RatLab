@@ -266,20 +266,7 @@ internal static class LocalView
             return;
         }
         if (_state.Job == Job.Mole && AcceptInput)
-        {
             Shepherd.SendReport();
-            return;
-        }
-        if (_state.Job != Job.Trickster || !AcceptInput || GameManager.instance.IsHost ||
-            !InputController.instance.GetTauntTriggered())
-            return;
-        // 被抱时只走原版嘲讽。
-        if (GameManager.instance.GetControlledPlayerController() is not RatController rat || !rat || !rat.IsOwner ||
-            rat.IsHeldByChef || RatStatus.Restrained(rat) || !TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job) ||
-            !rat.CanControlCharacter())
-            return;
-        if (rat.FirstPersonCameraPosition)
-            Session.RequestAimed(rat.FirstPersonCameraPosition.eulerAngles.y);
     }
 
     // 登记过的职业不分鼠和厨师，都从这里按。能不能放和技能条问的是同一处。

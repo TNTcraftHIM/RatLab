@@ -11,6 +11,8 @@ internal static class PortedRoles
     internal static void Register() => JobDraw.Register(new[]
     {
         new RoleCard(Job.Shaman, RoleDuty.Support),
-        new RoleCard(Job.Tarot, RoleDuty.Support)
+        new RoleCard(Job.Tarot, RoleDuty.Support),
+        new RoleCard(Job.Wisp, RoleDuty.Ranger),
+        new RoleCard(Job.Trickster, RoleDuty.Vanguard, repeatable: true)
     }, System.Array.Empty<(ChefStyle, int)>());
 }

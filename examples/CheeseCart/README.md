@@ -18,7 +18,7 @@ dotnet build ./CheeseCart.csproj -c Release "-p:GameDir=D:\Games\RatLabTest"
 Copy-Item ./bin/Release/netstandard2.1/Example.CheeseCart.dll "D:\Games\RatLabTest\BepInEx\plugins\"
 ```
 
-需要与带有 5 参数 `Panel.RegisterOptions(id, words, title, draw, under)` 重载的 `RatLab.API.dll` 配套编译与运行。若真实扩展会访问 Unity 物理组件（如 `CharacterController`、`Collider`），再在 `.csproj` 补充 `$(Managed)/UnityEngine.PhysicsModule.dll`。
+使用 Rat Lab 0.0.57 或更新版本的 `RatLab.API.dll` 编译与运行。若真实扩展会访问 Unity 物理组件（如 `CharacterController`、`Collider`），再在 `.csproj` 补充 `$(Managed)/UnityEngine.PhysicsModule.dll`。
 
 ## 验证要点
 
@@ -42,7 +42,7 @@ dotnet build ./CheeseCart.csproj -c Release "-p:GameDir=D:\Games\RatLabTest"
 Copy-Item ./bin/Release/netstandard2.1/Example.CheeseCart.dll "D:\Games\RatLabTest\BepInEx\plugins\"
 ```
 
-Build and run against a `RatLab.API.dll` that exposes the 5-parameter `Panel.RegisterOptions(id, words, title, draw, under)` overload. If a real vehicle add-on accesses Unity physics types (`CharacterController`, `Collider`, etc.), also add `$(Managed)/UnityEngine.PhysicsModule.dll` to `.csproj`.
+Build and run against `RatLab.API.dll` from Rat Lab 0.0.57 or newer. If a real vehicle add-on accesses Unity physics types (`CharacterController`, `Collider`, etc.), also add `$(Managed)/UnityEngine.PhysicsModule.dll` to `.csproj`.
 
 ## Verification
 

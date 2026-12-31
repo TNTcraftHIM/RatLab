@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Text;
 using RatLab.API;
@@ -140,9 +139,6 @@ internal static partial class Session
         ulong target = press.TargetPlusOne - 1;
         switch (RoleKeys.Job(press.Role))
         {
-            case Job.Trickster:
-                Plugin.RequestAimed(sender, Yaw(press.Aim));
-                return;
             case Job.Puppeteer when press.TargetPlusOne != 0:
                 Plugin.RequestPuppet(sender, new PuppetRequest
                 {
@@ -183,25 +179,6 @@ internal static partial class Session
         var request = RoleData.Read<DuelRequest>(data);
         if (code == Shot && request.Valid)
             Plugin.RequestDuel(sender, request);
-    }
-
-    // 房主本人的分身直接走原版嘲讽，只有客机要另报朝向。
-    public static void RequestAimed(float yaw)
-    {
-        if (!Roles || _host || !(yaw >= 0 && yaw < 360))
-            return;
-        double angle = yaw * Math.PI / 180;
-        Wire.Press(new RolePress(RoleKeys.Of(Job.Trickster), _network.ServerTime.Time, default,
-            new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle)), 0));
-    }
-
-    private static float Yaw(Vector3 aim)
-    {
-        float yaw = (float)(Math.Atan2(aim.x, aim.z) * 180 / Math.PI);
-        if (yaw < 0)
-            yaw += 360;
-        // 略小于 0 的角加上 360 会进位成整圈。
-        return yaw < 360 ? yaw : 0;
     }
 
     // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。

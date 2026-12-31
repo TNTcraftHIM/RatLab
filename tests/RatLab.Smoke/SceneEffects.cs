@@ -507,8 +507,8 @@ internal static class FieldEffects
         var forward = chef.CharacterController.transform.forward;
         Emit(chef, EffectKind.Scarecrow, (float)(System.Math.Atan2(forward.x, forward.z) * 180 / System.Math.PI));
     }
-    public static bool TryDecoy(RatController rat, float? yaw = null) =>
-        rat.IsGroundedOrClimbing && Emit(rat, EffectKind.Rat, yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y);
+    public static bool TryDecoy(RatController rat, float heading) =>
+        rat.IsGroundedOrClimbing && Emit(rat, EffectKind.Rat, heading);
 
     internal static bool CopyBowls(Transform[] anchors, RatEnterable bowl)
     {
@@ -651,11 +651,12 @@ internal static class FieldEffects
             var rat = game.RatControllers.Find(r => r.IsSpawned && (cast.Kind == EffectKind.Bowl
                 ? r.EnteredObject is RatEnterable bowl && bowl.NetworkObjectId == cast.Actor && bowl.EnteredBy == r
                 : r.NetworkObjectId == cast.Actor));
-            if (!rat || !MirrorMotion.Active(cast.Start, game.NetworkManager.ServerTime.Time))
+            if (!rat || !MirrorMotion.Active(cast.Start, game.NetworkManager.ServerTime.Time, Trickster.DecoySeconds))
                 return;
             var group = new DecoyGroup(rat, cast);
+            float seconds = Trickster.DecoySeconds;
             if (group.Follow(new Transform()))
-                UiProbe.DecoyActive = now => MirrorMotion.Active(cast.Start, now) && group.Follow();
+                UiProbe.DecoyActive = now => MirrorMotion.Active(cast.Start, now, seconds) && group.Follow();
         }
         if (cast.Kind == EffectKind.Scarecrow)
         {
