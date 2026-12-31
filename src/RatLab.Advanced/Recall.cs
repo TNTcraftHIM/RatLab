@@ -94,10 +94,9 @@ internal static class Recall
             NativeHud.Say(Words.Events["recall.cancel"]);
             return;
         }
-        var body = chef.CharacterController.transform;
-        var from = body.position;
         var target = new Vector3(cast.X, cast.Y, cast.Z);
-        chef.TeleportTo(target, body.rotation);
-        WarpFx.Arrived(chef, from, target);
+        // 用真人落地时的朝向和俯仰，连同模型、相机和双手一起传送。
+        DuelView.MoveChef(chef, target, chef.CharacterController.transform.eulerAngles.y,
+            chef.CameraPositionTransform.localRotation);
     }
 }
