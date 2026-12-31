@@ -136,7 +136,7 @@
 | 26 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) | `Room = 17`，`ReorderLayout = 15`，可手选或由 11 抽取 |
 | 27 | 血月烛海 | `Room = 18`，`ReorderLayout = 17`，仅手选 |
 | 29 | 盗梦镜厅 | `Room = 20`，`ReorderLayout = 22`，仅手选 |
-| 30 | 洪灾跳板厅 | `Room = 21`，`ReorderLayout = 23`，仅手选 |
+| 30 | 沉船餐厅 | `Room = 21`，`ReorderLayout = 23`，仅手选 |
 | 31 | 打烊搬家 | `Room = 22`，`ReorderLayout = 16`，仅手选 |
 | 32 | 没画完的餐厅 | `Room = 23`，`ReorderLayout = 24`，仅手选 |
 

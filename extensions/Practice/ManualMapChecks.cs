@@ -88,12 +88,11 @@ internal static partial class RoomChecks
                     table && Near(table.transform.position, new Vector3(8.03f, 1.13f, 7.25f)));
                 break;
             case 23:
-                var water = Group(NativeFloodedBistro.WaterGroupName);
-                var stones = Group(NativeFloodedBistro.StonesGroupName);
-                Check("flooded bistro has shallow water and six solid decks", NativeFloodedBistro.Active &&
-                    Visible(water) && water.childCount == 4 && !water.GetComponentInChildren<Collider>(true) &&
-                    Visible(stones) && stones.GetComponentsInChildren<BoxCollider>().Count(c =>
-                        c.enabled && !c.isTrigger && Mathf.Abs(c.bounds.max.y - .36f) < .005f) == 6);
+                var water = Group(NativeFloodedBistro.WaterName);
+                var deck = Group(NativeFloodedBistro.DeckName);
+                Check("sinking bistro has one water sheet and one rat-only deck", NativeFloodedBistro.Active &&
+                    Visible(water) && !water.GetComponentInChildren<Collider>(true) &&
+                    deck && !Visible(deck) && deck.GetComponentsInChildren<Collider>().Length == 1);
                 break;
             case 16:
                 Check("closing time combines the open kitchen and moving furniture",

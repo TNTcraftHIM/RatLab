@@ -193,7 +193,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 - 「环廊餐厅」用 `-ratlab-reorder 13` 查[厨师起点、过门与水槽](../extensions/Practice/EastLoopChecks.cs)。联机手选 `Room = 15`，两者都用布局 12。
 - 「开放厨房」用 `-ratlab-reorder 16` 查[拱门、中岛、服务铃与南巷](../extensions/Practice/OpenKitchenChecks.cs)，对应布局 13。加 `-ratlab-preview` 留下靠近、后退和转头三张画面，按[门口复核](slot-review.md#新门外能否看见室内)检查原位货架。
 - 「失重厅」用 `-ratlab-reorder 17` 查[倒悬桌椅、掩体、斜坡与跳台](../extensions/Practice/GravityAnomalyChecks.cs)，对应布局 15。
-- 「整厅异象」与[联机手选图](protocol.md#消息与编号)共用 18、20～23 号。分别传 `-ratlab-reorder` 加 18、20、21、22 或 23，依次核对血月烛海、盗梦镜厅、洪灾跳板厅、[打烊搬家](../extensions/Practice/ClosingChecks.cs)和没画完的餐厅。注意 22 号对应布局 16，23 号对应布局 24。
+- 「整厅异象」与[联机手选图](protocol.md#消息与编号)共用 18、20～23 号。分别传 `-ratlab-reorder` 加 18、20、21、22 或 23，依次核对血月烛海、盗梦镜厅、沉船餐厅、[打烊搬家](../extensions/Practice/ClosingChecks.cs)和没画完的餐厅。注意 22 号对应布局 16，23 号对应布局 24。
 
 **通灵师、地夹和下药分开检查。** 在静音隔离练习副本保留 `-ratlab-practice -ratlab-verify`，去掉 `-ratlab-hub-check`，每次只加一项。下表是预期结果，实测记录见[验证记录](history/verification-to-v53.md)。
 
