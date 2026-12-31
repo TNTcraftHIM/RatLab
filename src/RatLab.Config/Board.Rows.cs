@@ -87,7 +87,13 @@ internal sealed partial class Board
             if (framed)
                 Paper(root, key == ChangesCard ? Sticky : PaperWhite, 4);
             float pad = framed ? CardPad : 0f;
-            card.Rows = new Box { Content = Rect(root, "Rows", pad, framed ? 6f : 0f, width - 2 * pad, 0), Width = width - 2 * pad };
+            card.Rows = new Box
+            {
+                Content = Rect(root, "Rows", pad, framed ? 6f : 0f, width - 2 * pad, 0),
+                Width = width - 2 * pad,
+                Column = column,
+                Order = order
+            };
             _cards.Add(id, card);
         }
         fresh = !card.Seen;
@@ -190,9 +196,15 @@ internal sealed partial class Board
         Show(row.Tack, mark == Mark.Changed);
         Write(row.Name.Text, title);
         row.Name.Button.ButtonEnabled = true;
-        bool open = _pressed == row.Name;
+        // 键盘和手柄走到哪一项，详情就跟到哪一项。刚换页签的那一帧不算：行是复用的，选中项还停在上一页的那一行上。
+        bool open = _pressed == row.Name ||
+            (_keyed && _home == Home.Stay && !selected && (row.Name.Button.IsSelected || row.Right.Button.IsSelected));
         next = value ?? false;
-        row.Right.Show(value.HasValue && !Panel.ReadOnly);
+        bool editable = value.HasValue && !Panel.ReadOnly;
+        row.Right.Show(editable);
+        _names.Add((row.Name.Button, editable ? row.Right.Button : null));
+        if (selected)
+            _pickedName = row.Name.Button;
         Show(row.Amount, mark is Mark.Ok or Mark.Alert || (value.HasValue && Panel.ReadOnly));
         if (value.HasValue)
         {
@@ -238,6 +250,7 @@ internal sealed partial class Board
         Paint(_paneIcon, icon);
         Move(_paneTitle.rectTransform, PanePad + (icon.HasValue ? PaneIcon + 14f : 0f), 10);
         _paneReset.Show(reset != null);
+        _paneResetShown = reset != null;
         if (reset == null)
             return false;
         Fit(_paneReset, reset, PaneWidth - PanePad, 24);
@@ -268,6 +281,7 @@ internal sealed partial class Board
             else if (_pressed == row.Right)
                 on = !on;
             Flip(row.Right, on);
+            AddStop(box, row, row.Right.Button);
         }
         else if (value.HasValue)
         {
@@ -297,14 +311,17 @@ internal sealed partial class Board
 
     public bool Button(string caption)
     {
-        var row = Next(Target(), caption, Kind.Button);
+        var box = Target();
+        var row = Next(box, caption, Kind.Button);
         row.Right.Display(caption, true, Wheat);
+        AddStop(box, row, row.Right.Button);
         return _pressed == row.Right;
     }
 
     public bool Toggle(string title, bool value, bool? initial)
     {
-        var row = Next(Target(), title, Panel.ReadOnly ? Kind.Value : Kind.Toggle);
+        var box = Target();
+        var row = Next(box, title, Panel.ReadOnly ? Kind.Value : Kind.Toggle);
         if (row.Type == Kind.Value)
         {
             Write(row.Amount, OnOff(value));
@@ -318,6 +335,7 @@ internal sealed partial class Board
             else if (_pressed == row.Right)
                 value = !value;
             Flip(row.Right, value);
+            AddStop(box, row, row.Right.Button);
         }
         bool changed = initial.HasValue && initial.Value != value;
         Pin(row, changed, changed ? OnOff(initial.Value) : null);
@@ -326,7 +344,8 @@ internal sealed partial class Board
 
     public int Step(string title, int value, int min, int max, int scale, int step, int? initial)
     {
-        var row = Next(Target(), title, Panel.ReadOnly ? Kind.Value : Kind.Step);
+        var box = Target();
+        var row = Next(box, title, Panel.ReadOnly ? Kind.Value : Kind.Step);
         if (row.Type == Kind.Step)
         {
             if (initial.HasValue && Restore(row))
@@ -339,6 +358,11 @@ internal sealed partial class Board
                 value = Drag(row, value, min, max, step, initial);
             row.Left.Display("−", value > min, Wheat);
             row.Right.Display("+", value < max, Wheat);
+            // 有滑条的行停在滑条上，左右直接调值。没有滑条的窄行停在加减号上。
+            if (row.Slider)
+                AddStop(box, row, row.Slider, slides: true);
+            else
+                AddStop(box, row, row.Left.Button, row.Right.Button);
         }
         if (row.LastAmount != value || row.LastScale != scale)
         {
@@ -390,11 +414,13 @@ internal sealed partial class Board
     public int Choice(string title, int value, IReadOnlyList<string> choices, int? initial)
     {
         bool editable = !Panel.ReadOnly && choices.Count > 1;
-        var row = Next(Target(), title, Kind.Choice);
+        var box = Target();
+        var row = Next(box, title, Kind.Choice);
         row.Left.Show(editable);
         row.Right.Show(editable);
         if (editable)
         {
+            AddStop(box, row, row.Left.Button, row.Right.Button);
             if (initial.HasValue && Restore(row))
                 value = initial.Value;
             else if (_pressed == row.Left)

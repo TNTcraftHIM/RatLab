@@ -424,26 +424,35 @@ public sealed partial class Panel
                 DrawChanges();
         }
         else
+        {
+            // 别的模组自己开的页签里，页签的主人排第一个，挂在它下面的照原来的顺序跟在后面。
             foreach (var module in _loose)
-            {
-                if (TabOf(module) != _tab)
-                    continue;
-                bool selected = Picked(module.Id);
-                bool changed = _changedPaths.Contains(module.Id);
-                if (_drawing.Item(module.Id, module.Title, null, null, null, changed ? Mark.Changed : Mark.None, selected, out _))
-                    _picked[_tab] = module.Id;
-                if (!selected)
-                    continue;
-                if (_drawing.Pane(module.Id, module.Title, null, changed && !ReadOnly ? Text["board.reset"] : null))
-                    _sweep = (true, null, module.Id, null);
-                Run(module, Where.Pane);
-            }
+                if (module.Id == _tab)
+                    DrawLoose(module);
+            foreach (var module in _loose)
+                if (module.Id != _tab && TabOf(module) == _tab)
+                    DrawLoose(module);
+        }
         // 记住的那一项这一帧没出现（模组卸了，或房主换了设置），下一帧改选第一项。
         if (_items > 0 && !_pickedSeen)
             _picked.Remove(_tab);
         if (ReadOnly && _shown.Count == 0 && _tab != TabPlayers)
             _drawing.Note(Text[string.IsNullOrEmpty(_last) ? "lobby.wait" : "lobby.invalid"]);
         DrawFooter();
+    }
+
+    // 「更多」和模组自己的页签里，一个模组是名单上的一项，点它在右边看它的设置。
+    private void DrawLoose(Module module)
+    {
+        bool selected = Picked(module.Id);
+        bool changed = _changedPaths.Contains(module.Id);
+        if (_drawing.Item(module.Id, module.Title, null, null, null, changed ? Mark.Changed : Mark.None, selected, out _))
+            _picked[_tab] = module.Id;
+        if (!selected)
+            return;
+        if (_drawing.Pane(module.Id, module.Title, null, changed && !ReadOnly ? Text["board.reset"] : null))
+            _sweep = (true, null, module.Id, null);
+        Run(module, Where.Pane);
     }
 
     // 「本局」页右边的便签：哪些地方不是默认值。客机也看得到，只是没有恢复键。
@@ -470,7 +479,10 @@ public sealed partial class Panel
 
     private void DrawFooter()
     {
-        string changes = _changes == 0 ? null : Text.Format(ReadOnly ? "board.host-changed" : "board.changed", _changes);
+        string note = _changes == 0 ? null : Text.Format(ReadOnly ? "board.host-changed" : "board.changed", _changes);
+        // 客机这一页只能看。
+        if (ReadOnly)
+            note = note == null ? Text["board.guest-note"] : Text["board.guest-note"] + " · " + note;
         string arm = "tab:" + _tab;
         string reset = ReadOnly || !_changedTabs.Contains(_tab) ? null : Text[Armed(arm) ? "board.confirm" : "board.reset-tab"];
         string status = null;
@@ -481,7 +493,7 @@ public sealed partial class Panel
             status = Text.Format("lobby.header", _players.Count, LobbySync.Reports.Count) + " · " +
                 (_rootIssueNote ?? Text["lobby.match"]);
         }
-        if (_drawing.Footer(changes, reset, status, alert) && Confirm(arm))
+        if (_drawing.Footer(note, _changes > 0, reset, status, alert) && Confirm(arm))
             _sweep = (true, _tab, null, null);
     }
 

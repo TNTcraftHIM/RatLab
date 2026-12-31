@@ -63,7 +63,14 @@ internal sealed partial class Board
         };
         key.Button.SelectableWithController = false;
         key.Button.transition = Selectable.Transition.None;
-        key.Button.Clicked += click ?? (() => _pressed = key);
+        // 键盘和手柄能停的控件每帧由 Wire 连线，其余的不参与导航。
+        key.Button.navigation = new Navigation { mode = Navigation.Mode.None };
+        key.Button.Clicked += click ?? (() =>
+        {
+            // 原版按钮在确认键按下时，鼠标悬停着的那个也会响。键盘和手柄的确认只算给选中的控件。
+            if (!InputController.instance.SubmitTriggered() || key.Button.IsSelected)
+                _pressed = key;
+        });
         return key;
     }
 
@@ -238,6 +245,8 @@ internal sealed partial class Board
         public float Width, Height;
         public readonly List<Row> Rows = new();
         public int Index, Visible;
+        // 纸面上这一格在第几栏、栏里第几个。键盘和手柄按这个顺序走。
+        public int Column, Order;
     }
 
     private Box Scroller(Transform parent, string name, float x, float y, float width, float height)
