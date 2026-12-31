@@ -10,7 +10,7 @@ round.released	你已回到鼠队，恢复原身份	You're back on the rat team 
 round.recruited	策反成功，放下内鬼后它就能报点	Mole recruited! Let go so they can ping.
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
 puppet.carried	队友正带着你，醒来时间不变	A teammate is carrying you. You'll wake up as usual.
-puppet.exhausted	饱食度耗尽，伪装解除	Too hungry. Disguise dropped.
+puppet.exhausted	饱食度耗尽，伪装解除	Too hungry. Disguise lost.
 puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
 puppet.escaped	成功脱身，快跑！	You're free. Run!
 puppet.boost	脱身加速 {0:F1} 秒	Escape boost {0:F1}s
@@ -64,10 +64,10 @@ action.decoy	放出分身	Send decoys
 action.bowl-decoy	放出假碗	Send decoy bowls
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
-struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle
+struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.wait	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
 struggle.escape	连按 {0} 挣扎，还差 {1} 次挣脱	Keep tapping {0} to break free · {1} left
-struggle.finish	再按一次 {0} 挣扎，再按 {1} 次挣脱	Tap {0} once to struggle, then {1} times to break free
+struggle.finish	再按一次 {0} 挣扎，再按 {1} 次挣脱	Tap {0} once to struggle, then {1} times to break free.
 action.hunt	追猎	Hunt
 action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
@@ -77,7 +77,7 @@ exile.aim	准星靠近自由活动的鼠就能选中，离得远要对得更准	
 exile.active	已有一只鼠被放逐，等它回来再用	One rat is already banished. Wait for it to return.
 exile.returned	闯关成功，鼠已回场	The rat cleared the trial and is back.
 exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.
-exile.rope	跳缝 {0}/{1}    失误 {2}/{3}    剩 {4} 秒	Gap Jump {0}/{1}    Mistakes {2}/{3}    {4}s left
+exile.rope	跳缝 {0}/{1} · 失误 {2}/{3} · 剩 {4} 秒	Gap Jump {0}/{1} · Mistakes {2}/{3} · {4}s left
 exile.jump	按 {0} 跳跃，穿过上下两根绳之间的空隙	Press {0} to jump through the gap between the two ropes.
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
 orders.card-watch	先看，别按	Watch only
@@ -93,7 +93,7 @@ orders.card-return	挑战结束，等待回场	Done · Waiting to return
 duel.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
 duel.recall	枪没人拿着才能召回 · 冷却 {0} 秒	Recall works only if no one holds the gun · {0}s cooldown
 duel.aim	准星靠近鼠就能发起决斗，枪里没子弹也行	Aim near a rat to duel, even with an empty gun.
-duel.miss	没选中鼠，技能仍可用	No target. Your skill is still ready.
+duel.miss	没选中鼠，可再试	No rat. Try again.
 duel.active	决斗 · {0:F1} 秒 · 剩 {1} 发	Duel · {0:F1}s · Ammo {1}
 duel.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
 duel.dodge	你跑得更快了！找掩体，撑到时间耗尽或枪手打空	You're faster! Use cover until the chef runs out of time or ammo.
@@ -111,7 +111,7 @@ hunt.near	靠近脚印，按提示分析	Move near a track and follow the prompt
 hunt.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
 hunt.once	每次追猎限一只鼠	One rat per hunt
 hunt.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
-hunt.found	找到留下脚印的鼠了！	Found the rat that made this track!
+hunt.found	找到留下脚印的鼠了！	Found the rat by its track!
 hunt.used	本次已分析	Already analyzed
 hunt.follow	本次已分析 · 循迹移速 +{0}%	Track analyzed · +{0}% trail speed
 hunt.faster	循迹加速中 +{0}%	On trail · +{0}% speed
@@ -122,16 +122,16 @@ hunt.silent	脚步和心跳静音	Silent footsteps and heartbeat
 hunt.preview	笼内 {0} 只鼠 · 追猎时笼外鼠饱食消耗和冲刺耗体 +{1}%	{0} caged · Hunt adds {1}% to free rats' hunger and sprint costs
 hunt.preview-count	笼内 {0} 只鼠 · 以下强化仅在追猎时生效	{0} caged · Bonuses apply only during a hunt
 hunt.preview-tracks	追猎时脚印留 {0:0.#} 秒 · 空手循迹加速 {1}%	Hunt · Tracks last {0:0.#}s · +{1}% trail speed, empty-handed
-hunt.preview-cooldown	现在发动追猎，冷却少 {0:0.##} 秒	Hunt now for {0:0.##}s less cooldown
+hunt.preview-cooldown	现在发动追猎，冷却少 {0:0.##} 秒	Hunt now for {0:0.##}s less cooldown.
 hunt.preview-silent	追猎时脚步和心跳静音	Silent footsteps and heartbeat during a hunt
 hunt.preview-both	现在追猎，冷却少 {0:0.##} 秒，脚步和心跳静音	Hunt now · {0:0.##}s less cooldown · Silent steps and heartbeat
 hunt.pressure	笼外鼠饱食消耗、冲刺耗体 +{0}%	Free rats · Hunger and sprint costs +{0}%
 hunt.warning	追猎中 · 笼内 {0} 只鼠 · 剩 {1} 秒	Hunt · {0} caged · {1}s left
-hunt.warning-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计）· 剩 {1} 秒	Hunt · {0} caged (only 3 count) · {1}s left
+hunt.warning-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计） · 剩 {1} 秒	Hunt · {0} caged (only 3 count) · {1}s left
 hunt.drain	饱食消耗、冲刺耗体 +{0}%	Hunger and sprint costs +{0}%
 hunt.hunger	饱食消耗 +{0}%	Hunger drain +{0}%
-hunt.notice	厨师在追猎！笼里有鼠，你的饱食消耗、冲刺耗体 +{0}%	Hunt! Caged rats add {0}% to your hunger and sprint costs.
-hunt.notice-food	厨师在追猎！笼里有鼠，你的饱食消耗 +{0}%	Hunt! Caged rats add {0}% to your hunger.
+hunt.notice	厨师追猎！消耗 +{0}%	Hunt! Your costs rise {0}%.
+hunt.notice-food	厨师追猎！饥饿 +{0}%	Hunt! Your hunger rises {0}%.
 action.stop-scout	结束侦察	Stop scouting
 action.scout	侦察	Scout
 action.project	离体	Leave body
@@ -152,7 +152,7 @@ puppet.stunned	队友照常醒来，伤势不变	Teammate wakes normally. Injuri
 action.disguise	伪装	Disguise
 puppet.cost	消耗 {0}% 饱食度 · {1}	Costs {0}% Fullness · {1}
 puppet.ready	替身能挡一次抓捕	Your stand-in blocks one grab.
-chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
+chef.carry	抱鼠加速 +{0}%	Carry speed +{0}%
 shepherd.used	已策反	Recruited
 shepherd.pace	空手追标记可加速，报点后 {0:0.#} 秒内可传送一次	Chase pings faster empty-handed. Teleport once within {0:0.#}s.
 shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可传送一次	Teleport once within {0:0.#}s of a successful ping.
@@ -167,7 +167,7 @@ shepherd.callout-unbound	冲刺键未绑定，无法传送 · {0:F1} 秒	Bind Sp
 shepherd.callout-blocked	暂无安全落点 · 剩 {0:F1} 秒	No safe landing · {0:F1}s left
 shepherd.nearest	最近的可用报点	Closest safe ping
 shepherd.jumped	已传送到报点附近	Teleported near the ping.
-shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again before time runs out.
+shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again.
 shepherd.down	内鬼已死，报点冷却已重置	Your Mole died. Ping cooldown reset.
 shepherd.vacant	内鬼已死，可再策反	Your Mole died. You can recruit another.
 shepherd.replace	换人后，前内鬼恢复原职业。按 {0} 放手	The old Mole gets their role back. Press {0} to let go.
@@ -194,8 +194,8 @@ breath.ready	趴下屏息	Go prone
 cage.teach	空手对准关好的空笼，长按 {0} 搬笼	Aim at a closed, empty cage. Hold {0} with empty hands to move it.
 cage.moved	鼠笼已移至{0}	Cage moved to {0}
 cage.marker	鼠笼 · {0}	Cage · {0}
-cage.hunger	第 {0} 次入笼  ·  饥饿 ×{1}	Caged #{0}  ·  Hunger drain ×{1}
-cage.hunger-cap	已入笼至少 {0} 次  ·  饥饿 ×{1}	Caged {0}+ times  ·  Hunger drain ×{1}
+cage.hunger	第 {0} 次入笼 · 饥饿 ×{1}	Caged #{0} · Hunger drain ×{1}
+cage.hunger-cap	已入笼至少 {0} 次 · 饥饿 ×{1}	Caged {0}+ times · Hunger drain ×{1}
 cage.hunger-notice	第 {0} 次入笼，笼内饥饿消耗 ×{1}	Caged #{0} · Hunger drain ×{1} in the cage
 cage.hunger-cap-notice	已入笼至少 {0} 次，笼内饥饿消耗 ×{1}	Caged {0}+ times · Hunger drain ×{1} in the cage
 cage.cooldown	搬笼冷却 {0} 秒	Cage move cooldown {0}s
@@ -205,10 +205,10 @@ cage.open	等笼门关好再搬	Wait for the cage door to close.
 cage.busy	有人在开笼，暂时不能搬	Someone is opening the cage. Wait to move it.
 cage.closer	再靠近一点才能搬笼	Move closer to the cage.
 cage.no-site	没有空位，松开再试	No open spot. Release and try again.
-listen.heard	听见脚步了！现在就能再敲	Footsteps! You can strike again now.
+listen.heard	听见脚步，可再敲	Heard! Strike again.
 listen.miss	没找到鼠	No rats found.
-listen.detected	脚步暴露！停下也躲不过第二声	The chef heard you! Stopping won't block the next strike.
-listen.quiet	躲过了，厨师没听见你	Safe! The chef didn't hear you.
+listen.detected	脚步暴露！停下也没用	Heard! Stopping won't help.
+listen.quiet	躲过了，厨师没听见你	Safe! You weren't heard.
 listen.warn-chef	预警 · {0:F1} 秒后开始监听	Listening starts in {0:F1}s
 listen.warn-rat	敲锅预警 · 还能走 {0:F1} 秒	Pot warning · You can move for {0:F1}s
 listen.chef	正在监听脚步 · 剩 {0:F1} 秒	Listening for footsteps · {0:F1}s left
@@ -218,7 +218,7 @@ listen.follow	只定住已听见的鼠 {0:0.#} 秒 · 冷却 +{1:0.#} 秒	Only r
 listen.risk	厨师还能再敲 · {0} 秒	Second strike possible · {0}s
 listen.follow-chef	第二声，准备定身	Second strike! Rooting soon.
 listen.follow-rat	第二声！即将定身	Second strike! Root incoming!
-listen.hit	已定身，位置已标出	Rats rooted and marked!
+listen.hit	已定身，位置已标出	Rooted and marked!
 listen.rooted	你被定住了！	You're rooted!
 sentry.watched	快躲！机器厨师 {0:F1} 秒后能抓鼠	Hide! Robot chef can grab in {0:F1}s!
 sentry.alert	机器厨师抓到鼠了！	Robot chef caught a rat!
@@ -248,8 +248,8 @@ spirit.possess	按 {0} 借尸，原身死亡	Press {0} to possess a corpse. Your
 spirit.seek	靠近另一只鼠的尸体	Move near another rat's corpse.
 spirit.rise	按 {0} 还魂	Press {0} to return to life.
 spirit.lost	身体已失去联系	You've lost contact with your body.
-spirit.held	原身被抱走，暂不能归位 · 相距 {0:F1} 米	The chef has your body. You can't return · {0:F1}m away
-spirit.far	回到紫色原身（{0:F1} 米）或借青绿色鼠尸，超时会死	Reach your purple body ({0:F1}m) or a teal corpse, or you die.
+spirit.held	原身被抱走，暂不能归位 · 相距 {0:F1} 米	The chef has your body. You can't return · {0:F1} m away
+spirit.far	回到紫色原身（{0:F1} 米）或借青绿色鼠尸，超时会死	Reach your purple body ({0:F1} m) or a teal corpse, or you die.
 spirit.blocked	有东西挡着，绕过去再归位	Path blocked. Go around to reach your body.
 spirit.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.
 spirit.drop	归位时会放下手里的东西	You'll drop what you're carrying when you return.
@@ -290,6 +290,6 @@ shaman.ready	全图生效，让厨师松手	Makes the chef let go from anywhere.
 swap.held	按 {0} 换位，让队友替你被抓 · 消耗 {1}% 饱食度	Press {0} to swap a teammate into the chef's grip · {1}% Fullness
 spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	Once out, your body is purple. Teal corpses can be possessed.
 swap.caged	花 {0}% 饱食度换队友进笼 · 门不会开	Swap a teammate in for {0}% Fullness. The cage stays shut.
-swap.ready	随机选一名队友 · 消耗 {0}% 饱食度	Random teammate · Costs {0}% Fullness.
-duel.recall-held	枪还在别人手里，等放下再召回	Someone is holding the gun. Recall it once they put it down.
+swap.ready	随机选一名队友 · 消耗 {0}% 饱食度	Random teammate · Costs {0}% Fullness
+duel.recall-held	枪被人拿着，放下才能召回	Someone has the gun. Wait.
 trap.source	鼠夹	Trap

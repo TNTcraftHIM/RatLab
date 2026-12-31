@@ -13,8 +13,8 @@ swap.name	队友	a teammate
 swap.self	和{0}换位，饱食度 −{1}%	Swapped with {0}. Fullness −{1}%.
 swap.body	{0}换走了你的身体！	{0} moved your body!
 swap.other	{0}和你换了位置！	{0} swapped places with you!
-thunder.chef	落雷打掉了你手里的东西，快捡回来！	Lightning made you drop what you held. Grab it!
-thunder.team	落雷命中，厨师松手了！	Lightning hit! The chef let go.
+thunder.chef	东西被雷打落，快捡！	Lightning! Pick it back up!
+thunder.team	落雷命中，厨师松手了！	Lightning! The chef let go.
 recall.cancel	折返已取消	Return cancelled
 mole.name	[内鬼] {0}	[Mole] {0}
 poison.alarm	老鼠拿走了毒饵！已标出拿取的位置	A rat took the bait! The marker shows where.

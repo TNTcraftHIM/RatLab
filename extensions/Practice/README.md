@@ -23,8 +23,8 @@
 | [抓捕与救援](#抓捕与救援) | 6 | 8 | 抓鼠送笼、押送与挣扎、地面布夹和[笼门装夹](#笼门装夹)、数独越狱、限时救援或关鼠 |
 | [躲避与放逐](#躲避与放逐) | 3 | 5 | 站稳躲监听、看隐行者显形，或在放逐挑战里选随机、跳绳、记单与跟按 |
 | [餐厅任务](#餐厅任务) | 8 | 8 | 第一页有[醉鼠归巢](#醉鼠归巢)、[密室偷吃](#密室偷吃)、任务点巡览、电脑加法、两台微波炉、两间厕所。第二页有[报尾号](#报尾号)和[叼戒指回窝](#叼戒指回窝) |
-| [整张餐厅](#整张餐厅) | 10 | 17 | [双廊餐厅](#双廊餐厅)、[三门配货间](#三门配货间)、后场换房、前厅摆位、前后组合、[两间房，四张桌](#两间房四张桌)，第二页有[洗杯后廊](#洗杯后廊)、[开放厨房](#开放厨房)、[失重厅](#失重厅)和[整厅异象](#整厅异象) |
-| [房间改造](#房间改造) | 6 | 17 | 五种扩建、六种原房重组、南北双厨、[餐厅通道](#餐厅通道)、摆柜绕路、鼠道换位 |
+| [整张餐厅](#整张餐厅) | 10 | 17 | [双廊餐厅](#双廊餐厅)、[三门配货间](#三门配货间)、办公室与储藏室对调、前厅摆位、前后组合、[两间房，四张桌](#两间房四张桌)，第二页有[洗杯后廊](#洗杯后廊)、[开放厨房](#开放厨房)、[失重厅](#失重厅)和[整厅异象](#整厅异象) |
+| [房间改造](#房间改造) | 6 | 17 | 五种扩建、六种原房重组、南北双厨、[餐厅通道](#餐厅通道)、摆柜绕路、管道换位 |
 | [拼房与自制](#拼房与自制) | 3 | 7 | 随机拼房、五张样例图，或读入自己的地图 |
 
 ## 语言和按键
@@ -343,9 +343,9 @@
 | --- | --- |
 | [双廊餐厅](#双廊餐厅) | 北廊和传菜间同时开放。三项都要完成，戒指和预订牌必须同时在窝里 |
 | [三门配货间](#三门配货间) | 从办公室穿过配货间去厨房或储藏室。鼠钻架底，厨师绕行 |
-| 后场换房 | 办公室和储藏室互换位置。去找电脑，再从新办公室走回厨房 |
-| 前厅摆位 | 「前厅重排」可对比桌间和靠墙两条路线。「四桌换位」只挪四组桌椅，试着从厨房北门和东门去北窗圆桌，踩椅子跳上桌。见[四桌路线图](../../docs/research/four-tables.html) |
-| 前后组合 | 办公室和储藏室对调。选「长桌横摆」或「长桌居中」，分别从长桌两端绕去找电脑 |
+| 办公室与储藏室对调 | 办公室和储藏室互换位置。去找电脑，再从新办公室走回厨房 |
+| 前厅摆位 | 「前厅长桌横摆」可对比桌间和靠墙两条路线。「四桌换位」只挪四组桌椅，试着从厨房北门和东门去北窗圆桌，踩椅子跳上桌。见[四桌路线图](../../docs/research/four-tables.html) |
+| 前后组合 | 办公室和储藏室对调。选「长桌横摆与后场对调」或「长桌居中」，分别从长桌两端绕去找电脑 |
 | [两间房，四张桌](#两间房四张桌) | 办公室和储藏室对调，前厅沿用「四桌换位」的摆法。选电脑或戒指开局，比较两条三星路线 |
 | [洗杯后廊](#洗杯后廊) | 第二页第一行。鼠从洗手间钻过货架去储藏室，厨师从另一头绕进来拦截 |
 | [开放厨房](#开放厨房) | 鼠钻备餐岛，厨师走北门或东门包抄 |
@@ -451,7 +451,7 @@
 
 选 **摆柜绕路实验**，按 **G** 横摆或竖摆备餐柜，按 **R** 保留摆法重练。按 **T** 在厨师和老鼠之间切换，看看从哪边绕出时最晚被发现。联机的[桌间隔断](../RatLab.Rooms/README.md#桌间隔断)由房主另选。
 
-### 鼠道换位
+### 管道换位
 
 从鼠窝的管道出发，按 **G** 对调两个出口，按 **T** 对准另一条管道，**R** 恢复开局的连接。
 
@@ -467,7 +467,7 @@
 
 This guide covers the v56 development source (0.0.56). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. The first five shortcuts open [Blood Moon, Giant Feast, Mirror Hall, Flooded Bistro and Closing Time](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
 
-In multiplayer, new settings enable **Versus Roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
+In multiplayer, new settings enable **Versus roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
 
 To find another drill, click a category on the left and a row on the right. A row marked “2 lessons” or more opens a list of options. Other rows start immediately. **Resume** starts you at **Chef skills → Gunslinger · Solo range** on your first visit.
 
@@ -484,8 +484,8 @@ The menu has **8 categories, 54 rows and 85 drills**. The number beside a catego
 | Rat roles | One row per role. Trickster, [Puppeteer](#puppeteer) and Glider offer several options. Scout, Glider, Wildcard, Wisp and [Tarot Reader](#tarot-reader) are on page two |
 | Catch & rescue | Catch & cage, Carry or struggle, Traps & rescue, Sudoku escape, Magician rescue or Closing in 60s |
 | Dodge & exile | Dodge Echo, Watch Phantom or Exile challenges |
-| Tasks | Page one has Tipsy trip home, Vault snack, Task locations, PC addition, Two microwaves and Clog both toilets. Page two has Phone Relay and Bring the ring home |
-| Full restaurant | Twin Passages, Three-door packing room, Back rooms swapped, Dining layouts, Combined layouts or Two rooms, four tables. Page two has [Glasswash passage](#glasswash-passage), [Open Kitchen](#open-kitchen), [Gravity Hall](#gravity-hall) and [Restaurant variants](#restaurant-variants) |
+| Tasks | Page one has Tipsy trip home, Vault snack, Task locations, PC addition, Two microwaves and Clog both toilets. Page two has Phone relay and Bring the ring home |
+| Full restaurant | Twin Passages, Three-Door Packing Room, Office and Storage Swap, Dining layouts, Combined layouts or Two Rooms, Four Tables. Page two has [Glasswash Passage](#glasswash-passage), [Open Kitchen](#open-kitchen), [Gravity Hall](#gravity-hall) and [Restaurant variants](#restaurant-variants) |
 | Room layouts | Extra rooms, Room remix, North and South Kitchens, Restaurant passages, Counter detours or Shuffle tunnels |
 | Custom maps | Random map, Sample maps or Your map |
 
@@ -530,7 +530,7 @@ You can also draw in the cage when awake, empty-handed and between timed actions
 
 ### Full restaurant
 
-Two pages offer 17 drills across 16 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Glasswash passage**, **Open Kitchen**, **Gravity Hall** or **Restaurant variants**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
+Two pages offer 17 drills across 16 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Glasswash Passage**, **Open Kitchen**, **Gravity Hall** or **Restaurant variants**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
 
 **Multiplayer maps.** In **F8 → Maps & Rooms**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open Kitchen (16) or Gravity Hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls). The five variants below are pending packaging and multiplayer testing.
 
@@ -554,13 +554,13 @@ Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a 
 2. Clog both toilets with four paper balls each. Progress is tracked separately, so you can finish one side before starting the other. As a rat, hold **Tab** to check both counts.
 3. Bring the ring and reserved sign to the nest. Take two trips and leave the first item inside. Both items must be in the nest at the same time for one star.
 
-**Three-door packing room** is the second row. The packing room replaces the west vent between the office and storage and opens into the kitchen. Tasks are drawn as usual. As a rat, hold **Tab** to locate all three doors. Leave the office through the south door. Follow the west side of the shelves, slip underneath and take the nearer door into the kitchen. Return through that door and follow the east side south to storage. Press **V** to try it as chef. Go around the west side to the storage door in the southeast corner. Return along the east side to the kitchen. Press **R** to restart.
+**Three-Door Packing Room** is the second row. The packing room replaces the west vent between the office and storage and opens into the kitchen. Tasks are drawn as usual. As a rat, hold **Tab** to locate all three doors. Leave the office through the south door. Follow the west side of the shelves, slip underneath and take the nearer door into the kitchen. Return through that door and follow the east side south to storage. Press **V** to try it as chef. Go around the west side to the storage door in the southeast corner. Return along the east side to the kitchen. Press **R** to restart.
 
 **Looking for the service bell?** If the task book says **Packing room**, jump onto the west end of the lower shelf on the north rack. Aim at the bell and press Use. Wait half a second between rings. Choosing the layout alone does not move the bell.
 
-#### Glasswash passage
+#### Glasswash Passage
 
-Press **H → Full restaurant → Page Down** and select **Glasswash passage**. The passage replaces the east vent and connects the restroom to the east door of storage. The west vent remains. The north passage still leads from the office to the dining room bookcase. Tasks are drawn as usual.
+Press **H → Full restaurant → Page Down** and select **Glasswash Passage**. The passage replaces the east vent and connects the restroom to the east door of storage. The west vent remains. The north passage still leads from the office to the dining room bookcase. Tasks are drawn as usual.
 
 1. **Rat.** Hold **Tab** to find the restroom and storage. Enter the passage from the restroom and slip under the shelf. On the way back, sprint-jump onto the round stool, jump onto the sink rim and press Use to turn on the tap.
 2. **Chef.** Press **V** to switch sides. The chef starts just inside the east kitchen door. Go south to storage and around the shelf toward the restroom. Press **R** to restart and try the other end via the dining room.
@@ -575,11 +575,11 @@ On page two, choose **Gravity Hall**. Climb the wooden ramp on the east side of 
 
 #### Dining layouts and combinations
 
-**Dining layouts** offers **Dining room rearranged** and **Four-table shuffle**. In Four-table shuffle, take the north kitchen door and turn right. Find the round table by the north windows. Jump onto a chair, then onto the table. Compare both routes on the [map](../../docs/research/four-tables.html).
+**Dining layouts** offers **Sideways Long Table** and **Four-Table Shuffle**. In Four-Table Shuffle, take the north kitchen door and turn right. Find the round table by the north windows. Jump onto a chair, then onto the table. Compare both routes on the [map](../../docs/research/four-tables.html).
 
-In **Combined layouts**, the office and storage swap places. Try **Long table across the aisle** and **Long table in the center**. Walk around either end of the table to find the computer.
+In **Combined layouts**, the office and storage swap places. Try **Sideways Table, Swapped Rooms** and **Central Long Table**. Walk around either end of the table to find the computer.
 
-**Two rooms, four tables** swaps the office and storage and moves the same four tables. Keep this layout and choose one of two opening task lists. **Finish any three of four tasks to win.** Press **H** to pick the other list or **R** to replay the current one.
+**Two Rooms, Four Tables** swaps the office and storage and moves the same four tables. Keep this layout and choose one of two opening task lists. **Finish any three of four tasks to win.** Press **H** to pick the other list or **R** to replay the current one.
 
 - **Full run · PC or wires first?** Take the south kitchen door to hack the office computer or go west to chew the wires in storage. Follow the colors on the note.
 - **Full run · Ring or wires first?** The ring replaces the computer. Take the south door to the office, pick up the ring on the low cabinet with **E** and carry it through a tube to the nest. You can still start with the wires instead.
@@ -596,7 +596,7 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 **Tasks → Vault snack.** Jump up to the book sticking out of the office bookcase and press **E** to pull it. Go to the northwest corner of the dining room and enter the hidden room. Take a cheese wedge from the north wall shelf. Carry it home through a tube and hold the right mouse button to finish eating inside the nest. Only a wedge from that room counts. Entering, leaving or restarting this drill reloads the restaurant to reset the door and cheese.
 
-Both drills are exclusive to solo practice. Press **R** to retry. **Phone Relay** and **Bring the ring home** are now on page two of **Tasks**.
+Both drills are exclusive to solo practice. Press **R** to retry. **Phone relay** and **Bring the ring home** are now on page two of **Tasks**.
 
 **Rat roles → Page Down → Scout · Vigilance.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Only the player opening the cage hears the game’s exclamation-mark sound up to 350 ms before the prompt at 40% progress. The chef does not hear that cue. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. If you changed your controls, use the key shown. Missing the cue keeps the lock progress intact. Press **R** to retry.
 
@@ -606,7 +606,7 @@ In multiplayer, hold **E** to push the bottle. There’s no timing check for thi
 
 **Poison practice.** Launch a separate copy with `-ratlab-practice -ratlab-poison`. Pick up the bottle on the left with **E**. Aim at the cheese on the right and hold the left mouse button for **0.8 seconds**. Releasing early cancels the action. An empty bottle shows no prompt. You cannot poison the same cheese twice. Press **R** for a fresh pair.
 
-Multiplayer uses a **3-second hold** by default. This drill’s faster timing and safeguards apply only when the host enables **Versus Roles → Quick poisoning** and everyone passes the API and Advanced version check. **Poisoned bait alert** is independent. Both switches start off.
+Multiplayer uses a **3-second hold** by default. This drill’s faster timing and safeguards apply only when the host enables **Versus roles → Quick poisoning** and everyone passes the API and Advanced version check. **Poisoned bait alert** is independent. Both switches start off.
 
 **Catch & rescue → Traps & rescue → Traps & first aid.** Place a trap. Press **G** to spring it, then **T** to play as the trapped rat. The chef sees the same trap icon whether a rat or a loose object triggered the trap. After the 10-second stun, follow four direction prompts. Release the key or center the stick between prompts. The rat gets free after 30 seconds awake even without input.
 
@@ -623,7 +623,7 @@ Releasing a ground trap and treating an injury each get one timing check at 40% 
 
 Press **T** again to switch back to the chef. Follow the on-screen prompts for remapped controls. Trapping the cage lock is exclusive to this solo drill.
 
-**Tasks → Phone Relay.** Remember the last four digits on the note by the office lamp. Press **G** near the note to switch between two and four digits before dialing. Hop down and cross the kitchen. If a door opens only partway, wait for it to stop and slip through at an angle on the handle side. Turn right after the second door. Jump onto the beer crate, sprint-jump to the back cabinet and go around the cutting board.
+**Tasks → Phone relay.** Remember the last four digits on the note by the office lamp. Press **G** near the note to switch between two and four digits before dialing. Hop down and cross the kitchen. If a door opens only partway, wait for it to stop and slip through at an angle on the handle side. Turn right after the second door. Jump onto the beer crate, sprint-jump to the back cabinet and go around the cutting board.
 
 Hold **Tab** for the first six or eight digits. Aim at each phone button and press Use (**E** by default) to dial all ten digits, including leading zeroes. Hop onto the near edge of the keypad to reach the far keys. A four-second pause clears your input. A wrong ten-digit number triggers the usual alarm. A connected call completes this solo lesson without changing the score. Press **R** for a new number at the same difficulty or **H** to switch lessons. Multiplayer calls are unchanged.
 
@@ -666,7 +666,7 @@ In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. 
 
 Solo drills charge Fullness as mistakes happen. In v56 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
 
-**Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
+**Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & Tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
 **Rat roles → Glider** is on page two. Both drills start with the new handling. In either drill, **G** restores stamina and starts you in midair. Jump with empty hands and hold Jump as you fall to glide. Hold **W** to follow your view, use **A / D** to turn left or right and release the direction keys to coast. Release Jump to fold your wings.
 
@@ -682,7 +682,7 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 | --- | --- |
 | Gunslinger · Solo range | Left-click to shoot. You have 10 seconds and three shots. A hit grants two regular bullets. Unused bonus bullets are removed on retry or exit. If you lose, wait out the 1.5-second stun and pick up your gun or recall it empty-handed with Left Shift or RT. A successful recall starts a 90-second cooldown |
 | Exile · Lava Jump Rope | Survive 15 sweeps. Press Y for Gap Jump and jump between the ropes. T changes speed. Press G to give up |
-| Exile · Memory & tempo | Repeat sets of 3, 5 and 7 directions after they disappear. Press G for Tempo to match 4, 6 and 8 cues. Release all movement keys or center the stick between inputs |
+| Exile · Memory & Tempo | Repeat sets of 3, 5 and 7 directions after they disappear. Press G for Tempo to match 4, 6 and 8 cues. Release all movement keys or center the stick between inputs |
 | Carry or struggle → Struggle | Tap F twice while held to pull the chef off course. With Burst ready and no chef immunity, a Brawler escapes after 8 valid presses (4 tugs). An early second tap leaves the bar half full. A new grab resets the count. V switches sides |
 | Rat roles → Magician | Press F to swap places with an ally. G changes the starting positions. Choose Catch & rescue → Magician rescue to swap out of the cage and free your ally in 10 seconds |
 | Rat roles → Trickster | Press F on the ground with empty hands. In Six Decoys, press Y to hide under a bowl, then F to create up to six matching decoy bowls for 3 seconds. Only the real bowl can be picked up. Use E to leave. In multiplayer, use E to enter the bowl as well. G cycles through Six Decoys, Mirror Swap and Mirror Ring. In Mirror Swap, press F again within 4 seconds to swap once |
@@ -696,7 +696,7 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 | Chef skills → Hunter | Press Left Shift to hunt. Follow tracks and press E to analyze one. Look for markers immediately and after 3 and 6 seconds. Press G to change the cage count. Press T to reset targets |
 | Room layouts → North and South Kitchens | Ring the office bell and escape through the other door. G moves the bell, T visits the next door, Y takes the rat to the bell and V switches sides |
 
-Both Exile challenges last up to 30 seconds. Each mistake costs 20 Fullness points. You start at 65%. The third mistake sends you back. In Memory & tempo, a timeout adds one mistake and ends the challenge.
+Both Exile challenges last up to 30 seconds. Each mistake costs 20 Fullness points. You start at 65%. The third mistake sends you back. In Memory & Tempo, a timeout adds one mistake and ends the challenge.
 
 **Hunt bonuses.** With one rat in the cage, tracks last 7 seconds and trail acceleration rises from 25% to 40%. Start the next Hunt with two caged rats to compare cooldowns. With three caged, look for the silent Hunt message. Practice is muted by default. Check footsteps and heartbeat in a game with sound.
 
@@ -704,7 +704,7 @@ As Echo, Warden or Phantom you can also practice moving an empty cage. Free your
 
 </details>
 
-Use the [Windows build steps](#本机重建) to create a fresh practice copy. Add `-Reorder 11` for **Twin Passages** or `-Reorder 12` for **Three-door packing room**. For **Two rooms, four tables**, use `-Reorder 9` for the computer or `-Reorder 10` for the ring. In an existing copy, keep `-ratlab-practice` and replace `-ratlab-hub` with the corresponding flag in the [launch table](#本机重建).
+Use the [Windows build steps](#本机重建) to create a fresh practice copy. Add `-Reorder 11` for **Twin Passages** or `-Reorder 12` for **Three-Door Packing Room**. For **Two Rooms, Four Tables**, use `-Reorder 9` for the computer or `-Reorder 10` for the ring. In an existing copy, keep `-ratlab-practice` and replace `-ratlab-hub` with the corresponding flag in the [launch table](#本机重建).
 
 ## 本机重建
 
@@ -750,7 +750,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 布夹与治伤 | `-Traps` | `-ratlab-traps` |
 | 原版电脑加法 | `-Computer` | `-ratlab-computer` |
 | 同时堵住男女厕所 | `-Toilets` | `-ratlab-toilets` |
-| 鼠道换位 | `-Tubes` | `-ratlab-tubes` |
+| 管道换位 | `-Tubes` | `-ratlab-tubes` |
 | 扩建餐厅，从备货间开始 | `-Annex` | `-ratlab-annex` |
 | 扩建房间 → 分拣间 | `-Sorting` | `-ratlab-sorting` |
 | 扩建房间 → 转向备货间 | `-StorageTurn` | `-ratlab-storage-turn` |
@@ -762,9 +762,9 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 原房重组 | `-Remix` | `-ratlab-remix` |
 | 原房重组 → 双环厨房 | `-DoubleLoop` | `-ratlab-doubleloop` |
 | 原房重组 → 鼠道厨房 | `-MousePassage` | `-ratlab-mousepassage` |
-| 后场换房 | `-Reorder 1` | `-ratlab-reorder 1` |
-| 前厅摆位 → 前厅重排 | `-Reorder 2` | `-ratlab-reorder 2` |
-| 前后组合 → 长桌横摆 | `-Reorder 3` | `-ratlab-reorder 3` |
+| 办公室与储藏室对调 | `-Reorder 1` | `-ratlab-reorder 1` |
+| 前厅摆位 → 前厅长桌横摆 | `-Reorder 2` | `-ratlab-reorder 2` |
+| 前后组合 → 长桌横摆与后场对调 | `-Reorder 3` | `-ratlab-reorder 3` |
 | 前后组合 → 长桌居中 | `-Reorder 4` | `-ratlab-reorder 4` |
 | 传菜回环（试验） | `-Reorder 5` | `-ratlab-reorder 5` |
 | 书柜北廊（试验） | `-Reorder 6` | `-ratlab-reorder 6` |

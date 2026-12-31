@@ -37,7 +37,7 @@ public sealed partial class TrioProbe
     private static int ManualIndex(int room) => Array.FindIndex(ManualRoutes, m => m.Room == room);
     private static string ReorderKey(int room) => room == 11 ? "rooms.random-reorder" : ManualRoutes[ManualIndex(room)].Key;
     private static readonly string[] Annexes = { "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室", "传菜间" };
-    private static readonly string[] Dividers = { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" };
+    private static readonly string[] Dividers = { "不加隔断", "随机", "靠厨房开洞", "靠窗开洞" };
     private static readonly string[] Layouts = { "随机", "交错厨房", "并排厨房", "双厨换向", "交错库房", "双环厨房", "鼠道厨房" };
     private static readonly string[] Drawings = { "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图" };
 
@@ -183,14 +183,14 @@ public sealed partial class TrioProbe
             if (screen != 0)
             {
                 expected.Add("餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。");
-                expected.Add("2–16 人，真人单厨。原有任务和服务铃不变。");
+                expected.Add("2～16 人，真人单厨。原有任务和服务铃不变。");
             }
             else
-                expected.Add(mode == 1 ? "2–16 人，真人单厨。扩建不改变任务和服务铃。" : "保留原版房间。职业和任务可独立设置。");
+                expected.Add(mode == 1 ? "2～16 人，真人单厨。扩建不改变任务和服务铃。" : "保留原版房间。职业和任务可独立设置。");
             return notes.SequenceEqual(expected);
         }
-        string objectives = mode == 2 ? "2–4 人，真人单厨。敲响服务铃，让水槽溢水。" : "2–4 人，真人单厨。敲响服务铃，触发警报器。";
-        if (text.Contains("职业对抗") || text.Contains("任务异化") || text.Contains("隔断") || text.Contains("2–16") ||
+        string objectives = mode == 2 ? "2～4 人，真人单厨。敲响服务铃，让水槽溢水。" : "2～4 人，真人单厨。敲响服务铃，触发警报器。";
+        if (text.Contains("职业对抗") || text.Contains("任务异化") || text.Contains("隔断") || text.Contains("2～16") ||
             notes.Count(n => n == ChallengeHint) != 1 || notes.First() != ChallengeHint || notes.Last() != objectives)
             return false;
         if (mode != 2 || drawing != 4)

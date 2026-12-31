@@ -8,11 +8,11 @@ If you don't use Tiled, open room-editor.html in the folder above. The game only
 4. Go back to room-editor.html in the folder above, click Import map and open the .tmj. Once it passes the check, click Export Practice.room. "Start here.txt" in the folder above explains where to put it for solo practice or multiplayer.
 
 The five source maps
-ScreenedHatch.tmj  Serving hatch, hand-drawn, 128 pixels per cell
-SplitDining.tmj  Split dining room, hand-drawn, 128 pixels per cell
-Quayside.tmj  Quayside, built in, 128 pixels per cell
-TwinLocks.tmj  Twin Locks, built in, 128 pixels per cell
-Switchback.tmj  Switchback, built in, 96 pixels per cell
+ScreenedHatch.tmj · Serving Hatch, hand-drawn, 128 pixels per cell
+SplitDining.tmj · Split Dining Room, hand-drawn, 128 pixels per cell
+Quayside.tmj · Quayside, built in, 128 pixels per cell
+TwinLocks.tmj · Twin Locks, built in, 128 pixels per cell
+Switchback.tmj · Switchback, built in, 96 pixels per cell
 
 Keep all 11 object layers visible
 • A to H are one layer each, with three unnamed rectangles per layer. Each covers one cell and is placed by its top-left corner. Together they fill 6 columns and 4 rows with no overlap.
@@ -25,4 +25,4 @@ Start from a template if you can. Only finite orthogonal maps in UTF-8 work, up 
 
 For multiplayer, everyone installs the same full package. Only the host puts one Practice.room in BepInEx\config\RatLab\Layouts in the multiplayer game folder. Solo practice uses Layouts\Practice.room in the practice copy instead. Load it from the practice menu with Custom maps → Your map.
 
-Start a 2–4 player Versus game in the original restaurant, including one human chef. In the lobby, the host presses F8 and opens Maps & Rooms. Set Map source to Custom maps and Room map to Host drawing. The challenge pauses Versus Roles and Task variants for that round. When you return to the restaurant, or if the map isn't accepted, your restaurant presets apply.
+Start a 2–4 player Versus game in the original restaurant, including one human chef. In the lobby, the host presses F8 and opens Maps & Rooms. Set Map source to Custom maps and Room map to Host drawing. The challenge pauses Versus roles and Task variants for that round. When you return to the restaurant, or if the map isn't accepted, your restaurant presets apply.

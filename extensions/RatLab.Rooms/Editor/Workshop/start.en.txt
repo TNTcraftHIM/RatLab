@@ -7,8 +7,8 @@ Extract the whole kit, then open the page whose name starts with 00. Tick Guard 
 
 1. Pick a map
 
-Serving hatch (ScreenedHatch)  From the sink at D4, the rat hole makes it only 4 moves to the bell at E1. If the chef guards D3–D4, the way around takes 6.
-Split dining room (SplitDining)  From the nest to the bell at F1, guarding C2–D2 turns 6 moves into 8. The sink at D4 still takes only 5.
+Serving Hatch (ScreenedHatch) · From the sink at D4, the rat hole makes it only 4 moves to the bell at E1. If the chef guards D3–D4, the way around takes 6.
+Split Dining Room (SplitDining) · From the nest to the bell at F1, guarding C2–D2 turns 6 moves into 8. The sink at D4 still takes only 5.
 These two are hand-drawn. Quayside, Twin Locks and Switchback are built in, so you can pick the originals from the multiplayer menu. Any map you have edited goes in as Host drawing.
 
 The Layouts folder in this kit holds all five original .room files. Copy one to the folder you want to play in and rename the copy to Practice.room. You can also draw your own and export it under that name. Back up your old map first, and make sure there is no extra (1), .txt or second .room in the name.
@@ -21,7 +21,7 @@ The Layouts folder in this kit holds all five original .room files. Copy one to 
    BepInEx\config\RatLab\Layouts\Practice.room
 
 3. Choose the original Restaurant Versus mode for 2–4 players, including one human chef. In the lobby, open F8 → Mod status and check the versions of all six plugins for each player. The host then goes back to the room rules and opens Maps & Rooms. Set Map source to Custom maps and Room map to Host drawing.
-4. Start as usual. Guests don't need to copy the map, download a tool or change presets. The challenge pauses Versus Roles and Task variants for that round. Your settings come back when you return to the restaurant.
+4. Start as usual. Guests don't need to copy the map, download a tool or change presets. The challenge pauses Versus roles and Task variants for that round. Your settings come back when you return to the restaurant.
 5. The host's game reads the map once at the start of each round, so a new file applies from the next round. If you still get the original restaurant, that round uses your restaurant presets. Check the file name, UTF-8 encoding, the 1024-byte limit, everyone's plugins, the number of players and the selected map.
 
 3. Try it alone first

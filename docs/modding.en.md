@@ -103,7 +103,7 @@ public sealed class SlipperyRats : BaseUnityPlugin
 - The host also owns the settings page. Guests who press F8 see text sent by the host. They never run your `Draw` and don't need your plugin for it.
 - In the lobby, `Draw` is called several times a second, even when the page is closed. Write a setting only when it changed and do nothing else there. Copy your settings when the round starts and use that copy for the whole round.
 - `Capture.TryEscape` uses the game's own drop action. The two numbers mean the chef can't grab anyone for 1.25 seconds and this rat can't be grabbed for 0.5 seconds. It returns `true` only when both sides have really let go.
-- Rat Lab's own roles use the taunt key too. To test your plugin alone, turn off **Versus Roles** under **F8 → Roles & Tasks**.
+- Rat Lab's own roles use the taunt key too. To test your plugin alone, turn off **Versus roles** under **F8 → Roles & Tasks**.
 
 For more controls, subpages and text in two languages, see the [settings reference](api.md#设置与规则的归属) and the [translation example](localization.md#给扩展作者的最小例子). Event order and restarts are covered in [round events](api.md#房主对局事件). To find out where this round's tasks, cage and props are, reference `RatLab.MapLoader.dll` and read [Map Loader](../extensions/RatLab.MapLoader/README.md).
 

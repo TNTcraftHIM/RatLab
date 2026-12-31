@@ -43,7 +43,7 @@ class RoleCardTests(unittest.TestCase):
                 details = "".join(card.find("details").itertext())
                 self.assertIn("默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%", details)
                 self.assertIn("职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率", details)
-                self.assertIn("Roles & Tasks → Rat Roles → Tarot Reader → Draw chances", details)
+                self.assertIn("Roles & Tasks → Rat roles → Tarot Reader → Draw chances", details)
                 self.assertIn("0% 只禁直抽，100% 只抽该牌", details)
                 self.assertIn("恋人无搭档时补抽", details)
                 self.assertIn("other 14 faces with equal odds", details)

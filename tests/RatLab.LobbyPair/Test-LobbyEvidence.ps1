@@ -193,8 +193,8 @@ $expectedErrors = @{
     oldRatsPath = 'Expected eleven rat jobs host-before'
     oldChefPath = 'Expected eight chef styles host-before'
     liftedUtilities = 'Unexpected page parent or duplicate ratlab.advanced/page.common'
-    missingRatsLink = 'Wrong display one-rules Button=Rat Roles'
-    missingChefsLink = 'Wrong display one-rules Button=Chef Styles'
+    missingRatsLink = 'Wrong display one-rules Button=Rat roles'
+    missingChefsLink = 'Wrong display one-rules Button=Chef styles'
     oldRatsBack = 'Wrong display one-rats Button=Back to Roles & Tasks'
     oldChefsBack = 'Wrong display one-chef Button=Back to Roles & Tasks'
     duplicateRoleLinks = 'Job list still nested on one'
@@ -415,7 +415,7 @@ function Get-FixtureGunslinger([string]$Name, [string]$Stun) {
 }
 
 function Get-FixtureFighter([string]$Name, [int]$Presses) {
-    $heading = if ($english) { 'Button=Back to Rat Roles | Title=Brawler' } else { 'Title=格斗家' }
+    $heading = if ($english) { 'Button=Back to Rat roles | Title=Brawler' } else { 'Title=格斗家' }
     $heading += " | Note=$(Get-LobbyLabel 'job.fighter' $english)"
     $stats = if ($role -ceq 'host') { "Step=爆发与挣脱冷却（秒）/-/45/+ | Step=冲刺免耗时长（秒）/-/4/+ | Step=挣脱所需按键（次）/-/$Presses/+" }
         elseif ($english) { "Value=Shared cooldown (s)/45 | Value=Free sprint (s)/4 | Value=Presses to escape/$Presses" }
@@ -1146,11 +1146,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 } elseif (!$challenge) {
                     if (($Fault -eq 'dividerNotRestored' -and $stage -eq 'choice-combined-62') -or
                         ($Fault -eq 'lostLayoutScreen' -and $stage -eq 'choice-combined-47')) {
-                        $choice = $choice.Replace('靠厨房开洞','保留原布局')
+                        $choice = $choice.Replace('靠厨房开洞','不加隔断')
                     }
                     if ($Fault -eq 'missingDividerNote') { $choice = $choice.Replace("\nD\t$(Get-LobbyLabel 'rooms.screen-note')",'') }
                 }
-                if ($Fault -eq 'leakedDividerChoice' -and $challenge) { $choice += '\nC\t桌间隔断\t保留原布局' }
+                if ($Fault -eq 'leakedDividerChoice' -and $challenge) { $choice += '\nC\t桌间隔断\t不加隔断' }
                 if ($Fault -eq 'wrongDivider' -and $stage -eq 'choice-combined-9') { $choice = $choice.Replace('靠窗开洞','靠厨房开洞') }
                 if ($Fault -eq 'manualShutdown' -and $stage -eq 'choice-combined-4') {
                     $choice = $choice.Replace($hint,$hint + '\nD\t短局需在「职业与任务」关闭「职业对抗」和「任务异化」。')
@@ -1164,7 +1164,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 if ($Fault -eq 'missingTasksHint' -and $stage -eq 'choice-tasks-only-5') { $choice = $choice.Replace($hint,'') }
                 if ($Fault -eq 'lostPreset' -and $stage -eq 'choice-combined-4') { $rules = $rules -creplace '职业对抗\t1','职业对抗	0' }
                 if ($Fault -eq 'stalePause' -and $stage -eq 'choice-combined-6') { $rules = $rules.Replace($notice,$paused) }
-                if ($Fault -eq 'noRequirements') { $choice = $choice.Replace('2–16 人','人数不限') }
+                if ($Fault -eq 'noRequirements') { $choice = $choice.Replace('2～16 人','人数不限') }
                 $rules += [regex]::Unescape("P\tratlab.rooms\t地图与房间\n$choice\nE\n")
             }
             if ($Fault -eq 'linkedTasks' -and $stage -eq 'tasks-only') { $rules = $rules -creplace '任务异化\t1','任务异化	0' }
@@ -1477,11 +1477,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'staleMoveCage' { $rows = $rows.Replace('Move empty cage/Off','Move empty cage/On') }
                 'writableMoveCage' { $rows = $rows.Replace('Value=Move empty cage','Toggle=Move empty cage') }
                 'wrongCageMoveFallback' { $rows = $rows.Replace('Value=厨师可搬空笼/On','Value=Move empty cage/On') }
-                'missingRatsLink' { $rows = $rows.Replace('Button=Rat Roles','Button=Removed') }
-                'missingChefsLink' { $rows = $rows.Replace('Button=Chef Styles','Button=Removed') }
-                'oldRatsBack' { $rows = $rows.Replace('view=rats active=[Button=Back to Roles & Tasks','view=rats active=[Button=Back to Versus Roles') }
-                'oldChefsBack' { $rows = $rows.Replace('view=chef active=[Button=Back to Roles & Tasks','view=chef active=[Button=Back to Versus Roles') }
-                'duplicateRoleLinks' { $rows = $rows.Replace('view=advanced active=[','view=advanced active=[Button=Rat Roles | ') }
+                'missingRatsLink' { $rows = $rows.Replace('Button=Rat roles','Button=Removed') }
+                'missingChefsLink' { $rows = $rows.Replace('Button=Chef styles','Button=Removed') }
+                'oldRatsBack' { $rows = $rows.Replace('view=rats active=[Button=Back to Roles & Tasks','view=rats active=[Button=Back to Versus roles') }
+                'oldChefsBack' { $rows = $rows.Replace('view=chef active=[Button=Back to Roles & Tasks','view=chef active=[Button=Back to Versus roles') }
+                'duplicateRoleLinks' { $rows = $rows.Replace('view=advanced active=[','view=advanced active=[Button=Rat roles | ') }
                 'localCageHunger' { $rows = $rows.Replace('Cage hunger multiplier/On', 'Cage hunger multiplier/Off') }
                 'writableCageHunger' { $rows = $rows.Replace('Value=Cage hunger multiplier','Toggle=Cage hunger multiplier') }
                 'writableCooldown' {

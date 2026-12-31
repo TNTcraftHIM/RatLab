@@ -8,7 +8,7 @@ from package import BUNDLE, ROOT, write_package
 
 EDITOR = ROOT / "extensions/RatLab.Rooms/Editor"
 HOST_PATH = "BepInEx/config/RatLab/Layouts/Practice.room"
-OVERLAYS = {"ScreenedHatch": "传菜窗 Serving hatch", "SplitDining": "分席厅 Split dining room"}
+OVERLAYS = {"ScreenedHatch": "传菜窗 Serving Hatch", "SplitDining": "分席厅 Split Dining Room"}
 
 
 def build(destination):

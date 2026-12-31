@@ -12,7 +12,7 @@
 
 **F8 里的设置跟谁走？** 房主决定可见的页面、开关、数字和地图。客机在[大厅只读页](design.md#大厅房规与模组状态)用自己的游戏语言查看同版模块的标题、说明和选项。缺少对应模块、模块未注册或版本不同时，整个模块保留房主原文。同版模块中，缺少[翻译标签](protocol.md#房规翻译标签)或核对失败的行保留房主原文，选择项的标题和当前值一起回退。开关状态、通用导航和模组状态仍用客机语言。状态页的模块名沿用插件 ID，玩家名取自本机已有角色，过滤控制字符并截短过长的名字。
 
-以简中房主、英文客机为例。按[只读页用例](../tests/RatLab.Smoke/LobbyScenarios.cs)，两端 Advanced 同版时，客机进入 *Versus Roles* 后看到 `Back to Roles & Tasks`。客机只有 API 与 Config 时，这里会显示 `Back to 职业与任务`。切换语言后原先查看的子页和数值应保留。浏览和切换语言都不会写入客机预设。
+以简中房主、英文客机为例。按[只读页用例](../tests/RatLab.Smoke/LobbyScenarios.cs)，两端 Advanced 同版时，客机进入 *Versus roles* 后看到 `Back to Roles & Tasks`。客机只有 API 与 Config 时，这里会显示 `Back to 职业与任务`。切换语言后原先查看的子页和数值应保留。浏览和切换语言都不会写入客机预设。
 
 ## 本版覆盖
 
@@ -87,7 +87,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 借尸还魂 | Second life | 首次死亡时为通灵师的玩家控制幽灵后，`meter.afterlife` 显示还魂资格。靠近合格鼠尸后才按 `spirit.rise` 显示实际按键 |
 | 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |
 | 传送到报点 | Teleport to ping | `action.shepherd-jump` 显示动作名，`shepherd.callout-ready` 提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
-| 暂无落点，限时内可重试 | No safe spot. Try again before time runs out. | `shepherd.blocked` 只提示牧羊人。保留原倒计时，受阻不消耗机会。成功后显示 `shepherd.jumped` |
+| 暂无落点，限时内可重试 | No safe spot. Try again. | `shepherd.blocked` 只提示牧羊人。保留原倒计时，受阻不消耗机会。成功后显示 `shepherd.jumped` |
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 分析脚印、本次已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。发动前有笼鼠时，`hunt.preview` 系列用房主最近发来的 `HuntTier`预览加成。发动后显示实际关押数，超过 3 只时提示只按 3 只计。追猎中关押至少 3 只时另显示 `hunt.silent` |
@@ -106,13 +106,13 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 恋人 · 平分饱食度 | The Lovers · Split Fullness | `lovers.split` 用于实际配对。本人收到用 `lovers.gain`，分出用 `lovers.give`，取整为零用 `lovers.equal`。其他收件人用 `lovers.effect`，只显示两人姓名和结果，不显示点数 |
 | 进厨房猜碗 | Play Three Bowls | `action.gamble` 提示起手。厨师看 `bowl.choose` 和 `bowl.chase`。只有鼠能看到自己的碗号。默认揭碗 6 秒，追抓 2 秒 |
 | 你被赌徒选中了、准备猜碗 | The Gambler picked you, Get ready to guess | 入场鼠看到 `bowl.warn-rat` 和 `bowl.secret`，厨师看到 `bowl.warn-chef` |
-| 松开方向键，别让碗动 | Release the movement keys to keep the bowl still | 入碗鼠仍有移动输入时，键盘用 `bowl.release-keys`，手柄用 `bowl.release-stick`。回中后换成 `bowl.move`，不加时 |
+| 松开方向键，别让碗动 | Release the movement keys to keep the bowl still. | 入碗鼠仍有移动输入时，键盘用 `bowl.release-keys`，手柄用 `bowl.release-stick`。回中后换成 `bowl.move`，不加时 |
 | 房间与救援 | Room & Rescue | 首页入口，设置人数和对抗模式的开笼规则 |
 | 职业与任务 | Roles & Tasks | 点名称进入房规模块。首页顶部显示本版平衡状态或按钮，下方列出职业对抗、老鼠职业、厨师流派和任务异化 |
-| 职业对抗 | Versus Roles | 全员职业、技能鼠上限、厨师通用、鼠夹与受伤、开笼时机判定、毒饵警报和快速下药 |
+| 职业对抗 | Versus roles | 全员职业、技能鼠上限、厨师通用、鼠夹与受伤、开笼时机判定、毒饵警报和快速下药 |
 | 任务异化 | Task variants | 扩展任务池、随机任务点、随机复活法阵、随机电话号码和任务锁定 |
-| 老鼠职业、厨师流派 | Rat Roles, Chef Styles | 两页均从「职业与任务」首层进入。页内点职业名看详情，右侧开关决定是否入池。挣脱所需按键看格斗家，追猎看追猎者 |
-| 厨师通用 | Chef Utilities | 按开局鼠数分档的冷却、大房抱鼠加速、屏息、厨师可搬空笼和笼内饥饿加速 |
+| 老鼠职业、厨师流派 | Rat roles, Chef styles | 两页均从「职业与任务」首层进入。页内点职业名看详情，右侧开关决定是否入池。挣脱所需按键看格斗家，追猎看追猎者 |
+| 厨师通用 | Chef utilities | 按开局鼠数分档的冷却、大房抱鼠加速、屏息、厨师可搬空笼和笼内饥饿加速 |
 | 基础冷却 | Base cooldowns | v42 在「厨师通用」下新增的 `page.cooldowns` 子页。只调整和恢复按开局鼠数分档的三项冷却 |
 | 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家本条命的送笼次数和饥饿倍率。第 3 次起用 `cage.hunger-cap` 提示至少 3 次，倍率为 6。死后复活清零，生前换身保留次数 |
 | 应用本版平衡（14 项） | Apply balance (14 values) | `skill.rebalance-scope` 列出会恢复的 14 项，在原 12 项基础上增加格斗家挣脱所需按键和枪手落败眩晕。至少一项偏离默认值时房主才看到按钮 |
@@ -132,7 +132,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 随机大改 | Random overhaul | `rooms.random-reorder` 对应 11，只抽 16 开放厨房或 17 失重厅，各占一半 |
 | 手选地图、地图 | Pick a map, Map | [中英文名称和顺序](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)取自 `ManualMaps` 和 [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)。v55 有十项，v56 源码追加五项 |
 | 桌间隔断 | Dining divider | 原版餐厅中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战或餐厅重排时隐藏 |
-| 保留原布局、随机、靠厨房开洞、靠窗开洞 | Original layout, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
+| 不加隔断、随机、靠厨房开洞、靠窗开洞 | No divider, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
 | 自制地图、拼房地图、房主自带图 | Custom maps, Room map, Host drawing | 房主自带图对应 `Drawing = 4`。文件缺失或无效时核对回退原版餐厅的提示 |
 | 随机任务点 | Shuffle task sites | 左侧名称打开范围，右侧开关控制整组。设备固定时不再单列保险箱开关 |
@@ -196,7 +196,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 在「原版餐厅」比较「单间扩建 → 随机」和「随机大改」。按「手选地图」顺序检查两端 15 个图名和说明，复核第 10 项中文逗号和最后五项的中英文名称。切到末项「打烊搬家」时右箭头应停用。单人 H 菜单另查「整张餐厅 → 整厅异象」（Restaurant variants），五项名称和编号 18～22 应与联机一致。重排时隐藏隔断，切回传菜间后恢复预设。
 - 开启「任务异化」和「扩展任务池」，勾选四项后切换「扩展任务优先」，两端仍应显示 4/4。只取消「偷走戒指和预订牌」后应显示 3/4。关闭「随机任务点」，开启「随机电话号码」，核对两端房规说明。开局后对照两端电话旁便签上的十位号码。
 - 在[独立练习副本](maintenance.md#隔离实机与真人联机)切换简中和英文，核对[菜单](../extensions/Practice/PracticeMenu.cs)的分组、展开、返回和当前练习。选「餐厅任务 → 叼戒指回窝」（Tasks → Bring the ring home），核对吧台、厨房的任务地点以及叼起、窝外松口和送达时的提示。
-- 展开「整张餐厅 → 两间房，四张桌」（Full restaurant → Two rooms, four tables），选「整局 · 先偷戒指或咬线」（Full run · Ring or wires first?）。开局只揭晓戒指和电线，没有单项练习的拾回提示。再选「双廊餐厅」（Twin Passages），核对双炉、双厕及揭晓后的组合偷取。切换语言后还要检查[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体、文字和进度。
+- 展开「整张餐厅 → 两间房，四张桌」（Full restaurant → Two Rooms, Four Tables），选「整局 · 先偷戒指或咬线」（Full run · Ring or wires first?）。开局只揭晓戒指和电线，没有单项练习的拾回提示。再选「双廊餐厅」（Twin Passages），核对双炉、双厕及揭晓后的组合偷取。切换语言后还要检查[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体、文字和进度。
 - 在[笼门装夹](playtest.md#笼门装夹)分别改绑放置键与使用键。换成救援鼠后检查拆夹和开锁提示能同时辨认，核对两种语言的 25% 显示、中夹后重新开锁的提示，以及按 T 切回厨师后的角色名。
 - 在本机游戏副本确认模组入口、职业与流派详情、厨师通用、首次技能、临时观战、策反与结算。切换当前游戏语言、长按键名和分辨率，检查截断、方框、重复、右下角错误按键。房主和客机用不同语言，比较同一局号和同一事件的收件人。看见译文不等于理解正确。
 - 给欺诈师的分身与冲刺加速设不同秒数。核对追猎的起手、未瞄准、已分析和持物提示。侦察员分别试警觉与主动侦察。敲锅要从两端区分预警时能走、监听时停稳、已暴露和第二声定身。

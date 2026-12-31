@@ -23,7 +23,7 @@ row.dining	前厅摆位	Dining layouts
 hint.dining	重排前厅桌椅，或只给四组餐桌换位	Rearrange the dining room or move just four tables.
 row.combined	前后组合	Combined layouts
 hint.combined	对调办公室和储藏室，选长桌横摆或居中	Swap the office and storage. Pick where the long table goes.
-row.two-rooms	两间房，四张桌	Two rooms, four tables
+row.two-rooms	两间房，四张桌	Two Rooms, Four Tables
 hint.two-rooms	办公室和储藏室对调，前厅四桌换位。选一组开局任务	Office and storage swap. Four tables move. Pick the opening tasks.
 row.variants	整厅异象	Restaurant variants
 hint.variants	选一张图，换边试走同一条路	Pick a map and try the same route from both sides.
@@ -35,11 +35,11 @@ row.passages	餐厅通道	Restaurant passages
 hint.passages	试走传菜回环、书柜北廊或厨房南门	Try the pantry loop, north passage or kitchen south door.
 row.samples	拼房样例	Sample maps
 hint.samples	选一张图，找出服务铃和水槽之间的近路	Pick a map and find a shortcut between the bell and sink.
-map.controls	{0}    H 换课    R 重开    V 换角色	{0}    H Lessons    R Restart    V Switch sides
+map.controls	{0} · H 换课 · R 重开 · V 换角色	{0} · H Lessons · R Restart · V Switch sides
 title.reorder-circuit	双廊餐厅	Twin Passages
-title.reorder-dispatch	三门配货间	Three-door packing room
+title.reorder-dispatch	三门配货间	Three-Door Packing Room
 goal.reorder-dispatch	从配货间穿过三扇门去厨房、储藏室或办公室	Reach the kitchen, storage or office through the packing room.
-title.reorder-east-loop	洗杯后廊	Glasswash passage
+title.reorder-east-loop	洗杯后廊	Glasswash Passage
 goal.reorder-east-loop	从洗手间穿过后廊去储藏室，换厨师试试拦截	Go from the restroom to storage. Try to intercept as chef.
 goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip under the prep island. Try both arches or the south alley as chef.
 goal.reorder-anomaly	跑上斜坡，跳到浮桌上，再从木箱落地	Run up the ramp, jump to the floating table, then drop from the crate.
@@ -49,14 +49,14 @@ goal.reorder-mirror	沿地面的十字通道跑，换厨师守住路口	Run alon
 goal.reorder-flooded	蹚水去吧台，再沿木箱跳回前厅	Wade to the bar and hop back across the crates.
 goal.reorder-closing	穿过厨房拱门，沿装卸坡跑上长桌	Go through a kitchen arch and up the loading ramp onto the long table.
 goal.reorder-circuit	同时开两台微波炉，堵住两厕，把戒指和预订牌都留在鼠窝	Both microwaves on. Both toilets clogged. Ring and sign in the nest.
-title.reorder-back	后场换房	Back rooms swapped
-title.reorder-front	前厅重排	Dining room rearranged
-title.reorder-both	长桌横摆	Long table across the aisle
-title.reorder-four	长桌居中	Long table in the center
+title.reorder-back	办公室与储藏室对调	Office and Storage Swap
+title.reorder-front	前厅长桌横摆	Sideways Long Table
+title.reorder-both	长桌横摆与后场对调	Sideways Table, Swapped Rooms
+title.reorder-four	长桌居中	Central Long Table
 title.reorder-pantry	传菜回环（试验）	Pantry loop (test)
 title.reorder-north	书柜北廊（试验）	North passage (test)
 title.reorder-south	厨房南门（试验）	Kitchen south door (test)
-title.reorder-tables	四桌换位	Four-table shuffle
+title.reorder-tables	四桌换位	Four-Table Shuffle
 title.reorder-cross	整局 · 先做电脑或咬线	Full run · PC or wires first?
 title.reorder-delivery	整局 · 先偷戒指或咬线	Full run · Ring or wires first?
 goal.reorder-back	重开餐厅，办公室和储藏室互换位置	Reload the restaurant with the office and storage swapped.
@@ -75,12 +75,12 @@ title.branch	随机拼房	Random map
 title.quayside	码头	Quayside
 title.twinlocks	双闸回廊	Twin Locks
 title.switchback	折返廊	Switchback
-title.screenedhatch	传菜窗	Serving hatch
-title.splitdining	分席厅	Split dining room
+title.screenedhatch	传菜窗	Serving Hatch
+title.splitdining	分席厅	Split Dining Room
 title.practice	自制地图	Your map
 title.exile-mix	随机放逐	Random exile
-mix.rope	随机放逐 · 熔岩跳绳	Random exile · Lava rope
-mix.orders	随机放逐 · 记单与跟按	Random exile · Orders
+mix.rope	随机放逐 · 熔岩跳绳	Random exile · Lava Jump Rope
+mix.orders	随机放逐 · 记单与跟按	Random exile · Memory & Tempo
 mix.retry	重新抽取	Draw again
 goal.exile-mix	跳绳和记单各占 50%，按 R 重抽	Rope or orders, 50% each. Press R to draw again.
 goal.exile	按 Y 在跳绳和跳缝之间切换	Press Y to switch between Jump Rope and Gap Jump.
@@ -90,9 +90,9 @@ goal.dive	按住跳跃，低头加速，抬头升高。按 Y 回起点换手感	
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
 goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and hold Sprint to vanish. Rescues reveal you gradually.
 goal.tarot	按 T 选牌，对准队友替它抽，移开准星给自己抽	Press T to choose. Aim at a teammate to draw for them or look away for yourself.
-goal.sprint	放出三对分身。按 Y 躲进碗里，就能分出六只碗	Make three pairs of decoys. Press Y to try it under a bowl.
+goal.sprint	放出三对分身。按 Y 躲进碗里，就能分出 6 只碗	Make three pairs of decoys. Press Y to try it under a bowl.
 goal.mirror-swap	放出分身，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
-goal.decoy-burst	第三人称观察六只分身向反方向转身	Watch six decoys turn opposite you in third person.
+goal.decoy-burst	第三人称观察 6 只分身向反方向转身	Watch 6 decoys turn opposite you in third person.
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
 goal.escape	被抓后连按挣扎，挣脱时自动爆发	Tap Struggle to break free and trigger Burst.
 goal.rescue	躲到书柜后侦察，收回 6 秒后开始回充	Scout behind the shelf. Recharge starts 6s after stopping.
@@ -118,7 +118,7 @@ goal.closingtime	打烊前把 3 只鼠关进笼子	Cage three rats before closin
 goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revive circle.
 goal.drunk-run	在吧台喝满醉意，趁没醒酒钻回鼠窝	Get drunk at the bar and reach the nest before you sober up.
 goal.vault-snack	拉书打开密室，叼一块三角奶酪回窝吃完	Pull the book, then take a cheese wedge home and finish it there.
-title.phone-relay	报尾号	Phone Relay
+title.phone-relay	报尾号	Phone relay
 goal.phone-relay	记住或报出办公室便签上的尾号。拨错会报警	Read or relay the digits. Wrong numbers raise an alarm.
 goal.ring	从吧台或厨房叼起戒指，钻管回鼠窝	Carry the ring from the bar or kitchen home through a tube.
 goal.computer	瞄准电脑上的数字键，唤醒电脑后答题	Aim at a digit on the PC to wake it. Solve each sum.
