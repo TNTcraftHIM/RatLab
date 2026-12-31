@@ -76,15 +76,12 @@ public sealed partial class TrioProbe
     {
         if (!OnListPane("chef", RoleTitle("gunslinger", rat: false)))
             return false;
-        bool noteOk = IsRolePorted("gunslinger")
-            ? NoteFromCatalog("gunslinger:gunslinger.note")
-            : NoteFromCatalog("chef.gunslinger", 10, 3, tenths / 10f);
-        return noteOk &&
+        return NoteFromCatalog("gunslinger:gunslinger.note") &&
             RoleSkillSteps("gunslinger", false,
                 ("time", "duel-time", 10, 1),
                 ("shots", "duel-shots", 3, 1),
                 ("stun", "duel-stun", tenths, 10),
-                ("recall-cd", "gun-recall-cd", 90, 1)) &&
+                ("recall-cooldown", "gun-recall-cd", 90, 1)) &&
             RowPinState(RoleStepLabel("gunslinger", "stun", "duel-stun"), tenths != 15, "1.5");
     }
 

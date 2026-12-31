@@ -558,7 +558,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rows += if ($isHost) { 'preset fighter=10 duelStun=30' } else { 'preset fighter=6 duelStun=15' }
             $rows += "OK channel $advancedChannel",'OK fighter default 8 and range 2 to 30','OK Scarecrow default 15 and range 1 to 20',
                 'OK DuelStunTenths default 15 and range 5 to 100',
-                $RatLabLayout,'OK medium afterlife command 5','OK bowl effect 23','OK tarot is support 14 and gambler is style 8',
+                $RatLabLayout,'OK medium uses role ghost press and choice retired action','OK bowl effect 23','OK tarot is support 14 and gambler is style 8',
                 'OK TarotCooldown default 30 and range 10 to 120','OK GambleRange default 6 and range 2 to 12',
                 'OK GambleSeconds default 6 and range 2 to 10','OK GambleCooldown default 30 and range 15 to 120',
                 'OK gun recall default 90 and range 30 to 180','OK MoleSwapTenths default 30 and range 10 to 100',
@@ -586,10 +586,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "view=chef active=[Tab=$(Get-LobbyBoardText 'api:tab.chef' $inEnglish) | Count=$(Get-LobbyBoardText 'config:board.in-play' $inEnglish @(5,8)) | Item=$(Get-LobbyLabel 'page.common' $english) | $itemKind=$(Get-LobbyLabel 'listen:listen' $english)/$($toggle[1]) | $itemKind=$(Get-LobbyLabel 'scarecrow:scarecrow' $english)/$($toggle[1]) | $itemKind=$(Get-LobbyLabel 'cloak:cloak' $english)/$($toggle[0]) | $itemKind=$(Get-LobbyLabel (Get-FixRoleTitleTag 'gunslinger' $false) $english)/$($toggle[0]) | $itemKind=$(Get-LobbyLabel 'exile:exile' $english)/$($toggle[0]) | $itemKind=$(Get-LobbyLabel 'gambler:gambler' $english)/$($toggle[1])]"
         $rows += Make-RolePane trickster 'trickster' $true '' @(@('trickster:trickster.cooldown',30),@('trickster:trickster.boost',3),@('trickster:trickster.decoy','3.0'),@('trickster:trickster.acceleration',35))
         $rows += Make-RolePane fighter 'fighter' $true 'fighter:fighter.note' @(@('fighter:fighter.cooldown',45),@('fighter:fighter.stamina',4),@('fighter:fighter.escape',10),@('fighter:fighter.stun','1.0'))
-        $rows += Make-RolePane puppeteer 'puppeteer' $true $(if (Test-FixPorted 'puppeteer') {'puppeteer:puppeteer.note'} else {'job.puppeteer'}) @(@((Get-FixRoleStepTag 'puppeteer' 'cost' 'mask-cost'),5),@((Get-FixRoleStepTag 'puppeteer' 'drain' 'mask-drain'),'1.0'),@((Get-FixRoleStepTag 'puppeteer' 'cooldown' 'puppet-cd'),20))
+        $rows += Make-RolePane puppeteer 'puppeteer' $true 'puppeteer:puppeteer.note' @(@('puppeteer:puppeteer.cooldown',20),@('puppeteer:puppeteer.cost',5),@('puppeteer:puppeteer.drain','1.0'))
         $rows += Make-RolePane scout 'scout' $true 'scout:scout.note' @(@('scout:scout.reserve',4),@('scout:scout.rest',6),@('scout:scout.refill',6))
         $rows += Make-RolePane wisp 'wisp' $true 'wisp:wisp.note' @(@('wisp:wisp.opacity',10))
-        $rows += Make-RolePane medium 'medium' $true $(if (Test-FixPorted 'medium') {'medium:medium.note'} else {'job.medium'}) @(@((Get-FixRoleStepTag 'medium' 'reserve' 'spirit'),16),@((Get-FixRoleStepTag 'medium' 'rest' 'spirit-rest'),0),@((Get-FixRoleStepTag 'medium' 'refill' 'spirit-refill'),3))
+        $rows += Make-RolePane medium 'medium' $true 'medium:medium.note' @(@('medium:medium.reserve',16),@('medium:medium.rest',0),@('medium:medium.refill',3))
         $rows += Make-RolePane magician 'magician' $true '' @(@('magician:magician.cooldown',20),@('magician:magician.cost',15))
         $rows += Make-TarotPane tarot
         $rows += Make-TarotPane odds
@@ -597,7 +597,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += Make-RolePane warden 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13),@('scarecrow:scarecrow.patrol-speed','1.6'),@('scarecrow:scarecrow.patrol-chase','2.8'),@('scarecrow:scarecrow.watch','0.6'),@('scarecrow:scarecrow.recall-windup','0.8'))
         $rows += Make-RolePane shepherd 'shepherd' $false 'shepherd:shepherd.note' @(@('shepherd:shepherd.swap','3.0'),@('shepherd:shepherd.food',10),@('shepherd:shepherd.boost',25))
         $rows += Make-RolePane hunter 'hunter' $false 'hunter:hunter.note' @(@('hunter:hunter.time',20),@('hunter:hunter.speed',25),@('hunter:hunter.pressure',15),@('hunter:hunter.interval','3.0'),@('hunter:hunter.marker','1.5'))
-        $rows += Make-RolePane gunslinger 'gunslinger' $false $(if (Test-FixPorted 'gunslinger') {'gunslinger:gunslinger.note'} else {'chef.gunslinger,10,3,3'}) @(@((Get-FixRoleStepTag 'gunslinger' 'time' 'duel-time'),10),@((Get-FixRoleStepTag 'gunslinger' 'shots' 'duel-shots'),3),@((Get-FixRoleStepTag 'gunslinger' 'stun' 'duel-stun'),'3.0'),@((Get-FixRoleStepTag 'gunslinger' 'recall-cd' 'gun-recall-cd'),90))
+        $rows += Make-RolePane gunslinger 'gunslinger' $false 'gunslinger:gunslinger.note' @(@('gunslinger:gunslinger.time',10),@('gunslinger:gunslinger.shots',3),@('gunslinger:gunslinger.stun','3.0'),@('gunslinger:gunslinger.recall-cooldown',90))
         $rows += Make-RolePane exile 'exile' $false 'exile:exile.note' @(@('exile:exile.time',30),@('exile:exile.cost',20),@('exile:exile.ring','2.0'),@('exile:exile.stay','0.5'))
         $rows += Make-RolePane gambler 'gambler' $false 'gambler:gambler.note' @(@('gambler:gambler.cooldown',30),@('gambler:gambler.range',6),@('gambler:gambler.time',6))
         $rows += Make-RolePane phantom 'cloak' $false 'cloak:cloak.note' @(@('cloak:cloak.cooldown',8),@('cloak:cloak.enter','1.5'),@('cloak:cloak.exit','1.5'),@('cloak:cloak.slow',65),@('cloak:cloak.speed',30))
@@ -765,10 +765,6 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $taskNote = if ($challenge) { "D`t$(Get-LobbyLabel 'home.challenge')`t@home.challenge" } else { $null }
             $poisonSecLine = if ($poisonTraps) { Get-FixRowN 'trap.poison-seconds' 45 1 45 } else { $null }
 
-            $puppetNoteTag = if (Test-FixPorted 'puppeteer') { 'puppeteer:puppeteer.note' } else { 'job.puppeteer' }
-            $mediumNoteTag = if (Test-FixPorted 'medium') { 'medium:medium.note' } else { 'job.medium' }
-            $gunNoteTag = if (Test-FixPorted 'gunslinger') { 'gunslinger:gunslinger.note' } else { "chef.gunslinger,10,3,$duelText" }
-
             $snapLines = @(
                 "P`t`t",
                 "P`tratlab.qol`t房间与救援`t@page.qol",
@@ -810,17 +806,18 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 (Get-FixRowN 'fighter:fighter.stamina' 4 1 4),
                 (Get-FixRowN 'fighter:fighter.escape' $presses 1 8),
                 (Get-FixRowN 'fighter:fighter.stun' 10 10 10),'E',
-                "F`t$(Get-FixRolePath 'puppeteer' $true)`t傀儡师`t1`td=1`t@$(Get-FixRoleTitleTag 'puppeteer' $true)",
-                "D`t$(Get-LobbyLabel $puppetNoteTag)`t@$puppetNoteTag",
-                (Get-FixRowN (Get-FixRoleStepTag 'puppeteer' 'cost' 'mask-cost') 5 1 5),
-                (Get-FixRowN (Get-FixRoleStepTag 'puppeteer' 'drain' 'mask-drain') 10 10 10),
-                (Get-FixRowN (Get-FixRoleStepTag 'puppeteer' 'cooldown' 'puppet-cd') 20 1 20),'E',
+                "F`t$(Get-FixRolePath 'puppeteer' $true)`t傀儡师`t1`td=1`t@puppeteer:puppeteer",
+                "D`t$(Get-LobbyLabel 'puppeteer:puppeteer.note')`t@puppeteer:puppeteer.note",
+                (Get-FixRowN 'puppeteer:puppeteer.cooldown' 20 1 20),
+                (Get-FixRowN 'puppeteer:puppeteer.cost' 5 1 5),
+                (Get-FixRowN 'puppeteer:puppeteer.drain' 10 10 10),'E',
                 "F`t$(Get-FixRolePath 'scout' $true)`t侦察员`t1`td=1`t@scout:scout",
                 "D`t$(Get-LobbyLabel 'scout:scout.note')`t@scout:scout.note",
                 (Get-FixRowN 'scout:scout.reserve' 4 1 4),
                 (Get-FixRowN 'scout:scout.rest' 6 1 6),
                 (Get-FixRowN 'scout:scout.refill' 6 1 6),'E',
                 "F`t$(Get-FixRolePath 'glider' $true)`t飞鼠`t1`td=1`t@glider:glider",
+                "D`t$(Get-LobbyLabel 'glider:glider.note')`t@glider:glider.note",
                 (Get-FixRowN 'glider:glider.glide-cost' 18 1 18),
                 (Get-FixRowN 'glider:glider.glide-drop' 6 10 6),
                 (Get-FixRowN 'glider:glider.glide-speed' 25 1 25),
@@ -832,11 +829,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "F`t$(Get-FixRolePath 'wisp' $true)`t幽影`t$wisp`td=1`t@wisp:wisp",
                 "D`t$(Get-LobbyLabel 'wisp:wisp.note')`t@wisp:wisp.note",
                 (Get-FixRowN 'wisp:wisp.opacity' 10 1 10),'E',
-                "F`t$(Get-FixRolePath 'medium' $true)`t通灵师`t1`td=1`t@$(Get-FixRoleTitleTag 'medium' $true)",
-                "D`t$(Get-LobbyLabel $mediumNoteTag)`t@$mediumNoteTag",
-                (Get-FixRowN (Get-FixRoleStepTag 'medium' 'reserve' 'spirit') 16 1 16),
-                (Get-FixRowN (Get-FixRoleStepTag 'medium' 'rest' 'spirit-rest') 0 1 0),
-                (Get-FixRowN (Get-FixRoleStepTag 'medium' 'refill' 'spirit-refill') 3 1 3),'E',
+                "F`t$(Get-FixRolePath 'medium' $true)`t通灵师`t1`td=1`t@medium:medium",
+                "D`t$(Get-LobbyLabel 'medium:medium.note')`t@medium:medium.note",
+                (Get-FixRowN 'medium:medium.reserve' 16 1 16),
+                (Get-FixRowN 'medium:medium.rest' 0 1 0),
+                (Get-FixRowN 'medium:medium.refill' 3 1 3),'E',
                 "F`t$(Get-FixRolePath 'shaman' $true)`t萨满`t1`td=1`t@shaman:shaman",
                 "D`t$(Get-LobbyLabel 'shaman:shaman.note')`t@shaman:shaman.note",
                 (Get-FixRowN 'shaman:shaman.cooldown' 90 1 90),'E',
@@ -895,12 +892,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 (Get-FixRowN 'hunter:hunter.pressure' 15 1 15),
                 (Get-FixRowN 'hunter:hunter.interval' 30 10 30),
                 (Get-FixRowN 'hunter:hunter.marker' 15 10 15),'E',
-                "F`t$(Get-FixRolePath 'gunslinger' $false)`t枪手`t0`td=1`t@$(Get-FixRoleTitleTag 'gunslinger' $false)",
-                "D`t$(Get-LobbyLabel $gunNoteTag)`t@$gunNoteTag",
-                (Get-FixRowN (Get-FixRoleStepTag 'gunslinger' 'time' 'duel-time') 10 1 10),
-                (Get-FixRowN (Get-FixRoleStepTag 'gunslinger' 'shots' 'duel-shots') 3 1 3),
-                (Get-FixRowN (Get-FixRoleStepTag 'gunslinger' 'stun' 'duel-stun') $duelStun 10 15),
-                (Get-FixRowN (Get-FixRoleStepTag 'gunslinger' 'recall-cd' 'gun-recall-cd') 90 1 90),'E',
+                "F`t$(Get-FixRolePath 'gunslinger' $false)`t枪手`t0`td=1`t@gunslinger:gunslinger",
+                "D`t$(Get-LobbyLabel 'gunslinger:gunslinger.note')`t@gunslinger:gunslinger.note",
+                (Get-FixRowN 'gunslinger:gunslinger.time' 10 1 10),
+                (Get-FixRowN 'gunslinger:gunslinger.shots' 3 1 3),
+                (Get-FixRowN 'gunslinger:gunslinger.stun' $duelStun 10 15),
+                (Get-FixRowN 'gunslinger:gunslinger.recall-cooldown' 90 1 90),'E',
                 "F`t$(Get-FixRolePath 'exile' $false)`t放逐者`t0`td=1`t@exile:exile",
                 "D`t$(Get-LobbyLabel 'exile:exile.note')`t@exile:exile.note",
                 (Get-FixRowN 'exile:exile.time' 30 1 30),

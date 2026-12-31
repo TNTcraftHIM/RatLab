@@ -139,12 +139,13 @@ $retiredBalanceTexts = @(foreach ($k in $retiredBalanceTags) { Get-LobbyLabel $k
 
 $fighterNote = Get-LobbyLabel 'fighter:fighter.note'
 $scoutNote = Get-LobbyLabel 'scout:scout.note'
+$gliderNote = Get-LobbyLabel 'glider:glider.note'
 $wildcardNote = Get-LobbyLabel 'wildcard:wildcard.note'
 $wispNote = Get-LobbyLabel 'wisp:wisp.note'
 $shamanNote = Get-LobbyLabel 'shaman:shaman.note'
 $tarotNote = Get-LobbyLabel 'tarot:tarot.note'
-$puppetNote = Get-LobbyLabel $(if (Test-RolePorted 'puppeteer') { 'puppeteer:puppeteer.note' } else { 'job.puppeteer' })
-$mediumNote = Get-LobbyLabel $(if (Test-RolePorted 'medium') { 'medium:medium.note' } else { 'job.medium' })
+$puppetNote = Get-LobbyLabel 'puppeteer:puppeteer.note'
+$mediumNote = Get-LobbyLabel 'medium:medium.note'
 $listenNote = Get-LobbyLabel 'listen:listen.note'
 $wardenNote = Get-LobbyLabel 'scarecrow:scarecrow.note'
 $cloakNote = Get-LobbyLabel 'cloak:cloak.note'
@@ -152,7 +153,7 @@ $shepherdNote = Get-LobbyLabel 'shepherd:shepherd.note'
 $hunterNote = Get-LobbyLabel 'hunter:hunter.note'
 $exileNote = Get-LobbyLabel 'exile:exile.note'
 $gamblerNote = Get-LobbyLabel 'gambler:gambler.note'
-$duelNote = Get-LobbyLabel $(if (Test-RolePorted 'gunslinger') { 'gunslinger:gunslinger.note' } else { 'chef.gunslinger,10,3,3' })
+$duelNote = Get-LobbyLabel 'gunslinger:gunslinger.note'
 
 # Expected numeric tuning entries: tag -> @(parentPage, "N\tTitle\tValue\tScale\td=Initial")
 $tuningRows = @{}
@@ -166,9 +167,9 @@ Add-Tuning $tricksterPage 'trickster:trickster.acceleration' 35 1 35
 Add-Tuning $fighterPage 'fighter:fighter.cooldown' 45 1 45
 Add-Tuning $fighterPage 'fighter:fighter.stamina' 4 1 4
 Add-Tuning $fighterPage 'fighter:fighter.stun' 10 10 10
-Add-Tuning $puppetPage (Get-RoleStepTag 'puppeteer' 'cost' 'mask-cost') 5 1 5
-Add-Tuning $puppetPage (Get-RoleStepTag 'puppeteer' 'drain' 'mask-drain') 10 10 10
-Add-Tuning $puppetPage (Get-RoleStepTag 'puppeteer' 'cooldown' 'puppet-cd') 20 1 20
+Add-Tuning $puppetPage 'puppeteer:puppeteer.cooldown' 20 1 20
+Add-Tuning $puppetPage 'puppeteer:puppeteer.cost' 5 1 5
+Add-Tuning $puppetPage 'puppeteer:puppeteer.drain' 10 10 10
 Add-Tuning $scoutPage 'scout:scout.reserve' 4 1 4
 Add-Tuning $scoutPage 'scout:scout.rest' 6 1 6
 Add-Tuning $scoutPage 'scout:scout.refill' 6 1 6
@@ -179,9 +180,9 @@ Add-Tuning $gliderPage 'glider:glider.glide-sprint' 45 1 45
 Add-Tuning $gliderPage 'glider:glider.kick-cost' 25 1 25
 Add-Tuning $wildcardPage 'wildcard:wildcard.rotation' 30 1 30
 Add-Tuning $wispPage 'wisp:wisp.opacity' 10 1 10
-Add-Tuning $mediumPage (Get-RoleStepTag 'medium' 'reserve' 'spirit') 16 1 16
-Add-Tuning $mediumPage (Get-RoleStepTag 'medium' 'rest' 'spirit-rest') 0 1 0
-Add-Tuning $mediumPage (Get-RoleStepTag 'medium' 'refill' 'spirit-refill') 3 1 3
+Add-Tuning $mediumPage 'medium:medium.reserve' 16 1 16
+Add-Tuning $mediumPage 'medium:medium.rest' 0 1 0
+Add-Tuning $mediumPage 'medium:medium.refill' 3 1 3
 Add-Tuning $shamanPage 'shaman:shaman.cooldown' 90 1 90
 Add-Tuning $magicianPage 'magician:magician.cooldown' 20 1 20
 Add-Tuning $magicianPage 'magician:magician.cost' 15 1 15
@@ -219,10 +220,10 @@ Add-Tuning $hunterPage 'hunter:hunter.speed' 25 1 25
 Add-Tuning $hunterPage 'hunter:hunter.pressure' 15 1 15
 Add-Tuning $hunterPage 'hunter:hunter.interval' 30 10 30
 Add-Tuning $hunterPage 'hunter:hunter.marker' 15 10 15
-Add-Tuning $gunslingerPage (Get-RoleStepTag 'gunslinger' 'time' 'duel-time') 10 1 10
-Add-Tuning $gunslingerPage (Get-RoleStepTag 'gunslinger' 'shots' 'duel-shots') 3 1 3
-Add-Tuning $gunslingerPage (Get-RoleStepTag 'gunslinger' 'stun' 'duel-stun') 30 10 15
-Add-Tuning $gunslingerPage (Get-RoleStepTag 'gunslinger' 'recall-cd' 'gun-recall-cd') 90 1 90
+Add-Tuning $gunslingerPage 'gunslinger:gunslinger.time' 10 1 10
+Add-Tuning $gunslingerPage 'gunslinger:gunslinger.shots' 3 1 3
+Add-Tuning $gunslingerPage 'gunslinger:gunslinger.stun' 30 10 15
+Add-Tuning $gunslingerPage 'gunslinger:gunslinger.recall-cooldown' 90 1 90
 Add-Tuning $exilePage 'exile:exile.time' 30 1 30
 Add-Tuning $exilePage 'exile:exile.cost' 20 1 20
 Add-Tuning $exilePage 'exile:exile.ring' 20 10 20
@@ -674,11 +675,7 @@ function Assert-BalanceSnapshot([string]$Stage, [string]$Rules) {
             $expected = $expected.Replace("`t10`t1`td=8`t@fighter:fighter.escape","`t8`t1`td=8`t@fighter:fighter.escape")
         }
         'balance-gunslinger-default' {
-            $stunTag = Get-RoleStepTag 'gunslinger' 'stun' 'duel-stun'
-            $expected = $expected.Replace("`t30`t10`td=15`t@$stunTag","`t15`t10`td=15`t@$stunTag")
-            if (!(Test-RolePorted 'gunslinger')) {
-                $expected = $expected.Replace("$duelNote`t@chef.gunslinger,10,3,3","$(Get-LobbyLabel 'chef.gunslinger,10,3,1.5')`t@chef.gunslinger,10,3,1.5")
-            }
+            $expected = $expected.Replace("`t30`t10`td=15`t@gunslinger:gunslinger.stun","`t15`t10`td=15`t@gunslinger:gunslinger.stun")
         }
         'balance-restored' { }
     }
@@ -716,7 +713,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK SpiritRest default 0 and range 0 to 60$'
         $null = Get-LobbyRecord ' OK eleven mouse jobs and eight chef styles default on, poison defaults on and priority off$'
         $null = Get-LobbyRecord " $([regex]::Escape($RatLabLayout))$"
-        $null = Get-LobbyRecord ' OK medium afterlife command 5$'
+        $null = Get-LobbyRecord ' OK medium uses role ghost press and choice retired action$'
         $null = Get-LobbyRecord ' OK bowl effect 23$'
         $null = Get-LobbyRecord ' OK tarot is support 14 and gambler is style 8$'
         $null = Get-LobbyRecord ' OK TarotCooldown default 30 and range 10 to 120$'
@@ -786,10 +783,10 @@ foreach ($role in 'host','one') {
 
     Assert-RolePane trickster 'trickster' $true '' @(@('trickster:trickster.cooldown',30),@('trickster:trickster.boost',3),@('trickster:trickster.decoy','3.0'),@('trickster:trickster.acceleration',35))
     Assert-RolePane fighter 'fighter' $true 'fighter:fighter.note' @(@('fighter:fighter.cooldown',45),@('fighter:fighter.stamina',4),@('fighter:fighter.escape',10),@('fighter:fighter.stun','1.0'))
-    Assert-RolePane puppeteer 'puppeteer' $true $(if (Test-RolePorted 'puppeteer') {'puppeteer:puppeteer.note'} else {'job.puppeteer'}) @(@((Get-RoleStepTag 'puppeteer' 'cost' 'mask-cost'),5),@((Get-RoleStepTag 'puppeteer' 'drain' 'mask-drain'),'1.0'),@((Get-RoleStepTag 'puppeteer' 'cooldown' 'puppet-cd'),20))
+    Assert-RolePane puppeteer 'puppeteer' $true 'puppeteer:puppeteer.note' @(@('puppeteer:puppeteer.cooldown',20),@('puppeteer:puppeteer.cost',5),@('puppeteer:puppeteer.drain','1.0'))
     Assert-RolePane scout 'scout' $true 'scout:scout.note' @(@('scout:scout.reserve',4),@('scout:scout.rest',6),@('scout:scout.refill',6))
     Assert-RolePane wisp 'wisp' $true 'wisp:wisp.note' @(@('wisp:wisp.opacity',10))
-    Assert-RolePane medium 'medium' $true $(if (Test-RolePorted 'medium') {'medium:medium.note'} else {'job.medium'}) @(@((Get-RoleStepTag 'medium' 'reserve' 'spirit'),16),@((Get-RoleStepTag 'medium' 'rest' 'spirit-rest'),0),@((Get-RoleStepTag 'medium' 'refill' 'spirit-refill'),3))
+    Assert-RolePane medium 'medium' $true 'medium:medium.note' @(@('medium:medium.reserve',16),@('medium:medium.rest',0),@('medium:medium.refill',3))
     Assert-RolePane magician 'magician' $true '' @(@('magician:magician.cooldown',20),@('magician:magician.cost',15))
     Assert-TarotPane tarot
     Assert-TarotPane odds
@@ -798,7 +795,7 @@ foreach ($role in 'host','one') {
     Assert-RolePane warden 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13),@('scarecrow:scarecrow.patrol-speed','1.6'),@('scarecrow:scarecrow.patrol-chase','2.8'),@('scarecrow:scarecrow.watch','0.6'),@('scarecrow:scarecrow.recall-windup','0.8'))
     Assert-RolePane shepherd 'shepherd' $false 'shepherd:shepherd.note' @(@('shepherd:shepherd.swap','3.0'),@('shepherd:shepherd.food',10),@('shepherd:shepherd.boost',25))
     Assert-RolePane hunter 'hunter' $false 'hunter:hunter.note' @(@('hunter:hunter.time',20),@('hunter:hunter.speed',25),@('hunter:hunter.pressure',15),@('hunter:hunter.interval','3.0'),@('hunter:hunter.marker','1.5'))
-    Assert-RolePane gunslinger 'gunslinger' $false $(if (Test-RolePorted 'gunslinger') {'gunslinger:gunslinger.note'} else {'chef.gunslinger,10,3,3'}) @(@((Get-RoleStepTag 'gunslinger' 'time' 'duel-time'),10),@((Get-RoleStepTag 'gunslinger' 'shots' 'duel-shots'),3),@((Get-RoleStepTag 'gunslinger' 'stun' 'duel-stun'),'3.0'),@((Get-RoleStepTag 'gunslinger' 'recall-cd' 'gun-recall-cd'),90))
+    Assert-RolePane gunslinger 'gunslinger' $false 'gunslinger:gunslinger.note' @(@('gunslinger:gunslinger.time',10),@('gunslinger:gunslinger.shots',3),@('gunslinger:gunslinger.stun','3.0'),@('gunslinger:gunslinger.recall-cooldown',90))
     Assert-RolePane exile 'exile' $false 'exile:exile.note' @(@('exile:exile.time',30),@('exile:exile.cost',20),@('exile:exile.ring','2.0'),@('exile:exile.stay','0.5'))
     Assert-RolePane gambler 'gambler' $false 'gambler:gambler.note' @(@('gambler:gambler.cooldown',30),@('gambler:gambler.range',6),@('gambler:gambler.time',6))
     Assert-RolePane phantom 'cloak' $false 'cloak:cloak.note' @(@('cloak:cloak.cooldown',8),@('cloak:cloak.enter','1.5'),@('cloak:cloak.exit','1.5'),@('cloak:cloak.slow',65),@('cloak:cloak.speed',30))
@@ -983,7 +980,7 @@ foreach ($role in 'host','one') {
             "P\t$ratsPage\t老鼠\tt=rats","P\t$chefsPage\t厨师\tt=chef","P\t$tasksTab\t任务\tt=tasks",
             "P\t$commonPage\t厨师通用","P\t$cooldownPage\t基础冷却","B\t厨师可搬空笼\t$moveCage\td=1",
             "N\t挣脱所需按键（次）\t$presses\t1\td=8",'N\t机器厨师时长（秒）\t13\t1\td=15',
-            "D\t$fighterNote","D\t$scoutNote","D\t$wildcardNote","D\t$wispNote","D\t$shamanNote","D\t$tarotNote",
+            "D\t$fighterNote","D\t$scoutNote","D\t$gliderNote","D\t$wildcardNote","D\t$wispNote","D\t$shamanNote","D\t$tarotNote",
             "D\t$puppetNote","D\t$mediumNote","D\t$listenNote","D\t$wardenNote","D\t$cloakNote","D\t$shepherdNote",
             "D\t$hunterNote","D\t$duelNote","D\t$exileNote","D\t$gamblerNote",
             "F\t$tasksTab/host.expanded-goals\t扩展任务池\t$pool\td=1","F\t$tasksTab/host.goals\t随机任务点\t$shuffle\td=1",

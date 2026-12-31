@@ -30,7 +30,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 房主临时切为简体中文，客机临时切为英文。检查原生用户名 host 与 one、两端实际加载的插件、网络编号及双方的上报清单。两端都能在大厅看到本地化的中性便签（中文「模组设置」，英文 `Mod settings`，场景对象名 `RatLab · 模组设置`）。打开设置板前已有房主的设置快照。
 
-两端均核对大厅频道 `ratlab.lobby.4`。加载 Advanced 的一端还须报告 `ratlab.advanced.` 加本次插件完整版本号，Maps 两端另核对 `ratlab.rooms.7.` 加本次插件版本号。Missing 客机只报告大厅频道。加载 Advanced 时从插件中算出每种[对局消息](../../docs/protocol.md#消息)的长度和 [`Numbers`](../../docs/protocol.md#numbers) 中的技能参数项数，与 [Wire.ps1](../RatLab.LocalPair/Wire.ps1) 对照。通灵师首次死亡后的借尸操作码为 5，离体归位仍为 0。假碗事件编号为 23。各插件注册的配置项数量在[探针](Observe.cs)里核对：Advanced 132 项（其中 70 项技能/职业数值、1 项仅房主裁决的 `PoisonSeconds`、11 种老鼠、8 种厨师），四插件 135 项，六插件 140 项，缺件客机 0 项。已迁入公开职业接口的 17 个内建职业走分节配置（例如 `[fighter]`、`[scarecrow]`、`[tarot]`），剩余 3 个未迁移职业（傀儡师、通灵师、枪手）按动态探测兼容后续迁移。
+两端均核对大厅频道 `ratlab.lobby.4`。加载 Advanced 的一端还须报告 `ratlab.advanced.` 加本次插件完整版本号，Maps 两端另核对 `ratlab.rooms.7.` 加本次插件版本号。Missing 客机只报告大厅频道。加载 Advanced 时从插件中算出每种[对局消息](../../docs/protocol.md#消息)的长度和 [`Numbers`](../../docs/protocol.md#numbers) 中的技能参数项数，与 [Wire.ps1](../RatLab.LocalPair/Wire.ps1) 对照。通灵师已改走公开职业接口的幽灵按键请求（`AllowWhile` 含 `Ghost`），旧的 `Session.Afterlife` 与 `Message.Action` 已由 `Message.Choice` 取代。假碗事件编号为 23。各插件注册的配置项数量在[探针](Observe.cs)里核对：Advanced 132 项（其中 70 项技能/职业数值、1 项仅房主裁决的 `PoisonSeconds`、11 种老鼠、8 种厨师），四插件 135 项，六插件 140 项，缺件客机 0 项。全部 20 个内建职业均已迁入公开职业接口（19 个可选职业走分节配置，例如 `[fighter]`、`[puppeteer]`、`[medium]`、`[gunslinger]`、`[scarecrow]`、`[tarot]`，策反内鬼无独立配置项）。
 
 核对开笼时机判定标志值 16、推瓶重量标志值 2 和电话号码标志值 8。脱夹提示事件为 24。守望者的结束和扣留事件分别为 25 和 26。
 

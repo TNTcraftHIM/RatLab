@@ -1,7 +1,7 @@
 $script:LobbyCoreTables = 'api','config','settings','roles','tarot','qol','rooms'
-$script:LobbyPortedRoleTables = 'cloak','exile','fighter','gambler','glider','hunter','listen','magician','mole',
-    'scarecrow','scout','shaman','shepherd','trickster','wildcard','wisp'
-$script:LobbyOptionalRoleTables = 'puppeteer','medium','gunslinger'
+$script:LobbyPortedRoleTables = 'cloak','exile','fighter','gambler','glider','gunslinger','hunter','listen','magician','medium',
+    'mole','puppeteer','scarecrow','scout','shaman','shepherd','trickster','wildcard','wisp'
+$script:LobbyOptionalRoleTables = @()
 
 # Read the archived build's resource bytes without loading the assembly or calling game code.
 function Read-ProbeTables([string]$Path, [string]$Digest) {

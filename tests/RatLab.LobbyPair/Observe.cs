@@ -290,7 +290,7 @@ public sealed partial class TrioProbe
             RoleSetting<int>("scarecrow", "duration", "Skills", "Scarecrow") == (Host ? 13 : 6) &&
             RoleSetting<int>("fighter", "escape", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
             RoleSetting<int>("gunslinger", "stun", "Skills", "DuelStunTenths") == (Host ? 30 : 15) &&
-            RoleSetting<int>("gunslinger", "recall-cd", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
+            RoleSetting<int>("gunslinger", "recall-cooldown", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
             RoleSetting<int>("scout", "rest", "Skills", "ScoutRest") == (Host ? 6 : 12) &&
             RoleSetting<int>("medium", "rest", "Skills", "SpiritRest") == (Host ? 0 : 10) &&
             RoleSetting<int>("tarot", "cooldown", "Skills", "TarotCooldown") == (Host ? 30 : 45) &&
@@ -386,7 +386,13 @@ public sealed partial class TrioProbe
                 Code("TaskFeatures", "Phone") == 8, "cage timing flag 16");
             Require(Code("EffectKind", "SnarePrompt") == 24 && Code("EffectKind", "WardenEnd") == 25 &&
                 Code("EffectKind", "WardenHold") == 26, "snare prompt 24, warden ends 25 and holds 26");
-            Require((byte)AccessTools.Field(AdvancedType("Session"), "Afterlife").GetRawConstantValue() == 5, "medium afterlife command 5");
+            var mediumRole = RoleInfoRef("medium");
+            string mediumAllow = mediumRole != null
+                ? AccessTools.Field(mediumRole.GetType(), "AllowWhile")?.GetValue(mediumRole)?.ToString() ?? ""
+                : "";
+            Require(AccessTools.Field(AdvancedType("Session"), "Afterlife") == null &&
+                !Enum.IsDefined(AdvancedType("Message"), "Action") && Enum.IsDefined(AdvancedType("Message"), "Choice") &&
+                mediumAllow.Contains("Ghost"), "medium uses role ghost press and choice retired action");
             Require(Code("EffectKind", "Bowl") == 23, "bowl effect 23");
             var wisp = Enum.Parse(AdvancedType("Job"), "Wisp");
             var duty = AccessTools.Method(assembly.GetType("RatLab.Advanced.JobDraw", true), "Duty");
@@ -405,7 +411,7 @@ public sealed partial class TrioProbe
             CheckRoleRange("scarecrow", "duration", "Scarecrow", 15, 1, 20, "Scarecrow");
             Log($"preset fighter={RoleSetting<int>("fighter", "escape", "Skills", "FighterTugs")} " +
                 $"duelStun={RoleSetting<int>("gunslinger", "stun", "Skills", "DuelStunTenths")}");
-            CheckRoleRange("gunslinger", "recall-cd", "GunRecallCd", 90, 30, 180, "gun recall");
+            CheckRoleRange("gunslinger", "recall-cooldown", "GunRecallCd", 90, 30, 180, "gun recall");
             CheckRoleRange("shepherd", "swap", "MoleSwapTenths", 30, 10, 100, "MoleSwapTenths");
             CheckRoleRange("scout", "rest", "ScoutRest", 6, 0, 60, "ScoutRest");
             CheckRoleRange("medium", "rest", "SpiritRest", 0, 0, 60, "SpiritRest");
@@ -993,9 +999,9 @@ public sealed partial class TrioProbe
         Picture("fighter");
 
         yield return PickItem("傀儡师", () => OnListPane("rats", "傀儡师") &&
-            NoteFromCatalog(IsRolePorted("puppeteer") ? "puppeteer:puppeteer.note" : "job.puppeteer") &&
+            NoteFromCatalog("puppeteer:puppeteer.note") &&
             RoleSkillSteps("puppeteer", true,
-                ("cost", "mask-cost", 5, 1), ("drain", "mask-drain", 10, 10), ("cooldown", "puppet-cd", 20, 1)));
+                ("cooldown", "puppet-cd", 20, 1), ("cost", "mask-cost", 5, 1), ("drain", "mask-drain", 10, 10)));
         NavigationOnly(true);
         Dump("puppeteer");
         Picture("puppeteer");
@@ -1014,7 +1020,7 @@ public sealed partial class TrioProbe
         Picture("wisp");
 
         yield return PickItem("通灵师", () => OnListPane("rats", "通灵师") &&
-            NoteFromCatalog(IsRolePorted("medium") ? "medium:medium.note" : "job.medium") &&
+            NoteFromCatalog("medium:medium.note") &&
             RoleSkillSteps("medium", true,
                 ("reserve", "spirit", 16, 1), ("rest", "spirit-rest", 0, 1), ("refill", "spirit-refill", 3, 1)));
         NavigationOnly(true);
