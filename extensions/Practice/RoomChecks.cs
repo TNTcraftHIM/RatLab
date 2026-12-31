@@ -706,6 +706,8 @@ internal static partial class RoomChecks
             yield return CheckTubes();
         if (section == "branch")
             yield return CheckBranch();
+        if (section == "away")
+            yield return CheckAway();
         if (all || section == "struggle")
             yield return CheckStruggle();
         if (all || section == "hunter")
@@ -882,7 +884,8 @@ internal static partial class RoomChecks
         }
         var section = new[] { "heading", "coffee", "tv", "safe", "wine", "phone", "wiring", "variants", "remix", "mirror",
             "mirror-swap", "decoy-burst", "tricks", "doors", "escort", "tug", "sentry", "chase", "sites", "drawing", "annex",
-            "sorting", "storage-turn", "office-turn", "tubes", "branch", "v17", "struggle", "hunter", "traps", "computer", "toilets", "layout" }
+            "sorting", "storage-turn", "office-turn", "tubes", "branch", "v17", "struggle", "hunter", "traps", "computer", "toilets", "layout",
+            "away" }
             .FirstOrDefault(name => Room.HasArg("-ratlab-" + name + "-check"));
         if (section != null)
         {

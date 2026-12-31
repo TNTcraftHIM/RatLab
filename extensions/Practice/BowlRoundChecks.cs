@@ -125,6 +125,7 @@ internal static partial class RoomChecks
         Room.Trace($"Bowls opening phase={BowlRound.Phase}/{Gamble.Phase} now={Now():F3} start={start:F3} until={BowlRound.Until:F3}");
         Check("bowls the host starts a full clock only after setup", Gamble.Phase == GambleResult.Pending &&
             BowlRound.Phase == BowlPhase.Choosing && start >= earliest - .01 && start <= Now() + .01);
+        Check("bowls both players leave an away sign in the restaurant", AwaySigns().Count() == 2);
         yield return Delay(.26f);
     }
 
@@ -459,7 +460,7 @@ internal static partial class RoomChecks
                     (caught ? chef.HeldRat == rat && rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef :
                         !chef.IsHoldingItem && !rat.IsHeldByChef && Vector3.Distance(Position(rat), mouseHome) < .15f &&
                         Quaternion.Angle(gaze, rat.FirstPersonCameraPosition.rotation) < 3));
-                Check($"bowls {expected} removes the stage and all three temporary objects", !BowlStage.Root && !stage &&
+                Check($"bowls {expected} removes the stage, both away signs and all three temporary objects", !BowlStage.Root && !stage && !AwaySigns().Any() &&
                     !rat.EnteredObject && !chef.HeldObject && bowls.All(b => !b || !b.IsSpawned) &&
                     Enumerable.Range(1, 3).All(i => !BowlProps.At(i) && !BowlProps.Item(i)) &&
                     original.All(o => o.Bowl && o.Bowl.IsSpawned && o.Bowl.NetworkObjectId == o.Id &&
