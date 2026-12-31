@@ -77,6 +77,7 @@ public sealed partial class TrioProbe
             !GameObject.Find("RatLab · East loop") && !GameObject.Find("RatLab · North passage") &&
             !GameObject.Find(OpenKitchenRootName) && !GameObject.Find(GravityRootName) && NewMapsClear(),
             "reorder state and extra geometry released in lobby");
+        CheckRetiredMap();
     }
 
     private static string CheckReorderWorld()
@@ -154,6 +155,8 @@ public sealed partial class TrioProbe
         var sink = Object.FindObjectsByType<SinkOverflow>(FindObjectsSortMode.None)
             .Single(s => s.GameGoal == GameGoal.OverflowSinkKitchen);
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
+        if (_scenario == "reorder-22")
+            WatchBasin(roots.Single(o => o.name == "bathroom_sink_2").GetComponent<SinkOverflow>(), Active);
         var longTable = roots.Single(o => o.name == "BigTable").transform;
         var table = roots.Single(o => o.name == "ReadyTable (6)").transform;
         void At(Transform t, Vector3 target)
@@ -328,6 +331,9 @@ public sealed partial class TrioProbe
         if (!ReorderGoal.HasValue)
         {
             Log("REORDER_NATURAL points=0 stars=4");
+            if (_scenario == "reorder-18" && _round == 1)
+                foreach (var wait in CheckStormScore())
+                    yield return wait;
             yield break;
         }
         var goal = ReorderGoal.Value;

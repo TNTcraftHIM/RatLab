@@ -144,13 +144,10 @@ public sealed partial class TrioProbe
         var basin = Root("bathroom_sink_2").GetComponent<SinkOverflow>();
         var tap = basin.GetComponentInChildren<OpenFaucetInteractable>();
         var water = (Vector3)Read(basin, "waterPlaneStart");
-        var sinkShift = active ? Vector3.forward * .65f : Vector3.zero;
+        WatchBasin(basin, active);
         bool waterAligned = WaterAligned(basin);
         Require(basin && basin.IsSpawned && tap && tap.IsSpawned &&
             !native.Any(o => o.NetworkObjectId == basin.NetworkObjectId || o.NetworkObjectId == tap.NetworkObjectId) &&
-            Vector3.Distance(basin.transform.position, new Vector3(6.557f, basin.transform.position.y, -12.548f) + sinkShift) < .03f &&
-            Vector3.Distance(water, new Vector3(6.58111f, 1.21695f, -12.52673f) + sinkShift) < .015f &&
-            Vector3.Distance(basin.WaterPlaneTarget.position, new Vector3(6.58111f, 1.36727f, -12.52673f) + sinkShift) < .015f &&
             waterAligned, "bathroom_sink_2 shifted +0.65m in Z with aligned water anchors");
 
         Require(_bell && _bell.IsSpawned && (TasksOn || !active ||
