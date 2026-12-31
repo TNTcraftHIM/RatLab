@@ -10,14 +10,12 @@ cloak.exit	渐显时长（秒）	Fade-in time (s)
 cloak.slow	渐显减速（%）	Fade-in slowdown (%)
 cloak.speed	完全隐身加速（%）	Cloaked speed bonus (%)
 cloak.action	隐身	Vanish
-cloak.ready	显形后冷却 {cooldown} 秒	{cooldown}s cooldown after reappearing.
 cloak.hidden	隐身中	Invisible
-cloak.reveal	按 {key} 或 {Interact_Use} 显形，显形后才能抓鼠	Press {key} or {Interact_Use} to reappear, then grab rats.
-cloak.reveal-key	按 {key} 显形，显形后才能抓鼠	Press {key} to reappear, then grab rats.
-cloak.reveal-use	按 {Interact_Use} 显形，显形后才能抓鼠	Press {Interact_Use} to reappear, then grab rats.
+cloak.reveal	按 {key} 或 {Interact_Use} 显形再抓鼠	Press {key} or {Interact_Use} to reappear, then grab
+cloak.reveal-key	按 {key} 显形再抓鼠	Press {key} to reappear, then grab
+cloak.reveal-use	按 {Interact_Use} 显形再抓鼠	Press {Interact_Use} to reappear, then grab
 cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
 cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
 cloak.entering	渐隐中	Fading out
 cloak.leaving	渐显中	Fading in
-cloak.enter-hint	两声铃后隐身，暂时不能抓鼠	You vanish after two chimes. You can't grab yet.
 cloak.exit-hint	三声铃后显形，再按 {Interact_Use} 抓鼠	After three chimes, press {Interact_Use} to grab.

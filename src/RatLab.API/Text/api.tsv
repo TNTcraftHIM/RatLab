@@ -20,7 +20,7 @@ lobby.none	房主没有开启其他房规	No additional host rules
 lobby.version	房主核心接口版本 {0}	Host Core API version {0}
 lobby.host-unknown	未检测到房主的版本报告	Host version not detected
 lobby.your-version	本机核心接口版本 {0}	Your Core API version {0}
-lobby.details	只比较已上报的模组和版本。有人未上报或版本不同也能开局，但相关玩法会改用原版。	Only reported mods are compared. A missing report or different version won't block a match, but affected features use original rules.
+lobby.details	有人没装或版本不同也能开局，对不上的玩法会改用原版。	You can still start if someone is missing a mod or has another version. Those features fall back to the original rules.
 lobby.header	{0} 人 · {1} 人已上报	{1} of {0} players reported
 lobby.modules	模块详情	Module details
 lobby.back	返回模组状态	Back to mod status

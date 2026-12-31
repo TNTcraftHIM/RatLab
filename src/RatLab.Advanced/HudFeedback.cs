@@ -15,14 +15,13 @@ internal static partial class NativeHud
 
     private static void Feedback(in Frame state, bool chef, float chefStun, Cue cue, float signal, bool refresh, float calloutScale)
     {
-        // 机器厨师按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
+        // 机器厨师看见就追，追到手边才抓得住。按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
         if (cue == Cue.Watched)
         {
             HudArt.Visible(_callout, true);
             if (refresh)
             {
-                HudArt.Set(_warning, signal > 0f ? Text.Format("sentry.watched", Mathf.CeilToInt(signal * 10f) / 10f) :
-                    Text["sentry.chasing"]);
+                HudArt.Set(_warning, Text["sentry.chasing"]);
                 _warning.color = Coral;
             }
             _callout.localScale = Vector3.one * calloutScale;

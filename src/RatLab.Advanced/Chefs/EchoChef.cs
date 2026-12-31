@@ -109,18 +109,6 @@ internal sealed class EchoChefView : RoleView
         return true;
     }
 
-    protected override string Hint()
-    {
-        if (Current(out var cue, out _))
-        {
-            if (cue == Cue.Heard)
-                return Chef && Chef.IsHoldingItem ? null : "listen.follow";
-            if (cue is Cue.Windup or Cue.Listening or Cue.FollowWindup)
-                return null;
-        }
-        return Wait > 0f ? null : "listen.ready";
-    }
-
     protected override string Status()
     {
         if (Current(out var cue, out float left))

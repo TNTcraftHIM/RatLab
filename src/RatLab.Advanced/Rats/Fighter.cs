@@ -115,5 +115,5 @@ internal sealed class FighterView : RoleView
     }
 
     protected override string Status() => Active || Wait > 0f ? null : Fighter.Text["fighter.action"];
-    protected override string Hint() => HudCueRules.FighterHintKey(Active, Wait > 0f, EscapeLeft > 0);
+    protected override string Hint() => HudCueRules.FighterHintKey(Active, EscapeLeft > 0);
 }

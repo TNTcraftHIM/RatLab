@@ -10,11 +10,8 @@ scarecrow.patrol-chase	追鼠速度（米/秒）	Chase speed (m/s)
 scarecrow.watch	报警前等待（秒）	Time to alert (s)
 scarecrow.recall-windup	折返读条（秒）	Return windup (s)
 scarecrow.action	派机器厨师	Send robot chef
-scarecrow.ready	巡逻 {duration} 秒 · 抓到鼠就报警	Patrols for {duration}s · Alerts you when it catches a rat
 scarecrow.patrol	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
 scarecrow.returning	折返 {0:F1} 秒	Returning {0:F1}s
-scarecrow.recall	空手再按一次，折返到机器厨师身边	Press again empty-handed to return to the robot chef.
-scarecrow.recall-held	空手按 {key} 折返，落地自动抱住鼠	Press {key} empty-handed to return and grab the rat.
-scarecrow.recalling	正在折返到机器厨师身边	Returning to the robot chef
-scarecrow.recalling-held	折返中，落地自动抱住鼠	Returning · Auto-grab on arrival
+scarecrow.recall	按 {key} 折返	Press {key} to return
+scarecrow.recall-held	按 {key} 折返接鼠	Press {key} to return and take the rat
 scarecrow.empty-hands	空手才能施放	Free your hands to use your ability.

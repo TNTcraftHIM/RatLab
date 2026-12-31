@@ -185,8 +185,6 @@ internal static class NativeClosingTime
         plan.Line(new Vector3(RampX, 0f, RampStart), tip, .10f);
         foreach (float dx in new[] { -.38f, .38f })
             plan.Line(tip, tip + new Vector3(dx, 0f, -.48f), .10f);
-        plan.Label(new Vector3(8.10f, 0f, 5.55f),
-            () => AnnexNames.Words["rooms.closing-layout"], 4.8f, 1.3f);
     }
 
     internal static void Reset()

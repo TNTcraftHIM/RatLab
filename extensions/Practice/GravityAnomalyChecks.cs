@@ -451,11 +451,11 @@ internal static partial class RoomChecks
         Expect("floor_hole (3) intact", hole && hole.gameObject.activeInHierarchy &&
             Near(hole.position, new Vector3(-1f, 0f, 4f)));
 
-        // Tab 平面图覆盖层与双语标签。
+        // Tab 平面图画出浮桌，但不写图名。
         var map = Root("Minimap");
         var ink = map ? map.Find("RatLab · Floor plan") : null;
-        Expect("floor plan labels Gravity Hall", ink && ink.GetComponentsInChildren<TextMeshPro>()
-            .Any(t => t.isActiveAndEnabled && t.text == NativeGravityAnomaly.RoomLabel));
+        Expect("the floor plan does not name the map", ink && !ink.GetComponentsInChildren<TextMeshPro>()
+            .Any(t => t.isActiveAndEnabled && t.text == AnnexNames.Words["rooms.gravity-layout"]));
     }
 
     private static IEnumerator GravityRatParkourLoop(RatController rat)

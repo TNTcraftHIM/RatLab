@@ -208,10 +208,7 @@ internal sealed class GunslingerView : RoleView
     }
 
     protected override string Blocked() => Duelling ? "gunslinger.wait" : Stuck ? "gunslinger.equip" :
-        CanRecall(Chef) && RecallLeft > 0f ? "gunslinger.recall" : null;
-
-    protected override string Hint() => Duelling ? null : Stuck ? "gunslinger.equip" :
-        CanRecall(Chef) ? "gunslinger.recall" : DuelLeft > 0f ? null : "gunslinger.aim";
+        CanRecall(Chef) && RecallLeft > 0f ? "" : null;
 
     protected override string Status()
     {

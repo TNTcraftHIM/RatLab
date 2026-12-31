@@ -13,7 +13,3 @@ blocked.hands	需要空手	Hands full
 blocked.exhausted	体力耗尽	Exhausted
 blocked.land	落地后再滑翔或爬墙	Land before gliding or climbing again.
 glide.climb	爬墙中 · 按跳跃蹬开	Climbing · Press Jump to kick off.
-glide.ready	下落时按住跳跃滑翔 · 朝墙走就爬	Hold Jump as you fall to glide. Move into walls to climb.
-glide.fast	冲刺更费体力 · 低头俯冲，抬头或后拉升高	Sprint costs more stamina. Look down to dive, up to climb.
-glide.wall	低头俯冲，抬头或后拉升高 · 慢了就低头加速	Look up or pull back to climb. Dive when you slow down.
-glide.sprint	低头俯冲，抬头或后拉升高 · 按住 {Sprint} 冲刺	Look down to dive, up to climb. Hold {Sprint} to sprint.

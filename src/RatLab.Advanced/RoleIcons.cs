@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 // 单张图集由 eng/role-icons.cjs 从 guide/roles 编译。名称取 Words 的稳定键，与语言无关。
 internal static class RoleIcons
 {
-    private const int Columns = 7, Tile = 64;
+    private const int Columns = 7, Tile = 128;
     private static readonly string[] Keys =
     {
         "job.fighter", "job.glider", "job.magician", "job.medium", "job.mole", "job.none", "job.puppeteer",
@@ -100,11 +100,11 @@ internal static class RoleIcons
                 filterMode = FilterMode.Bilinear
             };
             if (ImageConversion.LoadImage(icon, reader.ReadBytes(checked((int)stream.Length)), true) &&
-                icon.width == Tile && icon.height == Tile)
+                icon.width == icon.height)
                 return icon;
             UnityEngine.Object.Destroy(icon);
         }
-        Debug.LogWarning($"[{role.Guid}] {role.Id} has no {Tile}x{Tile} {name}. Showing the paw instead.");
+        Debug.LogWarning($"[{role.Guid}] {role.Id} has no square {name}. Showing the paw instead.");
         return null;
     }
 

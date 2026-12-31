@@ -24,13 +24,7 @@ internal sealed class GliderView : RoleView
         if (!Rat || Movement.NeedsLanding || Rat.IsStunnedOrDead() ||
             RoleRuntime.Blocked(RoleRuntime.Of(Job.Glider), Rat) != Situation.None)
             return null;
-        if (Movement.Climbing)
-            return "glide.climb";
-        if (!Movement.Gliding)
-            return "glide.ready";
-        if (Movement.FastGlide)
-            return "glide.fast";
-        return Number(Glider.GlideSprint) > 0f ? "glide.sprint" : "glide.wall";
+        return Movement.Climbing ? "glide.climb" : null;
     }
 
     protected override string Status() => Rat ? Glider.Text.Format("meter.stamina", Mathf.CeilToInt(Rat.SprintAmountVar.Value * 100f)) : null;

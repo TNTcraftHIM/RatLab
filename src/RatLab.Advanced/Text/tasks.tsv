@@ -37,9 +37,9 @@ candles.long	去长桌吹灭一支蜡烛 1/2	Blow out a candle on the long table
 candles.small	去双人桌吹灭一支蜡烛 1/2	Blow out a candle on a table for two 1/2
 candles.ready	两桌各吹灭了一支蜡烛 2/2	Both candles out 2/2
 candles.complete	{0}吹灭了两桌的蜡烛！	{0} blew out a candle at each table!
-relight.plan	回头点灯 · 空手吹灭长桌上两支蜡烛 {0}/2，再拿打火机点回这两支	Relight the long table · Blow out two candles empty-handed {0}/2, then relight both with a lighter
+relight.plan	回头点灯 · 空手吹灭长桌两支蜡烛 {0}/2，再用打火机点回	Relight the long table · Blow out two candles empty-handed {0}/2, then relight them
 relight.short	空手吹灭长桌蜡烛 {0}/2	Blow out long-table candles empty-handed {0}/2
-relight.light	回头点灯 · 拿打火机点回长桌上刚吹灭的两支蜡烛 {0}/2	Relight the long table · Use a lighter to relight the same two candles {0}/2
+relight.light	回头点灯 · 用打火机点回长桌两支蜡烛 {0}/2	Relight the long table · Relight both candles with a lighter {0}/2
 relight.light-short	拿打火机点回长桌蜡烛 {0}/2	Relight long-table candles with a lighter {0}/2
 relight.ready	长桌上的两支蜡烛已重新点亮 2/2	Both long-table candles relit 2/2
 relight.complete	{0}重新点亮了长桌上的两支蜡烛！	{0} relit both candles on the long table!

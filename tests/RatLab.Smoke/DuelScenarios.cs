@@ -475,19 +475,18 @@ internal static partial class Scenarios
             Require(UiProbe.Bar == (status, blocked, hint, fill) && Last(Chef).Wait == wait && UiProbe.ChallengeRing == ring, reason);
         }
         string Wait(string key, int seconds) => words.Format("gunslinger." + key, seconds);
-        Bar("a held gun offers a duel and rings the crosshair", 0, words["gunslinger.duel"], null, "gunslinger.aim", null, ring: true);
+        Bar("a held gun offers a duel and rings the crosshair", 0, words["gunslinger.duel"], null, null, null, ring: true);
         gun.Pickup.Drop(Chef);
         Tick(Time.time + .5f);
-        Bar("empty hands offer the recall", 0, words["gunslinger.recall-action"], null, "gunslinger.recall", 1);
+        Bar("empty hands offer the recall", 0, words["gunslinger.recall-action"], null, null, 1);
         PressShift();
-        Bar("the recalled gun can duel at once", 0, words["gunslinger.duel"], null, "gunslinger.aim", null, ring: true);
+        Bar("the recalled gun can duel at once", 0, words["gunslinger.duel"], null, null, null, ring: true);
         gun.Pickup.Drop(Chef);
         Tick(Time.time + 10);
-        Bar("a cooling recall counts down on its own forty seconds", 0, Wait("recall-wait", 30), "gunslinger.recall",
-            "gunslinger.recall", .25f);
+        Bar("a cooling recall counts down on its own forty seconds", 0, Wait("recall-wait", 30), "", null, .25f);
         var cheese = Chef.HoldCheese(9245);
         Tick(Time.time + .5f);
-        Bar("another item allows neither skill", 0, unavailable, "gunslinger.equip", "gunslinger.equip", 0);
+        Bar("another item allows neither skill", 0, unavailable, "gunslinger.equip", null, 0);
         cheese.Drop(Chef);
         gun.Pickup.CompleteInstantInteraction(Chef);
         Tick(Time.time + .5f);
@@ -497,10 +496,10 @@ internal static partial class Scenarios
         Bar("after a loss the bar is grey for both skills", 50, unavailable, "gunslinger.wait", null, 0);
         int chimes = UiProbe.Chimes;
         Tick(start + 12);
-        Bar("empty hands never see the duel cooldown", 0, Wait("recall-wait", 17), "gunslinger.recall", "gunslinger.recall", .58125f);
+        Bar("empty hands never see the duel cooldown", 0, Wait("recall-wait", 17), "", null, .58125f);
         Require(Last(Chef).Cooldown == 60 && UiProbe.Chimes == chimes, "hiding the duel cooldown neither shortens it nor chimes");
         Tick(start + 29);
-        Bar("the recall comes back while the duel still cools down", 0, words["gunslinger.recall-action"], null, "gunslinger.recall", 1);
+        Bar("the recall comes back while the duel still cools down", 0, words["gunslinger.recall-action"], null, null, 1);
         Require(UiProbe.Chimes == chimes + 1, "a finished recall chimes once");
         PressShift();
         Require(Chef.HeldObject == gun.Pickup, "the usable bar really recalls the gun");
@@ -510,7 +509,7 @@ internal static partial class Scenarios
         PressShift();
         Require(UiProbe.Denials == denials + 1 && UiProbe.LaserHits == lasers, "a cooling duel denies the press without a laser");
         Tick(start + 60);
-        Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, "gunslinger.aim", null, ring: true);
+        Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, null, null, ring: true);
     }
 
     private static void CheckChallengeAim()

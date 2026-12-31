@@ -181,14 +181,11 @@ public class GambleRulesTests
             Assert.NotEmpty(rows["gambler.action"][column]);
             string use = custom.Fill(rows["gambler.use"][column], Bind);
             string tip = custom.Fill(rows["gambler.tip"][column], Bind);
-            string ready = custom.Fill(rows["gambler.ready"][column], Bind);
             Assert.Contains("[Shift]", use);
             Assert.Contains("9", use);
             Assert.Contains("5", tip);
             Assert.Contains("[E]", tip);
-            Assert.Contains("9", ready);
-            Assert.Contains("5", ready);
-            Assert.DoesNotContain("{", use + tip + ready + rows["gambler.note"][column] + rows["gambler.card"][column]);
+            Assert.DoesNotContain("{", use + tip + rows["gambler.note"][column] + rows["gambler.card"][column]);
         }
     }
 

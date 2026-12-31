@@ -67,7 +67,6 @@ internal static class NativeGravityAnomaly
     internal static Bounds Float1Bounds { get; private set; }
     internal static Bounds Float2Bounds { get; private set; }
 
-    internal static string RoomLabel => AnnexNames.Words["rooms.gravity-layout"];
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -260,7 +259,6 @@ internal static class NativeGravityAnomaly
             DrawDashedLine(plan, new Vector3(Float1Bounds.min.x - 0.04f, 0f, Float1Center.z + 0.15f),
                 float2EastEdge, .06f, 2);
         }
-        plan.Label(new Vector3(8.50f, 0f, 2.55f), () => RoomLabel, 4.8f, 1.3f);
     }
 
     private static void DrawDashedOutline(NativeFloorPlan plan, Bounds bounds, float stroke, int segments)

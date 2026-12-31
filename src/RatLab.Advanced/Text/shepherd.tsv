@@ -11,11 +11,9 @@ shepherd.replace-mole	换内鬼	Replace Mole
 shepherd.used	已策反	Recruited
 shepherd.empty	先抓住鼠	Grab a rat first
 shepherd.ally	要有另一只鼠在笼外自由活动，才能策反	You need another free rat outside the cage to recruit.
-shepherd.replace	换人后，前内鬼恢复原职业。按 {Interact_Use} 放手	The old Mole gets their role back. Press {Interact_Use} to let go.
 shepherd.release	按 {Interact_Use} 放下内鬼，让它报点	Press {Interact_Use} to release your Mole so they can ping.
 shepherd.ready	抱住清醒鼠，按 {key} 策反	Hold an awake rat and press {key} to recruit it.
 shepherd.vacant	内鬼已死，可再策反	Your Mole died. You can recruit another.
-shepherd.pace	空手追标记可加速，报点后 {swap} 秒内可传送一次	Chase pings faster empty-handed. Teleport once within {swap}s.
 shepherd.window	内鬼标到鼠后 {swap} 秒内可传送一次	Teleport once within {swap}s of a successful ping.
 shepherd.jump-hands	先放下鼠 · {0:F1} 秒	Release rat · {0:F1}s
 shepherd.jump-busy	操作中 · {0:F1} 秒	Busy · {0:F1}s

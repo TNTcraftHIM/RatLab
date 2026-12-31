@@ -36,8 +36,7 @@ meter.spirit	离体剩 {0:F1} 秒	Spirit {0:F1}s
 action.struggle	挣扎	Struggle
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.wait	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
-struggle.escape	连按 {0} 挣扎，还差 {1} 次挣脱	Keep tapping {0} to break free · {1} left
-struggle.finish	再按一次 {0} 挣扎，再按 {1} 次挣脱	Tap {0} once to struggle, then {1} times to break free.
+struggle.escape	连按 {0} 挣脱，还差 {1} 次	Keep tapping {0} to break free · {1} left
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
 orders.card-watch	先看，别按	Watch only
 orders.card-recall	凭记忆依次按	Repeat from memory
@@ -52,20 +51,12 @@ orders.card-return	挑战结束，等待回场	Done · Waiting to return
 duel.miss	没射中鼠，可再试	Missed. Try again.
 hunt.faster	循迹加速中 +{0}%	On trail · +{0}% speed
 hunt.tier	笼内 {0} 只鼠	{0} caged
-hunt.tier-capped	笼内 {0} 只鼠（按 3 只计）	{0} caged (only 3 count)
 hunt.silent	脚步和心跳静音	Silent footsteps and heartbeat
-hunt.preview	笼内 {0} 只鼠 · 追猎时笼外鼠饱食消耗和冲刺耗体 +{1}%	{0} caged · Hunt adds {1}% to free rats' hunger and sprint costs
-hunt.preview-count	笼内 {0} 只鼠 · 以下强化仅在追猎时生效	{0} caged · Bonuses apply only during a hunt
-hunt.preview-tracks	追猎时脚印留 {0:0.#} 秒 · 空手循迹加速 {1}%	Hunt · Tracks last {0:0.#}s · +{1}% trail speed, empty-handed
-hunt.preview-cooldown	现在发动追猎，冷却少 {0:0.##} 秒	Hunt now for {0:0.##}s less cooldown.
-hunt.preview-silent	追猎时脚步和心跳静音	Silent footsteps and heartbeat during a hunt
-hunt.preview-both	现在追猎，冷却少 {0:0.##} 秒，脚步和心跳静音	Hunt now · {0:0.##}s less cooldown · Silent steps and heartbeat
-hunt.pressure	笼外鼠饱食消耗、冲刺耗体 +{0}%	Free rats · Hunger and sprint costs +{0}%
-hunt.warning	追猎中 · 笼内 {0} 只鼠 · 剩 {1} 秒	Hunt · {0} caged · {1}s left
-hunt.warning-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计） · 剩 {1} 秒	Hunt · {0} caged (only 3 count) · {1}s left
-hunt.drain	饱食消耗、冲刺耗体 +{0}%	Hunger and sprint costs +{0}%
-hunt.hunger	饱食消耗 +{0}%	Hunger drain +{0}%
-chef.carry	抱鼠加速 +{0}%	Carry speed +{0}%
+hunt.preview	笼内 {0} 只鼠，追猎更强	{0} caged · Your hunt is stronger
+hunt.warning	厨师追猎中 · 剩 {1} 秒	The chef is hunting · {1}s left
+hunt.drain	你饿得更快，冲刺更费体力	You get hungry and tired faster
+hunt.hunger	你饿得更快	You get hungry faster
+chef.carry	抱着鼠时走得更利索。开局鼠越多，加得越多，3 只及以下不加。	You move off faster while carrying a rat. More starting rats, bigger boost. None at 3 or fewer.
 shepherd.callout-ready	按 {0} 传过去	Press {0} to teleport
 shepherd.callout-hands	先放下鼠，再按 {1} 传送 · {0:F1} 秒	Release the rat, then press {1} to teleport · {0:F1}s
 shepherd.callout-busy	结束当前操作后可传送 · {0:F1} 秒	Finish your action to teleport · {0:F1}s
@@ -98,12 +89,11 @@ listen.detected	被听见了！快躲进容器或管道	Heard! Hide in a contain
 listen.quiet	躲过了，厨师没听见你	Safe! You weren't heard.
 listen.warn-rat	敲锅预警 · 还能走 {0:F1} 秒	Pot warning · You can move for {0:F1}s
 listen.rat	别动！厨师正在监听 · 剩 {0:F1} 秒	Stay still! The chef is listening · {0:F1}s left
-listen.exposed	脚步暴露 · 厨师现在就能再敲 · 剩 {0} 秒	Heard · The chef can strike again now · {0}s left
+listen.exposed	厨师现在就能再敲 · {0} 秒	The chef can strike again now · {0}s
 listen.risk	厨师还能再敲 · {0} 秒	Second strike possible · {0}s
 listen.follow-rat	第二声！即将定身	Second strike! Root incoming!
 listen.hit	已定身，位置已标出	Rooted and marked!
 listen.rooted	你被定住了！	You're rooted!
-sentry.watched	快躲！机器厨师 {0:F1} 秒后能抓鼠	Hide! Robot chef can grab in {0:F1}s!
 sentry.chasing	快躲！机器厨师在追你	Hide! The robot chef is after you!
 sentry.alert	机器厨师抓到鼠了！	Robot chef caught a rat!
 sentry.held	机器厨师抓住了你	The robot chef caught you.
@@ -123,10 +113,6 @@ blocked.ground	落地后可用	Land first
 blocked.land	落地后再滑翔或爬墙	Land before gliding or climbing again.
 blocked.busy	正在交互	Busy
 glide.climb	爬墙中 · 按跳跃蹬开	Climbing · Press Jump to kick off.
-glide.ready	下落时按住跳跃滑翔 · 朝墙走就爬	Hold Jump as you fall to glide. Move into walls to climb.
-glide.fast	冲刺更费体力 · 低头俯冲，抬头或后拉升高	Sprint costs more stamina. Look down to dive, up to climb.
-glide.wall	低头俯冲，抬头或后拉升高 · 慢了就低头加速	Look up or pull back to climb. Dive when you slow down.
-glide.sprint	低头俯冲，抬头或后拉升高 · 按住 {0} 冲刺	Look down to dive, up to climb. Hold {0} to sprint.
 chef.no-grab	暂时不能抓鼠	You can't grab rats yet.
 chef.stunned	被挣脱了，{0:0.#} 秒不能动	Rat broke free! Stunned for {0:0.#}s
 chef.struck	东西被雷打落，{0:0.#} 秒不能动	Lightning made you drop it! Stunned for {0:0.#}s
@@ -135,9 +121,8 @@ chef.breath-empty	空手才能屏息	Free your hands to hold your breath.
 chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Standing or using your skill reveals you.
 chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
-meter.recharge	现在可用 · {0} 秒后回充	Ready now · Recharge starts in {0}s
-meter.recharging	现在可用 · 回充中	Ready now · Recharging
-meter.recharge-wait	{0} 秒后回充 · 还需 {1} 秒可用	Recharge starts in {0}s · Ready in {1}s
-meter.wait	回充中 · 还需 {0} 秒可用	Recharging · Ready in {0}s
+meter.recharge	{0} 秒后回充	Recharges in {0}s
+meter.recharging	回充中	Recharging
+meter.wait	还要 {0} 秒可用	Ready in {0}s
 wildcard.idle	空档 · 暂时没有技能	No skill until the next switch.
 trap.source	鼠夹	Trap

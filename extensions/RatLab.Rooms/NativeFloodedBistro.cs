@@ -184,7 +184,6 @@ internal static class NativeFloodedBistro
     internal static bool WaterUsedTransparent { get; private set; }
     internal static string StoneDonorName { get; private set; }
 
-    internal static string RoomLabel => AnnexNames.Words["rooms.flooded-layout"];
 
     internal static bool Covers(Vector3 at) => Array.Exists(PanelSpecs, panel =>
         at.x >= panel.MinX && at.x <= panel.MaxX && at.z >= panel.MinZ && at.z <= panel.MaxZ);
@@ -262,7 +261,6 @@ internal static class NativeFloodedBistro
         DrawCornerRipple(plan, new Vector3(-5.25f, 0f, -12.20f), 1f, 1f);
         DrawCornerRipple(plan, new Vector3(-5.25f, 0f, 8.15f), 1f, -1f);
 
-        plan.Label(new Vector3(7.40f, 0f, -2.50f), () => RoomLabel, 4.4f, 1.1f);
     }
 
     internal static void Reset()

@@ -32,8 +32,8 @@ internal static class RoleIntro
         _root = HudArt.Rect(screen.transform, "RatLab role intro", HudArt.Top, 0, -16, 864, 160);
         var ribbon = HudArt.Rect(_root, "Role", HudArt.Mid, 0, 56, 406, 46);
         HudArt.Ribbon(screen, ribbon, HudArt.Gold);
-        _icon = RoleIcons.Create(HudArt.Rect(ribbon, "Icon", HudArt.Mid, -173, 0, 32, 32));
-        _title = Label(ribbon, 0, 380, 37, 26, false);
+        _icon = RoleIcons.Create(HudArt.Rect(ribbon, "Icon", HudArt.Mid, -172, 0, 56, 56));
+        _title = Label(ribbon, 0, 280, 37, 26, false);
         _action = Label(_root, 3, 856, 52, 26, true, wrap: true);
         _tip = Label(_root, -53, 856, 52, 23, true, wrap: true);
         _tip.color = HudArt.Milk;

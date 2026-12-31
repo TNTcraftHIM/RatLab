@@ -9,4 +9,3 @@ gambler.range	选鼠范围（米）	Rat selection range (m)
 gambler.time	猜碗时限（秒）	Guess time limit (s)
 gambler.action	进厨房猜碗	Play Three Bowls
 gambler.nobody	附近没有能抽的鼠	No rat close enough to pick.
-gambler.ready	随机选 {range} 米内的鼠 · {time} 秒内揭碗	Random rat within {range} m · {time}s to lift a bowl

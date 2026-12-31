@@ -180,12 +180,8 @@ internal sealed class PhantomView : RoleView
 
     protected override string Hint()
     {
-        if (!State(out var phase, out _))
-            return Wait > 0f ? null : "cloak.ready";
-        if (phase == CloakPhase.Entering)
-            return "cloak.enter-hint";
-        if (phase == CloakPhase.Leaving)
-            return "cloak.exit-hint";
+        if (!State(out var phase, out _) || phase is CloakPhase.Entering or CloakPhase.Leaving)
+            return null;
         string key = HudArt.Binding("Sprint");
         string use = HudArt.Binding("Interact_Use");
         if (key == NativeHud.Unbound && use != NativeHud.Unbound)

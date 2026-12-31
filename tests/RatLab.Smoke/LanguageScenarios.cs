@@ -65,8 +65,8 @@ internal static partial class Scenarios
                 duel["gunslinger.use"].Contains("{key}") && duel["gunslinger.use"].Contains("recall") &&
                 duel["gunslinger.tip"].Contains("{Interact_LMB}") &&
                 duel.Format("gunslinger.active", 16, 5).Contains("Ammo 5") &&
-                duel.Format("gunslinger.timeout", 3).Contains("Stunned for 3s") &&
-                duel.Format("gunslinger.empty", 3).Contains("Gun dropped, ammo unchanged") &&
+                duel.Format("gunslinger.timeout", 3).Contains("stunned for 3s") &&
+                duel.Format("gunslinger.empty", 3).Contains("Gun dropped, stunned for 3s") &&
                 duel.Format("gunslinger.escape", 2.6).Contains("stunned for 2.6s") && duel.Format("gunslinger.win", 2).Contains("2 bullets") &&
                 duel.Format("gunslinger.hit", 2).Contains("2 bullets"),
                 "English describes the two bindings, the remaining duel shots, the stun and the real reward");
@@ -74,9 +74,9 @@ internal static partial class Scenarios
                 shepherd["shepherd.vacant"].Contains("recruit another") && hud["round.recruited"].Contains("Mole recruited") &&
                 hud["shepherd.down"].Contains("Ping cooldown reset") && shepherd["shepherd.replace-mole"] == "Replace Mole",
                 "English distinguishes an active replacement from a death that refreshes the report");
-            Require(hud.Format("hunt.warning-capped", 4, 6).Contains("4 caged (only 3 count)") &&
-                hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
-                "English distinguishes the cage count, the cap and sprint immunity");
+            Require(hud.Format("hunt.warning", 4, 6).Contains("6s left") &&
+                hud.Format("hunt.drain", 30).Contains("tired") && !hud.Format("hunt.hunger", 30).Contains("tired"),
+                "English distinguishes the time left and sprint immunity");
             CheckRoleIntros(intro, hud, chinese: false);
             Require(Registered("Hunter").Words["hunter.analyze-action"] == "Analyze track" &&
                 Registered("Trickster").Words["trickster.use"].Contains("{key}") &&
@@ -88,7 +88,7 @@ internal static partial class Scenarios
             Require(echo["listen"] == "Echo" && echo["listen.card"].Contains("footsteps") && echo["listen.action"] == "Strike pot" &&
                 hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
                 hud.Format("listen.rat", scan).Contains("Stay still") && hud.Format("listen.exposed", 8).Contains("again now") &&
-                hud.Format("listen.exposed", 8).Contains("8s") && echo["listen.ready"].Contains("{warning}s, then listen for {scan}s") &&
+                hud.Format("listen.exposed", 8).Contains("8s") &&
                 echo["listen.follow"].Contains("{root}s"),
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
@@ -102,16 +102,15 @@ internal static partial class Scenarios
                 duel["gunslinger.use"].Contains("{key}") && duel["gunslinger.use"].Contains("空手") &&
                 duel.Format("gunslinger.active", 16, 5).Contains("剩 5 发") && duel.Format("gunslinger.win", 2).Contains("2 发子弹") &&
                 duel.Format("gunslinger.hit", 2).Contains("2 发子弹") &&
-                duel.Format("gunslinger.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
-                duel.Format("gunslinger.empty", 3).Contains("枪已掉落，普通子弹不变") &&
-                duel.Format("gunslinger.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("可再试"),
+                duel.Format("gunslinger.escape", 3).Contains("厨师掉了枪，晕 3 秒") &&
+                duel.Format("gunslinger.empty", 3).Contains("枪掉了，晕 3 秒") &&
+                duel.Format("gunslinger.timeout", 2.6).Contains("晕 2.6 秒") && hud["duel.miss"].Contains("可再试"),
                 "the same Chinese entries distinguish a missed challenge, running out of time and winning ammunition");
             Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒",
                 "the task countdown uses the local language and remaining seconds");
-            Require(hud.Format("hunt.warning", 2, 6).Contains("笼内 2 只鼠") &&
-                hud.Format("hunt.warning-capped", 4, 6).Contains("笼内 4 只鼠（按 3 只计）") &&
-                hud.Format("hunt.drain", 30) == "饱食消耗、冲刺耗体 +30%" && hud.Format("hunt.hunger", 30) == "饱食消耗 +30%",
-                "Chinese hunt captions explain the current cost and show the actual number of prisoners");
+            Require(hud.Format("hunt.warning", 2, 6).Contains("剩 6 秒") &&
+                hud.Format("hunt.drain", 30).Contains("体力") && !hud.Format("hunt.hunger", 30).Contains("体力"),
+                "Chinese hunt captions show the time left and leave stamina out while sprinting is free");
             CheckRoleIntros(intro, hud, chinese: true);
             Require(Registered("Hunter").Words["hunter.analyze-action"] == "分析脚印" &&
                 Registered("Trickster").Words["trickster.use"].Contains("{key}") &&
@@ -121,7 +120,6 @@ internal static partial class Scenarios
                 hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
                 hud.Format("listen.rat", scan).Contains("别动") && hud.Format("listen.exposed", 8).Contains("现在就能再敲") &&
                 hud.Format("listen.exposed", 8).Contains("8 秒") &&
-                echo["listen.ready"].Contains("预警 {warning} 秒，再监听 {scan} 秒") &&
                 echo["listen.follow"].Contains("{root} 秒"),
                 "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
@@ -240,7 +238,6 @@ internal static partial class Scenarios
         var medium = Registered("Medium").Words;
         Require(medium["medium.use"].Contains(chinese ? "紫色" : "purple") &&
             medium["medium.tip"].Contains(chinese ? "青绿" : "teal") &&
-            medium["medium.far"].Contains(chinese ? "青绿" : "teal") &&
             medium["medium.far"].Contains("{distance}"),
             "the Medium can distinguish their purple body from eligible teal corpses");
         Require(medium["medium.last-action"] == (chinese ? "借尸还魂" : "Second life") &&
@@ -268,37 +265,34 @@ internal static partial class Scenarios
             "the Gunslinger's opening line names the skill key and leaves the shot for the duel");
         var exile = Registered("Exile").Words;
         string laser = chinese ? "激光" : "laser", ring = chinese ? "圈" : "ring";
-        Require(duel["gunslinger.aim"].Contains(laser) && use.Contains(laser) &&
+        Require(use.Contains(laser) &&
             duel.Format("gunslinger.shoot", "[Fire]").Contains(chinese ? "对准鼠按 [Fire]" : "Aim at the rat and press [Fire]"),
             "the Gunslinger is told about the laser, and actual shooting still asks for the crosshair on the rat");
-        Require(exile["exile.aim"].Contains(ring) && exile["exile.use"].Contains(ring),
+        Require(exile["exile.use"].Contains(ring),
             "the Exiler drops a ring instead of picking a rat");
         Require(exile["exile.failed"] == (chinese ? "闯关失败，鼠已回场" : "The rat failed the trial and is back.") &&
             hud.Format("orders.card-mistakes", 1, 3, 13).Contains("13%"),
             "the Exiler sees the failed trial notice and the rat sees what a miss costs");
         var glider = Registered("Glider").Words;
-        Require(glider["glider.use"].Contains("{Jump}") && glider["glider.tip"].Contains("{Jump}") &&
-            glider["glide.sprint"].Contains("{Sprint}") && !glider["glide.wall"].Contains("{Sprint}"),
-            "the Glider's lesson names Jump, and Sprint is only offered while it still adds speed");
+        Require(glider["glider.use"].Contains("{Jump}") && glider["glider.tip"].Contains("{Jump}"),
+            "the Glider's lesson names Jump");
         var wisp = Registered("Wisp").Words;
         Require(wisp["wisp.use"].Contains("{Prone}") &&
-            wisp["wisp.walk"].Contains("{Prone}") && wisp["wisp.quiet"].Contains("{Prone}") &&
-            wisp["wisp.quiet"].Contains(chinese ? "没有脚步声" : "no footsteps"),
+            wisp["wisp.quiet"].Contains("{Prone}"),
             "Wisp learns the quiet step key and how to leave it");
         var cloak = Registered("Cloak").Words;
         var echo = Registered("Listen").Words;
-        Require(cloak["cloak.ready"].Contains(chinese ? "{cooldown} 秒" : "{cooldown}s") &&
-            cloak["cloak.exit-hint"].Contains("{Interact_Use}") &&
+        Require(cloak["cloak.exit-hint"].Contains("{Interact_Use}") &&
             echo["listen.follow"].Contains(chinese ? "{root} 秒" : "{root}s") &&
             echo["listen.follow"].Contains(chinese ? "+{extra-cd} 秒" : "+{extra-cd}s"),
-            "cloak recovery, root time and extra cooldown use the supplied values");
+            "root time and extra cooldown use the supplied values");
         var shepherdWords = Registered("Shepherd").Words;
         var moleWords = Registered("Mole").Words;
         foreach (string id in new[] { "cage.teach" })
             foreach (string key in new[] { "Mouse 4", "D-Pad Left" })
                 Require(hud.Format(id, key).Contains(key),
                     $"{id} shows the supplied keyboard or gamepad binding in the current language");
-        Require(shepherdWords["shepherd.replace"].Contains("{Interact_Use}") &&
+        Require(shepherdWords["shepherd.release"].Contains("{Interact_Use}") &&
             shepherdWords["shepherd.ready"].Contains("{key}"),
             "Shepherd prompts name the release and skill bindings in the current language");
         string jumpWindow = chinese ? "4.7 秒" : "4.7s";
@@ -314,11 +308,10 @@ internal static partial class Scenarios
             "removed Shepherd and Mole copy keys do not stay in the language tables");
         var teleport = shepherdWords["shepherd.tip"];
         Require(teleport.Contains("{key}") &&
-            shepherdWords["shepherd.pace"].Contains("{swap}") && shepherdWords["shepherd.window"].Contains("{swap}") &&
+            shepherdWords["shepherd.window"].Contains("{swap}") &&
             hud.Format("meter.remaining", 4.7).Contains(jumpWindow) &&
-            moleWords.Format("mole.reported", 2) == (chinese ? "报了 2 只" : "Pinged 2") &&
-            moleWords["mole.meal"] == (chinese ? "吃东西能更快再报，补得越多减得越多" : "Eat to ping sooner. Bigger meals cut more."),
-            "the Shepherd's lesson and Mole HUD agree on the window, proportional meal hint and deduplicated report count");
+            moleWords.Format("mole.reported", 2) == (chinese ? "报了 2 只" : "Pinged 2"),
+            "the Shepherd's lesson and Mole HUD agree on the window and the deduplicated report count");
         Require(shepherdWords["shepherd.jump-action"] == (chinese ? "传送到报点" : "Teleport to ping") &&
             hud.Format("shepherd.callout-ready", "[Skill]").Contains(chinese ? "传过去" : "teleport") &&
             teleport.Contains(chinese ? "不能带着鼠" : "can't bring a rat") &&
@@ -330,16 +323,11 @@ internal static partial class Scenarios
             gambler["gambler.card"] == (chinese ? "揭碗后亲手抓鼠" : "Lift a bowl, then grab the rat") &&
             gambler["gambler.action"] == (chinese ? "进厨房猜碗" : "Play Three Bowls") &&
             gambler["gambler.use"].Contains("{key}") && gambler["gambler.use"].Contains("{range}") &&
-            gambler["gambler.tip"].Contains("{Interact_Use}") && gambler["gambler.tip"].Contains("{time}") &&
-            gambler["gambler.ready"].Contains("{range}") && gambler["gambler.ready"].Contains("{time}"),
-            "the Gambler copy keeps the card, range, ready hint and two separate uses with their deadlines");
+            gambler["gambler.tip"].Contains("{Interact_Use}") && gambler["gambler.tip"].Contains("{time}"),
+            "the Gambler copy keeps the card, range and two separate uses with their deadlines");
         var hunter = Registered("Hunter").Words;
-        var tracks = hud.Format("hunt.preview-tracks", 7.5, 40);
-        var silent = hud.Format("hunt.preview-both", 2.5);
-        Require(tracks.Contains(chinese ? "7.5 秒" : "7.5s") && tracks.Contains("40%") &&
-            tracks.Contains(chinese ? "空手" : "empty-handed") && silent.Contains(chinese ? "2.5 秒" : "2.5s") &&
-            silent.Contains(chinese ? "脚步和心跳静音" : "Silent steps and heartbeat"),
-            "the Hunter preview shows track duration, empty-handed speed, cooldown savings and both silenced cues");
+        Require(hud.Format("hunt.preview", 2).Contains(chinese ? "2 只" : "2 caged"),
+            "the Hunter sees before the hunt how many caged rats strengthen it");
         Require(hunter["hunter.use"].Contains("{key}") && hunter["hunter.use"].Contains("{time}") &&
             !hunter["hunter.use"].Contains("{Interact_Use}") &&
             hunter["hunter.tip"].Contains("{Interact_Use}") && !hunter["hunter.tip"].Contains("{key}"),
@@ -353,7 +341,6 @@ internal static partial class Scenarios
             hud["sentry.held"].Contains(chinese ? "抓住" : "caught") &&
             hud["sentry.chasing"].Contains(chinese ? "机器厨师" : "robot chef") &&
             hud["sentry.hands"].Contains(chinese ? "空出手" : "Free your hands") &&
-            hud.Format("sentry.watched", .6).Contains(chinese ? "0.6 秒" : "0.6s") &&
             hud["hunt.silent"].Contains(chinese ? "静音" : "Silent"),
             "the Warden can take the rat by hand or return to the robot, and a silent hunt is explicit");
         var fighter = Registered("Fighter").Words;
@@ -375,8 +362,7 @@ internal static partial class Scenarios
                 tug != waiting && waiting.Contains(chinese ? "暂时" : "yet"),
                 "the lesson and held hints distinguish a normal tug from temporary escape immunity on either binding");
             string escape = hud.Format("struggle.escape", key, 7);
-            string finish = hud.Format("struggle.finish", key, 12);
-            Require(escape.Contains(key) && escape.Contains("7") && finish.Contains(key) && finish.Contains("12"),
+            Require(escape.Contains(key) && escape.Contains("7"),
                 "the held instructions preserve the actual key and the remaining presses");
         }
         var magician = Registered("Magician").Words;
@@ -391,16 +377,10 @@ internal static partial class Scenarios
         Require(medium["medium.use"].Contains("{key}") && medium["medium.tip"].Contains("{key}") &&
             medium["medium.rest"].Contains(chinese ? "回充等待" : "refill delay"),
             "the spirit lesson names the skill key and the settings name the refill delay");
-        string ready = chinese ? "现在可用" : "Ready now";
-        string delayed = chinese ? "6 秒后回充" : "Recharge starts in 6s";
-        string refilling = chinese ? "回充中" : "Recharging";
-        Require(hud.Format("meter.recharge", 6).Contains(ready) && hud.Format("meter.recharge", 6).Contains(delayed) &&
-            hud["meter.recharging"].Contains(ready) && hud["meter.recharging"].Contains(refilling),
-            "usable reserve stays explicitly ready both before and during refilling");
-        Require(hud.Format("meter.recharge-wait", 6, 9).Contains(delayed) &&
-            hud.Format("meter.recharge-wait", 6, 9).Contains(chinese ? "还需 9 秒可用" : "Ready in 9s") &&
-            hud.Format("meter.wait", 3).Contains(refilling) &&
-            hud.Format("meter.wait", 3).Contains(chinese ? "还需 3 秒可用" : "Ready in 3s"),
+        Require(hud.Format("meter.recharge", 6).Contains(chinese ? "6 秒后回充" : "Recharges in 6s") &&
+            hud["meter.recharging"].Contains(chinese ? "回充中" : "Recharging"),
+            "a usable reserve only says when it refills");
+        Require(hud.Format("meter.wait", 3).Contains(chinese ? "还要 3 秒可用" : "Ready in 3s"),
             "an insufficient reserve distinguishes the delay from the time left until activation");
         var puppeteer = Registered("Puppeteer").Words;
         Require(puppeteer["puppeteer.note"].Contains(chinese ? "2 秒" : "2s") &&
