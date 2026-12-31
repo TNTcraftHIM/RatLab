@@ -1319,9 +1319,12 @@ internal static partial class Scenarios
             messages.Inject(0, chef, "ratlab.advanced.v49");
             messages.Inject(0, chef, "ratlab.advanced.v50");
             messages.Inject(0, chef, "ratlab.advanced.v51");
+            messages.Inject(0, chef, "ratlab.advanced.v52");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
+            messages.Inject(0, chef, OtherPatchChannel);
             Draw();
-            Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");
+            Require(UiProbe.Hud == null && UiProbe.LocalFrame == null,
+                "neither legacy nor other patch channels can start a session with a valid current payload");
             foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 185, 186, 188, 201, 208, 209, 210, 211,
                 217, 218, 219, 233, 234, 235, 236, 237, 238, 299, 300, 301, 344, 345, 346, 368, 369, 370, 377, 378, 379, 380,
                 400, 401, 402, 404, 405, 406, FrameBytes - 1, FrameBytes + 1 })

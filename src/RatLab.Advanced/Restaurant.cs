@@ -59,7 +59,9 @@ internal static partial class Restaurant
             return;
         int previous = _layout;
         int current = Layout;
-        if (layout == previous && layout == current)
+        // Move 先登记原位，TryPlace 全部成功后才写布局号。中途抛错时仍须还原已搬的机关。
+        bool unfinished = layout == 0 && previous == 0 && Originals.Count != 0;
+        if (!unfinished && layout == previous && layout == current)
         {
             // 等箱堆时对外仍是基础方案。若最新帧只要原炉，撤销尚未落地的搬动。
             if (RestaurantMap.WaitingForOven)
@@ -80,13 +82,18 @@ internal static partial class Restaurant
             bool moved = MoveAnnexOven();
             RestaurantMap.Bind(waitForOven: !moved);
             if (!moved)
+            {
+                // 初次等箱堆在 Replace。房主到这里时扩建已发出 AnnexReady。
+                if (net.IsHost)
+                    Debug.LogWarning($"[RatLab] Task layout {layout} kept Microwave (1) in storage. Annex oven placement failed after AnnexReady.");
                 return;
+            }
             UpdateVisibility(first);
         }
         else
         {
             Replace(layout, previous, restaurant, playing && net.IsHost);
-            if (previous == 0 && _layout == 0)
+            if (!unfinished && previous == 0 && _layout == 0)
                 return;
         }
         Physics.SyncTransforms();
@@ -140,9 +147,7 @@ internal static partial class Restaurant
         SafeStations.Restore(host);
         WineStations.Restore(host);
         PhoneClue.Restore();
-        if (restaurant &&
-            Seating.FitsMap(layout, RestaurantMap.LongTableMoved, RestaurantMap.IslandMoved, RestaurantMap.EastRamp) &&
-            RestaurantMap.Prepare(Seating.Plan(layout) != 0) && TryPlace(layout))
+        if (restaurant && TryPlace(layout, host))
         {
             // InitializeWorld 结束时已抽签，复制库可能要等 InitLevel 后才存在。只广播已放好的实物。
             _layout = Seating.SetOven(layout, false);
@@ -160,8 +165,21 @@ internal static partial class Restaurant
     }
 
     // 先找齐本方案需要的机关。场景尚未就绪时不提交半套布局，客机下次收到帧可再试。
-    private static bool TryPlace(int layout)
+    private static bool TryPlace(int layout, bool host)
     {
+        // 房主开局只摆一次。客机可能在场景就绪前连续收到同一帧，不记录这类重试。
+        bool Failed(string step)
+        {
+            if (host)
+                Debug.LogWarning($"[RatLab] Task layout {layout} failed at {step}. Keeping original positions.");
+            return false;
+        }
+
+        if (!Seating.FitsMap(layout, RestaurantMap.LongTableMoved, RestaurantMap.IslandMoved, RestaurantMap.EastRamp))
+            return Failed("Seating.FitsMap");
+        if (!RestaurantMap.Prepare(Seating.Plan(layout) != 0))
+            return Failed("RestaurantMap.Prepare (/kast_laag)");
+
         int altarSite = Seating.Site(layout, 0);
         int bellSite = Seating.Site(layout, 1);
         int phoneSite = Seating.Site(layout, 2);
@@ -177,16 +195,28 @@ internal static partial class Restaurant
         var alarm = alarmSite == Seating.DiningAlarm ? Object.FindAnyObjectByType<NewAlarmInteractable>() : null;
         bool moveCables = cableSite is Seating.EastBox or Seating.BarBox or Seating.DiningBox;
         var cables = moveCables ? Object.FindAnyObjectByType<ElectricalBox>() : null;
-        if ((altarSite != 0 && !altar) || (bellSite != 0 && !bell) ||
-            (phoneSite != 0 && !phone) || (boxSite != 0 && !box) ||
-            (alarmSite == Seating.DiningAlarm && !CanMoveAlarm(alarm)) ||
-            (moveCables && !CanMoveCables(cables)) ||
-            !PhoneClue.Prepare(phone, paperSite) ||
-            !SafeStations.Prepare(Seating.Site(layout, 11)) ||
-            !WineStations.Prepare(Seating.Site(layout, 12)) ||
-            !TVStations.Prepare(Seating.Site(layout, 9), Seating.Site(layout, 10)) ||
-            !CoffeeStations.TryPlace(Seating.Site(layout, 7), Seating.Site(layout, 8), Move))
-            return false;
+        if (altarSite != 0 && !altar)
+            return Failed(nameof(Pentagram));
+        if (bellSite != 0 && !bell)
+            return Failed(nameof(BellInteractable));
+        if (phoneSite != 0 && !phone)
+            return Failed(nameof(PhoneInteractable));
+        if (boxSite != 0 && !box)
+            return Failed("ring_box");
+        if (alarmSite == Seating.DiningAlarm && !CanMoveAlarm(alarm))
+            return Failed("CanMoveAlarm (NewAlarmInteractable)");
+        if (moveCables && !CanMoveCables(cables))
+            return Failed("CanMoveCables (ElectricalBox)");
+        if (!PhoneClue.Prepare(phone, paperSite))
+            return Failed("PhoneClue.Prepare (/postit (1))");
+        if (!SafeStations.Prepare(Seating.Site(layout, 11)))
+            return Failed("SafeStations.Prepare (SafeInteractable)");
+        if (!WineStations.Prepare(Seating.Site(layout, 12)))
+            return Failed("WineStations.Prepare (PushableBottle)");
+        if (!TVStations.Prepare(Seating.Site(layout, 9), Seating.Site(layout, 10)))
+            return Failed("TVStations.Prepare (PlayTapeInteractable)");
+        if (!CoffeeStations.TryPlace(Seating.Site(layout, 7), Seating.Site(layout, 8), Move))
+            return Failed("CoffeeStations.TryPlace (moccamaster)");
         if (altar)
             Move(altar.transform, Place(altarSite), Delta(1, altarSite));
         if (bell)

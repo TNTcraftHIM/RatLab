@@ -84,7 +84,8 @@ foreach($role in 'host','one','two'){
     $placements=if($chef){2}elseif($seat -eq 'helper'){3}else{1}
     if(@($lines -cmatch ' stageBody owner=').Count -ne $placements -or
         @($lines -cmatch " stageBody owner=$client ").Count -ne $placements){throw "$role unexpected test placement"}
-    foreach($test in 'Steam disabled','v53 Advanced protocol idle','eleven rat roles and eight chef styles available',
+    $null=Get-RoomRecord " OK Advanced channel ratlab\.advanced\.$versionPattern idle$"
+    foreach($test in 'Steam disabled','eleven rat roles and eight chef styles available',
         'cage timing is inactive without roles',
         'manual rooms 16 and 17 use codes 25 and 26','manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24',
         'all 15 manual maps keep their selection order','all manual layouts support 2 to 16 players',

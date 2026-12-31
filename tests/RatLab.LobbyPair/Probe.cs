@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BepInEx;
+using BepInEx.Bootstrap;
 using HarmonyLib;
 using RatLab.LocalPair;
 using Unity.Netcode;
@@ -196,6 +197,30 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav")));
     }
 
+    // Keep the first release's GUID, section and key even when the enum or its label changes.
+    // Only bound entries count. BepInEx also saves unbound keys from previous installations.
+    private static void CheckReleaseConfigKeys()
+    {
+        var bound = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var module in MapModules)
+        {
+            string id = "ratlab." + module;
+            foreach (var key in Chainloader.PluginInfos[id].Instance.Config.Keys)
+                bound.Add($"{id}\t{key.Section}\t{key.Key}");
+        }
+        using var reader = new StreamReader(typeof(TrioProbe).Assembly.GetManifestResourceStream("LobbyPair.ReleaseConfigKeys.txt"));
+        string previous = null;
+        while (reader.ReadLine() is string key)
+        {
+            if (string.CompareOrdinal(previous, key) >= 0)
+                throw new InvalidDataException("Unsorted or duplicate release key: " + key);
+            if (!bound.Contains(key))
+                throw new InvalidOperationException("Missing release config key: " + key);
+            previous = key;
+        }
+        Require(previous != null, "all first-release configuration keys remain bound");
+    }
+
     private static IEnumerable<Func<bool>> Run()
     {
         yield return Until("main menu", Menu, 85);
@@ -218,6 +243,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(output == FMOD.OUTPUTTYPE.NOSOUND && AudioListener.pause && !Game.UseSteamNetwork &&
             Game.VoiceBroadcastTrigger && Game.VoiceBroadcastTrigger.IsMuted && Game.VoiceBroadcastTrigger.Mode == Dissonance.CommActivationMode.None &&
             ProfileSafe(), "offline silent isolated");
+        if (_maps)
+            CheckReleaseConfigKeys();
         GuardConfig();
         LoopbackTransport.Attach(Net);
         if (!Host)

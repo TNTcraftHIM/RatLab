@@ -25,8 +25,6 @@ const groups = [
   ['chef','厨师','厨师方 · 厨师流派','七种流派，开局至多三选一'],
   ['mole','策反身份','厨师方 · 策反身份','由牧羊人策反产生，不占开局名额']
 ];
-// v56 改过名的身份。v31 和 v39 的归档保留当时的名字。
-const renamed = {wisp:'幽影', mole:'内鬼'};
 // 岗位和短句供速查。展开后保留原票的动作、依据、规则、风险、举例与反证。
 const brief = {
   trickster:['引开追兵','放出最多六只假身，交错折返','刚醒要等站稳才出假身'],
@@ -91,7 +89,8 @@ function card(r){
   const old = byId(previous,r.id);
   const a = byId(abilities,r.id), peak = budget.peak(model,a);
   const then = priorPeaks[r.id] ?? peak;
-  assert.equal(a.name,renamed[r.id] ?? r.name);
+  // 现行译名可以更新。用稳定 ID 和身份类别核对来源，旧票仍显示各自的历史名称。
+  assert.equal(a.kind, {rat:'rat', chef:'style', mole:'ally'}[r.side]);
   assert.equal(r.name,old.name);
   assert.equal(r.duty,old.duty);
   assert.equal(!!r.change,!!brief[r.id][2]);

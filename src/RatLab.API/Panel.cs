@@ -12,7 +12,11 @@ namespace RatLab.API;
 public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
+    /// <summary>编译依赖标记使用的版本，引用此常量会把值写入调用方程序集。</summary>
     public const string Version = BuildInfo.Version;
+
+    /// <summary>当前加载的核心版本。联机查询使用此属性，不使用编译时的版本常量。</summary>
+    public static string RuntimeVersion => Version;
 
     public static bool ReadOnly { get; private set; }
     public bool Hosting { get; private set; }

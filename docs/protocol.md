@@ -1,10 +1,21 @@
 # Rat Lab 联机协议
 
-**v56 源码（`0.0.56`）沿用对局频道 `ratlab.advanced.v53`，大厅改用 `ratlab.lobby.4`，地图频道为 `ratlab.rooms.7.0.0.56`。** 尚未构建或实测。以下为源码约定，既有版本的实测另见[验证记录](verification.md)。联机各端应使用同批六插件，版本清单无法区分同号的不同构建。
+**v56 源码（`0.0.56`）改用对局频道 `ratlab.advanced.0.0.56`，大厅改用 `ratlab.lobby.4`，地图频道为 `ratlab.rooms.7.0.0.56`。** 下文描述当前源码，既有版本的实测另见[验证记录](verification.md)。联机各端应使用同批六插件，版本清单无法区分同号的不同构建。
 
 含 4 字节局次标识，职业局（含职业与任务同开）与 `Off` 结束帧使用 383 字节的 [Frame](#frame)，纯任务局使用 33 字节的 [TaskFrame](#taskframe)。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
 大厅、进阶对局和可选地图扩展分别使用独立的 NGO 命名频道。大厅报告供玩家核对模块和房规。进入对局后，进阶规则仍由房主锁定，按对局消息执行。
+
+## 兼容边界
+
+| 数据 | 读到未知内容时 | 检查依据 |
+| --- | --- | --- |
+| 大厅模块清单 | 保留格式正确的陌生模块。缺少某个必需模块时，只停用依赖它的功能。未知消息类型不改变本机记录 | [版本与名单测试](../tests/RatLab.Tests/Transport/LobbySyncTests.cs) |
+| 房规说明 | 有正文的行缺词表时显示房主原文。只剩翻译标签却无法还原时拒绝该快照 | [房规采集](../src/RatLab.API/LobbyOptions.cs) |
+| 进阶对局 | 按完整发布版本隔离。旧版长度相同也不能开局。当前版先按方向与长度分流，再核对本局状态和字段 | [收发规则](../src/RatLab.Advanced/Network/Session.cs)和[成品检查](../tests/RatLab.ContractCheck/Program.cs) |
+| 地图 | 机关、路线和碰撞必须一致。拒绝未知房型、非法图纸与未确认的组合，不能各端各自猜一张地图 | [房型](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)和[导入](../extensions/RatLab.MapLoader/RoomFile.cs) |
+
+只有已经划出边界而且不改变玩法的附加信息才可跳过。固定长度的对局帧没有通用跳过能力。要增加跨版本扩展点，先拿一对新旧实现验证，避免预留没人实际使用的字段。参见 [RFC 9170 对扩展机制的讨论](https://www.rfc-editor.org/rfc/rfc9170.html)和 [Piik 开发分支的版本职责](https://github.com/TNTcraftHIM/Piik/blob/bef8fe2dd67a2f451fb3c74009e47fcbf9b58a44/docs/standards/versioning.md)。Rat Lab 单独记录协议、插件版本、源码提交和成品摘要。只有同一批成品的测试能作为该批的发布证据。
 
 ## 大厅同步
 
@@ -21,7 +32,7 @@
 
 **上报。** API 从 `Chainloader.PluginInfos` 读取启用中的实例，登记键须与元数据 GUID 一致。以小写 `ratlab.` 开头且带后缀的模块自动参与。其他插件只有在本机插件类直接标注 [`LobbyModule`](api.md#查询开局模块) 时才参与。房间成员可见入选的 GUID 和版本。接收端只验证清单格式，无法验证远端插件类。
 
-每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `example.teabreak=1.1.0|ratlab.api=0.0.56`。ID 长 1～64 个字符，不能单独使用 `ratlab.`，只允许英文字母、数字、点、连字符和下划线。版本须能由 `System.Version` 解析并按原样转回字符串。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。即便显示「已报项一致」，也要按[维护手册](maintenance.md#只核对现有完整包)核对当批摘要和六个插件。
+每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `example.teabreak=1.1.0|ratlab.api=0.0.56`。ID 长 1～64 个字符，不能单独使用 `ratlab.`，只允许英文字母、数字、点、连字符和下划线。版本必须是 BepInEx 5 使用的 `System.Version` 规范数字串。比较完整版本，不把补丁号不同的模块视为同版。额外模块不影响已知模块的核对。未知消息类型不更新名单，损坏的清单不能覆盖上次有效结果。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。即便显示「已报项一致」，也要按[维护手册](maintenance.md#只核对现有完整包)核对当批摘要和六个插件。
 
 **清单超限时**，[发送端](../src/RatLab.API/LobbySync.cs)先为实际加载的 API、Config、QoL、Advanced、MapLoader 和 Rooms 保留位置。剩余扩展按 ID 顺序逐项尝试，放不下的整项略过，继续检查后面较短的条目。最终清单仍按 ID 排序，最多 512 字节。本机显示略去的数量，线上只发入选条目。`Panel.AllClientsReportModule` 要求指定 ID 和版本出现在房主及所有当前连接的清单中，略去的条目按未上报处理。接收端仍拒绝超长包。
 
@@ -145,17 +156,17 @@
 2. 房主在 `InitializeWorld` 前缀复核开局条件、已加载成员、连接、房型和选择。允许职业和任务的餐厅在这里核对所需模块版本，给加载期的原连接留出补报时间。地图提议本身不会移动物件。自带图缺失或无效时不发提议。未收齐回执、加载不齐、条件变化或房主本地 `BranchRound.Begin` 未成功时，保留原版餐厅，照常判断职业与任务开关。房主在本地启动成功后发 `Start = 3`，客机只按已确认的房型和编号启动。
 3. [桌间隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)在 `BranchRound.Begin` 搭建。只有扩建才预留入口处的刷物点，并在 `InitLevel` 放置新增房间。房型 17～31 在 `Begin` 调用 [NativeReorder.Begin](../extensions/RatLab.Rooms/NativeReorder.cs)，需要搬动原件的布局在房主抽签、生成角色与物件前先完成移位。客机收到 `Start` 后按相同房型处理。已有网络写入端的物件沿用原生同步。
 4. 房型 4～31、原房重组、三张内置图和房主自带图都等到 `InitLevel` 完成。重排在主题和鼠笼绑定后刷新门牌与小地图。若客机收到确认时本场鼠笼已生成，`BranchRound.Begin` 补做本端放置。房主登记本机完成，客机回 `Built = 4`。房主等齐后才放行。已发出启动消息后建图失败、等待期间换人或超时 15 秒会请求整房返厅。随机生成的拼房沿用原加载流程，不等 `Built`。
-5. 选重排、传菜间或隔断时，房主在本局场景快照就绪后提示实际房型，客机在本局加载遮罩撤下后提示。隔断按同一种子显示洞口。退场时，重排通过 [`Restoring`](api.md#跟随原餐厅的布局) 先撤回任务换位，再还原门牌、原件、遮挡组和墙面。扩建和隔断走各自的回收路径。
+5. 选重排、传菜间或隔断时，房主在本局场景快照就绪后提示实际房型，客机在本局加载遮罩撤下后提示。隔断按同一种子显示洞口。退场时，重排通过 [`Restoring`](architecture.md#跟随原餐厅的布局) 先撤回任务换位，再还原门牌、原件、遮挡组和墙面。扩建和隔断走各自的回收路径。
 
 [洗杯后廊](../extensions/RatLab.Rooms/NativeEastLoop.cs)沿用 6 字节地图消息。房主在原版生成角色前搬动 `ChefSpawn`。若地图确认晚于本机厨师生成，客机仅在遮罩内、放行前，为仍空手且停在旧出生点的本人补一次位置。其他人不代移。
 
-[Tab 图层](architecture.md#tab-地图与房名)由各端按建好的房间、通路和本端原件绘制。门牌、图上房名和任务线索共用本机词表，[原房名称](api.md#跟随原餐厅的布局)取实际扩建房型。若客机在初始化后才收到地图确认，扩建或独立挑战放好后刷新任务地点。显示层不占用地图消息，不增加回执。门牌或图层单独绘制失败不会撤销已建通路。
+[Tab 图层](architecture.md#tab-地图与房名)由各端按建好的房间、通路和本端原件绘制。门牌、图上房名和任务线索共用本机词表，[原房名称](architecture.md#跟随原餐厅的布局)取实际扩建房型。若客机在初始化后才收到地图确认，扩建或独立挑战放好后刷新任务地点。显示层不占用地图消息，不增加回执。门牌或图层单独绘制失败不会撤销已建通路。
 
 若房主自带图无效且加载期间强制返厅，客机即使未收到提议，也可撤销本次原生加载打开的遮罩。清理前核对当前画布、连接和加载状态，避免迟到回调干扰下一局。
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v53` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.0.0.56` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
 
 ## 对局生命周期
 
@@ -666,7 +677,7 @@
 
 `FixedSites` 仅用于房主筛选原方案。`Walls = 1` 固定警报器与接线盒，`Equipment = 2` 固定设备、只选第 1 组且不抽扩建炉位，`Safe = 4` 单独固定保险箱时只选第 1、5、11、12 组。各组仍按原编号编码，不重新编号。六种有效范围见[换场表](design.md#餐厅换场)。
 
-房主仅在实际扩建房型为 1、3、4、6 号之一，且开启随机任务点并允许设备换位时，另以 1/2 概率抽取扩建炉位。抽签独立于是否抽到双炉任务。若承重箱仍在搭建，先应用基础方案。只有[搬动真机成功](architecture.md#扩建房的微波炉)后，房主才在发出的状态帧中置位。客机收到同一方案新增的炉位标志时只补搬炉体、插头和插座，若房间尚未建好，可等 [`AnnexReady`](api.md#跟随原餐厅的布局) 或后续有效帧再试。无需改变 `Features`、`TaskProgress` 或地图频道。
+房主仅在实际扩建房型为 1、3、4、6 号之一，且开启随机任务点并允许设备换位时，另以 1/2 概率抽取扩建炉位。抽签独立于是否抽到双炉任务。若承重箱仍在搭建，先应用基础方案。只有[搬动真机成功](architecture.md#扩建房的微波炉)后，房主才在发出的状态帧中置位。客机收到同一方案新增的炉位标志时只补搬炉体、插头和插座，若房间尚未建好，可等 [`AnnexReady`](architecture.md#跟随原餐厅的布局) 或后续有效帧再试。无需改变 `Features`、`TaskProgress` 或地图频道。
 
 [RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 按实际 `ReorderLayout` 约束任务摆位。房主抽取时筛掉整组冲突方案，客机应用前按同一规则复核。保留原编号，F8 仍显示基础表规模。
 
@@ -674,7 +685,7 @@
 - 布局 15、16（失重厅、打烊搬家）避开 5、6 号法阵点。即使只开随机法阵、任务方案号为 0，也要检查。保留上局避重和储藏室放笼时排除 3 号点的规则。关闭随机法阵时低三位仍为 0。
 - 房型 17、19、20、22 对调后场，任务点按本端已生效的办公室和储藏室转换坐标。若客机先收任务帧，重排前撤回已放置的任务点，后续有效帧再按新基准应用。
 
-三门配货间（房型 23）只在随机任务点抽到办公室铃位时，把服务铃改放到配货间北货架。两端以同一 `Layout` 查原候选，再通过 [`AlternateStation`](api.md#跟随原餐厅的布局)取本机落点和房名。电话、戒指照常查表，单选地图不会移铃。无需新增任务方案或传送坐标。
+三门配货间（房型 23）只在随机任务点抽到办公室铃位时，把服务铃改放到配货间北货架。两端以同一 `Layout` 查原候选，再通过 [`AlternateStation`](architecture.md#跟随原餐厅的布局)取本机落点和房名。电话、戒指照常查表，单选地图不会移铃。无需新增任务方案或传送坐标。
 
 `GoalPool.All` 包含微波炉 1、双厕 2、偷走戒指和预订牌 64、回头点灯 128。`GoalPool.Priority = 1 << 30` 只控制房主的[开局抽法](design.md#扩展任务池)，不计入四个候选。关闭总开关或四项全关时不替换原任务。`FixedSites` 和 `GoalPool` 均不写入 `Features`，客机按原版同步的任务清单显示结果。
 
@@ -881,7 +892,7 @@
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[纯任务收发](../tests/RatLab.Tests/Transport/TaskFrameSessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[任务双端探针](../tests/RatLab.GoalsPair/README.md)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
 
-v56 源码沿用 `ratlab.advanced.v53`。职业帧内格斗家按键数和枪手落败眩晕只改预设默认，旧配置中的有效值照常同步。快速下药复用 `Features` 的第 5 位（值 32，从零计），仍走原版交互，地夹来源复用原版带编号的警报。地图新增手选房型 27～31，地图频道随插件版本更新。
+v56 的进阶对局频道使用 `ratlab.advanced.` 加编译时的完整版本号。旧房主可能在版本不一致时仍开始职业局。客户端只注册本版频道，旧频道的开局、操作与结束消息均不能修改本局。职业帧内格斗家按键数和枪手落败眩晕只改预设默认，旧配置中的有效值照常同步。快速下药复用 `Features` 的第 5 位（值 32，从零计），仍走原版交互，地夹来源复用原版带编号的警报。地图新增手选房型 27～31，地图频道随插件版本更新。
 
 v55 沿用 `ratlab.advanced.v53` 的消息布局。地图频道更新到 `ratlab.rooms.7.0.0.55`。「随机大改」只接受网络房型 25、26。个人 `Cast` 必须指定收件人。
 

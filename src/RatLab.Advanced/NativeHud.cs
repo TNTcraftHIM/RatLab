@@ -592,7 +592,7 @@ internal static partial class NativeHud
         else
         {
             string reason = chef ? CageHint.Reason(actor as ChefController) : null;
-            if (reason == null && playing && chef && state.MoveWait == 0 && RoleIntro.Showing)
+            if (reason == null && playing && chef && state.MoveWait == 0 && RoleIntro.ShowCageTip)
                 _cageMove.ShowText(ref top, BoundHint(UseControl, "cage.teach", ref _cageTeachHint));
             else
                 _cageMove.Draw(ref top, reason, Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
@@ -752,7 +752,7 @@ internal static partial class NativeHud
         }
         if (tug)
         {
-            // 普通鼠没有技能条，幽影鼠保留可见度条。两者都需要被抱时的操作说明。
+            // 普通鼠没有技能条，幽影保留可见度条。两者都需要被抱时的操作说明。
             DrawHeld(state, primary && state.Job != Job.Wisp, wait, age, refresh);
             return;
         }

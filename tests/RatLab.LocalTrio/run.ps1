@@ -2,13 +2,15 @@
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care','LastDraw',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care','LastDraw','LateJoin',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Roles','Tasks','Map','Stock',IgnoreCase=$false)][string]$JoinMode = 'Roles',
     [switch]$Marks,
     [switch]$Miss,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
     [Parameter(ParameterSetName='Launch',Mandatory)][switch]$Run
 )
 $ErrorActionPreference = 'Stop'
+if ($PSBoundParameters.ContainsKey('JoinMode') -and $Scenario -cne 'LateJoin') { throw 'Only LateJoin supports -JoinMode.' }
 if ($Marks -and $Scenario -cne 'Local') { throw 'Only Local supports -Marks.' }
 if ($Miss -and !$Marks) { throw '-Miss requires -Marks.' }
 if (!$IsWindows) { throw 'Use Windows.' }
@@ -47,7 +49,7 @@ foreach ($role in $roles) {
     foreach ($file in $files) {
         if ((Get-FileHash -LiteralPath "$dir/$file").Hash -cne $meta.hashes[$file]) { throw "Changed $role/$file" }
     }
-    if ($Scenario -ceq 'Rooms') {
+    if ($Scenario -cin 'Rooms','LateJoin') {
         $rooms = Get-TrioSettings "$dir/BepInEx/config/ratlab.rooms.cfg"
         foreach ($key in 'Mode','Room','Layout','Drawing') {
             if ($rooms["Match/$key"] -cne '0') { throw "Unexpected $role room setting $key" }
@@ -68,7 +70,8 @@ if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another
 $token = 'trio17_' + [guid]::NewGuid().ToString('N')
 $peers = @{}
 try {
-    Set-Content -LiteralPath "$dest/$token-permit" -Value $case.permit -Encoding ascii
+    $permit = if ($Scenario -ceq 'LateJoin') { "$($case.permit)-$JoinMode" } else { $case.permit }
+    Set-Content -LiteralPath "$dest/$token-permit" -Value $permit -Encoding ascii
     Write-Host "Trio token=$token"
     foreach ($role in $roles) {
         $dir = Join-Path $dest $role
@@ -108,4 +111,5 @@ if ($peers.Count -ne 3 -or @($peers.Values | Where-Object { $_.ExitCode -ne 0 })
 }
 $arguments = @{ Destination = $dest; Token = $token }
 if ($Marks) { $arguments.Marks = $true; $arguments.Miss = $Miss }
+if ($Scenario -ceq 'LateJoin') { $arguments.JoinMode = $JoinMode }
 & $case.checker @arguments

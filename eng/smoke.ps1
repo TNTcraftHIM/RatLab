@@ -26,7 +26,8 @@ function Compile-Fixture {
 Push-Location $base
 try {
     $fixture = "$root/tests/RatLab.Smoke"
-    Compile-Fixture /out:Engine.dll /target:library "$root/tests/TestTransport.cs" "$fixture/Engine.cs" "$fixture/World.cs" `
+    # The transport precedes API. Give it the same generated release constant without taking an API dependency.
+    Compile-Fixture /out:Engine.dll /target:library RatLabVersion.g.cs "$root/tests/TestTransport.cs" "$fixture/Engine.cs" "$fixture/World.cs" `
         "$fixture/Audio.cs" "$fixture/GoalWorld.cs" "$fixture/ShepherdWorld.cs" "$fixture/TaskScene.cs" "$fixture/TrapWorld.cs" "$fixture/DuelWorld.cs"
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Config','QoL','Advanced') {
@@ -67,8 +68,8 @@ try {
         "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs", "$advanced/Rules/ExileState.cs",
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CardMessages.cs",
         "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs")
-    Compile-Fixture /out:Run.exe /target:exe "/resource:$root/extensions/RatLab.Rooms/Text/rooms.tsv,RatLab.rooms.tsv" `
-        RatLabVersion.g.cs "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
+    Compile-Fixture /out:RatLab.Smoke.exe /target:exe "/resource:$root/extensions/RatLab.Rooms/Text/rooms.tsv,RatLab.rooms.tsv" `
+        "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `
@@ -79,7 +80,7 @@ try {
         "$fixture/ExileScenarios.cs" "$fixture/CardScenarios.cs" `
         "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" "$fixture/ListenScenarios.cs" "$fixture/LobbyScenarios.cs" @schema
     foreach ($mask in 0..7) {
-        & .\Run.exe $mask
+        & .\RatLab.Smoke.exe $mask
         if ($LASTEXITCODE -ne 0) { throw "Simulated module combination $mask failed." }
     }
 } finally {

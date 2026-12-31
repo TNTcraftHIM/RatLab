@@ -63,8 +63,7 @@ internal static partial class Puppet
                 continue;
             if (candidate && !PropPickup.CanWear(candidate))
                 continue;
-            if (PropPickup.Eligible(rat, candidate) && Available(rat, false) &&
-                (preview || StillInReach(rat, candidate)) &&
+            if (PropPickup.Eligible(rat, candidate) && Available(rat, false) && StillInReach(rat, candidate) &&
                 !RatStatus.Interacting(rat, preview || !rat.IsServer ? InteractionTimer.Active : null))
                 item = candidate;
             return true;
@@ -88,13 +87,13 @@ internal static partial class Puppet
             !RatStatus.Interacting(rat) ? candidate : null;
     }
 
-    // 原版在刷新候选前先处理 F。只在按下时复核旧目标是否仍被当前视线命中。
+    // 原版先处理 F 再刷新候选。提示与起手都复核旧目标，客机做表情时仍按上报的鼠眼射线判断。
     private static bool StillInReach(RatController rat, PickUpInteractable item)
     {
         var eye = rat.FirstPersonCameraPosition;
         if (rat.InFirstPersonVar.Value || !rat.IsServer)
             return eye && PickupInSight(rat, eye.position, eye.forward) == item;
-        // 第三人称沿用原版脚边检测，仍只接受当前候选。
+        // 房主本人在第三人称下沿用原版脚边检测，仍只接受当前候选。
         var bounds = rat.CharacterController.bounds;
         int count;
         while ((count = Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents * 2f, _nearby,

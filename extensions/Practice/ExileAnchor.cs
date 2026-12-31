@@ -49,7 +49,7 @@ internal static class ExileAnchor
             return copy;
         copy = FadedLit.Copy(Exercises.Chef.FlashlightLightOff);
         Copies.Add((source, skin), copy);
-        // 同幽影鼠，鼠皮的 _MainTexture 是分区遮罩，只有饰品使用原贴图。
+        // 同幽影，鼠皮的 _MainTexture 是分区遮罩，只有饰品使用原贴图。
         Color color;
         if (source.HasProperty("_FurColor"))
             color = source.GetColor(skin ? "_SkinColor" : "_FurColor");

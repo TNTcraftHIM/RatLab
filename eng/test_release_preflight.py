@@ -87,7 +87,7 @@ class Preflight(unittest.TestCase):
         self.files[package.LICENSE_MEMBER] = package.project_license()
         for name in preflight.PLUGINS:
             self.files[name] = b"MZBSJB\0" + Path(name).name.encode() + b"\0" + package.VERSION.encode() + b"\0"
-        self.files.update({"RatLab-Docs/" + name: data for name, data in fixture_documents().items()})
+        self.documents = {"RatLab-Docs/" + name: data for name, data in fixture_documents().items()}
         self.write()
 
     def write(self, files=None):
@@ -114,7 +114,7 @@ class Preflight(unittest.TestCase):
 
         before = snapshot()
         output = self.run_check(result=0)
-        for marker in (package.BUNDLE, "6 plugins", "6 documents", "NOT assessed", "LICENSE",
+        for marker in (package.BUNDLE, "6 plugins", "3 license/source files", "NOT assessed", "LICENSE",
                        "LGPL", "Nexus Mods", "README.md", "icon.png", "manifest.json"):
             self.assertIn(marker, output)
         self.assertEqual(before, snapshot())
@@ -167,7 +167,8 @@ class Preflight(unittest.TestCase):
     def test_original_v39_inventory_remains_distinct(self):
         with patch.object(package, "INCLUDE_NOTICES", False):
             self.assertIn("Unlisted", self.run_check())
-            self.write({k: v for k, v in self.files.items() if k not in (SOURCE_MEMBER, NOTICE_MEMBER, package.LICENSE_MEMBER)})
+            legacy = {k: v for k, v in self.files.items() if k not in (SOURCE_MEMBER, NOTICE_MEMBER, package.LICENSE_MEMBER)}
+            self.write(legacy | self.documents)
             self.assertIn("No separate license", self.run_check(result=0))
 
     def test_manifest_cannot_select_another_file_or_more_than_one_file(self):
@@ -194,15 +195,13 @@ class Preflight(unittest.TestCase):
                 self.assertIn("Unlisted", error)
                 self.assertNotIn("PrivateName", error)
 
-    def test_all_three_player_guides_identify_exactly_one_current_release(self):
-        for guide in ("README.txt", "README.en.md", "Maps.txt"):
-            for text in (f"RatLab-v0-WithMaps.zip {package.VERSION}",
-                         f"{package.BUNDLE} 0.0.0",
-                         f"{package.BUNDLE} {package.VERSION}0",
-                         f"{package.BUNDLE} {package.VERSION} and RatLab-v0-WithMaps.zip"):
-                with self.subTest(guide=guide, text=text):
-                    self.write(self.files | {f"RatLab-Docs/{guide}": text.encode("utf-8-sig")})
-                    self.assertIn("Wrong release", self.run_check())
+    def test_repository_guides_are_not_installation_files_even_with_a_valid_digest(self):
+        for name, data in self.documents.items():
+            with self.subTest(name=name):
+                self.write(self.files | {name: data})
+                self.assertIn("Unlisted", self.run_check())
+        self.write(self.files | self.documents)
+        self.assertIn("Unlisted", self.run_check())
 
     def test_missing_mislabelled_or_empty_files_fail(self):
         api = "BepInEx/plugins/RatLab.API.dll"
@@ -211,18 +210,17 @@ class Preflight(unittest.TestCase):
         for name, content in ((api, self.files["BepInEx/plugins/RatLab.Config.dll"]),
                               (api, self.files[api] + b"symbols.pdb\0"),
                               (api, self.files[api].replace(package.VERSION.encode(), b"1" + package.VERSION.encode())),
-                              ("RatLab-Docs/README.txt", b"old release"),
-                              ("RatLab-Docs/Maps.txt", b" "),
-                              ("RatLab-Docs/README.en.md", b"\xff")):
+                              (package.LICENSE_MEMBER, b" "),
+                              (NOTICE_MEMBER, b"\xff")):
             with self.subTest(name=name):
                 self.write(self.files | {name: content})
                 self.run_check()
 
     def test_private_paths_in_utf8_or_binary_are_never_echoed(self):
-        for name, suffix in (("RatLab-Docs/README.en.md", b"/home/PrivateName/game"),
-                             ("RatLab-Docs/room-editor.html", str(self.private_path).encode()),
-                             ("BepInEx/plugins/RatLab.API.dll", self.private_path.as_posix().encode("utf-16le"))):
-            with self.subTest(name=name):
+        name = "BepInEx/plugins/RatLab.API.dll"
+        for suffix in (b"/home/PrivateName/game", str(self.private_path).encode(),
+                       self.private_path.as_posix().encode("utf-16le")):
+            with self.subTest(suffix=suffix):
                 self.write(self.files | {name: self.files[name] + suffix})
                 error = self.run_check()
                 self.assertIn("local path", error)

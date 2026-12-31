@@ -20,6 +20,8 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.config")]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {
+    private const string MatchChannel = "ratlab.advanced." + ProbeBuild.Version;
+
     // Each build links one exercise. Only the puppet scenario checks samples after disconnect.
     static partial void FinishScenario();
 
@@ -197,20 +199,21 @@ public sealed partial class TrioProbe : BaseUnityPlugin
 
     private static bool AtMenu() => Game && Game.CurrentGameState != null && Net && !Busy &&
         !Net.IsListening && !Net.ShutdownInProgress && Canvas.CurrentScreen is StartScreen;
-    private static bool AtLobby() => Game && Net && Net.IsConnectedClient && !Busy &&
+    private static bool AtLobby() => InLobby(3);
+    private static bool InLobby(int count) => Game && Net && Net.IsConnectedClient && !Busy &&
         Game.CurrentGameState.Value == GameState.InLobby && SceneManager.GetActiveScene().name == Game.LobbyScene &&
         Canvas.CurrentScreen is GameScreen && Game.GetControlledPlayerController() &&
-        Game.RatControllers.Count == 3 && (!Host || Net.ConnectedClientsIds.Count == 3);
+        Game.RatControllers.Count == count && (!Host || Net.ConnectedClientsIds.Count == count);
     private static bool InRound() => Net.IsConnectedClient && !Busy && Game.CurrentGameState.Value == GameState.InGame &&
         Canvas.CurrentScreen is GameScreen && Game.RatCage && Game.ChefControllers.Count == 1 &&
-        Game.RatControllers.Count == 2 && Game.GetControlledPlayerController() && ReadyForRound;
+        Game.RatControllers.Count == (Scenario == "LateJoin" ? 1 : 2) && Game.GetControlledPlayerController() && ReadyForRound;
 
     private static void VerifyBuild()
     {
         var all = Chainloader.PluginInfos;
         string[] names = all.Keys.Where(n => n.StartsWith("ratlab.", StringComparison.OrdinalIgnoreCase))
             .OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        string expected = Scenario == "Rooms" ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.qol,ratlab.rooms" :
+        string expected = Scenario is "Rooms" or "LateJoin" ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.qol,ratlab.rooms" :
             _maps ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.mapnotes,ratlab.qol" :
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol";
         Require("exact plugin set and version", string.Join(",", names) == expected &&
@@ -231,6 +234,18 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             (!_actor || !_actor.IsLocallyMuted) && (!_shell || !_shell.IsLocallyMuted));
     }
 
+    private static void StartLoopback()
+    {
+        if (Net.NetworkConfig.NetworkTransport is not LoopbackTransport)
+            LoopbackTransport.Attach(Net);
+        if (!Host)
+        {
+            Game.JoinLobbyEvent = new JoinLobbyEvent();
+            Canvas.SetScreen<GameScreen>();
+        }
+        Require("NGO loopback start", Host ? Net.StartHost() : Net.StartClient());
+    }
+
     private static IEnumerable<Func<bool>> Run()
     {
         yield return Until("start", AtMenu, 78);
@@ -246,17 +261,15 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         yield return Delay(.35f);
         Voice("boot");
         Require("Steam disabled", !Game.UseSteamNetwork);
+#if TRIO_LATE_JOIN
+        foreach (var step in CheckLateJoin())
+            yield return step;
+#else
         if (!Host)
             yield return Until("loopback host", () => Has("host-ready"), 80);
         if (Role == "two")
             yield return Until("first guest connected", () => Has("one-ready"), 55);
-        LoopbackTransport.Attach(Net);
-        if (!Host)
-        {
-            Game.JoinLobbyEvent = new JoinLobbyEvent();
-            Canvas.SetScreen<GameScreen>();
-        }
-        Require("NGO loopback start", Host ? Net.StartHost() : Net.StartClient());
+        StartLoopback();
         yield return Until("own lobby", () => Net.IsConnectedClient && !Busy &&
             Game.CurrentGameState.Value == GameState.InLobby && Game.GetControlledPlayerController() &&
             SceneManager.GetActiveScene().name == Game.LobbyScene, 62);
@@ -278,6 +291,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         yield return Delay(.55f);
         foreach (var step in ReleaseRound())
             yield return step;
+#endif
         yield return Gate("returned");
         if (Host)
             Game.DisconnectAndRestart(false);

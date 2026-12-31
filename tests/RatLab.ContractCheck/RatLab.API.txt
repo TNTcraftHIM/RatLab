@@ -1,0 +1,81 @@
+# 用 --list-api <dll> 导出候选清单。审阅差异后更新此文件并重新编译检查器。
+# <version> 随插件版本变化。其他常量、枚举值与可选参数默认值都参与比较。
+RatLab.API.Caption | System.String ToString()
+RatLab.API.Caption | struct
+RatLab.API.Capture | static System.Boolean TryEscape(RatController rat, System.Single disarmSeconds, System.Single safeSeconds)
+RatLab.API.Capture | static System.Single BlockSecondsLeft(System.UInt64 chefId)
+RatLab.API.Capture | static System.Void BlockGrabs(ChefController chef, System.Single seconds)
+RatLab.API.Capture | static System.Void GuardThisRound()
+RatLab.API.Capture | static class
+RatLab.API.ConfigBinding | static class
+RatLab.API.ConfigBinding | static extension System.Void BindOptions(BepInEx.Configuration.ConfigFile config, System.Action`1<BepInEx.Configuration.ConfigFile> bind)
+RatLab.API.IGoalOverride | abstract property System.Boolean get_Active()
+RatLab.API.IGoalOverride | abstract property System.Boolean get_Selected()
+RatLab.API.IGoalOverride | interface
+RatLab.API.IOpeningRoster | abstract property System.Boolean get_Locked()
+RatLab.API.IOpeningRoster | interface
+RatLab.API.IPanelView | abstract System.Boolean Button(System.String caption)
+RatLab.API.IPanelView | abstract System.Boolean Feature(System.String title, System.Boolean value, out System.Boolean open)
+RatLab.API.IPanelView | abstract System.Boolean Toggle(System.String title, System.Boolean value)
+RatLab.API.IPanelView | abstract System.Int32 Choice(System.String title, System.Int32 value, System.Collections.Generic.IReadOnlyList`1<System.String> choices)
+RatLab.API.IPanelView | abstract System.Int32 Step(System.String title, System.Int32 value, System.Int32 min, System.Int32 max, System.Int32 scale)
+RatLab.API.IPanelView | abstract System.Void Begin(System.Boolean visible, System.Boolean expand, System.Boolean lobbyNote)
+RatLab.API.IPanelView | abstract System.Void End()
+RatLab.API.IPanelView | abstract System.Void Note(System.String text)
+RatLab.API.IPanelView | abstract System.Void Title(System.String text)
+RatLab.API.IPanelView | abstract property System.Boolean get_Expanded()
+RatLab.API.IPanelView | implements System.IDisposable
+RatLab.API.IPanelView | interface
+RatLab.API.LobbyModuleAttribute | System.Void .ctor()
+RatLab.API.LobbyModuleAttribute | sealed class : System.Attribute
+RatLab.API.Panel | System.Boolean Button(System.String caption)
+RatLab.API.Panel | System.Boolean Feature(RatLab.API.TextTable words, System.String key, System.Boolean value, System.Action`1<RatLab.API.Panel> detail)
+RatLab.API.Panel | System.Boolean Feature(System.String title, System.Boolean value, System.Action`1<RatLab.API.Panel> detail)
+RatLab.API.Panel | System.Boolean Toggle(RatLab.API.Caption title, System.Boolean value)
+RatLab.API.Panel | System.Boolean Toggle(System.String title, System.Boolean value)
+RatLab.API.Panel | System.Int32 Choice(RatLab.API.TextTable table, System.String key, System.Int32 value, System.String[] keys)
+RatLab.API.Panel | System.Int32 Choice(System.String title, System.Int32 value, System.Collections.Generic.IReadOnlyList`1<System.String> choices)
+RatLab.API.Panel | System.Int32 Step(RatLab.API.Caption title, System.Int32 value, System.Int32 min, System.Int32 max, System.Int32 scale = 1)
+RatLab.API.Panel | System.Int32 Step(System.String title, System.Int32 value, System.Int32 min, System.Int32 max, System.Int32 scale = 1)
+RatLab.API.Panel | System.Void .ctor()
+RatLab.API.Panel | System.Void Note(RatLab.API.Caption text)
+RatLab.API.Panel | System.Void Note(System.String text)
+RatLab.API.Panel | System.Void Page(RatLab.API.TextTable text, System.String key, System.Action`1<RatLab.API.Panel> draw)
+RatLab.API.Panel | System.Void Page(System.String title, System.Action`1<RatLab.API.Panel> draw)
+RatLab.API.Panel | const System.String Id = "ratlab.api"
+RatLab.API.Panel | const System.String Version = <version>
+RatLab.API.Panel | property System.Boolean get_Hosting()
+RatLab.API.Panel | property System.Boolean get_Versus()
+RatLab.API.Panel | property System.Int32 get_ConnectedClientCount()
+RatLab.API.Panel | sealed class : BepInEx.BaseUnityPlugin
+RatLab.API.Panel | static System.Boolean AllClientsReportModule(System.String id, System.String version)
+RatLab.API.Panel | static System.Boolean OpenSettings()
+RatLab.API.Panel | static System.IDisposable RegisterOptions(System.String id, RatLab.API.TextTable words, System.String title, System.Action`1<RatLab.API.Panel> draw, RatLab.API.TextTable[] extraTables, System.Boolean versusOnly = true)
+RatLab.API.Panel | static System.IDisposable RegisterOptions(System.String id, RatLab.API.TextTable words, System.String title, System.Action`1<RatLab.API.Panel> draw, System.Boolean versusOnly = true)
+RatLab.API.Panel | static System.IDisposable RegisterOptions(System.String id, System.String title, System.Action`1<RatLab.API.Panel> draw, System.Boolean versusOnly = true)
+RatLab.API.Panel | static System.String MatchVersionIssue(System.String id, System.String version)
+RatLab.API.Panel | static System.Void Notify(System.String message)
+RatLab.API.Panel | static System.Void RegisterView(RatLab.API.IPanelView view)
+RatLab.API.Panel | static System.Void UnregisterView(RatLab.API.IPanelView view)
+RatLab.API.Panel | static property System.Boolean get_ReadOnly()
+RatLab.API.Panel | static property System.String get_RuntimeVersion()
+RatLab.API.PluginPatches | static System.Void Install(BepInEx.BaseUnityPlugin plugin, System.String id, System.Action register = null, System.Action unregister = null, System.String dependency = null)
+RatLab.API.PluginPatches | static System.Void Register(BepInEx.BaseUnityPlugin plugin, System.String id, System.Action register, System.Action unregister)
+RatLab.API.PluginPatches | static class
+RatLab.API.Round | static PlayerController ControlledPlayer(System.UInt64 clientId)
+RatLab.API.Round | static System.Boolean GoalsReplaced(System.Boolean preview)
+RatLab.API.Round | static class
+RatLab.API.Round | static event System.Void add_Ended(System.Action value)
+RatLab.API.Round | static event System.Void add_Started(System.Action`1<GameManager> value)
+RatLab.API.Round | static event System.Void add_Taunted(System.Action`1<RatController> value)
+RatLab.API.Round | static event System.Void remove_Ended(System.Action value)
+RatLab.API.Round | static event System.Void remove_Started(System.Action`1<GameManager> value)
+RatLab.API.Round | static event System.Void remove_Taunted(System.Action`1<RatController> value)
+RatLab.API.Round | static property System.Boolean get_Active()
+RatLab.API.Round | static property System.Int32 get_Id()
+RatLab.API.TextTable | RatLab.API.Caption Label(System.String key, params System.Object[] arguments)
+RatLab.API.TextTable | System.String Format(System.String key, params System.Object[] values)
+RatLab.API.TextTable | System.Void .ctor(System.Type owner, System.String name)
+RatLab.API.TextTable | property System.String get_Item(System.String key)
+RatLab.API.TextTable | sealed class : System.Object
+RatLab.API.TextTable | static property System.String get_Language()

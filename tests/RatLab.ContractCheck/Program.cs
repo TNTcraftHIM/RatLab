@@ -6,9 +6,28 @@ using Mono.Cecil;
 using Mono.Cecil.Cil;
 
 // 本机检查只读元数据，不执行游戏代码。CI 只运行不依赖游戏的规则测试。
-if (args.Length != 3)
+if (args.Length == 2 && args[0] == "--list-api")
+    return PublicApi.List(args[1]);
+if (args.Length == 4 && args[0] == "--check-api" && args[2] == "--rooms")
+{
+    using var loader = ModuleDefinition.ReadModule(args[1]);
+    using var rooms = ModuleDefinition.ReadModule(args[3]);
+    CheckIdentity(loader, "RatLab.MapLoader", "ratlab.maploader");
+    CheckIdentity(rooms, "RatLab.Rooms", "ratlab.rooms");
+    return PublicApi.Check(loader) ? 0 : 1;
+}
+if (args.Length >= 2 && args[0] == "--check-api" && !args.Contains("--rooms"))
+{
+    bool valid = true;
+    foreach (string path in args.Skip(1))
+        valid &= PublicApi.Check(path);
+    return valid ? 0 : 1;
+}
+if (args.Length != 3 || args[0].StartsWith("--", StringComparison.Ordinal))
 {
     Console.Error.WriteLine("Usage: RatLab.ContractCheck <Managed> <BepInEx core> <compiled plugins>");
+    Console.Error.WriteLine("       RatLab.ContractCheck --check-api <dll> [...] | --list-api <dll>");
+    Console.Error.WriteLine("       RatLab.ContractCheck --check-api <MapLoader.dll> --rooms <Rooms.dll>");
     return 2;
 }
 
@@ -22,8 +41,7 @@ const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatControlle
 const string TrapUpdate = "System.Void Mousetrap::Update()";
 const string PlainAlert = "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)";
 const string NamedAlert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
-// This verifier knows the v53 wire layout. A package patch number cannot select another layout.
-const string AdvancedChannel = "ratlab.advanced.v53";
+const string AdvancedChannel = "ratlab.advanced." + RatLab.BuildInfo.Version;
 const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
@@ -41,10 +59,7 @@ foreach (var item in expected)
     string name = item.Key;
     using var plugin = AssemblyDefinition.ReadAssembly(Path.Combine(args[2], name + ".dll"), options);
     var module = plugin.MainModule;
-    var entry = module.Types.Single(t => t.BaseType?.FullName == "BepInEx.BaseUnityPlugin");
-    var metadata = entry.CustomAttributes.Single(a => a.AttributeType.Name == "BepInPlugin").ConstructorArguments;
-    Require((string)metadata[0].Value == item.Value.Id, $"Bad BepInPlugin identity on {name}");
-    string version = (string)metadata[2].Value;
+    var (entry, version) = CheckIdentity(module, name, item.Value.Id);
     Require(version == plugin.Name.Version.ToString(plugin.Name.Version.Revision == 0 ? 3 : 4) &&
         plugin.Name.Version == typeof(Program).Assembly.GetName().Version, $"Plugin version mismatch on {name}.");
     var dependencies = entry.CustomAttributes.Where(a => a.AttributeType.FullName == "BepInEx.BepInDependency").ToArray();
@@ -114,24 +129,33 @@ foreach (var item in expected)
     }
     if (name == "RatLab.API")
     {
+        if (!PublicApi.Check(module))
+            return 1;
         CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
         CheckLobbySync(module, patches);
         CheckLateJoin(module, patches);
         CheckFontPreparation(module);
+        Require(module.GetType("RatLab.API.Panel").Fields.Any(f => f.Name == "Version" && f.Constant is RatLab.BuildInfo.Version),
+            "The compiled Panel.Version must match the channel version.");
+        static bool ReadOnly(TypeDefinition owner, string name, MetadataType type) =>
+            owner.Properties.Any(p => p.Name == name && p.PropertyType.MetadataType == type &&
+                p.GetMethod is { IsPublic: true, HasThis: true, HasParameters: false } && p.SetMethod == null);
+        var rules = module.GetType("RatLab.API.IRestaurantRules");
+        Require(rules is { IsNotPublic: true, IsInterface: true } && ReadOnly(rules, "AllowsLayoutChanges", MetadataType.Boolean),
+            "Restaurant rules must remain internal and expose a read-only permission for layout changes.");
         var layout = module.GetType("RatLab.API.IRestaurantLayout")
-            ?? throw new InvalidDataException("Missing restaurant layout API.");
-        Require(layout.Properties.Any(p => p.Name == "Active" && p.PropertyType.MetadataType == MetadataType.Boolean &&
-            p.GetMethod is { IsPublic: true, HasThis: true, HasParameters: false } && p.SetMethod == null),
-            "Layout providers must expose a read-only Active flag for the current restaurant.");
-        Require(layout.IsPublic && layout.IsInterface && layout.Methods.Any(m => m is
+            ?? throw new InvalidDataException("Missing internal restaurant layout interface.");
+        Require(layout.IsNotPublic && layout.IsInterface && ReadOnly(layout, "Active", MetadataType.Boolean) &&
+            ReadOnly(layout, "ReorderLayout", MetadataType.Int32),
+            "The internal layout provider must expose the active flag and layout number.");
+        Require(layout.Methods.Any(m => m is
         { IsPublic: true, HasThis: true, FullName: "System.String RatLab.API.IRestaurantLayout::RoomName(Location)" }),
             "The optional layout provider must accept a stock location and return a local room name.");
         Require(layout.Methods.Any(m => m.IsPublic && m.HasThis && m.FullName == AlternateStation &&
             m.Parameters[2].IsOut), "AlternateStation must return the local room name and write the station point via out.");
-        Require(layout.Properties.Any(p => p.Name == "AnnexOvenRoomName" && p.PropertyType.FullName == "System.String" &&
-                p.GetMethod is { IsPublic: true } && p.SetMethod == null) &&
-            layout.Events.Any(e => e.Name == "AnnexReady" && e.EventType.FullName == "System.Action" &&
-                e.AddMethod.IsPublic && e.RemoveMethod.IsPublic) &&
+        Require(ReadOnly(layout, "AnnexOvenRoomName", MetadataType.String) &&
+            new[] { "AnnexReady", "Restoring" }.All(eventName => layout.Events.Any(e => e.Name == eventName &&
+                e.EventType.FullName == "System.Action" && e.AddMethod.IsPublic && e.RemoveMethod.IsPublic)) &&
             layout.Methods.Any(m => m.IsPublic && m.FullName == AnnexMove),
             "The annex must expose its local oven name, readiness event and reversible move callback.");
         CheckGrabClock(module);
@@ -233,7 +257,18 @@ foreach (var item in expected)
     }
     Console.WriteLine($"{name}: {patches.Count} patch registrations, {refs} external member references verified.");
 }
-return 0;
+var mapLoader = Path.Combine(args[2], "RatLab.MapLoader.dll");
+return File.Exists(mapLoader) && !PublicApi.Check(mapLoader) ? 1 : 0;
+
+static (TypeDefinition Entry, string Version) CheckIdentity(ModuleDefinition module, string name, string id)
+{
+    var entry = module.Types.Single(t => t.BaseType?.FullName == "BepInEx.BaseUnityPlugin");
+    var metadata = entry.CustomAttributes.Single(a => a.AttributeType.FullName == "BepInEx.BepInPlugin").ConstructorArguments;
+    Require(module.Assembly.Name.Name == name && (string)metadata[0].Value == id,
+        $"Expected {name} with BepInPlugin GUID {id}, found {module.Assembly.Name.Name} with {metadata[0].Value}.");
+    Console.WriteLine($"{name}: BepInPlugin GUID {id} verified.");
+    return (entry, (string)metadata[2].Value);
+}
 
 static void CheckFontPreparation(ModuleDefinition module)
 {
@@ -377,6 +412,12 @@ static void CheckLateJoin(ModuleDefinition module, List<Hook> patches)
         check.Handler.Body.Instructions.Any(i => i.Offset > saved.Offset && i.OpCode.Code == Code.Stfld &&
             i.Operand is FieldReference { Name: "Approved" } && i.Previous.OpCode.Code == Code.Ldc_I4_0),
         "Only an active roster lock may reject a new approval after saving the host's state.");
+    const string reason = "Rat Lab · Match in progress. Please join in the lobby.";
+    Require(check.Handler.DeclaringType.Fields.Any(f => f.Name == "Reason" && f.Constant is reason),
+        "Keep the late-join disconnect reason stable across releases.");
+    Require(check.Handler.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { FullName: "System.String Unity.Netcode.NetworkManager/ConnectionApprovalResponse::Reason" } &&
+        i.Previous.Operand is reason), "Send the fixed late-join reason in the approval response.");
     // 当前 NGO 会先把远端审批结果写给本机。只有这条原生写入仍存在时才需要恢复房主。
     var local = Calls(check.Original, "System.Void Unity.Netcode.NetworkClient::set_IsApproved(System.Boolean)")[0];
     Require(local.Previous.Operand is FieldReference { Name: "Approved" } &&
@@ -387,8 +428,13 @@ static void CheckLateJoin(ModuleDefinition module, List<Hook> patches)
         "Recheck the local approval write and the host-only restoration path.");
     const string label = "System.Void ModalScreen::SetLabel(System.String)";
     Calls(explain.Original, label);
-    Require(Calls(explain.Handler, "System.String Unity.Netcode.NetworkManager::get_DisconnectReason()")[0].Offset <
-        Calls(explain.Handler, label)[0].Offset, "Explain only a matching disconnection reason.");
+    var read = Calls(explain.Handler, "System.String Unity.Netcode.NetworkManager::get_DisconnectReason()")[0];
+    var match = Calls(explain.Handler, "System.Boolean System.String::op_Equality(System.String,System.String)", hasThis: false)[0];
+    var show = Calls(explain.Handler, label)[0];
+    Require(read.Next.Operand is reason && read.Next.Next == match && match.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        match.Next.Operand is Instruction skip && skip.Offset > show.Offset && match.Offset < show.Offset &&
+        show.Previous.Operand is MethodReference { FullName: "System.String RatLab.API.Panel::get_LateJoinNotice()" },
+        "Localize the disconnected modal only when the exact late-join reason matches.");
 }
 
 static void CheckTaunt(MethodDefinition client)
@@ -1274,7 +1320,7 @@ static void CheckGoalLock(List<Hook> patches)
     Require(timer.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Offset < complete.Offset &&
         i.Operand is FieldReference { FullName: "System.Single Interactable::interactionTimer" }),
         "LateUpdate must still advance the interaction timer before completion.");
-    // 幽影鼠需在所有端观察原版读条，即使房主随后决定暂停本次任务计时。
+    // 幽影需在所有端观察原版读条，即使房主随后决定暂停本次任务计时。
     const string timing = "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar";
     const string actor = "PlayerController Interactable::get_InteractingPlayer()";
     var timers = tick.Handler.Module.GetType("RatLab.Advanced.InteractionTimer");
@@ -2640,6 +2686,44 @@ static void CheckChefChoice(ModuleDefinition plugin)
         hud.Methods.Single(m => m.Name == "Draw").FullName, hasThis: false);
 }
 
+static bool ReadsSaved(Instruction store, Instruction load) => (store.OpCode.Code, load.OpCode.Code) switch
+{
+    (Code.Stloc_0, Code.Ldloc_0) or (Code.Stloc_1, Code.Ldloc_1) or
+    (Code.Stloc_2, Code.Ldloc_2) or (Code.Stloc_3, Code.Ldloc_3) => true,
+    (Code.Stloc or Code.Stloc_S, Code.Ldloc or Code.Ldloc_S) => store.Operand == load.Operand,
+    _ => false
+};
+
+// 只检查读取局号之前的长度筛选。帧长提前算入 isFrame，仅客机接收；侦察信号在两个方向各出现一次。
+static void CheckPacketLengths(MethodDefinition receive, Dictionary<string, int> lengths)
+{
+    var fields = receive.DeclaringType.Fields.Where(f => f.Name.EndsWith("Bytes", StringComparison.Ordinal)).ToArray();
+    var literals = fields.Where(f => f.HasConstant).ToArray();
+    foreach (var f in literals)
+        lengths.Add(f.Name, (int)f.Constant);
+    var position = Calls(receive, "System.Int32 Unity.Netcode.FastBufferReader::get_Position()")[0];
+    var stored = position.Next.Next;
+    var host = Calls(receive, "System.Boolean Unity.Netcode.NetworkManager::get_IsHost()", 2)[0].Next;
+    Require(position.Next.OpCode.Code == Code.Sub && host.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
+        "Recheck the incoming packet size and host/client split in Session.Receive.");
+    var client = (Instruction)host.Operand;
+    var epoch = Calls(receive, "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<System.UInt32>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForPrimitives)")[0];
+    var routes = new Dictionary<(string Receiver, int Size), string>();
+    foreach (var read in receive.Body.Instructions.TakeWhile(i => i != epoch).Where(i => ReadsSaved(stored, i)))
+    {
+        string receiver = read.Offset > host.Offset && read.Offset < client.Offset ? "host" : "client";
+        string field = read.Next.Operand is FieldReference f ? f.Name :
+            literals.Single(c => (int)c.Constant == LoadInt(read.Next)).Name;
+        int size = lengths[field];
+        if (!routes.TryAdd((receiver, size), field))
+            throw new InvalidDataException($"Session.Receive: {receiver} cannot distinguish {routes[(receiver, size)]} " +
+                $"from {field} at {size} bytes.");
+    }
+    Require(routes.Values.ToHashSet().SetEquals(fields.Select(f => f.Name)),
+        "Every Session packet length must be checked before reading the epoch.");
+}
+
 static void CheckTuning(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
@@ -2668,7 +2752,7 @@ static void CheckTuning(ModuleDefinition plugin)
         frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
         Bytes(tuning) == 67 && Bytes(frame) == 379 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        "Recheck the v53 channel, 379-byte role frame body and 18-byte exile report.");
+        $"Recheck {AdvancedChannel}, the 379-byte role frame body and 18-byte exile report.");
     // 偏移从包含四字节局号的 383 字节消息开头算。
     var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
     foreach (var (name, type, offset) in new[]
@@ -2686,9 +2770,9 @@ static void CheckTuning(ModuleDefinition plugin)
         int position = Array.FindIndex(body, f => f.Name == name);
         Require(position >= 0 && body[position].FieldType.FullName == type &&
             sizeof(uint) + body.Take(position).Sum(f => Bytes(f.FieldType)) == offset,
-            $"Expected {type} Frame.{name} at v53 wire offset {offset} including the epoch.");
+            $"Expected {type} Frame.{name} at wire offset {offset} including the epoch.");
     }
-    // 纯任务包没有职业字段。幽影鼠、召回和饥饿倍率的还原值由双端探针核对。
+    // 纯任务包没有职业字段。幽影、召回和饥饿倍率的还原值由双端探针核对。
     var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
     Require(Bytes(tasks) == 29 && tasks.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
         tasks.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(
@@ -2722,7 +2806,9 @@ static void CheckTuning(ModuleDefinition plugin)
             packet.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(fieldOrder.Split(',')),
             $"Recheck {type} fields and the {wireBytes}-byte packet including the epoch.");
     }
+    var lengths = new Dictionary<string, int>();
     foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("TaskFrame", "TaskFrameBytes"),
+        ("MoleView", "ReportBytes"), ("DuelRequest", "DuelBytes"),
         ("Cast", "CastBytes"), ("ExileReport", "ExileBytes"), ("ScoutSignal", "SightBytes"),
         ("GambleReady", "ReadyBytes"), ("GambleNotice", "GambleNoticeBytes"),
         ("PuppetRequest", "PuppetBytes"),
@@ -2735,7 +2821,9 @@ static void CheckTuning(ModuleDefinition plugin)
         Require(size.Previous?.OpCode.Code == Code.Ldc_I4_4 && size.Next?.OpCode.Code == Code.Add &&
             size.Next.Next?.OpCode.Code == Code.Stsfld && size.Next.Next.Operand is FieldReference field && field.Name == length,
             $"Include the four-byte epoch in {length}.");
+        lengths.Add(length, sizeof(uint) + Bytes(plugin.GetType("RatLab.Advanced." + type)));
     }
+    CheckPacketLengths(Method("Session", "Receive"), lengths);
     // 和便携测试独立核对交付件顺序。字段总长度相同也可能出现位置互换或只改了菜单。
     var added = new (string Field, string Type, string Reader)[]
     {
@@ -2971,13 +3059,6 @@ static void CheckTarotDraw(ModuleDefinition plugin)
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
     static bool ResultField(Instruction i, string name) =>
         i.Operand is FieldReference { DeclaringType.Name: "TarotResult" } field && field.Name == name;
-    static bool ReadsSaved(Instruction store, Instruction load) => (store.OpCode.Code, load.OpCode.Code) switch
-    {
-        (Code.Stloc_0, Code.Ldloc_0) or (Code.Stloc_1, Code.Ldloc_1) or
-        (Code.Stloc_2, Code.Ldloc_2) or (Code.Stloc_3, Code.Ldloc_3) => true,
-        (Code.Stloc or Code.Stloc_S, Code.Ldloc or Code.Ldloc_S) => store.Operand == load.Operand,
-        _ => false
-    };
 
     // 笼内可用职业的完整名单由 CageSkillTests 对照。瞄准和房主复核都不能再套用仅限笼外的定位条件。
     Call(Method("LocalView", "SendAimed"), "RatStatus", "CageBlocks");

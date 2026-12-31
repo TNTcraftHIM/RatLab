@@ -30,13 +30,15 @@ public readonly struct GoalSnapshot : IEquatable<GoalSnapshot>
 /// <summary>场景中带有地点标注的对象快照。支持元组解构以保持源码兼容。</summary>
 public readonly struct LandmarkSnapshot : IEquatable<LandmarkSnapshot>
 {
+    private readonly string _type;
+
     public int Id { get; }
-    public string Type { get; }
+    public string Type => _type ?? string.Empty;
     public Location Location { get; }
     public Vector3 Position { get; }
 
     public LandmarkSnapshot(int id, string type, Location location, Vector3 position) =>
-        (Id, Type, Location, Position) = (id, type ?? string.Empty, location, position);
+        (Id, _type, Location, Position) = (id, type ?? string.Empty, location, position);
 
     public void Deconstruct(out int id, out string type, out Location location, out Vector3 position) =>
         (id, type, location, position) = (Id, Type, Location, Position);
@@ -48,7 +50,7 @@ public readonly struct LandmarkSnapshot : IEquatable<LandmarkSnapshot>
     public override bool Equals(object obj) => obj is LandmarkSnapshot other && Equals(other);
 
     public override int GetHashCode() =>
-        HashCode.Combine(Id, Type == null ? 0 : StringComparer.Ordinal.GetHashCode(Type), Location, Position);
+        HashCode.Combine(Id, StringComparer.Ordinal.GetHashCode(Type), Location, Position);
 
     public static bool operator ==(LandmarkSnapshot left, LandmarkSnapshot right) => left.Equals(right);
 
@@ -58,12 +60,14 @@ public readonly struct LandmarkSnapshot : IEquatable<LandmarkSnapshot>
 /// <summary>场景中启用且已生成的交互组件快照。支持元组解构以保持源码兼容。</summary>
 public readonly struct InteractableSnapshot : IEquatable<InteractableSnapshot>
 {
+    private readonly string _type;
+
     public int Id { get; }
-    public string Type { get; }
+    public string Type => _type ?? string.Empty;
     public Vector3 Position { get; }
 
     public InteractableSnapshot(int id, string type, Vector3 position) =>
-        (Id, Type, Position) = (id, type ?? string.Empty, position);
+        (Id, _type, Position) = (id, type ?? string.Empty, position);
 
     public void Deconstruct(out int id, out string type, out Vector3 position) =>
         (id, type, position) = (Id, Type, Position);
@@ -74,7 +78,7 @@ public readonly struct InteractableSnapshot : IEquatable<InteractableSnapshot>
     public override bool Equals(object obj) => obj is InteractableSnapshot other && Equals(other);
 
     public override int GetHashCode() =>
-        HashCode.Combine(Id, Type == null ? 0 : StringComparer.Ordinal.GetHashCode(Type), Position);
+        HashCode.Combine(Id, StringComparer.Ordinal.GetHashCode(Type), Position);
 
     public static bool operator ==(InteractableSnapshot left, InteractableSnapshot right) => left.Equals(right);
 

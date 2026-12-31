@@ -34,7 +34,7 @@ internal partial struct Frame
     public int Sequence;
     public float X, Y, Z;
     public double CueUntil;
-    // 职业局全员共用。0 表示无幽影鼠，1 表示其身体网络编号为 0。
+    // 职业局全员共用。0 表示无幽影，1 表示其身体网络编号为 0。
     public ulong WispActorPlusOne;
     public double HiddenUntil;
     // 屏息只写给当前厨师本人，身体编号由本帧直接取得。

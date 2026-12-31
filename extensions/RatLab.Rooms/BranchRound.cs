@@ -188,7 +188,7 @@ internal static class BranchRound
         }
         catch (Exception error)
         {
-            RoomsPlugin.Abort(error.Message);
+            RoomsPlugin.Abort(error.ToString());
         }
     }
 

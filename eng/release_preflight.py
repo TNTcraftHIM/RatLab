@@ -19,7 +19,6 @@ else:
 
 
 PLUGINS = {f"BepInEx/plugins/RatLab.{name}.dll" for name in package.PLUGINS}
-DOCUMENTS = package.DOCUMENTS
 THUNDERSTORE = {"icon.png", "README.md", "manifest.json"}
 # A path component cannot start with a colon. Adjacent CLR metadata indices
 # can look like a drive prefix followed by another colon, even in a clean DLL.
@@ -174,7 +173,7 @@ def check_content(name, data):
         text = data.decode("utf-8-sig")
         if not text.strip() or "\0" in text:
             raise ValueError(f"Expected nonempty UTF-8 text in {name}")
-        if name in DOCUMENTS:
+        if name in package.DOCUMENTS:
             package.check_document(name, text)
 
 
@@ -188,10 +187,13 @@ def inspect_bytes(data, digest, loader):
     actual = sha256(data).hexdigest()
     if actual != digest.lower():
         raise ValueError(f"Friends ZIP checksum mismatch. Actual SHA-256 {actual}")
-    expected = PLUGINS | DOCUMENTS | loader.keys()
+    expected = PLUGINS | loader.keys()
     attachments = {}
     if package.INCLUDE_NOTICES:
         expected.update((package.LICENSE_MEMBER, package.NOTICE_MEMBER, package.SOURCE_MEMBER))
+    else:
+        # Retain the original v39 test inventory. Never accept extra guides in a current bundle.
+        expected.update(package.DOCUMENTS)
     with ZipFile(BytesIO(data)) as archive:
         entries = archive.infolist()
         # The packager emits ordinary ZIPs with no preamble, comment or data after the 22-byte end record.
@@ -264,7 +266,9 @@ def main(argv=None):
         print(f"Local check failed. {exc}", file=sys.stderr)
         return 1
     print(f"Local inventory only: {package.BUNDLE}  SHA-256 {actual}")
-    print(f"{len(names)} files. {len(loader)} loader files, {len(PLUGINS)} plugins, {len(DOCUMENTS)} documents.")
+    kind = "license/source files" if package.INCLUDE_NOTICES else "documents"
+    print(f"{len(names)} files. {len(loader)} loader files, {len(PLUGINS)} plugins, "
+          f"{len(names) - len(loader) - len(PLUGINS)} {kind}.")
     if package.INCLUDE_NOTICES:
         print("Also checked the combined third-party notices and pinned UnityDoorstop source ZIP.")
     public_review(names)

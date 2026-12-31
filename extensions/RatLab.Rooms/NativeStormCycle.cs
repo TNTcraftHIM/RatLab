@@ -956,7 +956,8 @@ internal static class NativeStormCycle
 
     private static void ApplyWarningWave(float warningElapsed)
     {
-        float wave = 0.78f + 0.22f * Mathf.Sin(warningElapsed * 18f) * Mathf.Cos(warningElapsed * 7f);
+        // 预警灯使用单频 1.5 Hz 脉动。WCAG 2.2 2.3.1 与 XAG 118 还需评估整个画面。
+        float wave = 0.80f + 0.20f * Mathf.Sin(2f * Mathf.PI * 1.5f * warningElapsed);
         foreach (var (light, intensity) in WarningLamps)
         {
             if (light && light.enabled)
@@ -1015,6 +1016,9 @@ internal static class NativeStormCycle
                 if (_safePulseRemaining <= 0f && _pulseOverlay)
                     _pulseOverlay.enabled = false;
             }
+            var game = GameManager.instance;
+            if (!game || game.CurrentGameState == null || game.CurrentGameState.Value != GameState.InGame)
+                return;
             UpdateCycle(initial: false);
         }
 

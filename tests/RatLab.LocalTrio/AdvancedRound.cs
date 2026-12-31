@@ -45,7 +45,7 @@ public sealed partial class TrioProbe
         var care = Advanced("CareRequest");
         var snare = Advanced("SnareRequest");
         var cage = Advanced("CageReport");
-        Require("v53 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v53" &&
+        Require("Advanced wire sizes", (string)Read(_session, "Channel") == MatchChannel &&
             (byte)Read(_session, "Afterlife") == 5 &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Marshal.SizeOf(Advanced("TaskFrame")) == 29 &&

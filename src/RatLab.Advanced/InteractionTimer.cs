@@ -9,7 +9,7 @@ internal static class InteractionTimer
 {
     private static readonly List<Interactable> Timers = new();
 
-    // 读条由原版机关同步。幽影鼠显形和傀儡师提示都只查已开始的长按交互。
+    // 读条由原版机关同步。幽影显形和傀儡师提示都只查已开始的长按交互。
     internal static IReadOnlyList<Interactable> Active
     {
         get

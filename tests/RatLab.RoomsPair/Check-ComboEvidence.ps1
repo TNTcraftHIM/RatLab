@@ -63,7 +63,7 @@ foreach ($role in 'host','one') {
     if ($mapsOnly) {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {
-        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v53"
+        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.$version"
         $null = Read-ComboLine $role 0 'OK fresh room allows moving an empty cage'
         $null = Read-ComboLine $role 0 'OK 39-byte tarot result'
         $null = Read-ComboLine $role 0 'OK puppet request 52 and bowl effect 23'

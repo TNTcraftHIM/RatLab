@@ -16,7 +16,7 @@ internal sealed class GoalLockRules
         const double steps = 60;
         double seconds = configuredSeconds * (steps + rats - baselineRats) / steps;
         double rounded = System.Math.Round(seconds, System.MidpointRounding.AwayFromZero);
-        return (int)System.Math.Min(MaxSeconds, System.Math.Max(1, rounded));
+        return (int)System.Math.Min(MaxSeconds, rounded);
     }
 
     // 两个服务器时刻相减可能把 15 秒还原为 15.000000000000002，整秒提示不能多跳一秒。

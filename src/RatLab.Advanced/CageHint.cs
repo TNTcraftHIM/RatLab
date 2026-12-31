@@ -12,7 +12,7 @@ internal static class CageHint
     private static (ChefController Chef, int Frame, string Reason) _aim;
     private static (string Language, string Binding, string Label) _hold;
     private static (uint Epoch, ulong Actor, double At, bool Visible) _noSite;
-    private const double NoticeSeconds = 1.5;
+    private const double NoticeSeconds = 2;
 
     // 厨师选目标和 HUD 绘制都在 LateUpdate。只读提示可以用上一帧，不能借此补交互。
     internal static void Observe(ChefController chef, string reason) => _aim = (chef, Time.frameCount, reason);

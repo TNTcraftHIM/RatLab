@@ -4,6 +4,7 @@ param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
 $version = Get-RatLabVersion
+$advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-combo-'+[guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Synthetic shortcut log tests only. No gameplay or live evidence.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
@@ -20,7 +21,7 @@ function New-ComboLog([string]$role) {
     "$prefix r=0 OK silent, local transport, isolated profile"
     if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.$version"}
     if ($mode -cne 'maps-only') {
-        "$prefix r=0 advancedChannel=ratlab.advanced.v53"
+        "$prefix r=0 advancedChannel=$advancedChannel"
         "$prefix r=0 OK fresh room allows moving an empty cage"
         "$prefix r=0 OK 39-byte tarot result"
         "$prefix r=0 OK puppet request 52 and bowl effect 23"
@@ -242,16 +243,8 @@ foreach ($mode in $modes) {
         'puppet request 52'='puppet request 48'; 'bowl effect 23'='bowl effect 22'
         'gamble ready 16'='gamble ready 9'; 'notice 54'='notice 31'
         'action packet 5 bytes'='action packet 6 bytes'; 'afterlife command 5'='afterlife command 0'
-        '=0 advancedChannel=ratlab.advanced.v53'='=0 advancedChannel=ratlab.advanced.v48'
-        'advanced.v53'='advanced.v49'
-        'edChannel=ratlab.advanced.v53'='edChannel=ratlab.advanced.v52'
-        ' advancedChannel=ratlab.advanced.v53'=' advancedChannel=ratlab.advanced.v51'
-        'dChannel=ratlab.advanced.v53'='dChannel=ratlab.advanced.v50'
         'cage check default 16'='cage check default 8'; 'cage report 21'='cage report 22'
         'care 30'='care 29'; 'snare 17'='snare 16'
-        '0 advancedChannel=ratlab.advanced.v53'='0 advancedChannel=ratlab.advanced.v47'
-        'r=0 advancedChannel=ratlab.advanced.v53'='r=0 advancedChannel=ratlab.advanced.v46'
-        ' r=0 advancedChannel=ratlab.advanced.v53'=' r=0 advancedChannel=ratlab.advanced.v45'
         'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
         'kitchen wall 39'='kitchen wall 42'; 'original kitchen rack'='moved kitchen rack'
         'PANTRY_CHEF gates=2'='PANTRY_CHEF gates=0'; 'steps=310'='steps=2'; 'span=40'='span=240'
@@ -283,17 +276,19 @@ foreach ($mode in $modes) {
         '201/None/None'='201/Chef/Listen'; '202/None/None'='202/Scout/Listen'; 'seed=200'='seed=201'
         'built=2'='built=1'; 'spot=-1'='spot=0'; ' COMBO_END at=-360'=' COMBO_END at=-470'
         'tasks=True'='tasks=False'; 'roles=True'='roles=False'; 'mode=2 request=0'='mode=1 request=0'
-        'bell=0/100/-143'='bell=0/100/-978'; '.advanced.v53'='.advanced.v0'
-        'advancedChannel=ratlab.advanced.v53'='advancedChannel=ratlab.advanced.v39'
-        'ratlab.advanced.v53'='ratlab.advanced.v42'; 'Channel=ratlab.advanced.v53'='Channel=ratlab.advanced.v44'
+        'bell=0/100/-143'='bell=0/100/-978'
         'rooms.7.'='rooms.6.'; 'control blocked'='control enabled'; 'COMBO_ACTOR'='NO_ACTOR'; 'COMBO_RETURN'='NO_RETURN'
         'threshold=0'='threshold=3'; 'COMBO_OFFER'='NO_OFFER'; 'goals=4'='goals=2'; 'tv=26'='tv=25'; 'epoch=0'='epoch=1'
         'rings=10'='rings=11'; 'COMBO_SCORE'='BAD_SCORE'; 'steps=720'='steps=1'; 'peak=0.0200'='peak=0.3700'; 'distance=15.173'='distance=1.000'
         '201/Chef/Listen'='211/Chef/Listen'; 'COMBO_ROSTER'='NO_ROSTER'; 'short=铃(东厨)'='short=铃(西厨)'
         'COMBO_WORLD mode=4'='COMBO_WORLD mode=1'; 'points=1'='points=2'; 'geo=241/174'='geo=1/1'; 'OK clean exit'='OK dirty exit'
     }
+    $channelFaults = foreach ($old in 0,39,42,44,45,46,47,48,49,50,51,52,53) {
+        @{ Key=$advancedChannel; Value="ratlab.advanced.v$old" }
+    }
+    $channelFaults += @{ Key=$advancedChannel; Value='ratlab.advanced.0.0.55' }
     foreach ($role in 'host','one') {
-        foreach ($fault in $faults.GetEnumerator()) {
+        foreach ($fault in (@($faults.GetEnumerator()) + $channelFaults)) {
             $bad=$logs[$role].Replace($fault.Key,$fault.Value)
             if ($bad -ceq $logs[$role]) { continue }
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad

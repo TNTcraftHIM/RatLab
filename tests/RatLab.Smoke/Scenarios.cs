@@ -22,6 +22,10 @@ internal static partial class Scenarios
     private static uint _epoch;
     private const int FrameBytes = 383;
     private const int TaskFrameBytes = 33;
+    private static readonly string OtherPatchChannel = DifferentPatch(new Version(RatLab.API.Panel.Version));
+
+    private static string DifferentPatch(Version version) =>
+        "ratlab.advanced." + new Version(version.Major, version.Minor, version.Build == 0 ? 1 : version.Build - 1);
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -160,7 +164,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == RatLab.BuildInfo.Version, $"{name} matches the current API plugin version");
+            TestProtocol.Channel == "ratlab.advanced." + RatLab.API.Panel.Version, $"{name} matches the API and transport release");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -976,8 +980,9 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v53" && TestProtocol.PreviousChannel == "ratlab.advanced.v52" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v53 session without a v52 handler");
+        Require(Bus.Registered(TestProtocol.Channel) && TestProtocol.PreviousChannel == "ratlab.advanced.v53" &&
+            !Bus.Registered("ratlab.advanced.v52") && !Bus.Registered(TestProtocol.PreviousChannel) &&
+            !Bus.Registered(OtherPatchChannel), "the host registers the full release channel and no legacy or other patch handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -1074,7 +1079,8 @@ internal static partial class Scenarios
             door.Advance(door.InteractionTime * .4f + .2f);
             Bus.Inject(Scout.OwnerClientId, message);
             Bus.Inject(Fighter.OwnerClientId, message, TestProtocol.PreviousChannel);
-            Require(Game.alerts.Count == alerts + 1, "early, foreign and old-channel cage reports cannot alert");
+            Bus.Inject(Fighter.OwnerClientId, message, OtherPatchChannel);
+            Require(Game.alerts.Count == alerts + 1, "early, foreign and mismatched release cage reports cannot alert");
             Bus.Inject(Fighter.OwnerClientId, message);
             Bus.Inject(Fighter.OwnerClientId, message);
             Require(Game.alerts.Count == alerts + 2 && door.IsTimingVar.Value && door.InteractingPlayer == Fighter,
@@ -1301,7 +1307,7 @@ internal static partial class Scenarios
         Net.Disconnect(12);
         Game.RatControllers.RemoveAll(r => r.OwnerClientId == 12);
         Tick(912);
-        Require(Last(Chef).CarryBoost == 35, "a setting edit and departure cannot change the opening tier");
+        Require(Last(Chef).CarryBoost == 35, "a setting edit and departure cannot change the opening bonus");
         EnterLobby(913);
         StartRound(914);
         Require(Last(Chef).CarryBoost == 0, "the host can disable faster carrying without disabling other skills");
@@ -1309,7 +1315,15 @@ internal static partial class Scenarios
         SeatPlayers(7, 0);
         EnterLobby(915);
         StartRound(916);
-        Require(Last(Chef).CarryBoost == 15, "the local chef receives the seven-rat tier after changing seats");
+        Require(Last(Chef).CarryBoost == 20, "the local chef receives the seven-rat bonus after changing seats");
+        Chef.PhysicsTick();
+        Require(Chef.WalkDuringStep == 1 && Chef.CrouchDuringStep == .5f, "empty hands keep native acceleration");
+        Runner.Grab(Chef);
+        Chef.PhysicsTick();
+        Require(Chef.HeldRat == Runner && Almost(Chef.WalkDuringStep, 1.2f) && Almost(Chef.CrouchDuringStep, .6f) &&
+            Chef.Acceleration == 1 && Chef.CrouchAcceleration == .5f,
+            "seven rats give twenty percent walking and crouching acceleration only during a carry step");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
     }
 
     private static void CheckDirectRestart()
@@ -2195,9 +2209,12 @@ internal static partial class Scenarios
             messages.Inject(0, denial.Bytes);
             Require(door.CanBeInteractedBy(Chef) && CageReason() == "cage.no-site" && messages.Sent.Count == 0,
                 "the guest can retry immediately without acknowledging the denial");
-            clock.Offset += 1;
+            clock.Offset += 1.25;
+            Require(door.CanBeInteractedBy(Chef) && CageReason() == "cage.no-site",
+                "the denial is still readable at 1.75 seconds and does not block another hold");
+            clock.Offset += .25;
             messages.Inject(0, denial.Bytes);
-            Require(CageReason() == null, "a replay cannot renew the denial at the 1.5 second boundary");
+            Require(CageReason() == null, "a replay cannot renew the denial at the 2 second boundary");
             // The guest's estimate of server time may trail the next denial slightly.
             var next = (byte[])denial.Bytes.Clone();
             BitConverter.GetBytes(clock.Time + .25).CopyTo(next, 16);

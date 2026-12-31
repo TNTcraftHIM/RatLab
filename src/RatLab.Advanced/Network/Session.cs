@@ -8,7 +8,8 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v53";
+    // 旧房主可能先发角色帧，客机不能只依靠房主的版本核对。
+    internal const string Channel = "ratlab.advanced." + RatLab.API.Panel.Version;
     // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
     internal const byte Afterlife = 5;
     private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison;
@@ -525,7 +526,7 @@ internal static class Session
         frame.Job is >= Job.None and <= Job.Mole or Job.Wisp or Job.Tarot &&
         (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
             frame.Job is not (Job.Chef or Job.Ghost))) &&
-        // 全员看到同一只幽影鼠。有目标时，仅本人帧会指向自己的身体。
+        // 全员看到同一只幽影。有目标时，仅本人帧会指向自己的身体。
         (frame.WispActorPlusOne == 0 || (frame.WispActorPlusOne - 1 == frame.Actor) == (frame.Job == Job.Wisp)) &&
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&

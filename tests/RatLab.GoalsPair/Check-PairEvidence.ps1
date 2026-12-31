@@ -102,7 +102,7 @@ foreach ($role in 'host','one') {
         Test-NativeRecords
         continue
     }
-    $null=Get-ExpandedRecord '^channel=ratlab\.advanced\.v53 payload=383 tasks=33$'
+    $null=Get-ExpandedRecord "^channel=ratlab\.advanced\.$([regex]::Escape($PluginVersion)) payload=383 tasks=33$"
     $null=Get-ExpandedRecord '^OK cage timing defaults on but remains inactive in tasks-only rounds$'
     $null=Get-ExpandedRecord '^OK goal lock defaults off, only the host sets 3 seconds at 7 rats$'
     $timings = @($events -cmatch '^\w+ r=\d+ OK one rat uses a three-second lock$' -creplace '^\w+ r=(\d+) .*$', '$1')

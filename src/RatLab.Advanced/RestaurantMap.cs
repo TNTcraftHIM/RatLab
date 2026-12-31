@@ -22,29 +22,11 @@ internal static class RestaurantMap
 #else
     private const string RoomsId = "ratlab.rooms";
     private static IRestaurantLayout _bound;
-    internal static IRestaurantLayout Current
-    {
-        get
-        {
-            // 一次只用一家。多个插件同时接管时优先随包地图，其余按 GUID 序选择。
-            string selected = null;
-            IRestaurantLayout result = null;
-            foreach (var pair in Chainloader.PluginInfos)
-            {
-                var plugin = pair.Value?.Instance;
-                if (!plugin || !plugin.isActiveAndEnabled || plugin is not IRestaurantLayout map || !map.Active)
-                    continue;
-                if (pair.Key == RoomsId)
-                    return map;
-                if (selected == null || string.CompareOrdinal(pair.Key, selected) < 0)
-                {
-                    selected = pair.Key;
-                    result = map;
-                }
-            }
-            return result;
-        }
-    }
+    // 只有随包的 Rooms 实现餐厅布局协议。未接管本局时沿用原场景。
+    internal static IRestaurantLayout Current =>
+        Chainloader.PluginInfos.TryGetValue(RoomsId, out var info) &&
+        info?.Instance is IRestaurantLayout map && info.Instance && info.Instance.isActiveAndEnabled && map.Active
+            ? map : null;
 
     // 扩建可以单开，任务摆位和整厅重排均为零时也要按本局地图区分原房。
     internal static string RoomName(Location location, bool oven = false)

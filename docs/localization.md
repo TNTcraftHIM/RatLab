@@ -37,7 +37,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 - **抓捕与救援 → 鼠夹与救援 → 笼门装夹**（Catch & rescue → Traps & rescue → Trap the cage lock）。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。读条中[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键，同时提醒切换会中断开锁。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
 - [练习手册](../extensions/Practice/README.md)附英文快速入门。游戏内换语言不会重命名「进入练习房」快捷方式。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)、[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)都有简中和英文，按浏览器语言起步，页头可切换。编辑器的文字集中在页面里的一张双语表，由[核对脚本](../extensions/RatLab.Rooms/Editor/verify-room-editor.cjs)检查有没有漏译。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，按钮名和编辑器的英文界面一致。
-- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。另有中文[图鉴](../guide/template.html)、中英[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和中英职业速查。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。新装和升级都使用同一份完整包，一并更新指南和编辑器。
+- **内测整包**共 31 项。`RatLab-Docs/` 只放 BepInEx 原厂变更记录、项目许可、第三方声明和附带源码。可单独提供[中文说明书](install.txt)、[英文上手指南](install.en.md)、[地图指南](../extensions/RatLab.Rooms/安装说明.txt)、中文[图鉴](../guide/template.html)和中英[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)。升级后请单独归档残留旧资料，按本版文件核对。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。
 - **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页已列入[完整包清单](../eng/package.py)，也能单独生成。
 
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
@@ -56,7 +56,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 
 ## 设置与提示
 
-开局[职业教学](../src/RatLab.Advanced/RoleIntro.cs)使用[中英文词表](../src/RatLab.Advanced/Text/intro.tsv)，按当前键位显示 8 秒。改键、换输入设备、切语言或百变轮换时更新内容，原 8 秒期限不延长。当前设备没有绑定操作时，键帽显示“未绑定”，教学会说明“当前设备还没绑定这个操作”。只开「任务异化」时不显示职业教学。
+开局[职业教学](../src/RatLab.Advanced/RoleIntro.cs)使用[中英文词表](../src/RatLab.Advanced/Text/intro.tsv)，按当前键位显示 11 秒。改键、换输入设备、切语言或百变轮换时更新内容，不会延长显示时间。当前设备没有绑定操作时，键帽显示“未绑定”，教学会说明“当前设备还没绑定这个操作”。只开「任务异化」时不显示职业教学。
 
 同一个功能在房规里写名称，在交互键旁写玩家现在能做的动作。练习中的辅助键只写进练习教程。其他语言先对照本机实际界面和[玩法手册](design.md)。
 
@@ -112,7 +112,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 职业对抗 | Versus roles | 全员职业、技能鼠上限、厨师通用、鼠夹与受伤、开笼时机判定、毒饵警报和快速下药 |
 | 任务异化 | Task variants | 扩展任务池、随机任务点、随机复活法阵、随机电话号码和任务锁定 |
 | 老鼠职业、厨师流派 | Rat roles, Chef styles | 两页均从「职业与任务」首层进入。页内点职业名看详情，右侧开关决定是否入池。挣脱所需按键看格斗家，追猎看追猎者 |
-| 厨师通用 | Chef utilities | 按开局鼠数分档的冷却、大房抱鼠加速、屏息、厨师可搬空笼和笼内饥饿加速 |
+| 厨师通用 | Chef utilities | 按开局鼠数计算的冷却、大房抱鼠加速、屏息、厨师可搬空笼和笼内饥饿加速 |
 | 基础冷却 | Base cooldowns | v42 在「厨师通用」下新增的 `page.cooldowns` 子页。只调整和恢复按开局鼠数分档的三项冷却 |
 | 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家本条命的送笼次数和饥饿倍率。第 3 次起用 `cage.hunger-cap` 提示至少 3 次，倍率为 6。死后复活清零，生前换身保留次数 |
 | 应用本版平衡（14 项） | Apply balance (14 values) | `skill.rebalance-scope` 列出会恢复的 14 项，在原 12 项基础上增加格斗家挣脱所需按键和枪手落败眩晕。至少一项偏离默认值时房主才看到按钮 |

@@ -391,7 +391,7 @@ internal static class LocalView
             WispVisual.Apply(_state);
         if (_state.Phase == Phase.Match)
         {
-            // 套住完全隐身的幽影鼠时，先让幽影鼠交回网格，再由傀儡师接管。
+            // 套住完全隐身的幽影时，先让幽影交回网格，再由傀儡师接管。
             PuppetLook.Tick();
             PropLook.Tick();
             Hunt.Draw(actor as ChefController, _state);

@@ -21,6 +21,8 @@ public static class UiProbe
     public static readonly List<UnityEngine.Vector3> WarpSmoke = new();
     public static Func<UnityEngine.Vector3, bool> BowlInBounds;
     public static Action ClearBowlStage;
+    public static Action<int> NextLayout;
+    public static Func<(uint Epoch, bool Roles, byte Features, int Layout, int Pause, bool Traps)> Opening;
     public static bool? TimingResult;
     public static int TimingCalls;
     public static int BreakInput = -1, BreakDirection = -1, BreakIndex = -1;

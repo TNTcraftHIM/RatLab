@@ -16,11 +16,13 @@ def fixture_documents():
                 f'<head><title>Rat Lab</title><style>main{{display:block}}</style></head><body><main>{body}</main></body></html>').encode()
 
     tag, version = package.RELEASE, package.VERSION
+    channels = f"ratlab.lobby.2 ratlab.advanced.{version} ratlab.rooms.5.{version}"
     return {
         "README.txt": (f"Rat Lab {tag} 安装与开房指南 · 插件 {version}\n"
-                       f"{package.BUNDLE} ratlab.lobby.2 ratlab.advanced.v7 ratlab.rooms.5.{version}\n").encode("utf-8-sig"),
-        "README.en.md": f"# Rat Lab {tag} · Installation and first game\nPlugins {version}\n{package.BUNDLE}".encode(),
-        "Maps.txt": f"Rat Lab {tag} 地图指南 · Windows x64 · 插件 {version}\n{package.BUNDLE}".encode("utf-8-sig"),
+                       f"{package.BUNDLE} {channels}\n").encode("utf-8-sig"),
+        "README.en.md": (f"# Rat Lab {tag} · Installation and first game\nPlugins {version}\n"
+                         f"{package.BUNDLE} {channels}").encode(),
+        "Maps.txt": f"Rat Lab {tag} 地图指南 · Windows x64 · 插件 {version}\n{package.BUNDLE} {channels}".encode("utf-8-sig"),
         "RatLab-Guide.html": page("guide", version),
         "RatLab-Roles.html": page("roles", version),
         "room-editor.html": page("room-editor", "RatLab.Rooms/1"),
@@ -57,10 +59,36 @@ class PlayerDocuments(unittest.TestCase):
             if key.endswith(".html"):
                 continue
             for bad in (sample.replace(package.VERSION.encode(), b"0.0.0") + b"\n" + package.VERSION.encode(),
+                        sample.replace(package.VERSION.encode(), package.VERSION.encode() + b"0"),
                         sample.replace(package.BUNDLE.encode(), b"RatLab-v0-WithMaps.zip"),
+                        sample + b" and RatLab-v0-WithMaps.zip",
                         sample + b"\nPlugins 0.0.0"):
                 with self.subTest(key=key), self.assertRaisesRegex(ValueError, "Wrong release"):
                     release_preflight.check_content("RatLab-Docs/" + key, bad)
+
+    def test_standalone_documents_still_reject_empty_invalid_or_private_content(self):
+        for key, sample in fixture_documents().items():
+            name = "RatLab-Docs/" + key
+            for bad in (b" ", b"\xff", b"old release", sample + b"\x00"):
+                with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                    release_preflight.check_content(name, bad)
+            for path in (b"/home/PrivateName/game", b"C:\\Users\\PrivateName\\file.txt"):
+                with self.subTest(key=key, path=path), self.assertRaisesRegex(ValueError, "local path") as error:
+                    release_preflight.check_content(name, sample + path)
+                self.assertNotIn("PrivateName", str(error.exception))
+
+    def test_player_guides_use_only_the_versioned_match_channel(self):
+        channel = f"ratlab.advanced.{package.VERSION}".encode()
+        for key, sample in fixture_documents().items():
+            if key.endswith(".html"):
+                continue
+            name = "RatLab-Docs/" + key
+            release_preflight.check_content(name, sample + b"\nBepInEx/config/ratlab.advanced.cfg")
+            for bad in (sample.replace(channel, b"ratlab.advanced.v53"), sample.replace(channel, b""),
+                        sample.replace(channel, channel + b".1"), sample + b"\nratlab.advanced.v53",
+                        sample + b"\nratlab.advanced.0.0.0"):
+                with self.subTest(key=key, bad=bad), self.assertRaisesRegex(ValueError, "channel"):
+                    release_preflight.check_content(name, bad)
 
     def test_preparation_checks_each_page_before_reading_plugins(self):
         # Exercise the real install guides and editor. Replace only the two generated pages.

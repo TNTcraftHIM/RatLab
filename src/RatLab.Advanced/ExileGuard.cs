@@ -4,11 +4,11 @@ namespace RatLab.Advanced;
 
 internal static class ExileGuard
 {
-    // 房主复核两具原身体。空手和瞄准由放逐起手检查，放物与读条沿用决斗规则。
+    // 房主已用 DuelAim.Select 复核视线和目标资格，并比对身体编号。这里再查控制权、放物与读条。
     internal static bool CanEnter(ChefController chef, RatController rat) =>
         chef && chef.IsSpawned && chef.IsServer && !chef.IsBotVar.Value &&
         Round.ControlledPlayer(chef.OwnerClientId) == chef && Duel.State.Phase == DuelPhase.None &&
-        DuelAim.Eligible(rat, chef) && rat.ControllingClientIdVar.Value == rat.OwnerClientId &&
+        rat.ControllingClientIdVar.Value == rat.OwnerClientId &&
         rat.AllVisuals && rat.FirstPersonCameraPosition && DuelGuard.CanLeave(chef, rat);
 
     // 房主已放逐鼠，远端原版位置还没同步时，先移走这只鼠的抓取候选。

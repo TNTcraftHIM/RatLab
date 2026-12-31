@@ -513,8 +513,8 @@ internal static class LobbySync
         if (bytes > MaxManifest + 1)
             FitModules(modules, MaxManifest + 1, item => (item.Id, item.Text.Length + 1));
         Omitted = count - modules.Count;
-        string manifest = string.Join("|", modules.ConvertAll(item => item.Text));
-        return ValidManifest(manifest) ? manifest : "";
+        // 本机条目来自已核对的 BepInEx 元数据。远端输入才需要按报文重新解析。
+        return modules.Exists(item => item.Id == Panel.Id) ? string.Join("|", modules.ConvertAll(item => item.Text)) : "";
     }
 
     internal static string VersionOf(string manifest, string id)

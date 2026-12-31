@@ -20,6 +20,7 @@ public sealed class LobbySyncTests : IDisposable
     private const string Extension = "Example.Rats_v2-1";
     private const string ExtensionVersion = "1.2.3";
     private const string WithExtension = Extension + "=" + ExtensionVersion + "|" + Local;
+    private const string Future = "Future.Tools";
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static GameManager Game => GameManager.instance;
@@ -124,6 +125,38 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Equal(Packet(1, BitConverter.ToUInt32(sent.Bytes, 1), WithExtension), sent.Bytes);
         Assert.Equal(WithExtension, LobbySync.Local);
         Assert.Equal(0, LobbySync.Omitted);
+    }
+
+    [Fact]
+    public void AnUnknownFutureModuleDoesNotChangeVersionChecksForKnownModules()
+    {
+        ListPlugin(Extension).Metadata = new BepInPlugin(Extension, "", "1.0.00");
+        ListPlugin("Example.Beta").Metadata = new BepInPlugin("Example.Beta", "", "1.0.0-beta+build");
+        Poll(0);
+        // BepInEx normalizes numeric components and leaves unparseable metadata unset.
+        Assert.Equal($"{Extension}=1.0.0|{Local}", LobbySync.Local);
+        string unknown = $"{Future}=9.0.0|{Local}";
+        Bus.Inject(7, Packet(1, 1, $"{Extension}=1.0.1|{unknown}"), TestProtocol.Lobby);
+        Assert.Equal("9.0.0", LobbySync.VersionOf(LobbySync.Reports[7], Future));
+        Assert.False(LobbySync.AllClientsReportModule(Future, "9.0.0"));
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
+        Assert.Equal<(ulong, string, string)?>((7, Extension, "1.0.1"), LobbySync.ModuleIssue(Extension, "1.0.0", Version));
+        Bus.Inject(7, Packet(1, 2, $"{Extension}=1.0.0|{unknown}"), TestProtocol.Lobby);
+        Assert.True(LobbySync.AllClientsReportModule(Extension, "1.0.0"));
+    }
+
+    [Fact]
+    public void ANewerCoreVersionRemainsAMismatchThroughoutLoading()
+    {
+        Poll(0);
+        string report = $"ratlab.advanced={Version}|ratlab.api=9.0.0";
+        Bus.Inject(7, Packet(1, 17, report), TestProtocol.Lobby);
+        Assert.Equal(report, LobbySync.Reports[7]);
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.api", Version));
+        ExpectIssue(7, "ratlab.api", "9.0.0");
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Bus.Inject(7, Packet(1, 18, Local), TestProtocol.Lobby);
+        ExpectIssue(7, "ratlab.api", "9.0.0");
     }
 
     [Fact]
@@ -563,7 +596,7 @@ public sealed class LobbySyncTests : IDisposable
         Bus.Inject(7, Packet(1, 0, Api), TestProtocol.Lobby);
         Bus.Inject(7, [1, 17], TestProtocol.Lobby);
         Bus.Inject(7, [.. valid, 0xff], TestProtocol.Lobby);
-        foreach (string invalid in new[] { "", "other=" + Version, "ratlab.config=" + Version, "ratlab.api=oops",
+        foreach (string invalid in new[] { "", "other=" + Version, "ratlab.config=" + Version, "ratlab.api=oops", "ratlab.api=",
             "other/mod=" + Version + "|" + Api, Api + "|" + Api, Api + "|ratlab.advanced=" + Version,
             Api + "\n", Api + "\0", new string('x', 513) })
             Bus.Inject(7, Packet(1, 17, invalid), TestProtocol.Lobby);
@@ -574,6 +607,50 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Equal(Api, LobbySync.Reports[7]);
         Bus.Inject(7, Packet(1, 17, "bad"), TestProtocol.Lobby);
         Assert.Equal(Api, LobbySync.Reports[7]);
+    }
+
+    [Fact]
+    public void UnknownMessagesAndBrokenManifestsKeepTheLastCompleteReportAndSnapshot()
+    {
+        // Vary only the final extension ID to cross the byte limit with otherwise valid entries.
+        string prefix = string.Concat(Enumerable.Range(0, 7).Select(i => $"Extra{i}".PadRight(53, 'x') + "=1.0.1|"));
+        string suffix = "=9.0.0|" + Local;
+        string id = Future.PadRight(512 - prefix.Length - suffix.Length, 'x');
+        Assert.InRange(id.Length, 1, 63);
+        string full = prefix + id + suffix;
+        Assert.Equal(512, Encoding.UTF8.GetByteCount(full));
+        string[] invalid =
+        [
+            prefix + id + "x" + suffix, $"{Future}=9.0.0", $"{Future}=|{Local}",
+            $"{Future}=1.0.00|{Local}", $"{Future}=1.0.0-beta|{Local}", $"{Future}=1.0.0+build|{Local}",
+            $"{Future}=1=2|{Local}", $"{Future}=1.0||{Local}", $"{Future}=1.0|{Future}=2.0|{Local}",
+            $"{Local}|{Future}=1.0"
+        ];
+        Poll(0);
+        Bus.Inject(7, Packet(1, 17, full), TestProtocol.Lobby);
+        Assert.Equal(full, LobbySync.Reports[7]);
+        foreach (byte kind in new byte[] { 0, 3, 255 })
+            Bus.Inject(7, Packet(kind, 18, Api), TestProtocol.Lobby);
+        foreach (string bad in invalid)
+            Bus.Inject(7, Packet(1, 18, bad), TestProtocol.Lobby);
+        LobbySync.Publish("original");
+        Poll(1);
+        Assert.Equal(Packet(2, 17, $"0\t{Local}\n7\t{full}\n\noriginal"), Assert.Single(Bus.Sent).Bytes);
+
+        LobbySync.Close();
+        Bus.Sent.Clear();
+        uint token = Guest();
+        byte[] State(byte kind, string report, string rules) =>
+            Packet(kind, token, $"0\t{report}\n7\t{Local}\n\n{rules}");
+        Bus.Inject(0, State(2, full, "original"), TestProtocol.Lobby);
+        foreach (byte kind in new byte[] { 0, 3, 255 })
+            Bus.Inject(0, State(kind, Api, "unknown"), TestProtocol.Lobby);
+        foreach (string bad in invalid)
+            Bus.Inject(0, State(2, bad, "broken"), TestProtocol.Lobby);
+        Assert.Equal("original", LobbySync.Snapshot);
+        Assert.Equal(full, LobbySync.Reports[0]);
+        Assert.Equal(Local, LobbySync.Reports[7]);
+        Assert.Equal("9.0.0", LobbySync.VersionOf(LobbySync.Reports[0], id));
     }
 
     [Fact]

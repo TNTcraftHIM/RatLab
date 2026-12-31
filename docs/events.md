@@ -12,7 +12,7 @@
 | 响应一次有效嘲讽 | `Round.Taunted` 传入 `RatController` | 原版计时归零后，房主每帧对同一玩家只通知一次。被抱的清醒鼠也能嘲讽。技能能否发动还要另判 |
 | 结束一局 | `Round.Ended` 无参数 | `Round.Active` 已为假，`Round.Id` 仍是旧局号。释放自己的引用，旧对象可能已销毁 |
 | 看已揭晓目标、笼位和机关 | 可选 [MapLoader](../extensions/RatLab.MapLoader/Example/MapNotes.cs) 的 `Map.Changed` | 房主在 `InitLevel` 后合并采样。先订阅再读 `Map.Current`，收到 `null` 时丢弃快照 |
-| 撤回依附餐厅原件的调整 | 各端订阅 [`IRestaurantLayout.Restoring`](api.md#跟随原餐厅的布局) | 客机的任务帧可能早于地图确认。即使当前布局为 0，摆位后也要订阅。收到通知先撤回调整并退订，等后续有效帧再按本端实际布局摆放 |
+| 撤回依附餐厅原件的调整 | 各端订阅 [`IRestaurantLayout.Restoring`](architecture.md#跟随原餐厅的布局) | 客机的任务帧可能早于地图确认。即使当前布局为 0，摆位后也要订阅。收到通知先撤回调整并退订，等后续有效帧再按本端实际布局摆放 |
 
 ### 每局统计嘲讽过的玩家数
 

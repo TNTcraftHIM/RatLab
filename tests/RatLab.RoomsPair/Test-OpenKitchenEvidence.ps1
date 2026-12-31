@@ -4,6 +4,7 @@ param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
 $version = Get-RatLabVersion
+$advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-openkitchen-'+[guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Synthetic open-kitchen log tests. No gameplay or live evidence.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
@@ -16,7 +17,7 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
     "$p channel=ratlab.rooms.7.$version"
-    "$p advancedChannel=ratlab.advanced.v53"
+    "$p advancedChannel=$advancedChannel"
     "$p OK fresh room allows moving an empty cage"
     "$p OK 39-byte tarot result"
     "$p OK puppet request 52 and bowl effect 23"
@@ -131,10 +132,12 @@ $origOne = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
 
 $rejected = 0
 $sharedMutations = @(
-    @('advanced.v53','advanced.v49'),
-    @('advanced.v53','advanced.v50'),
-    @('advanced.v53','advanced.v51'),
-    @('advanced.v53','advanced.v52'),
+    @($advancedChannel,'ratlab.advanced.v49'),
+    @($advancedChannel,'ratlab.advanced.v50'),
+    @($advancedChannel,'ratlab.advanced.v51'),
+    @($advancedChannel,'ratlab.advanced.v52'),
+    @($advancedChannel,'ratlab.advanced.v53'),
+    @($advancedChannel,'ratlab.advanced.0.0.55'),
     @('cage check default 16','cage check default 8'),
     @('cage report 21','cage report 17'),
     @('care 30','care 29'),

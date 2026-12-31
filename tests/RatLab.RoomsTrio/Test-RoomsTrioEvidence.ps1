@@ -73,15 +73,13 @@ try {
     Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.51 ' 'plugins='
     Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.52 ' 'plugins='
     Test-RoomsRejection two 'Wisp enabled by default' 'Wisp disabled by default' 'Wisp enabled by default'
-    Test-RoomsRejection host 'v53 Advanced protocol idle' 'v44 Advanced protocol idle' 'v53 Advanced protocol idle'
-    Test-RoomsRejection one 'v53 Advanced protocol idle' 'v45 Advanced protocol idle' 'v53 Advanced protocol idle'
-    Test-RoomsRejection two 'v53 Advanced protocol idle' 'v46 Advanced protocol idle' 'v53 Advanced protocol idle'
-    Test-RoomsRejection host 'v53 Advanced protocol idle' 'v47 Advanced protocol idle' 'v53 Advanced protocol idle'
-    Test-RoomsRejection two 'v53 Advanced protocol idle' 'v48 Advanced protocol idle' 'v53 Advanced protocol idle'
-    Test-RoomsRejection one 'v53 Advanced protocol idle' 'v49 Advanced protocol idle' 'v53 Advanced protocol idle'
-    Test-RoomsRejection one 'v53 Advanced protocol idle' 'v50 Advanced protocol idle' 'v53 Advanced protocol idle'
-    Test-RoomsRejection one 'v53 Advanced protocol idle' 'v51 Advanced protocol idle' 'v53 Advanced protocol idle'
-    Test-RoomsRejection one 'v53 Advanced protocol idle' 'v52 Advanced protocol idle' 'v53 Advanced protocol idle'
+    $channel = "Advanced channel ratlab\.advanced\.$versionPattern idle"
+    Test-RoomsRejection host $channel 'v53 Advanced protocol idle' 'Advanced channel'
+    Test-RoomsRejection two $channel 'Advanced channel ratlab.advanced.0.0.55 idle' 'Advanced channel'
+    foreach ($old in 44..53) {
+        $peer = @('host','one','two')[($old - 44) % 3]
+        Test-RoomsRejection $peer $channel "Advanced channel ratlab.advanced.v$old idle" 'Advanced channel'
+    }
     Test-RoomsRejection host 'cage timing is inactive without roles' 'cage timing active' 'cage timing is inactive'
     Test-RoomsRejection host 'manual rooms 16 and 17 use codes 25 and 26' 'manual rooms swapped' 'manual rooms 16 and 17'
     Test-RoomsRejection two 'manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24' 'manual rooms unavailable' 'manual rooms 7 to 10'

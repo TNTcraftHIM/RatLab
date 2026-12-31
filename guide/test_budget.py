@@ -1322,7 +1322,7 @@ class CatalogueTests(unittest.TestCase):
                     "gunslinger.duel", "exile.banish", "mole.report"):
             self.assertIn("按开局鼠数计算基础冷却", self.moves[key]["cost"], key)
         template = (budget.HERE / "template.html").read_text(encoding="utf-8")
-        self.assertIn("6 / 8 / 12 只鼠起分别加速 15% / 25% / 35%", template)
+        self.assertIn("抱鼠走路和蹲走的加速度随开局鼠数变化。3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数均匀过渡", template)
         self.assertIn("__COOLDOWN_ROWS__", template)
 
     def test_hunt_defaults_and_drain_cap_match_the_room_rules(self):

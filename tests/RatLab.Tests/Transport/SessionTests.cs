@@ -1978,8 +1978,11 @@ public partial class SessionTests : IDisposable
         Bus.Inject(7, Command(epoch - 1, 0));
         Bus.Inject(7, action[..^1]);
         Bus.Inject(7, [.. action, 0]);
-        Bus.Inject(7, action, PreviousChannel);
-        Bus.Inject(7, Direction(epoch, 44), PreviousChannel);
+        foreach (string channel in OtherChannels())
+        {
+            Bus.Inject(7, action, channel);
+            Bus.Inject(7, Direction(epoch, 44), channel);
+        }
         Bus.Inject(7, Encode(epoch, Match));
         Bus.Inject(0, action);
         Bus.Inject(9, action);
@@ -2595,6 +2598,43 @@ public partial class SessionTests : IDisposable
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IdenticalPayloadsFromAnotherBuildCannotOpenUpdateOrEndTheSession(bool roles)
+    {
+        SetClient();
+        ChangeState(GameState.InGame);
+        const uint epoch = 81;
+        var initial = roles ? Match : Tasks;
+        var update = initial with { Actor = 99 };
+        var first = Snapshot(epoch, initial);
+        var next = Snapshot(epoch, update);
+        var off = Encode(epoch, default(Frame));
+        var others = OtherChannels();
+        foreach (string channel in others)
+        {
+            Assert.False(Bus.Registered(channel));
+            Bus.Inject(0, first, channel);
+        }
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Empty(LocalView.Received);
+
+        Bus.Inject(0, first);
+        foreach (string channel in others)
+        {
+            Bus.Inject(0, next, channel);
+            Bus.Inject(0, off, channel);
+        }
+        Assert.Equal(epoch, Session.Epoch);
+        Assert.Equal(initial, Assert.Single(LocalView.Received));
+        Bus.Inject(0, next);
+        Assert.Equal(new[] { initial, update }, LocalView.Received);
+        Bus.Inject(0, off);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(Phase.Off, LocalView.Received[^1].Phase);
+    }
+
+    [Theory]
     [InlineData(234)]
     [InlineData(236)]
     [InlineData(237)]
@@ -2620,7 +2660,7 @@ public partial class SessionTests : IDisposable
 
         void InjectRetiredChannels(byte[] bytes)
         {
-            for (int version = 27; version <= 49; version++)
+            for (int version = 27; version <= 53; version++)
                 Bus.Inject(0, bytes, $"ratlab.advanced.v{version}");
             Bus.Inject(0, bytes, "ratlab.advanced.v330");
         }
@@ -2948,6 +2988,13 @@ public partial class SessionTests : IDisposable
     {
         GameManager.instance.CurrentGameState.Value = state;
         Session.Poll();
+    }
+
+    private static string[] OtherChannels()
+    {
+        var version = Version.Parse(BuildInfo.Version);
+        string prefix = $"ratlab.advanced.{version.Major}.{version.Minor}.";
+        return [PreviousChannel, prefix + (version.Build + 1), TestProtocol.Channel + ".0"];
     }
 
     private static byte[] Command(uint epoch, byte command) => [.. BitConverter.GetBytes(epoch), command];

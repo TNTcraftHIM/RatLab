@@ -14,7 +14,7 @@ Close the game. In Steam, browse the local files for Rat Game and find `Rat Game
 | --- | --- |
 | Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
 | Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
-| Internal test bundle (`RatLab-v56-WithMaps.zip`) | Includes the loader, plugins and tools. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
+| Internal test bundle (`RatLab-v56-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
 
 The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 
@@ -26,7 +26,9 @@ For manual installs, check that each DLL appears once under `BepInEx/plugins/`.
 | Room options, rescue, roles and tasks | `RatLab.QoL.dll`, `RatLab.Advanced.dll` |
 | Maps | `RatLab.MapLoader.dll`, `RatLab.Rooms.dll` |
 
-The two plugin packages omit the loader, the map editor and the other offline tools. In the internal test bundle, `RatLab-Docs/THIRD-PARTY-NOTICES.txt` lists the bundled licenses. Leave `UnityDoorstop-4.5.0-source.zip` in that folder. It requires no setup. The solo practice room is separate.
+The internal bundle’s `RatLab-Docs/` folder contains only the original `BepInEx-changelog.txt`, the project license `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the source archive `UnityDoorstop-4.5.0-source.zip`. Leave the source archive zipped. The two platform packages require a separate loader. The guides, map editor and solo practice room are available separately.
+
+Upgrading can leave older guides, role cards or an editor in `RatLab-Docs/`. Archive those files separately and use the guides and tools for this release.
 
 ## Start a round with friends
 
@@ -91,7 +93,7 @@ The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`
 
 The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
 
-Roles & Tasks uses `ratlab.advanced.v53`. The channel name identifies the protocol. Check **Module details** for the plugin version, **0.0.56**.
+Roles & Tasks uses `ratlab.advanced.0.0.56`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.56**.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches on and keeps the settings inside. You can still edit those settings while a switch is off.
 
@@ -206,7 +208,7 @@ Start with 2–4 players, including one human chef. Both challenges have two fix
 
 **Host drawing.** If you already have a compatible `Practice.room`, use it directly. The plugin packages omit the editor. Without a file, choose **Generated** or any of the three built-in maps listed above.
 
-**Drawing a map with the internal test bundle.** Open `RatLab-Docs/room-editor.html` in a browser. It starts in your browser's language and has a switch at the top. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **Export Practice.room**.
+**Drawing a map.** Open the separately supplied `room-editor.html` in a browser, or use [the editor in the repository](../extensions/RatLab.Rooms/Editor/room-editor.html). It starts in your browser's language and has a switch at the top. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **Export Practice.room**.
 
 Only the host needs the file. Back up any existing map and save `Practice.room` under `RatLab/Layouts/` in the active BepInEx configuration folder. For a manual install, save it as `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder.
 
@@ -220,11 +222,11 @@ Rounds with an expansion, an overhaul, a divider or a challenge do not unlock ac
 
 ## Versus roles
 
-Open **F8 → Roles & Tasks**. Go straight to **Rat roles** or **Chef styles** and select a name to edit its values. The switch on the right includes it in the draw. **Reset this page** on either list selects every entry on that page. Open an individual role to reset its numbers. Open **Versus roles** for the skilled rat cap and **Chef utilities**. The latter covers carrying speed, cage hunger, holding your breath and moving the empty cage.
+Open **F8 → Roles & Tasks**. Go straight to **Rat roles** or **Chef styles** and select a name to edit its values. The switch on the right includes it in the draw. **Reset this page** on either list selects every entry on that page. Open an individual role to reset its numbers. Open **Versus roles** for the skilled rat cap and **Chef utilities**. The latter covers acceleration while carrying a rat, cage hunger, holding your breath and moving the empty cage.
 
 Open **Chef utilities → Base cooldowns** to set the times for 7, 10 and 13 starting rats. The defaults are 30, 26 and 22 seconds respectively. Each setting accepts 5–120 seconds. Upgrading keeps your saved values. **Reset this page** restores seven settings on **Chef utilities** and three on **Base cooldowns**. Each page leaves the other unchanged. To restore all ten, reset both pages.
 
-An 8-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you change bindings or devices and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
+An 11-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you change bindings or devices and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
 
 Up to three rats receive a special role by default. On **Versus roles**, set **Skilled rat cap** (0–11) or enable **Roles for all** to ignore the cap. With the 11 default roles and at least three rats, the default cap gives you one Vanguard, one Ranger and one Support. To play all 11 rat roles at once, bring at least 11 rats and one chef. Enable all rat roles and set the cap to 11.
 
@@ -406,7 +408,7 @@ If you clear the trial, only the Exiler gets the message **The rat cleared the t
 
 ### Chef utilities
 
-- **Carry speed boost** starts on. With 6–7, 8–11 or 12+ rats at the start, carrying a rat gives a 15%, 25% or 35% boost respectively. Carrying an item does not grant this bonus.
+- **Carry speed boost** starts on. It increases walking and crouch-walking acceleration only while you carry a rat. The bonus is zero for up to 3 starting rats, 15% at 6, 25% at 8 and 35% at 12 or more. In between, the bonus rises linearly, rounded to the nearest whole percentage point. It has no effect when you’re empty-handed or carrying an item.
 - **Hold breath** starts on. Go prone with empty hands (C or L3) for 0.6 seconds to hide your heartbeat for up to 5 seconds. Standing up, picking something up or using your main skill ends the effect. The default cooldown is 20 seconds. Go prone again to restart it.
 - **Move empty cage** starts on in Versus roles, including when an older preset lacks `[Match] MoveEmptyCage`. An existing off setting stays off. The host can change it under **F8 → Roles & Tasks → Versus roles → Chef utilities**. When enabled, a reminder appears in the lower left during the chef’s role intro. Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt follows your current binding. Other regular interactions take priority. Releasing the key or looking away cancels the move.
   - If the bar fills and no spot is available, keep aiming at the cage. Only the chef sees “No open spot. Release and try again.” in the lower left. There’s no cooldown for this attempt. Release **Use**, then hold it again for 0.8 seconds to retry.
@@ -457,7 +459,7 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 - **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Use the channel where you received Rat Lab to report the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
-- **Offline guides.** The internal test bundle includes `RatLab-Docs/RatLab-Roles.html` for roles and controls, and `room-editor.html` for drawing maps. Both are in English and Simplified Chinese. The catalog (`RatLab-Guide.html`) in the same folder is mainly in Chinese.
+- **Offline guides.** The role cards (`RatLab-Roles.html`) and map editor (`room-editor.html`) are available separately in English and Simplified Chinese. The catalog (`RatLab-Guide.html`) is mainly in Chinese. Use copies supplied for this release.
 - **Disable or roll back.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader. To roll back, restore the older plugins and their matching configuration together.
 - **Saved maps.** Back up `BepInEx/config/ratlab.rooms.cfg` outside the game folder before downgrading. Older builds can overwrite newer map IDs. Restore the backup before launching v56 again.
 

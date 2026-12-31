@@ -98,6 +98,11 @@ internal static partial class Scenarios
         Runner.caged = true;
         PressShift();
         Runner.caged = false;
+        item.OwnerClientId = Scout.OwnerClientId;
+        PressShift();
+        Require(Last(Chef).Wait == 0 && Last(Runner).Exile.Empty && item.HeldBy == Runner && item.Drops == 0,
+            "a clear exile target with mismatched item ownership cannot spend the skill or drop the item");
+        item.OwnerClientId = Runner.OwnerClientId;
         var cheese = Chef.HoldCheese(8871);
         PressShift();
         cheese.Drop(Chef);
@@ -323,6 +328,16 @@ internal static partial class Scenarios
 
         StartDuelRound(3);
         sent = Bus.Sent.Count;
+        var request = DuelPacket(Runner.NetworkObjectId);
+        var replacement = GunTarget(Scout);
+        replacement.bounds = Runner.CharacterController.bounds;
+        GunRange.Objects = new[] { replacement };
+        Bus.Inject(Chef.OwnerClientId, request);
+        GunRange.Objects = new[] { GunTarget(Runner), Obstruction(1) };
+        Bus.Inject(Chef.OwnerClientId, request);
+        Require(Last(Chef).Wait == 0 && Last(Chef).Exile.Empty && Bus.Sent.Count == sent,
+            "the host rejects a substitute body and a wall even after the guest chose the original target");
+        GunRange.Objects = new[] { GunTarget(Runner) };
         Banish(ExileKind.Rope);
         Draw();
         Require(UiProbe.ExileRoom, "the rat enters before the chef body changes");
