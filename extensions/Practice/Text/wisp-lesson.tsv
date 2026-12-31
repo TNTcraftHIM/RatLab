@@ -1,12 +1,12 @@
 key	Chinese (Simplified)	English
-move	走几步看可见度变化，再按 {0} 静步走一次	Walk a few steps and watch your visibility. Press {0} to tread quietly, then walk again.
-door	对准笼门，按住 {0} 开笼，读条越久越显眼	Face the cage and hold {0} to open it. The longer it takes, the clearer you look.
+move	走几步看可见度，再按 {0} 试静步	Walk to watch your visibility, then press {0} to sneak.
+door	对准笼门按住 {0} 开笼，读条越久越显眼	Hold {0} at the cage door; longer actions reveal you more.
 revive	对准队友，按住 {0} 救援	Face your teammate and hold {0} to help.
-exposed	救援进度越高，厨师看得越清楚	The further you get, the clearer you look to the chef.
-hold	继续按住，观察可见度随救援进度上升	Keep holding. Watch visibility rise as the bar fills.
+exposed	读条越久，厨师看得越清楚	The longer you hold, the clearer you look to the chef.
+hold	继续按住，看可见度随进度上升	Keep holding as visibility rises with progress.
 cancel	试试中途松开交互键，站定后会再变淡	Release Use early and stay still to fade again.
-opened	笼门已开。让开出口，停下观察可见度	Cage open. Step aside and stop to watch yourself fade.
-helped	队友已获救。停下观察可见度	Teammate safe. Stand still to watch yourself fade.
+opened	笼门已开，站定观察重新变淡	Cage open. Stop moving to watch yourself fade.
+helped	队友已获救，站定观察重新变淡	Teammate safe. Stop moving to watch yourself fade.
 again	在练习菜单里还能预览厨师看到的鼠身	Preview how the chef sees you in the practice menu.
 preview	厨师眼中的可见度 {0}%	Visibility to the chef {0}%
-return	走路和静步各走几步，按 {0} 切换	Walk, then press {0} to tread quietly. Compare the two.
+return	按 {0} 切换静步，对比走路和静步的可见度	Press {0} to toggle quiet step and compare visibility.

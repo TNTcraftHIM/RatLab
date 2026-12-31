@@ -49,9 +49,9 @@ poison.cancel	松开或移开准星就会中断	Release or look away to cancel.
 poison.done	奶酪已下药，按 {0} 放下空瓶	Cheese poisoned. Press {0} to drop the empty bottle.
 goal.sudoku	对准中间空格，按 {0} 填 1	Aim at the center. Press {0} to enter 1.
 goal.listening	按 {0} 发动主技能 · V 换流派	{0} Use skill · V Switch style
-goal.echo	空手按 {0} 敲锅，听见脚步就能再敲，定身 1.2 秒	Press {0} empty-handed. Once you hear footsteps, strike again to root rats for 1.2s.
+goal.echo	空手按 {0} 敲锅听脚步，听见后再敲定身	Press {0} empty-handed to hear footsteps, then again to root.
 goal.closingtime	时间到之前，把老鼠送进笼子	Cage the rats before time runs out.
-goal.dodge	预警 0.5 秒内停稳，监听时别动 2.5 秒	Stop during the 0.5s warning. Stay still for 2.5s of listening.
+goal.dodge	预警时停稳，监听结束前别动	Stop during the warning and stay still while it listens.
 goal.flight	T 到墙脚，朝墙走，按 {0} 蹬开	T Go to wall · Move into it. Press {0} to kick off.
 goal.spirit	按 {0} 离体，飞近奶酪按 {1} 拿放	{0} Leave body · {1} Pick up or drop cheese
 goal.thunder	按 {0} 落雷，让厨师松手	Press {0} to zap the chef and force a drop.
@@ -146,7 +146,7 @@ controls.third	T 第三人称	T Third person
 controls.prop	Y 换物重练 · 食物、道具、碗	Y Next drill · Food, item, bowl
 controls.counter	G 换个摆法重练	G Rotate counter & retry
 branch.generated	随机拼房 #{0}	Random layout #{0}
-sprint.speed	按住 {0} 冲刺 · 加速和分身持续 3 秒	Hold {0} to sprint. Boost and decoys last 3s.
+sprint.speed	按住 {0} 趁加速冲刺	Hold {0} to sprint with the boost.
 sprint.bowl	藏在碗下按 {0}，最多放出 6 只假碗	Press {0} under the bowl for up to 6 decoy bowls.
 sprint.move	左右移动，看看假碗怎么跟着动	Move left and right to see how the bowls follow.
 sprint.leave	按 {0} 钻出真碗	Press {0} to leave the real bowl.
@@ -155,22 +155,22 @@ capture.cage	T 到笼边，按 {0} 送进去	T Go to cage · Press {0} to put th
 capture.assist-cage	G 辅助送笼	G Cage the rat for me
 capture.assist-grab	G 辅助抓鼠	G Catch the rat for me
 sudoku.finish	G 自动补上最后一格	G Fill in the last square
-chef.reveal	完全隐身后按 {0} 显形，等完全显形再按一次抓鼠	Press {0} while hidden. Wait until fully visible, then press again to grab.
+chef.reveal	隐身后按 {0} 显形，现形后再按一次抓鼠	Press {0} to reappear, then press again to grab.
 chef.moved	T 跟到新笼位 · G 切换陪练跑动	T Go to new cage · G Start or stop the rat
 chef.move	空手对准关好的空笼，长按 {0} 0.8 秒搬笼	Aim at a closed, empty cage. Hold {0} for 0.8s.
 chef.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
-warden.dodge	躲开机器厨师，别让它靠近抓住你	Break line of sight before the robot chef grabs you.
+warden.dodge	躲到掩体后甩开机器厨师，别被抓住	Break line of sight so the robot chef can't grab you.
 warden.held	机器厨师扣住了你，守望者折返会直接抱住你	The robot caught you. The Warden can return and take you automatically.
 warden.return	Y 切回守望者	Y Play as Warden
 warden.send	空手按 {0} 放出机器厨师，它能扣住一只鼠	Press {0} empty-handed. The robot chef can hold one rat.
 warden.take	走近机器厨师，瞄准它手里的鼠按 {0} 接手	Move closer, aim at the rat in the robot's hand and press {0}.
-warden.release	也可空手折返，落地自动接手。超时后机器厨师会松手	Or return empty-handed to take over automatically before time runs out.
+warden.release	也可空手折返自动接手，超时前生效	Or return empty-handed to take over before time runs out.
 warden.peek	空手折返可自动接手 · Y 看被抓鼠的视角	Return empty-handed to take over automatically · Y Rat's view
 warden.recall	空手再按 {0}，折返到机器厨师身边	Press {0} again empty-handed to return to the robot chef.
 warden.returning	折返中，落地自动接手仍被扣住的鼠	Returning. You take the rat automatically if it's still held.
-warden.wait	机器厨师冷却中，试试从鼠的视角躲警报	Robot chef on cooldown. Try dodging its alarm as a rat.
-warden.controls	G 陪练跑动或停步 · Y 试躲警报 · V 换流派	G Start or stop the rat · Y Dodge the alarm · V Next style
-echo.stop	预警 0.5 秒后监听 2.5 秒 · G 让陪练停步	0.5s warning, then 2.5s of listening · G Stop the rat
+warden.wait	机器厨师冷却中，可切到鼠视角试躲它	Robot chef on cooldown. Try dodging it as a rat.
+warden.controls	G 陪练跑动或停步 · Y 试躲机器厨师 · V 换流派	G Start or stop the rat · Y Dodge robot chef · V Next style
+echo.stop	预警过后开始监听 · G 让陪练停步	Listening starts after the warning · G Stop the rat
 echo.run	监听时鼠走一步就会被标记 · G 让陪练跑动	One step while you listen marks the rat · G Start the rat
 relay.clear	让出笼门	Step clear of the cage door.
 relay.open	对准笼门，长按 {0} 救队友	Aim at the door. Hold {0} to free your teammate.
@@ -180,7 +180,7 @@ counter.chef	厨师视角 · T 切到鼠视角	Chef view · T Play as rat
 flight.climb	松开方向停爬，离墙后按住 {0} 滑翔	Stop moving to stop climbing. Hold {0} in midair to glide.
 flight.glide	G 到空中 · 下落时按住 {0} 滑翔	G Start in the air · Hold {0} as you fall to glide.
 thunder.switch	G 切换抱鼠或拿奶酪	G Have the chef hold a rat or cheese
-dodge.second	第一声被听到，第二声会定住你 1.2 秒	If the chef hears you, the next strike roots you for 1.2s.
+dodge.second	第一声被听到，第二声就会定住你	If the chef hears you, the next strike will root you.
 computer.missing	未找到办公室电脑	Office computer missing
 computer.retry	按 R 重试	Press R to retry.
 computer.done	全部答对！	All correct!
@@ -198,9 +198,9 @@ hunter.rat-view	追猎 · 鼠视角	Hunt · Rat view
 hunter.flee	追猎中，试着转弯甩开厨师	Hunt in progress. Turn to lose the chef.
 hunter.over	追猎已结束	Hunt over
 hunter.retry	笼内 {0} 只 · G 改数量 · R 切回厨师重练	Caged {0} · G Change count · R Retry as chef
-hunter.near	顺着脚印跑能加速。靠近脚印，等分析提示	Follow tracks to speed up. Get close for the prompt.
+hunter.near	顺脚印跑能加速，靠近脚印即可分析	Follow tracks for speed and get close to analyze.
 hunter.analyze	按 {0} 分析脚印，每次追猎限一只鼠	Press {0} to analyze the track. One rat per hunt.
-hunter.trail	已报点。追猎未结束时，3 秒和 6 秒后还能再报	Pinged. Watch for updates after 3s and 6s while hunting.
+hunter.trail	已报点，追猎期间还会再报两次位置	Pinged. You'll get two more updates while hunting.
 hunter.wait	再等 {0} 秒就能追猎	Hunt ready in {0}s
 hunter.start	空手按 {0} 查看脚印	Press {0} empty-handed to see tracks.
 hunter.targets	笼内 {0} 只 · G 改数量 · T 重摆陪练	Caged {0} · G Change count · T Reset targets
@@ -229,9 +229,9 @@ puppet.reveal	按 {0} 解除伪装	Press {0} to drop your disguise.
 puppet.released	伪装已解除	Disguise dropped
 puppet.again	按 G 让厨师再抓一次	Press G for another grab.
 puppet.corpse	空手靠近鼠尸，按 {0} 伪装	Press {0} empty-handed near the corpse to disguise yourself.
-puppet.expect-corpse	鼠尸替你被抓时，你会加速 2 秒	Get a 2s boost when the chef catches the corpse.
+puppet.expect-corpse	厨师抓走鼠尸时，你会加速逃开	Get a speed boost when the chef catches the corpse.
 puppet.ally	空手靠近队友，按 {0} 伪装	Press {0} empty-handed near your teammate to disguise yourself.
-puppet.expect-ally	Y 让队友昏迷 · 替身被抓后加速 2 秒	Y Stun teammate · Get a 2s boost if the stand-in is caught.
+puppet.expect-ally	Y 让队友昏迷 · 替身被抓时加速	Y Stun teammate · Get a speed boost if caught
 puppet.stunned	空手靠近昏迷队友，按 {0} 带走	Press {0} empty-handed near your stunned teammate to carry them.
 puppet.no-heal	带走不会让队友提前醒来	Carrying your teammate won't wake them early.
 puppet.carry	队友仍在昏迷，带它离开危险区	Your teammate is still stunned. Carry them to safety.
@@ -243,7 +243,7 @@ spirit.item	飞近物品，按 {0} 拿放	Fly close. Press {0} to pick up or dro
 spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this corpse. Your old body dies.
 spirit.return	按 {0} 回紫色本体 · Y 准备鼠尸 · T 移走本体 · G 抱放	{0} Return to purple body · Y Set up corpse · T Move · G Grab or drop
 spirit.caged	笼内也能离体，归位仍在笼内	Leave your body in the cage and you'll return there.
-spirit.body	剩余储备够 4 秒就能再开 · 离体后按 Y 找青绿色鼠尸	Reuse with 4s left. In spirit form, press Y to find a teal corpse.
+spirit.body	储备够用就能再开 · 离体后按 Y 找青绿色鼠尸	Leave again once ready · Press Y in spirit form for a corpse
 spirit.die	G 练死后借尸 · 主动离体不算死亡	G Try revival after death · Projection doesn't count as death
 spirit.wait	等待变成幽灵	Waiting to become a ghost
 spirit.find	首次死亡，按 Y 飞到队友的鼠尸旁	First death. Press Y to fly to a teammate's corpse.

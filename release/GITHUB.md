@@ -17,7 +17,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 - **11 rat roles and 8 chef styles.** The Magician swaps places with a teammate, even while held. The Gambler guesses which of three bowls hides a rat. The Shepherd recruits a rat that wins with the chef. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 - **Skills you have to aim.** The Gunslinger fires a laser only the chef can see, and the rat it touches is pulled into a duel. The Exiler drops a ring of light on the floor, and a rat inside it is sent to a trial.
 - **Away signs.** While someone is away for a duel, the bowls or a trial, a yellow wet-floor sign stands where they were.
-- **Poisoned traps.** The chef can put poison on a trap. A rat caught in it can't treat itself, and by default it dies unless a teammate treats it within 45 seconds.
+- **Poisoned traps.** The chef can put poison on a trap. A rat caught in it can't treat itself, and by default it dies unless a teammate treats it within 45s.
 - **New tasks.** Run both microwaves at once, clog both toilets, or bring the ring and the reserved sign back to the nest. The regular tasks move around too, and the phone number is new every round.
 - **Changed restaurants.** Two archways open up the kitchen, or the dining room hangs from the ceiling. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
 - **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
