@@ -95,7 +95,7 @@ skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
 skill.hunt-note	笼里的鼠越多，追猎越强：脚印留得更久，循迹更快，冷却更短。满 {0} 只时，脚步和心跳都没有声音。	More caged rats make the hunt stronger: longer tracks, faster trails, shorter cooldown. At {0}, your footsteps and heartbeat go silent.
-skill.chef-note	开局鼠越多，冷却越短。按基础冷却随开局鼠数自动缩短，适用于大多数厨师主技能和内鬼报点。	More starting rats, shorter cooldown. Scales down from the base cooldown as starting rats increase. Used by most chef skills and the Mole's pings.
+skill.chef-note	7 只鼠时就是这个数。开局鼠越多，冷却越短，到 13 只为止。大多数厨师主技能和内鬼报点都用它。	This is the time at 7 rats. More starting rats, shorter cooldown, up to 13. Used by most chef skills and the Mole's pings.
 skill.rebalance	应用本版平衡（14 项）	Apply balance (14 values)
 skill.rebalance-current	已采用本版平衡（14 项）	All 14 balance values are up to date.
 skill.rebalance-scope	把这 14 项数值改回本版的默认值，其他设置不动。	Sets these 14 values back to this version's defaults. Nothing else changes.
