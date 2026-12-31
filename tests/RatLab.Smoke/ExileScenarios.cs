@@ -173,7 +173,15 @@ internal static partial class Scenarios
         Step("a rat whose item still belongs to someone else stays");
         Require(item.HeldBy == Runner && item.Drops == 0, "and it keeps the item");
         item.OwnerClientId = Runner.OwnerClientId;
+        // A rat in the middle of a hold is taken as well, and the hold must not finish without it.
+        var interactables = UiProbe.Interactables;
+        var door = new CageDoorInteractable();
+        UiProbe.Interactables = new Interactable[] { door };
+        door.StartTimedInteractionServerRpc(new(Runner));
+        Require(door.IsTimingVar.Value, "the host sees the rat holding a door");
         Physics60();
+        Require(!door.IsTimingVar.Value, "the ring stops the hold of the rat it takes");
+        UiProbe.Interactables = interactables;
         var taken = Effects(sent, EffectKind.ExileRing).Where(m => m.Cast.Yaw == ExileRingSignal.Taken).ToArray();
         var state = Last(Chef).Exile;
         Require(taken.Length == Net.ConnectedClientsIds.Count - 1 && taken.All(m => m.Cast.Start == Net.ServerTime.Time) &&
@@ -232,6 +240,18 @@ internal static partial class Scenarios
         }
         Require(Take((Fighter, .2f), (Scout, .1f)).Single() == Scout.OwnerClientId, "the rat nearest the center is taken");
         Require(Take((Fighter, .2f), (Scout, .1f)).Single() == Fighter.OwnerClientId, "the last banished rat is passed over for a free one");
+        // The last banished rat alone in the ring is passed over, and the chef hears why.
+        Tick(Time.time + cooldown);
+        Scout.CharacterController.transform.position = RatHome;
+        spot = Drop(out sent);
+        Fighter.CharacterController.transform.position = spot;
+        Physics60();
+        Tick(Time.time + Tuning.Defaults.ExileStayTenths / 10f);
+        int refused = Bus.Sent.Count;
+        Physics60();
+        Require(Effects(sent, EffectKind.ExileRing).All(m => m.Cast.Yaw == ExileRingSignal.Lit) && Last(Chef).Exile.Empty &&
+            Bus.Sent.Skip(refused).Count(m => m.Id == Chef.OwnerClientId && m.Bytes[4] == (byte)Message.Refuse) == 1,
+            "a ring that only held the last banished rat names that reason instead of calling itself empty");
         Runner.caged = Scout.caged = true;
         Require(Take((Fighter, .2f)).Single() == Fighter.OwnerClientId, "with no other rat free the same one can go again");
 
@@ -482,6 +502,8 @@ internal static partial class Scenarios
         Require(Last(Chef).Exile.Empty && Almost(Runner.HungerAmountVar.Value, .60f) &&
             UiProbe.ExileFailures.Count == failures + 1 && UiProbe.ExileFailures.Last() == (Chef.NetworkObjectId, order.Until, RatHome),
             "one memory error and timeout cost forty percent and send just one alert despite a late answer");
+        Require(Effects(sent, EffectKind.ExileFine).Single() is var fine && fine.Id == Runner.OwnerClientId &&
+            fine.Cast.Actor == Runner.NetworkObjectId && Almost(fine.Cast.Yaw, 40), "only the returned rat is told what its mistakes cost");
         var rope = Banish(ExileKind.Rope);
         Progress(rope, ExileEvent.Entered);
         Tick(Time.time + 2.5f);

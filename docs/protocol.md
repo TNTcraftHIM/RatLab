@@ -880,6 +880,7 @@
 | 27 · Away | 全员 | [猜碗](#赌徒猜碗)两人的身体各一条，`Start` 为最晚回来的服务器时刻，0 表示已经回来。`X、Y、Z、Yaw` 为原位与朝向 |
 | 28 · ExileRing | 亮起和带走发给全员，放空只发给放圈的厨师 | 放圈的厨师，`X、Y、Z` 为圆心。`Yaw` 为 0 表示亮起，`Start` 是熄灭时刻。`Yaw` 为 1 表示带走一只鼠，2 表示放空，`Start` 都是发生时刻。落下时圈里已有鼠就只发带走。圈的大小各端按本局的 `Tuning` 自己算 |
 | 29 · FighterStun | 被挣脱的厨师本人 | 厨师编号，`Start` 是松手时刻。眩晕时长不随包发，由两端按 `FighterStunTenths` 各自算 |
+| 30 · ExileFine | 仅刚回场的鼠本人 | 鼠的身体，`Start` 为结算时刻，`Yaw` 为闯关失误实际扣掉的饱食度百分点，大于 0、不超过 100，`X、Y、Z` 全为 0 |
 
 [房主](../src/RatLab.Advanced/CageMove.cs)在读条结束时复核条件。仅当其余条件通过且没有合格笼位时，才向厨师本人发送 `NoCageSite`，不进冷却。[Session.Emit](../src/RatLab.Advanced/Network/Session.cs) 要求指定收件人。房主当厨师时在本机处理，客机当厨师时单发一包，不广播。两端都要求 `Start` 非负且有限，坐标与朝向全为零。
 

@@ -15,9 +15,9 @@ internal static class ExileHud
     private static void Build(GameScreen screen)
     {
         HudArt.DestroyOwned(_ribbon);
-        _ribbon = HudArt.Rect(screen.transform, "RatLab Rope", HudArt.Top, 0, -16, 540, 56);
+        _ribbon = HudArt.Rect(screen.transform, "RatLab Rope", HudArt.Top, 0, -16, 720, 56);
         HudArt.Ribbon(screen, _ribbon, HudArt.Gold);
-        _score = HudArt.SingleLine(HudArt.Rect(_ribbon, "Score", HudArt.Mid, 0, 0, 508, 49),
+        _score = HudArt.SingleLine(HudArt.Rect(_ribbon, "Score", HudArt.Mid, 0, 0, 688, 49),
             32, 22, HudArt.Ink, TextAlignmentOptions.Center);
         _hint = HudArt.SingleLine(HudArt.Rect(_ribbon, "Hint", HudArt.Mid, 0, -54, 800, 40),
             25, 16, Color.white, TextAlignmentOptions.Center, true);
@@ -54,7 +54,8 @@ internal static class ExileHud
             return;
         _last = current;
         var text = Exiler.Text;
-        HudArt.Set(_score, text.Format("exile.rope", wave, RopeRound.Count, game.Misses, RopeRound.Limit, seconds));
+        HudArt.Set(_score, text.Format("exile.rope", wave, RopeRound.Count, game.Misses, RopeRound.Limit, seconds,
+            Exiler.MissPercent));
         HudArt.Set(_hint, jump == null ? "" : jump == NativeHud.Unbound ? NativeHud.MissingBinding :
             text.Format("exile.jump", HudArt.Binding("Jump")));
     }

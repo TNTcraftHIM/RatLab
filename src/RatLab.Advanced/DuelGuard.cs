@@ -8,17 +8,17 @@ namespace RatLab.Advanced;
 internal static class DuelGuard
 {
     // 射线已核对两人的控制权。只在房主准备开场时查读条，不把能放下的物品当成阻碍。
-    internal static bool CanEnter(ChefController chef, RatController rat) =>
-        Duel.CanChallenge(chef) && CanLeave(chef, rat);
-
-    internal static bool CanLeave(ChefController chef, RatController rat, bool tube = false)
+    internal static bool CanEnter(ChefController chef, RatController rat)
     {
-        if (Duel.Stunned(chef) || !RatStatus.CanLocate(rat, tube) ||
-            Puppet.IsActor(rat) || rat == Projection.Body || rat.GetCurrentDeathZone() || !RatStatus.CanDropForMove(rat))
+        if (!Duel.CanChallenge(chef) || !CanLeave(chef, rat))
             return false;
         var actions = Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None);
         return !RatStatus.Interacting(chef, actions) && !RatStatus.Interacting(rat, actions);
     }
+
+    internal static bool CanLeave(ChefController chef, RatController rat, bool tube = false) =>
+        !Duel.Stunned(chef) && RatStatus.CanLocate(rat, tube) && !Puppet.IsActor(rat) && rat != Projection.Body &&
+        !rat.GetCurrentDeathZone() && RatStatus.CanDropForMove(rat);
 
     internal static bool Release(RatController rat) => RatStatus.DropForMove(rat);
 

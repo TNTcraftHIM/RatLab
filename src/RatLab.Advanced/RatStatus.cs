@@ -72,6 +72,14 @@ internal static class RatStatus
         return false;
     }
 
+    // 原版读条在房主端走，人离开了也会读完。带走正在读条的鼠前先停掉它。
+    internal static void StopInteracting(PlayerController actor)
+    {
+        foreach (var action in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+            if (action.IsTimingVar.Value && action.InteractingPlayer == actor)
+                action.StopInteract(actor);
+    }
+
     internal static bool ClearPath(PlayerController source, RatController body)
     {
         // 跳过玩家时仍要核对后面的墙。

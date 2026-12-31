@@ -74,8 +74,10 @@ internal static class ExileAim
     }
 
     // 带走圈里离圆心最近的一只。隔着墙的不算，刚钻进洞口的算。
-    internal static RatController Pick(ChefController chef, Vector3 spot, ulong? last)
+    // recent 表示圈里有一只只因刚被放逐过才没带走。
+    internal static RatController Pick(ChefController chef, Vector3 spot, ulong? last, out bool recent)
     {
+        recent = false;
         Physics.SyncTransforms();
         bool others = false;
         foreach (var rat in GameManager.instance.RatControllers)
@@ -90,11 +92,15 @@ internal static class ExileAim
             var bounds = rat.CharacterController.bounds;
             var centre = bounds.center;
             if (!AimRules.Touches(centre.x - spot.x, bounds.min.y - spot.y, centre.z - spot.z, ring,
-                    Radius(rat.CharacterController)) ||
-                !AimRules.MayBanish(last, Plugin.Seat(rat), others) || !DuelAim.Eligible(rat, chef, tube: true) ||
+                    Radius(rat.CharacterController)) || !DuelAim.Eligible(rat, chef, tube: true) ||
                 Physics.Linecast(new Vector3(spot.x, centre.y, spot.z), centre, Walls, QueryTriggerInteraction.Ignore) ||
                 !ExileGuard.CanEnter(chef, rat))
                 continue;
+            if (!AimRules.MayBanish(last, Plugin.Seat(rat), others))
+            {
+                recent = true;
+                continue;
+            }
             var rank = AimRules.RingRank(centre.x - spot.x, centre.z - spot.z, rat.NetworkObjectId);
             if (!picked || rank.CompareTo(best) < 0)
             {

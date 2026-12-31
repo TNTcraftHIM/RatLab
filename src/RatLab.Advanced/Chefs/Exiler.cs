@@ -44,6 +44,7 @@ internal sealed class Exiler : RoleLogic
 
     // 放空或鼠没通关，剩余冷却减半。
     internal void HalveWait() => Wait /= 2;
+    internal void Recent() => Refuse("exile.recent");
 }
 
 internal sealed class ExilerView : RoleView
@@ -58,7 +59,7 @@ internal sealed class ExilerView : RoleView
         else if (Exile.CanDrop(Chef))
             return true;
         else
-            NativeHud.DuelMiss();
+            NativeHud.Refused(Exiler.Text["exile.far"]);
         return false;
     }
 

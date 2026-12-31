@@ -94,7 +94,7 @@ cage.closer	再靠近一点才能搬笼	Move closer to the cage.
 cage.no-site	没有空位，松开再试	No open spot. Release and try again.
 listen.heard	听见脚步，可再敲	Heard! Strike again.
 listen.miss	没找到鼠	No rats found.
-listen.detected	脚步暴露！停下也没用	Heard! Stopping won't help.
+listen.detected	被听见了！快躲进容器或管道	Heard! Hide in a container or pipe!
 listen.quiet	躲过了，厨师没听见你	Safe! You weren't heard.
 listen.warn-rat	敲锅预警 · 还能走 {0:F1} 秒	Pot warning · You can move for {0:F1}s
 listen.rat	别动！厨师正在监听 · 剩 {0:F1} 秒	Stay still! The chef is listening · {0:F1}s left
@@ -104,9 +104,11 @@ listen.follow-rat	第二声！即将定身	Second strike! Root incoming!
 listen.hit	已定身，位置已标出	Rooted and marked!
 listen.rooted	你被定住了！	You're rooted!
 sentry.watched	快躲！机器厨师 {0:F1} 秒后能抓鼠	Hide! Robot chef can grab in {0:F1}s!
+sentry.chasing	快躲！机器厨师在追你	Hide! The robot chef is after you!
 sentry.alert	机器厨师抓到鼠了！	Robot chef caught a rat!
 sentry.held	机器厨师抓住了你	The robot chef caught you.
 sentry.take	靠近按 {0} 接手	Move close and press {0} to take over.
+sentry.hands	先空出手，再来接手	Free your hands first, then take over.
 blocked.unavailable	暂不可用	Unavailable
 blocked.stunned	眩晕结束后再试	Try again once the stun wears off.
 blocked.hungry	饱食不足	Too hungry

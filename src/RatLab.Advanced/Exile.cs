@@ -18,6 +18,8 @@ internal static class Exile
     private static ExileRing _ring;
     private static ChefController _ringChef;
     private static ulong? _lastSeat;
+    // 这一圈里站过刚被放逐的那只。放空时告诉厨师真正的原因。
+    private static bool _recent;
 
     internal static ExileState State => GameManager.instance && GameManager.instance.IsHost ? _state : _view;
     internal static bool Idle => _state.Kind == ExileKind.None && _view.Kind == ExileKind.None;
@@ -48,6 +50,7 @@ internal static class Exile
         _role = role;
         _ring = ExileRing.Drop(spot.x, spot.y, spot.z, now, stay);
         _ringChef = chef;
+        _recent = false;
         // 圈里已有鼠就当场带走，不放感叹号。否则圈留到停留结束，所有人看得见、听得到。
         // 停留调成 0 秒时圈不亮，下一个物理帧直接按放空结算。
         if (!Take(now) && AimRules.RingLit(_ring.Until, now))
@@ -85,14 +88,18 @@ internal static class Exile
         _ring = default;
         _ringChef = null;
         _role.HalveWait();
-        Session.Emit(empty, chef.OwnerClientId);
+        if (_recent)
+            _role.Recent();
+        else
+            Session.Emit(empty, chef.OwnerClientId);
         return true;
     }
 
     private static bool Take(double now)
     {
         var chef = _ringChef;
-        var rat = ExileAim.Pick(chef, new Vector3(_ring.X, _ring.Y, _ring.Z), _lastSeat);
+        var rat = ExileAim.Pick(chef, new Vector3(_ring.X, _ring.Y, _ring.Z), _lastSeat, out bool recent);
+        _recent |= recent;
         if (!rat)
             return false;
 
@@ -113,6 +120,7 @@ internal static class Exile
         uint epoch = Session.Epoch;
         if (epoch == 0 || !next.Valid || !DuelGuard.Release(rat) || !Plugin.Active || Session.Epoch != epoch)
             return false;
+        RatStatus.StopInteracting(rat);
         var taken = Signal(ExileRingSignal.Taken, now);
         _ring = default;
         _ringChef = null;
@@ -190,7 +198,7 @@ internal static class Exile
         Clear();
         // 仅在正常结束时按剩余饱食度扣一次。原版的自然消耗和挨饿计时继续运行。
         if (cost > 0f && rat && Round.ControlledPlayer(owner) == rat)
-            rat.HungerAmountVar.Value = Mathf.Max(0f, rat.HungerAmountVar.Value - cost);
+            Fine(rat, owner, Mathf.Min(cost, rat.HungerAmountVar.Value));
 
         // 回程和扣费都可能触发同步回调。结算只属于同局的原厨师和原鼠身。
         if ((!failed && result != ExileEvent.Won) || epoch == 0 || Session.Epoch != epoch || !chef || !rat ||
@@ -214,6 +222,21 @@ internal static class Exile
             notice.Z = state.RatZ;
         }
         Session.Emit(notice, chefOwner);
+    }
+
+    // 先告诉本人再扣，扣费可能触发换局。饿到零的鼠没有可扣的，也就不提示。
+    private static void Fine(RatController rat, ulong owner, float cost)
+    {
+        if (cost <= 0f)
+            return;
+        Session.Emit(new Cast
+        {
+            Kind = EffectKind.ExileFine,
+            Actor = rat.NetworkObjectId,
+            Start = rat.NetworkManager.ServerTime.Time,
+            Yaw = cost * 100f
+        }, owner);
+        rat.HungerAmountVar.Value -= cost;
     }
 
     internal static void Reset()

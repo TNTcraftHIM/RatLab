@@ -125,7 +125,7 @@ internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
-    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold, Away, ExileRing, FighterStun
+    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold, Away, ExileRing, FighterStun, ExileFine
 }
 
 // 放逐者的圈以 Yaw 区分三件事。Lit 的 Start 是熄灭时刻，另两种是发生时刻。Empty 只发给厨师本人。
@@ -140,7 +140,7 @@ internal static class ExileRingSignal
 // MoleMark 仅发给报点者，Start 是结果截止时间。Yaw=0 是目标及其快照，Yaw=1 是本人未命中。
 // PoisonAlarm 仅发给厨师，Actor 是厨师身体，Start 和坐标记录拿取毒饵的时刻与位置。
 // 放逐结果只发给原厨师。Actor 是原厨师身体，Start 为结算时刻。
-// ExileFailed 带原回场点，ExileReturned 表示通关，XYZ 和 Yaw 全为零。
+// ExileFailed 带原回场点，ExileReturned 表示通关，XYZ 和 Yaw 全为零。ExileFine 的 Yaw 是闯关扣掉的饱食度百分点。
 // NoCageSite 只发给搬笼的厨师。Actor 是厨师身体，Start 为房主判定无空位的时刻，不含位置。
 // Bowl 的 Actor 是真碗的网络编号。Start 为施放时刻，XYZ 与 Yaw 给出分身起点及朝向。
 // Trap 以 Yaw 区分夹口、受伤、痛叫和解除。受伤时 XYZ 依次为治疗比例、状态和秒数。
