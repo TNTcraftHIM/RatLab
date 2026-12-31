@@ -23,9 +23,7 @@ internal static class NativeEastMap
     {
         DrawPassage(plan, NativeEastLoop.Width);
         plan.Furniture(new Vector3(4, 0, -16), .986f, 1.746f);
-        // 沿用传菜间的空位，避开储藏室笼位和鼠窝图例。只移原标签，翻译仍交给游戏。
-        var storage = plan.Map.Find("Text (TMP) (2)");
-        plan.Move(storage, new Vector3(-2.9f, storage.position.y, -19.75f) - storage.position);
+        plan.MoveStorageLabel();
         plan.Label(new Vector3(4, 0, -13.85f), () => NativeEastLoop.Name, 3.35f, 1.80f);
     }
 

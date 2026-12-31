@@ -22,6 +22,11 @@ internal static partial class RoomChecks
         }
         var layer = layers.Length == 1 ? layers[0] : null;
         var mesh = layer?.GetComponent<MeshFilter>()?.sharedMesh;
+        if (layout == NativeStormCycle.Layout && !mesh)
+        {
+            Expect("blood moon keeps the original map", paper && paper.name != "RatLab · Floor plan" && layers.Length <= 1);
+            return;
+        }
         var renderer = layer?.GetComponent<MeshRenderer>();
         if (!mesh || !renderer || !renderer.enabled || !layer.gameObject.activeInHierarchy)
         {
@@ -150,6 +155,13 @@ internal static partial class RoomChecks
             renderer.GetPropertyBlock(paint, mesh.subMeshCount - 1);
             var arrow = paint.GetColor("_UnlitColor");
             Expect("ramp markings contrast with furniture", arrow.a == 1 && arrow.r > grey.r);
+            // 北窗圆桌会碰到原墙。沿小地图相机的视线量到 Quad 的距离，正值表示在墙纸后面。
+            var normal = quad.forward;
+            float facing = Vector3.Dot(normal, MinimapCamera.instance.transform.forward);
+            float Depth(int i) => Vector3.Dot(normal, layer.TransformPoint(points[i]) - quad.position) / facing;
+            var marks = mesh.GetTriangles(mesh.subMeshCount - 1);
+            Expect("original walls cover ramp marks and furniture in that order", facing != 0 &&
+                marks.Length > 0 && faces.Length > 0 && marks.Min(Depth) > 0 && marks.Max(Depth) < faces.Min(Depth));
             var ramp = layout == 15 ? NativeGravityAnomaly.RampBounds : NativeClosingTime.RampBounds;
             Expect("ramp outline with a clear lane", ramp.size.x > 0 && ramp.size.z > 0 &&
                 Marked(ramp.min) && Marked(ramp.max) && !Marked(ramp.center + Vector3.right * .25f));

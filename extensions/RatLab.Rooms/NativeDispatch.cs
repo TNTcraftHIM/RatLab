@@ -84,6 +84,7 @@ internal static class NativeDispatch
     internal static void Draw(NativeFloorPlan plan)
     {
         NativeAnnex.DrawOutline(plan, Area);
+        plan.MoveStorageLabel();
         plan.Cut(Kitchen, 1.30f, 1.20f);
         plan.Furniture(new Vector3(-9, 0, -12.50f), 1, 3.54f);
         // 原办公室和厨房的字框高 5 × 0.4 米。右沿距厨房门洞留白 0.15 米，长译名沿用原图自动缩字。

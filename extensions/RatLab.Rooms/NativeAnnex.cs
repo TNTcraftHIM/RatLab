@@ -199,9 +199,7 @@ internal static class NativeAnnex
             plan.RatHole(arch.position, Vector3.forward, gap);
         }
 
-        // 库房标签让开本局和后续移笼可能使用的笼位，也避开东南地板下的鼠窝。
-        var storage = plan.Map.Find("Text (TMP) (2)");
-        plan.Move(storage, new Vector3(-2.9f, storage.position.y, -19.75f) - storage.position);
+        var storage = plan.MoveStorageLabel();
         var original = office ? plan.Map.Find("Text (TMP)") : storage;
         plan.Hide(original);
         plan.Label(original.position, () => AnnexNames.Original(number), office ? 6.6f : 4.9f, 1.55f);
