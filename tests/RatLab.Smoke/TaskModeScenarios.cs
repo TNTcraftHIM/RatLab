@@ -195,6 +195,11 @@ internal static partial class Scenarios
             CheckBottle(false);
         }, snapshot, messages =>
         {
+            messages.Inject(0, snapshot, TestProtocol.PreviousChannel);
+            messages.Inject(0, snapshot, OtherPatchChannel);
+            Draw();
+            Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,
+                "a valid tasks-only frame cannot open a guest session on a retired channel or a different patch");
             foreach (byte flag in new byte[] { (byte)TaskFeatures.CageCheck, (byte)TaskFeatures.FastPoison, 64, 128 })
             {
                 var invalid = (byte[])snapshot.Clone();

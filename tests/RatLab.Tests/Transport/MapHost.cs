@@ -38,7 +38,7 @@ namespace HarmonyLib
 
 namespace RatLab.API
 {
-    internal static class Panel { public const string Id = "ratlab.api", Version = "0.0.0"; }
+    internal static class Panel { public const string Id = "ratlab.api", Version = BuildInfo.Version; }
     internal static class Capture { public static void Reset() { } }
 }
 

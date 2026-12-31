@@ -12,10 +12,12 @@
     <DefineConstants Condition="'$(TrioScenario)' == 'Props'">$(DefineConstants);TRIO_PROPS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'LastDraw'">$(DefineConstants);TRIO_LAST_DRAW</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'Cards'">$(DefineConstants);TRIO_CARDS</DefineConstants>
+    <DefineConstants Condition="'$(TrioScenario)' == 'LateJoin'">$(DefineConstants);TRIO_LATE_JOIN</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="TrioProbe.cs;TrioIsolation.cs;Diagnostics.cs" />
-    <Compile Include="AdvancedRound.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
+    <Compile Include="AdvancedRound.cs" Condition="'$(TrioScenario)' != 'Rooms' and '$(TrioScenario)' != 'LateJoin'" />
+    <Compile Include="LateJoin.cs" Condition="'$(TrioScenario)' == 'LateJoin'" />
     <Compile Include="../RatLab.LocalPair/SightPacket.cs" Link="Shared/SightPacket.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
     <Compile Include="TwoRounds.cs" Condition="'$(TrioSeats)' == 'true'" />

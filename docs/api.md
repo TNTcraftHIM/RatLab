@@ -1,6 +1,6 @@
 # Rat Lab Core API 扩展手册
 
-**v56 源码约定，尚未构建或实测。** 当前实现以本仓库源码为准，旧版实测范围见[验证记录](verification.md)。
+**v56 开发接口。** 当前实现以本仓库源码为准，旧版实测范围见[验证记录](verification.md)。
 
 大厅翻译的是用途。扩展引用程序集时使用 DLL 文件名，声明 BepInEx 依赖时使用 GUID。第三方插件只需要引用自己调用的接口。
 
@@ -21,6 +21,16 @@
 - 发布前用上一公开版的样例 DLL 直接加载一次，再对着新引用重编一次。分别看原有二进制能否加载、旧源码能否编译、事件次序和清理能否照常完成。第一次公开前，只能用现有样例和候选版建立基线。
 - 给第三方实现的接口添加必需成员会影响已有实现。优先考虑独立的可选能力。确需改变签名时，写明受影响的实现、替代成员和是否需要重编。参见 [.NET 接口兼容性规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)。
 - 本地引用、配置文件和[联机协议](protocol.md)分开核对。BepInEx 的依赖下限只决定能否加载，不代替对局版本核对。若旧端无法正确理解新消息，在独立频道上演进，其他频道仍按原契约运行。
+
+构建时用实际 DLL 对照[核心接口](../tests/RatLab.ContractCheck/RatLab.API.txt)和[地图接口](../tests/RatLab.ContractCheck/RatLab.MapLoader.txt)两份清单。现有成员被移除、改名、改变默认参数，或给已有接口增加必须实现的成员时，先查调用方。新增可选成员不影响既有签名。对照新版本时，编译时依赖仍使用常量 `Panel.Version`，运行时读取 `Panel.RuntimeVersion`。
+
+~~~powershell
+$check = 'tests/RatLab.ContractCheck/bin/Release/net10.0/RatLab.ContractCheck.dll'
+dotnet $check --check-api $apiDll $mapLoaderDll
+dotnet $check --list-api $apiDll
+~~~
+
+把两个变量设为待检的实际 DLL 路径。`--list-api` 只列出候选成员。评审确认后再更新清单并重编检查器。不能仅凭签名无变化认定旧插件在新游戏中能运行。
 
 v55 首次公开前调整了四个成员。内测插件需在新版 API 上重新编译。`Present` 改为 `ConnectedClientCount`，指已连接的客户端数。`AllHave` 改为 `AllClientsReportModule`，核对已收到的版本报告。`Register` 和 `Unregister` 明确限定为视图注册与解除。以上改名不改变房规配置键或消息格式。
 
@@ -98,64 +108,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 ### 跟随原餐厅的布局
 
-[RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 显式实现 [`IRestaurantLayout`](../src/RatLab.API/IRestaurantLayout.cs)。它提供本端布局、摆位回调和复位通知。无需由任务模块引用 Rooms 程序集或读取房主的地图配置。餐厅重排仍走完整对局，`IGoalOverride` 的两项查询在这些布局下都为假。
-
-| `ReorderLayout` | 当前端生效的布局 | 对应 [Rooms 网络房型](protocol.md#消息与编号) |
-| ---: | --- | --- |
-| 0 | 未重排。包括未安装 Rooms、等待确认、保留原图、扩建、隔断及挑战 | 无重排编号 |
-| 1 | 办公室与储藏室对调 | 17 |
-| 2 | 前厅长桌横摆 | 18 |
-| 3 | 长桌横摆与后场对调 | 19 |
-| 4 | 长桌居中与后场对调 | 20 |
-| 8 | 四桌换位，长桌和后场保留原位 | 21 |
-| 9 | 两间房，四张桌，长桌不动，后场对调 | 22 |
-| 11 | 三门配货间，保留长桌和原版任务抽签 | 23 |
-| 12 | 洗杯后廊，储藏室东门通洗手间前室，另开书柜北廊 | 24 |
-| 13 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)，北、东拱门和南巷 | 25 |
-| 15 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)，翻桌掩体、斜坡和跳台 | 26 |
-| 16 | 打烊搬家，中岛转向、桌椅收边和装卸坡 | 31 |
-| 17 | 血月烛海 | 27 |
-| 21 | 巨人宴厅 | 28 |
-| 22 | 盗梦镜厅 | 29 |
-| 23 | 洪灾跳板厅 | 30 |
-
-联机可手选 15 张重排图。`Room = 11`「随机大改」只在开放厨房和失重厅中等概率抽取，分别返回布局 13 或 15。其余重排只支持手选。[菜单顺序与配置号](protocol.md#消息与编号)由 [ManualMaps](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 映射。不要按菜单下标推算布局。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的布局 5～7、10 不占用联机房型。
-
-后场对调匹配布局 1、3、4、9，横摆长桌匹配 2、3、4，转动中岛匹配 13、16。失重厅与打烊搬家共用东坡限制，避开 5、6 号法阵点。[任务摆位筛选](protocol.md#餐厅摆位与微波炉)由任务模块按实际布局处理。
-
-**v56 的布局提供者须实现只读属性 `bool Active` 并重新编译。** 插件加载后先返回 `false`，只在负责本端本局的餐厅布局时返回 `true`。单间扩建或隔断也可以生效，所以不能用 `ReorderLayout != 0` 代替这个判断。客机已回执本局餐厅提议时，可先接收还原和炉位就绪的订阅，地图确认前仍返回原图的地点与坐标。回退或换局时撤销。替换整局目标的独立挑战用 `IGoalOverride.Active` 表示。
-
-[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs)只从已启用且负责本局的插件读取布局。建议一次只启用一个布局提供者。若多家同时声明接管，优先采用随包的 `ratlab.rooms`，否则按 GUID 的序数升序选第一家。所有查询和订阅来自同一实例。该顺序只用于读取，不会协调两套地图对同一场景的修改。
-
-[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用布局查询，独立挑战另查实际目标接管者。没有布局时编号按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
-
-**v44 新增 `string AlternateStation(GameGoal goal, Location room, out Vector3 point)`。** 实现 `IRestaurantLayout` 的扩展需按本版 API 更新并重新编译。调用方传入任务与本局抽到的候选房间。提供替代点时，返回该地点的本机显示名，把世界坐标写到 `point`。无替代点时写 `point = default` 并返回 `null`，调用方沿用原坐标和房名。查询可能随摆位和文字刷新重复执行，请勿在查询中抽签、移动原件或发消息。
-
-[三门配货间](../extensions/RatLab.Rooms/NativeDispatch.cs)只为 `GameGoal.RingBell` 与 `Location.BackOffice` 的组合提供北货架落点和「配货间」房名。抽到其他铃位或未开随机任务点时，布局 11 不会把铃搬上货架。[任务摆位](../src/RatLab.Advanced/Restaurant.cs)按原候选朝向移动服务铃、保存原姿态并负责复位。[任务文字](../src/RatLab.Advanced/Restaurant.Hints.cs)用同一查询取显示名。电话和戒指也能抽到办公室，此时仍按原候选摆放。其他任务若要接入，应同时核对实际摆放和地点行。
-
-[洗杯后廊](../extensions/RatLab.Rooms/NativeEastLoop.cs)使用已有接口，`ReorderLayout` 返回 12。该布局不替换任务落点，`AlternateStation` 返回 `null`。厨师出生点和原水槽的位移由 Rooms 处理，无需让依赖 API 的扩展自行补搬。
-
-v32 为该接口增加 `string RoomName(Location location)`。实现接口的插件须提供这个方法。它只在本端已建好的扩建房间与原房相似时返回原房的本机名称，其他地点返回 `null`，由调用方沿用原版译名。扩建时 `ReorderLayout` 仍为 0，任务点也可以不换位。查房名无需先判断这两项。
-
-| 本局扩建 | 传入的原版地点 | 简中返回值 | 新房门牌与地图 |
-| --- | --- | --- | --- |
-| 2 值班室、5 转向值班室 | `Location.BackOffice` | 原办公室 | 值班室 |
-| 1 备货间、4 转向备货间 | `Location.StorageRoom` | 原储藏室 | 备货间 |
-| 3 分拣间、6 传菜间 | `Location.StorageRoom` | 原储藏室 | 分拣间或传菜间 |
-
-[AnnexNames](../extensions/RatLab.Rooms/NativeAnnexNames.cs) 使用实际建好的 `NativeAnnex.Room` 选词。显示已揭晓任务的线索时，[Restaurant.RoomLabel](../src/RatLab.Advanced/Restaurant.Hints.cs) 按 `RestaurantMap.RoomName(room) ?? room.TranslateEnum()` 取本机文字。不要把显示名当作地点编号或跨局缓存。门牌、Tab、任务书和[搬笼地点提示](../src/RatLab.Advanced/CageMove.cs)使用同一套房名，`RoomName` 不移动任务对象，也不发网络消息。
-
-v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务点共用。已有实现须一起更新。没有相应扩建的实现可返回 `null`、不触发事件并让搬运方法返回 `false`。
-
-| 成员 | 调用约定 |
-| --- | --- |
-| `string AnnexOvenRoomName { get; }` | 从本局确认的实际扩建房型取本机名称，供房主在建房前判断能否抽签。只有 1、3、4、6 号房可返回非空值。房名本身不能证明微波炉已搬入 |
-| `event Action AnnexReady` | 本机搭好可放炉的扩建房与箱堆后触发一次。可能早于或晚于任务帧。先尝试搬动，尚未就绪时再订阅，清场时从原实例退订 |
-| `bool MoveAnnexOven(GameGoal goal, Action<Transform, Vector3, Quaternion> move)` | 核实箱堆和原件后，依次为储藏室炉体根、插头、插座调用 `move`。参数依次为原件根、目标世界坐标和相对旋转。校验失败返回 `false`，不调用回调。用 `goal` 区分双炉任务的地点行 |
-
-[Rooms](../extensions/RatLab.Rooms/NativeOvenMove.cs) 负责确定落点和验证原件，[Advanced](../src/RatLab.Advanced/Restaurant.cs) 通过自己的移动回调保存原姿态、搬动和复位。仅搬运成功后才设置[布局标志 `0x1000`](protocol.md#餐厅摆位与微波炉)。`RoomName(Location.StorageRoom)` 仍指原储藏室，其他任务的地点不会随微波炉改变。
-
-`Restoring` 是本机无参数事件。客机准备重排原件前，以及各端复位重排或撤下储藏室扩建时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 通知订阅者先撤回依附于这些原件的调整。地图确认和进阶首帧可能先后互换。即使布局仍为 0，Advanced 成功应用非零任务方案或法阵后也会订阅。收到通知后调用 `Restaurant.Apply(0)`，从原实例退订，清空本次换位和缓存。若任务帧先到，后续有效帧可再按重排后的实际家具摆放。通知只负责清理，不能用它重抽目标或修改其他插件的预设。
+自制房间使用[地图文件和公开导入接口](../extensions/RatLab.MapLoader/README.md)。随包插件如何把原场景的机关与摆位对齐，见[内部布局约定](architecture.md#跟随原餐厅的布局)。
 
 ## 抓取与挣脱
 
@@ -188,7 +141,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 `Panel.AllClientsReportModule(id, version)` 供房主在大厅、同一连接的加载阶段及 `Round.Started` 回调中使用。它核对房主仍在运行的插件实例，以及房主和每条当前连接在本次大厅上报的指定模块及版本。该项未上报、版本不符或重连接管旧编号均返回 `false`。其他模块缺报不影响这一项。报告是玩家自报，不能证明 DLL 内容。
 
-例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.Version)` 只检查指定模块。开局要同时检查核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.Version)`。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，请传入对应 GUID 和版本字符串。
+例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.RuntimeVersion)` 核对大家上报的 Advanced 是否与当前核心同版。开局要同时核对核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.RuntimeVersion)`。依赖特性仍写 `Panel.Version`，它是编译时常量。跨版本运行时查询用 `Panel.RuntimeVersion`，它从已加载的 API 读取。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，请传入对应 GUID 和版本字符串。
 
 **让其他玩家核对你的插件。** 在 BepInEx 插件类上标注 [`LobbyModule`](../src/RatLab.API/LobbyModuleAttribute.cs)，沿用自己的 GUID 和版本。需要核对全员版本的插件才应使用这项标记。它只负责上报，是否启用相关玩法仍由插件自己决定。设置页单独注册。只做本地功能的普通插件无需标注。
 
@@ -199,8 +152,6 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 [大厅同步](../src/RatLab.API/LobbySync.cs)保留原连接的报告到开局通知结束。未收到本厅汇总的客机在离厅加载时补报一次。错过大厅帧的连接借用原生加载入口登记，已经登记过的连接不会再注册一次。房主只接受离厅时尚未上报的原连接，并且须在 `Round.Active` 生效前收到。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要依据阵容作决定的扩展应在回调内保存结果。
 
 例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。餐厅局任一总开关启用时，房主核对自身和所有当前连接的 API 及 Advanced。未通过就向房主提示，本局不分配职业，也不改任务，保留预设。详见[对局生命周期](protocol.md#对局生命周期)。
-
-餐厅扩建、桌间隔断和重排由 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在房主正式确认地图前查询，让已在加载的原连接有时间补报。房主未安装 Advanced 时可独立改图。若已登记 `ratlab.advanced`，须有同版有效实例并实现 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs)，否则保留原图。Advanced 通过 `AllowsLayoutChanges` 读取自己的预设，两项都关时无需客机上报，任一项开启时要求全员上报同版 API 和 Advanced。客机无权批准改图。两种独立挑战跳过此检查，仍按地图协议确认。
 
 ### 锁定开局名单
 

@@ -91,7 +91,7 @@ The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`
 
 The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
 
-Roles & Tasks uses `ratlab.advanced.v53`. The channel name identifies the protocol. Check **Module details** for the plugin version, **0.0.56**.
+Roles & Tasks uses `ratlab.advanced.0.0.56`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.56**.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches on and keeps the settings inside. You can still edit those settings while a switch is off.
 

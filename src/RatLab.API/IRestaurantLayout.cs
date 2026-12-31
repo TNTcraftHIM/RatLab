@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RatLab.API;
 
 /// <summary>当前端实际使用的餐厅布局与原生任务落点。</summary>
-public interface IRestaurantLayout
+internal interface IRestaurantLayout
 {
     /// <summary>本端由此插件负责本局原版餐厅布局，包括扩建和隔断。客机回执后可先订阅事件，确认前仍按原图查询。</summary>
     bool Active { get; }

@@ -22,6 +22,10 @@ internal static partial class Scenarios
     private static uint _epoch;
     private const int FrameBytes = 383;
     private const int TaskFrameBytes = 33;
+    private static readonly string OtherPatchChannel = DifferentPatch(new Version(RatLab.API.Panel.Version));
+
+    private static string DifferentPatch(Version version) =>
+        "ratlab.advanced." + new Version(version.Major, version.Minor, version.Build == 0 ? 1 : version.Build - 1);
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -160,7 +164,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == RatLab.BuildInfo.Version, $"{name} matches the current API plugin version");
+            TestProtocol.Channel == "ratlab.advanced." + RatLab.API.Panel.Version, $"{name} matches the API and transport release");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -976,8 +980,9 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v53" && TestProtocol.PreviousChannel == "ratlab.advanced.v52" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v53 session without a v52 handler");
+        Require(Bus.Registered(TestProtocol.Channel) && TestProtocol.PreviousChannel == "ratlab.advanced.v53" &&
+            !Bus.Registered("ratlab.advanced.v52") && !Bus.Registered(TestProtocol.PreviousChannel) &&
+            !Bus.Registered(OtherPatchChannel), "the host registers the full release channel and no legacy or other patch handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -1074,7 +1079,8 @@ internal static partial class Scenarios
             door.Advance(door.InteractionTime * .4f + .2f);
             Bus.Inject(Scout.OwnerClientId, message);
             Bus.Inject(Fighter.OwnerClientId, message, TestProtocol.PreviousChannel);
-            Require(Game.alerts.Count == alerts + 1, "early, foreign and old-channel cage reports cannot alert");
+            Bus.Inject(Fighter.OwnerClientId, message, OtherPatchChannel);
+            Require(Game.alerts.Count == alerts + 1, "early, foreign and mismatched release cage reports cannot alert");
             Bus.Inject(Fighter.OwnerClientId, message);
             Bus.Inject(Fighter.OwnerClientId, message);
             Require(Game.alerts.Count == alerts + 2 && door.IsTimingVar.Value && door.InteractingPlayer == Fighter,

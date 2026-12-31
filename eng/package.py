@@ -31,6 +31,7 @@ DIST = ARTIFACTS / "dist"
 PLUGINS = ("API", "Config", "QoL", "Advanced", "MapLoader", "Rooms")
 PROPS = ElementTree.parse(ROOT / "Directory.Build.props")
 VERSION = PROPS.findtext(".//Version")
+MATCH_PREFIX = "ratlab.advanced."
 # BepInEx 5 keys its plugin metadata cache by path and file time. Use a stable time per release.
 ZIP_TIME = datetime.fromisoformat(PROPS.findtext(".//PackageTimestamp")).timetuple()[:6]
 RELEASE, BUNDLE = release_identity(VERSION)
@@ -61,6 +62,14 @@ PAGES = {
 DOCUMENTS = GUIDES.keys() | PAGES.keys()
 
 
+def check_match_channel(name, text, expected):
+    # Ignore the config filename (ratlab.advanced.cfg), but reject mixed old and new channels.
+    pattern = rf"(?<![\w.-]){re.escape(MATCH_PREFIX)}v?\d[\w.-]*"
+    channels = {value.rstrip(".") for value in re.findall(pattern, text, re.ASCII | re.I)}
+    if channels != {expected}:
+        raise ValueError(f"{name}: expected only match channel {expected}")
+
+
 def check_document(name, text):
     if name in GUIDES:
         first = text.partition("\n")[0].rstrip("\r")
@@ -69,6 +78,7 @@ def check_document(name, text):
         if (not references_only(text, BUNDLE) or not (first == title or first.startswith(title + " · ")) or
                 set(versions) != {VERSION}):
             raise ValueError(f"Wrong release or guide in {name}")
+        check_match_channel(name, text, MATCH_PREFIX + VERSION)
         return
 
     role, version = PAGES[name]
@@ -96,16 +106,18 @@ def project_license():
 def install_notes():
     def constant(file, name, expression=r'"([^"]+)"'):
         source = (ROOT / file).read_text(encoding="utf-8-sig")
-        pattern = rf"^\s*(?:public|internal|private)\s+const\s+string\s+{name}\s*=\s*{expression}\s*;"
-        match = re.search(pattern, source, re.M)
+        pattern = rf"^\s*(?:public|internal|private)\s+const\s+string\s+{name}\s*=\s*([^;]+);"
+        values = re.findall(pattern, source, re.M)
+        match = re.fullmatch(expression, values[0].strip()) if len(values) == 1 else None
         if not match:
             raise ValueError(f"{file}: missing or unexpected {name} constant")
         return match[1]
 
     constant("src/RatLab.API/Panel.cs", "Version", r"(BuildInfo\.Version)")
-    # Protocol revisions can advance independently of the plugin version.
+    # The lobby has its own revision. Match traffic follows the API build exactly.
     lobby = constant("src/RatLab.API/LobbySync.cs", "Channel")
-    advanced = constant("src/RatLab.Advanced/Network/Session.cs", "Channel")
+    advanced = constant("src/RatLab.Advanced/Network/Session.cs", "Channel",
+                        rf'"({re.escape(MATCH_PREFIX)})"\s*\+\s*RatLab\.API\.Panel\.Version') + VERSION
     plugin = "extensions/RatLab.Rooms/RoomsPlugin.cs"
     constant(plugin, "Version", r"(Panel\.Version)")
     revision = constant("extensions/RatLab.Rooms/RoomSync.cs", "Channel",
@@ -115,7 +127,8 @@ def install_notes():
     header = notes.partition("\n")[0]
     if not references_only(notes, BUNDLE):
         raise ValueError(f"docs/install.txt: expected only {BUNDLE}")
-    for value in (RELEASE, VERSION, lobby, advanced, rooms):
+    check_match_channel("docs/install.txt", notes, advanced)
+    for value in (RELEASE, VERSION, lobby, rooms):
         text = header if value in (RELEASE, VERSION) else notes
         if not re.search(rf"(?<![\w.-]){re.escape(value)}(?![\w.-])", text, re.ASCII):
             raise ValueError(f"docs/install.txt: missing current {value}")

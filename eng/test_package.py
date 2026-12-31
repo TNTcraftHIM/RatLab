@@ -46,9 +46,9 @@ class CompletePackage(unittest.TestCase):
         self.dist = self.artifacts / "dist"
         self.notes = self.root / "docs/install.txt"
         self.panel = self.root / "src/RatLab.API/Panel.cs"
-        session = self.root / "src/RatLab.Advanced/Network/Session.cs"
+        self.session = self.root / "src/RatLab.Advanced/Network/Session.cs"
         for folder in (self.artifacts / "plugins", self.artifacts / "guide", self.notes.parent,
-                       self.panel.parent, session.parent):
+                       self.panel.parent, self.session.parent):
             folder.mkdir(parents=True)
         self.expected = {}
         for module in ("API", "Config", "QoL", "Advanced"):
@@ -64,8 +64,8 @@ class CompletePackage(unittest.TestCase):
         (self.artifacts / "guide/RatLab-Balance.html").write_bytes(b"internal workbench")
         self.notes.with_name("install.en.md").write_bytes(self.documents["README.en.md"])
         self.panel.write_text("public const string Version = BuildInfo.Version;", encoding="utf-8")
-        # A patch release can keep the previous wire protocol.
-        session.write_text('internal const string Channel = "ratlab.advanced.v7";', encoding="utf-8")
+        self.session.write_text(
+            'internal const string Channel = "ratlab.advanced." + RatLab.API.Panel.Version;', encoding="utf-8")
         self.panel.with_name("LobbySync.cs").write_text(
             'internal const string Channel = "ratlab.lobby.2";', encoding="utf-8")
         self.expected.update(self.prepare_maps())
@@ -236,9 +236,29 @@ class CompletePackage(unittest.TestCase):
                     self.build()
                 self.assertFalse(self.dist.exists())
 
+    def test_match_channel_must_follow_the_api_version_even_if_the_guide_agrees(self):
+        current = f"ratlab.advanced.{package.VERSION}"
+        notes = self.notes.read_text(encoding="utf-8-sig")
+        for suffix in ("v53", package.VERSION):
+            with self.subTest(suffix=suffix):
+                channel = "ratlab.advanced." + suffix
+                self.session.write_text(f'internal const string Channel = "{channel}";', encoding="utf-8")
+                self.notes.write_text(notes.replace(current, channel), encoding="utf-8-sig")
+                with self.assertRaisesRegex(ValueError, "Session.cs"):
+                    package.install_notes()
+
+    def test_legacy_channel_cannot_hide_behind_a_second_declaration(self):
+        declaration = self.session.read_text(encoding="utf-8")
+        self.session.write_text('#if OLD\ninternal const string Channel = "ratlab.advanced.v53";\n'
+                                f'#else\n{declaration}\n#endif\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Session.cs"):
+            package.install_notes()
+
     def test_version_and_channel_mismatches_block_distribution(self):
         for file, token in ((self.panel, "BuildInfo.Version"), (self.notes, package.VERSION), (self.notes, package.RELEASE),
-                            (self.notes, self.full), (self.notes, "ratlab.lobby.2"), (self.notes, "ratlab.advanced.v7"),
+                            (self.session, "RatLab.API.Panel.Version"), (self.session, "ratlab.advanced."),
+                            (self.notes, self.full), (self.notes, "ratlab.lobby.2"),
+                            (self.notes, f"ratlab.advanced.{package.VERSION}"),
                             (self.notes, f"ratlab.rooms.5.{package.VERSION}"), (self.rooms_plugin, "Panel.Version")):
             with self.subTest(token=token, file=file.name):
                 original = file.read_text(encoding="utf-8")

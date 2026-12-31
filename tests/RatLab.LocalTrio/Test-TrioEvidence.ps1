@@ -42,28 +42,30 @@ try {
     Test-TrioRejection host ' enabled=Shepherd drawn=None' ' enabled=Shepherd drawn=Shepherd' 'Missing or invalid Shepherd fixture'
     Test-TrioRejection host ' style-fixture epoch=\d+' ' style-fixture epoch=0' 'Missing or invalid Shepherd fixture'
     Test-TrioRejection $pilot ' channel=ratlab\.advanced' ' style-fixture channel=ratlab.advanced' 'Shepherd fixture on a guest'
-    foreach ($old in @(15) + (23..52)) {
-        Test-TrioRejection host ' channel=ratlab\.advanced\.v53' " channel=ratlab.advanced.v$old" 'v53 wire layout'
+    $channelPattern = [regex]::Escape(" channel=ratlab.advanced.$(Get-RatLabVersion)")
+    Test-TrioRejection host $channelPattern ' channel=ratlab.advanced.0.0.0' 'Advanced wire layout'
+    foreach ($old in @(15) + (23..53)) {
+        Test-TrioRejection host $channelPattern " channel=ratlab.advanced.v$old" 'Advanced wire layout'
     }
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.39 ' 'unexpected plugin set'
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.43 ' 'unexpected plugin set'
     foreach ($size in 33,218,234,236,300,345,369,378,379,382,384,400,401,404,405) {
-        Test-TrioRejection $pilot ' payload=383 frame=379' " payload=$size frame=$($size - 4)" 'v53 wire layout'
+        Test-TrioRejection $pilot ' payload=383 frame=379' " payload=$size frame=$($size - 4)" 'Advanced wire layout'
     }
-    Test-TrioRejection $pilot ' payload=383' ' payload=379' 'v53 wire layout'
-    Test-TrioRejection $pilot ' frame=379' ' frame=375' 'v53 wire layout'
+    Test-TrioRejection $pilot ' payload=383' ' payload=379' 'Advanced wire layout'
+    Test-TrioRejection $pilot ' frame=379' ' frame=375' 'Advanced wire layout'
     foreach ($size in 62,63,66,68,71,72) {
-        Test-TrioRejection $pilot ' tuning=67' " tuning=$size" 'v53 wire layout'
+        Test-TrioRejection $pilot ' tuning=67' " tuning=$size" 'Advanced wire layout'
     }
-    Test-TrioRejection $pilot ' sight=29' ' sight=28' 'v53 wire layout'
-    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v53 wire layout'
-    Test-TrioRejection host ' action=5' ' action=4' 'v53 wire layout'
-    Test-TrioRejection $pilot ' cast=40' ' cast=36' 'v53 wire layout'
+    Test-TrioRejection $pilot ' sight=29' ' sight=28' 'Advanced wire layout'
+    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'Advanced wire layout'
+    Test-TrioRejection host ' action=5' ' action=4' 'Advanced wire layout'
+    Test-TrioRejection $pilot ' cast=40' ' cast=36' 'Advanced wire layout'
     Test-TrioRejection host ' OK no ritual scaling setting is bound' ' missing altar setting check' 'removed altar setting'
     Test-TrioRejection host ' OK role cage check defaults on and follows the host fixture' ' missing cage preset' 'cage timing preset'
-    Test-TrioRejection $pilot ' OK v53 wire sizes' ' missing layout check' 'v53 wire sizes'
+    Test-TrioRejection $pilot ' OK Advanced wire sizes' ' missing layout check' 'Advanced wire sizes'
     Test-TrioRejection $shell ' PASS checks=' ' FAIL unexpected packet checks=' 'failed'
-    Test-TrioRejection $pilot ' OK shuffled v53 layout and no hunt or trap' ' missing settings' 'v53 round settings'
+    Test-TrioRejection $pilot ' OK shuffled layout and no hunt or trap' ' missing settings' 'round settings'
     Test-TrioRejection host ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'profile guard'
     Test-TrioRejection host ' report bytes=32' ' report bytes=31' 'Wrong report sender'
     Test-TrioRejection host ' sender=\d+ actor=' ' sender=0 actor=' 'Wrong report sender'

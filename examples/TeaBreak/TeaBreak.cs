@@ -49,7 +49,7 @@ public sealed class TeaBreak : BaseUnityPlugin
     private void CheckVersions(GameManager _)
     {
         string issue = Panel.MatchVersionIssue(Id, Version);
-        Logger.LogInfo(issue == null ? Text.Format("version.match", Panel.Id, Panel.Version, Id, Version)
+        Logger.LogInfo(issue == null ? Text.Format("version.match", Panel.Id, Panel.RuntimeVersion, Id, Version)
             : Text.Format("version.issue", issue));
     }
 

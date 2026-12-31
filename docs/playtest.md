@@ -521,7 +521,7 @@
 
 ## 回归方法
 
-v56 构建后核对六插件版本为 `0.0.56`。按[协议](protocol.md)核对大厅 `ratlab.lobby.4`、地图 `ratlab.rooms.7.0.0.56` 和对局 `ratlab.advanced.v53`。保留同批文件摘要，旧版记录单列。
+v56 构建后核对六插件版本为 `0.0.56`。按[协议](protocol.md)核对大厅 `ratlab.lobby.4`、地图 `ratlab.rooms.7.0.0.56` 和对局 `ratlab.advanced.0.0.56`。保留同批文件摘要，旧版记录单列。
 
 **只开任务。** 在[双端](../tests/RatLab.GoalsPair/README.md)核对 [TaskFrame](protocol.md#taskframe) 含局次 33 字节，对照客机收到的身体编号、布局、任务进度、锁定截止与任务标志。用[模拟会话](../tests/RatLab.Tests/Transport/TaskFrameSessionTests.cs)确认旧频道、383 字节 `Tasks`、33 字节 `Match` 或 `Off` 均不能开局或改写本局。有效的 383 字节 `Off` 只能结束对应局次。
 

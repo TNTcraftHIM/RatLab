@@ -39,8 +39,10 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    foreach ($old in 23..52) {
-        Test-RushRejection host 'channel=ratlab\.advanced\.v53' "channel=ratlab.advanced.v$old" 'channel='
+    $channelPattern = "channel=ratlab\.advanced\.$versionPattern"
+    Test-RushRejection host $channelPattern 'channel=ratlab.advanced.0.0.0' 'channel='
+    foreach ($old in 23..53) {
+        Test-RushRejection host $channelPattern "channel=ratlab.advanced.v$old" 'channel='
     }
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.23 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.39 ' 'plugins='
@@ -66,12 +68,12 @@ try {
     Test-RushRejection host 'sight=29' 'sight=28' 'channel='
     Test-RushRejection host ' action=5 aimed=' ' action=6 aimed=' 'channel='
     Test-RushRejection $seats.None ' cast=40 ' ' cast=36 ' 'channel='
-    Test-RushRejection $seats.Fighter ' OK v53 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
-    Test-RushRejection host ' OK v53 wire sizes' ' unexpected packet bytes=52 sender=1' 'unexpected errors'
-    Test-RushRejection host ' OK v53 wire sizes' ' unexpected packet bytes=16 sender=1' 'unexpected errors'
-    Test-RushRejection one ' OK v53 wire sizes' ' unexpected packet bytes=54 sender=0' 'unexpected errors'
+    Test-RushRejection $seats.Fighter ' OK Advanced wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
+    Test-RushRejection host ' OK Advanced wire sizes' ' unexpected packet bytes=52 sender=1' 'unexpected errors'
+    Test-RushRejection host ' OK Advanced wire sizes' ' unexpected packet bytes=16 sender=1' 'unexpected errors'
+    Test-RushRejection one ' OK Advanced wire sizes' ' unexpected packet bytes=54 sender=0' 'unexpected errors'
     foreach ($size in 12,17,21,30) {
-        Test-RushRejection one ' OK v53 wire sizes' " unexpected packet bytes=$size sender=0" 'unexpected errors'
+        Test-RushRejection one ' OK Advanced wire sizes' " unexpected packet bytes=$size sender=0" 'unexpected errors'
     }
     Test-RushRejection host 'host disables cage timing and traps' 'host enables traps' 'host disables cage timing and traps'
     foreach ($kind in 13,24,25,26) {

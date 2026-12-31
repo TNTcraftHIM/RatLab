@@ -8,7 +8,8 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v53";
+    // 旧房主可能先发角色帧，客机不能只依靠房主的版本核对。
+    internal const string Channel = "ratlab.advanced." + RatLab.API.Panel.Version;
     // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
     internal const byte Afterlife = 5;
     private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison;

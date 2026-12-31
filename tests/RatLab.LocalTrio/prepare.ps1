@@ -6,7 +6,7 @@ param(
     [Parameter(ParameterSetName='Prepare')][string]$LoaderArchive,
     [Parameter(Mandatory,ParameterSetName='Build')][switch]$BuildOnly,
     [string]$GameDir = $env:RATLAB_GAME_DIR,
-    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care','LastDraw',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care','LastDraw','LateJoin',IgnoreCase=$false)][string]$Scenario = 'Local',
     [switch]$Maps,
     [switch]$GuestChef
 )
@@ -19,7 +19,7 @@ $game = (Resolve-Path -LiteralPath $GameDir).Path.TrimEnd('\')
 if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith("$game\", [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Choose a new directory outside the game installation.'
 }
-$rooms = $Scenario -ceq 'Rooms'
+$rooms = $Scenario -cin 'Rooms','LateJoin'
 $mapsEnabled = $rooms -or $Maps
 $case = Get-TrioCase $Scenario $mapsEnabled $GuestChef
 Assert-TrioHostRules $Scenario (Get-TrioSettings $case.hostTemplate)
@@ -53,14 +53,14 @@ function Build-TrioFixture([string]$Project) {
     if ($LASTEXITCODE) { throw "Could not build $Project" }
 }
 Build-TrioFixture "$PSScriptRoot/RatLab.LocalTrio.csproj"
-if ($rooms -and $BuildOnly) {
+if ($Scenario -ceq 'Rooms' -and $BuildOnly) {
     Build-TrioFixture "$repo/extensions/RatLab.Rooms/RatLab.Rooms.csproj"
 } elseif (!$rooms -and $Maps) {
     Build-TrioFixture "$repo/extensions/RatLab.MapLoader/Example/RatLab.MapNotes.csproj"
 }
 # Only test code is taken from local builds when preparing a release fixture.
 $extras = @('RatLab.LocalTrio')
-if ($BuildOnly) { $extras += $case.extensions }
+if ($BuildOnly -and $Scenario -cne 'LateJoin') { $extras += $case.extensions }
 elseif (!$rooms -and $Maps) { $extras += 'RatLab.MapNotes' }
 $built = @{}
 foreach ($name in $extras) {

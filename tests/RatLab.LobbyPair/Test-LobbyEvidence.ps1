@@ -4,6 +4,7 @@ param([string]$Destination = [IO.Path]::GetTempPath())
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
 $version = Get-RatLabVersion
+$advancedChannel = "ratlab.advanced.$version"
 . "$PSScriptRoot/LobbyLabels.ps1"
 $catalog = Import-LobbyLabels
 # Check a mixed module report and a note containing three localized role names.
@@ -737,7 +738,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
             $rows += if ($role -ceq 'host') { 'preset fighter=10 duelStun=30' } else { 'preset fighter=6 duelStun=15' }
-            $rows += 'OK channel ratlab.advanced.v53','OK fighter default 8 and range 2 to 30',
+            $rows += "OK channel $advancedChannel",'OK fighter default 8 and range 2 to 30',
                 'OK DuelStunTenths default 15 and range 5 to 100',
                 'OK advanced frame 383 including epoch and tuning 67, task frame 33',
                 'OK action packet 5 bytes, medium afterlife command 5',
@@ -1647,27 +1648,29 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'localValue' { $rows = $rows -replace 'Robot chef duration \(s\)/13','Robot chef duration (s)/6' }
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows.Replace((Get-FixtureValue drawing host-drawing),(Get-FixtureValue drawing quayside)) }
-                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v38' }
-                'previousAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v52' }
-                'v42Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v42' }
-                'v44Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v44' }
-                'v45Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v45' }
-                'v49Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v49' }
-                'v50Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v50' }
-                'v48Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v48' }
+                'oldAdvanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v38') }
+                'previousAdvanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v53') }
+                'v52Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v52') }
+                'wrongAdvancedRelease' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.0.0.55') }
+                'v42Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v42') }
+                'v44Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v44') }
+                'v45Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v45') }
+                'v49Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v49') }
+                'v50Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v50') }
+                'v48Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v48') }
                 'wrongAfterlifeBytes' { $rows = $rows -replace 'action packet 5 bytes','action packet 6 bytes' }
                 'wrongAfterlifeCommand' { $rows = $rows -replace 'medium afterlife command 5','medium afterlife command 0' }
                 'missingMediumNote' { $rows = $rows -notmatch '^view=medium ' }
-                'v47Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v47' }
+                'v47Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v47') }
                 'v47GambleBytes' { $rows = $rows -replace 'gamble ready 16 notice 54','gamble choice 9 notice 31' }
-                'v46Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v46' }
+                'v46Advanced' { $rows = $rows.Replace($advancedChannel,'ratlab.advanced.v46') }
                 'shortPuppetRequest' { $rows = $rows -replace 'puppet request 52','puppet request 48' }
                 'wrongBowlKind' { $rows = $rows -replace 'bowl effect 23','bowl effect 22' }
                 'v45TarotBytes' { $rows = $rows -replace 'tarot request 28 result 39','tarot request 28 result 30' }
                 'oldRooms' { $rows = $rows -replace "ratlab\.rooms\.7\.$([regex]::Escape($version))",'ratlab.rooms.7.0.0.38' }
                 'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.52') }
                 'oldPluginRelease' { $rows = $rows.Replace("ratlab.advanced=$version",'ratlab.advanced=0.0.52') }
-                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v53' }
+                'unloadedAdvanced' { $rows += "OK channel $advancedChannel" }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -1749,7 +1752,7 @@ foreach ($fault in 'oldModuleId','wrongModuleShortCode','wrongModuleVersion','re
     'noResetOnHost','resetOnlyRoles','staleAfterReset','wrongResetDigest','wrongUndoDigest','resetGuestWrites',
     'resetHostOneWrite','resetMissingAck','wrongBothTag','duplicateBothRow',
     'oldTaskVariantsLabel','wrongTaskOrder','wrongTaskOrderOnWire','unsafe','noNote','buttons','native','restore','wall','details','writes','disk','wrongModules','stale','snapshot','slow','exception','duplicate',
-    'oldChannel','previousLobby','oldAdvanced','previousAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','extraChange','duplicateFeature',
+    'oldChannel','previousLobby','oldAdvanced','previousAdvanced','v52Advanced','wrongAdvancedRelease','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','extraChange','duplicateFeature',
     'extraRat','oddPresses','coupledCooldown','unrestoredPresses','wrongPressRange','localPresses','wrongPressHint',
     'badEnd','wrongRoot','onePlayer','oversize','wrongPreview','wrongGroup','otherSwitch','wrongWrite','wrongPlans','oldPool',
     'oldPoolSize','wrongHeistTotal','staleHeistView','exileOn','wrongOvensTotal','wrongToiletsTotal','staleOvensView','ovensDisablePool','wrongGoalTag','legacyBound','oldConfig',

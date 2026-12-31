@@ -240,7 +240,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(typeof(TrioProbe).Assembly.GetName().Version == new Version(ProbeBuild.Version + ".0") &&
             string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v53" &&
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) &&
+            (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
             Size("Frame") == 379 && Size("Tuning") == 67 && Size("TaskFrame") == 29 &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "TaskFrameBytes") == TaskFrameBytes,
             "runtime plugin set and protocol");

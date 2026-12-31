@@ -150,25 +150,25 @@ internal static class RoomStations
 
         var visible = new HashSet<Renderer>();
         foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
-        foreach (var group in area.bakeGroups)
-        foreach (var mesh in group.renderers)
-        {
-            if (!mesh || mesh.gameObject.scene != plan.Scene)
-                continue;
-            bool remove = hidden?.Contains(mesh) == true;
-            if (!remove)
-            {
-                if (mesh is not MeshRenderer || !mesh.enabled || !mesh.gameObject.activeInHierarchy)
-                    continue;
-                var bounds = mesh.bounds;
-                if (!first.Intersects(bounds) && !second.Intersects(bounds))
-                    continue;
-            }
-            // Init 可早于原版 Start。已摘除的移位件不能重复记录，待拆墙门只摘除、不显示。
-            group.Init();
-            if (Detach(group, mesh) && !remove)
-                visible.Add(mesh);
-        }
+            foreach (var group in area.bakeGroups)
+                foreach (var mesh in group.renderers)
+                {
+                    if (!mesh || mesh.gameObject.scene != plan.Scene)
+                        continue;
+                    bool remove = hidden?.Contains(mesh) == true;
+                    if (!remove)
+                    {
+                        if (mesh is not MeshRenderer || !mesh.enabled || !mesh.gameObject.activeInHierarchy)
+                            continue;
+                        var bounds = mesh.bounds;
+                        if (!first.Intersects(bounds) && !second.Intersects(bounds))
+                            continue;
+                    }
+                    // Init 可早于原版 Start。已摘除的移位件不能重复记录，待拆墙门只摘除、不显示。
+                    group.Init();
+                    if (Detach(group, mesh) && !remove)
+                        visible.Add(mesh);
+                }
         Show(visible);
     }
 
