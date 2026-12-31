@@ -349,13 +349,13 @@
 | [环廊餐厅](#环廊餐厅) | 第二页第一行。鼠从洗手间钻过货架去储藏室，厨师从另一头绕进来拦截 |
 | [开放厨房](#开放厨房) | 鼠钻备餐岛，厨师走北门或东门包抄 |
 | [失重厅](#失重厅) | 鼠跳浮桌，厨师绕翻桌截击 |
-| [整厅异象](#整厅异象) | 第二页第四行。展开后在四张地图中选一张，按 **V** 换边试走同一条路 |
+| [整厅异象](#整厅异象) | 第二页第四行。展开后在五张地图中选一张，按 **V** 换边试走同一条路 |
 
-**联机选图**　房主在 **F8 → 地图** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）只抽开放厨房（16）或失重厅（17），各占 50%。选「手选地图」可指定[十五张餐厅重排图](../../docs/first-night.md#十五张餐厅重排图)中的任意一张。以下五张图里，前四张只在同一台电脑上开多个游戏试过，不同电脑之间还没测；最后一张没画完的餐厅还没有联机试过。联机照常抽任务，星数和「任务异化」由房主设置。
+**联机选图**　房主在 **F8 → 地图** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）只抽开放厨房（16）或失重厅（17），各占 50%。选「手选地图」可指定[十五张餐厅重排图](../../docs/first-night.md#十五张餐厅重排图)中的任意一张。联机照常抽任务，星数和「任务异化」由房主设置。
 
 ### 整厅异象
 
-按 **H → 整张餐厅 → PgDn → 整厅异象**，从下表选一张。按 **H** 可回到当前图，按 **Esc** 退到第二页。四张图的[练习编号](#本机重建)和联机手选号相同。想练限时抓鼠，选「抓捕与救援 → 打烊前 60 秒」。
+按 **H → 整张餐厅 → PgDn → 整厅异象**，从下表选一张。按 **H** 可回到当前图，按 **Esc** 退到第二页。[练习编号](#本机重建)和联机手选号相同。想练限时抓鼠，选「抓捕与救援 → 打烊前 60 秒」。
 
 | 编号 | 地图 | 试一试 |
 | --- | --- | --- |
@@ -365,7 +365,7 @@
 | 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
 | 23 | 没画完的餐厅 | 等裂缝那边变白，直穿吧台和桌子，换厨师伸手去抓 |
 
-23 号是后加的。普通和节日两种主题的练习自检各 42 项通过，联机没测过。规则和数值见[游戏手册](../../docs/design.md#没画完的餐厅)。
+18、20、22 号图试过[同机双端换图](../../docs/first-night.md#五张整厅图)。另外两张只在单人练习房试过。在普通和节日两种主题下，[沉船餐厅](../../docs/verification.md#沉船餐厅)各通过 69 项自检，[没画完的餐厅](../../docs/design.md#没画完的餐厅)各通过 42 项。这五张图都还没测过跨电脑联机。
 
 ### 开放厨房
 
@@ -533,11 +533,11 @@ You can also draw in the cage when awake, empty-handed and between timed actions
 
 Two pages offer 17 drills across 16 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Ring Corridor**, **Open Kitchen**, **Gravity Hall** or **Restaurant variants**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
 
-**Multiplayer maps.** In **F8 → Maps**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open Kitchen (16) or Gravity Hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls). Of the five variants below, the first four have only been tried with several copies of the game on one PC, not between different PCs. Unfinished Diner has not been tried in multiplayer yet.
+**Multiplayer maps.** In **F8 → Maps**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open Kitchen (16) or Gravity Hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls).
 
 #### Restaurant variants
 
-Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a map, then press **V** to switch sides or **R** to restart. These four drills use the same numbers as the multiplayer maps. The timed capture drill remains under **Catch & rescue**.
+Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a map, then press **V** to switch sides or **R** to restart. These drills use the same numbers as the multiplayer maps. The timed capture drill remains under **Catch & rescue**.
 
 | Number | Map | What to try |
 | --- | --- | --- |
@@ -547,7 +547,7 @@ Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a 
 | 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |
 | 23 | Unfinished Diner | Wait for a half to turn white, run straight through the bar and tables, then reach in as chef. |
 
-Unfinished Diner was added later. Its 33 practice checks pass in the regular and holiday themes. It has not been tested in multiplayer.
+We tested switching to layouts 18, 20 and 22 with two copies of the game on one PC. We tested the other two layouts only in solo practice under both the regular and holiday themes. Sinking Bistro passed 69 checks per theme and Unfinished Diner passed 42. None of these five layouts has been tested across PCs.
 
 #### Twin Passages
 
