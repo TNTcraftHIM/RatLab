@@ -850,13 +850,14 @@ class CatalogueTests(unittest.TestCase):
                 "tab." + tab for tab in ("match", "rats", "chef"))):
             self.assertIn(f"「{board[key][0]}」", guide)
 
-    def test_sentry_warning_and_recall_use_separate_defaults(self):
-        numbers = budget.own_numbers("scarecrow")
-        watch, recall = numbers["watch"], numbers["recall-windup"]
+    def test_sentry_warns_rats_on_sight_and_alerts_the_warden_only_after_capture(self):
+        recall = budget.own_numbers("scarecrow")["recall-windup"]
         move = self.moves["scarecrow.double"]
         effects = {atom["op"]: atom["effect"] for atom in move["atoms"]}
-        self.assertIn(f"连续看见同一只自由鼠 {watch:g} 秒", move["trigger"])
-        self.assertIn(f"报警前等待默认 {watch:g} 秒", effects["watch_mouse"])
+        self.assertIn(build.translations("hud.tsv")["sentry.chasing"][0], effects["warn_mouse"])
+        self.assertIn("抓住鼠才报警", effects["watch_mouse"])
+        for text in (move["trigger"], move["counter"], move["reason"], effects["warn_mouse"], effects["watch_mouse"]):
+            self.assertNotRegex(text, r"倒计时|报警前等待|看见[^。]*0\.6 秒")
         self.assertIn(f"读条 {recall:g} 秒", effects["begin_recall"])
 
     def test_fighter_press_example_matches_the_host_slider_and_defaults(self):
@@ -1170,7 +1171,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 开放厨房 · 失重厅",
             restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 环廊餐厅 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌"
-            " · 血月烛海 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家 · 没画完的餐厅",
+            " · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家 · 没画完的餐厅",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
         self.assertEqual(index["[Match] Screen"], root + "原版餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
@@ -1231,7 +1232,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertTrue(line.startswith(f'{number}「{zh}」（<span lang="en">{en}</span>）'), key)
             self.assertTrue(line.endswith(rooms[key + "-note"][0]), key)
         for number, zh, en in ((18, "血月烛海", "Blood Moon"),
-                               (20, "盗梦镜厅", "Mirror Hall"), (21, "洪灾跳板厅", "Flooded Bistro"),
+                               (20, "盗梦镜厅", "Mirror Hall"), (21, "沉船餐厅", "Sinking Bistro"),
                                (22, "打烊搬家", "Closing Time"), (23, "没画完的餐厅", "Unfinished Diner")):
             self.assertEqual(rooms[titles[number]], (zh, en))
             self.assertNotIn(number, pool)
@@ -1278,7 +1279,8 @@ class CatalogueTests(unittest.TestCase):
         index = build.settings_index()
         self.assertEqual({k.removeprefix("[Skills] ") for k in index if k.startswith("[Skills] ")}, fields)
         self.assertIn("ChefCd", fields)
-        self.assertIn("守望者 → 报警前等待", index["[scarecrow] watch"])
+        self.assertIn("守望者 → 折返读条", index["[scarecrow] recall-windup"])
+        self.assertNotIn("[scarecrow] watch", index)
 
     def test_reference_table_matches_the_default_cooldowns_and_hunt_floor(self):
         values = build.tuning_defaults()

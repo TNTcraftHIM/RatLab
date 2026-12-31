@@ -479,6 +479,9 @@ internal static partial class Exercises
             PrepareHunter();
         else if (course == Course.Listening)
         {
+            if (Session.Style == ChefStyle.Scarecrow)
+                foreach (var rat in Mice)
+                    rat.ControllingClientIdVar.Value = VesselSeat;
             _runDirection = 1;
             // 隐行者沿用抓鼠课的起点，方便比较显形键和下一次抓取。
             _runOrigin = Rat.CharacterController.transform.position;
@@ -745,8 +748,8 @@ internal static partial class Exercises
     {
         PlayerController from = Chef.IsControlled ? Chef : mouse;
         PlayerController to = from == Chef ? mouse : Chef;
-        // 切回厨师时，参与猜碗的陪练仍在当前局中，保留它的独立练习席位。
-        from.ControllingClientIdVar.Value = Room.GamblerLesson && from == mouse ? VesselSeat : RatStatus.Parked;
+        // 切回厨师只交还输入，仍在本局的陪练保留自己的练习席位。
+        from.ControllingClientIdVar.Value = Room.SeparateSeats && from == mouse ? VesselSeat : RatStatus.Parked;
         to.ControllingClientIdVar.Value = _game.NetworkManagerReal.LocalClientId;
         if (from == Chef)
             _aimUntil = 0;

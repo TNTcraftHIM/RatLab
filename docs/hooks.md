@@ -187,7 +187,9 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) | `PlanElement.GetGoalText`、`GameScreen.InitializePlanElements` 后缀，`PlanElement.Update` 和 `GameScreen.ShowGoalCompletedMessage` 各前后缀 | 扩建时区分原房与新增房间。布局 11 的服务铃地点行查 `NativeDispatch.AlternateStation`。挑战同步更新任务卡、短清单和完成消息 |
 | [SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) | `DirectionPostit.ResetText` 后缀 | 只在后场房间对调时重绘西侧和南侧两张固定路标，避免语言切换后仍保留旧文字 |
 | [NativeAnnex](../extensions/RatLab.Rooms/NativeAnnex.cs) | `SoundOcclusionManager.GetOcclusionForPoint` 两个重载前缀 | 扩建房间、三门配货间与环廊餐厅内的声源或听者按实际隔墙检查遮挡。其他位置沿用原声学网格 |
-| [NativeFloodSplash](../extensions/RatLab.Rooms/NativeFloodSplash.cs) | `RatController.PlayFootstepSound`、`FootstepPlayer.PlaySound` 后缀 | 只在洪灾跳板厅。各端按自己播的脚步出水花，不发消息。别的前缀拦下脚步声时读 `__runOriginal`，水花也不出 |
+| [NativeFloodSplash](../extensions/RatLab.Rooms/NativeFloodSplash.cs) | `RatController.PlayFootstepSound`、`FootstepPlayer.PlaySound` 后缀 | 只在沉船餐厅。各端按自己播的脚步出水花，不发消息。别的前缀拦下脚步声时读 `__runOriginal`，水花也不出 |
+| [NativeFloodFloat](../extensions/RatLab.Rooms/NativeFloodFloat.cs) | `RatController.FixedUpdate` 前缀 | 只在沉船餐厅。每个物理步决定本机的鼠踩不踩水面下那张斜板，走跑跳仍由原版计算 |
+| [NativeFloodTilt](../extensions/RatLab.Rooms/NativeFloodTilt.cs) | `GameCamera.LateUpdate` 后缀，`RatController.FixedUpdate`、`GhostController.FixedUpdate` 各前后缀 | 只在沉船餐厅。侧倾本机镜头，走路那一步临时摆正，免得 A、D 走偏 |
 
 **重排本身沿用既有开局入口。** [NativeReorder](../extensions/RatLab.Rooms/NativeReorder.cs) 在房主 `InitializeWorld` 前、客机收到地图确认时搬动原件。核对 `RespawnIfBelowMap.spawnPos`、`RemoveRoosterInteractable.startPos/startRot` 和 `NewAlarmInteractable.buttonStartPos`。移动前后保留预订牌的世界位姿，写入端才调用 `NetworkTransform.Teleport`。若物件能交互却不可见，检查涉及的 `PerfectCullingBakingBehaviour.bakeGroups` 是否在 `RoomStations.Reveal` 前初始化。回收时先通知 [Restoring](architecture.md#跟随原餐厅的布局)，再恢复静止点、局部位姿和可见性。已被拿起的物品与无本机写权的网络物件不能强行复位。
 
@@ -197,7 +199,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)和[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)复用 `NativeReorder` 的开局和清理入口。前者核对中岛上的服务铃、屏风、两处拱门和南巷。后者核对倒悬模型、掩体、斜坡和两处跳台。分别检查碰撞、Tab 图层和回原图后的复位。
 
-[另五张手选图](protocol.md#消息与编号)沿用上述入口。换图前后对照血月烛海的明暗与烛光、盗梦镜厅的倒悬布景和人影、洪灾跳板厅的浅水和木箱、打烊搬家的装卸坡与双拱门、没画完的餐厅的裂缝和白模。检查旧根、碰撞、灯光与 Tab 图层是否清除。让 `Place` 在局部搭建后失败，复核本端 `Reset` 与整房返厅，避免下一局带入旧场景。
+[另五张手选图](protocol.md#消息与编号)沿用上述入口。换图前后对照血月烛海的明暗与烛光、盗梦镜厅的倒悬布景和人影、沉船餐厅的水面、侧倾和吊灯、打烊搬家的装卸坡与双拱门、没画完的餐厅的裂缝和白模。检查旧根、碰撞、灯光与 Tab 图层是否清除。让 `Place` 在局部搭建后失败，复核本端 `Reset` 与整房返厅，避免下一局带入旧场景。
 
 ## 核对权限与场景
 
@@ -266,7 +268,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [报点传送](../src/RatLab.Advanced/ShepherdJump.cs)沿用 `BoostUntil` 发送截止时间。房主按请求到达时厨师的位置，依次尝试距离最近的快照，使用[落点检查](../src/RatLab.Advanced/ShepherdLanding.cs)排除障碍和无支撑地面。厨师可以持枪或拿着其他物品传送。用 `PropPickup.Held` 核对双向持有和物权，移动双臂后对仍持有的原物调用 `HardSetPosition`。抱鼠或交互读条期间不传送。复查跨端事件到达、原地换方向、全部受阻后重试与到期回收。
 - [本地相机诊断](../src/RatLab.Config/ViewDiagnostics.cs) 在大厅或对局中每秒采样一次，持续六次异常才记一条 [RatLab.View]。恢复后再记一次。只记录场景、角色数、遮罩和相机距离，不改画面、输入或玩家位置。
 - [机器厨师](../src/RatLab.Advanced/Patrol.cs)由房主驱动，巡逻、追鼠，扣住一只就停步。真人拿物或抱鼠时它仍在活动。[BreathAudio.UpdateWarden](../src/RatLab.Advanced/BreathAudio.cs)保留真人脚步，另在机器厨师脚下播放脚步声，不触发真人震动。侦察轮廓和警觉只认真人。
-- [守望者](../src/RatLab.Advanced/Sentry.cs)与赌徒一样要求全员同版、真人单厨和至少一只鼠。机器厨师沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。机器厨师从站立眼高向下俯视 14°，视野随它移动和转向。至少两个鼠身可见点通过视野、距离与遮挡检查。同一身体默认连续可见 0.6 秒，再核对 `ChefBot.InteractDistance`、手到身体的净空及抓取保护。只在实际扣鼠后亮[红眼](../src/RatLab.Advanced/StandIn.cs)，向守望者提示机器厨师所在位置。
+- [守望者](../src/RatLab.Advanced/Sentry.cs)与赌徒一样要求全员同版、真人单厨和至少一只鼠。机器厨师沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。机器厨师从站立眼高向下俯视 14°，视野随它移动和转向。至少两个鼠身可见点通过视野、距离与遮挡检查就算看见，立即追最近的可见鼠。同一身体连续可见满 0.6 秒后，再核对 `ChefBot.InteractDistance`、手到身体的净空及抓取保护。只在实际扣鼠后亮[红眼](../src/RatLab.Advanced/StandIn.cs)，向守望者提示机器厨师所在位置。
 - [空手折返](../src/RatLab.Advanced/Recall.cs)读条默认 0.8 秒，期间机器停步、停止警戒，真人不能手动抓取。复核 `RecallLand` 的厨师与截止时刻，解除读条锁，再由房主对仍被扣的同一只鼠执行原版 `PickUpRatServerRpc`。核对 `HeldRat` 与 `HeldByVar`，随后移除机器厨师，由拥有端传送。对照持有同步先于落地消息、扣留到期、落点受阻和萨满落雷中断。
 - [开笼时机判定](../src/RatLab.Advanced/CageCheck.cs)读取 `CageDoorInteractable` 的 `InteractionTime`、`FillAmountVar`、`InteractingPlayer`，监听 `IsTimingVar` 区分每次长按。失误按原版 `ShowAlertClientRpc` 报出笼位，不写开门状态、进度或救援分。开笼、拆夹和治疗的预告音由 [TimingCheck](../src/RatLab.Advanced/TimingCheck.cs) 在操作端播放，复用 `AudioManager.ButtonHover`。
 - [鼠夹预览](../src/RatLab.Advanced/TrapPreview.cs)调用原版私有实例方法 `Placeable.GetFreePlacePosition()`，其返回类型是 `Vector3?`。只在能放置时绘制原版鼠夹的半透明模型。预览不参与碰撞，实际放置仍由原版重新求点。鼠夹触发后厨师可见原地标记，警报音沿用原版。其他眩晕不加鼠夹标记。

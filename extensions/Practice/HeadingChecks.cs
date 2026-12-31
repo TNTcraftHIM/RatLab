@@ -283,7 +283,8 @@ internal static partial class RoomChecks
             Room.StartHunters(ChefStyle.Scarecrow);
             yield return Walk("warden", chef);
             Exercises.SentryY();
-            yield return Walk("warden-Y-rat", rat);
+            // 趁机器厨师还在追鼠时测移动，扣住后方向键应当无效。
+            yield return Walk("warden-Y-rat", rat, settle: .2f);
             Exercises.SentryY();
             yield return Walk("warden-Y-chef", chef);
             Exercises.ToCage();
