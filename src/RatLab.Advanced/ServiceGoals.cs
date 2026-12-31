@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 
 // 每局一个实例。只在原版首次检查已揭晓的任务时开始观察对应机关。
 [HarmonyPatch]
-internal sealed class ServiceGoals : System.IDisposable
+internal sealed partial class ServiceGoals : System.IDisposable
 {
     private static readonly Vector3[] Hinges = { new(2, 1.45f, -4.6f), new(-2.4f, 1.45f, 3), new(-5.983f, 1.45f, -4.6f) };
     private static ServiceGoals _current;
@@ -134,8 +134,7 @@ internal sealed class ServiceGoals : System.IDisposable
         ServiceAlerts.Report(ServiceTask.Toilets, bowl.IsMaleToilet ? ServiceAlerts.Male : ServiceAlerts.Female,
             bowl.ClogCheckCollider.bounds.center, ToiletState == TaskProgress.ToiletsDone);
 
-    // 原版两种即时交互没有 InteractingPlayer。只有接收端生成的处理器保留发送连接，
-    // 房主自己的操作也走这里。等原版写完开关与角度再读，避免发送端和执行端重复计数。
+    // 微波炉即时交互没有 InteractingPlayer。等原版写完开关，在接收端按发送连接记账。
     [HarmonyPostfix, HarmonyPatch(typeof(MicrowaveTimerInteractable), "__rpc_handler_2804497390")]
     private static void Turned(NetworkBehaviour target, __RpcParams rpcParams)
     {
@@ -147,22 +146,6 @@ internal sealed class ServiceGoals : System.IDisposable
         if (actor && _current.OvenState != OvenProgress.Off && OvenPair.Running((MicrowaveTimerInteractable)target))
             ServiceAlerts.Report(ServiceTask.Ovens, target == ovens[0] ? ServiceAlerts.Kitchen : ServiceAlerts.Storage,
                 target.transform.position, _current.OvenState == OvenProgress.Done);
-    }
-
-    [HarmonyPostfix, HarmonyPatch(typeof(BigRotatingDoorInteractable), "__rpc_handler_1837078540")]
-    private static void Pushed(NetworkBehaviour target, __RpcParams rpcParams)
-    {
-        if (_current?._doors is not { } doors || !target.IsServer ||
-            (target != doors[0] && target != doors[1] && target != doors[2]) || !Restaurant)
-            return;
-        var actor = Sender(rpcParams);
-        int before = _current.DoorCount;
-        _current.ReadDoors(Gap((BigRotatingDoorInteractable)target) ? actor : null);
-        if (!actor || _current._paused || _current._doorsDone || _current.DoorRearm ||
-            _current.DoorCount <= before || _current.DoorCount > 2 || !Gap((BigRotatingDoorInteractable)target))
-            return;
-        string station = target == doors[0] ? ServiceAlerts.East : target == doors[1] ? ServiceAlerts.North : ServiceAlerts.West;
-        ServiceAlerts.Report(ServiceTask.Doors, station, target.transform.position, complete: false);
     }
 
     private static PlayerController Sender(__RpcParams rpcParams)

@@ -4,13 +4,13 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-按 **v56 未构建源码** 的项目编入范围和 Harmony 特性计，四个核心插件预计注册 **163 次**，涉及 **120 个不同的游戏或 NGO 方法**。API 9 次，Config 0 次，QoL 9 次，Advanced 145 次。共 87 个前缀、63 个后缀、12 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
+按 **v56 未构建源码** 的项目编入范围与 Harmony 特性静态核对，四个核心插件预计注册 **150 次**，对应 **110 个不同的游戏或 NGO 方法**。API 9 次，Config 0 次，QoL 9 次，Advanced 132 次。共 82 个前缀、56 个后缀、11 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
-v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀和两个后缀，以及 [TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 的一次指令替换和一个前缀。API 接手三处中途加入钩子，并在原版加载开始时检查是否错过大厅登记。Advanced 不再拦截法阵扣次，[联机项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)也不再编入电脑改题和推瓶重量的四处旧补丁。
+v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀和两个后缀，以及 [TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 的一次指令替换和一个前缀。API 接手三处中途加入钩子，并在原版加载开始时检查是否错过大厅登记。Advanced 不再拦截法阵扣次，[联机项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)排除电脑改题和推瓶重量的 4 处旧补丁，以及 [Trials 中的 13 处](#隔离试验的接入记录)。
 
-**正式联机登记四项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。标有「隔离试验」的路径仍需核对原版签名，正式房规没有启用入口。
+**正式联机登记四项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。下表只列正式项目编入的入口。共享入口仍可能包含隔离试验使用的分支，正式房规不会启用那些分支。
 
 厨师和老鼠的 `FixedUpdate` 各有一对前后缀。`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，两个后缀分别处理队友续治和鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和两个后缀。抓鼠请求共有三个前缀，分别处理持有校验、隐身和套身。后缀核对真人接手机器厨师扣住的鼠。
 
@@ -123,13 +123,7 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 | Advanced | CandleInteractable.CanBeInteractedBy | 后 | [TableCandles.Offer](../src/RatLab.Advanced/TableCandles.cs) 按回头点灯阶段、持物和火焰确认目标。已熄灭的原烛可再次交互。锁内保留提示行 |
 | Advanced | CandleInteractable.GetText | 后 | `TableCandles.Text` 仅在回头点灯选中、目标已灭且允许点燃时，返回原版 `interact_light` 的本地译文 |
 | Advanced | CandleInteractable.__rpc_handler_1968221274 | 前 | 选中回头点灯时交给 [Relight.Receive](../src/RatLab.Advanced/Relight.cs) 复核，跳过原版吹烛计数。隔离试验的两桌吹烛复用同一入口，其余局沿用原版 |
-| Advanced | BeerTapInteractable.CanBeInteractedBy | 前 | 隔离试验。[接酒](../src/RatLab.Advanced/ServicePour.cs)入选时，揭晓后才提供酒头交互。鼠可开关，厨师只能关，溢出后须先关完 |
-| Advanced | BeerTapInteractable.__rpc_handler_3004362759 | 前 | 隔离试验。房主核对发送者、身体引用、酒头、距离和锁定。接酒时复用开关、警报与音效，跳过放空啤酒的完成者写入 |
-| Advanced | AlcoholInteractable.__rpc_handler_1264822390 | 前、后 | 隔离试验。只为正在接酒的酒流核对饮用者，保存醉意后恢复原生读取位置。原版喝完后按本次实际增加的醉意扣杯。酒洼、停流或锁定时仍走原版 |
-| Advanced | BeerTapInteractable.GetText | 后 | 隔离试验。接酒时显示开关、杯量与关完酒头的后果。厨师也能看见何时会帮鼠交杯 |
-| Advanced | AlcoholInteractable.GetText | 后 | 隔离试验。瞄准出酒中的酒流时提示鼠何时该关阀、何时能喝掉超量部分。已满醉时提示无法减量 |
-| Advanced | MicrowaveTimerInteractable.__rpc_handler_2804497390 | 后 | 房主在原版执行后检查两台炉门和计时器，核对操作者 |
-| Advanced | BigRotatingDoorInteractable.__rpc_handler_1837078540 | 后 | 隔离试验。房主在原版执行后检查三扇厨房门是否留缝，核对操作者 |
+| Advanced | MicrowaveTimerInteractable.__rpc_handler_2804497390 | 后 | [ServiceGoals.Turned](../src/RatLab.Advanced/ServiceGoals.cs) 在原版执行后核对操作者、两台炉门和计时器。双炉仍需此入口 |
 | Advanced | GameScreen.InitializePlanElements | 指令改写 | 初始化时刷新短清单，先遮住新任务标题，避免提前揭晓 |
 | Advanced | GameScreen.ShowGoalCompletedMessage | 指令改写 | 替换扩展任务的完成标题，沿用原版完成者、剩余数及音效 |
 | Advanced | PlanElement.Update | 前 | 扩展任务进度变化时刷新任务卡和短清单。密码合计只在隔离试验中更新 |
@@ -151,15 +145,10 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 | Advanced | Interactable.StartInteract | 前 | 披物或穿脱当帧禁止直接启动交互，仍允许原版停止旧交互 |
 | Advanced | Interactable.LateUpdate | 前 | [交互计时](../src/RatLab.Advanced/InteractionTimer.cs)在各端记录已开始的鼠方长按读条，再由房主判断是否暂停主线任务装置。松开取消仍走原版 |
 | Advanced | SinkOverflow.Update | 前 | 锁内暂停水槽蓄水及溢出判定 |
-| Advanced | SinkOverflow.Update | 指令替换 | 隔离试验。[两边放水](../src/RatLab.Advanced/ServiceSinks.cs)入选时，房主跳过两个水槽各自的蓄水判定，保留水面、出水动画和音效 |
-| Advanced | OpenFaucetInteractable.CanBeInteractedBy | 前 | 隔离试验。两边放水揭晓后才允许鼠开关水龙头。厨师只能关 |
-| Advanced | OpenFaucetInteractable.__rpc_handler_1907421309 | 前、后 | 隔离试验。房主先核对控制者、距离、目标龙头、锁定和已累计时间，再由原版开关水。确认实际变化后更新计时与完成者 |
-| Advanced | BeerTapGoal.Update | 前 | 锁定时暂停原版放空啤酒进度。仅隔离试验的接酒玩法会接管吧台计量 |
+| Advanced | BeerTapGoal.Update | 前 | [GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在任务锁定时暂停原版放空啤酒的进度。`ServicePour.Owns` 保留共享判断，正式局不接管酒头 |
 | Advanced | GasLeakGoal.Update | 前 | 暂停根据已开阀门比例判定漏气任务完成 |
 | Advanced | Computer.Update | 前 | 暂停按当前题号判定电脑任务完成 |
 | Advanced | SafeInteractable.Update | 前 | 暂停保险箱密码核对和输码超时 |
-| Advanced | PostIt.SetTextClientRpc | 后 | 隔离试验。[SafeSum.Filled](../src/RatLab.Advanced/SafeSum.cs) 撤销上次缺位显示，等两张纸符合本局题目和难度后再把同一位的可见数字换成问号 |
-| Advanced | SafeButtonInteractable.GetText | 后 | 隔离试验。老鼠瞄准本局保险箱的按键时，若开箱已揭晓且尚未完成，追加四位数字的合计 |
 | Advanced | PhoneInteractable.Update | 前 | 暂停电话号码核对和输码超时 |
 | Advanced | ClogToiletInteractable.Update | 前 | 暂停检测投入物，避免锁内消耗物品并增加堵塞进度 |
 | Advanced | GameManager.CheckWinConditions | 指令改写 | 策反后只在存活与全员入笼判定中排除内鬼和离线鼠。保留原版扣星、计分和关门两秒的判定 |
@@ -172,7 +161,7 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 
 ## 地图扩展接入点
 
-按源码计，MapLoader 另注册 1 次、Rooms 31 次，共 16 个前缀、11 个后缀、2 个转译器和 3 个终结器。连同四个核心插件，完整六插件预计注册 **195 次**。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。四插件的 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 只遍历核心程序集。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
+按源码计，MapLoader 另注册 1 次、Rooms 31 次，共 16 个前缀、11 个后缀、2 个转译器和 3 个终结器。六插件合计预计 **182 次注册、126 个不同的原版或 NGO 方法**。按签名区分 `SoundOcclusionManager.GetOcclusionForPoint` 的两个重载，跨插件接入同一签名只算一个目标。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。[ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 只遍历核心程序集。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
 
 | 源码 | 原版或 NGO 入口 | 核对内容 |
 | --- | --- | --- |
@@ -288,11 +277,20 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 
 ## 隔离试验的接入记录
 
-下列接口供单独测试旧方案。电脑改题与酒瓶重量相关的 `Computer.GeneratePuzzles`、`PushableBottle.InteractionTime`、`GetText`、`GetStatusBarText` 只在独立练习或离线回归编入相应源码时核对，不计入正式注册。共用的桌烛入口还需核对正式联机的回头点灯。
+[联机 Advanced 项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)用 `Compile Remove` 排除 `Trials/**/*.cs`。下面四个分部类合计 13 处注册。[单人练习项目](../extensions/Practice/RatLab.Practice.csproj)显式编入该目录，[离线组合测试](../eng/smoke.ps1)按目录递归选取源码。编入只说明可以测试，玩法仍需对应的试验入口。
+
+| 试验分部 | 原生目标和时机 | 次数 |
+| --- | --- | ---: |
+| [SafeSumHooks](../src/RatLab.Advanced/Trials/SafeSumHooks.cs) | `PostIt.SetTextClientRpc` 与 `SafeButtonInteractable.GetText` 后缀，负责缺位显示和按键提示 | 2 |
+| [ServiceGoalsHooks](../src/RatLab.Advanced/Trials/ServiceGoalsHooks.cs) | `BigRotatingDoorInteractable.__rpc_handler_1837078540` 后缀 `Pushed`，记录门缝和操作者 | 1 |
+| [ServicePourHooks](../src/RatLab.Advanced/Trials/ServicePourHooks.cs) | `BeerTapInteractable.CanBeInteractedBy` 与 `__rpc_handler_3004362759` 前缀，`AlcoholInteractable.__rpc_handler_1264822390` 前后缀，酒头与酒流的 `GetText` 后缀 | 6 |
+| [ServiceSinksHooks](../src/RatLab.Advanced/Trials/ServiceSinksHooks.cs) | `SinkOverflow.Update` 转译器，`OpenFaucetInteractable.CanBeInteractedBy` 前缀和 `__rpc_handler_1907421309` 前后缀 | 4 |
+
+两个 RPC 各有一对前后缀，另有 `SinkOverflow.Update` 仍被正式任务锁使用。因此排除这 13 处注册后，正式目标减少 10 个。`Computer.GeneratePuzzles`、`PushableBottle.InteractionTime`、`PushableBottle.GetText`、`PushableBottle.GetStatusBarText` 四处在项目中单独排除。下列记录也包括未移出联机项目的共享代码。
 
 - 门缝、两桌吹烛、接酒、两边放水保留编号 1003～1006。仅独立测试使用 `ServiceTask.DrawExperimental`。正式抽签与查询都排除这些编号。
 - [厨房门](../src/RatLab.Advanced/ServiceGoals.cs)按同两扇门的小开角度和持续时长判定。[两桌吹烛](../src/RatLab.Advanced/TableCandles.cs)按桌型分别计数。
-- [保险箱缺位提示](../src/RatLab.Advanced/SafeSum.cs)依赖纸条 RPC 后缀与有效对局帧。核对纸张、题面字形以及换局清理。
+- [保险箱合计](../src/RatLab.Advanced/SafeSum.cs)仍提供状态。缺位试验依赖上表中的纸条 RPC 后缀与有效对局帧。核对纸张、题面字形以及换局清理。
 - [酒瓶重量变化](../src/RatLab.Advanced/BottleWeight.cs)在每次读取提示和时长时按同一局号取档。实机需让两只鼠先后接手，核对读条时长、松手保留、锁定暂停和最终计分。
 - [两边放水](../src/RatLab.Advanced/ServiceSinks.cs)使用编号 1006。房主在 `ToggleOpenFaucetServerRpc` 对应的请求处理前核对身体引用并恢复读取位置。开水沿用原版警报。只有两边同开时[累计时间](../src/RatLab.Advanced/Rules/FaucetHold.cs)，每满一秒同步两个水槽的 `FillAmountVar`，累计满 8 秒关水。若「世界」提前结算，返回受牌鼠署名前复用同一关阀操作，失效或无写权的那侧跳过。见[收尾审计](research/task-extension-audit.md)。未抽中和地图挑战沿用原版水槽逻辑。
 - [别让这杯溢了](../src/RatLab.Advanced/ServicePour.cs)使用编号 1005，与原版放空啤酒互斥。入池前要求一座可用吧台、三个关着的酒头和各自独立的酒流组件。同一网络对象可能挂有多个组件，按组件引用区分。原版 `ToggleOpenServerRpc` 会写 `BeerTapGoal.CompletedBy`，接酒改由房主记录最后关阀的鼠，若由厨师关完则记该阀的开阀鼠。扣星和计分仍由原版处理。
@@ -309,6 +307,6 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 
 核对嘲讽清零顺序、接近音乐的距离来源和离体动画的倒地判断。`CheckRevival` 另查幽灵归位与还魂操作、法阵复活前后缀及送笼记录清理。套身另查抓取关系、换肤与戴帽、相机取景和遮挡、语音输入的调用位置。`CheckPropRequest`、`CheckPropTransfer`、`CheckBowlDecoys` 分别核对披物起手、原物交接和假碗生成。锁机另查扣星分支、交互读条与各装置写入完成状态的位置。
 
-牧羊人另查报点取景与收件人、关笼判定和结算顺序。另查内鬼进食、追猎自然饱食消耗、被抱时的嘲讽以及厨鼠各自的物理步。用 `CheckWardenHold`、`CheckHuntPressure` 和 `CheckTrapCare` 核对机器扣留、追猎加耗与治疗交接。鼠夹与受伤另查命中返回值、原版眩晕状态、治疗读条、短痛叫、抱鼠时两键与复位时机。毒饵复核所有权转移和本地警报，隔离试验的接酒另查两条原生请求的读取顺序与醉意写入。放置预览、电脑题面和警报按钮依赖按名称访问的私有成员，更新后也要检查。
+牧羊人另查报点取景与收件人、关笼判定和结算顺序。另查内鬼进食、追猎自然饱食消耗、被抱时的嘲讽以及厨鼠各自的物理步。用 `CheckWardenHold`、`CheckHuntPressure` 和 `CheckTrapCare` 核对机器扣留、追猎加耗与治疗交接。鼠夹与受伤另查命中返回值、原版眩晕状态、治疗读条、短痛叫、抱鼠时两键与复位时机。毒饵复核所有权转移和本地警报。放置预览和警报按钮依赖按名称访问的私有成员。隔离回归另查接酒的两条原生请求、醉意写入和电脑题面。
 
 枪手另查冲刺按键边沿、准星射线、枪械交互与原版致死请求、自动装备、普通装弹、败退放枪和物权、决斗帧和传送。静态检查只能确认这些调用仍在预期位置。再到游戏中核对 RPC 执行端、场景遮挡、碰撞轨迹和记分榜显示。

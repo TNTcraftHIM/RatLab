@@ -9,7 +9,7 @@
 | 新插件展示自己的设置 | 接入 [Panel](api.md#设置与规则的归属)，用[茶歇示例](../examples/TeaBreak/README.md)验证。房规可读不代表插件已安装 |
 | 地图作者添加布局 | [自带图](../extensions/RatLab.Rooms/README.md#画自己的布局)可直接用图纸。需要查询本局场景的插件另看 [MapLoader](../extensions/RatLab.MapLoader/README.md) |
 
-进阶职业仍由 Advanced 内部定义。可独立编译的设置示例并不提供注册职业的能力。练习入口只编入单人副本，不列入联机模块。
+进阶职业仍由 Advanced 内部定义。可独立编译的设置示例并不提供注册职业的能力。练习入口只编入单人副本，不列入联机模块。[旧任务试验的补丁](hooks.md#隔离试验的接入记录)另由练习项目和离线回归按需编入。
 
 [依赖检查](../eng/check.py)核对项目引用、跨插件链接的源文件和显式程序集引用。也检查 `HintPath` 给出的文件名，无法展开任意 MSBuild 表达式。运行时仍要用实际加载的程序集验证。
 
@@ -301,7 +301,9 @@ flowchart BT
 
 ### 任务异化与扩展任务池
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)只绑定联机房规。「职业与任务 → 任务异化」先列扩展任务池，再列随机任务点、随机复活法阵、随机电话号码和任务锁定。原 `Tasks` 配置和[快照路径](protocol.md#大厅同步)保留。八项旧试验设置不参与开局，也无需删除原配置。[Plugin.StartMatch](../src/RatLab.Advanced/Plugin.cs)关闭电脑改题，普通联机不启用咬线、酒瓶重量与保险箱变体。原版 18 项任务沿用游戏的操作和判定。电话可按本局号码判定。保留在源码中的独立试验和旧测试不构成房规入口。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)只绑定联机房规。「职业与任务 → 任务异化」先列扩展任务池，再列随机任务点、随机复活法阵、随机电话号码和任务锁定。原 `Tasks` 配置和[快照路径](protocol.md#大厅同步)保留。八项旧试验设置不参与开局，无须删除原配置。原版 18 项任务沿用游戏的操作和判定，电话可按本局号码判定。
+
+**正式项目与试验的边界。** [Advanced 项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)排除 `Trials/**/*.cs`，也单独排除电脑改题、对应题库和推瓶重量源码。[练习项目](../extensions/Practice/RatLab.Practice.csproj)显式包含试验分部，[离线组合测试](../eng/smoke.ps1)递归取源。保险箱缺位、厨房门缝、接酒和双水槽的 [13 处试验补丁](hooks.md#隔离试验的接入记录)只在这些环境核对。正式联机仍保留任务编号与进度编码、共用判断和清理逻辑。双炉仍用 `ServiceGoals.Turned` 核对原生开炉，回头点灯仍用桌烛入口，任务锁仍控制原版水槽与酒桶的自动进度。
 
 **推瓶只在单人练习出题。** [练习推瓶](../extensions/Practice/BottleCheck.cs)保留自己的判定。联机沿用原版推瓶，不发送判定消息。
 

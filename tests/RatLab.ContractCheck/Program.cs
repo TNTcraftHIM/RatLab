@@ -33,7 +33,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 145)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 132)
 };
 
 foreach (var item in expected)
@@ -185,7 +185,6 @@ foreach (var item in expected)
         CheckWispView(game.MainModule, module);
         CheckServiceGoals(game.MainModule, module, patches);
         CheckHeist(game.MainModule, module, patches);
-        CheckServicePour(patches);
         CheckTaskFeatures(game.MainModule, module, patches);
         CheckTimingTasks(module);
         CheckMoleResult(patches);
@@ -1296,11 +1295,19 @@ static void CheckGoalLock(List<Hook> patches)
         ("Computer", "IsCompletedVar"), ("SafeInteractable", "WasCrackedVar"), ("PhoneInteractable", "IsCompletedVar")
     })
     {
-        var update = Gate($"System.Void {type}::Update()").Original;
+        var gate = Gate($"System.Void {type}::Update()");
+        var update = gate.Original;
         var set = Calls(update, "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)")[0];
-        Require(set.Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+        Require(gate.Handler.DeclaringType.Name == "GoalLock" && set.Previous?.OpCode.Code == Code.Ldc_I4_1 &&
             LoadsField(set.Previous.Previous, $"Unity.Netcode.NetworkVariable`1<System.Boolean> {type}::{field}"),
-            $"{type}.Update must still set {field} to true.");
+            $"{type}.Update must still set {field} to true under GoalLock.");
+        if (type == "BeerTapGoal")
+        {
+            Calls(gate.Handler, "System.Boolean RatLab.Advanced.ServicePour::Owns(BeerTapGoal)", hasThis: false);
+            Require(update.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+                i.Operand is FieldReference { FullName: "System.Single BeerTapGoal::TimeOpenAmount" }),
+                "Recheck where native beer progress is advanced.");
+        }
     }
     var toilet = Gate("System.Void ClogToiletInteractable::Update()").Original;
     Calls(toilet, "System.Void PickUpInteractable::DespawnServerRpc(System.Boolean)");
@@ -1436,32 +1443,13 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Calls(completed, "System.Collections.Generic.List`1<GameGoal> GameManager::GetCurrentGoals()", 0);
     Calls(completed, "System.Boolean GameManager::GoalIsActive(GameGoal)", 0);
     const string input = "(Unity.Netcode.NetworkBehaviour,Unity.Netcode.FastBufferReader,Unity.Netcode.__RpcParams)";
-    var faucet = RequireHook(patches, "System.Void OpenFaucetInteractable::__rpc_handler_1907421309" + input,
-        "HarmonyPrefix", "ServiceSinks", hasThis: false);
-    var confirmed = RequireHook(patches, faucet.Original.FullName, "HarmonyPostfix", "ServiceSinks", hasThis: false);
-    RequireHook(patches, "System.Boolean OpenFaucetInteractable::CanBeInteractedBy(PlayerController)",
-        "HarmonyPrefix", "ServiceSinks");
-    RequireHook(patches, "System.Void SinkOverflow::Update()", "HarmonyTranspiler", "ServiceSinks");
-    var (toggle, matched) = CheckActorRequest(faucet, "ToggleOpenFaucetServerRpc");
-    var state = faucet.Handler.Parameters.Single(p => p.Name == "__state");
-    Require(Calls(faucet.Handler, "System.Void Unity.Netcode.FastBufferReader::Seek(System.Int32)")[0].Offset > matched.Offset &&
-        state.IsOut && state.ParameterType is ByReferenceType snapshot &&
-        confirmed.Handler.Parameters.Any(p => p.Name == "__state" && p.ParameterType.FullName == snapshot.ElementType.FullName),
-        "The stock faucet toggle must read the unconsumed request before its new state is observed.");
-    var flip = Calls(toggle, "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)")[0];
-    Require(toggle.Body.Instructions.Any(i => i.Offset < flip.Offset && i.Operand is FieldReference
-    { FullName: "Unity.Netcode.NetworkVariable`1<System.Boolean> SinkOverflow::IsOpenVar" } &&
-        LoadsField(i.Previous, "SinkOverflow OpenFaucetInteractable::sinkOverflow")) &&
-        flip.Previous?.OpCode.Code == Code.Ceq && flip.Previous.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
-        flip.Offset < Calls(toggle, "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)")[0].Offset,
-        "Recheck the stock faucet switch and its opening alert.");
     var candles = RequireHook(patches, "System.Void CandleInteractable::__rpc_handler_1968221274" + input,
         "HarmonyPrefix", "TableCandles", hasThis: false);
     var offer = RequireHook(patches, "System.Boolean CandleInteractable::CanBeInteractedBy(PlayerController)",
         "HarmonyPostfix", "TableCandles");
     var light = RequireHook(patches, "System.String CandleInteractable::GetText(PlayerController)",
         "HarmonyPostfix", "TableCandles");
-    var (extinguish, _) = CheckActorRequest(candles, "ExtinguishServerRpc");
+    var extinguish = CheckActorRequest(candles, "ExtinguishServerRpc");
     const string sound = "System.Void CandleInteractable::PlayExtinguishEffectClientRpc()";
     const string increment = "System.Void ExtinguishCandlesGoal::AddExtinguishedCandleServerRpc(Unity.Netcode.NetworkBehaviourReference)";
     Calls(extinguish, sound);
@@ -1475,14 +1463,10 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     CheckRelight(candles.Handler, offer.Handler, light.Handler, relight);
     var microwave = RequireHook(patches, "System.Void MicrowaveTimerInteractable::__rpc_handler_2804497390" + input,
         "HarmonyPostfix", "ServiceGoals", hasThis: false);
-    var door = RequireHook(patches, "System.Void BigRotatingDoorInteractable::__rpc_handler_1837078540" + input,
-        "HarmonyPostfix", "ServiceGoals", hasThis: false);
     Calls(microwave.Original, "System.Void MicrowaveTimerInteractable::ToggleServerRpc()");
-    Calls(door.Original, "System.Void BigRotatingDoorInteractable::ToggleDoorServerRpc(UnityEngine.Vector3,System.Boolean)");
     var service = plugin.GetType("RatLab.Advanced.ServiceGoals");
     var sender = service.Methods.Single(m => m.Name == "Sender");
     Calls(microwave.Handler, sender.FullName, hasThis: false);
-    Calls(door.Handler, sender.FullName, hasThis: false);
     Calls(sender, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false);
     Require(sender.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "SenderClientId" }),
         "Task credit must come from the actual received RPC sender.");
@@ -1733,8 +1717,8 @@ static void CheckMinimap(ModuleDefinition game, ModuleDefinition plugin)
         "Recheck the native minimap refresh delay and render camera.");
 }
 
-// 这些原生交互只传一个角色引用。补丁先查实际发送者，再核对引用。
-static (MethodDefinition Rpc, Instruction Match) CheckActorRequest(Hook hook, string name)
+// 原版吹烛只传一个角色引用。补丁先查实际发送者，再核对引用。
+static MethodDefinition CheckActorRequest(Hook hook, string name)
 {
     const string read = "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<Unity.Netcode.NetworkBehaviourReference>" +
         "(!!0&,Unity.Netcode.FastBufferWriter/ForNetworkSerializable)";
@@ -1750,7 +1734,7 @@ static (MethodDefinition Rpc, Instruction Match) CheckActorRequest(Hook hook, st
         hook.Handler.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "SenderClientId" }) &&
         Calls(hook.Handler, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset < match.Offset,
         $"Recheck the sender and player reference for {rpc.FullName}.");
-    return (rpc, match);
+    return rpc;
 }
 
 static void CheckHeist(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
@@ -1805,64 +1789,6 @@ static void CheckHeist(ModuleDefinition game, ModuleDefinition plugin, List<Hook
         "Attribute the final delivery to a carrier and leave settlement to the native goal loop.");
 }
 
-static void CheckServicePour(List<Hook> patches)
-{
-    const string input = "(Unity.Netcode.NetworkBehaviour,Unity.Netcode.FastBufferReader,Unity.Netcode.__RpcParams)";
-    var tap = RequireHook(patches, "System.Void BeerTapInteractable::__rpc_handler_3004362759" + input,
-        "HarmonyPrefix", "ServicePour", hasThis: false);
-    var sip = RequireHook(patches, "System.Void AlcoholInteractable::__rpc_handler_1264822390" + input,
-        "HarmonyPrefix", "ServicePour", hasThis: false);
-    var after = RequireHook(patches, sip.Original.FullName, "HarmonyPostfix", "ServicePour", hasThis: false);
-    var offer = RequireHook(patches, "System.Boolean BeerTapInteractable::CanBeInteractedBy(PlayerController)",
-        "HarmonyPrefix", "ServicePour");
-    Require(offer.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
-        offer.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.IsByReference),
-        "The pour task must be able to replace the tap prompt before the native goal is checked.");
-
-    RequireHook(patches, "System.String BeerTapInteractable::GetText(PlayerController)", "HarmonyPostfix", "ServicePour");
-    RequireHook(patches, "System.String AlcoholInteractable::GetText(PlayerController)", "HarmonyPostfix", "ServicePour");
-
-    // 原版开阀同时改写放空酒桶的完成者。接酒只复用开关、警报和音效。
-    var (toggle, _) = CheckActorRequest(tap, "ToggleOpenServerRpc");
-    const string credit = "System.Void BeerTapGoal::set_CompletedBy(PlayerController)";
-    const string isOpen = "Unity.Netcode.NetworkVariable`1<System.Boolean> BeerTapInteractable::IsOpenVar";
-    const string set = "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)";
-    const string alert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
-    const string sound = "System.Void BeerTapInteractable::PlaySoundClientRpc(System.Boolean)";
-    foreach (var method in new[] { toggle, tap.Handler })
-    {
-        var change = Calls(method, set)[0];
-        var alarm = Calls(method, alert)[0];
-        Require(method.Body.Instructions.Any(i => i.Offset < change.Offset && i.Operand is FieldReference { FullName: isOpen }) &&
-            method.Body.Instructions.Any(i => i.Offset > change.Offset && i.Offset < alarm.Offset && i.Operand is "beer_tap") &&
-            alarm.Offset < Calls(method, sound)[0].Offset, "Recheck the tap switch, alert ID and sound order.");
-    }
-    Calls(toggle, credit);
-    Calls(tap.Handler, credit, 0);
-    var update = RequireHook(patches, "System.Void BeerTapGoal::Update()", "HarmonyPrefix", "GoalLock");
-    Calls(update.Handler, "System.Boolean RatLab.Advanced.ServicePour::Owns(BeerTapGoal)", hasThis: false);
-    Require(update.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
-        i.Operand is FieldReference { FullName: "System.Single BeerTapGoal::TimeOpenAmount" }),
-        "Recheck where native beer progress is advanced.");
-
-    var (drink, matched) = CheckActorRequest(sip, "DrinkServerRpc");
-    var rewind = Calls(sip.Handler, "System.Void Unity.Netcode.FastBufferReader::Seek(System.Int32)")[0];
-    var state = sip.Handler.Parameters.Single(p => p.Name == "__state");
-    Require(rewind.Offset > matched.Offset &&
-        state.IsOut && state.ParameterType is ByReferenceType snapshot &&
-        after.Handler.Parameters.Any(p => p.Name == "__state" && p.ParameterType.FullName == snapshot.ElementType.FullName),
-        "Native drinking needs the original reader position and the same pre-drink snapshot in the postfix.");
-    const string amount = "Unity.Netcode.NetworkVariable`1<System.Single> PlayerController::DrunkAmountVar";
-    var gain = Calls(drink, "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)")[0];
-    var hat = Calls(drink, "System.Void GameManager::UnlockHatServerRpc(System.UInt64,Unity.Collections.FixedString128Bytes)")[0];
-    Require(drink.Body.Instructions.Any(i => i.Offset < gain.Offset && i.Operand is FieldReference { FullName: amount }) &&
-        gain.Previous?.OpCode.Code == Code.Add && gain.Previous.Previous?.Operand is .2f &&
-        drink.Body.Instructions.Any(i => i.Offset > gain.Offset && i.Offset < hat.Offset && i.OpCode.Code == Code.Stfld &&
-            i.Operand is FieldReference { FullName: "System.Single PlayerController::TimeSinceLastDrink" } && i.Previous?.Operand is 0f) &&
-        hat.Offset < Calls(drink, "System.Void AlcoholInteractable::PlayDrinkSoundClientRpc()")[0].Offset,
-        "Recheck the native drink amount, hat award and sound before debiting the cup.");
-}
-
 // 正式程序集与练习房、离线冒烟的编译清单不同。直接检查交付物中的类型和实际注册目标。
 static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
 {
@@ -1873,9 +1799,11 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     foreach (string name in new[] { "ComputerVariants", "ComputerQuestions", "BottleWeight" })
         Require(plugin.GetType("RatLab.Advanced." + name) == null, $"Practice-only {name} must stay out of Advanced.");
     foreach (var patch in patches)
-        Require(patch.Original.FullName is not ("System.Void Computer::GeneratePuzzles()" or
-            "System.Single PushableBottle::get_InteractionTime()" or "System.String PushableBottle::GetText(PlayerController)" or
-            "System.String PushableBottle::GetStatusBarText()"), $"Keep native task behavior for {patch.Original.FullName}.");
+        Require(patch.Original.DeclaringType.Name is not ("PostIt" or "SafeButtonInteractable" or
+            "BigRotatingDoorInteractable" or "BeerTapInteractable" or "AlcoholInteractable" or "OpenFaucetInteractable") &&
+            patch.Original.FullName is not ("System.Void Computer::GeneratePuzzles()" or
+                "System.Single PushableBottle::get_InteractionTime()" or "System.String PushableBottle::GetText(PlayerController)" or
+                "System.String PushableBottle::GetStatusBarText()"), $"Keep native task behavior for {patch.Original.FullName}.");
 
     const string guard = "System.Boolean RatLab.Advanced.Plugin::TaskEnabled(RatLab.Advanced.TaskFeatures)";
     var receive = Local("LocalView", "Receive");
@@ -1945,16 +1873,11 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     Calls(Native("PushableBottle", "CompleteStatusInteraction"),
         "System.Void PushableBottle::PushBottleServerRpc(Unity.Netcode.NetworkBehaviourReference)");
 
-    var paper = RequireHook(patches, "System.Void PostIt::SetTextClientRpc(System.String,System.Int32[])", "HarmonyPostfix", "SafeSum");
-    var key = RequireHook(patches, "System.String SafeButtonInteractable::GetText(PlayerController)", "HarmonyPostfix", "SafeSum");
-    Calls(paper.Original, "System.Void TMPro.TMP_Text::set_text(System.String)");
-    Calls(paper.Handler, "System.Void RatLab.Advanced.SafeSum::Apply()", hasThis: false);
     var total = Local("SafeSum", "Total");
     var append = Local("SafeSum", "Append");
     Calls(Local("TaskBook", "Refresh"), total.FullName, hasThis: false);
     Calls(append, total.FullName, hasThis: false);
     Calls(Local("Restaurant", "ClueHint"), append.FullName, hasThis: false);
-    Calls(key.Handler, append.FullName, hasThis: false);
     var submit = Calls(Native("SafeButtonInteractable", "CompleteInstantInteraction"),
         "System.Void SafeInteractable::AddToCodeServerRpc(Unity.Netcode.NetworkBehaviourReference,System.String)")[0];
     Require(LoadsField(submit.Previous, "System.String SafeButtonInteractable::Number"),
@@ -5483,14 +5406,6 @@ static void CheckTranspiler(MethodDefinition original)
                     i.OpCode.Code == Code.Isinst).Select(i => ((TypeReference)i.Operand).Name)
                     .SequenceEqual(new[] { "ChefController", "GhostController" }) && pickup.Next?.OpCode.Code == Code.Ret,
                 "The goal gate must follow the carrier check and preserve native role restrictions and pickup eligibility.");
-            break;
-        case "System.Void SinkOverflow::Update()":
-            var owner = Calls(original, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
-            var fill = Calls(original, "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)")[0];
-            var water = Calls(original, "System.Void UnityEngine.Transform::set_position(UnityEngine.Vector3)")[0];
-            Require(owner.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && owner.Next.Operand is Instruction visual &&
-                owner.Offset < fill.Offset && fill.Offset < visual.Offset && visual.Offset < water.Offset,
-                "Replacing the sink owner check must leave water rendering and sound active.");
             break;
         case "System.Void RatAnimation::LateUpdate()":
             Calls(original, "System.Boolean RatController::IsStunnedOrDead()", 4);
