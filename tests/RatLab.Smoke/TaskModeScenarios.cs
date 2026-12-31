@@ -360,9 +360,7 @@ internal static partial class Scenarios
                     config.Saved[("Match", "FastPoison")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
-                    config.Saved[("Rats", "Tarot")] = saved.Value;
                     config.Saved[("Chef", "Gunslinger")] = saved.Value;
-                    config.Saved[("Chef", "Exile")] = saved.Value;
                 }
                 object options = null;
                 config.BindOptions(file => options = OpenOptions(file));
@@ -399,11 +397,8 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? false) &&
                     ((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
                     "upgrades default heist and poison aids while relight stays off, preserving explicit choices and priority");
-                Require(((ConfigEntry<bool>)config.Items[("Rats", "Tarot")]).Value == (saved ?? true),
-                    "Tarot defaults on while preserving its saved choice");
-                Require(((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true) &&
-                    ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),
-                    "Gunslinger and Exiler default to on while preserving each explicit imported switch");
+                Require(((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true),
+                    "Gunslinger defaults to on while preserving its explicit imported switch");
                 enabled.Value = !roles;
                 Require(quick.Value == (saved ?? true) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");

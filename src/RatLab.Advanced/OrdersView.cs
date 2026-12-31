@@ -174,7 +174,7 @@ internal static class OrdersView
         {
             _lastErrors = game.Errors;
             HudArt.Set(_mistakes, NativeHud.Text.Format("orders.card-mistakes", game.Errors, OrdersRound.Limit,
-                Tuning.Current.ExileMissCost));
+                Exiler.MissPercent));
         }
         for (int i = 0; i < Steps.Length; i++)
             Steps[i].Draw(game, i, keys);

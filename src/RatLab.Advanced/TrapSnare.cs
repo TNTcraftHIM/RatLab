@@ -73,6 +73,13 @@ internal sealed partial class TrapSnare
     internal static bool Caught(RatController rat) => rat && CaughtTrap.Held(rat);
     internal static bool Poisoned(RatController rat) =>
         rat && rat.IsSpawned && (rat.IsServer ? Find(rat)?._poison.Active == true : TrapView.Poisoned(rat));
+    // 放逐/决斗在交付身体的同一帧就停毒，避免下一次物理步先扣掉半秒。
+    internal static void Away(RatController rat, double now)
+    {
+        if (Find(rat) is not { _poison.Active: true } snare || !snare._poison.Hold(now, true))
+            return;
+        snare.Publish(now);
+    }
     internal static float CareProgress(RatController rat) =>
         rat && rat.IsServer ? Find(rat)?._progress ?? 0 : TrapView.CareProgress(rat);
     internal static float CareElapsed(RatController rat) =>

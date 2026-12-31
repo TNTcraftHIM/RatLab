@@ -108,6 +108,14 @@ internal static partial class RoleRuntime
         End();
         Seats.AddRange(rats.Select(id => (id, RoleSide.Rats)));
         Seats.AddRange(chefs.Select(id => (id, RoleSide.Chef)));
+        foreach (var id in rats)
+        {
+            var client = Client(id, Body(id, RoleSide.Rats));
+            var life = new RoleLife(client);
+            if (client == null)
+                life.Spend();
+            Lives[id] = life;
+        }
         int cooldown = (int)new ChefCooldown(rats.Count).Duration;
         foreach (var role in Roles.All)
             if (Offers(role))
@@ -206,12 +214,44 @@ internal static partial class RoleRuntime
         return life;
     }
 
-    // 排在换职业之前，记下的才是死时那个职业。
-    private static void SeeDeaths()
+    private static object Client(ulong id, PlayerController body)
     {
+        var net = GameManager.instance.NetworkManager;
+        if (!net || (body && !ReferenceEquals(body.NetworkManager, net)))
+            return null;
+        if (net.ConnectedClients.TryGetValue(body ? body.OwnerClientId : id, out var client))
+            return client;
+#if RATLAB_PRACTICE
+        if (Plugin.Online(id) && net.ConnectedClients.TryGetValue(net.LocalClientId, out client))
+            return client;
+#endif
+        return null;
+    }
+
+    private static bool SeeDeath(ulong id, PlayerController body)
+    {
+        var before = body is GhostController ? AsGhost(id) : null;
+        var client = Client(id, body);
+        var life = Life(id);
+        if (body)
+        {
+            bool dead = RatStatus.Dead(body);
+            life.See(dead, Runs.TryGetValue((id, RoleSide.Rats), out var run) ? run.Role : null,
+                dead ? body as GhostController : null, client);
+        }
+        else
+            life.SeeClient(client);
+        return before != (body is GhostController ? AsGhost(id) : null);
+    }
+
+    // 排在换职业之前，记下的才是死时那个职业。
+    private static bool SeeDeaths()
+    {
+        bool changed = false;
         foreach (var (id, side) in Seats)
-            if (side == RoleSide.Rats && Body(id, side) is { } body)
-                Life(id).See(RatStatus.Dead(body), Runs.TryGetValue((id, side), out var run) ? run.Role : null);
+            if (side == RoleSide.Rats)
+                changed |= SeeDeath(id, Body(id, side));
+        return changed;
     }
 
     // 职业出过错的人，本局当作没有职业。
@@ -223,8 +263,8 @@ internal static partial class RoleRuntime
         if (!_launched)
             return false;
         int match = _match;
-        SeeDeaths();
-        bool changed = Assign();
+        bool changed = SeeDeaths();
+        changed |= Assign();
         for (int i = 0; match == _match && i < Seats.Count; i++)
             // 死亡动画和换身体之间有几帧没有身体，等新身体到了再接着算。
             if (Runs.TryGetValue(Seats[i], out var run) && run.Player is { } body)
@@ -237,6 +277,8 @@ internal static partial class RoleRuntime
     {
         var player = Round.ControlledPlayer(sender);
         var side = player is ChefController ? RoleSide.Chef : RoleSide.Rats;
+        if (_launched && side == RoleSide.Rats && Lives.ContainsKey(sender))
+            SeeDeath(sender, player);
         // 百变鼠到点换招，迟到的按键不能发动上一招。已经在生效的和死后那一次不受影响。
         if (!_launched || !player || Assigned(sender, side) is not { } role || role.Key != press.Role || role.Passive ||
             RatStatus.Stunned(player) || (Jobs.RotationDue(sender) &&
@@ -248,8 +290,10 @@ internal static partial class RoleRuntime
         {
             if ((now & RoleGate.Blocks(role)) != 0)
                 return;
-            // 没有合格目标的赌徒不能把三选一锁死，留着备选给厨师换。
-            if (role.Name == "gambler" && !Gamble.CanStart((ChefController)player, (int)SheetOf(role).Of(Gambler.Range)))
+            // 需要瞄准或找目标的厨师先在房主重查条件。失败时保留三选一，不能把无效的第一项锁死。
+            if (role.Name == "exile" && !Exile.CanDrop((ChefController)player))
+                return;
+            if (role == Of(ChefStyle.Gambler) && !Gamble.CanStart((ChefController)player, (int)SheetOf(role).Of(Gambler.Range)))
                 return;
             // 还在挑的时候按下技能键，就是选定了眼前这一个。
             ChefChoice.Lock();
@@ -258,7 +302,7 @@ internal static partial class RoleRuntime
         if (!Runs.TryGetValue((sender, side), out var run))
             return;
         bool active = run.Active;
-        int presses = CountPress(sender, player as RatController);
+        int presses = RoleGate.TakesTug(role) ? CountPress(sender, player as RatController) : 0;
         bool used = run.Press(new RoleUse(press.Eye, press.Aim, Find(player, press.TargetPlusOne), presses), press.At, now);
         if (match != _match)
             return;

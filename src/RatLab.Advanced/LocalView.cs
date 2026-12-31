@@ -344,7 +344,6 @@ internal static class LocalView
         bool ready = _state.Style switch
         {
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
-            ChefStyle.Exile => Exile.Ready(chef),
             ChefStyle.Shepherd => Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef),
             _ => !chef.IsHoldingItem
         };
@@ -448,7 +447,8 @@ internal static class LocalView
             if (SkillExpired(rat))
                 state.Job = Job.None;
             // 入笼时先收起增益。同一次绘制共用这次碰撞查询，不跨帧保存。
-            if (state.BoostUntil > 0 && RoleRuntime.Of(state.Job) == null && !SkillRules.CanUseInCage(state.Job))
+            if (state.BoostUntil > 0 && (RoleRuntime.Of(state.Job) is { } role
+                ? (RoleGate.Breaks(role) & Situation.Caged) != 0 : !SkillRules.CanUseInCage(state.Job)))
             {
                 inCage = rat.IsInCage();
                 if (inCage.Value)

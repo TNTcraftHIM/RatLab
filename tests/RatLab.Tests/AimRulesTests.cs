@@ -8,12 +8,14 @@ public class AimRulesTests
 {
     // 实测鼠的角色半径 0.10 米。走路 1.2、冲刺 1.68 米/秒，见 docs/research/numbers.md「常用的原版量」。
     private const float Body = .1f, Sprint = 1.68f, Step = .02f;
+    // 默认圈宽 2 个身位、停 0.5 秒，和 Exiler 登记的默认值一致。
+    private const float Ring = 2 * Body;
+    private const double Stay = .5;
 
     [Fact]
     public void TheDefaultRingIsTwoBodiesWide()
     {
-        Assert.Equal(.2f, AimRules.RingRadius(Body), 5);
-        Assert.Equal(.5, AimRules.RingSeconds);
+        Assert.Equal(.2f, AimRules.RingRadius(2f, Body), 5);
         Assert.Equal(12f, AimRules.SpotRange);
     }
 
@@ -24,7 +26,7 @@ public class AimRulesTests
     [InlineData(.2f, .2f, true)]
     [InlineData(.22f, .22f, false)]
     public void ARatTouchingTheRingCounts(float dx, float dz, bool inside) =>
-        Assert.Equal(inside, AimRules.Touches(dx, 0, dz, Body));
+        Assert.Equal(inside, AimRules.Touches(dx, 0, dz, Ring, Body));
 
     [Theory]
     [InlineData(1.5f, true)]
@@ -32,37 +34,29 @@ public class AimRulesTests
     [InlineData(1.6f, false)]
     [InlineData(-1.6f, false)]
     public void TheRingReachesTableTopsAndTheFloorBelowThem(float dy, bool inside) =>
-        Assert.Equal(inside, AimRules.Touches(0, dy, 0, Body));
+        Assert.Equal(inside, AimRules.Touches(0, dy, 0, Ring, Body));
 
     [Theory]
-    [InlineData(10, .1f)]
-    [InlineData(40, .4f)]
-    public void TheHostCanResizeTheRing(byte tenths, float radius)
+    [InlineData(1f, .1f)]
+    [InlineData(4f, .4f)]
+    public void TheHostCanResizeTheRing(float bodies, float radius)
     {
-        var saved = Tuning.Current;
-        try
-        {
-            Tuning.Current.ExileRingTenths = tenths;
-            Assert.Equal(radius, AimRules.RingRadius(Body), 5);
-            Assert.True(AimRules.Touches(radius + Body - .01f, 0, 0, Body));
-            Assert.False(AimRules.Touches(radius + Body + .01f, 0, 0, Body));
-        }
-        finally
-        {
-            Tuning.Current = saved;
-        }
+        float ring = AimRules.RingRadius(bodies, Body);
+        Assert.Equal(radius, ring, 5);
+        Assert.True(AimRules.Touches(radius + Body - .01f, 0, 0, ring, Body));
+        Assert.False(AimRules.Touches(radius + Body + .01f, 0, 0, ring, Body));
     }
 
     // 房主每个物理帧判一次。圈落在冲刺方向前方 distance 米，鼠从原点出发。
-    private static bool Taken(float distance, float speed)
+    private static bool Taken(float distance, float speed, double stay = Stay)
     {
-        var ring = ExileRing.Drop(distance, 0, 0, now: 100);
+        var ring = ExileRing.Drop(distance, 0, 0, now: 100, stay);
         for (int step = 0; ; step++)
         {
             // 落下那一刻先判一次。之后每步先看到没到点，到点的那一步不再判，和 Exile.Watch 一个顺序。
             if (step > 0 && ring.Expired(100 + step * (double)Step))
                 return false;
-            if (AimRules.Touches(speed * step * Step - ring.X, 0, 0, Body))
+            if (AimRules.Touches(speed * step * Step - ring.X, 0, 0, Ring, Body))
                 return true;
         }
     }
@@ -81,43 +75,25 @@ public class AimRulesTests
     [InlineData(.49, false)]
     [InlineData(.5, true)]
     public void TheRingStaysForTheWholeLingerOnTheHostClock(double after, bool expired) =>
-        Assert.Equal(expired, ExileRing.Drop(0, 0, 0, now: 100).Expired(100 + after));
+        Assert.Equal(expired, ExileRing.Drop(0, 0, 0, now: 100, Stay).Expired(100 + after));
 
     // 停留调成 0 秒，或客机收到时已经到点，圈都不该亮：不出感叹号，也不响警示音。
     [Fact]
     public void ARingWithNoLingerLeftIsNotAnnounced()
     {
-        var ring = ExileRing.Drop(0, 0, 0, now: 100);
+        var ring = ExileRing.Drop(0, 0, 0, now: 100, Stay);
         Assert.True(AimRules.RingLit(ring.Until, 100));
         Assert.True(AimRules.RingLit(ring.Until, 100.49));
         Assert.False(AimRules.RingLit(ring.Until, 100.5));
-        var saved = Tuning.Current;
-        try
-        {
-            Tuning.Current.ExileStayTenths = 0;
-            Assert.False(AimRules.RingLit(ExileRing.Drop(0, 0, 0, now: 100).Until, 100));
-        }
-        finally
-        {
-            Tuning.Current = saved;
-        }
+        Assert.False(AimRules.RingLit(ExileRing.Drop(0, 0, 0, now: 100, stay: 0).Until, 100));
     }
 
     [Fact]
     public void ZeroLingerJudgesOnlyTheMomentItLands()
     {
-        var saved = Tuning.Current;
-        try
-        {
-            Tuning.Current.ExileStayTenths = 0;
-            Assert.False(Taken(.35f, Sprint));
-            Assert.False(Taken(.31f, Sprint));
-            Assert.True(Taken(.29f, 0));
-        }
-        finally
-        {
-            Tuning.Current = saved;
-        }
+        Assert.False(Taken(.35f, Sprint, stay: 0));
+        Assert.False(Taken(.31f, Sprint, stay: 0));
+        Assert.True(Taken(.29f, 0, stay: 0));
     }
 
     [Fact]
@@ -137,14 +113,4 @@ public class AimRulesTests
     [InlineData(5ul, 5ul, false, true)]
     public void TheSameSeatIsNotBanishedTwiceInARowWhileAnotherRatIsFree(ulong? last, ulong seat, bool others, bool allowed) =>
         Assert.Equal(allowed, AimRules.MayBanish(last, seat, others));
-
-    [Fact]
-    public void AMissedRingHalvesTheWaitFromThatMoment()
-    {
-        var clock = new ChefCooldown(7);
-        clock.Spend(100);
-        double end = 100 + AimRules.RingSeconds;
-        Assert.True(clock.Reduce(end, clock.Remaining(end) * .5f));
-        Assert.Equal((Tuning.Defaults.ChefCd - .5f) / 2, clock.Remaining(end));
-    }
 }

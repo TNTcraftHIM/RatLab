@@ -53,7 +53,7 @@ internal static class ExileHud
         if (_last == current)
             return;
         _last = current;
-        var text = NativeHud.Text;
+        var text = Exiler.Text;
         HudArt.Set(_score, text.Format("exile.rope", wave, RopeRound.Count, game.Misses, RopeRound.Limit, seconds));
         HudArt.Set(_hint, jump == null ? "" : jump == NativeHud.Unbound ? NativeHud.MissingBinding :
             text.Format("exile.jump", HudArt.Binding("Jump")));

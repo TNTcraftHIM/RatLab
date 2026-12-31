@@ -1614,11 +1614,11 @@ internal static partial class Scenarios
             PressTaunt();
             rat.caged = false;
             Require(messages.Sent.Count == 0, "non-owners, replacement actors and caged rats cannot request a decoy");
-            rat.InFirstPersonVar.Value = true;
-            rat.FirstPersonCameraPosition.eulerAngles = new Vector3(23, 90, -8);
-            GameCamera.instance.LateUpdate();
+            var lens = GameCamera.instance.Cam.transform;
+            var ahead = lens.forward;
+            lens.forward = Quaternion.Euler(23, 90, -8) * Vector3.forward;
             PressTaunt();
-            rat.InFirstPersonVar.Value = false;
+            lens.forward = ahead;
             var request = messages.Sent.Single();
             Require(request.Id == NetworkManager.ServerClientId && Almost(Heading(request.Bytes), 90),
                 "the owner sends only a press with the camera's heading at activation");

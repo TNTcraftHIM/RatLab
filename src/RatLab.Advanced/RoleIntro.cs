@@ -115,8 +115,6 @@ internal static class RoleIntro
                 "style.hunter.tip" => Copy.Format(id, button, second, interval, 2 * interval),
                 "style.gunslinger" => Copy.Format(id, button, second, tuning.DuelSeconds, tuning.DuelShots),
                 "style.gunslinger.tip" => Copy.Format(id, button, second, tuning.DuelStunTenths / 10d, DuelSupply.RewardRounds),
-                "style.exile" => Copy.Format(id, button, second, tuning.ExileSeconds),
-                "style.exile.tip" => Copy.Format(id, button, second, tuning.ExileMissCost),
                 _ => Copy.Format(id, button, second)
             };
         }

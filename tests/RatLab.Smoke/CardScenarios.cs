@@ -304,7 +304,7 @@ internal static partial class Scenarios
             InputController.instance.taunt = true;
             Draw();
         }
-        Runner.PressTaunt();
+        Runner.TauntServerRpc();
         Fighter.RatStateVar.Value = State.Dead;
         Read();
         Fighter.RatStateVar.Value = State.Normal;
@@ -916,8 +916,10 @@ internal static partial class Scenarios
             InputController.instance.taunt = true;
             Draw();
             GunRange.Objects = null;
+            var lens = GameCamera.instance.Cam.transform;
             var sent = messages.Sent.Single();
-            Require(sent.Id == 0 && sent.Channel == TestProtocol.Channel && sent.Bytes.SequenceEqual(DrawPacket(Runner, Fighter.NetworkManager.ServerTime.Time)) &&
+            Require(sent.Id == 0 && sent.Channel == TestProtocol.Channel && sent.Bytes.SequenceEqual(
+                PressPacket(RoleKeys.Of(Job.Tarot), Fighter.NetworkManager.ServerTime.Time, lens.position, lens.forward, Runner.NetworkObjectId + 1)) &&
                 !UiProbe.Tarot.HasValue, "the guest sends only the chosen body and sample time before any result");
         });
     }

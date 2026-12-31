@@ -429,6 +429,54 @@ public sealed class RoleOrderTests : IDisposable
     }
 
     [Fact]
+    public void AReplacementGhostOrConnectionInvalidatesTheFirstDeathChance()
+    {
+        RoleTable Open(out GhostController ghost, out object client)
+        {
+            var table = Seat(info =>
+            {
+                info.AllowWhile = Situation.Ghost;
+                info.Cooldown = info.Duration = null;
+            });
+            table.Begin();
+            client = new object();
+            ghost = new GhostController { OwnerClientId = RoleTable.Owner, NetworkObjectId = 40 };
+            table.Life.See(false, table.Sheet.Role, null, client);
+            table.Life.See(true, table.Sheet.Role, null, client);
+            table.Life.See(true, table.Sheet.Role, ghost, client);
+            Assert.True(table.Run.LastChance);
+            return table;
+        }
+
+        // 同一具幽灵改了网络编号，机会作废。
+        var renumbered = Open(out var ghost, out var client);
+        ghost.NetworkObjectId++;
+        renumbered.Life.See(true, renumbered.Sheet.Role, ghost, client);
+        Assert.False(renumbered.Run.LastChance);
+        Assert.False(renumbered.Press(Situation.Ghost));
+
+        // 换成另一具幽灵，机会作废。
+        var replaced = Open(out ghost, out client);
+        var other = new GhostController { OwnerClientId = RoleTable.Owner, NetworkObjectId = ghost.NetworkObjectId };
+        replaced.Life.See(true, replaced.Sheet.Role, other, client);
+        Assert.False(replaced.Run.LastChance);
+
+        // 换了连接或掉线，机会作废。
+        var reconnected = Open(out ghost, out client);
+        reconnected.Life.See(true, reconnected.Sheet.Role, ghost, new object());
+        Assert.False(reconnected.Run.LastChance);
+
+        var dropped = Open(out ghost, out client);
+        dropped.Life.SeeClient(null);
+        Assert.False(dropped.Run.LastChance);
+
+        // 幽灵出现后直接换回另一具死鼠（例如法阵复活后未经过存活帧即再死），机会也作废。
+        var revivedThenDied = Open(out ghost, out client);
+        revivedThenDied.Life.See(true, revivedThenDied.Sheet.Role, null, client);
+        Assert.False(revivedThenDied.Run.LastChance);
+    }
+
+    [Fact]
     public void APressMadeDuringTheCooldownIsRefusedEvenIfItArrivesAfterwards()
     {
         var table = Seat(info => info.Duration = null);
