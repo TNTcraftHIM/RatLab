@@ -116,10 +116,21 @@ public static class UiProbe
     public static readonly List<string> Notes = new();
     public static readonly List<string> PageRows = new();
     public static readonly HashSet<string> Buttons = new();
-    public static readonly List<string> Navigation = new();
     public static readonly Dictionary<string, bool> Toggles = new();
     public static readonly Dictionary<string, int> Steps = new();
     public static readonly Dictionary<string, int> Scales = new();
+    // The room board, named by what the player reads: tab titles, list entries and the heading above the details.
+    public static readonly List<string> Tabs = new();
+    public static readonly HashSet<string> ChangedTabs = new();
+    public static readonly List<string> Items = new();
+    /// <summary>List entries that carry a mark: Changed, Ok or Alert.</summary>
+    public static readonly Dictionary<string, string> Marks = new();
+    /// <summary>Rows away from the default they carry, with that default. A switch reads 0 or 1, an unknown default −1.</summary>
+    public static readonly Dictionary<string, int> Pins = new();
+    /// <summary>The lines on the note of changes.</summary>
+    public static readonly List<string> Changes = new();
+    public static string Tab, Pane, Footer, Status;
+    public static bool Listing, StatusAlert, FooterPin;
 
     public static bool Press(string key)
     {
