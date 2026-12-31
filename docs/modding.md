@@ -173,7 +173,7 @@ bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath, out v
 | 改职业怎么抽 | 抽签是内部代码 | 房主在 **F8 → 职业与任务** 选哪些职业进抽签，用「技能鼠上限」定名额 |
 | 换掉整局的任务 | 没有添加任务的接口 | 你的插件自己接管整局目标时，实现 [`IGoalOverride`](api.md#谁接管本局任务)，Rat Lab 的职业和任务异化会让开 |
 
-缺哪个入口，到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 告诉我们，写清想做什么效果。
+缺哪个入口，等项目公开后到 GitHub Issues 告诉我们，写清想做什么效果。
 
 ## 6. 发布你的插件
 
