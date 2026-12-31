@@ -17,10 +17,12 @@
 
 改了 C# 还要跑 `./eng/check-managed.ps1`。它只管能不能编译，漏写一个分支照样通过。
 
+内容检查里的[登记检查](../eng/test_registration.py)专找「一处加了，别处忘了写」。它只看名字和编号在不在该在的地方，看不出写得对不对。点位能不能用、按键对不对、技能有没有效果、掉线和局末收没收干净，它都不知道。
+
 ## 每种内容都要做
 
-1. **改了联机消息就换频道号。** 消息的长度或含义变了，改 [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 的 `Channel`、[TestTransport.cs](../tests/TestTransport.cs) 的 `TestProtocol` 和[协议](protocol.md)。全员版本必须完全一致，所以不用写兼容旧版的代码。忘了换频道号，**没人查**。
-2. **客机发给房主的新消息，长度不能和已有的相同。** `Session.cs` 只按长度分辨消息。**没人查**。
+1. **改了对局消息就更新[协议](protocol.md)。** 全员版本必须完全一致，所以不用写兼容旧版的代码。对局频道名带完整版本号后，不用再手工换。在那之前怎么换，见[兼容规则](compatibility.md#想改的时候怎么做)。
+2. **客机发给房主的新消息，长度不能和已有的相同。** [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 只按长度分辨消息。查这一条的测试[还没合入](compatibility.md#由什么检查)。
 3. 玩法和数值写进[游戏手册](design.md)，改动写进[变更记录](../CHANGELOG.md)。数值写明来源。
 
 ## 老鼠职业
@@ -33,8 +35,8 @@
 4. [Jobs.cs](../src/RatLab.Advanced/Jobs.cs)：`TryUse` 里调用技能，要瞄准的另改 `aimed` 和 [LocalView.cs](../src/RatLab.Advanced/LocalView.cs)。`End` 里收尾。百变鼠换走这个技能时也要收尾的，写进 `Rotate`。**没人查**。
 5. [LocalView.cs](../src/RatLab.Advanced/LocalView.cs)：客机上留下的画面和状态，加进 `Phase.Off` 那串 `cleanup.Run`。**没人查**。
 6. [Cooldowns.cs](../src/RatLab.Advanced/Rules/Cooldowns.cs)：`Duration` 写冷却。[SkillRules.cs](../src/RatLab.Advanced/Rules/SkillRules.cs)：笼里能用的加进 `CanUseInCage`。→ 规则测试，前提是第 12 步的图鉴写对了
-7. 有新特效或提示音时，在 [Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) 加 `EffectKind`（→ 规则测试），在 [FieldEffects.cs](../src/RatLab.Advanced/FieldEffects.cs) 的 `Play`、`Clear` 里播放和收回，再在 `Session.cs` 的 `ValidCast` 放行。后两处**没人查**，漏了 `ValidCast`，客机不播也不报错。
-8. [NativeHud.cs](../src/RatLab.Advanced/NativeHud.cs)：技能条颜色、按键旁的动作、`Blocked` 里不能用的原因、状态文字，共四处。**没人查**，漏了动作或状态文字，那里就是空白。
+7. 有新特效或提示音时，在 [Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) 加 `EffectKind`（→ 规则测试），在 `Session.cs` 的 `ValidCast` 放行（→ 内容检查），再在 [FieldEffects.cs](../src/RatLab.Advanced/FieldEffects.cs) 的 `Play`、`Clear` 里播放和收回，**没人查**。
+8. [NativeHud.cs](../src/RatLab.Advanced/NativeHud.cs)：技能条颜色、按键旁的动作、`Blocked` 里不能用的原因、状态文字，共四处。→ 整个文件都没提到新职业时，内容检查会报错。只漏其中一两处，**没人查**，漏了动作或状态文字，那里就是空白。
 9. [RoleIntro.cs](../src/RatLab.Advanced/RoleIntro.cs)：开场介绍显示哪个键，默认是嘲讽键。[role_cards.py](../guide/role_cards.py) 里有另一份，要一起改。**没人查**。
 10. [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs)：写 `_rats[Job.X]`，没有可调项也要写空数组，否则房主点开这一页会报错。→ 只有模拟局。可调项见[技能数值](#技能数值)。
 11. 文字写进 [roles.tsv](../src/RatLab.Advanced/Text/roles.tsv)、[intro.tsv](../src/RatLab.Advanced/Text/intro.tsv)（含 `.tip`）、[settings.tsv](../src/RatLab.Advanced/Text/settings.tsv) 和 [hud.tsv](../src/RatLab.Advanced/Text/hud.tsv)。→ 前三份有内容检查
@@ -51,10 +53,10 @@ F8 里的职业开关会按 `JobDraw` 自动出现，不用加。
 范例是赌徒，提交 `add896b`。
 
 1. [Roster.cs](../src/RatLab.Advanced/Rules/Roster.cs) 的 `ChefStyle` 末尾加编号，[JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs) 的 `Styles` 加一行，有人数要求的改 `ChefPool`。→ 规则测试、内容检查
-2. 两处编号上限都改成新的最后一个。[ChefOffer.cs](../src/RatLab.Advanced/Rules/ChefOffer.cs) 的 `Read`，→ 给 `JobDrawTests` 的抽选测试补上新人数那一行才查得到。[Session.cs](../src/RatLab.Advanced/Network/Session.cs) 的 `ValidRoles`，**没人查**，漏了客机会丢掉这名厨师的每一帧。
+2. 两处编号上限都改成新的最后一个。[ChefOffer.cs](../src/RatLab.Advanced/Rules/ChefOffer.cs) 的 `Read`，漏了选流派的页面不出来。[Session.cs](../src/RatLab.Advanced/Network/Session.cs) 的 `ValidRoles`，漏了客机会丢掉这名厨师的每一帧。→ 内容检查
 3. [ChefSkills.cs](../src/RatLab.Advanced/ChefSkills.cs)：`Begin` 里发动，要瞄准的加进 `RequiresAim`，`Tick`、`End` 里推进和收尾，`Write` 里发给客机。**没人查**。
 4. 单独的冷却写进 [ChefCooldown.cs](../src/RatLab.Advanced/Rules/ChefCooldown.cs) 的 `DurationFor`。→ 规则测试，前提是图鉴写对了
-5. [LocalView.cs](../src/RatLab.Advanced/LocalView.cs) 里现在能不能发动，[NativeHud.cs](../src/RatLab.Advanced/NativeHud.cs) 的动作和状态文字，[RoleIntro.cs](../src/RatLab.Advanced/RoleIntro.cs) 的按键（默认只有冲刺键）。**没人查**。
+5. [NativeHud.cs](../src/RatLab.Advanced/NativeHud.cs) 的动作和状态文字，查法同老鼠职业第 8 步。[LocalView.cs](../src/RatLab.Advanced/LocalView.cs) 里现在能不能发动，[RoleIntro.cs](../src/RatLab.Advanced/RoleIntro.cs) 的按键（默认只有冲刺键），**没人查**。
 6. [Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 的 `Allows`：需要一名真人厨师才成立的加进去。**没人查**。
 7. [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs)：写 `_chefs[ChefStyle.X]`（→ 只有模拟局），再在 `Chef` 里显示说明（**没人查**）。
 8. 文字写进 `roles.tsv`、`intro.tsv`、`settings.tsv` 的 `chef.x`，还有 [choice.tsv](../src/RatLab.Advanced/Text/choice.tsv) 的 `style.x`，也就是开局选流派时的那句说明。→ 内容检查。`choice.tsv` 从 `432f104` 起才查，更早分出去的分支合进来前先补。
@@ -105,13 +107,14 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 2. [ServiceTask.cs](../src/RatLab.Advanced/ServiceTask.cs)
    - `GoalPool` 加一位并进 `All`，任务编号接着 1008 往后，`Cards` 按编号顺序加。→ 内容检查查 `All`
    - `Offer` 加一行。→ 内容检查
-   - `IsCustom`、`Status`、`FindNearest`。**没人查**。漏了 `IsCustom`，这项任务永远抽不到。
-   - 开局准备 `TryPrepare`，四处 `Reset`：`GetAllGoals`、抽签后没选中、`Receive`、`Reset`。**没人查**。
-3. [ServiceGoals.cs](../src/RatLab.Advanced/ServiceGoals.cs) 的 `Tick` 判断完成。**没人查**，漏了永远做不完。
+   - `IsCustom`、`Status`、`FindNearest`。→ 内容检查。漏了 `IsCustom`，这项任务永远抽不到。
+   - 用 `TryPrepare` 准备物件的，`GetAllGoals`、`DrawCore`、`Receive`、`Reset` 四处都要收回。→ 内容检查
+   - 任务已经在名单里时，`DrawCore` 开头也要 `TryPrepare`。**没人查**。
+3. [ServiceGoals.cs](../src/RatLab.Advanced/ServiceGoals.cs) 的 `Tick` 判断完成，漏了永远做不完。→ 内容检查
 4. 进度要让客机看到时改 [TaskProgress.cs](../src/RatLab.Advanced/Rules/TaskProgress.cs) 和 `ServiceTask.Tick`。→ 规则测试。四个字节已经分完，先看[以后先做这几件](#以后先做这几件)的第 3 条。各台电脑能自己算出进度的，不用发，照 [ServiceHeist.cs](../src/RatLab.Advanced/ServiceHeist.cs)。
 5. 任务锁定时要拦下的交互加进 [GoalLock.cs](../src/RatLab.Advanced/GoalLock.cs) 的 `Paused`。**没人查**。
 6. 要提醒厨师时改 [ServiceAlerts.cs](../src/RatLab.Advanced/ServiceAlerts.cs) 和 [service-alerts.tsv](../src/RatLab.Advanced/Text/service-alerts.tsv)。
-7. [TaskBook.cs](../src/RatLab.Advanced/TaskBook.cs)：`Messages`、`Place`、`Describe` 里完成后的状态、`Caption`。**没人查**，漏了 `Caption` 会显示成旧的厨房门任务的文字。
+7. [TaskBook.cs](../src/RatLab.Advanced/TaskBook.cs)：`Messages`、`Place`、`Caption`。→ 内容检查。漏了 `Caption` 会显示成旧的厨房门任务的文字。`Describe` 里完成后的状态，**没人查**。
 8. [HostOptions.cs](../src/RatLab.Advanced/Settings/HostOptions.cs)：开关、`AllowedGoals`、`GoalChoices`。→ 内容检查。`GoalSummary` 的计数，**没人查**。
 9. 文字写进 [tasks.tsv](../src/RatLab.Advanced/Text/tasks.tsv) 和 `settings.tsv` 的 `pool.x`、`pool.x-note`、`map.goals`，图鉴写进 `ideas.json`。→ 内容检查
 10. 在十五张整厅图和单间扩建里各走一遍，看目标够不够得着。**没人查**。
@@ -121,15 +124,15 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 范例是失重厅，提交 `24dc138`。同一次提交还有开放厨房。每张图有三个号：`Room` 是配置里存的，房型是联机时发的，布局是代码里用的，对照表在[十五张图](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)。
 
 1. 新建 `Native*.cs`，照 [NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) 写布局号和 `Select`、`Build`、`Draw`、`Reset`。
-2. [NativeShortcutRoute.cs](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)：`ManualMaps` 加一行，菜单会自动出现。→ 内容检查、规则测试。`LastRoom` 改成最大的 `Room`，**没人查**，现有测试只认 22。漏了的话，新图的号会被压回 22，开出来是打烊搬家。
-3. [NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs)：加 `With*`，再改 `Supports`、`Begin`、`Build`、`Draw`、`Reset`。只加布景、不挪原物的，还要改 `Commit`。**没人查**。
+2. [NativeShortcutRoute.cs](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)：`ManualMaps` 加一行，菜单会自动出现。→ 内容检查、规则测试。`LastRoom` 改成最大的 `Room`，漏了的话，新图的号会被压回旧的上限，开出来是另一张图。→ 内容检查
+3. [NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs)：加 `With*`，再改 `Supports`、`Begin`、`Build`。只加布景、不挪原物的，还要改 `Commit`。**没人查**，漏了图开不出来，自己开一次就能发现。`Draw` 和 `Reset` 漏了不容易看出来，前者是 Tab 图不对，后者是改动留到下一局。→ 内容检查
 4. [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)：图名、`-note` 和 `rooms.variants` 里的编号说明，中英文都写。→ 内容检查
-5. **[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs)，在 Advanced 里，最容易忘。** 按[点位复核](slot-review.md#点位与实测)逐个走任务点和法阵点，被挡住或悬空的，加进 `BackRoomsSwapped`、`LongTableMoved`、`IslandMoved`、`EastRamp`。四种都不合适，就改 [Seating.cs](../src/RatLab.Advanced/Rules/Seating.cs) 并补规则测试。这一步**没人查**。
+5. **[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs)，在 Advanced 里，最容易忘。** 按[点位复核](slot-review.md#点位与实测)逐个走任务点和法阵点，被挡住或悬空的，加进 `BackRoomsSwapped`、`LongTableMoved`、`IslandMoved`、`EastRamp`。四种都不合适，就改 [Seating.cs](../src/RatLab.Advanced/Rules/Seating.cs) 并补规则测试。都没问题，就把布局号写进那里的「没有加点位限制的布局」一行。两边都没写，→ 内容检查。写得对不对，**没人查**。
 6. 练习版改 [ReorderLab.cs](../extensions/Practice/ReorderLab.cs)、`PracticeCatalog.cs` 和 [catalog.tsv](../extensions/Practice/Text/catalog.tsv)。→ 内容检查，那里写死了张数和名字，要一起改
 7. 更新测试里的对照表：[Rooms 测试](../extensions/RatLab.Rooms/tests/Program.cs)的 `CheckShortcuts`，和联机探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs)。后一份是手抄的，要两台客户端才跑，忘了改**没人查**。
 8. 编号说明更新在 [Rooms 说明](../extensions/RatLab.Rooms/README.md)、[公共 API](api.md) 和[协议](protocol.md#消息与编号)。
 
-**和范例比。** `24dc138` 改了 7 个文件，全在 `extensions/RatLab.Rooms`。现在 `RoomsPlugin.cs` 不用改了，编号也从四五处并成 `ManualMaps` 一行。那次漏了第 5 步。开放厨房挡住的酒瓶点当天在 `db8ca19` 补上，失重厅压住的两个法阵点到 `5659488` 才补。这个文件只写布局号，按图名搜不到它。
+**和范例比。** `24dc138` 改了 7 个文件，全在 `extensions/RatLab.Rooms`。现在 `RoomsPlugin.cs` 不用改了，编号也从四五处并成 `ManualMaps` 一行。那次漏了第 5 步。开放厨房挡住的酒瓶点当天在 `db8ca19` 补上，失重厅压住的两个法阵点到 `5659488` 才补。这个文件只写布局号，按图名搜不到它。内容检查现在会拦下这种漏改。
 
 ## 小地图
 
@@ -146,10 +149,10 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 范例是快速下药，提交 `b96cf03`，客机需要知道。只由房主判断的，照毒饵警报，提交 `2da0520`。
 
-1. [HostOptions.cs](../src/RatLab.Advanced/Settings/HostOptions.cs)：加 `Option`、一个带 `Requested` 的属性，并在页面里画出来。文字写进 [settings.tsv](../src/RatLab.Advanced/Text/settings.tsv) 的 `host.x`、`map.x`。→ 内容检查，绑了没画会报错
-2. [Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 的 `StartMatch` 把它读出来。**没人查**，漏了开关能点，进局没效果。
+1. [HostOptions.cs](../src/RatLab.Advanced/Settings/HostOptions.cs)：加 `Option`、一个带 `Requested` 的属性，并在页面里画出来。键名[公开后不能改](compatibility.md#想改的时候怎么做)。文字写进 [settings.tsv](../src/RatLab.Advanced/Text/settings.tsv) 的 `host.x`、`map.x`。→ 内容检查，绑了没画会报错
+2. [Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 的 `StartMatch` 把它读出来，漏了开关能点，进局没效果。→ 内容检查
 3. 房主端存了值的，在 `Plugin.cs` 的 `Exit` 清掉。**没人查**，漏了可能带进下一局。
-4. 客机要知道时，[Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) 的 `TaskFeatures` 加一位，只剩 64 和 128。同时加进 `All`，**没人查**，漏了客机会丢掉每一帧。只在职业局有效的，再加进 [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 的 `RoleOnly`，**没人查**。
+4. 客机要知道时，[Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) 的 `TaskFeatures` 加一位，只剩 64 和 128。同时加进 `All`，漏了的话，开着它的那一局整局按原版玩，也没有提示，→ 内容检查。只在职业局有效的，再加进 [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 的 `RoleOnly`，**没人查**。
 5. [安装说明](install.txt)、[英文说明](install.en.md)和[对局计划](playtest.md)里的配置项总数一起改。**没人查**。
 
 ## 技能数值
@@ -158,8 +161,8 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 1. [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs)：末尾加一个字节，写默认值、`SkillRanges` 的范围和 `Valid`。→ 规则测试查字段顺序和总长。`Valid` 要给 [TuningSessionTests.cs](../tests/RatLab.Tests/Transport/TuningSessionTests.cs) 加一行才查得到。
 2. [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs)：在对应职业那页 `Bind`，文字写进 `settings.tsv` 的 `skill.x`。→ 内容检查
-3. 技能里改读 `Tuning.Current.X`。**没人查**，漏了滑块能拖，效果不变。在[成品核对](../tests/RatLab.ContractCheck/Program.cs)的 `added` 表里加一行就能查，但要有 DLL 和游戏。
-4. 换频道号，更新[协议里的参数表](protocol.md#身份与技能参数)。见[每种内容都要做](#每种内容都要做)第 1 条。
+3. 技能里改读 `Tuning.Current.X`，漏了滑块能拖，效果不变。→ 内容检查，只看有没有人读。要查是哪个技能读的，在[成品核对](../tests/RatLab.ContractCheck/Program.cs)的 `added` 表里加一行，要有 DLL 和游戏才能跑。
+4. 更新[协议里的参数表](protocol.md#身份与技能参数)。频道号见[每种内容都要做](#每种内容都要做)第 1 条。
 
 ## 现在做不到的
 
