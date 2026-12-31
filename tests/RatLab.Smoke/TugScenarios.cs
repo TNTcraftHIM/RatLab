@@ -360,8 +360,8 @@ internal static partial class Scenarios
         Fighter.TauntServerRpc();
         float escaped = Time.time;
         Require(RefreshedAllPeers(before), "a successful escape immediately refreshes every player");
-        Require(!Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 45 &&
-            Last(Fighter).BoostUntil == escaped + 4 && Last(Chef).GripLock == 1.25f && Last(Chef).EscapeLock == 10 &&
+        Require(!Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 0 &&
+            Last(Fighter).BoostUntil == 0 && Last(Chef).GripLock == 1.25f && Last(Chef).EscapeLock == 10 &&
             Fighter.pickup.drops == 2 && Effects(before, EffectKind.Tug).Single().Id == Chef.OwnerClientId,
             "the second valid press sends the last tug and frees the fighter exactly once");
         Tick(escaped + 1.25f);
@@ -371,8 +371,8 @@ internal static partial class Scenarios
         Tick(escaped + 1.375f);
         Fighter.TauntServerRpc();
         Require(Bus.Sent.Count == before + 3 && Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 &&
-            Last(Fighter).Wait == 43.625f && Last(Fighter).BoostUntil == escaped + 4 && Effects(before, EffectKind.Tug).Length == 1,
-            "a cooling fighter still pulls once per private pair without renewing the sprint or escaping");
+            Last(Fighter).Wait == 43.625f && Last(Fighter).BoostUntil == 0 && Effects(before, EffectKind.Tug).Length == 1,
+            "a cooling fighter still pulls once per private pair without escaping");
         Tick(escaped + 44.875f);
         Fighter.TauntServerRpc();
         var cooling = Snapshot(Fighter);

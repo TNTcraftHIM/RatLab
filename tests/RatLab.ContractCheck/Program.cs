@@ -1356,8 +1356,8 @@ static void CheckGoalLock(List<Hook> patches)
     var order = new[]
     {
         progress.FullName, rules + "Strength(System.Single,System.Single,System.Nullable`1<System.Single>)",
-        rules + "Standing(System.Single)", rules + "Opacity(System.Single,System.Single)",
-        rules + "Step(System.Single,System.Single,System.Single)"
+        rules + "Standing(System.Single,System.Single)", rules + "Opacity(System.Single,System.Single)",
+        rules + "Step(System.Single,System.Single,System.Single,System.Single)"
     }.Select(name => Calls(opacity, name, hasThis: false)[0].Offset).ToArray();
     Require(order.SequenceEqual(order.OrderBy(offset => offset)),
         "Combine speed and progress into one strength, turn it into opacity, then fade.");
@@ -1434,7 +1434,7 @@ static void CheckWispView(ModuleDefinition game, ModuleDefinition plugin)
     Calls(target, firstPerson.FullName);
     Calls(firstPerson, "PlayerController GameManager::GetControlledPlayerController()");
     Calls(firstPerson, "System.Boolean GameCamera::get_InFreeModeOrEndOfGame()");
-    foreach (var view in new[] { show, Method("NativeHud", "DrawWisp") })
+    foreach (var view in new[] { show, Method("WispView", "get_Seen") })
         Calls(view, Method("Wisp", "Opacity").FullName, hasThis: false);
 }
 
@@ -2418,6 +2418,9 @@ static int LoadInt(Instruction load)
         compact is >= 0 and <= 8 ? compact : -1;
 }
 
+// 搬进自己类里的职业把滑条一起带走，旧字段只留着占联机格式的位置。每搬一个数值，在这里加一行：旧字段、职业类。
+static Dictionary<string, string> MovedNumbers() => new() { ["ThunderCd"] = "Shaman", ["WispOpacity"] = "Wisp" };
+
 static void CheckSkillBalance(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
@@ -2499,12 +2502,12 @@ static void CheckSkillBalance(ModuleDefinition plugin)
                 "Display escape presses as whole counts and duel stun tenths as seconds.");
         Require(bound.Add(key), $"Bind {key} only once.");
     }
-    // 搬进自己类里的职业把滑条一起带走，旧字段只留着占联机格式的位置。没有滑条的字段，对应的职业必须已经登记。
+    // 没有滑条的字段，对应的职业必须已经登记。
     var moved = plugin.GetType("RatLab.Advanced.Tuning").Fields.Where(f => !f.IsStatic).Select(f => f.Name).ToHashSet();
     moved.ExceptWith(bound);
     var ported = plugin.Types.Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a => a.AttributeType.Name == "BuiltInRoleAttribute")))
         .Select(t => t.Name).ToHashSet();
-    var owners = new Dictionary<string, string> { ["ThunderCd"] = "Shaman", ["WispOpacity"] = "Wisp" };
+    var owners = MovedNumbers();
     Require(moved.All(key => owners.ContainsKey(key) && ported.Contains(owners[key])),
         $"Give every synchronized number its own setting, or name the role class that took it: {string.Join(", ", moved)}.");
     // 每个数值行都把默认值交给设置板。漏传就看不出改过，也恢复不了。
@@ -2988,7 +2991,9 @@ static void CheckTuning(ModuleDefinition plugin)
             range.Name == field.Name && i.Next?.Operand is MethodReference { DeclaringType.Name: "SkillRange", Name: "Contains" }),
             $"Validate {field.Name} against its matching setting range.");
     const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
-    foreach (var (field, type, reader) in added)
+    var moved = MovedNumbers();
+    foreach (var (field, type, reader) in added.Append(("FighterStunTenths", "Balance", "get_FighterStunSeconds"))
+        .Where(a => !moved.ContainsKey(a.Item1)))
     {
         bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { DeclaringType.Name: "Tuning" } f && f.Name == field;
@@ -5280,7 +5285,10 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     var spendLife = Call(recall, "FirstLife", "Consume");
     var last = Call(recall, "Tarot", "LastDraw");
     var removeLife = Call(Method("FirstLife", "Consume"), "FirstLife", "Find");
-    Require(eligible.Next.OpCode.Code == Code.Stfld && eligible.Next.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Job" } &&
+    // 登记过的职业先认自己的幽灵，没有认领的才轮到首死资格。
+    Require(state.Body.Instructions.First(i => i.Offset > eligible.Offset && i.OpCode.Code == Code.Stfld).Operand is FieldReference
+        { DeclaringType.Name: "Frame", Name: "Job" } &&
+        Calls(state, Method("RoleRuntime", "AsGhost").FullName, hasThis: false)[0].Offset < eligible.Offset &&
         LoadInt(choice.Next) == 14 && choice.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
         choice.Next.Next.Operand == revive.Previous && choice.Offset < spendLife.Offset && spendLife.Offset < last.Offset &&
         removeLife.Previous.OpCode.Code == Code.Ldarg_0 && removeLife.Next.Operand is MethodReference { Name: "Remove" } &&
