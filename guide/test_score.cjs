@@ -194,19 +194,22 @@ test("the offline menu finder resolves role, option and key without an external 
   };
   assert.equal(search("格斗家").split("\n").length, 5);
   assert.match(search("强度不存在"), /没有匹配项/);
-  assert.match(search("  fightertugs "), /房间规则 → 老鼠 → 格斗家 → 挣脱所需按键（次）/);
-  assert.match(search("报警前等待"), /厨师 → 守望者 → 报警前等待（秒）.*WatchTenths/);
-  assert.match(search("ScoutRest"), /老鼠 → 侦察员 → 侦察回充等待（秒）/);
-  assert.match(search("SpiritRest"), /老鼠 → 通灵师 → 离体回充等待（秒）/);
-  assert.match(search("SixDecoyTenths"), /老鼠 → 欺诈师 → 分身时长（秒）/);
-  assert.match(search("SixDecoyBoostSeconds"), /老鼠 → 欺诈师 → 冲刺加速时长（秒）/);
-  assert.match(search("追猎者 时长"), /厨师 → 追猎者 → 追猎时长（秒）.*HuntSeconds/);
-  assert.match(search("MoleFood"), /厨师 → 牧羊人 → 减 1 秒需饱食度（%）/);
-  assert.match(search("MoleSwapTenths"), /厨师 → 牧羊人 → 报点后传送时限（秒）/);
-  assert.match(search("CloakExitTenths"), /隐行者 → 渐显时长/);
-  assert.match(search("ListenFollow"), /循声者 → 再次敲锅 → 再次敲锅时限/);
-  assert.match(search("ExileMissCost"), /放逐者 → 每次失误扣饱食度/);
-  assert.match(search("DuelShots"), /枪手 → 决斗弹数/);
+  assert.match(search("  poisonalarm "), /受伤和下药 → 毒饵警报/);
+  // A role moves to its own config section when it is ported, so look its rows up by the words on the board.
+  assert.match(search("格斗家 挣脱所需"), /房间规则 → 老鼠 → 格斗家 → 挣脱所需按键（次）/);
+  assert.match(search("[trickster] decoy"), /老鼠 → 欺诈师 → 分身时长（秒）/);
+  assert.match(search("报警前等待"), /厨师 → 守望者 → 报警前等待（秒）/);
+  assert.match(search("侦察员 侦察回充"), /老鼠 → 侦察员 → 侦察回充等待（秒）/);
+  assert.match(search("通灵师 离体回充"), /老鼠 → 通灵师 → 离体回充等待（秒）/);
+  assert.match(search("欺诈师 分身时长"), /老鼠 → 欺诈师 → 分身时长（秒）/);
+  assert.match(search("欺诈师 冲刺加速时长"), /老鼠 → 欺诈师 → 冲刺加速时长（秒）/);
+  assert.match(search("追猎者 时长"), /厨师 → 追猎者 → 追猎时长（秒）/);
+  assert.match(search("牧羊人 需饱食度"), /厨师 → 牧羊人 → 减 1 秒需饱食度（%）/);
+  assert.match(search("牧羊人 传送时限"), /厨师 → 牧羊人 → 报点后传送时限（秒）/);
+  assert.match(search("隐行者 渐显"), /隐行者 → 渐显时长/);
+  assert.match(search("循声者 再次敲锅时限"), /循声者 → 再次敲锅 → 再次敲锅时限/);
+  assert.match(search("放逐者 每次失误"), /放逐者 → 每次失误扣饱食度/);
+  assert.match(search("枪手 决斗弹数"), /枪手 → 决斗弹数/);
   assert.equal(search("抽牌概率").split("\n").length, 15);
   assert.equal(search("[Tarot]").split("\n").length, 15);
   for (const [group, field, title] of [
@@ -220,16 +223,15 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.equal(search("[Tarot] " + field), path);
     assert.equal(search("抽牌概率 " + title), path);
   }
-  assert.match(search("TarotCooldown"), /老鼠 → 塔罗师 → 抽牌冷却（秒）/);
-  assert.match(search("GambleRange"), /厨师 → 赌徒 → 选鼠范围（米）/);
-  assert.match(search("GambleSeconds"), /厨师 → 赌徒 → 猜碗时限（秒）/);
-  assert.match(search("GambleCooldown"), /厨师 → 赌徒 → 猜碗冷却（秒）/);
-  for (const term of ["召回冷却", "GunRecallCd"])
-    assert.equal(search(term), "房间规则 → 厨师 → 枪手 → 召回冷却（秒）　·　[Skills] GunRecallCd");
-  assert.match(search("WispOpacity"), /幽影 → 站定可见度/);
-  assert.match(search("枪手"), /厨师 → 枪手（名单上的开关）.*\[Chef\] Gunslinger/);
+  assert.match(search("塔罗师 抽牌冷却"), /老鼠 → 塔罗师 → 抽牌冷却（秒）/);
+  assert.match(search("赌徒 选鼠范围"), /厨师 → 赌徒 → 选鼠范围（米）/);
+  assert.match(search("赌徒 猜碗时限"), /厨师 → 赌徒 → 猜碗时限（秒）/);
+  assert.match(search("赌徒 猜碗冷却"), /厨师 → 赌徒 → 猜碗冷却（秒）/);
+  assert.match(search("召回冷却"), /^房间规则 → 厨师 → 枪手 → 召回冷却（秒）[^\n]*$/);
+  assert.match(search("幽影 站定"), /幽影 → 站定可见度/);
+  assert.match(search("枪手"), /厨师 → 枪手（名单上的开关）/);
   assert.equal(search("Gunslinger"), search("枪手").split("\n")[0]);
-  assert.match(search("幽影"), /老鼠 → 幽影（名单上的开关）.*\[Rats\] Wisp/);
+  assert.match(search("幽影"), /老鼠 → 幽影（名单上的开关）.*\[wisp\] Enabled/);
   assert.match(search("毒饵警报"), /受伤和下药 → 毒饵警报.*\[Match\] PoisonAlarm/);
   assert.equal(search("Poisoned bait alert"), search("毒饵警报"));
   for (const key of ["快速下药", "Quick poisoning", "FastPoison"]) {
