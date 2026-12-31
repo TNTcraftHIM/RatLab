@@ -40,7 +40,7 @@
 | 教朋友开一局 | [开房指南](first-night.md)、[中文安装](install.md)、[英文指南](install.en.md) | 给玩家的步骤 |
 | 在本仓库加职业、任务、布局、物品或房规 | [加内容要改哪里](adding-content.md) | 每类内容的改动顺序、范例提交，和没有检查会发现的步骤 |
 | 让外部作者写扩展、画地图 | [扩展入门](modding.md)、[English](modding.en.md) | 从零做到发布的步骤。接口细节仍归[公共 API](api.md) |
-| 职业接口怎么设计、为什么 | [职业接口设计稿](role-api.md) | 地基和萨满已写成代码，其余内置职业照它搬。定稿后并入扩展入门和公共 API |
+| 职业接口怎么设计、为什么 | [职业接口设计稿](role-api.md) | 还没写成代码。首发前对齐用，定稿后并入扩展入门和公共 API |
 | 上架 | [公开分发准备](distribution.md) | 平台要求、素材来源、包的组成 |
 
 单人练习、地图、编辑器和各套联机测试的说明在它们自己的目录里，见[练习房](../extensions/Practice/README.md)、[地图](../extensions/RatLab.Rooms/README.md)、[Map Loader](../extensions/RatLab.MapLoader/README.md)和[测试目录](../tests)。

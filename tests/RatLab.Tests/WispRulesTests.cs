@@ -3,14 +3,15 @@ using Xunit;
 
 namespace RatLab.Tests;
 
-[Collection("Host tuning")]
 public class WispRulesTests
 {
     // 原版每步推力 0.42 和阻力 0.8 推出的冲刺速度。
     private const float Sprint = 1.68f;
+    // 房主默认的站定可见度。
+    private const float Resting = .1f;
 
-    private static float Seen(float speed, float? progress = null, float still = 0f) =>
-        WispRules.Opacity(WispRules.Strength(speed, Sprint, progress), WispRules.Standing(still));
+    private static float Seen(float speed, float? progress = null, float still = 0f, float resting = Resting) =>
+        WispRules.Opacity(WispRules.Strength(speed, Sprint, progress), WispRules.Standing(still, resting));
 
     [Theory]
     [InlineData(0f, .10f)]
@@ -57,22 +58,13 @@ public class WispRulesTests
     public void ASprintReachesFullOpacityDespiteTheLastFractionOfSpeed(float speed) => Assert.Equal(1f, Seen(speed));
 
     [Theory]
-    [InlineData(0, 0f)]
-    [InlineData(60, .6f)]
-    public void TheHostSetsOnlyTheStandingEnd(byte percent, float standing)
+    [InlineData(0f)]
+    [InlineData(.6f)]
+    public void TheHostSetsOnlyTheStandingEnd(float resting)
     {
-        var previous = Tuning.Current;
-        try
-        {
-            Tuning.Current.WispOpacity = percent;
-            Assert.Equal(standing, Seen(0f), 5);
-            Assert.Equal(standing / 2, Seen(0f, still: 2f), 5);
-            Assert.Equal(1f, Seen(Sprint));
-        }
-        finally
-        {
-            Tuning.Current = previous;
-        }
+        Assert.Equal(resting, Seen(0f, resting: resting), 5);
+        Assert.Equal(resting / 2, Seen(0f, still: 2f, resting: resting), 5);
+        Assert.Equal(1f, Seen(Sprint, resting: resting));
     }
 
     [Theory]
@@ -85,7 +77,7 @@ public class WispRulesTests
     [InlineData(.3f, .1f, 2f, .1f)]
     public void AFullRevealTakes150MsAndAFadeTakes400MsWithoutPassingTheTarget(
         float current, float target, float elapsed, float expected) =>
-        Assert.Equal(expected, WispRules.Step(current, target, elapsed), 5);
+        Assert.Equal(expected, WispRules.Step(current, target, elapsed, Resting), 5);
 
     // 叼着东西时原版走路减半，正好和空手静步一样快。两种情况要分开判断。
     [Theory]

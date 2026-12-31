@@ -52,7 +52,7 @@ Select **Don't show again** on the opening tutorial to skip it next time. Clear 
 Set your own hosting defaults from **RAT LAB → Room rules** on the title screen. While waiting in a lobby, press **F8** or approach the **Mod settings** wall note in first person, aim at the text and press **Use** (E by default).
 
 - **Hosts** edit rules for the next round. Changes save automatically. To change hosts, leave the room and have a friend create a new lobby.
-- **Guests** see **Host rules (read-only)**. Browsing does not change their own settings. Press **F8** again or click **×** to close the board. It works with a mouse, keyboard or controller. The keys are listed just below the board.
+- **Guests** see **Host rules (read-only)**. Browsing does not change their own settings. Press **F8** again or click **×** to close the board.
 - **Six tabs** hold everything: Match, Rats, Chef, Tasks, Maps and Players. The board reopens on the tab you last used.
 - **Changed settings** get a pin on the tab and on the row. **Changes** on the **Match** tab lists what differs and what the default is.
 - **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **技能鼠上限** and an English guest sees **Skilled rat cap**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.

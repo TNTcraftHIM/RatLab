@@ -4,10 +4,10 @@
 
 Rat Lab is an unofficial BepInEx mod for Rat Game. This page is for people who know a little C#, have used BepInEx mods and have never seen this project. Work from top to bottom. Get a sample running first, then turn it into your own mod.
 
-- **What works today.** Write a plugin that reacts to round start, rat taunts and round end, and add a settings page (or nest one under another mod's tab). Register new rat roles and chef styles. Draw a small map for 2–4 players without any code.
-- **What doesn't yet.** Whole-restaurant layouts, custom role-draw logic and adding new tasks. [Section 6](#6-what-is-not-possible-yet) says why and what to do instead.
+- **What works today.** Write a plugin that does something when a round starts, a rat taunts or a round ends, and give it a settings page. Draw a small map for 2–4 players without any code.
+- **What doesn't yet.** New roles, whole restaurants and changes to the role draw. [Section 5](#5-what-is-not-possible-yet) says why and what to do instead.
 
-This page follows the 0.0.57 source. All six sample plugins (TeaBreak, CellarSplit, PepperRat, BellChef, VehicleBase and CheeseCart) build outside the repository against the real Rat Lab, BepInEx and game DLLs. The short snippets on this page have only been type-checked, and two-PC playtesting has not been done yet. The reference pages linked below are in Chinese, but the code in them is readable as is.
+This page follows the 0.0.57 source. Both sample plugins build against the real Rat Lab, BepInEx and game files. The short snippets on this page have only been type-checked, and none of this has been tried between different PCs. The reference pages linked below are in Chinese, but the code in them is readable as is.
 
 ## 1. Set up
 
@@ -19,7 +19,7 @@ These are the DLLs you compile against. The game folder is the one with `Rat Gam
 | --- | --- | --- |
 | `BepInEx.dll` | `BepInEx\core\` in the game folder | `BepInEx\core\` in the profile folder |
 | `RatLab.API.dll` | `BepInEx\plugins\` in the game folder | `BepInEx\plugins\<team>-RatLab\` in the profile folder |
-| `Assembly-CSharp.dll`, `Unity.Netcode.Runtime.dll`, `UnityEngine.dll`, `UnityEngine.CoreModule.dll`, plus `UnityEngine.PhysicsModule.dll` whenever your code touches `CharacterController`, colliders or raycasts (as in PepperRat and BellChef) | `Rat Game_Data\Managed\` in the game folder | Same place, still in the game folder |
+| `Assembly-CSharp.dll`, `Unity.Netcode.Runtime.dll`, `UnityEngine.dll`, `UnityEngine.CoreModule.dll` | `Rat Game_Data\Managed\` in the game folder | Same place, still in the game folder |
 
 **Build the Tea Break sample first.** Copy the whole [examples/TeaBreak](../examples/TeaBreak) folder out of the repository, for example to `D:\Mods\TeaBreak`. Inside the repository it would pick up the repository's own build settings. Then open PowerShell.
 
@@ -38,7 +38,7 @@ dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=$game" "-p:BepCore=$mods\B
 
 1. Close the game. Copy `bin\Release\netstandard2.1\Example.TeaBreak.dll` into the `BepInEx\plugins\` folder from the table.
 2. Start the game. Open `LogOutput.log` in the same `BepInEx` folder and search for `Loading [Tea Break 1.1.0]`. If that line is there, the plugin loaded. If not, search for `Could not load [Tea Break`. That line names the missing GUID and the lowest version it accepts.
-3. Host a normal Versus lobby and open **F8 → More**. The list has an entry called **Tea Break**.
+3. Host a normal Versus lobby and press **F8**. The list has an entry called **Tea Break**.
 
 ## 2. React to a round and add a settings page
 
@@ -103,7 +103,7 @@ public sealed class SlipperyRats : BaseUnityPlugin
 - The host also owns the settings page. Guests who press F8 see text sent by the host. They never run your `Draw` and don't need your plugin for it.
 - In the lobby, `Draw` is called several times a second, even when the page is closed. Write a setting only when it changed and do nothing else there. Copy your settings when the round starts and use that copy for the whole round.
 - `Capture.TryEscape` uses the game's own drop action. The two numbers mean the chef can't grab anyone for 1.25 seconds and this rat can't be grabbed for 0.5 seconds. It returns `true` only when both sides have really let go.
-- Rat Lab's own roles use the taunt key too. To test your plugin alone, turn off **Versus roles** under **F8 → Match**.
+- Rat Lab's own roles use the taunt key too. To test your plugin alone, turn off **Versus roles** under **F8 → Roles & Tasks**.
 
 For more controls, subpages and text in two languages, see the [settings reference](api.md#设置与规则的归属) and the [translation example](localization.md#给扩展作者的最小例子). Event order and restarts are covered in [round events](api.md#房主对局事件). To find out where this round's tasks, cage and props are, reference `RatLab.MapLoader.dll` and read [Map Loader](../extensions/RatLab.MapLoader/README.md).
 
@@ -117,7 +117,7 @@ Everyone needs the same version of all six Rat Lab plugins. Your plugin is diffe
 | Only a guest | The `Round` events never fire. It is as if the plugin weren't there |
 | Everyone | Your code is now on the guests' PCs, but it doesn't know what happened on the host until you send a message |
 
-**What `[LobbyModule]` does.** Put it on your plugin class. Each player who has the plugin then reports its GUID and version to the host on entering the lobby, and everyone can see it under **F8 → Players**. It doesn't install anything for anyone and doesn't keep anyone out. Leave it off if your plugin only matters on the host, only adds a settings page or only changes your own screen. Each player's list holds 2 KiB, shared by all mods. Entries that don't fit are dropped and count as missing.
+**What `[LobbyModule]` does.** Put it on your plugin class. Each player who has the plugin then reports its GUID and version to the host on entering the lobby, and everyone can see it under **F8 → Mod status → Module details**. It doesn't install anything for anyone and doesn't keep anyone out. Leave it off if your plugin only matters on the host, only adds a settings page or only changes your own screen. Each player's list holds 2 KiB, shared by all mods. Entries that don't fit are dropped and count as missing.
 
 **How to check versions.** If your mod only works when everyone has it, add `[LobbyModule]` to the class, check once in `OnStarted` and keep the answer.
 
@@ -130,88 +130,9 @@ if (issue != null)
 
 `null` means everyone reported the same version of the Rat Lab Core API and of your plugin. Otherwise you get the first player with a problem and the reason. Only the host can ask. The reports are cleared once `Round.Started` has finished, so asking later always fails. Each PC reports its own version, so a match does not prove the DLLs are identical.
 
-**How to show effects to guests.** For non-role plugins, Rat Lab has no call that sends messages for you. Use [custom messages](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.4/manual/advanced-topics/message-system/custom-messages.html) from Netcode for GameObjects, which the game already includes. Start the channel name with your own GUID and change its number when the contents change, for example `yourname.slipperyrats.2`. Guests have no round-start event, so your messages also have to tell them when to begin and stop. On arrival, check that the host sent the message and that the length is right. [LobbySync](../src/RatLab.API/LobbySync.cs) shows how Rat Lab does it. That file is internal, so learn from it but don't call it. If your mode can't handle players joining midway, implement [`IOpeningRoster`](api.md#锁定开局名单) on your plugin class. (For roles, see [Section 4](#4-add-a-role): roles join lobby version checks automatically and have built-in signals, so they don't need `[LobbyModule]` or raw NGO custom messages.)
+**How to show effects to guests.** Rat Lab has no call that sends messages for you. Use [custom messages](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.4/manual/advanced-topics/message-system/custom-messages.html) from Netcode for GameObjects, which the game already includes. Start the channel name with your own GUID and change its number when the contents change, for example `yourname.slipperyrats.2`. Guests have no round-start event, so your messages also have to tell them when to begin and stop. On arrival, check that the host sent the message and that the length is right. [LobbySync](../src/RatLab.API/LobbySync.cs) shows how Rat Lab does it. That file is internal, so learn from it but don't call it. If your mode can't handle players joining midway, implement [`IOpeningRoster`](api.md#锁定开局名单) on your plugin class.
 
-## 4. Add a role
-
-Start with the Pepper Rat sample in [examples/PepperRat](../examples/PepperRat) ([README](../examples/PepperRat/README.md), [PepperPlugin.cs](../examples/PepperRat/PepperPlugin.cs), [PepperRat.csproj](../examples/PepperRat/PepperRat.csproj), [Text/pepper.tsv](../examples/PepperRat/Text/pepper.tsv)). It registers an active rat role that tosses pepper at the aimed chef — or the nearest chef within range — blocking grabs for a few seconds and showing a localized notice on that chef's screen.
-
-**1. Copy outside the repo and build**
-
-Copy the whole `examples/PepperRat` folder (including `Text/`) outside the repository, for example to `D:\Mods\PepperRat`, and build it:
-
-~~~powershell
-cd D:\Mods\PepperRat
-dotnet build ./PepperRat.csproj -c Release "-p:GameDir=D:\SteamLibrary\steamapps\common\rat game"
-~~~
-
-For a mod manager install, pass `-p:BepCore=...` and `-p:ApiDll=...` as in Section 1. Copy `bin\Release\netstandard2.1\Example.PepperRat.dll` into `BepInEx\plugins\` on every PC alongside matching Rat Lab plugins. Host a normal Versus lobby and open **F8 → Rats** to find **Pepper Rat** and its `cooldown`, `range` and `block` sliders.
-
-**2. How the three pieces fit together**
-
-An external role consists of a `RoleInfo` registration plus three callbacks. Call `Roles.Register(this, ...)` in `Awake` and dispose the handle in `OnDestroy`:
-
-~~~csharp
-private void Awake() => _role = Roles.Register(this,
-    new RoleInfo("pepper", new TextTable(typeof(PepperPlugin), "pepper"))
-    {
-        Side = RoleSide.Rats,
-        Duty = RoleDuty.Support,
-        Cooldown = new RoleNumber("cooldown", initial: 45, min: 15, max: 120, step: 5),
-        Numbers = new[] { Range, Block },
-        Logic = () => new PepperLogic(),
-        View = () => new PepperView(),
-        Received = OnReceived
-    });
-
-private void OnDestroy()
-{
-    _role?.Dispose();
-    _role = null;
-}
-~~~
-
-- **`RoleLogic` (host-only).** One instance is created per player who draws the role, per round, on the host's PC only, so round state lives in plain fields. `OnUse(in RoleUse use)` runs when the player presses the skill key and cooldown/situation checks pass; return `false` to cancel without spending cooldown. `PepperLogic` checks `use.Target` first, falls back to the nearest chef in range, calls `Capture.GuardThisRound()` and `Capture.BlockGrabs(near, Number(PepperPlugin.Block))`, sends `SignalTo(near, PepperPlugin.CodeSneeze)` to the chef, and calls `Say("pepper.hit")` for the caster.
-- **`RoleView` (player-only).** Runs on the role owner's PC and cannot read `RoleLogic` fields directly — send signals for anything the view needs. `Target()` uses `Nearest(60f, range, ...)` to highlight a target and pass it as `use.Target`; `Blocked()` returns a TSV key such as `"pepper.nobody"` when the button should show as blocked (display-only; `OnUse` must still validate on the host).
-- **`Received` (recipient PC).** Static callback `Action<RoleSignal>` invoked on whichever PC receives `SignalSelf`, `SignalTo` or `SignalAll` (and before `RoleView.OnReceive` if sent to the owner). Always check `signal.Code` first before reading a payload or calling `signal.Say("pepper.sneeze")`.
-- **Bilingual table.** `Text/pepper.tsv` is UTF-8 and tab-separated with `key`, `Chinese (Simplified)` and `English` columns, supplying `pepper`, `pepper.use`, optional `pepper.tip`, each `pepper.<number-key>` and in-round notices. Placeholders like `{key}`, `{cooldown}`, `{range}` and `{block}` are filled automatically using the round's scaled values.
-
-**3. Traps we hit while writing the samples**
-
-- **Missing `UnityEngine.PhysicsModule.dll` causes `CS0012`.** Whenever code touches `CharacterController` (such as `rat.CharacterController` or `chef.CharacterController`), colliders or raycasts, add `$(Managed)/UnityEngine.PhysicsModule.dll` (`Private="false"`) to `.csproj`.
-- **Remove wildcard `.tsv` items and embed with `LogicalName`.** Put both lines in `.csproj`:
-  ~~~xml
-  <EmbeddedResource Remove="Text/*.tsv" />
-  <EmbeddedResource Include="Text/pepper.tsv" LogicalName="RatLab.pepper.tsv" />
-  ~~~
-  `LogicalName` must be `RatLab.<name>.tsv` (case-sensitive) matching `new TextTable(typeof(PepperPlugin), "pepper")`. The table name does not have to match the role name.
-- **`RoleCheck` validates everything at registration.** Any mistake throws an `ArgumentException` in `Awake` listing every problem at once: role names and number keys allow only lowercase `a-z`, `0-9` and `-`; `key`, `use` and `tip` are reserved and cannot be number keys; every `RoleNumber` must satisfy `(Initial - Min) % Step == 0` and `(Max - Min) % Step == 0`; the plugin GUID can be at most 64 characters; and the TSV must have `<role>`, `<role>.use` (for active roles) and `<role>.<number>` for every registered `RoleNumber`.
-- **Guard grabs before blocking, and check `SpawnManager` before `TryGet`.** Call `Capture.GuardThisRound()` before `Capture.BlockGrabs(...)` (doing it in `OnUse`, as PepperRat does, is fine). Before calling `NetworkObjectReference.TryGet(...)` inside `Received`, check `NetworkManager.Singleton && NetworkManager.Singleton.SpawnManager != null` to guard against disconnect/teardown races.
-- **Always filter `Situation.Away`, and don't gate `View.OnReceive` on `Active`.** When picking targets, check `(SituationOf(target) & Situation.Away) == 0` (test only the flags you care about rather than comparing the whole enum against `Situation.None`). Also, when the host plays the role, a `SignalSelf`/`SignalAll` sent inside `OnUse` is delivered synchronously to `View.OnReceive` **before** `OnUse` returns and flips `Active` to `true`; record the signal state in `View.OnReceive` and check `Active` in `OnTick`, `Status` or `Hint` instead.
-- **Lobby checks are automatic, and settings stay in your own `.cfg`.** Plugins calling `Roles.Register` join lobby version checks automatically without `[LobbyModule]`. If any player lacks the mod or runs a different version, only that plugin's roles are omitted from the draw while all other roles work normally. Role toggles and `RoleNumber` values are saved in `BepInEx\config\<guid>.cfg` (such as `example.pepperrat.cfg`), leaving nothing behind in Rat Lab's configs if uninstalled.
-
-For the full member-by-member reference, `Situation` flags, reserve roles and callback ordering, see the [role API reference](api.md#职业接口).
-
-### Chef styles
-
-For a stateful chef style, see [Bell Chef](../examples/BellChef/README.md) ([BellPlugin.cs](../examples/BellChef/BellPlugin.cs)). It sets `Side = RoleSide.Chef` and shows several features beyond Pepper Rat:
-
-- **`Cooldown = null` inherits the universal chef cooldown** (scaled by starting rat count and readable via `RoleLogic.Cooldown`). No `bell.cooldown` row is needed in the TSV, while `{cooldown}` still expands to the round's universal cooldown.
-- **`Duration` and `AllowWhile = Situation.Carrying`** give the skill an active window that can be cast while holding a rat or item.
-- **Distinguishing manual cancel from automatic stops.** `OnAgain` sets `_manualCancel = true` and calls `Stop()`. Inside `OnStop()`, only `manualCancel && Left > 0f` refunds `Wait`, so automatic stops (target hiding, stun or round end) do not refund cooldown.
-- **`NetworkObjectReference` payload and full `RoleView`.** `BellLogic` packs `NetworkObjectReference` into a `[StructLayout(LayoutKind.Sequential)]` unmanaged struct for `SignalAll<T>`, and `Received` checks `NetworkManager.Singleton && NetworkManager.Singleton.SpawnManager != null`, `TryGet` and `obj.IsOwner` so only the marked rat gets the warning. `BellView` combines `Target`, `Blocked`, `Hint`, `Status` and `Boost` (`Boost` resets automatically when the role changes or ends).
-
-### Base frameworks and nested add-ons
-
-Non-role plugins can still cooperate with roles and split into a base plugin plus add-ons, as in [Vehicle Base](../examples/VehicleBase/README.md) and [Cheese Cart](../examples/CheeseCart/README.md):
-
-- **Non-role plugins still need `[LobbyModule]`** and `Panel.MatchVersionIssue(Id, Version)` in `Round.Started` when every PC must match.
-- **Use `Round.Occupy` to mark a body as away.** On the host during an active round, check `Round.SituationOf(rat)` against `Away | Held | Caged | Trapped | Ghost`, verify `rat && rat.IsSpawned` (never pass `null`, which throws `ArgumentNullException`), and hold the `IDisposable` returned by `Round.Occupy(rat)`. While held, the body carries `Situation.Away`, blocking its own role skill and preventing other roles from targeting it; dispose the handle on dismount, expiry, stun/death/capture, `Round.Ended` or plugin unload.
-- **Nest add-on settings under the base plugin's F8 tab.** Build and install the base DLL first, then compile the add-on referencing it and register its page with `Panel.RegisterOptions(Id, Text, "title", DrawPage, BasePlugin.Id)` (`VehicleBasePlugin.Id` in Cheese Cart). Once an add-on registers under the base plugin, the base promotes to its own top-level F8 tab listing the base and its add-ons on the left, while each plugin keeps its own `.cfg`.
-
-<a id="4-make-a-map"></a>
-
-## 5. Make a map
+## 4. Make a map
 
 No code needed. A map is a tiny text file that you draw in an offline editor. The editor starts in your browser's language and has a switch at the top.
 
@@ -219,7 +140,7 @@ No code needed. A map is a tiny text file that you draw in an offline editor. Th
 2. Press **Open sample** and edit the sample. Pick a room letter and click cells to paint rooms. Click the edge between two rooms to switch between wall, chef door and rat hole. On the right, choose where the bell and the sink go. **Guard test** shows how rats get around when the chef holds one door.
 3. When the right side says **Ready to export**, press **Export Practice.room**. The file must be called exactly `Practice.room`. If the browser added "(1)", remove it.
 4. **The host** puts it at `BepInEx\config\RatLab\Layouts\Practice.room`. Create the last two folders if they are missing. With a manual install this is in the game folder. With a mod manager it is in the profile folder.
-5. In the lobby, the host opens **F8 → Maps**, sets **Map source** to **Custom maps** and **Room map** to **Host drawing**. The file is read once at the start of each round, so a new file counts from the next round.
+5. In the lobby, the host opens **F8 → Maps & Rooms**, sets **Map source** to **Custom maps** and **Room map** to **Host drawing**. The file is read once at the start of each round, so a new file counts from the next round.
 
 **Limits, and who needs the file**
 
@@ -243,25 +164,22 @@ It checks the whole map first and only then writes the host's `Practice.room`, w
 
 [Cellar Split](../examples/CellarSplit/README.md) is a sample to copy. It has a map, a check script and a plugin with buttons.
 
-<a id="5-what-is-not-possible-yet"></a>
-
-## 6. What is not possible yet
+## 5. What is not possible yet
 
 | What you want | Why not | What you can do today |
 | --- | --- | --- |
-| Add a layout for the whole restaurant | The fifteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 5 |
-| Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Rats** / **Chef** and sets how many under **F8 → Match → Versus roles** (**Skilled rat cap**) |
+| Register a new role | The role list is fixed inside `RatLab.Advanced`, with no way in from outside | Give rats an ability through `Round.Taunted`, as in section 2. It applies to every rat, because a plugin can't ask which role a player drew |
+| Add a layout for the whole restaurant | The fifteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 4 |
+| Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Roles & Tasks** and sets how many with **Skilled rat cap** |
 | Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
 
 If something you need is missing, open an issue after the repository is public and describe the effect you want.
 
-<a id="6-publish-your-plugin"></a>
-
-## 7. Publish your plugin
+## 6. Publish your plugin
 
 **Pick your own GUID.** Use `author.modname` with only English letters, digits, dots, hyphens and underscores, up to 64 characters. Don't change it after release, because your settings file and other mods' dependencies use it. Don't start it with `ratlab.`. That prefix marks Rat Lab's own modules and is added to the lobby list automatically. `eng/new-module.ps1` in this repository creates names like that and is meant for this repository only.
 
-**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v0.0.57 or newer)`. From the first public release onward, public members in `RatLab.API` and `RatLab.MapLoader` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`0.0.57`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
+**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v0.0.57 or newer)`. If it is newer, your plugin still loads, but the calls it uses may have changed. So **build and play with the same version**. For each Rat Lab release, rebuild, play a round and then publish your update.
 
 For Thunderstore, list the dependency in `manifest.json` like this. **Rat Lab's team name has not been decided. `TEAM_NOT_DECIDED` is a placeholder.** Once Rat Lab is listed, use the dependency string shown on its page.
 
@@ -273,6 +191,6 @@ The other fields and the icon are described in [Thunderstore's package guide](ht
 
 **What you can use and what to leave alone**
 
-- Fine to use: public types in the `RatLab.API` namespace of `RatLab.API.dll`, public types in `RatLab.MapLoader.dll`, and the `RatLab.Rooms/1` map file format. Pre-release builds (`0.0.57`) may still adjust signatures; from the first public release onward, these public surfaces are additive-only (with `[Obsolete]` kept for at least one public release before removal; see [compatibility rules](compatibility.md)).
+- Fine to use: public types in the `RatLab.API` namespace of `RatLab.API.dll`, public types in `RatLab.MapLoader.dll`, and the `RatLab.Rooms/1` map file format. These are the outward-facing parts, but **the project has not promised that they stay compatible between versions**.
 - Leave alone: anything `internal`, including through reflection. Don't reference classes in the Config, QoL, Advanced and Rooms DLLs, don't send or read on network channels whose names start with `ratlab.`, and don't edit the `ratlab.*.cfg` files from code.
 - The samples use the [MIT license](../LICENSE), like the rest of the repository. You can copy and change them. Keep the license notice.
