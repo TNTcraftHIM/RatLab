@@ -41,7 +41,7 @@ To uninstall, close the game and remove only those six files or uninstall Rat La
 ## Your first round
 
 1. Give everyone the same six plugins from the same build. Host a private **Versus** match in the restaurant with one human chef.
-2. Wait until everyone is in the lobby, then start. **Versus Roles** and **Task variants** are on by default, and nobody has to confirm anything.
+2. New installs enable **Versus Roles** and **Task variants** by default. Upgrades keep your settings. If you used the v55 defaults, both stay off. In the lobby, the host can select **F8 → Roles & Tasks → Reset this page** to turn both on without changing any subpage settings. Start when everyone has joined. No manual confirmation is needed.
 3. Check your opening tip. As a rat, hold **Tab** to see your tasks.
 
 Rat Lab compares versions by itself at the start. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To change the rules, press **F8** in the lobby. Guests can read the host’s rules.
@@ -76,7 +76,7 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 
 **Thunderstore 插件包 0.0.56**　手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `plugins/` 下的六个 DLL 放进游戏目录的 `BepInEx/plugins/`。手装与管理器安装只选一种。
 
-1. 全员使用同一批六插件。创建真人单厨的餐厅对抗房，等人到齐就开局。「职业对抗」和「任务异化」默认都开，谁都不用手动确认。
+1. 全员使用同一批六插件，创建真人单厨的餐厅对抗房。新装时「职业对抗」和「任务异化」默认开启。升级保留原设置，从 v55 升级后两项可能仍然关闭。房主可在大厅按 **F8 → 职业与任务 → 恢复本页默认**，同时开启两项，子页设置不变。人齐即可开局，无需手动确认。
 2. 鼠队按住 **Tab** 看任务。API 或 Advanced 版本核对未通过时，本局沿用原版角色和任务，房主会看到玩家和原因。
 3. 想换地图，在大厅按 **F8**，到 **地图与房间 → 地图来源 → 原版餐厅**，把 **餐厅布局** 切到「随机大改」，开放厨房和失重厅各占一半。恢复原图时，餐厅布局选「保持原图」，桌间隔断选「保留原布局」。
 
