@@ -8,30 +8,7 @@ ShuffleGoals = false
 ShuffleRitual = false
 RandomPhone = false
 
-[Rats]
-Tarot = false
-
-[Chef]
-Cloak = false
-Listen = true
-Gambler = false
-
-[Skills]
-FighterTugs = 6
-DuelStunTenths = 30
-GlideSpeed = 10
-GlideSprint = 15
-PuppetCost = 9
-PuppetDrainTenths = 20
-PuppetCd = 42
-HuntSeconds = 7
-HuntSpeed = 19
-HuntPressure = 3
-GambleRange = 3
-GambleSeconds = 2
-GambleCooldown = 17
-
-# Roles with their own class read these. The rest still read [Rats] and [Chef].
+# All 20/20 roles read their own section. Differing values prove host Numbers win without overwriting local config.
 [tarot]
 Enabled = false
 cooldown = 19
@@ -44,3 +21,26 @@ Enabled = true
 
 [gambler]
 Enabled = false
+range = 3
+time = 2
+cooldown = 17
+
+[fighter]
+escape = 6
+
+[glider]
+glide-speed = 10
+glide-sprint = 15
+
+[puppeteer]
+cost = 9
+drain = 20
+cooldown = 42
+
+[hunter]
+time = 7
+speed = 19
+pressure = 3
+
+[gunslinger]
+stun = 30

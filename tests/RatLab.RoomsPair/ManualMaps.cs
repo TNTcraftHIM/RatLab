@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using HarmonyLib;
 using TMPro;
@@ -46,7 +47,7 @@ public sealed partial class TrioProbe
             var layer = layers.Single();
             tab = layer.sharedMesh.vertexCount;
             label = layer.GetComponentsInChildren<TextMeshPro>().Single(t => t.isActiveAndEnabled && t.text == map.Label).text;
-            Require(index == ReorderRoom - 8 && tab > 0 && tab % 4 == 0 && layer.GetComponent<MeshRenderer>().enabled,
+            Require(index == 10 + Array.IndexOf(AddedMaps, map) && tab > 0 && tab % 4 == 0 && layer.GetComponent<MeshRenderer>().enabled,
                 "manual index and labelled Tab overlay");
             pieces = CheckScenery(root.transform, layout);
         }

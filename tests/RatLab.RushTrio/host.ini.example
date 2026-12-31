@@ -1,50 +1,28 @@
 [Match]
 Enabled = true
 Tasks = true
-ShuffleCables = false
-BottleWeight = false
 CageCheck = false
-SafeSum = false
 SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExpandedGoals = false
 Traps = false
+PoisonTraps = false
+FastPoison = false
 CageHunger = true
-Puzzles = true
 GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
 RandomPhone = false
 
-[Rats]
-Scout = false
-Glider = false
-Wildcard = false
-Wisp = false
-Trickster = false
-Fighter = true
-Medium = false
-Magician = false
-Puppeteer = false
-Tarot = false
-
 [Chef]
-Listen = false
-Scarecrow = false
-Cloak = false
-Shepherd = false
-Hunter = true
-Gunslinger = false
-Exile = false
-Gambler = false
 Breath = true
 QuickCarry = true
 
 [Skills]
 ChefCd = 30
 
-# Roles with their own class read these. The rest still read [Rats] and [Chef].
+# All 20 built-in roles use Role API sections below.
 [scout]
 Enabled = false
 
