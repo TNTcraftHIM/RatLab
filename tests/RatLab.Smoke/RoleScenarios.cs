@@ -835,10 +835,10 @@ internal static partial class Scenarios
         StillHolding("a despawning item in the caster's hands cannot force the target to release");
         sign.IsSpawned = true;
         Tick(342.875f);
-        second.Teleport = new Component();
+        magician.DeathZone = new DeathZone();
         magician.PressTaunt();
-        StillHolding("a teammate entering a teleport tube remains ineligible with their cargo intact");
-        second.Teleport = null;
+        StillHolding("a magician inside a death zone cannot swap out of it");
+        magician.DeathZone = null;
         Tick(343);
         second.DeathZone = new DeathZone();
         magician.PressTaunt();
@@ -849,15 +849,18 @@ internal static partial class Scenarios
             Effects(beforeSwap, EffectKind.Swapped).Length == 0 && Effects(beforeSwap, EffectKind.Swapping).Length == 0,
             "invalid links and unsafe states leave hunger, cooldown and success notices untouched");
         CheckWarp(warp, "rejected grip and unsafe swaps leave both effects silent");
+        // The teammate now stands in a pipe mouth, which no longer protects them.
         // The former sign grip would hit the wall, but the rat's body fits and the sign stays behind.
+        second.Teleport = new Component();
         Physics.LandingObstacle = new Bounds { center = destination + sign.holdOffset, extents = new Vector3(.03f, .03f, .03f) };
         magician.PressTaunt();
         Physics.LandingObstacle = null;
+        second.Teleport = null;
         meal.Advance(1);
         UiProbe.Interactables = actions;
         Require(magician.CharacterController.transform.position.x == 8 && second.CharacterController.transform.position.x == 10 &&
             magician.HungerAmountVar.Value == 0 && Last(magician).Wait == 20,
-            "a caged magician can trade with the only outside teammate at exact cost");
+            "a caged magician can trade with the only outside teammate, even in a pipe mouth, at exact cost");
         CheckWarp(warp, "a successful exchange out of the cage plays both endpoints", origin, destination);
         RequireLeftBehind(sign, magician, origin);
         RequireLeftBehind(foodItem, second, destination);
