@@ -21,6 +21,10 @@ internal static class HudArt
     public static readonly Vector2 CheckPrompt = new(.5f, .7f);
     private const float DefaultOutlineWidth = .24f;
     private static readonly Dictionary<(TMP_FontAsset Font, Material Base, int Width), Material> OutlinedMaterials = new();
+    private static readonly Dictionary<(string Action, bool PathOnly, bool Controller, int Device), string> BindingCache = new();
+    private static InputActionAsset _bindingActions;
+    private static int _bindingVersion, _cachedBindingVersion;
+    private static bool _bindingSubscribed;
 
     internal static float FitWidthScale(Rect area, float baseWidth, float margin = 24f)
     {
@@ -163,6 +167,14 @@ internal static class HudArt
             if (material)
                 Object.Destroy(material);
         OutlinedMaterials.Clear();
+        if (_bindingSubscribed)
+        {
+            InputSystem.onActionChange -= OnBindingChange;
+            _bindingSubscribed = false;
+        }
+        BindingCache.Clear();
+        _bindingActions = null;
+        _cachedBindingVersion = _bindingVersion;
     }
 
     internal static void ApplyFont(TextMeshProUGUI label, TextMeshProUGUI source, bool outlined)
@@ -186,28 +198,60 @@ internal static class HudArt
             label.text = text;
     }
 
+    private static void OnBindingChange(object source, InputActionChange change)
+    {
+        if (change == InputActionChange.BoundControlsChanged)
+            _bindingVersion++;
+    }
+
     // 右下角的原生行可同时显示两种设备。教程和小键帽只用当前输入方案。
     internal static string Binding(string action, bool pathOnly = false)
     {
         var input = InputController.instance;
-        if (!input)
+        if (!input || !input.PlayerInput || !input.PlayerInput.actions || string.IsNullOrEmpty(action))
             return NativeHud.Unbound;
-        var key = input.PlayerInput.actions[action];
+        var actions = input.PlayerInput.actions;
+        if (!_bindingSubscribed)
+        {
+            InputSystem.onActionChange += OnBindingChange;
+            _bindingSubscribed = true;
+        }
+        if (!ReferenceEquals(_bindingActions, actions) || _cachedBindingVersion != _bindingVersion || BindingCache.Count >= 64)
+        {
+            BindingCache.Clear();
+            _bindingActions = actions;
+            _cachedBindingVersion = _bindingVersion;
+        }
+        bool controller = input.CurrentSchemeIsController;
+        int device = controller && Gamepad.current != null ? Gamepad.current.deviceId : 0;
+        var cacheKey = (action, pathOnly, controller, device);
+        if (BindingCache.TryGetValue(cacheKey, out string cached))
+            return cached ?? NativeHud.Unbound;
+
+        var key = actions[action];
         var bindings = key.bindings;
+        string resolved = null;
         for (int index = 0; index < bindings.Count; index++)
         {
             string path = bindings[index].effectivePath;
             if (string.IsNullOrEmpty(path) || bindings[index].isComposite || bindings[index].isPartOfComposite)
                 continue;
-            if (path.StartsWith("<Gamepad>", StringComparison.OrdinalIgnoreCase) != input.CurrentSchemeIsController)
+            if (path.StartsWith("<Gamepad>", StringComparison.OrdinalIgnoreCase) != controller)
                 continue;
             if (pathOnly)
-                return path;
+            {
+                resolved = path;
+                break;
+            }
             string display = key.GetBindingDisplayString(index);
             if (!string.IsNullOrWhiteSpace(display))
-                return display;
+            {
+                resolved = display;
+                break;
+            }
         }
-        return NativeHud.Unbound;
+        BindingCache[cacheKey] = resolved;
+        return resolved ?? NativeHud.Unbound;
     }
 
     // 按短清单最后一行的实际字底排版。原版给文字留了固定高度和一个空行。

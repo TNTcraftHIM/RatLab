@@ -219,6 +219,7 @@ internal static class NativeStormCycle
 
     private static GameObject _root;
     private static StormDriver _driver;
+    private static SafePulseOverlay _pulseOverlay;
     private static Volume _volume;
     private static VolumeProfile _runtimeProfile;
     private static ColorAdjustments _colorAdjust;
@@ -252,6 +253,8 @@ internal static class NativeStormCycle
             CaptureAmbientLamps(scene, switches);
             _root = new GameObject(RootName);
             _driver = _root.AddComponent<StormDriver>();
+            _pulseOverlay = _root.AddComponent<SafePulseOverlay>();
+            _pulseOverlay.enabled = false;
 
             BuildBloodMoonVolume(_root.transform);
             ApplySceneLightTints(scene);
@@ -303,21 +306,30 @@ internal static class NativeStormCycle
 
     private static void RestoreAllState()
     {
-        RestoreWarningLamps();
-        RestoreAmbientLamps();
-        RestoreSceneLights();
-        CleanupBloodMoonVolume();
-        foreach (var entry in Switches)
+        try
         {
-            if (CanWrite(entry.Switch) && entry.Switch.LightOnVar.Value != entry.InitialOn)
-                entry.Switch.LightOnVar.Value = entry.InitialOn;
+            RestoreWarningLamps();
+            RestoreAmbientLamps();
+            RestoreSceneLights();
+            foreach (var entry in Switches)
+            {
+                if (CanWrite(entry.Switch) && entry.Switch.LightOnVar.Value != entry.InitialOn)
+                    entry.Switch.LightOnVar.Value = entry.InitialOn;
+            }
+        }
+        finally
+        {
+            CleanupBloodMoonVolume();
         }
     }
 
     private static void ClearState()
     {
+        if (_pulseOverlay)
+            _pulseOverlay.enabled = false;
         _root = null;
         _driver = null;
+        _pulseOverlay = null;
         _phase = StormPhase.Lit;
         _animTime = 0d;
         _safePulseRemaining = 0f;
@@ -533,6 +545,8 @@ internal static class NativeStormCycle
             return;
         }
         _safePulseRemaining = SafePulseDuration;
+        if (_pulseOverlay)
+            _pulseOverlay.enabled = true;
     }
 
     private static void CaptureWarningLamps()
@@ -996,14 +1010,38 @@ internal static class NativeStormCycle
             if (_driver != this || !Active)
                 return;
             if (_safePulseRemaining > 0f)
+            {
                 _safePulseRemaining = Mathf.Max(0f, _safePulseRemaining - Time.deltaTime);
+                if (_safePulseRemaining <= 0f && _pulseOverlay)
+                    _pulseOverlay.enabled = false;
+            }
             UpdateCycle(initial: false);
         }
 
+        private void OnDestroy()
+        {
+            if (_driver != this)
+                return;
+            try
+            {
+                RestoreAllState();
+            }
+            finally
+            {
+                ClearState();
+            }
+        }
+    }
+
+    private sealed class SafePulseOverlay : MonoBehaviour
+    {
         private void OnGUI()
         {
-            if (_driver != this || !Active || _safePulseRemaining <= 0f)
+            if (_pulseOverlay != this || !Active || _safePulseRemaining <= 0f)
+            {
+                enabled = false;
                 return;
+            }
             var evt = Event.current;
             if (evt == null || evt.type != EventType.Repaint)
                 return;
@@ -1028,16 +1066,9 @@ internal static class NativeStormCycle
 
         private void OnDestroy()
         {
-            if (_driver != this)
-                return;
-            try
-            {
-                RestoreAllState();
-            }
-            finally
-            {
-                ClearState();
-            }
+            enabled = false;
+            if (_pulseOverlay == this)
+                _pulseOverlay = null;
         }
     }
 }

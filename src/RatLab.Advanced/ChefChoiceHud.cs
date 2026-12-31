@@ -173,4 +173,14 @@ internal static class ChefChoiceHud
         _device = null;
         _seconds = _count = 0;
     }
+
+    internal static void Reset()
+    {
+        Hide();
+        HudArt.DestroyOwned(_root);
+        _root = null;
+        _title = _hint = null;
+        _language = null;
+        System.Array.Clear(Options, 0, Options.Length);
+    }
 }

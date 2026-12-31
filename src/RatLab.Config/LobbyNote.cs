@@ -8,31 +8,50 @@ namespace RatLab.Config;
 internal sealed class LobbyNote
 {
     private Transform _note, _slot;
+    private BoxCollider _slotBox;
     private Material _ink;
     private TextMeshPro _prompt;
-    private string _binding;
+    private InputController _bindingInput;
+    private string _binding, _bindingLanguage;
+    private bool _bindingController, _wasFocused;
+    private float _nextBuildAttempt, _nextBindingCheck;
 
     public void Update(bool enabled)
     {
         if (!enabled && !_ink)
+        {
+            _wasFocused = false;
             return;
+        }
         var game = GameManager.instance;
         if (!game || game.CurrentGameState.Value != GameState.InLobby)
         {
+            _nextBuildAttempt = 0f;
+            _wasFocused = false;
             if (_ink)
                 Clear();
             return;
         }
-        if (_ink && (!_note || !_slot))
+        if (_ink && (!_note || !_slot || !_slotBox))
             Clear();
         if (!enabled)
         {
+            _wasFocused = false;
             if (_note && _note.gameObject.activeSelf)
                 _note.gameObject.SetActive(false);
             return;
         }
-        if (!_note && !Build())
-            return;
+        if (!_note)
+        {
+            if (Time.unscaledTime < _nextBuildAttempt)
+                return;
+            if (!Build())
+            {
+                _nextBuildAttempt = Time.unscaledTime + 0.5f;
+                return;
+            }
+            _nextBuildAttempt = 0f;
+        }
 
         // 测试分支原本就有第三张便签。等原版 Update 决定其可见性后再让出位置。
         var position = _slot.position + (_slot.gameObject.activeInHierarchy ? Vector3.up * .207f : Vector3.zero);
@@ -46,12 +65,28 @@ internal sealed class LobbyNote
         if (_prompt.gameObject.activeSelf != focused)
             _prompt.gameObject.SetActive(focused);
         if (!focused)
-            return;
-        string binding = input.GetActionDisplayString(InteractionKey.Use);
-        if (_binding != binding)
         {
-            _binding = binding;
-            _prompt.text = Plugin.Copy.Format("note.open", binding);
+            _wasFocused = false;
+            return;
+        }
+        bool controller = input.CurrentSchemeIsController;
+        string language = TextTable.Language;
+        bool languageChanged = _bindingLanguage != language;
+        if (!_wasFocused || _binding == null || !ReferenceEquals(_bindingInput, input) ||
+            _bindingController != controller || languageChanged ||
+            Time.unscaledTime >= _nextBindingCheck)
+        {
+            _wasFocused = true;
+            _bindingInput = input;
+            _bindingController = controller;
+            _bindingLanguage = language;
+            _nextBindingCheck = Time.unscaledTime + 0.5f;
+            string binding = input.GetActionDisplayString(InteractionKey.Use);
+            if (_binding != binding || languageChanged)
+            {
+                _binding = binding;
+                _prompt.text = Plugin.Copy.Format("note.open", binding);
+            }
         }
         if (input.GetInteractionStartTriggered(InteractionKey.Use))
             Panel.OpenSettings();
@@ -68,7 +103,9 @@ internal sealed class LobbyNote
         var eye = rat.FirstPersonCameraPosition;
         var ray = new Ray(eye.position, eye.forward);
         // 读取原版便签的局部命中框，设置贴纸本身无需加入物理场景。
-        var box = _slot.GetComponent<BoxCollider>();
+        var box = _slotBox;
+        if (!box)
+            return false;
         var plane = new Plane(_note.forward, _note.TransformPoint(box.center));
         if (!plane.GetSide(ray.origin) || !plane.Raycast(ray, out var distance) || distance > rat.MaxInteractDistance)
             return false;
@@ -85,10 +122,13 @@ internal sealed class LobbyNote
         if (!nest || !nest.TestModePostit || !fonts || !fonts.WorldFontShader)
             return false;
 
-        _slot = nest.TestModePostit.transform;
-        var invite = _slot.parent.Find("InvitePostit");
-        if (!invite)
+        var slot = nest.TestModePostit.transform;
+        var invite = slot.parent.Find("InvitePostit");
+        var slotBox = slot.GetComponent<BoxCollider>();
+        if (!invite || !slotBox)
             return false;
+        _slot = slot;
+        _slotBox = slotBox;
         var source = invite.GetComponentInChildren<TextMeshPro>(true);
         _note = new GameObject("RatLab · 模组设置").transform;
         _note.SetParent(_slot.parent, false);
@@ -138,8 +178,12 @@ internal sealed class LobbyNote
         }
         Object.Destroy(_ink);
         _note = _slot = null;
+        _slotBox = null;
         _ink = null;
         _prompt = null;
-        _binding = null;
+        _bindingInput = null;
+        _binding = _bindingLanguage = null;
+        _bindingController = _wasFocused = false;
+        _nextBuildAttempt = _nextBindingCheck = 0f;
     }
 }

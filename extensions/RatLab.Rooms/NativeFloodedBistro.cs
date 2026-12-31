@@ -29,6 +29,10 @@ internal static class NativeFloodedBistro
     private const float FloorFlushY = 0.002f;
     private const float UvTilingPerMeter = 0.55f;
 
+    private static readonly int BaseColorMapId = Shader.PropertyToID("_BaseColorMap");
+    private static readonly int NormalMapId = Shader.PropertyToID("_NormalMap");
+    private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
     private static readonly Vector2 WaterScrollRate = new(0.055f, 0.032f);
     // 地面法阵和烛杯低于水面。各区共用相同透明度，避免用水色暴露本局法阵位置。
     private static readonly Color TranslucentTealColor = new(0.12f, 0.44f, 0.50f, 0.40f);
@@ -774,11 +778,11 @@ internal static class NativeFloodedBistro
             if (!mat)
                 continue;
             if (panel.HasBaseColorMap)
-                mat.SetTextureOffset("_BaseColorMap", offset);
+                mat.SetTextureOffset(BaseColorMapId, offset);
             if (panel.HasNormalMap)
-                mat.SetTextureOffset("_NormalMap", normalOffset);
+                mat.SetTextureOffset(NormalMapId, normalOffset);
             if (panel.HasMainTex)
-                mat.SetTextureOffset("_MainTex", offset);
+                mat.SetTextureOffset(MainTexId, offset);
         }
     }
 

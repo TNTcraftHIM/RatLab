@@ -64,6 +64,18 @@ internal sealed class ScoutAlert : Graphic
         ClearGlow();
     }
 
+    internal static void Reset()
+    {
+        Hide();
+        HudArt.DestroyOwned(_glow);
+        _glow = null;
+        _alpha = _start = 0f;
+        _edge = Edge.None;
+        _offset = Vector3.zero;
+        if (Session.Epoch == 0)
+            _latest = default;
+    }
+
     private static void ClearGlow()
     {
         if (_edge == Edge.None)
