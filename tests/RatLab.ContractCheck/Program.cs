@@ -51,7 +51,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
 {
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
-    ["RatLab.QoL"] = ("ratlab.qol", 9),
+    ["RatLab.QoL"] = ("ratlab.qol", 11),
     ["RatLab.Advanced"] = ("ratlab.advanced", 143)
 };
 
@@ -164,6 +164,12 @@ foreach (var item in expected)
     if (name == "RatLab.QoL")
     {
         RequireHook(patches, "System.Void IntroScreen::OnEnable()", "HarmonyPostfix", "IntroReminder");
+        // Advanced 在同一方法的后缀里插入内鬼的表。QoL 排在它后面，量到的才是整列的高度。
+        const string results = "System.Void ScoreScreen::EnterScreen()";
+        RequireHook(patches, results, "HarmonyPrefix", "ResultsFit", handler: "Restore");
+        var fit = RequireHook(patches, results, "HarmonyPostfix", "ResultsFit", handler: "Fit");
+        Require(fit.Handler.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyPriority" &&
+            a.ConstructorArguments[0].Value is 0), "Measure the results column after every other table is in place.");
         var mist = RequireHook(patches, "System.Void GasLeakGoal::Awake()", "HarmonyPostfix", "GasMist", handler: "Tune");
         var visual = mist.Handler.Body.Instructions;
         Require(mist.Handler.ReturnType.MetadataType == MetadataType.Void &&

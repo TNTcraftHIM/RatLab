@@ -17,7 +17,8 @@ internal static class MoleBoard
         var column = rats.transform.parent;
         int place = rats.transform.GetSiblingIndex();
         _board = Object.Instantiate(rats, column);
-        _board.DestroyRows();
+        // 原版的 DestroyRows 拖到帧末才销毁，QoL 同一帧里量高度会多算这些行。
+        _board.RowsParent.DestroyChildrenImmediate();
         row.SetParent(_board.RowsParent, false);
         _board.transform.SetSiblingIndex(place);
         // 老鼠表上面的空隙也抄一份，隔开两张表。

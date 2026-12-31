@@ -33,6 +33,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | QoL | CageDoorInteractable.InteractionTime | 属性读取后 | 原版同帧读取两次，统计按帧复用 |
 | QoL | SudokuObject.CompleteSudokuClientRpc | 后 | 房主确认完成后先记录局号。空笼或门开着也不保留第二次机会 |
 | QoL | CageDoorInteractable.Update | 前 | 写回私有 openTimer，取消已开门的延迟读条 |
+| QoL | ScoreScreen.EnterScreen | 前、后 | [ResultsFit](../src/RatLab.QoL/ResultsFit.cs) 填表前还原上一局的缩放和第二张表，立即清掉旧行。填完后最后执行，等 Advanced 放好内鬼的表再量整列高度 |
 | Advanced | TrapRatInteractable.CanBeInteractedBy | 后 | 本机厨师瞄准笼身且原版不提供送鼠交互时，记录本帧命中的笼门对象。继续让原版寻找其他可用交互 |
 | Advanced | GameScreen.GetTextForInteractionKey | 后 | 仅在搬空笼时用[长按提示](../src/RatLab.Advanced/Text/cage.tsv)标明当前使用键，保留改键与其他交互的显示 |
 | Advanced | CageDoorInteractable.CanBeInteractedBy | 后 | 只为能操作的本机厨师提供空笼交互，射线和遮挡由原版处理 |
