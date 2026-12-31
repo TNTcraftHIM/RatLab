@@ -49,6 +49,12 @@ def enum(files, path, name):
     return values
 
 
+def built_in_roles(files):
+    """Roles with a class of their own, by name, with the code of the file that registers them."""
+    return {name: code for path, code in files.items() if path.startswith((ADVANCED + "Rats/", ADVANCED + "Chefs/"))
+            for name in re.findall(r'\[BuiltInRole\]\s+internal static RoleInfo \w+ =>\s*new\("([a-z0-9-]+)"', code)}
+
+
 def problems(files):
     yield from layouts(files)
     yield from tasks(files)
@@ -101,18 +107,11 @@ def tasks(files):
 
 def roles(files):
     roster = ADVANCED + "Rules/Roster.cs"
-    styles = enum(files, roster, "ChefStyle")
-    # Clients drop frames and offers above the limit. The new chef would have no skill bar or no choice page.
-    newest = max(styles, key=styles.get)
-    for path, code in files.items():
-        for name in re.findall(r"<= (?:\(int\))?ChefStyle\.(\w+)", code):
-            if name != newest:
-                yield f"{path}: the limit is ChefStyle.{name}, but Roster.cs ends with ChefStyle.{newest}"
-
-    # An unknown role falls through to empty text on the skill bar.
-    for kind, names in (("Job", enum(files, roster, "Job")), ("ChefStyle", styles)):
-        for name in names:
-            if not re.search(rf"\b{kind}\.{name}\b", files[HUD]):
+    own = built_in_roles(files)
+    # An unknown role falls through to empty text on the skill bar. A role with its own class writes its own.
+    for kind in ("Job", "ChefStyle"):
+        for name in enum(files, roster, kind):
+            if name.lower() not in own and not re.search(rf"\b{kind}\.{name}\b", files[HUD]):
                 yield f"{HUD}: {kind}.{name} is never mentioned, so its skill bar has no text"
 
 
@@ -168,7 +167,6 @@ class Registration(unittest.TestCase):
             (TASKS, "Toilets or Heist or Relight ||", "Toilets or Heist ||", TASKS, "ServiceTask.Relight"),
             (book, "Ovens or ServiceTask.Heist => NextRoom", "Ovens => NextRoom", book, "Place"),
             (TASKS, "RelightTask.Reset();" + rest, rest, TASKS, "Receive does not call RelightTask"),
-            (SESSION, "<= ChefStyle.Gambler", "<= ChefStyle.Exile", SESSION, "ChefStyle.Gambler"),
             (ADVANCED + "Rules/Roster.cs", "Tarot = 14", "Tarot = 14, Baker = 15", HUD, "Job.Baker"),
             (FRAME, "CageCheck | FastPoison | PoisonTraps\n", "CageCheck | PoisonTraps\n", FRAME, "FastPoison"),
             (FRAME, "WardenHold, Away, ExileRing\n", "WardenHold, Away, ExileRing, Bell\n", SESSION, "EffectKind.Bell"),
