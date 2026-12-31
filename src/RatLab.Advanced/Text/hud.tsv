@@ -100,7 +100,7 @@ duel.dodge	你跑得更快了！找掩体，撑到时间耗尽或枪手打空	Yo
 duel.wait	等待决斗结果	Waiting for the result
 duel.back	已回到原地	Back where you started
 duel.win	打中了！得 {0} 发子弹	Hit! You get {0} bullets.
-duel.hit	被打中了！厨师得 {0} 发子弹	Hit! Chef gets {0} bullets.
+duel.hit	中枪了！厨师得 {0} 发子弹	Hit! Chef gets {0} bullets.
 duel.empty	决斗弹用完了 · 枪已掉落，普通子弹不变 · 眩晕 {0:0.##} 秒	Out of duel shots · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
 duel.timeout	时间到 · 枪已掉落，普通子弹不变 · 眩晕 {0:0.##} 秒	Time's up · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
 duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The chef dropped the gun and is stunned for {0:0.##}s.
