@@ -27,7 +27,7 @@
 | [地图频道](../extensions/RatLab.Rooms/RoomSync.cs) | 频道名里有完整版本号。名字不同就收不到，房主改用原版餐厅 |
 | [对局频道](../src/RatLab.Advanced/Network/Session.cs) | 房主开局先核对版本，不同就不开职业和任务，也不发消息 |
 | 房规里的翻译标签 | 双方同版才使用 |
-| 其他四个 DLL 里的类和词表 | 只随同一个包使用。四个插件类都是 `internal`，BepInEx 加载时[不看是否公开](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs) |
+| 其他四个 DLL 里的类和词表 | 只随同一个包使用。只换了一部分文件时，[启动检查](../src/RatLab.API/PluginPatches.cs)停用旧的那个。四个插件类都是 `internal`，BepInEx 加载时[不看是否公开](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs) |
 
 进阶对局使用完整版本号组成频道名。旧房主可能没有新版的版本核对，即使客机没有上报也会发送对局消息。新版客机不再注册旧频道。模拟测试把相同内容分别送入旧频道、不同补丁频道和当前频道，只有最后一种可以建立本次对局。跨版本的 Steam 对局仍未实测。
 

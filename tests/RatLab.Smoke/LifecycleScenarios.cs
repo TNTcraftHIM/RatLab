@@ -698,7 +698,13 @@ internal static partial class Scenarios
         }
 
         var first = Activator.CreateInstance(_config.GetType());
-        var next = Activator.CreateInstance(_config.GetType());
+        var next = (BaseUnityPlugin)Activator.CreateInstance(_config.GetType());
+        // Chainloader lists a plugin before its Awake runs.
+        Chainloader.PluginInfos["ratlab.config"] = new PluginInfo
+        {
+            Instance = next,
+            Metadata = next.GetType().GetCustomAttribute<BepInPlugin>()
+        };
         int cleared = UiProbe.LobbyNoteClears, ends = UiProbe.PanelEnds;
         GameCanvas.instance.SetScreen<GameScreen>();
         Capture(first, "Awake");
