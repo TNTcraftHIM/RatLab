@@ -162,8 +162,9 @@ public class JobDrawTests
         Assert.Equal(Styles, JobDraw.Styles);
         Assert.Equal(Styles, JobDraw.Styles.Where(JobDraw.EnabledByDefault));
         var chef = new ulong[] { 0 };
-        Assert.Equal(Styles, EveryDraw(pick => JobDraw.Chefs(chef, 2, pick)[0]));
-        Assert.Equal(Styles, EveryDraw(pick => JobDraw.Chefs(chef, 2, pick, Styles.Contains)[0]));
+        Assert.Equal(Styles.Where(style => style != ChefStyle.Shepherd), EveryDraw(pick => JobDraw.Chefs(chef, 2, pick)[0]));
+        Assert.Equal(Styles, EveryDraw(pick => JobDraw.Chefs(chef, 3, pick)[0]));
+        Assert.Equal(Styles, EveryDraw(pick => JobDraw.Chefs(chef, 3, pick, Styles.Contains)[0]));
     }
 
     [Theory]
@@ -182,23 +183,35 @@ public class JobDrawTests
         Assert.Equal(3, ChefOffer.Draw(first, 1, _ => 0, Styles.Contains).Count);
     }
 
-    [Fact]
-    public void ShepherdNeedsAnotherMouseToOpposeTheRecruit()
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    [InlineData(15, true)]
+    public void OnlyShepherdNeedsThreeOpeningRatsEvenWhenAllAreOrdinary(int count, bool eligible)
     {
-        var chefs = new ulong[] { 0 };
-        bool OnlyShepherd(ChefStyle style) => style == ChefStyle.Shepherd;
-        Assert.Equal(ChefStyle.None, JobDraw.Chefs(chefs, 1, _ => 0, OnlyShepherd)[0]);
-        Assert.Equal(ChefStyle.Shepherd, JobDraw.Chefs(chefs, 2, _ => 0, OnlyShepherd)[0]);
+        static int Unexpected(int _) => throw new InvalidOperationException();
+        static bool OnlyShepherd(ChefStyle style) => style == ChefStyle.Shepherd;
+        var ids = Enumerable.Range(1, count).Select(i => (ulong)i).ToArray();
+        var rats = JobDraw.Rats(ids, Unexpected, slots: 0);
+        var first = JobDraw.Chefs(new ulong[] { 0 }, rats.Count, Unexpected, OnlyShepherd)[0];
+        Assert.Equal(eligible ? ChefStyle.Shepherd : ChefStyle.None, first);
+        Assert.Equal(0, ChefOffer.Draw(first, rats.Count, Unexpected, OnlyShepherd).Count);
     }
 
     [Theory]
-    [InlineData(2, 5, 60)]
+    [InlineData(3, 5, 60)]
+    [InlineData(2, 5, 24)]
     [InlineData(1, 5, 24)]
-    [InlineData(2, 6, 120)]
+    [InlineData(3, 6, 120)]
+    [InlineData(2, 6, 60)]
     [InlineData(1, 6, 60)]
-    [InlineData(2, 7, 210)]
+    [InlineData(3, 7, 210)]
+    [InlineData(2, 7, 120)]
     [InlineData(1, 7, 120)]
-    [InlineData(2, 8, 336)]
+    [InlineData(3, 8, 336)]
+    [InlineData(2, 8, 210)]
     [InlineData(1, 8, 210)]
     public void ChefDrawAndDecodingPreserveEveryOrderedTriple(int rats, int styleCount, int expected)
     {
@@ -223,7 +236,7 @@ public class JobDrawTests
             Assert.Equal(offer.At(3), received.At(3));
             return (received.At(1), received.At(2), received.At(3));
         }).ToArray();
-        var eligible = pool.Where(style => rats >= 2 || style != ChefStyle.Shepherd).ToArray();
+        var eligible = pool.Where(style => rats >= 3 || style != ChefStyle.Shepherd).ToArray();
         var all = from a in eligible
                   from b in eligible
                   from c in eligible
@@ -238,13 +251,14 @@ public class JobDrawTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
+    [InlineData(3)]
     public void ChefOffersKeepTheOriginalDrawAndSampleDistinctEligibleAlternativesFairly(int rats)
     {
         var chef = new ulong[] { 7 };
         for (int mask = 0; mask < 1 << Styles.Length; mask++)
         {
             var enabled = Styles.Where((_, i) => (mask & (1 << i)) != 0).ToArray();
-            var eligible = enabled.Where(style => rats >= 2 || style != ChefStyle.Shepherd).ToArray();
+            var eligible = enabled.Where(style => rats >= 3 || style != ChefStyle.Shepherd).ToArray();
             var firsts = EveryDraw(pick => JobDraw.Chefs(chef, rats, pick, enabled.Contains)[7]).ToArray();
             Assert.Equal(eligible.DefaultIfEmpty(ChefStyle.None), firsts);
             foreach (var first in firsts)
@@ -280,6 +294,7 @@ public class JobDrawTests
         Assert.Equal(0, offer.Count);
         Assert.Equal(ChefStyle.None, offer.At(1));
         Assert.Equal(0, ChefOffer.Draw(ChefStyle.Shepherd, 1, _ => throw new InvalidOperationException()).Count);
+        Assert.Equal(0, ChefOffer.Draw(ChefStyle.Shepherd, 2, _ => throw new InvalidOperationException()).Count);
         Assert.Equal(0, ChefOffer.Draw(ChefStyle.Hunter, 2, _ => throw new InvalidOperationException(),
             style => style != ChefStyle.Hunter).Count);
     }

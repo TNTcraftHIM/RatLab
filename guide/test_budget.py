@@ -1460,7 +1460,7 @@ class CatalogueTests(unittest.TestCase):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]
         self.assertEqual([idea["name"] for idea in styles if idea.get("revealCooldown") == 8], ["隐行者"])
         self.assertEqual([idea["name"] for idea in styles if idea.get("recruitsMole")], ["牧羊人"])
-        self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 2})
+        self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 3})
         cloak, = self.by_id["cloak"]["moves"]
         self.assertEqual(cloak["budget"]["F"], 2)
         tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")

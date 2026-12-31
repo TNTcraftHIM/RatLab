@@ -495,7 +495,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.match(ally.play, /照常会饿、会死，也能复活.*魔术师能换到你.*傀儡师能拿你当替身/);
   assert.match(ally.counter, /换人不重置报点冷却，死亡立即清零/);
   assert.ok(!jobs.includes(ally) && !skillPool([wildcard], 2).includes(ally));
-  const shepherd = stylePool(2).find(s => s.name === "牧羊人");
+  const shepherd = stylePool(3).find(s => s.name === "牧羊人");
   const sentry = stylePool(2).find(s => s.name === "守望者");
   const listener = stylePool(2).find(s => s.name === "回声者");
   const cloak = stylePool(2).find(s => s.name === "隐行者");
@@ -505,12 +505,16 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.equal(gunslinger.enabledByDefault, true);
   const exile = allStyles.find(s => s.name === "放逐者");
   assert.deepEqual(styleOffer(1, [exile]), [exile]);
-  assert.equal(stylePool(2).length, 8);
-  assert.equal(stylePool(1).length, 7);
   assert.equal(allStyles.length, 8);
-  assert.deepEqual(stylePool(2), allStyles);
-  assert.deepEqual(stylePool(2, allStyles).map(s => s.name).sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
-  assert.deepEqual(stylePool(1, allStyles), allStyles.filter(s => s !== shepherd));
+  assert.deepEqual(stylePool(3), allStyles);
+  assert.deepEqual(stylePool(3, allStyles).map(s => s.name).sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
+  for (const rats of [1, 2]) {
+    assert.deepEqual(stylePool(rats), allStyles.filter(s => s !== shepherd));
+    assert.deepEqual(styleOffer(rats, [shepherd]), []);
+    assert.deepEqual(styleOffer(rats, [shepherd, exile]), [exile]);
+  }
+  assert.deepEqual(styleOffer(3, [shepherd]), [shepherd]);
+  assert.match(html, /鼠数不足且只勾牧羊人时，厨师没有流派。开局后有人离队不重抽/);
   assert.deepEqual(styleOffer(1, [gunslinger]), [gunslinger]);
   assert.match(sentry.play, /瞄准被扣的鼠.*默认 E/);
   assert.match(sentry.counter, /折返成功时.*仍扣着鼠.*直接抱住它/);
@@ -522,7 +526,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.match(gambler.counter, /WASD.*碗.*动/);
   assert.ok(stylePool(1).includes(gambler));
   assert.deepEqual(styleOffer(1, [gambler]), [gambler]);
-  for (const n of [1, 2, 10]) {
+  for (const n of [1, 2, 3, 10]) {
     for (const enabled of [undefined, allStyles]) {
       const offer = styleOffer(n, enabled);
       assert.equal(offer.length, 3);
@@ -530,8 +534,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
       assert.ok(offer.every(style => stylePool(n, enabled).includes(style)));
     }
   }
-  assert.ok(!stylePool(2).includes(ally));
-  assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
+  assert.ok(!stylePool(3).includes(ally));
   for (let n = 1; n <= 31; n++) {
     const index = Math.max(0, Math.min(6, n - 7));
     const seconds = base[index];

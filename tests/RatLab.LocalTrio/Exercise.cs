@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using BepInEx.Bootstrap;
 using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
@@ -235,10 +237,37 @@ public sealed partial class TrioProbe
     private static AlertMessageElement Pin() => Canvas.GetScreen<GameScreen>().AlertMessageParent
         .GetComponentsInChildren<AlertMessageElement>().FirstOrDefault(a => a && a.isActiveAndEnabled && a.Id == "ratlab-echo-" + _actor.NetworkObjectId);
 
+    // Local runs one real chef and two rats. Check the real draw before staging the skill exercise.
+    private static void StageShepherd()
+    {
+        var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        var shepherd = Enum.Parse(Advanced("ChefStyle"), "Shepherd");
+        var choices = ((IEnumerable)Read(Advanced("JobDraw"), "Styles")).Cast<object>().ToArray();
+        Require("only Shepherd enabled", choices.Contains(shepherd) && choices.All(style =>
+            settings.TryGetEntry<bool>("Chef", style.ToString(), out var rule) && rule.Value == style.Equals(shepherd)));
+
+        var styles = (IDictionary)Read(Advanced("ChefSkills"), "_styles");
+        Require("two rats exclude the sole enabled style", Host && Net.IsHost && !Game.UseSteamNetwork &&
+            _epoch != 0 && Fresh && Job == "Chef" && _chef.IsOwner && _chef.OwnerClientId == Net.LocalClientId &&
+            Game.RatControllers.Count == 2 && Net.ConnectedClientsIds.Count == 3 &&
+            styles.Count == 1 && styles[Net.LocalClientId]?.ToString() == "None" &&
+            Read(State, "Style").ToString() == "None" && !(bool)Read(Advanced("ChefChoice"), "CanChange"));
+
+        // Change only this round's host assignment. Wait for the normal frame, leaving input and RPCs intact.
+        styles[Net.LocalClientId] = shepherd;
+    }
+
     private static IEnumerable<Func<bool>> Exercise()
     {
         _epoch = Epoch;
         _chef = Game.ChefControllers.Single();
+        if (Host)
+        {
+            StageShepherd();
+            yield return Until("fixed Shepherd frame", () =>
+                Fresh && Epoch == _epoch && Read(State, "Style").ToString() == "Shepherd");
+            Log($"style-fixture epoch={_epoch} rats=2 enabled=Shepherd drawn=None fixed=Shepherd");
+        }
         var me = Game.GetControlledPlayerController();
         Require("ordinary versus with local input", _epoch != 0 && me && me.IsOwner && me.IsControlled && me.CanControlCharacter() &&
             Game.GameModeVar.Value == GameMode.Versus && !Game.InTestModeVar.Value && _chef.OwnerClientId == 0 &&

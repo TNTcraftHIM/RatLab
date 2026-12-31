@@ -66,6 +66,14 @@ foreach ($role in 'host','one','two') {
     $epoch = $seat.epoch
     $shell = $seat.job -ceq 'None'
     $hostSide = $role -ceq 'host'
+    $fixture = @($lines -cmatch ' style-fixture ')
+    if ($hostSide) {
+        Require-TrioRecord ' OK only Shepherd enabled$' 'Shepherd preset'
+        Require-TrioRecord ' OK two rats exclude the sole enabled style$' 'two-rat draw'
+        if ($fixture.Count -ne 1 -or $fixture[0] -cnotmatch " style-fixture epoch=$epoch rats=2 enabled=Shepherd drawn=None fixed=Shepherd$") {
+            throw 'Missing or invalid Shepherd fixture'
+        }
+    } elseif ($fixture.Count) { throw 'Shepherd fixture on a guest' }
     if (!$seat.identity.EndsWith("|$ids")) { throw "$role module IDs changed" }
     $frames = if ($hostSide) { '0' } else { '[1-9]\d*' }
     $lost = if ($shell) { '[1-9]\d*' } else { '0' }
@@ -181,4 +189,4 @@ if ($maps) {
 if ($profile) {
     & "$PSScriptRoot/Check-Marks.ps1" -Records $markLines -Seats $seats -Profile $profile
 }
-Write-Output "Trio evidence complete for $Token"
+Write-Output "Trio evidence complete for $Token (two rats, Shepherd fixed by the host probe)"
