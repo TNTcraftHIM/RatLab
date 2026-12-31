@@ -2,9 +2,7 @@
 
 哪些东西改了会影响别的版本，想改的时候怎么做。消息布局看[协议](protocol.md)，接口用法看[公共 API](api.md)。
 
-模组玩法[要求全员同版](decisions.md#联机和规则)，所以多数格式只有同版会读，可以随便改。别的版本也会读到的只有下面几样，从首个公开版 v57 起要守住。
-
-本页对应首个公开版 v57 的接口。已执行的验证和仍需实测的项目分别见[验证记录](verification.md)和[项目状态](status.md)。
+模组玩法[要求全员同版](decisions.md#联机和规则)。下列跨版本兼容规则从[首个公开版](decisions.md#发布和权限)起生效。v57 仍是开发版，接口可能调整。已测范围见[验证记录](verification.md)，待测项见[项目状态](status.md)。
 
 ## 哪些会被别的版本读到
 
@@ -16,7 +14,7 @@
 | 大厅汇总，房主发给客机，含成员名单和房规页 | 同频道且上报成功的客机 | 缺少同版翻译时保留房主原文 |
 | [中途加入的断线原因](../src/RatLab.API/LateJoin.cs) | 任何装了模组的客机 | 客机逐字比较这句英文，对得上才换成本机语言的提示 |
 | `.room` 地图文件 | 以后的所有版本 | 首行格式号不认识就整份拒绝 |
-| 存下来的设置 `ratlab.*.cfg` | 升级后的新版，降级后的旧版 | 不认识的键原样保留。超出范围的数换成最近的值 |
+| 存下来的设置 `ratlab.*.cfg` | 升级后的新版，降级后的旧版 | 不认识的键原样保留。数值越界时取范围边界，`Room` 不在可选列表内时取首项 |
 | `RatLab.API` 和 `RatLab.MapLoader` 的公开成员 | 别人编译好的插件 | 成员对不上，插件运行时报错 |
 | 六个插件的 GUID 和 DLL 文件名 | 别人编译好的插件 | 找不到依赖，插件不加载 |
 
@@ -41,11 +39,11 @@
 | 2 | 大厅频道名 `ratlab.lobby.4`、5 字节消息头、报告和汇总的格式不再改 | 自定：要靠它发现版本不同。读不了就会显示成「未上报」，像没装模组 |
 | 3 | 大厅要加东西，用新的消息类型或新的模块条目。不认识的类型忽略，不认识的条目照常显示，两者都不能当成允许开玩法 | 规范：[TLS 1.3 第 9.3 节](https://www.rfc-editor.org/rfc/rfc8446.html)要求服务器忽略不认识的扩展 |
 | 4 | 各端必须一致的改动靠版本号表示，不另加「必须认识」的标记。版本不同就回退原版，说出是谁 | 规范：[PNG](https://www.w3.org/TR/png-3/) 遇到不认识的关键块必须报错。自定：我们整版比较，一个版本号就够 |
-| 5 | 发出去过的版本号不再重新打包 | 自定：各端只比较版本文字，分不出同号的两份文件 |
+| 5 | 公开发布后，重新打包要用新版本号 | 各端只比较版本文字，分不出同号的两份文件（自定） |
 | 6 | 断线原因那句英文不改 | 自定：已发布的客机逐字比较 |
 | 7 | 设置的键名、地图编号和模式编号只增不改，退役后不再使用 | 规范：[protobuf](https://protobuf.dev/programming-guides/proto3/) 规定编号不能复用。平台：BepInEx [保留不认识的键](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Configuration/ConfigFile.cs) |
 | 8 | `.room` 首行写格式号。`RatLab.Rooms/1` 一直能读，语法一改就用 `/2` | 自定：旧版看首行就能整份拒绝，不会读错一半 |
-| 9 | 公开成员不改名、不删、不改签名。常量值、枚举值和参数默认值也不改 | 规范：[.NET 兼容规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)。平台：[常量会编进对方的 DLL](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/constants) |
+| 9 | 公开成员不改名、不删、不改签名。[`Panel.Version` 和 `Map.Version`](../tests/RatLab.ContractCheck/PublicApi.cs) 随版本更新，其他常量值、枚举值和参数默认值不改 | [.NET 兼容规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)说明了改动的影响。[常量会编进对方的 DLL](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/constants)，运行时查已加载的核心版本用 [`Panel.RuntimeVersion`](api.md#查询开局模块) |
 | 10 | GUID 和 DLL 文件名不改 | 平台：BepInEx [按 GUID 找依赖](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs)，[按程序集名找 DLL](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx.Preloader/Entrypoint.cs) |
 
 **数字从哪来**
@@ -53,7 +51,7 @@
 | 数字 | 理由 |
 | --- | --- |
 | 大厅消息头 5 字节 | 自定：1 字节类型区分报告和汇总，4 字节非零标识用来丢掉上次进厅的迟到消息 |
-| 每人的模块清单，收发都是 2 KiB | 自定：六个内置模块占 123 字节，剩下的还放得下 26 个 GUID 写满 64 个字符的扩展。原来的 512 字节只放得下 5 个。测试覆盖恰好 2,048 和 2,049 字节 |
+| 每人的模块清单，收发都是 2 KiB（自定） | 按每个版本号占 6 字节计算，六个内置模块占 123 字节。GUID 长 64 个字符的扩展每个再占 72 字节，原来的 512 字节能加 5 个，2 KiB 能加 26 个。测试覆盖 2,048 和 2,049 字节 |
 | 成员最多 32 人 | 自定：等于「总人数」设置的上限 |
 | 成员编号最多 20 位 | 平台：NGO 的连接编号是 `ulong`，最大值正好 20 位 |
 | 房规正文收 64 KiB，发 32 KiB | 自定：v55 全文峰值 15,739 字节，已经贴着原来的 16 KiB，外部插件的页会最先被丢掉。发的一方先翻一倍，收的一方再留一倍给以后的版本 |
@@ -86,12 +84,12 @@
 
 **加设置。** 合入前把键名想好，公开后不能改。首次启动会把默认值写进玩家的文件，所以以后改默认值，老玩家不会跟着变。以后哪一版改了默认值，老玩家存的旧值在房规板上会钉上「改过」的图钉，旁边写着新的默认值，逐行、整页或全部恢复都行。
 
-**加地图或模式编号。** 从最大的号往后加，不填空位。`Room` 下一个是 23，`Drawing` 下一个是 5，4 永远留给房主自带图。新加的如果是扩建房，还要改 [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的 `ReorderSelected`，它现在把 7 以上都当成整厅重排。
+**加地图或模式编号。** 从最大的号往后加，不填空位。`Room` 从 [`ShortcutRoute.LastRoom`](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 往后加，23 已分给「没画完的餐厅」。`Drawing` 下一个是 5，4 留给房主自带图。新增扩建房时还要改 [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的 `ReorderSelected`，它现在把 7 以上都当成整厅重排。
 
 **退役设置或编号。**
 
 - 设置：不再绑定就行，旧值会留在玩家的文件里。这个键名以后不能再用。
-- 编号：先让存着它的设置改到一个还能用的选项，再撤掉地图。只从 [`ManualMaps`](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 删一行会出错，因为存着旧编号的玩家查不到这张图时会抛异常。
+- 撤掉手选地图后，[`ConfigRooms()`](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 会跳过该编号。旧配置里的无效 `Room` 会回到列表首项 0，在单间扩建时表示随机。
 
 **改 `.room` 语法。** 首行写成 `RatLab.Rooms/2`，另写一份读取。`/1` 的读取、样例和测试都留着。公开常量 `RoomLayout.FormatHeader` 和 `RoomLayout.MaxBytes` 的值不动，新格式另加常量。[编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和[扩展入门](modding.md#4-做一张地图)一起更新。
 
@@ -99,10 +97,7 @@
 
 **删公开成员。** 先标 `[Obsolete]` 并写明用什么代替，至少保留一个公开版再删。[SemVer](https://semver.org/) 也要求先弃用再删除，保留一个公开版是自定的。改动写进[变更记录](../CHANGELOG.md)，并说明外部插件要不要重新编译。
 
-**给枚举或字段改名。** `Job`、`ChefStyle`、`TarotCard` 的成员名和 `Tuning` 的字段名就是设置的键名，改名等于丢掉玩家存的设置。
-
-- 只想换显示的名字，改词表。牧羊人的「报点后传送时限」至今仍存在 `[Skills] MoleSwapTenths` 里，就是这么做的。
-- 一定要改代码里的名字，就在绑定设置的地方把旧键名写成固定文字。
+**给设置改名。** 只改显示名时改词表。改代码时保留原配置节名和键名，否则旧值不会生效。[职业参数](../src/RatLab.API/Role.cs)用 `RoleInfo.Name` 作节名、`RoleNumber.Key` 作键名，例如牧羊人的「报点后传送时限」是 `[shepherd] swap`。牌率用 [`TarotCard` 成员名](../src/RatLab.Advanced/Settings/TarotOptions.cs)，通用冷却用 [`Tuning` 字段名](../src/RatLab.Advanced/Settings/SkillOptions.cs)。
 
 ## 由什么检查
 
@@ -132,4 +127,4 @@
 - **不同版本同局。** 房主定了全员同版。
 - **把 `AssemblyVersion` 固定成 `1.0.0.0`。** 我们的 DLL 没有强名称签名。这种情况下 [Unity 的 Mono](https://github.com/Unity-Technologies/mono/blob/unity-6000.0-mbe/mono/metadata/appdomain.c) 和 [BepInEx](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx.Preloader/Entrypoint.cs) 都接受同名的其他版本，[微软文档](https://learn.microsoft.com/en-us/dotnet/standard/library-guidance/versioning)也这么写。这是读源码得出的，没有实机试过。
 - **做一套设置迁移。** 键名和编号不改，就没有要迁移的东西。
-- **降级后遇到不认识的地图编号，改回原版餐厅。** 首版不做。现在会变成编号最近的图，并覆盖存下的编号。[中文安装](install.md)和[英文指南](install.en.md)已经写了降级前先备份设置。
+- **降级时自动改回原版餐厅。** 旧版会按自己的可选值处理不认识的地图编号，可能覆盖存下的编号。降级前先按[中文安装说明](install.md)或[英文指南](install.en.md)备份设置。

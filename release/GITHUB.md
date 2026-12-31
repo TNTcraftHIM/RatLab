@@ -12,6 +12,10 @@
 
 Everyone in the lobby needs the mod, and everyone needs the same version. Download `RatLab-v57-WithMaps.zip` below, then follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins.
 
+If you use a mod manager, update through it and skip the manual install. For a manual upgrade, close the game and back up your plugins and settings outside the game folder. Move duplicate Rat Lab DLLs and any old `RatLab.dll` or `RatLab.Multiplayer.dll` there too. If you used the old Multiplayer plugin, set your player limit again after upgrading.
+
+Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six DLLs from `BepInEx/plugins/` into the matching folder. If you replace the loader, back up any custom `doorstop_config.ini` first.
+
 ### What it adds
 
 - **11 rat roles and 8 chef styles.** The Magician swaps places with a teammate, even while held. The Gambler guesses which of three bowls hides a rat. The Shepherd recruits a rat that wins with the chef. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
@@ -21,7 +25,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 - **5 extra tasks.** Run both microwaves at once, clog both toilets, steal the ring and the reserved sign, relight the long-table candles, or pull 20 paper towels. The regular task sites move around too, and the phone number is new every round.
 - **15 changed restaurants.** The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
 - **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
-- **One settings board.** The host presses **F8** in the lobby. The six tabs are Match, Rats, Chef, Tasks, Maps and Players. With everything off, you get the original rules.
+- **One settings board.** The host presses **F8** in the lobby. The six tabs are Match, Rats, Chef, Tasks, Maps and Players. The player limit and cage rescue rules have separate controls.
 - **Write your own roles.** Other mods can add rat roles and chef styles. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
 
 ### Not tested yet
@@ -36,7 +40,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 
 ### Good to know
 
-- Rat Lab compares versions when a round starts. If someone is missing the mod or has another version, that round uses the original roles and tasks.
+- If the API or Advanced version check fails at the start, that round uses the original roles and tasks.
 - While roles, new tasks or map changes are on, nobody can join midway. A player who disconnects can't return to that round.
 - Rounds on a changed restaurant or a small map don't unlock achievements or hats.
 
@@ -63,6 +67,10 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v57-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。
 
+用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，把插件和设置备份到游戏目录外，再把重复的 Rat Lab 插件和旧版 `RatLab.dll`、`RatLab.Multiplayer.dll` 也移出去。用过旧版独立人数插件的，升级后记得重新设置人数上限。
+
+已经手装 BepInEx 5.4.23.5 Windows x64 的，只需把包内 `BepInEx/plugins/` 下的六个 DLL 复制到游戏的同名目录。要覆盖加载器时，先备份改过的 `doorstop_config.ini`。
+
 ### 有什么
 
 - **11 种老鼠职业，8 种厨师流派。** 魔术师和队友换位，被抱着也行。赌徒在三只碗里猜哪只藏着老鼠。牧羊人策反一只老鼠，让它和厨师一起赢。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
@@ -72,7 +80,7 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 - **5 项额外任务。** 同时开两台微波炉、堵上男女厕的马桶、偷走戒指和预订牌、吹灭长桌蜡烛再点回来，或者抽 20 张纸。原版任务也会换地方，电话号码每局重抽。
 - **15 张变了样的餐厅。** **沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。
-- **设置都在一张板上。** 房主在大厅按 **F8**，六个页签是本局、老鼠、厨师、任务、地图和玩家。全部关掉，规则就和原版一样。
+- **设置都在一张板上。** 房主在大厅按 **F8**，六个页签是本局、老鼠、厨师、任务、地图和玩家。人数上限和开笼规则可以单独调。
 - **可以写自己的职业。** 别的模组能加老鼠职业和厨师流派。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
 
 ### 还没测过
@@ -87,7 +95,7 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 ### 先知道这些
 
-- 开局时模组会核对版本。有人没装或版本不同，这一局就用原版的角色和任务。
+- 开局时 API 或 Advanced 版本核对未通过，这一局就用原版的角色和任务。
 - 开了职业、新任务或地图变化，就不能中途加入。掉线的人这一局回不来。
 - 用了改过的餐厅或小地图，这一局不解锁成就和帽子。
 

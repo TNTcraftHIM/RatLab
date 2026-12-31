@@ -41,16 +41,16 @@ Select a name for its controls, what to do when you're caught and how the other 
 - **The restaurant.** Two archways open up the kitchen, the long table turns sideways, or the whole dining room hangs from the ceiling. [See every layout](docs/guide/maps.md#restaurant-layouts)
 - **Small maps.** Short games for 2–4 players with just two tasks. You can [draw your own](docs/guide/maps.md#draw-your-own), and only the host needs the file.
 
-The host turns each of these on or off. With all of them off, you get the original rules.
+The host can change roles, tasks and maps separately. Faster rescue and Sudoku rescue have their own switches and start on.
 
 ## Get started
 
 Everyone needs the mod, and everyone needs the same version.
 
 1. Download `RatLab-v57-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest).
-2. Close the game. Extract the ZIP next to `Rat Game.exe` and choose **Replace all**. The mod loader is included.
+2. Close the game. For a fresh install, extract the whole ZIP next to `Rat Game.exe`. If you already have mods or a loader, check the [update instructions](docs/install.en.md#troubleshooting-and-rollback) first.
 3. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone to join.
-4. Roles and new tasks are already on, so you can start right away. To change the rules, the host presses **F8** in the lobby.
+4. Roles and new tasks start on for new installs. To change the rules, the host presses **F8** in the lobby.
 5. The top of the screen shows your role and its keys when the round begins. Rats hold **Tab** to see the tasks.
 
 While roles, new tasks or map changes are running, nobody can join mid-round. Late friends can get in when you are back in the lobby. For updates, removal and fixes, see the [install guide](docs/install.en.md).
@@ -59,7 +59,7 @@ While roles, new tasks or map changes are running, nobody can join mid-round. La
 
 **v57** · Windows x64 · Rat Game Build 27255890
 
-- Rat Lab compares versions when a round starts. If someone is missing the mod or has another version, that round uses the original roles and tasks, and the host sees who it was.
+- If the API or Advanced version check fails at the start, that round uses the original roles and tasks. The host sees which player to check.
 - Lobbies hold up to 16 players by default, including the chef.
 - Rounds on a changed restaurant or a small map don't unlock achievements or hats.
 - Steam sessions between different PCs, full lobbies, mod manager installs and other mods alongside Rat Lab are all untested.

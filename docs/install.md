@@ -8,13 +8,13 @@ Steam 版 Rat Game · Windows x64 · 游戏 Build 27255890
 
 ## 每台电脑装一次
 
-全员退出游戏。在 Steam 浏览 Rat Game 本地文件，找到 `Rat Game.exe`。已经装过、要换新版的，看[更新](#排查停用与回退)。
+全员退出游戏。在 Steam 浏览 Rat Game 本地文件，找到 `Rat Game.exe`。已有 Rat Lab 或加载器，先看[更新](#排查停用与回退)。
 
 **每台电脑只选一种安装方式。** 从 [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载的完整包自带加载器，解压就能用。手动安装 Nexus 或 Thunderstore 的插件包之前，先装 [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)（Windows x64）。选 `BepInEx_win_x64_5.4.23.5.zip`，解压到 `Rat Game.exe` 所在目录。
 
 | 拿到的包 | 手动安装 |
 | --- | --- |
-| 完整包（`RatLab-v57-WithMaps.zip`） | 共 31 项，含加载器、六插件和许可等附件。整包解压到 `Rat Game.exe` 所在目录，遇到同名文件选「全部替换」。检查 `winhttp.dll` 与 `Rat Game.exe` 同层。不要把整包装进 `plugins` |
+| 完整包（`RatLab-v57-WithMaps.zip`） | 共 31 项，含加载器、六插件和许可等附件。首次安装整包解压到 `Rat Game.exe` 所在目录。检查 `winhttp.dll` 与 `Rat Game.exe` 同层。不要把整包装进 `plugins` |
 | Nexus 插件包 | 将包内 `BepInEx` 文件夹合并到 `Rat Game.exe` 所在目录 |
 | Thunderstore 插件包 | 把包内 `plugins` 文件夹中的六个 DLL 放入游戏目录的 `BepInEx/plugins/` |
 
@@ -203,7 +203,7 @@ Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含
 - **随机大改**（11）　每局只抽开放厨房和失重厅，各 50%，可能连续抽中同一张。
 - **手选地图**　在「地图」一行按名字选。下表的编号是配置值，顺序按菜单排列。7～10、12～15、18、20～23 只可手选。
 
-我们在一台电脑上同时开两份游戏，试过切换到 18、20、22 号图。21 号「沉船餐厅」和 23 号「没画完的餐厅」只在单人练习房试过。这五张图都还没测过跨电脑联机。
+18、20、21、22、23 号图都试过[同一台电脑上双端换图](first-night.md#五张整厅图)，还没测过跨电脑 Steam 联机。
 
 | 编号 | 地图 | 有什么不同 |
 | --- | --- | --- |
@@ -662,6 +662,7 @@ Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含
 - **黑屏或卡住**　重启前在本机保存 `BepInEx/LogOutput.log` 和 `Player.log`。请在 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈，或在你下载的页面留言。写明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
 - **只在退出游戏时报错**　原版也可能遇到。在 Steam 库中右键 Rat Game，打开「属性 → 通用 → 启动选项」，加上 `-force-d3d11` 后重启游戏试试。没改善就删掉这个参数。
 - **停用**　退出游戏，手动安装的用户将六个 Rat Lab 插件一起移出游戏目录，管理器用户在对应配置中停用。保留加载器和其他模组。只想停用职业和任务，房主可直接在大厅关掉两个开关。
-- **更新**　全员一起换。退出游戏，把六个 Rat Lab DLL 和 `BepInEx/config/` 里 `ratlab.` 开头的文件备份到游戏目录外，再用新包覆盖。设置会保留。
-- **回退**　把备份的六个 DLL 和配置一起换回来。
-- **公开前玩过测试版**　旧设置会沿用。想改用现在的默认值，把 `BepInEx/config/` 里 `ratlab.` 开头的文件移到游戏目录外再启动。`RatLab-Docs/` 里可能留着旧说明和网页，以 GitHub 上的为准。
+- **更新**　全员一起换。退出游戏，先把 Rat Lab 插件和 `BepInEx/config/` 里 `ratlab.` 开头的文件备份到游戏目录外。用管理器安装的，在原配置档里更新。
+- **手动更新**　已装 BepInEx 5.4.23.5 Windows x64 时，只需替换 `BepInEx/plugins/` 下的六个 Rat Lab DLL。整包覆盖会替换加载器，改过游戏目录里的 `doorstop_config.ini` 要先备份它。
+- **早期测试版**　检查 `plugins` 和子目录，把旧版 `RatLab.dll`、`RatLab.Multiplayer.dll` 和重复副本移到游戏目录外。用过独立人数插件的，重新设置人数上限。旧版 `RatLab-Docs/` 里的说明可能过时，以 GitHub 上的同版说明为准。
+- **回退或恢复默认**　回退时整套换回旧插件和对应配置。只想用新版默认值，先把 `BepInEx/config/` 里 `ratlab.` 开头的文件移到游戏目录外再启动。
