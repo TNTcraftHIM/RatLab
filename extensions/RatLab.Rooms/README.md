@@ -67,7 +67,7 @@
 | 开放厨房 | Open Kitchen | 16 | 25 | 13 | 走双拱门，绕备餐岛的屏风，沿南巷去洗手间 |
 | 失重厅 | Gravity Hall | 17 | 26 | 15 | 沿斜坡跳上浮桌，再踩木箱落地 |
 | 三门配货间 | Three-Door Packing Room | 14 | 23 | 11 | 从办公室穿过配货间，去厨房或储藏室 |
-| 洗杯后廊 | Glasswash Passage | 15 | 24 | 12 | 从洗手间经后廊到储藏室 |
+| 环廊餐厅 | Ring Corridor | 15 | 24 | 12 | 从洗手间经后廊到储藏室 |
 | 办公室与储藏室对调 | Office and Storage Swap | 7 | 17 | 1 | 沿厨房南门去换位后的办公室找电脑 |
 | 前厅长桌横摆 | Sideways Long Table | 8 | 18 | 2 | 绕过横放的长桌和斜排的双人桌 |
 | 长桌横摆与后场对调 | Sideways Table, Swapped Rooms | 9 | 19 | 3 | 绕过横桌后，进厨房找换位后的两间后场 |

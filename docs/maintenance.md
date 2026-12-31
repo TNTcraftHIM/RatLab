@@ -173,7 +173,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 | 抓捕与救援 | 在「押送与挣扎」选被抱挣扎，按 G 换普通鼠和格斗家、Y 抱起或放下、V 换厨鼠。新预设下，格斗家同次被抱时应累计 8 次有效 F、发力 4 次。对照普通鼠的拉扯、反向修正和放手恢复。「鼠夹与救援」分别试[布夹与治伤](controls.md#布夹与治伤)、[笼门装夹](playtest.md#笼门装夹)，离开后查鼠夹和笼门复原 |
 | 躲避与放逐 | 从鼠视角试静步和隐行者观摩。「放逐挑战」选随机放逐，按 R 重抽。再分别指定跳绳、记单与跟按，跳绳时按 Y 练跳缝。联机另查房主裁决、回场与结算 |
 | 餐厅任务 | 试电脑加法、双炉、双厕、报尾号和[叼戒指回窝](playtest.md#叼戒指回窝)。用任务点巡览对照[点位复核单](slot-review.md)查模型、按键和渲染 |
-| 整张餐厅 | 「前厅摆位」选四桌换位，查桌椅和 Tab 轮廓。「两间房，四张桌」对照[电脑](playtest.md#两间房四张桌)和[戒指](playtest.md#叼戒指还是咬电线)开局。[双廊餐厅](playtest.md#双廊餐厅)从出生点完成三项。「三门配货间」先钻架底，再按 V 换厨师绕架，按 R 重开。翻页选「洗杯后廊」，试洗手间水槽。再查开放厨房的中岛和南巷、失重厅的斜坡和跳台，再从「整厅异象」逐张进入新增五图，回普通图查复原 |
+| 整张餐厅 | 「前厅摆位」选四桌换位，查桌椅和 Tab 轮廓。「两间房，四张桌」对照[电脑](playtest.md#两间房四张桌)和[戒指](playtest.md#叼戒指还是咬电线)开局。[双廊餐厅](playtest.md#双廊餐厅)从出生点完成三项。「三门配货间」先钻架底，再按 V 换厨师绕架，按 R 重开。翻页选「环廊餐厅」，试洗手间水槽。再查开放厨房的中岛和南巷、失重厅的斜坡和跳台，再从「整厅异象」逐张进入新增五图，回普通图查复原 |
 | 房间改造 | 展开「餐厅通道」试传菜回环的厨房鼠洞、书柜北廊的开闭、厨房南门的门洞和藏身箱。再切换扩建房间和原房重组，检查旧碰撞和小地图是否清理 |
 | 拼房与自制 | 依次选随机拼房、拼房样例和自制地图，核对服务铃、水槽与地图。试改图后重练和重读 |
 
@@ -190,7 +190,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 - 「两间房，四张桌」用 `-ratlab-reorder 9` 查场景，暂停计分。用 `-ratlab-reorder 10` 分段[检查戒指送达](../extensions/Practice/DeliveryChecks.cs)。入窝扣一星、个人完成数加一，桌烛揭晓，预订牌仍隐藏。松口不重复计分。
 - 「双廊餐厅」用 `-ratlab-reorder 11` 检查[通路与地图](../extensions/Practice/CircuitMapChecks.cs)。再加 `-ratlab-circuit-goals` 检查[三项任务与结算](../extensions/Practice/CircuitGoalChecks.cs)。
 - 「三门配货间」用 `-ratlab-reorder 12` 查[三门通路与复原](../extensions/Practice/DispatchChecks.cs)。单人启动参数 12 和联机房主的 `Room = 14` 都对应布局 11。
-- 「洗杯后廊」用 `-ratlab-reorder 13` 查[厨师起点、过门与水槽](../extensions/Practice/EastLoopChecks.cs)。联机手选 `Room = 15`，两者都用布局 12。
+- 「环廊餐厅」用 `-ratlab-reorder 13` 查[厨师起点、过门与水槽](../extensions/Practice/EastLoopChecks.cs)。联机手选 `Room = 15`，两者都用布局 12。
 - 「开放厨房」用 `-ratlab-reorder 16` 查[拱门、中岛、服务铃与南巷](../extensions/Practice/OpenKitchenChecks.cs)，对应布局 13。加 `-ratlab-preview` 留下靠近、后退和转头三张画面，按[门口复核](slot-review.md#新门外能否看见室内)检查原位货架。
 - 「失重厅」用 `-ratlab-reorder 17` 查[倒悬桌椅、掩体、斜坡与跳台](../extensions/Practice/GravityAnomalyChecks.cs)，对应布局 15。
 - 「整厅异象」与[联机手选图](protocol.md#消息与编号)共用 18～22 号。分别传 `-ratlab-reorder 18` 至 `-ratlab-reorder 22`，依次核对血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅和[打烊搬家](../extensions/Practice/ClosingChecks.cs)。注意 22 号对应布局 16。
@@ -304,13 +304,13 @@ foreach ($room in 18..22) {
 | [重排叠加任务](../tests/RatLab.RoomsPair/ReorderEvidence.ps1) | `ReorderTasks` 计划跑六局。前四局依次手选 `Room = 7～10`，对应网络房型 17～20。第五局选 `Room = 11`「随机大改」，房主只抽一次。两端都须匹配实际提议的开放厨房（房型 25、布局 13）或失重厅（房型 26、布局 15）。前五局开随机任务点和复活法阵，保留自然抽题。第六局恢复原图并关闭任务异化，查摆位与返厅清理。全程关闭职业、随机电话和扩展任务池。核对服务铃、接线盒、录像机、酒瓶、法阵、戒指盒和预订牌位置。机关操作和任务结算另验 |
 | [手选四桌图](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder12` 首局选 12 号普通主题，`Reorder13` 首局选 13 号节日主题。两组各跑两局，首局开随机任务点和法阵，第二局厨鼠互换并关闭地图与任务异化，检查原图复位。两端核对桌位、物品投放点支撑、Tab 轮廓与西侧管道、东侧 5 号法阵点的通路和任务摆位。另用真人按 Tab 读图、走完全程 |
 | [三门配货间](../tests/RatLab.RoomsPair/Dispatch.cs) | `Reorder14` 依次全关、仅任务（节日）、仅职业、两者全开，第五局全关回原图。查房型 23、布局 11、三处门洞与双面门牌、货架和刷物点、地图网格、退场复原。真人按 Tab 和走门另验 |
-| [洗杯后廊](../tests/RatLab.RoomsPair/EastLoop.cs) | `Reorder15` 首局普通主题全关，第二局节日只开任务异化，第三局全关回原图。核对房型 24、布局 12、厨师出生点、门牌和地图。前两局定向揭晓洗手间水槽，开关龙头，水位上升但未溢出，仍为四星零分。连续走跳和完整结算另验 |
+| [环廊餐厅](../tests/RatLab.RoomsPair/EastLoop.cs) | `Reorder15` 首局普通主题全关，第二局节日只开任务异化，第三局全关回原图。核对房型 24、布局 12、厨师出生点、门牌和地图。前两局定向揭晓洗手间水槽，开关龙头，水位上升但未溢出，仍为四星零分。连续走跳和完整结算另验 |
 | [手选开放厨房与失重厅](../tests/RatLab.RoomsPair/README.md) | `Reorder16`、`Reorder17` 各跑三局。首局普通主题关闭任务异化，第二局换客机厨师、改节日并开启任务异化，第三局关地图和任务异化回原图。失重厅前两局均指定揭晓灭烛。分别核对房型 25、26，不用一次随机抽签代替手选回归 |
 | [五张新图换图](../tests/RatLab.RoomsPair/Combo.cs) | `ReorderNew` 同一双端依次手选 18～22 号再回原图。逐局比对房主提议、双方 `Built`、实际布局和原生任务。返厅检查上一图根节点、碰撞与小地图清理。第二局才开任务异化，不能据此认定五张图都覆盖了任务摆位 |
 | [五张新图逐图复核](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder18`～`Reorder22` 分别跑三局，普通主题关闭任务异化、节日开启任务异化、恢复普通原图。逐图对照两端的厨师身份、出生点、法阵与酒瓶落点、星数和退场状态。真人另验走跳、视野、声音、读条和完整结算 |
 | [桌间隔断双端](../tests/RatLab.RoomsPair/Dining.cs) | `Screen` 四局依次测仅厨房侧洞、窗侧洞配分拣间、仅随机洞、全部关闭。`ScreenMatrix` 将第二局的房型换成 1～6 各跑一组，已含 `Screen` 的组合。`MissingScreen` 和 `MissingScreen6` 另测缺件回退。核对原生抽牌、两端种子、建图回执、鼠过洞、厨师胶囊阻挡和退场清理。厨师绕行、多人会车和职业叠加另验 |
 
-**离线验证日志检查器。** 在已有临时目录中运行 `./tests/RatLab.RoomsPair/Test-ReorderEvidence.ps1 -Destination ./.artifacts`。脚本合成 `Reorder`、`ReorderAll`、`ReorderTasks`、`Reorder12`、`Reorder13`、`Reorder14` 和 `Reorder15` 的主客日志。`ReorderTasks` 第五局分别用 16、17 号作正例。另把前四局可手选的 7～10 号逐一放入第五局，即使主客日志和任务摆位都一致也必须拒绝。其他反例包括随机大改收到房型 21～24、洗杯后廊缺门牌、四桌复原后仍有地图轮廓。 手选 16、17 号的合成日志另用 [Test-OpenKitchenEvidence](../tests/RatLab.RoomsPair/Test-OpenKitchenEvidence.ps1) 和 [Test-GravityAnomalyEvidence](../tests/RatLab.RoomsPair/Test-GravityAnomalyEvidence.ps1) 检查。
+**离线验证日志检查器。** 在已有临时目录中运行 `./tests/RatLab.RoomsPair/Test-ReorderEvidence.ps1 -Destination ./.artifacts`。脚本合成 `Reorder`、`ReorderAll`、`ReorderTasks`、`Reorder12`、`Reorder13`、`Reorder14` 和 `Reorder15` 的主客日志。`ReorderTasks` 第五局分别用 16、17 号作正例。另把前四局可手选的 7～10 号逐一放入第五局，即使主客日志和任务摆位都一致也必须拒绝。其他反例包括随机大改收到房型 21～24、环廊餐厅缺门牌、四桌复原后仍有地图轮廓。 手选 16、17 号的合成日志另用 [Test-OpenKitchenEvidence](../tests/RatLab.RoomsPair/Test-OpenKitchenEvidence.ps1) 和 [Test-GravityAnomalyEvidence](../tests/RatLab.RoomsPair/Test-GravityAnomalyEvidence.ps1) 检查。
 
 合成日志和 `-CheckOnly` 均不启动游戏。上述场景是复测步骤，不能据此登记实机通过。实机执行 `-Run` 后另存当批主客日志和许可标记，用 [Check-RoomsEvidence.ps1](../tests/RatLab.RoomsPair/Check-RoomsEvidence.ps1) 复查，只记录实际抽中的布局。
 
@@ -517,7 +517,7 @@ $cards = "${trio}-cards"
 4. 在独立测试安装上按 [实测表](playtest.md) 走一轮。对外发布前更新 [变更记录](../CHANGELOG.md) 并确定项目许可。六个插件的版本以 `Directory.Build.props` 为准，复测以 Git 提交和包摘要区分构建。
 5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。联机不混装版本。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。
    v50 退回 v49 前先备份 `ratlab.rooms.cfg`。v49 的 `Room` 上限是 15，不能保留 16 和 17 两项选择。
-   v45 退回 v44 前先备份 `ratlab.rooms.cfg`。v44 的 `Room` 上限是 14，不能保存 15「洗杯后廊」。
+   v45 退回 v44 前先备份 `ratlab.rooms.cfg`。v44 的 `Room` 上限是 14，不能保存 15「环廊餐厅」。
    从 v44 回退前先单独备份 `ratlab.rooms.cfg`。v43 的 `[Match] Room` 上限为 13，无法保留 14「三门配货间」。
    从 v43 退回 v41 或 v42 前，将 `BepInEx/config/ratlab.rooms.cfg` 移到游戏目录外，按版本分别保存。无论 `Mode` 取何值，旧版启动时都会把 `[Match] Room` 的 12、13 改存为 11（随机整厅重排）。启动旧版前放回对应备份（如有），再次启动 v43 前换回 v43 的备份。
 

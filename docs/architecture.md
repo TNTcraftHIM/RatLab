@@ -62,7 +62,7 @@ flowchart BT
 
 **三门配货间。** 手选 `Room = 14` 发送房型 23。[NativeDispatch.Select](../extensions/RatLab.Rooms/NativeDispatch.cs) 在原版生成物品前选定要迁移的货架和刷物点。`Place` 阶段由 [NativeAnnex.BuildReorderedRoom](../extensions/RatLab.Rooms/NativeAnnex.cs) 搭好西侧房间，三扇门分别通办公室、厨房和储藏室。原房保留原名，长桌和 38 号酒瓶点不动。
 
-**洗杯后廊。** 手选 `Room = 15` 发送房型 24。[NativeEastLoop.Select](../extensions/RatLab.Rooms/NativeEastLoop.cs) 把厨师出生点移到厨房东门内，迁移货架、刷物点、水槽与纸巾架。`NativeReorder.Place` 搭好[书柜北廊](../extensions/RatLab.Rooms/NativeNorth.cs)和东侧通路，储藏室东门通洗手间前室，西侧通风管保留。地图由 `NativeNorthMap` 与 [NativeEastMap](../extensions/RatLab.Rooms/NativeEastMap.cs) 合绘。若客机厨师已在旧点生成，只有拥有端在加载遮罩内、获放行前才可[对齐出生点](hooks.md#地图扩展接入点)。
+**环廊餐厅。** 手选 `Room = 15` 发送房型 24。[NativeEastLoop.Select](../extensions/RatLab.Rooms/NativeEastLoop.cs) 把厨师出生点移到厨房东门内，迁移货架、刷物点、水槽与纸巾架。`NativeReorder.Place` 搭好[书柜北廊](../extensions/RatLab.Rooms/NativeNorth.cs)和东侧通路，储藏室东门通洗手间前室，西侧通风管保留。地图由 `NativeNorthMap` 与 [NativeEastMap](../extensions/RatLab.Rooms/NativeEastMap.cs) 合绘。若客机厨师已在旧点生成，只有拥有端在加载遮罩内、获放行前才可[对齐出生点](hooks.md#地图扩展接入点)。
 
 **开放厨房与失重厅。** `Room = 16` 对应房型 25、布局 13。[开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)打开北、东拱门，移动中岛和服务铃，增加屏风与南巷。`RoomStations.RevealOpenings` 让南巷两侧可见的原生陈设脱离旧墙的遮挡表，保留碰撞与主题开关。`Room = 17` 对应房型 26、布局 15。[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)增加倒悬餐桌、翻桌掩体、斜坡和两处跳台，沿用原版重力。进出两图时由 `NativeReorder` 调用各自的 `Select`、`Build`、`Draw` 与 `Reset`。练习课 `Choice` 与这两张图的 `Room` 号相同。
 
@@ -106,7 +106,7 @@ flowchart BT
 | 8 | 四桌换位，长桌和后场保留原位 | 21 |
 | 9 | 两间房，四张桌，长桌不动，后场对调 | 22 |
 | 11 | 三门配货间，保留长桌和原版任务抽签 | 23 |
-| 12 | 洗杯后廊，储藏室东门通洗手间前室，另开书柜北廊 | 24 |
+| 12 | 环廊餐厅，储藏室东门通洗手间前室，另开书柜北廊 | 24 |
 | 13 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)，北、东拱门和南巷 | 25 |
 | 15 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)，翻桌掩体、斜坡和跳台 | 26 |
 | 16 | 打烊搬家，中岛转向、桌椅收边和装卸坡 | 31 |
@@ -129,7 +129,7 @@ flowchart BT
 
 [三门配货间](../extensions/RatLab.Rooms/NativeDispatch.cs)只为 `GameGoal.RingBell` 与 `Location.BackOffice` 的组合提供北货架落点和「配货间」房名。抽到其他铃位或未开随机任务点时，布局 11 不会把铃搬上货架。[任务摆位](../src/RatLab.Advanced/Restaurant.cs)按原候选朝向移动服务铃、保存原姿态并负责复位。[任务文字](../src/RatLab.Advanced/Restaurant.Hints.cs)用同一查询取显示名。电话和戒指也能抽到办公室，此时仍按原候选摆放。其他任务若要接入，应同时核对实际摆放和地点行。
 
-[洗杯后廊](../extensions/RatLab.Rooms/NativeEastLoop.cs)使用已有接口，`ReorderLayout` 返回 12。该布局不替换任务落点，`AlternateStation` 返回 `null`。厨师出生点和原水槽的位移由 Rooms 处理，无需让依赖 API 的扩展自行补搬。
+[环廊餐厅](../extensions/RatLab.Rooms/NativeEastLoop.cs)使用已有接口，`ReorderLayout` 返回 12。该布局不替换任务落点，`AlternateStation` 返回 `null`。厨师出生点和原水槽的位移由 Rooms 处理，无需让依赖 API 的扩展自行补搬。
 
 v32 为该接口增加 `string RoomName(Location location)`。实现接口的插件须提供这个方法。它只在本端已建好的扩建房间与原房相似时返回原房的本机名称，其他地点返回 `null`，由调用方沿用原版译名。扩建时 `ReorderLayout` 仍为 0，任务点也可以不换位。查房名无需先判断这两项。
 

@@ -1119,7 +1119,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                         'wrongCross' { '11300','四桌换位' }
                         'wrongDispatch' { '11400','两间房，四张桌' }
                         'wrongEast' { '11500','三门配货间' }
-                        'wrongKitchen' { '11600','洗杯后廊' }
+                        'wrongKitchen' { '11600','环廊餐厅' }
                         'wrongGravity' { '11700','开放厨房' }
                     }
                     if ($swapTitle -and $selected -eq $swapTitle[0]) {
