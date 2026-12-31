@@ -13,3 +13,4 @@ quiet	Quiet Rat	静鼠
 typo	Typo Rat	错字鼠
 typo.use	Hold {Sprint} and press {key}. {0} stays for Format.	按住 {Sprnt} 再按 {key}。{0} 留给 Format
 typo.nobody	Ready in {cooldwn}s	还要 {cooldown} 秒
+noted.note	Cooldown {cooldown}s	冷却 {cooldown} 秒

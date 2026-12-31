@@ -68,7 +68,7 @@ internal sealed class FirstLife
                     rat.RatStateVar.Value != RatController.RatState.Dead)
                     continue;
                 life._skill = life._dying is null ? Jobs.Assigned(life._owner) : Job.Medium;
-                if (life._skill is not (Job.Medium or Job.Tarot))
+                if (life._skill != Job.Medium)
                 {
                     Lives.RemoveAt(i);
                     continue;

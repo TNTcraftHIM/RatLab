@@ -23,7 +23,7 @@ public sealed partial class TrioProbe
     private static readonly Vector3 Lane = new(-10.887f, 0, -3.924f);
     private static ulong _owner, _ghost, _current, _sender;
     private static bool Reader => Net.LocalClientId == _owner;
-    private static int _keys, _keyFrame, _packets, _rolls, _mask, _seen, _wire, _depth, _revives, _ticket, _chance;
+    private static int _keys, _keyFrame, _packets, _requestBytes, _rolls, _mask, _seen, _wire, _depth, _revives, _ticket, _chance;
     private static int Card => Win ? 15 : 7;
     private static bool _watch, _flashed, _rolling;
     private static string _phase, _key;
@@ -74,12 +74,12 @@ public sealed partial class TrioProbe
         Log($"lastKey r={_seatRound} stage={_key} ghost={_current} key=F count={++_keys}");
     }
 
-    // Count server dispatches independently of remote 5-byte arrivals. The local host skips the wire.
+    // Count server dispatches independently of remote arrivals. The local host skips the wire.
     private static void SawRequest(ulong sender, bool afterlife)
     {
         if (!Host || !afterlife)
             return;
-        int bytes = sender == Net.LocalClientId ? 0 : 5;
+        int bytes = sender == Net.LocalClientId ? 0 : _requestBytes;
         _requests++;
         _badPacket |= sender != _sender || _requests != (_phase == "wrong" ? 1 : _phase == "draw" ? 2 : _phase == "replay" ? 3 : -1);
         Log($"lastRequest r={_seatRound} stage={_phase} sender={sender} action=5 bytes={bytes}");
@@ -176,59 +176,57 @@ public sealed partial class TrioProbe
 
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
-        int p = reader.Position, length = reader.Length - p;
-        if (length is not (FrameBytes or 5 or 39 or SightPacket.Bytes))
+        var packet = Unpack(sender, reader);
+        switch (packet?.Kind)
         {
-            Log($"unexpected lastdraw packet size={length} sender={sender}");
-            _badPacket = true;
-            return;
-        }
-        var data = reader.ToArray();
-        int I(int i) => BitConverter.ToInt32(data, p + i);
-        ulong U(int i) => BitConverter.ToUInt64(data, p + i);
-        double D(int i) => BitConverter.ToDouble(data, p + i);
-        uint epoch = BitConverter.ToUInt32(data, p);
-        _badPacket |= epoch == 0 || (_epoch != 0 && epoch != _epoch);
-        switch (length)
-        {
-            case FrameBytes:
-                _badPacket |= Host || sender != NetworkManager.ServerClientId || I(20) is not (0 or 1) ||
-                    data[p + 261] != (I(20) == 1 ? 16 : 0) || data.Skip(p + 262).Any(b => b != 0);
-                if (I(20) == 1)
+            case null:
+                break;
+            case "State":
+                if (ReadState(sender, packet, 16))
                 {
                     _frames++;
-                    _badPacket |= I(24) is not (0 or 4 or 5 or 14) || I(100) != 0 || I(104) != 0 || !DefaultCards(data, p);
+                    _badPacket |= packet.Name("Job") is not ("None" or "Chef" or "Ghost" or "Tarot") ||
+                        packet.Name("Style") != "Listen" || packet.Get<int>("Layout") != 0;
                 }
                 break;
-            case 5:
+            case "Numbers":
+                ReadSettings(sender, packet);
+                break;
+            case "Action":
                 _badPacket |= !Host || sender == Net.LocalClientId;
-                if (data[p + 4] == 5)
+                if (packet.Action == 5)
                 {
                     _packets++;
-                    _badPacket |= _phase == null || sender != _sender || epoch != _epoch;
+                    _requestBytes = packet.Bytes;
+                    _badPacket |= _phase == null || sender != _sender || packet.Epoch != _epoch;
                 }
                 else
-                    _badPacket |= !Win || sender != Game.ChefClientIdVar.Value || data[p + 4] != 4;
+                    _badPacket |= !Win || sender != Game.ChefClientIdVar.Value || packet.Action != 4;
                 break;
-            case 39:
+            case "Card":
                 _wire++;
-                _wirePartner = U(30);
-                _until = D(20);
+                _wirePartner = packet.Get<ulong>("Partner");
+                _until = packet.Get<double>("Until");
                 _badPacket |= Host || Cook || !_watch || _wire != 1 || sender != NetworkManager.ServerClientId ||
-                    U(4) != _ghost || U(12) != _ghost || data[p + 28] != Card || data[p + 29] != 15 ||
-                    data[p + 38] != 0 || (!Win && _wirePartner != 0);
+                    packet.Get<ulong>("Caster") != _ghost || packet.Get<ulong>("Target") != _ghost ||
+                    packet.Get<byte>("Card") != Card || packet.Get<byte>("Reveal") != 15 ||
+                    packet.Get<sbyte>("ShareDelta") != 0 || (!Win && _wirePartner != 0);
                 break;
-            case SightPacket.Bytes:
+            case "Sight":
                 if (_retired is { } old && Game.CurrentGameState.Value == GameState.InLobby && Epoch == 0)
                 {
-                    bool valid = Host && Win && sender == old.Owner && epoch == _epoch && U(4) == old.Chef &&
-                        (U(12) == old.Reader || U(12) == old.Other || U(12) == old.New) &&
-                        D(20) is >= 0 and < double.PositiveInfinity && data[p + 28] <= 1;
+                    ulong chef = packet.Get<ulong>("Chef"), rat = packet.Get<ulong>("Rat");
+                    bool valid = Host && Win && sender == old.Owner && packet.Epoch == _epoch && chef == old.Chef &&
+                        (rat == old.Reader || rat == old.Other || rat == old.New) &&
+                        packet.Get<double>("SampledAt") is >= 0 and < double.PositiveInfinity && packet.Get<byte>("Seen") <= 1;
                     _badPacket |= !valid;
-                    Log($"retired sight epoch={epoch} sender={sender} chef={U(4)} rat={U(12)} valid={valid}");
+                    Log($"retired sight epoch={packet.Epoch} sender={sender} chef={chef} rat={rat} valid={valid}");
                 }
                 else
-                    _badPacket |= !Host || !Win || !SightPacket.Matches(data, p, sender, Epoch, Game);
+                    _badPacket |= !Host || !Win || !SightPacket.Matches(packet, sender, Epoch, Game);
+                break;
+            default:
+                Unexpected(packet, sender);
                 break;
         }
     }

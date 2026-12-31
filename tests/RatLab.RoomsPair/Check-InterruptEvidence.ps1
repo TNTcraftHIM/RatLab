@@ -7,6 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 Assert-RatLabVersion $PluginVersion
 $mode = (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim()
 if ($mode -cnotin 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop','interrupt-terrain','interrupt-terraindrop') { throw 'Unexpected interrupted loading scenario.' }
@@ -36,9 +37,9 @@ foreach ($role in 'host','one') {
     $null = Read-UniqueLine " r=0 boot token=$Token missing=False batch=True loopback=127\.0\.0\.1:27841$"
     $null = Read-UniqueLine " r=0 channel=ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
     $null = Read-UniqueLine " r=0 advancedChannel=ratlab\.advanced\.$([regex]::Escape($PluginVersion))$"
-    $null = Read-UniqueLine ' r=0 OK cage check default 16, cage report 21, care 30, snare 17$'
-    $null = Read-UniqueLine ' r=0 OK action packet 5 bytes, medium afterlife command 5$'
-    $null = Read-UniqueLine ' r=0 OK gamble ready 16 and notice 54$'
+    $null = Read-UniqueLine " r=0 $([regex]::Escape($RatLabLayout))$"
+    $null = Read-UniqueLine ' r=0 OK cage check default 16$'
+    $null = Read-UniqueLine ' r=0 OK medium afterlife command 5$'
     $record = Read-UniqueLine " r=0 version=$([regex]::Escape($PluginVersion)) modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){4} rooms=[a-f0-9]{32}$"
     $modules = $record.Substring($record.IndexOf(' modules='))
     if ($role -ceq 'host') { $hostModules=$modules } elseif ($modules -cne $hostModules) { throw 'Different release assemblies.' }

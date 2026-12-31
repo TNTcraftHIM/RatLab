@@ -21,8 +21,8 @@ function Test-PropsItem {
         if ($stage -ceq 'worn') {
             $null = Read-SeatRecord $pilot "propsF r=$round actor=$($pilot.actor) count=1 control=True" "wear input $round"
             if (!$pilot.hostSide) {
-                $null = Read-SeatRecord $peers[0] ("wearRequest r=$round bytes=52 sender=$($pilot.client) actor=$($pilot.actor) " +
-                    "item=$item epoch=$epoch valid=True") "wear request $round"
+                $null = Read-SeatRecord $peers[0] ("wearRequest r=$round message=Press role=$(Get-RatLabRoleKey 'Puppeteer') bytes=$($RatLabWire.Press) " +
+                    "sender=$($pilot.client) item=$item epoch=$epoch valid=True") "wear request $round"
             }
             $null = Read-SeatRecord $peers[0] 'OK wearing charges one five-point fee' "wear fee $round"
         } elseif ($stage -ceq 'taken') {

@@ -23,7 +23,7 @@ internal static partial class Scenarios
         StartRound(851, lineup, ChefStyle.Scarecrow);
         var ordinary = Scout;
         int before = Bus.Sent.Count;
-        ordinary.TauntServerRpc();
+        ordinary.PressTaunt();
         Request(Fighter.OwnerClientId, 0);
         Bus.Inject(Fighter.OwnerClientId, AimedRequest(45));
         var food = Chef.HoldCheese(850);

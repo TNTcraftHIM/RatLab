@@ -5,7 +5,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../RatLab.LocalPair/Isolation.cs;../RatLab.LocalPair/LoopbackTransport.cs;../RatLab.LocalTrio/TrioIsolation.cs" />
+    <Compile Include="../RatLab.LocalPair/Isolation.cs;../RatLab.LocalPair/LoopbackTransport.cs;../RatLab.LocalPair/Packet.cs;../RatLab.LocalTrio/TrioIsolation.cs" />
     <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll;$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.Networking.Transport.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.AudioModule.dll;$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />

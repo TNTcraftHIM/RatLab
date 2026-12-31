@@ -330,18 +330,18 @@ class CatalogueTests(unittest.TestCase):
                 self.assertNotIn("sharedGroup", action)
                 self.assertTrue(action["resourceKey"].startswith("self."))
                 self.reject(action, "resourceKey", "team." + action["id"])
-        self.assertEqual(len({a["resourceKey"] for a in actions}), len(actions) - 1)
+        self.assertEqual(len({a["resourceKey"] for a in actions}), len(actions))
         self.reject(self.by_id["glider"]["moves"][0], "resourceKey", "self.glider.glide")
 
-    def test_fighter_actions_use_one_personal_timer(self):
+    def test_fighter_actions_have_their_own_timers(self):
         for move in self.by_id["fighter"]["moves"]:
-            self.assertEqual(move["resourceKey"], "self.fighter")
-            self.reject(move, "resourceKey", "self." + move["id"])
+            self.assertEqual(move["resourceKey"], "self." + move["id"])
+            self.reject(move, "resourceKey", "self.fighter")
 
     def test_struggle_is_available_without_awarding_a_fighter_escape(self):
         burst, escape = self.by_id["fighter"]["moves"]
         self.assertEqual([burst["id"], escape["id"]], ["fighter.stamina", "fighter.escape"])
-        self.assertEqual(escape["groups"].keys() - budget.ZERO, {"free", "disarm", "stamina"})
+        self.assertEqual(escape["groups"].keys() - budget.ZERO, {"free", "disarm"})
         self.assertEqual(escape["groups"]["gate"], ["check_escape", "count_press"])
         self.assertEqual(escape["groups"]["process"], ["shake", "reset_progress"])
         self.assertEqual({c["name"] for c in escape["cases"] if not c["used"]},
@@ -352,19 +352,18 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(sources["count_press"], "src/RatLab.Advanced/Rules/Struggle.cs#RecordPress")
         self.assertEqual(sources["reset_progress"], "src/RatLab.Advanced/Jobs.cs#EndStruggle")
         self.assertEqual(sources["release_rat"], "src/RatLab.API/Capture.cs#TryEscape")
-        self.reject(escape["cases"][2], "results", ["free"], ["stamina"])
+        self.reject(escape["cases"][1], "results", ["free"], ["disarm"])
 
-    def test_fighter_frequency_is_shared_and_the_escape_window_only_affects_access(self):
+    def test_fighter_timers_are_in_the_same_band_and_the_escape_window_only_affects_access(self):
         moves = {m["id"]: m["budget"] for m in self.by_id["fighter"]["moves"]}
         escape = moves["fighter.escape"]
         self.assertEqual(escape["A"], 0)
         self.assertEqual(moves["fighter.stamina"]["F"], 1)  # 45 s is in the 16–45 s band.
         self.assertEqual(escape["F"], 1)
-        self.reject(escape, "F", 0, 2)
 
     def test_sprint_saving_and_forced_drops_are_separate_effects(self):
         ops = {m["id"]: {a["op"] for a in m["atoms"]} for r in self.roles for m in r["moves"]}
-        self.assertEqual({key for key in ops if "preserve_stamina" in ops[key]}, {"fighter.stamina", "fighter.escape"})
+        self.assertEqual({key for key in ops if "preserve_stamina" in ops[key]}, {"fighter.stamina"})
         self.assertEqual(ops["shaman.thunder"], {"release_rat", "drop_item"})
         self.assertTrue({"show_outline", "show_objectives"} <= ops["scout.scan"])
         self.assertIn("reset_fall_distance", ops["glider.glide"])
@@ -431,18 +430,13 @@ class CatalogueTests(unittest.TestCase):
             "赌徒": {"drop", "catch"},
         })
 
-    def test_role_settings_match_the_budget_tables(self):
-        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        model = (budget.HERE.parent / "docs/ability-model.md").read_text(encoding="utf-8")
-        paths = build.settings_index()
-        for role, fields in (("塔罗师", ("TarotCooldown",)),
-                             ("赌徒", ("GambleRange", "GambleSeconds", "GambleCooldown"))):
-            for key in fields:
-                with self.subTest(setting=key):
-                    value = re.search(rf"\b{key}\s*=\s*(\d+)", tuning)[1]
-                    lo, hi = re.search(rf"\b{key}\s*=\s*new\((\d+),\s*(\d+)\)", tuning).groups()
-                    name = paths[f"[Skills] {key}"].split(" → ")[-1].removesuffix("（秒）").removesuffix("（米）")
-                    self.assertIn(f"| {role} | {name} | `{key}` | {value} | {lo}～{hi} |", model)
+    def test_role_numbers_match_the_design_tables(self):
+        design = (budget.HERE.parent / "docs/design.md").read_text(encoding="utf-8")
+        for role in budget.own_roles():
+            name = budget.own_words(role)[role][0]
+            rows = re.findall(rf"^\| {name} \| [^|]+ \| \D*([\d.]+)[^|]*\| \D*([\d.]+)～([\d.]+)", design, re.M)
+            with self.subTest(role=role):
+                self.assertCountEqual([tuple(map(float, row)) for row in rows], budget.own_ranges(role).values())
 
     def test_one_tarot_draw_has_only_one_positive_effect(self):
         draw = self.moves["tarot.draw"]
@@ -742,12 +736,11 @@ class CatalogueTests(unittest.TestCase):
         self.reject(alert["cases"][0], "results", ["track"], ["point"])
 
     def test_scout_examples_distinguish_reuse_from_refill_delay(self):
-        rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"
-        tuning = (rules / "Tuning.cs").read_text(encoding="utf-8")
-        meter = (rules / "Reservoir.cs").read_text(encoding="utf-8")
-        minimum = float(re.search(r"\bScoutMinimum\s*=\s*([\d.]+)f", meter)[1])
-        values = dict(re.findall(r"^\s*(Scout\w*)\s*=\s*(\d+),", tuning, re.M))
-        full, rest, rate = (int(values[k]) for k in ("Scout", "ScoutRest", "ScoutRecharge"))
+        role = (budget.HERE.parent / "src/RatLab.Advanced/Rats/Scout.cs").read_text(encoding="utf-8")
+        minimum = float(re.search(r"\bMinimum\s*=\s*([\d.]+)f", role)[1])
+        self.assertIn("minStart: Minimum, minSpend: Minimum", role)
+        values = budget.own_numbers("scout")
+        full, rest, rate = (values[k] for k in ("reserve", "rest", "refill"))
         self.assertEqual((full, minimum, rest, rate), (4, 1.5, 6, 6))
         remaining = full - 2 * minimum
         self.assertGreaterEqual(full - minimum, minimum)
@@ -755,12 +748,12 @@ class CatalogueTests(unittest.TestCase):
         note = next(i["counter"] for i in self.ideas if i["name"] == "侦察员")
         for text in (note, self.moves["scout.scan"]["cost"]):
             self.assertIn(f"每次至少扣 {minimum:g} 秒。收起后还剩至少 {minimum:g} 秒储备，就能立即再开", text)
-            self.assertIn(f"最后一次收起 {rest} 秒后开始回充，每 {rate} 秒补 1 秒", text)
+            self.assertIn(f"最后一次收起 {rest:g} 秒后开始回充，每 {rate:g} 秒补 1 秒", text)
         self.assertIn(f"还剩 {remaining:g} 秒，等 {rest + (minimum - remaining) * rate:g} 秒可再开", note)
         self.assertIn(f"耗尽后要等 {rest + minimum * rate:g} 秒", note)
         self.assertIn(f"耗尽后等 {minimum * rate:g} 秒可再开", note)
         scan = self.moves["scout.scan"]
-        self.assertIn(f"{rest} + {minimum} × {rate} = {rest + minimum * rate:g} 秒", scan["reason"])
+        self.assertIn(f"{rest:g} + {minimum:g} × {rate:g} = {rest + minimum * rate:g} 秒", scan["reason"])
         self.assertEqual(scan["budget"]["F"], 2)
 
     def test_spirit_zero_refill_delay_does_not_grant_instant_reserve(self):
@@ -835,49 +828,21 @@ class CatalogueTests(unittest.TestCase):
         for key in ("show_marker", "refresh_point"):
             self.assertIn(f"{mark:g} 秒", atoms[key])
 
-    def test_balance_update_is_on_the_top_page_and_only_restores_fourteen_sliders(self):
-        advanced = budget.HERE.parent / "src/RatLab.Advanced"
-        options = (advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
-        reset = re.findall(r"_values\.(\w+)\s*=\s*n,\s*(?:10,\s*)?rebalanced:\s*true", options)
-        self.assertCountEqual(reset, [
-            "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths",
-            "ScoutRest", "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
-            "GambleSeconds", "FighterTugs", "DuelStunTenths"])
-        with (advanced / "Text/settings.tsv").open(encoding="utf-8-sig") as stream:
-            labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
-        self.assertEqual(labels["skill.rebalance"], f"应用本版平衡（{len(reset)} 项）")
-        self.assertEqual(labels["skill.rebalance-current"], f"已采用本版平衡（{len(reset)} 项）")
-        english = build.translations("settings.tsv")
-        self.assertEqual(english["skill.rebalance"][1], f"Apply balance ({len(reset)} values)")
-        for name in ("presses to escape", "stun on loss"):
-            self.assertIn(name, english["skill.rebalance-scope"][1].lower())
-        host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
-        draw = host.split("void Draw(Panel panel)", 1)[1].split("\n    }", 1)[0]
-        self.assertEqual(host.count("_skills.BalanceUpdate(panel);"), 1)
-        self.assertLess(draw.index("_skills.BalanceUpdate(panel);"), draw.index("panel.Note("))
-        self.assertIn('panel.Note(Text.Label("skill.rebalance-current"))', options)
-        self.assertIn('panel.Button(Text["skill.rebalance"])', options)
-        tuning = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
-        self.assertLess(set(reset), set(re.findall(r"\bpublic byte (\w+);", tuning)))
-        seconds = int(re.search(r"\bGambleSeconds\s*=\s*(\d+)", tuning)[1])
+    def test_escape_and_duel_loss_quote_the_defaults(self):
+        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
         presses = int(re.search(r"\bFighterTugs\s*=\s*(\d+)", tuning)[1])
         stun = int(re.search(r"\bDuelStunTenths\s*=\s*(\d+)", tuning)[1]) / 10
         self.assertEqual((presses, stun), (8, 1.5))
         self.assertIn(f"{presses} 次（{presses // 2} 组）", self.moves["fighter.escape"]["trigger"])
         self.assertIn(f"眩晕 {stun:g} 秒", self.moves["gunslinger.duel"]["cost"])
         self.assertIn("原枪掉在脚边", self.moves["gunslinger.duel"]["cost"])
+
+    def test_the_guide_names_the_reset_buttons_of_the_board(self):
         guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
-        for token in ("__REBALANCE__", "__REBALANCE_CURRENT__"):  # The build fills in the two menu labels.
-            self.assertIn(f"「{token}」", guide)
-        self.assertIn(f"赌徒猜碗时限恢复到 {seconds} 秒", guide)
-        self.assertIn(f"格斗家挣脱所需按键恢复到 {presses} 次", guide)
-        self.assertIn(f"枪手落败眩晕恢复到 {stun:g} 秒", guide)
-        self.assertIn("旧键 <code>DecoyTenths</code> 和 <code>Boost</code> 的自定义值不会迁移", guide)
-        for key in ("skill.scan-rest", "skill.warning", "skill.listen-scan", "skill.echo", "skill.listen-root",
-                    "skill.gamble-time", "skill.escape", "skill.duel-stun"):
-            name = labels[key].split("（")[0]
-            self.assertIn(name, labels["skill.rebalance-scope"])
-            self.assertIn(name, guide)
+        board = build.translations("api.tsv", build.ADVANCED.parent / "RatLab.API")
+        for key in ("board.reset", "board.reset-tab", "board.reset-all", "group.changes", *(
+                "tab." + tab for tab in ("match", "rats", "chef"))):
+            self.assertIn(f"「{board[key][0]}」", guide)
 
     def test_sentry_warning_and_recall_use_separate_defaults(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"
@@ -904,7 +869,7 @@ class CatalogueTests(unittest.TestCase):
         fighter = next(row for row in self.ideas if row["name"] == "格斗家")
         for text in (page, fighter["play"], self.moves["fighter.escape"]["trigger"]):
             self.assertIn(f"同一次被抱按满 {count} 次（{count // 2} 组）", text)
-        self.assertIn(f'共用本人 {values["FighterCd"]} 秒冷却', fighter["job"]["effect"])
+        self.assertIn(f'两招各自冷却 {values["FighterCd"]} 秒', fighter["job"]["effect"])
         self.assertIn(f'{values["Stamina"]} 秒冲刺免耗', fighter["job"]["effect"])
 
     def test_player_guides_identify_plugins_without_deriving_a_wire_channel(self):
@@ -918,25 +883,24 @@ class CatalogueTests(unittest.TestCase):
         """Collect every configuration key from the plugin sources, without using the guide's own index."""
         root = budget.HERE.parent
         advanced = root / "src/RatLab.Advanced"
-        bound = {}
-        for menu, folder in (("职业与任务", advanced), ("房间与救援", root / "src/RatLab.QoL"),
-                             ("地图与房间", root / "extensions/RatLab.Rooms")):
+        bound = []
+        for folder in (advanced, root / "src/RatLab.QoL", root / "extensions/RatLab.Rooms"):
             code = "\n".join(path.read_text(encoding="utf-8-sig") for path in sorted(folder.rglob("*.cs"))
                              if not {"obj", "bin", "tests"} & set(path.relative_to(folder).parts))
-            bound[menu] = [f"[{section}] {key}" for section, key in re.findall(
+            bound += [f"[{section}] {key}" for section, key in re.findall(
                 r'(?:\b[cC]onfig\.Bind(?:<\w+>)?\(|new Option\(config,)\s*"(\w+)",\s*"(\w+)"', code)]
         source = {name: (advanced / file).read_text(encoding="utf-8") for name, file in (
             ("draw", "Rules/JobDraw.cs"), ("tuning", "Rules/Tuning.cs"), ("skills", "Settings/SkillOptions.cs"), ("tarot", "Rules/TarotRules.cs"))}
         cards = re.search(r"enum TarotCard : byte\s*\{([^}]+)\}", source["tarot"])[1]
         own = budget.own_roles()
-        bound["职业与任务"] += [f"[{name}] {key}" for name, (_, code) in own.items()
-                           for key in ["Enabled", *re.findall(r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:|\d)', code)]]
+        bound += [f"[{name}] {key}" for name, (_, code) in own.items()
+                  for key in ["Enabled", *re.findall(r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:|\d)', code)]]
         for section, keys in (("Rats", [k for k in budget.rat_duties(source["draw"]) if k.lower() not in own]),
                               ("Chef", [k for k in budget.chef_styles(source["draw"]) if k.lower() not in own]),
                               ("Skills", sorted(set(re.findall(r"\bnameof\(Tuning\.(\w+)\)", source["skills"])))),
                               ("Match", re.findall(r"new Slider\(config, nameof\(Plugin\.(\w+)\)", source["skills"])),
                               ("Tarot", [card for card in re.findall(r"\b[A-Z]\w+", cards) if card != "None"])):
-            bound["职业与任务"] += [f"[{section}] {key}" for key in keys]
+            bound += [f"[{section}] {key}" for key in keys]
         return bound
 
     @staticmethod
@@ -946,14 +910,12 @@ class CatalogueTests(unittest.TestCase):
 
     def test_the_menu_finder_lists_every_bound_setting_once(self):
         index = build.settings_index()
-        listed = {}
-        for key, path in index.items():
-            listed.setdefault(path.split(" → ")[1], []).append(key)
-        bound = self.bound_settings()
-        self.assertEqual(listed.keys(), bound.keys())
-        for menu, keys in bound.items():
-            with self.subTest(menu=menu):
-                self.assertCountEqual(listed[menu], keys)
+        self.assertCountEqual(index, self.bound_settings())
+        board = build.translations("api.tsv", build.ADVANCED.parent / "RatLab.API")
+        # The board shows its fixed tabs in this order. Players has no settings of its own.
+        panel = (build.ADVANCED.parent / "RatLab.API/Panel.Board.cs").read_text(encoding="utf-8")
+        tabs = re.findall(r"Tab(\w+)", re.search(r"BuiltInTabs = \{([^}]+)\}", panel)[1])
+        self.assertEqual({path.split(" → ")[1] for path in index.values()}, {board["tab." + tab.lower()][0] for tab in tabs})
 
     def test_setting_paths_match_the_independently_tested_game_bindings(self):
         root = budget.HERE.parent
@@ -961,15 +923,14 @@ class CatalogueTests(unittest.TestCase):
         with (root / "src/RatLab.Advanced/Text/settings.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         index = build.settings_index()
-        advanced = "房间规则 → 职业与任务 → "
-        home = advanced + "职业对抗 → "
-        pages = {"page.common": home + labels["page.common"]}
+        home = "房间规则 → 本局 → "
+        pages = {"page.common": "房间规则 → 厨师 → " + labels["page.common"]}
         draw = (root / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
-        for keys, group, section in ((budget.rat_duties(draw), "老鼠职业", "Rats"),
-                                     (budget.chef_styles(draw), "厨师流派", "Chef")):
+        for keys, group, section in ((budget.rat_duties(draw), "老鼠", "Rats"),
+                                     (budget.chef_styles(draw), "厨师", "Chef")):
             for key in keys:
-                pages[key] = advanced + group + " → " + self.by_id[key.lower()]["name"]
-                self.assertEqual(index[self.switch(section, key)], pages[key] + "（右侧开关）")
+                pages[key] = "房间规则 → " + group + " → " + self.by_id[key.lower()]["name"]
+                self.assertEqual(index[self.switch(section, key)], pages[key] + "（名单上的开关）")
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
@@ -981,13 +942,15 @@ class CatalogueTests(unittest.TestCase):
         offset = int(re.search(r"int offset = (\d+);", probe)[1])
         # The fields of a role with its own class stay in the frame, but its sliders are in its own section.
         skills = (root / "src/RatLab.Advanced/Settings/SkillOptions.cs").read_text(encoding="utf-8")
-        fields = [field for field in re.findall(r"\bpublic byte (\w+);", tuning) if f"nameof(Tuning.{field})" in skills]
+        wire = re.findall(r"\bpublic byte (\w+);", tuning)
+        fields = [field for field in wire if f"nameof(Tuning.{field})" in skills]
         captions = [(page, "skill." + label)
                     for page, choices in re.findall(r'Page\("([^"]+)", ([^;]+?)\);', probe)
                     for label in re.findall(r'"([^"]+)"', choices)]
-        implicit = fields[offset:offset + len(captions)]
+        implicit = wire[offset:offset + len(captions)]
         self.assertEqual(len(implicit), len(captions))
         rows.extend((page, field, "", label) for (page, label), field in zip(captions, implicit))
+        rows = [row for row in rows if row[1] not in wire or row[1] in fields]
         self.assertCountEqual([synced for _, synced, _, _ in rows if synced], fields)
         self.assertEqual(len({synced or host for _, synced, host, _ in rows}), len(rows))
         self.assertEqual({host for _, _, host, _ in rows if host}, {"WatchTenths"})
@@ -996,21 +959,21 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(index[key], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.rsplit(" → ", 1)[0] for path in index.values()
                                  if path.startswith(pages["page.common"] + " → ")),
-                         {pages["page.common"]: 7, pages["page.cooldowns"]: 3})
+                         {pages["page.common"]: 6, pages["page.cooldowns"]: 3})
         self.assertEqual(len(set(index.values())), len(index))
-        self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
-        self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
-        self.assertEqual(index["[Match] CageCheck"], home + "开笼时机判定")
+        self.assertEqual(index["[Match] Enabled"], home + "职业对抗")
+        self.assertEqual(index["[Match] Traps"], home + "受伤和下药 → 鼠夹与受伤")
+        self.assertEqual(index["[Match] CageCheck"], home + "笼子 → 开笼时机判定")
         for retired in ("ScaleRitualUses", "BottleCheck"):
             self.assertNotIn("[Match] " + retired, index)
-        self.assertEqual(index["[Match] PoisonAlarm"], home + "毒饵警报")
-        self.assertEqual(index["[Match] FastPoison"], home + "快速下药")
+        self.assertEqual(index["[Match] PoisonAlarm"], home + "受伤和下药 → 毒饵警报")
+        self.assertEqual(index["[Match] FastPoison"], home + "受伤和下药 → 快速下药")
         self.assertEqual(list(index).index("[Match] FastPoison"), list(index).index("[Match] PoisonAlarm") + 1)
-        self.assertEqual(index["[Match] FillRoles"], home + "全员职业")
-        self.assertEqual(index["[Chef] Breath"], home + "厨师通用 → 屏息")
-        self.assertEqual(index["[Match] MoveEmptyCage"], home + "厨师通用 → 厨师可搬空笼")
-        self.assertEqual(index["[Match] CageHunger"], home + "厨师通用 → 笼内饥饿加速")
-        self.assertEqual(index["[Chef] QuickCarry"], home + "厨师通用 → 大房抱鼠加速")
+        self.assertEqual(index["[Match] CageHunger"], home + "笼子 → 笼内饥饿加速")
+        self.assertEqual(index["[Match] FillRoles"], home + "职业对抗 → 全员职业")
+        self.assertEqual(index["[Chef] Breath"], pages["page.common"] + " → 屏息")
+        self.assertEqual(index["[Match] MoveEmptyCage"], pages["page.common"] + " → 厨师可搬空笼")
+        self.assertEqual(index["[Chef] QuickCarry"], pages["page.common"] + " → 大房抱鼠加速")
 
     def test_tarot_draw_settings_have_their_own_host_pages(self):
         root = build.ADVANCED
@@ -1018,7 +981,7 @@ class CatalogueTests(unittest.TestCase):
         faces = build.translations("tarot.tsv")
         options = (root / "Settings/TarotOptions.cs").read_text(encoding="utf-8")
         skills = (root / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
-        self.assertIn('panel.Page(Text, "page.odds", Cards.Draw)', skills)
+        self.assertIn("Cards.Draw(panel);", skills)
         self.assertIn('config.Bind("Tarot", card.ToString(), TarotOdds.Auto', options)
         self.assertIn("Auto = -1", (root / "Rules/TarotOdds.cs").read_text(encoding="utf-8"))
         tarot = (root / "Tarot.cs").read_text(encoding="utf-8")
@@ -1030,7 +993,7 @@ class CatalogueTests(unittest.TestCase):
             "food": ["Sun", "Moon", "WheelUp", "WheelDown", "Lovers"],
             "move": ["HangedMan", "Magician", "Star", "Devil", "Tower"],
         }
-        page = "房间规则 → 职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率"
+        page = "房间规则 → 老鼠 → 塔罗师"
         expected = {}
         for group, cards in groups.items():
             label = text["page.odds-" + group][0]
@@ -1049,7 +1012,8 @@ class CatalogueTests(unittest.TestCase):
         path = build.ADVANCED / "Settings/HostOptions.cs"
         read = budget.Path.read_text
         source = read(path, encoding="utf-8")
-        for page in ('panel.Page(Text, "page.rats", Rats);', 'panel.Page(Text, "page.chefs", Chefs);'):
+        for page in ("panel.Tab(Panel.TabRats, Rats);", "panel.Tab(Panel.TabChef, Chefs);"):
+            self.assertIn(page, source)
             def duplicate(file, **kwargs):
                 return source.replace(page, page * 2) if file == path else read(file, **kwargs)
 
@@ -1064,7 +1028,7 @@ class CatalogueTests(unittest.TestCase):
         # A fresh install starts with both main switches on. Saved choices stay as they are.
         self.assertIn("string title, bool initial = true", host)
         self.assertIn('"Enabled", "host.enabled", detail: Roles);', host)
-        self.assertIn('"Tasks", "host.tasks", detail: TaskRules);', host)
+        self.assertIn('"Tasks", "host.tasks", detail: TaskState);', host)
         self.assertIn('"PoisonAlarm", "host.poison-alarm"', host)
         self.assertIn('"FastPoison", "host.fast-poison"', host)
         # One missing or different copy returns the whole round to the original rules.
@@ -1086,8 +1050,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("(sharedScene || job != Job.Tarot) && _settings.Allows(job)", plugin)
         self.assertIn("JobDraw.Rats(rats, Pick, AllowsRat,", plugin)
         index = build.settings_index()
-        home = "房间规则 → 职业与任务 → 任务异化"
-        self.assertEqual(index["[Match] Tasks"], home)
+        self.assertEqual(index["[Match] Tasks"], "房间规则 → 本局 → 任务异化")
+        home = "房间规则 → 任务"
         children = [("ExpandedGoals", "扩展任务池"), ("ShuffleGoals", "随机任务点"),
                     ("ShuffleRitual", "随机复活法阵"), ("RandomPhone", "随机电话号码"), ("GoalLock", "任务锁定")]
         for key, title in children:
@@ -1101,7 +1065,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertNotIn("[Match] " + key, index)
             self.assertNotIn(f'"Match", "{key}"', host)
         nested = sum(path.startswith(name + " → ") for path in index.values() for name in names)
-        self.assertEqual(sum(path.startswith(home) for path in index.values()), len(["Tasks", "GoalLockSeconds"]) + len(names) + nested)
+        self.assertEqual(sum(path.startswith(home) for path in index.values()), len(["GoalLockSeconds"]) + len(names) + nested)
 
     def test_cage_and_care_prompts_use_their_own_windows(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -1166,9 +1130,11 @@ class CatalogueTests(unittest.TestCase):
         with (src / "Text/qol.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         index = build.settings_index()
-        home = "房间规则 → " + labels["page.qol"] + " → "
+        homes = {"Room": "房间规则 → 本局 → ", "Cage": "房间规则 → 本局 → 笼子 → "}
         self.assertIn('Panel.RegisterOptions(Id, Copy, "page.qol", Draw, versusOnly: false)', plugin)
-        self.assertLess(plugin.index("RoomSize.Draw(panel)"), plugin.index("if (!panel.Versus)"))
+        self.assertIn("panel.Tab(Panel.TabMatch, Match)", plugin)
+        self.assertLess(plugin.index("RoomSize.Draw)"), plugin.index("if (!panel.Versus)"))
+        self.assertLess(plugin.index("if (!panel.Versus)"), plugin.index('panel.Group("cage"'))
         bindings = re.findall(r'(_\w+) = [cC]onfig.Bind\("(\w+)", "(\w+)", (\S+),', size + plugin)
         self.assertEqual(len(bindings), 3)
         for field, section, key, default in bindings:
@@ -1177,8 +1143,8 @@ class CatalogueTests(unittest.TestCase):
                 caption = re.search(r'panel\.Step\(Plugin\.Copy\.Label\("([^"]+)"\)', size)[1]
             else:
                 self.assertEqual(default, "false")
-                caption = re.search(rf'panel\.Toggle\(Copy\.Label\("([^"]+)"\), {field}\.Value\)', plugin)[1]
-            self.assertEqual(index[f"[{section}] {key}"], home + labels[caption])
+                caption = re.search(rf'cage\.Toggle\(Copy\.Label\("([^"]+)"\), {field}\.Value, {default}\)', plugin)[1]
+            self.assertEqual(index[f"[{section}] {key}"], homes[section] + labels[caption])
         limits = dict(re.findall(r'const int (\w+)Seats = (\d+);', teams))
         self.assertIn(f"默认 {limits['Default']}，可调至 {limits['Min']}～{limits['Max']} 人",
                       (budget.HERE / "template.html").read_text(encoding="utf-8"))
@@ -1191,7 +1157,7 @@ class CatalogueTests(unittest.TestCase):
         groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
                   ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Heist", "Relight")))
         for parent, prefix, label, keys in groups:
-            path = "房间规则 → 职业与任务 → 任务异化 → " + parent + " → "
+            path = "房间规则 → 任务 → " + parent + " → "
             self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))
             for item in keys:
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
@@ -1211,7 +1177,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(build.room_labels(plugin, "Modes"), ["rooms.original", "rooms.title"])
         self.assertEqual(build.room_labels(plugin, "Variants"), [
             "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix"])
-        root = "房间规则 → 地图与房间 → 地图来源 → "
+        root = "房间规则 → 地图 → 地图来源 → "
         restaurant = root + "原版餐厅 → 餐厅布局 → "
         self.assertEqual(index["[Match] Mode"], root + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + table["rooms.challenge"][0])
         self.assertEqual(index["[Match] Room"].splitlines(), [
@@ -1509,7 +1475,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_source_must_be_an_existing_method_in_the_declared_file(self):
         self.reject(self.move["atoms"][0], "source",
-                    "src/RatLab.Advanced/Rules/Balance.cs#ScanSeconds",  # property
+                    "src/RatLab.Advanced/Rules/Balance.cs#ScarecrowSeconds",  # property
                     "src/RatLab.Advanced/Movement.cs#Play",                  # another class
                     "src/RatLab.Advanced/Missing.cs#Play",
                     "src/RatLab.Advanced/../RatLab.Advanced/FieldEffects.cs#Play")

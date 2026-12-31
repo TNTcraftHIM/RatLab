@@ -80,7 +80,7 @@ internal static partial class Scenarios
                 "Angel still revives the remaining ghost when the circle is dark and exhausted");
 
             altar = Start(4, Job.Medium, Job.None, Job.None, Job.None);
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             ghost = Game.Ghosts.Single();
             Require(ghost.IsSpawned && !altar.CanBeInteractedBy(ghost) && altar.UsesLeftVar.Value == 3,
                 "a living projection cannot spend a use or create an extra rat");
@@ -129,7 +129,7 @@ internal static partial class Scenarios
             StartRound(Time.time + 1, new[] { Job.Medium, Job.None, Job.None, Job.None }, ChefStyle.Listen);
             UiProbe.AllowSceneEffect = true;
             Physics.Path = System.Array.Empty<Collider>();
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             var ghost = Game.Ghosts.Single();
             var circle = new Pentagram();
             var pose = new RatAnimation { Rat = Runner };
@@ -396,12 +396,14 @@ internal static partial class Scenarios
 
     private static void CheckWildcardLastDraw()
     {
+        // The first draw takes Tarot and leaves the gap in its place, so the same pick then draws the gap.
+        var pool = JobDraw.Roles.Where(job => job != Job.Wildcard && JobDraw.FitsRatCount(job, 3)).ToList();
         foreach (bool borrowed in new[] { true, false })
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(3, 3);
             ReportTaskVersions(RatLab.API.Panel.Version);
-            UnityEngine.Random.PickLast = true;
+            UnityEngine.Random.Pick = (low, high) => low == 0 && high == pool.Count ? pool.IndexOf(Job.Tarot) : null;
             StartSession(Time.time + 1, Phase.Match, new[] { Job.Wildcard, Job.None, Job.None }, ChefStyle.Listen);
             if (!borrowed)
                 Tick((float)Last(Runner).RotationAt + .125f);
@@ -411,7 +413,7 @@ internal static partial class Scenarios
             Runner.KillMeServerRpc();
             Tick(Time.time + .125f);
             Tick((float)dying.RotationAt + 2);
-            UnityEngine.Random.PickLast = false;
+            UnityEngine.Random.Pick = null;
             Game.CreateGhostRatServerRpc(0, 0, Vector3.zero);
             Tick(Time.time + .5f);
             var ghost = Game.Ghosts.Single();
@@ -426,7 +428,7 @@ internal static partial class Scenarios
         SeatPlayers(3, 0);
         StartRound(Time.time + 1, new[] { Job.Medium, Job.None, Job.None }, ChefStyle.Listen);
         Runner.DeferDeath = true;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var ghost = Game.Ghosts.Single();
         Fighter.RatStateVar.Value = State.Dead;
         Fighter.ControllingClientIdVar.Value = 999;
@@ -486,7 +488,7 @@ internal static partial class Scenarios
             "a replay or late altar action cannot duplicate the new body");
 
         Tick(Time.time + .5f);
-        revived.TauntServerRpc();
+        revived.PressTaunt();
         var projection = Game.Ghosts.Single();
         AsGuest(projection, messages =>
         {

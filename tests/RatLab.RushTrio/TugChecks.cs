@@ -60,8 +60,12 @@ public sealed partial class TrioProbe
         Log($"emit kind={TugKind} count={_issued} epoch={Epoch} recipient={recipient} actor={actor} x={x} y={y} z={z} yaw={yaw} start={sent:R} held={Holding(passenger)}");
     }
 
-    private static void ReadGuestPull(ulong sender, uint epoch, ulong actor, double stamp, float x, float y, float z, float yaw)
+    private static void ReadGuestPull(ulong sender, Packet packet)
     {
+        uint epoch = packet.Epoch;
+        ulong actor = packet.Get<ulong>("Actor");
+        double stamp = packet.Get<double>("Start");
+        float x = packet.Get<float>("X"), y = packet.Get<float>("Y"), z = packet.Get<float>("Z"), yaw = packet.Get<float>("Yaw");
         var passenger = Passenger(++_received);
         // The last pair and release are sent together. NGO can replicate the empty hand first.
         _badPacket |= !Cook || Host || epoch != Epoch || sender != 0 || actor != passenger.NetworkObjectId ||
@@ -69,7 +73,7 @@ public sealed partial class TrioProbe
             !(stamp >= _wireStamp + .2 - 1e-9 && stamp < double.PositiveInfinity);
         _wireStamp = stamp;
         _wireSign = x;
-        Log($"wire bytes=40 kind={TugKind} count={_received} epoch={epoch} sender={sender} recipient={Net.LocalClientId} actor={actor} x={x} y={y} z={z} yaw={yaw} start={stamp:R} held={Holding(passenger)}");
+        Log($"wire bytes={packet.Bytes} kind={TugKind} count={_received} epoch={epoch} sender={sender} recipient={Net.LocalClientId} actor={actor} x={x} y={y} z={z} yaw={yaw} start={stamp:R} held={Holding(passenger)}");
     }
 
     private static void ObservePlay(object cast)

@@ -183,7 +183,7 @@ internal sealed class HostOptions
             panel.Note(Text.Label("home.challenge"));
     }
 
-    private void Rats(Panel panel) => RoleOptions.Draw(panel, RoleSide.Rats, _ratRows);
+    private void Rats(Panel panel) => RoleOptions.Draw(panel, RoleSide.Rats, _ratRows, _skills.More);
 
     // 只数单厨局中一定能发出的名额，不抽签、不猜玩家身份。
     private Caption? RatPreview(Panel panel)

@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using BepInEx.Bootstrap;
+using HarmonyLib;
+using Unity.Netcode;
+
+namespace RatLab;
+
+// 一条对局消息的副本。长度和字段位置都照待测插件里的结构算，不经过它的收发代码。格式见 docs/protocol.md。
+internal sealed class Packet
+{
+    // 局次和种类。
+    private const int Head = sizeof(uint) + sizeof(byte);
+    // 每种消息的正文。Action 只有一个字节，没有结构。
+    private static readonly Dictionary<string, string> Bodies = new()
+    {
+        ["State"] = "StateMessage",
+        ["Tasks"] = "TaskFrame",
+        ["Numbers"] = "Tuning",
+        ["Effect"] = "Cast",
+        ["Gamble"] = "GambleNotice",
+        ["Card"] = "TarotResult",
+        ["Press"] = "PressMessage",
+        ["Action"] = null,
+        ["Report"] = "MoleView",
+        ["Exile"] = "ExileReport",
+        ["Ready"] = "GambleReady",
+        ["Care"] = "CareRequest",
+        ["Snare"] = "SnareRequest",
+        ["Cage"] = "CageReport",
+        ["Sight"] = "ScoutSignal"
+    };
+
+    private readonly byte[] _data;
+    internal readonly uint Epoch;
+    internal readonly string Kind;
+    // 种类认得，长度正好，职业散列在本机查得到。
+    internal readonly bool Valid;
+    // 正文的结构。个人状态已经按散列还原出职业。
+    internal readonly object Body;
+    // 状态和按键请求里的职业。0 表示没有职业，Role 是它在本机的名字。
+    internal readonly ulong RoleKey;
+    internal readonly string Role;
+
+    internal int Bytes => _data.Length;
+    internal byte Action => _data[Head];
+
+    internal Packet(FastBufferReader reader)
+    {
+        // 按值传进来的 reader 和 NGO 共用游标，只能抄一份，不能往前读。
+        _data = reader.ToArray().Skip(reader.Position).ToArray();
+        Epoch = BitConverter.ToUInt32(_data, 0);
+        Kind = Enum.GetName(Find("Message"), _data[sizeof(uint)]);
+        if (Kind == null || !Bodies.TryGetValue(Kind, out string body) || Bytes < Size(Kind))
+            return;
+        int end = Size(Kind);
+        // 登记职业的数值接在后面，每段是散列、个数和数值。
+        while (Kind == "Numbers" && end < Bytes)
+            end += sizeof(ulong) + sizeof(int) + sizeof(int) * BitConverter.ToInt32(_data, end + sizeof(ulong));
+        Valid = end == Bytes;
+        if (body == null)
+            return;
+        var pin = GCHandle.Alloc(_data, GCHandleType.Pinned);
+        Body = Marshal.PtrToStructure(pin.AddrOfPinnedObject() + Head, Find(body));
+        pin.Free();
+        if (Kind is not ("State" or "Press"))
+            return;
+        RoleKey = Get<ulong>("Role");
+        Role = RoleName(RoleKey);
+        Valid &= RoleKey == 0 || Role != null;
+        if (Kind != "State")
+            return;
+        Valid &= AccessTools.Field(Find("Frame"), "Job").GetValue(Get<object>("Frame")).ToString() is "None" or "Chef" or "Ghost";
+        Body = AccessTools.Method(Body.GetType(), "Read").Invoke(Body, null);
+    }
+
+    internal T Get<T>(string field) => (T)AccessTools.Field(Body.GetType(), field).GetValue(Body);
+    internal string Name(string field) => Get<object>(field).ToString();
+
+    // 状态里从一个字段到另一个字段之前全是 0，不写终点就查到包尾。没启动的技能不能串进来。
+    internal bool Idle(string from, string to = null)
+    {
+        static int At(string field) => Head + Offset("StateMessage", "Frame") + Offset("Frame", field);
+        return _data.Take(to == null ? Bytes : At(to)).Skip(At(from)).All(value => value == 0);
+    }
+
+    // 写进日志的一行，核对脚本拿 Wire.ps1 里的预期来比。
+    internal static string Layout()
+    {
+        int shot = Head + sizeof(ulong) + sizeof(byte) + Marshal.SizeOf(Find("DuelRequest"));
+        int settings = Find("Tuning").GetFields(BindingFlags.Public | BindingFlags.Instance).Length;
+        return $"wire={string.Join(",", Bodies.Keys.Select(kind => $"{kind}:{Size(kind)}"))},Send:{shot} settings={settings}";
+    }
+
+    private static int Size(string kind) => Head + (Bodies[kind] == null ? sizeof(byte) : Marshal.SizeOf(Find(Bodies[kind])));
+    private static int Offset(string type, string field) => Marshal.OffsetOf(Find(type), field).ToInt32();
+    private static Type Find(string name) => Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly
+        .GetType("RatLab.Advanced." + name, true);
+
+    private static string RoleName(ulong key) => new[] { "Job", "Style" }
+        .Select(side => AccessTools.Method(Find("RoleKeys"), side).Invoke(null, new object[] { key }).ToString())
+        .FirstOrDefault(name => name != "None");
+}

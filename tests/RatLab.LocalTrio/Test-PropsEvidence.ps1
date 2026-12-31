@@ -7,6 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatSamples.ps1" -Scenario Props
+$worn = "message=Press role=$(Get-RatLabRoleKey 'Puppeteer') bytes=$($RatLabWire.Press)"
 
 function New-PropsLog([string]$Role, [bool]$Swap) {
     # Non-sequential guest IDs catch confusion between a client's seat and its network ID.
@@ -33,7 +34,7 @@ function New-PropsLog([string]$Role, [bool]$Swap) {
                 if ($Role -eq $pilot) { $lines += "propsF r=$r actor=$wearer count=1 control=True" }
                 if ($Role -eq 'host') {
                     if ($pilot -ne 'host') {
-                        $lines += "wearRequest r=$r bytes=52 sender=$($clients[$pilot]) actor=$wearer item=$item epoch=$epoch valid=True"
+                        $lines += "wearRequest r=$r $worn sender=$($clients[$pilot]) item=$item epoch=$epoch valid=True"
                     }
                     $lines += 'OK wearing charges one five-point fee'
                 }
@@ -110,7 +111,7 @@ if ($synthetic) {
             Test-SeatRejection one 'r=2 stage=worn item=402 by=203 owner=0' 'r=2 stage=worn item=402 by=- owner=0' 'item 2-worn'
             Test-SeatRejection host 'props r=2 epoch=43' 'props r=2 epoch=42' 'Invalid epoch'
             Test-SeatRejection host '(OK wearing charges one five-point fee)(?=\r?\n\[Trio17\] host t=[\d.]+ props-item r=2)' (
-                "wearRequest r=2 bytes=52 sender=0 actor=203 item=402 epoch=43 valid=True" + [Environment]::NewLine +
+                "wearRequest r=2 $worn sender=0 item=402 epoch=43 valid=True" + [Environment]::NewLine +
                 '[Trio17] host t=75.000 $1') 'wear fee 2'
             Test-SeatRejection two 'BOWL_SIX r=2 epoch=43 rat=202 bowl=702' 'BOWL_SIX r=2 epoch=43 rat=202 bowl=402' 'inconsistent real bowl'
         }
@@ -122,10 +123,7 @@ $partner = if ($pilot -eq 'one') { 'two' } else { 'one' }
 Test-SeatWire
 Test-SeatRejection host $channelPattern 'advanced.v47' 'Advanced wire layout'
 Test-SeatRejection one $channelPattern 'advanced.v46' 'Advanced wire layout'
-Test-SeatRejection two 'payload=382 frame=378' 'payload=405 frame=401' 'Advanced wire layout'
-Test-SeatRejection two 'tuning=66' 'tuning=72' 'Advanced wire layout'
-Test-SeatRejection host 'OK props request=52' 'OK props request=48' 'props protocol'
-Test-SeatRejection one 'request=52 bowl=23' 'request=52 bowl=22' 'props protocol'
+Test-SeatRejection one 'OK props bowl=23' 'OK props bowl=22' 'props protocol'
 Test-SeatRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-SeatRejection two 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
 Test-SeatRejection two 'profile stage=exit saveHook=True' 'profile stage=exit saveHook=False' 'final isolation'
@@ -135,9 +133,10 @@ Test-SeatRejection two '( props r=1 .+?chef=)\d+/' '${1}4999999/' 'wrong roster 
 Test-SeatRejection host '( props r=1 epoch=)\d+' '${1}4294967296' 'Invalid epoch'
 Test-SeatRejection $pilot '(propsF r=1 .+?count=)1' '${1}2' 'wear input 1'
 Test-SeatRejection $partner '(propsF r=1 .+?count=2 control=)True' '$1False' 'bowl input 1-CLEAR'
-Test-SeatRejection host 'wearRequest r=1 bytes=52' 'wearRequest r=1 bytes=48' 'wear request 1'
+Test-SeatRejection host 'wearRequest r=1 message=Press' 'wearRequest r=1 message=Send' 'wear request 1'
+Test-SeatRejection host '(wearRequest r=1 .+?role=)\w+' ('${1}' + (Get-RatLabRoleKey 'Tarot')) 'wear request 1'
+Test-SeatRejection host '(wearRequest r=1 .+?bytes=)\d+' '${1}1' 'wear request 1'
 Test-SeatRejection host '(wearRequest r=1 .+?sender=)\d+' '${1}0' 'wear request 1'
-Test-SeatRejection host '(wearRequest r=1 .+?actor=)\d+' '${1}4999999' 'wear request 1'
 Test-SeatRejection host '(wearRequest r=1 .+?item=)\d+' '${1}4999999' 'wear request 1'
 Test-SeatRejection host '(wearRequest r=1 .+?epoch=)\d+' '${1}0' 'wear request 1'
 Test-SeatRejection host '(wearRequest r=1 .+?valid=)True' '$1False' 'wear request 1'

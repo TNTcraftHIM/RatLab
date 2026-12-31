@@ -365,7 +365,7 @@ internal sealed class FieldEffects : MonoBehaviour
             string other = SwapRules.DisplayName(actor ? actor.UserNameVar.Value.ToString() : null) ?? Words.Events["swap.name"];
             bool spirit = game.GetControlledPlayerController() is GhostController;
             NativeHud.Say(cast.Kind == EffectKind.Swapping
-                ? Words.Events.Format("swap.self", other, Tuning.Current.SwapCost)
+                ? Words.Events.Format("swap.self", other, RoleRuntime.Number(Job.Magician, Magician.Cost))
                 : Words.Events.Format(spirit ? "swap.body" : "swap.other", other), 2f);
             return;
         }

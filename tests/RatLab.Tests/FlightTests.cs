@@ -458,13 +458,13 @@ public class FlightTests
     public void BoostWindowRejectsExpiredAndImplausibleTimestamps()
     {
         Assert.True(Flight.Active(0.1, 3));
-        Assert.True(Flight.Active(4, Balance.ScanSeconds));
-        Assert.False(Flight.Active(0, Balance.ScanSeconds));
+        Assert.True(Flight.Active(4, 4));
+        Assert.False(Flight.Active(0, 4));
         Assert.False(Flight.Active(-0.01, 3));
         Assert.True(Flight.Active(3, 3));
         Assert.True(Flight.Active(3.3, 3));
         Assert.False(Flight.Active(3.301, 3));
-        Assert.False(Flight.Active(4.4, Balance.ScanSeconds));
+        Assert.False(Flight.Active(4.4, 4));
         Assert.False(Flight.Active(double.NaN, 3));
     }
 }

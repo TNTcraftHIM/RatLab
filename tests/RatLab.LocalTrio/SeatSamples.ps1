@@ -27,9 +27,9 @@ if ($synthetic) {
 }
 function New-SeatHeader {
     "boot token=$Token batch=True loopback=127.0.0.1:27841"
-    'OK exact plugin set and version','OK no ritual scaling setting is bound','OK role cage check defaults on and follows the host fixture','OK Advanced wire sizes'
-    if ($Scenario -ceq 'Props') { 'OK props request=52 bowl=23' }
-    "channel=ratlab.advanced.$version payload=382 frame=378 report=32 cast=40 action=5 aimed=8 tuning=66 sight=29"
+    'OK exact plugin set and version','OK no ritual scaling setting is bound','OK role cage check defaults on and follows the host fixture','OK Advanced wire contract'
+    if ($Scenario -ceq 'Props') { 'OK props bowl=23' }
+    "channel=ratlab.advanced.$version $RatLabLayout"
     "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)"
     'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated'
     'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
@@ -77,13 +77,17 @@ function Test-SeatWire {
     Test-SeatRejection two $channelPattern ("advanced." + $version.Replace('.', '-')) 'Advanced wire layout'
     Test-SeatRejection host $channelPattern 'advanced.v48' 'Advanced wire layout'
     foreach ($old in 48..53) {
-        Test-SeatRejection one 'OK Advanced wire sizes' "OK v$old wire sizes" 'Advanced wire sizes'
+        Test-SeatRejection one 'OK Advanced wire contract' "OK v$old wire sizes" 'Advanced wire contract'
     }
     Test-SeatRejection host 'OK no ritual scaling setting is bound' 'OK scaling on' 'no ritual scaling setting is bound'
     Test-SeatRejection host 'OK role cage check defaults on and follows the host fixture' 'OK skipped' 'cage timing preset'
     Test-SeatRejection host "plugins=$([regex]::Escape($version)) " 'plugins=0.0.51 ' 'four modules'
     Test-SeatRejection host "plugins=$([regex]::Escape($version)) " 'plugins=0.0.52 ' 'four modules'
-    Test-SeatRejection two ' action=5 ' ' action=6 ' 'Advanced wire layout'
+    foreach ($kind in $RatLabWire.Keys) {
+        Test-SeatRejection two "${kind}:$($RatLabWire[$kind])" "${kind}:$($RatLabWire[$kind] - 1)" 'Advanced wire layout'
+    }
+    Test-SeatRejection host "settings=$RatLabSettings" "settings=$($RatLabSettings - 1)" 'Advanced wire layout'
+    Test-SeatRejection one 'OK lobby retires match' 'unexpected wire message=Press bytes=1 epoch=1 sender=1 valid=False' 'failed'
     Test-SeatRejection one 'PASS checks=\d+' 'PASS checks=0' 'completion'
     Test-SeatRejection two 'PASS checks=' 'FAIL checks=' 'failed'
 }

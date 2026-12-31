@@ -39,9 +39,9 @@ internal static partial class RoomChecks
         Check($"{stage} the original corpse yields one owned ghost and the correct final draw prompt",
             Projection.IsCorpse(dead) && !dead.IsControlled && !Projection.Active && AfterlifeGhostCount() == 1 &&
             ghost && ghost.IsSpawned && ghost.IsControlled && ghost.OwnerClientId == dead.OwnerClientId &&
-            FirstLife.Skill(ghost) == expected && Jobs.State(ghost).Job == expected && LocalView.Afterlife == first &&
+            Jobs.State(ghost).Job == expected && LocalView.Afterlife == first &&
             LocalView.TryGetActorFrame(ghost, out var shown) && shown.Job == expected &&
-            HunterLabel(NativeHud.Text["action.tarot-last"]) == first);
+            HunterLabel(Words.Cards["tarot.last-action"]) == first);
     }
 
     // 只靠第一次复活后仍在同一局的第二具幽灵证明资格已收回。重练会重新发放资格。
@@ -57,7 +57,8 @@ internal static partial class RoomChecks
             yield break;
         var ghost = (GhostController)game.GetControlledPlayerController();
         yield return HubKey(Key.F);
-        Check($"{stage} a second death cannot use F or replay the host request", !Jobs.Return(live.OwnerClientId, true) &&
+        Session.RequestTarot(ghost.NetworkObjectId, game.NetworkManager.ServerTime.Time);
+        Check($"{stage} a second death cannot use F or replay the host request",
             Session.Epoch == epoch && ghost.IsControlled && AfterlifeGhostCount() == 1 && altar.UsesLeftVar.Value == uses &&
             TarotProbe.LastDraws == 0 && TarotProbe.Results == 0 && TarotProbe.Draws == 0);
     }
@@ -155,12 +156,13 @@ internal static partial class RoomChecks
                     ghost && ghost.IsSpawned && ghost.IsControlled && Jobs.State(ghost).Job == Job.Ghost &&
                     result.Partner == 0 && AfterlifeGhostCount() == 1 && ghost.HeldObject == item && item.HeldBy == ghost;
                 Check($"{stage} final face, held item and actual controlled body agree", Once() && Outcome() &&
-                    Projection.IsCorpse(dead) && !LocalView.Afterlife && !HunterLabel(NativeHud.Text["action.tarot-last"]) &&
+                    Projection.IsCorpse(dead) && !LocalView.Afterlife && !HunterLabel(Words.Cards["tarot.last-action"]) &&
                     LastFace(copy, result.Card, false));
                 TarotPicture(stage);
                 yield return HubKey(Key.F);
-                Check($"{stage} a repeated F and a stale host request cannot redraw", !Jobs.Return(owner, true) &&
-                    Once() && Outcome());
+                if (!revive)
+                    Session.RequestTarot(id, game.NetworkManager.ServerTime.Time);
+                Check($"{stage} a repeated F and a stale host request cannot redraw", Once() && Outcome());
             }
             finally
             {

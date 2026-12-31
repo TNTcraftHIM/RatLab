@@ -4,7 +4,7 @@ from html import escape
 import re
 
 from brand import reject_spare_art, role_art, role_mark, switch_defaults
-from budget import ADVANCED, HERE, chef_styles, rat_duties, shared_rows
+from budget import ADVANCED, HERE, chef_styles, own_numbers, own_words, rat_duties, shared_rows
 
 
 def number_keys(role, line):
@@ -128,7 +128,6 @@ def intro_numbers(values):
     return {
         "job.fighter": (values["Stamina"],),
         "job.fighter.tip": (values["FighterTugs"],),
-        "job.magician": (values["SwapCost"],),
         "job.wisp": (values["WispOpacity"],),
         "style.gambler": (values["GambleRange"],),
         "style.gambler.tip": (values["GambleSeconds"], chase),
@@ -294,7 +293,8 @@ def render_roles(inputs, roster):
             inside = text(("技能停用，喊队友来开笼。", "Skills are off. Call a teammate to open the cage."))
             held = text(hud["struggle.tug"], taunt)
             if role == "job.magician":
-                inside = text(hud["swap.caged"], values["SwapCost"])
+                cost = f"{own_numbers('magician')['cost']:g}"
+                inside = text([line.replace("{cost}", cost) for line in own_words("magician")["magician.caged"]])
                 held = text(("能换位时按 {0} 换位，否则连按两次挣扎。",
                              "Press {0} to swap if possible. Otherwise tap twice to struggle."), taunt)
                 tip = text(("双方叼的东西都会留在各自出发点。", "Both rats drop their items where they started."))
@@ -306,8 +306,8 @@ def render_roles(inputs, roster):
                             "Possession or timeout kills your original body."), taunt, reach)
             elif role == "job.fighter":
                 presses, = params[role + ".tip"]
-                held = text(("连按 {0}，每两次拉扯一次。爆发就绪且厨师不免疫时，同一次被抱累计 {1} 次有效按键（{2} 组）就能挣脱并爆发。",
-                             "Tap {0} twice per tug. Escape and trigger Burst with {1} taps ({2} pairs) in one grab. Taps only count when Burst is ready and the chef isn't immune."),
+                held = text(("连按 {0}，每两次拉扯一次。挣脱就绪且厨师不免疫时，同一次被抱累计 {1} 次有效按键（{2} 组）就能挣脱，厨师短暂眩晕。",
+                             "Tap {0} twice per tug. {1} taps ({2} pairs) in one grab break you free and briefly stun the chef. Taps only count when Escape is ready and the chef isn't immune."),
                             taunt, presses, presses // 2)
                 tip = text(hud["fighter.shared"], values["FighterCd"])
             elif role == "job.wildcard":
@@ -369,8 +369,8 @@ def render_roles(inputs, roster):
                          "Default living-rat odds are 2% each for The World, The Hierophant, Death and The Angel, 4% for The Fool, 6% each for The Sun and The Moon, "
                          "12% for Wheel of Fortune upright and 10% reversed, 3% each for The Tower and The Devil, 8% for The Hanged Man, 16% for The Magician and 12% each for The Lovers and The Star. "
                          "The Hierophant opens a cage holding a live rat, even if the recipient is outside."))
-            settings = text(("以房主的「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」为准。改过的牌固定，余量按自动牌的默认权重分配。0% 只禁直抽，100% 只抽该牌。没有有效牌时不出牌，不扣冷却。",
-                             "The host sets draw chances in Roles & Tasks → Rat roles → Tarot Reader → Draw chances. "
+            settings = text(("抽牌概率以房主在「老鼠 → 塔罗师」的设置为准。改过的牌固定，余量按自动牌的默认权重分配。0% 只禁直抽，100% 只抽该牌。没有有效牌时不出牌，不扣冷却。",
+                             "The host sets draw chances in Rats → Tarot Reader. "
                              "Edited chances stay fixed. Automatic cards split the rest by their default weights. At 0% a card cannot be drawn directly. At 100% it is the only draw. If no card is valid, there is no draw or cooldown."))
             fallback = text(("天使无人可救或恋人无搭档时补抽。按剩余牌权重补抽，排除愚者和无效牌。只有首抽的真愚者才从其余 14 张中等概率借一张假面。",
                              "Redraw by remaining weight if a card has no valid target, including unpaired Lovers. Redraws exclude The Fool and failed cards. "

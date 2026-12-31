@@ -340,7 +340,7 @@ internal static partial class Scenarios
         Chef.PossibleInteractables.AddRange(new Interactable[] { Runner.pickup, Scout.pickup });
         Chef.Interact();
         Runner.Grab(Chef);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         new RatEnterable().LetRatEnterServerRpc(new(Runner));
         Require(Chef.PossibleInteractables.Single() == Scout.pickup && !Runner.IsHeldByChef && !Runner.EnteredObject &&
             Last(Runner).Wait == 0 && Last(Runner).BoostUntil == 0, "only the banished rat loses grabs, hiding and abilities");

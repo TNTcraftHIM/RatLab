@@ -63,7 +63,7 @@ internal static partial class Scenarios
         Tick(Time.time + .5f);
         Visible(.1f, "the longer wait starts again after moving");
         int sent = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Bus.Sent.Count == sent && Last(Runner).Wait == 0 && Last(Runner).Cooldown == 0 &&
             Last(Runner).Energy == 0 && Runner.HungerAmountVar.Value == 1 &&
             Runner.HeldObject == food && food.HeldBy == Runner && food.Drops == 0,
@@ -89,7 +89,7 @@ internal static partial class Scenarios
         Runner.Grab(Chef);
         Visible(1, "a capture immediately reveals the Wisp");
         Tick(Time.time + .125f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Struggle == 1 && Last(Runner).Wait == 0 &&
             Last(Chef).WispActorPlusOne == identity, "a held Wisp can struggle while keeping its identity");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
@@ -100,11 +100,11 @@ internal static partial class Scenarios
 
         Scout.CharacterController.transform.position = new Vector3(5);
         Tick(Time.time + .125f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Last(Chef).PuppetShell == Runner.NetworkObjectId, "the puppeteer has worn the Wisp");
         Visible(1, "a puppet shell cannot lend the Wisp fade to another rat");
         Tick(Time.time + .125f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Tick(Time.time + .5f);
         Visible(.1f, "unpairing restores the Wisp's own appearance");
         Runner.ControllingClientIdVar.Value = 999;
@@ -402,7 +402,7 @@ internal static partial class Scenarios
             SeatPlayers(3, 0);
             Runner.IsSprinting = false;
             OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Wisp, Job.None, Job.None }, ChefStyle.Listen),
-                (nameof(Tuning.WispOpacity), still));
+                ("wisp.opacity", still));
             Scout.RatStateVar.Value = RatController.RatState.Dead;
             Scout.ControllingClientIdVar.Value = 999;
             var ghost = new GhostController
@@ -426,9 +426,7 @@ internal static partial class Scenarios
                 AsGuest(viewer, messages =>
                 {
                     var state = Decode<Frame>(UiProbe.LocalFrame);
-                    Require(state.Job == job && state.WispActorPlusOne == identity &&
-                        Locked().WispOpacity == still,
-                        $"the guest {job} receives the current body and opening settings");
+                    Require(state.Job == job && state.WispActorPlusOne == identity, $"the guest {job} receives the current body");
                     void Check(float expected, string action)
                     {
                         Draw();

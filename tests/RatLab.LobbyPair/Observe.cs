@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using BepInEx;
@@ -183,7 +182,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "FastPoison") != Host &&
             Setting<bool>("advanced", "Match", "CageHunger") == Host &&
             Setting<bool>("advanced", "Match", "MoveEmptyCage") == Host &&
-            Setting<bool>("advanced", "Rats", "Wisp") != Host &&
+            Setting<bool>("advanced", "wisp", "Enabled") != Host &&
             Setting<bool>("advanced", "Rats", "Tarot") == Host &&
             Setting<bool>("advanced", "Chef", "Gambler") == Host &&
             Setting<bool>("advanced", "Match", "Traps") != Host &&
@@ -195,7 +194,7 @@ public sealed partial class TrioProbe
             Setting<int>("advanced", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
             Setting<int>("advanced", "Skills", "DuelStunTenths") == (Host ? 30 : 15) &&
             Setting<int>("advanced", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
-            Setting<int>("advanced", "Skills", "ScoutRest") == (Host ? 6 : 12) &&
+            Setting<int>("advanced", "scout", "rest") == (Host ? 6 : 12) &&
             Setting<int>("advanced", "Skills", "SpiritRest") == (Host ? 0 : 10) &&
             Setting<int>("advanced", "Skills", "TarotCooldown") == (Host ? 30 : 45) &&
             Setting<int>("advanced", "Skills", "GambleRange") == (Host ? 6 : 9) &&
@@ -249,44 +248,16 @@ public sealed partial class TrioProbe
                     "Puzzles" or "ShuffleCables" or "BottleWeight" or "SafeSum"), "four goals default on and old settings unbound");
             var assembly = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
             Type AdvancedType(string name) => assembly.GetType("RatLab.Advanced." + name, true);
-            bool Wire(string name, int bytes, string field = null) =>
-                (int)AccessTools.Field(AdvancedType("Session"), field ?? name + "Bytes").GetValue(null) == bytes &&
-                Marshal.SizeOf(AdvancedType(name)) == bytes - sizeof(uint);
             int Code(string type, string name) => Convert.ToInt32(Enum.Parse(AdvancedType(type), name));
-            Require(Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "All") == 63,
-                "quick poisoning flag 32, all features 63");
+            Log(Packet.Layout());
+            Require(Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "All") == 127,
+                "quick poisoning flag 32, all features 127");
             Require(Code("TaskFeatures", "CageCheck") == 16 && Code("TaskFeatures", "Bottle") == 2 &&
-                Code("TaskFeatures", "Phone") == 8 &&
-                Marshal.OffsetOf(AdvancedType("Frame"), "TrapMeters").ToInt32() == 253 &&
-                Marshal.OffsetOf(AdvancedType("Frame"), "Features").ToInt32() == 257 &&
-                Marshal.OffsetOf(AdvancedType("TaskFrame"), "Features").ToInt32() == 28 &&
-                Wire("CageReport", 21) && Marshal.OffsetOf(AdvancedType("CageReport"), "Door").ToInt32() == 8,
-                "cage timing flag 16 and report 21");
-            Require(Wire("CareRequest", 30, "CareBytes") && Wire("SnareRequest", 17, "SnareBytes") &&
-                Code("EffectKind", "SnarePrompt") == 24 && Code("EffectKind", "WardenEnd") == 25 &&
-                Code("EffectKind", "WardenHold") == 26, "care 30, snare 17 and prompt 24, warden ends 25 and holds 26");
-            var tuning = AdvancedType("Tuning");
-            Require(Wire("Frame", 382) && Wire("TaskFrame", 33) && Marshal.SizeOf(tuning) == 66 &&
-                Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 62 &&
-                Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 63 &&
-                Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 64 &&
-                Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 65,
-                "advanced frame 382 including epoch and tuning 66, task frame 33");
-            Require(Wire("TarotRequest", 28) && Wire("TarotResult", 39) &&
-                Marshal.OffsetOf(AdvancedType("TarotResult"), "Partner").ToInt32() == 26 &&
-                Marshal.OffsetOf(AdvancedType("TarotResult"), "ShareDelta").ToInt32() == 34 &&
-                Wire("GambleReady", 16, "ReadyBytes") && Wire("GambleNotice", 54) &&
-                Marshal.OffsetOf(AdvancedType("GambleReady"), "Actor").ToInt32() == 4 &&
-                Marshal.OffsetOf(AdvancedType("GambleNotice"), "Left").ToInt32() == 26 &&
-                Marshal.OffsetOf(AdvancedType("GambleNotice"), "Middle").ToInt32() == 34 &&
-                Marshal.OffsetOf(AdvancedType("GambleNotice"), "Right").ToInt32() == 42,
-                "tarot request 28 result 39, gamble ready 16 notice 54");
-            Require((int)AccessTools.Field(AdvancedType("Session"), "ActionBytes").GetRawConstantValue() == 5 &&
-                (byte)AccessTools.Field(AdvancedType("Session"), "Afterlife").GetRawConstantValue() == 5,
-                "action packet 5 bytes, medium afterlife command 5");
-            Require(Wire("PuppetRequest", 52, "PuppetBytes") &&
-                Convert.ToInt32(Enum.Parse(AdvancedType("EffectKind"), "Bowl")) == 23,
-                "puppet request 52 and bowl effect 23");
+                Code("TaskFeatures", "Phone") == 8, "cage timing flag 16");
+            Require(Code("EffectKind", "SnarePrompt") == 24 && Code("EffectKind", "WardenEnd") == 25 &&
+                Code("EffectKind", "WardenHold") == 26, "snare prompt 24, warden ends 25 and holds 26");
+            Require((byte)AccessTools.Field(AdvancedType("Session"), "Afterlife").GetRawConstantValue() == 5, "medium afterlife command 5");
+            Require(Code("EffectKind", "Bowl") == 23, "bowl effect 23");
             var wisp = Enum.Parse(AdvancedType("Job"), "Wisp");
             var duty = AccessTools.Method(assembly.GetType("RatLab.Advanced.JobDraw", true), "Duty");
             Require(Convert.ToInt32(wisp) == 13 && (string)duty.Invoke(null, new[] { wisp }) == "duty.ranger",
@@ -312,8 +283,8 @@ public sealed partial class TrioProbe
             Require(config.TryGetEntry<int>("Skills", "MoleSwapTenths", out var window) && (int)window.DefaultValue == 30 &&
                 window.Description.AcceptableValues is AcceptableValueRange<int> tenths && tenths.MinValue == 10 &&
                 tenths.MaxValue == 100, "MoleSwapTenths default 30 and range 10 to 100");
-            foreach (var (key, initial) in new[] { ("ScoutRest", 6), ("SpiritRest", 0) })
-                Require(config.TryGetEntry<int>("Skills", key, out var delay) &&
+            foreach (var (section, key, initial) in new[] { ("scout", "rest", 6), ("Skills", "SpiritRest", 0) })
+                Require(config.TryGetEntry<int>(section, key, out var delay) &&
                     (int)delay.DefaultValue == initial && delay.Description.AcceptableValues is AcceptableValueRange<int> seconds &&
                     seconds.MinValue == 0 && seconds.MaxValue == 60, $"{key} default {initial} and range 0 to 60");
         }

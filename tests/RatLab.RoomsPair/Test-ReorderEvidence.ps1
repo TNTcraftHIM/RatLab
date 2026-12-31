@@ -3,6 +3,7 @@
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 $version = Get-RatLabVersion
 $advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-reorder-'+[guid]::NewGuid().ToString('N')))).FullName
@@ -19,13 +20,11 @@ function New-ReorderLog([string]$role) {
     "$p channel=ratlab.rooms.7.$version"
     "$p advancedChannel=$advancedChannel"
     "$p OK fresh room allows moving an empty cage"
-    "$p OK 39-byte tarot result"
-    "$p OK puppet request 52 and bowl effect 23"
-    "$p OK cage check default 16, cage report 21, care 30, snare 17"
-    "$p OK action packet 5 bytes, medium afterlife command 5"
-    "$p OK gamble ready 16 and notice 54"
+    "$p $RatLabLayout"
+    "$p OK cage check default 16"
+    "$p OK medium afterlife command 5"
     "$p OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
-    "$p OK 382-byte Advanced state, 66 settings and current action numbers"
+    "$p OK current action numbers"
     "$p version=$version modules=$ids rooms=$rooms"
     for ($r=1; $r -le $matrix.Count; $r++) {
         $p = "[Rooms17] $role r=$r"
