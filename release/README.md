@@ -46,7 +46,7 @@ To uninstall, close the game and remove only those six files or uninstall Rat La
 
 Rat Lab compares versions by itself at the start. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To change the rules, press **F8** in the lobby. Guests can read the host’s rules.
 
-Default controls are **F** for rat abilities, **Left Shift** for chef abilities and **E** to interact. Follow the on-screen prompts if you change the bindings. **F8** opens the rules only in the lobby.
+Default controls are **F** for rat abilities, **Left Shift** for chef abilities and **E** to interact. A controller uses other buttons, so follow the prompts on your screen. **F8** opens the rules only in the lobby.
 
 To change the route, open **Maps & Rooms → Map source → Original restaurant**. Set **Restaurant layout** to **Random overhaul** for an equal chance of **Open Kitchen** or **Gravity Hall**, or to **Pick a map**. For the original map, set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**.
 

@@ -155,8 +155,14 @@ internal static partial class RoomChecks
             Expect($"north post and wallpaper seam y={y:F2}", Face(-6.203f, y, finish, .59f) &&
                 Face(-6.197f, y, timber, .61248f) && Face(-6.10f, y, timber, .59f) && Face(-6, y, timber, .59f));
         Expect("no dining or rear changes", !NativeReorder.LongTableMoved && !NativeReorder.BackRoomsSwapped);
-        Expect("single threshold and two lights", hall.GetComponentsInChildren<MeshRenderer>().Length == 24 &&
-            hall.GetComponentsInChildren<Light>().Length == 2 &&
+        var torch = hall.transform.Find(NativeNorth.TorchName);
+        Expect("single threshold, two lights and one lit torch beside the dining entrance",
+            hall.GetComponentsInChildren<MeshRenderer>().Length == 26 &&
+            hall.GetComponentsInChildren<Light>().Length == 3 && torch && torch.gameObject.activeInHierarchy &&
+            Near(torch.position, NativeNorth.TorchPoint) && !torch.GetComponentInChildren<Collider>() &&
+            torch.GetComponentsInChildren<Renderer>().Length == 3 &&
+            torch.GetComponentsInChildren<Renderer>().All(r => r.enabled && !r.forceRenderingOff) &&
+            torch.GetComponentInChildren<Light>().enabled &&
             hall.GetComponentsInChildren<BoxCollider>().Count(c => c.name == "Flush threshold" &&
                 c.enabled && Near(c.bounds.center, new Vector3(-9, -.05f, 3))) == 1);
     }
