@@ -514,7 +514,7 @@ public sealed class RoleOrderTests : IDisposable
     [Fact]
     public void AChefWithoutItsOwnCooldownShowsTheSharedOne()
     {
-        var info = RoleRegistrationTests.Pepper();
+        var info = RoleRegistrationTests.Pepper;
         info.Side = RoleSide.Chef;
         info.Cooldown = null;
         using var table = new RoleTable(info, chefCooldown: 26);
