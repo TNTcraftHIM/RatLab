@@ -340,13 +340,36 @@ internal static partial class Scenarios
                 "the held gun immediately uses the aimed request despite recall cooldown, without a manual pickup award");
             DropAsGuestGun();
             var clock = Chef.NetworkManager.ServerTime;
+            var holder = Scout;
+            gun.SetOwner(holder.OwnerClientId);
+            pickup.HeldByVar.Value = new(holder);
+            holder.HeldObject = pickup;
+            UiProbe.Message = null;
             clock.Offset = state.GunRecallUntil - Time.time - .015625;
             PressShift();
-            Require(messages.Sent.Count == 2, "the owner cannot recall just before the server deadline");
+            Require(messages.Sent.Count == 2 && UiProbe.Message == null,
+                "cooldown takes precedence over a held-gun notice");
             clock.Offset = state.GunRecallUntil - Time.time;
             PressShift();
-            Require(messages.Sent.Count == 3 && messages.Sent.Last().Bytes.SequenceEqual(request.Bytes),
-                "the owner can recall exactly at the server deadline without another packet");
+            var notice = new RatLab.API.TextTable(_advanced.GetType(), "hud")["duel.recall-held"];
+            Require(messages.Sent.Count == 3 && messages.Sent.Last().Bytes.SequenceEqual(request.Bytes) &&
+                UiProbe.Message == notice && pickup.HeldBy == holder && holder.HeldObject == pickup,
+                "a confirmed holder explains the delay without changing the recall request or the gun");
+            UiProbe.Message = null;
+            gun.SetOwner(Chef.OwnerClientId);
+            PressShift();
+            Require(messages.Sent.Count == 4 && UiProbe.Message == null,
+                "ownership in transit cannot identify another holder");
+            gun.SetOwner(holder.OwnerClientId);
+            pickup.HeldByVar.Value = default;
+            PressShift();
+            Require(messages.Sent.Count == 5 && UiProbe.Message == null,
+                "a stale hand alone cannot identify another holder");
+            holder.HeldObject = null;
+            gun.SetOwner(0);
+            PressShift();
+            Require(messages.Sent.Count == 6 && messages.Sent.Last().Bytes.SequenceEqual(request.Bytes) &&
+                UiProbe.Message == null, "a loose gun can be recalled immediately without a stale hint");
         }, ready);
 
         Time.time = start;

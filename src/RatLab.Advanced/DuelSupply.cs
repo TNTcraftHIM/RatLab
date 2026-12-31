@@ -13,6 +13,20 @@ internal static class DuelSupply
     private static bool Current(ChefController chef) => chef && chef.IsServer && chef.IsSpawned &&
         !chef.IsBotVar.Value && Round.ControlledPlayer(chef.OwnerClientId) == chef;
 
+    // 仅在按下召回时看本机已同步的持有关系。对方可能刚放手，请求仍交房主处理。
+    internal static bool HeldByAnother(ChefController chef)
+    {
+        foreach (var player in GameManager.instance.AllPlayerControllers)
+        {
+            if (!player || !player.IsSpawned || player.OwnerClientId == chef.OwnerClientId)
+                continue;
+            var item = player.HeldObject;
+            if (PropPickup.Held(player, item) && item.TryGetComponent<GunInteractable>(out var gun) && gun.IsSpawned)
+                return true;
+        }
+        return false;
+    }
+
     internal static bool Grant(ChefController chef)
     {
         if (!Current(chef) || chef.IsHoldingItem)

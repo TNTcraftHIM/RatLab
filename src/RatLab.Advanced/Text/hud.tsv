@@ -293,3 +293,4 @@ swap.held	按 {0} 换位，让队友替你被抓 · 消耗 {1}% 饱食度	Press 
 spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	In spirit form, your body is purple. Teal corpses can be possessed.
 swap.caged	花 {0}% 饱食度换队友进笼  ·  门不会开	Swap a teammate in for {0}% Fullness. The cage stays shut.
 swap.ready	随机选一名队友 · 消耗 {0}% 饱食度	Random ally · Costs {0}% Fullness.
+duel.recall-held	枪还在别人手里，等放下再召回	Someone is holding the gun. Recall it once they put it down.

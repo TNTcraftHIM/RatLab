@@ -27,7 +27,7 @@ internal static class ChefChoiceHud
 // Record only what LocalView passed to the client HUD. No font, sprite or game resources required.
 internal static class NativeHud
 {
-    private static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
+    internal static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     private static (uint Epoch, int Multiplier) _announcedCage;
     internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
     public static void Reset() => Hide();

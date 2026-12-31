@@ -79,7 +79,11 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             {
                 // 只在空手时发普通技能请求。持枪瞄空依旧提示未命中。
                 if (state.Style == ChefStyle.Gunslinger && Duel.CanRecall(chef))
+                {
+                    if (DuelSupply.HeldByAnother(chef))
+                        NativeHud.Say(NativeHud.Text["duel.recall-held"]);
                     Session.RequestAction();
+                }
                 else if (state.Style == ChefStyle.Exile ? Exile.TryRequest(chef, out var request) :
                     DuelAim.TryRequest(chef, out request))
                 {
