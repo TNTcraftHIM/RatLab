@@ -409,7 +409,7 @@ public partial class SessionTests
         StartClientRound();
         SetSightClock(40);
         var ring = Aim with { Target = 0 };
-        Session.RequestAimed(90);
+        Session.Wire.Press(Heading(90));
         Session.RequestDuel(ChefStyle.Gunslinger, Aim);
         Session.RequestDuel(ChefStyle.Exile, ring);
         Assert.All(Bus.Sent, packet => Assert.Equal((byte)Message.Press, packet.Bytes[4]));
@@ -427,10 +427,8 @@ public partial class SessionTests
             BitConverter.GetBytes(epoch).CopyTo(packet.Bytes, 0);
             Bus.Inject(7, packet.Bytes);
         }
-        var aimed = Assert.Single(Plugin.AimedRequests);
-        Assert.Equal(7ul, aimed.Sender);
-        Assert.Equal(90, aimed.Yaw, .001f);
         Assert.Equal(new[] { (7ul, Aim), (7ul, ring) }, Plugin.DuelRequests);
-        Assert.Empty(inbox.Heard);
+        // 搬完的职业不再转给旧入口。
+        Assert.Equal(("press", 7ul, Heading(90)), Assert.Single(inbox.Heard));
     }
 }

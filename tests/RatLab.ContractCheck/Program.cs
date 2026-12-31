@@ -861,7 +861,10 @@ static void CheckBowlDecoys(ModuleDefinition plugin)
     Call(Method("RatStatus", "Helpable"), "RatStatus", "OnFoot");
     Call(source, "RatStatus", "OnFoot");
     Call(Method("RatStatus", "CanDecoy"), "RatStatus", "DecoySource");
-    Call(Method("Movement", "Before"), "RatStatus", "CanDecoy");
+    Call(Method("TricksterView", "get_Faster"), "RatStatus", "CanDecoy");
+    var activate = Method("Trickster", "OnUse");
+    Require(Call(activate, "RatStatus", "CanDecoy").Offset < Call(activate, "FieldEffects", "TryDecoy").Offset,
+        "Check the real rat or occupied bowl before committing the decoy activation.");
     Calls(source, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()", 2);
     Calls(source, "RatController RatEnterable::get_EnteredBy()");
     Calls(source, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)");
@@ -1087,7 +1090,9 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
     var before = Method("Movement", "Before");
     var boost = Calls(before, Method("Flight", "Active").FullName, 2, hasThis: false)[0];
     var accelerate = Method("Movement", "Accelerate");
-    var apply = Calls(before, accelerate.FullName, 4, hasThis: false).Single(i => i.Previous?.Operand is .35f);
+    // 职业搬进自己的类以后，这里的加速入口会越来越少，不数总数。
+    var apply = before.Body.Instructions.Single(i => i.Operand is MethodReference m && m.FullName == accelerate.FullName &&
+        i.Previous?.Operand is .35f);
     var physics = game.GetType("RatController").Methods.Single(m => m.Name == "FixedUpdate");
     var move = Calls(physics, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)")[0];
     Require(boost.Previous?.Operand is 2f && boost.Offset < apply.Offset &&
@@ -2419,7 +2424,8 @@ static int LoadInt(Instruction load)
 }
 
 // 搬进自己类里的职业把滑条一起带走，旧字段只留着占联机格式的位置。每搬一个数值，在这里加一行：旧字段、职业类。
-static Dictionary<string, string> MovedNumbers() => new() { ["ThunderCd"] = "Shaman", ["WispOpacity"] = "Wisp" };
+static Dictionary<string, string> MovedNumbers() => new() { ["ThunderCd"] = "Shaman", ["WispOpacity"] = "Wisp",
+    ["TricksterCd"] = "Trickster", ["SixDecoyTenths"] = "Trickster", ["SixDecoyBoostSeconds"] = "Trickster", ["Acceleration"] = "Trickster" };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
 {
@@ -2724,6 +2730,9 @@ static Dictionary<int, Instruction[]> Cases(MethodDefinition method, Func<Instru
     foreach (var i in method.Body.Instructions)
         if (i.OpCode.Code is Code.Beq or Code.Beq_S && selector(i.Previous.Previous))
             starts.Add(LoadInt(i.Previous), (Instruction)i.Operand);
+        // 编号很少时，最后一个改成不相等就跳走，接着往下就是它那一段。
+        else if (i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S && selector(i.Previous.Previous))
+            starts.Add(LoadInt(i.Previous), i.Next);
         else if (i.Operand is Instruction[] table)
         {
             bool shifted = i.Previous.OpCode.Code == Code.Sub;
@@ -3173,7 +3182,7 @@ static void CheckPresses(ModuleDefinition plugin)
     // 两端用同一个职业编号认按键。有一端写错，按键就会落进别的技能，或者没人接。
     var job = Calls(dispatch, Method("RoleKeys", "Job").FullName, hasThis: false)[0];
     var routes = Cases(dispatch, i => ReadsSaved(job.Next, i));
-    var roles = new[] { ("Trickster", "RequestAimed"), ("Tarot", "RequestTarot"), ("Puppeteer", "RequestPuppet") };
+    var roles = new[] { ("Tarot", "RequestTarot"), ("Puppeteer", "RequestPuppet") };
     Require(routes.Keys.ToHashSet().SetEquals(roles.Select(r => Value("Job", r.Item1))), "Recheck which rats share the press message.");
     foreach (var (name, entry) in roles)
     {
@@ -3184,9 +3193,8 @@ static void CheckPresses(ModuleDefinition plugin)
         Require(LoadInt(key.Previous) == Value("Job", name) && key.Offset < Wire(send, "Press").Offset &&
             ((MethodReference)call.Operand).Name == entry, $"Send {name}'s press under its own role and route it to Plugin.{entry}.");
         // 编号加一后 0 表示没选中，直接减一会变成一个不存在的对象。
-        if (name != "Trickster")
-            Require(route[1].Operand is FieldReference { Name: "TargetPlusOne" } && route[2].OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
-                route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
+        Require(route[1].Operand is FieldReference { Name: "TargetPlusOne" } && route[2].OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+            route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
     }
 
     // 枪手和放逐者的挑战也是按键，决斗里的每一枪走职业数据，用同一个编号区分。
@@ -3240,14 +3248,9 @@ static void CheckCardActions(ModuleDefinition plugin)
     Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference),
         "Each rat skill must provide an activation callback.");
     var acts = callbacks.Select(i => ((MethodReference)i.Operand).Resolve()).ToArray();
-    foreach (var target in new[] { Method("Tarot", "Draw"), Method("Puppet", "TryStart"), Method("FieldEffects", "TryDecoy") })
-    {
-        var action = acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName));
-        var invoke = Calls(action, target.FullName, hasThis: false)[0];
-        if (target.Name == "TryDecoy")
-            Require(Call(action, "RatStatus", "CanDecoy").Offset < invoke.Offset,
-                "Check the real rat or occupied bowl before committing the decoy activation.");
-    }
+    foreach (var target in new[] { Method("Tarot", "Draw"), Method("Puppet", "TryStart") })
+        Calls(acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName)),
+            target.FullName, hasThis: false);
     var tarot = Method("Jobs", "UseTarot");
     var wait = Calls(tarot, Method("Cooldowns", "Wait").FullName)[0];
     Require(wait.Previous.OpCode.Code == Code.Ldarg_2 && wait.Offset < Call(tarot, "Jobs", "TryUse").Offset,

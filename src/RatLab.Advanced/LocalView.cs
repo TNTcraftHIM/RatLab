@@ -270,22 +270,15 @@ internal static class LocalView
             Shepherd.SendReport();
             return;
         }
-        if (_state.Job is not (Job.Trickster or Job.Tarot) || !AcceptInput ||
-            (_state.Job == Job.Trickster && GameManager.instance.IsHost) ||
-            !InputController.instance.GetTauntTriggered())
+        if (_state.Job != Job.Tarot || !AcceptInput || !InputController.instance.GetTauntTriggered())
             return;
         // 被抱时只走原版嘲讽。塔罗师本人也用同一条目标请求，避免转身时改抽到旁边的鼠。
         if (GameManager.instance.GetControlledPlayerController() is not RatController rat || !rat || !rat.IsOwner ||
             rat.IsHeldByChef || RatStatus.Restrained(rat) || !TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job) ||
             !rat.CanControlCharacter())
             return;
-        if (state.Job == Job.Tarot)
-        {
-            if (!rat.HeldObject && !rat.IsStunnedOrDead() && !Puppet.IsShell(rat) && state.Wait <= FrameAge)
-                Tarot.Request(rat);
-        }
-        else if (rat.FirstPersonCameraPosition)
-            Session.RequestAimed(rat.FirstPersonCameraPosition.eulerAngles.y);
+        if (!rat.HeldObject && !rat.IsStunnedOrDead() && !Puppet.IsShell(rat) && state.Wait <= FrameAge)
+            Tarot.Request(rat);
     }
 
     // 登记过的职业不分鼠和厨师，都从这里按。能不能放和技能条问的是同一处。

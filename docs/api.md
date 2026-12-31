@@ -70,7 +70,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Round.ControlledPlayer(clientId)` | 在进行中的对局里，房主可查询在线玩家本人拥有且正在控制的已生成角色。客机、离线玩家或没有匹配角色时返回 `null`。合作与派对也可查询，限定普通对抗的动作需另查 `Round.Active` |
 | `Round.Taunted` · `Action<RatController>` | 房主在原版嘲讽计时归零后、执行 `TauntClientRpc` 前通知。只认在线玩家当前控制、未昏迷或死亡的鼠。被抱时仍可嘲讽。每名玩家每帧最多一次。客机[披物起手](protocol.md#披物请求)不触发此事件 |
 | `Round.Ended` · `Action` | 清理旧局后开始通知。回调中 `Round.Active` 已为 `false`，`Round.Id` 仍是旧局号，嘲讽去重、抓取保护与 `Round.Occupy` 占用均已清空。游戏对象可能已销毁，在此释放插件自己的引用与订阅 |
-| `Round.Occupy(PlayerController player)` · `IDisposable` | 房主在普通对抗（`Round.Active`）中把一具身体标记为「此刻不归他管」（`Situation.Away`，如老鼠乘上载具）。释放返回的 `IDisposable` 句柄前，它放不了职业技能，别的职业也选不中它；多处同时占着时，全部释放才还回去。传入 `null` 抛 `ArgumentNullException`；非房主、非对抗或身体已销毁时返回空句柄且什么都不做。忘了释放的会在 `Round.Ended` 前统一清空（迟到的 `Dispose()` 不影响下一局）。见 [`Round.Roles.cs`](../src/RatLab.API/Round.Roles.cs) 与 [VehicleBase](../examples/VehicleBase/README.md) |
+| `Round.Occupy(PlayerController player)` · `IDisposable` | 房主在普通对抗（`Round.Active`）中把一具身体标记为「此刻不归他管」（`Situation.Away`，如老鼠乘上载具）。释放返回的 `IDisposable` 句柄前，它放不了职业技能，别的职业也选不中它；多处同时占着时，全部释放才还回去。传入 `null` 抛 `ArgumentNullException`；非房主、非对抗或身体已销毁时返回空句柄且什么都不做。忘了释放的会在 `Round.Ended` 前统一清空（迟到的 `Dispose()` 不影响下一局）。客机端的 `Situation.Away` 由 `RatLab.Advanced` 在「职业对抗」开启时同步，未装 `RatLab.Advanced` 或关闭职业对抗时只有房主看得到 `Away`；此外原版厨师抓取（`Capture.PickUp`）不检查 `Situation.Away`，身体留在场内可触及时需由插件自行挪开/关闭拾取碰撞体或在被抓时下车。见 [`Round.Roles.cs`](../src/RatLab.API/Round.Roles.cs) 与 [VehicleBase](../examples/VehicleBase/README.md) |
 | `Round.SituationOf(PlayerController player)` · `Situation` | 查询身体此刻的情形（见 [`Situation`](#situation)）。房主和客机都能查；`player` 为 `null`、已销毁或未生成时返回 `Situation.None`。以后会加新的情形，只按位测试自己关心的标志位，不要把整个返回值直接与 `Situation.None` 比较 |
 
 结算、离场、断线、切换模式或替换实例时，`Panel.LateUpdate` 在绘制前调用 `Round.Poll`，即使没有安装 Config 也会检查。停服、卸载 API 或直接重开会立即结清旧局。仅恢复游戏状态不会触发开局。
@@ -224,7 +224,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Carrying` | `64` | 老鼠叼着东西，或厨师抱着鼠、拿着东西 | 不挡 | 挡 |
 | `Airborne` | `128` | 离地 | 不挡 | 不挡 |
 | `Ghost` | `256` | 死后变成幽灵；放开 `Ghost` 的职业只在首次死亡后能放成一次 | 挡 | 不挡 |
-| `Away` | `512` | 身体此刻不归本人管（被 `Round.Occupy` 或 `RoleLogic.Occupy` 占用） | 必挡 | 必挡 |
+| `Away` | `512` | 身体此刻不归本人管（被 `Round.Occupy` 或 `RoleLogic.Occupy` 占用；仅在装有 `RatLab.Advanced` 且开启职业对抗时同步给客机，原版厨师抓取不检查此位） | 必挡 | 必挡 |
 
 首次按下时的实际阻挡集合为 `((默认阻挡 & ~AllowWhile) | BlockWhile) | Situation.Away`（[`RoleGate`](../src/RatLab.Advanced/Roles/RoleGate.cs)）：`Away` 写进 `AllowWhile` 也不会放开；生效期间再按走 `OnAgain`，不再检查此表。生效期间若遇到眩晕、死亡、被其他职业/插件 `Occupy`，或命中 `(Held | Caged) & ~AllowWhile`，地基会自动收招；踩夹、进碗、读条与厨师抱起鼠不会自动收招。主动职业放开 `Held` 时，被抱按下先试技能，返回 `false` 才记为拉扯。
 
