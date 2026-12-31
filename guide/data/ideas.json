@@ -214,10 +214,10 @@
     "title": "牧羊人 · 策反与报点传送",
     "chefStyle": true,
     "recruitsMole": true,
-    "minRats": 2,
+    "minRats": 3,
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "抱住清醒活鼠，另有一只能自主行动的笼外自由鼠时，按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手。单鼠局抽不到牧羊人。内鬼在视野内且无遮挡时始终有描边。报点命中后，默认 3 秒内可隔墙看见内鬼。按左 Shift 或 RT 传送到固定报点附近，落地时面向报点。持枪或拿普通物品也能传送，抱鼠时不能传送。先试离自己最近的报点，不能落脚就试下一个。全部受阻可在原时限内重试。每次报点只能成功传送一次，成功后透视结束。只有牧羊人移动，内鬼不动，也不掉物。只有空手在地面朝固定报点前进才加速 25%，多个标记不叠加。",
+    "play": "开局至少 3 只鼠才抽得到牧羊人，之后有人离队不重抽。抱住清醒活鼠，另有一只能自主行动的笼外自由鼠时，按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手。内鬼在视野内且无遮挡时始终有描边。报点命中后，默认 3 秒内可隔墙看见内鬼。按左 Shift 或 RT 传送到固定报点附近，落地时面向报点。持枪或拿普通物品也能传送，抱鼠时不能传送。先试离自己最近的报点，不能落脚就试下一个。全部受阻可在原时限内重试。每次报点只能成功传送一次，成功后透视结束。只有牧羊人移动，内鬼不动，也不掉物。只有空手在地面朝固定报点前进才加速 25%，多个标记不叠加。",
     "counter": "同时只有一只内鬼。抱住另一只清醒鼠按左 Shift 或 RT，可直接换人，按 E 才放下新内鬼。原内鬼能在笼外自由行动时也算一名对手。前内鬼恢复原身份，旧报点失效。新人继承报点剩余冷却。内鬼死亡时，牧羊人收到提示，报点冷却清零。换人前复活仍是内鬼。",
     "practice": "按 H 选「厨师技能 → 牧羊人」，按左 Shift 策反手中鼠，再按 E 松手。切到内鬼后按 Y 拿三角奶酪，面向陪练按 F 报点。命中后切回厨师，按左 Shift 传送到报点附近。按 G 查看内鬼仍叼着奶酪，按 T 重摆目标。联机时双方各自操控自己的角色。",
     "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.CanChangeOwner · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor · ScoutVision.ShowMole · MoleVision.VisibleMole · ShepherdJump.Mark · ShepherdJump.Open · ShepherdJump.Try · ShepherdLanding.Try · ShepherdJump.Land"

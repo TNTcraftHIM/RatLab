@@ -89,7 +89,8 @@ internal static class JobDraw
     internal static List<ChefStyle> ChefPool(int rats, Func<ChefStyle, bool> enabled)
     {
         enabled ??= EnabledByDefault;
-        return Styles.Where(style => (style != ChefStyle.Shepherd || rats >= 2) && enabled(style)).ToList();
+        // 初抽和备选都按开局鼠数计算，普通鼠也算。中途离队不改派。
+        return Styles.Where(style => (style != ChefStyle.Shepherd || rats >= 3) && enabled(style)).ToList();
     }
 
     private static Dictionary<ulong, T> Deal<T>(IReadOnlyList<ulong> ids, List<T> pool, T ordinary, Func<int, int> pick)

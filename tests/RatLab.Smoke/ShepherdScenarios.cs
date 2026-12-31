@@ -23,8 +23,24 @@ internal static partial class Scenarios
         SeatPlayers(2, 2);
         EnterLobby(1302);
         StartRound(1303);
+        Require(Last(Chef).Style == ChefStyle.None, "two rats still exclude the only enabled Shepherd style");
+        SeatPlayers(3, 3);
+        EnterLobby(1304);
+        StartRound(1305);
         Require(Last(Chef).Style == ChefStyle.Shepherd && Last(Chef).MoleOwnerPlusOne == 0 &&
-            Last(Chef).Cooldown == 0 && Last(Chef).Wait == 0, "a shepherd can be drawn against two rats without a timer");
+            Last(Chef).Cooldown == 0 && Last(Chef).Wait == 0, "three rats admit Shepherd to the opening draw without a timer");
+
+        // The minimum applies to the opening pool. A later departure leaves two valid targets.
+        var opening = Snapshot(Chef);
+        var departing = Scout;
+        Net.Disconnect(departing.OwnerClientId);
+        Game.RatControllers.Remove(departing);
+        Tick(Time.time + .5f);
+        Require(Game.RatControllers.Count == 2 && Snapshot(Chef) != opening && Last(Chef).Style == ChefStyle.Shepherd,
+            "the next broadcast keeps the drawn Shepherd after the third rat leaves");
+        Recruit(Runner);
+        Require(Last(Chef).Style == ChefStyle.Shepherd && Last(Runner).Job == Job.Mole && Last(Fighter).Job != Job.Mole,
+            "after the third rat leaves, the drawn Shepherd can still recruit and release one of two remaining rats");
 
         foreach (var pair in previous)
             options[pair.Key].Value = pair.Value;
@@ -243,6 +259,7 @@ internal static partial class Scenarios
                 Chef.HeldRat == Runner && Runner.pickup.drops == 0, reason);
         }
         Reject("even a forced shepherd cannot convert the sole rat");
+        // Assign the style explicitly to test the current opponent and grip checks independently of the draw.
         ShepherdRound(2);
         Runner.Grab(Chef);
         foreach (var state in new[] { RatController.RatState.Dead, RatController.RatState.Stunned })

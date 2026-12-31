@@ -230,8 +230,8 @@ def render_roles(inputs, roster):
         if chef:
             inside = text(("可以用主技能，起手条件照旧。", "You can use your skill here under the usual conditions."))
             if role == "style.shepherd":
-                inside = text(hud["shepherd.ally"]) + text(("。换人后旧报点失效，前内鬼恢复原身份。报点冷却由新人继承，内鬼死亡清零。",
-                                                            " Replacing your Mole clears old pings and restores their role. The new Mole inherits the ping cooldown. Death clears it."))
+                inside = text(hud["shepherd.ally"]) + text(("。开局至少 3 只鼠才抽得到牧羊人。换人后旧报点失效，前内鬼恢复原身份。报点冷却由新人继承，内鬼死亡清零。",
+                                                            " Shepherd requires at least 3 starting rats. Replacing your Mole clears old pings and restores their role. The new Mole inherits the ping cooldown. Death clears it."))
                 label = ("策反时", "Recruiting")
             elif role == "style.gunslinger":
                 action = text(("持枪瞄准能自由行动的真人鼠，按 {0} 决斗。空枪也行，{1} 秒内有 {2} 发决斗弹。",
