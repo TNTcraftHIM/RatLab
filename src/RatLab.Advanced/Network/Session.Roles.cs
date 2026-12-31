@@ -155,8 +155,12 @@ internal static partial class Session
         var roles = new List<RoleValues>();
         while (reader.Position < reader.Length)
         {
+            if (reader.Length - reader.Position < sizeof(ulong) + sizeof(int))
+                return null;
             reader.ReadValueSafe(out ulong role);
             reader.ReadValueSafe(out int count);
+            if (count < 0 || count > (reader.Length - reader.Position) / sizeof(int))
+                return null;
             int[] values = new int[count];
             for (int i = 0; i < count; i++)
                 reader.ReadValueSafe(out values[i]);
