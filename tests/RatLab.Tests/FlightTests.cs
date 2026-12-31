@@ -73,16 +73,24 @@ public class FlightTests
     [InlineData(30f, 0f)]
     public void HoldingThePullClimbsOnceThenFloatsDown(float look, float back)
     {
-        // 定稿试算升 0.29 米，稳定后每秒下沉 0.73 米。
+        // 定稿试算升 0.35 米，稳定后每秒下沉 0.73 米。下降滑杆调到最慢时，后拉也跟着慢，但不比平飞慢。
         var climb = Fly(Cruise, -Descent, 1, _ => (look, back));
-        Assert.InRange(climb.Peak, .25f, .32f);
+        Assert.InRange(climb.Peak, .3f, .4f);
         Assert.True(climb.Height < 0);
         foreach (float descent in new[] { .3f, .6f, 3f })
         {
             var held = Fly(Cruise, -Descent, 8, _ => (look, back), descent: descent);
-            Assert.InRange(held.Vertical, -.8f, -.6f);
+            Assert.InRange(held.Vertical, -.8f, -Math.Min(descent, .6f));
             Assert.True(held.Forward > 0);
         }
+    }
+
+    [Fact]
+    public void NoCameraAngleHangsInTheAir()
+    {
+        // 房规下沉每秒 0.6 米。微微抬头可以飘久一点，但每秒至少掉 0.35 米。
+        for (int look = -25; look <= 30; look += 5)
+            Assert.InRange(Fly(Cruise, -Descent, 12, _ => (look, 0)).Vertical, -3f, -.35f);
     }
 
     [Fact]

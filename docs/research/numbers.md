@@ -65,7 +65,7 @@
 | 翻牌画面 4 秒 | `Tarot.cs RevealSeconds` | 没有依据 · 在范围内 | 最长牌面中文 16 字、英文 37 字符，按[字幕][字幕中]上限不到 2 秒，另有翻牌动画 | 数模板字数再除 9 和 20 |
 | 挣脱后厨师 10 秒内不会再被挣脱 | `Rules/Balance.cs EscapeImmunitySeconds` | 参考 | [《德州电锯杀人狂》][电锯]受控者眩晕后免疫 10 秒。原文从眩晕结束算，这里从挣脱那刻算，禁抓完只剩 8.75 秒 | 打开原页查 10 second stun immunity |
 | 滑翔每秒耗体 18%、下降 0.6 米，推力 +25%、冲刺再 +45%，蹬墙 25% | `GlideCost` `GlideDescentTenths` `GlideSpeed` `GlideSprint` `WallCost` | 房主 | 默认值沿用（#13231）。只认可整体，没逐个定数。平飞速度由推力换算，见[飞鼠](../design.md#飞鼠的滑翔与蹬墙) | 改之前先问房主 |
-| 飞鼠低头 45 度，半秒内从每秒 4.29 米到 6 米。抬头先升约 0.3 米，再每秒下沉约 0.7 米。转弯最多 2.2 倍自重 | `Rules/GliderAero.cs Course` `Rules/GliderAero.cs MaxLift` `Rules/GliderAero.cs TurnLift` | 没有依据 · 只能试玩 | 房主要更像翼装，低头加速再快一点（#13231、#15232），没定数。常数按离线轨迹挑，同样条件下旧联机那套每秒 8.6 米，旧练习那套 5.0 米 | 从柜顶低头冲、改平、再拉起，看冲得够不够快，拉起来能不能接上 |
+| 飞鼠低头 45 度，半秒内从每秒 4.29 米到 6 米。抬头先升约 0.35 米，再每秒下沉约 0.7 米。转弯最多 2.2 倍自重 | `Rules/GliderAero.cs Course` `Rules/GliderAero.cs MaxLift` `Rules/GliderAero.cs TurnLift` `Rules/GliderAero.cs SlowDrag` | 没有依据 · 只能试玩 | 房主要更像翼装，低头加速再快一点（#13231、#15232），没定数。常数按离线轨迹挑，同样条件下旧联机那套每秒 8.6 米，旧练习那套 5.0 米 | 从柜顶低头冲、改平、再拉起，看冲得够不够快，拉起来能不能接上 |
 | 教皇、死神、天使、世界各 2%，首死自救用同一个天使概率 | `Rules/TarotRules.cs Hierophant` `Rules/TarotRules.cs Death` `Rules/TarotRules.cs Angel` `Rules/TarotRules.cs World` | 房主 | 大奖要稀有（#13278、#13305、#13306、#13313、#14055）。2% 这个数没有单独的消息 | 查[房主的决定](../decisions.md) |
 | 教皇开门最多 5 秒 | `TarotCage.cs openTimer` | 原版 | 跟[原版开笼][动作]一样，门开 5 秒 | 查原版数据 |
 | 离地 0.2 秒内仍算在地上 | `Rules/Flight.cs GroundGrace` | 原版 | 原版[离地约 0.2 秒内还能起跳][输入] | 查原版数据 |

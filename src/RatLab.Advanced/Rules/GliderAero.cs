@@ -12,7 +12,7 @@ internal struct GliderAero
     // 低头那一半决定俯冲加速有多快。房主 #13231、#15232。
     private static readonly (float Look, float Climb)[] Course =
     {
-        (-75f, -58f), (-60f, -43f), (-45f, -26f), (-35f, -14f), (-25f, -5f), (-15f, 0f), (0f, 6f), (15f, 22f), (30f, FullPull)
+        (-75f, -58f), (-60f, -43f), (-45f, -26f), (-35f, -14f), (-25f, -5f), (-15f, 0f), (0f, 3f), (15f, 20f), (30f, FullPull)
     };
     private const float FullPull = 40f;      // 拉到底时航迹抬高的度数。待试玩
     private const float Response = .13f;     // 航迹追上镜头的秒数。待试玩
@@ -26,8 +26,10 @@ internal struct GliderAero
     private const float LiftDrag = .3f;      // 拉起和转弯多出的升力换算成阻力的比例。待试玩
     private const float DroopSpeed = 2.3f;   // 拉着不放又慢到每秒几米，机头开始低下去。待试玩
     private const float DroopAngle = -34f;   // 机头最后低到的度数。待试玩
-    private const float FloatDrag = .9f;     // 拉着不放又没速度时的阻力，几倍自重。待试玩
-    private const float FloatSpeed = 1.6f;   // 飞到每秒几米，上面这份阻力减半。待试玩
+    private const float SlowDrag = .6f;      // 抬着飞得比平飞慢时多出的阻力，几倍平飞阻力。待试玩
+    private const float SlowPull = 6f;       // 拉到六分之一，上面这份阻力就算足。待试玩
+    private const float FloatDrag = .9f;     // 上面这份阻力的上限，几倍自重。待试玩
+    private const float FloatSpeed = 1.6f;   // 飞到每秒几米，这个上限减半。待试玩
     private const float TurnLift = 2.2f;     // 转弯最多用几倍自重的侧向升力。待试玩
     private const float TurnTime = .12f;     // 小幅转向追上镜头的秒数。待试玩
 
@@ -81,8 +83,10 @@ internal struct GliderAero
         path = Math.Max(path + (lift - weight) * g / Math.Max(speed, .4f) * dt, -89f * Radians);
 
         float bend = (lift - weight) * (lift - weight) + side * side;
-        float drag = level * (square + LiftDrag * bend) +
-            g * FloatDrag * pull * pull / (1f + speed * speed / (FloatSpeed * FloatSpeed));
+        // 越慢越费力，微微抬头也不能一直飘着不掉。没拉时不算，免得停住时除以零。
+        float slow = pull > 0f ? Math.Min(level * SlowDrag * Math.Min(1f, SlowPull * pull) * Math.Max(0f, 1f / square - 1f),
+            g * FloatDrag / (1f + speed * speed / (FloatSpeed * FloatSpeed))) : 0f;
+        float drag = level * (square + LiftDrag * bend) + slow;
         // 原版按步末速度移动，高度差是 v'·sin·dt。解 v'² + 2(g·sin + 阻力)·dt·v' = v²，总能量只减不增。
         float loss = (g * (float)Math.Sin(path) + drag) * dt;
         speed = (float)Math.Sqrt(speed * speed + loss * loss) - loss;
