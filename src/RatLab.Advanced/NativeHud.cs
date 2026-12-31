@@ -93,13 +93,13 @@ internal static partial class NativeHud
         private readonly RawImage _icon;
         private readonly TextMeshProUGUI _name, _value, _key;
 
-        public Meter(float bottom, bool icon = false)
+        public Meter(float bottom, float width, bool icon = false)
         {
-            Root = HudArt.Rect(_root, "Ability", Vector2.zero, 0, bottom, 386, 45);
+            Root = HudArt.Rect(_root, "Ability", Vector2.zero, 0, bottom, width, 45);
             Root.localRotation = Quaternion.Euler(0, 0, 1.5f);
             HudArt.Paint(Root, HudArt.Edge(_screen), Color.black);
-            _paper = HudArt.Paint(HudArt.Rect(Root, "Paper", HudArt.Mid, 0, 0, 376, 35), _screen.SprintBar.sprite, Unavailable);
-            var meter = HudArt.Rect(Root, "Reserve", HudArt.Mid, 0, 0, 376, 35);
+            _paper = HudArt.Paint(HudArt.Rect(Root, "Paper", HudArt.Mid, 0, 0, width - 10, 35), _screen.SprintBar.sprite, Unavailable);
+            var meter = HudArt.Rect(Root, "Reserve", HudArt.Mid, 0, 0, width - 10, 35);
             _fill = meter.gameObject.AddComponent<SlicedFilledImage>();
             _fill.sprite = _screen.SprintBar.sprite;
             _fill.fillDirection = SlicedFilledImage.FillDirection.Right;
@@ -108,9 +108,10 @@ internal static partial class NativeHud
                 _icon = RoleIcons.Create(HudArt.Rect(Root, "Role", Vector2.zero, 9, 6.5f, 32, 32));
             _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, icon ? 46 : 14, 1, icon ? 127 : 144, 43),
                 24, 14, HudArt.Ink);
-            _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, icon ? 179 : 168, 1, icon ? 193 : 204, 43),
+            float time = icon ? 179 : 168;
+            _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, time, 1, width - 14 - time, 43),
                 22, 14, HudArt.Ink, TextAlignmentOptions.Right);
-            _cap = HudArt.Rect(Root, "Keycap", Vector2.zero, 394, 2, 84, 41);
+            _cap = HudArt.Rect(Root, "Keycap", Vector2.zero, width + 8, 2, 84, 41);
             HudArt.Paint(_cap, _screen.SprintBar.sprite, Color.black);
             _key = HudArt.SingleLine(HudArt.Rect(_cap, "Key", HudArt.Mid, 0, 0, 80, 41),
                 22, 10, Color.white, TextAlignmentOptions.Center);
@@ -206,8 +207,11 @@ internal static partial class NativeHud
         _screen = screen;
         _root = HudArt.Rect(screen.transform, "RatLab Skill", Vector2.zero, 10, 110, 484, 144);
         _root.gameObject.AddComponent<BindingRefresh>();
-        _primary = new Meter(0, icon: true);
-        _breath = new Meter(50);
+        // 和原版饥饿、体力两条一样长，三条对齐。
+        var native = (RectTransform)screen.SprintBar.transform.parent;
+        float width = native.rect.width * native.lossyScale.x / screen.transform.lossyScale.x;
+        _primary = new Meter(0, width, icon: true);
+        _breath = new Meter(50, width);
         _hint = HudArt.SingleLine(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, 36),
             23, 15, Color.white, outlined: true);
         _result = new StatusLine("Result", Color.white, 22);
