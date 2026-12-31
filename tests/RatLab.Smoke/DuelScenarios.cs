@@ -552,6 +552,7 @@ internal static partial class Scenarios
         int drops = gun.Pickup.Drops;
         Runner.TeleporterFadeProgress = .25f;
         var leaving = WarpCheckpoint();
+        int knocks = AudioProbe.Knocks.Count;
         PressShift();
         Runner.TeleporterFadeProgress = 0;
         Draw();
@@ -568,6 +569,8 @@ internal static partial class Scenarios
             Away(ChefHome) is { Chef: true } chefSign && chefSign.Yaw == state.ChefYaw &&
             Away(RatHome) is { Chef: false } ratSign && ratSign.Yaw == state.RatYaw,
             "a sign with the skill icon and a full clock stands where each duelist left");
+        Require(AudioProbe.Knocks.Skip(knocks).OrderBy(at => at.x).SequenceEqual(new[] { ChefHome, RatHome }.OrderBy(at => at.x)),
+            "each sign lands with one knock");
         CheckWarp(leaving, "the chef's own teleport and the remote rat's sign puff once each", ChefHome,
             Chef.CharacterController.transform.position, RatHome);
         Require(UiProbe.DuelRoom &&

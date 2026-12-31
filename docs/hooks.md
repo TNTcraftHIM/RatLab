@@ -243,7 +243,7 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 - [天使](../src/RatLab.Advanced/TarotAngel.cs)复用 `GameManager.ReviveGhostRatServerRpc`。核对物品松开、原幽灵退场、同一玩家在幽灵位置控制一只新鼠，法阵次数不变。普通抽牌无合格队友时补抽。首死翻牌的天使只复活该幽灵本人，不找队友，不补抽。
 - [倒吊人和教皇](../src/RatLab.Advanced/TarotCage.cs)分别核对移动和开门。前者走 `MoveToCageClientRpc`，后者要求笼内有鼠且门关闭，受牌鼠可以在笼外。开门时结束旧读条、清除 `FillAmountVar`，设置 `openTimer`、`IsOpenVar` 并调用 `PlayCageOpenSoundClientRpc`，不发手动救援分。
 - [世界牌](../src/RatLab.Advanced/TarotGoal.cs)只在没有待结算的自然完成项时调用一次原版 `CheckWinConditions`。检查扣星、署名、任务锁定和末星结束，随后常规机关查询应恢复。另查[恶魔和星星的落点](../src/RatLab.Advanced/TarotLanding.cs)受阻、两鼠都在笼内时换位不成立。
-- [决斗房](../src/RatLab.Advanced/DuelStage.cs)由每端在本机构建，复用餐厅网格和材质。[暂离牌](../src/RatLab.Advanced/AwayModel.cs)只取餐厅地滑牌和厨师帽的网格与材质，不带碰撞体或网络身份。角色仍由本人控制。
+- [决斗房](../src/RatLab.Advanced/DuelStage.cs)由每端在本机构建，复用餐厅网格和材质。[暂离牌](../src/RatLab.Advanced/AwayModel.cs)只取餐厅地滑牌和厨师帽的网格与材质，不带碰撞体或网络身份。立牌和摇晃的磕碰声用原版事件 `event:/Interactions/ObjectBonk`，材质取瓷器。角色仍由本人控制。
 - [双方传送](../src/RatLab.Advanced/DuelView.cs)由各自的拥有端调用原版 `TeleportTo`。厨师还要同步模型和双臂刚体，重设 `leftArmTarget`、`rightArmTarget`。鼠要重设 `startJumpY` 和两项跳跃缓存。另查相机的 `camVelo` 与 `camYaw`。连接关闭时只在本机收回仍存在的身体。核对结果帧、掉线、原局先结束及直接重开时的地点、持物与首帧视角。
 - [传送烟声](../src/RatLab.Advanced/WarpFx.cs)不另发广播。鼠换位或塔罗移动成功后，房主在起点、终点各播放一次。个人传送由拥有端在角色实际到位后播放。猜碗房内不播传送效果，只在餐厅一端播放。起终点相同则跳过。同帧两点相距不足 1 米时保留两团烟，传送音效只响一次。
 

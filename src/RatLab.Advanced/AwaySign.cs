@@ -11,7 +11,7 @@ internal static class AwaySign
     private static readonly Dictionary<ulong, Sign> Signs = new();
 
     // 原版的烟是给鼠吃烟头用的，不放大就藏在牌子后面。放大到大致罩住整个人，待试玩。
-    internal const float ChefSmoke = 6, RatSmoke = 2.5f;
+    internal const float ChefSmoke = 6, RatSmoke = 1.5f;
 
     private sealed class Sign
     {
@@ -50,6 +50,7 @@ internal static class AwaySign
                 Debug.LogException(error);
             }
             Puff(sign);
+            Knock(home, ItemWeight.Medium);
         }
         sign.Until = until;
     }
@@ -94,4 +95,9 @@ internal static class AwaySign
         if (!sign.Mine)
             WarpFx.At(sign.Home, sign.Chef ? ChefSmoke : RatSmoke);
     }
+
+    // 原版物品落地的磕碰声，立牌和摇晃换脚各用一次。它没有塑料这一档，瓷器那声最短最脆。待试玩。
+    internal static void Knock(Vector3 at, ItemWeight weight) =>
+        Extensions.PlayOneShotWithParameters(FMODUnity.RuntimeManager.PathToEventReference("event:/Interactions/ObjectBonk"), at,
+            ("Material", (float)ItemMaterial.Porcelain), ("Weight", (float)weight));
 }
