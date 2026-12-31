@@ -651,6 +651,10 @@ internal static partial class NativeHud
         }
         else if (recruited)
             ScoutVision.ShowMole(shepherd, state);
+        // 离体和死后借尸时，原身和鼠尸的轮廓由 MediumView 画，这里不能再清掉。
+        else if (ghost && state.Job == Job.Medium)
+        {
+        }
         // 选中自己就不描边。
         else if (role != null && RoleRuntime.View.Target is { } chosen && chosen && chosen.NetworkObjectId != state.Actor)
             ScoutVision.ShowTarget(chosen);

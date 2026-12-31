@@ -107,6 +107,10 @@ internal sealed class MediumView : RoleView
 
     protected override void OnEnd() => ScoutVision.Hide();
 
+    // 死后身边没有能借的鼠尸，按下去放不成。
+    protected override string Blocked() =>
+        Player is GhostController ghost && !Active && !Projection.VesselFor(ghost) ? "medium.seek" : null;
+
     protected override string Hint()
     {
         if (Player is not GhostController ghost)

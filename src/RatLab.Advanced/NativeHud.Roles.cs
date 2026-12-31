@@ -60,8 +60,10 @@ internal static partial class NativeHud
         bool ready = free && !role.Passive;
         bool chefStunned = actor is ChefController stunChef && ChefStun.Active(stunChef);
         bool noGrab = role.Side == RoleSide.Chef && grip > 0f && !Recall.Pending(state.Actor);
+        // 死后那一次不看储备也不扣，不能写还剩几秒。
+        bool lastChance = actor is GhostController && active == 0f;
         // 装满是多少秒，没有储备的职业是 0。
-        float full = role.Reserve is { } reserve && sheet != null ? sheet.Of(reserve.Seconds) : 0f;
+        float full = role.Reserve is { } reserve && sheet != null && !lastChance ? sheet.Of(reserve.Seconds) : 0f;
 
         if (_roleSpan.Until != state.BoostUntil)
             _roleSpan = (state.BoostUntil, active);
@@ -71,7 +73,7 @@ internal static partial class NativeHud
                 active > 0f ? float.IsInfinity(active) ? 1f : active / (full > 0f ? full : _roleSpan.Total) :
                 reason != Situation.None ? 0f :
                 role.Passive ? 1f :
-                role.Reserve != null ? full > 0f ? state.Energy / full : 0f :
+                role.Reserve != null && !lastChance ? full > 0f ? state.Energy / full : 0f :
                 wait > 0f ? float.IsInfinity(wait) ? 0f : 1f - wait / state.Cooldown : 1f);
         _primary.Fill(ratio);
         bool hunt = active > 0f && role == RoleRuntime.Of(ChefStyle.Hunter);
@@ -89,7 +91,9 @@ internal static partial class NativeHud
         }
 
         string key = role.Passive || hunt || (!ready && (active == 0f || own != null)) ? null : HudArt.Binding(input);
-        _primary.Tint(SkillColor(free && !chefStunned && key != Unbound, view.Glow ?? active > 0f));
+        // 离体快撑不住时改用红橙，见 docs/standards.md 的颜色表。
+        _primary.Tint(actor is GhostController && active is > 0f and < 3f ? Coral :
+            SkillColor(free && !chefStunned && key != Unbound, view.Glow ?? active > 0f));
         string value, hint = view.Hint is { } line && sheet != null ? Hint(sheet, view, line) : null;
         if (hunt && hint != null && view.Hint is "hunter.follow" or "hunter.analyze")
             hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
@@ -132,7 +136,7 @@ internal static partial class NativeHud
         else
         {
             // 有储备的职业右侧一直写读数，它的 Status 只写在原版那一行按键上。
-            value = (role.Reserve == null ? view.Status : null) ?? (role.Passive ? "" :
+            value = (role.Reserve == null || lastChance ? view.Status : null) ?? (role.Passive ? "" :
                 active > 0f ? float.IsInfinity(active) ? "" : Text.Format("meter.remaining", active) :
                 role.Reserve != null ? Text.Format("meter.reserve", cooling ? Mathf.Floor(state.Energy * 10f) / 10f : state.Energy) :
                 cooling ? float.IsInfinity(wait) ? Text["blocked.unavailable"] :
