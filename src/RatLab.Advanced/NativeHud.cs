@@ -482,9 +482,8 @@ internal static partial class NativeHud
         bool roles = state.Phase == Phase.Match;
         bool chef = roles ? state.Job == Job.Chef : actor is ChefController;
         bool ghost = actor is GhostController;
-        bool lastDraw = ghost && state.Job == Job.Tarot && state.BoostUntil == 0;
         var role = roles ? RoleRuntime.Of(state) : null;
-        bool dead = state.Job == Job.Ghost || (ghost && role == null && state.Job != Job.Medium && !lastDraw) ||
+        bool dead = state.Job == Job.Ghost || (ghost && role == null && state.Job != Job.Medium) ||
             (actor is RatController mouse && mouse.RatStateVar.Value == RatController.RatState.Dead);
         bool watching = roles && !dead && actor is RatController shell && PuppetView.Watching(shell);
         bool playing = roles && !dead && !watching;
@@ -637,7 +636,8 @@ internal static partial class NativeHud
             ScoutVision.Show(state.BoostUntil > 0 ? Projection.BodyOf(spirit) : null, spirit);
         else if (recruited)
             ScoutVision.ShowMole(shepherd, state);
-        else if (role != null && RoleRuntime.View.Target is { } chosen && chosen)
+        // 选中自己就不描边。
+        else if (role != null && RoleRuntime.View.Target is { } chosen && chosen && chosen.NetworkObjectId != state.Actor)
             ScoutVision.ShowTarget(chosen);
         else
             ScoutVision.Hide();
@@ -700,7 +700,7 @@ internal static partial class NativeHud
                 AudioManager.instance.Checkbox_Check.Play();
         }
         bool interacting = state.Job == Job.Wisp ? Wisp.Reading(localRat) :
-            (state.Job is Job.Medium or Job.Tarot || gambler || jumpUntil > 0) && actor.GetCurrentInteractable();
+            (state.Job == Job.Medium || gambler || jumpUntil > 0) && actor.GetCurrentInteractable();
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
@@ -800,17 +800,6 @@ internal static partial class NativeHud
         _primary.Root.anchoredPosition = new Vector2(deny * 9 * Mathf.Sin(deny * 17f), 0f);
         _hint.color = Color.Lerp(Color.white, Coral, deny);
 
-        if (lastDraw)
-        {
-            if (refresh)
-            {
-                string key = HudArt.Binding("Taunt");
-                _primary.Set(1f, SkillColor(key != Unbound));
-                _primary.Label(Words.JobName(Job.Tarot), Text["action.tarot-last"], key);
-                HudArt.Set(_hint, key == Unbound ? MissingBinding : Text["tarot.last"]);
-            }
-            return;
-        }
         // 只有真正死亡的首次幽灵有还魂资格。主动离体的临界帧仍携带原截止时间。
         if (ghost && state.Job == Job.Medium && state.BoostUntil == 0)
         {
@@ -911,9 +900,9 @@ internal static partial class NativeHud
                 DrawPuppet(puppet, carrying, cooling, active > 0, value);
                 return;
             }
-            if (gambler || (localRat && state.Job == Job.Tarot))
+            if (gambler)
             {
-                DrawChance(localRat, gambler, state, cooling, interacting, value);
+                DrawChance(gambler, cooling, interacting, value);
                 return;
             }
             if (hunter)
@@ -1283,54 +1272,29 @@ internal static partial class NativeHud
         HudArt.Set(_hint, hint);
     }
 
-    private static void DrawChance(RatController rat, ChefController gambler, in Frame state,
-        bool cooling, bool interacting, string value)
+    private static void DrawChance(ChefController gambler, bool cooling, bool interacting, string value)
     {
         string action = null, hint = "";
         bool ready = false;
         if (!cooling)
         {
-            if (gambler ? gambler.IsHoldingItem : rat.HeldObject)
+            if (gambler.IsHoldingItem)
                 value = Text["blocked.hands"];
             else if (interacting)
                 value = Text["blocked.busy"];
-            else if (gambler)
+            // 只检查本人。范围里是否有鼠由房主在按下时判定。
+            else if (Gamble.CanUse(gambler))
             {
-                // 只检查本人。范围里是否有鼠由房主在按下时判定。
-                if (Gamble.CanUse(gambler))
-                {
-                    ready = true;
-                    action = Text["action.gamble"];
-                    hint = Text.Format("gamble.ready", Tuning.Current.GambleRange, Tuning.Current.GambleSeconds);
-                }
-                else
-                    value = Text["blocked.unavailable"];
+                ready = true;
+                action = Text["action.gamble"];
+                hint = Text.Format("gamble.ready", Tuning.Current.GambleRange, Tuning.Current.GambleSeconds);
             }
             else
-            {
-                var target = Tarot.Aim(rat);
-                ready = target;
-                if (!target)
-                {
-                    var blocked = Blocked(rat, Job.Tarot);
-                    value = blocked.Status ?? Text["blocked.unavailable"];
-                    hint = blocked.Hint ?? "";
-                }
-                else if (target == rat)
-                {
-                    action = Text["action.tarot"];
-                    hint = Text["tarot.self"];
-                }
-                else
-                {
-                    action = Text["action.tarot-ally"];
-                    hint = Text.Format("tarot.ally", TarotHud.Name(target));
-                }
-            }
+                value = Text["blocked.unavailable"];
         }
-        string key = ActionPrompt(gambler ? "Sprint" : "Taunt", action);
+        string key = ActionPrompt("Sprint", action);
         _primary.Tint(SkillColor(ready && key != Unbound));
-        _primary.Label(gambler ? StyleName(ChefStyle.Gambler) : Words.JobName(Job.Tarot), action ?? value, key);
+        _primary.Label(StyleName(ChefStyle.Gambler), action ?? value, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 

@@ -45,12 +45,6 @@ wisp.quiet	静步中，没有脚步声，再按 {0} 退出	Treading quietly, no 
 wisp.item	叼着的东西仍可见	Carried items stay visible.
 wisp.reading	读条越久越显眼	The longer you hold, the clearer you look.
 action.report	向厨师报点	Ping for chef
-action.tarot	为自己抽牌	Draw for yourself
-action.tarot-ally	替队友抽牌	Draw for ally
-tarot.self	对准身边的队友，可以替他抽	Aim at a nearby teammate to draw for them.
-tarot.ally	目标 · {0}	Target · {0}
-action.tarot-last	最后一次翻牌	Final draw
-tarot.last	抽到天使就复活，否则仍是幽灵	Draw The Angel to revive. Otherwise you stay a ghost.
 action.gamble	进厨房猜碗	Play Three Bowls
 action.listen	敲锅	Strike pot
 action.deploy	派机器厨师	Send robot chef

@@ -300,7 +300,7 @@ internal static partial class RoomChecks
         MoveGhost(ghost, altar.transform.position + Vector3.up * .18f);
         yield return Delay(.25f);
         Check("the real altar accepts the dead reader's ghost before the first-life draw is spent",
-            altar.CanBeInteractedBy(ghost) && LocalView.Afterlife && FirstLife.Skill(ghost) == Job.Tarot);
+            altar.CanBeInteractedBy(ghost) && LocalView.Afterlife && Jobs.State(ghost).Job == Job.Tarot);
         if (_failed != 0)
             yield break;
         int uses = altar.UsesLeftVar.Value;

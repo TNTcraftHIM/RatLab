@@ -36,7 +36,7 @@ internal static partial class Jobs
         _openingRats = new HashSet<ulong>(assigned.Keys);
         foreach (var pair in _assigned)
         {
-            if (pair.Value is Job.Medium or Job.Tarot or Job.Wildcard)
+            if (pair.Value is Job.Medium or Job.Wildcard)
                 FirstLife.Track(pair.Key);
             if (pair.Value == Job.Wildcard)
             {
@@ -141,18 +141,14 @@ internal static partial class Jobs
 
     internal static bool OpeningRat(ulong id) => _openingRats != null && _openingRats.Contains(id);
 
-    public static bool Use(RatController rat, float? yaw = null) => TryUse(rat, yaw, null);
+    public static bool Use(RatController rat, float? yaw = null) => TryUse(rat, yaw);
 
     // 延迟到达的请求不能等冷却结束后才生效。实际施放仍以房主收到请求的时间起算。
-    internal static bool UseTarot(RatController rat, ulong target, double at) =>
-        rat && rat.IsServer && rat.IsSpawned && _cooldowns != null &&
-        _cooldowns.Wait(Job.Tarot, Plugin.Seat(rat), at) <= 0 && TryUse(rat, null, target);
-
     internal static bool UsePuppet(RatController rat, PuppetRequest request) =>
         rat && rat.IsServer && rat.IsSpawned && rat.NetworkObjectId == request.Actor && _cooldowns != null &&
-        _cooldowns.Wait(Job.Puppeteer, Plugin.Seat(rat), request.At) <= 0 && TryUse(rat, null, null, request);
+        _cooldowns.Wait(Job.Puppeteer, Plugin.Seat(rat), request.At) <= 0 && TryUse(rat, null, request);
 
-    private static bool TryUse(RatController rat, float? yaw, ulong? tarotTarget, PuppetRequest? prop = null)
+    private static bool TryUse(RatController rat, float? yaw, PuppetRequest? prop = null)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
             Duel.Contains(rat) || Gamble.Contains(rat))
@@ -167,21 +163,15 @@ internal static partial class Jobs
         if (RotationDue(id))
             return false;
         var role = RoleRuntime.Of(job);
-        // 被抱时只认原版嘲讽。瞄准和抽牌请求不能再算一次挣扎。
+        // 被抱时只认原版嘲讽。瞄准和披物请求不能再算一次挣扎。
         if (rat.IsHeldByChef)
-            return !yaw.HasValue && !tarotTarget.HasValue && !prop.HasValue &&
+            return !yaw.HasValue && !prop.HasValue &&
                 (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
         // 登记过的职业只认按键请求，原版嘲讽照旧出声，不算按键。
         if (role != null || job is Job.None or Job.Mole || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
             return false;
         // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
         if (prop.HasValue && job != Job.Puppeteer)
-            return false;
-        // 房主和客机都明确选定抽牌对象。原版嘲讽不能再给自己抽一张。
-        if (tarotTarget is ulong target)
-            return job == Job.Tarot && !rat.HeldObject &&
-                _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Tarot.Draw(rat, target));
-        if (job == Job.Tarot)
             return false;
         // 需要朝向的客机技能只走带角度的请求，同一次原版嘲讽不能再发动。
         bool aimed = job == Job.Trickster;
@@ -221,16 +211,7 @@ internal static partial class Jobs
         Reservoir energy = null;
         if (afterlife)
         {
-            if (Round.ControlledPlayer(id) is not GhostController ghost)
-                return false;
-            if (FirstLife.Skill(ghost) == Job.Tarot)
-            {
-                // 抽牌可能同步复活。先消费本人这一次，即使翻成愚者也不能重抽。
-                FirstLife.Consume(id);
-                if (!Tarot.LastDraw(ghost))
-                    return false;
-            }
-            else if (!Projection.TryRevive(id))
+            if (!Projection.TryRevive(id))
                 return false;
         }
         else if (Time.time < _recallAfter || !Energy.TryGetValue((id, Job.Medium), out energy) ||

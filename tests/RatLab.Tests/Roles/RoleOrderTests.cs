@@ -390,6 +390,43 @@ public sealed class RoleOrderTests : IDisposable
     }
 
     [Fact]
+    public void AGhostSkillIgnoresTheCooldownAndLeavesItRunning()
+    {
+        var table = Seat(info =>
+        {
+            info.AllowWhile = Situation.Ghost;
+            info.Duration = null;
+        });
+        table.Begin();
+        table.Press();
+        table.Tick(5, dead: true);
+        Assert.True(table.Press(Situation.Ghost));
+        Assert.Equal(40, table.Clock.Wait);
+        table.Tick();
+        Assert.False(table.Press());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheGhostSkillBelongsToTheRoleHeldAtTheFirstDeath(bool diedWithIt)
+    {
+        var table = Seat(info =>
+        {
+            info.AllowWhile = Situation.Ghost;
+            info.Cooldown = info.Duration = null;
+        });
+        table.Begin();
+        table.Life.See(true, diedWithIt ? table.Sheet.Role : null);
+        Assert.Equal(diedWithIt, table.Run.LastChance);
+        // 没放就被别人复活，机会也没了。
+        table.Life.See(false, table.Sheet.Role);
+        Assert.False(table.Run.LastChance);
+        table.Life.See(true, table.Sheet.Role);
+        Assert.False(table.Run.LastChance);
+    }
+
+    [Fact]
     public void APressMadeDuringTheCooldownIsRefusedEvenIfItArrivesAfterwards()
     {
         var table = Seat(info => info.Duration = null);
@@ -476,7 +513,7 @@ public sealed class RoleOrderTests : IDisposable
         table.Press();
         table.Run.End();
         table.Now += 15;
-        var again = new RoleRun(RoleTable.Owner, table.Sheet, table.Clock, table, () => table.Current);
+        var again = new RoleRun(RoleTable.Owner, table.Sheet, table.Clock, table.Life, table, () => table.Current);
         again.Start();
         Assert.Equal(2, _logics.Count);
         Assert.Equal(30, Logic.Wait);

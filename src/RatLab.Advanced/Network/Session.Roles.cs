@@ -143,9 +143,6 @@ internal static partial class Session
             case Job.Trickster:
                 Plugin.RequestAimed(sender, Yaw(press.Aim));
                 return;
-            case Job.Tarot when press.TargetPlusOne != 0:
-                Plugin.RequestTarot(sender, target, press.At);
-                return;
             case Job.Puppeteer when press.TargetPlusOne != 0:
                 Plugin.RequestPuppet(sender, new PuppetRequest
                 {
@@ -206,9 +203,6 @@ internal static partial class Session
         // 略小于 0 的角加上 360 会进位成整圈。
         return yaw < 360 ? yaw : 0;
     }
-
-    public static void RequestTarot(ulong target, double at) => Wire.Press(
-        new RolePress(RoleKeys.Of(Job.Tarot), at, default, new Vector3(0, 0, 1), target + 1));
 
     // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。
     public static void RequestPuppet(PuppetRequest request)

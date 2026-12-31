@@ -49,7 +49,8 @@ internal static partial class NativeHud
 
         string key = role.Passive || (!ready && active == 0f) ? null : HudArt.Binding(input);
         _primary.Tint(role.Passive ? Speed : SkillColor(ready && key != Unbound, active > 0f));
-        string value, hint = view.Hint is { } line && sheet != null ? sheet.Fill(role.Words[line], HudArt.Binding(input)) : null;
+        string value, hint = view.Hint is { } line && sheet != null
+            ? sheet.Fill(role.Words[line], HudArt.Binding(input)).Replace("{Target}", Target(view)) : null;
         if (reason != Situation.None)
         {
             var why = Array.Find(Reasons, item => (item.Flag & reason) != 0);
@@ -86,5 +87,5 @@ internal static partial class NativeHud
 
     // 选中的是谁写在技能条右侧。选中的是物品就只亮轮廓。
     private static string Target(RoleStage view) => view.Target && view.Target.TryGetComponent<PlayerController>(out var player)
-        ? SwapRules.DisplayName(player.UserNameVar.Value.ToString()) : null;
+        ? TarotHud.Name(player) : null;
 }

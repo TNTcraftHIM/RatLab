@@ -31,7 +31,7 @@ internal static class JobDraw
         new(Job.Puppeteer, RoleDuty.Vanguard, minRats: 2),
         new(Job.Scout, RoleDuty.Ranger, repeatable: true), new(Job.Glider, RoleDuty.Ranger, repeatable: true),
         new(Job.Wildcard, RoleDuty.Ranger), new(Job.Wisp, RoleDuty.Ranger),
-        new(Job.Medium, RoleDuty.Support), new(Job.Magician, RoleDuty.Support, minRats: 2), new(Job.Tarot, RoleDuty.Support)
+        new(Job.Medium, RoleDuty.Support), new(Job.Magician, RoleDuty.Support, minRats: 2)
     };
     private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles =
     {

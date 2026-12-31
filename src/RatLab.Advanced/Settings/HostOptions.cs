@@ -183,7 +183,7 @@ internal sealed class HostOptions
     {
         foreach (var option in _rats.Values)
             option.Draw(panel);
-        RoleOptions.Draw(panel, RoleSide.Rats);
+        RoleOptions.Draw(panel, RoleSide.Rats, _skills.More);
     }
 
     // 只数单厨局中一定能发出的名额，不抽签、不猜玩家身份。

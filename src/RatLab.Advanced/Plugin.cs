@@ -311,15 +311,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Gamble.Ready(sender, turn, actor);
     }
 
-    internal static void RequestTarot(ulong sender, ulong target, double at)
-    {
-        if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
-            rat.OwnerClientId != sender)
-            return;
-        if (Jobs.UseTarot(rat, target, at) && CanUseRoles)
-            Broadcast(GameManager.instance);
-    }
-
     internal static void RequestPuppet(ulong sender, PuppetRequest request)
     {
         if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
