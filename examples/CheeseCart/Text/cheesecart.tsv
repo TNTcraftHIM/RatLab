@@ -1,0 +1,7 @@
+key	Chinese (Simplified)	English
+title	奶酪车	Cheese Cart
+option.enabled	启用奶酪车	Enable Cheese Cart
+option.ride-seconds	乘车时长（秒）	Ride duration (s)
+note	演示挂在载具基座下的外部扩展。实际乘车时长受载具基座的单次上限约束。	Demonstrates an external add-on nested under Vehicle Base. Actual ride duration is capped by Vehicle Base's max ride setting.
+version.match	全员上报的版本一致，{0} {1} 和 {2} {3}。	All players reported {0} {1} and {2} {3}.
+version.issue	版本核对未通过 · {0}	Version check failed · {0}

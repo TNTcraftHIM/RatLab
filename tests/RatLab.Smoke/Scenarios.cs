@@ -204,7 +204,9 @@ internal static partial class Scenarios
         if (legacyTasks)
             plugin.Config.Saved[("Skills", "WispFullTenths")] = 15;
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
-        BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
+        // BepInEx fills in Info before Awake. Role registration reads the plugin id from it.
+        plugin.Info = new PluginInfo { Instance = plugin, Metadata = metadata };
+        BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = plugin.Info;
         Invoke(plugin, "Awake");
         DealRegistered();
         int expectedKeys = name switch { "Advanced" => AdvancedKeys, "QoL" => 3, _ => 0 };
