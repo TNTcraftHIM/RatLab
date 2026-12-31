@@ -218,14 +218,14 @@ internal static partial class Session
                 new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
     }
 
-    // 挑战和落圈是一次按键，决斗里的每一枪是另外的操作。
+    // 挑战和落圈是一次按键，决斗里的每一枪是另外的操作。落圈不选目标。
     public static void RequestDuel(ChefStyle style, DuelRequest request)
     {
         if (!Roles || !request.Valid)
             return;
         if (request.Shot == 0)
             Wire.Press(new RolePress(RoleKeys.Of(style), _network.ServerTime.Time, new Vector3(request.X, request.Y, request.Z),
-                new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
+                new Vector3(request.Dx, request.Dy, request.Dz), style == ChefStyle.Exile ? 0 : request.Target + 1));
         else
             Wire.Send(RoleKeys.Of(style), Shot, RoleData.Pack(request));
     }

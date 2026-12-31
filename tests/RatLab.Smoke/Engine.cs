@@ -506,6 +506,11 @@ namespace UnityEngine
         public static Vector3 operator /(Vector3 a, float n) => new(a.x / n, a.y / n, a.z / n);
         public static float Distance(Vector3 a, Vector3 b) => (float)Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2));
         public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
+        public static float Angle(Vector3 a, Vector3 b)
+        {
+            float lengths = a.magnitude * b.magnitude;
+            return lengths < 1e-15f ? 0 : (float)(Math.Acos(Mathf.Clamp(Dot(a, b) / lengths, -1, 1)) * 180 / Math.PI);
+        }
         public static Vector3 Cross(Vector3 a, Vector3 b) => new(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
         public float magnitude => (float)Math.Sqrt(sqrMagnitude);
         public Vector3 normalized => magnitude > 0 ? this * (1 / magnitude) : default;
@@ -652,6 +657,7 @@ namespace UnityEngine
         public static float Max(float a, float b) => Math.Max(a, b);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static float Clamp(float value, float min, float max) => Max(min, Min(max, value));
+        public static float Repeat(float t, float length) => Clamp(t - (float)Math.Floor(t / length) * length, 0, length);
     }
 }
 namespace Unity.Collections

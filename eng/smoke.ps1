@@ -40,7 +40,7 @@ try {
             'StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
             'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
             'WireShuffle.cs','BowlStage.cs','BowlHud.cs','BowlProps.Scene.cs','TarotHud.cs',
-            'TimingCheck.cs','TimingCheckView.cs','SelfCare.cs','CareHint.cs','BreakFree.cs','TrapCoat.cs'
+            'TimingCheck.cs','TimingCheckView.cs','SelfCare.cs','CareHint.cs','BreakFree.cs','TrapCoat.cs','AimFx.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
             Select-Object -ExpandProperty FullName)
@@ -49,7 +49,7 @@ try {
             $paths = @($paths | Where-Object { $_ -notlike '*\RoleData.cs' }) + 'RatLabVersion.g.cs' + "$fixture/RoleData.cs"
         }
         if ($mod -eq 'Config') { $paths += "$fixture/NativePanel.cs" }
-        if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
+        if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs","$fixture/Framework.cs" }
         if ($PracticeFlight -and $mod -eq 'Advanced') {
             # Both runs use the multiplayer Session. Keep the separate solo lessons out of the flight fixture.
             foreach ($name in 'CageCheck','CaughtTrap','LocalView','Tarot') {
@@ -67,14 +67,15 @@ try {
     }
     # Decode captured packets using the real field layout, without loading Advanced in API-only runs.
     $advanced = "$root/src/RatLab.Advanced"
-    $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Rules/Tuning.cs",
+    $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Network/Message.cs", "$advanced/Network/RoleKeys.cs",
+        "$advanced/Network/ScoutSignal.cs", "$advanced/Roles/IRoleWire.cs", "$advanced/Rules/Tuning.cs",
         "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs",
         "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/MeteredPour.cs",
         "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs", "$advanced/Rules/ExileState.cs",
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CageMoveRules.cs", "$advanced/Rules/CardMessages.cs",
         "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs")
     Compile-Fixture /out:RatLab.Smoke.exe /target:exe "/resource:$root/extensions/RatLab.Rooms/Text/rooms.tsv,RatLab.rooms.tsv" `
-        "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
+        "$fixture/Scenarios.cs" "$fixture/Wire.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `

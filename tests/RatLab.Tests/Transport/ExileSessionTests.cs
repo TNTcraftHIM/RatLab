@@ -292,7 +292,7 @@ public partial class SessionTests
         var chef = Bus.Sent.FindAll(packet => packet.Id == 9);
         Assert.Equal(2, all.Count);
         Assert.Equal(3, chef.Count);
-        Assert.Equal((int)EffectKind.ExileRing, BitConverter.ToInt32(all[0].Bytes, 4));
+        Assert.Equal((int)EffectKind.ExileRing, BitConverter.ToInt32(all[0].Bytes, At<Cast>(nameof(Cast.Kind))));
         Assert.Equal(Encode(epoch, lit), all[0].Bytes);
         Assert.Equal(Encode(epoch, taken), all[1].Bytes);
         Assert.Equal(Encode(epoch, empty), chef[2].Bytes);

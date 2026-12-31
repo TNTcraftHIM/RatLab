@@ -28,8 +28,7 @@ internal static partial class Scenarios
         void DrawAngel()
         {
             UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Angel) : low;
-            var request = new TarotRequest { Caster = Scout.NetworkObjectId, Target = Scout.NetworkObjectId, At = Net.ServerTime.Time };
-            Bus.Inject(Scout.OwnerClientId, ActionPacket(request));
+            Bus.Inject(Scout.OwnerClientId, DrawPacket(Scout, Net.ServerTime.Time));
             UnityEngine.Random.Pick = null;
         }
         try
@@ -257,7 +256,7 @@ internal static partial class Scenarios
             Request(owner, 5);
             Request(owner, 5);
             UnityEngine.Random.Pick = null;
-            var results = Bus.Sent.Skip(sent).Where(p => p.Bytes.Length == 39).ToArray();
+            var results = Bus.Sent.Skip(sent).Where(p => Is<TarotResult>(p.Bytes)).ToArray();
             Require(rolls == 1 && results.Length == 4 && results.Select(p => p.Id).Distinct().Count() == 4 &&
                 results.All(p => p.Id != Chef.OwnerClientId && p.Bytes.SequenceEqual(results[0].Bytes)) &&
                 altar.UsesLeftVar.Value == uses, $"Angel={angel} ticket={ticket} rolls once, reaches only rats and spends no ritual use");
@@ -359,7 +358,7 @@ internal static partial class Scenarios
                 Tick(Time.time + .125f);
                 var request = messages.Sent.Single();
                 Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.SequenceEqual(
-                    System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 5 })),
+                    Command(5)),
                     "a guest reader sends command 5 without a nearby body or a target choice");
             });
         }
@@ -381,8 +380,7 @@ internal static partial class Scenarios
         reader.HungerAmountVar.Value = .25f;
         int shows = UiProbe.TarotShows;
         UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Sun) : low;
-        var request = new TarotRequest { Caster = reader.NetworkObjectId, Target = reader.NetworkObjectId, At = Net.ServerTime.Time };
-        Bus.Inject(reader.OwnerClientId, ActionPacket(request));
+        Bus.Inject(reader.OwnerClientId, DrawPacket(reader, Net.ServerTime.Time));
         UnityEngine.Random.Pick = null;
         Require(UiProbe.TarotShows == shows + 1 && UiProbe.Tarot?.Card == (byte)TarotCard.Sun &&
             reader.HungerAmountVar.Value == 1 && Last(reader).Wait == 30,
@@ -494,7 +492,7 @@ internal static partial class Scenarios
         {
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);
-            Require(messages.Sent.Single().Bytes.SequenceEqual(System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })),
+            Require(messages.Sent.Single().Bytes.SequenceEqual(Command(0)),
                 "a new living projection after revival still sends command zero for a voluntary return");
         });
 
@@ -526,7 +524,7 @@ internal static partial class Scenarios
             ghost.PossibleInteractables.Clear();
             var request = messages.Sent.Single();
             Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.SequenceEqual(
-                System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 5 })),
+                Command(5)),
                 "the guest sends only this round's epoch and command 5 for an eligible corpse");
         });
     }
