@@ -47,7 +47,6 @@ internal static class RoleOptions
 
     private static void Numbers(Panel panel, Role role)
     {
-        // 自带职业顶上有一句完整的规则，可以不写。
         string note = role.Name + ".note";
         if (role.Words.Contains(note))
             panel.Note(role.Words.Label(note));

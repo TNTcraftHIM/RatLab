@@ -175,7 +175,7 @@ class Registration(unittest.TestCase):
             (SESSION, "EffectKind.WardenHold or EffectKind.FighterStun", "EffectKind.WardenHold", SESSION, "EffectKind.FighterStun"),
             (OPTIONS, "Requested && _traps.Enabled", "Requested", OPTIONS, "_traps"),
             (PLUGIN, "_settings.TrapsEnabled", "true", PLUGIN, "HostOptions.TrapsEnabled"),
-            (SLIDERS, "Bind(nameof(Tuning.FighterCd)", "Bind(nameof(Tuning.Unread)", SLIDERS, "Unread"),
+            (SLIDERS, "Bind(nameof(Tuning.ChefCd)", "Bind(nameof(Tuning.Unread)", SLIDERS, "Unread"),
         ):
             with self.subTest(file=named, missing=missing):
                 self.assertEqual(1, self.files[path].count(old), "the sample no longer matches the source")

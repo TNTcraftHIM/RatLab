@@ -50,8 +50,8 @@
         "intent": "在长距离追逐时保住体力，跑到下一个能甩开厨师的路口。",
         "mechanisms": ["资源", "机动与位置"],
         "trigger": "在笼外自由行动时按 F 即发动，无须先冲刺。",
-        "cost": "体力爆发和挣脱共用本人 45 秒冷却。",
-        "resourceKey": "self.fighter",
+        "cost": "本人冷却 45 秒，不占用挣脱的冷却。",
+        "resourceKey": "self.fighter.stamina",
         "counter": "抢先堵住出口。格斗家仍能被抓，爆发结束后继续追会消耗它的体力。",
         "metric": "固定起跑体力和路线，比较通过下个路口时的剩余体力和被抓率。",
         "tags": ["冲刺", "免耗", "同职业限一人"],
@@ -69,20 +69,20 @@
         "intent": "让已经抓住自己的厨师松手，赶在入笼前跑开。",
         "mechanisms": ["强制脱手", "控制", "资源"],
         "trigger": "被真人厨师抱住时连按 F。能挣脱时，提示会显示还差几次。每两次有效按键摇晃一次，两次摇晃至少间隔 0.2 秒。技能就绪且厨师不在免疫期时，默认同一次被抱按满 8 次（4 组）就能挣脱。房主可改为 2～30 次的偶数。",
-        "cost": "成功后自动获得 4 秒冲刺免耗，两招共用本人 45 秒冷却，只计一次。挣脱失败不计冷却。",
-        "resourceKey": "self.fighter",
-        "counter": "留意格斗家的共用冷却。被挣脱后继续跟住，等 1.25 秒禁抓结束再抓。",
+        "cost": "成功后本人冷却 45 秒，不占用体力爆发的冷却。挣脱失败不计冷却。",
+        "resourceKey": "self.fighter.escape",
+        "counter": "记住它上次挣脱的时间。被挣脱后先眩晕 1 秒，醒来继续跟住，禁抓共 1.25 秒。",
         "metric": "按同一次被抱记录有效按键数、达标用时、入笼前是否挣脱和再被抓的时刻。分开统计冷却、厨师免疫和未按满的情况。",
-        "tags": ["被抱", "连按", "禁抓", "同职业限一人"],
+        "tags": ["被抱", "连按", "眩晕", "禁抓", "同职业限一人"],
         "atoms": [
-          {"op": "check_escape", "effect": "被抱时检查格斗家的共用冷却和厨师免疫期。两者都结束后才累计挣脱次数", "source": "src/RatLab.Advanced/Jobs.cs#TugFree"},
+          {"op": "check_escape", "effect": "被抱时检查挣脱的冷却和厨师免疫期。两者都结束后才累计挣脱次数", "source": "src/RatLab.Advanced/Jobs.cs#TugFree"},
           {"op": "shake", "effect": "每组第二次按键须能让厨师摇晃，间隔不足 0.2 秒时保留第一下。清醒的普通鼠会收到「连按两次 F 挣扎」提示，改键后显示实际按键", "source": "src/RatLab.Advanced/Tug.cs#Try"},
           {"op": "count_press", "effect": "默认同一次被抱时累计 8 次有效按键。冷却或免疫期间的按键不计入挣脱进度", "source": "src/RatLab.Advanced/Rules/Struggle.cs#RecordPress"},
           {"op": "reset_progress", "effect": "松手或换位后清空进度，再被抓时重新计数", "source": "src/RatLab.Advanced/Jobs.cs#EndStruggle"},
           {"op": "release_rat", "effect": "达到房主设置的次数后，让持有者放下本人", "source": "src/RatLab.API/Capture.cs#TryEscape"},
           {"op": "block_grab", "effect": "原持有者 1.25 秒内不能抓鼠", "source": "src/RatLab.API/Capture.cs#BlockGrabs"},
           {"op": "protect_rat", "effect": "本人同时获得 0.5 秒免抓", "source": "src/RatLab.API/Capture.cs#TryEscape"},
-          {"op": "preserve_stamina", "effect": "挣脱成功自动获得 4 秒冲刺免耗，不重复计冷却", "source": "src/RatLab.Advanced/Movement.cs#After"},
+          {"op": "stun_chef", "effect": "原持有者眩晕 1 秒，不能动也不能抓。和禁抓从同一刻开始", "source": "src/RatLab.Advanced/ChefStun.cs#Apply"},
           {"op": "protect_chef", "effect": "原持有者从松手起 10 秒内免疫挣脱", "source": "src/RatLab.Advanced/Jobs.cs#Escape"}
         ],
         "purpose": "脱困",
@@ -91,17 +91,15 @@
           "gate": ["check_escape", "count_press"],
           "process": ["shake", "reset_progress"],
           "free": ["release_rat"],
-          "disarm": ["block_grab", "protect_rat"],
-          "stamina": ["preserve_stamina"],
+          "disarm": ["block_grab", "protect_rat", "stun_chef"],
           "risk": ["protect_chef"]
         },
         "cases": [
-          {"name": "挣脱后冲刺", "results": ["free", "disarm", "stamina"], "used": true},
-          {"name": "挣脱后未冲刺", "results": ["free", "disarm"], "used": true},
+          {"name": "挣脱成功", "results": ["free", "disarm"], "used": true},
           {"name": "未按满就被送笼", "results": [], "used": false},
           {"name": "技能冷却或免疫中", "results": [], "used": false}
         ],
-        "reason": "普通挣扎不另计分。成功挣脱才计脱手与禁抓，实际冲刺才计免耗。本人免抓的 0.5 秒包含在单厨禁抓的 1.25 秒内，只算一次。上限按成功局面估算，实战能否在入笼前按满仍需验证。",
+        "reason": "普通挣扎不另计分。成功挣脱才计脱手与禁抓。厨师眩晕的 1 秒和本人免抓的 0.5 秒都包含在单厨禁抓的 1.25 秒内，只算一次。上限按成功局面估算，实战能否在入笼前按满仍需验证。",
         "budget": {"A": 0, "F": 1, "R": 1, "C": 0}
       }
     ]
@@ -442,11 +440,11 @@
         "name": "全图落雷",
         "intent": "让厨师松手，给被抓的队友一次逃跑机会。",
         "mechanisms": ["强制脱手"],
-        "trigger": "在笼外自由行动时按 F，全图生效。真人厨师松手一次，正在决斗的厨师不受影响。机器厨师若扣住了鼠，也会同时松手。",
+        "trigger": "在笼外自由行动时按 F，全图生效。真人厨师松手一次，正在决斗的厨师不受影响。机器厨师若扣住了鼠，也会同时松手。全场晕着的鼠立刻醒来，中夹晕倒的当场脱夹，伤势和毒留着。",
         "cost": "落雷后个人冷却 90 秒，厨师空手也会消耗。",
         "resourceKey": "self.shaman.thunder",
         "counter": "立即重抓或捡回物品。机关声音和任务警报照常生效。",
-        "metric": "分别记录震落的鼠数、重抓数和成功脱险数。只震落物品和厨师空手的施放分开统计。",
+        "metric": "分别记录震落的鼠数、重抓数和成功脱险数。只震落物品和厨师空手的施放分开统计。叫醒的晕鼠和脱夹的鼠另记。",
         "tags": ["全图", "瞬发", "同职业限一人"],
         "atoms": [
           {"op": "release_rat", "effect": "抱着鼠的厨师放下鼠", "source": "src/RatLab.Advanced/Powers.cs#DropHeld"},
@@ -460,7 +458,7 @@
           {"name": "厨师持物", "results": ["drop"], "used": true},
           {"name": "厨师空手或正在决斗", "results": [], "used": true}
         ],
-        "reason": "只按真人厨师松开的鼠或物品计分，机器厨师解除扣留另记。空手也付冷却。全图可用，施放间隔长，事后可以立刻重抓。",
+        "reason": "只按真人厨师松开的鼠或物品计分，机器厨师解除扣留、叫醒晕鼠另记。空手也付冷却。全图可用，施放间隔长，事后可以立刻重抓。",
         "budget": {"A": 2, "F": 0, "R": 1, "C": 0}
       }
     ]
@@ -519,7 +517,7 @@
         "atoms": [
           {"op": "aim_card", "effect": "鼠眼先选准星下最近的身体，未指向其他鼠时才选本人", "source": "src/RatLab.Advanced/Tarot.cs#Aim"},
           {"op": "check_card", "effect": "房主重验双方身体、距离、遮挡和交互状态，拒绝失效目标", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
-          {"op": "draw_card", "effect": "房主在「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」设定初抽分布。命运之轮默认正位 12%、逆位 10%。0% 只禁直抽，100% 只抽该牌。条件不满足时剔除失效牌，按剩余非愚者牌的权重补抽", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Draw"},
+          {"op": "draw_card", "effect": "房主在「老鼠 → 塔罗师」设定初抽分布。命运之轮默认正位 12%、逆位 10%。0% 只禁直抽，100% 只抽该牌。条件不满足时剔除失效牌，按剩余非愚者牌的权重补抽", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Draw"},
           {"op": "sun", "effect": "太阳把受牌者的饱食度补到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
           {"op": "moon", "effect": "月亮把受牌者的饱食度降到 0，饥饿宽限仍由原版处理", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
           {"op": "wheel_up", "effect": "正位为全队活鼠各补 25 个百分点，最多到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},

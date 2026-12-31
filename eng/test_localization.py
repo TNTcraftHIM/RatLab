@@ -43,8 +43,6 @@ FORMAT_EXCEPTIONS = {
 }
 # Rows of one table that read the same in both languages on purpose, with the reason.
 SAME_TEXT = {
-    ("settings", frozenset({"skill.scan-refill", "skill.spirit-refill"})):
-        "The Scout and the Medium each have this setting on their own page.",
     ("timing", frozenset({"heal.hit", "cage.hit"})):
         "Treating and opening a cage share one timing check. Only the misses differ.",
     ("practice", frozenset({"hub.drop", "puppet.drop"})):
