@@ -644,7 +644,7 @@ internal static partial class RoomChecks
 
         [HarmonyPrepare]
         private static bool Prepare() => Room.HasArg("-ratlab-verify") &&
-            (Room.HasArg("-ratlab-reorder") || Room.HasArg("-ratlab-relight-check"));
+            (Room.HasArg("-ratlab-reorder") || Room.HasArg("-ratlab-relight-check") || Room.HasArg("-ratlab-paper-check"));
 
         [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetInteractionStartTriggered))]
         private static void Press(InteractionKey key, ref bool __result) => __result |= Down == key;

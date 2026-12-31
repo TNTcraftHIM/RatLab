@@ -881,6 +881,11 @@ internal static partial class RoomChecks
             yield return CheckRelight();
             yield break;
         }
+        if (Room.HasArg("-ratlab-paper-check"))
+        {
+            yield return CheckPaper();
+            yield break;
+        }
         if (Room.HasArg("-ratlab-service-check"))
         {
             yield return CheckService();

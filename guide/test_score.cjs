@@ -46,10 +46,10 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(printed, /鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
   for (const phrase of [
     "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
-    "默认选中 4/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
+    "默认选中 5/5 项", "在抽纸架上抽 20 张", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
     "幽影", "被动", "静步 16%", "走路 44%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
-    "只开快速下药不会触发毒饵警报", "警报叹号旁会标出鼠夹", "鼠和杂物触发时提示相同",
+    "只开快速下药不会触发毒饵警报", "叹号下会写「鼠夹响了」", "鼠和杂物触发时提示相同",
     "长按任何互动时，读条越久越显眼", "取消或完成后按速度渐变",
     "酒瓶在吧台、厨房、餐厅长桌各 128 套", "固定设备时，酒瓶留在吧台",
     "名额预告", "地图 → 地图来源", "原版餐厅", "餐厅布局", "保持原图", "单间扩建 → 扩建房间", "手选地图 → 地图",
@@ -155,7 +155,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.deepEqual([...manualList.matchAll(/(\d+)「[^」]+」（[^）]+）/g)].map(match => Number(match[1])),
     [16, 17, 14, 15, 7, 8, 9, 10, 12, 13, 18, 20, 21, 22, 23], "manual map order");
   assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「任务异化」|想玩短局请把两项都关掉|只要其中一项仍开着/);
-  assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两三五六]项都关只抽原版|默认选中 [34]\/[356] 项|\b0[–～]9\b|五种扩建/);
+  assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两三四六]项都关只抽原版|默认选中 (?:[345]\/[346]|[34]\/5) 项|\b0[–～]9\b|五种扩建/);
   assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容/);
   assert.doesNotMatch(text, /牧羊人[^。]*与内鬼换位|内鬼叼着的东西留在原地|策反与换位|ShepherdSwap|内鬼换位时限/);
   assert.doesNotMatch(text, /饱食度始终全满|内鬼不受影响|复活为普通鼠|内鬼死亡且尚未复活|厨师和内鬼看不到牌/);
@@ -167,11 +167,11 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "隔断沿用原设置", "<code>Screen</code> 默认 0 不加隔断，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与储藏室对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
     "10 长桌居中、11 随机大改（16、17）、12 四桌换位、13 两间房，四张桌、14 三门配货间、15 环廊餐厅、16 开放厨房、17 失重厅、18 血月烛海、20 盗梦镜厅、21 洪灾跳板厅、22 打烊搬家、23 没画完的餐厅。",
-    "四项都关只抽原版",
+    "五项都关只抽原版",
     "扩展任务优先用 <code>GoalPriority</code>，默认", "不计入已选项数",
     "1 为随机大改、手选地图或单间扩建，2 为自制地图，3 为原房重组挑战"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["Traps", "ExpandedGoals", "RandomPhone", "CageCheck",
-    "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight", "PoisonAlarm", "FastPoison"])
+    "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight", "PoisonAlarm", "FastPoison"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
   for (const key of ["落败眩晕 1.5 秒（0.5～10）", "格斗家挣脱所需按键默认 8 次（2～30 次，只能选偶数）", "猜碗时限默认 6 秒（2～10）", "在「本局」页可开关「全员职业」", "本页恢复默认",
     "「厨师 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2～2 秒，每次调整 0.1 秒",
@@ -269,7 +269,7 @@ test("the offline menu finder resolves role, option and key without an external 
   }
   for (const [group, keys] of [
     ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视、酒瓶和微波炉", ShuffleSafe:"保险箱和密码纸"}],
-    ["扩展任务池", {GoalPriority:"扩展任务优先", GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalHeist:"偷走戒指和预订牌", GoalRelight:"回头点灯"}]
+    ["扩展任务池", {GoalPriority:"扩展任务优先", GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalHeist:"偷走戒指和预订牌", GoalPaper:"去洗手间抽纸", GoalRelight:"回头点灯"}]
   ]) {
     for (const [key, label] of Object.entries(keys)) {
       const expected = "房间规则 → 任务 → " + group + " → " + label + "　·　[Match] " + key;
@@ -392,13 +392,13 @@ test("role and task cards follow the independent switches and keep their stock r
   const poison = ideas.find(row => row.name === "毒饵警报");
   assert.equal(classify(poison), "职业对抗");
   assert.match(poison.play, /两项默认开.*只开警报，下药仍需 3 秒.*全员同版且开启快速下药后，按住左键 0\.8 秒下药.*只开快速下药不会触发毒饵警报/);
-  assert.match(trap.play, /警报叹号旁会标出鼠夹.*鼠和杂物触发时提示相同/);
+  assert.match(trap.play, /叹号下会写「鼠夹响了」.*鼠和杂物触发时提示相同/);
   for (const id of ["Poisonable", "Poisonable.PoisonFoodServerRpc", "Interact_LMB"])
     assert.match(rows.find(row => row.id === id).detail, /原版.*3 秒/, id);
   assert.match(rows.find(row => row.id === "Throwable").detail, /未见挂载.*左键/);
   assert.match(rows.find(row => row.id === "Interact_LMB").detail, /左键.*开枪.*下毒/);
   const taskNames = ideas.filter(card => classify(card) === "任务异化").map(card => card.name);
-  assert.deepEqual(taskNames, ["让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "回头点灯", "随机任务点", "随机复活法阵", "随机电话号码", "任务锁定"]);
+  assert.deepEqual(taskNames, ["让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "去洗手间抽纸", "回头点灯", "随机任务点", "随机复活法阵", "随机电话号码", "任务锁定"]);
   const relight = task("回头点灯");
   assert.equal(relight.query, "熄灭餐桌蜡烛");
   assert.match(relight.play, /空手吹灭.*长桌.*两支蜡烛.*叼打火机.*这两支/);

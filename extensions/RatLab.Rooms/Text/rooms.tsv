@@ -102,6 +102,10 @@ rooms.route-5	中门两边都能过，厨师也能走近路。	The middle door i
 rooms.route-6	只有老鼠能穿中间的洞。厨师需从两边包抄。	Only rats fit through the center. The chef can intercept on either side.
 rooms.map-east	东厨	East kitchen
 rooms.map-west	西厨	West kitchen
+rooms.map-north	北厨	North kitchen
+rooms.map-south	南厨	South kitchen
+rooms.map-office-east	东办公室	East office
+rooms.map-office-west	西办公室	West office
 rooms.map-office-se	东南办公室	SE office
 rooms.map-office-nw	西北办公室	NW office
 rooms.map-store-ne	东北备货间	NE stockroom

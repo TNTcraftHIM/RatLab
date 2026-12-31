@@ -33,7 +33,7 @@ internal static partial class RoomChecks
                 Jobs.State(rat).Cue == Cue.Detected && Jobs.State(partner).Cue == Cue.Listening &&
                 System.Math.Abs(Jobs.State(partner).CueUntil - now - 3) < .01);
             var heard = screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}-{Jobs.State(chef).Sequence}");
-            Check("the first runner gets one amber paw print and one sound at the same point",
+            Check("the first runner gets one native mark and one sound at the same point",
                 SignalPin(heard) && SignalAlerts.Count == alerts + 1 && Near(heard.WorldPos, SignalAlerts.Last));
             float initialAlpha = MarkAlpha(heard);
 

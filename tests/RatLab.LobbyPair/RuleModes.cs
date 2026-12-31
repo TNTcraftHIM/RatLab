@@ -19,7 +19,7 @@ public sealed partial class TrioProbe
     private const string Tarot = "塔罗师", Gambler = "赌徒";
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池";
-    private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
+    private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌", Paper = "去洗手间抽纸";
     private const string Relight = "回头点灯", CageTiming = "开笼时机判定";
 
     private static readonly (string Key, string Title, bool Default, bool IsHead)[] TaskSwitches =
@@ -29,6 +29,7 @@ public sealed partial class TrioProbe
         ("GoalOvens", Ovens, true, false),
         ("GoalToilets", Toilets, true, false),
         ("GoalHeist", Heist, true, false),
+        ("GoalPaper", Paper, true, false),
         ("GoalRelight", Relight, true, false),
         ("ShuffleGoals", Sites, true, true),
         ("RandomPhone", Phone, true, false)
@@ -109,14 +110,14 @@ public sealed partial class TrioProbe
         Value("7 只鼠时（秒）", "30", numeric: true);
 
     private static bool TasksView(bool sites = true, bool phone = true, bool pool = true,
-        bool ovens = true, bool toilets = true, bool heist = true, bool relight = true, bool priority = false)
+        bool ovens = true, bool toilets = true, bool heist = true, bool paper = true, bool relight = true, bool priority = false)
     {
         if (!OnTab("tasks"))
             return false;
         bool poolOrder = CardRows("host.expanded-goals")
             .Where(r => r.name is "Toggle" or "Value")
             .Select(RowTitle)
-            .SequenceEqual(new[] { Ovens, Toilets, Heist, Relight, Priority }.Select(Displayed));
+            .SequenceEqual(new[] { Ovens, Toilets, Heist, Paper, Relight, Priority }.Select(Displayed));
         bool siteOrder = CardRows("host.goals")
             .Where(r => r.name is "Toggle" or "Value")
             .Select(RowTitle)
@@ -128,7 +129,7 @@ public sealed partial class TrioProbe
         return HeadSwitch(Pool, pool) && HeadSwitch(Sites, sites) &&
             poolOrder && siteOrder && extrasOrder &&
             Value(Ovens, ToggleText(ovens)) && Value(Toilets, ToggleText(toilets)) &&
-            Value(Heist, ToggleText(heist)) && Value(Relight, ToggleText(relight)) &&
+            Value(Heist, ToggleText(heist)) && Value(Paper, ToggleText(paper)) && Value(Relight, ToggleText(relight)) &&
             Value(Priority, ToggleText(priority)) &&
             Value("警报器和接线盒", ToggleText(true)) &&
             Value("咖啡机、电视、酒瓶和微波炉", ToggleText(true)) &&
@@ -223,6 +224,7 @@ public sealed partial class TrioProbe
                 "GoalOvens" => TasksView(ovens: enabled),
                 "GoalToilets" => TasksView(toilets: enabled),
                 "GoalHeist" => TasksView(heist: enabled),
+                "GoalPaper" => TasksView(paper: enabled),
                 "GoalRelight" => TasksView(relight: enabled),
                 "ShuffleGoals" => TasksView(sites: enabled),
                 "RandomPhone" => TasksView(phone: enabled),
@@ -252,7 +254,7 @@ public sealed partial class TrioProbe
             string record = $"{kind}\t{title}\t{(enabled ? 1 : 0)}\td={(defaultVal ? 1 : 0)}";
             yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
             NavigationOnly(true);
-            bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets" or "GoalHeist" or "GoalRelight";
+            bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets" or "GoalHeist" or "GoalPaper" or "GoalRelight";
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TasksTabPath}/host.expanded-goals\t{Pool}\t1\td=1"), "goal leaves master on " + stage);

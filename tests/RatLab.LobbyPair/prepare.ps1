@@ -77,7 +77,7 @@ foreach ($role in 'host','one') {
         "Traps = $(!$isHost)","PoisonTraps = $isHost","PoisonSeconds = $(if ($isHost) { 45 } else { 30 })",
         "CageHunger = $isHost","MoveEmptyCage = $isHost",
         "PoisonAlarm = $(!$isHost)","FastPoison = $(!$isHost)",
-        "GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost","GoalRelight = $isHost",
+        "GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost","GoalPaper = $isHost","GoalRelight = $isHost",
         # Old presets must survive a save without registering any of these controls.
         'GoalDoors = true','GoalCandles = true','GoalPour = true','GoalSinks = true',
         'Puzzles = true','ShuffleCables = true','BottleWeight = true','SafeSum = true',

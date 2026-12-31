@@ -25,6 +25,7 @@ public static class UiProbe
     public static Func<(uint Epoch, bool Roles, byte Features, int Layout, int Pause, bool Traps)> Opening;
     public static bool? TimingResult;
     public static int TimingCalls;
+    public static int PaperSheets;
     public static int BreakInput = -1, BreakDirection = -1, BreakIndex = -1;
     public static Func<RatController, float> CareProgress, CareElapsed;
     public static Func<PlayerController, float> TrapRemaining;
@@ -236,9 +237,9 @@ namespace UnityEngine.InputSystem
         public bool IsPressed() => Held;
     }
 
-    public sealed class PlayerInput
+    public sealed class PlayerInput : Component
     {
-        public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new() };
+        public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new(), ["Interact_Use_2"] = new() };
     }
 }
 namespace UnityEngine.UI
@@ -261,7 +262,9 @@ namespace UnityEngine
             if (target is GameObject obj && UiProbe.DuelRoom == obj.transform)
                 UiProbe.DuelRoom = null;
         }
-        public static implicit operator bool(Object o) => o != null;
+        // Leaving a scene destroys its objects while static fields may still hold them.
+        public bool Unloaded;
+        public static implicit operator bool(Object o) => o is { Unloaded: false };
         public static T FindAnyObjectByType<T>() where T : Object =>
             typeof(T) == typeof(Pentagram) ? TaskScene.Ritual as T :
             typeof(T) == typeof(TrapRatInteractable) ? GameManager.instance.RatCage as T : TaskScene.Safe as T;
@@ -430,6 +433,8 @@ namespace UnityEngine
         public Vector3 size => extents * 2;
         public Vector3 min => center - extents;
         public Vector3 max => center + extents;
+        public Vector3 ClosestPoint(Vector3 point) => new(Mathf.Clamp(point.x, min.x, max.x),
+            Mathf.Clamp(point.y, min.y, max.y), Mathf.Clamp(point.z, min.z, max.z));
     }
     [Flags]
     public enum CollisionFlags { None = 0, Sides = 1, Above = 2, Below = 4 }
@@ -466,7 +471,18 @@ namespace UnityEngine
         public GameObject(string name = null) => transform = new Transform { gameObject = this, name = name };
         public Transform transform;
         public void SetActive(bool active) => activeSelf = activeInHierarchy = active;
-        public T AddComponent<T>() where T : new() => new T();
+        public static GameObject Find(string name) => TaskScene.Props.TryGetValue(name, out var found) ? found : null;
+        public readonly List<Component> Parts = new();
+        public T AddComponent<T>() where T : new()
+        {
+            var part = new T();
+            if (part is Component component)
+            {
+                component.transform = transform;
+                Parts.Add(component);
+            }
+            return part;
+        }
         public bool activeSelf = true;
         public bool activeInHierarchy = true;
         public int layer;
@@ -520,6 +536,7 @@ namespace UnityEngine
     {
         public float x, y;
         public static Vector2 zero => default;
+        public static implicit operator Vector3(Vector2 v) => new(v.x, v.y);
     }
     public struct Vector3
     {

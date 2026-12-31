@@ -146,6 +146,10 @@
 | 开局给厨师 3 个流派选 | `ChefChoice.cs _offer` | 房主 | 保留三选一（#12973、#12978） | 查[房主的决定](../decisions.md) |
 | 任务锁每多一只鼠加 1/60 | `Rules/GoalLockRules.cs steps` | 推算 | 7 到 15 只共加 4 秒，4 ÷ 8 ÷ 30 = 1/60。8 只 31 秒、15 只 34 秒 | 重算 |
 | 技能鼠 3 个名额 | `Settings/HostOptions.cs DefaultSlots` | 推算 | 先锋、游侠、支援[每组一只](../history/party-v25/README.md#名额怎么分) | 看抽签结果 |
+| 抽纸 20 张，各档难度一样 | `Rules/PaperTaskRules.cs Pulls` | 房主 | 见[房主的决定](../decisions.md#地图和任务)（#15362） | 看多数局几分钟抽满 |
+| 每只鼠抽一张隔 0.5 秒 | `Rules/PaperTaskRules.cs Interval` | 原版 | 原版服务铃两次之间也是 0.5 秒 | 反编译 `BellInteractable.CanBeInteractedBy` |
+| 抽纸请求早到 0.1 秒以内也收 | `Rules/PaperTaskRules.cs Early` | 没有依据 · 只能试玩 | 客机自己隔满 0.5 秒才能再按，这里只抵消网络忽快忽慢 | 两台电脑上连按，看有没有白按的 |
+| 抽出的纸 0.9 秒后消失 | `PaperSheet.cs Seconds` | 没有依据 · 只能试玩 | 练习房看过四帧，落到桶上方前收走 | 看会不会挡视线 |
 | 双厕每边堵 4 件 | `Rules/TaskProgress.cs PerToilet` | 原版 | 原版困难档[堵一间要 4 件][规则] | 查原版数据 |
 
 ## 地图

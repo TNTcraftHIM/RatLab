@@ -42,7 +42,7 @@ internal sealed class HostOptions
     public TarotOdds CardOdds => _skills.Cards.Snapshot();
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
-    private readonly Option _priority, _ovens, _toilets, _heist, _relight;
+    private readonly Option _priority, _ovens, _toilets, _heist, _paper, _relight;
     private readonly Option _poisonAlarm, _fastPoison, _cageHunger;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
     private readonly Option _traps, _poisonTraps, _cageCheck, _breath, _cage, _carry;
@@ -65,6 +65,7 @@ internal sealed class HostOptions
         _ovens = new Option(config, "Match", "GoalOvens", "pool.ovens");
         _toilets = new Option(config, "Match", "GoalToilets", "pool.toilets");
         _heist = new Option(config, "Match", "GoalHeist", "pool.heist");
+        _paper = new Option(config, "Match", "GoalPaper", "pool.paper");
         _relight = new Option(config, "Match", "GoalRelight", "pool.relight");
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _poisonTraps = new Option(config, "Match", "PoisonTraps", "host.poison-traps");
@@ -93,6 +94,7 @@ internal sealed class HostOptions
         (_ovens.Enabled ? GoalPool.Ovens : GoalPool.None) |
         (_toilets.Enabled ? GoalPool.Toilets : GoalPool.None) |
         (_heist.Enabled ? GoalPool.Heist : GoalPool.None) |
+        (_paper.Enabled ? GoalPool.Paper : GoalPool.None) |
         (_relight.Enabled ? GoalPool.Relight : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
     public bool PoisonTraps => TrapsEnabled && _poisonTraps.Enabled;
@@ -224,6 +226,7 @@ internal sealed class HostOptions
         _ovens.Draw(panel);
         _toilets.Draw(panel);
         _heist.Draw(panel);
+        _paper.Draw(panel);
         _relight.Draw(panel);
         _priority.Draw(panel);
     }

@@ -167,7 +167,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
 8. [v57 进阶对局](protocol.md#进阶对局)使用 `ratlab.advanced.0.0.57`。职业局的客机收齐首份 `State` 和[开局数值 `Numbers`](protocol.md#numbers) 才进局，纯任务局收到首份 `Tasks` 就进局，由此确定局次、阶段和任务标志。加载中收到的消息先存着，加载完按原来的顺序处理。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。同一连接重开时，上一局的迟帧不能抢先建立新局。
 
-**退场与卸载。** 先清本轮身份和配置，再用 [Cleanup](../src/RatLab.Advanced/Cleanup.cs) 逐项释放可能触发原生回调的资源。回调已重开时，旧清理停止。单个异常保留原栈，多个异常按顺序汇总。插件卸载还要清理记分订阅和自建描边材质。原版记分画面仍在用的内鬼身份需保留到记分结束。
+**退场与卸载。** 先清本轮身份和配置，再用 [Cleanup](../src/RatLab.Advanced/Cleanup.cs) 逐项释放可能触发原生回调的资源。回调已重开时，旧清理停止。单个异常保留原栈，多个异常按顺序汇总。插件卸载还要清理记分订阅和自建字底阴影材质。原版记分画面仍在用的内鬼身份需保留到记分结束。
 
 **按键与伤势。** 原生动作行由游戏缓存按键名。单键提示按当前输入路径和设备取显示文字，重绑时清除，缩略键名不参与联机。自疗的组件引用跟随每次伤势，解绑后不在全局按物件编号保留。
 
@@ -385,7 +385,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **单人练习的戒指。** 在 `RATLAB_PRACTICE` 构建中，只有[叼戒指回窝](../extensions/Practice/README.md#叼戒指回窝)会换到两个新点。[TrainingRules.RingSite](../extensions/Practice/TrainingRules.cs)同时为戒指盒和任务地点指定吧台 10 号或厨房 7 号。普通巡览与联机仍查 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的原表。拿过的戒指不再跟盒子移动，因此[进出课程、重练和换点](../extensions/Practice/Room.cs)都重新加载餐厅。[RingRun](../extensions/Practice/RingRun.cs)通过 [PracticeGoals](../extensions/Practice/PracticeGoals.cs) 只放入原版 `StealRing` 一张任务卡，保留初始星数和原版管道抽签。[练习隔离](../extensions/Practice/Isolation.cs)在本课就绪且任务未完成时放行原版 `CheckWinConditions`，由游戏扣星、计分和划掉任务卡。
 
-[ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 在各端登记双炉（1001）、双厕（1002）、[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)（1007）与回头点灯（1008）。四项默认勾选。房主在原版抽签后保留录像带、安眠药和保险箱槽位，再用可用候选替换其余任务，不增加星数或备用位。原版每次揭晓前两项未完成任务，只有已揭晓且未锁定的任务参与结算。
+[ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 在各端登记双炉（1001）、双厕（1002）、[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)（1007）、回头点灯（1008）与[抽纸](../src/RatLab.Advanced/PaperTask.cs)（1009）。五项默认勾选。房主在原版抽签后保留录像带、安眠药和保险箱槽位，再用可用候选替换其余任务，不增加星数或备用位。原版每次揭晓前两项未完成任务，只有已揭晓且未锁定的任务参与结算。
 
 房主打开[扩展任务优先](design.md#扩展任务池)后仍先正常抽签。仅当前两项没有扩展任务且有可替换的主线位置时，才从本局可用的候选中随机选一项放入开局。若它已在后面抽中，原位置恢复对应的原版任务，避免重复。首两项都受保护时，后续抽签结果照常保留。
 
@@ -409,7 +409,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **死亡与复活。** 房主确认现任内鬼的身体死亡时，立即清空报点等待和旧传送机会，向牧羊人提示死亡。断线、身体暂缺、离体都不算死亡。没有换人就先复活，原玩家仍是内鬼。先换人再复活，按原职业归队。具体字段见[重新策反](protocol.md#重新策反)。
 
-[MoleVision](../src/RatLab.Advanced/MoleVision.cs) 结合玩家上报的[相机参数](protocol.md#moleview)及房主同步到的身体位置，逐鼠核对视野和遮挡。报点生效即开始冷却。每只可见的自由鼠各产生一条给厨师的 `Echo` 和一条给内鬼的 [MoleMark](../src/RatLab.Advanced/MoleMarks.cs)，坐标和截止时间相同。内鬼本人可见姓名，报空仅给本人提示。标记时长取 3 秒、传送时限和听声标记时长的最大值。
+[MoleVision](../src/RatLab.Advanced/MoleVision.cs) 结合玩家上报的[相机参数](protocol.md#moleview)及房主同步到的身体位置，逐鼠核对视野和遮挡。报点生效即开始冷却。每只可见的自由鼠各产生一条给厨师的 `Echo` 和一条给内鬼的 [MoleMark](../src/RatLab.Advanced/MoleMarks.cs)，坐标和截止时间相同。内鬼本人看见静默的原版叹号，报空仅给本人提示。标记时长取 3 秒、传送时限和听声标记时长的最大值。
 
 [ShepherdJump](../src/RatLab.Advanced/ShepherdJump.cs) 保存本轮命中的身体编号与当时坐标，用牧羊人个人帧的 `BoostUntil` 表示传送截止时间。平时内鬼在视野内才有描边，机会有效时还可隔墙显示未藏身的内鬼。每次请求按厨师当下位置与各报点的三维距离排序，等距按身体编号。目标鼠后来移动或换身都不改点。已报点的内鬼可以移动、持物或进食。
 
@@ -445,7 +445,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在原版 `CheckWinConditions` 前后比较餐厅星数。房主在整批结算后按[时钟规则](../src/RatLab.Advanced/Rules/GoalLockRules.cs)决定是否开始一次暂停，完成最后一项时不再计时。`GoalLockUntil` 是服务器截止时间，0 表示未锁定。开关来自[任务异化设置](../src/RatLab.Advanced/Settings/HostOptions.cs)，7 鼠基准时长固定 30 秒并按开局鼠数换算，独立于技能参数。各端按局次和截止时间去重起始通知，倒计时显示在左上角，紧随可见的原版短清单。打开任务书或没有短清单时独立靠左。只有瞄准被暂停的任务交互时，才在对应交互行显示剩余秒数。
 
-锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。四种扩展任务同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
+锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。五种扩展任务同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
 
 ### 厨师主技能的归属
 

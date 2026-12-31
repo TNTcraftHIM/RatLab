@@ -196,11 +196,11 @@ $expectedErrors = @{
     resetGuestWrites = 'Wrong reset state one-reset-match'
     wrongResetCount = 'Wrong reset record count one'
     missingArmCheck = 'host expected one record matching  OK first reset click only arms confirmation'
-    oldConfigInventory = 'one expected one record matching  config keys=131 advanced=128'
+    oldConfigInventory = 'one expected one record matching  config keys=132 advanced=129'
     wrongRoleFrame = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongSettingsCount = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongPoisonFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, all features 127'
-    oldRelightDefault = 'one expected one record matching  OK four goals and task lock default on'
+    oldRelightDefault = 'one expected one record matching  OK five goals and task lock default on'
     oldFastPoisonDefault = 'one expected one record matching  OK quick poisoning defaults on'
     oldScarecrowDefault = 'one expected one record matching  OK Scarecrow default 15'
     oldFighterDefault = 'one expected one record matching  OK fighter default 8'
@@ -278,7 +278,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
     $writes += @(Get-FixRoleWrite 'fighter' 'escape' 'Skills' 'FighterTugs') * 2
     foreach ($key in 'CageCheck','CageHunger','PoisonTraps','PoisonAlarm','FastPoison','MoveEmptyCage',
         'Wisp','Tarot','Gambler',
-        'ExpandedGoals','GoalPriority','GoalOvens','GoalToilets','GoalHeist','GoalRelight','ShuffleGoals','RandomPhone') {
+        'ExpandedGoals','GoalPriority','GoalOvens','GoalToilets','GoalHeist','GoalPaper','GoalRelight','ShuffleGoals','RandomPhone') {
         $stages += "$key-changed","$key-restored"
         $w = switch ($key) {
             'Wisp' { Get-FixRoleWrite 'wisp' 'Enabled' 'Rats' 'Wisp' }
@@ -426,7 +426,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
 
         function Make-TasksView([string]$Name, [int]$Pool = 1, [int]$Sites = 1, [int]$Ovens = 1, [int]$Toilets = 1,
-            [int]$Heist = 1, [int]$Relight = 1, [int]$Priority = 0, [int]$Phone = 1, [bool]$En = $english) {
+            [int]$Heist = 1, [int]$Paper = 1, [int]$Relight = 1, [int]$Priority = 0, [int]$Phone = 1, [bool]$En = $english) {
             $t = if ($isHost -or $Name -ceq 'tasks-zh') { '关闭','开启' } else { 'Off','On' }
             $tabEn = $inEnglish -and $Name -cne 'tasks-zh'
             $items = @(
@@ -435,6 +435,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "$toggleKind=$(Get-LobbyLabel 'pool.ovens' $En)/$($t[$Ovens])",
                 "$toggleKind=$(Get-LobbyLabel 'pool.toilets' $En)/$($t[$Toilets])",
                 "$toggleKind=$(Get-LobbyLabel 'pool.heist' $En)/$($t[$Heist])",
+                "$toggleKind=$(Get-LobbyLabel 'pool.paper' $En)/$($t[$Paper])",
                 "$toggleKind=$(Get-LobbyLabel 'pool.relight' $En)/$($t[$Relight])",
                 "$toggleKind=$(Get-LobbyLabel 'pool.priority' $En)/$($t[$Priority])",
                 "$headKind=$(Get-LobbyLabel 'host.goals' $En)/$($t[$Sites])",
@@ -576,12 +577,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK fifteen tarot chances default auto and range -1 to 100','OK cage timing flag 16',
                 'OK snare prompt 24, warden ends 25 and holds 26','OK random phone number defaults on',
                 'OK cage hunger defaults on','OK move empty cage defaults on',
-                'OK four goals and task lock default on and old settings unbound'
+                'OK five goals and task lock default on and old settings unbound'
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=136 advanced=128 numeric=68 hostOnly=1 rats=11 styles=8' }
-            else { 'config keys=131 advanced=128 numeric=68 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=137 advanced=129 numeric=68 hostOnly=1 rats=11 styles=8' }
+            else { 'config keys=132 advanced=129 numeric=68 hostOnly=1 rats=11 styles=8' }
 
         $source = if ($isHost) { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
         $rows += "labels language=$source readonly=$(!$isHost)"
@@ -611,8 +612,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         if ($english) {
             $rows += Make-TarotPane odds-zh 'odds-restored' $false
             $rows += Make-TarotPane odds-en 'odds-restored' $true
-            $rows += Make-TasksView tasks-zh 1 1 1 1 1 1 0 1 $false
-            $rows += Make-TasksView tasks-en 1 1 1 1 1 1 0 1 $true
+            $rows += Make-TasksView tasks-zh 1 1 1 1 1 1 1 0 1 $false
+            $rows += Make-TasksView tasks-en 1 1 1 1 1 1 1 0 1 $true
             $rows += Make-CommonView common-zh 1 $false
             $rows += Make-CommonView common-en 1 $true
             $rows += Make-RolePane warden-zh 'scarecrow' $false 'scarecrow:scarecrow.note' @(@('scarecrow:scarecrow.duration',13)) $false
@@ -649,6 +650,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $ovens = [int]($stage -cne 'GoalOvens-changed')
             $toilets = [int]($stage -cne 'GoalToilets-changed')
             $heist = [int]($stage -cne 'GoalHeist-changed')
+            $paper = [int]($stage -cne 'GoalPaper-changed')
             $relight = [int]($stage -cne 'GoalRelight-changed')
             $poisonTraps = [int]($stage -cne 'PoisonTraps-changed')
             $poison = [int]($stage -ceq 'PoisonAlarm-changed')
@@ -741,11 +743,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 $rows += Make-RolePane $stage 'fighter' $true 'fighter:fighter.note' @(@('fighter:fighter.cooldown',45),@('fighter:fighter.stamina',4),@('fighter:fighter.escape',$presses),@('fighter:fighter.stun','1.0'))
             } elseif ($stage -cmatch '-(changed|restored)$') {
                 $rows += "OK isolated switch $stage","OK matching switch $stage"
-                if ($stage -cmatch '^Goal(Priority|Ovens|Toilets|Heist|Relight)-') {
+                if ($stage -cmatch '^Goal(Priority|Ovens|Toilets|Heist|Paper|Relight)-') {
                     $rows += "OK goal leaves master on $stage"
-                    $rows += Make-TasksView $stage $pool $shuffle $ovens $toilets $heist $relight $priority $phone
+                    $rows += Make-TasksView $stage $pool $shuffle $ovens $toilets $heist $paper $relight $priority $phone
                 } elseif ($stage -cmatch '^(ExpandedGoals|ShuffleGoals|RandomPhone)-') {
-                    $rows += Make-TasksView $stage $pool $shuffle $ovens $toilets $heist $relight $priority $phone
+                    $rows += Make-TasksView $stage $pool $shuffle $ovens $toilets $heist $paper $relight $priority $phone
                 } elseif ($stage -clike 'Wisp-*') {
                     $rows += "view=$stage active=[$itemKind=$(Get-LobbyLabel 'wisp:wisp' $english)/$($toggle[$wisp])]"
                 } elseif ($stage -clike 'Tarot-*') {
@@ -918,6 +920,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 (Get-FixRowB 'pool.ovens' $ovens 1),
                 (Get-FixRowB 'pool.toilets' $toilets 1),
                 (Get-FixRowB 'pool.heist' $heist 1),
+                (Get-FixRowB 'pool.paper' $paper 1),
                 (Get-FixRowB 'pool.relight' $relight 1),
                 (Get-FixRowB 'pool.priority' $priority 0),'E',
                 "F`tratlab.advanced/tasks/host.goals`t随机任务点`t$shuffle`td=1`t@host.goals",
@@ -1045,11 +1048,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'translatedMissing' { $rows = $rows.Replace('Value=总人数/12','Value=Player limit/12') }
                 'wrongTaskOrder' { $rows = $rows.Replace('Value=Both microwaves/On | Value=Both toilets/On','Value=Both toilets/On | Value=Both microwaves/On') }
                 'wrongResetCount' { $rows = $rows -cnotmatch '^reset stage=reset-tasks ' }
-                'oldConfigInventory' { $rows = $rows.Replace('keys=131 advanced=128','keys=127 advanced=124') }
+                'oldConfigInventory' { $rows = $rows.Replace('keys=132 advanced=129','keys=127 advanced=124') }
                 'wrongRoleFrame' { $rows = $rows.Replace("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)") }
                 'wrongSettingsCount' { $rows = $rows.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)") }
                 'wrongPoisonFlag' { $rows = $rows.Replace('poison traps 64','poison traps 32') }
-                'oldRelightDefault' { $rows = $rows.Replace('four goals and task lock default on','three goals default on, relight defaults off') }
+                'oldRelightDefault' { $rows = $rows.Replace('five goals and task lock default on','three goals default on, relight defaults off') }
                 'oldFastPoisonDefault' { $rows = $rows.Replace('quick poisoning defaults on','quick poisoning defaults off') }
                 'oldScarecrowDefault' { $rows = $rows.Replace('Scarecrow default 15','Scarecrow default 10') }
                 'oldFighterDefault' { $rows = $rows.Replace('fighter default 8','fighter default 10') }

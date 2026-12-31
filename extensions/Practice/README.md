@@ -611,7 +611,7 @@ In multiplayer, hold **E** to push the bottle. There’s no timing check for thi
 
 In multiplayer, **Match → Injuries & poison → Quick poisoning** starts on. Once everyone passes the API and Advanced version check, this drill’s 0.8-second hold and empty-bottle and repeat-poisoning safeguards apply. Turning **Quick poisoning** off restores the original **3-second hold**. **Poisoned bait alert** is a separate switch, and both start on.
 
-**Catch & rescue → Traps & rescue → Traps & first aid.** Place a trap. Press **G** to spring it, then **T** to play as the trapped rat. The chef sees the same trap icon whether a rat or a loose object triggered the trap. After the 10-second stun, follow four direction prompts. Release the key or center the stick between prompts. The rat gets free after 30 seconds awake even without input.
+**Catch & rescue → Traps & rescue → Traps & first aid.** Place a trap. Press **G** to spring it, then **T** to play as the trapped rat. The chef sees the same **Trap sprung** text under the alert whether a rat or a loose object triggered the trap. After the 10-second stun, follow four direction prompts. Release the key or center the stick between prompts. The rat gets free after 30 seconds awake even without input.
 
 Walking won’t heal you. An empty-handed teammate holds **E** for 4 seconds to release the trap or 1 second to wake a rat from an ordinary stun. Release the key before starting treatment.
 

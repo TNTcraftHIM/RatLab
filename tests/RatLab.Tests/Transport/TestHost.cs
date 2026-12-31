@@ -64,6 +64,12 @@ namespace RatLab.Advanced
             Reports.Add((sender, actor, door, result));
     }
 
+    internal static class PaperTask
+    {
+        public static readonly List<(ulong Sender, ulong Actor)> Pulls = new();
+        public static void Receive(ulong sender, ulong actor) => Pulls.Add((sender, actor));
+    }
+
     internal static class GambleView
     {
         public static readonly List<GambleNotice> Received = new();

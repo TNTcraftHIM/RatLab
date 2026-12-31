@@ -16,6 +16,7 @@ internal static class ServiceAlerts
 
     internal const string Small = "ratlab.candle.small", Long = "ratlab.candle.long";
     internal const string Relight = "ratlab.candle.relight";
+    internal const string Paper = "ratlab.paper.dispenser";
 
     private static readonly TextTable Copy = new(typeof(ServiceAlerts), "service-alerts");
     private static readonly Dictionary<GameGoal, (string Station, Vector3 Point)> PendingCompletion = new();
@@ -46,7 +47,8 @@ internal static class ServiceAlerts
     private static void Alert(string station, Vector3 point)
     {
         float now = Time.unscaledTime;
-        if (QuietUntil.TryGetValue(station, out float until) && now < until)
+        // 抽纸跟原版服务铃一样次次都报。同一个叹号还在时，原版只重新计时，不会叠。
+        if (station != Paper && QuietUntil.TryGetValue(station, out float until) && now < until)
             return;
         QuietUntil[station] = now + 3f;
         GameManager.instance.ShowAlertWithIdClientRpc(point, new FixedString64Bytes(station));
@@ -58,6 +60,7 @@ internal static class ServiceAlerts
         Male or Female => ServiceTask.Toilets,
         Small or Long => ServiceTask.Candles,
         Relight => ServiceTask.Relight,
+        Paper => ServiceTask.Paper,
         East or North or West => ServiceTask.Doors,
         _ => null
     };
@@ -80,7 +83,8 @@ internal static class ServiceAlerts
             return;
         string station = id.ToString();
         // 第二支吹灭时只提醒厨师。鼠队看任务栏切到打火机，不额外弹字。
-        if (GoalFor(station) is not GameGoal goal ||
+        // 抽纸连着报二十次，跟原版服务铃一样只留叹号，不弹字。
+        if (GoalFor(station) is not GameGoal goal || station == Paper ||
             station == Relight && __instance.GetControlledPlayerController() is not ChefController)
             return;
         if (ServiceTask.Revealed(goal))
