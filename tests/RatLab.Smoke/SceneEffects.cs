@@ -154,6 +154,12 @@ internal static class DuelStageRoom
     internal static void Build(Transform root) => UiProbe.DuelRoom = root;
 }
 
+// Only the look of the smoke is replaced. WarpFx still decides where and when it puffs.
+internal static class FadedLit
+{
+    internal static void Haze(GameObject smoke) { }
+}
+
 // AwaySign keeps who is away, the deadline and the smoke. Only the cloned meshes and the badge are replaced.
 internal sealed class AwayModel
 {
