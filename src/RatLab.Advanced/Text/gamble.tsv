@@ -22,4 +22,4 @@ chef.timeout	没来得及揭碗，鼠跑了！	Time's up! The rat escaped.
 rat.timeout	厨师没来得及揭碗，你逃掉了！	Time's up! You escaped.
 chef.escaped	揭对了，鼠还是跑了！	Right bowl, but the rat got away!
 rat.escaped	你从厨师手边逃掉了！	You got away!
-cancel	本轮已取消	Round cancelled
+cancel	猜碗已取消	Three Bowls cancelled

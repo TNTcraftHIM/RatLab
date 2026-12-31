@@ -97,28 +97,28 @@ Roles & Tasks uses `ratlab.advanced.v53`. The channel name identifies the protoc
 
 ## Task variants
 
-Under **F8 → Roles & Tasks**, turn on **Task variants** and select its name. **More tasks**, **Shuffle goal sites**, **Shuffle revive circle** and **Random phone number** start on. **Goal lock** starts off. To change only the task pool, keep **More tasks** on and turn the other four options off.
+Under **F8 → Roles & Tasks**, turn on **Task variants** and select its name. **More tasks**, **Shuffle task sites**, **Shuffle revive circle** and **Random phone number** start on. **Task lock** starts off. To change only the task pool, keep **More tasks** on and turn the other four options off.
 
 ### Random phone number
 
-The host opens **F8 → Roles & Tasks**, turns on **Task variants**, selects its name and enables **Random phone number**. This switch works independently of **Versus Roles**, **Shuffle goal sites** and **More tasks**. The phone and its note use the same number, drawn again each round. Dial the digits on the note beside the phone, including any leading zero. **Shuffle goal sites** still controls where the phone sits.
+The host opens **F8 → Roles & Tasks**, turns on **Task variants**, selects its name and enables **Random phone number**. This switch works independently of **Versus Roles**, **Shuffle task sites** and **More tasks**. The phone and its note use the same number, drawn again each round. Dial the digits on the note beside the phone, including any leading zero. **Shuffle task sites** still controls where the phone sits.
 
 ### Locations and clues
 
-Press **Tab** to find the rooms for revealed goals. **Shuffle goal sites** moves the bell, phone and ring box as a set. The computer stays in the office. Select the setting name to adjust the alarm and cable box, equipment, or safe and code notes. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled, F8 shows 384 base combinations. Layouts 8, 9 and 10 use 256 of these. The revive circle uses a separate draw.
+Press **Tab** to find the rooms for revealed tasks. **Shuffle task sites** moves the bell, phone and ring box as a set. The computer stays in the office. Select the setting name to adjust the alarm and cable box, equipment, or safe and code notes. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled, F8 shows 384 base combinations. Layouts 8, 9 and 10 use 256 of these. The revive circle uses a separate draw.
 
 Look for the alarm at the entrance or by the west bookcase in the dining room. The cable box can be in storage, at the bar or in the dining room. The wine bottle can be at the bar, on the kitchen island or between the two chairs at the east end of the long dining table. When the long table turns, check only the bar and the kitchen for the bottle. The controls stay the same.
 
 ### How to read a starting location
 
-Press **Tab** after a goal appears. Its location tells you where to use the item. A second line such as **Code notes start in Main office** tells you where the item began. The sleeping pill, tape and code notes may have moved since then.
+Press **Tab** after a task appears. Its location tells you where to use the item. A second line such as **Code notes start in Main office** tells you where the item began. The sleeping pill, tape and code notes may have moved since then.
 
 - **Staff office** or **Rotated office** — Both rooms have desks. The expansion is labeled **Staff office** on the map. Look for the computer in the **Main office**. If the code notes start there, check the left sofa cushion and the floor beside the low cabinet, then take the code to the safe at the task location.
 - **Stockroom**, **Rotated stockroom**, **Sorting room** or **Service pantry** — **Main storage** labels the original room. The added room has its own name. Both stockroom variants use **Stockroom**.
 
-**Where is the second microwave?** The kitchen microwave stays put. Only expansions 1 (Stockroom), 3 (Sorting room), 4 (Rotated stockroom) and 6 (Service pantry) can receive the second microwave. The host must enable **Task variants** and **Shuffle goal sites**, then select **Shuffle goal sites** to allow equipment to move. Look for the second microwave in either **Main storage** or on a crate in the added room. There is only one between them. If the equipment is incomplete, the microwave stays in its original spot.
+**Where is the second microwave?** The kitchen microwave stays put. Only expansions 1 (Stockroom), 3 (Sorting room), 4 (Rotated stockroom) and 6 (Service pantry) can receive the second microwave. The host must enable **Task variants** and **Shuffle task sites**, then select **Shuffle task sites** to allow equipment to move. Look for the second microwave in either **Main storage** or on a crate in the added room. There is only one between them. If the equipment is incomplete, the microwave stays in its original spot.
 
-### Original goals
+### Original tasks
 
 Solve addition problems on the computer, bite wires in the color order on the note and read the safe code from the notes. Hold **Use** (default **E**) to push the bottle. Old experimental options have no effect. You can keep your configuration.
 
@@ -128,17 +128,17 @@ Pushing the bottle in multiplayer has no timing check. To practice timing at the
 
 The base game’s goal difficulty controls the number of computer questions and the time to push the bottle. Switch from recommended to custom rules to choose the difficulty yourself.
 
-### Goal lock and extra goals
+### Task lock and extra tasks
 
-- **Goal lock** starts off. When enabled, finishing a main goal pauses the others. The host sets **Lock at 7 rats (s)** under **Task variants**. The default is 30 seconds (range 1–60).
+- **Task lock** starts off. When enabled, finishing a main task pauses the others. The host sets **Lock at 7 rats (s)** under **Task variants**. The default is 30 seconds (range 1–60).
   - For each rat above or below seven at the start, the game adds or subtracts 1/60 of that setting. It rounds to the nearest second (half seconds round up) and limits the pause to 1–60 seconds. With the default setting, 1, 7 and 15 rats give pauses of 27, 30 and 34 seconds respectively.
-  - A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A nearby paused objective also shows the time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **4/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts on. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
-  - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the four task switches and does not guarantee a specific task.
+  - A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A paused task you aim at also shows the time in its interaction prompt. The final task counts immediately. Rescues, skills and revives still work.
+- **More tasks** (on) — The default selection is **4/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts on. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
+  - **Prioritize extra tasks** (off) — If neither opening task is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the four task switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
-    The toilet task is skipped if the original goals already include clogging a toilet or overflowing the restroom sink, or if there is too little paper at the start and the host cannot supply more.
-  - **Steal the ring and reserved sign.** Bring both items back to the rat nest. One rat can make two trips in either order. Leave the first item in the nest while fetching the second. Both items must be there at the same time to complete the goal for **one star total**.
+    The toilet task is skipped if the original tasks already include clogging a toilet or overflowing the restroom sink, or if there is too little paper at the start and the host cannot supply more.
+  - **Steal the ring and reserved sign.** Bring both items back to the rat nest. One rat can make two trips in either order. Leave the first item in the nest while fetching the second. Both items must be there at the same time to complete the task for **one star total**.
     As a guest, you might click another item while waiting for the host to confirm the pickup. Once the host confirms you’re carrying the sign, late requests to pick up or drop other items can’t make you lose it. Put the sign down before picking up anything else.
   - **Relight the long table.** With empty hands, blow out both candles on the long dining table. Once both are out, carry a lighter and relight those same two candles, one at a time. Relighting both costs the restaurant one star. If the original candle task is anywhere in the round’s task list, even unrevealed, the game skips **Relight the long table**.
 
@@ -161,7 +161,7 @@ Use the regular or holiday theme and 2–16 players, including one human chef, f
 
 **Dining divider** is available with **Original layout** and **Add a room**. Pick **Kitchen side**, **Window side** or **Random** to add a divider between the rows of tables. Rats can slip through the opening. The chef can go around either end. **Random** changes which side has the opening.
 
-Adding a room or divider leaves the bell in place. **Task variants → Shuffle goal sites** controls whether it moves. If either switch under **Roles & Tasks** is on and the version check fails, the map stays original too.
+Adding a room or divider leaves the bell in place. **Task variants → Shuffle task sites** controls whether it moves. If either switch under **Roles & Tasks** is on and the version check fails, the map stays original too.
 
 ### Fifteen restaurant overhauls
 
@@ -174,7 +174,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
-| 16 | **Open Kitchen** | Arches open to the north and east. Slip under the prep island. The bell is behind the screen on its west side. With **Shuffle goal sites** on, press **Tab** to check its location. The south alley connects storage to the restroom. |
+| 16 | **Open Kitchen** | Arches open to the north and east. Slip under the prep island. The bell is behind the screen on its west side. With **Shuffle task sites** on, press **Tab** to check its location. The south alley connects storage to the restroom. |
 | 17 | **Gravity Hall** | Tables and chairs hang upside down above the dining room. Climb the east ramp and jump across floating tables and crates. As chef, circle the overturned tables to intercept the rat. |
 | 14 | **Three-door packing room** | Hold **Tab** to find **Packing room**. Enter through the south door of the office. On the east wall, the north door leads to the kitchen and the south door to storage. Rats can slip under the shelves. The chef has to go around. |
 | 15 | **Glasswash passage** | The east door of storage leads through the passage to the restroom entrance. The north office door leads to the dining room bookcase. The west vent stays open. The chef starts just inside the east kitchen door. |
@@ -192,13 +192,13 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
 All 15 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 
-**Finding the bell in layout 14.** Selecting **Three-door packing room** alone leaves the service bell in place. With **Task variants → Shuffle goal sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
+**Finding the bell in layout 14.** Selecting **Three-door packing room** alone leaves the service bell in place. With **Task variants → Shuffle task sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
 
 To restore the original map, return to the lobby. Set **Map source** to **Original restaurant**, then choose **Original layout** for both **Restaurant layout** and **Dining divider**.
 
 ### Two short challenges
 
-Start with 2–4 players, including one human chef. Both challenges have two fixed goals. They pause roles and task variants and skip room expansions, overhauls and the divider. For a regular round, return to **Original restaurant → Restaurant layout → Original layout**. Your saved role, task and divider settings apply again.
+Start with 2–4 players, including one human chef. Both challenges have two fixed tasks. They pause roles and task variants and skip room expansions, overhauls and the divider. For a regular round, return to **Original restaurant → Restaurant layout → Original layout**. Your saved role, task and divider settings apply again.
 
 - **Remix challenge.** Use the regular or holiday theme. Set **Map source** to **Original restaurant**, then **Restaurant layout** to **Remix challenge**. Under **Room layout**, choose Staggered kitchens, Side-by-side kitchens, Opposite kitchens, Staggered stockrooms, Double Loop or Rat Passage. **Random** draws from the first five only. Both sides can use the middle door in Double Loop. Only rats fit through the central opening in Rat Passage. Ring the service bell repeatedly and press the alarm when the timer shows the target digit.
   - Press **Tab** to check the four room labels. With two kitchens, find **East kitchen** or **West kitchen** first, then check which wall the clue names. In **Staggered stockrooms**, the map marks **SE office**, **NW office**, **NE stockroom** and **SW stockroom**. Follow the bell clue to the southeast office coffee table or northeast stockroom shelf. The alarm is on the south wall of the southwest stockroom.
@@ -293,12 +293,12 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
   - **The Star** takes the recipient to a random teammate outside the cage. **The Devil** puts the recipient within the chef’s reach. The rat drops any held item before moving.
   - **Death** makes the recipient drop their item and die. They can still be revived.
   - **The Angel** revives one random dead teammate without spending a circle use. The revived player sees the card even when they return in the same frame as the draw. If no one qualifies, the game draws again.
-  - **The World** completes one random revealed task, removes one restaurant star and credits the recipient. The game draws again during Goal lock or while a completed task awaits scoring.
+  - **The World** completes one random revealed task, removes one restaurant star and credits the recipient. The game draws again during Task lock or while a completed task awaits scoring.
   - In a normal draw, **The Fool** can appear only on the first attempt. It briefly shows one of the other 14 cards, each equally likely, before revealing itself. The displayed card has no effect.
   - **One chance to revive yourself.** If you are the Tarot Reader on your first actual death of the round, press **F** once as a ghost. **The Angel** revives you at your ghost’s current position without using the revive circle. Your chance is the host’s first-draw chance for **The Angel**, **2%** by default. Otherwise you get **The Fool**. Reviving another way first ends this opportunity.
 - **Scout** — **Vigilance** is automatic when you are conscious and free outside the cage. At least two points on your body must be visible and unobstructed in the human chef’s actual camera view. The edge of your screen toward the chef glows. Top means ahead and bottom means behind. The glow costs no reserve.
   - In multiplayer the host relays the chef’s sight report. The glow fades if the chef loses sight of you, becomes fully invisible or stops sending fresh reports. Network delay may affect the timing.
-  - Tap **Taunt** to see the chef through walls, even while the Phantom is invisible, and mark the nearest revealed, unfinished goal. Tap again to stop. You start with 4 seconds of reserve. Each scan costs at least 1.5 seconds. With 1.5 seconds left you can scan again immediately.
+  - Tap **Taunt** to see the chef through walls, even while the Phantom is invisible, and mark the nearest revealed, unfinished task. Tap again to stop. You start with 4 seconds of reserve. Each scan costs at least 1.5 seconds. With 1.5 seconds left you can scan again immediately.
   - Refilling starts 6 seconds after your last scan ends. Each 6 seconds of refilling restores 1 second of reserve. Two half-second scans leave 1 second in reserve, so you can scan again after 9 seconds. Starting from empty takes 15 seconds.
 - **Glider** — With empty hands, walk into a wall to climb and tap **Jump** to push off. Hold **Jump** while falling to glide. Look down to dive, look up or pull back to climb, and hold **Sprint** for speed. Dive to recover from a stall. Release **Jump** to fold your wings.
 - **Wisp** — Slow down to fade. All teammates and the chef see the same visibility level. Check **Visibility** at the lower left. It settles at 10% when still and reaches 100% at 1.5 m/s. Stand still on the ground and hold **Sprint** (Left Shift or RT) to spend stamina and reach 0%. Releasing Sprint, moving or running out of stamina restores speed-based visibility. Carried items stay visible. Footsteps, detection and grabs still work.

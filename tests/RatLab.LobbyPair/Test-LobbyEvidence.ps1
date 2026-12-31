@@ -1140,7 +1140,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                     if ($Fault -eq 'layoutChallenge') { $choice += $hint }
                     if ($Fault -eq 'wrongCentral') { $choice = $choice.Replace('长桌居中','前厅长桌横摆') }
                     if ($Fault -eq 'wrongRandom') { $choice = $choice.Replace('随机大改','随机') }
-                    if ($Fault -eq 'layoutMismatch') { $choice = $choice.Replace('前厅长桌横摆','办公室与仓库对调') }
+                    if ($Fault -eq 'layoutMismatch') { $choice = $choice.Replace('前厅长桌横摆','办公室与储藏室对调') }
                     if ($Fault -eq 'layoutDivider') { $choice += '\nC\t桌间隔断\t靠厨房开洞' }
                 } elseif (!$challenge) {
                     if (($Fault -eq 'dividerNotRestored' -and $stage -eq 'choice-combined-62') -or
@@ -1606,8 +1606,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldTaskVariantsLabel' { $rows = $rows.Replace('Title=Task variants','Title=Vanilla Task Enhancements') }
                 'oldTaskVariantsFallback' { $rows = $rows.Replace('Title=任务异化','Title=原版任务增强') }
                 'wrongTaskOrder' {
-                    $rows = $rows.Replace('FeatureValue=More tasks/On | FeatureValue=Shuffle goal sites/On',
-                        'FeatureValue=Shuffle goal sites/On | FeatureValue=More tasks/On')
+                    $rows = $rows.Replace('FeatureValue=More tasks/On | FeatureValue=Shuffle task sites/On',
+                        'FeatureValue=Shuffle task sites/On | FeatureValue=More tasks/On')
                 }
                 'oldNewSource' { $rows = $rows.Replace((Get-FixtureValue select original),'ChoiceValue=Match type/Original restaurant') }
                 'wrongManualOrder' {

@@ -9,7 +9,7 @@ rooms.dispatch	配货间	Packing room
 rooms.east-loop	洗杯后廊	Glasswash passage
 rooms.passage-requirements	2–16 人，真人单厨。扩建不改变任务和服务铃。	2–16 players, one human chef. The expansion leaves tasks and the bell unchanged.
 rooms.fallback	这张图没能启用，本局用原版餐厅。	This map couldn't be used. Playing the original restaurant.
-rooms.ready	自制地图 · 地图编号 {0}	Custom maps · Map {0}
+rooms.ready	自制地图 · 地图编号 {0}	Custom map · Map {0}
 rooms.menu	地图与房间	Maps & Rooms
 rooms.choose	餐厅布局	Restaurant layout
 rooms.manual	手选地图	Pick a map
@@ -26,7 +26,7 @@ rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
 rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 洗杯后廊 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 19 巨人宴厅 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random overhaul (16, 17) · 12 Four-table shuffle · 13 Two rooms, four tables · 14 Three-door packing room · 15 Glasswash passage · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 19 Giant Feast · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 洗杯后廊 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 19 巨人宴厅 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random overhaul (16, 17) · 12 Four-table shuffle · 13 Two rooms, four tables · 14 Three-door packing room · 15 Glasswash passage · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 19 Giant Feast · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -35,7 +35,7 @@ rooms.sorting	分拣间	Sorting room
 rooms.turned-store	转向备货间	Rotated stockroom
 rooms.turned-office	转向值班室	Rotated office
 rooms.pantry	传菜间	Service pantry
-rooms.swap	办公室与仓库对调	Swap office and storage
+rooms.swap	办公室与储藏室对调	Swap office and storage
 rooms.dining	前厅长桌横摆	Turn the long table
 rooms.swap-dining	长桌横摆与后场对调	Swap rooms and turn table
 rooms.central	长桌居中	Long table in the center
@@ -52,10 +52,10 @@ rooms.colossal-layout	巨人宴厅	Giant Feast
 rooms.mirror-layout	盗梦镜厅	Mirror Hall
 rooms.flooded-layout	洪灾跳板厅	Flooded Bistro
 rooms.closing-layout	打烊搬家	Closing Time
-rooms.swap-note	办公室和仓库互换位置，家具和任务点跟着房间走。	The office and storage room trade places, along with their furniture and tasks.
+rooms.swap-note	办公室和储藏室互换位置，家具和任务点跟着房间走。	The office and storage room trade places, along with their furniture and tasks.
 rooms.dining-note	长桌横摆，双人桌斜着排。可以从前厅两侧绕行。	The long table turns across the room. Skirt the angled tables on either side.
-rooms.swap-dining-note	长桌横摆，双人桌斜着排。办公室和仓库也互换位置。	The long table turns and smaller tables sit at an angle. The office and storage room trade places.
-rooms.central-note	长桌横放在前厅中央，原位摆两张小桌。办公室和仓库互换位置。	The long table moves to the center. Two tables take its place. The office and storage swap.
+rooms.swap-dining-note	长桌横摆，双人桌斜着排。办公室和储藏室也互换位置。	The long table turns and smaller tables sit at an angle. The office and storage room trade places.
+rooms.central-note	长桌横放在前厅中央，原位摆两张小桌。办公室和储藏室互换位置。	The long table moves to the center. Two tables take its place. The office and storage swap places.
 rooms.random-reorder-note	每局从开放厨房和失重厅中抽一张，各占一半。其余重排图请用「手选地图」。	Open Kitchen and Gravity Hall have equal odds. Use Pick a map for the other layouts.
 rooms.tables-note	四组桌椅换位，桌烛和食物跟着走。长桌和后场不动。	Four tables move with their chairs, candles and food. The long table and back rooms stay put.
 rooms.cross-note	四桌换位，长桌不动。从厨房往西到储藏室，往南到办公室。	Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office.
@@ -82,7 +82,7 @@ rooms.remix-note	2–4 人，真人单厨。敲响服务铃，触发警报器。
 rooms.remix-ready	原房重组挑战 · 布局 {0}	Remix challenge · Layout {0}
 rooms.remix	原房重组挑战	Remix challenge
 rooms.remix-layout	房间布局	Room layout
-rooms.remix-layouts	0 随机 · 1 交错厨房 · 2 并排厨房 · 3 双厨换向 · 4 交错库房 · 5 双环厨房 · 6 鼠道厨房	0 Random · 1 Staggered kitchens · 2 Side by side · 3 Opposite kitchens · 4 Staggered stockrooms · 5 Double loop · 6 Rat passage
+rooms.remix-layouts	0 随机 · 1 交错厨房 · 2 并排厨房 · 3 双厨换向 · 4 交错库房 · 5 双环厨房 · 6 鼠道厨房	0 Random · 1 Staggered kitchens · 2 Side-by-side kitchens · 3 Opposite kitchens · 4 Staggered stockrooms · 5 Double Loop · 6 Rat Passage
 rooms.select	地图来源	Map source
 rooms.default	保留原版房间。职业和任务可独立设置。	Keep the original rooms. Set roles and tasks separately.
 rooms.off	保持原图	Original layout
@@ -125,7 +125,7 @@ rooms.drawing-0	每局随机拼出八间房，铃和水槽的位置也会变化�
 rooms.drawing-1	服务铃在东北角，水槽靠南。走中间鼠洞能避开守门的厨师。	The bell is in the northeast and the sink is in the south. Slip through the middle hole to avoid the chef.
 rooms.drawing-2	服务铃和水槽在同一列。老鼠能穿过两个鼠洞，厨师可以从鼠笼一侧包抄。	The bell and sink line up. Rats can use two holes. The chef can flank them from the cage.
 rooms.drawing-3	从鼠窝向东一格，向东和向南各有一个鼠洞。	Both east and south exits use rat holes one cell east of the nest.
-rooms.drawing-ready	自制地图 · {0}	Custom maps · {0}
+rooms.drawing-ready	自制地图 · {0}	Custom map · {0}
 rooms.host-drawing	房主自带图	Host drawing
 rooms.drawing-4	房主放好一份 Practice.room。开局自动共享，客机不用复制。	The host supplies Practice.room. Guests get the map automatically.
 rooms.host-folder	BepInEx/config/RatLab/Layouts/	BepInEx/config/RatLab/Layouts/

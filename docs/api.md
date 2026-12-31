@@ -103,7 +103,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `ReorderLayout` | 当前端生效的布局 | 对应 [Rooms 网络房型](protocol.md#消息与编号) |
 | ---: | --- | --- |
 | 0 | 未重排。包括未安装 Rooms、等待确认、保留原图、扩建、隔断及挑战 | 无重排编号 |
-| 1 | 办公室与仓库对调 | 17 |
+| 1 | 办公室与储藏室对调 | 17 |
 | 2 | 前厅长桌横摆 | 18 |
 | 3 | 长桌横摆与后场对调 | 19 |
 | 4 | 长桌居中与后场对调 | 20 |

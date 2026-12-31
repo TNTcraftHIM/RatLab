@@ -44,8 +44,8 @@ internal static partial class Scenarios
         {
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
-            Require(hud.Format("goals.lock", 15) == "Goals paused 15s" &&
-                hud.Format("goals.paused", 15) == "Goals paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
+            Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" &&
+                hud.Format("goals.paused", 15) == "Tasks paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
                 names["job.fighter"] == "Brawler" && names["job.wisp"] == "Wisp" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
@@ -605,13 +605,13 @@ internal static partial class Scenarios
         BackToPage("Versus Roles");
         BackToPage("Roles & Tasks");
         OpenFeature("Task variants");
-        Require(UiProbe.Toggles["Shuffle goal sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
+        Require(UiProbe.Toggles["Shuffle task sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
             !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 5 &&
             settings["map.lock-time"] == "Lock at 7 rats (s)" &&
-            !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey(settings["map.lock-time"]) &&
+            !UiProbe.Toggles["Task lock"] && !UiProbe.Steps.ContainsKey(settings["map.lock-time"]) &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
             "the task page keeps sites and timers separate from roles");
-        Require(UiProbe.Buttons.SetEquals(new[] { "Back to Roles & Tasks", "Reset this page", "More tasks ›", "Shuffle goal sites ›" }) &&
+        Require(UiProbe.Buttons.SetEquals(new[] { "Back to Roles & Tasks", "Reset this page", "More tasks ›", "Shuffle task sites ›" }) &&
             !Draw("Task Variants"), "the English page exposes only the two supported detail links");
         OpenFeature("More tasks");
         Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(settings["pool.draw"]) &&
