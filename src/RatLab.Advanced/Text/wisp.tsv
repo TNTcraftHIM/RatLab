@@ -4,6 +4,6 @@ wisp.use	走得越慢身形越淡，站住不动最淡。按 {Prone} 静步，�
 wisp.tip	读条越久越显眼，叼着的东西藏不住	You show more the longer an action takes, and carried items stay visible.
 wisp.opacity	站定可见度（%）	Visibility at rest (%)
 wisp.visibility	可见度 {0}%	Visibility {0}%
-wisp.quiet	静步中 · 按 {Prone} 退出	Treading quietly · Press {Prone} to stop
+wisp.quiet	按 {Prone} 退出静步	Press {Prone} to stop treading quietly.
 wisp.item	叼着的东西仍可见	Carried items stay visible.
 wisp.note	靠慢和静藏身。冲刺时和别的鼠一样显眼，被抱住或关进笼里会马上现形。手电照不出你，敲锅和追猎照样能找到你。	Hide by staying slow and quiet. Sprinting shows you fully, and so does being held or caged. Flashlights can't reveal you, but Echo and Hunter can still find you.

@@ -10,7 +10,8 @@ internal static partial class Scenarios
     {
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
-        var saved = (roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect);
+        var angel = Chance(TarotCard.Angel);
+        var saved = (roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect, angel.Value);
         Pentagram Start(int rats, params Job[] jobs)
         {
             SeatPlayers((ulong)rats, (ulong)rats);
@@ -79,11 +80,20 @@ internal static partial class Scenarios
             Require(Revived(last) && altar.UsesLeftVar.Value == 0 && Last(Scout).Wait == 30,
                 "Angel still revives the remaining ghost when the circle is dark and exhausted");
 
-            altar = Start(4, Job.Medium, Job.None, Job.None, Job.None);
+            angel.Value = 100;
+            altar = Start(4, Job.Medium, Job.None, Job.Tarot, Job.None);
             Runner.PressTaunt();
             ghost = Game.Ghosts.Single();
             Require(ghost.IsSpawned && !altar.CanBeInteractedBy(ghost) && altar.UsesLeftVar.Value == 3,
                 "a living projection cannot spend a use or create an extra rat");
+            Net.ConnectedClients.Add(90, new object());
+            Game.CreateGhostRatServerRpc(90, 90, default);
+            Game.CreateGhostRatServerRpc(Fighter.OwnerClientId, Fighter.OwnerClientId, default);
+            Other.RatStateVar.Value = State.Dead;
+            Game.CreateGhostRatServerRpc(Fighter.OwnerClientId, Other.OwnerClientId, default);
+            DrawAngel();
+            Require(Game.Ghosts.Count == 4 && Game.RatControllers.Count == 4 && Last(Scout).Wait == 0,
+                "Angel skips a projection, spectator, ghost with a live body and ghost controlled by another seat");
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);
             Draw();
@@ -94,22 +104,28 @@ internal static partial class Scenarios
             var teammate = DieAndSpawn(Other);
             DrawAngel();
             Require(Revived(teammate) && altar.UsesLeftVar.Value == 3, "Angel never spends an available circle use");
+
+            altar = Start(4, Job.Medium, Job.None, Job.Tarot, Job.None);
             var medium = DieAndSpawn(Runner);
-            var corpse = Fighter;
-            corpse.RatStateVar.Value = State.Dead;
-            corpse.ControllingClientIdVar.Value = 999;
+            var corpse = Other;
+            var donor = DieAndSpawn(corpse);
             corpse.CharacterController.transform.position = medium.CharacterController.transform.position;
             InputController.instance.taunt = true;
             Tick(Time.time + .125f);
             Draw();
-            Require(Revived(medium) && !corpse.IsSpawned && altar.UsesLeftVar.Value == 3,
+            Require(Revived(medium) && !corpse.IsSpawned && donor.IsSpawned && altar.UsesLeftVar.Value == 3,
                 "a dead Medium returning through a teammate's corpse preserves all three circle uses");
+            donor.CharacterController.transform.position = new Vector3(5);
+            DrawAngel();
+            Require(Revived(donor) && Revived(medium) && altar.UsesLeftVar.Value == 3 &&
+                Game.GetControlledPlayerControllerForClient(donor.OwnerClientId).CharacterController.transform.position ==
+                donor.CharacterController.transform.position, "Angel revives the donor at its ghost after the Medium took its corpse");
         }
         finally
         {
             Game.ReviveDelivery = null;
             UnityEngine.Random.Pick = null;
-            (roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect) = saved;
+            (roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect, angel.Value) = saved;
         }
     }
 
@@ -320,17 +336,42 @@ internal static partial class Scenarios
             LastDraw(ghost.OwnerClientId);
             Require(ghost.IsSpawned && Last(ghost).Job == Job.Ghost, "a replacement connection cannot inherit a pending draw");
 
+            // During native revival the new rat is spawned before the old ghost leaves the control list.
+            ghost = Start(100);
+            Game.DeferGhostDestroy = true;
+            var live = new RatController(ghost.OwnerClientId);
+            live.NetworkObject.SpawnWithOwnership(ghost.OwnerClientId, true);
+            Require(Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId) == ghost &&
+                live.ControllingClientIdVar.Value == ghost.OwnerClientId,
+                "the old ghost is still first while the new rat spawns");
+            sent = Bus.Sent.Count;
+            LastDraw(ghost.OwnerClientId);
+            Require(ghost.IsSpawned && !Bus.Sent.Skip(sent).Any(p => Is<TarotResult>(p.Bytes)) &&
+                Game.RatControllers.Count(r => r.ControllingClientIdVar.Value == ghost.OwnerClientId) == 1,
+                "a pending native revival blocks the last draw before it can create a second rat");
+            Game.FinishGhostDestroy();
+
+            ghost = Start(100);
+            var item = new PickUpInteractable();
+            item.PickupServerRpc(new(ghost), ghost.OwnerClientId);
+            item.HeldByVar.OnValueChanged += (_, _) => ghost.ControllingClientIdVar.Value = Scout.OwnerClientId;
+            LastDraw(ghost.OwnerClientId);
+            Require(item.Drops == 1 && ghost.IsSpawned && Game.RatControllers.Count == 4,
+                "a control change during the drop prevents reviving the wrong player");
+
             ghost = Start(100);
             var medium = DieAndSpawn(Fighter);
             Require(Last(ghost).Job == Job.Tarot && Last(medium).Job == Job.Medium,
                 "both first-death actions can be live in the same round");
-            var original = Runner;
-            original.IsSpawned = false;
-            Game.RatControllers.Remove(original);
+            Runner.NetworkObject.Despawn();
+            item = new PickUpInteractable();
+            item.PickupServerRpc(new(ghost), ghost.OwnerClientId);
+            Require(ghost.HeldObject == item && item.HeldBy == ghost, "the reader starts the last draw carrying an item");
             LastDraw(ghost.OwnerClientId);
-            Require(!ghost.IsSpawned && medium.IsSpawned && Last(medium).Job == Job.Medium &&
+            Require(item.Drops == 1 && !item.HeldBy && !ghost.HeldObject &&
+                !ghost.IsSpawned && medium.IsSpawned && Last(medium).Job == Job.Medium &&
                 Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId) is RatController reader &&
-                Last(reader).Job == Job.Tarot, "self Angel needs no original corpse and cannot revive the other ghost");
+                Last(reader).Job == Job.Tarot, "self Angel drops the item and revives only its reader without the original corpse");
             var donor = Fighter;
             donor.RatStateVar.Value = State.Dead;
             donor.ControllingClientIdVar.Value = 999;

@@ -814,7 +814,7 @@
         "atoms": [
           {"op": "start_hunt", "effect": "只在空手且当前窗口已结束时开新窗口，按房主时间确定结束点", "source": "src/RatLab.Advanced/Hunt.cs#Begin"},
           {"op": "start_cooldown", "effect": "发动成功即消耗本人的主技机会，打断屏息", "source": "src/RatLab.Advanced/Roles/RoleClock.cs#Use"},
-          {"op": "count_captives", "effect": "实时统计笼内活鼠，排除内鬼。左下角显示实际关押数，超过 3 只仍按 3 只计。被救或死亡后重算", "source": "src/RatLab.Advanced/Hunt.cs#Count"},
+          {"op": "count_captives", "effect": "实时统计笼内活鼠，排除内鬼。超过 3 只仍按 3 只计。被救或死亡后重算", "source": "src/RatLab.Advanced/Hunt.cs#Count"},
           {"op": "sample_steps", "effect": "厨师本机沿合格鼠连续落地移动取样，不跨墙、过洞或跳跃补线", "source": "src/RatLab.Advanced/TrailView.cs#Sample"},
           {"op": "show_trail", "effect": "追猎期间只画近处可见的脚印。关押 0、1、2、3 只及以上时分别保留 4、7、7.5、8 秒。暖色爪尖指向当时行进方向", "source": "src/RatLab.Advanced/TrailView.cs#Draw"},
           {"op": "choose_print", "effect": "优先选 2.6 米内准星附近的可见脚印，否则取 1.4 米内最近的可见脚印", "source": "src/RatLab.Advanced/Rules/TrailRules.cs#AnalysisScore"},

@@ -8,6 +8,5 @@ trickster.decoy	分身时长（秒）	Decoy duration (s)
 trickster.acceleration	冲刺加速度（%）	Sprint acceleration (%)
 trickster.action	放出分身	Send decoys
 trickster.action-bowl	放出假碗	Send decoy bowls
-trickster.bowl	最多 6 只同款假碗 · 冲刺加速 {boost} 秒	Up to 6 matching decoy bowls · Sprint boost for {boost}s
 trickster.hidden	先离开藏身处或管道	Leave your hiding spot or pipe first.
 trickster.no-room	这里放不下，换个宽敞的地方	Not enough room here. Try a wider spot.

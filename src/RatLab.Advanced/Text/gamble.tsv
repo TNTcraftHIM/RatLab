@@ -6,9 +6,9 @@ bowl.release-keys	松开方向键，别让碗动	Release the movement keys to ke
 bowl.release-stick	松开摇杆，别让碗动	Let go of the stick to keep the bowl still.
 bowl.clock	{0:F1} 秒	{0:F1}s
 bowl.choose	走近碗，对准后按 {0} 揭开	Move close, aim and press {0} to lift a bowl.
-bowl.rat-left	厨师左侧 · 1 号碗	Chef's left · Bowl 1
-bowl.rat-middle	厨师正中 · 2 号碗	Chef's center · Bowl 2
-bowl.rat-right	厨师右侧 · 3 号碗	Chef's right · Bowl 3
+bowl.rat-left	你在 1 号碗，厨师左边	Bowl 1, on the chef's left
+bowl.rat-middle	你在 2 号碗，正中间	Bowl 2, in the middle
+bowl.rat-right	你在 3 号碗，厨师右边	Bowl 3, on the chef's right
 bowl.hidden	你藏在碗下	You're under a bowl.
 bowl.move	你被赌徒选中了，别暴露你在哪个碗下	The Gambler picked you. Don't give away your bowl.
 bowl.lifting	正在揭碗	Lifting the bowl

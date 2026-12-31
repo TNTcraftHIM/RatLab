@@ -18,7 +18,7 @@ swap.held	{0}和你换了位置，你被抓着！	{0} swapped with you! You're c
 thunder.chef	东西被雷打落，快捡！	Lightning! Pick it back up!
 thunder.team	落雷命中，厨师松手了！	Lightning! The chef let go.
 recall.cancel	折返已取消	Return cancelled
-bottle.normal	推酒瓶 · 常速	Push bottle · Normal
-bottle.heavy	推酒瓶 · 稍慢	Push bottle · Slow
-bottle.full	推酒瓶 · 很慢	Push bottle · Very slow
-bottle.relay	{0} · 松手可接力	{0} · Release to hand off
+bottle.normal	推酒瓶	Push bottle
+bottle.heavy	推酒瓶（有点重）	Push bottle (heavy)
+bottle.full	推酒瓶（很重）	Push bottle (very heavy)
+bottle.relay	{0}，松手可接力	{0}, release to hand off

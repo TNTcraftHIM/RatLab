@@ -150,6 +150,11 @@ internal static partial class NativeHud
             point.x = Mathf.Clamp(point.x, area.xMin + margin.x, area.xMax - margin.x);
             float drop = Drop * scale;
             point.y += point.y - drop < area.yMin + margin.y ? drop : -drop;
+            // 对准那个地方时准星正好压在字上，这时让到准星下面。
+            var aim = area.center;
+            float clear = margin.y + 12;
+            if (Mathf.Abs(point.x - aim.x) < margin.x && Mathf.Abs(point.y - aim.y) < clear)
+                point.y = aim.y - clear;
             point.y = Mathf.Clamp(point.y, area.yMin + margin.y, area.yMax - margin.y);
             transform.SetPositionAndRotation(view.TransformPoint(point), view.rotation);
         }

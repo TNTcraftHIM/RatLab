@@ -106,7 +106,7 @@ public sealed partial class TrioProbe
         Value(MoveCage, ToggleText(move)) &&
         Value("搬笼冷却（秒）", "60", numeric: true) &&
         FindRow("Head", "基础冷却") &&
-        Value("基础冷却（秒）", "30", numeric: true);
+        Value("7 只鼠时（秒）", "30", numeric: true);
 
     private static bool TasksView(bool sites = true, bool phone = true, bool pool = true,
         bool ovens = true, bool toilets = true, bool heist = true, bool relight = true, bool priority = false)

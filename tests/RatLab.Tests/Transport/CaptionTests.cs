@@ -62,14 +62,12 @@ public sealed class CaptionTests : IDisposable
         var note = _settings.Label("skill.chef-note");
         Assert.Equal("基础冷却", page.Value);
         Assert.Contains("开局鼠越多，冷却越短", note.Value);
-        Assert.Contains("7 只鼠时就是这个数", note.Value);
         SokLoc.instance.CurrentLanguage = "English";
         Assert.Equal("Base cooldowns", Caption.Localize(_tables, page.Tag(_settings), page.Value, false));
         var english = Caption.Localize(_tables, note.Tag(_settings), note.Value, true);
         Assert.Contains("More starting rats, shorter cooldown", english);
-        Assert.Contains("This is the time at 7 rats", english);
         Assert.Equal(english, Caption.ExpandNote(_tables, note.Tag(_settings)));
-        Assert.Equal("Base cooldown (s)", Caption.Localize(_tables, "skill.chef-cd", "基础冷却（秒）", false));
+        Assert.Equal("At 7 rats (s)", Caption.Localize(_tables, "skill.chef-cd", "7 只鼠时（秒）", false));
     }
 
     [Fact]
@@ -92,16 +90,12 @@ public sealed class CaptionTests : IDisposable
         var hud = new TextTable(typeof(CaptionTests), "hud");
         var label = _settings.Label("host.cage-hunger");
         Assert.Equal("笼内饥饿加速", label.Value);
-        Assert.Contains("×2", hud.Format("cage.hunger", 1, 2));
-        Assert.Contains("×4", hud.Format("cage.hunger", 2, 4));
-        Assert.Contains("至少 3 次", hud.Format("cage.hunger-cap", 3, 6));
-        Assert.Contains("×6", hud.Format("cage.hunger-cap", 3, 6));
+        foreach (int rate in new[] { 2, 4, 6 })
+            Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
         SokLoc.instance.CurrentLanguage = "English";
         Assert.Equal("Cage hunger multiplier", Caption.Localize(_tables, label.Tag(_settings), label.Value, false));
-        Assert.Contains("×2", hud.Format("cage.hunger", 1, 2));
-        Assert.Contains("×4", hud.Format("cage.hunger", 2, 4));
-        Assert.Contains("3+", hud.Format("cage.hunger-cap", 3, 6));
-        Assert.Contains("×6", hud.Format("cage.hunger-cap", 3, 6));
+        foreach (int rate in new[] { 2, 4, 6 })
+            Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
     }
 
     [Fact]

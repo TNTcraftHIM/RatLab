@@ -8,7 +8,7 @@ puppeteer.note	披成物品时不能互动，披成鼠时照常。厨师上当�
 puppeteer.drain	维持伪装（%/秒）	Fullness drain (%/s)
 puppeteer.action	伪装	Disguise
 puppeteer.drop	解除伪装	Drop disguise
-puppeteer.target	目标 · {target}	Target · {target}
+puppeteer.target	扮成{target}	Disguise as {target}
 puppeteer.active	现在扮成{target}	Disguised as {target}
 puppeteer.hungry	饱食度要超过 {cost}% 才能伪装	Fullness must exceed {cost}% to disguise.
 puppeteer.no-target	暂无目标	No target

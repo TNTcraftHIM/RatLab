@@ -239,6 +239,14 @@ internal static partial class RoomChecks
             screen.ClearMessages();
             yield return null;
         }
+        // 准星正对着那个地方时，字要让开。
+        yield return HudShot("chef-aimed-trap", ChefFrame(ChefStyle.Listen), .6f, () =>
+        {
+            var cam = GameCamera.instance.Cam.transform;
+            screen.ShowAlertMessage(cam.position + cam.forward * 4 + Vector3.down * .02f, "ratlab-gallery");
+            NativeHud.Source(screen.AlertMessageParent.GetChild(screen.AlertMessageParent.childCount - 1).GetComponent<AlertMessageElement>(), "trap.source");
+        });
+        screen.ClearMessages();
         yield return HudShot("chef-sentry-alert", ChefFrame(ChefStyle.Scarecrow), .6f, () => NativeHud.Sentry(HudSpot + forward * 4 + Vector3.right * .3f));
         screen.ClearMessages();
         yield return HudShot("chef-exile-fail", ChefFrame(ChefStyle.Exile, (ref Frame f) => (f.Wait, f.Cooldown) = (23, 60)), .6f, () =>

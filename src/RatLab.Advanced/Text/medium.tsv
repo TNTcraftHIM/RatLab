@@ -12,7 +12,7 @@ medium.possess	按 {key} 借尸，原身死亡	Press {key} to possess a corpse. 
 medium.rise	按 {key} 还魂	Press {key} to return to life.
 medium.seek	靠近另一只鼠的尸体	Move near another rat's corpse.
 medium.lost	身体已失去联系	You've lost contact with your body.
-medium.held	原身被抱走，暂不能归位 · 相距 {distance} 米	The chef has your body · {distance} m away
+medium.held	原身被厨师抱着，回不去	The chef has your body. You can't return yet.
 medium.far	离原身 {distance} 米	{distance} m from your body
 medium.blocked	有东西挡着，绕过去再归位	Path blocked. Go around to reach your body.
 medium.caged	原身在笼里	Your body is caged
