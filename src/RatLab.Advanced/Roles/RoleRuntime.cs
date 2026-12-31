@@ -291,7 +291,7 @@ internal static partial class RoleRuntime
             if ((now & RoleGate.Blocks(role)) != 0)
                 return;
             // 需要瞄准的厨师先在房主重查落点。失败时保留三选一，不能把无效的第一项锁死。
-            if (role.Name == "exile" && !Exile.CanDrop((ChefController)player, DuelAim.View(press.Eye, press.Aim)))
+            if (role == Of(ChefStyle.Exile) && !Exile.CanDrop((ChefController)player, DuelAim.View(press.Eye, press.Aim)))
                 return;
             // 还在挑的时候按下技能键，就是选定了眼前这一个。
             ChefChoice.Lock();
