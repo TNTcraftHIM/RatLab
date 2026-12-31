@@ -173,7 +173,8 @@ internal static class HudArt
     {
         var font = FontManager.instance ? FontManager.instance.GetFont(FontType.Regular) : null;
         label.font = font;
-        label.fontStyle = RatLab.API.TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)"
+        // 原版的西文只有条里的字是斜的，右下按键行是正的。压在场景上的字照按键行写。
+        label.fontStyle = outlined || RatLab.API.TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)"
             ? FontStyles.Bold : FontStyles.Bold | FontStyles.Italic;
         var baseMaterial = source && source.font == font && source.fontSharedMaterial
             ? source.fontSharedMaterial : font ? font.material : null;

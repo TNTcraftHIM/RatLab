@@ -179,12 +179,14 @@ internal static class NativeClosingTime
     {
         if (!Active)
             return;
-        foreach (var area in new[] { TableBounds, ChairBounds, RampBounds })
-            plan.Outline(area.center, area.size.x, area.size.z, stroke: .12f);
+        plan.Furniture(TableBounds.center, TableBounds.size.x, TableBounds.size.z);
+        plan.Furniture(ChairBounds.center, ChairBounds.size.x, ChairBounds.size.z);
+        // 坡道中间留白，露出搬运方向。
+        plan.FurnitureOutline(RampBounds.center, RampBounds.size.x, RampBounds.size.z, stroke: .12f);
         var tip = new Vector3(RampX, 0f, RampCrest);
-        plan.Line(new Vector3(RampX, 0f, RampStart), tip, .10f);
+        plan.RampLine(new Vector3(RampX, 0f, RampStart), tip, .10f);
         foreach (float dx in new[] { -.38f, .38f })
-            plan.Line(tip, tip + new Vector3(dx, 0f, -.48f), .10f);
+            plan.RampLine(tip, tip + new Vector3(dx, 0f, -.48f), .10f);
     }
 
     internal static void Reset()
