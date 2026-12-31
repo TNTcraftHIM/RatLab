@@ -86,7 +86,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     private void Register()
     {
         Config.BindOptions(BindSettings);
-        _options = Panel.RegisterOptions(Id, Words, "rooms.menu", Options);
+        _options = Panel.RegisterOptions(Id, Words, "rooms.menu", panel => panel.Tab(Panel.TabMaps, maps => maps.Card("rooms", Options)));
     }
 
     private void Unregister() => _options?.Dispose();
