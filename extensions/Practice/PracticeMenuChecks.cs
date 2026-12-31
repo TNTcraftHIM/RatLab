@@ -270,7 +270,7 @@ internal static partial class RoomChecks
 
     private static readonly string[] HubShortcuts =
     {
-        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing",
+        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing", "reorder-unfinished",
         "drunk-run", "vault-snack", "duel"
     };
 
@@ -385,7 +385,7 @@ internal static partial class RoomChecks
         }
         Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one " +
             $"({rows - expanded} direct, {expanded} expandable)", HubCatalogMatches(ids) &&
-            PracticeCatalog.GroupCount == 8 && rows == 54 && expanded == 14 && lessons == 85 && ids.Count == lessons &&
+            PracticeCatalog.GroupCount == 8 && rows == 54 && expanded == 14 && lessons == 86 && ids.Count == lessons &&
             current.IsCurrent && HubPaused && Round.Id == round && TextTable.Language == language);
         yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }

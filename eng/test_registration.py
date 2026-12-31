@@ -176,7 +176,7 @@ class Registration(unittest.TestCase):
         for path, old, new, named, missing in (
             (SPOTS, "IslandMoved => Layout is 13 or 16", "IslandMoved => Layout is 16", SPOTS, "layout 13"),
             (SPOTS, "EastRamp => Layout is 15 or 16", "EastRamp => Layout is 16", SPOTS, "layout 15"),
-            (ROUTE, '(22, 31, 16, "rooms.closing-layout")', '(23, 31, 16, "rooms.closing-layout")', ROUTE, "LastRoom"),
+            (ROUTE, '(23, 32, 24, "rooms.unfinished-layout")', '(24, 32, 24, "rooms.unfinished-layout")', ROUTE, "LastRoom"),
             (REORDER, "NativeMirrorHall.Reset();", "", REORDER, "NativeMirrorHall.Reset"),
             (TASKS, "Toilets or Heist or Relight ||", "Toilets or Heist ||", TASKS, "ServiceTask.Relight"),
             (book, "Ovens or ServiceTask.Heist => NextRoom", "Ovens => NextRoom", book, "Place"),

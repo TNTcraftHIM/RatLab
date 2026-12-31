@@ -212,12 +212,12 @@ internal static class Program
             (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
             (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12),
             (16, 25, 13), (17, 26, 15), (18, 27, 17),
-            (20, 29, 22), (21, 30, 23), (22, 31, 16)
+            (20, 29, 22), (21, 30, 23), (22, 31, 16), (23, 32, 24)
         };
         Check(ShortcutRoute.Rooms == routes.Length, "passage room count");
         Check(ShortcutRoute.RandomRooms == 5 && ShortcutRoute.Pantry == 6, "pantry stays out of random draws");
         Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 &&
-            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 22,
+            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 23,
             "stable restaurant configuration numbers");
         // 手选顺序与配置号不同。独立核对每一行的标题、保存值和读档后的选中位置。
         (int Room, string Title)[] manual =
@@ -227,10 +227,11 @@ internal static class Program
             (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
             (12, "rooms.tables"), (13, "rooms.cross"),
             (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
-            (21, "rooms.flooded-layout"), (22, "rooms.closing-layout")
+            (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"),
+            (23, "rooms.unfinished-layout")
         };
         Check(ShortcutRoute.ManualMaps.Length == manual.Length && manual.Length == reordered.Length,
-            "manual map list covers exactly the fourteen restaurant layouts");
+            "manual map list covers exactly the fifteen restaurant layouts");
         for (int index = 0; index < manual.Length; index++)
         {
             var expected = reordered.Single(r => r.Room == manual[index].Room);
@@ -238,7 +239,7 @@ internal static class Program
             Check((actual.Room, actual.Code, actual.Layout) == expected && actual.Title == manual[index].Title &&
                 ShortcutRoute.ManualIndex(expected.Room) == index, $"manual map {index} returns to room {expected.Room}");
         }
-        foreach (int other in new[] { -1, 0, 1, 6, 11, 23, 256, int.MaxValue })
+        foreach (int other in new[] { -1, 0, 1, 6, 11, 19, 24, 256, int.MaxValue })
             Invalid(() => ShortcutRoute.ManualIndex(other));
 
         int[] pool = { 16, 17 };

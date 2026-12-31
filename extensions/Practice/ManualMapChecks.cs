@@ -13,7 +13,8 @@ internal static partial class RoomChecks
     {
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
         var variants = roots.Where(o => o && o.name is NativeStormCycle.RootName
-            or NativeMirrorHall.RootName or NativeFloodedBistro.RootName or NativeClosingTime.RootName).ToArray();
+            or NativeMirrorHall.RootName or NativeFloodedBistro.RootName or NativeClosingTime.RootName
+            or NativeUnfinishedDiner.RootName).ToArray();
         var table = GameObject.Find("ReadyTable (6)");
         var ink = GameObject.Find("Minimap/RatLab · Floor plan");
         if (layout == 0)
@@ -68,6 +69,13 @@ internal static partial class RoomChecks
                 Check("closing time combines the open kitchen and moving furniture",
                     NativeOpenKitchen.Active && NativeClosingTime.Active && Solid(Group(NativeClosingTime.TableGroupName)) &&
                     Solid(Group(NativeClosingTime.ChairGroupName)) && Solid(Group(NativeClosingTime.RampGroupName)));
+                break;
+            case 24:
+                Check("unfinished diner draws its crack without collision and splits the furniture in two",
+                    NativeUnfinishedDiner.Active && Visible(Group(NativeUnfinishedDiner.CrackName)) &&
+                    !root.GetComponentInChildren<Collider>(true) && NativeUnfinishedDiner.Count(true) > 0 &&
+                    NativeUnfinishedDiner.Count(false) > 0 &&
+                    table && Near(table.transform.position, new Vector3(7.805f, 1.13f, 7.4f)));
                 break;
         }
     }

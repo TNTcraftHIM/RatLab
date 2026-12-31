@@ -34,6 +34,7 @@ internal static class NativeReorder
     internal static bool WithStormCycle => Layout == NativeStormCycle.Layout;
     internal static bool WithMirrorHall => Layout == NativeMirrorHall.Layout;
     internal static bool WithFloodedBistro => Layout == NativeFloodedBistro.Layout;
+    internal static bool WithUnfinishedDiner => Layout == NativeUnfinishedDiner.Layout;
 
     // 联机只开放带洗杯后廊的北廊组合。单北廊和西侧双廊仍只供隔离练习。
 #if RATLAB_PRACTICE
@@ -49,7 +50,8 @@ internal static class NativeReorder
 #endif
         layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout or
             NativeOpenKitchen.Layout or NativeGravityAnomaly.Layout or NativeClosingTime.Layout or
-            NativeStormCycle.Layout or NativeMirrorHall.Layout or NativeFloodedBistro.Layout;
+            NativeStormCycle.Layout or NativeMirrorHall.Layout or NativeFloodedBistro.Layout or
+            NativeUnfinishedDiner.Layout;
 
     internal static void Begin(int layout = 1)
     {
@@ -93,6 +95,8 @@ internal static class NativeReorder
                 NativeMirrorHall.Select(_current);
             else if (WithFloodedBistro)
                 NativeFloodedBistro.Select(_current);
+            else if (WithUnfinishedDiner)
+                NativeUnfinishedDiner.Select(_current);
             if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -147,6 +151,8 @@ internal static class NativeReorder
             NativeMirrorHall.Build(_current);
         else if (WithFloodedBistro)
             NativeFloodedBistro.Build();
+        else if (WithUnfinishedDiner)
+            NativeUnfinishedDiner.Build(_current);
 #if !RATLAB_PRACTICE
         if (WithEastLoop)
             NativeEastLoop.AlignOwnerSpawn(_current);
@@ -188,6 +194,9 @@ internal static class NativeReorder
                 return;
             case NativeFloodedBistro.Layout:
                 NativeFloodedBistro.Draw(plan);
+                return;
+            case NativeUnfinishedDiner.Layout:
+                NativeUnfinishedDiner.Draw(plan);
                 return;
         }
         if (WithNorth)
@@ -319,6 +328,9 @@ internal static class NativeReorder
                     case NativeFloodedBistro.Layout:
                         NativeFloodedBistro.Reset();
                         break;
+                    case NativeUnfinishedDiner.Layout:
+                        NativeUnfinishedDiner.Reset();
+                        break;
                 }
             }
             finally
@@ -386,8 +398,8 @@ internal static class NativeReorder
 
         internal void Commit()
         {
-            // 烛海和洪灾只叠加布景，允许保留全部原生坐标。其他布局仍需确认选中了原件。
-            if (_targets.Count == 0 && (WithStormCycle || WithFloodedBistro))
+            // 烛海、洪灾和没画完的餐厅不经这份计划挪原件，允许保留全部原生坐标。其他布局仍需确认选中了原件。
+            if (_targets.Count == 0 && (WithStormCycle || WithFloodedBistro || WithUnfinishedDiner))
                 return;
             if (_targets.Count == 0)
                 throw new InvalidOperationException("No restaurant fixtures were selected.");

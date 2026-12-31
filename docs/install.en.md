@@ -163,9 +163,9 @@ Adding a room or divider leaves the bell in place. **Task variants → Shuffle t
 Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
-- **Pick a map** lets you choose any of the 14 layouts by name on the **Map** row. Layouts 7–10, 12–15, 18 and 20–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
+- **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
-**Layouts 18 and 20–22** are available under **Pick a map**. They have only been tried with several copies of the game on one PC, not between different PCs.
+**Layouts 18 and 20–22** are available under **Pick a map**. They have only been tried with several copies of the game on one PC, not between different PCs. **Layout 23** was added later and has not been tried in multiplayer yet.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
@@ -183,6 +183,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 | 20 | **Mirror Hall** | A dining room hangs upside down overhead. Follow the aisles on the floor and intercept rats at the crossing. |
 | 21 | **Flooded Bistro** | Wade through shallow water or hop from crate to crate between the bar and the dining room. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
+| 23 | **Unfinished Diner** | A crack splits the dining room into a colored half and a see-through white half. Rats run straight through furniture in the white half. The chef has to go around. The halves swap on a timer, and the service bell rings just before each swap. |
 
 All 15 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 

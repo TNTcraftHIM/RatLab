@@ -284,6 +284,7 @@ internal static partial class RoomChecks
                 ReorderLab.Mirror => layout == 22,
                 ReorderLab.Flooded => layout == 23,
                 ReorderLab.ClosingTime => layout == 16,
+                ReorderLab.Unfinished => layout == 24,
                 _ => layout is >= 1 and <= 9 && layout == ReorderLab.Choice
             };
             Check("reorder legal goals and first two reveals", matches && layout == ReorderLab.ActiveLayout &&
@@ -304,7 +305,7 @@ internal static partial class RoomChecks
                 yield return CheckCircuitGoals();
             yield break;
         }
-        if (ReorderLab.Choice is >= ReorderLab.OpenKitchen and <= ReorderLab.ClosingTime)
+        if (ReorderLab.Choice is >= ReorderLab.OpenKitchen and <= ReorderLab.Unfinished)
         {
             if (_failed != 0)
                 yield break;
@@ -315,6 +316,7 @@ internal static partial class RoomChecks
                 ReorderLab.OpenKitchen => CheckOpenKitchen(),
                 ReorderLab.GravityAnomaly => CheckGravityAnomaly(),
                 ReorderLab.ClosingTime => CheckClosingTime(),
+                ReorderLab.Unfinished => CheckUnfinishedDiner(),
                 _ => ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}")
             };
             Check("reorder routes keep the original draw and score", count == game.RestaurantRatingVar.Value &&
@@ -335,6 +337,8 @@ internal static partial class RoomChecks
                 GravityRestored();
             if (ReorderLab.Choice == ReorderLab.ClosingTime)
                 ClosingRestored();
+            if (ReorderLab.Choice == ReorderLab.Unfinished)
+                UnfinishedRestored();
             yield break;
         }
         if (delivery)

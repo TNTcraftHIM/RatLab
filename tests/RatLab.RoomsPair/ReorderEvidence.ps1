@@ -259,7 +259,7 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     $labels = @('血月烛海','盗梦镜厅','洪灾跳板厅','打烊搬家')
     $tab = [int]$World.tab
     $pieces = [int]$World.pieces
-    $null = Read-ComboLine $Side $round 'OK only the 14 multiplayer layouts are available'
+    $null = Read-ComboLine $Side $round 'OK only the 15 multiplayer layouts are available'
     $null = Read-ComboLine $Side $round 'OK host selection matches the requested restaurant'
     foreach ($module in 'StormCycle','MirrorHall','FloodedBistro','ClosingTime') {
         $null = Read-ComboLine $Side $round "OK Native$module root follows the selected map"
