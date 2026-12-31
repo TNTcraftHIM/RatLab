@@ -89,8 +89,8 @@ orders.card-mistakes	失误 {0}/{1} · 每次扣 {2}% 饱食度 · 超时算一�
 orders.card-return	挑战结束，等待回场	Done · Waiting to return
 duel.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
 duel.recall	枪没人拿着才能召回 · 冷却 {0} 秒	Recall works only if no one holds the gun · {0}s cooldown
-duel.aim	准星靠近鼠就能发起决斗，枪里没子弹也行	Aim near a rat to duel, even with an empty gun.
-duel.miss	没选中鼠，可再试	No rat. Try again.
+duel.aim	发激光，沾到鼠就决斗，枪里没子弹也行	Fire a laser. Any rat it touches is pulled into a duel, even with an empty gun.
+duel.miss	没射中鼠，可再试	Missed. Try again.
 duel.active	决斗 · {0:F1} 秒 · 剩 {1} 发	Duel · {0:F1}s · Ammo {1}
 duel.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
 duel.dodge	你跑得更快了！找掩体，撑到时间耗尽或枪手打空	You're faster! Use cover until the chef runs out of time or ammo.

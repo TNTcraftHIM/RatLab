@@ -183,7 +183,7 @@ internal static class DuelGun
             !DuelAim.Ray(chef, request, out var origin, out var direction) || !DuelStage.Contains(origin))
             return false;
 
-        hit = DuelAim.Hit(origin, direction, chef, out var point) == rat;
+        hit = DuelAim.Reaches(origin, direction, chef, BeamRules.BulletRadius, rat, out var point);
         var camera = GameCamera.instance;
         float shake = camera.Screenshake;
         _gun.GunEffectClientRpc(point);
