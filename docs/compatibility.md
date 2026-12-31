@@ -19,7 +19,6 @@
 | 存下来的设置 `ratlab.*.cfg` | 升级后的新版，降级后的旧版 | 不认识的键原样保留。超出范围的数换成最近的值 |
 | `RatLab.API` 和 `RatLab.MapLoader` 的公开成员 | 别人编译好的插件 | 成员对不上，插件运行时报错 |
 | 六个插件的 GUID 和 DLL 文件名 | 别人编译好的插件 | 找不到依赖，插件不加载 |
-| [`roles.tsv`](../src/RatLab.Advanced/Text/roles.tsv) 的键 | 复用角色名的扩展 | 取词时报错 |
 
 **不会。随时可以重写。**
 
@@ -28,7 +27,7 @@
 | [地图频道](../extensions/RatLab.Rooms/RoomSync.cs) | 频道名里有完整版本号。名字不同就收不到，房主改用原版餐厅 |
 | [对局频道](../src/RatLab.Advanced/Network/Session.cs) | 房主开局先核对版本，不同就不开职业和任务，也不发消息 |
 | 房规里的翻译标签 | 双方同版才使用 |
-| 其他四个 DLL 里的类，其他词表 | 只随同一个包使用 |
+| 其他四个 DLL 里的类和词表 | 只随同一个包使用 |
 
 对局频道有一处例外。它现在叫 `ratlab.advanced.v53`，编号靠手工改。v53～v55 的房主开职业时不要求全员同版，会把对局消息发给 v56 客机，开局时也不提示。这是读代码得出的，没有实机试过。把完整版本号写进频道名就能隔开，**待合入**。
 
@@ -48,7 +47,6 @@
 | 8 | `.room` 首行写格式号。`RatLab.Rooms/1` 一直能读，语法一改就用 `/2` | 自定：旧版看首行就能整份拒绝，不会读错一半 |
 | 9 | 公开成员不改名、不删、不改签名。常量值、枚举值和参数默认值也不改 | 规范：[.NET 兼容规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)。平台：[常量会编进对方的 DLL](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/constants) |
 | 10 | GUID 和 DLL 文件名不改 | 平台：BepInEx [按 GUID 找依赖](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs)，[按程序集名找 DLL](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx.Preloader/Entrypoint.cs) |
-| 11 | `roles.tsv` 的键不改名、不删 | 自定：[多语言说明](localization.md#给扩展作者的最小例子)允许扩展复用角色名 |
 
 **数字从哪来**
 
@@ -114,7 +112,6 @@ NGO 的两条取自公开源码的 2.x 开发分支。游戏自带的版本号�
 | 8 | [地图文件测试](../tests/RatLab.Tests/MapLoaderRoomFileTests.cs)读仓库里的 8 张 `/1` 图，并拒绝 `/2` | 无 |
 | 9 | 契约检查只固定了一部分成员 | 公开成员清单，**待合入** |
 | 10 | 契约检查固定四个核心插件的 GUID，打包脚本固定六个 DLL 文件名 | 两个地图插件的 GUID，还没安排 |
-| 11 | 无 | 键的固定清单，还没安排 |
 
 `IRestaurantLayout` 和 `IRestaurantRules` 现在是公开接口，改为内部**待合入**。合入后它们不在规则 9 的范围内。
 
