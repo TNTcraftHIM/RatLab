@@ -298,7 +298,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 游侠组的幽影默认开启，启用后单鼠可抽、每局最多一只。开局无人抽到幽影时，[百变鼠](../src/RatLab.Advanced/Rules/RotationDeck.cs)才可借用已启用的幽影。
 
-[Jobs](../src/RatLab.Advanced/Jobs.cs) 在职业局全员帧里填入 `WispActorPlusOne`，数值为当前身体编号加一，0 表示无人。[Wisp](../src/RatLab.Advanced/Wisp.cs) 只算一个显形程度，再由 [WispRules](../src/RatLab.Advanced/Rules/WispRules.cs) 换成可见度。显形程度取两者中较大的：`(同步的三维速度 ÷ 冲刺速度)²`，以及长按互动的 `0.3 + 0.7 × 进度`。可见度是 `(√站定 + (1 − √站定) × 显形程度)²`，站定可见度默认 10%，停稳 1.5 秒后减半。走路和冲刺速度都由原版的推力和阻力算出，不另写数值。
+[Jobs](../src/RatLab.Advanced/Jobs.cs) 在职业局全员帧里填入 `WispActorPlusOne`，数值为当前身体编号加一，0 表示无人。[Wisp](../src/RatLab.Advanced/Rats/Wisp.cs) 只算一个显形程度，再由 [WispRules](../src/RatLab.Advanced/Rules/WispRules.cs) 换成可见度。显形程度取两者中较大的：`(同步的三维速度 ÷ 冲刺速度)²`，以及长按互动的 `0.3 + 0.7 × 进度`。可见度是 `(√站定 + (1 − √站定) × 显形程度)²`，站定可见度默认 10%，停稳 1.5 秒后减半。走路和冲刺速度都由原版的推力和阻力算出，不另写数值。
 
 [QuietStep](../src/RatLab.Advanced/QuietStep.cs) 在原版读完冲刺键后读厨师的 `Prone` 键，切换静步。[Movement](../src/RatLab.Advanced/Movement.cs) 随后扣掉一半走路推力。脚步声由各端自己播放，所以各端按同步的速度判断是否静音，不另发消息。
 

@@ -1,9 +1,27 @@
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
+/// <summary>幽影：越慢越淡，按趴下键静步。身体编号随状态帧发给全员，各端自己算淡到多少。</summary>
 internal static class Wisp
 {
+    internal static readonly TextTable Text = new(typeof(Wisp), "wisp");
+    // 站定时的可见度，百分比。
+    internal static readonly RoleNumber Resting = new("opacity", initial: 10, min: 0, max: 60);
+
+    [BuiltInRole]
+    internal static RoleInfo Info => new("wisp", Text)
+    {
+        Duty = RoleDuty.Ranger,
+        Passive = true,
+        Numbers = new[] { Resting },
+        // 读条只是更显眼，躲起来或穿洞时才整个显形，和 Opacity 里的判断一致。
+        AllowWhile = Situation.Busy,
+        BlockWhile = Situation.Tunnel | Situation.Covered,
+        View = () => new WispView()
+    };
+
     private static RatController _body;
     private static float _opacity, _at, _stillAt;
     private static uint _epoch;
@@ -41,8 +59,9 @@ internal static class Wisp
         bool fresh = _body != rat || _epoch != Session.Epoch;
         if (fresh || !WispRules.Still(strength))
             _stillAt = now;
-        float target = WispRules.Opacity(strength, WispRules.Standing(now - _stillAt));
-        _opacity = reveal || fresh ? target : WispRules.Step(_opacity, target, now - _at);
+        float resting = RoleRuntime.Number(Job.Wisp, Resting) / 100f;
+        float target = WispRules.Opacity(strength, WispRules.Standing(now - _stillAt, resting));
+        _opacity = reveal || fresh ? target : WispRules.Step(_opacity, target, now - _at, resting);
         _at = now;
         _body = rat;
         _epoch = Session.Epoch;
@@ -67,5 +86,39 @@ internal static class Wisp
             if (candidate && candidate.IsSpawned && candidate.NetworkObjectId == id)
                 return candidate;
         return null;
+    }
+}
+
+internal sealed class WispView : RoleView
+{
+    private (int Percent, string Label) _shown;
+
+    // 和厨师看到的鼠身是同一个值。
+    private float Seen => Wisp.Opacity(Rat);
+
+    protected override float? Fill() => Rat ? Seen : null;
+    protected override bool Glow() => Rat && Seen < 1f;
+
+    protected override string Status()
+    {
+        if (!Rat)
+            return null;
+        int percent = Mathf.RoundToInt(Seen * 100f);
+        if (_shown.Label == null || _shown.Percent != percent)
+            _shown = (percent, Wisp.Text.Format("wisp.visibility", percent));
+        return _shown.Label;
+    }
+
+    protected override string Hint()
+    {
+        if (!Rat)
+            return null;
+        if (Wisp.Reading(Rat))
+            return "wisp.reading";
+        if (!RatStatus.CanLocate(Rat))
+            return null;
+        if (QuietStep.On(Rat))
+            return "wisp.quiet";
+        return Rat.HeldObject ? "wisp.item" : "wisp.walk";
     }
 }

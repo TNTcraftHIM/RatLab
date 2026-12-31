@@ -6,7 +6,7 @@ using UnityEngine;
 internal static partial class Scenarios
 {
     private static ConfigEntry<bool> JobSwitch(Job job) =>
-        (ConfigEntry<bool>)_advanced.Config.Items[("Rats", job.ToString())];
+        Registered(job.ToString())?.Enabled ?? (ConfigEntry<bool>)_advanced.Config.Items[("Rats", job.ToString())];
 
     private static void CheckRotatingJobs()
     {

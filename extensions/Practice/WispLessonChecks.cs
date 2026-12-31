@@ -13,7 +13,7 @@ internal static partial class RoomChecks
     {
         float progress = action.FillAmountVar.Value;
         // 两处都站着读条，速度为零，只剩读条在推高可见度。
-        float expected = WispRules.Opacity(WispRules.Strength(0f, 1f, progress), WispRules.MinOpacity);
+        float expected = WispRules.Opacity(WispRules.Strength(0f, 1f, progress), RoleRuntime.Number(Job.Wisp, Wisp.Resting) / 100f);
         float visibility = Wisp.Opacity(rat);
         Room.Trace($"Wisp {action.GetType().Name} progress={progress:F3} visibility={visibility:F3} expected={expected:F3}");
         return action.IsTimingVar.Value && action.InteractingPlayer == rat && Wisp.Reading(rat) &&

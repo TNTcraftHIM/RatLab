@@ -579,7 +579,7 @@ internal static partial class Scenarios
 
         before = Begin();
         int thunder = UiProbe.Thunder;
-        Other.TauntServerRpc();
+        PressSkill(Other);
         Require(UiProbe.Thunder == thunder + 1, "the shaman casts thunder while a return is pending");
         CheckReleased(before, "thunder frees the captive and the old landing cannot pick up either mouse");
 

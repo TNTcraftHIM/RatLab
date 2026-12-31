@@ -506,26 +506,27 @@ internal static partial class Scenarios
         Require(Last(1).Job == Job.Shaman && Last(2).Job == Job.Glider && Last(3).Job == Job.Medium,
             "new roles reach their own actors");
         UiProbe.AllowSceneEffect = false;
-        Fighter.EnteredObject = new RatEnterable();
-        Fighter.TauntServerRpc();
+        Fighter.caged = true;
+        PressSkill(Fighter);
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
         Tick(58.5f);
         Require(UiProbe.Thunder == 0 && Last(1).Wait == 0 && Game.Ghosts.Count == 0,
-            "a shaman inside a container and a failed projection spend no cooldown");
-        Fighter.EnteredObject = null;
-        Fighter.caged = true;
+            "a caged shaman and a failed projection spend no cooldown");
         UiProbe.AllowSceneEffect = true;
         Scout.Grab(Chef);
         Require(Scout.IsHeldByChef, "the chef is holding a rat before thunder");
-        Fighter.TauntServerRpc();
+        PressSkill(Fighter);
         Require(Last(1).Wait == 0 && UiProbe.Thunder == 0 && Scout.IsHeldByChef && Chef.HeldRat == Scout,
             "a caged shaman cannot drop a captive or spend thunder");
         Fighter.caged = false;
         Tick(58.5625f);
         int beforeThunder = Bus.Sent.Count;
         Other.RatStateVar.Value = RatController.RatState.Stunned;
-        Fighter.TauntServerRpc();
+        // Thunder never moves the shaman, so a container does not stop it.
+        Fighter.EnteredObject = new RatEnterable();
+        PressSkill(Fighter);
+        Fighter.EnteredObject = null;
         // 鼠的状态只有拥有它的电脑能写。房主只发叫醒，对方醒了再同步回来。
         Require(Other.ReviveRequests == 1 && Fighter.ReviveRequests == 0 && Scout.ReviveRequests == 0 &&
             Other.RatStateVar.Value == RatController.RatState.Stunned,
@@ -534,7 +535,7 @@ internal static partial class Scenarios
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
         Require(Last(1).Wait == 90 && UiProbe.Thunder == 1 && !Scout.IsHeldByChef && Chef.HeldRat == null,
-            "after release the shaman can free the captive with thunder");
+            "after release the shaman can free the captive with thunder from inside a container");
         var drops = Effects(beforeThunder, EffectKind.ThunderDrop);
         Require(drops.Length == 2 && drops.All(m => m.Cast.Actor == Chef.NetworkObjectId) &&
             drops.Any(m => m.Id == Chef.OwnerClientId) && drops.Any(m => m.Id == Fighter.OwnerClientId),
@@ -555,7 +556,7 @@ internal static partial class Scenarios
         Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Last(3) is { Energy: 13, Wait: 0 },
             "the remote owner returns to the original body with its remaining reserve ready");
         Tick(59);
-        Fighter.TauntServerRpc();
+        PressSkill(Fighter);
         Scout.TauntServerRpc();
         Require(UiProbe.Thunder == 1, "a repeated taunt does not trigger thunder again");
         Other.TauntServerRpc();
@@ -592,7 +593,7 @@ internal static partial class Scenarios
             restarted = Bus.Sent.Count;
         }
         Chef.HeldRatVar.OnValueChanged += Restart;
-        Other.TauntServerRpc();
+        PressSkill(Other);
         Chef.HeldRatVar.OnValueChanged -= Restart;
         Require(restarted >= 0 && _epoch != oldEpoch && Last(Other) is { Job: Job.Shaman, Wait: 0 },
             "restarting inside a thunder drop leaves the next shaman ready");
@@ -711,7 +712,7 @@ internal static partial class Scenarios
         Require(UiProbe.Thunder == thunder, "a glider cannot summon thunder");
         Chef.CharacterController.transform.position = new Vector3(100);
         var food = Chef.HoldCheese(720);
-        shaman.TauntServerRpc();
+        PressSkill(shaman);
         Require(Last(shaman).Wait == 90 && Last(glider).Wait == 0 && UiProbe.Thunder == thunder + 1 &&
             !food.HeldBy && !Chef.HeldObject, "thunder drops a distant chef's held item immediately");
         var recovered = Chef.HoldCheese(721);
@@ -899,10 +900,10 @@ internal static partial class Scenarios
         Require(fighter.IsHeldByChef && Last(fighter).Wait == 1 && Last(fighter).Struggle == 1,
             "a manual burst permits ordinary tugs but blocks escape for the full cooldown");
         Tick(390.9f);
-        shaman.TauntServerRpc();
+        PressSkill(shaman);
         Require(UiProbe.Thunder == thunder + 1, "thunder cannot repeat before its cooldown");
         Tick(391);
-        shaman.TauntServerRpc();
+        PressSkill(shaman);
         Require(UiProbe.Thunder == thunder + 2 && Last(shaman).Wait == 90, "thunder is ready again after ninety seconds");
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == 0 && Last(fighter).BoostUntil <= Time.time,
             "thunder releases a fighter without granting an escape burst");
@@ -1005,7 +1006,7 @@ internal static partial class Scenarios
             defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman or Job.Tarot),
             "seven rats default to one skill per group and four ordinary teammates");
         EnterLobby(210.5f);
-        Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Rats") == 11 &&
+        Require(JobDraw.Roles.Count == 11 &&
             JobDraw.Roles.All(job => JobSwitch(job).Value), "all eleven rat roles are enabled by default");
         Require(new[] { Job.Trickster, Job.Fighter, Job.Puppeteer }.All(job => JobDraw.Duty(job) == "duty.vanguard") &&
             new[] { Job.Scout, Job.Glider, Job.Wildcard, Job.Wisp }.All(job => JobDraw.Duty(job) == "duty.ranger") &&
@@ -1721,7 +1722,6 @@ internal static partial class Scenarios
 
     private static void CheckTricksterPresets()
     {
-        var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
         const string duration = nameof(Tuning.SixDecoyTenths);
         const string sprint = nameof(Tuning.SixDecoyBoostSeconds);
         void Check(int? savedDuration, int? savedBoost)
@@ -1735,7 +1735,7 @@ internal static partial class Scenarios
             if (savedBoost is int seconds)
                 config.Saved[("Skills", sprint)] = seconds;
 
-            Activator.CreateInstance(type, config);
+            OpenOptions(config);
             config.Save();
             ConfigEntry<int> Entry(string key) => (ConfigEntry<int>)config.Items[("Skills", key)];
             Require(Entry(duration).Value == (savedDuration ?? 30) && Entry(sprint).Value == (savedBoost ?? 3) &&
@@ -1759,7 +1759,7 @@ internal static partial class Scenarios
         Require(defaults.Scarecrow == 15 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 8 &&
             defaults.DuelStunTenths == 15,
             "the opening defaults keep the return windup, eight effective escape presses and a 1.5-second duel stun");
-        var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
+        var fields = TuningSettings;
         Require(defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
             defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
             defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
