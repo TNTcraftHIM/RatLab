@@ -122,6 +122,8 @@ internal static partial class RoomChecks
             items.All(b => b && b.position.y > 1f));
         Room.Trace($"Unfinished items on tables={kept + items.Length}");
 
+        yield return UnfinishedCarry(rat);
+
         // 换之前 2 秒预告。表放开自己走。
         NativeUnfinishedDiner.Seek(3 * NativeUnfinishedDiner.HalfCycle - NativeUnfinishedDiner.Warning - .6f, false);
         yield return Delay(.2f);
@@ -222,6 +224,99 @@ internal static partial class RoomChecks
             paint.sharedMaterials.Any(look => look && look.name.EndsWith("FloorPlanks", System.StringComparison.Ordinal))).ToArray();
 
     private static float _unfinishedClosest;
+    // 叼着的东西离嘴最远落后了多少。原版落后满 1 米才把它瞬移回来。
+    private static float _unfinishedLag;
+
+    // 叼着东西穿白家具：东西跟着嘴走。在家具肚子里松口，东西不留在里面；在桌子底下松口，照常掉在地上。死鼠不占着家具。
+    private static IEnumerator UnfinishedCarry(RatController rat)
+    {
+        static Vector3 P(float x, float z) => new(x, 0f, z);
+        var cheese = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None).FirstOrDefault(item =>
+            item.IsSpawned && item.ItemId == "cheese" && !item.HeldBy && item.HoldableByRat && item.GetComponent<Rigidbody>());
+        Check("unfinished has a loose cheese to carry", cheese);
+        if (!cheese)
+            yield break;
+        var body = cheese.GetComponent<Rigidbody>();
+        var inBar = P(5.90f, -9.75f);
+        float Lag() => Vector3.Distance(body.position, rat.GetItemPosition());
+        float X() => rat.CharacterController.bounds.center.x;
+        bool White(Vector3 point) => Object.FindObjectsByType<Collider>(FindObjectsSortMode.None)
+            .Any(twin => twin.name == NativeUnfinishedDiner.TwinName && twin.bounds.Contains(point + Vector3.up * .3f));
+        if (GameManager.instance.GetControlledPlayerController() != rat)
+            ReorderLab.SwitchSide();
+        yield return Delay(.25f);
+
+        // 西半边白：叼着奶酪直穿吧台。
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.HalfCycle, true);
+        ReorderPosition(rat, P(6.75f, -9.30f), Vector3.left);
+        yield return Delay(.5f);
+        cheese.StartInteract(rat);
+        yield return Delay(.6f);
+        float rest = Lag();
+        Check("unfinished rat picks up the cheese", rat.HeldObject == cheese);
+        yield return UnfinishedPush(rat, P(6.75f, -9.30f), Vector3.left, 150, carried: body);
+        Room.Trace($"Unfinished carry bar rest={rest:F2} lag={_unfinishedLag:F2} x={X():F2} held={rat.HeldObject == cheese}");
+        Check("unfinished cheese stays in the mouth through the white bar", rat.HeldObject == cheese && X() < 4.9f &&
+            _unfinishedLag < rest + .35f);
+
+        // 在吧台肚子里松口，再从里面叼起来。
+        ReorderPosition(rat, inBar, Vector3.right);
+        yield return Delay(.5f);
+        cheese.Drop(rat);
+        yield return Delay(1.2f);
+        Room.Trace($"Unfinished drop in bar at={body.position:F2} speed={body.linearVelocity.magnitude:F2} held={(bool)cheese.HeldBy}");
+        Check("unfinished cheese dropped inside the white bar ends on the counter", !rat.HeldObject && body.position.y > .8f &&
+            LayoutDrills.Flat(body.position - inBar).magnitude < .8f);
+        cheese.StartInteract(rat);
+        yield return Delay(.7f);
+        Room.Trace($"Unfinished pick in bar lag={Lag():F2} held={rat.HeldObject == cheese}");
+        Check("unfinished rat inside the white bar pulls the cheese to its mouth", rat.HeldObject == cheese && Lag() < rest + .15f);
+
+        // 叼着奶酪站在吧台里等到对调：吧台先留着白，奶酪还在嘴里；走出来以后吧台才变实。
+        NativeUnfinishedDiner.Seek(2 * NativeUnfinishedDiner.HalfCycle, true);
+        yield return Delay(.6f);
+        Check("unfinished bar stays white around a carrying rat", White(inBar) && rat.HeldObject == cheese && Lag() < rest + .15f);
+        yield return UnfinishedPush(rat, rat.CharacterController.bounds.center - Vector3.up * rat.CharacterController.bounds.extents.y,
+            Vector3.right, 110, false, carried: body);
+        yield return Delay(.4f);
+        Room.Trace($"Unfinished carry out lag={_unfinishedLag:F2} x={X():F2} white={White(inBar)}");
+        Check("unfinished rat carries the cheese out and the bar turns solid behind it", X() > 6.45f &&
+            rat.HeldObject == cheese && _unfinishedLag < rest + .35f && !White(inBar));
+
+        // 东半边白：穿高脚桌和椅子。在桌子底下松口，奶酪掉在地上，不上桌面。
+        yield return UnfinishedPush(rat, P(13.30f, 5.03f), Vector3.right, 140, carried: body);
+        Room.Trace($"Unfinished carry table lag={_unfinishedLag:F2} x={X():F2}");
+        Check("unfinished cheese stays in the mouth through the white high table", rat.HeldObject == cheese && X() > 14.9f &&
+            _unfinishedLag < rest + .35f);
+        // 椅腿在椅子两侧，贴着南侧那排腿走。
+        yield return UnfinishedPush(rat, P(10.85f, -7.52f), Vector3.right, 110, carried: body);
+        Room.Trace($"Unfinished carry chair lag={_unfinishedLag:F2} x={X():F2}");
+        Check("unfinished cheese stays in the mouth through a white chair", rat.HeldObject == cheese && X() > 12.3f &&
+            _unfinishedLag < rest + .35f);
+        ReorderPosition(rat, P(14.65f, 5.03f), Vector3.right);
+        yield return Delay(.5f);
+        cheese.Drop(rat);
+        yield return Delay(1.2f);
+        Room.Trace($"Unfinished drop under table at={body.position:F2}");
+        Check("unfinished cheese dropped under the white table lies on the floor", !rat.HeldObject && body.position.y < .3f);
+
+        // 死鼠躺在白吧台里，不拦着它变实。
+        ReorderPosition(rat, P(6.75f, -9.30f), Vector3.left);
+        NativeUnfinishedDiner.Seek(3 * NativeUnfinishedDiner.HalfCycle, true);
+        var helper = Exercises.Mice[1];
+        var home = helper.CharacterController.transform.position;
+        helper.TeleportTo(inBar + Vector3.up * .125f, Quaternion.identity);
+        yield return Delay(.5f);
+        helper.RatStateVar.Value = RatController.RatState.Dead;
+        yield return Delay(.5f);
+        Room.Trace($"Unfinished corpse body={helper.CharacterController.enabled} bounds={helper.CharacterController.bounds.center:F2}/{helper.CharacterController.bounds.size:F2} white={White(inBar)}");
+        NativeUnfinishedDiner.Seek(4 * NativeUnfinishedDiner.HalfCycle, true);
+        yield return Delay(.6f);
+        Check("unfinished bar turns solid over a dead rat", !White(inBar));
+        helper.RatStateVar.Value = RatController.RatState.Normal;
+        helper.TeleportTo(home, Quaternion.identity);
+        yield return Delay(.3f);
+    }
 
     private static Transform UnfinishedFind(string name, float x, float z) =>
         SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(o => o && o.name == name &&
@@ -230,9 +325,10 @@ internal static partial class RoomChecks
 
     // 只给前进键，不帮它绕。回来以后由调用处看停在哪。watch 是家具的中心，记下途中离它最近到多少。
     private static IEnumerator UnfinishedPush(PlayerController actor, Vector3 from, Vector3 direction, int ticks, bool place = true,
-        Vector3? watch = null)
+        Vector3? watch = null, Rigidbody carried = null)
     {
         _unfinishedClosest = float.MaxValue;
+        _unfinishedLag = 0f;
         if (place)
             ReorderPosition(actor, from, direction);
         yield return Delay(.42f);
@@ -250,6 +346,8 @@ internal static partial class RoomChecks
                 if (watch.HasValue)
                     _unfinishedClosest = Mathf.Min(_unfinishedClosest,
                         LayoutDrills.Flat(actor.CharacterController.bounds.center - watch.Value).magnitude);
+                if (carried)
+                    _unfinishedLag = Mathf.Max(_unfinishedLag, Vector3.Distance(carried.position, actor.GetItemPosition()));
             }
         }
         finally { DrillInput.Move = Vector2.zero; }
