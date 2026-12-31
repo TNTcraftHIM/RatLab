@@ -29,24 +29,32 @@ public sealed partial class PairProbe
     private static ulong _firstActor;
     private static string _last;
 
-    // Settings of roles without their own class. The guest's preset differs wherever a wrong source could go unnoticed.
+    // Settings of still-unported roles (Medium, Puppeteer, Gunslinger). The guest's preset differs wherever a wrong source could go unnoticed.
     private static readonly (string Role, string Key, int Host, int Guest)[] SkillPresets =
     {
-        ("Fighter", "FighterTugs", 12, 6), ("Medium", "SpiritRest", 0, 10),
-        ("Glider", "GlideSpeed", 25, 10), ("Glider", "GlideSprint", 45, 15),
+        ("Medium", "SpiritRest", 0, 10),
         ("Puppeteer", "PuppetCost", 7, 9), ("Puppeteer", "PuppetDrainTenths", 13, 20), ("Puppeteer", "PuppetCd", 27, 42),
-        ("Hunter", "HuntSeconds", 11, 7), ("Hunter", "HuntSpeed", 32, 19), ("Hunter", "HuntPressure", 14, 3),
         ("Gunslinger", "GunRecallCd", 137, 30), ("Gunslinger", "DuelSeconds", 10, 10), ("Gunslinger", "DuelShots", 3, 3),
-        ("Gunslinger", "DuelStunTenths", 15, 15),
-        ("Gambler", "GambleRange", 9, 3), ("Gambler", "GambleSeconds", 7, 2), ("Gambler", "GambleCooldown", 53, 17),
-        ("Listen", "WarningTenths", 5, 5), ("Listen", "ListenScanTenths", 25, 25), ("Listen", "ListenRootTenths", 12, 12),
-        ("Cloak", "CloakCd", 8, 8), ("Cloak", "CloakEnterTenths", 15, 15), ("Cloak", "CloakExitTenths", 15, 15),
-        ("Cloak", "CloakSlow", 65, 65), ("Cloak", "CloakSpeed", 30, 30)
+        ("Gunslinger", "DuelStunTenths", 15, 15)
     };
-    // The same for roles that already have their own class.
+    // Retired [Skills] keys from the 17/20 ported roles must no longer be bound.
+    private static readonly string[] RetiredSkills =
+    {
+        "FighterTugs", "GlideSpeed", "GlideSprint", "HuntSeconds", "HuntSpeed", "HuntPressure",
+        "GambleRange", "GambleSeconds", "GambleCooldown", "WarningTenths", "ListenScanTenths", "ListenRootTenths",
+        "CloakCd", "CloakEnterTenths", "CloakExitTenths", "CloakSlow", "CloakSpeed",
+        "ExileSeconds", "ExileMissCost", "MoleSwapTenths", "MoleFood", "MoleBoost",
+        "PatrolSpeedTenths", "PatrolChaseTenths", "TarotCooldown", "ScoutRest", "SwapCd", "SwapCost",
+        "ThunderCd", "TricksterCd", "WispOpacity", "RotationSeconds"
+    };
+    // Registered-role settings on both machines. The guest keeps its own values even when the host overrides them for the match.
     private static readonly (string Role, string Key, int Host, int Guest)[] NumberPresets =
     {
-        ("Scout", "rest", 6, 12), ("Magician", "cooldown", 43, 19), ("Magician", "cost", 35, 10), ("Tarot", "cooldown", 43, 19)
+        ("Scout", "rest", 6, 12), ("Magician", "cooldown", 43, 19), ("Magician", "cost", 35, 10), ("Tarot", "cooldown", 43, 19),
+        ("Cloak", "cooldown", 8, 12), ("Cloak", "enter", 15, 10), ("Cloak", "exit", 15, 10), ("Cloak", "slow", 65, 40), ("Cloak", "speed", 30, 15),
+        ("Fighter", "escape", 12, 6), ("Glider", "glide-speed", 25, 10), ("Glider", "glide-sprint", 45, 15),
+        ("Hunter", "time", 11, 7), ("Hunter", "speed", 32, 19), ("Hunter", "pressure", 14, 3),
+        ("Gambler", "range", 9, 3), ("Gambler", "time", 7, 2), ("Gambler", "cooldown", 53, 17)
     };
 
     private static void InstallObservers(Harmony harmony)
@@ -55,8 +63,9 @@ public sealed partial class PairProbe
         harmony.Patch(AccessTools.Method(_session, "Handle"), prefix: Hook(nameof(BeforeHandle)),
             postfix: Hook(nameof(AfterHandle)));
         harmony.Patch(AccessTools.Method(_session, "RequestAction"), postfix: Hook(nameof(AfterRequest)));
-        harmony.Patch(AccessTools.Method(Advanced("RoleRuntime"), "Press", new[] { _api.Assembly.GetType("RatLab.API.Role", true) }),
-            postfix: Hook(nameof(AfterPress)));
+        var wire = AccessTools.Inner(_session, "RoleWire");
+        harmony.Patch(AccessTools.Method(wire, "Press"), postfix: Hook(nameof(AfterPress)));
+        harmony.Patch(AccessTools.Method(wire, "Send"), postfix: Hook(nameof(AfterSend)));
         harmony.Patch(AccessTools.Method(_local, "Draw"), postfix: Hook(nameof(AfterDraw)));
         harmony.Patch(AccessTools.Method(typeof(InputController), nameof(InputController.GetTauntTriggered)),
             postfix: Hook(nameof(ScoutInput)));
@@ -106,7 +115,7 @@ public sealed partial class PairProbe
             $"tarot={tarot} gambler={gambler} bowl={Kind("Bowl")} afterlife={Read(_session, "Afterlife")} " +
             $"trapEffects={Kind("Trap")}/{Kind("SnarePrompt")}/{Kind("WardenEnd")}/{Kind("WardenHold")} plugins={ProbeBuild.Version}");
         // Which roles have their own class decides where their numbers live and which request a key press sends.
-        Log($"ported={string.Join(",", rats.Concat(chefs).Where(RoleBook.Ported).OrderBy(role => role, StringComparer.Ordinal))}");
+        Log($"ported={string.Join(",", rats.Concat(chefs).Append("Mole").Where(RoleBook.Ported).OrderBy(role => role, StringComparer.Ordinal))}");
         Require("eleven rat jobs and eight chef styles, host only draws Scout and Cloak",
             rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
                 "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician", "Tarot" }) &&
@@ -120,6 +129,7 @@ public sealed partial class PairProbe
             config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
             (bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck") == Host);
         Require("local presets differ from the host and moved settings are gone",
+            RetiredSkills.All(key => !config.TryGetEntry<int>("Skills", key, out _)) &&
             SkillPresets.All(s => RoleBook.Ported(s.Role) ? !config.TryGetEntry<int>("Skills", s.Key, out _) :
                 config.TryGetEntry<int>("Skills", s.Key, out var entry) && (int)entry.DefaultValue == RoleBook.SkillDefault(s.Key) &&
                 entry.Value == (Host ? s.Host : s.Guest)) &&
@@ -135,7 +145,7 @@ public sealed partial class PairProbe
             _lobbyTraffic++;
         __state = new Packet(reader);
         // No enhanced traps, warden, decoys or cage door interaction in this exercise.
-        if (__state.Valid && (Host ? __state.Kind is "Action" or "Press" or "Sight" : __state.Kind is "State" or "Numbers" or "Sight" ||
+        if (__state.Valid && (Host ? __state.Kind is "Action" or "Press" or "Send" or "Sight" : __state.Kind is "State" or "Numbers" or "Sight" ||
             (__state.Kind == "Effect" && __state.Name("Kind") is not ("Trap" or "Bowl" or "SnarePrompt" or "WardenEnd" or "WardenHold"))))
             return;
         _wireErrors++;
@@ -158,9 +168,9 @@ public sealed partial class PairProbe
         if (Host)
         {
             // Ready can precede VerifyRound, when the cached chef is still the previous body.
-            // A role with its own class sends Press. The others still send action 0.
-            bool press = packet.Kind == "Press";
-            int action = press ? -1 : packet.Action;
+            // Ported roles send Press (Sprint/Taunt) or Send (Phantom Use reveal). Unported roles still send action 0.
+            bool press = packet.Kind == "Press", send = packet.Kind == "Send";
+            int action = press || send ? -1 : packet.Action;
             var body = Game.GetControlledPlayerControllerForClient(sender);
             bool valid = packet.Epoch != 0 && packet.Epoch == Epoch && sender != Net.LocalClientId && Net.ConnectedClients.ContainsKey(sender) &&
                 body && body.IsSpawned && body.OwnerClientId == sender && body.ControllingClientIdVar.Value == sender;
@@ -168,6 +178,9 @@ public sealed partial class PairProbe
                 valid &= Aimed(packet) && RoleBook.Ported(packet.Role) && (packet.Role == "Scout"
                     ? body is RatController && !_observing && _scans < 2
                     : packet.Role == "Cloak" && _observing && body == _chef);
+            else if (send)
+                valid &= RoleBook.Ported(packet.Role) && packet.Role == "Cloak" && packet.Code == 1 &&
+                    packet.DataBytes == 0 && _observing && body == _chef;
             else
                 valid &= body is ChefController chef && !chef.IsBotVar.Value && (action == 4
                     ? _readyReceived == 0 && _actions == 0
@@ -180,7 +193,8 @@ public sealed partial class PairProbe
                 _scans++;
             else
                 _actions++;
-            Log($"RX message={packet.Kind} {(press ? "role=" + packet.Role : "action=" + action)} bytes={packet.Bytes} " +
+            string detail = press ? "role=" + packet.Role : send ? $"role={packet.Role} code={packet.Code}" : "action=" + action;
+            Log($"RX message={packet.Kind} {detail} bytes={packet.Bytes} " +
                 $"epoch={packet.Epoch} sender={sender} valid={valid}");
             return;
         }
@@ -213,20 +227,15 @@ public sealed partial class PairProbe
             _firstEpoch = f.Epoch;
             _firstActor = f.Get<ulong>("Actor");
             Check("host settings applied as received", n.Body.Equals(Read(Advanced("Tuning"), "Current")));
-            // A role with its own class sends its numbers separately, and only when the host has it on.
+            // Only still-unported roles read from Tuning; ported roles send their numbers in Numbers sheets.
             string Skills(string role, params string[] names) =>
                 RoleBook.Ported(role) ? "moved" : string.Join("/", names.Select(name => n.Get<byte>(name)));
             Log($"first accepted message={f.Kind} bytes={f.Bytes} epoch={f.Epoch} sender={sender} actor={_firstActor} role={f.RoleKey:x16} " +
                 $"job={f.Get<int>("Job")} style={f.Get<int>("Style")} layout={f.Get<int>("Layout")} cloak={f.Get<byte>("Cloak")} numbers={n.Bytes} " +
-                $"roles={RoleBook.Join(n.Roles)} fighterTugs={Skills("Fighter", "FighterTugs")} spiritRest={Skills("Medium", "SpiritRest")} " +
-                $"glide={Skills("Glider", "GlideSpeed", "GlideSprint")} puppet={Skills("Puppeteer", "PuppetCost", "PuppetDrainTenths", "PuppetCd")} " +
-                $"hunt={Skills("Hunter", "HuntSeconds", "HuntSpeed", "HuntPressure")} " +
-                $"cloakTuning={Skills("Cloak", "CloakCd", "CloakEnterTenths", "CloakExitTenths", "CloakSlow", "CloakSpeed")} " +
-                $"duel={Skills("Gunslinger", "DuelSeconds", "DuelShots", "DuelStunTenths")} exile={Skills("Exile", "ExileSeconds", "ExileMissCost")} " +
-                $"mole={Skills("Shepherd", "MoleSwapTenths", "MoleFood", "MoleBoost")} warning={Skills("Listen", "WarningTenths")} " +
-                $"listen={Skills("Listen", "ListenScanTenths", "ListenFollow", "ListenCastTenths", "ListenRootTenths", "ListenExtraCd")} " +
-                $"huntTiming={Skills("Hunter", "HuntIntervalTenths", "HuntMarkerTenths")} patrol={Skills("Scarecrow", "PatrolSpeedTenths", "PatrolChaseTenths")} " +
-                $"gunRecallCd={Skills("Gunslinger", "GunRecallCd")} gamble={Skills("Gambler", "GambleRange", "GambleSeconds", "GambleCooldown")} " +
+                $"roles={RoleBook.Join(n.Roles)} spiritRest={Skills("Medium", "SpiritRest")} " +
+                $"puppet={Skills("Puppeteer", "PuppetCost", "PuppetDrainTenths", "PuppetCd")} " +
+                $"duel={Skills("Gunslinger", "DuelSeconds", "DuelShots", "DuelStunTenths")} " +
+                $"gunRecallCd={Skills("Gunslinger", "GunRecallCd")} " +
                 $"gunRecallUntil={f.Get<double>("GunRecallUntil")} moleOwnerPlusOne={f.Get<ulong>("MoleOwnerPlusOne")} trapMeters={f.Get<float>("TrapMeters")} " +
                 $"features={f.Get<byte>("Features")} cageMultiplier={f.Get<byte>("CageMultiplier")}");
         }
@@ -241,7 +250,7 @@ public sealed partial class PairProbe
             chef.NetworkObjectId == (ulong)Read(State, "Actor");
         if (__0 == 4 && valid && !Host && _readySent == 0 && _requests == 0)
             _readySent++;
-        else if (__0 == 0 && valid && _observing)
+        else if (__0 == 0 && valid && !RoleBook.Ported("Cloak") && _observing)
             _requests++;
         else
         {
@@ -252,20 +261,34 @@ public sealed partial class PairProbe
         Log($"request action={__0} epoch={Epoch} sender={Net.LocalClientId} valid=True");
     }
 
-    // A key press of a role with its own class, right after the local screen sent it.
+    // Fired on RoleWire.Press — only after RoleView.OnPress accepted the input and dispatched it.
     private static void AfterPress(object __0)
     {
-        string name = (string)Read(__0, "Name");
+        string name = RoleBook.NameOf((ulong)Read(__0, "Role"));
         bool chef = name == "cloak" && OwnChef && _observing, scout = name == "scout" && !OwnChef && !Host && !_observing;
         if (!Fresh || Epoch == 0 || !(chef || scout))
         {
             _wireErrors++;
-            Check("unexpected local press " + name, false);
+            Check("unexpected local press " + (name ?? "?"), false);
             return;
         }
         if (chef)
             _requests++;
         Log($"request press={name} epoch={Epoch} sender={Net.LocalClientId} valid=True");
+    }
+
+    // Fired on RoleWire.Send — Phantom reveals via Use key with code 1 and empty payload.
+    private static void AfterSend(ulong __0, byte __1, byte[] __2)
+    {
+        string name = RoleBook.NameOf(__0);
+        if (!Fresh || Epoch == 0 || !OwnChef || !_observing || name != "cloak" || __1 != 1 || (__2?.Length ?? 0) != 0)
+        {
+            _wireErrors++;
+            Check($"unexpected local send {name ?? __0.ToString("x16")} code={__1}", false);
+            return;
+        }
+        _requests++;
+        Log($"request send={name} code={__1} epoch={Epoch} sender={Net.LocalClientId} valid=True");
     }
 
     // Neither role aims at anyone. The rest must be a real camera ray at a recent moment.
@@ -330,8 +353,10 @@ public sealed partial class PairProbe
         // What the host set wins in the match, and the guest's own settings file keeps what it had.
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Check("host skill settings apply and preserve the local preset", SkillPresets.All(s =>
-            RoleBook.Skill(s.Key) == (RoleBook.Ported(s.Role) ? RoleBook.SkillDefault(s.Key) : s.Host) &&
-            (!config.TryGetEntry<int>("Skills", s.Key, out var entry) || entry.Value == (Host ? s.Host : s.Guest))) &&
+            RoleBook.Ported(s.Role)
+                ? !config.TryGetEntry<int>("Skills", s.Key, out _)
+                : RoleBook.Skill(s.Key) == s.Host &&
+                  config.TryGetEntry<int>("Skills", s.Key, out var entry) && entry.Value == (Host ? s.Host : s.Guest)) &&
             NumberPresets.All(n => RoleBook.Number(n.Role, n.Key).Value == (Host ? n.Host : n.Guest)));
         // Everything this machine will use for registered roles. The guest has it from the wire only.
         Log($"sheets={RoleBook.Sheets()}");

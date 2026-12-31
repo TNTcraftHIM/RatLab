@@ -1,15 +1,11 @@
 [Match]
 Enabled = true
 Tasks = true
-ShuffleCables = false
-BottleWeight = false
-SafeSum = false
 SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExpandedGoals = false
 Traps = false
-Puzzles = false
 GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
@@ -18,52 +14,31 @@ RandomPhone = true
 FastPoison = false
 PoisonTraps = false
 
+# Unported roles still read [Rats], [Chef] and [Skills].
 [Rats]
-Scout = true
-Glider = false
-Wildcard = false
-Wisp = false
-Trickster = false
-Fighter = false
 Medium = false
-Magician = false
 Puppeteer = false
-Tarot = false
 
 [Chef]
-Listen = false
-Scarecrow = false
-Cloak = true
-Shepherd = false
-Hunter = false
 Gunslinger = false
-Exile = false
-Gambler = false
 Breath = true
 QuickCarry = true
 
 [Skills]
 GunRecallCd = 137
-GambleRange = 9
-GambleSeconds = 7
-GambleCooldown = 53
-GlideSpeed = 25
-GlideSprint = 45
 PuppetCost = 7
 PuppetDrainTenths = 13
 PuppetCd = 27
-FighterTugs = 12
-HuntSeconds = 11
-HuntSpeed = 32
-HuntPressure = 14
 
-# Roles with their own class read these. The rest still read [Rats] and [Chef].
+# Ported roles read their own section (17/20 ported; Mole is recruited and has no switch).
 [scout]
 Enabled = true
 rest = 6
 
 [glider]
 Enabled = false
+glide-speed = 25
+glide-sprint = 45
 
 [wildcard]
 Enabled = false
@@ -76,11 +51,9 @@ Enabled = false
 
 [fighter]
 Enabled = false
+escape = 12
 
 [shaman]
-Enabled = false
-
-[medium]
 Enabled = false
 
 # Needs two rats, so this pair never draws him. The host still sends his numbers.
@@ -88,9 +61,6 @@ Enabled = false
 Enabled = true
 cooldown = 43
 cost = 35
-
-[puppeteer]
-Enabled = false
 
 [tarot]
 Enabled = false
@@ -104,18 +74,36 @@ Enabled = false
 
 [cloak]
 Enabled = true
+cooldown = 8
+enter = 15
+exit = 15
+slow = 65
+speed = 30
 
 [shepherd]
 Enabled = false
 
 [hunter]
 Enabled = false
-
-[gunslinger]
-Enabled = false
+time = 11
+speed = 32
+pressure = 14
 
 [exile]
 Enabled = false
 
 [gambler]
+Enabled = false
+range = 9
+time = 7
+cooldown = 53
+
+# Pre-staged for the last three roles once they move off [Rats]/[Chef].
+[medium]
+Enabled = false
+
+[puppeteer]
+Enabled = false
+
+[gunslinger]
 Enabled = false
