@@ -172,8 +172,11 @@ public sealed class Room : BaseUnityPlugin
             game.InTestModeVar.Value = true;
             game.ChefClientIdVar.Value = GameManager.CHEF_RANDOM;
             game.CageOpenTimeVar.Value = 4f;
-            if (ReorderLab.Requested)
-                ReorderLab.Theme(game);
+            // 返厅时原版按日期重设主题。仅在明确指定时覆盖，初次加载和换课重载共用此处。
+            if (HasArg("-ratlab-regular"))
+                game.LevelThemeVar.Value = LevelTheme.Regular;
+            else if (HasArg("-ratlab-holidays"))
+                game.LevelThemeVar.Value = LevelTheme.Holidays;
             GameSettings.Current.SkipIntro = true;
             game.StartGameServerRpc();
             return;

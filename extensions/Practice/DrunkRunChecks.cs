@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
@@ -20,43 +21,56 @@ internal static partial class RoomChecks
         int stars = game.RestaurantRatingVar.Value;
         float poured = bar.TimeOpenAmount;
 
-        IEnumerator Aim(Interactable target, Vector3 point)
+        IEnumerator AimAtStream()
         {
             var eye = rat.FirstPersonCameraPosition;
-            eye.rotation = Quaternion.LookRotation(point - eye.position);
+            eye.rotation = Quaternion.LookRotation(stream.transform.position - eye.position);
             Exercises.SnapView();
             yield return Delay(.2f);
-            if (!LayoutDrills.Selected(rat, target))
-                foreach (var step in LayoutDrills.Aim(rat, target, Vector3.right))
+            if (!LayoutDrills.Selected(rat, stream))
+                foreach (var step in LayoutDrills.Aim(rat, stream, Vector3.right))
                     yield return step;
-            bool ready = LayoutDrills.Selected(rat, target);
+            bool ready = LayoutDrills.Selected(rat, stream);
             if (!ready)
-                Room.Trace($"DRUNK aim={target.GetType().Name} eye={eye.position:F3} at={point:F3} " +
+                Room.Trace($"DRUNK stream eye={eye.position:F3} at={stream.transform.position:F3} " +
                     $"choices={string.Join(",", rat.PossibleInteractables.Select(i => i.GetType().Name))}");
-            Check($"drunk run can aim at {target.GetType().Name} from the tray", ready);
+            Check("drunk run can aim down at the live stream", ready && tap.IsOpenVar.Value);
         }
 
         IEnumerator Fill()
         {
             if (!tap.IsOpenVar.Value)
             {
-                yield return Aim(tap, stream.transform.position + Vector3.up * .184f);
+                // 开局及重练都先检查玩家实际看到的第一帧站位。开阀前不调镜头或搜射线。
+                var eye = rat.FirstPersonCameraPosition;
+                var camera = GameCamera.instance.transform;
+                Room.Trace($"DRUNK entry eye={eye.position:F3} aim={eye.forward:F3} view={camera.forward:F3} " +
+                    $"choices={string.Join(",", rat.PossibleInteractables.Select(i => i.GetType().Name))}");
+                Check("drunk run initial first-person view already selects the middle tap",
+                    rat.InFirstPersonVar.Value && rat.CanControlCharacter() && rat.CharacterController.isGrounded &&
+                    Vector3.Dot(camera.forward, eye.forward) > .999f && LayoutDrills.Selected(rat, tap));
                 if (_failed != 0)
                     yield break;
-                tap.StartInteract(rat);
+                yield return HubKey(Key.E);
                 yield return Delay(.35f);
+                Check("drunk run E opens only the middle tap",
+                    tap.IsOpenVar.Value && taps.Count(t => t.IsOpenVar.Value) == 1);
+                if (_failed != 0)
+                    yield break;
             }
-            yield return Aim(stream, stream.transform.position);
+            yield return AimAtStream();
             if (_failed != 0)
                 yield break;
             for (int i = 1; i <= 5; i++)
             {
-                if (LayoutDrills.Selected(rat, stream))
-                    stream.StartInteract(rat);
-                yield return null;
-                Check($"drunk run native sip {i}/5", tap.IsOpenVar.Value &&
+                Check($"drunk run still targets the stream before sip {i}", LayoutDrills.Selected(rat, stream));
+                if (_failed != 0)
+                    yield break;
+                yield return HubKey(Key.E);
+                Check($"drunk run E takes native sip {i}/5", tap.IsOpenVar.Value &&
                     Mathf.Abs(rat.DrunkAmountVar.Value - .2f * i) < .001f &&
-                    DrunkRun.Returning == (i == 5) && !DrunkRun.Completed);
+                    DrunkRun.Returning == (i == 5) && !DrunkRun.Completed &&
+                    (i == 5 || DrunkRun.Hint.EndsWith($"{i}/5", System.StringComparison.Ordinal)));
                 if (_failed != 0)
                     yield break;
             }
@@ -88,15 +102,37 @@ internal static partial class RoomChecks
             if (_failed != 0)
                 yield break;
 
-            // 原版暂停页的点击回调包括 Unstuck 和课程取消，不能只手动调用后者。
+            var tray = rat.CharacterController.transform.position;
+            // 仅调用暂停页已注册的点击回调，核对原版脱困与课程失效。未模拟鼠标或判定按钮是否可见。
             var button = GameCanvas.instance.GetScreen<PauseScreen>().UnstuckButton;
             var click = AccessTools.Field(typeof(CustomButton), nameof(CustomButton.Clicked))?.GetValue(button) as System.Action;
             click?.Invoke();
             yield return Delay(.2f);
-            Check("drunk run rejects the native unstuck return even while drunk",
-                click != null && rat.IsDrunk && !DrunkRun.Returning && !DrunkRun.Completed);
+            Check("drunk run unstuck callback cancels delivery but keeps native intoxication",
+                click != null && rat.IsDrunk && !DrunkRun.Returning && !DrunkRun.Completed &&
+                HubLabel("Goal") == copy["drunk.fail"] && HubLabel("Action") == DrunkRun.Hint &&
+                DrunkRun.Hint.EndsWith("0/5", System.StringComparison.Ordinal) && DrunkRun.Controls == null);
+            if (_failed != 0)
+                yield break;
 
-            Room.Retry();
+            // 在原酒流处用实际交互键再喝，跨过原版下一帧的 1.2 → 1 回落。
+            rat.TeleportTo(tray, Quaternion.LookRotation(Vector3.right));
+            Physics.SyncTransforms();
+            yield return AimAtStream();
+            if (_failed != 0)
+                yield break;
+            for (int i = 0; i < 5; i++)
+            {
+                rat.TimeSinceLastDrink = 5f;
+                yield return HubKey(Key.E);
+                Check($"drunk run overfill {i + 1} reached the original drink action",
+                    rat.TimeSinceLastDrink < 5f && rat.DrunkAmountVar.Value == 1f);
+            }
+            Check("drunk run ignores all five overfills and the intervening native clamps",
+                rat.DrunkAmountVar.Value == 1f && !DrunkRun.Returning && !DrunkRun.Completed &&
+                DrunkRun.Hint.EndsWith("0/5", System.StringComparison.Ordinal));
+
+            yield return HubKey(Key.R);
             yield return Delay();
             yield return Fill();
             if (_failed != 0)
@@ -107,7 +143,7 @@ internal static partial class RoomChecks
             Check("drunk run rejects a fall reset", !DrunkRun.Returning && !DrunkRun.Completed &&
                 rat.CharacterController.transform.position.y > -7f);
 
-            Room.Retry();
+            yield return HubKey(Key.R);
             yield return Delay();
             yield return Fill();
             if (_failed != 0)

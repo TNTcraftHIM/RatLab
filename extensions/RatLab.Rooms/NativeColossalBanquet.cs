@@ -217,11 +217,7 @@ internal static class NativeColossalBanquet
     internal static Bounds CatwalkTier1Bounds { get; private set; }
     internal static Bounds CatwalkTier2Bounds { get; private set; }
 
-    internal static string RoomLabel =>
-        SokLoc.instance != null &&
-        SokLoc.instance.CurrentLanguage is "Chinese (Simplified)" or "Chinese (Traditional)"
-            ? "巨人宴厅"
-            : "Giant Feast";
+    internal static string RoomLabel => AnnexNames.Words["rooms.colossal-layout"];
 
     internal static void Select(NativeReorder.Plan plan)
     {

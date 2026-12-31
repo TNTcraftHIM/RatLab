@@ -46,14 +46,6 @@ internal static class ReorderLab
             number is (>= 1 and <= East) or (>= OpenKitchen and <= ClosingTime) ? number : -1;
     }
 
-    internal static void Theme(GameManager game)
-    {
-        if (Room.HasArg("-ratlab-regular"))
-            game.LevelThemeVar.Value = LevelTheme.Regular;
-        else if (Room.HasArg("-ratlab-holidays"))
-            game.LevelThemeVar.Value = LevelTheme.Holidays;
-    }
-
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "InitializeWorld")]
     private static void Begin(GameManager __instance)
     {
