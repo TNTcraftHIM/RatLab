@@ -241,7 +241,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 飞鼠的试飞课
 
-在 `RATLAB_PRACTICE` 构建中，「爬墙与滑翔」和[俯冲拉升](../extensions/Practice/README.md#俯冲拉升)都属于 `Course.Flight`，[Movement](../src/RatLab.Advanced/Movement.cs) 默认使用新手感。只有「俯冲拉升」允许切换 `PracticeClassic`。v43 联机沿用原滑翔规则。
+在 `RATLAB_PRACTICE` 构建中，「爬墙与滑翔」和[俯冲拉升](../extensions/Practice/README.md#俯冲拉升)都属于 `Course.Flight`，滑翔和联机共用 [Movement](../src/RatLab.Advanced/Movement.cs) 里的同一条路径，练习房只多一个重置入口 `ResetWing`。
 
 ### 抽牌与猜碗
 

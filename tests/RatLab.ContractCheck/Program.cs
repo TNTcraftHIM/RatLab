@@ -5055,11 +5055,10 @@ static void CheckMovement(ModuleDefinition game, List<Hook> patches)
     var plugin = chef.Before.Module;
     var aero = plugin.GetType("RatLab.Advanced.GliderAero");
     var soar = rat.Before.DeclaringType.Methods.Single(m => m.Name == "Soar");
-    Require(Calls(rat.Before, aero.Methods.Single(m => m.Name == "Pitch").FullName, hasThis: false)[0].Offset <
-        Calls(rat.Before, soar.FullName, hasThis: false)[0].Offset &&
+    Require(Calls(rat.Before, soar.FullName, hasThis: false).Any() &&
         Calls(soar, "UnityEngine.Vector3 UnityEngine.CharacterController::get_velocity()")[0].Offset <
         Calls(soar, aero.Methods.Single(m => m.Name == "Step").FullName)[0].Offset,
-        "Use the glider's pitch and measured controller velocity before stepping the wing.");
+        "Feed the measured controller velocity to the wing before stepping it.");
     var effects = plugin.GetType("RatLab.Advanced.FieldEffects");
     var tug = plugin.GetType("RatLab.Advanced.Tug");
     var pull = tug.Methods.Single(m => m.Name == "Try");

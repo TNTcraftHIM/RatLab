@@ -123,7 +123,7 @@ blocked.busy	正在交互	Busy
 glide.climb	爬墙中 · 按跳跃蹬开	Climbing · Press Jump to kick off.
 glide.ready	下落时按住跳跃滑翔 · 朝墙走就爬	Hold Jump as you fall to glide. Move into walls to climb.
 glide.fast	冲刺更费体力 · 低头俯冲，抬头或后拉升高	Sprint costs more stamina. Look down to dive, up to climb.
-glide.wall	低头俯冲，抬头或后拉升高 · 失速时低头加速	Look up or pull back to climb. Dive to recover from a stall.
+glide.wall	低头俯冲，抬头或后拉升高 · 慢了就低头加速	Look up or pull back to climb. Dive when you slow down.
 glide.sprint	低头俯冲，抬头或后拉升高 · 按住 {0} 冲刺	Look down to dive, up to climb. Hold {0} to sprint.
 chef.no-grab	暂时不能抓鼠	You can't grab rats yet.
 chef.stunned	被挣脱了，{0:0.#} 秒不能动	Rat broke free! Stunned for {0:0.#}s
