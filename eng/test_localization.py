@@ -12,6 +12,39 @@ TOKEN = re.compile(
     r"|[{}%]|<(?=/?[a-zA-Z])"                 # Literal percent or malformed syntax
 )
 
+CHINESE, ENGLISH = "Chinese (Simplified)", "English"
+HAN = "[\u3400-\u9fff]"
+# Each pattern finds text that breaks a format rule in docs/standards.md. Tags are removed first.
+# A bare parameter can hold a name, which takes no spaces, or a number, which takes them. Only a number
+# format such as {0:F1} settles which one it is, so a bare parameter just needs the same on both sides.
+FORMAT = (
+    (CHINESE, "write a range with ～", r"[\d}%]\s?[-–—~]\s?[\d{]"),
+    (ENGLISH, "write a range with –", r"[\d}%]\s?[-—~～]\s?[\d{]"),
+    (None, "write a minus sign as −", r"(?<![\w}%-])[-–](?=[\d{])"),
+    (None, "write a multiple with ×",
+     r"(?<![A-Za-z])(?:[x*]\s?|X)(?=[\d{])(?!64\b|86\b)|(?<=[\d}])(?:\s?[x*]|X)(?![A-Za-z])"),
+    (None, "use a single space", r"[ \u00a0\u3000]{2}"),
+    (None, "put one space on each side of ·", r"(?<! )·|·(?! )"),
+    (CHINESE, "put a space between Chinese and Latin letters or digits",
+     rf"{HAN}[A-Za-z0-9]|[A-Za-z0-9%]{HAN}|{HAN}\{{\d:[^}}]+\}}|\{{\d:[^}}]+\}}%?{HAN}"),
+    (CHINESE, "put a space on both sides of a parameter or on neither",
+     rf"{HAN} \{{\d\}}{HAN}|{HAN}\{{\d\}} {HAN}"),
+    (ENGLISH, "write seconds as 3s", r"[\d}][ -](?:s|secs?|seconds?)\b"),
+)
+# Rows that need a character the rules forbid, with the reason.
+FORMAT_EXCEPTIONS = {
+    ("settings", "odds.cfg"): "Players type -1 into the config file, which does not accept −.",
+}
+# Rows of one table that read the same in both languages on purpose, with the reason.
+SAME_TEXT = {
+    ("settings", frozenset({"skill.scan-refill", "skill.spirit-refill"})):
+        "The Scout and the Medium each have this setting on their own page.",
+    ("timing", frozenset({"heal.hit", "cage.hit"})):
+        "Treating and opening a cage share one timing check. Only the misses differ.",
+    ("practice", frozenset({"hub.drop", "puppet.drop"})):
+        "Two drills use the same key for the same action.",
+}
+
 
 def message_parts(text):
     """Keep format strings and the scope of paired TMP tags, allowing translated clauses to move."""
@@ -73,12 +106,78 @@ def check_table(data):
     return keys
 
 
+def messages(data):
+    """Map each key to its text by language. check_table has already rejected malformed rows."""
+    header, *lines = data.splitlines()
+    languages = header.split("\t")[1:]
+    return {key: dict(zip(languages, texts)) for key, *texts in (line.split("\t") for line in lines if line)}
+
+
+def format_errors(language, text):
+    text = re.sub(r"</?[a-zA-Z][^<>]*>", "", text)
+    return [f"{rule}: {match[0]}" for only, rule, pattern in FORMAT if only in (None, language)
+            for match in re.finditer(pattern, text)]
+
+
+def same_text(table):
+    """Group the keys of one table whose Chinese and English are both identical."""
+    groups = {}
+    for key, texts in table.items():
+        groups.setdefault((texts[CHINESE], texts[ENGLISH]), set()).add(key)
+    return {frozenset(keys) for keys in groups.values() if len(keys) > 1}
+
+
+def same_options(keys, table):
+    """Return the labels that two options of one menu share, in either language."""
+    return {label for language in (CHINESE, ENGLISH)
+            for label, count in Counter(table[key][language].lower() for key in keys).items() if count > 1}
+
+
+def option_arrays(code):
+    """Read the menus declared as arrays of word table keys, and the map list with its keys in tuples."""
+    arrays = {name: re.findall(r'"([^"]+)"', body)
+              for name, body in re.findall(r"\bstring\[\] (\w+) =\s*\{([^{}]*)\}", code)}
+    if maps := re.search(r"\[\] ManualMaps =\s*\{(.*?)\};", code, re.S):
+        arrays["ManualMaps"] = re.findall(r'"([^"]+)"', maps[1])
+    return arrays
+
+
 class LanguageTables(unittest.TestCase):
     def test_each_module_table_has_valid_messages(self):
         self.assertTrue(TABLES)
         for path in TABLES:
             with self.subTest(file=path.relative_to(ROOT)):
                 check_table(path.read_text(encoding="utf-8-sig"))
+
+    def test_text_follows_the_format_rules(self):
+        excepted = set()
+        for path in TABLES:
+            for key, texts in messages(path.read_text(encoding="utf-8-sig")).items():
+                errors = [f"{language}: {error}" for language in (CHINESE, ENGLISH)
+                          for error in format_errors(language, texts[language])]
+                if errors and (path.stem, key) in FORMAT_EXCEPTIONS:
+                    excepted.add((path.stem, key))
+                    continue
+                with self.subTest(file=path.relative_to(ROOT), key=key):
+                    self.assertEqual([], errors)
+        self.assertEqual(set(FORMAT_EXCEPTIONS), excepted, "Remove exceptions that no longer apply")
+
+    def test_rows_of_one_table_say_different_things(self):
+        found = {(path.stem, keys) for path in TABLES
+                 for keys in same_text(messages(path.read_text(encoding="utf-8-sig")))}
+        self.assertEqual(set(SAME_TEXT), found)
+
+    def test_options_of_one_room_menu_have_different_names(self):
+        rooms = ROOT / "extensions/RatLab.Rooms"
+        table = messages((rooms / "Text/rooms.tsv").read_text(encoding="utf-8-sig"))
+        menus = {}
+        for file in ("RoomsPlugin.cs", "NativeShortcutRoute.cs"):
+            menus.update(option_arrays((rooms / file).read_text(encoding="utf-8-sig")))
+        self.assertEqual({"Modes", "Variants", "Annexes", "Screens", "Drawings", "Layouts", "ManualMaps"}, set(menus))
+        for name, keys in menus.items():
+            with self.subTest(menu=name):
+                self.assertGreater(len(keys), 1)
+                self.assertEqual(set(), same_options(keys, table))
 
     def test_literal_lookups_in_the_file_declaring_a_module_table(self):
         # Only check unambiguous direct lookups. Other files can import shared tables and
@@ -210,6 +309,20 @@ class LanguageTables(unittest.TestCase):
         self.assertEqual({"title." + key for key, _ in entries if key.removeprefix("reorder-") not in names},
                          {key for key in labels if key.startswith("title.reorder-")})
 
+        # The other maps keep a local title. It must match the multiplayer name of the same map.
+        local = messages((practice / "Text/catalog.tsv").read_text(encoding="utf-8-sig"))
+        shown = messages((rooms / "Text/rooms.tsv").read_text(encoding="utf-8-sig"))
+        layouts = {layout: key for layout, key in
+                   re.findall(r'\(\d+,\s*\d+,\s*(\w+),\s*"(rooms\.[a-z-]+)"\)', routes)}
+        pairs = {"title." + key: layouts[layout] for key, layout in entries
+                 if layout in layouts and key != "reorder-cross"}  # This one names its opening tasks instead.
+        self.assertEqual(len(pairs), 5)
+        pairs.update({"title.reorder-dispatch": layouts["DispatchLayout"], "row.two-rooms": layouts["9"],
+                      "title.reorder-east-loop": layouts["EastLayout"]})
+        for key, room in pairs.items():
+            with self.subTest(title=key):
+                self.assertEqual(shown[room], local[key])
+
     def test_translations_can_reorder_values_and_have_optional_languages(self):
         data = ("key\tEnglish\tChinese (Simplified)\tFrench\n"
                 "x\t{0} in <b>{1:F1}s</b>\t<b>{1:F1} 秒</b>后{0}\t")
@@ -235,6 +348,47 @@ class LanguageTables(unittest.TestCase):
         for bad in (row.replace("Esc", "\x1b"), row.replace("按", "\ufffd"), row + "\x85"):
             with self.subTest(row=bad), self.assertRaisesRegex(ValueError, r"x/.*U\+"):
                 check_table(bad)
+
+    def test_each_format_rule_rejects_a_bad_sample_and_allows_correct_text(self):
+        samples = {
+            "write a range with ～": ((CHINESE, "2–16 人"), (CHINESE, "调到 {0}-{1} 秒"), (CHINESE, "20% ~ 30%")),
+            "write a range with –": ((ENGLISH, "2-16 players"), (ENGLISH, "{0}～{1}"), (ENGLISH, "5 - 10")),
+            "write a minus sign as −": ((CHINESE, "饱食度 -5%"), (ENGLISH, "Fullness -{0}%"), (ENGLISH, "(–5)")),
+            "write a multiple with ×": ((CHINESE, "饥饿 x{0}"), (ENGLISH, "2x speed"), (ENGLISH, "6 x 4"),
+                                        (ENGLISH, "{0}X"), (ENGLISH, "3 * 2")),
+            "use a single space": ((ENGLISH, "Ready  now"), (CHINESE, "左　　右")),
+            "put one space on each side of ·": ((CHINESE, "时间到· 眩晕"), (ENGLISH, "Hunt ·Tracks")),
+            "put a space between Chinese and Latin letters or digits":
+                ((CHINESE, "按F 换位"), (CHINESE, "等 3秒"), (CHINESE, "缩短 25%的时间"), (CHINESE, "还剩{0:F1} 秒"),
+                 (CHINESE, "按 <b>F</b>换位")),
+            "put a space on both sides of a parameter or on neither": ((CHINESE, "按 {0}折返"), (CHINESE, "剩{0} 秒")),
+            "write seconds as 3s": ((ENGLISH, "for 5 seconds"), (ENGLISH, "{0} s left"), (ENGLISH, "a 3-second hold")),
+        }
+        self.assertEqual({rule for _, rule, _ in FORMAT}, set(samples))
+        for rule, rows in samples.items():
+            for language, text in rows:
+                with self.subTest(text=text):
+                    self.assertTrue(any(error.startswith(rule + ": ") for error in format_errors(language, text)))
+        for language, text in (
+            (CHINESE, "2～16 人，按 F8 打开 · 剩 {0:F1} 秒"), (CHINESE, "{0}和你换位，饱食度 −{1}%"),
+            (CHINESE, "已入笼 {0} 次，饥饿 ×{1}"), (CHINESE, "<b>{0:0.#} 秒</b>后开始"), (CHINESE, "按 X 或 {0} 跳过"),
+            (ENGLISH, "2–16 players · Drain ×{1}"), (ENGLISH, "Fullness −{0}% in {1:F1}s"),
+            (ENGLISH, "Six-plugin kit for Windows x64"), (ENGLISH, "Press X, then {0}"), (ENGLISH, "Max speed 5"),
+            (ENGLISH, "Hold {0} for a 4-star round"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual([], format_errors(language, text))
+
+    def test_repeated_rows_and_options_are_found(self):
+        table = messages(f"key\t{CHINESE}\t{ENGLISH}\n"
+                         "map.off\t保持原图\tOriginal layout\nwall.off\t不加隔断\tOriginal layout\n"
+                         "a.done\t完成\tDone\nb.done\t完成\tDone\n")
+        self.assertEqual({frozenset({"a.done", "b.done"})}, same_text(table))
+        self.assertEqual({"original layout"}, same_options(["map.off", "wall.off", "a.done"], table))
+        self.assertEqual({"完成", "done"}, same_options(["a.done", "b.done"], table))
+        self.assertEqual(set(), same_options(["map.off", "a.done"], table))
+        code = 'string[] Walls = { "wall.off",\n "wall.on" };\n(int, string)[] ManualMaps =\n{\n(7, "map.swap"),\n(8, "map.turn")\n};'
+        self.assertEqual({"Walls": ["wall.off", "wall.on"], "ManualMaps": ["map.swap", "map.turn"]}, option_arrays(code))
 
     def test_missing_duplicate_or_damaged_messages_fail(self):
         header = "key\tEnglish\tChinese (Simplified)\n"

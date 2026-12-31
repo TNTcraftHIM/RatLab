@@ -35,7 +35,7 @@ odds.reset	全部恢复自动	Reset all chances
 odds.release	让{0}恢复自动	Set {0} to auto
 odds.free	初抽概率（%） · 自动分配 {0}%	Draw chance (%) · {0}% left for auto
 odds.fixed	最后一张补足 100%。先调其他牌或恢复自动。	The last card brings the total to 100%. Adjust another or reset.
-odds.cfg	{0}初抽概率（%）。−1 自动分配，0 禁用直抽。	{0} draw chance (%). -1 = automatic, 0 = no direct draw.
+odds.cfg	{0}初抽概率（%）。-1 自动分配，0 禁用直抽。	{0} draw chance (%). -1 = automatic, 0 = no direct draw.
 page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务异化。切回餐厅后沿用这里的设置。	Challenges pause roles and task variants. Your settings are saved.
 home.both-off	职业对抗和任务异化已关闭。房主点「恢复本页默认」可同时开启。	Versus roles and Task variants are off. The host can select “Reset this page” to enable both.

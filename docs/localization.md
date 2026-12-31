@@ -189,6 +189,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 ## 验收
 
 - `python -B eng/test_localization.py` 单独跑[词表检查](../eng/test_localization.py)。它检查表头、键、简中与英文必填、占位符、百分号、成对富文本标签和高亮值，还核对同文件内直接写出的词表键、职业介绍与流派选项、练习课名。跨文件引用、其他动态键和语义要沿调用处另查。
+- 同一个脚本还查[文案格式](standards.md#文案)：范围号、负号、倍数、连着的两个空格、` · ` 两边的空格、中文与英文数字之间的空格、英文秒数的写法。同一张词表里两行中英文都相同，或地图菜单里两个选项同名，也会报错。确实要例外时，在脚本的 `FORMAT_EXCEPTIONS` 或 `SAME_TEXT` 里登记并写明理由。理由不再成立时，检查会要求删掉。
 - `python -B eng/verify.py --content-only` 包含上述检查。完整便携测试还会验证[房规翻译、语言切换和原文回退](../tests/RatLab.Tests/Transport/CaptionTests.cs)。
 - 在 [Windows 组合测试](maintenance.md#组合测试)中切换已打开的子页。按钮仍操作同一个配置，改语言前的旧点击不能落到另一项。取一次不存在的语言，核对回退。
 - 离线词表和字体检查只能发现静态缺项。简中字体需要运行时补入部分字形，仍要在游戏中检查方框、截断和切换语言后的残留。手柄键名、玩家昵称和原版自带译文另测。
