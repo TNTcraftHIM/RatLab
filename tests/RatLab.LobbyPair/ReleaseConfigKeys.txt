@@ -125,6 +125,12 @@ ratlab.advanced	trickster	cooldown
 ratlab.advanced	trickster	decoy
 ratlab.advanced	wisp	Enabled
 ratlab.advanced	wisp	opacity
+ratlab.advanced	glider	Enabled
+ratlab.advanced	glider	glide-cost
+ratlab.advanced	glider	glide-drop
+ratlab.advanced	glider	glide-speed
+ratlab.advanced	glider	glide-sprint
+ratlab.advanced	glider	kick-cost
 ratlab.qol	Cage	Rescue
 ratlab.qol	Cage	Sudoku
 ratlab.qol	Room	Players

@@ -76,6 +76,8 @@ internal static class RoleIntro
         string use = Own(role?.Name + ".use"), more = Own(role?.Name + ".tip");
 
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长显示期限。
+        if (role?.Name == "glider" && RoleRuntime.Sheet is { } && RoleRuntime.Number(Job.Glider, Glider.GlideSprint) == 0)
+            use = Own("glider.glide-only");
         var current = (frame.Job, frame.Style, wildcard, role != null ? use : Binding(primary, true),
             role != null ? more : Binding(secondary, true),
             ordinaryRat ? HudArt.Binding("Taunt", true) : null);

@@ -1,17 +1,18 @@
 key	Chinese (Simplified)	English
 glider	飞鼠	Glider
-glider.use	空手时用移动和跳跃键滑翔、爬墙和蹬墙	Glide, climb and kick from walls with the movement and jump keys while empty-handed.
-glider.tip	低头俯冲加速，抬头或后拉升高。冲刺键可进一步加速	Dive to gain speed, then look up or pull back to climb. Sprint to go faster.
-glider.glide-cost	滑翔每秒消耗体力（%）	Glide stamina cost per second (%)
-glider.glide-drop	最低下落速度（米/秒）	Minimum descent speed (m/s)
-glider.glide-speed	滑翔加速（%）	Glide acceleration (%)
-glider.glide-sprint	冲刺滑翔加速（%）	Sprint glide acceleration (%)
-glider.kick-cost	蹬墙消耗体力（%）	Wall-kick stamina cost (%)
-glider.stamina	体力 {0}%	Stamina {0}%
-glider.ready	下落时按住跳跃键展开滑翔	Hold Jump while falling to open the wings.
-glider.climb	贴墙移动即可爬墙，按跳跃键蹬开	Move into a wall to climb. Press Jump to kick away.
-glider.fast	冲刺滑翔中	Fast glide
-glider.sprint	按住 {Sprint} 加速滑翔	Hold {Sprint} to glide faster.
-glider.wall	调整视线控制滑翔方向	Look around to steer the glide.
-glider.land	体力耗尽，落地后才能再次滑翔	Stamina is empty. Land before gliding again.
-glider.hands	空手才能滑翔或爬墙	You need empty hands to glide or climb.
+glider.use	空手下落时按住 {Jump} 滑翔，低头俯冲，抬头拉升。按住 {Sprint} 加速	Falling empty-handed, hold {Jump} to glide. Look down to dive, up to climb. Hold {Sprint} to boost.
+glider.glide-only	空手下落时按住 {Jump} 滑翔，低头俯冲，抬头拉升	Falling empty-handed, hold {Jump} to glide. Look down to dive, up to climb.
+glider.tip	飞得太慢会失速，低头俯冲恢复。朝墙走能爬墙，按 {Jump} 蹬开	Dive to recover from a stall. Move into a wall to climb it. Press {Jump} to kick off.
+glider.glide-cost	滑翔耗体（%/秒）	Glide drain (%/s)
+glider.glide-drop	滑翔下降速度（米/秒）	Glide descent (m/s)
+glider.glide-speed	滑翔水平推力（%）	Glide thrust (%)
+glider.glide-sprint	冲刺追加推力（%）	Sprint thrust bonus (%)
+glider.kick-cost	蹬墙耗体（%）	Wall kick cost (%)
+meter.stamina	{0}% 体力	Stamina {0}%
+blocked.hands	需要空手	Hands full
+blocked.exhausted	体力耗尽	Exhausted
+glide.climb	爬墙中 · 按跳跃蹬开	Climbing · Press Jump to kick off.
+glide.ready	下落时按住跳跃滑翔 · 朝墙走就爬	Hold Jump as you fall to glide. Move into walls to climb.
+glide.fast	冲刺更费体力 · 低头俯冲，抬头或后拉升高	Sprint costs more stamina. Look down to dive, up to climb.
+glide.wall	低头俯冲，抬头或后拉升高 · 失速时低头加速	Look up or pull back to climb. Dive to recover from a stall.
+glide.sprint	低头俯冲，抬头或后拉升高 · 按住 {Sprint} 冲刺	Look down to dive, up to climb. Hold {Sprint} to sprint.

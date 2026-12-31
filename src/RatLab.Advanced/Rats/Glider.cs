@@ -15,8 +15,8 @@ internal sealed class GliderView : RoleView
         if (!Rat)
             return null;
         if (Rat.HeldObject)
-            return "glider.hands";
-        return Movement.NeedsLanding ? "glider.exhausted" : null;
+            return "blocked.hands";
+        return Movement.NeedsLanding ? "blocked.exhausted" : null;
     }
 
     protected override string Hint()
@@ -24,17 +24,17 @@ internal sealed class GliderView : RoleView
         if (!Rat)
             return null;
         if (Movement.NeedsLanding)
-            return "glider.land";
+            return "glide.ready";
         if (Movement.Climbing)
-            return "glider.climb";
+            return "glide.climb";
         if (!Movement.Gliding)
-            return "glider.ready";
+            return "glide.ready";
         if (Movement.FastGlide)
-            return "glider.fast";
-        return Number(Glider.GlideSprint) > 0f ? "glider.sprint" : "glider.wall";
+            return "glide.fast";
+        return Number(Glider.GlideSprint) > 0f ? "glide.sprint" : "glide.wall";
     }
 
-    protected override string Status() => Rat ? Glider.Text.Format("glider.stamina", Mathf.CeilToInt(Rat.SprintAmountVar.Value * 100f)) : null;
+    protected override string Status() => Rat ? Glider.Text.Format("meter.stamina", Mathf.CeilToInt(Rat.SprintAmountVar.Value * 100f)) : null;
 }
 
 internal static class Glider
@@ -53,7 +53,7 @@ internal static class Glider
         Repeatable = true,
         Passive = true,
         Numbers = new[] { GlideCost, GlideDescent, GlideSpeed, GlideSprint, WallCost },
-        BlockWhile = Situation.Tunnel | Situation.Covered | Situation.Carrying | Situation.Airborne,
+        BlockWhile = Situation.Tunnel | Situation.Covered | Situation.Carrying,
         View = () => new GliderView()
     };
 
