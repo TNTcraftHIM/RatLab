@@ -14,6 +14,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private HostOptions _settings;
     private System.IDisposable _options;
     private static float _nextFrame;
+    private static uint _opened;
     internal static TarotOdds CardOdds { get; private set; } = TarotOdds.Default;
     internal static bool MovingCage { get; private set; }
     internal static bool BreathEnabled { get; private set; }
@@ -367,8 +368,15 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
                     GoalLockUntil = GoalLock.Until
                 });
         }
-        if (Session.Roles)
-            ChefSkills.Grant();
+        if (!Session.Roles)
+            return;
+        // 数值每局只发一次，排在全员的首份状态之后。客机两样都到了才进局。
+        if (_opened != Session.Epoch)
+        {
+            _opened = Session.Epoch;
+            Session.Wire.Numbers(System.Array.Empty<RoleValues>());
+        }
+        ChefSkills.Grant();
     }
 
     private void LateUpdate()
