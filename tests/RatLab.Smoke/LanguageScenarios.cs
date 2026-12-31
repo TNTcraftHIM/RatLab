@@ -247,10 +247,9 @@ internal static partial class Scenarios
             "the first-death prompt names the other rat's corpse and the configured return key");
         var puppeteer = Registered("Puppeteer").Words;
         Require(puppeteer["puppeteer.use"].Contains("{key}") &&
-            puppeteer["puppeteer.stunned-active"].Contains(chinese ? "照常醒来" : "wakes normally") &&
-            puppeteer["puppeteer.stunned-active"].Contains(chinese ? "伤势不变" : "Injuries remain") &&
+            puppeteer["puppeteer.active"].Contains("{target}") && puppeteer["puppeteer.target"].Contains("{target}") &&
             hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
-            "the Puppeteer and the carried teammate are told that disguise preserves their injury and wake timing");
+            "the Puppeteer sees who the disguise is and the carried teammate is told that the wake timing stays");
         Require(hud.Format("cage.cooldown", 17).Contains(chinese ? "17 秒" : "17s") &&
             new[] { "cage.hands", "cage.occupied", "cage.open", "cage.busy", "cage.closer" }.All(key =>
                 hud[key] != key && hud[key].Length > 0 && hud[key].Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese),
@@ -385,10 +384,8 @@ internal static partial class Scenarios
         var puppeteer = Registered("Puppeteer").Words;
         Require(puppeteer["puppeteer.note"].Contains(chinese ? "2 秒" : "2s") &&
             hud["puppet.caught"].Contains(chinese ? "替身被抓" : "caught your stand-in") &&
-            hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s") &&
-            puppeteer["puppeteer.ally-active"].Contains(chinese ? "加速" : "Speed up") &&
-            puppeteer["puppeteer.corpse-active"].Contains(chinese ? "加速" : "Speed up"),
-            "both shell types explain the escape boost and the countdown uses remaining time");
+            hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s"),
+            "the note explains the escape boost and the countdown uses remaining time");
     }
 
     private static void CheckTranslatedPages(SokLoc locale, TextTable settings)

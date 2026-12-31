@@ -190,11 +190,16 @@ internal static partial class NativeHud
     private static string Target(RoleStage view) => view.Target && view.Target.TryGetComponent<PlayerController>(out var player)
         ? TarotHud.Name(player) : null;
 
+    // 物品用原版拾取提示里的名字，原版没起名的只说「这件东西」。
+    private static string Item(RoleStage view) =>
+        view.Target && view.Target.GetComponentInChildren<PickUpInteractable>() is { } item && item
+            ? PropHint.ItemName(item) ?? Text["target.item"] : null;
+
     private static string Hint(RoleSheet sheet, RoleStage view, string line)
     {
         string text = Line(sheet, line);
         if (text.Contains("{target}"))
-            text = text.Replace("{target}", Target(view));
+            text = text.Replace("{target}", Target(view) ?? Item(view));
         if (text.Contains("{distance}"))
         {
             string distance = Distance(view);
