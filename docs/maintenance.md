@@ -200,7 +200,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 | 专项参数 | 重点检查 | 结束标记 |
 | --- | --- | --- |
 | `-ratlab-afterlife-check` | [还魂与法阵](../extensions/Practice/AfterlifeChecks.cs)分两轮。确认前两次送笼为 2、4 倍，其中一轮在两次送笼间主动借尸换身。首次死亡拒绝自己遗体和迟到的归位操作。分别借尸还魂及点亮五烛用法阵复活，再送笼回到 2 倍。主动归位保留倍率，第二次死亡不能再还魂 | `AFTERLIFE CHECKS COMPLETE failures=0` |
-| `-ratlab-hud-check` | [界面图廊](../extensions/Practice/HudGallery.cs)把对局里的提示逐个摆出来，加 `-ratlab-preview` 存成 `hud-g-*.png`。位置、按键行和血条是游戏自己画的，只有本人的状态帧由课程填。日志里的 `MEASURE` 行是原版各处文字的字号和颜色 | `HUD CHECKS COMPLETE failures=0`，另看图 |
+| `-ratlab-hud-check` | [界面图廊](../extensions/Practice/HudGallery.cs)把对局里的提示逐个摆出来，加 `-ratlab-preview` 存成 `hud-g-*.png`，再加 `-ratlab-english` 拍英文。字写不下被截断时会报红。位置、按键行和血条是游戏自己画的，只有本人的状态帧由课程填。日志里的 `MEASURE` 行是原版各处文字的字号和颜色 | `HUD CHECKS COMPLETE failures=0`，另看图 |
 | `-ratlab-traps-check` | [地夹](../extensions/Practice/TrapChecks.cs)核对鼠触发与杂物误触都只有一次原版警报，叹号下都写「鼠夹响了」，另查醒后方向自救、队友拆夹和包扎提示。[交接](../extensions/Practice/CareChecks.cs)分别试自己包扎一半交队友、队友治疗一半交本人。查再次眩晕保留进度、重练清理 | `TRAPS CHECKS COMPLETE failures=0` |
 | `-ratlab-poison-check` | [下药专项](../extensions/Practice/PoisonChecks.cs)对照普通课程 3 秒和专项 0.8 秒。中断后重新计时，读满消耗一剂，重按和重复请求不再扣药。空瓶可放下。重练和退课后原有食物、瓶子与贴花应保持原状 | `POISON CHECKS COMPLETE failures=0` |
 
