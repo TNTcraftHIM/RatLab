@@ -17,9 +17,23 @@ public sealed class LobbySyncTests : IDisposable
     private const string Version = BuildInfo.Version;
     private const string Api = "ratlab.api=" + Version;
     private const string Local = "ratlab.advanced=" + Version + "|" + Api;
+    private const string Extension = "Example.Rats_v2-1";
+    private const string ExtensionVersion = "1.2.3";
+    private const string WithExtension = Extension + "=" + ExtensionVersion + "|" + Local;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static GameManager Game => GameManager.instance;
+
+    [LobbyModule]
+    private class ListedPlugin : BaseUnityPlugin { }
+    private sealed class UnmarkedChild : ListedPlugin { }
+
+    private static PluginInfo ListPlugin(string id)
+    {
+        var info = new PluginInfo { Metadata = new BepInPlugin(id, id, ExtensionVersion), Instance = new ListedPlugin() };
+        Chainloader.PluginInfos.Add(id, info);
+        return info;
+    }
 
     public LobbySyncTests()
     {
@@ -78,7 +92,7 @@ public sealed class LobbySyncTests : IDisposable
     }
 
     [Fact]
-    public void GuestReportsOnlyActiveRatLabModules()
+    public void GuestsKeepUnmarkedOrdinaryPluginsPrivate()
     {
         _net.IsHost = false;
         _net.LocalClientId = 7;
@@ -89,6 +103,81 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Equal(Packet(1, BitConverter.ToUInt32(packet, 1), Api), packet);
         Assert.Equal(Api, LobbySync.Local);
         Assert.Equal(0, LobbySync.Omitted);
+    }
+
+    [Fact]
+    public void OnlyDirectlyMarkedExtensionsWithMatchingLiveMetadataAreReported()
+    {
+        ListPlugin(Extension);
+        ListPlugin("Example.Child").Instance = new UnmarkedChild();
+        ListPlugin("Example.Off").Instance.enabled = false;
+        ListPlugin("Example.Missing").Instance = null;
+        ListPlugin("Example.Empty").Metadata = null;
+        ListPlugin("Example.BadVersion").Metadata = new BepInPlugin("Example.BadVersion", "", "not-a-version");
+        ListPlugin("Example.WrongCase").Metadata = new BepInPlugin("example.wrongcase", "", ExtensionVersion);
+        ListPlugin("RatLab.Unmarked").Instance = new BaseUnityPlugin();
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Poll(0);
+        var sent = Assert.Single(Bus.Sent);
+        Assert.Equal(TestProtocol.Lobby, sent.Channel);
+        Assert.Equal(Packet(1, BitConverter.ToUInt32(sent.Bytes, 1), WithExtension), sent.Bytes);
+        Assert.Equal(WithExtension, LobbySync.Local);
+        Assert.Equal(0, LobbySync.Omitted);
+    }
+
+    [Fact]
+    public void ExtensionChecksUseTheCurrentProviderAndItsOwnReportedVersion()
+    {
+        var plugin = ListPlugin(Extension);
+        Poll(0);
+        (ulong, string, string)? Issue() => LobbySync.ModuleIssue(Extension, ExtensionVersion, Version);
+        Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);
+        Assert.Equal<(ulong, string, string)?>((7, Extension, null), Issue());
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
+        Bus.Inject(7, Packet(1, 2, $"{Extension}=1.2.30|{Local}"), TestProtocol.Lobby);
+        Assert.Equal<(ulong, string, string)?>((7, Extension, "1.2.30"), Issue());
+        Bus.Inject(7, Packet(1, 3, WithExtension), TestProtocol.Lobby);
+        Assert.Null(Issue());
+        Assert.True(LobbySync.AllClientsReportModule(Extension, ExtensionVersion));
+        plugin.Instance.enabled = false;
+        Assert.Equal<(ulong, string, string)?>((0, Extension, null), Issue());
+        plugin.Instance.enabled = true;
+        Assert.Null(Issue());
+        plugin.Instance = new BaseUnityPlugin();
+        Assert.False(LobbySync.AllClientsReportModule(Extension, ExtensionVersion));
+        plugin.Instance = new ListedPlugin();
+        plugin.Metadata = new BepInPlugin(Extension, "", "1.2.4");
+        Assert.Equal<(ulong, string, string)?>((0, Extension, "1.2.4"), Issue());
+        plugin.Metadata = new BepInPlugin(Extension, "", ExtensionVersion);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Assert.Null(Issue());
+        _net.ConnectedClients[7] = new object();
+        Bus.Inject(7, Packet(1, 4, WithExtension), TestProtocol.Lobby);
+        Assert.Equal<(ulong, string, string)?>((7, null, null), Issue());
+    }
+
+    [Fact]
+    public void ExtensionIdsUseTheSameAsciiBoundsForLocalAndRemoteReports()
+    {
+        const string shortest = "A";
+        string longest = new('Z', 64);
+        string[] invalid = ["", "ratlab.", "A/B", "A B", "A=B", "A|B", "A\0", "A鼠", new string('Z', 65)];
+        const string mixed = "RatLab.Example";
+        foreach (string id in invalid.Append(shortest).Append(longest).Append(mixed))
+            ListPlugin(id);
+        Poll(0);
+        string valid = $"{shortest}={ExtensionVersion}|{mixed}={ExtensionVersion}|{longest}={ExtensionVersion}|{Local}";
+        Assert.Equal(valid, LobbySync.Local);
+        foreach (string id in invalid)
+        {
+            Bus.Inject(7, Packet(1, 1, $"{id}={ExtensionVersion}|{Api}"), TestProtocol.Lobby);
+            Assert.False(LobbySync.Reports.ContainsKey(7));
+        }
+        Bus.Inject(7, Packet(1, 2, valid), TestProtocol.Lobby);
+        Assert.True(LobbySync.AllClientsReportModule(shortest, ExtensionVersion));
+        Assert.True(LobbySync.AllClientsReportModule(mixed, ExtensionVersion));
+        Assert.True(LobbySync.AllClientsReportModule(longest, ExtensionVersion));
     }
 
     [Fact]
@@ -108,14 +197,16 @@ public sealed class LobbySyncTests : IDisposable
     }
 
     [Theory]
-    [InlineData(512)]
-    [InlineData(513)]
-    public void AFullListKeepsWholeBundledAndReportedExtensionEntries(int bytes)
+    [InlineData(512, false)]
+    [InlineData(513, false)]
+    [InlineData(512, true)]
+    [InlineData(513, true)]
+    public void AFullListKeepsWholeBundledAndReportedExtensionEntries(int bytes, bool optIn)
     {
         void Add(string id) => Chainloader.PluginInfos.Add(id, new PluginInfo
         {
             Metadata = new BepInPlugin(id, id, Version),
-            Instance = new TestObject()
+            Instance = optIn && !id.StartsWith("ratlab.", StringComparison.Ordinal) ? new ListedPlugin() : new TestObject()
         });
         string Manifest(params string[] ids) => string.Join("|",
             ids.OrderBy(id => id, StringComparer.Ordinal).Select(id => id + "=" + Version));
@@ -130,7 +221,7 @@ public sealed class LobbySyncTests : IDisposable
         {
             int length = left / (extra.Length - i);
             Assert.InRange(length, 12, 64);
-            extra[i] = ("ratlab.0mod" + i).PadRight(length, 'x');
+            extra[i] = ((optIn ? "Example.mod" : "ratlab.0mod") + i).PadRight(length, 'x');
             left -= length;
         }
         foreach (var id in extra.Reverse())
@@ -308,15 +399,75 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Equal(Packet(2, 92, roster), Assert.Single(Bus.Sent, p => p.Id == 12).Bytes);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReplacingAConnectionCannotAdvertiseItsPriorReportToOtherGuests(bool changeRules)
+    {
+        _net.ConnectedClients.Add(12, new object());
+        _net.ConnectedClients.Add(19, new object());
+        Poll(0);
+        Bus.Inject(7, Packet(1, 42, Api), TestProtocol.Lobby);
+        Bus.Inject(12, Packet(1, 91, Local), TestProtocol.Lobby);
+        Bus.Inject(19, Packet(1, 23, Local), TestProtocol.Lobby);
+        LobbySync.Publish("first");
+        Poll(1);
+        Assert.Equal(3, Bus.Sent.Count);
+        Bus.Sent.Clear();
+
+        // The NGO connection changed before a disconnect callback could clear the old seat.
+        _net.ConnectedClients[7] = new object();
+        if (changeRules)
+            LobbySync.Publish("next");
+        else
+            Bus.Inject(12, Packet(1, 92, Local), TestProtocol.Lobby);
+        Poll(1.5f);
+        // Even a token-only reply must refresh the surviving peers when a stale row is removed.
+        uint token = changeRules ? 91u : 92u;
+        string settings = changeRules ? "next" : "first";
+        string remaining = $"0\t{Local}\n12\t{Local}\n19\t{Local}\n\n{settings}";
+        Assert.Equal(2, Bus.Sent.Count);
+        Assert.Equal(Packet(2, token, remaining), Assert.Single(Bus.Sent, p => p.Id == 12).Bytes);
+        Assert.Equal(Packet(2, 23, remaining), Assert.Single(Bus.Sent, p => p.Id == 19).Bytes);
+        Assert.False(LobbySync.Reports.ContainsKey(7));
+        ExpectIssue(7, null, null);
+
+        Bus.Sent.Clear();
+        Bus.Inject(7, Packet(1, 43, Local), TestProtocol.Lobby);
+        Poll(2);
+        string roster = $"0\t{Local}\n7\t{Local}\n12\t{Local}\n19\t{Local}\n\n{settings}";
+        Assert.Equal(3, Bus.Sent.Count);
+        Assert.Equal(Packet(2, 43, roster), Assert.Single(Bus.Sent, p => p.Id == 7).Bytes);
+        Assert.Equal(Packet(2, token, roster), Assert.Single(Bus.Sent, p => p.Id == 12).Bytes);
+        Assert.Equal(Packet(2, 23, roster), Assert.Single(Bus.Sent, p => p.Id == 19).Bytes);
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
+    }
+
+    [Fact]
+    public void AnotherPlayersOptInNeverOptsInMyLocalCopy()
+    {
+        uint token = Guest();
+        string remote = $"other.mod={Version}|{Api}";
+        Bus.Inject(0, Packet(2, token, $"0\t{remote}\n7\t{Local}\n\nfirst"), TestProtocol.Lobby);
+        Assert.Equal(remote, LobbySync.Reports[0]);
+        Assert.Equal(Local, LobbySync.Reports[7]);
+        Assert.Null(LobbySync.VersionOf(LobbySync.Local, "other.mod"));
+        Bus.Inject(0, Packet(2, token, $"0\t{remote}\n7\t{remote}\n\nchanged"), TestProtocol.Lobby);
+        Assert.Equal("first", LobbySync.Snapshot);
+        Assert.Equal(Local, LobbySync.Reports[7]);
+        Assert.Single(Bus.Sent);
+    }
+
     [Fact]
     public void TheNewLobbyChannelKeepsHostTextAndOptionalTagsIntact()
     {
         uint token = Guest();
-        Assert.Equal("ratlab.lobby.3", LobbySync.Channel);
+        Assert.Equal("ratlab.lobby.4", LobbySync.Channel);
         const string listing = "P\t\t\nP\tratlab.advanced\t职业与任务\t@page.advanced\n" +
             "D\t当前 7 只鼠都有职业，其中飞鼠共 7 只。\t@rats.single,7,$roles:job.glider,7\nD\t原文\nE\n";
         var packet = Packet(2, token, $"0\t{Local}\n7\t{Local}\n\n" + listing);
         Bus.Inject(0, packet, "ratlab.lobby.2");
+        Bus.Inject(0, packet, "ratlab.lobby.3");
         Assert.True(string.IsNullOrEmpty(LobbySync.Snapshot));
         Bus.Inject(0, packet, TestProtocol.Lobby);
         Assert.Equal(listing, LobbySync.Snapshot);
@@ -407,12 +558,13 @@ public sealed class LobbySyncTests : IDisposable
         Bus.Inject(0, valid, TestProtocol.Lobby);
         Bus.Inject(99, valid, TestProtocol.Lobby);
         Bus.Inject(7, valid, TestProtocol.Channel);
+        Bus.Inject(7, valid, "ratlab.lobby.3");
         Bus.Inject(7, Packet(2, 17, Api), TestProtocol.Lobby);
         Bus.Inject(7, Packet(1, 0, Api), TestProtocol.Lobby);
         Bus.Inject(7, [1, 17], TestProtocol.Lobby);
         Bus.Inject(7, [.. valid, 0xff], TestProtocol.Lobby);
         foreach (string invalid in new[] { "", "other=" + Version, "ratlab.config=" + Version, "ratlab.api=oops",
-            "other.mod=" + Version + "|" + Api, Api + "|" + Api, Api + "|ratlab.advanced=" + Version,
+            "other/mod=" + Version + "|" + Api, Api + "|" + Api, Api + "|ratlab.advanced=" + Version,
             Api + "\n", Api + "\0", new string('x', 513) })
             Bus.Inject(7, Packet(1, 17, invalid), TestProtocol.Lobby);
         Poll(1);

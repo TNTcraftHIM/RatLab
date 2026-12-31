@@ -104,6 +104,11 @@ foreach ($role in 'host','one') {
     }
     $null=Get-ExpandedRecord '^channel=ratlab\.advanced\.v53 payload=383 tasks=33$'
     $null=Get-ExpandedRecord '^OK cage timing defaults on but remains inactive in tasks-only rounds$'
+    $null=Get-ExpandedRecord '^OK goal lock defaults off, only the host sets 3 seconds at 7 rats$'
+    $timings = @($events -cmatch '^\w+ r=\d+ OK one rat uses a three-second lock$' -creplace '^\w+ r=(\d+) .*$', '$1')
+    if (($timings -join ',') -cne $(if ($role -ceq 'host') { '1,2' } else { '' })) {
+        throw "Wrong one-rat lock evidence for $role."
+    }
     $null=Get-ExpandedRecord '^OK Tarot and Gambler default on, disabled in the host preset$'
     $null=Get-ExpandedRecord '^OK eight legacy keys preserved and unbound$'
     $retired=if ($role -eq 'host') { 8 } else { 0 }

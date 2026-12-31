@@ -68,7 +68,7 @@
 | 失重厅 | Gravity Hall | 17 | 26 | 15 | 沿斜坡跳上浮桌，再踩木箱落地 |
 | 三门配货间 | Three-door packing room | 14 | 23 | 11 | 从办公室穿过配货间，去厨房或储藏室 |
 | 洗杯后廊 | Glasswash passage | 15 | 24 | 12 | 从洗手间经后廊到储藏室 |
-| 办公室与仓库对调 | Swap office and storage | 7 | 17 | 1 | 沿厨房南门去换位后的办公室找电脑 |
+| 办公室与储藏室对调 | Swap office and storage | 7 | 17 | 1 | 沿厨房南门去换位后的办公室找电脑 |
 | 前厅长桌横摆 | Turn the long table | 8 | 18 | 2 | 绕过横放的长桌和斜排的双人桌 |
 | 长桌横摆与后场对调 | Swap rooms and turn table | 9 | 19 | 3 | 绕过横桌后，进厨房找换位后的两间后场 |
 | 长桌居中 | Long table in the center | 10 | 20 | 4 | 绕前厅中央的长桌，原位有两张小桌，后场也对调 |

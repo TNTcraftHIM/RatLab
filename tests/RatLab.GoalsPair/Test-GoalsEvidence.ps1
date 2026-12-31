@@ -152,6 +152,9 @@ try {
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.51 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.52 modules=' 'expected exactly one ^version='
     Test-GoalRejection host 'cage timing defaults on' 'cage timing defaults off' 'cage timing defaults on'
+    Test-GoalRejection host 'goal lock defaults off' 'goal lock defaults on' 'goal lock defaults off'
+    Test-GoalRejection one 'host sets 3 seconds at 7 rats' 'host sets 3 seconds at 1 rat' '3 seconds at 7 rats'
+    Test-GoalRejection host 'one rat uses a three-second lock' 'one rat uses a two-second lock' 'Wrong one-rat lock'
     Test-GoalRejection one 'remains inactive in tasks-only rounds' 'active in tasks-only rounds' 'remains inactive in tasks-only rounds'
     Test-GoalRejection host 'Tarot and Gambler default on' 'Tarot and Gambler default off' 'Tarot and Gambler default on'
     foreach ($old in 39,42,43,44,45,46,47,48,49,50,51,52) {

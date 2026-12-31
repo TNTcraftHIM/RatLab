@@ -3,8 +3,8 @@ binding.unbound	未绑定	Unbound
 binding.missing	当前设备还没绑定这个操作	No button is assigned to this action on this device.
 binding.taunt	嘲讽键	Taunt
 binding.taunt-missing	当前设备还没绑定嘲讽键	Taunt is unbound on this device.
-goals.lock	任务暂停 {0} 秒	Goals paused {0}s
-goals.paused	任务暂停，{0} 秒后继续	Goals paused. Resuming in {0}s.
+goals.lock	任务暂停 {0} 秒	Tasks paused {0}s
+goals.paused	任务暂停，{0} 秒后继续	Tasks paused. Resuming in {0}s.
 round.mole	你成了内鬼，和厨师一起赢	You're the Mole! Win with the chef.
 round.released	你已回到鼠队，恢复原身份	You're back on the rat team with your original role.
 round.recruited	策反成功，放下内鬼后它就能报点	Mole recruited! Let go so they can ping.

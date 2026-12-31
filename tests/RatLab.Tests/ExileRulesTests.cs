@@ -19,10 +19,14 @@ public class ExileRulesTests
 
     [Theory]
     [InlineData(7, 6.25, 11.875f)]
-    [InlineData(8, 6.25, 9.875f)]
-    [InlineData(12, 6.25, 7.875f)]
+    [InlineData(8, 6.25, 11.375f)]
+    [InlineData(10, 6.25, 9.875f)]
+    [InlineData(12, 6.25, 8.375f)]
+    [InlineData(13, 6.25, 7.875f)]
     [InlineData(7, 25, 2.5f)]
     [InlineData(7, 30, 0f)]
+    [InlineData(8, 29, 0f)]
+    [InlineData(12, 23, 0f)]
     [InlineData(12, 30, 0f)]
     public void HalvingTheExileWaitPreservesFractionsAndLeavesTheNextCastAtFullCost(
         int rats, double elapsed, float remaining)

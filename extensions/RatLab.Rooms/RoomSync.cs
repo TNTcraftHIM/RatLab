@@ -36,6 +36,7 @@ internal sealed class RoomSync : IDisposable
     internal int BuiltCount => _built?.Count ?? 0;
     internal int Seed => _seed.Value;
     internal bool Offered => _seed.HasValue;
+    internal bool AwaitingRestaurant => !_host && Offered && !BranchRound.Enabled && ShortcutRoute.Restaurant(_shortcut);
 
     internal RoomSync(GameManager game)
     {

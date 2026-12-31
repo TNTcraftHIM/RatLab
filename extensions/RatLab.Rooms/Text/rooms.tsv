@@ -26,7 +26,7 @@ rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
 rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 洗杯后廊 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 19 巨人宴厅 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random overhaul (16, 17) · 12 Four-table shuffle · 13 Two rooms, four tables · 14 Three-door packing room · 15 Glasswash passage · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 19 Giant Feast · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 洗杯后廊 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 19 巨人宴厅 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random overhaul (16, 17) · 12 Four-table shuffle · 13 Two rooms, four tables · 14 Three-door packing room · 15 Glasswash passage · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 19 Giant Feast · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -35,7 +35,7 @@ rooms.sorting	分拣间	Sorting room
 rooms.turned-store	转向备货间	Rotated stockroom
 rooms.turned-office	转向值班室	Rotated office
 rooms.pantry	传菜间	Service pantry
-rooms.swap	办公室与仓库对调	Swap office and storage
+rooms.swap	办公室与储藏室对调	Swap office and storage
 rooms.dining	前厅长桌横摆	Turn the long table
 rooms.swap-dining	长桌横摆与后场对调	Swap rooms and turn table
 rooms.central	长桌居中	Long table in the center

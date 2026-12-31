@@ -59,7 +59,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "原办公室", "原储藏室", "西南备货间南墙", "A～H 分区", "按 Tab",
     "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
     "客机无需复制地图", "六种扩建", "扩建房不再复制微波炉和电脑", "厨房一台固定", "全场仍只有两台", "有一半机会移入扩建房", "随机只抽备货间、值班室、分拣间、转向备货间、转向值班室", "传菜间需手选",
-    "15 种整厅重排", "7「办公室与仓库对调」", "8「前厅长桌横摆」", "9「长桌横摆与后场对调」", "10「长桌居中」",
+    "15 种整厅重排", "7「办公室与储藏室对调」", "8「前厅长桌横摆」", "9「长桌横摆与后场对调」", "10「长桌居中」",
     "11「随机大改」（Random overhaul）只抽 16「开放厨房」和 17「失重厅」，各有一半机会", "其他整厅地图请手选", "12「四桌换位」（Four-table shuffle）", "13「两间房，四张桌」（Two rooms, four tables）",
     "长桌和后场不动", "从厨房往西到储藏室，往南到办公室", "照常抽任务",
     "14「三门配货间」（Three-door packing room）", "老鼠钻架底，厨师绕行",
@@ -126,7 +126,8 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "开笼、治疗和拆夹的读条到 40% 前约 350 毫秒", "只有当前操作者能听到提示音", "借用感叹号音效，不会向厨师报点", "舍入为 0 时只说两人一样饱",
     "开笼时机判定", "长按开笼到 40%", "0.3 秒（300 毫秒）", "报出笼子的位置，开笼进度保留",
     "拆夹和治疗各判一次", "0.4 秒绿区",
-    "脚印分别留 4、7、7.5、8 秒", "24、24、22 秒", "脚步和心跳静音",
+    "脚印分别留 4、7、7.5、8 秒", "冷却最多缩短 25%", "脚步和心跳静音",
+    "开局鼠数", "1、7、15 只鼠分别锁定 27、30、34 秒", "开启后可调「7 只鼠锁定（秒）」",
     "预警 0.5 秒", "随后监听 2.5 秒", "首次在地面移动", "再停步也算命中", "听见脚步就能空手再敲一次", "提前再敲会结束监听", "监听结束后还有 6 秒", "第二声预警 0.4 秒", "定身 1.2 秒", "本轮冷却延长 5 秒",
     "最多三选一", "默认 3 秒内可隔墙看见内鬼", "按左 Shift 或 RT 传送到固定报点附近", "落地时面向报点",
     "持枪或拿普通物品也能传送，抱鼠时不能传送", "只有空手在地面朝固定报点前进才加速 25%",
@@ -165,7 +166,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "两个开关分别保存", "扩建或加隔断不会搬动服务铃",
     "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家", "从「自制地图」切回「原版餐厅」时默认保持原图",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
-    "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与仓库对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
+    "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与储藏室对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
     "10 长桌居中、11 随机大改（16、17）、12 四桌换位、13 两间房，四张桌、14 三门配货间、15 洗杯后廊、16 开放厨房、17 失重厅、18 血月烛海、19 巨人宴厅、20 盗梦镜厅、21 洪灾跳板厅、22 打烊搬家。",
     "四项都关只抽原版",
     "扩展任务优先用 <code>GoalPriority</code>，默认", "不计入已选项数",
@@ -242,9 +243,14 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("MoveEmptyCage"), /职业对抗 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
   assert.deepEqual(search("基础冷却").split("\n"), [
     "1～7 只鼠（秒）　·　[Skills] ChefCd",
-    "8～11 只鼠（秒）　·　[Skills] ChefMidCd",
-    "12 只鼠起（秒）　·　[Skills] ChefLargeCd"
+    "10 只鼠（秒）　·　[Skills] ChefMidCd",
+    "13 只鼠起（秒）　·　[Skills] ChefLargeCd"
   ].map(row => "房间规则 → 职业与任务 → 职业对抗 → 厨师通用 → 基础冷却 → " + row));
+  for (const [label, key] of [["10 rats (s)", "ChefMidCd"], ["13+ rats (s)", "ChefLargeCd"],
+    ["7 只鼠锁定（秒）", "GoalLockSeconds"], ["Lock at 7 rats (s)", "GoalLockSeconds"]]) {
+    assert.equal(search(label), search(key), label);
+    assert.ok(search(label).includes(key), label);
+  }
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
   for (const retired of ["法阵次数", "ScaleRitualUses"])
     assert.match(search(retired), /没有匹配项/, retired);
@@ -280,12 +286,12 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.equal(search("短局"), mode);
   assert.equal(search("挑战局"), search("挑战"));
   const random = restaurant + "随机大改 · 开放厨房 · 失重厅　·　[Match] Room";
-  const manual = restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 洗杯后廊 · 办公室与仓库对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌 · 血月烛海 · 巨人宴厅 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家　·　[Match] Room";
+  const manual = restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 洗杯后廊 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌 · 血月烛海 · 巨人宴厅 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家　·　[Match] Room";
   const annex = restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间　·　[Match] Room";
   for (const term of ["随机大改", "Random overhaul", "随机整厅重排"]) assert.equal(search(term), random, term);
   for (const term of ["捷径房间","单间扩建","Add a room","Extra room","扩建","备货间","值班室","分拣间","转向备货间","转向值班室","传菜间"])
     assert.equal(search(term), annex, term);
-  for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","办公室与仓库对调","前厅长桌横摆","长桌横摆与后场对调","长桌居中","四桌换位","两间房，四张桌","血月烛海","Blood Moon","巨人宴厅","Giant Feast","盗梦镜厅","Mirror Hall","洪灾跳板厅","Flooded Bistro","打烊搬家","Closing Time","三门配货间","配货间","洗杯后廊","后廊"])
+  for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","办公室与储藏室对调","前厅长桌横摆","长桌横摆与后场对调","长桌居中","四桌换位","两间房，四张桌","血月烛海","Blood Moon","巨人宴厅","Giant Feast","盗梦镜厅","Mirror Hall","洪灾跳板厅","Flooded Bistro","打烊搬家","Closing Time","三门配货间","配货间","洗杯后廊","后廊"])
     assert.equal(search(term), manual, term);
   for (const term of ["开放厨房","失重厅","Open Kitchen","Gravity Hall"])
     assert.equal(search(term), random + "\n" + manual, term);
@@ -295,8 +301,8 @@ test("the offline menu finder resolves role, option and key without an external 
     for (const line of menu.split("\n")) assert.ok(search(key).split("\n").includes(line + "　·　" + key), key);
   for (const [en, zh] of [["Map source","地图来源"], ["Restaurant layout","餐厅布局"], ["Original restaurant","原版餐厅"],
     ["Original layout","保持原图"],["Custom maps","自制地图"], ["Remix challenge","原房重组挑战"],
-    ["Task variants","任务异化"], ["More tasks","扩展任务池"], ["Shuffle goal sites","随机任务点"],
-    ["Shuffle revive circle","随机复活法阵"], ["Goal lock","任务锁定"]]) {
+    ["Task variants","任务异化"], ["More tasks","扩展任务池"], ["Shuffle task sites","随机任务点"],
+    ["Shuffle revive circle","随机复活法阵"], ["Task lock","任务锁定"]]) {
     assert.equal(search(en), search(zh), en);
     assert.doesNotMatch(search(en), /没有匹配项/, en);
   }
@@ -448,7 +454,7 @@ test("the fighter estimate pairs effective presses over the full even host range
 
 test("the offline planner matches the full roster, solo bans, repeats and rotation", () => {
   const html = built("Guide");
-  const {ideas, rows} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  const {ideas, rows, timing} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
   assert.ok(rows.some(r => r.group === "可拿物品" && r.id === "bowl"));
   const jobCount = ideas.filter(i => i.job).length;
   assert.match(html, /<input id="wisp" type="checkbox" role="switch" checked \/>/);
@@ -464,10 +470,26 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   const source = html.slice(html.indexOf("const jobs = ideas.filter"), html.indexOf("function previewRotation("));
   let state = 14;
   const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 2 ** 32;
-  const run = new Function("ideas", "Math", source +
-    "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming};");
-  const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming} =
-    run(ideas, Object.assign(Object.create(Math), {random}));
+  const run = new Function("ideas", "Math", "timing", source +
+    "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, goalLockSeconds};");
+  const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, goalLockSeconds} =
+    run(ideas, Object.assign(Object.create(Math), {random}), timing);
+  assert.deepEqual(timing, {chef:[[7,30],[10,26],[13,22]], lock:30});
+  assert.ok(html.includes('id="roundTimes"'));
+  const base = [30,29,27,26,25,23,22];
+  const hunt = [24,24,24,24,24,23,22];
+  const summary = [...html.matchAll(/<tr><th scope="row">(\d+) 只[^<]*<\/th><td>(\d+)<\/td><td>(\d+)<\/td><\/tr>/g)];
+  assert.deepEqual(summary.map(m => m.slice(1).map(Number)), base.map((s, i) => [7+i, s, hunt[i]]));
+  assert.deepEqual([1,7,8,9,10,11,12,13,31].map(n => chefCooldown(n, [[7,10],[10,17],[13,12]])),
+    [10,10,12,15,17,15,14,12,12]);
+  assert.deepEqual([0,1,7,8,15].map(n => goalLockSeconds(n)), [30,27,30,31,34]);
+  for (let rats = 0; rats <= 31; rats++) {
+    for (let configured = 0; configured <= 60; configured++) {
+      const expected = !configured || !rats ? configured :
+        Math.min(60, Math.max(1, Math.floor((configured * (53 + rats) + 30) / 60)));
+      assert.equal(goalLockSeconds(rats, configured), expected);
+    }
+  }
   const ally = ideas.find(idea => idea.chefAlly);
   assert.equal(ally.name, "内鬼鼠");
   assert.match(ally.play, /照常会饿、会死，也能复活.*魔术师能换到你.*傀儡师能拿你当替身/);
@@ -510,12 +532,15 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   }
   assert.ok(!stylePool(2).includes(ally));
   assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
-  for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
+  for (let n = 1; n <= 31; n++) {
+    const index = Math.max(0, Math.min(6, n - 7));
+    const seconds = base[index];
+    assert.equal(chefCooldown(n), seconds);
     assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
-    assert.equal(styleTiming(hunter, n), "基础冷却 " + seconds + " 秒，发动时已关至少 2 只鼠则为 " + (n < 12 ? 24 : 22) + " 秒");
+    assert.equal(styleTiming(hunter, n), "基础冷却 " + seconds + " 秒，发动时已关至少 2 只鼠则为 " + hunt[index] + " 秒");
     assert.equal(styleTiming(gunslinger, n), "召回手枪冷却 90 秒，决斗冷却 " + seconds + " 秒，两招各自计时");
     assert.equal(styleTiming(gambler, n), "猜碗开始冷却 30 秒，未抽中鼠不消耗");
   }

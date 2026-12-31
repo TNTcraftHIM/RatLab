@@ -120,6 +120,9 @@ foreach (var item in expected)
         CheckFontPreparation(module);
         var layout = module.GetType("RatLab.API.IRestaurantLayout")
             ?? throw new InvalidDataException("Missing restaurant layout API.");
+        Require(layout.Properties.Any(p => p.Name == "Active" && p.PropertyType.MetadataType == MetadataType.Boolean &&
+            p.GetMethod is { IsPublic: true, HasThis: true, HasParameters: false } && p.SetMethod == null),
+            "Layout providers must expose a read-only Active flag for the current restaurant.");
         Require(layout.IsPublic && layout.IsInterface && layout.Methods.Any(m => m is
         { IsPublic: true, HasThis: true, FullName: "System.String RatLab.API.IRestaurantLayout::RoomName(Location)" }),
             "The optional layout provider must accept a stock location and return a local room name.");
@@ -284,8 +287,6 @@ static void CheckLobbySync(ModuleDefinition module, List<Hook> patches)
     Require(panel.Properties.Any(p => p.Name == "ReadOnly" && p.PropertyType.FullName == "System.Boolean" &&
         p.GetMethod is { IsPublic: true, IsStatic: true } && p.SetMethod is not { IsPublic: true }),
         "The Config renderer needs the public, read-only Panel.ReadOnly property.");
-    Require(sync.Fields.Any(field => field.Name == "Channel" && field.Constant is "ratlab.lobby.3"),
-        "Lobby reporting needs its own named channel.");
     var poll = sync.Methods.Single(m => m.Name == "Poll");
     var loading = RequireHook(patches, "System.Void GameManager::StartLoadLevelClientRpc()",
         "HarmonyPrefix", "LobbySync", handler: "Loading");
@@ -297,10 +298,11 @@ static void CheckLobbySync(ModuleDefinition module, List<Hook> patches)
     var close = sync.Methods.Single(m => m.Name == "Close");
     var broadcast = sync.Methods.Single(m => m.Name == "Broadcast");
     var receive = sync.Methods.Single(m => m.Name == "Receive");
+    var issue = sync.Methods.Single(m => m.Name == "ModuleIssue");
     Calls(panel.Methods.Single(m => m.Name == "AllClientsReportModule"),
         "System.Boolean RatLab.API.LobbySync::AllClientsReportModule(System.String,System.String)", hasThis: false);
-    Calls(panel.Methods.Single(m => m.Name == "MatchVersionIssue"),
-        sync.Methods.Single(m => m.Name == "ModuleIssue").FullName, hasThis: false);
+    Calls(sync.Methods.Single(m => m.Name == "AllClientsReportModule"), issue.FullName, hasThis: false);
+    Calls(panel.Methods.Single(m => m.Name == "MatchVersionIssue"), issue.FullName, hasThis: false);
     Calls(module.GetType("RatLab.API.Round").Methods.Single(m => m.Name == "Begin"),
         "System.Void RatLab.API.LobbySync::FinishLoading()", hasThis: false);
     Calls(panel.Methods.Single(m => m.Name == "LateUpdate"), poll.FullName, hasThis: false);
@@ -313,6 +315,10 @@ static void CheckLobbySync(ModuleDefinition module, List<Hook> patches)
     // 上报只需普通可靠顺序消息。房规可能跨分片，仍须按收件人单发。
     const string send = messages + "SendNamedMessage(System.String,System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)";
     var report = sync.Methods.Single(m => m.Name == "SendReport");
+    const string channel = "ratlab.lobby.4";
+    Require(sync.Fields.Any(field => field.Name == "Channel" && field.Constant is channel) &&
+        new[] { poll, close, report, broadcast }.All(m => m.Body.Instructions.Any(i => i.Operand is channel)),
+        $"Register, unregister and send both lobby messages on {channel}.");
     Calls(poll, report.FullName, hasThis: false);
     Calls(sync.NestedTypes.Single(t => t.Name == "Registration").Methods.Single(m => m.Name == "StateChanged"),
         report.FullName, hasThis: false);
@@ -322,14 +328,33 @@ static void CheckLobbySync(ModuleDefinition module, List<Hook> patches)
     Calls(receive, "System.Void Unity.Netcode.FastBufferReader::ReadBytesSafe(System.Byte[]&,System.Int32,System.Int32)");
     foreach (var writer in new[] { report, broadcast })
         Calls(writer, "System.Void Unity.Netcode.FastBufferWriter::WriteBytesSafe(System.Byte[],System.Int32,System.Int32)");
+    CheckLobbyModules(sync, poll);
+}
+
+static void CheckLobbyModules(TypeDefinition sync, MethodDefinition poll)
+{
+    var marker = sync.Module.GetType("RatLab.API.LobbyModuleAttribute")
+        ?? throw new InvalidDataException("Missing lobby opt-in attribute.");
+    var usage = marker.CustomAttributes.Single(a => a.AttributeType.FullName == "System.AttributeUsageAttribute");
+    Require(marker.IsPublic && marker.IsSealed && marker.BaseType.FullName == "System.Attribute" &&
+        marker.Methods.Any(m => m.IsConstructor && m.IsPublic && !m.HasParameters) &&
+        usage.ConstructorArguments.Single().Value is (int)AttributeTargets.Class &&
+        usage.Properties.Any(p => p.Name == "Inherited" && p.Argument.Value is false),
+        "LobbyModule must be a public, non-inherited attribute for plugin classes.");
+
     var manifest = sync.Methods.Single(m => m.Name == "Manifest");
-    Calls(manifest, "System.Collections.Generic.Dictionary`2<System.String,BepInEx.PluginInfo> BepInEx.Bootstrap.Chainloader::get_PluginInfos()",
-        hasThis: false);
-    Calls(manifest, "BepInEx.BaseUnityPlugin BepInEx.PluginInfo::get_Instance()");
-    Calls(manifest, "System.Boolean UnityEngine.Behaviour::get_isActiveAndEnabled()");
-    const string version = "System.Version BepInEx.BepInPlugin::get_Version()";
-    Require(manifest.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: version }),
-        "The lobby must read the loaded module version from its BepInEx metadata.");
+    var version = sync.Methods.Single(m => m.FullName ==
+        "System.String RatLab.API.LobbySync::ReportedVersion(System.String,BepInEx.PluginInfo)");
+    Calls(poll, manifest.FullName, hasThis: false);
+    // 产物核对可用的公共特性和真实版本读取。选择上报及换连接的行为由 LobbySyncTests 验证。
+    Calls(manifest, version.FullName, hasThis: false);
+    Calls(version, "BepInEx.BaseUnityPlugin BepInEx.PluginInfo::get_Instance()");
+    Calls(version, "System.Boolean UnityEngine.Behaviour::get_isActiveAndEnabled()");
+    Calls(version, "BepInEx.BepInPlugin BepInEx.PluginInfo::get_Metadata()");
+    Calls(version, "System.String BepInEx.BepInPlugin::get_GUID()");
+    Calls(version, "System.Version BepInEx.BepInPlugin::get_Version()");
+    Require(version.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldtoken && i.Operand == marker),
+        "Use the public LobbyModule attribute when selecting plugins for the lobby.");
 }
 
 static void CheckLateJoin(ModuleDefinition module, List<Hook> patches)

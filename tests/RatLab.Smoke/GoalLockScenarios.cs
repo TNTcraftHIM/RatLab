@@ -53,7 +53,7 @@ internal static partial class Scenarios
         Require(Game.RestaurantRatingVar.Value == 1 && Last(Chef).GoalLockUntil == 0,
             "enabling the rule mid-match leaves consecutive native completions alone");
 
-        // 以自定义 15 秒校验同一局内改配置不应改变既有截止时刻。
+        // 四只鼠开局，15 秒基准折算为 14 秒。局中编辑只影响下一局。
         duration.Value = 15;
         EnterLobby(1222);
         StartRound(1223, OpeningDrill, ChefStyle.Listen);
@@ -69,7 +69,7 @@ internal static partial class Scenarios
         Require(progress > 0 && Last(Chef).GoalLockUntil == 0, "no lock before the first star is lost");
         Game.SettleGoals(GameGoal.RingBell);
         var candle = new CandleInteractable();
-        CheckGoalHints((candle, 15), (tape, 15));
+        CheckGoalHints((candle, 14), (tape, 14));
         candle.StartInteract(Runner);
         tape.LateUpdate();
         Require(candle.Starts == 0 && tape.IsTimingVar.Value && tape.FillAmountVar.Value == progress,
@@ -82,13 +82,13 @@ internal static partial class Scenarios
         late.StopInteract(Scout);
         Require(!late.IsTimingVar.Value, "releasing a timed interaction remains possible during a lock");
         Tick(1223.25f);
-        Require(Last(Runner).GoalLockUntil == 1238.125 && Last(Fighter).GoalLockUntil == 1238.125 &&
-            Last(Chef).GoalLockUntil == 1238.125, "all players see the same fifteen-second opening policy immediately");
+        Require(Last(Runner).GoalLockUntil == 1237.125 && Last(Fighter).GoalLockUntil == 1237.125 &&
+            Last(Chef).GoalLockUntil == 1237.125, "all players receive the same fourteen-second lock after the mid-round edit");
         var ordinary = new PickUpInteractable();
         var door = new CageDoorInteractable();
-        CheckGoalHints((ordinary, 0), (tape, 15), (door, 0));
+        CheckGoalHints((ordinary, 0), (tape, 14), (door, 0));
         var poison = new RatPoison();
-        CheckGoalHints((poison, 0), (candle, 15));
+        CheckGoalHints((poison, 0), (candle, 14));
         poison.StartInteract(Chef);
         Require(poison.HeldBy == Chef, "the chef can still pick up poison during a task lock");
         poison.StartInteract(Chef);
@@ -103,22 +103,22 @@ internal static partial class Scenarios
         Tick(1223.5f);
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
         Require(Last(Scout).BoostUntil == 1227.25 && Last(Chef).TaskProgress == 0 &&
-            Last(Chef).GoalLockUntil == 1238.125, "scouting works during a goal lock and unselected ovens award no progress");
+            Last(Chef).GoalLockUntil == 1237.125, "scouting works during a goal lock and unselected ovens award no progress");
         Game.SettleGoals(GameGoal.ExtinguishCandles);
-        Tick(1238);
+        Tick(1237);
         CheckGoalHints((candle, 1), (door, 0));
         Game.SettleGoals();
         tape.LateUpdate();
-        Require(Game.RestaurantRatingVar.Value == 3 && Last(Chef).GoalLockUntil == 1238.125 &&
+        Require(Game.RestaurantRatingVar.Value == 3 && Last(Chef).GoalLockUntil == 1237.125 &&
             tape.FillAmountVar.Value == progress, "a pending completion cannot score or extend the lock before its deadline");
-        Tick(1238.125f);
+        Tick(1237.125f);
         CheckGoalHints((candle, 0), (tape, 0));
         tape.LateUpdate();
         Require(tape.FillAmountVar.Value > progress && Last(Chef).GoalLockUntil == 0,
             "progress resumes at the exact deadline and the host publishes the unlock");
         Game.SettleGoals();
-        Tick(1238.25f);
-        Require(Game.RestaurantRatingVar.Value == 2 && Last(Chef).GoalLockUntil == 1253.125,
+        Tick(1237.25f);
+        Require(Game.RestaurantRatingVar.Value == 2 && Last(Chef).GoalLockUntil == 1251.125,
             "the postponed completion scores once and starts the next lock");
 
         enabled.Value = true;
@@ -196,9 +196,47 @@ internal static partial class Scenarios
         }, locked);
 
         CheckGoalDevices();
+        CheckTaskOnlyLocks(duration);
         enabled.Value = false;
         duration.Value = 30;
         Game.SetGoals();
+    }
+
+    private static void CheckTaskOnlyLocks(ConfigEntry<int> duration)
+    {
+        var roles = MatchOption("Enabled");
+        bool saved = roles.Value;
+        roles.Value = false;
+        foreach (var (rats, preset, seconds) in new[] { (0, 30, 30), (3, 30, 28), (7, 30, 30),
+            (8, 30, 31), (10, 30, 32), (15, 30, 34), (15, 60, 60) })
+        {
+            // A ghost owns a parked rat as well. Neither body contributes to the opening count.
+            SeatPlayers((ulong)rats + 1, 0);
+            var parked = Game.RatControllers[rats];
+            parked.RatStateVar.Value = RatController.RatState.Dead;
+            parked.ControllingClientIdVar.Value = 999;
+            var ghost = new GhostController
+            {
+                OwnerClientId = parked.OwnerClientId,
+                ControllingClientIdVar = new(parked.OwnerClientId),
+                NetworkObjectId = 900
+            };
+            Game.Ghosts.Add(ghost);
+            duration.Value = preset;
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            StartSession(Time.time + 1, Phase.Tasks);
+            if (rats == 10)
+                Net.Disconnect(10);
+            Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape, GameGoal.PrankCall);
+            double deadline = Net.ServerTime.Time + seconds;
+            Game.SettleGoals(GameGoal.RingBell);
+            Tick(Time.time + .125f);
+            var packet = Snapshot(ghost);
+            Require(packet.Length == TaskFrameBytes && Decode<TaskFrame>(packet).GoalLockUntil == deadline &&
+                Last(Chef).GoalLockUntil == deadline && duration.Value == preset,
+                $"the tasks-only host and guest lock for {seconds}s at {rats} starting rats with a {preset}s preset");
+        }
+        roles.Value = saved;
     }
 
     private static void CheckGoalDevices()

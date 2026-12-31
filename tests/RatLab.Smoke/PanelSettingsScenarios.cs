@@ -628,8 +628,8 @@ internal static partial class Scenarios
         BackToPage("职业对抗");
         BackToPage("职业与任务");
         OpenFeature("任务异化");
-        Require(Draw("任务锁定") && Draw("任务锁定（秒）+") && Draw("任务锁定") &&
-            HostTimer("GoalLockSeconds").Value == 31 && !UiProbe.Steps.ContainsKey("任务锁定（秒）") &&
+        Require(text["map.lock-time"] == "7 只鼠锁定（秒）" && Draw("任务锁定") && Draw(text["map.lock-time"] + "+") && Draw("任务锁定") &&
+            HostTimer("GoalLockSeconds").Value == 31 && !UiProbe.Steps.ContainsKey(text["map.lock-time"]) &&
             Draw("恢复本页默认") && HostTimer("GoalLockSeconds").Value == 30 &&
             Presets.All(p => p.Entry.Value == p.Edited), "map reset restores a hidden lock timer and no skill values");
         BackToPage("职业与任务");

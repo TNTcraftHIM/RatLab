@@ -8,8 +8,10 @@ public class ChefCooldownTests
 {
     [Theory]
     [InlineData(7, 90, 30)]
-    [InlineData(8, 30, 26)]
-    [InlineData(12, 180, 22)]
+    [InlineData(8, 30, 29)]
+    [InlineData(10, 30, 26)]
+    [InlineData(12, 180, 23)]
+    [InlineData(13, 180, 22)]
     public void GunRecallAndDuelHaveIndependentDeadlinesAndBothResetOnANewRound(int rats, byte recall, int primary)
     {
         const double now = 86400.125;
@@ -43,12 +45,17 @@ public class ChefCooldownTests
     }
 
     [Theory]
+    [InlineData(0, 30f)]
     [InlineData(1, 30f)]
     [InlineData(7, 30f)]
-    [InlineData(8, 26f)]
-    [InlineData(11, 26f)]
-    [InlineData(12, 22f)]
+    [InlineData(8, 29f)]
+    [InlineData(9, 27f)]
+    [InlineData(10, 26f)]
+    [InlineData(11, 25f)]
+    [InlineData(12, 23f)]
+    [InlineData(13, 22f)]
     [InlineData(15, 22f)]
+    [InlineData(31, 22f)]
     public void OpeningRatCountSetsTheFullRoundPrimaryCooldown(int rats, float seconds)
     {
         var clock = new ChefCooldown(rats);
@@ -65,9 +72,52 @@ public class ChefCooldownTests
     }
 
     [Theory]
+    [InlineData(7, 24f)]
+    [InlineData(8, 24f)]
+    [InlineData(9, 24f)]
+    [InlineData(10, 24f)]
+    [InlineData(11, 24f)]
+    [InlineData(12, 23f)]
+    [InlineData(13, 22f)]
+    public void HuntDiscountUsesTheRoundedOpeningCooldownAndNeverExtendsIt(int rats, float expected)
+    {
+        var clock = new ChefCooldown(rats);
+        float duration = clock.DurationFor(ChefStyle.Hunter);
+        clock.Spend(10, ChefStyle.Hunter);
+        Assert.Equal(expected < duration, clock.Reduce(10, HuntRules.CooldownReduction(duration, 2)));
+        Assert.Equal(expected, clock.Remaining(10));
+        Assert.True(clock.Ready(10 + expected, true));
+        Assert.Equal(duration, clock.DurationFor(ChefStyle.Hunter));
+    }
+
+    [Theory]
+    [InlineData(5, 43, 82, 120, 82, 43, 5)]
+    [InlineData(120, 82, 43, 5, 43, 82, 120)]
+    [InlineData(22, 23, 25, 26, 27, 29, 30)]
+    [InlineData(30, 30, 30, 30, 31, 31, 32)]
+    public void CustomSettingsKeepBothSlopesAndStopAtTheEndpoints(
+        byte at7, int at8, int at9, byte at10, int at11, int at12, byte at13)
+    {
+        float[] expected = { at7, at8, at9, at10, at11, at12, at13 };
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current = previous with { ChefCd = at7, ChefMidCd = at10, ChefLargeCd = at13 };
+            for (int rats = 1; rats <= 31; rats++)
+                Assert.Equal(expected[System.Math.Clamp(rats, 7, 13) - 7], new ChefCooldown(rats).Duration);
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+    }
+
+    [Theory]
     [InlineData(7, 30f)]
-    [InlineData(8, 26f)]
-    [InlineData(12, 22f)]
+    [InlineData(8, 29f)]
+    [InlineData(10, 26f)]
+    [InlineData(12, 23f)]
+    [InlineData(13, 22f)]
     public void GuessingTimeCountsTowardTheGamblersPersonalCooldown(int rats, float primary)
     {
         const double now = 86400.125;
@@ -124,8 +174,10 @@ public class ChefCooldownTests
 
     [Theory]
     [InlineData(4, 30f)]
-    [InlineData(8, 26f)]
-    [InlineData(12, 22f)]
+    [InlineData(8, 29f)]
+    [InlineData(10, 26f)]
+    [InlineData(12, 23f)]
+    [InlineData(13, 22f)]
     public void MealsOnlyShortenTheCurrentReport(int rats, float seconds)
     {
         const double now = 86400.125;

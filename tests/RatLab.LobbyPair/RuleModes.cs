@@ -113,6 +113,7 @@ public sealed partial class TrioProbe
         TaskRowsInOrder() &&
         Value("随机复活法阵", ToggleText(true)) && Value(Phone, ToggleText(phone)) &&
         NoteFromCatalog("map.random-phone") && Value("任务锁定", ToggleText(false)) &&
+        NoteFromCatalog("map.lock-trigger") &&
         !FindRow(Host ? "Toggle" : "Value", Traps) && !FindRow(Host ? "Toggle" : "Value", Poison) &&
         !FindRow(Host ? "Toggle" : "Value", FastPoison) &&
         Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 3 && Rows.Count(r => r.name == FeatureKind) == 2;

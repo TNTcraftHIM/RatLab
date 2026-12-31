@@ -13,14 +13,18 @@ if ((Get-LobbyLabel $nested) -cne '仅欺诈师、飞鼠和侦察员可重复。
     throw 'Could not resolve role-name arguments in both languages.'
 }
 $mixed = "P`tratlab.qol`t房间与救援`nD`t已连入 2 人`t@room.connected,2`nE`nP`tratlab.advanced`t职业与任务`nD`t`t@$nested`nE`n"
+# An unreported external module must not inherit Advanced's compact-note flag.
+$mixed += "P`tstudio.demo.RoomPack`tRoom Pack`nD`tCustom rules`nE`n"
 if ((Expand-LobbyNotes $mixed @('ratlab.advanced') @{}) -cne $mixed.Replace("D`t`t@","D`t$(Get-LobbyLabel $nested)`t@")) {
     throw 'Note encoding must be checked per module.'
 }
-# A third-party module sharing a bundled prefix keeps its full GUID and has no short-code suffix.
+# Unknown module names keep the full GUID, with or without the bundled prefix.
 foreach ($language in $false,$true) {
     foreach ($details in $false,$true) {
-        if ((Get-LobbyModuleName 'ratlab.rooms.extra' $language -Details:$details) -cne 'ratlab.rooms.extra') {
-            throw 'Unexpected translation of a third-party module GUID.'
+        foreach ($id in 'ratlab.rooms.extra','studio.demo.RoomPack') {
+            if ((Get-LobbyModuleName $id $language -Details:$details) -cne $id) {
+                throw "Unexpected translation of third-party module $id."
+            }
         }
     }
 }
@@ -431,11 +435,22 @@ function Get-FixtureCommon([string]$Stage, [int]$Hunger, [int]$Move = 1) {
     $values += " | $toggleKind=$(Get-LobbyLabel 'host.cage-hunger' $english)/$($toggle[$Hunger]) | Note=$(Get-LobbyLabel 'chef.cage-hunger' $english)"
     return "view=$Stage active=[Title=$(Get-LobbyLabel 'page.common' $english) | Button=$(Get-LobbyLabel 'page.cooldowns' $english) | $values]"
 }
+function Get-FixtureCooldowns([string]$Name, [bool]$InEnglish) {
+    $back = if ($role -ceq 'host' -or $Name -ceq 'cooldowns-zh') { '返回' } else { 'Back to ' }
+    $items = @("Button=$back$(Get-LobbyLabel 'page.common' $InEnglish)",
+        "Title=$(Get-LobbyLabel 'page.cooldowns' $InEnglish)", "Note=$(Get-LobbyLabel 'skill.chef-note' $InEnglish)")
+    foreach ($step in @('chef-cd',30),@('chef-mid-cd',26),@('chef-large-cd',22)) {
+        $key,$seconds = $step
+        $title = Get-LobbyLabel "skill.$key" $InEnglish
+        $items += if ($role -ceq 'host') { "Step=$title/-/$seconds/+" } else { "Value=$title/$seconds" }
+    }
+    "view=$Name active=[$($items -join ' | ')]"
+}
 function Get-FixtureTasks([string]$Stage, [int]$Phone) {
     $values = "Title=$(Get-LobbyLabel 'host.tasks' $english) | $featureKind=$(Get-LobbyLabel 'host.expanded-goals' $english)/$($toggle[1])"
     $values += " | $featureKind=$(Get-LobbyLabel 'host.goals' $english)/$($toggle[1]) | $toggleKind=$(Get-LobbyLabel 'host.ritual' $english)/$($toggle[1])"
     $values += " | $toggleKind=$(Get-LobbyLabel 'host.random-phone' $english)/$($toggle[$Phone]) | Note=$(Get-LobbyLabel 'map.random-phone' $english)"
-    $values += " | $toggleKind=$(Get-LobbyLabel 'host.lock' $english)/$($toggle[0])"
+    $values += " | $toggleKind=$(Get-LobbyLabel 'host.lock' $english)/$($toggle[0]) | Note=$(Get-LobbyLabel 'map.lock-trigger' $english)"
     return "view=$Stage active=[$values]"
 }
 function Get-FixturePool([string]$Stage, [int]$Ovens = 1, [int]$Toilets = 1, [int]$Heist = 1, [int]$Relight = 1, [int]$Priority = 0) {
@@ -697,7 +712,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $screen = if ($role -ceq 'host') { 'LobbySettingsScreen readonly=False' } else { 'PauseScreen readonly=True' }
         $rows = @(
             "boot token=$token mode=$Mode batch=True loopback=127.0.0.1:27841",
-            'OK temporary language','OK offline silent isolated','OK channel ratlab.lobby.3','OK native names host and one',
+            'OK temporary language','OK offline silent isolated','OK channel ratlab.lobby.4','OK native names host and one',
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
@@ -807,7 +822,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += 'OK tarot chance pages keep the preset','OK independent tarot edit odds-one','OK tarot chances fully restored'
         $rows += Get-FixtureGambler gambler $english
         $rows += Get-FixtureCommon common 1
-        $rows += "view=cooldowns active=[Title=$(Get-LobbyLabel 'page.cooldowns' $english) | Note=$(Get-LobbyLabel 'skill.chef-note' $english)]"
+        $rows += Get-FixtureCooldowns cooldowns $english
         $wispLabel = Get-LobbyLabel 'roles:job.wisp' $english
         $rows += "view=wisp active=[Title=$wispLabel | Note=$(Get-LobbyLabel 'job.wisp,10,1.5' $english) | Note=$(Get-LobbyLabel 'job.wisp.note' $english)]"
         $rows += Get-FixtureTasks tasks 1
@@ -834,8 +849,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "view=warden-zh active=[Title=守望者 | Value=机器厨师时长（秒）/13 | $wardenZh]",
                 "view=warden-en active=[Title=Warden | Value=Robot chef duration (s)/13 | $wardenNotes]",
                 'OK guest language switched without editing host or guest values warden',
-                'view=cooldowns-zh active=[Button=返回厨师通用 | Title=基础冷却 | Value=8～11 只鼠（秒）/26]',
-                'view=cooldowns-en active=[Button=Back to Chef Utilities | Title=Base cooldowns | Value=8–11 rats (s)/26]',
+                (Get-FixtureCooldowns cooldowns-zh $false),
+                (Get-FixtureCooldowns cooldowns-en $true),
                 'OK guest language switched without editing host or guest values cooldowns',
                 "view=pool-zh active=[Note=$(Get-LobbyLabel 'pool.draw') | Value=扩展任务优先/关闭 | Note=$(Get-LobbyLabel 'pool.priority-note') | Value=两台微波炉同时运转/开启 | Note=$(Get-LobbyLabel 'pool.ovens-note') | Value=堵住男女厕马桶/开启 | Note=$(Get-LobbyLabel 'pool.toilets-note,4') | Value=偷走戒指和预订牌/开启 | Note=$(Get-LobbyLabel 'pool.heist-note') | Value=回头点灯/开启 | Note=$(Get-LobbyLabel 'pool.relight-note') | Note=$(Get-LobbyLabel 'map.goals,4')]",
                 'OK guest language switched without editing host or guest values pool',
@@ -1085,7 +1100,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "F\tratlab.advanced/host.tasks/host.goals\t随机任务点\t$shuffle",
                 'B\t警报器和接线盒\t1','B\t咖啡机、电视、酒瓶和微波炉\t1','B\t保险箱和密码纸\t1',$scope,$off,'E',$scope,'B\t随机复活法阵\t1',
                 "B\t随机电话号码\t$phone","D\t$(Get-LobbyLabel 'map.random-phone')",
-                'B\t任务锁定\t0','E',$taskHomeNote,'E','') -join '\n')) -replace '\n+',[char]10
+                'B\t任务锁定\t0',"D\t$(Get-LobbyLabel 'map.lock-trigger')",'E',$taskHomeNote,'E','') -join '\n')) -replace '\n+',[char]10
             if ($maps) {
                 $hint = '\nD\t短局固定两项任务，不分职业。切回餐厅后沿用原设置。'
                 # Build the localized snapshot separately from the screen dump, including hidden presets.
@@ -1125,7 +1140,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                     if ($Fault -eq 'layoutChallenge') { $choice += $hint }
                     if ($Fault -eq 'wrongCentral') { $choice = $choice.Replace('长桌居中','前厅长桌横摆') }
                     if ($Fault -eq 'wrongRandom') { $choice = $choice.Replace('随机大改','随机') }
-                    if ($Fault -eq 'layoutMismatch') { $choice = $choice.Replace('前厅长桌横摆','办公室与仓库对调') }
+                    if ($Fault -eq 'layoutMismatch') { $choice = $choice.Replace('前厅长桌横摆','办公室与储藏室对调') }
                     if ($Fault -eq 'layoutDivider') { $choice += '\nC\t桌间隔断\t靠厨房开洞' }
                 } elseif (!$challenge) {
                     if (($Fault -eq 'dividerNotRestored' -and $stage -eq 'choice-combined-62') -or
@@ -1447,7 +1462,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
-                'oldChannel' { $rows = $rows -replace 'ratlab\.lobby\.3','ratlab.lobby.2' }
+                'oldChannel' { $rows = $rows.Replace('ratlab.lobby.4','ratlab.lobby.2') }
+                'previousLobby' { $rows = $rows.Replace('ratlab.lobby.4','ratlab.lobby.3') }
                 'oldConfig' { $rows = $rows -replace 'keys=136 advanced=128','keys=112 advanced=104' -replace 'keys=131 advanced=128','keys=107 advanced=104' }
                 'v44Config' { $rows = $rows -replace 'advanced=128 synced=67 hostOnly=1 rats=11 styles=8','advanced=112 synced=68 hostOnly=1 rats=11 styles=8' }
                 'v49Config' { $rows = $rows -replace 'keys=136 advanced=128','keys=119 advanced=111' -replace 'keys=131 advanced=128','keys=114 advanced=111' }
@@ -1467,7 +1483,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'duplicateRoleLinks' { $rows = $rows.Replace('view=advanced active=[','view=advanced active=[Button=Rat Roles | ') }
                 'localCageHunger' { $rows = $rows.Replace('Cage hunger multiplier/On', 'Cage hunger multiplier/Off') }
                 'writableCageHunger' { $rows = $rows.Replace('Value=Cage hunger multiplier','Toggle=Cage hunger multiplier') }
-                'writableCooldown' { $rows = $rows.Replace('Value=8–11 rats (s)','Step=8–11 rats (s)') }
+                'writableCooldown' {
+                    $title = Get-LobbyLabel 'skill.chef-mid-cd' $true
+                    $rows = $rows.Replace("Value=$title","Step=$title")
+                }
                 'localRecall' { $rows = $rows.Replace("Value=$recallLabel/90","Value=$recallLabel/30") }
                 'wrongRecallRange' { $rows = $rows -replace 'range 30 to 180','range 30 to 181' }
                 'oldSwapWindow' { $rows = $rows.Replace("Value=$jumpLabel/3.0","Value=Mole swap window (s)/3.0") }
@@ -1587,8 +1606,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldTaskVariantsLabel' { $rows = $rows.Replace('Title=Task variants','Title=Vanilla Task Enhancements') }
                 'oldTaskVariantsFallback' { $rows = $rows.Replace('Title=任务异化','Title=原版任务增强') }
                 'wrongTaskOrder' {
-                    $rows = $rows.Replace('FeatureValue=More tasks/On | FeatureValue=Shuffle goal sites/On',
-                        'FeatureValue=Shuffle goal sites/On | FeatureValue=More tasks/On')
+                    $rows = $rows.Replace('FeatureValue=More tasks/On | FeatureValue=Shuffle task sites/On',
+                        'FeatureValue=Shuffle task sites/On | FeatureValue=More tasks/On')
                 }
                 'oldNewSource' { $rows = $rows.Replace((Get-FixtureValue select original),'ChoiceValue=Match type/Original restaurant') }
                 'wrongManualOrder' {
@@ -1729,7 +1748,7 @@ foreach ($fault in 'oldModuleId','wrongModuleShortCode','wrongModuleVersion','re
     'noResetOnHost','resetOnlyRoles','staleAfterReset','wrongResetDigest','wrongUndoDigest','resetGuestWrites',
     'resetHostOneWrite','resetMissingAck','wrongBothTag','duplicateBothRow',
     'oldTaskVariantsLabel','wrongTaskOrder','wrongTaskOrderOnWire','unsafe','noNote','buttons','native','restore','wall','details','writes','disk','wrongModules','stale','snapshot','slow','exception','duplicate',
-    'oldChannel','oldAdvanced','previousAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','extraChange','duplicateFeature',
+    'oldChannel','previousLobby','oldAdvanced','previousAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','extraChange','duplicateFeature',
     'extraRat','oddPresses','coupledCooldown','unrestoredPresses','wrongPressRange','localPresses','wrongPressHint',
     'badEnd','wrongRoot','onePlayer','oversize','wrongPreview','wrongGroup','otherSwitch','wrongWrite','wrongPlans','oldPool',
     'oldPoolSize','wrongHeistTotal','staleHeistView','exileOn','wrongOvensTotal','wrongToiletsTotal','staleOvensView','ovensDisablePool','wrongGoalTag','legacyBound','oldConfig',

@@ -1,4 +1,4 @@
-const { rows, ideas, settings, searchNames } = JSON.parse(document.querySelector("#records").textContent);
+const { rows, ideas, settings, searchNames, timing } = JSON.parse(document.querySelector("#records").textContent);
 const $ = (s) => document.getElementById(s),
   unique = (a) => [...new Set(a)];
 const esc = (s) =>
@@ -210,9 +210,24 @@ function styleOffer(rats, enabled) {
   return shuffle(stylePool(rats, enabled)).slice(0, 3);
 }
 
+function chefCooldown(rats, presets = timing.chef) {
+  if (rats <= presets[0][0]) return presets[0][1];
+  for (let i = 1; i < presets.length; i++) {
+    const [start, from] = presets[i - 1], [end, to] = presets[i];
+    if (rats <= end) return Math.round((from * (end - rats) + to * (rats - start)) / (end - start));
+  }
+  return presets[presets.length - 1][1];
+}
+
+function goalLockSeconds(rats, configured = timing.lock) {
+  if (configured <= 0) return 0;
+  if (rats <= 0) return configured;
+  return Math.min(60, Math.max(1, Math.round(configured * (60 + rats - 7) / 60)));
+}
+
 function styleTiming(chef, rats) {
   if (chef.gambleCooldown) return "猜碗开始冷却 " + chef.gambleCooldown + " 秒，未抽中鼠不消耗";
-  const seconds = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
+  const seconds = chefCooldown(rats);
   if (chef.revealCooldown) return "渐隐不减速，隐身加速 30%，显形中段降至 35%，短冲 1 秒峰值加速 50%，完全显形后冷却 " + chef.revealCooldown + " 秒";
   if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒";
   if (chef.recallCooldown) return "召回手枪冷却 " + chef.recallCooldown + " 秒，决斗冷却 " + seconds + " 秒，两招各自计时";
@@ -356,6 +371,8 @@ function simulate() {
   $("slotsN").textContent = allJobs ? "已忽略" : slots;
   $("capacityN").textContent = seats;
   $("joinedN").textContent = n;
+  $("roundTimes").textContent = "开局 " + rats + " 只鼠 · 默认基础冷却 " + chefCooldown(rats) +
+    " 秒。任务锁定默认关，若开启，锁定 " + goalLockSeconds(rats) + " 秒。";
   $("ratN").textContent = rats;
   $("freeN").textContent = seats - n;
 

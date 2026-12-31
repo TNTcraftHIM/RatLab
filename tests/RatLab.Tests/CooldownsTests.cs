@@ -31,8 +31,11 @@ public class CooldownsTests
     [Theory]
     [InlineData(7)]
     [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
     [InlineData(11)]
     [InlineData(12)]
+    [InlineData(13)]
     public void GuideFrequencyMatchesDefaultRecoveryInEachRoomSize(int rats)
     {
         using var guide = OpenGuide();
@@ -173,17 +176,31 @@ public class CooldownsTests
         Assert.Contains("失败或超时会再标出回场点", notice);
     }
 
+    [Theory]
+    [InlineData("listen.ping")]
+    [InlineData("scarecrow.double")]
+    [InlineData("shepherd.jump")]
+    [InlineData("hunter.hunt")]
+    [InlineData("gunslinger.duel")]
+    [InlineData("exile.banish")]
+    [InlineData("mole.report")]
+    public void GuideIdentifiesEachTimerThatUsesTheOpeningRatCount(string action)
+    {
+        using var guide = OpenGuide();
+        string cost = GuideAction(guide, action).GetProperty("cost").GetString();
+        Assert.Contains("按开局鼠数计算基础冷却", cost);
+        Assert.DoesNotContain("8–11", cost);
+    }
+
     [Fact]
     public void GuideReportsTheHunterScheduleRelativeToAnalysis()
     {
         using var guide = OpenGuide();
         var move = GuideAction(guide, "hunter.hunt");
-        var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).DurationFor(ChefStyle.Hunter)).ToArray();
-        var shortened = waits.Select(wait => wait - HuntRules.CooldownReduction(wait, 2));
         string cost = move.GetProperty("cost").GetString();
-        Assert.Contains(string.Join("、", waits) + " 秒", cost);
-        Assert.Contains(string.Join("、", shortened) + " 秒", cost);
         Assert.Contains("发动时已关至少 2 只鼠", cost);
+        Assert.Contains("冷却最多缩短 25%", cost);
+        Assert.Contains("尽量保留追猎结束后 4 秒间隔，原本更短时不延长", cost);
         var atoms = move.GetProperty("atoms").EnumerateArray();
         var tracks = atoms.Single(a => a.GetProperty("op").GetString() == "show_trail").GetProperty("effect").GetString();
         var timesByTier = Enumerable.Range(0, HuntRules.MaxTier + 1)
@@ -216,8 +233,6 @@ public class CooldownsTests
         string cost = moves[1].GetProperty("cost").GetString();
         Assert.Contains("没有独立冷却", cost);
         Assert.Contains("内鬼不移动", cost);
-        var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).Duration);
-        Assert.Contains(string.Join("、", waits) + " 秒", cost);
         var report = GuideAction(guide, "mole.report");
         string ping = report.GetProperty("cost").GetString();
         Assert.Contains($"每 {Tuning.Defaults.MoleFood}% 饱食度缩短 1 秒报点冷却", ping);
@@ -263,8 +278,6 @@ public class CooldownsTests
         string cost = duel.GetProperty("cost").GetString();
         Assert.Contains(loss, cost);
         Assert.Contains("原枪掉在脚边，已装的子弹保留", cost);
-        var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).Duration);
-        Assert.Contains(string.Join("、", waits) + " 秒", cost);
     }
 
     [Fact]

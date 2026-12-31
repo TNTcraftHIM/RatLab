@@ -18,8 +18,8 @@ internal static partial class Scenarios
         StartRound(Time.time + 1);
         foreach (var pair in previous)
             options[pair.Key].Value = pair.Value;
-        Require(Last(Chef).Style == ChefStyle.Hunter && Last(Chef).Cooldown == 26 &&
-            Last(Chef).HuntUntil == 0 && Last(Runner).HuntTier == 0, "the host can select only the hunter at the middle tier");
+        Require(Last(Chef).Style == ChefStyle.Hunter && Last(Chef).Cooldown == 29 &&
+            Last(Chef).HuntUntil == 0 && Last(Runner).HuntTier == 0, "the host can select only the Hunter with eight rats");
         var carried = Chef.HoldCheese(4201);
         InputController.instance.sprint = true;
         Tick(Time.time + .125f);
@@ -46,7 +46,7 @@ internal static partial class Scenarios
         Draw();
         var active = Snapshot(free);
         Require(AudioProbe.Chimes.Count == 1, "entering a silent hunt after the preview still rings once");
-        Require(Last(Chef).Wait == 24 && Last(Chef).Cooldown == 26 && Last(Chef).HuntUntil == start + 20 && Last(Chef).HuntTier == 4 &&
+        Require(Last(Chef).Wait == 24 && Last(Chef).Cooldown == 29 && Last(Chef).HuntUntil == start + 20 && Last(Chef).HuntTier == 4 &&
             UiProbe.TrailSeconds == 8 && active[257] == 4 &&
             rats.All(rat => Last(rat).HuntTier == 4 && Last(rat).HuntUntil == start + 20),
             "the twenty-second hunt reports four actual prisoners to both sides with the capped trail window");
@@ -115,7 +115,7 @@ internal static partial class Scenarios
         Require(UiProbe.Denials == denied + 1 && Last(Runner).HuntUntil == 0, "an early press stays blocked");
         InputController.instance.sprint = true;
         Tick(start + 24);
-        Require(Last(Runner).HuntUntil == start + 44 && Last(Chef).Wait == 26,
+        Require(Last(Runner).HuntUntil == start + 44 && Last(Chef).Wait == 29,
             "Shift at the cooldown deadline starts a new hunt without waiting for a ready snapshot");
 
         Time.time = start;
@@ -512,7 +512,7 @@ internal static partial class Scenarios
         SeatPlayers(12, 12);
         StartRound(Time.time + 1, new Job[12], ChefStyle.Hunter);
         Request(12, 0);
-        Require(Last(Chef).Wait == 22 && Last(Runner).HuntUntil == Time.time + 20 &&
+        Require(Last(Chef).Wait == 23 && Last(Runner).HuntUntil == Time.time + 20 &&
             Last(Runner).Tuning.HuntPressure == 15, "the large room uses its own cooldown and restored hunt defaults");
         StartRound(Time.time + 1, new Job[12], ChefStyle.Hunter);
         Require(Last(Chef).Wait == 0 && Last(Chef).HuntUntil == 0 && Last(Runner).HuntTier == 0 && UiProbe.TrailSeconds == 0,
