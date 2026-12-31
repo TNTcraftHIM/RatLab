@@ -108,14 +108,18 @@ public sealed partial class TrioProbe
                 foreach (var p in first)
                 {
                     float proj = Vector2.Dot(p, axis);
-                    if (proj < minA) minA = proj;
-                    if (proj > maxA) maxA = proj;
+                    if (proj < minA)
+                        minA = proj;
+                    if (proj > maxA)
+                        maxA = proj;
                 }
                 foreach (var p in second)
                 {
                     float proj = Vector2.Dot(p, axis);
-                    if (proj < minB) minB = proj;
-                    if (proj > maxB) maxB = proj;
+                    if (proj < minB)
+                        minB = proj;
+                    if (proj > maxB)
+                        maxB = proj;
                 }
                 if (minA + pad >= maxB || minB + pad >= maxA)
                     return true;
