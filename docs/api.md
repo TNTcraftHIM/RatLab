@@ -70,7 +70,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Round.ControlledPlayer(clientId)` | 在进行中的对局里，房主可查询在线玩家本人拥有且正在控制的已生成角色。客机、离线玩家或没有匹配角色时返回 `null`。合作与派对也可查询，限定普通对抗的动作需另查 `Round.Active` |
 | `Round.Taunted` · `Action<RatController>` | 房主在原版嘲讽计时归零后、执行 `TauntClientRpc` 前通知。只认在线玩家当前控制、未昏迷或死亡的鼠。被抱时仍可嘲讽。每名玩家每帧最多一次。客机[披物起手](protocol.md#披物请求)不触发此事件 |
 | `Round.Ended` · `Action` | 清理旧局后开始通知。回调中 `Round.Active` 已为 `false`，`Round.Id` 仍是旧局号，嘲讽去重、抓取保护与 `Round.Occupy` 占用均已清空。游戏对象可能已销毁，在此释放插件自己的引用与订阅 |
-| `Round.Occupy(PlayerController player)` · `IDisposable` | 房主在普通对抗（`Round.Active`）中把一具身体标记为「此刻不归他管」（`Situation.Away`，如老鼠乘上载具）。释放返回的 `IDisposable` 句柄前，它放不了职业技能，别的职业也选不中它；多处同时占着时，全部释放才还回去。传入 `null` 抛 `ArgumentNullException`；非房主、非对抗或身体已销毁时返回空句柄且什么都不做。忘了释放的会在 `Round.Ended` 前统一清空（迟到的 `Dispose()` 不影响下一局）。见 [`Round.Roles.cs`](../src/RatLab.API/Round.Roles.cs) 与 [VehicleBase](../examples/VehicleBase/README.md) |
+| `Round.Occupy(PlayerController player)` · `IDisposable` | 房主在普通对抗（`Round.Active`）中把一具身体标记为「此刻不归他管」（`Situation.Away`，如老鼠乘上载具）。释放返回的 `IDisposable` 句柄前，它放不了职业技能，别的职业也选不中它；多处同时占着时，全部释放才还回去。传入 `null` 抛 `ArgumentNullException`；非房主、非对抗或身体已销毁时返回空句柄且什么都不做。忘了释放的会在 `Round.Ended` 前统一清空（迟到的 `Dispose()` 不影响下一局）。客机端的 `Situation.Away` 由 `RatLab.Advanced` 在「职业对抗」开启时同步，未装 `RatLab.Advanced` 或关闭职业对抗时只有房主看得到 `Away`；此外原版厨师抓取（`Capture.PickUp`）不检查 `Situation.Away`，身体留在场内可触及时需由插件自行挪开/关闭拾取碰撞体或在被抓时下车。见 [`Round.Roles.cs`](../src/RatLab.API/Round.Roles.cs) 与 [VehicleBase](../examples/VehicleBase/README.md) |
 | `Round.SituationOf(PlayerController player)` · `Situation` | 查询身体此刻的情形（见 [`Situation`](#situation)）。房主和客机都能查；`player` 为 `null`、已销毁或未生成时返回 `Situation.None`。以后会加新的情形，只按位测试自己关心的标志位，不要把整个返回值直接与 `Situation.None` 比较 |
 
 结算、离场、断线、切换模式或替换实例时，`Panel.LateUpdate` 在绘制前调用 `Round.Poll`，即使没有安装 Config 也会检查。停服、卸载 API 或直接重开会立即结清旧局。仅恢复游戏状态不会触发开局。
@@ -224,7 +224,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Carrying` | `64` | 老鼠叼着东西，或厨师抱着鼠、拿着东西 | 不挡 | 挡 |
 | `Airborne` | `128` | 离地 | 不挡 | 不挡 |
 | `Ghost` | `256` | 死后变成幽灵；放开 `Ghost` 的职业只在首次死亡后能放成一次 | 挡 | 不挡 |
-| `Away` | `512` | 身体此刻不归本人管（被 `Round.Occupy` 或 `RoleLogic.Occupy` 占用） | 必挡 | 必挡 |
+| `Away` | `512` | 身体此刻不归本人管（被 `Round.Occupy` 或 `RoleLogic.Occupy` 占用；仅在装有 `RatLab.Advanced` 且开启职业对抗时同步给客机，原版厨师抓取不检查此位） | 必挡 | 必挡 |
 
 首次按下时的实际阻挡集合为 `((默认阻挡 & ~AllowWhile) | BlockWhile) | Situation.Away`（[`RoleGate`](../src/RatLab.Advanced/Roles/RoleGate.cs)）：`Away` 写进 `AllowWhile` 也不会放开；生效期间再按走 `OnAgain`，不再检查此表。生效期间若遇到眩晕、死亡、被其他职业/插件 `Occupy`，或命中 `(Held | Caged) & ~AllowWhile`，地基会自动收招；踩夹、进碗、读条与厨师抱起鼠不会自动收招。主动职业放开 `Held` 时，被抱按下先试技能，返回 `false` 才记为拉扯。
 
@@ -282,16 +282,19 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 虚钩子 | `protected virtual void OnTick() { }` | 每帧调用一次，未生效时也调用 |
 | 虚钩子 | `protected virtual void OnEnd() { }` | 职业结束或切换时调用一次，用于收掉自定义画面与声音 |
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
-| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次 |
+| 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时这一下照常发出 |
+| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许和冷却排在它前面 |
 | 虚钩子 | `protected virtual string Hint() => null;` | 替换默认按键说明，返回词表键，不换返回 `null` |
-| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认倒计时，直接返回要显示的短文字，不换返回 `null` |
+| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形 |
+| 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出的按最近的一头算。返回 `null` 按默认画：生效时是剩余时间，冷却时是进度。每帧问一次 |
+| 虚钩子 | `protected virtual bool Glow() => Active;` | 技能条要不要亮成金色，默认跟着 `Active`。被动职业没有生效，靠它表示正在起作用。每帧问一次 |
 
 ### `RoleUse` 与 `RoleSignal`
 
 - **`public readonly struct RoleUse`**（[`RoleUse.cs`](../src/RatLab.API/RoleUse.cs)）：一次技能按键数据；由按键端上报，房主仅核对格式，距离、视线与目标合法性由 `RoleLogic.OnUse` 自行判断。
   - `public Vector3 Eye { get; }`：按下时镜头位置。
   - `public Vector3 Aim { get; }`：按下时镜头朝向，长度为 `1`。
-  - `public NetworkObject Target { get; }`：按下时 `RoleView.Target()` 选中的对象；未选中或已不在场时为 `null`。
+  - `public NetworkObject Target { get; }`：按下时 `RoleView.Target()` 选中的对象，`RoleView.OnPress` 换过就是换过的那个；未选中或已不在场时为 `null`。
   - `public int Presses { get; }`：被厨师抱着时本次被抱的第几下（从 `1` 起数）；未被抱着时为 `0`。
 - **`public readonly struct RoleSignal`**（[`RoleSignal.cs`](../src/RatLab.API/RoleSignal.cs)）：收到的一次通知，只在当次回调里使用，需要保留的数据自行存成字段。附带的非托管载荷上限为 **`256` 字节**（[`RoleData`](../src/RatLab.API/RoleData.cs)）。
   - `public byte Code { get; }`：发送时写的编号，含义由作者自定。

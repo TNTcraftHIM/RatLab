@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using RatLab.Advanced;
 using RatLab.API;
+using Unity.Netcode;
+using UnityEngine;
 using Xunit;
 
 namespace RatLab.Tests;
@@ -618,6 +620,68 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Null(table.Mine.Fill);
         Assert.NotNull(table.Mine.Sheet);
         Assert.False(table.Run.Ended);
+    }
+
+    // 本人在第 3 秒按下，准星下是 40 号。返回发出去的目标编号，没发就是 null。
+    private ulong? PressAt(TableView.PressRule rule, out RoleTable table)
+    {
+        table = Seat(view: view => (view.Chosen, view.Pressed) = (new NetworkObject { NetworkObjectId = 40 }, rule));
+        table.Begin();
+        table.Mine.Tick();
+        table.Now = 3;
+        table.Mine.Press(table.Sheet.Role, new Vector3(1, 2, 3), new Vector3(0, 0, 1));
+        if (table.Presses.Count == 0)
+            return null;
+        var sent = Assert.Single(table.Presses);
+        Assert.Equal((table.Sheet.Role.Key, 3d, new Vector3(1, 2, 3), new Vector3(0, 0, 1)),
+            (sent.Role, sent.At, sent.Eye, sent.Aim));
+        return sent.TargetPlusOne == 0 ? 0 : sent.TargetPlusOne - 1;
+    }
+
+    // 桌上的 Blocked 一直有原因，照样问 OnPress，也照样能发。
+    [Fact]
+    public void APressIsSentWithTheTargetUnlessTheViewChangesIt()
+    {
+        Assert.Equal(40ul, PressAt(null, out var table));
+        Assert.Equal("pepper.nobody", table.Mine.BlockedBy);
+        Assert.Equal(41ul, PressAt((ref NetworkObject target) =>
+        {
+            Assert.Equal(40ul, target.NetworkObjectId);
+            target = new NetworkObject { NetworkObjectId = 41 };
+            return true;
+        }, out _));
+        Assert.Equal(0ul, PressAt((ref NetworkObject target) =>
+        {
+            target = null;
+            return true;
+        }, out _));
+    }
+
+    // 开局三选一在房主收到请求时才选定，没发就不会锁住流派，也不进冷却。
+    [Fact]
+    public void APressTheViewTurnsDownNeverReachesTheHost()
+    {
+        Assert.Null(PressAt((ref NetworkObject _) => false, out var table));
+        Assert.Empty(table.Presses);
+        Assert.Empty(table.Errors);
+    }
+
+    [Fact]
+    public void ABrokenPressIsStillSentAndTurnsOffOnlyThatView()
+    {
+        Assert.Equal(40ul, PressAt((ref NetworkObject target) =>
+        {
+            target = null;
+            throw new InvalidOperationException("no beam");
+        }, out var table));
+        Assert.Contains("no beam", Assert.Single(table.Errors).InnerException.Message);
+        Assert.NotNull(table.Mine.Sheet);
+        Assert.False(table.Run.Ended);
+        Assert.EndsWith("view end", table.Story());
+
+        // 画面停了以后按键照常发出，只是没有目标。
+        table.Mine.Press(table.Sheet.Role, default, new Vector3(0, 0, 1));
+        Assert.Equal(0ul, table.Presses[^1].TargetPlusOne);
     }
 
     [Fact]
