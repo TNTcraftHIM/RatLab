@@ -76,7 +76,7 @@ public class AbilityTests
     [Fact]
     public void ShortScoutUsesPayMinimumCostAndPauseRefillAfterTheLastUse()
     {
-        var meter = Reservoir.Scout();
+        var meter = ReservoirTests.Scout();
         Assert.True(meter.Begin(0));
         Assert.True(meter.End(.1f));
         Assert.Equal(2.5f, meter.Left(.1f));

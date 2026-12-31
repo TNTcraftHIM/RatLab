@@ -36,7 +36,7 @@ internal static partial class Jobs
         _openingRats = new HashSet<ulong>(assigned.Keys);
         foreach (var pair in _assigned)
         {
-            if (pair.Value is Job.Medium or Job.Tarot or Job.Wildcard)
+            if (pair.Value is Job.Medium or Job.Wildcard)
                 FirstLife.Track(pair.Key);
             if (pair.Value == Job.Wildcard)
             {
@@ -88,9 +88,8 @@ internal static partial class Jobs
 
     private static void PrepareEnergy(ulong id, Job job)
     {
-        if (job is not (Job.Scout or Job.Medium) || Energy.ContainsKey((id, job)))
-            return;
-        Energy[(id, job)] = job == Job.Scout ? Reservoir.Scout() : Reservoir.Spirit();
+        if (job == Job.Medium && !Energy.ContainsKey((id, job)))
+            Energy[(id, job)] = Reservoir.Spirit();
     }
 
     // 百变鼠只换招，冷却和储备随各自的技能保留。离体时先让通灵师完成归位。
@@ -105,11 +104,7 @@ internal static partial class Jobs
         if (last == Job.Puppeteer)
             Puppet.Release();
         if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
-        {
-            if (last == Job.Medium)
-                return false;
-            energy.End(Time.time);
-        }
+            return false;
         EndStruggle(_wildcard);
         var skill = _deck.Next();
         _assigned[_wildcard] = skill;
@@ -142,18 +137,14 @@ internal static partial class Jobs
 
     internal static bool OpeningRat(ulong id) => _openingRats != null && _openingRats.Contains(id);
 
-    public static bool Use(RatController rat) => TryUse(rat, null);
+    public static bool Use(RatController rat) => TryUse(rat);
 
     // 延迟到达的请求不能等冷却结束后才生效。实际施放仍以房主收到请求的时间起算。
-    internal static bool UseTarot(RatController rat, ulong target, double at) =>
-        rat && rat.IsServer && rat.IsSpawned && _cooldowns != null &&
-        _cooldowns.Wait(Job.Tarot, Plugin.Seat(rat), at) <= 0 && TryUse(rat, target);
-
     internal static bool UsePuppet(RatController rat, PuppetRequest request) =>
         rat && rat.IsServer && rat.IsSpawned && rat.NetworkObjectId == request.Actor && _cooldowns != null &&
-        _cooldowns.Wait(Job.Puppeteer, Plugin.Seat(rat), request.At) <= 0 && TryUse(rat, null, request);
+        _cooldowns.Wait(Job.Puppeteer, Plugin.Seat(rat), request.At) <= 0 && TryUse(rat, request);
 
-    private static bool TryUse(RatController rat, ulong? tarotTarget, PuppetRequest? prop = null)
+    private static bool TryUse(RatController rat, PuppetRequest? prop = null)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
             Duel.Contains(rat) || Gamble.Contains(rat))
@@ -168,9 +159,9 @@ internal static partial class Jobs
         if (RotationDue(id))
             return false;
         var role = RoleRuntime.Of(job);
-        // 被抱时只认原版嘲讽。瞄准和抽牌请求不能再算一次挣扎。
+        // 被抱时只认原版嘲讽。披物请求不能再算一次挣扎。
         if (rat.IsHeldByChef)
-            return !tarotTarget.HasValue && !prop.HasValue &&
+            return !prop.HasValue &&
                 (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
         // 登记过的职业只认按键请求，原版嘲讽照旧出声，不算按键。
         if (role != null || job is Job.None or Job.Mole || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
@@ -178,25 +169,12 @@ internal static partial class Jobs
         // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
         if (prop.HasValue && job != Job.Puppeteer)
             return false;
-        // 房主和客机都明确选定抽牌对象。原版嘲讽不能再给自己抽一张。
-        if (tarotTarget is ulong target)
-            return job == Job.Tarot && !rat.HeldObject &&
-                _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Tarot.Draw(rat, target));
-        if (job == Job.Tarot)
-            return false;
         if (Energy.TryGetValue((id, job), out var energy))
         {
-            if (energy.Active)
-                return job == Job.Scout && energy.End(Time.time);
-            if (!energy.CanStart(Time.time) || !RatStatus.Free(rat))
+            if (energy.Active || !energy.CanStart(Time.time) || !RatStatus.Free(rat) || !Projection.TryLeave(rat))
                 return false;
-            if (job == Job.Medium)
-            {
-                if (!Projection.TryLeave(rat))
-                    return false;
-                // The same F press can still be visible after switching to the ghost.
-                _recallAfter = Time.time + .3f;
-            }
+            // The same F press can still be visible after switching to the ghost.
+            _recallAfter = Time.time + .3f;
             return energy.Begin(Time.time);
         }
         if (job == Job.Puppeteer && (Puppet.IsActor(rat) || Puppet.IsPropActor(rat)))
@@ -205,7 +183,6 @@ internal static partial class Jobs
         {
             Job.Puppeteer => Puppet.TryStart(rat, prop),
             Job.Fighter => RatStatus.Free(rat),
-            Job.Magician => Swap.Try(rat),
             _ => false
         });
     }
@@ -215,16 +192,7 @@ internal static partial class Jobs
         Reservoir energy = null;
         if (afterlife)
         {
-            if (Round.ControlledPlayer(id) is not GhostController ghost)
-                return false;
-            if (FirstLife.Skill(ghost) == Job.Tarot)
-            {
-                // 抽牌可能同步复活。先消费本人这一次，即使翻成愚者也不能重抽。
-                FirstLife.Consume(id);
-                if (!Tarot.LastDraw(ghost))
-                    return false;
-            }
-            else if (!Projection.TryRevive(id))
+            if (!Projection.TryRevive(id))
                 return false;
         }
         else if (Time.time < _recallAfter || !Energy.TryGetValue((id, Job.Medium), out energy) ||
@@ -250,19 +218,9 @@ internal static partial class Jobs
             if (!energy.Active)
                 continue;
             bool expired = energy.Expired(Time.time);
-            if (pair.Key.Skill == Job.Medium)
-            {
-                if (!expired && Projection.Spirit && Projection.Body.RatStateVar.Value != RatController.RatState.Dead)
-                    continue;
-                Projection.End(expired);
-            }
-            else
-            {
-                var player = GameManager.instance.GetControlledPlayerControllerForClient(pair.Key.Player);
-                if (!expired && player is RatController rat && rat.IsSpawned && !rat.IsStunnedOrDead() &&
-                    !rat.IsHeldByChef && !Duel.Contains(rat) && !RatStatus.CageBlocks(rat, pair.Key.Skill))
-                    continue;
-            }
+            if (!expired && Projection.Spirit && Projection.Body.RatStateVar.Value != RatController.RatState.Dead)
+                continue;
+            Projection.End(expired);
             changed |= energy.End(Time.time);
         }
         changed |= FirstLife.CheckDeath();
@@ -294,9 +252,6 @@ internal static partial class Jobs
         if (!Tug.TryHolder(rat, out var chef))
             return false;
         ulong id = Plugin.Seat(rat);
-        if (job == Job.Magician && _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Swap.Try(rat)))
-            return true;
-
         bool canEscape = job == Job.Fighter && EscapeLock <= 0 && _cooldowns.EscapeWait(id, now) <= 0;
         var grip = StruggleFor(rat);
         ulong holder = chef.NetworkObjectId;

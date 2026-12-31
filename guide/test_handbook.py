@@ -4,6 +4,7 @@ import unittest
 
 import brand
 import handbook
+from build import board_words
 from role_cards import load_roster, translations
 
 HAN = re.compile(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
@@ -70,6 +71,7 @@ class HandbookTests(unittest.TestCase):
 
     def test_the_map_guide_uses_the_menu_names_of_the_game(self):
         rooms = {word for pair in translations("rooms.tsv", handbook.ROOMS).values() for word in pair}
+        rooms.update(board_words()["tab.maps"])
         for path in handbook.PAGES[4:]:
             text = written_by_hand(path)
             names = {part for bold in re.findall(r"\*\*(.+?)\*\*", text) for part in bold.split(" → ")} | set(re.findall("「(.+?)」", text))

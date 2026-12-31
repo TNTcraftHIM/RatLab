@@ -6,6 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 $versionPattern = [regex]::Escape((Get-RatLabVersion))
 $seats = @{}
 foreach ($role in 'host','one','two') {
@@ -56,25 +57,15 @@ try {
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.50 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.51 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.52 ' 'plugins='
-    foreach ($size in 5,9,12,16,17,21,28,30,31,33,39,52,54,233,234,300,345,369,378,379,381,383,400,401,404,405,406) {
-        Test-RushRejection host 'payload=382 frame=378' "payload=$size frame=$($size - 4)" 'channel='
+    foreach ($kind in $RatLabWire.Keys) {
+        Test-RushRejection host "${kind}:$($RatLabWire[$kind])" "${kind}:$($RatLabWire[$kind] - 1)" 'channel='
     }
-    Test-RushRejection host 'payload=382' 'payload=379' 'channel='
-    Test-RushRejection host ' frame=378' ' frame=375' 'channel='
-    Test-RushRejection host ' frame=378' ' frame=397' 'channel='
-    foreach ($size in 62,63,67,68,71,72,73) {
-        Test-RushRejection host 'tuning=66' "tuning=$size" 'channel='
+    Test-RushRejection $seats.None " settings=$RatLabSettings" " settings=$($RatLabSettings - 1)" 'channel='
+    foreach ($kind in 'Action','Tasks','Card') {
+        Test-RushRejection one ' OK Advanced wire contract' " unexpected wire message=$kind bytes=$($RatLabWire[$kind]) epoch=1 sender=0 valid=True" 'unexpected errors'
     }
-    Test-RushRejection host 'sight=29' 'sight=28' 'channel='
-    Test-RushRejection host ' action=5 aimed=' ' action=6 aimed=' 'channel='
-    Test-RushRejection $seats.None ' cast=40 ' ' cast=36 ' 'channel='
-    Test-RushRejection $seats.Fighter ' OK Advanced wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
-    Test-RushRejection host ' OK Advanced wire sizes' ' unexpected packet bytes=52 sender=1' 'unexpected errors'
-    Test-RushRejection host ' OK Advanced wire sizes' ' unexpected packet bytes=16 sender=1' 'unexpected errors'
-    Test-RushRejection one ' OK Advanced wire sizes' ' unexpected packet bytes=54 sender=0' 'unexpected errors'
-    foreach ($size in 12,17,21,30) {
-        Test-RushRejection one ' OK Advanced wire sizes' " unexpected packet bytes=$size sender=0" 'unexpected errors'
-    }
+    Test-RushRejection host ' OK Advanced wire contract' ' unexpected wire message=Press bytes=1 epoch=1 sender=1 valid=False' 'unexpected errors'
+    Test-RushRejection $seats.Fighter ' OK Advanced wire contract' ' OK v53 wire sizes' 'OK Advanced wire contract'
     Test-RushRejection host 'host disables cage timing and traps' 'host enables traps' 'host disables cage timing and traps'
     foreach ($kind in 13,24,25,26) {
         Test-RushRejection host 'emit kind=12 count=1 ' "emit kind=$kind count=1 " 'emit kind=12'
@@ -121,14 +112,15 @@ try {
     Test-RushRejection $seats.Fighter ' after=\S+ held=True progress=0' ' after=45 held=True progress=0' 'bad cooldown pull'
     Test-RushRejection $seats.None ' cooldown side=\S+' ' cooldown side=0.01' 'bad cooldown pull'
     Test-RushRejection $seats.None ' leaks=0 voice=' ' leaks=1 voice=' 'PASS checks'
-    Test-RushRejection $seats.Fighter ' PASS checks=' ' wire bytes=40 kind=12 leaked=True$0' 'event count mismatch'
+    Test-RushRejection $seats.Fighter ' PASS checks=' ' wire bytes=1 kind=12 leaked=True$0' 'event count mismatch'
     if ($guest) {
-        Test-RushRejection host 'chefReady bytes=5 sender=\d+' 'chefReady bytes=5 sender=0' 'chefReady bytes=5'
-        Test-RushRejection host ' action=4 epoch=' ' action=0 epoch=' 'chefReady bytes=5'
-        Test-RushRejection host ' action=4 epoch=' ' action=5 epoch=' 'chefReady bytes=5'
-        Test-RushRejection $seats.Chef 'wire bytes=40' 'wire bytes=39' 'wire bytes=40'
-        Test-RushRejection $seats.Chef 'wire bytes=40 kind=12 ' 'wire bytes=40 kind=14 ' 'wire bytes=40'
-        Test-RushRejection $seats.Chef ' yaw=0 start=' ' yaw=4 start=' 'wire bytes=40'
+        Test-RushRejection host '(chefReady .*? sender=)\d+' '${1}0' 'chefReady message=Action'
+        Test-RushRejection host ' action=4 epoch=' ' action=0 epoch=' 'chefReady message=Action'
+        Test-RushRejection host ' action=4 epoch=' ' action=5 epoch=' 'chefReady message=Action'
+        Test-RushRejection host 'chefReady message=Action' 'chefReady message=Press' 'chefReady message=Action'
+        Test-RushRejection $seats.Chef ' wire bytes=\d+' ' wire bytes=1' 'wire bytes='
+        Test-RushRejection $seats.Chef '( wire bytes=\d+) kind=12 ' '$1 kind=14 ' 'wire bytes='
+        Test-RushRejection $seats.Chef ' yaw=0 start=' ' yaw=4 start=' 'wire bytes='
         Test-RushRejection $seats.Chef 'heldActor=\d+ age=' 'heldActor=999999 age=' 'guestSwap messageActor='
         Test-RushRejection $seats.Chef ' age=\S+ first=' ' age=0.410000 first=' 'freshness window'
         Test-RushRejection $seats.Chef 'guestQuiet drift=\S+' 'guestQuiet drift=0.1' 'wrong passenger'

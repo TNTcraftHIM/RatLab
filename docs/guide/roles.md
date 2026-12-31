@@ -42,7 +42,7 @@ Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 45s cooldown
 
 Press <kbd>F</kbd> for Burst. Sprinting costs no stamina for 4s.<br>Tap <kbd>F</kbd> while held. When ready, 8 taps break free. Burst has its own cooldown.
 
-- **How to beat it** · Remember which rat it is. After one Burst or escape it can't break free again for 45s. You can't grab anyone for 1.25s after it escapes.
+- **How to beat it** · Remember which rat it is. After one escape it can't break free again for 45s. An escape briefly stuns you, and you can't grab anyone for 1.25s.
 
 ### <a id="puppeteer" href="#puppeteer"><img src="../../guide/roles/job.puppeteer.svg" width="56" height="56" alt="Puppeteer icon" align="absmiddle"></a>&nbsp;Puppeteer
 

@@ -56,7 +56,7 @@ function New-SpiritLog([string]$Role, [bool]$Swap) {
     $lines += 'OK only a first ghost can use a teammate corpse seek','spiritAim step=seek ghost=202 donor=- ready=False'
     $lines += 'OK only a first ghost can use a teammate corpse rise',"spiritAim step=rise ghost=202 donor=$n ready=True"
     if ($Role -eq $pilot) { $lines += 'OK owner-controlled F on ghost rise','spiritF step=rise ghost=202' }
-    if ($cook) { $lines += "spiritWire epoch=49 sender=$owner action=5 bytes=5" }
+    if ($cook) { $lines += "spiritWire message=Action epoch=49 sender=$owner action=5 bytes=$($RatLabWire.Action)" }
     $lines += "OK one new body without stealing its donor's owner rise"
     $lines += "spiritLife step=rise owner=$owner ghost=202 body=302 old=$m donor=$n job=Medium"
     $lines += New-SpiritCapture rise 302 $owner 2
@@ -68,7 +68,7 @@ function New-SpiritLog([string]$Role, [bool]$Swap) {
     if ($Role -eq $pilot) { $lines += 'OK owner-controlled F on ghost spent','spiritF step=spent ghost=204' }
     $lines += 'OK spent passive leaves second ghost and valid corpse intact'
     $lines += New-SpiritRitual spent 302 $owner 204 304 1 0 Medium
-    $lines += 'OK only one 5-byte afterlife request and four first-tier captures'
+    $lines += 'OK only one afterlife request and four first-tier captures'
     $lines += "spiritEnd epoch=49 frames=$([int](!$cook)*300) presses=$([int]($Role -eq $pilot)*2) requests=$([int]$cook) cages=4 clear=True"
     $lines += 'OK lobby retires match','OK spirit state retired in lobby','spiritLobby r=1 epoch=0 clear=True'
     Complete-SeatSample $Role $lines 1
@@ -85,8 +85,6 @@ if ($synthetic) {
 $first = Get-Content -LiteralPath "$dir/$Token-one.log" -Encoding utf8
 $pilot,$partner = if ($first -cmatch ' spirit r=1 .* job=Medium ') { 'one','two' } else { 'two','one' }
 Test-SeatWire
-Test-SeatRejection host ' payload=382 frame=378' ' payload=405 frame=401' 'Advanced wire layout'
-Test-SeatRejection one ' tuning=66 ' ' tuning=72 ' 'Advanced wire layout'
 Test-SeatRejection host ' voice stage=spirit1 mode=Disabled' ' voice stage=spirit1 mode=Open' 'silent round'
 Test-SeatRejection $pilot '( spirit r=1 .*?job=)Medium' '${1}None' 'wrong roster'
 Test-SeatRejection $partner '( spirit r=1 .*?medium=)\d+/' '${1}4999999/' 'wrong roster'
@@ -134,17 +132,18 @@ foreach ($step in 'rise','spent') {
     Test-SeatRejection $pilot "OK owner-controlled F on ghost $step" 'OK skipped' "F control $step"
     Test-SeatRejection $pilot "(spiritF step=$step ghost=)\d+" '${1}4999999' "F press $step"
 }
-Test-SeatRejection host '(spiritWire epoch=)\d+' '${1}0' 'afterlife request'
+Test-SeatRejection host 'spiritWire message=Action' 'spiritWire message=Press' 'afterlife request'
+Test-SeatRejection host '(spiritWire .*?epoch=)\d+' '${1}0' 'afterlife request'
 Test-SeatRejection host '(spiritWire .*?sender=)\d+' '${1}0' 'afterlife request'
-Test-SeatRejection host 'action=5 bytes=5' 'action=0 bytes=5' 'afterlife request'
-Test-SeatRejection host 'action=5 bytes=5' 'action=5 bytes=4' 'afterlife request'
+Test-SeatRejection host 'action=5 bytes=' 'action=0 bytes=' 'afterlife request'
+Test-SeatRejection host 'action=5 bytes=\d+' 'action=5 bytes=1' 'afterlife request'
 Test-SeatRejection $roles '(spiritLife step=rise .*?body=)\d+( old=\d+ donor=(\d+))' '${1}${3}${2}' 'Reused active object'
 Test-SeatRejection $roles '(spiritLife step=rise .*?body=)\d+( old=(\d+))' '${1}${3}${2}' 'Reused active object'
 Test-SeatRejection $roles '(spiritLife step=rise .*?ghost=)(\d+) body=\d+' '${1}${2} body=${2}' 'Reused active object'
 Test-SeatRejection two '(spiritLife step=rise .*?body=)\d+' '${1}4999999' 'inconsistent new body rise'
 Test-SeatRejection $roles '(spiritLife step=rise .*?job=)Medium' '${1}None' 'new body rise'
 Test-SeatRejection $roles '(spiritLife step=rise .*?owner=)\d+' '${1}0' 'new body rise'
-Test-SeatRejection host 'OK spent passive leaves second ghost and valid corpse intact' 'spiritWire epoch=49 sender=5 action=5 bytes=5' 'second request denied'
+Test-SeatRejection host 'OK spent passive leaves second ghost and valid corpse intact' "spiritWire message=Action epoch=49 sender=5 action=5 bytes=$($RatLabWire.Action)" 'second request denied'
 Test-SeatRejection $pilot '(spiritEnd .*?presses=)2' '${1}1' 'spirit counters'
 Test-SeatRejection host '(spiritEnd .*?requests=)1' '${1}2' 'spirit counters'
 Test-SeatRejection $partner '(spiritEnd .*?requests=)0' '${1}1' 'spirit counters'

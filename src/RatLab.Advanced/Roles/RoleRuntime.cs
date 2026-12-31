@@ -11,7 +11,7 @@ namespace RatLab.Advanced;
 /// 登记过的职业从这里接进对局。房主这边按抽签结果开规则，本人这边开画面，两边都不认识具体是哪个职业。
 /// 顺序见 docs/role-api.md「先后顺序」。
 /// </summary>
-internal static class RoleRuntime
+internal static partial class RoleRuntime
 {
     private static BaseUnityPlugin _plugin;
     // 注销过的也留着，对局中注销的职业用到本局结束。编号只增不减，不会认错。
@@ -24,6 +24,7 @@ internal static class RoleRuntime
     private static readonly List<RoleSheet> Sheets = new();
     private static readonly Dictionary<(ulong Id, RoleSide Side), RoleRun> Runs = new();
     private static readonly Dictionary<(ulong Id, Role Role), RoleClock> Clocks = new();
+    private static readonly Dictionary<ulong, RoleLife> Lives = new();
     private static readonly HashSet<(ulong Id, Role Role)> Failed = new();
     private static readonly Dictionary<ulong, (ulong Holder, int Count)> Grips = new();
     private static bool _launched;
@@ -132,6 +133,7 @@ internal static class RoleRuntime
         Runs.Clear();
         Seats.Clear();
         Clocks.Clear();
+        Lives.Clear();
         Failed.Clear();
         Grips.Clear();
         Sheets.Clear();
@@ -170,14 +172,16 @@ internal static class RoleRuntime
         }
         if (role == null || Clock(id, role) is not { } clock)
             return ended;
-        run = new RoleRun(id, SheetOf(role), clock, Session.Wire, () => Body(id, side));
+        run = new RoleRun(id, SheetOf(role), clock, Life(id), Session.Wire, () => Body(id, side));
         Runs.Add((id, side), run);
         run.Start();
         return true;
     }
 
+    // 死后那一次机会归死时的职业，百变鼠这时换到别的招也先留着它。
     private static Role Assigned(ulong id, RoleSide side) =>
-        side == RoleSide.Chef ? Of(ChefSkills.Assigned(id)) : Of(Jobs.Assigned(id));
+        side == RoleSide.Chef ? Of(ChefSkills.Assigned(id)) :
+        Runs.TryGetValue((id, side), out var run) && run.LastChance ? run.Role : Of(Jobs.Assigned(id));
 
     private static PlayerController Body(ulong id, RoleSide side)
     {
@@ -195,6 +199,21 @@ internal static class RoleRuntime
         return clock;
     }
 
+    private static RoleLife Life(ulong id)
+    {
+        if (!Lives.TryGetValue(id, out var life))
+            Lives.Add(id, life = new RoleLife());
+        return life;
+    }
+
+    // 排在换职业之前，记下的才是死时那个职业。
+    private static void SeeDeaths()
+    {
+        foreach (var (id, side) in Seats)
+            if (side == RoleSide.Rats && Body(id, side) is { } body)
+                Life(id).See(RatStatus.Dead(body), Runs.TryGetValue((id, side), out var run) ? run.Role : null);
+    }
+
     // 职业出过错的人，本局当作没有职业。
     internal static bool Off(ulong id, Role role) => role != null && (Failed.Contains((id, role)) ||
         (Runs.TryGetValue((id, role.Side), out var run) && run.Role == role && run.Ended));
@@ -204,12 +223,13 @@ internal static class RoleRuntime
         if (!_launched)
             return false;
         int match = _match;
+        SeeDeaths();
         bool changed = Assign();
         for (int i = 0; match == _match && i < Seats.Count; i++)
             // 死亡动画和换身体之间有几帧没有身体，等新身体到了再接着算。
             if (Runs.TryGetValue(Seats[i], out var run) && run.Player is { } body)
                 changed |= run.Tick(Round.SituationOf(body), RatStatus.Stunned(body) ||
-                    Round.OccupiedByOther(body, run) || RatStatus.PulledAway(body), RatStatus.Dead(body));
+                    Round.OccupiedByOther(body, run) || RatStatus.PulledAway(body));
         return changed;
     }
 
@@ -217,9 +237,10 @@ internal static class RoleRuntime
     {
         var player = Round.ControlledPlayer(sender);
         var side = player is ChefController ? RoleSide.Chef : RoleSide.Rats;
-        // 百变鼠到点换招，迟到的按键不能发动上一招。
+        // 百变鼠到点换招，迟到的按键不能发动上一招。已经在生效的和死后那一次不受影响。
         if (!_launched || !player || Assigned(sender, side) is not { } role || role.Key != press.Role || role.Passive ||
-            RatStatus.Stunned(player) || Jobs.RotationDue(sender))
+            RatStatus.Stunned(player) || (Jobs.RotationDue(sender) &&
+            !(Runs.TryGetValue((sender, side), out var kept) && (kept.Active || kept.LastChance))))
             return;
         int match = _match;
         var now = Round.SituationOf(player);
@@ -264,15 +285,16 @@ internal static class RoleRuntime
         player.NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(targetPlusOne - 1, out var target) ? target : null;
 
     // 放开 Ghost 的职业，首次死亡以后还留着技能条，放成一次就收走。
-    internal static Job? AsGhost(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) && !run.Ended &&
-        (run.Role.AllowWhile & Situation.Ghost) != 0 && (run.LastChance || run.Active) ? Jobs.Assigned(id) : null;
+    internal static Job? AsGhost(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) && (run.LastChance ||
+        (run.Active && (run.Role.AllowWhile & Situation.Ghost) != 0)) ? Number<Job>(run.Role) : null;
 
     // 三个字段的意思和还没搬的职业一样，见 Frame。
     internal static void Write(ulong id, ref Frame frame)
     {
         if (Of(frame) is not { } role || Clock(id, role) is not { } clock)
             return;
-        frame.Wait = clock.Wait;
+        // 死后那一次不等冷却。
+        frame.Wait = AsGhost(id) != null && Round.ControlledPlayer(id) is GhostController ? 0f : clock.Wait;
         frame.Energy = clock.Energy;
         frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Cooldown;
         frame.BoostUntil = clock.Active ? Now + clock.Left : 0;

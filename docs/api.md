@@ -154,11 +154,11 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 - **登记校验规则（[`RoleCheck`](../src/RatLab.API/RoleCheck.cs)）**：
   - 插件 GUID 长度不超过 `64` 字符（大厅清单上限）。
   - 职业名和每个 `RoleNumber` 键名须非空，且只允许小写 `a-z`、`0-9` 和连字符 `-`。
-  - 数值键不能使用保留名 `key`、`use`、`tip`，且在 `Cooldown`、`Duration`、`Reserve` 三项与 `Numbers` 之间不得重复；`Numbers` 中不得包含 `null`。
+  - 数值键不能使用保留名 `key`、`target`、`use`、`tip`、`note`，且在 `Cooldown`、`Duration`、`Reserve` 三项与 `Numbers` 之间不得重复；`Numbers` 中不得包含 `null`。
   - `!Passive`（主动职业）必须提供 `Logic`；`Passive` 为 `true` 时不可设置 `Cooldown`、`Duration` 或 `Reserve`；设置了 `Reserve` 时不可再设置 `Cooldown`、`Duration` 或开启 `OwnCooldown`。
   - 每个 `RoleNumber` 须满足 `min < max`、`min <= initial <= max`、`step >= 1`、`scale >= 1`，且 `initial - min` 与 `max - min` 均为 `step` 的整数倍。`Cooldown`、`Duration` 和 `Reserve.Rest` 的 `min` 不得小于 `0`。
   - 使用 `Reserve` 时，`seconds`、`rest`、`refill` 均不得为 `null`，`refill.Min >= 1`，`minStart > 0 && minStart * seconds.Scale <= seconds.Min`，且 `minSpend >= 0`。
-  - `words` 不得为 `null`，词表（`RatLab.<表名>.tsv`）必须包含 `<name>`、主动职业的 `<name>.use` 以及每个已登记数值的 `<name>.<键名>`；`<name>.tip` 可选。
+  - `words` 不得为 `null`，词表（`RatLab.<表名>.tsv`）必须包含 `<name>`、主动职业的 `<name>.use` 以及每个已登记数值的 `<name>.<键名>`；`<name>.tip` 和 `<name>.note` 可选，`note` 是设置页顶上的一句说明，不能含 `{名字}`。登记时还会逐语言检查 `<name>` 与 `<name>.*` 行内所有 `{[A-Za-z]...}` 占位符，仅允许 `{key}`、`{target}`、已登记数值键、共享冷却厨师的 `{cooldown}` 以及游戏输入名 `{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`，未知占位符会直接拒登。
 
 ### `RoleSide` 与 `RoleDuty`
 
@@ -181,7 +181,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `MinRats` | `int` | `1` | 开局至少几只鼠才抽（普通鼠也算，中途离开不重算） |
 | `Repeatable` | `bool` | `false` | 同一局能否发给多只鼠，厨师不看 |
 | `Passive` | `bool` | `false` | 无按键和冷却；仍可写 `Logic`，但 `RoleLogic.Active` 始终为 `false` |
-| `Cooldown` | `RoleNumber` | `null` | 冷却（秒），从放成起算。老鼠不填则无冷却，厨师不填则用房主调的通用冷却 |
+| `Cooldown` | `RoleNumber` | `null` | 冷却（秒），从放成起算。主动且未用 `Reserve` 的厨师不填则用房主调的通用冷却，老鼠、被动职业或 `Reserve` 职业不填则无冷却 |
 | `OwnCooldown` | `bool` | `false` | 冷却由规则自管：冷却中仍会调 `OnUse`，放成后不自动计时，须自行写 `Wait` |
 | `Duration` | `RoleNumber` | `null` | 持续时间（秒），不填为瞬发 |
 | `Reserve` | `RoleReserve` | `null` | 用储备代替 `Cooldown` 和 `Duration`；填了它就不能再填那两项或开启 `OwnCooldown` |
@@ -240,12 +240,12 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 公开属性 | `public bool Active { get; }` | 技能是否正在生效；被动职业始终为 `false` |
 | 受保护属性 | `protected float Left { get; set; }` | 剩余持续秒数。可在 `OnUse` 中写入以覆盖默认 `Duration`，写 `float.PositiveInfinity` 表示持续至手动 `Stop()` 或被打断；`OnStop` 中读到停下时的剩余值（`0` 为耗尽，`> 0` 为提前停下），出 `OnStop` 后归零。被动或 `Reserve` 职业不可写（抛 `InvalidOperationException`），写 `NaN` 抛 `ArgumentException`，负数钳制为 `0` |
 | 受保护属性 | `protected float Wait { get; set; }` | 冷却剩余秒数，可加减。写成 `float.PositiveInfinity` 表示本局不能再放，适合一局一次的技能。被动或 `Reserve` 职业不可写（抛 `InvalidOperationException`），写 `NaN` 抛 `ArgumentException`，负数钳制为 `0` |
-| 受保护属性 | `protected float Cooldown { get; }` | 本局冷却值（秒）；厨师未填 `Cooldown` 时为按开局鼠数算好的通用冷却，老鼠未填时为 `0` |
+| 受保护属性 | `protected float Cooldown { get; }` | 本局冷却值（秒）；主动且未用 `Reserve` 的厨师未填 `Cooldown` 时为按开局鼠数算好的通用冷却，其余未填时为 `0` |
 | 受保护方法 | `protected float Number(RoleNumber number)` | 读取本局已除以 `scale` 的数值；只能读自己登记过的 `RoleNumber`，否则抛 `ArgumentException` |
 | 受保护方法 | `protected Situation SituationOf(PlayerController player)` | 查询身体此刻的情形，同 `Round.SituationOf(player)` |
 | 受保护方法 | `protected void Occupy(PlayerController player)` | 拉走并占用一具身体，在 `Release` 或 `OnEnd` 前别的职业选不中它，它也放不了技能；拉自己不会导致自己收招。`player is null` 抛 `ArgumentNullException` |
 | 受保护方法 | `protected void Release(PlayerController player)` | 归还 `Occupy` 占用的身体；未占过或已不在场时无操作。`player is null` 抛 `ArgumentNullException` |
-| 受保护方法 | `protected void Say(string key)` | 按本人语言在其左下角显示词表中的一行，`{key}`、`{cooldown}` 与 `{<数值键>}` 自动换成本局值；词表缺键时在房主端抛 `ArgumentException` |
+| 受保护方法 | `protected void Say(string key)` | 按本人语言在其左下角显示词表中的一行，`{key}`、游戏输入名（如 `{Jump}`）、`{<数值键>}` 与共享冷却厨师的 `{cooldown}` 自动换成本局值；词表缺键时在房主端抛 `ArgumentException` |
 | 受保护方法 | `protected void Stop()` | 提前收招，当场同步调用 `OnStop()`；未生效时什么都不做 |
 | 受保护方法 | `protected void SignalSelf(byte code)` / `SignalSelf<T>(byte code, in T data) where T : unmanaged` | 通知本人（先到 `RoleInfo.Received`，再到其 `RoleView.OnReceive`）；泛型重载最多附带 `256` 字节，超限抛 `ArgumentException` |
 | 受保护方法 | `protected void SignalTo(PlayerController player, byte code)` / `SignalTo<T>(PlayerController player, byte code, in T data) where T : unmanaged` | 通知一名玩家。`player is null` 抛 `ArgumentNullException`；已不在场的玩家与无客户端的机器厨师直接丢弃不报错；泛型重载上限 `256` 字节，超限抛 `ArgumentException` |
@@ -274,19 +274,19 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 公开属性 | `public float Boost { get; set; }` | 自己的水平推力加成（如 `0.35f` 表示 `+35%`）；换职业或结束时自动归零 |
 | 受保护方法 | `protected Situation SituationOf(PlayerController player)` | 查询任意身体此刻的情形，同 `Round.SituationOf(player)` |
 | 受保护方法 | `protected float Number(RoleNumber number)` | 读取本局已除以 `scale` 的数值（只能读自己登记过的） |
-| 受保护方法 | `protected void Say(string key)` | 在本机左下角显示词表中的一行，自动替换 `{key}`、`{cooldown}` 与本局数值 |
+| 受保护方法 | `protected void Say(string key)` | 在本机左下角显示词表中的一行，自动替换 `{key}`、游戏输入名、`{<数值键>}` 与共享冷却厨师的 `{cooldown}`；词表缺键时抛 `KeyNotFoundException`（由地基拦截并停用本机画面） |
 | 受保护方法 | `protected void Send(byte code)` / `Send<T>(byte code, in T data) where T : unmanaged` | 发给自己的 `RoleLogic.OnReceive`，用于技能键以外的操作；泛型重载上限 `256` 字节，超限抛 `ArgumentException` |
-| 受保护方法 | `protected PlayerController Nearest(float degrees, float metres, Func<PlayerController, bool> fits)` | 准星周围 `degrees` 度以内、`metres` 米以内、无墙/门遮挡且满足 `fits` 的其他玩家中取夹角最小者，没有返回 `null` |
+| 受保护方法 | `protected PlayerController Nearest(float degrees, float metres, Func<PlayerController, bool> fits)` | 准星周围 `degrees` 度以内、`metres` 米以内、无墙/门遮挡且满足 `fits` 的其他玩家中取夹角最小者，没有返回 `null`；跳过处于 `Situation.Away` 的玩家；夹角自镜头算，距离按双方 `CharacterController.transform.position` 算（与 `OnUse` 一致） |
 | 虚钩子 | `protected virtual void OnStart() { }` | 抽到职业且本局数值到达后调用一次 |
 | 虚钩子 | `protected virtual void OnReceive(in RoleSignal signal) { }` | 收到自己 `RoleLogic` 发来的通知，调用时机在 `RoleInfo.Received` 之后 |
 | 虚钩子 | `protected virtual void OnTick() { }` | 每帧调用一次，未生效时也调用 |
 | 虚钩子 | `protected virtual void OnEnd() { }` | 职业结束或切换时调用一次，用于收掉自定义画面与声音 |
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
-| 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时这一下照常发出 |
-| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许和冷却排在它前面 |
-| 虚钩子 | `protected virtual string Hint() => null;` | 替换默认按键说明，返回词表键，不换返回 `null` |
-| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形 |
-| 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出的按最近的一头算。返回 `null` 按默认画：生效时是剩余时间，冷却时是进度。每帧问一次 |
+| 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时停用本机画面，这一下仍按原 `Target()` 照常发出（异常前对 `target` 的改写不生效） |
+| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许、冷却中与生效期间排在它前面（仍每帧调用，仅在未命中上述状态时展示） |
+| 虚钩子 | `protected virtual string Hint() => null;` | 替换默认按键说明，返回词表键，不换返回 `null`（自动替换 `{key}`、游戏输入名、`{<数值键>}`、共享冷却厨师的 `{cooldown}` 及 `{target}` 选中玩家名；`Reserve` 职业未生效且储备未满时由地基回充倒计时覆盖） |
+| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形（被动职业返回非 `null` 时始终保留自绘条与该文字，即使被抱、受困或命中阻挡情形也不覆盖）。用 `Reserve` 的职业右侧一直写还剩几秒，这里返回的动作名只写在原版那一行按键上，生效时也写 |
+| 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出 `[0, 1]` 按最近端点钳制（注意：运行期不拦截 `float.NaN`，请勿返回 `NaN`）。返回 `null` 按默认画：生效为剩余时间、储备为当前占比、冷却为进度、情形受阻为 `0`、就绪或被动为 `1`。每帧问一次 |
 | 虚钩子 | `protected virtual bool Glow() => Active;` | 技能条要不要亮成金色，默认跟着 `Active`。被动职业没有生效，靠它表示正在起作用。每帧问一次 |
 
 ### `RoleUse` 与 `RoleSignal`
@@ -302,13 +302,13 @@ dotnet build extensions/RatLab.RoundNotes -c Release
   - `public PlayerController Player { get; }`：该玩家此刻的身体，不在场时为 `null`。
   - `public T Read<T>() where T : unmanaged`：读出附带的非托管数据；类型字节长度须与发送时一致，否则抛 `InvalidOperationException`；未附带数据的通知不可调用 `Read<T>()`。
   - `public float Number(RoleNumber number)`：读取该职业本局已除以 `scale` 的数值。
-  - `public void Say(string key)`：按本机语言在左下角显示该职业词表中的一行，`{key}`、`{cooldown}` 与本局数值会自动替换。
+  - `public void Say(string key)`：按本机语言在左下角显示该职业词表中的一行，`{key}`、游戏输入名、`{<数值键>}` 与共享冷却厨师的 `{cooldown}` 会自动替换（缺键抛 `KeyNotFoundException` 并由地基停用本机画面）。
 
 ### 调用顺序与运行边界
 
 1. 开局抽签后，房主先发出各人首份状态与本局锁定数值，再调用 `RoleLogic.OnStart()`（厨师在开局三选一确定后调用）；客机等首份状态和数值都到达后才创建 `RoleView` 并调用 `RoleView.OnStart()`。
 2. `OnUse` 返回 `true` 后，作者未在 `OnUse` 中改写过的 `Left` 与 `Wait` 才填入默认值（`OwnCooldown` 为 `true` 时不自动写入 `Wait`）；未填 `Duration` 但手动给了 `Left > 0` 也会进入生效态。
-3. 每帧先检查持续时间耗尽或自动收招条件（触发 `OnStop()`），再调 `RoleLogic.OnTick()`；客户端每帧先调 `RoleView.OnTick()`，随后依次询问 `Target()`、`Blocked()`、`Hint()`、`Status()`。
+3. 每帧先检查持续时间耗尽或自动收招条件（触发 `OnStop()`），再调 `RoleLogic.OnTick()`；客户端每帧先调 `RoleView.OnTick()`，随后依次询问 `Target()`、`Blocked()`、`Hint()`、`Status()`、`Fill()`、`Glow()`。
 4. `SignalSelf`、`SignalTo`、`SignalAll` 在接收端先调 `RoleInfo.Received`，若为本人职业且本人有有效 `RoleView` 则接着调 `RoleView.OnReceive`。反向 `RoleView.Send` 触发房主端 `RoleLogic.OnReceive`。
 5. 复活沿用原职业，只更新 `Player`/`Rat`，不重新调 `OnStart()`。职业结束时（对局结束、断线、被换走或异常）仍在生效的先调 `OnStop()`，随后仅调一次 `OnEnd()` 并清空该职业所有 `Occupy`。
 
@@ -400,7 +400,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 「厨师通用」是「厨师」页名单上的第一项，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 把「基础冷却」画成其中一组。点它的「恢复默认」会还原三个开关、屏息时长、屏息冷却、搬笼冷却和 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。
 
-[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[Rats] Tarot` 和 `[Chef] Gambler` 的详情页分别读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。`GambleSeconds` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
+[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[tarot] Enabled` 和 `[Chef] Gambler` 的详情页分别读写 `[tarot] cooldown` 和 `[Skills]` 下的 `GambleRange`、`GambleSeconds`、`GambleCooldown`。`GambleSeconds` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
 
 [抽牌概率](../src/RatLab.Advanced/Settings/TarotOptions.cs)由房主在塔罗师详情页设置，权重只供房主结算。活鼠按[本局牌率](ability-model.md#抽牌和猜碗)抽牌。首次死亡的塔罗师用原有幽灵操作，按本局天使概率尝试复活本人，不新增 API 事件。对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。所有收件人都看到抽牌者、受牌鼠和相关搭档的姓名。只有恋人配对双方看到两人的饱食度变化量。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗阶段通知](protocol.md#赌徒猜碗)只送当事双方。原版仍同步三只碗、物权和占用关系。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。天使牌使用原版幽灵复活流程。世界牌完成任务仍走[原版胜负检查](../src/RatLab.Advanced/TarotGoal.cs)。
 

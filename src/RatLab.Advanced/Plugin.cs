@@ -311,15 +311,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Gamble.Ready(sender, turn, actor);
     }
 
-    internal static void RequestTarot(ulong sender, ulong target, double at)
-    {
-        if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
-            rat.OwnerClientId != sender)
-            return;
-        if (Jobs.UseTarot(rat, target, at) && CanUseRoles)
-            Broadcast(GameManager.instance);
-    }
-
     internal static void RequestPuppet(ulong sender, PuppetRequest request)
     {
         if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
@@ -347,7 +338,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             return;
         // 同一次抱持只更新本人进度，拉扯另发给厨师。魔术师换入或换出、格斗家挣脱仍刷新全员。
         if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(rat) && holder.Equals(rat.HeldByVar.Value) &&
-            (rat.IsHeldByChef || Jobs.Assigned(rat.OwnerClientId) == Job.Scout))
+            rat.IsHeldByChef)
             Session.Send(rat.OwnerClientId, Jobs.State(rat));
         else
             Broadcast(GameManager.instance);

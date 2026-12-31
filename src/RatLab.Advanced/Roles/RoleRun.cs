@@ -13,18 +13,18 @@ internal sealed class RoleRun : IRoleHost
 {
     private readonly RoleSheet _sheet;
     private readonly RoleClock _clock;
+    private readonly RoleLife _life;
     private readonly IRoleWire _wire;
     private readonly Func<PlayerController> _body;
     private readonly Dictionary<PlayerController, IDisposable> _occupied = new();
     private RoleLogic _logic;
-    private int _deaths;
-    private bool _dead, _ghostUsed;
 
-    internal RoleRun(ulong owner, RoleSheet sheet, RoleClock clock, IRoleWire wire, Func<PlayerController> body)
+    internal RoleRun(ulong owner, RoleSheet sheet, RoleClock clock, RoleLife life, IRoleWire wire, Func<PlayerController> body)
     {
         Owner = owner;
         _sheet = sheet;
         _clock = clock;
+        _life = life;
         _wire = wire;
         _body = body;
     }
@@ -57,26 +57,25 @@ internal sealed class RoleRun : IRoleHost
             return true;
         }
         bool ghost = (now & Situation.Ghost) != 0;
-        if ((now & RoleGate.Blocks(Role)) != 0 || (ghost && !LastChance) || !_clock.Ready(at))
+        if ((now & RoleGate.Blocks(Role)) != 0 || (ghost ? !LastChance : !_clock.Ready(at)))
             return false;
         bool used = false;
         // 作者的代码可能让本局当场结束，那时不能再记成放成了。
-        Guard(() => used = _clock.Use(() => _logic.RunUse(use) && !Ended));
-        _ghostUsed |= used && ghost;
+        // 死后那一次不看冷却和储备，也不扣。复活以后，死前剩下的接着算。
+        Guard(() => used = ghost ? _logic.RunUse(use) && !Ended : _clock.Use(() => _logic.RunUse(use) && !Ended));
+        if (used && ghost)
+            _life.Spend();
         return used || Ended;
     }
 
     // 放开 Ghost 的职业，只在首次死亡后能放成一次。
-    internal bool LastChance => _deaths == 1 && !_ghostUsed;
+    internal bool LastChance => !Ended && _life.LastChance(Role);
 
-    // 每帧一次。taken 是眩晕、死亡或被别人拉走，dead 是真的死了，离体不算。返回 true 表示收招了。
-    internal bool Tick(Situation now, bool taken, bool dead)
+    // 每帧一次。taken 是眩晕、死亡或被别人拉走。返回 true 表示收招了。
+    internal bool Tick(Situation now, bool taken)
     {
         if (Ended)
             return false;
-        if (dead && !_dead)
-            _deaths++;
-        _dead = dead;
         bool stopped = _clock.Active && (_clock.Expired || taken || (now & RoleGate.Breaks(Role)) != 0);
         if (stopped)
             Guard(Stop);

@@ -107,7 +107,11 @@ namespace RatLab.Advanced
         private sealed class LocalWire : IRoleWire
         {
             private static ulong Me => Plugin.Seat(GameManager.instance.GetControlledPlayerController());
-            public void Press(in RolePress press) => Inbox.OnPress(Me, press);
+            public void Press(in RolePress press)
+            {
+                if (Room.Ready && !PracticeHub.Open && !PracticeFocus.Blocked)
+                    Inbox.OnPress(Me, press);
+            }
             public void Send(ulong role, byte code, byte[] data) => Inbox.OnSend(Me, role, code, data);
             public void SignalAll(ulong role, ulong owner, byte code, byte[] data) => Inbox.OnSignal(role, owner, code, data);
             public void Numbers(IReadOnlyList<RoleValues> roles) => Inbox.OnNumbers(roles);
@@ -205,16 +209,9 @@ namespace RatLab.Advanced
                 CaughtTrap.Answer(Plugin.Seat(rat), actor, turn, direction);
         }
 
-        public static void RequestTarot(ulong target, double at)
-        {
-            if (!Room.Ready || PracticeHub.Open || PracticeFocus.Blocked ||
-                GameManager.instance.GetControlledPlayerController() is not RatController rat ||
-                !rat || !rat.IsSpawned || !rat.IsControlled ||
-                API.Round.ControlledPlayer(rat.OwnerClientId) != rat)
-                return;
-            if (Jobs.UseTarot(rat, target, at))
-                Room.Refresh();
-        }
+        // 专项检查跳过准星直接发请求，核对重复的、够不着的和第二次死亡后的。
+        public static void RequestTarot(ulong target, double at) => Wire.Press(
+            new RolePress(RoleRuntime.Of(Job.Tarot).Key, at, default, Vector3.forward, target + 1));
 
         public static void SendTarot(ulong to, TarotResult result)
         {

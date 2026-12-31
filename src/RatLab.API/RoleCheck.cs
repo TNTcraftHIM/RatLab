@@ -10,7 +10,7 @@ internal static class RoleCheck
     private const int MaxGuid = 64;
 
     // 文案里已经有意思的名字，数值不能再用。发布后不再加长。
-    private static readonly string[] Reserved = { "key", "use", "tip" };
+    private static readonly string[] Reserved = { "key", "target", "use", "tip", "note" };
 
     // 文案里能写的其他按键，就是游戏自己的输入名。数值键只许小写，不会撞名。
     internal static readonly string[] Inputs =
@@ -48,7 +48,7 @@ internal static class RoleCheck
                 continue;
             }
             if (!ValidName(number.Key) || System.Array.IndexOf(Reserved, number.Key) >= 0)
-                problems.Add($"The number key '{number.Key}' may only use a-z, 0-9 and hyphens, and may not be key, use or tip.");
+                problems.Add($"The number key '{number.Key}' may only use a-z, 0-9 and hyphens, and may not be key, target, use, tip or note.");
             else if (!used.Add(number.Key))
                 problems.Add($"The number key '{number.Key}' is used twice. Cooldown, Duration and Reserve are already included.");
             if (number.Min >= number.Max || number.Initial < number.Min || number.Initial > number.Max)
@@ -99,7 +99,7 @@ internal static class RoleCheck
     // 名字写错时没有东西可填，玩家会看到花括号原文。每种语言都查，译文里写错的作者自己看不见。
     private static void CheckSlots(RoleInfo role, List<string> problems)
     {
-        var known = new HashSet<string>(Inputs) { "key" };
+        var known = new HashSet<string>(Inputs) { "key", "target" };
         foreach (var number in Role.List(role))
             if (number != null)
                 known.Add(number.Key);
@@ -109,9 +109,12 @@ internal static class RoleCheck
             if (row[0] == role.Name || row[0].StartsWith(role.Name + ".", System.StringComparison.Ordinal))
                 for (int i = 1; i < row.Length; i++)
                     foreach (Match slot in Slot.Matches(row[i]))
-                        if (!known.Contains(slot.Groups[1].Value))
+                        // 设置页那一句要原样发给客机换语言，不填名字。
+                        if (row[0] == role.Name + ".note")
+                            problems.Add($"RatLab.{role.Words.Name}.tsv, row '{row[0]}' is shown as it is written. Remove {slot.Value}.");
+                        else if (!known.Contains(slot.Groups[1].Value))
                             problems.Add($"RatLab.{role.Words.Name}.tsv, row '{row[0]}': nothing fills in {slot.Value}. " +
-                                $"Use key, the key of one of its numbers, or an input: {string.Join(", ", Inputs)}.");
+                                $"Use key, target, the key of one of its numbers, or an input: {string.Join(", ", Inputs)}.");
     }
 
     private static bool ValidName(string name)

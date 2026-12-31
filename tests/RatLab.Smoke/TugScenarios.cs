@@ -13,7 +13,7 @@ internal static partial class Scenarios
     {
         Tick(Time.time + .25f);
         Fighter.Grab(Chef);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Last(Fighter).Struggle == 1 && Fighter.HeldByVar.Subscribers == 1,
             "the first held press attaches exactly one server-side listener to this grip");
     }
@@ -26,13 +26,13 @@ internal static partial class Scenarios
         float refresh = Time.time + .4f;
         Runner.Grab(Chef);
         int before = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Runner.TauntClientRpc();
         Require(Last(Runner).Struggle == 1 && Bus.Sent.Count == before && Runner.IsHeldByChef,
             "the host's first press and native RPC echo start one pair without any remote traffic");
         Tick(Time.time + .125f);
         float first = Time.time;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         var tug = Effects(before, EffectKind.Tug).Single();
         var viewer = Snapshot(Chef);
         Require(Bus.Sent.Count == before + 1 && tug.Id == Chef.OwnerClientId && tug.Cast.Actor == Runner.NetworkObjectId &&
@@ -41,14 +41,14 @@ internal static partial class Scenarios
             Runner.IsHeldByChef && Chef.HeldRat == Runner,
             "the second F sends a signed tug only to the holder without releasing the passenger");
         Tick(first + .0625f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         before = Bus.Sent.Count;
         Tick(first + .1875f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Bus.Sent.Count == before && Last(Runner).Struggle == 1,
             "a second press inside the 0.2-second interval is rejected without losing the first");
         Tick(first + .203125f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Effects(before, EffectKind.Tug).Length == 1 && Last(Runner).Struggle == 0 &&
             Runner.pickup.drops == 0 && Chef.HeldRat == Runner, "the next valid press completes the retained pair once");
         before = Bus.Sent.Count;
@@ -59,7 +59,7 @@ internal static partial class Scenarios
         Time.time += .4f;
         Time.frameCount++;
         before = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(RefreshedAllPeers(before) && Last(Runner).Struggle == 1,
             "a press at the deadline refreshes everyone immediately with the new progress");
         Tick(Time.time);
@@ -214,7 +214,7 @@ internal static partial class Scenarios
         {
             Tick(Time.time + .0625f);
             int sent = Bus.Sent.Count;
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             Require(Bus.Sent.Count == sent && Fighter.HeldByVar.Subscribers == 0,
                 "a broken grip or invalid body cannot start a tug");
         }
@@ -233,17 +233,17 @@ internal static partial class Scenarios
         Rejected();
         Fighter.ControllingClientIdVar.Value = id;
         Tick(Time.time + .125f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         var halfway = Snapshot(Fighter);
         Require(Last(Fighter).Struggle == 1 && Last(Fighter).Wait == 0, "a remote trickster uses the native F route while held");
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
         Fighter.Grab(Chef);
         Tick(Time.time + .125f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         var fresh = Snapshot(Fighter);
         Tick(Time.time + .125f);
         Bus.Inject(id, AimedRequest(90));
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         var pull = Effects(before, EffectKind.Tug).Single();
         Require(pull.Id == Chef.OwnerClientId && pull.Cast.Actor == Fighter.NetworkObjectId &&
             Effects(before, EffectKind.Rat).Length == 0 && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 0,
@@ -303,11 +303,11 @@ internal static partial class Scenarios
             {
                 Tick(Time.time + .125f);
                 int before = Bus.Sent.Count;
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 Require(Last(Runner).Struggle == 1 && Effects(before, EffectKind.Tug).Length == 0,
                     "every pair starts without movement or stored escape progress");
                 Tick(Time.time + (i == 19 && !right ? 8f : .125f));
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 var pulse = Effects(before, EffectKind.Tug).Single();
                 balance += pulse.Cast.X;
                 Require(pulse.Id == Chef.OwnerClientId && pulse.Cast.Actor == Runner.NetworkObjectId &&
@@ -320,7 +320,7 @@ internal static partial class Scenarios
             if (right)
             {
                 Tick(Time.time + .125f);
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
                 var pending = Last(Runner);
                 Tick((float)pending.RotationAt);
                 Require(pending.Struggle == 1 && Last(Runner).Struggle == 0 && Runner.IsHeldByChef &&
@@ -344,45 +344,45 @@ internal static partial class Scenarios
         Fighter.Grab(Chef);
         Require(Fighter.HeldByVar.Subscribers == 0, "a same-frame release and recapture clears the old grip");
         Tick(Time.time + .25f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Fighter.IsHeldByChef && Last(Fighter).Struggle == 1 && Locked().FighterTugs == 2,
             "the first press in a new grip cannot inherit progress or a new lobby preset");
         var eligible = Snapshot(Fighter);
         Tick(Time.time + 2f);
         Fighter.pickup.IsSpawned = false;
         int before = Bus.Sent.Count;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Bus.Sent.Count == before && Fighter.IsHeldByChef && Last(Fighter).Struggle == 1 &&
             Last(Fighter).Wait == 0 && Last(Chef).EscapeLock == 0, "a missing pickup cannot consume the last press or trigger a pull");
         Fighter.pickup.IsSpawned = true;
         Tick(Time.time + .125f);
         before = Bus.Sent.Count;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         float escaped = Time.time;
         Require(RefreshedAllPeers(before), "a successful escape immediately refreshes every player");
-        Require(!Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 45 &&
-            Last(Fighter).BoostUntil == escaped + 4 && Last(Chef).GripLock == 1.25f && Last(Chef).EscapeLock == 10 &&
+        Require(!Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 0 &&
+            Last(Fighter).BoostUntil == 0 && Last(Chef).GripLock == 1.25f && Last(Chef).EscapeLock == 10 &&
             Fighter.pickup.drops == 2 && Effects(before, EffectKind.Tug).Single().Id == Chef.OwnerClientId,
             "the second valid press sends the last tug and frees the fighter exactly once");
         Tick(escaped + 1.25f);
         Fighter.Grab(Chef);
         before = Bus.Sent.Count;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Tick(escaped + 1.375f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Bus.Sent.Count == before + 3 && Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 &&
-            Last(Fighter).Wait == 43.625f && Last(Fighter).BoostUntil == escaped + 4 && Effects(before, EffectKind.Tug).Length == 1,
-            "a cooling fighter still pulls once per private pair without renewing the sprint or escaping");
+            Last(Fighter).Wait == 43.625f && Last(Fighter).BoostUntil == 0 && Effects(before, EffectKind.Tug).Length == 1,
+            "a cooling fighter still pulls once per private pair without escaping");
         Tick(escaped + 44.875f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         var cooling = Snapshot(Fighter);
         Tick(escaped + 45f);
-        Runner.TauntServerRpc(); // Broadcast the ready state before the fighter finishes the pair.
+        Runner.PressTaunt(); // Broadcast the ready state before the fighter finishes the pair.
         var ready = Snapshot(Fighter);
         Require(Decode<Frame>(cooling) is { Struggle: 1, Wait: .125f, EscapeLock: 0 } &&
             Decode<Frame>(ready) is { Struggle: 1, Wait: 0, EscapeLock: 0 },
             "the host reports the same pending press on both sides of the cooldown");
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         var pulled = Snapshot(Fighter);
         Require(Fighter.IsHeldByChef && Last(Fighter).Wait == 0 && Last(Fighter).Struggle == 0 &&
             Effects(before, EffectKind.Tug).Length == 2, "a pair started on cooldown cannot count toward a fresh escape");
@@ -430,7 +430,7 @@ internal static partial class Scenarios
         void Tap(float delay, int expected)
         {
             Tick(Time.time + delay);
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             int sent = Bus.Sent.Count;
             Fighter.TauntClientRpc();
             Require(Bus.Sent.Count == sent && Last(Fighter).Struggle == expected &&
@@ -462,7 +462,7 @@ internal static partial class Scenarios
             "only the chef who lost the rat hears about the stun");
         Require(!Chef.CanControlCharacter() && Runner.CanControlCharacter() && Fighter.CanControlCharacter(),
             "the freed fighter's chef is the only player who cannot move");
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Last(Fighter).Wait == 45 && Last(Fighter).BoostUntil == freed + 4,
             "the burst is ready right after an escape and starts its own cooldown");
         Tick((float)freed + .984375f);
@@ -500,7 +500,7 @@ internal static partial class Scenarios
         {
             Tick(Time.time + .125f);
             int sent = Bus.Sent.Count;
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             Require(Bus.Sent.Count == sent + (press % 2 == 0 ? 2 : 1) && Last(Fighter).Struggle == press,
                 $"fighter press {press} sends private progress and only completed pairs add a tug");
         }
@@ -508,7 +508,7 @@ internal static partial class Scenarios
         Require(Last(Fighter).Struggle == 29 && Fighter.IsHeldByChef && Effects(before, EffectKind.Tug).Length == 14,
             "twenty-nine presses leave one more to go at the maximum threshold");
         Tick(Time.time + .125f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         var released = Snapshot(Fighter);
         Require(!Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 && Effects(before, EffectKind.Tug).Length == 15,
             "the thirtieth valid press is the fifteenth and final pull");
@@ -549,11 +549,11 @@ internal static partial class Scenarios
             Fighter.Grab(Chef);
             var original = Last(Fighter);
             int sent = Bus.Sent.Count;
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             Require(Bus.Sent.Count == sent + 1 && Last(Fighter).Struggle == 1,
                 $"only the held {job} receives the first press");
             Tick(Time.time + .125f);
-            Fighter.TauntServerRpc();
+            Fighter.PressTaunt();
             var current = Last(Fighter);
             Require(Bus.Sent.Count == sent + 3 && current.Struggle == 0 && current.Wait == 0 && current.Energy == original.Energy &&
                 current.BoostUntil == 0 && current.PuppetActor == 0 && Fighter.IsHeldByChef &&
@@ -566,10 +566,10 @@ internal static partial class Scenarios
         Runner.Grab(Chef);
         int before = Bus.Sent.Count;
         Tick(Time.time + .125f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Job == Job.Mole && Last(Runner).Struggle == 1, "a mole can start a tug");
         Tick(Time.time + .125f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Struggle == 0 && Last(Runner).Wait == 0 && Effects(before, EffectKind.Tug).Length == 1 &&
             Runner.IsHeldByChef, "a mole's held presses do not start a report or use its cooldown");
 
@@ -582,7 +582,7 @@ internal static partial class Scenarios
         bool CanSwap() => (bool)preview.Invoke(null, new object[] { Fighter });
         Require(!CanSwap(), "a held magician has no swap prompt while the rats coincide");
         before = Bus.Sent.Count;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Bus.Sent.Count == before + 1 && Last(Fighter).Struggle == 1 && Last(Fighter).Wait == 0 &&
             Fighter.HungerAmountVar.Value == 1, "without a destination only the magician gets a progress frame at no cost");
         Runner.CharacterController.transform.position = new Vector3(2);
@@ -599,7 +599,7 @@ internal static partial class Scenarios
         Runner.HeldByVar.OnValueChanged += CheckGrip;
         Tick(Time.time + .125f);
         int swap = Bus.Sent.Count;
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Runner.HeldByVar.OnValueChanged -= CheckGrip;
         Require(RefreshedAllPeers(swap), "a magician swapping out of a grip immediately refreshes every player");
         Require(Chef.HeldRat == Runner && !Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 &&
@@ -611,11 +611,77 @@ internal static partial class Scenarios
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Fighter.Grab(Chef);
         Tick(Time.time + .125f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Tick(Time.time + .125f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 19.75f &&
             Almost(Fighter.HungerAmountVar.Value, .85f) && Effects(before, EffectKind.Tug).Length == 1 &&
             Effects(before, EffectKind.NoSwap).Length == 0, "a cooling magician can still complete a normal tug");
+    }
+
+    // A teammate under a bowl or in a pipe mouth can be picked. The caster and the Magician card keep the stricter rule.
+    private static void CheckCoveredSwap()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new[] { Job.None, Job.Magician, Job.None }, ChefStyle.Listen);
+        var home = new Vector3(6);
+        var cover = new Vector3(2);
+        void Place()
+        {
+            Tick(Time.time + 20.5f);
+            Fighter.CharacterController.transform.position = Scout.CharacterController.transform.position = home;
+            Runner.CharacterController.transform.position = cover;
+            Fighter.HungerAmountVar.Value = 1;
+        }
+        bool Swapped() => Fighter.CharacterController.transform.position == cover && Last(Fighter).Wait == 20 &&
+            Almost(Fighter.HungerAmountVar.Value, .85f);
+        bool Kept() => Fighter.CharacterController.transform.position == home && Last(Fighter).Wait == 0 &&
+            Fighter.HungerAmountVar.Value == 1;
+        var bowl = RatEnterable.Spawn(4730, cover);
+        bool TakenOver() => !Runner.EnteredObject && Fighter.EnteredObject == bowl && bowl.EnteredBy == Fighter &&
+            bowl.OwnerClientId == Fighter.OwnerClientId;
+
+        Place();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        Fighter.PressTaunt();
+        Require(Swapped() && Runner.CharacterController.transform.position == home && TakenOver(),
+            "a magician takes over the bowl and its owner while the hidden teammate walks free");
+        Place();
+        Fighter.PressTaunt();
+        Require(Kept() && TakenOver(), "a magician under a bowl cannot swap");
+        bowl.LetRatLeaveServerRpc();
+
+        bowl.LetRatEnterServerRpc(new(Runner));
+        bowl.EnteredBy = Scout;
+        Fighter.PressTaunt();
+        Require(Kept() && Runner.EnteredObject == bowl, "a bowl registered to another rat leaves the teammate out of the draw");
+        bowl.EnteredBy = Runner;
+
+        Fighter.Grab(Chef);
+        Fighter.PressTaunt();
+        Require(Swapped() && Chef.HeldRat == Runner && !Fighter.IsHeldByChef && TakenOver(),
+            "a held magician pulls the hidden teammate out of the bowl into the chef's grip");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        bowl.LetRatLeaveServerRpc();
+
+        Place();
+        var outward = Quaternion.Euler(0, 180, 0);
+        Runner.Teleport = new TeleportTube();
+        Runner.FirstPersonCameraPosition.rotation = outward;
+        Fighter.FirstPersonCameraPosition.rotation = Quaternion.Euler(0, 90, 0);
+        Fighter.PressTaunt();
+        Require(Swapped() && Runner.CharacterController.transform.position == home &&
+            Fighter.FirstPersonCameraPosition.rotation.Equals(outward),
+            "a magician landing in a pipe mouth faces the way the teammate did, so the pipe does not pull him in");
+        Runner.Teleport = null;
+
+        Place();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        Runner.RatStateVar.Value = RatController.RatState.Stunned;
+        Fighter.PressTaunt();
+        Require(Kept() && Runner.EnteredObject == bowl, "a stunned teammate stays out of the draw under a bowl too");
+        Runner.RatStateVar.Value = RatController.RatState.Normal;
+        bowl.LetRatLeaveServerRpc();
     }
 }

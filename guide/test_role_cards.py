@@ -15,9 +15,9 @@ import role_cards
 
 class RoleCardTests(unittest.TestCase):
     def test_tarot_action_and_target_are_separate(self):
-        hud = role_cards.translations("hud.tsv")
-        self.assertEqual(hud["action.tarot-ally"], ("替队友抽牌", "Draw for ally"))
-        self.assertEqual(hud["tarot.ally"], ("目标 · {0}", "Target · {0}"))
+        words = role_cards.translations("tarot.tsv")
+        self.assertEqual(words["tarot.ally-action"], ("替队友抽牌", "Draw for ally"))
+        self.assertEqual(words["tarot.ally"], ("目标 · {target}", "Target · {target}"))
 
     def test_built_cards_cover_both_languages_and_devices(self):
         with TemporaryDirectory() as out:
@@ -44,8 +44,8 @@ class RoleCardTests(unittest.TestCase):
                                  [name.lower() for name in names_in_game if name != "None"])
                 details = "".join(card.find("details").itertext())
                 self.assertIn("默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%", details)
-                self.assertIn("职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率", details)
-                self.assertIn("Roles & Tasks → Rat roles → Tarot Reader → Draw chances", details)
+                self.assertIn("「老鼠 → 塔罗师」", details)
+                self.assertIn("Rats → Tarot Reader", details)
                 self.assertIn("0% 只禁直抽，100% 只抽该牌", details)
                 self.assertIn("恋人无搭档时补抽", details)
                 self.assertIn("other 14 faces with equal odds", details)

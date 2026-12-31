@@ -23,7 +23,7 @@ public sealed partial class TrioProbe
     private static byte _answer;
     private static ulong[] _bowlIds;
     private static object _lastNotice;
-    private static byte[] _noticeBytes, _tarotBytes;
+    private static Packet _noticePacket, _tarotPacket;
     private static (ulong Owner, ulong Chef, ulong Tarot, ulong Partner)? _finished;
     internal static Vector2 Move { get; private set; }
     static partial void WatchTarot(Harmony harmony);
@@ -46,7 +46,7 @@ public sealed partial class TrioProbe
         _answer = 0;
         _bowlIds = null;
         _lastNotice = null;
-        _noticeBytes = _tarotBytes = null;
+        _noticePacket = _tarotPacket = null;
         _finished = null;
         Move = Vector2.zero;
     }
@@ -103,91 +103,82 @@ public sealed partial class TrioProbe
         else
             _badPacket |= bowl != 0 || ids.Any(i => i != 0) || _ready != 1;
         if (!Host)
-            _badPacket |= _wire != _notices || _noticeBytes == null ||
-                BitConverter.ToUInt32(_noticeBytes, 4) != (uint)Field("Turn") ||
-                BitConverter.ToDouble(_noticeBytes, 8) != until || BitConverter.ToUInt64(_noticeBytes, 16) != Id("Actor") ||
-                _noticeBytes[24] != (Cook ? 1 : 2) || _noticeBytes[25] != bowl ||
-                BitConverter.ToInt32(_noticeBytes, 26) != (int)Field("Result") ||
-                ids.Where((id, i) => BitConverter.ToUInt64(_noticeBytes, 30 + 8 * i) != id).Any();
+            _badPacket |= _wire != _notices || !_lastNotice.Equals(_noticePacket?.Body);
         Log($"kitchenNotice phase={result} side={Field("Side")} actor={Field("Actor")} bowl={bowl} " +
             $"wire={_wire} left={until - ServerNow:F3} valid={!_badPacket}");
     }
 
-    // No general Cast or task messages belong to this preset. Inspect private bytes before Session reads them.
+    // No general effects or task messages belong to this preset. Inspect private messages before Session reads them.
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
-        int p = reader.Position, n = reader.Length - p;
-        if (n is not (FrameBytes or 5 or 16 or 28 or 39 or 54 or SightPacket.Bytes))
+        var packet = Unpack(sender, reader);
+        switch (packet?.Kind)
         {
-            Log($"unexpected cards packet size={n} sender={sender}");
-            _badPacket = true;
-            return;
-        }
-        byte[] data = reader.ToArray();
-        int I(int i) => BitConverter.ToInt32(data, p + i);
-        ulong U(int i) => BitConverter.ToUInt64(data, p + i);
-        uint epoch = BitConverter.ToUInt32(data, p);
-        _badPacket |= epoch == 0 || (_epoch != 0 && epoch != _epoch);
-        switch (n)
-        {
-            case FrameBytes:
-                _badPacket |= Host || sender != NetworkManager.ServerClientId || I(20) is not (0 or 1) ||
-                    data[p + 261] != (I(20) == 1 ? 16 : 0) || data.Skip(p + 262).Any(b => b != 0);
-                if (I(20) != 1)
+            case null:
+                break;
+            case "State":
+                if (!ReadState(sender, packet, 16))
                     return;
                 _frames++;
-                _badPacket |= I(24) is not (0 or 4 or 14) || I(100) != (I(24) == 4 ? 8 : 0) ||
-                    I(104) != 0 || !DefaultCards(data, p);
+                string job = packet.Name("Job");
+                _badPacket |= job is not ("None" or "Chef" or "Tarot") ||
+                    packet.Name("Style") != (job == "Chef" ? "Gambler" : "Listen") || packet.Get<int>("Layout") != 0;
                 break;
-            case SightPacket.Bytes:
+            case "Numbers":
+                ReadSettings(sender, packet);
+                break;
+            case "Sight":
                 // The host enters InLobby synchronously. A final sight sample can arrive while the guest
                 // still sees the old restaurant. Session ignores it. Verify it against the retired bodies.
                 if (_finished is { } old && Game.CurrentGameState.Value == GameState.InLobby && Epoch == 0)
                 {
-                    bool valid = Host && _cardsRound == 2 && epoch == _epoch && sender == old.Owner && sender != Net.LocalClientId &&
-                        U(4) == old.Chef && U(4) != U(12) && (U(12) == old.Tarot || U(12) == old.Partner) &&
-                        BitConverter.ToDouble(data, p + 20) is >= 0 and < double.PositiveInfinity && data[p + 28] <= 1;
+                    ulong chef = packet.Get<ulong>("Chef"), rat = packet.Get<ulong>("Rat");
+                    bool valid = Host && _cardsRound == 2 && packet.Epoch == _epoch && sender == old.Owner && sender != Net.LocalClientId &&
+                        chef == old.Chef && chef != rat && (rat == old.Tarot || rat == old.Partner) &&
+                        packet.Get<double>("SampledAt") is >= 0 and < double.PositiveInfinity && packet.Get<byte>("Seen") <= 1;
                     _badPacket |= !valid;
-                    Log($"retired sight epoch={epoch} sender={sender} chef={U(4)} rat={U(12)} valid={valid}");
+                    Log($"retired sight epoch={packet.Epoch} sender={sender} chef={chef} rat={rat} valid={valid}");
                 }
                 else
-                    _badPacket |= !Host || _cardsRound != 2 || !SightPacket.Matches(data, p, sender, Epoch, Game);
+                    _badPacket |= !Host || _cardsRound != 2 || !SightPacket.Matches(packet, sender, Epoch, Game);
                 break;
-            case 5:
-                _badPacket |= !Host || _cardsRound != 2 || sender != Game.ChefClientIdVar.Value || epoch != Epoch ||
-                    data[p + 4] is not (0 or 4);
-                if (data[p + 4] == 0)
+            case "Action":
+                _badPacket |= !Host || _cardsRound != 2 || sender != Game.ChefClientIdVar.Value || packet.Epoch != Epoch ||
+                    packet.Action is not (0 or 4);
+                if (packet.Action == 0)
                     _requests++;
                 break;
-            case 28:
+            case "Press":
                 _tarotRequests++;
-                _badPacket |= !Host || sender == Net.LocalClientId || !_actor || !_shell ||
-                    sender != _actor.OwnerClientId || U(4) != _actor.NetworkObjectId || U(12) != _shell.NetworkObjectId ||
-                    !(BitConverter.ToDouble(data, p + 20) is >= 0 and < double.PositiveInfinity);
+                _badPacket |= !Host || sender == Net.LocalClientId || !_actor || sender != _actor.OwnerClientId || !DrawsFor(packet, _shell);
                 break;
-            case 39:
+            case "Card":
                 _tarotResults++;
-                _tarotBytes = data.Skip(p).Take(n).ToArray();
-                int delta = unchecked((sbyte)data[p + 38]);
+                _tarotPacket = packet;
+                byte card = packet.Get<byte>("Card");
+                int delta = packet.Get<sbyte>("ShareDelta");
+                ulong partner = packet.Get<ulong>("Partner");
                 _badPacket |= Host || Cook || !_watchDraw || _tarotResults != 1 || sender != NetworkManager.ServerClientId ||
-                    epoch != Epoch || !_actor || !_shell ||
-                    U(4) != _actor.NetworkObjectId || U(12) != _shell.NetworkObjectId ||
-                    !ExpectedTarot(data[p + 28], data[p + 29]) ||
-                    (data[p + 28] == Lovers ? U(30) != _actor.NetworkObjectId || delta is < -50 or > 50 :
-                        U(30) != 0 || delta != 0);
+                    packet.Epoch != Epoch || !_actor || !_shell || packet.Get<ulong>("Caster") != _actor.NetworkObjectId ||
+                    packet.Get<ulong>("Target") != _shell.NetworkObjectId || !ExpectedTarot(card, packet.Get<byte>("Reveal")) ||
+                    (card == Lovers ? partner != _actor.NetworkObjectId || delta is < -50 or > 50 : partner != 0 || delta != 0);
                 break;
-            case 54:
+            case "Gamble":
                 _wire++;
-                _badPacket |= Host || sender != NetworkManager.ServerClientId || epoch != Epoch ||
-                    I(4) != 1 || U(16) != Id("Actor") || data[p + 24] != (Cook ? 1 : 2) ||
-                    (data[p + 25] != 0 && (Cook || _wire != 1 || I(26) != 5));
-                _noticeBytes = data.Skip(p).Take(n).ToArray();
+                _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch != Epoch ||
+                    packet.Get<uint>("Turn") != 1 || packet.Get<ulong>("Actor") != Id("Actor") ||
+                    packet.Name("Side") != (Cook ? "Chef" : "Rat") ||
+                    (packet.Get<byte>("Bowl") != 0 && (Cook || _wire != 1 || packet.Name("Result") != "Preparing"));
+                _noticePacket = packet;
                 break;
-            case 16:
-                ulong body = U(8);
-                _badPacket |= !Host || sender == Net.LocalClientId || epoch != Epoch || I(4) != 1 ||
+            case "Ready":
+                ulong body = packet.Get<ulong>("Actor");
+                _badPacket |= !Host || sender == Net.LocalClientId || packet.Epoch != Epoch || packet.Get<uint>("Turn") != 1 ||
                     !Net.SpawnManager.SpawnedObjects.TryGetValue(body, out var owner) ||
                     owner.OwnerClientId != sender || !ReadyActors.Add(body);
+                break;
+            default:
+                Unexpected(packet, sender);
                 break;
         }
     }

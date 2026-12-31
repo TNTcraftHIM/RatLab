@@ -266,19 +266,7 @@ internal static class LocalView
             return;
         }
         if (_state.Job == Job.Mole && AcceptInput)
-        {
             Shepherd.SendReport();
-            return;
-        }
-        if (_state.Job != Job.Tarot || !AcceptInput || !InputController.instance.GetTauntTriggered())
-            return;
-        // 被抱时只走原版嘲讽。塔罗师本人也用同一条目标请求，避免转身时改抽到旁边的鼠。
-        if (GameManager.instance.GetControlledPlayerController() is not RatController rat || !rat || !rat.IsOwner ||
-            rat.IsHeldByChef || RatStatus.Restrained(rat) || !TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job) ||
-            !rat.CanControlCharacter())
-            return;
-        if (!rat.HeldObject && !rat.IsStunnedOrDead() && !Puppet.IsShell(rat) && state.Wait <= FrameAge)
-            Tarot.Request(rat);
     }
 
     // 登记过的职业不分鼠和厨师，都从这里按。能不能放和技能条问的是同一处。
@@ -290,7 +278,8 @@ internal static class LocalView
         if (!(role.Side == RoleSide.Chef ? input.GetSprintStarted() : input.GetTauntTriggered()))
             return;
         var me = GameManager.instance.GetControlledPlayerController();
-        if (!Matches(me) || !me.CanControlCharacter() || RatStatus.Stunned(me) || (me is RatController rat && SkillExpired(rat)))
+        if (!Matches(me) || !me.CanControlCharacter() || RatStatus.Stunned(me) || (me is RatController rat && SkillExpired(rat)) ||
+            (me is GhostController ghost && StartsAltar(ghost)))
             return;
         bool held = me is RatController { IsHeldByChef: true } && RoleGate.TakesTug(role);
         bool active = _state.BoostUntil > me.NetworkManager.ServerTime.Time;
@@ -298,6 +287,17 @@ internal static class LocalView
             RoleRuntime.Press(role);
         else if (role.Side == RoleSide.Chef)
             NativeHud.Denied();
+    }
+
+    // 两个动作绑在同一个键上时，对着能用的法阵按下去只算用法阵。
+    // 法阵是即时交互，GetCurrentInteractable 只返回读条中的对象。
+    private static bool StartsAltar(GhostController ghost)
+    {
+        if (InputController.instance.GetInteractionStartTriggered(InteractionKey.Use))
+            foreach (var action in ghost.PossibleInteractables)
+                if (action is Pentagram altar && altar && altar.CanBeInteractedBy(ghost))
+                    return true;
+        return false;
     }
 
     internal static bool CanRecallGun(ChefController chef) =>
@@ -308,19 +308,14 @@ internal static class LocalView
         if (!AcceptInput)
             return false;
 
-        if (_state.Job is Job.Medium or Job.Tarot && InputController.instance.GetTauntTriggered())
+        if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
         {
             var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
             if (!Matches(ghost) || !ghost.CanControlCharacter())
                 return false;
             if (!Afterlife)
-                return _state.Job == Job.Medium; // 只有主动离体的通灵师能发普通归位请求。
-            // 法阵是即时交互，GetCurrentInteractable 只返回读条中的对象。
-            if (InputController.instance.GetInteractionStartTriggered(InteractionKey.Use))
-                foreach (var action in ghost.PossibleInteractables)
-                    if (action is Pentagram altar && altar && altar.CanBeInteractedBy(ghost))
-                        return false;
-            return _state.Job == Job.Tarot || Projection.VesselFor(ghost);
+                return true; // 主动离体的通灵师发普通归位请求。
+            return !StartsAltar(ghost) && Projection.VesselFor(ghost);
         }
 
         if (_state.Job != Job.Chef || _state.Style == ChefStyle.None || RoleRuntime.Of(_state.Style) != null)

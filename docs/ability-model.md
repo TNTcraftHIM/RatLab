@@ -100,14 +100,7 @@ shaman.thunder
 
 [能力目录](../guide/data/abilities.json)现有 24 个身份与工具条目、28 个动作、266 个原子操作和 130 个局面。[结果类型表](../guide/data/effects.json)中，40 种类型有直接点值，另 6 种只记录过程。局面数是预先列出的分支数。
 
-[技能参数](../src/RatLab.Advanced/Settings/SkillOptions.cs)共 70 项。鼠职 28 项，厨师流派 36 项，厨师通用 6 项。除守望者的报警前等待由房主单独设置，其他 69 项随对局同步。下表按[当前默认值和范围](../src/RatLab.Advanced/Rules/Tuning.cs)列出抽牌与猜碗的四项参数。选鼠范围用米，其余用秒。「猜碗时限」只调揭碗时间，追抓固定为 2 秒。
-
-| 身份 | 参数 | 配置键 | 默认 | 可调范围 |
-| --- | --- | --- | ---: | ---: |
-| 塔罗师 | 抽牌冷却 | `TarotCooldown` | 30 | 10～120 |
-| 赌徒 | 选鼠范围 | `GambleRange` | 6 | 2～12 |
-| 赌徒 | 猜碗时限 | `GambleSeconds` | 6 | 2～10 |
-| 赌徒 | 猜碗冷却 | `GambleCooldown` | 30 | 15～120 |
+[技能参数](../src/RatLab.Advanced/Settings/SkillOptions.cs)共 70 项。鼠职 28 项，厨师流派 36 项，厨师通用 6 项。除守望者的报警前等待由房主单独设置，其他 69 项随对局同步。默认值和范围见[老鼠职业详情](design.md#老鼠职业详情28-项)和[厨师流派详情](design.md#厨师流派详情35-项)。
 
 [v39 四项评分](../RatLabTheory/ratings/README.md)保留当时 18 个身份、56 项技能与被动的版本范围。新版的[单次预算](roles.md#三-如何计分)按当前动作计算，不补写历史评分。
 

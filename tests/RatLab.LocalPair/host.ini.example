@@ -41,7 +41,6 @@ QuickCarry = true
 
 [Skills]
 GunRecallCd = 137
-TarotCooldown = 43
 GambleRange = 9
 GambleSeconds = 7
 GambleCooldown = 53
@@ -88,6 +87,7 @@ Enabled = false
 
 [tarot]
 Enabled = false
+cooldown = 43
 
 [listen]
 Enabled = false

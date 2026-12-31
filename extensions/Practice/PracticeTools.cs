@@ -367,15 +367,50 @@ namespace RatLab.Advanced
                 (_deck != null && _wildcard == id && now >= _rotationAt) ||
                 Puppet.IsActor(rat) || Puppet.IsPropActor(rat))
                 return false;
+            if (RoleRuntime.Of(job) is { } role)
+                return RoleRuntime.RestorePracticeSkill(id, role, apply);
             if (Energy.TryGetValue((id, job), out var energy))
             {
-                if (energy.Active || energy.Left(Time.time) >= (job == Job.Scout ? Balance.ScanSeconds : Balance.SpiritSeconds))
+                if (energy.Active || energy.Left(Time.time) >= Balance.SpiritSeconds)
                     return false;
                 if (apply)
-                    Energy[(id, job)] = job == Job.Scout ? Reservoir.Scout() : Reservoir.Spirit();
+                    Energy[(id, job)] = Reservoir.Spirit();
                 return true;
             }
             return _cooldowns.RestorePracticeSkill(job, id, rat.NetworkObjectId, now, apply);
+        }
+    }
+
+    internal static partial class RoleRuntime
+    {
+        internal static bool RestorePracticeSkill(ulong id, Role role, bool apply) =>
+            Clock(id, role) is { } clock && clock.RestorePracticeSkill(apply);
+    }
+
+    internal sealed partial class RoleClock
+    {
+        // 补满储备或清掉冷却。生效中和没有可补的都返回 false。
+        internal bool RestorePracticeSkill(bool apply)
+        {
+            if (Active || (_reserve?.Full((float)_now()) ?? Wait <= 0f))
+                return false;
+            if (apply)
+            {
+                _readyAt = 0;
+                _reserve?.Refill();
+            }
+            return true;
+        }
+    }
+
+    internal sealed partial class Reservoir
+    {
+        internal bool Full(float now) => Left(now) >= _capacity;
+
+        internal void Refill()
+        {
+            _stored = _capacity;
+            _rechargeAt = 0;
         }
     }
 

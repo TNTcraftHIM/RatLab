@@ -551,7 +551,7 @@ internal static partial class Scenarios
             Tick(Time.time + .5f);
             Tick(Time.time + 2.5f);
             if (job != Job.Glider)
-                Runner.TauntServerRpc();
+                Runner.PressTaunt();
             Request(4, 0);
             Tick(Time.time + .5f);
             var frame = Last(Runner);

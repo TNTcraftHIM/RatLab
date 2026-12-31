@@ -3,6 +3,7 @@
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 $folder = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-interrupt-' + [guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$folder/SYNTHETIC.txt" -Value 'Synthetic interruption records only. No game has been launched.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
@@ -30,9 +31,9 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             "$prefix r=0 boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 channel=ratlab.rooms.7.$version"
             "$prefix r=0 advancedChannel=$advancedChannel"
-            "$prefix r=0 OK cage check default 16, cage report 21, care 30, snare 17"
-            "$prefix r=0 OK action packet 5 bytes, medium afterlife command 5"
-            "$prefix r=0 OK gamble ready 16 and notice 54"
+            "$prefix r=0 $RatLabLayout"
+            "$prefix r=0 OK cage check default 16"
+            "$prefix r=0 OK medium afterlife command 5"
             "$prefix r=0 version=$version modules=$ids rooms=$rooms"
             "$prefix r=0 OK silent, local transport, isolated profile"
             "$prefix r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True"
@@ -71,10 +72,9 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
                 $before.Replace($advancedChannel,"ratlab.advanced.v$old")
             }
             $before.Replace($advancedChannel,'ratlab.advanced.0.0.55')
-            $before.Replace('action packet 5 bytes','action packet 6 bytes')
+            $before.Replace("Action:$($RatLabWire.Action)","Action:$($RatLabWire.Action - 1)")
             $before.Replace('afterlife command 5','afterlife command 0')
-            $before.Replace('gamble ready 16','gamble ready 9')
-            $before.Replace('notice 54','notice 31')
+            $before.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)")
             $before.Replace("version=$version",'version=0.0.0')
             $before.Replace('PASS checks=','FAIL checks=')
             $before.Replace("sameConnection=$same","sameConnection=$(!$same)")

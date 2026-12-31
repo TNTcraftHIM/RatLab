@@ -108,7 +108,6 @@ internal static class RoleIntro
             {
                 "job.fighter" => Copy.Format(id, button, second, tuning.Stamina),
                 "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
-                "job.magician" => Copy.Format(id, button, second, tuning.SwapCost),
                 "job.wildcard" => Copy.Format(id, button, second, tuning.RotationSeconds),
                 "style.listen.tip" => Copy.Format(id, button, second, tuning.ListenFollow),
                 "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),

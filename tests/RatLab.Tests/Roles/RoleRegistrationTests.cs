@@ -98,6 +98,7 @@ public sealed class RoleRegistrationTests : IDisposable
     [InlineData("key")]
     [InlineData("use")]
     [InlineData("tip")]
+    [InlineData("note")]
     [InlineData("Block")]
     public void NumberKeysCannotUseReservedOrUppercaseNames(string key)
     {
@@ -176,6 +177,11 @@ public sealed class RoleRegistrationTests : IDisposable
         info.Side = RoleSide.Chef;
         Assert.DoesNotContain("in {cooldown}", Assert.Throws<ArgumentException>(() => Roles.Register(_plugin, info)).Message);
     }
+
+    // 填得出来的名字也不行，这一行要原样发给客机换语言。
+    [Fact]
+    public void TheLineOnTheSettingsPageTakesNoNames() => Refused("row 'noted.note' is shown as it is written. Remove {cooldown}",
+        new RoleInfo("noted", Words) { Logic = () => new Logic(), Cooldown = Cooldown });
 
     [Fact]
     public void PassiveRolesNeedNoLogicAndHaveNoCooldown()

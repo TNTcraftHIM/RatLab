@@ -19,7 +19,7 @@
     <Compile Include="../../src/RatLab.API/PluginPatches.cs" Link="Network/PluginPatches.cs" />
     <Compile Include="../../src/RatLab.API/Role*.cs;../../src/RatLab.API/IRoleHost.cs;../../src/RatLab.API/Situation.cs;../../src/RatLab.API/ConfigBinding.cs"
              Link="Roles/%(Filename)%(Extension)" />
-    <Compile Include="../../src/RatLab.Advanced/Roles/IRoleWire.cs;../../src/RatLab.Advanced/Roles/RoleSheet.cs;../../src/RatLab.Advanced/Roles/RoleGate.cs;../../src/RatLab.Advanced/Roles/RoleClock.cs;../../src/RatLab.Advanced/Roles/RoleRun.cs;../../src/RatLab.Advanced/Roles/RoleStage.cs;../../src/RatLab.Advanced/Roles/RoleAim.cs"
+    <Compile Include="../../src/RatLab.Advanced/Roles/IRoleWire.cs;../../src/RatLab.Advanced/Roles/RoleSheet.cs;../../src/RatLab.Advanced/Roles/RoleGate.cs;../../src/RatLab.Advanced/Roles/RoleClock.cs;../../src/RatLab.Advanced/Roles/RoleLife.cs;../../src/RatLab.Advanced/Roles/RoleRun.cs;../../src/RatLab.Advanced/Roles/RoleStage.cs;../../src/RatLab.Advanced/Roles/RoleAim.cs"
              Link="Roles/%(Filename)%(Extension)" />
     <Compile Include="../../src/RatLab.API/Round.cs;../../src/RatLab.API/IGoalOverride.cs" Link="Network/%(Filename)%(Extension)" />
     <Compile Include="../../extensions/RatLab.MapLoader/Map.cs" Link="Network/Map.cs" />
