@@ -1,9 +1,9 @@
 key	Chinese (Simplified)	English
 shepherd	牧羊人	Shepherd
 shepherd.card	策反内鬼，传送到报点附近	Recruit a Mole, jump to pings
-shepherd.use	抱住清醒鼠按 {key} 策反，再按交互键放手。空手追报点会加速	Press {key} to recruit an awake rat you're holding, then Use to let go. Chase pings faster empty-handed.
-shepherd.tip	报点后 {swap} 秒内按 {key} 传到最近的可用报点旁。可带枪和物品，不能带鼠	After the Mole pings, press {key} within {swap}s to teleport to the closest safe ping. Take a gun or item, leave the rat.
-shepherd.note	开局至少 3 只鼠。抱清醒鼠按冲刺键策反，交互键放手。须另有笼外自由鼠。换人后前内鬼恢复原职业，旧报点作废。内鬼照常挨饿，进食缩短报点冷却，换人继承冷却，死亡清零。报点后限时内按冲刺键传到最近可用报点旁，限一次。可带物，不能带鼠。	Requires at least 3 starting rats. Hold an awake rat with another free. Sprint recruits, Use releases. A new Mole gives the old one their role back and clears pings. Moles get hungry; eating cuts ping cooldown, replacements inherit it and death resets it. Tap Sprint before time runs out to teleport once near the closest safe ping. Items only, no rats.
+shepherd.use	抱住醒着的鼠按 {key}，把它策反成内鬼	Hold an awake rat and press {key} to turn it into your Mole.
+shepherd.tip	内鬼报点后，马上按 {key} 传到最近的报点旁。不能带着鼠传	When the Mole reports, quickly press {key} to teleport to the closest spot. You can't bring a rat.
+shepherd.note	内鬼和你一起赢，放开它才会报点。再策反另一只，前一个就变回老鼠。开局至少 3 只鼠才会出现。	The Mole wins with you and reports once released. Turn another rat and the old Mole goes back to its team. Needs at least 3 rats at the start.
 shepherd.swap	报点后传送时限（秒）	Teleport window after ping (s)
 shepherd.food	减 1 秒需饱食度（%）	Fullness per 1s saved (%)
 shepherd.boost	空手朝内鬼标记加速（%）	Speed to ping, empty-handed (%)

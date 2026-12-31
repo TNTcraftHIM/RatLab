@@ -35,7 +35,7 @@ internal static partial class NativeHud
             missing |= key == Unbound;
             return key;
         });
-        return missing ? MissingBinding : Hunter.FormatTip(sheet, row, text);
+        return missing ? MissingBinding : text;
     }
 
     // 被动职业没有「能不能按」，它自己写了右侧短字就一直用自己的，被抱住和不能行动时也留着。

@@ -1,7 +1,7 @@
 key	Chinese (Simplified)	English
 mole	内鬼	Mole
-mole.use	你和厨师一起赢。厨师放手后，按 {key} 标记眼前的鼠	Win with the chef. Once released, press {key} to ping rats in sight.
-mole.tip	吃完食物能更快报点。厨师传送时你不动，也不掉物	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
+mole.use	你现在和厨师一起赢。厨师放手后，按 {key} 把眼前的鼠报给厨师	You now win with the chef. Once released, press {key} to report the rats in sight.
+mole.tip	吃东西能更快再报	Eat to report again sooner.
 mole.action	向厨师报点	Ping for chef
 mole.report	标记眼前的鼠	Mark rats in sight.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.

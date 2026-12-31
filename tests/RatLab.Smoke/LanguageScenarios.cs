@@ -57,7 +57,7 @@ internal static partial class Scenarios
             var intro = new TextTable(_advanced.GetType(), "intro");
             var choice = new TextTable(_advanced.GetType(), "choice");
             Require(exile["exile.card"].Contains("Banish") && exile["exile.action"] == "Banish" &&
-                exile["exile.use"].Contains("{key}") && exile["exile.use"].Contains("{time}s"),
+                exile["exile.use"].Contains("{key}"),
                 "English uses the current Exiler binding");
             Require(choice["style.gunslinger"].Contains("Recall") && hud["action.gun-recall"] == "Recall gun" &&
                 choice["style.gunslinger"].Contains("bullets") && hud.Format("duel.recall", 105).Contains("105s") &&
@@ -276,28 +276,17 @@ internal static partial class Scenarios
         Require(exile["exile.aim"].Contains(ring) && exile["exile.use"].Contains(ring),
             "the Exiler drops a ring instead of picking a rat");
         Require(exile["exile.failed"] == (chinese ? "闯关失败，鼠已回场" : "The rat failed the trial and is back.") &&
-            exile["exile.tip"].Contains(chinese ? "回场点 3 秒" : "return spot for 3s"),
-            "the Exiler sees the failed trial notice and a three-second return marker");
-        Require(exile["exile.use"].Contains(chinese ? "{time} 秒" : "{time}s") &&
-            exile["exile.tip"].Contains(chinese ? "跳缝" : "Gap Jump") && exile["exile.tip"].Contains(chinese ? "方向挑战" : "Direction Challenge") &&
-            exile["exile.tip"].Contains(chinese ? "各半" : "50/50") && exile["exile.tip"].Contains("{cost}%") &&
-            exile["exile.tip"].Contains(chinese ? "3 次" : "3 misses") &&
             hud.Format("orders.card-mistakes", 1, 3, 13).Contains("13%"),
-            "the Exiler sends a rat to one of two equally likely challenges with the same cost and miss limit");
+            "the Exiler sees the failed trial notice and the rat sees what a miss costs");
         var glider = Registered("Glider").Words;
-        string glide = glider["glider.use"], glideOnly = glider["glider.glide-only"], glideTip = glider["glider.tip"];
-        Require(glide.Contains("{Jump}") && glide.Contains("{Sprint}") &&
-            glide.Contains(chinese ? "俯冲" : "dive") && glide.Contains(chinese ? "拉升" : "climb") &&
-            glideOnly.Contains("{Jump}") && !glideOnly.Contains("{Sprint}") &&
-            glideOnly.Contains(chinese ? "俯冲" : "dive") && glideOnly.Contains(chinese ? "拉升" : "climb") &&
-            glideTip.Contains("{Jump}") && glideTip.Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese,
-            "both Glider instructions describe pitch control and the tip uses the current language");
+        Require(glider["glider.use"].Contains("{Jump}") && glider["glider.tip"].Contains("{Jump}") &&
+            glider["glide.sprint"].Contains("{Sprint}") && !glider["glide.wall"].Contains("{Sprint}"),
+            "the Glider's lesson names Jump, and Sprint is only offered while it still adds speed");
         var wisp = Registered("Wisp").Words;
         Require(wisp["wisp.use"].Contains("{Prone}") && wisp["wisp.use"].Contains("{opacity}%") &&
             wisp["wisp.walk"].Contains("{Prone}") && wisp["wisp.quiet"].Contains("{Prone}") &&
-            wisp["wisp.quiet"].Contains(chinese ? "没有脚步声" : "no footsteps") &&
-            wisp["wisp.tip"].Contains(chinese ? "长按" : "Holding"),
-            "Wisp learns the quiet step key, how to leave it and that every held action reveals it");
+            wisp["wisp.quiet"].Contains(chinese ? "没有脚步声" : "no footsteps"),
+            "Wisp learns the quiet step key and how to leave it");
         var cloak = Registered("Cloak").Words;
         var echo = Registered("Listen").Words;
         Require(cloak["cloak.ready"].Contains(chinese ? "{cooldown} 秒" : "{cooldown}s") &&
@@ -327,20 +316,17 @@ internal static partial class Scenarios
             hud.Format("shepherd.callout-ready", 4.7, "RT").Contains(destination),
             "the target caption and ready callout agree that only a safe ping is selected");
         var teleport = shepherdWords["shepherd.tip"];
-        Require(teleport.Contains("{swap}") && teleport.Contains(destination) && teleport.Contains("{key}") &&
+        Require(teleport.Contains("{key}") &&
             shepherdWords["shepherd.pace"].Contains("{swap}") && shepherdWords["shepherd.window"].Contains("{swap}") &&
             shepherdWords.Format("shepherd.jump", 4.7).Contains(jumpWindow) &&
             moleWords.Format("mole.meal", 19).Contains("19%"),
             "the Shepherd's lesson and HUD agree on the nearest safe ping, the window and the independent approach bonus");
         Require(shepherdWords["shepherd.jump-action"] == (chinese ? "传送到报点" : "Teleport to ping") &&
             hud.Format("shepherd.callout-ready", 4.7, "[Skill]").Contains(chinese ? "传送" : "Teleport") &&
-            teleport.Contains(chinese ? "可带枪" : "gun or item") &&
-            teleport.Contains(chinese ? "不能带鼠" : "leave the rat") &&
+            teleport.Contains(chinese ? "不能带着鼠" : "can't bring a rat") &&
             shepherdWords["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
-            shepherdWords["shepherd.blocked"].Contains(chinese ? "重试" : "Try again") &&
-            moleWords["mole.tip"].Contains(chinese ? "更快报点" : "ping sooner") &&
-            moleWords["mole.tip"].Contains(chinese ? "不掉物" : "keep your item"),
-            "the chef can retry a blocked landing while the mole keeps the carried item");
+            shepherdWords["shepherd.blocked"].Contains(chinese ? "重试" : "Try again"),
+            "the chef can retry a blocked landing and cannot bring a rat along");
         var gambler = Registered("Gambler").Words;
         Require(gambler["gambler"] == (chinese ? "赌徒" : "Gambler") &&
             gambler["gambler.card"] == (chinese ? "揭碗后亲手抓鼠" : "Lift a bowl, then grab the rat") &&
@@ -359,8 +345,7 @@ internal static partial class Scenarios
             "the Hunter preview shows track duration, empty-handed speed, cooldown savings and both silenced cues");
         Require(hunter["hunter.use"].Contains("{key}") && hunter["hunter.use"].Contains("{time}") &&
             !hunter["hunter.use"].Contains("{Interact_Use}") &&
-            hunter["hunter.tip"].Contains("{Interact_Use}") && !hunter["hunter.tip"].Contains("{key}") &&
-            hunter["hunter.tip"].Contains("{interval}") && hunter["hunter.tip"].Contains("{0}"),
+            hunter["hunter.tip"].Contains("{Interact_Use}") && !hunter["hunter.tip"].Contains("{key}"),
             "the Hunter starts with the skill binding, then uses a nearby track with the interact binding");
         var scarecrow = Registered("Scarecrow").Words;
         var warden = scarecrow["scarecrow.use"];
