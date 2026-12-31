@@ -18,11 +18,11 @@ public sealed partial class TrioProbe
     private const string GravityLabelZh = "失重厅";
     private const string GravityLabelEn = "Gravity Hall";
 
-    private static readonly Vector2 GravityTable6Target = new(14.40f, 5.00f);
+    private static readonly Vector2 GravityTable6Target = new(14.40f, 4.90f);
     private static readonly Vector2 GravityTableHigh1Target = new(6.85f, -2.85f);
     private static readonly Vector2 GravityTable2p2Target = new(6.05f, 7.90f);
     private static readonly Vector2 GravityTable2p3Target = new(8.10f, 7.70f);
-    private static readonly Vector2 GravityTable2p4Target = new(12.65f, 6.85f);
+    private static readonly Vector2 GravityTable2p4Target = new(1.20f, 4.85f);
     private static readonly Vector2 GravityCandleHome = new(14.356f, 4.992f);
     private static readonly Vector2 GravityCandleMoved = new(6.889f, -2.891f);
     private static readonly Vector2 GravityGiftHome = new(8.008f, 8.316f);

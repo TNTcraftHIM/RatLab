@@ -119,7 +119,7 @@ internal sealed class LobbyNote
         // 使用独立材质，不修改原版便签的字体或着色器。
         var font = fonts.GetFont(FontType.World, TextTable.Language);
         _ink = new Material(font.material) { shader = fonts.WorldFontShader };
-        Label(Plugin.Copy["note.title"], 0, source.fontSizeMax);
+        Label(Plugin.Copy["board.title"], 0, source.fontSizeMax);
         _prompt = Label("", .055f, 21);
         return true;
 

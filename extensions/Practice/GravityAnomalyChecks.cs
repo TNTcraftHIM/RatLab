@@ -58,6 +58,8 @@ internal static partial class RoomChecks
             new Vector3(NativeGravityAnomaly.RampCenter.x, 0f, 0.25f)
         }, null, oneWay: true, ramp: true);
 
+        yield return AlarmCornerWalk("anomaly", chef);
+
         if (Room.HasArg("-ratlab-preview"))
             yield return GravityChefPreviews(chef);
 
@@ -159,6 +161,25 @@ internal static partial class RoomChecks
 
         MovedDiningFixtures("anomaly", root, Root);
         GravityObstacles(root, floatGroup, Root);
+    }
+
+    // 失重厅、打烊搬家和巨人宴厅共用迁桌位。圆桌曾和四人桌一起封住东北角，厨师最近只到警报器 3.2 米外。
+    // 厨师从大堂实走到纸箱垛旁。原版在这里最近能站到 1.23 米（同一套量法）。
+    private static IEnumerator AlarmCornerWalk(string label, ChefController chef)
+    {
+        if (GameManager.instance.GetControlledPlayerController() != chef)
+            ReorderLab.SwitchSide();
+        yield return Delay(.25f);
+        yield return ReorderWalk($"{label}-chef-alarm", chef, new[]
+        {
+            new Vector3(12.60f, 0f, 6.60f),
+            new Vector3(14.20f, 0f, 7.00f),
+            new Vector3(14.30f, 0f, 7.55f),
+            new Vector3(14.12f, 0f, 7.62f)
+        }, null, oneWay: true);
+        // 原版警报器 NewAlarmGoal 挂在北墙 (13.593, 8.789)。练习房不开任务换位，它留在原处。
+        float gap = LayoutDrills.Flat(chef.CharacterController.bounds.center - new Vector3(13.593f, 0f, 8.789f)).magnitude;
+        Check($"{label} chef stands {gap:F2} m from the alarm, as close as the original corner allows", gap < 1.35f);
     }
 
     // 失重厅与打烊搬家使用相同的桌椅、餐具和刷物点，逐项检查它们与各自新障碍的关系。
