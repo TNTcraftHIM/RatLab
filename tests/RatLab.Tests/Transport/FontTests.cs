@@ -33,9 +33,13 @@ namespace RatLab.Tests.Transport
         {
             Assert.Equal("就绪", _hud["meter.ready"]);
             Assert.DoesNotContain('绪', _font.Missing);
-            // The return prompt and room labels share 绕. Only the first table should request it.
-            Assert.Equal("绪绕".Order(), Assert.Single(_font.Requests).Order());
+            Assert.Equal("绪", Assert.Single(_font.Requests));
             Assert.False(_font.isMultiAtlasTexturesEnabled);
+
+            var medium = new TextTable(typeof(FontTests), "medium");
+            // The return prompt and room labels share 绕. Only the first table should request it.
+            Assert.Contains("绕", medium["medium.blocked"]);
+            Assert.Equal("绕", _font.Requests.Last());
 
             Assert.StartsWith("龘", _rooms.Format("rooms.bell-complete", "龘"));
             Assert.StartsWith("麤", _rooms.Format("rooms.sink-complete", "麤"));

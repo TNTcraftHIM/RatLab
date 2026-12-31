@@ -861,7 +861,7 @@ internal static partial class RoomChecks
                 yield return Delay(.45f);
                 Check("leaving final draws restores four live practice rats and no ghost or card",
                     AfterlifeGhostCount() == 0 && game.RatControllers.Count(r => r && r.IsSpawned) == 4 &&
-                    Exercises.Mice.All(r => r && !r.IsStunnedOrDead()) && !LocalView.Afterlife && !TarotPanel);
+                    Exercises.Mice.All(r => r && !r.IsStunnedOrDead()) && !Room.Afterlife && !TarotPanel);
                 yield break;
             }
             if (Room.HasArg("-ratlab-tarot-deck-only"))

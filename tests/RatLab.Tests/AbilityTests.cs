@@ -26,7 +26,7 @@ public class AbilityTests
     }
 
     [Theory]
-    [InlineData((int)Job.Puppeteer, 20)]
+    [InlineData((int)Job.Tarot, 30)]
     [InlineData((int)Job.Shaman, 90)]
     public void EveryInstantSkillIsReusableAsSoonAsItsCooldownEnds(int number, int seconds)
     {
@@ -100,7 +100,7 @@ public class AbilityTests
     [Fact]
     public void FiveQuickReturnsLeaveOneSecondAndTheMissingThreeRechargeInNineSeconds()
     {
-        var meter = Reservoir.Spirit();
+        var meter = new Reservoir(16, 4, 3, 0, 3);
         for (int i = 0; i < 5; i++)
         {
             float start = i * .5f;

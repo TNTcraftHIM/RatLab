@@ -528,9 +528,9 @@ internal static partial class Scenarios
                 unportedOld.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
                 Skill("scout.rest").Value == Skill("scout.rest").DefaultValue &&
                 others.All(p => p.Entry.Value == p.Initial) && Skill("scarecrow.watch").Value == 6 &&
-                Skill(nameof(Tuning.SpiritRest)).Value == 0 && Skill("listen.scan").Value == 25 &&
+                Skill("medium.rest").Value == 0 && Skill("listen.scan").Value == 25 &&
                 Skill("listen.root").Value == 12 && Skill("gambler.time").Value == 6 &&
-                Skill("fighter.escape").Value == 8 && Skill(nameof(Tuning.DuelStunTenths)).Value == 15 &&
+                Skill("fighter.escape").Value == 8 && Skill("gunslinger.stun").Value == 15 &&
                 UiProbe.Footer == null && !UiProbe.FooterPin && UiProbe.ChangedTabs.Count == 0 &&
                 UiProbe.Changes.SequenceEqual(new[] { BoardText["board.no-changes"] }),
                 "resetting everything restores all switches, skill values and registered role settings across every tab");
@@ -724,12 +724,6 @@ internal static partial class Scenarios
                 else
                 {
                     Require(UiProbe.Notes.Count == 1, $"{title} shows one usage note above its numbers");
-                    if (key == nameof(ChefStyle.Gunslinger))
-                        Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 1.5)) &&
-                            UiProbe.Notes.Any(note => note.Contains("召回") && note.Contains("10") && note.Contains("3 发") &&
-                                note.Contains("2 发普通子弹") && note.Contains("掉枪并眩晕 1.5 秒")) &&
-                            UiProbe.Steps[text["skill.gun-recall-cd"]] == 90 && UiProbe.Steps[text["skill.duel-stun"]] == 15,
-                            "the Chinese description separates the gun recall cooldown from the duel limits and stun");
                     var controls = Presets.Where(p => p.Page == key)
                         .Select(p => (p.Key, text[p.Caption], p.Entry, p.Initial, p.Min, p.Max, p.Scale, p.Step, p.Edited))
                         .ToArray();

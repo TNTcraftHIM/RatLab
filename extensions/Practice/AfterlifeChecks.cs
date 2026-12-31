@@ -86,9 +86,9 @@ internal static partial class RoomChecks
         yield return Delay(.35f);
         var state = Jobs.State(ghost);
         Room.Trace($"Afterlife death stage={stage} owner={owner} corpse={rat.NetworkObjectId} ghost={ghost.NetworkObjectId} " +
-            $"delay={elapsed:F3} job={state.Job} active={Projection.Active} passive={LocalView.Afterlife} until={state.BoostUntil:F3}");
+            $"delay={elapsed:F3} job={state.Job} active={Projection.Active} passive={Room.Afterlife} until={state.BoostUntil:F3}");
         Check($"{stage} host and local frame agree on the passive", state.Job == (first ? Job.Medium : Job.Ghost) &&
-            state.BoostUntil == 0 && Projection.CanReturnAfterDeath(ghost) == first && LocalView.Afterlife == first &&
+            state.BoostUntil == 0 && Projection.CanReturnAfterDeath(ghost) == first && Room.Afterlife == first &&
             LocalView.TryGetActorFrame(ghost, out var shown) && shown.Job == state.Job && shown.BoostUntil == 0);
     }
 
@@ -144,9 +144,10 @@ internal static partial class RoomChecks
                 ulong owner = original.OwnerClientId;
                 uint epoch = Session.Epoch;
                 var start = original.CharacterController.transform.position;
+                float spiritSeconds = RoleRuntime.Number(Job.Medium, Medium.Reserve.Seconds);
                 Check($"{path} fresh medium starts with a full reserve and no ghost", original.IsControlled &&
                     Jobs.State(original) is { Job: Job.Medium, Wait: 0, CageMultiplier: 0 } initial &&
-                    initial.Energy == Balance.SpiritSeconds && AfterlifeGhostCount() == 0 && !Projection.Active);
+                    initial.Energy == spiritSeconds && AfterlifeGhostCount() == 0 && !Projection.Active);
                 if (ritual)
                     yield return AfterlifeAltar(altar, original);
                 if (_failed != 0)
@@ -163,7 +164,7 @@ internal static partial class RoomChecks
                     yield return Delay(.45f);
                     var spirit = Projection.Spirit;
                     bool projecting = spirit && spirit.IsControlled && Projection.Body == old &&
-                        !Projection.CanReturnAfterDeath(spirit) && !LocalView.Afterlife && old.HungerAmountVar.Value == .5f;
+                        !Projection.CanReturnAfterDeath(spirit) && !Room.Afterlife && old.HungerAmountVar.Value == .5f;
                     Check("active projection starts with the caged body and its own reserve", projecting);
                     if (!projecting)
                         yield break;
@@ -171,7 +172,7 @@ internal static partial class RoomChecks
                     yield return Delay(.35f);
                     var firstTarget = Exercises.Vessel;
                     bool availableNow = Projection.IsCorpse(firstTarget) && Projection.VesselFor(spirit) == firstTarget &&
-                        !Jobs.Return(owner, true) && Projection.Body == old;
+                        !Projection.TryRevive(owner) && Projection.Body == old;
                     Check("a passive request cannot take a valid target during active projection", availableNow);
                     if (!availableNow)
                         yield break;
@@ -180,7 +181,7 @@ internal static partial class RoomChecks
                     original = Exercises.Mice[0];
                     bool moved = original && original != old && original.IsControlled && original.OwnerClientId == owner &&
                         Projection.IsCorpse(old) && (!firstTarget || !firstTarget.IsSpawned) && !Projection.Active &&
-                        original.HungerAmountVar.Value == .5f && Jobs.State(original).Energy < Balance.SpiritSeconds;
+                        original.HungerAmountVar.Value == .5f && Jobs.State(original).Energy < spiritSeconds;
                     Check("active borrowing changes bodies but preserves actual hunger and spent reserve", moved);
                     if (!moved)
                         yield break;
@@ -214,11 +215,11 @@ internal static partial class RoomChecks
                 MoveGhost(ghost, grave + Vector3.up * .12f);
                 yield return Delay(.25f);
                 bool Remains() => ghost && ghost.IsControlled && Projection.IsCorpse(original) && !Projection.Active &&
-                    Projection.CanReturnAfterDeath(ghost) && LocalView.Afterlife && Session.Epoch == epoch;
+                    Projection.CanReturnAfterDeath(ghost) && Room.Afterlife && Session.Epoch == epoch;
                 Check($"{path} the nearby original corpse is excluded", Remains() && !Projection.VesselFor(ghost) &&
                     !Projection.CanInhabit(original, ghost) && Vector3.Distance(ghost.CharacterController.transform.position, grave) < .75f);
                 yield return HubKey(Key.F);
-                Check($"{path} own corpse cannot pay or consume the chance", !Jobs.Return(owner, true) &&
+                Check($"{path} own corpse cannot pay or consume the chance", !Room.ReturnSpirit(owner) &&
                     Remains() && AfterlifeGhostCount() == 1);
                 yield return HubKey(Key.Y);
                 yield return Delay(.4f);
@@ -229,9 +230,9 @@ internal static partial class RoomChecks
                 if (!available)
                     yield break;
                 Check($"{path} a real corpse shows the afterlife action on the actual binding",
-                    HunterLabel(NativeHud.Text["meter.afterlife"]) &&
-                    HunterLabel(NativeHud.Text.Format("spirit.rise", HudArt.Binding("Taunt"))));
-                Check($"{path} delayed active return cannot spend the passive", !Jobs.Return(owner) && Remains() &&
+                    HunterLabel(Medium.Text["medium.last-action"]) &&
+                    HunterLabel(NativeHud.Line(RoleRuntime.Sheet, "medium.rise")));
+                Check($"{path} delayed active return cannot spend the passive", !Projection.TryReturn(owner) && Remains() &&
                     Projection.VesselFor(ghost) == vessel);
                 var destination = vessel.CharacterController.transform.position;
                 int uses = altar.UsesLeftVar.Value;
@@ -257,7 +258,7 @@ internal static partial class RoomChecks
                 bool returned = live && live.IsSpawned && live.IsControlled && live != original && live != vessel &&
                     live == Exercises.Mice[0] && live.OwnerClientId == owner && live.ControllingClientIdVar.Value == owner &&
                     game.GetControlledPlayerControllerForClient(owner) == live && !live.IsStunnedOrDead() &&
-                    (!ghost || !ghost.IsSpawned) && AfterlifeGhostCount() == 0 && !Projection.Active && !LocalView.Afterlife &&
+                    (!ghost || !ghost.IsSpawned) && AfterlifeGhostCount() == 0 && !Projection.Active && !Room.Afterlife &&
                     Projection.IsCorpse(original) && (ritual ? Projection.IsCorpse(vessel) : !vessel || !vessel.IsSpawned) &&
                     altar.UsesLeftVar.Value == uses - (ritual ? 1 : 0) && Session.Epoch == epoch &&
                     Vector3.Distance(live.CharacterController.transform.position, destination) < .55f;
@@ -266,7 +267,7 @@ internal static partial class RoomChecks
                 Check($"{path} authentic replacement body, owner and ritual use count", returned);
                 if (!returned)
                     yield break;
-                float expected = Mathf.Min(Balance.SpiritSeconds, reserve + (Time.time - recordedAt) / Tuning.Current.SpiritRecharge);
+                float expected = Mathf.Min(spiritSeconds, reserve + (Time.time - recordedAt) / RoleRuntime.Number(Job.Medium, Medium.Reserve.Refill));
                 Check($"{path} retains the profession without consuming active reserve",
                     Jobs.State(live) is { Job: Job.Medium, CageMultiplier: 0, BoostUntil: 0 } state &&
                     Mathf.Abs(state.Energy - expected) < .01f && live.HungerAmountVar.Value == 1);
@@ -281,8 +282,8 @@ internal static partial class RoomChecks
                 var projected = Projection.Spirit;
                 Check($"{path} active projection remains distinct from the spent first-death ability", projected &&
                     Projection.Body == live && projected.IsControlled && !Projection.CanReturnAfterDeath(projected) &&
-                    !LocalView.Afterlife && Jobs.State(projected).BoostUntil > projected.NetworkManager.ServerTime.Time &&
-                    !altar.CanBeInteractedBy(projected) && !Jobs.Return(owner, true));
+                    !Room.Afterlife && Jobs.State(projected).BoostUntil > projected.NetworkManager.ServerTime.Time &&
+                    !altar.CanBeInteractedBy(projected) && !Projection.TryRevive(owner));
                 if (!projected || _failed != 0)
                     yield break;
                 yield return HubKey(Key.Y);
@@ -300,7 +301,7 @@ internal static partial class RoomChecks
                 yield return Delay(.25f);
                 Check($"{path} active return keeps the same imprisoned body and spends its own reserve", !Projection.Active &&
                     live.IsControlled && live.IsInCage() && Jobs.State(live).CageMultiplier == 2 &&
-                    Jobs.State(live).Energy < Balance.SpiritSeconds && Projection.IsCorpse(other));
+                    Jobs.State(live).Energy < spiritSeconds && Projection.IsCorpse(other));
                 if (_failed != 0)
                     yield break;
                 yield return AfterlifeDeath(live, false, path + "-second-death");
@@ -312,18 +313,18 @@ internal static partial class RoomChecks
                 Check($"{path} same corpse is close and unobstructed on second death", Projection.IsCorpse(other) &&
                     Vector3.Distance(second.CharacterController.transform.position, other.CharacterController.transform.position) <= .75f &&
                     RatStatus.ClearPath(second, other) && Projection.CanInhabit(other, second) && !Projection.VesselFor(second) &&
-                    !HunterLabel(NativeHud.Text["meter.afterlife"]));
+                    !HunterLabel(Medium.Text["medium.last-action"]));
                 yield return HubKey(Key.F);
-                Check($"{path} second F and repeated server request cannot revive twice", !Jobs.Return(owner, true) &&
+                Check($"{path} second F and repeated server request cannot revive twice", !Room.ReturnSpirit(owner) &&
                     second.IsControlled && Projection.IsCorpse(other) && Projection.IsCorpse(live) && AfterlifeGhostCount() == 1 &&
-                    game.GetControlledPlayerController() == second && Session.Epoch == epoch && !LocalView.Afterlife);
+                    game.GetControlledPlayerController() == second && Session.Epoch == epoch && !Room.Afterlife);
                 AfterlifePicture(path + "-second");
                 if (_failed != 0)
                     yield break;
                 yield return HubKey(Key.R);
                 yield return Delay(.55f);
                 Check($"{path} retry removes stray ghosts and corpses", Session.Epoch != epoch && !Projection.Active &&
-                    !LocalView.Afterlife && AfterlifeGhostCount() == 0 && Exercises.Mice[0].IsControlled &&
+                    !Room.Afterlife && AfterlifeGhostCount() == 0 && Exercises.Mice[0].IsControlled &&
                     game.RatControllers.Count(r => r && r.IsSpawned) == 4 && Exercises.Mice.All(r => r && !r.IsStunnedOrDead()));
                 if (_failed != 0)
                     yield break;

@@ -7,6 +7,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class DuelSupply
 {
+    // 改这个数要同步改 gunslinger 文案：gunslinger.tip 和 gunslinger.note 里写死了 2 发。
     internal const int RewardRounds = 2;
     private static readonly System.WeakReference<PickUpInteractable> RequestedGun = new(null);
 

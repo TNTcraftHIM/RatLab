@@ -457,7 +457,7 @@ internal static partial class Scenarios
             var reply = replies.Skip(start).FirstOrDefault(m => m.Id == 5).Bytes;
             Require(reply != null, "a new peer receives a snapshot after the host refreshes the listing");
             string first = PublishedRules(reply);
-            Require(first.Contains(full) && !first.Contains(marker) && first.Contains("@skill.gun-recall-cd") &&
+            Require(first.Contains(full) && !first.Contains(marker) && first.Contains("@skill.chef-cd") &&
                 Encoding.UTF8.GetByteCount(first) <= 32 * 1024,
                 "the first reply to a missing or mismatched module carries usable host text");
             host.Disconnect(5);
@@ -485,7 +485,7 @@ internal static partial class Scenarios
         Require(Encoding.UTF8.GetByteCount(rules) <= 32768 && rules.StartsWith("P\t\t\nD\t") &&
             !rules.Contains("a.large") && first >= 0 && first < rules.IndexOf("P\tratlab.advanced\t", StringComparison.Ordinal) &&
             rules.Contains("P\tratlab.qol\t") == (_qol != null) && rules.Contains("P\tratlab.rooms\t") == maps &&
-            rules.Contains("B\tExtra\t1\n") && rules.Contains("@skill.gun-recall-cd"),
+            rules.Contains("B\tExtra\t1\n") && rules.Contains("@skill.chef-cd"),
             "an earlier large extension cannot crowd out bundled settings; smaller modules stay in menu order");
         return packet;
     }

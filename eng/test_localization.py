@@ -57,10 +57,13 @@ def role_numbers(code):
 ROLES = built_in_roles(sources())
 ROLE_TABLES = {ROOT / f"src/RatLab.Advanced/Text/{name}.tsv": (name, code) for name, code in ROLES.items()}
 # RoleSheet.Fill puts these in. {cooldown} is the cooldown all chefs share when a role has none of its own.
-# {target} is the player the role has selected. A capital letter starts the name of an input action of the game.
+# {target} is the player the role has selected, {distance} how far away they are. A capital letter starts the name of an input action of the game.
 INPUTS = set(re.findall(r'"(\w+)"', re.search(r"\bInputs =\s*\{([^}]+)\}", (
     ROOT / "src/RatLab.API/RoleCheck.cs").read_text(encoding="utf-8-sig"))[1]))
-ROLE_NAMES = {path: {"key", "cooldown", "target"} | INPUTS | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
+ROLE_NAMES = {path: {"key", "cooldown", "target", "distance"} | INPUTS | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
+
+# The four fixed lines of a role and their longest Chinese and English, see docs/game-copy.md. A filled-in name counts as two.
+ROLE_LINES = {"card": (16, 40), "use": (30, 100), "tip": (30, 100), "note": (60, 180)}
 
 
 def message_parts(text):
@@ -179,6 +182,14 @@ class LanguageTables(unittest.TestCase):
                 if "Passive = true" not in code:
                     needed.add(name + ".use")
                 self.assertEqual(set(), needed - keys)
+
+    def test_the_fixed_lines_of_a_role_stay_short(self):
+        for path, (name, _) in ROLE_TABLES.items():
+            for line, limits in ROLE_LINES.items():
+                texts = messages(path.read_text(encoding="utf-8-sig")).get(f"{name}.{line}")
+                for language, limit in zip((CHINESE, ENGLISH), limits) if texts else ():
+                    with self.subTest(role=name, line=line, language=language):
+                        self.assertLessEqual(len(re.sub(r"\{[^}]*\}", "[]", texts[language])), limit)
 
     def test_text_follows_the_format_rules(self):
         excepted = set()

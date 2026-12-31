@@ -458,10 +458,12 @@ internal static partial class Scenarios
         Require(AudioProbe.Matches(false), "a spirit retains native ghost music and footstep behavior");
         InputController.instance.taunt = true;
         Tick(56.6f);
+        Draw();
         Require(spirit.IsControlled && Game.Ghosts.Count == 1, "same F press cannot recall");
         spirit.CharacterController.transform.position += new Vector3(2);
         InputController.instance.taunt = true;
         Tick(56.85f);
+        Draw();
         Require(Game.Ghosts.Count == 1, "distant spirit cannot return");
         spirit.CharacterController.transform.position = Runner.CharacterController.transform.position;
         InputController.instance.taunt = true;
@@ -478,10 +480,11 @@ internal static partial class Scenarios
         Runner.PressTaunt();
         InputController.instance.taunt = true;
         Tick(196.5f);
+        Draw();
         // The restored rat can observe the same F later in the frame than the ghost.
         Runner.PressTaunt();
         Require(Runner.IsControlled && Game.Ghosts.Count == 0 &&
-            Last(Runner) is { Energy: 13, Wait: 0, Cooldown: 0, BoostUntil: 0 } && Locked().SpiritRest == 0,
+            Last(Runner) is { Energy: 13, Wait: 0, Cooldown: 0, BoostUntil: 0 } && Locked("medium.rest") == 0,
             "the return press cannot also start another projection even without a refill delay");
         Tick(196.5f);
         Runner.PressTaunt();
@@ -491,6 +494,7 @@ internal static partial class Scenarios
             "a fresh press on the next frame projects for the remaining thirteen seconds");
         InputController.instance.taunt = true;
         Tick(197);
+        Draw();
         Require(Last(Runner) is { Energy: 10, Wait: 0, Cooldown: 0, BoostUntil: 0 }, "a second short trip pays another three seconds");
         Tick(198.5f);
         Require(Last(Runner) is { Energy: 10.5f, Wait: 0, Cooldown: 0 },
@@ -548,13 +552,13 @@ internal static partial class Scenarios
         Require(Game.alerts.Count == alerts + 2, "thunder leaves ordinary task alerts intact");
         Require(Game.Ghosts.Count == 1 && Last(3).Actor == Game.Ghosts[0].NetworkObjectId,
             "medium frame follows spirit");
-        Request(3, 0);
+        PressMedium(3);
         Require(Game.Ghosts.Count == 1, "initial trigger cannot immediately recall a spirit");
         Tick(58.875f);
-        Request(2, 0);
+        PressMedium(2);
         Request(3, 5);
-        Require(Game.Ghosts.Count == 1, "a different player or a delayed afterlife request cannot return the active spirit");
-        Request(3, 0);
+        Require(Game.Ghosts.Count == 1, "a different player or a legacy afterlife command cannot return the active spirit");
+        PressMedium(3);
         Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Last(3) is { Energy: 13, Wait: 0 },
             "the remote owner returns to the original body with its remaining reserve ready");
         Tick(59);
@@ -562,14 +566,14 @@ internal static partial class Scenarios
         Scout.PressTaunt();
         Require(UiProbe.Thunder == 1, "a repeated taunt does not trigger thunder again");
         Other.PressTaunt();
-        Request(3, 0);
+        PressMedium(3);
         float reserve = 13f + .125f / 3;
         Require(Game.Ghosts.Count == 1 && Last(3).Actor == Game.Ghosts[0].NetworkObjectId &&
             Almost(Last(3).Energy, reserve) && Last(3).Cooldown == 0 && Almost((float)(Last(3).BoostUntil - 59), reserve),
             "the next projection includes the fraction recharged since return and rejects an early recall");
         var ghostFrame = Snapshot(Other);
         Tick(59.5f);
-        Request(3, 0);
+        PressMedium(3);
         Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Almost(Last(3).Energy, reserve - 3) &&
             Last(3) is { Wait: 0, Cooldown: 0 },
             "the guest's second return publishes the twice-paid reserve");
@@ -1706,9 +1710,9 @@ internal static partial class Scenarios
         var fields = TuningSettings;
         Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
             Skill("tarot.cooldown").Value == 30 && Skill("gambler.range").Value == 6 && Skill("gambler.time").Value == 6 && Skill("gambler.cooldown").Value == 30 &&
+            Skill("puppeteer.cooldown").Value == 20 && Skill("puppeteer.cost").Value == 5 && Skill("puppeteer.drain").Value == 10 &&
             Skill("glider.glide-cost").Value == 18 && Skill("glider.glide-drop").Value == 6 &&
             Skill("glider.kick-cost").Value == 25 && Skill("glider.glide-speed").Value == 25 && Skill("glider.glide-sprint").Value == 45 &&
-            defaults.PuppetCd == 20 && defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 &&
             Skill("hunter.time").Value == 20 && Skill("hunter.speed").Value == 25 && Skill("hunter.pressure").Value == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
@@ -1720,10 +1724,8 @@ internal static partial class Scenarios
             CheckSkillPages();
         var custom = defaults;
         custom.ChefCd = 25;
-        custom.PuppetCost = 30;
-        custom.PuppetDrainTenths = 1;
-        custom.PuppetCd = 120;
-        void Configure(Tuning settings, int fighterCd, int fighterEscape, int fighterStamina, int glideSpeed, int glideSprint)
+        void Configure(Tuning settings, int fighterCd, int fighterEscape, int fighterStamina,
+            int puppetCost, int puppetDrain, int puppetCd, int glideSpeed, int glideSprint)
         {
             Skill("fighter.cooldown").Value = fighterCd;
             Skill("fighter.escape").Value = fighterEscape;
@@ -1731,21 +1733,22 @@ internal static partial class Scenarios
             Skill("glider.glide-speed").Value = glideSpeed;
             Skill("glider.glide-sprint").Value = glideSprint;
             Skill(nameof(Tuning.ChefCd)).Value = settings.ChefCd;
-            Skill(nameof(Tuning.PuppetCost)).Value = settings.PuppetCost;
-            Skill(nameof(Tuning.PuppetDrainTenths)).Value = settings.PuppetDrainTenths;
-            Skill(nameof(Tuning.PuppetCd)).Value = settings.PuppetCd;
+            Skill("puppeteer.cost").Value = puppetCost;
+            Skill("puppeteer.drain").Value = puppetDrain;
+            Skill("puppeteer.cooldown").Value = puppetCd;
         }
 
-        Configure(custom, 35, 6, 3, 0, 100);
+        Configure(custom, 35, 6, 3, 30, 1, 120, 0, 100);
         StartRound(488);
         var fighter = Game.RatControllers.Single(rat => Last(rat).Job == Job.Fighter);
         Require(Locked().Equals(custom) && Locked("fighter.cooldown") == 35 &&
             Locked("fighter.escape") == 6 && Locked("fighter.stamina") == 3 &&
+            Locked("puppeteer.cost") == 30 && Locked("puppeteer.drain") == 1 && Locked("puppeteer.cooldown") == 120 &&
             Locked("glider.glide-speed") == 0 && Locked("glider.glide-sprint") == 100,
             "the host and every remote receive the same custom opening settings");
 
         // A configuration edit after the opening snapshot must not change either side's current timers.
-        Configure(defaults, 45, 8, 4, 25, 45);
+        Configure(defaults, 45, 8, 4, 5, 10, 20, 25, 45);
         InputController.instance.sprint = true;
         Tick(488.125f);
         Require(Last(Chef).Wait == 25 && Last(Chef).Cooldown == 25, "the chef uses the opening cooldown");

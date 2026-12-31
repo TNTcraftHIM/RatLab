@@ -37,6 +37,7 @@ internal static partial class Scenarios
         eye.position = rat.CharacterController.bounds.center;
         var point = eye.position + eye.forward * .45f;
         var item = new PickUpInteractable { NetworkObjectId = 4701, Body = new Rigidbody { position = point } };
+        Net.SpawnManager.SpawnedObjects[item.NetworkObjectId] = item.NetworkObject;
         item.transform.position = point;
         item.Parts = new[] { new Collider { Parent = item, attachedRigidbody = item.Body, bounds = new Bounds(point, Vector3.one * .1f) } };
         GunRange.Objects = item.Parts;
@@ -117,14 +118,10 @@ internal static partial class Scenarios
         item.Drop(Runner);
     }
 
-    private static PuppetRequest PropRequest(PickUpInteractable item) => new()
-    {
-        Actor = Fighter.NetworkObjectId,
-        Target = item.NetworkObjectId,
-        At = Net.ServerTime.Time,
-        Y = Fighter.FirstPersonCameraPosition.position.y,
-        Dz = 1
-    };
+    private static byte[] PropPacket(PickUpInteractable item, double? at = null, ulong? target = null, Vector3? aim = null) =>
+        PressPacket(RoleKeys.Of(Job.Puppeteer), at ?? Net.ServerTime.Time,
+            new Vector3(0, Fighter.FirstPersonCameraPosition.position.y, 0), aim ?? Vector3.forward,
+            (target ?? item.NetworkObjectId) + 1);
 
     private static void CheckRemoteProp()
     {
@@ -133,17 +130,12 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, new[] { Job.None, Job.Puppeteer, Job.Trickster }, ChefStyle.Listen);
         var item = AimAtProp(Fighter);
         var opening = Snapshot(Fighter);
-        var request = PropRequest(item);
-        var packet = ActionPacket(request);
+        var packet = PropPacket(item);
         int sent = Bus.Sent.Count;
         ulong id = Fighter.OwnerClientId;
         Bus.Inject(Scout.OwnerClientId, packet);
-        var invalid = request;
-        invalid.Target++;
-        Bus.Inject(id, ActionPacket(invalid));
-        invalid = request;
-        invalid.Dz = -1;
-        Bus.Inject(id, ActionPacket(invalid));
+        Bus.Inject(id, PropPacket(item, target: item.NetworkObjectId + 1));
+        Bus.Inject(id, PropPacket(item, aim: new Vector3(0, 0, -1)));
         Physics.Wall = true;
         Bus.Inject(id, packet);
         Physics.Wall = false;
@@ -178,7 +170,6 @@ internal static partial class Scenarios
         AsGuest(Fighter, messages =>
         {
 #if !RATLAB_PRACTICE
-            int calls = Fighter.TauntCalls;
             Fighter.PossibleInteractables.Add(item);
             Fighter.InFirstPersonVar.Value = false;
             Fighter.EmoteIndexVar.Value = 1;
@@ -187,36 +178,49 @@ internal static partial class Scenarios
             Physics.LandingZones = item.Parts;
             Fighter.FirstPersonCameraPosition.forward = new Vector3(1);
             Require(!PropPrompt(Fighter), "an item at the guest's feet outside the submitted eye ray is not offered");
-            Fighter.PressTaunt();
-            Require(messages.Sent.Count == 0 && Fighter.TauntCalls == calls,
+            InputController.instance.taunt = true;
+            Draw();
+            Require(messages.Sent.Count == 0,
                 "a stale guest item cannot send a pickup or redirect F to a teammate");
             item.Parts[0].bounds = original;
             Fighter.EmoteIndexVar.Value = -1;
             Fighter.InFirstPersonVar.Value = true;
             Fighter.FirstPersonCameraPosition.forward = Vector3.forward;
+            var lens = GameCamera.instance.Cam.transform;
+            var savedLens = (lens.position, lens.forward);
+            lens.position = Fighter.FirstPersonCameraPosition.position;
+            lens.forward = Fighter.FirstPersonCameraPosition.forward;
             Require(PropPrompt(Fighter), "the matching guest eye ray offers the selected item again");
-            Fighter.PressTaunt();
-            request.At = Fighter.NetworkManager.ServerTime.Time;
+            InputController.instance.taunt = true;
+            Draw();
             var outbound = messages.Sent.Single();
             Require(outbound.Channel == TestProtocol.Channel && outbound.Id == NetworkManager.ServerClientId &&
-                outbound.Bytes.SequenceEqual(ActionPacket(request)) && Fighter.TauntCalls == calls && !Fighter.HeldObject,
-                "guest F sends only one 52-byte confirmation with the selected object and current eye ray");
+                outbound.Bytes.SequenceEqual(PropPacket(item, at: Fighter.NetworkManager.ServerTime.Time)) && !Fighter.HeldObject,
+                "guest F sends one RolePress with the selected object and current eye ray");
+            (lens.position, lens.forward) = savedLens;
 #endif
             Fighter.NetworkManager.SpawnManager.SpawnedObjects[item.NetworkObjectId] = item.NetworkObject;
             messages.Inject(0, wearing);
             Tick(Time.time + .125f);
             Fighter.Update();
             Require(!Fighter.HeldObject && Fighter.EmoteCamera, "the pairing frame can arrive before native possession");
-            int before = Fighter.TauntCalls, count = messages.Sent.Count;
-            Fighter.PressTaunt();
-            Require(Fighter.TauntCalls == before + 1 && messages.Sent.Count == count, "guest F releases via the stock taunt");
+            int count = messages.Sent.Count;
+            InputController.instance.taunt = true;
+            Draw();
+            var uncover = messages.Sent.Skip(count).Single();
+            var press = Decode<PressMessage>(uncover.Bytes).Read();
+            Require(uncover.Channel == TestProtocol.Channel && uncover.Id == NetworkManager.ServerClientId &&
+                press.Role == RoleKeys.Of(Job.Puppeteer) && press.TargetPlusOne == 0,
+                "guest F releases via an untargeted RolePress even during cooldown");
             messages.Inject(0, released);
             Fighter.Update();
             Require(!Fighter.EmoteCamera, "the unpaired frame ends the guest's orbit camera");
             Fighter.PossibleInteractables.Add(item);
-            Fighter.PressTaunt();
-            Require(Fighter.TauntCalls == before + 2 && messages.Sent.Count == count,
-                "a selected prop during cooldown still permits a stock taunt without an item request");
+            count = messages.Sent.Count;
+            InputController.instance.taunt = true;
+            Draw();
+            Require(messages.Sent.Count == count,
+                "a selected prop during cooldown cannot send a new RolePress");
         }, opening);
     }
 
@@ -253,7 +257,7 @@ internal static partial class Scenarios
             EnterLobby(Time.time + 1);
             StartRound(Time.time + 1, new[] { Job.Magician, Job.Puppeteer }, ChefStyle.Listen);
             var prop = AimAtProp(Fighter);
-            Bus.Inject(Fighter.OwnerClientId, ActionPacket(PropRequest(prop)));
+            Bus.Inject(Fighter.OwnerClientId, PropPacket(prop));
             Require(prop.HeldBy == Fighter && prop.NetworkObject.DontDestroyWithOwner,
                 "the server protects the remote wearer's original pickup");
             return prop;

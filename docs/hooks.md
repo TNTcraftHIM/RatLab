@@ -139,7 +139,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | GoalExtensions.GetGoalLocation | 后 | TaskBook 返回扩展主线对应的房间 |
 | Advanced | PlanElement.GetGoalText | 前 | TaskBook 生成已揭晓任务的完整说明、短清单和地点提示 |
 | Advanced | Pentagram.CanBeInteractedBy | 后 | 主动离体且原身仍存活时不显示法阵复活。死后按原版条件使用法阵 |
-| Advanced | GameManager.CreateGhostRatServerRpc | 前 | 在原版生成死亡幽灵前由 [FirstLife](../src/RatLab.Advanced/FirstLife.cs) 复核通灵师和塔罗师的首死资格。离体已有幽灵时阻止重复生成 |
+| Advanced | GameManager.CreateGhostRatServerRpc | 前 | 在原版生成死亡幽灵前由 [RoleRuntime](../src/RatLab.Advanced/Roles/RoleRuntime.cs) 复核通灵师和塔罗师的首死资格。离体已有幽灵时阻止重复生成 |
 | Advanced | GameManager.ReviveGhostRatServerRpc | 前、后 | [前缀](../src/RatLab.Advanced/Projection.cs)拒绝失效、已交出控制权或主动离体的幽灵，记录房主确认的死亡幽灵、玩家号与局号。[后缀](../src/RatLab.Advanced/Projection.Death.cs)确认旧幽灵退场且同一玩家已控制活鼠，清除首死资格和送笼次数。法阵扣次沿用原版 |
 | Advanced | PlayerController.CanControlCharacter | 后 | `Movement.Control` 限制准备入场的猜碗双方、放逐中的鼠和套身观战者的角色操作。枪手决斗失败时只在短晕期间限制厨师控制。等入碗鼠松开方向时只在物理步拦移动，仍可转头。敲锅定身、地夹和机器扣留也在物理步拦截移动。读方向自救和转头另走本机输入 |
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | 表情轮盘单独读按键。鼠在猜碗准备阶段或临时观战时让本次调用走无角色分支，收起已开的轮盘 |

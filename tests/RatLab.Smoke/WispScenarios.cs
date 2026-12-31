@@ -100,11 +100,11 @@ internal static partial class Scenarios
 
         Scout.CharacterController.transform.position = new Vector3(5);
         Tick(Time.time + .125f);
-        Fighter.PressTaunt();
+        Fighter.PressPuppet(Runner.NetworkObject);
         Require(Last(Chef).PuppetShell == Runner.NetworkObjectId, "the puppeteer has worn the Wisp");
         Visible(1, "a puppet shell cannot lend the Wisp fade to another rat");
         Tick(Time.time + .125f);
-        Fighter.PressTaunt();
+        Fighter.PressPuppet();
         Tick(Time.time + .5f);
         Visible(.1f, "unpairing restores the Wisp's own appearance");
         Runner.ControllingClientIdVar.Value = 999;

@@ -76,12 +76,13 @@ internal sealed class RoleRun : IRoleHost
     {
         if (Ended)
             return false;
-        bool stopped = _clock.Active && (_clock.Expired || taken || (now & RoleGate.Breaks(Role)) != 0);
+        bool wasActive = _clock.Active;
+        bool stopped = wasActive && (_clock.Expired || taken || (now & RoleGate.Breaks(Role)) != 0);
         if (stopped)
             Guard(Stop);
         if (!Ended && _logic != null)
             Guard(_logic.RunTick);
-        return stopped || Ended;
+        return stopped || (wasActive && !_clock.Active) || Ended;
     }
 
     internal void Receive(byte code, byte[] data)

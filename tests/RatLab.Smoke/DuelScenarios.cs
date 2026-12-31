@@ -33,6 +33,7 @@ internal static partial class Scenarios
         CheckGunRecallGuards();
         CheckGunRecallGuest();
         CheckGunRecallRecovery();
+        CheckGunBar();
         CheckChallengeAim();
         CheckDuelWin();
         CheckDuelLoss();
@@ -122,6 +123,13 @@ internal static partial class Scenarios
         PressShift();
     }
 
+    // Shift with empty hands is the same press without a rat.
+    private static byte[] RecallPacket()
+    {
+        var lens = GameCamera.instance.Cam.transform;
+        return PressPacket(RoleKeys.Of(ChefStyle.Gunslinger), NetworkManager.Singleton.ServerTime.Time, lens.position, lens.forward);
+    }
+
     // The laser locks the pair, and the arena opens when it goes out a quarter of a second later.
     private static void Challenge()
     {
@@ -182,10 +190,11 @@ internal static partial class Scenarios
         var until = Effects(sent, EffectKind.ChefChoice).Single().Cast.Start;
         Require(Decode<Frame>(Snapshot(Chef)).Style == ChefStyle.Gunslinger && !Chef.HeldObject,
             "the first choice is a provisional Gunslinger");
-        Request(3, 0);
+        PressChefSkill(3, ChefStyle.Gunslinger);
+        Require(gun.Pickup.Pickups == 0, "recall cannot claim the gun during selection");
+        // The first press after the deadline opens the role, which hands over the opening gun before it looks at the press.
         Time.time = (float)until;
-        Request(3, 0);
-        Require(gun.Pickup.Pickups == 0, "recall cannot claim the gun during selection or before the pending grant");
+        PressChefSkill(3, ChefStyle.Gunslinger);
         Tick(Time.time);
         Require(gun.Pickup.Pickups == 1 && Chef.HeldObject == gun.Pickup && Last(Chef).GunRecallUntil == 0,
             "choice timeout equips exactly once and spends no recall");
@@ -255,7 +264,7 @@ internal static partial class Scenarios
         void Reject(string reason)
         {
             int before = Bus.Sent.Count;
-            Request(3, 0);
+            PressChefSkill(3, ChefStyle.Gunslinger);
             Require(Bus.Sent.Count == before && Last(Chef).GunRecallUntil == 0 && Last(Chef).Wait == 0 &&
                 pickup.Pickups == 1 && gun.BulletCountVar.Value == 2, reason);
         }
@@ -296,9 +305,9 @@ internal static partial class Scenarios
         pickup.IsOwner = false;
         Reject("a native pickup that is rejected cannot charge recall");
         pickup.IsOwner = true;
-        Request(Scout.OwnerClientId, 0);
+        PressChefSkill(Scout.OwnerClientId, ChefStyle.Gunslinger);
         Require(!pickup.HeldBy && pickup.Pickups == 1, "a rat cannot recall for the chef");
-        Request(3, 0);
+        PressChefSkill(3, ChefStyle.Gunslinger);
         Require(Last(Chef).GunRecallUntil == Net.ServerTime.Time + 90 && Chef.HeldObject == pickup &&
             pickup.HeldBy == Chef && pickup.Pickups == 2 && gun.OwnerClientId == 3,
             "a valid remote retry succeeds immediately after the original gun becomes available");
@@ -307,21 +316,21 @@ internal static partial class Scenarios
     private static void CheckGunRecallGuest()
     {
         GunInteractable gun = null;
-        OpenWithSkills(() => gun = StartDuelRound(3, bullets: 2), (nameof(Tuning.GunRecallCd), 180));
+        OpenWithSkills(() => gun = StartDuelRound(3, bullets: 2), ("gunslinger.recall-cooldown", 180));
         var pickup = gun.Pickup;
         pickup.Drop(Chef);
         var ready = Snapshot(Chef);
         float start = Time.time;
         Tick(start + 2);
-        Request(3, 0);
+        PressChefSkill(3, ChefStyle.Gunslinger);
         var recalled = Snapshot(Chef);
         var state = Decode<Frame>(recalled);
         Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, At<Frame>(nameof(Frame.GunRecallUntil))) == state.GunRecallUntil &&
-            Locked().GunRecallCd == 180 && gun.OwnerClientId == 3 && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
+            gun.OwnerClientId == 3 && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
             "the recipient gets the opening 180-second setting and private deadline");
         pickup.Drop(Chef);
         int before = Bus.Sent.Count;
-        Request(3, 0);
+        PressChefSkill(3, ChefStyle.Gunslinger);
         Require(!pickup.HeldBy && Bus.Sent.Count == before, "the host refuses a repeated remote recall after an immediate drop");
 
         Time.time = start;
@@ -345,8 +354,8 @@ internal static partial class Scenarios
             PressShift();
             var request = messages.Sent.Single();
             Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
-                request.Bytes.SequenceEqual(Command(0)) &&
-                !Chef.HeldObject && pickup.Sends == 0, "the guest requests recall with one normal action and waits for ownership");
+                request.Bytes.SequenceEqual(RecallPacket()) &&
+                !Chef.HeldObject && pickup.Sends == 0, "the guest asks for the recall with one press that names no rat and waits for ownership");
             messages.Inject(0, recalled);
             PressShift();
             Require(messages.Sent.Count == 1, "the deadline blocks another request before native pickup replication");
@@ -372,8 +381,8 @@ internal static partial class Scenarios
                 "cooldown takes precedence over a held-gun notice");
             clock.Offset = state.GunRecallUntil - Time.time;
             PressShift();
-            var notice = new RatLab.API.TextTable(_advanced.GetType(), "hud")["duel.recall-held"];
-            Require(messages.Sent.Count == 3 && messages.Sent.Last().Bytes.SequenceEqual(request.Bytes) &&
+            var notice = Registered("Gunslinger").Words["gunslinger.recall-held"];
+            Require(messages.Sent.Count == 3 && messages.Sent.Last().Bytes.SequenceEqual(RecallPacket()) &&
                 UiProbe.Message == notice && pickup.HeldBy == holder && holder.HeldObject == pickup,
                 "a confirmed holder explains the delay without changing the recall request or the gun");
             UiProbe.Message = null;
@@ -389,7 +398,7 @@ internal static partial class Scenarios
             holder.HeldObject = null;
             gun.SetOwner(0);
             PressShift();
-            Require(messages.Sent.Count == 6 && messages.Sent.Last().Bytes.SequenceEqual(request.Bytes) &&
+            Require(messages.Sent.Count == 6 && messages.Sent.Last().Bytes.SequenceEqual(RecallPacket()) &&
                 UiProbe.Message == null, "a loose gun can be recalled immediately without a stale hint");
         }, ready);
 
@@ -423,7 +432,7 @@ internal static partial class Scenarios
     {
         GunInteractable gun = null;
         OpenWithSkills(() => gun = StartDuelRound(bullets: 2), (nameof(Tuning.ChefCd), 120),
-            (nameof(Tuning.DuelSeconds), 5), (nameof(Tuning.DuelStunTenths), 5), (nameof(Tuning.GunRecallCd), 30));
+            ("gunslinger.time", 5), ("gunslinger.stun", 5), ("gunslinger.recall-cooldown", 30));
         Challenge();
         float start = Time.time;
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).GunRecallUntil == 0,
@@ -449,8 +458,59 @@ internal static partial class Scenarios
         Require(Chef.HeldObject == gun.Pickup && gun.Pickup.Pickups == 3 && Last(Chef).Wait == 84.5f &&
             Last(Chef).GunRecallUntil == start + 65.5, "recalling again at its deadline leaves the duel timer untouched");
         var next = StartDuelRound();
-        Require(Last(Chef).GunRecallUntil == 0 && Last(Chef).Wait == 0 && Locked().GunRecallCd == 90 &&
+        Require(Last(Chef).GunRecallUntil == 0 && Last(Chef).Wait == 0 &&
             next.Pickup.Pickups == 1, "a new round clears both timers, restores the preset and grants the new map's gun once");
+    }
+
+    // One bar serves two cooldowns. What it says follows the hands, and it stays usable while either skill is.
+    private static void CheckGunBar()
+    {
+        GunInteractable gun = null;
+        OpenWithSkills(() => gun = StartDuelRound(bullets: 2), (nameof(Tuning.ChefCd), 60), ("gunslinger.recall-cooldown", 40));
+        var words = Registered("Gunslinger").Words;
+        string unavailable = new RatLab.API.TextTable(_advanced.GetType(), "hud")["blocked.unavailable"];
+        void Bar(string reason, float wait, string status, string blocked, string hint, float? fill, bool ring = false)
+        {
+            Draw();
+            Require(UiProbe.Bar == (status, blocked, hint, fill) && Last(Chef).Wait == wait && UiProbe.ChallengeRing == ring, reason);
+        }
+        string Wait(string key, int seconds) => words.Format("gunslinger." + key, seconds);
+        Bar("a held gun offers a duel and rings the crosshair", 0, words["gunslinger.duel"], null, "gunslinger.aim", null, ring: true);
+        gun.Pickup.Drop(Chef);
+        Tick(Time.time + .5f);
+        Bar("empty hands offer the recall", 0, words["gunslinger.recall-action"], null, "gunslinger.recall", 1);
+        PressShift();
+        Bar("the recalled gun can duel at once", 0, words["gunslinger.duel"], null, "gunslinger.aim", null, ring: true);
+        gun.Pickup.Drop(Chef);
+        Tick(Time.time + 10);
+        Bar("a cooling recall counts down on its own forty seconds", 0, Wait("recall-wait", 30), "gunslinger.recall",
+            "gunslinger.recall", .25f);
+        var cheese = Chef.HoldCheese(9245);
+        Tick(Time.time + .5f);
+        Bar("another item allows neither skill", 0, unavailable, "gunslinger.equip", "gunslinger.equip", 0);
+        cheese.Drop(Chef);
+        gun.Pickup.CompleteInstantInteraction(Chef);
+        Tick(Time.time + .5f);
+        Challenge();
+        float start = Time.time;
+        Tick(start + 10);
+        Bar("after a loss the bar is grey for both skills", 50, unavailable, "gunslinger.wait", null, 0);
+        int chimes = UiProbe.Chimes;
+        Tick(start + 12);
+        Bar("empty hands never see the duel cooldown", 0, Wait("recall-wait", 17), "gunslinger.recall", "gunslinger.recall", .58125f);
+        Require(Last(Chef).Cooldown == 60 && UiProbe.Chimes == chimes, "hiding the duel cooldown neither shortens it nor chimes");
+        Tick(start + 29);
+        Bar("the recall comes back while the duel still cools down", 0, words["gunslinger.recall-action"], null, "gunslinger.recall", 1);
+        Require(UiProbe.Chimes == chimes + 1, "a finished recall chimes once");
+        PressShift();
+        Require(Chef.HeldObject == gun.Pickup, "the usable bar really recalls the gun");
+        Bar("the gun in hand brings back the rest of the duel cooldown", 31, Wait("duel-wait", 31), null, null, null);
+        Require(Last(Chef).Cooldown == 60, "the bar still measures the full duel cooldown");
+        int denials = UiProbe.Denials, lasers = UiProbe.LaserHits;
+        PressShift();
+        Require(UiProbe.Denials == denials + 1 && UiProbe.LaserHits == lasers, "a cooling duel denies the press without a laser");
+        Tick(start + 60);
+        Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, "gunslinger.aim", null, ring: true);
     }
 
     private static void CheckChallengeAim()
@@ -1119,8 +1179,8 @@ internal static partial class Scenarios
             int seconds = longDuel ? 30 : 5;
             GunInteractable gun = null;
             OpenWithSkills(() => gun = StartDuelRound(bullets: 2),
-                (nameof(Tuning.DuelShots), shots), (nameof(Tuning.DuelSeconds), seconds),
-                (nameof(Tuning.DuelStunTenths), longDuel ? 100 : 5));
+                ("gunslinger.shots", shots), ("gunslinger.time", seconds),
+                ("gunslinger.stun", longDuel ? 100 : 5));
             Challenge();
             float start = Time.time;
             var active = Snapshot(Scout);
@@ -1155,7 +1215,7 @@ internal static partial class Scenarios
             AsGuest(Scout, messages =>
             {
                 var frame = Decode<Frame>(UiProbe.LocalFrame);
-                Require(UiProbe.DuelRoom && frame.Duel.Ammo == shots && Locked().DuelShots == shots,
+                Require(UiProbe.DuelRoom && frame.Duel.Ammo == shots,
                     "a spectator joining mid-duel accepts the shot limit from its first frame");
             }, active);
         }

@@ -57,25 +57,4 @@ public class BeamRulesTests
             Assert.Equal(0f, BeamRules.Glow(BeamRules.Seconds + 1, hit));
         }
     }
-
-    [Fact]
-    public void WinningADuelHalvesWhatIsLeftOfTheWait()
-    {
-        var clock = new ChefCooldown(7);
-        clock.Spend(100);
-        Assert.True(clock.Halve(104));
-        Assert.Equal((Tuning.Defaults.ChefCd - 4f) / 2, clock.Remaining(104));
-        Assert.False(clock.Halve(200));
-        Assert.Equal(0f, clock.Remaining(200));
-    }
-
-    [Fact]
-    public void HalvingTheDuelLeavesTheRecallAlone()
-    {
-        var clock = new ChefCooldown(7);
-        clock.Spend(100);
-        clock.SpendGunRecall(100);
-        clock.Halve(100);
-        Assert.Equal(100d + Tuning.Defaults.GunRecallCd, clock.GunRecallUntil);
-    }
 }
