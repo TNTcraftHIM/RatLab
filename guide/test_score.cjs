@@ -369,7 +369,7 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(puppet.counter, /碗里按 F.*自动出碗.*解除伪装/);
   const exiler = ideas.find(row => row.name === "放逐者");
   assert.match(gunslinger.play, /射出激光.*露在外面的身体.*准星正中的鼠优先.*穿不过墙.*只有你自己看得见.*落空.*不扣冷却.*准星细圈表示激光在落点处有多粗，不探测鼠/);
-  assert.match(exiler.play, /准星细圈表示近处最大选人范围.*远处要瞄得更准.*优先准星正中.*半角 2°.*不超过 0\.22 米.*不能隔墙选人/);
+  assert.match(exiler.play, /12 米内的一处.*光圈.*当场带走.*留 0\.5 秒.*隔着墙的不算.*光圈一落下就进冷却，放空时剩余冷却减半/);
   assert.match(exiler.counter, /三次失误判负或超时.*只有原放逐者.*固定 3 秒.*不跟踪.*不造成眩晕.*本次剩余冷却减半.*通关时原放逐者只收到回场提示，取消不提示/);
   assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*才开始冷却.*10 秒内最多 3 发.*偏一点点也算打中/);
   assert.match(gunslinger.counter, /活着回各自原地.*命中赢得 2 发普通子弹.*优先装进枪里.*空手.*脚边.*三发全空或超时无奖励.*眩晕 1\.5 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);

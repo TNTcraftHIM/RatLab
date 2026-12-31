@@ -189,7 +189,7 @@ internal static partial class NativeHud
         return marker;
     }
 
-    // 放逐者的圈亮着时，所有人在圈上方看到原版感叹号，并在那个位置听到原版提示音。
+    // 放逐者的圈亮着时，所有人看到原版感叹号，并在圈的位置听到原版提示音。感叹号怎么立在地上见 AimFx.Stand。
     internal static AlertMessageElement RingAlert(Vector3 point, string id, float seconds) =>
         GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen && GameCanvas.instance.CurrentScreen is GameScreen screen ?
             Alert(screen, point, id, seconds) : null;
