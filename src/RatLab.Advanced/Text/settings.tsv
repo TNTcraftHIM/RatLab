@@ -86,7 +86,7 @@ chef.gunslinger	空手召回枪，失败不冷却。持枪时准星靠近自由�
 chef.exile	空手时准星靠近自由鼠，按冲刺键放逐。跳缝、方向挑战（记单或跟按）各半，限 {0} 秒。碰绳、按错、漏拍各算一次失误，方向挑战超时再加一次。	Aim near a free rat. Press Sprint empty-handed. Gap Jump or Direction Challenge (Memory or Tempo), 50/50, {0}s max. Rope hits, wrong keys, missed beats and direction timeouts count as mistakes.
 chef.exile-return	回场每错一次扣 {0}% 饱食度，通关也扣。通关只通知你。错 3 次或超时，剩余冷却减半，仅你可见回场点标记，持续 3 秒。	Each mistake costs {0}% Fullness on return, even on a win. Only you are told of a win. After 3 mistakes or a timeout, remaining cooldown halves. Only you see the return point for 3s.
 chef.gambler	空手按冲刺键带 {0} 米内随机一鼠进厨房。{1} 秒内走近按交互键揭一只碗。揭对自动放碗，2 秒内再按交互键抓鼠。	Tap Sprint empty-handed to take a random rat within {0} m to the kitchen. Reach a bowl and press Use within {1}s. If correct, it drops. Press Use again within 2s to grab.
-chef.carry	开局 6、8、12 只鼠起，抱鼠时分别加速 15%、25%、35%。	Carry speed rises by 15%, 25% or 35% at 6, 8 or 12 starting rats.
+chef.carry	抱鼠时走路和蹲走起步更快。开局 3 只及以下不加，6、8、12 只分别加 15%、25%、35%，中间按人数过渡。	Accelerate faster when carrying a rat, even when crouched. The bonus rises from zero at 3 rats to 15% at 6, 25% at 8 and 35% at 12.
 chef.breath	空手趴下 {0:0.#} 秒隐藏心跳。	Lie prone empty-handed for {0:0.#}s to hide your heartbeat.
 chef.cage	职业局默认都能搬笼。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
 chef.cage-hunger	厨师送笼后饱食消耗依次为 2、4、6 倍，第三次封顶。出笼恢复。死后复活清零，归位或生前借尸不清零。	When the chef cages you, Fullness drains at 2x, 4x, then 6x max. Normal outside. Revival resets the count. Returning or possessing while alive keeps it.

@@ -1,8 +1,8 @@
 # Rat Lab 公开分发前检查清单
 
-**v56（0.0.56）是未发布的源码版本，尚未打包或上架。** 下表按[项目版本](../Directory.Build.props)和[平台打包脚本](../eng/platform_packages.py)列出计划产物。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
+**v56（0.0.56）已生成[本地预演包](verification.md#v56-新版频道预演)，尚未上架。** 下表按[项目版本](../Directory.Build.props)和[平台打包脚本](../eng/platform_packages.py)列出计划产物。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
-**已验证的批次是 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传，v56 需重新验收。
+**旧版记录见 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传，v56 最终交付批次需另行验收。
 
 2026-12-31 复核两站的公开规则。游戏分区与加载器查询记录见下文。正式提交前再次检查版本、规则、材料及授权。
 
@@ -10,7 +10,9 @@
 | --- | --- | --- |
 | [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v56-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下六个 DLL，共 8 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
 | [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v56-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
-| 内部朋友局 | `RatLab-v56-WithMaps.zip`，含加载器、六插件、文档及源码附件 | 仅作[朋友局安装](install.txt)或构建输入。嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
+| 内部朋友局 | `RatLab-v56-WithMaps.zip` 共 31 项。加载器 22 项含原厂变更记录，另有六插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 仅作[朋友局安装](install.txt)或构建输入。嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
+
+[中英文指南](localization.md)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)可按需单独交付。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
 
 两份平台包计划使用 **BepInEx 5.4.23.5 Windows x64** 作为外部依赖。文件名只说明用途，不能证明已经过平台审核。不要把朋友包、练习插件、测试工具、配置、日志、游戏程序集或提取的原版素材追加进去。地图由玩家本机加载游戏资源。
 
@@ -119,7 +121,7 @@ python -B eng/release_preflight.py $package --manifest $manifest --loader $loade
 
 - 返回 0 表示本地文件检查通过。工具只向终端报告结果，同时列出许可文件、Thunderstore 根文件和平台人工复核事项。不会登录、下载、打包、安装或提交文件。
 - 返回 1 时按首个错误核对输入，保留原件。返回 2 表示命令参数有误。工具只识别当前朋友包，要求路径、时间戳、普通文件属性和压缩方式符合[现有打包脚本](../eng/package.py)。本地读取上限为每个 ZIP 64 MiB，朋友包展开总量同限。
-- 逐字节比对已锁定的加载器。v40 起另从完整包内读取 UnityDoorstop 源码归档并核对随附声明，无需外部源码缓存。对自有文件检查常见本机路径、插件标记和中英安装说明的版本。只能识别部分误装与隐私风险，仍需检查素材权利、真实程序集、联机行为和平台规则。
+- 逐字节比对已锁定的加载器。v40 起另从完整包内读取 UnityDoorstop 源码归档并核对随附声明，无需外部源码缓存。对自有文件检查常见本机路径和插件标记。中英指南由[打包脚本](../eng/package.py)另行校验。只能识别部分误装与隐私风险，仍需检查素材权利、真实程序集、联机行为和平台规则。
 
 ## 随包交付加载器时
 
