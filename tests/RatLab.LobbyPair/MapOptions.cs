@@ -138,33 +138,33 @@ public sealed partial class TrioProbe
     private static CustomButton Arrow(Transform row, string caption) =>
         row.GetComponentsInChildren<CustomButton>().Single(b => Texts(b.transform).Single() == caption);
 
-    private static bool Choice(string title, string selected, int index, int last)
+    private static bool Choice(string title, string selected, int last)
     {
-        var row = FindRow(Host ? "Choice" : "ChoiceValue", title);
+        var row = FindRow("Choice", title);
         if (!row)
             return false;
-        var labels = row.Cast<Transform>().Where(t => t.name == "Label")
-            .Select(t => t.GetComponent<TextMeshProUGUI>()).ToArray();
+        var labels = DirectLabels(row);
         string caption = Displayed(selected);
-        if (Host && last > 0)
-            caption += $" ({index + 1}/{last + 1})";
-        if (labels.Length != 2 || labels.Any(l => !Visible(l) || l.raycastTarget || l.fontSizeMin < 17) ||
-            labels[0].text != Displayed(title) || labels[1].text != caption ||
-            row.GetComponentsInChildren<CustomButton>(true).Length != (Host ? 2 : 0))
+        // Board.CreateRow(Kind.Choice): direct Label[0] = Amount (selected), Label[1] = Title.
+        if (labels.Length < 2 || labels.Take(2).Any(l => !Visible(l) || l.raycastTarget || l.fontSizeMin < 17) ||
+            labels[1].text != Displayed(title) || labels[0].text != caption)
             return false;
+        var activeButtons = row.GetComponentsInChildren<CustomButton>().Where(b => b.gameObject.activeInHierarchy).ToArray();
         if (!Host)
-            return Texts(row).Length == 2;
+            return activeButtons.Length == 0 && Texts(row).Length == 2;
+        if (activeButtons.Length != (last > 0 ? 2 : 0))
+            return false;
+        if (last <= 0)
+            return true;
         var left = Arrow(row, "<");
         var right = Arrow(row, ">");
         return left.transform.localPosition.x < right.transform.localPosition.x &&
-            left.ButtonEnabled == (last > 0) && right.ButtonEnabled == (last > 0);
+            left.ButtonEnabled && right.ButtonEnabled;
     }
 
     private static bool MapHints(int mode, int room, int layout, int drawing, int screen, string[] records)
     {
-        // Reused UI rows keep their original sibling indices. Compare top-to-bottom as displayed.
-        var visible = Rows.Where(r => r.name == "Note").OrderByDescending(r => ((RectTransform)r).anchoredPosition.y)
-            .SelectMany(Texts).ToArray();
+        var visible = VisibleRows.Where(r => r.name == "Note").SelectMany(Texts).ToArray();
         var notes = records.Where(s => s.StartsWith("D\t", StringComparison.Ordinal)).Select(s => s.Substring(2)).ToArray();
         if (!visible.SequenceEqual(notes.Select(Displayed)))
             return false;
@@ -172,13 +172,13 @@ public sealed partial class TrioProbe
         if (mode <= 1)
         {
             if (mode == 1 && room >= 7)
-                return notes.SequenceEqual(new[] { Catalog[ReorderKey(room) + "-note"].Chinese,
-                    Catalog["rooms.reorder-rules"].Chinese, Catalog["rooms.reorder-settings"].Chinese });
+                return notes.SequenceEqual(new[] { ChineseText(ReorderKey(room) + "-note"),
+                    ChineseText("rooms.reorder-rules"), ChineseText("rooms.reorder-settings") });
             var expected = new List<string>();
             if (mode == 1)
             {
                 string key = room switch { 0 => "rooms.passage-random", 6 => "rooms.pantry-note", _ => "rooms.passage" };
-                expected.Add(Catalog[key].Chinese);
+                expected.Add(ChineseText(key));
             }
             if (screen != 0)
             {
@@ -196,7 +196,7 @@ public sealed partial class TrioProbe
         if (mode != 2 || drawing != 4)
         {
             string hint = mode == 2 ? "rooms.drawing-" + drawing : layout == 0 ? "rooms.random-note" : "rooms.route-" + layout;
-            return notes.SequenceEqual(new[] { ChallengeHint, Catalog[hint].Chinese, objectives }) &&
+            return notes.SequenceEqual(new[] { ChallengeHint, ChineseText(hint), objectives }) &&
                 !text.Contains("Practice.room") && !text.Contains("BepInEx/config/");
         }
         return text.Contains("BepInEx/config/RatLab/Layouts/") && text.Contains("Practice.room") &&
@@ -206,7 +206,7 @@ public sealed partial class TrioProbe
 
     private const int PerPage = 5;
     private static string BrowseTitle(string key, params object[] values) =>
-        string.Format(CultureInfo.InvariantCulture, Catalog["rooms.browse-" + key].Chinese, values);
+        ChineseText("rooms.browse-" + key, values);
 
     private static string MapButton(int index, int room) =>
         (ManualRoutes[index].Room == room ? "• " : "") + $"{index + 1}. {Maps[index]}";
@@ -219,7 +219,7 @@ public sealed partial class TrioProbe
 
     private static bool BrowserVisible(bool manual, int room, int page)
     {
-        var captions = new List<string> { BackTitle(null) };
+        var captions = new List<string>();
         if (manual && Host)
         {
             if (page == 0)
@@ -254,12 +254,12 @@ public sealed partial class TrioProbe
 
     private static bool Selected(int mode, int room, int layout, int drawing, int screen = 0, int page = 0)
     {
-        if (!Page(MapsTitle))
+        if (!OnTab("maps"))
             return false;
         var expected = new List<string>();
         bool Row(string title, string[] choices, int index)
         {
-            if (index < 0 || !Choice(title, choices[index], index, choices.Length - 1))
+            if (index < 0 || !Choice(title, choices[index], choices.Length - 1))
                 return false;
             expected.Add($"C\t{title}\t{choices[index]}");
             return true;
@@ -289,10 +289,9 @@ public sealed partial class TrioProbe
                     return false;
             }
         }
-        var records = SnapshotRows.SkipWhile(s => s != "P\tratlab.rooms\t" + MapsTitle)
+        var records = SnapshotRows.SkipWhile(s => s != "P\tratlab.rooms/maps/rooms\t")
             .Skip(1).TakeWhile(s => s != "E").ToArray();
-        var visible = VisibleRows.Where(r => r.name is "Choice" or "ChoiceValue")
-            .Select(r => Texts(r).First()).ToArray();
+        var visible = VisibleRows.Where(r => r.name == "Choice").Select(RowTitle).ToArray();
         return BrowserVisible(variant == 2, room, page) &&
             records.Where(s => s.StartsWith("C\t", StringComparison.Ordinal)).SequenceEqual(expected) &&
             visible.SequenceEqual(expected.Select(row => Displayed(row.Split('\t')[1]))) &&
@@ -305,15 +304,13 @@ public sealed partial class TrioProbe
         string snapshot = Snapshot;
         int writes = _writes;
         bool challenge = mode >= 2;
-        yield return Back();
-        yield return Open(RulesTitle, () => RulePage(true, true, challenge));
+        yield return OpenTab("match", () => MatchView(true, true, challenge));
         NavigationOnly(true);
         Dump("rules-" + stage);
         Picture("rules-" + stage);
         foreach (var wait in InspectRuleDetails(true, true, challenge))
             yield return wait;
-        yield return Back();
-        yield return Open(MapsTitle, () => Selected(mode, 0, 0, 0));
+        yield return OpenTab("maps", () => Selected(mode, 0, 0, 0));
         NavigationOnly(true);
         Require(snapshot == Snapshot && _writes == writes && ReadOnly != Host, "both presets visible without edits " + stage);
     }
@@ -322,7 +319,7 @@ public sealed partial class TrioProbe
     {
         bool active = roles || tasks;
         int before = _writes;
-        yield return Open(MapsTitle, () => Selected(0, 0, 0, 0));
+        yield return OpenTab("maps", () => Selected(0, 0, 0, 0));
         NavigationOnly(true);
         Require(_writes == before && (Host || _writes == 0), "initial named map selection " + rules);
         var previous = MapValues("00000");
@@ -364,13 +361,13 @@ public sealed partial class TrioProbe
             {
                 int writes = _writes;
                 string snapshot = Snapshot;
-                yield return Back();
-                yield return Open(MapsTitle, () => Selected(mode, room, layout, drawing));
+                yield return OpenTab("match", () => MatchView(roles, tasks, challenge: true));
+                yield return OpenTab("maps", () => Selected(mode, room, layout, drawing));
                 NavigationOnly(true);
                 Require(_writes == writes && snapshot == Snapshot, "host drawing navigation preserves selections");
             }
             UnityEngine.Canvas.ForceUpdateCanvases();
-            Require(Rows.Where(r => r.name is "Note" or "Choice" or "ChoiceValue" or "Button")
+            Require(VisibleRows.Where(r => r.name is "Note" or "Choice" or "Button")
                 .SelectMany(r => r.GetComponentsInChildren<TextMeshProUGUI>())
                 .All(label => Visible(label) && !label.isTextTruncated), "readable map hints " + stage);
             Require(Host ? _writes == writesBeforeClick + changes.Length &&
@@ -392,6 +389,6 @@ public sealed partial class TrioProbe
         }
         Require(Selected(0, 0, 0, 0) && SplitSnapshot(SnapshotRows, roles, tasks),
             "original map restored " + rules);
-        yield return Back();
+        yield return OpenTab("match", () => MatchView(roles, tasks));
     }
 }
