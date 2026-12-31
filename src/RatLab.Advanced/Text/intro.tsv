@@ -41,7 +41,7 @@ style.hunter	空手按 {0} 追猎 {2} 秒。循迹加速，笼内有鼠时更快
 style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
 style.gunslinger	空手按 {0} 召回枪。持枪时准星靠近鼠，按 {0} 决斗，{2} 秒内有 {3} 发决斗弹	Empty-handed, {0} recalls the gun. Aim near a rat with it and press {0} to duel ({2}s, ammo {3}).
 style.gunslinger.tip	决斗中按 {1} 开枪。打中赢 {3} 发普通子弹，打空或超时就掉枪并眩晕 {2:0.#} 秒	Press {1} to fire. A hit wins {3} bullets. Out of shots or time, you drop the gun, stunned for {2:0.#}s.
-style.exile	空手让准星靠近自由活动的鼠，按 {0} 放逐它去闯关，最多 {2} 秒。鼠没通关，你的剩余冷却减半	Aim near a free rat empty-handed and press {0} to banish it for up to {2}s. If it fails, cooldown halves.
+style.exile	空手瞄准一处，按 {0} 放下光圈，沾到的鼠去闯关，最多 {2} 秒。放空或鼠没通关，剩余冷却减半	Aim empty-handed and press {0} to drop a ring. A rat touching it is banished for up to {2}s. Cooldown halves if none does or it fails.
 style.exile.tip	跳缝和方向挑战各半。鼠每次失误扣 {2}% 饱食度。失误 3 次或超时，标出回场点 3 秒	Gap Jump or Direction Challenge, 50/50. Each miss costs {2}% Fullness. 3 misses or a timeout mark its return spot for 3s.
 style.gambler	空手按 {0}，随机拉一只 {2} 米内的鼠进厨房	Press {0} empty-handed to take a random rat within {2} m to the kitchen.
 style.gambler.tip	{2} 秒内走近按 {1} 揭碗。揭对自动放下，{3:0.#} 秒内再按 {1} 抓鼠	Get close and press {1} within {2}s to lift a bowl. If you're right, press {1} again within {3:0.#}s to grab the rat.
