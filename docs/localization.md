@@ -83,7 +83,7 @@
 | 挣脱 {0}/{1} | Escape {0}/{1} | 格斗家左下技能栏的累计按键次数。下方原版救援条提示本组第一键和第二键 |
 | 挣脱所需按键（次） | Presses to escape | 格斗家在同次被抱中累计的有效按键，默认 8 次，合 4 次拉扯。冷却或厨师免疫时只作普通拉扯 |
 | 敲锅预警（秒）、听声标记时长（秒） | Echo warning (s), Echo mark time (s) | 首声预警默认 0.5 秒，两声标记默认各 1.5 秒。内鬼的固定报点取 3 秒、传送时限与听声标记时长中的最大值 |
-| 敲锅预警、正在监听、被听见了 | Pot warning, Listening for footsteps, Heard | 先提示还能走多久，再提示停稳。首次听见时仅该鼠切换为暴露提示，厨师此时即可再敲。追加期限包含余下监听时间和设定的追加时限 |
+| 敲锅预警、正在监听、被听见了 | Pot warning, Listening for footsteps, Heard | 先提示几秒后开始听，再提示停稳。首次听见时仅该鼠切换为暴露提示，厨师此时即可再敲。追加期限包含余下监听时间和设定的追加时限 |
 | 又敲了！马上被定住 | Second strike! You're about to be rooted! | `listen.follow-rat` 提示第二声预警，默认 0.4 秒。命中后显示 `listen.rooted`，默认定身 1.2 秒。只在首声提示鼠停步 |
 | 机器厨师时长（秒） | Robot chef duration (s) | 守望者详情与流派提示均读取本局时长，默认 15 秒。词表键沿用 `skill.scarecrow` |
 | 快躲！机器厨师在追你 | Hide! The robot chef is after you! | `sentry.chasing` 只给被看见的鼠显示，看不见时撤下。机器厨师要追到手边才抓得住 |

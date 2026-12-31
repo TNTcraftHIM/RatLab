@@ -85,7 +85,7 @@ internal static partial class Scenarios
             float warning = Skill("listen.warning").DefaultValue / 10f;
             float scan = Skill("listen.scan").DefaultValue / 10f;
             Require(echo["listen"] == "Echo" && echo["listen.card"].Contains("footsteps") && echo["listen.action"] == "Strike pot" &&
-                hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
+                hud.Format("listen.warn-rat", warning).Contains("listens in 0.5s") &&
                 hud.Format("listen.rat", scan).Contains("Stay still") && hud.Format("listen.risk", 8).Contains("again within 8s"),
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
@@ -113,7 +113,7 @@ internal static partial class Scenarios
                 Registered("Scout").Words["scout.use"].Contains("最近的任务"),
                 "the Chinese lesson names track analysis, the decoy key and the scout's scan");
             Require(echo["listen"] == "循声者" && echo["listen.card"].Contains("敲锅") && echo["listen.action"] == "敲锅" &&
-                hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
+                hud.Format("listen.warn-rat", warning).Contains("0.5 秒后开始听") &&
                 hud.Format("listen.rat", scan).Contains("别动") && hud.Format("listen.risk", 8).Contains("8 秒内还能再敲"),
                 "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&

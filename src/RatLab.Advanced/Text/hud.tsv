@@ -73,7 +73,7 @@ listen.heard	听见脚步，可再敲	Heard! Strike again.
 listen.miss	没找到鼠	No rats found.
 listen.detected	被听见了！快躲进容器或管道	Heard! Hide in a container or pipe!
 listen.quiet	躲过了，厨师没听见你	Safe! You weren't heard.
-listen.warn-rat	还能走 {0:F1} 秒	You can move for {0:F1}s
+listen.warn-rat	快停下！厨师 {0:F1} 秒后开始听	Stop moving! The chef listens in {0:F1}s.
 listen.rat	别动！厨师还要听 {0:F1} 秒	Stay still! The chef listens for {0:F1}s more.
 listen.risk	厨师 {0} 秒内还能再敲	The chef can strike again within {0}s.
 listen.follow-rat	又敲了！马上被定住	Second strike! You're about to be rooted!
