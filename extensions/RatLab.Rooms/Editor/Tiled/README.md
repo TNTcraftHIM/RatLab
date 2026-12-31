@@ -21,9 +21,9 @@
 
 **单人试图**时，双击“进入练习房”，选“拼房与自制 → 自制地图”。替换图纸后，按 **H** 打开菜单，再选一次“自制地图”读图。按 **R** 重练已载入的地图，按 **G** 换随机图。
 
-**组队**时，全员安装同一份完整包。房主选择原版餐厅对抗，在大厅按 **F8 → 模组状态**，逐人核对六个插件的版本。
+**组队**时，全员安装同一份完整包。房主选择原版餐厅对抗，在大厅按 **F8 → 玩家**，逐人核对六个插件的版本。
 
-1. 在大厅按 **F8 → 地图与房间 → 地图来源**，选“自制地图”。
+1. 在大厅按 **F8 → 地图 → 地图来源**，选“自制地图”。
 2. 将“拼房地图”设为“房主自带图”。客机无需复制文件或重复选图。房主每局开始时读一次，替换文件在下一局生效。
 
 进入挑战后，本局暂停“职业对抗”和“任务异化”，切回餐厅后沿用原设置。缺图、坏图或未收到全员确认时保留原版餐厅，按原预设开局。
@@ -73,7 +73,7 @@ Click **Export Practice.room** to download the game file. Keep a backup of your 
 
 **Solo practice.** Save the map as `Layouts/Practice.room` in the separate practice copy. Double-click the practice shortcut, **进入练习房**, and choose **Custom maps → Your map**. After replacing the file, press **H** and select **Your map** again. Press **R** to restart the loaded map or **G** for a random layout.
 
-**Multiplayer.** Everyone installs the same full package. Only the host needs to save the file at `BepInEx/config/RatLab/Layouts/Practice.room` in the multiplayer game folder. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, open **F8 → Mod status** and check all six plugin versions for each player. Under **Maps & Rooms**, set **Map source** to **Custom maps** and **Room map** to **Host drawing**. Replacing the file takes effect next round.
+**Multiplayer.** Everyone installs the same full package. Only the host needs to save the file at `BepInEx/config/RatLab/Layouts/Practice.room` in the multiplayer game folder. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, open **F8 → Players** and check all six plugin versions for each player. On the **Maps** tab, set **Map source** to **Custom maps** and **Room map** to **Host drawing**. Replacing the file takes effect next round.
 
 **Versus roles** and **Task variants** pause automatically during the challenge. Returning to the restaurant restores your settings. If the file is missing or invalid, or a player fails to confirm the map, the round uses the original restaurant and its saved settings.
 

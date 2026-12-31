@@ -12,8 +12,8 @@ dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=D:\Games\RatLabTest"
 
 房主和客机先装好同版 RatLab.API 和 RatLab.Config。将 `bin/Release/netstandard2.1/Example.TeaBreak.dll` 放入测试目录的 `BepInEx/plugins/`。
 
-1. **先只给房主装示例。** 在普通对抗大厅按 **F8 → 茶歇示例**。点击「茶歇提醒」进入详情，右侧开关独立操作。「提醒参数」可调整间隔与位置。客机只读查看房主原文。开局后查看房主的 `BepInEx/LogOutput.log`，会记录首个未通过版本核对的玩家和原因。
-2. **再让全员装同版示例并重启。** 在 **F8 → 模组状态 → 模块详情** 查找 `example.teabreak`。让客机切换语言，核对页面和选中项随本机语言显示，数值仍由房主决定。版本核对通过时，房主的开局日志会列出 API 和示例版本。核对结果不影响开局。
+1. **先只给房主装示例。** 在普通对抗大厅按 **F8 → 更多 → 茶歇示例**。「茶歇提醒」旁的开关管启停，下面的「提醒参数」调间隔和位置。客机只读查看房主原文。开局后查看房主的 `BepInEx/LogOutput.log`，会记录首个未通过版本核对的玩家和原因。
+2. **再让全员装同版示例并重启。** 在 **F8 → 玩家** 查找 `example.teabreak`。让客机切换语言，核对页面和选中项随本机语言显示，数值仍由房主决定。版本核对通过时，房主的开局日志会列出 API 和示例版本。核对结果不影响开局。
 
 ## 双语词表
 
@@ -37,8 +37,8 @@ Tea Break saves lobby settings and logs one version check per Versus round. It d
 
 Copy this folder, including `Text/`, outside the repository. Run the command above with .NET SDK 10 and point `GameDir` at your test installation. Only installed DLLs are needed. Build and play with the same RatLab.API version that exposes `LobbyModule`. All players need matching RatLab.API and RatLab.Config.
 
-1. **Install the example on the host only.** Copy `bin/Release/netstandard2.1/Example.TeaBreak.dll` to `BepInEx/plugins/`. Open **F8 → Tea Break → Break reminder → Reminder settings** in a Versus lobby. Guests see the host’s original wording and cannot edit settings. At round start, the host’s `BepInEx/LogOutput.log` identifies the first player whose versions could not be confirmed and explains why.
-2. **Install the same example on every PC and restart.** Find `example.teabreak` under **F8 → Mod status → Module details**. Switch languages on a guest PC. Labels and the selected position should follow that language while the values stay with the host. When all reports match, the host logs both versions. The check never blocks the round.
+1. **Install the example on the host only.** Copy `bin/Release/netstandard2.1/Example.TeaBreak.dll` to `BepInEx/plugins/`. Open **F8 → More → Tea Break** in a Versus lobby. The switch beside **Break reminder** turns it on, and **Reminder settings** below it sets the interval and position. Guests see the host’s original wording and cannot edit settings. At round start, the host’s `BepInEx/LogOutput.log` identifies the first player whose versions could not be confirmed and explains why.
+2. **Install the same example on every PC and restart.** Find `example.teabreak` under **F8 → Players**. Switch languages on a guest PC. Labels and the selected position should follow that language while the values stay with the host. When all reports match, the host logs both versions. The check never blocks the round.
 
 ## Translations
 

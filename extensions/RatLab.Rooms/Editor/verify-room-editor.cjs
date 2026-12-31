@@ -267,7 +267,7 @@ const menu = (key, column=1) => { const row=labels.get(key); assert.ok(row?.[col
 // 从大厅菜单起，依次找到地图来源、自制地图和拼房地图。
 const followsMenu = (copy, column, file) => {
   let step = 0;
-  for (const key of ["rooms.menu","rooms.select","rooms.title","rooms.drawing"]) {
+  for (const key of ["tab.maps","rooms.select","rooms.title","rooms.drawing"]) {
     const next = copy.indexOf(menu(key,column),step);
     assert.ok(next>=0,file+" 选图步骤缺少 "+menu(key,column));
     step = next+menu(key,column).length;
@@ -307,7 +307,7 @@ const cards = vm.runInNewContext(twin+"\n[cn,en]");
 assert.deepEqual(outline(cards[1]),outline(cards[0]),"双闸路线卡中英词条不齐");
 assert.ok(inEnglish(JSON.stringify({...cards[1],alt:""})),"双闸路线卡的英文夹了中文");
 assert.match(html,/同一份[^。<]*完整包/);
-assert.match(html,/模组状态[^。<]*六个插件/);
+assert.match(html,/“玩家”页[^。<]*六个插件/);
 // 编辑器两种语言的房间、物件和菜单名都跟游戏词表一致。
 for (const [key,name] of [["map.Quayside","rooms.quayside"],["map.TwinLocks","rooms.twin-locks"],["map.Switchback","rooms.switchback"],
     ["map.ScreenedHatch","title.screenedhatch"],["map.SplitDining","title.splitdining"],["tool.host","rooms.host-drawing"],
@@ -319,7 +319,7 @@ for (const column of [1,2]) {
   for (const key of ["host.menu","online.menu"]) followsMenu(said(key),column,key);
   for (const [key,...names] of [["host.menu","rooms.host-drawing"],["online.menu","rooms.host-drawing"],
       ["online.maps","rooms.quayside","rooms.twin-locks","rooms.switchback","rooms.host-drawing"],
-      ["online.pause","host.enabled","host.tasks","page.advanced"],["online.install","lobby.status"]])
+      ["online.pause","host.enabled","host.tasks"],["online.install","tab.players"]])
     for (const name of names) assert.ok(said(key).includes(menu(name,column)),key+" 缺少菜单项 "+menu(name,column));
   assert.ok(said("solo.load").includes(menu("group.maps",column)+" → "+menu("title.practice",column)),"单人说明的菜单路径过期");
 }
