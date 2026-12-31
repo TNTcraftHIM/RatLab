@@ -169,7 +169,7 @@ It checks the whole map first and only then writes the host's `Practice.room`, w
 | What you want | Why not | What you can do today |
 | --- | --- | --- |
 | Register a new role | The role list is fixed inside `RatLab.Advanced`, with no way in from outside | Give rats an ability through `Round.Taunted`, as in section 2. It applies to every rat, because a plugin can't ask which role a player drew |
-| Add a layout for the whole restaurant | The fifteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. [`IRestaurantLayout`](api.md#跟随原餐厅的布局) only tells Rat Lab where things were moved. It doesn't build, sync or check a map for you | Make a 6×4 map as in section 4 |
+| Add a layout for the whole restaurant | The fifteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 4 |
 | Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Roles & Tasks** and sets how many with **Skilled rat cap** |
 | Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
 
