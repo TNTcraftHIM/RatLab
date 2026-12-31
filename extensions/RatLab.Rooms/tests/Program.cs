@@ -244,7 +244,7 @@ internal static class Program
 
         int[] choices = ShortcutRoute.ConfigRooms();
         Check(choices[0] == 0, "invalid saved room falls back to the default random expansion");
-        foreach (int invalid in new[] { int.MinValue, -1, 19, 23, int.MaxValue })
+        foreach (int invalid in new[] { int.MinValue, -1, 19, 24, int.MaxValue })
             Check(!choices.Contains(invalid), $"invalid saved room {invalid}");
 
         int[] pool = { 16, 17 };
