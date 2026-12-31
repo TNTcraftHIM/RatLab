@@ -12,8 +12,7 @@ internal static partial class Scenarios
         EnterLobby(1799);
         SeatPlayers(11, 11);
         StartListenRound(1800, new Job[11]);
-        Require(Last(Chef).Tuning.WarningTenths == 5 && Last(Runner).Tuning.ListenScanTenths == 25 &&
-            Last(Fighter).Tuning.ListenRootTenths == 12,
+        Require(Locked() is { WarningTenths: 5, ListenScanTenths: 25, ListenRootTenths: 12 },
             "the default round warns for 0.5 seconds, listens for 2.5 and roots for 1.2");
         var rats = Game.RatControllers;
         foreach (var rat in rats)
@@ -207,7 +206,7 @@ internal static partial class Scenarios
         {
             InputController.instance.sprint = true;
             Tick(1800.625f);
-            var action = System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 }).ToArray();
+            var action = Command(0);
             Require(messages.Sent.Count == 1 && messages.Sent[0].Id == 0 && messages.Sent[0].Bytes.SequenceEqual(action) &&
                 Decode<Frame>(UiProbe.LocalFrame).Cue == Cue.Heard,
                 "a guest can send the normal Shift request as soon as the first hit arrives");
@@ -267,8 +266,8 @@ internal static partial class Scenarios
             Fighter.IsGroundedOrClimbing = true;
             // Replay a wildcard snapshot whose borrowed skill ends before the server's root deadline.
             byte[] switching = (byte[])rooted.Clone();
-            System.BitConverter.GetBytes((int)Job.Scout).CopyTo(switching, sizeof(uint) + 20);
-            System.BitConverter.GetBytes(1809.5d).CopyTo(switching, sizeof(uint) + 137);
+            System.BitConverter.GetBytes(RoleKeys.Of(Job.Scout)).CopyTo(switching, At<StateMessage>(nameof(StateMessage.Role)));
+            System.BitConverter.GetBytes(1809.5d).CopyTo(switching, At<Frame>(nameof(Frame.RotationAt)));
             messages.Inject(0, switching);
             Tick(1809.5f);
             Fighter.Velocity = new Vector3(.5f);
@@ -348,7 +347,7 @@ internal static partial class Scenarios
         StyleOption(ChefStyle.Listen).Value = false;
         Runner.SyncedVelocity.Value = new Vector3(1);
         Tick(1846.5f);
-        Require(Last(Chef).Tuning.WarningTenths == 18 && Last(Runner).Cue == Cue.Windup &&
+        Require(Locked().WarningTenths == 18 && Last(Runner).Cue == Cue.Windup &&
             Almost((float)(Last(Runner).CueUntil - 1846), 1.8f),
             "the host's saved 1.8-second warning remains in force after the lobby setting changes");
         Tick(1848);
@@ -359,7 +358,7 @@ internal static partial class Scenarios
         Tick(1849.5f);
         int sent = Bus.Sent.Count;
         Request(4, 0);
-        Require(Bus.Sent.Count == sent && Last(Chef).Tuning.WarningTenths == 5 && Last(Chef).Style == ChefStyle.None &&
+        Require(Bus.Sent.Count == sent && Locked().WarningTenths == 5 && Last(Chef).Style == ChefStyle.None &&
             Last(Chef).Cue == Cue.None && Last(Chef).Wait == 0 &&
             Last(Runner).Cue == Cue.None && Effects(before, EffectKind.Echo).Length == 0,
             "a restart with listening disabled clears the scan and rejects the old follow-up");

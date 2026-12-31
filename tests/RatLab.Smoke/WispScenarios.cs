@@ -335,7 +335,7 @@ internal static partial class Scenarios
             Last(Runner).Cue == Cue.Detected && echo.Id == Chef.OwnerClientId && echo.Cast.Actor == Runner.NetworkObjectId &&
             echo.Cast.Start == Time.time + 1.5, "listening breaks breath and detects a moving Wisp with body ID zero");
         Runner.SyncedVelocity.Value = Vector3.zero;
-        Tick(scan + Last(Chef).Tuning.ListenScanTenths / 10f + .125f);
+        Tick(scan + Locked().ListenScanTenths / 10f + .125f);
         var heard = Snapshot(Chef);
         Require(Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Heard && NoMark(Last(Chef)) &&
             Last(Runner).Cue == Cue.Detected && Effects(before, EffectKind.Echo).Length == 1,
@@ -427,7 +427,7 @@ internal static partial class Scenarios
                 {
                     var state = Decode<Frame>(UiProbe.LocalFrame);
                     Require(state.Job == job && state.WispActorPlusOne == identity &&
-                        state.Tuning.WispOpacity == still,
+                        Locked().WispOpacity == still,
                         $"the guest {job} receives the current body and opening settings");
                     void Check(float expected, string action)
                     {

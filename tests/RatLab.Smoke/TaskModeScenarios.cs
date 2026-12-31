@@ -8,7 +8,7 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
-    private const int TaskFeaturesByte = 32;
+    private static readonly int TaskFeaturesByte = At<TaskFrame>(nameof(TaskFrame.Features));
     private const TaskFeatures RetiredFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes;
 
     // This path uses real lobby reports, host presets, opening draws and private frames.
@@ -24,6 +24,7 @@ internal static partial class Scenarios
         MatchOption("CageCheck").Value = true;
         MatchOption("PoisonAlarm").Value = true;
         MatchOption("FastPoison").Value = true;
+        MatchOption("PoisonTraps").Value = false;
         int shows = TaskScene.PhoneShows;
         Require(roles.Value && tasks.Value && MatchOption("RandomPhone").Value &&
             RetiredTasks.All(key => !_advanced.Config.Items.ContainsKey(("Match", key))),
@@ -119,7 +120,7 @@ internal static partial class Scenarios
             Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.None &&
                 state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 && state.BreathWait == -1 &&
                 state.WispActorPlusOne == 0 && state.Duel.Empty && state.GunRecallUntil == 0 && state.CageMultiplier == 0 &&
-                state.Tuning.Equals(Tuning.Defaults) && state.Layout != 0 && state.Layout == Last(Chef).Layout,
+                state.Layout != 0 && state.Layout == Last(Chef).Layout,
                 "every body, including the chef, receives the same tasks-only layout with no role or trap powers");
         }
         int sent = Bus.Sent.Count;
@@ -164,14 +165,14 @@ internal static partial class Scenarios
             CheckBottle(false);
             Require(UiProbe.Hud == $"tasks/{Chef.NetworkObjectId}" && UiProbe.CableOrder == 0 &&
                 snapshot.Length == TaskFrameBytes && Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
-                "the guest restores the host's task state and neutral role defaults from 33 bytes");
-            var legacy = (byte[])UiProbe.LocalFrame.Clone();
-            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 228);
-            messages.Inject(0, legacy);
+                "the guest restores the host's task state and neutral role defaults");
+            var mixed = (byte[])UiProbe.LocalFrame.Clone();
+            BitConverter.GetBytes(0d).CopyTo(mixed, At<Frame>(nameof(Frame.GoalLockUntil)));
+            messages.Inject(0, mixed);
             messages.Inject(0, roleFrame);
             Draw();
             Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
-                "neither a full-size task frame nor a same-epoch chef frame can change a tasks-only round");
+                "neither a personal state naming the tasks phase nor a same-epoch chef frame can change a tasks-only round");
             var changed = (byte[])snapshot.Clone();
             changed[TaskFeaturesByte] = (byte)TaskFeatures.All;
             messages.Inject(0, changed);
@@ -221,7 +222,7 @@ internal static partial class Scenarios
         var stale = (byte[])snapshot.Clone();
         stale[TaskFeaturesByte] = (byte)RetiredFeatures;
         int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete, 3);
-        BitConverter.GetBytes(packed).CopyTo(stale, 20);
+        BitConverter.GetBytes(packed).CopyTo(stale, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff),

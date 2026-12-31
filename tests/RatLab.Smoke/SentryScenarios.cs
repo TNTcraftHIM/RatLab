@@ -424,7 +424,7 @@ internal static partial class Scenarios
         for (int i = 0; i < 4; i++)
             Tick(Time.time + .125f);
         // The earlier stun also retransmits a Trap cast. Check fresh personal frames before the original deadline.
-        var held = Bus.Sent.Skip(before).Where(m => m.Bytes.Length == FrameBytes).ToArray();
+        var held = Bus.Sent.Skip(before).Where(m => Is<StateMessage>(m.Bytes)).ToArray();
         var warning = Decode<Frame>(held.Last(m => m.Id == Fighter.OwnerClientId).Bytes);
         var chef = Decode<Frame>(held.Last(m => m.Id == Chef.OwnerClientId).Bytes);
         Require(warning.Cue == Cue.Watched && warning.CueUntil == until && chef.GripLock == 0 &&

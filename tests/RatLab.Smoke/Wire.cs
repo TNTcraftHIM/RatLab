@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using RatLab.Advanced;
+using RatLab.API;
+using Unity.Collections;
+using Unity.Netcode;
+using UnityEngine;
+
+// 对局消息的拼包和拆包。每条依次是局次编号、种类和正文，长度和偏移都从结构算。
+internal static partial class Scenarios
+{
+    private const int Head = sizeof(uint) + sizeof(byte);
+    private static readonly int FrameBytes = Size<StateMessage>(), TaskFrameBytes = Size<TaskFrame>();
+
+    private static readonly Dictionary<Type, Message> Kinds = new()
+    {
+        [typeof(StateMessage)] = Message.State,
+        [typeof(TaskFrame)] = Message.Tasks,
+        [typeof(Tuning)] = Message.Numbers,
+        [typeof(Cast)] = Message.Effect,
+        [typeof(GambleNotice)] = Message.Gamble,
+        [typeof(TarotResult)] = Message.Card,
+        [typeof(PressMessage)] = Message.Press,
+        [typeof(MoleView)] = Message.Report,
+        [typeof(ExileReport)] = Message.Exile,
+        [typeof(GambleReady)] = Message.Ready,
+        [typeof(CareRequest)] = Message.Care,
+        [typeof(SnareRequest)] = Message.Snare,
+        [typeof(CageReport)] = Message.Cage,
+        [typeof(ScoutSignal)] = Message.Sight
+    };
+
+    private static int Size<T>() where T : unmanaged => Head + Marshal.SizeOf<T>();
+
+    private static int At<T>(string field) where T : unmanaged => Head + Marshal.OffsetOf<T>(field).ToInt32() +
+        (typeof(T) == typeof(Frame) ? Marshal.OffsetOf<StateMessage>(nameof(StateMessage.Frame)).ToInt32() : 0);
+
+    private static bool Is<T>(byte[] bytes) => bytes[4] == (byte)Kinds[typeof(T)];
+
+    private static bool IsState(byte[] bytes) => (Message)bytes[4] is Message.State or Message.Tasks;
+
+    private static byte[] ActionPacket<T>(T payload) where T : unmanaged, INetworkSerializeByMemcpy
+    {
+        using var packet = new FastBufferWriter(Size<T>(), Allocator.Temp);
+        packet.WriteValueSafe(_epoch);
+        packet.WriteByteSafe((byte)Kinds[typeof(T)]);
+        packet.WriteValueSafe(in payload);
+        return packet.Data;
+    }
+
+    private static byte[] Command(byte command) =>
+        BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.Action, command }).ToArray();
+
+    private static void Request(ulong id, byte command) => Bus.Inject(id, Command(command));
+
+    private static byte[] PressPacket(ulong role, double at, Vector3 eye, Vector3 aim, ulong target = 0) =>
+        ActionPacket(new PressMessage(new RolePress(role, at, eye, aim, target)));
+
+    private static byte[] AimedRequest(float yaw)
+    {
+        double angle = yaw * Math.PI / 180;
+        return PressPacket(RoleKeys.Of(Job.Trickster), NetworkManager.Singleton.ServerTime.Time, default,
+            new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle)));
+    }
+
+    private static byte[] DrawPacket(PlayerController target, double at) =>
+        PressPacket(RoleKeys.Of(Job.Tarot), at, default, Vector3.forward, target.NetworkObjectId + 1);
+
+    private static byte[] ActionPacket(PuppetRequest aim) => PressPacket(RoleKeys.Of(Job.Puppeteer), aim.At,
+        new Vector3(aim.X, aim.Y, aim.Z), new Vector3(aim.Dx, aim.Dy, aim.Dz), aim.Target + 1);
+
+    // 挑战和落圈是一次按键，决斗里的每一枪另外发。
+    private static byte[] DuelPacket(ulong target, byte shot = 0, double until = 0, ChefStyle style = ChefStyle.Gunslinger)
+    {
+        var lens = GameCamera.instance.Cam.transform;
+        if (shot == 0)
+            return PressPacket(RoleKeys.Of(style), NetworkManager.Singleton.ServerTime.Time, lens.position, lens.forward, target + 1);
+        var request = new DuelRequest
+        {
+            Target = target,
+            X = lens.position.x,
+            Y = lens.position.y,
+            Z = lens.position.z,
+            Dx = lens.forward.x,
+            Dy = lens.forward.y,
+            Dz = lens.forward.z,
+            Shot = shot,
+            Until = until
+        };
+        return BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.Send })
+            .Concat(BitConverter.GetBytes(RoleKeys.Of(style))).Concat(new byte[] { 1 }).Concat(RoleData.Pack(request)).ToArray();
+    }
+
+    private static T Body<T>(byte[] bytes) where T : unmanaged, INetworkSerializeByMemcpy
+    {
+        var reader = new FastBufferReader(bytes);
+        reader.ReadValueSafe(out uint epoch);
+        reader.ReadByteSafe(out byte kind);
+        if (epoch != _epoch || kind != (byte)Kinds[typeof(T)])
+            throw new InvalidOperationException($"Stale or foreign {typeof(T).Name} packet.");
+        reader.ReadValueSafe(out T value);
+        return value;
+    }
+
+    private static T Decode<T>(byte[] bytes) where T : unmanaged, INetworkSerializeByMemcpy
+    {
+        if (typeof(T) == typeof(Frame))
+            return (T)(object)Decode<StateMessage>(bytes).Read();
+        if (bytes.Length != Size<T>())
+            throw new InvalidOperationException($"Incomplete {typeof(T).Name} packet.");
+        return Body<T>(bytes);
+    }
+
+    // Only wire snapshots can be compact. The HUD probe records the full state drawn by LocalView.
+    private static Frame DecodeSnapshot(byte[] bytes) =>
+        Is<TaskFrame>(bytes) ? Decode<TaskFrame>(bytes).Expand() : Decode<Frame>(bytes);
+
+    // 本局锁定的数值，开局发一次。后面跟着各职业自己的数值，这里不看。
+    private static byte[] NumbersPacket() =>
+        Bus.Sent.Last(m => m.Channel == TestProtocol.Channel && Is<Tuning>(m.Bytes)).Bytes;
+    private static Tuning Locked() => Body<Tuning>(NumbersPacket());
+
+    // 客机凑齐数值和首份状态才进局。给每个新局次的首份状态先补上房主真的发过的那一份数值。
+    private static void DeliverNumbers(CustomMessagingManager messages)
+    {
+        byte[] numbers = (byte[])NumbersPacket().Clone();
+        uint delivered = 0;
+        messages.Injecting = (from, bytes, channel) =>
+        {
+            if (from != 0 || channel != TestProtocol.Channel || bytes[4] != (byte)Message.State)
+                return;
+            uint epoch = BitConverter.ToUInt32(bytes, 0);
+            if (epoch == delivered)
+                return;
+            delivered = epoch;
+            BitConverter.GetBytes(epoch).CopyTo(numbers, 0);
+            messages.Inject(0, numbers);
+        };
+    }
+}

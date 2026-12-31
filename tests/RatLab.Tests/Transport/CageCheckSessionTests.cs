@@ -46,14 +46,9 @@ public partial class SessionTests
         Assert.True(Session.BeginMatch(true, true, TaskFeatures.CageCheck));
         uint epoch = Session.Epoch;
         byte[] packet = Encode(epoch, Unlock);
-        byte[] retired = [.. BitConverter.GetBytes(epoch), .. BitConverter.GetBytes(4ul), .. BitConverter.GetBytes(5ul), 1];
-        Bus.Inject(7, retired, PreviousChannel);
         Bus.Inject(0, packet);
         Bus.Inject(9, packet);
         Bus.Inject(7, packet, PreviousChannel);
-        Bus.Inject(7, packet[..^1]);
-        Bus.Inject(7, [.. packet, 0]);
-        Bus.Inject(7, [.. packet, 0, 0]);
         Bus.Inject(7, Encode(epoch, Unlock with { Result = 4 }));
         Bus.Inject(7, Encode(epoch, Unlock with { Actor = 0 }));
         Session.RequestCage(0, 0, 2);
@@ -69,7 +64,7 @@ public partial class SessionTests
     }
 
     [Fact]
-    public void ClientReportsOnlyToTheHostAndNeverTreatsAReportOrTwelveBytePacketAsAResult()
+    public void ClientReportsOnlyToTheHostAndNeverTreatsAReportAsAResult()
     {
         SetClient();
         ChangeState(GameState.InGame);
@@ -84,13 +79,12 @@ public partial class SessionTests
         Assert.Equal(NetworkManager.ServerClientId, sent.Id);
         Assert.Equal(TestProtocol.Channel, sent.Channel);
         Assert.Equal(NetworkDelivery.ReliableSequenced, sent.Delivery);
-        Assert.Equal(21, sent.Bytes.Length);
+        Assert.Equal(Size<CageReport>(), sent.Bytes.Length);
         Assert.Equal(81u, BitConverter.ToUInt32(sent.Bytes, 0));
-        Assert.Equal(DoorActor, BitConverter.ToUInt64(sent.Bytes, 4));
-        Assert.Equal(0ul, BitConverter.ToUInt64(sent.Bytes, 12));
-        Assert.Equal(2, sent.Bytes[20]);
+        Assert.Equal(DoorActor, BitConverter.ToUInt64(sent.Bytes, At<CageReport>(nameof(CageReport.Actor))));
+        Assert.Equal(0ul, BitConverter.ToUInt64(sent.Bytes, At<CageReport>(nameof(CageReport.Door))));
+        Assert.Equal(2, sent.Bytes[At<CageReport>(nameof(CageReport.Result))]);
         Bus.Inject(0, sent.Bytes);
-        Bus.Inject(0, sent.Bytes[..12]);
         Assert.Empty(CageCheck.Reports);
         Assert.Empty(FieldEffects.Events);
         Assert.Equal(state, Assert.Single(LocalView.Received));

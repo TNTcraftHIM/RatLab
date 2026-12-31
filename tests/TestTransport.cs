@@ -82,7 +82,7 @@ namespace Unity.Netcode
     public interface INetworkSerializeByMemcpy { }
     public enum NetworkDelivery { ReliableSequenced = 3, ReliableFragmentedSequenced = 4 }
 
-    public sealed partial class FastBufferReader
+    public sealed partial class FastBufferReader : IDisposable
     {
         private readonly BinaryReader _reader;
 
@@ -93,6 +93,10 @@ namespace Unity.Netcode
             _reader.ReadUInt64();
         }
 
+        public FastBufferReader(byte[] buffer, Unity.Collections.Allocator allocator) =>
+            _reader = new BinaryReader(new MemoryStream(buffer.ToArray()));
+
+        public void Dispose() { }
         public int Position => (int)_reader.BaseStream.Position;
         public int Length => (int)_reader.BaseStream.Length;
         public void ReadByteSafe(out byte value) => value = _reader.ReadByte();
@@ -102,10 +106,14 @@ namespace Unity.Netcode
                 throw new EndOfStreamException();
         }
         public void ReadValueSafe(out uint value) => value = _reader.ReadUInt32();
+        public void ReadValueSafe(out int value) => value = _reader.ReadInt32();
+        public void ReadValueSafe(out ulong value) => value = _reader.ReadUInt64();
         public void ReadValueSafe(out float value) => value = _reader.ReadSingle();
         public void ReadValueSafe<T>(out T value) where T : unmanaged, INetworkSerializeByMemcpy
         {
             var bytes = _reader.ReadBytes(Marshal.SizeOf<T>());
+            if (bytes.Length != Marshal.SizeOf<T>())
+                throw new EndOfStreamException();
             var buffer = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             { value = Marshal.PtrToStructure<T>(buffer.AddrOfPinnedObject()); }
@@ -131,6 +139,8 @@ namespace Unity.Netcode
         public void WriteBytesSafe(byte[] value, int size = -1, int offset = 0) =>
             _writer.Write(value, offset, size < 0 ? value.Length - offset : size);
         public void WriteValueSafe(in uint value) => _writer.Write(value);
+        public void WriteValueSafe(in int value) => _writer.Write(value);
+        public void WriteValueSafe(in ulong value) => _writer.Write(value);
         public void WriteValueSafe(in float value) => _writer.Write(value);
         public void WriteValueSafe<T>(in T value) where T : unmanaged, INetworkSerializeByMemcpy
         {
@@ -160,8 +170,10 @@ namespace Unity.Netcode
         public void SendNamedMessage(string channel, ulong to, FastBufferWriter packet,
             NetworkDelivery networkDelivery = NetworkDelivery.ReliableSequenced) =>
             Sent.Add((to, packet.Data, channel, networkDelivery));
+        public Action<ulong, byte[], string> Injecting;
         public void Inject(ulong from, byte[] bytes, string channel = TestProtocol.Channel)
         {
+            Injecting?.Invoke(from, bytes, channel);
             if (_handlers.TryGetValue(channel, out var callback))
                 callback(from, new FastBufferReader(bytes));
         }

@@ -19,8 +19,8 @@ public partial class SessionTests
         Session.SendTasks(7, TaskInput(moved));
         byte[] wire = Assert.Single(Bus.Sent).Bytes;
         Assert.Equal(TaskFrameBytes, wire.Length);
-        Assert.Equal(moved.Layout, BitConverter.ToInt32(wire, 16));
-        Assert.Equal(moved.TaskProgress, BitConverter.ToInt32(wire, 20));
+        Assert.Equal(moved.Layout, BitConverter.ToInt32(wire, At<TaskFrame>(nameof(TaskFrame.Layout))));
+        Assert.Equal(moved.TaskProgress, BitConverter.ToInt32(wire, At<TaskFrame>(nameof(TaskFrame.TaskProgress))));
 
         ReconnectAsClient();
         foreach (int layout in invalid)

@@ -132,7 +132,7 @@ internal static partial class Session
     }
 
     // 下面这一段是还没搬的自带职业的适配。按键改成和别人一样的请求，到了房主那边再转给原来的入口。
-    // 搬完一个，它的编号就不在 Job 或 ChefStyle 里了，自然交给 Inbox。
+    // 搬完的职业还用着旧枚举里的编号，所以搬一个就要删掉它在 OnPress、OnSend 里的那一支和对应的 Request 方法，按键才会到 Inbox。
     private const byte Shot = 1;
 
     private static void OnPress(ulong sender, in RolePress press)
@@ -218,14 +218,14 @@ internal static partial class Session
                 new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
     }
 
-    // 挑战和落圈是一次按键，决斗里的每一枪是另外的操作。
+    // 挑战和落圈是一次按键，决斗里的每一枪是另外的操作。落圈不选目标。
     public static void RequestDuel(ChefStyle style, DuelRequest request)
     {
         if (!Roles || !request.Valid)
             return;
         if (request.Shot == 0)
             Wire.Press(new RolePress(RoleKeys.Of(style), _network.ServerTime.Time, new Vector3(request.X, request.Y, request.Z),
-                new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
+                new Vector3(request.Dx, request.Dy, request.Dz), style == ChefStyle.Exile ? 0 : request.Target + 1));
         else
             Wire.Send(RoleKeys.Of(style), Shot, RoleData.Pack(request));
     }
