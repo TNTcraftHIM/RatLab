@@ -15,7 +15,7 @@ internal static partial class RoomChecks
         var body = rat.CharacterController;
         var step = new WaitForFixedUpdate();
         var old = FlightPitchCourse.Root;
-        var words = new TextTable(typeof(FlightPitchCourse), "glider");
+        var words = new TextTable(typeof(FlightPitchCourse), "glider-lesson");
         void Exhaust()
         {
             rat.SprintAmountVar.Value = 0;

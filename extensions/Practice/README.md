@@ -719,7 +719,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 双击新目录下的 **进入练习房.lnk**。快捷方式以 1600 × 900 窗口启动，传入 `-ratlab-practice -ratlab-hub`，在副屏静音运行。练习插件只用于带 `.ratlab-solo` 标记的副本，阻止保存设置、解锁帽子和成就。请勿把它放进 Steam 安装目录，也不要再给练习副本加装联机插件。
 
-[课程目录](Text/catalog.tsv)、[菜单](Text/menu.tsv)、[课内操作](Text/tools.tsv)、[练习提示](Text/practice.tsv)、[飞行提示](Text/glider.tsv)、[反馈与地图](Text/lessons.tsv)和[幽影提示](Text/wisp-lesson.tsv)随 `RatLab.Practice.dll` 一起构建。改词后需重新构建。职业和救援提示也会使用[联机词表](../../docs/localization.md)。
+[课程目录](Text/catalog.tsv)、[菜单](Text/menu.tsv)、[课内操作](Text/tools.tsv)、[练习提示](Text/practice.tsv)、[飞行提示](Text/glider-lesson.tsv)、[反馈与地图](Text/lessons.tsv)和[幽影提示](Text/wisp-lesson.tsv)随 `RatLab.Practice.dll` 一起构建。改词后需重新构建。职业和救援提示也会使用[联机词表](../../docs/localization.md)。
 
 <details>
 <summary>指定起始课程的可选参数</summary>

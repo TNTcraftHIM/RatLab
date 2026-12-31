@@ -325,11 +325,11 @@ internal static partial class Scenarios
     private static void CheckGuestGlide()
     {
         EnterLobby(921);
-        Skill(nameof(Tuning.GlideSpeed)).Value = 10;
-        Skill(nameof(Tuning.GlideSprint)).Value = 0;
+        Skill("glider.glide-speed").Value = 10;
+        Skill("glider.glide-sprint").Value = 0;
         StartRound(922, new[] { Job.Scout, Job.Glider, Job.None, Job.None }, ChefStyle.Listen);
-        Skill(nameof(Tuning.GlideSpeed)).Value = 25;
-        Skill(nameof(Tuning.GlideSprint)).Value = 45;
+        Skill("glider.glide-speed").Value = 25;
+        Skill("glider.glide-sprint").Value = 45;
         var camera = GameCamera.instance.transform;
         var forward = camera.forward;
         camera.forward = new Vector3(0, -.8f, .6f);

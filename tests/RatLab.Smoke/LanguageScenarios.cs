@@ -263,7 +263,6 @@ internal static partial class Scenarios
         CheckPair("style.none");
         // Wildcard borrows the current skill's action, or job.gap, and supplies its own tip.
         CheckLine("job.gap");
-        CheckLine("job.glide-only");
         CheckLine("style.shepherd-recruit");
 
         var duel = intro.Format("style.gunslinger", "[Skill]", "[Use]", 16, 5);
@@ -285,12 +284,14 @@ internal static partial class Scenarios
             exile["exile.tip"].Contains(chinese ? "3 次" : "3 misses") &&
             hud.Format("orders.card-mistakes", 1, 3, 13).Contains("13%"),
             "the Exiler sends a rat to one of two equally likely challenges with the same cost and miss limit");
-        var glide = intro.Format("job.glider", "[Jump]", "[Sprint]");
-        var glideOnly = intro.Format("job.glide-only", "[Jump]");
-        Require(glide.Contains("[Jump]") && glide.Contains("[Sprint]") &&
+        var glider = Registered("Glider").Words;
+        string glide = glider["glider.use"], glideOnly = glider["glider.glide-only"], glideTip = glider["glider.tip"];
+        Require(glide.Contains("{Jump}") && glide.Contains("{Sprint}") &&
             glide.Contains(chinese ? "俯冲" : "dive") && glide.Contains(chinese ? "拉升" : "climb") &&
-            glideOnly.Contains("[Jump]") && glideOnly.Contains(chinese ? "俯冲" : "dive") &&
-            glideOnly.Contains(chinese ? "拉升" : "climb"), "both Glider instructions describe pitch control");
+            glideOnly.Contains("{Jump}") && !glideOnly.Contains("{Sprint}") &&
+            glideOnly.Contains(chinese ? "俯冲" : "dive") && glideOnly.Contains(chinese ? "拉升" : "climb") &&
+            glideTip.Contains("{Jump}") && glideTip.Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese,
+            "both Glider instructions describe pitch control and the tip uses the current language");
         var wisp = Registered("Wisp").Words;
         Require(wisp["wisp.use"].Contains("{Prone}") && wisp["wisp.use"].Contains("{opacity}%") &&
             wisp["wisp.walk"].Contains("{Prone}") && wisp["wisp.quiet"].Contains("{Prone}") &&
