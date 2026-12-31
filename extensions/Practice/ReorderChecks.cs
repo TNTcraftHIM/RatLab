@@ -304,6 +304,11 @@ internal static partial class RoomChecks
                 yield return CheckCircuitGoals();
             yield break;
         }
+        if (Room.HasArg("-ratlab-cull-check"))
+        {
+            yield return CheckCull();
+            yield break;
+        }
         if (ReorderLab.Choice is >= ReorderLab.OpenKitchen and <= ReorderLab.ClosingTime)
         {
             if (_failed != 0)
@@ -402,15 +407,14 @@ internal static partial class RoomChecks
                 ReorderFourTables(phase, variant, table);
             Check($"reorder {phase} single west pipe", Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None)
                 .Count(c => c.name == "RatLab · West pipe") == (moved ? 1 : 0));
-            // 后场互换会搬走两室家具。洗杯后廊只让原位货架从新开的门外可见，办公室仍按原版剔除。
-            bool Detached(Renderer mesh) => moved ||
-                variant == NativeEastLoop.Layout && mesh.transform.IsChildOf(shelf.transform);
+            // 后场互换会搬走两室家具，环廊餐厅从新开的门能望进这两室，都不再按旧墙剔除。
+            bool detached = moved || variant == NativeEastLoop.Layout;
             int linked = baked.Count(entry => entry.Group.ContainsRuntimeRenderer(entry.Mesh));
             Room.Trace($"Reorder {phase} original culling={linked}/{baked.Length} " +
                 $"forcedOff={furnishings.Count(m => m.forceRenderingOff)}");
             Check($"reorder {phase} office and shelves follow current room visibility", baked.Length > 0 &&
-                baked.All(e => e.Group.ContainsRuntimeRenderer(e.Mesh) != Detached(e.Mesh)) &&
-                furnishings.Where(Detached).All(m => m.enabled && !m.forceRenderingOff));
+                baked.All(e => e.Group.ContainsRuntimeRenderer(e.Mesh) != detached) &&
+                (!detached || furnishings.All(m => m.enabled && !m.forceRenderingOff)));
             Check($"reorder {phase} original network objects and goals", computer.IsSpawned && box.IsSpawned &&
                 computer.NetworkObjectId == computerId && box.NetworkObjectId == boxId &&
                 LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
