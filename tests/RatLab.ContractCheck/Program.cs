@@ -861,7 +861,10 @@ static void CheckBowlDecoys(ModuleDefinition plugin)
     Call(Method("RatStatus", "Helpable"), "RatStatus", "OnFoot");
     Call(source, "RatStatus", "OnFoot");
     Call(Method("RatStatus", "CanDecoy"), "RatStatus", "DecoySource");
-    Call(Method("Movement", "Before"), "RatStatus", "CanDecoy");
+    Call(Method("TricksterView", "get_Faster"), "RatStatus", "CanDecoy");
+    var activate = Method("Trickster", "OnUse");
+    Require(Call(activate, "RatStatus", "CanDecoy").Offset < Call(activate, "FieldEffects", "TryDecoy").Offset,
+        "Check the real rat or occupied bowl before committing the decoy activation.");
     Calls(source, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()", 2);
     Calls(source, "RatController RatEnterable::get_EnteredBy()");
     Calls(source, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)");
@@ -1087,7 +1090,9 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
     var before = Method("Movement", "Before");
     var boost = Calls(before, Method("Flight", "Active").FullName, 2, hasThis: false)[0];
     var accelerate = Method("Movement", "Accelerate");
-    var apply = Calls(before, accelerate.FullName, 4, hasThis: false).Single(i => i.Previous?.Operand is .35f);
+    // 职业搬进自己的类以后，这里的加速入口会越来越少，不数总数。
+    var apply = before.Body.Instructions.Single(i => i.Operand is MethodReference m && m.FullName == accelerate.FullName &&
+        i.Previous?.Operand is .35f);
     var physics = game.GetType("RatController").Methods.Single(m => m.Name == "FixedUpdate");
     var move = Calls(physics, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)")[0];
     Require(boost.Previous?.Operand is 2f && boost.Offset < apply.Offset &&
@@ -1356,8 +1361,8 @@ static void CheckGoalLock(List<Hook> patches)
     var order = new[]
     {
         progress.FullName, rules + "Strength(System.Single,System.Single,System.Nullable`1<System.Single>)",
-        rules + "Standing(System.Single)", rules + "Opacity(System.Single,System.Single)",
-        rules + "Step(System.Single,System.Single,System.Single)"
+        rules + "Standing(System.Single,System.Single)", rules + "Opacity(System.Single,System.Single)",
+        rules + "Step(System.Single,System.Single,System.Single,System.Single)"
     }.Select(name => Calls(opacity, name, hasThis: false)[0].Offset).ToArray();
     Require(order.SequenceEqual(order.OrderBy(offset => offset)),
         "Combine speed and progress into one strength, turn it into opacity, then fade.");
@@ -1434,7 +1439,7 @@ static void CheckWispView(ModuleDefinition game, ModuleDefinition plugin)
     Calls(target, firstPerson.FullName);
     Calls(firstPerson, "PlayerController GameManager::GetControlledPlayerController()");
     Calls(firstPerson, "System.Boolean GameCamera::get_InFreeModeOrEndOfGame()");
-    foreach (var view in new[] { show, Method("NativeHud", "DrawWisp") })
+    foreach (var view in new[] { show, Method("WispView", "get_Seen") })
         Calls(view, Method("Wisp", "Opacity").FullName, hasThis: false);
 }
 
@@ -2418,6 +2423,10 @@ static int LoadInt(Instruction load)
         compact is >= 0 and <= 8 ? compact : -1;
 }
 
+// 搬进自己类里的职业把滑条一起带走，旧字段只留着占联机格式的位置。每搬一个数值，在这里加一行：旧字段、职业类。
+static Dictionary<string, string> MovedNumbers() => new() { ["ThunderCd"] = "Shaman", ["WispOpacity"] = "Wisp",
+    ["TricksterCd"] = "Trickster", ["SixDecoyTenths"] = "Trickster", ["SixDecoyBoostSeconds"] = "Trickster", ["Acceleration"] = "Trickster" };
+
 static void CheckSkillBalance(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
@@ -2453,11 +2462,11 @@ static void CheckSkillBalance(ModuleDefinition plugin)
             $"Check the range and step for {key} in the delivered settings.");
     }
     var jobDraw = plugin.GetType("RatLab.Advanced.JobDraw");
-    foreach (var (kind, pool) in new[] { ("Job", "get_Roles"), ("ChefStyle", "get_Styles") })
+    foreach (var (kind, pool) in new[] { ("Job", "Cards"), ("ChefStyle", "StyleRats") })
     {
         var enabled = jobDraw.Methods.Single(m => m.Name == "EnabledByDefault" && m.Parameters[0].ParameterType.Name == kind);
-        Calls(enabled, Method("JobDraw", pool).FullName, hasThis: false);
-        Require(enabled.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "Contains" }) &&
+        Require(enabled.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference f && f.Name == pool) &&
+            enabled.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "ContainsKey" }) &&
             !enabled.Body.Instructions.Any(i => i.OpCode.FlowControl == FlowControl.Cond_Branch),
             $"Enable the entire registered {kind} pool by default.");
     }
@@ -2481,13 +2490,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     })
         Calls(caller, Method("Listen", "get_" + setting).FullName, hasThis: false);
 
-    // Bind 的 setter 后依次是显示倍率和 rebalanced。按 setter 实际写入的字段核对，不能只数按钮文案。
-    var expected = new HashSet<string>
-    {
-        "GlideCost", "GlideDescentTenths", "ScoutRest", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
-        "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths", "GambleSeconds",
-        "FighterTugs", "FighterStunTenths", "DuelStunTenths"
-    };
+    // Bind 的 setter 后是显示倍率。按 setter 实际写入的字段核对。
     var bound = new HashSet<string>();
     foreach (var ctor in Method("SkillOptions", ".ctor").Body.Instructions.Where(i => i.OpCode.Code == Code.Newobj &&
         i.Operand is MethodReference { DeclaringType.FullName: "System.Action`1<System.Byte>" }))
@@ -2503,41 +2506,21 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         if (key is "FighterTugs" or "FighterStunTenths" or "DuelStunTenths")
             Require(Number(ctor.Next) == (key == "FighterTugs" ? 1 : 10),
                 "Display escape presses as whole counts and duel stun tenths as seconds.");
-        Require(bound.Add(key) && ctor.Next.Next.OpCode.Code == (expected.Contains(key) ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
-            $"Unexpected balance reset membership for {key}.");
+        Require(bound.Add(key), $"Bind {key} only once.");
     }
-    Require(expected.IsSubsetOf(bound) && bound.SetEquals(plugin.GetType("RatLab.Advanced.Tuning").Fields
-        .Where(f => !f.IsStatic).Select(f => f.Name)), $"Check all synchronized settings against the {expected.Count} balance values.");
-    var settings = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.settings.tsv");
-    using var reader = new StreamReader(settings.GetResourceStream());
-    var rows = reader.ReadToEnd().Split('\n');
-    foreach (var key in new[] { "skill.rebalance", "skill.rebalance-current" })
-    {
-        var titles = rows.Single(row => row.StartsWith(key + "\t", StringComparison.Ordinal)).Split('\t').Skip(1).ToArray();
-        Require(titles.Length >= 2 && titles.All(title =>
-            System.Text.RegularExpressions.Regex.IsMatch(title, $@"(?<!\d){expected.Count}(?!\d)")),
-            $"State the number of restored settings for {key} in each language.");
-    }
-    var reset = Method("SkillOptions", "BalanceUpdate");
-    Calls(Method("HostOptions", "Draw"), reset.FullName);
-    Calls(Method("HostOptions", "Roles"), reset.FullName, 0);
-    var notes = Calls(reset, "System.Void RatLab.API.Panel::Note(RatLab.API.Caption)", 2);
-    var button = Calls(reset, "System.Boolean RatLab.API.Panel::Button(System.String)")[0];
-    var restore = Calls(reset, "System.Void RatLab.Advanced.SkillOptions/Slider::Restore()")[0];
-    const string list = "System.Collections.Generic.List`1<RatLab.Advanced.SkillOptions/Slider> RatLab.Advanced.SkillOptions::_rebalanced";
-    var code = reset.Body.Instructions;
-    var changed = code.Single(i => i.Operand is MethodReference { Name: "Exists" });
-    Require(code.Any(i => i.Offset < changed.Offset && LoadsField(i, list)) &&
-        changed.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && changed.Next.Operand is Instruction offer &&
-        offer.Offset > notes[0].Offset && offer.Offset < button.Offset && notes[0].Next.OpCode.Code == Code.Ret &&
-        code.Any(i => i.Offset > changed.Offset && i.Offset < notes[0].Offset && i.Operand as string == "skill.rebalance-current") &&
-        code.Any(i => i.Offset > notes[0].Offset && i.Offset < button.Offset && i.Operand as string == "skill.rebalance") &&
-        code.Any(i => i.Offset > notes[0].Offset && i.Offset < notes[1].Offset && i.Operand as string == "skill.rebalance-scope"),
-        "Show the current-balance note alone when the selected settings already match.");
-    Require(button.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && button.Next.Operand is Instruction skip &&
-        skip.Offset > restore.Offset && code.Any(i => i.Offset > button.Offset && i.Offset < restore.Offset && LoadsField(i, list)) &&
-        !code.Any(i => i.Operand is MethodReference { Name: "set_Value" }),
-        "Only a click may restore the designated sliders. Leave all other settings alone.");
+    // 没有滑条的字段，对应的职业必须已经登记。
+    var moved = plugin.GetType("RatLab.Advanced.Tuning").Fields.Where(f => !f.IsStatic).Select(f => f.Name).ToHashSet();
+    moved.ExceptWith(bound);
+    var ported = plugin.Types.Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a => a.AttributeType.Name == "BuiltInRoleAttribute")))
+        .Select(t => t.Name).ToHashSet();
+    var owners = MovedNumbers();
+    Require(moved.All(key => owners.ContainsKey(key) && ported.Contains(owners[key])),
+        $"Give every synchronized number its own setting, or name the role class that took it: {string.Join(", ", moved)}.");
+    // 每个数值行都把默认值交给设置板。漏传就看不出改过，也恢复不了。
+    var row = Method("SkillOptions/Slider", "Draw").Body.Instructions.Single(i => i.Operand is MethodReference
+        { DeclaringType.FullName: "RatLab.API.Panel", Name: "Step" });
+    Require(row.Previous.Previous.Operand is FieldReference { Name: "_initial" } || row.Previous.Operand is FieldReference { Name: "_initial" },
+        "Pass each default to the board so that it can show and undo a change.");
 }
 
 static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
@@ -2747,6 +2730,9 @@ static Dictionary<int, Instruction[]> Cases(MethodDefinition method, Func<Instru
     foreach (var i in method.Body.Instructions)
         if (i.OpCode.Code is Code.Beq or Code.Beq_S && selector(i.Previous.Previous))
             starts.Add(LoadInt(i.Previous), (Instruction)i.Operand);
+        // 编号很少时，最后一个改成不相等就跳走，接着往下就是它那一段。
+        else if (i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S && selector(i.Previous.Previous))
+            starts.Add(LoadInt(i.Previous), i.Next);
         else if (i.Operand is Instruction[] table)
         {
             bool shifted = i.Previous.OpCode.Code == Code.Sub;
@@ -3014,7 +3000,9 @@ static void CheckTuning(ModuleDefinition plugin)
             range.Name == field.Name && i.Next?.Operand is MethodReference { DeclaringType.Name: "SkillRange", Name: "Contains" }),
             $"Validate {field.Name} against its matching setting range.");
     const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
-    foreach (var (field, type, reader) in added)
+    var moved = MovedNumbers();
+    foreach (var (field, type, reader) in added.Append(("FighterStunTenths", "Balance", "get_FighterStunSeconds"))
+        .Where(a => !moved.ContainsKey(a.Item1)))
     {
         bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { DeclaringType.Name: "Tuning" } f && f.Name == field;
@@ -3194,7 +3182,7 @@ static void CheckPresses(ModuleDefinition plugin)
     // 两端用同一个职业编号认按键。有一端写错，按键就会落进别的技能，或者没人接。
     var job = Calls(dispatch, Method("RoleKeys", "Job").FullName, hasThis: false)[0];
     var routes = Cases(dispatch, i => ReadsSaved(job.Next, i));
-    var roles = new[] { ("Trickster", "RequestAimed"), ("Tarot", "RequestTarot"), ("Puppeteer", "RequestPuppet") };
+    var roles = new[] { ("Tarot", "RequestTarot"), ("Puppeteer", "RequestPuppet") };
     Require(routes.Keys.ToHashSet().SetEquals(roles.Select(r => Value("Job", r.Item1))), "Recheck which rats share the press message.");
     foreach (var (name, entry) in roles)
     {
@@ -3205,9 +3193,8 @@ static void CheckPresses(ModuleDefinition plugin)
         Require(LoadInt(key.Previous) == Value("Job", name) && key.Offset < Wire(send, "Press").Offset &&
             ((MethodReference)call.Operand).Name == entry, $"Send {name}'s press under its own role and route it to Plugin.{entry}.");
         // 编号加一后 0 表示没选中，直接减一会变成一个不存在的对象。
-        if (name != "Trickster")
-            Require(route[1].Operand is FieldReference { Name: "TargetPlusOne" } && route[2].OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
-                route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
+        Require(route[1].Operand is FieldReference { Name: "TargetPlusOne" } && route[2].OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+            route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
     }
 
     // 枪手和放逐者的挑战也是按键，决斗里的每一枪走职业数据，用同一个编号区分。
@@ -3261,14 +3248,9 @@ static void CheckCardActions(ModuleDefinition plugin)
     Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference),
         "Each rat skill must provide an activation callback.");
     var acts = callbacks.Select(i => ((MethodReference)i.Operand).Resolve()).ToArray();
-    foreach (var target in new[] { Method("Tarot", "Draw"), Method("Puppet", "TryStart"), Method("FieldEffects", "TryDecoy") })
-    {
-        var action = acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName));
-        var invoke = Calls(action, target.FullName, hasThis: false)[0];
-        if (target.Name == "TryDecoy")
-            Require(Call(action, "RatStatus", "CanDecoy").Offset < invoke.Offset,
-                "Check the real rat or occupied bowl before committing the decoy activation.");
-    }
+    foreach (var target in new[] { Method("Tarot", "Draw"), Method("Puppet", "TryStart") })
+        Calls(acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName)),
+            target.FullName, hasThis: false);
     var tarot = Method("Jobs", "UseTarot");
     var wait = Calls(tarot, Method("Cooldowns", "Wait").FullName)[0];
     Require(wait.Previous.OpCode.Code == Code.Ldarg_2 && wait.Offset < Call(tarot, "Jobs", "TryUse").Offset,
@@ -5306,7 +5288,10 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     var spendLife = Call(recall, "FirstLife", "Consume");
     var last = Call(recall, "Tarot", "LastDraw");
     var removeLife = Call(Method("FirstLife", "Consume"), "FirstLife", "Find");
-    Require(eligible.Next.OpCode.Code == Code.Stfld && eligible.Next.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Job" } &&
+    // 登记过的职业先认自己的幽灵，没有认领的才轮到首死资格。
+    Require(state.Body.Instructions.First(i => i.Offset > eligible.Offset && i.OpCode.Code == Code.Stfld).Operand is FieldReference
+        { DeclaringType.Name: "Frame", Name: "Job" } &&
+        Calls(state, Method("RoleRuntime", "AsGhost").FullName, hasThis: false)[0].Offset < eligible.Offset &&
         LoadInt(choice.Next) == 14 && choice.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
         choice.Next.Next.Operand == revive.Previous && choice.Offset < spendLife.Offset && spendLife.Offset < last.Offset &&
         removeLife.Previous.OpCode.Code == Code.Ldarg_0 && removeLife.Next.Operand is MethodReference { Name: "Remove" } &&

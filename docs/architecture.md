@@ -236,9 +236,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 `StandIn.Mirrors` 在假鼠存在期间让真鼠的 `Animator` 持续更新骨骼，避免第一人称或镜头外的真鼠停留在上一次倒地姿势。同一只鼠的多组分身共享计数，最后一组结束时还原原有裁剪模式。施放时若头部仍低于任一前脚或与其等高，暂时隐藏假身网格，等头部高于两只前脚再显示。移动和到期时间照常推进。
 
-[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)在 `BoostUntil` 前仅为空手、有体力且正在冲刺的欺诈师追加推力。躲在有效的真碗里也能用这次加速。力竭后持续按键不重置体力恢复等待。
+[欺诈师的画面](../src/RatLab.Advanced/Rats/Trickster.cs)在加速期间仅为空手、有体力且正在冲刺的欺诈师追加推力。躲在有效的真碗里也能用这次加速。力竭后持续按键不重置体力恢复等待。
 
-[房规](../src/RatLab.Advanced/Settings/SkillOptions.cs)只绑定 `[Skills] SixDecoyTenths` 与 `SixDecoyBoostSeconds`，不再从 `DecoyTenths`、`Boost` 读取或迁移。已有现行键各自保留，缺项用 [Tuning.Defaults](../src/RatLab.Advanced/Rules/Tuning.cs) 的 30 和 3，分别表示假身持续 3 秒、冲刺加速 3 秒。
+房规写在 `[trickster]` 的 `decoy` 与 `boost`，默认 30 和 3，分别表示假身持续 3 秒、冲刺加速 3 秒。不从 `[Skills]` 的旧键读取或迁移。
 
 ### 飞鼠的试飞课
 
@@ -290,7 +290,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 放逐者的单鼠挑战
 
-[Exile](../src/RatLab.Advanced/Exile.cs) 复用枪手的视点和射线校验。房主核对厨师空手，按收到的镜头[重算准星落点](../src/RatLab.Advanced/ExileAim.cs)放圈，带走沾到圈的合格真人鼠。鼠原地放物后，房主记录身体、起点、种子和截止时间。只由被放逐的鼠在本机操作挑战，餐厅内由[暂离牌](../src/RatLab.Advanced/AwaySign.cs)标出原位。方向挑战用 [OrdersInput](../src/RatLab.Advanced/OrdersInput.cs) 读原版 `Move`，设备、语言或有效绑定变更时一起刷新方向判定和键名。房主按[放逐报告](protocol.md#exilestate)核对控制权、挑战时间和累计失误。默认限时 30 秒，每次失误扣 20 个百分点饱食度，最多按三次结算。方向挑战超时再计一次，跳缝只按实际碰绳次数计算。
+[Exile](../src/RatLab.Advanced/Exile.cs) 复用枪手的视点和射线校验。房主核对厨师空手，按 [ExileAim](../src/RatLab.Advanced/ExileAim.cs) 算出光圈的落点，圈亮着时每个物理帧找沾到圈的合格真人鼠。被带走的鼠完成原地放物后，记录身体、起点、种子和截止时间。光圈的灯、描边和感叹号在 [AimFx](../src/RatLab.Advanced/AimFx.cs)。只由被放逐的鼠在本机操作挑战，餐厅内由[暂离牌](../src/RatLab.Advanced/AwaySign.cs)标出原位。方向挑战用 [OrdersInput](../src/RatLab.Advanced/OrdersInput.cs) 读原版 `Move`，设备、语言或有效绑定变更时一起刷新方向判定和键名。房主按[放逐报告](protocol.md#exilestate)核对控制权、挑战时间和累计失误。默认限时 30 秒，每次失误扣 20 个百分点饱食度，最多按三次结算。方向挑战超时再计一次，跳缝只按实际碰绳次数计算。
 
 放逐结算后，房主复核局号、原厨师和原鼠的控制权，再向原厨师单发一次 [Cast](protocol.md#cast)。确认通关发 `ExileReturned`，只提示回场。失败或已确认入场的有效挑战超时发 `ExileFailed`，另标出起手时记录的回场点。此时 `ChefSkills.HalveExileCooldown` 只将原场剩余冷却减半，原始总时长不变。取消和失去控制权均不发。两种结果都由 [FieldEffects.Play](../src/RatLab.Advanced/FieldEffects.cs) 交给 [NativeHud.ExileReturned](../src/RatLab.Advanced/DuelHud.cs)，按局次、身体和结算时刻去重，最多显示 3 秒。标记不跟踪鼠，回场不额外眩晕。
 

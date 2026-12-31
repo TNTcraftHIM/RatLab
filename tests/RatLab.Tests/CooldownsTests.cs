@@ -63,6 +63,7 @@ public class CooldownsTests
                     "shepherd" when action == "shepherd.recruit" => 0, // 只看当前抓持与场上其他鼠，换人没有冷却。
                     "gunslinger" when action == "gunslinger.recall" => Tuning.Defaults.GunRecallCd,
                     "breath" => Breath.Cooldown,
+                    "trickster" => Tuning.Defaults.TricksterCd,
                     "cage" => Tuning.Current.CageCd,
                     _ when role.GetProperty("kind").GetString() == "style" =>
                         new ChefCooldown(rats).DurationFor(Enum.Parse<ChefStyle>(id, ignoreCase: true)),
@@ -145,10 +146,10 @@ public class CooldownsTests
         Assert.Contains($"放出 {DecoyFormation.Count} 只假身", effects["spawn_double"]);
         Assert.Contains("同款假碗", move.GetProperty("trigger").GetString());
         Assert.Contains("假碗不能拿，也不能躲进去", effects["copy_bowl"]);
-        Assert.Contains(FormattableString.Invariant($"最多 {Balance.DecoySeconds} 秒"), effects["move_double"]);
-        Assert.Contains(FormattableString.Invariant($"{Balance.BoostSeconds} 秒内"), effects["accelerate"]);
+        Assert.Contains(FormattableString.Invariant($"最多 {Tuning.Defaults.SixDecoyTenths / 10f} 秒"), effects["move_double"]);
+        Assert.Contains(FormattableString.Invariant($"{Tuning.Defaults.SixDecoyBoostSeconds} 秒内"), effects["accelerate"]);
         Assert.Contains($"提高 {Tuning.Defaults.Acceleration}%", effects["accelerate"]);
-        Assert.Contains($"冷却 {Cooldowns.Duration(Job.Trickster)} 秒", move.GetProperty("cost").GetString());
+        Assert.Contains($"冷却 {Tuning.Defaults.TricksterCd} 秒", move.GetProperty("cost").GetString());
     }
 
     [Fact]
@@ -330,7 +331,6 @@ public class CooldownsTests
     }
 
     [Theory]
-    [InlineData((int)Job.Trickster, 30)]
     [InlineData((int)Job.Magician, 20)]
     [InlineData((int)Job.Puppeteer, 20)]
     [InlineData((int)Job.Tarot, 30)]

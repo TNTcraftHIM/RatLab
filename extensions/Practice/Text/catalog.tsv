@@ -94,7 +94,7 @@ goal.sprint	放出三对分身。按 Y 躲进碗里，就能分出 6 只碗	Make
 goal.mirror-swap	放出分身，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
 goal.decoy-burst	第三人称观察 6 只分身向反方向转身	Watch 6 decoys turn opposite you in third person.
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
-goal.escape	被抓后连按挣扎，挣脱时自动爆发	Tap Struggle to break free and trigger Burst.
+goal.escape	被抓后连按挣脱，厨师会短暂眩晕	Tap Struggle to break free and briefly stun the chef.
 goal.rescue	躲到书柜后侦察，收回 6 秒后开始回充	Scout behind the shelf. Recharge starts 6s after stopping.
 goal.spirit	离体看青绿色鼠尸，借尸后剩 4 秒就能再开	Find teal corpses in spirit form. Go again with 4s left.
 goal.thunder	发动落雷，让厨师松手	Call down lightning to make the chef let go.

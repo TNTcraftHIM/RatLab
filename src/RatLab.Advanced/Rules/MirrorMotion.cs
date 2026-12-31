@@ -8,7 +8,7 @@ internal readonly struct MirrorMotion
     public const float Spacing = .32f;
     private readonly float _x, _z, _yaw, _rightX, _rightZ;
 
-    public static bool Active(double start, double now) => (float)(now - start) < Balance.DecoySeconds;
+    public static bool Active(double start, double now, float seconds) => (float)(now - start) < seconds;
 
     public MirrorMotion(float x, float z, float yaw)
     {

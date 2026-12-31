@@ -11,7 +11,6 @@ internal sealed partial class Cooldowns
 
     public static float Duration(Job job) => job switch
     {
-        Job.Trickster => Tuning.Current.TricksterCd,
         Job.Fighter => Tuning.Current.FighterCd,
         Job.Shaman => Tuning.Current.ThunderCd,
         Job.Magician => Tuning.Current.SwapCd,
@@ -35,7 +34,6 @@ internal sealed partial class Cooldowns
         return job switch
         {
             Job.Fighter => use.At + Balance.StaminaSeconds,
-            Job.Trickster => use.At + Balance.BoostSeconds,
             _ => 0
         };
     }

@@ -28,11 +28,12 @@
 
 ### 宣传图
 
-三张图使用同一只手电烧瓶。封面使用[双行字标](../release/wordmark-stack.svg)，横幅和竖版使用[单行字标](../release/wordmark-line.svg)。插画里已有一只完整烧瓶，标题保留普通的 A。平台包沿用独立的小图标，不附带以下宣传图。
+四张图使用同一只手电烧瓶。封面与社交分享预览图使用[双行字标](../release/wordmark-stack.svg)，横幅和竖版使用[单行字标](../release/wordmark-line.svg)；社交分享预览图四周保留 ≥ 40 px 安全边距以适配 GitHub Social Preview。插画里已有一只完整烧瓶，标题保留普通的 A。平台包沿用独立的小图标，不附带以下宣传图。
 
 | 用途 | 发布图 | 可缩放原稿 |
 | --- | --- | --- |
 | 仓库首页与横向封面 | [1600 × 900](../release/cover.jpg) | [封面 SVG](../release/cover.svg) |
+| 2∶1 社交分享预览 | [1280 × 640](../release/social.jpg) | [社交预览 SVG](../release/social.svg) |
 | 3∶1 横幅 | [1920 × 640](../release/banner.jpg) | [横幅 SVG](../release/banner.svg) |
 | 2∶3 竖版海报 | [1200 × 1800](../release/poster.jpg) | [海报 SVG](../release/poster.svg) |
 
@@ -104,25 +105,28 @@ python -B eng/platform_packages.py --check
      | 打完过一局 | 「**已在不同电脑之间经 Steam 打完过一局**，N 人。」和 "**One full round has been played between different PCs over Steam**, with N players." N 填实际人数 |
 
      ~~~powershell
-     git grep -n "待填" -- release
+     git grep -nE "待填|TO FILL IN" -- release
      git grep -nE "跨电脑|不同电脑|跨机|different PCs" -- README.md README.zh-CN.md release docs/install.md docs/install.en.md docs/first-night.md docs/modding.md docs/modding.en.md docs/status.md docs/guide
-     git grep -nE "尚未公开|内测|朋友局" -- docs/design.md docs/localization.md extensions
+     git grep -nE "尚未公开|内测|朋友局|v56|候选|下一版" -- CHANGELOG.md docs/maintenance.md docs/compatibility.md docs/design.md docs/localization.md extensions
      ~~~
-   - 确认：第一条没有输出。其余两条逐行看过，没有过期的话。
+
+     改完后先提交第 1 步的改动，再进入第 2 步，保证第 2 步记录的提交号和打包输入一致。
+   - 确认：第一条没有输出。其余两条逐行看过，没有过期的话。第 1 步的改动已提交，工作树干净。
    - 撤回：能，改回来就行。
-2. [ ] **打包。** 平台说明会装进两个平台包，所以排在第 1 步后面。
-   - 做：按[本地打包](maintenance.md#本地打包)出完整包，再按[本地候选包](#本地候选包)出两份平台包。打包以后只许再改文档，改了代码就重新打。
-   - 确认：`python -B eng/release_preflight.py` 和 `python -B eng/platform_packages.py --check` 都通过。用这份完整包进游戏开过一局。提交号和三份 SHA-256 记进[验证记录](verification.md)。
-   - 撤回：能，重新打一份。
+2. [ ] **打包并提交记录。** 平台说明会装进两个平台包，所以排在第 1 步后面。
+   - 做：按[本地打包](maintenance.md#本地打包)出完整包，再按[本地候选包](#本地候选包)出两份平台包。补齐[变更记录](../CHANGELOG.md)和[验证记录](verification.md)（写入本次打包对应的提交号与三份归档的 SHA-256），再提交并推送到 `origin/review/next`。打包以后只许再改文档，改了代码就重新打。
+   - 确认：`python -B eng/release_preflight.py` 和 `python -B eng/platform_packages.py --check` 都通过。用这份完整包进游戏开过一局。[变更记录](../CHANGELOG.md)与[验证记录](verification.md)已补齐，且第 1～2 步的提交已推送到 `origin/review/next`。
+   - 撤回：能，重新打一份并更新提交。
 3. [ ] **合进 `main`。** GitHub 首页显示 `main`，不合的话别人看到的是旧说明。
-   - 做：先跑 `python -B eng/verify.py`，再快进。
+   - 做：先确认 `origin/review/next` 已包含第 1～2 步的提交并通过 `python -B eng/verify.py`，再快进推送到 `main`。
 
      ~~~powershell
      git fetch origin
+     git log -n 3 --oneline origin/review/next
      git merge-base --is-ancestor origin/main origin/review/next; $LASTEXITCODE
      git push origin origin/review/next:refs/heads/main
      ~~~
-   - 确认：第二条返回 0 才推。推完 `git rev-parse origin/main origin/review/next` 的两行相同。
+   - 确认：`origin/review/next` 包含第 1～2 步提交、`python -B eng/verify.py` 通过且第三条返回 0 才推。推完 `git rev-parse origin/main origin/review/next` 的两行相同。
    - 撤回：能，用 `git revert` 再推一次，不强推。
 4. [ ] **查一遍要公开的历史。** 公开后，所有分支、提交说明和 Actions 日志谁都能看。
    - 做：
@@ -136,7 +140,7 @@ python -B eng/platform_packages.py --check
    - 确认：第二条没有输出。第三条只有 `users.noreply.github.com` 的地址。第四条里没有不想公开的分支。
    - 撤回：这一步只看不改。查到东西就停，先处理再公开。
 5. [ ] **写好仓库的介绍。**
-   - 做：运行下面的命令。再到 Settings → General → Social preview 上传[横幅](../release/banner.jpg)，别人贴链接时会显示这张图。
+   - 做：运行下面的命令。再到 Settings → General → Social preview 上传[社交分享预览图](../release/social.jpg)（1280 × 640，2∶1，不会裁掉标题），别人贴链接时会显示这张图。
 
      ~~~powershell
      gh repo edit TNTcraftHIM/RatLab --description "Unofficial Rat Game mod. Roles for rats and chefs, new tasks and changed restaurants. Rat Game 非官方模组" --add-topic rat-game --add-topic bepinex --add-topic mod

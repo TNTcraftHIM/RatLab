@@ -331,16 +331,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Broadcast(GameManager.instance);
     }
 
-    internal static void RequestAimed(ulong sender, float yaw)
-    {
-        if (!CanUseRoles)
-            return;
-        var game = GameManager.instance;
-        if (Round.ControlledPlayer(sender) is RatController rat && !rat.IsOwner && !rat.IsHeldByChef &&
-            !rat.IsStunnedOrDead() && Jobs.Use(rat, yaw))
-            Broadcast(game);
-    }
-
     internal static void RequestReport(ulong sender, MoleView view)
     {
         if (CanUseRoles && Round.ControlledPlayer(sender) is RatController rat && !Duel.Contains(rat) &&

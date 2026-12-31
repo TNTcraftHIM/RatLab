@@ -411,8 +411,6 @@ internal static partial class NativeHud
                 ShortNotice(ref _puppetNotice, Text[PuppetEscape], left);
             }
         }
-        else if (boosted && state.Job == Job.Trickster && !rat.HeldObject && RatStatus.CanDecoy(rat))
-            _boost.Draw(ref bottom, "trickster.active", Tuning.Current.Acceleration);
         else
             _boost.Draw(ref bottom, null);
 
@@ -684,8 +682,7 @@ internal static partial class NativeHud
             exiler ? !Exile.Ready(exiler) :
             shepherd ? shepherd.HeldRat :
             actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
-            localRat && (localRat.IsHeldByChef || localRat.HeldObject ||
-                (localRat.EnteredObject && (state.Job != Job.Trickster || !RatStatus.CanDecoy(localRat))));
+            localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         bool aiming = !busy && !cooling && !gunRecall;
         ChallengeRing.Draw(screen, aiming ? gunslinger : null);
         AimFx.Preview(aiming ? exiler : null);
@@ -862,8 +859,8 @@ internal static partial class NativeHud
                 cue == Cue.Listening ? Listen.ScanSeconds : Listen.Windup);
         if (decoy > 0)
             ratio = decoy / Balance.ScarecrowSeconds;
-        if (state.Job is Job.Trickster or Job.Fighter && active > 0f)
-            ratio = active / (state.Job == Job.Trickster ? Balance.BoostSeconds : Balance.StaminaSeconds);
+        if (state.Job == Job.Fighter && active > 0f)
+            ratio = active / Balance.StaminaSeconds;
         if (state.Job == Job.Glider)
             ratio = ((RatController)actor).SprintAmountVar.Value;
         if (charged)
@@ -972,7 +969,6 @@ internal static partial class NativeHud
                 string action = state.Job switch
                 {
                     Job.Mole => Text["action.report"],
-                    Job.Trickster => Text[localRat.EnteredObject ? "action.bowl-decoy" : "action.decoy"],
                     Job.Fighter => Text["action.burst"],
                     Job.Scout when active > 0f => Text["action.stop-scout"],
                     Job.Scout => Text["action.scout"],
@@ -1526,12 +1522,10 @@ internal static partial class NativeHud
                 return (Text["blocked.hungry"], Text.Format("blocked.swap-cost", Tuning.Current.SwapCost));
             return default;
         }
-        if (rat.GetCurrentTeleport() || (rat.EnteredObject && (job != Job.Trickster || !RatStatus.CanDecoy(rat))))
+        if (rat.GetCurrentTeleport() || rat.EnteredObject)
             return (Text["blocked.unavailable"], Text["blocked.hidden"]);
-        if (rat.HeldObject && job is Job.Medium or Job.Trickster or Job.Glider or Job.Puppeteer)
+        if (rat.HeldObject && job is Job.Medium or Job.Glider or Job.Puppeteer)
             return (Text["blocked.hands"], Text["blocked.hands-hint"]);
-        if (job == Job.Trickster && !rat.IsGroundedOrClimbing)
-            return (Text["blocked.ground"], "");
         if (job == Job.Puppeteer && !Puppet.CanPay(rat.HungerAmountVar.Value))
             return (Text["blocked.hungry"], Text.Format("blocked.puppet-cost", Tuning.Current.PuppetCost));
         if (job == Job.Glider && Movement.NeedsLanding)
@@ -1636,7 +1630,7 @@ internal static partial class NativeHud
             int ready = Mathf.CeilToInt(wait);
             return delay > 0 ? Text.Format("meter.recharge-wait", delay, ready) : Text.Format("meter.wait", ready);
         }
-        if (s.Job is Job.Trickster or Job.Fighter && active > 0)
+        if (s.Job == Job.Fighter && active > 0)
             return "";
         if (s.Job == Job.Fighter && wait > 0)
             return Text.Format("fighter.shared", Tuning.Current.FighterCd);
@@ -1649,7 +1643,6 @@ internal static partial class NativeHud
             Job.None when s.RotationAt > 0 => Text["wildcard.idle"],
             Job.Fighter when s.EscapeLock > 0 => Text["fighter.immune"],
             Job.Fighter => Text.Format("fighter.ready", Balance.StaminaSeconds),
-            Job.Trickster => Text.Format(mouse.EnteredObject ? "trickster.bowl" : "trickster.ready", Balance.BoostSeconds),
             Job.Scout => Text["scout.ready"],
             Job.Medium => Text["spirit.ready"],
             Job.Magician when mouse.IsInCage() => Text.Format("swap.caged", Tuning.Current.SwapCost),

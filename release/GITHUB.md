@@ -28,6 +28,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 
 - A full lobby of 16 players
 - Voice chat
+- Poisoned traps between two computers. They have only run in solo practice and in simulated tests
 - Whether the current numbers are fair with real players
 - Installing through a mod manager
 - Other mods running alongside Rat Lab
@@ -51,7 +52,7 @@ Everyone in the lobby needs the mod, and everyone needs the same version. Downlo
 
 Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues). Include the version, the map, the number of players, whether you hosted and how to reproduce it. Remove names, account IDs, lobby IDs and local paths from any log you paste.
 
-Made by **TNTcraft (@TNTcraftHIM)** under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with the code, writing, translations and art.
+Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). `RatLab-v57-WithMaps.zip` also bundles **BepInEx 5.4.23.5 (MIT)** and **UnityDoorstop 4.5.0 (LGPL 2.1)** under their own licenses, with full third-party notices and the Doorstop source archive in `RatLab-Docs/`. This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with the code, writing, translations and art.
 
 ## 中文
 
@@ -77,6 +78,7 @@ Made by **TNTcraft (@TNTcraftHIM)** under the [MIT License](https://github.com/T
 
 - 16 人满房
 - 语音
+- 药夹在两台电脑之间联机。只在单人练习房和模拟测试里跑过
 - 现在的数值对真人玩家公不公平
 - 用模组管理器安装
 - 和其他模组一起用
@@ -100,4 +102,4 @@ Made by **TNTcraft (@TNTcraftHIM)** under the [MIT License](https://github.com/T
 
 遇到问题到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈。写明版本、地图、人数、你是不是房主，还有怎么重现。贴日志前先去掉昵称、账号、房间号和本机路径。
 
-作者 **TNTcraft (@TNTcraftHIM)**，用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。这是玩家自己做的模组，和 Sokpop Collective、Valve 都没有关系。代码、文案、翻译和美术都有生成式 AI 参与。
+作者 **TNTcraft (@TNTcraftHIM)**。Rat Lab 自己的插件和文档采用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。`RatLab-v57-WithMaps.zip` 还随包附带按各自许可分发的 **BepInEx 5.4.23.5（MIT）** 和 **UnityDoorstop 4.5.0（LGPL 2.1）**，完整的第三方声明与 Doorstop 源码归档放在 `RatLab-Docs/` 中。这是玩家自己做的模组，和 Sokpop Collective、Valve 都没有关系。代码、文案、翻译和美术都有生成式 AI 参与。

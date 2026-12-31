@@ -51,8 +51,6 @@ action.listen	敲锅	Strike pot
 action.deploy	派机器厨师	Send robot chef
 action.cloak	隐身	Vanish
 gamble.ready	随机选 {0} 米内的鼠 · {1} 秒内揭碗	Random rat within {0} m · {1}s to lift a bowl
-action.decoy	放出分身	Send decoys
-action.bowl-decoy	放出假碗	Send decoy bowls
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
@@ -261,7 +259,6 @@ mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}
 mole.report	标记眼前的鼠	Mark rats in sight.
 scout.active	每次至少扣 1.5 秒储备，剩 1.5 秒就能再开	Each scan costs 1.5s or more. You can scan again with 1.5s left.
-trickster.active	冲刺加速 +{0}%	Sprint acceleration +{0}%
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.
 fighter.shared	爆发与挣脱各自 {0} 秒冷却	Burst and Escape each have a {0}s cooldown.
 meter.recharge	现在可用 · {0} 秒后回充	Ready now · Recharge starts in {0}s
@@ -271,8 +268,6 @@ meter.wait	回充中 · 还需 {0} 秒可用	Recharging · Ready in {0}s
 wildcard.idle	空档 · 暂时没有技能	No skill until the next switch.
 fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
 fighter.ready	冲刺 {0} 秒不耗体力 · 被抓后连按可挣脱	Sprinting costs no stamina for {0}s. If caught, keep tapping to break free.
-trickster.ready	最多 6 只分身 · 冲刺加速 {0} 秒	Up to 6 decoys · Sprint boost for {0}s
-trickster.bowl	最多 6 只同款假碗 · 冲刺加速 {0} 秒	Up to 6 matching decoy bowls · Sprint boost for {0}s
 scout.ready	隔墙看厨师和最近的任务，厨师隐身也看得见	See the nearest task and even a cloaked chef through walls.
 swap.held	按 {0} 换位，让队友替你被抓 · 消耗 {1}% 饱食度	Press {0} to swap a teammate into the chef's grip · {1}% Fullness
 spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	Once out, your body is purple. Teal corpses can be possessed.

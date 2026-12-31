@@ -93,7 +93,7 @@ mirror.window	{1} 秒内再按 {0}，和分身换位一次	Press {0} again withi
 struggle.wait	刚刚挣脱，稍后再按 Y	Just escaped. Wait a moment, then press Y.
 struggle.rat	G 换普通鼠	G Ordinary rat
 struggle.brawler	G 换格斗家	G Brawler
-struggle.free	已脱身，趁爆发冲出去	Escaped! Sprint while Burst lasts.
+struggle.free	爆发中，按住冲刺跑远	Burst is on. Sprint away!
 struggle.grab	按 Y 让厨师抱起你	Press Y to get picked up.
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.cooldown	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
