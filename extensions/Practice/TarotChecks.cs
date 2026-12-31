@@ -170,7 +170,7 @@ internal static partial class RoomChecks
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         var area = ((RectTransform)screen.transform).rect;
         float scale = Mathf.Clamp01((area.width - 24) / TarotHud.Width);
-        float ceiling = area.height * .5f - 24 - TarotHud.Height * Mathf.Min(scale, .75f);
+        float ceiling = area.height * .5f - 24 - TarotHud.Tallest * Mathf.Min(scale, .75f);
         float Top() => HudArt.TransientTop(screen, TarotHud.Width * scale);
         float start = Time.unscaledTime;
         while (Top() > ceiling && screen.GameMessageParent && screen.GameMessageParent.childCount > 0 &&
@@ -179,27 +179,6 @@ internal static partial class RoomChecks
         Room.Trace($"Tarot preflight width={area.width:F1} height={area.height:F1} top={Top():F1} " +
             $"ceiling={ceiling:F1} wait={Time.unscaledTime - start:F3}s");
         Check("the live canvas has room for a card above the crosshair", scale > 0 && Top() <= ceiling);
-    }
-
-    // 只允许人名按完整文字元素缩短。短名、收给方向和实际显示的点数都必须保留。
-    private static bool TarotLine(TextMeshProUGUI line, string first, string second,
-        System.Func<string, string, string> format)
-    {
-        if (!line || line.richText || line.parseCtrlCharacters || line.raycastTarget ||
-            line.textInfo.lineCount != 1 || !HubShows(line, line.text))
-            return false;
-        string full = format(first, second);
-        if (line.text == full)
-            return true;
-        if (!line.text.Contains("…") ||
-            line.GetPreferredValues(full).x * line.fontSizeMin <= (line.rectTransform.rect.width - 4) * line.fontSizeMax)
-            return false;
-        var a = new System.Globalization.StringInfo(first);
-        var b = new System.Globalization.StringInfo(second ?? "");
-        static string Short(System.Globalization.StringInfo text, int n) => text.LengthInTextElements > n
-            ? text.SubstringByTextElements(0, n) + "…" : text.String;
-        return Enumerable.Range(1, System.Math.Max(a.LengthInTextElements, b.LengthInTextElements))
-            .Any(n => line.text == format(Short(a, n), Short(b, n)));
     }
 
     private static bool TarotFace(TarotCard face, bool fake, RatController target, TextTable copy,
@@ -213,7 +192,11 @@ internal static partial class RoomChecks
         TextMeshProUGUI Line(string id) => panel.Find("Reading/" + id)?.GetComponent<TextMeshProUGUI>();
         var heading = Line("Name");
         var effect = Line("Effect");
-        var who = Line("Target");
+        // 名字写全，不缩短。空着的行要收起来。
+        bool Row(string id, string text) => Line(id) is { } line && (text.Length == 0
+            ? line.text.Length == 0 && !line.isActiveAndEnabled
+            : !line.richText && !line.parseCtrlCharacters && !line.raycastTarget && line.textInfo.lineCount == 1 &&
+                line.fontSize >= 13 && line.text == text && HubShows(line, text));
         var seal = panel.Find("Card/Seal")?.GetComponent<Graphic>();
         var mesh = seal ? seal.canvasRenderer.GetMesh() : null;
         var result = TarotProbe.Result;
@@ -222,55 +205,52 @@ internal static partial class RoomChecks
         var viewer = game.GetControlledPlayerController();
         var caster = game.RatControllers.FirstOrDefault(r => r && r.IsSpawned && r.NetworkObjectId == result.Caster);
         if (!caster || !target || target.NetworkObjectId != result.Target || !viewer || !Tarot.CanView(viewer) ||
-            !heading || !effect || !who || (fake ? result.Card != TarotCard.Fool || result.Reveal != face : result.Card != face))
+            !heading || !effect || (fake ? result.Card != TarotCard.Fool || result.Reveal != face : result.Card != face))
             return false;
         casterName ??= TarotHud.Name(caster);
         targetName ??= TarotHud.Name(target);
         string title = face == TarotCard.Lovers && !fake && result.Partner != result.Target ?
             copy["lovers.split"] : copy[key + ".name"];
-        bool names = TarotLine(who, casterName, targetName, (from, to) =>
-            caster == target ? copy.Format("target.self", from) : copy.Format("target.ally", from, to));
+        bool matched = face is TarotCard.Lovers or TarotCard.Magician or TarotCard.Star or TarotCard.Angel;
+        var partner = matched ? game.RatControllers.FirstOrDefault(r => r && r.IsSpawned && r.NetworkObjectId == result.Partner) : null;
+        string other = !partner ? null : partner == caster ? casterName : TarotHud.Name(partner);
+        string by = caster == viewer ? copy["caster.you"] : copy.Format("caster.by", casterName);
         bool Details()
         {
+            string told = copy[key + ".effect"];
             if (fake)
-                return effect.text == "";
-            if (face is TarotCard.WheelUp or TarotCard.WheelDown or TarotCard.Fool)
-                return HubShows(effect, copy[key + ".effect"]);
-            if (face is not (TarotCard.Lovers or TarotCard.Magician or TarotCard.Star or TarotCard.Angel))
-                return TarotLine(effect, targetName, null, (name, _) => copy.Format(key + ".effect", name));
-            var partner = game.RatControllers.FirstOrDefault(r => r && r.IsSpawned && r.NetworkObjectId == result.Partner);
-            if (!partner)
+                return Row("Target", "") && Row("Partner", "") && Row("Effect", "") && Row("Caster", "");
+            if (matched && !partner)
                 return false;
-            var other = partner == caster ? casterName : TarotHud.Name(partner);
+            if (face is TarotCard.WheelUp or TarotCard.WheelDown or TarotCard.Fool)
+                return Row("Target", "") && Row("Partner", "") && Row("Effect", told) && Row("Caster", by);
             if (face == TarotCard.Angel)
-                return TarotLine(effect, other, null, (name, _) => copy.Format("angel.effect", name));
-            if (face != TarotCard.Lovers)
-                return TarotLine(effect, targetName, other, (a, b) => copy.Format(key + ".effect", a, b));
-            if (partner == target)
-                return TarotLine(effect, targetName, null, (name, _) => copy.Format("lovers.none", name));
-            if (viewer != target && viewer != partner)
-                return TarotLine(effect, targetName, other, (a, b) => copy.Format("lovers.effect", a, b));
-            int own = viewer == target ? result.ShareDelta : -result.ShareDelta;
-            return TarotLine(effect, viewer == target ? other : targetName, null, (name, _) => own switch
-            {
-                > 0 => copy.Format("lovers.gain", name, own),
-                < 0 => copy.Format("lovers.give", name, -own),
-                _ => copy.Format("lovers.equal", name)
-            });
+                return Row("Target", partner == viewer ? copy["target.you"] : other) && Row("Partner", "") &&
+                    Row("Effect", told) && Row("Caster", by);
+            if (!Row("Target", target == viewer ? copy["target.you"] : targetName) || !Row("Caster", caster == target ? "" : by))
+                return false;
+            if (!matched || partner == target)
+                return Row("Partner", "") && Row("Effect", matched ? copy["lovers.none"] : told);
+            int own = viewer == target ? result.ShareDelta : viewer == partner ? -result.ShareDelta : 0;
+            string[] link = copy[face == TarotCard.Star ? "partner.beside" : "partner.and"].Split("{0}");
+            return Row("Partner", partner == viewer ? copy["partner.you"] : other) &&
+                Row("Link", link[0].Trim()) && Row("Tail", link[1].Trim()) &&
+                Row("Effect", own > 0 ? copy.Format("lovers.gain", own) : own < 0 ? copy.Format("lovers.give", -own) : told);
         }
         var rect = (RectTransform)panel;
         var area = ((RectTransform)panel.parent).rect;
         float bottom = rect.rect.height * rect.localScale.y - rect.anchoredPosition.y;
-        Room.Trace($"Tarot face={face} fake={fake} viewer={viewer.NetworkObjectId} heading={heading.text} effect={effect.text} " +
-            $"label={who.text} vertices={mesh?.vertexCount} left={result.Until - target.NetworkManager.ServerTime.Time:F3} " +
+        Room.Trace($"Tarot face={face} fake={fake} viewer={viewer.NetworkObjectId} heading={heading.text} target={Line("Target")?.text} " +
+            $"link={Line("Link")?.text} partner={Line("Partner")?.text} tail={Line("Tail")?.text} effect={effect.text} by={Line("Caster")?.text} " +
+            $"sizes={Line("Target")?.fontSize:F1}/{Line("Partner")?.fontSize:F1}/{Line("Caster")?.fontSize:F1} height={rect.rect.height:F0} vertices={mesh?.vertexCount} left={result.Until - target.NetworkManager.ServerTime.Time:F3} " +
             $"top={-rect.anchoredPosition.y:F1} bottom={bottom:F1} center={area.height * .5f:F1}");
         return rect.anchorMin == HudArt.Top && rect.anchorMax == HudArt.Top && rect.pivot == HudArt.Top &&
             rect.localScale.y > 0 && rect.anchoredPosition.y <= 0 && bottom <= area.height * .5f - 23.9f &&
             rect.rect.width * rect.localScale.x <= area.width - 23.9f &&
-            heading.fontSize >= 26 && who.fontSize >= 21 && (fake || effect.fontSize >= 24) &&
+            heading.fontSize >= 26 && (fake || effect.fontSize >= 24) &&
             seal && seal.isActiveAndEnabled && !seal.canvasRenderer.cull && mesh && mesh.vertexCount >= 4 &&
             AccessTools.Field(seal.GetType(), "Card")?.GetValue(seal) is TarotCard shown && shown == face &&
-            HubShows(heading, title) && names && Details();
+            HubShows(heading, title) && Details();
     }
 
     private static IEnumerator CheckTarotCage(TextTable copy)
@@ -731,8 +711,9 @@ internal static partial class RoomChecks
             foreach (var (locale, from, to) in new[]
             {
                 ("English", "<b>A</b>", "B{1}%"),
-                ("English", "WWWWWWWWWWWWWWWW", "MMMMMMMMMMMMMMMM"),
-                ("Chinese (Simplified)", "小米小米小米小米小米小米小米", "小鼠小鼠小鼠小鼠小鼠小鼠小鼠"),
+                ("English", "ShadowCheeseHunter_2026_PLUS_XYZ", "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"),
+                // 原版名字最多 61 字节，合 20 个汉字。
+                ("Chinese (Simplified)", "ShadowCheeseHunter_2026_PLUS_XYZ", "半夜三点还在偷奶酪的小老鼠阿橘和小麦呀"),
                 ("Chinese (Simplified)", "", "A\\nB")
             })
             {
@@ -761,7 +742,7 @@ internal static partial class RoomChecks
                 var result = TarotProbe.Result;
                 string a = missing ? Words.JobName(Job.Tarot) : SwapRules.DisplayName(from);
                 string b = missing ? copy["target.rat"] : SwapRules.DisplayName(to);
-                Check("names fit without interpreting tags or dropping the transfer amount in " + locale,
+                Check("full names fit without interpreting tags or dropping the transfer amount in " + locale,
                     result.Valid && result.Card == card && result.Caster == caster.NetworkObjectId &&
                     result.Target == target.NetworkObjectId && TarotProbe.Draws == 1 && TarotProbe.Results == 1 &&
                     (missing || result.Partner == caster.NetworkObjectId && result.ShareDelta != 0) &&

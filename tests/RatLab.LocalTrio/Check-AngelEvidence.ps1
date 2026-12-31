@@ -87,12 +87,15 @@ foreach ($round in 1,2) {
         if ($peer.job -ceq 'Chef') {
             $null = Read-SeatRecord $peer ($prefix + 'seen=0 wire=0 card=0 reveal=0 until=0 face=0 flashed=False view=none partner=0') "chef privacy $round"
         } else {
-            # The reader draws for themselves. The named effect changes only after a real revival.
+            # The reader draws for themselves. After a real revival the card names the revived mouse and then the reader.
             $title = if ($revive) { '天使' } else { '太阳' }
-            $effect = if ($revive) { "$($partner.role)复活了" } else { "$($caster.role)的饱食度回满了" }
+            $effect = if ($revive) { '复活了' } else { '饱食度回满了' }
+            $shown = if ($revive) { $partner } else { $caster }
+            $heading = if ($peer.role -ceq $shown.role) { '你' } else { $shown.role }
+            $by = if (!$revive) { '-' } elseif ($peer.role -ceq $caster.role) { '由你抽的' } else { "由 $($caster.role) 抽的" }
             $canvas = Read-SeatRecord $peer ("angelCanvas r=$round viewer=$actor caster=$($caster.actor) " +
-                "target=$($caster.actor) revived=$linked heading=$($caster.role)给自己抽牌 " +
-                "title=$title effect=$effect vertices=(?<vertices>\d+)") "named Angel canvas $round"
+                "target=$($caster.actor) revived=$linked heading=$heading " +
+                "title=$title effect=$effect by=$by vertices=(?<vertices>\d+)") "named Angel canvas $round"
             if ([int]$canvas.vertices -lt 4) { throw "$($peer.role) incomplete card mesh $round" }
             $receipt = Read-SeatRecord $peer ($prefix + "seen=1 wire=$([int](!$peer.hostSide)) card=$card reveal=$card " +
                 "until=(?<until>$number) face=$card flashed=False view=rat partner=$linked") "mouse result $round"

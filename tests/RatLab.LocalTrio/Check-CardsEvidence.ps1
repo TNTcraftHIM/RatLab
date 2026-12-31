@@ -34,20 +34,21 @@ function Test-CardsEffect($Effect, [int]$Card, [int]$Delta) {
 
 function Test-TarotCanvas($Peer, $Panel, [int]$Card, [int]$Change, [int]$Face = $Card) {
     $caster,$recipient = $jobs.Tarot.role,$jobs.None.role
-    $target = "${caster}给${recipient}抽牌"
+    $target = $mate = '-'
+    $by = if ($Peer.role -ceq $caster) { '由你抽的' } else { "由 $caster 抽的" }
     $title = '愚者'
     $effect = '空牌，没有效果'
     if ($Card -eq 7 -and $Face -eq 8) {
-        $title,$effect = '恋人',''
+        $title,$effect,$by = '恋人','','-'
     } elseif ($Card -eq 8) {
         $title = '恋人 · 平分饱食度'
-        $other = if ($Peer.role -ceq $caster) { $recipient } else { $caster }
-        $effect = if ($Peer.role -cnotin $recipient,$caster) { "${recipient}和${caster}现在一样饱" }
-            elseif ($Change -gt 0) { "${other}分给你 $Change 点" }
-            elseif ($Change -lt 0) { "你分给$other $([Math]::Abs($Change)) 点" }
-            else { "你和${other}现在一样饱" }
+        $target = if ($Peer.role -ceq $recipient) { '你' } else { $recipient }
+        $mate = if ($Peer.role -ceq $caster) { '你' } else { $caster }
+        $effect = if ($Change -gt 0) { "平分后你多了 $Change 点" }
+            elseif ($Change -lt 0) { "平分后你少了 $([Math]::Abs($Change)) 点" }
+            else { '现在一样饱' }
     }
-    if ($Panel.target -cne $target -or $Panel.title -cne $title -or
+    if ($Panel.target -cne $target -or $Panel.mate -cne $mate -or $Panel.by -cne $by -or $Panel.title -cne $title -or
         $Panel.effect -cne $effect -or [int]$Panel.vertices -lt 4) {
         throw "$($Peer.role) wrong tarot canvas $round-$stage"
     }
@@ -92,8 +93,8 @@ function Test-CardsDraw {
                 throw "$($peer.role) unexpected chef tarot canvas $round-$stage"
             }
             if ($active) {
-                $panel = Read-SeatRecord $peer ("tarot canvas r=$round target=(?<target>.+?) title=(?<title>.+?) " +
-                    "effect=(?<effect>.+?) vertices=(?<vertices>\d+) culled=False legible=True") "readable tarot $round-$stage"
+                $panel = Read-SeatRecord $peer ("tarot canvas r=$round target=(?<target>.+?) mate=(?<mate>.+?) title=(?<title>.+?) " +
+                    "effect=(?<effect>.+?) by=(?<by>.+?) vertices=(?<vertices>\d+) culled=False legible=True") "readable tarot $round-$stage"
             }
             $sample = Read-SeatRecord $peer "cards-tarot stage=$stage r=$round epoch=$epoch $item $receipt $view" "draw $round-$stage"
             if (!$food) { $food = $sample.food }
