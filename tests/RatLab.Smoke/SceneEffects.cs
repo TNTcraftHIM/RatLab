@@ -58,6 +58,14 @@ internal static class TimingCheckHud
     internal static void Hide() { }
 }
 
+// The laser is drawn and heard only on the shooter's machine. Count the flashes, never a second one for the host's check.
+internal static class DuelBeam
+{
+    internal static bool Lit => false;
+    internal static void Fire(ChefController chef, UnityEngine.Vector3 end, RatController rat) => UiProbe.LaserHits += rat ? 1 : 0;
+    internal static void Clear() { }
+}
+
 // Observe each delivered result after the actual host draw and network dispatch.
 internal static class TarotHud
 {

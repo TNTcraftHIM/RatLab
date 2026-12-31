@@ -10,6 +10,9 @@ internal static class Duel
     private static ChefController _chef;
     private static RatController _rat;
     private static ulong _chefOwner, _ratOwner;
+    // 激光射中后先锁定这一对，亮完才拉走。锁定时 Phase 还是 None，两人照常行动。
+    private static bool _locked;
+    private static double _pullAt;
 
     // 房主可能在广播到自己的那一帧之前收到原版交互。此时须按已裁决的状态拦截。
     internal static DuelState State => GameManager.instance && GameManager.instance.IsHost ? _state : DuelView.State;
@@ -41,10 +44,27 @@ internal static class Duel
 
     internal static bool Begin(ChefController chef, DuelRequest request, double now)
     {
-        if (_state.Phase != DuelPhase.None || !CanChallenge(chef))
+        if (_state.Phase != DuelPhase.None || _locked || !CanChallenge(chef))
             return false;
         var rat = DuelAim.Resolve(chef, request);
         if (!rat || !DuelGuard.CanEnter(chef, rat))
+            return false;
+        _locked = true;
+        _pullAt = now + BeamRules.Seconds;
+        _chef = chef;
+        _rat = rat;
+        return true;
+    }
+
+    // 激光灭的那一刻进场。这一小会儿里鼠可能被抱走、钻进管道，枪也可能脱手，所以重新核对。
+    private static bool Enter(double now)
+    {
+        var chef = _chef;
+        var rat = _rat;
+        _locked = false;
+        _chef = null;
+        _rat = null;
+        if (!chef || !chef.IsSpawned || !DuelAim.Eligible(rat, chef) || !DuelGuard.CanEnter(chef, rat))
             return false;
 
         var start = chef.CharacterController.transform;
@@ -79,6 +99,7 @@ internal static class Duel
             _chefOwner = chef.OwnerClientId;
             _ratOwner = rat.OwnerClientId;
             _state = next;
+            ChefSkills.DuelEntered(chef, now);
             return true;
         }
         finally
@@ -116,9 +137,11 @@ internal static class Duel
 
     internal static bool Tick()
     {
-        if (_state.Phase == DuelPhase.None)
+        if (_state.Phase == DuelPhase.None && !_locked)
             return false;
         double now = GameManager.instance.NetworkManager.ServerTime.Time;
+        if (_locked)
+            return now >= _pullAt && Enter(now);
         if (_state.Phase == DuelPhase.Active && !Current)
             Finish(DuelPhase.Cancelled, now);
         else if (now < _state.Until)
@@ -145,12 +168,16 @@ internal static class Duel
         if (DuelView.State.Phase != DuelPhase.Active)
             DuelStage.Clear();
         if (result == DuelPhase.Won)
+        {
+            ChefSkills.DuelWon(now);
             DuelSupply.Reward(chef, new Vector3(_state.ChefX, _state.ChefY, _state.ChefZ));
+        }
     }
 
     internal static void Reset()
     {
         _state = default;
+        _locked = false;
         _chef = null;
         _rat = null;
         DuelGun.Clear();

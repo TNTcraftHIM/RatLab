@@ -99,13 +99,25 @@ internal static partial class ChefSkills
             return false;
         ChefChoice.Lock();
         _pendingGun = null;
-        Stealth.Break(chef);
-        _cooldown.Spend(now);
+        // 枪手等激光亮完、两人真的进场才扣，见 DuelEntered。
+        if (style == ChefStyle.Exile)
+        {
+            Stealth.Break(chef);
+            _cooldown.Spend(now);
+        }
         return true;
     }
 
-    internal static void HalveExileCooldown(double now) =>
-        _cooldown.Reduce(now, _cooldown.Remaining(now) * .5f);
+    internal static void DuelEntered(ChefController chef, double now)
+    {
+        Stealth.Break(chef);
+        _cooldown.Spend(now);
+    }
+
+    // 赢了决斗，剩余冷却减半，让枪手能接着打。待试玩。
+    internal static void DuelWon(double now) => _cooldown.Halve(now);
+
+    internal static void HalveExileCooldown(double now) => _cooldown.Halve(now);
 
     public static bool Begin(ChefController chef)
     {

@@ -3,13 +3,11 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>决斗和放逐起手可选准星旁的鼠。开枪只认屏幕中心射线。</summary>
+/// <summary>枪手的激光碰到了谁，决斗弹打中了没有。两种线只差粗细，规则见 BeamRules。</summary>
 internal static class DuelAim
 {
     private const float Range = 100f;
     private const float MinFacing = .7f;
-    private const float AssistRadius = .22f;
-    internal static readonly float AssistSlope = Mathf.Tan(2f * Mathf.Deg2Rad);
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage", "SmellovisionHighlight");
     // 遍历候选时还会发射线复核遮挡，两次查询不能共用同一块缓冲。
     private static RaycastHit[] _hits = new RaycastHit[128];
@@ -31,13 +29,15 @@ internal static class DuelAim
         return request.Valid;
     }
 
+    // 激光从按下的那一刻就画出来，碰没碰到鼠都画。返回真时才向房主请求决斗。
     internal static bool TryRequest(ChefController chef, out DuelRequest request)
     {
         request = default;
         if (!TryView(chef, out var view) || !Duel.CanChallenge(chef) ||
             !Ray(chef, view, out var origin, out var direction))
             return false;
-        var rat = Select(origin, direction, chef);
+        var rat = Select(origin, direction, chef, out var end);
+        DuelBeam.Fire(chef, end, rat);
         if (!rat)
             return false;
         view.Target = rat.NetworkObjectId;
@@ -51,63 +51,87 @@ internal static class DuelAim
             !Duel.CanChallenge(chef) || !Ray(chef, request, out var origin, out var direction))
             return null;
 
-        // 两次判定之间可能有另一只鼠跑过。原目标失效时不改拉准星下的新目标。
-        var rat = Select(origin, direction, chef);
-        return rat && rat.NetworkObjectId == request.Target ? rat : null;
+        // 只复核厨师射中的那只，不改拉准星下的另一只。
+        foreach (var rat in GameManager.instance.RatControllers)
+            if (rat && rat.NetworkObjectId == request.Target)
+                return Eligible(rat, chef) && Reaches(origin, direction, chef,
+                    BeamRules.HostReach(ExileAim.BodyRadius()), rat, out _) ? rat : null;
+        return null;
     }
 
-    internal static RatController Select(Vector3 origin, Vector3 direction, ChefController chef)
+    // 准星正中的鼠优先。正中那只不合格时，不越过它改抓后面的。
+    private static RatController Select(Vector3 origin, Vector3 direction, ChefController chef, out Vector3 end)
     {
-        // 正中前排鼠时，即使它不合格也不能越过它改抓另一只。
-        var direct = Trace(origin, direction, chef, out _, out bool complete);
-        if (!complete)
-            return null;
+        var direct = Hit(origin, direction, chef, out end);
         if (direct)
             return Eligible(direct, chef) ? direct : null;
+        var rat = Touched(origin, direction, chef, BeamRules.Radius(ExileAim.BodyRadius()), null, out var edge);
+        if (rat)
+            end = edge;
+        return rat;
+    }
 
+    // 这根线够不够得着这只鼠。够不着时 point 是线停下的地方。
+    internal static bool Reaches(Vector3 origin, Vector3 direction, ChefController chef, float radius,
+        RatController rat, out Vector3 point)
+    {
+        if (Hit(origin, direction, chef, out point) == rat)
+            return true;
+        if (!Touched(origin, direction, chef, radius, rat, out var edge))
+            return false;
+        point = edge;
+        return true;
+    }
+
+    // 找身体露在外面的部分沾到这根线的鼠。only 不为空时只认这一只。
+    private static RatController Touched(Vector3 origin, Vector3 direction, ChefController chef, float radius,
+        RatController only, out Vector3 point)
+    {
+        point = default;
         direction = direction.normalized;
         int count = HitQuery.Cast(origin, direction, ref _candidates, Range,
-            PrefabManager.instance.GunPrefab.ShootMask, QueryTriggerInteraction.Collide, radius: AssistRadius);
+            PrefabManager.instance.GunPrefab.ShootMask, QueryTriggerInteraction.Collide, radius);
 
         RatController selected = null;
-        (int Angle, int Depth, ulong Id) best = default;
+        (int Offset, int Depth, ulong Id) best = default;
         for (int i = 0; i < count; i++)
         {
             var collider = _candidates[i].collider;
             if (!collider.CompareTag("GunHitbox"))
                 continue;
             var rat = collider.GetComponentInParent<RatController>();
-            if (!Eligible(rat, chef))
+            if (only ? rat != only : !Eligible(rat, chef))
                 continue;
 
-            // 球扫只找候选。按原版胶囊边缘到准星的偏离限制角度和实际距离。
+            // 球扫只找候选。按原版胶囊边缘离中线的实际距离判。
             var center = collider.bounds.center;
             var axis = origin + direction * Vector3.Dot(center - origin, direction);
             var edge = collider.ClosestPoint(axis);
             var delta = edge - origin;
             float depth = Vector3.Dot(delta, direction);
             float offset = (delta - direction * depth).magnitude;
-            if (edge == axis || depth <= 0 || offset > AssistRadius || offset > depth * AssistSlope)
+            if (edge == axis || depth <= 0 || !BeamRules.Touches(offset, radius))
                 continue;
 
             // 稍向内取点，避免相切时漏检。墙、藏身处、前排鼠都由同一条真实射线复核。
             var aim = (Vector3.Lerp(edge, center, .01f) - origin).normalized;
-            var visible = Trace(origin, aim, chef, out _, out complete);
-            if (!complete)
-                return null;
-            if (visible != rat)
+            if (Hit(origin, aim, chef, out var seen) != rat)
                 continue;
 
-            // 消除左右对称时的浮点尾差，再按远近、身体编号打破平局，与物理返回顺序无关。
-            var rank = ((int)(offset / depth * 100000f + .5f), (int)(depth * 1000f + .5f), rat.NetworkObjectId);
+            var rank = BeamRules.Rank(offset, depth, rat.NetworkObjectId);
             if (!selected || rank.CompareTo(best) < 0)
             {
                 selected = rat;
                 best = rank;
+                point = seen;
             }
         }
         return selected;
     }
+
+    // 准星前方多远有东西挡住。只看墙和家具，鼠不算，免得准星圈的大小泄露看不见的鼠。
+    internal static float Clear(Vector3 origin, Vector3 direction) =>
+        Physics.Raycast(origin, direction, out var hit, Range, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : Range;
 
     internal static bool Eligible(RatController rat, ChefController chef, bool tube = false)
     {
@@ -153,21 +177,12 @@ internal static class DuelAim
             !Physics.Linecast(eye.position, origin, Walls, QueryTriggerInteraction.Ignore);
     }
 
-    internal static RatController Hit(Vector3 origin, Vector3 direction, ChefController chef, out Vector3 point) =>
-        Trace(origin, direction, chef, out point, out _);
-
-    private static RatController Trace(Vector3 origin, Vector3 direction, ChefController chef,
-        out Vector3 point, out bool complete)
+    internal static RatController Hit(Vector3 origin, Vector3 direction, ChefController chef, out Vector3 point)
     {
-        complete = false;
         point = origin + direction * Range;
-        var gun = PrefabManager.instance ? PrefabManager.instance.GunPrefab : null;
-        if (!gun)
-            return null;
         // GunHitbox 是鼠身上的触发胶囊。抓取球、角色移动碰撞和交互触发器都不算命中。
-        int count = HitQuery.Cast(origin, direction, ref _hits, Range, gun.ShootMask | Walls,
-            QueryTriggerInteraction.Collide);
-        complete = true;
+        int count = HitQuery.Cast(origin, direction, ref _hits, Range,
+            PrefabManager.instance.GunPrefab.ShootMask | Walls, QueryTriggerInteraction.Collide);
         RatController target = null;
         float nearest = float.PositiveInfinity;
         for (int i = 0; i < count; i++)
