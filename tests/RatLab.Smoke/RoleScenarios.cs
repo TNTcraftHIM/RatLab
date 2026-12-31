@@ -1970,7 +1970,8 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Bar.Hint == "fighter.escape-only" && UiProbe.FighterEscapeSeconds > 0 && Last(Runner).Wait == 0,
             "free host fighter shows remaining escape cooldown even while Burst is ready");
-        // Trigger Burst so both Burst and Escape are cooling.
+        // Press F on the next frame so both Burst and Escape are cooling.
+        Tick(Time.time);
         Runner.PressTaunt();
         Tick(Time.time + 4.5f);
         Draw();

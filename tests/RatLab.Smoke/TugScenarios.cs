@@ -71,6 +71,7 @@ internal static partial class Scenarios
         CheckTugCarryOver();
         CheckFighterProgress();
         CheckFastFighter();
+        CheckHostEscapeInput();
         CheckHeldSkills();
     }
 
@@ -479,15 +480,24 @@ internal static partial class Scenarios
             "only the chef who lost the rat hears about the stun");
         Require(!CanMove(Chef) && CanMove(Runner) && CanMove(Fighter),
             "the freed fighter's chef is the only player who cannot move");
-        Tick((float)freed);
+        // The guest's next input can arrive in the same server frame as the escape.
         Fighter.PressTaunt();
         Require(Last(Fighter).Wait == 45 && Last(Fighter).BoostUntil == freed + 4,
-            "the burst is ready right after an escape and starts its own cooldown");
+            "a separate guest burst in the same server frame starts its own cooldown");
         Tick((float)freed + .984375f);
         Require(!CanMove(Chef), "the chef stays stunned for the whole second");
         Tick((float)freed + 1);
         Require(CanMove(Chef) && Capture.BlockSecondsLeft(Chef.OwnerClientId) == .25f,
             "the chef moves after one second and still cannot grab for a quarter of a second");
+        // Use a different rat so the fighter's personal protection cannot mask a missing chef lock.
+        Runner.pickup.PickUpRatServerRpc(new(Runner), new(Chef));
+        Require(Runner.pickup.grabs == 0 && !Runner.IsHeldByChef && !Chef.HeldRat,
+            "the mobile chef still cannot pick up another rat one second after the escape");
+        Tick((float)freed + 1.25f);
+        Runner.pickup.PickUpRatServerRpc(new(Runner), new(Chef));
+        Require(Runner.pickup.grabs == 1 && Runner.IsHeldByChef && Chef.HeldRat == Runner,
+            "the same pickup succeeds exactly when the chef lock expires");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Tick((float)freed + 5);
         Fighter.Grab(Chef);
         Tick((float)freed + 5.5f);
@@ -503,6 +513,36 @@ internal static partial class Scenarios
             Tick((float)now + 1);
             Require(Chef.CanControlCharacter(), "a guest chef moves again one second after the escape");
         });
+    }
+
+    private static void CheckHostEscapeInput()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None }, ChefStyle.Listen);
+        Runner.Grab(Chef);
+
+        // The host drops the rat inside the stock RPC. LateUpdate still sees that frame's F.
+        Frame Tap()
+        {
+            Tick(Time.time + .125f);
+            InputController.instance.taunt = true;
+            Runner.TauntServerRpc();
+            Draw();
+            InputController.instance.taunt = false;
+            return Decode<Frame>(UiProbe.LocalFrame);
+        }
+
+        for (int press = 1; press < 8; press++)
+            Require(Tap().Struggle == press && Runner.IsHeldByChef, $"host fighter is held after press {press}");
+        var freed = Tap();
+        Require(!Runner.IsHeldByChef && !Chef.HeldRat && Runner.pickup.drops == 1 && freed.Struggle == 0,
+            "the host fighter escapes on the eighth taunt");
+        Require(freed.Wait == 0 && freed.BoostUntil == 0,
+            $"the escape key must leave burst ready, got wait {freed.Wait} and boost until {freed.BoostUntil}");
+        var burst = Tap();
+        Require(burst.Wait == 45 && burst.BoostUntil == Net.ServerTime.Time + 4,
+            "the next F starts the host fighter's burst and its own cooldown");
     }
 
     private static void CheckFighterProgress()
