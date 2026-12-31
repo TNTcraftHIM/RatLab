@@ -587,7 +587,7 @@ internal static partial class NativeHud
         _hint.rectTransform.anchoredPosition = new Vector2(6, top);
         // 左下只排个人状态。任务倒计时随左上清单移动。
         // 说明这一行没字就不占位，上面的字才不会悬空。
-        if (roles && !dead && _hint.text.Length > 0)
+        if (roles && !dead && !string.IsNullOrEmpty(_hint.text))
             top += _hint.rectTransform.sizeDelta.y + 4;
         DrawGoalLock(Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
         // 灵体和普通鼠都按房主发给本人的倍率显示，离体时不再查原身周围的碰撞体。
