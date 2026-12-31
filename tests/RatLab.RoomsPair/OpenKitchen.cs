@@ -49,20 +49,23 @@ public sealed partial class TrioProbe
             (TabPaperCut(quad, paper, OpenKitchenEastGate) ? 1 : 0);
     }
 
-    private static bool HasOpenKitchenTabInk(Vector3[] marks)
+    private static bool HasOpenKitchenTabInk(TabGeometry tab)
     {
-        bool InkAt(float x, float z, float radius) =>
-            marks.Any(v => FlatDistance(v, new(x, 0f, z)) < radius);
-        bool island = marks.Count(v => v.x is >= -3.0f and <= -1.0f && v.z is >= -4.0f and <= -1.0f) == 24 &&
-            InkAt(-2.77f, -3.66f, .12f) && InkAt(-1.23f, -3.66f, .12f) &&
-            InkAt(-2.77f, -1.34f, .12f) && InkAt(-1.23f, -1.34f, .12f) &&
-            InkAt(-1.28f, -3.30f, .12f) && InkAt(-1.96f, -1.37f, .12f);
-        bool alley = marks.Count(v => v.x is >= 1.5f and <= 6.5f && v.z is >= -19.5f and <= -12.0f) == 40 &&
-            marks.Count(v => FlatDistance(v, new(4f, 0f, -16f)) < 1.2f) == 16 &&
-            marks.All(v => FlatDistance(v, OpenKitchenWestGate) >= .55f && FlatDistance(v, OpenKitchenEastGate) >= .55f) &&
-            InkAt(2f, -19f, .15f) && InkAt(6f, -19f, .15f) &&
-            InkAt(2f, -12.45f, .15f) && InkAt(6f, -12.45f, .15f);
-        return island && alley;
+        var island = BoundsFootprintXZ(new Bounds(new(-2f, 0f, -2.5f), new(1.54f, 0f, 2.32f)));
+        var shelf = BoundsFootprintXZ(new Bounds(new(4f, 0f, -16f), new(.78f, 0f, 1.80f)));
+        bool islandAndScreen = tab.MatchesQuadShape(island, .18f) &&
+            tab.HitPoint(new Vector2(-1.28f, -2.32f), .18f) &&
+            tab.HitPoint(new Vector2(-2.36f, -1.37f), .18f);
+        bool alleyWallsAndShelf = tab.MatchesQuadShape(shelf, .18f) &&
+            tab.HitPoint(new Vector2(4f, -19f), .20f) &&
+            tab.HitPoint(new Vector2(4f, -12.45f), .20f) &&
+            tab.HitPoint(new Vector2(2f, -15f), .20f) &&
+            tab.HitPoint(new Vector2(6f, -16.5f), .20f);
+        bool passages = tab.PassageClear(new Vector2(OpenKitchenNorthArch.x, OpenKitchenNorthArch.z), .40f) &&
+            tab.PassageClear(new Vector2(OpenKitchenEastArch.x, OpenKitchenEastArch.z), .40f) &&
+            tab.PassageClear(new Vector2(OpenKitchenWestGate.x, OpenKitchenWestGate.z), .40f) &&
+            tab.PassageClear(new Vector2(OpenKitchenEastGate.x, OpenKitchenEastGate.z), .40f);
+        return tab.StyleOk && tab.Tris.Length > 0 && islandAndScreen && alleyWallsAndShelf && passages;
     }
 
     private static bool _openKitchenDriving;
@@ -288,8 +291,8 @@ public sealed partial class TrioProbe
         }
         Log($"KITCHEN_GIFTS active={active} theme={(int)Game.LevelThemeVar.Value} count={presentGifts}/{activeGifts} items={string.Join(",", giftEntries)}");
 
-        // Minimap floor plan overlay: 4 cut openings, 16 ink strokes (island, L-screen, south alley and shelf),
-        // real room clue South Alley, and zero map titles anywhere on Minimap.
+        // Minimap floor plan overlay: 4 cut openings, style-resilient island/screen/alley/shelf geometry,
+        // clear doorway passages, real room clue South Alley, and zero map titles anywhere on Minimap.
         var map = Root("Minimap");
         var quad = map.Find("Quad");
         var paper = quad.GetComponent<MeshFilter>().sharedMesh;
@@ -300,24 +303,20 @@ public sealed partial class TrioProbe
         int tabTitles = map.GetComponentsInChildren<TextMeshPro>(true)
             .Count(t => t.isActiveAndEnabled && IsRemovedMapTitle(t.text));
         Require(tabTitles == 0, "open kitchen Tab floor plan omits the map title");
-        var overlay = ink ? ink.GetComponent<MeshFilter>().sharedMesh : null;
-        int tabVerts = overlay ? overlay.vertexCount : 0;
+        var tabGeom = TabGeometry.Capture(ink, quad.gameObject.layer);
+        int tabVerts = tabGeom.TotalVerts;
         int tabOpenings = 0;
         string roomLabel = "-";
         string alleyLabel = ExpectedSouthAlleyLabel();
         if (active)
         {
-            const int strokes = 4 + 2 + 2 + 2 + 2 + 4;
             tabOpenings = CountOpenKitchenTabOpenings(quad, paper, out bool pierUncut);
-            var marks = overlay ? overlay.vertices : Array.Empty<Vector3>();
             var allLabels = ink.GetComponentsInChildren<TextMeshPro>(true);
             var activeLabels = allLabels.Where(t => t.isActiveAndEnabled).ToArray();
             roomLabel = activeLabels.Length == 0
                 ? "-"
                 : string.Join("/", activeLabels.Select(t => t.text));
-            Require(tabVerts == strokes * 4 && overlay != null && overlay.name == "RatLab · Floor plan" &&
-                ink.GetComponent<MeshRenderer>().enabled &&
-                tabOpenings == 4 && pierUncut && HasOpenKitchenTabInk(marks) &&
+            Require(tabVerts > 0 && tabOpenings == 4 && pierUncut && HasOpenKitchenTabInk(tabGeom) &&
                 allLabels.Length == 1 && activeLabels.Length == 1 &&
                 activeLabels[0].text == alleyLabel &&
                 !activeLabels.Any(t => t.text is OpenKitchenArchZh or OpenKitchenArchEn) &&

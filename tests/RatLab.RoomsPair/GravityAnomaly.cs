@@ -125,6 +125,35 @@ public sealed partial class TrioProbe
         return !Separated(a, a, b, margin) && !Separated(b, a, b, margin);
     }
 
+    // Style-resilient check for NativeReorder.Draw(WithGravityTables): works whether the 5 relocated tables
+    // (1 rect + 3 round + 1 angled table_high (1) projected via its 4 mesh corners) are drawn as thin outlines
+    // or borderless light-grey filled blocks/disks.
+    private static bool HasRelocatedGravityTablesTabInk(GameObject[] roots, TabGeometry tab)
+    {
+        Transform Root(string name) => roots.Single(o => o && o.name == name).transform;
+        static (Vector2 Center, float Radius) RoundDisk(Transform table)
+        {
+            var round = table.Find("table_round");
+            var b = round.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var c = round.TransformPoint(b.center);
+            float r = round.TransformVector(Vector3.right * b.extents.x).magnitude;
+            return (new Vector2(c.x, c.z), r);
+        }
+
+        var rt6 = Root("ReadyTable (6)").Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
+        var d2 = RoundDisk(Root("ReadyTable_2p (2)"));
+        var d3 = RoundDisk(Root("ReadyTable_2p (3)"));
+        var d4 = RoundDisk(Root("ReadyTable_2p (4)"));
+        var tableHigh1 = Root("GameObject (4)").Find("table_high (1)");
+        var highCorners = ProjectedTableCorners(tableHigh1);
+        return tab.StyleOk && tab.Tris.Length > 0 &&
+            tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f) &&
+            tab.MatchesCircleShape(d2.Center, d2.Radius, .16f) &&
+            tab.MatchesCircleShape(d3.Center, d3.Radius, .16f) &&
+            tab.MatchesCircleShape(d4.Center, d4.Radius, .16f) &&
+            tab.MatchesOrientedQuadShape(highCorners, 1.4f, .16f);
+    }
+
     private static bool _gravityDriving, _gravityJump, _gravityJumpSent, _gravityAirborne;
     private static int _gravityLeg, _gravityJumpCount;
     private static float _gravityPeak, _gravityDistance;
@@ -477,28 +506,37 @@ public sealed partial class TrioProbe
         int tabTitles = map.GetComponentsInChildren<TextMeshPro>(true)
             .Count(t => t.isActiveAndEnabled && IsRemovedMapTitle(t.text));
         Require(tabTitles == 0, "gravity anomaly Tab floor plan omits the map title");
-        var overlay = ink ? ink.GetComponent<MeshFilter>().sharedMesh : null;
-        int tabVerts = overlay ? overlay.vertexCount : 0;
+        var tabGeom = TabGeometry.Capture(ink, quad.gameObject.layer);
+        int tabVerts = tabGeom.TotalVerts;
         int tabLabels = 0;
         if (active)
         {
-            // Each stroke is a quad. Count the two covers, ramp, treads, arrow, decks and jump links.
-            const int strokes = 2 * 4 + 4 + 3 + 2 + 2 * 4 * 3 + 2 * 2;
-            Require(tabVerts == strokes * 4 && overlay != null && overlay.name == "RatLab · Floor plan" &&
-                ink.GetComponent<MeshRenderer>().enabled,
-                "gravity anomaly Tab overlay contains all 45 strokes");
-            var marks = overlay.vertices;
-            bool InkAt(float x, float z, float radius) =>
-                marks.Any(v => FlatDistance(v, new(x, 0f, z)) < radius);
-            Require(marks.Count(v => FlatDistance(v, new(5.12f, 0, 4.75f)) < 1f) == 16 &&
-                marks.Count(v => FlatDistance(v, new(8.12f, 0, 1.16f)) < 1f) == 16 &&
-                marks.Any(v => FlatDistance(v, GravityRampToe) < 1f) &&
-                InkAt(10.46f, .90f, .12f) && InkAt(11.56f, 4.60f, .12f) && InkAt(11.01f, 3.85f, .12f) &&
-                marks.Count(v => FlatDistance(v, GravityFloat1Top) < .75f) >= 48 &&
-                marks.Count(v => FlatDistance(v, GravityFloat2Top) < .6f) >= 48 &&
-                marks.Count(v => FlatDistance(v, new(10.955f, 0f, 4.787f)) < .10f) >= 4 &&
-                marks.Count(v => FlatDistance(v, new(10.191f, 0f, 5.657f)) < .10f) >= 4,
-                "gravity anomaly Tab covers, ramp, two floating platforms and jump links match the room");
+            var b1 = (Bounds)Rooms("NativeGravityAnomaly", "Bunker1Bounds");
+            var b2 = (Bounds)Rooms("NativeGravityAnomaly", "Bunker2Bounds");
+            var ramp = (Bounds)Rooms("NativeGravityAnomaly", "RampBounds");
+            var f1 = (Bounds)Rooms("NativeGravityAnomaly", "Float1Bounds");
+            var f2Rot = Quaternion.Euler(0f, 14f, 0f);
+            var f2Hx = f2Rot * (Vector3.right * .36f);
+            var f2Hz = f2Rot * (Vector3.forward * .36f);
+            var f2Center = new Vector2(GravityFloat2Top.x, GravityFloat2Top.z);
+            var f2Corners = new[]
+            {
+                f2Center - new Vector2(f2Hx.x, f2Hx.z) - new Vector2(f2Hz.x, f2Hz.z),
+                f2Center + new Vector2(f2Hx.x, f2Hx.z) - new Vector2(f2Hz.x, f2Hz.z),
+                f2Center + new Vector2(f2Hx.x, f2Hx.z) + new Vector2(f2Hz.x, f2Hz.z),
+                f2Center - new Vector2(f2Hx.x, f2Hx.z) + new Vector2(f2Hz.x, f2Hz.z)
+            };
+            Require(tabVerts > 0 && tabGeom.StyleOk && tabGeom.Tris.Length > 0 &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b1), .18f) &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b2), .18f) &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(ramp), .18f) &&
+                tabGeom.HitPoint(new Vector2(11.01f, 3.85f), .18f) &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(f1), .18f) &&
+                tabGeom.MatchesQuadShape(f2Corners, .18f) &&
+                tabGeom.HitPoint(new Vector2(10.955f, 4.787f), .14f) &&
+                tabGeom.HitPoint(new Vector2(10.191f, 5.657f), .14f) &&
+                HasRelocatedGravityTablesTabInk(roots, tabGeom),
+                "gravity anomaly Tab covers, ramp, floating platforms, jump links and five relocated tables match the room");
             var allLabels = ink.GetComponentsInChildren<TextMeshPro>(true);
             tabLabels = allLabels.Length;
             Require(tabLabels == 0 && !allLabels.Any(t => t.text is GravityLabelZh or GravityLabelEn),

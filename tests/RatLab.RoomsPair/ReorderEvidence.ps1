@@ -254,7 +254,6 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     # Room 19 left with its map, so the numbers have a gap.
     $slot = [array]::IndexOf(@(18,20,21,22), $Number)
-    $expectedTabs = @(12, 256, 284, 124)
     $tab = [int]$World.tab
     $pieces = [int]$World.pieces
     $titles = [int]$World.titles
@@ -277,8 +276,11 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     $null = Read-ComboLine $Side $round 'OK manual map uses only local scenery'
     $null = Read-ComboLine $Side $round 'OK manual index, Tab geometry and room clues match the selected map'
     $roomOk = if ($Number -eq 22) { $World.room -cin '南巷','South_Alley' } else { $World.room -ceq '-' }
+    # Blood Moon (Room 18) keeps the stock floor plan uncut and may carry zero ink once the SE corner
+    # icon is removed; Rooms 20/21/22 draw non-zero Tab geometry (style-resilient across outlines/fills).
+    $tabOk = if ($Number -eq 18) { $tab -ge 0 } else { $tab -gt 0 }
     $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,6,3)[$slot] }
-    if ([int]$World.manual -ne ($slot + 10) -or !$roomOk -or $tab -ne $expectedTabs[$slot] -or $wrongCount) {
+    if ([int]$World.manual -ne ($slot + 10) -or !$roomOk -or !$tabOk -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',

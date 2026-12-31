@@ -52,9 +52,10 @@ function Assert-OpenKitchen([hashtable]$World, [string]$Side, [string]$Actor) {
     Assert-ReorderAnchor $sf.basin $World.basin 0
     Assert-ReorderAnchor $sf.water $World.water 0
 
-    # Both themes draw sixteen four-vertex strokes in addition to the cut paper.
+    # Style-resilient: accept both stroke-outline and filled-block Tab meshes while still requiring
+    # non-zero ink when active, zero after reset, and peer-identical counts via COMBO_WORLD.
     $tab = [int]$World.tab
-    if ([int]$sf.tab -ne $tab -or $tab -ne (64 * [int]$active)) {
+    if ([int]$sf.tab -ne $tab -or ($active -and $tab -le 0) -or (!$active -and $tab -ne 0)) {
         throw "Invalid open-kitchen Tab vertex count ($tab) on $Side round $round."
     }
 

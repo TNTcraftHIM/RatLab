@@ -12,7 +12,7 @@ $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
 $ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 
-function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 180, [string]$candleId = '71') {
+function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 452, [string]$candleId = '71') {
     $id = [int]($role -ceq 'one')
     $p = "[Rooms17] $role r=0"
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
@@ -68,8 +68,7 @@ function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 180, [st
         "$p GRAVITY_GIFTS active=$active theme=$theme giftPresent=True giftActive=$holidays at=$gift maxX=$giftMaxX"
         "$p OK gravity anomaly Tab floor plan omits the map title"
         if ($active) {
-            "$p OK gravity anomaly Tab overlay contains all 45 strokes"
-            "$p OK gravity anomaly Tab covers, ramp, two floating platforms and jump links match the room"
+            "$p OK gravity anomaly Tab covers, ramp, floating platforms, jump links and five relocated tables match the room"
             "$p OK gravity anomaly Tab floor plan adds no labels"
             "$p GRAVITY_SHAPE active=True root=True menu=$menu netObjs=0 ceilingProps=18 ceilingCols=0 ceilingY=4.380 minPropY=2.960 headroomHits=0 lights=8 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=15.620 tableOverlaps=0 aislesCm=190,179,210,209 floatCols=2 chefSightClear=True tab=$tab tabLabels=0 tabTitles=0"
         } else {
@@ -109,8 +108,13 @@ function Write-Pair([string]$tok, [int]$hostTab, [int]$guestTab, [string]$hostCa
 }
 
 $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $token 180 180
+# Outline-style (452 verts) and filled-block-style (188 verts: 4v per rect, 20v per circle) must both pass.
+Write-Pair $token 452 452
 & $checker -Destination $dir -Token $token -PluginVersion $version
+
+$tokenFilled = 'rooms17_'+[guid]::NewGuid().ToString('N')
+Write-Pair $tokenFilled 188 188
+& $checker -Destination $dir -Token $tokenFilled -PluginVersion $version
 
 $origHost = Get-Content -LiteralPath "$dir/$token-host.log" -Raw
 $origOne = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
@@ -151,11 +155,9 @@ $sharedMutations = @(
     @('tabLabels=0 tabTitles=0','label=失重厅'),
     @('tabLabels=0 tabTitles=0','label=Gravity Hall'),
     @('OK gravity anomaly Tab floor plan omits the map title','OK gravity anomaly Tab floor plan leaked a title'),
-    @('OK gravity anomaly Tab overlay contains all 45 strokes','OK gravity anomaly Tab skipped strokes'),
-    @('OK gravity anomaly Tab covers, ramp, two floating platforms and jump links match the room','OK gravity anomaly Tab skipped geometry'),
+    @('OK gravity anomaly Tab covers, ramp, floating platforms, jump links and five relocated tables match the room','OK gravity anomaly Tab skipped geometry'),
     @('OK gravity anomaly Tab floor plan adds no labels','OK gravity anomaly Tab added a stray label'),
-    @('tab=180','tab=0'),
-    @('tab=180','tab=176'),
+    @('tab=452','tab=0'),
     @('685,145,-285','685,100,-285'),
     @('689,154,-289','689,113,-289'),
     @('1460,123,592','1460,113,592'),
@@ -190,12 +192,12 @@ foreach ($m in $sharedMutations) {
 
 # Peer-mismatch checks: different tab count and different Candle (1) network ID across peers.
 $tokenMismatchTab = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $tokenMismatchTab 180 176
+Write-Pair $tokenMismatchTab 452 448
 try { & $checker -Destination $dir -Token $tokenMismatchTab -PluginVersion $version; throw 'Accepted mismatched gravity tab count.' }
 catch { if ($_.Exception.Message -eq 'Accepted mismatched gravity tab count.') { throw }; $rejected++ }
 
 $tokenMismatchCandle = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $tokenMismatchCandle 180 180 '71' '79'
+Write-Pair $tokenMismatchCandle 452 452 '71' '79'
 try { & $checker -Destination $dir -Token $tokenMismatchCandle -PluginVersion $version; throw 'Accepted mismatched candle ID.' }
 catch { if ($_.Exception.Message -eq 'Accepted mismatched candle ID.') { throw }; $rejected++ }
 

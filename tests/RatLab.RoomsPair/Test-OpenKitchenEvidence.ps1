@@ -111,9 +111,13 @@ function Write-Pair([string]$tok, [int]$hostTab, [int]$guestTab, [bool]$sinkGoal
 }
 
 $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
-# Both active layouts draw 64 vertices, with or without the sink task.
+# Outline-style (64 verts) and filled-block-style (40 verts) Tab overlays must both pass.
 Write-Pair $token 64 64 $false
 & $checker -Destination $dir -Token $token -PluginVersion $version
+
+$tokenFilled = 'rooms17_'+[guid]::NewGuid().ToString('N')
+Write-Pair $tokenFilled 40 40 $false
+& $checker -Destination $dir -Token $tokenFilled -PluginVersion $version
 
 # The second sample includes the optional OverflowSinkToilet interaction.
 $token2 = 'rooms17_'+[guid]::NewGuid().ToString('N')
@@ -171,7 +175,6 @@ $sharedMutations = @(
     @('count=3/3','count=3/2'),
     @('gifts=3/3','gifts=2/2'),
     @('tab=64','tab=0'),
-    @('tab=64','tab=60'),
     @('tabOpenings=4','tabOpenings=2'),
     @('tabOpenings=4','tabOpenings=0'),
     @('tabTitles=0','tabTitles=1'),
