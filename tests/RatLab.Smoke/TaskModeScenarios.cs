@@ -389,9 +389,9 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalHeist")]).Value == (saved ?? true) &&
-                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? false) &&
                     !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
-                    "upgrades default heist and relighting to on, preserve explicit choices and leave priority and bait alerts disabled");
+                    "upgrades default heist while relight stays off, preserves explicit choices and leaves priority and bait alerts disabled");
                 Require(((ConfigEntry<bool>)config.Items[("Rats", "Tarot")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Gambler")]).Value == (saved ?? true),
                     "Tarot and Gambler default on while preserving both saved choices");

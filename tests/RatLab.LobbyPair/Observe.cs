@@ -178,7 +178,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "GoalOvens") == Host &&
             Setting<bool>("advanced", "Match", "GoalToilets") == Host &&
             Setting<bool>("advanced", "Match", "GoalHeist") == Host &&
-            Setting<bool>("advanced", "Match", "GoalRelight") == Host &&
+            Setting<bool>("advanced", "Match", "GoalRelight") != Host &&
             Setting<bool>("advanced", "Match", "PoisonAlarm") != Host &&
             Setting<bool>("advanced", "Match", "FastPoison") != Host &&
             Setting<bool>("advanced", "Match", "CageHunger") == Host &&
