@@ -577,15 +577,15 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles[settings["host.cage"]] && UiProbe.Toggles["Hold breath"] &&
             UiProbe.Toggles["Carry speed boost"] && !UiProbe.Toggles.ContainsKey("Cage hunger multiplier") &&
             UiProbe.PageRows.Contains("Base cooldowns") && UiProbe.Steps.Count == 4 &&
-            settings["skill.chef-cd"] == "Base cooldown (s)" &&
+            settings["skill.chef-cd"] == "At 7 rats (s)" &&
             UiProbe.Steps[settings["skill.chef-cd"]] == 30 &&
             Draw(settings["skill.chef-cd"] + "+") && Skill(nameof(Tuning.ChefCd)).Value == 31,
             "English utilities embeds Base cooldowns and edits the single base cooldown in seconds");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Pane == "厨师通用" && UiProbe.PageRows.Contains("基础冷却") &&
-            settings["skill.chef-cd"] == "基础冷却（秒）" &&
-            UiProbe.Steps[settings["skill.chef-cd"]] == 31 && !Draw("Base cooldown (s)-") &&
+            settings["skill.chef-cd"] == "7 只鼠时（秒）" &&
+            UiProbe.Steps[settings["skill.chef-cd"]] == 31 && !Draw("At 7 rats (s)-") &&
             Draw(settings["skill.chef-cd"] + "-") && Skill(nameof(Tuning.ChefCd)).Value == 30,
             "changing language keeps the edited base cooldown and rejects stale English labels");
         locale.CurrentLanguage = "English";

@@ -405,12 +405,12 @@ internal static partial class Scenarios
             int expectedChanges = 2 + (fill.Value ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + portedOld.Length +
                 (_qol == null ? 0 : (!rescue.Value ? 1 : 0) + (!sudoku.Value ? 1 : 0) + (UiProbe.Steps["总人数"] != 16 ? 1 : 0));
             Require(UiProbe.Footer == BoardText.Format("board.changed", expectedChanges) && UiProbe.FooterPin &&
-                UiProbe.Changes.Count == 13 &&
-                UiProbe.Changes[12] == BoardText.Format("board.more-changes", expectedChanges - 12) &&
+                UiProbe.Changes.Count == 8 &&
+                UiProbe.Changes[7] == BoardText.Format("board.more-changes", expectedChanges - 7) &&
                 UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) &&
                 UiProbe.ChangedTabs.Contains(BoardText["tab.rats"]) &&
                 UiProbe.ChangedTabs.Contains(BoardText["tab.chef"]),
-                "the change note caps at twelve lines, reports the remainder and flags every modified tab");
+                "the change note caps at seven lines, reports the remainder and flags every modified tab");
             var reopened = new ConfigFile(_advanced.Config.ConfigFilePath, false) { SaveOnConfigSet = false };
             OpenOptions(reopened);
             Require(!((ConfigEntry<bool>)reopened.Items[("Match", "Enabled")]).Value &&

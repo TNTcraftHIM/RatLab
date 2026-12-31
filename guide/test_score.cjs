@@ -249,9 +249,9 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("CageHunger"), /本局 → 笼子 → 笼内饥饿加速.*\[Match\] CageHunger/);
   assert.match(search("MoveEmptyCage"), /厨师 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
   assert.deepEqual(search("基础冷却").split("\n"), [
-    "房间规则 → 厨师 → 厨师通用 → 基础冷却 → 基础冷却（秒）　·　[Skills] ChefCd"
+    "房间规则 → 厨师 → 厨师通用 → 基础冷却 → 7 只鼠时（秒）　·　[Skills] ChefCd"
   ]);
-  assert.equal(search("Base cooldown (s)"), search("ChefCd"));
+  assert.equal(search("At 7 rats (s)"), search("ChefCd"));
   for (const retired of ["ChefMidCd", "ChefLargeCd", "GoalLockSeconds", "SkillSlots", "技能鼠上限", "7 只鼠锁定（秒）", "法阵次数", "ScaleRitualUses"])
     assert.match(search(retired), /没有匹配项/, retired);
   for (const term of ["开笼时机判定", "CageCheck"])
