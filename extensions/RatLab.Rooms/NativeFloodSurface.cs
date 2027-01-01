@@ -31,9 +31,9 @@ internal static class NativeFloodSurface
     private const float Facet = 8f;
 
     // 从水上往下看，水底的东西随波轻轻晃。Ripple 是波纹的强弱，Thick 是光在水里折过多长一段（米），两样越大晃得越远。
-    // 折射率真水是 1.33，调低到 1.1：斜看 45 度时水底整体只偏约 7 厘米，厨师伸手抓鼠还是指哪抓哪。
+    // 折射率真水是 1.33，调低到 1.1：斜看 45 度时水底整体只偏约 10 厘米，厨师伸手抓鼠不会明显抓偏。
     // Clear 是水面有多光滑。低了水底发糊，高了灯的倒影碎成一块块白斑。练习副本里拍照比出来的，都待试玩。
-    private const float Ripple = 2f, Index = 1.1f, Thick = .8f, Clear = .92f;
+    private const float Ripple = 1.2f, Index = 1.1f, Thick = 1.2f, Clear = .86f;
     // 法线贴图和水深贴图共用坐标：横向 8 米、纵向 1 米水深一循环。每道波横向、纵向各几个来回，都取整数，接缝才看不见。
     private static readonly (int Across, int Along, float Shift)[] Ripples = { (5, 9, 0f), (-7, 14, 1.3f), (9, -6, 2.6f), (3, 19, 4.1f) };
     private const int RippleSize = 256;
@@ -47,9 +47,11 @@ internal static class NativeFloodSurface
     // 每帧问这么多行，约 40 帧问完一遍，涨水的几秒里不会卡一下。
     private const int RowsPerFrame = 6;
 
-    // 窗前的月光照在水上又亮又青，把水面反的光压到 0.55，自发光从 0.12 提到 0.35 补回暗处的青色。
-    // 练习副本里同一机位拍照比出来的，待试玩。
-    private const float Sheen = .55f, WaterGlow = .35f;
+    // 青色主要靠 Stain 把水底的东西一起染青，不靠盖一层颜色：老鼠走在水底，盖浓了厨师从上面看不见它。
+    // 染过会变暗，用自发光 WaterGlow 补亮。窗前的月光照在水上又亮又青，把水面反的光压到 0.55。
+    // 练习副本里同一机位拍照比出来的，都待试玩。
+    private static readonly Color Stain = new(.4f, 1f, 1f);
+    private const float Sheen = .55f, WaterGlow = 1.4f;
     private static readonly int BaseMap = Shader.PropertyToID("_BaseColorMap");
     private static readonly string[] Donors = { "Frituurpan/frituurpan/Cube.577", "Frituurpan (1)/frituurpan/Cube.505" };
 
@@ -236,7 +238,9 @@ internal static class NativeFloodSurface
         _water.SetFloat("_RefractionModel", 1f);
         _water.SetFloat("_Ior", Index);
         _water.SetFloat("_Thickness", Thick);
-        _water.SetColor("_TransmittanceColor", Color.white);
+        // 光走完整个厚度，正好染成 Stain。
+        _water.SetColor("_TransmittanceColor", Stain);
+        _water.SetFloat("_ATDistance", Thick);
         _water.SetTexture("_NormalMap", _ripples);
         _water.SetFloat("_NormalScale", Ripple);
         _water.SetFloat("_Smoothness", Clear);
@@ -280,9 +284,8 @@ internal static class NativeFloodSurface
             wrapModeV = TextureWrapMode.Clamp,
             anisoLevel = 8
         };
-        // 水色要淡。老鼠走在水底，浓了厨师从上面看不见它。月光里的鼠和地板的亮度差，没水时是 31%，这一档 17%，浓到两倍半时只剩 10%。待试玩。
-        Color shallow = new(.46f, .90f, .86f, .12f), middle = new(.20f, .70f, .72f, .20f), deep = new(.10f, .50f, .58f, .26f),
-            foam = new(.95f, 1f, 1f, .85f), ripple = new(.72f, .98f, .95f, .55f);
+        Color shallow = new(.46f, .90f, .86f, .05f), middle = new(.20f, .70f, .72f, .08f), deep = new(.10f, .50f, .58f, .10f),
+            foam = new(.45f, .50f, .50f, .85f), ripple = new(.36f, .50f, .48f, .55f);
         // 每道波纹所在的水深，单位米。
         float[] ripples = { .026f, .07f, .12f, .17f, .22f, .28f, .34f, .40f, .46f, .52f, .58f, .64f, .71f, .78f };
         var pixels = new Color[DepthWide * DepthTall];

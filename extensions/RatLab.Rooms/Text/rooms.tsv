@@ -68,7 +68,7 @@ rooms.storm-layout-note	平时和原版一样。一打雷灯就全灭，红月�
 rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。抬头看看，躲在吧台后面的人也照得出来。	A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar.
 rooms.flooded-layout-note	餐厅像船一样斜着，北边深、南边干，每做完一项任务水就涨一截。	The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water.
 rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和洗手间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
-rooms.unfinished-layout-note	一道裂缝把前厅劈成两半。白的那半老鼠能直接穿过家具，厨师得绕。每 24 秒两半对调。	A crack splits the dining room in two. In the white half, rats run straight through furniture and the chef walks around. The halves swap every 24s.
+rooms.unfinished-layout-note	一道裂缝把前厅劈成两半。白的那半老鼠能穿过家具，也能站在上面，厨师得绕。两半隔 18～32 秒对调。	A crack splits the dining room in two. In the white half, rats run through furniture or stand on top of it, and the chef walks around. The halves swap every 18–32s.
 rooms.reorder-rules	普通或节日主题，2～16 人，真人单厨。照常抽任务。	Regular or holiday theme, 2–16 players, one human chef. Tasks are drawn as usual.
 rooms.reorder-settings	职业和任务照常另外设置。这张图不加桌间隔断。	Roles and tasks are set separately, as usual. This map has no dining divider.
 rooms.zone	{0} 区	Zone {0}
