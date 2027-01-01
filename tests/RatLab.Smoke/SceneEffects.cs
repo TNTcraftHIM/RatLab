@@ -199,7 +199,7 @@ internal static class BanishCourse
 internal static class AimFx
 {
     // Record the effect sent to this player, without simulating the mesh or choosing a target.
-    private static (ChefController Owner, double Until) _gamble;
+    private static (ChefController Owner, double Until, Bounds Body) _gamble;
     internal static void Play(Cast cast)
     {
         var ring = (cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw);
@@ -207,7 +207,11 @@ internal static class AimFx
         {
             UiProbe.GambleRings.Add(ring);
             if (cast.Yaw == ExileRingSignal.Lit)
-                _gamble = (GameManager.instance.ChefControllers.Find(c => c.NetworkObjectId == cast.Actor), cast.Start);
+            {
+                var chef = GameManager.instance.ChefControllers.Find(c => c.NetworkObjectId == cast.Actor);
+                _gamble = (chef, cast.Start, chef ? chef.CharacterController.bounds : default);
+                UiProbe.Hunted = GambleThreatens;
+            }
             else if (_gamble.Owner && _gamble.Owner.NetworkObjectId == cast.Actor)
                 Clear();
         }
@@ -216,6 +220,9 @@ internal static class AimFx
     }
     internal static bool GambleLit(ChefController chef) => chef && chef.IsSpawned && _gamble.Owner == chef &&
         AimRules.RingLit(_gamble.Until, chef.NetworkManager.ServerTime.Time);
+    // The same question the host asks when it draws, with the chef's body at the ring's center.
+    internal static bool GambleThreatens(RatController rat) => GambleLit(_gamble.Owner) &&
+        Gamble.CanDraw(rat, _gamble.Body, (int)Gambler.RingRadius) && !RatStatus.Interacting(rat);
     internal static void Clear() => _gamble = default;
     internal static void Preview(ChefController chef) { }
 }

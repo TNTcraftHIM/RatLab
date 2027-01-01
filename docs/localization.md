@@ -87,6 +87,7 @@
 | 机器厨师时长（秒） | Robot chef duration (s) | `scarecrow.duration` 是守望者的房规，默认 15 秒 |
 | 它看见鼠就追，追到伸手够得着才抓住。 | It chases rats on sight and can only grab one within reach. | `scarecrow.note` 里说明追鼠和抓鼠的条件。`scarecrow.use` 提醒守望者抓到鼠才报警 |
 | 快躲！机器厨师在追你 | Hide! The robot chef is after you! | `sentry.chasing` 只给被看见的鼠显示，看不见时撤下。机器厨师要追到手边才抓得住 |
+| 快躲！ | Hide! | `gambler.hide` 在赌徒的圈亮着的半秒里，只给此刻会被抽到的鼠显示。跑出圈、躲到遮挡后面或圈灭了就撤下 |
 | 机器厨师抓到鼠了！ | Robot chef caught a rat! | `sentry.alert` 给守望者，被扣的鼠看到 `sentry.held`。守望者走近后可按 `sentry.take` 显示的交互键接手 |
 | 空手按 {0} 折返，落地自动抱住鼠 | Press {0} empty-handed to return and grab the rat. | 机器仍扣着鼠时，`chef.recall-held` 显示当前冲刺键。读条时改用 `chef.recalling-held`。未扣鼠时沿用普通折返提示 |
 | 幽影、可见度 {0}% | Wisp, Visibility {0}% | [幽影](design.md#幽影)默认入池。站定可见度默认 10%。叼着的物品始终可见 |

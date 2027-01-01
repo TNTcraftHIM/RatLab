@@ -9,3 +9,4 @@ gambler.range	选鼠范围（米）	Rat selection range (m)
 gambler.time	猜碗时限（秒）	Guess time limit (s)
 gambler.action	进厨房猜碗	Play Three Bowls
 gambler.nobody	圈里没有能抽的鼠，可以再试	No eligible rats in the ring. Try again.
+gambler.hide	快躲！	Hide!

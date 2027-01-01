@@ -13,8 +13,18 @@ internal static partial class NativeHud
             HudArt.Notice(screen, text, duration);
     }
 
-    private static void Feedback(in Frame state, bool chef, float chefStun, Cue cue, float signal, bool refresh, float calloutScale)
+    private static void Feedback(in Frame state, bool chef, float chefStun, Cue cue, float signal, bool refresh, float calloutScale, bool drawn)
     {
+        // 赌徒的圈只亮半秒，排在所有红字前面。逐帧看会不会被抽到，跑出去、躲到后面或圈灭了就撤下。
+        if (drawn)
+        {
+            HudArt.Visible(_callout, true);
+            HudArt.Set(_warning, Gambler.Text["gambler.hide"]);
+            _warning.color = HudArt.Danger;
+            _callout.localScale = Vector3.one * calloutScale;
+            _nextText = 0f;
+            return;
+        }
         // 机器厨师看见就追，追到手边才抓得住。按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
         if (cue == Cue.Watched)
         {
