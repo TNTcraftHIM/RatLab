@@ -120,6 +120,7 @@ internal static partial class Scenarios
             CheckMoleTarot();
             CheckCagedTarot();
             CheckRemoteTarot();
+            CheckProjectedTarot();
             CheckGamble();
         }
         finally
@@ -1021,6 +1022,42 @@ internal static partial class Scenarios
                     !UiProbe.Tarot.HasValue, $"the guest sends the chosen body and sample time before any result for {sample}");
             });
         }
+    }
+
+    private static void CheckProjectedTarot()
+    {
+        SeatPlayers(3, 0);
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Tarot, Job.Medium, Job.None }, ChefStyle.Gambler);
+        AimTarotAtFighter();
+        bool allow = UiProbe.AllowSceneEffect;
+        UiProbe.AllowSceneEffect = true;
+        PressMedium(Fighter.OwnerClientId);
+        UiProbe.AllowSceneEffect = allow;
+        var ready = Snapshot(Runner);
+        Fighter.HungerAmountVar.Value = .25f;
+        UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Sun) : null;
+        Bus.Inject(Runner.OwnerClientId, DrawPacket(Fighter, Net.ServerTime.Time));
+        UnityEngine.Random.Pick = null;
+        Require(Fighter.HungerAmountVar.Value == 1 && Last(Runner).Wait == 30,
+            "the host accepts a reading for the Medium's living body during projection");
+
+        AsGuest(Runner, messages =>
+        {
+            Require(Fighter.ControllingClientIdVar.Value == 999 &&
+                Game.GetControlledPlayerControllerForClient(Fighter.OwnerClientId) is GhostController,
+                "the guest sees the Medium controlling a ghost while the original body is parked");
+            ulong Target()
+            {
+                InputController.instance.taunt = true;
+                Draw();
+                return Decode<PressMessage>(messages.Sent.Last().Bytes).Read().TargetPlusOne;
+            }
+            Require(Target() == Fighter.NetworkObjectId + 1, "the guest targets the same living body during projection");
+            Fighter.RatStateVar.Value = State.Dead;
+            Require(Target() == 0, "the guest cannot give the card to the corpse or redirect it to the reader");
+        }, ready);
+        GunRange.Objects = null;
     }
 
     private static void CheckGamble()

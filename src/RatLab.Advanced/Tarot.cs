@@ -12,8 +12,8 @@ internal static class Tarot
     private static bool Live(RatController rat) =>
         rat && rat.IsSpawned && rat.RatStateVar.Value != RatController.RatState.Dead &&
         (rat.IsServer ? RatStatus.CurrentBody(rat, includeProjection: true) :
-            rat.ControllingClientIdVar.Value == rat.OwnerClientId &&
-            GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat);
+            (rat.ControllingClientIdVar.Value == rat.OwnerClientId &&
+             GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat) || Projection.IsBody(rat));
 
     // 笼内也能抽牌。是否可施法与侦察、报点使用的笼外定位条件分开。
     private static bool Ready(RatController rat) =>
