@@ -181,12 +181,8 @@ public sealed partial class TrioProbe
                 expected.Add(ChineseText(key));
             }
             if (screen != 0)
-            {
-                expected.Add("餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。");
-                expected.Add("2～16 人，真人单厨。原有任务和服务铃不变。");
-            }
-            else
-                expected.Add(mode == 1 ? "2～16 人，真人单厨。扩建不改变任务和服务铃。" : "保留原版房间。职业和任务可独立设置。");
+                expected.Add(ChineseText("rooms.screen-note"));
+            expected.Add(ChineseText(mode == 1 || screen != 0 ? "rooms.passage-requirements" : "rooms.default"));
             return notes.SequenceEqual(expected);
         }
         string objectives = mode == 2 ? "2～4 人，真人单厨。敲响服务铃，让水槽溢水。" : "2～4 人，真人单厨。敲响服务铃，触发警报器。";

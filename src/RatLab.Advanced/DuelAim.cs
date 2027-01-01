@@ -50,9 +50,16 @@ internal static class DuelAim
 
         // 只复核厨师射中的那只，不改拉准星下的另一只。
         foreach (var rat in GameManager.instance.RatControllers)
-            if (rat && rat.NetworkObjectId == request.Target)
-                return Eligible(rat, chef) && Reaches(origin, direction, chef,
-                    BeamRules.HostReach(ExileAim.BodyRadius()), rat, out _) ? rat : null;
+        {
+            if (!rat || rat.NetworkObjectId != request.Target)
+                continue;
+            if (!Eligible(rat, chef))
+                return null;
+            // 放宽半径也会改变掩体边缘的取样点。先按原光束复核，避免错过同一道缝。
+            float body = ExileAim.BodyRadius();
+            return Reaches(origin, direction, chef, BeamRules.Radius(body), rat, out _) ||
+                Reaches(origin, direction, chef, BeamRules.HostReach(body), rat, out _) ? rat : null;
+        }
         return null;
     }
 
@@ -107,14 +114,24 @@ internal static class DuelAim
             var delta = edge - origin;
             float depth = Vector3.Dot(delta, direction);
             float offset = (delta - direction * depth).magnitude;
-            if (edge == axis || depth <= 0 || !BeamRules.Touches(offset, radius))
+            if (depth <= 0 || !BeamRules.Touches(offset, radius))
                 continue;
 
-            // 稍向内取点，避免相切时漏检。墙、藏身处、前排鼠都由同一条真实射线复核。
+            // 最近边露在外面时保留原来的擦边判定。只有被挡时才采样轮廓。
             var aim = (Vector3.Lerp(edge, center, .01f) - origin).normalized;
-            if (Hit(origin, aim, chef, out var seen) != rat)
-                continue;
-
+            if (edge == axis || Hit(origin, aim, chef, out var seen) != rat)
+            {
+                if (!FindOpening(origin, direction, chef, collider, rat, edge, radius, out seen))
+                    continue;
+                delta = seen - origin;
+                depth = Vector3.Dot(delta, direction);
+                offset = (delta - direction * depth).magnitude;
+            }
+            if (only)
+            {
+                point = seen;
+                return rat;
+            }
             var rank = BeamRules.Rank(offset, depth, rat.NetworkObjectId);
             if (!selected || rank.CompareTo(best) < 0)
             {
@@ -124,6 +141,41 @@ internal static class DuelAim
             }
         }
         return selected;
+    }
+
+    private static readonly (int X, int Y)[] Cross = { (0, 0), (-1, 0), (1, 0), (0, -1), (0, 1) };
+
+    // 细柱可能只挡住最近边。沿中心和四侧寻找更靠近准星的可见点，不拿遮住的部分排行。
+    private static bool FindOpening(Vector3 origin, Vector3 direction, ChefController chef, Collider collider,
+        RatController rat, Vector3 edge, float radius, out Vector3 point)
+    {
+        var bounds = collider.bounds;
+        var axis = origin + direction * Vector3.Dot(bounds.center - origin, direction);
+        var side = Vector3.Cross(Vector3.up, direction).normalized;
+        var up = Vector3.Cross(direction, side);
+        float best = float.PositiveInfinity;
+        point = default;
+        foreach (var (x, y) in Cross)
+        {
+            var target = bounds.center + (side * x + up * y) * bounds.extents.magnitude;
+            var rim = collider.ClosestPoint(axis + Vector3.ClampMagnitude(target - axis, radius));
+            if (rim == edge)
+                continue;
+            // 先试遮挡边和轮廓的中点。中点也被挡住时再试轮廓本身。
+            var mid = Vector3.Lerp(edge, rim, .5f);
+            if (Hit(origin, (mid - origin).normalized, chef, out var seen) != rat &&
+                Hit(origin, (Vector3.Lerp(rim, bounds.center, .01f) - origin).normalized, chef, out seen) != rat)
+                continue;
+            var delta = seen - origin;
+            float depth = Vector3.Dot(delta, direction);
+            float offset = (delta - direction * depth).magnitude;
+            if (depth > 0 && offset < best && BeamRules.Touches(offset, radius))
+            {
+                best = offset;
+                point = seen;
+            }
+        }
+        return best < float.PositiveInfinity;
     }
 
     internal static bool Eligible(RatController rat, ChefController chef, bool tube = false)

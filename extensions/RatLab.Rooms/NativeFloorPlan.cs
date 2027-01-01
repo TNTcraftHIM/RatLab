@@ -281,27 +281,28 @@ internal sealed class NativeFloorPlan
         copy.SetActive(true);
     }
 
-    internal void Label(Vector3 center, Func<string> text, float width = 6f, float height = 1f)
+    internal void Label(Vector3 center, Func<string> text, float width = 6f, float height = 1f, bool wrap = false)
     {
         var item = new GameObject("RatLab · Map label", typeof(RectTransform));
         item.layer = Root.gameObject.layer;
         item.transform.SetParent(Root, false);
         var label = item.AddComponent<TextMeshPro>();
-        Align(label, center, width, height);
+        Align(label, center, width, height, wrap);
         _labels.Add((label, text));
     }
 
-    private void Align(TextMeshPro label, Vector3 center, float width, float height)
+    // 原版房名的框高 2 米（5 × 0.4）。框再矮字会跟着缩小，和旁边的房名不一样大。窄房间改成折行。
+    private void Align(TextMeshPro label, Vector3 center, float width, float height, bool wrap = false)
     {
         var sample = Map.Find("Text (TMP)").GetComponent<TextMeshPro>();
         var rect = label.rectTransform;
         rect.localScale = sample.transform.localScale;
-        rect.sizeDelta = new Vector2(width / rect.localScale.x, height / rect.localScale.y);
+        rect.sizeDelta = new Vector2(width / rect.localScale.x, Mathf.Max(height, 2f) / rect.localScale.y);
         center.y = sample.transform.position.y;
         rect.SetPositionAndRotation(center, sample.transform.rotation);
         label.alignment = TextAlignmentOptions.Center;
         label.fontStyle = sample.fontStyle;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
         label.enableAutoSizing = true;
         label.fontSizeMin = 6;
         label.fontSizeMax = sample.fontSizeMax;

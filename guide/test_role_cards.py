@@ -107,6 +107,11 @@ class RoleCardTests(unittest.TestCase):
                     tips = [spoken(node) for node in card.findall("p[@class='tip']")]
                     told = [table[key][i] for table, key in ((lines, role + ".tip"), (notes, role)) if key in table and key != "job.none.tip"]
                     self.assertEqual(tips[:len(told)], [filled(line) for line in told])
+                    if role == "job.shaman":
+                        full = " ".join(tips)
+                        for phrase in (("机器厨师", "脱夹", "不治伤、不解毒", "决斗中的厨师"),
+                                       ("robot", "stunned in traps", "doesn't heal injuries, cure poison", "chef in a duel"))[i]:
+                            self.assertEqual(full.count(phrase), 1, full)
                     if role.startswith("style."):
                         self.assertEqual(spoken(card.find("p")), budget.own_words(role[6:])[role[6:] + ".card"][i])
                     remarks = "".join(tips[len(told):])
@@ -127,6 +132,7 @@ class RoleCardTests(unittest.TestCase):
                             ("job.puppeteer", None, ("脚边", "your feet")),
                             ("job.tarot", caged, ("仍可抽牌", "still draw")),
                             ("job.wildcard", caged, names["job.tarot"]),
+                            ("job.mole", None, ("报空不进冷却", "A miss doesn't start the cooldown")),
                             ("job.mole", None, ("死亡会清空报点冷却", "Death clears the cooldown")),
                             ("job.mole", None, ("塔罗、换位和替身", "Cards, swaps and stand-ins")),
                             ("style.shepherd", ("策反时", "Recruiting")[i], ("报点冷却由新人继承", "inherits the ping cooldown")),
@@ -185,13 +191,13 @@ class RoleCardTests(unittest.TestCase):
         rules = role_cards.translations("settings.tsv")
         pages = self.basics()
         rats, chefs = pages["rats", "zh", "key"], pages["chefs", "zh", "key"]
-        self.assertEqual(list(rats), ["被抱时", "鼠夹", "受伤", "开笼", "进笼后", "法阵复活"])
-        self.assertEqual(list(chefs), ["主技能冷却", "抱鼠", "放夹", "搬空笼", "毒饵警报", "下毒"])
+        self.assertEqual(list(rats), ["被抱时", "鼠夹", "受伤", "药夹中毒", "开笼", "进笼后", "法阵复活"])
+        self.assertEqual(list(chefs), ["主技能冷却", "抱鼠", "放夹", "搬空笼", "毒饵警报", "下毒", "鼠夹抹药"])
         self.assertIn("连按两次 F 挣扎", rats["被抱时"])
         self.assertIn("格斗家还能挣脱，魔术师优先换位", rats["被抱时"])
         self.assertIn(rules["map.traps"][0], rats["鼠夹"])
         self.assertIn("空手按住 E 帮队友拆夹", rats["鼠夹"])
-        self.assertIn("先放下物品。站稳按住 Q 自疗，对准伤鼠按住 E 治疗", rats["受伤"])
+        self.assertIn("普通伤可站稳按住 Q 自疗。给队友治伤时对准它按住 E", rats["受伤"])
         self.assertIn("拆夹和治疗时，进绿区", rats["受伤"])
         self.assertEqual(rules["map.cage-check"][0], rats["开笼"])
         self.assertEqual(rats["进笼后"], rules["chef.cage-hunger"][0])
@@ -214,6 +220,31 @@ class RoleCardTests(unittest.TestCase):
                 self.assertTrue(line.strip())
                 self.assertNotRegex(line, r"\{|\.\.|默认[开关]|Off by default|On by default")
 
+    def test_poisoned_traps_need_a_teammate_before_the_deadline(self):
+        pages = self.basics()
+        for device, use, coat in (("key", "E", ("鼠标左键", "Left click")), ("pad", "X / □", ("Y / △", "Y / △"))):
+            zh = pages["rats", "zh", device]["药夹中毒"]
+            en = pages["rats", "en", device]["Trap poison"]
+            self.assertIn("不能自己包扎", zh)
+            self.assertIn(f"队友空手按住 {use} 治疗 4 秒", zh)
+            self.assertIn("倒计时，默认 45 秒", zh)
+            self.assertIn("暂停，再中毒不重置", zh)
+            self.assertIn("倒计时归零前没治好就会死", zh)
+            self.assertIn("can't heal yourself", en)
+            self.assertIn(f"teammate must hold {use} for 4s", en)
+            self.assertIn("45s timer", en)
+            self.assertIn("pauses during Three Bowls, duels and exile trials", en)
+            self.assertIn("won't reset it", en)
+            self.assertIn("timer hits zero before you're cured, you die", en)
+            for lang, label, key, color in (("zh", "鼠夹抹药", coat[0], "粉色"), ("en", "Poison-coated traps", coat[1], "pink")):
+                tip = pages["chefs", lang, device][label]
+                self.assertIn(key, tip)
+                self.assertIn(color, tip)
+        changed = self.basics([("Rules/TrapPoison.cs", "DefaultSeconds = 45", "DefaultSeconds = 55"),
+                               ("TrapSnare.cs", "TreatSeconds = 4f", "TreatSeconds = 5f")])
+        self.assertIn("治疗 5 秒", changed["rats", "zh", "key"]["药夹中毒"])
+        self.assertIn("55s timer", changed["rats", "en", "pad"]["Trap poison"])
+
     def test_basics_follow_the_source_defaults(self):
         option = '"Match", "{}", "{}"'
         off = option.format("Traps", "host.traps")
@@ -225,13 +256,19 @@ class RoleCardTests(unittest.TestCase):
         stock = self.basics()
         note = "房主开启后生效。"
         for page, trap, alarm in ((stock, False, False), (pages, True, False)):
-            for name in ("鼠夹", "受伤"):
+            for name in ("鼠夹", "受伤", "药夹中毒"):
                 self.assertEqual(page["rats", "zh", "key"][name].startswith(note), trap)
+            self.assertEqual(page["chefs", "zh", "key"]["鼠夹抹药"].startswith(note), trap)
             self.assertFalse(page["rats", "zh", "key"]["开笼"].startswith(note))
             self.assertEqual(page["chefs", "zh", "key"]["毒饵警报"].startswith(note), alarm)
         chefs = pages["chefs", "zh", "key"]
         self.assertIn("冷却 45 秒", chefs["搬空笼"])
         self.assertIn("45、43、41、39、37、35、33 秒", chefs["主技能冷却"])
+        coating = option.format("PoisonTraps", "host.poison-traps")
+        plain = self.basics([("Settings/HostOptions.cs", coating, coating + ", false")])
+        self.assertTrue(plain["rats", "zh", "key"]["药夹中毒"].startswith(note))
+        self.assertTrue(plain["chefs", "zh", "key"]["鼠夹抹药"].startswith(note))
+        self.assertFalse(plain["rats", "zh", "key"]["受伤"].startswith(note))
 
     def test_new_defaults_and_input_labels_reach_the_cards(self):
         inputs = build.load("inputs")

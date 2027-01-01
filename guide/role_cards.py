@@ -89,6 +89,10 @@ def source_value(file, pattern):
     return match[1]
 
 
+def trap_poison_seconds():
+    return int(source_value("Rules/TrapPoison.cs", r"\bDefaultSeconds\s*=\s*(\d+)"))
+
+
 def tuning_defaults():
     """The numbers every chef shares. Every role's own numbers come from own_numbers."""
     block = source_value("Rules/Tuning.cs", r"Tuning Defaults => new\(\)\s*\{([^}]+)\}")
@@ -125,6 +129,8 @@ def render_basics(inputs, keys):
     """Rules every rat or chef meets, whatever their role. The game's own notes supply most of the copy."""
     rules, hud = translations("settings.tsv"), translations("hud.tsv")
     values, defaults = tuning_defaults(), switch_defaults()
+    defaults["PoisonTraps"] = defaults["Traps"] and defaults["PoisonTraps"]
+    treatment = float(source_value("TrapSnare.cs", r"\bTreatSeconds\s*=\s*([\d.]+)f"))
     presets = chef_presets(values)
     times = list(map(str, chef_times(presets)))
     circle = next(entry["detail"] for entry in inputs if entry["id"] == "ReviveGhostRatServerRpc")
@@ -144,10 +150,17 @@ def render_basics(inputs, keys):
             ("空手按住 {0} 帮队友拆夹。拆完仍要治伤。",
              " With empty hands, hold {0} to free a teammate. They still need treatment."), use)),
         option("Traps", ("受伤", "Injuries"), text(rules["map.heal"]) + text(
-            ("先放下物品。站稳按住 {0} 自疗，对准伤鼠按住 {1} 治疗。拆夹和治疗时，进绿区点按提示键。失误只会让伤鼠痛叫。",
-             " Put items down first. Stand still and hold {0} to heal yourself, or aim at an injured rat and hold {1}. "
+            ("先放下物品。普通伤可站稳按住 {0} 自疗。给队友治伤时对准它按住 {1}。拆夹和治疗时，进绿区点按提示键。失误只会让伤鼠痛叫。",
+             " Put items down first. For ordinary injuries, stand still and hold {0} to heal yourself. To treat a teammate, aim at them and hold {1}. "
              "When freeing or healing a rat, tap the prompted key in the green zone. A miss only makes the injured rat squeak."),
             second, use)),
+        option("PoisonTraps", ("药夹中毒", "Trap poison"), text(
+            ("踩中粉色药夹后不能自己包扎。中夹时开始倒计时，默认 {2} 秒。被带去猜碗、决斗或放逐时暂停，再中毒不重置。"
+             "脱夹后让队友空手按住 {0} 治疗 {1} 秒。倒计时归零前没治好就会死。",
+             "A pink trap starts a {2}s timer when it catches you. It pauses during Three Bowls, duels and exile trials. Another trap won't reset it. "
+             "You can't heal yourself. Once you're free, an empty-handed teammate must hold {0} for {1}s. "
+             "If the timer hits zero before you're cured, you die."),
+            use, treatment, trap_poison_seconds())),
         option("CageCheck", ("开笼", "Cage door"), text(rules["map.cage-check"])),
         option("CageHunger", ("进笼后", "Caged"), text(rules["chef.cage-hunger"])),
         row(("法阵复活", "Revive circle"), text(
@@ -173,6 +186,10 @@ def render_basics(inputs, keys):
         row(("下毒", "Poisoning"), text(
             ("拿着鼠药对准食物，长按 {0}。", "Aim rat poison at food and hold {0}. "), keys["Interact_LMB"]) +
             text(rules["host.fast-poison"]) + text((" · ", " · ")) + text(rules["map.fast-poison"])),
+        option("PoisonTraps", rules["host.poison-traps"], text(
+            ("拿着鼠药对准地上的夹子，长按 {0} 抹药。夹子变成粉色，下次触发就会耗掉这剂药。",
+             "Aim the poison bottle at a trap on the ground and hold {0}. The trap turns pink. The next trigger uses up the dose."),
+            keys["Interact_LMB"])),
     )
     return "".join(f'''
 <div class="{side}" role="group" aria-labelledby="basics-{side}">
@@ -217,7 +234,8 @@ def rat_facts(roles):
         "job.wildcard": ("点当前抽到的鼠职查按法。抽空时先做任务或救队友。",
                          "Pick the role you've drawn to see its controls. Blank draw? Do tasks or free a teammate."),
         "job.medium": ("先用法阵或被天使复活过，就不能再借尸还魂。", "A revival at the circle or by The Angel uses up this second life."),
-        "job.shaman": ("机器厨师也会松手。决斗中的厨师不受影响。", "The robot lets go too. Lightning doesn't affect a chef in a duel."),
+        "job.shaman": ("落雷不治伤、不解毒。决斗中的厨师不受影响。",
+                       "Lightning doesn't heal injuries, cure poison or affect a chef in a duel."),
         "job.magician": ("双方叼的东西都会留在各自出发点。", "Both rats drop their items where they started."),
         "job.tarot": ("对准 {reach} 米内无遮挡的队友，等提示再替他抽。",
                       "To draw for an ally, aim at one within {reach} m in plain sight and wait for the prompt."),

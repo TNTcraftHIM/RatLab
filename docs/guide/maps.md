@@ -12,7 +12,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 
 | Name | What changes |
 | --- | --- |
-| **Open Kitchen** | Arches open the kitchen to the north and east. Rats can slip under the island. A screen hides the bell. A south alley links storage to the restroom. |
+| **Open Kitchen** | The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom. |
 | **Gravity Hall** | The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off. |
 | **Three-Door Packing Room** | Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around. |
 | **Ring Corridor** | Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door. |

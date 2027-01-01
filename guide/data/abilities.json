@@ -440,7 +440,7 @@
         "name": "全图落雷",
         "intent": "让厨师松手，给被抓的队友一次逃跑机会。",
         "mechanisms": ["强制脱手"],
-        "trigger": "在笼外自由行动时按 F，全图生效。真人厨师松手一次，正在决斗的厨师不受影响。机器厨师若扣住了鼠，也会同时松手。全场晕着的鼠立刻醒来，中夹晕倒的当场脱夹，伤势和毒留着。",
+        "trigger": "在笼外自由行动时按 F，全图生效。真人厨师松手后默认眩晕 1 秒，空手时不晕，正在决斗时不受影响。机器厨师若扣住了鼠，也会同时松手。全场晕着的鼠立刻醒来，中夹晕倒的当场脱夹，伤势和毒留着。",
         "cost": "落雷后个人冷却 90 秒，厨师空手也会消耗。",
         "resourceKey": "self.shaman.thunder",
         "counter": "晕完 1 秒马上重抓或捡回物品。机关声音和任务警报照常生效。",
@@ -458,7 +458,7 @@
           {"name": "厨师持物", "results": ["drop"], "used": true},
           {"name": "厨师空手或正在决斗", "results": [], "used": true}
         ],
-        "reason": "只按真人厨师松开的鼠或物品计分，机器厨师解除扣留、叫醒晕鼠另记。空手也付冷却。全图可用，施放间隔长，事后可以立刻重抓。",
+        "reason": "只按真人厨师松开的鼠或物品计分，机器厨师解除扣留、叫醒晕鼠另记。空手也付冷却。全图可用，施放间隔长，厨师要等眩晕结束才能重抓。",
         "budget": {"A": 2, "F": 0, "R": 1, "C": 0}
       }
     ]
@@ -1058,7 +1058,7 @@
           {"op": "read_view", "effect": "按键时读取内鬼当前身体和镜头视野", "source": "src/RatLab.Advanced/MoleVision.cs#TryRead"},
           {"op": "check_view", "effect": "房主核对身体、视角和镜头位置，不接受失效视角", "source": "src/RatLab.Advanced/MoleVision.cs#TryCreate"},
           {"op": "check_target", "effect": "只选视野内无遮挡的其他自由活鼠，跳过被抱、眩晕、离体肉身、尸体和笼中鼠。傀儡师只报本人位置，被模仿的队友不重复标记", "source": "src/RatLab.Advanced/MoleVision.cs#Seen"},
-          {"op": "spend_report", "effect": "身份、身体、冷却与视角通过后即计报点冷却，未命中也计时。换人沿用原截止时刻", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
+          {"op": "spend_report", "effect": "标到至少一只鼠才开始冷却。报空不进冷却，可立即重试。换人沿用原截止时刻", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
           {"op": "reduce_report", "effect": "按食物原有补给量计，食物补多少饱食度，剩下的报点冷却就减掉它的一半。满腹也算，已就绪时不预存", "source": "src/RatLab.Advanced/Shepherd.cs#Eat"},
           {"op": "reset_report", "effect": "确认当前内鬼死亡后，立即清空剩余报点冷却并收回传送机会", "source": "src/RatLab.Advanced/Shepherd.cs#StateChanged"},
           {"op": "send_points", "effect": "向牧羊人和报点的内鬼发送同一批固定位置，未命中向内鬼发送空报提示", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},

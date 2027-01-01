@@ -18,6 +18,7 @@ internal sealed class Fighter : RoleLogic
 
     private static readonly Dictionary<ulong, Fighter> ActiveLogic = new();
     private ulong? _seat;
+    private int _escapedFrame = -1;
 
     [BuiltInRole]
     internal static RoleInfo Info => new("fighter", Text)
@@ -76,11 +77,16 @@ internal sealed class Fighter : RoleLogic
 
     internal static void Escaped(ulong seat, double readyAt)
     {
-        if (ActiveLogic.TryGetValue(seat, out var fighter) && fighter.Player)
-            fighter.SignalSelf(EscapedSignal, readyAt);
+        if (!ActiveLogic.TryGetValue(seat, out var fighter) || fighter.Player is not { } player)
+            return;
+        // 房主在原版 Update 里同步挣脱，LateUpdate 还会读到同一次 F。客机的两次按键可能同帧抵达。
+        if (player.IsOwner)
+            fighter._escapedFrame = Time.frameCount;
+        fighter.SignalSelf(EscapedSignal, readyAt);
     }
 
-    protected override bool OnUse(in RoleUse use) => Rat is { } rat && RatStatus.Free(rat);
+    protected override bool OnUse(in RoleUse use) =>
+        _escapedFrame != Time.frameCount && Rat is { } rat && RatStatus.Free(rat);
 }
 
 internal sealed class FighterView : RoleView

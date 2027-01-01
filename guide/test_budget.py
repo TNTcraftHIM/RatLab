@@ -912,11 +912,18 @@ class CatalogueTests(unittest.TestCase):
     def test_the_menu_finder_lists_every_bound_setting_once(self):
         index = build.settings_index()
         self.assertCountEqual(index, self.bound_settings())
+        config = build.translations("config.tsv", build.ADVANCED.parent / "RatLab.Config")
+        self.assertEqual({line.split(" → ")[0] for path in index.values() for line in path.splitlines()},
+                         {config["board.title"][0]})
         board = build.translations("api.tsv", build.ADVANCED.parent / "RatLab.API")
         # The board shows its fixed tabs in this order. Players has no settings of its own.
         panel = (build.ADVANCED.parent / "RatLab.API/Panel.Board.cs").read_text(encoding="utf-8")
         tabs = re.findall(r"Tab(\w+)", re.search(r"BuiltInTabs = \{([^}]+)\}", panel)[1])
         self.assertEqual({path.split(" → ")[1] for path in index.values()}, {board["tab." + tab.lower()][0] for tab in tabs})
+        source = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        overview = source.split('<dl class="settings">', 1)[1].split("</dl>", 1)[0]
+        self.assertEqual(re.findall(r"<dt>(.*?)</dt>", overview),
+                         [board["tab." + tab.lower()][0] for tab in [*tabs, "Players"]])
 
     def test_setting_paths_match_the_independently_tested_game_bindings(self):
         root = budget.HERE.parent
@@ -924,13 +931,13 @@ class CatalogueTests(unittest.TestCase):
         with (root / "src/RatLab.Advanced/Text/settings.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         index = build.settings_index()
-        home = "房间规则 → 本局 → "
-        pages = {"page.common": "房间规则 → 厨师 → " + labels["page.common"]}
+        home = "模组设置 → 本局 → "
+        pages = {"page.common": "模组设置 → 厨师 → " + labels["page.common"]}
         draw = (root / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
         for keys, group, section in ((budget.rat_duties(draw), "老鼠", "Rats"),
                                      (budget.chef_styles(draw), "厨师", "Chef")):
             for key in keys:
-                pages[key] = "房间规则 → " + group + " → " + self.by_id[key.lower()]["name"]
+                pages[key] = "模组设置 → " + group + " → " + self.by_id[key.lower()]["name"]
                 self.assertEqual(index[self.switch(section, key)], pages[key] + "（名单上的开关）")
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
@@ -982,7 +989,7 @@ class CatalogueTests(unittest.TestCase):
             "food": ["Sun", "Moon", "WheelUp", "WheelDown", "Lovers"],
             "move": ["HangedMan", "Magician", "Star", "Devil", "Tower"],
         }
-        page = "房间规则 → 老鼠 → 塔罗师"
+        page = "模组设置 → 老鼠 → 塔罗师"
         expected = {}
         for group, cards in groups.items():
             label = text["page.odds-" + group][0]
@@ -1039,8 +1046,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("(sharedScene || job != Job.Tarot) && _settings.Allows(job)", plugin)
         self.assertIn("JobDraw.Rats(rats, Pick, AllowsRat,", plugin)
         index = build.settings_index()
-        self.assertEqual(index["[Match] Tasks"], "房间规则 → 本局 → 任务异化")
-        home = "房间规则 → 任务"
+        self.assertEqual(index["[Match] Tasks"], "模组设置 → 本局 → 任务异化")
+        home = "模组设置 → 任务"
         children = [("ExpandedGoals", "扩展任务池"), ("ShuffleGoals", "随机任务点"),
                     ("ShuffleRitual", "随机复活法阵"), ("RandomPhone", "随机电话号码"), ("GoalLock", "任务锁定")]
         for key, title in children:
@@ -1072,6 +1079,8 @@ class CatalogueTests(unittest.TestCase):
         for action in ("鼠夹与受伤", "开笼时机判定"):
             row = next(item for item in self.ideas if item["name"] == action)
             self.assertIn("40% 前约 350 毫秒，只有当前操作者", row["play"] + row["counter"])
+        trap = next(row for row in self.ideas if row["name"] == "鼠夹与受伤")
+        self.assertIn(f"中夹时开始倒计时，默认 {build.trap_poison_seconds()} 秒", trap["play"])
         self.assertIn("TimingWindow.CageFits", opening)
         self.assertIn("TaskFeatures.CageCheck", opening)
         self.assertIn("CareRequest.UntrapCue", care)
@@ -1111,6 +1120,10 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("keep, RestaurantMap.LongTableMoved", (advanced / "Restaurant.cs").read_text(encoding="utf-8"))
         self.assertIn("if (longTableMoved) sets = sets.Where(id => Sets[id - 1, 7] != 38)", " ".join(seating.split()))
         self.assertIn(f"长桌横摆时只在吧台和厨房放酒瓶，全开共 {counts[36] + counts[37]} 套", sites_card["play"])
+        self.assertIn("if (islandMoved) sets = sets.Where(id => Sets[id - 1, 7] != 37)", " ".join(seating.split()))
+        self.assertRegex(sites_card["play"], rf"16、22 号图.*厨房不放酒瓶.*{counts[36] + counts[38]} 套")
+        altar = next(row for row in self.ideas if row["name"] == "随机复活法阵")
+        self.assertIn("17、22 号图排除东餐厅和壁炉旁", altar["play"])
 
     def test_qol_paths_match_real_bindings_and_room_limits(self):
         src = budget.HERE.parent / "src/RatLab.QoL"
@@ -1120,7 +1133,7 @@ class CatalogueTests(unittest.TestCase):
         with (src / "Text/qol.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         index = build.settings_index()
-        homes = {"Room": "房间规则 → 本局 → ", "Cage": "房间规则 → 本局 → 笼子 → "}
+        homes = {"Room": "模组设置 → 本局 → ", "Cage": "模组设置 → 本局 → 笼子 → "}
         self.assertIn('Panel.RegisterOptions(Id, Copy, "page.qol", Draw, versusOnly: false)', plugin)
         self.assertIn("panel.Tab(Panel.TabMatch, Match)", plugin)
         self.assertLess(plugin.index("RoomSize.Draw)"), plugin.index("if (!panel.Versus)"))
@@ -1147,7 +1160,7 @@ class CatalogueTests(unittest.TestCase):
         groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
                   ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Heist", "Paper", "Relight")))
         for parent, prefix, label, keys in groups:
-            path = "房间规则 → 任务 → " + parent + " → "
+            path = "模组设置 → 任务 → " + parent + " → "
             self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))
             for item in keys:
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
@@ -1167,7 +1180,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(build.room_labels(plugin, "Modes"), ["rooms.original", "rooms.title"])
         self.assertEqual(build.room_labels(plugin, "Variants"), [
             "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix"])
-        root = "房间规则 → 地图 → 地图来源 → "
+        root = "模组设置 → 地图 → 地图来源 → "
         restaurant = root + "原版餐厅 → 餐厅布局 → "
         self.assertEqual(index["[Match] Mode"], root + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + table["rooms.challenge"][0])
         self.assertEqual(index["[Match] Room"].splitlines(), [
@@ -1241,7 +1254,8 @@ class CatalogueTests(unittest.TestCase):
         source = (budget.HERE / "template.html").read_text(encoding="utf-8")
         self.assertEqual(source.count("__ROOM_MANUAL__"), 1)
         self.assertIn("__ROOM_COUNT__ 种整厅重排", source)
-        self.assertIn("这五张图只可手选，尚未完成联机实测", source)
+        self.assertIn("这五张图只可手选", source)
+        self.assertIn("还没测过跨电脑 Steam 联机", source)
 
     def test_reorder_titles_reject_ambiguous_or_unreachable_choices(self):
         source = ('ManualMaps = { (16, 25, Example, "rooms.first"), (17, 26, 15, "rooms.second"), }; '

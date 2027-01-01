@@ -36,7 +36,7 @@ internal sealed class DuelBeam : MonoBehaviour
     private Texture2D _soft, _hoop;
     private HDAdditionalLightData _lamp;
     private RatController _rat;
-    private Vector3 _end;
+    private Vector3 _end, _hitOffset;
     private float _start;
     private bool _hit;
 
@@ -52,6 +52,7 @@ internal sealed class DuelBeam : MonoBehaviour
         _beam._rat = rat;
         _beam._hit = rat;
         _beam._end = end;
+        _beam._hitOffset = rat ? end - rat.CharacterController.bounds.center : Vector3.zero;
         _beam._start = Time.time;
         _beam.gameObject.SetActive(true);
         _beam.LateUpdate();
@@ -86,8 +87,9 @@ internal sealed class DuelBeam : MonoBehaviour
             gameObject.SetActive(false);
             return;
         }
+        // 身体可能只有一侧露出掩体。光芯跟着命中点走，收拢的圆圈仍套住鼠身。
         if (_hit && _rat && _rat.CharacterController)
-            _end = _rat.CharacterController.bounds.center;
+            _end = _rat.CharacterController.bounds.center + _hitOffset;
 
         var cam = rig.Cam.transform;
         var eye = cam.position;
@@ -114,10 +116,11 @@ internal sealed class DuelBeam : MonoBehaviour
         float close = Mathf.Clamp01(age / (BeamRules.Seconds * LoopClosed));
         float size = Mathf.Max(1f, far * LoopLeast / (radius * LoopTight)) * radius *
             Mathf.Lerp(LoopWide, LoopTight, 1f - (1f - close) * (1f - close));
+        var center = end - _hitOffset;
         _loop.vertices = new[]
         {
-            end + (-cam.right - cam.up) * size, end + (cam.right - cam.up) * size,
-            end + (-cam.right + cam.up) * size, end + (cam.right + cam.up) * size
+            center + (-cam.right - cam.up) * size, center + (cam.right - cam.up) * size,
+            center + (-cam.right + cam.up) * size, center + (cam.right + cam.up) * size
         };
         _loop.normals = new[] { -sight, -sight, -sight, -sight };
         _loop.uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one };

@@ -4000,12 +4000,16 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Require(center.Previous?.OpCode.Code == Code.Newobj && center.Previous.Previous?.Operand is 0f &&
         center.Previous.Previous.Previous?.Operand is .5f && center.Previous.Previous.Previous.Previous?.Operand is .5f,
         "Use the actual center of the chef's camera.");
-    foreach (var (source, pick) in new[] { (local, "Select"), (Method("DuelAim", "Resolve"), "Reaches") })
-    {
-        Call(source, "Duel", "CanChallenge");
-        Require(Call(source, "DuelAim", "Ray").Offset < Call(source, "DuelAim", pick).Offset,
-            "Both peers must check the sight line before selecting a challenge target.");
-    }
+    var hostAim = Method("DuelAim", "Resolve");
+    Call(local, "Duel", "CanChallenge");
+    Call(hostAim, "Duel", "CanChallenge");
+    var confirm = Calls(hostAim, reaches.FullName, 2, hasThis: false);
+    var widened = Call(hostAim, "BeamRules", "HostReach");
+    Require(Call(local, "DuelAim", "Ray").Offset < Call(local, "DuelAim", "Select").Offset &&
+        Call(hostAim, "DuelAim", "Ray").Offset < confirm[0].Offset &&
+        Call(hostAim, "BeamRules", "Radius").Offset < confirm[0].Offset &&
+        confirm[0].Offset < widened.Offset && widened.Offset < confirm[1].Offset,
+        "Both peers check sight. The host retries with network tolerance only after the original beam.");
     // 激光只在厨师本机画。房主复核时不能再放一次，也没有别的地方能放。
     Require(plugin.Types.SelectMany(t => t.Methods).Where(m => m.HasBody && m != local).All(m =>
             !m.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "DuelBeam", Name: "Fire" })) &&
@@ -4027,6 +4031,11 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var recheck = Calls(touched, hit.FullName, hasThis: false)[0];
     Require(sweep.Offset < checkedRat.Offset && checkedRat.Offset < edge.Offset && edge.Offset < width.Offset &&
         width.Offset < recheck.Offset, "Measure the exposed edge against the beam and trace it for cover.");
+    var exposed = Method("DuelAim", "FindOpening");
+    var sight = Calls(exposed, hit.FullName, 2, hasThis: false);
+    Require(recheck.Offset < Calls(touched, exposed.FullName, hasThis: false)[0].Offset &&
+        sight[1].Offset < Call(exposed, "BeamRules", "Touches").Offset,
+        "After a covered edge, trace the midpoint and rim with the same visibility checks and verify the visible hit width.");
     // 在共享查询处核对 Unity 签名。满缓冲、遮挡和同样偏差下的选人与开枪由 DuelScenarios 对照。
     Calls(query, "System.Int32 UnityEngine.Physics::SphereCastNonAlloc(UnityEngine.Vector3,System.Single," +
         "UnityEngine.Vector3,UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);

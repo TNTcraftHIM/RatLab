@@ -78,7 +78,7 @@ internal static partial class NativeHud
             HudArt.Visible(_callout, true);
             if (refresh)
                 HudArt.Set(_warning, rooted ? Text["listen.rooted"] : cue == Cue.FollowWindup ? Text["listen.follow-rat"] :
-                    Text.Format(listening ? "listen.rat" : "listen.warn-rat", Mathf.CeilToInt(signal * 10f) / 10f));
+                    Text[listening ? "listen.rat" : "listen.warn-rat"]);
             float pulse = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : 0f;
             _warning.color = winding ? Color.Lerp(HudArt.Danger, Color.white, pulse) : HudArt.Danger;
             _callout.localScale = Vector3.one * ((1f + .07f * pulse) * calloutScale);

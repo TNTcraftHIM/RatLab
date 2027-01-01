@@ -330,8 +330,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
             }));
         if (screen > 0)
             panel.Note(Words.Label("rooms.screen-note"));
-        panel.Note(Words.Label(screen > 0 ? "rooms.screen-requirements" :
-            annex ? "rooms.passage-requirements" : "rooms.default"));
+        panel.Note(Words.Label(annex || screen > 0 ? "rooms.passage-requirements" : "rooms.default"));
     }
 
     private static string IneligibleReason(GameManager game)

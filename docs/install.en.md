@@ -204,7 +204,7 @@ Start with 2–4 players, including one human chef. Both challenges have two fix
 
 **Drawing a map.** Open the [map editor](../extensions/RatLab.Rooms/Editor/room-editor.html) page on GitHub, press “Download raw file” at the top right, then open the downloaded file in a browser. It starts in your browser's language and has a switch at the top. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **Export Practice.room**.
 
-Only the host needs the file. Back up any existing map and save `Practice.room` under `RatLab/Layouts/` in the active BepInEx configuration folder. For a manual install, save it as `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder.
+Only the host needs the file. For a manual install, open the game folder. With a mod manager, open the active profile folder. Back up any existing map, then save the file as `BepInEx/config/RatLab/Layouts/Practice.room`. Create any missing folders.
 
 Set **Map source** to **Custom maps** and choose **Room map → Host drawing**. The host reads a UTF-8 layout of up to 1,024 bytes at the start of each round. Guests receive it in memory. Replacing the file takes effect next round.
 
@@ -233,7 +233,9 @@ By default, 40% of starting rats (rounded, at least one) receive a special role 
 
 With **Roles for all**, the game still draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-To undo your changes to one role, select it and press **Reset**. To undo a whole tab, press **Reset this tab** at the bottom, then press it again. Both apply next round. Draw chances don’t reset this way. Use **Reset all chances** under **Rats → Tarot Reader**.
+To undo your changes to one role, select it and press **Reset**. To undo a whole tab, press **Reset this tab** at the bottom, then press it again. Both apply next round.
+
+When you reset **Tarot Reader**, the **Rats** tab or all settings, cards fixed above or below their default chances return to automatic. Cards fixed at their defaults stay fixed. This applies only if the total is valid.
 
 Under **Rats → Brawler → Presses to escape**, choose an even number from 2 to 30. The default is 8 valid presses, or 4 tugs.
 
@@ -275,8 +277,8 @@ Most skills use **Taunt** (F or D-pad Right). A controller uses other buttons, s
   - **Escape boost.** Gain **35% horizontal acceleration for 2 seconds** when the chef takes your item, grabs your stand-in or lifts the bowl you are hiding under. A rat stand-in stays with you after the bowl is lifted. If the chef puts down the bowl and grabs the stand-in, the 2 seconds start over. Pressing **F** under a bowl removes the rat disguise and makes you exit. Leaving or cancelling on your own gives no new boost. Neither does dropping the item because of a Magician swap or **The Tower**.
 - **Tarot Reader** — Draw with empty hands while awake and between timed actions, even in the cage. Tap **Taunt** (F or D-pad Right) to draw for yourself. To draw for a living teammate, aim at them within 0.75 m with a clear path. Check their name before pressing. If they move out of range, the draw fails. A successful draw starts a 30-second cooldown. A living Mole can receive a card, share Fullness and be affected by team cards.
   - All rats and ghosts, including the Mole, see the card and the names of the reader and recipient. The chef cannot see the card.
-  - The host sets the chances under **F8 → Rats → Tarot Reader** before the round. Guests can view them. All three groups share 100%. Editing a card fixes its percentage. Automatic cards divide the rest in their usual ratios. The last automatic card takes the balance. **Reset all chances** restores the defaults. **Reset** and **Reset this tab** leave card chances unchanged.
-  - In the `[Tarot]` section of `ratlab.advanced.cfg`, use `-1` for automatic or `0`–`100` for a fixed percentage. Invalid totals use the defaults. A card set to 0% cannot be drawn, but **The Fool** can still show its face.
+  - The host sets the chances under **F8 → Rats → Tarot Reader** before the round. Guests can view them. All three groups share 100%. Editing a card fixes its percentage. Automatic cards divide the rest in their usual ratios. The last automatic card takes the balance. **Reset all chances** sets every card to automatic and leaves other settings alone.
+  - In the `[Tarot]` section of `ratlab.advanced.cfg`, omit a card or use `-1` for automatic. Use `0`–`100` for a fixed percentage. If the total is invalid, the game uses default chances and keeps your saved values. Press **Reset all chances** to edit them again. A card set to 0% cannot be drawn, but **The Fool** can still show its face.
   - **Default first draw.** **The World**, **The Hierophant**, **The Angel** and **Death** each have a 2% chance. **The Fool** has 4%. **The Sun** and **The Moon** each have 6%. **Wheel of Fortune** has 12% upright and 10% reversed. **The Tower** and **The Devil** each have 3%. **The Hanged Man** has 8%, **The Magician** has 16%, and **The Lovers** and **The Star** each have 12%.
   - On the first draw, 24% of outcomes help, 24% hurt, 48% depend on the situation and 4% have no effect. Redraws can change these proportions.
   - If a card cannot take effect, the game excludes it and **The Fool** from this draw and tries again using the remaining weights. Each failed card is removed in turn. If no cards remain, the skill stays ready.
