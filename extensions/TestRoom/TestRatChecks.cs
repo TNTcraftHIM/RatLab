@@ -20,8 +20,57 @@ internal static partial class TestRoomChecks
         var rat = Exercises.Mice[0];
         var chef = Exercises.Chef;
         var first = Jobs.State(rat);
+        if (id == "escape")
+        {
+            Require(first.Job == Job.Fighter && first.Wait == 0 && first.EscapeLock == 0 &&
+                rat.IsControlled && rat.IsHeldByChef && chef.HeldRat == rat, "Brawler starts in the chef's grip");
+            for (int i = 0; i < Fighter.EscapePresses; i++)
+            {
+                Require(rat.IsHeldByChef && Jobs.State(rat).Struggle == i, $"Brawler keeps the same grip before press {i + 1}");
+                foreach (var wait in PressRatSkill())
+                    yield return wait;
+                // 每两次按键拉扯一次，沿用练习房挣脱专项的按键间隔。
+                yield return new WaitForSeconds(.13f);
+            }
+            Require(!rat.IsHeldByChef && !chef.HeldRat && ChefStun.Active(chef) &&
+                Jobs.EscapeReadyAt(Plugin.Seat(rat)) > rat.NetworkManager.ServerTime.Time &&
+                Jobs.State(rat) is { Wait: 0, BoostUntil: 0 }, "escaping stuns the chef and leaves burst ready");
+            yield break;
+        }
         Require(rat.IsControlled && rat.CanControlCharacter() && !rat.HeldObject && !rat.IsHeldByChef,
             $"{id} starts with a free, controlled rat");
+        if (id == "sprint")
+        {
+            int players = GameManager.instance.RatControllers.Count;
+            Require(first.Job == Job.Trickster && first.Wait == 0 && !TrickLesson.Experimental && !RoomChecks.TestDecoysVisible(),
+                "Trickster starts without a decoy or experimental mode");
+            foreach (var wait in PressRatSkill())
+                yield return wait;
+            var state = Jobs.State(rat);
+            Require(state.Wait > 0 && state.BoostUntil > rat.NetworkManager.ServerTime.Time &&
+                RoomChecks.TestDecoysVisible() && GameManager.instance.RatControllers.Count == players,
+                "one skill press shows six rat decoys without creating players");
+            yield break;
+        }
+        if (id is "puppetally" or "spirit")
+        {
+            foreach (var wait in CheckPartnerRat(id))
+                yield return wait;
+            yield break;
+        }
+        if (id is "swap" or "tarot")
+        {
+            foreach (var wait in CheckRandomRat(id))
+                yield return wait;
+            yield break;
+        }
+        if (id == "wisp")
+        {
+            Require(first.Job == Job.Wisp && !QuietStep.On(rat), "Wisp starts ready to walk");
+            foreach (var wait in CheckWispFade(rat))
+                yield return wait;
+            yield break;
+        }
         if (id == "thunder")
         {
             var held = chef.HeldRat;
@@ -30,7 +79,7 @@ internal static partial class TestRoomChecks
             if (retry)
                 yield break;
 
-            foreach (var wait in RoomChecks.TestTauntTap())
+            foreach (var wait in PressRatSkill())
                 yield return wait;
             yield return new WaitForSeconds(.2f);
             Require(!held.IsHeldByChef && !chef.HeldRat && ChefStun.Active(chef) &&
@@ -52,12 +101,12 @@ internal static partial class TestRoomChecks
             yield return new WaitForSeconds(.7f);
             Require(Physics.Linecast(GameCamera.instance.Cam.transform.position, chef.CharacterController.transform.position,
                 LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore), "the bookcase blocks direct sight of the chef");
-            foreach (var wait in RoomChecks.TestTauntTap())
+            foreach (var wait in PressRatSkill())
                 yield return wait;
             yield return new WaitForSeconds(.38f);
             Require(LocalView.Scouting(rat) && ScoutVision.Image && Pins() == 1,
                 "scouting through the bookcase shows the chef and a single objective");
-            foreach (var wait in RoomChecks.TestTauntTap())
+            foreach (var wait in PressRatSkill())
                 yield return wait;
             yield return new WaitForSeconds(.2f);
             Require(!LocalView.Scouting(rat) && !ScoutVision.Image && Pins() == 0 && Jobs.State(rat).Energy < first.Energy,
@@ -86,7 +135,7 @@ internal static partial class TestRoomChecks
         yield return new WaitForSeconds(.5f);
         Require(Round.Id == round + 1 && Room.Ready && !PracticeHub.Open && Jobs.State(rat).Job == Job.Fighter,
             "Wildcard redraws Brawler from a one-role deck");
-        foreach (var wait in RoomChecks.TestTauntTap())
+        foreach (var wait in PressRatSkill())
             yield return wait;
         yield return new WaitForSeconds(.2f);
         Require(Jobs.State(rat).Wait > 0, "the drawn burst is on cooldown before the grab");
@@ -103,11 +152,60 @@ internal static partial class TestRoomChecks
             "the Wildcard helper releases the player before the next lesson");
     }
 
+    private static Key RatKey(string action) =>
+        InputController.instance.PlayerInput.actions[action].controls.OfType<KeyControl>()
+            .First(control => control.device == Keyboard.current).keyCode;
+
+    private static IEnumerable<object> PressRatSkill()
+    {
+        var keyboard = Keyboard.current;
+        var key = RatKey("Taunt");
+        try
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+            yield return null;
+            Require(keyboard[key].wasPressedThisFrame, "the bound rat skill key was pressed");
+        }
+        finally
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        }
+        yield return null;
+    }
+
+    private static IEnumerable<object> CheckWispFade(RatController rat)
+    {
+        // 从笼门前向后走，按实际趴下键切静步。与常规练习一样读正式可见度和技能条。
+        var keyboard = Keyboard.current;
+        float quiet;
+        try
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S));
+            yield return new WaitForSeconds(.5f);
+            float walking = Wisp.Opacity(rat);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S, RatKey("Prone")));
+            yield return new WaitForSeconds(.5f);
+            quiet = Wisp.Opacity(rat);
+            Require(QuietStep.On(rat) && rat.SyncedVelocity.Value.magnitude > 0 && quiet < walking,
+                "quiet steps make a moving Wisp less visible");
+        }
+        finally
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        }
+        yield return new WaitForSeconds(WispRules.SettleSeconds + 2 * WispRules.FadeSeconds);
+        var meter = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill/Ability/Time")
+            .GetComponent<TextMeshProUGUI>();
+        int settled = Mathf.RoundToInt(RoleRuntime.Number(Job.Wisp, Wisp.Resting) / 2);
+        Require(Wisp.Opacity(rat) < quiet && meter.isActiveAndEnabled && meter.text == Wisp.Text.Format("wisp.visibility", settled),
+            "standing still fades the Wisp further and updates the visibility meter");
+    }
+
     private static IEnumerable<object> CheckGliderFlight(RatController rat, bool retry)
     {
         var keyboard = Keyboard.current;
         var jump = InputController.instance.PlayerInput.actions["Jump"];
-        var key = jump.controls.OfType<KeyControl>().First(control => control.device == keyboard);
+        var key = RatKey("Jump");
         var step = new WaitForFixedUpdate();
         var body = rat.CharacterController;
         try
@@ -117,7 +215,7 @@ internal static partial class TestRoomChecks
             yield return null;
             Require(keyboard[Key.G].wasPressedThisFrame && !rat.IsGroundedOrClimbing && !Movement.Gliding &&
                 body.transform.position.y > 0, "G drops the Glider into free fall before deployment");
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, key.keyCode));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, key));
             yield return null;
             for (int i = 0; i < 20 && !Movement.Gliding; i++)
                 yield return step;
@@ -145,4 +243,12 @@ internal static partial class TestRoomChecks
         Require(rat.IsGroundedVar.Value && body.isGrounded && !Movement.Gliding && !Movement.NeedsLanding &&
             rat.CanControlCharacter(), "the Glider lands on the restaurant floor and remains controllable");
     }
+}
+
+internal static partial class RoomChecks
+{
+    internal static bool TestDecoysVisible() =>
+        UnityEngine.Object.FindObjectsByType<FieldEffects>(FindObjectsSortMode.None).Any(group =>
+            DecoyRoutes(group).All(anchor => anchor &&
+                anchor.GetComponentsInChildren<Renderer>().Any(renderer => renderer.enabled)));
 }

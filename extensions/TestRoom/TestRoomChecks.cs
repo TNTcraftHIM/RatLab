@@ -23,23 +23,40 @@ internal static partial class TestRoomChecks
     {
         const string prefix = "-ratlab-test-room-check-";
         string option = Environment.GetCommandLineArgs().SingleOrDefault(arg => arg.StartsWith(prefix, StringComparison.Ordinal));
-        return option switch
+        var routes = new (string Name, string[] Entries)[]
         {
-            null => ("Core", new[] { "escape", "laser", "laser", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
+            ("Core", new[] { "escape", "laser", "laser", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
                 "pool.flour", "pool.flour", "pool.napkins", "pool.napkins",
                 Night, Night, "reorder-storm", "reorder-storm", Night, "reorder-back", "sprint" }),
-            prefix + "rats" => ("Rats", new[] { "thunder", "thunder", "rescue", "rescue",
-                "flight", "flight", "wildcard", "sprint" }),
-            prefix + "chefs" => ("Chefs", new[] { "exiler", "exiler", "listen", "warden", "cloak-chef", "hunter",
+            ("Rats", new[] { "escape", "sprint", "puppetally", "wisp", "spirit", "swap", "tarot",
+                "thunder", "thunder", "rescue", "rescue", "flight", "flight", "wildcard", "sprint" }),
+            ("Chefs", new[] { "exiler", "exiler", "listen", "warden", "cloak-chef", "hunter",
                 "gambler", "shepherd", "shepherd", "sabotage", "sabotage", "capture", "capture", "sprint" }),
-            prefix + "tasks" => ("Tasks", new[] { "twinovens", "twinovens", "toilets", "toilets",
+            ("Tasks", new[] { "twinovens", "twinovens", "toilets", "toilets",
                 "original-opensafe", "original-playtape", "original-clogtoiletmale", "sprint" }),
-            prefix + "maps" => ("Maps", new[] { "tour-original", "rooms.random-reorder", "reorder-openkitchen",
+            ("Maps", new[] { "tour-original", "rooms.random-reorder", "reorder-openkitchen",
                 "reorder-anomaly", "reorder-mirror", "reorder-flooded", "reorder-flooded", "reorder-unfinished",
                 "reorder-storm", "annex-stock", "pantry", "screen-west", "screen-east", "screen-east",
-                "staggered", "quayside", "quayside", "sprint" }),
-            _ => throw new ArgumentException("Unknown Test Room check " + option)
+                "staggered", "quayside", "quayside", "sprint" })
         };
+        foreach (var route in routes)
+            if (option == (route.Name == "Core" ? null : prefix + route.Name.ToLowerInvariant()))
+                return route;
+        if (option != prefix + "sweep")
+            throw new ArgumentException("Unknown Test Room check " + option);
+
+        // 按菜单顺序补测其余入口。课程增删或移进专项路线时无需再改一份清单。
+        var covered = new HashSet<string>(routes.SelectMany(route => route.Entries));
+        var missing = new List<string>();
+        for (int group = 0; group < TestCatalog.GroupCount; group++)
+            for (int i = 0; i < TestCatalog.Count(group); i++)
+            {
+                string id = TestCatalog.Id(group, i);
+                if (!covered.Contains(id))
+                    missing.Add(id);
+            }
+        missing.Add("sprint");
+        return ("Sweep", missing.ToArray());
     }
 
     internal static void Require(bool ok, string step)
@@ -111,9 +128,9 @@ internal static partial class TestRoomChecks
         _ => false
     };
 
-    private static IEnumerable<object> CheckScene(string suite, string id, bool retry)
+    private static IEnumerable<object> CheckScene(string suite, string id, bool retry, bool returning)
     {
-        if (suite == "Core" || id == "sprint" || id.StartsWith("original-", StringComparison.Ordinal))
+        if (suite == "Core" || returning || id.StartsWith("original-", StringComparison.Ordinal))
         {
             Require(Staged(id), $"scene ready {id}");
             return Array.Empty<object>();
@@ -192,6 +209,7 @@ internal static partial class TestRoomChecks
         Debug.Log("TEST ROOM CHECK GROUP " + route.Name);
         yield return null;
         var entries = Catalog();
+        var sweepGoals = route.Name == "Sweep" ? OriginalTasks.Goals.ToDictionary(OriginalTasks.Id) : null;
         Require(LocalOnlyRoom() && Room.Silent && Chainloader.PluginInfos.Keys.Where(key =>
             key.StartsWith("ratlab.", StringComparison.OrdinalIgnoreCase)).SequenceEqual(new[] { "ratlab.testroom" }),
             "one isolated local Test Room plugin and no Steam session");
@@ -210,8 +228,11 @@ internal static partial class TestRoomChecks
         int lastDraw = 0;
         Component previousStation = null;
         Vector3 laserStart = default;
-        foreach (string id in route.Entries)
+        for (int step = 0; step < route.Entries.Length; step++)
         {
+            string id = route.Entries[step];
+            // 首次选欺诈师要试技能，只有末尾切回初始页才只检查复位。
+            bool returning = id == "sprint" && step == route.Entries.Length - 1;
             int round = Round.Id;
             var (group, index) = entries[id];
             bool retry = previous == id;
@@ -227,7 +248,7 @@ internal static partial class TestRoomChecks
                 if (previous == Night)
                     Require(TestHub.Playing == entries[Night], "the menu keeps the furniture draw selected");
                 string title = TestCatalog.Title(group, index);
-                if (id == "reorder-storm")
+                if (id == "reorder-storm" && route.Name != "Sweep")
                 {
                     string MapTitle(int room)
                     {
@@ -262,9 +283,16 @@ internal static partial class TestRoomChecks
                 !PracticeFocus.Blocked && Time.timeScale == 1 && GameCanvas.instance.CurrentScreen is GameScreen &&
                 !oldStorm && !previousStation && TestCatalog.IsCurrent(group, index),
                 $"{(retry ? "retry" : "enter")} {id} round={round}->{Round.Id}");
-            foreach (var wait in CheckScene(route.Name, id, retry))
+            previous = id;
+            if (sweepGoals != null && !returning)
+            {
+                if (sweepGoals.TryGetValue(id, out var original))
+                    Require(OriginalTaskChecks.Ready(original), $"stock goal ready {id}");
+                continue;
+            }
+            foreach (var wait in CheckScene(route.Name, id, retry, returning))
                 yield return wait;
-            if (route.Name == "Rats" && id == "sprint")
+            if (route.Name == "Rats" && returning)
             {
                 Room.Assist(Key.G);
                 Require(!TrickLesson.Experimental && Room.Current == Course.Sprint && Round.Id == round + 1,
@@ -317,8 +345,9 @@ internal static partial class TestRoomChecks
                 Require(PaperTask.Last == rat && PaperTask.Status == 1 && ServiceTask.Status(ServiceTask.Paper) == 1,
                     "one pull advances the active paper task exactly once");
             }
-            previous = id;
         }
+        if (sweepGoals != null)
+            Debug.Log($"TEST ROOM SWEEP entries={route.Entries.Length - 1} catalog={entries.Count}");
     }
 
     internal static IEnumerator Run()
@@ -363,7 +392,7 @@ internal static partial class TestRoomChecks
 
 internal static partial class RoomChecks
 {
-    // 旧练习房的 DrillInput 只在 -ratlab-verify 下安装。测试房自检只接入两种技能键。
+    // 旧练习房的 DrillInput 只在 -ratlab-verify 下安装。测试房的鼠职已直接使用当前按键绑定。
     [HarmonyPatch]
     private static class TestSkillInput
     {
@@ -372,22 +401,16 @@ internal static partial class RoomChecks
 
         [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprintStarted))]
         private static void Sprint(ref bool __result) => __result |= DrillInput.PressSprint;
-
-        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetTauntTriggered))]
-        private static void Taunt(ref bool __result) => __result |= DrillInput.PressTaunt;
     }
 
-    internal static IEnumerable<object> TestSprintTap() => TapTestSkill(down => DrillInput.PressSprint = down);
-    internal static IEnumerable<object> TestTauntTap() => TapTestSkill(down => DrillInput.PressTaunt = down);
-
-    private static IEnumerable<object> TapTestSkill(Action<bool> press)
+    internal static IEnumerable<object> TestSprintTap()
     {
         try
         {
-            press(true);
+            DrillInput.PressSprint = true;
             yield return null;
         }
-        finally { press(false); }
+        finally { DrillInput.PressSprint = false; }
     }
 
     internal static bool TestLaserReady()

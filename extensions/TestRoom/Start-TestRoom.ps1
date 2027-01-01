@@ -5,7 +5,7 @@ param(
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
     [Parameter(ParameterSetName='Test')][switch]$SelfTest,
     [Parameter(ParameterSetName='Test')]
-    [ValidateSet('Core','Rats','Chefs','Tasks','Maps')]
+    [ValidateSet('Core','Rats','Chefs','Tasks','Maps','Sweep')]
     [string]$Group = 'Core'
 )
 $ErrorActionPreference = 'Stop'
