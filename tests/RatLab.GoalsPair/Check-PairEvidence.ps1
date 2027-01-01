@@ -163,17 +163,13 @@ foreach ($role in 'host','one') {
         $pool=3
         $draws=[int]($role -ceq 'host')
         $null=Get-ExpandedRecord "^REGISTRY service=1001,1002,1007,1008,1009,1010,1011 draws=$draws stock=$draws points=0$"
-        $priority=if ($round -eq 1) {1} else {0}
-        $null=Get-ExpandedRecord '^OK only the host edits the opening priority$'
-        if ($role -eq 'host' -and $priority) {
-            $null=Get-ExpandedRecord '^PRIORITY ordinary=3 slot=0 restored=ClogToiletMale$'
-        } elseif (@($rows -cmatch '^PRIORITY ').Count) { throw 'Unexpected priority draw.' }
         $active=if ($round -eq 1) {'3,1,0,2,64,67,3'} else {'3'}
         $options=@($rows -cmatch '^POOL ')
         $masks=$active.Split(',')
         if ($options.Count -ne $masks.Count) { throw 'Wrong number of selections.' }
         for ($i=0; $i -lt $masks.Count; $i++) {
-            if ($options[$i] -cne "POOL step=$($i+1) enabled=$($masks[$i]) lock=30 priority=$priority retired=0") { throw 'Unexpected lobby selection.' }
+            if ($options[$i] -cne "POOL step=$($i+1) enabled=$($masks[$i]) lock=30 retired=0") { throw 'Unexpected lobby selection.' }
+            $null=Get-ExpandedRecord "^OK same lobby task options options-$i$"
         }
         $supply=Get-ExpandedRecord "^SUPPLY pool=$pool selected=\d+ ids="
         Compare-ExpandedRecord paperStock $supply
@@ -306,7 +302,7 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
 }
 if ($Archive) { Write-Host "Replayed archived experimental logs for $Token. Excluded from $PluginVersion acceptance." }
-elseif ($kick) { Write-Host "Verified Kick token=$Token, both chef owners, six rounds, valve and counter progress, rejected actions and counts." }
+elseif ($kick) { Write-Host "Verified Kick token=$Token, both chef owners, six rounds, valve and counter progress, rejected actions, count updates and sound events." }
 elseif ($relight) { Write-Host "Verified Relight token=$Token, both rat owners, long-table flames, held lighter, progress, alerts, locks and scores." }
 elseif ($kitchen) { Write-Host "Verified Kitchen token=$Token, both rat owners and themes, flour sacks, duplicate cuts, both paper burns and cleanup." }
-else { Write-Host "Verified Expanded39 token=$Token, two goal types, restroom exclusion, priority, eight paper IDs, four locks and six native scores." }
+else { Write-Host "Verified Expanded39 token=$Token, two goal types, restroom exclusion, eight paper IDs, four locks and six native scores." }

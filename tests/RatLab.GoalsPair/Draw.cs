@@ -14,7 +14,6 @@ public sealed partial class TrioProbe
     private const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
     private const GameGoal Candles = (GameGoal)1004, Pour = (GameGoal)1005, Relight = (GameGoal)1008;
     private static bool ThirdCard => CandleScenario || PourScenario || RelightScenario;
-    private static bool PriorityOpening => SinkScenario || Scenario == "Expanded" && _round == 1;
     private static readonly GameGoal[] ThirdStock =
         { GameGoal.PushBottle, GameGoal.RingBell, GameGoal.StealRing, GameGoal.HackComputer };
     private static readonly GameGoal[] CandleDeck =
@@ -64,7 +63,6 @@ public sealed partial class TrioProbe
         try
         {
             config.SaveOnConfigSet = false;
-            Set("GoalPriority", PriorityOpening);
             Set("GoalRelight", RelightScenario);
             Set("GoalPaper", false);
             Set("GoalOvens", !RelightScenario && !KitchenScenario);
@@ -192,39 +190,8 @@ public sealed partial class TrioProbe
         __state = Random.state;
         if (!Host || !game.IsHost || game != Game || _round is not (1 or 2) || _stockDraws != 1 ||
             _draws != 0 || game.InTestModeVar.Value || !Deck().SequenceEqual(Stock) ||
-            __args.Length != 2 || Convert.ToInt32(__args[1]) != (PoolMask | (PriorityOpening ? 1 << 30 : 0)))
+            __args.Length != 2 || Convert.ToInt32(__args[1]) != PoolMask)
             throw new InvalidOperationException("Unexpected production draw: " + string.Join(",", Deck()));
-        if (SinkScenario)
-        {
-            _poolSize = game.GetPickableGoals().Count;
-            for (int seed = 1; seed <= 2000; seed++)
-            {
-                Random.InitState(seed);
-                int ordinary = Random.Range(0, _poolSize + 1);
-                if (ordinary < Stock.Length || Random.Range(0, 2) != 1)
-                    continue;
-                Log($"SINK-DRAW stock={string.Join(",", Stock.Select(g => (int)g))} count={_poolSize} seed={seed} ordinary={ordinary} pool={PoolMask}");
-                _draws++;
-                Random.InitState(seed);
-                return;
-            }
-            throw new InvalidOperationException("No priority seed for the second main slot.");
-        }
-        if (ThirdCard)
-        {
-            _poolSize = game.GetPickableGoals().Count;
-            for (int seed = 1; seed <= 2000; seed++)
-            {
-                Random.InitState(seed);
-                if (Random.Range(0, _poolSize + 1) != 2)
-                    continue;
-                _poolSeed = seed;
-                _draws++;
-                Random.InitState(seed);
-                return;
-            }
-            throw new InvalidOperationException("No test seed for third main goal.");
-        }
         if (Native)
         {
             // The original safe is fixed. Keep the other three slots while the real offer loop runs.
@@ -241,22 +208,18 @@ public sealed partial class TrioProbe
             }
             throw new InvalidOperationException("Could not keep all three native slots.");
         }
-        if (!KitchenScenario)
+        if (Scenario == "Expanded")
             _stockPaper = NearbyPapers();
-        _poolSize = game.GetPickableGoals().Count;
+        // With a stock toilet in reserve the first Expanded round offers only the ovens.
+        // The second and both Kitchen rounds offer two tasks, in their production order.
+        int firstSlot = ThirdCard ? 2 : SinkScenario ? 1 : 0;
+        bool secondOffer = KitchenScenario || Scenario == "Expanded" && PaperRound;
+        _poolSize = Math.Max(Stock.Length, game.GetPickableGoals().Count);
         for (int seed = 1; seed < 250000; seed++)
         {
             Random.InitState(seed);
-            int seen = _poolSize;
-            if (PriorityOpening)
-            {
-                // The original male toilet in reserve excludes the pair even though
-                // the ordinary draw would temporarily replace it with the ovens.
-                if (Random.Range(0, ++seen) != 3 || Random.Range(0, 2) != 0)
-                    continue;
-                Log("PRIORITY ordinary=3 slot=0 restored=ClogToiletMale");
-            }
-            else if (Random.Range(0, ++seen) != 0 || Random.Range(0, ++seen) != 1)
+            if (Random.Range(0, _poolSize + 1) != firstSlot ||
+                secondOffer && Random.Range(0, _poolSize + 2) != 1)
                 continue;
             _poolSeed = seed;
             _draws++;
@@ -280,7 +243,7 @@ public sealed partial class TrioProbe
         }
         if (SinkScenario)
         {
-            Require(Deck().SequenceEqual(SinkDeck) && _clogCalls == 0, "priority adds faucets to the second slot after a miss");
+            Require(Deck().SequenceEqual(SinkDeck) && _clogCalls == 0, "faucets drawn in the second slot");
             _poolVerified = true;
             return;
         }

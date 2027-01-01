@@ -20,14 +20,13 @@ public sealed partial class TrioProbe
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
     private static string TaskKickTitle => ChineseText("host.task-kick");
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池";
-    private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌", Paper = "去洗手间抽纸";
+    private const string Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌", Paper = "去洗手间抽纸";
     private const string Relight = "回头点灯", CageTiming = "开笼时机判定";
     private const string Flour = "割面粉袋", Napkins = "烧餐巾";
 
     private static readonly (string Key, string Title, bool Default, bool IsHead)[] TaskSwitches =
     {
         ("ExpandedGoals", Pool, true, true),
-        ("GoalPriority", Priority, false, false),
         ("GoalOvens", Ovens, true, false),
         ("GoalToilets", Toilets, true, false),
         ("GoalHeist", Heist, true, false),
@@ -91,7 +90,7 @@ public sealed partial class TrioProbe
             changesCard[0].name == "Head" && RowTitle(changesCard[0]) == LocalText("api:group.changes") &&
             (!changesCard.Any(r => r.name == "Button") || Host);
         return HeadSwitch(RolesEnabledTitle, roles) && HeadSwitch(TaskTitle, tasks) &&
-            Value("全员职业", ToggleText(false)) &&
+            Value("全员职业", ToggleText(true)) &&
             Value("总人数", players.ToString(), numeric: true) &&
             Value("逆风开笼", ToggleText(true)) && Value("数独开笼", ToggleText(true)) &&
             Value(CageTiming, ToggleText(timing)) && Value(CageHunger, ToggleText(hunger)) &&
@@ -113,14 +112,14 @@ public sealed partial class TrioProbe
 
     private static bool TasksView(bool sites = true, bool phone = true, bool pool = true,
         bool ovens = true, bool toilets = true, bool heist = true, bool paper = true, bool relight = true,
-        bool flour = true, bool napkins = true, bool priority = false)
+        bool flour = true, bool napkins = true)
     {
         if (!OnTab("tasks"))
             return false;
         bool poolOrder = CardRows("host.expanded-goals")
             .Where(r => r.name is "Toggle" or "Value")
             .Select(RowTitle)
-            .SequenceEqual(new[] { Ovens, Toilets, Heist, Paper, Relight, Flour, Napkins, Priority }.Select(Displayed));
+            .SequenceEqual(new[] { Ovens, Toilets, Heist, Paper, Relight, Flour, Napkins }.Select(Displayed));
         bool siteOrder = CardRows("host.goals")
             .Where(r => r.name is "Toggle" or "Value")
             .Select(RowTitle)
@@ -133,7 +132,7 @@ public sealed partial class TrioProbe
             poolOrder && siteOrder && extrasOrder &&
             Value(Ovens, ToggleText(ovens)) && Value(Toilets, ToggleText(toilets)) &&
             Value(Heist, ToggleText(heist)) && Value(Paper, ToggleText(paper)) && Value(Relight, ToggleText(relight)) &&
-            Value(Flour, ToggleText(flour)) && Value(Napkins, ToggleText(napkins)) && Value(Priority, ToggleText(priority)) &&
+            Value(Flour, ToggleText(flour)) && Value(Napkins, ToggleText(napkins)) &&
             Value("警报器和接线盒", ToggleText(true)) &&
             Value("咖啡机、电视、酒瓶和微波炉", ToggleText(true)) &&
             Value("保险箱和密码纸", ToggleText(true)) &&
@@ -219,11 +218,9 @@ public sealed partial class TrioProbe
                 "ExpandedGoals" => TasksTabPath + "/host.expanded-goals",
                 _ => null
             };
-            bool defaultVal = key != "GoalPriority";
             bool Visible(bool enabled) => key switch
             {
                 "ExpandedGoals" => TasksView(pool: enabled),
-                "GoalPriority" => TasksView(priority: enabled),
                 "GoalOvens" => TasksView(ovens: enabled),
                 "GoalToilets" => TasksView(toilets: enabled),
                 "GoalHeist" => TasksView(heist: enabled),
@@ -235,7 +232,7 @@ public sealed partial class TrioProbe
                 "RandomPhone" => TasksView(phone: enabled),
                 _ => false
             };
-            foreach (var wait in ToggleRowSwitch(key, title, initial, defaultVal, Visible, path, isHead))
+            foreach (var wait in ToggleRowSwitch(key, title, initial, initial, Visible, path, isHead))
                 yield return wait;
         }
         yield return OpenTab("match", () => MatchView(true, true));
@@ -259,7 +256,7 @@ public sealed partial class TrioProbe
             string record = $"{kind}\t{title}\t{(enabled ? 1 : 0)}\td={(defaultVal ? 1 : 0)}";
             yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
             NavigationOnly(true);
-            bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets" or "GoalHeist" or
+            bool poolSwitch = key is "GoalOvens" or "GoalToilets" or "GoalHeist" or
                 "GoalPaper" or "GoalRelight" or "GoalFlour" or "GoalNapkins";
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
