@@ -33,7 +33,7 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
 2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Players**.
 3. **Versus roles** and **Task variants** are on by default, so you can start right away. To change them, the host presses **F8** and uses the switches on the **Match** tab.
-4. Open **F8 → Maps**. Set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**. Press **F8** to close the menu and start the game.
+4. Open **F8 → Maps**. Set **Map source** to **Restaurant**. Set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
 6. Nobody can join a modded round after it starts, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
 
@@ -44,7 +44,7 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 - **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
 - **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Chef sabotage](#chef-sabotage) separately.
 - **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
-- **Try another route.** Under **F8 → Maps**, set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
+- **Try another route.** Under **F8 → Maps**, set **Map source** to **Restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
 
 Select **Don't show again** on the opening tutorial to skip it next time. Clear **Options → Skip intro** to bring it back. Your role and controls still appear each round in Versus roles.
@@ -154,9 +154,9 @@ Cutting a sack or burning a paper ball alerts the chef to the spot. The same tas
 
 ## Maps · Six plugins
 
-In the lobby, the host opens **F8 → Maps**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.57`.
+In the lobby, the host opens **F8 → Maps**. Use the arrows beside **Map source**. **Restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.57`.
 
-### Original restaurant
+### Restaurant
 
 Use the regular or holiday theme and 2–16 players, including one human chef, for expansions, dividers and overhauls. To keep the original map, set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**.
 
@@ -177,7 +177,7 @@ Adding a room or divider leaves the bell in place. **Task variants → Shuffle t
 
 ### Eight restaurant overhauls
 
-Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
+Set **Map source** to **Restaurant**, then use **Restaurant layout**.
 
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
 - **Pick a map** lets you choose any of the 8 layouts by name on the **Map** row. Layouts 7, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
@@ -199,13 +199,13 @@ All 8 layouts keep the usual task draw and the host’s goal count. **Dining div
 
 **Finding the bell in the three-door packing room.** Drawing the three-door packing room under **Different Every Night** leaves the service bell in place by itself. With **Task variants → Shuffle task sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
 
-To restore the original map, return to the lobby. Set **Map source** to **Original restaurant**, **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**.
+To restore the original map, return to the lobby. Set **Map source** to **Restaurant**, **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**.
 
 ### Two short challenges
 
-Start with 2–4 players, including one human chef. Both challenges have two fixed tasks. They pause roles and task variants and skip room expansions, overhauls and the divider. For a regular round, return to **Original restaurant → Restaurant layout → Original layout**. Your saved role, task and divider settings apply again.
+Start with 2–4 players, including one human chef. Both challenges have two fixed tasks. They pause roles and task variants and skip room expansions, overhauls and the divider. For a regular round, return to **Restaurant → Restaurant layout → Original layout**. Your saved role, task and divider settings apply again.
 
-- **Remix challenge.** Use the regular or holiday theme. Set **Map source** to **Original restaurant**, then **Restaurant layout** to **Remix challenge**. Under **Room layout**, choose Staggered Kitchens, Side-by-Side Kitchens, Opposite Kitchens, Staggered Stockrooms, Double Loop or Rat Passage. **Random** draws from the first five only. Both sides can use the middle door in Double Loop. Only rats fit through the central opening in Rat Passage. Ring the service bell repeatedly and press the alarm when the timer shows the target digit.
+- **Remix challenge.** Use the regular or holiday theme. Set **Map source** to **Restaurant**, then **Restaurant layout** to **Remix challenge**. Under **Room layout**, choose Staggered Kitchens, Side-by-Side Kitchens, Opposite Kitchens, Staggered Stockrooms, Double Loop or Rat Passage. **Random** draws from the first five only. Both sides can use the middle door in Double Loop. Only rats fit through the central opening in Rat Passage. Ring the service bell repeatedly and press the alarm when the timer shows the target digit.
   - Press **Tab** to check the four room labels. With two kitchens, find **East kitchen** or **West kitchen** first, then check which wall the clue names. In **Staggered Stockrooms**, the map marks **SE office**, **NW office**, **NE stockroom** and **SW stockroom**. Follow the bell clue to the southeast office coffee table or northeast stockroom shelf. The alarm is on the south wall of the southwest stockroom.
 - **Custom maps.** Select **Custom maps** as the **Map source**. Under **Room map**, choose Generated, Quayside, Twin Locks, Switchback or Host drawing. Ring the service bell repeatedly and overflow the sink. The three named maps are built in.
 
