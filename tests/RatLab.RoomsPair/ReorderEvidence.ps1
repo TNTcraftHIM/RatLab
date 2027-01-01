@@ -285,7 +285,7 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
-        'mirrored ceiling has no solid copies','two water sheets over one hidden rat deck',
+        'mirrored ceiling has no solid copies','two water sheets with nothing solid',
         'closing time uses the open kitchen and three solid furniture groups')[$slot]
     $null = Read-ComboLine $Side $round "OK $feature"
 }

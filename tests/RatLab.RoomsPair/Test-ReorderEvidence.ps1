@@ -207,7 +207,7 @@ function New-ReorderLog([string]$role) {
                 $roomClue,$pieces,$tabVerts,$detail = switch ($room) {
                     18 { '-',62,0,'blood moon floating candles and lights' }
                     20 { '-',36,64,'mirrored ceiling has no solid copies' }
-                    21 { '-',2,360,'two water sheets over one hidden rat deck' }
+                    21 { '-',2,348,'two water sheets with nothing solid' }
                     22 { '南巷',3,124,'closing time uses the open kitchen and three solid furniture groups' }
                 }
                 $manualIndex = 3 + [array]::IndexOf(@(18,20,21,22), $room)
@@ -479,8 +479,8 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
             }
             if ($mode -ceq 'reorder-21') {
                 # Alternate shoreline/fill vertex count must also pass on Sinking Bistro.
-                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('tab=360','tab=120')
-                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('tab=360','tab=120')
+                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('tab=348','tab=120')
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('tab=348','tab=120')
                 & $checker -Destination $dir -Token $token -PluginVersion $version
                 Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
                 Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
@@ -496,7 +496,7 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
             $first = $matrix[0]
             $firstCode = $first + 9
             $firstLayout = @{18=17; 20=22; 21=23; 22=16}[$first]
-            $firstTab = @{18=0; 20=64; 21=360; 22=124}[$first]
+            $firstTab = @{18=0; 20=64; 21=348; 22=124}[$first]
             $firstRoom = if ($first -eq 22) { '南巷' } else { '-' }
             $firstManual = 3 + [array]::IndexOf(@(18,20,21,22), $first)
             $mutations = @(
@@ -540,6 +540,12 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
                     @("manual=$firstManual titles=0 room=-","manual=$firstManual titles=0 room=Mirror_Hall"),
                     @('803,113,725','781,113,740'),
                     @('822,0,117','1023,0,156')
+                )
+            }
+            if ($mode -cin 'reorder-21','reorder-new') {
+                $mutations += @(
+                    @('two water sheets with nothing solid','two water sheets over one hidden rat deck'),
+                    @('pieces=2 tab=348','pieces=3 tab=348')
                 )
             }
             if ($mode -ceq 'reorder-21') {
