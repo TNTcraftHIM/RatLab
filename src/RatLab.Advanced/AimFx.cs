@@ -5,7 +5,7 @@ using UnityEngine.Rendering.HighDefinition;
 
 namespace RatLab.Advanced;
 
-/// <summary>放逐者和赌徒共用贴地的圈线、感叹号和原版提示音。只有放逐者的小圈另用手电照亮落点。</summary>
+/// <summary>放逐者和赌徒共用圈的颜色、感叹号和原版提示音。放逐者的小圈用手电照亮落点，赌徒的大圈见 GambleFloor。</summary>
 internal static class AimFx
 {
     // 灯挂在落点正上方这么高，朝正下照。待试玩。
@@ -19,8 +19,6 @@ internal static class AimFx
     // 离镜头远了线按这个张角加高，约合 720p 画面上 2 个像素，远处和贴地看都不会细到断开。待试玩。
     private const float LineAngle = .004f;
     private const int Segments = 64;
-    // 赌徒的圈半径可达 12 米，固定 5 厘米宽，圆周加密一倍以便在门边截断。待试玩。
-    private const float GambleWidth = .05f;
     // 当场带走时圈只闪这么久。待试玩。
     private const float FlashSeconds = .3f;
     // 原版 AlertMessageElement 把感叹号画在标记点上方 0.25 米。
@@ -29,7 +27,7 @@ internal static class AimFx
     private const float AlertScale = .6f;
 
     private static GameObject _ring, _preview;
-    private static Mesh _curb, _gambleCurb;
+    private static Mesh _curb;
     private static Material _ink, _inkSoft;
     private static double _until;
     private static ChefController _owner;
@@ -132,10 +130,9 @@ internal static class AimFx
         Object.Destroy(_ink);
         Object.Destroy(_inkSoft);
         Object.Destroy(_curb);
-        Object.Destroy(_gambleCurb);
         _ring = _preview = null;
         _ink = _inkSoft = null;
-        _curb = _gambleCurb = null;
+        _curb = null;
         _gamble = false;
     }
 
@@ -156,12 +153,20 @@ internal static class AimFx
             _ring.AddComponent<Timer>();
         }
         if (gamble)
-            Shape(_gambleCurb, spot, radius, chef.CharacterController.bounds.extents.y);
+        {
+            var floor = _ring.GetComponent<GambleFloor>();
+            floor.Show(spot, radius, chef.CharacterController.bounds.extents.y);
+            // 此帧可能已过 Update。激活前就按剩余时间摆好前沿，复用时也重设贴图。
+            Sweep(floor, radius, until - chef.NetworkManager.ServerTime.Time);
+        }
         Place(_ring, spot, radius, gamble ? 0f : Brightness);
         _until = until;
         _owner = chef;
         return true;
     }
+
+    private static void Sweep(GambleFloor floor, float radius, double left) =>
+        floor.Sweep(1f - (float)(left / Gambler.RingSeconds), radius);
 
     private static GameObject Build(string name, ChefController chef, bool preview, bool gamble = false)
     {
@@ -170,26 +175,17 @@ internal static class AimFx
             _ink = Ink(chef, 200, 1f);
             _inkSoft = Ink(chef, 90, .6f);
         }
-        var ring = new GameObject(name);
         if (gamble)
-        {
-            if (!_gambleCurb)
-                _gambleCurb = new Mesh { name = "RatLab · 赌徒圈线" };
-        }
-        else
-        {
-            if (!_curb)
-            {
-                _curb = new Mesh { name = "RatLab · 圈线" };
-                Shape(_curb);
-            }
-            AddLamp(ring, chef);
-        }
+            return GambleFloor.Build(name, _inkSoft);
+        if (!_curb)
+            _curb = Curb();
+        var ring = new GameObject(name);
+        AddLamp(ring, chef);
         var line = new GameObject("Line");
         line.transform.SetParent(ring.transform, false);
-        line.AddComponent<MeshFilter>().sharedMesh = gamble ? _gambleCurb : _curb;
+        line.AddComponent<MeshFilter>().sharedMesh = _curb;
         var draw = line.AddComponent<MeshRenderer>();
-        draw.sharedMaterial = preview || gamble ? _inkSoft : _ink;
+        draw.sharedMaterial = preview ? _inkSoft : _ink;
         draw.shadowCastingMode = ShadowCastingMode.Off;
         draw.receiveShadows = false;
         return ring;
@@ -252,39 +248,22 @@ internal static class AimFx
         return material;
     }
 
-    // 只在赌徒起手时量一圈。按 Gamble.InReach 检查厨师到地面鼠身和鼠洞上方两条线，
-    // 被挡的方向停在墙脚。这里只画地面的范围，桌上的鼠按它实际的高度另判。
-    private static float Reach(Vector3 spot, Vector3 side, float radius, float chefHeight)
+    // 半径 1 的一圈矮沿，截面是外壁、顶面、内壁三段，高 1，往地下再埋 2。外壁立在半径 1 的圆上，
+    // 它的脚就是光圆的边，也就是画出来的圈的半径，从哪个角度看线的外沿都落在这个圆上。
+    private static Mesh Curb()
     {
-        var end = spot + side * radius + Vector3.up * FieldEffects.BodyHeight;
-        float reach = radius;
-        if (Physics.Linecast(spot + Vector3.up * chefHeight, end, out var hit, FieldEffects.Walls, QueryTriggerInteraction.Ignore))
-            reach = Mathf.Max(0f, Vector3.Dot(hit.point - spot, side));
-        if (Physics.Raycast(spot + Vector3.up * Gamble.WallHeight, side, out var wall, reach,
-                FieldEffects.Walls, QueryTriggerInteraction.Ignore))
-            reach = wall.distance;
-        return reach / radius;
-    }
-
-    // 半径归一到 1。截面依次是外壁、顶面、内壁，高 1，往地下再埋 2。
-    private static void Shape(Mesh mesh, Vector3 spot = default, float gambleRadius = 0f, float chefHeight = 0f)
-    {
-        bool gamble = gambleRadius > 0f;
-        int segments = gamble ? 2 * Segments : Segments;
-        float width = gamble ? GambleWidth / gambleRadius : LineWidth;
-        float[] inset = { 0f, 0f, width, width };
+        float[] across = { 1f, 1f, 1f - LineWidth, 1f - LineWidth };
         float[] height = { -2f, 1f, 1f, -2f };
-        var points = new Vector3[4 * (segments + 1)];
-        var triangles = new int[18 * segments];
-        for (int i = 0; i <= segments; i++)
+        var points = new Vector3[4 * (Segments + 1)];
+        var triangles = new int[18 * Segments];
+        for (int i = 0; i <= Segments; i++)
         {
-            float angle = i % segments * 2f * Mathf.PI / segments;
+            float angle = i * 2f * Mathf.PI / Segments;
             var side = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
-            float extent = gamble ? Reach(spot, side, gambleRadius, chefHeight) : 1f;
             for (int k = 0; k < 4; k++)
-                points[4 * i + k] = side * Mathf.Max(0, extent - inset[k]) + Vector3.up * height[k];
+                points[4 * i + k] = side * across[k] + Vector3.up * height[k];
             // Unity 里顺时针的一面朝外。三段都按这个顺序，外壁朝外、顶面朝上、内壁朝圆心。
-            for (int k = 0; k < 3 && i < segments; k++)
+            for (int k = 0; k < 3 && i < Segments; k++)
             {
                 int at = 6 * (3 * i + k), near = 4 * i + k, next = near + 4;
                 triangles[at] = near;
@@ -295,10 +274,9 @@ internal static class AimFx
                 triangles[at + 5] = next;
             }
         }
-        mesh.Clear();
-        mesh.vertices = points;
-        mesh.triangles = triangles;
+        var mesh = new Mesh { name = "RatLab · 圈线", vertices = points, triangles = triangles };
         mesh.RecalculateNormals();
+        return mesh;
     }
 
     // 原版把图标的中心对在标记点上方 0.25 米，屏幕上的大小不随远近变。支点挪到底边、标记点下移 0.25 米，
@@ -321,13 +299,15 @@ internal static class AimFx
     {
         private void Update()
         {
-            if (!_owner || !_owner.IsSpawned || _owner.NetworkManager.ServerTime.Time >= _until ||
-                !GameCamera.instance || !GameCamera.instance.Cam)
+            double left = _owner && _owner.IsSpawned ? _until - _owner.NetworkManager.ServerTime.Time : 0d;
+            if (left <= 0 || !GameCamera.instance || !GameCamera.instance.Cam)
             {
                 Hide();
                 return;
             }
             Fit(transform);
+            if (_gamble)
+                Sweep(GetComponent<GambleFloor>(), Gambler.RingRadius, left);
             if (!_alertFade)
                 return;
             // 原版会把画面外的感叹号贴到屏幕边上当指向标。圈不在画面里时把它藏起来，提示音照常按距离衰减。
