@@ -62,7 +62,7 @@
 
 **本局页** `ratlab.advanced/match` 依次是职业对抗 `host.enabled`、任务异化 `host.tasks`，再是 `cage` 和 `harm` 两组。`cage` 组里是开笼时机判定和笼内饥饿加速。`harm` 组里是鼠夹与受伤、鼠夹抹药、药夹毒发时间、毒饵警报和快速下药，抹药关着时不发毒发时间。这些开关都默认开。**任务页** `ratlab.advanced/tasks` 先是「扩展任务池」`host.expanded-goals` 和「随机任务点」`host.goals` 两个 `F`，再是 `extras` 一组，依次为随机复活法阵 `@host.ritual`、[随机电话号码](#随机电话号码) `@host.random-phone` 和任务锁定 `@host.lock`。
 
-扩展任务池依次发送双炉、双厕、偷走戒指和预订牌、抽纸、回头点灯、扩展任务优先六行 `B`。`[Match] GoalPriority` 默认关，其余五个默认开。全部关闭只抽原版任务。旧 `page.content` 与八项试验开关不进入快照。
+扩展任务池依次发送双炉、双厕、偷走戒指和预订牌、抽纸、回头点灯、割面粉袋、烧餐巾、扩展任务优先八行 `B`。`[Match] GoalPriority` 默认关，七项任务默认开。七项全关只抽原版任务。旧 `page.content` 与八项试验开关不进入快照。
 
 ### 房规翻译标签
 
@@ -182,7 +182,7 @@
 | 职业的按键、通知和开局数值怎么收发 | [Session.Roles.cs](../src/RatLab.Advanced/Network/Session.Roles.cs) |
 | 职业编号的对照 | [RoleKeys.cs](../src/RatLab.Advanced/Network/RoleKeys.cs) |
 | 个人状态、事件、治疗、脱夹和开笼的字段 | [Rules/Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) |
-| 纯任务状态、抽纸和任务回退 | [Network/Frame.cs](../src/RatLab.Advanced/Network/Frame.cs) |
+| 纯任务状态、抽纸、任务回退、割面粉袋和烧餐巾 | [Network/Frame.cs](../src/RatLab.Advanced/Network/Frame.cs) |
 | 厨师共享的开局参数 | [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) |
 | 决斗、放逐、翻牌、猜碗、报点和警觉 | [DuelState](../src/RatLab.Advanced/Rules/DuelState.cs)、[ExileState](../src/RatLab.Advanced/Rules/ExileState.cs)、[CardMessages](../src/RatLab.Advanced/Rules/CardMessages.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[ScoutSignal](../src/RatLab.Advanced/Network/ScoutSignal.cs) |
 | 开局抽取角色 | [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) |
@@ -255,8 +255,9 @@
 | 厨师到房主，再到侦察员 | 21 `Sight` | [ScoutSignal](#scoutsignal) | 厨师看见或看不见一只鼠 | 两个身体不同，采样时刻不超前、不太旧 |
 | 客机厨师到房主 | 22 `Kick` | [KickRequest](#任务回退) | 本机长按满 1 秒后只发一次 | 该任务已回退次数、机关和朝向 |
 | 房主到客机厨师 | 23 `KickCounts` | [KickCounts](#任务回退) | 铃、电脑或抽纸实际回退后 | 三项累计次数均不减少、不越界 |
+| 客机老鼠到房主 | 24 `Kitchen` | [KitchenRequest](#割面粉袋与烧餐巾) | 用刀割袋或点燃纸团 | 动作和目标编号，身体、持物和操作条件由任务复核 |
 
-纯任务局使用 `Tasks`，也收发 `Paper`、`Kick` 和 `KickCounts`。结束时仍用 `State` 的 `Off`。原版交互和警报仍走游戏自己的 RPC。
+纯任务局使用 `Tasks`，也收发 `Paper`、`Kick`、`KickCounts` 和 `Kitchen`。结束时仍用 `State` 的 `Off`。原版交互和警报仍走游戏自己的 RPC。
 
 ### 职业编号
 
@@ -708,25 +709,35 @@
 
 ### 扩展任务进度
 
-[`TaskProgress`](../src/RatLab.Advanced/Rules/TaskProgress.cs) 是一个 4 字节整数，职业帧和纯任务帧的写法相同。房主在本机应用或发送前、客机在采用首帧或后续帧前，都会检查四个字节。任一越界就丢弃整帧。房主按[主线任务](../src/RatLab.Advanced/ServiceTask.cs)统一判定。实际抽到的任务编号沿用游戏任务清单同步。
+[`TaskProgress`](../src/RatLab.Advanced/Rules/TaskProgress.cs) 仍占 4 字节，职业帧和纯任务帧长度不变。正式局用 `PackMatch` 编码，房主发送或本机应用前、客机采用首帧或后续帧前均按 `ValidMatch` 检查。任一字段越界，或烧餐巾与回头点灯进度同时非零，就丢弃整帧。[主线任务](../src/RatLab.Advanced/ServiceTask.cs)由房主裁决，编号沿用原版任务清单同步。
 
 | 位 | 任务编号 | 有效值与含义 |
 | --- | --- | --- |
 | 0～3 | 1001 让两台微波炉同时运转 | 0 未启用，1 尚无同时运转，2 仅厨房炉，3 仅原储藏室那台炉（含搬入扩建后），4 已完成，9 先停一台再开 |
 | 4～7 | 1008 回头点灯 | 0 未开始或未抽到，1 吹灭一支，2 两支全灭，3 点回一支，4 两支都已点回 |
 | 8～15 | 1002 往男女厕马桶各丢 4 团纸 | 0 未揭晓或未就绪，1～25 按 `1 + 男厕数 + 5 × 女厕数` 编码。各 0～4 团，25 表示全部完成 |
-| 16～23 | 保留 | 正式房主发 0。校验器仍检查原先的编码范围，客机不采用 |
-| 24～31 | 1009 去洗手间抽纸 | 0～20，已经抽了几次。隔离试验里这一字节仍是接酒进度 |
+| 16～19 | 1010 割面粉袋 | 四位掩码 0～15。第 `16 + i` 位为 1 表示第 i 袋已割，i 为 0～3。进度取置位数 |
+| 20～23 | 1011 烧餐巾 | 已烧纸团数 0～4，第 23 位恒为 0。大于 0 时回头点灯须为 0 |
+| 24～31 | 1009 去洗手间抽纸 | 已抽张数 0～20 |
 
-例如首字节 `0x32` 表示厨房炉运转、长桌已点回一支。两项分别取 `value & 15` 与 `(value >> 4) & 15`，[任一越界](../tests/RatLab.Tests/TaskProgressTests.cs)都拒绝整帧。双厕的编码保持不变。
+例如第三字节 `0x25` 表示第 0、2 号袋已割，烧掉 2 团纸。若首字节同时为 `0x32`，回头点灯的进度为 3，[整帧无效](../tests/RatLab.Tests/TaskProgressTests.cs)。隔离试验另走 `Pack` 和 `Valid`，第三、四字节分别按门缝和接酒进度解释。
 
 [回头点灯](../src/RatLab.Advanced/Relight.cs)沿用原版桌烛交互。房主按请求来源、当前身体、距离、手中物品、目标和任务锁定复核，空手吹灭长桌两支原烛，再叼打火机点回两支。火焰由原版网络变量同步。第 1 步和第 3 步都是一亮一灭，[任务书](../src/RatLab.Advanced/TaskBook.cs)按进度区分吹灭和点燃，物件与进度不同步时暂不提供错误的操作与侦察点。
 
 [抽纸](../src/RatLab.Advanced/PaperTask.cs)由各端在原版抽纸架上挂一个[本机交互组件](../src/RatLab.Advanced/PaperDispenser.cs)，它没有联网编号。按下时客机发 `Paper`，房主核对受控的鼠、距离、揭晓、任务锁定和每只鼠 0.5 秒的间隔后加一，早到 0.1 秒以内也收。次数随进度帧回来，客机看到次数变多就播一次飞纸和声音，不另发消息。回退与抽纸发生在同一帧时，客机可能只看到净变化。
 
-[操作警报](../src/RatLab.Advanced/ServiceAlerts.cs)沿用原版 `ShowAlertWithIdClientRpc`。双炉、双厕在进度匹配时向双方提示地点。回头点灯只在第二支吹灭时发 `ratlab.candle.relight`，额外文字仅厨师在进度为 2 时看到。抽纸每次都发 `ratlab.paper.dispenser`，不弹文字。其余相同地点 3 秒内不重复，文字提示至少间隔 4 秒。未揭晓、锁定或未确认操作时不报。
+[操作警报](../src/RatLab.Advanced/ServiceAlerts.cs)沿用原版 `ShowAlertWithIdClientRpc`。双炉、双厕在进度匹配时向双方提示地点。回头点灯只在第二支吹灭时发 `ratlab.candle.relight`，额外文字仅厨师在进度为 2 时看到。抽纸每次都发 `ratlab.paper.dispenser`，不弹文字。割袋和烧纸使用 `ratlab.flour.N` 和 `ratlab.napkins.N`，N 为完成步数 1～4。末步随扣星报警，非末步仅在步数与进度一致时提示。除抽纸外，同一机关同一地点 3 秒内不重复，文字提示至少间隔 4 秒。未揭晓、锁定或未确认操作时不报。
 
-[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)复用两件原物的入窝状态，不占 `TaskProgress`。房主确认两件同时在窝里才扣一星。五种扩展任务都参与主线扣星和计分，任务锁定期间暂停结算。揭晓时若两台微波炉已同时运转，要先停一台再开。
+[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)复用两件原物的入窝状态，不占 `TaskProgress`。房主确认两件同时在窝里才扣一星。七种扩展任务都参与主线扣星和计分，任务锁定期间暂停结算。揭晓时若两台微波炉已同时运转，要先停一台再开。
+
+### 割面粉袋与烧餐巾
+
+[消息 24](../src/RatLab.Advanced/Network/Frame.cs) 正文依次为 `byte Action`、`ulong Actor, Target, Held`，长度必须与 `KitchenRequest` 一致。`Actor` 和 `Held` 分别是按键时的鼠身和口中物的网络对象编号。两种动作均不要求 `TaskKick`。房主按发送连接核对当前鼠身、双向持物关系和距离。只接受已揭晓、未完成且未锁定的任务。两项目标数都取本局难度的 `ToiletClogAmount`。
+
+- **1 [割面粉袋](../src/RatLab.Advanced/FlourTask.cs)**。`Target` 只允许 0～3，按场景原名 `flour_sack` 到 `flour_sack (3)` 编号。房主确认鼠叼着刀、准星扫到对应的未割面粉袋后置位。各端按新增位[喷粉](../src/RatLab.Advanced/FlourDust.cs)，重复进度不续时。
+- **2 [烧餐巾](../src/RatLab.Advanced/NapkinTask.cs)**。`Target` 是目标的原始网络对象编号，不加一。叼纸团对点亮的桌烛，或叼打火机对紧贴餐桌、无人拿着的纸团。房主复核目标、视线和物权，确认纸团已从网络场景移除才加一，桌烛不灭，打火机保留。
+
+其余动作或越界袋号在[收发入口](../src/RatLab.Advanced/Network/Session.cs)拒绝。任务进度随原有状态帧返回。见[双阶段收发测试](../tests/RatLab.Tests/Transport/KitchenSessionTests.cs)。
 
 ### 个人冷却
 
@@ -756,12 +767,12 @@
 
 三门配货间（房型 23）只在随机任务点抽到办公室铃位时，把服务铃改放到配货间北货架。两端以同一 `Layout` 查原候选，再通过 [`AlternateStation`](architecture.md#跟随原餐厅的布局)取本机落点和房名。电话、戒指照常查表，单选地图不会移铃。无需新增任务方案或传送坐标。
 
-`GoalPool.All` 包含微波炉 1、双厕 2、偷走戒指和预订牌 64、回头点灯 128、抽纸 256。`GoalPool.Priority = 1 << 30` 只控制房主的[开局抽法](design.md#扩展任务池)，不计入五个候选。关闭总开关或五项全关时不替换原任务。`FixedSites` 和 `GoalPool` 均不写入 `Features`，客机按原版同步的任务清单显示结果。
+`GoalPool.All` 包含微波炉 1、双厕 2、偷走戒指和预订牌 64、回头点灯 128、抽纸 256、割面粉袋 512、烧餐巾 1024。`GoalPool.Priority = 1 << 30` 只控制房主的[开局抽法](design.md#扩展任务池)，不计入七个候选。关闭总开关或七项全关时不替换原任务。`FixedSites` 和 `GoalPool` 均不写入 `Features`，客机按原版同步的任务清单显示结果。
 
 ### 任务内容与生效顺序
 
 1. [房主开局](../src/RatLab.Advanced/Plugin.cs)先查同版报告。任务异化按 `[Match] RandomPhone` 设置电话标志，职业对抗按 `[Match] CageCheck`、`FastPoison` 和 `PoisonTraps` 分别设置开笼、快速下药和鼠夹抹药标志，关掉鼠夹时不能抹药。首帧前准备电话和便签，失败只清除 `Phone`。电脑题库、咬线、推瓶和保险箱沿用原版，旧试验键不参与开局。
-2. 房主按预设抽取摆位和法阵。全员上报同版 API 和 Advanced 且任务和扩展池均开时，[正式抽签](../src/RatLab.Advanced/ServiceTask.cs)才按勾选项加入 1001、1002、1007、1008 和 1009。录像带、安眠药、保险箱保留原位。回头点灯只替换主线，须保留备用位，长桌恰有两支可用且点亮的原烛，有鼠可拿的打火机，原任务清单中没有吹蜡烛。主线星数与备用位数不变。
+2. 房主按预设抽取摆位和法阵。全员上报同版 API 和 Advanced 且任务和扩展池均开时，[正式抽签](../src/RatLab.Advanced/ServiceTask.cs)按勾选项依次尝试 1001、1002、1007、1009、1008、1010、1011。录像带、安眠药、保险箱保留原位。回头点灯只替换主线，须保留备用位，长桌恰有两支可用且点亮的原烛，有鼠可拿的打火机，原任务清单中没有吹蜡烛。割袋和烧餐巾都可占备用位。割袋抽完后若清单仍有回头点灯，就跳过烧餐巾。若烧餐巾入选，优先补位候选中移除回头点灯。主线星数与备用位数不变。
 3. [客机收帧](../src/RatLab.Advanced/LocalView.cs)后应用 `Layout`、锁定时间和任务进度。[Session](../src/RatLab.Advanced/Network/Session.cs) 在首帧锁定 `Features`，局中不得更改。`Cables = 1`、`Bottle = 2`、`Notes = 4` 仍限旧试验。正式局按 [TaskFrame](#taskframe) 或 [Frame](#frame) 的标志组合收发。`Features = 0` 不能判断任务总开关。
 
 桌面 8 套、墙面 4 种、配套 12 组，使用 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的 `Tables`、`Walls` 和 `Sets` 查表。法阵另抽。`Layout = 20` 表示任务方案 2、法阵点 4。同一方案搬炉后为 `4116`。方案 384、法阵点 6 在原房时为 `3078`，搬炉后为最大合法值 `7174`。负数、法阵点 7、方案号大于 384、零方案带搬炉标志（如 `0x1000`）或更高位非零均拒收。法阵与笼位互斥由房主另验。

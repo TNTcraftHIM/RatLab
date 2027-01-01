@@ -10,7 +10,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 有两个前缀和两个后缀，[TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 有一次指令替换和一个前缀。中途加入的三处钩子由 API 登记，并在原版加载开始时检查是否错过大厅登记。Advanced 不再拦截法阵扣次，[联机项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)排除电脑改题和推瓶重量的 4 处旧补丁，以及 [Trials 中的 13 处](#隔离试验的接入记录)。
 
-**正式联机登记五项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。下表只列正式项目编入的入口。共享入口仍可能包含隔离试验使用的分支，正式房规不会启用那些分支。
+**正式联机登记七项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。下表只列正式项目编入的入口。共享入口仍可能包含隔离试验使用的分支，正式房规不会启用那些分支。
 
 厨师和老鼠的 `FixedUpdate` 各有一对前后缀。`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，两个后缀分别处理队友续治和鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和两个后缀。抓鼠请求的前缀处理持有校验、隐身、套身和抓取前状态。后缀分别核对机器厨师交接和[整局抓取次数](#房主整局统计)。
 
@@ -126,11 +126,13 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | RatAnimation.LateUpdate | 指令替换 | 离体身体播放死亡姿势。被抱时沿用抱持动作，不写真实死亡状态 |
 | Advanced | GoalExtensions.GetGoalLocation | 后 | [Restaurant](../src/RatLab.Advanced/Restaurant.Hints.cs) 按已揭晓的摆位返回原版 `Location`。配货间铃位仍返回 `BackOffice`，本机房名由地点行另取 |
 | Advanced | PlanElement.GetGoalText | 后 | 补充安眠药、录像带和密码纸的起点。跨房后去掉题名中写死的旧地点，带地点的服务铃题名查询 `AlternateStation` |
-| Advanced | GameManager.GetAllGoals | 后 | 各端登记双炉 1001、双厕 1002、偷走戒指和预订牌 1007、回头点灯 1008、抽纸 1009，供原版按编号查询，并给抽纸架挂上本机交互组件。房主另行抽签 |
+| Advanced | GameManager.GetAllGoals | 后 | 各端登记双炉 1001、双厕 1002、偷走戒指和预订牌 1007、回头点灯 1008、抽纸 1009、割面粉袋 1010、烧餐巾 1011，供原版按编号查询。给纸架挂本机交互组件，房主另行抽签 |
 | Advanced | GameManager.GetObjectForGoal | 前 | 扩展任务通常返回同一 `ServiceTask` 实例。世界牌结算时，原版登记任务完成后再查询该项，临时返回带受牌鼠署名的对象。1003～1006 仅供隔离试验 |
 | Advanced | StealInteractable.CanBeInteractedBy | 指令替换 | [ServiceHeist](../src/RatLab.Advanced/ServiceHeist.cs) 只替换任务是否生效的检查。组合任务揭晓后允许拾取原版预订牌及使用该组件的戒指，沿用原版身体、空手和放下条件 |
 | Advanced | RingInteractable.CanBeInteractedBy | 指令替换 | 使用独立戒指组件时复用同一任务检查。单独偷戒指仍由原版判断 |
-| Advanced | GameManager.ShowAlertWithIdClientRpc | 后 | [ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 核对操作地点和进度。回头点灯在第二支熄灭时报警，额外文字仅厨师看到。抽纸次次报警，没有文字。门缝与两桌吹烛只用于隔离试验 |
+| Advanced | GameManager.ShowAlertWithIdClientRpc | 后 | [ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 核对操作地点和进度。回头点灯在第二支熄灭时报警，额外文字仅厨师看到。抽纸次次报警，没有文字。割袋、烧餐巾另核对警报编号末尾的步数，完成时沿用原版结算提示 |
+| Advanced | PickUpInteractable.CanBeInteractedBy | 后 | [KitchenInteract.Paper](../src/RatLab.Advanced/KitchenInteract.cs) 只为叼着打火机的本机鼠补入可点燃的桌面纸团候选 |
+| Advanced | PlayerController.InteractWithHoldingObject | 前 | 原版筛完候选后、决定松口前，叼刀且使用键空闲时加入割袋。叼纸或打火机时只查使用键的首个候选，符合点火条件才替换 |
 | Advanced | CandleInteractable.CanBeInteractedBy | 后 | [TableCandles.Offer](../src/RatLab.Advanced/TableCandles.cs) 按回头点灯阶段、持物和火焰确认目标。已熄灭的原烛可再次交互。锁内保留提示行 |
 | Advanced | CandleInteractable.GetText | 后 | `TableCandles.Text` 仅在回头点灯选中、目标已灭且允许点燃时，返回原版 `interact_light` 的本地译文 |
 | Advanced | CandleInteractable.__rpc_handler_1968221274 | 前 | 选中回头点灯时交给 [Relight.Receive](../src/RatLab.Advanced/Relight.cs) 复核，跳过原版吹烛计数。隔离试验的两桌吹烛复用同一入口，其余局沿用原版 |
@@ -153,7 +155,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | GameCamera.LateUpdate | 后 | 观战、披物及交还镜头时，检查身体到最终镜位的障碍。遇阻时收回镜头并清零 `camVelo` |
 | Advanced | GameManager.CheckWinConditions | 前、后 | 前缀标记结算中并按需记下餐厅星数，后缀撤下标记并比较原版结算结果。同一批完成两项只起一次锁，星数归零时不再上锁 |
 | Advanced | GameManager.GoalIsCompleteNow | 前 | 锁内返回未完成。世界牌结算期间只让选中的已揭晓任务通过。原版仍检查存活、入笼等其他胜负条件 |
-| Advanced | Interactable.StartInteract | 前 | 房主和客机按剩余锁定时间暂停已揭晓任务的新交互。桌烛的吹灭与点燃、酒头和水龙头开关单独匹配，仍可放下任务物或喝酒 |
+| Advanced | Interactable.StartInteract | 前 | 房主和客机按剩余锁定时间暂停已揭晓任务的新交互，含割袋、烧餐巾和抽纸。桌烛的吹灭与点燃、酒头和水龙头开关单独匹配，仍可放下任务物或喝酒 |
 | Advanced | Interactable.StartInteract | 前 | 披物或穿脱当帧禁止直接启动交互，仍允许原版停止旧交互 |
 | Advanced | Interactable.LateUpdate | 前 | [交互计时](../src/RatLab.Advanced/InteractionTimer.cs)在各端记录已开始的鼠方长按读条，再由房主判断是否暂停主线任务装置。松开取消仍走原版 |
 | Advanced | SinkOverflow.Update | 前 | 锁内暂停水槽蓄水及溢出判定 |
@@ -218,6 +220,8 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - **原版介绍页。** `IntroScreen.OnEnable()` 先重置页码、刷新内容，后缀再核对 `GameCanvas.instance.CurrentScreen`。切换勾选时同步本机 `GameSettings.Current.SkipIntro` 和原版设置页的 `SkipIntro` 开关，调用 `SettingsScreen.SaveSettings()` 保存。勾选后本次仍可正常翻页，下次进局才跳过介绍。要恢复显示，在原版设置里取消跳过介绍，退出设置后再开一局。派对模式按原版规则始终跳过。此项不影响其他玩家或 Advanced 的职业教学。
 - [房主开局](../src/RatLab.Advanced/Plugin.cs)在 `InitializeWorld` 之后、原版 `InitGoalsServer` 之前检查[本局目标](api.md#谁接管本局任务)。挑战接管目标时暂停职业和任务。餐厅局任一开关启用时，必须通过 [API 与 Advanced 同版检查](api.md#查询开局模块)。缺报、缺件或错版时，房主看到首个问题，整局不启用 Advanced。仅开职业时保留原版任务。
 - [开局同版检查](architecture.md#职业与任务如何组合)通过后，房主按预设和场景条件[替换任务](../src/RatLab.Advanced/ServiceTask.cs)。录像带、安眠药、保险箱保留原位。即使启用扩展任务优先，回头点灯也须有备用位且只能替换主线。原清单已有吹蜡烛、打火机不可用或两支长桌原烛未就绪时都应跳过。
+- [割面粉袋](../src/RatLab.Advanced/FlourTask.cs)要求可用袋数达到本局目标且有鼠能拿的刀。按原物名认袋，复核瞄准袋口、隔墙、两鼠同割和重复请求。每端只按新割开的袋位[喷粉](../src/RatLab.Advanced/FlourDust.cs)。核对换局后割口和白色外观一并清除。
+- [烧餐巾](../src/RatLab.Advanced/NapkinTask.cs)要求有点亮的桌烛或打火机，且纸团够用或能补齐。与回头点灯整单互斥，优先补位也要遵守。叼纸靠亮烛时先松口，叼打火机时目标须是餐桌上由服务器持有物权、无人拿着的纸团。两种操作都要确认纸团已移除才计数。另查与原版堵厕、双厕同局时的纸团供给。
 - [点灯请求](../src/RatLab.Advanced/Relight.cs)由房主核对发送连接、受控鼠、消息中的身体引用、目标、距离、持物、阶段和锁定。空手吹灭两支原烛，再叼打火机点回两支。复用 `IsOnVar` 和熄灭音效，最后点燃者署名。用[桌烛模拟](../tests/RatLab.Smoke/CandleScenarios.cs)核对重复请求、锁内操作、进度先到和物件晚到，再在游戏中查原版点火提示与计分。
 
 - 换场或恢复原位时调用 `GameScreen.InitializePlanElements` 重建任务卡，再用 `UpdateTodo` 刷新简短提示。换局时应分别核对两处文字，确认同一任务未沿用上局房间名。
@@ -289,7 +293,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - 电话随本局生效的 [PhoneDial](../src/RatLab.Advanced/PhoneDial.cs) 读取房主的局次和开关。只有原号码纸能显示本局十位数字时才改判题值。任务换位或搬回不重抽，退厅时恢复原材质和原号。隐藏号码仍按原版处理。
 - [NativeFloorPlan](../extensions/RatLab.Rooms/NativeFloorPlan.cs) 复用原小地图相机、图层和字样。扩建时裁开底图门线，移开旧图例。两种短局按真实施工位置绘制房型。清理后再请求原相机刷新。
 - [双厕任务](../src/RatLab.Advanced/ToiletPair.cs)先排除冲突任务，入池前检查两座马桶和纸团供给，房主按剩余交付量与全场纸团存量的差额补纸。沿用 `ClogCheckCollider` 和 `ClogCheckMask`，由鼠投进男厕和女厕各 4 团。
-- [偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)要求两件原物各有一件可用，且原清单没有对应的单件任务。房主按两件物品的 `IsInNest()` 同时成立判定完成。核对分两趟搬、首件又出窝和锁定期间交付。五项扩展任务都走原版扣星和计分。
+- [偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)要求两件原物各有一件可用，且原清单没有对应的单件任务。房主按两件物品的 `IsInNest()` 同时成立判定完成。核对分两趟搬、首件又出窝和锁定期间交付。七项扩展任务都走原版扣星和计分。
 - [幽影](../src/RatLab.Advanced/Rats/Wisp.cs)在所有职业局玩家的个人帧中用 `WispActorPlusOne` 指定目标。按原生 `SyncedVelocity` 的模长计算不透明度，默认静止目标为 10%，停稳 1.5 秒后减半，达到冲刺速度时完全显形。完整渐显用时 0.15 秒，渐隐用时 0.4 秒。长按读条期间通过机关的 `IsTimingVar` 和 `InteractingPlayer` 确认本人，按 `FillAmountVar` 的进度逐渐显形，所有长按互动一视同仁。[静步](../src/RatLab.Advanced/QuietStep.cs)接 `RatController.Update` 后置，读 `Prone` 键切换。`RatController.PlayFootstepSound` 前置按同步速度跳过静步的脚步声。[各端外观](../src/RatLab.Advanced/WispVisual.cs)取鼠身骨骼网格和帽子，不改手中物。`NewRatShader` 的 `_MainTexture` 是分区遮罩，毛皮与裸肤分别读 `_FurColor` 和 `_SkinColor`。换装、被抱、入笼、断线和换局时复核材质与投影恢复，另查其他鼠所见的同一套可见度与本人的第一人称遮挡。
 - [换位和套身](architecture.md#换位和伪装前的持物检查)由房主核对 `HeldObject`、`HeldBy` 和物品所有者，按原版 `PickUpInteractable.Drop` 放下，再检查双方解绑、物权回到服务器。若这只鼠正在吃刚放下的食物，调用该食物的 `StopInteract` 取消原读条。对照[持物与进食](playtest.md#可以推翻错误实现的场景)检查迟到的放下、重捡和结算。
 - 客机可能先收到物权变更和传送，稍后才清除鼠的 `HeldObject`。原版首次传送和延后校正都可能把已经放下的物品拉到落点。`Swap.AlignItem` 只阻止用失效引用对齐物品，不写持有关系，也不取消传送。枪手回场时也要防止掉落的枪跟着旧手位移动。未触发这些保护时沿用原流程。
@@ -326,6 +330,11 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 ## 更新后复核
 
 先运行[本机验证](maintenance.md)。[契约检查器](../tests/RatLab.ContractCheck/Program.cs)核对补丁参数、转译目标、调用顺序和部分分支。另查 `AlternateStation` 的签名与摆位、地点行调用，桌烛三个接入点、火焰写入与完成者记录，以及[状态帧](protocol.md#frame)的偏移和参数读取。
+
+双端任务用[记录核对脚本](../tests/RatLab.GoalsPair/Check-PairEvidence.ps1)按场景检查。[消息长度表](../tests/RatLab.LocalPair/Wire.ps1)包含局次和种类。下面是脚本要求，实测结果另见[验证记录](verification.md)。
+
+- [Kick](../tests/RatLab.GoalsPair/Check-KickEvidence.ps1) 六局轮换厨师，核对关阀、长按提交、取消、零扣量和已完成任务。对照 `KICK_USE` 和 `KICK_SAMPLE`，按满一次只提交一次，回退前后的次数与进度相符。
+- [Kitchen](../tests/RatLab.GoalsPair/Check-KitchenEvidence.ps1) 两局换边和换主题。核对鼠端交互提示、Unity 使用键按下与松开、两处割口、重放首刀、两种烧纸、两次扣星和返厅清理。客机当鼠时房主应收到四次操作和一次重放，房主当鼠时本机直调。[探针](../tests/RatLab.GoalsPair/KitchenRound.cs)在缺少键鼠时可临时添加 Unity 输入设备，不能据此确认实体键鼠手感。
 
 `CheckActionMessages`、`CheckCardActions`、`CheckTarotDraw`、`CheckPrivateBowls` 与 `CheckBowlRoom` 核对[消息布局](../src/RatLab.Advanced/Rules/CardMessages.cs)、抽牌、猜碗收件人及原版进出碗和抓取入口。另查[塔罗收发](../tests/RatLab.Tests/Transport/CardSessionTests.cs)、[猜碗收发](../tests/RatLab.Tests/Transport/GambleSessionTests.cs)和[阶段边界](../tests/RatLab.Tests/GambleRulesTests.cs)。实际时序和操作见[三端检查](maintenance.md#三端检查)。
 
