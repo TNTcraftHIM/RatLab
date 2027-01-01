@@ -18,7 +18,11 @@ internal static class Relight
     internal static RatController Last { get; private set; }
     internal static int Required => TaskAmounts.Candles(GameDifficultySettings.Current.ToiletClogAmount);
     internal static bool Done => Status == 2 * Required;
+#if RATLAB_TRIALS
     internal static bool Selected => ServiceTask.Selected(Goal, GameGoal.ExtinguishCandles, ServiceTask.Candles);
+#else
+    internal static bool Selected => ServiceTask.Selected(Goal, GameGoal.ExtinguishCandles);
+#endif
 
     private static bool Lighter(PickUpInteractable item) =>
         item && item.IsSpawned && item.isActiveAndEnabled && item.HoldableByRat &&
@@ -30,8 +34,12 @@ internal static class Relight
         if (!Round.Active || game != GameManager.instance || game.InTestModeVar.Value ||
             game.CurrentLevel.Id != LevelId.Restaurant || game.ChosenGoals == null ||
             game.ChosenGoals.Count <= game.GoalCountVar.Value ||
-            game.ChosenGoalsContains(GameGoal.ExtinguishCandles) || game.ChosenGoalsContains(ServiceTask.Candles))
+            game.ChosenGoalsContains(GameGoal.ExtinguishCandles))
             return false;
+#if RATLAB_TRIALS
+        if (game.ChosenGoalsContains(ServiceTask.Candles))
+            return false;
+#endif
         foreach (var item in Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None))
             if (Lighter(item))
                 return Scan(true);

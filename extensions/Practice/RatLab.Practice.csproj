@@ -1,3 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="SinglePlayer.props" />
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);RATLAB_TRIALS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GameSource)/RatLab.Advanced/Trials/**/*.cs" />
+    <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/Text/pour.tsv" LogicalName="RatLab.pour.tsv" />
+  </ItemGroup>
 </Project>

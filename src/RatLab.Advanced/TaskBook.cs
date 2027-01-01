@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 
 // 沿用原版揭晓、划线和计分。补齐新增任务的文案，换场时避免在完成提示中引用旧位置。
 [HarmonyPatch]
-internal static class TaskBook
+internal static partial class TaskBook
 {
     private static readonly TextTable Copy = new(typeof(TaskBook), "tasks");
     private static readonly Dictionary<GameGoal, int> Shown = new();
@@ -15,11 +15,13 @@ internal static class TaskBook
     {
         [$"gamegoal_{ServiceTask.Ovens}_completed"] = "ovens.complete",
         [$"gamegoal_{ServiceTask.Toilets}_completed"] = "toilets.complete",
+#if RATLAB_TRIALS
         [$"gamegoal_{ServiceTask.Doors}_completed"] = "doors.complete",
         [$"gamegoal_{ServiceTask.Candles}_completed"] = "candles.complete",
-        [$"gamegoal_{ServiceTask.Relight}_completed"] = "relight.complete",
         [$"gamegoal_{ServiceTask.Pour}_completed"] = "pour.complete",
         [$"gamegoal_{ServiceTask.Sinks}_completed"] = "sinks.complete",
+#endif
+        [$"gamegoal_{ServiceTask.Relight}_completed"] = "relight.complete",
         [$"gamegoal_{ServiceTask.Heist}_completed"] = "heist.complete",
         [$"gamegoal_{ServiceTask.Paper}_completed"] = "paper.complete",
         [$"gamegoal_{ServiceTask.Flour}_completed"] = "flour.complete",
@@ -41,8 +43,7 @@ internal static class TaskBook
 
     private static string InitialText(GameGoal goal)
     {
-        if (ServiceTask.IsCustom(goal) || goal == GameGoal.OpenSafe)
-            Shown.Remove(goal);
+        Shown.Remove(goal);
         return "•  ???";
     }
 
@@ -69,31 +70,43 @@ internal static class TaskBook
         return Messages.TryGetValue(term, out string key) ? Copy.Format(key, args[0].Value) : term.Translate(args);
     }
 
-    // 三只酒头由原版同步，酒量由房主同步。用低两位区分同一格内的开关变化，任务书和侦察标记同步刷新。
+    // 地点或纸架提示变了，即使进度没变也要刷新任务书和侦察标记。
     internal static int DisplayRevision(GameGoal goal) => goal switch
     {
+#if RATLAB_TRIALS
         ServiceTask.Pour => (ServiceTask.Status(goal) << 2) | ServicePour.OpenCount,
+#endif
         ServiceTask.Ovens => (ServiceTask.Status(goal) << 1) | (Seating.AnnexOven(Restaurant.Layout) ? 1 : 0),
         ServiceTask.Heist => (Seating.Site(Restaurant.Layout, 3) << 2) | ServiceTask.Status(goal),
         ServiceTask.Toilets or ServiceTask.Napkins => (ServiceTask.Status(goal) << 1) | (PaperTask.CanPull ? 1 : 0),
         _ => ServiceTask.Status(goal)
     };
 
+    private static bool Changed(GameGoal goal, int status)
+    {
+        if (Shown.TryGetValue(goal, out int last) && status == last)
+            return false;
+        Shown[goal] = status;
+        return true;
+    }
+
     // 每个编号在一局最多抽到一次。只有状态变化才让原版重写卡片和短清单。
     [HarmonyPrefix, HarmonyPatch(typeof(PlanElement), "Update")]
     private static void Refresh(PlanElement __instance, ref bool ___textCreated)
     {
         var goal = __instance.MyGoal;
-        bool safe = goal == GameGoal.OpenSafe;
-        if (!safe && !ServiceTask.IsCustom(goal))
+#if RATLAB_TRIALS
+        if (goal == GameGoal.OpenSafe)
+        {
+            // 试验中的合计只出现在任务书和按键处，短清单不变。
+            if (Changed(goal, SafeSum.Total()))
+                ___textCreated = false;
             return;
-        int status = safe ? SafeSum.Total() : DisplayRevision(goal);
-        if (Shown.TryGetValue(goal, out int last) && status == last)
+        }
+#endif
+        if (!ServiceTask.IsCustom(goal) || !Changed(goal, DisplayRevision(goal)))
             return;
-        Shown[goal] = status;
         ___textCreated = false;
-        if (safe)
-            return; // 合计只出现在任务书和按键处，短清单不变。
         var screen = GameCanvas.instance ? GameCanvas.instance.GetScreen<GameScreen>() : null;
         if (screen)
             screen.UpdateTodo();
@@ -106,12 +119,14 @@ internal static class TaskBook
         {
             ServiceTask.Ovens or ServiceTask.Heist => NextRoom(goal),
             ServiceTask.Flour => ShowRoom(goal) ? SackRoom() : Location.Multiple,
+#if RATLAB_TRIALS
             ServiceTask.Sinks => Location.Multiple,
-            ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
-            ServiceTask.Candles or ServiceTask.Relight or ServiceTask.Napkins => Location.MainRestaurant,
+            ServiceTask.Candles => Location.MainRestaurant,
             ServiceTask.Pour => Location.Bar,
-            ServiceTask.Paper => Location.RestRoom,
+#endif
+            ServiceTask.Relight or ServiceTask.Napkins => Location.MainRestaurant,
+            ServiceTask.Toilets or ServiceTask.Paper => Location.RestRoom,
             _ => __result
         };
     }
@@ -144,18 +159,19 @@ internal static class TaskBook
             return true;
         bool completed = GameManager.instance.GoalCompleted(goal);
         int status = completed ? 0 : ServiceTask.Status(goal);
+#if RATLAB_TRIALS
+        if (TrialText(goal, status, completed, preferShort && !completed, addLocation) is string trial)
+        {
+            __result = "• " + trial;
+            return false;
+        }
+#endif
         if (completed && goal == ServiceTask.Toilets)
             status = TaskProgress.ToiletsDone;
-        if (completed && goal == ServiceTask.Doors)
-            status = 9;
-        if (completed && goal is ServiceTask.Candles or ServiceTask.Heist)
+        if (completed && goal == ServiceTask.Heist)
             status = 3;
         if (completed && goal == ServiceTask.Relight)
             status = 2 * Relight.Required;
-        if (completed && goal == ServiceTask.Pour)
-            status = MeteredPour.Complete;
-        if (completed && goal == ServiceTask.Sinks)
-            status = FaucetHold.Seconds << 2;
         if (completed && goal == ServiceTask.Paper)
             status = PaperTaskRules.Pulls;
         // 面粉袋传的是割过哪几袋。原版结算可能先于最后一帧进度，划线时直接显示已达标。
@@ -168,7 +184,7 @@ internal static class TaskBook
             __result += " <size=70%>· " + clue + "</size>";
         if (goal == ServiceTask.Heist && status != 3 && (!preferShort || addLocation) && ShowRoom(goal))
             __result += " <size=70%>· " + HeistClue(status) + "</size>";
-        if (addLocation && goal is ServiceTask.Candles or ServiceTask.Relight or ServiceTask.Napkins)
+        if (addLocation && goal is ServiceTask.Relight or ServiceTask.Napkins)
             __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
         // 侦察标记只取短句，下一处地点直接写进动作。仅双炉还没确定去哪一台时补两个房间。
         if (addLocation && preferShort && !completed && goal == ServiceTask.Ovens &&
@@ -264,40 +280,6 @@ internal static class TaskBook
         return Copy.Format(key, male, female, TaskProgress.PerToilet);
     }
 
-    private static string Pour(int status, bool brief)
-    {
-        if (status == MeteredPour.Complete)
-            return Copy["pour.ready"];
-        if (status == MeteredPour.OverflowCode)
-            return Copy["pour.spilled"];
-        int taps = ServicePour.OpenCount;
-        if (taps == 0 && status == 0)
-            return Copy.Format(brief ? "pour.short" : "pour.plan", MeteredPour.MinMarks, MeteredPour.MaxMarks, MeteredPour.Rate);
-        if (taps == 0)
-            return status < MeteredPour.MinMarks
-                ? Copy.Format(brief ? "pour.reopen" : "pour.leak", status, MeteredPour.HoldSeconds, MeteredPour.Rate)
-                : Copy.Format("pour.closed", status);
-        if (status > MeteredPour.MaxMarks)
-            return Copy.Format(brief ? "pour.sip" : "pour.rescue", status, MeteredPour.SipMarks);
-        if (brief && status < MeteredPour.MinMarks)
-            return Copy.Format("pour.watch", status, taps, MeteredPour.MinMarks, MeteredPour.MaxMarks);
-        string next = Copy.Format(status < MeteredPour.MinMarks ? "pour.filling" : "pour.close", status, taps);
-        return brief ? next : next + "\n" + Copy.Format("pour.target", MeteredPour.MinMarks, MeteredPour.MaxMarks);
-    }
-
-    private static string Sinks(int status, bool brief)
-    {
-        int seconds = status >> 2;
-        string key = seconds >= FaucetHold.Seconds ? "sinks.ready" : (status & 3) switch
-        {
-            1 => "sinks.restroom",
-            2 => "sinks.kitchen",
-            3 => "sinks.running",
-            _ => brief ? "sinks.short" : "sinks.plan"
-        };
-        return Copy.Format(key, seconds, FaucetHold.Seconds);
-    }
-
     private static string Caption(GameGoal goal, int status, bool brief) => (goal, status) switch
     {
         (ServiceTask.Ovens, 9) => Copy["ovens.restart"],
@@ -310,23 +292,13 @@ internal static class TaskBook
         (ServiceTask.Heist, 2) => Copy["heist.ring"],
         (ServiceTask.Heist, 3) => Copy["heist.ready"],
         (ServiceTask.Heist, _) => Copy[brief ? "heist.short" : "heist.plan"],
-        (ServiceTask.Pour, _) => Pour(status, brief),
-        (ServiceTask.Sinks, _) => Sinks(status, brief),
         (ServiceTask.Paper, _) => Paper(status, brief),
         (ServiceTask.Flour, _) => Copy.Format(status >= FlourTask.Required ? "flour.ready" :
             brief ? "flour.short" : "flour.plan", status, FlourTask.Required),
         (ServiceTask.Napkins, _) => Copy.Format(status >= NapkinTask.Required ? "napkins.ready" :
             brief ? "napkins.short" : "napkins.plan", status, NapkinTask.Required),
-        (ServiceTask.Candles, 1) => Copy["candles.long"],
-        (ServiceTask.Candles, 2) => Copy["candles.small"],
-        (ServiceTask.Candles, 3) => Copy["candles.ready"],
-        (ServiceTask.Candles, _) => Copy[brief ? "candles.short" : "candles.plan"],
         (ServiceTask.Relight, _) => Candles(status, brief),
-        (ServiceTask.Doors, 8) => Copy["doors.close"],
-        (ServiceTask.Doors, >= 10 and <= TaskProgress.DoorMax) => Copy.Format("doors.hold", (status - 10) / 10f),
-        (ServiceTask.Doors, 2 or 3 or 9) => Copy["doors.ready"],
-        (ServiceTask.Doors, 1) => Copy["doors.another"],
-        _ => Copy[brief ? "doors.short" : "doors.plan"]
+        _ => throw new System.ArgumentOutOfRangeException(nameof(goal), goal, null)
     };
 
     // 前一半数吹灭几支，后一半数点回几支。

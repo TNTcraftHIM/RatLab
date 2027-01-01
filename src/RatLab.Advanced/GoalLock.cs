@@ -38,7 +38,7 @@ internal static class GoalLock
         if (__state <= 0 || !Plugin.Active)
             return;
         Clock.Settled(__state, __instance.RestaurantRatingVar.Value, Plugin.GoalLockSeconds, Now);
-        // 同帧稍后的开门或微波炉 RPC 已处在锁内，不能等下一次逐帧更新才暂停。
+        // 同帧稍后的微波炉 RPC 已处在锁内，不能等下一次逐帧更新才暂停。
         if (Locked)
             ServiceTask.Pause();
     }
@@ -80,15 +80,18 @@ internal static class GoalLock
         // 酒瓶、酒桶和炉灶下也挂着独立的喝酒与开门交互。桌烛则没有任务父组件。
         if (target is AlcoholInteractable or RotatingDoorInteractable)
             return false;
+#if RATLAB_TRIALS
         if (target is BeerTapInteractable && ServiceTask.Revealed(ServiceTask.Pour))
             return true;
         if (target is OpenFaucetInteractable && ServiceTask.Revealed(ServiceTask.Sinks))
             return true;
+        if (target is CandleInteractable && ServiceTask.Revealed(ServiceTask.Candles))
+            return true;
+#endif
         if (target is PaperDispenser or KitchenInteract)
             return true;
         if (target is CandleInteractable)
-            return ServiceTask.Revealed(ServiceTask.Relight) || ServiceTask.Revealed(ServiceTask.Candles) ||
-                GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);
+            return ServiceTask.Revealed(ServiceTask.Relight) || GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);
         var goal = target as IGameGoalObject ?? target.GetComponentInParent<IGameGoalObject>();
         return goal != null && GameManager.instance.GoalIsActive(goal.GameGoal);
     }
@@ -125,7 +128,11 @@ internal static class GoalLock
     private static bool Sink(SinkOverflow __instance) => CanAdvance(__instance);
 
     [HarmonyPrefix, HarmonyPatch(typeof(BeerTapGoal), nameof(BeerTapGoal.Update))]
-    private static bool Beer(BeerTapGoal __instance) => !ServicePour.Owns(__instance) && CanAdvance(__instance);
+    private static bool Beer(BeerTapGoal __instance) =>
+#if RATLAB_TRIALS
+        !ServicePour.Owns(__instance) &&
+#endif
+        CanAdvance(__instance);
 
     [HarmonyPrefix, HarmonyPatch(typeof(GasLeakGoal), "Update")]
     private static bool Gas(GasLeakGoal __instance) => CanAdvance(__instance);

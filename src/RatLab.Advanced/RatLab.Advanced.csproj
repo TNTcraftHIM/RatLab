@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <!-- 练习房和离线回归单独编入电脑题目、推瓶时长和旧任务的原版交互补丁。 -->
+    <!-- 旧试验任务、交互补丁和接酒词表只供离线练习与回归使用。 -->
     <Compile Remove="ComputerVariants.cs;Rules/ComputerQuestions.cs;BottleWeight.cs" />
     <Compile Remove="Trials/**/*.cs" />
+    <EmbeddedResource Remove="Text/pour.tsv" />
     <ProjectReference Include="../RatLab.API/RatLab.API.csproj" Private="false" />
     <EmbeddedResource Include="RoleIcons.png" LogicalName="RatLab.RoleIcons.png" />
     <Reference Include="$(Managed)/UnityEngine.ImageConversionModule.dll" Private="false" />

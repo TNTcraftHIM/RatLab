@@ -13,9 +13,10 @@ internal static class ServiceAlerts
 {
     internal const string Kitchen = "ratlab.oven.kitchen", Storage = "ratlab.oven.storage";
     internal const string Male = "ratlab.toilet.male", Female = "ratlab.toilet.female";
+#if RATLAB_TRIALS
     internal const string East = "ratlab.door.east", North = "ratlab.door.north", West = "ratlab.door.west";
-
     internal const string Small = "ratlab.candle.small", Long = "ratlab.candle.long";
+#endif
     internal const string Relight = "ratlab.candle.relight";
     internal const string Paper = "ratlab.paper.dispenser";
     internal const string Flour = "ratlab.flour", Napkins = "ratlab.napkins";
@@ -30,8 +31,7 @@ internal static class ServiceAlerts
     {
         if (!Round.Active || GoalLock.Until > 0 || !ServiceTask.Revealed(goal))
             return;
-        // 门在留缝时立即报警，给厨师留出打断时间，锁定后不补报旧位置。
-        // 其余任务的最后一步随原版结算报警。
+        // 最后一步随原版结算报警，避免未扣星就提前提示完成。
         if (complete)
             PendingCompletion[goal] = (station, point);
         else
@@ -66,12 +66,14 @@ internal static class ServiceAlerts
     {
         Kitchen or Storage => ServiceTask.Ovens,
         Male or Female => ServiceTask.Toilets,
-        Small or Long => ServiceTask.Candles,
         Relight => ServiceTask.Relight,
         Paper => ServiceTask.Paper,
         Flour => ServiceTask.Flour,
         Napkins => ServiceTask.Napkins,
+#if RATLAB_TRIALS
+        Small or Long => ServiceTask.Candles,
         East or North or West => ServiceTask.Doors,
+#endif
         _ => null
     };
 
@@ -127,8 +129,11 @@ internal static class ServiceAlerts
         // 每侧能连续收纸。只有报警这一侧的计数增加，才显示新的双侧进度。
         bool active = _notice.Station switch
         {
+#if RATLAB_TRIALS
             Small => status == 1,
             Long => status == 2,
+            East or North or West => status is 1 or >= 11 and <= TaskProgress.DoorMax,
+#endif
             Relight => status == RelightTask.Required,
             Kitchen => status == (int)OvenProgress.Kitchen,
             Storage => status == (int)OvenProgress.Storage,
@@ -136,7 +141,7 @@ internal static class ServiceAlerts
             Female => TaskProgress.Female(status) > TaskProgress.Female(_notice.Before),
             Flour => status == _notice.Before + 1 && status < FlourTask.Required,
             Napkins => status == _notice.Before + 1 && status < NapkinTask.Required,
-            _ => status is 1 or >= 11 and <= TaskProgress.DoorMax
+            _ => false
         };
         if (!active)
             return;

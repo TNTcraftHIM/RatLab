@@ -38,8 +38,10 @@ internal static class LocalView
         TarotHud.Reset();
     }
 
+#if RATLAB_TRIALS
     internal static bool ApplyWires() => Plugin.TaskEnabled(TaskFeatures.Cables) &&
         WireShuffle.Apply((byte)(1 + Session.Epoch % 23));
+#endif
 
     internal static bool ApplyPhone() => Plugin.TaskEnabled(TaskFeatures.Phone) && PhoneDial.Apply(Session.Epoch);
 
@@ -85,8 +87,10 @@ internal static class LocalView
             cleanup.Run(PropLook.Reset);
             cleanup.Run(NativeHud.Reset);
             cleanup.Run(FieldEffects.Clear);
+#if RATLAB_TRIALS
             cleanup.Run(WireShuffle.Reset);
             cleanup.Run(SafeSum.Reset);
+#endif
             cleanup.Run(PhoneDial.Reset);
             cleanup.Run(() => Restaurant.Apply(0));
             cleanup.Finish();
@@ -101,10 +105,14 @@ internal static class LocalView
         {
             Restaurant.Apply(frame.Layout);
             ApplyPhone();
+#if RATLAB_TRIALS
             ApplyWires();
+#endif
         }
+#if RATLAB_TRIALS
         if (Plugin.TaskEnabled(TaskFeatures.Notes))
             SafeSum.Apply();
+#endif
         uint epoch = Session.Epoch;
         bool newRound = _epoch != epoch;
         if (newRound)

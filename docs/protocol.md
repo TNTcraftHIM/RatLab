@@ -720,7 +720,7 @@
 | 20～23 | 1011 烧餐巾 | 已烧纸团数 0～6，第 23 位恒为 0。大于 0 时回头点灯须为 0 |
 | 24～31 | 1009 去洗手间抽纸 | 已抽张数 0～20 |
 
-例如第三字节 `0x25` 表示第 0、2 号袋已割，烧掉 2 团纸。若首字节同时为 `0x32`，回头点灯的进度为 3，[整帧无效](../tests/RatLab.Tests/TaskProgressTests.cs)。隔离试验另走 `Pack` 和 `Valid`，第三、四字节分别按门缝和接酒进度解释。
+例如第三字节 `0x25` 表示第 0、2 号袋已割，烧掉 2 团纸。若首字节同时为 `0x32`，回头点灯的进度为 3，[整帧无效](../tests/RatLab.Tests/TaskProgressTests.cs)。只有定义 `RATLAB_TRIALS` 并启用 `ServiceTask.Experimental` 时，才用[试验进度](../src/RatLab.Advanced/Trials/Rules/TaskProgress.Trials.cs)的 `Pack` 和 `Valid`，将第三、四字节解释为门缝和接酒进度。正式帧仍用这两字节记录割袋、烧餐巾和抽纸。
 
 [回头点灯](../src/RatLab.Advanced/Relight.cs)沿用原版桌烛交互。鼠先空手吹灭任意 N 支可用的桌烛，再叼打火机点回这 N 支。房主复核请求来源、当前身体、距离、持物、目标和任务锁定。原版网络变量同步各支火焰。进度为 `s` 时，熄灭数应为 `s`（吹灭阶段）或 `2N − s`（点燃阶段）。物件与进度尚未对齐时，暂不提供操作或侦察点。法阵烛和血月浮烛不参与。
 
@@ -783,7 +783,7 @@
 
 1. [房主开局](../src/RatLab.Advanced/Plugin.cs)先查同版报告。任务异化按 `[Match] RandomPhone` 设置电话标志，按扩展池允许的抽纸选项设置 `Paper` 标志，职业对抗按 `[Match] CageCheck`、`FastPoison` 和 `PoisonTraps` 分别设置开笼、快速下药和鼠夹抹药标志，关掉鼠夹时不能抹药。首帧前准备电话和便签，失败只清除 `Phone`。电脑题库、咬线、推瓶和保险箱沿用原版，旧试验键不参与开局。
 2. 房主按预设抽取摆位和法阵。全员上报同版 API 和 Advanced 且任务和扩展池均开时，[正式抽签](../src/RatLab.Advanced/ServiceTask.cs)按勾选项依次尝试 1001、1002、1007、1009、1008、1010、1011。录像带、安眠药、保险箱保留原位。回头点灯只替换主线，须保留备用位，可用桌烛达到本局目标且开局全亮，有鼠可拿的打火机，原清单中没有吹蜡烛。割袋和烧餐巾都可占备用位。割袋抽完后若清单仍有回头点灯，就跳过烧餐巾。主线星数与备用位数不变。
-3. [客机收帧](../src/RatLab.Advanced/LocalView.cs)后应用 `Layout`、锁定时间和任务进度。[Session](../src/RatLab.Advanced/Network/Session.cs) 在首帧锁定 `Features`，局中不得更改。`TaskFeatures` 占 2 字节，已定义位的掩码为 `0x01FF`。包含未知位的帧整份拒收。`Cables = 1`、`Bottle = 2`、`Notes = 4` 仍限旧试验。正式局按 [TaskFrame](#taskframe) 或 [Frame](#frame) 的标志组合收发。`Features = 0` 不能判断任务总开关。
+3. [客机收帧](../src/RatLab.Advanced/LocalView.cs)后应用 `Layout`、锁定时间和任务进度。[Session](../src/RatLab.Advanced/Network/Session.cs) 在首帧锁定 `Features`，局中不得更改。`TaskFeatures` 占 2 字节，已定义位的掩码为 `0x01FF`。包含未知位的帧整份拒收。`Cables = 1`、`Bottle = 2`、`Notes = 4` 为旧试验保留，正式房主不启用。正式局按 [TaskFrame](#taskframe) 或 [Frame](#frame) 的标志组合收发。`Features = 0` 不能判断任务总开关。
 
 桌面 8 套、墙面 4 种、配套 12 组，使用 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的 `Tables`、`Walls` 和 `Sets` 查表。法阵另抽。`Layout = 20` 表示任务方案 2、法阵点 4。同一方案搬炉后为 `4116`。方案 384、法阵点 6 在原房时为 `3078`，搬炉后为最大合法值 `7174`。负数、法阵点 7、方案号大于 384、零方案带搬炉标志（如 `0x1000`）或更高位非零均拒收。法阵与笼位互斥由房主另验。
 

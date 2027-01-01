@@ -109,9 +109,11 @@ internal static partial class Session
         }
         while (epoch == 0 || epoch == _previous);
         Open(epoch, roles ? Phase.Match : Phase.Tasks, features);
+#if RATLAB_TRIALS
         // 判题用房主的线色。首帧发出前只尝试一次，不能在已经咬线后换色。
         if ((features & TaskFeatures.Cables) != 0 && !LocalView.ApplyWires())
             _features &= ~TaskFeatures.Cables;
+#endif
         // 号码和便签都就绪后才向客机启用，失败时整局沿用原版号码。
         if ((features & TaskFeatures.Phone) != 0 && !LocalView.ApplyPhone())
             _features &= ~TaskFeatures.Phone;
@@ -633,9 +635,16 @@ internal static partial class Session
         frame.WispActorPlusOne == 0 && frame.Duel.Empty && frame.Exile.Empty && frame.GunRecallUntil == 0 &&
         frame.CageMultiplier == 0;
 
-    private static bool ValidMatch(int layout, int progress, double until, TaskFeatures features) =>
-        (features & ~TaskFeatures.All) == 0 && Seating.Valid(layout) && ValidTime(until) &&
-        (ServiceTask.Experimental ? TaskProgress.Valid(progress) : TaskProgress.ValidMatch(progress));
+    private static bool ValidMatch(int layout, int progress, double until, TaskFeatures features)
+    {
+        if ((features & ~TaskFeatures.All) != 0 || !Seating.Valid(layout) || !ValidTime(until))
+            return false;
+#if RATLAB_TRIALS
+        if (ServiceTask.Experimental)
+            return TaskProgress.Valid(progress);
+#endif
+        return TaskProgress.ValidMatch(progress);
+    }
 
     private static bool ValidTasks(in TaskFrame frame) => frame.Phase == Phase.Tasks &&
         (frame.Features & RoleOnly) == 0 &&
