@@ -47,8 +47,6 @@
 | 侦察储备 4 秒，停 6 秒后每 6 秒补 1 秒，门槛 1.5 秒 | `Scout` `ScoutRest` `ScoutRecharge` `Rules/Reservoir.cs ScoutMinimum` | 没有依据 · 只能试玩 | 用满到回满 34 秒，约 12% 的时间能看。房主说先不加强（#13122） | 数报点后队友改没改路 |
 | 通灵师储备 16 秒，每 3 秒补 1 秒，停用后等 0 秒 | `Spirit` `SpiritRecharge` `SpiritRest` | 没有依据 · 只能试玩 | 用满到回满 64 秒，四分之一时间在外面 | 看离体一次做成几件事 |
 | 通灵师门槛 4 秒，每次至少扣 3 秒，离体 0.3 秒后能归位 | `Rules/Reservoir.cs Spirit()` `Jobs.cs _recallAfter` | 没有依据 · 只能试玩 | 0.3 秒略长于平均反应 [0.231 秒][反应]，能挡住连按误归位 | 试快速连按两次 |
-| 近身目标 0.75 米（归位、借尸、伪装，1.0.0 也用于代抽） | `RatStatus.cs Reach` | 没有依据 · 只能试玩 | 原版[第一人称探测 0.3 米][输入]量的是镜头，这里量两只鼠身，不能直接比 | 看要不要贴上去才选得中，会不会选错人 |
-| 开发版（未发布）塔罗师代抽，鼠身中心相距最多 0.25 米 | [Tarot.AllyReach](../../src/RatLab.Advanced/Tarot.cs) | 推算 · 待试玩 | 两只鼠的[碰撞半径各 0.1 米](../../tests/RatLab.Tests/AimRulesTests.cs)，贴身时中心相距 0.2 米，另留 0.05 米间隙（待试玩） | [笼内外分别试](../playtest.md#塔罗师和赌徒)，记录误给队友抽和贴近后仍选不中的次数 |
 | 换位冷却 20 秒，扣 15% | `SwapCd` `SwapCost` | 没有依据 · 只能试玩 | 15% 等于 36 秒自然挨饿 | 记被换走的人停工几秒 |
 | 百变鼠每 30 秒换招 | `wildcard.rotation` | 没有依据 · 只能试玩 | v11 加入后没变过，没写原因 | 看有没有还没用就换掉的招 |
 | 幽影站定 5%～10%，静步 16%，走路 44%，开始互动 27%，冲刺 100% | `Rats/Wisp.cs Resting` `Rules/WispRules.cs SpeedPower` `Rules/WispRules.cs ActionStart` `Rules/WispRules.cs SettleSeconds` | 房主看录像定下 #14743 | 在 2、5、10 米和画面边缘各拍一段，按「正面看得清，远处和余光不显眼」选定 | 暗处和亮处各站一次，问厨师看没看见 |
@@ -72,6 +70,19 @@
 | 教皇开门最多 5 秒 | `TarotCage.cs openTimer` | 原版 | 跟[原版开笼][动作]一样，门开 5 秒 | 查原版数据 |
 | 离地 0.2 秒内仍算在地上 | `Rules/Flight.cs GroundGrace` | 原版 | 原版[离地约 0.2 秒内还能起跳][输入] | 查原版数据 |
 | 假碗离圆心约 0.50 米 | `Rules/DecoyFormation.cs BowlRadius` | 推算 | 碗宽 0.215 米，相邻碗心隔两个碗宽，0.215 ÷ sin(π/7) = 0.496 | 重算 |
+
+## 交互距离
+
+1.0.0（`6050f304`）用 `RatStatus.Reach` 的 0.75 米判断多种动作，包括代抽和自动找鼠替身。开发版（未发布）按动作分开。[原版鼠第一人称探测][输入]的 0.3 米从鼠眼量到命中面。下表的身体距离、复核上限和额外余量都由模组决定。
+
+| 动作 | 从哪量到哪 | 依据 | 怎么核对 |
+| --- | --- | --- | --- |
+| [代抽](../../src/RatLab.Advanced/Tarot.cs)和[套鼠替身](../../src/RatLab.Advanced/Puppet.cs) | 两个控制器包围盒中心的三维距离，最多为两者水平半径之和加 0.05 米 | [ContactDistance](../../src/RatLab.Advanced/InteractionReach.cs) 取双方 `bounds.extents.x`。原版鼠各 0.10 米，中心距上限 0.25 米。间隙待试玩 | [改变任一鼠半径](../../tests/RatLab.Smoke/CardScenarios.cs)，分别试临界点和再远 1 毫米。另试准星只擦到抓取范围 |
+| [通灵师归位或借尸](../../src/RatLab.Advanced/Projection.Target.cs) | 两个角色控制器原点之间，`BodySearch` 为 0.75 米 | 沿用 1.0.0，待试玩 | 试隔墙、等距和多个候选 |
+| [叫醒、拆夹、治疗](../../src/RatLab.Advanced/TrapSnare.cs) | 房主复核两个控制器原点间距，取 `AssistLimit` 0.75 米和施救者 `MaxInteractDistance + InteractRadius` 中较大者 | 沿用 1.0.0，待试玩 | 分开核对本机出现交互提示和房主接受读条的位置 |
+| [鼠操作任务机关](../../src/RatLab.Advanced/ServiceGoals.cs) | 控制器原点到各任务指定的交互点，`RatTaskLimit` 为 0.75 米 | 沿用 1.0.0，待试玩 | 对照纸架近侧和桌烛的位置 |
+| [厨师复位、抹药](../../src/RatLab.Advanced/TrapSnare.cs)或操作任务机关 | 镜头到夹口中心或指定交互点，`MaxGrabDistance` 加 `ChefUseSlack` 0.2 米 | 原版抓取距离另加 1.0.0 的复核余量，待试玩 | 比较静止与移动中起手，记录房主拒绝的位置 |
+| [练习房电话](../../extensions/Practice/PhoneRelay.cs) | 鼠眼到便签上的字，`ClueDistance` 为 0.75 米 | 沿用 1.0.0，待试玩 | 靠近和离开时试切难度 |
 
 ## 厨师流派和通用工具
 
@@ -99,7 +110,7 @@
 | 枪手瞄准的范围宽 3 个身位，半径 0.3 米 | `Rules/BeamRules.cs Bodies` | 没有依据 · 只能试玩 | 待试玩。[房主](../decisions.md)没给数。放逐者的圈画两个身位、沾边就算，合起来也是 3 个，照着取 | 记按几次拉进几次。随手一按都中就收窄，总差一点就放宽 |
 | 锁定到入场 0.25 秒，命中后停留 0.3 秒 | `Rules/BeamRules.cs Seconds`、`Rules/DuelState.cs HitSeconds` | 没有依据 · 只能试玩 | 锁定期间冲刺的鼠能跑 0.42 米。命中后留场是为了让双方看清最后一枪 | 轮换主客，分别问鼠是否收到预警、双方是否看清命中。记入场前取消和回场太慢的次数 |
 | 决斗弹比原版粗 0.08 米 | `Rules/BeamRules.cs BulletRadius` | 没有依据 · 只能试玩 | 待试玩。房主只说「宽一点点」（#14636） | 和决斗 10 秒、4 发一起记命中率 |
-| 房主复核时比瞄准的范围放宽 0.5 米 | `Rules/BeamRules.cs HostSlack` | 没有依据 · 只能试玩 | 待试玩。冲刺的鼠 0.3 秒跑 0.5 米，0.3 秒是估的网络延迟，没实测 | 跨电脑记「套住了却没进场」的次数。常见就放宽 |
+| 枪手锁定时房主复核瞄准半径放宽 0.5 米 | `Rules/BeamRules.cs HostSlack` | 没有依据 · 只能试玩 | 待试玩。冲刺的鼠 0.3 秒跑 0.5 米，0.3 秒是估的网络延迟，没实测 | 跨电脑记「套住了却没进场」的次数。常见就放宽 |
 | 赢了决斗，剩余冷却减半 | `Chefs/Gunslinger.cs Won` | 没有依据 · 只能试玩 | 待试玩。[房主的决定](../decisions.md)里没有记录。比例和下面放逐失败的减半一样 | 看枪手能不能接着打第二场，鼠会不会连着被拉走 |
 | 放逐每次失误扣 20% | `ExileMissCost` | 没有依据 · 只能试玩 | 三次共 60%，等于 144 秒自然挨饿 | 看回场的鼠是先救人还是先找吃的 |
 | 方向挑战每组展示 2 秒、末组 2.35 秒，跟按每步 1.25、0.9、0.65 秒 | `Rules/OrdersRound.cs PreviewSeconds` `Rules/OrdersRound.cs FinalPreviewSeconds` `Rules/OrdersRound.cs Phase.Answer` | 没有依据 · 只能试玩 | 最快一档是平均反应的 2.8 倍，四选一会更慢，没找到对应的数 | 记通关率，和绳关比 |
@@ -126,6 +137,7 @@
 
 | 名称和数值 | 代码 | 依据类别 | 依据 | 怎么核对 |
 | --- | --- | --- | --- | --- |
+| 开发版（未发布）房门到位误差小于 1° | [RoomDoor](../../src/RatLab.QoL/RoomDoor.cs) | 推算 · 待试玩 | 沿用[押送检查](../../tests/RatLab.RushTrio/Exercise.cs)的角度误差。趋近距离取厨师的 `MaxGrabDistance`，门宽按门轴与门框中心的位置推算 | [对照](../../tests/RatLab.Smoke/DoorScenarios.cs)穿门、停在门外、沿墙走过和转身离开 |
 | 职业说明停 11 秒 | `RoleIntro.cs _until` | 推算 | 最长一条英文 220 字符，按字幕上限[每秒 20 字符][字幕英]要 11 秒。最长的中文 88 字，按[每秒 9 字][字幕中]要 9.8 秒 | 说明变长就重算 |
 | 决斗胜利或取消，回场后提示 1.25 秒 | `Rules/DuelState.cs ResultSeconds` | 推算 | 按同一条字幕上限，中文最长一句 11 个字要 1.22 秒，英文 25 个字符正好 1.25 秒。时长还管着回合锁，文案加长就不够读 | 每句不超过 11 个汉字或 25 个英文字符 |
 | 搬笼没空位的提示停 2 秒 | `CageHint.cs NoticeSeconds` | 推算 | 英文 36 字符，按同一条上限要 1.8 秒，取整 | 说明变长就重算 |

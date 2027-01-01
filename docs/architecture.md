@@ -5,6 +5,7 @@
 | 这次要改什么 | 从这里开始 |
 | --- | --- |
 | 房间人数、普通开笼 | [QoL](../src/RatLab.QoL) 持有房规。其他模块读取人数，只用来预览或判断本局条件 |
+| 死亡幽灵关房门（开发版，未发布） | [QoL 的 RoomDoor](../src/RatLab.QoL/RoomDoor.cs) 只在房主端处理。厨师开门、趋近或穿门时，死亡幽灵要[让出通道](hooks.md#核对权限与场景)。活鼠和离体通灵师照常 |
 | 加职业、任务、布局、物品或房规 | 按[加内容要改哪里](adding-content.md)的顺序改，没有检查会发现的步骤在那里标了出来 |
 | 职业能否入池 | [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 统一判定。大厅预览、正式分配和百变鼠候选都按老鼠总数判断是否有队友 |
 | 新插件展示自己的设置 | 接入 [Panel](api.md#设置与规则的归属)，用[茶歇示例](../examples/TeaBreak/README.md)验证。房规可读不代表插件已安装 |
@@ -213,6 +214,10 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [警觉](../src/RatLab.Advanced/ScoutAlert.cs)由 [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 按当前鼠职绘制，不读写侦察储备。职业局由真人厨师端 [ScoutSight](../src/RatLab.Advanced/Network/ScoutSight.cs) 在 `GameCamera.LateUpdate` 后采样实际相机。检查视口、近远裁面、渲染层、鼠身网格和藏身状态，至少两个身体可见点无遮挡才报可见。房主按 [ScoutSignal](protocol.md#scoutsignal) 核对身体与职业，只转发给对应侦察员。接收端用本机已同步的位置与镜头方向画亮边，断视、过期或失去资格即收起。仅练习房保留本地估计。遮挡边缘、采样频率与网络延迟仍可能影响结果。
 
+### 交互距离
+
+开发版（未发布）用 [InteractionReach](../src/RatLab.Advanced/InteractionReach.cs) 区分贴身、查找身体和复核救援。塔罗师代抽和傀儡师套鼠替身共用 `AimedBody`。本机从鼠眼沿准星直射，射程取 `MaxInteractDistance`，只认首先命中的其他鼠的 `GunHitbox`。本机和房主都按两只鼠当前的水平半径核对中心间距，房主不改选目标。通灵师归位或借尸则量两个控制器原点之间的距离，再查通路。队友救援先由原版交互选中目标，[房主](../src/RatLab.Advanced/TrapSnare.cs)另查施救距离和遮挡。任务机关各自指定[复核点](../src/RatLab.Advanced/ServiceGoals.cs)。各项[数值与出处](research/numbers.md#交互距离)分开记录。
+
 ### 通灵师的两种借尸
 
 **生前离体。** [Projection](../src/RatLab.Advanced/Projection.cs) 让原身留在场内，玩家控制幽灵。[ScoutVision](../src/RatLab.Advanced/ScoutVision.cs) 每 0.2 秒查找可借鼠尸，绘制前重新核对资格。紫色原身与青绿色鼠尸重叠时优先标出原身。原身在 0.75 米内、未被抱且无遮挡时优先归位。改借别的鼠尸时原身死亡，新身体沿用原饱食度。这次换身保留送笼次数，也不占用首次死亡后的还魂机会。
@@ -410,7 +415,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **保留原职业。** [Jobs.Assigned](../src/RatLab.Advanced/Jobs.cs) 优先返回现任内鬼身份，原分配保留。被策反时收起已开启的储备技能，保留剩余储备和各技能的冷却记录。换人后前内鬼恢复原职业，普通鼠仍是普通鼠。百变鼠保留牌组和原换招时刻，担任内鬼期间不换招。若归队时已到期，下次更新再换招。
 
-**内鬼的任务界面（开发版，未发布）。** [LocalView.IsMole](../src/RatLab.Advanced/LocalView.cs) 按本局内鬼的玩家编号判断，死亡换成幽灵或个人帧暂时中断时仍生效。[DrawMoleMap](../src/RatLab.Advanced/MoleMap.cs) 收起短清单、任务卡和星数，[MoleHighlights](../src/RatLab.Advanced/MoleHighlights.cs) 从本机嗅觉列表移除任务物件，保留鼠身与帽子的描边。地图、公共消息和任务交互保留。换人时前任恢复显示。
+**内鬼的任务界面（开发版，未发布）。** [LocalView.IsMole](../src/RatLab.Advanced/LocalView.cs) 按本局内鬼的玩家编号判断，死亡换成幽灵或个人帧暂时中断时仍生效。[DrawMoleMap](../src/RatLab.Advanced/MoleMap.cs) 收起短清单、任务卡和星数，近身操作行也隐藏任务计数。[MoleHighlights](../src/RatLab.Advanced/MoleHighlights.cs) 从本机嗅觉列表移除任务物件，保留鼠身与帽子的描边。地图、公共消息和任务交互保留。换人时前任恢复显示。
 
 **死亡与复活。** 房主确认现任内鬼的身体死亡时，立即清空报点等待和旧传送机会，向牧羊人提示死亡。断线、身体暂缺、离体都不算死亡。没有换人就先复活，原玩家仍是内鬼。先换人再复活，按原职业归队。具体字段见[重新策反](protocol.md#重新策反)。
 
@@ -428,7 +433,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 傀儡师的控制与显示
 
-**先看瞄准的物品。** 正式联机与练习共用 [Puppet.TryStart](../src/RatLab.Advanced/Puppet.cs)。[原版拾取候选](../src/RatLab.Advanced/Puppet.Prop.cs)优先，准星选中的物品失效时不改选队友。[傀儡师画面](../src/RatLab.Advanced/Rats/Puppeteer.cs)在起手与解除时均经 `Press` 上报[请求](protocol.md#披物请求)，披物附带鼠眼视线与原物目标，房主复核目标与可达性。没有物品目标时，房主选 0.75 米内最近且无遮挡的合格队友或鼠尸。内鬼和昏迷队友也可入选，扶起读条中的目标除外。已有伤势与自然醒来时间保留，套身期间拒绝新的扶起请求。
+**先看瞄准的物品。** 正式联机与练习共用 [Puppet.TryStart](../src/RatLab.Advanced/Puppet.cs)。[原版拾取候选](../src/RatLab.Advanced/Puppet.Prop.cs)优先，准星选中的物品失效时不改选队友。[傀儡师画面](../src/RatLab.Advanced/Rats/Puppeteer.cs)在起手与解除时均经 `Press` 上报[请求](protocol.md#披物请求)，披物附带[按键时的镜头位置和朝向](../src/RatLab.Advanced/Roles/RoleAim.cs)与原物目标。没有物品候选时，须[贴近并瞄准](#交互距离)队友或鼠尸。房主只复核选中的身体，失效时不改选。内鬼和昏迷队友也可入选，扶起读条中的目标除外。已有伤势与自然醒来时间保留，套身期间拒绝新的扶起请求。
 
 **披的是同一件原物。** [PropPickup](../src/RatLab.Advanced/PropPickup.cs) 要求物品带刚体、无人持有、物权在房主且厨鼠都能拿。戒指、预订牌、有人藏身的碗和正在进食读条的食物都不能披。通过原版拾取建立双向持有与物权。全员沿用 `PuppetActor`、`PuppetShell` 读取本体和鼠替身或物品的网络编号。客机可先收到配对，再等原版引用与物权一致，[PropLook](../src/RatLab.Advanced/PropLook.cs) 才隐藏鼠身、帽子和名牌，把原物对齐脚底。鼠身继续碰撞，物品自身碰撞暂时关闭。解除时先恢复显示、碰撞和刚体，再处理放下或换手。
 

@@ -51,15 +51,15 @@
       "group": "先锋",
       "needsTeammate": true,
       "position": "伪装脱身",
-      "action": "空手按 F 披上瞄准的物品，或用身旁的队友、鼠尸伪装。再按 F 解除",
+      "action": "空手对准物品按 F 披上。想用替身，贴近并对准活队友或鼠尸按 F。再按 F 解除",
       "effect": "伪装成功即冷却 20 秒，扣 5 个百分点饱食度，每秒另扣 1 个百分点。队友叼着的东西留在原地。厨师抓替身、拿走原物或掀碗时加速 2 秒，主动解除不加速"
     },
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "饱食度高于 5% 时，空手对准近处的物品，看到「披上物品」按 F。优先选中厨师和鼠都能拿的原物。戒指、预订牌和已有鼠的碗不能披。披物时不能互动，再按 F 把原物放在脚边。被抓时厨师拿走原物。移开准星，按 F 伪装成 0.75 米内最近的合格队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。傀儡师本人须清醒。可以带走昏迷的队友，不会解除眩晕，也不会治伤。发动时双方须在笼外、未读条、没进碗或管道，之间不能有遮挡。用队友或鼠尸伪装成功后仍能互动，可以带着替身钻鼠洞、躲进碗里。厨师要先拿走碗才能抓鼠，揭碗后伪装仍在。活队友可以叼着东西，伪装成功才会把东西留在原地。内鬼也能当替身。还叼着东西的鼠尸不能选。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
+    "play": "饱食度高于 5% 时，空手对准近处的物品，看到「披上物品」按 F。优先选中厨师和鼠都能拿的原物。戒指、预订牌和已有鼠的碗不能披。披物时不能互动，再按 F 把原物放在脚边。被抓时厨师拿走原物。贴近活队友或鼠尸，对准无遮挡的鼠身按 F 伪装。两鼠中心相距不超过 0.25 米。按下后目标失效就取消，不会改选别的鼠。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。傀儡师本人须清醒。可以带走昏迷的队友，不会解除眩晕，也不会治伤。发动时双方须在笼外、未读条、没进碗或管道，之间不能有遮挡。用队友或鼠尸伪装成功后仍能互动，可以带着替身钻鼠洞、躲进碗里。厨师要先拿走碗才能抓鼠，揭碗后伪装仍在。活队友可以叼着东西，伪装成功才会把东西留在原地。内鬼也能当替身。还叼着东西的鼠尸不能选。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
     "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。再按 F 解除伪装。在碗里按 F 会自动出碗并解除伪装，不用另按交互键。饱食耗尽也会解除。冷却期间不能再次伪装。厨师抓住替身、拿走你披的原物或掀开你躲的普通碗时，你自动加速。2 秒内当前水平推力提高 35%。不用冲刺也能加速，冲刺照常耗体。主动解除不加速。自己出碗也不加速。你会在当前位置现身，不会隐身或传送回起点。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
-    "practice": "按 H 进「老鼠职业 → 傀儡师」，选「傀儡师 · 物品伪装」。按 F 披上食物，G 让厨师拿走。按 R 重练，试着自己按 F 放下。按两次 Y 换到碗，躲进碗里再让厨师掀碗。另选「傀儡师·队友」或「傀儡师·鼠尸」试带着替身互动。",
-    "source": "RatLab.Advanced / Puppet.FindTarget · Puppet.TryStart · PropPickup.Eligible · PropInteraction.Blocked · PropPickup.TryTransfer · PropPickup.Drop · Puppet.BowlLifted · Puppet.CanEnter · Puppet.ControlMatches · Puppet.HidePickup · Puppet.Detach · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Uncover · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
+    "practice": "按 H 进「老鼠职业 → 傀儡师」，选「傀儡师 · 物品伪装」。按 F 披上食物，G 让厨师拿走。按 R 重练，试着自己按 F 放下。按两次 Y 换到碗，躲进碗里再让厨师掀碗。另选「傀儡师·队友」或「傀儡师·鼠尸」，贴近并对准鼠身按 F，试着带替身互动。",
+    "source": "RatLab.Advanced / Puppet.PreviewObject · InteractionReach.AimedBody · InteractionReach.Nearby · Puppet.CanWearShell · Puppet.TryStart · PropPickup.Eligible · PropInteraction.Blocked · PropPickup.TryTransfer · PropPickup.Drop · Puppet.BowlLifted · Puppet.CanEnter · Puppet.ControlMatches · Puppet.HidePickup · Puppet.Detach · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Uncover · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
   },
   {
     "name": "飞鼠",

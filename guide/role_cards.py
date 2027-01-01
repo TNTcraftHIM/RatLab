@@ -105,7 +105,7 @@ def mole_jump_cost():
     return float(source_value("Shepherd.cs", r"\bJumpCost\s*=\s*([.\d]+)f;")) * 100
 
 
-def tarot_ally_reach():
+def rat_contact_distance():
     # InteractionReach.ContactDistance uses both live bounds. The guide shows two stock rats.
     stock_radius = .10  # Build 27255890, measured in metres. See AimRulesTests.Body.
     gap = float(source_value("InteractionReach.cs", r"\bContactGap\s*=\s*([.\d]+)f"))
@@ -248,8 +248,11 @@ def rat_facts(roles):
         "job.magician": (magician["magician.held"], ("换不了时，连按两次挣扎。", "If you can't swap, tap twice to struggle.")),
     }
     more = {
-        "job.puppeteer": ("饱食度须高于 {cost}%。披物时再按技能键，原物落在脚边。",
-                          "Start with over {cost}% Fullness. Press again to drop the item at your feet."),
+        "job.puppeteer": ("饱食度须高于 {cost}%。披物时再按技能键，原物落在脚边。"
+                          "贴近活队友或鼠尸，对准无遮挡的鼠身。两鼠中心相距不超过 {reach} 米。目标失效就取消，不会改选别的鼠。",
+                          "Start with over {cost}% Fullness. Press again to drop the item at your feet. "
+                          "For a stand-in, aim directly at a teammate or rat corpse in clear sight. Your centers must be no more than {reach} m apart. "
+                          "If the target becomes invalid, the disguise fails without picking another rat."),
         "job.wildcard": ("点当前抽到的鼠职查按法。抽空时先做任务或救队友。",
                          "Pick the role you've drawn to see its controls. Blank draw? Do tasks or free a teammate."),
         "job.medium": ("先用法阵或被天使复活过，就不能再借尸还魂。", "A revival at the circle or by The Angel uses up this second life."),
@@ -329,7 +332,7 @@ def render_roles(inputs, roster):
         raise ValueError("Update the caged role instructions to match CanUseInCage")
     keys = keycaps(inputs)
     facts = {**keys, **{job: tuple(map(escape, names["job." + job.lower()])) for job in cage},
-             "jump": mole_jump_cost(), "reach": tarot_ally_reach(),
+             "jump": mole_jump_cost(), "reach": rat_contact_distance(),
              "immune": float(source_value("Rules/Balance.cs", r"EscapeImmunitySeconds\s*=\s*([.\d]+)f;"))}
 
     by_rat, by_style = rat_facts(rats), chef_facts()

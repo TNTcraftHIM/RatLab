@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 from brand import role_art, role_mark, switch_defaults, theme
 from budget import load_json, own_numbers, own_roles, own_words, render_budget
 from role_cards import (ADVANCED, chef_presets, chef_times, gambler_miss_cooldown, load_roster, mole_food_percent,
-                        mole_jump_cost, render_roles, source_value, tarot_ally_reach, translations, trap_poison_seconds,
+                        mole_jump_cost, rat_contact_distance, render_roles, source_value, translations, trap_poison_seconds,
                         tuning_defaults)
 
 HERE = Path(__file__).resolve().parent
@@ -280,7 +280,7 @@ def build(out=None):
              "__GAMBLER_MISS__": f"{timing['gambleMiss']:g}",
              "__MOLE_FOOD_PERCENT__": f"{timing['moleFoodPercent']:g}",
              "__MOLE_JUMP_COST__": f"{timing['moleJumpCost']:g}",
-             "__TAROT_REACH__": f"{tarot_ally_reach():g}",
+             "__RAT_CONTACT_DISTANCE__": f"{rat_contact_distance():g}",
              "__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
              "__ROOM_FURNITURE__": "</p>\n              <p>".join("原 " + line for line in furniture),
              "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"])),

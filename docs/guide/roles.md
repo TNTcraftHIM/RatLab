@@ -46,9 +46,9 @@ Press <kbd>F</kbd> for Burst. Sprinting is free for 4s.<br>While held, tap <kbd>
 
 ### <a id="puppeteer" href="#puppeteer"><img src="../../guide/roles/job.puppeteer.svg" width="56" height="56" alt="Puppeteer icon" align="absmiddle"></a>&nbsp;Puppeteer
 
-Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 20s cooldown · Costs 5% Fullness, then 1% per second
+Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 20s cooldown · Costs 5% Fullness, then 1% per second. In the unreleased build, aim directly at a teammate or rat corpse in clear sight, within 0.25 m center to center. If that target becomes invalid, the disguise fails without picking another rat.
 
-Press <kbd>F</kbd> empty-handed to wear the item you aim at, or use a nearby teammate or corpse as a stand-in.<br>If the chef takes your stand-in, your item or your bowl, you get a burst of speed.
+Press <kbd>F</kbd> empty-handed to wear an item. To use a teammate or corpse, get close and aim at it.<br>If the chef takes your stand-in, your item or your bowl, you get a burst of speed.
 
 - **When caught** · Disguised, the chef takes your cover while you escape; otherwise you're caught like any rat.
 - **How to beat it** · If an item runs, pick it up. The rat speeds up once you take its cover, but it is right there, so keep chasing.

@@ -81,7 +81,7 @@
 | --- | --- |
 | 欺诈师 | 选[六鼠分身、镜像换身或镜像围圈](#比较三种分身)。空手站稳后按 F，G 换玩法。六鼠分身里按 Y 躲碗，再按 F 放假碗 |
 | 格斗家 | 被抱时连按 F。技能就绪且厨师不免疫时，同一次被抱累计 8 次有效按键，拉扯 4 次后挣脱，厨师眩晕 1 秒。按 G 让厨师放手，自由时按 F 主动爆发 |
-| [傀儡师](#傀儡师) | 选队友、鼠尸或物品伪装。空手按 F 伪装，按 G 让厨师来抓。想练揭碗脱身，在物品伪装里按两次 Y 换到碗 |
+| [傀儡师](#傀儡师) | 选队友、鼠尸或物品伪装。空手对准物品，或贴近并对准鼠身，按 F 伪装，按 G 让厨师来抓。想练揭碗脱身，在物品伪装里按两次 Y 换到碗 |
 | [通灵师](#死后借尸) | 空手按 F 离体，回到紫色原身旁按 F 归位。离体后按 Y 准备鼠尸。想练死后借尸，活着时先按 G |
 | 萨满 | 按 F 落雷让厨师松手并眩晕 1 秒。按 G 换成拿奶酪，再试一次 |
 | 魔术师 | 按 F 和队友换位。G 轮换笼里与手中、手中与笼里、普通换位。双方的物品留在各自原地，笼门仍要手动打开 |
@@ -107,7 +107,7 @@
 按 **H → 老鼠职业 → PgDn → 塔罗师**，选第二页第五行。默认随机。
 
 1. **按 T 选牌。** 也可以按 **H** 点「选牌」。同一页有 15 张牌和随机选项，共 4 行，每行 4 项。点击一项，或用方向键选中再按回车，立即重开这堂课。只想看看，按 **Esc** 返回。
-2. **按 F 抽牌。** 先选「太阳」，贴近陪练并对准鼠身。两只鼠的中心距离不能超过 **0.25 米**。看到「替队友抽牌」再按 **F**，确认队友的饱食度回满。按 **R** 重练同一张，移开准星给自己抽。
+2. **按 F 抽牌。** 先选「太阳」，贴近陪练并对准鼠身。默认体型下，两只鼠的中心距离不能超过 **0.25 米**。看到「替队友抽牌」再按 **F**，确认队友的饱食度回满。按 **R** 重练同一张，移开准星给自己抽。
 3. **试试代抽距离。** 等冷却结束，或在 **H** 菜单选「结束冷却」。对准陪练，慢慢后退，直到「替队友抽牌」变成「为自己抽牌」。在笼外也可以按 **G** 移远或叫回陪练。按 **T** 可以改选另一张。离开这堂课再回来，恢复随机。
 
 | 想试的牌 | 怎么布置场景 |
@@ -142,7 +142,7 @@
 
 按 **H → 老鼠职业 → 傀儡师**，选「傀儡师 · 队友」「傀儡师 · 鼠尸」或「[傀儡师 · 物品伪装](#物品伪装)」。空手、没有读条且饱食度高于 5% 时，按 **F** 伪装。成功扣 5 个百分点，立即开始 **20 秒冷却**。伪装期间每秒再扣 1 个百分点。再按 **F** 可主动解除。按 **R** 重练当前项目并重置冷却。
 
-**队友和鼠尸**　把准星从物品移开，等提示变成「伪装」再按 **F**，会套上 0.75 米内最近且无遮挡的合格队友或鼠尸。队友叼着的东西留在原地。按 **T** 切换第一和第三人称，披物或藏碗时不能切。按 **G** 让厨师抓走替身，再按 **G** 让他放手。想练搬运，在队友练习里按 **R** 重开，先按 **Y** 让队友昏迷 8 秒，再按 **F** 带走或放下。原有倒计时继续，带走不会治伤。
+**队友和鼠尸**　贴近陪练或鼠尸，对准鼠身。移开准星或退远，确认「伪装」提示消失。再贴近瞄准，看到「伪装」后按 **F**。队友叼着的东西留在原地。按 **T** 切换第一和第三人称，披物或藏碗时不能切。按 **G** 让厨师抓走替身，再按 **G** 让他放手。想练搬运，在队友练习里按 **R** 重开，先按 **Y** 让队友昏迷 8 秒，再按 **F** 带走或放下。原有倒计时继续，带走不会治伤。
 
 **披着鼠替身仍可互动。** 按 **E** 叼起奶酪，按住右键吃一口，再按 **E** 放下，替身还在。也能带它钻管，或空手对准空碗按 **E** 躲进去。
 
@@ -510,7 +510,7 @@ Open **Chef skills** and press **Page Down**. Choose **Gambler**, the only entry
 Open **Rat roles**, press **Page Down** and choose **Tarot Reader** in the fifth row. The drill starts in random mode.
 
 1. Press **T**, or open **H** and select **Choose card**. Choose from 15 cards and a random option in a 4 × 4 grid. Click it or use the arrow keys and **Enter** to restart the drill. Press **Esc** to go back without changing your choice.
-2. Choose **The Sun**. Move within **0.25 m** of your ally, measured from center to center. Aim at their body and press **F** when you see **Draw for ally**. Their Fullness bar should fill up. Press **R** to retry the same card and look away to draw for yourself.
+2. Choose **The Sun**. For two standard-sized rats, move within **0.25 m** of your ally, measured from center to center. Aim at their body and press **F** when you see **Draw for ally**. Their Fullness bar should fill up. Press **R** to retry the same card and look away to draw for yourself.
 3. Wait for the cooldown or open **H** and choose **End cooldown**. Aim at your ally and back away until **Draw for ally** changes to **Draw for self**. Outside the cage, press **G** to move your ally away or bring them back. Switching to another drill resets card selection to random.
 
 | Card | What to try |
@@ -647,7 +647,7 @@ When the ring enters the nest, the game crosses off the task. The restaurant los
 
 Press **H → Rat roles → Puppeteer**. Choose **Puppeteer · Teammate**, **Puppeteer · Corpse** or **Puppeteer · Item disguise**. Start empty-handed with more than 5% Fullness and no interaction in progress. A successful **F** disguise costs 5 Fullness points, starts a 20-second cooldown and drains another point each second. Press **F** again to remove it. **R** restarts the current drill and resets the cooldown.
 
-- **Teammate or Corpse.** Aim away from items and wait for **Disguise** before pressing **F**. You take the nearest eligible rat within 0.75 m with a clear path. **T** switches views unless you are wearing an item or under a bowl. In Teammate, **Y** stuns the helper for 8 seconds. Use **F** to carry or release them without healing or restarting the stun. While wearing a rat you can still pick up cheese with **E**, hold right-click to eat, drop it with **E**, use tubes or hide under an empty bowl.
+- **Teammate or Corpse.** Move up to the helper or corpse and aim at its body. Look away or back up to check that **Disguise** disappears. Move close, aim again and press **F** when the prompt returns. **T** switches views unless you are wearing an item or under a bowl. In Teammate, **Y** stuns the helper for 8 seconds. Use **F** to carry or release them without healing or restarting the stun. While wearing a rat you can still pick up cheese with **E**, hold right-click to eat, drop it with **E**, use tubes or hide under an empty bowl.
 - **Under a bowl with a stand-in.** Press **G** to have the chef lift the bowl. You get a 2-second boost and keep the stand-in. Press **G** to put the bowl down, then **G** again to have the chef catch the stand-in and restart the boost. Pressing **F** under the bowl removes the disguise and takes you out without a boost. Pressing **F** after the chef lifts it preserves the time left on the boost.
 - **Item disguise.** Start with food. **Y** cycles to an item, then a bowl, then back to food. **R** repeats the same type. The drill uses food you can eat in bites and an available poison bottle or bullet. Aim at a free pickup within reach that both rats and chefs can hold. The ring, reserved sign and paper balls cannot be worn. Use **E** to hide under an empty bowl. An eligible item under the crosshair takes priority over a nearby rat. If you turn away as you press **F**, losing the target costs nothing and leaves nearby allies alone.
 - **Food or item.** Press **F** at the **Wear item** prompt. The camera switches to third person. You can move but cannot interact, eat, throw, open the cage or hide under a bowl. Press **F** to put the original item at your feet. You can then pick it up normally with **E**.

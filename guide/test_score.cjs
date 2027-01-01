@@ -159,6 +159,9 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(shown, /recall the pistol.*ghost.*living rat/);
   const tarot = shown.split("塔罗师 · Tarot Reader")[1].split("活鼠默认初抽概率")[0];
   assert.match(tarot, /两鼠中心相距不超过 0\.25 米.*对准.*鼠身.*离得更远就给自己抽.*按下后.*跑远.*不扣冷却/);
+  const puppet = shown.split("傀儡师 · 披上物品")[1].split("脱身加速")[0];
+  assert.match(puppet, /对准鼠和厨师都能拿的物品.*按 F/);
+  assert.match(puppet, /贴近活队友或鼠尸.*对准无遮挡的鼠身.*按 F.*两鼠中心相距不超过 0\.25 米.*目标失效就取消.*不会改选别的鼠/);
   assert.match(tarot, /首次死亡后.*立即按 F.*天使.*房主.*默认 2%.*不扣法阵次数.*愚者.*抽牌冷却.*再按 F.*复活或结算.*第二次死亡/);
   assert.match(shown, /内鬼吃完食物后.*剩余报点冷却.*饱食度比例 × 75%/);
   assert.match(shown, /内鬼饱食度至少 75%.*成功落地才扣内鬼 75 个百分点，失败不扣/);
@@ -415,6 +418,8 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(medium.play, /首次死亡后.*另一只鼠的尸体.*不能借自己的尸体.*法阵复活.*第二次死亡不能还魂/);
   assert.match(medium.counter, /归位或生前借尸不重置送笼次数.*死后还魂或在法阵复活，送笼次数清零/);
   const puppet = ideas.find(row => row.name === "傀儡师");
+  assert.match(puppet.job.action, /对准物品.*贴近并对准活队友或鼠尸/);
+  assert.match(puppet.play, /贴近活队友或鼠尸.*对准无遮挡的鼠身.*不会改选别的鼠/);
   assert.match(puppet.play, /本人须清醒.*带走昏迷的队友.*不会解除眩晕.*不会治伤/);
   assert.match(puppet.play, /伪装成功后.*钻鼠洞.*躲进碗里.*揭碗后伪装仍在/);
   assert.match(puppet.counter, /碗里按 F.*自动出碗.*解除伪装/);

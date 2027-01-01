@@ -12,7 +12,7 @@ from brand import ROLE_ART
 from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers, own_words
 from build import ROOMS, ROUTE, furniture_titles, reorder_titles, room_array, room_labels
 from role_cards import (bindings, chef_presets, gambler_miss_cooldown, load_roster, mole_food_percent, mole_jump_cost,
-                        prompts, source_value, tarot_ally_reach, translations, tuning_defaults)
+                        prompts, rat_contact_distance, source_value, translations, tuning_defaults)
 
 ROOT = HERE.parent
 PAGES = [ROOT / f"{page}{suffix}.md" for page in ("README", "docs/guide/roles", "docs/guide/maps") for suffix in ("", ".zh-CN")]
@@ -56,7 +56,7 @@ class Handbook:
         facts["gambler.miss"] = gambler_miss_cooldown()
         facts["mole.fullMealLeft"] = 100 - mole_food_percent()
         facts["mole.jumpCost"] = mole_jump_cost()
-        facts["tarot.reach"] = tarot_ally_reach()
+        facts["rat.contactDistance"] = rat_contact_distance()
         facts = {key: f"{value:g}" for key, value in facts.items()}
         facts["gambler.hide"] = own_words("gambler")["gambler.hide"][self.language]
         wisp = own_words("wisp")

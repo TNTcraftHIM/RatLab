@@ -258,7 +258,7 @@ class CatalogueTests(unittest.TestCase):
             ("trickster", "FieldEffects", {"TryDecoy", "Play", "CopyBowls"}),
             ("trickster", "DecoyGroup", {"Follow"}),
             ("scout.alert", "ScoutAlert", {"Visible", "Draw"}),
-            ("puppeteer", "Puppet", {"CanPay", "Available", "ControlMatches", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "BoostUntil", "Uncover", "Release"}),
+            ("puppeteer", "Puppet", {"CanPay", "Available", "ControlMatches", "PreviewObject", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "BoostUntil", "Uncover", "Release"}),
             ("puppeteer", "PuppetView", {"Follow", "Emote"}),
             ("puppeteer", "Movement", {"Control", "Before"}),
             ("puppeteer", "NativeHud", {"DrawEffects"}),
@@ -512,7 +512,7 @@ class CatalogueTests(unittest.TestCase):
     def test_tarot_aim_and_ghost_retries(self):
         draw = self.moves["tarot.draw"]
         play = next(idea["play"] for idea in self.ideas if idea["name"] == "塔罗师")
-        reach = build.tarot_ally_reach()
+        reach = build.rat_contact_distance()
         for text in (draw["trigger"], play):
             self.assertIn(f"两鼠中心相距不超过 {reach:g} 米", text)
             self.assertIn("离得更远就给自己抽", text)
@@ -520,6 +520,19 @@ class CatalogueTests(unittest.TestCase):
             self.assertRegex(text, r"首次死亡后.*立即按 F.*天使.*房主.*默认 2%.*不扣法阵次数")
             self.assertRegex(text, r"愚者.*抽牌冷却.*再按 F.*复活或结算.*第二次死亡")
             self.assertNotIn("不补抽，不能再抽", text)
+
+    def test_puppeteer_needs_a_specific_body_in_the_same_reach_as_tarot(self):
+        mask = self.moves["puppeteer.mask"]
+        idea = next(idea for idea in self.ideas if idea["name"] == "傀儡师")
+        choose = next(atom["effect"] for atom in mask["atoms"] if atom["op"] == "choose_shell")
+        for text in (mask["trigger"], idea["play"], choose):
+            self.assertIn("贴近活队友或鼠尸", text)
+            self.assertIn("对准无遮挡的鼠身", text)
+            self.assertIn(f"两鼠中心相距不超过 {build.rat_contact_distance():g} 米", text)
+            self.assertIn("目标失效就取消，不会改选别的鼠", text)
+            self.assertNotRegex(text, r"最近|移开准星|0\.75 米")
+        self.assertIn("优先披上厨师和鼠都能拿的原物", mask["trigger"])
+        self.assertIn("没有合格目标时，按 F 仍是原版挑衅", idea["play"])
 
     def test_lifting_a_bowl_and_actually_grabbing_the_rat_are_separate(self):
         action = self.moves["gambler.guess"]
