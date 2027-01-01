@@ -165,25 +165,45 @@ internal static class TrailView
     private static bool Draw(CharacterController body, Camera camera, double now, float seconds)
     {
         var eye = camera.transform.position;
-        var aim = camera.ViewportPointToRay(new Vector3(.5f, .5f, 0));
-        var velocity = body.velocity;
+        int index = _cursor, remaining = _count;
+
+        // 只跳过本帧用不到的印。关押数增加后，回看时长可能重新覆盖这些旧印。
+        bool NextNearby(out Vector3 center, out float age)
+        {
+            while (remaining-- > 0)
+            {
+                index = index == 0 ? _prints.Length - 1 : index - 1;
+                ref readonly var print = ref _prints[index];
+                if (!TrailRules.Age(now - print.At, seconds, out age))
+                    break;
+                center = print.Point + print.Normal * .008f;
+                if ((center - eye).sqrMagnitude > 64f)
+                    continue;
+                return true;
+            }
+            center = default;
+            age = 0;
+            return false;
+        }
+
+        if (!NextNearby(out var center, out float age))
+            return false;
+        float nearClip = camera.nearClipPlane, farClip = camera.farClipPlane;
+        RaycastHit floor = default;
+        bool canTrack = body.isGrounded && !_chef.IsHoldingItem && Ground(body, out floor);
+        var velocity = canTrack ? body.velocity : default;
         velocity.y = 0;
-        bool grounded = Ground(body, out var floor) && body.isGrounded;
-        bool selecting = grounded && !Hunt.Analyzed && !_chef.IsHoldingItem &&
+        bool selecting = canTrack && !Hunt.Analyzed &&
             !Physics.CheckSphere(eye, .01f, Scenery, QueryTriggerInteraction.Ignore) && !Blocked(body.bounds.center, eye);
+        var aim = selecting ? camera.ViewportPointToRay(new Vector3(.5f, .5f, 0)) : default;
         bool following = false;
         float best = float.PositiveInfinity;
         int count = 0;
-        for (int i = 0; i < _count && count < VisibleLimit; i++)
+        do
         {
-            ref readonly var print = ref _prints[(_cursor - i - 1 + _prints.Length) % _prints.Length];
-            if (!TrailRules.Age(now - print.At, seconds, out float age))
-                break;
-            var center = print.Point + print.Normal * .008f;
-            if ((center - eye).sqrMagnitude > 64f)
-                continue;
+            ref readonly var print = ref _prints[index];
             var view = camera.WorldToViewportPoint(center);
-            if (view.z < camera.nearClipPlane || view.z > camera.farClipPlane ||
+            if (view.z < nearClip || view.z > farClip ||
                 view.x < 0 || view.x > 1 || view.y > 1)
                 continue;
 
@@ -192,7 +212,7 @@ internal static class TrailView
             var forward = print.Forward;
             var right = Vector3.Cross(print.Normal, forward);
             var delta = print.Point - floor.point;
-            bool near = grounded && !following &&
+            bool near = canTrack && !following &&
                 TrailRules.Following(Vector3.Dot(delta, forward), Vector3.Dot(delta, right), delta.y,
                     Vector3.Dot(velocity, forward), velocity.sqrMagnitude);
             if ((!visible && !near) || Blocked(eye, center))
@@ -214,7 +234,7 @@ internal static class TrailView
                 continue;
             best = score;
             _aimed = print.Source;
-        }
+        } while (count < VisibleLimit && NextNearby(out center, out age));
         if (count == 0)
             return following;
         if (!_mesh)
