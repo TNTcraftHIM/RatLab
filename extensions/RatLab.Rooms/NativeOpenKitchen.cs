@@ -12,7 +12,7 @@ namespace RatLab.Rooms;
 /// <summary>隔离练习的开放厨房 v2（屏风博弈）与南巷捷径。保留全部网络根与机关，撤墙、开拱、移岛、装屏风、建南巷皆可完整复原。</summary>
 internal static class NativeOpenKitchen
 {
-    internal const int Layout = 13;
+    internal const int Layout = ShortcutRoute.OpenKitchenLayout;
     internal const string RootName = "RatLab · OpenKitchen";
 
     internal static readonly Vector3 NorthArchCenter = new(-2f, 0f, 3f);

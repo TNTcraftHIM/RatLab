@@ -19,7 +19,7 @@ internal static class NativeMirrorRoom
     // 照得到的地方：大厅，加上西北角通往入口的过道。下到地板，上到烟囱口。
     private static readonly Bounds[] Reach =
     {
-        Box(new Vector3(2.05f, -.3f, -11.1f), new Vector3(16.3f, 6.1f, 9.3f)),
+        Box(new Vector3(1.95f, -.3f, -11.1f), new Vector3(16.3f, 6.1f, 9.3f)),
         Box(new Vector3(-4.1f, -.3f, 2.9f), new Vector3(2.05f, 6.1f, 9.3f))
     };
     // 吧台和壁炉上方有原版鼠道，地板高 4.40 米，顶高 4.90 米。这条线以西的顶板都留着，鼠道里看到的和原来一样。
@@ -37,41 +37,19 @@ internal static class NativeMirrorRoom
     private static readonly List<(MeshRenderer Roof, ShadowCastingMode Cast)> Hidden = new();
     private static readonly List<Object> Owned = new();
     private static readonly List<Material> Worn = new();
+    private static Transform _group;
+    private static Material _open;
 
-    internal static bool Shows(Vector3 at) => Array.Exists(Reach, box => box.Contains(at)) && at.y < NativeMirrorHall.CeilingY;
+    internal static bool Shows(Vector3 at) => Inside(at) && at.y < NativeReorder.CeilingY;
 
-    internal static int Build(IReadOnlyList<GameObject> roots, Transform parent, float ceiling)
+    internal static int Build(IReadOnlyList<GameObject> roots, Transform parent)
     {
         var meshes = roots.SelectMany(root => root.GetComponentsInChildren<MeshRenderer>()).Where(Drawn).ToArray();
-        var open = new Material(meshes.SelectMany(mesh => mesh.sharedMaterials).First(IsCeiling)) { name = "RatLab · Open ceiling", hideFlags = HideFlags.DontSave };
+        _open = new Material(meshes.SelectMany(mesh => mesh.sharedMaterials).First(IsCeiling)) { name = "RatLab · Open ceiling", hideFlags = HideFlags.DontSave };
         // 只关画面，影子照投。
         foreach (string pass in Passes)
-            open.SetShaderPassEnabled(pass, false);
-        Owned.Add(open);
-
-        // 先照原样抄，再收顶板。
-        var group = new GameObject(GroupName).transform;
-        group.SetParent(parent, false);
-        group.localPosition = 2f * ceiling * Vector3.up;
-        group.localScale = new Vector3(1f, -1f, 1f);
-        foreach (var mesh in meshes)
-            if (!IsTheme(mesh.transform.root.gameObject) && Reflects(mesh, 2f * ceiling - DuctRoof))
-                Reflect(mesh, group, open);
-        // 节日和平日各有一套摆设，开局时才定用哪套。两套都翻，跟着本体亮灭。
-        foreach (var root in roots.Where(IsTheme))
-        {
-            var theme = new GameObject(root.name);
-            theme.transform.SetParent(group, false);
-            Themes.Add((root, theme));
-            bool shown = root.activeSelf;
-            root.SetActive(true);
-            foreach (var mesh in root.GetComponentsInChildren<MeshRenderer>().Where(Drawn))
-                if (Reflects(mesh, 2f * ceiling - DuctRoof))
-                    Reflect(mesh, theme.transform, open);
-            root.SetActive(shown);
-        }
-        // 地板上的鼠洞不补，月光会从倒过来的洞里漏进来。
-        Reflect(meshes.Single(mesh => mesh.name == "BottomFloor"), group, open).shadowCastingMode = ShadowCastingMode.TwoSided;
+            _open.SetShaderPassEnabled(pass, false);
+        Owned.Add(_open);
 
         foreach (var mesh in meshes)
         {
@@ -82,9 +60,9 @@ internal static class NativeMirrorRoom
             {
                 // 北边那块大地砖有一截在线以西，补一片同样的顶。
                 if (box.min.x < OpenFrom - .1f)
-                    Sheet(parent, mesh, looks[top], ceiling, Rect.MinMaxRect(box.min.x, box.min.z, OpenFrom, box.max.z));
+                    Sheet(parent, mesh, looks[top], NativeReorder.CeilingY, Rect.MinMaxRect(box.min.x, box.min.z, OpenFrom, box.max.z));
                 Opened.Add((mesh, mesh.sharedMaterials));
-                looks[top] = open;
+                looks[top] = _open;
                 mesh.sharedMaterials = looks;
             }
             else if (mesh.name == "Ceiling")
@@ -96,45 +74,100 @@ internal static class NativeMirrorRoom
             else if (looks[0].name == "CeilingWall" && box.max.x > OpenFrom + .05f)
                 Hide(mesh);
         }
-        return group.childCount;
+        return Fill(roots, parent);
     }
 
-    private static bool Drawn(MeshRenderer mesh) => mesh.enabled && mesh.sharedMaterial && mesh.gameObject.layer != MapLayer;
+    /// <summary>
+    /// 照现在的餐厅抄一遍。铃铛、法阵和便利贴这些任务物件，房主和客机收到位置的时刻不同，
+    /// 所以建图时抄一遍，加载遮罩撤下时再抄一遍。
+    /// </summary>
+    internal static int Fill(IReadOnlyList<GameObject> roots, Transform parent)
+    {
+        if (_group)
+            Object.Destroy(_group.gameObject);
+        Live.Clear();
+        Themes.Clear();
+        _group = new GameObject(GroupName).transform;
+        _group.SetParent(parent, false);
+        _group.localPosition = 2f * NativeReorder.CeilingY * Vector3.up;
+        _group.localScale = new Vector3(1f, -1f, 1f);
+
+        foreach (var root in roots.Where(root => root.transform != parent && (root.activeSelf || IsTheme(root))))
+        {
+            var group = _group;
+            bool shown = root.activeSelf;
+            if (IsTheme(root))
+            {
+                // 节日和平日各有一套摆设，开局时才定用哪套。两套都抄，跟着本体亮灭。
+                group = new GameObject(root.name).transform;
+                group.SetParent(_group, false);
+                Themes.Add((root, group.gameObject));
+                root.SetActive(true);
+            }
+            foreach (var mesh in root.GetComponentsInChildren<MeshRenderer>(true).Where(Drawn))
+                if (Reflects(mesh))
+                    Reflect(mesh, group);
+            root.SetActive(shown);
+        }
+        return _group.childCount;
+    }
+
+    // 联网的机关开局时可能还没亮出来，比如没点着的烛火，一样先抄下。
+    private static bool Drawn(MeshRenderer mesh) => mesh.sharedMaterial && mesh.gameObject.layer != MapLayer &&
+        mesh.TryGetComponent<MeshFilter>(out var shape) && shape.sharedMesh &&
+        (mesh.enabled && mesh.gameObject.activeInHierarchy || mesh.GetComponentInParent<NetworkObject>(true) is { } owner && owner.gameObject.activeInHierarchy);
+
+    // 没亮出来的网格没有现成的世界边界，从网格自己的边界换算。
+    private static Bounds Area(MeshRenderer mesh)
+    {
+        var box = mesh.GetComponent<MeshFilter>().sharedMesh.bounds;
+        var world = mesh.transform.localToWorldMatrix;
+        Vector3 Spread(int axis)
+        {
+            Vector3 side = world.GetColumn(axis) * box.extents[axis];
+            return new Vector3(Mathf.Abs(side.x), Mathf.Abs(side.y), Mathf.Abs(side.z));
+        }
+        return new Bounds(world.MultiplyPoint3x4(box.center), 2f * (Spread(0) + Spread(1) + Spread(2)));
+    }
 
     private static bool IsTheme(GameObject root) => root.name is "ActiveForHolidays" or "InactiveForHolidays";
 
     private static bool IsCeiling(Material look) => look && look.name == "Ceiling";
 
-    private static bool Reflects(MeshRenderer mesh, float ductLine)
+    private static bool Reflects(MeshRenderer mesh)
     {
-        var box = mesh.bounds;
-        if (!Array.Exists(Reach, reach => reach.Contains(box.center)) || box.min.y < -.3f ||
+        // 地板上的鼠洞不补，月光会从倒过来的洞里漏进来。笼子可能从后厨搬进大厅。
+        if (mesh.name == "BottomFloor" || mesh.transform.root.name == "RatCage")
+            return true;
+        var box = Area(mesh);
+        if (!Inside(box.center) || box.min.y < -.3f || mesh.GetComponentInParent<Rigidbody>(true) ||
             box.size.magnitude < SmallestSize && mesh.sharedMaterial.name != "CandleLight" ||
-            mesh.sharedMaterial.name is "CeilingWall" or "CeilingBalk" || mesh.GetComponentInParent<Rigidbody>())
+            mesh.sharedMaterial.name is "CeilingWall" or "CeilingBalk")
             return false;
         // 吧台上方的低吊顶不翻，翻了就看不见躲在吧台后面的鼠。
         if (mesh.name == "Plane.014")
             return false;
         // 贴着天花板的灯串翻上去会落进鼠道里。
-        return box.size.y > ShellHeight || box.max.y < ductLine || box.center.x > OpenFrom;
+        return box.size.y > ShellHeight || box.center.x > OpenFrom || box.max.y < 2f * NativeReorder.CeilingY - DuctRoof;
     }
 
-    private static MeshRenderer Reflect(MeshRenderer mesh, Transform group, Material open)
+    private static bool Inside(Vector3 at) => Reach[0].Contains(at) || Reach[1].Contains(at);
+
+    private static void Reflect(MeshRenderer mesh, Transform group)
     {
         var source = mesh.transform;
         var copy = new GameObject($"RatLab · {mesh.name}").transform;
         copy.SetParent(group, false);
         copy.SetLocalPositionAndRotation(source.position, source.rotation);
         copy.localScale = source.lossyScale;
-        var looks = NativeRoomLights.Materials(mesh).Select(look => IsCeiling(look) ? open : look).ToArray();
+        var looks = NativeRoomLights.Materials(mesh).Select(look => IsCeiling(look) ? _open : look).ToArray();
         NativeMirrorHall.AddVisualMesh(copy.gameObject, mesh.GetComponent<MeshFilter>().sharedMesh, mesh, looks, receiveShadows: true);
         var drawn = copy.GetComponent<MeshRenderer>();
-        if (mesh.bounds.size.y > ShellHeight)
+        if (mesh.bounds.size.y > ShellHeight || mesh.name == "BottomFloor")
             drawn.shadowCastingMode = ShadowCastingMode.TwoSided;
         // 门、蜡烛、酒龙头和厨师搬的笼子一局里会变，每帧跟着本体。
         if (mesh.GetComponentInParent<NetworkObject>() || source.root.name == "RatCage")
             Live.Add((mesh, drawn));
-        return drawn;
     }
 
     internal static void Follow()
@@ -143,7 +176,7 @@ internal static class NativeMirrorRoom
             copy.SetActive(source && source.activeSelf);
         foreach (var (source, copy) in Live)
         {
-            copy.enabled = source && source.enabled && source.gameObject.activeInHierarchy;
+            copy.enabled = source && source.enabled && source.gameObject.activeInHierarchy && Inside(source.bounds.center);
             if (!copy.enabled)
                 continue;
             source.transform.GetPositionAndRotation(out var position, out var rotation);
@@ -197,5 +230,7 @@ internal static class NativeMirrorRoom
         Opened.Clear();
         Hidden.Clear();
         Owned.Clear();
+        _group = null;
+        _open = null;
     }
 }

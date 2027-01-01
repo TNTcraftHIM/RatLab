@@ -11,7 +11,7 @@ namespace RatLab.Rooms;
 /// <summary>失重厅的翻桌掩体、斜坡与空中跳台，顶上飘着的东西见 <see cref="NativeGravityClutter"/>。打烊搬家也沿用原桌椅与刷物点的迁移。</summary>
 internal static class NativeGravityAnomaly
 {
-    internal const int Layout = 15;
+    internal const int Layout = ShortcutRoute.GravityLayout;
     internal const string RootName = "RatLab · Gravity anomaly";
     internal const string CeilingGroupName = "RatLab · Ceiling banquet";
     internal const string BunkerGroupName = "RatLab · Upturned bunkers";
@@ -19,7 +19,6 @@ internal static class NativeGravityAnomaly
     internal const string FloatGroupName = "RatLab · Floating platforms";
     internal const string LightGroupName = "RatLab · Anomaly lights";
 
-    internal const float DefaultCeilingY = 4.38f;
     // 顶上的东西最低挂到这里，高过厨师的头。逐件够不够得着由练习房的失重厅自检量。
     internal const float MinHeadroomY = 2.90f;
     private const float FloorFlushY = 0.006f;
@@ -59,7 +58,7 @@ internal static class NativeGravityAnomaly
     private static readonly Stack<Action> RestoreActions = new();
 
     internal static bool Active => _root && _root.activeSelf;
-    internal static float CeilingY { get; private set; }
+    internal const float CeilingY = NativeReorder.CeilingY;
     internal static float MinCeilingPropY { get; private set; }
     internal static Bounds Bunker1Bounds { get; private set; }
     internal static Bounds Bunker2Bounds { get; private set; }
@@ -70,64 +69,39 @@ internal static class NativeGravityAnomaly
 
     internal static void Select(NativeReorder.Plan plan)
     {
-        Transform Find(string path, float x, float z)
-        {
-            int split = path.IndexOf('/');
-            string root = split < 0 ? path : path.Substring(0, split);
-            var origin = plan.Roots.SingleOrDefault(obj => obj && obj.name == root);
-            var t = origin ? origin.transform : null;
-            if (t && split >= 0)
-                t = t.Find(path.Substring(split + 1));
-            if (!t || Mathf.Abs(t.position.x - x) > .025f || Mathf.Abs(t.position.z - z) > .025f)
-                throw new InvalidOperationException($"Missing dining furniture at ({x}, {z}) for {path}.");
-            return t;
-        }
-
-        void Set(float fromX, float fromZ, float toX, float toZ, float turn,
-            params (string Path, float X, float Z)[] pieces)
-        {
-            var delta = Quaternion.Euler(0f, turn, 0f);
-            var offset = new Vector3(toX, 0f, toZ) - delta * new Vector3(fromX, 0f, fromZ);
-            foreach (var piece in pieces)
-            {
-                var t = Find(piece.Path, piece.X, piece.Z);
-                plan.Move(t, offset + delta * t.position, delta);
-            }
-        }
-
         // 转 180° 让 Bar/ItemSpawn (13) 与调味瓶避开北柱 zuil (6) (6.00, 8.50)，同时保持 z=7.90 不侵占 Bunker 1 北侧净宽。
-        Set(4.45f, 4.137f, MovedTable2p2.x, MovedTable2p2.y, 180f,
+        plan.Set(4.45f, 4.137f, MovedTable2p2.x, MovedTable2p2.y, 180f,
             ("ReadyTable_2p (2)", 4.45f, 4.137f),
             ("Bar/ItemSpawn (13)", 4.243f, 4.704f),
             ("MenuTable/Pepermolen (4)", 4.518f, 4.4733f));
-        var salt4 = Find("MenuTable/Zoutmolen (4)", 4.624f, 3.6143f);
+        var salt4 = plan.Find("MenuTable/Zoutmolen (4)", 4.624f, 3.6143f);
         plan.Move(salt4, new Vector3(MovedTable2p2.x + 0.13f, salt4.position.y, MovedTable2p2.y - 0.28f), Quaternion.Euler(0f, 180f, 0f));
-        var chair2East = Find("stoel_thick (7)", 3.523f, 4.216f);
-        var chair2West = Find("stoel_thick (8)", 5.297f, 4.101f);
+        var chair2East = plan.Find("stoel_thick (7)", 3.523f, 4.216f);
+        var chair2West = plan.Find("stoel_thick (8)", 5.297f, 4.101f);
         var turn2p2 = Quaternion.Euler(0f, 180f, 0f);
         // 微微内收，留足与两侧邻椅（stoel_thick (3) / stoel_thick (1)）的净距。
         plan.Move(chair2East, new Vector3(MovedTable2p2.x + 0.62f, chair2East.position.y, MovedTable2p2.y - 0.08f), turn2p2);
         plan.Move(chair2West, new Vector3(MovedTable2p2.x - 0.60f, chair2West.position.y, MovedTable2p2.y + 0.04f), turn2p2);
 
         // 微收西椅并把落地菜单 menu (9) 移到桌南侧空地，彻底避开北窗短管 TeleportTube_Short (2) (9.32, 8.56)。
-        Set(10.735f, 4.940f, MovedTable2p3.x, MovedTable2p3.y, 45f,
+        plan.Set(10.735f, 4.940f, MovedTable2p3.x, MovedTable2p3.y, 45f,
             ("ReadyTable_2p (3)", 10.735f, 4.940f),
             ("stoel_thick", 11.321f, 5.429f),
             ("Bar/ItemSpawn (14)", 10.302f, 5.220f));
         var turn2p3 = Quaternion.Euler(0f, 45f, 0f);
-        var westChair = Find("stoel_thick (1)", 9.746f, 4.076f);
+        var westChair = plan.Find("stoel_thick (1)", 9.746f, 4.076f);
         plan.Move(westChair, new Vector3(MovedTable2p3.x - 0.74f, westChair.position.y, MovedTable2p3.y + 0.04f), turn2p3);
-        var menu9 = Find("menu (9)", 10.694f, 5.819f);
+        var menu9 = plan.Find("menu (9)", 10.694f, 5.819f);
         plan.Move(menu9, new Vector3(8.62f, menu9.position.y, 6.92f), turn2p3);
 
-        Set(10.035f, 1.040f, MovedTable2p4.x, MovedTable2p4.y, -30f,
+        plan.Set(10.035f, 1.040f, MovedTable2p4.x, MovedTable2p4.y, -30f,
             ("ReadyTable_2p (4)", 10.035f, 1.040f),
             ("stoel_thick (15)", 9.136f, 1.407f),
             ("stoel_thick (16)", 10.890f, .501f),
             ("ReservedSignSpawn (4)", 10.226f, 1.561f));
 
         // 与 ReadyTable (4)/(5) 沿东窗对齐，保持长轴平行窗户。东侧两把椅单独西收，避开 BigWindow (9) 窗框与窗帘（X=15.8）。
-        Set(7.805f, 7.400f, MovedTable6.x, MovedTable6.y, 0f,
+        plan.Set(7.805f, 7.400f, MovedTable6.x, MovedTable6.y, 0f,
             ("ReadyTable (6)", 7.805f, 7.400f),
             ("stoel_thick (10)", 7.098f, 6.904f),
             ("stoel_thick (11)", 7.181f, 7.942f),
@@ -136,23 +110,23 @@ internal static class NativeGravityAnomaly
             ("ActiveForHolidays/gift1 (4)", 8.008f, 8.316f));
         // 统一交由 Plan.Move 记录与复位原局部坐标；西收后仍比原西侧椅（距桌心 0.62–0.71m）更靠外，不穿桌面与桌腿。
         var eastWindowOffset = new Vector3(MovedTable6.x - 7.805f, 0f, MovedTable6.y - 7.400f);
-        var eastChairN = Find("stoel_thick (2)", 8.880f, 7.800f);
-        var eastChairS = Find("stoel_thick (9)", 8.816f, 6.803f);
+        var eastChairN = plan.Find("stoel_thick (2)", 8.880f, 7.800f);
+        var eastChairS = plan.Find("stoel_thick (9)", 8.816f, 6.803f);
         plan.Move(eastChairN, eastChairN.position + eastWindowOffset + Vector3.left * 0.26f, Quaternion.identity);
         plan.Move(eastChairS, eastChairS.position + eastWindowOffset + Vector3.left * 0.21f, Quaternion.identity);
 
         // 壁炉桌自身挂有吧台上方的食物点，原地保留，只收进东北椅给中场掩体让出过道。
-        Set(6.26f, .39f, 6.05f, -1.25f, 45f,
+        plan.Set(6.26f, .39f, 6.05f, -1.25f, 45f,
             ("chair_v2 (67)", 6.26f, .39f));
 
         // 东窗散落的三只高凳退到大桌后方东窗下，清空斜坡东侧广场。
-        plan.Move(Find("kruk_round (5)", 14.511f, 6.206f), new Vector3(14.55f, 1.058f, -5.80f), Quaternion.identity);
-        plan.Move(Find("kruk_round (6)", 13.550f, 4.024f), new Vector3(14.55f, 1.058f, -6.65f), Quaternion.identity);
-        plan.Move(Find("kruk_round (7)", 13.265f, 5.571f), new Vector3(14.55f, 1.058f, -7.50f), Quaternion.identity);
+        plan.Move(plan.Find("kruk_round (5)", 14.511f, 6.206f), new Vector3(14.55f, 1.058f, -5.80f), Quaternion.identity);
+        plan.Move(plan.Find("kruk_round (6)", 13.550f, 4.024f), new Vector3(14.55f, 1.058f, -6.65f), Quaternion.identity);
+        plan.Move(plan.Find("kruk_round (7)", 13.265f, 5.571f), new Vector3(14.55f, 1.058f, -7.50f), Quaternion.identity);
 
         // GameObject (4) 根节点在场外 (37.6, 38.8)，但子件高脚桌正好在 (14.32, 5.03)。
         // 连同桌上蜡烛、酒杯、杯垫与 ItemSpawn (15) 整组迁到 (6.85, -2.85)，留出 new_bar 北侧 >=1.30m 与圣诞树西侧 >=1.36m 宽通道。
-        Set(14.317f, 5.033f, MovedTableHigh1.x, MovedTableHigh1.y, 0f,
+        plan.Set(14.317f, 5.033f, MovedTableHigh1.x, MovedTableHigh1.y, 0f,
             ("GameObject (4)/table_high (1)", 14.317f, 5.033f),
             ("GameObject (4)/Candle (1)", 14.356f, 4.992f),
             ("GameObject (4)/bierglas (3)", 13.850f, 5.043f),
@@ -188,7 +162,6 @@ internal static class NativeGravityAnomaly
                 return split < 0 ? origin : origin.Find(path.Substring(split + 1));
             }
 
-            CeilingY = MeasureCeilingY();
             var rectTable = FindPath("ReadyTable (6)/table_rectangular (3)");
             var roundTable = FindPath("ReadyTable_2p (2)/table_round") ?? FindPath("ReadyTable_2p/table_round");
             var chair = FindPath("stoel_thick (7)") ?? FindPath("stoel_thick (2)");
@@ -332,7 +305,6 @@ internal static class NativeGravityAnomaly
                 Object.Destroy(_root);
             }
             _root = null;
-            CeilingY = 0f;
             MinCeilingPropY = 0f;
             Bunker1Bounds = default;
             Bunker2Bounds = default;
@@ -342,37 +314,6 @@ internal static class NativeGravityAnomaly
             SkyDecks = Array.Empty<Bounds>();
             Physics.SyncTransforms();
         }
-    }
-
-    private static float MeasureCeilingY()
-    {
-        var samples = new[]
-        {
-            new Vector3(5.5f, 1.2f, 5.0f),
-            new Vector3(8.5f, 1.2f, 1.0f),
-            new Vector3(11.0f, 1.2f, 3.0f),
-            new Vector3(11.5f, 1.2f, -3.5f)
-        };
-        var hitsY = new List<float>(4);
-        foreach (var origin in samples)
-        {
-            foreach (var hit in Physics.RaycastAll(origin, Vector3.up, 4.5f,
-                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                         .OrderBy(h => h.distance))
-            {
-                if (!hit.collider || hit.collider.isTrigger || hit.collider.attachedRigidbody ||
-                    hit.collider.GetComponentInParent<PlayerController>() ||
-                    hit.collider.GetComponentInParent<Lamp>() ||
-                    hit.normal.y > -0.7f ||
-                    hit.point.y is < 3.80f or > 5.00f)
-                    continue;
-                hitsY.Add(hit.point.y);
-                break;
-            }
-        }
-        if (hitsY.Count == 0)
-            return DefaultCeilingY;
-        return Mathf.Clamp(hitsY.Min(), 4.25f, 4.90f);
     }
 
     private static int BuildCeilingBanquet(Func<string, Transform> find)

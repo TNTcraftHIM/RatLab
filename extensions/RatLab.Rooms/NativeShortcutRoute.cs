@@ -10,18 +10,19 @@ internal static class ShortcutRoute
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     internal const int LastRoom = 23;
-    internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityAnomalyLayout = 15;
+    internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityLayout = 15, ClosingLayout = 16,
+        StormLayout = 17, MirrorLayout = 22, FloodedLayout = 23, UnfinishedLayout = 24;
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
 
     // 手选顺序和随机大改共用这份名单。旧配置、线上字节和场景布局各用自己的编号。
     internal static readonly (int Room, byte Code, int Layout, string Title)[] ManualMaps =
     {
-        (17, 26, GravityAnomalyLayout, "rooms.gravity-layout"),
+        (17, 26, GravityLayout, "rooms.gravity-layout"),
         (7, 17, 1, "rooms.furniture-layout"),
-        (18, 27, 17, "rooms.storm-layout"),
-        (20, 29, 22, "rooms.mirror-layout"),
-        (21, 30, 23, "rooms.flooded-layout"),
-        (23, 32, 24, "rooms.unfinished-layout")
+        (18, 27, StormLayout, "rooms.storm-layout"),
+        (20, 29, MirrorLayout, "rooms.mirror-layout"),
+        (21, 30, FloodedLayout, "rooms.flooded-layout"),
+        (23, 32, UnfinishedLayout, "rooms.unfinished-layout")
     };
     private static readonly int[] ReorderPool = ManualMaps.Select(map => map.Room).ToArray();
 
@@ -30,7 +31,7 @@ internal static class ShortcutRoute
     {
         (8, 18, 2), (9, 19, 3), (10, 20, 4), (12, 21, 8), (13, 22, 9),
         (14, 23, DispatchLayout), (15, 24, EastLayout),
-        (16, 25, OpenKitchenLayout), (22, 31, 16)
+        (16, 25, OpenKitchenLayout), (22, 31, ClosingLayout)
     };
     private static readonly (int Room, byte Code, int Layout)[] Reorders =
         ManualMaps.Select(map => (map.Room, map.Code, map.Layout)).Concat(ExtraFurniture).ToArray();

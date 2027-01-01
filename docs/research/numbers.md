@@ -197,7 +197,7 @@
 | 没画完的餐厅里整个高过 1.9 米的零件不变白 | `NativeUnfinishedDiner.cs ShelfY` | 推算 | 把吧台顶上的高架留成实的。会变白的落脚处最高是高脚桌 1.54 米，跳下来不晕 | 重跑自检 |
 | 失重厅坡顶 1.00 米，浮桌 1.48 米，浮箱 1.35 米，北窗三台依次为 1.73、1.90、1.83 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` `NativeGravityAnomaly.cs SkyDecks` | 推算 | 浮箱从 1.10 米垫高到 1.35 米，跳到北窗第一台只需上升 0.38 米，原来要升 0.63 米。全程最大上升是坡顶到浮桌的 0.48 米，最高台低于[摔晕高度 2 米][规则]。v50 通过的 73 项单人检查只覆盖旧路线 | 普通和节日主题各试五连跳、向南落地与厨师拦截 |
 | 头顶净空失重厅 2.90，旧版拼房门高 2.55 米 | `NativeGravityAnomaly.cs MinHeadroomY` `RoomPlan.cs DoorHeight` | 推算 | 都高过厨师的 2.36 米。两处留的余量不一样，没写原因 | 重算 |
-| 镜厅倒过来那间的五盏冷灯，强度是办公室点光的 2.5 倍，照 8.5 米，离倒挂的地板 1.35 米 | `NativeMirrorHall.cs CoolStrength` `NativeMirrorHall.cs CoolRange` `NativeMirrorHall.cs CoolLightPositions` | 没有依据 · 只能试玩 | 高度和照射范围与楼下三盏暖灯对称。强度在练习副本里试过 1 倍和 2.5 倍，1 倍时看不清地板上的鼠 | 抬头找一只躲在吧台后的鼠，看要不要费劲 |
+| 镜厅倒过来那间的五盏冷灯，强度是办公室点光的 2.5 倍。四盏照 8.5 米，吧台那盏照 3.2 米 | `NativeMirrorHall.cs CoolStrength` `NativeMirrorHall.cs CoolRange` `NativeMirrorHall.cs BarRange` | 没有依据 · 只能试玩 | 四盏的高度和范围与楼下三盏暖灯对称。吧台那盏下面 3.2 米是原版鼠道，再远就会把鼠道照亮。强度在练习副本里试过 1 倍和 2.5 倍，1 倍时看不清地板上的鼠 | 抬头找一只躲在吧台后的鼠，看要不要费劲 |
 | 沉船餐厅和镜厅的月光是原版那盏的 16 倍和 60 倍，窗边的补光 | `NativeFloodLight.cs MoonStrength` `NativeMirrorHall.cs MoonStrength` | 没有依据 · 只能试玩 | 练习副本里同一机位拍照比过。平均亮度（满分 255）大厅机位是原版 12、沉船 15、镜厅 20，往北窗看是 26、35、48，沉船北窗前贴近水面的机位是 45 | 房主看对比图，再问站在窗前的人刺不刺眼 |
 | 沉船餐厅水里跑过 1.44 米/秒才有水声和水花 | `NativeFloodSplash.cs Running` | 推算 | 原版推力和阻力算出走 1.20、冲刺 1.68 米/秒，取正中间。叼东西时一起乘 0.7。厨师没有冲刺，站着走 3.2 米/秒算跑，蹲走 1.6 米/秒不算 | 重跑沉船检查 |
 | 水花每步鼠 16 滴、厨师 40 滴，鼠的水声放大一倍 | `NativeFloodSplash.cs RatDrops` `NativeFloodSplash.cs ChefDrops` `NativeFloodSplash.cs RatVolume` | 没有依据 · 只能试玩 | 鼠的湿脚步在 5 米外只比底噪高 8 分贝 | 厨师隔 5 米和 10 米听一遍，看能不能判断方向 |

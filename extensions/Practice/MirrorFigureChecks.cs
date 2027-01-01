@@ -58,7 +58,7 @@ internal static partial class RoomChecks
                 var head = source.GetComponentsInChildren<Transform>().First(t => t.name == bone);
                 var copy = figure.GetComponentsInChildren<Transform>().First(t => t.name == bone);
                 float scale = figure.lossyScale.y / source.lossyScale.y;
-                var expected = new Vector3(head.position.x, 2f * NativeMirrorHall.CeilingY - head.position.y, head.position.z);
+                var expected = new Vector3(head.position.x, 2f * NativeReorder.CeilingY - head.position.y, head.position.z);
                 float off = Vector3.ProjectOnPlane(copy.position - expected, source.right).magnitude;
                 Room.Trace($"Mirror {body.name} gap={Gap(figure, source) * 100:F1}cm head off={off * 100:F1}cm " +
                     $"scale={scale:F2} drawn={Drawn(figure)}");
@@ -90,7 +90,7 @@ internal static partial class RoomChecks
         static float Off(Transform copy, Transform source) => new[] { Vector3.zero, Vector3.up, Vector3.forward }.Max(p =>
         {
             var expected = source.TransformPoint(p);
-            expected.y = 2f * NativeMirrorHall.CeilingY - expected.y;
+            expected.y = 2f * NativeReorder.CeilingY - expected.y;
             return (copy.TransformPoint(p) - expected).magnitude;
         });
         var table = GameObject.Find("ReadyTable_2p (2)").transform.Find("table_round");
@@ -114,22 +114,27 @@ internal static partial class RoomChecks
             root.Cast<Transform>().Count(t => t.name.StartsWith(NativeMirrorFigures.FigurePrefix)) == 5 &&
             Drawn(Figure(hidden)) >= bare + hat - 1);
 
-        // 一局里会变的东西，楼上跟着变。动完马上放回去。
+        // 一局里会变的东西，楼上跟着变。笼子在后厨时没有倒影，搬进大厅才有。动完马上放回去。
         var cage = GameObject.Find("RatCage").transform.Find("cage");
         var flame = GameObject.Find("ReadyTable_2p (2)").transform.Find("Candle/candle").GetComponent<Renderer>();
-        var cageCopy = Copy(cage.name, cage.position);
+        var cageCopy = Copy(cage.name, cage.position).GetComponent<Renderer>();
         var flameCopy = Copy(flame.name, flame.transform.position).GetComponent<Renderer>();
+        var spawn = cage.position;
         bool burning = flame.enabled, mirrored = flameCopy.enabled;
-        cage.position += Vector3.right;
+        cage.position = new Vector3(-2.2f, spawn.y, -6.8f);
         flame.enabled = !burning;
         yield return null;
         yield return null;
-        float moved = Off(cageCopy, cage);
-        bool followed = flameCopy.enabled == flame.enabled;
-        cage.position -= Vector3.right;
+        bool kitchen = cageCopy.enabled, followed = flameCopy.enabled == flame.enabled;
+        cage.position = new Vector3(9f, spawn.y, 4.15f);
+        yield return null;
+        yield return null;
+        float moved = Off(cageCopy.transform, cage);
+        bool hall = cageCopy.enabled;
+        cage.position = spawn;
         flame.enabled = burning;
-        Check($"the mirrored cage and candle follow the real ones, off={moved * 100:F1}cm flame={burning}/{mirrored}/{followed}",
-            moved < .02f && mirrored == burning && followed);
+        Check($"the mirrored cage and candle follow the real ones, off={moved * 100:F1}cm kitchen={kitchen} hall={hall} flame={burning}/{mirrored}/{followed}",
+            moved < .02f && !kitchen && hall && mirrored == burning && followed);
 
         // 鼠钻进吧台底下的鼠道，靠倒过来的台面挡住它的倒影。台面和洞口没对准就会露出来。
         var bar = GameObject.Find("new_bar").transform;

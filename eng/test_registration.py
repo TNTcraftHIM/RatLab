@@ -198,7 +198,7 @@ class Registration(unittest.TestCase):
             (ROUTE, "EastLayout = 12", "EastLayout = 112", SPOTS, "layout 112"),
             (SPOTS, "IslandMoved => Layout is 13 or 16", "IslandMoved => Layout is 16", SPOTS, "layout 13"),
             (SPOTS, "EastRamp => Layout is 15 or 16", "EastRamp => Layout is 16", SPOTS, "layout 15"),
-            (ROUTE, '(23, 32, 24, "rooms.unfinished-layout")', '(24, 32, 24, "rooms.unfinished-layout")', ROUTE, "LastRoom"),
+            (ROUTE, '(23, 32, UnfinishedLayout, "rooms.unfinished-layout")', '(24, 32, UnfinishedLayout, "rooms.unfinished-layout")', ROUTE, "LastRoom"),
             (REORDER, "NativeMirrorHall.Reset();", "", REORDER, "NativeMirrorHall.Reset"),
             (TASKS, "Toilets or Heist or Relight or Paper ||", "Toilets or Heist or Paper ||", TASKS, "ServiceTask.Relight"),
             (book, "Ovens or ServiceTask.Heist => NextRoom", "Ovens => NextRoom", book, "Place"),

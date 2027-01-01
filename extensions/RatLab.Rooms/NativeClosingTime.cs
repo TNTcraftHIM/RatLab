@@ -10,7 +10,7 @@ namespace RatLab.Rooms;
 /// <summary>打烊搬家。原餐桌和刷物点已随重排计划收边，前厅只搭没有交互脚本的家具副本。</summary>
 internal static class NativeClosingTime
 {
-    internal const int Layout = 16;
+    internal const int Layout = ShortcutRoute.ClosingLayout;
     internal const string RootName = "RatLab · Closing time";
     internal const string TableGroupName = "RatLab · Nested tables";
     internal const string ChairGroupName = "RatLab · Chair stack";

@@ -18,6 +18,8 @@ internal static class NativeReorder
     internal static bool Active => _current != null;
     internal static int Layout { get; private set; }
     // 布局 9 在同一份计划里叠加 1 的后场和 8 的四桌，长桌保持原位。
+    // 原版前厅的地砖自带顶板，底面高 4.30 米（Build 27255890）。房梁再低 13 厘米。
+    internal const float CeilingY = 4.30f;
     internal static bool BackRoomsSwapped => Layout is 1 or 3 or 4 or 9;
     internal static bool WithFourTables => Layout is 8 or 9;
     internal static bool LongTableMoved => Layout is 2 or 3 or 4 or 5;
@@ -370,6 +372,32 @@ internal static class NativeReorder
         }
 
         internal void Move(Transform item) => Move(item, Point(item.position), HalfTurn);
+
+        // 同名的桌椅很多，连原坐标一起对，差 2.5 厘米以上就是拿错了。
+        internal Transform Find(string path, float x, float z)
+        {
+            int split = path.IndexOf('/');
+            string root = split < 0 ? path : path.Substring(0, split);
+            var origin = Roots.SingleOrDefault(obj => obj && obj.name == root);
+            var t = origin ? origin.transform : null;
+            if (t && split >= 0)
+                t = t.Find(path.Substring(split + 1));
+            if (!t || Mathf.Abs(t.position.x - x) > .025f || Mathf.Abs(t.position.z - z) > .025f)
+                throw new InvalidOperationException($"Missing dining furniture at ({x}, {z}) for {path}.");
+            return t;
+        }
+
+        // 一桌连椅子、蜡烛和食物点整组搬到新位置，绕桌心转 turn 度。
+        internal void Set(float fromX, float fromZ, float toX, float toZ, float turn, params (string Path, float X, float Z)[] pieces)
+        {
+            var delta = Quaternion.Euler(0f, turn, 0f);
+            var offset = new Vector3(toX, 0f, toZ) - delta * new Vector3(fromX, 0f, fromZ);
+            foreach (var piece in pieces)
+            {
+                var t = Find(piece.Path, piece.X, piece.Z);
+                Move(t, offset + delta * t.position, delta);
+            }
+        }
 
         internal void Move(Transform item, Vector3 target, Quaternion delta)
         {
