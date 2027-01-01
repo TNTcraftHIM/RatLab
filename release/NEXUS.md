@@ -20,7 +20,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 ![A robot chef chases a rat across the dining room](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role-robot.jpg)
 
-**8 styles, and the chef picks from 3 each round.** Send a robot to do the running. Sweep a laser only the chef can see and drag a rat into a duel. Turn a captured rat into a mole who wins with the chef. Guess which of three bowls is hiding dinner.
+**8 chef styles.** At the start of each round, pick from up to 3 styles. Send a robot to do the running. Sweep a laser only the chef can see and drag a rat into a duel. Turn a captured rat into a mole who wins with the chef. Guess which of three bowls is hiding dinner.
 
 **The chef can sabotage your work.** Hold **E** by a half-finished bell, towel rack or computer and it slips back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last.
 
@@ -39,7 +39,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 ## More ways to ruin dinner
 
-- **7 extra tasks.** Slash flour sacks and turn everyone nearby white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
+- **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you.
 - **Small maps for 2–4 players**, each with two tasks.
 - **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
@@ -50,7 +50,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 1. Close the game. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) next to `Rat Game.exe` if you don't have it yet.
 2. Open the Rat Lab ZIP and merge its `BepInEx/` folder into the game folder. You should now have six `RatLab.*.dll` files in `BepInEx/plugins/`.
-3. Start the game and press **F8** in a lobby. If the settings board opens, you're done.
+3. Start the game. In the lobby, open **F8 → Players**. Select each name and check that everyone has all six Rat Lab plugins at the same version.
 
 Vortex hasn't been tested. Don't mix a manual install with a mod manager.
 
@@ -64,7 +64,7 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 
 ## Good to know
 
-- We tested this version on one PC running several copies of the game. Rounds between different PCs over Steam, full lobbies, mod manager installs and other mods alongside Rat Lab are untested.
+- We tested multiplayer with two isolated copies of the game on one PC. We haven't played a full round over Steam on two separate PCs yet. Full lobbies, mod manager installs and compatibility with other mods remain untested.
 - Nobody can join a modded round midway, and a player who disconnects can't come back until the lobby.
 - If someone's version doesn't match, that round uses the original roles and tasks. The host sees who to check.
 - Rounds on a changed restaurant or a small map don't unlock achievements or hats.
@@ -78,17 +78,17 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 **所有人都要装，而且要装同一个版本。** 只有房主装不行。
 
 - **11 种老鼠职业，默认每只都有。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
-- **8 种厨师流派，每局三选一。** 派机器厨师去追，用激光把老鼠拉进决斗，策反一只当内鬼，在三只碗里猜哪只藏着晚饭。
+- **8 种厨师流派，开局最多三选一。** 派机器厨师去追，用激光把老鼠拉进决斗，策反一只当内鬼，在三只碗里猜哪只藏着晚饭。
 - **厨师会搞破坏。** 对准做到一半的服务铃、纸架或电脑长按 **E**，进度就少一截。关掉水龙头和酒头也算。同一项任务每多破坏一次，效果减半。
 - **8 张会变样的餐厅。** 只画完一半的、一打雷就变血月的、往下沉的、头顶倒挂着另一间的，还有每晚都不一样的。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **7 项新任务。** 割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。还有堵男女厕、同时开两台微波炉、偷戒指和预订牌、吹灭蜡烛再点回来、抽 20 张纸。
 - **药夹、会搬家的笼子，还有 2～4 人的小地图。**
 
-**安装**　插件包 0.0.57。退出游戏，先装好 BepInEx 5.4.23.5 Windows x64，再把压缩包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8**，能打开设置板就装好了。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
+**安装**　插件包 0.0.57。退出游戏，先装好 BepInEx 5.4.23.5 Windows x64，再把压缩包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都加载了六个 Rat Lab 插件，版本一致。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
 
 **开局**　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 **Tab** 看任务。想改规则或换地图，房主在大厅按 **F8**。
 
-**先知道这些**　这一版在同一台电脑上开多个游戏测过，跨电脑的 Steam 联机、满房、管理器安装，以及和其他模组一起用，都还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局和小地图不解锁成就和帽子。
+**先知道这些**　我们已在同一台电脑上用两份隔离副本测试联机，还没在两台电脑上通过 Steam 打完一局。满房、管理器安装和与其他模组的兼容性也还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局和小地图不解锁成就和帽子。
 
 ## Feedback and credits
 

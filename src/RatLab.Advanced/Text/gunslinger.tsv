@@ -1,7 +1,7 @@
 key	Chinese (Simplified)	English
 gunslinger	枪手	Gunslinger
 gunslinger.card	持枪决斗赢普通子弹，空手召回枪	Recall the gun, duel for bullets
-gunslinger.use	空手按 {key} 召回枪，持枪按 {key} 射激光，沾到鼠就决斗	Press {key} empty-handed to recall the gun. With it, {key} fires a laser that pulls a rat into a duel.
+gunslinger.use	空手按 {key} 召回枪。持枪瞄准，鼠套上白圈就按 {key} 决斗	Press {key} empty-handed to recall the gun. With it, press {key} on a rat with a white ring to duel.
 gunslinger.tip	决斗里按 {Interact_LMB} 开枪。打中赢子弹，全打空或超时就掉枪、眩晕	Press {Interact_LMB} to shoot. A hit wins bullets. Miss all shots or time out and you drop the gun, stunned.
 gunslinger.note	决斗里打中一枪就赢，得 2 发子弹，冷却减半。输了会掉枪、眩晕。没子弹也能决斗。	One hit wins the duel, 2 bullets and half the cooldown. Lose and you drop the gun, stunned. You can duel with an empty gun.
 gunslinger.time	决斗时限（秒）	Duel time limit (s)
@@ -14,7 +14,7 @@ gunslinger.duel-wait	决斗冷却 {0} 秒	Duel in {0}s
 gunslinger.recall-wait	召回冷却 {0} 秒	Recall in {0}s
 gunslinger.recall	枪没人拿着才能召回，冷却 {recall-cooldown} 秒	Recall works only if no one holds the gun. {recall-cooldown}s cooldown.
 gunslinger.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
-gunslinger.slipped	射中了，但没拉进来，马上能再试	Hit, but the rat slipped away. Try again now.
+gunslinger.slipped	没拉进来，马上能再试	The rat slipped away. Try again now.
 gunslinger.recall-held	枪被人拿着，放下才能召回	Gun in use. Recall it later.
 gunslinger.active	{0:F1} 秒，剩 {1} 发	{0:F1}s, {1} shots left
 gunslinger.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.

@@ -81,13 +81,14 @@ internal static partial class NativeHud
             return duel.Phase;
         _lastDuel = current;
         var words = Gunslinger.Text;
-        HudArt.Set(_duelScore, active ? words.Format("gunslinger.active", left, duel.Ammo) : words["gunslinger.back"]);
+        HudArt.Set(_duelScore, active ? words.Format("gunslinger.active", left, duel.Ammo) :
+            duel.Phase == DuelPhase.Hit ? Text["orders.card-return"] : words["gunslinger.back"]);
         string hint = duel.Phase switch
         {
             DuelPhase.Active when left == 0 => words["gunslinger.wait"],
             DuelPhase.Active when !chef => words["gunslinger.dodge"],
             DuelPhase.Active => control == Unbound ? MissingBinding : words.Format("gunslinger.shoot", HudArt.Binding("Interact_LMB")),
-            DuelPhase.Won => words.Format(chef ? "gunslinger.win" : "gunslinger.hit", DuelSupply.RewardRounds),
+            DuelPhase.Hit or DuelPhase.Won => words.Format(chef ? "gunslinger.win" : "gunslinger.hit", DuelSupply.RewardRounds),
             DuelPhase.Lost => words.Format(!chef ? "gunslinger.escape" : duel.Ammo == 0 ? "gunslinger.empty" : "gunslinger.timeout", left),
             _ => words["gunslinger.cancelled"]
         };

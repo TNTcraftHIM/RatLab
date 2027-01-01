@@ -28,8 +28,10 @@ internal static class DuelSupply
         return false;
     }
 
-    internal static bool Grant(ChefController chef)
+    // from 是枪原来躺的地方。
+    internal static bool Grant(ChefController chef, out Vector3 from)
     {
+        from = default;
         if (!Current(chef) || chef.IsHoldingItem)
             return false;
 
@@ -48,6 +50,7 @@ internal static class DuelSupply
             return false;
 
         // 房主本地的 RPC 返回前已写入双向持握和物权。被拦截的请求不消耗召回。
+        from = gun.transform.position;
         item.PickupServerRpc(new(chef), chef.OwnerClientId);
         return gun && DuelGun.Held(chef) == gun;
     }

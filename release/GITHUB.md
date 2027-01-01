@@ -2,7 +2,7 @@
 
 中文说明在后半部分。
 
-> **【待填 · TO FILL IN】不同电脑经 Steam 完整打一局的结果，中英各一句。The result of a full Steam round between different PCs, one sentence in each language.**
+> **我们已在同一台电脑上用两份隔离副本测试联机，还没在两台电脑上通过 Steam 打完一局。** **We tested multiplayer with two isolated copies of the game on one PC and have yet to play a full round over Steam on two separate PCs.**
 
 ## English
 
@@ -16,7 +16,7 @@ Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3
 
 ### Install
 
-Everyone in the lobby needs the mod, and everyone needs the same version. Download `RatLab-v57-WithMaps.zip` below, then follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins.
+Everyone in the lobby needs the mod, and everyone needs the same version. Download `RatLab-v57-WithMaps.zip` below, then follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins. In the lobby, open **F8 → Players**. Select each name and check that everyone has all six Rat Lab plugins at the same version.
 
 If you use a mod manager, update through it and skip the manual install. For a manual upgrade, close the game and back up your plugins and settings outside the game folder. Move duplicate Rat Lab DLLs and any old `RatLab.dll` or `RatLab.Multiplayer.dll` there too. If you used the old Multiplayer plugin, set your player limit again after upgrading.
 
@@ -24,9 +24,9 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six D
 
 ### What it adds
 
-- **11 rat roles and 8 chef styles.** Every rat gets a role by default. Burst into a crowd of fakes, leave your body as a ghost, or swap with a friend while you're being carried. Chefs get a robot, a laser, a mole and five more. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
+- **11 rat roles and 8 chef styles.** Every rat gets a role by default. Burst into a crowd of fakes, leave your body as a ghost, or swap with a friend while you're being carried. The chef picks from up to 3 styles at the start. Send a robot, fire a laser or recruit a mole. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 - **8 restaurants.** One is only half drawn, one is sinking, one turns into a blood moon when it thunders, and one is **Different Every Night**. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
-- **7 extra tasks.** Slash flour sacks, burn paper balls at a candle, clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
+- **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle, clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
 - **The chef can sabotage your work.** Hold **E** by a half-finished bell, towel rack or computer and it slips back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you. By default you have 45 seconds.
 - **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
@@ -72,7 +72,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ### 怎么装
 
-房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v57-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。
+房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v57-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都加载了六个 Rat Lab 插件，版本一致。
 
 用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，把插件和设置备份到游戏目录外，再把重复的 Rat Lab 插件和旧版 `RatLab.dll`、`RatLab.Multiplayer.dll` 也移出去。用过旧版独立人数插件的，升级后记得重新设置人数上限。
 
@@ -80,9 +80,9 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ### 有什么
 
-- **11 种老鼠职业，8 种厨师流派。** 默认每只老鼠都有职业。老鼠能炸成一群假身、灵魂出窍、被抱着走时和队友换位。厨师有机器人、激光、内鬼，还有另外五种。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
+- **11 种老鼠职业，8 种厨师流派。** 默认每只老鼠都有职业。老鼠能炸成一群假身、灵魂出窍、被抱着走时和队友换位。厨师开局最多三选一，可以派机器人、射激光，或策反一只老鼠当内鬼。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
 - **8 张餐厅。** 一张只画完一半，一张正在下沉，一张一打雷就变血月，还有一张**每晚都不一样**。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
-- **7 项新任务。** 割破面粉袋，把纸团凑到蜡烛上烧掉，堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把长桌蜡烛吹灭再点回来，或者抽 20 张纸。
+- **7 项新任务。** 叼刀割破面粉袋，附近的老鼠会变白。把纸团凑到蜡烛上烧掉，堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把长桌蜡烛吹灭再点回来，或者抽 20 张纸。
 - **厨师会搞破坏。** 对准做到一半的服务铃、纸架或电脑长按 **E**，进度就少一截。关掉水龙头和酒头也算。同一项任务每多破坏一次，效果减半。
 - **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你，默认 45 秒。
 - **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。

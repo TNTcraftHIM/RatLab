@@ -35,7 +35,7 @@ try {
         $sceneFiles = 'TextTable.Font.cs','Board.cs','Board.Kit.cs','Board.Rows.cs','Board.Focus.cs','LobbyNote.cs','IntroReminder.cs','ResultsFit.cs','ViewDiagnostics.cs',
             'NativeHud.cs','NativeHud.Roles.cs','HudMarkers.cs','HudArt.cs','RoleIcons.cs','HudFeedback.cs',
             'MoleMarks.cs','MoleBoard.cs','ShepherdHud.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
-            'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelBeam.cs','DuelStageRoom.cs','AwayModel.cs',
+            'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelMark.cs','DuelWarningFlash.cs','DuelStageRoom.cs','AwayModel.cs',
             'ExileHud.cs','AimFx.cs','PaperSheet.cs','FlourDust.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
             'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',

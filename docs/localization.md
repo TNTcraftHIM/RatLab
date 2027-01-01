@@ -102,13 +102,13 @@
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 分析脚印、本次已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。鼠看 `hunt.warning` 的剩余秒数。追猎中关押至少 3 只时，鼠看 `hunt.silent`，厨师看 `hunt.silent-chef` |
-| 枪手、激光、发起决斗、召回枪 | Gunslinger, Laser, Duel, Recall gun | [枪手](design.md#枪手)持枪按冲刺键射出激光，沾到鼠就发起决斗，空弹也能射。提示用 `duel.aim`，落空用 `duel.miss`。空手时按召回条件显示「召回枪」 |
+| 枪手、激光瞄准器、发起决斗、召回枪 | Gunslinger, Laser sight, Duel, Recall gun | [枪手](design.md#枪手)持枪瞄准一只鼠，按冲刺键就发起决斗，空弹也能用。提示用 `duel.aim`，落空用 `duel.miss`。空手时按召回条件显示「召回枪」 |
 | 放逐者、放逐 | Exiler, Banish | 怎么选人见[放逐者](design.md#放逐者)。 |
 | {0:F1} 秒，剩 {1} 发 | {0:F1}s, {1} shots left | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `duel.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
 | 打中了！得 {0} 发子弹 | Hit! You get {0} bullets. | 枪手看 `duel.win`，鼠方看 `duel.hit`，结果只显示 1.25 秒。两端和开局教学都从 [DuelSupply](../src/RatLab.Advanced/DuelSupply.cs) 读取奖励，当前为 2 发 |
 | 中枪了！厨师得 {0} 发子弹 | Hit! Chef gets {0} bullets. | 鼠方的 `duel.hit`，和上一行同时显示 |
 | 枪已掉落，普通子弹不变 | Gun dropped, ammo unchanged | 决斗弹打空用 `duel.empty`，超时用 `duel.timeout`，鼠方用 `duel.escape`。双方都显示厨师的眩晕时长，默认 1.5 秒。取消另用 `duel.cancelled` |
-| 为自己抽牌、替队友抽牌 | Draw for yourself, Draw for ally | `tarot.action`、`tarot.ally-action` 跟随准星，代抽时 `tarot.ally` 显示目标名。鼠、内鬼和幽灵能看牌，厨师不收牌。所有收件人都能看见抽牌者、受牌鼠和相关搭档的名字 |
+| 为自己抽牌、替队友抽牌 | Draw for self, Draw for ally | `tarot.action`、`tarot.ally-action` 跟随准星，代抽时 `tarot.ally` 显示目标名。鼠、内鬼和幽灵能看牌，厨师不收牌。所有收件人都能看见抽牌者、受牌鼠和相关搭档的名字 |
 | 最后一次翻牌 | Final draw | `tarot.last-action` 跟随嘲讽键。首次死亡的塔罗师可自救一次，`tarot.last` 说明抽到天使就复活，否则仍是幽灵 |
 | 倒吊人、教皇 | The Hanged Man, The Hierophant | `hangedman` 表示受牌鼠进笼或出笼。`hierophant` 要求闭笼中有鼠，笼外也能救人 |
 | 天使 | The Angel | `angel.effect` 显示复活者的名字，按新鼠身体号查找。活鼠抽牌没有合格目标时补抽。幽灵最后一次翻牌只救自己 |
@@ -136,12 +136,12 @@
 | 开笼时机判定 | Cage timing check | 「本局」页的 `host.cage-check`。全员同版时按预设生效。开笼失手用 `cage.miss`，拆地夹或治疗失手用 `heal.miss` |
 | 毒饵警报 | Poisoned bait alert | [毒饵警报](design.md#毒饵警报)默认开启。叹号下写 `poison.source`「毒饵被拿」，标的是拿起的位置 |
 | 快速下药 | Quick poisoning | `host.fast-poison` 与 `map.fast-poison`。默认开，全员同版的职业局为 0.8 秒，关掉是原版 3 秒，与毒饵警报独立 |
-| 地图、地图来源 | Maps, Map source | 来源选原版餐厅或自制地图 |
-| 原版餐厅、餐厅布局 | Original restaurant, Restaurant layout | 保持原图、随机大改、手选地图、单间扩建、原房重组挑战 |
+| 地图、地图来源 | Maps, Map source | 来源选餐厅或自制地图 |
+| 餐厅、餐厅布局 | Restaurant, Restaurant layout | 保持原图、随机大改、手选地图、单间扩建、原房重组挑战 |
 | 单间扩建、扩建房间 | Add a room, Extra room | 单间随机只抽 1～5，6「传菜间」需手选 |
 | 随机大改 | Random overhaul | `rooms.random-reorder` 对应 11，只抽 16 开放厨房或 17 失重厅，各占一半 |
 | 手选地图、地图 | Pick a map, Map | [中英文名称和顺序](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)取自 `ManualMaps` 和 [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)。共 8 项（含「每晚都不一样」/ Different Every Night） |
-| 桌间隔断 | Dining divider | 原版餐厅中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战或餐厅重排时隐藏 |
+| 桌间隔断 | Dining divider | 「餐厅」中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战或餐厅重排时隐藏 |
 | 不加隔断、随机、靠厨房开洞、靠窗开洞 | No divider, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
 | 自制地图、拼房地图、房主自带图 | Custom maps, Room map, Host drawing | 房主自带图对应 `Drawing = 4`。文件缺失或无效时核对回退原版餐厅的提示 |
@@ -204,7 +204,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 在 [Windows 组合测试](maintenance.md#组合测试)中切换已打开的子页。按钮仍操作同一个配置，改语言前的旧点击不能落到另一项。取一次不存在的语言，核对回退。
 - 离线词表和字体检查只能发现静态缺项。简中字体需要运行时补入部分字形，仍要在游戏中检查方框、截断和切换语言后的残留。手柄键名、玩家昵称和原版自带译文另测。
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对页签、恢复默认的按钮和「改动」便签能随本机语言切换，确认数字、是否启用、选中房型和任务数均取房主值。让同版客机选中守望者后切换中英文，核对页签、选中的那一项和机器厨师时长。进场后对照机器扣鼠前后的折返提示，并检查近身接手和折返使用各自的按键。打开「玩家」页，点名字检查版本差异。关闭后应恢复普通暂停页。
-- 在「原版餐厅」比较「单间扩建 → 随机」和「随机大改」。按「手选地图」顺序检查两端 8 个图名和说明，复核第 3 项「每晚都不一样」（Different Every Night）和最后五项的中英文名称。单人 H 菜单另查「整张餐厅 → 整厅异象」（Restaurant variants），五项名称和编号 18、20～23 应与联机一致。重排时隐藏隔断，切回传菜间后恢复预设。
+- 在「餐厅」比较「单间扩建 → 随机」和「随机大改」。按「手选地图」顺序检查两端 8 个图名和说明，复核第 3 项「每晚都不一样」（Different Every Night）和最后五项的中英文名称。单人 H 菜单另查「整张餐厅 → 整厅异象」（Restaurant variants），五项名称和编号 18、20～23 应与联机一致。重排时隐藏隔断，切回传菜间后恢复预设。
 - 开启「任务异化」和「扩展任务池」，只取消「偷走戒指和预订牌」后核对只有这一行变化，其余任务开关都不变。关闭「随机任务点」，开启「随机电话号码」，核对两端房规说明。开局后对照两端电话旁便签上的十位号码。
 - 在[独立练习副本](maintenance.md#隔离实机与真人联机)切换简中和英文，核对[菜单](../extensions/Practice/PracticeMenu.cs)的分组、展开、返回和当前练习。选「餐厅任务 → 叼戒指回窝」（Tasks → Bring the ring home），核对吧台、厨房的任务地点以及叼起、窝外松口和送达时的提示。
 - 展开「整张餐厅 → 两间房，四张桌」（Full restaurant → Two Rooms, Four Tables），选「整局 · 先偷戒指或咬线」（Full run · Ring or wires first?）。开局只揭晓戒指和电线，没有单项练习的拾回提示。再选「双廊餐厅」（Twin Passages），核对双炉、双厕及揭晓后的组合偷取。切换语言后还要检查[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体、文字和进度。

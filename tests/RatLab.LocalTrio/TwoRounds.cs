@@ -10,7 +10,7 @@ public sealed partial class TrioProbe
 {
     private static bool ValidPermit(string mode) => mode == "plain";
     private static string Progress => $"{Tag}={_seatRound} epoch={Epoch} job={Job} fresh={Fresh} frames={_frames}";
-    private static int Rounds => Scenario is "Spirit" or "Care" ? 1 : 2;
+    private static int Rounds => Scenario == "Duel" ? 4 : Scenario is "Spirit" or "Care" ? 1 : 2;
     private static string Outcome => $"{Tag}={Rounds}";
     private static int _seatRound = 1;
     private static int _taunts, _shifts, _requests;
@@ -130,7 +130,7 @@ public sealed partial class TrioProbe
         ResetMeasurements();
         _epoch = 0;
         yield return SeatGate("lobby", Net.LocalClientId.ToString(CultureInfo.InvariantCulture));
-        ulong cook = ulong.Parse(SeatData(_seatRound == 1 ? "host" : "one", "lobby"), CultureInfo.InvariantCulture);
+        ulong cook = ulong.Parse(SeatData(_seatRound % 2 == 1 ? "host" : "one", "lobby"), CultureInfo.InvariantCulture);
         if (Host)
         {
             yield return WaitForReports();
@@ -174,7 +174,7 @@ public sealed partial class TrioProbe
         _actor = (RatController)Find(PilotJob);
         _shell = (RatController)Find(PartnerJob);
         Require($"assigned a real {ChefJob}, {PilotJob} and {PartnerLabel}", !_chef.IsBotVar.Value &&
-            _chef.OwnerClientId == Game.ChefClientIdVar.Value && Cook == (_seatRound == 1 ? Host : Role == "one") &&
+            _chef.OwnerClientId == Game.ChefClientIdVar.Value && Cook == (_seatRound % 2 == 1 ? Host : Role == "one") &&
             (Cook ? Read(State, "Style").ToString() == ChefJob : Job == (Pilot ? PilotJob : PartnerJob)));
         string identity = $"chef={_chef.NetworkObjectId}/{_chef.OwnerClientId} {PilotJob.ToLowerInvariant()}={_actor.NetworkObjectId}/{_actor.OwnerClientId} " +
             $"partner={_shell.NetworkObjectId}/{_shell.OwnerClientId}";

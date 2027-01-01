@@ -655,7 +655,7 @@ internal static partial class Session
             : frame.GunRecallUntil != 0)
             return false;
         // 取消时身体可能已经更换，仍须把双方送回，清理临时场景。
-        if (frame.Duel.Phase != DuelPhase.Active)
+        if (!frame.Duel.InRoom)
             return true;
         if (frame.Job == Job.Chef)
             return frame.Style == ChefStyle.Gunslinger && frame.Actor == frame.Duel.Chef;
@@ -706,6 +706,8 @@ internal static partial class Session
         EffectKind.ExileFine => ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw is > 0 and <= 100,
         EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
             cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
+        EffectKind.DuelWarning => cast.Start > 0 && ValidTime(cast.Start) &&
+            cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw == 0,
         EffectKind.NoCageSite or EffectKind.ExileReturned or EffectKind.WardenEnd or EffectKind.WardenHold or EffectKind.FighterStun =>
             ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw == 0,
         EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.Alert or EffectKind.RecallStart or EffectKind.RecallLand or

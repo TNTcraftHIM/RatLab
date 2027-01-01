@@ -2,7 +2,7 @@
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care','LastDraw','LateJoin',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care','LastDraw','Duel','LateJoin',IgnoreCase=$false)][string]$Scenario = 'Local',
     [ValidateSet('Roles','Tasks','Map','Stock',IgnoreCase=$false)][string]$JoinMode = 'Roles',
     [switch]$Marks,
     [switch]$Miss,
@@ -86,8 +86,10 @@ try {
         Write-Host "$role PID=$($process.Id)"
     }
     $timer = [Diagnostics.Stopwatch]::StartNew()
+    # The duel probe plays four rounds, with a 350-second in-game deadline.
+    $timeout = if ($Scenario -ceq 'Duel') { 385 } else { 265 }
     while (@($peers.Values | Where-Object { !$_.HasExited }).Count) {
-        if ($timer.Elapsed.TotalSeconds -ge 265) { throw "Timeout. See $token logs." }
+        if ($timer.Elapsed.TotalSeconds -ge $timeout) { throw "Timeout. See $token logs." }
         if (@($peers.Values | Where-Object { $_.HasExited -and $_.ExitCode -ne 0 }).Count -or
             @(Get-ChildItem -LiteralPath $dest -Filter "$token-*-abort" -File).Count) { break }
         Start-Sleep -Milliseconds 450

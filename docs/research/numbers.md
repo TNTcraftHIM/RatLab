@@ -95,10 +95,10 @@
 | 决斗 10 秒、3 发，鼠每秒跑 3 米 | `DuelSeconds` `DuelShots` `Rules/DuelState.cs RatSpeed` | 没有依据 · 只能试玩 | 鼠速是平时冲刺的 1.8 倍，从 3.8 降到 3，没写原因 | 记命中率，太悬殊就先调鼠速 |
 | 决斗落败眩晕 1.5 秒 | `DuelStunTenths` | 没有依据 · 只能试玩 | 用过 1.25、3、1.5。原版眩晕都在 5 秒以上，但眩的是鼠 | [对照卡](pressure-playtest.md#四局一组)比 3 和 1.5 |
 | 决斗赢 2 发普通子弹，召枪冷却 90 秒 | `DuelSupply.cs RewardRounds` `GunRecallCd` | 没有依据 · 只能试玩 | 没有记录 | 看枪手是不是总有子弹 |
-| 枪手的激光粗 3 个身位，半径 0.3 米 | `Rules/BeamRules.cs Bodies` | 没有依据 · 只能试玩 | 待试玩。[房主](../decisions.md)只定了是「一道粗激光」，没给数。放逐者的圈画两个身位、沾边就算，合起来也是 3 个，照着取 | 记射几次中几次。随手一射都中就收窄，总差一点就放宽 |
-| 激光亮 0.25 秒 | `Rules/BeamRules.cs Seconds` | 没有依据 · 只能试玩 | 待试玩，房主没给数。冲刺的鼠这段时间跑 0.42 米 | 问厨师看清射中了谁没有。记射中后取消几次，取消多就缩短 |
+| 枪手瞄准的范围宽 3 个身位，半径 0.3 米 | `Rules/BeamRules.cs Bodies` | 没有依据 · 只能试玩 | 待试玩。[房主](../decisions.md)没给数。放逐者的圈画两个身位、沾边就算，合起来也是 3 个，照着取 | 记按几次拉进几次。随手一按都中就收窄，总差一点就放宽 |
+| 按下后圈收紧 0.25 秒 | `Rules/BeamRules.cs Seconds` | 没有依据 · 只能试玩 | 待试玩，房主没给数。冲刺的鼠这段时间跑 0.42 米 | 问厨师看清拉走了谁没有。记收紧后取消几次，取消多就缩短 |
 | 决斗弹比原版粗 0.08 米 | `Rules/BeamRules.cs BulletRadius` | 没有依据 · 只能试玩 | 待试玩。房主只说「宽一点点」（#14636） | 和决斗 10 秒、3 发一起记命中率 |
-| 房主复核时比激光放宽 0.5 米 | `Rules/BeamRules.cs HostSlack` | 没有依据 · 只能试玩 | 待试玩。冲刺的鼠 0.3 秒跑 0.5 米，0.3 秒是估的网络延迟，没实测 | 跨电脑记「套住了却没进场」的次数。常见就放宽 |
+| 房主复核时比瞄准的范围放宽 0.5 米 | `Rules/BeamRules.cs HostSlack` | 没有依据 · 只能试玩 | 待试玩。冲刺的鼠 0.3 秒跑 0.5 米，0.3 秒是估的网络延迟，没实测 | 跨电脑记「套住了却没进场」的次数。常见就放宽 |
 | 赢了决斗，剩余冷却减半 | `ChefSkills.cs DuelWon` | 没有依据 · 只能试玩 | 待试玩。[房主的决定](../decisions.md)里没有记录。比例和下面放逐失败的减半一样 | 看枪手能不能接着打第二场，鼠会不会连着被拉走 |
 | 放逐每次失误扣 20% | `ExileMissCost` | 没有依据 · 只能试玩 | 三次共 60%，等于 144 秒自然挨饿 | 看回场的鼠是先救人还是先找吃的 |
 | 方向挑战每组展示 2 秒、末组 2.35 秒，跟按每步 1.25、0.9、0.65 秒 | `Rules/OrdersRound.cs PreviewSeconds` `Rules/OrdersRound.cs FinalPreviewSeconds` `Rules/OrdersRound.cs Phase.Answer` | 没有依据 · 只能试玩 | 最快一档是平均反应的 2.8 倍，四选一会更慢，没找到对应的数 | 记通关率，和绳关比 |
@@ -116,6 +116,7 @@
 | 鼠闯关失败，放逐冷却减半 | `ChefSkills.cs HalveExileCooldown` | 房主 | #13052 | 同上 |
 | 分析脚印报 3 次，隔 3 秒 | `Rules/TrailRules.cs ReportCount` `HuntIntervalTenths` | 推算 | 两排货架隔 2.40 米，鼠从静止走 2 秒到 2.30 米，3 秒到 3.51 米，刚好来得及[换一排][三秒]。3 次没写原因 | 重走两排货架 |
 | 猜碗准备 5 秒 | `Rules/GambleRules.cs PrepareSeconds` | 推算 | 三段同步各等约 1.6 秒，3 × 1.6 = 4.8 | 重算 |
+| 割开面粉袋喷 320 团白粉，直径 0.08 到 0.6 米，1.2 到 1.6 秒散完，自发光 0.1 | `FlourDust.cs Lumps` `FlourDust.cs Big` `FlourDust.cs Long` `FlourDust.cs Glow` | 没有依据 · 只能试玩 | 练习副本里量过，半秒时九成粉团在 1.3 米以内、最远 1.5 米，1.3 秒时平均沉了约 0.7 米。厨房和储藏室暗处都看得出是白的 | 问割袋的鼠眼前白一秒碍不碍事 |
 | 绳关 15 根，漏 3 次出局，绳速和间隔 | `Rules/DodgeWave.cs Count` `Rules/DodgeWave.cs RopePace.Fast` | 推算 | 正式局用加速档，两根最短隔 1.03 秒，比满跳滞空 0.79 秒长。绳高都在轻跳和满跳之间 | 重算到达时刻 |
 
 ## 房规、救援和提示

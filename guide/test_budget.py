@@ -275,7 +275,7 @@ class CatalogueTests(unittest.TestCase):
             ("gunslinger.duel", "Chefs/Gunslinger", {"Challenge", "Entered"}),
             ("gunslinger.duel", "Roles/RoleGate", {"Blocks"}),
             ("gunslinger.duel", "Movement", {"RunDuel", "Control"}),
-            ("gunslinger.duel", "DuelAim", {"TryRequest", "Resolve"}),
+            ("gunslinger.duel", "DuelAim", {"TrySelect", "Resolve"}),
             ("gunslinger.duel", "DuelGuard", {"CanEnter", "Release"}),
             ("gunslinger.duel", "Duel", {"CanChallenge", "Begin", "Fire", "Tick", "Finish", "Stunned", "Reset"}),
             ("gunslinger.duel", "DuelGun", {"Begin", "Fire", "Disarm"}),

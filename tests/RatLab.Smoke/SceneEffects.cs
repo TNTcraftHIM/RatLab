@@ -60,11 +60,21 @@ internal static class TimingCheckHud
     internal static void Hide() { }
 }
 
-// The laser is drawn and heard only on the shooter's machine. Count the flashes, never a second one for the host's check.
-internal static class DuelBeam
+// The sight is drawn and heard only on the shooter's machine. Count the presses that catch a rat, never a second one for the host's check.
+internal static class DuelMark
 {
+    internal const float PuffSize = 2f;
     internal static bool Lit => false;
-    internal static void Fire(ChefController chef, UnityEngine.Vector3 end, RatController rat) => UiProbe.LaserHits += rat ? 1 : 0;
+    internal static void Fire(ChefController chef, UnityEngine.Vector3 end, RatController rat) => UiProbe.MarkHits += rat ? 1 : 0;
+    internal static void Preview(ChefController chef) => UiProbe.SightOn = chef;
+    internal static void Clear() { }
+}
+
+// The real receiver selects the rat and checks the deadline. Record its sound and optional flash request.
+internal static class DuelWarningFlash
+{
+    internal static void Play(RatController rat, double until, bool flash) =>
+        UiProbe.DuelWarnings.Add((rat.NetworkObjectId, until, flash));
     internal static void Clear() { }
 }
 
@@ -495,6 +505,7 @@ internal static class FieldEffects
     public static void Clear()
     {
         UiProbe.FieldClears++;
+        DuelWarningFlash.Clear();
         ChefMovement.ClearReports();
         Recall.Reset();
         Tug.Reset();
@@ -585,6 +596,11 @@ internal static class FieldEffects
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.DuelWarning)
+        {
+            DuelWarning.Receive(cast.Actor, cast.Start);
+            return;
+        }
         if (cast.Kind == EffectKind.SnarePrompt)
         {
             CaughtTrap.Prompt(cast);

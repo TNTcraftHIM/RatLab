@@ -20,7 +20,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 <!-- overview:start 由 guide/handbook.py 生成，要改文字去词表 -->
 
 <table>
-<tr><th align="right">老鼠<br>每只老鼠都有职业</th><th align="left">厨师<br>开局从 3 种流派里选</th></tr>
+<tr><th align="right">老鼠<br>每只老鼠都有职业</th><th align="left">厨师<br>开局最多从 3 种流派里选</th></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#trickster"><img src="guide/roles/job.trickster.svg" width="44" height="44" alt="欺诈师的图标" align="right"><b>欺诈师</b></a><br>变出一圈假鼠，真身混在里面</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#listen"><img src="guide/roles/style.listen.svg" width="44" height="44" alt="循声者的图标" align="left"><b>循声者</b></a><br>敲锅听脚步，谁走动谁暴露</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#fighter"><img src="guide/roles/job.fighter.svg" width="44" height="44" alt="格斗家的图标" align="right"><b>格斗家</b></a><br>冲刺不耗体力，被抱着也能挣脱</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#scarecrow"><img src="guide/roles/style.scarecrow.svg" width="44" height="44" alt="守望者的图标" align="left"><b>守望者</b></a><br>派机器厨师抓鼠，自己去接手</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#puppeteer"><img src="guide/roles/job.puppeteer.svg" width="44" height="44" alt="傀儡师的图标" align="right"><b>傀儡师</b></a><br>披着东西溜走，或拿队友当替身</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#cloak"><img src="guide/roles/style.cloak.svg" width="44" height="44" alt="隐行者的图标" align="left"><b>隐行者</b></a><br>隐身靠近，显形后动手</td></tr>
@@ -39,7 +39,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 默认每只老鼠都有职业。点名字看按键、被抓后怎么办，还有对面怎么对付。
 
 <table>
-<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="厨师枪口射出一道细细的激光，碰到逃跑的老鼠"><br><b>碰到激光就得进决斗房。</b> 这道光只有厨师看得见。</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="机器厨师在餐厅里追一只老鼠"><br><b>机器负责跑，厨师负责捡。</b> 被机器人逮住，就等着吧。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="枪手的激光瞄准器用白圈套住桌上的老鼠"><br><b>白圈套住老鼠，点按冲刺键发起决斗。</b> 只有枪手能看见激光瞄准器。</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="机器厨师在餐厅里追一只老鼠"><br><b>机器负责跑，厨师负责捡。</b> 被机器人逮住，就等着吧。</td></tr>
 <tr><td width="50%" valign="top"><img src="release/shots/role-lightning.jpg" width="1600" height="900" alt="一道闪电落下，厨师松开了手里的老鼠"><br><b>一道雷下来，厨师就得松手。</b> 多远都一样。</td><td width="50%" valign="top"><img src="release/shots/role-glider.jpg" width="1600" height="900" alt="一只老鼠从餐桌上空滑翔而过"><br><b>爬上墙，蹬出去，</b> 从桌子上空飞走。</td></tr>
 </table>
 
@@ -70,7 +70,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 **所有人都要装，而且要装同一个版本。**
 
 1. 退出游戏。从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v57-WithMaps.zip`，整包解压到 `Rat Game.exe` 旁边。加载器已经在里面。
-2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。
+2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都加载了六个 Rat Lab 插件，版本一致。
 3. 开局。屏幕上方会告诉你这局的职业和按键，老鼠按住 **Tab** 看任务。想改规则，房主在大厅按 **F8**。
 
 已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。更新、卸载和排错都在[安装说明](docs/install.md)里。
@@ -79,7 +79,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 **v57** · Windows x64 · Rat Game Build 27255890
 
-- 这一版在同一台电脑上开多个游戏测过，还没有在不同电脑之间经 Steam 打完过一局。
+- 我们已在同一台电脑上用两份隔离副本测试联机，还没在两台电脑上通过 Steam 打完一局。
 - 满房、用模组管理器安装，以及和其他模组一起用，都还没测过。
 - 大厅默认最多 16 人，含厨师。
 - 有人版本对不上，这一局就用原版的角色和任务，房主会看到是谁。

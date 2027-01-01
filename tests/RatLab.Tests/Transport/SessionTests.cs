@@ -431,6 +431,8 @@ public partial class SessionTests : IDisposable
         Session.Emit(new Cast { Kind = EffectKind.ExileReturned }, 7);
         Session.Emit(cast with { Kind = EffectKind.ShepherdJump }, 0);
         Session.Emit(cast with { Kind = EffectKind.ShepherdJump }, 7);
+        Session.Emit(cast with { Kind = EffectKind.DuelWarning }, 0);
+        Session.Emit(cast with { Kind = EffectKind.DuelWarning }, 7);
         Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(inbox.Heard);
         Assert.Empty(Plugin.ReportRequests);
@@ -2299,26 +2301,30 @@ public partial class SessionTests : IDisposable
         Assert.Equal(Phase.Off, LocalView.Received[^1].Phase);
     }
 
-    [Fact]
-    public void InvalidDuelSnapshotsCannotReplaceAnActivePairOrEndTheirRound()
+    [Theory]
+    [InlineData((int)DuelPhase.Active)]
+    [InlineData((int)DuelPhase.Hit)]
+    public void InvalidDuelSnapshotsCannotReplaceAPairStillInTheRoom(int phase)
     {
         uint epoch = StartHostRound();
+        var pair = Arena with { Phase = (DuelPhase)phase };
         DuelState[] broken =
         [
-            Arena with { Phase = DuelPhase.None }, Arena with { Phase = (DuelPhase)5 }, Arena with { Ammo = 0 },
-            Arena with { Ammo = DuelState.MaxShots + 1 }, Arena with { Phase = DuelPhase.Won, Ammo = DuelState.MaxShots + 1 },
-            Arena with { Chef = Arena.Rat }, Arena with { Gun = Arena.Chef }, Arena with { Rat = Arena.Gun },
-            Arena with { Until = 0 }, Arena with { Until = double.NaN }, Arena with { Until = double.PositiveInfinity },
-            Arena with { ChefX = float.NaN }, Arena with { RatY = float.NegativeInfinity },
-            Arena with { ChefYaw = 361 }, Arena with { RatYaw = float.NaN }
+            Arena with { Phase = DuelPhase.None }, Arena with { Phase = (DuelPhase)6 }, Arena with { Ammo = 0 },
+            Arena with { Phase = DuelPhase.Hit, Ammo = DuelState.MaxShots },
+            pair with { Ammo = DuelState.MaxShots + 1 }, Arena with { Phase = DuelPhase.Won, Ammo = DuelState.MaxShots + 1 },
+            pair with { Chef = Arena.Rat }, pair with { Gun = Arena.Chef }, pair with { Rat = Arena.Gun },
+            pair with { Until = 0 }, pair with { Until = double.NaN }, pair with { Until = double.PositiveInfinity },
+            pair with { ChefX = float.NaN }, pair with { RatY = float.NegativeInfinity },
+            pair with { ChefYaw = 361 }, pair with { RatYaw = float.NaN }
         ];
-        var live = Match with { Duel = Arena };
+        var live = Match with { Duel = pair };
         Frame[] invalid =
         [
             live with { Job = Job.Ghost }, live with { Actor = Arena.Chef }, live with { Actor = Arena.Gun },
             live with { Job = Job.Chef, Actor = Arena.Chef, Style = ChefStyle.Hunter },
             live with { Job = Job.Chef, Style = ChefStyle.Gunslinger }, live with { Style = ChefStyle.Gunslinger },
-            new Frame { Duel = Arena }
+            new Frame { Duel = pair }
         ];
         void TryInvalid(Action<Frame> send)
         {
