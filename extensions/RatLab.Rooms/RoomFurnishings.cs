@@ -1,16 +1,21 @@
+#if RATLAB_PRACTICE
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#endif
 using UnityEngine;
+#if RATLAB_PRACTICE
 using Object = UnityEngine.Object;
 using static RatLab.Rooms.RoomPlan;
 using static RatLab.Rooms.RoomProps;
+#endif
 
 namespace RatLab.Rooms;
 
 /// <summary>借用当前餐厅的普通家具。每格最多分配一处，跨格的长台只能跨过同房的敞开边。</summary>
 internal sealed class RoomFurnishings
 {
+#if RATLAB_PRACTICE
     private readonly Dictionary<string, GameObject> _models = new();
     private readonly Transform _root;
     public RoomFurnishings(Transform root) => _root = root;
@@ -33,6 +38,7 @@ internal sealed class RoomFurnishings
         foreach (var mesh in copy.GetComponentsInChildren<Renderer>(true))
             Show(mesh);
     }
+#endif
 
     public static void Show(Renderer mesh)
     {
@@ -40,6 +46,7 @@ internal sealed class RoomFurnishings
         mesh.allowOcclusionWhenDynamic = false;
     }
 
+#if RATLAB_PRACTICE
     private const string Group = "RatLab · Restaurant furniture";
     private const float Offset = 1.29f;
     private static readonly (int X, int Z)[] Corners = { (1, 1), (-1, 1), (-1, -1), (1, -1) };
@@ -131,4 +138,5 @@ internal sealed class RoomFurnishings
         void Add(string name, Vector3 point, float height, float angle, Vector3 scale) =>
             furniture.Put(name, point + Vector3.up * height, scale, angle);
     }
+#endif
 }

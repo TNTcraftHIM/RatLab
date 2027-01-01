@@ -338,10 +338,10 @@ internal static class Program
             int screenRoom = Array.IndexOf(screened, (byte)code);
             var reorder = reordered.SingleOrDefault(r => r.Code == code);
             bool screen = screenRoom >= 0, annex = plainRoom > 0 || screenRoom > 0;
-            bool full = screen || annex || reorder.Layout != 0, known = code is 0 or 3 || full;
+            bool full = screen || annex || reorder.Layout != 0;
             int room = reorder.Layout != 0 ? reorder.Room : screen ? screenRoom : plainRoom;
             bool shuffled = furniture.Contains(reorder);
-            Check(ShortcutRoute.Restaurant(code) == full && ShortcutRoute.Known(code) == known &&
+            Check(ShortcutRoute.Restaurant(code) == full && ShortcutRoute.Known(code) == full &&
                 ShortcutRoute.Passage(code) == annex && ShortcutRoute.HasScreen(code) == screen &&
                 ShortcutRoute.IsFurniture(code) == shuffled && ShortcutRoute.ReorderLayout(code) == reorder.Layout, $"route {code}");
             if (full)
@@ -361,7 +361,7 @@ internal static class Program
                             $"expansion {expansion}, screen {choice}, route {code}, seed {seed}");
                     }
             for (int players = 0; players <= 17; players++)
-                Check(ShortcutRoute.Supports(code, players) == (known && players >= 2 && players <= (full ? 16 : 4)),
+                Check(ShortcutRoute.Supports(code, players) == (full && players >= 2 && players <= 16),
                     $"players {players} route {code}");
         }
         static void Invalid(Action call)
