@@ -39,6 +39,8 @@
 
 ## 本地候选包
 
+Nexus 的[短简介](../release/NEXUS.summary.txt)和[线上正文](../release/NEXUS.bbcode.txt)单独维护。正文在首屏放简体中文折叠区，英文默认展开。两种语言的图片同序，中文文件名带 `-zh`。先确认线上图像能匿名加载，再从 General 的 View source 更新，重新打开检查两种语言、折叠范围和页面图片。只改页面时保留已发布的 ZIP 和版本号。
+
 [平台打包脚本](../eng/platform_packages.py)先核验 `.artifacts/dist/RatLab-v1.0.0-Friends.zip`（`package.BUNDLE`），再用其中五个 DLL 和项目许可生成三站插件包。GitHub 包名由 `package.PUBLIC_BUNDLE` 定义。[Nexus 说明](../release/NEXUS.md)和 [Thunderstore 说明](../release/README.md)分别写入各自 ZIP 的根目录 `README.md`。[GitHub Release 正文](../release/GITHUB.md)只放在发布页。
 
 先按[本地打包](maintenance.md#本地打包)准备朋友包和加载器缓存。下列两条命令的 `--sha256` 都用朋友包的可信摘要。只做本地库存核对时可省略该参数，脚本会读取 `dist/` 的单行清单。

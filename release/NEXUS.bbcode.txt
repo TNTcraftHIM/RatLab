@@ -1,3 +1,101 @@
+[size=4][b]简体中文[/b][/size]　点下方的 [b]Show[/b] 展开完整图文　·　[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md]安装说明[/url]　·　[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/README.zh-CN.md]玩家手册[/url]
+[spoiler]
+[center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero-zh.webp[/img][/center]
+[center][size=3][b]全员都有绝活，每晚都有惊喜。五星，下次还来。[/b] —— 老鼠们[/size][/center]
+
+厨师一伸手，抓到的却是颗番茄。队友给你算了一卦，转眼你就到了厨师脚边。忙着逃命的时候，餐厅还在往下沉。
+
+Rat Lab 是 [url=https://store.steampowered.com/app/3347910/Rat_Game/]Rat Game[/url] 的免费非官方模组。和朋友约好规则，开私人房一起玩。
+[b]2～16 人 · 1 名真人厨师 · 全员安装同一版本[/b]
+Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5]BepInEx 5.4.23.5[/url]
+
+[center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats-zh.png[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1-zh.webp[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-2-zh.webp[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-3-zh.webp[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-4-zh.webp[/img][/center]
+默认每只老鼠都有职业。想知道该怎么用、厨师怎么防，见[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md]职业手册[/url]。
+
+[center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-chefs-zh.png[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-1-zh.webp[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-2-zh.webp[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-3-zh.webp[/img][/center]
+开局时，厨师从最多三种流派里选一种。牧羊人能把一只老鼠策反成[b]内鬼[/b]。内鬼能向厨师报点，和厨师一起判胜负。
+
+[center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-maps-zh.png[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-1-zh.webp[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-2-zh.webp[/img][/center]
+六张地图共有十五种布局。房主可手选，也可选「随机大改」，连续两局不会抽到同一张。选「每晚都不一样」则会从十种摆法里抽一种。[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md]查看六张地图和扩建路线[/url]
+
+[center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks-zh.png[/img]
+[img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/tasks-zh.webp[/img][/center]
+[b]七项新任务[/b]　割开面粉袋、抽二十张纸、同时启动两台微波炉、堵上男女厕所、把戒指和预订牌一起偷回窝、吹灭蜡烛再点回来、把纸团凑到蜡烛上烧掉。
+厨师也能破坏部分任务的进度。房主在大厅按 [b]F8[/b] 调整规则。
+
+[center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-install-zh.png[/img][/center]
+[center][b]Rat Lab v1.0.0 · RatLab-v1.0.0-Nexus.zip[/b] · Windows x64 · Rat Game 构建 27255890[/center]
+
+[b]第一次安装[/b]
+[list=1]
+[*]退出游戏。还没装加载器的，下载 [url=https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5]BepInEx 5.4.23.5[/url] 的 [font=Courier New]BepInEx_win_x64_5.4.23.5.zip[/font]，解压到 [font=Courier New]Rat Game.exe[/font] 所在目录。
+[*]在本页的 Files 下载插件包，解压到同一目录，合并 [font=Courier New]BepInEx/[/font] 文件夹。五个 DLL 都应位于 [font=Courier New]BepInEx/plugins/[/font] 下。
+[*]进大厅按 [b]F8 → 玩家[/b]，逐个点名字，核对每个人的 API、Config、QoL、Advanced 和 Rooms 版本一致。
+[/list]
+
+[b]开第一局[/b]
+[list]
+[*]一人开餐厅对抗房（Versus），选真人当厨师，等大家到齐再开始。默认上限 16 人，含厨师，房主可调。
+[*]屏幕上方会显示职业和按键。默认按键下，多数老鼠按 [b]F[/b] 用技能，厨师按 [b]左 Shift[/b]。老鼠按住 [b]Tab[/b] 查看任务。
+[*]房主在大厅按 [b]F8 → 地图 → 餐厅布局 → 手选地图[/b]，再选地图名称。
+[/list]
+
+[b]更新与卸载[/b]
+退出游戏，先备份设置。手动更新时，把 [font=Courier New]BepInEx/plugins/[/font] 和子目录里的旧版 Rat Lab 插件移到游戏目录外，再放入新版五个 DLL。旧版的 [font=Courier New]RatLab.dll[/font]、[font=Courier New]RatLab.Multiplayer.dll[/font] 和试玩版的 [font=Courier New]RatLab.MapLoader.dll[/font] 也要移走。
+
+卸载时只移除 Rat Lab 的 DLL，保留加载器和其他模组。不要混用管理器与手动安装。Vortex 尚未实测。[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md]安装、更新与排错[/url]
+
+[b]联机前须知[/b]
+[list]
+[*]开局后不能中途加入，掉线也要等大家回到大厅才能重进。
+[*]API 或 Advanced 版本核对失败时，本局回到原版职业和任务。房主能看到需要核对的玩家。
+[*]改动过餐厅布局的对局不解锁成就和帽子。
+[*]早期版本在一台电脑上用过最多三份隔离副本。当前版本尚未验证跨电脑 Steam 整局、满房、模组管理器安装及其他模组混用。
+[*]大厅通过游戏连接同步插件标识与版本、房间网络编号和房规，对局中同步职业、任务及地图。房主日志保留不含玩家名和编号的对局摘要。
+[/list]
+
+[b]文字速查 · 11 种老鼠职业[/b]
+[list]
+[*][b]欺诈师[/b]　一只变七只。六只是假的。慢慢挑。
+[*][b]幽影[/b]　站住不动就快看不见。你看不清它。奶酪看得清。
+[*][b]傀儡师[/b]　披上东西，装成它。那颗番茄刚才不在这儿。
+[*][b]格斗家[/b]　被抱住也能挣脱。别抱太久。
+[*][b]飞鼠[/b]　会滑翔，还会爬墙。老鼠不会飞。没人通知它。
+[*][b]通灵师[/b]　灵魂离开身体。你的身体先走了。
+[*][b]萨满[/b]　召雷救队友。隔着整间餐厅，也能让厨师松手。
+[*][b]侦察员[/b]　隔着墙看见厨师。墙？什么墙？
+[*][b]塔罗师[/b]　抽张牌，好坏看命。替队友算了一卦。对不起。
+[*][b]魔术师[/b]　和队友换位置。抓到了。等等。
+[*][b]百变鼠[/b]　每 30 秒换一招。这次没有。
+[/list]
+[b]文字速查 · 8 种厨师流派[/b]
+[list]
+[*][b]守望者[/b]　派出机器厨师。厨师不用跑。他有机器人。
+[*][b]隐行者[/b]　隐身。好吃吗？别回头。
+[*][b]赌徒[/b]　拉一只鼠来猜碗。三只碗，猜一次。
+[*][b]枪手[/b]　拉一只鼠进决斗。这家餐厅太小，容不下咱俩。
+[*][b]放逐者[/b]　把一只鼠丢去闯关。别踩亮的地方。
+[*][b]循声者[/b]　谁走动谁暴露。锅响了。谁动谁倒霉。
+[*][b]追猎者[/b]　踩着脚印追。你留脚印了。
+[*][b]牧羊人[/b]　把一只鼠策反到自己这边。刚才还是队友。
+[/list]
+
+作者 [b]TNTcraft (@TNTcraftHIM)[/b]。[url=https://github.com/TNTcraftHIM/RatLab]源码和文档[/url]采用 MIT 许可证。游戏及素材归原权利人所有。模组与 Sokpop Collective 和 Valve 无隶属关系。
+
+到 [url=https://github.com/TNTcraftHIM/RatLab/issues]GitHub Issues[/url] 反馈问题时，请写明版本、地图、人数、是否为房主和复现步骤。贴日志前请删去昵称、账号、房间编号和本机路径。
+
+[b]AI 使用说明[/b]　模组包含生成式 AI 参与制作的代码、界面、翻译和文档。OpenAI Codex 和 Anthropic Claude 参与开发及本页撰写，宣传设计也使用了生成式 AI。四种餐厅布局改编自用 Google Antigravity 制作的原型。
+[/spoiler]
+
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp[/img][/center]
 [center][size=3][b]Normally it’s a pack of identical rats against one chef. Here every rat brings a trick, the chef brings one too, and the restaurant won’t hold still.[/b][/size][/center]
 
@@ -12,7 +110,7 @@
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-2.webp[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-3.webp[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-4.webp[/img][/center]
-[center][size=3]Every rat gets a role by default. [url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md]What each one does, and how to beat it[/url][/size][/center]
+[center][size=3]There are 11 rat roles and 8 chef styles. Every rat gets a role by default. [url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md]What each one does, and how to beat it[/url][/size][/center]
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-chefs.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-1.webp[/img]
@@ -23,11 +121,11 @@
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-maps.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-1.webp[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-2.webp[/img][/center]
-[center][size=3]The host picks one, or lets the game draw and never repeat the last one.[/size][/center]
+[center][size=3]Choose a map or let the game draw one without repeating the last pick. Different Every Night draws from ten layouts. [url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md]Explore six maps and fifteen layouts[/url][/size][/center]
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/tasks.webp[/img][/center]
-[center][size=3]Five more: run two microwaves at once, clog both toilets, steal the ring and the reserved sign, blow out the candles only to light them again, and set fire to the napkins. The host turns any of it on or off from one board, under [b]F8[/b] in the lobby.[/size][/center]
+[center][size=3]Cut open flour sacks. Pull twenty paper towels. Run both microwaves at once, clog both toilets or carry the ring and the reserved sign back to the nest. You can also blow out the candles and light them again, or set fire to the napkins. The chef can undo progress on some tasks. The host can adjust the rules with [b]F8[/b] in the lobby.[/size][/center]
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-install.png[/img][/center]
 [center][size=3][b]Rat Lab v1.0.0 · Plugins 1.0.0 · [font=Courier New]RatLab-v1.0.0-Nexus.zip[/font][/b] · Windows x64 · Rat Game build 27255890[/size][/center]
@@ -91,30 +189,6 @@ To uninstall, remove the Rat Lab DLLs from [font=Courier New]BepInEx/plugins/[/f
 [*][b]Hunter.[/b] Hunts along footprints. You left footprints.
 [*][b]Shepherd.[/b] Turns a rat into his spy. He was on your side a second ago.
 [/list]
-[/spoiler]
-
-[size=4][b]中文说明[/b][/size]
-[spoiler]
-[b]★★★★★「全员都有绝活，每晚都有惊喜。五星，下次还来。」—— 老鼠们[/b]
-
-原版是一群一样的老鼠躲一个厨师。装上以后，老鼠能劈雷、能灵魂出窍、能替队友算命再把人坑了；厨师能拔枪、能派机器人、能逼你猜碗；餐厅自己会沉、会失重、会翻到天花板上。11 种老鼠、8 种厨师流派、6 张地图、7 项新任务。Rat Lab 是 Rat Game 的免费模组，非官方。[b]一起玩的人都要装同一版，只有房主装不行。[/b] 和朋友先说好规则，再开私人房。
-
-[list]
-[*][b]11 种老鼠。[/b] 欺诈师一只变七只、幽影站住不动就快看不见、傀儡师披上东西，装成它、格斗家被抱住也能挣脱、飞鼠会滑翔，还会爬墙、通灵师灵魂离开身体、萨满一道雷，厨师就松手、侦察员隔着墙看见厨师、塔罗师抽张牌，好坏看命、魔术师和队友换位置、百变鼠隔一阵就换一招。
-[*][b]8 种厨师流派。[/b] 守望者派出机器厨师、隐行者隐身、赌徒拉一只鼠来猜碗、枪手拉一只鼠进决斗、放逐者把一只鼠丢去闯关、循声者谁走动谁暴露、追猎者踩着脚印追、牧羊人把一只鼠策反到自己这边。开局最多三选一。
-[*][b]会变的餐厅：[/b] 《泰坦尼鼠》（沉船餐厅）、《骇客鼠国》（没画完的餐厅）、《诺斯费拉鼠》（血月烛海）、《盗梦鼠间》（盗梦镜厅）、《2001 太空漫鼠》（失重厅）、《土拨鼠之夜》（每晚都不一样）。
-[*][b]7 项新任务。[/b] 割面粉袋、抽二十张纸、同时开两台微波炉、堵上男女厕、偷走戒指和预订牌、吹灭蜡烛再点回来、把纸团凑到蜡烛上烧掉。厨师能破坏进度。
-[/list]
-[b]安装[/b]　插件包 1.0.0。退出游戏，先装 [url=https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5]BepInEx 5.4.23.5 Windows x64[/url]，再把压缩包里的 [font=Courier New]BepInEx/[/font] 合并到 [font=Courier New]Rat Game.exe[/font] 所在的文件夹。进大厅按 [b]F8 → 玩家[/b]，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
-
-[b]更新[/b]　退出游戏，备份配置，先把 [font=Courier New]BepInEx/plugins/[/font] 及其子目录里的旧 Rat Lab 插件移到游戏目录外。用过六插件试玩包的，也要移走 [font=Courier New]RatLab.MapLoader.dll[/font]。直接覆盖不会删掉旧文件。卸载见[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md]安装说明[/url]。
-
-[b]开局[/b]　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 [b]Tab[/b] 看任务。想改规则或换地图，房主在大厅按 [b]F8[/b]。
-
-[b]先知道这些[/b]　早期版本在同一台电脑上开三份游戏测过联机。跨电脑的 Steam 完整对局、满房、管理器安装、和其他模组一起用，都还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局不解锁成就和帽子。
-
-[b]AI 使用说明[/b]　模组包含生成式 AI 参与制作的代码、界面、翻译和文档。OpenAI Codex 和 Anthropic Claude 参与开发及本页撰写，宣传设计也使用了生成式 AI。四种餐厅布局改编自用 Google Antigravity 制作的原型。
-
 [/spoiler]
 
 Made by [b]TNTcraft (@TNTcraftHIM)[/b]. [url=https://github.com/TNTcraftHIM/RatLab]Source code and documentation[/url] are under the MIT License. Rat Game and its assets belong to their owners. This is a fan-made mod with no connection to Sokpop Collective or Valve.

@@ -1,4 +1,5 @@
 """Exercise the player-facing document contract without an installer or a game copy."""
+import re
 import unittest
 from unittest.mock import patch
 
@@ -30,6 +31,28 @@ def fixture_documents():
 
 
 class PlayerDocuments(unittest.TestCase):
+    def test_nexus_has_parallel_localized_art_and_a_visible_language_entry(self):
+        release = package.ROOT / "release"
+        self.assertLessEqual(len((release / "NEXUS.summary.txt").read_text("utf-8").strip()), 350)
+        page = (release / "NEXUS.bbcode.txt").read_text("utf-8")
+        lead, _, body = page.partition("[spoiler]")
+        self.assertIn("简体中文", lead)
+        self.assertNotIn("[img]", lead)
+        chinese, _, english = body.partition("[/spoiler]")
+        self.assertNotIn("[spoiler]", chinese)
+        prefix = "https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/"
+
+        def artwork(section):
+            names = re.findall(r"\[img\](.*?)\[/img\]", section)
+            self.assertTrue(names)
+            for url in names:
+                self.assertTrue(url.startswith(prefix))
+                self.assertTrue((release / "shots/store" / url.removeprefix(prefix)).is_file(), url)
+            return names
+
+        self.assertEqual(artwork(chinese), [url.replace(".webp", "-zh.webp").replace(".png", "-zh.png")
+                                            for url in artwork(english)])
+
     def test_player_instructions_do_not_offer_retired_maps_or_downloads(self):
         # The editor and sample drawings remain available to developers in the repository.
         retired = (r"(?i)地图来源|拼房地图|自制地图|原房重组挑战|Map source|Custom maps|Remix challenge|"
