@@ -1,25 +1,25 @@
-# Rat Lab 公开分发前检查清单
+# Rat Lab 公开分发检查清单
 
-**`1.0.0` 是本地候选，尚未公开。** 从 v58 起，新内测包逐批升号并更新说明，原包转发沿用原号。已交付批次按源码提交 SHA 回查[验证记录](verification.md#首发前的内测交付)。[房主同意首发](decisions.md#发布和权限)后，按[发布步骤](#公开那天一次做完)重新打包和验收。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
+**1.0.0 已于 2027-01-01 在三站公开发布。** 目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
-**三站只发布插件，均须先安装 BepInEx 5.4.23.5 Windows x64。** GitHub、Nexus 和 Thunderstore 的 ZIP 分别有 6、7、9 项，五个 DLL 逐件相同。旧候选也用过 1.0.0，按[验证记录](verification.md)里的源码提交和各包 SHA-256 区分。跨电脑 Steam、管理器安装和平台审核仍待核对。
+**三站只发布插件，均须先安装 BepInEx 5.4.23.5 Windows x64。** GitHub、Nexus 和 Thunderstore 的 ZIP 分别有 6、7、9 项，五个 DLL 逐件相同。旧候选也用过 1.0.0，按[验证记录](verification.md)里的源码提交和各包 SHA-256 区分。跨电脑 Steam 整局和管理器实装仍待验证。
 
 2026-12-31 复核两站的公开规则。游戏分区与加载器查询记录见下文。正式提交前再次检查版本、规则、材料及授权。
 
-| 发布去向 | 包名和结构示例（首发候选 `1.0.0`） | 发布前还缺什么 |
+| 发布去向 | `1.0.0` 包名和结构 | 状态与核对事项 |
 | --- | --- | --- |
-| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v1.0.0-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 7 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
-| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v1.0.0-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下五个 DLL，共 9 项 | 确认发布权和团队 `TNTcraftHIM` 的权限，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
-| GitHub Releases | `RatLab-v1.0.0.zip` 只有根目录 `LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 6 项 | 只上传此 ZIP 和仅列此包的单行 `SHA256SUMS.txt`。核对草稿中的两个附件和各自的摘要 |
+| [Nexus Mods · Rat Game](https://www.nexusmods.com/ratgame/mods/10) | `RatLab-v1.0.0-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 7 项 | 已上架，站方病毒扫描显示 `Safe to use`。已核对主文件、文件列表、两项 AI 披露及外站依赖 |
+| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) | `RatLab-v1.0.0-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下五个 DLL，共 9 项 | 已上架，分类与依赖已核对，匿名下载摘要一致。管理器实装待验证 |
+| [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0) | `RatLab-v1.0.0.zip` 只有根目录 `LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 6 项 | 已发布此 ZIP 和单行 `SHA256SUMS.txt`。两份附件均已匿名下载并核对摘要 |
 
 玩家在仓库查阅[中英文指南](localization.md)。本版只提供内置餐厅布局，不附地图工坊或外部图纸。离线核对页随本地打包生成，留在 `.artifacts/guide/`。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
 
-含加载器的 `RatLab-v1.0.0-Friends.zip` 仅供内部朋友局和验收，见[加载器许可与源码](#随包交付加载器时)。文件名只说明用途，不能证明已经过平台审核。公开包中不要加入朋友包、练习插件、[测试房](../extensions/TestRoom/README.md)、测试工具、配置、日志、游戏程序集或提取的原版素材。地图由玩家本机加载游戏资源。
+含加载器的 `RatLab-v1.0.0-Friends.zip` 共 30 项，仅供内部朋友局和验收，见[加载器许可与源码](#随包交付加载器时)。文件名只说明用途，不能证明已经过平台审核。公开包中不要加入朋友包、练习插件、[测试房](../extensions/TestRoom/README.md)、测试工具、配置、日志、游戏程序集或提取的原版素材。地图由玩家本机加载游戏资源。
 
 ## 先由作者决定
 
 - [x] 项目署名为 **TNTcraft (@TNTcraftHIM)**。项目自有代码与随附文档采用 [MIT](../LICENSE)，打包脚本将完整声明放入平台包根目录 `LICENSE` 和朋友包 `RatLab-Docs/LICENSE.txt`。许可条款可对照 [Open Source Initiative](https://opensource.org/license/mit)。
-- [ ] 确认三站的上传账号、维护权限和反馈渠道。分别记录发布授权和可供审核的源码范围。玩家说明已经链接 GitHub 的 Releases 和 Issues，仓库公开前这些链接打不开。日志只收脱敏片段。
+- [ ] 确认三站的上传账号、维护权限和反馈渠道。分别记录[发布授权](decisions.md#发布和权限)和可供审核的源码范围。玩家说明已经链接 GitHub 的 Releases 和 Issues。日志只收脱敏片段。
 - [ ] 核对代码、文字、译文、地图、图标与演示素材的作者和授权记录，确认允许使用、转载、修改和分叉的范围。项目许可不改变原游戏、加载器或其他上游组件的权利。若使用他人作品，保留许可、作者链和来源链接。
 - [ ] 按 [Steam 订户协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核对修改、分发及多人公平性。未找到 Sokpop 明确许可本模组的公开声明。必要时经授权通过 [Sokpop 联系入口](https://sokpop.co/faq/)询问。其他模组的页面不能证明 Rat Lab 获准发布。
 - [ ] 玩家页写明非官方、与 Sokpop Collective 和 Valve 无隶属或背书关系。宣传优先用自有图标。复核截图、商标和[平台标识的使用范围](https://partner.steamgames.com/doc/marketing/branding?l=english&language=english)，遮挡昵称、房间号和账号信息。
@@ -51,14 +51,14 @@ python -B eng/platform_packages.py --check --sha256 $verified
 if ($LASTEXITCODE) { throw '平台包或清单不符。' }
 ~~~
 
-- [ ] 核对 `.artifacts/platform-packages/` 中的三个 ZIP 和同目录的 `SHA256SUMS.txt`。清单共三行，每站一行。第 6 步只取 GitHub 那一行，原清单留在本地。
+- [ ] 核对 `.artifacts/platform-packages/` 中的三个 ZIP 和同目录的 `SHA256SUMS.txt`。清单共三行，每站一行。各站上传前，用 `Get-FileHash` 核对所选 ZIP 和对应摘要。第 6 步只取 GitHub 那一行，原清单留在本地。
 - [ ] 按上表逐包检查根目录、文件名大小写和依赖说明。API、Config、QoL、Advanced、Rooms 的五个 DLL 应和朋友包逐件一致。离线核对页可以检查五个 DLL，整包选项只识别朋友包。
 - [ ] 用旧版副本演练升级。退出游戏，检查 `BepInEx/plugins/` 及子目录，把旧版 Rat Lab DLL（含 `RatLab.MapLoader.dll`）移到游戏目录外备份。仅覆盖解压会留下旧文件。装入本批五个 DLL，用同批离线核对页验证文件和同号旧版提示，再查启动日志。保留配置、个人文件、加载器和其他模组。
 - [ ] 将源码修订、未提交差异、朋友包和三站插件包各自的 SHA-256、实测环境和未覆盖项写入[验证记录](verification.md)，补齐[变更记录](../CHANGELOG.md)。即使本地预检全过，三站仍须分别完成实测和人工确认。
 
 ## Nexus Mods
 
-[Rat Game Public Matchmaking](https://www.nexusmods.com/ratgame/mods/5?tab=description)介绍了联机房间和单独安装 BepInEx 5.4.23.5 的做法。[Rat Game Overhaul](https://www.nexusmods.com/ratgame/mods/9?tab=description)要求主客机都装。这些页面可作说明参考。与两者同时加载的兼容性和本项目的审核结果仍未确认。
+[Rat Game Public Matchmaking](https://www.nexusmods.com/ratgame/mods/5?tab=description)介绍了联机房间和单独安装 BepInEx 5.4.23.5 的做法。[Rat Game Overhaul](https://www.nexusmods.com/ratgame/mods/9?tab=description)要求主客机都装。这些页面可作说明参考。与两者同时加载的兼容性仍未确认。
 
 1. **先核对联网规则。** [文件提交规则](https://help.nexusmods.com/article/28-file-submission-guidelines)禁止干扰持续性多人环境的文件，也限制非必要的互联网收发。对依赖收发数据或文件的工具和应用，规则要求联系站方、说明必要性并提供源码。Rat Lab 走游戏连接，尚未确认站方对此类联机插件的具体审核要求。获准联系站方后，向 `support@nexusmods.com` 说明[联机数据流](#玩家页与验收)，询问是否需要源码和交付方式。未取得相应授权前不发送源码。
 2. **核对授权范围。** [服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)将上传内容视为非保密。上传者保有原有权利，同时向平台及合作方授予永久、可转让的使用权。平台授权无法事后撤回，也不保证按作者要求删除内容。权利人应在上传前确认接受条款。
@@ -94,13 +94,15 @@ if ($LASTEXITCODE) { throw '平台包或清单不符。' }
 
 ## 公开那天一次做完
 
+第 1～8 步保留首发时的操作清单。GitHub 仓库已公开，无需再次切换可见性。实际核对结果见[验证记录](verification.md)。
+
 房主点头后再开始，按顺序做。先在主仓库根目录核对 **PowerShell 7** 和 GitHub CLI，确认 `gh` 支持 `assets[].digest` 并已用 `TNTcraftHIM` 登录。离线准备归档时，按[本地打包](maintenance.md#本地打包)运行 `./eng/prepare.ps1 -ForPackage -Offline`。`-Archive` 和 `-DoorstopArchive` 只传给准备脚本，打包用 `./eng/package.ps1 -Offline`。
 
 ~~~powershell
 pwsh --version; gh --version; gh auth status
 ~~~
 
-先用 `gh repo view TNTcraftHIM/RatLab --json visibility` 确认仓库仍为私有。第 1～6 步在私有仓库完成。**第 7 步把仓库公开，之后被人下载走的东西收不回来。**
+首次发布的第 1～6 步按私有仓库准备。第 7 步公开后，已被下载的副本无法收回。
 
 1. [ ] **核对首发版本并填好最后的文字。** 只长期保留 `main`。若这阶段需要主题分支，从最新的 `origin/main` 开，合并后收回。
    - 获准后按[版本变更与回退](maintenance.md#版本变更与回退)确认 `Directory.Build.props` 的 `Version` 为 `1.0.0`，并核对 `PackageTimestamp`。同步两版首页、中英文安装指南、地图指南、三份发布说明、变更记录和测试里的包名、插件版本与[联机频道](protocol.md)。首发时大厅仍用 `ratlab.lobby.4`，进阶对局用 `ratlab.advanced.1.0.0`，地图用 `ratlab.rooms.7.1.0.0`。GitHub 插件包名为 `RatLab-v1.0.0.zip`，内部朋友包名为 `RatLab-v1.0.0-Friends.zip`。状态页先记为待发布，公开后再补实际日期和链接。
@@ -162,7 +164,7 @@ pwsh --version; gh --version; gh auth status
      ~~~
    - 确认：仓库首页右上角的 About 显示新介绍和三个话题。
    - 撤回：能，随时改。
-6. [ ] **建 Release。** 先存草稿，看过再发布。这时仓库还没公开，只有自己人看得到。
+6. [x] **建 Release。** 以下为首发时准备 GitHub 附件与草稿的步骤。
    - 从第 2 步验收过的三站成品中，只取 GitHub 插件包及其摘要。下列命令把 ZIP 和单行清单放入新的草稿目录，保留原三行清单。
 
      ~~~powershell
@@ -199,7 +201,7 @@ pwsh --version; gh --version; gh auth status
      ~~~
    - 发布后核对 `git ls-remote origin "refs/tags/$tag" refs/heads/main` 的两行指向同一提交。
    - 仓库公开前可以用 `gh release delete $tag -R TNTcraftHIM/RatLab --cleanup-tag --yes` 撤回，保留上次附件目录后另建空目录重试。公开后下载的副本收不回，修正须发新版本。
-7. [ ] **把仓库改为公开。** 做之前再问房主一次。
+7. [x] **把仓库改为公开。** 改变可见性前须另行取得房主同意。
    - 做：Settings → General → 最下面的 Danger Zone → Change visibility → Make public。或者运行下面的命令。
 
      ~~~powershell
@@ -211,14 +213,10 @@ pwsh --version; gh --version; gh auth status
    - 做：开无痕窗口，打开 `https://github.com/TNTcraftHIM/RatLab`，中英文首页各看一遍。
    - 确认图能显示。安装说明、职业手册、地图手册和 Issues 能打开。下载插件包和清单，用 `Get-FileHash -LiteralPath ./RatLab-v1.0.0.zip -Algorithm SHA256` 核对清单唯一一行及第 2 步的 GitHub 摘要。
    - 撤回：这一步只看不改。发现错字按[贡献约定](../CONTRIBUTING.md#从哪个分支开始)修正，包有问题就按第 6 步的撤回处理。
-9. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
-   - 两站分别上传前，用 `Get-FileHash` 核对所选 ZIP 和第 2 步记录的对应站点摘要。
-   - 在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传第 2 步核验过的 `RatLab-v1.0.0-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
-   - 确认：文件扫描通过，没登录的浏览器能打开页面。
+9. [x] **上架 Nexus Mods。** [模组页](https://www.nexusmods.com/ratgame/mods/10)已上线，站方回执和文件列表见[验证记录](verification.md)。
    - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。
-10. [ ] **上架 Thunderstore。** 先做完 [Thunderstore](#thunderstore) 一节。
-    - 在[投稿页](https://thunderstore.io/package/create/)登录，选团队 `TNTcraftHIM` 和 Rat Game，核对包名 `RatLab`，分类选 `Mods` 和 `AI Generated`，上传第 2 步核验过的 `RatLab-v1.0.0-Thunderstore.zip`。
-    - 用未登录的浏览器打开包页面，确认依赖里有 BepInExPack。核对页面给出的依赖标识与[中文](modding.md)和[英文](modding.en.md)开发指南中的 `TNTcraftHIM-RatLab-1.0.0` 一致。用管理器装一次，F8 里五个插件都是 `1.0.0`。
+10. [x] **上架 Thunderstore。** [包页面](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/)和下载已核对，见[验证记录](verification.md)。
+    - 仍需用管理器实装一次，核对依赖、安装路径和 F8 中五个插件的版本。
     - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
 11. [ ] **首页补上平台链接。** 哪个平台上架了就写哪个，没上架的不写。
     - 做：在两版 README 的安装步骤下面各加一句，把「页面地址」换成实际的，再合进 `main`。

@@ -7,7 +7,7 @@ Rat Lab is an unofficial BepInEx mod for Rat Game. This page is for people who k
 - **What works today.** React to round start, rat taunts and round end. Add a settings page or nest it under another mod’s tab. Register new rat roles, chef styles or [individual restaurant tasks](#add-a-restaurant-task).
 - **What the public API doesn’t cover.** Registering maps in the multiplayer menu or changing the role draw. See [Section 6](#6-what-is-not-possible-yet).
 
-This guide follows the local 1.0.0 release candidate. The repository includes six sample plugins (TeaBreak, PepperRat, BellChef, BringALight, VehicleBase and CheeseCart). The examples have yet to be tested across PCs. The linked reference pages are in Chinese.
+This guide uses `RatLab.API.dll` from the Rat Lab 1.0.0 release on GitHub. The repository includes six sample plugins (TeaBreak, PepperRat, BellChef, BringALight, VehicleBase and CheeseCart). The examples have yet to be tested across PCs. The linked reference pages are in Chinese.
 
 ## 1. Set up
 
@@ -275,7 +275,7 @@ The first release has no map loader, scene snapshot API or drawing importer. Mul
 | Change how roles are drawn | The draw is internal code | The host chooses eligible roles under **F8 → Rats** and **Chef**, and can toggle **Roles for all** under **Match → Versus roles** |
 | Replace every goal through `Tasks.Register` | Registration adds a candidate to the draw | To manage the entire set of goals, keep using [`IGoalOverride`](api.md#谁接管本局任务). Rat Lab pauses its roles and task variants for that round |
 
-If something you need is missing, open an issue after the repository is public and describe the effect you want.
+If you need an API that’s missing, describe what you want to do on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues).
 
 <a id="6-publish-your-plugin"></a>
 
@@ -283,9 +283,9 @@ If something you need is missing, open an issue after the repository is public a
 
 **Pick your own GUID.** Use `author.modname` with only English letters, digits, dots, hyphens and underscores, up to 64 characters. Don't change it after release, because your settings file and other mods' dependencies use it. Don't start it with `ratlab.`. That prefix marks Rat Lab's own modules and is added to the lobby list automatically. `eng/new-module.ps1` in this repository creates names like that and is meant for this repository only.
 
-**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v1.0.0 or newer)`. From the first public release onward, public members in `RatLab.API` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`1.0.0`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
+**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v1.0.0 or newer)`. Starting with the 1.0.0 release, changes to the public members of `RatLab.API` are additive. Plugins built against an older public release can load on newer Rat Lab releases without recompiling. **Everyone in the same lobby still needs matching Rat Lab and plugin versions.**
 
-**Rat Lab has not been published on Thunderstore yet.** The chosen team name is `TNTcraftHIM` and the package name is `RatLab`. This `manifest.json` example targets the planned `1.0.0` release. Once Rat Lab is listed, check the dependency string on its package page before publishing your plugin.
+**Publishing on Thunderstore.** The package ID for [Rat Lab 1.0.0](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) is `TNTcraftHIM-RatLab-1.0.0`. If you built your plugin against this version, declare both Rat Lab and BepInEx in your `manifest.json`.
 
 ~~~json
 "dependencies": ["BepInEx-BepInExPack-5.4.2305", "TNTcraftHIM-RatLab-1.0.0"]
@@ -295,6 +295,6 @@ The other fields and the icon are described in [Thunderstore's package guide](ht
 
 **What you can use and what to leave alone**
 
-- Use the public types in the `RatLab.API` namespace in `RatLab.API.dll`. Signatures may still change before the first public release. See the [compatibility rules](compatibility.md) for the published API.
+- Use the public types in the `RatLab.API` namespace in `RatLab.API.dll`. The [compatibility rules](compatibility.md) exclude development builds from before the first public release.
 - Leave alone: anything `internal`, including through reflection. Don't reference classes in the Config, QoL, Advanced and Rooms DLLs, don't send or read on network channels whose names start with `ratlab.`, and don't edit the `ratlab.*.cfg` files from code.
 - The samples use the [MIT license](../LICENSE), like the rest of the repository. You can copy and change them. Keep the license notice.

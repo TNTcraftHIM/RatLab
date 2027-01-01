@@ -1,6 +1,6 @@
 # 维护手册
 
-**`1.0.0` 是本地候选，尚未公开。** 从 v58 起，新内测包逐批升号并更新说明，原包转发沿用原号。按源码提交 SHA 回查[内测交付记录](verification.md#首发前的内测交付)。[房主同意首发](decisions.md#发布和权限)后，按[发布清单](distribution.md#公开那天一次做完)重新打包验收。
+**`1.0.0` 已于 2027-01-01 公开发布。** 同号旧包按[构建提交和文件摘要](verification.md)区分。各站进展见[分发清单](distribution.md)。从 v58 起，新内测包逐批升号并更新说明，原包转发沿用原号。按源码提交 SHA 回查[内测交付记录](verification.md#首发前的内测交付)。
 
 先看[文档地图](README.md)和[验证记录](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 只跳过需要 .NET SDK 的 C# 检查，其余 Python 测试、图鉴生成和离线页面核对照常执行。缺少 Node.js 或 .NET SDK 时，脚本在开头就会指出。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。`node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。打包会先执行同一套内容检查。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
 
@@ -227,7 +227,7 @@ GitHub 仅上传插件 ZIP 和只列该 ZIP 的单行清单。按[发布清单�
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
-在 Windows 上从仓库根目录运行。切到与待验包对应的源码提交，给所有探针传入同一份 `RatLab-v1.0.0-Friends.zip`，旁边放 `dist/` 产出的同批单行 `SHA256SUMS.txt`。以本地候选 `1.0.0` 为例，大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.1.0.0`，地图频道为 `ratlab.rooms.7.1.0.0`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
+在 Windows 上从仓库根目录运行。切到与待验包对应的源码提交，给所有探针传入同一份 `RatLab-v1.0.0-Friends.zip`，旁边放 `dist/` 产出的同批单行 `SHA256SUMS.txt`。以正式版 `1.0.0` 为例，大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.1.0.0`，地图频道为 `ratlab.rooms.7.1.0.0`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
 
 **预检。** `LocalPair` 和 `RoomsPair` 的 `prepare.ps1 -CheckPackage` 都以只读方式核对包名、摘要、五个插件路径与必要加载器文件，见[归档检查](../tests/RatLab.LocalPair/Release.ps1)。后续准备命令会编译探针并创建隔离副本，`-CheckOnly` 校验已建副本。这些操作都不启动游戏。
 

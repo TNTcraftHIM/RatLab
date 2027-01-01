@@ -77,6 +77,8 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 更新、卸载和排错都在[安装说明](docs/install.md)里。
 
+也可以从 [Nexus Mods](https://www.nexusmods.com/ratgame/mods/10) 或 [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) 下载。三站都需要 BepInEx，各自的装法见[安装说明](docs/install.md)。
+
 ## 先知道这些
 
 **v1.0.0** · Windows x64 · Rat Game Build 27255890

@@ -1,6 +1,6 @@
 # 项目状态
 
-**1.0.0 候选，尚未公开。** 已交付的旧批次和本地验证见[验证记录](verification.md)。本批核对源提交与文件摘要后，按[发布清单](distribution.md#公开那天一次做完)确认公开步骤。
+**1.0.0 已于 2027-01-01 在 [GitHub](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0)、[Nexus Mods](https://www.nexusmods.com/ratgame/mods/10) 和 [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) 公开发布。** 构建提交为 `6050f304`，发布标签指向 `e7c0a61b`。三站的核对结果见[验证记录](verification.md)。
 
 这是全项目唯一的任务账，合入 `main` 时由合入的人更新。做完的条目经另一个代理或房主复核后删掉，结果写进[验证记录](verification.md)或[变更记录](../CHANGELOG.md)，经过留给 Git。新条目接着最大的编号往下排，编号不重用。
 
@@ -21,7 +21,9 @@ git fetch --prune origin
 git for-each-ref --sort=-committerdate --no-merged origin/main --format='%(refname:short) %(committerdate:short) %(subject)' refs/remotes/origin
 ~~~
 
-## 发版前要验证
+<a id="发版前要验证"></a>
+
+## 待验证项目
 
 每轮验证用同一批包。开头先记包的 SHA-256、主题、谁当厨师。具体步骤在[对局计划](playtest.md)。
 

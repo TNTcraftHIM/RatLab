@@ -7,7 +7,7 @@ Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、�
 - **现在能做的。** 响应开局、嘲讽和结束事件，添加或嵌套房规页，注册老鼠职业、厨师流派或[单项餐厅任务](#加一项餐厅任务)。
 - **目前没有公开接口的功能。** 向联机菜单注册地图、改职业抽签算法。详见[第 6 节](#6-现在还做不到的)。
 
-本页按 1.0.0 本地候选源码写。仓库提供 TeaBreak、PepperRat、BellChef、BringALight、VehicleBase 和 CheeseCart 六个示例插件。示例尚未做跨电脑联机验收。
+本页以 GitHub 正式发布的 Rat Lab 1.0.0 所带的 `RatLab.API.dll` 为准。仓库提供 TeaBreak、PepperRat、BellChef、BringALight、VehicleBase 和 CheeseCart 六个示例插件。示例尚未做跨电脑联机验收。
 
 ## 1. 搭好环境
 
@@ -275,7 +275,7 @@ _registration = Tasks.Register(this, new TaskInfo("bring-light", words)
 | 改职业怎么抽 | 抽签是内部代码 | 房主在 **F8 → 老鼠** 和 **厨师** 勾选候选职业，在 **本局 → 职业对抗** 切换「全员职业」 |
 | 用 `Tasks.Register` 换掉整局任务 | 登记只增加抽签候选 | 接管整局目标仍用 [`IGoalOverride`](api.md#谁接管本局任务)，由你的插件管理目标，Rat Lab 暂停本局职业和任务异化 |
 
-缺哪个入口，等项目公开后到 GitHub Issues 告诉我们，写清想做什么效果。
+如果缺少需要的接口，请在 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 描述你想实现的效果。
 
 <a id="6-发布你的插件"></a>
 
@@ -283,9 +283,9 @@ _registration = Tasks.Register(this, new TaskInfo("bring-light", words)
 
 **起一个自己的 GUID。** 用 `作者名.模组名`，只用英文字母、数字、点、连字符和下划线，最长 64 个字符。发布后别再改，配置文件名和别人的依赖都跟着它。不要用 `ratlab.` 开头，那是 Rat Lab 自己的模块，会被自动写进大厅清单。仓库里的 `eng/new-module.ps1` 生成的就是这种名字，只给本仓库用。
 
-**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v1.0.0 or newer)`。从首次公开发布起，`RatLab.API` 的公开成员只加不改，按旧公开版编译的插件能直接在新版 Rat Lab 上运行。首发前的开发版仍可能改动，且**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件**。
+**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v1.0.0 or newer)`。从正式版 1.0.0 起，`RatLab.API` 的公开成员只加不改，按旧正式版编译的插件可在新版 Rat Lab 上直接加载。**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件。**
 
-**Rat Lab 尚未在 Thunderstore 上架。** 团队名定为 `TNTcraftHIM`，包名为 `RatLab`。下面是首发 `1.0.0` 对应的 `manifest.json` 依赖示例。请等 Rat Lab 上架后，对照包页面核实依赖字符串，再发布你的插件。
+**在 Thunderstore 发布插件。** [Rat Lab 1.0.0](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) 的包标识是 `TNTcraftHIM-RatLab-1.0.0`。如果你的插件按这一版编译，在 `manifest.json` 中声明 Rat Lab 和 BepInEx 两项依赖。
 
 ~~~json
 "dependencies": ["BepInEx-BepInExPack-5.4.2305", "TNTcraftHIM-RatLab-1.0.0"]
@@ -295,6 +295,6 @@ _registration = Tasks.Register(this, new TaskInfo("bring-light", words)
 
 **哪些能用，哪些别碰**
 
-- 依赖 `RatLab.API.dll` 中 `RatLab.API` 命名空间的公开类型。首次公开发布前的开发版仍可能调整签名。发布后的接口维护方式见[兼容规则](compatibility.md)。
+- 依赖 `RatLab.API.dll` 中 `RatLab.API` 命名空间的公开类型。首发前的开发版不在[兼容规则](compatibility.md)的保障范围内。
 - 别依赖任何 `internal` 的东西，用反射去拿也一样。别引用 Config、QoL、Advanced、Rooms 四个 DLL 里的类，别收发名字以 `ratlab.` 开头的网络频道，别读写 `ratlab.*.cfg`。
 - 样例和本仓库一样用 [MIT 许可](../LICENSE)，可以拿去改，记得保留许可声明。

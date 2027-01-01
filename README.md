@@ -77,6 +77,8 @@ Already have mods or a loader? Read the [update instructions](docs/install.en.md
 
 Updates, removal and fixes are in the [install guide](docs/install.en.md).
 
+You can also get Rat Lab from [Nexus Mods](https://www.nexusmods.com/ratgame/mods/10) or [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/). All three downloads require BepInEx. See the [install guide](docs/install.en.md) for each method.
+
 ## Good to know
 
 **v1.0.0** · Windows x64 · Rat Game Build 27255890

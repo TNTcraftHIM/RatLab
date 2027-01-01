@@ -2,7 +2,7 @@
 
 这里保存可复核的结论与边界。各批结果按源码提交和文件摘要区分。方法见[维护手册](maintenance.md)，待测项见[对局计划](playtest.md)。同一动作的两端断言分开计数。跨电脑联机、同机多进程和脚本陪练分开报告。
 
-## 1.0.0 本地候选
+## 1.0.0 正式发布
 
 2027-01-01，Windows x64，Rat Game Build 27255890。构建提交 `6050f304c58cb31da02bf6da4fe3aff320fd175f`。三站插件包与内部整包中的五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms）逐件相同，各 DLL 的版本、内嵌提交和摘要均已核对。三站均须另装加载器，均无项目文档目录、MapLoader、测试房、地图工坊或外部任务示例。
 
@@ -17,7 +17,10 @@
 - **离线检查。** .NET 测试 1,447 项、Python 工程检查 130 项、指南测试 111 项、Node.js 测试 27 项通过。公开 API 225 条签名，原有 205 条保留。两种模式各 8 组模块组合的 Harmony 模拟通过。
 - **外部任务。** 模拟任务覆盖登记顺序、清单不一致、隐藏及锁定、互斥、原版扣星与署名、世界牌代结算、判定异常退回原槽和换局回收。[叼打火机回窝](../examples/BringALight/README.md)用原版程序集引用独立编译，未在真实联机中完成交付。示例只在所有人单独安装时参与抽签。
 - **安装。** 在临时目录按两站结构模拟新装、替换同号旧五件、卸载与回退。旧六件换至五件的模拟在 `dd87d49f` 完成。两次均保留配置、个人图纸和其他插件。退出游戏后移走旧 Rat Lab DLL，包括 `RatLab.MapLoader.dll`，再核对本批五件。
-- **尚未验证。** 进厅后热卸载第三方任务插件、跨电脑 Steam 整局、管理器实装和线上提交。房间成员变更插件后应重启游戏、重新进厅。
+- **GitHub 发布。** 2027-01-01，[仓库](https://github.com/TNTcraftHIM/RatLab)和 [v1.0.0 发布页](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0)已公开。发布时标签和 `main` 均指向 `e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9`。匿名下载 `RatLab-v1.0.0.zip` 和单行 `SHA256SUMS.txt`，两份附件的 SHA-256 核对通过。检查的 16 张图片均返回 HTTP 200。
+- **Nexus Mods 发布。** 2027-01-01，站方回执为 `Your mod is live`，[模组页](https://www.nexusmods.com/ratgame/mods/10)显示病毒扫描结果 `Safe to use`。唯一的主文件为 `1.0.0`，站方列出五个 DLL、`LICENSE` 和 `README.md`。两项 AI 披露和 BepInEx 外站依赖已核对。
+- **Thunderstore 发布。** 2027-01-01，[Rat Game 分区的 RatLab 页面](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/)显示最新版本 `1.0.0`，分类为 `AI Generated` 和 `Mods`，依赖 `BepInEx-BepInExPack-5.4.2305`。匿名访问页面和下载均返回 HTTP 200，下载的 ZIP 为 692,229 字节，SHA-256 与上表一致。
+- **尚未验证。** 进厅后热卸载第三方任务插件、跨电脑 Steam 整局和管理器实装。房间成员变更插件后应重启游戏、重新进厅。
 
 ### 旧六插件试玩包
 

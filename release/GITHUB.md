@@ -14,9 +14,7 @@ Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/
 
 **Normally it’s a pack of identical rats against one chef. Here every rat brings a trick, the chef brings one too, and the restaurant won’t hold still.** 11 rat roles, 8 chef styles, 6 maps and 7 new tasks.
 
-<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/puppeteer.webp" width="32%" alt="The chef chases a tomato across the floor">
-<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp" width="32%" alt="Two rats watch the sea while a big hand reaches in">
-<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/paper.webp" width="32%" alt="A rat goes wild with the paper towels">
+<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/puppeteer.webp" width="32%" alt="The chef chases a tomato across the floor"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp" width="32%" alt="Two rats watch the sea while a big hand reaches in"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/paper.webp" width="32%" alt="A rat goes wild with the paper towels">
 
 ### Install
 
@@ -37,7 +35,7 @@ If you use a mod manager, update through it and skip the manual install. Before 
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you. By default you have 45 seconds.
 - **Extra rooms and dividers.** Add a room between the office and storage, put a divider between tables, or do both.
 - **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
-- **Write your own roles.** Other mods can add rat roles and chef styles. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
+- **Add your own roles and tasks.** You can register a new rat role, chef style or restaurant task with the mod API. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
 
 ### Not tested yet
 
@@ -93,7 +91,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 - **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你，默认 45 秒。
 - **单间扩建和桌间隔断。** 可以在办公室和储藏室之间加一间房，也可以在餐桌之间加一道隔断，两样能一起用。
 - **设置都在一张板上。** 房主在大厅按 **F8**，职业、任务和地图可以分别开关。
-- **可以写自己的职业。** 别的模组能加老鼠职业和厨师流派。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
+- **自己做职业和任务。** 通过模组 API，可以添加老鼠职业、厨师流派和单项餐厅任务。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
 
 ### 还没测过
 
