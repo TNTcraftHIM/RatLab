@@ -23,7 +23,7 @@
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-2.webp[/img][/center]
 [center][size=3]The host picks one, or lets the game draw and never repeat the last one.[/size][/center]
 
-[center][size=3][b]Want to make your own rooms?[/b] Draw a map in the map editor, and the host loads it under [b]F8 → Maps → Restaurant layout[/b]. 2 to 4 players, one chef, two tasks. Only the host needs the file. [url=https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md]Start from this example[/url][/size][/center]
+[center][size=3][b]Want to make your own rooms?[/b] Draw a map in the map editor, and the host loads it under [b]F8 → Maps → Restaurant layout[/b]. 2 to 4 players, one chef, two tasks. It uses the game’s own furniture. Only the host needs the [font=Courier New].room[/font] file, and everyone still needs the same Rat Lab version. [url=https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md]Start from this example[/url][/size][/center]
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/tasks.webp[/img][/center]
@@ -103,7 +103,7 @@ To uninstall, remove the Rat Lab DLLs from [font=Courier New]BepInEx/plugins/[/f
 [*][b]老鼠没一只老实的。[/b] 欺诈师「六只是假的。慢慢挑。」、幽影「你看不清它。奶酪看得清。」、傀儡师「那颗番茄刚才不在这儿。」，另外八种在上面。
 [*][b]厨师受够了。[/b] 守望者「厨师不用跑。他有机器人。」、隐行者「好吃吗？别回头。」、赌徒「三只碗，猜一次。」，另外五种在上面。开局最多三选一。
 [*][b]今晚放映：[/b] 《泰坦尼鼠》（沉船餐厅）、《骇客鼠国》（没画完的餐厅）、《诺斯费拉鼠》（血月烛海）、《盗梦鼠间》（盗梦镜厅）、《2001 太空漫鼠》（失重厅）、《土拨鼠之夜》（每晚都不一样）。
-[*][b]想做自己的房间？[/b] 用地图编辑器画好一张图，房主在 [b]F8 → 地图 → 餐厅布局[/b] 里载入。2～4 人，一名厨师，两项任务。只有房主需要图纸。[url=https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md]从这份示例开始[/url]
+[*][b]想做自己的房间？[/b] 用地图编辑器画好一张图，房主在 [b]F8 → 地图 → 餐厅布局[/b] 里载入。2～4 人，一名厨师，两项任务。家具都用原版的。只有房主需要 [font=Courier New].room[/font] 图纸，所有人都要装同版 Rat Lab。[url=https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md]从这份示例开始[/url]
 [*][b]7 项新任务。[/b] 割面粉袋、抽二十张纸、同时开两台微波炉、堵上男女厕、偷走戒指和预订牌、吹灭蜡烛再点回来、把纸团凑到蜡烛上烧掉。厨师能破坏进度。
 [/list]
 [b]安装[/b]　插件包 1.0.0。退出游戏，先装 [url=https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5]BepInEx 5.4.23.5 Windows x64[/url]，再把压缩包里的 [font=Courier New]BepInEx/[/font] 合并到 [font=Courier New]Rat Game.exe[/font] 所在的文件夹。进大厅按 [b]F8 → 玩家[/b]，确认每个人版本一致。
