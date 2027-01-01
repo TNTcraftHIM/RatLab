@@ -2,7 +2,7 @@
 
 **`1.0.0` 是本地候选，尚未公开。** 从 v58 起，新内测包逐批升号并更新说明，原包转发沿用原号。已交付批次按源码提交 SHA 回查[验证记录](verification.md#首发前的内测交付)。[房主同意首发](decisions.md#发布和权限)后，按[发布步骤](#公开那天一次做完)重新打包和验收。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
-**旧版记录见 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传。
+**本次交付按 [1.0.0 文件摘要](verification.md#100-本地候选)核对。** 含加载器的完整包有 31 项，Nexus 包有 8 项，Thunderstore 包有 10 项。旧版也曾用过同一版本号。两站包已在临时目录中验证手动新装、升级、卸载和回退。跨电脑 Steam、管理器安装和平台审核待核对。未登录或上传。
 
 2026-12-31 复核两站的公开规则。游戏分区与加载器查询记录见下文。正式提交前再次检查版本、规则、材料及授权。
 
@@ -28,16 +28,14 @@
 
 ### 宣传图
 
-四张图使用同一只手电烧瓶。封面与社交分享预览图使用[双行字标](../release/wordmark-stack.svg)，横幅和竖版使用[单行字标](../release/wordmark-line.svg)；社交分享预览图四周保留 ≥ 40 px 安全边距以适配 GitHub Social Preview。插画里已有一只完整烧瓶，标题保留普通的 A。平台包沿用独立的小图标，不附带以下宣传图。
+本次首页与商店使用月亮牌插画。团队提供游戏画面和构图参考，OpenAI 图像工具生成底图，Claude 排版。上传时一并披露生成式插画。各站单独核对裁切，尤其是窄页头的标签和字标。包内仍使用独立图标。
 
-| 用途 | 发布图 | 可缩放原稿 |
+| 用途 | 发布图 | 使用方法 |
 | --- | --- | --- |
-| 仓库首页与横向封面 | [1600 × 900](../release/cover.jpg) | [封面 SVG](../release/cover.svg) |
-| 2∶1 社交分享预览 | [1280 × 640](../release/social.jpg) | [社交预览 SVG](../release/social.svg) |
-| 3∶1 横幅 | [1920 × 640](../release/banner.jpg) | [横幅 SVG](../release/banner.svg) |
-| 2∶3 竖版海报 | [1200 × 1800](../release/poster.jpg) | [海报 SVG](../release/poster.svg) |
+| GitHub 与两站正文 | [中文](../release/shots/store/hero-zh.webp) · [英文](../release/shots/store/hero.webp) | 确认游客可打开图片链接 |
+| GitHub 社交分享 | [1280 × 640](../release/social.jpg) | 在仓库 Settings 里单独上传 |
 
-调整构图时编辑[排版脚本](../eng/draw-promos.cjs)，在仓库根目录运行 `node eng/draw-promos.cjs`。只核对 SVG 时追加 `--check`。重新导出同尺寸 JPEG 后，在桌面和缩略图两种尺寸看一遍文字、鼠尾与烧瓶底边。平台若要裁切，先在上传页核对实际安全区。
+[矢量排版脚本](../eng/draw-promos.cjs)只维护烧瓶系列的 SVG，不能从这些 SVG 导出本批月亮牌插画。调整页面后核对桌面、移动端和缩略图。配图只用于展示，别把图集压缩包放进模组下载区。
 
 ## 本地候选包
 
