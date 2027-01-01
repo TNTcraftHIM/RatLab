@@ -63,10 +63,10 @@ public sealed partial class TrioProbe
             CheckScreenOffer(sync, theme);
             return;
         }
-        if (ReorderTasks && ComboRoom == 11)
+        if (ShuffledFurniture && ComboRoom == 7 || ReorderTasks && ComboRoom == 11)
         {
             Require(sync != null && (bool)Read(sync, "Offered") && (int)Read(sync, "OfferBytes") == 6 &&
-                RandomReorderCode((byte)Read(sync, "_shortcut")) && ((int)Read(sync, "Seed") & 1) == (int)theme - 1,
+                ExpectedDraw((byte)Read(sync, "_shortcut")) && ((int)Read(sync, "Seed") & 1) == (int)theme - 1,
                 "random restaurant proposal contains a concrete layout");
             Log($"COMBO_OFFER code={Read(sync, "_shortcut")}");
             return;

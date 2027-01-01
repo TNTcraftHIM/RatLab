@@ -13,6 +13,7 @@ internal sealed class RoomSync : IDisposable
     private const byte Offer = 1, Ready = 2, Start = 3, Built = 4;
     private const float BuildTimeout = 15f;
     private const int Size = 2 * sizeof(byte) + sizeof(int);
+    private static byte _lastFurniture;
     private readonly GameManager _game;
     private readonly NetworkManager _net;
     private readonly CustomMessagingManager _messages;
@@ -96,7 +97,7 @@ internal sealed class RoomSync : IDisposable
         if (_host)
         {
             int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % RoomPlan.CandidateLimit;
-            _shortcut = RoomsPlugin.NextRoom();
+            _shortcut = RoomsPlugin.NextRoom(_lastFurniture);
             if (!ShortcutRoute.Supports(_shortcut, _players.Count))
                 return;
             if (_shortcut == 0)
@@ -215,6 +216,9 @@ internal sealed class RoomSync : IDisposable
             return false;
         }
         Released = true;
+        // 返厅后避开上次实际开过的摆法。提议和 Start 之后仍可能建图失败。
+        if (_host && ShortcutRoute.IsFurniture(_shortcut))
+            _lastFurniture = _shortcut;
         _ready?.Clear();
         return true;
     }

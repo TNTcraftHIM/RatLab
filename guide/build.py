@@ -199,13 +199,23 @@ def settings_index(roster=None, rooms=None, maps=None):
 
 
 def setting_search_names(settings, rooms):
-    """English menu labels resolve to the same paths as their Chinese counterparts."""
+    """Resolve English labels and retired furniture choices to current menu paths."""
     sliders = {f"{role}.{number}": words[f"{role}.{number}"] for role in own_roles() for words in (own_words(role),) for number in own_numbers(role)}
     qol = translations("qol.tsv", ADVANCED.parent / "RatLab.QoL")
     faces = {key: pair for key, pair in translations("tarot.tsv").items() if key.endswith(".name")}
     tables = (translations("settings.tsv"), translations("roles.tsv"), sliders, faces, qol, rooms, board_words())
-    return {en.lower(): zh for table in tables
-            for zh, en in table.values() if zh and en and any(zh in route for route in settings.values())}
+    aliases = {en.lower(): zh for table in tables
+               for zh, en in table.values() if zh and en and any(zh in route for route in settings.values())}
+    # Old names and saved Room values lead to the one menu entry, never to a specific draw.
+    furniture = rooms["rooms.furniture-layout"][0]
+    for number, key in ((7, "swap"), (8, "dining"), (9, "swap-dining"), (10, "central"),
+                        (12, "tables"), (13, "cross"), (14, "dispatch-layout"), (15, "east-layout")):
+        for name in (*rooms["rooms." + key], f"Room={number}", f"Room = {number}",
+                     f"[Match] Room={number}", f"[Match] Room = {number}", f"{number} 号图", f"{number}号图"):
+            aliases[name.lower()] = furniture
+    for name in ("配货间", "环廊", "后廊", "洗杯后廊"):
+        aliases[name] = furniture
+    return aliases
 
 
 def cooldown_rows(presets, hunt):

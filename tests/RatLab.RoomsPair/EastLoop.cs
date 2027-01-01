@@ -206,7 +206,7 @@ public sealed partial class TrioProbe
                     FlatDistance(t.transform.position, new(4, 0, -13.85f)) < .01f),
                 "both corridors and their real destinations appear on the same Tab map");
         }
-        Log($"EAST_SHAPE menu={(active ? 16 : 0)} north={(bool)north} east={(bool)east} west={west} " +
+        Log($"EAST_SHAPE menu={(active ? 8 : 0)} north={(bool)north} east={(bool)east} west={west} " +
             $"openings={(active ? 4 : 0)} signs={signs} label={(active ? EastRoomName : "-")}");
         return $" spawn={Position(spawn.position)} shelf={Position(shelf.position)} food={Position(food.position)}" +
             $" basin={Position(basin.transform.position)} stool={Position(Root("kruk_round (2)").position)} water={Position(water)}" +

@@ -6,7 +6,7 @@ namespace RatLab.Rooms;
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
-    // 随机大改只抽开放厨房和失重厅。房主复核同一份名单，旧图仍可按原编号手选。
+    // 随机大改只抽开放厨房和失重厅，与「每晚都不一样」分开抽。
     private static readonly int[] ReorderPool = { 16, 17 };
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     internal const int LastRoom = 23;
@@ -14,13 +14,11 @@ internal static class ShortcutRoute
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
 
     // 行序只决定手选顺序。旧配置、线上字节和场景布局各用自己的编号。
-    // 8、9、10、12、13 号（线上 18～22，布局 2、3、4、8、9）只挪桌子，14、15 号（线上 23、24，布局 11、12）只加一间房或一条廊，
-    // 1.0.0 起都不进手选列表。编号留空不重排，布局代码和练习房入口还在。
     internal static readonly (int Room, byte Code, int Layout, string Title)[] ManualMaps =
     {
         (16, 25, OpenKitchenLayout, "rooms.open-kitchen-layout"),
         (17, 26, GravityAnomalyLayout, "rooms.gravity-layout"),
-        (7, 17, 1, "rooms.swap"),
+        (7, 17, 1, "rooms.furniture-layout"),
         (18, 27, 17, "rooms.storm-layout"),
         (20, 29, 22, "rooms.mirror-layout"),
         (21, 30, 23, "rooms.flooded-layout"),
@@ -28,7 +26,21 @@ internal static class ShortcutRoute
         (23, 32, 24, "rooms.unfinished-layout")
     };
 
-    // 手选图移除后会留下空号。BepInEx 把无效配置还原为列表首项 0（随机扩建）。
+    // 「每晚都不一样」沿用 7 号的第一种布局，另外七种只保留旧配置与联机映射。
+    private static readonly (int Room, byte Code, int Layout)[] ExtraFurniture =
+    {
+        (8, 18, 2), (9, 19, 3), (10, 20, 4), (12, 21, 8), (13, 22, 9),
+        (14, 23, DispatchLayout), (15, 24, EastLayout)
+    };
+    private static readonly (int Room, byte Code, int Layout)[] Reorders =
+        ManualMaps.Select(map => (map.Room, map.Code, map.Layout)).Concat(ExtraFurniture).ToArray();
+    private static readonly int[] FurnitureCodes = Reorders.Where(map => NormalizeRoom(map.Room) == FirstReorder)
+        .Select(map => (int)map.Code).ToArray();
+
+    internal static int NormalizeRoom(int room) => ExtraFurniture.Any(map => map.Room == room) ? FirstReorder : room;
+    internal static bool IsFurniture(int code) => System.Array.IndexOf(FurnitureCodes, code) >= 0;
+
+    // 合并的旧配置在校验前归到 7。无效配置仍回到首项 0（随机扩建）。
     internal static int[] ConfigRooms() => Enumerable.Range(0, LastRoom + 1)
         .Where(room => room <= Rooms || room == RandomReorder || ManualMaps.Any(map => map.Room == room))
         .ToArray();
@@ -44,7 +56,7 @@ internal static class ShortcutRoute
     private static (int Room, int Layout) Reorder(int code)
     {
         if (code > PantryWithScreen)
-            foreach (var map in ManualMaps)
+            foreach (var map in Reorders)
                 if (map.Code == code)
                     return (map.Room, map.Layout);
         return default;
@@ -56,22 +68,39 @@ internal static class ShortcutRoute
     internal static int ReorderLayout(int code) => Reorder(code).Layout;
 
     // 房主在本局提议前抽一次。配置里的随机选项不占用线上房型编号。
-    internal static byte Choose(int room, bool screen, System.Func<int, int, int> range) =>
-        Encode(room switch
+    internal static byte Choose(int room, bool screen, System.Func<int, int, int> range, byte previous = 0)
+    {
+        if (!screen && NormalizeRoom(room) == FirstReorder)
+        {
+            // 把上一局的位置从抽签范围中扣掉，抽到它以后的位置顺延一格。
+            int skip = System.Array.IndexOf(FurnitureCodes, (int)previous);
+            int index = range(0, FurnitureCodes.Length - (skip >= 0 ? 1 : 0));
+            if (skip >= 0 && index >= skip)
+                index++;
+            return (byte)FurnitureCodes[index];
+        }
+        return Encode(room switch
         {
             0 => range(1, RandomRooms + 1),
             RandomReorder => ReorderPool[range(0, ReorderPool.Length)],
             _ => room
         }, screen);
+    }
 
-    internal static byte Encode(int room, bool screen = false) => room switch
+    internal static byte Encode(int room, bool screen = false)
     {
-        0 when screen => Divider,
-        >= 1 and <= RandomRooms => (byte)((screen ? Divider : First - 1) + room),
-        Pantry => screen ? PantryWithScreen : PantryOnly,
-        _ when !screen => ManualMaps[ManualIndex(room)].Code,
-        _ => throw new System.ArgumentOutOfRangeException(nameof(room))
-    };
+        if (!screen && room >= FirstReorder)
+            foreach (var map in Reorders)
+                if (map.Room == room)
+                    return map.Code;
+        return room switch
+        {
+            0 when screen => Divider,
+            >= 1 and <= RandomRooms => (byte)((screen ? Divider : First - 1) + room),
+            Pantry => screen ? PantryWithScreen : PantryOnly,
+            _ => throw new System.ArgumentOutOfRangeException(nameof(room))
+        };
+    }
 
     internal static int Room(int code)
     {
@@ -85,12 +114,12 @@ internal static class ShortcutRoute
         return room != 0 ? room : throw new System.ArgumentOutOfRangeException(nameof(code));
     }
 
-    // 复核房主当前选择。随机单间和随机大改各自只接受本池内已抽出的实际房型。
+    // 复核房主当前选择。八种实际房型都只对应手选 7。
     internal static bool Selected(int expansion, int screen, int code, int seed)
     {
         if (!Restaurant(code) || seed is < 0 or >= RoomPlan.CandidateLimit)
             return false;
-        int room = Room(code);
+        int room = NormalizeRoom(Room(code));
         bool match = expansion switch
         {
             0 => room == 0,

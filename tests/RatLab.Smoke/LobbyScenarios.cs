@@ -72,7 +72,7 @@ internal static partial class Scenarios
         var rooms = new TextTable(typeof(Scenarios), "rooms");
         string[] mapsByKey =
         {
-            "rooms.open-kitchen-layout", "rooms.gravity-layout", "rooms.swap",
+            "rooms.open-kitchen-layout", "rooms.gravity-layout", "rooms.furniture-layout",
             "rooms.storm-layout", "rooms.mirror-layout", "rooms.flooded-layout", "rooms.closing-layout",
             "rooms.unfinished-layout"
         };
@@ -487,32 +487,34 @@ internal static partial class Scenarios
         PressF8();
         OpenTab("more");
         Pick("地图与房间");
-        Require(UiProbe.MapChoices.Count == 8 &&
+        Require(UiProbe.MapChoices.Count == 8 && UiProbe.MapChoices[2] == "每晚都不一样" &&
             UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
             UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all eight map names reach the host in manual order");
         for (int index = 1; index < keys.Length; index++)
             Require(Draw("地图+") && UiProbe.Steps["地图"] == index && UiProbe.Notes.Contains(words[keys[index]]),
                 $"the host can select map {index + 1}");
         Require(!Draw("地图+") && UiProbe.Buttons.Contains("手选地图 (8/8) +"), "the final map caps the host stepper");
-        string saved = keys[7];
+        int last = keys.Length - 1;
+        string saved = keys[last];
         try
         {
-            keys[7] = keys[1];
+            keys[last] = keys[1];
             Draw();
             Require(UiProbe.Notes.Contains("失重厅") && !UiProbe.Notes.Contains("没画完的餐厅"),
                 "a provider can replace a key in the same choice array without retaining the previous label");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Steps["Map"] == 7 && UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
+            Require(UiProbe.Steps["Map"] == last && UiProbe.MapChoices[2] == "Different Every Night" &&
+                UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
                 UiProbe.Notes.Contains("Gravity Hall"), "switching language resolves the current keys at the same index");
-            keys[7] = saved;
+            keys[last] = saved;
             Draw();
             Require(UiProbe.Notes.Contains("Unfinished Diner") && UiProbe.Buttons.Contains("Pick a map (8/8) +"),
                 "restoring the original key updates the displayed English name");
         }
         finally
         {
-            keys[7] = saved;
+            keys[last] = saved;
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         }
         Draw();

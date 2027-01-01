@@ -25,11 +25,12 @@ $eastLoop = $mode -ceq 'reorder-15'
 $openKitchen = $mode -ceq 'reorder-16'
 $gravityAnomaly = $mode -ceq 'reorder-17'
 $newMap = $mode -cmatch '^reorder-(18|2[0-2]|new)$'
-$reorder = $newMap -or $fourTables -or $dispatch -or $eastLoop -or $openKitchen -or $gravityAnomaly -or $mode -cin 'reorder','reorder-all','reorder-tasks'
+$shuffled = $mode -ceq 'shuffled-furniture'
+$reorder = $shuffled -or $newMap -or $fourTables -or $dispatch -or $eastLoop -or $openKitchen -or $gravityAnomaly -or $mode -cin 'reorder','reorder-all','reorder-tasks'
 $preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
 if (!$terrain -and !$screen -and !$preset -and !$reorder -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
 $missing = $mode -cin 'combo-missing','screen-missing','screen-missing-6' -or $missingChallenge
-$rounds = if ($mode -ceq 'reorder-tasks') { 6 } elseif ($mode -ceq 'reorder-new') { 5 } elseif ($newMap -or $eastLoop -or $openKitchen -or $gravityAnomaly) { 3 }
+$rounds = if ($mode -ceq 'reorder-tasks') { 6 } elseif ($shuffled -or $mode -ceq 'reorder-new') { 5 } elseif ($newMap -or $eastLoop -or $openKitchen -or $gravityAnomaly) { 3 }
     elseif ($dispatch) { 5 } elseif ($fourTables) { 2 }
     elseif ($reorder) { if ($mode -ceq 'reorder') { 3 } else { 4 } }
     elseif ($screen) { if ($missing) { 3 } else { 4 } }
@@ -79,6 +80,17 @@ foreach ($role in 'host','one') {
 }
 if (($modules.host -split ' rooms=')[0] -cne ($modules.one -split ' rooms=')[0] -or
     (!$missing -and $modules.host -cne $modules.one)) { throw 'Different build on the other endpoint.' }
+if ($shuffled) {
+    foreach ($role in 'host','one') {
+        if (@($records[$role] -cmatch ' SHUFFLED_FURNITURE ').Count -ne $rounds -or $records[$role] -cmatch ' FURNITURE_CONTROLLED ') {
+            throw "Expected one unforced furniture observation per round on $role."
+        }
+    }
+    $exits = Get-Content -LiteralPath "$target/$Token-exit.json" -Raw | ConvertFrom-Json -AsHashtable
+    if ($exits.token -cne $Token -or $exits.host -isnot [long] -or $exits.one -isnot [long] -or $exits.host -or $exits.one) {
+        throw 'Missing or unsuccessful shuffled furniture process exits.'
+    }
+}
 $seen = @{}
 for ($round = 1; $round -le $rounds; $round++) {
     if ($reorder) {

@@ -48,7 +48,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
 
     internal static string ShortcutName(int mode)
     {
-        int room = ShortcutRoute.Room(mode);
+        int room = ShortcutRoute.NormalizeRoom(ShortcutRoute.Room(mode));
         if (room >= ShortcutRoute.FirstReorder)
             return Words[Maps[ShortcutRoute.ManualIndex(room)]];
         string annex = room == 0 ? "" : Words[Annexes[room]];
@@ -58,11 +58,11 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
         return room == 0 ? divider : annex + " · " + divider;
     }
 
-    internal static byte NextRoom() => _mode.Value switch
+    internal static byte NextRoom(byte previousFurniture) => _mode.Value switch
     {
         Shuffle => 0,
         Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true),
-        Shortcut => ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range),
+        Shortcut => ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range, previousFurniture),
         Remix => RemixPlan.Mode,
         _ => throw new InvalidOperationException("The original restaurant does not negotiate a map.")
     };
@@ -91,12 +91,19 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
 
     private void Unregister() => _options?.Dispose();
 
+    // 初次绑定和重载都先把旧摆法归入「家具乱挪」，否则列表会把旧号退回随机扩建。
+    private sealed class RoomNumbers : AcceptableValueList<int>
+    {
+        public RoomNumbers() : base(ShortcutRoute.ConfigRooms()) { }
+        public override object Clamp(object value) => base.Clamp(ShortcutRoute.NormalizeRoom((int)value));
+    }
+
     private static void BindSettings(ConfigFile config)
     {
         _mode = config.Bind("Match", "Mode", Restaurant,
             new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
         _room = config.Bind("Match", "Room", 0,
-            new ConfigDescription(Words["rooms.variants"], new AcceptableValueList<int>(ShortcutRoute.ConfigRooms())));
+            new ConfigDescription(Words["rooms.variants"], new RoomNumbers()));
         _screen = config.Bind("Match", "Screen", 0,
             new ConfigDescription(Words["rooms.screens"], new AcceptableValueRange<int>(0, Screens.Length - 1)));
         _layout = config.Bind("Match", "Layout", 0,
