@@ -180,7 +180,7 @@ internal sealed class AwayModel
     private readonly UiProbe.AwayMark _mark;
     internal AwayModel(bool chef, Vector3 at, float yaw, string icon) =>
         UiProbe.AwaySigns.Add(_mark = new UiProbe.AwayMark { Chef = chef, At = at, Yaw = yaw, Icon = icon });
-    internal void Draw(float? ring, bool soon) => (_mark.Ring, _mark.Soon) = (ring, soon);
+    internal void Draw(float ring, bool soon) => (_mark.Ring, _mark.Soon) = (ring, soon);
     internal void Remove() => UiProbe.AwaySigns.Remove(_mark);
 }
 

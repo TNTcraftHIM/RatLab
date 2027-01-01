@@ -431,8 +431,10 @@ internal static partial class Scenarios
         float start = Time.time;
         RequireLeftBehind(item, Runner, RatHome);
         Draw();
-        Require(UiProbe.AwaySigns.Single() is { Chef: false, Icon: "style.exile", Ring: null, Soon: false } sign && sign.At == RatHome &&
-            sign.Yaw == state.RatYaw, "the chef sees where the rat left, but not how long it has left");
+        var sign = UiProbe.AwaySigns.Single();
+        Require(!sign.Chef && sign.Icon == "style.exile" && sign.At == RatHome && sign.Yaw == state.RatYaw &&
+            sign.Ring is float full && Almost(full, 1f) && !sign.Soon,
+            "the chef sees the same full countdown ring at the rat's departure point");
         Require(Last(Runner).Exile.Equals(state) && !UiProbe.ExileRoom &&
             Chef.Teleports == 0 && Chef.CharacterController.transform.position == ChefHome && Chef.CanControlCharacter() &&
             Runner.CharacterController.transform.position == RatHome,
@@ -451,6 +453,9 @@ internal static partial class Scenarios
 
         Progress(state, ExileEvent.Entered);
         Tick(start + 2.25f);
+        Draw();
+        Require(sign.Ring is float left && Almost(left, (float)(state.Until - Net.ServerTime.Time) / 30f) && !sign.Soon,
+            "the chef's ring follows the shared deadline while the chef moves freely");
         Progress(state, ExileEvent.Miss, 1);
         Progress(state, ExileEvent.Miss, 1);
         Tick(start + 6.5f);
@@ -613,6 +618,9 @@ internal static partial class Scenarios
         Tick(Time.time + 4);
         Progress(order, ExileEvent.Miss, 2);
         Tick((float)order.Until - .125f);
+        Draw();
+        Require(UiProbe.AwaySigns.Single() is { Soon: true, Ring: float remaining } && Almost(remaining, .125f / 60),
+            "the chef sees the final warning and the correct fraction of a custom one-minute countdown");
         Require(Last(Chef).Exile.Equals(order) && Runner.HungerAmountVar.Value == 1,
             "a one-minute order retains the first two early misses without charging at thirty seconds");
         Tick((float)order.Until);

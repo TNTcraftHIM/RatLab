@@ -19,11 +19,11 @@ internal static class AwaySign
         internal Vector3 Home;
         internal double Until;
         internal float Seconds;
-        internal bool Chef, Ring, Mine;
+        internal bool Chef, Mine;
     }
 
     /// <summary>重复的状态只更新截止时刻。seconds 是整圈代表的时长，剩余更多时圈保持满格。</summary>
-    internal static void Show(ulong actor, Vector3 home, float yaw, double until, float seconds, string icon, bool ring = true)
+    internal static void Show(ulong actor, Vector3 home, float yaw, double until, float seconds, string icon)
     {
         if (!Signs.TryGetValue(actor, out var sign))
         {
@@ -36,7 +36,6 @@ internal static class AwaySign
                 Home = home,
                 Seconds = seconds,
                 Chef = player is ChefController,
-                Ring = ring,
                 Mine = GameManager.instance.GetControlledPlayerController() == player
             };
             Signs.Add(actor, sign);
@@ -68,7 +67,7 @@ internal static class AwaySign
         foreach (var sign in Signs.Values)
         {
             double left = sign.Until - GameManager.instance.NetworkManager.ServerTime.Time;
-            sign.Model?.Draw(sign.Ring ? Mathf.Clamp((float)left / sign.Seconds, 0, 1) : null, left <= Warning);
+            sign.Model?.Draw(Mathf.Clamp((float)left / sign.Seconds, 0, 1), left <= Warning);
         }
     }
 

@@ -125,12 +125,13 @@ internal sealed class AwayModel
         rect.localRotation = side * Quaternion.LookRotation(-face);
 
         var badge = HudArt.Rect(rect, "Ring", HudArt.Mid, 0, 0, Badge.Size, Badge.Size).gameObject.AddComponent<Badge>();
-        badge.Icon = HudArt.Rect(rect, "Icon", HudArt.Mid, 0, 0, 0, 0);
-        RoleIcons.Set(RoleIcons.Create(badge.Icon), icon);
+        // 图标留在半径 33 的倒计时圈内，沿用原先有圈时的大小。
+        var picture = HudArt.Rect(rect, "Icon", HudArt.Mid, 0, 0, 52, 52);
+        RoleIcons.Set(RoleIcons.Create(picture), icon);
         return badge;
     }
 
-    internal void Draw(float? ring, bool soon)
+    internal void Draw(float ring, bool soon)
     {
         foreach (var badge in _badges)
             badge.Show(ring, soon);
@@ -166,21 +167,18 @@ internal sealed class AwayModel
         Object.Destroy(_innerEar);
     }
 
-    // 奶白边、深色底，外圈从正上方顺时针表示剩余时间。不画圈时只留底和图标。
+    // 奶白边、深色底，外圈从正上方顺时针表示剩余时间。
     private sealed class Badge : Graphic
     {
         internal const float Size = 100;
-        internal RectTransform Icon;
-        private float? _ring;
+        private float _ring;
         private bool _soon;
 
-        internal void Show(float? ring, bool soon)
+        internal void Show(float ring, bool soon)
         {
-            if (Icon.sizeDelta != Vector2.zero && _ring == ring && _soon == soon)
+            if (_ring == ring && _soon == soon)
                 return;
             (_ring, _soon) = (ring, soon);
-            // 没有圈时图标占满盘面，厨师低头看小牌也认得出。
-            Icon.sizeDelta = Vector2.one * (ring.HasValue ? 52 : 76);
             SetVerticesDirty();
         }
 
@@ -189,10 +187,8 @@ internal sealed class AwayModel
             mesh.Clear();
             Band(0, 50, 1, HudArt.Milk);
             Band(0, 46, 1, new Color32(14, 42, 51, 255));
-            if (_ring is not float left)
-                return;
             Band(33, 43, 1, new Color32(53, 84, 94, 255));
-            Band(33, 43, left, _soon ? new Color32(255, 122, 69, 255) : HudArt.Gold);
+            Band(33, 43, _ring, _soon ? new Color32(255, 122, 69, 255) : HudArt.Gold);
 
             void Band(float inner, float outer, float share, Color32 fill)
             {

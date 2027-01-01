@@ -235,7 +235,7 @@ internal static partial class RoomChecks
             yield return Watch(witness, spot + toViewer * distance, spot + Vector3.up * height);
             yield return Stage(tag + name, Challenge(chef, rat, left + 3), default);
         }
-        // 放逐：老鼠的小牌。队友看得到圈，厨师看不到。
+        // 放逐后，同一块鼠牌上的倒计时圈要从队友和厨师的眼高都看得清。
         foreach (var (name, viewer, distance, left) in new (string, PlayerController, float, float)[]
         {
             ("rat-near", witness, 1f, 18), ("rat-far", witness, 9, 18), ("rat-last", witness, 1f, 1.2f),

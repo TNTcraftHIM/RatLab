@@ -262,7 +262,7 @@ internal static class Exile
     }
 
     private static ExileState _view;
-    private static bool _participant, _finished, _showRing, _signed;
+    private static bool _participant, _finished, _signed;
     private static byte _reported;
     private static RatController _body;
     private static Quaternion _homeLook;
@@ -274,7 +274,7 @@ internal static class Exile
             return;
         _signed = true;
         AwaySign.Show(_view.Rat, new Vector3(_view.RatX, _view.RatY, _view.RatZ), _view.RatYaw,
-            _view.Until, Exiler.Seconds, "style.exile", _showRing);
+            _view.Until, Exiler.Seconds, "style.exile");
     }
 
     internal static void Receive(ExileState state, ulong actor)
@@ -288,8 +288,6 @@ internal static class Exile
             return;
         _view = state;
         _participant = actor == state.Rat;
-        // 厨师还在餐厅，看得到圈就能掐着点蹲守。要让他也看倒计时，这里改成 true。
-        _showRing = actor != state.Chef;
         ShowSign();
     }
 
@@ -389,7 +387,7 @@ internal static class Exile
         {
             AwaySign.Return(_view.Rat);
             _view = default;
-            _participant = _finished = _showRing = _signed = false;
+            _participant = _finished = _signed = false;
             _reported = 0;
         }
     }

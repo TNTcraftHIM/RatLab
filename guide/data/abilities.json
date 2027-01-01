@@ -977,7 +977,7 @@
           {"op": "start_cooldown", "effect": "光圈一落下就计主技能冷却", "source": "src/RatLab.Advanced/Roles/RoleClock.cs#Use"},
           {"op": "banish_rat", "effect": "只有这只鼠进入挑战，厨师留在餐厅继续行动", "source": "src/RatLab.Advanced/ExileCourse.cs#Begin"},
           {"op": "show_ring", "effect": "圈留着时所有人看得见灯光和描边的细线，圆心立着原版感叹号，圈的位置响原版警示音。当场带走时没有感叹号和警示音", "source": "src/RatLab.Advanced/AimFx.cs#Play"},
-          {"op": "show_ghost", "effect": "在出发点立起暂离牌，只有老鼠看得到剩余时间", "source": "src/RatLab.Advanced/AwaySign.cs#Show"},
+          {"op": "show_ghost", "effect": "在出发点立起暂离牌，厨师和鼠队都能看见最晚回场的倒计时圈", "source": "src/RatLab.Advanced/AwaySign.cs#Show"},
           {"op": "count_misses", "effect": "碰绳、按错或漏拍计失误，第三次判负回场。单次失误不报点", "source": "src/RatLab.Advanced/Exile.cs#Report"},
           {"op": "settle", "effect": "回场时每次失误扣 20 个百分点饱食度，方向挑战超时再算一次，最多扣 60 个百分点，最低为零。通关也照扣", "source": "src/RatLab.Advanced/Exile.cs#Finish"},
           {"op": "halve_remaining", "effect": "光圈放空，或正式失败、超时，原放逐者本次剩余冷却减半。冷却已结束时不留到下一次", "source": "src/RatLab.Advanced/Chefs/Exiler.cs#HalveWait"},
