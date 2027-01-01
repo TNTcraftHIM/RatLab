@@ -16,7 +16,7 @@ internal static class NativeFloodLight
     internal const string VolumeName = "RatLab · Flood moon volume";
 
     // 月亮在船头外偏东，从北窗斜照进来，正好落在有水的那半边。颜色和强弱都待试玩。
-    private static readonly Quaternion MoonFrom = Quaternion.Euler(24f, 205f, 0f);
+    internal static readonly Quaternion MoonFrom = Quaternion.Euler(24f, 205f, 0f);
     private static readonly Color MoonColor = new(.36f, .86f, 1f), SeaColor = new(.30f, .85f, .95f);
     private const float MoonStrength = 16f, MoonHaze = 1f;
     private const float SeaStrength = .12f, SeaRange = 5f;
