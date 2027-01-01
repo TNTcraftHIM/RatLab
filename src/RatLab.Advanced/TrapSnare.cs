@@ -19,9 +19,8 @@ internal sealed partial class TrapSnare
     private const float CuePoint = TimingWindow.Trigger;
     private static Collider[] Pressure = new Collider[32];
     private static readonly int Walls = LayerMask.GetMask("Default", "Cage", "DontPush");
-    // 原版触发盒约 0.079 × 0.093 米，常见夹板约 0.20 × 0.23 米。查询至少覆盖整块夹板，
-    // 但不缩小已经更大的原版盒体。范围来自 docs/research/party-design.md 的实测记录。
-    private const float PlateHalfWidth = .10f, PlateHalfLength = .115f;
+    // level4 六个原夹的木板宽 .20 米、长 .23348 米，以夹根为中心。
+    private const float PlateHalfWidth = .10f, PlateHalfLength = .117f;
     private readonly RatController _rat;
     private RatReviveInteractable _revive;
     private Cast _notice;
@@ -574,11 +573,10 @@ internal sealed partial class TrapSnare
     // 触发与复位共用原版盒体。碰撞顺序不固定，物件先压到也要继续找鼠。
     private static bool Pressed(Mousetrap trap, out RatController target)
     {
-        var box = trap.CheckCollider;
-        var bounds = box.bounds;
+        PlateBox(trap, out var center, out var halfExtents, out var rotation);
         int count;
         // 食物堆满缓冲区时再查一次，避免漏掉后面的鼠。扩容后继续复用。
-        while ((count = Physics.OverlapBoxNonAlloc(bounds.center, PlateExtents(bounds.extents), Pressure, box.transform.rotation,
+        while ((count = Physics.OverlapBoxNonAlloc(center, halfExtents, Pressure, rotation,
             trap.CheckLayerMask, QueryTriggerInteraction.Ignore)) == Pressure.Length)
             Pressure = new Collider[Pressure.Length * 2];
 
@@ -611,11 +609,15 @@ internal sealed partial class TrapSnare
         return target || loose;
     }
 
-    internal static Vector3 PlateExtents(Vector3 triggerExtents)
+    internal static void PlateBox(Mousetrap trap, out Vector3 center, out Vector3 halfExtents, out Quaternion rotation)
     {
-        triggerExtents.x = Mathf.Max(triggerExtents.x, PlateHalfWidth);
-        triggerExtents.z = Mathf.Max(triggerExtents.z, PlateHalfLength);
-        return triggerExtents;
+        // 原触发盒偏向夹口约 5.7 厘米。以木板定平面中心，保留原触发高度和已覆盖的区域。
+        trap.CheckCollider.ToWorldSpaceBox(out center, out halfExtents, out rotation);
+        var origin = trap.transform.position;
+        var offset = Quaternion.Inverse(rotation) * (center - origin);
+        center = origin + rotation * new Vector3(0f, offset.y, 0f);
+        halfExtents.x = Mathf.Max(PlateHalfWidth, halfExtents.x + Mathf.Abs(offset.x));
+        halfExtents.z = Mathf.Max(PlateHalfLength, halfExtents.z + Mathf.Abs(offset.z));
     }
 
     private static bool Ready(ChefController chef, Mousetrap trap) =>

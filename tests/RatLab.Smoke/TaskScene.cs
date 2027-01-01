@@ -253,6 +253,15 @@ public class Cloggable : Component
 
 public static class PhysicsExtensions
 {
+    public static void ToWorldSpaceBox(this BoxCollider box, out Vector3 center, out Vector3 halfExtents, out Quaternion orientation)
+    {
+        var scale = box.transform.lossyScale;
+        orientation = box.transform.rotation;
+        center = box.transform.position + orientation * Vector3.Scale(box.center, scale);
+        var lengths = new Vector3(Math.Abs(scale.x), Math.Abs(scale.y), Math.Abs(scale.z));
+        halfExtents = Vector3.Scale(box.size, lengths) * .5f;
+    }
+
     public static int OverlapBoxNonAlloc(BoxCollider box, Collider[] results, int mask)
     {
         int n = Math.Min(results.Length, box.Contacts.Length);

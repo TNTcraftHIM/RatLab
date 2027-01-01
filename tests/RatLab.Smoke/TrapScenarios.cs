@@ -5,21 +5,52 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
+    private static void CheckTrapPlate(Mousetrap trap)
+    {
+        // Read the actual oriented box submitted by the patched IsHittingAnything call.
+        var root = trap.transform.position;
+        var box = trap.CheckCollider;
+        var turn = Quaternion.Euler(0, 37, 0);
+        box.transform.SetPositionAndRotation(root + turn * new Vector3(0, 0, -.0573f), turn);
+        box.transform.localScale = Vector3.one * 2;
+        box.center = new Vector3(.0047f, .072194f) * .5f;
+        box.size = new Vector3(.0395f, .01f, .0465f);
+        trap.Press();
+        var plate = Physics.PressureBox;
+        Require(plate.Center == root + Vector3.up * .072194f && plate.Rotation == turn &&
+            plate.Half == new Vector3(.1f, .01f, .117f),
+            "the pressure box follows the board center and keeps the trigger's orientation and vertical span");
+        bool Covers(float x, float z, float y = .072194f)
+        {
+            var point = root + turn * new Vector3(x, y, z);
+            var local = Quaternion.Inverse(plate.Rotation) * (point - plate.Center);
+            return Math.Abs(local.x) <= plate.Half.x && Math.Abs(local.y) <= plate.Half.y && Math.Abs(local.z) <= plate.Half.z;
+        }
+        Require(Covers(0, 0) && Covers(0, 0, .082f) && !Covers(0, 0, .0824f) && !Covers(0, 0, .12f),
+            "the plate catches contact at the center but a jump clearing the original top passes over it");
+        foreach (int side in new[] { -1, 1 })
+        {
+            Require(Covers(side * .0999f, .116739f) && Covers(side * .0999f, -.116739f) &&
+                Covers(side * .0999f, 0) && !Covers(side * .1001f, 0) &&
+                Covers(0, side * .1169f) && !Covers(0, side * .1171f),
+                $"board corners and both axes stop at the rotated edges on side {side}");
+        }
+        var original = box.size;
+        box.size = new Vector3(.2f, .01f, .15f);
+        trap.Press();
+        Require(Physics.PressureBox.Half == new Vector3(.2047f, .01f, .2073f),
+            "recentering preserves both far edges of a larger offset trigger");
+        box.size = original;
+    }
+
     private static void CheckEnhancedTraps()
     {
-        var plate = _advanced.GetType().Assembly.GetType("RatLab.Advanced.TrapSnare", throwOnError: true)
-            .GetMethod("PlateExtents", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
-        Vector3 Extents(float x, float z) => (Vector3)plate.Invoke(null, new object[] { new Vector3(x, .01f, z) });
-        var trigger = Extents(.0395f, .0465f);
-        var oversized = Extents(.2f, .15f);
-        Require(Almost(trigger.x, .1f) && Almost(trigger.z, .115f) &&
-            Almost(oversized.x, .2f) && Almost(oversized.z, .15f),
-            "the whole trap plate is the shared contact range without shrinking a larger collider");
         EnterLobby(Time.time + 1);
         SeatPlayers(3, 0);
         StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
         var trap = new Mousetrap { NetworkObjectId = 4700, DelayOwnerUpdate = true };
         trap.transform.position = new Vector3(.25f, .125f, .375f);
+        CheckTrapPlate(trap);
         static Collider Touch(PickUpInteractable item) => new() { Parent = item, attachedRigidbody = item };
         var cheese = new PickUpInteractable { Food = new RatEatable { FoodAmount = 1 } };
         var crumb = new PickUpInteractable { Food = new RatEatable { FoodAmount = .5f, InstantlyEat = true } };
@@ -29,6 +60,12 @@ internal static partial class Scenarios
         trap.Press(Touch(cheese), Touch(crumb));
         Require(!trap.HasTriggeredVar.Value && Effects(before, EffectKind.Trap).Length == 0,
             "loose food leaves the trap armed and silent");
+        Fighter.HeldObject = tool;
+        tool.HeldByVar.Value = new(Fighter);
+        trap.Press(Touch(tool));
+        Require(!trap.HasTriggeredVar.Value && tool.HeldBy == Fighter && Effects(before, EffectKind.Trap).Length == 0,
+            "a carried non-food item cannot set off the trap on its own");
+        tool.Drop(Fighter);
         foreach (var bait in new[] { tool, cigarette })
         {
             var decoy = new Mousetrap { NetworkObjectId = 4701 };

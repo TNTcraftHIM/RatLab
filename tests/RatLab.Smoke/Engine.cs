@@ -561,7 +561,11 @@ namespace UnityEngine
         public bool TryGetComponent<T>(out T value) where T : class => (value = Parent as T) != null;
         public override T GetComponentInParent<T>() => this as T ?? Parent?.GetComponentInParent<T>();
     }
-    public class BoxCollider : Collider { public Collider[] Contacts = Array.Empty<Collider>(); }
+    public class BoxCollider : Collider
+    {
+        public Vector3 center, size;
+        public Collider[] Contacts = Array.Empty<Collider>();
+    }
     public struct RaycastHit
     {
         public Collider collider;
@@ -635,6 +639,7 @@ namespace UnityEngine
         public static bool Wall;
         public static Collider[] Path = Array.Empty<Collider>();
         public static Collider[] Pressure = Array.Empty<Collider>();
+        public static (Vector3 Center, Vector3 Half, Quaternion Rotation) PressureBox;
         public static Collider[] LandingZones = Array.Empty<Collider>();
         public static Bounds? LandingObstacle;
         public static bool CheckBox(Vector3 point, Vector3 extents, Quaternion rotation, int mask,
@@ -655,6 +660,7 @@ namespace UnityEngine
                 }
                 return count;
             }
+            PressureBox = (center, extents, rotation);
             int length = Math.Min(contacts.Length, Pressure.Length);
             Array.Copy(Pressure, contacts, length);
             return length;
