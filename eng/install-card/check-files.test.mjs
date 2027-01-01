@@ -1,4 +1,4 @@
-// Node 20+. Run alone for match.js, or pass the finished HTML and optionally its release ZIP.
+// Node 20+. Run the template with sample files, or pass the finished HTML and optionally its release ZIP.
 import assert from 'node:assert/strict';
 import { createHash, webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -19,20 +19,6 @@ function node() {
     focus() {}
   };
 }
-const ids = {};
-const scope = { crypto: webcrypto };
-let script = text;
-if (html) {
-  const scripts = [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-  assert.equal(scripts.length, 1, 'expected a single inline script');
-  script = scripts[0][1];
-  for (const [, id] of text.matchAll(/\bid="([^"]+)"/g)) ids[id] = node();
-  scope.location = { hash: '' };
-  scope.window = node();
-  scope.document = { ...node(), documentElement: node(), createElement: node, getElementById: id => ids[id] };
-}
-const api = html ? '({matchFiles, manifest})' : '({matchFiles})';
-const { matchFiles, manifest } = runInNewContext(script + '\n;' + api, scope);
 
 const names = ['API', 'Config', 'QoL', 'Advanced', 'MapLoader', 'Rooms']
   .map(part => `RatLab.${part}.dll`);
@@ -45,6 +31,17 @@ async function record(file) {
   return { name: file.name, size: file.size, sha256 };
 }
 const sample = { zip: await record(zip), dlls: await Promise.all(dlls.map(record)) };
+const page = html ? text : readFileSync(new URL('check-files.html', import.meta.url), 'utf8')
+  .replace('/* MANIFEST */', () => JSON.stringify({ version: '0.0.1', ...sample }))
+  .replace('/* MATCH */', () => text);
+const scripts = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+assert.equal(scripts.length, 1, 'expected a single inline script');
+const ids = {};
+for (const [, id] of page.matchAll(/\bid="([^"]+)"/g)) ids[id] = node();
+const scope = { crypto: webcrypto, location: { hash: '' }, window: node(),
+  document: { ...node(), documentElement: node(), createElement: node, getElementById: id => ids[id] } };
+const { matchFiles, manifest } = runInNewContext(scripts[0][1] + '\n;({matchFiles, manifest})', scope);
+
 async function check(files, ok = false) {
   const result = await matchFiles(files, sample);
   assert.equal(result.ok, ok, files.map(f => f.name).join(', ') || 'empty selection');
@@ -96,7 +93,7 @@ assert.equal(error.dlls[0].status, 'unchecked');
 assert.equal(reads, 1);
 console.log('PASS: synthetic ZIP and DLL selections, errors and read limits');
 
-if (html) {
+async function checkPage(release) {
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(Array.from(manifest.dlls, row => row.name), names);
   for (const row of [manifest.zip, ...manifest.dlls]) {
@@ -107,17 +104,23 @@ if (html) {
   assert.equal(ids.archive.textContent, manifest.zip.name);
   assert.equal(ids.list.children.length, 7);
   const initial = ids.verdict.textContent;
-  function choose(file) {
-    ids.files.files = [file];
+  function choose(...files) {
+    ids.files.files = files;
     return ids.files.change();
   }
-  const release = archive && new File([readFileSync(archive)], basename(archive));
+  function drop(...files) {
+    return scope.document.drop({ preventDefault() {}, dataTransfer: { files } });
+  }
   if (release) {
     assert.deepEqual(await record(release), structuredClone(manifest.zip));
     await choose(release);
     assert.equal(ids.result.className, 'match');
     assert.equal(ids.files.value, '');
-    console.log('PASS: selected release ZIP matches the embedded manifest');
+    await choose();
+    assert.equal(ids.result.className, 'match', 'canceling the picker discarded a valid result');
+    await drop();
+    assert.equal(ids.verdict.textContent, initial, 'empty drop kept the previous match');
+    assert(!ids.list.children.some(row => row.className === 'match'));
   }
   // Keep one read outstanding until a newer selection or Clear has completed.
   function startSlowRead(file) {
@@ -130,8 +133,13 @@ if (html) {
     } });
     return async () => { resume(); await pending; };
   }
+  const finishDropped = startSlowRead(release);
+  await drop();
+  assert.equal(ids.clear.disabled, true, 'empty drop did not clear the pending read');
+  await finishDropped();
+  assert.equal(ids.verdict.textContent, initial, 'late result replaced the empty drop');
   const finishOld = startSlowRead(release);
-  await scope.document.drop({ preventDefault() {}, dataTransfer: { files: [new File([], 'bad.zip')] } });
+  await drop(new File([], 'bad.zip'));
   assert.equal(ids.result.className, 'warn');
   const latest = ids.verdict.textContent;
   await finishOld();
@@ -147,5 +155,6 @@ if (html) {
   ids.language.click();
   assert.equal(scope.document.documentElement.lang, 'en');
   assert.equal(reads, beforeSwitch, 'changing language must not read files again');
-  console.log('PASS: page manifest, file input, drop, stale reads, clear and language');
+  console.log('PASS: page manifest, file input, cancel, drop, stale reads, clear and language');
 }
+await checkPage(archive ? new File([readFileSync(archive)], basename(archive)) : html ? null : zip);
