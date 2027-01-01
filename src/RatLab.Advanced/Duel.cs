@@ -12,7 +12,7 @@ internal static class Duel
     private static ChefController _chef;
     private static RatController _rat;
     private static ulong _chefOwner, _ratOwner;
-    // 激光射中后先锁定这一对，亮完才拉走。锁定时 Phase 还是 None，两人照常行动。
+    // 选中后先锁定这一对，圈收紧完才拉走。锁定时 Phase 还是 None，两人照常行动。
     private static bool _locked;
     private static double _pullAt;
 
@@ -67,7 +67,7 @@ internal static class Duel
         return true;
     }
 
-    // 激光灭的那一刻进场。这一小会儿里鼠可能被抱走、钻进管道，枪也可能脱手，所以重新核对。
+    // 圈收紧完的那一刻进场。这一小会儿里鼠可能被抱走、钻进管道，枪也可能脱手，所以重新核对。
     private static bool Enter(double now)
     {
         var chef = _chef;

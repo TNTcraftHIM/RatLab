@@ -259,10 +259,10 @@ internal static partial class Scenarios
         Require(use.Contains("{key}") && !use.Contains("{Interact_LMB}"),
             "the Gunslinger's opening line names the skill key and leaves the shot for the duel");
         var exile = Registered("Exile").Words;
-        string laser = chinese ? "激光" : "laser", ring = chinese ? "圈" : "ring";
-        Require(use.Contains(laser) &&
+        string ring = chinese ? "圈" : "ring";
+        Require(use.Contains(ring) &&
             duel.Format("gunslinger.shoot", "[Fire]").Contains(chinese ? "对准鼠按 [Fire]" : "Aim at the rat and press [Fire]"),
-            "the Gunslinger is told about the laser, and actual shooting still asks for the crosshair on the rat");
+            "the Gunslinger is told about the ring, and actual shooting still asks for the crosshair on the rat");
         Require(exile["exile.use"].Contains(ring),
             "the Exiler drops a ring instead of picking a rat");
         Require(exile["exile.failed"] == (chinese ? "闯关失败，鼠已回场" : "The rat failed the trial and is back.") &&

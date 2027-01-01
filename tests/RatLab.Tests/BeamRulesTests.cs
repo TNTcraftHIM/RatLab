@@ -10,21 +10,21 @@ public class BeamRulesTests
     private const float Body = .1f, Sprint = 1.68f;
 
     [Fact]
-    public void TheLaserIsThreeBodiesThick() => Assert.Equal(.3f, BeamRules.Radius(Body), 5);
+    public void TheAimIsThreeBodiesWide() => Assert.Equal(.3f, BeamRules.Radius(Body), 5);
 
     // 离中线多远按鼠身露在外面的边缘算，所以不用再让出鼠自己的半径。
     [Theory]
     [InlineData(0f, true)]
     [InlineData(.29f, true)]
     [InlineData(.31f, false)]
-    public void ARatTheLaserTouchesIsTaken(float offset, bool taken) =>
+    public void ARatTheAimTouchesIsTaken(float offset, bool taken) =>
         Assert.Equal(taken, BeamRules.Touches(offset, BeamRules.Radius(Body)));
 
     [Theory]
     [InlineData(.07f, true)]
     [InlineData(.09f, false)]
     [InlineData(.29f, false)]
-    public void ADuelBulletForgivesFarLessThanTheLaser(float offset, bool hit) =>
+    public void ADuelBulletForgivesFarLessThanTheAim(float offset, bool hit) =>
         Assert.Equal(hit, BeamRules.Touches(offset, BeamRules.BulletRadius));
 
     [Fact]
@@ -43,18 +43,4 @@ public class BeamRulesTests
     [InlineData(1f, false)]
     public void TheHostStillAcceptsARatThatRanDuringTheTrip(float seconds, bool accepted) =>
         Assert.Equal(accepted, BeamRules.Touches(BeamRules.Radius(Body) + seconds * Sprint, BeamRules.HostReach(Body)));
-
-    [Fact]
-    public void AHitStaysBrightLongerThanAMissAndBothGoOutTogether()
-    {
-        Assert.Equal(1f, BeamRules.Glow(0, hit: true));
-        Assert.Equal(1f, BeamRules.Glow(0, hit: false));
-        Assert.True(BeamRules.Glow(BeamRules.Seconds / 2, hit: true) > .9f);
-        Assert.True(BeamRules.Glow(BeamRules.Seconds / 2, hit: false) < .5f);
-        foreach (bool hit in new[] { true, false })
-        {
-            Assert.Equal(0f, BeamRules.Glow(BeamRules.Seconds, hit));
-            Assert.Equal(0f, BeamRules.Glow(BeamRules.Seconds + 1, hit));
-        }
-    }
 }

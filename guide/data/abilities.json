@@ -870,21 +870,21 @@
         "name": "决斗",
         "intent": "让叼物的鼠停下交付，争取带 2 发普通子弹回餐厅。",
         "mechanisms": ["强制脱手", "资源"],
-        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。点按左 Shift 或手柄 RT 射出激光，粗 3 个身位，沾到真人自由鼠露在外面的身体就算。准星正中的鼠优先，墙、柜子和前面的鼠都挡得住。激光只有枪手自己看得见，0.25 秒后灭掉，两人这时一起进场。10 秒内最多 3 发，默认左键开火，准星偏一点点也算打中。决斗不消耗原枪的子弹。双方活着回各自原地，命中赢得 2 发普通子弹。",
-        "cost": "成功入场才开始冷却，按开局鼠数计算基础冷却。落空不扣冷却，激光灭了就能再射。命中后剩余冷却减半。其余玩家继续行动。三发全空或超时，厨师回场后眩晕 1.5 秒。原枪掉在脚边，已装的子弹保留。",
+        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。枪口的细红线指着准星的落点，够得着的真人自由鼠身上有白圈，范围宽 3 个身位，露在外面的身体沾到就算。准星正中的鼠优先，墙、柜子和前面的鼠都挡得住。线和圈只有枪手自己看得见。点按左 Shift 或手柄 RT，圈收紧 0.25 秒，两人这时一起进场。10 秒内最多 3 发，默认左键开火，准星偏一点点也算打中。决斗不消耗原枪的子弹。双方活着回各自原地，命中赢得 2 发普通子弹。",
+        "cost": "成功入场才开始冷却，按开局鼠数计算基础冷却。没瞄到不扣冷却，马上能再按。命中后剩余冷却减半。其余玩家继续行动。三发全空或超时，厨师回场后眩晕 1.5 秒。原枪掉在脚边，已装的子弹保留。",
         "resourceKey": "self.gunslinger.duel",
-        "counter": "进场前用墙或柜子遮住身体，鼠看不到激光，没有预警。进场后双方都不能用职业技能。鼠的目标移速为 3.0 米/秒，可跳跃、变向。躲枪时可从中央长桌下钻过，或绕两侧的桶和箱子折返。最后一发命中仍算厨师赢。",
-        "metric": "记下激光射几次中几次、鼠是否叼物、谁先捡回、双方离场时间及队友完成的任务。命中时核对奖励子弹和装填结果。失败时核对掉枪位置、弹量和谁先捡走枪。",
+        "counter": "进场前用墙或柜子遮住身体，鼠看不到线和圈，没有预警。进场后双方都不能用职业技能。鼠的目标移速为 3.0 米/秒，可跳跃、变向。躲枪时可从中央长桌下钻过，或绕两侧的桶和箱子折返。最后一发命中仍算厨师赢。",
+        "metric": "记下按几次拉进几次、鼠是否叼物、谁先捡回、双方离场时间及队友完成的任务。命中时核对奖励子弹和装填结果。失败时核对掉枪位置、弹量和谁先捡走枪。",
         "tags": ["真人决斗", "限时射击", "子弹奖励"],
         "atoms": [
           {"op": "starting_gun", "effect": "开局选定枪手时，空手可领一次餐厅原枪。保留已装弹药，不抢他人手中的枪", "source": "src/RatLab.Advanced/DuelSupply.cs#Grant"},
           {"op": "hold_gun", "effect": "必须手持原枪，空枪也能挑战。空手或拿着别的物品不能发动", "source": "src/RatLab.Advanced/Duel.cs#CanChallenge"},
-          {"op": "aim", "effect": "优先选择准星正中的合格鼠，正中没有鼠时选沾到激光、离准星最近的可见鼠", "source": "src/RatLab.Advanced/DuelAim.cs#TryRequest"},
-          {"op": "show_beam", "effect": "激光、亮圈、落空的烟和两声提示只在枪手本机出现", "source": "src/RatLab.Advanced/DuelBeam.cs#Fire"},
+          {"op": "aim", "effect": "优先选择准星正中的合格鼠，正中没有鼠时选瞄准范围内、离准星最近的可见鼠", "source": "src/RatLab.Advanced/DuelAim.cs#TrySelect"},
+          {"op": "show_mark", "effect": "瞄准线、鼠身上的圈、没瞄到的烟和两声提示只在枪手本机出现", "source": "src/RatLab.Advanced/DuelMark.cs#Fire"},
           {"op": "check_cooldown", "effect": "主技能冷却中，房主不收决斗请求", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#Challenge"},
-          {"op": "verify_target", "effect": "房主只核对射中的那只鼠，为网络延迟放宽 0.5 米，不穿墙，不改选别的鼠", "source": "src/RatLab.Advanced/DuelAim.cs#Resolve"},
+          {"op": "verify_target", "effect": "房主只核对选中的那只鼠，为网络延迟放宽 0.5 米，不穿墙，不改选别的鼠", "source": "src/RatLab.Advanced/DuelAim.cs#Resolve"},
           {"op": "check_pair", "effect": "核对双方是否能参加决斗，允许鼠叼着能放下的物品", "source": "src/RatLab.Advanced/DuelGuard.cs#CanEnter"},
-          {"op": "lock_pair", "effect": "先锁定厨师和射中的鼠，等激光灭掉再进场", "source": "src/RatLab.Advanced/Duel.cs#Begin"},
+          {"op": "lock_pair", "effect": "先锁定厨师和选中的鼠，等圈收紧完再进场", "source": "src/RatLab.Advanced/Duel.cs#Begin"},
           {"op": "drop_item", "effect": "成功进场时，鼠叼着的东西留在原地", "source": "src/RatLab.Advanced/DuelGuard.cs#Release"},
           {"op": "start_cooldown", "effect": "只有决斗开始才消耗厨师本人的主技机会", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#Entered"},
           {"op": "begin_duel", "effect": "重新核对双方。鼠被抱走、钻进管道或枪脱手就取消，否则保存出发点，开始限时决斗", "source": "src/RatLab.Advanced/Duel.cs#Enter"},
@@ -907,15 +907,15 @@
         ],
         "purpose": "打断交付与补弹",
         "baseline": "同一地点直接追鼠或回去守笼，厨师要另外寻找子弹。",
-        "groups": {"gate": ["starting_gun", "hold_gun", "aim", "check_cooldown", "verify_target", "check_pair"], "drop": ["drop_item"], "pay": ["start_cooldown"], "process": ["lock_pair", "begin_duel", "enter_room", "block_chef_skill", "block_rat_skill", "keep_gun", "fire", "resolve_shot", "timeout", "resolve_duel", "return_pair", "clear_duel"], "tell": ["show_beam", "leave_images", "dodge"], "ammo": ["give_round"], "risk": ["drop_gun", "stun_chef", "block_control"]},
+        "groups": {"gate": ["starting_gun", "hold_gun", "aim", "check_cooldown", "verify_target", "check_pair"], "drop": ["drop_item"], "pay": ["start_cooldown"], "process": ["lock_pair", "begin_duel", "enter_room", "block_chef_skill", "block_rat_skill", "keep_gun", "fire", "resolve_shot", "timeout", "resolve_duel", "return_pair", "clear_duel"], "tell": ["show_mark", "leave_images", "dodge"], "ammo": ["give_round"], "risk": ["drop_gun", "stun_chef", "block_control"]},
         "cases": [
           {"name": "鼠放下物品，末发命中", "results": ["drop", "ammo"], "used": true},
           {"name": "鼠空嘴，厨师命中", "results": ["ammo"], "used": true},
           {"name": "鼠放下物品，三发全空或超时", "results": ["drop"], "used": true},
           {"name": "鼠空嘴，三发全空或超时", "results": [], "used": true},
-          {"name": "未持枪、激光落空、隔墙、目标不合格或灭之前取消", "results": [], "used": false}
+          {"name": "未持枪、没瞄到、隔墙、目标不合格或圈收完之前取消", "results": [], "used": false}
         ],
-        "reason": "鼠进场掉物和命中奖励分别计分。2 发普通子弹算一次奖励。改用激光选人、命中后冷却减半，都沿用原估值，实际收益待复核。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",
+        "reason": "鼠进场掉物和命中奖励分别计分。2 发普通子弹算一次奖励。改用瞄准选人、命中后冷却减半，都沿用原估值，实际收益待复核。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       },
       {
@@ -933,11 +933,12 @@
           {"op": "empty_hands", "effect": "厨师必须空手，不能抱鼠，且当前没有决斗或放逐", "source": "src/RatLab.Advanced/Duel.cs#CanRecall"},
           {"op": "check_recall", "effect": "选角、开局配枪、交互读条或召回冷却期间不能发动", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#RecallGun"},
           {"op": "retrieve_pistol", "effect": "通过原版拾取拿回唯一且无人持有的原枪，保留枪内普通子弹", "source": "src/RatLab.Advanced/DuelSupply.cs#Grant"},
-          {"op": "spend_recall", "effect": "确认拿到原枪才开始召回冷却，决斗冷却不变", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#RecallGun"}
+          {"op": "spend_recall", "effect": "确认拿到原枪才开始召回冷却，决斗冷却不变", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#RecallGun"},
+          {"op": "recall_smoke", "effect": "枪原来躺的地方和厨师手边各冒一团烟，所有人都看得见", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#Receive"}
         ],
         "purpose": "收回武器",
         "baseline": "从同一位置出发，空手走到原枪旁再拾取。",
-        "groups": {"gate": ["empty_hands", "check_recall"], "retrieve": ["retrieve_pistol"], "pay": ["spend_recall"]},
+        "groups": {"gate": ["empty_hands", "check_recall"], "retrieve": ["retrieve_pistol"], "pay": ["spend_recall"], "tell": ["recall_smoke"]},
         "cases": [
           {"name": "成功召回原枪", "results": ["retrieve"], "used": true},
           {"name": "枪有人拿着或条件不符", "results": [], "used": false}

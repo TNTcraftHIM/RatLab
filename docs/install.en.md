@@ -384,13 +384,13 @@ By default, each caged rat adds 15% to hunger drain and sprint cost for free rat
 
 **Get the gun.** When you select Gunslinger, the game tries to give you the restaurant’s only gun. Any regular bullets already loaded stay in the gun.
 
-**Recall the gun in multiplayer.** With empty hands, tap **Left Shift** or **RT**. The original gun returns with its regular bullets. You cannot recall it while someone else holds it, while carrying an item or a rat, during a timed interaction or duel, or while stunned after losing a duel.
+**Recall the gun in multiplayer.** With empty hands, tap **Left Shift** or **RT**. The original gun returns with its regular bullets. Everyone sees a puff of smoke where it was lying and another by your hand. You cannot recall it while someone else holds it, while carrying an item or a rat, during a timed interaction or duel, or while stunned after losing a duel.
 
 Only a successful recall starts the separate **90-second cooldown**. The host can set it to **30–180 seconds** under **F8 → Chef → Gunslinger → Gun recall cooldown (s)**. Duel cooldown is independent.
 
 **Load in the restaurant.** Aim the gun at a loose bullet on the floor and follow the reload prompt.
 
-**Start a duel.** Hold the gun, even if empty. Aim at a free rat and tap **Sprint** once (Left Shift or RT by default) to fire a laser. Only you can see and hear it. The beam is about three rats wide, and touching any exposed part of a rat is enough. A rat in the center of your crosshair takes priority. Walls, furniture and other rats block the beam, and decoys don't count. On a hit, the duel and its cooldown both start as soon as the laser fades. If you miss, you see a small puff of smoke. Missing costs no cooldown, so you can fire again once the beam is gone.
+**Start a duel.** Hold the gun, even if empty. A thin red laser sight shows where you’re aiming whenever a duel is ready. Aim at a free rat and a faint white ring appears on it. Only you can see the line and the ring. Tap **Sprint** once (Left Shift or RT by default) and the ring tightens. The duel and its cooldown both start once it closes. Your aim is about three rats wide, and any exposed part of a rat is enough. A rat in the center of your crosshair takes priority. Walls, furniture and other rats get in the way, and decoys don't count. If no rat has a ring, you see a small puff of smoke. That costs no cooldown, so you can try again right away.
 
 Neither player can be in a timed interaction. Wait for the cooldown and the result message to end before challenging again.
 
