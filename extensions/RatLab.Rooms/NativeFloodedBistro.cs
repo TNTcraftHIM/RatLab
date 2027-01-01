@@ -86,11 +86,13 @@ internal static class NativeFloodedBistro
         {
             _sunk = Target;
             NativeFloodSurface.Build(plan.Roots, _root.transform);
+            NativeFloodGlass.Build(plan.Roots);
             NativeFloodTilt.Hang();
             NativeFloodSplash.Build(plan.Roots, _root.transform);
             NativeFloodLight.Build(plan.Roots, _root.transform);
             NativeFloodSea.Build(plan.Roots, _root.transform);
             NativeFloodUnder.Build(_root.transform);
+            NativeFloodSudoku.Build(plan.Roots);
             _driver = _root.AddComponent<Driver>();
             Debug.Log($"[RatLab.Rooms] Flooded bistro {Layout} ready. Sunk={_sunk:F2}, shore={ShoreAt(_sunk):F2}, " +
                 $"bow={Surface(Bow):F2}m, tilt={Mathf.Atan(SlopeAt(_sunk)) * Mathf.Rad2Deg:F2}deg.");
@@ -127,6 +129,8 @@ internal static class NativeFloodedBistro
     internal static void Reset()
     {
         _driver = null;
+        NativeFloodSudoku.Reset();
+        NativeFloodGlass.Reset();
         NativeFloodUnder.Reset();
         NativeFloodSea.Reset();
         NativeFloodLight.Reset();
@@ -166,8 +170,16 @@ internal static class NativeFloodedBistro
                 NativeFloodTilt.Place();
             }
             NativeFloodSurface.Tick(Target);
+            NativeFloodGlass.Tick();
             NativeFloodLight.Tick();
             NativeFloodSea.Tick();
+        }
+
+        // 原版换语言时会给题号换材质，等 FontSetter 更新后再提交到折射前的画面。
+        private void LateUpdate()
+        {
+            if (_driver == this)
+                NativeFloodSudoku.Tick();
         }
 
         // 中途返厅时场景直接卸掉，不经过 NativeReorder.Reset。

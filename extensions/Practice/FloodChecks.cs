@@ -26,6 +26,7 @@ internal static partial class RoomChecks
         yield return FloodTilt(rat);
         yield return FloodSplash(rat, chef);
         yield return FloodUnder(rat);
+        FloodSudoku(flooded: true);
 
         float shore = float.MaxValue, bow = 0f;
         for (int left = stars; left > 0; left--)
@@ -44,12 +45,89 @@ internal static partial class RoomChecks
                 ReorderLab.SwitchSide();
             yield return FloodPictures(stars - left, rat);
         }
+        if (Room.HasArg("-ratlab-flood-porcelain-check"))
+            FloodSudokuPicture();
+        yield return FloodPorcelain();
         game.RestaurantRatingVar.Value = stars;
         yield return new WaitUntil(() => NativeFloodedBistro.Sunk == 0f);
         if (!rat.IsControlled)
             ReorderLab.SwitchSide();
         FloodMapNames();
         yield return ReorderBookView("flood");
+    }
+
+    // Build 27255890 的数独纸和格线在 2475，水面在透明队列 3000。数字要先走 HDRP PreRefraction。
+    private static void FloodSudoku(bool flooded)
+    {
+        var board = GameManager.instance.RatCage.GetComponentInChildren<SudokuObject>(true);
+        var digits = board.GetComponentsInChildren<SudokuNumberInteractable>(true).Select(cell => cell.NumberText).ToArray();
+        var title = board.PuzzleNumberText;
+        int expected = flooded ? 2750 : (int)RenderQueue.Transparent;
+        bool Ready(TextMeshPro digit) => digit.fontSharedMaterial && digit.renderer.sharedMaterial == digit.fontSharedMaterial &&
+            digit.fontSharedMaterial.renderQueue == expected;
+        int Queue(Transform parent, string part) => parent.Find(part).GetComponent<Renderer>().sharedMaterial.renderQueue;
+
+        int paper = Queue(board.transform, "Paper"), grid = Queue(board.transform, "Grid");
+        int ready = digits.Count(Ready), number = title.renderer.sharedMaterial.renderQueue;
+        Check($"cage sudoku paper={paper} grid={grid} digits at {expected}={ready}/{digits.Length} puzzle number={number}",
+            paper == 2475 && grid == 2475 && digits.Length == 81 && ready == 81 && number == expected &&
+            (flooded || title.renderer.sharedMaterial == title.fontSharedMaterial));
+        if (!flooded)
+            return;
+
+        // 原版填入空格时会重新启用 TMP。只切换显示，不改题面或联网数据。
+        int water = Queue(GameObject.Find(NativeFloodedBistro.RootName).transform, NativeFloodedBistro.WaterName);
+        var blank = digits.FirstOrDefault(digit => !digit.enabled);
+        bool shown = false;
+        if (blank)
+        {
+            blank.enabled = true;
+            shown = Ready(blank);
+            blank.enabled = false;
+        }
+        Check($"a newly shown sudoku digit renders before water at {water}", shown && water == (int)RenderQueue.Transparent);
+    }
+
+    // 最深水位从笼顶铁丝下方斜看。Build 27255890 的纸宽约 0.4 米，笼顶高约 0.84 米。
+    private static void FloodSudokuPicture()
+    {
+        var cage = GameManager.instance.RatCage.transform;
+        var board = cage.GetComponentInChildren<SudokuObject>(true).transform;
+        var home = cage.position;
+        var camera = GameCamera.instance.Cam;
+        var view = camera.transform;
+        var saved = new Pose(view.position, view.rotation);
+        var volume = GameObject.Find(NativeFloodedBistro.RootName).transform.Find(NativeFloodUnder.VolumeName).GetComponent<Volume>();
+        var todo = GameCanvas.instance.GetScreen<GameScreen>().TodoText.gameObject;
+        bool shown = todo.activeSelf;
+        float weight = volume.weight, fov = camera.fieldOfView;
+        try
+        {
+            // 另两个原版笼位始终在岸上。只在拍摄这帧借用北侧笼位，不跨物理步、不改联网状态。
+            if (!NativeFloodSurface.TryHeight(board.position, out float level) || level <= board.position.y)
+                cage.position = Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None)
+                    .OrderByDescending(point => point.transform.position.z).First().transform.position;
+
+            var center = board.position;
+            var eye = center + Vector3.up * .60f - board.up * .18f;
+            view.SetPositionAndRotation(eye, Quaternion.LookRotation(center - eye, board.up));
+            camera.fieldOfView = 56f;
+            volume.weight = 0f;
+            bool wet = NativeFloodSurface.TryHeight(center, out float water) && water > center.y;
+            bool above = NativeFloodSurface.TryHeight(eye, out float crest) && eye.y - camera.nearClipPlane > crest;
+            Check($"flood sudoku from above, cage={home:F3} board={center:F3} depth={water - center.y:F3} eye={eye:F3} " +
+                $"clearance={eye.y - crest:F3}", wet && above);
+            Snapshot("flood-sudoku", true, 640, 360);
+        }
+        finally
+        {
+            if (cage.position != home)
+                cage.position = home;
+            view.SetPositionAndRotation(saved.position, saved.rotation);
+            camera.fieldOfView = fov;
+            volume.weight = weight;
+            todo.SetActive(shown);
+        }
     }
 
     // Tab 地图上的两条水边线不从房名上穿过。补线网格的顶点都在世界坐标里，落进房名范围就算压字。
@@ -73,6 +151,8 @@ internal static partial class RoomChecks
         // 原版厨房和办公室的灯本来就歪不到 1 度。
         float lamps = Object.FindObjectsByType<Lamp>(FindObjectsSortMode.None).Max(lamp => Vector3.Angle(lamp.transform.up, Vector3.up));
         float lean = Mathf.Abs(GameCamera.instance.Cam.transform.right.y);
+        FloodSudoku(flooded: false);
+        FloodPorcelainRestored();
         Check($"the flood leaves nothing behind, feet={Feet(rat):F3} lean={lean:F4} lamps={lamps:F2}", !NativeFloodedBistro.Active &&
             !roots.Any(o => o && o.name == NativeFloodedBistro.RootName) && Feet(rat) < .06f && lean < .001f && lamps < 1f &&
             GameObject.Find("gracht").GetComponent<Renderer>().enabled);
@@ -178,22 +258,41 @@ internal static partial class RoomChecks
             .GetComponent<ParticleSystem>();
         int splashes = 0, frames = 0, voices = 0;
         var steps = Traverse.Create(typeof(NativeFloodSplash)).Field("_ratSteps");
-        IEnumerator Go(PlayerController actor, Vector3 start, Vector3 heading, string preview = null)
+        IEnumerator Go(PlayerController actor, Vector3 start, Vector3 heading, string preview = null, bool sprint = false)
         {
             ReorderPosition(actor, start, heading);
             yield return Delay(.5f);
+            if (start.y < 0f)
+                Check($"tunnel start={start:F2} feet={Feet(actor):F2} center={At(actor):F2}",
+                    Mathf.Abs(Feet(actor) - start.y) < .12f && LayoutDrills.Flat(At(actor) - start).magnitude < .15f);
+            if (sprint)
+            {
+                rat.SprintAmountVar.Value = 1f;
+                rat.IsSprinting = true;
+            }
+            float peak = 0f;
             splashes = frames = 0;
             int previous = drops.particleCount, heard = Heard();
             DrillInput.Move = Vector2.up;
             for (float until = Time.time + 1.2f; Time.time < until; frames++)
             {
                 yield return null;
+                if (sprint && rat.IsSprinting)
+                    peak = Mathf.Max(peak, Vector3.Dot(rat.SyncedVelocity.Value, heading));
                 if (drops.particleCount > previous && ++splashes == 3 && preview != null)
                     Snapshot(preview);
                 previous = drops.particleCount;
             }
             voices = Heard() - heard;
             DrillInput.Move = Vector2.zero;
+            if (sprint)
+            {
+                // 短地道会撞到尽头，取沿路线的峰值。1.44 是 NativeFloodSplash.Running 的空手鼠门槛。
+                float left = rat.SprintAmountVar.Value;
+                Check($"sprint from {start:F2}, peak={peak:F2} stamina={left:F2}",
+                    peak > 1.44f && rat.IsSprinting && left is > 0f and < 1f);
+                rat.IsSprinting = false;
+            }
             yield return Delay(.5f);
         }
         // 第一声踩水时才备好那组声音。
@@ -201,24 +300,18 @@ internal static partial class RoomChecks
 
         yield return Go(rat, WetLane, Vector3.right);
         Check("a walking rat leaves the water quiet", splashes == 0 && voices == 0);
-        rat.IsSprinting = true;
-        yield return Go(rat, WetLane, Vector3.right, "flood-rat-run");
+        yield return Go(rat, WetLane, Vector3.right, "flood-rat-run", sprint: true);
         Check($"a sprinting rat splashes once per step, got {splashes} in {frames} frames", splashes is >= 3 and <= 14);
-        rat.IsSprinting = true;
-        yield return Go(rat, new Vector3(WetLane.x, 0f, 7f), Vector3.right);
+        yield return Go(rat, new Vector3(WetLane.x, 0f, 7f), Vector3.right, sprint: true);
         Check($"a rat running with its head under is heard {voices} times but throws no water", splashes == 0 && voices >= 3 && Feet(rat) < .06f);
-        rat.IsSprinting = true;
-        yield return Go(rat, new Vector3(9.5f, -.5f, 7.5f), Vector3.left);
+        yield return Go(rat, new Vector3(9.5f, -.5f, 7.5f), Vector3.left, sprint: true);
         Check($"flooded north tunnel sprint at {At(rat):F2}, wet steps={voices}, splashes={splashes}",
             NativeFloodedBistro.FloodedTunnel(At(rat)) && voices > 0 && splashes == 0);
-        rat.IsSprinting = true;
-        yield return Go(rat, new Vector3(-11.6f, -.5f, 0f), Vector3.back);
+        yield return Go(rat, new Vector3(-11.6f, -.5f, 0f), Vector3.back, sprint: true);
         Check($"dry west tunnel sprint at {At(rat):F2}, wet steps={voices}, splashes={splashes}",
             At(rat).y < 0f && At(rat).z < 0f && voices == 0 && splashes == 0);
-        rat.IsSprinting = true;
-        yield return Go(rat, DryLane, Vector3.right);
+        yield return Go(rat, DryLane, Vector3.right, sprint: true);
         Check("a rat sprinting on the dry side stays dry", splashes == 0);
-        rat.IsSprinting = false;
 
         ReorderLab.SwitchSide();
         chef.MovementStateVar.Value = ChefMovementState.Crouching;
