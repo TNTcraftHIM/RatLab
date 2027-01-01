@@ -1027,4 +1027,4 @@
 
 旧房主可能在版本不一致时仍开始职业局。客户端只注册本版频道，旧频道的开局、操作与结束消息均不能修改本局。
 
-[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界。跨机表现和实际延迟仍需[真人复核](playtest.md)。各版改过什么见[变更记录](../CHANGELOG.md)和[旧档](history/README.md)。
+[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界。跨机表现和实际延迟仍需[真人复核](playtest.md)。各版改过什么见[变更记录](../CHANGELOG.md)。

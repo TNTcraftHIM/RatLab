@@ -103,7 +103,7 @@ Better translations and your own extensions are welcome. Report bugs on [GitHub 
 | --- | --- |
 | Write an extension or draw a map | [Modding guide](docs/modding.en.md) (English) · [Public API](docs/api.md) · [Map loading](extensions/RatLab.MapLoader/README.md) · [Map making](extensions/RatLab.Rooms/README.md) |
 | Understand the code | [Architecture](docs/architecture.md) · [Game hooks](docs/hooks.md) · [Network protocol](docs/protocol.md) · [All documents](docs/README.md) |
-| Design roles and levels | [Full rules](docs/design.md) · [Design principles](docs/whitepaper.md) · [Role comparison](docs/roles.md) · [RatLabTheory](RatLabTheory/README.md) |
+| Design roles and levels | [Full rules](docs/design.md) · [Design principles](docs/whitepaper.md) · [Role comparison](docs/roles.md) |
 | Send in a change | [Conventions](CONTRIBUTING.md) · [Build and test](docs/maintenance.md) · [Word tables](docs/localization.md) · [Release checklist](docs/distribution.md) |
 
 ## Author and license

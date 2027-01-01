@@ -280,11 +280,11 @@ GitHub 附件中的 `SHA256SUMS.txt` 有四行。核对下载的完整包时，�
 
 以下是保留的旧版样本。[v54 朋友局整包](verification.md#v54-开放厨房和即时反馈)的 38 项已通过预检。v55 候选一另见[对应批次记录](verification.md#v55-发布候选检查)。
 
-已交付的内部测试包 `RatLab-v41-WithMaps.zip`，六插件 0.0.41，1,326,930 字节。[v41 构建记录](history/verification-to-v53.md#v41-内部候选)列出本批摘要与验收范围。上一份 [v40](history/verification-to-v53.md#v40-朋友局候选) 仍单独存档，1,323,967 字节。各批的 38 项包括加载器的 22 个文件、六个插件、八份文档、第三方声明和固定版本 UnityDoorstop 源码包。
+已交付的内部测试包 `RatLab-v41-WithMaps.zip`，六插件 0.0.41，1,326,930 字节。包内 38 项包括加载器的 22 个文件、六个插件、八份文档、第三方声明和固定版本 UnityDoorstop 源码包。
 
 ### v39 旧样本
 
-`RatLab-v39-WithMaps.zip`，六插件 0.0.39，1,206,552 字节。SHA-256 与[该批验证记录](history/verification-to-v53.md#v39-关笼压力和真实镜头警觉)及本地清单一致。
+`RatLab-v39-WithMaps.zip`，六插件 0.0.39，1,206,552 字节。SHA-256 与本地清单一致。
 
 - [x] ZIP 的 36 项路径唯一、CRC 通过。22 项与锁定的 BepInEx Windows x64 原包逐字节相同，其中 `changelog.txt` 改放 `RatLab-Docs/BepInEx-changelog.txt`。另有六个 Rat Lab DLL 和八份资料。未见额外游戏文件、练习房、探针、配置、玩家地图或内嵌压缩包。
 - v39 原包未附独立的第三方许可文件。样本内也未检出常见编码的 MIT 授权原文或 LGPL 标题。Thunderstore 要求的根级 `README.md`、`manifest.json`、`icon.png` 均缺。包内中英文指南按含加载器的完整包编写，不能直接用于管理器或外置依赖版。
