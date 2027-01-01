@@ -234,6 +234,7 @@ public sealed partial class TrioProbe
             lines.Contains($"B\t{Heist}\t1\td=1") &&
             lines.Contains($"B\t{Paper}\t1\td=1") &&
             lines.Contains($"B\t{Relight}\t1\td=1") &&
+            lines.Contains($"B\t{Flour}\t1\td=1") && lines.Contains($"B\t{Napkins}\t1\td=1") &&
             lines.Count(s => s.StartsWith("F\t" + ChefsPath + "/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{RolePath(style.Name, false)}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0") + "\td=1")) &&
@@ -275,6 +276,8 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "GoalHeist") == Host &&
             Setting<bool>("advanced", "Match", "GoalPaper") == Host &&
             Setting<bool>("advanced", "Match", "GoalRelight") == Host &&
+            Setting<bool>("advanced", "Match", "GoalFlour") == Host &&
+            Setting<bool>("advanced", "Match", "GoalNapkins") == Host &&
             Setting<bool>("advanced", "Match", "Traps") != Host &&
             Setting<bool>("advanced", "Match", "PoisonTraps") == Host &&
             Setting<int>("advanced", "Match", "PoisonSeconds") == (Host ? 45 : 30) &&
@@ -329,8 +332,8 @@ public sealed partial class TrioProbe
         }
         int numericTotal = skills + roleNumbers;
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "PoisonSeconds");
-        Require(advanced.Length == (installed ? 125 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 133 : installed ? 128 : 0) &&
+        Require(advanced.Length == (installed ? 127 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 135 : installed ? 130 : 0) &&
             numericTotal == (installed ? 65 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || (ratCount == RatJobs.Length && styleCount == ChefStyles.Length)),
             "exact configuration inventory");
@@ -373,12 +376,13 @@ public sealed partial class TrioProbe
             Require(DefaultIs("Match", "CageHunger", true), "cage hunger defaults on");
             Require(DefaultIs("Match", "MoveEmptyCage", true), "move empty cage defaults on");
             Require(DefaultIs("Match", "ExpandedGoals", true) && DefaultIs("Match", "GoalOvens", true) &&
+                DefaultIs("Match", "GoalFlour", true) && DefaultIs("Match", "GoalNapkins", true) &&
                 DefaultIs("Match", "GoalToilets", true) && DefaultIs("Match", "GoalHeist", true) && DefaultIs("Match", "GoalPaper", true) &&
                 DefaultIs("Match", "GoalRelight", true) && DefaultIs("Match", "GoalLock", true) &&
                 !advanced.Any(k => k.Key is "GoalDoors" or "GoalCandles" or "GoalPour" or "GoalSinks" or
                     "Puzzles" or "ShuffleCables" or "BottleWeight" or "SafeSum" or
                     "GoalLockSeconds" or "SkillSlots" or "ChefMidCd" or "ChefLargeCd" or
-                    "Breath" or "BreathSeconds" or "BreathCd"), "five goals and task lock default on and old settings unbound");
+                    "Breath" or "BreathSeconds" or "BreathCd"), "seven goals and task lock default on and old settings unbound");
 
             var assembly = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
             Type AdvancedType(string name) => assembly.GetType("RatLab.Advanced." + name, true);

@@ -1,0 +1,104 @@
+# Check-PairEvidence has already checked the fixture, build, startup, peer and protocol.
+function Test-KitchenRecords {
+    function Read-KitchenRecord([string]$Pattern) {
+        $line = if ($trace.Count) { $trace.Dequeue() } else { '<end>' }
+        if ($line -cmatch "^$Pattern$") { return $Matches }
+        throw "$role r=$round expected $Pattern, got $line"
+    }
+
+    $server = $role -ceq 'host'
+    $previous = 0
+    $rounds = ($events -creplace "^$role r=(\d+) .*",'$1') -join ''
+    if ($rounds -cnotmatch '^0+1+2+3+$' -or @($events -cmatch ' r=[03] (KITCHEN_|identity=|RETURN )| r=[0-2] PASS ').Count) {
+        throw "Invalid Kitchen round order on $role."
+    }
+    foreach ($round in 1,2) {
+        $rows = @($events -cmatch "^$role r=$round " -creplace "^$role r=$round ",'')
+        $trace = [Collections.Generic.Queue[string]]::new([string[]]@($rows -cmatch '^(POOL |KITCHEN_|identity=|RETURN |OK kitchen props )'))
+        $chef = $server -eq ($round -eq 1)
+        $owner = 2 - $round
+        foreach ($label in 'only the host edits the opening priority','same lobby task options options-0',
+            'clean lobby and both Advanced reports','real actors and native restaurant','same world and chosen goals',
+            'fresh kitchen tasks and native input','mouse starts with its original skin','two distinct real paper balls',
+            'duplicate cut awards nothing and does not refresh the white coat','two completed kitchen goals and no extra credit',
+            'kitchen requests and replicated progress belong to this round','cleared tasks and local session') {
+            $null = Get-ExpandedRecord "^OK $label$"
+        }
+        if ($server) {
+            $null = Get-ExpandedRecord '^OK kitchen goals use their enabled defaults$'
+            $null = Get-ExpandedRecord '^OK real draw opens both kitchen tasks$'
+        }
+        $null = Read-KitchenRecord 'POOL step=1 enabled=1536 lock=0 priority=0 retired=0'
+        $world = Read-KitchenRecord "KITCHEN_WORLD (?<body>epoch=(?<epoch>[1-9]\d*) theme=$round rat=$owner chef=$($round-1) need=2 deck=1010,1011,7,3 stars=3)"
+        $epoch = [uint32]$world.epoch
+        if ($epoch -eq $previous) { throw "Stale Kitchen epoch on $role." }
+        $previous = $epoch
+        Compare-ExpandedRecord world $world.body
+        $null = Read-KitchenRecord "identity=$($world.body) chefHere=$chef"
+
+        # Replaying the first request sends no new key press and must not open another sack.
+        foreach ($stage in 'first','repeat','second') {
+            $points = [int]($stage -eq 'second')
+            if (!$chef -and $stage -ne 'repeat') {
+                $key = Read-KitchenRecord "KITCHEN_KEY action=cut$(1+$points) item=(?<held>\d+) key=E"
+            }
+            $cut = Read-KitchenRecord "KITCHEN_CUT stage=$stage bag=(?<bag>[0-3]) knife=(?<knife>\d+) mask=(?<mask>\d+) white=True stars=$(3-$points) points=$points"
+            $bit = 1 -shl [int]$cut.bag
+            if ($stage -eq 'first') {
+                $first = $bit
+                $knife = $cut.knife
+            }
+            $mask = $first -bor $bit
+            if (($bit -ne $first) -ne ($stage -eq 'second') -or [int]$cut.mask -ne $mask) {
+                throw "Wrong flour bag or mask at $stage."
+            }
+            if ($cut.knife -cne $knife -or (!$chef -and $stage -ne 'repeat' -and $key.held -cne $knife)) {
+                throw "Wrong knife at $stage."
+            }
+            Compare-ExpandedRecord "cut-$stage" $cut[0]
+        }
+
+        # Paper goes to the candle. For the second burn the rat holds the lighter instead.
+        $items = [Collections.Generic.HashSet[uint64]]::new()
+        $null = $items.Add([uint64]$knife)
+        $pickups = @($knife)
+        foreach ($stage in 'candle','lighter') {
+            $amount = if ($stage -eq 'candle') { 1 } else { 2 }
+            if (!$chef) { $key = Read-KitchenRecord "KITCHEN_KEY action=$stage item=(?<held>\d+) key=E" }
+            $burn = Read-KitchenRecord "KITCHEN_BURN stage=$stage paper=(?<paper>\d+) target=(?<target>\d+) consumed=True kept=True amount=$amount stars=$(3-$amount) points=$amount"
+            if (!$items.Add([uint64]$burn.paper) -or !$items.Add([uint64]$burn.target)) {
+                throw "Reused Kitchen object at $stage."
+            }
+            $held = if ($stage -eq 'candle') { $burn.paper } else { $burn.target }
+            if (!$chef -and $key.held -cne $held) { throw "Wrong held item at $stage." }
+            $pickups += $burn.paper
+            Compare-ExpandedRecord "burn-$stage" $burn[0]
+        }
+        if ($chef) {
+            if (@($rows -cmatch '^INPUT ').Count) { throw 'Unexpected chef input in Kitchen.' }
+        } else {
+            $null = Get-ExpandedRecord '^OK used sack no longer offered$'
+            $null = Get-ExpandedRecord '^OK mouse still holds the second paper over the table$'
+            Test-GoalInput PickUpInteractable ($pickups + $held)
+        }
+        $rat = if ($round -eq 1) { 'one' } else { 'host' }
+        $awards = @($rows -cmatch '^AWARD ')
+        if ($awards.Count -ne 2 -or $awards[0] -cne "AWARD id=1010 left=2 actor=$rat titleAndCredit=True" -or
+            $awards[1] -cne "AWARD id=1011 left=1 actor=$rat titleAndCredit=True") {
+            throw "Wrong Kitchen awards on $role r=$round."
+        }
+
+        # Only the remote rat sends four real interactions and one replay to the server.
+        $requests = if ($server -and $round -eq 1) { 5 } else { 0 }
+        $frames = if ($server) { '0' } else { '[1-9]\d*' }
+        $null = Read-KitchenRecord "KITCHEN_WIRE requests=$requests frames=$frames invalid=0"
+        $null = Read-KitchenRecord "KITCHEN_END epoch=$epoch clean=True mask=$mask amount=2 points=2 stars=1"
+        $null = Read-KitchenRecord "RETURN epoch=$epoch progress=0"
+        $null = Read-KitchenRecord 'OK kitchen props and progress cleared'
+        if ($trace.Count) { throw "Extra Kitchen observation on $role r=$round." }
+    }
+    $round = 3
+    $rows = @($events -cmatch "^$role r=3 " -creplace "^$role r=3 ",'')
+    $null = Get-ExpandedRecord '^OK clean exit$'
+    $null = Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
+}

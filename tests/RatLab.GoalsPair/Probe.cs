@@ -8,6 +8,7 @@ using HarmonyLib;
 using RatLab.LocalPair;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace RatLab.LocalTrio;
@@ -132,7 +133,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Role = File.ReadAllText(Path.Combine(folder.FullName, ".probe")).Trim();
             int display = Array.IndexOf(args, "-monitor");
             // The archived variant probes cannot be selected via the launcher or the environment.
-            if (Scenario is not ("Expanded" or "Relight") || !Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
+            if (Scenario is not ("Expanded" or "Relight" or "Kitchen") || !Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
                 args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
                 display < 0 || display + 1 >= args.Length || args[display + 1] != "2" ||
                 !_token.StartsWith("pair17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
@@ -321,11 +322,14 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 Game.GameModeVar.Value = GameMode.Versus;
                 Game.InTestModeVar.Value = false;
                 Game.GameRulesVar.Value = GameRules.Custom;
+                if (KitchenScenario)
+                    Game.LevelThemeVar.Value = KitchenTheme;
                 Game.GoalDifficultyVar.Value = difficulty;
                 Game.GoalCountVar.Value = 3;
                 Game.ChefClientIdVar.Value = IsChef ? Net.LocalClientId : Net.ConnectedClientsIds.Single(id => id != Net.LocalClientId);
             }
-            yield return Until("native lobby rules synced", () => Game.GoalCountVar.Value == 3 && Game.GoalDifficultyVar.Value == difficulty &&
+            yield return Until("native lobby rules synced", () => (!KitchenScenario || Game.LevelThemeVar.Value == KitchenTheme) &&
+                Game.GoalCountVar.Value == 3 && Game.GoalDifficultyVar.Value == difficulty &&
                 (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef && Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM);
             yield return Delay(.45f);
             foreach (var wait in Native ? CheckNativeLobby() : CheckPool())
@@ -350,22 +354,24 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 (enhanced ? Epoch != 0 && Epoch != previous &&
                     (ulong)Read(Frame, "Actor") == actorId : Epoch == 0) &&
                 (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
-            if (Host && !Native)
+            if (Host && !Native && !KitchenScenario)
                 Require(Game.RatControllers.Count == 1 && (int)Read(advanced.GetType(), "GoalLockSeconds") == OneRatLockSeconds,
                     $"one rat uses a {OneRatLockSeconds}-second lock");
             previous = Epoch;
-            string identity = Native ? VerifyNativeWorld(enhanced) : RelightScenario ? VerifyRelight() : CandleScenario ? VerifyCandles() :
+            string identity = KitchenScenario ? VerifyKitchenWorld() : Native ? VerifyNativeWorld(enhanced) : RelightScenario ? VerifyRelight() : CandleScenario ? VerifyCandles() :
                 PourScenario ? VerifyPour() : SinkScenario ? VerifySinks() : VerifyWorld();
             Log($"identity={identity} chefHere={IsChef}");
             yield return Gate("identity", identity);
             Require(PeerData("identity") == identity, "same world and chosen goals");
-            if (!Native && !ThirdCard && !SinkScenario)
+            if (!KitchenScenario && !Native && !ThirdCard && !SinkScenario)
                 foreach (var wait in VerifySupply())
                     yield return wait;
-            foreach (var wait in Native ? ExerciseNative(enhanced) : RelightScenario ? ExerciseRelight() : CandleScenario ? ExerciseCandles() :
+            foreach (var wait in KitchenScenario ? ExerciseKitchen() : Native ? ExerciseNative(enhanced) : RelightScenario ? ExerciseRelight() : CandleScenario ? ExerciseCandles() :
                 PourScenario ? ExercisePour() : SinkScenario ? ExerciseSinks() : Exercise())
                 yield return wait;
-            if (Native)
+            if (KitchenScenario)
+                VerifyKitchenEnd();
+            else if (Native)
                 VerifyNativeWire(enhanced, previous, actorId);
             else if (RelightScenario)
                 VerifyRelightWire();
@@ -386,6 +392,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 Read(_goals, "_current") == null && (int)Read(_restaurant, "Layout") == 0 &&
                 !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "cleared tasks and local session");
             Log($"RETURN epoch={previous} progress={Progress}");
+            if (KitchenScenario)
+                Require(!GameObject.Find("RatLab Kitchen Interaction") && !GameObject.Find("RatLab · Flour") &&
+                    !Keyboard.current.eKey.isPressed && Progress == 0, "kitchen props and progress cleared");
             if (Native)
                 VerifyNativeReset();
             if (CandleScenario)
