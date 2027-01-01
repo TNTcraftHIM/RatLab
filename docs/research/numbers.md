@@ -170,10 +170,10 @@
 | 沉船餐厅开局水边 z = 2、北墙水深 0.35 米，沉到底 z = −2.8、0.74 米，倾角 3 度到 3.7 度 | `NativeFloodedBistro.cs StartShore` `NativeFloodedBistro.cs StartDepth` `NativeFloodedBistro.cs EndShore` `NativeFloodedBistro.cs EndDepth` | 推算 | 北窗餐桌的桌底离地 0.89 米，减去鼠高 0.20 和余量，浮着的鼠刚好游得过去。壁炉处水深 0.17 米，低于木柴 0.231 米。鼠满跳 1.16 米，潜到底也跳得回来。倾角没有依据，只能试玩 | 重跑沉船检查，再问几个人晕不晕 |
 | 沉船餐厅从开局沉到底共 20 秒，四星局每项任务约 7 秒 | `NativeFloodedBistro.cs SinkSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看涨水时站在水边的人反应得过来吗 |
 | 打烊搬家坡高 0.99、宽 1.16 米 | `NativeClosingTime.cs RampHeight` `NativeClosingTime.cs RampWidth` | 没有依据 · 在范围内 | 低于原版 2 米摔晕高度。坡约 20°，跟失重厅的 19° 接近 | 厨师抱鼠走一遍 |
-| 没画完的餐厅每 24 秒两半对调，提前 2 秒预告 | `NativeUnfinishedDiner.cs HalfCycle` `NativeUnfinishedDiner.cs Warning` | 没有依据 · 只能试玩 | 24 秒厨师能走 77 米，鼠冲刺 40 米 | 看鼠是否只待在白的那半，厨师是否觉得被牵着走 |
+| 没画完的餐厅两半隔 18～32 秒对调，平均 25 秒，提前 2 秒预告 | `NativeUnfinishedDiner.cs MinHalf` `NativeUnfinishedDiner.cs MaxHalf` `NativeUnfinishedDiner.cs Warning` | 没有依据 · 只能试玩 | 18 秒厨师能走 58 米，鼠冲刺 30 米。32 秒厨师能走 102 米，鼠冲刺 54 米 | 看鼠是否只待在白的那半，厨师是否觉得被牵着走 |
 | 没画完的餐厅阶梯凳 0.60、1.20、1.78 米，瞭望椅座面 1.80 米 | `NativeUnfinishedDiner.cs Stretch` | 推算 | 每级不超过[走跳复核](../slot-review.md#15-与-16-号点的走跳)实跳过的 0.706 米，最高处低于[摔晕高度 2 米][规则]。两个主题自检量过高度，没实跳 | 老鼠连跳三级，再从桌面上椅子 |
 | 没画完的餐厅白模底色 (0.74, 0.74, 0.72)，暗处垫光 0.06 | `NativeUnfinishedDiner.cs Clay` `NativeUnfinishedDiner.cs ClayLift` | 没有依据 · 只能试玩 | 练习副本截图里，灯照不到的白模地板亮度从约 15/255 垫到约 90/255，地板缝和家具轮廓还看得清。垫光 0.10 时约 130/255，更白更平，老鼠也更显眼 | 房主看两档截图挑 |
-| 没画完的餐厅里整个高过 1.9 米的零件不变白 | `NativeUnfinishedDiner.cs ShelfY` | 推算 | 把吧台顶上的高架留成实的。会变白的落脚处最高是高脚桌 1.54 米，掉下来不晕 | 重跑自检 |
+| 没画完的餐厅里整个高过 1.9 米的零件不变白 | `NativeUnfinishedDiner.cs ShelfY` | 推算 | 把吧台顶上的高架留成实的。会变白的落脚处最高是高脚桌 1.54 米，跳下来不晕 | 重跑自检 |
 | 失重厅坡高 1.00，浮桌 1.48，浮箱 1.10 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` | 推算 | 都低于[摔晕高度 2 米][规则]，最大一跳 0.48 米。[单人检查 73 项通过](../history/verification-to-v53.md) | 重跑失重厅检查 |
 | 头顶净空失重厅 2.90、镜厅 2.75，拼房门高 2.55 米 | `NativeGravityAnomaly.cs MinHeadroomY` `NativeMirrorHall.cs MinHeadroomY` `RoomPlan.cs DoorHeight` | 推算 | 都高过厨师的 2.36 米。三张图留的余量不一样，没写原因 | 重算 |
 | 老鼠浮着时脚在水面下 0.06 米，视线低过约 37 度往前算下潜 | `NativeFloodFloat.cs Draft` `NativeFloodFloat.cs DiveLook` | 没有依据 · 只能试玩 | 练习副本里量过，鼠眼离脚 0.13 米，眼睛不进水。鼠最多低头 70 度 | 看有没有人不小心潜下去，或者想潜却潜不下去 |

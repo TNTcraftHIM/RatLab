@@ -1,8 +1,11 @@
 using System.Collections;
 using System.Linq;
+using HarmonyLib;
 using RatLab.Rooms;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 
@@ -61,25 +64,11 @@ internal static partial class RoomChecks
         Check("unfinished chef is stopped by the painted round table", _unfinishedClosest > 1.25f);
         yield return UnfinishedReach(chef, rat, grip, false, "painted");
 
-        // 老鼠站在桌面上等它变白：掉到地上，落差 1.15 米，不到原版 2 米的摔晕线。
-        // 桌上的食物还是实的，踩着它不会掉。挑桌面上一块没放东西的地方站。
-        var food = Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Where(b => b.position.y > 1f).ToArray();
-        var perchAt = new[] { new Vector3(5.663f, 0, -.20f), new Vector3(5.20f, 0, -.63f), new Vector3(5.663f, 0, -1.10f),
-                new Vector3(6.15f, 0, -.63f), new Vector3(5.30f, 0, -.25f), new Vector3(6.00f, 0, -1.00f) }
-            .OrderByDescending(spot => food.Min(b => LayoutDrills.Flat(b.position - spot).magnitude)).First();
-        rat.TeleportTo(perchAt + Vector3.up * 1.30f, Quaternion.identity);
-        Physics.SyncTransforms();
-        yield return Delay(.6f);
-        float perch = rat.CharacterController.bounds.min.y;
-        bool onTop = perch > 1f;
+        // 西半边变白，桌上的食物和盘子留在桌面上。
         var items = OnTables();
-        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.HalfCycle, true);
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(0) + 1, true);
         yield return Delay(1.2f);
-        Room.Trace($"Unfinished perch={perch:F3} landed={rat.CharacterController.bounds.min.y:F3} at={rat.CharacterController.bounds.center:F2} " +
-            $"stunned={rat.IsStunnedOrDead()} half={NativeUnfinishedDiner.Half}");
-        Check("unfinished swap drops a rat off a table that turned white without stunning it", onTop &&
-            NativeUnfinishedDiner.Half == 1 && !NativeUnfinishedDiner.EastWhite &&
-            rat.CharacterController.bounds.min.y < .2f && !rat.IsStunnedOrDead());
+        Check("unfinished swaps to the second state", NativeUnfinishedDiner.Half == 1 && !NativeUnfinishedDiner.EastWhite);
         Check("unfinished food and plates stay on the tables that turned white", items.Length > 0 &&
             items.All(b => b && b.position.y > 1f));
         kept += items.Length;
@@ -102,7 +91,7 @@ internal static partial class RoomChecks
         ReorderPosition(rat, P(5.90f, -9.75f), Vector3.right);
         yield return Delay(.4f);
         items = OnTables();
-        NativeUnfinishedDiner.Seek(2 * NativeUnfinishedDiner.HalfCycle, true);
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(1) + 1, true);
         yield return Delay(.5f);
         Check("unfinished swaps back to the first state", NativeUnfinishedDiner.Half == 2 && NativeUnfinishedDiner.EastWhite);
         ReorderLab.SwitchSide();
@@ -123,14 +112,26 @@ internal static partial class RoomChecks
         Room.Trace($"Unfinished items on tables={kept + items.Length}");
 
         yield return UnfinishedCarry(rat);
+        yield return UnfinishedTops(rat);
 
-        // 换之前 2 秒预告。表放开自己走。
-        NativeUnfinishedDiner.Seek(3 * NativeUnfinishedDiner.HalfCycle - NativeUnfinishedDiner.Warning - .6f, false);
+        // 换边时刻只由房主时钟算出：相邻两次隔 18～32 秒，长短不一，平均约 25 秒。对调过几次跟着时刻走。
+        var swaps = Enumerable.Range(0, 401).Select(n => NativeUnfinishedDiner.Swap(n)).ToArray();
+        var gaps = Enumerable.Range(0, 400).Select(n => swaps[n + 1] - swaps[n]).ToArray();
+        Room.Trace($"Unfinished swaps first={swaps[0]:F2},{swaps[1]:F2},{swaps[2]:F2},{swaps[3]:F2} gap={gaps.Min():F2}..{gaps.Max():F2} mean={gaps.Average():F2}");
+        Check("unfinished halves swap 18 to 32 seconds apart, unevenly, 25 on average", gaps.Min() >= NativeUnfinishedDiner.MinHalf &&
+            gaps.Max() <= NativeUnfinishedDiner.MaxHalf && gaps.Max() - gaps.Min() > 8 && System.Math.Abs(gaps.Average() - 25) < .1 &&
+            Enumerable.Range(0, 400).All(n => NativeUnfinishedDiner.HalfAt(swaps[n] - .001) == n && NativeUnfinishedDiner.HalfAt(swaps[n]) == n + 1));
+
+        // 换之前 2 秒预告：裂缝变亮，响原版书柜挪动的声音，对调那一刻停。表放开自己走。
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(2) - NativeUnfinishedDiner.Warning - .6f, false);
         yield return Delay(.2f);
-        bool quiet = !NativeUnfinishedDiner.Warned;
+        bool quiet = !NativeUnfinishedDiner.Warned && !NativeUnfinishedDiner.Rumbling;
         yield return Delay(1f);
-        Check("unfinished warns two seconds before the swap", quiet && NativeUnfinishedDiner.Warned && NativeUnfinishedDiner.Half == 2);
-        NativeUnfinishedDiner.Seek(2 * NativeUnfinishedDiner.HalfCycle, true);
+        Check("unfinished warns two seconds before the swap with the bookcase rumble", quiet && NativeUnfinishedDiner.Warned &&
+            NativeUnfinishedDiner.Rumbling && NativeUnfinishedDiner.Half == 2);
+        yield return Delay(1.8f);
+        Check("unfinished rumble stops at the swap", NativeUnfinishedDiner.Half == 3 && !NativeUnfinishedDiner.Rumbling);
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(1) + 1, true);
         yield return ReorderBookView("unfinished");
         Room.Trace($"UNFINISHED CHECKS COMPLETE failures={_failed}");
     }
@@ -210,9 +211,18 @@ internal static partial class RoomChecks
         var kept = new[] { "Outlet", "Safe", "PhoneInteractable", "TAP", "TeleportTube", "RatCage" };
         Check($"unfinished players, items, doors and task objects keep their colours with the {side} half white", !Clay(chef) && !Clay(rat) &&
             Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).All(body => !Clay(body)) &&
-            Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None).All(action => !Clay(action)) &&
+            Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None).All(action => action is RatEnterable || !Clay(action)) &&
             Object.FindObjectsByType<NetworkObject>(FindObjectsSortMode.None)
                 .Where(item => kept.Any(name => item.transform.root.name.StartsWith(name, System.StringComparison.Ordinal))).All(item => !Clay(item)));
+        // 能躲的箱子和纸箱垛和别的摆件一样变灰白。能钻的碗是拿得动的物品，留原色。
+        var hall = new Bounds(new Vector3(9f, 2f, -1f), new Vector3(13.6f, 4f, 19.6f));
+        var hides = Object.FindObjectsByType<RatEnterable>(FindObjectsSortMode.None).Cast<Component>()
+            .Concat(Object.FindObjectsByType<HideInObject>(FindObjectsSortMode.None))
+            .Where(box => !box.GetComponentInParent<Rigidbody>() && box.gameObject.layer == 0 &&
+                box.GetComponentsInChildren<MeshRenderer>().Any(paint => hall.Contains(paint.bounds.center))).ToArray();
+        Room.Trace($"Unfinished hideouts={hides.Length} clay={hides.Count(Clay)} " +
+            string.Join(" ", hides.Select(box => $"{box.name}@{box.transform.position:F1}:{box.gameObject.layer}:{(Clay(box) ? "clay" : "plain")}")));
+        Check($"unfinished hide boxes and crate stacks take the clay with the {side} half white", hides.Length > 0 && hides.All(Clay));
         Check($"unfinished hearth body and chimney take the clay with the {side} half white", hearth &&
             hearth.GetComponentsInChildren<MeshRenderer>().Count(part => (part.renderingLayerMask & bit) != 0) >= 5 &&
             hearth.GetComponentsInChildren<Interactable>().Length > 0);
@@ -247,7 +257,7 @@ internal static partial class RoomChecks
         yield return Delay(.25f);
 
         // 西半边白：叼着奶酪直穿吧台。
-        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.HalfCycle, true);
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(0) + 1, true);
         ReorderPosition(rat, P(6.75f, -9.30f), Vector3.left);
         yield return Delay(.5f);
         cheese.StartInteract(rat);
@@ -273,7 +283,7 @@ internal static partial class RoomChecks
         Check("unfinished rat inside the white bar pulls the cheese to its mouth", rat.HeldObject == cheese && Lag() < rest + .15f);
 
         // 叼着奶酪站在吧台里等到对调：吧台先留着白，奶酪还在嘴里；走出来以后吧台才变实。
-        NativeUnfinishedDiner.Seek(2 * NativeUnfinishedDiner.HalfCycle, true);
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(1) + 1, true);
         yield return Delay(.6f);
         Check("unfinished bar stays white around a carrying rat", White(inBar) && rat.HeldObject == cheese && Lag() < rest + .15f);
         yield return UnfinishedPush(rat, rat.CharacterController.bounds.center - Vector3.up * rat.CharacterController.bounds.extents.y,
@@ -302,7 +312,7 @@ internal static partial class RoomChecks
 
         // 死鼠躺在白吧台里，不拦着它变实。
         ReorderPosition(rat, P(6.75f, -9.30f), Vector3.left);
-        NativeUnfinishedDiner.Seek(3 * NativeUnfinishedDiner.HalfCycle, true);
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(2) + 1, true);
         var helper = Exercises.Mice[1];
         var home = helper.CharacterController.transform.position;
         helper.TeleportTo(inBar + Vector3.up * .125f, Quaternion.identity);
@@ -310,12 +320,163 @@ internal static partial class RoomChecks
         helper.RatStateVar.Value = RatController.RatState.Dead;
         yield return Delay(.5f);
         Room.Trace($"Unfinished corpse body={helper.CharacterController.enabled} bounds={helper.CharacterController.bounds.center:F2}/{helper.CharacterController.bounds.size:F2} white={White(inBar)}");
-        NativeUnfinishedDiner.Seek(4 * NativeUnfinishedDiner.HalfCycle, true);
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(3) + 1, true);
         yield return Delay(.6f);
         Check("unfinished bar turns solid over a dead rat", !White(inBar));
         helper.RatStateVar.Value = RatController.RatState.Normal;
         helper.TeleportTo(home, Quaternion.identity);
         yield return Delay(.3f);
+    }
+
+    private static float _unfinishedDrift;
+
+    // 白家具从侧面和底下能穿，从上面能站。东半边的一张四人桌和它的椅子。
+    private static IEnumerator UnfinishedTops(RatController rat)
+    {
+        static Vector3 P(float x, float z) => new(x, 0f, z);
+        var body = rat.CharacterController;
+        float Feet() => body.bounds.min.y;
+        float Off(Vector3 at) => LayoutDrills.Flat(body.bounds.center - at).magnitude;
+        // 从上往下量白家具的顶面，只看替身那层。家具是实的时候替身关着，量不到。
+        static float Top(Vector3 at) => Physics.Raycast(new Vector3(at.x, 2.4f, at.z), Vector3.down, out var hit, 2.4f, 1 << 2)
+            ? hit.point.y : -1f;
+        var cheese = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None).FirstOrDefault(item =>
+            item.IsSpawned && item.ItemId == "cheese" && !item.HeldBy && item.HoldableByRat && item.GetComponent<Rigidbody>());
+        Check("unfinished has a loose cheese to take onto a table", cheese);
+        if (!cheese)
+            yield break;
+        var food = cheese.GetComponent<Rigidbody>();
+        if (GameManager.instance.GetControlledPlayerController() != rat)
+            ReorderLab.SwitchSide();
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(3) + 1, true);
+        yield return Delay(.4f);
+        var seatAt = P(UnfinishedSeat.x, UnfinishedSeat.y);
+        var tableAt = P(UnfinishedTable.x, UnfinishedTable.y);
+        float seat = Top(seatAt), table = Top(tableAt);
+        Room.Trace($"Unfinished tops seat={seat:F3} table={table:F3}");
+        Check("unfinished has a white chair seat beside a white table top within one jump", seat is > .3f and < 1f &&
+            table > seat + .1f && table < seat + 1f);
+
+        // 从地上跳上白椅子，再从椅子跳上白桌子。
+        var floor = seatAt + LayoutDrills.Flat(seatAt - tableAt).normalized * .55f;
+        ReorderPosition(rat, floor, seatAt - floor);
+        yield return Delay(.45f);
+        yield return UnfinishedJump(rat, seatAt);
+        Room.Trace($"Unfinished on chair feet={Feet():F3} off={Off(seatAt):F2}");
+        Check("unfinished rat jumps onto a white chair", Mathf.Abs(Feet() - seat) < .06f && Off(seatAt) < .25f);
+        yield return UnfinishedJump(rat, tableAt);
+        Room.Trace($"Unfinished on table feet={Feet():F3} off={Off(tableAt):F2}");
+        Check("unfinished rat jumps from the white chair onto the white table", Mathf.Abs(Feet() - table) < .06f && Off(tableAt) < .3f);
+
+        // 站在白桌上等它变实：不动也不弹。站在顶上的不算在里面，桌子照常变实。
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(4) + 1, true);
+        yield return UnfinishedStill(body, 50);
+        Room.Trace($"Unfinished solid under feet drift={_unfinishedDrift:F3} top={Top(tableAt):F3} feet={Feet():F3}");
+        Check("unfinished white table turns solid under a standing rat without moving it", NativeUnfinishedDiner.Half == 5 &&
+            Top(tableAt) < 0 && _unfinishedDrift < .03f && Mathf.Abs(Feet() - table) < .06f && !rat.IsStunnedOrDead());
+        // 站在桌上等它变白：留在桌面上。
+        NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(5) + 1, true);
+        yield return UnfinishedStill(body, 60);
+        Room.Trace($"Unfinished white under feet drift={_unfinishedDrift:F3} top={Top(tableAt):F3} feet={Feet():F3}");
+        Check("unfinished rat standing on a table stays on it when the table turns white", NativeUnfinishedDiner.Half == 6 &&
+            Top(tableAt) > 0 && _unfinishedDrift < .03f && Mathf.Abs(Feet() - table) < .06f && !rat.IsStunnedOrDead());
+
+        // 在白桌上叼起奶酪、松口：奶酪留在桌面上。
+        cheese.StartInteract(rat);
+        yield return Delay(.7f);
+        bool held = rat.HeldObject == cheese;
+        cheese.Drop(rat);
+        yield return Delay(1.2f);
+        Room.Trace($"Unfinished drop on table held={held} at={food.position:F2} feet={Feet():F3}");
+        Check("unfinished cheese dropped by a rat standing on a white table stays on the table", held && !rat.HeldObject &&
+            food.position.y > table - .05f && LayoutDrills.Flat(food.position - tableAt).magnitude < .8f && Mathf.Abs(Feet() - table) < .06f);
+
+        // 从桌子底下起跳，穿过桌面落在桌面上。满跳 1.16 米，桌面 1.15 米。
+        rat.TeleportTo(tableAt + Vector3.up * .125f, Quaternion.identity);
+        Physics.SyncTransforms();
+        yield return Delay(.5f);
+        yield return UnfinishedJump(rat, tableAt);
+        Room.Trace($"Unfinished up through table feet={Feet():F3} off={Off(tableAt):F2}");
+        Check("unfinished rat jumps from under a white table through the top and lands on it", Mathf.Abs(Feet() - table) < .06f &&
+            Off(tableAt) < .3f && !rat.IsStunnedOrDead());
+
+        // 叼着奶酪从椅子底下起跳，穿过椅面落在椅面上，再跳上桌子。
+        rat.TeleportTo(seatAt + Vector3.up * .125f, Quaternion.identity);
+        Physics.SyncTransforms();
+        yield return Delay(.5f);
+        cheese.StartInteract(rat);
+        yield return Delay(.7f);
+        yield return UnfinishedJump(rat, seatAt);
+        float lag = Vector3.Distance(food.position, rat.GetItemPosition());
+        Room.Trace($"Unfinished up through seat feet={Feet():F3} off={Off(seatAt):F2} held={rat.HeldObject == cheese} lag={lag:F2}");
+        Check("unfinished rat carrying cheese jumps from under a white chair through the seat and lands on it",
+            Mathf.Abs(Feet() - seat) < .06f && Off(seatAt) < .25f && rat.HeldObject == cheese && lag < .5f && !rat.IsStunnedOrDead());
+        yield return UnfinishedJump(rat, tableAt);
+        lag = Vector3.Distance(food.position, rat.GetItemPosition());
+        Room.Trace($"Unfinished carry onto table feet={Feet():F3} off={Off(tableAt):F2} held={rat.HeldObject == cheese} lag={lag:F2}");
+        Check("unfinished rat carries the cheese from the white chair onto the white table", Mathf.Abs(Feet() - table) < .06f &&
+            Off(tableAt) < .3f && rat.HeldObject == cheese && lag < .5f);
+
+        // 站在白桌上把嘴里的奶酪吃掉，和原版一样按住右键 1.5 秒。无窗口运行时没有鼠标，临时接一个。
+        var added = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
+        var mouse = new MouseState { position = Mouse.current.position.ReadValue() };
+        InputSystem.QueueStateEvent(Mouse.current, mouse.WithButton(MouseButton.Right));
+        yield return Delay(2f);
+        InputSystem.QueueStateEvent(Mouse.current, mouse.WithButton(MouseButton.Right, false));
+        yield return Delay(.3f);
+        if (added != null)
+            InputSystem.RemoveDevice(added);
+        Room.Trace($"Unfinished eat on table gone={!cheese || !cheese.IsSpawned} feet={Feet():F3}");
+        Check("unfinished rat eats cheese while standing on a white table", (!cheese || !cheese.IsSpawned) && !rat.HeldObject &&
+            Mathf.Abs(Feet() - table) < .06f);
+
+        // 从侧面走：贴着地面直穿椅子和桌子。
+        var side = tableAt + LayoutDrills.Flat(seatAt - tableAt).normalized * 1.6f;
+        yield return UnfinishedPush(rat, side, tableAt - side, 170);
+        Room.Trace($"Unfinished side pass feet={Feet():F3} off={Off(side):F2}");
+        Check("unfinished rat walks through the white chair and table from the side", Off(side) > 2.9f && Feet() < .1f);
+    }
+
+    // 练习副本里量的：东半边长桌西侧一把椅子的椅面中心（高 0.77 米）和它旁边的桌面（高 1.15 米），(x, z)。
+    private static readonly Vector2 UnfinishedSeat = new(11.75f, -6.3f), UnfinishedTable = new(12.45f, -6.3f);
+
+    // 按住跳跃键起跳（满跳），朝目标走，到了正上方就松开方向。
+    private static IEnumerator UnfinishedJump(RatController rat, Vector3 to)
+    {
+        var tick = new WaitForFixedUpdate();
+        AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
+        DrillInput.HoldJump = true;
+        try
+        {
+            for (int i = 0; i < 70; i++)
+            {
+                var gap = LayoutDrills.Flat(to - rat.CharacterController.bounds.center);
+                var heading = gap.magnitude > .06f ? gap.normalized : Vector3.zero;
+                var basis = GameCamera.instance.transform;
+                DrillInput.Move = new Vector2(Vector3.Dot(heading, LayoutDrills.Flat(basis.right).normalized),
+                    Vector3.Dot(heading, LayoutDrills.Flat(basis.forward).normalized));
+                yield return tick;
+            }
+        }
+        finally
+        {
+            DrillInput.Move = Vector2.zero;
+            DrillInput.HoldJump = false;
+        }
+        yield return Delay(.3f);
+    }
+
+    // 站着不动，记下这段时间里离原地最远到多少。
+    private static IEnumerator UnfinishedStill(CharacterController body, int ticks)
+    {
+        _unfinishedDrift = 0f;
+        var from = body.bounds.center;
+        var tick = new WaitForFixedUpdate();
+        for (int i = 0; i < ticks; i++)
+        {
+            yield return tick;
+            _unfinishedDrift = Mathf.Max(_unfinishedDrift, (body.bounds.center - from).magnitude);
+        }
     }
 
     private static Transform UnfinishedFind(string name, float x, float z) =>
