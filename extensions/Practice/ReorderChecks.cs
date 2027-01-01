@@ -285,6 +285,7 @@ internal static partial class RoomChecks
                 ReorderLab.Flooded => layout == 23,
                 ReorderLab.ClosingTime => layout == 16,
                 ReorderLab.Unfinished => layout == 24,
+                ReorderLab.Loft => layout == NativeLoft.Layout,
                 _ => layout is >= 1 and <= 9 && layout == ReorderLab.Choice
             };
             Check("reorder legal goals and first two reveals", matches && layout == ReorderLab.ActiveLayout &&
@@ -311,6 +312,12 @@ internal static partial class RoomChecks
         if (Room.HasArg("-ratlab-cull-check"))
         {
             yield return CheckCull();
+            yield break;
+        }
+        // 灰模阶段只验走得通，任务和平面图还没接。
+        if (ReorderLab.Choice == ReorderLab.Loft)
+        {
+            yield return CheckLoft();
             yield break;
         }
         if (ReorderLab.Choice is >= ReorderLab.OpenKitchen and <= ReorderLab.Unfinished)
