@@ -24,7 +24,9 @@ function New-DuelLog([string]$Role, [bool]$Swap) {
             "chef=$($body[$cook])/$($clients[$cook]) scout=$($body[$scout])/$($clients[$scout]) partner=$($body[$partner])/$($clients[$partner])"
         $lines += "voice stage=duel$r mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False"
         $lines += 'OK three peers agree on assignments and builds'
+        $lines += 'OK independent third seat and updated wire','OK temporary flash preference'
         $lines += "duelReady r=$r mode=$mode target=$($body[$mouse])/$($clients[$mouse]) witness=$($body.two)/5 gun=$(640+$r) flash=$flash"
+        $lines += 'OK same gun, target, spectator and flash preference'
         $frame = $r*800
         if ($Role -eq $cook) { $lines += "duelInput r=$r action=challenge frame=$frame" }
 
@@ -41,6 +43,7 @@ function New-DuelLog([string]$Role, [bool]$Swap) {
         $lines += 'OK duel warning reached only the target'
         $lines += "duelStage r=$r lock=$(if ($Role -eq 'host') {$lock} else {0}) pull=$(if ($Role -eq 'host') {$pull} else {0}) " +
             "entered=$($start+$lag) deadline=$deadline ammo=3"
+        $lines += 'OK active personal view identifies both players and gun'
         if ($Role -eq $cook) {
             $actions = if ($won) { 'hit','refire' } elseif ($r -eq 3) { 'miss','miss','miss' }
             foreach ($action in $actions) {
@@ -58,7 +61,8 @@ function New-DuelLog([string]$Role, [bool]$Swap) {
             "frozen=$(if ($won) {6} else {0}) drift=$(if ($won -and $Role -ne 'two') {3} else {0}) " +
             "refire=$($won -and $Role -eq $cook) home=$(if ($Role -eq 'two') {0} else {28}) ammo=$(3-$spent)"
         if ($won) { $lines += 'OK duel held the result and blocked movement and firing' }
-        $lines += 'OK duel returned both bodies without an extra shot','OK lobby retires match',
+        else { $lines += 'OK loss returned without the hit pause' }
+        $lines += 'OK duel returned both bodies without an extra shot','OK temporary flash preference','OK lobby retires match',
             'OK duel state retired in lobby',"duelLobby r=$r epoch=0 clear=True"
     }
     Complete-SeatSample $Role $lines 4
@@ -73,6 +77,9 @@ if ($synthetic) {
     }
 }
 Test-SeatWire
+Test-SeatRejection host 'OK independent third seat and updated wire' 'OK skipped' 'duel protocol 1'
+Test-SeatRejection one 'OK temporary flash preference' 'OK skipped' 'flash preference 1'
+Test-SeatRejection two 'OK active personal view identifies both players and gun' 'OK skipped' 'active view 1'
 Test-SeatRejection one 'duel r=4 epoch=\d+' 'duel r=4 epoch=0' 'round 4 identity'
 Test-SeatRejection $roles 'duelReady r=3 mode=empty' 'duelReady r=3 mode=hit' 'participants 3'
 Test-SeatRejection $roles 'target=\d+/\d+ witness=(\d+/\d+)' 'target=$1 witness=$1' 'participants 1'
@@ -80,7 +87,9 @@ Test-SeatRejection host 'gun=\d+ flash=True' 'gun=18446744073709551615 flash=Tru
 Test-SeatRejection one 'duelWarning r=1 packets=1' 'duelWarning r=1 packets=0' 'private warning 1'
 Test-SeatRejection host 'duelWarning r=2 packets=0' 'duelWarning r=2 packets=1' 'private warning 2'
 Test-SeatRejection two 'duelWarning r=1 packets=0' 'duelWarning r=1 packets=1' 'private warning 1'
+Test-SeatRejection two 'sounds=0 red=False actor=0' 'sounds=0 red=True actor=0' 'private warning 1'
 Test-SeatRejection host 'duelWarning r=3 packets=0 sounds=0' 'duelWarning r=3 packets=0 sounds=1' 'private warning 3'
+Test-SeatRejection one '(duelWarning r=1 .*?) actor=\d+' '$1 actor=18446744073709551615' 'private warning 1'
 Test-SeatRejection one 'packets=1 sounds=1 red=True' 'packets=1 sounds=1 red=False' 'private warning 1'
 Test-SeatRejection host 'packets=0 sounds=1 red=False' 'packets=0 sounds=1 red=True' 'private warning 2'
 Test-SeatRejection host 'duelWarning r=4 packets=0 sounds=1' 'duelWarning r=4 packets=0 sounds=0' 'private warning 4'
@@ -91,6 +100,9 @@ Test-SeatRejection one '(duelStage r=2 .*?) deadline=\d+' '$1 deadline=1' 'Wrong
 Test-SeatRejection one 'duelInput r=2 action=refire' 'duelInput r=2 action=hit' 'refire input 2'
 Test-SeatRejection host 'duelInput r=3 action=miss frame=\d+' 'duelInput r=3 action=miss frame=1' 'out-of-order shot frame 3'
 Test-SeatRejection host '(duelEnd r=1 .*?) until=\d+' '$1 until=1' 'Wrong 300 ms hold 1'
+$hold = Select-String -LiteralPath "$dir/$Token-host.log" -Pattern 'duelEnd r=1 .*? until=(\d+) '
+$early = [long]$hold.Matches[0].Groups[1].Value - 1
+Test-SeatRejection host '(duelEnd r=1 .*?) left=\d+' ('$1 left=' + $early) 'Wrong 300 ms hold 1'
 Test-SeatRejection two '(duelEnd r=2 .*?) until=\d+' '$1 until=1' 'Invalid hit observation 2'
 Test-SeatRejection one '(duelEnd r=1 .*?) frozen=\d+' '$1 frozen=1' 'Invalid hit observation 1'
 Test-SeatRejection host '(duelEnd r=2 .*?) drift=\d+' '$1 drift=41' 'Unexpected movement or return 2'
@@ -102,6 +114,7 @@ Test-SeatRejection two 'OK duel held the result and blocked movement and firing'
 Test-SeatRejection host '(duelEnd r=3 .*?) left=\d+' '$1 left=9999999999' 'Delayed empty-gun return'
 Test-SeatRejection one '(duelEnd r=4 .*?) left=\d+' '$1 left=9999999999' 'Incorrect timeout return'
 Test-SeatRejection one '(duelEnd r=4 .*?) home=\d+' '$1 home=181' 'Unexpected movement or return 4'
+Test-SeatRejection two 'OK loss returned without the hit pause' 'OK skipped' 'loss without hold 3'
 Test-SeatRejection $roles 'duelLobby r=4 epoch=0' 'duelLobby r=4 epoch=1' 'lobby cleanup 4'
 Invoke-SeatCheck
 Write-Output "Duel evidence tests passed. Rejected $count altered samples. Scratch logs in $dir"

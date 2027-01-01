@@ -6,7 +6,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Duel
-$peers = Read-SeatPeers 'duel|OK duel '
+$peers = Read-SeatPeers ('duel|OK duel |OK independent third seat |OK temporary flash preference|' +
+    'OK same gun, target, |OK active personal view |OK loss returned ')
 $epochs = [Collections.Generic.HashSet[uint32]]::new()
 $previous = $null
 
@@ -28,6 +29,8 @@ foreach ($round in 1..4) {
     foreach ($peer in $peers) {
         $cook = $peer.job -ceq 'Chef'
         $victim = $peer.role -ceq $target.role
+        $null = Read-SeatRecord $peer 'OK independent third seat and updated wire' "duel protocol $round"
+        $null = Read-SeatRecord $peer 'OK temporary flash preference' "flash preference $round"
         $ready = Read-SeatRecord $peer ("duelReady r=$round mode=$mode target=$($target.actor)/$($target.client) " +
             "witness=$($witness.actor)/$($witness.client) gun=(?<gun>$id) flash=$flash") "participants $round"
         if ($peer.hostSide) {
@@ -35,6 +38,7 @@ foreach ($round in 1..4) {
             if (!$seats.actors.Add([uint64]$gun)) { throw "Gun reused an actor ID $round" }
         }
         if ($gun -cne $ready.gun) { throw "Different duel gun $round" }
+        $null = Read-SeatRecord $peer 'OK same gun, target, spectator and flash preference' "shared setup $round"
         if ($cook) {
             $trigger = Read-SeatRecord $peer "duelInput r=$round action=challenge frame=(?<frame>[1-9]\d*)" "challenge input $round"
             $lastFrame = [int]$trigger.frame
@@ -64,6 +68,7 @@ foreach ($round in 1..4) {
         if ([long]$stage.deadline -ne $deadline -or [math]::Abs([long]$stage.entered - $start) -gt 160) {
             throw "Wrong duel clock $round on $($peer.role)"
         }
+        $null = Read-SeatRecord $peer 'OK active personal view identifies both players and gun' "active view $round"
 
         if ($cook) {
             foreach ($action in $fire) {
@@ -92,17 +97,21 @@ foreach ($round in 1..4) {
             # The shared Hit deadline is authoritative. Local observation can start one or more frames later.
             if ($peer.hostSide) {
                 $until = [long]$end.until
-                if ([math]::Abs($until - $shotAt - 300) -gt 2) { throw "Wrong 300 ms hold $round" }
+                if ([math]::Abs($until - $shotAt - 300) -gt 2 -or $left -lt $until) { throw "Wrong 300 ms hold $round" }
             }
             $observed = $left - [long]$end.hit
             if ([long]$end.until -ne $until -or [long]$end.hit -lt [long]$stage.entered -or
                 [int]$end.frozen -lt 2 -or $observed -lt 100 -or $observed -gt 550 -or
                 [math]::Abs($left - $until) -gt 160) { throw "Invalid hit observation $round on $($peer.role)" }
             $null = Read-SeatRecord $peer 'OK duel held the result and blocked movement and firing' "frozen controls $round"
-        } elseif ($mode -ceq 'empty') {
-            if ([math]::Abs($left - $shotAt) -gt 200) { throw "Delayed empty-gun return $round" }
-        } elseif ([math]::Abs($left - $deadline) -gt 180) { throw "Incorrect timeout return $round" }
+        } else {
+            if ($mode -ceq 'empty') {
+                if ([math]::Abs($left - $shotAt) -gt 200) { throw "Delayed empty-gun return $round" }
+            } elseif ([math]::Abs($left - $deadline) -gt 180) { throw "Incorrect timeout return $round" }
+            $null = Read-SeatRecord $peer 'OK loss returned without the hit pause' "loss without hold $round"
+        }
         $null = Read-SeatRecord $peer 'OK duel returned both bodies without an extra shot' "return $round"
+        $null = Read-SeatRecord $peer 'OK temporary flash preference' "flash reset $round"
         $null = Read-SeatRecord $peer 'OK lobby retires match' "round retirement $round"
         $null = Read-SeatRecord $peer 'OK duel state retired in lobby' "duel cleanup $round"
         $null = Read-SeatRecord $peer "duelLobby r=$round epoch=0 clear=True" "lobby cleanup $round"

@@ -21,6 +21,10 @@ public sealed partial class TrioProbe
     private static GunInteractable _gun;
     private static Type _view;
     private static int _sounds, _warnings, _packets, _shots, _frozen;
+    private static int _departed, _returned;
+    private static int _sightReports, _sightRelays, _readyRequests;
+    private static (uint Epoch, ulong Chef, ulong Cook, ulong Scout, ulong Reader, ulong Other) _seats;
+    private static readonly List<(Packet Packet, ulong Sender)> EarlySight = new();
     private static ulong _warned;
     private static bool _watch, _warning, _red, _refire, _unblocked;
     private static double _at, _due, _lockedAt, _pull, _entered, _deadlineAt, _last, _hit, _until, _left;
@@ -40,6 +44,8 @@ public sealed partial class TrioProbe
         _view = Advanced("DuelView");
         var warning = Advanced("DuelWarningFlash");
         HarmonyMethod Hook(string name) => new(typeof(TrioProbe), name);
+        harmony.Patch(AccessTools.Method(Advanced("DuelWarning"), "Receive"),
+            prefix: Hook(nameof(ReceiveWarning)), postfix: Hook(nameof(CheckedWarning)));
         harmony.Patch(AccessTools.Method(warning, "Play"), prefix: Hook(nameof(BeforeWarning)), postfix: Hook(nameof(AfterWarning)));
         harmony.Patch(AccessTools.Method(warning, "OnPopulateMesh", new[] { typeof(VertexHelper) }), postfix: Hook(nameof(WarningGraphic)));
         harmony.Patch(AccessTools.Method(typeof(FMOD.Studio.EventInstance), "start"), postfix: Hook(nameof(StartedSound)));
@@ -56,6 +62,10 @@ public sealed partial class TrioProbe
     {
         _watch = _warning = _red = _refire = _unblocked = false;
         _sounds = _warnings = _packets = _shots = _frozen = 0;
+        _departed = _returned = 0;
+        _sightReports = _sightRelays = _readyRequests = 0;
+        _seats = default;
+        EarlySight.Clear();
         _warned = 0;
         _drift = 0;
         _at = _due = _lockedAt = _pull = _entered = _deadlineAt = _last = _hit = _until = _left = 0;
@@ -63,6 +73,7 @@ public sealed partial class TrioProbe
 
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
+        bool wasBad = _badPacket;
         var packet = Unpack(sender, reader);
         switch (packet?.Kind)
         {
@@ -75,14 +86,38 @@ public sealed partial class TrioProbe
                 _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Name("Phase") is not ("Match" or "Off");
                 _frames++;
                 break;
+            case "Choice":
+                // A remote chef announces control even if the preset offers no alternate style.
+                // This can arrive before ReadSeats has copied the live session epoch into _epoch.
+                _readyRequests++;
+                bool ready = Host && _seatRound is 2 or 4 && sender != Net.LocalClientId &&
+                    sender == Game.ChefClientIdVar.Value && packet.Epoch == Epoch &&
+                    packet.Bytes == 6 && packet.Choice == 4 && _readyRequests == 1;
+                Log($"chef ready r={_seatRound} epoch={packet.Epoch}/{Epoch} sender={sender} action={packet.Choice} valid={ready}");
+                _badPacket |= !ready;
+                break;
             case "Effect":
                 _badPacket |= Host || sender != NetworkManager.ServerClientId;
                 if (packet.Name("Kind") == "DuelWarning")
                 {
                     _packets++;
+                    double due = packet.Get<double>("Start");
+                    Log($"warning packet r={_seatRound} epoch={packet.Epoch} actor={packet.Get<ulong>("Actor")} now={Ms(ServerNow)} due={Ms(due)} left={Ms(due - ServerNow)}");
                     _badPacket |= !_watch || !_target || !_target.IsOwner || packet.Bytes != 41 ||
-                        packet.Get<ulong>("Actor") != _target.NetworkObjectId || packet.Get<double>("Start") <= ServerNow;
+                        packet.Get<ulong>("Actor") != _target.NetworkObjectId || due <= ServerNow;
                 }
+                break;
+            case "Away":
+                // Occupy and Release are broadcast to both guests for each participant.
+                // This is separate from the Effect unicast to the targeted mouse.
+                int seat = _chef && packet.AwayBody == _chef.NetworkObjectId ? 1 :
+                    _target && packet.AwayBody == _target.NetworkObjectId ? 2 : 0;
+                _badPacket |= Host || !_watch || sender != NetworkManager.ServerClientId || seat == 0 ||
+                    (_returned & seat) != 0 || packet.AwayFlag == ((_departed & seat) != 0);
+                if (packet.AwayFlag)
+                    _departed |= seat;
+                else
+                    _returned |= seat;
                 break;
             case "Press":
                 _badPacket |= !Host || sender != Game.ChefClientIdVar.Value || packet.Role != ChefJob;
@@ -92,13 +127,54 @@ public sealed partial class TrioProbe
                 _badPacket |= !Host || sender != Game.ChefClientIdVar.Value || packet.Role != ChefJob || packet.Code != 1;
                 break;
             case "Sight":
-                _badPacket |= !Host || sender != Game.ChefClientIdVar.Value;
+                if (_seats.Epoch == 0)
+                    EarlySight.Add((packet, sender));
+                else
+                    CheckSight(packet, sender);
                 break;
             default:
                 Unexpected(packet, sender);
                 break;
         }
+        if (!wasBad && _badPacket && packet != null)
+            Log($"packet rejected kind={packet.Kind} sender={sender} epoch={packet.Epoch}/{_epoch} role={packet.Role} bytes={packet.Bytes} watching={_watch} away={_departed}/{_returned}");
     }
+
+    // The chef reports either mouse to the host. The host forwards only to the corresponding
+    // Scout. Keep the verified round IDs through lobby return, when live bodies can be gone.
+    private static void CheckSight(Packet packet, ulong sender)
+    {
+        ulong chef = packet.Get<ulong>("Chef"), rat = packet.Get<ulong>("Rat");
+        bool valid = packet.Epoch == _seats.Epoch && chef == _seats.Chef && sender != Net.LocalClientId &&
+            packet.Get<byte>("Seen") <= 1 && packet.Get<double>("SampledAt") is >= 0 and < double.PositiveInfinity;
+        int count;
+        if (Host)
+        {
+            valid &= sender == _seats.Cook && (rat == _seats.Scout || rat == _seats.Other);
+            count = ++_sightReports;
+        }
+        else
+        {
+            valid &= sender == NetworkManager.ServerClientId && Net.LocalClientId == _seats.Reader && rat == _seats.Scout;
+            count = ++_sightRelays;
+        }
+        if (count == 1 || !valid)
+            Log($"sight route={(Host ? "report" : "relay")} epoch={packet.Epoch} sender={sender} chef={chef} rat={rat} scout={_seats.Scout}/{_seats.Reader} valid={valid}");
+        _badPacket |= !valid;
+    }
+
+    private static void ReceiveWarning(ulong actor, double until)
+    {
+        var local = Me;
+        double now = ServerNow;
+        Log($"warning receive r={_seatRound} epoch={Epoch} actor={actor} now={Ms(now)} due={Ms(until)} left={Ms(until - now)} " +
+            $"localMs={Ms(Net.LocalTime.Time)} frameMs={Ms(Time.unscaledDeltaTime)} " +
+            $"roles={Read(_session, "Roles")} test={Game.InTestModeVar.Value} local={(local ? local.NetworkObjectId.ToString() : "-")} " +
+            $"owner={local && local.IsOwner} fresh={Fresh} frame={Id("Actor")} job={Job} phase={PhaseOf(View)}");
+    }
+
+    private static void CheckedWarning() =>
+        Log($"warning received r={_seatRound} plays={_warnings} sounds={_sounds} now={Ms(ServerNow)}");
 
     private static void BeforeWarning(RatController rat, double until, bool flash)
     {
@@ -107,6 +183,7 @@ public sealed partial class TrioProbe
         _warned = rat.NetworkObjectId;
         _at = ServerNow;
         _due = until;
+        Log($"warning play r={_seatRound} actor={_warned} now={Ms(_at)} due={Ms(until)} flash={flash}");
         _badPacket |= !_watch || rat != _target || !rat.IsOwner || flash != Flash;
     }
     private static void AfterWarning() => _warning = false;
@@ -192,6 +269,8 @@ public sealed partial class TrioProbe
     {
         if (_release == Time.frameCount)
         {
+            if (!Mouse.current.leftButton.wasPressedThisFrame)
+                Log($"missed left click frame={Time.frameCount} phase={PhaseOf(View)}");
             _badPacket |= !Mouse.current.leftButton.wasPressedThisFrame;
             InputSystem.QueueStateEvent(Mouse.current, new MouseState());
             _release = -1;
@@ -224,6 +303,10 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> CheckSeatRound()
     {
+        _seats = (_epoch, _chef.NetworkObjectId, _chef.OwnerClientId, _actor.NetworkObjectId, _actor.OwnerClientId, _shell.NetworkObjectId);
+        foreach (var (packet, sender) in EarlySight)
+            CheckSight(packet, sender);
+        EarlySight.Clear();
         ulong bench = ulong.Parse(SeatData("two", "seat").Split('|')[0], CultureInfo.InvariantCulture);
         _witness = _actor.OwnerClientId == bench ? _actor : _shell;
         _target = _witness == _actor ? _shell : _actor;
@@ -392,10 +475,17 @@ public sealed partial class TrioProbe
             !InRoom(_witness.CharacterController.transform.position) && !GameObject.Find("RatLab · Duel") &&
             (win ? CanHold(_chef, _gun.GetComponent<PickUpInteractable>()) : !_chef.HeldObject) &&
             _gun.BulletCountVar.Value == liveAmmo + (win ? 2 : 0), 5);
-        Require("duel returned both bodies without an extra shot", !_badPacket && _shots == (Host ? expectedShots : 0) &&
-            _shifts == (Cook ? 1 : 0) && _requests == (Host && !Cook ? 1 : 0) && _taunts == 0 &&
-            remaining == 3 - expectedShots && home < .18f && !_target.IsStunnedOrDead() && !_witness.IsStunnedOrDead() &&
-            !GameObject.Find("RatLab Duel Warning") && (Host || _frames > 0));
+        bool packets = !_badPacket && (Host || _frames > 0);
+        bool bodies = _departed == (Host ? 0 : 3) && _returned == _departed;
+        bool inputs = _shifts == (Cook ? 1 : 0) && _requests == (Host && !Cook ? 1 : 0) && _taunts == 0;
+        bool fire = _shots == (Host ? expectedShots : 0) && remaining == 3 - expectedShots;
+        bool safe = home < .18f && !_target.IsStunnedOrDead() && !_witness.IsStunnedOrDead();
+        bool cleared = !GameObject.Find("RatLab Duel Warning");
+        Log($"return checks packets={packets} bad={_badPacket} frames={_frames} sightReports={_sightReports} sightRelays={_sightRelays} " +
+            $"bodies={bodies} away={_departed}/{_returned} inputs={inputs} shifts={_shifts} requests={_requests} taunts={_taunts} " +
+            $"fire={fire} shots={_shots} remaining={remaining} safe={safe} home={Ms(home)} targetStunned={_target.IsStunnedOrDead()} " +
+            $"witnessStunned={_witness.IsStunnedOrDead()} warningCleared={cleared}");
+        Require("duel returned both bodies without an extra shot", packets && bodies && inputs && fire && safe && cleared);
     }
 
     private static void VerifyTeardown()
