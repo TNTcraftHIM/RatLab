@@ -173,13 +173,13 @@ We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one P
 | Room | Menu option | What changes |
 | --- | --- | --- |
 | 16 | **Open Kitchen** | Arches open to the north and east. Slip under the prep island. The bell is behind the screen on its west side. With **Shuffle task sites** on, press **Tab** to check its location. The south alley connects storage to the restroom. |
-| 17 | **Gravity Hall** | Tables and chairs hang upside down above the dining room. Climb the east ramp and jump across floating tables and crates. As chef, circle the overturned tables to intercept the rat. |
+| 17 | **Gravity Hall** | Tables and chairs hang upside down above the dining hall. Run up the east ramp and hop across five floating platforms all the way to the north window. As chef, circle the overturned tables to intercept the rat. |
 | 7 | **Different Every Night** | Every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. Draws from 8 layouts (5 table shuffles, swapped office and storage, a three-door packing room, or a ring corridor) without back-to-back repeats. |
 | 18 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
 | 21 | **Sinking Bistro** | The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water. Rats walk along the bottom as usual, and the view ripples gently underwater. The chef splashes when wading. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
-| 23 | **Unfinished Diner** | A crack splits the dining room in two. In the gray half, rats can pass through translucent furniture. The chef has to go around but can reach in to grab them. The service bell rings just before the halves swap. |
+| 23 | **Unfinished Diner** | A crack splits the dining hall in two, leaving half as untextured grey clay. Rats can slip through the sides and undersides of clay furniture and still stand on top, while the chef walks around. The halves swap at irregular intervals, heralded by the sound of shifting furniture. |
 
 All 8 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 
