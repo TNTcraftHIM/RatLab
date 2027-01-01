@@ -606,6 +606,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
 
     private static void Leave()
     {
+        NativeCurtains.Restore();
         // 异常加载会跳过原版 FinishLoadLevelClientRpc，跨场景保留的画布仍遮着大厅。
         bool ownsMask = _loadingCanvas != null && ReferenceEquals(_loadingCanvas, GameCanvas.instance) &&
             _loadingCanvas.ShowLoadingScreen;

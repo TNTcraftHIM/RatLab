@@ -12,7 +12,7 @@ internal static partial class RoomChecks
 {
     // 四个 90° 方向拼成一圈，每个方向 512×512。
     private const int CullFace = 512;
-    // 原版自己也有漏画。三扇窗的窗帘常年不见，按件和原图比。其余最多的一件是 ceiling_wall (30)，实测 55 像素，取两倍。
+    // 窗帘另查实际画面。其余原件漏画最多的一件是 ceiling_wall (30)，实测 55 像素，取两倍。
     private const int CullLimit = 110;
 
     // 原版按拆墙前的房间烘焙了一张遮挡表。在每个站得下的地方环视一圈，
@@ -27,9 +27,6 @@ internal static partial class RoomChecks
         int layout = NativeReorder.Layout;
         NativeReorder.Reset();
         yield return Delay(.3f);
-        Check("cull table takes every original renderer back", PerfectCullingVolume.AllVolumes
-            .SelectMany(v => v.bakeGroups).All(g => g.renderers.All(r => !r || g.ContainsRuntimeRenderer(r)) &&
-                g.GetRuntimeRendererCount() == g.renderers.Count(r => r)));
         var stock = new Dictionary<MeshRenderer, (int Pixels, string Body, Vector3 Eye)>();
         yield return CullScan("stock", stock);
 
@@ -55,6 +52,67 @@ internal static partial class RoomChecks
 
     private static string CullName(Component item) =>
         item.transform.parent ? CullName(item.transform.parent) + "/" + item.name : item.name;
+
+    // 原图和重排会漏掉同一片帘，不能只比两张图的差。Build 27255890 的遮挡表中，
+    // 这三扇窗从格 373 到 374、517 到 553、512 到 548 时，窗框一直在，帘从不画变成画。
+    private static IEnumerator CullCurtains(string phase, PerfectCullingCamera culling)
+    {
+        var camera = GameCamera.instance.Cam;
+        var view = camera.transform;
+        var home = new Pose(view.position, view.rotation);
+        var curtains = new HashSet<Renderer>();
+        var edges = new[]
+        {
+            (Window: 2, Eye: new Vector3(12, 2.1f, -3), Across: Vector3.right),
+            (Window: 4, Eye: new Vector3(11, 2.1f, 6), Across: Vector3.forward),
+            (Window: 7, Eye: new Vector3(1, 2.1f, 6), Across: Vector3.forward)
+        };
+        try
+        {
+            foreach (var (window, eye, across) in edges)
+            {
+                var root = GameObject.Find($"/BigWindow ({window})");
+                var curtain = root ? root.transform.Find("curtain_test_2") : null;
+                var frame = root ? root.transform.Find("WindowModel") : null;
+                if (!curtain || !curtain.TryGetComponent<MeshRenderer>(out var cloth) ||
+                    !frame || !frame.TryGetComponent<MeshRenderer>(out var border))
+                {
+                    Check($"cull {phase} window {window} has its curtain and frame", false);
+                    continue;
+                }
+                curtains.Add(cloth);
+                var unused = new[] { "curtain_test", "curtain_test_2 (1)", "curtain_test_3" }
+                    .Select(name => root.transform.Find(name)).ToArray();
+                foreach (int side in new[] { -1, 1 })
+                {
+                    // 跨格前后各离格线一厘米。分两帧触发原版查表，不能先关掉剔除再读可见性。
+                    yield return null;
+                    var at = eye + across * (.01f * side);
+                    view.SetPositionAndRotation(at, Quaternion.LookRotation(cloth.bounds.center - at));
+                    Snapshot(null, true, 64, 36);
+                    string id = $"curtain-{phase}-{window}-{(side < 0 ? "before" : "after")}";
+                    Check($"{id} keeps only the original curtain visible beside its frame",
+                        culling && culling.isActiveAndEnabled &&
+                        border.enabled && border.gameObject.activeInHierarchy && !border.forceRenderingOff &&
+                        cloth.enabled && cloth.gameObject.activeInHierarchy && !cloth.forceRenderingOff &&
+                        unused.All(item => item && !item.gameObject.activeSelf));
+                    ReorderVisible(id, curtain);
+                }
+            }
+        }
+        finally
+        {
+            view.SetPositionAndRotation(home.position, home.rotation);
+        }
+        var groups = PerfectCullingVolume.AllVolumes.SelectMany(v => v.bakeGroups).ToArray();
+        Check($"cull {phase} keeps the three curtains out of their original culling groups",
+            curtains.Count == 3 && curtains.All(r => groups.Any(g => g.renderers.Contains(r)) &&
+                groups.All(g => !g.ContainsRuntimeRenderer(r))));
+        if (!NativeReorder.Active)
+            Check($"cull {phase} table contains every original renderer except the three curtains",
+                groups.All(g => g.renderers.All(r => !r || curtains.Contains(r) || g.ContainsRuntimeRenderer(r)) &&
+                    g.GetRuntimeRendererCount() == g.renderers.Count(r => r && !curtains.Contains(r))));
+    }
 
     private static IEnumerator CullScan(string phase, Dictionary<MeshRenderer, (int Pixels, string Body, Vector3 Eye)> worst)
     {
@@ -92,6 +150,7 @@ internal static partial class RoomChecks
         view.enabled = false;
         try
         {
+            yield return CullCurtains(phase, culling);
             foreach (var (body, eye) in eyes)
             {
                 // 原版在每次渲染前按相机位置查表，每帧只清一次旧结果。无窗口时不会自己渲染，用一张小图触发。
