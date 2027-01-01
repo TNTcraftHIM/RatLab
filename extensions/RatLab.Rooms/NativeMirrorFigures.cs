@@ -10,13 +10,31 @@ namespace RatLab.Rooms;
 internal static class NativeMirrorFigures
 {
     internal const string FigurePrefix = "RatLab · Figure ";
-    // 站直时连厨师帽 2.86 米，练习房里烘焙帽子网格量得。碰撞体只有 2.36 米。
-    private const float ChefTop = 2.86f;
-
     private static readonly Dictionary<PlayerController, Figure> Figures = new();
     private static readonly List<PlayerController> Gone = new();
+    private static MeshCollider _counter, _arches;
+    private static Bounds _barBounds;
 
     internal static int Count => Figures.Count;
+
+    internal static void BindBar(GameObject bar)
+    {
+        _counter = bar.GetComponent<MeshCollider>();
+        _arches = bar.transform.Find("Plane.152").GetComponent<MeshCollider>();
+        _barBounds = _counter.bounds;
+        _barBounds.Encapsulate(_arches.bounds);
+    }
+
+    // 原吧台的 L 形鼠道顶面高 0.294 米，洞口拱顶高 0.239 米。只查这两块网格，
+    // 吧台后方、桌下和站在柜面上的鼠仍然能在镜子里看见。
+    private static bool UnderBar(Vector3 point)
+    {
+        const float roof = .30f;
+        if (point.y < 0f || point.y >= roof || !_barBounds.Contains(point))
+            return false;
+        var ray = new Ray(point, Vector3.up);
+        return _counter.Raycast(ray, out _, roof - point.y) || _arches.Raycast(ray, out _, roof - point.y);
+    }
 
     // 排在原版动画、手部和帽子之后，见 NativeMirrorHall 的 MirrorDriver。
     internal static void Follow(Transform parent)
@@ -39,6 +57,8 @@ internal static class NativeMirrorFigures
 
     internal static void Reset()
     {
+        _counter = _arches = null;
+        _barBounds = default;
         foreach (var figure in Figures.Values)
             figure.Release();
         Figures.Clear();
@@ -62,19 +82,16 @@ internal static class NativeMirrorFigures
     {
         private readonly Vector3 _from, _to;
         private readonly Quaternion _turn;
-        private readonly float _scale;
 
         internal Flip(PlayerController body)
         {
             var root = Visuals(body);
             var controller = body.CharacterController;
-            float height = body is ChefController ? ChefTop : controller.height * controller.transform.lossyScale.y;
-            // 天花板只有 4.3 米，原大的厨师倒挂下来会和本人的头叠在一起。缩到帽尖正好对帽尖，约一半大，鼠仍是原大。
-            _scale = Mathf.Min(1f, (NativeMirrorHall.CeilingY - height) / height);
+            float height = controller.height * controller.transform.lossyScale.y;
             _from = root.position;
             // 站在高处的鼠会倒映到半空，最低不过倒悬桌椅的净空。
             _to = new Vector3(_from.x, Mathf.Max(NativeMirrorHall.MinHeadroomY,
-                NativeMirrorHall.CeilingOver(_from, height) - _from.y * _scale), _from.z);
+                NativeMirrorHall.CeilingOver(_from, height) - _from.y), _from.z);
             _turn = Quaternion.LookRotation(Over(root.forward), Over(root.up)) * Quaternion.Inverse(root.rotation);
         }
 
@@ -82,8 +99,8 @@ internal static class NativeMirrorFigures
 
         internal void Place(Transform source, Transform copy)
         {
-            copy.SetPositionAndRotation(_to + _turn * (source.position - _from) * _scale, _turn * source.rotation);
-            copy.localScale = source.lossyScale * _scale;
+            copy.SetPositionAndRotation(_to + _turn * (source.position - _from), _turn * source.rotation);
+            copy.localScale = source.lossyScale;
         }
     }
 
@@ -94,6 +111,7 @@ internal static class NativeMirrorFigures
         private readonly RatController _rat;
         private readonly Transform _source, _copy;
         private readonly Renderer[] _hat;
+        private readonly NativeMirrorOcclusion _occlusion;
         private readonly Dictionary<Transform, Transform> _bones = new();
         private readonly List<(Renderer Source, Renderer Copy)> _parts = new();
 
@@ -107,6 +125,12 @@ internal static class NativeMirrorFigures
 
             foreach (var skin in _source.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 AddSkin(skin);
+            if (body is ChefController)
+            {
+                var head = _bones.FirstOrDefault(pair => pair.Key.name == "head.x");
+                if (head.Key)
+                    _occlusion = new NativeMirrorOcclusion(head.Key, head.Value, _parts);
+            }
             _hat = _rat ? _rat.HatHolder.HatRenderers : null;
             if (_hat != null)
                 foreach (var part in _hat)
@@ -157,10 +181,17 @@ internal static class NativeMirrorFigures
         {
             if (_rat && !ReferenceEquals(_hat, _rat.HatHolder.HatRenderers))
                 return false;
-            // 被抱着的鼠跟着厨师的倒影一起缩小，才会留在他手里。
+            // 被抱着的鼠和厨师绕同一个轴翻转，留在倒影的手里。
             new Flip(_rat && _rat.HeldByVar.Value.TryGet(out ChefController chef) ? chef : _body).Place(_source, _copy);
 
             bool inside = NativeMirrorHall.IsInDiningHall(_source.position);
+            if (inside && _rat && !_rat.IsHeldByChef)
+            {
+                // 原版鼠身会平滑跟随碰撞体。进入时以先到的为准，离开时等两者都出了洞。
+                var body = _rat.CharacterController;
+                var offset = body.transform.TransformVector(body.center);
+                inside = !UnderBar(body.transform.position + offset) && !UnderBar(_source.position + offset);
+            }
             // 本人第一人称时原版关掉了整只鼠，镜子里仍应看得见自己。
             bool self = _rat && _rat.InFirstPerson();
             foreach (var (source, copy) in _parts)
@@ -172,7 +203,10 @@ internal static class NativeMirrorFigures
                 copy.SetSharedMaterials(Worn);
             }
             if (!inside)
+            {
+                _occlusion?.Hide();
                 return true;
+            }
             // 原版只在镜头看得见鼠身时才写骨骼，抬头时本体多半在画面外。鼠的分身收场也会改回去，所以每帧写。
             if (_rat)
                 _rat.RatAnimation.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -182,6 +216,7 @@ internal static class NativeMirrorFigures
                 pair.Value.SetLocalPositionAndRotation(position, rotation);
                 pair.Value.localScale = pair.Key.localScale;
             }
+            _occlusion?.Follow();
             return true;
         }
 
@@ -190,6 +225,7 @@ internal static class NativeMirrorFigures
 
         internal void Release()
         {
+            _occlusion?.Release();
             if (_copy)
                 Object.Destroy(_copy.gameObject);
             // 原版预制体的取值。身体掉线时已经跟着销毁。

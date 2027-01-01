@@ -44,8 +44,9 @@ internal static class NativeMirrorHall
     private static readonly Vector2 FallbackLamp19XZ = new(12.64f, -7.41f);
     private static readonly Vector2 FallbackTube10XZ = new(2.56f, -5.16f);
 
-    private static readonly Vector2 ChandelierSouthXZ = new(8.03f, 2.35f);
-    private static readonly Vector2 ChandelierNorthXZ = new(8.03f, 5.95f);
+    // 两盏灯对称挂在十字通道里。灯罩半径 0.462 米，北沿留在菜单 (9) 和北桌之前。
+    private static readonly Vector2 ChandelierSouthXZ = new(8.03f, 3.30f);
+    private static readonly Vector2 ChandelierNorthXZ = new(8.03f, 5.00f);
 
     private static readonly HashSet<string> AllowedMenus = new(StringComparer.Ordinal)
     {
@@ -216,8 +217,9 @@ internal static class NativeMirrorHall
             var scene = plan.Scene;
             var roots = scene.GetRootGameObjects();
             CeilingY = MeasureCeilingY();
-            _canopy = Array.Find(roots, go => go.name == "new_bar").GetComponentsInChildren<MeshRenderer>()
-                .Single(mesh => mesh.name == "Plane.014").bounds;
+            var bar = Array.Find(roots, go => go.name == "new_bar");
+            _canopy = bar.GetComponentsInChildren<MeshRenderer>().Single(mesh => mesh.name == "Plane.014").bounds;
+            NativeMirrorFigures.BindBar(bar);
 
             MirroredPropCount = BuildMirroredCeiling(roots, _root.transform);
             BuildMirrorVolume(_root.transform);
@@ -483,7 +485,7 @@ internal static class NativeMirrorHall
                 TryRegister(copy, PaintingMinY);
         }
 
-        // 7. 2 盏倒悬无光源吊灯剪影：仅克隆 lampje / Circle.010 / Sphere.019 / Sphere 静态子网格。
+        // 7. 两盏吊灯只复制静态外观，沿用原版吊线朝上、灯罩朝下的方向。
         var lamp7 = FindRoot("Lamp (7)");
         var lamp19 = FindRoot("Lamp (19)");
         bool has7 = HasChandelierMeshes(lamp7), has19 = HasChandelierMeshes(lamp19);
@@ -731,10 +733,12 @@ internal static class NativeMirrorHall
             return null;
         }
 
-        anchor.rotation = Quaternion.AngleAxis(180f, Vector3.right) * lampRoot.rotation;
+        anchor.rotation = lampRoot.rotation;
         anchor.localScale = lampRoot.lossyScale;
         var bounds = MeasureMeshBounds(anchor);
-        float maxDrop = CeilingY - CeilingFlushGap - ChandelierMinY;
+        // lampje/Circle.010 是吊线。让线头稍微伸进天花板，避免从侧面看见缝隙。
+        float wireTop = CeilingY + CeilingFlushGap;
+        float maxDrop = wireTop - ChandelierMinY;
         if (bounds.size.y > maxDrop && bounds.size.y > 0.001f)
         {
             anchor.localScale *= maxDrop / bounds.size.y;
@@ -743,7 +747,7 @@ internal static class NativeMirrorHall
 
         anchor.position += new Vector3(
             xz.x - bounds.center.x,
-            CeilingY - CeilingFlushGap - bounds.max.y,
+            wireTop - bounds.max.y,
             xz.y - bounds.center.z);
         return anchor;
     }
