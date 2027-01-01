@@ -18,19 +18,23 @@ public sealed partial class PairProbe
     private static int _pictureSettings, _pictureSaves;
     private static string EmptyProfile => Path.Combine(Paths.GameRootPath, ".trio-no-profile");
 
-    private static void InstallPictures(Harmony harmony)
+    private static void IsolateProfile(Harmony harmony)
     {
         if (!Guid.TryParseExact(_token.Substring("pair17_".Length), "N", out _) ||
             new DirectoryInfo(Paths.GameRootPath).Name != Role ||
             File.Exists(Path.Combine(_root, "expanded.json")) || Directory.Exists(EmptyProfile))
-            throw new InvalidOperationException("Expected a fresh picture directory on a standard pair.");
-        _gallery = HudCapture.Gallery(_root, _token);
+            throw new InvalidOperationException("Expected an empty profile on a standard pair.");
         // Use the same absent paths as TrioIsolation. LocalPair's existing SaveSettings
         // guard suppresses writes, but does not stop the original settings and save reads.
         harmony.Patch(AccessTools.PropertyGetter(typeof(SettingsScreen), "settingsPath"),
             prefix: new HarmonyMethod(typeof(PairProbe), nameof(PictureSettings)));
         harmony.Patch(AccessTools.PropertyGetter(typeof(SettingsScreen), "sharedSettingsPath"),
             prefix: new HarmonyMethod(typeof(PairProbe), nameof(PictureSave)));
+    }
+
+    private static void InstallPictures(Harmony harmony)
+    {
+        _gallery = HudCapture.Gallery(_root, _token);
         if (!Host)
         {
             harmony.Patch(AccessTools.Method(Advanced("ChefChoice"), "Receive"),
@@ -71,10 +75,12 @@ public sealed partial class PairProbe
 
     private static void HoldBook(ref bool __result) => __result |= _book;
 
+    private static void VerifyProfile() =>
+        Require("isolated settings and save paths",
+            _pictureSettings > 0 && _pictureSaves > 0 && !Directory.Exists(EmptyProfile));
+
     private static void PreparePictures()
     {
-        Require("pictures use isolated settings and save paths",
-            _pictureSettings > 0 && _pictureSaves > 0 && !Directory.Exists(EmptyProfile));
         // Batch players may have no keyboard. The real choice HUD needs a device to
         // resolve its key labels. Supply one only if absent, without pressing a key.
         if (Keyboard.current == null)

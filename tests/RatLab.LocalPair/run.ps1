@@ -1,19 +1,20 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Destination, [switch]$CheckOnly, [switch]$RunGoals, [switch]$Pictures)
+param([Parameter(Mandatory)][string]$Destination, [switch]$CheckOnly, [switch]$RunGoals, [switch]$Pictures, [switch]$ScoutPerf)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This test requires Windows.' }
 $local = (Resolve-Path -LiteralPath $Destination).Path
 $pair = Get-Content -LiteralPath "$local/pair.json" -Raw | ConvertFrom-Json -AsHashtable
 . "$PSScriptRoot/Release.ps1"
 $goals = $pair.scope -ceq 'Expanded39'
-if ($Pictures) {
+if ($ScoutPerf -and ($Pictures -or $goals -or $RunGoals)) { throw 'ScoutPerf requires a standard pair without pictures.' }
+if ($Pictures -or $ScoutPerf) {
     . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
     $local = Resolve-TrioDestination $local
     if ($goals -and $env:RATLAB_GOALS_SCENARIO -cne 'Expanded') { throw 'Alert pictures require Expanded.' }
     if (($local -split '[\\/]') -contains 'steamapps' -or
         @(Get-ChildItem -LiteralPath $local -Recurse -Force -Attributes ReparsePoint).Count) {
-        throw 'Pictures require an isolated pair outside Steam and without linked directories.'
+        throw 'Use an isolated pair outside Steam and without linked directories.'
     }
 }
 if ($goals) {
@@ -37,7 +38,7 @@ if ('BepInEx/core/BepInEx.Preloader.dll' -cnotin $expected) { throw 'Missing loa
 foreach ($role in $roles) {
     $dir = Join-Path $local $role
     if ((Get-Content -LiteralPath "$dir/.probe" -Raw).Trim() -cne $role -or
-        ($Pictures -and (Test-Path -LiteralPath "$dir/.trio-no-profile")) -or
+        (($Pictures -or $ScoutPerf) -and (Test-Path -LiteralPath "$dir/.trio-no-profile")) -or
         (Test-Path -LiteralPath "$dir/.ratlab-solo") -or
         ((Get-Item -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
         !(Test-Path -LiteralPath "$dir/BepInEx/config/ratlab.advanced.cfg") -or
@@ -47,6 +48,23 @@ foreach ($role in $roles) {
     foreach ($file in $expected) {
         if ((Get-FileHash -LiteralPath "$dir/$file").Hash -ne $pair.hashes[$file]) { throw "Changed file: $role/$file" }
     }
+}
+if ($ScoutPerf) {
+    # Both probes just matched the same digest. A same-version older pair would ignore
+    # the new command-line flag and read the normal profile. Inspect metadata without loading the DLL.
+    $pe = [Reflection.PortableExecutable.PEReader]::new([IO.File]::OpenRead("$local/host/BepInEx/plugins/RatLab.LocalPair.dll"))
+    try {
+        $metadata = [Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+        $methods = foreach ($handle in $metadata.TypeDefinitions) {
+            $type = $metadata.GetTypeDefinition($handle)
+            if ($metadata.GetString($type.Namespace) -ceq 'RatLab.LocalPair' -and $metadata.GetString($type.Name) -ceq 'PairProbe') {
+                foreach ($method in $type.GetMethods()) { $metadata.GetString($metadata.GetMethodDefinition($method).Name) }
+            }
+        }
+        if ('MeasureScout' -cnotin $methods -or 'IsolateProfile' -cnotin $methods -or 'VerifyProfile' -cnotin $methods) {
+            throw 'This probe lacks ScoutPerf or profile isolation. Prepare a fresh standard pair.'
+        }
+    } finally { $pe.Dispose() }
 }
 Write-Host "Verified pair files for $($pair.package) plugins=$version SHA256=$($pair.sha256)"
 if ($CheckOnly -or ($goals -and !$RunGoals)) { return }
@@ -65,6 +83,7 @@ try {
         $options = @('-batchmode','--no-intro','-monitor','2','-ratlab-silent','-noaudio','-screen-fullscreen','0',
             '-screen-width','640','-screen-height','360','-local-probe',$token,'-logFile',('"{0}"' -f "$local/$token-$role.log"))
         if ($Pictures) { $options += '-pair-pictures' }
+        if ($ScoutPerf) { $options += '-pair-scout-perf' }
         $proc = Start-Process -FilePath "$dir/Rat Game.exe" -WorkingDirectory $dir -ArgumentList $options -WindowStyle Hidden -PassThru
         $peers[$role] = $proc
         $proc.PriorityClass = 'BelowNormal'
@@ -91,6 +110,35 @@ try {
     }
 }
 if ($peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Pair failed. Inspect $token-*.log." }
+if ($ScoutPerf) {
+    $timing = 'fps=\d+\.\d+ avgMs=\d+\.\d+ p50Ms=\d+\.\d+ p95Ms=\d+\.\d+ maxMs=\d+\.\d+ submitMs=\d+\.\d+$'
+    foreach ($role in $roles) {
+        $lines = Get-Content -LiteralPath "$local/$token-$role.log"
+        if ($lines -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin| FAIL ' -or
+            @($lines -cmatch "boot token=$token batch=True ").Count -ne 1 -or
+            @($lines -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$').Count -ne 1) {
+            throw "Invalid ScoutPerf run. Inspect $token-$role.log."
+        }
+        foreach ($round in 1,2) {
+            $actor = if (($role -eq 'host') -eq ($round -eq 2)) { 'Chef' } else { 'Scout' }
+            $prefix = "\[Pair17\] role=$role round=$round t=\S+ SCOUT"
+            if (@($lines -cmatch "$prefix offscreen=640x360 device=\S+ cap=144 vsync=0$").Count -ne 1) {
+                throw "Invalid ScoutPerf run settings for $role round $round."
+            }
+            $samples = @($lines -cmatch "$prefix stage=")
+            if ($samples.Count -ne 4) { throw "Expected four ScoutPerf samples for $role round $round." }
+            foreach ($stage in 'off','edge','scan','after') {
+                $scan = $actor -eq 'Scout' -and $stage -eq 'scan'
+                $edge = $actor -eq 'Scout' -and $stage -eq 'edge'
+                $sights = if ($stage -eq 'edge') { '[1-9]\d*' } else { '\d+' }
+                $sample = @($samples -cmatch " stage=$stage actor=$actor scan=$scan edge=$edge sightPackets=$sights n=[1-9]\d* $timing")
+                if ($sample.Count -ne 1) { throw "Missing or invalid $stage sample for $role round $round." }
+                Write-Host $sample[0]
+            }
+        }
+    }
+    return
+}
 $checker = if ($goals) { "$PSScriptRoot/../RatLab.GoalsPair" } else { $PSScriptRoot }
 & "$checker/Check-PairEvidence.ps1" -HostLog "$local/$token-host.log" -GuestLog "$local/$token-one.log" -Token $token -PluginVersion $version
 if ($Pictures) {

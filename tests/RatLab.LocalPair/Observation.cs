@@ -338,7 +338,8 @@ public sealed partial class PairProbe
     private static void AfterPress(object __0)
     {
         string name = RoleBook.NameOf((ulong)Read(__0, "Role"));
-        bool chef = name == "cloak" && OwnChef && _observing, scout = name == "scout" && !OwnChef && !Host && !_observing;
+        bool chef = name == "cloak" && OwnChef && _observing;
+        bool scout = name == "scout" && !OwnChef && (!Host || _scoutPerf) && !_observing;
         if (!Fresh || Epoch == 0 || !(chef || scout))
         {
             _wireErrors++;
@@ -347,6 +348,8 @@ public sealed partial class PairProbe
         }
         if (chef)
             _requests++;
+        else if (_scoutPerf)
+            _scans++;
         Log($"request press={name} epoch={Epoch} sender={Net.LocalClientId} valid=True");
     }
 

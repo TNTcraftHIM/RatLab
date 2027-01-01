@@ -25,7 +25,7 @@ public sealed partial class PairProbe : BaseUnityPlugin
     private static string Peer => Host ? "one" : "host";
     private static string _root, _token, _stage, _modules;
     private static int _round, _checks, _errors, _pressAt = -1;
-    private static bool _use, _stopped;
+    private static bool _use, _stopped, _scoutPerf;
     private static float _deadline, _nextReport;
     private static Type _session, _local, _module, _api;
     private static Assembly _advanced;
@@ -49,7 +49,7 @@ public sealed partial class PairProbe : BaseUnityPlugin
     private static string Phase => Read(State, "Cloak").ToString();
     private static bool Fresh => (bool)Read(_local, "InMatch");
     private static bool OwnChef => Host == (_round == 2);
-    private IEnumerator<Func<bool>> _plan;
+    private static IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
     private static void Log(string message) =>
         Debug.Log($"[Pair17] role={Role} round={_round} t={Now:F3} {message}");
@@ -141,6 +141,9 @@ public sealed partial class PairProbe : BaseUnityPlugin
             _session = Advanced("Session");
             _local = Advanced("LocalView");
             InstallObservers(harmony);
+            _scoutPerf = args.Contains("-pair-scout-perf");
+            if (_scoutPerf || args.Contains("-pair-pictures"))
+                IsolateProfile(harmony);
             if (args.Contains("-pair-pictures"))
                 InstallPictures(harmony);
             _plan = Run().GetEnumerator();
@@ -187,6 +190,9 @@ public sealed partial class PairProbe : BaseUnityPlugin
     private static void Finish(string reason)
     {
         _stopped = true;
+        // A timeout inside a wait predicate also needs to unwind the render target and frame cap.
+        if (_scoutPerf)
+            _plan?.Dispose();
         Log($"CHECKS count={_checks} errors={_errors} exit={reason}");
         Application.Quit(_errors == 0 ? 0 : 1);
     }
@@ -205,6 +211,8 @@ public sealed partial class PairProbe : BaseUnityPlugin
     {
         yield return Until("start menu", AtMenu, 80);
         VerifyBuild();
+        if (_scoutPerf || _gallery != null)
+            VerifyProfile();
         if (_gallery != null)
             PreparePictures();
         var matchVersionIssue = AccessTools.Method(
@@ -212,7 +220,7 @@ public sealed partial class PairProbe : BaseUnityPlugin
         uint previous = 0;
         object previousMessages = null;
         int apiId = (int)Read(_api, "Id");
-        for (_round = 1; _round <= 3; _round++)
+        for (_round = 1; _round <= (_scoutPerf ? 2 : 3); _round++)
         {
             if (_round != 2)
             {
@@ -279,7 +287,7 @@ public sealed partial class PairProbe : BaseUnityPlugin
             string match = $"{Epoch}|{_chef.NetworkObjectId}|{_rat.NetworkObjectId}|{_chef.OwnerClientId}|{_rat.OwnerClientId}|{Read(State, "Layout")}|{number}|{RoleBook.Tuning()}|{RoleBook.Sheets()}|{_modules}";
             yield return Gate("identity", match);
             Require("identical peer epoch, bodies, owners, layout, phone number, skill settings and binaries", PeerData("identity") == match);
-            foreach (var wait in Exercise())
+            foreach (var wait in _scoutPerf ? MeasureScout() : Exercise())
                 yield return wait;
             _returning = (previous, _chef.OwnerClientId, _chef.NetworkObjectId, _rat.NetworkObjectId);
             yield return Gate("done", _errors.ToString());
