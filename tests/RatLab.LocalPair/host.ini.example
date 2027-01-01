@@ -89,7 +89,7 @@ pressure = 14
 [gunslinger]
 Enabled = false
 time = 10
-shots = 3
+shots = 4
 stun = 15
 recall-cooldown = 137
 

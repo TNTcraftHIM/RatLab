@@ -39,7 +39,7 @@
 
 ## 厨师技能
 
-**枪手 · 单人试射**　进场自动拿枪。用鼠标左键射击，10 秒内最多开 3 枪。陪练鼠可能从中央备餐长桌下钻过、从桌前横穿，或在同侧折返。留意两侧的木桶和叠箱。
+**枪手 · 单人试射**　进场自动拿枪。用鼠标左键射击，10 秒内最多开 4 枪。陪练鼠可能从中央备餐长桌下钻过、从桌前横穿，或在同侧折返。留意两侧的木桶和叠箱。
 
 **试射回场**　命中后双方各自回到餐厅原位，原枪补入 **2 发实弹**。回场后先消耗奖励弹。只开一枪再重练，就只收回剩下的一发。离开练习时也只收回未用的奖励弹。打空或超时会掉枪并眩晕 **1.5 秒**，试射弹清掉，原枪保留进场前的实弹。眩晕结束后可以直接捡枪，也能空手按冲刺键（默认 **左 Shift** 或手柄 **RT**）召回无人持有的原枪。成功召回后冷却 90 秒。按 **R** 重练会重置冷却。单人召回只在试射失败回场后开放。
 
@@ -683,7 +683,7 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 
 | Drill | What to try |
 | --- | --- |
-| Gunslinger · Solo range | Left-click to shoot. You have 10 seconds and three shots. A hit grants two regular bullets. Unused bonus bullets are removed on retry or exit. If you lose, wait out the 1.5-second stun and pick up your gun or recall it empty-handed with Left Shift or RT. A successful recall starts a 90-second cooldown |
+| Gunslinger · Solo range | Left-click to shoot. You have 10 seconds and four shots. A hit grants two regular bullets. Unused bonus bullets are removed on retry or exit. If you lose, wait out the 1.5-second stun and pick up your gun or recall it empty-handed with Left Shift or RT. A successful recall starts a 90-second cooldown |
 | Exile · Lava Jump Rope | Survive 15 sweeps. Press Y for Gap Jump and jump between the ropes. T changes speed. Press G to give up |
 | Exile · Memory & Tempo | Repeat sets of 3, 5 and 7 directions after they disappear. Press G for Tempo to match 4, 6 and 8 cues. Release all movement keys or center the stick between inputs |
 | Carry or struggle → Struggle | Tap F twice while held to pull the chef off course. With Burst ready and no chef immunity, a Brawler escapes after 8 valid presses (4 tugs). An early second tap leaves the bar half full. A new grab resets the count. V switches sides |

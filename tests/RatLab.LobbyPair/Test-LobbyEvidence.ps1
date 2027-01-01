@@ -624,7 +624,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += Make-RolePane warden 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps
         $rows += Make-RolePane shepherd 'shepherd' $false 'shepherd:shepherd.note' @(@('shepherd:shepherd.swap','3.0'),@('shepherd:shepherd.boost',25))
         $rows += Make-RolePane hunter 'hunter' $false 'hunter:hunter.note' @(@('hunter:hunter.time',20),@('hunter:hunter.speed',25),@('hunter:hunter.pressure',15),@('hunter:hunter.interval','3.0'),@('hunter:hunter.marker','1.5'))
-        $rows += Make-RolePane gunslinger 'gunslinger' $false 'gunslinger:gunslinger.note' @(@('gunslinger:gunslinger.time',10),@('gunslinger:gunslinger.shots',3),@('gunslinger:gunslinger.stun','3.0'),@('gunslinger:gunslinger.recall-cooldown',90))
+        $rows += Make-RolePane gunslinger 'gunslinger' $false 'gunslinger:gunslinger.note' @(@('gunslinger:gunslinger.time',10),@('gunslinger:gunslinger.shots',4),@('gunslinger:gunslinger.stun','3.0'),@('gunslinger:gunslinger.recall-cooldown',90))
         $rows += Make-RolePane exile 'exile' $false 'exile:exile.note' @(@('exile:exile.time',30),@('exile:exile.cost',20),@('exile:exile.ring','2.0'),@('exile:exile.stay','0.5'))
         $rows += Make-RolePane gambler 'gambler' $false 'gambler:gambler.note' @(@('gambler:gambler.cooldown',30),@('gambler:gambler.range',6),@('gambler:gambler.time',6))
         $rows += Make-RolePane phantom 'cloak' $false 'cloak:cloak.note' @(@('cloak:cloak.cooldown',8),@('cloak:cloak.enter','1.5'),@('cloak:cloak.exit','1.5'),@('cloak:cloak.slow',65),@('cloak:cloak.speed',30))
@@ -922,7 +922,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "F`t$(Get-FixRolePath 'gunslinger' $false)`t枪手`t0`td=1`t@gunslinger:gunslinger",
                 "D`t$(Get-LobbyLabel 'gunslinger:gunslinger.note')`t@gunslinger:gunslinger.note",
                 (Get-FixRowN 'gunslinger:gunslinger.time' 10 1 10),
-                (Get-FixRowN 'gunslinger:gunslinger.shots' 3 1 3),
+                (Get-FixRowN 'gunslinger:gunslinger.shots' 4 1 4),
                 (Get-FixRowN 'gunslinger:gunslinger.stun' $duelStun 10 15),
                 (Get-FixRowN 'gunslinger:gunslinger.recall-cooldown' 90 1 90),'E',
                 "F`t$(Get-FixRolePath 'exile' $false)`t放逐者`t0`td=1`t@exile:exile",

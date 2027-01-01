@@ -870,8 +870,8 @@
         "name": "决斗",
         "intent": "让叼物的鼠停下交付，争取带 2 发普通子弹回餐厅。",
         "mechanisms": ["强制脱手", "资源"],
-        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。按住左 Shift 或手柄 RT，枪口的细红线指着准星的落点，够得着的真人自由鼠身上有白圈，范围宽 3 个身位，露在外面的身体沾到就算。准星正中的鼠优先，墙、柜子和前面的鼠都挡得住。线和圈只有枪手自己看得见。松开后圈收紧 0.25 秒，两人这时一起进场。10 秒内最多 3 发，默认左键开火，准星偏一点点也算打中。决斗不消耗原枪的子弹。双方活着回各自原地，命中赢得 2 发普通子弹。",
-        "cost": "成功入场才开始冷却，按开局鼠数计算基础冷却。没瞄到不扣冷却，马上能再按。命中后剩余冷却减半。其余玩家继续行动。三发全空或超时，厨师回场后眩晕 1.5 秒。原枪掉在脚边，已装的子弹保留。",
+        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。按住左 Shift 或手柄 RT，枪口的细红线指着准星的落点，够得着的真人自由鼠身上有白圈，范围宽 3 个身位，露在外面的身体沾到就算。准星正中的鼠优先，墙、柜子和前面的鼠都挡得住。线和圈只有枪手自己看得见。松开后圈收紧 0.25 秒，两人这时一起进场。10 秒内最多 4 发，默认左键开火，准星偏一点点也算打中。决斗不消耗原枪的子弹。双方活着回各自原地，命中赢得 2 发普通子弹。",
+        "cost": "成功入场才开始冷却，按开局鼠数计算基础冷却。没瞄到不扣冷却，马上能再按。命中后剩余冷却减半。其余玩家继续行动。子弹全空或超时，厨师回场后眩晕 1.5 秒。原枪掉在脚边，已装的子弹保留。",
         "resourceKey": "self.gunslinger.duel",
         "counter": "进场前用墙或柜子遮住身体，鼠看不到线和圈，没有预警。进场后双方都不能用职业技能。鼠的目标移速为 3.0 米/秒，可跳跃、变向。躲枪时可从中央长桌下钻过，或绕两侧的桶和箱子折返。最后一发命中仍算厨师赢。",
         "metric": "记下按几次拉进几次、鼠是否叼物、谁先捡回、双方离场时间及队友完成的任务。命中时核对奖励子弹和装填结果。失败时核对掉枪位置、弹量和谁先捡走枪。",
@@ -900,8 +900,8 @@
           {"op": "resolve_duel", "effect": "胜负一分，立即停止决斗射击，余弹作废。厨师命中时，剩余冷却减半", "source": "src/RatLab.Advanced/Duel.cs#Finish"},
           {"op": "return_pair", "effect": "双方活着回各自原地，撤掉暂离牌和房间", "source": "src/RatLab.Advanced/DuelView.cs#Leave"},
           {"op": "give_round", "effect": "命中赢得 2 发普通子弹。持枪直接装入，空手时手里拿 1 发，另 1 发落在脚边。拿着别的东西时，两发都落在脚边", "source": "src/RatLab.Advanced/DuelSupply.cs#Reward"},
-          {"op": "drop_gun", "effect": "三发全空或超时，原枪掉在厨师回场的位置，保留已装弹药", "source": "src/RatLab.Advanced/DuelGun.cs#Disarm"},
-          {"op": "stun_chef", "effect": "三发全空或超时，厨师回场后眩晕 1.5 秒", "source": "src/RatLab.Advanced/Duel.cs#Stunned"},
+          {"op": "drop_gun", "effect": "子弹全空或超时，原枪掉在厨师回场的位置，保留已装弹药", "source": "src/RatLab.Advanced/DuelGun.cs#Disarm"},
+          {"op": "stun_chef", "effect": "子弹全空或超时，厨师回场后眩晕 1.5 秒", "source": "src/RatLab.Advanced/Duel.cs#Stunned"},
           {"op": "block_control", "effect": "眩晕期间厨师不能控制角色", "source": "src/RatLab.Advanced/Movement.cs#Control"},
           {"op": "clear_duel", "effect": "结束对局时清空决斗状态", "source": "src/RatLab.Advanced/Duel.cs#Reset"}
         ],
@@ -911,8 +911,8 @@
         "cases": [
           {"name": "鼠放下物品，末发命中", "results": ["drop", "ammo"], "used": true},
           {"name": "鼠空嘴，厨师命中", "results": ["ammo"], "used": true},
-          {"name": "鼠放下物品，三发全空或超时", "results": ["drop"], "used": true},
-          {"name": "鼠空嘴，三发全空或超时", "results": [], "used": true},
+          {"name": "鼠放下物品，子弹全空或超时", "results": ["drop"], "used": true},
+          {"name": "鼠空嘴，子弹全空或超时", "results": [], "used": true},
           {"name": "未持枪、没瞄到、隔墙、目标不合格或圈收完之前取消", "results": [], "used": false}
         ],
         "reason": "鼠进场掉物和命中奖励分别计分。2 发普通子弹算一次奖励。改用瞄准选人、命中后冷却减半，都沿用原估值，实际收益待复核。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",

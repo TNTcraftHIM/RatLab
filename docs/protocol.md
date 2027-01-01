@@ -529,7 +529,7 @@
 | RatX, RatY, RatZ, RatYaw | 四个 `float` | 鼠在餐厅的出发点和水平朝向 |
 | Ammo | `byte` | 剩余决斗弹。`Active` 为 1～6，`Hit` 已扣去命中那一发，为 0～5。回场结果为 0～6。按 `DuelState.MaxShots` 核对上限 |
 
-`None` 须全零。`Active` 时[房主](../src/RatLab.Advanced/Duel.cs)锁定双方身体和原地坐标，按枪手的 `time` 和 `shots` 参数开始，默认 10 秒、3 发。[各端](../src/RatLab.Advanced/DuelView.cs)按帧搭建决斗场、在原地立起暂离牌，双方仍各自控制原来的身体。[决斗场](../src/RatLab.Advanced/DuelStageRoom.cs)中央有一张备餐长桌，鼠能从桌底穿过。两侧各有一个木桶和一组叠箱。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按每秒 3.0 米的水平目标速度移动。场地和速度由同版代码确定，不增加帧字段。留在餐厅的人继续游戏。决斗期间双方不能发动其他技能或被换走。房主下发的是绝对截止时间，迟到的帧不会重新计时。
+`None` 须全零。`Active` 时[房主](../src/RatLab.Advanced/Duel.cs)锁定双方身体和原地坐标，按枪手的 `time` 和 `shots` 参数开始，默认 10 秒、4 发。[各端](../src/RatLab.Advanced/DuelView.cs)按帧搭建决斗场、在原地立起暂离牌，双方仍各自控制原来的身体。[决斗场](../src/RatLab.Advanced/DuelStageRoom.cs)中央有一张备餐长桌，鼠能从桌底穿过。两侧各有一个木桶和一组叠箱。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按每秒 3.0 米的水平目标速度移动。场地和速度由同版代码确定，不增加帧字段。留在餐厅的人继续游戏。决斗期间双方不能发动其他技能或被换走。房主下发的是绝对截止时间，迟到的帧不会重新计时。
 
 **命中后从 `Active` 进入 `Hit`，回场后转为 `Won`。** 房主确认命中时锁定胜负，只发一次[奖励](../src/RatLab.Advanced/DuelSupply.cs)。两发普通子弹优先装枪，装不下的在厨师出发点生成，空手至多拿一发。剩余决斗冷却减半，个人帧更新 `Wait`，`Cooldown` 和 `GunRecallUntil` 不变。
 

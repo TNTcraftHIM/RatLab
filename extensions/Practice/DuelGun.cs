@@ -11,7 +11,7 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal static class DuelGun
 {
-    private const int Shots = 3;
+    private const int Shots = 4;
     internal static GunInteractable Current { get; private set; }
     internal static Pose Home { get; private set; }
     internal static int OriginalAmmo { get; private set; }
@@ -36,7 +36,7 @@ internal static class DuelGun
                 !gun.TryGetComponent<NetworkTransform>(out var sync) || !sync.CanCommitToTransform ||
                 !gun.TryGetComponent<Rigidbody>(out var body))
                 continue;
-            // 暂借原枪。原版射线只消耗这三发，回场再装回进场前的实弹。
+            // 暂借原枪。原版射线只消耗这四发，回场再装回进场前的实弹。
             Current = gun;
             _pickup = pickup;
             Home = new Pose(body.position, body.rotation);
