@@ -88,6 +88,7 @@ internal static partial class Scenarios
                 CheckShepherd();
                 CheckReportPace();
                 CheckTaskVariants();
+                CheckTaskKicks();
                 CheckGuestItemAlignment();
                 CheckEnhancedTraps();
                 CheckTug();
@@ -107,6 +108,7 @@ internal static partial class Scenarios
                 CheckExile();
                 CheckCards();
                 CheckRatFeedback();
+                CheckRoundSummary();
             }
             else
                 CheckVanilla();
@@ -160,10 +162,10 @@ internal static partial class Scenarios
         }
     }
 
-    // One switch per role, chef style and card, one number per tuning byte, quick carry,
+    // One switch per role, chef style and card, one number per tuning byte, quick carry, task kicks,
     // and 25 match rules. Nothing in the source lists the match rules, so a new one is counted here.
     // A registered role brings its own numbers.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 1 + 25 +
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 25 +
         RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
 
     // A ported role keeps its old name and number but lives only in the registry.
@@ -281,7 +283,8 @@ internal static partial class Scenarios
         {
             Require((byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.CageCheck == 16 &&
-                (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.PoisonTraps == 64 && (byte)TaskFeatures.All == 127 && (int)Phase.Tasks == 2,
+                (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.PoisonTraps == 64 &&
+                (byte)TaskFeatures.TaskKick == 128 && (byte)TaskFeatures.All == 255 && (int)Phase.Tasks == 2,
                 "feature flags and match phases keep their codes");
             Require(Enum.GetValues(typeof(TarotCard)).Cast<TarotCard>().SequenceEqual(new[]
             {
@@ -1085,7 +1088,7 @@ internal static partial class Scenarios
             MatchOption("FastPoison").Value = MatchOption("PoisonTraps").Value = false;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
-            Require(Last(Runner).Features == TaskFeatures.None, "an explicit opt-out keeps native opening unchanged");
+            Require(Last(Runner).Features == TaskFeatures.TaskKick, "opting out of cage timing leaves only task kicks enabled");
         }
         finally
         {

@@ -11,7 +11,9 @@ internal enum Message : byte
     // 本人发给房主。
     Press, Send, Choice, Report, Exile, Ready, Care, Snare, Cage, Paper,
     // 厨师发给房主，房主再转给被看见的侦察员。
-    Sight
+    Sight,
+    // 厨师请求踹机，房主只向厨师同步成功次数。
+    Kick, KickCounts
 }
 
 // 个人状态的线上写法。职业在各台电脑上的编号不同，线上只传散列。Frame.Job 只留下身体种类：鼠、厨师或幽灵。

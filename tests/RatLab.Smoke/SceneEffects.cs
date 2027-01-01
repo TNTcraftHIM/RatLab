@@ -301,6 +301,11 @@ internal static partial class Restaurant
 // Supply the active map's optional room names. The formatting and reveal rules run in Advanced.
 internal static class RestaurantMap
 {
+    internal static RatLab.API.IRestaurantLayout Current =>
+        BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue("ratlab.rooms", out var info) &&
+        info?.Instance is RatLab.API.IRestaurantLayout map && info.Instance && info.Instance.isActiveAndEnabled && map.Active
+            ? map : null;
+
     // Smoke does not load the Rooms plugin. The production adapter also returns null without an active map.
     internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
     {

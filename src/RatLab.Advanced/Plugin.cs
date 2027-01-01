@@ -23,6 +23,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static bool PuzzleVariants { get; private set; }
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
+    internal static bool TaskKickEnabled => (Session.Features & TaskFeatures.TaskKick) != 0;
     internal static bool FastPoison => Session.Roles && (Session.Features & TaskFeatures.FastPoison) != 0;
     // 客机靠这一位知道能不能给鼠夹抹药。毒发秒数只有房主用，剩余时间随受伤通知下发。
     internal static bool PoisonTraps => Session.Roles && (Session.Features & TaskFeatures.PoisonTraps) != 0;
@@ -73,7 +74,9 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names, Words.Cards });
         Panel.Icons = RoleIcons.Find;
         Round.Started += StartMatch;
+        Round.Started += StartSummary;
         Round.Ended += Session.EndHostMatch;
+        Round.Ended += RoundSummary.End;
         Round.Taunted += OnTaunt;
 #if NETSTANDARD2_1
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-ratlab-perf") >= 0)
@@ -84,8 +87,11 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private void Unregister()
     {
         Round.Taunted -= OnTaunt;
+        Round.Ended -= RoundSummary.End;
         Round.Ended -= Session.EndHostMatch;
+        Round.Started -= StartSummary;
         Round.Started -= StartMatch;
+        RoundSummary.Clear();
         Panel.Icons = null;
         _options?.Dispose();
         _roles?.ForEach(role => role.Dispose());
@@ -125,6 +131,8 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Broadcast(GameManager.instance);
     }
 
+    private void StartSummary(GameManager game) => RoundSummary.Start(game, Logger);
+
     private void StartMatch(GameManager game)
     {
         // 地图在 InitializeWorld 前已决定。协商失败时仍使用餐厅预设。
@@ -134,6 +142,8 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         bool wanted = tasks || roles;
         string issue = wanted ? Panel.MatchVersionIssue(Id, Panel.Version) : null;
         var features = tasks && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None;
+        if (wanted && _settings.TaskKick)
+            features |= TaskFeatures.TaskKick;
         if (roles && _settings.CageCheck)
             features |= TaskFeatures.CageCheck;
         if (roles && _settings.FastPoison)
@@ -238,6 +248,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         GoalLockSeconds = 0;
         PoisonSeconds = PoisonClock.DefaultSeconds;
         _nextFrame = 0;
+        RoundSummary.CaptureStyle();
         Jobs.End();
     }
 

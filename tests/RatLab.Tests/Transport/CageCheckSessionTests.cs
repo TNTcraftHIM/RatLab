@@ -23,7 +23,7 @@ public partial class SessionTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void TheFourTaskFeaturesCannotEnableCageChecks(bool roles)
+    public void TaskFeaturesAloneCannotEnableCageChecks(bool roles)
     {
         ChangeState(GameState.InGame);
         Assert.True(Session.BeginMatch(true, roles, TaskOnlyFeatures));

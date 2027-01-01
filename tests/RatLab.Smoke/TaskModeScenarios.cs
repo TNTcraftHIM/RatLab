@@ -10,8 +10,9 @@ internal static partial class Scenarios
 {
     private static readonly int TaskFeaturesByte = At<TaskFrame>(nameof(TaskFrame.Features));
     private const TaskFeatures RetiredFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes;
-    // The bits only a role match may send. Each switch defaults to on, so a default role match without tasks opens with all of them.
-    private const TaskFeatures RoleSwitches = TaskFeatures.All & ~(RetiredFeatures | TaskFeatures.Phone);
+    private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison | TaskFeatures.PoisonTraps;
+    // Task kicks default on in either mode. Only the phone requires task variants.
+    private const TaskFeatures RoleSwitches = RoleOnly | TaskFeatures.TaskKick;
 
     // This path uses real lobby reports, host presets, opening draws and private frames.
     private static void CheckIndependentTasks()
@@ -58,11 +59,11 @@ internal static partial class Scenarios
         tasks.Value = false;
         BeginServiceRound(original);
         Require(Last(Runner).Features == RoleSwitches,
-            "tasks-only keeps every role switch");
-        Require(Last(Chef).Layout == 0 && Last(Chef).Job == Job.Chef, "tasks-only keeps the chef role and layout");
-        Require(StockPhone(phone) && TaskScene.PhoneShows == shows, "tasks-only keeps the original phone");
-        Require(Last(Chef).TrapMeters == 0, "tasks-only keeps the trap setting");
-        Require(Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)), "tasks-only keeps original goals");
+            "a roles-only round enables the role switches and task kicks");
+        Require(Last(Chef).Layout == 0 && Last(Chef).Job == Job.Chef, "roles-only keeps the chef role and layout");
+        Require(StockPhone(phone) && TaskScene.PhoneShows == shows, "roles-only keeps the original phone");
+        Require(Last(Chef).TrapMeters == 0, "roles-only keeps the trap setting");
+        Require(Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)), "roles-only keeps original goals");
         var cage = MatchOption("CageCheck");
         cage.Value = false;
         Require(Last(Runner).Features == RoleSwitches,
@@ -90,7 +91,7 @@ internal static partial class Scenarios
             BeginServiceRound(original);
             Tick(Time.time + 1);
             var packets = StatePackets(start, withRoles);
-            var active = withRoles ? TaskFeatures.Phone | RoleSwitches : TaskFeatures.Phone;
+            var active = TaskFeatures.Phone | (withRoles ? RoleSwitches : TaskFeatures.TaskKick);
             Require(packets.All(packet => DecodeSnapshot(packet).Features == active) &&
                 Last(Runner).Features == active && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
                 Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Toilets, (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }),
@@ -119,7 +120,7 @@ internal static partial class Scenarios
         foreach (var actor in Game.AllPlayerControllers)
         {
             var state = Last(actor);
-            Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.None &&
+            Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.TaskKick &&
                 state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 &&
                 state.WispActorPlusOne == 0 && state.Duel.Empty && state.GunRecallUntil == 0 && state.CageMultiplier == 0 &&
                 state.Layout != 0 && state.Layout == Last(Chef).Layout,
@@ -145,7 +146,7 @@ internal static partial class Scenarios
         TaskScene.Kitchen.Toggle(Runner.OwnerClientId);
         SettleService();
         Require(TaskProgress.Ovens(Last(Runner).TaskProgress) == (int)OvenProgress.Kitchen &&
-            Last(Chef).TaskProgress == Last(Runner).TaskProgress && Last(Chef).Features == TaskFeatures.None,
+            Last(Chef).TaskProgress == Last(Runner).TaskProgress && Last(Chef).Features == TaskFeatures.TaskKick,
             "both teams receive live oven progress with no experimental flags or role roster");
         TaskScene.Storage.Toggle(Fighter.OwnerClientId);
         SettleService();
@@ -210,14 +211,14 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,
                 "a valid tasks-only frame cannot open a guest session on a retired channel or a different patch");
-            foreach (byte flag in Enumerable.Range(0, 8).Select(bit => (byte)(1 << bit)).Where(bit => ((TaskFeatures)bit & ~(RetiredFeatures | TaskFeatures.Phone)) != 0))
+            foreach (byte flag in Enumerable.Range(0, 8).Select(bit => (byte)(1 << bit)).Where(bit => ((TaskFeatures)bit & RoleOnly) != 0))
             {
                 var invalid = (byte[])snapshot.Clone();
                 invalid[TaskFeaturesByte] = flag;
                 messages.Inject(0, invalid);
                 Draw();
                 Require(UiProbe.LocalFrame == null && !RatLab.API.Round.Active,
-                    $"a role-only or reserved bit ({flag}) cannot open a task session");
+                    $"a role-only bit ({flag}) cannot open a task session");
             }
         });
         Game.CurrentGameState.Value = GameState.InGame;

@@ -14,7 +14,9 @@ internal static partial class Scenarios
         var preset = (locked.Value, roles.Value, SokLoc.instance.CurrentLanguage);
         var host = Runner.CharacterController.transform;
         var guest = Fighter.CharacterController.transform;
-        var positions = (host.position, guest.position);
+        var eye = Chef.CameraPositionTransform;
+        var body = Chef.CharacterController.transform;
+        var positions = (host.position, guest.position, eye.position, body.position, GunRange.Objects);
         int Pulls() => TaskProgress.Paper(Last(Chef).TaskProgress);
         string Text(bool brief) => PlanElement.GetGoalText(Paper, brief, false);
         void Ask(RatController rat, RatController body = null) => Bus.Inject(rat.OwnerClientId,
@@ -112,6 +114,28 @@ internal static partial class Scenarios
             Press(Runner);
             Tick(Time.time + .5f);
             byte[] one = Snapshot(Fighter);
+
+            // 纸架没有网络编号。开始踹时三张，完成同帧又抽一张，回退按房主刚记下的四张算。
+            Ask(Fighter);
+            Tick(Time.time + .5f);
+            Ask(Fighter);
+            Tick(Time.time + .5f);
+            Require(Pulls() == 3, "the paper rack has three confirmed pulls before the kick");
+            eye.position = body.position = rack.transform.position - eye.forward;
+            var hit = Obstruction(1);
+            hit.Parent = rack;
+            GunRange.Objects = new[] { hit };
+            Bus.Inject(Chef.OwnerClientId, ActionPacket(new KickRequest { Action = 1, Z = 1 }));
+            Tick(Time.time + 1);
+            sheets = UiProbe.PaperSheets;
+            Ask(Fighter);
+            Require(UiProbe.PaperSheets == sheets + 1 && Pulls() == 3,
+                "the fourth sheet has already fallen before the next progress frame");
+            Bus.Inject(Chef.OwnerClientId, ActionPacket(new KickRequest { Action = 3, Z = 1 }));
+            Ask(Fighter);
+            Tick(Time.time + .5f);
+            Require(Pulls() == 2 && UiProbe.PaperSheets == sheets + 1 && rack.GetText(Runner) == "抽纸 2/20",
+                "a kick rewinds the current paper count without resetting the rat's interval or spawning a sheet");
             AsGuest(Fighter, messages =>
             {
                 sheets = UiProbe.PaperSheets;
@@ -127,7 +151,7 @@ internal static partial class Scenarios
         finally
         {
             (locked.Value, roles.Value, SokLoc.instance.CurrentLanguage) = preset;
-            (host.position, guest.position) = positions;
+            (host.position, guest.position, eye.position, body.position, GunRange.Objects) = positions;
             TaskScene.ClearProps();
         }
     }

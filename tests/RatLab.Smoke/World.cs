@@ -53,7 +53,7 @@ public class InteractElement : Component
 {
     public readonly GameObject gameObject = new();
     public bool Enable;
-    public string ControlName;
+    public string ControlName, ControlDescriptionOverrideTerm;
     public GameMessageElement.Label ControlText = new(), InteractText = new();
 }
 public partial class GameScreen : Component
@@ -152,9 +152,9 @@ public class InputController : Component
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
     public bool g, f8;
     public bool sprint, sprintHeld, taunt, use, prone;
-    public bool use2Start, use2End, jumpStarted;
+    public bool useEnd, use2Start, use2End, jumpStarted;
     public bool GetInteractionStartTriggered(InteractionKey key) => key == InteractionKey.Use2 ? use2Start : key == InteractionKey.Use && use;
-    public bool GetInteractionEndTriggered(InteractionKey key) => key == InteractionKey.Use2 && use2End;
+    public bool GetInteractionEndTriggered(InteractionKey key) => key == InteractionKey.Use2 ? use2End : key == InteractionKey.Use && useEnd;
     public bool GetJumpStarted() => jumpStarted;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
@@ -968,7 +968,7 @@ public abstract class Interactable : Behaviour
     private float interactionTimer;
     public IGameGoalObject GoalParent;
     protected Collider[] allColliders => new[] { new Collider { bounds = new Bounds(transform.position, new Vector3(.2f, .7f, .6f)) } };
-    public T GetComponentInParent<T>() where T : class => this as T ?? GoalParent as T ?? (this as RatReviveInteractable)?.Target as T;
+    public override T GetComponentInParent<T>() => this as T ?? GoalParent as T ?? (this as RatReviveInteractable)?.Target as T;
     public int Starts;
     public int Taps;
     [MethodImpl(MethodImplOptions.NoInlining)]

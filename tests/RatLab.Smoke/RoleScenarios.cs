@@ -1274,6 +1274,16 @@ internal static partial class Scenarios
         {
             Require(UiProbe.Hud == $"match/Chef/None/{Chef.NetworkObjectId}" && UiProbe.Style == (int)ChefStyle.None &&
                 UiProbe.TaskProgress == 0, "a guest chef without a style receives no unselected task progress");
+            // All eight bits are assigned. A live session still rejects a change to any of them.
+            for (int bit = 0; bit < 8; bit++)
+            {
+                var changed = (byte[])chef.Clone();
+                changed[At<Frame>(nameof(Frame.Features))] ^= (byte)(1 << bit);
+                messages.Inject(0, changed);
+                Draw();
+                Require(Decode<Frame>(UiProbe.LocalFrame).Features == DecodeSnapshot(chef).Features,
+                    $"feature bit {bit} cannot change during a role session");
+            }
         }, chef, messages =>
         {
             void Reject(string field, byte[] value, string reason)
@@ -1315,7 +1325,6 @@ internal static partial class Scenarios
             Reject(nameof(Frame.Struggle), BitConverter.GetBytes(1), "a chef cannot have passenger struggle progress");
             foreach (float cooldown in new[] { -1f, float.NaN, float.PositiveInfinity })
                 Reject(nameof(Frame.Cooldown), BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
-            Reject(nameof(Frame.Features), new[] { unchecked((byte)~TaskFeatures.All) }, "reserved feature bits cannot open a role session");
             Reject(nameof(Frame.Duel), new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
             Reject(nameof(Frame.Duel), new byte[] { 0, 1 }, "a cleared duel cannot retain a chef");
             Reject(nameof(Frame.Exile), new byte[] { 3 }, "an unknown challenge cannot open a guest session");
@@ -1607,8 +1616,10 @@ internal static partial class Scenarios
         var hunter = StyleOption(ChefStyle.Hunter);
         Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") ==
-                JobDraw.Styles.Count(style => Registered(style.ToString()) == null) + 1,
-            "the chef section binds the unported styles and quick carry");
+                JobDraw.Styles.Count(style => Registered(style.ToString()) == null) + 2 &&
+            _advanced.Config.Items.ContainsKey(("Chef", "QuickCarry")) &&
+            _advanced.Config.Items.ContainsKey(("Chef", "TaskKick")),
+            "the chef section binds the unported styles, quick carry and task kicks");
         StyleOption(ChefStyle.Gambler).Value = JobSwitch(Job.Tarot).Value = false;
         StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = false;
         JobSwitch(Job.Wisp).Value = false;

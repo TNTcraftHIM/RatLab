@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Unity.Collections;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
@@ -153,6 +154,7 @@ internal static partial class Session
         _phase = Phase.Off;
         _features = TaskFeatures.None;
         LastSight.Clear();
+        TaskKick.Reset();
         // 视图复位可能同步开新局。只在仍未开局时回收旧房主状态，保留两步的异常。
         bool wasHost = _host;
         _host = false;
@@ -302,6 +304,24 @@ internal static partial class Session
             SendPacket(NetworkManager.ServerClientId, Message.Paper, new PaperRequest { Actor = actor });
     }
 
+    public static void RequestKick(byte action, ulong target, Vector3 direction)
+    {
+        var request = new KickRequest { Action = action, Target = target, X = direction.x, Y = direction.y, Z = direction.z };
+        if ((Features & TaskFeatures.TaskKick) == 0 || !request.Valid)
+            return;
+        if (_host)
+            KickAction.Receive(_network.LocalClientId, action, target, direction);
+        else
+            SendPacket(NetworkManager.ServerClientId, Message.Kick, in request);
+    }
+
+    // 房主直接读本局次数。只有实际退回了进度才给客机厨师单发。
+    public static void SendKickCounts(ulong to, byte bell, byte computer, byte paper)
+    {
+        if (CanSend(to) && (_features & TaskFeatures.TaskKick) != 0 && to != _network.LocalClientId)
+            SendPacket(to, Message.KickCounts, new KickCounts { Bell = bell, Computer = computer, Paper = paper });
+    }
+
     private static bool Loading => _network && !_network.IsHost && GameManager.instance &&
         GameManager.instance.CurrentGameState.Value == GameState.InitializingGame;
 
@@ -348,13 +368,13 @@ internal static partial class Session
         reader.ReadByteSafe(out byte kind);
         if (_network.IsHost)
         {
-            // 只开任务的局没有职业，玩家只会发抽纸。
-            if (_phase == Phase.Match || (Message)kind == Message.Paper)
+            // 只开任务时也能抽纸和踹机。
+            if (_phase == Phase.Match || (Message)kind is Message.Paper or Message.Kick)
                 FromPlayer(sender, (Message)kind, reader);
         }
         else if (_epoch == 0 || (Message)kind is Message.State or Message.Tasks)
             FromHost(epoch, (Message)kind, reader);
-        else if (_phase == Phase.Match)
+        else if (_phase == Phase.Match || (Message)kind == Message.KickCounts)
             FromHost((Message)kind, reader);
     }
 
@@ -397,6 +417,13 @@ internal static partial class Session
             case Message.Paper:
                 reader.ReadValueSafe(out PaperRequest paper);
                 PaperTask.Receive(sender, paper.Actor);
+                break;
+            case Message.Kick:
+                if ((_features & TaskFeatures.TaskKick) == 0 || reader.Length - reader.Position != FastBufferWriter.GetWriteSize<KickRequest>())
+                    return;
+                reader.ReadValueSafe(out KickRequest kick);
+                if (kick.Valid)
+                    KickAction.Receive(sender, kick.Action, kick.Target, new Vector3(kick.X, kick.Y, kick.Z));
                 break;
             case Message.Ready:
                 reader.ReadValueSafe(out GambleReady ready);
@@ -466,6 +493,12 @@ internal static partial class Session
         ulong role;
         switch (kind)
         {
+            case Message.KickCounts:
+                if ((_features & TaskFeatures.TaskKick) == 0 || reader.Length - reader.Position != FastBufferWriter.GetWriteSize<KickCounts>())
+                    return;
+                reader.ReadValueSafe(out KickCounts kicks);
+                TaskKick.Receive(kicks.Bell, kicks.Computer, kicks.Paper);
+                break;
             case Message.Signal:
                 reader.ReadValueSafe(out role);
                 reader.ReadValueSafe(out ulong owner);
