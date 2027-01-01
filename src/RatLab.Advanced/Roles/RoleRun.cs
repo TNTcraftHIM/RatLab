@@ -21,6 +21,7 @@ internal sealed class RoleRun : IRoleHost
     private readonly Func<PlayerController> _body;
     private readonly Dictionary<PlayerController, IDisposable> _occupied = new();
     private RoleLogic _logic;
+    private Action _tick;
 
     internal RoleRun(ulong owner, RoleSheet sheet, RoleClock clock, RoleLife life, IRoleWire wire, Func<PlayerController> body)
     {
@@ -47,6 +48,7 @@ internal sealed class RoleRun : IRoleHost
                 if (_logic is IGhostCooldown)
                     GhostClock = _clock.ForGhost(_sheet);
                 _logic.Connect(this);
+                _tick = _logic.RunTick;
                 _logic.RunStart();
             });
     }
@@ -89,7 +91,7 @@ internal sealed class RoleRun : IRoleHost
         if (stopped)
             Guard(Stop);
         if (!Ended && _logic != null)
-            Guard(_logic.RunTick);
+            Guard(_tick);
         return stopped || (wasActive && !_clock.Active) || Ended;
     }
 

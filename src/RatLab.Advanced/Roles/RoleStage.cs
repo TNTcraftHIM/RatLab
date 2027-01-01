@@ -18,6 +18,7 @@ internal sealed class RoleStage : IRoleSeat
     private readonly Action<string> _say;
     private readonly Action<string> _refuse;
     private readonly Func<string, string> _binding;
+    private readonly Action _tick;
     private readonly Dictionary<ulong, RoleSheet> _sheets = new();
     private readonly HashSet<Role> _failed = new();
     private RoleView _view;
@@ -34,6 +35,7 @@ internal sealed class RoleStage : IRoleSeat
         _say = say;
         _refuse = refuse;
         _binding = binding;
+        _tick = UpdateView;
     }
 
     // 自己此刻的职业。数值还没到、没有职业或不认识时是 null，技能条和教学都等它。
@@ -112,18 +114,20 @@ internal sealed class RoleStage : IRoleSeat
 
     internal void Tick()
     {
-        if (_view == null)
-            return;
-        Guard(_role, () =>
-        {
-            _view.RunTick();
-            Target = _view.AskTarget();
-            BlockedBy = _view.AskBlocked();
-            Hint = _view.AskHint();
-            Status = _view.AskStatus();
-            Fill = _view.AskFill();
-            Glow = _view.AskGlow();
-        });
+        if (_view != null)
+            Guard(_role, _tick);
+    }
+
+    // 委托只建一次。百变鼠换招时仍从当前画面读状态。
+    private void UpdateView()
+    {
+        _view.RunTick();
+        Target = _view.AskTarget();
+        BlockedBy = _view.AskBlocked();
+        Hint = _view.AskHint();
+        Status = _view.AskStatus();
+        Fill = _view.AskFill();
+        Glow = _view.AskGlow();
     }
 
     // 这一帧该不该放出去。pressed 是刚按下，holding 是还按着，ready 是情形和冷却都允许放。

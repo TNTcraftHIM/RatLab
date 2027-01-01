@@ -22,6 +22,14 @@ internal static partial class NativeHud
         (Situation.Airborne, "blocked.ground", null)
     };
 
+    private static (Situation Flag, string Status, string Hint) FirstReason(Situation reason)
+    {
+        foreach (var item in Reasons)
+            if ((item.Flag & reason) != 0)
+                return item;
+        return default;
+    }
+
     // 这一次生效一共多久，用来画还剩多少。作者中途改了 Left 就按新的算。
     private static (double Until, float Total) _roleSpan;
 
@@ -106,7 +114,7 @@ internal static partial class NativeHud
                 string situationHint = null, situationStatus = null;
                 if (reason != Situation.None)
                 {
-                    var why = Array.Find(Reasons, item => (item.Flag & reason) != 0);
+                    var why = FirstReason(reason);
                     situationStatus = why.Status;
                     situationHint = why.Hint != null && !(why.Flag == Situation.Carrying && role.Side == RoleSide.Chef)
                         ? why.Hint : null;
@@ -121,7 +129,7 @@ internal static partial class NativeHud
         }
         else if (reason != Situation.None)
         {
-            var why = Array.Find(Reasons, item => (item.Flag & reason) != 0);
+            var why = FirstReason(reason);
             value = Text[why.Status];
             hint = why.Hint == null || (why.Flag == Situation.Carrying && role.Side == RoleSide.Chef) ? "" : Text[why.Hint];
         }

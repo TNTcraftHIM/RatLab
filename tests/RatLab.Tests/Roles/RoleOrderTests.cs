@@ -119,6 +119,32 @@ public sealed class RoleOrderTests : IDisposable
     }
 
     [Fact]
+    public void IdleRoleTicksDoNotAllocateOnTheHostOrTheViewer()
+    {
+        var table = Seat();
+        table.Begin();
+        var run = table.Run;
+        var view = table.Mine;
+        // 先跑过首次调用，给测试记录留足位置。只量稳定帧里的职业回调。
+        run.Tick(Situation.None, false);
+        view.Tick();
+        const int frames = 1024;
+        table.Log.Clear();
+        table.Log.EnsureCapacity(2 * frames);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < frames; i++)
+            run.Tick(Situation.None, false);
+        long afterHost = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < frames; i++)
+            view.Tick();
+        long afterView = GC.GetAllocatedBytesForCurrentThread();
+
+        Assert.Equal(2 * frames, table.Log.Count);
+        Assert.Equal((0L, 0L), (afterHost - before, afterView - afterHost));
+    }
+
+    [Fact]
     public void Rule4CooldownStartsWhenTheSkillIsUsedAndOnStopCanRestartIt()
     {
         var table = Seat();
@@ -726,6 +752,14 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Equal(0, table.Mine.Boost);
         Assert.Null(table.Mine.Status);
         Assert.Null(_views[0].Player);
+
+        // 百变鼠换回来时，下一帧只调用新画面。
+        table.Frame();
+        _views[^1].Tick = self => self.Boost = .5f;
+        table.Log.Clear();
+        table.Mine.Tick();
+        Assert.Equal("view tick", Assert.Single(table.Log));
+        Assert.Equal(.5f, table.Mine.Boost);
     }
 
     [Fact]
