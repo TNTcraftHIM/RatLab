@@ -6,7 +6,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Cards
-$peers = Read-SeatPeers ('cards|bowls |table |ring |pool |retired sight |' +
+$peers = Read-SeatPeers ('cards|bowls |table |pace |tubeProof |ring |pool |retired sight |' +
+        'OK empty handed stationary runner |OK native pace measured |' +
         'OK gamble ring rendered |OK only the final in-range |' +
         'tarot (meal|eye|canvas) |OK tarot (original eye|pair in reach|original custody|one real|original deadline|actual mouse)|' +
         'OK both meals |OK both endpoints |OK only occupied seats |OK only the drawn rat |OK blind chef |' +
@@ -240,7 +241,19 @@ function Test-CardsTable($Peer, $Rat, [string]$Ids, [int]$Choice) {
 
 function Read-GambleRing([string]$Case, [double]$After) {
     $draw = $Case -ceq 'draw'
+    $exit = $null
     foreach ($peer in $peers) {
+        if ($Case -ceq 'tube') {
+            # The chef hides the whole tube subtree. Both rat clients still have its native trigger.
+            $visible = $peer.job -cne 'Chef'
+            $tube = Read-SeatRecord $peer ("tubeProof r=$round id=(?<tube>$id) runner=$($jobs.None.actor) " +
+                "raw=$visible visible=$visible active=(?<active>\d+) total=(?<total>\d+) distance=(?<mm>\d+)") 'native tube proof'
+            if (!$exit) { $exit = $tube }
+            if ($tube.tube -cne $exit.tube -or [uint64]$tube.tube -in $actors -or [int]$tube.mm -gt 100 -or
+                [int]$tube.total -le 0 -or [int]$tube.active -gt [int]$tube.total -or ([int]$tube.active -gt 0) -ne $visible) {
+                throw "$($peer.role) inconsistent tube identity, contact or colliders"
+            }
+        }
         $null = Read-SeatRecord $peer 'OK gamble ring rendered once at its original center until the shared deadline' "fixed ring $round-$Case"
     }
     $null = Read-SeatRecord $peers[0] 'OK only the final in-range free rats enter the native bowl draw' "final draw $round-$Case"
@@ -249,6 +262,7 @@ function Read-GambleRing([string]$Case, [double]$After) {
     $pool = Read-SeatRecord $peers[0] ("pool r=$round case=$Case initial=$initial final=$final runner=(?<runner>$id) " +
         "from=(?<from>\d+) to=(?<to>\d+) chefMove=(?<move>\d+) tube=$($Case -ceq 'tube') cover=$($Case -ceq 'cover')") "candidate pool $round-$Case"
     if ($pool.runner -cnotin $jobs.Tarot.actor,$jobs.None.actor -or ($draw -and $pool.runner -cne $jobs.Tarot.actor) -or
+        ($Case -ceq 'tube' -and $pool.runner -cne $jobs.None.actor) -or
         [int]$pool.from -gt 6000 -or ([int]$pool.to -gt 6000) -ne ($Case -ceq 'run') -or
         ($Case -ceq 'run' -and [int]$pool.move -lt 100)) {
         throw "Wrong candidates or movement $round-$Case"
@@ -377,6 +391,15 @@ function Test-CardsBowls {
     }
 }
 
+# Session still listens while the host waits for both guests to return. Only round two had a guest chef.
+function Read-CardsRetiredSight($Peer) {
+    if (!$Peer.hostSide -or $round -ne 2) { return }
+    while ($Peer.queue.Count -and $Peer.queue.Peek().StartsWith('retired sight ')) {
+        $null = Read-SeatRecord $Peer ("retired sight epoch=$epoch sender=$($jobs.Chef.client) " +
+            "chef=$($jobs.Chef.actor) rat=($($jobs.Tarot.actor)|$($jobs.None.actor)) valid=True") 'retired sight'
+    }
+}
+
 $previous = $null
 foreach ($round in 1,2) {
     $seats = Read-SeatRoster $round Gambler Tarot
@@ -385,6 +408,19 @@ foreach ($round in 1,2) {
         $null = Read-SeatRecord $peer 'OK new Cards preset keeps empty cage movement enabled' "cage default $round"
     }
     Test-CardsDraw
+    # Measure half a second of movement from one metre inside the radius, independently of the later skill cast.
+    $mode = if ($round -eq 1) { 'walk' } else { 'sprint' }
+    $null = Read-SeatRecord $jobs.Tarot 'OK empty handed stationary runner before the pace sample' "pace start $round"
+    $null = Read-SeatRecord $jobs.Tarot 'OK native pace measured from one metre inside the edge' "pace input $round"
+    $pace = Read-SeatRecord $jobs.Tarot ("pace r=$round actor=$($jobs.Tarot.actor) mode=$mode " +
+        'start=(?<start>\d+) finish=(?<finish>\d+) travel=(?<travel>\d+) ms=(?<ms>\d+) steps=(?<steps>\d+) escaped=(?<escaped>True|False)') "pace sample $round"
+    if ([math]::Abs([int]$pace.start - 5000) -gt 30 -or [math]::Abs([int]$pace.ms - 500) -gt 25 -or
+        [int]$pace.steps -le 0 -or [int]$pace.travel -le 0 -or [int]$pace.finish -le [int]$pace.start -or
+        [int]$pace.finish - [int]$pace.start -gt [int]$pace.travel + 2 -or
+        $pace.escaped -cne [string]([int]$pace.finish -gt 6000)) {
+        throw "Invalid $mode measurement $round"
+    }
+    Write-Output $pace[0]
     Test-CardsBowls
     foreach ($peer in $peers) {
         $frames = if ($peer.hostSide) { '0' } else { '[1-9]\d*' }
@@ -398,17 +434,12 @@ foreach ($round in 1,2) {
         $null = Read-SeatRecord $peer 'OK cards messages and private renderers complete' "private renderers $round"
         $null = Read-SeatRecord $peer ("cardsEnd r=$round epoch=$epoch frames=$frames taunts=$([int]$pilot * 2) " +
             "shifts=$(3 * [int]$cook) requests=$requests readyIn=$readyIn tarotIn=$tarotIn tarotOut=$tarotOut clear=True") "round $round counters"
-        # A final sight sample can reach the host after it has returned and before the guest chef does.
-        if ($peer.hostSide -and $round -eq 2) {
-            while ($peer.queue.Count -and $peer.queue.Peek().StartsWith('retired sight ')) {
-                $null = Read-SeatRecord $peer ("retired sight epoch=$epoch sender=$($jobs.Chef.client) " +
-                    "chef=$($jobs.Chef.actor) rat=($($jobs.Tarot.actor)|$($jobs.None.actor)) valid=True") 'retired sight'
-            }
-        }
+        Read-CardsRetiredSight $peer
         $null = Read-SeatRecord $peer 'OK lobby retires match' "round $round retirement"
         $null = Read-SeatRecord $peer 'OK private card views retired in lobby' "round $round view cleanup"
         $null = Read-SeatRecord $peer 'OK trailing packets match retired round' "retired packets $round"
         $null = Read-SeatRecord $peer "cardsLobby r=$round epoch=0 clear=True" "round $round lobby cleanup"
+        Read-CardsRetiredSight $peer
     }
     $previous = $epoch
 }

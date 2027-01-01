@@ -81,16 +81,16 @@ internal static class DuelGun
         return foot;
     }
 
-    private static bool Active(Interactable item)
+    private static bool InRoom(Interactable item)
     {
         var state = Duel.State;
-        return state.Phase == DuelPhase.Active && item.IsSpawned && state.Gun == item.NetworkObjectId;
+        return state.InRoom && item.IsSpawned && state.Gun == item.NetworkObjectId;
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.GetText))]
     private static bool Prompt(GunInteractable __instance, ref string __result)
     {
-        if (!Active(__instance))
+        if (!InRoom(__instance))
             return true;
         __result = "interact_shoot".Translate(LocParam.Plural("amount", Duel.State.Ammo));
         return false;
@@ -100,10 +100,11 @@ internal static class DuelGun
     private static bool Shoot(GunInteractable __instance, PlayerController po,
         ref float ___muzzleTime, Material ___gunTrailMaterial)
     {
-        if (!Active(__instance))
+        if (!InRoom(__instance))
             return true;
         var state = Duel.State;
-        if (po is ChefController chef && chef.NetworkObjectId == state.Chef && Held(chef) == __instance &&
+        if (state.Phase == DuelPhase.Active && po is ChefController chef &&
+            chef.NetworkObjectId == state.Chef && Held(chef) == __instance &&
             chef.CanControlCharacter() && DuelAim.TryView(chef, out var request))
         {
             request.Target = state.Gun;
@@ -124,7 +125,7 @@ internal static class DuelGun
         if (!__instance.IsSpawned || state.Gun != __instance.NetworkObjectId)
             return true;
         // 客机可能刚因倒计时归零回到餐厅，短晕的结果帧还在路上。
-        return state.Phase != DuelPhase.Active &&
+        return !state.InRoom &&
             (state.Phase != DuelPhase.Lost || __instance.NetworkManager.ServerTime.Time >= state.Until);
     }
 
@@ -139,19 +140,19 @@ internal static class DuelGun
             return BowlProps.Dropping(__instance);
         // 鼠已在进场前松口。迟到的原版放下请求会直接清掉新持有人或厨师刚拿到的枪。
         var state = Duel.State;
-        if (state.Phase == DuelPhase.Active && __instance.NetworkObjectId == state.Gun)
+        if (state.InRoom && __instance.NetworkObjectId == state.Gun)
             return false;
         if ((state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId) || RestaurantGun(__instance))
             return player.TryGet(out PlayerController actor) && actor && __instance.HeldBy == actor &&
                 actor.HeldObject == __instance;
-        return (state.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None && Gamble.Idle) ||
+        return (!state.InRoom && Exile.State.Kind == ExileKind.None && Gamble.Idle) ||
             !player.TryGet(out PlayerController holder) || (!Duel.Contains(holder) && !Gamble.Contains(holder));
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
     private static bool PickUp(PickUpInteractable __instance, NetworkBehaviourReference player, ulong clientId)
     {
-        if (Active(__instance))
+        if (InRoom(__instance))
             return false;
         if (!RestaurantGun(__instance))
             return true;
@@ -161,7 +162,7 @@ internal static class DuelGun
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(ReloadGunInteractable), nameof(ReloadGunInteractable.LoadGunServerRpc))]
-    private static bool Load(ReloadGunInteractable __instance) => !Active(__instance);
+    private static bool Load(ReloadGunInteractable __instance) => !InRoom(__instance);
 
     // 房主仍要发送原版效果。客机枪手已在按下时播放，房内只给对手鼠播放回传。
     [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.GunEffectClientRpc))]
@@ -169,7 +170,7 @@ internal static class DuelGun
     {
         if (__instance.IsServer)
             return true;
-        if (Active(__instance))
+        if (InRoom(__instance))
             return GameManager.instance.GetControlledPlayerController() is RatController rat && Duel.Contains(rat);
         // 旁观者的入场帧可能晚到，枪手也可能已在本机归位。决斗房固定在餐厅枪程之外。
         return !Session.Roles || !DuelStage.Contains(hitTarget);

@@ -140,7 +140,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 (args.Contains("-trio-miss") && !args.Contains("-trio-marks")))
                 throw new InvalidOperationException("unexpected scenario or arguments");
             _maps = permit != "plain";
-            _deadline = Now + 230;
+            _deadline = Now + (Scenario == "Duel" ? 350 : 230);
             AudioListener.pause = true;
             AudioListener.volume = 0;
             Application.runInBackground = true;

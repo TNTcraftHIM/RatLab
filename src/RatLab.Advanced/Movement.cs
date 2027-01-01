@@ -53,13 +53,18 @@ internal static class Movement
         rat.Velocity.x = rat.Velocity.z = 0f;
     }
 
+    // 猜碗准备和决斗命中后，双方都要停住。禁用输入后仍须在物理步清掉惯性。
+    internal static bool Paused(PlayerController player) =>
+        (Gamble.Contains(player) && Gamble.Phase == GambleResult.Preparing) ||
+        (Duel.State.Phase == DuelPhase.Hit && Duel.Contains(player));
+
     // 入场后若方向还没松开，只在原版物理步拦住移动，仍能转头观察和说话。
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
     private static void Control(PlayerController __instance, ref bool __result)
     {
         if (!__result)
             return;
-        if ((Gamble.Contains(__instance) && Gamble.Phase == GambleResult.Preparing) ||
+        if (Paused(__instance) ||
             (__instance is ChefController chef && (Duel.Stunned(chef) || ChefStun.Active(chef))))
             __result = false;
         else if (__instance is RatController rat &&
@@ -76,8 +81,7 @@ internal static class Movement
         // 两个物理步之间也可能已经松开又按下。
         GambleView.SampleMove(__instance);
         if ((___inputJumpStart || ___inputJumpEnd) &&
-            ((Gamble.Contains(__instance) && Gamble.Phase == GambleResult.Preparing) ||
-                GambleView.WaitForRelease(__instance) || Rooted(__instance)))
+            (Paused(__instance) || GambleView.WaitForRelease(__instance) || Rooted(__instance)))
             ___inputJumpStart = ___inputJumpEnd = false;
     }
 
@@ -135,17 +139,15 @@ internal static class Movement
         }
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
-        if (Gamble.Contains(rat))
+        GambleView.SampleMove(rat);
+        if (Paused(rat) || GambleView.WaitForRelease(rat))
         {
-            // 准备时消除带进来的冲刺、跳跃和水平惯性。整场都不叠加职业推力。
-            GambleView.SampleMove(rat);
-            if (Gamble.Phase == GambleResult.Preparing || GambleView.WaitForRelease(rat))
-            {
-                rat.IsSprinting = false;
-                StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
-            }
+            rat.IsSprinting = false;
+            StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
             return true;
         }
+        if (Gamble.Contains(rat))
+            return true;
         if (ExileStage.Move(rat, ref ___inputJumpStart, ref ___inputJumpEnd))
             return true;
         if (Duel.Contains(rat))

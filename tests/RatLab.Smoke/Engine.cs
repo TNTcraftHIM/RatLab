@@ -3,10 +3,12 @@ using System;
 using System.Collections.Generic;
 
 public sealed class DeathZone : UnityEngine.Component { }
-public sealed class TeleportTube : UnityEngine.Component
+public sealed class TeleportTube : Unity.Netcode.NetworkBehaviour
 {
+    public static TeleportTube[] InScene = Array.Empty<TeleportTube>();
     public TeleportTube LinkedTeleporter;
-    public UnityEngine.Transform TargetTransform = new();
+    public UnityEngine.Transform StartPoint = new(), EndPoint = new(), TargetTransform = new();
+    public UnityEngine.Transform Visuals = new UnityEngine.GameObject().transform;
 }
 
 public sealed class SokLoc
@@ -100,7 +102,9 @@ public static class UiProbe
     public static bool AllowSceneEffect;
     public static Interactable[] Interactables = Array.Empty<Interactable>();
     public static int Thunder, Projections;
-    public static int Denials, DuelMisses, LaserHits;
+    public static int Denials, DuelMisses, MarkHits;
+    public static bool SightOn;
+    public static readonly List<(ulong Actor, double Until, bool Flash)> DuelWarnings = new();
     // What the local role hands to the skill bar, and the sound of a finished cooldown.
     public static (string Status, string Blocked, string Hint, float? Fill) Bar;
     public static int Chimes;
@@ -108,6 +112,7 @@ public static class UiProbe
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static readonly List<(ulong Actor, double Start)> ExileReturns = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point, float Signal)> ExileRings = new();
+    public static Func<RatController, bool> Hunted;
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point, float Signal)> GambleRings = new();
     // How many rat rows follow the Mole's own row. Null means the results screen has no Mole table.
     public static int? MoleBoard;
@@ -284,6 +289,7 @@ namespace UnityEngine
             inactive == FindObjectsInactive.Include ? AudioProbe.Bell as T : null;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
             typeof(T) == typeof(GunInteractable) ? GunInteractable.InScene as T[] :
+            typeof(T) == typeof(TeleportTube) ? TeleportTube.InScene as T[] :
             typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] :
             typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();
         public static T[] FindObjectsByType<T>(FindObjectsInactive inactive, FindObjectsSortMode mode) =>

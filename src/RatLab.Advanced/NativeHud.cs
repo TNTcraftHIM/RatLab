@@ -264,6 +264,7 @@ internal static partial class NativeHud
         _takeHint = default;
         HideStruggleBar();
         AimFx.Preview(null);
+        DuelMark.Preview(null);
         ChefChoiceHud.Hide();
         TarotHud.Hide();
         RoleIntro.Hide(dismiss: false);
@@ -435,7 +436,7 @@ internal static partial class NativeHud
             Build(screen);
         double server = actor.NetworkManager.ServerTime.Time;
         var duel = DrawDuel(state, server);
-        if (GambleView.Active || Exile.Contains(state.Actor) || duel == DuelPhase.Active ||
+        if (GambleView.Active || Exile.Contains(state.Actor) || duel is DuelPhase.Active or DuelPhase.Hit ||
             (duel == DuelPhase.Lost && state.Job == Job.Chef))
         {
             // 只收起进场者的技能。放逐者留在餐厅，仍能看到自己的冷却和搬笼。
@@ -576,6 +577,7 @@ internal static partial class NativeHud
             ShowObjectives(null);
             HideStruggleBar();
             AimFx.Preview(null);
+            DuelMark.Preview(null);
             ClearMoleMarks();
             ClearShepherdTarget();
             ScoutVision.Hide();

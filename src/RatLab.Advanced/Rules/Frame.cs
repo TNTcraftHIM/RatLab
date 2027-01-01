@@ -122,7 +122,7 @@ internal enum EffectKind
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Echo = 8,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
     Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold, Away, ExileRing, FighterStun, ExileFine,
-    GambleRing = 32
+    DuelWarning = 31, GambleRing = 32
 }
 
 // 两种预警圈共用 Yaw。Lit 的 Start 是熄灭时刻，另两种是发生时刻。
@@ -147,6 +147,7 @@ internal static class ExileRingSignal
 // Away 广播猜碗两人的原位和朝向，Start 是最晚回来的时刻，0 表示已经回来。选碗和题面仍只发给本人。
 // ExileRing 和 GambleRing 的 Actor 是放圈的厨师，各端按同步的房规算半径。
 // XYZ 是圆心，只有赌徒的 Taken 用鼠被带走前的位置。
+// DuelWarning 只发给枪手锁定的鼠。Actor 是鼠身，Start 是服务器上的入场截止时刻，不传位置。
 // Patrol 的 Actor 和 Start 沿用放置事件，只同步机器厨师的位置和朝向。RecallStart 带停步姿态和读条截止时间。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast

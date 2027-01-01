@@ -295,7 +295,7 @@ internal static partial class Scenarios
                 TarotCard.Devil, TarotCard.World, TarotCard.Magician, TarotCard.Star, TarotCard.Hierophant, TarotCard.Angel
             }) && (byte)TarotRules.Last == 15, "all fifteen card codes preserve their wire order");
             Require((byte)DuelPhase.None == 0 && (byte)DuelPhase.Active == 1 && (byte)DuelPhase.Won == 2 &&
-                (byte)DuelPhase.Lost == 3 && (byte)DuelPhase.Cancelled == 4,
+                (byte)DuelPhase.Lost == 3 && (byte)DuelPhase.Cancelled == 4 && (byte)DuelPhase.Hit == 5,
                 "duel phases keep their codes");
             Require((int)OvenProgress.Done == 4 && TaskProgress.Valid(9) &&
                 Enumerable.Range(5, 4).All(n => !TaskProgress.Valid(n) && TaskProgress.Valid(n << 8)),
@@ -347,9 +347,10 @@ internal static partial class Scenarios
                 (int)EffectKind.NoCageSite == 21 && (int)EffectKind.ExileReturned == 22 &&
                 (int)EffectKind.Bowl == 23 && (int)EffectKind.SnarePrompt == 24 && (int)EffectKind.WardenEnd == 25 &&
                 (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && (int)EffectKind.ExileRing == 28 &&
-                (int)EffectKind.FighterStun == 29 && (int)EffectKind.ExileFine == 30 && (int)EffectKind.GambleRing == 32 &&
-                Enum.GetValues(typeof(EffectKind)).Length == 30,
-                "trap prompts, Warden actions, away signs, both rings and the escape stun keep their codes");
+                (int)EffectKind.FighterStun == 29 && (int)EffectKind.ExileFine == 30 &&
+                (int)EffectKind.DuelWarning == 31 && (int)EffectKind.GambleRing == 32 &&
+                Enum.GetValues(typeof(EffectKind)).Length == 31,
+                "trap prompts, Warden actions, away signs, both rings, the escape stun and the duel warning keep their codes");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));

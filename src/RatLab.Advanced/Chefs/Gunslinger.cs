@@ -1,10 +1,11 @@
 using System;
 using RatLab.API;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>枪手：持枪发激光，沾到鼠就把它拉去决斗。空手时召回餐厅里的枪。决斗流程在 <see cref="Duel"/>。</summary>
+/// <summary>枪手：持枪瞄准一只鼠，把它拉去决斗。空手时召回餐厅里的枪。决斗流程在 <see cref="Duel"/>。</summary>
 internal sealed class Gunslinger : RoleLogic
 {
     internal static readonly TextTable Text = new(typeof(Gunslinger), "gunslinger");
@@ -15,6 +16,10 @@ internal sealed class Gunslinger : RoleLogic
         RecallCooldown = new("recall-cooldown", initial: 90, min: 30, max: 180);
     // 决斗里的一枪，附带 DuelRequest。
     internal const byte Shot = 1;
+    private const byte Recalled = 2;
+    // 手里那团烟只有原版的一半大，冒在眼睛右前方、枪举起来的地方。收到时手还垂着。待试玩。
+    private const float HandPuff = .5f;
+    private static readonly Vector3 HandSpot = new(.55f, -.33f, .9f);
 
     [BuiltInRole]
     internal static RoleInfo Info => new("gunslinger", Text)
@@ -26,7 +31,8 @@ internal sealed class Gunslinger : RoleLogic
         OwnCooldown = true,
         Numbers = new[] { Time, Shots, Stun, RecallCooldown },
         Logic = () => new Gunslinger(),
-        View = () => new GunslingerView()
+        View = () => new GunslingerView(),
+        Received = Receive
     };
 
     // 对手鼠和看暂离牌的人在别人的电脑上。本局数值开局就发给了全员，都读那一份。
@@ -47,13 +53,13 @@ internal sealed class Gunslinger : RoleLogic
     protected override void OnStart()
     {
         if (Session.Roles && !ChefChoice.CanChange)
-            DuelSupply.Grant(Chef);
+            DuelSupply.Grant(Chef, out _);
     }
 
-    // 激光射中了谁由本人选，房主只复核。空手按下没有目标，那是召回。
+    // 选中了谁由本人定，房主只复核。空手按下没有目标，那是召回。
     protected override bool OnUse(in RoleUse use) => use.Target ? Challenge(use) : RecallGun();
 
-    // 激光亮着的时候还不算放成。两人真的进场才扣冷却，见 Entered。
+    // 圈还在收紧的时候不算放成。两人真的进场才扣冷却，见 Entered。
     private bool Challenge(in RoleUse use)
     {
         var request = DuelAim.View(use.Eye, use.Aim);
@@ -75,11 +81,22 @@ internal sealed class Gunslinger : RoleLogic
         double now = Now;
         // 原版拾取确认拿到同一把枪后才扣。拾取的回调若结束了本局，这里已经没有厨师。
         if (ChefChoice.CanChange || now < RecallUntil || !Duel.CanRecall(Chef) || RatStatus.Interacting(Chef) ||
-            !DuelSupply.Grant(Chef) || !Chef)
+            !DuelSupply.Grant(Chef, out var from) || !Chef)
             return false;
+        SignalAll(Recalled, from);
         RecallUntil = now + Number(RecallCooldown);
         ShowWait();
         return true;
+    }
+
+    // 枪原来躺的地方和厨师手里各冒一团烟，人人都看得见。
+    private static void Receive(RoleSignal signal)
+    {
+        if (signal.Code != Recalled)
+            return;
+        WarpFx.At(signal.Read<Vector3>(), DuelMark.PuffSize);
+        if (signal.Player is ChefController chef && chef && chef.CameraPositionTransform)
+            WarpFx.Puff(chef.CameraPositionTransform.position + chef.CameraPositionTransform.rotation * HandSpot, HandPuff);
     }
 
     protected override void OnReceive(in RoleSignal signal)
@@ -124,7 +141,7 @@ internal sealed class Gunslinger : RoleLogic
         _duelAt = Now + Cooldown;
     }
 
-    // 激光射中了，但对方正在忙、刚被抱走或钻了洞。冷却没扣，说一声免得以为坏了。
+    // 选中了，但对方正在忙、刚被抱走或钻了洞。冷却没扣，说一声免得以为坏了。
     internal void Slipped() => Refuse("gunslinger.slipped");
 
     internal void Returned(ChefController chef, RatController rat)
@@ -161,12 +178,16 @@ internal sealed class GunslingerView : RoleView
 
     protected override void OnStart() => _mine = this;
 
-    protected override void OnEnd() => _mine = null;
+    protected override void OnEnd()
+    {
+        _mine = null;
+        DuelMark.Preview(null);
+    }
 
     protected override bool OnPress(ref NetworkObject target)
     {
-        // 激光还亮着就等于这一发没打完，再按不算。
-        if (DuelBeam.Lit)
+        // 线还在闪就等于这一下没打完，再按不算。
+        if (DuelMark.Lit)
             return false;
         bool recall = CanRecall(Chef);
         if (recall ? RecallLeft > 0f : Stuck || DuelLeft > 0f)
@@ -199,6 +220,8 @@ internal sealed class GunslingerView : RoleView
         if (recalling != _recalling)
             NativeHud.Pulse(ready: recall && !recalling);
         _recalling = recalling;
+        // 按下去就是决斗的时候才亮瞄准线。
+        DuelMark.Preview(recall || Stuck || DuelLeft > 0f ? null : Chef);
     }
 
     protected override string Blocked() => Duelling ? "gunslinger.wait" : Stuck ? "gunslinger.equip" :

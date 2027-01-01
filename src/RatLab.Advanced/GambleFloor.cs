@@ -17,6 +17,8 @@ internal sealed class GambleFloor : MonoBehaviour
     private const float Still = .13f, Front = .14f;
     // 桌腿这样的细影子不把边线切碎，断开不到这么多段的照样连上。一段约 30 厘米。
     private const int Gap = 2;
+    // 放逐者的手电照在厨房地砖上就是这个颜色，从录像里量的。大圈没有灯，直接铺这个色。
+    private static readonly Color Peach = new(1f, .65f, .42f);
 
     private readonly bool[] _open = new bool[Cells * Cells];
     private readonly Vector3[] _edge = new Vector3[4 * (Segments + 1)];
@@ -25,14 +27,14 @@ internal sealed class GambleFloor : MonoBehaviour
     private Material _still, _front;
     private Transform _wave;
 
-    internal static GameObject Build(string name, Material line, Material faint)
+    internal static GameObject Build(string name, Material line)
     {
         var ring = new GameObject(name).AddComponent<GambleFloor>();
         ring._line = new Mesh { name = "RatLab · 赌徒圈线" };
         ring._disc = Disc();
         ring._mask = new Texture2D(Cells, Cells, TextureFormat.RGBA32, mipChain: false) { wrapMode = TextureWrapMode.Clamp };
-        ring._still = ring.Ink(faint, Still);
-        ring._front = ring.Ink(faint, Front);
+        ring._still = ring.Ink(line, Still);
+        ring._front = ring.Ink(line, Front);
         ring.Part("Floor", ring._disc, ring._still);
         ring._wave = ring.Part("Front", ring._disc, ring._front);
         ring.Part("Line", ring._line, line);
@@ -168,9 +170,8 @@ internal sealed class GambleFloor : MonoBehaviour
     private Material Ink(Material source, float level)
     {
         var ink = new Material(source);
-        var tint = ink.GetColor(FadedLit.Tint);
-        ink.SetColor(FadedLit.Tint, new Color(tint.r, tint.g, tint.b, level));
-        ink.SetColor("_EmissiveColor", ink.GetColor("_EmissiveColor") * level);
+        ink.SetColor(FadedLit.Tint, new Color(Peach.r, Peach.g, Peach.b, level));
+        ink.SetColor("_EmissiveColor", Peach * (1.15f * level));
         ink.SetTexture("_BaseColorMap", _mask);
         // 手电照过来时不反光，免得地上多一道亮条。
         ink.SetFloat("_Smoothness", 0f);

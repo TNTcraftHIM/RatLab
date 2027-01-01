@@ -8,6 +8,7 @@ internal static class Gamble
 {
     internal const float WallHeight = .6f;
     private static Match _active;
+    private static TeleportTube[] _tubes;
     private static uint _epoch, _lastTurn;
 
     private static bool Host => GameManager.instance && GameManager.instance.IsHost;
@@ -122,9 +123,41 @@ internal static class Gamble
     // 扣留与眩晕独立，醒来还没脱夹的鼠也不能入局。仅有伤势不影响抽取。
     private static bool Available(RatController rat) =>
         !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !RatStatus.Restrained(rat) && !rat.IsInCage() && !rat.EnteredObject &&
-        !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone() && !Duel.Contains(rat) &&
+        !InTube(rat) && !rat.GetCurrentDeathZone() && !Duel.Contains(rat) &&
         !Shepherd.IsMole(Plugin.Seat(rat)) && !Puppet.IsActor(rat) && !Puppet.IsShell(rat) &&
         !Puppet.IsPropActor(rat) && rat != Projection.Body;
+
+    // 原版在厨师端隐藏 Visuals，连管口的触发器也一起停用。只在这种情况下补查鼠身与
+    // 本管起止点之间的短轴，不沿轴向外延伸，也不把两端传送口之间的空间算进去。
+    private static bool InTube(RatController rat)
+    {
+        if (rat.GetCurrentTeleport())
+            return true;
+        if (!Host || GameManager.instance.GetControlledPlayerController() is not ChefController)
+            return false;
+
+        _tubes ??= Object.FindObjectsByType<TeleportTube>(FindObjectsSortMode.None);
+        var body = rat.CharacterController.bounds;
+        foreach (var tube in _tubes)
+        {
+            if (!tube || !tube.IsSpawned || !tube.Visuals || tube.Visuals.gameObject.activeInHierarchy ||
+                !tube.StartPoint || !tube.EndPoint)
+                continue;
+            var link = tube.LinkedTeleporter;
+            if (!link || !link.IsSpawned || link.LinkedTeleporter != tube)
+                continue;
+            var start = tube.StartPoint.position;
+            var axis = tube.EndPoint.position - start;
+            float lengthSquared = axis.sqrMagnitude;
+            float along = Vector3.Dot(body.center - start, axis);
+            if (lengthSquared <= 0 || along < 0 || along > lengthSquared)
+                continue;
+            var point = start + axis * (along / lengthSquared);
+            if (body.ClosestPoint(point) == point)
+                return true;
+        }
+        return false;
+    }
 
     // Ready 可能在本机发出准备通知的调用栈内同步返回，只登记，不在消息处理中切阶段。
     internal static bool Ready(ulong sender, uint turn, ulong actor)
@@ -280,6 +313,7 @@ internal static class Gamble
 
     internal static void Reset()
     {
+        _tubes = null;
         var match = _active;
         if (match == null)
             return;

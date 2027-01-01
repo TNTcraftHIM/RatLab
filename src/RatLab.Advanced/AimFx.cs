@@ -40,9 +40,9 @@ internal static class AimFx
     internal static bool GambleLit(ChefController chef) => _gamble && _ring && _ring.activeSelf && chef &&
         _owner == chef && chef.IsSpawned && AimRules.RingLit(_until, chef.NetworkManager.ServerTime.Time);
 
-    // 本机这只鼠此刻就在亮着的圈里、会被抽到。查法和房主抽人是同一处。读条中的鼠抽不走。
+    // 本机这只鼠此刻就在亮着的圈里、会被抽到。两项查法都和房主抽人是同一处。
     internal static bool GambleThreatens(RatController rat) => GambleLit(_owner) &&
-        Gamble.CanDraw(rat, _origin, (int)Gambler.RingRadius) && !rat.GetCurrentInteractable();
+        Gamble.CanDraw(rat, _origin, (int)Gambler.RingRadius) && !RatStatus.Interacting(rat);
 
     internal static void Play(Cast cast)
     {
@@ -162,13 +162,19 @@ internal static class AimFx
             // 圆心是房主发来的起手位置，身高取这具身体，拼出房主抽人用的那个包围盒。
             var body = chef.CharacterController.bounds.size;
             _origin = new Bounds(spot + Vector3.up * body.y * .5f, body);
-            _ring.GetComponent<GambleFloor>().Show(spot, radius, _origin.extents.y);
+            var floor = _ring.GetComponent<GambleFloor>();
+            floor.Show(spot, radius, _origin.extents.y);
+            // 此帧可能已过 Update。激活前就按剩余时间摆好前沿，复用时也重设贴图。
+            Sweep(floor, radius, until - chef.NetworkManager.ServerTime.Time);
         }
         Place(_ring, spot, radius, gamble ? 0f : Brightness);
         _until = until;
         _owner = chef;
         return true;
     }
+
+    private static void Sweep(GambleFloor floor, float radius, double left) =>
+        floor.Sweep(1f - (float)(left / Gambler.RingSeconds), radius);
 
     private static GameObject Build(string name, ChefController chef, bool preview, bool gamble = false)
     {
@@ -178,7 +184,7 @@ internal static class AimFx
             _inkSoft = Ink(chef, 90, .6f);
         }
         if (gamble)
-            return GambleFloor.Build(name, _ink, _inkSoft);
+            return GambleFloor.Build(name, _ink);
         if (!_curb)
             _curb = Curb();
         var ring = new GameObject(name);
@@ -307,8 +313,8 @@ internal static class AimFx
     {
         private void Update()
         {
-            if (!_owner || !_owner.IsSpawned || _owner.NetworkManager.ServerTime.Time >= _until ||
-                !GameCamera.instance || !GameCamera.instance.Cam)
+            double left = _owner && _owner.IsSpawned ? _until - _owner.NetworkManager.ServerTime.Time : 0d;
+            if (left <= 0 || !GameCamera.instance || !GameCamera.instance.Cam)
             {
                 Hide();
                 return;
@@ -316,7 +322,7 @@ internal static class AimFx
             if (TryGetComponent<GambleFloor>(out var floor))
             {
                 floor.Fit(GameCamera.instance.Cam.transform.position);
-                floor.Sweep(1f - (float)((_until - _owner.NetworkManager.ServerTime.Time) / Gambler.RingSeconds), Gambler.RingRadius);
+                Sweep(floor, Gambler.RingRadius, left);
             }
             else
                 Fit(transform);

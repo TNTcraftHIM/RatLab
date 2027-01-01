@@ -34,6 +34,7 @@ internal static partial class Scenarios
         CheckGunRecallGuest();
         CheckGunRecallRecovery();
         CheckGunBar();
+        CheckDuelWarning();
         CheckLateDuelEffect();
         CheckChallengeAim();
         CheckDuelWin();
@@ -131,17 +132,17 @@ internal static partial class Scenarios
         return PressPacket(RoleKeys.Of(ChefStyle.Gunslinger), NetworkManager.Singleton.ServerTime.Time, lens.position, lens.forward);
     }
 
-    // The laser locks the pair, and the arena opens when it goes out a quarter of a second later.
+    // The press locks the pair, and the arena opens when the ring has closed a quarter of a second later.
     private static void Challenge()
     {
-        int lasers = UiProbe.LaserHits;
+        int marks = UiProbe.MarkHits;
         var chef = Chef.CharacterController.transform.position;
         var rat = Runner.CharacterController.transform.position;
         PressShift();
-        Require(UiProbe.LaserHits == lasers + 1, "the shooter sees one laser, not another for the host's own check");
+        Require(UiProbe.MarkHits == marks + 1, "the shooter sees one ring close, not another for the host's own check");
         Require(Last(Chef).Duel.Empty && Last(Chef).Wait == 0 &&
             Chef.CharacterController.transform.position == chef && Runner.CharacterController.transform.position == rat,
-            "a laser hit neither moves anyone nor spends the cooldown while the beam is still lit");
+            "a press neither moves anyone nor spends the cooldown while the ring is still closing");
         Tick(Time.time + .25f);
     }
 
@@ -214,9 +215,12 @@ internal static partial class Scenarios
         gun.Update();
         gun.Body.position = gun.transform.position = new Vector3(150, -25, -80);
         Tick(Time.time + .5f);
-        int misses = UiProbe.DuelMisses;
+        int misses = UiProbe.DuelMisses, smoke = UiProbe.WarpSmoke.Count;
+        var lying = gun.transform.position;
         PressShift();
         var state = Last(Chef);
+        Require(UiProbe.WarpSmoke.Count == smoke + 2 && UiProbe.WarpSmoke[smoke] == lying,
+            "a recall puffs once where the gun was lying and once by the chef's hand");
         Require(state.GunRecallUntil == Net.ServerTime.Time + 90 && state.Wait == 0 && state.Duel.Empty &&
             Chef.HeldObject == pickup && pickup.HeldBy == Chef && pickup.Pickups == 2 && UiProbe.DuelMisses == misses,
             "empty-handed Shift recalls the original gun once without aiming, challenging or spending the duel cooldown");
@@ -253,6 +257,7 @@ internal static partial class Scenarios
         PressShift();
         Require(!Chef.HeldObject && !pickup.HeldBy && pickup.Drops == 3 && Last(Chef).GunRecallUntil == state.GunRecallUntil,
             "a normal rat drop cannot bypass the chef's recall timer");
+        Require(UiProbe.WarpSmoke.Count == smoke + 2, "a refused recall makes no smoke");
         pickup.CompleteInstantInteraction(Chef);
         gun.Update();
         Require(gun.EquipAwards == 1 && Chef.HeldObject == pickup, "manual gun pickup remains available during recall cooldown");
@@ -506,11 +511,58 @@ internal static partial class Scenarios
         Require(Chef.HeldObject == gun.Pickup, "the usable bar really recalls the gun");
         Bar("the gun in hand brings back the rest of the duel cooldown", 31, Wait("duel-wait", 31), null, null, null);
         Require(Last(Chef).Cooldown == 60, "the bar still measures the full duel cooldown");
-        int denials = UiProbe.Denials, lasers = UiProbe.LaserHits;
+        int denials = UiProbe.Denials, marks = UiProbe.MarkHits;
         PressShift();
-        Require(UiProbe.Denials == denials + 1 && UiProbe.LaserHits == lasers, "a cooling duel denies the press without a laser");
+        Require(UiProbe.Denials == denials + 1 && UiProbe.MarkHits == marks, "a cooling duel denies the press without closing a ring");
+        Require(!UiProbe.SightOn, "the laser sight stays dark while the duel cools down");
         Tick(start + 60);
         Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, null, null);
+        Require(UiProbe.SightOn, "the laser sight lights up once the gun is in hand and the duel is ready");
+    }
+
+    private static void CheckDuelWarning()
+    {
+        var settings = SharedGameSettings.Current;
+        bool original = settings.ThunderEnabled;
+        try
+        {
+            foreach (bool flash in new[] { true, false })
+            {
+                settings.ThunderEnabled = flash;
+                StartDuelRound();
+                int sent = Bus.Sent.Count, heard = UiProbe.DuelWarnings.Count;
+                double until = Net.ServerTime.Time + .25;
+                var opening = Snapshot(Runner);
+                PressShift();
+                var warning = Effects(sent, EffectKind.DuelWarning).Single();
+                var cast = warning.Cast;
+                Require(warning.Id == Runner.OwnerClientId && warning.Bytes.Length == 41 &&
+                    cast.Actor == Runner.NetworkObjectId && cast.Start == until && cast.X == 0 && cast.Y == 0 &&
+                    cast.Z == 0 && cast.Yaw == 0 && UiProbe.DuelWarnings.Count == heard && Last(Chef).Duel.Empty,
+                    "the quarter-second lock warns only the target rat before either player moves");
+                AsGuest(Runner, messages =>
+                {
+                    messages.Inject(Scout.OwnerClientId, warning.Bytes);
+                    messages.Inject(0, ActionPacket(cast with { Actor = Scout.NetworkObjectId }));
+                    messages.Inject(0, ActionPacket(cast with { Start = until - .25 }));
+                    messages.Inject(0, ActionPacket(cast with { Start = until + 1 }));
+                    messages.Inject(0, ActionPacket(cast with { X = 1 }));
+                    Require(UiProbe.DuelWarnings.Count == heard, "invalid, stale or misdirected lock warnings stay silent");
+                    messages.Inject(0, warning.Bytes);
+                    messages.Inject(0, warning.Bytes);
+                    Require(UiProbe.DuelWarnings.Count == heard + 1 &&
+                        UiProbe.DuelWarnings.Last() == (Runner.NetworkObjectId, until, flash) && messages.Sent.Count == 0,
+                        flash ? "the target requests one warning with a flash" : "disabling flashes preserves one sound request");
+                }, opening);
+            }
+            StartDuelRound(3);
+            int before = Bus.Sent.Count, warnings = UiProbe.DuelWarnings.Count;
+            Bus.Inject(Chef.OwnerClientId, DuelPacket(Runner.NetworkObjectId));
+            Require(Effects(before, EffectKind.DuelWarning).Length == 0 && UiProbe.DuelWarnings.Count == warnings + 1 &&
+                UiProbe.DuelWarnings.Last() == (Runner.NetworkObjectId, Net.ServerTime.Time + .25, false),
+                "a targeted host rat requests the sound locally without alerting the shooter or either teammate");
+        }
+        finally { settings.ThunderEnabled = original; }
     }
 
     // The host accepts the last shot just before expiry. Its effect reaches the shooter after local retreat.
@@ -531,11 +583,15 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { target };
         var shot = DuelPacket(duel.Gun, 1, duel.Until);
         Bus.Inject(3, shot);
-        var won = Snapshot(Chef);
+        float firedAt = Time.time;
+        var hit = Snapshot(Chef);
         var impact = gun.GunTrailRenderer.GetPosition(1);
-        Require(Decode<Frame>(won).Duel.Phase == DuelPhase.Won && gun.Effects == 1,
+        Require(Decode<Frame>(hit).Duel.Phase == DuelPhase.Hit && gun.Effects == 1,
             "the host accepts one winning shot before the guest's local timeout");
+        FinishWinningShot(gun);
+        var won = Snapshot(Chef);
 
+        Time.time = firedAt;
         Chef.CharacterController.transform.position = ChefHome;
         AsGuest(Chef, messages =>
         {
@@ -557,6 +613,15 @@ internal static partial class Scenarios
             Require(gun.Effects == 1 && AudioProbe.GunShots.Count == sounds + 1 &&
                 gun.GunTrailRenderer.Writes == writes && GameCamera.instance.Screenshake == 0,
                 "a final shot echoed after local timeout cannot replay sound, trail or shake");
+            messages.Inject(0, hit);
+            Draw();
+            Require(!UiProbe.DuelRoom && Chef.Teleports == 2,
+                "a delayed hit cannot repeat the entry after the guest's original timeout");
+            Tick(firedAt + .3125f);
+            messages.Inject(0, hit);
+            Draw();
+            Require(!UiProbe.DuelRoom && Chef.Teleports == 2 && Chef.CharacterController.transform.position == ChefHome,
+                "an expired hit after local retreat cannot pull the guest back into the room");
             messages.Inject(0, won);
             Draw();
             Require(Decode<Frame>(UiProbe.LocalFrame).Duel.Phase == DuelPhase.Won && Chef.Teleports == 2,
@@ -589,11 +654,11 @@ internal static partial class Scenarios
             }
 
             // GunRange uses radius 0.1 m. The clear gap to the crosshair is measured from its surface.
-            // Three 0.2 m bodies make a laser 0.3 m from center to edge, the same at any distance.
+            // Three 0.2 m bodies make an aim 0.3 m from center to edge, the same at any distance.
             foreach (float depth in new[] { 2f, 4f, 10f })
             {
-                Aim(Runner, $"a 0.28 m gap at {depth} m is inside the laser", At(Runner, .38f, depth));
-                Aim(null, $"a 0.32 m gap at {depth} m is outside the laser", At(Runner, .42f, depth));
+                Aim(Runner, $"a 0.28 m gap at {depth} m is inside the aim", At(Runner, .38f, depth));
+                Aim(null, $"a 0.32 m gap at {depth} m is outside the aim", At(Runner, .42f, depth));
             }
             Aim(Runner, "an exact center hit wins over a closer side target", At(Scout, .15f, 3), At(Runner, 0, 6));
             Aim(Scout, "the rat nearer the crosshair wins independently of scene order", At(Runner, .2f, 4), At(Scout, -.15f, 5));
@@ -628,8 +693,8 @@ internal static partial class Scenarios
                 return body;
             }
             // At 7 m the covered 2 cm cap is all that overlaps the beam. At 4 m the center itself is inside.
-            Aim(null, "a visible center outside the laser cannot rescue a covered edge", wall, PartlyHidden(.38f, 7));
-            Aim(Runner, "a visible center inside the laser counts even when its nearest edge is covered", wall, PartlyHidden(.2f, 4));
+            Aim(null, "a visible center outside the aim cannot rescue a covered edge", wall, PartlyHidden(.38f, 7));
+            Aim(Runner, "a visible center inside the aim counts even when its nearest edge is covered", wall, PartlyHidden(.2f, 4));
 
             // At 4 m the post hides about 4.2 cm on either side of the axis. The rat extends 10 cm each way.
             var post = Obstruction(2);
@@ -654,7 +719,42 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { left, right, GunTarget(Runner) };
         Challenge();
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Rat == Runner.NetworkObjectId,
-            "widening the server tolerance preserves the laser hit through the gap");
+            "widening the server tolerance preserves the hit through the gap");
+    }
+
+    // Sample on either side of 300 ms. The absolute deadlines are doubles while the simulated engine ticks in floats.
+    private static void FinishWinningShot(GunInteractable gun, bool disconnectTarget = false)
+    {
+        float firedAt = Time.time;
+        var hit = Last(Chef).Duel;
+        var owner = Game.GetControlledPlayerController();
+        var position = owner.CharacterController.transform.position;
+        int bullets = gun.BulletCountVar.Value, effects = gun.Effects;
+        Require(hit.Phase == DuelPhase.Hit && hit.InRoom && hit.Until == Net.ServerTime.Time + .3 &&
+            Last(Runner).Duel.Equals(hit) && UiProbe.DuelRoom && !owner.CanControlCharacter() && gun.Reload.Loads == 1,
+            "the hit locks the result, pays once and freezes the local participant in the room");
+        if (owner == Chef)
+        {
+            gun.CompleteInstantInteraction(Chef);
+            gun.ShootServerRpc(Vector3.zero, Vector3.forward, Chef.OwnerClientId);
+            Chef.Velocity = new Vector3(.2f, 0, -.1f);
+            Chef.PhysicsTick();
+            Require(Chef.Velocity == Vector3.zero, "the winning chef loses all horizontal momentum");
+        }
+        if (disconnectTarget)
+            Net.Disconnect(Runner.OwnerClientId);
+        Tick(firedAt + .296875f);
+        Draw();
+        Require(Last(Chef).Duel.Equals(hit) && UiProbe.DuelRoom && !owner.CanControlCharacter() &&
+            owner.CharacterController.transform.position == position && gun.StockShots == 0 && gun.Effects == effects &&
+            gun.BulletCountVar.Value == bullets && gun.Reload.Loads == 1,
+            "movement, another shot and the original timeout cannot disturb a hit during its final 300 ms");
+        Tick(firedAt + .3125f);
+        Draw();
+        var won = Last(Chef).Duel;
+        Require(won.Phase == DuelPhase.Won && won.Until == hit.Until + 1.25 && won.Ammo == hit.Ammo &&
+            !UiProbe.DuelRoom && owner.CanControlCharacter() && gun.Reload.Loads == 1 && gun.BulletCountVar.Value == bullets,
+            "the first tick after the hit deadline returns the players without paying twice or extending the result");
     }
 
     private static void CheckDuelWin()
@@ -688,7 +788,7 @@ internal static partial class Scenarios
         Require(gun.EquipAwards == 1, "a deliberate stock pickup still reaches the normal award path");
         int misses = UiProbe.DuelMisses;
         AimAt(target.bounds.center + new Vector3(.45f));
-        Miss("the laser cannot snap to a rat it does not touch");
+        Miss("the aim cannot snap to a rat it does not touch");
         Require(UiProbe.DuelMisses == misses + 1, "an actual aim miss reaches the free retry hint once");
         AimAt(target.bounds.center);
         GunRange.Objects = new[] { target, Obstruction(1) };
@@ -800,17 +900,21 @@ internal static partial class Scenarios
         AimAt(target.bounds.center + new Vector3(.20f));
         gun.CompleteInstantInteraction(Chef);
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 1 && gun.BulletCountVar.Value == 0,
-            "a gap wide enough for the laser still misses the actual duel shot");
+            "a gap wide enough for the duel press still misses the actual duel shot");
         AimAt(target.bounds.center);
         GunRange.Objects = contacts.Concat(new[] { target }).ToArray();
         gun.CompleteInstantInteraction(Chef);
+        float firedAt = Time.time;
         var result = Last(Chef).Duel;
-        var won = Snapshot(Runner);
-        Require(result.Phase == DuelPhase.Won && result.Ammo == 0 && result.Until == Net.ServerTime.Time + 1.25 &&
+        var hit = Snapshot(Runner);
+        Require(result.Phase == DuelPhase.Hit && result.Ammo == 0 && result.Until == Net.ServerTime.Time + .3 &&
             gun.StockShots == 0 && gun.Effects == 3 && AudioProbe.GunShots.Count == sounds + 3 &&
             gun.BulletCountVar.Value == 2 && gun.Reload.Loads == 1 &&
             Runner.RatStateVar.Value == RatController.RatState.Normal && Last(Runner).Duel.Equals(result),
             "the last round finds a target beyond the initial ray capacity without a lethal shot, loading two bullets once");
+        Require(Chef.Teleports == 1 && UiProbe.AwaySigns.Count == 2, "the hit keeps both departure signs in place");
+        FinishWinningShot(gun);
+        var won = Snapshot(Runner);
         Require(!UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0 && Chef.Teleports == 2 &&
             Chef.CharacterController.transform.position == ChefHome && Chef.CanControlCharacter() &&
             gun.GetText(Chef) == "Shoot 2" && Chef.HeldObject == gun.Pickup && gun.Pickup.Drops == drops && gun.Sync.Teleports == 0,
@@ -818,10 +922,11 @@ internal static partial class Scenarios
         gun.CompleteInstantInteraction(Chef);
         Require(gun.StockShots == 1 && gun.BulletCountVar.Value == 1, "the next stock shot uses just one of the two rewards");
         Runner.CharacterController.transform.position = RatHome;
-        CheckRatAndSpectator(entered, remaining, won, spectatorOpening, spectator, Snapshot(Scout), gun);
+        Time.time = firedAt;
+        CheckRatAndSpectator(entered, remaining, hit, won, spectatorOpening, spectator, Snapshot(Scout), gun);
     }
 
-    private static void CheckRatAndSpectator(byte[] entered, byte[] remaining, byte[] won, byte[] spectatorOpening,
+    private static void CheckRatAndSpectator(byte[] entered, byte[] remaining, byte[] hit, byte[] won, byte[] spectatorOpening,
         byte[] spectator, byte[] spectatorWon, GunInteractable gun)
     {
         var arenaImpact = gun.GunTrailRenderer.GetPosition(1);
@@ -870,11 +975,28 @@ internal static partial class Scenarios
             Require(Runner.NativeJumps == 1 && body.AppliedStep.y > 0 && body.transform.position == moved &&
                 Decode<Frame>(UiProbe.LocalFrame).Duel.Ammo == 2,
                 "jump and movement survive repeated active snapshots and ammunition changes");
+            float firedAt = Time.time;
+            int moves = Runner.BodyMoves;
+            messages.Inject(0, hit);
+            messages.Inject(0, hit);
+            Runner.Velocity.x = .1f;
+            Runner.PhysicsTick();
+            Tick(firedAt + .296875f);
+            Draw();
+            Require(Decode<Frame>(UiProbe.LocalFrame).Duel.Phase == DuelPhase.Hit && UiProbe.DuelRoom &&
+                !Runner.CanControlCharacter() && Runner.BodyMoves == moves && Runner.MoveDuringStep == Vector3.zero &&
+                body.transform.position.x == moved.x && body.transform.position.z == moved.z,
+                "repeated hit frames freeze the dodging guest without replaying the entry or returning early");
+            Tick(firedAt + .3125f);
+            Draw();
+            Require(!UiProbe.DuelRoom && Runner.BodyMoves == moves + 1 && body.transform.position == RatHome,
+                "the guest returns at the hit deadline even if the won frame is late");
             messages.Inject(0, won);
             Draw();
             Require(body.transform.position == RatHome && Runner.FirstPersonCameraPosition.rotation.Equals(originalLook) &&
-                !UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0 && Runner.CanControlCharacter() && messages.Sent.Count == 0,
-                "the result returns the rat and its view immediately with no local skill or control transfer");
+                Runner.BodyMoves == moves + 1 && !UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0 &&
+                Runner.CanControlCharacter() && messages.Sent.Count == 0,
+                "the delayed result preserves the restored rat and its view without a second return");
             body.transform.position += Vector3.forward;
             messages.Inject(0, won);
             Require(body.transform.position == RatHome + Vector3.forward, "repeating a result cannot drag the owner back twice");
@@ -1002,12 +1124,13 @@ internal static partial class Scenarios
             var result = Last(Chef).Duel;
             if (!late)
             {
-                Require(result.Phase == DuelPhase.Won && result.Until == Net.ServerTime.Time + 1.25 &&
+                Require(result.Phase == DuelPhase.Hit && result.Until == Net.ServerTime.Time + .3 &&
                     gun.BulletCountVar.Value == 4 && gun.Reload.Loads == 1 && gun.Pickup.Drops == 0 &&
-                    Chef.CanControlCharacter() && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef,
+                    !Chef.CanControlCharacter() && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef,
                     "a hit just before ten seconds keeps the loaded gun and adds two real rounds");
                 Require(Last(Chef).Wait == (Last(Chef).Cooldown - 9.984375f) / 2 && Last(Chef).GunRecallUntil == 0,
                     "winning halves the rest of the duel cooldown and leaves recall alone");
+                FinishWinningShot(gun, disconnectTarget: true);
             }
             else
             {
@@ -1035,9 +1158,12 @@ internal static partial class Scenarios
         var shot = DuelPacket(duel.Gun, duel.Ammo, duel.Until);
         Bus.Inject(3, shot);
         Bus.Inject(3, shot);
-        Require(Last(Chef).Duel.Phase == DuelPhase.Won && gun.BulletCountVar.Value == 4 && gun.Reload.Loads == 1 &&
-            gun.Effects == 1 && bullets.Count == 0 && Runner.CharacterController.transform.position == RatHome,
-            "the server rewards a repeated winning shot once and sends the rat back to its departure point");
+        Require(Last(Chef).Duel.Phase == DuelPhase.Hit && gun.BulletCountVar.Value == 4 && gun.Reload.Loads == 1 &&
+            gun.Effects == 1 && bullets.Count == 0 && Runner.CharacterController.transform.position != RatHome,
+            "the server rewards a repeated winning shot once while both players stay in the room");
+        FinishWinningShot(gun);
+        Require(Runner.CharacterController.transform.position == RatHome && Runner.BodyMoves == 2,
+            "the host rat returns to its departure point once");
 
         // Exercise the same production settlement after changes to the gun between adjudication and reward.
         var reward = _advanced.GetType().Assembly.GetType("RatLab.Advanced.DuelSupply", throwOnError: true)
@@ -1111,7 +1237,7 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { GunTarget(Runner) };
         before = Bus.Sent.Count;
         Bus.Inject(3, start);
-        Require(Refusals(before) == 1, "the host refuses a rat more than half a meter outside the laser and says so");
+        Require(Refusals(before) == 1, "the host refuses a rat more than half a meter outside the aim and says so");
         Runner.CharacterController.transform.position = RatHome + new Vector3(-.5f);
         GunRange.Objects = new[] { GunTarget(Runner) };
         Bus.Inject(3, start);

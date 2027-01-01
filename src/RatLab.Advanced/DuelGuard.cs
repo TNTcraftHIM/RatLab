@@ -36,7 +36,7 @@ internal static class DuelGuard
         if (state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId &&
             __instance.HeldBy is ChefController chef)
             return !Duel.Stunned(chef);
-        return (state.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None) || !__instance.IsOwner ||
+        return (!state.InRoom && Exile.State.Kind == ExileKind.None) || !__instance.IsOwner ||
             __instance.HeldBy is not RatController rat || !Duel.Contains(rat);
     }
 
@@ -53,6 +53,6 @@ internal static class DuelGuard
 
     // 只拦参与者本机的闪光和震屏，其余人的天气和落雷照常。
     [HarmonyPrefix, HarmonyPatch(typeof(GameCamera), nameof(GameCamera.DoThunder))]
-    private static bool Thunder() => (Duel.State.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None) ||
+    private static bool Thunder() => (!Duel.State.InRoom && Exile.State.Kind == ExileKind.None) ||
         !GameManager.instance || !Duel.Contains(GameManager.instance.GetControlledPlayerController());
 }

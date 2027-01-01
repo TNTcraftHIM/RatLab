@@ -1615,6 +1615,20 @@ static void CheckKitchen(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         Calls(burn, "System.Void PickUpInteractable::DespawnServerRpc(System.Boolean)")[0].Offset,
         "Release a carried napkin before consuming it.");
     Calls(Method("RestaurantMap", "InWater"), "System.Boolean RatLab.API.IRestaurantLayout::InWater(UnityEngine.Bounds)");
+
+    // 复用原版粒子形状，换上独立的面粉材质后再播放，不改袋子或烟雾预制件的共享材质。
+    var puff = Method("FlourDust", "Puff");
+    Calls(Method("FlourDust", "Burst"), puff.FullName);
+    var stop = Calls(puff, "System.Void UnityEngine.ParticleSystem::Stop(System.Boolean,UnityEngine.ParticleSystemStopBehavior)")[0];
+    var paint = Calls(puff, "System.Void UnityEngine.Renderer::set_sharedMaterial(UnityEngine.Material)")[0];
+    var burst = Calls(puff, "System.Void UnityEngine.ParticleSystem/EmissionModule::SetBursts(UnityEngine.ParticleSystem/Burst[])")[0];
+    var play = Calls(puff, "System.Void UnityEngine.ParticleSystem::Play()")[0];
+    Require(stop.Offset < paint.Offset && paint.Offset < play.Offset && stop.Offset < burst.Offset && burst.Offset < play.Offset &&
+        Calls(puff, "UnityEngine.Material UnityEngine.Renderer::get_sharedMaterial()")[0].Next?.Operand is MethodReference
+        { FullName: "System.Void UnityEngine.Material::.ctor(UnityEngine.Material)" } &&
+        paint.Previous?.Operand is FieldReference material && Calls(Method("FlourDust", "OnDestroy"),
+            "System.Void UnityEngine.Object::Destroy(UnityEngine.Object)", hasThis: false)[0].Previous?.Operand == material,
+        "Set up the flour burst before playback and release its copied material on destruction.");
 }
 
 static void CheckRelight(MethodDefinition blow, MethodDefinition offer, MethodDefinition text, MethodDefinition receive)
@@ -3300,7 +3314,7 @@ static void CheckActionMessages(ModuleDefinition plugin)
     }
 
     var kinds = plugin.GetType("RatLab.Advanced.EffectKind").Fields;
-    foreach (var (kind, value) in new[] { ("SnarePrompt", 24), ("WardenEnd", 25), ("WardenHold", 26), ("Away", 27) })
+    foreach (var (kind, value) in new[] { ("SnarePrompt", 24), ("WardenEnd", 25), ("WardenHold", 26), ("Away", 27), ("DuelWarning", 31) })
         Require(kinds.Single(f => f.Name == kind).Constant is int code && code == value,
             $"Expected event {value} for {kind}.");
 }
@@ -3439,7 +3453,7 @@ static void CheckCardActions(ModuleDefinition plugin)
     Calls(Method("Gamble/Match", "Release"), Method("Gambler", "Return").FullName, 2);
     foreach (var (type, name) in new[]
     {
-        ("Movement", "Control"), ("Movement", "Before"), ("Movement", "AfterInput"), ("ChefMovement", "Before"),
+        ("Movement", "Paused"), ("Movement", "Before"), ("ChefMovement", "Before"),
         ("PuppetView", "Emote"), ("PuppetView", "Look"), ("CloakGuard", "PrepareInteractions"),
         ("CloakGuard", "Allowed"), ("DuelGun", "Drop"), ("DuelGuard", "Enter"),
         ("RatStatus", "OnFoot"), ("Swap", "Movable"), ("Jobs", "TryUse")
@@ -3950,11 +3964,17 @@ static void CheckBowlRoom(ModuleDefinition plugin, List<Hook> patches)
     Call(Method("DuelGuard", "Enter"), "BowlProps", "Entering");
     Call(Method("DuelGun", "Drop"), "BowlProps", "Dropping");
 
-    // 进场时才冻结原版输入。揭碗和追抓各自要求一项真的交互，不能由数字键或场景逻辑代按。
+    // 双方的物理步与输入共用暂停判定。猜碗仅准备阶段停住，决斗仅命中后停住。
     foreach (var (type, name) in new[] { ("Movement", "Control"), ("Movement", "Before"),
-        ("Movement", "AfterInput"), ("ChefMovement", "Before"), ("PuppetView", "Look") })
-        Require(Call(Method(type, name), "Gamble", "get_Phase").Next.OpCode.Code == Code.Ldc_I4_5,
-            $"Restrict the input freeze to preparation in {type}.{name}.");
+        ("Movement", "AfterInput"), ("ChefMovement", "Before") })
+        Call(Method(type, name), "Movement", "Paused");
+    var paused = Method("Movement", "Paused");
+    foreach (var gate in new[] { paused, Method("PuppetView", "Look") })
+        Require(Call(gate, "Gamble", "get_Phase").Next.OpCode.Code == Code.Ldc_I4_5,
+            $"Restrict the wager freeze to preparation in {gate.FullName}.");
+    Calls(paused, "System.Boolean RatLab.Advanced.Duel::Contains(PlayerController)", hasThis: false);
+    Require(paused.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "DuelState", Name: "Phase" } &&
+        LoadInt(i.Next) == 5), "Check for the hit phase before pausing duelists.");
     var wait = Method("GambleView", "WaitForRelease");
     var sample = Method("GambleView", "SampleMove");
     var latch = Method("GambleView", "AwaitMove");
@@ -4213,6 +4233,52 @@ static void CheckGunRecall(ModuleDefinition plugin)
     }
 }
 
+static void CheckDuelWarning(ModuleDefinition plugin, MethodDefinition begin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    // 鼠的身体编号和收件连接都必须来自房主实际锁定的那只鼠。
+    var target = Call(begin, "DuelAim", "Resolve");
+    var check = Call(begin, "DuelGuard", "CanEnter");
+    var actor = Calls(begin, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_NetworkObjectId()")[0];
+    var owner = Calls(begin, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()")[0];
+    var send = Call(begin, "Session", "Emit");
+    Require(target.Offset < check.Offset && check.Offset < actor.Offset && ReadsSaved(target.Next, actor.Previous) &&
+        ReadsSaved(target.Next, owner.Previous) && actor.Next?.Operand is FieldReference { Name: "Actor" } &&
+        send.Previous?.OpCode.Code == Code.Newobj && send.Previous.Previous == owner &&
+        begin.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "Kind" } && LoadInt(i.Previous) == 31) &&
+        begin.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "Start" } &&
+            i.Previous?.Operand is FieldReference { Name: "_pullAt" }),
+        "Send the lock deadline and resolved rat ID only to that rat's owner.");
+
+    Call(Method("FieldEffects", "Play"), "DuelWarning", "Receive");
+    Call(Method("FieldEffects", "Clear"), "DuelWarningFlash", "Clear");
+    var receive = Method("DuelWarning", "Receive");
+    var show = Call(receive, "DuelWarningFlash", "Play");
+    Require(Calls(receive, "System.Double Unity.Netcode.NetworkTime::get_Time()")[0].Offset < show.Offset &&
+        Calls(receive, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0].Offset < show.Offset &&
+        Call(receive, "LocalView", "TryGetActorFrame").Offset < show.Offset &&
+        show.Previous?.Operand is FieldReference { FullName: "System.Boolean SharedGameSettings::ThunderEnabled" },
+        "Check the local actor and deadline and respect the game's flash setting.");
+    var play = Method("DuelWarningFlash", "Play");
+    var sound = Call(play, "DuelWarningFlash", "Sound");
+    var input = Calls(play, "System.Void UnityEngine.UI.Graphic::set_raycastTarget(System.Boolean)")[0];
+    Require(sound.Offset < input.Offset && input.Previous.OpCode.Code == Code.Ldc_I4_0,
+        "Keep the local warning audible without a flash and leave the controls clickable.");
+    var audio = Method("DuelWarningFlash", "Sound");
+    var start = Calls(audio, "FMOD.RESULT FMOD.Studio.EventInstance::start()")[0];
+    var release = Calls(audio, "FMOD.RESULT FMOD.Studio.EventInstance::release()")[0];
+    Require(Calls(audio, "FMOD.RESULT FMOD.Studio.EventInstance::set3DAttributes(FMOD.ATTRIBUTES_3D)")[0].Offset < start.Offset &&
+        Calls(audio, "FMOD.RESULT FMOD.Studio.EventInstance::setVolume(System.Single)")[0].Offset < start.Offset &&
+        audio.Body.ExceptionHandlers.Any(h => h.HandlerType == ExceptionHandlerType.Finally &&
+            h.TryStart.Offset <= start.Offset && start.Offset < h.TryEnd.Offset &&
+            h.HandlerStart.Offset <= release.Offset && release.Offset < h.HandlerEnd.Offset),
+        "Position and attenuate the local warning before playback and release the FMOD instance.");
+}
+
 static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
 {
     MethodDefinition Method(string type, string name) =>
@@ -4224,16 +4290,20 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var input = game.GetType("InputController").Methods.Single(m => m.Name == "GetSprintStarted");
     Calls(input, "System.Boolean UnityEngine.InputSystem.InputAction::WasPressedThisFrame()");
     Calls(Method("LocalView", "PressRole"), input.FullName);
-    // 画面先答应，这一下才发出去。激光还亮着时不再打一发，没射中就提示重来。
+    // 画面先答应，这一下才发出去。圈还在收紧时不再来一下，没瞄到就提示重来。
     var stage = Method("RoleStage", "Press");
     Require(stage.Body.Instructions.Single(i => i.OpCode.Code == Code.Newobj && i.Operand is MethodReference { DeclaringType.FullName: "System.Action" }).Offset <
         stage.Body.Instructions.Single(i => i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Press" }).Offset,
         "Ask the role's view before sending its press.");
     var pressed = Method("GunslingerView", "OnPress");
     var aim = Call(pressed, "DuelAim", "TryRequest");
-    Require(Call(pressed, "DuelBeam", "get_Lit").Offset < aim.Offset && aim.Offset < Call(pressed, "NativeHud", "DuelMiss").Offset,
+    Require(Call(pressed, "DuelMark", "get_Lit").Offset < aim.Offset && aim.Offset < Call(pressed, "NativeHud", "DuelMiss").Offset,
         "Check the crosshair after the chef's key press and before sending a challenge.");
-    var local = Method("DuelAim", "TryRequest");
+    // 平时的圈和按下的那一下都问 TrySelect，套着谁就是拉谁。
+    var press = Method("DuelAim", "TryRequest");
+    var local = Method("DuelAim", "TrySelect");
+    Call(Method("DuelMark", "LateUpdate"), "DuelAim", "TrySelect");
+    Call(Method("GunslingerView", "OnTick"), "DuelMark", "Preview");
     var hit = Method("DuelAim", "Hit");
     var select = Method("DuelAim", "Select");
     var touched = Method("DuelAim", "Touched");
@@ -4260,13 +4330,13 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         Call(hostAim, "BeamRules", "Radius").Offset < confirm[0].Offset &&
         confirm[0].Offset < widened.Offset && widened.Offset < confirm[1].Offset,
         "Both peers check sight. The host retries with network tolerance only after the original beam.");
-    // 激光只在厨师本机画。房主复核时不能再放一次，也没有别的地方能放。
-    Require(plugin.Types.SelectMany(t => t.Methods).Where(m => m.HasBody && m != local).All(m =>
-            !m.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "DuelBeam", Name: "Fire" })) &&
-        Call(local, "DuelAim", "Select").Offset < Call(local, "DuelBeam", "Fire").Offset,
-        "Show the laser only on the shooting chef's own machine.");
+    // 线和圈只在厨师本机闪。房主复核时不能再来一次，也没有别的地方能放。
+    Require(plugin.Types.SelectMany(t => t.Methods).Where(m => m.HasBody && m != press).All(m =>
+            !m.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "DuelMark", Name: "Fire" })) &&
+        Call(press, "DuelAim", "TrySelect").Offset < Call(press, "DuelMark", "Fire").Offset,
+        "Close the ring only on the shooting chef's own machine.");
     Calls(hit, touched.FullName, 0, hasThis: false);
-    // 先查正中目标，球扫只给落空的线补候选。激光和决斗弹共用这一套，只差粗细。
+    // 先查正中目标，球扫只给落空的线补候选。准星和决斗弹共用这一套，只差粗细。
     var query = Method("HitQuery", "Cast");
     Calls(hit, query.FullName, hasThis: false);
     foreach (var source in new[] { select, reaches })
@@ -4307,14 +4377,13 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "Grant the opening gun once, after the identities are out and the choice is settled.");
     var challenge = Method("Gunslinger", "Challenge");
     var begin = Method("Duel", "Begin");
-    // 激光射中时只锁定。亮完再核对一次双方，真的进场才开始冷却。
+    // 按下时只锁定。圈收完再核对一次双方，真的进场才开始冷却。
     var arrive = Method("Duel", "Enter");
     Call(arrive, "Gunslinger", "get_Seconds");
     Call(arrive, "Gunslinger", "get_Rounds");
     Call(Method("Duel", "Finish"), "Gunslinger", "get_StunSeconds");
-    Require(Call(challenge, "Duel", "Begin").Offset < Call(challenge, "ChefChoice", "Lock").Offset, "Settle the style only once the laser has hit.");
-    Require(Call(begin, "DuelAim", "Resolve").Offset < Call(begin, "DuelGuard", "CanEnter").Offset,
-        "Check the target on the host before locking the pair.");
+    Require(Call(challenge, "Duel", "Begin").Offset < Call(challenge, "ChefChoice", "Lock").Offset, "Settle the style only once the press has caught a rat.");
+    CheckDuelWarning(plugin, begin);
     Call(Method("Duel", "Tick"), "Duel", "Enter");
     var allowed = Call(arrive, "DuelGuard", "CanEnter");
     var room = Call(arrive, "DuelStage", "Ensure");
@@ -4377,13 +4446,27 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Require(Call(release, "DuelGun", "Ready").Offset < drop.Offset && drop.Offset < holder.Offset &&
         holder.Offset < owned.Offset && owned.Offset < land.Offset && land.Offset < place.Offset,
         "Release the same gun through the game and check ownership before placing it back in the restaurant.");
-    var reward = Call(finish, "DuelSupply", "Reward");
-    Require(Calls(finish, Method("Gunslinger", "Won").FullName)[0].Offset < reward.Offset, "Shorten the cooldown together with the prize.");
-    Require(clear.Offset < reward.Offset && finish.Body.Instructions.Any(i =>
-        i.Offset < reward.Offset && i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
-        i.Previous?.OpCode.Code == Code.Ldc_I4_2 && i.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
-        i.Operand is Instruction skip && skip.Offset > reward.Offset),
-        "Return to restaurant ammunition and grant the prize only on a win.");
+    // 末发命中时先锁定胜负、减冷却并发奖。留场结束才回程，回程不能再发一次。
+    var hitPhase = fire.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { DeclaringType.Name: "DuelState", Name: "Phase" });
+    var deadline = fire.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { DeclaringType.Name: "DuelState", Name: "Until" });
+    var won = Calls(fire, Method("Gunslinger", "Won").FullName)[0];
+    var reward = Call(fire, "DuelSupply", "Reward");
+    Require(plugin.GetType("RatLab.Advanced.DuelPhase").Fields.Single(f => f.Name == "Hit").Constant is (byte)5 &&
+        LoadInt(hitPhase.Previous) == 5 && hitPhase.Offset < deadline.Offset && deadline.Previous?.OpCode.Code == Code.Add &&
+        deadline.Previous.Previous?.Operand is .3d && deadline.Offset < won.Offset && won.Offset < reward.Offset &&
+        fire.Body.Instructions.Any(i => i.Offset > shot.Offset && i.Offset < hitPhase.Offset &&
+            i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand is Instruction skip && skip.Offset > reward.Offset),
+        "A hit must start the 0.3 second freeze before granting the cooldown reduction and prize.");
+    Calls(finish, Method("Gunslinger", "Won").FullName, 0);
+    Calls(finish, Method("DuelSupply", "Reward").FullName, 0, hasThis: false);
+    Require(Method("Duel", "Tick").Body.Instructions.Any(i => i.Operand == finish &&
+        LoadInt(Argument(i, 0)) == 2 && i.Previous?.Operand is FieldReference { DeclaringType.Name: "DuelState", Name: "Until" }),
+        "Return the winning pair at the hit deadline.");
+    var inRoom = Method("DuelState", "get_InRoom");
+    foreach (var path in new[] { Method("Session", "ValidDuel"), Method("Duel", "Fighting"), Method("DuelView", "Clear") })
+        Calls(path, inRoom.FullName);
     var write = Method("ChefSkills", "Write");
     Require(write.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
         i.Operand is FieldReference { FullName: "RatLab.Advanced.DuelState RatLab.Advanced.Frame::Duel" }),
@@ -4401,8 +4484,8 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Call(receive, "DuelStage", "Ensure");
     // 首份状态可能比本局数值先到，倒计时圈等数值到了再画。
     var signs = Method("DuelView", "ShowSigns");
-    foreach (var route in new[] { receive, Method("DuelView", "Tick") })
-        Calls(route, signs.FullName, hasThis: false);
+    Calls(receive, signs.FullName, 2, hasThis: false); // 进入决斗和命中后更新回程时刻。
+    Calls(Method("DuelView", "Tick"), signs.FullName, hasThis: false);
     Call(signs, "Gunslinger", "get_HasNumbers");
     foreach (var (side, name) in new[] { (signs, "Show"), (leave, "Return") })
         Require(Calls(side, Method("AwaySign", name).FullName, 2, hasThis: false)
@@ -4514,15 +4597,16 @@ static void CheckDuelGun(List<Hook> patches)
         "HarmonyPrefix", "DuelSupply");
     var reload = RequireHook(patches, "System.Void ReloadGunInteractable::LoadGunServerRpc(" +
         "Unity.Netcode.NetworkBehaviourReference)", "HarmonyPrefix", "DuelGun");
-    var active = fire.Handler.DeclaringType.Methods.Single(m => m.Name == "Active");
+    var inRoom = fire.Handler.DeclaringType.Methods.Single(m => m.Name == "InRoom");
+    Calls(inRoom, "System.Boolean RatLab.Advanced.DuelState::get_InRoom()");
     foreach (var gate in new[] { fire, effect, text, pickup, reload, shoot, drop })
     {
         Require(gate.Handler.ReturnType.MetadataType == MetadataType.Boolean,
             $"Expected a conditional prefix for the current duel gun: {gate.Original.FullName}.");
         if (gate != shoot && gate != drop)
-            Calls(gate.Handler, active.FullName, hasThis: false);
+            Calls(gate.Handler, inRoom.FullName, hasThis: false);
     }
-    foreach (var guard in new[] { active, shoot.Handler, drop.Handler })
+    foreach (var guard in new[] { inRoom, shoot.Handler, drop.Handler })
         Require(guard.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.DuelState::Gun" }),
             $"Check the current gun before blocking an ordinary interaction: {guard.FullName}.");
@@ -4584,7 +4668,7 @@ static void CheckDuelGun(List<Hook> patches)
     var rayCheck = hit.DeclaringType.Methods.Single(m => m.Name == "Ray");
     var impact = Calls(resolve, hit.DeclaringType.Methods.Single(m => m.Name == "Reaches").FullName, hasThis: false)[0];
     Require(resolve.Body.Instructions.Any(i => i.Offset < impact.Offset && i.Operand is .08f),
-        "Duel bullets forgive eight centimeters, not the width of the laser.");
+        "Duel bullets forgive eight centimeters, not the width of the aim.");
     Calls(resolve, hit.DeclaringType.Methods.Single(m => m.Name == "Select").FullName, 0, hasThis: false);
     Require(Calls(resolve, rayCheck.FullName, hasThis: false)[0].Offset < impact.Offset &&
         impact.Offset < Calls(resolve, effect.Original.FullName)[0].Offset,

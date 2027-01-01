@@ -266,7 +266,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **显示与回收。** [TarotHud](../src/RatLab.Advanced/TarotHud.cs) 按身体号查姓名，缺名每 0.2 秒重查。首死翻牌成功后可用新鼠补回本人姓名。恋人双方只看自己分给谁或收到多少点，离体通灵师按原身识别。[旁观者只看姓名和结果](game-copy.md#同一张牌给谁看)。任务书、技能预警和挑战可暂时遮住牌面，4 秒期限照走。切语言重建文字，牌面到期、身体失效或新结果到来时清理缓存。
 
-**赌徒进厨房。** [Gambler.OnUse](../src/RatLab.Advanced/Chefs/Gambler.cs) 调用 [Gamble.Start](../src/RatLab.Advanced/Gamble.cs)。房主在范围内等概率选一只合格鼠，检查遮挡、读条和持物。[BowlStage](../src/RatLab.Advanced/BowlStage.cs) 搭建带碰撞的小厨房，[BowlProps.Build](../src/RatLab.Advanced/BowlProps.Scene.cs) 用原版联网预制体生成三只独立的碗。备妥后让目标鼠在餐厅松口，再核对双方身体。成功开局才开始独立冷却。
+**赌徒进厨房。** [Gambler.OnUse](../src/RatLab.Advanced/Chefs/Gambler.cs) 记下厨师起手位置并亮圈。鼠能趁亮跑出去。圈灭时 `OnTick` 调用 [Gamble.Start](../src/RatLab.Advanced/Gamble.cs)，按原圆心复核距离、遮挡、读条和持物，从仍在圈内的合格鼠中等概率抽一只。空圈不扣冷却。[BowlStage](../src/RatLab.Advanced/BowlStage.cs) 搭建带碰撞的小厨房，[BowlProps.Build](../src/RatLab.Advanced/BowlProps.Scene.cs) 用原版联网预制体生成三只独立的碗。备妥后让目标鼠在餐厅松口，再核对双方身体。成功开局才开始独立冷却。
 
 **入场与操作。** [GambleView](../src/RatLab.Advanced/GambleView.cs) 只接收本人的[阶段通知](protocol.md#赌徒猜碗)。双方各自在拥有端记下返回位置和视角，移动自己的原身体。房主确认鼠已到位，再让它进入指定碗。双方就绪后才开始揭碗倒计时，默认 6 秒。厨师走近揭碗。若揭开遮挡时鼠还按着方向，`GambleView` 会等原版 `GetMove()` 回到零再放行移动。等待期间可转头说话，计时照常。已经松开的鼠可以直接移动，厨师会看见碗动。双方保留原版语音，期间不能用职业技能。旁观者继续在餐厅活动。
 
@@ -285,11 +285,11 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 ### 枪手决斗
 
 - **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，尝试一次[开局配枪](../src/RatLab.Advanced/DuelSupply.cs)，不占召回冷却。沿用餐厅原枪和原版拾取，保留已装弹。餐厅内持枪对准散落子弹按使用键装弹，走原版交互。
-- **激光选人。** [DuelAim](../src/RatLab.Advanced/DuelAim.cs) 判定激光碰到了谁，粗细、时长和排序集中在 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs)。先查准星正中，正中没有鼠才从[沾到激光的鼠](design.md#枪手和放逐者怎么选人)里挑一只，每只都再过一次实际射线遮挡检查。房主复核和决斗弹用同一套几何，只是粗细不同，也只认原来那一只。[DuelBeam](../src/RatLab.Advanced/DuelBeam.cs) 管激光的画面和声音，只在枪手本机播放，不联网。
+- **瞄准选人。** [DuelAim](../src/RatLab.Advanced/DuelAim.cs) 判定准星够得着谁，粗细、时长和排序集中在 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs)。先查准星正中，正中没有鼠才从[沾到瞄准范围的鼠](design.md#枪手和放逐者怎么选人)里挑一只，每只都再过一次实际射线遮挡检查。房主复核和决斗弹用同一套几何，只是粗细不同，也只认原来那一只。[DuelMark](../src/RatLab.Advanced/DuelMark.cs) 管枪口的瞄准线、鼠身上的圈和声音，只在枪手本机播放，不联网。预览和按键都走 `TrySelect`，预览再用 `ExileAim.Seen` 判断是否显示圈。线和圈在镜头、枪口就位后绘制。
 - **命中与遮挡。** `DuelAim` 和 `RatStatus.ClearPath` 用 [HitQuery.Cast](../src/RatLab.Advanced/HitQuery.cs) 查询。命中数组满时扩容重查，避免漏掉目标或近处的墙。选人和复核遮挡各用一份数组。
-- **空手召回。** [Gunslinger.RecallGun](../src/RatLab.Advanced/Chefs/Gunslinger.cs) 单独检查召回条件，复用 `DuelSupply.Grant` 取回唯一、无人持有的原枪。按键时若本机看见枪仍由别人持有，先提示等对方放下，召回请求仍交房主复核。确认原版拾取成功且局次未变后，记录 `Gunslinger.RecallUntil`。只有枪手本人收到非零 [GunRecallUntil](protocol.md#枪手召回)。[GunslingerView](../src/RatLab.Advanced/Chefs/Gunslinger.cs) 按当前持物切换到对应冷却。原有决斗冷却不变。
-- **开场与隔离。** [Duel](../src/RatLab.Advanced/Duel.cs) 核对手持原枪和[双方状态](../src/RatLab.Advanced/DuelGuard.cs)后，先锁定这一对，等激光灭掉再重新核对一次。这时场地可用、鼠在出发点松了口，才进入 `Active`、开始主技能冷却。房主给所有人写同一份[对决状态](protocol.md#枪手决斗)。[各端](../src/RatLab.Advanced/DuelView.cs)搭建[场地](../src/RatLab.Advanced/DuelStage.cs)、在两人原位立起不带交互和碰撞的[暂离牌](../src/RatLab.Advanced/AwaySign.cs)，各自只移动本人控制的原身体。[DuelStageRoom](../src/RatLab.Advanced/DuelStageRoom.cs) 在中央放置原版备餐长桌，桌底留出 35 厘米供鼠穿行。两侧各有一个木桶和一组叠箱。[Movement.RunDuel](../src/RatLab.Advanced/Movement.cs) 在鼠的操控端保持每秒 3.0 米的水平目标速度，仍用原版跳跃、重力与碰撞。两名参与者暂时不能用职业技能或参与换位，餐厅继续判定胜负。
-- **射击与回程。** [DuelGun](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键。客机枪手[按下即有声光反馈](protocol.md#duelrequest)，不预扣子弹。房主核对枪编号、该场截止时间和开火前弹量，只扣决斗弹，先判命中再判空膛。命中一次由配枪模块发两发普通子弹，优先装入原枪，厨师技能模块把剩余的主技能冷却减半。装不下的余弹在餐厅出发点分开生成，空手至多捡一发。决斗弹打空或超时，房主令厨师在回场处掉落同一把枪，不改普通弹数。只有厨师眩晕。决斗时限、弹数、落败眩晕分别读本局设置，新预设默认 10 秒、3 发、1.5 秒。中断不奖不罚。胜利或取消的结果提示仍为 1.25 秒。结果帧触发回程，提示和眩晕按服务器截止时刻结束。结果迟到、断线或结束对局时，拥有端也能清场，不移动复活或换局后的新身体。
+- **空手召回。** [Gunslinger.RecallGun](../src/RatLab.Advanced/Chefs/Gunslinger.cs) 单独检查召回条件，复用 `DuelSupply.Grant` 取回唯一、无人持有的原枪。按键时若本机看见枪仍由别人持有，先提示等对方放下，召回请求仍交房主复核。确认原版拾取成功且局次未变后，通知全员在枪的原位和厨师手边放烟，记录 `Gunslinger.RecallUntil`。只有枪手本人收到非零 [GunRecallUntil](protocol.md#枪手召回)。[GunslingerView](../src/RatLab.Advanced/Chefs/Gunslinger.cs) 按当前持物切换到对应冷却。原有决斗冷却不变。
+- **开场与隔离。** [Duel](../src/RatLab.Advanced/Duel.cs) 核对手持原枪和[双方状态](../src/RatLab.Advanced/DuelGuard.cs)后，锁定双方，仅向目标鼠发送[预警](protocol.md#cast)。0.25 秒后再核对一次。这时场地可用、鼠在出发点松了口，才进入 `Active`、开始主技能冷却。房主给所有人写同一份[对决状态](protocol.md#枪手决斗)。[各端](../src/RatLab.Advanced/DuelView.cs)搭建[场地](../src/RatLab.Advanced/DuelStage.cs)、在两人原位立起不带交互和碰撞的[暂离牌](../src/RatLab.Advanced/AwaySign.cs)，各自只移动本人控制的原身体。[DuelStageRoom](../src/RatLab.Advanced/DuelStageRoom.cs) 在中央放置原版备餐长桌，桌底留出 35 厘米供鼠穿行。两侧各有一个木桶和一组叠箱。[Movement.RunDuel](../src/RatLab.Advanced/Movement.cs) 在鼠的操控端保持每秒 3.0 米的水平目标速度，仍用原版跳跃、重力与碰撞。两名参与者暂时不能用职业技能或参与换位，餐厅继续判定胜负。
+- **射击与回程。** [DuelGun](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键。客机枪手[按下即有声光反馈](protocol.md#duelrequest)，不预扣子弹。房主复核枪编号、该场截止时间和开火前弹量，先判命中再判空膛。命中就进 [`Hit`](protocol.md#duelstate)，只发一次奖励并将剩余决斗冷却减半。`Movement.Paused` 让双方停步，原枪继续受保护。0.3 秒后转 `Won`，双方回场。打空、超时或取消直接回场，只有打空或超时才掉枪、眩晕。结果迟到、断线或对局结束时，拥有端也能清场，不移动复活或换局后的新身体。
 
 ### 放逐者的单鼠挑战
 

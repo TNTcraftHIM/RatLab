@@ -189,7 +189,7 @@
 
 <kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>鼠标左键</kbd>（手柄 <kbd>Y / △</kbd>） · 召回枪另算，冷却 90 秒
 
-空手按 <kbd>左 Shift</kbd> 召回枪，持枪按 <kbd>左 Shift</kbd> 射激光，沾到鼠就决斗。<br>决斗里按 <kbd>鼠标左键</kbd> 开枪。打中赢子弹，全打空或超时就掉枪、眩晕。
+空手按 <kbd>左 Shift</kbd> 召回枪。持枪瞄准，鼠套上白圈就按 <kbd>左 Shift</kbd> 决斗。<br>决斗里按 <kbd>鼠标左键</kbd> 开枪。打中赢子弹，全打空或超时就掉枪、眩晕。
 
 - **怎么对付** · 别停下，钻长桌底、绕木桶和箱子拖到厨师打空或超时。
 
@@ -203,11 +203,11 @@
 
 ### <a id="gambler" href="#gambler"><img src="../../guide/roles/style.gambler.svg" width="56" height="56" alt="赌徒的图标" align="absmiddle"></a>&nbsp;赌徒
 
-<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>E</kbd>（手柄 <kbd>X / □</kbd>） · 冷却 30 秒
+<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>E</kbd>（手柄 <kbd>X / □</kbd>） · 入场后冷却 30 秒，空圈不扣冷却
 
-空手按 <kbd>左 Shift</kbd>，把 6 米内随机一只鼠拉进厨房猜碗。<br>6 秒内走近一只碗按 <kbd>E</kbd> 揭开，猜中后再按一次抓住它。
+空手按 <kbd>左 Shift</kbd> 原地放圈，圈灭时从 6 米内随机抽一只鼠。<br>6 秒内走近一只碗按 <kbd>E</kbd> 揭开，猜中后再按一次抓住它。
 
-- **怎么对付** · 待着别动，厨师看得见碗在挪。也可以开口骗人。碗一揭开就跑。
+- **怎么对付** · 趁圈亮着跑出去。被选中后，挪碗会暴露位置。可以开口骗厨师，碗一揭开就跑。
 
 <!-- chefs:end -->
 

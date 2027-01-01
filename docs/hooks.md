@@ -55,7 +55,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | PickUpInteractable.CompleteInstantInteraction | 前 | 记录本机厨师主动拾取的那把枪。房主自动配枪会直接调用 `PickupServerRpc`，不经过这里 |
 | Advanced | GunInteractable.Update | 前 | [开局发枪和主动召回](../src/RatLab.Advanced/DuelSupply.cs)时对齐 `lastHeldBy`，避免自动装备触发原版拿枪成就和帽子。平时手动拾取照常 |
 | Advanced | GunInteractable.GetText | 前 | 决斗用枪的射击行显示本场剩余弹数。普通枪沿用原版 `BulletCountVar` |
-| Advanced | GunInteractable.CompleteInstantInteraction | 前 | [DuelGun.Shoot](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键，决斗中改送枪编号、余弹、截止时刻和准星射线。普通弹数为零也可开火。客机枪手发出请求后当帧调用 [DuelFlash.Play](../src/RatLab.Advanced/DuelFlash.cs)，命中与扣弹仍由房主裁决 |
+| Advanced | GunInteractable.CompleteInstantInteraction | 前 | [DuelGun.Shoot](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键，`Active` 时改送枪编号、余弹、截止时刻和准星射线，普通弹数为零也可开火。`Hit` 时禁止再开枪。客机枪手发出请求后当帧调用 [DuelFlash.Play](../src/RatLab.Advanced/DuelFlash.cs)，命中与扣弹仍由房主裁决 |
 | Advanced | GunInteractable.ShootServerRpc | 前 | 决斗中及失败短晕期间截住该枪的原版开火请求，防止扣普通弹药、击杀、解锁和记分 |
 | Advanced | GunInteractable.GunEffectClientRpc | 前 | 决斗中该枪的回传效果只在对手鼠的客机播放，客机枪手不重复播放。结果帧先到时，仍拦截同一把枪落在决斗房内的迟到效果，餐厅射击照常。房主始终执行发送分支，未参赛时随后复原本机 `GameCamera.Screenshake` |
 | Advanced | ReloadGunInteractable.LoadGunServerRpc | 前 | 拦住决斗中到达的原枪装弹请求，保留餐厅普通弹数 |
@@ -145,7 +145,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | Pentagram.CanBeInteractedBy | 后 | 主动离体且原身仍存活时不显示法阵复活。死后按原版条件使用法阵 |
 | Advanced | GameManager.CreateGhostRatServerRpc | 前 | 在原版生成死亡幽灵前由 [RoleRuntime](../src/RatLab.Advanced/Roles/RoleRuntime.cs) 复核通灵师和塔罗师的首死资格。离体已有幽灵时阻止重复生成 |
 | Advanced | GameManager.ReviveGhostRatServerRpc | 前、后 | [前缀](../src/RatLab.Advanced/Projection.cs)拒绝失效、已交出控制权或主动离体的幽灵，记录房主确认的死亡幽灵、玩家号与局号。[后缀](../src/RatLab.Advanced/Projection.Death.cs)确认旧幽灵退场且同一玩家已控制活鼠，清除首死资格和送笼次数。法阵扣次沿用原版 |
-| Advanced | PlayerController.CanControlCharacter | 后 | `Movement.Control` 限制准备入场的猜碗双方、放逐中的鼠和套身观战者的角色操作。枪手决斗失败时只在短晕期间限制厨师控制。等入碗鼠松开方向时只在物理步拦移动，仍可转头。敲锅定身、地夹和机器扣留也在物理步拦截移动。读方向自救和转头另走本机输入 |
+| Advanced | PlayerController.CanControlCharacter | 后 | `Movement.Control` 限制准备入场的猜碗双方、放逐中的鼠和套身观战者的角色操作。枪手决斗命中后双方停步，落败短晕只限制厨师。等入碗鼠松开方向时只在物理步拦移动，仍可转头。敲锅定身、地夹和机器扣留也在物理步拦截移动。读方向自救和转头另走本机输入 |
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | 表情轮盘单独读按键。鼠在猜碗准备阶段或临时观战时让本次调用走无角色分支，收起已开的轮盘 |
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | `PropInteraction` 在披物或穿脱当帧阻止表情轮盘打开 |
 | Advanced | HatHolder.SetIndex | 前 | 只将傀儡师本次戴帽的编号换成外层鼠的编号，两人的帽子网络变量保持原值 |
@@ -211,11 +211,12 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 - [枪手](../src/RatLab.Advanced/Duel.cs)限同版上报齐全的真人单厨职业局。确定流派后，房主只尝试一次，把餐厅现有的无主枪交给空手厨师。原枪初始空膛，若已装弹则保留。用空枪和装弹枪分别复测。手动拿起、放下及餐厅射击仍走原版。
 - 客机枪手持有本场原枪、请求有效且未超时、射线起点在决斗房内时，本地播放枪口闪光、弹线、震屏和枪声。两份[决斗状态](../src/RatLab.Advanced/DuelView.cs)之间只播一次。即使房主拒绝这枪，下份状态余弹未变，仍可重试。核对连续点击、末枪回传晚于结果，以及回餐厅后的第一枪。
-- [激光判定](../src/RatLab.Advanced/DuelAim.cs)读取实际视点和准星方向。`Select` 先用 `Hit` 查准星正中，没有鼠时才从沾到激光的 `GunHitbox` 里挑离中线最近的一只。每个备选再沿视线核对实际遮挡。房主用 `Resolve` 只复核原目标，失效时不改选。决斗弹和房主复核共用 `Reaches`，只换粗细，数值在 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs)。放逐者找落点另用 [ExileAim](../src/RatLab.Advanced/ExileAim.cs)，见[放逐者](design.md#放逐者)。
-- [激光画面](../src/RatLab.Advanced/DuelBeam.cs)只在枪手本机画和响，不发网络。光带材质抄厨师手电的 `FlashlightLightOff`，落点的红光抄 `FlashlightLight`。射中和落空两声取原版电线谜题的 `event:/Interactions/CableZap/Success` 和 `event:/Interactions/CableZap/Fail`（待试听），落空的烟用 [WarpFx.Puff](../src/RatLab.Advanced/WarpFx.cs)。换局时由 [FieldEffects](../src/RatLab.Advanced/FieldEffects.cs) 拆掉。游戏更新后核对这几个名字还在，联机时核对其他人看不见、听不到。
+- [瞄准判定](../src/RatLab.Advanced/DuelAim.cs)读取实际视点和准星方向。`Select` 先用 `Hit` 查准星正中，没有鼠时才从沾到瞄准范围的 `GunHitbox` 里挑离中线最近的一只。每个备选再沿视线核对实际遮挡。房主用 `Resolve` 只复核原目标，失效时不改选。决斗弹和房主复核共用 `Reaches`，只换粗细，数值在 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs)。放逐者找落点另用 [ExileAim](../src/RatLab.Advanced/ExileAim.cs)，见[放逐者](design.md#放逐者)。
+- [激光瞄准器](../src/RatLab.Advanced/DuelMark.cs)的线、红点和鼠身上的圈只在枪手本机画和响，不发网络。线从原版枪的 `GunFront` 画起，材质复制自厨师手电的 `FlashlightLightOff`。选中和落空两声取原版电线谜题的 `event:/Interactions/CableZap/Success` 和 `event:/Interactions/CableZap/Fail`（待试听），落空的烟用 [WarpFx.Puff](../src/RatLab.Advanced/WarpFx.cs)。换局时由 [FieldEffects](../src/RatLab.Advanced/FieldEffects.cs) 拆掉。
+- 房主锁定后，只有[目标鼠](../src/RatLab.Advanced/DuelWarning.cs)收到预警。[DuelWarningFlash](../src/RatLab.Advanced/DuelWarningFlash.cs) 在本机镜头处以 25% 音量播放一次接通声。`SharedGameSettings.Current.ThunderEnabled` 只控制屏幕红边。游戏更新后核对这项设置和 FMOD 事件，旁观者应无预警。
 - [放逐结算](../src/RatLab.Advanced/Exile.cs)只在第三次失误正式结算或有效挑战超时时发出一次 `ExileFailed`。核对原厨师看到的三秒标记在出发点，鼠移开时不跟随。正常通关、取消、未入场和掉线不发提示，不额外击晕。
-- 决斗只消耗 [DuelState](../src/RatLab.Advanced/Rules/DuelState.cs) 的 3 发弹药。房主核对同一把枪、同一场的截止时刻与开枪前余量。10 秒内末发命中仍算赢，结算时按原版 `LoadGunServerRpc` 的加弹方式给手中原枪补两发普通子弹，只响一次。未能装入的部分才在原回场点生成。命中后剩余的主技能冷却减半，召回冷却不变。胜利和取消提示保留 1.25 秒，取消不奖励。核对原版击杀数、成就、帽子、餐厅其他玩家的镜头与胜负结算。
-- 三发全空或超时，双方回场。厨师在 `Lost` 期间按本局 `DuelStunTenths` 眩晕，新预设默认 1.5 秒。房主先写结果和服务器截止时间，再用 [DuelGun.Disarm](../src/RatLab.Advanced/DuelGun.cs) 核对原枪。调用 `PickUpInteractable.Drop`，放手并收回物权后才把原枪同步到回场点附近。保留普通子弹。复核房主和客机厨师回场时的持有关系、落枪点、普通弹数、重新拾取与迟到请求。
+- [决斗弹](../src/RatLab.Advanced/Rules/DuelState.cs)默认 10 秒内 3 发。末发命中仍算赢。房主确认命中后，[DuelSupply.Reward](../src/RatLab.Advanced/DuelSupply.cs) 给原枪的 `BulletCountVar` 加两发普通子弹，装填声只响一次。装不下的部分才在餐厅出发点生成。剩余决斗冷却减半，召回冷却不变。双方留场 0.3 秒，检查移动、再开枪和普通装弹均无效。回场后胜利或取消提示保留 1.25 秒。核对原版击杀数、成就、帽子和餐厅胜负结算。
+- 决斗弹全空或超时，双方立即回场。厨师在 `Lost` 期间按本局 `[gunslinger] stun` 眩晕，新预设默认 1.5 秒。房主先写结果和服务器截止时间，再用 [DuelGun.Disarm](../src/RatLab.Advanced/DuelGun.cs) 核对原枪。调用 `PickUpInteractable.Drop`，放手并收回物权后才把原枪同步到回场点附近。保留普通子弹。复核房主和客机厨师回场时的持有关系、落枪点、普通弹数、重新拾取与迟到请求。
 
 - **原版介绍页。** `IntroScreen.OnEnable()` 先重置页码、刷新内容，后缀再核对 `GameCanvas.instance.CurrentScreen`。切换勾选时同步本机 `GameSettings.Current.SkipIntro` 和原版设置页的 `SkipIntro` 开关，调用 `SettingsScreen.SaveSettings()` 保存。勾选后本次仍可正常翻页，下次进局才跳过介绍。要恢复显示，在原版设置里取消跳过介绍，退出设置后再开一局。派对模式按原版规则始终跳过。此项不影响其他玩家或 Advanced 的职业教学。
 - [房主开局](../src/RatLab.Advanced/Plugin.cs)在 `InitializeWorld` 之后、原版 `InitGoalsServer` 之前检查[本局目标](api.md#谁接管本局任务)。挑战接管目标时暂停职业和任务。餐厅局任一开关启用时，必须通过 [API 与 Advanced 同版检查](api.md#查询开局模块)。缺报、缺件或错版时，房主看到首个问题，整局不启用 Advanced。仅开职业时保留原版任务。

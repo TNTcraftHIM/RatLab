@@ -937,8 +937,14 @@ internal static partial class Scenarios
             Chef.CharacterController.transform.position = Vector3.zero;
         }
 
-        static void Cast() => Bus.Inject(Chef.OwnerClientId,
-            PressPacket(RoleKeys.Of(ChefStyle.Gambler), Net.ServerTime.Time, default, Vector3.forward));
+        static void Cast()
+        {
+            if (Chef.IsOwner)
+                PressShift();
+            else
+                Bus.Inject(Chef.OwnerClientId,
+                    PressPacket(RoleKeys.Of(ChefStyle.Gambler), Net.ServerTime.Time, default, Vector3.forward));
+        }
         static byte[] Ready(PlayerController actor, uint turn = 1) =>
             ActionPacket(new GambleReady { Turn = turn, Actor = actor.NetworkObjectId });
         static (ulong Id, byte[] Bytes, GambleNotice Notice)[] Notices(int start) => Bus.Sent.Skip(start)
@@ -958,6 +964,9 @@ internal static partial class Scenarios
                     e.Cast.Yaw == signal && new Vector3(e.Cast.X, e.Cast.Y, e.Cast.Z) == point) &&
                 UiProbe.GambleRings.Last() == (Chef.NetworkObjectId, at, point, signal),
                 $"the host and each connected peer get the same gambler ring signal {signal} at {point}");
+            int subscriptions = signal == ExileRingSignal.Lit ? 1 : 0;
+            Require(Chef.HeldRatVar.Subscribers == subscriptions && Chef.HeldObjectVar.Subscribers == subscriptions,
+                $"a wager watches both hands only while the warning is active ({signal})");
         }
         static int Warn()
         {
@@ -977,6 +986,7 @@ internal static partial class Scenarios
             var center = Chef.CharacterController.transform.position;
             int before = Warn();
             duringWarning?.Invoke();
+            Require(!Game.RatControllers.Any(UiProbe.Hunted), $"{reason} tells no rat to hide");
             Tick(Time.time + .5f);
             Ring(before, ExileRingSignal.Empty, center, Net.ServerTime.Time);
             Require(Notices(before).Length == 0 && Effects(before, EffectKind.Away).Length == 0 &&
@@ -988,7 +998,9 @@ internal static partial class Scenarios
         {
             cursor = Warn();
             var point = rat.CharacterController.transform.position;
+            Require(UiProbe.Hunted(rat), "a rat the draw can take is told to hide");
             Tick(Time.time + .5f);
+            Require(!UiProbe.Hunted(rat), "the prompt goes with the ring");
             Ring(cursor, ExileRingSignal.Taken, point, Net.ServerTime.Time);
         }
         (byte[] Chef, byte[] Rat) Pair(GambleResult phase, double? deadline = null, bool refresh = true)
@@ -1089,6 +1101,27 @@ internal static partial class Scenarios
                 "revealing the rat opens the chase without awarding a capture");
         }
 
+        Begin();
+        int firstWarning = Bus.Sent.Count;
+        Warn();
+        var lit = Effects(firstWarning, EffectKind.GambleRing).Single(e => e.Id == Chef.OwnerClientId).Bytes;
+        var oldChef = Chef;
+        AsGuest(Chef, messages =>
+        {
+            int count = UiProbe.GambleRings.Count;
+            messages.Inject(Scout.OwnerClientId, lit);
+            Require(UiProbe.GambleRings.Count == count, "a bystander cannot light a gambler ring");
+            messages.Inject(0, lit);
+            PressShift(Time.time + .25f);
+            Require(UiProbe.GambleRings.Count == count + 1 && messages.Sent.Count == 0,
+                "the guest chef sees the host's warning and cannot send another press while it is lit");
+            PressShift(Time.time + .25f);
+            Require(messages.Sent.Count == 1 && Is<PressMessage>(messages.Sent[0].Bytes),
+                "a warning that has expired no longer blocks the guest's input");
+        });
+        Require(oldChef.HeldRatVar.Subscribers == 0 && oldChef.HeldObjectVar.Subscribers == 0,
+            "ending the host session during a warning removes both listeners");
+
         // Only the final position relative to the original circle counts. After the chef moves,
         // the host rat is close to the chef but outside the ring, and the opposite is true for Fighter.
         Begin();
@@ -1122,6 +1155,59 @@ internal static partial class Scenarios
             "the empty wager leaves the hiding rat in its original bowl");
         hiding.LetRatLeaveServerRpc();
         Arm();
+
+        // A host playing chef has no native trigger under the hidden mesh. Only a live, two-way
+        // tube protects the rat, and only along the short segment at this end of the tube.
+        static TeleportTube Mouth(float z)
+        {
+            var tube = new TeleportTube();
+            tube.StartPoint.position = new Vector3(0, .12f, z);
+            tube.EndPoint.position = new Vector3(0, .12f, z + .18f);
+            tube.Visuals.gameObject.SetActive(false);
+            return tube;
+        }
+        static void HostTube(string reason, Vector3 position, bool protectedRat, Action<TeleportTube> adjust = null)
+        {
+            var near = Mouth(0);
+            var far = Mouth(3);
+            near.LinkedTeleporter = far;
+            far.LinkedTeleporter = near;
+            adjust?.Invoke(near);
+            TeleportTube.InScene = new[] { near, far };
+            SeatPlayers(3, 0);
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            StartSession((float)Math.Ceiling(Time.time + 1), Phase.Match);
+            Chef.CharacterController.transform.position = new Vector3(-2);
+            Fighter.CharacterController.transform.position = new Vector3(7);
+            Scout.CharacterController.transform.position = new Vector3(8);
+            Runner.CharacterController.transform.position = position;
+            Require(Game.GetControlledPlayerController() == Chef && !Runner.GetCurrentTeleport(),
+                $"the chef hosts without a native tube trigger ({reason})");
+            int afterLight = Warn();
+            Tick(Time.time + .5f);
+            var invitations = Notices(afterLight);
+            Require(protectedRat
+                    ? invitations.Length == 0 && Last(Chef).Wait == 0
+                    : invitations.Length == 1 && invitations[0].Id == Runner.OwnerClientId &&
+                      invitations[0].Notice.Result == GambleResult.Preparing && Last(Chef).Wait == 30,
+                $"the host chef checks the actual tube mouth before taking the only nearby rat ({reason})");
+            Ring(afterLight, protectedRat ? ExileRingSignal.Empty : ExileRingSignal.Taken,
+                protectedRat ? new Vector3(-2) : position, Net.ServerTime.Time);
+        }
+        var previousTubes = TeleportTube.InScene;
+        try
+        {
+            var middle = new Vector3(0, 0, .09f);
+            HostTube("hidden linked mouth", middle, true);
+            HostTube("one-way link", middle, false, tube => tube.LinkedTeleporter.LinkedTeleporter = null);
+            HostTube("unused mouth", middle, false, tube => tube.LinkedTeleporter = null);
+            HostTube("despawned entrance", middle, false, tube => tube.IsSpawned = false);
+            HostTube("despawned exit", middle, false, tube => tube.LinkedTeleporter.IsSpawned = false);
+            HostTube("active visuals without a native overlap", middle, false, tube => tube.Visuals.gameObject.SetActive(true));
+            HostTube("beside the mouth", new Vector3(.11f, 0, .09f), false);
+            HostTube("between the two mouths", new Vector3(0, 0, .4f), false);
+        }
+        finally { TeleportTube.InScene = previousTubes; }
 
         // Exercise both branches of the actual two-candidate draw without relying on a frequency estimate.
         foreach (int pick in new[] { 0, 1 })

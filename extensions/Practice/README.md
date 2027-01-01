@@ -52,7 +52,7 @@
 | 隐行者 | 空手按左 Shift 隐身，再按一次或用 E 显形。隐身和显形各用 1.5 秒。完全显形后有 1 秒短冲，再按 E 抓鼠 |
 | 牧羊人 | 按左 Shift 策反，按 E 松手后才切到内鬼。按 Y 拿奶酪，面向陪练按 F 报点。切回厨师后 3 秒内按左 Shift 传送，可持枪或拿普通物品。按 G 切换视角。厨师空手按 Y 抱起另一只鼠，左 Shift 换内鬼，E 放下。T 重摆目标 |
 | 追猎者 | 空手按左 Shift 追猎 20 秒。靠近脚印，看到提示按 E 分析，看即时标记及第 3、6 秒的新位置。按 G 改笼内鼠数，T 重摆陪练 |
-| [赌徒](#赌徒) | 空手按左 Shift 进小厨房。按 T 换边，厨师先按 E 揭碗，再对准鼠按 E 抓住它 |
+| [赌徒](#赌徒) | 空手按左 Shift 放圈，圈灭时抽中陪练再进小厨房。按 T 换边，厨师先按 E 揭碗，再对准鼠按 E 抓住它 |
 
 **报点后传送**　可以空手、持枪或拿普通物品，抱鼠或读条时不能传送。只有空手朝有效标记前进才有追赶加速。联机核对见[牧羊人和内鬼](../../docs/design.md#牧羊人和内鬼)。
 
@@ -66,7 +66,7 @@
 
 按 **H → 厨师技能 → PgDn → 赌徒**。也可以在追猎者练习里按 **V** 切到赌徒。**单人练习和联机都用三只实物碗。**
 
-1. **进厨房。** 厨师空手靠近陪练，点按 **左 Shift** 即可发动，不用蓄力。台面上有三只倒扣的碗，鼠随机藏在一只下面。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
+1. **进厨房。** 厨师空手靠近陪练，点按 **左 Shift**。圈固定在起手位置。圈灭时在圈内的合格鼠中随机抽一只，空圈不扣冷却。台面上有三只倒扣的碗，鼠随机藏在一只下面。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
 2. **换边看碗。** 按 **T** 换成鼠。碗下保留第三人称环绕，视野和原版静止鼠的第一人称一样宽。只有鼠能看到藏身提示，按厨师起始方向依次为左侧 1 号、正中 2 号、右侧 3 号。切换时若还按着方向键或推着摇杆，碗会保持不动。先松开，再用 **WASD** 或摇杆推碗。转动视角不会推碗。按 **T** 切回厨师，碗留在挪过的位置，倒计时照走。
 3. **先揭碗，再抓鼠。** 走近一只碗，对准它按 **E**。揭对后厨师会自动放下碗。松开 **E**，对准露出来的鼠，在 **2 秒**内再按一次 **E**。按住不放不会自动抓鼠。
 4. 揭空、来不及揭碗，或揭对却没抓住，鼠都能逃走。抓到就抱着原鼠回场。按 **R** 立即重练，**G** 重摆陪练并保留冷却，手里有东西时先按一次 **G** 放手。**V** 切到循声者。
@@ -863,7 +863,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
 | 单人试射的桌底通行、桌边枪线、命中补两发、奖励弹回收、掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
-| [枪手的激光选谁](LaserChecks.cs)：细柱和真实桌腿、整只被挡、两只鼠取近、笼里的鼠、落空不扣冷却，再逐格摆鼠核对 | `-ratlab-laser-check` | `LASER CHECKS COMPLETE failures=0` |
+| [枪手的瞄准器圈着谁](DuelMarkChecks.cs)：圈和按下的结果一致，细柱和真实桌腿、整只被挡、两只鼠取近、笼里的鼠、落空不扣冷却，再逐格摆鼠核对 | `-ratlab-mark-check` | `MARK CHECKS COMPLETE failures=0` |
 | 拍[暂离牌](AwaySignShots.cs)的截图和连续帧，并核对牌子不比本人大，存到副本目录的 `away`。连拍带声音，由 [SoundTap](SoundTap.cs) 直接录下游戏混好的声音，要配合 `-noaudio`，不经过扬声器。身体消失和回来是摆拍，不代表联机时序。加 `-ratlab-away-shots size,stills,clips` 选大小对照、截图或连拍，`-ratlab-away-spot x,z,方位角` 换地点 | `-ratlab-away-check` | `AWAY CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
 | [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |

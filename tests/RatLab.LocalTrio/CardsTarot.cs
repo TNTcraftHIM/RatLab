@@ -145,6 +145,7 @@ public sealed partial class TrioProbe
         _seenPartner = (ulong)Read(result, "Partner");
         _seenDelta = (sbyte)Read(result, "ShareDelta");
         _readingUntil = (double)Read(result, "Until");
+        Log($"readingReceived r={_cardsRound} card={_seenCard}/{_seenReveal} shown={_shownHands} left={_readingUntil - ServerNow:F6}");
         _badPacket |= (ulong)Read(result, "Caster") != _actor.NetworkObjectId ||
             (ulong)Read(result, "Target") != _shell.NetworkObjectId ||
             _readingUntil <= ServerNow || _readingUntil > ServerNow + 4.1 ||
@@ -248,12 +249,19 @@ public sealed partial class TrioProbe
         bool flashed = false;
         _watchDraw = true;
         yield return Sample("setup");
+        float traceAt = Now + 2f;
         if (Pilot)
             Taunt();
         yield return Until("visible tarot face", () =>
         {
             if (Cook)
                 return true;
+            if (Now >= traceAt)
+            {
+                traceAt = float.PositiveInfinity;
+                Log($"readingDelayed wire={_tarotResults} seen={_readerCount} shown={_shownHands} " +
+                    $"face={Face()} wait={Read(State, "Wait")} left={_readingUntil - ServerNow:F3} fresh={Fresh}");
+            }
             if (_readerCount != 1)
                 return false;
             byte face = Face();

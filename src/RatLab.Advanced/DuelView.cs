@@ -31,9 +31,16 @@ internal static class DuelView
         var previous = State;
         State = state;
         DuelFlash.Clear();
-        if (previous.Phase == DuelPhase.Active && (state.Phase != DuelPhase.Active ||
-            previous.Until != state.Until || previous.Chef != state.Chef || previous.Rat != state.Rat || previous.Gun != state.Gun))
+        if (previous.InRoom && (!state.InRoom || previous.Chef != state.Chef || previous.Rat != state.Rat ||
+            previous.Gun != state.Gun || (state.Phase == DuelPhase.Active && previous.Until != state.Until)))
             Leave(previous);
+        // 命中只改回程时刻。若本机已按原截止时间回场，迟到的命中帧不能再把人拉走。
+        if (state.Phase == DuelPhase.Hit)
+        {
+            if (_signed)
+                ShowSigns();
+            return;
+        }
         if (state.Phase != DuelPhase.Active || !DuelStage.Ensure())
             return;
 
@@ -74,7 +81,7 @@ internal static class DuelView
         var previous = State;
         State = default;
         DuelFlash.Clear();
-        if (previous.Phase == DuelPhase.Active)
+        if (previous.InRoom)
             Leave(previous);
     }
 

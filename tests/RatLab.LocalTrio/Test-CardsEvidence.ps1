@@ -11,6 +11,10 @@ $ErrorActionPreference = 'Stop'
 function New-GambleRing([string]$Kind, [int]$Start) {
     $draw = $Kind -ceq 'draw'
     $run = $Kind -ceq 'run'
+    if ($Kind -ceq 'tube') {
+        $active = if ($cook) { 0 } else { 4 }
+        "tubeProof r=$r id=297 runner=$($body[$partner]) raw=$(!$cook) visible=$(!$cook) active=$active total=7 distance=26"
+    }
     'OK gamble ring rendered once at its original center until the shared deadline'
     if ($Role -ceq 'host') {
         'OK only the final in-range free rats enter the native bowl draw'
@@ -121,6 +125,13 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $wire = [int]($playing -and $Role -ne 'host')
         $end = if ($playing) { '75.625' } else { '0' }
         $ids = if ($playing) { '0/712/703' } else { '-' }
+        if ($pilot) {
+            $pace = if ($r -eq 1) { 'walk' } else { 'sprint' }
+            # Exercise both sides of the boundary without predicting which outcome a real sprint will produce.
+            $travel = if ($r -eq 1) { 510 } else { 1000 + ($Case % 2) }
+            $lines += 'OK empty handed stationary runner before the pace sample','OK native pace measured from one metre inside the edge'
+            $lines += "pace r=$r actor=$local mode=$pace start=5000 finish=$(5000+$travel) travel=$travel ms=500 steps=25 escaped=$($travel -gt 1000)"
+        }
         $lines += New-GambleRing run 60
         $lines += New-GambleRing $(if ($r -eq 1) { 'tube' } else { 'cover' }) 63
         $lines += 'OK both meals settled in the original grips',"bowls r=$r stage=ready first=601 second=602 held=2"
@@ -192,13 +203,12 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $lines += 'OK no late tarot events or views','OK cards messages and private renderers complete'
         $lines += "cardsEnd r=$r epoch=$epoch frames=$frames taunts=$calls shifts=$(3 * [int]$cook) requests=$hostInput " +
             "readyIn=$readyIn tarotIn=$request tarotOut=$message clear=True"
-        if ($Role -eq 'host' -and $r -eq 2 -and $Case % 2 -eq 0) {
-            foreach ($rat in $caster,$partner) {
-                $lines += "retired sight epoch=$epoch sender=$($clients[$chef]) chef=$($body[$chef]) rat=$($body[$rat]) valid=True"
-            }
-        }
+        $lateSight = $Role -eq 'host' -and $r -eq 2 -and $Case % 2 -eq 0
+        $sight = "retired sight epoch=$epoch sender=$($clients[$chef]) chef=$($body[$chef])"
+        if ($lateSight) { $lines += "$sight rat=$($body[$caster]) valid=True" }
         $lines += 'OK lobby retires match','OK private card views retired in lobby',
             'OK trailing packets match retired round',"cardsLobby r=$r epoch=0 clear=True"
+        if ($lateSight) { $lines += "$sight rat=$($body[$partner]) valid=True" }
     }
     Complete-SeatSample $Role $lines 2
 }
@@ -220,6 +230,7 @@ if ($synthetic) {
             Test-SeatRejection host '(retired sight .*?sender=)8' '${1}5' 'retired sight'
             Test-SeatRejection host '(retired sight .*?rat=)\d+' '${1}201' 'retired sight'
             Test-SeatRejection host '(retired sight .*?valid=)True' '${1}False' 'retired sight'
+            Test-SeatRejection host '(cardsLobby r=2 epoch=0 clear=True\r?\n[^\r\n]* retired sight .*?valid=)True' '${1}False' 'retired sight'
             Test-SeatRejection two '(cards-tarot stage=draw r=1 .*?partner=)0' '${1}102' 'Wrong mouse draw'
             Test-SeatRejection host '(cards-tarot stage=draw r=2 .*?shown=)6' '${1}-6' 'wrong personalized card'
             Test-SeatRejection two '(cards-tarot stage=draw r=2 .*?shown=)-6' '${1}6' 'wrong personalized card'
@@ -358,6 +369,27 @@ Test-SeatRejection $pilot '(cards-tarot stage=retry r=1 .*?taunts=)2' '${1}1' 'W
 Test-SeatRejection $pilot '(cards-tarot stage=expired r=1 .*?face=)0' '${1}1' 'Wrong tarot display'
 Test-SeatRejection host '(cards-tarot stage=setup r=1 .*?owner=)\d+' '${1}0' 'Wrong tarot display'
 Test-SeatRejection one 'OK tarot actual mouse card window draw' 'OK skipped' 'tarot actual mouse card window 1-draw'
+Test-SeatRejection $pilot 'OK empty handed stationary runner' 'OK missing start' 'pace start 1'
+Test-SeatRejection $pilot 'OK native pace measured' 'OK skipped input' 'pace input 1'
+Test-SeatRejection $pilot '(pace r=1 actor=)\d+' '${1}4999999' 'pace sample 1'
+Test-SeatRejection $pilot '(pace r=1 .*?mode=)walk' '$1sprint' 'pace sample 1'
+Test-SeatRejection $pilot '(pace r=1 .*?start=)\d+' '${1}5870' 'Invalid walk measurement'
+Test-SeatRejection $pilot '(pace r=1 .*?ms=)\d+' '${1}600' 'Invalid walk measurement'
+Test-SeatRejection $pilot '(pace r=1 .*?steps=)\d+' '${1}0' 'Invalid walk measurement'
+Test-SeatRejection $pilot '(pace r=1 .*?travel=)\d+' '${1}0' 'Invalid walk measurement'
+Test-SeatRejection $pilot '(pace r=1 .*?finish=)\d+' '${1}9000' 'Invalid walk measurement'
+if ($synthetic) {
+    Test-SeatRejection host '(pace r=2 .*?finish=6000 .*?escaped=)False' '$1True' 'Invalid sprint measurement'
+}
+Test-SeatRejection host '(tubeProof r=1 .*?raw=)False' '$1True' 'native tube proof'
+Test-SeatRejection one '(tubeProof r=1 .*?raw=)True' '$1False' 'native tube proof'
+Test-SeatRejection two '(tubeProof r=1 .*?visible=)True' '$1False' 'native tube proof'
+Test-SeatRejection $roles '(tubeProof r=1 .*?runner=)\d+' '${1}4999999' 'native tube proof'
+Test-SeatRejection one '(tubeProof r=1 id=)\d+' '${1}4999999' 'inconsistent tube'
+Test-SeatRejection host '(tubeProof r=1 .*?active=)0' '${1}1' 'inconsistent tube'
+Test-SeatRejection one '(tubeProof r=1 .*?active=)\d+' '${1}0' 'inconsistent tube'
+Test-SeatRejection two '(tubeProof r=1 .*?total=)\d+' '${1}0' 'inconsistent tube'
+Test-SeatRejection $roles '(tubeProof r=1 .*?distance=)\d+' '${1}101' 'inconsistent tube'
 Test-SeatRejection host '(pool r=1 case=run initial=1 final=)0' '${1}1' 'candidate pool'
 Test-SeatRejection host '(pool r=1 case=run .*?to=)\d+' '${1}5999' 'Wrong candidates'
 Test-SeatRejection host '(pool r=1 case=run .*?chefMove=)\d+' '${1}0' 'Wrong candidates'

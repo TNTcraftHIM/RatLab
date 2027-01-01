@@ -88,6 +88,12 @@ public sealed class GameSettings
     public float MasterVolume = 1, SfxVolume = 1;
 }
 
+public sealed class SharedGameSettings
+{
+    public static SharedGameSettings Current { get; } = new();
+    public bool ThunderEnabled = true;
+}
+
 // Supply the baked cell and record both point queries. The game owns the actual occlusion and attenuation.
 public sealed class SoundOcclusionManager : Component
 {

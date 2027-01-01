@@ -137,7 +137,7 @@ public class RosterTests
     public void DuelPhasesKeepTheirOrder()
     {
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(DuelPhase)));
-        DuelPhase[] phases = { DuelPhase.None, DuelPhase.Active, DuelPhase.Won, DuelPhase.Lost, DuelPhase.Cancelled };
+        DuelPhase[] phases = { DuelPhase.None, DuelPhase.Active, DuelPhase.Won, DuelPhase.Lost, DuelPhase.Cancelled, DuelPhase.Hit };
         Assert.Equal(phases, Enum.GetValues<DuelPhase>());
         for (int code = 0; code < phases.Length; code++)
             Assert.Equal(code, (int)phases[code]);
@@ -174,7 +174,7 @@ public class RosterTests
             (EffectKind.PoisonAlarm, 18), (EffectKind.Patrol, 19), (EffectKind.ExileFailed, 20), (EffectKind.NoCageSite, 21),
             (EffectKind.ExileReturned, 22), (EffectKind.Bowl, 23), (EffectKind.SnarePrompt, 24), (EffectKind.WardenEnd, 25),
             (EffectKind.WardenHold, 26), (EffectKind.Away, 27), (EffectKind.ExileRing, 28), (EffectKind.FighterStun, 29),
-            (EffectKind.ExileFine, 30), (EffectKind.GambleRing, 32)
+            (EffectKind.ExileFine, 30), (EffectKind.DuelWarning, 31), (EffectKind.GambleRing, 32)
         };
         Assert.Equal(kinds.Select(x => x.Kind), Enum.GetValues<EffectKind>());
         foreach (var (kind, code) in kinds)

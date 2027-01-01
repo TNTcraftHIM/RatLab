@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TrioScenario Condition="'$(TrioScenario)' == ''">Local</TrioScenario>
     <DefineConstants Condition="'$(TrioScenario)' == 'Rush' and '$(GuestChef)' == 'true'">$(DefineConstants);TRIO_GUEST_CHEF</DefineConstants>
-    <TrioSeats Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props' or '$(TrioScenario)' == 'Spirit' or '$(TrioScenario)' == 'Angel' or '$(TrioScenario)' == 'Care' or '$(TrioScenario)' == 'LastDraw'">true</TrioSeats>
+    <TrioSeats Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props' or '$(TrioScenario)' == 'Spirit' or '$(TrioScenario)' == 'Angel' or '$(TrioScenario)' == 'Care' or '$(TrioScenario)' == 'LastDraw' or '$(TrioScenario)' == 'Duel'">true</TrioSeats>
     <DefineConstants Condition="'$(TrioSeats)' == 'true'">$(DefineConstants);TRIO_SEATS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'Props'">$(DefineConstants);TRIO_PROPS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'LastDraw'">$(DefineConstants);TRIO_LAST_DRAW</DefineConstants>
@@ -25,6 +25,7 @@
     <Compile Include="Cards.cs;CardsTarot.cs;CardsBowls.cs;CardsPhysical.cs;CardsRing.cs" Condition="'$(TrioScenario)' == 'Cards'" />
     <Compile Include="SeatBowl.cs" Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props'" />
     <Compile Include="LastDraw.cs" Condition="'$(TrioScenario)' == 'LastDraw'" />
+    <Compile Include="Duel.cs" Condition="'$(TrioScenario)' == 'Duel'" />
     <Compile Include="Angel.cs" Condition="'$(TrioScenario)' == 'Angel'" />
     <Compile Include="Care*.cs" Condition="'$(TrioScenario)' == 'Care'" />
     <Compile Include="Props.cs;PropsBowls.cs" Condition="'$(TrioScenario)' == 'Props'" />
@@ -35,7 +36,7 @@
     <Compile Include="../RatLab.LocalPair/Packet.cs" Link="Shared/Packet.cs" />
     <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll" Private="false" />
-    <Reference Include="$(Managed)/Unity.InputSystem.dll" Private="false" Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Care' or '$(TrioScenario)' == 'LastDraw'" />
+    <Reference Include="$(Managed)/Unity.InputSystem.dll" Private="false" Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Care' or '$(TrioScenario)' == 'LastDraw' or '$(TrioScenario)' == 'Duel'" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.Networking.Transport.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.AudioModule.dll;$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />

@@ -1,3 +1,4 @@
+using System;
 using RatLab.Advanced;
 using Xunit;
 
@@ -27,6 +28,20 @@ public class DuelRulesTests
         Assert.True((Arena with { Phase = DuelPhase.Won, Ammo = 0 }).Valid);
         Assert.Equal(3f, DuelState.RatSpeed);
         Assert.Equal(1.25d, DuelState.ResultSeconds);
+    }
+
+    [Fact]
+    public void AHitKeepsBothPlayersInTheRoomWithTheSpentShotRemoved()
+    {
+        Assert.Equal(.3d, DuelState.HitSeconds);
+        foreach (var phase in Enum.GetValues<DuelPhase>())
+            Assert.Equal(phase is DuelPhase.Active or DuelPhase.Hit, (Arena with { Phase = phase }).InRoom);
+        for (int ammo = 0; ammo <= byte.MaxValue; ammo++)
+        {
+            var live = Arena with { Ammo = (byte)ammo };
+            Assert.Equal(ammo is >= 1 and <= DuelState.MaxShots, live.Valid);
+            Assert.Equal(ammo < DuelState.MaxShots, (live with { Phase = DuelPhase.Hit }).Valid);
+        }
     }
 
     [Fact]

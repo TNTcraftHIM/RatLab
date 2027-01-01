@@ -1,0 +1,74 @@
+[Match]
+Enabled = true
+Tasks = false
+FillRoles = false
+ExpandedGoals = false
+Traps = false
+PoisonTraps = false
+FastPoison = false
+GoalLock = false
+CageHunger = false
+CageCheck = true
+RandomPhone = false
+
+[Chef]
+TaskKick = false
+QuickCarry = false
+
+# One Scout and one ordinary rat. Either can be the duel target.
+[scout]
+Enabled = true
+
+[glider]
+Enabled = false
+
+[wildcard]
+Enabled = false
+
+[wisp]
+Enabled = false
+
+[trickster]
+Enabled = false
+
+[fighter]
+Enabled = false
+
+[shaman]
+Enabled = false
+
+[medium]
+Enabled = false
+
+[magician]
+Enabled = false
+
+[puppeteer]
+Enabled = false
+
+[tarot]
+Enabled = false
+
+[listen]
+Enabled = false
+
+[scarecrow]
+Enabled = false
+
+[cloak]
+Enabled = false
+
+[shepherd]
+Enabled = false
+
+[hunter]
+Enabled = false
+
+[gunslinger]
+Enabled = true
+
+[exile]
+Enabled = false
+
+[gambler]
+Enabled = false

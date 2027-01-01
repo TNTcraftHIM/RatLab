@@ -43,7 +43,7 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 
 - **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
 - **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Chef sabotage](#chef-sabotage) separately.
-- **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
+- **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef taps **Left Shift** empty-handed to place a ring. The rat can run out while it’s lit. To try the bowl game, stay inside until the ring fades, then release the movement keys or center the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
 - **Try another route.** Under **F8 → Maps**, set **Map source** to **Restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
 
@@ -342,7 +342,7 @@ With **Versus roles** on, any conscious living rat you control can struggle when
 
 All eight chef styles start on. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. Shepherd needs at least 3 rats at the start. If no enabled style is eligible, the chef gets no main skill. Tap **Sprint** (Left Shift or RT) to use your skill. Gunslinger recalls the gun empty-handed and starts a duel with the gun in hand. Shepherd can recruit a held rat or teleport to a ping while carrying a gun or another item. The other six styles start empty-handed. **Use** defaults to E. F controls the flashlight.
 
-- **Gambler** — With empty hands and no timed action in progress, tap **Sprint** (Left Shift or RT). You challenge one random rat in **Three Bowls**. The rat must be free, outside the cage and within 6 m horizontally, with a clear path to you. Rats in timed actions and the Mole are excluded. You do not need to aim. The rat drops its item in place. The two of you enter a small kitchen while everyone else keeps playing. The game’s voice settings stay the same. The 30-second cooldown starts when Three Bowls begins, regardless of rat count. If no rat qualifies, the skill stays ready.
+- **Gambler** — With empty hands and no timed action in progress, tap **Sprint** (Left Shift or RT). A ring lights up around your starting spot and stays there even if you move. Its default radius is 6 m. Rats can run out while it’s lit. When it fades, one eligible rat still inside is picked at random. The rat must be free, outside the cage and in clear view of the center. Rats in timed actions and the Mole are excluded. You do not need to aim. The rat drops its item in place. The two of you enter a small kitchen while everyone else keeps playing. The game’s voice settings stay the same. The 30-second cooldown starts when Three Bowls begins, regardless of rat count. If no rat qualifies, the skill stays ready.
   - **Entry.** The rat sees “The Gambler picked you. Don’t give away your bowl.” Setup takes up to **5 seconds** and does not count toward the choice timer.
   - **Rat.** Only you see your bowl number. Moving under the bowl gives away your position. If you’re still holding a direction as you enter, a prompt asks you to release the keys or center the stick. Move again to push the bowl. Once uncovered, you can run immediately.
   - **Chef.** Once both players are ready, you have 6 seconds by default to walk up to one bowl, aim and tap **Use** (E). You can lift only one bowl. If the rat is underneath, you put the bowl down automatically. Release **Use**, aim at the rat and tap **Use** again within **2 seconds** of putting the bowl down.
@@ -384,13 +384,15 @@ By default, each caged rat adds 15% to hunger drain and sprint cost for free rat
 
 **Get the gun.** When you select Gunslinger, the game tries to give you the restaurant’s only gun. Any regular bullets already loaded stay in the gun.
 
-**Recall the gun in multiplayer.** With empty hands, tap **Left Shift** or **RT**. The original gun returns with its regular bullets. You cannot recall it while someone else holds it, while carrying an item or a rat, during a timed interaction or duel, or while stunned after losing a duel.
+**Recall the gun in multiplayer.** With empty hands, tap **Left Shift** or **RT**. The original gun returns with its regular bullets. Everyone sees a puff of smoke where it was lying and another by your hand. You cannot recall it while someone else holds it, while carrying an item or a rat, during a timed interaction or duel, or while the duel result is on screen.
 
 Only a successful recall starts the separate **90-second cooldown**. The host can set it to **30–180 seconds** under **F8 → Chef → Gunslinger → Gun recall cooldown (s)**. Duel cooldown is independent.
 
 **Load in the restaurant.** Aim the gun at a loose bullet on the floor and follow the reload prompt.
 
-**Start a duel.** Hold the gun, even if empty. Aim at a free rat and tap **Sprint** once (Left Shift or RT by default) to fire a laser. Only you can see and hear it. The beam is about three rats wide, and touching any exposed part of a rat is enough. A rat in the center of your crosshair takes priority. Walls, furniture and other rats block the beam, and decoys don't count. On a hit, the duel and its cooldown both start as soon as the laser fades. If you miss, you see a small puff of smoke. Missing costs no cooldown, so you can fire again once the beam is gone.
+**Start a duel.** Hold the gun, even if it’s empty. When the duel is ready, a thin red line runs from the muzzle to your crosshair. A faint white ring marks the rat in your sights. Only you can see the line and ring. The preview hides the ring for a nearly invisible Wisp or a Puppeteer disguised as an item. Tap **Sprint** (Left Shift or RT by default) to challenge. Your aim is about three rats wide. A rat in the center takes priority. Walls, furniture and other rats block your aim. Decoys don’t count. A miss leaves a puff of smoke and costs no cooldown. Try again once the flash ends.
+
+**If the chef locks onto you,** you’ll hear a short warning and see the edges of the screen flash red. Turning off flashes keeps the sound. Both players can still move during the **0.25-second** lock. The duel cooldown starts when you enter the room.
 
 Neither player can be in a timed interaction. Wait for the cooldown and the result message to end before challenging again.
 
@@ -399,9 +401,9 @@ A yellow wet-floor sign stands where each player left, with the time remaining a
 - **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. A shot that just misses the rat still counts, but cover blocks it. These shots never use your regular bullets. Unused duel shots expire.
 - **Rat** — You run at 3 m/s. Slip under the long prep table in the center or double back around the barrels and stacked crates on either side. Dodge every shot or run out the clock to win.
 
-A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **2 regular bullets**. They load directly into the gun if held. The chef's remaining duel cooldown is cut in half. Duel hits do not kill rats or count toward kill achievements.
+A hit wins the duel, even on the last shot. Both players stop for **0.3 seconds** and the chef can’t fire again. Then both return alive to their starting spots. The chef earns **2 regular bullets**. They load directly into the gun if held. The chef's remaining duel cooldown is cut in half. Duel hits do not kill rats or count toward kill achievements.
 
-If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 1.5 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
+If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 1.5 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels an undecided duel. No bullet or stun is applied, and the cooldown keeps running.
 
 ### Exiler
 
