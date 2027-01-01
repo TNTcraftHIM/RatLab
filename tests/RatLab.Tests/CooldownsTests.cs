@@ -94,7 +94,8 @@ public class CooldownsTests
         var gamble = GuideAction(guide, "gambler.guess");
         Assert.Equal("猜碗", gamble.GetProperty("name").GetString());
         string trigger = gamble.GetProperty("trigger").GetString();
-        Assert.Contains("6 米内", trigger);
+        Assert.Contains("半径 6 米", trigger);
+        Assert.Contains("圈灭时从仍在圈内", trigger);
         Assert.Contains("6 秒内", trigger);
         Assert.Contains("按 E 揭碗", trigger);
         Assert.Contains(FormattableString.Invariant($"{GambleRules.ChaseSeconds} 秒内再按 E 抓鼠"), trigger);
@@ -102,7 +103,7 @@ public class CooldownsTests
             .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
         Assert.Contains("双方就位后才开始揭碗倒计时", effects["send_secret"]);
         Assert.Contains("自动放下后，揭对才开始追抓计时", effects["commit_guess"]);
-        Assert.Contains("冷却 30 秒", gamble.GetProperty("cost").GetString());
+        Assert.Contains("空圈不扣冷却，进厨房才开始 30 秒冷却", gamble.GetProperty("cost").GetString());
     }
 
     [Fact]
