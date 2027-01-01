@@ -142,7 +142,7 @@ internal static partial class Exercises
         rat.TeleportTo(pos, Quaternion.LookRotation(direction.sqrMagnitude > .0001f ? direction : _forward));
     }
 
-    private static void FaceChef(Vector3 pos, Vector3 target)
+    internal static void FaceChef(Vector3 pos, Vector3 target)
     {
         var heading = Vector3.ProjectOnPlane(target - pos, Vector3.up);
         if (heading.sqrMagnitude < .001f)

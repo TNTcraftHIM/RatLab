@@ -65,7 +65,8 @@ internal static class TestCatalog
                             break;
                         case "group.chefs":
                         case "group.evasion" when lesson.Id is "exile" or "orders":
-                            Chefs.Add(item);
+                            // 测试房从餐厅发射激光选鼠，直接进场试射仍留在练习房。
+                            Chefs.Add(lesson.Id == "duel" ? new Item(LaserDrill.Entry) : item);
                             break;
                         case "group.capture" when lesson.Id is not ("lock-trap" or "closingtime"):
                         case "group.evasion" when lesson.Id is "dodge" or "cloak":
@@ -111,6 +112,9 @@ internal static class TestCatalog
     internal static (int Group, int Index) Map(int roomNumber) =>
         (Array.FindIndex(Groups, group => group.Items == Maps), ShortcutRoute.ManualIndex(roomNumber));
 
+    internal static string LaserTitle => Copy.Format("title.laser", NativeHud.StyleName(ChefStyle.Gunslinger));
+    internal static string LaserHint => Copy.Prompt("hint.laser", HudArt.Binding("Sprint"));
+
     internal static string TaskTitle(GameGoal goal) => Settings[TaskKeys[goal].Key];
     internal static string TaskHint(GameGoal goal) => goal switch
     {
@@ -141,6 +145,8 @@ internal static class TestCatalog
             return AnnexNames.Words[item.MapTitle + "-note"];
         if (item.Lesson == null)
             return TaskHint(item.Task);
+        if (item.Lesson == LaserDrill.Entry)
+            return LaserHint;
         return item.Lesson.Id is "exile" or "orders" ? Copy.Format("hint.rat", item.Lesson.Goal) : item.Lesson.Goal;
     }
 

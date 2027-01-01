@@ -347,7 +347,7 @@ class LanguageTables(unittest.TestCase):
                 self.assertTrue({key, key + "-note"} <= settings)
 
         local = check_table((room / "Text/testroom.tsv").read_text(encoding="utf-8-sig"))
-        self.assertEqual(local, set(re.findall(r'(?<!\.)\bCopy(?:\[|\.Format\()"([^"]+)"', catalog)))
+        self.assertEqual(local, set(re.findall(r'(?<!\.)\bCopy(?:\[|\.(?:Format|Prompt)\()"([^"]+)"', catalog)))
 
     def test_practice_home_uses_existing_entries_with_its_own_short_hints(self):
         practice = ROOT / "extensions/Practice"

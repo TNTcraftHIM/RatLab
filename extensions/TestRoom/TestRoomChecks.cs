@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Bootstrap;
+using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
 using RatLab.Rooms;
@@ -17,7 +18,7 @@ internal static class TestRoomChecks
 {
     private const string Night = "rooms.furniture-layout";
 
-    private static void Require(bool ok, string step)
+    internal static void Require(bool ok, string step)
     {
         if (!ok)
             throw new InvalidOperationException(step);
@@ -54,6 +55,7 @@ internal static class TestRoomChecks
         var draw = TestCatalog.Map(ShortcutRoute.FirstReorder);
         Require(entries[Night] == draw && TestCatalog.Count(draw.Group) == ShortcutRoute.ManualMaps.Length + 8 &&
             entries["reorder-back"] != draw, "the furniture draw and eight individual layouts are separate");
+        Require(entries["laser"] == (1, 0) && !entries.ContainsKey("duel"), "chef menu starts with the restaurant laser");
         return entries;
     }
 
@@ -61,6 +63,7 @@ internal static class TestRoomChecks
     {
         "sprint" => Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Trickster && !NativeReorder.Active,
         "escape" => Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Fighter,
+        "laser" => RoomChecks.TestLaserReady(),
         "hunter" => Exercises.Chef.IsControlled && Jobs.State(Exercises.Chef).Style == ChefStyle.Hunter,
         "computer" => Exercises.PracticeComputer && Exercises.PracticeComputer.IsSpawned &&
             Exercises.PracticeComputer.Puzzles.Count == GameDifficultySettings.Current.ComputerPuzzleCount,
@@ -107,7 +110,8 @@ internal static class TestRoomChecks
         string previous = null;
         int lastDraw = 0;
         Component previousStation = null;
-        foreach (string id in new[] { "escape", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
+        Vector3 laserStart = default;
+        foreach (string id in new[] { "escape", "laser", "laser", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
             "pool.flour", "pool.flour", "pool.napkins", "pool.napkins",
             Night, Night, "reorder-storm", "reorder-storm", Night, "reorder-back", "sprint" })
         {
@@ -152,6 +156,16 @@ internal static class TestRoomChecks
                 !PracticeFocus.Blocked && Time.timeScale == 1 && GameCanvas.instance.CurrentScreen is GameScreen &&
                 !oldStorm && !previousStation && TestCatalog.IsCurrent(group, index) && Staged(id),
                 $"{(retry ? "retry" : "enter")} {id} round={round}->{Round.Id}");
+            if (id == "laser" && !retry)
+            {
+                laserStart = Exercises.Chef.CharacterController.transform.position;
+                foreach (var wait in RoomChecks.TestLaserChallenge())
+                    yield return wait;
+                Require(TestCatalog.IsCurrent(group, index), "laser stays selected during the duel");
+            }
+            if (id == "laser" && retry)
+                Require(LayoutDrills.Flat(Exercises.Chef.CharacterController.transform.position - laserStart).magnitude < .1f,
+                    "R returns the armed chef to the restaurant start");
             if (id is "pool.flour" or "pool.napkins")
             {
                 // 从本局已揭晓的任务找实物。重来或换场时，上个场景的目标必须已销毁。
@@ -226,5 +240,52 @@ internal static class TestRoomChecks
         int failures = failure == null ? 0 : 1;
         Debug.Log($"TEST ROOM CHECKS COMPLETE failures={failures}");
         Application.Quit(failures);
+    }
+}
+
+internal static partial class RoomChecks
+{
+    // 旧练习房的 DrillInput 只在 -ratlab-verify 下安装。测试房只借用一次冲刺键输入。
+    [HarmonyPatch]
+    private static class TestLaserInput
+    {
+        [HarmonyPrepare]
+        private static bool Prepare() => Room.HasArg("-ratlab-test-room-check");
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprintStarted))]
+        private static void Sprint(ref bool __result) => __result |= DrillInput.PressSprint;
+    }
+
+    internal static bool TestLaserReady()
+    {
+        var chef = Exercises.Chef;
+        return GameManager.instance.CurrentLevel.Id == LevelId.Restaurant && LaserDrill.Aiming && LaserDrill.Target &&
+            !DuelLab.Running && !DuelStage.Root && !DuelBeam.Lit && chef.IsControlled &&
+            Jobs.State(chef) is { Style: ChefStyle.Gunslinger, Wait: 0, GunRecallUntil: 0 } &&
+            DuelLab.Gun && RatLab.Advanced.DuelGun.Held(chef) == DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3;
+    }
+
+    internal static IEnumerable<object> TestLaserChallenge()
+    {
+        var chef = Exercises.Chef;
+        var rat = LaserDrill.Target;
+        var gun = DuelLab.Gun;
+        var body = chef.CharacterController.bounds;
+        var floor = body.center - Vector3.up * body.extents.y;
+        var center = DuelHitbox(rat).bounds.center;
+        // 保留菜单摆好的枪和陪练。第一发平视越过鼠头，第二发瞄准原来那只鼠。
+        var miss = new LaserShot();
+        yield return LaserStand(floor, new Vector3(center.x, chef.CameraPositionTransform.position.y, center.z));
+        yield return LaserPress(miss);
+        TestRoomChecks.Require(miss.Fired && !miss.Hit && !miss.Target && TestLaserReady() && DuelLab.Gun == gun &&
+            LaserDrill.Target == rat, "laser miss keeps the same gun, ammunition and ready skill");
+
+        var hit = new LaserShot();
+        yield return LaserStand(floor, DuelHitbox(rat).bounds.center);
+        yield return LaserPress(hit);
+        TestRoomChecks.Require(hit.Fired && hit.Hit && hit.Target == rat && DuelLab.Running && DuelLab.Target == rat &&
+            DuelStage.Contains(chef.CharacterController.transform.position) && DuelStage.Contains(rat.CharacterController.transform.position) &&
+            DuelLab.Gun == gun && RatLab.Advanced.DuelGun.Held(chef) == gun && gun.BulletCountVar.Value == 3,
+            "laser hit brings both players and the three-round gun into the duel");
     }
 }

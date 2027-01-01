@@ -56,13 +56,17 @@ internal static class DuelLab
         }
     }
 
-    internal static void Start()
+    internal static bool CanTarget(RatController rat, bool tube) =>
+        rat && rat.CharacterController && rat.CharacterController.enabled && RatStatus.CanLocate(rat, tube) &&
+        !Puppet.IsActor(rat) && rat != Projection.Body;
+
+    internal static void Start(RatController opponent = null)
     {
         DuelStage.Build();
         var chef = Exercises.Chef;
         Origin = chef.CharacterController.transform.position;
         _chefLook = chef.CameraPositionTransform.rotation;
-        Target = Exercises.Mice[1];
+        Target = opponent ? opponent : Exercises.Mice[1];
         RatOrigin = Target.CharacterController.transform.position;
         _ratLook = Target.FirstPersonCameraPosition.rotation;
         if (!chef.IsControlled)
@@ -73,7 +77,8 @@ internal static class DuelLab
         PlaceChef();
         PlaceTarget();
         Physics.SyncTransforms();
-        DuelGun.Equip();
+        if (!opponent)
+            DuelGun.Equip();
     }
 
     // 移动和射击使用原版输入，重练由 Room 统一分派。

@@ -246,6 +246,9 @@ internal static class PracticeHud
         var (goal, hint, extra) = Room.Trial switch
         {
             ChefTrial.Exile => (ExileLab.Goal, ExileLab.Hint, ExileLab.Controls),
+#if RATLAB_TEST_ROOM
+            ChefTrial.Duel when !DuelLab.Target => (TestCatalog.LaserHint, "", ""),
+#endif
             ChefTrial.Duel => (DuelLab.Goal, DuelLab.Hint, DuelLab.Controls),
             ChefTrial.Orders => (OrdersLab.Goal, OrdersLab.Hint, OrdersLab.Controls),
             _ when Room.Dive => FlightPitchCourse.Lesson(_jump),

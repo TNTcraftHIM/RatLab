@@ -388,7 +388,11 @@ public sealed partial class Room : BaseUnityPlugin
                     ExileLab.Tick();
                     break;
                 case ChefTrial.Duel:
+#if RATLAB_TEST_ROOM
+                    LaserDrill.Tick();
+#else
                     DuelLab.Tick();
+#endif
                     break;
                 case ChefTrial.Orders:
                     OrdersLab.Tick();
@@ -974,7 +978,11 @@ public sealed partial class Room : BaseUnityPlugin
                 else if (trial == ChefTrial.Exile)
                     ExileLab.Start();
                 else if (trial == ChefTrial.Duel)
+#if RATLAB_TEST_ROOM
+                    LaserDrill.Start();
+#else
                     DuelLab.Start();
+#endif
                 else if (trial == ChefTrial.Orders)
                     OrdersLab.Start();
                 else if (course == Course.Remix)
@@ -1129,6 +1137,9 @@ public sealed partial class Room : BaseUnityPlugin
                 ExileLab.End();
                 break;
             case ChefTrial.Duel:
+#if RATLAB_TEST_ROOM
+                LaserDrill.End();
+#endif
                 DuelLab.End();
                 break;
             case ChefTrial.Orders:
@@ -1227,8 +1238,12 @@ public sealed partial class Room : BaseUnityPlugin
                 PracticeHud.DrawRestaurant();
             return;
         }
-        // 试射室只用左键，失败后才放开召回。
-        if (Trial != ChefTrial.Duel || DuelLab.CanRecall)
+        // 试射室只用左键。测试房在餐厅瞄准时也走枪手的冲刺键。
+        if (Trial != ChefTrial.Duel || DuelLab.CanRecall
+#if RATLAB_TEST_ROOM
+            || LaserDrill.Aiming
+#endif
+            )
             LocalView.SendAimed();
         if (BowlRound.Enabled)
         {

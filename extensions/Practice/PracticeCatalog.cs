@@ -232,6 +232,10 @@ internal static class PracticeCatalog
     {
         get
         {
+#if RATLAB_TEST_ROOM
+            if (LaserDrill.Active)
+                return LaserDrill.Entry;
+#endif
             foreach (var group in Groups)
                 foreach (var row in group.Rows)
                     foreach (var item in row.Options)

@@ -29,8 +29,7 @@ internal static partial class RoomChecks
         [HarmonyPrefix, HarmonyPatch(typeof(Aim), nameof(Aim.Eligible))]
         private static bool Eligible(RatController rat, bool tube, ref bool __result)
         {
-            __result = rat && rat.CharacterController && rat.CharacterController.enabled && RatStatus.CanLocate(rat, tube) &&
-                !Puppet.IsActor(rat) && rat != Projection.Body;
+            __result = DuelLab.CanTarget(rat, tube);
             return false;
         }
 
@@ -75,7 +74,7 @@ internal static partial class RoomChecks
             LaserSees(eye, center + right * LaserSide, rat, out _), front);
     }
 
-    private static void LaserPlace(RatController rat, Vector3 floor, Vector3 look)
+    internal static void LaserPlace(RatController rat, Vector3 floor, Vector3 look)
     {
         rat.TeleportTo(floor + Vector3.up * .11f, Quaternion.LookRotation(LayoutDrills.Flat(look - floor)));
         rat.Velocity = Vector3.zero;
@@ -191,7 +190,7 @@ internal static partial class RoomChecks
         }
     }
 
-    private static readonly Vector3 LaserChef = new(-1.23f, 0, -11.4f), LaserRat = new(-2, 0, -8.5f);
+    internal static readonly Vector3 LaserChef = new(-1.23f, 0, -11.4f), LaserRat = new(-2, 0, -8.5f);
 
     // 一根柱子挡住鼠的正中，两侧都露着。
     private static IEnumerator LaserPosts()
