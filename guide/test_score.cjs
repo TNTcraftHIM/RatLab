@@ -34,7 +34,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   const version = fs.readFileSync(path.join(__dirname, "../Directory.Build.props"), "utf8").match(/<Version>([^<]+)<\/Version>/)[1];
   assert.ok(html.includes(version));
   assert.ok(html.includes("RatLab-v" + version.replace(/^0\.0\./, "") + "-WithMaps.zip"));
-  assert.doesNotMatch(html, /-Update\.zip|四插件包/);
+  assert.doesNotMatch(html, /-Update\.zip|四插件包|[六6]\s*个?\s*(?:Rat Lab\s*)?插件/);
   for (const role of roles) assert.ok(html.includes(role.name), role.id);
   assert.ok(built("Balance").includes("四种支援与八种流派共 32 组"));
   assert.ok(built("Balance").includes("放逐者局记离场时长"));
@@ -46,6 +46,11 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   const text = html.replace(/<[^>]+>/g, "");
   // Check the printed instructions separately from the embedded player cards.
   const printed = html.split("<script", 1)[0];
+  const install = printed.split("<summary>安装与核对版本</summary>")[1].split("</details>")[0].replace(/<[^>]+>/g, "");
+  assert.match(install, /更新前.*退出游戏.*BepInEx\/plugins\/.*子目录.*RatLab\.MapLoader\.dll.*移到游戏目录外/);
+  assert.match(install, /同一批五个插件.*各有一份/);
+  assert.ok(install.includes("F8 → 玩家") && install.includes("版本都应为 " + version));
+  assert.match(install, /已报项一致.*只.*上报/);
   assert.match(printed, /鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
   for (const phrase of [
     "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",

@@ -4,9 +4,9 @@
 
 **That tomato wasn’t there a second ago.**
 
-Rat Lab is a free, unofficial mod for Rat Game on Steam. It adds 11 rat roles, 8 chef styles and a restaurant that changes six different ways. English and Simplified Chinese, following your game language.
+Rat Lab is a free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/app/3347910/Rat_Game/). It adds 11 rat roles, 8 chef styles and a restaurant that changes six different ways. English and Simplified Chinese, following your game language.
 
-**Everyone in the lobby needs the same version.** One host can’t install it for the group.
+**Play in a private lobby with friends who agree to the rules.** Everyone needs the same version. One host can’t install it for the group.
 
 ## Eleven rats. None of them behave.
 
@@ -35,7 +35,7 @@ Every rat gets a role by default.
 
 ## The chef has had enough
 
-Pick one of three styles at the start of the round.
+Pick from up to three styles at the start of the round. Only one available? It’s yours.
 
 ![Warden](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/scarecrow.webp)
 
@@ -99,9 +99,9 @@ The host switches everything on and off from one board, under **F8** in the lobb
 
 **Rat Lab v57 · Plugins 0.0.57 · `RatLab-v57-Nexus.zip`** · Windows x64 · Rat Game build 27255890
 
-**Updating by hand?** Close the game and move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Include any `RatLab.MapLoader.dll`, `RatLab.dll` and `RatLab.Multiplayer.dll` files.
+**Updating by hand?** Close the game. Back up your settings, then move the old Rat Lab DLLs out of `BepInEx/plugins/` and its subfolders. Keep the backup outside the game folder. Extracting the new ZIP won’t remove older files like `RatLab.MapLoader.dll`, `RatLab.dll` or `RatLab.Multiplayer.dll`.
 
-1. Close the game. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) next to `Rat Game.exe` if you don't have it yet.
+1. Close the game. This ZIP requires [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5). If you need the loader, extract `BepInEx_win_x64_5.4.23.5.zip` next to `Rat Game.exe` first.
 2. Open the Rat Lab ZIP and merge its `BepInEx/` folder into the game folder. You should now have five Rat Lab DLLs in `BepInEx/plugins/`.
 3. Start the game. In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
 
@@ -117,36 +117,42 @@ To uninstall, remove the five Rat Lab DLLs or uninstall Rat Lab in your mod mana
 
 ## Good to know
 
-- We tested multiplayer with up to three isolated copies of the game on one PC. We haven't played a full round over Steam on two separate PCs yet. Full lobbies, mod manager installs and compatibility with other mods remain untested.
+- Earlier builds ran with up to three isolated game instances on one PC. We haven’t verified a full Steam round on separate PCs with this build. Full lobbies, mod manager installs and compatibility with other mods remain untested.
 - Nobody can join a modded round midway, and a player who disconnects can't come back until the lobby.
 - If the API or Advanced version check fails, that round uses the original roles and tasks. The host sees who to check.
 - Rounds in a modified restaurant don't unlock achievements or hats.
-- The lobby limit is 16 players by default, including the chef.
-- Rat Lab shares plugin names, versions, lobby network IDs and the host's rules with the people in your lobby. It doesn't contact any other server.
+- The host can adjust the Steam lobby limit. It defaults to 16 players, including the chef.
+- Rat Lab uses the game connection to share plugin IDs, versions, lobby network IDs and the host’s rules, then syncs roles, tasks and maps during play. The host’s log keeps a round summary without player names or IDs.
 
 ## 中文
 
 **那颗番茄刚才不在这儿。**
 
-Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装，版本要一样。** 只有房主装不行。
+Rat Lab 是 Rat Game 的免费模组，非官方。**和朋友先说好规则，再开私人房。** 一起玩的人都要装同一版，只有房主装不行。
 
 - **11 种老鼠，没一只老实的。** 魔术师「抓到了。等等。」、欺诈师「六只是假的。慢慢挑。」、飞鼠「老鼠不会飞。没人通知它。」，另外八种在上面。
-- **厨师受够了，有 8 种流派。** 守望者「厨师不用跑。他有机器人。」、隐行者「好吃吗？别回头。」、赌徒「三只碗，猜一次。」，开局从三种里挑一种。
+- **厨师受够了，有 8 种流派。** 开局最多三选一，只有一种就直接上场。守望者「厨师不用跑。他有机器人。」、隐行者「好吃吗？别回头。」、赌徒「三只碗，猜一次。」
 - **今晚放映，六种放法：** 《泰坦尼鼠》（沉船餐厅）、《骇客鼠国》（没画完的餐厅）、《诺斯费拉鼠》（血月烛海）、《盗梦鼠间》（盗梦镜厅）、《2001 太空漫鼠》（失重厅）、《土拨鼠之夜》（每晚都不一样）。
 - **7 项新任务。** 割面粉袋，进去三种颜色，出来一种。抽纸，二十张，一张一张抽。还有同时开两台微波炉，堵上男女厕，偷走戒指和预订牌，吹灭蜡烛再点回来，把纸团凑到蜡烛上烧掉。厨师能破坏进度。
 
 按键和对付办法见[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)。
 
-**安装**　插件包 0.0.57。退出游戏，先装好 BepInEx 5.4.23.5 Windows x64，再把压缩包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
+**手动更新**　退出游戏，备份配置，把 `BepInEx/plugins/` 及其子目录里的旧 Rat Lab 插件移到游戏目录外。直接覆盖会留下旧的 `RatLab.MapLoader.dll`、`RatLab.dll` 或 `RatLab.Multiplayer.dll`。
+
+**安装**　插件包 0.0.57。退出游戏，先单独安装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，再把模组包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
 
 **开局**　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 **Tab** 看任务。想改规则或换地图，房主在大厅按 **F8**。
 
-**先知道这些**　我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。满房、管理器安装和与其他模组的兼容性也还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局不解锁成就和帽子。
+**先知道这些**　早期版本在同一台电脑上用过最多三份隔离副本联机。本版还没在不同电脑上通过 Steam 验证完整一局。满房、管理器安装和与其他模组的兼容性也还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局不解锁成就和帽子。
+
+**联机数据**　房主能调 Steam 房间人数，默认含厨师共 16 人。模组通过游戏连接同步插件标识、版本、大厅网络编号、房规和局内玩法。房主日志里的单局汇总不含玩家姓名或编号。
 
 ## Feedback and credits
 
 Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) or in the comments here. Say which version, which map, how many players and whether you hosted. Remove names, account and lobby IDs, and local paths from any log you paste. 有问题在 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 或这里留言，贴日志前先去掉昵称、账号、房间号和本机路径。
 
-Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's code and documentation are under the MIT License. Rat Game and its assets belong to their owners. This is a fan-made mod with no connection to Sokpop Collective or Valve.
+Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab’s [source code and documentation](https://github.com/TNTcraftHIM/RatLab) are under the MIT License. Rat Game and its assets belong to their owners. This is a fan-made mod with no connection to Sokpop Collective or Valve.
 
-Generative AI contributed to the code, interface, translations, documentation and promotional design. OpenAI Codex and Claude helped write this page. Four restaurant layouts were adapted from prototypes developed with Antigravity.
+**AI use.** Rat Lab includes AI-generated code, interface elements, translations and documentation. OpenAI Codex and Anthropic Claude helped develop the mod and write this page. Generative AI also contributed to the promotional design. Four restaurant layouts grew out of prototypes made with Google Antigravity.
+
+**AI 使用说明**　模组包含生成式 AI 参与制作的代码、界面、翻译和文档。OpenAI Codex 和 Anthropic Claude 参与开发及本页撰写，宣传设计也使用了生成式 AI。四种餐厅布局改编自用 Google Antigravity 制作的原型。

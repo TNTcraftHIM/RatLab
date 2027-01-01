@@ -915,6 +915,20 @@ class CatalogueTests(unittest.TestCase):
                 text = (budget.HERE / source).read_text(encoding="utf-8")
                 self.assertNotRegex(text, r"ratlab\.(advanced|rooms|lobby)\.[^\s<]*__(PLUGIN_)?VERSION__")
 
+    def test_installation_lists_the_shipped_plugins_with_their_lobby_names(self):
+        package = (budget.HERE.parent / "eng/package.py").read_text(encoding="utf-8")
+        shipped = re.findall(r'"(\w+)"', re.search(r"^PLUGINS = \(([^)]+)\)", package, re.M)[1])
+        self.assertEqual(shipped, ["API", "Config", "QoL", "Advanced", "Rooms"])
+        labels = build.translations("api.tsv", build.ADVANCED.parent / "RatLab.API")
+        page = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        install = page.split("<summary>安装与核对版本</summary>", 1)[1].split("</details>", 1)[0]
+        entries = re.findall(r"<code>RatLab\.(\w+)\.dll</code>（([^）]+)）", install)
+        self.assertEqual(entries, [(name, labels["lobby.mod-" + name.lower()][0]) for name in shipped])
+        self.assertIn("F8 → " + labels["tab.players"][0], install)
+        self.assertIn("「" + labels["lobby.match"][0] + "」", install)
+        self.assertRegex(install, r"更新前.*BepInEx/plugins/.*子目录.*RatLab\.MapLoader\.dll.*移到游戏目录外")
+        self.assertEqual(page.count("MapLoader"), 1)
+
     @staticmethod
     def bound_settings():
         """Collect every configuration key from the plugin sources, without using the guide's own index."""
