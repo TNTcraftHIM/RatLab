@@ -35,6 +35,10 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 & "$pair/run.ps1" -Destination $target -Scenario Reorder16 -Run
 & "$pair/run.ps1" -Destination $target -Scenario Reorder17 -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario Reorder17 -Run
+& "$pair/run.ps1" -Destination $target -Scenario Reorder21 -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario Reorder21 -Run
+& "$pair/run.ps1" -Destination $target -Scenario Reorder23 -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario Reorder23 -Run
 & "$pair/run.ps1" -Destination $target -Scenario ReorderNew -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario ReorderNew -Run
 & "$pair/run.ps1" -Destination $target -Scenario MissingScreen6 -Run
@@ -65,7 +69,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，默认需保留三份独立副本的空间。`-CheckPackage` 校验完整包摘要、六插件清单和加载器文件，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从同一完整包取 Rooms 和 MapLoader，仅在本地编译测试探针。主机 host 和客机 one 都装六个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
 
-只验 Reorder、Reorder12 至 Reorder22 或 ReorderNew 时，可在 `prepare.ps1 -Package $package -Destination $target` 后加 `-SkipMissing`，只准备 host 和 one。沿用这两份副本，按上面对应的命令分别执行 `-CheckOnly` 和 `-Run`。默认 All 和缺件用例仍需 missing 副本。
+只验餐厅重排时（含 `Reorder21`、`Reorder23` 和 `ReorderNew`），可在 `prepare.ps1 -Package $package -Destination $target` 后加 `-SkipMissing`，只准备 host 和 one。沿用这两份副本，按上面对应的命令分别执行 `-CheckOnly` 和 `-Run`。默认 All 和缺件用例仍需 missing 副本。
 
 **对照两版的灯光与便签。** 两个包各准备一组隔离副本，用同一份探针。分别在 `Reorder`、`Reorder16`、`Reorder22` 的 `-Run` 命令后加 `-InspectFixtures`。该开关只记录首局的[现场数据](FixtureInspection.cs)，旧包有缺陷也能保留对照图。原有 `PASS` 只覆盖原场景判据。
 
@@ -121,7 +125,8 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 | ShuffledFurniture | 连续五局测 `Room = 7`「每晚都不一样」自然抽签：第 1、2、4 局选 7 号，核对落入八种布局（房型 17～24）且不连抽；第 3 局穿插 16「开放厨房」，第 5 局恢复原图。 |
 | Reorder16 | 手选 16「开放厨房」。首局普通主题关任务异化，第二局改节日、换客机厨师、开任务异化。第三局关闭地图与任务异化，复查普通主题原图。 |
 | Reorder17 | 手选 17「失重厅」。首局普通主题关任务异化，第二局改节日、换客机厨师、开任务异化，两局均揭晓灭烛。第三局关闭地图与任务异化，复查普通主题原图。 |
-| Reorder18 至 Reorder22 | 每个入口单独测试一张[手选图](#四张手选图)。首局普通主题，第二局节日主题、交换厨鼠并开任务异化。第三局关闭地图和任务异化，核对原图。 |
+| Reorder18、Reorder20、Reorder21、Reorder22 | 每个入口单独测试一张[手选图](#五张手选图)。首局普通主题，第二局节日主题、交换厨鼠并开任务异化。第三局关闭地图和任务异化，核对原图。 |
+| Reorder23 | 单独测试「没画完的餐厅」。普通、节日主题各一局，第二局交换厨鼠。每局观察两次换边，第三局回原图。三局都关闭职业和任务异化。 |
 | ReorderNew | 同一连接连续手选 18、20、21、22，第五局回原图。每局交换厨鼠，仅第二局用节日主题和任务异化。 |
 | ScreenMatrix | 将 Screen 第二局的扩建依次设为 1 到 6 号。每种独立启动两个进程，共六组二十四局。已包含 Screen 和 Screen6。另一个入口 Matrix 只测原房重组。 |
 | MissingScreen、MissingScreen6 | 客机缺少 Rooms，依次请求仅隔断、隔断加指定扩建，最后关闭两项。两组第二局分别选分拣间和传菜间。三局都应保留原版餐厅、原厨房墙、原通风墙、原刷物点和通畅的桌间主路。 |
@@ -223,24 +228,27 @@ Combo 固定侦察员和循声者，关闭扩展任务池。第一局沿用任�
 5. 完成中间通道后，探针把鼠定位到食物和机关旁，核实站位和交互条件，再调用原版 `StartInteract`。警报器需要题面数字、屏幕显示和当前原版时钟一致。测试不写入任务完成标志、食物分数或星数。Both 场景只有两轮扩建会由房主调整候选顺序，保证服务铃进入首批明牌。
 6. 这些检查不能证明真人能独立寻路、从中门走到每个目标、厨师能否通过鼠道、Steam 跨机延迟或真实成就写入行为。F 这里只测鼠通过。
 
-## 四张手选图
+## 五张手选图
 
-[双端探针](ManualMaps.cs)使用房主的实际设置，客机保留不同的预设。两端检查六字节地图提议对应的线上房型、实际布局、地图根节点、Tab 图层、原生任务与对象身份。每次回厅要求移除所有新增场景，末局还要确认原图没有额外图层。手选列表共 8 项（下标 0～7 依次为 16 开放厨房、17 失重厅、7 每晚都不一样、18 血月烛海、20 盗梦镜厅、21 沉船餐厅、22 打烊搬家、23 没画完的餐厅），以下四张对应下标 3～6。
+[双端探针](ManualMaps.cs)使用房主的实际设置，客机保留不同的预设。两端检查六字节地图提议对应的线上房型、实际布局、地图根节点、Tab 图层、原生任务与对象身份。每次回厅要求移除所有新增场景，末局还要确认原图没有额外图层。手选列表共 8 项，前三项依次为 16 开放厨房、17 失重厅、7 每晚都不一样，其余五项见下表。
 
 | 单图入口 | 手选下标 | Room | 线上房型 | 布局 | 场景检查 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Reorder18 | 3 | 18 | 27 | 17 | 血月烛海的悬烛和补光，只在变暗时出现。Tab 图和原版一样 |
 | Reorder20 | 4 | 20 | 29 | 22 | 盗梦镜厅的倒悬陈设、碰撞与餐桌移位 |
-| Reorder21 | 5 | 21 | 30 | 23 | 沉船餐厅的两层水面，和只挡老鼠的隐形斜板 |
+| Reorder21 | 5 | 21 | 30 | 23 | 沉船餐厅的水面和泡沫均可见，新增水景根节点下没有碰撞体 |
 | Reorder22 | 6 | 22 | 31 | 16 | 打烊搬家的开放厨房场景、叠桌、椅堆及装卸坡 |
+| Reorder23 | 7 | 23 | 32 | 24 | 「没画完的餐厅」的地面裂缝与 Tab 裂缝线、家具换边、白桌面支撑和从侧面穿过白色吧台 |
 
-**23 号「没画完的餐厅」不在这张表里。** 它没有单图入口，`ReorderNew` 也不换到它。这张图目前只在[练习房](../../extensions/Practice/README.md#整厅异象)单机自检过，同机双端没测过。
+**没画完的餐厅。** 单独运行 `Reorder23`。[探针](SplitDiner.cs)等待实际换边，记录第一次换边前的预警状态，核对东西两侧的材质和碰撞。东侧变白时把鼠放到桌面上方，检查落稳后是否下沉。西侧变白时把鼠放到吧台旁，用移动输入从侧面穿过。[日志检查器](SplitEvidence.ps1)核对相邻两次换边间隔在 18～32 秒内，并比对主客机的换边时刻。第三局检查原版碰撞恢复、预警和音效状态清除。玩家是否听得到预警声仍需另测。
 
-**加载期补报。** ReorderNew 第一局结束后，探针暂缓客机在第二局大厅中的版本上报。房主发起开局前仍应缺少客机报告。客机离厅时，由正式逻辑补报一次。房主照常提议 19 号图，双方仍须核对建图回执的实体和任务帧。探针不写入版本清单，也不替房主确认。地图提交的截止点是房主进入原版 `InitializeWorld` 之前的检查，此时缺报、版本不合或连接已更换都不能启用餐厅重排。该项只测及时补报成功，未测跨机延迟。
+**连换地图。** `ReorderNew` 依次跑 18、20、21、22 号图和原图。只在第三局检查普通主题的沉船餐厅。要另测节日主题和任务异化，运行 `Reorder21`。两种入口都检查水景的渲染器和碰撞体。水位变化与水下操作另验。连换地图和白模餐厅的同机双端结果见 [v59 试玩整包验证记录](../../docs/verification.md#首发前的内测交付)。
 
-**地图提议补发。** ReorderNew 第三局手选 20「盗梦镜厅」。测试只跳过客机首次地图消息登记，保留原生过场和地图消息。客机在加载遮罩回调中重试登记。房主发出首次提议，待原生等待名单清空后只补发一次同一提议。两次发送的房型均须为 29，种子须与最后建图一致。两端分别核对房主发送两次提议、客机尝试登记两次且发出一次地图就绪回执，仍须通过正常建图和放行检查。此处只模拟漏登记，未重现三人同时加入的加载时序。
+**加载期补报。** ReorderNew 第一局结束后，探针暂缓客机在第二局大厅中的版本上报。房主发起开局前仍应缺少客机报告。客机离厅时，由正式逻辑补报一次。房主照常提议 20 号「盗梦镜厅」，双方仍须核对建图回执的实体和任务帧。探针不写入版本清单，也不替房主确认。地图提交的截止点是房主进入原版 `InitializeWorld` 之前的检查，此时缺报、版本不合或连接已更换都不能启用餐厅重排。该项只测及时补报成功，未测跨机延迟。
 
-用 `-Scenario Reorder18` 至 `-Scenario Reorder22` 分别检查两种主题，用 `-Scenario ReorderNew` 检查连换地图。各场保留自然抽题，检查开局、任务摆位、换图和返厅。未覆盖整场胜负、每条路线实走、跨机延迟或满员表现。2～16 人资格由[三端规则检查](../RatLab.RoomsTrio/RoomCheck.cs)枚举。合成样本只用于验收[日志检查器](Test-ReorderEvidence.ps1)，实机结论须另有本版日志。
+**地图提议补发。** ReorderNew 第三局手选 21「沉船餐厅」。测试只跳过客机首次地图消息登记，保留原生过场和地图消息。客机在加载遮罩回调中重试登记。房主发出首次提议，待原生等待名单清空后只补发一次同一提议。两次发送的房型均须为 30，种子须与最后建图一致。两端分别核对房主发送两次提议、客机尝试登记两次且发出一次地图就绪回执，仍须通过正常建图和放行检查。此处只模拟漏登记，未重现三人同时加入的加载时序。
+
+各场保留自然抽题。单图入口检查普通和节日两种主题。上述检查未覆盖整场胜负、每条路线实走、跨机延迟或满员表现。2～16 人资格由[三端规则检查](../RatLab.RoomsTrio/RoomCheck.cs)枚举。合成样本只用于验收[日志检查器](Test-ReorderEvidence.ps1)，实机结论须另有本版日志。
 
 ## 房主自带图的检查范围
 
