@@ -29,7 +29,7 @@ public sealed partial class TrioProbe
     private static string _baseline;
     private static readonly List<string> Changed = new();
     private static readonly string[] CoreModules = { "advanced", "api", "config", "qol" };
-    private static readonly string[] MapModules = { "advanced", "api", "config", "maploader", "qol", "rooms" };
+    private static readonly string[] MapModules = { "advanced", "api", "config", "qol", "rooms" };
     private static readonly (string Key, string Name, string Title)[] RatJobs =
     {
         ("Trickster", "trickster", "欺诈师"),
@@ -364,7 +364,7 @@ public sealed partial class TrioProbe
         int numericTotal = skills + roleNumbers;
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "PoisonSeconds");
         Require(advanced.Length == (installed ? 127 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 135 : installed ? 130 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 3 : 0) && keys.Length == (_maps ? 133 : installed ? 130 : 0) &&
             numericTotal == (installed ? 65 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || (ratCount == RatJobs.Length && styleCount == ChefStyles.Length)),
             "exact configuration inventory");

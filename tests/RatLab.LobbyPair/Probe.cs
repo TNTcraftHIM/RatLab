@@ -19,7 +19,6 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.config", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.advanced", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.qol", BepInDependency.DependencyFlags.SoftDependency)]
-[BepInDependency("ratlab.maploader", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.rooms", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {
@@ -197,7 +196,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav")));
     }
 
-    // Keep the first release's GUID, section and key even when the enum or its label changes.
+    // Keep the supported release's GUID, section and key even when the enum or its label changes.
     // Only bound entries count. BepInEx also saves unbound keys from previous installations.
     private static void CheckReleaseConfigKeys()
     {
@@ -214,11 +213,11 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         {
             if (string.CompareOrdinal(previous, key) >= 0)
                 throw new InvalidDataException("Unsorted or duplicate release key: " + key);
-            if (!bound.Contains(key))
+            if (!bound.Remove(key))
                 throw new InvalidOperationException("Missing release config key: " + key);
             previous = key;
         }
-        Require(previous != null, "all first-release configuration keys remain bound");
+        Require(previous != null && bound.Count == 0, "configuration keys match the release inventory");
     }
 
     private static IEnumerable<Func<bool>> Run()

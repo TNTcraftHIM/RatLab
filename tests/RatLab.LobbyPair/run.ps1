@@ -21,7 +21,6 @@ if (!$version -or $manifest.scope -cne 'RatLab.LobbyPair' -or $manifest.pluginVe
     throw 'Unexpected lobby fixture or game version.'
 }
 $plugins = @('API','Config','Advanced','QoL','LobbyPair') | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
-$extensions = 'MapLoader','Rooms' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
 if ($Scenario -eq 'Maps' -and !$manifest.maps) { throw 'Prepare a new lobby directory with -Maps first.' }
 $core = @($manifest.hashes.Keys -cmatch '^BepInEx/core/[\w.-]+\.dll$')
 $fixed = @('Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','winhttp.dll','doorstop_config.ini',
@@ -34,7 +33,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $missing = $Subdir -ceq 'missing'
     $expected = @($plugins | Where-Object { !$missing -or $_ -cnotmatch 'RatLab\.(Advanced|QoL)\.dll$' })
     if ($Subdir -clike 'maps-*') {
-        $expected += $extensions
+        $expected += 'BepInEx/plugins/RatLab.Rooms.dll'
         $settings = Get-TrioSettings "$dir/BepInEx/config/ratlab.rooms.cfg"
         $selected = if ($Role -ceq 'host') { '0/0/0/0/0' } else { '2/2/6/3/3' }
         $actual = 'Mode','Room','Layout','Drawing','Screen' | ForEach-Object { $settings["Match/$_"] }

@@ -269,7 +269,9 @@ $expectedErrors = @{
     oldRandomPool = 'Wrong random overhaul size one'
     kitchenStillManual = 'Unexpected manual rooms one'
     closingStillManual = 'Unexpected manual rooms one'
-    missingBaseline = 'one expected one record matching  OK all first-release configuration keys remain bound'
+    missingBaseline = 'one expected one record matching  OK configuration keys match the release inventory'
+    oldMapInventory = 'one expected one record matching  config keys=133 advanced=127'
+    extraMapPlugin = 'one expected one record matching  reports local='
     retiredManualRoom = 'Unexpected manual rooms one'
     oldFloodedName = 'Wrong display one-choice-combined-16 ChoiceValue=Map/Sinking Bistro'
     wrongCheckCount = 'one expected one record matching  PASS checks='
@@ -291,7 +293,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
     $faultRoom = if ($Fault -cmatch '^manual\w+-(\d+)$') { [int]$Matches[1] } else { 0 }
     $full = "ratlab.advanced=$version|ratlab.api=$version|ratlab.config=$version|ratlab.qol=$version"
     $maps = $Mode -ceq 'maps'
-    if ($maps) { $full = $full.Replace('ratlab.qol=', "ratlab.maploader=$version|ratlab.qol=") + "|ratlab.rooms=$version" }
+    if ($maps) { $full += "|ratlab.rooms=$version" }
     $guest = if ($Mode -ceq 'missing') { "ratlab.api=$version|ratlab.config=$version" } else { $full }
     $status = if ($Mode -ceq 'missing') { 'missing' } else { 'match' }
     $cfg = if ($Mode -ceq 'missing') { '' } else { 'ratlab.advanced.cfg:1:AB|ratlab.qol.cfg:1:CD' }
@@ -611,7 +613,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=135 advanced=127 numeric=65 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=133 advanced=127 numeric=65 hostOnly=1 rats=11 styles=8' }
             else { 'config keys=130 advanced=127 numeric=65 hostOnly=1 rats=11 styles=8' }
 
         $source = if ($isHost) { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
@@ -658,7 +660,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
 
         if ($maps) {
             $rows += "OK channel ratlab.rooms.7.$version",'OK host drawing navigation preserves selections',
-                'OK all first-release configuration keys remain bound',
+                'OK configuration keys match the release inventory',
                 'OK random overhaul draw 0 code 26','OK random overhaul draw 2 code 27','OK random overhaul draw 3 code 29',
                 'OK random overhaul draw 4 code 30','OK random overhaul draw 5 code 32',
                 'OK shuffled furniture draw 0 code 17 layout 1','OK shuffled furniture draw 1 code 18 layout 2',
@@ -1165,7 +1167,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldRandomPool' { $rows += 'OK random overhaul draw 6 code 31' }
                 'kitchenStillManual' { $rows += 'OK manual room 16 code 25 layout 13' }
                 'closingStillManual' { $rows += 'OK manual room 22 code 31 layout 16' }
-                'missingBaseline' { $rows = $rows -cnotmatch '^OK all first-release configuration keys remain bound$' }
+                'missingBaseline' { $rows = $rows -cnotmatch '^OK configuration keys match the release inventory$' }
+                'oldMapInventory' { $rows = $rows.Replace('keys=133 advanced=127','keys=135 advanced=127') }
+                'extraMapPlugin' { $rows = $rows.Replace("reports local=$local ", "reports local=$local|ratlab.extra=$version ") }
                 'retiredManualRoom' { $rows += 'OK manual room 19 code 28 layout 21' }
                 'oldFloodedName' { $rows = $rows.Replace('ChoiceValue=Map/Sinking Bistro','ChoiceValue=Map/Flooded Bistro') }
                 "manualCode-$faultRoom" { $rows = $rows -creplace "manual room $faultRoom code \d+","manual room $faultRoom code 26" }
@@ -1231,7 +1235,7 @@ foreach ($fault in 'lostMapCompression','oldRooms','reversedMapWrites','missingR
     'guestEditableChoice','visibleLayoutDivider','visibleChallengeDivider','leakedDividerChoice','wrongMapOrder',
     'guestBrowser','quickSelectionWrites','lostLastSelection','missingBrowseGuard','wrongQuickPage','staleMapBullet','gravityMarkedChanged',
     'missingLastMap','missingFurnitureDraw','missingKitchenDraw','wrongClosingDraw','oldRandomPool',
-    'kitchenStillManual','closingStillManual','missingBaseline','retiredManualRoom','oldFloodedName') {
+    'kitchenStillManual','closingStillManual','missingBaseline','oldMapInventory','extraMapPlugin','retiredManualRoom','oldFloodedName') {
     Test-LobbySample maps $fault
 }
 

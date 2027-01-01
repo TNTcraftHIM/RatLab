@@ -22,7 +22,7 @@ $mode = (Get-Content -LiteralPath "$dir/$Token-permit" -Raw).Trim()
 if ($mode -cnotin 'both','missing','maps') { throw 'Unexpected lobby scenario.' }
 $maps = $mode -ceq 'maps'
 $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=$PluginVersion|ratlab.qol=$PluginVersion"
-if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
+if ($maps) { $full += "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $reported = $guest.Split('|')
 $compactModules = @(foreach ($item in $full.Split('|')) {
@@ -700,7 +700,7 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 135 } elseif ($advanced) { 130 } else { 0 }
+    $keyCount = if ($maps) { 133 } elseif ($advanced) { 130 } else { 0 }
     $inventory = if ($advanced) { 'advanced=127 numeric=65 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
@@ -829,7 +829,7 @@ foreach ($role in 'host','one') {
     if ($advanced) { $null = Get-LobbyRecord " OK channel ratlab\.advanced\.$([regex]::Escape($PluginVersion))$" }
     if ($maps) {
         $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
-        $null = Get-LobbyRecord ' OK all first-release configuration keys remain bound$'
+        $null = Get-LobbyRecord ' OK configuration keys match the release inventory$'
         foreach ($route in '17 code 26 layout 15','7 code 17 layout 1','18 code 27 layout 17',
             '20 code 29 layout 22','21 code 30 layout 23','23 code 32 layout 24') {
             $null = Get-LobbyRecord " OK manual room $route$"
