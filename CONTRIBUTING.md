@@ -8,7 +8,7 @@
 
 | 改动 | 检查 | 能发现什么 |
 | --- | --- | --- |
-| 文档、技能 | `python -B eng/check.py` | 坏链接和锚点、模块依赖、技能格式、任务账格式。文意要人读 |
+| 文档、技能 | `python -B eng/check.py` | 坏链接和锚点、模块依赖、技能格式、任务账格式、[数值表](docs/research/numbers.md)写的出处还在不在代码里。文意要人读 |
 | 词表、网页、数据、Python 脚本 | `python -B eng/verify.py --content-only` | 上一项，加 Python 测试、离线网页、公式、地图文件和菜单名。动了页面还要打开看一眼 |
 | C# 类型、签名、跨项目调用 | `./eng/check-managed.ps1` | 五个正式插件和练习房能否通过类型检查。它在内存里查，不生成 DLL，也不运行游戏 |
 | C# 行为 | `python -B eng/verify.py` | 全部内容检查，加 C# 空白格式、规则测试和地图测试 |

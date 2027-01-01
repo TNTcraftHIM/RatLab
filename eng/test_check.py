@@ -167,6 +167,17 @@ class SkillMetadata(unittest.TestCase):
                 self.assertEqual(["Invalid default prompt: ratlab-test"], self.errors(prompt=line))
 
 
+class NumberSources(unittest.TestCase):
+    def test_a_renamed_constant_or_a_deleted_file_is_reported(self):
+        code = {"src/RatLab.Advanced/Rules/Aim.cs": "const float Reach = 1f;"}
+        row = "| 射程 | `Rules/Aim.cs Reach` | 房主 |\n"
+        self.assertEqual([], list(check.check_numbers(row, code)))
+        self.assertEqual(["docs/research/numbers.md:1: Aim.cs has no Range"],
+                         list(check.check_numbers(row.replace("Reach", "Range"), code)))
+        self.assertEqual(["docs/research/numbers.md:1: Gone.cs has no Reach"],
+                         list(check.check_numbers(row.replace("Aim", "Gone"), code)))
+
+
 class OpenItems(unittest.TestCase):
     TABLE = "| 编号 | 场景 | 做到什么算完 |\n| --- | --- | --- |\n"
 

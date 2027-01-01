@@ -278,6 +278,16 @@ def check_ledger(text):
             yield f"docs/status.md:{number}: Incomplete item: {cells[0]}"
 
 
+def check_numbers(text, code):
+    """docs/research/numbers.md names the code behind each value. A rename must not leave it pointing at nothing."""
+    for number, line in enumerate(text.splitlines(), 1):
+        for name, symbols in re.findall(r"`(?:\w+/)*(\w[\w.]*\.cs) ([^`]+)`", line):
+            bodies = [body for path, body in code.items() if path.rpartition("/")[2] == name]
+            for symbol in re.findall(r"[A-Za-z_]\w+", symbols):
+                if not any(re.search(rf"\b{symbol}\b", body) for body in bodies):
+                    yield f"docs/research/numbers.md:{number}: {name} has no {symbol}"
+
+
 def check_entries():
     for name in ("AGENTS.md", "docs/status.md"):
         try:
@@ -297,7 +307,10 @@ def check_entries():
 
 if __name__ == "__main__":
     files = source_files()
-    errors = [*check_tree(files), *check_graph(files), *check_skills(), *check_entries()]
+    code = {path.relative_to(ROOT).as_posix(): path.read_text("utf-8-sig") for path in files
+            if path.suffix == ".cs" and path.relative_to(ROOT).parts[0] in ("src", "extensions")}
+    numbers = (ROOT / "docs/research/numbers.md").read_text("utf-8")
+    errors = [*check_tree(files), *check_graph(files), *check_skills(), *check_entries(), *check_numbers(numbers, code)]
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Checked {len(files)} source files, module boundaries, documentation links, skill metadata and open items.")
+    print(f"Checked {len(files)} source files, module boundaries, documentation links, number sources, skill metadata and open items.")
