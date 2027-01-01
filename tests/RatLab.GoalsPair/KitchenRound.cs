@@ -15,7 +15,7 @@ public sealed partial class TrioProbe
 {
     private const GameGoal Flour = (GameGoal)1010, Napkins = (GameGoal)1011;
     // This probe uses Easy on both themes. The stock restaurant has four flour sacks.
-    private const int KitchenCuts = 3, KitchenBurns = 4;
+    private const int KitchenCuts = 2, KitchenBurns = 4;
     private static bool KitchenScenario => Scenario == "Kitchen";
     private static LevelTheme KitchenTheme => _round == 1 ? LevelTheme.Regular : LevelTheme.Holidays;
     private static int FlourMask => (Progress >> 16) & 15;
@@ -194,7 +194,7 @@ public sealed partial class TrioProbe
                 FlourMask == mask && Burned == 0 && WhiteMouse() && KitchenScore(n == KitchenCuts ? 1 : 0), 10);
             void Report(string stage) => Log($"KITCHEN_CUT stage={stage} bag={bag} knife={knife.NetworkObjectId} mask={FlourMask} " +
                 $"white={WhiteMouse()} stars={Game.RestaurantRatingVar.Value} points={Points()}");
-            Report(n == 1 ? "first" : n == 2 ? "second" : "third");
+            Report(n == 1 ? "first" : "second");
             float until = CoatUntil();
             yield return Gate("cut-" + n);
             if (n != 1)

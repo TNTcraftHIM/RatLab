@@ -91,7 +91,7 @@ pool.paper-note	平时也能取纸，架上抽出的纸团最多同时留 4 团�
 pool.relight	回头点灯	Relight the candles
 pool.relight-note	空手吹灭餐桌上的蜡烛，再叼打火机点回同样多支。按难度要 3、4 或 5 支。本局有原版吹蜡烛任务时不出现。	Blow out 3, 4 or 5 table candles empty-handed, depending on difficulty, then relight them with a lighter. Not drawn alongside the original candle task.
 pool.flour	割面粉袋	Cut flour sacks
-pool.flour-note	叼刀割开面粉袋，扬起的面粉会让附近的鼠暂时变白。按难度割开 3 或 4 袋。	Carry a knife to cut open 3 or 4 flour sacks, depending on difficulty. The flour cloud briefly turns nearby rats white.
+pool.flour-note	叼刀割开 2～4 袋面粉，数量随难度变化。附近的鼠会被面粉暂时染白。	Carry a knife to cut open 2 to 4 flour sacks, depending on difficulty. The flour cloud briefly turns nearby rats white.
 pool.napkins	烧餐巾	Burn napkins
 pool.napkins-note	叼着纸团对准点燃的蜡烛按使用键，或用打火机点燃餐桌上的纸团。按难度烧掉 4、5 或 6 团。	Carry a paper ball to a lit candle and press Use, or light a paper ball on a dining table with a lighter. Burn 4, 5 or 6 depending on difficulty.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)

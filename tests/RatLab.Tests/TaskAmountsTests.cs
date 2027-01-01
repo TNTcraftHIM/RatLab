@@ -6,12 +6,12 @@ namespace RatLab.Tests;
 public sealed class TaskAmountsTests
 {
     [Theory]
-    [InlineData(2, 3, 4, 3)]
-    [InlineData(3, 4, 5, 4)]
-    [InlineData(4, 5, 6, 5)]
+    [InlineData(2, 2, 4, 3)]
+    [InlineData(3, 3, 5, 4)]
+    [InlineData(4, 4, 6, 5)]
     public void StockDifficultySetsIndependentTargets(int clog, int sacks, int napkins, int candles)
     {
-        // The restaurant has four named sacks. A fifth would only change the hard target.
+        // Fewer usable sacks lower the target. Extra sacks never raise it above the difficulty.
         for (int found = 0; found <= 6; found++)
             Assert.Equal(System.Math.Min(found, sacks), TaskAmounts.Sacks(clog, found));
         Assert.Equal(napkins, TaskAmounts.Napkins(clog));

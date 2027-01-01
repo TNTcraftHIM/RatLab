@@ -134,12 +134,12 @@ internal static partial class RoomChecks
         {
             Room.Select(Course.Layout);
             yield return Delay(.45f);
-            // 在原版餐厅点清可用面粉袋。困难档若只有四袋，任务书也只能要求四袋。
+            // 割袋沿用原版难度的 2、3、4 档，最多要求场上实际可用的袋数。
             int clog = GameDifficultySettings.Current.ToiletClogAmount;
-            int sacks = Enumerable.Range(0, TaskAmounts.Hardest + TaskAmounts.MoreSacks).Count(i => FlourTask.Sack(i));
+            int sacks = Enumerable.Range(0, TaskAmounts.Hardest).Count(i => FlourTask.Sack(i));
             foreach (var (goal, expected, required) in new[]
             {
-                (ServiceTask.Flour, TaskAmounts.Sacks(clog, sacks), FlourTask.Required),
+                (ServiceTask.Flour, System.Math.Min(clog, sacks), FlourTask.Required),
                 (ServiceTask.Napkins, TaskAmounts.Napkins(clog), NapkinTask.Required),
                 (ServiceTask.Relight, TaskAmounts.Candles(clog), Relight.Required)
             })

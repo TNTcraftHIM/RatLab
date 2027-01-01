@@ -83,9 +83,9 @@ Use `-Scenario Relight -Run` for two separate rounds with the guest and host tak
 
 ## 厨房与破坏进度 / Kitchen and Kick
 
-`Kitchen` 用普通和节日主题各跑一局简单难度。老鼠叼刀割开三只不同面粉袋，重发第一刀请求时不增加进度。前三团纸叼到点燃的桌烛旁烧掉，第四团放到餐桌上用打火机点燃。两端核对实物、七次使用键操作和两次扣星。客机当鼠时，房主收到七次操作加一次重发。
+`Kitchen` 用普通和节日主题各跑一局简单难度。老鼠叼刀割开第一袋面粉，重发同一请求不增加进度，割开另一袋才扣星。前三团纸叼到点燃的桌烛旁烧掉，第四团放到餐桌上用打火机点燃。两端核对实物、六次使用键操作和两次扣星。客机当鼠时，房主收到六次操作加一次重发。
 
-`Kitchen` runs on Easy in the regular and holiday restaurants. Cut three distinct sacks and replay the first request to check it gives no credit. Burn three held paper balls at lit table candles and use a lighter on a fourth paper ball resting on a table. Check seven Use presses, two awards and, for the guest rat, eight requests including the replay.
+`Kitchen` runs on Easy in the regular and holiday restaurants. Cut one flour sack and replay the request to check that progress stays at one. Cutting a different sack earns the first award. Burn three held paper balls at lit table candles and use a lighter on a fourth paper ball resting on a table. Check six Use presses, two awards and, for the guest rat, seven requests including the replay.
 
 `Kick` 共六局。第三、四局同时开启破坏进度和抽纸，`Features` 为 384，其余为 128。客机老鼠的抽纸请求含头 13 字节。已揭晓且计分的抽纸操作无需房主另发 5 字节的纯特效消息，收到即判失败。
 

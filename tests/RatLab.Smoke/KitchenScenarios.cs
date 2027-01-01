@@ -55,6 +55,7 @@ internal static partial class Scenarios
             MatchOption("Enabled").Value = true;
             BeginServiceRound(Flour, GameGoal.OpenSafe, GameGoal.PlayTape);
             Require(Last(Fighter).TaskProgress == 0 && UiProbe.FlourStatus == 0, "new kitchen goals start clean");
+            CheckFlourPage(OpenFlourPage(), 0, 3);
             AimAtSack(Fighter, sacks[1]);
             knife.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
             byte[] request = KitchenPacket(1, Fighter, 1, knife);
@@ -95,16 +96,16 @@ internal static partial class Scenarios
         BeginServiceRound(original);
         Require(!Game.ChosenGoalsContains(Flour), "sacks without a usable knife stay out of the draw");
         knife.IsSpawned = true;
-        // Hard calls for five sacks, but this restaurant contains at most four.
+        // Keep the same players and follow the selected stock difficulty, including manual overrides.
         foreach (var (difficulty, cuts, burns) in new[]
-            { (GoalDifficulty.Easy, 3, 4), (GoalDifficulty.Medium, 4, 5), (GoalDifficulty.Hard, 4, 6) })
+            { (GoalDifficulty.Easy, 2, 4), (GoalDifficulty.Medium, 3, 5), (GoalDifficulty.Hard, 4, 6) })
         {
             Game.GoalDifficultyVar.Value = difficulty;
             flour.Value = true;
             napkins.Value = false;
             BeginServiceRound(original);
-            Require(Game.ChosenGoalsContains(Flour) && PlanElement.GetGoalText(Flour, true, false).Contains($"0/{cuts}"),
-                $"{difficulty} counts only available flour sacks");
+            Require(Game.ChosenGoalsContains(Flour), $"{difficulty} can draw the flour task");
+            CheckFlourPage(OpenFlourPage(), 0, cuts);
             flour.Value = false;
             napkins.Value = true;
             TaskScene.Paper = paper.Take(burns - 1).ToArray();
@@ -119,8 +120,8 @@ internal static partial class Scenarios
         napkins.Value = false;
         sacks[1].enabled = false;
         BeginServiceRound(original);
-        Require(Game.ChosenGoalsContains(Flour) && PlanElement.GetGoalText(Flour, false, false).Contains("0/3"),
-            "hard drops to three bags when the fourth collider is disabled");
+        Require(Game.ChosenGoalsContains(Flour), "hard still allows flour with one disabled sack");
+        CheckFlourPage(OpenFlourPage(), 0, 3);
         foreach (var sack in sacks)
             sack.enabled = false;
         BeginServiceRound(original);
@@ -186,14 +187,45 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { sack };
     }
 
+    private static PlanElement OpenFlourPage()
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        screen.InitializePlanElements();
+        var page = screen.Plans.Single(p => p.MyGoal == Flour);
+        Require(page.GoalText == "•  ???", "the flour card starts masked even after a completed round");
+        return page;
+    }
+
+    private static void CheckFlourPage(PlanElement page, int cuts, int required,
+        Location room = Location.Multiple, string shelf = "Kitchen")
+    {
+        page.Update();
+        bool chinese = SokLoc.instance.CurrentLanguage == "Chinese (Simplified)";
+        string title = $"• {(chinese ? FlourChinese : FlourEnglish)} {cuts}/{required}";
+        string detail = chinese ? "叼刀割开不同的面粉袋" : "Cut different flour sacks with a knife";
+        string rooms = chinese ? $"StorageRoom、{shelf}" : $"StorageRoom and {shelf}";
+        string clue = room == Location.Multiple ? $" <size=70%>· {rooms}</size>" : "";
+        string list = GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText();
+        Require(list.Split('\n').Contains(title) && PlanElement.GetGoalText(Flour, true, false) == title,
+            $"the todo list and scout show only {title}, got {list}");
+        Require(Flour.GetGoalLocation() == room && page.GoalText == $"• {detail} {cuts}/{required}{clue}\n<i>{room}",
+            $"Tab gives the knife instruction at {cuts}/{required} and the remaining sack room(s), got {page.GoalText}");
+    }
+
     private static void CheckFlourCuts(PickUpInteractable knife, Collider[] sacks)
     {
+        var page = OpenFlourPage();
+        CheckFlourPage(page, 0, 3);
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        int refreshes = screen.TodoRefreshes;
         AimAtSack(Runner, sacks[2]);
         knife.PickupServerRpc(new(Runner), Runner.OwnerClientId);
         UseKitchen(Runner, "割开面粉袋");
         Tick(Time.time + .5f);
+        CheckFlourPage(page, 1, 3);
+        Require(page.Updates == 2 && screen.TodoRefreshes == refreshes + 1, "a cut refreshes both Tab and the todo list");
         Require(TaskProgress.Flour(Last(Chef).TaskProgress) == 4 && UiProbe.FlourStatus == 4 && Runner.HeldObject == knife &&
-            PlanElement.GetGoalText(Flour, true, false).Contains("1/4") && TaskScene.Nearest(Flour, sacks[2].bounds.center) != sacks[2],
+            TaskScene.Nearest(Flour, sacks[2].bounds.center) != sacks[2],
             "sack two sets one bit, leaves the knife in place and stops attracting the scout");
         knife.Drop(Runner);
         knife.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
@@ -211,17 +243,20 @@ internal static partial class Scenarios
         Bus.Inject(Fighter.OwnerClientId, cut);
         Tick(Time.time + .5f);
         Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 5 && !Game.GoalCompleted(Flour), "a repeated cut adds no sack");
+        CheckFlourPage(page, 2, 3);
         AimAtSack(Fighter, sacks[3]);
         Bus.Inject(Fighter.OwnerClientId, KitchenPacket(1, Fighter, 3, knife));
         SettleService();
-        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 13 && !Game.GoalCompleted(Flour) &&
-            TaskScene.Nearest(Flour, Vector3.zero) == sacks[1] && PlanElement.GetGoalText(Flour, true, false).Contains("3/4"),
-            "three cuts leave the fourth sack visible without scoring");
+        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 13 && Game.GoalCredits.Single() == (Flour, Fighter.OwnerClientId) &&
+            TaskScene.Nearest(Flour, Vector3.zero) == null, "medium credits the third distinct sack and stops marking the spare");
         AimAtSack(Fighter, sacks[1]);
         Bus.Inject(Fighter.OwnerClientId, KitchenPacket(1, Fighter, 1, knife));
         SettleService();
-        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 15 && Game.GoalCredits.Single() == (Flour, Fighter.OwnerClientId) &&
-            TaskScene.Nearest(Flour, Vector3.zero) == null, "four distinct sacks score once for the last player");
+        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 13 && Game.GoalCredits.Count == 1,
+            "a late cut cannot add the unused fourth sack or score again");
+        page.Update();
+        Require(page.GoalText == "<s>• 面粉袋已割开 3/3</s>" && !screen.GetGoalsText().Contains("面粉袋"),
+            "the completed flour task is crossed out on Tab and leaves the todo list");
         knife.Drop(Fighter);
         GunRange.Objects = null;
     }
@@ -237,7 +272,7 @@ internal static partial class Scenarios
         UseKitchen(Runner, "烧纸团", candle);
         Tick(Time.time + .5f);
         Require(!Runner.HeldObject && !first.IsSpawned && candle.IsOnVar.Value && candle.RawCredits == 0 &&
-            TaskProgress.Napkins(Last(Chef).TaskProgress) == 1 && TaskProgress.Flour(Last(Chef).TaskProgress) == 15,
+            TaskProgress.Napkins(Last(Chef).TaskProgress) == 1 && TaskProgress.Flour(Last(Chef).TaskProgress) == 13,
             "a lit candle consumes one held napkin, preserving its flame and the flour mask");
 
         lighter.PickupServerRpc(new(Runner), Runner.OwnerClientId);

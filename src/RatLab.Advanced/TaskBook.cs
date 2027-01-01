@@ -244,13 +244,10 @@ internal static partial class TaskBook
                 return Copy["layout.lighter"];
             case ServiceTask.Napkins when status < NapkinTask.Required:
                 return Copy.Format("napkins.tools", PaperSource());
-            case ServiceTask.Flour when status < FlourTask.Required:
-                var storage = Restaurant.RoomLabel(Location.StorageRoom);
-                var knife = Copy.Format("flour.knife", storage);
-                if (SackRoom() != Location.Multiple)
-                    return knife;
+            case ServiceTask.Flour when status < FlourTask.Required && SackRoom() == Location.Multiple:
+                // 只剩一间时，原版地点行已经指出下一袋在哪。
                 var shelf = RestaurantMap.AlternateStation(goal, Location.Kitchen, out _) ?? Restaurant.RoomLabel(Location.Kitchen);
-                return Copy.Format("flour.sacks", storage, shelf) + " · " + knife;
+                return Copy.Format("flour.sacks", Restaurant.RoomLabel(Location.StorageRoom), shelf);
             default:
                 return null;
         }
@@ -336,6 +333,15 @@ internal static partial class TaskBook
         if (ShowRoom(ServiceTask.Paper) && RackRoom() is string place)
             return Copy.Format("paper.moved", status, PaperTaskRules.Pulls, place);
         return Copy.Format(brief ? "paper.short" : "paper.plan", status, PaperTaskRules.Pulls);
+    }
+
+    internal static string WithoutCount(Interactable target, string action)
+    {
+        if (target is PaperDispenser)
+            return TakePaperPrompt;
+        // 原版堵厕和按铃都把次数放在末尾的括号里，中文和日文的铃用全角括号。
+        int count = System.Math.Max(action.LastIndexOf('('), action.LastIndexOf('（'));
+        return count > 0 ? action.Substring(0, count).TrimEnd() : action;
     }
 
     internal static string PaperPrompt =>

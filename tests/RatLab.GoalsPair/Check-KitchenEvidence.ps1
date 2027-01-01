@@ -8,7 +8,7 @@ function Test-KitchenRecords {
 
     # The native prompt, the Unity Use edge and the key release must describe one action.
     function Read-KitchenKey([string]$Action, [int]$LastFrame) {
-        $bag, $prompt = if ($Action -in 'cut1','cut2','cut3') { '[0-3]','割开面粉袋' } else { '-1','烧纸团' }
+        $bag, $prompt = if ($Action -in 'cut1','cut2') { '[0-3]','割开面粉袋' } else { '-1','烧纸团' }
         $point = '\(-?\d+\.\d{3}, -?\d+\.\d{3}, -?\d+\.\d{3}\)'
         $contact = Read-KitchenRecord "kitchen contact=$Action bag=(?<bag>$bag) at=$point eye=$point use=$prompt held=(?<held>\d+)"
         $press = Read-KitchenRecord "kitchen key=$Action pressed=True use=True frame=(?<frame>[1-9]\d*)"
@@ -43,8 +43,8 @@ function Test-KitchenRecords {
         }
         $null = Read-KitchenRecord 'POOL step=1 enabled=1536 lock=0 retired=0'
         $draws = if ($server) { '1/1/True' } else { '0/0/False' }
-        $start = Read-KitchenRecord "kitchen start keyboard=(?<keyboard>True|False) mouse=(?<mouse>True|False) theme=$round cuts=3 burns=4 open=1010,1011 draws=$draws features=0 lock=0 points=0"
-        $world = Read-KitchenRecord "KITCHEN_WORLD (?<body>epoch=(?<epoch>[1-9]\d*) theme=$round rat=$owner chef=$($round-1) cuts=3 burns=4 deck=1010,1011,7,3 stars=3)"
+        $start = Read-KitchenRecord "kitchen start keyboard=(?<keyboard>True|False) mouse=(?<mouse>True|False) theme=$round cuts=2 burns=4 open=1010,1011 draws=$draws features=0 lock=0 points=0"
+        $world = Read-KitchenRecord "KITCHEN_WORLD (?<body>epoch=(?<epoch>[1-9]\d*) theme=$round rat=$owner chef=$($round-1) cuts=2 burns=4 deck=1010,1011,7,3 stars=3)"
         $epoch = [uint32]$world.epoch
         if ($epoch -eq $previous) { throw "Stale Kitchen epoch on $role." }
         $previous = $epoch
@@ -60,8 +60,8 @@ function Test-KitchenRecords {
 
         # Replaying the first request sends no new key press and must not open another sack.
         $mask = $cuts = 0
-        foreach ($stage in 'first','repeat','second','third') {
-            $points = [int]($stage -eq 'third')
+        foreach ($stage in 'first','repeat','second') {
+            $points = [int]($stage -eq 'second')
             if ($stage -ne 'repeat') { $cuts++ }
             if (!$chef -and $stage -ne 'repeat') {
                 $key = Read-KitchenKey "cut$cuts" $key.frame
@@ -120,8 +120,8 @@ function Test-KitchenRecords {
             throw "Wrong Kitchen awards on $role r=$round."
         }
 
-        # Only the remote rat sends seven real interactions and one replay to the server.
-        $requests = if ($server -and $round -eq 1) { 8 } else { 0 }
+        # Only the remote rat sends six interactions and one replay to the server.
+        $requests = if ($server -and $round -eq 1) { 7 } else { 0 }
         $frames = if ($server) { '0' } else { '[1-9]\d*' }
         $null = Read-KitchenRecord "KITCHEN_WIRE requests=$requests frames=$frames invalid=0"
         $null = Read-KitchenRecord "KITCHEN_END epoch=$epoch clean=True mask=$mask amount=4 points=2 stars=1"

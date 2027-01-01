@@ -304,5 +304,5 @@ foreach ($role in 'host','one') {
 if ($Archive) { Write-Host "Replayed archived experimental logs for $Token. Excluded from $PluginVersion acceptance." }
 elseif ($kick) { Write-Host "Verified Kick token=$Token, both chef owners, six rounds, valve and counter progress, rejected actions, count updates and sound events." }
 elseif ($relight) { Write-Host "Verified Relight token=$Token, both rat owners, three table candles, held lighter, progress, alerts, locks and scores." }
-elseif ($kitchen) { Write-Host "Verified Kitchen token=$Token, both rat owners and themes, three sacks, duplicate cuts, four paper burns, both ignition methods and cleanup." }
+elseif ($kitchen) { Write-Host "Verified Kitchen token=$Token, both rat owners and themes, two sacks, duplicate cuts, four paper burns, both ignition methods and cleanup." }
 else { Write-Host "Verified Expanded39 token=$Token, two goal types, restroom exclusion, eight paper IDs, four locks and six native scores." }

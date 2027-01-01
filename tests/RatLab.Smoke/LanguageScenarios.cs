@@ -235,22 +235,15 @@ internal static partial class Scenarios
             foreach (int mask in new[] { 0b0011, 0b1100 })
                 AsGuest(Fighter, messages =>
                 {
-                    var page = new PlanElement { MyGoal = Flour };
-                    page.Update();
-                    string both = copy.Format("flour.sacks", "StorageRoom", "Packing room");
-                    string knife = copy.Format("flour.knife", "StorageRoom");
-                    Require(Flour.GetGoalLocation() == Location.Multiple && page.GoalText.Contains(both) &&
-                        page.GoalText.Contains(knife), "the guest sees both sack rooms and the original knife locations");
+                    var page = OpenFlourPage();
+                    CheckFlourPage(page, 0, 3, shelf: "Packing room");
                     var next = (byte[])snapshot.Clone();
                     int progress = TaskProgress.PackMatch(0, 0, mask, 0, 3);
                     System.BitConverter.GetBytes(progress).CopyTo(next, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
                     messages.Inject(0, next);
-                    page.Update();
                     Location remaining = mask == 0b0011 ? Location.Kitchen : Location.StorageRoom;
-                    Require(TaskScene.ReceivedProgress() == progress && Flour.GetGoalLocation() == remaining &&
-                        page.GoalText.EndsWith("\n<i>" + remaining) && !page.GoalText.Contains(both) &&
-                        page.GoalText.Contains(knife) && page.GoalText.Contains("2/4"),
-                        $"sack mask {mask} leaves just {remaining} on the location line");
+                    Require(TaskScene.ReceivedProgress() == progress, $"the guest receives sack mask {mask}");
+                    CheckFlourPage(page, 2, 3, remaining);
                     string moved = copy.Format("paper.moved", 3, PaperTaskRules.Pulls, "West restroom");
                     Require(PlanElement.GetGoalText(Paper).Contains(moved) &&
                         PlanElement.GetGoalText(Paper, true, true) == "• " + moved &&
@@ -302,10 +295,15 @@ internal static partial class Scenarios
         if (!enabled)
             return;
 
-        Game.SetGoals(Paper, Flour, GameGoal.PlayTape);
+        Game.SetGoals(GameGoal.RingBell, Paper, Flour, GameGoal.PlayTape);
         BookOnly(Paper, copy["paper.clue"]);
-        BookOnly(Flour, copy.Format("flour.knife", "StorageRoom"));
-        BookOnly(Flour, copy.Format("flour.sacks", "StorageRoom", "Kitchen"));
+        var page = OpenFlourPage();
+        page.Update();
+        string list = GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText();
+        Require(page.GoalText == "•  ???" && !list.Contains("面粉袋") && !list.Contains("flour") &&
+            !list.Contains(((int)Flour).ToString()), "an unrevealed flour task stays out of the todo list and hidden on Tab");
+        Game.SettleGoals(GameGoal.RingBell);
+        CheckFlourPage(page, 0, 3);
         Game.SetGoals(Relight, Ovens, Heist);
         BookOnly(Relight, copy["layout.lighter"]);
         Require(PlanElement.GetGoalText(Ovens).Contains(copy["ovens.plan"]) &&
