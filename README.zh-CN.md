@@ -1,48 +1,52 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。这排番茄里，有一颗是老鼠。"></p>
+<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。每只老鼠都有一招，厨师也有。"></p>
 
 # Rat Lab
 
-Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的免费模组，非官方。老鼠有了 11 种职业，厨师有了 8 种流派，餐厅有 6 种变法。一起玩的人都要装，版本要一样。
+Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的免费模组，非官方。
+
+**原版是一群一样的老鼠，躲一个厨师。装上以后，每只老鼠都有一招，厨师也有一招，餐厅自己还会变。** 老鼠能劈雷、能灵魂出窍、能替队友算命再把人坑了；厨师能拔枪、能派机器人、能逼你猜碗；餐厅会沉、会失重、会翻到天花板上。
+
+一起玩的人都要装，版本要一样。
 
 **[免费下载](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [怎么装](#怎么开始) · [19 个职业](docs/guide/roles.zh-CN.md) · [地图](docs/guide/maps.zh-CN.md)
 
-## 今晚放映
-
-还是那家餐厅，六种放法。
-
-<table>
-<tr><td width="33%" valign="top"><img src="release/shots/map/sinking.webp" width="480" height="270" alt="沉船餐厅"><br><b>《泰坦尼鼠》</b><br><sub>沉船餐厅</sub><br>每做完一项任务，水就涨一截。它们还在看海。</td><td width="33%" valign="top"><img src="release/shots/map/unfinished.webp" width="480" height="270" alt="没画完的餐厅"><br><b>《骇客鼠国》</b><br><sub>没画完的餐厅</sub><br>白家具，老鼠直接穿过去。厨师得绕。</td><td width="33%" valign="top"><img src="release/shots/map/blood-moon.webp" width="480" height="270" alt="血月烛海"><br><b>《诺斯费拉鼠》</b><br><sub>血月烛海</sub><br>一打雷，灯全灭。再打一道，才亮回来。</td></tr>
-<tr><td width="33%" valign="top"><img src="release/shots/map/mirror.webp" width="480" height="270" alt="盗梦镜厅"><br><b>《盗梦鼠间》</b><br><sub>盗梦镜厅</sub><br>跟楼上那位打个招呼。</td><td width="33%" valign="top"><img src="release/shots/map/gravity.webp" width="480" height="270" alt="失重厅"><br><b>《2001 太空漫鼠》</b><br><sub>失重厅</sub><br>晚饭上天花板了。</td><td width="33%" valign="top"><img src="release/shots/map/every-night.webp" width="480" height="270" alt="每晚都不一样"><br><b>《土拨鼠之夜》</b><br><sub>每晚都不一样</sub><br>桌子、椅子、坡道，今晚又换了。</td></tr>
-</table>
-
-## 11 种老鼠，没一只老实的
+## 每只老鼠都有一招
 
 <!-- rat-wall:start 由 guide/handbook.py 生成，要改文字去词表 -->
 
 <table>
-<tr><td width="33%" valign="top"><img src="release/shots/role/trickster.webp" width="480" height="270" alt="欺诈师"><br><a href="docs/guide/roles.zh-CN.md#trickster"><b>欺诈师</b></a><br>六只是假的。慢慢挑。</td><td width="33%" valign="top"><img src="release/shots/role/wisp.webp" width="480" height="270" alt="幽影"><br><a href="docs/guide/roles.zh-CN.md#wisp"><b>幽影</b></a><br>你看不清它。奶酪看得清。</td><td width="33%" valign="top"><img src="release/shots/role/puppeteer.webp" width="480" height="270" alt="傀儡师"><br><a href="docs/guide/roles.zh-CN.md#puppeteer"><b>傀儡师</b></a><br>那颗番茄刚才不在这儿。</td></tr>
-<tr><td width="33%" valign="top"><img src="release/shots/role/fighter.webp" width="480" height="270" alt="格斗家"><br><a href="docs/guide/roles.zh-CN.md#fighter"><b>格斗家</b></a><br>别抱太久。</td><td width="33%" valign="top"><img src="release/shots/role/glider.webp" width="480" height="270" alt="飞鼠"><br><a href="docs/guide/roles.zh-CN.md#glider"><b>飞鼠</b></a><br>老鼠不会飞。没人通知它。</td><td width="33%" valign="top"><img src="release/shots/role/medium.webp" width="480" height="270" alt="通灵师"><br><a href="docs/guide/roles.zh-CN.md#medium"><b>通灵师</b></a><br>你的身体先走了。</td></tr>
-<tr><td width="33%" valign="top"><img src="release/shots/role/shaman.webp" width="480" height="270" alt="萨满"><br><a href="docs/guide/roles.zh-CN.md#shaman"><b>萨满</b></a><br>隔着整间餐厅，也能让他松手。</td><td width="33%" valign="top"><img src="release/shots/role/scout.webp" width="480" height="270" alt="侦察员"><br><a href="docs/guide/roles.zh-CN.md#scout"><b>侦察员</b></a><br>墙？什么墙？</td><td width="33%" valign="top"><img src="release/shots/role/tarot.webp" width="480" height="270" alt="塔罗师"><br><a href="docs/guide/roles.zh-CN.md#tarot"><b>塔罗师</b></a><br>替队友算了一卦。对不起。</td></tr>
-<tr><td width="33%" valign="top"><img src="release/shots/role/magician.webp" width="480" height="270" alt="魔术师"><br><a href="docs/guide/roles.zh-CN.md#magician"><b>魔术师</b></a><br>抓到了。等等。</td><td width="33%" valign="top"><img src="release/shots/role/wildcard.webp" width="480" height="270" alt="百变鼠"><br><a href="docs/guide/roles.zh-CN.md#wildcard"><b>百变鼠</b></a><br>每 30 秒换一招。这次没有。</td><td width="33%" valign="middle">默认每只老鼠都有职业。<br><br><a href="docs/guide/roles.zh-CN.md">按键、被抓以后怎么办，还有怎么对付，都在职业手册里</a></td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/trickster.webp" width="480" height="270" alt="欺诈师"><br><a href="docs/guide/roles.zh-CN.md#trickster"><b>欺诈师</b></a> · 一只变七只<br><sub>六只是假的。慢慢挑。</sub></td><td width="33%" valign="top"><img src="release/shots/role/wisp.webp" width="480" height="270" alt="幽影"><br><a href="docs/guide/roles.zh-CN.md#wisp"><b>幽影</b></a> · 站住不动就快看不见<br><sub>你看不清它。奶酪看得清。</sub></td><td width="33%" valign="top"><img src="release/shots/role/puppeteer.webp" width="480" height="270" alt="傀儡师"><br><a href="docs/guide/roles.zh-CN.md#puppeteer"><b>傀儡师</b></a> · 披上东西，装成它<br><sub>那颗番茄刚才不在这儿。</sub></td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/fighter.webp" width="480" height="270" alt="格斗家"><br><a href="docs/guide/roles.zh-CN.md#fighter"><b>格斗家</b></a> · 被抱住也能挣脱<br><sub>别抱太久。</sub></td><td width="33%" valign="top"><img src="release/shots/role/glider.webp" width="480" height="270" alt="飞鼠"><br><a href="docs/guide/roles.zh-CN.md#glider"><b>飞鼠</b></a> · 会滑翔，还会爬墙<br><sub>老鼠不会飞。没人通知它。</sub></td><td width="33%" valign="top"><img src="release/shots/role/medium.webp" width="480" height="270" alt="通灵师"><br><a href="docs/guide/roles.zh-CN.md#medium"><b>通灵师</b></a> · 灵魂离开身体<br><sub>你的身体先走了。</sub></td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/shaman.webp" width="480" height="270" alt="萨满"><br><a href="docs/guide/roles.zh-CN.md#shaman"><b>萨满</b></a> · 一道雷，厨师就松手<br><sub>隔着整间餐厅，也能让他松手。</sub></td><td width="33%" valign="top"><img src="release/shots/role/scout.webp" width="480" height="270" alt="侦察员"><br><a href="docs/guide/roles.zh-CN.md#scout"><b>侦察员</b></a> · 隔着墙看见厨师<br><sub>墙？什么墙？</sub></td><td width="33%" valign="top"><img src="release/shots/role/tarot.webp" width="480" height="270" alt="塔罗师"><br><a href="docs/guide/roles.zh-CN.md#tarot"><b>塔罗师</b></a> · 抽张牌，好坏看命<br><sub>替队友算了一卦。对不起。</sub></td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/magician.webp" width="480" height="270" alt="魔术师"><br><a href="docs/guide/roles.zh-CN.md#magician"><b>魔术师</b></a> · 和队友换位置<br><sub>抓到了。等等。</sub></td><td width="33%" valign="top"><img src="release/shots/role/wildcard.webp" width="480" height="270" alt="百变鼠"><br><a href="docs/guide/roles.zh-CN.md#wildcard"><b>百变鼠</b></a> · 隔一阵就换一招<br><sub>每 30 秒换一招。这次没有。</sub></td><td width="33%" valign="middle">默认每只老鼠都有职业。<br><br><a href="docs/guide/roles.zh-CN.md">按键、被抓以后怎么办，还有怎么对付，都在职业手册里</a></td></tr>
 </table>
 
 <!-- rat-wall:end -->
 
-## 厨师受够了
+## 厨师也有
 
 开局从 3 种流派里挑一种。
 
 <!-- chef-wall:start 由 guide/handbook.py 生成，要改文字去词表 -->
 
 <table>
-<tr><td width="33%" valign="top"><img src="release/shots/role/scarecrow.webp" width="480" height="270" alt="守望者"><br><a href="docs/guide/roles.zh-CN.md#scarecrow"><b>守望者</b></a><br>厨师不用跑。他有机器人。</td><td width="33%" valign="top"><img src="release/shots/role/cloak.webp" width="480" height="270" alt="隐行者"><br><a href="docs/guide/roles.zh-CN.md#cloak"><b>隐行者</b></a><br>好吃吗？别回头。</td><td width="33%" valign="top"><img src="release/shots/role/gambler.webp" width="480" height="270" alt="赌徒"><br><a href="docs/guide/roles.zh-CN.md#gambler"><b>赌徒</b></a><br>三只碗，猜一次。</td></tr>
-<tr><td width="33%" valign="top"><img src="release/shots/role/gunslinger.webp" width="480" height="270" alt="枪手"><br><a href="docs/guide/roles.zh-CN.md#gunslinger"><b>枪手</b></a><br>这家餐厅太小，容不下咱俩。</td><td width="33%" valign="top"><img src="release/shots/role/exile.webp" width="480" height="270" alt="放逐者"><br><a href="docs/guide/roles.zh-CN.md#exile"><b>放逐者</b></a><br>别踩亮的地方。</td><td width="33%" valign="top"><img src="release/shots/role/listen.webp" width="480" height="270" alt="循声者"><br><a href="docs/guide/roles.zh-CN.md#listen"><b>循声者</b></a><br>锅响了。谁动谁倒霉。</td></tr>
-<tr><td width="33%" valign="top"><img src="release/shots/role/hunter.webp" width="480" height="270" alt="追猎者"><br><a href="docs/guide/roles.zh-CN.md#hunter"><b>追猎者</b></a><br>你留脚印了。</td><td width="33%" valign="top"><img src="release/shots/role/shepherd.webp" width="480" height="270" alt="牧羊人"><br><a href="docs/guide/roles.zh-CN.md#shepherd"><b>牧羊人</b></a><br>刚才还是队友。</td><td width="33%" valign="middle"><img src="guide/roles/job.mole.svg" width="56" height="56" alt="内鬼的图标"><br><a href="docs/guide/roles.zh-CN.md#mole"><b>内鬼</b></a><br>牧羊人策反的那只。从那一刻起，它和厨师一起赢。</td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/scarecrow.webp" width="480" height="270" alt="守望者"><br><a href="docs/guide/roles.zh-CN.md#scarecrow"><b>守望者</b></a> · 派出机器厨师<br><sub>厨师不用跑。他有机器人。</sub></td><td width="33%" valign="top"><img src="release/shots/role/cloak.webp" width="480" height="270" alt="隐行者"><br><a href="docs/guide/roles.zh-CN.md#cloak"><b>隐行者</b></a> · 隐身<br><sub>好吃吗？别回头。</sub></td><td width="33%" valign="top"><img src="release/shots/role/gambler.webp" width="480" height="270" alt="赌徒"><br><a href="docs/guide/roles.zh-CN.md#gambler"><b>赌徒</b></a> · 拉一只鼠来猜碗<br><sub>三只碗，猜一次。</sub></td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/gunslinger.webp" width="480" height="270" alt="枪手"><br><a href="docs/guide/roles.zh-CN.md#gunslinger"><b>枪手</b></a> · 拉一只鼠进决斗<br><sub>这家餐厅太小，容不下咱俩。</sub></td><td width="33%" valign="top"><img src="release/shots/role/exile.webp" width="480" height="270" alt="放逐者"><br><a href="docs/guide/roles.zh-CN.md#exile"><b>放逐者</b></a> · 把一只鼠丢去闯关<br><sub>别踩亮的地方。</sub></td><td width="33%" valign="top"><img src="release/shots/role/listen.webp" width="480" height="270" alt="循声者"><br><a href="docs/guide/roles.zh-CN.md#listen"><b>循声者</b></a> · 谁走动谁暴露<br><sub>锅响了。谁动谁倒霉。</sub></td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/hunter.webp" width="480" height="270" alt="追猎者"><br><a href="docs/guide/roles.zh-CN.md#hunter"><b>追猎者</b></a> · 踩着脚印追<br><sub>你留脚印了。</sub></td><td width="33%" valign="top"><img src="release/shots/role/shepherd.webp" width="480" height="270" alt="牧羊人"><br><a href="docs/guide/roles.zh-CN.md#shepherd"><b>牧羊人</b></a> · 把一只鼠策反到自己这边<br><sub>刚才还是队友。</sub></td><td width="33%" valign="middle"><img src="guide/roles/job.mole.svg" width="56" height="56" alt="内鬼的图标"><br><a href="docs/guide/roles.zh-CN.md#mole"><b>内鬼</b></a><br>牧羊人策反的那只。从那一刻起，它和厨师一起赢。</td></tr>
 </table>
 
 <!-- chef-wall:end -->
+
+## 餐厅也不老实
+
+还是那家餐厅，房主选一种，或者让游戏抽。
+
+<table>
+<tr><td width="33%" valign="top"><img src="release/shots/map/sinking.webp" width="480" height="270" alt="沉船餐厅"><br><b>《泰坦尼鼠》</b><br><sub>沉船餐厅</sub><br>每做完一项任务，水就涨一截。它们还在看海。</td><td width="33%" valign="top"><img src="release/shots/map/unfinished.webp" width="480" height="270" alt="没画完的餐厅"><br><b>《骇客鼠国》</b><br><sub>没画完的餐厅</sub><br>白家具，老鼠直接穿过去。厨师得绕。</td><td width="33%" valign="top"><img src="release/shots/map/blood-moon.webp" width="480" height="270" alt="血月烛海"><br><b>《诺斯费拉鼠》</b><br><sub>血月烛海</sub><br>一打雷，灯全灭。再打一道，才亮回来。</td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/map/mirror.webp" width="480" height="270" alt="盗梦镜厅"><br><b>《盗梦鼠间》</b><br><sub>盗梦镜厅</sub><br>跟楼上那位打个招呼。</td><td width="33%" valign="top"><img src="release/shots/map/gravity.webp" width="480" height="270" alt="失重厅"><br><b>《2001 太空漫鼠》</b><br><sub>失重厅</sub><br>晚饭上天花板了。</td><td width="33%" valign="top"><img src="release/shots/map/every-night.webp" width="480" height="270" alt="每晚都不一样"><br><b>《土拨鼠之夜》</b><br><sub>每晚都不一样</sub><br>桌子、椅子、坡道，今晚又换了。</td></tr>
+</table>
 
 ## 晚饭还能怎么毁
 
