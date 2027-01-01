@@ -260,7 +260,7 @@ internal static partial class Jobs
         return null;
     }
 
-    // 非重复职业已有人抽到时，百变鼠的牌组中不会有这一招。每次发帧重新核对当前身体。
+    // 非重复职业已有人抽到时，百变鼠的牌组中不会有这一招。每次广播或单发重新核对当前身体。
     private static ulong WispActor(double now)
     {
         foreach (var pair in _assigned)
@@ -276,6 +276,12 @@ internal static partial class Jobs
 
     public static Frame State(PlayerController player)
     {
+        ulong? wispActor = null;
+        return StateFor(player, ref wispActor);
+    }
+
+    internal static Frame StateFor(PlayerController player, ref ulong? wispActor)
+    {
         if (_assigned == null)
             return default;
         ulong id = Plugin.Seat(player);
@@ -287,7 +293,7 @@ internal static partial class Jobs
         result.MoveWait = CageMove.Remaining(id);
         result.TaskProgress = ServiceTask.Progress;
         result.CageSite = CageMove.LastSite;
-        result.WispActorPlusOne = WispActor(now);
+        result.WispActorPlusOne = wispActor ??= WispActor(now);
         if (player is ChefController)
         {
             result.Job = Job.Chef;

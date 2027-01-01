@@ -897,7 +897,7 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
         "Validate and pair the exact requested shell on the host without a second target search.");
 
     var write = Method("Puppet", "Write");
-    Calls(Method("Jobs", "State"), write.FullName, hasThis: false);
+    Calls(Method("Jobs", "StateFor"), write.FullName, hasThis: false);
     var held = Call(write, "PropPickup", "Held");
     foreach (string field in new[] { "PuppetActor", "PuppetShell" })
         Require(write.Body.Instructions.Any(i => i.Offset > held.Offset && i.OpCode.Code == Code.Stfld &&
@@ -1176,7 +1176,7 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
     Require(reward.Previous?.Operand is MethodReference actor && actor.FullName == Puppet("get_Actor").FullName,
         "A confirmed catch must give the escape boost to the puppeteer.");
     var clock = Calls(grant, "System.Double Unity.Netcode.NetworkTime::get_Time()")[0];
-    var send = Calls(Method("Jobs", "State"), until.FullName, hasThis: false)[0];
+    var send = Calls(Method("Jobs", "StateFor"), until.FullName, hasThis: false)[0];
     Require(clock.Next?.Operand is 2d && clock.Next.Next?.OpCode.Code == Code.Add &&
         send.Next?.OpCode.Code == Code.Stfld && send.Next.Operand is FieldReference { Name: "BoostUntil" } &&
         Puppet("Release").Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsflda &&
@@ -1516,10 +1516,30 @@ static void CheckWispView(ModuleDefinition game, ModuleDefinition plugin)
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
     const string actor = "System.UInt64 RatLab.Advanced.Frame::WispActorPlusOne";
-    var state = Method("Jobs", "State");
+    var state = Method("Jobs", "StateFor");
+    var single = Method("Jobs", "State");
+    var broadcast = Method("Plugin", "Broadcast");
+    Require(single.Parameters.Count == 1 && single.Parameters[0].ParameterType.Name == "PlayerController",
+        "Keep Jobs.State(player) callable by the single-recipient and practice paths.");
+    // 单发自己查。广播的局部变量在收件人循环外清空，循环内沿用同一份，包含查到 0 的情况。
+    foreach (var caller in new[] { single, broadcast })
+    {
+        var build = Calls(caller, state.FullName, hasThis: false)[0];
+        var start = caller == single ? build : caller.Body.Instructions.First(i =>
+            i.Operand is MethodReference { Name: "GetEnumerator" });
+        Require(build.Previous.OpCode.Code is Code.Ldloca or Code.Ldloca_S &&
+            caller.Body.Instructions.Single(i => i.OpCode.Code == Code.Initobj &&
+                i.Previous.Operand == build.Previous.Operand).Offset < start.Offset &&
+            (caller == single || build.Next == Calls(broadcast, Method("Session", "Send").FullName, hasThis: false)[0]),
+            $"Share one local Wisp lookup per {caller.Name} invocation.");
+    }
     var select = Calls(state, Method("Jobs", "WispActor").FullName, hasThis: false)[0];
-    Require(select.Next?.OpCode.Code == Code.Stfld && select.Next.Operand is FieldReference { FullName: actor } &&
-        !state.Body.Instructions.Any(i => i.Offset < select.Offset && i.OpCode.Code == Code.Isinst &&
+    var store = state.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { FullName: actor });
+    Require(state.Body.Instructions.Any(i => i.Offset < select.Offset && i.Operand is MethodReference { Name: "get_HasValue" } &&
+            i.Previous.OpCode.Code == Code.Ldarg_1 && i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+            i.Next.Operand is Instruction cached && cached.Next == store && ReadsSaved(select.Next, cached)) &&
+        state.Body.Instructions.Any(i => i.Offset > select.Offset && i.Offset < store.Offset && i.OpCode.Code == Code.Stobj) &&
+        !state.Body.Instructions.Any(i => i.Offset < store.Offset && i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "ChefController" }),
         "Send the same Wisp body to all roles before testing whether the recipient is a chef.");
     foreach (string gate in new[] { "ValidRoles", "ValidOff" })
@@ -5719,7 +5739,7 @@ static void CheckCageHunger(ModuleDefinition game, ModuleDefinition plugin, List
         Calls(Local("Jobs", "End"), Method("Reset").FullName, hasThis: false)[0].Previous?.OpCode.Code == Code.Ldc_I4_0,
         "Lock the default-on Match.CageHunger switch at role start, then clear all stays at round end.");
     const string rate = "System.Byte RatLab.Advanced.Frame::CageMultiplier";
-    var send = Calls(Local("Jobs", "State"), Method("Multiplier").FullName, hasThis: false)[0];
+    var send = Calls(Local("Jobs", "StateFor"), Method("Multiplier").FullName, hasThis: false)[0];
     var draw = Local("NativeHud", "Draw");
     var filter = Local("HudCueRules", "CageMultiplier");
     var shown = Calls(draw, filter.FullName, hasThis: false)[0];
@@ -5855,7 +5875,7 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     Require(life.Methods.Single(m => m.Name == "See").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_ghostId" }) &&
         life.Methods.Single(m => m.Name == "SeeClient").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_client" }),
         "Bind the first-death opportunity to the original connection and its current ghost.");
-    var state = Method("Jobs", "State");
+    var state = Method("Jobs", "StateFor");
     Calls(state, Method("RoleRuntime", "AsGhost").FullName, hasThis: false);
     Calls(Method("Projection", "CanReturnAfterDeath"), Method("RoleRuntime", "LastChance").FullName, hasThis: false);
 

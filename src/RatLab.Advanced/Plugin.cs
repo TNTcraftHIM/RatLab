@@ -317,13 +317,15 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private static void Broadcast(GameManager game)
     {
         _nextFrame = Time.unscaledTime + 0.4f;
+        // 本次广播只查一次幽影。0 表示已查过、无人，重入广播另算。
+        ulong? wispActor = null;
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
         {
             var player = Round.ControlledPlayer(id);
             if (!player)
                 continue;
             if (Session.Roles)
-                Session.Send(id, Jobs.State(player));
+                Session.Send(id, Jobs.StateFor(player, ref wispActor));
             else
                 Session.SendTasks(id, new TaskFrame
                 {
