@@ -50,10 +50,15 @@ internal static class NativeUnfinishedDiner
     private static readonly Color Glow = new(1f, .78f, .30f);
     private static readonly int Emissive = Shader.PropertyToID("_EmissiveColor");
     private static readonly int BaseMap = Shader.PropertyToID("_BaseColorMap");
+    private const string NoDecals = "_DISABLE_DECALS";
+    // HDRP 里不透明、收贴花的材质用的队列号。
+    private const int DecalQueue = 2225;
 
     // 白模：一层灰白的贴花盖住白的那半，地板、墙、柱子、窗帘、灯和摆件的贴图颜色都没了，光影还在。
     // 原版的贴花和所有渲染器只用第 1 个渲染层。这里另用第 7 层，只有点名的布景收得到，玩家、物品、任务机关不沾。
     internal const int ClayLayer = 6;
+    // 会走动、能拿起的东西改用的空层。白模不收它，毒液和弹孔也照旧印不上去。
+    internal const int LooseLayer = 7;
     private const int MaskSize = 1024;
     private static readonly Rect MaskArea = Rect.MinMaxRect(-6.2f, -11.2f, 16.2f, 9.2f);
     // 白模盖到墙心：墙朝里的那面盖得到，墙另一面的房间不沾。北厅比大堂往西多出一块。
@@ -83,6 +88,8 @@ internal static class NativeUnfinishedDiner
     private static readonly Vector3[] Sides = { Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
     private static readonly List<(Renderer Paint, uint Layers, Material[] Looks)> Clayed = new();
     private static readonly List<Object> ClayParts = new();
+    private static readonly List<(Renderer Paint, uint Layers)> Loose = new();
+    private static readonly Dictionary<Material, int> Marked = new();
     // 0 是东半边白时用的那套投影，1 是西半边白时用的。
     private static readonly GameObject[] ClayHalves = new GameObject[2];
     private static GameObject _root;
@@ -141,6 +148,7 @@ internal static class NativeUnfinishedDiner
             Physics.SyncTransforms();
             // 白模先铺，家具后收：家具记下的「上色」材质就是铺过之后的那份，还原时家具先退、白模后退，退回原版。
             BuildClay(plan);
+            MarkLoose();
             Collect(plan);
             if (Count(true) == 0 || Count(false) == 0)
                 throw new InvalidOperationException("The unfinished diner needs furniture on both sides of the crack.");
@@ -196,6 +204,16 @@ internal static class NativeUnfinishedDiner
             paint.sharedMaterials = looks;
         }
         Clayed.Clear();
+        foreach (var (paint, layers) in Loose)
+            if (paint)
+                paint.renderingLayerMask = layers;
+        Loose.Clear();
+        foreach (var (look, queue) in Marked)
+        {
+            look.EnableKeyword(NoDecals);
+            look.renderQueue = queue;
+        }
+        Marked.Clear();
         foreach (var part in ClayParts)
             Object.Destroy(part);
         ClayParts.Clear();
@@ -523,7 +541,34 @@ internal static class NativeUnfinishedDiner
         }
     }
 
-    private static bool Shut(Material look) => look && look.shader.name == "HDRP/Lit" && look.IsKeywordEnabled("_DISABLE_DECALS");
+    private static bool Shut(Material look) => look && look.shader.name == "HDRP/Lit" && look.IsKeywordEnabled(NoDecals);
+
+    // 垫光照不照一个点，认的是那里留下的渲染层记号。关了贴花的材质不留记号，读到的是它身后地板的，
+    // 暗处就和地板垫得一样亮：老鼠只剩眼睛，鼠夹和平底锅整个不见。这里让它们也留记号。
+    // 材质和预制体都是共用的，改一次，复活的、附身的和后来刷出的都管到。玻璃是半透明的，不受影响。
+    private static void MarkLoose()
+    {
+        static bool Blank(Material look) => look && look.renderQueue < (int)UnityEngine.Rendering.RenderQueue.GeometryLast && look.IsKeywordEnabled(NoDecals);
+        foreach (var paint in Resources.FindObjectsOfTypeAll<Renderer>())
+        {
+            bool prefab = !paint.gameObject.scene.IsValid();
+            if ((paint.renderingLayerMask & 1u << ClayLayer) != 0 || !prefab && !paint.GetComponentInParent<NetworkObject>(true) ||
+                !paint.sharedMaterials.Any(Blank))
+                continue;
+            Loose.Add((paint, paint.renderingLayerMask));
+            paint.renderingLayerMask = 1u << LooseLayer;
+            foreach (var look in paint.sharedMaterials.Where(Blank))
+                Marked[look] = look.renderQueue;
+        }
+        foreach (var fur in PrefabManager.instance.RatObject.GetComponentInChildren<RatAnimation>(true).RatMaterials)
+            Marked[fur] = fur.renderQueue;
+        foreach (var (look, queue) in Marked)
+        {
+            look.DisableKeyword(NoDecals);
+            // 收贴花的材质另排一队，先画一遍只留记号。毛皮要镂空，本来就排在更后的队里，也会先画。
+            look.renderQueue = Mathf.Max(queue, DecalQueue);
+        }
+    }
 
     // 有遮罩的那份盖颜色：只改底色、金属度和光滑度，不动法线，木纹砖缝的凹凸还看得出形状。没遮罩的那份只发光。
     // 排在毒液、弹孔之前画，它们照样盖在上面。
