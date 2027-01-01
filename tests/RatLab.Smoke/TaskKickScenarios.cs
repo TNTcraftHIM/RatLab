@@ -105,68 +105,73 @@ internal static partial class Scenarios
         var hit = Obstruction(1);
         hit.Parent = bell;
         GunRange.Objects = new[] { hit };
-        byte[] RequestKick(byte action) => ActionPacket(new KickRequest
+        byte[] RequestKick(byte previous) => ActionPacket(new KickRequest
         {
-            Action = action,
+            Previous = previous,
             Target = bell.NetworkObjectId + 1,
             Z = 1
         });
-        var start = RequestKick(1);
-        var stop = ActionPacket(new KickRequest { Action = 2 });
-        var finish = RequestKick(3);
-        Require(start.Length == 26 && start[4] == 22 && Size<KickCounts>() == 8 && (byte)Message.KickCounts == 23,
+        var first = RequestKick(0);
+        var next = RequestKick(1);
+        Require(first.Length == 26 && first[4] == 22 && Size<KickCounts>() == 8 && (byte)Message.KickCounts == 23,
             "kick requests and private counts keep their message codes and packed lengths");
         ulong owner = Chef.OwnerClientId;
         int sent = Bus.Sent.Count;
-        Bus.Inject(Fighter.OwnerClientId, start);
-        Tick(Time.time + 1);
-        Bus.Inject(Fighter.OwnerClientId, finish);
-        Bus.Inject(owner, start);
-        Tick(Time.time + .5f);
-        Bus.Inject(owner, finish);
-        Tick(Time.time + .5f);
-        Bus.Inject(owner, finish);
-        Bus.Inject(owner, start);
-        Bus.Inject(owner, stop);
-        Tick(Time.time + 1);
-        Bus.Inject(owner, finish);
+        Bus.Inject(Fighter.OwnerClientId, first);
+        Bus.Inject(owner, ActionPacket(new KickRequest { Target = bell.NetworkObjectId + 2, Z = 1 }));
+        Bus.Inject(owner, next);
+        Chef.CurrentInteractable = bell;
+        Bus.Inject(owner, first);
+        Chef.CurrentInteractable = null;
         Require(bell.RingTimesVar.Value == 8 && !Bus.Sent.Skip(sent).Any(p => Is<KickCounts>(p.Bytes)),
-            "rats, early finishes, retries and cancelled holds cannot spend a kick");
-        Bus.Inject(owner, start);
-        Tick(Time.time + 1);
+            "a rat, wrong station, future count or busy chef cannot spend a kick");
         GunRange.Objects = new[] { hit, Obstruction(.5f) };
-        Bus.Inject(owner, finish);
-        Require(bell.RingTimesVar.Value == 8, "a nearer wall blocks the final server sight check");
+        Bus.Inject(owner, first);
+        Require(bell.RingTimesVar.Value == 8, "a nearer wall blocks the server sight check");
         GunRange.Objects = new[] { hit };
-        Bus.Inject(owner, start);
-        Tick(Time.time + 1);
-        Net.ConnectedClients[owner] = new object();
-        Bus.Inject(owner, finish);
-        Require(bell.RingTimesVar.Value == 8, "a new connection with the same seat cannot finish an old hold");
-        Bus.Inject(owner, start);
-        Tick(Time.time + 1);
         bell.RingTimesVar.Value = 11;
-        Bus.Inject(owner, finish);
-        Bus.Inject(owner, finish);
+        Bus.Inject(owner, first);
+        Require(bell.RingTimesVar.Value == 6, "the first submission uses current progress without another server timer");
+        Bus.Inject(owner, first);
         var update = Bus.Sent.Skip(sent).Single(p => Is<KickCounts>(p.Bytes));
         Require(bell.RingTimesVar.Value == 6 && update.Id == owner && update.Channel == TestProtocol.Channel &&
             update.Bytes.SequenceEqual(ActionPacket(new KickCounts { Bell = 1 })),
-            "one complete hold uses the latest count, rounds down and only informs the remote chef");
+            "replaying the previous count cannot rewind twice or send another private count");
         AsGuest(Chef, messages =>
         {
+            var screen = GameCanvas.instance.GetScreen<GameScreen>();
             messages.Inject(0, update.Bytes);
             messages.Inject(0, ActionPacket(new KickCounts()));
             bell.RingTimesVar.Value = 3;
             KickInput(0, true);
-            Require(messages.Sent.Count == 0, "a stale counter cannot restore a half-progress kick on the guest");
+            Require(messages.Sent.Count == 0 && string.IsNullOrEmpty(screen.StatusBarText.text),
+                "a stale counter cannot restore a half-progress kick on the guest");
             KickInput(0, false, true);
             bell.RingTimesVar.Value = 6;
             KickInput(0, true);
-            KickInput(1, false);
+            Require(!string.IsNullOrEmpty(screen.StatusBarText.text) && messages.Sent.Count == 0,
+                "starting a guest hold draws the bar locally without sending a request");
+            KickInput(.25f, false, true);
+            Require(string.IsNullOrEmpty(screen.StatusBarText.text) && messages.Sent.Count == 0,
+                "an early release cancels the guest hold locally");
+            KickInput(0, true);
+            GunRange.Objects = System.Array.Empty<Collider>();
+            KickInput(.125f, false);
+            Require(string.IsNullOrEmpty(screen.StatusBarText.text) && messages.Sent.Count == 0,
+                "aiming away cancels the guest hold locally");
             KickInput(0, false, true);
-            Require(messages.Sent.Count == 2 && messages.Sent.All(p => p.Id == 0 && p.Channel == TestProtocol.Channel) &&
-                messages.Sent[0].Bytes.SequenceEqual(start) && messages.Sent[1].Bytes.SequenceEqual(finish) &&
-                bell.RingTimesVar.Value == 6, "the guest submits the same two requests and waits for the owner to rewind");
+            GunRange.Objects = new[] { hit };
+            KickInput(0, true);
+            KickInput(.984375f, false);
+            Require(screen.StatusBar.fillAmount == .984375f && messages.Sent.Count == 0,
+                "no request is sent before the guest completes a full second");
+            KickInput(.015625f, false);
+            var request = messages.Sent.Single();
+            Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.SequenceEqual(next) &&
+                bell.RingTimesVar.Value == 6, "the guest sends its last confirmed count and waits for the host to rewind");
+            KickInput(.0625f, false);
+            KickInput(0, false, true);
+            Require(messages.Sent.Count == 1, "holding past completion and releasing cannot send a second request");
         });
     }
 

@@ -115,7 +115,7 @@ internal static partial class Scenarios
             Tick(Time.time + .5f);
             byte[] one = Snapshot(Fighter);
 
-            // 纸架没有网络编号。开始踹时三张，完成同帧又抽一张，回退按房主刚记下的四张算。
+            // 纸架没有网络编号。上次进度帧显示三张，踹机请求到达时按房主刚记下的四张算。
             Ask(Fighter);
             Tick(Time.time + .5f);
             Ask(Fighter);
@@ -125,13 +125,11 @@ internal static partial class Scenarios
             var hit = Obstruction(1);
             hit.Parent = rack;
             GunRange.Objects = new[] { hit };
-            Bus.Inject(Chef.OwnerClientId, ActionPacket(new KickRequest { Action = 1, Z = 1 }));
-            Tick(Time.time + 1);
             sheets = UiProbe.PaperSheets;
             Ask(Fighter);
             Require(UiProbe.PaperSheets == sheets + 1 && Pulls() == 3,
                 "the fourth sheet has already fallen before the next progress frame");
-            Bus.Inject(Chef.OwnerClientId, ActionPacket(new KickRequest { Action = 3, Z = 1 }));
+            Bus.Inject(Chef.OwnerClientId, ActionPacket(new KickRequest { Previous = 0, Z = 1 }));
             Ask(Fighter);
             Tick(Time.time + .5f);
             Require(Pulls() == 2 && UiProbe.PaperSheets == sheets + 1 && rack.GetText(Runner) == "抽纸 2/20",

@@ -59,11 +59,5 @@ internal static class TaskKick
     }
 #endif
 
-    internal static void Reset()
-    {
-        Kicks.Clear();
-#if !RATLAB_PRACTICE
-        KickAction.Reset();
-#endif
-    }
+    internal static void Reset() => Kicks.Clear();
 }
