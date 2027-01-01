@@ -1051,7 +1051,7 @@ QoL 除了调人数，还提供以下两项开关，默认开启。只玩 QoL �
 
 这张图只能手选，不进随机大改。查日志时，`Room = 23` 对应「地图」列表下标 7、网络房型 32、场景布局 24。
 
-[单人练习](../extensions/Practice/README.md#整厅异象)的普通和节日主题各通过 [42 项自检](../extensions/Practice/UnfinishedDinerChecks.cs)。[冻结包同机双端](verification.md#冻结包同机验收)关闭职业对抗和任务异化，在两种主题下都核对了左右翻转和退场还原。七局换图后客机退出游戏时崩溃，整体验收未通过。这张图的三端和跨电脑联机仍待验证。
+[单人练习](../extensions/Practice/README.md#整厅异象)的普通和节日主题各通过 [72 项自检](../extensions/Practice/UnfinishedDinerChecks.cs)。[冻结包同机双端](verification.md#冻结包同机验收)关闭职业对抗和任务异化，在两种主题下都核对了左右翻转和退场还原。七局换图后客机退出游戏时崩溃，整体验收未通过。这张图的三端和跨电脑联机仍待验证。
 
 ## 餐厅换场
 
