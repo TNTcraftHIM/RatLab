@@ -385,8 +385,29 @@ internal static class NativeFloodSurface
                         near.a = (byte)Mathf.Max(near.a, x == 0 && y == 0 ? 215 : 120);
                     }
             }
+        // 油瓶地道的两个洞口开局就被水盖住。从洞里仰看，借双面白沫层画一点水纹，折射仍只朝上。
+        TintOpening(NativeFloodedBistro.EastNorthOpening);
+        TintOpening(NativeFloodedBistro.EastSouthOpening);
         _rings.SetPixels32(pixels);
         _rings.Apply(true);
+
+        void TintOpening(Vector3 opening)
+        {
+            // 原洞口约半米宽，最后两格淡出。已有的墙脚白沫优先。
+            const int radius = 6;
+            int column = Mathf.RoundToInt((opening.x - West) / Cell), row = Mathf.RoundToInt((opening.z - South) / Cell);
+            for (int y = -radius; y < radius; y++)
+                for (int x = -radius; x < radius; x++)
+                {
+                    ref var pixel = ref pixels[(row + y) * Wide + column + x];
+                    if (pixel.a != 0)
+                        continue;
+                    float u = x + .5f, v = y + .5f;
+                    float fade = Mathf.Clamp01((radius - Mathf.Sqrt(u * u + v * v)) / 2f);
+                    float crest = Mathf.Max(0f, Mathf.Cos(v * Mathf.PI / 2f + .8f * Mathf.Sin(u * .6f)));
+                    pixel = new Color32(74, 180, 192, (byte)(fade * (28f + 26f * crest * crest)));
+                }
+        }
     }
 
     private static Transform Find(IReadOnlyList<GameObject> roots, string path)

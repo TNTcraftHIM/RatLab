@@ -39,6 +39,7 @@ internal static partial class RoomChecks
             Check($"{stage} reaches further south and deeper, shore={nowShore:F2} bow={nowBow:F2}",
                 nowShore < shore && nowBow > bow);
             (shore, bow) = (nowShore, nowBow);
+            FloodTunnels(stage, nowShore);
             if (!rat.IsControlled)
                 ReorderLab.SwitchSide();
             yield return FloodPictures(stars - left, rat);
@@ -88,6 +89,60 @@ internal static partial class RoomChecks
             float eye = GameCamera.instance.Cam.transform.position.y, level = NativeFloodedBistro.Surface(spot.z);
             Check($"the picture turns to water only below the surface, eye={eye:F2} level={level:F2} weight={volume.weight:F2}",
                 eye < level == weight > 0f && volume.weight == weight);
+        }
+    }
+
+    // Build 27255890 东窗三色线下的油瓶小室。固定镜头查两个洞心，避免鼠被散物垫高。
+    private static void FloodTunnels(string stage, float shore)
+    {
+        var root = GameObject.Find(NativeFloodedBistro.RootName).transform;
+        var volume = root.Find(NativeFloodUnder.VolumeName).GetComponent<Volume>();
+        var foam = root.Find(NativeFloodedBistro.FoamName).GetComponent<MeshRenderer>();
+        var paint = foam.sharedMaterial;
+        const string map = "_BaseColorMap";
+        var rings = (Texture2D)paint.GetTexture(map);
+        var camera = GameCamera.instance;
+        var view = camera.Cam.transform;
+        var saved = view.position;
+        float weight = volume.weight;
+
+        // 从半透明开始，只看一帧的淡入或淡出方向。另拿鼠大小的包围盒查洗掉面粉的判定。
+        void Probe(Vector3 eye, bool wet)
+        {
+            view.position = eye;
+            volume.weight = .5f;
+            NativeFloodUnder.Tick(camera);
+            bool body = NativeFloodedBistro.InWater(new Bounds(eye, Vector3.one * .2f));
+            Check($"{stage} eye={eye:F3} wet={wet} weight={volume.weight:F3} body={body}",
+                (wet ? volume.weight > .5f : volume.weight < .5f) && body == wet);
+        }
+
+        try
+        {
+            foreach (var eye in new[] { new Vector3(14.5f, -.34f, 3.5f), new Vector3(15.5f, -.34f, 2.5f) })
+            {
+                Probe(eye, true);
+                // 取洞心周围的青色深浅变化，排除墙脚的白沫。
+                var uv = Vector2.Scale(new Vector2(eye.x, eye.z), paint.GetTextureScale(map)) + paint.GetTextureOffset(map);
+                int x = Mathf.RoundToInt(uv.x * rings.width), y = Mathf.RoundToInt(uv.y * rings.height);
+                int shades = rings.GetPixels(x - 3, y - 3, 6, 6).Where(c => c.a > 0f && c.b > 2f * c.r)
+                    .Select(c => c.a).Distinct().Count();
+                Check($"{stage} ripples visible from below at {eye:F2}, shades={shades}",
+                    foam.enabled && paint.GetFloat("_CullModeForward") == (float)CullMode.Off && shades > 1);
+            }
+            Probe(new Vector3(13.9f, -.34f, 3.5f), false); // 小室西墙外
+            Probe(new Vector3(14.5f, -.51f, 3.5f), false); // 地道底下
+            Probe(new Vector3(9.5f, -.34f, 7.5f), true);
+            Probe(new Vector3(-11.6f, -.34f, shore - .1f), false); // 西廊岸外仍在水面网格内
+            Probe(new Vector3(-11.6f, -.34f, shore + .1f), true);
+            Probe(new Vector3(.5f, -.34f, 0f), shore < 0f); // 涨水漫进厨房
+            Probe(new Vector3(14.5f, .05f, 3.5f), true);
+            Probe(new Vector3(14.5f, NativeFloodedBistro.Surface(3.5f) + .15f, 3.5f), false);
+        }
+        finally
+        {
+            view.position = saved;
+            volume.weight = weight;
         }
     }
 
@@ -152,6 +207,14 @@ internal static partial class RoomChecks
         rat.IsSprinting = true;
         yield return Go(rat, new Vector3(WetLane.x, 0f, 7f), Vector3.right);
         Check($"a rat running with its head under is heard {voices} times but throws no water", splashes == 0 && voices >= 3 && Feet(rat) < .06f);
+        rat.IsSprinting = true;
+        yield return Go(rat, new Vector3(9.5f, -.5f, 7.5f), Vector3.left);
+        Check($"flooded north tunnel sprint at {At(rat):F2}, wet steps={voices}, splashes={splashes}",
+            NativeFloodedBistro.FloodedTunnel(At(rat)) && voices > 0 && splashes == 0);
+        rat.IsSprinting = true;
+        yield return Go(rat, new Vector3(-11.6f, -.5f, 0f), Vector3.back);
+        Check($"dry west tunnel sprint at {At(rat):F2}, wet steps={voices}, splashes={splashes}",
+            At(rat).y < 0f && At(rat).z < 0f && voices == 0 && splashes == 0);
         rat.IsSprinting = true;
         yield return Go(rat, DryLane, Vector3.right);
         Check("a rat sprinting on the dry side stays dry", splashes == 0);

@@ -57,8 +57,9 @@ internal static class NativeFloodUnder
             return;
         }
         var eye = camera.Cam.transform.position;
-        // 地板下的鼠道比水面低，但不算在水里。
-        float depth = eye.y > 0f && NativeFloodSurface.TryHeight(eye, out float height) ? height - eye.y : 0f;
+        // 地板下只有连通积水的鼠道会进水。穿过洞口时仍按本帧实际波面淡入淡出。
+        bool inside = eye.y > 0f || NativeFloodedBistro.FloodedTunnel(eye);
+        float depth = inside && NativeFloodSurface.TryHeight(eye, out float height) ? height - eye.y : 0f;
         // 镜头刚没入就能看出水色，深过浪尖振幅后不再加重。
         float target = Mathf.Sqrt(Mathf.Clamp01(depth / NativeFloodSurface.WaveHeight));
         _volume.weight = Mathf.MoveTowards(_volume.weight, target, Time.deltaTime / Fade);

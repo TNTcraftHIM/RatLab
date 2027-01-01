@@ -101,7 +101,7 @@ internal static class NativeFloodSplash
         return rat.SyncedVelocity.Value.magnitude > thrust * gait.Drag / (1f - gait.Drag);
     }
 
-    // 脚在水下就出声，头也在水下就只出声、不溅水珠。站在桌上和钻进地下管廊的不算。
+    // 脚在水下就出声，头也在水下就只出声、不溅水珠。地板下只算进水的鼠道。
     // 机器厨师的控制器是关着的，取不到 bounds，只能从胶囊尺寸算高低。
     private static bool Wading(CharacterController body, ref Vector3 step, out bool sunk)
     {
@@ -109,7 +109,8 @@ internal static class NativeFloodSplash
         float middle = body.transform.position.y + body.center.y * scale, half = body.height / 2f * scale + body.skinWidth;
         step.y = NativeFloodedBistro.Surface(step.z);
         sunk = step.y >= middle + half;
-        return NativeFloodedBistro.Aboard(step) && middle > 0f && step.y > middle - half;
+        return NativeFloodedBistro.Aboard(step) && step.y > middle - half &&
+            (middle > 0f || NativeFloodedBistro.FloodedTunnel(new Vector3(step.x, middle, step.z)));
     }
 
     private static void Splash(Vector3 at, int drops, Voices steps)

@@ -19,6 +19,9 @@ internal static class NativeFloodedBistro
 
     // 前厅北墙的 z。水从这里往南变浅。
     internal const float Bow = 8.7f;
+    // 东窗油瓶小室的两个地板孔，分别是 floor_hole (6)、(7)。
+    internal static readonly Vector3 EastNorthOpening = new(14.5f, 0f, 3.5f);
+    internal static readonly Vector3 EastSouthOpening = new(15.5f, 0f, 2.5f);
     // 开局和沉到底时的水边 z、北墙水深（米）。倾角 3 度到 3.7 度，都待试玩。
     // 壁炉在 z = −0.1，沉到底时那里水深 0.17 米，低于 0.23 米高的木柴，火还露在水上。
     private const float StartShore = 2f, EndShore = -2.8f, StartDepth = .35f, EndDepth = .74f;
@@ -42,9 +45,21 @@ internal static class NativeFloodedBistro
     internal static float Surface(float z) => (z - ShoreAt(_sunk)) * SlopeAt(_sunk);
     /// <summary>在不在这条船上。鼠窝和决斗、放逐、猜碗的场地都在餐厅东西两侧以外，不歪也没有水。</summary>
     internal static bool Aboard(Vector3 at) => at.x > NativeFloodSurface.West && at.x < NativeFloodSurface.East;
-    // 水从地板到当前水面。淹没全身也算，地下管道、桌面和岸上不算。
+    // Build 27255890 的 BottomFloor 和 kruipruimte_blok 内壁。东窗、北窗、西廊和厨房
+    // 都有开局即进水的地板孔。只算当前岸线内的一段，排除埋进地板的水面余边。
+    internal static bool FloodedTunnel(Vector3 at)
+    {
+        if (at.y is < -.5f or > 0f || at.z <= ShoreAt(_sunk))
+            return false;
+        return at.x is >= 14f and <= 15.8f && at.z is >= 2.211f and <= 3.8f ||
+            at.x is >= 8.2f and <= 9.8f && at.z is >= 7.221f and <= 8.151f ||
+            at.x is >= -12f and <= -11.2f && at.z is >= -4.889f and <= 2.8f ||
+            at.x is >= -1.8f and <= 1.8f && at.z >= -.8f && at.z <= (at.x <= -.2f ? 3.8f : .5f);
+    }
+
+    // 地上沿用脚底判定。完全进入有水的鼠道也能洗掉面粉。
     internal static bool InWater(Bounds body) => Active && Aboard(body.center) && body.center.z <= Bow &&
-        body.max.y > 0f && Surface(body.center.z) > Mathf.Max(0f, body.min.y);
+        (body.max.y > 0f ? Surface(body.center.z) > Mathf.Max(0f, body.min.y) : FloodedTunnel(body.center));
     /// <summary>船里的「上」，垂直于水面。</summary>
     internal static Vector3 Up => new Vector3(0f, 1f, -SlopeAt(_sunk)).normalized;
 
