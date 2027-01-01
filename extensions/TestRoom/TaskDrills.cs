@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace RatLab.Practice;
 
-// 任务和重练都走换场入口。蜡烛、纸架、鼠窝里的物品和原版计分随餐厅重建。
+// 任务和重练都走换场入口。餐厅重建实物，ServiceTask.Reset 统一收回进度、补纸和面粉效果。
 internal static class TestTasks
 {
     private static readonly (GameGoal Goal, PracticeEntry Entry)[] Entries = TestCatalog.TaskKeys
@@ -59,6 +59,19 @@ internal static class TestTasks
         var target = ServiceTask.FindNearest(goal, rat.CharacterController.bounds.center);
         if (!target)
             return;
+        // 侦察点指向袋子或火源。空手开局先找附近能拿的刀或纸团，拾取仍由玩家完成。
+        bool kitchen = goal is ServiceTask.Flour or ServiceTask.Napkins;
+        if (kitchen)
+        {
+            var station = target.transform.position;
+            string itemId = goal == ServiceTask.Flour ? "knife" : "paper";
+            target = UnityEngine.Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
+                .Where(item => item.ItemId == itemId && item.IsSpawned && item.isActiveAndEnabled && !item.HeldBy &&
+                    item.HoldableByRat && (goal == ServiceTask.Flour || item.TryGetComponent<Cloggable>(out _)))
+                .OrderBy(item => (item.transform.position - station).sqrMagnitude).FirstOrDefault();
+            if (!target)
+                return;
+        }
         var point = target.transform.position;
         void Stand(Vector3 feet)
         {
@@ -83,6 +96,10 @@ internal static class TestTasks
             var from = point + side * .235f + Vector3.up * .15f;
             if (!Physics.Raycast(from, Vector3.down, out var floor, .36f, Physics.DefaultRaycastLayers,
                     QueryTriggerInteraction.Ignore) || !LayoutDrills.Supported(rat, floor.point, target.transform))
+                continue;
+            // 货架可能有上下两层。沿用 KitchenRound 的净空检查，避免把鼠摆进隔板。
+            if (kitchen && Physics.CheckSphere(floor.point + Vector3.up * .125f, rat.CharacterController.radius,
+                    LayerMask.GetMask("Default", "DontPush"), QueryTriggerInteraction.Ignore))
                 continue;
             Stand(floor.point);
             return;
