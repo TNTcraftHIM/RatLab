@@ -9,7 +9,16 @@ namespace RatLab.Advanced;
 internal sealed class FlourDust : MonoBehaviour
 {
     private const float Radius = 1.5f, Seconds = 15f;
+    // 粉团的个数、直径（米）、冲出去的速度（米/秒）、存在多久（秒）。练习副本里量过，半秒时最远的飞到 1.5 米，正是会变白的范围。都待试玩。
+    private const int Lumps = 320;
+    private const float Small = .08f, Big = .6f, Slow = .8f, Fast = 5.5f, Short = 1.2f, Long = 1.6f;
+    // 冲开后被空气拖到每秒 Drift 米，再慢慢沉。
+    private const float Drag = .12f, Drift = .12f, Sink = .15f;
+    // 自发光只够在暗处看出是白的，再亮就像灯。
+    private const float Glow = .1f;
+    private static readonly Color White = new(.95f, .93f, .88f);
     private static FlourDust _current;
+    private Material _powder;
     private int _seen;
     private readonly List<Coat> _coats = new();
     private readonly List<(SinkOverflow Sink, Renderer Basin, Renderer Stream)> _sinks = new();
@@ -28,7 +37,7 @@ internal sealed class FlourDust : MonoBehaviour
             if (!_current)
                 _current = new GameObject("RatLab · Flour").AddComponent<FlourDust>();
             _current._seen |= 1 << i;
-            _current.Burst(sack.bounds.center);
+            _current.Burst(sack);
         }
     }
 
@@ -39,12 +48,10 @@ internal sealed class FlourDust : MonoBehaviour
                 sink.Water ? sink.Water.GetComponentInChildren<Renderer>(true) : null));
     }
 
-    private void Burst(Vector3 at)
+    private void Burst(Collider sack)
     {
-        // 原版 PickUpInteractable 吃完东西的烟和声音，大小沿用清理杂物那一团。
-        var puff = Instantiate(PrefabManager.instance.SmokeEatParticlesPrefab, transform);
-        puff.transform.position = at;
-        puff.transform.localScale = Vector3.one * 2f;
+        var at = sack.bounds.center;
+        Puff(sack);
         FMODUnity.RuntimeManager.PathToEventReference("event:/Interactions/SmokePuff").Play(at);
         foreach (var rat in GameManager.instance.RatControllers)
         {
@@ -60,6 +67,40 @@ internal sealed class FlourDust : MonoBehaviour
             coat.Until = Time.time + Seconds;
         }
         enabled = _coats.Count != 0;
+    }
+
+    // 形状借原版吃完东西的那团烟，一堆先鼓起再缩没的圆球。它的材质只吃灯光，厨房一暗就是黑的，
+    // 所以换成面粉袋自己的材质，去掉贴图，带一点自发光。
+    private void Puff(Collider sack)
+    {
+        if (!_powder)
+        {
+            _powder = new Material(sack.GetComponentInChildren<Renderer>().sharedMaterial) { name = "RatLab · Flour" };
+            foreach (var map in _powder.GetTexturePropertyNames())
+                _powder.SetTexture(map, null);
+            _powder.SetColor("_BaseColor", White);
+            _powder.SetColor("_EmissiveColor", White * Glow);
+            _powder.SetFloat("_Smoothness", 0f);
+        }
+        var puff = Instantiate(PrefabManager.instance.SmokeEatParticlesPrefab, sack.bounds.center, Quaternion.identity, transform)
+            .GetComponent<ParticleSystem>();
+        puff.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        puff.GetComponent<ParticleSystemRenderer>().sharedMaterial = _powder;
+        var main = puff.main;
+        main.startColor = Color.white;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(Short, Long);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(Slow, Fast);
+        main.gravityModifier = Sink;
+        main.startSize = new ParticleSystem.MinMaxCurve(Small, Big);
+        var emission = puff.emission;
+        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, Lumps) });
+        var drag = puff.limitVelocityOverLifetime;
+        drag.enabled = true;
+        drag.limit = Drift;
+        drag.dampen = Drag;
+        var swell = puff.sizeOverLifetime;
+        swell.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new(0f, .2f), new(.15f, 1f), new(.6f, .9f), new(1f, 0f)));
+        puff.Play();
     }
 
     private bool Wet(Bounds body)
@@ -118,6 +159,7 @@ internal sealed class FlourDust : MonoBehaviour
 
     private void OnDestroy()
     {
+        Destroy(_powder);
         if (_current == this)
             _current = null;
     }
