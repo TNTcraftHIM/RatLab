@@ -98,6 +98,12 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 | 设计职业和关卡 | [玩法与平衡手册](docs/design.md) · [设计白皮书](docs/whitepaper.md) · [职业对照](docs/roles.md) |
 | 改完交回来 | [开发约定](CONTRIBUTING.md) · [构建与验证](docs/maintenance.md) · [双语词表](docs/localization.md) · [发布准备](docs/distribution.md) |
 
+## 玩法灵感
+
+欺诈师的六只假鼠借鉴了 [《Apex 英雄》幻象的分身](https://forums.ea.com/blog/apex-legends-game-info-hub-en/season-7-ascension-patch-notes/9462737)。循声者敲锅时，老鼠得决定是停步还是冒险继续跑，这个取舍来自 [《彩虹六号：围攻》的 Lion](https://www.ubisoft.com/en-us/game/rainbow-six/siege/game-info/operators/lion)。
+
+隐行者敲钟现身的追逐节奏参考了 [《黎明杀机》的幽灵杀手](https://deadbydaylight.com/game/characters/the-wraith/)。塔罗师的灵感来自 [《恐鬼症》的塔罗牌](https://www.kineticgames.co.uk/news/phasmophobia-nightmare-rhxys)。在这里，你还可以替朋友抽一张。
+
 ## 作者和许可
 
 作者 **TNTcraft (@TNTcraftHIM)**，代码和文档用 [MIT 许可证](LICENSE)。欢迎原作团队和其他开发者参考、修改和复用。

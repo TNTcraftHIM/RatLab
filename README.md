@@ -98,6 +98,12 @@ Better translations and your own extensions are welcome. Report bugs on [GitHub 
 | Design roles and levels | [Full rules](docs/design.md) · [Design principles](docs/whitepaper.md) · [Role comparison](docs/roles.md) |
 | Send in a change | [Conventions](CONTRIBUTING.md) · [Build and test](docs/maintenance.md) · [Word tables](docs/localization.md) · [Release checklist](docs/distribution.md) |
 
+## Gameplay inspirations
+
+The Trickster’s six decoys take a cue from [Mirage in Apex Legends](https://forums.ea.com/blog/apex-legends-game-info-hub-en/season-7-ascension-patch-notes/9462737). When Echo bangs a pan, do you freeze or risk another step? That choice came from [Lion in Rainbow Six Siege](https://www.ubisoft.com/en-us/game/rainbow-six/siege/game-info/operators/lion).
+
+[The Wraith in Dead by Daylight](https://deadbydaylight.com/game/characters/the-wraith/) inspired the rhythm of the Phantom’s bell and reappearance. The Tarot Reader owes a debt to [the Tarot Cards in Phasmophobia](https://www.kineticgames.co.uk/news/phasmophobia-nightmare-rhxys). Here, you can draw one for a friend.
+
 ## Author and license
 
 Made by **TNTcraft (@TNTcraftHIM)**. The code and documentation are under the [MIT License](LICENSE). The original developers and anyone else are welcome to study, change and reuse them.
