@@ -316,6 +316,8 @@ internal static class Exile
                 return;
             }
             Send(ExileEvent.Entered);
+            // 进场后 _body 一直在，回场或取消时 _finished 已置位，所以一次放逐只说一遍。
+            NativeHud.Notify(Exiler.Text.Format("exile.entered", Words.StyleName(ChefStyle.Exile)), 3f);
             return;
         }
         if (!rat || rat != _body || !rat.IsSpawned || !rat.IsOwner || !rat.IsControlled || rat.NetworkObjectId != _view.Rat)
