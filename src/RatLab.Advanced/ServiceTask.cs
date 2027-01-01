@@ -13,7 +13,6 @@ internal enum GoalPool
     None = 0, Ovens = 1, Toilets = 2, Doors = 4, Candles = 8, Pour = 16, Sinks = 32,
     Heist = 64, Relight = 128, Paper = 256, Flour = 512, Napkins = 1024,
     All = Ovens | Toilets | Heist | Relight | Paper | Flour | Napkins,
-    Priority = 1 << 30 // 抽法单独占高位，默认的 All 只含任务。
 }
 
 // InitGoals 会缓存一次，扣星后原版又按编号查询一次。两次都要拿到同一个完成者。
@@ -134,12 +133,23 @@ internal sealed class ServiceTask : IGameGoalObject
     // 原版已按笼位和互斥规则抽完，并激活录像带或安眠药、生成保险柜便签。
     // 固定这些槽，给剩余原版样本依次加入可玩的新候选。只替换，不增加星数或备用位。
     public static void Draw(GameManager game, GoalPool pool = GoalPool.All) =>
-        DrawCore(game, pool & (GoalPool.All | GoalPool.Priority), false);
+        DrawCore(game, pool & GoalPool.All, false);
 
     internal static void DrawExperimental(GameManager game, GoalPool pool) =>
         DrawCore(game, pool, true);
 
-    private static void DrawCore(GameManager game, GoalPool pool, bool experimental)
+#if RATLAB_PRACTICE
+    // 单人练习只指定一个候选。沿用正式入池、受保护任务和补纸检查。
+    internal static void DrawPractice(GameManager game, GoalPool goal)
+    {
+        int flag = (int)goal;
+        if ((goal & GoalPool.All) != goal || flag == 0 || (flag & (flag - 1)) != 0)
+            throw new System.ArgumentOutOfRangeException(nameof(goal));
+        DrawCore(game, goal, false, practice: true);
+    }
+#endif
+
+    private static void DrawCore(GameManager game, GoalPool pool, bool experimental, bool practice = false)
     {
         Reset();
         const GoalPool known = GoalPool.All | GoalPool.Doors | GoalPool.Candles | GoalPool.Pour | GoalPool.Sinks;
@@ -178,7 +188,7 @@ internal sealed class ServiceTask : IGameGoalObject
             if (goal is not (GameGoal.PlayTape or GameGoal.SleepingPill or GameGoal.OpenSafe))
                 slots.Add(i);
         }
-        if (slots.Count == 0)
+        if (slots.Count == 0 || practice && (slots[0] >= 2 || slots[0] >= game.GoalCountVar.Value))
             return;
 
         int seen = System.Math.Max(slots.Count, game.GetPickableGoals().Count - (chosen.Count - slots.Count));
@@ -186,19 +196,11 @@ internal sealed class ServiceTask : IGameGoalObject
         for (int i = 0; i < slots.Count; i++)
             hand[i] = (GameGoal)chosen[slots[i]];
 
-        // 只在开局已揭晓的可换主线中优先安排一项，不挪动受保护的原版任务。
-        int openings = 0;
-        if ((pool & GoalPool.Priority) != 0)
-            while (openings < slots.Count && slots[openings] < 2 && slots[openings] < game.GoalCountVar.Value)
-                openings++;
-        var candidates = openings == 0 ? null : new List<GameGoal>(Cards.Length);
-
         void Offer(GameGoal goal, bool available)
         {
             if (!available)
                 return;
-            candidates?.Add(goal);
-            int index = Random.Range(0, ++seen);
+            int index = practice ? 0 : Random.Range(0, ++seen);
             // 原版多抽一项作为备用。回头点灯与旧吹烛、接酒、两边放水只替换主线。
             if (index < hand.Length &&
                 (goal is not (Relight or Candles or Pour or Sinks) || slots[index] < game.GoalCountVar.Value))
@@ -215,47 +217,22 @@ internal sealed class ServiceTask : IGameGoalObject
         if (!Experimental)
         {
             Offer(Flour, (pool & GoalPool.Flour) != 0 && FlourTask.TryPrepare(game));
-            // 点灯和烧餐巾不能同局。备用位也算在内，优先补位不能再把另一项抽回来。
+            // 点灯和烧餐巾不能同局，备用位也算在内。
             Offer(Napkins, (pool & GoalPool.Napkins) != 0 && System.Array.IndexOf(hand, Relight) < 0 &&
                 NapkinTask.TryPrepare(game));
-            if (System.Array.IndexOf(hand, Napkins) >= 0)
-                candidates?.Remove(Relight);
         }
         Offer(Doors, (pool & GoalPool.Doors) != 0 && ServiceGoals.CanUseDoors());
         Offer(Candles, (pool & GoalPool.Candles) != 0 && slots[0] < game.GoalCountVar.Value &&
             TableCandles.TryPrepare(game));
         Offer(Pour, (pool & GoalPool.Pour) != 0 && slots[0] < game.GoalCountVar.Value &&
             ServicePour.TryPrepare(game));
-        // 两项都占洗手间，正常抽中的一方优先。双厕还要等最后一次补纸，失败才让放水递补。
-        bool deferSinks = System.Array.IndexOf(hand, Toilets) >= 0;
-        Offer(Sinks, (pool & GoalPool.Sinks) != 0 && !deferSinks && slots[0] < game.GoalCountVar.Value &&
-            ServiceSinks.TryPrepare(game));
-        if (System.Array.IndexOf(hand, Sinks) >= 0)
-            candidates?.Remove(Toilets);
+        Offer(Sinks, (pool & GoalPool.Sinks) != 0 && System.Array.IndexOf(hand, Toilets) < 0 &&
+            slots[0] < game.GoalCountVar.Value && ServiceSinks.TryPrepare(game));
 
-        // 先保留正常抽签的结果。提前后面的扩展时，原位置仍用原版任务。
-        void Prioritize()
-        {
-            if (candidates == null || candidates.Count == 0 || System.Array.FindIndex(hand, 0, openings, IsCustom) >= 0)
-                return;
-            var goal = candidates[candidates.Count == 1 ? 0 : Random.Range(0, candidates.Count)];
-            int previous = System.Array.IndexOf(hand, goal);
-            if (previous >= 0)
-                hand[previous] = (GameGoal)chosen[slots[previous]];
-            hand[openings == 1 ? 0 : Random.Range(0, openings)] = goal;
-        }
-
-        Prioritize();
-        // 入池时只查供给能力。最终入选才补纸，失败则撤回双厕，让其他合格项递补。
+        // 入池时只查供给能力。最终入选才补纸，失败则恢复这个位置的原版任务。
         int toilets = System.Array.IndexOf(hand, Toilets);
         if (toilets >= 0 && !ToiletPair.Prepare())
-        {
             hand[toilets] = (GameGoal)chosen[slots[toilets]];
-            candidates?.Remove(Toilets);
-            if (deferSinks && candidates != null && (pool & GoalPool.Sinks) != 0 && ServiceSinks.TryPrepare(game))
-                candidates.Add(Sinks);
-            Prioritize();
-        }
         for (int i = 0; i < hand.Length; i++)
         {
             if (!IsCustom(hand[i]))

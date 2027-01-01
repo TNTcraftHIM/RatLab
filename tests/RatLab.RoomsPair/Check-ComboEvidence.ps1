@@ -24,7 +24,8 @@ $dispatch = $mode -ceq 'reorder-14'
 $eastLoop = $mode -ceq 'reorder-15'
 $openKitchen = $mode -ceq 'reorder-16'
 $gravityAnomaly = $mode -ceq 'reorder-17'
-$newMap = $mode -cmatch '^reorder-(18|2[0-2]|new)$'
+$splitDiner = $mode -ceq 'reorder-23'
+$newMap = $mode -cmatch '^reorder-(18|2[0-3]|new)$'
 $shuffled = $mode -ceq 'shuffled-furniture'
 $reorder = $shuffled -or $newMap -or $fourTables -or $dispatch -or $eastLoop -or $openKitchen -or $gravityAnomaly -or $mode -cin 'reorder','reorder-all','reorder-tasks'
 $preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
@@ -38,6 +39,7 @@ $rounds = if ($mode -ceq 'reorder-tasks') { 6 } elseif ($shuffled -or $mode -ceq
 if ($preset) { . "$PSScriptRoot/ChallengeEvidence.ps1" }
 if ($screen) { . "$PSScriptRoot/DiningEvidence.ps1" }
 if ($reorder) { . "$PSScriptRoot/ReorderEvidence.ps1" }
+if ($splitDiner) { . "$PSScriptRoot/SplitEvidence.ps1" }
 . "$PSScriptRoot/PantryEvidence.ps1"
 $records = @{}
 foreach ($role in 'host','one') {
@@ -87,15 +89,18 @@ if ($shuffled) {
             throw "Expected one unforced furniture observation per round on $role."
         }
     }
+}
+if ($shuffled -or $splitDiner) {
     $exits = Get-Content -LiteralPath "$target/$Token-exit.json" -Raw | ConvertFrom-Json -AsHashtable
     if ($exits.token -cne $Token -or $exits.host -isnot [long] -or $exits.one -isnot [long] -or $exits.host -or $exits.one) {
-        throw 'Missing or unsuccessful shuffled furniture process exits.'
+        throw "Missing or unsuccessful $mode process exits."
     }
 }
 $seen = @{}
 for ($round = 1; $round -le $rounds; $round++) {
     if ($reorder) {
         Assert-ReorderRound
+        if ($splitDiner) { Assert-SplitRound }
         continue
     }
     $challenge = ($mix -and $round -eq 3) -or ($conflict -and $round -eq 2)

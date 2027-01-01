@@ -18,7 +18,8 @@ public sealed partial class TrioProbe
     private static bool EastLoopCase => _scenario == "reorder-15";
     private static bool OpenKitchenCase => _scenario == "reorder-16";
     private static bool GravityAnomalyCase => _scenario == "reorder-17";
-    private static bool NewMapCase => _scenario is "reorder-18" or "reorder-20" or "reorder-21" or "reorder-22" or "reorder-new";
+    private static bool SplitCase => _scenario == "reorder-23";
+    private static bool NewMapCase => SplitCase || _scenario is "reorder-18" or "reorder-20" or "reorder-21" or "reorder-22" or "reorder-new";
     private static bool ReorderTasks => FourTablesCase || _scenario == "reorder-tasks";
     private static bool ShuffledFurniture => _scenario == "shuffled-furniture";
     private static bool ReorderCase => ShuffledFurniture || NewMapCase || GravityAnomalyCase || OpenKitchenCase || EastLoopCase || DispatchCase || ReorderTasks || _scenario is "reorder" or "reorder-all";
@@ -135,6 +136,7 @@ public sealed partial class TrioProbe
             29 => 22,
             30 => 23,
             31 => 16,
+            32 => 24,
             _ => -1
         };
         bool kitchen = layout is 13 or 16;
@@ -388,6 +390,9 @@ public sealed partial class TrioProbe
                 yield return step;
         if (OpenKitchenCase && ReorderRoom == 16)
             foreach (var step in WalkOpenKitchenEastGate())
+                yield return step;
+        if (SplitCase)
+            foreach (var step in RunSplitDiner())
                 yield return step;
         if (GravityAnomalyCase && ReorderRoom == 17)
         {

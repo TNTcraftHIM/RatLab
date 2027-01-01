@@ -254,7 +254,7 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
         throw "Missing, duplicate or out-of-order manual map evidence on $Side round $round."
     }
     # Room 19 left with its map, so the numbers have a gap.
-    $slot = [array]::IndexOf(@(18,20,21,22), $Number)
+    $slot = [array]::IndexOf(@(18,20,21,22,23), $Number)
     $tab = [int]$World.tab
     $pieces = [int]$World.pieces
     $titles = [int]$World.titles
@@ -278,15 +278,17 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     $null = Read-ComboLine $Side $round 'OK manual index, Tab geometry and room clues match the selected map'
     $roomOk = if ($Number -eq 22) { $World.room -cin '南巷','South_Alley' } else { $World.room -ceq '-' }
     # Blood Moon (Room 18) keeps the stock Tab map with zero overlay layers (tab=0);
-    # Rooms 20/21/22 draw non-zero Tab geometry (style-resilient across outlines/fills).
+    # Rooms 20–23 draw non-zero Tab geometry (style-resilient across outlines/fills).
     $tabOk = if ($Number -eq 18) { $tab -eq 0 } else { $tab -gt 0 }
-    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,2,3)[$slot] }
+    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } elseif ($Number -eq 23) { $pieces -lt 150 }
+        else { $pieces -ne @(62,0,2,3)[$slot] }
     if ([int]$World.manual -ne ($slot + 3) -or !$roomOk -or !$tabOk -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
         'mirrored ceiling has no solid copies','two water sheets with nothing solid',
-        'closing time uses the open kitchen and three solid furniture groups')[$slot]
+        'closing time uses the open kitchen and three solid furniture groups',
+        'split floor crack and solid furniture twins')[$slot]
     $null = Read-ComboLine $Side $round "OK $feature"
 }
 
@@ -294,7 +296,7 @@ function Assert-ReorderRound {
     $script:gravityCandleId = $null
     $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
     $roles = $dispatch -and $round -in 3,4
-    $tasks = (($newMap -or $eastLoop -or $openKitchen -or $gravityAnomaly) -and $round -eq 2) -or ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
+    $tasks = (!$splitDiner -and ($newMap -or $eastLoop -or $openKitchen -or $gravityAnomaly) -and $round -eq 2) -or ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
     $request = if ($shuffled) { @(7,7,16,7,0)[$round-1] }
         elseif ($round -eq $rounds) { 0 } elseif ($gravityAnomaly) { 17 } elseif ($openKitchen) { 16 } elseif ($eastLoop) { 15 } elseif ($dispatch) { 14 }
         elseif ($mode -ceq 'reorder-new') { @(18,20,21,22)[$round - 1] } elseif ($newMap) { [int]($mode -split '-')[1] }
@@ -316,9 +318,9 @@ function Assert-ReorderRound {
             default { throw 'Random overhaul must offer room 16 or 17.' }
         }
     }
-    $layout = if ($room -ge 18) { @{18=17; 20=22; 21=23; 22=16}[$room] } elseif ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 }
+    $layout = if ($room -ge 18) { @{18=17; 20=22; 21=23; 22=16; 23=24}[$room] } elseif ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 }
         elseif ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
-    $code = if ($room -in 12..22) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
+    $code = if ($room -in 12..23) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
     if (!$shuffled -and $request -in 7,8,9,10,12,13,14,15) {
         # Existing movement and task fixtures still force one specific variant through the shared menu.
         $request = 7

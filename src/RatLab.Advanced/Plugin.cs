@@ -183,8 +183,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             void PrepareTasks()
             {
                 if (tasks && _settings.ExpandedGoals)
-                    ServiceTask.Draw(game, _settings.AllowedGoals |
-                        (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None));
+                    ServiceTask.Draw(game, _settings.AllowedGoals);
             }
             if (!roles)
             {
