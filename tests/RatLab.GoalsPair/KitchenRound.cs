@@ -25,12 +25,16 @@ public sealed partial class TrioProbe
     {
         _kitchenRequests = 0;
         int need = GameDifficultySettings.Current.ToiletClogAmount;
+        var open = Game.GetCurrentGoals().ToArray();
+        int features = Convert.ToInt32(Read(Frame, "Features"));
+        Log($"kitchen start keyboard={Keyboard.current != null} mouse={Mouse.current != null} theme={(int)Game.LevelThemeVar.Value} need={need} " +
+            $"open={string.Join(",", open)} draws={_stockDraws}/{_draws}/{_poolVerified} features={features} lock={LockUntil} points={Points()}");
         Require(Game.LevelThemeVar.Value == KitchenTheme && need == 2 && Deck().SequenceEqual(Expected) &&
-            Game.GetCurrentGoals().SequenceEqual(Expected.Take(2)) && Progress == 0 && LockUntil == 0 &&
-            _poolVerified == Host && _draws == (Host ? 1 : 0) && _stockDraws == _draws &&
-            Targets[Flour]?.GetType() == _task && Targets[Napkins]?.GetType() == _task &&
-            Convert.ToInt32(Read(Frame, "Features")) == 0 && Score(0) && !Rat.HeldObject &&
-            Keyboard.current != null && !GameObject.Find("RatLab · Flour"), "fresh kitchen tasks and native input");
+            open.SequenceEqual(Expected.Take(2)) && _poolVerified == Host && _draws == (Host ? 1 : 0) &&
+            _stockDraws == _draws, "kitchen opening cards and theme");
+        Require(Targets[Flour]?.GetType() == _task && Targets[Napkins]?.GetType() == _task &&
+            features == 0 && Progress == 0 && LockUntil == 0, "kitchen registry and unlocked task frame");
+        Require(Score(0) && !Rat.HeldObject && !GameObject.Find("RatLab · Flour"), "kitchen score, hands and flour reset");
         string world = $"epoch={Epoch} theme={(int)Game.LevelThemeVar.Value} rat={Rat.OwnerClientId} chef={Chef.OwnerClientId} " +
             $"need={need} deck={string.Join(",", Deck().Select(g => (int)g))} stars={Game.RestaurantRatingVar.Value}";
         Log("KITCHEN_WORLD " + world);
@@ -71,14 +75,21 @@ public sealed partial class TrioProbe
         yield return Gate("ready-" + action);
         if (IsChef)
             yield break;
-        yield return Until("native prompt " + action, () => KitchenPrompt(target, index), 3);
-        Require(KitchenHeld(held) && Rat.IsOwner && Rat.IsControlled && Rat.CanControlCharacter() &&
-            Rat.InFirstPerson() && Rat.CharacterController.isGrounded && !Keyboard.current.eKey.isPressed,
-            "controlled mouse has the tool and selected target " + action);
+        yield return Until("native prompt " + action, () => KitchenPrompt(target, index) && KitchenHeld(held) &&
+            Rat.IsOwner && Rat.IsControlled && Rat.CanControlCharacter() && Rat.InFirstPerson() &&
+            Rat.CharacterController.isGrounded && !Keyboard.current.eKey.isPressed, 4);
         ulong id = held.NetworkObjectId;
+        Log($"kitchen contact={action} bag={index} at={Rat.CharacterController.bounds.center:F3} " +
+            $"eye={Rat.FirstPersonCameraPosition.position:F3} use={KitchenPrompt(target, index).GetText(Rat)} held={id}");
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
-        yield return Until("kitchen E down", () => Keyboard.current.eKey.wasPressedThisFrame &&
-            InputController.instance.GetInteractionStartTriggered(InteractionKey.Use), 2);
+        yield return Until("kitchen E down", () =>
+        {
+            if (!Keyboard.current.eKey.wasPressedThisFrame)
+                return false;
+            bool use = InputController.instance.GetInteractionStartTriggered(InteractionKey.Use);
+            Log($"kitchen key={action} pressed=True use={use} frame={Time.frameCount}");
+            return use;
+        }, 2);
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
         yield return Until("kitchen E up", () => !Keyboard.current.eKey.isPressed, 2);
         Log($"KITCHEN_KEY action={action} item={id} key=E");
@@ -297,6 +308,51 @@ public sealed partial class TrioProbe
     }
 
     private static IEnumerable<Func<bool>> ExerciseKitchen()
+    {
+        if (IsChef)
+        {
+            foreach (var step in KitchenActions())
+                yield return step;
+            yield break;
+        }
+        // Batch mode can start without any native devices. As in LocalTrio/Care, bind temporary
+        // Unity devices only on the acting endpoint, leaving game logic and OS input untouched.
+        var keyboard = Keyboard.current == null ? InputSystem.AddDevice<Keyboard>() : null;
+        var mouse = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
+        var input = InputController.instance;
+        var actions = input.PlayerInput.actions;
+        var devices = actions.devices;
+        var disabled = actions.Where(a => !a.enabled).ToArray();
+        var scheme = input.SchemeOverride;
+        try
+        {
+            input.SchemeOverride = ControlScheme.KeyboardMouse;
+            if (keyboard != null || mouse != null)
+            {
+                actions.devices = new InputDevice[] { Keyboard.current, Mouse.current };
+                actions.Enable();
+            }
+            Log($"kitchen devices addedKeyboard={keyboard != null} addedMouse={mouse != null} use={actions["Interact_Use"].enabled}");
+            yield return Until("kitchen keyboard and native use binding", () => Keyboard.current != null &&
+                actions["Interact_Use"].enabled && !Keyboard.current.eKey.isPressed, 5);
+            foreach (var step in KitchenActions())
+                yield return step;
+        }
+        finally
+        {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            input.SchemeOverride = scheme;
+            actions.devices = devices;
+            foreach (var action in disabled)
+                action.Disable();
+            if (mouse != null)
+                InputSystem.RemoveDevice(mouse);
+            if (keyboard != null)
+                InputSystem.RemoveDevice(keyboard);
+        }
+    }
+
+    private static IEnumerable<Func<bool>> KitchenActions()
     {
         var original = CoatColours();
         Require(original.Length > 0 && !WhiteMouse(), "mouse starts with its original skin");

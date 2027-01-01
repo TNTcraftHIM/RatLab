@@ -358,6 +358,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 Require(Game.RatControllers.Count == 1 && (int)Read(advanced.GetType(), "GoalLockSeconds") == OneRatLockSeconds,
                     $"one rat uses a {OneRatLockSeconds}-second lock");
             previous = Epoch;
+            if (KitchenScenario)
+                yield return Until("kitchen initial score and task frame", () => Points() >= 0 && Fresh && Game.GetCurrentGoals().Count() == 2, 6);
             string identity = KitchenScenario ? VerifyKitchenWorld() : Native ? VerifyNativeWorld(enhanced) : RelightScenario ? VerifyRelight() : CandleScenario ? VerifyCandles() :
                 PourScenario ? VerifyPour() : SinkScenario ? VerifySinks() : VerifyWorld();
             Log($"identity={identity} chefHere={IsChef}");
@@ -394,7 +396,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Log($"RETURN epoch={previous} progress={Progress}");
             if (KitchenScenario)
                 Require(!GameObject.Find("RatLab Kitchen Interaction") && !GameObject.Find("RatLab · Flour") &&
-                    !Keyboard.current.eKey.isPressed && Progress == 0, "kitchen props and progress cleared");
+                    (Keyboard.current == null || !Keyboard.current.eKey.isPressed) && Progress == 0, "kitchen props and progress cleared");
             if (Native)
                 VerifyNativeReset();
             if (CandleScenario)
