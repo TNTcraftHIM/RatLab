@@ -1,6 +1,6 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。五星好评：「全员都有绝活，每晚都有新花样，五星，下次还来。」—— 全体老鼠"></p>
+<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。五星好评：「全员都有绝活，每晚都有惊喜。五星，下次还来。」—— 老鼠们"></p>
 
 # Rat Lab
 
