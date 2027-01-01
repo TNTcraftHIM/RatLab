@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using UnityEngine;
 
 namespace RatLab.LocalTrio;
@@ -66,6 +68,107 @@ public sealed partial class TrioProbe
     {
         if (!_stopped)
             _doorStep?.Invoke();
+    }
+
+    // The three native transforms differed by up to 4 mm in the two west-door rounds.
+    // Allow that on both readings plus a millimetre of rounding on each.
+    private const float ContactTolerance = .01f;
+    private static bool DoorStill
+    {
+        get
+        {
+            var step = DoorFlat(_chef.SyncedVelocity.Value);
+            return Move == Vector2.zero && step.magnitude < _chef.CharacterController.minMoveDistance &&
+                Mathf.RoundToInt(step.x * 1000) == 0 && Mathf.RoundToInt(step.z * 1000) == 0;
+        }
+    }
+
+    private sealed class DoorHit : MonoBehaviour
+    {
+        internal float Push;
+
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (Move.y > 0 && hit.normal.x > 0 && hit.collider.GetComponentInParent<BigRotatingDoorInteractable>() == _door)
+                Push = -_chef.Velocity.x;
+        }
+    }
+
+    private static IEnumerable<Func<bool>> PressClosedDoor(string key)
+    {
+        var body = _chef.CharacterController;
+        int push = 0, moved = 0;
+        if (Cook)
+        {
+            var contact = body.gameObject.AddComponent<DoorHit>();
+            var previous = body.bounds.center;
+            try
+            {
+                Move = Vector2.up;
+                _doorStep = () =>
+                {
+                    var current = body.bounds.center;
+                    float travel = DoorFlat(current - previous).magnitude;
+                    if (contact.Push > body.minMoveDistance && travel < body.minMoveDistance)
+                    {
+                        push = Mathf.RoundToInt(contact.Push * 1000);
+                        moved = Mathf.RoundToInt(travel * 1000);
+                        Move = Vector2.zero;
+                    }
+                    previous = current;
+                    contact.Push = 0;
+                };
+                yield return Until("chef pushing against the closed leaf", () => push > 0, 5);
+            }
+            finally
+            {
+                _doorStep = null;
+                Move = Vector2.zero;
+                UnityEngine.Object.Destroy(contact);
+            }
+            yield return Until("chef released the walking axis", () =>
+                DoorStill && DoorFlat(_chef.Velocity).magnitude < body.minMoveDistance, 5);
+        }
+
+        string gate = key + "-contact";
+        yield return SeatGate(gate, Cook ? $"{DoorDepth}|{DoorAcross}" : "-");
+        var at = Roles.Select(r => SeatData(r, gate)).Single(p => p != "-").Split('|');
+        var owner = new Vector3(int.Parse(at[0], CultureInfo.InvariantCulture), 0, int.Parse(at[1], CultureInfo.InvariantCulture)) / 1000;
+        yield return Until("replicated contact and idle axes", () =>
+            DoorStill && DoorFlat(DoorOffset - owner).magnitude <= ContactTolerance, 5);
+        Require(key + " closed door contact at rest", AtTarget(2) && AngleError < 1000 && CorrectHands && DoorStill);
+        if (Cook)
+        {
+            // Non-convex MeshCollider. Raycast the actual panel at the capsule centre height.
+            var panel = _door.GetComponent<MeshCollider>();
+            Require("closed panel in front of the chef", panel.Raycast(new Ray(body.bounds.center, Vector3.left),
+                out var hit, _chef.MaxGrabDistance));
+            int radius = Mathf.RoundToInt(body.bounds.extents.x * 1000);
+            int skin = Mathf.RoundToInt(body.skinWidth * 1000);
+            int face = Mathf.RoundToInt((hit.point.x - DoorFrame.x) * 1000);
+            int gap = DoorDepth - radius - face;
+            int min = Mathf.RoundToInt(body.minMoveDistance * 1000);
+            Log($"doorContact r={_seatRound} door={DoorId} depth={DoorDepth} across={DoorAcross} radius={radius} " +
+                $"skin={skin} face={face} gap={gap} push={push} moved={moved} min={min} " +
+                $"sync={Mathf.RoundToInt(ContactTolerance * 1000)} still={DoorStill}");
+            Require("capsule against the panel", body.isGrounded && _chef.CanControlCharacter() &&
+                Mathf.Abs(gap) <= skin + min);
+        }
+        yield return SeatGate(gate + "-visible");
+    }
+
+    private static IEnumerable<Func<bool>> BackFromDoor(string key)
+    {
+        // Restore the original approach (933 mm) before the moving-approach challenge.
+        if (Cook)
+        {
+            Move = Vector2.down;
+            yield return Until("backing away from the open door", () => DoorDepth >= 933, 5);
+            Move = Vector2.zero;
+        }
+        yield return Until("replicated step back", () => DoorDepth >= 850 && DoorStill, 5);
+        Require(key + " stepped back at rest", _door.IsFullyOpen && CorrectHands && DoorStill);
+        yield return SeatGate(key + "-back");
     }
 
     private static IEnumerable<Func<bool>> WalkDoor(string key, bool exit)

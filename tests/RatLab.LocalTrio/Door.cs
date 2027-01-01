@@ -101,10 +101,10 @@ public sealed partial class TrioProbe
         int n = _order[_requests++];
         ulong sender = rpcParams.Server.Receive.SenderClientId;
         PlayerController actor = n == 3 ? _chef : _ghost;
-        bool blocked = n is >= 4 and <= 7 or 9;
+        bool blocked = n is >= 4 and <= 7 or 9 or 10;
         float before = __state.Angle;
         string motion = "";
-        if (n is 5 or 9)
+        if (n is 5 or 9 or 10)
         {
             var step = _chef.SyncedVelocity.Value;
             var body = _chef.CharacterController;
@@ -114,7 +114,9 @@ public sealed partial class TrioProbe
                 $"radius={Mathf.RoundToInt(body.bounds.extents.x * 1000)} reach={Mathf.RoundToInt(_chef.MaxGrabDistance * 1000)} " +
                 $"half={Mathf.RoundToInt(half * 1000)}";
             _badPacket |= Mathf.Abs(DoorDepth) <= body.bounds.extents.x * 1000;
-            if (n == 5)
+            if (n == 10)
+                _badPacket |= !DoorStill || DoorDepth <= 0;
+            else if (n == 5)
                 _badPacket |= step.x * DoorDepth >= 0;
             else
             {
@@ -135,7 +137,7 @@ public sealed partial class TrioProbe
     {
         0 or 1 => _door.IsOpenVar.Value && Mathf.Abs(TargetAngle) == _door.SmallOpenAmount,
         2 or 8 => !_door.IsOpenVar.Value && TargetAngle == 0,
-        >= 3 and <= 7 or 9 => _door.IsFullyOpen,
+        >= 3 and <= 7 or 9 or 10 => _door.IsFullyOpen,
         _ => false
     };
 
@@ -173,8 +175,10 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> SeeDoor(int n)
     {
-        yield return Until($"received and hinged {n}", () => (!Host || LastRequest == n) && AtTarget(n) && AngleError < 1000, 5);
-        Require($"same active match and grip at {n}", !_badPacket && GhostRound && CorrectHands);
+        yield return Until($"received and hinged {n}", () =>
+            (!Host || LastRequest == n) && (_badPacket || AtTarget(n) && AngleError < 1000), 5);
+        Require($"expected door state, match and grip at {n}", !_badPacket && GhostRound && CorrectHands &&
+            AtTarget(n) && AngleError < 1000);
         if (n == 8)
             Log($"doorClosed {Lane} door={DoorId} angle={TargetAngle} error={AngleError} held={Holding}");
         else
@@ -199,7 +203,7 @@ public sealed partial class TrioProbe
         {
             "swing" => new[] { 3, 9, 8 },
             "carry" => new[] { 1, 2, 0, 3, 4, 5, 6, 7, 8 },
-            _ => new[] { 1, 2, 3, 4, 5, 6, 7, 8 }
+            _ => new[] { 1, 2, 3, 4, 10, 5, 6, 7, 8 }
         };
         foreach (var step in StageDoor(key))
             yield return step;
@@ -224,6 +228,13 @@ public sealed partial class TrioProbe
 
         foreach (var step in StageGhost(key, true))
             yield return step;
+        var contact = Vector3.zero;
+        if (key == "straight")
+        {
+            foreach (var step in PressClosedDoor(key))
+                yield return step;
+            contact = DoorFlat(DoorOffset);
+        }
         SendDoor(3);
         if (key == "swing")
         {
@@ -236,6 +247,20 @@ public sealed partial class TrioProbe
             SendDoor(4);
             foreach (var step in SeeDoor(4))
                 yield return step;
+
+            if (key == "straight")
+            {
+                // The closed leaf stopped the chef. Test this same spot after the swing,
+                // then walk back so the next close still tests a moving approach from afar.
+                Require("chef still at the closed leaf's contact position",
+                    DoorStill && Vector3.Distance(contact, DoorFlat(DoorOffset)) <= ContactTolerance);
+                yield return SeatGate("contact-open");
+                SendDoor(10);
+                foreach (var step in SeeDoor(10))
+                    yield return step;
+                foreach (var step in BackFromDoor(key))
+                    yield return step;
+            }
 
             _approach = _ghost.IsOwner;
             foreach (var step in WalkDoor(key, false))

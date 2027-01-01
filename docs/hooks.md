@@ -211,7 +211,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 ## 核对权限与场景
 
-- [房门](../src/RatLab.QoL/RoomDoor.cs)的 `IsFullyOpen` 先随全开目标角改变。门扇与目标角仍差至少 1° 时，死亡幽灵不能关门。到位后，真人厨师占着门槛，或按 `SyncedVelocity` 前进会从两柱之间穿过、到门面交点的水平距离不超过 `MaxGrabDistance` 时，仍要让位。按门框两侧分别试直走、斜穿、停步和沿墙经过，见[关门检查](../tests/RatLab.Smoke/DoorScenarios.cs)。
+- [房门](../src/RatLab.QoL/RoomDoor.cs)的 `IsFullyOpen` 先随全开目标角改变。门扇与目标角仍差至少 1° 时，死亡幽灵不能关门。到位后，真人厨师占着门槛，或按 `SyncedVelocity` 前进会从两柱之间穿过、到门面交点的水平距离不超过 `MaxGrabDistance` 时，仍要让位。跨过门槛后还要看门轴与开门方向。厨师的身体离开门扇扫过的扇形，幽灵才能关门。厨师贴住门板开门后还没迈步时，把身体中心映射回闭门位置，按门板和把手的碰撞体、控制器皮肤宽度及最小步长核对接触。按门框两侧分别试直走、斜穿、停步和沿墙经过，见[关门检查](../tests/RatLab.Smoke/DoorScenarios.cs)。
 
 - [赌徒](../src/RatLab.Advanced/Gamble.cs)用原身体和原版语音。房主与当事客机按同一[场地](../src/RatLab.Advanced/BowlStage.cs)定位。[三个碗](../src/RatLab.Advanced/BowlProps.Scene.cs)由房主从已登记的 `bowl` 网络预制体生成。复核揭对后先放下碗，再次按交互键才可抓鼠。只有 `HeldRat` 和 `HeldByVar` 一致才算抓住。
 

@@ -7,12 +7,33 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Door
 $peers = Read-SeatPeers ('door|OK door and ghost retired|OK (straight|swing|carry)-walk-|' +
-    'OK stock interaction |OK only the host received |OK no role input ')
+    'OK stock interaction |OK only the host received |OK no role input |OK straight |OK chef still at ')
 $server = $peers[0]
+
+# Use the real closed leaf and capsule. A chef standing short of the door or
+# still walking into it would exercise a different rule.
+function Read-DoorContact {
+    foreach ($peer in $peers) {
+        $null = Read-SeatRecord $peer 'OK straight closed door contact at rest' 'closed contact'
+    }
+    $hit = Read-SeatRecord $cook ("doorContact r=$r door=$door depth=(?<depth>\d+) across=(?<side>-?\d+) " +
+        'radius=(?<radius>[1-9]\d*) skin=(?<skin>[1-9]\d*) face=(?<face>[1-9]\d*) gap=(?<gap>-?\d+) push=(?<push>[1-9]\d*) ' +
+        'moved=(?<moved>\d+) min=(?<min>[1-9]\d*) sync=(?<sync>[1-9]\d*) still=True') 'closed contact'
+    $gap = [int]$hit.depth - [int]$hit.radius - [int]$hit.face
+    if ($gap -ne [int]$hit.gap -or [Math]::Abs($gap) -gt [int]$hit.skin + [int]$hit.min -or
+        [int]$hit.moved -gt [int]$hit.min -or [int]$hit.push -lt [int]$hit.min) { throw "Wrong contact $r" }
+    return $hit
+}
 
 # DoorMoves records millimetres from the sill. Keep the same start and exit sides
 # for the three snapshots and for the host at the instant each request arrived.
 function Assert-DoorDepth([int]$Depth) {
+    if ($key -ceq 'straight' -and $n -in 3,4,10) {
+        if ($Depth -le [int]$contact.radius -or [Math]::Abs($Depth - [int]$contact.depth) -gt [int]$contact.sync) {
+            throw "Wrong depth $key $n"
+        }
+        return
+    }
     $from = if ($held) { -$Depth } else { $Depth }
     if (($n -le 4 -and $from -lt 750) -or ($n -eq 5 -and $from -le 0) -or
         ($n -in 6,7 -and [Math]::Abs($Depth) -gt 150) -or ($n -eq 8 -and $from -ge -$clearance)) {
@@ -86,16 +107,22 @@ foreach ($r in 1,2) {
         $swing = $key -ceq 'swing'
         $stage = "r=$r key=$key"
         # Carry repeats the ghost's small opening (0) so the chef pushes from a gap.
-        $actions = if ($held) { 1,2,0,3,4,5,6,7,8 } elseif ($swing) { 3,9,8 } else { 1..8 }
+        $actions = if ($held) { 1,2,0,3,4,5,6,7,8 } elseif ($swing) { 3,9,8 } else { 1,2,3,4,10,5,6,7,8 }
         $target = 0
         Read-DoorPosition 1
         foreach ($n in $actions) {
+            if ($key -ceq 'straight' -and $n -eq 3) { $contact = Read-DoorContact }
+            if ($n -eq 10) {
+                foreach ($peer in $peers) {
+                    $null = Read-SeatRecord $peer "OK chef still at the closed leaf's contact position" 'stationary chef'
+                }
+            }
             if (!$swing -and $n -in 6,8) { Read-DoorPosition $n }
             $action = "$stage n=$n door=$door"
             $sender,$actor = if ($n -eq 3) { $cook,$cook.actor } else { $pilot,$fixture.ghost }
             $null = Read-SeatRecord $sender "OK stock interaction $n on the controlled body" "stock $key $n"
             $null = Read-SeatRecord $sender "doorSend $action actor=$actor" "send $key $n"
-            $motion = if ($n -in 5,9) {
+            $motion = if ($n -in 5,9,10) {
                 ' side=(?<side>-?\d+) dx=(?<dx>-?\d+) dz=(?<dz>-?\d+) radius=(?<radius>[1-9]\d*) reach=(?<reach>[1-9]\d*) half=(?<half>[1-9]\d*)'
             }
             $ran = $n -in 0,1,2,3,8
@@ -106,16 +133,20 @@ foreach ($r in 1,2) {
             if ($motion) { $clearance = 2 * [int]$request.half + [int]$request.radius }
             Assert-DoorDepth $request.depth
             if ($n -eq 5) { Assert-DoorApproach $request }
+            if ($n -eq 10 -and ($request.dx -cne '0' -or $request.dz -cne '0' -or $request.radius -cne $contact.radius -or
+                [Math]::Abs([int]$request.side) -gt [int]$request.half -or
+                [Math]::Abs([int]$request.side - [int]$contact.side) -gt [int]$contact.sync)) { throw "Expected stationary chef $r" }
             $after = [int]$request.after
             $expected = if ($n -in 0,1) { $fixture.small } elseif ($n -in 2,8) { 0 } else { $fixture.full }
-            if ([Math]::Abs($after) -ne $expected -or (!$ran -and $after -ne $target) -or ($swing -and $after -ne -$expected)) {
+            if ([Math]::Abs($after) -ne $expected -or (!$ran -and $after -ne $target) -or (!$held -and $n -eq 3 -and $after -gt 0)) {
                 throw "Wrong target $key $n"
             }
             $target = $after
             if ($n -eq 9) { Read-DoorExit $request }
-            if ($n -in 0,1,2,4,7,9) {
+            if ($n -in 0,1,2,4,7,9,10) {
                 foreach ($peer in $peers) {
                     $null = Read-SeatRecord $peer "doorSeen $action angle=$target error=\d{1,3}" "replication $key $n"
+                    if ($n -eq 10) { $null = Read-SeatRecord $peer 'OK straight stepped back at rest' 'retreat' }
                 }
             }
         }

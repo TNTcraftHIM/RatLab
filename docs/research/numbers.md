@@ -144,7 +144,7 @@
 
 | 名称和数值 | 代码 | 依据类别 | 依据 | 怎么核对 |
 | --- | --- | --- | --- | --- |
-| 开发版（未发布）死亡幽灵想关回已全开的房门时，门扇与全开角度误差须小于 1° | `../RatLab.QoL/RoomDoor.cs Receive InDoorway` | 推算 · 待试玩 | 沿用[押送检查](../../tests/RatLab.RushTrio/Exercise.cs)的角度误差。趋近距离取厨师的 `MaxGrabDistance`，门宽按门轴与门框中心的位置推算 | [对照](../../tests/RatLab.Smoke/DoorScenarios.cs)穿门、停在门外、沿墙走过和转身离开 |
+| 开发版（未发布）死亡幽灵想关回已全开的房门时，门扇与全开角度误差须小于 1° | `../RatLab.QoL/RoomDoor.cs Receive InDoorway InSwing TouchesClosedDoor` | 推算 · 待试玩 | 沿用[押送检查](../../tests/RatLab.RushTrio/Exercise.cs)的角度误差。趋近距离取厨师的 `MaxGrabDistance`，门宽是门轴到门框中心的横向距离的两倍。扇形外弧再算上厨师碰撞体的水平半径，避免关门把刚过门槛的厨师推走。贴住门板或把手时按实际碰撞体加上角色皮肤宽度和最小步长核对 | [对照](../../tests/RatLab.Smoke/DoorScenarios.cs)穿门、停在门外、沿墙走过和转身离开 |
 | 职业说明停 11 秒 | `RoleIntro.cs _until` | 推算 | 初次整理时，最长一条英文 220 字符，按字幕上限[每秒 20 字符][字幕英]要 11 秒。最长的中文 88 字，按[每秒 9 字][字幕中]要 9.8 秒 | 说明变长就重算 |
 | 决斗胜利或取消，回场后提示 1.25 秒 | `Rules/DuelState.cs ResultSeconds` | 推算 | 按同一条字幕上限，中文最长一句 11 个字要 1.22 秒，英文 25 个字符正好 1.25 秒。时长还管着回合锁，文案加长就不够读 | 每句不超过 11 个汉字或 25 个英文字符 |
 | 搬笼没空位的提示停 2 秒 | `CageHint.cs NoticeSeconds` | 推算 | 初次整理时，英文 36 字符，按同一条上限要 1.8 秒，取整 | 说明变长就重算 |

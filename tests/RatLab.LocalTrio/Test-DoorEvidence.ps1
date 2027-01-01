@@ -25,12 +25,21 @@ function New-DoorLog([string]$Role, [bool]$Swap) {
             $swing = $key -eq 'swing'
             $stage = "r=$r key=$key"
             $across = if ($held) { 390 } else { 0 }
-            $angles = if ($held) { -35,-35,0,90,90,90,90,90,0 } else { 0,35,0,-90,-90,-90,-90,-90,0,-90 }
-            $actions = if ($held) { 1,2,0,3,4,5,6,7,8 } elseif ($swing) { 3,9,8 } else { 1..8 }
+            $angles = if ($held) { -35,-35,0,90,90,90,90,90,0 } else { 0,35,0,-90,-90,-90,-90,-90,0,-90,-90 }
+            $actions = if ($held) { 1,2,0,3,4,5,6,7,8 } elseif ($swing) { 3,9,8 } else { 1,2,3,4,10,5,6,7,8 }
             $before = 0
             $depth = if ($held) { -1150 } else { 933 }
             $lines += "doorAt $stage door=77/0 depth=$depth across=$across held=$held"
             foreach ($n in $actions) {
+                if ($key -eq 'straight' -and $n -eq 3) {
+                    # Measured against the closed west door before the first failed idle close.
+                    $depth = 528
+                    $lines += 'OK straight closed door contact at rest'
+                    if ($Role -eq $cook) {
+                        $lines += "doorContact r=$r door=77/0 depth=$depth across=-36 radius=400 skin=80 face=48 gap=80 push=52 moved=0 min=1 sync=10 still=True"
+                    }
+                }
+                if ($n -eq 10) { $lines += "OK chef still at the closed leaf's contact position" }
                 if (!$swing -and $n -in 6,8) {
                     $depth = if ($n -eq 6) { 8 } else { -1800 }
                     if ($held) { $depth = -$depth }
@@ -46,7 +55,9 @@ function New-DoorLog([string]$Role, [bool]$Swap) {
                 if ($Role -eq 'host') {
                     $ran = $n -in 0,1,2,3,8
                     $errorMdeg = if ($n -eq 4) { 64000 } else { 0 }
-                    $motion = if ($n -eq 9) {
+                    $motion = if ($n -eq 10) {
+                        ' side=-36 dx=0 dz=0 radius=400 reach=2250 half=600'
+                    } elseif ($n -eq 9) {
                         $depth = -670
                         ' side=50 dx=-53 dz=0 radius=400 reach=2250 half=600'
                     } elseif ($n -eq 5) {
@@ -64,7 +75,11 @@ function New-DoorLog([string]$Role, [bool]$Swap) {
                     $depth = -1800
                     $lines += "doorAt $stage door=77/0 depth=$depth across=50 held=False"
                 }
-                if ($n -in 0,1,2,4,7,9) { $lines += "doorSeen $action angle=$($angles[$n]) error=0" }
+                if ($n -in 0,1,2,4,7,9,10) { $lines += "doorSeen $action angle=$($angles[$n]) error=0" }
+                if ($n -eq 10) {
+                    $lines += 'OK straight stepped back at rest'
+                    $depth = 925
+                }
             }
             $lines += "doorClosed $stage door=77/0 angle=0 error=0 held=$held"
             $lines += 'OK only the host received the complete sequence'
@@ -101,6 +116,20 @@ Test-SeatRejection host 'ran=False' 'ran=True' 'receive straight 4'
 Test-SeatRejection host '(n=4 .* after=)-?\d+' '${1}0' 'target straight 4'
 Test-SeatRejection host '(doorRecv r=1 key=carry n=3 .* before=)-?\d+' '${1}0' 'receive carry 3'
 Test-SeatRejection host '(n=4 .* error=)\d+' '${1}999' 'swing straight 4'
+Test-SeatRejection one '(doorContact r=2 .* push=)\d+' '${1}0' 'contact'
+Test-SeatRejection host '(doorContact r=1 .* moved=)\d+' '${1}99' 'contact'
+Test-SeatRejection host '(doorContact r=1 .* gap=)-?\d+' '${1}300' 'contact'
+Test-SeatRejection host '(doorContact r=1 .* skin=)\d+' '${1}1' 'contact'
+Test-SeatRejection host '(key=straight n=3 .* depth=)\d+' '${1}900' 'depth straight 3'
+Test-SeatRejection two "OK chef still at the closed leaf's contact position" 'OK skipped' 'stationary'
+Test-SeatRejection host '(n=10 .* ran=)False before=-90 after=-90' '${1}True before=-90 after=0' 'receive straight 10'
+Test-SeatRejection host '(n=10 .* error=)\d+' '${1}1000' 'swing straight 10'
+Test-SeatRejection host '(n=10 .* dx=)0' '${1}-1' 'stationary'
+Test-SeatRejection host '(n=10 .* dz=)0' '${1}1' 'stationary'
+Test-SeatRejection host '(n=10 .* depth=)\d+' '${1}900' 'depth straight 10'
+Test-SeatRejection host '(n=10 .* side=)-?\d+' '${1}999' 'stationary'
+Test-SeatRejection one 'OK straight stepped back at rest' 'OK skipped' 'retreat'
+Test-SeatRejection two '(doorSeen r=2 key=straight n=10 .* angle=)-90' '${1}0' 'replication straight 10'
 Test-SeatRejection host '(n=5 .* error=)\d+' '${1}1000' 'swing straight 5'
 Test-SeatRejection host '(key=carry n=5 .* dx=)-?\d+' '${1}-10' 'approach carry'
 Test-SeatRejection host '(key=straight n=5 .* dz=)-?\d+' '${1}999' 'approach straight'
