@@ -89,9 +89,25 @@ public sealed partial class TrioProbe
 
     // Only reorder native candidates inside PickGoals. Restore random state before the real draw.
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
-    private static void EnterPool(GameManager __instance) => _drawing = Host && Game == __instance && __instance.IsHost &&
-        (_round is 1 or 2 || (Native && _round == 3) || KickScenario && _round is >= 1 and <= 6) &&
-        __instance.CurrentGameState.Value == GameState.InitializingGame;
+    private static void EnterPool(GameManager __instance, Location cageLocation)
+    {
+        _cage = cageLocation;
+        _drawing = Host && Game == __instance && __instance.IsHost &&
+            (_round is 1 or 2 || (Native && _round == 3) || KickScenario && _round is >= 1 and <= 6) &&
+            __instance.CurrentGameState.Value == GameState.InitializingGame;
+    }
+
+    // PickGoals also drops these conflicting candidates after each pick, so the next range is shorter.
+    private static Location _cage;
+    private static GameGoal[] Conflicts(GameGoal goal) => goal switch
+    {
+        GameGoal.ClogToiletMale or GameGoal.ClogToiletFemale =>
+            new[] { GameGoal.ClogToiletMale, GameGoal.ClogToiletFemale, GameGoal.OverflowSinkToilet },
+        GameGoal.OverflowSinkKitchen when _cage == Location.Kitchen =>
+            new[] { GameGoal.OverflowSinkToilet, GameGoal.SleepingPill, GameGoal.GasLeak },
+        GameGoal.OverflowSinkKitchen => new[] { GameGoal.OverflowSinkToilet },
+        _ => Array.Empty<GameGoal>()
+    };
 
     [HarmonyFinalizer, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void LeavePool() => _drawing = false;
@@ -114,6 +130,8 @@ public sealed partial class TrioProbe
                 if (source < 0)
                     throw new InvalidOperationException("Stock goal unavailable: " + goal);
                 (__result[source], __result[dest]) = (__result[dest], __result[source]);
+                foreach (var other in Conflicts(goal))
+                    indices.Remove(__result.IndexOf(other));
             }
             _stockDraws++;
         }
