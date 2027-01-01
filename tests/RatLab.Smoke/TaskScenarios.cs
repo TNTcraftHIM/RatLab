@@ -16,7 +16,7 @@ internal static partial class Scenarios
 
     private static readonly string[] RetiredTasks =
     {
-        "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum"
+        "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks", "GoalPriority", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum"
     };
 
     private static ConfigEntry<bool> MatchOption(string name) =>
@@ -362,14 +362,14 @@ internal static partial class Scenarios
             Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape);
         }
         CheckGoalChoices();
-        CheckGoalPriority();
+        CheckOpeningDraws();
         CheckHeist();
         CheckCandles();
         CheckRelight();
         CheckPaperTask();
         CheckPour();
         CheckSinks();
-        CheckFaucetPriority();
+        CheckFaucetDraws();
         CheckRetiredGoals(east);
         CheckServiceAdmission();
         CheckIndependentTasks();
@@ -433,16 +433,14 @@ internal static partial class Scenarios
         walls.Value = false;
         Require(Draw("随机复活法阵") && Draw("任务锁定") && !MatchOption("GoalLock").Value &&
             Draw("扩展任务池") && !master.Value, "turning off the extra pool keeps the Tasks sheet open");
-        MatchOption("GoalPriority").Value = false;
         MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = MatchOption("GoalHeist").Value =
             MatchOption("GoalRelight").Value = MatchOption("GoalPaper").Value =
             MatchOption("GoalFlour").Value = MatchOption("GoalNapkins").Value = true;
         Draw();
         string[] pool = { "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, "去洗手间抽纸", RelightChinese,
-            FlourChinese, NapkinsChinese, "扩展任务优先" };
-        var defaults = new[] { true, true, true, true, true, true, true, false };
-        Require(pool.Select(key => UiProbe.Toggles[key]).SequenceEqual(defaults),
-            "all seven approved tasks default on in the saved pool, with priority off");
+            FlourChinese, NapkinsChinese };
+        Require(pool.All(key => UiProbe.Toggles[key]) && !UiProbe.Toggles.ContainsKey("扩展任务优先"),
+            "the saved pool shows the seven approved tasks without the retired switch");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
         Require(Draw("扩展任务池") && master.Value && !MatchOption("GoalToilets").Value,
@@ -452,14 +450,14 @@ internal static partial class Scenarios
         Require(MatchOption("GoalRelight").Value, "relight defaults on");
         Require(!MatchOption("GoalOvens").Value, "microwaves stay disabled in the candidate setup");
         Require(MatchOption("GoalHeist").Value, "heist remains selected");
-        Require(Draw(HeistChinese) && !MatchOption("GoalHeist").Value && Draw("扩展任务优先") && MatchOption("GoalPriority").Value,
-            "priority alone does not select a task");
+        Require(Draw(HeistChinese) && !MatchOption("GoalHeist").Value && !Draw("扩展任务优先"),
+            "the heist switch works and the old pool control no longer accepts input");
         Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value &&
             !Draw("厨房门留缝") && !Draw("两桌吹烛") && !Draw("别让这杯溢了") && !Draw("两边放水"),
             "toilets can be toggled and old labels no longer accept input");
         Require(Draw("扩展任务池") && !master.Value, "turn the master off before resetting the Tasks tab");
         ResetTab();
-        Require(pool.Select(key => UiProbe.Toggles[key]).SequenceEqual(defaults) && !MatchOption("GoalPriority").Value &&
+        Require(pool.All(key => UiProbe.Toggles[key]) && !UiProbe.Toggles.ContainsKey("扩展任务优先") &&
             master.Value && walls.Value && MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
             MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value &&
             MatchOption("GoalHeist").Value && MatchOption("GoalRelight").Value,
@@ -561,9 +559,8 @@ internal static partial class Scenarios
         }
     }
 
-    private static void CheckGoalPriority()
+    private static void CheckOpeningDraws()
     {
-        var priority = MatchOption("GoalPriority");
         var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalRelight"),
             MatchOption("GoalPaper"), MatchOption("GoalFlour"), MatchOption("GoalNapkins") };
         var saved = options.Select(o => o.Value).ToArray();
@@ -577,11 +574,10 @@ internal static partial class Scenarios
         TaskScene.Pickups = new[] { StockLighter() };
         try
         {
-            // Every ordinary offer misses, so each nonempty preset must win an actual opening slot.
+            // Roll the first replaceable slot for each offer. Only selected, eligible tasks can appear there.
             foreach (var option in options.Skip(4))
                 option.Value = false;
-            UnityEngine.Random.PickLast = true;
-            priority.Value = true;
+            UnityEngine.Random.PickLast = false;
             void CheckOpening(int mask)
             {
                 var choice = (GameGoal)Game.ChosenGoals[1];
@@ -590,7 +586,7 @@ internal static partial class Scenarios
                     Game.GetCurrentGoals().SequenceEqual(new[] { stock[0], choice }) &&
                     Game.ChosenGoals.Skip(2).SequenceEqual(stock.Skip(2).Select(g => (int)g)) &&
                     Game.GoalCountVar.Value == 3 && Game.RestaurantRatingVar.Value == 3,
-                    $"priority mask {mask} respects the reserved tape, safe, spare and opening budget");
+                    $"draw mask {mask} respects the reserved tape, safe, spare and opening budget");
             }
             // Bits 6 and 7 select heist and relighting. Bits 2–5 belong to the four retired experiments.
             foreach (int mask in Enumerable.Range(0, 16).Select(bits => (bits & 3) | (bits & 12) << 4))
@@ -603,14 +599,14 @@ internal static partial class Scenarios
                 CheckOpening(mask);
                 // Even a stale caller passing all four retired bits must stay within the live subset.
                 Game.SetGoals(stock);
-                TaskScene.DrawLive(mask | RetiredPool | Priority);
+                TaskScene.DrawLive(mask | RetiredPool);
                 CheckOpening(mask);
             }
             // Keep the historical six-card combinations isolated from actual host presets.
             options[2].Value = options[3].Value = false;
             for (int mask = 0; mask < 64; mask++)
             {
-                BeginExperimentalRound(mask | Priority, stock);
+                BeginExperimentalRound(mask, stock);
                 CheckOpening(mask);
             }
             options[0].Value = false;
@@ -620,9 +616,9 @@ internal static partial class Scenarios
                 if (index == 1)
                     BeginServiceRound(reserved);
                 else
-                    BeginExperimentalRound((1 << index) | Priority, reserved);
+                    BeginExperimentalRound(1 << index, reserved);
                 Require(!Game.ChosenGoalsContains(cards[index]) && Game.ChosenGoals[3] == (int)conflict,
-                    $"priority cannot override a reserve conflict with {conflict}");
+                    $"the spare {conflict} excludes the conflicting candidate");
             }
             options[1].Value = false;
             options[0].Value = true;
@@ -631,25 +627,26 @@ internal static partial class Scenarios
             Require(Game.ChosenGoals.SequenceEqual(stock.Select(g => (int)g)), "no substitution for a missing oven");
             TaskScene.Kitchen.MicrowaveDoor.enabled = true;
             BeginServiceRound(GameGoal.SleepingPill, GameGoal.OpenSafe, GameGoal.RingBell, GameGoal.HackComputer);
-            Require(!Game.ChosenGoalsContains(Ovens), "priority never forces a later slot when both opening props are reserved");
+            Require(Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.SleepingPill, (int)GameGoal.OpenSafe,
+                (int)Ovens, (int)GameGoal.HackComputer }), "two protected opening goals leave the next slot available");
             BeginServiceRound(GameGoal.PlayTape, GameGoal.RingBell);
-            Require(!Game.ChosenGoalsContains(Ovens), "the reserve cannot satisfy a one-star opening guarantee");
+            Require(Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Ovens }) &&
+                Game.RestaurantRatingVar.Value == 1, "a one-star draw can replace its spare while keeping the tape");
 
-            // A regular offer can already be in the spare slot. Promote it once and restore that slot.
+            // A missed draw cannot create an opening card, even with a stale caller's retired high bit.
+            UnityEngine.Random.PickLast = true;
+            BeginServiceRound(stock);
+            Require(Game.ChosenGoals.SequenceEqual(stock.Select(g => (int)g)), "a single enabled candidate can miss");
+            TaskScene.DrawLive(1 | (1 << 30));
+            Require(Game.ChosenGoals.SequenceEqual(stock.Select(g => (int)g)), "a retired draw flag cannot force an opening");
             UnityEngine.Random.PickLast = false;
             int range = Game.GetPickableGoals().Count - 1;
             UnityEngine.Random.Pick = (low, high) => low == 0 && high == range ? 1 : null;
-            foreach (bool on in new[] { false, true })
-            {
-                priority.Value = on;
-                BeginServiceRound(stock);
-                var expected = stock.ToArray();
-                expected[on ? 1 : 3] = Ovens;
-                Require(Game.ChosenGoals.SequenceEqual(expected.Select(g => (int)g)),
-                    $"same ordinary spare roll with priority {on} produces exactly one oven card");
-            }
+            BeginServiceRound(stock);
+            Require(Game.ChosenGoals.SequenceEqual(new[] { (int)stock[0], (int)stock[1], (int)stock[2], (int)Ovens }),
+                "an oven drawn into the spare slot stays there");
 
-            // Both candidates roll the opening slot. The naturally drawn toilet needs no priority roll.
+            // Both candidates roll the same slot. The last offer wins without a third roll.
             options[1].Value = true;
             MatchOption("Enabled").Value = false;
             int rolls = 0;
@@ -672,8 +669,8 @@ internal static partial class Scenarios
                     TaskScene.Paper[0].Item.IsSpawned = false;
             };
             BeginServiceRound(stock);
-            Require(scans == 2 && Game.ChosenGoals[1] == (int)Ovens && !Game.ChosenGoalsContains(Toilets),
-                "a failed paper refill leaves the opening slot to the other eligible card");
+            Require(scans == 2 && Game.ChosenGoals.SequenceEqual(stock.Select(g => (int)g)),
+                "a failed paper refill restores the original goal without retrying the earlier offer");
         }
         finally
         {
@@ -689,7 +686,6 @@ internal static partial class Scenarios
             TaskScene.Rings = Array.Empty<RingInteractable>();
             TaskScene.StealItems = Array.Empty<StealInteractable>();
             MatchOption("Enabled").Value = true;
-            priority.Value = false;
             for (int i = 0; i < options.Length; i++)
                 options[i].Value = saved[i];
         }
@@ -703,7 +699,6 @@ internal static partial class Scenarios
         TaskScene.Rings = new[] { ring };
         TaskScene.StealItems = new[] { sign };
         var stock = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
-        var priority = MatchOption("GoalPriority");
         var goalLock = MatchOption("GoalLock");
         string language = SokLoc.instance.CurrentLanguage;
         string Brief() => PlanElement.GetGoalText(Heist, true, false);
@@ -715,8 +710,7 @@ internal static partial class Scenarios
         try
         {
             MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = false;
-            priority.Value = true;
-            UnityEngine.Random.PickLast = true;
+            UnityEngine.Random.PickLast = false;
             foreach (var single in new[] { GameGoal.StealRing, GameGoal.StealReservedSign })
             {
                 BeginServiceRound(GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, single);
@@ -740,12 +734,17 @@ internal static partial class Scenarios
             OriginalOnly("duplicate rings cannot supply a unique pair");
             TaskScene.StealItems = new[] { sign };
             OpenServiceRound(stock, "0.0.29");
-            Require(!Game.ChosenGoalsContains(Heist), "a previous version prevents even a priority heist draw");
+            Require(!Game.ChosenGoalsContains(Heist), "a previous version prevents a heist draw");
+            // Keep the last map layout for the location hints, and roll the heist into the first free slot.
+            int range = Game.GetPickableGoals().Count - 1;
+            UnityEngine.Random.PickLast = true;
+            UnityEngine.Random.Pick = (low, high) => low == 0 && high == range ? 0 : null;
             BeginServiceRound(stock);
+            UnityEngine.Random.Pick = null;
             UnityEngine.Random.PickLast = false;
             Require(Game.ChosenGoals.SequenceEqual(new[] { (int)stock[0], (int)Heist, (int)stock[2], (int)stock[3] }) &&
                 Game.GoalCountVar.Value == 3 && Game.RestaurantRatingVar.Value == 3 && Heist.GetGoalLocation() == Location.Multiple,
-                "priority heist replaces one opening goal without changing the budget, safe, tape or spare");
+                "heist replaces one opening goal without changing the budget, safe, tape or spare");
             Require(ring.CanBeInteractedBy(Runner) && sign.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Chef) &&
                 !Game.GoalIsActive(GameGoal.StealRing) && !Game.GoalIsActive(GameGoal.StealReservedSign) &&
                 Brief().Contains("偷回戒指和预订牌 0/2") && PlanElement.GetGoalText(Heist, false, true).Contains("MainRestaurant") &&
@@ -788,7 +787,6 @@ internal static partial class Scenarios
                 "the completion message keeps the last courier and native remaining count");
 
             ring.InNest = sign.InNest = false;
-            priority.Value = false;
             goalLock.Value = true;
             BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Heist, GameGoal.OpenSafe);
             goalLock.Value = false;
@@ -896,7 +894,8 @@ internal static partial class Scenarios
             S.Terms.Remove("label_game_goals_left");
             TaskScene.Rings = Array.Empty<RingInteractable>();
             TaskScene.StealItems = Array.Empty<StealInteractable>();
-            UnityEngine.Random.PickLast = priority.Value = goalLock.Value = false;
+            UnityEngine.Random.Pick = null;
+            UnityEngine.Random.PickLast = goalLock.Value = false;
             MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = true;
         }
     }
@@ -977,7 +976,7 @@ internal static partial class Scenarios
 
     private static void BeginServiceRound(params GameGoal[] goals) => OpenServiceRound(goals, RatLab.API.Panel.Version);
 
-    private const int ToiletPool = 2, DoorPool = 4, CandlePool = 8, PourPool = 16, SinkPool = 32, Priority = 1 << 30;
+    private const int ToiletPool = 2, DoorPool = 4, CandlePool = 8, PourPool = 16, SinkPool = 32;
     private const int RetiredPool = DoorPool | CandlePool | PourPool | SinkPool;
 
     // The shipped host draws only from its real preset. Historical drills call the private test path

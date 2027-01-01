@@ -49,8 +49,35 @@ internal static class KickAction
         if (!DuelAim.ValidView(chef.CharacterController, eye, eye.position, direction, 1f))
             return;
         var aimed = CounterKick.Aim(chef, direction);
-        if (Station(aimed, out ulong station) && station == target)
-            CounterKick.TryKick(aimed, previous);
+        if (Station(aimed, out ulong station) && station == target && CounterKick.TryKick(aimed, previous))
+            Session.SabotageSound(station);
+    }
+}
+
+// 各端在自己的机关位置播放原版开关声，沿用游戏的距离衰减和遮挡。
+internal static class KickSound
+{
+    internal static void Play(ulong target)
+    {
+        var station = Resolve(target);
+        if (!station)
+            return;
+        var sound = FMODUnity.RuntimeManager.PathToEventReference("event:/Interactions/LightSwitch/LightSwitch_Off");
+        if (!sound.IsNull)
+            sound.Play(station.transform.position);
+    }
+
+    private static Component Resolve(ulong target)
+    {
+        if (target == 0)
+            return PaperTask.Nearest();
+        var net = NetworkManager.Singleton;
+        if (!net || !net.SpawnManager.SpawnedObjects.TryGetValue(target - 1, out var obj) || !obj)
+            return null;
+        NetworkBehaviour station = obj.GetComponentInChildren<BellInteractable>();
+        if (!station)
+            station = obj.GetComponentInChildren<Computer>();
+        return station && station.IsSpawned && station.NetworkObjectId == target - 1 ? station : null;
     }
 }
 #endif

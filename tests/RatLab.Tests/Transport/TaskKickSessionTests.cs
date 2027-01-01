@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using RatLab.Advanced;
 using Unity.Netcode;
 using UnityEngine;
@@ -10,6 +11,8 @@ public partial class SessionTests
 {
     private static KickRequest KickAttempt => new() { Previous = 2, Target = DoorActor, X = .36f, Y = -.48f, Z = .8f };
     private static KickCounts KickTotals => new() { Bell = 3, Computer = 1, Paper = 4 };
+    private static byte[] SoundPacket(uint epoch, ulong target) =>
+        [.. BitConverter.GetBytes(epoch), 25, .. BitConverter.GetBytes(target)];
 
     private static void RequestKick(KickRequest kick) =>
         Session.RequestKick(kick.Previous, kick.Target, new Vector3(kick.X, kick.Y, kick.Z));
@@ -73,6 +76,7 @@ public partial class SessionTests
             (7ul, (byte)2, DoorActor, aim), (7ul, byte.MaxValue, 0ul, new Vector3(0, 0, 1))
         }, KickAction.Requests);
         Assert.Empty(Bus.Sent);
+        Assert.Empty(KickSound.Played);
     }
 
     [Theory]
@@ -123,8 +127,62 @@ public partial class SessionTests
         Assert.Equal(expectedRequest, request.Bytes);
         Bus.Inject(0, counts.Bytes);
         Assert.Equal(((byte)3, (byte)1, (byte)4), Assert.Single(TaskKick.Received));
+        Assert.Empty(KickSound.Played);
         ChangeState(GameState.GameEnd);
         Assert.Empty(TaskKick.Received);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyTheHostPlaysAndBroadcastsEachSuccessfulTaskSound(bool roles)
+    {
+        ChangeState(GameState.InGame);
+        _net.ConnectedClients.Add(9, new object());
+        Session.SabotageSound(DoorActor);
+        Assert.True(Session.BeginMatch(true, roles, TaskFeatures.TaskKick));
+        uint epoch = Session.Epoch;
+        Bus.Inject(7, SoundPacket(epoch, DoorActor));
+        Assert.Empty(KickSound.Played);
+        Assert.Empty(Bus.Sent);
+
+        // 纸架用 0，联网机关传完整编号。房主本机直接播，每名远端各收一份。
+        Session.SabotageSound(0);
+        Session.SabotageSound(DoorActor);
+        Assert.Equal(new[] { 0ul, DoorActor }, KickSound.Played);
+        Assert.Equal(new[] { 7ul, 7ul, 9ul, 9ul }, Bus.Sent.Select(sent => sent.Id).Order());
+        foreach (ulong id in new[] { 7ul, 9ul })
+            Assert.Collection(Bus.Sent.Where(sent => sent.Id == id),
+                sent => Assert.Equal(SoundPacket(epoch, 0), sent.Bytes),
+                sent => Assert.Equal(SoundPacket(epoch, DoorActor), sent.Bytes));
+        Assert.All(Bus.Sent, sent =>
+        {
+            Assert.Equal(TestProtocol.Channel, sent.Channel);
+            Assert.Equal(NetworkDelivery.ReliableSequenced, sent.Delivery);
+        });
+
+        var packets = Bus.Sent.Where(sent => sent.Id == 7).Select(sent => sent.Bytes).ToArray();
+        ReconnectAsClient();
+        Bus.Sent.Clear();
+        KickSound.Played.Clear();
+        Bus.Inject(0, packets[0]);
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Snapshot(epoch, (roles ? Match : Tasks) with { Features = TaskFeatures.TaskKick }));
+        Session.SabotageSound(DoorActor);
+        Bus.Inject(9, packets[1]);
+        Bus.Inject(0, packets[1], PreviousChannel);
+        Bus.Inject(0, SoundPacket(epoch ^ 1, DoorActor));
+        Bus.Inject(0, packets[1][..^1]);
+        Bus.Inject(0, [.. packets[1], 0]);
+        Assert.Empty(KickSound.Played);
+        Bus.Inject(0, packets[0]);
+        Bus.Inject(0, packets[1]);
+        Assert.Empty(TaskKick.Received);
+        ChangeState(GameState.GameEnd);
+        Bus.Inject(0, packets[1]);
+        Assert.Equal(new[] { 0ul, DoorActor }, KickSound.Played);
+        Assert.Empty(KickAction.Requests);
+        Assert.Empty(Bus.Sent);
     }
 
     [Theory]
@@ -138,14 +196,18 @@ public partial class SessionTests
         RequestKick(KickAttempt);
         Bus.Inject(7, Encode(Session.Epoch, KickAttempt));
         Session.SendKickCounts(7, 3, 1, 4);
+        Session.SabotageSound(DoorActor);
         Assert.Empty(KickAction.Requests);
+        Assert.Empty(KickSound.Played);
         Assert.Empty(Bus.Sent);
         ReconnectAsClient();
         Bus.Inject(0, Snapshot(81, (roles ? Match : Tasks) with { Features = features }));
         Assert.Equal(features, Session.Features);
         RequestKick(KickAttempt);
         Bus.Inject(0, Encode(81, KickTotals));
+        Bus.Inject(0, SoundPacket(81, DoorActor));
         Assert.Empty(TaskKick.Received);
+        Assert.Empty(KickSound.Played);
         Assert.Empty(Bus.Sent);
     }
 }

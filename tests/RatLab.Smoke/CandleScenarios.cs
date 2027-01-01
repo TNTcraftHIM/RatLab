@@ -48,7 +48,7 @@ internal static partial class Scenarios
             bool Offered()
             {
                 Game.SetGoals(stock);
-                TaskScene.DrawLive(128 | Priority);
+                TaskScene.DrawLive(128);
                 return Game.ChosenGoalsContains(Relight);
             }
             Require(!Offered(), "no relighting draw without a lighter");
@@ -61,9 +61,9 @@ internal static partial class Scenarios
             stock[3] = GameGoal.PrankCall;
             Game.SetGoals(stock);
             Game.GoalCountVar.Value = Game.RestaurantRatingVar.Value = stock.Length;
-            TaskScene.DrawLive(128 | Priority);
-            Require(!Game.ChosenGoalsContains(Relight), "priority cannot add a lighter-dependent card without a spare goal");
-            BeginExperimentalRound(CandlePool | 128 | Priority, stock);
+            TaskScene.DrawLive(128);
+            Require(!Game.ChosenGoalsContains(Relight), "a lighter-dependent card needs a spare goal");
+            BeginExperimentalRound(CandlePool | 128, stock);
             Require(Game.ChosenGoalsContains(Candles) && !Game.ChosenGoalsContains(Relight),
                 "the old two-table experiment keeps its own candle pair");
 
