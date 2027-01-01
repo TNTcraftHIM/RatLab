@@ -15,6 +15,8 @@ namespace RatLab.Practice;
 // 只由显式自检启动。选项和重来均从菜单进入，不直接切换课程或写任务进度。
 internal static class TestRoomChecks
 {
+    private const string Night = "rooms.furniture-layout";
+
     private static void Require(bool ok, string step)
     {
         if (!ok)
@@ -49,6 +51,9 @@ internal static class TestRoomChecks
             var (group, index) = TestCatalog.Map(map.Room);
             Require(TestCatalog.Title(group, index) == AnnexNames.Words[map.Title], $"map {map.Room} title");
         }
+        var draw = TestCatalog.Map(ShortcutRoute.FirstReorder);
+        Require(entries[Night] == draw && TestCatalog.Count(draw.Group) == ShortcutRoute.ManualMaps.Length + 8 &&
+            entries["reorder-back"] != draw, "the furniture draw and eight individual layouts are separate");
         return entries;
     }
 
@@ -62,6 +67,8 @@ internal static class TestRoomChecks
         "pool.paper" => Exercises.Mice[0].IsControlled && PaperTask.Open && PaperTask.Status == 0 &&
             ServiceTask.Status(ServiceTask.Paper) == 0,
         "reorder-storm" => NativeReorder.WithStormCycle && GameObject.Find(NativeStormCycle.RootName),
+        Night => NativeReorder.Active && NativeReorder.Layout == ReorderLab.ActiveLayout,
+        "reorder-back" => NativeReorder.Active && NativeReorder.Layout == ShortcutRoute.ReorderLayout(ShortcutRoute.Encode(ShortcutRoute.FirstReorder)),
         _ => false
     };
 
@@ -96,8 +103,9 @@ internal static class TestRoomChecks
 
         // 连续选同一项时按 R。换图沿用 PracticeMapChecks 的 45 秒上限。
         string previous = null;
+        int lastDraw = 0;
         foreach (string id in new[] { "escape", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
-            "reorder-storm", "reorder-storm", "sprint" })
+            Night, Night, "reorder-storm", "reorder-storm", Night, "reorder-back", "sprint" })
         {
             int round = Round.Id;
             var (group, index) = entries[id];
@@ -111,6 +119,8 @@ internal static class TestRoomChecks
                     PracticeHub.KeyDown(Key.H);
                 yield return null;
                 Require(PracticeHub.Open && Time.timeScale == 0 && Round.Id == round, $"menu before {id}");
+                if (previous == Night)
+                    Require(TestHub.Playing == entries[Night], "the menu keeps the furniture draw selected");
                 string title = TestCatalog.Title(group, index);
                 if (id == "reorder-storm")
                 {
@@ -138,6 +148,14 @@ internal static class TestRoomChecks
                 !PracticeFocus.Blocked && Time.timeScale == 1 && GameCanvas.instance.CurrentScreen is GameScreen &&
                 !oldStorm && TestCatalog.IsCurrent(group, index) && Staged(id),
                 $"{(retry ? "retry" : "enter")} {id} round={round}->{Round.Id}");
+            if (id == Night)
+            {
+                int layout = NativeReorder.Layout;
+                Require(TestCatalog.CurrentTitle == AnnexNames.Words[Night] && PracticeCatalog.Current is { } lesson &&
+                    entries.TryGetValue(lesson.Id, out var fixedMap) && fixedMap != entries[Night] &&
+                    (retry ? layout == lastDraw : layout != lastDraw), $"furniture layout {layout}, previous {lastDraw}, retry={retry}");
+                lastDraw = layout;
+            }
             if (id == "pool.paper" && !retry)
             {
                 var rat = Exercises.Mice[0];

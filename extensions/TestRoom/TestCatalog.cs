@@ -17,6 +17,7 @@ internal static class TestCatalog
         internal readonly PracticeEntry Lesson;
         internal readonly string MapTitle;
         internal readonly GameGoal Task;
+        internal bool Draw => MapTitle != null && Lesson == null;
 
         internal Item(PracticeEntry lesson, string mapTitle = null) : this() =>
             (Lesson, MapTitle) = (lesson, mapTitle);
@@ -25,6 +26,9 @@ internal static class TestCatalog
     }
 
     private static readonly List<Item> Rats = new(), Chefs = new(), Maps = new(), Tasks = new(), Capture = new(), Rooms = new();
+    private static readonly Dictionary<int, (byte Code, PracticeEntry Lesson)> Furniture = new();
+    private static byte _previousFurniture;
+    private static PracticeEntry _drawn;
     private static readonly (Func<string> Title, List<Item> Items)[] Groups =
     {
         (() => PracticeCatalog.Copy["group.rats"], Rats),
@@ -81,7 +85,19 @@ internal static class TestCatalog
 
         // 正式手选顺序和标题来自同一张表，不收录练习房的通道试验和双廊专项。
         foreach (var map in ShortcutRoute.ManualMaps)
-            Maps.Add(new Item(layouts[map.Layout], map.Title));
+            Maps.Add(new Item(ShortcutRoute.IsFurniture(map.Code) ? null : layouts[map.Layout], map.Title));
+
+        // 正式地图之后保留各摆法的单练入口。用联机编号找布局，不把练习编号当房号。
+        for (int room = ShortcutRoute.FirstReorder; room <= ShortcutRoute.LastRoom; room++)
+        {
+            if (ShortcutRoute.NormalizeRoom(room) != ShortcutRoute.FirstReorder)
+                continue;
+            byte code = ShortcutRoute.Encode(room);
+            int layout = ShortcutRoute.ReorderLayout(code);
+            var lesson = layouts[layout];
+            Furniture.Add(layout, (code, lesson));
+            Maps.Add(new Item(lesson, lesson.Id == "reorder-cross" ? "rooms.cross" : null));
+        }
         foreach (var task in TaskKeys.Keys)
             Tasks.Add(new Item(task));
     }
@@ -104,7 +120,7 @@ internal static class TestCatalog
     internal static string Id(int group, int index)
     {
         var item = Groups[group].Items[index];
-        return item.Lesson?.Id ?? TaskKeys[item.Task].Key;
+        return item.Lesson?.Id ?? item.MapTitle ?? TaskKeys[item.Task].Key;
     }
 
     internal static string Title(int group, int index)
@@ -116,6 +132,8 @@ internal static class TestCatalog
     internal static string Hint(int group, int index)
     {
         var item = Groups[group].Items[index];
+        if (item.Draw)
+            return AnnexNames.Words[item.MapTitle + "-note"];
         if (item.Lesson == null)
             return TaskHint(item.Task);
         return item.Lesson.Id is "exile" or "orders" ? Copy.Format("hint.rat", item.Lesson.Goal) : item.Lesson.Goal;
@@ -127,10 +145,14 @@ internal static class TestCatalog
         get
         {
             var lesson = TestTasks.Active ? null : PracticeCatalog.Current;
+            if (lesson != null && lesson == _drawn)
+                return Map(ShortcutRoute.FirstReorder);
             for (int group = 0; group < GroupCount; group++)
                 for (int index = 0; index < Count(group); index++)
                 {
                     var item = Groups[group].Items[index];
+                    if (item.Draw)
+                        continue;
                     if (item.Lesson == null ? TestTasks.IsCurrent(item.Task) : item.Lesson == lesson)
                         return (group, index);
                 }
@@ -151,7 +173,21 @@ internal static class TestCatalog
 
     internal static bool Enter(int group, int index)
     {
+        if (!Room.Ready || PracticeHub.Open)
+            return false;
+        // 只记实际开过的场景。R 由 Room.Retry 直接重开具体课程，不经过这里。
+        if (NativeReorder.Active && Furniture.TryGetValue(NativeReorder.Layout, out var previous))
+            _previousFurniture = previous.Code;
         var item = Groups[group].Items[index];
-        return item.Lesson?.Enter() ?? TestTasks.Enter(item.Task);
+        var lesson = item.Lesson;
+        if (item.Draw)
+        {
+            byte code = ShortcutRoute.Choose(ShortcutRoute.FirstReorder, false, UnityEngine.Random.Range, _previousFurniture);
+            lesson = Furniture[ShortcutRoute.ReorderLayout(code)].Lesson;
+        }
+        if (!(lesson?.Enter() ?? TestTasks.Enter(item.Task)))
+            return false;
+        _drawn = item.Draw ? lesson : null;
+        return true;
     }
 }
