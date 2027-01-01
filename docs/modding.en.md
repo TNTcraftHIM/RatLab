@@ -250,6 +250,8 @@ _registration = Tasks.Register(this, new TaskInfo("bring-light", words)
 
 **3. Try it as a guest**
 
+The game notifies both the chef and the rats when a task is complete. While the task is in progress, the task API does not automatically mark its location for the chef. If your task needs an early warning, decide when and how your plugin should send it.
+
 Wait for the task to appear. Return empty-handed and check that it stays open. Then have a guest pick up a lighter outside the nest and carry it home. **Hold on until the completion message appears.** The host must see the same rat carrying the same lighter outside the nest and then inside. Check the completion message on both PCs, the star deduction and the guest’s score. This example uses the game’s synchronized item ownership. Your plugin must [send its own messages](#3-multiplayer) for custom state, progress updates and effects.
 
 <a id="4-make-a-map"></a>
