@@ -123,6 +123,7 @@ public class BigRotatingDoorInteractable : Interactable
     public V<float> OpenAmountVar = new();
     public float SmallOpenAmount = 10, NormalOpenAmount = 70;
     public bool Available = true;
+    public bool IsFullyOpen => IsOpenVar.Value && Mathf.Abs(OpenAmountVar.Value) == NormalOpenAmount;
     public BigRotatingDoorInteractable(float x, float z) => transform.position = new Vector3(x, 1.45f, z);
     public override bool CanBeInteractedBy(PlayerController po) => Available;
 

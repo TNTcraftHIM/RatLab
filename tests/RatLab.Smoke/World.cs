@@ -377,6 +377,7 @@ public partial class ChefController : PlayerController
     public Rigidbody LeftArmRigidbody = new(), RightArmRigidbody = new();
     private Vector3 leftArmTarget = default, rightArmTarget = default;
     public (Vector3 Left, Vector3 Right) ArmTargets => (leftArmTarget, rightArmTarget);
+    public V<Vector3> SyncedVelocity = new();
     public float MaxGrabDistance = 2f;
     public float Acceleration = 1, CrouchAcceleration = .5f, Drag = 1;
     public float WalkDuringStep, CrouchDuringStep;

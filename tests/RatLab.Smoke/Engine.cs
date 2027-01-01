@@ -349,6 +349,13 @@ namespace UnityEngine
             return new Quaternion { _pitch = pitch * Math.PI / 180, _yaw = yaw * Math.PI / 180, _roll = roll * Math.PI / 180 };
         }
 
+        public static float Angle(Quaternion a, Quaternion b)
+        {
+            if (a._inverse || b._inverse || a._pitch != 0 || b._pitch != 0 || a._yaw != 0 || b._yaw != 0)
+                throw new NotSupportedException("The room door fixture only measures rotations about the local Z axis.");
+            return (float)Math.Abs(Math.IEEERemainder((a._roll - b._roll) * 180 / Math.PI, 360));
+        }
+
         public static Quaternion RotateTowards(Quaternion from, Quaternion to, float degrees)
         {
             if (from._inverse || to._inverse || from._pitch != 0 || to._pitch != 0 || from._roll != 0 || to._roll != 0 || degrees < 0)
@@ -467,6 +474,7 @@ namespace UnityEngine
     public enum CollisionFlags { None = 0, Sides = 1, Above = 2, Below = 4 }
     public class CharacterController : Component
     {
+        public float minMoveDistance = .001f;
         // The rat's scaled world capsule is twice its local radius and starts above the floor.
         public float radius = .05f;
         public Vector3 WorldExtents = new(.1f, .12f, .1f);

@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../RatLab.API/RatLab.API.csproj" Private="false" />
     <Reference Include="$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.ParticleSystemModule.dll" Private="false" />
     <Reference Include="$(Managed)/SokLoc.dll;$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
   </ItemGroup>

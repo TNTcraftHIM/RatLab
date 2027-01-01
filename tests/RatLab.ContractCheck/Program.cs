@@ -51,7 +51,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
 {
     ["RatLab.API"] = (ApiId, 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
-    ["RatLab.QoL"] = ("ratlab.qol", 11),
+    ["RatLab.QoL"] = ("ratlab.qol", 12),
     ["RatLab.Advanced"] = ("ratlab.advanced", 153)
 };
 
@@ -147,6 +147,7 @@ foreach (var item in expected)
     }
     if (name == "RatLab.QoL")
     {
+        CheckRoomDoor(patches);
         RequireHook(patches, "System.Void IntroScreen::OnEnable()", "HarmonyPostfix", "IntroReminder");
         // Advanced 在同一方法的后缀里插入内鬼的表。QoL 排在它后面，量到的才是整列的高度。
         const string results = "System.Void ScoreScreen::EnterScreen()";
@@ -575,6 +576,64 @@ static void CheckObservation(MethodDefinition before, MethodDefinition after)
         after.ReturnType.MetadataType == MetadataType.Void && state.IsOut && state.ParameterType is ByReferenceType saved &&
         saved.ElementType.FullName == after.Parameters.Single(p => p.Name == "__state").ParameterType.FullName,
         $"Observe the original without replacing it and pass the same state from {before.FullName} to {after.FullName}.");
+}
+
+static void CheckRoomDoor(List<Hook> patches)
+{
+    const string dispatch = "System.Void BigRotatingDoorInteractable::__rpc_handler_1837078540" +
+        "(Unity.Netcode.NetworkBehaviour,Unity.Netcode.FastBufferReader,Unity.Netcode.__RpcParams)";
+    var hook = RequireHook(patches, dispatch, "HarmonyPrefix", "RoomDoor", hasThis: false, handler: "Receive");
+    var door = hook.Original.DeclaringType;
+    var toggle = door.Methods.Single(m => m.FullName ==
+        "System.Void BigRotatingDoorInteractable::ToggleDoorServerRpc(UnityEngine.Vector3,System.Boolean)");
+    var interact = door.Methods.Single(m => m.Name == "CompleteInstantInteraction");
+    Calls(hook.Original, toggle.FullName);
+    Calls(interact, toggle.FullName);
+    // 原版把活鼠和幽灵都标作 openedByRat。接收端必须按消息发送者查当前身体。
+    Require(toggle.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ServerRpcAttribute" &&
+            a.Fields.Any(f => f.Name == "RequireOwnership" && f.Argument.Value is false)) &&
+        new[] { "GhostController", "RatController" }.All(name => interact.Body.Instructions.Any(i =>
+            i.OpCode.Code == Code.Isinst && i.Operand is TypeReference t && t.Name == name)),
+        "Recheck the shared rat and ghost room-door request and its server dispatch.");
+    var receive = hook.Handler;
+    var players = Calls(receive, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", 2, hasThis: false);
+    var sender = receive.Body.Instructions.Single(i => i.Operand is FieldReference
+        { FullName: "System.UInt64 Unity.Netcode.ServerRpcReceiveParams::SenderClientId" });
+    var ghost = players[0].Next;
+    var gates = new[]
+    {
+        Calls(receive, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()")[0],
+        Calls(receive, "System.Boolean RatLab.API.Round::get_Active()", hasThis: false)[0],
+        Calls(receive, "System.Boolean BigRotatingDoorInteractable::get_IsFullyOpen()")[0]
+    };
+    Require(receive.ReturnType.MetadataType == MetadataType.Boolean && ReadsSaved(sender.Next, players[0].Previous) &&
+        ghost.OpCode.Code == Code.Isinst && ghost.Operand is TypeReference { Name: "GhostController" } &&
+        ghost.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+        ghost.Next.Next is { OpCode.Code: Code.Ldc_I4_1, Next.OpCode.Code: Code.Ret } &&
+        gates.All(g => g.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && g.Next.Operand == ghost.Next.Next),
+        "Only the host may veto a ghost's request to close a room door set to open fully.");
+
+    // 离体通灵师仍有活鼠。查发送者的活鼠，不要求场上还留着遗体。
+    var owners = Calls(receive, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()", 2);
+    var state = receive.Body.Instructions.Single(i =>
+        i.Operand is FieldReference { DeclaringType.Name: "RatController", Name: "RatStateVar" });
+    var dead = door.Module.GetType("RatController/RatState").Fields.Single(f => f.Name == "Dead").Constant;
+    Require(ReadsSaved(sender.Next, owners[0].Next) && owners[0].Offset < state.Offset &&
+        owners[0].Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S && LoadInt(state.Next.Next) == (int)dead &&
+        state.Next.Next.Next.OpCode.Code is Code.Beq or Code.Beq_S && state.Next.Next.Next.Next.OpCode.Code == Code.Ldc_I4_1,
+        "Keep native controls for a ghost whose owner still has a living rat.");
+
+    var angle = Calls(receive, "System.Single UnityEngine.Quaternion::Angle(UnityEngine.Quaternion,UnityEngine.Quaternion)",
+        hasThis: false)[0];
+    var passage = receive.DeclaringType.Methods.Single(m => m.Name == "InDoorway");
+    var check = Calls(receive, passage.FullName, hasThis: false)[0];
+    Require(state.Offset < angle.Offset && angle.Next.Next.Next is { OpCode.Code: Code.Ldc_I4_0, Next.OpCode.Code: Code.Ret } &&
+        receive.Body.Instructions.Any(i => i.Offset > angle.Offset && i.Offset < players[1].Offset &&
+            i.Operand is FieldReference { DeclaringType.Name: "ChefController", Name: "IsBotVar" } &&
+            i.Next.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S) &&
+        players[1].Previous == owners[1] && players[1].Offset < check.Offset &&
+        check.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && check.Next.Next.OpCode.Code == Code.Ldc_I4_0,
+        "Keep the door open while it swings and while the controlled human chef is passing.");
 }
 
 static void CheckActionPrompt(List<Hook> patches)

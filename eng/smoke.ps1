@@ -81,7 +81,7 @@ try {
         "/resource:$fixture/external-smoke.tsv,RatLab.external-smoke.tsv" `
         "$fixture/Scenarios.cs" "$fixture/Wire.cs" "$fixture/BoardScenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
-        "$fixture/CageHungerScenarios.cs" "$fixture/CageSlipScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
+        "$fixture/DoorScenarios.cs" "$fixture/CageHungerScenarios.cs" "$fixture/CageSlipScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `
         "$fixture/TaskKickScenarios.cs" "$fixture/KitchenScenarios.cs" "$fixture/ExternalTaskScenarios.cs" `

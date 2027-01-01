@@ -114,6 +114,7 @@ internal static partial class Scenarios
             }
             else
                 CheckVanilla();
+            CheckDoorPassage();
             if (_qol != null)
                 CheckRescueScope();
             if (_config != null)
