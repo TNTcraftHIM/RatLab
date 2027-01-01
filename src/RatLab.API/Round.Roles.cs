@@ -74,7 +74,7 @@ public static partial class Round
     }
 
     internal static bool OccupiedByOther(PlayerController player, object owner) =>
-        Occupations.Exists(item => item.Player == player && item.Owner != owner);
+        HasOccupation(player, owner, includeOwn: false);
 
     // 客机收到房主的通知。
     internal static void ReceiveAway(ulong body, bool away)
@@ -89,7 +89,16 @@ public static partial class Round
     internal static void ClearReceivedAway() => AwayBodies.Clear();
 
     private static bool IsAway(PlayerController player) => AwayBodies.Contains(player.NetworkObjectId) ||
-        Occupations.Exists(item => item.Player == player);
+        HasOccupation(player, null, includeOwn: true);
+
+    // 房主每帧对每个职业都查这两项。直接遍历，空表也不必为捕获身体和占用者分配委托。
+    private static bool HasOccupation(PlayerController player, object owner, bool includeOwn)
+    {
+        foreach (var item in Occupations)
+            if (item.Player == player && (includeOwn || item.Owner != owner))
+                return true;
+        return false;
+    }
 
     static partial void ClearOccupied() => Occupations.Clear();
 
