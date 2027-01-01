@@ -70,6 +70,8 @@ $game = 'D:\SteamLibrary\steamapps\common\rat game'
 
 自检等待进程退出，最多 5 分钟。退出码须为 0，本次日志须依次出现所选组名（如 `TEST ROOM CHECK GROUP Maps`）和 `TEST ROOM CHECKS COMPLETE failures=0`。自检失败或超时时，按终端给出的路径查看 `test-room-check-<组名>-<批次>.log`，可搜索 `TEST ROOM FAIL`。若游戏尚未退出，先正常关闭再测下一组。
 
+**0.0.61 本机记录（2027-01-01）**　六组分批运行，六次启动器退出码均为 0。各日志的首个自检标记均与所选组名一致，结束时均为 `failures=0`。合计 123 步，按入口去重后共 94 项。最后一批 `Sweep` 跑了 49 步，补查 48 项，所用插件的 SHA-256 前缀为 `2B01107D`。其余五组使用较早的构建。
+
 双击启动失败时，窗口会显示原因，按回车关闭。副本通过隔离检查后，启动脚本也会把最近一次普通启动失败的原因写进副本的 `start-error.log`。进入游戏后看 `test-room.log`。若检查提示文件已变，保留原副本，重新准备一个新目录。
 
 副本只加载 `RatLab.TestRoom.dll`。通过本地传输和空白档隔离游戏设置与存档。请用快捷方式启动，别直接双击 `Rat Game.exe`。这个插件不随联机包分发，也不要放进 Steam 安装目录或[练习房](../Practice/README.md)。
