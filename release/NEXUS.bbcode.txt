@@ -79,11 +79,11 @@ To uninstall, remove the Rat Lab DLLs from [font=Courier New]BepInEx/plugins/[/f
 [*][b]Brawler.[/b] Breaks out of the chef’s grip. Don’t hold it too long.
 [*][b]Glider.[/b] Glides and climbs walls. Rats can’t fly. Nobody told this one.
 [*][b]Medium.[/b] Leaves its body as a ghost. Your body is leaving without you.
-[*][b]Shaman.[/b] Lightning makes the chef let go. One bolt from across the room. He lets go.
+[*][b]Shaman.[/b] Lightning frees a teammate. One bolt from across the room. He lets go.
 [*][b]Scout.[/b] Sees the chef through walls. Wall? What wall?
 [*][b]Tarot Reader.[/b] Draws fate for a teammate. Read a friend’s fortune. Sorry, friend.
 [*][b]Magician.[/b] Swaps places with a teammate. Got one. Hang on.
-[*][b]Wildcard.[/b] Gets a different skill each time. A new trick every 30 seconds. Not this time.
+[*][b]Wildcard.[/b] A new skill every time. A new trick every 30 seconds. Not this time.
 [*][b]Warden.[/b] Sends out a robot chef. The chef doesn’t run. He has a robot.
 [*][b]Phantom.[/b] Turns invisible. Good cheese? Don’t turn around.
 [*][b]Gambler.[/b] Traps a rat in a shell game. Three bowls. One guess.

@@ -14,13 +14,13 @@ job.medium.does	灵魂离开身体	Leaves its body as a ghost
 job.puppeteer.joke	那颗番茄刚才不在这儿。	That tomato wasn’t there a second ago.
 job.puppeteer.does	披上东西，装成它	Wears objects as a disguise
 job.shaman.joke	隔着整间餐厅，也能让他松手。	One bolt from across the room. He lets go.
-job.shaman.does	一道雷，厨师就松手	Lightning makes the chef let go
+job.shaman.does	一道雷，厨师就松手	Lightning frees a teammate
 job.tarot.joke	替队友算了一卦。对不起。	Read a friend’s fortune. Sorry, friend.
 job.tarot.does	抽张牌，好坏看命	Draws fate for a teammate
 job.scout.joke	墙？什么墙？	Wall? What wall?
 job.scout.does	隔着墙看见厨师	Sees the chef through walls
 job.wildcard.joke	每 {wildcard.rotation} 秒换一招。这次没有。	A new trick every {wildcard.rotation} seconds. Not this time.
-job.wildcard.does	隔一阵就换一招	Gets a different skill each time
+job.wildcard.does	隔一阵就换一招	A new skill every time
 style.scarecrow.joke	厨师不用跑。他有机器人。	The chef doesn’t run. He has a robot.
 style.scarecrow.does	派出机器厨师	Sends out a robot chef
 style.cloak.joke	好吃吗？别回头。	Good cheese? Don’t turn around.

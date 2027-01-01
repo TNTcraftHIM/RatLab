@@ -13,8 +13,8 @@ A free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/ap
 ![Every rat has a trick](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png)
 ![Trickster: Splits into seven; Wisp: Nearly invisible standing still; Puppeteer: Wears objects as a disguise](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp)
 ![Brawler: Breaks out of the chef’s grip; Glider: Glides and climbs walls; Medium: Leaves its body as a ghost](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-2.webp)
-![Shaman: Lightning makes the chef let go; Scout: Sees the chef through walls; Tarot Reader: Draws fate for a teammate](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-3.webp)
-![Magician: Swaps places with a teammate; Wildcard: Gets a different skill each time](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-4.webp)
+![Shaman: Lightning frees a teammate; Scout: Sees the chef through walls; Tarot Reader: Draws fate for a teammate](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-3.webp)
+![Magician: Swaps places with a teammate; Wildcard: A new skill every time](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-4.webp)
 
 Every rat gets a role by default. [What each one does, and how to beat it](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 
@@ -87,11 +87,11 @@ To uninstall, remove the Rat Lab DLLs from `BepInEx/plugins/`. Vortex hasn’t b
 - **Brawler.** Breaks out of the chef’s grip. Don’t hold it too long.
 - **Glider.** Glides and climbs walls. Rats can’t fly. Nobody told this one.
 - **Medium.** Leaves its body as a ghost. Your body is leaving without you.
-- **Shaman.** Lightning makes the chef let go. One bolt from across the room. He lets go.
+- **Shaman.** Lightning frees a teammate. One bolt from across the room. He lets go.
 - **Scout.** Sees the chef through walls. Wall? What wall?
 - **Tarot Reader.** Draws fate for a teammate. Read a friend’s fortune. Sorry, friend.
 - **Magician.** Swaps places with a teammate. Got one. Hang on.
-- **Wildcard.** Gets a different skill each time. A new trick every 30 seconds. Not this time.
+- **Wildcard.** A new skill every time. A new trick every 30 seconds. Not this time.
 - **Warden.** Sends out a robot chef. The chef doesn’t run. He has a robot.
 - **Phantom.** Turns invisible. Good cheese? Don’t turn around.
 - **Gambler.** Traps a rat in a shell game. Three bowls. One guess.
