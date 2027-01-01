@@ -223,6 +223,7 @@ internal static class NativeMirrorHall
             BuildMirrorVolume(_root.transform);
             SplitLightCount = BuildSplitLights(roots, _root.transform);
             BuildMoonlight(roots, _root.transform);
+            NativeMirrorStreet.Build(roots, _root.transform);
 
             _root.SetActive(true);
             Physics.SyncTransforms();
@@ -779,7 +780,7 @@ internal static class NativeMirrorHall
         return true;
     }
 
-    private static void AddVisualMesh(GameObject target, Mesh mesh, MeshRenderer source, Material[] mats, bool receiveShadows)
+    internal static void AddVisualMesh(GameObject target, Mesh mesh, MeshRenderer source, Material[] mats, bool receiveShadows)
     {
         target.AddComponent<MeshFilter>().sharedMesh = mesh;
         var dst = target.AddComponent<MeshRenderer>();
