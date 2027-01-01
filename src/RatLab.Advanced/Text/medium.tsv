@@ -5,7 +5,7 @@ medium.tip	靠近青绿色的鼠尸按 {key}，就换成那具身体，原来的
 medium.note	离体时原身躺在原地，太久没回去就会死。第一次死后，还能借别的鼠的尸体复活一次。	Your body lies where you left it and dies if you stay out too long. After your first death, you can revive once in another rat's corpse.
 medium.reserve	离体储备（秒）	Spirit reserve (s)
 medium.rest	离体回充等待（秒）	Spirit refill delay (s)
-medium.refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
+medium.refill	每补回 1 秒需时（秒）	Refill time per second (s)
 medium.action	离体	Leave body
 medium.last-action	借尸还魂	Second life
 medium.possess	按 {key} 借尸，原身死亡	Press {key} to possess a corpse. Your old body dies.

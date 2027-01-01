@@ -263,7 +263,7 @@ public sealed partial class TrioProbe
             lines.Contains("F\t" + TasksTabPath + "/host.expanded-goals\t扩展任务池\t1\td=1") &&
             (!_maps || (lines.Contains("P\tratlab.rooms\t" + MapsTitle) &&
                 lines.Contains("P\tratlab.rooms/maps\t地图\tt=maps") &&
-                lines.Contains("C\t地图来源\t原版餐厅") &&
+                lines.Contains("C\t地图来源\t餐厅") &&
                 lines.Contains("C\t餐厅布局\t保持原图")));
     }
 

@@ -13,10 +13,10 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | Name | What changes |
 | --- | --- |
 | **Open Kitchen** | The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom. |
-| **Gravity Hall** | The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off. |
+| **Gravity Hall** | The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef cuts them off below. |
 | **Different Every Night** | The restaurant opens with a different layout each round. Tables and chairs move, rooms swap places, or an extra room appears. |
 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
-| **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar. |
+| **Mirror Hall** | A second dining room hangs overhead. Cut rats off where the aisles cross. Look up to spot anyone behind the bar. |
 | **Sinking Bistro** | The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water. |
 | **Closing Time** | Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom. |
 | **Unfinished Diner** | A crack splits the dining room in two. In the white half, rats run through furniture or stand on top of it, and the chef walks around. The halves swap every 18–32s. |

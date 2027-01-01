@@ -1079,7 +1079,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'guestReleaseButton' { $rows = $rows.Replace('view=odds-pair active=[','view=odds-pair active=[Button=Set Death to auto | ') }
                 'untranslatedGuest' { $rows = $rows.Replace('Value=Player limit/12','Value=总人数/12') }
                 'translatedMissing' { $rows = $rows.Replace('Value=总人数/12','Value=Player limit/12') }
-                'wrongTaskOrder' { $rows = $rows.Replace('Value=Both microwaves/On | Value=Both toilets/On','Value=Both toilets/On | Value=Both microwaves/On') }
+                'wrongTaskOrder' { $rows = $rows.Replace('Value=Run both microwaves/On | Value=Clog both toilets/On','Value=Clog both toilets/On | Value=Run both microwaves/On') }
                 'guestFillPreset' {
                     $title = Get-LobbyLabel 'host.fill' $true
                     $rows = $rows.Replace("Value=$title/On","Value=$title/Off")

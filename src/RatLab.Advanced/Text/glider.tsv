@@ -3,11 +3,11 @@ glider	飞鼠	Glider
 glider.use	空手下落时按住 {Jump} 滑翔，低头加速，抬头爬高	While falling empty-handed, hold {Jump} to glide. Look down for speed, up to climb.
 glider.tip	朝墙走能爬墙，按 {Jump} 蹬开接着飞	Walk into a wall to climb it, then press {Jump} to kick off and glide on.
 glider.note	从高处跳下就能飞。低头换速度，抬头换高度，体力用完就会掉下来。	Jump from anything high. Trade height for speed and back. You fall when stamina runs out.
-glider.glide-cost	滑翔耗体（%/秒）	Glide drain (%/s)
+glider.glide-cost	滑翔消耗体力（%/秒）	Glide stamina cost (%/s)
 glider.glide-drop	滑翔下降速度（米/秒）	Glide descent (m/s)
 glider.glide-speed	滑翔水平推力（%）	Glide thrust (%)
 glider.glide-sprint	冲刺追加推力（%）	Sprint thrust bonus (%)
-glider.kick-cost	蹬墙耗体（%）	Wall kick cost (%)
+glider.kick-cost	蹬墙消耗体力（%）	Wall kick stamina cost (%)
 meter.stamina	{0}% 体力	Stamina {0}%
 blocked.hands	需要空手	Hands full
 blocked.exhausted	体力耗尽	Exhausted

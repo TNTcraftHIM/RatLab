@@ -220,11 +220,12 @@ internal sealed partial class Board
                     next = !next;
                 Flip(row.Right, next);
             }
-            if (next)
+            bool inPlay = next && !Muted;
+            if (inPlay)
                 _switchesOn++;
-            Tint(row.Name.Text, next ? Ink : Faded);
+            Tint(row.Name.Text, inPlay ? Ink : Faded);
             // 没上场的职业，图也淡下去。
-            Tint(row.Icon, next ? Color.white : new Color(1, 1, 1, .45f));
+            Tint(row.Icon, inPlay ? Color.white : new Color(1, 1, 1, .45f));
         }
         else
         {
@@ -265,7 +266,7 @@ internal sealed partial class Board
             box = _current ?? _pane;
         else
             box = OpenCard(key, framed: value.HasValue || title.Length == 0 || key == ChangesCard, out fresh).Rows;
-        _stack.Add(_current);
+        _stack.Add((_current, Muted));
         _current = box;
         bool on = value ?? false;
         if (!fresh || (title.Length == 0 && !value.HasValue))
@@ -291,16 +292,20 @@ internal sealed partial class Board
         bool changed = value.HasValue && initial.HasValue && initial.Value != on;
         Pin(row, changed, changed ? OnOff(initial.Value) : null);
         // 带开关的组是一项功能，标题用正文色和大一号的字。没有开关的只是分组的小标题。
-        Tint(row.Title, value.HasValue ? Ink : Brown);
+        Tint(row.Title, !value.HasValue ? Brown : Muted ? Faded : Ink);
+        // 右边有开关时标题和它居中对齐。
+        row.Title.alignment = value.HasValue ? TextAlignmentOptions.Left : TextAlignmentOptions.BottomLeft;
         float size = value.HasValue ? 27f : 21f;
         if (row.Title.fontSizeMax != size)
             row.Title.fontSize = row.Title.fontSizeMax = size;
+        // 组关着，里面的行都不起作用。
+        Muted |= value.HasValue && !on;
         return on;
     }
 
     public void EndGroup()
     {
-        _current = _stack[_stack.Count - 1];
+        (_current, Muted) = _stack[_stack.Count - 1];
         _stack.RemoveAt(_stack.Count - 1);
     }
 
@@ -339,6 +344,7 @@ internal sealed partial class Board
         }
         bool changed = initial.HasValue && initial.Value != value;
         Pin(row, changed, changed ? OnOff(initial.Value) : null);
+        Tint(row.Title, Muted ? Faded : Ink);
         return value;
     }
 
@@ -367,12 +373,13 @@ internal sealed partial class Board
         if (row.LastAmount != value || row.LastScale != scale)
         {
             Write(row.Amount, Number(value, scale));
-            Tint(row.Amount, Ink);
             row.LastScale = scale;
             row.LastAmount = value;
         }
         bool changed = initial.HasValue && initial.Value != value;
         Pin(row, changed, changed ? Number(initial.Value, scale) : null);
+        Tint(row.Title, Muted ? Faded : Ink);
+        Tint(row.Amount, Muted ? Faded : Ink);
         return value;
     }
 

@@ -257,16 +257,16 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.equal(search(key), "模组设置 → 本局 → 受伤和下药 → 快速下药　·　[Match] FastPoison");
   }
   assert.equal(search("PoisonTraps"), "模组设置 → 本局 → 受伤和下药 → 鼠夹抹药　·　[Match] PoisonTraps");
-  assert.match(search("PoisonSeconds"), /^模组设置 → 本局 → 受伤和下药 → 药夹毒发时间（秒）.*\[Match\] PoisonSeconds$/);
+  assert.match(search("PoisonSeconds"), /^模组设置 → 本局 → 受伤和下药 → 药夹毒发（秒）.*\[Match\] PoisonSeconds$/);
   assert.equal(search("poison"),
     [search("PoisonTraps"), search("毒饵警报"), search("快速下药"), search("PoisonSeconds")].join("\n"));
   assert.match(search("受伤"), /受伤和下药 → 鼠夹与受伤.*\[Match\] Traps/);
   assert.match(search("CageHunger"), /本局 → 笼子 → 笼内饥饿加速.*\[Match\] CageHunger/);
   assert.match(search("MoveEmptyCage"), /厨师 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
   assert.deepEqual(search("基础冷却").split("\n"), [
-    "模组设置 → 厨师 → 厨师通用 → 基础冷却 → 7 只鼠时（秒）　·　[Skills] ChefCd"
+    "模组设置 → 厨师 → 厨师通用 → 基础冷却 → 7 只鼠时技能冷却（秒）　·　[Skills] ChefCd"
   ]);
-  assert.equal(search("At 7 rats (s)"), search("ChefCd"));
+  assert.equal(search("Skill cooldown at 7 rats (s)"), search("ChefCd"));
   for (const retired of ["ChefMidCd", "ChefLargeCd", "BreathSeconds", "BreathCd", "GoalLockSeconds", "SkillSlots", "技能鼠上限", "7 只鼠锁定（秒）", "法阵次数", "ScaleRitualUses"])
     assert.match(search(retired), /没有匹配项/, retired);
   for (const term of ["开笼时机判定", "CageCheck"])
