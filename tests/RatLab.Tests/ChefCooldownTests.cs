@@ -197,6 +197,11 @@ public class ChefCooldownTests
     }
 
     [Theory]
+    // Effective fractions for a mole eating 10%, 40%, 50% or 100% food with 20 seconds left.
+    [InlineData(0.075f, 18.5f)]
+    [InlineData(0.30f, 14f)]
+    [InlineData(0.375f, 12.5f)]
+    [InlineData(0.75f, 5f)]
     [InlineData(0.10f, 18f)]
     [InlineData(0.40f, 12f)]
     [InlineData(0.50f, 10f)]

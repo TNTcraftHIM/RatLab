@@ -17,9 +17,27 @@ internal static partial class NativeHud
         }
         if (!refresh)
             return;
-        bool found = ChefMovement.NearestReport(chef, server, out _);
         string binding = HudArt.Binding("Sprint");
         bool ready = !interacting && chef.CanControlCharacter() && Shepherd.CanJump(chef);
+        if (ready && binding != Unbound)
+        {
+            // 客机没有房主的策反记录，按牧羊人的个人帧找当前内鬼。
+            var mole = chef.IsServer ? Shepherd.Recruit :
+                LocalView.TryGetState(chef, out var frame) && frame.MoleOwnerPlusOne != 0
+                    ? GameManager.instance.GetControlledPlayerControllerForClient(frame.MoleOwnerPlusOne - 1) as RatController
+                    : null;
+            if (!mole || !mole.IsSpawned)
+            {
+                ClearShepherdTarget();
+                return;
+            }
+            if (!Shepherd.CanFundJump(mole))
+            {
+                _shepherdCue = ("shepherd.callout-hungry", null);
+                return;
+            }
+        }
+        bool found = ChefMovement.NearestReport(chef, server, out _);
         string key = HudCueRules.ShepherdCalloutKey(ready, chef.HeldRat, binding != Unbound, found).Key;
         // 抱鼠、操作中、无绑定或无落点时，左下技能栏已说明原因。
         _shepherdCue = (key, key == "shepherd.callout-ready" ? Text.Format(key, binding) : null);

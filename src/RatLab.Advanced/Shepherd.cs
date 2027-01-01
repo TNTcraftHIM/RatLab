@@ -9,8 +9,10 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Shepherd
 {
-    // 房主定的：食物补多少饱食度，剩余报点冷却就减它的一半。
-    private const float MealShare = .5f;
+    // 例如吃掉一份补 20% 饱食度的食物，剩余报点冷却缩短 15%。
+    private const float MealShare = .75f;
+    // 房主选定的传送成本与起跳门槛相同，进食回充比例单独结算。见手册「牧羊人和内鬼」。
+    internal const float JumpCost = .75f;
     private static ShepherdRole _shepherd;
     private static MoleRole _mole;
     private static ulong? _owner;
@@ -55,6 +57,25 @@ internal static class Shepherd
     internal static RatController Recruit => _body;
     public static bool IsMole(ulong owner) => _owner == owner;
     internal static bool CanJump(ChefController chef) => ShepherdJump.Ready(chef);
+
+    // 客机按同步的饱食度预判。房主只认当前席位仍控制的原身体。
+    private static bool JumpPayer(RatController rat) => rat && rat.IsSpawned &&
+        rat.RatStateVar.Value != RatController.RatState.Dead && _owner is ulong owner && Plugin.Seat(rat) == owner &&
+        (!rat.IsServer || Plugin.Active && rat == _body && rat.NetworkObjectId == _bodyId &&
+            rat != Projection.Body && Round.ControlledPlayer(owner) == rat);
+
+    internal static bool CanFundJump(RatController rat) =>
+        JumpPayer(rat) && SwapRules.CanPay(rat.HungerAmountVar.Value, JumpCost);
+
+    // 仅由房主在确认本次落地后扣款。从授权到落地还会自然消耗，实扣不超过剩余饱食。
+    internal static bool PayJump(RatController rat)
+    {
+        if (!JumpPayer(rat) || !rat.IsServer)
+            return false;
+        rat.HungerAmountVar.Value = Mathf.Max(0f, rat.HungerAmountVar.Value - JumpCost);
+        return true;
+    }
+
     public static bool CanRecruit => _owner is not ulong owner || (GameManager.instance &&
         (GameManager.instance.IsHost ? Down(owner, Round.ControlledPlayer(owner)) : _reportedDown));
 
@@ -269,7 +290,7 @@ internal static class Shepherd
         _report.Spend(now);
         _mole?.SyncWait(now);
         // 吃完食物可能在上一轮报点结束前再次发动。有新报点才取代旧机会。
-        ShepherdJump.Close();
+        ShepherdJump.CloseWindow();
         foreach (var (actor, point) in Spotted)
         {
             ShepherdJump.Mark(actor, point);

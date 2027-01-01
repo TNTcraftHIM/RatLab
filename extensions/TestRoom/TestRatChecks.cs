@@ -24,15 +24,30 @@ internal static partial class TestRoomChecks
         {
             Require(first.Job == Job.Fighter && first.Wait == 0 && first.EscapeLock == 0 &&
                 rat.IsControlled && rat.IsHeldByChef && chef.HeldRat == rat, "Brawler starts in the chef's grip");
-            for (int i = 0; i < Fighter.EscapePresses; i++)
+            var screen = GameCanvas.instance.GetScreen<GameScreen>();
+            int required = Fighter.EscapePresses;
+            var sample = new WaitForFixedUpdate();
+            for (int i = 0; i < required; i++)
             {
+                // 在下一次原版 Update 清空提示前，读上帧 LateUpdate 留在实际画布上的长条。
+                yield return sample;
                 Require(rat.IsHeldByChef && Jobs.State(rat).Struggle == i, $"Brawler keeps the same grip before press {i + 1}");
+                int left = required - i;
+                string remaining = left == 1 ? NativeHud.Text["escape.last"] : NativeHud.Text.Format("escape.more", left);
+                var bar = screen.StatusBar;
+                var label = screen.StatusBarText;
+                Require(bar.isActiveAndEnabled && bar.transform.parent.localScale.x > .95f &&
+                    Mathf.Abs(bar.fillAmount - i / (float)required) < .001f && label.isActiveAndEnabled &&
+                    !label.isTextTruncated && label.text == remaining,
+                    $"the center bar shows {left} more presses and {i}/{required} progress");
                 foreach (var wait in PressRatSkill())
                     yield return wait;
                 // 每两次按键拉扯一次，沿用练习房挣脱专项的按键间隔。
                 yield return new WaitForSeconds(.13f);
             }
+            yield return sample;
             Require(!rat.IsHeldByChef && !chef.HeldRat && ChefStun.Active(chef) &&
+                string.IsNullOrEmpty(screen.StatusBarText.text) && screen.StatusBar.fillAmount == 0 &&
                 Jobs.EscapeReadyAt(Plugin.Seat(rat)) > rat.NetworkManager.ServerTime.Time &&
                 Jobs.State(rat) is { Wait: 0, BoostUntil: 0 }, "escaping stuns the chef and leaves burst ready");
             yield break;
@@ -177,23 +192,75 @@ internal static partial class TestRoomChecks
     {
         // 从笼门前向后走，按实际趴下键切静步。与常规练习一样读正式可见度和技能条。
         var keyboard = Keyboard.current;
+        var input = InputController.instance;
+        var scheme = input.SchemeOverride;
+        var prone = input.PlayerInput.actions["Prone"];
+        int Slot(string device) => Enumerable.Range(0, prone.bindings.Count).First(i =>
+            prone.bindings[i].effectivePath?.StartsWith(device, StringComparison.OrdinalIgnoreCase) == true);
+        int keys = Slot("<Keyboard>/"), pad = Slot("<Gamepad>/");
+        var saved = prone.bindings[keys];
+        var original = RatKey("Prone");
+        // 原版 Update 会重排交互行。在下一次 Update 前，读取上次 LateUpdate 留在画布上的实际文字。
+        var sample = new WaitForFixedUpdate();
+        void Prompt(bool on, int slot)
+        {
+            var rows = GameCanvas.instance.GetScreen<GameScreen>().InteractElements.Where(row =>
+                row && row.Enable && row.isActiveAndEnabled && row.InteractText &&
+                (row.InteractText.text == Wisp.Text["wisp.start"] || row.InteractText.text == Wisp.Text["wisp.stop"])).ToArray();
+            string binding = prone.GetBindingDisplayString(slot);
+            Require(QuietStep.On(rat) == on && rows.Length == 1 && rows[0].InteractText.isActiveAndEnabled &&
+                rows[0].InteractText.text == Wisp.Text[on ? "wisp.stop" : "wisp.start"] && !rows[0].InteractText.isTextTruncated &&
+                rows[0].ControlText && rows[0].ControlText.isActiveAndEnabled && !rows[0].ControlText.isTextTruncated &&
+                !string.IsNullOrWhiteSpace(binding) && rows[0].ControlText.text == binding,
+                $"one Wisp action on the interaction list, quiet={on}, binding={binding}");
+        }
         float quiet;
         try
         {
+            input.SchemeOverride = ControlScheme.KeyboardMouse;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S));
             yield return new WaitForSeconds(.5f);
+            yield return sample;
+            Prompt(false, keys);
             float walking = Wisp.Opacity(rat);
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S, RatKey("Prone")));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S, original));
             yield return new WaitForSeconds(.5f);
+            yield return sample;
+            Prompt(true, keys);
             quiet = Wisp.Opacity(rat);
             Require(QuietStep.On(rat) && rat.SyncedVelocity.Value.magnitude > 0 && quiet < walking,
                 "quiet steps make a moving Wisp less visible");
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            input.SchemeOverride = ControlScheme.Controller;
+            yield return new WaitForSeconds(.15f);
+            yield return sample;
+            Prompt(true, pad);
+
+            input.SchemeOverride = ControlScheme.KeyboardMouse;
+            var replacement = original == Key.I ? Key.O : Key.I;
+            var binding = saved;
+            binding.overridePath = "<Keyboard>/" + replacement.ToString().ToLowerInvariant();
+            prone.ApplyBindingOverride(keys, binding);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(original));
+            yield return new WaitForSeconds(.15f);
+            yield return sample;
+            Prompt(true, keys);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(replacement));
+            yield return new WaitForSeconds(.15f);
+            yield return sample;
+            Prompt(false, keys);
         }
         finally
         {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            prone.ApplyBindingOverride(keys, saved);
+            input.SchemeOverride = scheme;
         }
         yield return new WaitForSeconds(WispRules.SettleSeconds + 2 * WispRules.FadeSeconds);
+        yield return sample;
+        Require(RatKey("Prone") == original, "Wisp restored the original Prone binding");
+        Prompt(false, input.CurrentSchemeIsController ? pad : keys);
         var meter = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill/Ability/Time")
             .GetComponent<TextMeshProUGUI>();
         int settled = Mathf.RoundToInt(RoleRuntime.Number(Job.Wisp, Wisp.Resting) / 2);

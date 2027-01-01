@@ -32,6 +32,10 @@ internal static class Wisp
 
     internal static bool Reading(RatController rat) => Progress(rat).HasValue;
 
+    // 开始长按的当帧，原生交互可能比 InteractionTimer 先看到读条。按键仍由 QuietStep 处理。
+    internal static bool CanShowStep(RatController rat) => rat && GameCamera.instance && rat.CanControlCharacter() &&
+        !SelfCare.Active && !rat.GetCurrentInteractable() && !Reading(rat) && RatStatus.CanLocate(rat);
+
     private static float? Progress(RatController rat)
     {
         float? progress = null;
@@ -111,9 +115,7 @@ internal sealed class WispView : RoleView
 
     protected override string Hint()
     {
-        if (!Rat)
-            return null;
-        if (Wisp.Reading(Rat) || !RatStatus.CanLocate(Rat))
+        if (!Wisp.CanShowStep(Rat))
             return null;
         if (QuietStep.On(Rat))
             return "wisp.quiet";

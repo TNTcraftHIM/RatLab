@@ -227,6 +227,9 @@ internal static partial class Scenarios
         Runner.IsSprinting = false;
         var step = _advanced.GetType().Assembly.GetType("RatLab.Advanced.QuietStep").GetMethod("On", BindingFlags.NonPublic | BindingFlags.Static);
         bool Quiet() => (bool)step.Invoke(null, new object[] { Runner });
+        // Exercise the real body and action checks. The Test Room reads the rendered interaction row.
+        var show = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Wisp").GetMethod("CanShowStep", BindingFlags.NonPublic | BindingFlags.Static);
+        bool Offered() => (bool)show.Invoke(null, new object[] { Runner });
         bool Tap()
         {
             input.prone = true;
@@ -250,10 +253,13 @@ internal static partial class Scenarios
         }
 
         Require(!Quiet() && Almost(Pace(), 1.2f), "the Wisp normally walks at the stock pace");
+        Require(Offered(), "the free Wisp can enter quiet step");
         Require(Tap() && Almost(Pace(), .6f), "one tap halves the walking pace");
         Runner.Update();
         Require(Quiet(), "the quiet step stays on after the key is released");
+        Require(Offered(), "quiet step leaves its exit action available");
         Require(!Tap() && Almost(Pace(), 1.2f), "another tap restores the stock pace");
+        Require(Offered(), "walking restores the quiet step action");
         Require(Tap(), "the quiet step starts again");
         Runner.IsSprinting = true;
         Runner.Update();
@@ -263,27 +269,37 @@ internal static partial class Scenarios
         bool wasOpen = door.IsOpenVar.Value;
         door.IsOpenVar.Value = false;
         door.StartInteract(Runner);
+        Runner.CurrentInteractable = door;
+        Require(door.IsTimingVar.Value && door.InteractingPlayer == Runner && !Offered(),
+            "native interaction takes the prompt before the first timer update");
+        Runner.CurrentInteractable = null;
         door.LateUpdate();
+        Require(!Offered(), "the active hold still hides the action without a local candidate");
         Require(Tap(), "the key answers the timing check during a hold and cannot leave the quiet step");
         door.StopInteract(Runner);
         door.IsOpenVar.Value = wasOpen;
+        Require(Offered() && Quiet(), "cancelling the hold restores the exit action");
         Runner.Grab(Chef);
         Runner.Update();
         Require(!Quiet(), "a capture ends the quiet step");
+        Require(!Offered() && !Tap(), "the held Wisp cannot toggle quiet step during a struggle");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Runner.Update();
         Require(!Quiet(), "a release does not bring it back");
+        Require(Offered(), "the released Wisp can choose quiet step again");
         foreach (var (state, reason) in new[] { (RatController.RatState.Stunned, "stun"), (RatController.RatState.Dead, "death") })
         {
             Require(Tap(), "the quiet step starts before the " + reason);
             Runner.RatStateVar.Value = state;
             Runner.Update();
+            Require(!Offered(), "a " + reason + " hides the quiet step action");
             Runner.RatStateVar.Value = RatController.RatState.Normal;
             Require(!Quiet(), "a " + reason + " ends the quiet step");
         }
         Require(Tap(), "the quiet step starts before the cage");
         Runner.caged = true;
         Runner.Update();
+        Require(!Offered() && !Tap(), "a caged Wisp cannot toggle quiet step");
         Runner.caged = false;
         Require(!Quiet(), "the cage ends the quiet step");
         Require(!Heard(.6f) && Heard(1.2f) && Heard(1.68f), "only the quiet pace is silent");

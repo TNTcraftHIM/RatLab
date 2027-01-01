@@ -8,48 +8,93 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private static int _meterFrame = -1, _meterValue;
-    private static bool _meterCooling, _sawFull;
+    private static int _meterFrame = -1, _meterValue, _meterTotal, _clearedFrame = -1;
+    private static bool _meterCooling, _sawFull, _sawImmunity;
     private static float _bar;
+    private static string _caption, _left;
+    private static int EscapeSeconds => (int)Read(Advanced("FighterView"), "EscapeSeconds");
 
     // GameScreen.Update shrinks the idle native bar. Sample after the plugin draws in LateUpdate.
-    private static void ObserveMeter(PlayerController actor)
+    private static void ObserveMeter(PlayerController actor, float age)
     {
-        if (_epoch == 0 || _stopped || actor is not RatController rat || !rat.IsOwner || !Holding(rat))
+        if (_epoch == 0 || _stopped || !actor || !actor.IsOwner)
             return;
         var screen = Canvas.GetScreen<GameScreen>();
-        var bar = screen.StatusBar;
-        if (!bar || !bar.isActiveAndEnabled || bar.transform.parent.localScale != Vector3.one ||
-            !string.IsNullOrEmpty(screen.StatusBarText.text))
+        if (actor is not RatController rat)
+        {
+            if (Cook && actor == _chef && (float)Read(State, "EscapeLock") > 0)
+            {
+                int seconds = Mathf.CeilToInt((float)Read(State, "EscapeLock") - age);
+                var label = screen.transform.Find("RatLab Skill/Immunity")?.GetComponent<TextMeshProUGUI>();
+                _sawImmunity |= seconds is > 0 and <= 10 && Visible(label) &&
+                    Clean(label.text) == $"{seconds} 秒内格斗家无法挣脱";
+            }
             return;
-        if (!screen.InteractElements.Any(row => row && row.Enable && Visible(row.InteractText) &&
+        }
+        var bar = screen.StatusBar;
+        if (!Holding(rat))
+        {
+            if (!rat.IsHeldByChef && bar && bar.fillAmount == 0 && bar.transform.parent.localScale == Vector3.zero &&
+                string.IsNullOrEmpty(screen.StatusBarText.text))
+                _clearedFrame = Time.frameCount;
+            return;
+        }
+        if (!bar || !bar.isActiveAndEnabled || bar.transform.parent.localScale != Vector3.one ||
+            !Visible(screen.StatusBarText) || screen.StatusBarText.isTextTruncated)
+            return;
+        string action = Shell ? "Struggle" : "挣扎";
+        if (!screen.InteractElements.Any(row => row && row.Enable && Visible(row.InteractText) && Visible(row.ControlText) &&
             string.Equals(row.ControlName, "Taunt", StringComparison.OrdinalIgnoreCase) &&
-            Clean(row.InteractText.text) == (Shell ? "Struggle" : "挣扎")))
+            row.ControlText.text == InputController.instance.GetActionDisplayString(row.ControlName) &&
+            Clean(row.InteractText.text) == action))
             return;
         int value = Struggle;
         bool cooling = Wait > 0;
+        float immunity = (float)Read(State, "EscapeLock");
+        bool escape = Fighter && !cooling && immunity == 0 && !(bool)Read(_local, "OrdinaryHalf");
+        int total = escape ? FighterPresses : 2;
+        string caption = Clean(screen.StatusBarText.text);
+        if (bar.fillAmount == 1)
+        {
+            _sawFull = true;
+            _badPacket |= escape || value != 0 || caption != action;
+            return;
+        }
+        int remaining = total - value;
+        string expected = Shell ? (remaining == 1 ? "Struggle · 1 more tap" : "Struggle · 2 more taps") :
+            $"{(escape ? "挣脱" : "挣扎")} · 再按 {remaining} 下";
+        if (caption != expected || Visible(screen.transform.Find("RatLab Skill/Hint")?.GetComponent<TextMeshProUGUI>()))
+            return;
         var panel = screen.transform.Find("RatLab Skill/Ability");
-        if (Fighter && !cooling)
+        string left = "-";
+        if (Fighter)
         {
             var label = panel ? panel.Find("Time")?.GetComponent<TextMeshProUGUI>() : null;
             var fill = panel ? panel.Find("Reserve")?.GetComponent<SlicedFilledImage>() : null;
-            if (!Visible(label) || label.isTextOverflowing || Clean(label.text) != $"挣脱 {value}/{FighterPresses}" ||
-                !fill || Mathf.Abs(fill.fillAmount - value / (float)FighterPresses) > .001f)
+            left = Clean(label?.text);
+            string status = cooling ? $"冷却 {Mathf.Max(1, Mathf.CeilToInt(Wait - age))} 秒" :
+                immunity > 0 ? $"厨师免疫 {Mathf.Max(1, Mathf.CeilToInt(immunity - age))} 秒" : "被抱住";
+            float ratio = cooling ? 1f - Mathf.Max(0f, Wait - age) / 45f : 0f;
+            if (!Visible(label) || label.isTextOverflowing || left != status ||
+                !fill || Mathf.Abs(fill.fillAmount - ratio) > .001f)
                 return;
         }
         if (Shell && panel && panel.gameObject.activeInHierarchy)
             return;
+        _caption = caption;
+        _left = left;
         _meterValue = value;
+        _meterTotal = total;
         _meterCooling = cooling;
         _bar = bar.fillAmount;
-        _sawFull |= _bar == 1;
         _meterFrame = Time.frameCount;
     }
 
     private static bool MeterReady(int value, bool cooling) => _meterFrame == Time.frameCount - 1 &&
-        _meterValue == value && _meterCooling == cooling && _bar == (value % 2 == 1 ? .5f : 0f);
+        _meterValue == value && _meterCooling == cooling && _meterTotal == (Fighter && !cooling ? FighterPresses : 2) &&
+        Mathf.Abs(_bar - value / (float)_meterTotal) < .0005f;
 
-    // Stop at every half pair. Wait for the sender's actual personal frame and the
+    // Stop at every tap. Wait for the sender's actual personal frame and the
     // settled native bar, not merely a chef movement that might belong to an earlier tap.
     private static IEnumerable<Func<bool>> Press(string stage, int tap, int prior)
     {
@@ -66,8 +111,9 @@ public sealed partial class TrioProbe
             _f = Time.frameCount + 1;
             yield return Until(test + " frame and native meter", () => _taunts == count + 1 && Struggle == wanted &&
                 Holding(passenger) && MeterReady(wanted, cooling), 4);
-            Log($"sample stage={stage} tap={tap} actor={passenger.NetworkObjectId} progress={Struggle} bar={_bar:F1} full={_sawFull} wait={Wait:F3} held={Holding(passenger)}");
-            Require(test + " owner progress and cooldown", Fresh && _sawFull == (tap % 2 == 0) &&
+            Log($"sample stage={stage} tap={tap} actor={passenger.NetworkObjectId} progress={Struggle} bar={_bar:F3} full={_sawFull} " +
+                $"wait={Wait:F3} held={Holding(passenger)} center={_caption} left={_left} action={(Shell ? "Struggle" : "挣扎")}");
+            Require(test + " owner progress and cooldown", Fresh && _sawFull == ((Shell || cooling) && tap % 2 == 0) &&
                 (cooling ? Wait is > 0 and < 45 : Wait == 0));
         }
         yield return Until(test + " directed pull", () => Receipt(pulses), 4);
@@ -100,12 +146,15 @@ public sealed partial class TrioProbe
             Require(stage + " native drop", Holding(grip.Rat) && grip.CanBeInteractedBy(_chef));
             grip.StartInteract(_chef);
         }
-        yield return Until(stage + " progress cleared", () => !_chef.HeldRat && !grip.Rat.IsHeldByChef && Struggle == 0, 4);
+        yield return Until(stage + " progress cleared", () => !_chef.HeldRat && !grip.Rat.IsHeldByChef && Struggle == 0 &&
+            (!grip.Rat.IsOwner || _clearedFrame == Time.frameCount - 1), 4);
         yield return Gate(stage + "-released");
     }
 
     private static IEnumerable<Func<bool>> Ordinary(RatPickupInteractable grip)
     {
+        if (Shell)
+            yield return Until("ordinary passenger starts with two taps left", () => MeterReady(0, false), 4);
         _watched = _shell;
         var start = Body(_chef);
         var right = ChefBody.right;
@@ -167,13 +216,16 @@ public sealed partial class TrioProbe
         if (Fighter)
             _f = Time.frameCount + 1;
         yield return Until("fourth pulse and successful escape", () => Receipt(EscapePull) &&
-            !_chef.HeldRat && !_actor.IsHeldByChef && Struggle == 0 && (!Fighter || Wait > 0), 4);
-        double until = BoostUntil;
-        double remaining = until == 0 ? 0 : until - Net.ServerTime.Time;
-        Log($"escape taps={FighterPresses} pulls={FighterPresses / 2} free={!_actor.IsHeldByChef} progress={Struggle} wait={Wait:F3} boost={remaining:F3}");
+            !_chef.HeldRat && !_actor.IsHeldByChef && Struggle == 0 && (!Cook || _sawImmunity) &&
+            (!Fighter || _clearedFrame == Time.frameCount - 1 && EscapeSeconds > 0), 4);
+        // A free Brawler's Wait is Burst. Escape has its own private deadline.
+        int remaining = EscapeSeconds;
+        Log($"escape taps={FighterPresses} pulls={FighterPresses / 2} free={!_actor.IsHeldByChef} progress={Struggle} " +
+            $"wait={Wait:F3} boost={BoostUntil:F3} escapeSeconds={remaining} signals={_escapeSignals} immunity={_sawImmunity}");
         Require("eight presses release only the fighter", !_badPacket && !_lostControl && !_dropped &&
-            (Fighter ? _taunts == OpeningPulls * 2 + FighterPresses && Wait is > 41 and <= 45 &&
-                (float)Read(State, "Cooldown") == 45 && remaining is > 0 and <= 4.25 : Wait == 0 && until == 0));
+            Wait == 0 && BoostUntil == 0 && _sawImmunity == Cook && _escapeSignals == (Fighter && !Host ? 1 : 0) &&
+            (Fighter ? _taunts == OpeningPulls * 2 + FighterPresses && (float)Read(State, "Cooldown") == 45 &&
+                remaining is > 41 and <= 45 : remaining == 0));
         yield return Gate("escaped");
         yield return Delay(1.65f);
         yield return Until("grab lock lifted", () => !Cook || (float)Read(State, "GripLock") == 0);
@@ -191,11 +243,13 @@ public sealed partial class TrioProbe
         Log($"cooldown side={side:F5} before={before:F3} after={Wait:F3} held={Held} progress={Struggle}");
         Require("cooling fighter pulls without refreshing escape", Held && Struggle == 0 && !_badPacket &&
             !_dropped && !_lostControl && Mathf.Abs(side) is > .34f and < .41f &&
-            (!Cook || side * _latestSign > .355f) && (!Fighter || Wait > 0 && Wait < before && BoostUntil == until));
+            (!Cook || side * _latestSign > .355f) && (!Fighter || Wait > 0 && Wait < before && before < remaining &&
+                Mathf.Abs(Wait - EscapeSeconds) <= 1 && BoostUntil == 0));
         foreach (var wait in Drop(grip, "cooldown"))
             yield return wait;
         if (Fighter)
-            yield return Until("sprint buff expired", () => Net.ServerTime.Time > until);
+            yield return Until("release restores Burst without cancelling Escape cooldown",
+                () => Wait == 0 && BoostUntil == 0 && EscapeSeconds > 0, 4);
         yield return Gate("pulls-done");
     }
 

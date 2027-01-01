@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using RatLab.Advanced;
 using UnityEngine;
 
@@ -22,6 +23,8 @@ internal static partial class Scenarios
             CheckJumpWindows();
             CheckShepherdCarry();
             CheckRemoteShepherdJump();
+            CheckDelayedJumpReceipts();
+            CheckJumpReceipts();
             CheckJumpExpiry();
         }
         finally
@@ -68,6 +71,27 @@ internal static partial class Scenarios
             "the chef's body, visuals and hands land together facing the fixed ping");
     }
 
+    private static byte[] JumpReceipt(double until) =>
+        BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.Send })
+            .Concat(BitConverter.GetBytes(RoleKeys.Of(ChefStyle.Shepherd)))
+            .Concat(new byte[] { 1 }).Concat(BitConverter.GetBytes(until)).ToArray();
+
+    private static byte[] CheckJumpRoute(int start, Vector3 from, Vector3 to)
+    {
+        var role = RoleKeys.Of(ChefStyle.Shepherd);
+        var expected = BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.Signal })
+            .Concat(BitConverter.GetBytes(role)).Concat(BitConverter.GetBytes(Chef.OwnerClientId))
+            .Concat(new byte[] { 2 }).Concat(new[] { from.x, from.y, from.z, to.x, to.y, to.z }
+                .SelectMany(value => BitConverter.GetBytes(value))).ToArray();
+        var packets = Bus.Sent.Skip(start).Where(m => m.Channel == TestProtocol.Channel &&
+            m.Bytes[4] == (byte)Message.Signal && BitConverter.ToUInt64(m.Bytes, Head) == role).ToArray();
+        Require(packets.Select(m => m.Id).OrderBy(id => id).SequenceEqual(
+            Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId).OrderBy(id => id)) &&
+            packets.All(m => m.Bytes.SequenceEqual(expected)),
+            "each peer gets one shepherd route with the departure and landing in that order");
+        return packets[0].Bytes;
+    }
+
     private static void CheckLocalShepherdJump()
     {
         PrepareJump();
@@ -89,7 +113,11 @@ internal static partial class Scenarios
         var mark = Scout.CharacterController.transform.position = new Vector3(5, 0, 8);
         var item = CarryForMove(Runner, 4714, sign: true);
         int sent = Bus.Sent.Count;
+        Runner.HungerAmountVar.Value = .7499f;
         PingForJump();
+        Require(Runner.HungerAmountVar.Value == .7499f && Last(Chef).BoostUntil == until,
+            "reporting costs no food and opens the window even below the jump threshold");
+        Runner.HungerAmountVar.Value = 1;
         Require(UiProbe.Echoes == echoes + 2 && UiProbe.EchoUntil == until && Last(Chef).BoostUntil == until &&
             Last(Runner).Wait == 30 && Game.RatControllers.All(rat => Last(rat).BoostUntil == 0) &&
             Effects(sent, EffectKind.MoleMark).All(e => e.Cast.Start == until && e.Id == Runner.OwnerClientId),
@@ -99,7 +127,8 @@ internal static partial class Scenarios
         Require(UiProbe.NearestReport(Chef) == null, "a chef without a foothold has no safe suggested destination");
         int blocked = UiProbe.BlockedJumps;
         PressShift();
-        Require(Chef.Teleports == 0 && UiProbe.BlockedJumps == blocked + 1 && Last(Chef).BoostUntil == until,
+        Require(Chef.Teleports == 0 && UiProbe.BlockedJumps == blocked + 1 && Last(Chef).BoostUntil == until &&
+            Runner.HungerAmountVar.Value == 1,
             "a missing foothold tells the local chef to retry without closing the window");
         Chef.CharacterController.isGrounded = true;
         Tick(start + 2.5f);
@@ -110,7 +139,7 @@ internal static partial class Scenarios
         // Fighter was nearest at report time. The chef moved and is now nearest Scout's former position.
         var home = Runner.CharacterController.transform.position = new Vector3(-6, 0, 2);
         item.transform.position = home + item.holdOffset;
-        Chef.CharacterController.transform.position = new Vector3(11, 0, 8);
+        var from = Chef.CharacterController.transform.position = new Vector3(11, 0, 8);
         Fighter.CharacterController.transform.position = new Vector3(10, 0, 8);
         Scout.CharacterController.transform.position = new Vector3(-20);
         Scout.NetworkObjectId += 900;
@@ -118,11 +147,22 @@ internal static partial class Scenarios
         Tick(start + 2.875f);
         Require(UiProbe.NearestReport(Chef) == mark, "the suggested destination follows the chef's distance to the old pings");
         int jumps = UiProbe.ShepherdJumps;
+        var warp = WarpCheckpoint();
+        Runner.HungerAmountVar.Value = .7499f;
+        PressShift();
+        Require(Chef.Teleports == 0 && Last(Chef).BoostUntil == until && Runner.HungerAmountVar.Value == .7499f,
+            "74.99% fullness cannot fund a jump or consume the window");
+        CheckWarp(warp, "an unfunded jump has no endpoint effects");
+        Runner.HungerAmountVar.Value = .75f;
         PressShift();
         PressShift();
         Require(Chef.Teleports == 1 && UiProbe.ShepherdJumps == jumps + 1 && Chef.CameraPositionTransform.localRotation.Equals(look) &&
-            Effects(sent, EffectKind.ShepherdJump).Length == 0, "a local jump preserves pitch, consumes one chance and sends no cast");
-        CheckJumpPose(new Vector3(7.25f, 0, 8), mark);
+            Effects(sent, EffectKind.ShepherdJump).Length == 0 && Runner.HungerAmountVar.Value == 0,
+            "exactly 75% fullness funds one local jump to zero without a private cast");
+        var landing = new Vector3(7.25f, 0, 8);
+        CheckJumpPose(landing, mark);
+        CheckJumpRoute(sent, from, landing);
+        CheckWarp(warp, "the host chef plays the two endpoints once despite the broadcast", from, landing);
         Require(Runner.Teleports == 0 && Runner.CharacterController.transform.position == home &&
             Runner.HeldObject == item && item.HeldBy == Runner && item.OwnerClientId == Runner.OwnerClientId &&
             item.Drops == 0 && item.Alignments == 0 && item.transform.position == home + item.holdOffset,
@@ -293,7 +333,7 @@ internal static partial class Scenarios
         float start = Time.time;
         double until = Net.ServerTime.Time + 3;
         var mark = Fighter.CharacterController.transform.position;
-        Chef.CharacterController.transform.position = new Vector3(-6, 0, 8);
+        var from = Chef.CharacterController.transform.position = new Vector3(-6, 0, 8);
         int sent = Bus.Sent.Count;
         PingForJump();
         var open = Snapshot(Chef);
@@ -336,10 +376,17 @@ internal static partial class Scenarios
             Require(message.Id == Chef.OwnerClientId && message.Cast.Actor == Chef.NetworkObjectId &&
                 message.Cast.Start == until && message.Cast.Yaw == -1 && message.Cast.X == 0 &&
                 message.Cast.Y == 0 && message.Cast.Z == 0 && Decode<Frame>(Snapshot(Chef)).BoostUntil == until &&
-                Chef.Teleports == 0 && Runner.Teleports == 0 && item.Drops == 0, reason);
+                Chef.Teleports == 0 && Runner.Teleports == 0 && item.Drops == 0 && Runner.HungerAmountVar.Value == 1, reason);
             return message.Bytes;
         }
 
+        int underfed = Bus.Sent.Count;
+        Runner.HungerAmountVar.Value = .7499f;
+        RequestShepherd(Chef.OwnerClientId);
+        Require(!Effects(underfed, EffectKind.ShepherdJump).Any(e => e.Cast.Yaw >= 0) &&
+            Runner.HungerAmountVar.Value == .7499f && Last(Chef).BoostUntil == until,
+            "a direct guest request cannot bypass the reporting mole's food threshold");
+        Runner.HungerAmountVar.Value = 1;
         UiProbe.AllowSceneEffect = false;
         var blocked = Blocked("missing ground sends a private failure without consuming the window");
         UiProbe.AllowSceneEffect = true;
@@ -361,13 +408,14 @@ internal static partial class Scenarios
         meal.StartInteract(Runner);
         meal.Advance(.75f);
         sent = Bus.Sent.Count;
+        var warp = WarpCheckpoint();
         RequestShepherd(Chef.OwnerClientId);
         var closed = Snapshot(Chef);
         RequestShepherd(Chef.OwnerClientId);
         var landing = Effects(sent, EffectKind.ShepherdJump).Single();
         Require(landing.Id == Chef.OwnerClientId && landing.Cast.Actor == Chef.NetworkObjectId && landing.Cast.Start == until &&
             new Vector3(landing.Cast.X, landing.Cast.Y, landing.Cast.Z) == point && landing.Cast.Yaw == 90 &&
-            Chef.Teleports == 0 && Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 29.5f,
+            Chef.Teleports == 0 && Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 29.5f && Runner.HungerAmountVar.Value == 1,
             "one successful retry targets the remote chef alone and closes the window on the host");
         Require(Runner.Teleports == 0 && Runner.CharacterController.transform.position == home &&
             item.HeldBy == Runner && Runner.HeldObject == item && item.Drops == 0 && meal.IsTimingVar.Value &&
@@ -375,6 +423,21 @@ internal static partial class Scenarios
             "a jump cannot move, interrupt or disarm the reporting mole during a meal");
         Require(Chef.HeldObject == cheese && cheese.HeldBy == Chef && cheese.Drops == 0 && cheese.Alignments == 0,
             "the server authorizes the carrying guest without moving its item locally");
+
+        // Switching this fixture to a guest closes the host. Compare its actual receipt to these exact bytes below.
+        var receipt = JumpReceipt(until);
+        Bus.Inject(Fighter.OwnerClientId, receipt);
+        Bus.Inject(Chef.OwnerClientId, JumpReceipt(until - 1));
+        Bus.Inject(Chef.OwnerClientId, receipt.Take(receipt.Length - 1).ToArray());
+        Require(Runner.HungerAmountVar.Value == 1, "approval and unrelated, stale or incomplete receipts cost nothing");
+        CheckWarp(warp, "the waiting host sees no early jump effects");
+        Bus.Inject(Chef.OwnerClientId, receipt);
+        Bus.Inject(Chef.OwnerClientId, receipt);
+        Require(Runner.HungerAmountVar.Value == .25f && meal.IsTimingVar.Value && meal.InteractingPlayer == Runner,
+            "the host charges 75 percentage points once without stopping the reporting mole's meal");
+        var route = CheckJumpRoute(sent, from, point);
+        CheckWarp(warp, "the host mole sees the remote jump at both endpoints once", from, point);
+        var witness = Snapshot(Fighter);
         cheese.Drop(Chef);
         meal.StopInteract(Runner);
         UiProbe.Interactables = actions;
@@ -388,6 +451,14 @@ internal static partial class Scenarios
             Require(UiProbe.NearestReport(Chef) == null, "a marker alone cannot identify a guest jump target");
             messages.Inject(0, open);
             Require(UiProbe.NearestReport(Chef) == mark, "the host's grant enables the guest target at the matching marker");
+            var canFund = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Shepherd")
+                .GetMethod("CanFundJump", BindingFlags.Static | BindingFlags.NonPublic);
+            Runner.HungerAmountVar.Value = .7499f;
+            Require(Runner.OwnerClientId == 0 && !(bool)canFund.Invoke(null, new object[] { Runner }),
+                "the guest chef rejects the host mole at 74.99% fullness");
+            Runner.HungerAmountVar.Value = .75f;
+            Require((bool)canFund.Invoke(null, new object[] { Runner }),
+                "the guest chef accepts exactly 75% fullness from owner zero");
             var held = Chef.HoldCheese(4717);
             held.holdOffset = new Vector3(.13f, .07f);
             held.transform.position = Chef.CharacterController.transform.position + held.holdOffset;
@@ -421,29 +492,61 @@ internal static partial class Scenarios
             Require(Chef.Teleports == 0 && UiProbe.BlockedJumps == failures + 1 && UiProbe.ShepherdJumps == successes,
                 "a peer, old channel, invalid coordinates, bad yaw, stale window or different body cannot consume the jump");
             DropAsGuest(held, Chef);
+            var local = WarpCheckpoint();
             messages.Inject(0, landing.Bytes);
             CheckJumpPose(point, mark);
             Require(!Chef.HeldObject && !held.HeldBy && held.transform.position == original && held.Alignments == 0,
                 "dropping the item before the approved landing leaves it at the old location");
             messages.Inject(0, landing.Bytes);
+            messages.Inject(0, route);
             messages.Inject(0, closed);
             messages.Inject(0, open);
             messages.Inject(0, landing.Bytes);
             PressShift();
-            Require(Chef.Teleports == 1 && UiProbe.ShepherdJumps == successes + 1 &&
-                Runner.Teleports == 0 && messages.Sent.Count == 2, "neither duplicate nor replayed messages can jump again");
+            Require(Chef.Teleports == 1 && UiProbe.ShepherdJumps == successes + 1 && Runner.Teleports == 0 &&
+                messages.Sent.Count == 3 && messages.Sent[2].Id == 0 && messages.Sent[2].Channel == TestProtocol.Channel &&
+                messages.Sent[2].Bytes.SequenceEqual(receipt) && Runner.HungerAmountVar.Value == .75f,
+                "two requests and one actual landing send exactly one receipt to the host, without a local debit");
+            CheckWarp(local, "the chef ignores the route echo after its own landing", from, point);
             Require(UiProbe.NearestReport(Chef) == null, "replaying a spent grant cannot restore a guest target");
         }, beforeReport);
 
-        AsGuest(Chef, messages =>
+        AsGuest(Fighter, messages =>
+        {
+            var nearby = WarpCheckpoint();
+            messages.Inject(Scout.OwnerClientId, route);
+            CheckWarp(nearby, "a bystander cannot announce a jump");
+            messages.Inject(0, route);
+            CheckWarp(nearby, "the rat near the ping sees and hears both endpoints", from, point);
+            Require(messages.Sent.Count == 0 && Fighter.Teleports == 0, "watching the jump neither moves nor acknowledges");
+        }, witness);
+
+        // Each replay starts at the departure. Standing at the destination is independently a no-op.
+        void Replay(Action<Unity.Netcode.CustomMessagingManager> play)
+        {
+            Chef.CharacterController.transform.position = from;
+            AsGuest(Chef, play, open);
+        }
+        Replay(messages =>
         {
             int previous = Chef.Teleports;
             messages.Inject(0, closed);
             messages.Inject(0, open);
             messages.Inject(0, landing.Bytes);
-            Require(Chef.Teleports == previous, "a revoked window cannot be revived by replaying its grant and landing");
-        }, open);
-        AsGuest(Chef, messages =>
+            Require(Chef.Teleports == previous && messages.Sent.Count == 0,
+                "a revoked window cannot be revived by replaying its grant and landing");
+        });
+        Replay(messages =>
+        {
+            int previous = Chef.Teleports;
+            Chef.CharacterController.transform.position = point;
+            var quiet = WarpCheckpoint();
+            messages.Inject(0, landing.Bytes);
+            Require(Chef.Teleports == previous && messages.Sent.Count == 0,
+                "an approval that moves nobody cannot generate a receipt");
+            CheckWarp(quiet, "a no-op landing has no smoke or sound");
+        });
+        Replay(messages =>
         {
             int previous = Chef.Teleports;
             PressShift();
@@ -454,14 +557,14 @@ internal static partial class Scenarios
                 "the guest cannot transport a rat caught before the reply");
             Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
             messages.Inject(0, landing.Bytes);
-            Require(Chef.Teleports == previous, "dropping the passenger cannot revive the discarded reply");
-        }, open);
+            Require(Chef.Teleports == previous && messages.Sent.Count == 1,
+                "dropping the passenger cannot revive or acknowledge the discarded reply");
+        });
         foreach (bool armed in new[] { false, true })
         {
-            AsGuest(Chef, messages =>
+            Replay(messages =>
             {
                 int previous = Chef.Teleports;
-                Chef.CharacterController.transform.position = new Vector3(-6, 0, 8);
                 // Reproduce native pickup replication. A guest cannot claim ownership by calling the server RPC locally.
                 var gun = armed ? new GunInteractable(4722) : null;
                 var held = armed ? gun.Pickup : Chef.HoldCheese(4719);
@@ -482,25 +585,27 @@ internal static partial class Scenarios
                 messages.Inject(0, landing.Bytes);
                 messages.Inject(0, landing.Bytes);
                 CheckJumpPose(point, mark);
-                Require(Chef.Teleports == previous + 1 && Chef.HeldObject == held && held.HeldBy == Chef &&
+                Require(Chef.Teleports == previous + 1 && messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(receipt) &&
+                    Chef.HeldObject == held && held.HeldBy == Chef &&
                     held.OwnerClientId == Chef.OwnerClientId && held.Alignments == 2 && held.transform.position == point + held.holdOffset &&
                     held.Sends == 0 && held.Drops == 0 && (!armed || gun.OwnerClientId == Chef.OwnerClientId && gun.BulletCountVar.Value == 2),
                     $"the guest lands once with the same {(armed ? "gun" : "item")} aligned after the hands move");
                 DropAsGuest(held, Chef);
-            }, open);
+            });
         }
-        AsGuest(Chef, messages =>
+        Replay(messages =>
         {
             int previous = Chef.Teleports;
             PressShift();
             var fresh = Chef.HoldCheese(4724);
             messages.Inject(0, landing.Bytes);
             Require(Chef.Teleports == previous + 1 && Chef.HeldObject == fresh && fresh.HeldBy == Chef &&
-                fresh.Alignments == 2 && fresh.transform.position == point + fresh.holdOffset && messages.Sent.Count == 1,
+                fresh.Alignments == 2 && fresh.transform.position == point + fresh.holdOffset &&
+                messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(receipt),
                 "a valid pickup while the approval is in flight follows its current owner");
             DropAsGuest(fresh, Chef);
-        }, open);
-        AsGuest(Chef, messages =>
+        });
+        Replay(messages =>
         {
             int previous = Chef.Teleports;
             PressShift();
@@ -512,8 +617,8 @@ internal static partial class Scenarios
             Require(Chef.Teleports == previous && stale.Alignments == 0 && messages.Sent.Count == 1,
                 "a one-sided item link rejects the reply and repairing it cannot replay the landing");
             DropAsGuest(stale, Chef);
-        }, open);
-        AsGuest(Chef, messages =>
+        });
+        Replay(messages =>
         {
             int previous = Chef.Teleports;
             PressShift();
@@ -526,15 +631,136 @@ internal static partial class Scenarios
             messages.Inject(0, landing.Bytes);
             Require(Chef.Teleports == previous && messages.Sent.Count == 1,
                 "a timed interaction at delivery blocks the jump even if the same reply arrives later");
-        }, open);
-        AsGuest(Chef, messages =>
+        });
+        Replay(messages =>
         {
             int previous = Chef.Teleports;
             Chef.NetworkManager.ServerTime.Offset = 4;
+            var local = WarpCheckpoint();
             messages.Inject(0, landing.Bytes);
             messages.Inject(0, landing.Bytes);
-            Require(Chef.Teleports == previous + 1, "a server-approved landing can arrive late exactly once");
-        }, open);
+            messages.Inject(0, route);
+            Require(Chef.Teleports == previous + 1 && messages.Sent.Single().Bytes.SequenceEqual(receipt),
+                "a late approved landing acknowledges the original window exactly once");
+            CheckWarp(local, "the delayed guest plays both endpoints once despite the route echo", from, point);
+        });
+    }
+
+    private static void CheckDelayedJumpReceipts()
+    {
+        foreach (string change in new[] { "four-second delay", "new report", "expired report", "new approval" })
+        {
+            if (change == "four-second delay")
+                PrepareJump(localChef: false);
+            else
+                OpenWithSkills(() => PrepareJump(localChef: false), ("shepherd.swap", 100), (nameof(Tuning.ChefCd), 5));
+
+            var owner = Chef.OwnerClientId;
+            var from = Chef.CharacterController.transform.position;
+            Cast Approve()
+            {
+                int before = Bus.Sent.Count;
+                double until = Last(Chef).BoostUntil;
+                float hunger = Runner.HungerAmountVar.Value;
+                RequestShepherd(owner);
+                var cast = Effects(before, EffectKind.ShepherdJump).Single().Cast;
+                Require(cast.Start == until && cast.Yaw >= 0 && Last(Chef).BoostUntil == 0 &&
+                    Runner.HungerAmountVar.Value == hunger, $"approval closes the window without charging the mole ({change})");
+                return cast;
+            }
+
+            PingForJump();
+            int sent = Bus.Sent.Count;
+            var grant = Approve();
+            if (change == "four-second delay")
+                Tick(Time.time + 4f);
+            else
+            {
+                // A five-second cooldown makes the new report independent of the old ten-second receipt timeout.
+                Tick(Time.time + 5f);
+                Fighter.CharacterController.transform.position = new Vector3(4, 0, 8);
+                PingForJump();
+                Require(Last(Chef).BoostUntil > grant.Start, "the next report opens before the first receipt arrives");
+                if (change == "expired report")
+                {
+                    Tick(Time.time + 10f);
+                    Require(Last(Chef).BoostUntil == 0, "the second report expires unused");
+                }
+            }
+
+            var warp = WarpCheckpoint();
+            if (change == "new approval")
+            {
+                var next = Approve();
+                Bus.Inject(owner, JumpReceipt(grant.Start));
+                Require(next.X != grant.X && Runner.HungerAmountVar.Value == 1,
+                    "a second approved jump replaces the unacknowledged first landing");
+                CheckWarp(warp, "the superseded receipt cannot play effects");
+                grant = next;
+            }
+
+            var point = Chef.CharacterController.transform.position = new Vector3(grant.X, grant.Y, grant.Z);
+            var receipt = JumpReceipt(grant.Start);
+            Bus.Inject(owner, receipt);
+            Bus.Inject(owner, receipt);
+            Require(Runner.HungerAmountVar.Value == .25f, $"one confirmed landing leaves 25% of a full bar ({change})");
+            CheckJumpRoute(sent, from, point);
+            CheckWarp(warp, $"the receipt plays both original endpoints exactly once ({change})", from, point);
+            if (change == "new report")
+            {
+                double until = Last(Chef).BoostUntil;
+                int before = Bus.Sent.Count;
+                RequestShepherd(owner);
+                Require(until > grant.Start && Last(Chef).BoostUntil == until && Runner.HungerAmountVar.Value == .25f &&
+                    !Effects(before, EffectKind.ShepherdJump).Any(e => e.Cast.Yaw >= 0),
+                    "the remaining 25% cannot fund another jump and the new report stays open");
+                Runner.HungerAmountVar.Value = .75f;
+                Require(Approve().X != grant.X, "restoring 75% funds the new destination before its window closes");
+            }
+        }
+    }
+
+    private static void CheckJumpReceipts()
+    {
+        foreach (string change in new[] { "late", "disconnect", "death", "handoff" })
+        {
+            PrepareJump(localChef: false);
+            Runner.HungerAmountVar.Value = .75f;
+            PingForJump();
+            var owner = Chef.OwnerClientId;
+            double until = Last(Chef).BoostUntil;
+            Tick(Time.time + 2.75f);
+            int sent = Bus.Sent.Count;
+            RequestShepherd(owner);
+            var grant = Effects(sent, EffectKind.ShepherdJump).Single().Cast;
+            Require(grant.Start == until && grant.Yaw >= 0 && Runner.HungerAmountVar.Value == .75f,
+                $"authorizing a guest near the original deadline reserves no food ({change})");
+            if (change == "disconnect")
+                Net.Disconnect(owner);
+            else if (change == "death")
+                Runner.RatStateVar.Value = RatController.RatState.Dead;
+            else if (change == "handoff")
+                Recruit(Fighter);
+            else if (change == "late")
+                Runner.HungerAmountVar.Value = .74f; // natural decay between authorization and arrival
+            Tick(Time.time + .5f);
+            var warp = WarpCheckpoint();
+            Bus.Inject(owner, JumpReceipt(until));
+            if (change == "late")
+            {
+                Require(Runner.HungerAmountVar.Value == 0, "an in-time arrival after the old ping expires clamps the charge at zero");
+                CheckWarp(warp, "the late arrival still has both effects", Chef.CharacterController.transform.position,
+                    new Vector3(grant.X, grant.Y, grant.Z));
+            }
+            else
+            {
+                Require(Runner.HungerAmountVar.Value == .75f && Fighter.HungerAmountVar.Value == 1 &&
+                    !Bus.Sent.Skip(sent).Any(m => m.Channel == TestProtocol.Channel && m.Bytes[4] == (byte)Message.Signal &&
+                        BitConverter.ToUInt64(m.Bytes, Head) == RoleKeys.Of(ChefStyle.Shepherd)),
+                    $"a receipt after {change} charges neither mole and sends no jump route");
+                CheckWarp(warp, $"the host ignores a receipt after {change}");
+            }
+        }
     }
 
     private static void CheckJumpExpiry()

@@ -59,7 +59,7 @@ public sealed partial class TrioProbe
     internal static Vector2 Move;
     internal static Vector2 Look => Time.frameCount == _lookFrame ? new Vector2(_lookInput, 0) : Vector2.zero;
     private static void Sprint() => _sprint = Time.frameCount + 1;
-    private static int _tierFrames, _chefReady, _observedFrame = -1;
+    private static int _tierFrames, _chefReady, _escapeSignals, _observedFrame = -1;
 
     internal static void ObserveTaunt(RatController rat)
     {
@@ -124,6 +124,11 @@ public sealed partial class TrioProbe
                     ("Hunter", "{cooldown}", null, 30),
                     ("Mole", "{cooldown}", null, 30));
                 _badPacket |= packet.Get<byte>("ChefCd") != 30;
+                break;
+            case "Signal" when packet.Role == "Fighter":
+                // Only the remote Brawler receives the private escape deadline. The host uses the local callback.
+                _badPacket |= Host || !Fighter || sender != NetworkManager.ServerClientId || packet.Epoch != Epoch ||
+                    packet.Code != 1 || packet.DataBytes != sizeof(double) || ++_escapeSignals != 1;
                 break;
             // Only a genuine grab can drive a tug. A floor snare or warden hold cannot substitute for it.
             case "Effect" when packet.Name("Kind") != "Tug":
@@ -541,6 +546,7 @@ public sealed partial class TrioProbe
         Voice("final");
         Require("remote outcome and ownership retained", Owns(_chef) && Owns(_actor) && Owns(_shell) && _epoch == Epoch &&
             Fresh && !_badPacket && _leaks == 0 && Receipt(TotalPulls) && _chefReady == (Host && GuestCooks ? 1 : 0) &&
+            _escapeSignals == (Fighter && !Host ? 1 : 0) &&
             _taunts == (Fighter ? OpeningPulls * 2 + FighterPresses + 2 : Shell ? 11 : 0) &&
             (Host ? _frames == 0 : _frames > 0 && (GuestCooks || _tierFrames > 0)));
     }

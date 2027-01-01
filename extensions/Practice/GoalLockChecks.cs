@@ -13,18 +13,28 @@ internal static partial class RoomChecks
 {
     internal static bool TestingGoalLock { get; private set; }
 
-    // 只在专用自检让出教学区、暂存一次原版确认请求。单机没有实际网络延迟。
+    // 任务锁定和牧羊人自检都要让出教学区，才能核对原版短清单。
+    [HarmonyPatch]
+    private static class LessonOverlay
+    {
+        internal static bool Hidden;
+
+        [HarmonyPrepare]
+        private static bool Prepare() => Room.HasArg("-ratlab-verify");
+
+        [HarmonyPrefix, HarmonyPatch(typeof(PracticeHud), nameof(PracticeHud.Draw))]
+        private static bool DrawLesson() => !Hidden;
+    }
+
+    // 只在锁定自检暂存一次原版确认请求。单机没有实际网络延迟。
     [HarmonyPatch]
     private static class GoalInputs
     {
-        internal static bool WithoutLesson, HoldSubmit;
+        internal static bool HoldSubmit;
         internal static NetworkBehaviourReference? Pending;
 
         [HarmonyPrepare]
         private static bool Prepare() => Room.HasArg("-ratlab-verify") && Room.HasArg("-ratlab-goal-lock-check");
-
-        [HarmonyPrefix, HarmonyPatch(typeof(PracticeHud), nameof(PracticeHud.Draw))]
-        private static bool DrawLesson() => !WithoutLesson;
 
         [HarmonyPrefix, HarmonyPatch(typeof(Computer), nameof(Computer.SubmitAnswerServerRpc))]
         private static bool DeferAnswer(NetworkBehaviourReference playerRef)
@@ -244,7 +254,7 @@ internal static partial class RoomChecks
             }
             bool Viewing(PlayerController actor) => game.GetControlledPlayerController() == actor &&
                 Jobs.State(actor).GoalLockUntil == firstEnd && displayed > 0 && ShowsLock(displayed);
-            GoalInputs.WithoutLesson = true;
+            LessonOverlay.Hidden = true;
             LayoutInput.Book = false;
             yield return Settle(.45f);
             Check("releasing Tab places the lock below the last visible task line", Viewing(rat) &&
@@ -260,7 +270,7 @@ internal static partial class RoomChecks
             frozen &= Frozen();
             Exercises.SwitchSide();
             Room.Refresh();
-            GoalInputs.WithoutLesson = false;
+            LessonOverlay.Hidden = false;
             yield return Settle(.2f);
             Check("practice hides the list and leaves its controls clear of the countdown", Viewing(rat) &&
                 !todo.isActiveAndEnabled && lesson.gameObject.activeInHierarchy && LeftBelow(Box(lesson).min.y));
@@ -353,7 +363,7 @@ internal static partial class RoomChecks
                 Check("goal lock check interrupted", false);
             if (TestingGoalLock)
             {
-                TestingGoalLock = LayoutInput.Book = GoalInputs.WithoutLesson = false;
+                TestingGoalLock = LayoutInput.Book = LessonOverlay.Hidden = false;
                 GoalInputs.HoldSubmit = false;
                 GoalInputs.Pending = null;
                 Plugin.GoalLockSeconds = 0;

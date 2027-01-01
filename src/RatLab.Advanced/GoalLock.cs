@@ -97,12 +97,12 @@ internal static class GoalLock
     }
 
     // GameScreen.UpdateInteractElements 每帧按候选顺序重写无 ControlName 的交互行。
-    // 在 LateUpdate 只改本帧被拦下的行，换目标或到期后沿用原版重绘。
-    internal static void Hint(PlayerController actor, GameScreen screen, TextTable text)
+    // 暂停时优先提示还要等多久。内鬼保留操作和按键，但看不到任务计数。
+    internal static void Hint(PlayerController actor, GameScreen screen, TextTable text, bool hideProgress = false)
     {
         double remaining = Remaining;
         var targets = actor.PossibleInteractables;
-        if (remaining <= 0 || targets.Count == 0 || screen.InteractElements == null)
+        if ((!hideProgress && remaining <= 0) || targets.Count == 0 || screen.InteractElements == null)
             return;
         int index = 0;
         string hint = null;
@@ -113,11 +113,16 @@ internal static class GoalLock
             if (!row || !row.Enable || row.ControlName != null)
                 continue;
             var target = targets[index++];
-            if (!target || !row.InteractText || !Paused(target, actor))
+            if (!target || !row.InteractText)
                 continue;
-            if (row.ControlText)
-                row.ControlText.text = string.Empty;
-            row.InteractText.text = hint ??= text.Format("goals.lock", GoalLockRules.DisplaySeconds(remaining));
+            if (remaining > 0 && Paused(target, actor))
+            {
+                if (row.ControlText)
+                    row.ControlText.text = string.Empty;
+                row.InteractText.text = hint ??= text.Format("goals.lock", GoalLockRules.DisplaySeconds(remaining));
+            }
+            else if (hideProgress && target is BellInteractable or ClogToiletInteractable or PaperDispenser)
+                row.InteractText.text = TaskBook.WithoutCount(target, row.InteractText.text);
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
@@ -67,7 +68,7 @@ internal static partial class RoomChecks
         }
     }
 
-    private static void CheckPullHud(RatController rat, int press, bool fighter)
+    private static void CheckPullHud(RatController rat, int press, bool escape)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         var row = screen.InteractElements.Find(e => e && e.Enable && e.isActiveAndEnabled &&
@@ -76,30 +77,38 @@ internal static partial class RoomChecks
         var time = meter ? meter.Find("Time")?.GetComponent<TextMeshProUGUI>() : null;
         var reserve = meter ? meter.Find("Reserve")?.GetComponent<SlicedFilledImage>() : null;
         var state = Jobs.State(rat);
-        string action = TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)" ? "挣扎" : "Struggle";
-        var copy = new TextTable(typeof(NativeHud), "hud");
-        string progress = copy.Format("meter.struggle", press, Fighter.EscapePresses);
+        var copy = NativeHud.Text;
+        int total = escape ? Fighter.EscapePresses : 2;
+        int left = total - press;
+        string progress = left == 0 ? copy["action.struggle"] :
+            left == 1 ? copy[escape ? "escape.last" : "struggle.last"] :
+            copy.Format(escape ? "escape.more" : "struggle.more", left);
+        var center = screen.StatusBarText;
         Room.Trace($"Struggle press={press} job={state.Job} count={state.Struggle} key={row?.ControlText.text} " +
-            $"action={row?.InteractText.text} bar={screen.StatusBar.fillAmount:F3} label={time?.text} " +
-            $"total={reserve?.fillAmount:F3} wait={state.Wait:F3}");
-        Check($"struggle press {press} shows the original taunt binding", row && row.InteractText.text == action &&
+            $"action={row?.InteractText.text} bar={screen.StatusBar.fillAmount:F3} center={center?.text} " +
+            $"label={time?.text} wait={state.Wait:F3} immunity={state.EscapeLock:F3}");
+        Check($"struggle press {press} shows the original taunt binding", row && row.InteractText.text == copy["action.struggle"] &&
             row.ControlText.text == InputController.instance.GetActionDisplayString(row.ControlName));
-        Check($"struggle press {press} fills the native rescue bar", !rat.GetCurrentInteractable() &&
+        Check($"center bar shows {press}/{total} and the remaining presses", !rat.GetCurrentInteractable() &&
             screen.StatusBar.isActiveAndEnabled && screen.StatusBar.transform.parent.localScale.x > .95f &&
-            Mathf.Abs(screen.StatusBar.fillAmount - press * .5f) < .001f && string.IsNullOrEmpty(screen.StatusBarText.text));
-        if (fighter)
-            Check($"fighter press {press} retains cumulative progress", time && time.isActiveAndEnabled &&
-                time.text == progress && reserve && reserve.isActiveAndEnabled &&
-                Mathf.Abs(reserve.fillAmount - press / (float)Fighter.EscapePresses) < .001f);
-        else
+            Mathf.Abs(screen.StatusBar.fillAmount - press / (float)total) < .001f && center && center.isActiveAndEnabled &&
+            !center.isTextTruncated && center.text == progress);
+        var hint = screen.transform.Find("RatLab Skill/Hint")?.GetComponent<TextMeshProUGUI>();
+        Check("the center instruction is not repeated in the corner", !hint || !hint.isActiveAndEnabled ||
+            string.IsNullOrEmpty(hint.text));
+        if (state.Job == Job.Fighter && state.Wait == 0 && state.EscapeLock == 0)
+            Check("the skill meter does not duplicate the center progress", time && time.isActiveAndEnabled &&
+                time.text == copy["blocked.held"] && reserve && reserve.isActiveAndEnabled && reserve.fillAmount == 0);
+        else if (state.Job == Job.Fighter)
         {
-            var hint = screen.transform.Find("RatLab Skill/Hint")?.GetComponent<TextMeshProUGUI>();
-            string binding = HudArt.Binding("Taunt");
-            Check("ordinary passenger sees the two-press struggle prompt with the current binding",
-                hint && hint.isActiveAndEnabled && hint.text == copy.Format("struggle.tug", binding) &&
-                Exercises.StruggleLesson(binding).Goal == hint.text);
-            Check("ordinary passenger has no fighter escape meter", !time || !time.isActiveAndEnabled || time.text != progress);
+            string key = state.Wait > 0 ? "meter.cooldown" : "meter.immunity";
+            int seconds = Mathf.CeilToInt(state.Wait > 0 ? state.Wait : state.EscapeLock);
+            // 本帧或上一帧的文字可能分属相邻两秒。
+            Check($"the skill meter retains {key} during a short pull", time && time.isActiveAndEnabled &&
+                seconds > 0 && (time.text == copy.Format(key, seconds) || time.text == copy.Format(key, seconds + 1)));
         }
+        else
+            Check("an ordinary passenger has no skill meter", !time || !time.isActiveAndEnabled);
     }
 
     // 原版 Update 在未交互时先缩小救援条。等本帧练习的 LateUpdate 画完再量，避免抓到两次绘制之间的状态。
@@ -108,6 +117,8 @@ internal static partial class RoomChecks
         var probe = new GameObject("Practice struggle HUD").AddComponent<MirrorPoseProbe>();
         try
         {
+            yield return new WaitForFixedUpdate();
+            CheckPullHud(rat, 0, fighter);
             for (int press = 1; press <= 2; press++)
             {
                 DrillInput.PressTaunt = true;
@@ -144,6 +155,68 @@ internal static partial class RoomChecks
         }
     }
 
+    // 用真实房规开一局。短冷却会先于厨师免疫结束，便于独立核对两种提示。
+    private static IEnumerator CheckEscapeImmunityHud(RatController rat)
+    {
+        var role = RoleRuntime.Of(Job.Fighter);
+        var numbers = role.Numbers.ToList();
+        var presses = role.Settings[numbers.IndexOf(Fighter.Escape)];
+        var cooldown = role.Settings[numbers.IndexOf(Fighter.CooldownNumber)];
+        var config = role.Plugin.Config;
+        var saved = (Presses: presses.Value, Cooldown: cooldown.Value, config.SaveOnConfigSet);
+        int required = Fighter.Escape.Initial - Fighter.Escape.Step;
+        try
+        {
+            config.SaveOnConfigSet = false;
+            presses.Value = required;
+            cooldown.Value = Fighter.CooldownNumber.Min;
+            Room.Select(Course.Struggle);
+        }
+        finally
+        {
+            presses.Value = saved.Presses;
+            cooldown.Value = saved.Cooldown;
+            config.SaveOnConfigSet = saved.SaveOnConfigSet;
+        }
+
+        yield return Delay(.65f);
+        Check("the fighter uses the host's locked escape count and cooldown",
+            Fighter.EscapePresses == required && Fighter.CooldownSeconds == Fighter.CooldownNumber.Min);
+        var sample = new WaitForFixedUpdate();
+        for (int i = 0; i < required; i++)
+        {
+            yield return sample;
+            Check($"the same grip has {i} accepted presses", rat.IsHeldByChef && Jobs.State(rat).Struggle == i);
+            CheckPullHud(rat, i, true);
+            yield return PressPullKey();
+            yield return Delay(.13f);
+        }
+        Check("the configured final press releases the fighter", !rat.IsHeldByChef && !Exercises.Chef.HeldRat &&
+            Jobs.State(Exercises.Chef).EscapeLock > 0);
+        yield return Delay(Fighter.CooldownSeconds);
+        Exercises.StruggleY();
+        yield return Delay(.4f);
+        yield return sample;
+        Check("only chef immunity prevents the next escape", rat.IsHeldByChef &&
+            Jobs.State(rat) is { Wait: 0, EscapeLock: > 0, Struggle: 0 });
+        CheckSkillMeter("Fighter held while the chef is immune", SkillBlocked);
+        CheckPullHud(rat, 0, false);
+        yield return PressPullKey();
+        yield return sample;
+        CheckPullHud(rat, 1, false);
+        // 免疫到期前按下的第一键仍只算拉扯。下一组才重新显示完整的挣脱目标。
+        yield return Delay(Jobs.State(rat).EscapeLock + .35f);
+        yield return sample;
+        Check("the first ordinary press survives the end of immunity",
+            Jobs.State(rat) is { EscapeLock: 0, Wait: 0, Struggle: 1 } && LocalView.OrdinaryHalf);
+        CheckPullHud(rat, 1, false);
+        yield return PressPullKey();
+        yield return Delay(.25f);
+        yield return sample;
+        Check("the next pair starts a fresh escape count", Jobs.State(rat).Struggle == 0 && !LocalView.OrdinaryHalf);
+        CheckPullHud(rat, 0, true);
+    }
+
     private static IEnumerator CheckStruggle()
     {
         var rat = Exercises.Mice[0];
@@ -156,18 +229,22 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.zero;
             StartStruggle(Job.Fighter);
             yield return Delay(.65f);
-            Check("O begins as a held fighter with eight presses to escape", Held() && Fighter.EscapePresses == 8 &&
+            Check("O begins as a held fighter with an available escape", Held() && Fighter.EscapePresses >= 2 &&
                 Jobs.State(rat) is { Job: Job.Fighter, Struggle: 0, Wait: 0 } && Room.ShowSkills);
             CheckSkillMeter("Fighter ready to escape", SkillReady);
-            yield return CheckPullPair(rat, true);
-            yield return Delay(.35f);
-            Check("pair meter clears while fighter keeps both presses", Jobs.State(rat).Struggle == 2 &&
-                GameCanvas.instance.GetScreen<GameScreen>().StatusBar.fillAmount == 0);
+            if (Fighter.EscapePresses > 2)
+            {
+                yield return CheckPullPair(rat, true);
+                yield return Delay(.35f);
+                yield return new WaitForFixedUpdate();
+                Check("a finished pair stays on the fighter's long bar", Jobs.State(rat).Struggle == 2);
+                CheckPullHud(rat, 2, true);
+            }
             yield return PressForEscape(rat);
             var escaped = Jobs.State(rat);
             double now = rat.NetworkManager.ServerTime.Time;
             double escapeReady = Jobs.EscapeReadyAt(Plugin.Seat(rat));
-            Check("the eighth valid press escapes and protects against regrab without spending the burst",
+            Check("the final valid press escapes and protects against regrab without spending the burst",
                 !rat.IsHeldByChef && !chef.HeldRat && escaped.Struggle == 0 && escaped.Cooldown == 45 &&
                 escaped.Wait == 0 && escaped.BoostUntil == 0 && System.Math.Abs(escapeReady - now - 45) < .08 &&
                 Capture.BlockSecondsLeft(chef.OwnerClientId) > 0 && Jobs.State(chef).EscapeLock > 9);
@@ -178,8 +255,12 @@ internal static partial class RoomChecks
             Exercises.StruggleY();
             yield return Delay(.25f);
             CheckSkillMeter("Fighter held again on cooldown", SkillBlocked);
+            yield return new WaitForFixedUpdate();
+            CheckPullHud(rat, 0, false);
             yield return PressPullKey();
             Check("cooling fighter still gets the first half-pull", Held() && Jobs.State(rat).Struggle == 1);
+            yield return new WaitForFixedUpdate();
+            CheckPullHud(rat, 1, false);
             yield return PressPullKey();
             Check("cooling fighter pulls without banking escape progress", Held() && Jobs.State(rat).Struggle == 0 &&
                 System.Math.Abs(Jobs.State(rat).Wait + rat.NetworkManager.ServerTime.Time - escapeReady) < .1);
@@ -217,9 +298,16 @@ internal static partial class RoomChecks
             Exercises.StruggleG();
             Check("G returns to fighter with fresh controls", Held() && Jobs.State(rat) is { Job: Job.Fighter, Wait: 0 });
 
+            yield return CheckEscapeImmunityHud(rat);
             Exercises.SwapScene = 2;
             Room.Select(Course.Swap);
             yield return Delay(.6f);
+            yield return new WaitForFixedUpdate();
+            var screen = GameCanvas.instance.GetScreen<GameScreen>();
+            Check("a usable swap keeps its own action and no struggle bar", string.IsNullOrEmpty(screen.StatusBarText.text) &&
+                screen.StatusBar.transform.parent.localScale.x < .05f && screen.InteractElements.Exists(row =>
+                    row && row.Enable && row.isActiveAndEnabled && row.ControlName?.ToLowerInvariant() == "taunt" &&
+                    row.InteractText.text == Magician.Text["magician.action"]));
             bool ready = Held();
             yield return PressPullKey();
             yield return Delay(.3f);

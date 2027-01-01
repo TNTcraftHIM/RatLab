@@ -34,6 +34,9 @@ internal static partial class RoomChecks
         var previous = DrillInput.Move;
         var sprint = (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint);
         var lesson = new API.TextTable(typeof(Room), "wisp-lesson");
+        bool StepPrompt() => GameCanvas.instance.GetScreen<GameScreen>().InteractElements.Any(row =>
+            row && row.Enable && row.isActiveAndEnabled && row.InteractText &&
+            (row.InteractText.text == Wisp.Text["wisp.start"] || row.InteractText.text == Wisp.Text["wisp.stop"]));
         IEnumerator Sprint(bool held)
         {
             DrillInput.PressSprint = DrillInput.HoldSprint = held;
@@ -84,9 +87,13 @@ internal static partial class RoomChecks
 
             yield return HubKey(Key.R);
             yield return Delay(.75f);
+            yield return new WaitForFixedUpdate();
+            Check("Wisp can see quiet step before opening the cage", StepPrompt() && rat.PossibleInteractables.Contains(door));
             door.StartInteract(rat);
             yield return Delay(door.InteractionTime * .2f);
+            yield return new WaitForFixedUpdate();
             Check("a Wisp opening the cage appears with its live progress", WispTracksRescue(rat, door));
+            Check("the cage hold takes precedence over the quiet step prompt", !StepPrompt());
             float early = door.FillAmountVar.Value;
             yield return HubKey(Key.C);
             Check("the key cannot start a quiet step during a hold", !QuietStep.On(rat));
@@ -97,8 +104,10 @@ internal static partial class RoomChecks
             HubSnapshot("wisp");
             door.StopInteract(rat);
             yield return Delay(.5f);
+            yield return new WaitForFixedUpdate();
             Check("cancelling fades Wisp again without opening the cage",
                 !door.IsTimingVar.Value && !door.IsOpenVar.Value && !Wisp.Reading(rat) && Meter(10));
+            Check("cancelling the cage hold restores the quiet step prompt", StepPrompt());
 
             yield return HubTool(PracticeTools.Count - 2);
             yield return new WaitForSecondsRealtime(2.2f);

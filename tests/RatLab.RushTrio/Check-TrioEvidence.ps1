@@ -103,12 +103,23 @@ foreach ($role in 'host','one','two') {
         foreach ($i in 1..$stages[$stage]) {
             $null = Get-RemoteLine " OK $stage-$i same grip and event count$"
             if ($cook -or ($stage -ceq 'ordinary') -ne $ordinary) { continue }
-            $progress = if ($stage -in 'cooldown','ordinary') { $i % 2 } else { $i }
-            $fill = if ($i % 2) { '0[.,]5' } else { '0[.,]0' }
-            $sample = Get-RemoteLine " sample stage=$stage tap=$i actor=$($seat.actor) progress=$progress bar=$fill full=$($i % 2 -eq 0) wait=[0-9.,]+ held=True$"
+            $pair = $stage -in 'cooldown','ordinary'
+            $progress = if ($pair) { $i % 2 } else { $i }
+            $total = if ($pair) { 2 } else { $fighterPresses }
+            $fill = ($progress / $total).ToString('F3', [Globalization.CultureInfo]::InvariantCulture).Replace('.', '[.,]')
+            $full = $pair -and $progress -eq 0
+            $center = if ($ordinary) {
+                if ($progress) { 'Struggle · 1 more tap' } else { 'Struggle · 2 more taps' }
+            } elseif ($pair) { "挣扎 · 再按 $(2-$progress) 下" } else { "挣脱 · 再按 $($total-$progress) 下" }
+            $left = if ($ordinary) { '-' } elseif ($pair) { '冷却 [1-9]\d? 秒' } else { '被抱住' }
+            $action = if ($ordinary) { 'Struggle' } else { '挣扎' }
+            $sample = Get-RemoteLine (" sample stage=$stage tap=$i actor=$($seat.actor) progress=$progress bar=$fill " +
+                "full=$full wait=[0-9.,]+ held=True center=$center left=$left action=$action$")
             if ($sample -cnotmatch ' wait=([0-9.,]+) ') { throw 'Bad meter wait' }
             $wait = Read-RemoteNumber $Matches[1]
             if (($wait -gt 0) -ne ($stage -eq 'cooldown') -or $wait -ge 45) { throw 'Unexpected skill cooldown' }
+            if ($stage -eq 'cooldown' -and ($sample -cnotmatch ' left=冷却 (\d+) 秒 ' -or
+                [Math]::Abs([int]$Matches[1] - $wait) -gt 1)) { throw 'Wrong displayed escape cooldown' }
         }
     }
 
@@ -177,14 +188,18 @@ foreach ($role in 'host','one','two') {
         throw "$role residual motion or pitch change"
     }
     $escaped = Get-RemoteLine " escape taps=$fighterPresses pulls=$fighterPulls free=True progress=0 "
-    if ($escaped -cnotmatch ' wait=([0-9.,]+) boost=([0-9.,]+)$') { throw 'Missing escape timers' }
-    $wait,$boost = (Read-RemoteNumber $Matches[1]),(Read-RemoteNumber $Matches[2])
-    if (($fighter -and ($wait -le 41 -or $wait -gt 45 -or $boost -le 0 -or $boost -gt 4.25)) -or
-        (!$fighter -and ($wait -ne 0 -or $boost -ne 0))) { throw "$role wrong escape timers" }
+    if ($escaped -cnotmatch ' wait=([0-9.,]+) boost=([0-9.,]+) escapeSeconds=(\d+) signals=([01]) immunity=(True|False)$') {
+        throw 'Missing escape timers'
+    }
+    $remaining = [int]$Matches[3]
+    if ((Read-RemoteNumber $Matches[1]) -ne 0 -or (Read-RemoteNumber $Matches[2]) -ne 0 -or
+        [int]$Matches[4] -ne [int]($fighter -and !$hostSide) -or $Matches[5] -cne [string]$cook -or
+        ($fighter -and ($remaining -le 41 -or $remaining -gt 45)) -or
+        (!$fighter -and $remaining -ne 0)) { throw "$role wrong escape timers" }
     $cooldown = Get-RemoteLine ' cooldown side='
     if ($cooldown -cnotmatch ' side=(-?[0-9.,]+) before=([0-9.,]+) after=([0-9.,]+) held=True progress=0$' -or
         (Read-RemoteNumber $Matches[1]) * $sign[$count] -lt .34 -or (Read-RemoteNumber $Matches[1]) * $sign[$count] -gt .41 -or
-        ($fighter -and ((Read-RemoteNumber $Matches[3]) -le 0 -or (Read-RemoteNumber $Matches[2]) -ge $wait -or
+        ($fighter -and ((Read-RemoteNumber $Matches[3]) -le 0 -or (Read-RemoteNumber $Matches[2]) -ge $remaining -or
             (Read-RemoteNumber $Matches[3]) -ge (Read-RemoteNumber $Matches[2])))) { throw "$role bad cooldown pull" }
 
     if ($GuestChef) {

@@ -168,27 +168,27 @@ public sealed class RecruitedRoleTests : IDisposable
         Assert.Equal(0f, report.Remaining(now));
         Assert.Equal(0f, first.Clock.Wait);
 
-        // 报点后同步 Wait；1 秒后剩 28 秒，吃完一份 100% 食物减半至 14 秒。
+        // 8 鼠报点后 1 秒还剩 28 秒，吃完一份 100% 食物后剩 7 秒。
         report.Spend(now);
         firstMole.Wait = report.Remaining(now);
         Assert.Equal(29f, first.Clock.Wait);
 
         now += 1.0;
         first.Now = now;
-        Assert.True(report.ReduceByFraction(now, 0.5f));
+        Assert.True(report.ReduceByFraction(now, 0.75f));
         firstMole.Wait = report.Remaining(now);
-        Assert.Equal(14f, first.Clock.Wait);
+        Assert.Equal(7f, first.Clock.Wait);
 
         // 活换内鬼后，新内鬼 OnStart 直接继承剩余报点冷却。
         now += 4.0;
         using var second = SeatMole(out var secondMole);
-        Assert.Equal(10f, second.Clock.Wait);
+        Assert.Equal(3f, second.Clock.Wait);
         Assert.Equal(29f, second.Clock.Cooldown);
 
         // 新内鬼吃东西，减的是接手的这份冷却。
-        Assert.True(report.ReduceByFraction(now, 0.5f));
+        Assert.True(report.ReduceByFraction(now, 0.75f));
         secondMole.Wait = report.Remaining(now);
-        Assert.Equal(5f, second.Clock.Wait);
+        Assert.Equal(0.75f, second.Clock.Wait);
 
         // 再次报点后确认死亡，冷却立即清零。
         report.Spend(now);

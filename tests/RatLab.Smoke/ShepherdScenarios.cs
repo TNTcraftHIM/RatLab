@@ -822,9 +822,9 @@ internal static partial class Scenarios
         PickFood(Runner, 4198, .5f).CompleteInstantInteraction(Runner);
         PickFood(revived, 4199, 1f).CompleteInstantInteraction(revived);
         Tick(Time.time + .125f);
-        Require(Last(revived).Wait == 14.375f && Last(revived).Cooldown == 29,
-            "only the current body can halve the remaining report cooldown");
-        Tick(Time.time + 14.375f);
+        Require(Last(revived).Wait == 7.125f && Last(revived).Cooldown == 29,
+            "only the current body can remove three quarters of the remaining report cooldown");
+        Tick(Time.time + 7.125f);
         Net.Disconnect(Chef.OwnerClientId);
         InputController.instance.taunt = true;
         Draw();
@@ -965,55 +965,55 @@ internal static partial class Scenarios
         Require(Last(Runner).Wait == 20f && other.Meals == 2 && !Fighter.HeldObject && Runner.HungerAmountVar.Value == .25f &&
             meal.Meals == 0, "feeding, an interrupted bite and another player's food leave the report clock alone");
 
-        // 剩余 20 秒时吃 40% 面包 -> 减 20%，剩 16 秒；重复计分 RPC 去重，只生效一次。
+        // 剩余 20 秒时吃 40% 面包，减掉 30% 后剩 14 秒。重复计分只生效一次。
         meal.PickupInteractable.Drop(Runner);
         var bread = PickFood(Runner, 4203, .4f);
         bread.IncrementFoodEatenServerRpc(owner);
         bread.CompleteInstantInteraction(Runner);
         Tick(start + 10f);
-        Require(bread.Meals == 2 && Almost(Last(Runner).Wait, 16f) && Last(Runner).Cooldown == 30,
-            "forty percent food cuts a fifth of the remaining cooldown even if the native meal counter runs twice");
+        Require(bread.Meals == 2 && Almost(Last(Runner).Wait, 14f) && Last(Runner).Cooldown == 30,
+            "40% food cuts 30% of the remaining cooldown even if the native meal counter runs twice");
 
-        // 等到剩 8 秒，吃 50% 小奶酪 -> 剩 6 秒，再吃 10% 薯条 -> 剩 5.7 秒。
-        Tick(start + 18f);
+        // 剩 8 秒时吃 50% 小奶酪，剩 5 秒。再吃 10% 薯条，剩 4.625 秒。
+        Tick(start + 16f);
         PickFood(Runner, 4204, .5f).CompleteInstantInteraction(Runner);
-        Tick(start + 18f);
-        Require(Almost(Last(Runner).Wait, 6f) && Last(Runner).Energy == 0 && Last(Chef).Wait == 0,
-            "half food cuts a quarter of eight remaining seconds");
+        Tick(start + 16f);
+        Require(Almost(Last(Runner).Wait, 5f) && Last(Runner).Energy == 0 && Last(Chef).Wait == 0,
+            "50% food cuts 37.5% of eight remaining seconds");
         PickFood(Runner, 4205, .1f).CompleteInstantInteraction(Runner);
-        Tick(start + 18f);
-        Require(Almost(Last(Runner).Wait, 5.7f), "ten percent food cuts a twentieth of six remaining seconds");
+        Tick(start + 16f);
+        Require(Almost(Last(Runner).Wait, 4.625f), "10% food cuts 7.5% of five remaining seconds");
 
         PickFood(Runner, 4206, 0f).CompleteInstantInteraction(Runner);
         PickFood(Runner, 4207, -.25f).CompleteInstantInteraction(Runner);
         // No discount means no immediate frame. Wait for the ordinary 0.4-second broadcast.
-        Tick(start + 18.5f);
-        Require(Almost(Last(Runner).Wait, 5.2f), "empty and negative food leave the report deadline unchanged");
+        Tick(start + 16.5f);
+        Require(Almost(Last(Runner).Wait, 4.125f), "empty and negative food leave the report deadline unchanged");
         Bus.Inject(owner, packet);
-        Require(Almost(Last(Runner).Wait, 5.2f), "remaining cooldown still blocks a report");
+        Require(Almost(Last(Runner).Wait, 4.125f), "remaining cooldown still blocks a report");
 
-        // 读条吃完一份 100% 食物，剩余冷却减半，并正常回复饱食度。
+        // 读条吃完一份 100% 食物，剩余冷却降至四分之一，并正常回复饱食度。
         meal.PickupInteractable.PickupServerRpc(new(Runner), owner);
         meal.PickupInteractable.Update();
         meal.StartInteract(Runner);
         meal.Advance(meal.InteractionTime);
-        Tick(start + 18.5f);
-        Require(Almost(Last(Runner).Wait, 2.6f) && Last(Runner).Energy == 0 && Last(Chef).Wait == 0 &&
+        Tick(start + 16.5f);
+        Require(Almost(Last(Runner).Wait, 1.03125f) && Last(Runner).Energy == 0 && Last(Chef).Wait == 0 &&
             meal.Meals == 1 && !Runner.HeldObject && Runner.HungerAmountVar.Value == 1,
-            "finishing a full meal restores hunger and halves the remaining report cooldown");
+            "finishing a full meal restores hunger and leaves one quarter of the remaining report cooldown");
 
         Tick(start + 21.5f);
         Bus.Inject(owner, packet);
         Require(Last(Runner).Wait == 30, "the next report always costs the full opening tier");
-        // 满腹再吃，仍按食物本身的 FoodAmount 减一半的比例。剩 20 秒吃 40% 面包 -> 16 秒，吃整个番茄 -> 减半。
+        // 满腹仍按食物标称值计算。剩 20 秒吃 40% 面包后剩 14 秒，再吃整个番茄后剩 3.5 秒。
         Tick(start + 31.5f);
         PickFood(Runner, 4208, .4f).CompleteInstantInteraction(Runner);
         Tick(start + 31.5f);
-        Require(Runner.HungerAmountVar.Value == 1 && Almost(Last(Runner).Wait, 16f),
-            "eating while already full still cuts the cooldown by half of the food amount");
+        Require(Runner.HungerAmountVar.Value == 1 && Almost(Last(Runner).Wait, 14f),
+            "eating while already full still cuts the cooldown by 75% of the food amount");
         PickFood(Runner, 4209, 1f).CompleteInstantInteraction(Runner);
         Tick(start + 31.5f);
-        Require(Almost(Last(Runner).Wait, 8f), "a whole meal on a full stomach still halves the remaining cooldown");
+        Require(Almost(Last(Runner).Wait, 3.5f), "a whole meal on a full stomach still leaves one quarter of the wait");
     }
 
     private static void CheckMoleTuning()
@@ -1039,8 +1039,8 @@ internal static partial class Scenarios
                 "both markers cover the three-second jump window and honor longer marker settings");
             PickFood(Runner, 4210, .25f).CompleteInstantInteraction(Runner);
             Tick(Time.time + .125f);
-            Require(Almost(Last(Runner).Wait, 30 * .875f - .125f) && Last(Runner).Cooldown == 30,
-                "a quarter bar cuts an eighth of the remaining report cooldown");
+            Require(Almost(Last(Runner).Wait, 24.25f) && Last(Runner).Cooldown == 30,
+                "25% food cuts 18.75% of the remaining report cooldown regardless of marker duration");
         }
     }
 

@@ -97,7 +97,7 @@ internal static partial class RoomChecks
             Room.HunterY();
         yield return Delay(.15f);
         var meal = mole.HeldObject ? mole.HeldObject.GetComponent<RatEatable>() : null;
-        float portion = meal ? meal.FoodAmount / 2 : 0;
+        float portion = meal ? meal.FoodAmount * .75f : 0;
         float initial = mole.HungerAmountVar.Value;
         float fed = meal ? Mathf.Min(1f, initial + meal.FoodAmount) : initial;
         bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(mole) &&

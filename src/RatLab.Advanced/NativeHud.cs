@@ -23,13 +23,15 @@ internal static partial class NativeHud
     private static int _lockSeconds;
     internal static RectTransform LockPanel => _goalLock ? _goalLock.rectTransform : null;
     private static InteractElement _prompt;
+    private static readonly SpareActionRow QuietStepRow = new();
     private static StatusLine _result, _boost, _immunity, _injury, _hunt, _huntCost, _cageMove, _silent, _warden;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
-    private static (Job Job, ChefStyle Style, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
+    private static (Job Job, ChefStyle Style, bool Busy, bool Tug, int Presses, int EscapePresses, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Unavailable, bool Interacting,
-        double JumpUntil, string Taunt, bool ChefStunned, bool NoGrab) _lastSkill;
+        double JumpUntil, string Taunt, bool ChefStunned, bool NoGrab, bool Center) _lastSkill;
     private static SlicedFilledImage _struggleBar;
     private static Image _struggleTrack;
+    private static (string Language, bool Escape, int Left, string Label) _struggleText;
     private static Color _trackColor;
     private static float _fullUntil;
     private static ((string Id, string Key, string Language, TMP_FontAsset Font,
@@ -202,6 +204,7 @@ internal static partial class NativeHud
 
     private static void Build(GameScreen screen)
     {
+        HideStruggleBar();
         HudArt.DestroyOwned(_root);
         HudArt.DestroyOwned(_callout);
         HudArt.DestroyOwned(_goalLock);
@@ -236,6 +239,7 @@ internal static partial class NativeHud
 
     public static void Reset()
     {
+        RestoreMoleMap();
         _lastSkill = default;
         _lastCageBar = default;
         _lastSequence = 0;
@@ -269,6 +273,7 @@ internal static partial class NativeHud
         ClearMoleMarks();
         ClearShepherdTarget();
         ActionPrompt(null, null);
+        QuietStepRow.Release();
         _nextText = 0;
         ScoutVision.Hide();
         ScoutAlert.Hide();
@@ -449,7 +454,8 @@ internal static partial class NativeHud
             ChefChoiceHud.Draw(screen, offer, seconds);
         else
             ChefChoiceHud.Hide();
-        GoalLock.Hint(actor, screen, Text);
+        if (!LocalView.IsMole)
+            GoalLock.Hint(actor, screen, Text);
         bool roles = state.Phase == Phase.Match;
         bool chef = roles ? state.Job == Job.Chef : actor is ChefController;
         bool ghost = actor is GhostController;
@@ -471,6 +477,7 @@ internal static partial class NativeHud
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
+        DrawQuietStep(screen, state.Job == Job.Wisp ? localRat : null);
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
             localRat.CanControlCharacter() && Tug.CanPull(localRat);
         bool taunt = localRat && (tug || (role != null ? !role.Passive : state.Job != Job.None));
@@ -656,16 +663,20 @@ internal static partial class NativeHud
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
         float chefStun = chef && actor is ChefController stunChef ? ChefStun.Left(stunChef) : 0f;
         bool noGrab = chef && grip > 0f && !Recall.Pending(state.Actor);
-        var skill = (state.Job, state.Style, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
-            state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, unavailable, interacting, jumpUntil,
-            tug ? HudArt.Binding("Taunt", pathOnly: true) : null, chefStun > 0f, noGrab);
-        bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak;
         // 和房主采用相同的先后：被抱时也能放的技能先试，此刻放不成才写怎么挣扎。一次按键不能提示两个动作。
         bool struggling = tug && (role == null || !RoleGate.TakesTug(role) || cooling || RoleRuntime.View.BlockedBy != null);
-        if (struggling)
-            DrawStruggleBar(localRat, state, now);
+        string tauntPath = tug ? HudArt.Binding("Taunt", pathOnly: true) : null;
+        // 冷却或免疫时开始的半组先按完，下一组才从零开始累计挣脱。
+        int escapePresses = struggling && state.Job == Job.Fighter && state.Wait == 0 && state.EscapeLock == 0 &&
+            !LocalView.OrdinaryHalf ? Fighter.EscapePresses : 0;
+        if (struggling && tauntPath != Unbound)
+            DrawStruggleBar(localRat, state, now, escapePresses);
         else
             HideStruggleBar();
+        var skill = (state.Job, state.Style, busy, tug, state.Struggle, escapePresses,
+            state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, unavailable, interacting, jumpUntil,
+            tauntPath, chefStun > 0f, noGrab, _struggleBar != null);
+        bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak;
         float calloutScale = PlaceCallout(area);
         TickMoleMarks(mole, server);
         TickShepherdTarget(shepherd, !recruitHeld && jumpUntil > 0 ? active : 0f, server, refresh, interacting);
@@ -764,12 +775,35 @@ internal static partial class NativeHud
             DrawRole(role, actor, state, roleActive, wait, grip, refresh);
     }
 
+    // 鼠的原版按键栏没有厨师的趴下键。只借空行，判定和包扎优先。
+    private static void DrawQuietStep(GameScreen screen, RatController rat)
+    {
+        if (rat && TimingCheck.Ready && !TimingCheckHud.Visible && !BreakFree.Visible && Wisp.CanShowStep(rat))
+        {
+            string key = HudArt.Binding("Prone");
+            if (key != Unbound)
+            {
+                QuietStepRow.Show(screen, key, Wisp.Text[QuietStep.On(rat) ? "wisp.stop" : "wisp.start"]);
+                return;
+            }
+        }
+        QuietStepRow.Release();
+    }
+
     // 原版画面和行自身都会调用 UpdateText。覆盖词非空时，每次都会写回默认动作。
     [HarmonyPrefix, HarmonyPatch(typeof(InteractElement), nameof(InteractElement.UpdateText))]
     private static bool KeepAction(InteractElement __instance, ref string ___lastControlName)
     {
         if (!__instance.Enable || string.IsNullOrEmpty(__instance.ControlName))
             return true;
+        if (IsControl(__instance, "ShowTodo") && LocalView.IsMole)
+        {
+            // 内鬼仍能按原键看平面图。归队时让原版重新取任务键的说明。
+            ___lastControlName = null;
+            HudArt.Set(__instance.ControlText, InputController.instance.GetActionDisplayString(__instance.ControlName));
+            HudArt.Set(__instance.InteractText, SokTerms.label_floorplan.Translate());
+            return false;
+        }
         bool social = IsControl(__instance, "Taunt") || IsControl(__instance, "Emote");
         bool hide = (social && PuppetView.Watching(Puppet.Shell)) || PropHint.HideControl(__instance.ControlName);
         if (hide)
@@ -860,38 +894,58 @@ internal static partial class NativeHud
         }
     }
 
-    // GameScreen.Update 先显示原版交互。LateUpdate 只借用空闲的救援条，保留原位置、填充和文字。
-    private static void DrawStruggleBar(RatController rat, in Frame state, float now)
+    // GameScreen.Update 每帧先清文字，再写原版交互。同一帧重画时也认得自己刚写的那一句。
+    private static bool CanUseStruggleBar(PlayerController actor, SlicedFilledImage bar)
+    {
+        if (!bar || !_screen || _screen.StatusBar != bar || !_screen.StatusBarText || (actor && actor.GetCurrentInteractable()))
+            return false;
+        string text = _screen.StatusBarText.text;
+        return string.IsNullOrEmpty(text) || (_struggleBar == bar && text == _struggleText.Label);
+    }
+
+    private static void DrawStruggleBar(RatController rat, in Frame state, float now, int escapePresses)
     {
         var bar = _screen.StatusBar;
-        if (!bar || rat.GetCurrentInteractable() || (_screen.StatusBarText && !string.IsNullOrEmpty(_screen.StatusBarText.text)))
+        if (!CanUseStruggleBar(rat, bar))
         {
             SetStruggleBar(null);
             return;
         }
-        bool half = state.Struggle % 2 != 0;
-        if (_struggleBar != bar || _lastSkill.Job != state.Job || half)
+        bool escape = escapePresses > 0;
+        // 普通挣扎按完两下时房主计数已归零，短暂亮满一次。格斗家只画整次挣脱的累计进度。
+        if (escape || state.Struggle != 0 || _struggleBar != bar || _lastSkill.Job != state.Job)
             _fullUntil = 0;
-        else if (_lastSkill.Presses != state.Struggle)
+        else if (_lastSkill.Presses == 1 && _lastSkill.EscapePresses == 0)
             _fullUntil = now + .14f;
         SetStruggleBar(bar);
-        bar.fillAmount = half ? .5f : now < _fullUntil ? 1f : 0f;
+        int total = escape ? escapePresses : 2;
+        int count = now < _fullUntil ? total : state.Struggle;
+        int left = total - count;
+        if (_struggleText.Language != _language || _struggleText.Escape != escape || _struggleText.Left != left)
+        {
+            string label = left == 0 ? Text["action.struggle"] :
+                left == 1 ? Text[escape ? "escape.last" : "struggle.last"] :
+                Text.Format(escape ? "escape.more" : "struggle.more", left);
+            _struggleText = (_language, escape, left, label);
+        }
+        HudArt.Set(_screen.StatusBarText, _struggleText.Label);
+        bar.fillAmount = count / (float)total;
         bar.transform.parent.localScale = Vector3.one;
     }
 
     internal static void HideStruggleBar()
     {
         var bar = _struggleBar;
-        SetStruggleBar(null);
-        if (!bar)
+        if (ReferenceEquals(bar, null))
             return;
         var actor = GameManager.instance ? GameManager.instance.GetControlledPlayerController() : null;
-        if ((!actor || !actor.GetCurrentInteractable()) &&
-            (!_screen || !_screen.StatusBarText || string.IsNullOrEmpty(_screen.StatusBarText.text)))
+        if (CanUseStruggleBar(actor, bar))
         {
+            HudArt.Set(_screen.StatusBarText, string.Empty);
             bar.fillAmount = 0;
             bar.transform.parent.localScale = Vector3.zero;
         }
+        SetStruggleBar(null);
     }
 
     private static string HeldHint(string id, string key)
@@ -921,28 +975,27 @@ internal static partial class NativeHud
     {
         string action = _lastSkill.Taunt == Unbound ? null : Text["action.struggle"];
         string key = ActionPrompt("Taunt", action);
-        bool fighter = state.Job == Job.Fighter;
-        bool escape = fighter && state.Wait == 0 && state.EscapeLock == 0;
-        int required = escape ? Fighter.EscapePresses : 0;
-        int count = _lastSkill.OrdinaryHalf ? 0 : state.Struggle;
+        int required = _lastSkill.EscapePresses;
+        bool showEscape = required > 0 && !_lastSkill.Center;
         if (refresh)
         {
             _hint.color = Color.white;
-            // 还差几次由技能条写。
-            HudArt.Set(_hint, HeldHint(escape ? "struggle.escape" : "struggle.tug", key));
+            // 救援条让给别的交互时，左下角才补按键说明和挣脱进度。
+            HudArt.Set(_hint, _lastSkill.Center ? "" : HeldHint(showEscape ? "struggle.escape" : "struggle.tug", key));
         }
         if (!primary)
             return;
-        float ratio = escape ? count / (float)required :
+        float ratio = showEscape ? state.Struggle / (float)required :
             RoleRuntime.Of(state)?.Reserve == null && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
-        _primary.Set(ratio, SkillColor(escape && _lastSkill.Taunt != Unbound));
+        _primary.Set(ratio, SkillColor(required > 0 && _lastSkill.Taunt != Unbound));
         if (!refresh)
             return;
         _primary.Root.localScale = Vector3.one;
         _primary.Root.anchoredPosition = Vector2.zero;
-        string value = escape ? Text.Format("meter.struggle", count, required) :
+        string value = showEscape ? Text.Format("meter.struggle", state.Struggle, required) :
             state.Wait > 0 ? Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) :
-            fighter ? Text.Format("meter.immunity", Mathf.Max(1, Mathf.CeilToInt(state.EscapeLock - age))) :
+            state.Job == Job.Fighter && state.EscapeLock > 0 ?
+                Text.Format("meter.immunity", Mathf.Max(1, Mathf.CeilToInt(state.EscapeLock - age))) :
             Text["blocked.held"];
         _primary.Label(Words.JobName(state.Job), value, null);
     }

@@ -124,11 +124,11 @@ internal static partial class RoomChecks
             return count;
         }
         int caught = CaughtScore();
-        mole.HungerAmountVar.Value = .48f;
+        mole.HungerAmountVar.Value = .98f;
         bool recruited = HunterShift();
         Check("Shift recruits without dropping, feeding or cage points", recruited &&
             chef.HeldRat == mole && mole.IsHeldByChef && !mole.IsInCage() && CaughtScore() == caught &&
-            mole.HungerAmountVar.Value == .48f && Shepherd.IsMole(owner));
+            mole.HungerAmountVar.Value == .98f && Shepherd.IsMole(owner));
         if (!recruited)
             yield break;
         yield return Delay(.2f);
@@ -385,6 +385,8 @@ internal static partial class RoomChecks
         Room.HunterG();
         Check("the chef cannot use the previous mole's landing after switching", chef.IsControlled &&
             !HunterShift() && !Room.TryChefSkill() && Near(start, chef.CharacterController.transform.position));
+        if (_failed == 0)
+            yield return CheckMoleTasks(second, first);
     }
 
     private static IEnumerator CheckMoleHunger(RatController mole, RatController other)
@@ -459,7 +461,7 @@ internal static partial class RoomChecks
                 (gun ? p.TryGetComponent<GunInteractable>(out var weapon) && weapon.IsSpawned : p.ItemId == "cheese"))
             .OrderBy(p => p.HoldRadius).FirstOrDefault();
         Check($"{scene} has an unused original item and a ready mole", item && mole.IsControlled &&
-            Session.LastReport.Count == 0 && Jobs.State(mole).Wait == 0);
+            mole.HungerAmountVar.Value == 1f && Session.LastReport.Count == 0 && Jobs.State(mole).Wait == 0);
         if (_failed != 0)
             yield break;
         var home = new Pose(item.transform.position, item.transform.rotation);
@@ -519,6 +521,7 @@ internal static partial class RoomChecks
             yield return Delay(.2f);
             Check($"{scene} item follows after physics, mole stays put and the window is spent once",
                 AtHand() && Near(mouse, mole.CharacterController.transform.position) && Shepherd.Recruit == mole &&
+                mole.HungerAmountVar.Value == .25f &&
                 Jobs.State(mole).Job == Job.Mole && System.Math.Abs(readyAt - Now() - Jobs.State(mole).Wait) < .01 &&
                 ShepherdJump.Until(chef) == 0 && Jobs.State(chef).BoostUntil == 0 && !HunterShift() && !Room.TryChefSkill());
             Snapshot(scene);
@@ -667,6 +670,13 @@ internal static partial class RoomChecks
             $"{mark.Actor}@{ReportPoint(mark):F3} d2={(ReportPoint(mark) - origin).sqrMagnitude:F6}"));
         Room.Trace($"Shepherd before Shift frame={Time.frameCount} origin={origin:F3} grounded={chef.CharacterController.isGrounded} " +
             $"marks={candidates} chosen={firstSafe.Kind}/{firstSafe.Actor} expected={destination:F3}");
+        // 手册「牧羊人和内鬼」的 75% 门槛。两次按键用同一轮报点，第一次不够，第二次刚好。
+        double until = ShepherdJump.Until(chef);
+        mole.HungerAmountVar.Value = .7499f;
+        Check("just below 75% leaves the original window, position and hunger untouched",
+            until > 0 && !HunterShift() && ShepherdJump.Until(chef) == until && Near(cook.position, origin) &&
+            mole.HungerAmountVar.Value == .7499f);
+        mole.HungerAmountVar.Value = .75f;
         bool jumped = HunterShift();
         var actualPoint = cook.position;
         float moved = Vector3.Distance(actualPoint, origin);
@@ -675,6 +685,7 @@ internal static partial class RoomChecks
             $"actual={actualPoint:F3} moved={moved:F4} error={error:F4} held={chef.IsHoldingItem} until={Jobs.State(chef).BoostUntil:F4}");
         Check("Shift moves only the chef near the closest safe reported position",
             firstSafe.Kind == EffectKind.Echo && jumped && moved > .45f && error < .05f && !chef.IsHoldingItem);
+        Check("landing at the 75% threshold spends exactly the remaining hunger", jumped && mole.HungerAmountVar.Value == 0);
         Check("the mole keeps both position and held cheese",
             Vector3.Distance(molePosition, mole.CharacterController.transform.position) < .01f &&
             cheese && cheese.HeldBy == mole && mole.HeldObject == cheese);

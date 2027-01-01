@@ -30,6 +30,10 @@ meter.stamina	{0}% 体力	Stamina {0}%
 meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 action.struggle	挣扎	Struggle
+struggle.more	挣扎 · 再按 {0} 下	Struggle · {0} more taps
+struggle.last	挣扎 · 再按 1 下	Struggle · 1 more tap
+escape.more	挣脱 · 再按 {0} 下	Break free · {0} more taps
+escape.last	挣脱 · 再按 1 下	Break free · 1 more tap
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.escape	连按 {0} 挣脱	Keep tapping {0} to break free.
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}

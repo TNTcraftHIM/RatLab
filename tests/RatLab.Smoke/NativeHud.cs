@@ -39,6 +39,7 @@ internal static class NativeHud
     internal static string Unbound => Text["binding.unbound"];
     internal static string ShepherdCueKey => null;
     private static WildcardCueState _wildcardCue;
+    internal static void DrawMoleMap(bool mole) { }
     internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
     public static void Reset()
     {

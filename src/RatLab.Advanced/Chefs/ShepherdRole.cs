@@ -21,7 +21,8 @@ internal sealed class ShepherdRole : RoleLogic
         Numbers = new[] { Swap, Boost },
         AllowWhile = Situation.Carrying,
         Logic = () => new ShepherdRole(),
-        View = () => new ShepherdView()
+        View = () => new ShepherdView(),
+        Received = ShepherdJump.Play
     };
 
     // 开局数值发给全员。报点、传送和追击都读这一份。
@@ -36,7 +37,11 @@ internal sealed class ShepherdRole : RoleLogic
         SyncJump();
     }
 
-    protected override bool OnUse(in RoleUse use)
+    protected override bool OnUse(in RoleUse use) => Begin();
+
+    protected override void OnAgain(in RoleUse use) => Begin();
+
+    private bool Begin()
     {
         if (Chef is not { } chef)
             return false;
@@ -44,23 +49,18 @@ internal sealed class ShepherdRole : RoleLogic
         {
             if (Shepherd.Alone(chef))
                 Refuse("shepherd.ally");
+            else if (!chef.HeldRat && ShepherdJump.Until(chef) > 0 && !Shepherd.CanFundJump(Shepherd.Recruit))
+                Refuse("shepherd.hungry");
             return false;
         }
         SyncJump();
         return true;
     }
 
-    protected override void OnAgain(in RoleUse use)
+    protected override void OnReceive(in RoleSignal signal)
     {
-        if (Chef is not { } chef)
-            return;
-        if (!Shepherd.Begin(chef))
-        {
-            if (Shepherd.Alone(chef))
-                Refuse("shepherd.ally");
-            return;
-        }
-        SyncJump();
+        if (ShepherdJump.Confirm(signal, out var route))
+            SignalAll(ShepherdJump.Smoke, route);
     }
 
     protected override void OnTick()
@@ -123,6 +123,9 @@ internal sealed class ShepherdView : RoleView
 
     protected override bool Glow() => false;
 
+    protected override string Hint() =>
+        Active && NativeHud.ShepherdCueKey == "shepherd.callout-ready" ? "shepherd.jump-cost" : null;
+
     protected override float? Fill()
     {
         if (Chef is not { } chef)
@@ -144,6 +147,7 @@ internal sealed class ShepherdView : RoleView
             return NativeHud.ShepherdCueKey switch
             {
                 "shepherd.callout-ready" => null,
+                "shepherd.callout-hungry" => "shepherd.hungry",
                 "shepherd.callout-unbound" => "shepherd.ready",
                 "shepherd.callout-blocked" => "shepherd.blocked",
                 _ => ""
@@ -163,7 +167,7 @@ internal sealed class ShepherdView : RoleView
         {
             float left = Mathf.CeilToInt(Left * 10f) / 10f;
             string cue = NativeHud.ShepherdCueKey;
-            if (cue is "shepherd.callout-ready" or "shepherd.callout-unbound" or "shepherd.callout-blocked")
+            if (cue is "shepherd.callout-ready" or "shepherd.callout-hungry" or "shepherd.callout-unbound" or "shepherd.callout-blocked")
                 return NativeHud.Text.Format("meter.remaining", left);
             return ShepherdRole.Text.Format(chef.HeldRat ? "shepherd.jump-hands" : "shepherd.jump-busy", left);
         }

@@ -21,6 +21,23 @@ internal static class LocalView
     private static float FrameAge => Time.unscaledTime - _receivedAt;
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
+
+    // 死亡换成幽灵，或个人帧暂时中断时，内鬼席位仍有效。练习房还要跟随当前视角。
+    internal static bool IsMole
+    {
+        get
+        {
+            if (!Shepherd.Recruited || !CurrentRound || _state.Phase != Phase.Match)
+                return false;
+#if RATLAB_PRACTICE
+            var actor = GameManager.instance.GetControlledPlayerController();
+            return actor && Shepherd.IsMole(Plugin.Seat(actor));
+#else
+            return Shepherd.IsMole(GameManager.instance.NetworkManager.LocalClientId);
+#endif
+        }
+    }
+
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
     internal static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) && !Gamble.Contains(_state.Actor) &&
         GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
@@ -321,6 +338,7 @@ internal static class LocalView
 
     public static void Draw()
     {
+        NativeHud.DrawMoleMap(IsMole);
         if (DuelView.State.Phase != DuelPhase.None)
             DuelView.Tick(CurrentRound);
         Exile.Draw(CurrentRound);
