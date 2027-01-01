@@ -282,7 +282,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [机器厨师](../src/RatLab.Advanced/Patrol.cs)由房主驱动，巡逻、追鼠，扣住一只就停步。真人拿物或抱鼠时它仍在活动。[BreathAudio.UpdateWarden](../src/RatLab.Advanced/BreathAudio.cs)保留真人脚步，另在机器厨师脚下播放脚步声，不触发真人震动。侦察轮廓和警觉只认真人。
 - [守望者](../src/RatLab.Advanced/Sentry.cs)与赌徒一样要求全员同版、真人单厨和至少一只鼠。机器厨师沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。机器厨师从站立眼高向下俯视 14°，视野随它移动和转向。至少两个鼠身可见点通过视野、距离与遮挡检查就算看见，立即追最近的可见鼠。同一身体连续可见满 0.6 秒后，再核对 `ChefBot.InteractDistance`、手到身体的净空及抓取保护。只在实际扣鼠后亮[红眼](../src/RatLab.Advanced/StandIn.cs)，向守望者提示机器厨师所在位置。
 - [空手折返](../src/RatLab.Advanced/Recall.cs)读条默认 0.8 秒，期间机器停步、停止警戒，真人不能手动抓取。复核 `RecallLand` 的厨师与截止时刻，解除读条锁，再由房主对仍被扣的同一只鼠执行原版 `PickUpRatServerRpc`。核对 `HeldRat` 与 `HeldByVar`，随后移除机器厨师，由拥有端传送。对照持有同步先于落地消息、扣留到期、落点受阻和萨满落雷中断。
-- [任务回退](protocol.md#任务回退)由 [LocalView](../src/RatLab.Advanced/LocalView.cs) 调用 [KickPrompt](../src/RatLab.Advanced/KickPrompt.cs)，使用键空闲时借用厨师的抓鼠提示和读条。本机对准同一机关按满 1 秒只提交一次。复查提前松手、换目标、原版交互抢占和换局时都不提交。[房主](../src/RatLab.Advanced/KickAction.cs)复核厨师状态、目标和此前成功次数，由 [CounterKick](../src/RatLab.Advanced/CounterKick.cs) 按服务铃、电脑或抽纸的实际进度处理。
+- [任务回退](protocol.md#任务回退)由 [LocalView](../src/RatLab.Advanced/LocalView.cs) 调用 [KickPrompt](../src/RatLab.Advanced/KickPrompt.cs)。使用键空闲时，厨师的抓鼠提示改为「回退进度」（Undo progress），读条显示「正在回退」（Undoing progress）。本机对准同一机关按满 1 秒只提交一次。复查提前松手、换目标、原版交互抢占和换局时都不提交。[房主](../src/RatLab.Advanced/KickAction.cs)复核厨师状态、目标和此前成功次数，由 [CounterKick](../src/RatLab.Advanced/CounterKick.cs) 按服务铃、电脑或抽纸的实际进度处理。
 - [开笼时机判定](../src/RatLab.Advanced/CageCheck.cs)读取 `CageDoorInteractable` 的 `InteractionTime`、`FillAmountVar`、`InteractingPlayer`，监听 `IsTimingVar` 区分每次长按。失误按原版 `ShowAlertClientRpc` 报出笼位，不写开门状态、进度或救援分。开笼、拆夹和治疗的预告音由 [TimingCheck](../src/RatLab.Advanced/TimingCheck.cs) 在操作端播放，复用 `AudioManager.ButtonHover`。
 - [鼠夹预览](../src/RatLab.Advanced/TrapPreview.cs)调用原版私有实例方法 `Placeable.GetFreePlacePosition()`，其返回类型是 `Vector3?`。只在能放置时绘制原版鼠夹的半透明模型。预览不参与碰撞，实际放置仍由原版重新求点。鼠夹触发后厨师可见原地标记，警报音沿用原版。其他眩晕不加鼠夹标记。
 - [LobbySync](../src/RatLab.API/LobbySync.cs) 由 `Panel.LateUpdate` 驱动。进入大厅时登记 NGO 命名消息、状态变化和断线回调，房主另订阅停服。离厅时清空界面快照。正常开局只给退出大厅时尚未上报的原连接保留补报机会，到 `Round.Active` 生效为止。`Round.Started` 回调结束后清理报告。断线、换网络实例或卸载时清理旧登记。详见[大厅协议](protocol.md#大厅同步)。
@@ -333,7 +333,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 双端任务用[记录核对脚本](../tests/RatLab.GoalsPair/Check-PairEvidence.ps1)按场景检查。[消息长度表](../tests/RatLab.LocalPair/Wire.ps1)包含局次和种类。下面是脚本要求，实测结果另见[验证记录](verification.md)。
 
-- [Kick](../tests/RatLab.GoalsPair/Check-KickEvidence.ps1) 六局轮换厨师，核对关阀、长按提交、取消、零扣量和已完成任务。对照 `KICK_USE` 和 `KICK_SAMPLE`，按满一次只提交一次，回退前后的次数与进度相符。
+- [任务回退](../tests/RatLab.GoalsPair/Check-KickEvidence.ps1)（`Kick`）六局轮换厨师，核对关阀、长按提交、取消、零扣量和已完成任务。对照 `KICK_USE` 和 `KICK_SAMPLE`，按满一次只提交一次，回退前后的次数与进度相符。
 - [Kitchen](../tests/RatLab.GoalsPair/Check-KitchenEvidence.ps1) 两局换边和换主题。核对鼠端交互提示、Unity 使用键按下与松开、两处割口、重放首刀、两种烧纸、两次扣星和返厅清理。客机当鼠时房主应收到四次操作和一次重放，房主当鼠时本机直调。[探针](../tests/RatLab.GoalsPair/KitchenRound.cs)在缺少键鼠时可临时添加 Unity 输入设备，不能据此确认实体键鼠手感。
 
 `CheckActionMessages`、`CheckCardActions`、`CheckTarotDraw`、`CheckPrivateBowls` 与 `CheckBowlRoom` 核对[消息布局](../src/RatLab.Advanced/Rules/CardMessages.cs)、抽牌、猜碗收件人及原版进出碗和抓取入口。另查[塔罗收发](../tests/RatLab.Tests/Transport/CardSessionTests.cs)、[猜碗收发](../tests/RatLab.Tests/Transport/GambleSessionTests.cs)和[阶段边界](../tests/RatLab.Tests/GambleRulesTests.cs)。实际时序和操作见[三端检查](maintenance.md#三端检查)。

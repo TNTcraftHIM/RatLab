@@ -1,12 +1,12 @@
 # Rat Lab 公开分发前检查清单
 
-按[房主的决定](decisions.md#发布和权限)，首发前的测试包沿用开发号 v57（`0.0.57`）。获准首发后才改为 `1.0.0`，按[发布步骤](#公开那天一次做完)重新打包和验收。进度见[项目状态](status.md)。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
+按[房主的决定](decisions.md#发布和权限)，从 v58 起，交给玩家的每批新内测包都在单独的打包分支升号并更新说明，原包转发沿用原号。已交付批次见[验证记录](verification.md#首发前的内测交付)。首发线获准后才改为 `1.0.0`，按[发布步骤](#公开那天一次做完)重新打包和验收。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
 **旧版记录见 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传。
 
 2026-12-31 复核两站的公开规则。游戏分区与加载器查询记录见下文。正式提交前再次检查版本、规则、材料及授权。
 
-| 发布去向 | 开发版测试包与结构 | 发布前还缺什么 |
+| 发布去向 | 包名和结构示例（开发线 `0.0.57`） | 发布前还缺什么 |
 | --- | --- | --- |
 | [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v57-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下六个 DLL，共 8 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
 | [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v57-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
@@ -14,7 +14,7 @@
 
 [中英文指南](localization.md)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)不随包发，玩家到 GitHub 看。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
 
-两份平台包计划使用 **BepInEx 5.4.23.5 Windows x64** 作为外部依赖。文件名只说明用途，不能证明已经过平台审核。不要把朋友包、练习插件、测试工具、配置、日志、游戏程序集或提取的原版素材追加进去。地图由玩家本机加载游戏资源。
+两份平台包计划使用 **BepInEx 5.4.23.5 Windows x64** 作为外部依赖。文件名只说明用途，不能证明已经过平台审核。不要把朋友包、练习插件、[测试房](../extensions/TestRoom/README.md)、测试工具、配置、日志、游戏程序集或提取的原版素材追加进去。地图由玩家本机加载游戏资源。
 
 ## 先由作者决定
 
@@ -41,13 +41,16 @@
 
 ## 本地候选包
 
-[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包及单行 `SHA256SUMS.txt`。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。两份说明直接面向拿到文件的玩家。[GitHub Release 正文](../release/GITHUB.md)不进任何包。准备候选时核对平台标题、ZIP 名、插件和加载器版本、手动安装目录。构建和验证状态另记在[验证记录](verification.md)。
+[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。两份说明直接面向拿到文件的玩家。[GitHub Release 正文](../release/GITHUB.md)不进任何包。准备候选时核对平台标题、ZIP 名、插件和加载器版本、手动安装目录。构建和验证状态另记在[验证记录](verification.md)。
 
-以下是后续打包步骤，须先备好同版朋友包及加载器缓存。第一行生成或更新本地候选，第二行对已有候选和清单逐字节复核，不改动原件。已另存可信朋友包摘要时，两行均可加 `--sha256` 并在其后传入朋友包的 64 位十六进制摘要。
+备好同批完整包和加载器缓存。从验收记录取得完整包的 SHA-256，生成和复核都用这一份摘要。只做本地库存核对时可省略 `--sha256`，此时读取同目录的单行清单。
 
 ~~~powershell
-python -B eng/platform_packages.py
-python -B eng/platform_packages.py --check
+$verified = Read-Host '输入本批完整包的 SHA-256'
+python -B eng/platform_packages.py --sha256 $verified
+if ($LASTEXITCODE) { throw '生成平台包失败。' }
+python -B eng/platform_packages.py --check --sha256 $verified
+if ($LASTEXITCODE) { throw '平台包或清单不符。' }
 ~~~
 
 - [ ] 核对 `.artifacts/platform-packages/` 中的两个 ZIP 及该目录自己的 `SHA256SUMS.txt`。该清单只列两份候选，不能拿朋友包的摘要核对平台包。没有当前输入时先按[本地打包](maintenance.md#本地打包)准备，保留旧版归档。
@@ -85,7 +88,7 @@ python -B eng/platform_packages.py --check
 
 - [ ] 按[首次投稿指南](https://wiki.thunderstore.io/mods/your-first-upload)确认 Team、维护成员和长期包名。个人作者也需要 Team，团队名不可改。尚未核验任何账号或 Team 的权限。
 - [ ] 核对[包格式](https://wiki.thunderstore.io/mods/creating-a-package)。根目录为 256×256 PNG 的 `icon.png`、UTF-8 `README.md`、UTF-8 `manifest.json`。六个 DLL 在 `plugins/`。[BepInEx 打包规则](https://wiki.thunderstore.io/mods/packaging-your-mods)允许省略 `BepInEx/` 前缀，该游戏按配置将插件跟踪到子目录。手装时同样只将六个 DLL 放到 `BepInEx/plugins/` 下。
-- [ ] 清单的 `version_number` 须与[项目版本](../Directory.Build.props)一致，开发版为 `0.0.57`，首发为 `1.0.0`。核对 `name` = `RatLab`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
+- [ ] 清单的 `version_number` 须与[项目版本](../Directory.Build.props)一致，首发为 `1.0.0`。核对 `name` = `RatLab`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
 - [ ] 选 `Mods`。按前述 AI 使用记录核对 `AI Generated` 分类。含 AI 生成代码或资源时按[全站规则](https://wiki.thunderstore.io/moderation/global-rules)加选。仅 README 或图标通常不强制，仍应核对最终包所含代码和其他素材。未测试或不能工作的 AI 模组禁止上传。排除混淆代码、下载执行外部代码、自更新、暗中收集用户信息和开发用文件。每版核对内容分级及[投稿页](https://thunderstore.io/package/create/)显示的社区附加规则。
 - [ ] 在干净配置档用 **Import local mod** 导入最终 ZIP，核对插件位置、加载器、启动日志、F8 和实际房规。区分本地导入、手装依赖、从平台按清单自动装依赖三种结果。若只有手工装依赖才能运行，记录限制，不能声称自动安装已通过。
 - [ ] [更新](https://wiki.thunderstore.io/mods/updating-a-package)沿用 Team 和包名，版本号递增。已发版本除 README 与变更记录外不能原位替换。即使[弃用](https://wiki.thunderstore.io/moderation/removing-a-package)，仍可能作为依赖下载。
@@ -112,15 +115,15 @@ pwsh --version; gh --version; gh auth status
      ~~~powershell
      git grep -nE "待填|TO FILL IN" -- release
      git grep -nE "跨电脑|不同电脑|两台电脑|跨机|异地|different PCs|two-PC|two PCs" -- CHANGELOG.md README.md README.zh-CN.md release docs/install.md docs/install.en.md docs/first-night.md docs/modding.md docs/modding.en.md docs/status.md docs/verification.md docs/guide extensions/RatLab.Rooms/README.md
-     git grep -nE "v57|0[.]0[.]57|尚未公开|等项目公开|repository is public|内测|朋友局|v56|发布候选|朋友局候选|下一版|首发前|Pre-release builds" -- CHANGELOG.md README.md README.zh-CN.md release docs/status.md docs/install.md docs/install.en.md docs/first-night.md docs/guide docs/maintenance.md docs/compatibility.md docs/design.md docs/localization.md docs/modding.md docs/modding.en.md docs/api.md docs/architecture.md docs/hooks.md docs/playtest.md docs/protocol.md extensions examples guide tests
+     git grep -nE "v[0-9]{2,}|0[.]0[.][0-9]+|尚未公开|等项目公开|repository is public|内测|朋友局|发布候选|朋友局候选|下一版|首发前|Pre-release builds" -- CHANGELOG.md README.md README.zh-CN.md release docs/status.md docs/install.md docs/install.en.md docs/first-night.md docs/guide docs/maintenance.md docs/compatibility.md docs/design.md docs/localization.md docs/modding.md docs/modding.en.md docs/api.md docs/architecture.md docs/hooks.md docs/playtest.md docs/protocol.md extensions examples guide tests
      ~~~
 
-     改完后先将首发集成分支（如 `claude/next-57`）合进 `review/next` 并提交第 1 步的改动，再进入第 2 步，保证第 2 步记录的提交号和打包输入一致。
+     将[首发集成分支](status.md)合进 `review/next`，提交第 1 步的改动，再进入第 2 步。保留内测打包分支的独立版本记录。
    - 第一条应无输出。逐条核对其余结果，只更新首发要用的内容，保留历史批次的版本、摘要和回查链接。确认第 1 步的改动已提交，工作树干净。
    - 撤回：能，改回来就行。
 2. [ ] **打包并提交记录。** 平台说明会装进两个平台包，所以排在第 1 步后面。
-   - 按[本地打包](maintenance.md#本地打包)出完整包，再按[本地候选包](#本地候选包)出两份平台包。补齐[变更记录](../CHANGELOG.md)和[验证记录](verification.md)（写入本次打包对应的提交号与三份归档的 SHA-256），再提交并推送到 `origin/review/next`。打包后若改了代码或包内文件，包括平台说明，重新打包并复核受影响的归档。
-   - 确认：`python -B eng/release_preflight.py` 和 `python -B eng/platform_packages.py --check` 都通过。用这份完整包进游戏开过一局。[变更记录](../CHANGELOG.md)与[验证记录](verification.md)已补齐，且第 1～2 步的提交已推送到 `origin/review/next`。
+   - 按[本地打包](maintenance.md#本地打包)出完整包并实测一局，记录提交号和 SHA-256。按[本地候选包](#本地候选包)生成并复核两站包。若 D7 改了 Thunderstore 包名，先同步清单、说明和示例依赖。改动包内文件后，重新生成受影响的包并复核。
+   - 确认 `python -B eng/release_preflight.py --sha256 $verified` 通过。把三份归档摘要写入[验证记录](verification.md)，补齐[变更记录](../CHANGELOG.md)，将第 1～2 步提交推送到 `origin/review/next`。
    - 撤回：能，重新打一份并更新提交。
 3. [ ] **合进 `main`。** GitHub 首页显示 `main`，不合的话别人看到的是旧说明。
    - 做：先确认 `origin/review/next` 已包含第 1～2 步的提交并通过 `python -B eng/verify.py`，再快进推送到 `main`。
@@ -168,7 +171,11 @@ pwsh --version; gh --version; gh auth status
      $bundle = Join-Path '.artifacts/dist' (Get-RatLabReleaseName $version)
      $out = ".artifacts/github-release-$tag"
      New-Item -Path $out -ItemType Directory -ErrorAction Stop | Out-Null
-     Copy-Item -Path $bundle, extensions/RatLab.Rooms/Editor/room-editor.html, extensions/RatLab.Rooms/Editor/Samples/*.room -Destination $out -ErrorAction Stop
+     $editor = 'extensions/RatLab.Rooms/Editor'
+     Copy-Item -LiteralPath $bundle, "$editor/room-editor.html", "$editor/Samples/ScreenedHatch.room", "$editor/Samples/SplitDining.room" -Destination $out -ErrorAction Stop
+     $verified = Read-Host '输入第 2 步验收记录里的完整包 SHA-256'
+     python -B eng/release_preflight.py (Join-Path $out (Split-Path $bundle -Leaf)) --sha256 $verified
+     if ($LASTEXITCODE) { throw '完整包和验收记录不符。' }
      $sums = Get-ChildItem $out | Sort-Object Name | Get-FileHash | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path $_.Path -Leaf) }
      Set-Content $out/SHA256SUMS.txt (($sums -join "`n") + "`n") -NoNewline -Encoding ascii
      $files = (Get-ChildItem $out).FullName
@@ -196,6 +203,7 @@ pwsh --version; gh --version; gh auth status
    - 确认：图能显示。安装说明、职业手册和地图手册能打开。能下载完整包，SHA-256 对得上。`room-editor.html` 下载后能在浏览器里打开。Issues 能打开。
    - 撤回：这一步只看不改。发现错字直接改 `main`，包有问题就按第 6 步的撤回处理。
 9. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
+   - 两站分别上传前，用 `Get-FileHash` 核对所选 ZIP 和第 2 步记录的对应站点摘要。
    - 在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传第 2 步核验过的 `RatLab-v1.0.0-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
    - 确认：文件扫描通过，没登录的浏览器能打开页面。
    - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。

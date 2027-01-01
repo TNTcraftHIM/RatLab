@@ -42,7 +42,7 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 ### Choose your next round
 
 - **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
-- **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Chef can kick tasks](#chef-can-kick-tasks) separately.
+- **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Undo rat tasks](#undo-rat-tasks) separately.
 - **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
 - **Try another route.** Under **F8 → Maps**, set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
@@ -92,14 +92,14 @@ Roles and tasks use the network channel `ratlab.advanced.0.0.57`. Everyone needs
 
 **There are three ways to reset.** **Reset** beside a role restores that role only. **Reset this tab** at the bottom restores every switch and number on the tab. **Reset everything**, under **Changes** on the **Match** tab, covers all tabs. The last two ask you to press again. You can still edit settings while their main switch is off.
 
-### Chef can kick tasks
+### Undo rat tasks
 
-The host can change this under **F8 → Chef → Chef utilities**. It starts on and works with **Versus roles**, **Task variants** or both. The chef can set back a revealed task that has some progress and hasn’t reached its goal. Tasks on pause keep their progress.
+The host can change this under **F8 → Chef → Chef utilities**. It starts on and works with **Versus roles**, **Task variants** or both. The chef can undo some progress on a revealed task before it reaches its goal. Tasks on pause keep their progress.
 
-- **Service bell, paper towel dispenser or computer.** With empty hands, aim at the target. When **Kick** appears, hold **Use** (default **E**) for **1 second**. Releasing early or looking away cancels the kick. Release and press again for another kick. Kicking the computer also clears the answer being typed.
-- **Faucets and beer taps.** Shutting one off automatically sets the task back. The kitchen and restroom sinks count separately. All three beer taps share one progress total and kick count.
+- **Service bell, paper towel dispenser or computer.** With empty hands, aim at the target. When **Undo progress** appears, hold **Use** (default **E**) for **1 second**. Releasing the button or looking away before the **Undoing progress** bar fills cancels the action. Release and hold again to repeat. On the computer, this also clears the answer being typed.
+- **Faucets and beer taps.** Shutting one off automatically undoes some progress. The kitchen and restroom sinks count separately. All three beer taps share progress and count as one task.
 
-Each kick removes a fraction of the task’s **current progress**. The first removes half, the second a quarter, the third an eighth and so on. For bell rings, towels and questions, the game rounds the amount removed down to a whole number. If that comes to zero, the kick doesn’t count. For example, two kicks in a row take 10 towels down to 5, then 4.
+On each task, you undo half the **current progress** the first time, a quarter the second time, an eighth the third time and so on. For bell rings, towels and questions, the game rounds the amount removed down to a whole number. If that comes to zero, the attempt doesn’t count. For example, using **Undo progress** twice in a row takes 10 towels down to 5, then 4.
 
 ## Task variants
 
@@ -188,13 +188,13 @@ We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one P
 | Room | Menu option | What changes |
 | --- | --- | --- |
 | 16 | **Open Kitchen** | Arches open to the north and east. Slip under the prep island. The bell is behind the screen on its west side. With **Shuffle task sites** on, press **Tab** to check its location. The south alley connects storage to the restroom. |
-| 17 | **Gravity Hall** | Tables and chairs hang upside down above the dining room. Climb the east ramp and jump across floating tables and crates. As chef, circle the overturned tables to intercept the rat. |
+| 17 | **Gravity Hall** | Tables and chairs hang upside down above the dining hall. Run up the east ramp and hop across five floating platforms all the way to the north window. As chef, circle the overturned tables to intercept the rat. |
 | 7 | **Different Every Night** | Every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. Draws from 8 layouts (5 table shuffles, swapped office and storage, a three-door packing room, or a ring corridor) without back-to-back repeats. |
 | 18 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
 | 21 | **Sinking Bistro** | The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water. Rats walk along the bottom as usual, and the view ripples gently underwater. The chef splashes when wading. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
-| 23 | **Unfinished Diner** | A crack splits the dining room in two. In the gray half, rats can pass through translucent furniture. The chef has to go around but can reach in to grab them. The service bell rings just before the halves swap. |
+| 23 | **Unfinished Diner** | A crack splits the dining hall in two, leaving half as untextured grey clay. Rats can slip through the sides and undersides of clay furniture and still stand on top, while the chef walks around. The halves swap at irregular intervals, heralded by the sound of shifting furniture. |
 
 All 8 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 
@@ -233,7 +233,7 @@ The shared rules are here:
 - **Match → Versus roles** has **Roles for all** and the lobby role preview.
 - **Match → Cage** has the timing check, cage hunger, faster rescue and Sudoku rescue.
 - **Match → Injuries & poison** has traps, poison-coated traps, the bait alert and quick poisoning.
-- **Chef → Chef utilities** has **Carry speed boost**, **Move empty cage** and [Chef can kick tasks](#chef-can-kick-tasks). All three start on.
+- **Chef → Chef utilities** has **Carry speed boost**, **Move empty cage** and [Undo rat tasks](#undo-rat-tasks). All three start on.
 
 **Base cooldown**, also under **Chef utilities**, sets the time for up to 7 starting rats (default 30 seconds, range 5–120) and shortens automatically with more rats.
 

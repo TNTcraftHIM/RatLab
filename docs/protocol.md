@@ -781,7 +781,7 @@
 
 ### 任务回退
 
-`[Chef] TaskKick` 默认开。通过开局核验的职业局和纯任务局都能在现有 `Features` 字节中置 `TaskKick = 128`，原有帧长不变。未置位时不收发下列消息。[水槽和酒头](../src/RatLab.Advanced/ValveKick.cs)沿用原版关阀请求，不发这两种消息。
+[任务回退](design.md#任务回退)（Undo rat tasks）对应 `[Chef] TaskKick`，默认开启。通过开局核验的职业局和纯任务局都能在现有 `Features` 字节中置 `TaskKick = 128`，原有帧长不变。未置位时不收发下列消息。[水槽和酒头](../src/RatLab.Advanced/ValveKick.cs)沿用原版关阀请求，不发这两种消息。
 
 - **22 `Kick`**。正文依次为 `byte Previous`、`ulong Target`、`float X, Y, Z`。目标为服务铃或电脑的网络对象编号加一，纸架用 0。视线向量长度的平方须在 0.999～1.001 内。操作端用本地时间计满 1 秒才发一次。开始、取消、中途松手或切换目标都不发包。
 - [房主](../src/RatLab.Advanced/KickAction.cs)收到后核对真人厨师的状态，从房主端的厨师眼位复查朝向、目标、距离和遮挡。只接受 `Previous` 与该任务本局已成功回退次数相同的请求，按房主此刻的实际进度裁决，不再计时。一次回退成功后，携带旧次数的重发或迟到请求都会被拒绝。

@@ -293,7 +293,7 @@ public sealed partial class TrioProbe
 
     private static void ObserveKickBar()
     {
-        if (_watchKick && Screen.StatusBarText.text == "正在踹" && Screen.StatusBar.fillAmount is > 0f and < 1f)
+        if (_watchKick && Screen.StatusBarText.text == "正在回退" && Screen.StatusBar.fillAmount is > 0f and < 1f)
             _kickBar = true;
     }
 
