@@ -18,7 +18,7 @@ gunslinger.slipped	没拉进来，马上能再试	The rat slipped away. Try agai
 gunslinger.recall-held	枪被人拿着，放下才能召回	Gun in use. Recall it later.
 gunslinger.active	{0:F1} 秒，剩 {1} 发	{0:F1}s, {1} shots left
 gunslinger.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
-gunslinger.dodge	你跑得更快了！找掩体躲，撑到时间结束	You're faster now! Take cover until time runs out.
+gunslinger.dodge	{0}拉你来决斗！你跑得更快了，躲到时间结束	The {0} pulled you into a duel! You're faster, so dodge!
 gunslinger.wait	等待决斗结果	Waiting for the result
 gunslinger.back	已回到原地	Back where you started
 gunslinger.win	打中了！得 {0} 发子弹	Hit! You get {0} bullets.

@@ -86,7 +86,7 @@ internal static partial class NativeHud
         string hint = duel.Phase switch
         {
             DuelPhase.Active when left == 0 => words["gunslinger.wait"],
-            DuelPhase.Active when !chef => words["gunslinger.dodge"],
+            DuelPhase.Active when !chef => words.Format("gunslinger.dodge", Words.StyleName(ChefStyle.Gunslinger)),
             DuelPhase.Active => control == Unbound ? MissingBinding : words.Format("gunslinger.shoot", HudArt.Binding("Interact_LMB")),
             DuelPhase.Hit or DuelPhase.Won => words.Format(chef ? "gunslinger.win" : "gunslinger.hit", DuelSupply.RewardRounds),
             DuelPhase.Lost => words.Format(!chef ? "gunslinger.escape" : duel.Ammo == 0 ? "gunslinger.empty" : "gunslinger.timeout", left),

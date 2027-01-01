@@ -16,6 +16,7 @@ exile.fined	闯关失误，扣了 {0}% 饱食度	Trial mistakes cost you {0}% Fu
 exile.active	上一只鼠还没回来	The last rat isn't back yet
 exile.returned	闯关成功，鼠已回场	The rat cleared the trial and is back.
 exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.
+exile.entered	{0}把你送来闯关	The {0} sent you to a trial.
 exile.rope	第 {0}/{1} 跳，剩 {2} 秒	Jump {0}/{1}, {2}s left
 exile.jump	按 {0} 跳跃，穿过上下两根绳之间的空隙	Press {0} to jump through the gap between the two ropes.
 exile.misses	失误 {0}/{1}，每次扣 {2}% 饱食度	Mistakes {0}/{1}, −{2}% Fullness each
