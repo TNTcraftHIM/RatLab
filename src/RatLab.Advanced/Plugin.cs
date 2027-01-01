@@ -110,6 +110,13 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         cleanup.Finish();
     }
 
+    // 切出窗口时输入设备可能会释放按键。这次松开不应施放正在瞄准的技能。
+    private void OnApplicationFocus(bool focused)
+    {
+        if (!focused)
+            RoleRuntime.View.StopAim();
+    }
+
     private void Update()
     {
         Session.Poll();
