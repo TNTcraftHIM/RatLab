@@ -25,7 +25,6 @@ git for-each-ref --sort=-committerdate --no-merged origin/review/next --format='
 
 | 编号 | 要定什么 | 不定会卡住什么 | 建议 |
 | --- | --- | --- | --- |
-| D4 | 18、20、21、22 号四张整厅图要不要进随机池。现在只能手选 | 「随机大改」的内容 | 实测走得通的进池，走不通的继续手选 |
 | D7 | Thunderstore 用哪个 Team 名和包名。Team 名定了不能改 | 上传 Thunderstore 包 | 上传前定即可 |
 
 ## 发版前要验证

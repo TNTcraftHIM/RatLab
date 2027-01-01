@@ -58,11 +58,11 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
         return room == 0 ? divider : annex + " · " + divider;
     }
 
-    internal static byte NextRoom(byte previousFurniture) => _mode.Value switch
+    internal static byte NextRoom(byte previous) => _mode.Value switch
     {
         Shuffle => 0,
         Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true),
-        Shortcut => ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range, previousFurniture),
+        Shortcut => ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range, previous),
         Remix => RemixPlan.Mode,
         _ => throw new InvalidOperationException("The original restaurant does not negotiate a map.")
     };

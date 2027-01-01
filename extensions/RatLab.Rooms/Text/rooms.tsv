@@ -25,7 +25,7 @@ rooms.no-screen	不加隔断	No divider
 rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 每晚都不一样 · 11 随机大改（16、17） · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 沉船餐厅 · 22 打烊搬家 · 23 没画完的餐厅	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Different Every Night · 11 Random overhaul (16, 17) · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Sinking Bistro · 22 Closing Time · 23 Unfinished Diner
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 每晚都不一样 · 11 随机大改（7、16～18、20～23） · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 沉船餐厅 · 22 打烊搬家 · 23 没画完的餐厅	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Different Every Night · 11 Random overhaul (7, 16–18, 20–23) · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Sinking Bistro · 22 Closing Time · 23 Unfinished Diner
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -57,7 +57,7 @@ rooms.swap-note	办公室和储藏室互换位置，家具和任务点跟着房�
 rooms.dining-note	长桌横摆，双人桌斜着排。可以从前厅两侧绕行。	The long table turns across the room. Skirt the angled tables on either side.
 rooms.swap-dining-note	长桌横摆，双人桌斜着排。办公室和储藏室也互换位置。	The long table turns and smaller tables sit at an angle. The office and storage room trade places.
 rooms.central-note	长桌横放在前厅中央，原位摆两张小桌。办公室和储藏室互换位置。	The long table moves to the center. Two tables take its place. The office and storage swap places.
-rooms.random-reorder-note	每局从开放厨房和失重厅里随机抽一张。	Open Kitchen or Gravity Hall, picked at random each round.
+rooms.random-reorder-note	每局从八张手选图里随机抽一张，不会连着两局一样。	One of the eight maps you can pick, drawn at random. Never the same one twice in a row.
 rooms.tables-note	四组桌椅换位，桌烛和食物跟着走。长桌和后场不动。	Four tables move with their chairs, candles and food. The long table and back rooms stay put.
 rooms.cross-note	四桌换位，长桌不动。从厨房往西到储藏室，往南到办公室。	Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office.
 rooms.dispatch-layout-note	北门去办公室，东北门去厨房，东南门去储藏室。老鼠钻架底，厨师绕行。	Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around.

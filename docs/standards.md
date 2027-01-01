@@ -89,6 +89,7 @@
 | 颜色只作辅助，去掉颜色也要能从文字、图标或位置看懂 | 有人分不清颜色 | [XAG 103](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-103-additional-cues)，无日期。WCAG 2.2 的 1.4.1 | 人看灰阶截图 |
 | 提示的停留时间按字数算，中文每秒最多 9 个字，英文每秒最多 20 个字符，再短也不少于六分之五秒。跟着倒计时结束的提示除外 | 这是看字幕的速度上限，边操作边看只会更慢 | Netflix [简中](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215986007)、[英文](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977)和[通用](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215758617)字幕规范，2025 | 能用脚本查，还没加 |
 | 灯光和画面一秒内闪动不超过 3 次。亮度来回变化一成以上就算闪一次 | 快速闪光可能诱发癫痫 | [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)，2025-09-17。[XAG 118](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-118-photosensitivity)，存档页 2026-12-02 | 人看录屏。几条波形相乘时，只看代码里的频率会算错 |
+| 要瞄地方的技能，按住键看预览，松开才放，快点一下也照样放。只有施放的人看得到预览，不按时画面上什么都不留。不用瞄地方的技能一按就放 | 先看清落点再放，平时不挡视野 | 房主 #16015、#16017。[《英雄联盟》的带指示器快速施法](https://wiki.leagueoflegends.com/en-us/Settings)，无日期。快点也能放，所以不强迫长按，见 [XAG 107](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/107) | 人看 |
 | 准星、目标区、按键和剩余进度不能被遮住。间距和避让用 `HudArt` 现有的方法 | 遮住了就没法操作 | [对局里先看哪里](controls.md#对局里先看哪里) | 人看，步骤见[改完怎么查](controls.md#改完怎么查) |
 
 ### 对局里的提醒

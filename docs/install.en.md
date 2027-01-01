@@ -179,8 +179,8 @@ Adding a room or divider leaves the bell in place. **Task variants → Shuffle t
 
 Set **Map source** to **Restaurant**, then use **Restaurant layout**.
 
-- **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
-- **Pick a map** lets you choose any of the 8 layouts by name on the **Map** row. Layouts 7, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
+- **Random overhaul** (11) draws one of the 8 layouts below with equal chances, never the same one twice in a row.
+- **Pick a map** lets you choose any of the 8 layouts by name on the **Map** row.  The table follows menu order and uses the room numbers from the configuration file.
 
 We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one PC across two development builds. In the seven-round test of 18, 21 and 23, both players returned to the lobby. The guest’s game [crashed on exit](#troubleshooting-and-rollback). We haven’t tested these layouts over Steam on separate PCs.
 

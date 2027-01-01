@@ -95,9 +95,9 @@ try {
     Test-RoomsRejection one 'layouts 17 22 23 16 24' 'layouts 16 17 22 23 24' 'manual rooms 18 and 20 to 23'
     Test-RoomsRejection two 'layouts 1 2 3 4 8 9 11 12 under room 7' 'layouts 1 2 3 4 8 9 under room 7' 'furniture codes 17 to 24'
     Test-RoomsRejection one 'skips the previous furniture code' 'allows immediate repeats' 'room 7 draws all eight layouts'
-    Test-RoomsRejection host 'random overhaul only draws 16 and 17' 'random overhaul draws 16 to 22' 'random rooms stay'
-    Test-RoomsRejection one 'random overhaul only draws 16 and 17' 'six restaurant layouts 7 to 10, 16 and 17' 'random rooms stay'
-    Test-RoomsRejection host 'random overhaul only draws 16 and 17' 'random overhaul only draws 16' 'random rooms stay'
+    Test-RoomsRejection host 'random overhaul draws all eight maps without repeating' 'random overhaul draws 16 to 22' 'random rooms stay'
+    Test-RoomsRejection one 'random overhaul draws all eight maps without repeating' 'random overhaul only draws 16 and 17' 'random rooms stay'
+    Test-RoomsRejection host 'random overhaul draws all eight maps without repeating' 'random overhaul draws all eight maps' 'random rooms stay'
     Test-RoomsRejection host 'mode=3 layout=4' 'mode=1 layout=4' 'unexpected room setting'
     Test-RoomsRejection one 'eleven rat roles and eight chef styles available' 'twelve rat roles and nine chef styles available' 'eleven rat roles'
     foreach ($old in 'nine','ten','twelve') {
