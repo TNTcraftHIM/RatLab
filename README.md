@@ -1,6 +1,6 @@
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><img src="release/shots/store/hero.webp" width="960" height="450" alt="Rat Lab. Every rat has a trick. So does the chef."></p>
+<p align="center"><img src="release/shots/store/hero.webp" width="960" height="384" alt="Rat Lab. Every rat has a trick. So does the chef."></p>
 
 # Rat Lab
 
