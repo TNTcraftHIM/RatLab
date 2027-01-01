@@ -67,7 +67,7 @@ Same restaurant, six ways to ruin it.
 
 ![Unfinished Diner](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/unfinished.webp)
 
-**The Ratrix** · Unfinished Diner. Rats run straight through the blank half. The chef can’t.
+**The Ratrix** · Unfinished Diner. Rats slip right through the white furniture. The chef goes around.
 
 ![Blood Moon](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/blood-moon.webp)
 

@@ -15,7 +15,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 还是那家餐厅，六种放法。
 
 <table>
-<tr><td width="33%" valign="top"><img src="release/shots/map/sinking.webp" width="480" height="270" alt="沉船餐厅"><br><b>《泰坦尼鼠》</b><br><sub>沉船餐厅</sub><br>每做完一项任务，水就涨一截。它们还在看海。</td><td width="33%" valign="top"><img src="release/shots/map/unfinished.webp" width="480" height="270" alt="没画完的餐厅"><br><b>《骇客鼠国》</b><br><sub>没画完的餐厅</sub><br>白的那半，老鼠直接穿过去。厨师不行。</td><td width="33%" valign="top"><img src="release/shots/map/blood-moon.webp" width="480" height="270" alt="血月烛海"><br><b>《诺斯费拉鼠》</b><br><sub>血月烛海</sub><br>一打雷，灯全灭。再打一道，才亮回来。</td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/map/sinking.webp" width="480" height="270" alt="沉船餐厅"><br><b>《泰坦尼鼠》</b><br><sub>沉船餐厅</sub><br>每做完一项任务，水就涨一截。它们还在看海。</td><td width="33%" valign="top"><img src="release/shots/map/unfinished.webp" width="480" height="270" alt="没画完的餐厅"><br><b>《骇客鼠国》</b><br><sub>没画完的餐厅</sub><br>白家具，老鼠直接穿过去。厨师得绕。</td><td width="33%" valign="top"><img src="release/shots/map/blood-moon.webp" width="480" height="270" alt="血月烛海"><br><b>《诺斯费拉鼠》</b><br><sub>血月烛海</sub><br>一打雷，灯全灭。再打一道，才亮回来。</td></tr>
 <tr><td width="33%" valign="top"><img src="release/shots/map/mirror.webp" width="480" height="270" alt="盗梦镜厅"><br><b>《盗梦鼠间》</b><br><sub>盗梦镜厅</sub><br>跟楼上那位打个招呼。</td><td width="33%" valign="top"><img src="release/shots/map/gravity.webp" width="480" height="270" alt="失重厅"><br><b>《2001 太空漫鼠》</b><br><sub>失重厅</sub><br>晚饭上天花板了。</td><td width="33%" valign="top"><img src="release/shots/map/every-night.webp" width="480" height="270" alt="每晚都不一样"><br><b>《土拨鼠之夜》</b><br><sub>每晚都不一样</sub><br>桌子、椅子、坡道，今晚又换了。</td></tr>
 </table>
 
