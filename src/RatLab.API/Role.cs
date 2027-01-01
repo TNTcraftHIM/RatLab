@@ -70,8 +70,18 @@ internal sealed class Role
         if (!Recruited)
             Enabled = file.Bind(Name, "Enabled", true, new ConfigDescription(Words[Name]));
         Settings = Numbers.Select(number => file.Bind(Name, number.Key, number.Initial, new ConfigDescription(
-            Words[Name + "." + number.Key], new AcceptableValueRange<int>(number.Min, number.Max)))).ToArray();
+            SettingLabel(number), new AcceptableValueRange<int>(number.Min, number.Max)))).ToArray();
     });
+
+    private string SettingLabel(RoleNumber number)
+    {
+        string label = Words[Name + "." + number.Key];
+        if (number.Scale == 1)
+            return label;
+        return TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)"
+            ? $"{label} · 游戏内数值 = 配置整数 ÷ {number.Scale}"
+            : $"{label} · In-game value = config integer ÷ {number.Scale}";
+    }
 
     // 厨师不填冷却就用房主调的通用冷却。策反来的内鬼报点也用这一份。被动和用储备的没有冷却可填。
     internal static bool Shares(RoleInfo info) =>

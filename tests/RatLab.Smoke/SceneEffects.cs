@@ -493,6 +493,7 @@ internal static class FieldEffects
         UiProbe.Held = CaughtTrap.Held;
         UiProbe.Poisoned = TrapSnare.Poisoned;
         UiProbe.PoisonLeft = TrapView.PoisonLeft;
+        UiProbe.ShowPoisonMarker = TrapView.ShowPoisonMarker;
         UiProbe.Locked = CaughtTrap.Locked;
         UiProbe.RequestCare = Session.RequestCare;
         UiProbe.ChefDouble = () => ChefDouble;

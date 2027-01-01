@@ -16,6 +16,7 @@ rooms.manual	手选地图	Pick a map
 rooms.browse-open	展开地图列表	Browse maps
 rooms.browse-close	收起列表 · {0}/{1}	Close list · {0}/{1}
 rooms.browse-next	看第 {0}～{1} 张	See maps {0}–{1}
+rooms.browse-one	看第 {0} 张	See map {0}
 rooms.map	地图	Map
 rooms.expansion	单间扩建	Add a room
 rooms.annex	扩建房间	Extra room

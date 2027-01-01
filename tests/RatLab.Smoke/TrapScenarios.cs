@@ -201,8 +201,12 @@ internal static partial class Scenarios
             news.All(m => m.Cast.Start == caught) && Doses(before).All(m => m.Cast.X == seconds && m.Cast.Y == 0 && m.Cast.Z == seconds) &&
             UiProbe.Poisoned(Fighter) && UiProbe.PoisonLeft(Fighter) == seconds && !UiProbe.Poisoned(Scout),
             "the confirmed stun injures the rat and starts one running countdown for everyone");
+        var firstInjury = news.Single(m => m.Id == Runner.OwnerClientId && m.Cast.Yaw == TrapSignal.Injury);
+        var firstDose = news.Single(m => m.Id == Runner.OwnerClientId && m.Cast.Yaw == TrapSignal.Poison);
         before = Bus.Sent.Count;
         Tick(caught + 8);
+        var refresh = Effects(before, EffectKind.Trap)
+            .Where(m => m.Id == Runner.OwnerClientId && m.Cast.Actor == Fighter.NetworkObjectId).ToArray();
         Require(guests.All(id => Doses(before).Single(m => m.Id == id).Cast is { Y: 0 } cast && cast.Start == caught &&
             cast.X == seconds - 8 && cast.Z == seconds), "the eight-second refresh repeats the time left, not a new countdown");
 
@@ -249,11 +253,18 @@ internal static partial class Scenarios
 
         AsGuest(Runner, messages =>
         {
-            messages.Inject(0, dose.Bytes);
+            messages.Inject(0, firstDose.Bytes);
             Require(!UiProbe.Poisoned(Fighter), "a countdown without its injury is ignored");
-            messages.Inject(0, injured.Bytes);
-            messages.Inject(Fighter.OwnerClientId, dose.Bytes);
+            messages.Inject(0, firstInjury.Bytes);
+            messages.Inject(Fighter.OwnerClientId, firstDose.Bytes);
             Require(!UiProbe.Poisoned(Fighter), "a peer cannot poison a teammate");
+            messages.Inject(0, firstDose.Bytes);
+            Tick(Time.time + 9);
+            foreach (var update in refresh)
+                messages.Inject(0, update.Bytes);
+            Require(UiProbe.PoisonLeft(Fighter) == seconds - 9,
+                "a refresh sent after eight seconds and delivered after nine cannot extend the countdown");
+            messages.Inject(0, injured.Bytes);
             messages.Inject(0, dose.Bytes);
             Tick(Time.time + 2);
             Require(UiProbe.PoisonLeft(Fighter) == dose.Cast.X - 2 && Almost(Fighter.GetPoisonAmount(), 1 - (dose.Cast.X - 2) / seconds) &&
@@ -263,6 +274,9 @@ internal static partial class Scenarios
             messages.Inject(0, paused);
             Tick(Time.time + 2);
             Require(UiProbe.PoisonLeft(Fighter) == dose.Cast.X, "a stopped clock stays put on guests");
+            messages.Inject(0, dose.Bytes);
+            Runner.NetworkManager.ServerTime.Offset += 1;
+            Require(UiProbe.PoisonLeft(Fighter) == dose.Cast.X - 1, "the countdown resumes from the host's frozen remainder");
             messages.Inject(0, cured.Bytes);
             Require(!UiProbe.Poisoned(Fighter) && Fighter.GetPoisonAmount() == 0, "the cure clears the guest's countdown and screen tint");
         }, opening);

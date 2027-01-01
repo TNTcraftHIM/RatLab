@@ -38,6 +38,8 @@ internal static class ShortcutRoute
         .Select(map => (int)map.Code).ToArray();
 
     internal static int NormalizeRoom(int room) => ExtraFurniture.Any(map => map.Room == room) ? FirstReorder : room;
+    // 已移除的巨人宴厅只在读旧配置时归入 7。19 号不参与选图，网络房型 28 仍无效。
+    internal static int NormalizeSavedRoom(int room) => room == 19 ? FirstReorder : NormalizeRoom(room);
     internal static bool IsFurniture(int code) => System.Array.IndexOf(FurnitureCodes, code) >= 0;
 
     // 合并的旧配置在校验前归到 7。无效配置仍回到首项 0（随机扩建）。

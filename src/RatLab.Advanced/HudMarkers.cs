@@ -30,7 +30,7 @@ internal static partial class NativeHud
         if (viewer)
             foreach (var rat in GameManager.instance.RatControllers)
             {
-                if (!rat || rat == viewer || !rat.CharacterController || !TrapView.Poisoned(rat) ||
+                if (!rat || rat == viewer || !rat.CharacterController || !TrapView.ShowPoisonMarker(rat) ||
                     rat.RatStateVar.Value == RatController.RatState.Dead)
                     continue;
                 ulong id = rat.NetworkObjectId;

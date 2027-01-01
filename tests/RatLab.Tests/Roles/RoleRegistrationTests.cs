@@ -62,6 +62,36 @@ public sealed class RoleRegistrationTests : IDisposable
         Assert.True(Roles.Owns("example.pepperrat"));
     }
 
+    [Theory]
+    [InlineData("English", 10, " · In-game value = config integer ÷ 10")]
+    [InlineData("Chinese (Simplified)", 10, " · 游戏内数值 = 配置整数 ÷ 10")]
+    [InlineData("Chinese (Traditional)", 100, " · 游戏内数值 = 配置整数 ÷ 100")]
+    public void ScaledConfigExplainsTheDivisorAndKeepsTheRawIntegerRange(string language, int scale, string suffix)
+    {
+        var previous = SokLoc.instance;
+        var words = new TextTable(typeof(RoleRegistrationTests), "gunslinger");
+        var info = new RoleInfo("gunslinger", words)
+        {
+            Side = RoleSide.Chef,
+            Logic = () => new Logic(),
+            Numbers = new[] { new RoleNumber("stun", 15, 5, 100, scale: scale), new RoleNumber("shots", 4, 1, 6),
+                new RoleNumber("recall-cooldown", 90, 30, 180) }
+        };
+        try
+        {
+            SokLoc.instance = new SokLoc { CurrentLanguage = language };
+            var role = Register(info);
+            var stun = role.Settings[0];
+            Assert.Equal(words["gunslinger.stun"] + suffix, stun.Description.Description);
+            Assert.Equal(15, stun.Value);
+            Assert.Equal(15, stun.DefaultValue);
+            var range = Assert.IsType<BepInEx.Configuration.AcceptableValueRange<int>>(stun.Description.AcceptableValues);
+            Assert.Equal((5, 100), (range.MinValue, range.MaxValue));
+            Assert.Equal(words["gunslinger.shots"], role.Settings[1].Description.Description);
+        }
+        finally { SokLoc.instance = previous; }
+    }
+
     [Fact]
     public void TheNetworkKeyDependsOnlyOnTheIdWhileTheLocalIndexNeverRepeats()
     {
@@ -93,6 +123,24 @@ public sealed class RoleRegistrationTests : IDisposable
     [InlineData(null)]
     public void RoleNamesUseOnlyLowercaseLettersDigitsAndHyphens(string name) =>
         Refused("may only use", new RoleInfo(name, Words) { Logic = () => new Logic() });
+
+    [Fact]
+    public void ARoleMustBelongToOneOfTheTwoSides()
+    {
+        var info = Pepper;
+        info.Side = (RoleSide)99;
+        Refused("Side", info);
+    }
+
+    [Fact]
+    public void OnlyRatsNeedADutyInTheDraw()
+    {
+        var info = Pepper;
+        info.Duty = (RoleDuty)99;
+        Refused("Duty", info);
+        info.Side = RoleSide.Chef;
+        Assert.Equal(RoleSide.Chef, Register(info).Side);
+    }
 
     [Theory]
     [InlineData("key")]

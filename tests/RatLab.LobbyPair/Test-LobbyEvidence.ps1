@@ -144,7 +144,8 @@ function Get-FixtureBrowseButtons([int]$Page,[int]$CurrentRoom) {
     }
     $first = ($Page % $pages) * 5 + 1
     $last = [math]::Min($quickRooms.Count, $first + 4)
-    "Button=$(Get-LobbyLabel "rooms.browse-next,$first,$last")"
+    if ($first -eq $last) { "Button=$(Get-LobbyLabel "rooms.browse-one,$first")" }
+    else { "Button=$(Get-LobbyLabel "rooms.browse-next,$first,$last")" }
 }
 
 function Get-FixtureDigest([string]$Value) {

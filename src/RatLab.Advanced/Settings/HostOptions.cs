@@ -135,16 +135,18 @@ internal sealed class HostOptions
             harm.Mute(!Requested);
             _traps.Draw(harm);
             // 抹药靠鼠夹，药效秒数只在抹药开着时出现。
+            harm.Mute(!TrapsEnabled);
             _poisonTraps.Draw(harm);
             if (_poisonTraps.Enabled)
                 _skills.PoisonSeconds.Draw(harm);
+            harm.Mute(!Requested);
             _poisonAlarm.Draw(harm);
             _fastPoison.Draw(harm);
         });
     }
 
-    private static Caption JobLabel(Job job) => RoleRuntime.Of(job) != null
-        ? new Caption(Words.JobName(job)) : Words.Names.Label(Words.JobKey(job));
+    private static Caption JobLabel(Job job) => RoleRuntime.Of(job) is { } role
+        ? role.Words.Label(role.Name) : Words.Names.Label(Words.JobKey(job));
 
     private void Roles(Panel panel)
     {
@@ -213,6 +215,7 @@ internal sealed class HostOptions
     {
         _carry.Draw(panel);
         _cage.Draw(panel);
+        panel.Mute(!MovingCage);
         _skills.CageCooldown.Draw(panel);
         // 两个总开关开着一个，就能破坏进度。
         panel.Mute(!Requested && !Tasks);

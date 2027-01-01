@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
@@ -14,7 +15,140 @@ internal static partial class Scenarios
             Draw("panel");
         CheckResetOrder();
         CheckTabOwnerFirst();
+        CheckFailedResetScope();
+        CheckBoardIsolation();
         CheckSkippedModuleNotice();
+    }
+
+    // A provider can fail on the first page, inside a child, while accepting a reset or on an actual click.
+    // End still runs exactly once and the original exception remains available to the developer.
+    private static void CheckBoardIsolation()
+    {
+        var failure = new InvalidOperationException("faulty settings module");
+        bool first = false, last = false, root = false, detail = false, reset = false;
+        int failures = 0;
+        void Fail()
+        {
+            failures++;
+            throw failure;
+        }
+        void Broken(Panel p)
+        {
+            p.Note("partial");
+            if (root)
+                Fail();
+            p.Page("Details", child =>
+            {
+                bool next = child.Toggle("Broken switch", detail || reset, false);
+                if (detail || (reset && !next) || child.Button("Fail here"))
+                    Fail();
+            });
+        }
+        void CheckFrame(Action frame)
+        {
+            int ends = UiProbe.PanelEnds;
+            failures = 0;
+            ExpectCallbackFailure(frame, failure);
+            Require(failures == 1 && UiProbe.PanelEnds == ends + 1, "one failed callback per board draw, with one End");
+        }
+        using (Panel.RegisterOptions("test.first", "First", p => first = p.Toggle("Working switch", first, false)))
+        using (Panel.RegisterOptions("test.middle", "Broken", Broken))
+        using (Panel.RegisterOptions("test.third", "Last", p => last = p.Toggle("Another switch", last, false)))
+        {
+            OpenTab("more");
+            Pick("First");
+            reset = true;
+            Recount();
+            Require(UiProbe.Marks.ContainsKey("Broken"), "the provider initially contributes a changed option");
+            reset = false;
+            root = true;
+            CheckFrame(() => Draw());
+            Require(!UiProbe.ChangedTabs.Contains(BoardText["tab.more"]), "a failed scan clears the stale change mark");
+            CheckFrame(() => Draw("Working switch"));
+            Require(first && UiProbe.Items.SequenceEqual(new[] { "First", "Broken", "Last" }),
+                "a failed scan keeps the registered list stable and other modules editable");
+            CheckFrame(() => Draw("tab:" + BoardText["tab.players"]));
+            Require(UiProbe.Tab == BoardText["tab.players"], "a failed scan cannot block another tab");
+            var second = new InvalidOperationException("another failed provider");
+            using (Panel.RegisterOptions("test.second", "Second", _ => throw second))
+            {
+                try
+                {
+                    Draw();
+                    throw new InvalidOperationException("missing board failures");
+                }
+                catch (TargetInvocationException error) when (error.InnerException is AggregateException both)
+                {
+                    Require(both.InnerExceptions.Count == 2 && both.InnerExceptions.Contains(failure) &&
+                        both.InnerExceptions.Contains(second) && UiProbe.Tab == BoardText["tab.players"],
+                        "independent failures retain both causes after completing the frame");
+                }
+            }
+            root = false;
+            OpenTab("more");
+            first = false;
+            detail = true;
+            CheckFrame(Recount);
+            Require(!UiProbe.ChangedTabs.Contains(BoardText["tab.more"]) && !UiProbe.Marks.ContainsKey("Broken") &&
+                !UiProbe.Buttons.Contains(BoardText["board.reset-tab"]), "a failed audit contributes no partial changes");
+            detail = false;
+            reset = first = last = true;
+            Recount();
+            Require(Draw(BoardText["board.reset-tab"]) && Draw(BoardText["board.confirm"]), "confirm the tab reset");
+            CheckFrame(() => Draw());
+            Require(!first && !last, "a failed reset does not block the entries on either side of it");
+            reset = false;
+            Pick("Broken");
+            CheckFrame(() => Draw("Fail here"));
+            Require(UiProbe.Items.Contains("Last"), "a failed click leaves later entries reachable");
+            Draw();
+            Require(failures == 1, "the board does not replay a failed click");
+            first = reset = true;
+            Recount();
+            root = true;
+            CheckFrame(() => Draw(BoardText["board.reset"]));
+            Require(UiProbe.Pane == "Broken" && UiProbe.PageRows.Count == 0 && !UiProbe.Buttons.Contains(BoardText["board.reset"]),
+                "only the registered heading remains, without an incomplete page or reset key");
+            root = reset = false;
+            Draw();
+            Require(first, "the failed pane's reset click cannot move to a different module");
+        }
+        Recount();
+    }
+
+    // A temporarily unavailable parent or child is still registered. Its peer cannot move into a pending More reset.
+    private static void CheckFailedResetScope()
+    {
+        var failure = new InvalidOperationException("linked module failed");
+        bool? failOwner = null;
+        bool parent = true, child = true, other = true;
+        void Provider(Panel panel, bool owner)
+        {
+            if (failOwner == owner)
+                throw failure;
+            if (owner)
+                parent = panel.Toggle("Parent option", parent, false);
+            else
+                child = panel.Toggle("Child option", child, false);
+        }
+        using (Panel.RegisterOptions("test.base", "Base", panel => Provider(panel, true)))
+        using (Panel.RegisterOptions("test.cart", null, "Cart", panel => Provider(panel, false), "test.base"))
+        using (Panel.RegisterOptions("test.other", "Other", panel => other = panel.Toggle("Other option", other, false)))
+        {
+            OpenTab("more");
+            foreach (bool owner in new[] { true, false })
+            {
+                other = true;
+                Recount();
+                Require(Draw(BoardText["board.reset-tab"]) && Draw(BoardText["board.confirm"]), "confirm the More reset");
+                failOwner = owner;
+                ExpectCallbackFailure(() => Draw(), failure);
+                Require(parent && child && !other && UiProbe.Tabs.Contains("Base"),
+                    "the registered tab stays outside More when its " + (owner ? "owner" : "child") + " fails");
+                failOwner = null;
+            }
+        }
+        Recount();
     }
 
     // A switch that defaults to off hides its rows as soon as a reset turns it off.
@@ -141,6 +275,7 @@ internal static partial class Scenarios
                 "host snapshot skips the oversized module and writes the root-level limit notice");
 
             NetworkManager.Singleton = guest;
+            using var local = Panel.RegisterOptions("test.kept", "Local", _ => throw new InvalidOperationException("local callback"));
             Draw();
             var messages = guest.CustomMessagingManager;
             byte[] Rebind(byte[] packet)
@@ -165,6 +300,8 @@ internal static partial class Scenarios
             OpenTab("more");
             Require(UiProbe.Items.Contains("保留") && !UiProbe.Items.Contains("超大"),
                 "guest still sees modules that fit alongside the footer notice");
+            Pick("保留");
+            Require(Panel.ReadOnly && UiProbe.Notes.Contains("kept"), "the guest replays the host page without calling local options");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
             Require(UiProbe.Footer != null && UiProbe.Footer.Contains(BoardText["lobby.limit"]) &&

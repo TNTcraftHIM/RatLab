@@ -249,6 +249,8 @@ internal sealed class Board : IPanelView
                 value = Math.Min(max, value + step);
         }
         UiProbe.Steps.Add(title, value);
+        if (Muted)
+            UiProbe.Faded.Add(title);
         Pin(title, value, initial);
         return value;
     }

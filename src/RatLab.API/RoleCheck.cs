@@ -30,6 +30,10 @@ internal static class RoleCheck
             problems.Add($"The role name '{role.Name}' may only use a-z, 0-9 and hyphens.");
         else if (role.Name.Length > MaxName)
             problems.Add($"The role name '{role.Name}' has {role.Name.Length} characters. The maximum is {MaxName}.");
+        if (role.Side is not (RoleSide.Rats or RoleSide.Chef))
+            problems.Add($"Side must be Rats or Chef. Got {role.Side}.");
+        if (role.Side == RoleSide.Rats && role.Duty is not (RoleDuty.Vanguard or RoleDuty.Ranger or RoleDuty.Support))
+            problems.Add($"Duty must be Vanguard, Ranger or Support for a rat. Got {role.Duty}.");
         if (role.MinRats < 1)
             problems.Add("MinRats must be at least 1.");
         if (!role.Passive && role.Logic == null)

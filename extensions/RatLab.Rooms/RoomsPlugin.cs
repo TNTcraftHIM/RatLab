@@ -85,7 +85,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     private sealed class RoomNumbers : AcceptableValueList<int>
     {
         public RoomNumbers() : base(ShortcutRoute.ConfigRooms()) { }
-        public override object Clamp(object value) => base.Clamp(ShortcutRoute.NormalizeRoom((int)value));
+        public override object Clamp(object value) => base.Clamp(ShortcutRoute.NormalizeSavedRoom((int)value));
     }
 
     private static void BindSettings(ConfigFile config)
@@ -279,7 +279,9 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
             int next = (page + 1) % pageCount;
             int nextStart = next * MapPageSize;
             int nextEnd = Math.Min(Maps.Length, nextStart + MapPageSize);
-            _browseSwitchCaption = Words.Format("rooms.browse-next", nextStart + 1, nextEnd);
+            _browseSwitchCaption = nextStart + 1 == nextEnd
+                ? Words.Format("rooms.browse-one", nextEnd)
+                : Words.Format("rooms.browse-next", nextStart + 1, nextEnd);
         }
     }
 

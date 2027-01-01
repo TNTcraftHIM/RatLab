@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using Unity.Netcode;
 using UnityEngine;
@@ -54,12 +55,14 @@ public sealed partial class Panel
     private int _items;
     private readonly HashSet<string> _seenTabs = new(StringComparer.Ordinal);
     private readonly List<Module> _shown = new(), _loose = new();
+    private readonly Dictionary<Module, Exception> _boardErrors = new();
     private readonly List<string> _tabIds = new(), _tabTitles = new();
     private readonly List<bool> _tabChanged = new();
 
     // 不画的两遍里，当前这些行算在哪个页签，一路进了哪些页。
     private string _zone;
     private readonly List<string> _trail = new();
+    private readonly List<(string Tab, string Path)> _moduleChanges = new();
     private readonly HashSet<string> _changedTabs = new(StringComparer.Ordinal), _changedPaths = new(StringComparer.Ordinal);
     private readonly List<string> _changeLines = new();
     private int _changes;
@@ -71,8 +74,10 @@ public sealed partial class Panel
     private readonly HashSet<(string Path, string Title, int Value)> _sweepSkip = new();
     private (string Id, float Until) _armed;
 
-    private void Run(Module module, Where where)
+    private bool Run(Module module, Where where)
     {
+        if (_boardErrors.ContainsKey(module))
+            return false;
         _where = where;
         _level = 0;
         _path = module.Id;
@@ -83,7 +88,19 @@ public sealed partial class Panel
             // 没放进固定页签的行，在便签里带上模组的名字。
             _trail.Add(module.Title);
         }
-        module.Draw(this);
+        try
+        {
+            module.Draw(this);
+            return true;
+        }
+        catch (Exception error) when (error is not OutOfMemoryException && !ReadOnly && !LobbySync.IsBundled(module.Id))
+        {
+            // 同一帧还会数改动、恢复默认或画详情。跳过这个扩展，画完其余模块后再抛出原异常。
+            _boardErrors.Add(module, error);
+            if (where == Where.Scan && _changedPaths.Contains(module.Id))
+                _nextAudit = 0;
+            return false;
+        }
     }
 
     private void Enter(string key, Action<Panel> draw)
@@ -117,19 +134,35 @@ public sealed partial class Panel
     private string TabTitle(string tab) => Array.IndexOf(BuiltInTabs, tab) >= 0 || tab == TabMore
         ? Text["tab." + tab] : _shown.Find(module => module.Id == tab)?.Title ?? tab;
 
-    // 记一处改动：所在页签、一路经过的页，都算改过。was 为 null 是客机不知道默认是哪一项。
+    // 整个模块走完才给页签和沿途各页加图钉。子页抛错时，前面几行也不进改动便签。
+    private void Audit(Module module)
+    {
+        int start = _changeLines.Count;
+        _moduleChanges.Clear();
+        if (!Run(module, Where.Audit))
+        {
+            _changeLines.RemoveRange(start, _changeLines.Count - start);
+            return;
+        }
+        _changes += _moduleChanges.Count;
+        foreach (var (tab, path) in _moduleChanges)
+        {
+            _changedTabs.Add(tab);
+            for (string scope = path; ;)
+            {
+                _changedPaths.Add(scope);
+                int cut = scope.LastIndexOf('/');
+                if (cut < 0)
+                    break;
+                scope = scope.Substring(0, cut);
+            }
+        }
+    }
+
+    // was 为 null 是客机不知道默认是哪一项。
     private void Changed(string path, string title, string now, string was)
     {
-        _changes++;
-        _changedTabs.Add(_zone);
-        for (string scope = path; ;)
-        {
-            _changedPaths.Add(scope);
-            int cut = scope.LastIndexOf('/');
-            if (cut < 0)
-                break;
-            scope = scope.Substring(0, cut);
-        }
+        _moduleChanges.Add((_zone, path));
         if (_changeLines.Count >= MaxChangeLines)
             return;
         var head = new StringBuilder(TabTitle(_zone));
@@ -157,12 +190,22 @@ public sealed partial class Panel
         return _sweepSeen == _sweepTarget;
     }
 
+    private void SweepModules()
+    {
+        foreach (var module in _shown)
+        {
+            // 计数时只走了半个模块，下一遍不再走它，恢复目标的行号要与下一遍一致。
+            var before = (_sweepSeen, _sweepLast);
+            if (!Run(module, Where.Sweep))
+                (_sweepSeen, _sweepLast) = before;
+        }
+    }
+
     private void RunSweep()
     {
         if (_sweep.All.HasValue)
         {
-            foreach (var module in _shown)
-                Run(module, Where.Sweep);
+            SweepModules();
             return;
         }
         // 从后往前每次只恢复范围内最后一行：开关拨回默认可能藏起后面的行，要先恢复它后面的项。
@@ -175,8 +218,7 @@ public sealed partial class Panel
             {
                 _sweepTarget = 0;
                 _sweepSeen = 0;
-                foreach (var module in _shown)
-                    Run(module, Where.Sweep);
+                SweepModules();
                 if (_sweepSeen == 0)
                     break;
                 // 回调没接返回值时，末尾还是同一行和同一值，跳过它继续恢复前面的项，也不致死循环。
@@ -190,8 +232,7 @@ public sealed partial class Panel
                 _sweepSeen = 0;
                 tried = _sweepLast;
                 triedAt = _sweepTarget;
-                foreach (var module in _shown)
-                    Run(module, Where.Sweep);
+                SweepModules();
             }
         }
         finally
@@ -413,6 +454,7 @@ public sealed partial class Panel
             _armed = default;
             _sweep = default;
         }
+        _boardErrors.Clear();
         _shown.Clear();
         if (ReadOnly)
         {
@@ -429,8 +471,8 @@ public sealed partial class Panel
         foreach (var module in _shown)
         {
             _scanLoose = false;
-            Run(module, Where.Scan);
-            if (_scanLoose)
+            // 扩展报错仍保留登记的名字和页签归属。换掉位置会把已按下的恢复键交给另一个模块。
+            if (!Run(module, Where.Scan) || _scanLoose)
                 _loose.Add(module);
         }
 
@@ -455,7 +497,7 @@ public sealed partial class Panel
             _changedPaths.Clear();
             _changeLines.Clear();
             foreach (var module in _shown)
-                Run(module, Where.Audit);
+                Audit(module);
         }
 
         _tabIds.Clear();
@@ -519,6 +561,10 @@ public sealed partial class Panel
         if (_items > 0 && !_pickedSeen)
             _picked.Remove(_tab);
         DrawFooter();
+        if (_boardErrors.Count > 1)
+            throw new AggregateException(_boardErrors.Values);
+        foreach (var error in _boardErrors.Values)
+            ExceptionDispatchInfo.Capture(error).Throw();
     }
 
     // 「更多」和模组自己的页签里，一个模组是名单上的一项，点它在右边看它的设置。

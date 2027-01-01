@@ -34,6 +34,7 @@ public static class UiProbe
     public static Func<RatController, double> InjuryStart;
     public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held, Poisoned;
     public static Func<RatController, float> PoisonLeft;
+    public static Func<RatController, bool> ShowPoisonMarker;
     public static int FlourStatus;
     // The smear is a networked vanilla decal. A scenario only says whether the next trap to spring wears one.
     public static bool CoatNextTrap;

@@ -6,7 +6,7 @@ namespace RatLab.Advanced;
 /// <summary>房主只锁一只鼠。挑战由它的拥有端运行，厨师与其他人继续餐厅对局。</summary>
 internal static class Exile
 {
-    private static ExileState _state;
+    private static ExileState _state, _returning;
     // 放逐者的规则。那只鼠归它占用，冷却也由它减半。
     private static Exiler _role;
     private static ChefController _chef;
@@ -23,6 +23,15 @@ internal static class Exile
 
     internal static ExileState State => GameManager.instance && GameManager.instance.IsHost ? _state : _view;
     internal static bool Idle => _state.Kind == ExileKind.None && _view.Kind == ExileKind.None;
+
+    // 客机先报结果，再收到结束帧并传送。挑笼位时仍在挑战房的鼠按原位占位。
+    internal static Vector3 RestaurantPosition(PlayerController player)
+    {
+        var feet = player.CharacterController.transform.position;
+        var trip = player == _rat ? _state : _returning;
+        return trip.Kind != ExileKind.None && trip.Rat == player.NetworkObjectId && ExileStage.InBounds(feet)
+            ? new Vector3(trip.RatX, trip.RatY, trip.RatZ) : feet;
+    }
 
     internal static bool Contains(PlayerController player) => player && player.IsSpawned && Contains(player.NetworkObjectId);
 
@@ -186,6 +195,9 @@ internal static class Exile
         var rat = _rat;
         ulong owner = _ratOwner;
         float cost = failed || result == ExileEvent.Won ? state.Cost(_misses, timedOut, Exiler.MissPercent / 100f) : 0f;
+        // 下一圈可以在上一只鼠传回之前命中。到结算时才替换上一场的记录。
+        if (state.Kind != ExileKind.None)
+            _returning = state;
         _state = default;
         _chef = null;
         _rat = null;
@@ -245,6 +257,7 @@ internal static class Exile
         _ringChef = null;
         _lastSeat = null;
         Finish(ExileEvent.Cancelled);
+        _returning = default;
         _role = null;
     }
 

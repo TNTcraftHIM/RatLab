@@ -14,10 +14,7 @@ internal sealed class TrapView
     private float _progress, _clock;
     private int _flags;
     private bool _cried, _untrapCried;
-    // 房主报的是剩余秒数。各端收到时换算成自己的服务器时刻，倒数不用每帧同步。
-    private double _poisonUntil;
-    private float _poisonLeft, _poisonTotal;
-    private bool _poisonPaused;
+    private PoisonClock _poison;
     private RatController _rat;
     private RatReviveInteractable _revive;
 
@@ -64,11 +61,21 @@ internal sealed class TrapView
     internal static float CareElapsed(RatController rat) => Find(rat) is { Hold: 0 } view ? view._clock : 0f;
     internal static bool CueDone(RatController rat) => Find(rat) is { Hold: 0 } view && (view._flags & TrapSignal.Done) != 0;
     internal static bool UntrapDone(RatController rat) => Find(rat) is { Hold: not 0 } view && (view._flags & TrapSignal.Done) != 0;
-    internal static bool Poisoned(RatController rat) => Find(rat)?._poisonTotal > 0;
-    internal static float PoisonLeft(RatController rat) => Find(rat) is { _poisonTotal: > 0 } view
-        ? view._poisonPaused ? view._poisonLeft : Mathf.Max(0, (float)(view._poisonUntil - rat.NetworkManager.ServerTime.Time)) : 0;
-    internal static float PoisonAmount(RatController rat) => Find(rat) is { _poisonTotal: > 0 } view
-        ? 1 - PoisonLeft(rat) / view._poisonTotal : 0;
+    internal static bool Poisoned(RatController rat) => Find(rat) is { _poison.Active: true };
+
+    // 恢复计时的通知可能比身体坐标先到。等队友真正回到餐厅再指路。
+    internal static bool ShowPoisonMarker(RatController rat)
+    {
+        if (Find(rat) is not { _poison.Active: true, _poison.Paused: false })
+            return false;
+        var position = rat.CharacterController.transform.position;
+        return !ExileStage.InBounds(position) && !DuelStage.Contains(position) && !BowlStage.InBounds(position);
+    }
+
+    internal static float PoisonLeft(RatController rat) => Find(rat) is { _poison.Active: true } view
+        ? view._poison.Left(rat.NetworkManager.ServerTime.Time) : 0;
+    internal static float PoisonAmount(RatController rat) => Find(rat) is { _poison.Active: true } view
+        ? 1 - view._poison.Left(rat.NetworkManager.ServerTime.Time) / view._poison.Total : 0;
 
     internal static void Apply(Cast cast)
     {
@@ -93,12 +100,7 @@ internal sealed class TrapView
             if (cast.Yaw == TrapSignal.Poison)
             {
                 if (trap._start == cast.Start)
-                {
-                    trap._poisonLeft = cast.X;
-                    trap._poisonPaused = cast.Y != 0;
-                    trap._poisonTotal = cast.Z;
-                    trap._poisonUntil = game.NetworkManager.ServerTime.Time + cast.X;
-                }
+                    trap._poison.Receive(game.NetworkManager.ServerTime.Time, cast.X, cast.Y != 0, cast.Z);
                 return;
             }
             if (cast.Yaw == TrapSignal.Cry)

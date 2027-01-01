@@ -187,8 +187,10 @@ internal static class Program
         int[] choices = ShortcutRoute.ConfigRooms();
         Check(choices.SequenceEqual(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 11, 17, 18, 20, 21, 23 }),
             "the configuration keeps the default first and lists one furniture choice");
-        foreach (int invalid in new[] { int.MinValue, -1, 19, 24, int.MaxValue })
-            Check(!choices.Contains(ShortcutRoute.NormalizeRoom(invalid)), $"invalid saved room {invalid}");
+        Check(ShortcutRoute.NormalizeSavedRoom(19) == 7 && !ShortcutRoute.Known(28),
+            "the retired saved setting selects shuffled furniture without restoring the old wire code");
+        foreach (int invalid in new[] { int.MinValue, -1, 24, int.MaxValue })
+            Check(!choices.Contains(ShortcutRoute.NormalizeSavedRoom(invalid)), $"invalid saved room {invalid}");
 
         // 每个等概率下标只抽一次。枚举前局房型，覆盖首抽十种摆法和连续两局的全部 90 种组合。
         var furniture = reordered.Where(map => map.Code is >= 17 and <= 25 or 31).ToArray();
@@ -250,7 +252,8 @@ internal static class Program
         {
             int wire = room is >= 1 and <= 6 ? routes[room - 1] : reordered.SingleOrDefault(r => r.Room == room).Code;
             int normalized = room is 8 or 9 or 10 or 12 or 13 or 14 or 15 or 16 or 22 ? 7 : room;
-            Check(ShortcutRoute.NormalizeRoom(room) == normalized, $"saved room {room} maps to {normalized}");
+            Check(ShortcutRoute.NormalizeRoom(room) == normalized, $"room {room} maps to {normalized}");
+            Check(ShortcutRoute.NormalizeSavedRoom(room) == (room == 19 ? 7 : normalized), $"saved room {room}");
             Check(choices.Contains(normalized) == (room is 0 or 11 || wire != 0), $"configured room {room}");
             if (wire == 0)
             {

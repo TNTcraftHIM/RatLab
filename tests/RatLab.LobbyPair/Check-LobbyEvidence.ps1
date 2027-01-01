@@ -301,7 +301,8 @@ function Get-MapButtons([int]$Page, [int]$Index) {
     }
     $first = ($Page % $pages) * 5 + 1
     $last = [math]::Min($manualKeys.Count, $first + 4)
-    "Button=$(Get-LobbyLabel "rooms.browse-next,$first,$last")"
+    if ($first -eq $last) { "Button=$(Get-LobbyLabel "rooms.browse-one,$first")" }
+    else { "Button=$(Get-LobbyLabel "rooms.browse-next,$first,$last")" }
 }
 function Assert-MapView([string]$Name, [string[]]$Tags) {
     $view = Get-LobbyRecord " view=$Name active="

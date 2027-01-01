@@ -141,7 +141,7 @@ internal static class CageMove
                 !CageMoveRules.ExileReturnBlocks(s.transform.position.x, s.transform.position.y, s.transform.position.z,
                     Exile.State, game.NetworkManager.ServerTime.Time) &&
                 !game.AllPlayerControllers.Exists(p => p && p.IsSpawned && p is not GhostController &&
-                    Vector3.Distance(p.CharacterController.transform.position, s.transform.position) < 1.8f)).ToArray();
+                    Vector3.Distance(Exile.RestaurantPosition(p), s.transform.position) < 1.8f)).ToArray();
         if (spots.Length == 0)
         {
             Session.Emit(new Cast

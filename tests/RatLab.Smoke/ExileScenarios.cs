@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using RatLab.Advanced;
 using Unity.Collections;
 using Unity.Netcode;
@@ -31,6 +32,7 @@ internal static partial class Scenarios
         CheckExileOrder();
         CheckExileSettings();
         CheckExileCooldown();
+        CheckCageDuringExileReturn();
         CheckExileFailureDelivery();
         foreach (bool memory in new[] { true, false })
             foreach (int errors in new[] { 0, 1, 3 })
@@ -42,6 +44,63 @@ internal static partial class Scenarios
         cooldown.Value = saved;
         foreach (var pair in styles)
             StyleOption(pair.Key).Value = pair.Value;
+    }
+
+    private static Vector3 ExileRoom()
+    {
+        var stage = _advanced.GetType().Assembly.GetType("RatLab.Advanced.ExileStage", throwOnError: true);
+        return (Vector3)stage.GetField("Spawn", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+    }
+
+    private static void CheckCageDuringExileReturn()
+    {
+        var room = ExileRoom();
+        var site = CageSpawn.Spots[0].transform;
+        var other = CageSpawn.Spots[1].transform.position;
+        var saved = (Game.RatCage, site.position);
+        try
+        {
+            site.position = RatHome;
+            foreach (bool otherFree in new[] { false, true })
+            {
+                var cage = Game.RatCage = new TrapRatInteractable();
+                cage.transform.position = ChefHome;
+                StartDuelRound(chefId: 0);
+                var state = Banish(ExileKind.Rope);
+                var body = Runner.CharacterController.transform;
+                body.position = room;
+                Progress(state, ExileEvent.Entered);
+                if (!otherFree)
+                    Scout.CharacterController.transform.position = other;
+                Tick(Time.time + 6);
+                var door = cage.CageDoorInteractable;
+                Require(!Runner.IsOwner && door.CanBeInteractedBy(Chef), "the host chef can move an empty cage during a guest's trial");
+                door.StartInteract(Chef);
+                Tick(Time.time + .8125f);
+                // The report reaches the host before the guest's return teleport does.
+                Progress(state, ExileEvent.Fell, 3);
+                Require(Last(Chef).Exile.Empty && body.position == room, "the guest has finished but its body is still away");
+                door.Advance(.8f);
+                if (otherFree)
+                {
+                    Require(cage.transform.position == other, "a returning guest leaves the other cage site available");
+                    continue;
+                }
+                Require(cage.transform.position == ChefHome && door.CanBeInteractedBy(Chef) && CageReason() == "cage.no-site",
+                    "the guest's return point cannot take the cage before its body arrives");
+                body.position = RatHome;
+                Tick(Time.time + .125f);
+                body.position = RatHome + Vector3.forward * 3;
+                door.StartInteract(Chef);
+                Tick(Time.time + .8125f);
+                door.Advance(.8f);
+                Require(cage.transform.position == RatHome, "the guest's site reopens after it returns and walks away");
+            }
+        }
+        finally
+        {
+            (Game.RatCage, site.position) = saved;
+        }
     }
 
     private static void CheckCageExileClearance()
@@ -286,6 +345,7 @@ internal static partial class Scenarios
         CareStep(Runner.Revive, 4);
         medic.position = home;
         float left = HostTimer("PoisonSeconds").Value - 4;
+        Require(UiProbe.ShowPoisonMarker(Runner), "teammates can locate the poisoned rat in the restaurant");
         int before = Bus.Sent.Count;
         var state = Banish(ExileKind.Rope);
         Progress(state, ExileEvent.Entered);
@@ -293,11 +353,19 @@ internal static partial class Scenarios
         Require(UiProbe.PoisonLeft(Runner) == left && Doses(before).Length == Net.ConnectedClientsIds.Count - 1 &&
             Doses(before).All(m => m.Cast.X == left && m.Cast.Y == 1), "banishing a poisoned rat stops its clock for everyone");
         Tick(Time.time + 10);
-        Require(UiProbe.PoisonLeft(Runner) == left, "no poison time passes in the room");
+        Require(UiProbe.PoisonLeft(Runner) == left && UiProbe.Poisoned(Runner) && !UiProbe.ShowPoisonMarker(Runner),
+            "poison is paused off site without pointing teammates toward the trial room");
         Progress(state, ExileEvent.Cancelled);
         before = Bus.Sent.Count;
         Tick(Time.time + .5f);
-        Require(Doses(before).All(m => m.Cast.X == left && m.Cast.Y == 0) && Doses(before).Length != 0, "the clock resumes where it stopped");
+        Require(Doses(before).All(m => m.Cast.X == left && m.Cast.Y == 0) && Doses(before).Length != 0 &&
+            UiProbe.ShowPoisonMarker(Runner), "the marker returns when the clock resumes");
+        var body = Runner.CharacterController.transform;
+        var returned = body.position;
+        body.position = ExileRoom();
+        Require(!UiProbe.ShowPoisonMarker(Runner), "a late position update cannot point medics at the trial room");
+        body.position = returned;
+        Require(UiProbe.ShowPoisonMarker(Runner), "the marker needs no second packet after the body returns");
         Tick(Time.time + left);
         Require(Runner.RatStateVar.Value == RatController.RatState.Dead, "and still kills an untreated rat");
     }

@@ -13,6 +13,11 @@ internal static class ExileStage
 #endif
     internal const float Drop = .32f;
     internal static float LavaY => Spawn.y - Drop;
+
+    // 两种挑战共用 DuelStageRoom.Shell 的 8 × 10 米内墙，跳跃和落入岩浆不改变水平边界。
+    internal static bool InBounds(Vector3 point) =>
+        Mathf.Abs(point.x - Spawn.x) <= 4f && Mathf.Abs(point.z - Spawn.z) <= 5f;
+
     private static RatController _rat;
     private static RopeRound _rope;
     private static bool _homeFirstPerson;

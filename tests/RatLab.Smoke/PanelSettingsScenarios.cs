@@ -118,6 +118,34 @@ internal static partial class Scenarios
             "rows that wait for a switched-off system are faded, and the two system switches are not");
     }
 
+    private static void CheckRepeatPreviewLanguage(TextTable text)
+    {
+        var others = JobDraw.Roles.Where(job => job != Job.Scout).Select(JobSwitch).Where(toggle => toggle.Value).ToArray();
+        var language = SokLoc.instance.CurrentLanguage;
+        try
+        {
+            foreach (var toggle in others)
+                toggle.Value = false;
+            UnityEngine.Time.time += .375f;
+            Draw();
+            string preview = text.Format("rats.single", 4, "侦察员", 4);
+            string tag = LobbySync.Snapshot.Split('\n').SingleOrDefault(row => row.Contains("\t@rats.single,"))?.Split('@').Last();
+            var tables = new Dictionary<string, TextTable> { [""] = text, ["scout"] = Registered("Scout").Words };
+            SokLoc.instance.CurrentLanguage = "English";
+            Require(UiProbe.Notes.Contains(preview) &&
+                Caption.Localize(tables, tag, preview, note: true) == text.Format("rats.single", 4, "Scout", 4),
+                "the guest translates the host's repeated role name along with the roster preview");
+        }
+        finally
+        {
+            SokLoc.instance.CurrentLanguage = language;
+            foreach (var toggle in others)
+                toggle.Value = true;
+            UnityEngine.Time.time += .375f;
+            Draw();
+        }
+    }
+
     private static void CheckIndependentTaskPages(TextTable text)
     {
         var roles = MatchOption("Enabled");
@@ -142,6 +170,13 @@ internal static partial class Scenarios
             Require(UiProbe.Toggles["快速下药"] && UiProbe.Toggles["毒饵警报"] &&
                 MatchOption("FastPoison").Value && MatchOption("PoisonAlarm").Value,
                 "the host starts both poison aids independently");
+            Require(Draw(text["host.traps"]) && UiProbe.Faded.Contains(text["host.poison-traps"]) &&
+                UiProbe.Faded.Contains(text["trap.poison-seconds"]) && !UiProbe.Faded.Contains(text["host.traps"]) &&
+                !UiProbe.Faded.Contains(text["host.poison-alarm"]) && !UiProbe.Faded.Contains(text["host.fast-poison"]) &&
+                MatchOption("PoisonTraps").Value && UiProbe.Steps[text["trap.poison-seconds"]] == 45,
+                "disabling traps fades only the dependent poison settings and preserves their values");
+            Require(Draw(text["host.traps"]) && !UiProbe.Faded.Contains(text["host.poison-traps"]) &&
+                !UiProbe.Faded.Contains(text["trap.poison-seconds"]), "restoring traps restores both dependent rows");
             Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
             Draw();
             Require(UiProbe.Notes.Contains(text.Format("rats.draw", 4, 0)) &&
@@ -222,6 +257,7 @@ internal static partial class Scenarios
             Require(MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && roles.Value && tasks.Value &&
                 UiProbe.Footer == null && !UiProbe.FooterPin,
                 "the Match tab reset restores cage timing and clears all board changes");
+            CheckRepeatPreviewLanguage(text);
         }
         finally
         {
@@ -633,14 +669,16 @@ internal static partial class Scenarios
             !UiProbe.Toggles.ContainsKey("屏息") && !UiProbe.Toggles.ContainsKey("笼内饥饿加速"),
             "Chef utilities embeds Base cooldowns inline and leaves cage hunger on Match");
         Require(Draw("厨师可搬空笼") && Draw("大房抱鼠加速") &&
-            !UiProbe.Toggles["厨师可搬空笼"] && !UiProbe.Toggles["大房抱鼠加速"],
-            "change both chef utility switches before resetting the entry");
+            !UiProbe.Toggles["厨师可搬空笼"] && !UiProbe.Toggles["大房抱鼠加速"] &&
+            UiProbe.Faded.Contains(text["skill.cage-cd"]) && !UiProbe.Faded.Contains(text["skill.chef-cd"]) &&
+            !UiProbe.Faded.Contains(text["host.task-kick"]),
+            "turning off cage movement fades its cooldown but leaves sabotage and the base cooldown active");
         var utilityControls = Presets.Where(p => p.Page is "page.common" or "page.cooldowns")
             .Select(p => (p.Key, text[p.Caption], p.Entry, p.Initial, p.Min, p.Max, p.Scale, p.Step, p.Edited))
             .ToArray();
         CheckControls("page.common", utilityControls, seen);
         Require(UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
-            !MatchOption("CageHunger").Value,
+            !UiProbe.Faded.Contains(text["skill.cage-cd"]) && !MatchOption("CageHunger").Value,
             "resetting Chef utilities restores its switches and timers without touching cage hunger on Match");
         OpenTab("match");
         Require(Draw("笼内饥饿加速") && MatchOption("CageHunger").Value, "restore cage hunger on Match");
