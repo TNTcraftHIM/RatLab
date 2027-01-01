@@ -658,8 +658,12 @@ internal static partial class Scenarios
         {
             int previous = Chef.Teleports;
             PressShift();
-            messages.Inject(0, ActionPacket(new Cast { Kind = EffectKind.FighterStun, Actor = Chef.NetworkObjectId,
-                Start = Chef.NetworkManager.ServerTime.Time }));
+            messages.Inject(0, ActionPacket(new Cast
+            {
+                Kind = EffectKind.FighterStun,
+                Actor = Chef.NetworkObjectId,
+                Start = Chef.NetworkManager.ServerTime.Time
+            }));
             Require(!Chef.CanControlCharacter(), "the guest learns of the fighter stun before the jump approval");
             var quiet = WarpCheckpoint();
             messages.Inject(0, landing.Bytes);
