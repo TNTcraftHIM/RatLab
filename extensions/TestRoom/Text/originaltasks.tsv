@@ -1,0 +1,56 @@
+key	Chinese (Simplified)	English
+done	{0} · 已完成	{0} · Complete
+title.original-clogtoiletmale	堵住男厕	Clog the men's toilet
+hint.original-clogtoiletmale	找纸团送到男厕，投进马桶	Bring paper balls to the men's room and drop them into the bowl.
+use.original-clogtoiletmale	{0} 叼纸团，带到男厕	{0} Pick up paper for the men's room
+title.original-chewcables	咬断电线	Chew the cables
+hint.original-chewcables	打开储藏室电箱，照便签上的颜色顺序咬线	Open the electrical box in storage. Follow the color order on the note.
+use.original-chewcables	对准电线按 {0}	Aim at a cable and press {0}
+title.original-opensafe	打开保险箱	Open the safe
+hint.original-opensafe	先找两张密码纸，再去吧台输入四位密码	Find both code notes, then enter the four digits at the bar.
+use.original-opensafe	瞄准保险箱数字按 {0}	Press {0} on each safe key
+title.computer	破解电脑	Hack the computer
+hint.computer	先点数字键唤醒电脑，再答加法题，选回车提交	Tap a digit to wake the PC. Type the sum, then select Enter.
+use.computer	在游戏里，瞄准电脑的数字键或回车键按 {0}	Aim at a digit or Enter on the in-game PC and press {0}.
+title.original-overflowsinkkitchen	厨房水槽溢水	Flood the kitchen sink
+hint.original-overflowsinkkitchen	打开厨房水龙头，等水槽装满	Turn on the kitchen faucet and let the sink fill.
+use.original-overflowsinkkitchen	{0} 开厨房水龙头	{0} Turn on the kitchen faucet
+title.ring	偷走戒指	Steal the ring
+hint.ring	从办公室叼走戒指，钻管带回鼠窝	Take the ring from the office through a tube to the nest.
+use.ring	{0} 叼起戒指	{0} Pick up the ring
+title.original-pushbottle	推倒酒瓶	Push the bottle
+hint.original-pushbottle	在吧台把酒瓶推下去，松开后还能接着推	Push the bottle off the bar. You can stop and resume.
+use.original-pushbottle	按住 {0} 推瓶	Hold {0} to push
+title.original-overflowsinktoilet	洗手间水槽溢水	Flood the restroom sink
+hint.original-overflowsinktoilet	打开洗手间的水龙头，等水漫出水槽	Turn on the restroom faucet and let the water spill over.
+use.original-overflowsinktoilet	{0} 开洗手间水龙头	{0} Turn on the restroom faucet
+title.original-clogtoiletfemale	堵住女厕	Clog the women's toilet
+hint.original-clogtoiletfemale	找纸团送到女厕，投进马桶	Bring paper balls to the women's room and drop them into the bowl.
+use.original-clogtoiletfemale	{0} 叼纸团，带到女厕	{0} Pick up paper for the women's room
+title.original-stealreservedsign	偷走预订牌	Steal the reserved sign
+hint.original-stealreservedsign	在餐厅找到预订牌，叼回鼠窝	Find the reserved sign in the dining room and bring it to the nest.
+use.original-stealreservedsign	{0} 叼起预订牌	{0} Pick up the sign
+title.original-emptybeertaps	放空啤酒	Drain the beer taps
+hint.original-emptybeertaps	去吧台开酒头，三个一起开更快	Open the taps at the bar. Three running at once drain faster.
+use.original-emptybeertaps	对准酒头按 {0}	Press {0} on each tap
+title.original-ringbell	连续敲响服务铃	Ring the service bell
+hint.original-ringbell	在厨房反复按铃，每次等铃弹起再按	Ring the kitchen bell repeatedly. Let it spring back each time.
+use.original-ringbell	{0} 按铃	{0} Ring the bell
+title.original-playtape	播放诡异录像带	Play the haunted tape
+hint.original-playtape	叼起录像带，带到办公室的电视机前	Carry the tape to the television in the office.
+use.original-playtape	按住 {0} 插入录像带	Hold {0} to insert the tape
+title.original-prankcall	拨打恶作剧电话	Make a prank call
+hint.original-prankcall	照壁炉旁电话上的号码纸逐位拨号	Dial the number on the note by the fireplace phone.
+use.original-prankcall	对准电话按键按 {0}	Press {0} on each phone key
+title.original-sleepingpill	给咖啡加安眠药	Spike the coffee
+hint.original-sleepingpill	叼起安眠药，带到厨房的咖啡机前	Carry the sleeping pill to the kitchen coffee machine.
+use.original-sleepingpill	对准咖啡机按 {0} 投药	Press {0} to put the pill in
+title.original-extinguishcandles	吹灭餐桌蜡烛	Blow out the candles
+hint.original-extinguishcandles	找还亮着的餐桌蜡烛，法阵蜡烛不算	Find lit candles on the dining tables. Ritual candles don't count.
+use.original-extinguishcandles	{0} 吹灭桌烛	{0} Blow out a candle
+title.original-triggeralarm	触发警报器	Trigger the alarm
+hint.original-triggeralarm	入口处的计时器出现指定数字时，按下警报器	Press the alarm at the entrance when its timer shows the target digit.
+use.original-triggeralarm	看准数字按 {0}	Press {0} when the digit appears
+title.original-gasleak	制造燃气泄漏	Cause a gas leak
+hint.original-gasleak	把厨房两台灶的旋钮逐个打开，保持同时漏气	Turn on the dials on both kitchen stoves. Keep them open together.
+use.original-gasleak	对准灶台旋钮按 {0}	Press {0} on each stove dial

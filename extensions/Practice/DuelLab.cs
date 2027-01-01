@@ -9,8 +9,15 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal static class DuelLab
 {
+#if RATLAB_TEST_ROOM
+    internal static float Seconds => Gunslinger.Seconds;
+    internal static float StunSeconds => (float)Gunslinger.StunSeconds;
+    internal static int Ammo { get; private set; }
+#else
     internal const float Seconds = 10f;
     internal static readonly float StunSeconds = Gunslinger.Stun.Initial / (float)Gunslinger.Stun.Scale;
+    internal static int Ammo => Gun ? Gun.BulletCountVar.Value : 0;
+#endif
     private static readonly System.Random Paths = new();
 
     internal static RatController Target { get; private set; }
@@ -21,6 +28,7 @@ internal static class DuelLab
     internal static bool Won { get; private set; }
     internal static bool Exhausted { get; private set; }
     internal static bool Finished { get; private set; }
+    internal static bool HitPause => Won && !Finished;
     internal static bool Stunned => _stun > 0;
     // 失败回场后原枪已恢复实弹，空手才能走正式的召回。其余时候冲刺键不归枪手，练习房里没有对手可以决斗。
     internal static bool CanRecall => Finished && !Won && !Stunned && Gun && GunslingerView.CanRecall(Exercises.Chef);
@@ -30,19 +38,24 @@ internal static class DuelLab
         Room.Trial == ChefTrial.Duel && Round.Active;
 
     private static float _stun, _distance;
+#if RATLAB_TEST_ROOM
+    private static double _returnAt;
+#endif
     private static Quaternion _ratLook, _chefLook;
 
     internal static string Goal => Won ? Room.Lessons.Format("duel.hit", Seconds - Remaining) :
         Stunned ? Room.Lessons.Format(Exhausted ? "duel.empty-stun" : "duel.stun", _stun) :
         Finished ? Room.Lessons[Exhausted ? "duel.empty" : "duel.missed"] :
-        Room.Lessons.Format("duel.timer", Remaining, Gun ? Gun.BulletCountVar.Value : 0);
-    internal static string Hint => Won ? Room.Lessons.Format("duel.again", DuelGun.RewardSize) :
+        Room.Lessons.Format("duel.timer", Remaining, Ammo);
+    internal static string Hint => HitPause ? "" : Won ? Room.Lessons.Format("duel.again", DuelGun.RewardSize) :
         Room.Lessons[!Finished ? "duel.aim" : Stunned ? "duel.reset" :
             RatLab.Advanced.DuelGun.Held(Exercises.Chef) == Gun ? "duel.reclaimed" : "duel.ground"];
     internal static string Controls
     {
         get
         {
+            if (HitPause)
+                return "";
             if (Won)
                 return Room.Lessons["duel.reward"];
             if (!Finished)
@@ -56,24 +69,32 @@ internal static class DuelLab
         }
     }
 
-    internal static void Start()
+    internal static bool CanTarget(RatController rat, bool tube) =>
+        rat && rat.CharacterController && rat.CharacterController.enabled && RatStatus.CanLocate(rat, tube) &&
+        !Puppet.IsActor(rat) && rat != Projection.Body;
+
+    internal static void Start(RatController opponent = null)
     {
         DuelStage.Build();
         var chef = Exercises.Chef;
         Origin = chef.CharacterController.transform.position;
         _chefLook = chef.CameraPositionTransform.rotation;
-        Target = Exercises.Mice[1];
+        Target = opponent ? opponent : Exercises.Mice[1];
         RatOrigin = Target.CharacterController.transform.position;
         _ratLook = Target.FirstPersonCameraPosition.rotation;
         if (!chef.IsControlled)
             Exercises.SwitchSide();
         Remaining = Seconds;
+#if RATLAB_TEST_ROOM
+        Ammo = Gunslinger.Rounds;
+#endif
         FromRight = Paths.Next(2) == 1;
         Route = Paths.Next(DuelStage.Routes);
         PlaceChef();
         PlaceTarget();
         Physics.SyncTransforms();
-        DuelGun.Equip();
+        if (!opponent)
+            DuelGun.Equip();
     }
 
     // 移动和射击使用原版输入，重练由 Room 统一分派。
@@ -121,11 +142,35 @@ internal static class DuelLab
         Target.TeleportTo(start + Vector3.up * lift, Quaternion.LookRotation(heading));
     }
 
-    // 原版交互正在遍历手持物。只记录这次命中，在下一次 Update 再回场、装弹。
+#if RATLAB_TEST_ROOM
+    // 同步调用正式房主的视线校验、弹宽和遮挡判定，只有实际发射才扣一发临时弹。
+    internal static void Fire()
+    {
+        var chef = Exercises.Chef;
+        if (!Running || Ammo == 0 || !DuelAim.TryView(chef, out var request))
+            return;
+        request.Target = Gun.NetworkObjectId;
+        request.Shot = (byte)Ammo;
+        request.Until = Gunslinger.Now + Remaining;
+        if (!RatLab.Advanced.DuelGun.Fire(chef, Target, request, out bool hit))
+            return;
+        Ammo--;
+        if (hit)
+            Hit();
+    }
+#endif
+
+    // 原版交互正在遍历手持物。先记下胜负，回场和装弹交给 Tick。
     internal static void Hit()
     {
-        if (Running)
-            Won = true;
+        if (!Running)
+            return;
+        Won = true;
+#if RATLAB_TEST_ROOM
+        // 测试房沿用正式命中停留时长。开菜单暂停时不消耗这段时间。
+        _returnAt = Time.timeAsDouble + DuelState.HitSeconds;
+        Target.SyncedVelocity.Value = Vector3.zero;
+#endif
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(ChefController), nameof(ChefController.CanControlCharacter))]
@@ -144,13 +189,20 @@ internal static class DuelLab
             _stun = Mathf.Max(0f, _stun - Time.deltaTime);
             return;
         }
+#if RATLAB_TEST_ROOM
+        if (Won && Time.timeAsDouble < _returnAt)
+            return;
+#endif
         // 原枪先扣弹再查命中。等一次完整交互结束后再看弹数，末发打中仍算赢。
-        Exhausted = !Won && Gun && Gun.BulletCountVar.Value <= 0;
+        Exhausted = !Won && Gun && Ammo <= 0;
         if (!Won && !Exhausted)
             Remaining = Mathf.Max(0, Remaining - Time.deltaTime);
         if (Won || Exhausted || Remaining <= 0)
         {
             Finished = true;
+#if RATLAB_TEST_ROOM
+            Ammo = 0;
+#endif
             ReturnToRestaurant();
             if (!Won)
                 _stun = StunSeconds;
@@ -217,6 +269,9 @@ internal static class DuelLab
         DuelGun.Restore();
         Target = null;
         Won = Finished = Exhausted = false;
+#if RATLAB_TEST_ROOM
+        Ammo = 0;
+#endif
         Remaining = _stun = 0f;
     }
 }

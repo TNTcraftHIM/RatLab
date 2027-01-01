@@ -1,4 +1,5 @@
 using RatLab.API;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
@@ -8,17 +9,41 @@ internal static class TestHub
 {
     internal static readonly TextTable Copy = new(typeof(TestHub), "testmenu");
     internal static readonly int[] Pinned = { 21, 23, 18 };
-    internal const int Columns = 3;
+    internal const int Columns = 2;
     internal static int Group { get; private set; }
     internal static int Index { get; private set; }
+    internal static bool PointerActive { get; private set; }
     internal static (int Group, int Index) Playing { get; private set; }
 
     internal static void Opened()
     {
         // 局内换边或改选后以实际场景为准。打开菜单会暂停，期间不再逐帧遍历目录。
+        PointerActive = false;
         Playing = TestCatalog.Current;
-        if (Playing.Group >= 0)
-            (Group, Index) = Playing;
+        (Group, Index) = Playing.Group >= 0 ? Playing : (0, 0);
+    }
+
+    // 停着的鼠标不能抢回方向键刚选中的项目。移到详情区时保留上次选中项。
+    internal static void ReadPointer(bool enabled)
+    {
+        var mouse = Mouse.current;
+        if (!enabled || mouse == null)
+            PointerActive = false;
+        else if (mouse.delta.ReadValue() != Vector2.zero || mouse.leftButton.wasPressedThisFrame)
+            PointerActive = true;
+    }
+
+    internal static void Hover(int index)
+    {
+        if (!PracticeHub.Open || !PointerActive)
+            return;
+        if (PracticeHub.PickingTarot)
+        {
+            if ((uint)index < PracticeHub.Count)
+                PracticeHub.Move(index - PracticeHub.Index);
+        }
+        else if ((uint)index < TestCatalog.Count(Group))
+            Index = index;
     }
 
     internal static void ChooseGroup(int group)
@@ -27,6 +52,7 @@ internal static class TestHub
             return;
         if (PracticeHub.PickingTarot)
             PracticeHub.Back();
+        PointerActive = false;
         Group = group;
         Index = Playing.Group == group ? Playing.Index : 0;
     }
@@ -51,6 +77,7 @@ internal static class TestHub
 
     internal static void KeyDown(Key key)
     {
+        PointerActive = false;
         int count = TestCatalog.Count(Group);
         switch (key)
         {

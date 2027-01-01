@@ -56,6 +56,7 @@ internal static partial class Exercises
     }
 }
 
+#if !RATLAB_TEST_ROOM
 internal static partial class RoomChecks
 {
     private static IEnumerator CheckEscortPace(ChefController chef, RatController rat)
@@ -183,3 +184,4 @@ internal static partial class RoomChecks
             chef.HeldRat == rat && rat.IsHeldByChef && !rat.HeldObject && Jobs.State(rat).Struggle == 0);
     }
 }
+#endif

@@ -1,0 +1,9 @@
+key	Chinese (Simplified)	English
+tour.controls	{0} · {1} · R 重开 · H 菜单	{0} · {1} · R Restart · H Menu
+tour.move	V 换鼠或厨师 · T {0}	V Switch sides · T {0}
+tour.effects	V 换鼠或厨师 · T {0} · G {1}	V Switch sides · T {0} · G {1}
+tour.hall	到前厅	Dining hall
+tour.storm	打雷或亮灯	Thunder/Lights
+tour.flood	涨水或退水	Raise/Lower water
+tour.switch	对调白模	Swap clay sides
+tour.blocked	暂时去不了前厅。空手站稳后再试。	Can't reach the dining hall yet. Stand still with empty hands and try again.

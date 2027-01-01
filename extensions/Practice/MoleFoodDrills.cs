@@ -87,6 +87,7 @@ internal static partial class Exercises
     }
 }
 
+#if !RATLAB_TEST_ROOM
 internal static partial class RoomChecks
 {
     private static IEnumerator CheckMoleFood()
@@ -133,3 +134,4 @@ internal static partial class RoomChecks
             Mathf.Abs(shown.Wait - state.Wait) < .5f);
     }
 }
+#endif

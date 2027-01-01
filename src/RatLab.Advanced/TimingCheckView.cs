@@ -100,7 +100,11 @@ internal static class TimingCheckHud
         _feedback.color = _hit ? Color.white : HudArt.Danger;
         string key = _healing ? (_hit ? "heal.hit" : "heal.miss") : (_hit ? "cage.hit" : "cage.miss");
 #if RATLAB_PRACTICE
+#if RATLAB_TEST_ROOM
+        if (!_healing && !CageCheck.CageLesson)
+#else
         if (!_healing && RatLab.Practice.Room.Current != RatLab.Practice.Course.Rescue)
+#endif
             key = _hit ? "bottle.hit" : "bottle.miss";
 #endif
         HudArt.Set(_feedback, Text[key]);

@@ -30,8 +30,7 @@ internal static partial class RoomChecks
         [HarmonyPrefix, HarmonyPatch(typeof(Aim), nameof(Aim.Eligible))]
         private static bool Eligible(RatController rat, bool tube, ref bool __result)
         {
-            __result = rat && rat.CharacterController && rat.CharacterController.enabled && RatStatus.CanLocate(rat, tube) &&
-                !Puppet.IsActor(rat) && rat != Projection.Body;
+            __result = DuelLab.CanTarget(rat, tube);
             return false;
         }
 
@@ -47,13 +46,6 @@ internal static partial class RoomChecks
                 (Shot.Fired, Shot.Target, Shot.End) = (true, rat, end);
         }
     }
-
-    private static T MarkPart<T>(string field) where T : class =>
-        AccessTools.Field(typeof(DuelMark), field).GetValue(AccessTools.Field(typeof(DuelMark), "_mark").GetValue(null)) as T;
-    private static bool MarkLit() => AccessTools.Field(typeof(DuelMark), "_mark").GetValue(null) as DuelMark &&
-        MarkPart<LineRenderer>("_line").enabled;
-    // 现在圈套着谁，没套就是空的。
-    private static RatController Ringed() => MarkPart<MeshRenderer>("_ring").enabled ? MarkPart<RatController>("_rat") : null;
 
     // 自己发一根线，看最先碰到的是不是这只鼠。不借用正式的遮挡判断。
     private static bool RingSees(Vector3 eye, Vector3 point, RatController rat, out Collider stop)
@@ -86,27 +78,6 @@ internal static partial class RoomChecks
         bool middle = RingSees(eye, center, rat, out var front);
         return (seen, all, middle, RingSees(eye, center - right * RingSide, rat, out _),
             RingSees(eye, center + right * RingSide, rat, out _), front);
-    }
-
-    private static void RingPlace(RatController rat, Vector3 floor, Vector3 look)
-    {
-        rat.TeleportTo(floor + Vector3.up * .11f, Quaternion.LookRotation(LayoutDrills.Flat(look - floor)));
-        rat.Velocity = Vector3.zero;
-    }
-
-    private static IEnumerator RingStand(Vector3 floor, Vector3 look)
-    {
-        var chef = Exercises.Chef;
-        var body = chef.CharacterController;
-        var feet = floor + Vector3.up * (body.height * .5f - body.center.y);
-        for (int i = 0; i < 3; i++)
-        {
-            var eye = i == 0 ? floor + Vector3.up * 2.04f : chef.CameraPositionTransform.position;
-            var delta = look - eye;
-            var flat = LayoutDrills.Flat(delta);
-            Exercises.PlaceChef(feet, flat, Mathf.Atan2(-delta.y, flat.magnitude) * Mathf.Rad2Deg);
-            yield return Delay(.25f);
-        }
     }
 
     // 每个场景都重开一课，冷却和上一场决斗不带过来。其余鼠先送到大厅另一头。
@@ -209,8 +180,6 @@ internal static partial class RoomChecks
             Session.Style = style;
         }
     }
-
-    private static readonly Vector3 RingChef = new(-1.23f, 0, -11.4f), RingRat = new(-2, 0, -8.5f);
 
     // 一根柱子挡住鼠的正中，两侧都露着。
     private static IEnumerator RingPosts()

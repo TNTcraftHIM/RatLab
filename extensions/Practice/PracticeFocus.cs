@@ -143,6 +143,10 @@ internal static class PracticeFocus
         if (!Focused || _blockedFrame == Time.frameCount)
             return;
         var key = ReadKey(input);
+#if RATLAB_TEST_ROOM
+        if (Owned)
+            TestHub.ReadPointer(key == Key.None && !input.CurrentSchemeIsController);
+#endif
         if (key == Key.R)
             _blockedFrame = Time.frameCount;
         if (key != Key.None)

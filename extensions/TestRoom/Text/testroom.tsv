@@ -1,6 +1,46 @@
 key	Chinese (Simplified)	English
+group.expanded	扩展任务	Extra tasks
+group.original	原版任务	Base tasks
 group.restaurant	餐厅地图	Restaurant maps
-group.rooms	扩建、重组与拼房	Rooms & custom maps
-hint.rat	老鼠视角 · {0}	Rat view · {0}
-hint.paper	对准抽纸架，每次提示出现时按一下交互键，共抽 {0} 张	Aim at the dispenser. Press Use each time the prompt appears to pull {0} towels.
-hint.relight	空手吹灭长桌的两支蜡烛，再叼打火机逐一点回	Blow out both long-table candles empty-handed. Carry a lighter to relight each one.
+group.layouts	摆法与扩建	Layouts & rooms
+group.scenarios	专项练习	Scenarios
+title.laser	{0} · 发起决斗	{0} · Duel
+hint.laser	按住 {0} 瞄准陪练鼠，看到白圈就松开决斗	Hold {0} to aim. Release when the rat has a white ring.
+hint.fighter	按 G 让厨师松手，试试冲刺免耗的爆发。按 R 再练挣脱	Press G to get released and try Burst. Press R to practice escaping again.
+hint.thunder	按 G 在抱鼠和拿奶酪之间切换，观察落雷后厨师松手和眩晕	Press G to switch between a rat and cheese. Watch the chef drop it and get stunned.
+hint.exiler	按 G 让陪练跑动。命中后换到鼠的视角闯关	Press G to make the rat run. On a hit, take control of the rat in the trial.
+action.shepherd	靠近清醒的鼠按 {0} 抓住它，再按 {1} 策反	Press {0} to grab an awake rat, then {1} to recruit it.
+shepherd.chef	G 切回内鬼 · T 重摆目标	G Play as Mole · T Reset targets
+shepherd.grab	找到清醒鼠，靠近后按 {0} 抓住它	Find an awake rat, get close and press {0} to grab it.
+action.toilets	按 {0} 叼起纸团，对准马桶口再按一次松口	Press {0} to pick up a paper ball. Aim at the bowl and press again to drop it.
+action.heist	按 {0} 叼起戒指或预订牌，分两趟运回鼠窝	Press {0} to pick up the ring or sign. Make two trips to the nest.
+action.paper	对准抽纸架，每次提示出现时按一下 {0}	Aim at the dispenser and press {0} each time the prompt appears.
+hint.paper	抽满 {0} 张。纸架最多同时掉出 {1} 个纸团，满了仍计数	Pull {0} towels. Up to {1} paper balls can be out at once. Further pulls still count.
+action.relight	对准桌烛按 {0}，空手吹灭，叼着打火机点亮	Aim at a candle and press {0}. Blow it out empty-handed or light it with a lighter.
+hint.relight	任选 {0} 支餐桌蜡烛，全部吹灭后再把它们点回去	Blow out any {0} table candles, then relight the same ones.
+action.flour	叼刀对准面粉袋，看到割袋提示再按 {0}	Hold a knife, aim at a flour sack and press {0} when the cut prompt appears.
+hint.flour	割开 {0} 个不同的面粉袋。沾上面粉会变白，碰水能洗掉	Cut {0} different sacks. Flour turns you white. Wash it off with water.
+action.napkins	叼着能捡起的纸团，对准点燃的桌烛按 {0}	Hold a paper ball, aim at a lit candle and press {0}.
+hint.napkins	烧掉 {0} 团纸。也可以放稳在餐桌上，叼打火机点燃	Burn {0} paper balls. You can also set them on a dining table and use a lighter.
+title.original	原图自由走	Free roam
+hint.original	在原版餐厅找路，换边比较厨师和老鼠能走的通道	Explore the original restaurant. Switch sides to compare routes for chefs and rats.
+action.annex	V 换边 · T 到另一侧 · G 换布局	V Switch sides · T Other side · G Next layout
+title.capture	抓鼠与开笼	Catch & rescue
+title.dodge	躲避监听	Evade Echo
+capture.grab	瞄准地上的鼠按 {0} 抓起	Aim at a rat on the floor and press {0} to grab it.
+capture.deliver	抱到笼边，对准笼子按 {0} 送进去	Carry the rat to the cage, aim at it and press {0}.
+capture.switch	按 V 换到笼外的队友	Press V to switch to a teammate outside the cage.
+capture.open	对准笼门按住 {0}。指针进绿区时，点一下提示键	Hold {0} at the door. Tap the shown key when the needle enters green.
+capture.freed	队友已出笼，按 R 重来	Your teammate is out. Press R to restart.
+hint.capture	送鼠进笼后按 V 换到队友，按住 {0} 开笼。失手会报警，开门进度保留。	Cage the rat. Press V to switch, then hold {0} at the door. A miss alerts the chef but keeps your progress.
+hint.struggle	普通鼠能把厨师拉偏。按 G 换格斗家，试试挣脱	A regular rat can pull the chef off course. Press G to try escaping as a Brawler.
+action.traps	按 {0} 放夹，按 G 让陪练踩夹，再按 T 换角色	Press {0} to set the trap, G to spring it with a rat and T to switch sides.
+action.sudoku	瞄准中央空格，按 {0} 填数	Aim at the center square and press {0} to enter a digit.
+hint.sudoku	解完最后一格，看看笼门会不会打开	Fill the last square and check whether the cage opens.
+action.layout	T 看下一处任务点 · G 重抽位置	T Next task site · G Shuffle again
+title.rope	鼠视角 · 跳缝	Rat · Jump the gap
+action.rope	等两根同色绳子靠近，按 {0} 从中间跳过	Wait for two ropes of the same color, then press {0} to jump through the gap.
+hint.rope	练习被放逐后的跳缝。想亲手放光圈，选厨师里的放逐者	Practice the rat's trial. To cast the ring, choose Exiler under Chef styles.
+title.orders	鼠视角 · 方向挑战	Rat · Arrow trial
+action.orders	按方向键重复刚才的顺序。按 G 切换记单和跟按	Repeat the directions in order. Press G to switch between memory and rhythm.
+hint.orders	记单要等箭头消失再按，跟按要等方向亮起	For memory, wait until the arrows disappear. For rhythm, follow the lit arrow.

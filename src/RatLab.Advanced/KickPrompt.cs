@@ -1,4 +1,4 @@
-#if !RATLAB_PRACTICE
+#if !RATLAB_PRACTICE || RATLAB_TEST_ROOM
 using UnityEngine;
 
 namespace RatLab.Advanced;

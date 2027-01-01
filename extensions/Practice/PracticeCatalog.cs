@@ -14,7 +14,9 @@ internal sealed class PracticeEntry
     internal string Id { get; }
     internal int ReorderChoice { get; }
     internal string Title => _title();
+#if !RATLAB_TEST_ROOM
     internal string MenuTitle => Id == "exile-mix" ? PracticeCatalog.Copy["title.exile-mix"] : Title;
+#endif
     internal string Goal => PracticeCatalog.Copy[_goal];
     internal bool IsCurrent => PracticeCatalog.Current == this;
 
@@ -31,6 +33,14 @@ internal sealed class PracticeEntry
         : this(id, null, () => NativeReorder.Active && ReorderLab.Choice == choice, null)
     {
         ReorderChoice = choice;
+#if RATLAB_TEST_ROOM
+        if (choice == ReorderLab.Original)
+        {
+            _title = () => TestCatalog.OriginalTitle;
+            Matches = () => MapTour.Original;
+            return;
+        }
+#endif
         var (copy, key) = choice >= ReorderLab.OpenKitchen
             ? (AnnexNames.Words, ShortcutRoute.ReorderTitle(choice))
             : (PracticeCatalog.Copy, "title." + id);
@@ -49,6 +59,33 @@ internal sealed class PracticeEntry
 internal static class PracticeCatalog
 {
     internal static readonly TextTable Copy = new(typeof(PracticeCatalog), "catalog");
+
+    // 两个单人房共用正式餐厅的实际摆法。练习房特有的开局和通道单列在旧菜单里。
+    internal static readonly PracticeEntry[] RestaurantMaps =
+    {
+        new PracticeEntry("reorder-back", 1),
+        new PracticeEntry("reorder-front", 2),
+        new PracticeEntry("reorder-both", 3),
+        new PracticeEntry("reorder-four", 4),
+        new PracticeEntry("reorder-tables", 8),
+        new PracticeEntry("reorder-cross", 9),
+        new PracticeEntry("reorder-dispatch", ReorderLab.Dispatch),
+        new PracticeEntry("reorder-east-loop", ReorderLab.East),
+        new PracticeEntry("reorder-openkitchen", ReorderLab.OpenKitchen),
+        new PracticeEntry("reorder-anomaly", ReorderLab.GravityAnomaly),
+        new PracticeEntry("reorder-storm", ReorderLab.Storm),
+        new PracticeEntry("reorder-mirror", ReorderLab.Mirror),
+        new PracticeEntry("reorder-flooded", ReorderLab.Flooded),
+        new PracticeEntry("reorder-closing", ReorderLab.ClosingTime),
+        new PracticeEntry("reorder-unfinished", ReorderLab.Unfinished)
+    };
+
+#if RATLAB_TEST_ROOM
+    internal static PracticeEntry Current => TestCatalog.CurrentLesson;
+#else
+    private static PracticeEntry Restaurant(int choice) =>
+        Array.Find(RestaurantMaps, entry => entry.ReorderChoice == choice);
+
     private static readonly PracticeEntry CustomMap = Drawing("practice", "Practice");
     private static readonly Random ExileDraw = new();
     internal static readonly PracticeEntry Ring = Basic("ring", Course.Ring);
@@ -134,26 +171,26 @@ internal static class PracticeCatalog
         ("group.restaurant", new Row[]
         {
             new(new PracticeEntry("reorder-circuit", ReorderLab.Circuit)),
-            new(new PracticeEntry("reorder-dispatch", ReorderLab.Dispatch)),
-            new(new PracticeEntry("reorder-back", 1)),
+            new(Restaurant(ReorderLab.Dispatch)),
+            new(Restaurant(1)),
             new("dining",
-                new PracticeEntry("reorder-front", 2),
-                new PracticeEntry("reorder-tables", 8)),
+                Restaurant(2),
+                Restaurant(8)),
             new("combined",
-                new PracticeEntry("reorder-both", 3),
-                new PracticeEntry("reorder-four", 4)),
+                Restaurant(3),
+                Restaurant(4)),
             new("two-rooms",
-                new PracticeEntry("reorder-cross", 9),
+                Restaurant(9),
                 new PracticeEntry("reorder-delivery", ReorderLab.Delivery)),
-            new(new PracticeEntry("reorder-east-loop", ReorderLab.East)),
-            new(new PracticeEntry("reorder-openkitchen", ReorderLab.OpenKitchen)),
-            new(new PracticeEntry("reorder-anomaly", ReorderLab.GravityAnomaly)),
+            new(Restaurant(ReorderLab.East)),
+            new(Restaurant(ReorderLab.OpenKitchen)),
+            new(Restaurant(ReorderLab.GravityAnomaly)),
             new("variants",
-                new PracticeEntry("reorder-storm", ReorderLab.Storm),
-                new PracticeEntry("reorder-mirror", ReorderLab.Mirror),
-                new PracticeEntry("reorder-flooded", ReorderLab.Flooded),
-                new PracticeEntry("reorder-closing", ReorderLab.ClosingTime),
-                new PracticeEntry("reorder-unfinished", ReorderLab.Unfinished))
+                Restaurant(ReorderLab.Storm),
+                Restaurant(ReorderLab.Mirror),
+                Restaurant(ReorderLab.Flooded),
+                Restaurant(ReorderLab.ClosingTime),
+                Restaurant(ReorderLab.Unfinished))
         }),
         ("group.rooms", new Row[]
         {
@@ -208,7 +245,6 @@ internal static class PracticeCatalog
     });
 
     internal static int GroupCount => Groups.Length;
-    internal static string GroupKey(int group) => Groups[group].Name;
     internal static string GroupTitle(int group) => Copy[Groups[group].Name];
     internal static int Count(int group) => Groups[group].Rows.Length;
     internal static string RowTitle(int group, int row) => Groups[group].Rows[row].Title;
@@ -241,6 +277,7 @@ internal static class PracticeCatalog
             return !ReorderLab.Requested && Room.Current == Course.Branch ? CustomMap : null;
         }
     }
+#endif
 
     private static PracticeEntry Drill(string id, Func<string> title, Func<bool> matches, Action start) =>
         new(id, title, matches, () =>
@@ -249,30 +286,43 @@ internal static class PracticeCatalog
             return true;
         });
 
-    private static Func<string> Title(string id)
+    internal static PracticeEntry Basic(string id, Course course, Func<string> title = null) =>
+        Drill(id, title ?? (() => PracticeHud.CourseTitle(course)), () => MatchesCourse(course), () => Room.Select(course));
+
+    private static bool MatchesCourse(Course course)
     {
-        string key = "title." + id;
-        return () => Copy[key];
+#if !RATLAB_TEST_ROOM
+        if (Room.Dive || TrickLesson.Experimental || VariantLesson.Active || PhoneRelay.Active)
+            return false;
+#endif
+        return Room.Current == course && Room.Trial == ChefTrial.None;
     }
 
-    private static PracticeEntry Basic(string id, Course course) =>
-        Drill(id, () => PracticeHud.CourseTitle(course),
-            () => Room.Current == course && Room.Trial == ChefTrial.None &&
-                !Room.Dive && !TrickLesson.Experimental && !VariantLesson.Active && !PhoneRelay.Active, () => Room.Select(course));
-
-    private static string ExileTitle() => Copy[!Room.RandomExile ? "title.exile-mix" :
-        Room.Trial == ChefTrial.Exile ? "mix.rope" : "mix.orders"];
-
+#if RATLAB_TEST_ROOM
+    internal static PracticeEntry Trial(string id, ChefTrial trial, Func<string> title) =>
+        Drill(id, title, () => Room.Trial == trial, () => Room.StartTrial(trial));
+#else
     private static PracticeEntry Trial(string id, ChefTrial trial)
     {
         string key = "trial." + id;
         return Drill(id, () => PracticeHud.Copy[key], () => !Room.RandomExile && Room.Trial == trial,
             () => Room.StartTrial(trial, randomExile: false));
     }
+#endif
 
-    private static PracticeEntry Chef(string id, ChefStyle style) =>
+    internal static PracticeEntry Chef(string id, ChefStyle style) =>
         Drill(id, () => NativeHud.StyleName(style), () => Room.Current == Course.Listening && Session.Style == style,
             () => Room.StartHunters(style));
+
+#if !RATLAB_TEST_ROOM
+    private static Func<string> Title(string id)
+    {
+        string key = "title." + id;
+        return () => Copy[key];
+    }
+
+    private static string ExileTitle() => Copy[!Room.RandomExile ? "title.exile-mix" :
+        Room.Trial == ChefTrial.Exile ? "mix.rope" : "mix.orders"];
 
     private static PracticeEntry Trick(string id, TrickMode trick) =>
         Drill(id, Title(id), () => TrickLesson.Mode == trick, () => Room.Select(Course.Sprint, trick: trick));
@@ -289,4 +339,5 @@ internal static class PracticeCatalog
         new(id, Title(id), () => Room.Current == Course.Branch &&
             string.Equals(BranchLab.Plan?.LayoutName, name, StringComparison.OrdinalIgnoreCase),
             () => BranchLab.LoadDrawing(name));
+#endif
 }

@@ -16,6 +16,10 @@ namespace RatLab.API
         {
             if (!Active)
                 return null;
+#if RATLAB_TEST_ROOM
+            if (clientId == ExileDrill.ChefSeat && ExileDrill.Active)
+                return Exercises.Chef;
+#endif
             if (Room.SeparateSeats)
             {
                 // 塔罗专项在牧羊人课临时接管另一只鼠。此时真实连接发出 F，职业和冷却仍按各自的练习席位查。
@@ -44,14 +48,15 @@ namespace RatLab.API
                 if (!Room.Enabled || !game || !game.NetworkManagerReal || !game.NetworkManagerReal.IsHost)
                     return false;
                 var net = game.NetworkManagerReal;
-                // 双廊、两厕课及专项检查暂时关闭原生测试标志，仍须通过全部本地隔离检查。
+                // 正式任务和部分练习会暂时关闭原生测试标志，仍须通过全部本地隔离检查。
                 return TrainingRules.Ready(net.IsHost, net.NetworkConfig.NetworkTransport is LocalOnly,
-                    game.InTestModeVar.Value || ReorderLab.CircuitActive ||
+                    game.InTestModeVar.Value ||
 #if RATLAB_TEST_ROOM
-                    TestTasks.Active ||
-#endif
-                    RoomChecks.TestingGoalLock || RoomChecks.TestingHunger ||
+                    TestTasks.Active,
+#else
+                    ReorderLab.CircuitActive || RoomChecks.TestingGoalLock || RoomChecks.TestingHunger ||
                     RoomChecks.TestingLayouts || RoomChecks.TestingBonus,
+#endif
                     net.ConnectedClientsIds.Count, game.CurrentGameState.Value == GameState.InGame);
             }
         }
@@ -70,7 +75,11 @@ namespace RatLab.Advanced
     {
         public static bool Active => API.Round.Active;
         public static bool MovingCage => Room.Current == Course.Listening;
+#if RATLAB_TEST_ROOM
+        internal static bool TaskKickEnabled => SabotageDrill.Active;
+#else
         internal static bool TaskKickEnabled => false;
+#endif
         internal static bool FastPoison => Room.Ready && Room.Current == Course.Capture && PoisonDrill.Requested;
         // 药夹先在「布夹与治伤」这一课里试。毒发秒数可用启动参数改，方便试不同长短。
         internal static bool PoisonTraps => Room.Ready && Room.Current == Course.Traps && TrapsEnabled;
@@ -85,7 +94,11 @@ namespace RatLab.Advanced
         // 陪练各用一个席位，仍由本机拥有全部网络对象。
         public static ulong Seat(PlayerController player)
         {
-            if (Room.SeparateSeats && player is RatController rat)
+            bool separate = Room.SeparateSeats;
+#if RATLAB_TEST_ROOM
+            separate |= ExileDrill.Active;
+#endif
+            if (separate && player is RatController rat)
             {
                 int index = System.Array.IndexOf(Exercises.Mice, rat);
                 if (index >= 0)
@@ -155,6 +168,15 @@ namespace RatLab.Advanced
 
         public static void Emit(Cast cast, ulong? recipient = null)
         {
+#if RATLAB_TEST_ROOM
+            if (recipient == ExileDrill.ChefSeat && ExileDrill.Active &&
+                cast.Kind is EffectKind.ExileReturned or EffectKind.ExileFailed)
+            {
+                ExileDrill.ReturnToChef();
+                FieldEffects.Play(cast);
+                return;
+            }
+#endif
             // 练习鼠用虚拟席位。只在操控报点者时交付本人的结果，切回厨师后重画独立的 Echo。
             if (cast.Kind == EffectKind.MoleMark)
             {
@@ -275,7 +297,14 @@ namespace RatLab.Advanced
                 NapkinTask.Receive(sender, actor, target, held);
         }
 
+#if RATLAB_TEST_ROOM
+        public static void RequestExile(ExileReport report) => ExileDrill.Report(report);
+        public static void RequestKick(byte previous, ulong target, Vector3 direction) =>
+            KickAction.Receive(GameManager.instance.NetworkManagerReal.LocalClientId, previous, target, direction);
+        public static void SabotageSound(ulong target) => KickSound.Play(target);
+#else
         public static void RequestExile(ExileReport report) => throw new System.InvalidOperationException("Solo room has no opposing player.");
+#endif
     }
 }
 

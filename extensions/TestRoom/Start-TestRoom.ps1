@@ -3,12 +3,15 @@
 param(
     [string]$Destination,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
-    [Parameter(ParameterSetName='Test')][switch]$SelfTest
+    [Parameter(ParameterSetName='Test')][switch]$SelfTest,
+    [Parameter(ParameterSetName='Test')]
+    [ValidateSet('Core','Rats','Chefs','Tasks','Maps','Sweep')]
+    [string]$Group = 'Core'
 )
 $ErrorActionPreference = 'Stop'
 $errorLog = $null
 trap {
-    if (!$CheckOnly -and !$SelfTest) {
+    if ($PSCmdlet.ParameterSetName -eq 'Launch') {
         $message = "测试房未启动。$($_.Exception.Message)"
         if ($errorLog) {
             Set-Content -LiteralPath $errorLog -Value "$(Get-Date -Format s) $message" -Encoding UTF8 -ErrorAction SilentlyContinue
@@ -18,6 +21,7 @@ trap {
     }
     break
 }
+if ($PSCmdlet.ParameterSetName -eq 'Test' -and !$SelfTest) { throw '请将 -Group 与 -SelfTest 一起使用。' }
 if ($env:OS -ne 'Windows_NT') { throw '测试房需要 Windows。' }
 if (!$Destination) { $Destination = $PSScriptRoot }
 $dir = (Resolve-Path -LiteralPath $Destination).Path
@@ -55,8 +59,11 @@ $options = @('--no-intro','-ratlab-test-room','-monitor','2','-ratlab-silent','-
     '-screen-fullscreen','0','-screen-width','1600','-screen-height','900')
 $log = 'test-room.log'
 if ($SelfTest) {
+    $suffix = $Group.ToLowerInvariant()
+    $Group = [CultureInfo]::InvariantCulture.TextInfo.ToTitleCase($suffix)
     $options += '-ratlab-test-room-check'
-    $log = 'test-room-check-' + [guid]::NewGuid().ToString('N') + '.log'
+    if ($Group -ne 'Core') { $options += "-ratlab-test-room-check-$suffix" }
+    $log = "test-room-check-$suffix-" + [guid]::NewGuid().ToString('N') + '.log'
 }
 $options += '-logFile',$log
 $launch = @{ FilePath = "$dir/Rat Game.exe"; WorkingDirectory = $dir; ArgumentList = $options }
@@ -82,9 +89,16 @@ try {
     $gate.Dispose()
 }
 if ($SelfTest) {
-    if (!$game.WaitForExit(300000)) { throw "Test Room check timed out. Inspect $dir/$log" }
-    if ($game.ExitCode -ne 0 -or !(Select-String -LiteralPath "$dir/$log" -SimpleMatch 'TEST ROOM CHECKS COMPLETE failures=0' -Quiet)) {
-        throw "Test Room check failed (exit $($game.ExitCode)). Inspect $dir/$log"
+    $path = Join-Path $dir $log
+    if (!$game.WaitForExit(300000)) { throw "Test Room $Group check timed out. Inspect $path" }
+    if ($game.ExitCode -ne 0 -or !(Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Test Room $Group check failed (exit $($game.ExitCode)). Inspect $path"
     }
-    Write-Host "Test Room checks passed. $dir/$log"
+    $markers = @(Select-String -LiteralPath $path -CaseSensitive -Pattern '\bTEST ROOM (?:CHECK GROUP|CHECKS COMPLETE|FAIL) .+$' |
+        ForEach-Object { $_.Matches[0].Value.TrimEnd() } | Select-Object -Unique)
+    if ($markers.Count -ne 2 -or $markers[0] -cne "TEST ROOM CHECK GROUP $Group" -or
+        $markers[1] -cne 'TEST ROOM CHECKS COMPLETE failures=0') {
+        throw "Missing or inconsistent Test Room $Group results. Inspect $path"
+    }
+    Write-Host "Test Room $Group checks passed. $path"
 }

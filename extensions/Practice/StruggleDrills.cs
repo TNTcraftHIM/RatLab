@@ -6,7 +6,12 @@ namespace RatLab.Practice;
 
 internal static partial class Exercises
 {
-    internal static Job StruggleJob { get; private set; } = Job.Fighter;
+    internal static Job StruggleJob { get; private set; } =
+#if RATLAB_TEST_ROOM
+        Job.None;
+#else
+        Job.Fighter;
+#endif
 
     private static void PrepareStruggle()
     {

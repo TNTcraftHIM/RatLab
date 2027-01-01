@@ -7,6 +7,22 @@ internal static class AnnexLab
 {
     internal static int Index { get; private set; }
     private static bool _store;
+#if RATLAB_TEST_ROOM
+    public static string Title => AnnexTour.Current.Title;
+    public static (string Goal, string Hint) Lesson => (Title, AnnexTour.Hint(AnnexTour.Current));
+
+    internal static void Start()
+    {
+        if (!AnnexTour.Active)
+            throw new System.InvalidOperationException("The selected annex or divider was not built.");
+        Index = AnnexTour.Index;
+        _store = false;
+        Position();
+    }
+
+    public static void Select(int index, int spot) => AnnexTour.Select(index + 1);
+    public static void Next() => AnnexTour.Next();
+#else
     private static int _spot;
     private static readonly int[] Previous = { -1, -1 };
     private static (int Count, float At, PlayerController Who) _before;
@@ -82,6 +98,7 @@ internal static class AnnexLab
             (last + Random.Range(1, NativeAnnex.Slots)) % NativeAnnex.Slots;
         Select(room, spot);
     }
+#endif
 
     public static void Focus()
     {
@@ -102,6 +119,13 @@ internal static class AnnexLab
         var rat = Exercises.Mice[0];
         var chef = Exercises.Chef;
         var pos = center - heading * 1.45f;
+#if RATLAB_TEST_ROOM
+        if (AnnexTour.Screen != 0)
+        {
+            (pos, heading) = AnnexTour.ScreenApproach(_store, chef.IsControlled);
+            heading.Normalize();
+        }
+#endif
         if (chef.IsControlled)
         {
             if (!rat.IsHeldByChef && !rat.EnteredObject && !rat.IsInCage())
@@ -122,14 +146,18 @@ internal static class AnnexLab
     public static void Bell()
     {
         var rat = Exercises.Mice[0];
-        if (Passage != 0 || !RoomStations.Bell || !rat.IsControlled || rat.IsInCage() || rat.IsHeldByChef || rat.EnteredObject)
+        if (Index >= 2 || NativeAnnex.Spot < 0 || !RoomStations.Bell || !rat.IsControlled ||
+            rat.IsInCage() || rat.IsHeldByChef || rat.EnteredObject)
             return;
         var point = RoomStations.Bell.transform.position;
-        var face = NativeAnnex.Approach(Index, _spot);
+        var face = NativeAnnex.Approach(Index, NativeAnnex.Spot);
         rat.TeleportTo(point - face * .245f + Vector3.up * .124f, Quaternion.LookRotation(face + Vector3.down * .3f));
         GameCamera.instance.HardsetPosition();
     }
 
+#if RATLAB_TEST_ROOM
+    internal static void End() => AnnexTour.Reset();
+#else
     internal static void End()
     {
         var bell = RoomStations.Bell;
@@ -141,4 +169,5 @@ internal static class AnnexLab
         }
         NativeAnnex.Clear();
     }
+#endif
 }

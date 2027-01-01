@@ -12,6 +12,11 @@ internal static class CageCheck
     private static readonly TimingCheck Check = new();
     private static CageDoorInteractable _door;
     private static bool _reported;
+#if RATLAB_TEST_ROOM
+    // 测试房也能在送笼后换到笼外的队友。提示、判定和结果文案用同一组课程。
+    internal static bool CageLesson => Room.Current is Course.Rescue or Course.Capture;
+    internal static bool Reported => _reported;
+#endif
     private static float _last;
     // 客机首个越过 40% 的本地时刻。之后用本机经过的秒数保持判定的正计时。
     private static float _clientStart = -1f;
@@ -62,7 +67,11 @@ internal static class CageCheck
     internal static void Tick()
     {
 #if RATLAB_PRACTICE
+#if RATLAB_TEST_ROOM
+        if (!Room.Ready || !CageLesson || ReorderLab.Requested ||
+#else
         if (!Room.Ready || Room.Current != Course.Rescue || ReorderLab.Requested ||
+#endif
             !PracticeFocus.Focused || PracticeFocus.Blocked || PracticeHub.Open)
 #else
         if (!LocalView.HasRoles || !Plugin.TaskEnabled(TaskFeatures.CageCheck))
@@ -123,7 +132,9 @@ internal static class CageCheck
     internal static void Report(ulong sender, ulong actor, ulong door, byte result)
     {
         if (!Plugin.Active ||
-#if RATLAB_PRACTICE
+#if RATLAB_TEST_ROOM
+            !CageLesson || ReorderLab.Requested ||
+#elif RATLAB_PRACTICE
             Room.Current != Course.Rescue || ReorderLab.Requested ||
 #else
             !Session.Roles || !Plugin.TaskEnabled(TaskFeatures.CageCheck) ||

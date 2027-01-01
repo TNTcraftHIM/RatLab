@@ -142,7 +142,7 @@ internal static partial class Exercises
         rat.TeleportTo(pos, Quaternion.LookRotation(direction.sqrMagnitude > .0001f ? direction : _forward));
     }
 
-    private static void FaceChef(Vector3 pos, Vector3 target)
+    internal static void FaceChef(Vector3 pos, Vector3 target)
     {
         var heading = Vector3.ProjectOnPlane(target - pos, Vector3.up);
         if (heading.sqrMagnitude < .001f)
@@ -225,7 +225,9 @@ internal static partial class Exercises
         ClearPracticeBodies();
         ClearMoleFood();
         ClearTraps();
+#if !RATLAB_TEST_ROOM
         ClearToilets();
+#endif
         PracticeComputer = null;
         Mole = null;
         Relay = null;
@@ -270,7 +272,9 @@ internal static partial class Exercises
         Mole = null;
         ClearMoleFood();
         ClearTraps();
+#if !RATLAB_TEST_ROOM
         ClearToilets();
+#endif
         // 离开电脑课时归零原版会话，下一次巡览办公室仍可直接操作键盘。
         if (PracticeComputer && course != Course.Computer)
         {
@@ -416,9 +420,12 @@ internal static partial class Exercises
             FaceRat(Rat, middle - back, _exit + Vector3.up * .12f);
             FaceChef(_chefStart, _doorstep);
         }
+#if RATLAB_TRIALS
         if (course == Course.Layout && variant != TaskFeatures.None)
             VariantLesson.Begin(variant);
-        else if (course == Course.Layout && !phoneRelay)
+        else
+#endif
+        if (course == Course.Layout && !phoneRelay)
         {
             RoomChecks.PrepareSafeNotes();
             _table = -1;
@@ -437,8 +444,10 @@ internal static partial class Exercises
             FaceChef(Outside(.85f), door);
             GiveTrap();
         }
+#if !RATLAB_TEST_ROOM
         if (course == Course.Toilets)
             PrepareToilets();
+#endif
         if (course == Course.Computer)
         {
             PracticeComputer = Object.FindAnyObjectByType<Computer>();
@@ -744,7 +753,7 @@ internal static partial class Exercises
 
     internal static void SwitchSide() => SwitchSide(Rat);
 
-    private static void SwitchSide(RatController mouse)
+    internal static void SwitchSide(RatController mouse)
     {
         PlayerController from = Chef.IsControlled ? Chef : mouse;
         PlayerController to = from == Chef ? mouse : Chef;
@@ -783,6 +792,10 @@ internal static partial class Exercises
             TwinOvens.Tick();
         if (playing && Room.Current == Course.Escort)
             ObserveEscort();
+#if RATLAB_TEST_ROOM
+        if (playing && Room.Current == Course.Capture)
+            RescueDrill.Observe();
+#endif
         if (playing && Room.Current == Course.Traps)
             ObserveTraps();
         bool open = Door.IsOpenVar.Value;

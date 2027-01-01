@@ -20,7 +20,10 @@ internal static partial class Exercises
             return;
         }
         PlaceHunterTargets();
+#if !RATLAB_TEST_ROOM
+        // 练习课从策反开始。测试房让厨师自己找鼠，用原版抓取选定目标。
         Hold(Rat);
+#endif
     }
 
     // 只移动三只陪练，不重开技能或冷却。笼内数量由正式逻辑按实际位置判断。

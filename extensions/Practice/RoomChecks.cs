@@ -67,7 +67,6 @@ internal static partial class RoomChecks
         }
     }
 
-    private static int _failed;
     private static bool OutlineCovers(PlayerController actor, Transform unmarked = null, bool vessel = false)
     {
         var image = ScoutVision.Image;
@@ -107,14 +106,6 @@ internal static partial class RoomChecks
         Object.Destroy(tex);
         return visible;
     }
-    private static void Check(string what, bool ok)
-    {
-        if (!ok)
-            _failed++;
-        Room.Trace("CHECK " + (ok ? "PASS " : "FAIL ") + what);
-    }
-
-    private static WaitForSeconds Delay(float seconds = .45f) => new(seconds);
 
     // 按技能实际记录的服务器时刻测量，排除按键注入和截屏本身带来的延迟。
     private static IEnumerator CheckCloakTransition(ChefController chef, CloakPhase from)
@@ -400,9 +391,6 @@ internal static partial class RoomChecks
             CageMove.Distance(chef) <= Balance.CageMoveReach && left > 0 &&
             !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door) && !screen.InteractElements.Any(MoveRow));
     }
-
-    private static Transform[] DecoyRoutes(FieldEffects group) =>
-        Enumerable.Range(0, 6).Select(i => group ? group.transform.Find("RatLab Rat " + i) : null).ToArray();
 
     private static IEnumerator CheckMirror(RatController rat)
     {

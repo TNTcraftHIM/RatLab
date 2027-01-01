@@ -86,7 +86,9 @@ internal static class PracticeHud
         Course.Spirit => Copy.Prompt("goal.spirit", _taunt, _use),
         Course.Thunder => Copy.Prompt("goal.thunder", _taunt),
         Course.Layout => Copy["goal.layout"],
+#if !RATLAB_TEST_ROOM
         Course.Ring => Copy.Prompt("ring.pick", _use),
+#endif
         Course.Swap => Copy.Prompt("goal.swap", _taunt),
         Course.RescueRelay => Copy.Prompt("goal.rescuerelay", _taunt),
         Course.TwinOvens => Copy.Prompt("goal.twinovens", _use),
@@ -141,12 +143,17 @@ internal static class PracticeHud
         if (!_restaurant || _restaurantLanguage != TextTable.Language || _restaurantRound != Round.Id)
         {
             HudArt.DestroyOwned(_restaurant);
-            var rect = HudArt.Rect(screen.transform, "Restaurant keys", HudArt.Top, 0, -16, 590, 32);
+#if RATLAB_TEST_ROOM
+            const int width = 820; // 测试房同一行还要放前厅和水位快捷键。
+#else
+            const int width = 590;
+#endif
+            var rect = HudArt.Rect(screen.transform, "Restaurant keys", HudArt.Top, 0, -16, width, 32);
             _restaurant = HudArt.SingleLine(rect, 21, 15, Color.white, TextAlignmentOptions.Center, outlined: true);
             _restaurantLanguage = TextTable.Language;
             _restaurantRound = Round.Id;
 #if RATLAB_TEST_ROOM
-            HudArt.Set(_restaurant, TestHub.Copy.Format("map.controls", TestCatalog.CurrentTitle));
+            HudArt.Set(_restaurant, MapTour.Controls(TestCatalog.CurrentTitle));
 #else
             HudArt.Set(_restaurant, PracticeCatalog.Copy.Format("map.controls", PracticeCatalog.Current?.Title));
 #endif
@@ -199,18 +206,28 @@ internal static class PracticeHud
     {
         Course.Tarot when Room.Afterlife => CourseTitle(course),
         Course.Tarot => CardName(Exercises.SelectedTarot),
+#if !RATLAB_TEST_ROOM
         Course.Branch when BranchLab.Plan.LayoutName.Length == 0 => Copy.Format("branch.generated", BranchLab.Plan.Seed),
+        Course.Layout when VariantLesson.Active => VariantLesson.Title,
+#endif
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled => Copy["hub.warden-rat"],
         Course.Listening when Session.Style == ChefStyle.Hunter && !Exercises.Chef.IsControlled => Copy["hunter.rat-view"],
         Course.Listening when Session.Style == ChefStyle.Shepherd && Exercises.Mole && Exercises.Mole.IsControlled =>
             Words.JobName(Job.Mole),
         Course.Wisp when WispLesson.Rescuing => Copy["hub.wisp-revive"],
-        Course.Layout when VariantLesson.Active => VariantLesson.Title,
         _ => _titleText
     };
 
     public static void Draw(Course course)
     {
+#if RATLAB_TEST_ROOM
+        // 放逐命中后交给正式挑战画面，返回餐厅再显示厨师的操作提示。
+        if (ExileDrill.Participant)
+        {
+            Hide();
+            return;
+        }
+#endif
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (!_root)
             Build(screen);
@@ -246,6 +263,9 @@ internal static class PracticeHud
         var (goal, hint, extra) = Room.Trial switch
         {
             ChefTrial.Exile => (ExileLab.Goal, ExileLab.Hint, ExileLab.Controls),
+#if RATLAB_TEST_ROOM
+            ChefTrial.Duel when !DuelLab.Target => (TestCatalog.LaserHint, "", ""),
+#endif
             ChefTrial.Duel => (DuelLab.Goal, DuelLab.Hint, DuelLab.Controls),
             ChefTrial.Orders => (OrdersLab.Goal, OrdersLab.Hint, OrdersLab.Controls),
             _ when Room.Dive => FlightPitchCourse.Lesson(_jump),
@@ -260,7 +280,11 @@ internal static class PracticeHud
     {
 #if RATLAB_TEST_ROOM
         if (course == Course.TestTask && TestTasks.Active)
-            return (TestTasks.Hint, "", "");
+            return SabotageDrill.Active ? (SabotageDrill.Action, SabotageDrill.Hint, "") : (TestTasks.Hint, "", "");
+        if (course == Course.Capture)
+            return RescueDrill.Lesson(UseKey);
+        if (ExileDrill.Active)
+            return ExileDrill.Lesson;
 #endif
         bool hunters = TrainingRules.HunterCourse(course, Session.Style);
         var (goal, hint) = Lesson(course, hunters);
@@ -285,6 +309,9 @@ internal static class PracticeHud
         Course.Sudoku => (_goal, Copy["sudoku.finish"]),
         Course.Tarot => TarotLesson(),
         Course.Listening when Room.GamblerLesson => GamblerLesson(),
+#if RATLAB_TEST_ROOM
+        Course.Listening when Room.MoleLesson && Exercises.Chef.IsControlled => ChefDrills.ShepherdLesson(_use, _sprint),
+#endif
         Course.Listening when hunters => HunterLesson(),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
             (Copy[Sentry.Held(Exercises.Mice[0]) ? "warden.held" : "warden.dodge"], Copy["warden.return"]),
@@ -312,25 +339,27 @@ internal static class PracticeHud
         Course.Layout when PhoneRelay.Active => PhoneRelay.Completed
             ? (Copy["phone.done"], Copy["phone.retry"])
             : (Copy.Prompt("phone.goal", _use), PhoneRelay.Hint),
+#if !RATLAB_TEST_ROOM
         Course.Layout when VariantLesson.Active => VariantLesson.Lesson(_map, _use),
-        Course.Layout => (_goal, Exercises.Station),
         Course.DrunkRun => (DrunkRun.Goal, DrunkRun.Hint),
         Course.VaultSnack => VaultLesson(),
         Course.Ring when RingRun.Completed => (Copy["ring.done"], Copy["ring.once"]),
         Course.Ring when RingRun.Carrying => (Copy["ring.home"], Copy["ring.pipe"]),
         Course.Ring => (Copy[RingRun.Dropped ? "ring.recover" : RingRun.Site == 10 ? "ring.bar" : "ring.kitchen"],
             Exercises.Mice[0].HeldObject ? Copy["ring.drop"] : _goal),
+        Course.Toilets => Exercises.ToiletLesson,
+        Course.Branch => BranchLab.Lesson,
+        Course.Tubes => TubeLab.Lesson,
+        Course.Doors => DoorLesson.Lesson,
+        Course.Remix => RemixLab.Lesson,
+#endif
+        Course.Layout => (_goal, Exercises.Station),
         Course.Struggle => Exercises.StruggleLesson(_taunt),
         Course.Escort => Exercises.EscortLesson,
         Course.Traps => Exercises.TrapLesson,
         Course.LockTrap => LockTrapLesson(),
         Course.Computer => ComputerLesson(),
-        Course.Toilets => Exercises.ToiletLesson,
-        Course.Branch => BranchLab.Lesson,
-        Course.Tubes => TubeLab.Lesson,
-        Course.Doors => DoorLesson.Lesson,
         Course.Annex => AnnexLab.Lesson,
-        Course.Remix => RemixLab.Lesson,
         Course.ClosingTime => (_goal, Exercises.ChallengeText),
         Course.Flight => (_goal, Movement.Climbing ? Copy.Prompt("flight.climb", _jump) : Copy.Prompt("flight.glide", _jump)),
         Course.Spirit => SpiritLesson(),
@@ -356,18 +385,19 @@ internal static class PracticeHud
         Course.Sprint => Exercises.CanCoverTrickster ? TestHub.Copy["bowl"] : null,
 #else
         Course.Sprint => TrickLesson.Controls,
-#endif
-        Course.Layout when PhoneRelay.Active => PhoneRelay.Completed ? null : Copy.Prompt("phone.controls", _map),
-        Course.Layout when !VariantLesson.Active => Copy["hub.tour"],
         Course.DrunkRun => DrunkRun.Controls,
         Course.Ring => Copy["ring.controls"] + "    " + Copy.Prompt("ring.book", _map),
         Course.Branch => Copy.Prompt(BranchLab.ShowMap ? "controls.hide-map" : "controls.show-map", _map),
+        Course.Toilets when BonusOvens.CanDrop => Copy["controls.toilet"],
+        Course.Layout when VariantLesson.Active => null,
+#endif
+        Course.Layout when PhoneRelay.Active => PhoneRelay.Completed ? null : Copy.Prompt("phone.controls", _map),
+        Course.Layout => Copy["hub.tour"],
         Course.Struggle => Copy["controls.chef"],
         Course.Escort => Copy["controls.rat"],
         Course.Traps => Copy["controls.role"],
         Course.LockTrap when Exercises.Chef.IsControlled => Copy["controls.locktrap-rat"],
         Course.LockTrap => Copy[Exercises.Door.IsTimingVar.Value ? "controls.locktrap-stop" : "controls.locktrap-chef"],
-        Course.Toilets when BonusOvens.CanDrop => Copy["controls.toilet"],
         Course.Computer => Copy["controls.keyboard"],
         Course.PuppetProp => Copy["controls.prop"],
         _ when TrainingRules.PuppetCourse(course) && Exercises.UsingPuppetItem => null,
@@ -377,6 +407,7 @@ internal static class PracticeHud
         _ => null
     };
 
+#if !RATLAB_TEST_ROOM
     private static (string Goal, string Hint) VaultLesson()
     {
         if (VaultSnack.Completed)
@@ -393,6 +424,7 @@ internal static class PracticeHud
             return (Copy["vault.office"], Copy.Prompt("vault.book", _use));
         return (Copy["vault.enter"], Copy.Prompt("vault.take", _use));
     }
+#endif
 
     private static (string Goal, string Hint) BowlLesson()
     {
@@ -453,13 +485,16 @@ internal static class PracticeHud
         return (Copy.Format("computer.entry", pc.PuzzleText.text, entry), Copy.Prompt("computer.type", _use));
     }
 
+    private static string FighterHeldHint(in Frame frame) =>
+        frame.Wait > 0 || frame.EscapeLock > 0 ? Copy.Prompt("fighter.tug", _taunt) :
+        Copy.Prompt("fighter.escape", _taunt, Fighter.EscapePresses);
+
     private static (string Goal, string Hint) FighterLesson()
     {
         var rat = Exercises.Mice[0];
         var frame = Jobs.State(rat);
         if (rat.IsHeldByChef)
-            return (frame.Wait > 0 || frame.EscapeLock > 0 ? Copy.Prompt("fighter.tug", _taunt) :
-                Copy.Prompt("fighter.escape", _taunt, Fighter.EscapePresses), Copy["hub.drop"]);
+            return (FighterHeldHint(frame), Copy["hub.drop"]);
         return (frame.BoostUntil > rat.NetworkManager.ServerTime.Time ? Copy.Prompt("fighter.sprint", _sprint) :
             frame.Wait > 0 ? Copy["fighter.cooldown"] : Copy.Prompt("fighter.burst", _taunt), Copy["hub.catch"]);
     }
@@ -664,6 +699,8 @@ internal static class PracticeHud
         var state = Jobs.State(rat);
         string goal = Projection.Active ? Copy["wildcard.projecting"] :
             Copy.Format("wildcard.skill", state.Job == Job.None ? Copy["wildcard.gap"] : Words.JobName(state.Job));
+        if (rat.IsHeldByChef && state.Job == Job.Fighter)
+            return (goal, FighterHeldHint(state) + " · " + Copy["hub.drop"]);
         if (rat.IsHeldByChef)
             return (goal, state.Job == Job.Magician && state.Wait == 0 ?
                 Copy.Prompt("wildcard.swap", _taunt) : Copy.Prompt("wildcard.struggle", _taunt));

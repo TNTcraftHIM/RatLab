@@ -8,7 +8,7 @@ namespace RatLab.Practice;
 internal static partial class Exercises
 {
     internal static bool CanStageGamble => Room.GamblerLesson && Room.Ready && Chef.IsControlled &&
-        Gamble.Idle && !BowlRound.Active;
+        Gamble.Idle && !BowlRound.Active && !AimFx.GambleLit(Chef);
     internal static bool CanSwitchGambleView => BowlRound.Enabled && Room.Ready && _game.InTestModeVar.Value &&
         BowlRound.Active && BowlRound.Rat && BowlRound.Rat.IsSpawned;
 

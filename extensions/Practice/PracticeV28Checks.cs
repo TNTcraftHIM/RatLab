@@ -238,8 +238,6 @@ internal static partial class RoomChecks
 
 internal static partial class Exercises
 {
-    internal static void AimAtPrint(Vector3 point) => AimChef(point);
-
     internal static void WatchHunterPrint(Vector3 print, float distance, float offset = 0)
     {
         FaceChef(Floor(print - Vector3.right * distance), print + Vector3.back * offset);
