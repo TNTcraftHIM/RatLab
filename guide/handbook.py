@@ -10,7 +10,7 @@ from html import escape
 
 from brand import ROLE_ART
 from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers
-from build import ROOMS, ROUTE, furniture_titles, reorder_titles, room_array, room_labels
+from build import ROOMS, ROUTE, board_words, furniture_titles, reorder_titles, room_array, room_labels
 from role_cards import bindings, chef_presets, load_roster, prompts, source_value, translations, tuning_defaults
 
 ROOT = HERE.parent
@@ -180,8 +180,21 @@ class Handbook:
         return "\n".join((f"- **{self.label('expansion')}** · {self.label('passage')}{self.say('可选', ' Choose from ')}{rooms}{self.say('。', '.')}",
                           f"- **{self.label('screen')}** · {self.label('screen-note')}"))
 
+    def host_drawing(self):
+        plugin = (ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
+        position = room_labels(plugin, "Variants").index("rooms.host-drawing") + 1
+        name = self.label("host-drawing")
+        path = self.label("host-folder")
+        route = " → ".join(("F8", board_words()["tab.maps"][self.language], self.label("choose"), name))
+        setup = self.say(f"房主把一张图纸存为 `{path}`，在大厅选 **{route}**（第 {position} 项）。开局自动共享，客机不用复制。",
+                         f"The host saves one map as `{path}`, then selects **{route}** (option {position}) in the lobby. "
+                         "Guests receive the map automatically when the round starts.")
+        fallback = self.say("图纸缺失或格式有误时，本局改用原版餐厅。",
+                            " If the file is missing or invalid, the round uses the original restaurant.")
+        return f"## {name}\n\n{setup}\n\n{self.label('host-note')}{fallback}"
+
     BLOCKS = {"rat-wall": rat_wall, "chef-wall": chef_wall, "jump": jump, "rats": rat_roles, "chefs": chef_roles,
-              "layouts": layouts, "expansions": expansions}
+              "layouts": layouts, "expansions": expansions, "host-drawing": host_drawing}
 
 
 def render(path):

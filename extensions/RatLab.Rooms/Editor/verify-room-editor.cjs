@@ -434,6 +434,7 @@ async function exerciseExamples() {
     }
     if (key==="Switchback") {
       const hole = source.edges.findIndex(e=>doorName(e)==="B2-C2");
+      n.targets.children[0].click();
       n.edit.click();
       n["e"+hole].click();
       n.test.click();

@@ -918,7 +918,7 @@ class CatalogueTests(unittest.TestCase):
     def test_installation_lists_the_shipped_plugins_with_their_lobby_names(self):
         package = (budget.HERE.parent / "eng/package.py").read_text(encoding="utf-8")
         shipped = re.findall(r'"(\w+)"', re.search(r"^PLUGINS = \(([^)]+)\)", package, re.M)[1])
-        self.assertEqual(shipped, ["API", "Config", "QoL", "Advanced", "Rooms"])
+        self.assertEqual(shipped, ["API", "Config", "QoL", "Advanced", "MapLoader", "Rooms"])
         labels = build.translations("api.tsv", build.ADVANCED.parent / "RatLab.API")
         page = (budget.HERE / "template.html").read_text(encoding="utf-8")
         install = page.split("<summary>安装与核对版本</summary>", 1)[1].split("</details>", 1)[0]
@@ -926,7 +926,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(entries, [(name, labels["lobby.mod-" + name.lower()][0]) for name in shipped])
         self.assertIn("F8 → " + labels["tab.players"][0], install)
         self.assertIn("「" + labels["lobby.match"][0] + "」", install)
-        self.assertRegex(install, r"更新前.*BepInEx/plugins/.*子目录.*RatLab\.MapLoader\.dll.*移到游戏目录外")
+        self.assertRegex(install, r"更新前.*BepInEx/plugins/.*子目录.*RatLab\.dll.*RatLab\.Multiplayer\.dll.*移到游戏目录外")
+        self.assertNotIn("MapLoader", install.split("核对文件", 1)[0])
         self.assertEqual(page.count("MapLoader"), 1)
 
     @staticmethod
@@ -1235,10 +1236,13 @@ class CatalogueTests(unittest.TestCase):
             default = "Restaurant" if field == "Mode" else "0"
             self.assertIn(f'config.Bind("Match", "{field}", {default},', plugin)
         self.assertEqual(build.room_labels(plugin, "Variants"), [
-            "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion"])
+            "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.host-drawing"])
         root = "模组设置 → 地图 → "
         restaurant = root + "餐厅布局 → "
-        self.assertEqual(index["[Match] Mode"], restaurant + "保持原图")
+        self.assertEqual(index["[Match] Mode"].splitlines(), [
+            restaurant + "保持原图",
+            restaurant + "房主自带图 · BepInEx/config/RatLab/Layouts/Practice.room",
+        ])
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 失重厅 · 每晚都不一样 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 没画完的餐厅",
             restaurant + "手选地图 → 地图 · 失重厅 · 每晚都不一样 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 没画完的餐厅",
@@ -1353,20 +1357,37 @@ class CatalogueTests(unittest.TestCase):
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
         for key in ("main-office", "main-storage", "choose", "manual", "map", "expansion", "annex",
-                    "screen", "no-screen", "screen-west", "screen-east"):
+                    "screen", "no-screen", "screen-west", "screen-east", "host-drawing"):
             self.assertIn(labels["rooms." + key], guide)
 
-    def test_retired_short_maps_are_absent_from_the_player_guide_and_settings(self):
+    def test_host_drawing_is_the_only_custom_map_route(self):
+        layout = (build.ROOMS.parent / "RatLab.MapLoader/RoomLayout.cs").read_text(encoding="utf-8")
+        limit = int(re.search(r"public const int MaxBytes = (\d+);", layout)[1])
+        templates = (build.ROOMS / "RoomTemplates.cs").read_text(encoding="utf-8")
+        self.assertIn('HostName = "Practice"', templates)
+        self.assertIn('Path.Combine(configRoot, "RatLab", "Layouts", HostName + ".room")', templates)
+        self.assertIn("MaxBytes = RoomLayout.MaxBytes", templates)
+        plugin = (build.ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
+        self.assertIn("Restaurant = 0, Shortcut = 1, HostDrawing = 2", plugin)
+        self.assertIn("HostMapSelected ? 4 : 16", plugin)
+        self.assertIn("HostMapSelected || ReorderSelected ? 0 : _screen.Value", plugin)
+        self.assertIn("GameGoal.RingBell or GameGoal.OverflowSinkKitchen",
+                      (build.ROOMS / "BranchRound.cs").read_text(encoding="utf-8"))
+        guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        self.assertIn(f"最多 {limit} 字节", guide)
+        self.assertEqual(guide.count("__HOST_MAP__"), 1)
         rooms = build.translations("rooms.tsv", build.ROOMS)
+        self.assertEqual(rooms["rooms.host-folder"], ("BepInEx/config/RatLab/Layouts/Practice.room",) * 2)
         index = build.settings_index(rooms=rooms)
         self.assertNotIn("[Match] Drawing", index)
         self.assertNotIn("[Match] Layout", index)
         aliases = build.setting_search_names(index, rooms)
-        for name in ("Map source", "Custom maps", "Room map", "Remix challenge", "Room layout", "Host map"):
+        self.assertEqual(aliases["host drawing"], "房主自带图")
+        for name in ("Map source", "Custom maps", "Room map", "Remix challenge", "Room layout"):
             self.assertNotIn(name.lower(), aliases)
         for path in ("template.html", "balance.html", "app.js"):
             text = (budget.HERE / path).read_text(encoding="utf-8")
-            self.assertNotRegex(text, r"地图来源|拼房|原房重组|自制地图|短局|环线|双廊餐厅|Practice\.room|__HOST_MAP__", path)
+            self.assertNotRegex(text, r"地图来源|拼房|原房重组|自制地图|短局|环线|双廊餐厅|双闸回廊|折返廊", path)
 
     def test_shared_sliders_stay_in_tuning_and_a_moved_role_keeps_its_own(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"

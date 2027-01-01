@@ -25,7 +25,7 @@ python -B eng/check.py
 ./eng/check-managed.ps1 -Project src/RatLab.Advanced/RatLab.Advanced.csproj
 ~~~
 
-[源码检查](../eng/check-managed.ps1)只向 MSBuild 查询求值后的文件、引用和条件符号。它用 Roslyn 在内存中检查引用关系，默认覆盖五个正式插件和独立练习。不执行构建目标，不生成 DLL、归档或游戏副本。指定项目时连同它依赖的项目一起检查。这个入口需要 .NET SDK 的 .NET Standard 2.1 引用包。它不运行分析器、织入补丁或测试游戏行为。更新框架、语言版本和版本生成目标后，须重新核对该入口。
+[源码检查](../eng/check-managed.ps1)只向 MSBuild 查询求值后的文件、引用和条件符号。它用 Roslyn 在内存中检查引用关系，默认覆盖六个正式插件和独立练习。不执行构建目标，不生成 DLL、归档或游戏副本。指定项目时连同它依赖的项目一起检查。这个入口需要 .NET SDK 的 .NET Standard 2.1 引用包。它不运行分析器、织入补丁或测试游戏行为。更新框架、语言版本和版本生成目标后，须重新核对该入口。
 
 ### 只核对现有完整包
 
@@ -41,25 +41,25 @@ tar -tf $package
 
 先与分发方单独给出的可信摘要或[对应批次的记录](verification.md)比对。打包目录的 `SHA256SUMS.txt` 应只有一行，对应这个完整包。同号候选也可能内容不同。若 ZIP 和清单来自同一未经核实的来源，可以核对传输是否完整，来源仍需确认。
 
-**朋友拿到的文件对不对？** 可以把同批生成的核对页单独发给朋友。浏览器离线打开，选完整 ZIP 核对归档，或另选 `BepInEx/plugins` 中的五个 Rat Lab DLL 核对插件。覆盖安装时也要查看子目录中是否有旧副本。网页只对照手选文件。进大厅按 **F8 → 玩家** 查看各端上报。菜单打不开时先查 `BepInEx/LogOutput.log`。
+**朋友拿到的文件对不对？** 可以把同批生成的核对页单独发给朋友。浏览器离线打开，选完整 ZIP 核对归档，或另选 `BepInEx/plugins` 中的六个 Rat Lab DLL 核对插件。覆盖安装时也要查看子目录中是否有旧副本。网页只对照手选文件。进大厅按 **F8 → 玩家** 查看各端上报。菜单打不开时先查 `BepInEx/LogOutput.log`。
 
 [打包入口](../eng/package.ps1)在写完完整包和清单后，调用[生成器](../eng/install_card.py)将核对页写入 `.artifacts/guide/`。例如 v40 的文件名是 `RatLab-v40-Check.html`。它单独放在包外，避免归档包含自己的摘要。仅补生成时在仓库根执行 `python -B eng/install_card.py`。生成器复用[只读预检](distribution.md#只读预检)，从同一批已核对的字节取 ZIP 和插件的 SHA-256，无需启动游戏。核对页生成失败时保留已写出的归档。修好后重新生成，先用同批包复核再分享。
 
 | 位置 | 对照[打包清单](../eng/package.py)核对 |
 | --- | --- |
 | 游戏根目录及 `BepInEx/core/` | 与[指定版本](../Directory.Build.props)的 BepInEx Windows x64 原包对照。根目录有 `.doorstop_version`、`doorstop_config.ini`、`winhttp.dll`，原包的 `changelog.txt` 改放在 `RatLab-Docs/BepInEx-changelog.txt` |
-| `BepInEx/plugins/` | 恰好五个文件，各一份。应为 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll`、`RatLab.Advanced.dll` 和 `RatLab.Rooms.dll` |
+| `BepInEx/plugins/` | 恰好六个文件，各一份。应为 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll`、`RatLab.Advanced.dll`、`RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll` |
 | `RatLab-Docs/` | 保留上述 `BepInEx-changelog.txt`，另有项目许可 `LICENSE.txt`、第三方声明 `THIRD-PARTY-NOTICES.txt` 和随附源码 `UnityDoorstop-4.5.0-source.zip`。源码无需解压 |
 
-整包共 30 项。加载器 22 项，已含它自己的变更记录，加五插件和上述三项附件。
+整包共 31 项。加载器 22 项，已含它自己的变更记录，加六插件和上述三项附件。
 
 [打包脚本](../eng/package.py)单独校验三份指南的标题、版本与包名。指南和离线网页都在归档外，可单独交付。离线页面根元素标明用途和版本。图鉴与职业速查随插件版本。职业速查只靠 CSS 工作。
 
-报告重复、缺失或多余的路径。完整包不含游戏程序集、练习房、探针、配置或个人文件。文件名无法证实版本或来源。排查已安装的副本时，再逐件比较五个 DLL 与可信完整包内同路径文件的 SHA-256。探针按场景提取插件，不能代替逐项核对归档。
+报告重复、缺失或多余的路径。完整包不含游戏程序集、练习房、探针、配置或个人图纸。文件名无法证实版本或来源。排查已安装的副本时，再逐件比较六个 DLL 与可信完整包内同路径文件的 SHA-256。探针按场景提取插件，不能代替逐项核对归档。
 
 ### 本地打包
 
-给玩家打新内测包时，先按[版本变更与回退](#版本变更与回退)同步五插件版本、打包时间和说明。在对应源码提交的仓库根目录运行。交付目录和[验证记录](verification.md#首发前的内测交付)都写明源码提交短号。
+给玩家打新内测包时，先按[版本变更与回退](#版本变更与回退)同步六插件版本、打包时间和说明。在对应源码提交的仓库根目录运行。交付目录和[验证记录](verification.md#首发前的内测交付)都写明源码提交短号。
 
 ~~~powershell
 $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
@@ -80,17 +80,17 @@ python -B eng/release_preflight.py
 
 准备时 `-Offline` 禁止下载，缺档或哈希错误会停止。构建及打包时 `-Offline` 关闭 NuGet 网络审计和 SDK 工作负载清单更新，还原只使用已有 NuGet 缓存和本地 `.deps/` 源。依赖不全先备齐，打包不会代为下载两个上游 ZIP。此开关与便携检查脚本的 `--offline` 分开。相对游戏路径按调用目录解析。
 
-[构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)会先执行 `--content-only` 的全部内容检查，再构建 [Rooms](../extensions/RatLab.Rooms/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.md)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
+[构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)会先执行 `--content-only` 的全部内容检查，再构建 [Rooms](../extensions/RatLab.Rooms/README.md) 及其依赖 [MapLoader](../extensions/RatLab.MapLoader)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.md)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
 
 **朋友局只交付 `.artifacts/dist/` 内本次清单列出的完整包。** [安装说明](install.md)列出本版文件名。脚本在 `dist/` 内最后写入 `SHA256SUMS.txt`，供维护者核对和留档。不要分发目录中遗留的其他归档或个人文件。替换出错时脚本逆序回滚。若中断留下 `.artifacts/.dist-publishing`，先排除仍在运行的打包进程，再比对上次清单并保留可恢复的原件。
 
-**从朋友局玩家角度复核。** 在 Steam 安装外准备隔离副本，按[安装与回退](install.md)分别试全新安装和覆盖旧版。先备份插件与配置到副本外，移出重复插件。旧版的 `RatLab.MapLoader.dll` 及依赖它的扩展也要先移到插件目录外备份。两种情况都把同一份完整包解压到 `Rat Game.exe` 同层，替换同名文件。核对五个插件各一份、加载器和三项附件齐全，已有配置、个人文件和其他模组保留。覆盖不会清掉旧资料。把 `RatLab-Docs/` 中遗留的旧指南和网页另行归档，以同版单独提供的资料为准。回退时移出五个插件，整套恢复目标版本及需要的配置备份。启动检查按[隔离实机要求](#隔离实机与真人联机)执行。
+**从朋友局玩家角度复核。** 在 Steam 安装外准备隔离副本，按[安装与回退](install.md)分别试全新安装和覆盖旧版。先备份插件与配置到副本外，保留个人图纸，移出重复插件。两种情况都把同一份完整包解压到 `Rat Game.exe` 同层，替换同名文件。核对六个插件各一份、加载器和三项附件齐全，已有配置、个人文件和其他模组保留。覆盖不会清掉旧资料。把 `RatLab-Docs/` 中遗留的旧指南和网页另行归档，以同版单独提供的资料为准。回退时移出六个插件，整套恢复目标版本及需要的配置备份。启动检查按[隔离实机要求](#隔离实机与真人联机)执行。
 
 [中文说明](install.md)和[英文上手指南](install.en.md)可独立交付。[内置词表](localization.md)随各插件构建，不依赖外部语言文件。平台候选另按[分发核对](distribution.md)检查。`python -B eng/platform_packages.py --check` 从已核验的朋友包比对 `.artifacts/platform-packages/` 中现有的两个候选包。下文的双端、三端探针都使用含加载器的朋友包。
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)从 **F8 → 地图 → 餐厅布局** 进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对当批地图频道，例如 `ratlab.rooms.7.1.0.0`。全员使用同一份完整包，客机跟随房主预设。保留一份指定的职业和任务预设，按[对局计划](playtest.md)对照扩建、隔断、整厅重排和切回原图。
+[地图扩展](../extensions/RatLab.Rooms/README.md)从 **F8 → 地图 → 餐厅布局** 进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对当批地图频道，例如 `ratlab.rooms.7.1.0.0`。全员使用同一份完整包，客机跟随房主预设。保留一份指定的职业和任务预设，按[对局计划](playtest.md)对照扩建、隔断、整厅重排、自带图和切回原图。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -98,8 +98,11 @@ python -B eng/release_preflight.py
 | 餐厅布局 → 随机大改或手选地图 | 人数、主题和同版条件与扩建相同。`Mode = 1` 时，按[配置与网络房型](protocol.md#消息与编号)核对六个手选项。「随机大改」（`Room = 11`）从中等概率抽取，排除上次重排所属的选项。「每晚都不一样」（`Room = 7`）从十种摆法中抽取，连续手选时排除上次的实际房型。旧配置 16、22 应归到 7，抽到开放厨房和打烊搬家时仍发送 25、31。两种选择都隐藏桌间隔断，切回单间扩建后原开洞方向应恢复。核对两端实际房型、原版任务数及职业和任务预设 |
 | 手选地图 → 展开地图列表 | 「地图」箭头双向循环，失重厅向左应到没画完的餐厅，没画完的餐厅向右应回失重厅。展开后从当前图所在页开始，第一页 5 项，第二页 1 项。「下一页」从第 2 页回第 1 页。展开时按箭头，列表应跟到新选项所在页。点选地图后自动收起，重选当前图也收起但不写配置 |
 | 餐厅布局 → 保持原图或单间扩建 → 桌间隔断 | 人数、主题和同版条件与扩建相同。`Screen` 取 0～3，依次为不加隔断、随机、靠厨房开洞、靠窗开洞。可单开或叠加任一扩建。核对[房型 9～14、16 与种子](protocol.md#消息与编号)及[两种洞口](slot-review.md#桌间隔断的现场复核) |
+| 餐厅布局 → 房主自带图 | `Mode = 2`，餐厅对抗，真人单厨 2～4 人。只保留服务铃与厨房水槽两个目标，暂停本局职业和任务异化。核对双方图纸、出生点、鼠笼、Tab 图和两个目标的房区字母。回原图后预设照常生效 |
 
 房主开启职业和任务后，扩建、隔断和重排都应保留这两项预设。地图确认前回退时，按原预设与版本报告开局。已发出启动消息后建图失败时，整房返厅，核对同进程重开和旧遮罩清理。
+
+**自带图复核。** 先跑 `dotnet run --project extensions/RatLab.Rooms/tests/RoomPlanChecks.csproj` 离线检查导入与校验。联机在房主隔离副本的 `BepInEx/config/RatLab/Layouts/Practice.room` 放[样例](../examples/CellarSplit/Practice.room)，客机放不同文件。核对客机采用房主布局，本机文件不变。开局提议后换图，补发内容应不变，下一局才读新图。分别试缺失、不可读、超过 1024 字节和格式错误，均应在确认前回退。另看[图纸与消息格式](protocol.md#消息与编号)。
 
 **选择记忆。** 本次运行中，选一张非首项的地图，改为随机大改或单间扩建，再切回手选地图。核对选中上次手选项，列表已收起。另试切到「保持原图」再回「手选地图」。只保存当前房规，单独的浏览页码和上次手选记忆不写配置。重启后检查现存 `Mode` 与 `Room`，不要把临时记忆当成独立存档。
 
@@ -118,7 +121,7 @@ python -B eng/release_preflight.py
 | Windows 组合测试 | 真实 HarmonyX 加载 8 种插件组合，模拟动作、HUD 文本、抓取、名额和冷却 | Unity 渲染、BepInEx 实际启动或 Steam 通信 |
 | 本机契约 | 按[接入清单](hooks.md)核对补丁注册、原生方法、DLL 依赖、参数和外部成员。实际以本次构建的检查结果为准 | 补丁一定被游戏实际执行 |
 | 完整包检查 | 核对 ZIP 内容、摘要与隔离副本上的安装、升级和回退 | 插件已由游戏实际加载 |
-| 单人练习 | 独立练习插件的菜单、场景、操作和画面 | 正式五插件的加载、跨端消息或 Steam 时序 |
+| 单人练习 | 独立练习插件的菜单、场景、操作和画面 | 正式六插件的加载、跨端消息或 Steam 时序 |
 | 同机双端或三端 | 多个隔离进程运行 NGO 与 UnityTransport。按场景核对收件人、角色归属、场景状态和重连 | Steam 邀请、跨机时延、真人语音和主观手感 |
 | 真人跨机 | 在所测环境下观察 Steam 连房、HUD、抓取、过图、计分和返场 | 未覆盖地图和人数的稳定性 |
 
@@ -147,7 +150,7 @@ python -B eng/release_preflight.py
 
 ### 组合测试
 
-在 Windows x64 上运行 `./eng/prepare.ps1` 和 `./eng/smoke.ps1`。使用 .NET 10 的编译器、系统 .NET Framework 4.8 和经过校验的 HarmonyX。驱动程序将相同的四份插件源码分别绑定到模拟类型，在八个新进程中测试 API 单独运行以及其余三个核心模块的所有组合。掩码中 1 表示 Config，2 表示 QoL，4 表示 Advanced。失败时可在 `.artifacts/smoke` 里运行 `./Run.exe 7` 复现四个核心插件同时启用的组合。Rooms 插件、真实加载器启动和完整包安装另验。
+在 Windows x64 上运行 `./eng/prepare.ps1` 和 `./eng/smoke.ps1`。使用 .NET 10 的编译器、系统 .NET Framework 4.8 和经过校验的 HarmonyX。驱动程序将相同的四份插件源码分别绑定到模拟类型，在八个新进程中测试 API 单独运行以及其余三个核心模块的所有组合。掩码中 1 表示 Config，2 表示 QoL，4 表示 Advanced。失败时可在 `.artifacts/smoke` 里运行 `./Run.exe 7` 复现四个核心插件同时启用的组合。MapLoader、Rooms 插件、真实加载器启动和完整包安装另验。
 
 先用[对局回归](../tests/RatLab.Tests/Transport/RoundLifecycleTests.cs)和[大厅回归](../tests/RatLab.Tests/Transport/LobbySyncTests.cs)复现同步重开，确认旧停服通知不会结束新局，旧状态、断线与停服通知不会移除新大厅的同号连接报告。再用[生命周期场景](../tests/RatLab.Smoke/LifecycleScenarios.cs)核对同帧嘲讽去重、直接重开、事件内嵌套开局和订阅者异常隔离。验收时核对同一游戏及网络实例重开后，旧通知不会进入新局，旧局清理和新局开场的订阅者同时报错时，日志按顺序保留事件名、订阅方法和原异常，其他有效订阅者仍会收到通知。真实游戏签名由 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 另行核对，包含连接审批、原版咬线判色和保险箱输入。旧的电脑改题与推瓶重量仅在隔离回归中核对。模拟产物不得混入游戏或正式安装包。
 
@@ -215,13 +218,13 @@ python -B eng/release_preflight.py
 
 **语言和画面。** [练习词表](../extensions/Practice/Text/)随插件构建，改词后须重新构建。在同一课内从简中切到英文再切回，核对菜单、按键、陪练名字、小地图与进度。再试手柄与改绑。加 `-ratlab-struggle-check -ratlab-preview` 对比 `hud-struggle-first.png` 与 `hud-struggle-second.png`，另跑 `-ratlab-tug-check` 查厨师侧移、镜头和放手复原。自动截图使用单独的 HDRP 渲染请求。核对右下挣扎提示、中下半条与满条、左下格斗家次数和书柜后剪影方向。离屏字体曾出现实心方块，需与实际画面对照。
 
-**真人验证。** 按[对局计划](playtest.md)交换主客，全员使用同一份完整包，五个插件的版本都应与[本次构建](../Directory.Build.props)一致。先查[大厅](playtest.md#大厅只读与版本报告)的逐人版本、只读权限和重启后预设，再查[原版任务](playtest.md#原版任务内容)与[职业和任务回归](playtest.md#职业与任务回归)。另验随机电话的号码、便签和实际拨号，再验[牧羊人报点传送](protocol.md#报点传送)、放逐选人、枪手的瞄准线和圈、幽影显形、飞鼠俯冲、戒指与预订牌交付、六个手选项与随机大改。记录首次分歧、房主裁决、客机画面和返厅重开的表现。静音测试不能证明听感，同机回环不能证明跨机 Steam 联机。
+**真人验证。** 按[对局计划](playtest.md)交换主客，全员使用同一份完整包，六个插件的版本都应与[本次构建](../Directory.Build.props)一致。先查[大厅](playtest.md#大厅只读与版本报告)的逐人版本、只读权限和重启后预设，再查[原版任务](playtest.md#原版任务内容)与[职业和任务回归](playtest.md#职业与任务回归)。另验随机电话的号码、便签和实际拨号，再验[牧羊人报点传送](protocol.md#报点传送)、放逐选人、枪手的瞄准线和圈、幽影显形、飞鼠俯冲、戒指与预订牌交付、六个手选项与随机大改。记录首次分歧、房主裁决、客机画面和返厅重开的表现。静音测试不能证明听感，同机回环不能证明跨机 Steam 联机。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
 在 Windows 上从仓库根目录运行。切到与待验包对应的源码提交，给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。以本地候选 `1.0.0` 为例，大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.1.0.0`，地图频道为 `ratlab.rooms.7.1.0.0`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
 
-**预检。** `LocalPair` 和 `RoomsPair` 的 `prepare.ps1 -CheckPackage` 都以只读方式核对包名、摘要、五个插件路径与必要加载器文件，见[归档检查](../tests/RatLab.LocalPair/Release.ps1)。后续准备命令会编译探针并创建隔离副本，`-CheckOnly` 校验已建副本。这些操作都不启动游戏。
+**预检。** `LocalPair` 和 `RoomsPair` 的 `prepare.ps1 -CheckPackage` 都以只读方式核对包名、摘要、六个插件路径与必要加载器文件，见[归档检查](../tests/RatLab.LocalPair/Release.ps1)。后续准备命令会编译探针并创建隔离副本，`-CheckOnly` 校验已建副本。这些操作都不启动游戏。
 
 ~~~powershell
 . ./tests/RatLab.LocalPair/Release.ps1
@@ -285,7 +288,7 @@ foreach ($room in 18,20,21,22) {
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $maps -Scenario MissingScreen -Run
 ~~~
 
-**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)核对。完整的[配置清单](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)共 133 个键，Advanced 127、QoL 3、Rooms 3。`Both` 用四个核心插件，`Missing` 的客机缺 Advanced 和 QoL，`Maps` 两端都加载五插件。三组客机均应零写入。
+**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)核对。完整的[配置清单](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)共 133 个键，Advanced 127、QoL 3、Rooms 3。`Both` 用四个核心插件，`Missing` 的客机缺 Advanced 和 QoL，`Maps` 两端都加载六插件。三组客机均应零写入。
 
 `Maps` 另按[选图步骤](../tests/RatLab.LobbyPair/MapOptions.cs)检查仅任务、全关、仅职业、全开四种预设。逐步比较双方快照和房主写入记录。只浏览或重选当前项不写配置。一次同时改动 `Room` 和 `Mode` 时按此顺序各记一次。两项总开关全关时恢复「本局」默认，应同时打开两项并保留其他页预设。
 
@@ -293,13 +296,13 @@ foreach ($room in 18,20,21,22) {
 
 | 入口 | 判定依据 |
 | --- | --- |
-| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 准备时用 `-Maps`，`All` 包含核心插件同装、客机缺件与五件同装的地图组。查职业和任务独立、旧试验开关失效、任务池七项、破坏进度、房规中英文、客机只读及切换页签。恢复「老鼠」和「厨师」两页的默认后核对鼠职 11/11、流派 8/8，再查塔罗师与赌徒的四项参数。另查「改动」便签和三种恢复默认，「本局」页的开笼判定、毒饵警报和快速下药开关。核对「随机大改」与「手选地图」分开显示。按[地图复核](#地图复核)检查 6 个选项首尾循环、两页列表与选择记忆。客机仅见当前地图及说明，无页码、箭头或选图按钮。主客切换中英文后，标题和当前值要对应同一房型。核对重排时隐藏隔断、切回单间扩建时恢复开洞预设 |
+| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 准备时用 `-Maps`，`All` 包含核心插件同装、客机缺件与六件同装的地图组。查职业和任务独立、旧试验开关失效、任务池七项、破坏进度、房规中英文、客机只读及切换页签。恢复「老鼠」和「厨师」两页的默认后核对鼠职 11/11、流派 8/8，再查塔罗师与赌徒的四项参数。另查「改动」便签和三种恢复默认，「本局」页的开笼判定、毒饵警报和快速下药开关。核对「随机大改」与「手选地图」分开显示。按[地图复核](#地图复核)检查 6 个选项首尾循环、两页列表与选择记忆。客机仅见当前地图及说明，无页码、箭头或选图按钮。主客切换中英文后，标题和当前值要对应同一房型。核对重排时隐藏隔断、切回单间扩建时恢复开洞预设 |
 | [职业双端](../tests/RatLab.LocalPair/README.md) | 只提取四个核心插件，查侦察员与隐行者换边、断开重连。按[首帧检查](../tests/RatLab.LocalPair/Observation.cs)核对首份 `State` 为 `Phase.Match`，决斗、放逐状态为空。[房主预设](../tests/RatLab.LocalPair/host.ini.example)只开 `Phone` 和 `CageCheck` 两个标志，`Features` 应为 24。比对两端电话目标和便签的十位数字。开笼部分只核对开关及协议。客机按 [`Numbers`](protocol.md#numbers) 中的房主参数运行，侦察员的回充等待为 6 秒，[客机预设](../tests/RatLab.LocalPair/one.ini.example)仍为 12 秒。格斗家、塔罗师和赌徒未启用，只核对各端预设。三局均不应出现抽牌或猜碗消息。对照角色归属、铃声触发、隐身阶段与冷却 |
 | [任务双端](../tests/RatLab.GoalsPair/README.md) | 同样只提取四个核心插件。跑 `Expanded`，[测试配置](../tests/RatLab.GoalsPair/Fixture.ps1)中房主单开任务，旧八键全开，`GoalHeist`、`GoalPaper`、`GoalRelight`、`GoalFlour`、`GoalNapkins`、`RandomPhone` 和 `[Chef] TaskKick` 均关闭。纯任务局禁用开笼判定和快速下药，核对客机收到的[任务帧](protocol.md#taskframe)为 `Phase.Tasks`、`Features = 0`，再比对房主本地状态与客机还原结果。对照双炉、双厕、敲铃、推瓶和星数，单列实际抽中的任务。房主开启 `[Match] GoalLock`，两端大厅都应显示「任务锁定」已开启。按[开局鼠数](#核对生效值)核对前两次扣星的截止时间，一厨一鼠每次锁 27 秒。这组不覆盖偷窃任务，需另验戒指与预订牌的交付、丢失和归属 |
 | [回头点灯](../tests/RatLab.GoalsPair/RelightRound.cs) | 单跑 `Relight`，`All` 只跑 `Expanded`。两局互换厨鼠。推瓶后核对 27 秒锁定。简单档空手吹灭长桌两支和另一桌一支，叼打火机逆序点回。核对仅吹够第三支时报警、三支都点回才扣一星、敲铃收尾与计分板。另验中等和困难档的 4 支、5 支以及真人寻路 |
 | [破坏进度](../tests/RatLab.GoalsPair/Check-KickEvidence.ps1) | 单跑 `Kick`，六局轮换厨师。查水槽、啤酒、抽纸、服务铃和电脑的破坏量、次数及无效操作 |
 | [割面粉袋与烧餐巾](../tests/RatLab.GoalsPair/Check-KitchenEvidence.ps1) | 单跑 `Kitchen`，普通和节日各一局，轮换鼠方。简单档割 3 袋、烧 4 团。查重复割袋不加分、桌烛和打火机点纸、返厅清理。与 `Kick` 一样不加 `-Pictures`。另按 [E12～E15](playtest.md#原版任务内容) 验证取纸、换房线索和其他难度 |
-| [地图双端](../tests/RatLab.RoomsPair/README.md) | 从同一 ZIP 提取五个正式插件，缺件对照由探针另行准备。`All` 只跑 `Combo` 和 `ComboMissing`。`Terrain` 另查六间扩建房的普通、节日主题与回原图。`Mix` 核对仅职业、仅任务、原图和全关。`NativeBell` 查扩建时原位敲铃。`Interrupt` 查扩建加载中断 |
+| [地图双端](../tests/RatLab.RoomsPair/README.md) | 从同一 ZIP 提取六个正式插件，缺件对照由探针另行准备。`All` 只跑 `Combo` 和 `ComboMissing`。`Terrain` 另查六间扩建房的普通、节日主题与回原图。`Mix` 核对仅职业、仅任务、原图和全关。`NativeBell` 查扩建时原位敲铃。`Interrupt` 查扩建加载中断 |
 | [重排双端](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder` 三局为后场互换两次、恢复原图。`ReorderAll` 四局依次为后场、节日前后场、前厅、恢复原图。职业和任务异化都关。两端核对 6 字节提议、主题、建图回执、原生出生和笼位、4 星、5 张任务卡与 2 张明牌。 [穿门](../tests/RatLab.RoomsPair/ReorderWalk.cs)从门边定位后送入移动轴。第二局自然抽题，其余局调整候选顺序，定位并操作原生电脑或服务铃，计一分后主动返厅。另验真人寻路、完整胜负、重排叠加职业及各扩展任务和跨机延迟 |
 | [重排叠加任务](../tests/RatLab.RoomsPair/ReorderEvidence.ps1) | `ReorderTasks` 计划跑六局。前四局用 `Room = 7`，由探针控制抽签，依次得到网络房型 17～20。第五局选 `Room = 11`「随机大改」，应排除上一局所属的 7 号。两端都须匹配实际提议的房型 26、27、29、30 或 32。前五局开随机任务点和复活法阵，保留自然抽题。第六局恢复原图并关闭任务异化，查摆位与返厅清理。全程关闭职业、随机电话和扩展任务池。核对服务铃、接线盒、录像机、酒瓶、法阵、戒指盒和预订牌位置。机关操作和任务结算另验 |
 | [四桌布局（归入 7 号池）](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder12` 首局指定 12 号布局（归入 7 号池）普通主题，`Reorder13` 首局指定 13 号布局节日主题。两组各跑两局，首局开随机任务点和法阵，第二局厨鼠互换并关闭地图与任务异化，检查原图复位。两端核对桌位、物品投放点支撑、Tab 轮廓与西侧管道、东侧 5 号法阵点的通路和任务摆位。另用真人按 Tab 读图、走完全程 |
@@ -337,7 +340,7 @@ $trio = "./.artifacts/v$version-$(Get-Date -Format 'yyyyMMdd-HHmmss')-trio"
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $trio -Marks -Miss -Run
 ~~~
 
-[同机三端](../tests/RatLab.LocalTrio/README.md)用四个核心插件，观察操作者、被带走的队友和厨师。显式传 `-Run` 才启动。两端、三端使用同一回环端口，依次运行。完整包不包含探针或示例插件。
+[同机三端](../tests/RatLab.LocalTrio/README.md)观察操作者、被带走的队友和厨师。通常用四个核心插件，`LateJoin` 另带 MapLoader 和 Rooms。显式传 `-Run` 才启动。两端、三端使用同一回环端口，依次运行。完整包不包含探针或示例插件。
 
 **[枪手决斗三端](../tests/RatLab.LocalTrio/Duel.cs)**　在新目录准备和运行时都传 `-Scenario Duel`。房主和客机轮换枪手，第三人旁观。前两局命中，后两局分别打空、超时。对照目标鼠预警、闪光开关、命中留场和回场时的持枪与弹数。[日志检查器](../tests/RatLab.LocalTrio/Check-DuelEvidence.ps1)核对服务器截止时刻和各端实际观察时间。静音运行只能验证音效事件启动，听感与跨机延迟另验。
 
@@ -405,17 +408,17 @@ $cards = "${trio}-cards"
 
 | 现象 | 先看什么 | 下一步 |
 | --- | --- | --- |
-| 没有 RAT LAB 面板 | `winhttp.dll` 是否与游戏同层，`BepInEx/LogOutput.log` 是否加载 API 和 Config | 核对五个插件是否各有一份并来自同一批完整包。标题页还需有提供设置的功能模块。记录最早的加载失败信息 |
+| 没有 RAT LAB 面板 | `winhttp.dll` 是否与游戏同层，`BepInEx/LogOutput.log` 是否加载 API 和 Config | 核对六个插件是否各有一份并来自同一批完整包。标题页还需有提供设置的功能模块。记录最早的加载失败信息 |
 | 大厅里便签没反应 | 核对是否已进入大厅等待画面、是否在加载或转场、准星下是否有其他使用提示 | 用第一人称靠近并对准“模组设置”便签，按提示的使用键。房主和客机都可用 F8。房主编辑，客机只读。普通暂停页不会自动打开房规 |
 | 客机一直在等设置 | 核对主客两端 API 的[大厅频道](../src/RatLab.API/LobbySync.cs)是否一致，房主能否看到该成员的报告 | 查看[大厅消息](protocol.md#大厅消息)。首次未收到会自动重试。“房主没有开启其他房规”表示已收到页面，只是当前无其他选项 |
 | 页脚提示版本差异 | 页脚写着第一处差异。打开 **F8 → 玩家**，点有警示的人，看他每个插件的版本 | 同一人可能同时缺少模块又有另一项错版。未检测到报告不能推断安装情况。单独核对 API 与 Advanced，任一缺报、缺件或错版，本局职业和任务异化一起回退 |
 | 客机设置名和按钮语言不同 | 核对对应模块的版本、词表和[翻译标签](protocol.md#房规翻译标签) | 同版且词条可核对时，标题和说明跟随客机语言。有原文但无法翻译时保留房主原文。无正文的 `D` 行若不能还原，核对版本和词条，这份快照不能继续展示。开关状态、导航和模块对比始终跟随客机。切换语言不会改房主数值或本机预设 |
 | 两个面板、重复动作 | `plugins` 下是否还有旧单文件 `RatLab.dll`、旧人数插件 `RatLab.Multiplayer.dll` 或重复副本 | 退出后将旧版和重复插件移到游戏目录外，保留同代模块各一份 |
 | 预订牌争抢或传送后卡住 | 记录谁先拾取、谁放下、是否换位，保存两端日志 | [预订牌检查](../src/RatLab.QoL/ReservedSignGuard.cs)限制重复拾取与错误放下。持有关系尚未同步时跳过本次对齐。现场卡死仍待复现 |
-| 启动或转场黑屏 | 记下卡在哪一步、是否仍有声音，重启前保留 `BepInEx/LogOutput.log` 和 `Player.log` | 在已退出的隔离副本中移出五个 Rat Lab 插件，用原有加载器复测。对照同一场景的首条异常和模块版本，原因待查 |
+| 启动或转场黑屏 | 记下卡在哪一步、是否仍有声音，重启前保留 `BepInEx/LogOutput.log` 和 `Player.log` | 在已退出的隔离副本中移出六个 Rat Lab 插件，用原有加载器复测。对照同一场景的首条异常和模块版本，原因待查 |
 | 房间人数显示不一致 | 分别记录 Steam 成员数与实际连接数 | 让好友从游戏内列表加入，单独复现直接邀请 |
 | 同一人连续当厨师 | 查原版随机选人或点名设置 | 由原版选人，不根据上局结果调整 |
-| 看不到职业 | 核对普通对抗模式、房主的“职业对抗”开关与本机 API、Advanced 版本 | 餐厅启用职业时，客机要在[对局频道](../src/RatLab.Advanced/Network/Session.cs)收齐首份 `State` 和 [`Numbers`](protocol.md#numbers) 才进局，缺一样就一直没有职业。收到的若是 `Tasks`，本局只有任务，不显示职业教学或技能。版本核对失败时两种会话都不会建立 |
+| 看不到职业 | 核对普通对抗模式、房主的“职业对抗”开关与本机 API、Advanced 版本 | 房主自带图接管目标后，本局不分职业。餐厅启用职业时，客机要在[对局频道](../src/RatLab.Advanced/Network/Session.cs)收齐首份 `State` 和 [`Numbers`](protocol.md#numbers) 才进局，缺一样就一直没有职业。收到的若是 `Tasks`，本局只有任务，不显示职业教学或技能。版本核对失败时两种会话都不会建立 |
 | 大厅没显示鼠职或厨师流派 | 等确定厨师后查看本局身份 | 启用职业的餐厅局开局自动分配鼠职，厨师最多 8 秒内从至多三个候选中选一个，超时保留第一项。选定后职业说明显示 11 秒。想练指定角色，进[独立练习房](../extensions/Practice/README.md)按 H 打开「厨师技能」或「老鼠职业」，再选要练的角色 |
 | 抽到普通鼠或厨师没有主技能 | 核对开局鼠数、“全员职业”和各职业开关，见[分配规则](design.md#怎么分队) | 「全员职业」默认开，给每只鼠分配职业，但只允许启用的侦察员、欺诈师和飞鼠重复；关闭时按开局鼠数 40% 自动决定技能鼠人数（至少 1 只）。流派全关时无主技能。单鼠局排除魔术师和傀儡师，不足 3 只鼠排除牧羊人。缺报时整局回退。枪手、放逐者、守望者、塔罗师和赌徒另要求真人单厨且至少一只鼠 |
 | 枪手没出现在候选中 | 先核对全员上报同版 API 和 Advanced、餐厅真人单厨对抗和 `[gunslinger] Enabled`，缺项时默认勾选 | 开局最多三个候选。排查时单开枪手。选定后只尝试发放一次餐厅现有的枪，先看枪是否已被拿走、厨师手里是否有物，见[配枪与奖励](../src/RatLab.Advanced/DuelSupply.cs) |
@@ -501,7 +504,7 @@ $cards = "${trio}-cards"
 2. 更新对应模块。调整公共接口前先列出所有使用者。对局消息的种类、布局或字段语义变化时，同步改[协议](protocol.md#更新与排查)和布局断言。频道名随插件版本走，不用手改。
    在 [Directory.Build.props](../Directory.Build.props) 更新三段数字版本和打包时间。[编译目标](../Directory.Build.targets)为基础插件、独立练习房和探针生成版本常量。旧系列 `0.0.N` 沿用 `RatLab-vN-WithMaps.zip`，其他版本保留三段，例如 `RatLab-v0.1.0-WithMaps.zip`。同步核对安装说明。验收脚本要求插件版本与项目完全相同，报文布局单独验证。分别按 [LobbySync](../src/RatLab.API/LobbySync.cs)、[Session](../src/RatLab.Advanced/Network/Session.cs) 和 [RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 核对实际频道。每次发布使用新的偶数秒时间戳。BepInEx 5 会按路径和修改时间复用类型缓存。v9 和 v10 最早一批包共用旧时间戳时，启动日志可能沿用旧元数据。先比对 DLL 内容，不要为此重装或清空配置。
 3. 检查锁文件、测试、契约、打包结果和安装说明。标识游戏 Build、Git 提交、完整包摘要与未验证事项。按场景记录实际加载的插件，将模拟、单人练习、同机多端和跨机结果分开。
-4. 在独立测试安装上按 [实测表](playtest.md) 走一轮。对外发布前更新 [变更记录](../CHANGELOG.md) 并确定项目许可。五个插件的版本以 `Directory.Build.props` 为准，复测以 Git 提交和包摘要区分构建。
+4. 在独立测试安装上按 [实测表](playtest.md) 走一轮。对外发布前更新 [变更记录](../CHANGELOG.md) 并确定项目许可。六个插件的版本以 `Directory.Build.props` 为准，复测以 Git 提交和包摘要区分构建。
 5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。联机不混装版本。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。
    v50 退回 v49 前先备份 `ratlab.rooms.cfg`。v49 的 `Room` 上限是 15，不能保留 16 和 17 两项选择。
    v45 退回 v44 前先备份 `ratlab.rooms.cfg`。v44 的 `Room` 上限是 14，不能保存 15「环廊餐厅」。

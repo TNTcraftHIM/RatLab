@@ -8,9 +8,9 @@
 
 | 发布去向 | 包名和结构示例（首发候选 `1.0.0`） | 发布前还缺什么 |
 | --- | --- | --- |
-| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v1.0.0-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 7 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
-| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v1.0.0-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下五个 DLL，共 9 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
-| GitHub Releases | 只上传 `RatLab-v1.0.0-WithMaps.zip` 和单行校验清单 `SHA256SUMS.txt`。ZIP 内共 30 项，包括加载器 22 项、五插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 核对[随包交付的加载器](#随包交付加载器时)。只放 GitHub，嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
+| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v1.0.0-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下六个 DLL，共 8 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
+| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v1.0.0-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
+| GitHub Releases | 只上传 `RatLab-v1.0.0-WithMaps.zip` 和单行校验清单 `SHA256SUMS.txt`。ZIP 内共 31 项，包括加载器 22 项、六插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 核对[随包交付的加载器](#随包交付加载器时)。只放 GitHub，嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
 
 玩家在仓库查阅[中英文指南](localization.md)。地图开发资料、编辑器和示例图纸留在源码仓库，不列入玩家下载附件。离线核对页随本地打包生成，留在 `.artifacts/guide/`。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
 
@@ -41,7 +41,7 @@
 
 ## 本地候选包
 
-[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包。它先核验归档，再取出五个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。两份说明直接面向拿到文件的玩家。[GitHub Release 正文](../release/GITHUB.md)不进任何包。准备候选时核对平台标题、ZIP 名、插件和加载器版本、手动安装目录。构建和验证状态另记在[验证记录](verification.md)。
+[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。两份说明直接面向拿到文件的玩家。[GitHub Release 正文](../release/GITHUB.md)不进任何包。准备候选时核对平台标题、ZIP 名、插件和加载器版本、手动安装目录。构建和验证状态另记在[验证记录](verification.md)。
 
 备好同批完整包和加载器缓存。从验收记录取得完整包的 SHA-256，生成和复核都用这一份摘要。只做本地库存核对时可省略 `--sha256`，此时读取同目录的单行清单。
 
@@ -54,8 +54,8 @@ if ($LASTEXITCODE) { throw '平台包或清单不符。' }
 ~~~
 
 - [ ] 核对 `.artifacts/platform-packages/` 中的两个 ZIP 及该目录自己的 `SHA256SUMS.txt`。该清单只列两份候选，不能拿朋友包的摘要核对平台包。没有当前输入时先按[本地打包](maintenance.md#本地打包)准备，保留旧版归档。
-- [ ] 核对两份 ZIP 根目录和文件名大小写。打开后应直接看到说明和插件目录。五个 `RatLab.*.dll` 分别为 API、Config、QoL、Advanced、Rooms，内容须与来源包逐一相同。说明写清依赖和各自的安装路径。离线核对页能核对同批五个 DLL，其整包选项只识别朋友包。
-- [ ] 用上版副本演练升级。退出游戏，检查 `BepInEx/plugins/` 和子目录。把旧版 Rat Lab 插件（包括 `RatLab.MapLoader.dll`）移到游戏目录外备份，再装本版五个插件。覆盖解压不会移走旧文件。用离线核对页选中旧 DLL 时应有中英文清理提示，重新选齐五件后再检查启动日志。
+- [ ] 核对两份 ZIP 根目录和文件名大小写。打开后应直接看到说明和插件目录。六个 `RatLab.*.dll` 分别为 API、Config、QoL、Advanced、MapLoader、Rooms，内容须与来源包逐一相同。说明写清依赖和各自的安装路径。离线核对页能核对同批六个 DLL，其整包选项只识别朋友包。
+- [ ] 用上版副本演练升级。退出游戏，备份 Rat Lab 插件、配置和自带图，检查 `BepInEx/plugins/` 及子目录，移出重复副本。安装后用离线核对页核对六个 DLL，包括 `RatLab.MapLoader.dll`。确认配置、个人图纸和其他模组保留，再检查启动日志。
 - [ ] 将源码修订、未提交差异、三份归档各自的 SHA-256、实测环境和未覆盖项写入[验证记录](verification.md)，补齐[变更记录](../CHANGELOG.md)。即使本地预检全过，两站仍须分别完成实测和人工确认。
 
 ## Nexus Mods
@@ -88,7 +88,7 @@ if ($LASTEXITCODE) { throw '平台包或清单不符。' }
 **本区依赖记录。** 2026-12-30，[分区包列表](https://thunderstore.io/c/rat-game/api/v1/package/)列出 `BepInEx-BepInExPack-5.4.2305`，版本启用、包未弃用。[分区依赖页](https://thunderstore.io/c/rat-game/p/BepInEx/BepInExPack/)标明它基于 `BepInEx_win_x64_5.4.23.5.zip`，另带控制台与日志预设。发布前重查 `is_active` 为 `true` 且 `is_deprecated` 为 `false`，再验证实际安装。
 
 - [ ] 按[首次投稿指南](https://wiki.thunderstore.io/mods/your-first-upload)确认 Team、维护成员和长期包名。个人作者也需要 Team，团队名不可改。尚未核验任何账号或 Team 的权限。
-- [ ] 核对[包格式](https://wiki.thunderstore.io/mods/creating-a-package)。根目录为 256×256 PNG 的 `icon.png`、UTF-8 `README.md`、UTF-8 `manifest.json`。五个 DLL 在 `plugins/`。[BepInEx 打包规则](https://wiki.thunderstore.io/mods/packaging-your-mods)允许省略 `BepInEx/` 前缀，该游戏按配置将插件跟踪到子目录。手装时同样只将五个 DLL 放到 `BepInEx/plugins/` 下。
+- [ ] 核对[包格式](https://wiki.thunderstore.io/mods/creating-a-package)。根目录为 256×256 PNG 的 `icon.png`、UTF-8 `README.md`、UTF-8 `manifest.json`。六个 DLL 在 `plugins/`。[BepInEx 打包规则](https://wiki.thunderstore.io/mods/packaging-your-mods)允许省略 `BepInEx/` 前缀，该游戏按配置将插件跟踪到子目录。手装时同样只将六个 DLL 放到 `BepInEx/plugins/` 下。
 - [ ] 清单的 `version_number` 须与[项目版本](../Directory.Build.props)一致，首发为 `1.0.0`。核对 `name` = `RatLab`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
 - [ ] 选 `Mods`。按前述 AI 使用记录核对 `AI Generated` 分类。含 AI 生成代码或资源时按[全站规则](https://wiki.thunderstore.io/moderation/global-rules)加选。仅 README 或图标通常不强制，仍应核对最终包所含代码和其他素材。未测试或不能工作的 AI 模组禁止上传。排除混淆代码、下载执行外部代码、自更新、暗中收集用户信息和开发用文件。每版核对内容分级及[投稿页](https://thunderstore.io/package/create/)显示的社区附加规则。
 - [ ] 在干净配置档用 **Import local mod** 导入最终 ZIP，核对插件位置、加载器、启动日志、F8 和实际房规。区分本地导入、手装依赖、从平台按清单自动装依赖三种结果。若只有手工装依赖才能运行，记录限制，不能声称自动安装已通过。
@@ -215,7 +215,7 @@ pwsh --version; gh --version; gh auth status
    - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。
 10. [ ] **上架 Thunderstore。** 先定 Team 名，见[项目状态](status.md#等房主决定)的 D7，并做完 [Thunderstore](#thunderstore)一节。
     - 在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传第 2 步核验过的 `RatLab-v1.0.0-Thunderstore.zip`。在中英文模组作者指南中把 `TEAM_NOT_DECIDED` 与 `<团队名>` / `<team>` 换成实际 Team 名，按平台页面核对依赖字符串，并结清[项目状态](status.md#等房主决定)里的 D7。
-    - 没登录的浏览器能打开页面，依赖里有 BepInExPack。`git grep -n "TEAM_NOT_DECIDED" -- docs/modding.md docs/modding.en.md` 应无输出。用管理器装一次，F8 里五个插件都是 `1.0.0`。
+    - 没登录的浏览器能打开页面，依赖里有 BepInExPack。`git grep -n "TEAM_NOT_DECIDED" -- docs/modding.md docs/modding.en.md` 应无输出。用管理器装一次，F8 里六个插件都是 `1.0.0`。
     - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
 11. [ ] **首页补上平台链接。** 哪个平台上架了就写哪个，没上架的不写。
     - 做：在两版 README 的安装步骤下面各加一句，把「页面地址」换成实际的，再合进 `main`。
@@ -235,10 +235,10 @@ pwsh --version; gh --version; gh auth status
 
 向工作人员或玩家说明以下内容。仅在获准后对外发送。
 
-1. **联机范围。** 面向知情同意、全员使用同批五插件的好友房。「职业对抗」和「任务异化」默认都开，更新沿用已保存的开关。开局自动核对版本。即使这两项都关闭，[大厅协议](protocol.md#大厅同步)也会上报 Rat Lab 模块 ID 和版本，房主向已上报成员同步网络编号、模块清单和房规。[房间设置](../src/RatLab.QoL/RoomSize.cs)可以改变 Steam 大厅容量。
+1. **联机范围。** 面向知情同意、全员使用同批六插件的好友房。「职业对抗」和「任务异化」默认都开，更新沿用已保存的开关。开局自动核对版本。即使这两项都关闭，[大厅协议](protocol.md#大厅同步)也会上报 Rat Lab 模块 ID 和版本，房主向已上报成员同步网络编号、模块清单和房规。选择[房主自带图](protocol.md#消息与编号)时，房主另发最多 1024 字节的布局，不发本机路径。[房间设置](../src/RatLab.QoL/RoomSize.cs)可以改变 Steam 大厅容量。
 2. **对局传输。** [玩法协议](protocol.md)同步角色、操作、进度、瞄准射线、决斗及放逐状态。警觉传身体编号、时间和可见标记，不传屏幕图像。房主通过游戏连接同步餐厅房型与种子。发布前复核实际构建的通信内容、用途和接收方。
-3. **验收版本。** 用最终平台包分别试新装、升级、停用和回退，记录 Windows、游戏 Build、加载器、语言、主客身份、房规和包摘要。F8 核对五插件均与本批[构建版本](../Directory.Build.props)一致，另查加载日志、中文和英文、客机只读、切换房主、地图加载、返厅与重开。按[分层验证](maintenance.md#分层验证)分开记录同机、异机 Steam 与真人体验，不用旧版成绩代替本版。
-4. **安装与撤回。** Nexus 手装先按[上游指南](https://docs.bepinex.dev/v5.4.21/articles/user_guide/installation/index.html)核对加载器，再把 `BepInEx/` 合并到 `Rat Game.exe` 同层。Thunderstore 手装把包内 `plugins/` 合并到实际 `BepInEx/plugins/`。升级前退出并备份 Rat Lab 插件与配置，移走重复副本和旧独立人数插件。手装与管理器只用一种。停用时移走五个 DLL 或停用对应配置档中的包，保留共享加载器、其他模组、配置和旧版个人文件。回退时整套换回旧版。
+3. **验收版本。** 用最终平台包分别试新装、升级、停用和回退，记录 Windows、游戏 Build、加载器、语言、主客身份、房规和包摘要。F8 核对六插件均与本批[构建版本](../Directory.Build.props)一致，另查加载日志、中文和英文、客机只读、切换房主、地图加载、返厅与重开。按[分层验证](maintenance.md#分层验证)分开记录同机、异机 Steam 与真人体验，不用旧版成绩代替本版。
+4. **安装与撤回。** Nexus 手装先按[上游指南](https://docs.bepinex.dev/v5.4.21/articles/user_guide/installation/index.html)核对加载器，再把 `BepInEx/` 合并到 `Rat Game.exe` 同层。Thunderstore 手装把包内 `plugins/` 合并到实际 `BepInEx/plugins/`。升级前退出并备份 Rat Lab 插件与配置，移走重复副本和旧独立人数插件。手装与管理器只用一种。停用时移走六个 DLL 或停用对应配置档中的包，保留共享加载器、其他模组、配置和个人图纸。回退时整套换回旧版。
 5. **发布记录。** 获得明确发布授权后，记录日期、平台、账号或 Team、链接、版本、SHA-256、审核结果和回退方案。反馈只收复现所需的脱敏日志片段。若另在 [Sokpop Discord](https://discord.com/invite/Ye3HrWW)分享，先核对频道置顶和[社区准则](https://discord.com/guidelines)，单独确认公告授权。
 
 ## 只读预检

@@ -4,21 +4,21 @@
 
 Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、装过 BepInEx 模组、第一次碰这个项目的人。从上往下做，先跑通一个样例，再改成自己的。
 
-- **现在能做的。** 写一个插件，在开局、嘲讽、结束时做点事，加一页房规，或者把它挂在别的模组页签下。也可以注册新的老鼠职业和厨师流派。
+- **现在能做的。** 写一个插件，在开局、嘲讽、结束时做点事，加一页房规，或者把它挂在别的模组页签下。也可以注册新的老鼠职业和厨师流派。也能[画一张房主自带图](#5-做一张地图)，无需写插件。
 - **目前没有公开接口的功能。** 向联机菜单注册地图、改职业抽签算法、添加新任务。详见[第 6 节](#6-现在还做不到的)。
 
-本页按 1.0.0 的开发源码写。仓库提供 TeaBreak、PepperRat、BellChef、VehicleBase 和 CheeseCart 五个示例插件。短代码只做过类型检查，示例未做跨电脑联机验收。
+本页按 1.0.0 本地候选源码写。仓库提供 TeaBreak、CellarSplit、PepperRat、BellChef、VehicleBase 和 CheeseCart 六个示例插件。示例尚未做跨电脑联机验收。
 
 ## 1. 搭好环境
 
-需要四样东西：Windows x64 版 Rat Game，BepInEx 5.4.23.5，Rat Lab 的五个 DLL，[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)。前三样按[安装说明](install.md)装好，先确认游戏能正常开。
+需要四样东西：Windows x64 版 Rat Game，BepInEx 5.4.23.5，Rat Lab 的六个 DLL，[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)。前三样按[安装说明](install.md)装好，先确认游戏能正常开。
 
 编译时要引用的 DLL 在这些地方。「游戏目录」是 `Rat Game.exe` 所在的文件夹，「配置档」是模组管理器里当前 profile 的文件夹，在 r2modman 的设置页可以打开。管理器那一列按 r2modman 的安装规则写，Rat Lab 的包还没用管理器实测过，以你电脑上的实际位置为准。
 
 | DLL | 手动安装 | 用模组管理器安装 |
 | --- | --- | --- |
 | `BepInEx.dll` | 游戏目录 `BepInEx\core\` | 配置档 `BepInEx\core\` |
-| `RatLab.API.dll` | 游戏目录 `BepInEx\plugins\` | 配置档 `BepInEx\plugins\<团队名>-RatLab\` |
+| `RatLab.API.dll`，地图插件另用 `RatLab.MapLoader.dll` | 游戏目录 `BepInEx\plugins\` | 配置档 `BepInEx\plugins\<团队名>-RatLab\` |
 | `Assembly-CSharp.dll`、`Unity.Netcode.Runtime.dll`、`UnityEngine.dll`、`UnityEngine.CoreModule.dll`；代码碰到 `CharacterController`、碰撞体或射线时（如 PepperRat、BellChef）另加 `UnityEngine.PhysicsModule.dll` | 游戏目录 `Rat Game_Data\Managed\` | 同左，仍在游戏目录 |
 
 **先编译茶歇样例。** 把 [examples/TeaBreak](../examples/TeaBreak) 整个复制到仓库外，比如 `D:\Mods\TeaBreak`。留在仓库里会套上仓库自己的编译设置。然后打开 PowerShell。
@@ -109,7 +109,7 @@ public sealed class SlipperyRats : BaseUnityPlugin
 
 ## 3. 多人联机
 
-全员要装同一版的 Rat Lab 五个插件。你的插件不一样，**有人没装也不会被拦下来**，游戏照常开。
+全员要装同一版的 Rat Lab 六个插件。你的插件不一样，**有人没装也不会被拦下来**，游戏照常开。
 
 | 谁装了你的插件 | 会怎样 |
 | --- | --- |
@@ -218,13 +218,26 @@ private void OnDestroy()
 <a id="4-做一张地图"></a>
 <a id="5-做一张地图"></a>
 
-## 5. 餐厅布局的扩展边界
+## 5. 画一张房主自带图
 
-[五插件包](api.md)里的 Rooms 负责六个手选项和十五种实际布局、单间扩建和桌间隔断。房主与客机只同步[网络房型和种子](protocol.md#消息与编号)，菜单不接受外部地图。
+1. 在浏览器里打开源码中的[离线编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)，从样例开始，或导入[地窖双廊](../examples/CellarSplit/Practice.room)。也可以从 [Tiled 模板](../extensions/RatLab.Rooms/Editor/Tiled/README.md)开始。编辑器和示例都在源码里，玩家包不含这些文件。
+2. 画好房间、门和鼠洞，选好服务铃与水槽的位置。试守后导出 `Practice.room`。文件用 UTF-8，首行为 `RatLab.Rooms/1`，最多 1024 字节。
+3. **只需房主放一张图**，路径为当前游戏或管理器配置档下的 `BepInEx/config/RatLab/Layouts/Practice.room`。全员装同批六个插件。房主在大厅选 **F8 → 地图 → 餐厅布局 → 房主自带图**。每局开局读一次，[客机在内存中接收](protocol.md#消息与编号)。文件无效或确认不齐时保留原版餐厅。
 
-<a id="用插件带图"></a>
+**画图规则。** 6×4 格，左上 A1、右下 F4。八个房区各占相邻三格，直形与 L 形都要有。鼠窝 A2、鼠笼 F3 固定，服务铃在 E1 或 F1，水槽在 D4 或 E4。至少一个鼠洞，厨鼠都能到达每一格。厨师守住任意一扇门时，老鼠从鼠窝出发仍能到达铃、水槽、鼠笼中的至少两处。
 
-旧开发版的 Map Loader、场景快照和 `.room` 导入接口已移除。依赖这些接口的扩展需要移除旧依赖及调用后重新编译。联机开局不会读取本机的 `Practice.room`。
+**玩法。** 餐厅对抗，2～4 人，一名真人厨师。敲响服务铃，让厨房水槽溢水。自带图接管目标后，本局暂停职业和任务异化，保留房主预设。
+
+### 用插件带图
+
+插件引用 `RatLab.MapLoader.dll`，在核心依赖之外声明 `[BepInDependency(Map.Id, Map.Version)]`。引入 `RatLab.MapLoader` 和 `BepInEx` 后，在房主点击导入时传入图纸字节。
+
+~~~csharp
+bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath,
+    out var result, out var error, overwrite: false);
+~~~
+
+文件路径用 [`RoomFile.TryImportHostMap`](../extensions/RatLab.MapLoader/RoomFile.cs)。两种入口都先校验，默认不覆盖已有图纸。失败时查看 `error`。导入只写文件，房主仍要在菜单选图。参见[示例插件](../examples/CellarSplit/CellarSplitImporter.cs)和[房主场景快照](api.md#场景扩展)。
 
 <a id="5-现在还做不到的"></a>
 
@@ -232,7 +245,7 @@ private void OnDestroy()
 
 | 想做的 | 为什么不行 | 现在能怎么做 |
 | --- | --- | --- |
-| 在联机菜单加一张图 | `RatLab.Rooms` 没有公开的地图注册接口 | 需要改动内置餐厅布局时，参阅[项目开发说明](adding-content.md) |
+| 在联机菜单注册独立地图选项 | `RatLab.Rooms` 没有公开的地图注册接口 | 用[房主自带图](#5-做一张地图)，或[贡献内置布局](adding-content.md) |
 | 改职业怎么抽 | 抽签是内部代码 | 房主在 **F8 → 老鼠** 和 **厨师** 勾选候选职业，在 **本局 → 职业对抗** 切换「全员职业」 |
 | 换掉整局的任务 | 没有添加任务的接口 | 你的插件自己接管整局目标时，实现 [`IGoalOverride`](api.md#谁接管本局任务)，Rat Lab 的职业和任务异化会让开 |
 
@@ -244,7 +257,7 @@ private void OnDestroy()
 
 **起一个自己的 GUID。** 用 `作者名.模组名`，只用英文字母、数字、点、连字符和下划线，最长 64 个字符。发布后别再改，配置文件名和别人的依赖都跟着它。不要用 `ratlab.` 开头，那是 Rat Lab 自己的模块，会被自动写进大厅清单。仓库里的 `eng/new-module.ps1` 生成的就是这种名字，只给本仓库用。
 
-**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v1.0.0 or newer)`。从首次公开发布起，`RatLab.API` 的公开成员只加不改，按旧公开版编译的插件能直接在新版 Rat Lab 上运行；不过首发前的开发版仍可能改动，且**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件**。
+**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v1.0.0 or newer)`。从首次公开发布起，`RatLab.API` 和 `RatLab.MapLoader` 的公开成员只加不改，按旧公开版编译的插件能直接在新版 Rat Lab 上运行；不过首发前的开发版仍可能改动，且**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件**。
 
 Thunderstore 的 `manifest.json` 里这样写依赖。**Rat Lab 的团队名还没定，`TEAM_NOT_DECIDED` 是占位**，上架后换成包页面上显示的依赖字符串。
 
@@ -256,6 +269,6 @@ Thunderstore 的 `manifest.json` 里这样写依赖。**Rat Lab 的团队名还�
 
 **哪些能用，哪些别碰**
 
-- 依赖 `RatLab.API.dll` 中 `RatLab.API` 命名空间的公开类型。首次公开发布前的开发版仍可能调整签名。发布后的接口维护方式见[兼容规则](compatibility.md)。
+- 可用 `RatLab.API.dll` 与 `RatLab.MapLoader.dll` 的公开类型，以及 `RatLab.Rooms/1` 图纸格式。首次公开发布前的开发版仍可能调整签名。发布后的接口维护方式见[兼容规则](compatibility.md)。
 - 别依赖任何 `internal` 的东西，用反射去拿也一样。别引用 Config、QoL、Advanced、Rooms 四个 DLL 里的类，别收发名字以 `ratlab.` 开头的网络频道，别读写 `ratlab.*.cfg`。
 - 样例和本仓库一样用 [MIT 许可](../LICENSE)，可以拿去改，记得保留许可声明。

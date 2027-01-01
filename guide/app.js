@@ -178,9 +178,12 @@ function findSettings() {
     .replace(/洗杯后廊|后廊/, "每晚都不一样")
     .replace(/(?:原版餐厅|餐厅|地图|整厅)?重排/, "手选地图").replace("原版地图增强", "餐厅布局")
     .replace(/地图玩法|地图与房间/, "地图").replace("房间与救援", "本局")
-    .replace(/地图模式|原版餐厅/, "餐厅布局").toLowerCase();
+    .replace(/地图模式|原版餐厅/, "餐厅布局").replaceAll("\\", "/").toLowerCase();
   const terms = query.split(/\s+/);
+  // A bracketed config key must match the key itself, not a folder in a menu note.
+  const byKey = /^\[[a-z0-9.-]+\]\s+[a-z0-9._-]+$/.test(input);
   const matches = Object.entries(settings)
+    .filter(([key]) => !byKey || key.toLowerCase() === terms.join(" "))
     .flatMap(([key, paths]) => paths.split("\n").map(path => path + "　·　" + key))
     .filter(line => terms.every(word => line.toLowerCase().includes(word)));
   $("settingPaths").textContent = query ? matches.join("\n") || "没有匹配项。试试职业名、设置名或配置键。" : "";

@@ -92,96 +92,45 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
 </script>
 <header><div class="wrap">
   <div class="menu"><div class="eyebrow">RAT LAB　/　[[离线地图工坊 || Offline map workshop]]</div>
-    <nav aria-label="本页导航 / On this page"><a href="#players">[[手绘图 || Hand-drawn maps]]</a><a href="#play">[[怎么开局 || How to play]]</a><a href="#original">[[内置图 || Built-in maps]]</a><a href="#edit">[[Tiled 改图 || Edit in Tiled]]</a></nav>
     <div class="lang"><label for="zh" lang="zh-CN">中文</label><label for="en" lang="en">English</label></div>
   </div>
-  <div class="row"><div><h1>[[自制地图 || Custom maps]]</h1>
-    <p>[[为 2～4 人画一张 6 × 4 的地图，试守一扇门，看看鼠怎样绕去敲铃和开水阀。 ||
-      Draw a 6 × 4 map for 2–4 players. Guard a door and see how the rats get around it to the bell and the sink.]]</p></div>
-    <a class="btn start" href="room-editor.html">[[打开编辑器 || Open the editor]]　↗</a>
+  <div class="row"><div><h1>[[地窖双廊 || Cellar Split]]</h1>
+    <p>[[一张图，八个房区。试试守住北门，再看鼠从哪儿绕过去。 || Eight zones on one map. Guard the north door and see where the rats detour.]]</p></div>
+    <a class="btn start" href="room-editor.html">[[打开离线编辑器 || Open offline editor]]</a>
   </div>
 </div></header>
 <main class="wrap">
-  <div id="players" class="row intro">
-    <h2>[[两张手绘图 || Two hand-drawn maps]]</h2>
-    <div class="legend"><b><i></i>[[鼠的路线 || Rat route]]</b><b><i class="hole"></i>[[鼠洞 || Rat hole]]</b><b><i class="block">×</i>[[守门处 || Guarded door]]</b></div>
-  </div>
-  <div class="grid hand">
-    <!-- preview ScreenedHatch | [[从水槽去敲铃。D2–D3 的传菜窗只有鼠能过，守南边门口可以把鼠逼回外廊。 || From the sink to the bell. Only rats fit through the hatch at D2–D3. Guard the door south of it to push them back to the outer hall.]] -->
-    <!-- preview SplitDining | [[从鼠窝去敲铃。守在 C2 东边能拖慢这条路，鼠也可以改去开水，仍然只需五步。 || From the nest to the bell. Guarding the east side of C2 slows this run. The rats can turn on the tap instead, still in five moves.]] -->
-  </div>
-  <p class="muted try">[[勾选“守住”可切换两条路线。点“试守这张图”能换起点、目标和守门位置。一步跨一格，不包含跳跃或操作时间。 ||
-    Tick <b>Guard</b> to switch between the two routes. <b>Test this map</b> lets you change the start, the goal and the guarded door. One move crosses one cell. Jumps and interactions take extra time.]]</p>
-  <div id="play" class="row intro"><h2>[[选好图，接下来怎么玩？ || Picked a map? Here's how to play it]]</h2><span class="muted">[[用一份 <code>.room</code> 的副本，改名为 <code>Practice.room</code>。先备份原图。 ||
-    Copy a <code>.room</code> file and rename the copy to <code>Practice.room</code>. Back up your old map first.]]</span></div>
-  <div class="grid">
-    <section class="run host">
-      <h3>[[和朋友玩　·　2～4 人 || With friends · 2–4 players]]</h3>
-      <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code>
+  <div class="grid hand" style="margin-top:20px">
+    <!-- preview CellarSplit | [[鼠窝在 A2，服务铃在 E1。切换下方开关比较路线。 || The nest is at A2 and the bell at E1. Toggle the guard to compare routes.]] -->
+    <article class="run host">
+      <h2>[[画图、验图、开局 || Draw, check and play]]</h2>
       <ol>
-        <li>[[全员安装同一份完整包。房主选择原版餐厅对抗，人数含一名真人厨师。在大厅按 <kbd>F8</kbd>，打开“玩家”页，逐人核对六个插件的版本。 ||
-          Everyone installs the same full package. The host picks the original Restaurant Versus mode, with one human chef among the players. In the lobby, open <kbd>F8</kbd> → <strong>Players</strong> and check the versions of all six plugins for each player.]]</li>
-        <li>[[房主把一张图放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。 ||
-          The host puts one map at the path above in the multiplayer game folder. Create the folders if they are missing. Guests don't need to copy or select anything.]]</li>
-        <li>[[在大厅按 <kbd>F8</kbd>，打开“地图”页。“地图来源”选<strong>自制地图</strong>，“拼房地图”选<strong>房主自带图</strong>。 ||
-          In the lobby, press <kbd>F8</kbd> and open the <strong>Maps</strong> tab. Set <strong>Map source</strong> to <strong>Custom maps</strong> and <strong>Room map</strong> to <strong>Host drawing</strong>.]]</li>
-        <li>[[照常开局。进入挑战后，本局暂停“职业对抗”和“任务异化”。切回餐厅后沿用原设置。 ||
-          Start as usual. The challenge pauses <strong>Versus roles</strong> and <strong>Task variants</strong> for that round. Your settings come back when you return to the restaurant.]]</li>
+        <li>[[想直接试玩，用 <code>Layouts/Practice.room</code>。想改图，在编辑器里点格心涂房区，点边换通道。 ||
+          Play the original from <code>Layouts/Practice.room</code>. To edit it, click cells to paint zones and borders to change openings.]]</li>
+        <li>[[改图后点「试守」，检查通过再导出 <code>Practice.room</code>。重新导入核对文件。 ||
+          Click <b>Guard test</b> after editing. When checks pass, export <code>Practice.room</code> and import the download to confirm.]]</li>
+        <li>[[房主先备份旧图，再把新图放到游戏目录下的这个位置。客机不用复制。 ||
+          The host backs up the old drawing and saves the new one here under the game folder. Guests need no copy.]]
+          <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code></li>
+        <li>[[全员装同版完整包，选原版餐厅对抗，2～4 人含一名真人厨师。房主在大厅选择 <b>F8 → 地图 → 餐厅布局 → 房主自带图</b>。 ||
+          Install the same full package on each PC. Choose Restaurant Versus for 2–4 players with one human chef. The host selects <b>F8 → Maps → Restaurant layout → Host drawing</b> in the lobby.]]</li>
       </ol>
-    </section>
-    <section class="run">
-      <h3>[[自己试跑　·　用单人练习副本 || On your own · In the solo practice copy]]</h3>
-      <code class="path">Layouts/Practice.room</code>
-      <ol>
-        <li>[[找到练习副本内与 <code>Rat Game.exe</code> 同级的 <code>Layouts</code>。替换这里的 <code>Practice.room</code>。本工坊中的同名目录存放样例。 ||
-          In the practice copy, find <code>Layouts</code> next to <code>Rat Game.exe</code> and replace the <code>Practice.room</code> there. The workshop's own Layouts folder only holds samples.]]</li>
-        <li>[[双击“进入练习房”，选<strong>拼房与自制 → 自制地图</strong>。 ||
-          Double-click the practice shortcut, <strong>进入练习房</strong>, and choose <strong>Custom maps → Your map</strong>.]]</li>
-        <li>[[改图后重新导出并替换文件，按 <kbd>H</kbd> 打开菜单，再选一次“自制地图”读图。 ||
-          After changing the map, export it again and replace the file. Press <kbd>H</kbd> to open the menu and choose <strong>Your map</strong> again to load it.]]</li>
-        <li>[[按住 <kbd>Tab</kbd> 放大地图，<kbd>R</kbd> 重练，<kbd>V</kbd> 切换鼠厨，<kbd>G</kbd> 回随机图。 ||
-          Hold <kbd>Tab</kbd> to enlarge the map. Press <kbd>R</kbd> to restart, <kbd>V</kbd> to switch between rat and chef, or <kbd>G</kbd> for a random map.]]</li>
-      </ol>
-    </section>
-  </div>
-  <div id="original" class="row intro"><h2>[[三张内置图 || Three built-in maps]]</h2><span class="muted">[[原图可以在“拼房地图”直接选。改过的版本用“房主自带图”。 ||
-    Pick the originals under <b>Room map</b>. Edited versions need <b>Host drawing</b>.]]</span></div>
-  <div class="grid trio">
-    <!-- preview Quayside | [[从水槽去敲铃。厨师守在笼边时，沿北廊绕过 F2–F3。 || From the sink to the bell. If the chef waits by the cage, take the north hall around F2–F3.]] -->
-    <!-- preview TwinLocks | [[从鼠窝去敲铃。北廊被守住时，钻 E2–E1 的洞仍是五步。 || From the nest to the bell. If the north hall is guarded, the rat hole at E2–E1 still makes it five moves.]] -->
-    <!-- preview Switchback | [[从鼠窝去敲铃。厨师守北廊时，B2 右边的洞能保住近路。 || From the nest to the bell. If the chef guards the north hall, the rat hole east of B2 keeps the short way open.]] -->
+      <p>[[本局不分职业。连续敲响服务铃，让水槽溢水，顺序不限。换图请在下一局开始前替换文件。 ||
+        No roles this round. Ring the bell repeatedly and overflow the sink in either order. Change the file before the next round to switch maps.]]</p>
+      <a href="CellarSplit.html">[[查看四组试走路线 || Explore four route pairs]]</a>
+    </article>
   </div>
   <details>
-    <summary>[[手绘整张图，还是在原餐厅里改？ || Draw a whole map, or change the original restaurant?]]</summary>
-    <p>[[想用工坊画整张图，“地图来源”选“自制地图”，再选“房主自带图”。想用原版房间组成环线，“地图来源”选“餐厅”，“餐厅布局”选“原房重组挑战”。两种短局都限 2～4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。 ||
-      To play a map drawn here, set <b>Map source</b> to <b>Custom maps</b> and choose <b>Host drawing</b>. For a loop of original rooms, set <b>Map source</b> to <b>Restaurant</b> and <b>Restaurant layout</b> to <b>Remix challenge</b>. Both are short games for 2–4 players with two fixed tasks. Just pick the challenge. Your restaurant presets are kept.]]</p>
-    <p>[[想保留原版任务和整局流程，在“餐厅布局”里选“单间扩建”，可以增加一间房和一条近路，“职业对抗”和“任务异化”可以分别开关。 ||
-      To keep the original tasks and a full game, choose <b>Add a room</b> under <b>Restaurant layout</b>. It adds one room and a shortcut. Roles and tasks keep their own switches.]]</p>
-  </details>
-  <details id="edit" open>
-    <summary>[[自己改一处门洞，或者用 Tiled 改图 || Change one opening yourself, or edit in Tiled]]</summary>
-    <p>[[在<a href="room-editor.html#Switchback">折返廊</a>点 B2–C2 的鼠洞一次，换成封墙。点图上的“试守”，守 D1–E1，从鼠窝去服务铃会从 6 步增加到 8 步。<kbd>Ctrl</kbd> + <kbd>Z</kbd> 撤销修改。 ||
-      In <a href="room-editor.html#Switchback">Switchback</a>, click the rat hole at B2–C2 once to make it a wall. Click <b>Guard test</b> above the map and guard D1–E1. The run from the nest to the bell grows from 6 to 8 moves. Press <kbd>Ctrl</kbd> + <kbd>Z</kbd> to undo.]]</p>
-    <p>[[选“编辑”可以直接在浏览器改图。也可以用 Tiled 打开本包 <code>Tiled</code> 里的同名 <code>.tmj</code>。另存后，在离线编辑器点“导入地图”，再点“导出 Practice.room”。游戏只读取转好的 <code>.room</code>。<a href="Tiled/编辑说明.txt">查看 Tiled 步骤</a> ||
-      Choose <b>Edit</b> to change a map in your browser. You can also open the matching <code>.tmj</code> from this kit's <code>Tiled</code> folder in Tiled. Save a copy, click <b>Import map</b> in the offline editor, then <b>Export Practice.room</b>. The game only reads the converted <code>.room</code>. <a href="Tiled/Editing guide.txt">Read the Tiled steps</a>]]</p>
+    <summary>[[想在 Tiled 里改图？ || Want to edit in Tiled?]]</summary>
+    <p>[[打开 <code>Tiled/CellarSplit.tmj</code>，另存副本。将它导回编辑器，导出 <code>Practice.room</code> 后再进游戏。<a href="Tiled/编辑说明.txt">查看步骤</a> ||
+      Open <code>Tiled/CellarSplit.tmj</code> and save a copy. Import it back into the editor and export <code>Practice.room</code> for the game. <a href="Tiled/Editing guide.txt">Read the steps</a>]]</p>
   </details>
   <details>
-    <summary>[[仍然进了原餐厅，或改图后没有变化？ || Still in the original restaurant, or no change after an edit?]]</summary>
-    <p>[[先核对目录和文件名。浏览器可能自动加上“(1)”或隐藏了第二个扩展名。每次导出后请保留一个完整文件名 <code>Practice.room</code>。把该文件重新导入编辑器，确认显示的是修改后的图。 ||
-      Check the folder and file name first. Your browser may have added “(1)”, or a second extension may be hidden. Keep exactly one file named <code>Practice.room</code>. Import it back into the editor to make sure it shows your edited map.]]</p>
-    <p>[[联机每局开始时读一次图，局中替换只影响下一局。缺图、格式错误、超过 1024 字节或地图确认不齐时会保留原版餐厅，沿用餐厅预设。请核对全员插件版本、人数和房主所选地图。练习课内重读失败时会保留当前图。 ||
-      In multiplayer, the map is read once at the start of each round, so a new file applies from the next round. If the map is missing, invalid or over 1024 bytes, or a player fails to confirm it, the round uses the original restaurant and your restaurant presets. Check everyone's plugin versions, the number of players and the host's map choice. In practice, a map that fails to load leaves the current one in place.]]</p>
+    <summary>[[仍然进了原餐厅？ || Still in the original restaurant?]]</summary>
+    <p>[[核对路径、文件名、全员插件版本和人数。去掉浏览器添加的 (1) 或 .txt 后缀。图纸不能超过 1024 字节。离线检查只验格子和路线，跳跃与碰撞请双方进游戏各走一遍。 ||
+      Check the path, filename, plugin versions and player count. Remove (1) or .txt if the browser added a suffix. Maps are limited to 1024 bytes. Offline checks cover the grid and routes. Try jumps and collisions on both sides in game.]]</p>
   </details>
-  <details>
-    <summary>[[这些数字和实机检查能说明什么？ || What do these numbers and game tests tell you?]]</summary>
-    <p>[[图上第一个坐标是左上角 A1，任务书里的单个字母表示房区。五张图都经过房区、通行与守门检查。路线显示一种最短走法，格数不能直接预测对局胜负。 ||
-      A1 is the top-left cell. A single letter in the task book means a zone. All five maps pass the zone, access and guard checks. Each line shows one shortest route. The number of moves doesn't tell you who will win.]]</p>
-    <p>[[两张手绘样例在先前的同机双端测试中都完成了敲铃和水槽溢水。客机本地留着另一张图，两局都按房主当局的图纸游玩，原文件保持不变。 ||
-      In earlier tests with two copies of the game on one PC, both hand-drawn samples were finished, with the bell rung and the sink overflowed. The guest kept a different local map. Both rounds used the host's map, and no file was changed.]]</p>
-    <p>[[试跑传菜窗时，从 A2 向东穿过 B2–C2，再从 E2 向北穿门，跳上 E1 铃桌。先前测试只连续走过这条路线，其余机关从附近开始操作。换图或跨电脑游玩时，建议双方各走一遍。 ||
-      In Serving Hatch, the test ran east from A2 through B2–C2, north through the door at E2 and up onto the bell table at E1. That was the only route walked from end to end. The other spots were tested from close by. On a new map or across two PCs, have both sides walk it once.]]</p>
-  </details>
-  <footer><span>[[请完整解压后使用。编辑器离线运行，导出后再关闭页面。 || Extract the whole kit first. The editor works offline. Export your map before closing the page.]]</span>[[<a href="开始与试图.txt">纯文字说明</a> || <a href="Start here.txt">Plain-text guide</a>]]<a href="TwinLocks.html">[[双闸回廊中英路线卡 || Twin Locks route card]]</a><a href="Tiled/README.md">[[Tiled 模板规范 || Tiled template rules]]</a></footer>
+  <footer>[[<a href="开始与试图.txt">纯文字说明</a> || <a href="Start here.txt">Plain-text guide</a>]]<a href="Tiled/README.md">[[Tiled 模板规范 || Tiled template rules]]</a></footer>
 </main>
 </body>
 </html>

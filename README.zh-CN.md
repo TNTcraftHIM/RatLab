@@ -58,11 +58,13 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 **所有人都要装，而且要装同一个版本。**
 
-已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。手动升级前先退出游戏，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份，包括 `RatLab.MapLoader.dll`。
+已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。手动升级前先退出游戏，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份。再换上同一份包里的六个 DLL，每个只留一份。
 
 1. 退出游戏。从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v1.0.0-WithMaps.zip`，整包解压到 `Rat Game.exe` 旁边。加载器已经在里面。
-2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
+2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了六个 Rat Lab 插件（API、Config、QoL、Advanced、MapLoader、Rooms），版本一致。
 3. 开局。屏幕上方会告诉你这局的职业和按键，老鼠按住 **Tab** 看任务。想改规则，房主在大厅按 **F8**。
+
+**想玩自己的地图？** 2～4 人、真人单厨时，房主[放好 `.room` 图纸](docs/install.md#房主自带图)，再选 **F8 → 地图 → 餐厅布局 → 房主自带图**。客机自动收到地图。这局暂停职业和任务异化，鼠队要连续敲响服务铃、让水槽溢水。
 
 更新、卸载和排错都在[安装说明](docs/install.md)里。
 
@@ -74,7 +76,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 - 满房、用模组管理器安装，以及和其他模组一起用，都还没测过。
 - 大厅默认最多 16 人，含厨师。
 - 有人版本对不上，这一局就用原版的角色和任务，房主会看到是谁。
-- 用了改过的餐厅，这一局不解锁成就和帽子。
+- 用了改过的餐厅或房主自带图，这一局不解锁成就和帽子。
 - 和知情的朋友一起玩。大厅会互相核对插件和房规。[具体发了什么](docs/protocol.md)
 
 ## 参与开发

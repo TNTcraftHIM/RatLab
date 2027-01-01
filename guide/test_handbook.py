@@ -4,7 +4,7 @@ import unittest
 
 import brand
 import handbook
-from build import board_words, furniture_titles, restaurant_maps
+from build import board_words, furniture_titles, restaurant_maps, room_labels
 from role_cards import load_roster, translations
 
 HAN = re.compile(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
@@ -93,18 +93,29 @@ class HandbookTests(unittest.TestCase):
                                  [rooms[key][language] for key in examples.values()])
                 self.assertIn("6 choices cover 15 layouts" if language == handbook.EN else "6 个选项共有 15 种布局", block)
 
-    def test_map_guides_and_index_link_only_to_playable_restaurant_options(self):
+    def test_map_guides_keep_the_host_file_separate_from_builtin_layouts(self):
         labels = translations("rooms.tsv", handbook.ROOMS)
-        retired = r"地图来源|自制地图|拼房地图|地图编辑器|原房重组|自己画|Map source|Custom maps|Remix challenge|draw your own|Practice\.room|room-editor\.html"
+        plugin = (handbook.ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
+        self.assertEqual(room_labels(plugin, "Variants")[4], "rooms.host-drawing")
+        retired = r"地图来源|自制地图|拼房地图|原房重组|环线|双廊餐厅|Map source|Custom maps|Remix challenge|Ring route"
         for path, language in zip(handbook.PAGES[4:], (handbook.EN, handbook.ZH)):
             with self.subTest(page=path.name):
                 page = path.read_text(encoding="utf-8")
                 index = path.with_name(path.name.replace("maps", "README")).read_text(encoding="utf-8")
                 self.assertIn(f"]({path.name})", index)
                 self.assertNotRegex(page + index, re.compile(retired, re.I))
-                self.assertEqual([part[2] for part in handbook.BLOCK.finditer(page)], ["layouts", "expansions"])
+                blocks = {part[2]: part[0] for part in handbook.BLOCK.finditer(page)}
+                self.assertEqual(list(blocks), ["layouts", "expansions", "host-drawing"])
                 for key in ("choose", "manual", "random-reorder", "expansion", "screen", "off", "no-screen"):
                     self.assertIn(labels["rooms." + key][language], page)
+                name = labels["rooms.host-drawing"][language]
+                self.assertIn(f"]({path.name}#{name.lower().replace(' ', '-')})", index)
+                self.assertNotIn(name, blocks["layouts"])
+                route = " → ".join(("F8", board_words()["tab.maps"][language], labels["rooms.choose"][language], name))
+                for text in (route, "BepInEx/config/RatLab/Layouts/Practice.room", labels["rooms.host-note"][language]):
+                    self.assertIn(text, blocks["host-drawing"])
+                self.assertIn("../../examples/CellarSplit/Practice.room", page)
+                self.assertIn("RoomFile.TryImportHostMap", page)
 
 
 if __name__ == "__main__":

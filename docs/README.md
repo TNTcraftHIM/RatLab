@@ -26,6 +26,7 @@
 | 界面和提示怎么写 | [文案写法](game-copy.md)、[控件库](controls.md)、[多语言与词表](localization.md) | 措辞、可复用控件、双语规则 |
 | 谁负责哪段代码 | [架构](architecture.md)、[事件与状态](events.md)、[公共 API](api.md) | 模块职责、订阅时机、对外接口 |
 | 联机怎么同步 | [协议](protocol.md) | 消息布局、频道、谁裁决 |
+| 画地图或读房主场景 | [画一张图](modding.md#5-做一张地图)、[场景扩展](api.md#场景扩展) | `.room` 示例、导入接口、快照和事件 |
 | 改了会不会影响别的版本 | [兼容规则](compatibility.md) | 哪些格式要守住和理由，加字段、加编号、删接口怎么做 |
 | 补丁接在原版哪里 | [接入清单](hooks.md)、[地图复核](slot-review.md) | 被改的原版方法、机关和门洞点位 |
 
@@ -44,7 +45,7 @@
 | 职业接口怎么设计、为什么 | [职业接口设计稿](role-api.md) | 地基和萨满已写成代码，其余内置职业照它搬。定稿后并入扩展入门和公共 API |
 | 上架 | [公开分发准备](distribution.md) | 平台要求、素材来源、包的组成 |
 
-单人练习、地图、编辑器和各套联机测试的说明在它们自己的目录里，见[练习房](../extensions/Practice/README.md)、[地图](../extensions/RatLab.Rooms/README.md)和[测试目录](../tests)。
+单人练习、地图、编辑器和各套联机测试的说明在它们自己的目录里，见[练习房](../extensions/Practice/README.md)、[地图](../extensions/RatLab.Rooms/README.md)、[地图作者接口](../extensions/RatLab.MapLoader/README.md)和[测试目录](../tests)。
 
 ## 怎么更新
 

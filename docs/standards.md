@@ -11,7 +11,7 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 一件事只由一个模块决定和写入，别处只读结果 | 两处都能写，迟早互相冲突 | [模块划分的依据](research/agent-engineering.md#模块划分和评审的依据) | 人看 |
-| 功能插件只依赖 API，彼此不引用，也不编译对方的源码 | 少装一个插件，其余的还能用 | [依赖图](architecture.md#依赖图) | `eng/check.py` 的 `check_graph` |
+| Config、QoL、Advanced 和 MapLoader 只依赖 API。Rooms 另依赖 MapLoader。各插件不编译对方的源码 | 让场景快照和图纸校验可独立复用 | [依赖图](architecture.md#依赖图) | `eng/check.py` 的 `check_graph` |
 | API 里不放具体玩法 | API 一改，所有插件都要跟着改 | [R2API 贡献指南](https://github.com/risk-of-thunder/R2API/blob/HEAD/CONTRIBUTING.md)，2022-12-18 | 人看 |
 | 纯判断和计时放进模块的 `Rules/`，时间、随机数和场上事实由调用方传入。补丁只核对执行端和模式、读取对象、调用规则、执行效果 | 不开游戏也能测规则 | 现有写法 | `check_graph` 不许 `Rules/` 引用 Unity、联网和补丁库 |
 
@@ -164,7 +164,7 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 一件事只写一处，别处放链接 | 两份说法迟早不一样 | [文档地图](README.md) | 链接由 `eng/check.py` 查，重复人看 |
-| `RatLab.API` 的公开类型和成员写 `///`，说明何时能调用、返回什么 | 外部作者只看得到接口 | [Jötunn 贡献指南](https://github.com/Valheim-Modding/Jotunn/blob/dev/CONTRIBUTING.md)，2023-08-23 | 能用脚本数，还没加 |
+| `RatLab.API` 和 `RatLab.MapLoader` 的公开类型和成员写 `///`，说明何时能调用、返回什么 | 外部作者只看得到接口 | [Jötunn 贡献指南](https://github.com/Valheim-Modding/Jotunn/blob/dev/CONTRIBUTING.md)，2023-08-23 | 能用脚本数，还没加 |
 | 注释写为什么，不复述代码 | 代码已经写了做什么 | [Google 代码评审指南](https://google.github.io/eng-practices/review/reviewer/looking-for.html)，无日期 | 人看 |
 | 示例按正式插件的标准写：中英词表齐全，不把错误码给玩家看，默认不覆盖玩家的文件 | 别人会整段照抄 | 房主 #14078 | 人看 |
 
@@ -176,4 +176,4 @@
 | 正文写为什么改。旧插件或旧设置不能再用时，标题的冒号前加 `!` | 标题说不清原因，不兼容又必须看得见 | 同上，[Google 改动说明](https://google.github.io/eng-practices/review/developer/cl-descriptions.html)，无日期 | 人看 |
 | 说做完时，附上跑过的命令、结果和没测的部分 | 只说「做完了」没法复核 | [提交、复核与交接](../CONTRIBUTING.md#提交复核与交接) | 人看 |
 | [变更记录](../CHANGELOG.md)写给玩家，按版本分节，公开版写上发布日期。不兼容和删掉的东西写在最前 | 玩家升级前先看会不会坏 | [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) | 人看 |
-| 版本号用三段数字，五个插件相同。发布过的号码不再换内容 | 联机要靠版本号认出同一批文件 | [语义化版本 2.0.0](https://semver.org/) | `eng/test_package.py` |
+| 版本号用三段数字，六个插件相同。发布过的号码不再换内容 | 联机要靠版本号认出同一批文件 | [语义化版本 2.0.0](https://semver.org/) | `eng/test_package.py` |
