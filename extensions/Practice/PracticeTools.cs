@@ -8,10 +8,15 @@ namespace RatLab.Practice
 {
     internal static class PracticeTools
     {
-        private static readonly TextTable Copy = new(typeof(PracticeTools), "tools");
+        internal static readonly TextTable Copy = new(typeof(PracticeTools), "tools");
         internal static int Count => Current(-1).Count;
         internal static string Label(int index) => Current(index).Id switch
         {
+#if RATLAB_TEST_ROOM
+            "sabotage.next" => SabotageDrill.NextLabel,
+            string id when id.StartsWith("tour.", StringComparison.Ordinal) => MapTour.Label(id),
+            string id when id.StartsWith("tool.", StringComparison.Ordinal) => TestHub.Copy[id],
+#endif
             "retry" when Room.RandomExile => PracticeCatalog.Copy["mix.retry"],
             string id => Copy[id],
             _ => ""
@@ -45,10 +50,19 @@ namespace RatLab.Practice
             var row = new Row(index);
             if (Room.LegacyChecks || !Round.Active || GameManager.instance.CurrentLevel.Id != LevelId.Restaurant)
                 return row;
+#if RATLAB_TEST_ROOM
+            if (MapTour.Active)
+#else
             if (ReorderLab.Requested)
+#endif
             {
                 row.Add("restart", static () => Room.Retry());
                 row.V(Side);
+#if RATLAB_TEST_ROOM
+                row.T("tour.hall");
+                if (MapTour.EffectKey is string effect)
+                    row.G(effect);
+#endif
                 return row;
             }
             row.Add("retry", static () => Room.Retry());
@@ -69,9 +83,11 @@ namespace RatLab.Practice
             switch (Room.Trial)
             {
                 case ChefTrial.Exile:
+#if !RATLAB_TEST_ROOM
                     row.T("pace");
                     if (ExileLab.CanSwitch)
                         row.Y(ExileLab.Game.Gap ? "rope" : "gap");
+#endif
                     if (ExileLab.Running && !ExileLab.Game.Fell && ExileLab.Game.Resolved < RopeRound.Count)
                         row.G("forfeit");
                     break;
@@ -85,6 +101,13 @@ namespace RatLab.Practice
 
         private static void CourseButtons(ref Row row, PlayerController player)
         {
+#if RATLAB_TEST_ROOM
+            // 任务和放逐现场都借用现有角色。只显示 Room.Assist 此时允许的操作。
+            if (SabotageDrill.Active)
+                row.G("sabotage.next");
+            if (TestTasks.Active || ExileDrill.Participant)
+                return;
+#endif
             var chef = Exercises.Chef;
             var rat = Exercises.Mice[0];
             bool mobile = rat.IsControlled && !rat.IsHeldByChef && !rat.IsStunnedOrDead() &&
@@ -108,7 +131,11 @@ namespace RatLab.Practice
                         row.Y("trick.bowl");
                     break;
                 case Course.Escape:
+#if RATLAB_TEST_ROOM
+                    row.G(chef.HeldRat == rat ? "release" : "burst");
+#else
                     row.G("burst");
+#endif
                     break;
                 case Course.Rescue:
                     if (mobile)
@@ -118,9 +145,14 @@ namespace RatLab.Practice
                     }
                     break;
                 case Course.Capture:
+#if RATLAB_TEST_ROOM
+                    if (RescueDrill.CanSwitch)
+                        row.V(chef.IsControlled ? "helper" : "play.chef");
+#else
                     row.T("cage");
                     if (chef.HeldRat || Exercises.CageCount < Exercises.Mice.Length && !(Plugin.FastPoison && chef.HeldObject))
                         row.G(chef.HeldRat ? "deliver" : "catch");
+#endif
                     break;
                 case Course.Sudoku when Exercises.Board && !Exercises.Board.IsCompletedVar.Value:
                     row.G("sudoku");
@@ -241,12 +273,21 @@ namespace RatLab.Practice
                     break;
                 case Course.Annex or Course.Remix:
                     row.V(Side);
+#if RATLAB_TEST_ROOM
+                    bool divider = Room.Current == Course.Annex && AnnexTour.Screen != 0;
+                    if (chef.IsControlled || mobile)
+                        row.T(divider ? "tool.other-side" : "door");
+                    if (mobile && Room.Current == Course.Remix)
+                        row.Y(ChallengeTour.AlarmNext ? "tool.alarm" : "bell");
+                    row.G(divider ? "tool.divider" : "next.room");
+#else
                     if (chef.IsControlled || mobile)
                         row.T("door");
                     if (mobile && (Room.Current == Course.Remix || AnnexLab.Index < 2))
                         row.Y("bell");
                     row.G(Room.Current == Course.Remix && RemixLab.Index == Rooms.NativeRemix.NorthSouth ?
                         "bell.move" : "next.room");
+#endif
                     break;
                 case Course.Wisp:
                     if (WispLesson.Rescuing)
@@ -262,6 +303,12 @@ namespace RatLab.Practice
         {
             if (Room.MoleLesson)
             {
+#if RATLAB_TEST_ROOM
+                if (ChefDrills.CanSwitchMole)
+                    row.G(chef ? "mole" : "play.chef");
+                if (ChefDrills.CanFeedMole)
+                    row.Y("cheese");
+#else
                 if (Exercises.Mole && Exercises.Mole.IsSpawned)
                 {
                     if (!Exercises.MoleDown)
@@ -270,6 +317,7 @@ namespace RatLab.Practice
                         !Exercises.Mole.IsStunnedOrDead() && !Exercises.Mole.EnteredObject)
                         row.Y(chef ? "mole.pick" : "cheese");
                 }
+#endif
                 row.T("targets");
             }
             else if (Session.Style == ChefStyle.Hunter)

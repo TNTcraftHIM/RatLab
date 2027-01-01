@@ -13,6 +13,7 @@ internal static class RemixStage
     internal static Transform Anchors { get; private set; }
     internal static Vector3 RatSpawn => NativeRemix.Origin + new Vector3(3, 0, 14.65f);
     internal static Vector3 ChefSpawn { get; private set; }
+    internal static Vector3 AlarmFront => Stations[NativeRemix.Layout].Front;
     internal static Vector3 CagePoint
     {
         get
@@ -63,12 +64,19 @@ internal static class RemixStage
                 !game.RatControllers.Any(body => body && body.IsSpawned && body.OwnerClientId != chef.OwnerClientId))
                 throw new InvalidOperationException("Remix requires one human chef and at least one rat.");
         }
+        Build(plan);
+    }
+
+    // 联机先核对真人席位。本机测试房没有独立客机，复用同一套场景和原版机关。
+    internal static NewAlarmInteractable Build(RemixPlan plan)
+    {
         NativeRemix.Build(plan.Layout, plan.Spot);
         var seat = Stations[plan.Layout];
         var origin = NativeRemix.Origin;
-        PlaceAlarm(origin + new Vector3(seat.Ax, .248f, seat.Az), seat.Front);
+        PlaceAlarm(origin + new Vector3(seat.Ax, .248f, seat.Az), AlarmFront);
         RoomProps.Place(CagePoint, seat.Door, Food);
         Physics.SyncTransforms();
+        return _alarm;
     }
 
     private static Vector3 Food(int i)

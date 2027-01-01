@@ -9,7 +9,9 @@ internal static class ExileLab
 {
     private static string _result;
     private static float _landed;
+#if !RATLAB_TEST_ROOM
     private static bool _gap;
+#endif
 
     internal static RopeRound Game { get; private set; }
     internal static RopePace Pace { get; private set; } = RopePace.Fast;
@@ -17,7 +19,11 @@ internal static class ExileLab
     internal static float Remaining => ExileRound.Remaining;
     internal static RatController Rat => ExileRound.Rat;
     internal static bool Running => Game != null && Room.Trial == ChefTrial.Exile && ExileRound.Running;
+#if RATLAB_TEST_ROOM
+    internal static bool CanSwitch => false;
+#else
     internal static bool CanSwitch => Game != null && !Room.RandomExile;
+#endif
     private static bool WaitingForRope => Running && !Game.Fell && Game.Resolved < RopeRound.Count;
     private static string Difficulty => Room.Lessons[Pace switch
     {
@@ -37,20 +43,29 @@ internal static class ExileLab
     internal static string Hint => WaitingForRope && Game.Resolved == 0
         ? Room.Lessons.Prompt(Game.Gap ? "exile.gap.move" : "exile.move", PracticeHud.JumpKey)
         : "";
+#if RATLAB_TEST_ROOM
+    internal static string Controls => WaitingForRope ? "G " + PracticeTools.Copy["forfeit"] : "R " + PracticeTools.Copy["retry"];
+#else
     internal static string Controls => Room.Lessons[(Room.RandomExile, Game.Gap) switch
     {
         (true, _) => WaitingForRope ? "exile.mix.controls" : "exile.difficulty",
         (_, true) => WaitingForRope ? "exile.gap.controls" : "exile.gap.retry",
         _ => WaitingForRope ? "exile.controls" : "exile.retry"
     }];
+#endif
 
     internal static void Start()
     {
         _result = null;
         _landed = 0f;
         int seed = Environment.TickCount;
+#if RATLAB_TEST_ROOM
+        // 鼠侧单练与正式 ExileCourse 同速、同样跳过两根绳之间的空隙。
+        Game = new RopeRound(seed, gap: true);
+#else
         // 随机放逐只抽原版跳绳，保留单独选课时的模式。
         Game = new RopeRound(seed, Pace, !Room.RandomExile && _gap);
+#endif
         Room.Trace($"Rope seed={seed} pace={Pace} gap={Game.Gap}");
         // 让厨师练习的随机出生点不影响影子和回场站位。
         Exercises.Mice[0].TeleportTo(new Vector3(-3f, .125f, -8.5f), Quaternion.identity);
@@ -61,7 +76,10 @@ internal static class ExileLab
 
     internal static void Assist(Key key)
     {
-        if (key == Key.T)
+        if (key == Key.G)
+            Leave();
+#if !RATLAB_TEST_ROOM
+        else if (key == Key.T)
         {
             Pace = Pace switch
             {
@@ -76,8 +94,7 @@ internal static class ExileLab
             _gap = !Game.Gap;
             Room.StartTrial(ChefTrial.Exile);
         }
-        else if (key == Key.G)
-            Leave();
+#endif
     }
 
     internal static void Tick()

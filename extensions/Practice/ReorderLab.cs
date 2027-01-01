@@ -13,6 +13,10 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal static class ReorderLab
 {
+#if RATLAB_TEST_ROOM
+    // 原图也要走整厅换场流程。0 留给不换场的普通课程，-1 是非法启动参数。
+    internal const int Original = -2;
+#endif
     internal const int Delivery = 10, Circuit = 11, Dispatch = 12, East = 13;
     // 14、15 不作练习入口。从 16 起使用联机手选编号，场景布局由同一份选图表决定。
     internal const int OpenKitchen = 16, GravityAnomaly = 17, Storm = 18,
@@ -22,6 +26,9 @@ internal static class ReorderLab
     internal static int ActiveLayout => LayoutFor(Choice);
     internal static int LayoutFor(int choice) => choice switch
     {
+#if RATLAB_TEST_ROOM
+        Original => 0,
+#endif
         Delivery => 9,
         Circuit => 10,
         Dispatch => NativeDispatch.Layout,
@@ -31,10 +38,16 @@ internal static class ReorderLab
     };
     internal static bool Requested => Choice != 0;
     internal static bool CircuitActive => _circuit && _circuit == GameManager.instance;
+#if RATLAB_TEST_ROOM
+    // 自由漫游保留原生开局，完成任务也不结束观察。
+    internal static bool Scoring => false;
+    private static bool FixedDeck => false;
+#else
     // 前九课的重排专项暂停计分。双廊餐厅等实物和任务都就绪后才放行原版结算。
     internal static bool Scoring => Requested && NativeReorder.Active &&
         (Choice == Circuit ? CircuitActive : !Room.LegacyChecks || Choice == Delivery);
     private static bool FixedDeck => NativeReorder.Layout == 9;
+#endif
 
     private static int ReadChoice(string[] args)
     {
@@ -53,6 +66,10 @@ internal static class ReorderLab
         if (!Requested || !Room.Enabled || !__instance.InTestModeVar.Value || !__instance.IsHost ||
             __instance.NetworkManagerReal.NetworkConfig.NetworkTransport is not LocalOnly)
             return;
+#if RATLAB_TEST_ROOM
+        if (Choice == Original)
+            return;
+#endif
         try
         {
             NativeReorder.Begin(ActiveLayout);
@@ -189,8 +206,12 @@ internal static class ReorderLab
 
     internal static void Tick()
     {
+#if RATLAB_TEST_ROOM
+        MapTour.Tick();
+#else
         if (InputController.instance && InputController.instance.GetKeyDown(Key.V))
             SwitchSide();
+#endif
     }
 
     internal static void SwitchSide()

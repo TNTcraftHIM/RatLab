@@ -5,6 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Practice/*.cs;../Practice/Kitchen/*.cs" />
+    <Compile Include="../RatLab.Rooms/RemixPlan.cs;../RatLab.Rooms/RemixStage.cs" />
+    <Compile Remove="$(GameSource)/RatLab.Advanced/BottleWeight.cs" />
     <EmbeddedResource Include="../Practice/Text/*.tsv;$(GameSource)/RatLab.Advanced/Text/settings.tsv" LogicalName="RatLab.%(Filename).tsv" />
   </ItemGroup>
 </Project>

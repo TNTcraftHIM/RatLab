@@ -141,12 +141,17 @@ internal static class PracticeHud
         if (!_restaurant || _restaurantLanguage != TextTable.Language || _restaurantRound != Round.Id)
         {
             HudArt.DestroyOwned(_restaurant);
-            var rect = HudArt.Rect(screen.transform, "Restaurant keys", HudArt.Top, 0, -16, 590, 32);
+#if RATLAB_TEST_ROOM
+            const int width = 820; // 测试房同一行还要放前厅和水位快捷键。
+#else
+            const int width = 590;
+#endif
+            var rect = HudArt.Rect(screen.transform, "Restaurant keys", HudArt.Top, 0, -16, width, 32);
             _restaurant = HudArt.SingleLine(rect, 21, 15, Color.white, TextAlignmentOptions.Center, outlined: true);
             _restaurantLanguage = TextTable.Language;
             _restaurantRound = Round.Id;
 #if RATLAB_TEST_ROOM
-            HudArt.Set(_restaurant, TestHub.Copy.Format("map.controls", TestCatalog.CurrentTitle));
+            HudArt.Set(_restaurant, MapTour.Controls(TestCatalog.CurrentTitle));
 #else
             HudArt.Set(_restaurant, PracticeCatalog.Copy.Format("map.controls", PracticeCatalog.Current?.Title));
 #endif
@@ -211,6 +216,14 @@ internal static class PracticeHud
 
     public static void Draw(Course course)
     {
+#if RATLAB_TEST_ROOM
+        // 放逐命中后交给正式挑战画面，返回餐厅再显示厨师的操作提示。
+        if (ExileDrill.Participant)
+        {
+            Hide();
+            return;
+        }
+#endif
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (!_root)
             Build(screen);
@@ -263,7 +276,11 @@ internal static class PracticeHud
     {
 #if RATLAB_TEST_ROOM
         if (course == Course.TestTask && TestTasks.Active)
-            return (TestTasks.Hint, "", "");
+            return SabotageDrill.Active ? (SabotageDrill.Action, SabotageDrill.Hint, "") : (TestTasks.Hint, "", "");
+        if (course == Course.Capture)
+            return RescueDrill.Lesson(UseKey);
+        if (ExileDrill.Active)
+            return ExileDrill.Lesson;
 #endif
         bool hunters = TrainingRules.HunterCourse(course, Session.Style);
         var (goal, hint) = Lesson(course, hunters);
@@ -288,6 +305,9 @@ internal static class PracticeHud
         Course.Sudoku => (_goal, Copy["sudoku.finish"]),
         Course.Tarot => TarotLesson(),
         Course.Listening when Room.GamblerLesson => GamblerLesson(),
+#if RATLAB_TEST_ROOM
+        Course.Listening when Room.MoleLesson && Exercises.Chef.IsControlled => ChefDrills.ShepherdLesson(_use, _sprint),
+#endif
         Course.Listening when hunters => HunterLesson(),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
             (Copy[Sentry.Held(Exercises.Mice[0]) ? "warden.held" : "warden.dodge"], Copy["warden.return"]),
@@ -456,13 +476,16 @@ internal static class PracticeHud
         return (Copy.Format("computer.entry", pc.PuzzleText.text, entry), Copy.Prompt("computer.type", _use));
     }
 
+    private static string FighterHeldHint(in Frame frame) =>
+        frame.Wait > 0 || frame.EscapeLock > 0 ? Copy.Prompt("fighter.tug", _taunt) :
+        Copy.Prompt("fighter.escape", _taunt, Fighter.EscapePresses);
+
     private static (string Goal, string Hint) FighterLesson()
     {
         var rat = Exercises.Mice[0];
         var frame = Jobs.State(rat);
         if (rat.IsHeldByChef)
-            return (frame.Wait > 0 || frame.EscapeLock > 0 ? Copy.Prompt("fighter.tug", _taunt) :
-                Copy.Prompt("fighter.escape", _taunt, Fighter.EscapePresses), Copy["hub.drop"]);
+            return (FighterHeldHint(frame), Copy["hub.drop"]);
         return (frame.BoostUntil > rat.NetworkManager.ServerTime.Time ? Copy.Prompt("fighter.sprint", _sprint) :
             frame.Wait > 0 ? Copy["fighter.cooldown"] : Copy.Prompt("fighter.burst", _taunt), Copy["hub.catch"]);
     }
@@ -667,6 +690,8 @@ internal static class PracticeHud
         var state = Jobs.State(rat);
         string goal = Projection.Active ? Copy["wildcard.projecting"] :
             Copy.Format("wildcard.skill", state.Job == Job.None ? Copy["wildcard.gap"] : Words.JobName(state.Job));
+        if (rat.IsHeldByChef && state.Job == Job.Fighter)
+            return (goal, FighterHeldHint(state) + " · " + Copy["hub.drop"]);
         if (rat.IsHeldByChef)
             return (goal, state.Job == Job.Magician && state.Wait == 0 ?
                 Copy.Prompt("wildcard.swap", _taunt) : Copy.Prompt("wildcard.struggle", _taunt));

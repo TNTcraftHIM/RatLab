@@ -80,7 +80,7 @@ tarot.open	笼里关着活鼠，站在笼内或笼外都能开门	With a live ra
 tarot.opened	笼门已开，笼里的鼠可以跑出去	The door is open. The rats inside can run out.
 tarot.unavailable	这张牌暂时不能用，不会进入冷却	Card unavailable. No cooldown.
 tarot.empty	笼里没有活鼠，按 R 重练教皇	No live rats inside. Press R to retry The Hierophant.
-tarot.angel	单人练习没有队友幽灵，按 T 换牌	No teammate ghost in solo practice. Press T to choose another card.
+tarot.angel	单人没有队友幽灵。按 T 选死神，给自己抽，练首死翻牌	No teammate ghost here. Press T and draw Death for yourself to try a final draw.
 tarot.tasks	按住 {0} 看世界牌完成了哪项任务	Hold {0} to see which task The World completed.
 hub.controls	H 换课 · R 重练	H Lessons · R Retry
 hub.tour	T 下一站 · Y 去推酒瓶 · G 重抽点位	T Next stop · Y Go to bottle · G Shuffle

@@ -222,9 +222,13 @@ public sealed partial class Room : BaseUnityPlugin
                 Round.Id++;
                 Session.Epoch = (uint)Round.Id;
                 ReorderLab.Bind(game);
+                bool loaded = RatLab.Rooms.NativeReorder.Active;
+#if RATLAB_TEST_ROOM
+                loaded |= MapTour.Original;
+#endif
                 if (LegacyChecks)
                     StartCoroutine(ReorderChecks.Run());
-                else if (!RatLab.Rooms.NativeReorder.Active)
+                else if (!loaded)
                 {
                     ReorderLab.Choice = 0;
                     Exercises.Bind(game);
@@ -256,6 +260,10 @@ public sealed partial class Room : BaseUnityPlugin
             Exercises.FollowRevivedRat();
         if (_ready && !TrainingRules.KitchenCourse(Current) && Jobs.Tick())
             Refresh();
+#if RATLAB_TEST_ROOM
+        if (_ready && ExileDrill.Active)
+            ExileDrill.Tick();
+#endif
         if (BowlRound.Active)
             BowlRound.Tick();
         if (!(screen is GameScreen))
@@ -280,6 +288,11 @@ public sealed partial class Room : BaseUnityPlugin
                 else if (TestTasks.IsEntry(entry))
                 {
                     if (!TestTasks.Start(entry))
+                        ShowMapFailure();
+                }
+                else if (AnnexTour.IsEntry(entry))
+                {
+                    if (!AnnexTour.Start(entry))
                         ShowMapFailure();
                 }
 #endif
@@ -435,6 +448,16 @@ public sealed partial class Room : BaseUnityPlugin
             TestTasks.Retry();
             return;
         }
+        if (MapTour.Active)
+        {
+            MapTour.Retry();
+            return;
+        }
+        if (AnnexTour.Active)
+        {
+            AnnexTour.Retry();
+            return;
+        }
 #endif
         if (Current == Course.Ring)
             ChangeMap(PracticeCatalog.Ring, kitchenRing: RingRun.Site == 7);
@@ -453,12 +476,27 @@ public sealed partial class Room : BaseUnityPlugin
     // 菜单与课内按键复用同一个入口，不在游玩时监听数字、地图或标点选课。
     internal static void Assist(Key key)
     {
-#if RATLAB_TEST_ROOM
-        if (TestTasks.Active)
-            return;
-#endif
         if (!Ready || PracticeHub.Open || Current is Course.Doors or Course.DrunkRun or Course.VaultSnack || VariantLesson.Active)
             return;
+#if RATLAB_TEST_ROOM
+        if (SabotageDrill.Active && key == Key.G)
+        {
+            SabotageDrill.Next();
+            return;
+        }
+        if (TestTasks.Active || ExileDrill.Participant)
+            return;
+        if (MapTour.Active)
+        {
+            MapTour.Assist(key);
+            return;
+        }
+        if (Current == Course.Capture)
+        {
+            RescueDrill.Assist(key);
+            return;
+        }
+#endif
         if (PhoneRelay.Active)
         {
             if (key == Key.G)
@@ -556,8 +594,10 @@ public sealed partial class Room : BaseUnityPlugin
                 AnnexLab.Next();
             else if (key == Key.T)
                 AnnexLab.Focus();
+#if !RATLAB_TEST_ROOM
             else if (key == Key.Y)
                 AnnexLab.Bell();
+#endif
             else if (key == Key.V)
                 AnnexLab.SwitchSide();
             return;
@@ -775,7 +815,11 @@ public sealed partial class Room : BaseUnityPlugin
             Exercises.NextHuntTier();
             return;
         }
+#if RATLAB_TEST_ROOM
+        if (!ChefDrills.CanSwitchMole)
+#else
         if (MoleLesson && Shepherd.Recruit && Exercises.Chef.HeldRat == Shepherd.Recruit)
+#endif
             return;
         if (MoleLesson && Exercises.Mole && Exercises.Mole.IsSpawned)
         {
@@ -796,6 +840,10 @@ public sealed partial class Room : BaseUnityPlugin
     {
         if (!Round.Active || !MoleLesson)
             return;
+#if RATLAB_TEST_ROOM
+        if (!ChefDrills.CanFeedMole)
+            return;
+#endif
         Exercises.MoleY();
         Refresh();
     }
@@ -887,7 +935,7 @@ public sealed partial class Room : BaseUnityPlugin
         Session.Epoch = phoneRelay ? (uint)UnityEngine.Random.Range(1, int.MaxValue) : (uint)Round.Id;
         bool special =
 #if RATLAB_TEST_ROOM
-            course == Course.TestTask ||
+            course is Course.TestTask or Course.Capture ||
 #endif
             course is Course.Ring or Course.LockTrap or Course.DrunkRun or Course.VaultSnack ||
             phoneRelay || trial != ChefTrial.None || variant != TaskFeatures.None || trick != TrickMode.Original;
@@ -938,8 +986,15 @@ public sealed partial class Room : BaseUnityPlugin
         else
             PrepCounter.Clear();
         Exercises.Reset(course, variant: variant, phoneRelay: phoneRelay);
+#if RATLAB_TEST_ROOM
+        if (ExileDrill.Active)
+            ExileDrill.Start();
+        if (course == Course.Capture)
+            RescueDrill.Start();
+#else
         if (Plugin.FastPoison)
             PoisonDrill.Stage();
+#endif
         if (course == Course.Wisp)
             WispLesson.Start();
         if (course == Course.Sprint && trick != TrickMode.Original)
@@ -1060,7 +1115,7 @@ public sealed partial class Room : BaseUnityPlugin
     // 捡过的戒指、吃掉的奶酪和已开启的暗门都随原版餐厅重建。
     internal static bool NeedsReload(PracticeEntry entry) =>
 #if RATLAB_TEST_ROOM
-        TestTasks.Active || TestTasks.IsEntry(entry) ||
+        TestTasks.Active || TestTasks.IsEntry(entry) || AnnexTour.Active || AnnexTour.IsEntry(entry) ||
 #endif
         entry.ReorderChoice != 0 || ReorderLab.Requested || entry == PracticeCatalog.Ring ||
         entry == PracticeCatalog.Vault || Current is Course.Ring or Course.VaultSnack;
@@ -1098,10 +1153,14 @@ public sealed partial class Room : BaseUnityPlugin
     private static void EndMap(bool keepTarot = false)
     {
 #if RATLAB_TEST_ROOM
+        ExileDrill.End();
         TestTasks.Reset();
-#endif
+        if (Current == Course.Capture)
+            RescueDrill.Reset();
+#else
         if (Current == Course.Capture)
             PoisonDrill.Clear();
+#endif
         if (Current == Course.Tarot)
             Exercises.EndTarot(keepTarot);
         if (BowlRound.Active || Current == Course.Listening)
@@ -1209,6 +1268,7 @@ public sealed partial class Room : BaseUnityPlugin
                 PracticeHud.Hide();
                 NativeHud.Hide();
 #if RATLAB_TEST_ROOM
+                SabotageDrill.Draw(false);
                 PracticeMenu.DrawTestRoom();
 #else
                 PracticeMenu.Draw();
@@ -1218,6 +1278,9 @@ public sealed partial class Room : BaseUnityPlugin
         }
         bool inGame = _ready && Round.Active && canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen &&
             !(TransitionScreen.instance && TransitionScreen.instance.InTransition);
+#if RATLAB_TEST_ROOM
+        SabotageDrill.Draw(inGame && !PracticeFocus.Blocked && PracticeFocus.Focused);
+#endif
         // 方向键、包扎和治疗判定共用正式入口。练习只补充焦点与菜单状态。
         if (Current == Course.Traps)
             SelfCare.Draw(inGame && !PracticeFocus.Blocked && (_checking || Application.isFocused));

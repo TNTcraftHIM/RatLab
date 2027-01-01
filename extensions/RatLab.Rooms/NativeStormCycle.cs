@@ -203,6 +203,10 @@ internal static class NativeStormCycle
     private static float _safePulseRemaining;
 
     internal static bool Active => _root && _root.activeSelf;
+#if RATLAB_TEST_ROOM
+    // 只拨动本机时钟，下一帧照常切换灯光、烛台和雷声。
+    internal static void ToggleStorm() => _animTime = _phase == StormPhase.Dark ? 0d : StormClock.Strike(0);
+#endif
 
     internal static void Select(NativeReorder.Plan plan)
     {

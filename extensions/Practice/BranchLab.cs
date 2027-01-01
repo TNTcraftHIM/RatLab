@@ -17,6 +17,9 @@ internal static class BranchLab
     {
         get
         {
+#if RATLAB_TEST_ROOM
+            return ChallengeTour.BranchLesson();
+#else
             var chef = Exercises.Chef.IsControlled;
             var bell = RoomStations.Bell.IsCompleted;
             var basin = RoomStations.Sink.IsCompleted;
@@ -25,6 +28,7 @@ internal static class BranchLab
                 bell ? Room.Lessons["branch.fill"] : basin ? Room.Lessons["branch.ring"] : Room.Lessons["branch.both"];
             return (goal, Room.Lessons.Format("branch.controls", Room.Lessons[_valve ? "map.sink" : "branch.bell"],
                 Room.Lessons[chef ? "map.rat" : "map.chef"]));
+#endif
         }
     }
 
@@ -35,6 +39,9 @@ internal static class BranchLab
         _valve = false;
         RoomsGeometry.Build(Plan);
         RoomStations.Place(Plan);
+#if RATLAB_TEST_ROOM
+        ChallengeTour.BeginBranch();
+#endif
         ResetStations();
         RoomProps.Place();
 
@@ -137,7 +144,11 @@ internal static class BranchLab
     {
         Plan = null;
         BranchMap.Clear();
+#if RATLAB_TEST_ROOM
+        ChallengeTour.End();
+#else
         ResetStations();
+#endif
         RoomProps.Restore();
         RoomStations.Restore();
         RoomsGeometry.Clear();

@@ -28,6 +28,10 @@ internal static class NativeFloodedBistro
     private static GameObject _root;
     private static Driver _driver;
     private static float _sunk;
+#if RATLAB_TEST_ROOM
+    private static float? _tourDepth;
+    internal static void ToggleDepth() => _tourDepth = Target < .5f ? 1f : 0f;
+#endif
 
     internal static bool Active => _root && _root.activeSelf;
     /// <summary>沉了多少，0 是开局，1 是最深。</summary>
@@ -49,6 +53,10 @@ internal static class NativeFloodedBistro
     {
         get
         {
+#if RATLAB_TEST_ROOM
+            if (_tourDepth.HasValue)
+                return _tourDepth.Value;
+#endif
             var game = GameManager.instance;
             int goals = game.GoalCountVar.Value;
             return goals < 2 ? 0f : Mathf.Clamp01((goals - game.RestaurantRatingVar.Value) / (goals - 1f));
@@ -115,6 +123,9 @@ internal static class NativeFloodedBistro
         }
         _root = null;
         _sunk = 0f;
+#if RATLAB_TEST_ROOM
+        _tourDepth = null;
+#endif
     }
 
     private sealed class Driver : MonoBehaviour
@@ -126,6 +137,11 @@ internal static class NativeFloodedBistro
             // 客机先建好场景，星数和开局状态随后才一起到。加载画面还在时直接对上，之后才慢慢涨。
             float step = GameManager.instance.CurrentGameState.Value == GameState.InGame && !GameCanvas.instance.ShowLoadingScreen
                 ? Time.deltaTime / SinkSeconds : 1f;
+#if RATLAB_TEST_ROOM
+            // 直接到水位端点，画面、倾角和水花仍由同一个驱动器更新。
+            if (_tourDepth.HasValue)
+                step = 1f;
+#endif
             float sunk = Mathf.MoveTowards(_sunk, Target, step);
             if (sunk != _sunk)
             {

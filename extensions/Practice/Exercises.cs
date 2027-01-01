@@ -744,7 +744,7 @@ internal static partial class Exercises
 
     internal static void SwitchSide() => SwitchSide(Rat);
 
-    private static void SwitchSide(RatController mouse)
+    internal static void SwitchSide(RatController mouse)
     {
         PlayerController from = Chef.IsControlled ? Chef : mouse;
         PlayerController to = from == Chef ? mouse : Chef;
@@ -783,6 +783,10 @@ internal static partial class Exercises
             TwinOvens.Tick();
         if (playing && Room.Current == Course.Escort)
             ObserveEscort();
+#if RATLAB_TEST_ROOM
+        if (playing && Room.Current == Course.Capture)
+            RescueDrill.Observe();
+#endif
         if (playing && Room.Current == Course.Traps)
             ObserveTraps();
         bool open = Door.IsOpenVar.Value;

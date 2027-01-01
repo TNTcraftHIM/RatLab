@@ -1,0 +1,21 @@
+key	Chinese (Simplified)	English
+hint.staggered	沿四门环线找铃，去东厨东墙按警报器。	Find the bell on the loop. Use the alarm on the east kitchen's east wall.
+hint.parallel	穿过并排厨房按铃，警报器在东厨南墙。	Ring the bell across the kitchens. Find the alarm on the east kitchen's south wall.
+hint.opposite	按铃后换条路去东厨南墙，按响警报器。	Ring the bell, then take the other route to the alarm on the east kitchen's south wall.
+hint.remix-stock	去东南办公室按铃，警报器在西南备货间南墙。	Ring the bell in the SE office. Look for the alarm on the SW stockroom's south wall.
+hint.doubleloop	穿过厨房中门抄近路。按铃，再去东厨东墙按警报器。	Take the middle door. Ring the bell and use the alarm on the east kitchen's east wall.
+hint.mousepassage	沿地上的告示纸钻中央鼠洞，按铃并按响东厨的警报器。	Follow the notes through the rat hole. Ring the bell and use the east kitchen alarm.
+hint.branch	随机拼出八间房。看小地图找服务铃和水槽，连续按铃，让水槽溢水。	Find the bell and sink on the random map. Ring the bell and overflow the sink.
+hint.quayside	去东北角连续按铃，穿过中央鼠洞去南边让水槽溢水。	Ring the northeast bell. Use the middle hole to reach and overflow the sink in the south.
+hint.twinlocks	沿同一列找铃和水槽。穿过鼠洞，连续按铃，让水槽溢水。	Use the rat holes. Ring the bell and overflow the sink in the same column.
+hint.switchback	从鼠窝往东一格，选东边或南边的鼠洞，按铃并让水槽溢水。	One cell east of the nest, go east or south. Ring the bell and overflow the sink.
+hint.practice	读取 Layouts/Practice.room。连续按铃，让水槽溢水。重练保留这张图。	Load Layouts/Practice.room. Ring the bell and overflow the sink. Retry keeps this map.
+use.remix	用 {0} 操作。Y 到铃或警报器，T 换门，G 换布局，V 切厨鼠。	Use {0}. Y Bell or alarm · T Next door · G Next layout · V Switch sides.
+use.branch	用 {0} 操作。T 到铃或水槽，Y 收放地图，G 随机换图，V 切厨鼠。	Use {0}. T Bell or sink · Y Toggle map · G Random map · V Switch sides.
+alarm	警报器 {0}/{1}	Alarm {0}/{1}
+find.alarm	去{0}找警报器	Find the alarm · {0}
+tap	对准水龙头按 {0} 放水	Aim at the tap and press {0} to open it.
+running	水龙头已打开，等水槽溢水	Leave the tap open until the sink overflows.
+progress	单人练习 · {0} · {1}	Practice · {0} · {1}
+press	计时器出现 {0} 时按 {1}，按错会触电	Press {1} when the timer shows {0}. A miss shocks you.
+done	两项练习完成，不计胜负。按 R 重练	Both done. No match result. Press R to retry.

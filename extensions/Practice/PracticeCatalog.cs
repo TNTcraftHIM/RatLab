@@ -31,6 +31,14 @@ internal sealed class PracticeEntry
         : this(id, null, () => NativeReorder.Active && ReorderLab.Choice == choice, null)
     {
         ReorderChoice = choice;
+#if RATLAB_TEST_ROOM
+        if (choice == ReorderLab.Original)
+        {
+            _title = () => TestCatalog.OriginalTitle;
+            Matches = () => MapTour.Original;
+            return;
+        }
+#endif
         var (copy, key) = choice >= ReorderLab.OpenKitchen
             ? (AnnexNames.Words, ShortcutRoute.ManualMaps[ShortcutRoute.ManualIndex(choice)].Title)
             : (PracticeCatalog.Copy, "title." + id);
@@ -233,8 +241,8 @@ internal static class PracticeCatalog
         get
         {
 #if RATLAB_TEST_ROOM
-            if (LaserDrill.Active)
-                return LaserDrill.Entry;
+            if (TestCatalog.ExtraLesson is { } active)
+                return active;
 #endif
             foreach (var group in Groups)
                 foreach (var row in group.Rows)

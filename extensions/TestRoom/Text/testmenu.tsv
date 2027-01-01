@@ -1,9 +1,21 @@
 key	Chinese (Simplified)	English
-title	测试厨房	Test Room
+title	测试房	Test Room
 resume	继续	Resume
-current	正在测试	Testing
-navigation	方向键选择 · 回车进入 · PgUp / PgDn 切分类	Arrows Select · Enter Start · PgUp / PgDn Tabs
-pad	方向键选择 · A 进入 · LB / RB 切分类	D-pad Select · A Start · LB / RB Tabs
+current	当前练习	Now playing
+side.chef	厨师	Chef
+side.rat	老鼠	Rat
+side.ghost	幽灵	Ghost
+side.mole	内鬼	Mole
+effect	练习目标	What to try
+action	怎么做	How to play
+enter	进入	Start
+pick	选这张牌	Pick card
+navigation	PgUp / PgDn 换分类 · 方向键选择 · 1 {0} · 2 {1} · 3 {2}	PgUp / PgDn Categories · Arrows Select · 1 {0} · 2 {1} · 3 {2}
+pad	LB / RB 换分类 · 方向键选择 · A 进入 · B 继续	LB / RB Categories · D-pad Select · A Start · B Resume
+tarot.pad	方向键选牌 · A 重练 · B 返回	D-pad Pick a card · A Restart · B Back
+tool.alarm	到警报器	Go to alarm
+tool.other-side	到另一侧	Other side
+tool.divider	下一种隔断	Next divider
 controls	H 测试菜单 · R 重置	H Test menu · R Reset
 bowl	Y 躲进碗里	Y Hide under a bowl
 map.controls	{0} · H 测试菜单 · R 重置 · V 换边	{0} · H Test menu · R Reset · V Switch sides

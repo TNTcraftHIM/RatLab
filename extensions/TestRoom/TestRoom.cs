@@ -10,6 +10,13 @@ public sealed partial class Room
     private const string LaunchFlag = "-ratlab-test-room", Marker = ".ratlab-test-room";
     private const string CheckFlag = "-ratlab-test-room-check";
     internal static bool Hub => true;
+    internal static PracticeEntry PendingEntry => _pending.Entry;
+
+    private void FixedUpdate()
+    {
+        if (Enabled && ExileDrill.Active && Ready)
+            ExileDrill.Watch();
+    }
 
     private void OpenTestRoom()
     {

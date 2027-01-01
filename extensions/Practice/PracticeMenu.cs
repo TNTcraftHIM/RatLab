@@ -58,13 +58,14 @@ internal static partial class PracticeMenu
             Button.Clicked += () => _pressed = this;
         }
 
-        internal void Draw(Color fill, Color edge, Color hover)
+        internal void Draw(Color fill, Color edge, Color hover, bool pointer = true)
         {
             // OnDisable 同时清空原生按钮的按住和悬停状态，失焦后松开不会选课。
             if (Button.enabled != _focused)
                 Button.enabled = _edge.raycastTarget = _focused;
-            _edge.color = Button.Hovered ? Ink : edge;
-            _fill.color = Button.Hovered ? hover : fill;
+            bool hovered = pointer && Button.Hovered;
+            _edge.color = hovered ? Ink : edge;
+            _fill.color = hovered ? hover : fill;
         }
     }
 

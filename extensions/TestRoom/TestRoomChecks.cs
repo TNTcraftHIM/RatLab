@@ -14,9 +14,32 @@ using UnityEngine.InputSystem;
 namespace RatLab.Practice;
 
 // 只由显式自检启动。选项和重来均从菜单进入，不直接切换课程或写任务进度。
-internal static class TestRoomChecks
+internal static partial class TestRoomChecks
 {
     private const string Night = "rooms.furniture-layout";
+
+    // 相邻的相同入口表示按 R 重来。所有路线都从默认页开始，结束时切回鼠职。
+    private static (string Name, string[] Entries) Route()
+    {
+        const string prefix = "-ratlab-test-room-check-";
+        string option = Environment.GetCommandLineArgs().SingleOrDefault(arg => arg.StartsWith(prefix, StringComparison.Ordinal));
+        return option switch
+        {
+            null => ("Core", new[] { "escape", "laser", "laser", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
+                "pool.flour", "pool.flour", "pool.napkins", "pool.napkins",
+                Night, Night, "reorder-storm", "reorder-storm", Night, "reorder-back", "sprint" }),
+            prefix + "rats" => ("Rats", new[] { "thunder", "thunder", "rescue", "rescue", "wildcard", "sprint" }),
+            prefix + "chefs" => ("Chefs", new[] { "exiler", "exiler", "shepherd", "shepherd", "sabotage", "sabotage",
+                "capture", "capture", "sprint" }),
+            prefix + "tasks" => ("Tasks", new[] { "twinovens", "twinovens", "toilets", "toilets",
+                "original-opensafe", "original-playtape", "original-clogtoiletmale", "sprint" }),
+            prefix + "maps" => ("Maps", new[] { "tour-original", "rooms.random-reorder", "reorder-openkitchen",
+                "reorder-anomaly", "reorder-mirror", "reorder-flooded", "reorder-flooded", "reorder-unfinished",
+                "reorder-storm", "annex-stock", "pantry", "screen-west", "screen-east", "screen-east",
+                "staggered", "quayside", "quayside", "sprint" }),
+            _ => throw new ArgumentException("Unknown Test Room check " + option)
+        };
+    }
 
     internal static void Require(bool ok, string step)
     {
@@ -34,7 +57,7 @@ internal static class TestRoomChecks
 
     private static Dictionary<string, (int Group, int Index)> Catalog()
     {
-        var entries = new Dictionary<string, (int, int)>();
+        var entries = new Dictionary<string, (int Group, int Index)>();
         for (int group = 0; group < TestCatalog.GroupCount; group++)
         {
             Require(TestCatalog.Count(group) > 0 && !string.IsNullOrWhiteSpace(TestCatalog.GroupTitle(group)),
@@ -42,8 +65,9 @@ internal static class TestRoomChecks
             for (int i = 0; i < TestCatalog.Count(group); i++)
             {
                 string id = TestCatalog.Id(group, i);
-                if (string.IsNullOrWhiteSpace(TestCatalog.Title(group, i)) || string.IsNullOrWhiteSpace(TestCatalog.Hint(group, i)))
-                    throw new InvalidOperationException($"Missing title or hint for {id}");
+                if (string.IsNullOrWhiteSpace(TestCatalog.Title(group, i)) || string.IsNullOrWhiteSpace(TestCatalog.Hint(group, i)) ||
+                    string.IsNullOrWhiteSpace(TestCatalog.Action(group, i)))
+                    throw new InvalidOperationException($"Missing title, hint or action for {id}");
                 entries.Add(id, (group, i));
             }
         }
@@ -53,9 +77,16 @@ internal static class TestRoomChecks
             Require(TestCatalog.Title(group, index) == AnnexNames.Words[map.Title], $"map {map.Room} title");
         }
         var draw = TestCatalog.Map(ShortcutRoute.FirstReorder);
-        Require(entries[Night] == draw && TestCatalog.Count(draw.Group) == ShortcutRoute.ManualMaps.Length + 8 &&
-            entries["reorder-back"] != draw, "the furniture draw and eight individual layouts are separate");
+        Require(entries[Night] == draw && TestCatalog.Count(draw.Group) == ShortcutRoute.ManualMaps.Length + 2 &&
+            entries["tour-original"].Group == draw.Group && entries["rooms.random-reorder"].Group == draw.Group,
+            "original restaurant, manual maps and random reorder");
+        int layouts = entries["reorder-back"].Group;
+        Require(layouts != draw.Group && new[] { "back", "front", "both", "four", "tables", "cross", "dispatch", "east-loop" }
+            .All(id => entries["reorder-" + id].Group == layouts), "eight individual layouts outside the map draw");
         Require(entries["laser"] == (1, 0) && !entries.ContainsKey("duel"), "chef menu starts with the restaurant laser");
+        int originals = entries["computer"].Group;
+        Require(OriginalTaskChecks.CheckCatalog() && TestCatalog.Count(originals) == OriginalTasks.Goals.Length &&
+            OriginalTasks.Goals.All(goal => entries[OriginalTasks.Id(goal)].Group == originals), "all stock goals have menu entries");
         return entries;
     }
 
@@ -65,8 +96,10 @@ internal static class TestRoomChecks
         "escape" => Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Fighter,
         "laser" => RoomChecks.TestLaserReady(),
         "hunter" => Exercises.Chef.IsControlled && Jobs.State(Exercises.Chef).Style == ChefStyle.Hunter,
-        "computer" => Exercises.PracticeComputer && Exercises.PracticeComputer.IsSpawned &&
-            Exercises.PracticeComputer.Puzzles.Count == GameDifficultySettings.Current.ComputerPuzzleCount,
+        "computer" => OriginalTaskChecks.Ready(GameGoal.HackComputer),
+        "original-opensafe" => OriginalTaskChecks.Ready(GameGoal.OpenSafe),
+        "original-playtape" => OriginalTaskChecks.Ready(GameGoal.PlayTape),
+        "original-clogtoiletmale" => OriginalTaskChecks.Ready(GameGoal.ClogToiletMale),
         "pool.paper" => Exercises.Mice[0].IsControlled && PaperTask.Open && PaperTask.Status == 0 &&
             ServiceTask.Status(ServiceTask.Paper) == 0,
         "pool.flour" => FlourTask.Status == 0 && FlourTask.Last is null,
@@ -77,13 +110,72 @@ internal static class TestRoomChecks
         _ => false
     };
 
+    private static IEnumerable<object> CheckScene(string suite, string id, bool retry)
+    {
+        if (suite == "Core" || id == "sprint" || id.StartsWith("original-", StringComparison.Ordinal))
+        {
+            Require(Staged(id), $"scene ready {id}");
+            return Array.Empty<object>();
+        }
+        return (suite, id) switch
+        {
+            ("Rats", _) => CheckRat(id, retry),
+            ("Chefs", "exiler") => CheckExiler(retry),
+            ("Chefs", "shepherd") => CheckShepherd(retry),
+            ("Chefs", "sabotage") => CheckSabotage(retry),
+            ("Chefs", "capture") => CheckCapture(retry),
+            ("Tasks", "twinovens" or "toilets") => CheckTask(id, retry),
+            ("Maps", "annex-stock" or "pantry" or "screen-west" or "screen-east") => CheckAnnex(id, retry),
+            ("Maps", "staggered" or "quayside") => CheckShort(id, retry),
+            ("Maps", _) => CheckMap(id, retry),
+            _ => throw new InvalidOperationException($"No check for {suite} / {id}")
+        };
+    }
+
+    private static bool VisibleText(string path, string expected)
+    {
+        var pause = GameCanvas.instance.GetScreen<PauseScreen>();
+        var label = pause.transform.Find("Test Room/Sheet/" + path)?.GetComponent<TextMeshProUGUI>();
+        return label && label.isActiveAndEnabled && !label.isTextTruncated && !label.isTextOverflowing &&
+            label.text == expected;
+    }
+
     private static bool VisibleButton(string path, string title)
     {
         var sheet = GameCanvas.instance.GetScreen<PauseScreen>().transform.Find("Test Room/Sheet");
         var button = sheet ? sheet.Find(path)?.GetComponent<CustomButton>() : null;
-        var label = button ? button.transform.Find("Title")?.GetComponent<TextMeshProUGUI>() : null;
-        return button && button.isActiveAndEnabled && button.ButtonEnabled && label && label.isActiveAndEnabled &&
-            !label.isTextTruncated && !label.isTextOverflowing && label.text == title;
+        return button && button.isActiveAndEnabled && button.ButtonEnabled && VisibleText(path + "/Title", title);
+    }
+
+    private static IEnumerable<object> Browse(int total)
+    {
+        int round = Round.Id, seen = 0;
+        PracticeHub.KeyDown(Key.RightArrow);
+        PracticeHub.KeyDown(Key.DownArrow);
+        TestHub.Hover(1);
+        Require(TestHub.Index == 3 && !TestHub.PointerActive, "stationary pointer leaves the keyboard selection alone");
+        PracticeHub.KeyDown(Key.UpArrow);
+        PracticeHub.KeyDown(Key.LeftArrow);
+        Require(TestHub.Index == 0, "two-column navigation returns to the first rat");
+        for (int group = 0; group < TestCatalog.GroupCount; group++)
+        {
+            if (group != 0)
+                PracticeHub.KeyDown(Key.PageDown);
+            yield return null;
+            int count = TestCatalog.Count(group);
+            Require(TestHub.Group == group && VisibleButton("Group" + group, TestCatalog.GroupTitle(group)) &&
+                VisibleText($"Group{group}/Count", count.ToString()), $"category {group} shows {count} entries");
+            for (int i = 0; i < count; i++)
+            {
+                if (!VisibleButton("Items/Item" + i, TestCatalog.Title(group, i)))
+                    throw new InvalidOperationException("Missing or clipped menu item " + TestCatalog.Id(group, i));
+                seen++;
+            }
+        }
+        PracticeHub.KeyDown(Key.PageDown);
+        yield return null;
+        Require(seen == total && TestHub.Group == 0 && TestHub.Index == 0 && Round.Id == round && Time.timeScale == 0 &&
+            VisibleText("Current", TestCatalog.Title(0, 0)), $"browsing all {total} items keeps the current rat paused");
     }
 
     private static bool PaperPrompt(RatController rat, PaperDispenser rack) =>
@@ -94,6 +186,8 @@ internal static class TestRoomChecks
 
     private static IEnumerator Steps()
     {
+        var route = Route();
+        Debug.Log("TEST ROOM CHECK GROUP " + route.Name);
         yield return null;
         var entries = Catalog();
         Require(LocalOnlyRoom() && Room.Silent && Chainloader.PluginInfos.Keys.Where(key =>
@@ -105,15 +199,16 @@ internal static class TestRoomChecks
             GameCanvas.instance.CurrentScreen == pause && TestHub.Group == 0 && TestHub.Index == 0 &&
             entries["sprint"] == (0, 0) && TestCatalog.IsCurrent(0, 0) && Staged("sprint"),
             "the new menu opens directly on the first rat");
+        if (route.Name == "Core")
+            foreach (var wait in Browse(entries.Count))
+                yield return wait;
 
-        // 连续选同一项时按 R。换图沿用 PracticeMapChecks 的 45 秒上限。
+        // 换图沿用 PracticeMapChecks 的 45 秒上限。
         string previous = null;
         int lastDraw = 0;
         Component previousStation = null;
         Vector3 laserStart = default;
-        foreach (string id in new[] { "escape", "laser", "laser", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
-            "pool.flour", "pool.flour", "pool.napkins", "pool.napkins",
-            Night, Night, "reorder-storm", "reorder-storm", Night, "reorder-back", "sprint" })
+        foreach (string id in route.Entries)
         {
             int round = Round.Id;
             var (group, index) = entries[id];
@@ -132,7 +227,14 @@ internal static class TestRoomChecks
                 string title = TestCatalog.Title(group, index);
                 if (id == "reorder-storm")
                 {
-                    Require(VisibleButton("Map18", title), "third map shortcut");
+                    string MapTitle(int room)
+                    {
+                        var pin = TestCatalog.Map(room);
+                        return TestCatalog.Title(pin.Group, pin.Index);
+                    }
+                    var navigation = InputController.instance.CurrentSchemeIsController ? TestHub.Copy["pad"] :
+                        TestHub.Copy.Format("navigation", MapTitle(21), MapTitle(23), title);
+                    Require(VisibleText("Navigation", navigation), "map shortcuts in the menu footer");
                     PracticeHub.KeyDown(Key.Digit3);
                 }
                 else
@@ -143,7 +245,9 @@ internal static class TestRoomChecks
                     for (int i = 0; i < moves; i++)
                         PracticeHub.KeyDown(Key.RightArrow);
                     yield return null;
-                    Require(TestHub.Group == group && TestHub.Index == index && VisibleButton("Items/Item" + index, title),
+                    Require(TestHub.Group == group && TestHub.Index == index && VisibleButton("Items/Item" + index, title) &&
+                        VisibleText("Preview/Title", title) && VisibleText("Preview/Hint", TestCatalog.Hint(group, index)) &&
+                        VisibleText("Preview/Action", TestCatalog.Action(group, index)),
                         $"visible selection {id}");
                     PracticeHub.KeyDown(Key.Enter);
                 }
@@ -154,14 +258,22 @@ internal static class TestRoomChecks
             yield return null;
             Require(Room.Ready && Round.Id == round + 1 && LocalOnlyRoom() && !PracticeHub.Open &&
                 !PracticeFocus.Blocked && Time.timeScale == 1 && GameCanvas.instance.CurrentScreen is GameScreen &&
-                !oldStorm && !previousStation && TestCatalog.IsCurrent(group, index) && Staged(id),
+                !oldStorm && !previousStation && TestCatalog.IsCurrent(group, index),
                 $"{(retry ? "retry" : "enter")} {id} round={round}->{Round.Id}");
+            foreach (var wait in CheckScene(route.Name, id, retry))
+                yield return wait;
+            if (route.Name == "Rats" && id == "sprint")
+            {
+                Room.Assist(Key.G);
+                Require(!TrickLesson.Experimental && Room.Current == Course.Sprint && Round.Id == round + 1,
+                    "G cannot switch the Trickster to a retired experiment");
+            }
             if (id == "laser" && !retry)
             {
                 laserStart = Exercises.Chef.CharacterController.transform.position;
                 foreach (var wait in RoomChecks.TestLaserChallenge())
                     yield return wait;
-                Require(TestCatalog.IsCurrent(group, index), "laser stays selected during the duel");
+                Require(TestCatalog.IsCurrent(group, index), "laser stays selected after returning from the duel");
             }
             if (id == "laser" && retry)
                 Require(LayoutDrills.Flat(Exercises.Chef.CharacterController.transform.position - laserStart).magnitude < .1f,
@@ -234,7 +346,11 @@ internal static class TestRoomChecks
                 yield return steps.Current;
             }
         }
-        finally { Application.logMessageReceived -= Observe; }
+        finally
+        {
+            Application.logMessageReceived -= Observe;
+            (steps as IDisposable)?.Dispose();
+        }
         if (failure != null)
             Debug.LogError("TEST ROOM FAIL " + failure);
         int failures = failure == null ? 0 : 1;
@@ -245,22 +361,38 @@ internal static class TestRoomChecks
 
 internal static partial class RoomChecks
 {
-    // 旧练习房的 DrillInput 只在 -ratlab-verify 下安装。测试房只借用一次冲刺键输入。
+    // 旧练习房的 DrillInput 只在 -ratlab-verify 下安装。测试房自检只接入两种技能键。
     [HarmonyPatch]
-    private static class TestLaserInput
+    private static class TestSkillInput
     {
         [HarmonyPrepare]
         private static bool Prepare() => Room.HasArg("-ratlab-test-room-check");
 
         [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprintStarted))]
         private static void Sprint(ref bool __result) => __result |= DrillInput.PressSprint;
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetTauntTriggered))]
+        private static void Taunt(ref bool __result) => __result |= DrillInput.PressTaunt;
+    }
+
+    internal static IEnumerable<object> TestSprintTap() => TapTestSkill(down => DrillInput.PressSprint = down);
+    internal static IEnumerable<object> TestTauntTap() => TapTestSkill(down => DrillInput.PressTaunt = down);
+
+    private static IEnumerable<object> TapTestSkill(Action<bool> press)
+    {
+        try
+        {
+            press(true);
+            yield return null;
+        }
+        finally { press(false); }
     }
 
     internal static bool TestLaserReady()
     {
         var chef = Exercises.Chef;
         return GameManager.instance.CurrentLevel.Id == LevelId.Restaurant && LaserDrill.Aiming && LaserDrill.Target &&
-            !DuelLab.Running && !DuelStage.Root && !DuelBeam.Lit && chef.IsControlled &&
+            !DuelLab.Running && !DuelLab.Stunned && !DuelStage.Root && !DuelBeam.Lit && chef.IsControlled &&
             Jobs.State(chef) is { Style: ChefStyle.Gunslinger, Wait: 0, GunRecallUntil: 0 } &&
             DuelLab.Gun && RatLab.Advanced.DuelGun.Held(chef) == DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3;
     }
@@ -270,6 +402,8 @@ internal static partial class RoomChecks
         var chef = Exercises.Chef;
         var rat = LaserDrill.Target;
         var gun = DuelLab.Gun;
+        var pickup = chef.HeldObject;
+        int original = DuelGun.OriginalAmmo;
         var body = chef.CharacterController.bounds;
         var floor = body.center - Vector3.up * body.extents.y;
         var center = DuelHitbox(rat).bounds.center;
@@ -284,8 +418,25 @@ internal static partial class RoomChecks
         yield return LaserStand(floor, DuelHitbox(rat).bounds.center);
         yield return LaserPress(hit);
         TestRoomChecks.Require(hit.Fired && hit.Hit && hit.Target == rat && DuelLab.Running && DuelLab.Target == rat &&
-            DuelStage.Contains(chef.CharacterController.transform.position) && DuelStage.Contains(rat.CharacterController.transform.position) &&
+            DuelStage.Contains(chef.CharacterController.transform.position) &&
+            DuelStage.Contains(rat.CharacterController.transform.position) &&
             DuelLab.Gun == gun && RatLab.Advanced.DuelGun.Held(chef) == gun && gun.BulletCountVar.Value == 3,
             "laser hit brings both players and the three-round gun into the duel");
+
+        // 不开枪，等原课自然超时。游戏计时若停住，按实时时钟结束检查。
+        float due = Time.time + DuelLab.Remaining;
+        float limit = Time.realtimeSinceStartup + DuelLab.Seconds + 2f;
+        bool loaded = true;
+        while (!DuelLab.Finished && Time.realtimeSinceStartup < limit)
+        {
+            loaded &= gun && gun.BulletCountVar.Value == 3;
+            yield return null;
+        }
+        TestRoomChecks.Require(loaded && DuelLab.Finished && !DuelLab.Won && !DuelLab.Exhausted &&
+            DuelLab.Remaining == 0 && Time.time + Time.deltaTime >= due && DuelLab.Stunned && !DuelStage.Root &&
+            !chef.HeldObject && !pickup.HeldBy && gun.BulletCountVar.Value == original &&
+            LayoutDrills.Flat(chef.CharacterController.transform.position - DuelLab.Origin).magnitude < .1f &&
+            LayoutDrills.Flat(rat.CharacterController.transform.position - DuelLab.RatOrigin).magnitude < .15f,
+            "duel timeout returns both players and drops the gun with its original ammunition");
     }
 }

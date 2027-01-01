@@ -340,14 +340,18 @@ class LanguageTables(unittest.TestCase):
         titles = dict(re.findall(r'"Goal(\w+)",\s*"(pool\.[a-z-]+)"', options))
         settings = check_table((advanced / "Text/settings.tsv").read_text(encoding="utf-8-sig"))
         tasks = re.findall(r'\[ServiceTask\.(\w+)\]\s*=\s*\("([^"]+)",\s*GoalPool\.(\w+)\)', catalog)
-        self.assertEqual({"Heist", "Paper", "Relight", "Flour", "Napkins"}, {goal for goal, _, _ in tasks})
+        self.assertEqual(set(titles), {goal for goal, _, _ in tasks})
         for goal, key, pool in tasks:
             with self.subTest(task=goal):
                 self.assertEqual((goal, titles[goal]), (pool, key))
                 self.assertTrue({key, key + "-note"} <= settings)
 
         local = check_table((room / "Text/testroom.tsv").read_text(encoding="utf-8-sig"))
-        self.assertEqual(local, set(re.findall(r'(?<!\.)\bCopy(?:\[|\.(?:Format|Prompt)\()"([^"]+)"', catalog)))
+        lookup = r'\bCopy(?:\[|\.(?:Format|Prompt)\()"([^"]+)"'
+        used = set(re.findall(r'(?<!\.)' + lookup, catalog))
+        for source in room.glob("*.cs"):
+            used.update(re.findall(r'\bTestCatalog\.' + lookup, source.read_text(encoding="utf-8")))
+        self.assertEqual(local, used)
 
     def test_practice_home_uses_existing_entries_with_its_own_short_hints(self):
         practice = ROOT / "extensions/Practice"

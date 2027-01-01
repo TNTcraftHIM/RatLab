@@ -49,6 +49,8 @@ internal static class BottleCheck
             return;
         }
         _used |= tour && bottle == _tourBottle;
+#if !RATLAB_TEST_ROOM
+        // 测试房只保留巡览重置酒瓶的能力，推瓶和进度沿用正式对局。
         float duration = bottle.InteractionTime;
         float pushed = bottle.FillAmountVar.Value * duration;
         if (Check.Step(rat, pushed, duration, guaranteed: tour, healing: false) is not bool hit)
@@ -57,6 +59,7 @@ internal static class BottleCheck
         if (!hit)
             game.ShowAlertClientRpc(bottle.transform.position);
         Room.Trace($"Bottle check hit={hit} elapsedMs={Check.Elapsed} pushedMs={Mathf.RoundToInt(pushed * 1000f)} point={bottle.transform.position:F3}");
+#endif
     }
 
     internal static void Reset()
