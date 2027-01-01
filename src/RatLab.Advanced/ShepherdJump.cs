@@ -107,7 +107,7 @@ internal static class ShepherdJump
 
     internal static bool Ready(ChefController chef)
     {
-        if (!chef || !chef.IsSpawned || !CanCarry(chef))
+        if (!chef || !chef.IsSpawned || ChefStun.Active(chef) || !CanCarry(chef))
             return false;
         if (chef.IsServer)
             return Until(chef) > 0;
@@ -175,8 +175,8 @@ internal static class ShepherdJump
         {
             _closedUntil = _until;
             Close();
-            // 回包前可能刚好抓到鼠，或原物已脱手。按本机此刻的持有关系复核。
-            if (!CanCarry(chef) || RatStatus.Interacting(chef))
+            // 回包前可能被打晕、抓到鼠或开始读条。按本机此刻的状态复核。
+            if (ChefStun.Active(chef) || !CanCarry(chef) || RatStatus.Interacting(chef))
                 return;
         }
         else if (!Revealing(chef, cast.Start))

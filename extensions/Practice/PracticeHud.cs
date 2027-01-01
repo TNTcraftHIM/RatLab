@@ -512,6 +512,11 @@ internal static class PracticeHud
         return (goal, Copy["warden.controls"]);
     }
 
+    internal static string JumpGoal(ChefController chef, string sprint) =>
+        chef.GetCurrentInteractable() ? NativeHud.Text["blocked.busy"] :
+        !Shepherd.CanFundJump(Shepherd.Recruit) ? ShepherdRole.Text["shepherd.hungry"] :
+        Copy.Prompt("mole.jump", sprint);
+
     private static (string Goal, string Hint) HunterLesson()
     {
         var chef = Exercises.Chef;
@@ -540,8 +545,7 @@ internal static class PracticeHud
                     Exercises.MoleDown ? NativeHud.Text["shepherd.down"] : Copy["mole.play"]);
             }
             if (Shepherd.CanJump(chef))
-                return (chef.GetCurrentInteractable() ? NativeHud.Text["blocked.busy"] :
-                    Copy.Prompt("mole.jump", _sprint), Copy["mole.chef"]);
+                return (JumpGoal(chef, _sprint), Copy["mole.chef"]);
             if (chef.IsHoldingItem)
                 return (Copy.Prompt("chef.drop", _use), Copy["mole.awake"]);
             if (!mole)

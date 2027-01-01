@@ -22,6 +22,7 @@ internal static partial class Scenarios
             CheckJumpSelection();
             CheckJumpWindows();
             CheckShepherdCarry();
+            CheckStunnedShepherdJump();
             CheckRemoteShepherdJump();
             CheckDelayedJumpReceipts();
             CheckJumpReceipts();
@@ -38,9 +39,9 @@ internal static partial class Scenarios
         }
     }
 
-    private static void PrepareJump(bool localChef = true)
+    private static void PrepareJump(bool localChef = true, Job second = Job.None)
     {
-        ShepherdRound(3, localChef);
+        ShepherdRound(3, localChef, second: second);
         Recruit(Runner);
         Chef.CharacterController.WorldExtents = new Vector3(.35f, .9f, .35f);
         Chef.CharacterController.transform.position = new Vector3(0, 0, -2);
@@ -324,6 +325,27 @@ internal static partial class Scenarios
         ReleaseMole(Fighter);
         PressShift();
         Require(Chef.Teleports == 0, "a new mole cannot reuse the former mole's report");
+    }
+
+    private static void CheckStunnedShepherdJump()
+    {
+        PrepareJump(localChef: false, second: Job.Shaman);
+        PingForJump();
+        double until = Last(Chef).BoostUntil;
+        var item = Chef.HoldCheese(4725);
+        var request = ShepherdPacket();
+        Tick(Time.time + .125f);
+        int sent = Bus.Sent.Count;
+        Fighter.PressTaunt();
+        Require(!Chef.HeldObject && !item.HeldBy && Effects(sent, EffectKind.ThunderDrop).Single().Id == Chef.OwnerClientId,
+            "the shaman disarms and stuns the remote chef while the jump request is in flight");
+        Bus.Inject(Chef.OwnerClientId, request);
+        Require(!Effects(sent, EffectKind.ShepherdJump).Any() && Last(Chef).BoostUntil == until &&
+            Runner.HungerAmountVar.Value == 1, "a stunned chef cannot spend the report or the mole's fullness");
+        Tick(Time.time + 1f);
+        RequestShepherd(Chef.OwnerClientId);
+        var grant = Effects(sent, EffectKind.ShepherdJump).Single().Cast;
+        Require(grant.Start == until && grant.Yaw >= 0, "the same report is still usable after the stun");
     }
 
     private static void CheckRemoteShepherdJump()
@@ -631,6 +653,21 @@ internal static partial class Scenarios
             messages.Inject(0, landing.Bytes);
             Require(Chef.Teleports == previous && messages.Sent.Count == 1,
                 "a timed interaction at delivery blocks the jump even if the same reply arrives later");
+        });
+        Replay(messages =>
+        {
+            int previous = Chef.Teleports;
+            PressShift();
+            messages.Inject(0, ActionPacket(new Cast { Kind = EffectKind.FighterStun, Actor = Chef.NetworkObjectId,
+                Start = Chef.NetworkManager.ServerTime.Time }));
+            Require(!Chef.CanControlCharacter(), "the guest learns of the fighter stun before the jump approval");
+            var quiet = WarpCheckpoint();
+            messages.Inject(0, landing.Bytes);
+            Chef.NetworkManager.ServerTime.Offset = 1;
+            messages.Inject(0, landing.Bytes);
+            Require(Chef.CanControlCharacter() && Chef.Teleports == previous && messages.Sent.Count == 1,
+                "an approval discarded during a stun cannot move the chef or yield a receipt after recovery");
+            CheckWarp(quiet, "a stunned guest has no landing effects");
         });
         Replay(messages =>
         {

@@ -26,8 +26,7 @@ internal static class ChefDrills
                 ? (copy.Prompt("mole.replace", sprint), copy["mole.inherit"])
                 : (copy.Prompt("mole.recruit", sprint), copy["mole.play"]);
         if (Shepherd.CanJump(chef))
-            return (chef.GetCurrentInteractable() ? NativeHud.Text["blocked.busy"] : copy.Prompt("mole.jump", sprint),
-                TestCatalog.Copy["shepherd.chef"]);
+            return (PracticeHud.JumpGoal(chef, sprint), TestCatalog.Copy["shepherd.chef"]);
         if (chef.IsHoldingItem)
             return (copy.Prompt("chef.drop", use), copy[chef.HeldRat && chef.HeldRat == Shepherd.Recruit ? "mole.play" : "mole.awake"]);
         if (!Exercises.Mole || Exercises.MoleDown)
