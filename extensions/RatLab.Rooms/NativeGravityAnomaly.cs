@@ -246,24 +246,24 @@ internal static class NativeGravityAnomaly
             plan.RampLine(new Vector3(RampCenter.x, 0f, zCrest), new Vector3(RampCenter.x + 0.34f, 0f, tipZ), .10f);
         }
         // 半空跳板以虚线轮廓标出（浮空木箱按真实 Float2Yaw 旋转绘制），并加短跳点提示连跳顺序。
-        DrawDashedOutline(plan, Float1Bounds, .07f, 3);
-        DrawDashedRect(plan, Float2Center, Float2SpanXZ, Float2SpanXZ, Float2Yaw, .07f, 3);
+        DrawDashedOutline(plan.FurnitureLine, Float1Bounds, .07f, 3);
+        DrawDashedRect(plan.FurnitureLine, Float2Center, Float2SpanXZ, Float2SpanXZ, Float2Yaw, .07f, 3);
         if (RampBounds.size.x > 0f && Float1Bounds.size.x > 0f)
-            DrawDashedLine(plan, new Vector3(RampCenter.x, 0f, RampBounds.max.z + 0.04f),
+            DrawDashedLine(plan.FurnitureLine, new Vector3(RampCenter.x, 0f, RampBounds.max.z + 0.04f),
                 new Vector3(Float1Center.x, 0f, Float1Bounds.min.z - 0.04f), .06f, 2);
         if (Float1Bounds.size.x > 0f && Float2Bounds.size.x > 0f)
         {
             var float2EastEdge = Float2Center + Quaternion.Euler(0f, Float2Yaw, 0f) * new Vector3(Float2SpanXZ * 0.5f + 0.04f, 0f, 0f);
-            DrawDashedLine(plan, new Vector3(Float1Bounds.min.x - 0.04f, 0f, Float1Center.z + 0.15f),
+            DrawDashedLine(plan.FurnitureLine, new Vector3(Float1Bounds.min.x - 0.04f, 0f, Float1Center.z + 0.15f),
                 float2EastEdge, .06f, 2);
         }
         var previous = Float2Bounds;
         for (int i = 0; i < SkyDecks.Count; i++)
         {
             var deck = SkyDecks[i];
-            DrawDashedOutline(plan, deck, .07f, 3);
-            DrawDashedLine(plan, previous.ClosestPoint(deck.center), deck.ClosestPoint(previous.center), .06f, 2);
-            // 北窗末台在实心圆桌上方。用坡道的浅色箭头标出跳向，最后一台指向南侧落地处。
+            // 北窗跳线经过原桌面。借用较高的浅色坡道图层，让台边和跳向在实心圆上仍然可见。
+            DrawDashedOutline(plan.RampLine, deck, .07f, 3);
+            DrawDashedLine(plan.RampLine, previous.ClosestPoint(deck.center), deck.ClosestPoint(previous.center), .06f, 2);
             var next = i + 1 < SkyDecks.Count ? SkyDecks[i + 1].center - deck.center : Vector3.back;
             next.y = 0;
             var arrow = next.normalized * .12f;
@@ -274,27 +274,28 @@ internal static class NativeGravityAnomaly
         }
     }
 
-    private static void DrawDashedOutline(NativeFloorPlan plan, Bounds bounds, float stroke, int segments)
+    private static void DrawDashedOutline(Action<Vector3, Vector3, float> line, Bounds bounds, float stroke, int segments)
     {
         if (bounds.size.x <= 0f || bounds.size.z <= 0f)
             return;
-        DrawDashedRect(plan, bounds.center, bounds.size.x, bounds.size.z, 0f, stroke, segments);
+        DrawDashedRect(line, bounds.center, bounds.size.x, bounds.size.z, 0f, stroke, segments);
     }
 
-    private static void DrawDashedRect(NativeFloorPlan plan, Vector3 center, float width, float depth, float yawDeg, float stroke, int segments)
+    private static void DrawDashedRect(Action<Vector3, Vector3, float> line, Vector3 center, float width, float depth,
+        float yawDeg, float stroke, int segments)
     {
         if (width <= 0f || depth <= 0f)
             return;
         var rot = Quaternion.Euler(0f, yawDeg, 0f);
         var hx = rot * (Vector3.right * (width * 0.5f));
         var hz = rot * (Vector3.forward * (depth * 0.5f));
-        DrawDashedLine(plan, center - hx - hz, center + hx - hz, stroke, segments);
-        DrawDashedLine(plan, center + hx - hz, center + hx + hz, stroke, segments);
-        DrawDashedLine(plan, center + hx + hz, center - hx + hz, stroke, segments);
-        DrawDashedLine(plan, center - hx + hz, center - hx - hz, stroke, segments);
+        DrawDashedLine(line, center - hx - hz, center + hx - hz, stroke, segments);
+        DrawDashedLine(line, center + hx - hz, center + hx + hz, stroke, segments);
+        DrawDashedLine(line, center + hx + hz, center - hx + hz, stroke, segments);
+        DrawDashedLine(line, center - hx + hz, center - hx - hz, stroke, segments);
     }
 
-    private static void DrawDashedLine(NativeFloorPlan plan, Vector3 a, Vector3 b, float stroke, int segments)
+    private static void DrawDashedLine(Action<Vector3, Vector3, float> line, Vector3 a, Vector3 b, float stroke, int segments)
     {
         if (segments <= 0)
             return;
@@ -303,7 +304,7 @@ internal static class NativeGravityAnomaly
         {
             float t0 = i * step + step * 0.12f;
             float t1 = (i + 1) * step - step * 0.12f;
-            plan.FurnitureLine(Vector3.Lerp(a, b, t0), Vector3.Lerp(a, b, t1), stroke);
+            line(Vector3.Lerp(a, b, t0), Vector3.Lerp(a, b, t1), stroke);
         }
     }
 

@@ -148,12 +148,17 @@ public sealed partial class TrioProbe
         var rt6 = Root("ReadyTable (6)").Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
         var tableHigh1 = Root("GameObject (4)").Find("table_high (1)");
         var highCorners = ProjectedTableCorners(tableHigh1);
-        return tab.StyleOk && tab.Tris.Length > 0 &&
-            tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f, filled: true) &&
-            tab.MatchesCircleShape(Root("ReadyTable_2p (2)")) &&
-            tab.MatchesCircleShape(Root("ReadyTable_2p (3)")) &&
-            tab.MatchesCircleShape(Root("ReadyTable_2p (4)")) &&
-            tab.MatchesOrientedQuadShape(highCorners, 1.4f, .16f);
+        bool Circle(string name)
+        {
+            var table = Root(name);
+            return tab.MatchesCircleShape(table);
+        }
+        bool window = tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f, filled: true);
+        bool a = Circle("ReadyTable_2p (2)"), b = Circle("ReadyTable_2p (3)"), c = Circle("ReadyTable_2p (4)");
+        bool high = tab.MatchesOrientedQuadShape(highCorners, 1.4f, .16f);
+        if (GravityAnomalyCase)
+            Log($"gravity tables window={window} circles={a}/{b}/{c} high={high}");
+        return tab.StyleOk && tab.Tris.Length > 0 && window && a && b && c && high;
     }
 
     private static bool _gravityDriving, _gravityJump, _gravityJumpSent, _gravityAirborne;
@@ -569,7 +574,7 @@ public sealed partial class TrioProbe
                 bool Link(float t)
                 {
                     var p = Vector3.Lerp(from, to, t);
-                    return tabGeom.HitPoint(new Vector2(p.x, p.z), .025f, TabPaint.Furniture);
+                    return tabGeom.HitPoint(new Vector2(p.x, p.z), .025f, TabPaint.Ramp);
                 }
                 // At the north window the filled stock table would also pass a furniture-colour test.
                 // Check both wings and the tip of the lighter arrow towards the next landing.
@@ -578,21 +583,26 @@ public sealed partial class TrioProbe
                 var direction = (new Vector2(next.x, next.z) - center).normalized;
                 var side = new Vector2(-direction.y, direction.x) * .06f;
                 bool Arrow(Vector2 point) => tabGeom.HitPoint(point, .015f, TabPaint.Ramp);
-                Require(tabGeom.MatchesQuadShape(BoundsFootprintXZ(deck), .08f) && Link(.25f) && Link(.75f) &&
+                var outline = BoundsFootprintXZ(deck);
+                bool Border(int j) => tabGeom.HitPoint(outline[j], .08f, TabPaint.Ramp) &&
+                    tabGeom.HitPoint((outline[j] + outline[(j + 1) % 4]) * .5f, .02f, TabPaint.Ramp);
+                Require(Enumerable.Range(0, 4).All(Border) && Link(.25f) && Link(.75f) &&
                     Arrow(center + direction * .10f) && Arrow(center - side) && Arrow(center + side),
                     $"Tab outline, jump link and direction arrow match {s.Name}");
                 previous = deck;
             }
+            bool left = tabGeom.MatchesQuadShape(BoundsFootprintXZ(b1), filled: true);
+            bool right = tabGeom.MatchesQuadShape(BoundsFootprintXZ(b2), filled: true);
+            bool slope = tabGeom.MatchesQuadShape(BoundsFootprintXZ(ramp), .18f) &&
+                tabGeom.HitPoint(new Vector2(11.01f, 3.85f), .18f, TabPaint.Ramp);
+            bool table = tabGeom.MatchesQuadShape(BoundsFootprintXZ(f1), .18f);
+            bool crate = tabGeom.MatchesQuadShape(f2Corners, .18f);
+            bool first = tabGeom.HitPoint(new Vector2(10.9825f, 4.76f), .025f, TabPaint.Furniture);
+            bool second = tabGeom.HitPoint(new Vector2(10.412f, 5.636f), .025f, TabPaint.Furniture);
+            bool moved = HasRelocatedGravityTablesTabInk(roots, tabGeom);
+            Log($"gravity tab verts={tabVerts} style={tabGeom.StyleOk} cover={left}/{right} ramp={slope} decks={table}/{crate} jumps={first}/{second} moved={moved}");
             Require(tabVerts > 0 && tabGeom.StyleOk && tabGeom.Tris.Length > 0 &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b1), filled: true) &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b2), filled: true) &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(ramp), .18f) &&
-                tabGeom.HitPoint(new Vector2(11.01f, 3.85f), .18f, TabPaint.Ramp) &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(f1), .18f) &&
-                tabGeom.MatchesQuadShape(f2Corners, .18f) &&
-                tabGeom.HitPoint(new Vector2(10.9825f, 4.76f), .025f, TabPaint.Furniture) &&
-                tabGeom.HitPoint(new Vector2(10.412f, 5.636f), .025f, TabPaint.Furniture) &&
-                HasRelocatedGravityTablesTabInk(roots, tabGeom),
+                left && right && slope && table && crate && first && second && moved,
                 "gravity anomaly Tab covers, ramp, floating platforms, jump links and five relocated tables match the room");
             var allLabels = ink.GetComponentsInChildren<TextMeshPro>(true);
             tabLabels = allLabels.Length;
