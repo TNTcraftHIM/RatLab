@@ -85,10 +85,8 @@ internal static class Gamble
         RatController selected = null;
         foreach (var rat in GameManager.instance.RatControllers)
         {
-            if (!rat || !rat.IsSpawned || !rat.CharacterController || !rat.CharacterController.enabled ||
-                !InReach(origin, rat.CharacterController.bounds.center, range) || Plugin.Seat(rat) == Plugin.Seat(chef) ||
-                Round.ControlledPlayer(Plugin.Seat(rat)) != rat || !Available(rat) ||
-                !RatStatus.CanDropForMove(rat) || rat.NetworkObjectId == chef.NetworkObjectId)
+            if (!CanDraw(rat, origin, range) || Plugin.Seat(rat) == Plugin.Seat(chef) ||
+                Round.ControlledPlayer(Plugin.Seat(rat)) != rat || rat.NetworkObjectId == chef.NetworkObjectId)
                 continue;
             // 远端候选列表不在房主上。与决斗同样复核实际读条，一次抽取只查一次机关列表。
             if (actions == null)
@@ -105,6 +103,11 @@ internal static class Gamble
         }
         return selected;
     }
+
+    // 这只鼠此刻抽不抽得到。房主抽人和鼠自己看到的「快躲」都问这里。
+    internal static bool CanDraw(RatController rat, Bounds origin, int range) =>
+        rat && rat.IsSpawned && rat.CharacterController && rat.CharacterController.enabled &&
+        InReach(origin, rat.CharacterController.bounds.center, range) && Available(rat) && RatStatus.CanDropForMove(rat, preview: true);
 
     private static bool InReach(Bounds body, Vector3 point, int range)
     {

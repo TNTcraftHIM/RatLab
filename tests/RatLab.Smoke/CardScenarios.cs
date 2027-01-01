@@ -986,6 +986,7 @@ internal static partial class Scenarios
             var center = Chef.CharacterController.transform.position;
             int before = Warn();
             duringWarning?.Invoke();
+            Require(!Game.RatControllers.Any(UiProbe.Hunted), $"{reason} tells no rat to hide");
             Tick(Time.time + .5f);
             Ring(before, ExileRingSignal.Empty, center, Net.ServerTime.Time);
             Require(Notices(before).Length == 0 && Effects(before, EffectKind.Away).Length == 0 &&
@@ -997,7 +998,9 @@ internal static partial class Scenarios
         {
             cursor = Warn();
             var point = rat.CharacterController.transform.position;
+            Require(UiProbe.Hunted(rat), "a rat the draw can take is told to hide");
             Tick(Time.time + .5f);
+            Require(!UiProbe.Hunted(rat), "the prompt goes with the ring");
             Ring(cursor, ExileRingSignal.Taken, point, Net.ServerTime.Time);
         }
         (byte[] Chef, byte[] Rat) Pair(GambleResult phase, double? deadline = null, bool refresh = true)
