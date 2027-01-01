@@ -86,10 +86,10 @@ internal static partial class RoomChecks
                 var lesson = Exercises.ToiletLesson;
                 string key = (male, female) switch
                 {
-                    (4, 4) => "toilets.ready",
+                    (4, 4) => "toilets.goal",
                     (4, _) => "toilets.female",
                     (_, 4) => "toilets.male",
-                    _ => "toilets.plan"
+                    _ => "toilets.goal"
                 };
                 return BonusOvens.ToiletStatus == TaskProgress.ToiletCode(male, female) &&
                     BonusOvens.CanDrop == (male + female < 8) && !Room.ShowSkills &&

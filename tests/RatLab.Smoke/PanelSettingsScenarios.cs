@@ -188,8 +188,8 @@ internal static partial class Scenarios
             OpenTab("tasks");
             CheckTaskOrder();
             Require(UiProbe.Toggles["警报器和接线盒"] && UiProbe.Toggles["咖啡机、电视、酒瓶和微波炉"] &&
-                UiProbe.Toggles["保险箱和密码纸"], "the saved layout range remains editable while tasks are off");
-            Require(Draw("去洗手间抽纸") && !MatchOption("GoalPaper").Value &&
+                UiProbe.Toggles["保险箱和便利贴"], "the saved layout range remains editable while tasks are off");
+            Require(Draw("从抽纸架抽纸") && !MatchOption("GoalPaper").Value &&
                 Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !tasks.Value,
                 "preparing a task pool does not enable tasks");
             Require(!UiProbe.Buttons.Contains("任务内容"), "disabling tasks does not expose the experimental page");
@@ -232,7 +232,7 @@ internal static partial class Scenarios
             CheckTaskOrder();
             Require(!UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药"),
                 "the Tasks tab keeps role-only controls off the sheet");
-            Require(!UiProbe.Toggles["去洗手间抽纸"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
+            Require(!UiProbe.Toggles["从抽纸架抽纸"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
                 !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
                 "adding toilets preserves microwaves and keeps roles disabled");
             MatchOption("GoalOvens").Value = MatchOption("GoalHeist").Value = MatchOption("GoalRelight").Value = false;

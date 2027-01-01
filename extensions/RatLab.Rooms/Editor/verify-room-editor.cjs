@@ -399,7 +399,7 @@ async function exerciseExamples() {
       n.origin.onchange();
       assert.ok(n.arrival.hidden && n.arrivalNote.hidden && !n.arrival.textContent);
     }
-    assert.ok(n.steps.textContent.startsWith("水槽 → 服务铃"));
+    assert.ok(n.steps.textContent.startsWith("水槽 → 铃铛"));
     n.targets.children[1].click();
     assert.equal(n.origin.value,"3");
     assert.ok(n.steps.textContent.startsWith("鼠窝 → 水槽"));

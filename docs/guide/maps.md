@@ -25,8 +25,8 @@ Set **Restaurant layout** to **Pick a map**, then choose one by name. The host鈥
 
 The 6 choices cover 15 layouts. These two can come up in **Different Every Night**. You can鈥檛 pick them individually.
 
-- **Open Kitchen** 路 The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom.
-- **Closing Time** 路 Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
+- **Open Kitchen** 路 The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the toilet.
+- **Closing Time** 路 Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the toilet.
 
 <!-- layouts:end -->
 

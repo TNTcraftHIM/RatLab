@@ -55,6 +55,8 @@ public static class TaskScene
     public static Action<bool> Experimental;
     public static Func<bool, ushort, bool> BeginExperimental;
     public static Func<GameGoal, Vector3, Component> Nearest;
+    public static Func<GameGoal, RatController, Component> Step;
+    public static Action<PlayerController> MoleHint;
     public static Func<Location, string> RoomName;
     public static Func<GameGoal, Location, string> Alternate;
     public static string AnnexOvenRoomName;

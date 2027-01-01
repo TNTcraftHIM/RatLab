@@ -126,16 +126,15 @@ internal static partial class Scenarios
             var tasks = new TextTable(_advanced.GetType(), "tasks");
             var alerts = new TextTable(_advanced.GetType(), "service-alerts");
             string Toilet(string key, int male, int female) => tasks.Format("toilets." + key, male, female, TaskProgress.PerToilet);
-            Require(traps["release"] == "Treat injury" && Toilet("ready", 4, 4) == "Both clogged · Men 4/4 · Women 4/4" &&
-                tasks["ovens.ready"].Contains("2/2") && tasks["doors.ready"].Contains("2/2"),
+            Require(traps["release"] == "Treat injury" && Toilet("goal", 4, 4) == "Clog both toilets with paper balls, male 4/4, female 4/4" &&
+                tasks.Format("ovens.goal", 2).Contains("2/2") && tasks["doors.ready"].Contains("2/2"),
                 "trap prompts, live task captions and the archived door text load without Config");
-            Require(tasks["ovens.short"].Contains("microwaves together") && tasks["ovens.start-storage"].Contains("storage") &&
-                Toilet("female", 4, 2) == "Women's toilet · Men 4/4 · Women 2/4" &&
-                Toilet("male", 3, 4) == "Men's toilet · Men 3/4 · Women 4/4" && tasks["doors.short"].Contains("kitchen doors"),
+            Require(tasks["ovens.goal"].Contains("microwaves at once") && tasks["ovens.start-storage"].Contains("Storage") &&
+                Toilet("female", 4, 2) == "Clog female toilet with paper balls 2/4" &&
+                Toilet("male", 3, 4) == "Clog male toilet with paper balls 3/4" && tasks["doors.short"].Contains("kitchen doors"),
                 "English task captions name the action and destination without relying on a location suffix");
-            Require(Toilet("plan", 0, 0) == "Drop 4 paper balls per toilet · Men 0/4 · Women 0/4" &&
-                Toilet("short", 2, 1) == "Drop paper · Men 2/4 · Women 1/4" &&
-                alerts.Format("ratlab.toilet.male", 2, 1, TaskProgress.PerToilet) == "Paper in men's toilet · Men 2/4 · Women 1/4",
+            Require(Toilet("goal", 2, 1) == "Clog both toilets with paper balls, male 2/4, female 1/4" &&
+                alerts.Format("ratlab.toilet.male", 2, 1, TaskProgress.PerToilet) == "Paper ball in the male toilet (2/4)",
                 "English task captions and a delivery notice keep the two paper counts in order");
             Require(tasks["doors.plan"].Contains("same two kitchen doors ajar for 8s") &&
                 tasks["doors.short"].Contains("ajar for 8s") && tasks.Format("doors.hold", 7.9f).Contains("7.9s") &&
@@ -147,13 +146,12 @@ internal static partial class Scenarios
                 tasks["pour.spilled"].Contains("start again") && tasks.Format("pour.complete", "Ada").Contains("Ada"),
                 "English bar instructions distinguish a last chance to drink from a spill");
             locale.CurrentLanguage = "Chinese (Simplified)";
-            Require(tasks["ovens.short"].Contains("两台微波炉同时运转") && tasks["ovens.start-storage"] == "去储藏室开微波炉 1/2" &&
-                tasks["ovens.start-kitchen"] == "去厨房开微波炉 1/2" && Toilet("female", 4, 2) == "去女厕丢纸团 · 男 4/4 女 2/4" &&
-                Toilet("male", 3, 4) == "去男厕丢纸团 · 男 3/4 女 4/4" && tasks["doors.short"].Contains("厨房门留缝 8 秒"),
+            Require(tasks["ovens.goal"].Contains("两台微波炉同时运转") && tasks["ovens.start-storage"] == "打开储藏室的微波炉 1/2" &&
+                tasks["ovens.start-kitchen"] == "打开厨房的微波炉 1/2" && Toilet("female", 4, 2) == "用厕纸团堵住女厕马桶 2/4" &&
+                Toilet("male", 3, 4) == "用厕纸团堵住男厕马桶 3/4" && tasks["doors.short"].Contains("厨房门留缝 8 秒"),
                 "Chinese task captions give the next action even on the scout marker");
-            Require(Toilet("plan", 0, 0) == "往男女厕马桶各丢 4 团纸 · 男 0/4 女 0/4" &&
-                Toilet("short", 2, 1) == "往马桶丢纸团 · 男 2/4 女 1/4" && Toilet("ready", 4, 4) == "两边马桶已堵 · 男 4/4 女 4/4" &&
-                alerts.Format("ratlab.toilet.female", 2, 1, TaskProgress.PerToilet) == "女厕收到纸团 · 男 2/4 女 1/4",
+            Require(Toilet("goal", 2, 1) == "用厕纸团堵住男女厕马桶 男 2/4 女 1/4" &&
+                alerts.Format("ratlab.toilet.female", 2, 1, TaskProgress.PerToilet) == "女厕马桶里有厕纸团（1/4）",
                 "Chinese task captions and a delivery notice keep the two paper counts in order");
             Require(tasks["doors.plan"].Contains("连续留缝 8 秒") && tasks["doors.plan"].Contains("换门重计") &&
                 tasks.Format("doors.hold", .1f).Contains("0.1 秒") &&
@@ -222,8 +220,12 @@ internal static partial class Scenarios
                 rack.enabled = true;
                 page.Update();
                 Require(page.Updates == 3 && page.GoalText.Contains("抽纸架"), "a usable dispenser restores the hint");
+                Game.SetGoals(Ovens, GameGoal.RingBell, GameGoal.PlayTape);
+                Game.SettleGoals(Ovens);
+                Require(PlanElement.GetGoalText(Ovens) == "• " + copy.Format("ovens.goal", 2), "a completed oven card stays at 2/2 under the strike-through");
+                Game.SetGoals(Toilets, Napkins, GameGoal.RingBell);
                 Game.SettleGoals(Toilets);
-                Require(Game.GoalCompleted(Toilets) && !PlanElement.GetGoalText(Toilets).Contains("<size=70%>"),
+                Require(Game.GoalCompleted(Toilets) && !PlanElement.GetGoalText(Toilets).Contains("<i>"),
                     "a completed toilet card no longer sends the player looking for paper");
             }
 
@@ -244,11 +246,11 @@ internal static partial class Scenarios
                     Location remaining = mask == 0b0011 ? Location.Kitchen : Location.StorageRoom;
                     Require(TaskScene.ReceivedProgress() == progress, $"the guest receives sack mask {mask}");
                     CheckFlourPage(page, 2, 3, remaining);
-                    string moved = copy.Format("paper.moved", 3, PaperTaskRules.Pulls, "West restroom");
-                    Require(PlanElement.GetGoalText(Paper).Contains(moved) &&
-                        PlanElement.GetGoalText(Paper, true, true) == "• " + moved &&
-                        PlanElement.GetGoalText(Paper, true, false) == "• " + moved,
-                        "the moved dispenser keeps its new room in both short forms without the bin clue");
+                    string pull = "• " + copy.Format("paper.goal", 3, PaperTaskRules.Pulls);
+                    Require(PlanElement.GetGoalText(Paper).Contains(copy.Format("paper.rack", "West restroom")) &&
+                        PlanElement.GetGoalText(Paper, true, true) == pull + " <size=70%>(West restroom)</size>" &&
+                        PlanElement.GetGoalText(Paper, true, false) == pull,
+                        "the moved dispenser shows its new room on the card and the list, not on the scout marker");
                     Game.SetGoals(Toilets, Napkins, GameGoal.RingBell);
                     string source = copy.Format("layout.paper-rack", "West restroom");
                     Require(PlanElement.GetGoalText(Napkins).Contains(source) && PlanElement.GetGoalText(Toilets).Contains(source),
@@ -259,7 +261,7 @@ internal static partial class Scenarios
                     messages.Inject(0, next);
                     Require(PlanElement.GetGoalText(Ovens).Contains(copy["ovens.rooms"]) &&
                         PlanElement.GetGoalText(Ovens, true, false) == "• " + copy["ovens.restart"] &&
-                        PlanElement.GetGoalText(Ovens, true, true).Contains(copy["ovens.rooms"]),
+                        PlanElement.GetGoalText(Ovens, true, true).Contains(copy.Format("layout.pair", "Kitchen", "StorageRoom")),
                         "a restart names both oven rooms without lengthening the scout marker");
                     Game.SetGoals(Flour, Paper, GameGoal.RingBell);
                 }, snapshot);
@@ -281,7 +283,7 @@ internal static partial class Scenarios
         void BookOnly(GameGoal goal, string clue)
         {
             string full = PlanElement.GetGoalText(goal);
-            Require(full.Contains("<size=70%>") && full.Contains(clue) &&
+            Require(full.Contains("\n<i>" + clue + "</i>") &&
                 !PlanElement.GetGoalText(goal, true, false).Contains(clue) &&
                 !PlanElement.GetGoalText(goal, true, true).Contains(clue),
                 $"{goal} shows its extra clue only on the full task card ({SokLoc.instance.CurrentLanguage})");
@@ -289,14 +291,13 @@ internal static partial class Scenarios
 
         Game.SetGoals(Toilets, Napkins, Flour, Paper);
         BookOnly(Toilets, copy.Format("layout.paper", paper));
-        BookOnly(Napkins, copy.Format("napkins.tools", paper));
-        Require(!PlanElement.GetGoalText(Flour).Contains("<size=70%>") &&
-            !PlanElement.GetGoalText(Paper).Contains(copy["paper.clue"]), "hidden cards leak no tool locations");
+        BookOnly(Napkins, copy.Format("layout.paper", paper));
+        Require(!PlanElement.GetGoalText(Flour).Contains("<i>") && !PlanElement.GetGoalText(Flour, true, true).Contains("("),
+            "hidden cards leak no locations");
         if (!enabled)
             return;
 
         Game.SetGoals(GameGoal.RingBell, Paper, Flour, GameGoal.PlayTape);
-        BookOnly(Paper, copy["paper.clue"]);
         var page = OpenFlourPage();
         page.Update();
         string list = GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText();
@@ -305,15 +306,16 @@ internal static partial class Scenarios
         Game.SettleGoals(GameGoal.RingBell);
         CheckFlourPage(page, 0, 3);
         Game.SetGoals(Relight, Ovens, Heist);
-        BookOnly(Relight, copy["layout.lighter"]);
-        Require(PlanElement.GetGoalText(Ovens).Contains(copy["ovens.plan"]) &&
-            PlanElement.GetGoalText(Ovens, true, true).Contains(copy["ovens.rooms"]) &&
-            PlanElement.GetGoalText(Ovens, true, false) == "• " + copy["ovens.short"],
+        // 第一步还用不到打火机，熄够以后才写它在哪。
+        Require(!PlanElement.GetGoalText(Relight).Contains(copy["layout.lighter"]), "the lighter stays off the card until candles need relighting");
+        Require(PlanElement.GetGoalText(Ovens).Contains(copy.Format("ovens.goal", 0) + "\n<i>" + copy["ovens.rooms"]) &&
+            PlanElement.GetGoalText(Ovens, true, true).Contains("(" + copy.Format("layout.pair", "Kitchen", "StorageRoom") + ")") &&
+            PlanElement.GetGoalText(Ovens, true, false) == "• " + copy.Format("ovens.goal", 0),
             "both ovens keep their short-list rooms and compact scout marker");
         Game.SetGoals(Heist, GameGoal.PlayTape, GameGoal.RingBell);
-        string starts = copy.Format("heist.starts", "BackOffice", "MainRestaurant");
-        Require(PlanElement.GetGoalText(Heist).Contains(starts) && PlanElement.GetGoalText(Heist, true, true).Contains(starts) &&
-            PlanElement.GetGoalText(Heist, true, false) == "• " + copy["heist.short"],
+        Require(PlanElement.GetGoalText(Heist).Contains(copy.Format("heist.places", "BackOffice", "MainRestaurant")) &&
+            PlanElement.GetGoalText(Heist, true, true).Contains("(" + copy.Format("layout.pair", "BackOffice", "MainRestaurant") + ")") &&
+            PlanElement.GetGoalText(Heist, true, false) == "• " + copy.Format("heist.goal", 0),
             "the heist keeps its original two starts outside the scout marker");
     }
 
@@ -387,7 +389,7 @@ internal static partial class Scenarios
             puppeteer["puppeteer.active"].Contains("{target}") && puppeteer["puppeteer.target"].Contains("{target}") &&
             hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
             "the Puppeteer sees who the disguise is and the carried teammate is told that the wake timing stays");
-        Require(hud["cage.name"] == (chinese ? "搬笼" : "Move cage") &&
+        Require(hud["cage.name"] == (chinese ? "搬笼子" : "Move cage") &&
             hud["cage.ready"] == (chinese ? "长按空笼" : "Hold on empty cage") &&
             !hud.Contains("cage.cooldown") && !hud.Contains("cage.hands") && !hud.Contains("breath.name") &&
             new[] { "cage.occupied", "cage.open", "cage.busy", "cage.closer", "cage.no-site" }.All(key =>
@@ -430,7 +432,7 @@ internal static partial class Scenarios
             shepherdWords["shepherd.ready"].Contains("{key}"),
             "Shepherd prompts name the release and skill bindings in the current language");
         string jumpWindow = chinese ? "4.7 秒" : "4.7s";
-        Require(hud.Format("shepherd.callout-ready", "RT") == (chinese ? "按 RT 传过去" : "Press RT to teleport"),
+        Require(hud.Format("shepherd.callout-ready", "RT") == (chinese ? "按 RT 传送" : "Press RT to teleport"),
             "the Shepherd callout uses the device binding");
         string destination = chinese ? "最近的可用报点" : "closest safe ping";
         Require(!shepherdWords.Contains("shepherd.nearest") && !shepherdWords.Contains("shepherd.jump") &&
@@ -442,7 +444,7 @@ internal static partial class Scenarios
             hud.Format("meter.remaining", 4.7).Contains(jumpWindow) &&
             moleWords.Format("mole.reported", 2) == (chinese ? "报了 2 只" : "Pinged 2"),
             "the Shepherd's lesson and Mole HUD agree on the window and the deduplicated report count");
-        Require(hud.Format("shepherd.callout-ready", "[Skill]").Contains(chinese ? "传过去" : "teleport") &&
+        Require(hud.Format("shepherd.callout-ready", "[Skill]").Contains(chinese ? "传送" : "teleport") &&
             teleport.Contains(chinese ? "不能带着鼠" : "can't bring a rat") &&
             shepherdWords["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
             shepherdWords["shepherd.blocked"].Contains(chinese ? "重试" : "Try again"),
@@ -491,8 +493,8 @@ internal static partial class Scenarios
         Require(magician["magician.held"].Contains("{key}") && magician["magician.held"].Contains("{cost}%") &&
             magician["magician.use"].Contains("{key}") && magician["magician.use"].Contains("{cost}%"),
             "a magician reads the swap key and its cost, held or free");
-        Require(hud["binding.taunt-missing"].Contains(chinese ? "绑定嘲讽键" : "Taunt is unbound") &&
-            hud.Format("struggle.tug", hud["binding.taunt"]).Contains(chinese ? "两次 嘲讽键" : "Taunt twice"),
+        Require(hud["binding.taunt-missing"].Contains(chinese ? "绑定挑衅键" : "Taunt is unbound") &&
+            hud.Format("struggle.tug", hud["binding.taunt"]).Contains(chinese ? "两次 挑衅键" : "Taunt twice"),
             "unbound and oversized taunt bindings have distinct localized fallbacks");
         var settings = new TextTable(_advanced.GetType(), "settings");
         var medium = Registered("Medium").Words;

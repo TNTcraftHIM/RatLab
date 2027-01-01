@@ -61,7 +61,7 @@ internal static partial class Scenarios
             byte[] request = KitchenPacket(1, Fighter, 1, knife);
             AsGuest(Fighter, messages =>
             {
-                UseKitchen(Fighter, "割开面粉袋");
+                UseKitchen(Fighter, "割开面粉袋（0/3）");
                 var sent = messages.Sent.Single();
                 Require(sent.Id == 0 && sent.Channel == TestProtocol.Channel && sent.Bytes.SequenceEqual(request) &&
                     UiProbe.FlourStatus == 0, "the guest requests the aimed sack without cutting it locally");
@@ -160,6 +160,26 @@ internal static partial class Scenarios
     private static byte[] KitchenPacket(byte action, RatController rat, ulong target, PickUpInteractable held) =>
         ActionPacket(new KitchenRequest { Action = action, Actor = rat.NetworkObjectId, Target = target, Held = held.NetworkObjectId });
 
+    // 内鬼对准同一件东西时只留动作，看不到任务做了几次。
+    private static void CheckMolePrompt(RatController rat, Interactable action)
+    {
+        var rows = GameCanvas.instance.GetScreen<GameScreen>().InteractElements;
+        string language = SokLoc.instance.CurrentLanguage;
+        foreach (string next in new[] { "Chinese (Simplified)", "English" })
+        {
+            SokLoc.instance.CurrentLanguage = next;
+            string full = action.GetText(rat);
+            var row = new InteractElement { Enable = true, ControlText = { text = "E" }, InteractText = { text = full } };
+            rows.Add(row);
+            TaskScene.MoleHint(rat);
+            Require(full.Contains("/") && full.StartsWith(row.InteractText.text, StringComparison.Ordinal) &&
+                row.InteractText.text.IndexOfAny("/(（".ToCharArray()) < 0 && row.ControlText.text == "E",
+                $"the Mole reads {row.InteractText.text} where a rat reads {full}");
+            rows.Clear();
+        }
+        SokLoc.instance.CurrentLanguage = language;
+    }
+
     private static void UseKitchen(RatController rat, string label, Interactable target = null)
     {
         var choices = rat.PossibleInteractables;
@@ -172,6 +192,7 @@ internal static partial class Scenarios
         Require(!rat.UsesHeldObject() && choices.Count == 1 && choices[0].CanBeInteractedBy(rat) &&
             choices[0].GetText(rat) == label, $"the use key offers {label} before dropping the held item");
         var action = choices[0];
+        CheckMolePrompt(rat, action);
         int starts = action.Starts;
         action.StartInteract(rat);
         Require(action.Starts == starts + 1, $"the native interaction starts {label}");
@@ -201,14 +222,14 @@ internal static partial class Scenarios
     {
         page.Update();
         bool chinese = SokLoc.instance.CurrentLanguage == "Chinese (Simplified)";
-        string title = $"• {(chinese ? FlourChinese : FlourEnglish)} {cuts}/{required}";
-        string detail = chinese ? "叼刀割开不同的面粉袋" : "Cut different flour sacks with a knife";
-        string rooms = chinese ? $"StorageRoom、{shelf}" : $"StorageRoom and {shelf}";
-        string clue = room == Location.Multiple ? $" <size=70%>· {rooms}</size>" : "";
+        string title = $"• {(chinese ? "用刀割开面粉袋" : "Cut open flour sacks with a knife")} {cuts}/{required}";
+        string rooms = chinese ? $"StorageRoom、{shelf}" : $"StorageRoom, {shelf}";
+        string clue = room == Location.Multiple ? $"\n<i>{(chinese ? "面粉袋位置：" : "Flour sacks: ")}{rooms}</i>" : "";
+        string place = room == Location.Multiple ? rooms : room.ToString();
         string list = GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText();
-        Require(list.Split('\n').Contains(title) && PlanElement.GetGoalText(Flour, true, false) == title,
-            $"the todo list and scout show only {title}, got {list}");
-        Require(Flour.GetGoalLocation() == room && page.GoalText == $"• {detail} {cuts}/{required}{clue}\n<i>{room}",
+        Require(list.Split('\n').Contains($"{title} <size=70%>({place})</size>") && PlanElement.GetGoalText(Flour, true, false) == title,
+            $"the list adds the room(s) to {title} and the scout marker leaves them out, got {list}");
+        Require(Flour.GetGoalLocation() == room && page.GoalText == $"{title}{clue}\n<i>{room}",
             $"Tab gives the knife instruction at {cuts}/{required} and the remaining sack room(s), got {page.GoalText}");
     }
 
@@ -220,7 +241,7 @@ internal static partial class Scenarios
         int refreshes = screen.TodoRefreshes;
         AimAtSack(Runner, sacks[2]);
         knife.PickupServerRpc(new(Runner), Runner.OwnerClientId);
-        UseKitchen(Runner, "割开面粉袋");
+        UseKitchen(Runner, "割开面粉袋（0/3）");
         Tick(Time.time + .5f);
         CheckFlourPage(page, 1, 3);
         Require(page.Updates == 2 && screen.TodoRefreshes == refreshes + 1, "a cut refreshes both Tab and the todo list");
@@ -255,7 +276,7 @@ internal static partial class Scenarios
         Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 13 && Game.GoalCredits.Count == 1,
             "a late cut cannot add the unused fourth sack or score again");
         page.Update();
-        Require(page.GoalText == "<s>• 面粉袋已割开 3/3</s>" && !screen.GetGoalsText().Contains("面粉袋"),
+        Require(page.GoalText == "<s>• 用刀割开面粉袋 3/3</s>" && !screen.GetGoalsText().Contains("面粉袋"),
             "the completed flour task is crossed out on Tab and leaves the todo list");
         knife.Drop(Fighter);
         GunRange.Objects = null;
@@ -268,8 +289,37 @@ internal static partial class Scenarios
         eye.position = Runner.CharacterController.transform.position = new Vector3(0, .5f, 0);
         candle.transform.position = eye.position + Vector3.forward * .4f;
         var first = paper[0].Item;
+        // 描边跟着这一步走：先指厕纸团，叼起来再指蜡烛。蜡烛灭了指打火机，叼着打火机再指厕纸团。
+        var (pickups, candles) = (TaskScene.Pickups, TaskScene.Candles);
+        TaskScene.Pickups = pickups.Concat(paper.Select(tag => tag.Item)).ToArray();
+        var lit = candles.Where(c => c.IsOnVar.Value).ToArray();
+        Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" }, "an empty-mouthed rat is pointed at loose paper");
         first.PickupServerRpc(new(Runner), Runner.OwnerClientId);
-        UseKitchen(Runner, "烧纸团", candle);
+        Require(TaskScene.Step(Napkins, Runner) == candle, "a rat holding paper is pointed at the lit candle");
+        foreach (var c in lit)
+            c.IsOnVar.Value = false;
+        // 全灭以后只有放在餐桌上的厕纸团点得着。桌上还没有时先去拿纸，不能把人引到地上那团。
+        first.Drop(Runner);
+        var ready = paper[1];
+        var surfaces = Physics.Surfaces;
+        Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" }, "with every candle out and no paper on a table the next step is paper");
+        ready.Item.transform.position = candle.transform.position;
+        ready.Hit.bounds = new Bounds(ready.Item.transform.position, Vector3.one * .1f);
+        var top = new Collider { bounds = new Bounds(ready.Item.transform.position - Vector3.up * .1f, Vector3.one * .1f) };
+        top.transform.name = "table_round";
+        Physics.Surfaces = new[] { top };
+        Require(TaskScene.Step(Napkins, Runner) == lighter, "once paper rests on a table the next step is the lighter");
+        lighter.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" } target && target == ready.Item,
+            "a rat holding the only lighter is pointed at the paper it can burn, not at paper on the floor");
+        Physics.Surfaces = surfaces;
+        Require(!TaskScene.Step(Napkins, Runner), "with a lighter in hand and nothing to burn there is no outline");
+        lighter.Drop(Runner);
+        first.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        foreach (var c in lit)
+            c.IsOnVar.Value = true;
+        TaskScene.Pickups = pickups;
+        UseKitchen(Runner, "烧掉厕纸团（0/5）", candle);
         Tick(Time.time + .5f);
         Require(!Runner.HeldObject && !first.IsSpawned && candle.IsOnVar.Value && candle.RawCredits == 0 &&
             TaskProgress.Napkins(Last(Chef).TaskProgress) == 1 && TaskProgress.Flour(Last(Chef).TaskProgress) == 13,
@@ -293,7 +343,7 @@ internal static partial class Scenarios
         Require(!loose.Item.CanBeInteractedBy(Runner), "an unrelated Ignore Raycast surface is not a table");
         twin.transform.SetParent(table.transform, false);
         Require(loose.Item.CanBeInteractedBy(Runner), "the white tabletop still supports the paper after the swap");
-        UseKitchen(Runner, "烧纸团", loose.Item);
+        UseKitchen(Runner, "烧掉厕纸团（1/5）", loose.Item);
         Tick(Time.time + .5f);
         Require(!loose.Item.IsSpawned && Runner.HeldObject == lighter && TaskProgress.Napkins(Last(Chef).TaskProgress) == 2,
             "a lighter burns only the paper resting on a dining table");
@@ -302,7 +352,8 @@ internal static partial class Scenarios
         for (int i = 2; i < 4; i++)
         {
             paper[i].Item.PickupServerRpc(new(Runner), Runner.OwnerClientId);
-            UseKitchen(Runner, "烧纸团", candle);
+            UseKitchen(Runner, $"烧掉厕纸团（{i}/5）", candle);
+            SettleService();
         }
         SettleService();
         Require(!Game.GoalCompleted(Napkins) && TaskProgress.Napkins(Last(Chef).TaskProgress) == 4 &&

@@ -81,7 +81,7 @@ internal static class LayoutDrills
     internal static string Label(int station) => station switch
     {
         0 => Room.Lessons["tour.altar"],
-        1 => Room.Lessons["tour.bell"],
+        1 => Room.Lessons["map.bell"],
         2 => Room.Lessons["tour.phone"],
         3 => Room.Lessons["tour.ring"],
         4 => Room.Lessons["tour.computer"],

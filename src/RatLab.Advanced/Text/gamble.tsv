@@ -11,7 +11,7 @@ bowl.rat-middle	你在 2 号碗，正中间	Bowl 2, in the middle
 bowl.rat-right	你在 3 号碗，厨师右边	Bowl 3, on the chef's right
 bowl.hidden	你藏在碗下	You're under a bowl.
 bowl.move	你被赌徒选中了，别暴露你在哪个碗下	The Gambler picked you. Don't give away your bowl.
-bowl.lifting	正在揭碗	Lifting the bowl
+bowl.lifting	正在揭碗……	Lifting the bowl...
 bowl.chase	对准鼠再按 {0} 抓住它	Aim at the rat and press {0} again to catch it.
 bowl.run	快跑，别让厨师抓住！	Run! Don't let the chef catch you!
 chef.hit	抓住了！	Caught the rat!

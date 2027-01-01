@@ -1,8 +1,8 @@
 key	Chinese (Simplified)	English
 binding.unbound	未绑定	Unbound
 binding.missing	当前设备还没绑定这个操作	No button is set for this action.
-binding.taunt	嘲讽键	Taunt
-binding.taunt-missing	当前设备还没绑定嘲讽键	Taunt is unbound on this device.
+binding.taunt	挑衅键	Taunt
+binding.taunt-missing	当前设备还没绑定挑衅键	Taunt is unbound on this device.
 goals.lock	任务暂停 {0} 秒	Tasks paused {0}s
 intro.title	{0}（{1}）	{0} ({1})
 round.mole	你成了内鬼，和厨师一起赢	You're the Mole! Win with the chef.
@@ -15,9 +15,9 @@ puppet.carried	队友正带着你，醒来时间不变	Carried by a teammate. Yo
 puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
 puppet.escaped	成功脱身，快跑！	You're free. Run!
 target.item	这件东西	this item
-wildcard.next	{0} 秒后轮换	Switch in {0}s
-wildcard.return	归位后轮换	Switch on return
-wildcard.switching	轮换中	Switching
+wildcard.next	{0} 秒后换招	New skill in {0}s
+wildcard.return	归位后换招	New skill on return
+wildcard.switching	正在换招	Switching
 wildcard.rotated	新技能：{0}	New skill: {0}
 wildcard.rotated-none	轮空，暂无技能	No skill this turn
 meter.caged	笼内不能用	Not while caged
@@ -26,14 +26,13 @@ meter.ready	就绪	Ready
 meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
 meter.remaining	剩 {0:F1} 秒	{0:F1}s left
 meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
-meter.stamina	{0}% 体力	Stamina {0}%
 meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 action.struggle	挣扎	Struggle
-struggle.more	挣扎 · 再按 {0} 下	Struggle · {0} more taps
-struggle.last	挣扎 · 再按 1 下	Struggle · 1 more tap
-escape.more	挣脱 · 再按 {0} 下	Break free · {0} more taps
-escape.last	挣脱 · 再按 1 下	Break free · 1 more tap
+struggle.more	挣扎（再按 {0} 下）	Struggle ({0} more taps)
+struggle.last	挣扎（再按 1 下）	Struggle (1 more tap)
+escape.more	挣脱（再按 {0} 下）	Break free ({0} more taps)
+escape.last	挣脱（再按 1 下）	Break free (1 more tap)
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.escape	连按 {0} 挣脱	Keep tapping {0} to break free.
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
@@ -54,21 +53,21 @@ hunt.silent-chef	鼠听不见你的脚步和心跳	Rats can't hear your steps or
 hunt.warning	厨师追猎还剩 {0} 秒	The hunt ends in {0}s.
 hunt.drain	冲刺更费体力	Sprinting tires you faster.
 chef.carry	抱鼠加速 +{0}%	Carry speed +{0}%
-shepherd.callout-ready	按 {0} 传过去	Press {0} to teleport
+shepherd.callout-ready	按 {0} 传送	Press {0} to teleport
 shepherd.down	内鬼已死，报点冷却已重置	Your Mole died. Ping cooldown reset.
-cage.name	搬笼	Move cage
+cage.name	搬笼子	Move cage
 cage.ready	长按空笼	Hold on empty cage
-cage.moved	鼠笼搬到{0}了	Cage moved to {0}
-cage.marker	鼠笼	Cage
+cage.moved	笼子搬到{0}了	Cage moved to {0}
+cage.marker	笼子	Cage
 cage.slip	尝试钻缝	Try to squeeze out
-cage.slipping	正在钻缝	Squeezing through
+cage.slipping	正在钻缝……	Squeezing through...
 poison.mark	中毒，剩 {0} 秒	Poisoned, {0}s left
 poison.source	毒饵被拿	Bait taken
 cage.hunger	笼里饿得快，消耗 ×{0}	You get hungry faster in the cage, ×{0}.
 cage.occupied	笼里有鼠，只能搬空笼	There are rats inside. Only empty cages can move.
 cage.open	等笼门关好再搬	Wait for the cage door to close.
 cage.busy	有人在开笼，暂时不能搬	Someone is opening the cage. Wait to move it.
-cage.closer	再靠近一点才能搬笼	Move closer to the cage.
+cage.closer	再靠近一点才能搬笼子	Move closer to the cage.
 cage.no-site	没有空位，松开再试	No open spot. Release and try again.
 listen.heard	听见脚步，可再敲	Heard! Strike again.
 listen.miss	没找到鼠	No rats found.
@@ -91,9 +90,7 @@ blocked.hidden	先离开藏身处或管道	Leave your hiding spot or pipe first.
 blocked.hands	需要空手	Hands full
 blocked.hands-hint	先放下手里的东西	Put down what you're holding first.
 blocked.ground	落地后可用	Land first
-blocked.land	落地后再滑翔或爬墙	Land before gliding or climbing again.
 blocked.busy	正在交互	Busy
-glide.climb	爬墙中 · 按跳跃蹬开	Climbing · Press Jump to kick off.
 chef.no-grab	暂时不能抓鼠	You can't grab rats yet.
 chef.stunned	被挣脱了，{0:0.#} 秒不能动	Rat broke free! Stunned for {0:0.#}s
 chef.struck	东西被雷打落，{0:0.#} 秒不能动	Lightning made you drop it! Stunned for {0:0.#}s

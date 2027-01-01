@@ -11,11 +11,11 @@ cloak.slow	渐显减速（%）	Fade-in slowdown (%)
 cloak.speed	完全隐身加速（%）	Cloaked speed bonus (%)
 cloak.action	隐身	Vanish
 cloak.hidden	隐身中	Invisible
-cloak.reveal	按 {key} 或 {Interact_Use} 显形再抓鼠	Press {key} or {Interact_Use} to reappear, then grab
-cloak.reveal-key	按 {key} 显形再抓鼠	Press {key} to reappear, then grab
-cloak.reveal-use	按 {Interact_Use} 显形再抓鼠	Press {Interact_Use} to reappear, then grab
+cloak.reveal	按 {key} 或 {Interact_Use} 现身再抓老鼠	Press {key} or {Interact_Use} to reappear, then grab
+cloak.reveal-key	按 {key} 现身再抓老鼠	Press {key} to reappear, then grab
+cloak.reveal-use	按 {Interact_Use} 现身再抓老鼠	Press {Interact_Use} to reappear, then grab
 cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
 cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
 cloak.entering	渐隐中	Fading out
 cloak.leaving	渐显中	Fading in
-cloak.exit-hint	三声铃后显形，再按 {Interact_Use} 抓鼠	After three chimes, press {Interact_Use} to grab.
+cloak.exit-hint	三声铃后现身，再按 {Interact_Use} 抓老鼠	After three chimes, press {Interact_Use} to grab.

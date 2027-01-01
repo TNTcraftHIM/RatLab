@@ -114,7 +114,7 @@ public sealed class CageMoveHudTests : IDisposable
         foreach (bool chinese in new[] { true, false })
         {
             SokLoc.instance.CurrentLanguage = chinese ? "Chinese (Simplified)" : "English";
-            Assert.Equal(chinese ? "搬笼" : "Move cage", hud["cage.name"]);
+            Assert.Equal(chinese ? "搬笼子" : "Move cage", hud["cage.name"]);
             Assert.Equal(chinese ? "长按空笼" : "Hold on empty cage", hud["cage.ready"]);
             Assert.Equal(chinese ? "冷却 42 秒" : "Cooldown 42s", hud.Format("meter.cooldown", 42));
             Assert.Equal(chinese ? "需要空手" : "Hands full", hud["blocked.hands"]);

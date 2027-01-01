@@ -1050,7 +1050,7 @@ foreach ($role in 'host','one') {
         if (($previews -join '|') -cne $rolePage) {
             throw "Wrong restaurant preview $role-$stage"
         }
-        if (($groups["$tasksTab/host.goals"] -join '|') -cne '警报器和接线盒=1|咖啡机、电视、酒瓶和微波炉=1|保险箱和密码纸=1' -or
+        if (($groups["$tasksTab/host.goals"] -join '|') -cne '警报器和接线盒=1|咖啡机、电视、酒瓶和微波炉=1|保险箱和便利贴=1' -or
             ($groups["$tasksTab/host.expanded-goals"] -join '|') -cne "两台微波炉同时运转=$ovens|堵住男女厕马桶=$toilets|偷走戒指和预订牌=$heist|去洗手间抽纸=$paper|回头点灯=$relight|割面粉袋=$flour|烧餐巾=$napkins") {
             throw 'Wrong task feature group or changed child setting.'
         }

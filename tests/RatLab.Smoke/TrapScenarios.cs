@@ -670,7 +670,7 @@ internal static partial class Scenarios
         trap.Hit(Fighter);
         Tick(Time.time + .5f);
         SokLoc.instance.CurrentLanguage = "English";
-        Require(help.GetText(Runner) == "Free teammate (4s)" && help.GetStatusBarText() == "Disarming trap" &&
+        Require(help.GetText(Runner) == "Free teammate (4s)" && help.GetStatusBarText() == "Disarming trap..." &&
             help.InteractionTime == 4 && UiProbe.Held(Fighter), "the stunned captive offers disarming in English");
         help.StartInteract(Runner);
         CareStep(help, 1);
@@ -680,7 +680,7 @@ internal static partial class Scenarios
             "the same disarming hold crosses natural wake and stays exclusive");
         CareStep(help, 3);
         Require(!UiProbe.Held(Fighter) && !UiProbe.Locked(trap) && !help.IsTimingVar.Value && help.Revives == 0 &&
-            help.GetText(Runner) == "Heal teammate (4s)" && help.GetStatusBarText() == "Treating injury" &&
+            help.GetText(Runner) == "Heal teammate (4s)" && help.GetStatusBarText() == "Treating injury..." &&
             UiProbe.CareProgress(Fighter) == 0 && UiProbe.TrapRemaining(Fighter) == 12,
             "freeing an awake rat leaves a separate treatment with no rescue credit");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";

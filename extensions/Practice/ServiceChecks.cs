@@ -70,9 +70,9 @@ internal static partial class RoomChecks
             Check("InitGoals registers all three new IDs and opens only the first pair", Round.Active &&
                 order.Take(3).All(g => targets.TryGetValue(g, out var item) && item is ServiceTask && item.GameGoal == g) &&
                 pages.Select(p => p.MyGoal).SequenceEqual(order) && screen.TodoList.localScale.x > .5f &&
-                Pair(0) && Score(0) && pages[0].GoalText.text.Contains(copy["ovens.plan"]) &&
-                pages[1].GoalText.text.Contains(copy.Format("toilets.plan", 0, 0, 4)) &&
-                screen.TodoText.text.Contains(copy.Format("toilets.short", 0, 0, 4)));
+                Pair(0) && Score(0) && pages[0].GoalText.text.Contains(copy.Format("ovens.goal", 0)) &&
+                pages[1].GoalText.text.Contains(copy.Format("toilets.goal", 0, 0, 4)) &&
+                screen.TodoText.text.Contains(copy.Format("toilets.goal", 0, 0, 4)));
             if (_failed != 0)
                 yield break;
             Snapshot("service-book");
@@ -118,13 +118,12 @@ internal static partial class RoomChecks
                 if (i + 1 < paper.Length)
                 {
                     int male = Mathf.Min(i + 1, 4), female = i + 1 - male;
-                    string plan = male == 4 ? "toilets.female" : "toilets.plan";
-                    string brief = male == 4 ? "toilets.female" : "toilets.short";
+                    string goal = male == 4 ? "toilets.female" : "toilets.goal";
                     Check($"toilet progress {male} and {female} updates both lists with no early score",
                         Pair(1) && Score(1) && !game.GoalCompleted(ServiceTask.Toilets) &&
                         ServiceTask.Status(ServiceTask.Toilets) == TaskProgress.ToiletCode(male, female) &&
-                        pages[1].GoalText.text.Contains(copy.Format(plan, male, female, 4)) &&
-                        screen.TodoText.text.Contains(copy.Format(brief, male, female, 4)));
+                        pages[1].GoalText.text.Contains(copy.Format(goal, male, female, 4)) &&
+                        screen.TodoText.text.Contains(copy.Format(goal, male, female, 4)));
                     if (i == 3)
                         Snapshot("service-next");
                 }
@@ -132,7 +131,7 @@ internal static partial class RoomChecks
                     yield break;
             }
             Check("the eighth paper scores once and exposes the stock reserve", Credit(2, "toilets.complete") &&
-                pages[1].GoalText.text.Contains(copy.Format("toilets.ready", 4, 4, 4)) &&
+                pages[1].GoalText.text.Contains(copy.Format("toilets.goal", 4, 4, 4)) &&
                 Pair(2) && ServiceTask.Status(ServiceTask.Doors) == 1);
             if (_failed != 0)
                 yield break;

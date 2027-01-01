@@ -1,6 +1,6 @@
 key	Chinese (Simplified)	English
 rooms.title	自制地图	Custom maps
-rooms.note	2～4 人，一名真人当厨师。敲响服务铃，让水槽溢水。	2–4 players, one human chef. Ring the bell and overflow the sink.
+rooms.note	2～4 人，一名真人当厨师。敲响铃铛，让水槽溢水。	2–4 players, one human chef. Ring the bell and overflow the sink.
 rooms.challenge	这种图只有两项固定任务，也不分职业。换回餐厅后，原来的设置还在。	This map has two fixed tasks and no roles. Your restaurant settings are kept.
 rooms.passage	在办公室与储藏室之间加一间房，双方都能走近路。	Add a room between the office and storage. Both sides can use it.
 rooms.passage-random	每局随机加一间房，连通办公室和储藏室。传菜间要自己选。	Adds a random room between the office and storage each round. Pick Service pantry yourself.
@@ -62,25 +62,25 @@ rooms.random-reorder-note	每局从六张手选图里随机抽一张，不会连
 rooms.tables-note	四组桌椅换位，桌烛和食物跟着走。长桌和后场不动。	Four tables move with their chairs, candles and food. The long table and back rooms stay put.
 rooms.cross-note	四桌换位，长桌不动。从厨房往西到储藏室，往南到办公室。	Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office.
 rooms.dispatch-layout-note	北门去办公室，东北门去厨房，东南门去储藏室。老鼠钻架底，厨师绕行。	Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around.
-rooms.east-layout-note	储藏室经后廊直通洗手间，办公室北廊通前厅。厨师从厨房东门内出发。	Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door.
-rooms.open-kitchen-layout-note	厨房北墙和东墙开了拱门。备餐岛上有屏风，老鼠能从岛下钻过。储藏室经南巷通洗手间。	The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom.
+rooms.east-layout-note	储藏室经后廊直通卫生间，办公室北廊通前厅。厨师从厨房东门内出发。	Storage links to the toilet, the office to the restaurant. The chef starts by the east kitchen door.
+rooms.open-kitchen-layout-note	厨房北墙和东墙开了拱门。备餐岛上有屏风，老鼠能从岛下钻过。储藏室经南巷通卫生间。	The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the toilet.
 rooms.gravity-layout-note	老鼠从木斜坡连跳五块浮台到北窗。厨师绕过翻桌拦截。	Rats jump from the ramp across five platforms to the north windows. The chef can cut them off below.
 rooms.storm-layout-note	平时和原版一样。一打雷灯就全灭，红月照进窗户，头顶亮起浮烛。	The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead.
 rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。抬头看看，躲在吧台后面的人也照得出来。	A second dining room hangs overhead. Cut rats off where the aisles cross. Look up to spot anyone behind the bar.
 rooms.flooded-layout-note	北边水深，南边干。每完成一项任务水就上涨。波浪没过镜头时，画面渐渐泛青。	Deep water to the north, dry floor to the south. Each task raises the water. The view turns teal as waves cover the camera.
-rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和洗手间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
+rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和卫生间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the toilet.
 rooms.unfinished-layout-note	一道裂缝把前厅劈成两半。白的那半老鼠能穿过家具，也能站在上面，厨师得绕。两半隔 18～32 秒对调。	A crack splits the dining room in two. In the white half, rats run through furniture or stand on top of it, and the chef walks around. The halves swap every 18–32s.
 rooms.reorder-rules	2～16 人，一名真人当厨师。普通和节日主题都能用。	2–16 players, one human chef. Works with the regular and holiday themes.
 rooms.reorder-settings	职业和任务照常。选这张图时，不加桌间隔断。	Roles and tasks work as usual. No dining divider on this map.
 rooms.zone	{0} 区	Zone {0}
-rooms.bell	连续敲响服务铃	Ring the service bell repeatedly
+rooms.bell	连续敲响铃铛	Ring the bell a lot
 rooms.sink	让水槽溢水	Overflow the sink
 rooms.rat	一只老鼠	A rat
-rooms.bell-complete	{0}连续敲响了服务铃！	{0} rang the service bell repeatedly!
+rooms.bell-complete	{0} 狂按了一通铃铛！	{0} rang the bell a lot!
 rooms.sink-complete	{0}让水槽溢水了！	{0} made the sink overflow!
 rooms.mode	0 保持原图 · 1 餐厅布局（按 Room 选图）	0 Original layout · 1 Restaurant layout (Room)
 rooms.original	餐厅	Restaurant
-rooms.remix-note	2～4 人，一名真人当厨师。敲响服务铃，触发警报器。	2–4 players, one human chef. Ring the bell and trigger the alarm.
+rooms.remix-note	2～4 人，一名真人当厨师。敲响铃铛，触发警报器。	2–4 players, one human chef. Ring the bell and trigger the alarm.
 rooms.remix-ready	原房重组挑战 · 布局 {0}	Remix challenge · Layout {0}
 rooms.remix	原房重组挑战	Remix challenge
 rooms.remix-layout	房间布局	Room layout
@@ -128,8 +128,8 @@ rooms.quayside	码头	Quayside
 rooms.twin-locks	双闸回廊	Twin Locks
 rooms.switchback	折返廊	Switchback
 rooms.drawing-0	每局随机拼出八间房，铃和水槽的位置也会变化。	Eight rooms are shuffled each round. Bell and sink locations can change.
-rooms.drawing-1	服务铃在东北角，水槽靠南。走中间鼠洞能避开守门的厨师。	The bell is in the northeast and the sink is in the south. Slip through the middle hole to avoid the chef.
-rooms.drawing-2	服务铃和水槽在同一列。老鼠能穿过两个鼠洞，厨师可以从鼠笼一侧包抄。	The bell and sink line up. Rats can use two holes. The chef can flank them from the cage.
+rooms.drawing-1	铃铛在东北角，水槽靠南。走中间鼠洞能避开守门的厨师。	The bell is in the northeast and the sink is in the south. Slip through the middle hole to avoid the chef.
+rooms.drawing-2	铃铛和水槽在同一列。老鼠能穿过两个鼠洞，厨师可以从笼子一侧包抄。	The bell and sink line up. Rats can use two holes. The chef can flank them from the cage.
 rooms.drawing-3	从鼠窝向东一格，向东和向南各有一个鼠洞。	Both east and south exits use rat holes one cell east of the nest.
 rooms.drawing-ready	自制地图 · {0}	Custom map · {0}
 rooms.host-drawing	房主自带图	Host drawing

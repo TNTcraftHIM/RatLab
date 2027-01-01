@@ -722,12 +722,12 @@ class CatalogueTests(unittest.TestCase):
         settings = build.translations("settings.tsv")
         with (advanced / "Text/tasks.tsv").open(encoding="utf-8-sig") as stream:
             labels = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
-        names = {task: re.split(r"0/2|\{0\}", labels[task.lower() + ".short"])[0].rstrip(" ·")
-                 for task in ids if task not in ("Toilets", "Relight")}
-        names["Relight"] = labels["relight.plan"].split(" · ")[0]
+        # The card uses the sentence on the task list without its counters.
+        names = {task: re.split(r" 男| \{0\}", labels[task.lower() + ".goal"])[0] for task in ids}
+        # Relighting swaps its sentence halfway through, so the card takes the option title.
+        names["Relight"] = settings["pool.relight"][0]
         progress = (advanced / "Rules/TaskProgress.cs").read_text(encoding="utf-8")
         each = int(re.search(r"\bPerToilet\s*=\s*(\d+)", progress)[1])
-        names["Toilets"] = labels["toilets.plan"].split(" · ")[0].format(0, 0, each)
         self.assertEqual(set(cards), set(names.values()))
         for task, name in names.items():
             card = cards[name]
@@ -735,25 +735,24 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"_{task.lower()}.Enabled ? GoalPool.{task} : GoalPool.None", options)
             self.assertEqual(card["status"], "进阶")
             self.assertIn("ServiceTask.Draw", card["source"])
-        self.assertIn(f"共 {2 * each} 团", cards[names["Toilets"]]["play"])
+        self.assertIn(f"共 {2 * each} 个", cards[names["Toilets"]]["play"])
         self.assertIn("同时运转", cards[names["Ovens"]]["play"])
         self.assertIn("两件同时在窝里才算完成", cards[names["Heist"]]["play"])
         relight = (advanced / "Relight.cs").read_text(encoding="utf-8")
         self.assertIn("game.ChosenGoalsContains(GameGoal.ExtinguishCandles)", relight)
         self.assertIn("game.ChosenGoals.Count <= game.GoalCountVar.Value", relight)
         self.assertIn("RelightTask.TryPrepare(game), mainOnly: true", draw)
-        self.assertIn("叼打火机点回刚才吹灭的蜡烛", cards[names["Relight"]]["play"])
-        self.assertIn("吹够时厨师会收到位置警报", cards[names["Relight"]]["play"])
+        self.assertIn("叼打火机点回刚才熄灭的蜡烛", cards[names["Relight"]]["play"])
+        self.assertIn("熄够时厨师会收到位置警报", cards[names["Relight"]]["play"])
         flour, napkins = cards[names["Flour"]], cards[names["Napkins"]]
         self.assertEqual(flour["query"], "刀")
-        self.assertEqual(labels["flour.short"], flour["name"] + " {0}/{1}")
-        self.assertIn(labels["flour.plan"].split(" {0}")[0], flour["play"])
+        self.assertIn(labels["flour.goal"].split(" {0}")[0], flour["play"])
         self.assertEqual(napkins["query"], "打火机")
         for card in (flour, napkins, cards[names["Relight"]]):
             self.assertIn("ServiceAlerts.Report", card["source"])
         self.assertIn("System.Array.IndexOf(hand, Relight) < 0", draw)
         self.assertNotIn("GoalPool.Priority", draw)
-        self.assertIn("烧餐巾", cards[names["Relight"]]["counter"])
+        self.assertIn("烧厕纸", cards[names["Relight"]]["counter"])
         self.assertIn("回头点灯", napkins["counter"])
         for caption in settings["map.goals"]:
             self.assertIn(f"{{0}}/{len(ids)}", caption)
@@ -762,14 +761,14 @@ class CatalogueTests(unittest.TestCase):
             self.assertNotIn(f"pool.{retired.lower()}", settings)
 
     def test_kitchen_card_amounts_follow_the_difficulty_and_available_supplies(self):
-        cards = {idea["name"]: idea for idea in self.ideas}
+        cards = {idea["title"].split(" · ")[0]: idea for idea in self.ideas if "title" in idea}
         stock = next(goal for goal in build.load("goals") if goal["id"] == "GameGoal.ClogToiletMale")
         self.assertIn("简单、中等、困难分别需要 2、3、4 件", stock["detail"])
         page = (budget.HERE / "template.html").read_text(encoding="utf-8")
         flour = build.translations("settings.tsv")["pool.flour"][0]
         for name, field, unit in ((flour, None, "袋"),
                                   ("回头点灯", "MoreCandles", "支"),
-                                  ("烧餐巾（纸团）", "MoreNapkins", "团")):
+                                  ("烧厕纸团", "MoreNapkins", "个")):
             extra = int(source_value("Rules/TaskAmounts.cs", rf"\b{field}\s*=\s*(\d+)")) if field else 0
             amount = "、".join(str(n + extra) for n in (2, 3, 4)) + " " + unit
             with self.subTest(task=name):
@@ -781,9 +780,9 @@ class CatalogueTests(unittest.TestCase):
         for text in (cards[flour]["play"], page):
             self.assertIn("以本局可用袋数为上限", text)
             self.assertIn("原版按总人数（含厨师）推荐难度，1～3 人简单，4～5 人中等，6 人及以上困难", text)
-        for text in (cards["去洗手间抽纸"]["play"], page):
+        for text in (cards["从抽纸架抽纸"]["play"], page):
             self.assertIn(f"抽 {pulls} 张", text)
-            self.assertIn(f"纸架出的纸团同时最多有 {live} 团", text)
+            self.assertIn(f"纸架出的厕纸团同时最多有 {live} 个", text)
 
     def test_intro_lock_and_food_values_follow_game_defaults(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"

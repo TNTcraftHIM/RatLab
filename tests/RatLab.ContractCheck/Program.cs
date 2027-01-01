@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = (ApiId, 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 12),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 153)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 154)
 };
 
 foreach (var item in expected)
@@ -1900,23 +1900,26 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
     var heist = Method("TaskBook", "HeistRooms");
     Call(place.Handler, "TaskBook", "NextRoom");
     Call(show, "ServiceTask", "Revealed");
-    var shown = Calls(text.Handler, show.FullName, 2, hasThis: false);
+    // 短清单句尾和任务书另起的那行分开写，两处都要先看这项任务有没有揭晓。
+    var where = Method("TaskBook", "Where");
+    var clue = Method("TaskBook", "Clue");
+    Call(text.Handler, "TaskBook", "Where");
+    Call(text.Handler, "TaskBook", "Clue");
     Require(show.Body.Instructions.Any(i => i.Operand is FieldReference
     { FullName: "Unity.Netcode.NetworkVariable`1<GameState> GameManager::CurrentGameState" }) &&
-        shown[0].Offset < Call(text.Handler, "TaskBook", "HeistClue").Offset &&
-        shown[1].Offset < Call(text.Handler, "TaskBook", "OvenText").Offset &&
+        new[] { where, clue }.All(path => Call(path, "TaskBook", "ShowRoom").Offset < Call(path, "TaskBook", "HeistRooms").Offset) &&
+        Call(clue, "TaskBook", "ShowRoom").Offset < Call(clue, "TaskBook", "OvenText").Offset &&
         Call(next, "TaskBook", "ShowRoom").Offset < Call(next, "ServiceTask", "Status").Offset &&
         Call(heist, "Seating", "Site").Previous?.OpCode.Code == Code.Ldc_I4_3,
         "Check progress after reveal and locate the ring from its original station slot.");
     Call(next, "TaskBook", "HeistRooms");
     Call(heist, "Restaurant", "Room");
     Calls(heist, place.Original.FullName, 2, hasThis: false);
-    var clue = Method("TaskBook", "HeistClue");
-    Call(clue, "TaskBook", "HeistRooms");
+    Calls(where, label.FullName, 6, hasThis: false);
     Calls(clue, label.FullName, 3, hasThis: false);
     Call(Method("ServiceTask", "Status"), "ServiceHeist", "get_Status");
     // GoalIsActive 会重填短清单正在枚举的列表。
-    foreach (var path in new[] { text.Handler, hint.Handler, next, show, heist, Method("Restaurant", "RevealedSite"),
+    foreach (var path in new[] { text.Handler, hint.Handler, next, show, heist, where, clue, Method("Restaurant", "RevealedSite"),
         Method("ServiceTask", "Revealed"), Method("ServiceHeist", "get_Status") })
     {
         Calls(path, "System.Boolean GameManager::GoalIsActive(GameGoal)", 0);

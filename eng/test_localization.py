@@ -41,6 +41,8 @@ FORMAT = (
 FORMAT_EXCEPTIONS = {
     ("settings", "odds.cfg"): "Players type -1 into the config file, which does not accept −.",
 }
+# Names we once gave to things the original game already labels on the same screen.
+OWN_NAMES = ("洗手间", "服务铃", "密码纸", "餐巾", "酒头", "鼠笼", "嘲讽")
 # Rows of one table that read the same in both languages on purpose, with the reason.
 SAME_TEXT = {
     ("timing", frozenset({"heal.hit", "cage.hit"})):
@@ -204,6 +206,18 @@ class LanguageTables(unittest.TestCase):
                     self.assertEqual([], errors)
         self.assertEqual(set(FORMAT_EXCEPTIONS), excepted, "Remove exceptions that no longer apply")
 
+    def test_shared_objects_keep_the_name_the_original_game_shows(self):
+        # docs/localization.md explains each name. Only the released tables are checked. The trial tasks never ship.
+        trials = ("doors.", "candles.", "pour.", "sinks.")
+        for path in TABLES:
+            if path.stem == "pour" or path.parents[1].parent.name != "src" and path.parents[1].name != "RatLab.Rooms":
+                continue
+            for key, texts in messages(path.read_text(encoding="utf-8-sig")).items():
+                if path.stem == "tasks" and key.startswith(trials):
+                    continue
+                with self.subTest(file=path.relative_to(ROOT), key=key):
+                    self.assertEqual([], [old for old in OWN_NAMES if old in texts[CHINESE]])
+
     def test_rows_of_one_table_say_different_things(self):
         found = {(path.stem, keys) for path in TABLES
                  for keys in same_text(messages(path.read_text(encoding="utf-8-sig")))}
@@ -242,13 +256,12 @@ class LanguageTables(unittest.TestCase):
                             self.assertEqual(set(), set(re.findall(lookup, code)) - keys)
 
     def test_kitchen_tasks_have_prompts_and_conditional_captions(self):
-        # The ready, short and full captions are selected inside Copy.Format.
-        # The normal literal lookup check cannot see those keys or the completion table.
+        # The completion lines are looked up by task id, so the normal literal lookup check cannot see them.
         advanced = ROOT / "src/RatLab.Advanced"
         book = (advanced / "TaskBook.cs").read_text(encoding="utf-8-sig")
         words = messages((advanced / "Text/tasks.tsv").read_text(encoding="utf-8-sig"))
         for task, action in (("flour", "cut"), ("napkins", "burn")):
-            for suffix in ("plan", "short", "ready", "complete", action):
+            for suffix in ("goal", "complete", action):
                 key = f"{task}.{suffix}"
                 with self.subTest(key=key):
                     self.assertIn(f'"{key}"', book)

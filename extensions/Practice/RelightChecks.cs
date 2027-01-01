@@ -49,6 +49,16 @@ internal static partial class RoomChecks
         Check($"relight can aim at {target.name} {target.NetworkObjectId} at {point:F3}", false);
     }
 
+    // 原版每帧重填描边名单。下一步的那件要在里面，同类的其他东西不能跟着描。
+    private static bool Outlined(GameGoal goal, RatController rat, Component target)
+    {
+        var shown = Object.FindAnyObjectByType<SmellovisionUpdater>().CustomPass.HighlightRenderers;
+        bool Drawn(Component c) => c.GetComponentsInChildren<Renderer>().Any(shown.Contains);
+        return TaskStep.Find(goal, rat) == target && Drawn(target) &&
+            Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None).All(c => c == target || !Drawn(c)) &&
+            Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None).All(c => c == target || !Drawn(c));
+    }
+
     // 单独进程。仅借用本机计分开关，不写完成集合、星数或个人分。
     private static IEnumerator CheckRelight()
     {
@@ -164,16 +174,15 @@ internal static partial class RoomChecks
             {
                 bool light = step >= need;
                 int count = step % need;
-                string plan = copy.Format(light ? "relight.light" : "relight.plan", count, need);
-                string brief = copy.Format(light ? "relight.light-short" : "relight.short", count, need);
+                string text = copy.Format(light ? "relight.light" : "relight.goal", count, need);
                 var next = chosen[count];
-                return pages[2].GoalText.text.Contains(plan) && pages[2].GoalText.text.Contains(Location.MainRestaurant.TranslateEnum()) &&
-                    screen.TodoText.text.Contains(brief) && screen.TodoText.text == screen.GetGoalsText() &&
+                return pages[2].GoalText.text.Contains(text) && pages[2].GoalText.text.Contains(Location.MainRestaurant.TranslateEnum()) &&
+                    screen.TodoText.text.Contains(text) && screen.TodoText.text == screen.GetGoalsText() &&
                     ServiceTask.FindNearest(goal, next.transform.position) == next;
             }
             Check("relight stays hidden in third place without an action or scout marker",
                 pages.Select(p => (int)p.MyGoal).SequenceEqual(deck) && pages[2].GoalText.text.Contains("???") &&
-                !screen.TodoText.text.Contains(copy.Format("relight.short", 0, need)) && !Nearest() &&
+                !screen.TodoText.text.Contains(copy.Format("relight.goal", 0, need)) && !Nearest() &&
                 lights.All(c => !c.CanBeInteractedBy(rat)) && Flames(0) && Score(0));
             if (_failed != 0)
                 yield break;
@@ -222,6 +231,9 @@ internal static partial class RoomChecks
                     yield return RelightStand(rat, lighter);
                     if (_failed != 0)
                         yield break;
+                    yield return Delay(.3f);
+                    Check("relight outlines the lighter once enough candles are dark", Outlined(goal, rat, lighter));
+                    Snapshot("relight-outline-lighter");
                     yield return ReorderPress(rat, lighter, "relight-take-lighter");
                     Check("relight only offers the extinguished candles after picking up the lighter",
                         Held() && Flames(need) && Score(1) && chosen.All(c => c.CanBeInteractedBy(rat)) &&
@@ -230,6 +242,8 @@ internal static partial class RoomChecks
                 if (step != 1)
                     yield return RelightStand(rat, candle);
                 bool lighting = step > need;
+                yield return Delay(.3f);
+                Check($"relight step {step} outlines only the candle within reach", Outlined(goal, rat, candle));
                 Check($"relight step {step} uses the matching native action", (lighting ? Held() : !rat.HeldObject) &&
                     candle.GetText(rat) == (lighting ? "interact_light" : "interact_extinguish").Translate());
                 if (_failed != 0)
@@ -264,7 +278,7 @@ internal static partial class RoomChecks
 
             Check("relight credits only the last action to the rat, crosses off the page and reveals the spare",
                 Score(2) && Relight.Last == rat && card.CompletedBy == rat && !Nearest() &&
-                pages[2].GoalText.text.Contains("<s>") && pages[2].GoalText.text.Contains(copy.Format("relight.ready", need, need)) &&
+                pages[2].GoalText.text.Contains("<s>") && pages[2].GoalText.text.Contains(copy.Format("relight.light", need, need)) &&
                 game.GetCurrentGoals().SequenceEqual(new[] { stock[0], stock[3] }) &&
                 screen.TodoText.text == screen.GetGoalsText() && screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>()
                     .Count(e => e.MessageText.text == copy.Format("relight.complete", rat.UserNameVar.Value.ToString())) == 1);

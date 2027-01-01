@@ -130,31 +130,57 @@ internal static class NapkinTask
         return target switch
         {
             CandleInteractable candle => Item(held, "paper") && held.TryGetComponent<Cloggable>(out _) && Lit(candle),
-            PickUpInteractable paper => Item(held, "lighter") && Item(paper, "paper") && !paper.HeldBy &&
-                paper.OwnerClientId == NetworkManager.ServerClientId && paper.TryGetComponent<Cloggable>(out var tag) &&
-                OnTable(tag),
+            PickUpInteractable paper => Item(held, "lighter") && Ready(paper),
             _ => false
         };
     }
 
-    internal static Component Nearest(Vector3 origin)
+    // 打火机只点得着直接放在餐桌上的厕纸团。
+    private static bool Ready(PickUpInteractable paper) => Item(paper, "paper") && !paper.HeldBy &&
+        paper.OwnerClientId == NetworkManager.ServerClientId && paper.TryGetComponent<Cloggable>(out var tag) && OnTable(tag);
+
+    private static bool Scanned()
     {
-        if (!Open)
-            return null;
         if (Sources.Count == 0 && ServiceGoals.ScanDue(ref _nextScan))
             Attach();
+        return Sources.Count != 0;
+    }
+
+    private static bool CandleLit => Sources.Exists(source => source is CandleInteractable c && Lit(c));
+
+    /// <summary>描边要指的那一件。有亮着的蜡烛就拿厕纸团去点，全灭以后要先有厕纸团放在餐桌上，再用打火机。</summary>
+    internal static Component Next(RatController rat)
+    {
+        if (!Open || !Scanned())
+            return null;
+        var origin = rat.CharacterController.transform.position;
+        string held = rat.HeldObject ? rat.HeldObject.ItemId : null;
+        if (CandleLit)
+            return held == "paper" ? Nearest(origin) : TaskStep.Loose("paper", origin);
+        var ready = TaskStep.Loose("paper", origin, Ready);
+        if (held == "lighter")
+            return ready;
+        if (ready)
+            return TaskStep.Loose("lighter", origin);
+        return held == "paper" ? null : TaskStep.Loose("paper", origin);
+    }
+
+    // 有亮着的蜡烛就指蜡烛，全灭以后指打火机。
+    internal static Component Nearest(Vector3 origin)
+    {
+        if (!Open || !Scanned())
+            return null;
+        if (!CandleLit)
+            return TaskStep.Loose("lighter", origin);
         Component nearest = null;
         float best = float.PositiveInfinity;
         foreach (var source in Sources)
         {
-            if (!source || !source.isActiveAndEnabled || !source.IsSpawned ||
-                (source is CandleInteractable c ? !c.IsOnVar.Value : ((PickUpInteractable)source).HeldBy))
+            if (source is not CandleInteractable candle || !Lit(candle))
                 continue;
-            float distance = (source.transform.position - origin).sqrMagnitude;
-            if (distance >= best)
-                continue;
-            nearest = source;
-            best = distance;
+            float distance = (candle.transform.position - origin).sqrMagnitude;
+            if (distance < best)
+                (nearest, best) = (candle, distance);
         }
         return nearest;
     }

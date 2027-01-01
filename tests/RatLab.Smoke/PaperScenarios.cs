@@ -203,7 +203,7 @@ internal static partial class Scenarios
             Tick(Time.time + lockSeconds + .125f);
 
             Require(TaskScene.Nearest(Paper, new Vector3(-9)) == rack && !rack.CanBeInteractedBy(Chef) &&
-                rack.GetText(Runner) == "抽纸 0/20" && Text(true).Contains("去洗手间抽纸 0/20") && Text(false).Contains("去洗手间抽纸 0/20"),
+                rack.GetText(Runner) == "抽纸（0/20）" && Text(true).Contains("从抽纸架抽纸 0/20") && Text(false).Contains("从抽纸架抽纸 0/20"),
                 "the scout is pointed at the dispenser from anywhere and the chef cannot pull");
             guest.position = new Vector3(6, 0, 2);
             Ask(Fighter);
@@ -230,7 +230,7 @@ internal static partial class Scenarios
                 Require(Press(Runner), "the prompt returns after half a second");
                 Tick(Time.time + .5f);
             }
-            Require(rack.GetText(Runner) == "抽纸 19/20" && Game.NamedAlerts.Count == alerts + 19, "nineteen pulls, nineteen alerts");
+            Require(rack.GetText(Runner) == "抽纸（19/20）" && Game.NamedAlerts.Count == alerts + 19, "nineteen pulls, nineteen alerts");
             // 最后一张时两只鼠同帧抽，进度还没汇总，提示仍在。
             Ask(Fighter);
             Require(Press(Runner), "the prompt has not caught up within the same frame");
@@ -251,7 +251,7 @@ internal static partial class Scenarios
             locked.Value = false;
             roles.Value = true;
             BeginServiceRound(Paper, GameGoal.RingBell, GameGoal.PrankCall);
-            Require(Pulls() == 0 && rack.GetText(Runner) == "抽纸 0/20" && prop.Parts.Count == 1, "a new round counts from zero on the same dispenser");
+            Require(Pulls() == 0 && rack.GetText(Runner) == "抽纸（0/20）" && prop.Parts.Count == 1, "a new round counts from zero on the same dispenser");
             byte[] none = Snapshot(Fighter);
             Press(Runner);
             Tick(Time.time + .5f);
@@ -277,7 +277,7 @@ internal static partial class Scenarios
             Bus.Inject(Chef.OwnerClientId, kick);
             Ask(Fighter);
             Tick(Time.time + .5f);
-            Require(Pulls() == 2 && UiProbe.PaperSheets == sheets + 1 && rack.GetText(Runner) == "抽纸 2/20",
+            Require(Pulls() == 2 && UiProbe.PaperSheets == sheets + 1 && rack.GetText(Runner) == "抽纸（2/20）",
                 "a kick rewinds the current paper count without resetting the rat's interval or spawning a sheet");
             var sound = Bus.Sent.Skip(beforeKick).Single(m => m.Channel == TestProtocol.Channel &&
                 m.Id == Fighter.OwnerClientId && m.Bytes[4] == (byte)Message.SabotageSound).Bytes;
@@ -292,11 +292,11 @@ internal static partial class Scenarios
                 sheets = UiProbe.PaperSheets;
                 messages.Inject(0, one);
                 messages.Inject(0, one);
-                Require(UiProbe.PaperSheets == sheets + 1 && rack.GetText(Fighter) == "抽纸 1/20" && Text(true).Contains("1/20"),
+                Require(UiProbe.PaperSheets == sheets + 1 && rack.GetText(Fighter) == "抽纸（1/20）" && Text(true).Contains("1/20"),
                     "a guest sees one sheet for a new count and none for a repeated one");
                 int sent = messages.Sent.Count;
                 Require(Press(Fighter) && messages.Sent.Count == sent + 1 && Is<PaperRequest>(messages.Sent.Last().Bytes) &&
-                    rack.GetText(Fighter) == "抽纸 1/20", "a guest only asks the host and waits for its count");
+                    rack.GetText(Fighter) == "抽纸（1/20）", "a guest only asks the host and waits for its count");
             }, none);
         }
         finally

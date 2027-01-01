@@ -34,7 +34,7 @@ course.annex	扩建餐厅	Extra rooms
 course.doors	厨房门留缝	Doors ajar
 course.escort	厨师押送	Carry a rat
 course.remix	原房重组	Room remix
-course.wisp	幽影 · 开笼显形	Wisp · Cage rescue
+course.wisp	幽影 · 开笼现身	Wisp · Cage rescue
 course.ring	叼戒指回窝	Bring the ring home
 course.locktrap	笼门装夹	Trap the cage lock
 course.tarot	塔罗师	Tarot Reader
@@ -99,11 +99,11 @@ ring.done	戒指已送回鼠窝！	The ring is back in the nest!
 ring.once	每局只算一次，剩下的星不用管	Only one delivery counts. Ignore the remaining stars.
 ring.controls	G 换起点重开	G Retry at the other site
 ring.book	按住 {0} 看任务书	Hold {0} for tasks
-drunk.fill	去吧台开酒头，喝到醉意满格	Drink at the bar until the meter is full.
+drunk.fill	去吧台开酒龙头，喝到醉意满格	Drink at the bar until the meter is full.
 drunk.home	方向全反了！趁没醒酒钻回鼠窝	Your controls are reversed! Reach the nest before you sober up.
 drunk.done	醉鼠归巢成功	You made it home drunk!
 drunk.fail	这趟没算。按 R 重练，或吃东西醒酒后再喝	Press R to retry or eat to sober up first.
-drunk.controls	按 {0} 开酒头，低头对准酒流再按 5 次	Press {0} on the tap, then aim down and tap five times.
+drunk.controls	按 {0} 开酒龙头，低头对准酒流再按 5 次	Press {0} on the tap, then aim down and tap five times.
 drunk.level	醉意 {0}%	Drunk {0}%
 vault.office	找办公室书柜中层凸出的书	Find the book sticking out of the office bookcase.
 vault.book	跳到书旁，瞄准后按 {0} 拉书	Jump up, aim at the book and press {0} to pull it.
@@ -155,9 +155,9 @@ capture.cage	T 到笼边，按 {0} 送进去	T Go to cage · Press {0} to put th
 capture.assist-cage	G 辅助送笼	G Cage the rat for me
 capture.assist-grab	G 辅助抓鼠	G Catch the rat for me
 sudoku.finish	G 自动补上最后一格	G Fill in the last square
-chef.reveal	隐身后按 {0} 显形，现形后再按一次抓鼠	Press {0} to reappear, then press again to grab.
+chef.reveal	隐身后按 {0} 现身，完全现身后再按一次抓鼠	Press {0} to reappear, then press again to grab.
 chef.moved	T 跟到新笼位 · G 切换陪练跑动	T Go to new cage · G Start or stop the rat
-chef.move	空手对准关好的空笼，长按 {0} 0.8 秒搬笼	Aim at a closed, empty cage. Hold {0} for 0.8s.
+chef.move	空手对准关好的空笼，长按 {0} 0.8 秒搬笼子	Aim at a closed, empty cage. Hold {0} for 0.8s.
 chef.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
 warden.dodge	躲到掩体后甩开机器厨师，别被抓住	Break line of sight so the robot chef can't grab you.
 warden.held	机器厨师扣住了你，守望者折返会直接抱住你	The robot caught you. The Warden can return and take you automatically.
@@ -237,8 +237,8 @@ puppet.no-heal	带走不会让队友提前醒来	Carrying your teammate won't wa
 puppet.carry	队友仍在昏迷，带它离开危险区	Your teammate is still stunned. Carry them to safety.
 puppet.put-down	按 {0} 放下队友，昏迷倒计时照常继续	Press {0} to set them down. The stun timer keeps running.
 cloak.enter	厨师正在隐身	The chef is fading out.
-cloak.hidden	按 {0} 试侦察 · G 让厨师显形	{0} Scout · G Reveal the chef
-cloak.leave	完全显形后才能抓鼠	The chef must be fully visible to grab rats.
+cloak.hidden	按 {0} 试侦察 · G 让厨师现身	{0} Scout · G Reveal the chef
+cloak.leave	完全现身后才能抓鼠	The chef must be fully visible to grab rats.
 spirit.item	飞近物品，按 {0} 拿放	Fly close. Press {0} to pick up or drop items.
 spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this corpse. Your old body dies.
 spirit.return	按 {0} 回紫色本体 · Y 准备鼠尸 · T 移走本体 · G 抱放	{0} Return to purple body · Y Set up corpse · T Move · G Grab or drop
@@ -250,7 +250,7 @@ spirit.find	首次死亡，按 Y 飞到队友的鼠尸旁	First death. Press Y t
 spirit.revive	按 {0} 借尸复活，送笼次数清零	Press {0} to revive in this corpse and reset your cage count.
 spirit.other	只能借别的鼠尸，不能借自己的尸体	You can only claim another rat's corpse, not your own.
 spirit.spent	这次死亡不能再借尸	You can't claim another corpse this time.
-wildcard.projecting	通灵师 · 离体结束后轮换	Medium · Skill changes when you return
+wildcard.projecting	通灵师 · 离体结束后换招	Medium · Skill changes when you return
 wildcard.skill	本轮能力 · {0}	Current skill · {0}
 wildcard.gap	空档	No skill
 wildcard.swap	按 {0} 换位 · G 让厨师放手	{0} Swap · G Have the chef let go

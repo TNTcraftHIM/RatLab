@@ -253,7 +253,7 @@ internal static partial class Scenarios
         Require(Decode<Cast>(injury).Yaw == 12 && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12 && Last(Scout).TrapMeters == 0 &&
             help.CanBeInteractedBy(Runner) && !help.CanBeInteractedBy(Fighter) && help.InteractionTime == 1 &&
             help.InteractionKey == InteractionKey.Use && help.GetText(Runner) == "叫醒队友" &&
-            help.GetStatusBarText() == "正在叫醒队友", "a synchronized stun offers a one-second wake only");
+            help.GetStatusBarText() == "正在叫醒队友……", "a synchronized stun offers a one-second wake only");
         Runner.HeldObject = new PickUpInteractable();
         Require(!help.CanBeInteractedBy(Runner), "the rescuer needs empty hands");
         Runner.HeldObject = null;
@@ -303,7 +303,7 @@ internal static partial class Scenarios
         Tick(Time.time + .125f);
         Tick(Time.time + .375f);
         Require(DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12 && help.GetText(Runner) == "治疗队友（4 秒）" &&
-            help.GetStatusBarText() == "正在治疗队友", "a natural wake keeps the injury and allows treatment");
+            help.GetStatusBarText() == "正在治疗队友……", "a natural wake keeps the injury and allows treatment");
         help.StartInteract(Runner);
         CareStep(help, .5f);
         before = Bus.Sent.Count;
@@ -559,7 +559,7 @@ internal static partial class Scenarios
         help.Advance(.5f);
         Runner.RatStateVar.Value = State.Normal;
         Tick(Time.time + .5f);
-        Require(!help.IsTimingVar.Value && help.FillAmountVar.Value == 0 && help.GetStatusBarText() == "正在治疗队友" &&
+        Require(!help.IsTimingVar.Value && help.FillAmountVar.Value == 0 && help.GetStatusBarText() == "正在治疗队友……" &&
             UiProbe.CareProgress(Runner) == 0, "a natural wake cancels the old rescue without crediting treatment");
         help.Advance(.5f);
         Require(Last(Runner).TrapMeters == 12 && help.Revives == 0, "a late rescue cannot finish the new treatment");

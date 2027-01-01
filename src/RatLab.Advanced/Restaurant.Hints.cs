@@ -150,7 +150,7 @@ internal static partial class Restaurant
             return;
         string clue = ClueText(goal);
         if (clue.Length != 0)
-            __result += " <size=70%>· " + clue + "</size>";
+            __result += preferShort ? " <size=70%>(" + clue + ")</size>" : "\n<i>" + clue + "</i>";
 #if RATLAB_TRIALS
         if (goal == GameGoal.OpenSafe && !preferShort)
             SafeSum.Append(ref __result);

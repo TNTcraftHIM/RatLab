@@ -54,17 +54,17 @@ rats.repeat-pool	当前 {0} 只鼠都有职业。最后 {1} 个名额从 {2} 种
 chef.draw	开局从 3 种流派里选 1 种，超时用第一种。牧羊人至少要有 3 只鼠。	Pick one of up to 3 styles at the start. If time runs out, you get the first. Shepherd needs at least 3 rats.
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
 chef.carry	抱着鼠时走得更利索。开局鼠越多，加得越多，3 只及以下不加。	You move off faster while carrying a rat. More starting rats, bigger boost. None at 3 or fewer.
-chef.cage	职业局默认都能搬笼。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
-chef.task-kick	厨师能把做到一半的任务破坏掉一截，关掉水龙头和酒头也算一次。同一项任务每多破坏一次，效果减半。破坏成功时，机关会响一声。	The chef can sabotage a half-finished task and set it back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last. A click means the sabotage worked.
+chef.cage	职业局默认都能搬笼子。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
+chef.task-kick	厨师能把做到一半的任务破坏掉一截，关掉水龙头和酒龙头也算一次。同一项任务每多破坏一次，效果减半。破坏成功时，机关会响一声。	The chef can sabotage a half-finished task and set it back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last. A click means the sabotage worked.
 chef.cage-hunger	被厨师送进笼子，饿得更快：第一次 2 倍，第二次 4 倍，第三次起 6 倍。出笼就恢复，死后复活重新算。	Caged by the chef, you get hungry faster: ×2 the first time, ×4 the second, ×6 after that. Normal outside. Reviving starts the count again.
 map.sites	有 {0} 种摆法。	{0} possible setups.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
-map.tables	随机任务点会让服务铃、电话和戒指按桌换位，电脑固定。	Shuffle moves the bell, phone and ring as a set. The computer stays put.
+map.tables	随机任务点会让铃铛、电话和戒指按桌换位，电脑固定。	Shuffle moves the bell, phone and ring as a set. The computer stays put.
 map.walls	警报器和接线盒	Alarm and cable box
 map.equipment	咖啡机、电视、酒瓶和微波炉	Coffee maker, TV, bottle and microwave
-map.pairs	安眠药和录像带随设备抽取。	The pill and tape move with equipment.
-map.safe	保险箱和密码纸	Safe and code notes
-map.safe-fixed	固定设备也会固定保险箱和密码纸。	Fixed equipment keeps the safe and code notes in place.
+map.pairs	安眠药和灵异录像带随设备抽取。	The sleeping pill and haunted tape move with equipment.
+map.safe	保险箱和便利贴	Safe and sticky notes
+map.safe-fixed	固定设备也会固定保险箱和便利贴。	Fixed equipment keeps the safe and sticky notes in place.
 map.random-phone	每局重抽号码。照电话旁便签拨号。	The number changes every round. Dial the one on the note by the phone.
 map.traps	踩夹醒后按箭头挣脱，或等 30 秒。队友 4 秒拆夹。厨师抱鼠也能复位空夹。	After waking, follow the arrows or wait 30s. A teammate frees you in 4s. Chefs can reset traps while carrying a rat.
 map.heal	受伤后走动会痛叫，冲刺多耗 15% 体力。自疗 8 秒，队友治疗 4 秒。	Injured rats squeak when moving and spend 15% more stamina sprinting. Treat in 8s alone, 4s with help.
@@ -83,21 +83,21 @@ pool.enable	开启「任务异化」和「扩展任务池」后，勾选的任�
 pool.ovens	两台微波炉同时运转	Run both microwaves
 pool.ovens-note	关好炉门，让两台同时转。另一台在哪，看任务书。	Close both doors and run them together. The task list shows where the second one is.
 pool.toilets	堵住男女厕马桶	Clog both toilets
-pool.toilets-note	男女厕马桶各丢 {0} 团纸。本局有原版厕所任务时不出现。	Drop {0} paper balls into each toilet. Not drawn alongside the original restroom tasks.
+pool.toilets-note	男女厕马桶各丢 {0} 个厕纸团。本局有原版厕所任务时不出现。	Drop {0} paper balls into each toilet. Not drawn alongside the original toilet tasks.
 pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign
 pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	Steal both items. They must be in the nest together.
-pool.paper	去洗手间抽纸	Pull paper towels
-pool.paper-note	平时也能取纸，架上抽出的纸团最多同时留 4 团。任务出现后合抽 20 张，每次计数都会提醒厨师。	Take paper anytime. Up to 4 extra balls can be in play. Once the task appears, pull 20 sheets together. Each counted pull alerts the chef.
+pool.paper	从抽纸架抽纸	Pull paper from the dispenser
+pool.paper-note	没抽到这项任务也能取纸，任务暂停时不行。架上抽出的厕纸团最多同时留 4 个。任务出现后合抽 20 张，每次计数都会提醒厨师。	You can take paper without this task, except while tasks are paused. Up to 4 extra balls can be in play. Once the task appears, pull 20 sheets together. Each counted pull alerts the chef.
 pool.relight	回头点灯	Relight the candles
-pool.relight-note	空手吹灭餐桌上的蜡烛，再叼打火机点回同样多支。按难度要 3、4 或 5 支。本局有原版吹蜡烛任务时不出现。	Blow out 3, 4 or 5 table candles empty-handed, depending on difficulty, then relight them with a lighter. Not drawn alongside the original candle task.
+pool.relight-note	空手熄灭餐桌上的蜡烛，再叼打火机点回同样多支。按难度要 3、4 或 5 支。本局有原版熄灭蜡烛任务时不出现。	Extinguish 3, 4 or 5 table candles empty-handed, depending on difficulty, then relight them with a lighter. Not drawn alongside the original candle task.
 pool.flour	割面粉袋	Cut flour sacks
 pool.flour-note	叼刀割开 2～4 袋面粉，数量随难度变化。附近的鼠会被面粉暂时染白。	Carry a knife to cut open 2 to 4 flour sacks, depending on difficulty. The flour cloud briefly turns nearby rats white.
-pool.napkins	烧餐巾	Burn napkins
-pool.napkins-note	叼着纸团对准点燃的蜡烛按使用键，或用打火机点燃餐桌上的纸团。按难度烧掉 4、5 或 6 团。	Carry a paper ball to a lit candle and press Use, or light a paper ball on a dining table with a lighter. Burn 4, 5 or 6 depending on difficulty.
+pool.napkins	烧厕纸团	Burn paper balls
+pool.napkins-note	叼着厕纸团对准点燃的蜡烛按使用键，或用打火机点燃餐桌上的厕纸团。按难度烧掉 4、5 或 6 个。	Carry a paper ball to a lit candle and press Use, or light a paper ball on a dining table with a lighter. Burn 4, 5 or 6 depending on difficulty.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.chef-cd	7 只鼠时技能冷却（秒）	Skill cooldown at 7 rats (s)
-skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
+skill.cage-cd	搬笼子冷却（秒）	Cage move cooldown (s)
 skill.hunt-note	笼里的鼠越多，追猎越强：脚印留得更久，循迹更快，冷却更短。满 {0} 只时，脚步和心跳都没有声音。	More caged rats make the hunt stronger: longer tracks, faster trails, shorter cooldown. At {0}, your footsteps and heartbeat go silent.
 skill.chef-note	开局鼠越多，冷却越短，到 13 只为止。大多数厨师主技能和内鬼报点都用它。	More starting rats, shorter cooldown, up to 13. Used by most chef skills and the Mole's pings.
 skill.rebalance	应用本版平衡（14 项）	Apply balance (14 values)

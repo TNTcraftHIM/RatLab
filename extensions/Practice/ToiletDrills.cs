@@ -180,7 +180,7 @@ internal static partial class Exercises
         get
         {
             int status = BonusOvens.ToiletStatus;
-            string goal = TaskBook.Toilets(status, brief: false);
+            string goal = TaskBook.Toilets(status);
             if (status == TaskProgress.ToiletsDone)
                 return (goal, Room.Lessons["toilets.done"]);
             if (!BonusOvens.CanDrop)

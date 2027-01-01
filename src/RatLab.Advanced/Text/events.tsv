@@ -1,12 +1,12 @@
 key	Chinese (Simplified)	English
-cage.move	搬空笼（0.8 秒）	Move empty cage (0.8s)
-cage.moving	正在搬笼	Moving cage
+cage.move	搬空笼子（0.8 秒）	Move empty cage (0.8s)
+cage.moving	正在搬笼子……	Moving cage...
 kick.action	破坏进度	Sabotage
-kick.progress	正在破坏	Sabotaging
+kick.progress	正在破坏……	Sabotaging...
 room.kitchen	厨房	Kitchen
 room.storage	储藏室	Storage
-room.dining	餐厅	Dining room
-room.hearth	壁炉旁	Fireplace
+room.dining	餐厅	Restaurant
+room.hearth	壁炉	Hearth
 room.bar	吧台	Bar
 room.office	办公室	Office
 room.unknown	未知区域	Unknown area

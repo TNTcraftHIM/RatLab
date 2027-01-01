@@ -151,7 +151,7 @@
     },
     "query": "饥饿",
     "status": "进阶",
-    "play": "饱食度至少 15% 时按 F 和随机队友换位，叼着东西也能用。换位成功后，双方叼着的东西留在各自原地，正在吃东西的鼠会停下来。比如你在厨房叼着奶酪，队友在吧台叼着纸团，换完奶酪还在厨房，纸团还在吧台。被抱时能换位就优先换位，不能换时按 F 挣扎。你在笼里和厨师手里的队友换位后，厨师抱住你，队友进笼，笼门状态不变。只有双方看到对方名字。",
+    "play": "饱食度至少 15% 时按 F 和随机队友换位，叼着东西也能用。换位成功后，双方叼着的东西留在各自原地，正在吃东西的鼠会停下来。比如你在厨房叼着奶酪，队友在吧台叼着厕纸团，换完奶酪还在厨房，厕纸团还在吧台。被抱时能换位就优先换位，不能换时按 F 挣扎。你在笼里和厨师手里的队友换位后，厨师抱住你，队友进笼，笼门状态不变。只有双方看到对方名字。",
     "counter": "成功只扣自己 15 个百分点，个人冷却 20 秒。换位失败不掉东西、不扣饱食度，也不进冷却。有其他人可换就跳过上次目标，只有一人仍可换。同笼不能互换。魔术师也可能换走通灵师留下的身体，灵魂不动。可能换到内鬼。不能换正在决斗的鼠或被傀儡师模仿的队友，换到傀儡师本人时会先解除伪装。眩晕、躲藏、过管或身处危险区的鼠不能参与。",
     "practice": "按 H 选「老鼠职业 → 魔术师」，按 G 轮换普通换位、笼里换手中、手中换笼里。改选「抓捕与救援 → 魔术师救援」，按 F 出笼后回头长按 E 开门，10 秒内两鼠都要出来。",
     "source": "RatLab.Advanced / Swap.Try · SwapRules.CanTrade · Swap.Exchange · RatStatus.DropForMove · FieldEffects.Play"
@@ -287,7 +287,7 @@
     "chefTool": "通用",
     "query": "眩晕",
     "status": "进阶",
-    "play": "职业局默认开启，和「鼠夹抹药」都在「本局 → 受伤和下药」设置。厨师拿夹时，半透明预览显示张开的原版鼠夹。按放置键（默认右键）布夹。拿鼠药对准地夹长按左键，夹子会变成粉色。中夹时开始倒计时，默认 45 秒。被带去猜碗、决斗或放逐时暂停，再中毒不重置。触发后鼠夹留在地上，厨师收到警报，原位亮起 3 秒橙圈。叹号下会写「鼠夹响了」。鼠和杂物触发时提示相同。鼠和杂物移开后，空手或抱鼠时都能对准原夹按放置键复位。送笼优先。复位不放鼠、不加分，也不治伤。能补饱食的食物不会触发鼠夹或妨碍复位。纸团、药瓶能骗夹，和鼠同时压到夹口时优先夹鼠。",
+    "play": "职业局默认开启，和「鼠夹抹药」都在「本局 → 受伤和下药」设置。厨师拿夹时，半透明预览显示张开的原版鼠夹。按放置键（默认右键）布夹。拿鼠药对准地夹长按左键，夹子会变成粉色。中夹时开始倒计时，默认 45 秒。被带去猜碗、决斗或放逐时暂停，再中毒不重置。触发后鼠夹留在地上，厨师收到警报，原位亮起 3 秒橙圈。叹号下会写「鼠夹响了」。鼠和杂物触发时提示相同。鼠和杂物移开后，空手或抱鼠时都能对准原夹按放置键复位。送笼优先。复位不放鼠、不加分，也不治伤。能补饱食的食物不会触发鼠夹或妨碍复位。厕纸团、药瓶能骗夹，和鼠同时压到夹口时优先夹鼠。",
     "counter": "电击、摔倒、中夹等引发眩晕时会受伤。自然醒后仍有伤。踩中地夹先晕 10 秒，醒后最多再卡 30 秒。按提示依次输入 4 个方向，每次先松开再按。队友空手对准你按住交互键（默认 E）4 秒拆夹，普通眩晕只需 1 秒叫醒。拆夹或叫醒都不治伤。松开再按住 E 治疗 4 秒，毒和伤一起好。普通伤可空手站稳，按住 Q 包扎 8 秒。踩中粉色药夹后不能自己包扎，队友要在倒计时归零前治好你，否则你会死。治疗中断保留进度，换人不重判。拆夹和治疗各判一次。到 40% 前约 350 毫秒，只有当前操作者能听到提示音，不会向厨师报点。继续按住原键，进 0.4 秒绿区点按提示键。每次失误只让伤鼠痛叫一次，进度保留。走路不会治伤。受伤时冲刺多耗 15% 体力，笼外连续走动 0.4 秒会短促痛叫，每声至少间隔 2 秒，停下就安静。",
     "practice": "按 H 选「抓捕与救援 → 鼠夹与救援 → 布夹与治伤」，右键放夹，G 让陪练踩夹，T 切换厨师、中夹鼠和队友。先拆夹，再试自己包扎一半，由队友接着治。",
     "source": "RatLab.Advanced / TrapPreview.Draw · TrapPreview.Mark · TrapSource.Alert · TrapSource.Decorate · TrapSnare.Pressed · TrapSnare.Trigger · TrapSnare.ObserveStun · TrapSnare.StateChanged · TrapCoat.Finish · TrapSnare.Injure · TrapSnare.CanTreatSelf · PoisonClock.Start · PoisonClock.Hold · PoisonClock.Expired · TrapSnare.Credit · TrapSnare.FinishHelp · TrapSnare.OfferCarryReset · TrapSnare.FinishReset · TrapView.Apply · TrapView.Follow · CaughtTrap.Awakened · CaughtTrap.Answer · CareCheck.Tick · SelfCare.Tick · Hunt.SpendSprint"
@@ -314,7 +314,7 @@
   {
     "name": "搬空笼",
     "chefTool": "可选",
-    "query": "鼠笼",
+    "query": "笼子",
     "status": "进阶",
     "play": "职业对抗中默认可搬空笼。左下角在流派条上方常驻「搬笼」状态条，显示交互键及就绪、需要空手或冷却时间。厨师空手靠近到距笼 2.5 米以内。笼门关好且里面没鼠时，对准笼身或笼门，看到「搬空笼」提示后按住交互键（默认 E，可改键）0.8 秒。抓鼠和拾取优先。松开或移开准星即取消。成功后随机移至另一个原版笼点，地点标记同步更新。",
     "counter": "有人开锁、厨师抱鼠或隐行者尚未完全显形时不能搬。成功后个人冷却 60 秒，数独进度保留。没有合格笼位时不进冷却。",
@@ -332,17 +332,17 @@
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceTask.Revealed · ServiceGoals.CanCook · ServiceGoals.ReadOvens · OvenPair.Find · OvenPair.Running · TaskBook.Caption · TaskBook.OvenText"
   },
   {
-    "name": "往男女厕马桶各丢 4 团纸",
+    "name": "用厕纸团堵住男女厕马桶",
     "title": "堵住男女厕马桶 · 扩展任务池",
     "query": "厕纸",
     "status": "进阶",
-    "play": "男厕和女厕各丢 4 团纸，共 8 团。对准马桶口松手，让纸落进去。两侧分别计数，同一边多丢不能替另一边完成。任务清单显示两侧进度。",
-    "counter": "开局时两侧马桶都要可用。抽中后先补附近缺少的纸团。主线揭晓后，若全场剩余纸团少于还要交的数量，就按缺口补纸，补纸无累计上限。第 9 次丢失仍能补，拿在手里或搬远的纸仍算在场。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
-    "practice": "按 H 选「餐厅任务 → 同时堵住男女厕所」。按 G 取纸，再按 G 松手。每侧投满 4 团，按 T 换边。",
+    "play": "男厕和女厕各丢 4 个厕纸团，共 8 个。对准马桶口松手，让纸落进去。两侧分别计数，同一边多丢不能替另一边完成。任务清单显示两侧进度。",
+    "counter": "开局时两侧马桶都要可用。抽中后先补附近缺少的厕纸团。主线揭晓后，若全场剩余厕纸团少于还要交的数量，就按缺口补纸，补纸无累计上限。第 9 次丢失仍能补，拿在手里或搬远的纸仍算在场。原版整局清单若含堵男厕、堵女厕或卫生间水池漫水，本项不入池。",
+    "practice": "按 H 选「餐厅任务 → 同时堵住男女厕所」。按 G 取纸，再按 G 松手。每侧投满 4 个，按 T 换边。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.CanOffer · ToiletPair.Prepare · ToiletPair.Conflict · ToiletPair.TryTick · PaperSupply.Replace · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
   },
   {
-    "name": "偷回戒指和预订牌",
+    "name": "偷走戒指和预订牌并带回鼠窝",
     "title": "偷走戒指和预订牌 · 扩展任务池",
     "query": "戒指",
     "status": "进阶",
@@ -351,12 +351,12 @@
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceHeist.TryPrepare · ServiceHeist.ReadNest · ServiceHeist.Tick"
   },
   {
-    "name": "去洗手间抽纸",
-    "title": "去洗手间抽纸 · 扩展任务池",
-    "query": "让洗手间水槽溢出",
+    "name": "从抽纸架抽纸",
+    "title": "从抽纸架抽纸 · 扩展任务池",
+    "query": "让卫生间水槽溢出",
     "status": "进阶",
-    "play": "按 Tab 找抽纸架，跳上垃圾桶盖，对准纸架按使用键。任务揭晓后要抽 20 张，每只鼠隔 0.5 秒抽一次，几只鼠可以一起抽。纸架出的纸团同时最多有 4 团，满了仍能抽够 20 张。",
-    "counter": "开启任务异化并在扩展任务池勾选抽纸，即使没抽到这项任务也能取纸团，任务锁定时暂停。只有任务揭晓后计数的每一张才向厨师报警。纸团拿走仍占名额，用掉后才能再出。原有纸团和任务自动补的纸团不占这 4 个名额。",
+    "play": "按 Tab 找抽纸架，跳上垃圾桶盖，对准纸架按使用键。任务揭晓后要抽 20 张，每只鼠隔 0.5 秒抽一次，几只鼠可以一起抽。纸架出的厕纸团同时最多有 4 个，满了仍能抽够 20 张。",
+    "counter": "开启任务异化并在扩展任务池勾选抽纸，即使没抽到这项任务也能取厕纸团，任务锁定时暂停。只有任务揭晓后计数的每一张才向厨师报警。厕纸团拿走仍占名额，用掉后才能再出。原有厕纸团和任务自动补的厕纸团不占这 4 个名额。",
     "practice": "一只鼠连抽，另一只在门口看人。下一局两只一起抽，比较哪种先抽满 20 张。",
     "source": "RatLab.Advanced / HostOptions.AllowedGoals · ServiceTask.Draw · PaperTask.CanOffer · PaperTask.Receive · PaperDispenser.CanBeInteractedBy · ToiletSupply.Dispense · PaperSupply.DispenserLimit · ServiceAlerts.Report"
   },
@@ -365,35 +365,35 @@
     "title": "回头点灯 · 扩展任务池",
     "query": "熄灭餐桌蜡烛",
     "status": "进阶",
-    "play": "先空手吹灭餐桌上的蜡烛，简单、中等、困难分别要吹灭 3、4、5 支。哪张餐桌都行。吹够时厨师会收到位置警报。这时叼打火机点回刚才吹灭的蜡烛。全部点回才算完成。",
-    "counter": "厨师可以守住打火机或拦截回到桌边的鼠。整份任务清单（包括备用任务）里有原版吹蜡烛任务时，本局不会抽到回头点灯。回头点灯和烧餐巾不会同时出现。",
-    "practice": "先吹灭相邻几张桌上的蜡烛，再试分头吹灭相距较远的蜡烛。看厨师来拦时，队友能否从另一头点回去。",
+    "play": "先空手熄灭餐桌上的蜡烛，简单、中等、困难分别要熄灭 3、4、5 支。哪张餐桌都行。熄够时厨师会收到位置警报。这时叼打火机点回刚才熄灭的蜡烛。全部点回才算完成。",
+    "counter": "厨师可以守住打火机或拦截回到桌边的鼠。整份任务清单（包括备用任务）里有原版熄灭蜡烛任务时，本局不会抽到回头点灯。回头点灯和烧厕纸团不会同时出现。",
+    "practice": "先熄灭相邻几张桌上的蜡烛，再试分头熄灭相距较远的蜡烛。看厨师来拦时，队友能否从另一头点回去。",
     "source": "RatLab.Advanced / HostOptions.AllowedGoals · ServiceTask.Draw · TaskAmounts.Candles · Relight.TryPrepare · Relight.CanUse · Relight.Receive · ServiceAlerts.Report"
   },
   {
-    "name": "割面粉袋",
+    "name": "用刀割开面粉袋",
     "title": "割面粉袋 · 扩展任务池",
     "query": "刀",
     "status": "进阶",
-    "play": "叼刀割开不同的面粉袋。按 Tab 看哪些房间还有没割过的袋子，找到后对准按使用键（默认 E）。简单、中等、困难分别割 2、3、4 袋，以本局可用袋数为上限。同一袋只算一次。原版按总人数（含厨师）推荐难度，1～3 人简单，4～5 人中等，6 人及以上困难。",
+    "play": "用刀割开面粉袋。按 Tab 看哪些房间还有没割过的袋子，找到后对准按使用键（默认 E）。简单、中等、困难分别割 2、3、4 袋，以本局可用袋数为上限。同一袋只算一次。原版按总人数（含厨师）推荐难度，1～3 人简单，4～5 人中等，6 人及以上困难。",
     "counter": "每割开一袋，厨师都会收到位置警报。袋子周围 1.5 米内的活鼠都会变白，15 秒后恢复。进水能提前洗掉面粉。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · TaskBook.SackRoom · TaskBook.ToolClue · TaskAmounts.Sacks · FlourTask.TryPrepare · FlourTask.CanCut · FlourTask.Receive · FlourDust.Burst · FlourDust.Wet · ServiceAlerts.Report"
+    "source": "RatLab.Advanced / ServiceTask.Draw · TaskBook.SackRoom · TaskBook.Clue · TaskAmounts.Sacks · FlourTask.TryPrepare · FlourTask.CanCut · FlourTask.Receive · FlourDust.Burst · FlourDust.Wet · ServiceAlerts.Report"
   },
   {
-    "name": "烧餐巾（纸团）",
-    "title": "烧餐巾 · 扩展任务池",
+    "name": "用火烧掉厕纸团",
+    "title": "烧厕纸团 · 扩展任务池",
     "query": "打火机",
     "status": "进阶",
-    "play": "叼纸团对准点燃的餐桌蜡烛，按使用键（默认 E）。也可以叼打火机对准餐桌上的纸团，按 E 点燃。简单、中等、困难分别要烧掉 4、5、6 团纸。",
-    "counter": "用打火机时，把纸团直接放在餐桌上，别让队友叼着。烧纸会向厨师报警，同一位置 3 秒内只报一次。蜡烛不会熄灭，打火机也能接着用。烧餐巾和回头点灯不会同时出现。",
+    "play": "叼厕纸团对准点燃的餐桌蜡烛，按使用键（默认 E）。也可以叼打火机对准餐桌上的厕纸团，按 E 点燃。简单、中等、困难分别要烧掉 4、5、6 个厕纸团。",
+    "counter": "用打火机时，把厕纸团直接放在餐桌上，别让队友叼着。烧纸会向厨师报警，同一位置 3 秒内只报一次。蜡烛不会熄灭，打火机也能接着用。烧厕纸团和回头点灯不会同时出现。",
     "source": "RatLab.Advanced / ServiceTask.Draw · TaskAmounts.Napkins · NapkinTask.TryPrepare · NapkinTask.CanUse · NapkinTask.OnTable · NapkinTask.Receive · ServiceAlerts.Report"
   },
   {
     "name": "随机任务点",
     "query": "任务",
     "status": "进阶",
-    "play": "在「任务 → 随机任务点」选换位范围。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。「每晚都不一样」抽到长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。抽到「开放厨房」或「打烊搬家」时，备餐岛转了向，厨房不放酒瓶，全开也只有 256 套。服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。打开「咖啡机、电视、酒瓶和微波炉」时，安眠药和录像带跟随设备抽取。备货间、分拣间、转向备货间或传菜间可成为储藏室微波炉的新位置，独立抽签。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
-    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在吧台或餐厅。长桌和备餐岛都没转向时，全开后酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
+    "play": "在「任务 → 随机任务点」选换位范围。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。「每晚都不一样」抽到长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。抽到「开放厨房」或「打烊搬家」时，备餐岛转了向，厨房不放酒瓶，全开也只有 256 套。铃铛、电话和戒指按桌面组合换位，电脑固定在办公室。打开「咖啡机、电视、酒瓶和微波炉」时，安眠药和录像带跟随设备抽取。备货间、分拣间、转向备货间或传菜间可成为储藏室微波炉的新位置，独立抽签。关闭设备换位时，保险箱和便利贴留在原位，相关开关暂时隐藏。复活法阵另抽。",
+    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱便利贴还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在吧台或餐厅。长桌和备餐岛都没转向时，全开后酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
     "practice": "按 H 选「餐厅任务 → 任务点巡览」，G 换方案，T 看下一站。绕柜实验在「房间改造 → 摆柜绕路实验」。",
     "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · RestaurantMap.IslandMoved · RestaurantMap.SupportsAnnexOven · Seating.AnnexOven · Restaurant.MoveAnnexOven · WineStations.Move"
   },
@@ -449,7 +449,7 @@
     "name": "诱饵酒吧",
     "query": "啤酒",
     "status": "原版可试",
-    "play": "抽到放空啤酒任务时，一名幽灵负责吧台，老鼠从另一侧行动。三个酒头一起开能把困难档 60 秒的累计量压到 20 秒。",
+    "play": "抽到放空啤酒任务时，一名幽灵负责吧台，老鼠从另一侧行动。三个酒龙头一起开能把困难档 60 秒的累计量压到 20 秒。",
     "counter": "每次开启都会报警，厨师能关阀。幽灵有机会把厨师牵制在吧台，值得先试。",
     "source": "BeerTapInteractable.ToggleOpenServerRpc · BeerTapGoal"
   }

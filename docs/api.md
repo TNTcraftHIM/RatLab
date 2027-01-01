@@ -63,7 +63,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 | 接口 | 调用时机与用途 |
 | --- | --- |
-| `Round.Started` · `Action<GameManager>` | `InitializeWorld` 完成后，按实际角色初始化本局状态。此时厨师已选定，鼠笼引用可能还没就绪 |
+| `Round.Started` · `Action<GameManager>` | `InitializeWorld` 完成后，按实际角色初始化本局状态。此时厨师已选定，笼子引用可能还没就绪 |
 | `Round.Id` | 每次有效开局先加一再通知。局号只在本机有意义，跨端同步另用会话标识 |
 | `Round.Active` | 本局已开始，仍是原来的房主、游戏和网络实例，且普通对抗仍在进行。客机始终为 `false` |
 | `Round.ControlledPlayer(clientId)` | 在进行中的对局里，房主可查询在线玩家本人拥有且正在控制的已生成角色。客机、离线玩家或没有匹配角色时返回 `null`。合作与派对也可查询，限定普通对抗的动作需另查 `Round.Active` |
@@ -151,7 +151,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `ExclusiveGroups` | 可选。声明不可与其他任务共用的资源。任一组名相同就不同时抽入，备用位也计算。组名区分大小写，字符和长度限制与插件 GUID 相同 |
 | `Nearest`、`Location` | 可选。各端查找距离观察者最近的目标组件，找不到返回 `null`。侦察时可能每帧调用，避免反复扫描全场。地点默认为 `Location.None`，短清单省略地点，任务书按多地点显示 |
 
-需要独占原版物品时，组名沿用它的 `ItemId`，例如 `lighter`。会耗尽火源的任务还应声明 `ratlab.fire`，避免和「回头点灯」「烧餐巾」同局。打火机送到鼠窝后仍可取用，示例无需独占。框架不推断库存，也不会替作者决定物品是否能共用。
+需要独占原版物品时，组名沿用它的 `ItemId`，例如 `lighter`。会耗尽火源的任务还应声明 `ratlab.fire`，避免和「回头点灯」「烧厕纸团」同局。打火机送到鼠窝后仍可取用，示例无需独占。框架不推断库存，也不会替作者决定物品是否能共用。
 
 [房规页](../src/RatLab.Advanced/Settings/HostOptions.cs)为每项任务提供开关，保存在作者插件的 `[Task.<name>] Enabled`，默认开启。房主打开「任务异化」与「扩展任务池」后，勾选项还须通过[版本和任务集合核对](protocol.md#外部任务编号)才有机会入选。同版插件若登记的任务不同，只跳过这个插件的任务。
 
@@ -239,7 +239,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | --- | ---: | --- | --- | --- |
 | `None` | `0` | 无特殊情形 | — | — |
 | `Held` | `1` | 被厨师抱着 | 挡 | 不挡 |
-| `Caged` | `2` | 在鼠笼里 | 挡 | 不挡 |
+| `Caged` | `2` | 在笼子里 | 挡 | 不挡 |
 | `Trapped` | `4` | 被鼠夹夹住或被守望者扣住 | 挡 | 不挡 |
 | `Busy` | `8` | 正在读条（免得误按打断手上的事） | 挡 | 不挡 |
 | `Tunnel` | `16` | 在鼠洞口或正在穿洞 | 不挡 | 不挡 |

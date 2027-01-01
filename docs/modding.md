@@ -242,7 +242,7 @@ _registration = Tasks.Register(this, new TaskInfo("bring-light", words)
 
 - **标识和文案。** 任务编号由插件 GUID 和任务名决定，发布后两者都要保持不变。任务名在插件内唯一，长 1～63 个字符，只用小写英文字母、数字和连字符。[词表](../examples/BringALight/Text/bringlight.tsv)要有标题 `bring-light`、说明 `bring-light.detail` 和完成提示 `bring-light.complete`。完成提示的每个非空译文都要用 `{0}` 显示完成者姓名。
 - **入池条件。** 登记时会复制 [`TaskInfo`](../src/RatLab.API/TaskInfo.cs)。房主在抽签前调用可选的 `CanOffer`，只查现场。本例要求有老鼠能拿的空闲打火机。
-- **任务互斥。** 争抢同一种原版物品时，用它的 `ItemId` 作组名，例如 `ExclusiveGroups = new[] { "lighter" }`。争抢火源时，和「回头点灯」「烧餐巾」共用 `ratlab.fire`。共用任一组的任务不能同时入选，备用位也算。组名区分大小写，格式和长度限制与插件 GUID 相同。本例只搬运打火机，送达后仍能点灯，无需独占。
+- **任务互斥。** 争抢同一种原版物品时，用它的 `ItemId` 作组名，例如 `ExclusiveGroups = new[] { "lighter" }`。争抢火源时，和「回头点灯」「烧厕纸团」共用 `ratlab.fire`。共用任一组的任务不能同时入选，备用位也算。组名区分大小写，格式和长度限制与插件 GUID 相同。本例只搬运打火机，送达后仍能点灯，无需独占。
 - **任务指引。** 本例用 `Location.Multiple` 表示有多处目标。各端的 `Nearest` 可能每帧执行。为避免逐帧扫描全图，本例最多每秒刷新一次本机打火机列表，每次查询都重新检查位置和可拾取状态，返回离观察者最近的可用打火机，找不到就返回 `null`。场景或插件卸载时清空缓存。
 - **事件进度。** 房主只为入选任务调用必填的 `Logic` 工厂，创建本局的 [`TaskLogic`](../src/RatLab.API/TaskLogic.cs)。此时任务可能还在备用位。若订阅游戏事件，每次处理事件前先检查受保护的属性 `CanProgress`，例如 `if (!CanProgress) return;`。只有任务已揭晓、未锁定且尚未完成时才能累计进度。
 - **完成判定。** 任务揭晓且未锁定时，房主在原版结算循环之外，通过 `ServiceTask.Tick` 轮询 `TryComplete(game, out completedBy)`。未达标返回 `false`，达标时填入实际完成者并返回 `true`。框架记住首次成功，原版读取结果、扣星并记分。别在回调中自行扣星或重新查询当前任务清单。

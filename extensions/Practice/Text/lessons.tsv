@@ -142,7 +142,7 @@ relay.won	换位成功，两只鼠都跑了！	Swap worked! Both rats escaped!
 relay.chef	厨师回来了！	The chef is back!
 actor.partner	陪练 {0}	Practice rat {0}
 tour.pill-done	安眠药已投放	Pill delivered
-tour.tape-done	录像带已播放	Tape played
+tour.tape-done	灵异录像带已播放	Haunted tape played
 tour.missing	本局没有{0}	{0} unavailable this round
 tour.held	你拿着{0}	Holding the {0}
 tour.taken	{0}已被拿走	{0} taken
@@ -153,11 +153,10 @@ tour.box	接线盒	Cable box
 tour.maker	咖啡机	Coffee maker
 tour.pill	安眠药	Pill
 tour.tv	电视	TV
-tour.tape	录像带	Tape
+tour.tape	灵异录像带	Haunted tape
 tour.safe	保险箱	Safe
 tour.bottle	酒瓶	Wine bottle
 tour.altar	复活法阵	Revive circle
-tour.bell	服务铃	Service bell
 tour.phone	电话	Phone
 tour.ring	戒指	Ring
 tour.computer	电脑	Computer
@@ -177,8 +176,8 @@ annex.duck	从两排货架底下钻过去，沿侧道返回	Slip under both rows
 annex.detour	从货架旁绕行，往返办公室和储藏室	Pass the shelves between office and storage.
 annex.desk-route	绕过书桌，找通往另一侧的门	Go around the desk to find the other door.
 annex.intercept	穿过新房间，试试从另一扇门拦截	Cut through and intercept at the other door.
-annex.return	服务铃完成！试试另一条回程	Bell done! Take a different way back.
-bell.ring	对准服务铃，按 {0} 响铃	Aim at the bell. Press {0} to ring it.
+annex.return	铃铛完成！试试另一条回程	Bell done! Take a different way back.
+bell.ring	对准铃铛，按 {0} 响铃	Aim at the bell. Press {0} to ring it.
 annex.low	轻点跳跃，上货架底层按铃	Hop onto the low shelf and ring the bell.
 annex.table	跳上茶几按铃	Jump onto the coffee table to ring the bell.
 annex.cabinet	跳上台灯旁的矮柜按铃	Jump to the cabinet by the lamp. Ring the bell.
@@ -199,11 +198,11 @@ remix.return	沿桌边绕过沙发，从另一扇门撤到厨房	Slip past the s
 remix.chef	G 换布局 · T 下一扇门 · V 切到老鼠	G Layout · T Next door · V Play rat
 remix.rat	G 换布局 · T 下一扇门 · Y 到铃旁 · V 切厨师	G Layout · T Next door · Y Bell · V Play chef
 remix.intercept	中央鼠洞只通老鼠，从外圈绕到另一侧拦截	Only rats fit. Go around to intercept.
-remix.papers	服务铃完成，沿着地上的告示纸钻回另一间厨房	Bell done! Follow the notes to the other kitchen.
+remix.papers	铃铛完成，沿着地上的告示纸钻回另一间厨房	Bell done! Follow the notes to the other kitchen.
 remix.cut	穿过厨房中门，试着抢先拦住回程	Use the middle door to cut off the return.
 remix.loop	沿四扇门走一圈，熟悉回程路线	Circle through all four doors to learn the route.
-remix.middle	服务铃完成，试试走厨房中门回来	Bell done! Return through the middle door.
-remix.other	服务铃完成，试试从另一扇门回来	Bell done! Return through another door.
+remix.middle	铃铛完成，试试走厨房中门回来	Bell done! Return through the middle door.
+remix.other	铃铛完成，试试从另一扇门回来	Bell done! Return through another door.
 remix.se	去东南办公室，跳上茶几按铃	SE office · Jump to the coffee table for the bell.
 remix.ne	去东北备货间，轻跳上货架底层按铃	NE stockroom · Hop to the low shelf for the bell.
 remix.office	去办公室，跳上茶几按铃	Office · Jump to the coffee table for the bell.
@@ -211,22 +210,22 @@ remix.shelf	去备货间，轻跳上货架底层按铃	Stockroom · Hop to the l
 branch.catch	抓住陪练鼠，送到笼子里	Catch the practice rat and take it to the cage.
 branch.done	两项完成！按 G 随机换一张图	Both done! Press G for a random map.
 branch.fill	打开水龙头，等水漫出来	Turn on the tap. Let the sink overflow.
-branch.ring	跳上小桌，连续按响服务铃	Hop onto the table and ring the bell repeatedly.
-branch.both	连续按响服务铃，让水槽溢水	Ring the bell repeatedly and overflow the sink.
+branch.ring	跳上小桌，连续按响铃铛	Hop onto the table and ring the bell repeatedly.
+branch.both	连续按响铃铛，让水槽溢水	Ring the bell repeatedly and overflow the sink.
 branch.missing	地图加载失败。请检查地图文件再试	Map load failed. Check the map file and try again.
 branch.fallback	自制地图加载失败，已切到随机拼房	Map load failed. Using a random layout.
 branch.controls	G 随机换图 · T 到{0} · V 切到{1}	G Random map · T {0} · V Play as {1}
 branch.bell	铃旁	Bell
 map.nest	起点	Nest
-map.cage	鼠笼	Cage
-map.bell	服务铃	Bell
+map.cage	笼子	Cage
+map.bell	铃铛	Bell
 map.sink	水槽	Sink
 map.chef	厨师	Chef
 map.rat	老鼠	Rat
 map.here	{0}区 · {1}	{0} · {1}
-map.bell-off	服务铃 —	Bell —
-map.bell-done	服务铃 · 完成	Bell · Done
-map.bell-count	服务铃 {0}/{1}	Bell {0}/{1}
+map.bell-off	铃铛 —	Bell —
+map.bell-done	铃铛 · 完成	Bell · Done
+map.bell-count	铃铛 {0}/{1}	Bell {0}/{1}
 map.sink-off	水槽 —	Sink —
 map.sink-done	水槽 · 完成	Sink · Done
 map.filling	水槽注水 {0}%	Filling {0}%
@@ -284,17 +283,17 @@ variant.drop	先放下手里的东西，再按 T	Put down what you're holding, t
 wires.back	已咬断 {0}/4 · T 回到电线前	Cut {0}/4 · T Back to cables
 wires.note	已咬断 {0}/4 · T 再看纸条	Cut {0}/4 · T Check the note
 toilets.crowded	马桶附近没有足够空位，按 R 重练	No room by the toilet. Press R to retry.
-toilets.empty	练习纸团用完了，按 R 重练	Out of paper balls. Press R to retry.
+toilets.empty	练习厕纸团用完了，按 R 重练	Out of paper balls. Press R to retry.
 toilets.done	练习不扣星，按 R 换个顺序再试	No stars lost in practice · R Try a new order
 toilets.missing	投纸练习暂不可用	Paper drill unavailable
-toilets.retry	按 R 重新布置纸团	R Reset paper balls
+toilets.retry	按 R 重新布置厕纸团	R Reset paper balls
 toilets.drop	先放下手里的东西，再按 G 取纸	Free your hands, then press G for paper.
 toilets.women	男厕已满，按 T 去女厕	Men's full · T Women's
 toilets.men	女厕已满，按 T 去男厕	Women's full · T Men's
 toilets.male	男厕	Men's
 toilets.female	女厕	Women's
 toilets.aim	瞄准{0}马桶松手 · G 辅助投纸	Aim at the {0} toilet and drop · G Auto-drop
-toilets.get	靠近纸团捡起 · G 取纸到{0}	Pick up paper nearby · G Bring paper to {0}
+toilets.get	靠近厕纸团捡起 · G 取纸到{0}	Pick up paper nearby · G Bring paper to {0}
 trap.missing	没有可用的鼠夹	No trap available
 trap.caught	厨师抓住了你	The chef caught you.
 trap.free	再按两次 T，切回厨师放手	Press T twice to play chef and let go.
@@ -307,7 +306,7 @@ trap.stuck	你醒了，脚还夹着	You're awake but still trapped.
 trap.escape	按提示挣脱，或按 T 换角色	Follow the prompts to escape, or press T to switch roles.
 trap.assist	瞄准{0}，按住 {1} 拆夹	Aim at {0}. Hold {1} to free them.
 trap.unclip	解救队友（{0} 秒）	Free teammate ({0}s)
-trap.unclipping	正在拆夹	Disarming trap
+trap.unclipping	正在拆夹……	Disarming trap...
 trap.assist-hint	空手按满 {0} 秒，队友醒了也别松手	Hold for {0}s with empty hands, even if they wake up.
 bottle.wait	进绿区时按一下	Tap in the green zone.
 bottle.tap	现在按！	Tap now!
@@ -316,7 +315,7 @@ heal.hit	按对了！	Good timing!
 heal.miss	伤鼠叫了一声！	The injured rat squeaked!
 bottle.miss	失手！已报出酒瓶的位置	Missed! Bottle location revealed.
 trap.self	站稳，空手按住 {0} 包扎 {1} 秒	Stand still empty-handed and hold {0} for {1}s to heal.
-trap.self-care	正在包扎	Bandaging
+trap.self-care	正在包扎……	Bandaging...
 trap.care-action	包扎	Bandage
 trap.care-hold	长按 {0}	Hold {0}
 trap.care-progress	已包扎 {0}%	Bandaged {0}%
@@ -342,7 +341,7 @@ trap.held-rat	{0}被抓住了	{0} got caught.
 trap.treat	瞄准{0}，按住 {1} 治疗	Aim at {0}. Hold {1} to treat the injury.
 trap.revive	瞄准{0}，按住 {1} 叫醒	Aim at {0}. Hold {1} to wake them.
 trap.wake-action	叫醒队友	Wake teammate
-trap.waking	正在叫醒队友	Waking teammate
+trap.waking	正在叫醒队友……	Waking teammate...
 trap.again	松开后再按住 {0} 秒治疗	Release, then hold again for {0}s to heal.
 trap.grab	瞄准{0}，按 {1} 抓鼠	Aim at {0}. Press {1} to grab.
 trap.rat	按 T 切换角色，接手{0}或救援	Press T to play as {0} or a rescuer.
