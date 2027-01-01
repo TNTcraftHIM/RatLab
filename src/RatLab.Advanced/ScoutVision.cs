@@ -41,7 +41,7 @@ internal static class ScoutVision
             Show(rat);
         else if (rat)
             // 原版高亮清单包含鼻、身体、尾和耳朵。只读启用中的部件，不开嗅觉模式或改原材质。
-            QueueRim(rat.AllVisuals, rat.HighlightedRenderers);
+            QueueRim(rat.AllVisuals, rat);
         else
             Hide();
     }
@@ -50,12 +50,13 @@ internal static class ScoutVision
     public static void ShowTarget(Unity.Netcode.NetworkObject target)
     {
         // 角色的根节点一直停在出生点，会动的是控制器。按根节点量距离，边会画到最粗，糊住近处的鼠。
-        var center = target.TryGetComponent<PlayerController>(out var body)
-            ? body.CharacterController.transform : target.transform;
-        QueueRim(center, body is RatController rat ? rat.HighlightedRenderers : target.GetComponentsInChildren<Renderer>());
+        if (target.TryGetComponent<PlayerController>(out var body))
+            QueueRim(body.CharacterController.transform, body);
+        else
+            QueueRim(target.transform, target);
     }
 
-    private static void QueueRim(Transform center, IReadOnlyList<Renderer> parts)
+    private static void QueueRim(Transform center, Component target)
     {
         var view = GameCamera.instance;
         if (!view || !view.Cam || !view.Cam.isActiveAndEnabled)
@@ -68,6 +69,18 @@ internal static class ScoutVision
             Hide();
         if (!_driver)
             _driver = host.AddComponent<RimDriver>();
+        // 鼠直接借用原版清单。其他目标每帧重查启用的子物件，清单只留到这台相机画完。
+        List<Renderer> parts;
+        if (target is RatController rat)
+        {
+            _driver.TargetParts?.Clear();
+            parts = rat.HighlightedRenderers;
+        }
+        else
+        {
+            parts = _driver.TargetParts ??= new();
+            target.GetComponentsInChildren(false, parts);
+        }
         _driver.Pending = (Time.frameCount, center, parts);
     }
 
@@ -75,7 +88,8 @@ internal static class ScoutVision
     [DefaultExecutionOrder(20000)]
     private sealed class RimDriver : MonoBehaviour
     {
-        internal (int Frame, Transform Center, IReadOnlyList<Renderer> Parts) Pending;
+        internal List<Renderer> TargetParts;
+        internal (int Frame, Transform Center, List<Renderer> Parts) Pending;
 
         private void LateUpdate()
         {
@@ -84,6 +98,7 @@ internal static class ScoutVision
             // 新挂的组件可能下一帧才运行，已经撤销或过期的目标不能补画。
             if (_driver == this && frame == Time.frameCount && center)
                 DrawRim(center.position, parts);
+            TargetParts?.Clear();
         }
 
         private void OnDestroy()
@@ -93,7 +108,7 @@ internal static class ScoutVision
         }
     }
 
-    private static void DrawRim(Vector3 center, IReadOnlyList<Renderer> parts)
+    private static void DrawRim(Vector3 center, List<Renderer> parts)
     {
         Material source = null;
         foreach (var chef in GameManager.instance.ChefControllers)
@@ -106,9 +121,9 @@ internal static class ScoutVision
         float width = Mathf.Clamp(distance * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f) *
             3f / Mathf.Max(1, camera.pixelHeight), .0015f, .012f);
         int index = 0;
-        foreach (var part in parts)
+        for (int p = 0; p < parts.Count; p++)
         {
-            if (part is not SkinnedMeshRenderer shape || !shape || !shape.enabled || !shape.sharedMesh ||
+            if (parts[p] is not SkinnedMeshRenderer shape || !shape || !shape.enabled || !shape.sharedMesh ||
                 !shape.gameObject.activeInHierarchy || shape.forceRenderingOff ||
                 (camera.cullingMask & (1 << shape.gameObject.layer)) == 0)
                 continue;
@@ -341,6 +356,8 @@ internal static class ScoutVision
         Projection.ForgetClientBody();
         if (_driver)
         {
+            _driver.Pending = default;
+            _driver.TargetParts?.Clear();
             Object.Destroy(_driver);
             ReleaseRim();
         }
