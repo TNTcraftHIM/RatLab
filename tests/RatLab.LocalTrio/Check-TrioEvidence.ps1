@@ -46,6 +46,7 @@ foreach ($role in 'host','one','two') {
     Require-TrioRecord " channel=ratlab\.advanced\.$([regex]::Escape($version)) $([regex]::Escape($RatLabLayout))$" 'Advanced wire layout'
     Require-TrioRecord ' OK no ritual scaling setting is bound$' 'removed altar setting'
     Require-TrioRecord ' OK role cage check defaults on and follows the host fixture$' 'cage timing preset'
+    Require-TrioRecord ' OK FillRoles defaults on and follows the scenario preset$' 'role fill preset'
     Require-TrioRecord ' OK TaskKick defaults on and only the host opts out$' 'task kick preset'
     Require-TrioRecord ' OK task kick wire contract$' 'task kick wire contract'
     Require-TrioRecord ' OK Advanced wire contract$' 'Advanced wire contract'

@@ -245,7 +245,7 @@ public sealed partial class TrioProbe
             lines.Contains($"B\t{CageHunger}\t1\td=1") &&
             lines.Contains($"B\t{MoveCage}\t1\td=1") &&
             lines.Contains($"B\t{TaskKickTitle}\t1\td=1") &&
-            lines.Contains($"B\t{Priority}\t0\td=0") &&
+            lines.Contains("B\t全员职业\t1\td=1") &&
             lines.Contains($"B\t{Phone}\t1\td=1") &&
             lines.Contains($"B\t{Ovens}\t1\td=1") &&
             lines.Contains($"B\t{Toilets}\t1\td=1") &&
@@ -288,7 +288,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "Tasks") == Host &&
             Setting<bool>("advanced", "Match", "RandomPhone") == Host &&
             Setting<bool>("advanced", "Match", "CageCheck") == Host &&
-            Setting<bool>("advanced", "Match", "GoalPriority") != Host &&
+            Setting<bool>("advanced", "Match", "FillRoles") == Host &&
             Setting<bool>("advanced", "Match", "GoalOvens") == Host &&
             Setting<bool>("advanced", "Match", "GoalToilets") == Host &&
             Setting<bool>("advanced", "Match", "GoalHeist") == Host &&
@@ -351,8 +351,8 @@ public sealed partial class TrioProbe
         }
         int numericTotal = skills + roleNumbers;
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "PoisonSeconds");
-        Require(advanced.Length == (installed ? 128 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 136 : installed ? 131 : 0) &&
+        Require(advanced.Length == (installed ? 127 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 135 : installed ? 130 : 0) &&
             numericTotal == (installed ? 65 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || (ratCount == RatJobs.Length && styleCount == ChefStyles.Length)),
             "exact configuration inventory");
@@ -383,8 +383,8 @@ public sealed partial class TrioProbe
 
             Require(RatJobs.All(job => RoleDefaultIs(job.Name, true, job.Key, true)) &&
                 ChefStyles.All(style => RoleDefaultIs(style.Name, false, style.Key, true)) &&
-                DefaultIs("Match", "PoisonAlarm", true) && DefaultIs("Match", "GoalPriority", false),
-                "eleven mouse jobs and eight chef styles default on, poison defaults on and priority off");
+                DefaultIs("Match", "PoisonAlarm", true) && DefaultIs("Match", "FillRoles", true),
+                "eleven mouse jobs, eight chef styles, poison alarm and FillRoles default on");
             Require(DefaultIs("Match", "Enabled", true) && DefaultIs("Match", "Tasks", true), "both root switches default on");
             Require(DefaultIs("Match", "CageCheck", true), "cage timing defaults on");
             Require(!advanced.Any(k => k.Section == "Match" && k.Key == "ScaleRitualUses"), "ritual scaling not bound");
@@ -399,7 +399,7 @@ public sealed partial class TrioProbe
                 DefaultIs("Match", "GoalFlour", true) && DefaultIs("Match", "GoalNapkins", true) &&
                 DefaultIs("Match", "GoalToilets", true) && DefaultIs("Match", "GoalHeist", true) && DefaultIs("Match", "GoalPaper", true) &&
                 DefaultIs("Match", "GoalRelight", true) && DefaultIs("Match", "GoalLock", true) &&
-                !advanced.Any(k => k.Key is "GoalDoors" or "GoalCandles" or "GoalPour" or "GoalSinks" or
+                !advanced.Any(k => k.Key is "GoalPriority" or "GoalDoors" or "GoalCandles" or "GoalPour" or "GoalSinks" or
                     "Puzzles" or "ShuffleCables" or "BottleWeight" or "SafeSum" or
                     "GoalLockSeconds" or "SkillSlots" or "ChefMidCd" or "ChefLargeCd" or
                     "Breath" or "BreathSeconds" or "BreathCd"), "seven goals and task lock default on and old settings unbound");

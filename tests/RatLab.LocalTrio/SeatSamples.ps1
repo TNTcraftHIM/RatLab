@@ -27,7 +27,8 @@ if ($synthetic) {
 }
 function New-SeatHeader {
     "boot token=$Token batch=True loopback=127.0.0.1:27841"
-    'OK exact plugin set and version','OK TaskKick defaults on and only the host opts out','OK task kick wire contract'
+    'OK exact plugin set and version','OK FillRoles defaults on and follows the scenario preset'
+    'OK TaskKick defaults on and only the host opts out','OK task kick wire contract'
     'OK no ritual scaling setting is bound','OK role cage check defaults on and follows the host fixture','OK Advanced wire contract'
     if ($Scenario -ceq 'Props') { 'OK props bowl=23' }
     "channel=ratlab.advanced.$version $RatLabLayout"
@@ -80,6 +81,7 @@ function Test-SeatWire {
     foreach ($old in 48..53) {
         Test-SeatRejection one 'OK Advanced wire contract' "OK v$old wire sizes" 'Advanced wire contract'
     }
+    Test-SeatRejection one 'OK FillRoles defaults on and follows the scenario preset' 'OK fill changed' 'FillRoles defaults on and follows the scenario preset'
     Test-SeatRejection host 'OK TaskKick defaults on and only the host opts out' 'OK skipped' 'TaskKick defaults on and only the host opts out'
     Test-SeatRejection one 'OK task kick wire contract' 'OK skipped' 'task kick wire contract'
     Test-SeatRejection host 'OK no ritual scaling setting is bound' 'OK scaling on' 'no ritual scaling setting is bound'

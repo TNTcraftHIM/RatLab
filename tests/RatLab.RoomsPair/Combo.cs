@@ -30,7 +30,7 @@ public sealed partial class TrioProbe
         AdvancedConflict ? (_round == 3 ? 2 : 0) : MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
         Mix ? _round switch { 1 => 4, 2 => 5, _ => 0 } : _round == 1 ? 1 : 2;
     // 传菜间追加两个编号，不能挤占旧房型 9（仅隔断）或 15（传菜间单开）。
-    private static int PassageCode(int room, bool screen) => room is >= 12 and <= 22 ? room + 9 :
+    private static int PassageCode(int room, bool screen) => room is >= 12 and <= 23 ? room + 9 :
         room is >= 7 and <= 10 ? room + 10 : room == 6 ? (screen ? 16 : 15) :
         screen ? 9 + room : room == 0 ? 0 : room + 3;
     private static int ComboCode => PassageCode(Annex, ScreenActive);

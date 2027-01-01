@@ -61,11 +61,12 @@ try {
         Test-RushRejection host "${kind}:$($RatLabWire[$kind])" "${kind}:$($RatLabWire[$kind] - 1)" 'channel='
     }
     Test-RushRejection $seats.None " settings=$RatLabSettings" " settings=$($RatLabSettings - 1)" 'channel='
-    foreach ($kind in 'Choice','Tasks','Card') {
+    foreach ($kind in 'Choice','Tasks','Card','Kick','KickCounts','Kitchen','SabotageSound') {
         Test-RushRejection one ' OK Advanced wire contract' " unexpected wire message=$kind bytes=$($RatLabWire[$kind]) epoch=1 sender=0 valid=True" 'unexpected errors'
     }
     Test-RushRejection host ' OK Advanced wire contract' ' unexpected wire message=Press bytes=1 epoch=1 sender=1 valid=False' 'unexpected errors'
     Test-RushRejection $seats.Fighter ' OK Advanced wire contract' ' OK v53 wire sizes' 'OK Advanced wire contract'
+    Test-RushRejection host ' OK FillRoles defaults on and follows the scenario preset' ' OK fill changed' 'FillRoles defaults on and follows the scenario preset'
     Test-RushRejection host 'host disables cage timing and traps' 'host enables traps' 'host disables cage timing and traps'
     foreach ($kind in 13,24,25,26) {
         Test-RushRejection host 'emit kind=12 count=1 ' "emit kind=$kind count=1 " 'emit kind=12'

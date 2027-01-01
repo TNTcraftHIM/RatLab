@@ -18,7 +18,7 @@ host.fast-poison	快速下药	Quick poisoning
 host.cage	厨师可搬空笼	Move empty cage
 host.cage-hunger	笼内饥饿加速	Cage hunger multiplier
 host.carry	大房抱鼠加速	Carry speed boost
-host.task-kick	任务回退	Undo rat tasks
+host.task-kick	厨师可破坏进度	Chef sabotage
 page.rats	老鼠职业	Rat roles
 page.chefs	厨师流派	Chef styles
 page.common	厨师通用	Chef utilities
@@ -55,7 +55,7 @@ chef.draw	开局从 3 种流派里选 1 种，超时用第一种。牧羊人至�
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
 chef.carry	抱着鼠时走得更利索。开局鼠越多，加得越多，3 只及以下不加。	You move off faster while carrying a rat. More starting rats, bigger boost. None at 3 or fewer.
 chef.cage	职业局默认都能搬笼。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
-chef.task-kick	厨师能把做到一半的任务退回去一截，关掉水龙头和酒头也算一次。同一项任务每多退一次，效果减半。	The chef can set a half-finished task back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last.
+chef.task-kick	厨师能把做到一半的任务破坏掉一截，关掉水龙头和酒头也算一次。同一项任务每多破坏一次，效果减半。破坏成功时，机关会响一声。	The chef can sabotage a half-finished task and set it back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last. A click means the sabotage worked.
 chef.cage-hunger	被厨师送进笼子，饿得更快：第一次 2 倍，第二次 4 倍，第三次起 6 倍。出笼就恢复，死后复活重新算。	Caged by the chef, you get hungry faster: ×2 the first time, ×4 the second, ×6 after that. Normal outside. Reviving starts the count again.
 map.sites	有 {0} 种摆法。	{0} possible setups.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
@@ -78,8 +78,6 @@ map.goals	已选 {0}/7 项。抽中替换原版任务，总数不变。	Selected
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
 pool.draw	勾选的扩展任务会加入抽选，每局不一定抽到。	Selected tasks join the draw. Some rounds may have none.
-pool.priority	扩展任务优先	Prioritize extra tasks
-pool.priority-note	开局两项任务里，尽量放进一项扩展任务。	One of the two opening tasks is an extra one whenever possible.
 pool.ovens	两台微波炉同时运转	Both microwaves
 pool.ovens-note	关好炉门，让两台同时转。另一台在哪，看任务书。	Close both doors and run them together. The task list shows where the second one is.
 pool.toilets	堵住男女厕马桶	Both toilets

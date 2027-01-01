@@ -12,6 +12,34 @@ $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
 $ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 
+function New-SplitTrace([string]$prefix, [int]$r, [int]$id, [bool]$mouse) {
+    if ($r -eq 3) {
+        "$prefix OK split geometry and collision overrides cleared on stock replay"
+        return
+    }
+    # Opposite starting sides and measurable peer skew on both clocks.
+    $initial,$first,$second = if ($r -eq 1) { 2,68.1850,99.7962 } else { 5,145.2913,169.2171 }
+    foreach ($phase in 'initial','warning','first','second') {
+        $half,$due,$delay = switch ($phase) {
+            initial { $initial,$first,-4 }
+            warning { $initial,$first,-1.5 }
+            first   { ($initial+1),$first,.02 }
+            second  { ($initial+2),$second,.02 }
+        }
+        $east = $half % 2 -eq 0
+        $active = if ($east) { 200 } else { 123 }
+        $ngo = $due + $delay + .01*$id
+        $time = ('ngo={0:F4} due={1:F4} wall={2:F4}' -f $ngo,$due,($ngo+10+.002*$id)).Replace(',','.')
+        "$prefix SPLIT_STATE phase=$phase half=$half east=$east west=$(!$east) warned=$($phase -eq 'warning') $time twins=$active/323"
+        if ($half -eq $initial) { continue }
+        if ($east) { "$prefix SPLIT_TOP half=$half owner=$mouse at=1245,115,-630 top=1150 settled=True" }
+        else { "$prefix SPLIT_CROSS half=$half owner=$mouse from=675,0,-930 to=430,0,-930 samples=60 step=66" }
+    }
+    $interval = ($second-$first).ToString('F4', [Globalization.CultureInfo]::InvariantCulture)
+    "$prefix SPLIT_PAIR interval=$interval serverMs=10.00 wallMs=12.00"
+    "$prefix OK two observed real swaps match the server schedule and peer"
+}
+
 function New-ReorderLog([string]$role) {
     $id = [int]($role -ceq 'one')
     $p = "[Rooms17] $role r=0"
@@ -31,7 +59,7 @@ function New-ReorderLog([string]$role) {
         $p = "[Rooms17] $role r=$r"
         $room = $matrix[$r-1]
         $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
-        $tasks = (($eastLoop -or $newMap) -and $r -eq 2) -or ($taskCase -and $room) -or ($dispatch -and $r -in 2,4)
+        $tasks = (!$splitDiner -and ($eastLoop -or $newMap) -and $r -eq 2) -or ($taskCase -and $room) -or ($dispatch -and $r -in 2,4)
         $roles = $dispatch -and $r -in 3,4
         $request = if ($tasks -and $r -eq 5) { 11 } elseif ($room -in 7,8,9,10,12,13,14,15) { 7 } else { $room }
         $code = if ($room) { 10+$room } else { 0 }
@@ -42,7 +70,7 @@ function New-ReorderLog([string]$role) {
         if ($room -eq 15) { $code = 24; $layout = 12 }
         if ($room -eq 16) { $code = 25; $layout = 13 }
         if ($room -eq 17) { $code = 26; $layout = 15 }
-        if ($room -in 18,20,21,22) { $code = $room + 9; $layout = @{18=17; 20=22; 21=23; 22=16}[$room] }
+        if ($room -in 18,20,21,22,23) { $code = $room + 9; $layout = @{18=17; 20=22; 21=23; 22=16; 23=24}[$room] }
         $theme = if ($room -and ($r -eq 2 -or (!$shuffled -and $room -eq 13))) { 2 } else { 1 }
         $seed = if ($room) { 101+$theme } else { -1 }
         $draw = if ($eastLoop -and $room) { 'OverflowSinkToilet' }
@@ -197,7 +225,7 @@ function New-ReorderLog([string]$role) {
         if ($newMap) {
             "$p OK only the 15 multiplayer layouts are available"
             "$p OK host selection matches the requested restaurant"
-            foreach ($module in 'StormCycle','MirrorHall','FloodedBistro','ClosingTime') {
+            foreach ($module in 'StormCycle','MirrorHall','FloodedBistro','ClosingTime','UnfinishedDiner') {
                 "$p OK Native$module root follows the selected map"
             }
             "$p OK manual Tab floor plan omits the map title"
@@ -207,10 +235,11 @@ function New-ReorderLog([string]$role) {
                 $roomClue,$pieces,$tabVerts,$detail = switch ($room) {
                     18 { '-',62,0,'blood moon floating candles and lights' }
                     20 { '-',36,64,'mirrored ceiling has no solid copies' }
-                    21 { '-',2,360,'two water sheets over one hidden rat deck' }
+                    21 { '-',2,348,'two water sheets with nothing solid' }
                     22 { '南巷',3,124,'closing time uses the open kitchen and three solid furniture groups' }
+                    23 { '-',323,84,'split floor crack and solid furniture twins' }
                 }
-                $manualIndex = 3 + [array]::IndexOf(@(18,20,21,22), $room)
+                $manualIndex = 3 + [array]::IndexOf(@(18,20,21,22,23), $room)
                 "$p OK $detail"
                 $extra += " manual=$manualIndex titles=0 room=$roomClue pieces=$pieces tab=$tabVerts"
             } else {
@@ -219,6 +248,7 @@ function New-ReorderLog([string]$role) {
             "$p OK manual scenery and Tab clear on the original restaurant"
         }
         "$p COMBO_WORLD code=$code layout=$layout theme=$theme seed=$seed goals=4 stars=4 points=0 draw=$draw cards=$cards owners=$owner,$(1-$owner) ids=200,201,44,37,12,68,47,89 cage=$cage $back bell=$bell sink=-535,23,-769 tables=$front$extra"
+        if ($splitDiner) { New-SplitTrace $p $r $id ($actor -ceq 'mouse') }
         if ($roles) {
             "$p COMBO_ACTOR $(if ($actor -ceq 'chef') { '200/Chef/Listen' } else { '201/Scout/Listen' })/$slot"
             if (!$id) {
@@ -274,13 +304,14 @@ function New-ReorderLog([string]$role) {
 
 $rejected = 0
 foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reorder-13','reorder-14','reorder-15',
-        'reorder-18','reorder-20','reorder-21','reorder-22','reorder-new') {
+        'reorder-18','reorder-20','reorder-21','reorder-22','reorder-23','reorder-new') {
     $mode = if ($scenario -is [int]) { 'reorder-tasks' } else { $scenario }
     $shuffled = $mode -ceq 'shuffled-furniture'
+    $splitDiner = $mode -ceq 'reorder-23'
     $fourTables = $mode -cin 'reorder-12','reorder-13'
     $dispatch = $mode -ceq 'reorder-14'
     $eastLoop = $mode -ceq 'reorder-15'
-    $newMap = $mode -cin 'reorder-18','reorder-20','reorder-21','reorder-22','reorder-new'
+    $newMap = $mode -cin 'reorder-18','reorder-20','reorder-21','reorder-22','reorder-23','reorder-new'
     $matrix = if ($mode -ceq 'reorder-12') { 12,0 } elseif ($mode -ceq 'reorder-13') { 13,0 }
         elseif ($dispatch) { 14,14,14,14,0 }
         elseif ($eastLoop) { 15,15,0 }
@@ -290,7 +321,7 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
         elseif ($mode -ceq 'reorder-tasks') { 7,8,9,10,$scenario,0 } elseif ($mode -ceq 'reorder') { 7,9,0 } else { 7,9,8,0 }
     $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$dir/$token-permit" -Value $mode
-    if ($shuffled) { @{ token=$token; host=0; one=0 } | ConvertTo-Json | Set-Content -LiteralPath "$dir/$token-exit.json" }
+    if ($shuffled -or $splitDiner) { @{ token=$token; host=0; one=0 } | ConvertTo-Json | Set-Content -LiteralPath "$dir/$token-exit.json" }
     foreach ($role in 'host','one') {
         $rows = @(New-ReorderLog $role)
         $checks = @($rows -cmatch ' OK ').Count
@@ -479,8 +510,8 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
             }
             if ($mode -ceq 'reorder-21') {
                 # Alternate shoreline/fill vertex count must also pass on Sinking Bistro.
-                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('tab=360','tab=120')
-                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('tab=360','tab=120')
+                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('tab=348','tab=120')
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('tab=348','tab=120')
                 & $checker -Destination $dir -Token $token -PluginVersion $version
                 Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
                 Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
@@ -495,10 +526,10 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
             }
             $first = $matrix[0]
             $firstCode = $first + 9
-            $firstLayout = @{18=17; 20=22; 21=23; 22=16}[$first]
-            $firstTab = @{18=0; 20=64; 21=360; 22=124}[$first]
+            $firstLayout = @{18=17; 20=22; 21=23; 22=16; 23=24}[$first]
+            $firstTab = @{18=0; 20=64; 21=348; 22=124; 23=84}[$first]
             $firstRoom = if ($first -eq 22) { '南巷' } else { '-' }
-            $firstManual = 3 + [array]::IndexOf(@(18,20,21,22), $first)
+            $firstManual = 3 + [array]::IndexOf(@(18,20,21,22,23), $first)
             $mutations = @(
                 @("request=$first",'request=11'),
                 @("COMBO_OFFER code=$firstCode",'COMBO_OFFER code=25'),
@@ -519,7 +550,7 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
                 @('manual map uses only local scenery','unexpected network object'),
                 @('theme=2 seed=103','theme=1 seed=102'),
                 @('COMBO_RETURN active=False','COMBO_RETURN active=True'),
-                @('tasks=True','tasks=False'),
+                @("tasks=$(!$splitDiner)","tasks=$splitDiner"),
                 @('draw=natural','draw=RingBell')
             )
             if ($first -eq 18) {
@@ -542,6 +573,12 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
                     @('822,0,117','1023,0,156')
                 )
             }
+            if ($mode -cin 'reorder-21','reorder-new') {
+                $mutations += @(
+                    @('two water sheets with nothing solid','two water sheets over one hidden rat deck'),
+                    @('pieces=2 tab=348','pieces=3 tab=348')
+                )
+            }
             if ($mode -ceq 'reorder-21') {
                 $mutations += @(
                     @("manual=$firstManual titles=0 room=-","manual=$firstManual titles=0 room=沉船餐厅"),
@@ -557,6 +594,25 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
                     @("manual=$firstManual titles=0 room=南巷","manual=$firstManual titles=0 room=开放厨房"),
                     @("manual=$firstManual titles=0 room=南巷","manual=$firstManual titles=0 room=Open_Kitchen"),
                     @("manual=$firstManual titles=0 room=南巷","manual=$firstManual titles=0 room=-")
+                )
+            }
+            if ($splitDiner) {
+                $mutations += @(
+                    @('split floor crack and solid furniture twins','missing crack'),
+                    @('phase=first half=3 east=False west=True','phase=first half=3 east=True west=False'),
+                    @('warned=True','warned=False'),
+                    @('twins=200/323','twins=0/323'),
+                    @('due=68.1850','due=66.1850'),
+                    @('interval=31.6112','interval=32.5000'),
+                    @('serverMs=10.00','serverMs=0.00'),
+                    @('wallMs=12.00','wallMs=270.00'),
+                    @('SPLIT_TOP half=4','SPLIT_TOP half=3'),
+                    @('top=1150 settled=True','top=1150 settled=False'),
+                    @('at=1245,115,-630','at=1245,0,-630'),
+                    @('to=430,0,-930','to=630,0,-930'),
+                    @('samples=60 step=66','samples=7 step=66'),
+                    @('samples=60 step=66','samples=60 step=610'),
+                    @('split geometry and collision overrides cleared','collision overrides remain')
                 )
             }
             if ($mode -ceq 'reorder-new') {

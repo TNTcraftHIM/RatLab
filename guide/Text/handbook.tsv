@@ -1,6 +1,6 @@
 key	Chinese (Simplified)	English
-rats.intro	每局按开局老鼠数的 {slotPercent}% 自动分配职业，至少一只，尽量让{duty.vanguard}、{duty.ranger}、{duty.support}均衡。房主也可以开启全员职业。	About {slotPercent}% of starting rats get a role each round (at least one), balanced across {duty.vanguard}, {duty.ranger} and {duty.support}. The host can also turn on Roles for all.
-rats.head	约 {slotPercent}% 老鼠有职业	About {slotPercent}% get a role
+rats.intro	默认每只老鼠都有职业，分为{duty.vanguard}、{duty.ranger}、{duty.support}三组。房主关掉全员职业后，改按开局老鼠数的 {slotPercent}% 自动分配，至少一只。	Every rat gets a role by default, across {duty.vanguard}, {duty.ranger} and {duty.support}. Turn off Roles for all to drop back to about {slotPercent}% of starting rats (at least one).
+rats.head	每只老鼠都有职业	Every rat gets a role
 chefs.intro	开局最多给 {offers} 种流派选一种。未另标冷却的默认 {ChefCd} 秒，开局鼠数从 {SmallRats} 到 {LargeRats} 只时逐只缩短。	Pick one of up to {offers} styles at the start. Shared skills default to {ChefCd}s and shrink from {SmallRats} to {LargeRats} starting rats.
 chefs.head	开局从 {offers} 种流派里选	Picks from {offers} styles at the start
 chefs.cage	空手对准关好的空笼，按住 {both.Interact_Use}，笼子会随机搬到另一处。冷却 {CageCd} 秒。	With empty hands, aim at a closed, empty cage and hold {both.Interact_Use}. It moves to another spot at random. {CageCd}s cooldown.

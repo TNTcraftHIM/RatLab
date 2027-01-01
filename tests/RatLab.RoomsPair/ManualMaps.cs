@@ -226,7 +226,8 @@ public sealed partial class TrioProbe
         (17, "NativeStormCycle", false, false),
         (22, "NativeMirrorHall", true, false),
         (23, "NativeFloodedBistro", true, false),
-        (16, "NativeClosingTime", true, true)
+        (16, "NativeClosingTime", true, true),
+        (24, SplitModule, true, false)
     };
 
     private static bool NewMapsClear() => AddedMaps.All(map =>
@@ -295,6 +296,13 @@ public sealed partial class TrioProbe
     {
         Transform Root(string name) => roots.Single(o => o && o.name == name).transform;
 
+        if (layout == 24)
+        {
+            var crack = (Vector2[])Rooms(SplitModule, "Crack");
+            return paper && paper.name != "RatLab · Floor plan" && crack.Length == 22 &&
+                crack.All(p => tab.HitPoint(p, .02f)) && Enumerable.Range(1, crack.Length - 1)
+                    .All(i => tab.HitPoint((crack[i - 1] + crack[i]) * .5f, .02f));
+        }
         if (layout == 17)
         {
             // Blood Moon keeps every wall and table in place, so its Tab map stays the stock one.
@@ -352,6 +360,15 @@ public sealed partial class TrioProbe
         static bool FlatNear(Transform t, Vector2 target, float tol = .035f) =>
             t && Mathf.Abs(t.position.x - target.x) < tol && Mathf.Abs(t.position.z - target.y) < tol;
 
+        if (layout == 24)
+        {
+            var crack = root.Find("RatLab · Crack");
+            var twins = SplitTwins();
+            Require(crack && crack.GetComponent<MeshRenderer>().enabled && !crack.GetComponent<Collider>() &&
+                twins.Length >= 150 && twins.All(c => c.gameObject.layer == 2 && !c.isTrigger && c.enabled),
+                "split floor crack and solid furniture twins");
+            return twins.Length;
+        }
         if (layout == 17)
         {
             var dark = Group("Only in the dark");

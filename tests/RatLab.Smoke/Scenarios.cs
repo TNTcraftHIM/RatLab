@@ -163,9 +163,9 @@ internal static partial class Scenarios
     }
 
     // One switch per role, chef style and card, one number per tuning byte, quick carry, task kicks,
-    // and 27 match rules. Nothing in the source lists the match rules, so a new one is counted here.
+    // and 26 match rules. Nothing in the source lists the match rules, so a new one is counted here.
     // A registered role brings its own numbers.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 27 +
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 26 +
         RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
 
     // A ported role keeps its old name and number but lives only in the registry.
@@ -247,11 +247,11 @@ internal static partial class Scenarios
                 MatchOption("GoalRelight").DefaultValue && MatchOption("GoalRelight").Value &&
                 MatchOption("GoalFlour").DefaultValue && MatchOption("GoalFlour").Value &&
                 MatchOption("GoalNapkins").DefaultValue && MatchOption("GoalNapkins").Value &&
-                !MatchOption("FillRoles").Value && MatchOption("FastPoison").Value &&
+                MatchOption("FillRoles").DefaultValue && MatchOption("FillRoles").Value && MatchOption("FastPoison").Value &&
                 !_advanced.Config.Items.ContainsKey(("Match", "SkillSlots")) &&
                 !_advanced.Config.Items.ContainsKey(("Match", "GoalLockSeconds")) &&
                 !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
-                "both master switches, goal lock, relight, flour and napkins default on, fill stays off and retired keys stay unbound");
+                "both master switches, roles for all, goal lock, relight, flour and napkins default on while retired keys stay unbound");
             Require(_advanced.Config.Items.Count == AdvancedKeys && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
@@ -691,14 +691,14 @@ internal static partial class Scenarios
             string[] own = { "职业对抗", "全员职业", "任务异化", "开笼时机判定", "笼内饥饿加速", "鼠夹与受伤", "鼠夹抹药", "毒饵警报", "快速下药" };
             Require(!UiProbe.Listing && UiProbe.PageRows.Where(UiProbe.Toggles.ContainsKey)
                     .Where(row => row is not ("逆风开笼" or "数独开笼")).SequenceEqual(own) &&
-                UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && !UiProbe.Toggles["全员职业"] &&
+                UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && UiProbe.Toggles["全员职业"] &&
                 UiProbe.Toggles["鼠夹与受伤"] && UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] &&
                 !UiProbe.Toggles["快速下药"] && UiProbe.Toggles["鼠夹抹药"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
                 UiProbe.Steps["药夹毒发时间（秒）"] == 45 &&
                 UiProbe.PageRows.IndexOf("鼠夹抹药") < UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") &&
                 UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") < UiProbe.PageRows.IndexOf("毒饵警报") &&
                 UiProbe.PageRows.Count(row => row == BoardText["group.cage"]) == 1 && UiProbe.PageRows.Contains(BoardText["group.harm"]),
-                "the Match tab lays both masters, auto rat roles, one cage card and the injury rules on a single sheet");
+                "the Match tab lays both masters, roles for all, one cage card and the injury rules on a single sheet");
             // CheckGuestPanel left three host edits behind: both poison aids off and goal lock off.
             Recount();
             string off = BoardText["value.off"], on = BoardText["value.on"];
@@ -1840,6 +1840,12 @@ internal static partial class Scenarios
     {
         SeatPlayers(7, 0);
         EnterLobby(59.25f);
+        var fill = MatchOption("FillRoles");
+        Require(fill.Value, "a fresh room keeps roles for all enabled through the first draws");
+        StartRound(59.375f);
+        Require(Game.RatControllers.All(rat => Last(rat).Job != Job.None), "all seven rats receive skills by default");
+        EnterLobby(59.4375f);
+        fill.Value = false;
         StartRound(59.5f);
         Draw();
         var seven = Game.RatControllers.Select(rat => Last(rat)).ToArray();

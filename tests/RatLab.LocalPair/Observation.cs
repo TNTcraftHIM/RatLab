@@ -138,6 +138,8 @@ public sealed partial class PairProbe
             config.TryGetEntry<bool>("Match", "MoveEmptyCage", out var move) && (bool)move.DefaultValue && move.Value == !Host);
         Require("TaskKick defaults on and only the host opts out",
             config.TryGetEntry<bool>("Chef", "TaskKick", out var kick) && (bool)kick.DefaultValue && kick.Value == !Host);
+        Require("FillRoles defaults on and preserves the host opt-out",
+            config.TryGetEntry<bool>("Match", "FillRoles", out var fill) && (bool)fill.DefaultValue && fill.Value == !Host);
         Require("cage timing defaults on but follows the local role switch before play",
             config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
             (bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck") == Host);

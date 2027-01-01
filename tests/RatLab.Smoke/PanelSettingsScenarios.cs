@@ -82,7 +82,7 @@ internal static partial class Scenarios
     private static ConfigEntry<int> HostTimer(string key) =>
         (ConfigEntry<int>)_advanced.Config.Items[("Match", key)];
 
-    // The Tasks tab is one sheet: the extra pool and its eight choices, the shuffled sites and their three groups,
+    // The Tasks tab lists the extra pool and its seven choices, the shuffled sites and their three groups,
     // then the three extras.
     private static void CheckTaskOrder()
     {
@@ -90,7 +90,7 @@ internal static partial class Scenarios
         var toggles = new[]
         {
             "host.expanded-goals", "pool.ovens", "pool.toilets", "pool.heist", "pool.paper", "pool.relight",
-            "pool.flour", "pool.napkins", "pool.priority",
+            "pool.flour", "pool.napkins",
             "host.goals", "map.walls", "map.equipment", "map.safe", "host.ritual", "host.random-phone", "host.lock"
         }.Select(key => text[key]).ToArray();
         Require(UiProbe.PageRows.Where(UiProbe.Toggles.ContainsKey).SequenceEqual(toggles),
@@ -141,14 +141,14 @@ internal static partial class Scenarios
                 "the host starts both poison aids independently");
             Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
             Draw();
-            Require(UiProbe.Notes.Contains(text.Format("rats.draw", 2, 2)) &&
+            Require(UiProbe.Notes.Contains(text.Format("rats.draw", 4, 0)) &&
                 !UiProbe.Notes.Contains(text["rats.off"]) && !UiProbe.Notes.Contains(text["home.challenge"]),
-                "roles alone keep the auto-scaled rat preview");
+                "roles alone keep all four rats in the skill preview");
             OpenTab("tasks");
             CheckTaskOrder();
             Require(UiProbe.Toggles["警报器和接线盒"] && UiProbe.Toggles["咖啡机、电视、酒瓶和微波炉"] &&
                 UiProbe.Toggles["保险箱和密码纸"], "the saved layout range remains editable while tasks are off");
-            Require(Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
+            Require(Draw("去洗手间抽纸") && !MatchOption("GoalPaper").Value &&
                 Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !tasks.Value,
                 "preparing a task pool does not enable tasks");
             Require(!UiProbe.Buttons.Contains("任务内容"), "disabling tasks does not expose the experimental page");
@@ -180,7 +180,7 @@ internal static partial class Scenarios
             ResetTab();
             Require(roles.Value && tasks.Value &&
                 MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && MatchOption("PoisonAlarm").Value &&
-                MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value &&
+                !MatchOption("GoalPaper").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value &&
                 !UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.tasks"]),
                 "resetting the Match tab enables both systems and restores cage timing without rewriting task or chef settings");
             Require(Draw("职业对抗") && !roles.Value && tasks.Value &&
@@ -191,7 +191,7 @@ internal static partial class Scenarios
             CheckTaskOrder();
             Require(!UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药"),
                 "the Tasks tab keeps role-only controls off the sheet");
-            Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
+            Require(!UiProbe.Toggles["去洗手间抽纸"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
                 !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
                 "adding toilets preserves microwaves and keeps roles disabled");
             MatchOption("GoalOvens").Value = MatchOption("GoalHeist").Value = MatchOption("GoalRelight").Value = false;
@@ -202,10 +202,10 @@ internal static partial class Scenarios
             ResetTab();
             Require(MatchOption("GoalHeist").Value && MatchOption("GoalRelight").Value &&
                 MatchOption("GoalFlour").Value && MatchOption("GoalNapkins").Value && MatchOption("GoalPaper").Value &&
-                !MatchOption("GoalPriority").Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value &&
+                MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value &&
                 !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && tasks.Value && !roles.Value &&
                 !UiProbe.ChangedTabs.Contains(BoardText["tab.tasks"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.match"]),
-                "resetting the Tasks tab restores all seven approved cards with priority off while preserving Match preferences");
+                "resetting the Tasks tab restores all seven approved cards while preserving Match preferences");
             OpenTab("match");
             Require(!UiProbe.Toggles["开笼时机判定"] && UiProbe.Toggles["快速下药"] &&
                 !UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"],
@@ -213,8 +213,8 @@ internal static partial class Scenarios
             Require(Draw("职业对抗") && roles.Value && tasks.Value && !MatchOption("CageCheck").Value,
                 "enabling roles again preserves tasks and cage timing");
             Draw();
-            Require(!UiProbe.Notes.Contains(text["rats.off"]) && UiProbe.Notes.Contains(text.Format("rats.draw", 2, 2)),
-                "enabling roles again restores the auto-scaled rat preview");
+            Require(!UiProbe.Notes.Contains(text["rats.off"]) && UiProbe.Notes.Contains(text.Format("rats.draw", 4, 0)),
+                "enabling roles again restores the full roster preview");
             ResetTab();
             Require(MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && roles.Value && tasks.Value &&
                 UiProbe.Footer == null && !UiProbe.FooterPin,
@@ -403,7 +403,7 @@ internal static partial class Scenarios
                 other.Entry.Value = other.Edited;
             int saves = _advanced.Config.Saves;
             RequireBothOffNotice(text);
-            int expectedChanges = 2 + (fill.Value ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + portedOld.Length +
+            int expectedChanges = 2 + (fill.Value != fill.DefaultValue ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + portedOld.Length +
                 (_qol == null ? 0 : (!rescue.Value ? 1 : 0) + (!sudoku.Value ? 1 : 0) + (UiProbe.Steps["总人数"] != 16 ? 1 : 0));
             Require(UiProbe.Footer == BoardText.Format("board.changed", expectedChanges) && UiProbe.FooterPin &&
                 UiProbe.Changes.Count == 8 &&
@@ -419,17 +419,17 @@ internal static partial class Scenarios
                 portedOld.All(p => Skill(p.Item1).Value == p.Item2) && _advanced.Config.Saves == saves,
                 "reopening the saved preset preserves both disabled switches and all previous skill values without saving");
             ResetTab();
-            Require(roles.Value && tasks.Value && !fill.Value &&
+            Require(roles.Value && tasks.Value && fill.Value &&
                 others.Length == _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") &&
                 portedOld.All(p => Skill(p.Item1).Value == p.Item2) &&
                 others.All(p => p.Entry.Value == p.Edited) &&
                 !UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) &&
                 UiProbe.ChangedTabs.Contains(BoardText["tab.rats"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.chef"]),
-                "resetting the Match tab restores both switches and the rat cap without changing any skill values");
+                "resetting the Match tab restores both switches and roles for all without changing any skill values");
             Require(Draw(text["host.enabled"]) && Draw(text["host.tasks"]) && !roles.Value && !tasks.Value,
                 "disable both switches again before testing the board-wide reset");
             ResetAll();
-            Require(roles.Value && tasks.Value && !fill.Value && wildcard.Value &&
+            Require(roles.Value && tasks.Value && fill.Value && wildcard.Value &&
                 portedOld.All(p => Skill(p.Item1).Value == Skill(p.Item1).DefaultValue) &&
                 others.All(p => p.Entry.Value == p.Initial) &&
                 UiProbe.Footer == null && !UiProbe.FooterPin && UiProbe.ChangedTabs.Count == 0 &&

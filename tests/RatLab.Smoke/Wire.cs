@@ -58,6 +58,9 @@ internal static partial class Scenarios
     private static byte[] Command(byte command) =>
         BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.Choice, command }).ToArray();
 
+    private static byte[] SabotagePacket(ulong target) =>
+        BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.SabotageSound }).Concat(BitConverter.GetBytes(target)).ToArray();
+
     // How many refusals the host sent since a mark, or -1 if it sent anything else.
     private static int Refusals(int from) => Bus.Sent.Skip(from).All(m => m.Bytes[4] == (byte)Message.Refuse)
         ? Bus.Sent.Count - from : -1;

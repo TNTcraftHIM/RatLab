@@ -678,13 +678,12 @@ class CatalogueTests(unittest.TestCase):
                                        ("Pour", "Pour", "ServicePour.TryPrepare"),
                                        ("Sinks", "Sinks", "ServiceSinks.TryPrepare")])
         # Isolated trials also exercise retired offers. Only the production draw feeds the guide.
-        self.assertIn("DrawCore(game, pool & (GoalPool.All | GoalPool.Priority), false)", " ".join(draw.split()))
+        self.assertIn("DrawCore(game, pool & GoalPool.All, false)", " ".join(draw.split()))
         ids = re.search(r"\bAll\s*=\s*([^,]+),", draw)[1].split(" | ")
         self.assertCountEqual(ids, ["Ovens", "Toilets", "Heist", "Paper", "Relight", "Flour", "Napkins"])
         self.assertTrue(set(ids) <= {task for task, _, _ in offers})
         plugin = (advanced / "Plugin.cs").read_text(encoding="utf-8")
-        self.assertIn("ServiceTask.Draw(game, _settings.AllowedGoals | (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None))",
-                      " ".join(plugin.split()))
+        self.assertIn("ServiceTask.Draw(game, _settings.AllowedGoals)", " ".join(plugin.split()))
         options = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
         settings = build.translations("settings.tsv")
         with (advanced / "Text/tasks.tsv").open(encoding="utf-8-sig") as stream:
@@ -718,12 +717,12 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn("2、3、4", card["play"])
             self.assertIn("ServiceAlerts.Report", card["source"])
         self.assertIn("System.Array.IndexOf(hand, Relight) < 0", draw)
-        self.assertIn("candidates?.Remove(Relight)", draw)
+        self.assertNotIn("GoalPool.Priority", draw)
         self.assertIn("烧餐巾", cards[names["Relight"]]["counter"])
         self.assertIn("回头点灯", napkins["counter"])
         for caption in settings["map.goals"]:
             self.assertIn(f"{{0}}/{len(ids)}", caption)
-        for retired in ("Doors", "Candles", "Pour", "Sinks"):
+        for retired in ("Doors", "Candles", "Pour", "Sinks", "Priority"):
             self.assertNotIn(f"GoalPool.{retired}", options)
             self.assertNotIn(f"pool.{retired.lower()}", settings)
 
@@ -982,7 +981,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertNotIn("[Skills] " + retired, index)
         self.assertEqual(index["[Match] MoveEmptyCage"], pages["page.common"] + " → 厨师可搬空笼")
         self.assertEqual(index["[Chef] QuickCarry"], pages["page.common"] + " → 大房抱鼠加速")
-        self.assertEqual(index["[Chef] TaskKick"], pages["page.common"] + " → 任务回退")
+        self.assertEqual(index["[Chef] TaskKick"], pages["page.common"] + " → 厨师可破坏进度")
 
     def test_tarot_draw_settings_have_their_own_host_pages(self):
         root = build.ADVANCED
@@ -1036,6 +1035,7 @@ class CatalogueTests(unittest.TestCase):
         plugin = " ".join((advanced / "Plugin.cs").read_text(encoding="utf-8").split())
         # A fresh install starts with both main switches on. Saved choices stay as they are.
         self.assertIn("string title, bool initial = true", host)
+        self.assertIn('"FillRoles", "host.fill");', host)
         self.assertIn('"Enabled", "host.enabled", detail: Roles);', host)
         self.assertIn('"Tasks", "host.tasks", detail: TaskState);', host)
         self.assertIn('"PoisonAlarm", "host.poison-alarm"', host)
@@ -1071,7 +1071,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertNotIn("[Match] SkillSlots", index)
         self.assertNotIn("page.content", host)
         for key in ("Puzzles", "ShuffleCables", "BottleWeight", "SafeSum",
-                    "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"):
+                    "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks", "GoalPriority"):
             self.assertNotIn("[Match] " + key, index)
             self.assertNotIn(f'"Match", "{key}"', host)
         nested = sum(path.startswith(name + " → ") for path in index.values() for name in names)
@@ -1172,15 +1172,15 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("bool initial = true", host)
         groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
                   ("扩展任务池", "Goal", "pool", ("Ovens", "Toilets", "Heist", "Paper", "Relight",
-                                                "Flour", "Napkins", "Priority")))
+                                                "Flour", "Napkins")))
         for parent, prefix, label, keys in groups:
             path = "模组设置 → 任务 → " + parent + " → "
             self.assertEqual([field for field, value in index.items() if value.startswith(path)],
                              [f"[Match] {prefix}{item}" for item in keys])
             for item in keys:
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
-                initial = ", false" if item == "Priority" else ""
-                self.assertIn(f'_{item.lower()} = new Option(config, "Match", "{prefix}{item}", "{label}.{item.lower()}"{initial});', host)
+                self.assertIn(f'_{item.lower()} = new Option(config, "Match", "{prefix}{item}", "{label}.{item.lower()}");', host)
+        self.assertNotIn("[Match] GoalPriority", index)
 
     def test_room_menu_has_five_settings_and_three_routes_to_room(self):
         plugin = (build.ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")

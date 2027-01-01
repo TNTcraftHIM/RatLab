@@ -29,7 +29,7 @@ function Test-KitchenRecords {
         $trace = [Collections.Generic.Queue[string]]::new([string[]]@($rows -cmatch "^$records"))
         $chef = $server -eq ($round -eq 1)
         $owner = 2 - $round
-        foreach ($label in 'only the host edits the opening priority','same lobby task options options-0',
+        foreach ($label in 'same lobby task options options-0',
             'clean lobby and both Advanced reports','real actors and native restaurant','same world and chosen goals',
             'kitchen opening cards and theme','kitchen registry and unlocked task frame','kitchen score, hands and flour reset',
             'mouse starts with its original skin','two distinct real paper balls',
@@ -41,7 +41,7 @@ function Test-KitchenRecords {
             $null = Get-ExpandedRecord '^OK kitchen goals use their enabled defaults$'
             $null = Get-ExpandedRecord '^OK real draw opens both kitchen tasks$'
         }
-        $null = Read-KitchenRecord 'POOL step=1 enabled=1536 lock=0 priority=0 retired=0'
+        $null = Read-KitchenRecord 'POOL step=1 enabled=1536 lock=0 retired=0'
         $draws = if ($server) { '1/1/True' } else { '0/0/False' }
         $start = Read-KitchenRecord "kitchen start keyboard=(?<keyboard>True|False) mouse=(?<mouse>True|False) theme=$round need=2 open=1010,1011 draws=$draws features=0 lock=0 points=0"
         $world = Read-KitchenRecord "KITCHEN_WORLD (?<body>epoch=(?<epoch>[1-9]\d*) theme=$round rat=$owner chef=$($round-1) need=2 deck=1010,1011,7,3 stars=3)"

@@ -40,6 +40,7 @@ foreach ($role in 'host','one','two') {
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
     $null = Get-RemoteLine " channel=ratlab\.advanced\.$versionPattern $([regex]::Escape($RatLabLayout))$"
+    $null = Get-RemoteLine ' OK FillRoles defaults on and follows the scenario preset$'
     $null = Get-RemoteLine ' OK Advanced wire contract$'
     $null = Get-RemoteLine ' OK host disables cage timing and traps without changing guest presets$'
     $null = Get-RemoteLine ' OK Tarot and Gambler default on but stay out of Rush$'

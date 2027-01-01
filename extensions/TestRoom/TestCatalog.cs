@@ -39,12 +39,14 @@ internal static class TestCatalog
         (() => Copy["group.rooms"], Rooms)
     };
 
-    // 这三项需要重开餐厅。TestTasks 用同一行选择正式任务和抽签开关。
+    // 这些任务需要重开餐厅。TestTasks 用同一行选择正式任务和抽签开关。
     internal static readonly Dictionary<GameGoal, (string Key, GoalPool Pool)> TaskKeys = new()
     {
         [ServiceTask.Heist] = ("pool.heist", GoalPool.Heist),
         [ServiceTask.Paper] = ("pool.paper", GoalPool.Paper),
-        [ServiceTask.Relight] = ("pool.relight", GoalPool.Relight)
+        [ServiceTask.Relight] = ("pool.relight", GoalPool.Relight),
+        [ServiceTask.Flour] = ("pool.flour", GoalPool.Flour),
+        [ServiceTask.Napkins] = ("pool.napkins", GoalPool.Napkins)
     };
 
     static TestCatalog()
@@ -114,6 +116,9 @@ internal static class TestCatalog
     {
         ServiceTask.Paper => Copy.Format("hint.paper", PaperTaskRules.Pulls),
         ServiceTask.Relight => Copy["hint.relight"],
+        // 菜单解释操作，进场后单行提示沿用任务书的本局难度、进度与完成状态。
+        ServiceTask.Flour or ServiceTask.Napkins when TestTasks.IsCurrent(goal) && !PracticeHub.Open =>
+            PlanElement.GetGoalText(goal, preferShort: true, addLocation: false),
         _ => Settings[TaskKeys[goal].Key + "-note"]
     };
 

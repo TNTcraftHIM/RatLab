@@ -87,6 +87,7 @@ foreach($role in 'host','one','two'){
     $null=Get-RoomRecord " OK Advanced channel ratlab\.advanced\.$versionPattern idle$"
     $null=Get-RoomRecord " $([regex]::Escape($RatLabLayout))$"
     foreach($test in 'Steam disabled','eleven rat roles and eight chef styles available',
+        'FillRoles defaults on and follows the scenario preset',
         'TaskKick defaults on and only the host opts out','task kick wire contract',
         'cage timing is inactive without roles',
         'manual rooms 16 and 17 use codes 25 and 26',

@@ -164,7 +164,9 @@ $target = "./.artifacts/trio-$version"
 
 ## 判据
 
-三端探针先核对 [踹机协议](../../docs/protocol.md#任务回退)和默认开关。所有场景的房主预设都显式关闭 `[Chef] TaskKick`，客机保留默认开启，用原有场景核对房主实际下发的功能位。三端检查消息编号 `Kick = 22`、`KickCounts = 23` 和功能位 `TaskKick = 128`。实际踹机另见[任务双端专项](../RatLab.GoalsPair/README.md)。
+三端探针先核对 [踹机协议](../../docs/protocol.md#任务回退)和默认开关。所有场景的房主预设都显式关闭 `[Chef] TaskKick`，客机保留默认开启，用原有场景核对房主实际下发的功能位。三端检查功能位 `TaskKick = 128`，保留消息 `Kick = 22`、`KickCounts = 23`、`Kitchen = 24`，另核对 `SabotageSound = 25`（含包头 13 字节）。实际踹机另见[任务双端专项](../RatLab.GoalsPair/README.md)。
+
+「全员职业」默认开启。Props 房主显式开启，Rooms 沿用默认值，其余场景的房主预设保留 `[Match] FillRoles = false`。客机的本地设置不影响房主分配。
 
 **Local 的牧羊人是测试指定的。** 只勾牧羊人，以一厨两鼠开局。房主探针先检查正式抽签结果为普通厨师（`None`），再仅为本局指定牧羊人，等待正常的职业帧。`-Maps` 和 `-Marks` 也走这一步。房主日志必须有一条同局的 `style-fixture` 记录，注明 `rats=2 enabled=Shepherd drawn=None fixed=Shepherd`，两名客机都不能出现这条记录。本场只检查已选牧羊人在还有两只鼠时的技能和同步。[入池规则](../RatLab.Tests/JobDrawTests.cs)另测。四人联机和玩家离开后的实机表现仍待验证。
 

@@ -14,7 +14,7 @@ internal sealed class Packet
 {
     // 局次和种类。
     private const int Head = sizeof(uint) + sizeof(byte);
-    // 每种消息的正文。Choice 只有一个字节，没有结构。
+    // Choice 和 SabotageSound 分别直接写一个 byte 和一个 ulong。
     private static readonly Dictionary<string, string> Bodies = new()
     {
         ["State"] = "StateMessage",
@@ -35,7 +35,8 @@ internal sealed class Packet
         ["Sight"] = "ScoutSignal",
         ["Kick"] = "KickRequest",
         ["KickCounts"] = "KickCounts",
-        ["Kitchen"] = "KitchenRequest"
+        ["Kitchen"] = "KitchenRequest",
+        ["SabotageSound"] = null
     };
 
     private readonly byte[] _data;
@@ -60,6 +61,7 @@ internal sealed class Packet
     internal int Bytes => _data.Length;
     internal byte Choice => _data[Head];
     internal byte Action => _data[Head];
+    internal ulong SabotageTarget => BitConverter.ToUInt64(_data, Head);
 
     internal Packet(FastBufferReader reader)
     {
@@ -161,12 +163,21 @@ internal sealed class Packet
     // 写进日志的一行，核对脚本拿 Wire.ps1 里的预期来比。
     internal static string Layout()
     {
+        var messages = Find("Message");
+        if (Enum.GetName(messages, (byte)22) != "Kick" || Enum.GetName(messages, (byte)23) != "KickCounts" ||
+            Enum.GetName(messages, (byte)24) != "Kitchen" || Enum.GetName(messages, (byte)25) != "SabotageSound")
+            throw new InvalidOperationException("Unexpected message IDs for kick, kitchen or sabotage sound.");
         int shot = Head + sizeof(ulong) + sizeof(byte) + Marshal.SizeOf(Find("DuelRequest"));
         int settings = Find("Tuning").GetFields(BindingFlags.Public | BindingFlags.Instance).Length;
         return $"wire={string.Join(",", Bodies.Keys.Select(kind => $"{kind}:{Size(kind)}"))},Send:{shot} settings={settings}";
     }
 
-    private static int Size(string kind) => Head + (Bodies[kind] == null ? sizeof(byte) : Marshal.SizeOf(Find(Bodies[kind])));
+    private static int Size(string kind) => Head + (kind switch
+    {
+        "Choice" => sizeof(byte),
+        "SabotageSound" => sizeof(ulong),
+        _ => Marshal.SizeOf(Find(Bodies[kind]))
+    });
     private static int Offset(string type, string field) => Marshal.OffsetOf(Find(type), field).ToInt32();
     private static Type Find(string name) => Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly
         .GetType("RatLab.Advanced." + name, true);

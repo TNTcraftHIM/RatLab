@@ -42,7 +42,7 @@ internal sealed class HostOptions
     public TarotOdds CardOdds => _skills.Cards.Snapshot();
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
-    private readonly Option _priority, _ovens, _toilets, _heist, _paper, _relight, _flour, _napkins;
+    private readonly Option _ovens, _toilets, _heist, _paper, _relight, _flour, _napkins;
     private readonly Option _poisonAlarm, _fastPoison, _cageHunger;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
     private readonly Option _traps, _poisonTraps, _cageCheck, _cage, _carry, _taskKick;
@@ -50,7 +50,7 @@ internal sealed class HostOptions
     public HostOptions(ConfigFile config)
     {
         _skills = new SkillOptions(config);
-        _all = new Option(config, "Match", "FillRoles", "host.fill", false);
+        _all = new Option(config, "Match", "FillRoles", "host.fill");
         _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles);
         _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskState);
         _shuffle = new Option(config, "Match", "ShuffleGoals", "host.goals", detail: SiteRange);
@@ -61,7 +61,6 @@ internal sealed class HostOptions
         _randomPhone = new Option(config, "Match", "RandomPhone", "host.random-phone");
         _goalLock = new Option(config, "Match", "GoalLock", "host.lock");
         _expandedGoals = new Option(config, "Match", "ExpandedGoals", "host.expanded-goals", detail: GoalChoices);
-        _priority = new Option(config, "Match", "GoalPriority", "pool.priority", false);
         _ovens = new Option(config, "Match", "GoalOvens", "pool.ovens");
         _toilets = new Option(config, "Match", "GoalToilets", "pool.toilets");
         _heist = new Option(config, "Match", "GoalHeist", "pool.heist");
@@ -91,7 +90,6 @@ internal sealed class HostOptions
     public bool RandomPhone => Tasks && _randomPhone.Enabled;
     public int GoalLockSeconds => Tasks && _goalLock.Enabled ? GoalLockRules.BaseSeconds : 0;
     public bool ExpandedGoals => Tasks && _expandedGoals.Enabled;
-    public bool GoalPriority => ExpandedGoals && _priority.Enabled;
     public GoalPool AllowedGoals => !ExpandedGoals ? GoalPool.None :
         (_ovens.Enabled ? GoalPool.Ovens : GoalPool.None) |
         (_toilets.Enabled ? GoalPool.Toilets : GoalPool.None) |
@@ -233,7 +231,6 @@ internal sealed class HostOptions
         _relight.Draw(panel);
         _flour.Draw(panel);
         _napkins.Draw(panel);
-        _priority.Draw(panel);
     }
 
     private void TaskRules(Panel panel)

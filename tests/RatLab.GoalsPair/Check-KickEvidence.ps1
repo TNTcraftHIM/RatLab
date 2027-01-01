@@ -76,6 +76,9 @@ function Test-KickRecords {
             $goals = if ($round -le 4) { 'paper','bell' } else { 'computer' }
             foreach ($goal in $goals) {
                 $count = 0
+                $station = $null
+                $target = if ($goal -eq 'paper') { '0' } else { '[1-9]\d*' }
+                $point = '-?\d+,-?\d+,-?\d+'
                 $progress = if ($goal -eq 'computer') { 2 } else { 8 }
                 $limit = @{ paper=20; bell=15; computer=4 }[$goal]
                 foreach ($stage in 'cancel','first','second','zero','done') {
@@ -107,6 +110,17 @@ function Test-KickRecords {
                     $request = [int]($submits -and $server -and !$chef)
                     $ack = [int]($submits -and !$server -and $chef)
                     $previous = if ($submits -and ($server -or $chef)) { $count - 1 } else { -1 }
+                    # Only successful progress changes make a sound. The host uses a local call, the guest a packet.
+                    $play = [int]($progress -lt $before)
+                    $packet = if ($server) { 0 } else { $play }
+                    $at = if ($play) { $point } else { '-' }
+                    $audio = Read-KickRecord "KICK_AUDIO $step target=(?<id>$target) packets=$packet calls=$play plays=$play source=(?<source>$point) at=(?<pos>$at)"
+                    if ($play -and $audio.pos -cne $audio.source) { throw "Wrong sabotage sound position $step." }
+                    $location = "$($audio.id):$($audio.source)"
+                    if ($null -eq $station) {
+                        $station = $location
+                        Compare-ExpandedRecord "sound-$goal" $station
+                    } elseif ($location -cne $station) { throw "Changed sabotage station $step." }
                     $null = Read-KickRecord "KICK_SAMPLE $step before=$before after=$progress count=$visible stars=$(3-$points) points=$points requests=$request previous=$previous counts=$ack"
                     $null = Get-ExpandedRecord "^OK one completion per successful kick $goal-$stage$"
                     $null = Get-ExpandedRecord "^OK score protection $goal-$stage$"
@@ -119,7 +133,9 @@ function Test-KickRecords {
         $requests = if ($server -and $round -eq 4) { 4 } elseif ($server -and $round -eq 6) { 1 } else { 0 }
         $counts = if (!$server -and $round -eq 4) { 4 } elseif (!$server -and $round -eq 6) { 1 } else { 0 }
         $frames = if ($server) { '0' } else { '[1-9]\d*' }
-        $null = Read-KickRecord "KICK_WIRE requests=$requests counts=$counts frames=$frames invalid=0"
+        $sounds = if ($round -le 2) { 0 } elseif ($round -le 4) { 4 } else { 1 }
+        $packets = if ($server) { 0 } else { $sounds }
+        $null = Read-KickRecord "KICK_WIRE requests=$requests counts=$counts frames=$frames invalid=0 audioPackets=$packets calls=$sounds plays=$sounds"
         $null = Read-KickRecord "KICK_END epoch=$epoch stars=$(3-$points) points=$points"
         $null = Read-KickRecord "RETURN epoch=$epoch progress=0"
         $null = Read-KickRecord 'OK cleared kick counts and inputs'

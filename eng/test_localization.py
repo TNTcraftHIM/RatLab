@@ -340,7 +340,7 @@ class LanguageTables(unittest.TestCase):
         titles = dict(re.findall(r'"Goal(\w+)",\s*"(pool\.[a-z-]+)"', options))
         settings = check_table((advanced / "Text/settings.tsv").read_text(encoding="utf-8-sig"))
         tasks = re.findall(r'\[ServiceTask\.(\w+)\]\s*=\s*\("([^"]+)",\s*GoalPool\.(\w+)\)', catalog)
-        self.assertEqual({"Heist", "Paper", "Relight"}, {goal for goal, _, _ in tasks})
+        self.assertEqual({"Heist", "Paper", "Relight", "Flour", "Napkins"}, {goal for goal, _, _ in tasks})
         for goal, key, pool in tasks:
             with self.subTest(task=goal):
                 self.assertEqual((goal, titles[goal]), (pool, key))

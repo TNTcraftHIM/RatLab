@@ -24,12 +24,12 @@ function Test-RelightRecords {
         $b = $devices[5 - $round]
         $lighter = $devices[5]
         if (@($rows -cmatch '^POOL ').Count -ne 1) { throw 'Unexpected relight selection.' }
-        $null = Get-ExpandedRecord '^POOL step=1 enabled=128 lock=30 priority=0 retired=0$'
+        $null = Get-ExpandedRecord '^POOL step=1 enabled=128 lock=30 retired=0$'
         if ($role -eq 'host') {
             $null = Get-ExpandedRecord '^RELIGHT-DRAW stock=7,12,5,3 count=[1-9]\d* seed=[1-9]\d* pool=128$'
             $null = Get-ExpandedRecord '^OK relight replaces the third stock goal only$'
         } elseif (@($rows -cmatch '^RELIGHT-DRAW ').Count) { throw 'Unexpected guest relight draw.' }
-        foreach ($label in 'only the host edits the opening priority','clean lobby and both Advanced reports',
+        foreach ($label in 'same lobby task options options-0','clean lobby and both Advanced reports',
             'real actors and native restaurant','two lit candles on one long table and a real free lighter',
             'production relight draw and stock fallback','same world and chosen goals','hidden long table is not usable',
             'empty hands cannot relight','same lighter and owner','last light belongs to the lighter holder',

@@ -93,7 +93,7 @@ internal static partial class Scenarios
         {
             var tasks = MatchOption("Tasks");
             Require(enabled.DefaultValue && enabled.Value && tasks.DefaultValue && tasks.Value &&
-                MatchOption("CageCheck").Value && !MatchOption("GoalPriority").Value &&
+                MatchOption("CageCheck").Value && MatchOption("FillRoles").Value &&
                 MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value && MatchOption("GoalHeist").Value &&
                 MatchOption("GoalPaper").Value && MatchOption("GoalFlour").Value && MatchOption("GoalNapkins").Value &&
                 MatchOption("GoalRelight").Value && MatchOption("GoalLock").Value && MatchOption("PoisonAlarm").Value &&
@@ -123,11 +123,10 @@ internal static partial class Scenarios
         byte[] changed = null, tasksOnly = null, compact = null, disabled = null, mapPacket = null, budgetPacket = null;
         if (enabled != null)
         {
-            MatchOption("FillRoles").Value = true;
+            MatchOption("FillRoles").Value = false;
             MatchOption("RandomPhone").Value = false;
             MatchOption("CageCheck").Value = false;
             MatchOption("ExpandedGoals").Value = false;
-            MatchOption("GoalPriority").Value = true;
             MatchOption("GoalOvens").Value = false;
             MatchOption("GoalHeist").Value = false;
             MatchOption("GoalRelight").Value = false;
@@ -167,7 +166,6 @@ internal static partial class Scenarios
             MatchOption("RandomPhone").Value = true;
             MatchOption("CageCheck").Value = true;
             MatchOption("ExpandedGoals").Value = true;
-            MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
             MatchOption("GoalHeist").Value = true;
             MatchOption("GoalRelight").Value = true;
@@ -186,7 +184,7 @@ internal static partial class Scenarios
             tasksOnly = replies.Last().Bytes;
             Require(!changed.SequenceEqual(tasksOnly), "disabling only roles republishes the task-only preset");
             enabled.Value = true;
-            MatchOption("FillRoles").Value = false;
+            MatchOption("FillRoles").Value = true;
             MatchOption("GoalLock").Value = false;
             budgetPacket = CheckSettingsBudget(host, maps != null);
             if (maps != null)
@@ -406,7 +404,7 @@ internal static partial class Scenarios
             string rules = PublishedRules(packet);
             string bit = off ? "0" : "1";
             Require(rules.Contains(marker) && !rules.Contains(full) &&
-                rules.Contains(off ? "D\t\t@rats.off\n" : "D\t\t@rats.draw,4,0\n") &&
+                rules.Contains(off ? "D\t\t@rats.off\n" : "D\t\t@rats.draw,2,2\n") &&
                 rules.Contains($"F\tratlab.advanced/match/host.enabled\t职业对抗\t{bit}\td=1\t@host.enabled\n") &&
                 rules.Contains($"F\tratlab.advanced/match/host.tasks\t任务异化\t{bit}\td=1\t@host.tasks\n") &&
                 Encoding.UTF8.GetByteCount(rules) <= 32 * 1024 &&
@@ -574,7 +572,7 @@ internal static partial class Scenarios
                 UiProbe.Toggles.ContainsKey("职业对抗") && !UiProbe.Notes.Contains(BoardText.Format("lobby.unread", 1)) &&
                 (_qol == null || UiProbe.Steps.ContainsKey("Player limit")),
                 "only the missing module falls back to the host's language");
-            Require(UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发时间（秒）"] == 45 && !Draw("药夹毒发时间（秒）+") &&
+            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发时间（秒）"] == 45 && !Draw("药夹毒发时间（秒）+") &&
                 UiProbe.Footer != null && UiProbe.Footer.StartsWith(BoardText["board.guest-note"], StringComparison.Ordinal) &&
                 messages.Sent.Count == 1,
                 "the fallback keeps the host's numeric preset read-only and the guest's own tab and footer language");
@@ -781,14 +779,14 @@ internal static partial class Scenarios
         var settings = new TextTable(_advanced.GetType(), "settings");
         int saves = _advanced.Config.Saves;
         string body = Encoding.UTF8.GetString(compact, 5, compact.Length - 5);
-        const string marker = "D\t\t@rats.draw,4,0\n";
+        const string marker = "D\t\t@rats.draw,2,2\n";
         void ReplaceNote(string row)
         {
             var bytes = Encoding.UTF8.GetBytes(body.Replace(marker, row));
             messages.Inject(0, compact.Take(5).Concat(bytes).ToArray(), TestProtocol.Lobby);
             Draw();
         }
-        foreach (string row in new[] { "D\t\t@missing.key\n", "D\t\t@rats.draw,4,?\n" })
+        foreach (string row in new[] { "D\t\t@missing.key\n", "D\t\t@rats.draw,2,?\n" })
         {
             ReplaceNote(row);
             OpenTab("match");
@@ -804,11 +802,11 @@ internal static partial class Scenarios
             "untagged text and a legacy fallback survive an empty spacer and an unknown optional tag");
         messages.Inject(0, compact, TestProtocol.Lobby);
         Draw();
-        Require(UiProbe.Notes.Contains(settings.Format("rats.draw", 4, 0)) &&
+        Require(UiProbe.Notes.Contains(settings.Format("rats.draw", 2, 2)) &&
             UiProbe.Toggles["快速下药"] && !Draw("快速下药"), "the guest recovers the compact Chinese preset on the Match tab");
         SokLoc.instance.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains(settings.Format("rats.draw", 4, 0)) &&
+        Require(UiProbe.Notes.Contains(settings.Format("rats.draw", 2, 2)) &&
             UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&
             _advanced.Config.Saves == saves, "compact notes relocalize without a new packet or guest writes");
         OpenTab("rats");
@@ -913,26 +911,26 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] &&
                 !Draw("职业对抗") && !Draw("任务异化") && !enabled.Value && !tasks.Value &&
-                UiProbe.Notes.Contains(copy.Format("rats.draw", 2, 2)) &&
-                UiProbe.Toggles["快速下药"] && !UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
+                UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) &&
+                UiProbe.Toggles["快速下药"] && UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
                 UiProbe.Footer == BaseFooter() && !UiProbe.FooterPin,
-                "neither guest switches nor auto-scaled previews write local defaults on the Match tab");
+                "the default host roster gives all four rats a role without changing guest preferences");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Tab == "Match" && UiProbe.Toggles["Roles for all"] &&
-                UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) &&
+            Require(UiProbe.Tab == "Match" && !UiProbe.Toggles["Roles for all"] &&
+                UiProbe.Notes.Contains(copy.Format("rats.draw", 2, 2)) &&
                 UiProbe.Toggles["Poisoned bait alert"] && !Draw("Poisoned bait alert") && !MatchOption("PoisonAlarm").Value &&
                 UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&
                 !UiProbe.Toggles["Cage timing check"] && !Draw("Cage timing check") && MatchOption("CageCheck").Value &&
                 UiProbe.Toggles["Cage hunger multiplier"] && !Draw("Cage hunger multiplier") &&
-                !Draw("Roles for all") && !MatchOption("FillRoles").Value && !enabled.Value && !tasks.Value,
+                !Draw("Roles for all") && MatchOption("FillRoles").Value && !enabled.Value && !tasks.Value,
                 "a live update shows the host's preview, fill switch and match rules in the guest's language without changing local settings");
             CheckGuestSkills(copy);
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             Draw();
-            Require(UiProbe.Tab == "本局" && UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) &&
-                UiProbe.Toggles["全员职业"] &&
+            Require(UiProbe.Tab == "本局" && UiProbe.Notes.Contains(copy.Format("rats.draw", 2, 2)) &&
+                !UiProbe.Toggles["全员职业"] &&
                 !UiProbe.Toggles["开笼时机判定"] && !Draw("开笼时机判定") && MatchOption("CageCheck").Value &&
                 UiProbe.Toggles["快速下药"] && !Draw("快速下药") && !MatchOption("FastPoison").Value &&
                 !UiProbe.Toggles.ContainsKey("Roles for all"),
@@ -940,7 +938,6 @@ internal static partial class Scenarios
             OpenTab("tasks");
             Require(!UiProbe.Toggles["随机电话号码"] && !Draw("随机电话号码") && MatchOption("RandomPhone").Value &&
                 !UiProbe.Toggles["扩展任务池"] && !Draw("扩展任务池") && MatchOption("ExpandedGoals").Value &&
-                UiProbe.Toggles["扩展任务优先"] && !Draw("扩展任务优先") && !MatchOption("GoalPriority").Value &&
                 !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] &&
                 !UiProbe.Toggles[RelightChinese] && !Draw(RelightChinese) && MatchOption("GoalRelight").Value &&
                 !UiProbe.Toggles[FlourChinese] && UiProbe.Toggles[NapkinsChinese] && !Draw(FlourChinese) &&
@@ -952,7 +949,6 @@ internal static partial class Scenarios
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
             Require(UiProbe.Tab == "Tasks" &&
-                UiProbe.Toggles["Prioritize extra tasks"] && !Draw("Prioritize extra tasks") && !MatchOption("GoalPriority").Value &&
                 !UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
                 !UiProbe.Toggles[RelightEnglish] && !Draw(RelightEnglish) && MatchOption("GoalRelight").Value &&
                 !UiProbe.Toggles[FlourEnglish] && UiProbe.Toggles[NapkinsEnglish] && !Draw(FlourEnglish) && !Draw(NapkinsEnglish) &&
@@ -962,7 +958,7 @@ internal static partial class Scenarios
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(!UiProbe.Toggles["扩展任务优先"] && UiProbe.Toggles["两台微波炉同时运转"] &&
+            Require(UiProbe.Toggles["两台微波炉同时运转"] &&
                 UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && UiProbe.Toggles[RelightChinese] &&
                 UiProbe.Toggles["去洗手间抽纸"] && UiProbe.Toggles[FlourChinese] && UiProbe.Toggles[NapkinsChinese],
                 "an incoming preset refreshes all seven approved choices");
@@ -977,11 +973,12 @@ internal static partial class Scenarios
                 "the guest sees the host's task-only lock without exposing retired options or writing local settings");
             OpenTab("match");
             Require(!UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && !enabled.Value && !tasks.Value &&
-                UiProbe.Notes.Contains(copy["rats.off"]) && UiProbe.Toggles["开笼时机判定"] && UiProbe.Toggles["全员职业"],
+                UiProbe.Notes.Contains(copy["rats.off"]) && UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["全员职业"],
                 "tasks remain enabled when the host switches off roles while retaining the role preset");
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 2, 2)), "restoring the snapshot restores the host roster and auto preview");
+            Require(UiProbe.Toggles["全员职业"] && UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)),
+                "restoring the snapshot restores roles for all and the full roster preview");
             OpenTab("rats");
             Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles.Values.All(on => on) &&
                 !Draw("塔罗师") && !Draw("格斗家"), "guest quick toggles are inert");

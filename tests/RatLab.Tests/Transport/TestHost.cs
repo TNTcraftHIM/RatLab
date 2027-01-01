@@ -104,6 +104,12 @@ namespace RatLab.Advanced
         public static void Reset() => Received.Clear();
     }
 
+    internal static class KickSound
+    {
+        public static readonly List<ulong> Played = new();
+        public static void Play(ulong target) => Played.Add(target);
+    }
+
     internal static class GambleView
     {
         public static readonly List<GambleNotice> Received = new();

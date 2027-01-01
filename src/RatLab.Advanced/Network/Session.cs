@@ -341,6 +341,17 @@ internal static partial class Session
             SendPacket(to, Message.KickCounts, new KickCounts { Bell = bell, Computer = computer, Paper = paper });
     }
 
+    // 沿用踹机请求的目标编号。房主本机直接播放，广播只送给客机。
+    public static void SabotageSound(ulong target)
+    {
+        if (!_host || (Features & TaskFeatures.TaskKick) == 0)
+            return;
+        using var packet = Packet(Message.SabotageSound, sizeof(ulong));
+        packet.WriteValueSafe(target);
+        PostAll(packet);
+        KickSound.Play(target);
+    }
+
     private static bool Loading => _network && !_network.IsHost && GameManager.instance &&
         GameManager.instance.CurrentGameState.Value == GameState.InitializingGame;
 
@@ -393,7 +404,7 @@ internal static partial class Session
         }
         else if (_epoch == 0 || (Message)kind is Message.State or Message.Tasks)
             FromHost(epoch, (Message)kind, reader);
-        else if (_phase == Phase.Match || (Message)kind == Message.KickCounts)
+        else if (_phase == Phase.Match || (Message)kind is Message.KickCounts or Message.SabotageSound)
             FromHost((Message)kind, reader);
     }
 
@@ -519,6 +530,12 @@ internal static partial class Session
         ulong role;
         switch (kind)
         {
+            case Message.SabotageSound:
+                if ((_features & TaskFeatures.TaskKick) == 0 || reader.Length - reader.Position != sizeof(ulong))
+                    return;
+                reader.ReadValueSafe(out ulong target);
+                KickSound.Play(target);
+                break;
             case Message.KickCounts:
                 if ((_features & TaskFeatures.TaskKick) == 0 || reader.Length - reader.Position != FastBufferWriter.GetWriteSize<KickCounts>())
                     return;

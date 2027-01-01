@@ -66,6 +66,8 @@ internal static class TestRoomChecks
             Exercises.PracticeComputer.Puzzles.Count == GameDifficultySettings.Current.ComputerPuzzleCount,
         "pool.paper" => Exercises.Mice[0].IsControlled && PaperTask.Open && PaperTask.Status == 0 &&
             ServiceTask.Status(ServiceTask.Paper) == 0,
+        "pool.flour" => FlourTask.Status == 0 && FlourTask.Last is null,
+        "pool.napkins" => NapkinTask.Status == 0 && NapkinTask.Last is null,
         "reorder-storm" => NativeReorder.WithStormCycle && GameObject.Find(NativeStormCycle.RootName),
         Night => NativeReorder.Active && NativeReorder.Layout == ReorderLab.ActiveLayout,
         "reorder-back" => NativeReorder.Active && NativeReorder.Layout == ShortcutRoute.ReorderLayout(ShortcutRoute.Encode(ShortcutRoute.FirstReorder)),
@@ -104,7 +106,9 @@ internal static class TestRoomChecks
         // 连续选同一项时按 R。换图沿用 PracticeMapChecks 的 45 秒上限。
         string previous = null;
         int lastDraw = 0;
+        Component previousStation = null;
         foreach (string id in new[] { "escape", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
+            "pool.flour", "pool.flour", "pool.napkins", "pool.napkins",
             Night, Night, "reorder-storm", "reorder-storm", Night, "reorder-back", "sprint" })
         {
             int round = Round.Id;
@@ -146,8 +150,24 @@ internal static class TestRoomChecks
             yield return null;
             Require(Room.Ready && Round.Id == round + 1 && LocalOnlyRoom() && !PracticeHub.Open &&
                 !PracticeFocus.Blocked && Time.timeScale == 1 && GameCanvas.instance.CurrentScreen is GameScreen &&
-                !oldStorm && TestCatalog.IsCurrent(group, index) && Staged(id),
+                !oldStorm && !previousStation && TestCatalog.IsCurrent(group, index) && Staged(id),
                 $"{(retry ? "retry" : "enter")} {id} round={round}->{Round.Id}");
+            if (id is "pool.flour" or "pool.napkins")
+            {
+                // 从本局已揭晓的任务找实物。重来或换场时，上个场景的目标必须已销毁。
+                var goal = id == "pool.flour" ? ServiceTask.Flour : ServiceTask.Napkins;
+                var rat = Exercises.Mice[0];
+                var station = ServiceTask.FindNearest(goal, rat.CharacterController.bounds.center);
+                bool found = goal == ServiceTask.Flour
+                    ? station is Collider sack && sack.enabled && sack.name.StartsWith("flour_sack", StringComparison.Ordinal)
+                    : station is CandleInteractable candle && candle.IsOnVar.Value ||
+                      station is PickUpInteractable lighter && lighter.ItemId == "lighter";
+                string progress = $"0/{GameDifficultySettings.Current.ToiletClogAmount}";
+                Require(rat.IsControlled && !rat.HeldObject && !ServiceTask.Experimental && ServiceTask.Revealed(goal) &&
+                    ServiceTask.Status(goal) == 0 && TestTasks.Hint.Contains(progress) && found,
+                    $"{id} fresh task {progress} and live target");
+                previousStation = station;
+            }
             if (id == Night)
             {
                 int layout = NativeReorder.Layout;

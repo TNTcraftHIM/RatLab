@@ -242,6 +242,8 @@ foreach ($mode in $modes) {
         'task kick wire contract'='missing task kick wire check'
         "Kick:$($RatLabWire.Kick)"="Kick:$($RatLabWire.Kick - 1)"
         "KickCounts:$($RatLabWire.KickCounts)"="KickCounts:$($RatLabWire.KickCounts - 1)"
+        "Kitchen:$($RatLabWire.Kitchen)"="Kitchen:$($RatLabWire.Kitchen - 1)"
+        "SabotageSound:$($RatLabWire.SabotageSound)"="SabotageSound:$($RatLabWire.SabotageSound - 1)"
         'cage check default 16'='cage check default 8'; 'legacy afterlife command'='legacy action command'
         'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
         'kitchen wall 39'='kitchen wall 42'; 'original kitchen rack'='moved kitchen rack'

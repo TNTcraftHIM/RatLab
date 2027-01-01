@@ -85,6 +85,7 @@ try {
         Test-RoomsRejection host "${kind}:$($RatLabWire[$kind])" "${kind}:$($RatLabWire[$kind] - 1)" 'wire='
     }
     Test-RoomsRejection two " settings=$RatLabSettings" " settings=$($RatLabSettings - 1)" 'wire='
+    Test-RoomsRejection host 'FillRoles defaults on and follows the scenario preset' 'fill changed' 'FillRoles defaults on and follows the scenario preset'
     Test-RoomsRejection host 'TaskKick defaults on and only the host opts out' 'no host override' 'TaskKick defaults on and only the host opts out'
     Test-RoomsRejection one 'task kick wire contract' 'legacy wire contract' 'task kick wire contract'
     Test-RoomsRejection host 'cage timing is inactive without roles' 'cage timing active' 'cage timing is inactive'

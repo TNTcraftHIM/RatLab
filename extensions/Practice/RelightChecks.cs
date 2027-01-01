@@ -53,7 +53,6 @@ internal static partial class RoomChecks
     private static IEnumerator CheckRelight()
     {
         const GameGoal goal = ServiceTask.Relight;
-        const GoalPool pool = GoalPool.Relight | GoalPool.Priority;
         var game = GameManager.instance;
         var rat = Exercises.Mice[0];
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
@@ -104,7 +103,7 @@ internal static partial class RoomChecks
             void Draw(GameGoal spare)
             {
                 PracticeGoals.Replace((int)stock[0], (int)stock[1], (int)stock[2], (int)spare);
-                ServiceTask.Draw(game, pool);
+                ServiceTask.DrawPractice(game, GoalPool.Relight);
             }
             // 同一帧内暂时关闭所有原打火机的鼠拾取资格，验证无可用打火机时的退路。
             try
@@ -125,7 +124,7 @@ internal static partial class RoomChecks
             Draw(stock[3]);
             var deck = LayoutGoals();
             var targets = AccessTools.FieldRefAccess<GameManager, Dictionary<GameGoal, IGameGoalObject>>(game, "goalToObject");
-            Check("relight production draw replaces only the eligible opening and keeps the spare",
+            Check("relight practice draw replaces only the eligible opening and keeps the spare",
                 targets.TryGetValue(goal, out var card) && card is ServiceTask && card.GameGoal == goal &&
                 !ServiceTask.Experimental && deck.SequenceEqual(new[] { (int)stock[0], 1008, (int)stock[2], (int)stock[3] }) &&
                 !targets.ContainsKey(ServiceTask.Candles) && ReferenceEquals(targets[GameGoal.ExtinguishCandles], ordinary));

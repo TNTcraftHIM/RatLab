@@ -30,6 +30,9 @@ public sealed partial class TrioProbe
         (int)AccessTools.Method(KickType("TaskKick"), "Count").Invoke(null, new object[] { goal });
 
     private static int _kickRequests, _kickCounts;
+    private static (int Packets, int Calls, int Plays) _kickAudio;
+    private static Vector3? _kickPosition;
+    [ThreadStatic] private static bool _inKickSound;
     private static int _kickPrevious, _kickSubmitMs;
     private static double _kickDownAt;
     private static ulong _kickStation;
@@ -43,12 +46,39 @@ public sealed partial class TrioProbe
         harmony.Patch(AccessTools.Method(_session, "Handle"), prefix: Hook(nameof(ObserveKickWire)));
         harmony.Patch(AccessTools.Method(_session, "RequestKick"), prefix: Hook(nameof(ObserveKickSubmit)));
         harmony.Patch(AccessTools.Method(KickType("KickPrompt"), "Draw"), postfix: Hook(nameof(ObserveKickBar)));
+        harmony.Patch(AccessTools.Method(KickType("KickSound"), "Play"),
+            prefix: Hook(nameof(BeginKickSound)), finalizer: Hook(nameof(EndKickSound)));
+        harmony.Patch(AccessTools.Method(typeof(Extensions), nameof(Extensions.PlayOneShotWithParameters),
+            new[] { typeof(FMODUnity.EventReference), typeof(Vector3), typeof((string, float)[]) }),
+            prefix: Hook(nameof(ObserveKickSound)));
         if (!Host)
             return;
         harmony.Patch(AccessTools.Method(_task, "Draw"), prefix: Hook(nameof(KickPaperSeed)), finalizer: Hook(nameof(RestoreRandom)));
         foreach (var (type, handler) in new[] { (typeof(OpenFaucetInteractable), "__rpc_handler_1907421309"),
             (typeof(BeerTapInteractable), "__rpc_handler_3004362759") })
             harmony.Patch(AccessTools.Method(type, handler), prefix: Hook(nameof(ObserveClosing)));
+    }
+
+    // Ignore ordinary switch clicks and the bell's own sound. Observe only the native call inside KickSound.Play.
+    private static void BeginKickSound(ulong target)
+    {
+        if (_inKickSound || target != _kickStation)
+            _wireBad++;
+        _inKickSound = true;
+        _kickAudio.Calls++;
+    }
+
+    private static void EndKickSound() => _inKickSound = false;
+
+    private static void ObserveKickSound(FMODUnity.EventReference __0, Vector3 __1)
+    {
+        if (!_inKickSound)
+            return;
+        var expected = FMODUnity.RuntimeManager.PathToEventReference("event:/Interactions/LightSwitch/LightSwitch_Off");
+        if (__0.IsNull || !__0.Guid.Equals(expected.Guid))
+            _wireBad++;
+        _kickAudio.Plays++;
+        _kickPosition = __1;
     }
 
     // The same local entry serves host and guest chefs. Observe it without sending a test packet.
@@ -85,6 +115,11 @@ public sealed partial class TrioProbe
                     packet.Get<byte>("Bell") == (_round == 4 ? Math.Max(0, _kickCounts - 2) : 0) &&
                     packet.Get<byte>("Computer") == (_round == 6 ? 1 : 0) &&
                     packet.Get<byte>("Paper") == (_round == 4 ? Math.Min(2, _kickCounts) : 0);
+                break;
+            case "SabotageSound":
+                _kickAudio.Packets++;
+                valid &= !Host && sender == NetworkManager.ServerClientId && packet.Valid &&
+                    packet.Bytes == 13 && packet.SabotageTarget == _kickStation;
                 break;
             case "Paper":
                 valid &= Host && IsChef && KickPaperRound && packet.Valid && sender == Rat.OwnerClientId;
@@ -127,6 +162,7 @@ public sealed partial class TrioProbe
     private static void ConfigureKick()
     {
         _kickRequests = _kickCounts = 0;
+        _kickAudio = default;
         var cfg = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         if (!cfg.TryGetEntry<bool>("Chef", "TaskKick", out var kick) || !(bool)kick.DefaultValue || !Host && kick.Value)
             throw new InvalidOperationException("Unexpected task kick default or guest preference.");
@@ -137,11 +173,11 @@ public sealed partial class TrioProbe
         {
             cfg.SaveOnConfigSet = false;
             kick.Value = (bool)kick.DefaultValue;
-            foreach (var key in new[] { "GoalOvens", "GoalToilets", "GoalLock", "ExpandedGoals", "GoalPaper", "GoalPriority" })
+            foreach (var key in new[] { "GoalOvens", "GoalToilets", "GoalLock", "ExpandedGoals", "GoalPaper" })
             {
                 if (!cfg.TryGetEntry<bool>("Match", key, out var entry))
                     throw new InvalidOperationException("Missing Match/" + key);
-                entry.Value = KickPaperRound && key is "ExpandedGoals" or "GoalPaper" or "GoalPriority";
+                entry.Value = KickPaperRound && key is "ExpandedGoals" or "GoalPaper";
             }
         }
         finally { cfg.SaveOnConfigSet = save; }
@@ -202,8 +238,11 @@ public sealed partial class TrioProbe
     private static void VerifyKickEnd()
     {
         int done = _round <= 2 ? 0 : KickPaperRound ? 2 : 1;
-        Log($"KICK_WIRE requests={_kickRequests} counts={_kickCounts} frames={_wireFrames} invalid={_wireBad}");
+        int sounds = _round <= 2 ? 0 : KickPaperRound ? 4 : 1;
+        Log($"KICK_WIRE requests={_kickRequests} counts={_kickCounts} frames={_wireFrames} invalid={_wireBad} " +
+            $"audioPackets={_kickAudio.Packets} calls={_kickAudio.Calls} plays={_kickAudio.Plays}");
         Require(_wireBad == 0 && (Host ? _wireFrames == 0 : _wireFrames > 0) &&
+            _kickAudio == (Host ? 0 : sounds, sounds, sounds) &&
             _kickRequests == (!Host ? 0 : _round switch { 4 => 4, 6 => 1, _ => 0 }) &&
             _kickCounts == (Host ? 0 : _round switch { 4 => 4, 6 => 1, _ => 0 }),
             "kick requests and counts stay on the expected endpoints");
@@ -293,7 +332,7 @@ public sealed partial class TrioProbe
 
     private static void ObserveKickBar()
     {
-        if (_watchKick && Screen.StatusBarText.text == "正在回退" && Screen.StatusBar.fillAmount is > 0f and < 1f)
+        if (_watchKick && Screen.StatusBarText.text == "正在破坏" && Screen.StatusBar.fillAmount is > 0f and < 1f)
             _kickBar = true;
     }
 
@@ -460,6 +499,8 @@ public sealed partial class TrioProbe
             int count = Host || IsChef ? attempts : 0;
             int points = earned + (done ? 1 : 0);
             int requests = _kickRequests, counts = _kickCounts;
+            var audio = _kickAudio;
+            _kickPosition = null;
             _kickStation = goal == KickPaper ? 0 : ((NetworkBehaviour)target).NetworkObjectId + 1;
             _kickSubmitMs = _kickPrevious = -1;
             yield return Gate(key + "-aim");
@@ -468,7 +509,8 @@ public sealed partial class TrioProbe
                     yield return wait;
             yield return Gate(key + "-release");
             yield return Delay(.3f);
-            yield return Until("observed counter " + key, () => CounterValue(target) == after && KickCount(goal) == count, 4);
+            yield return Until("observed counter " + key, () => CounterValue(target) == after && KickCount(goal) == count &&
+                (after == before || _kickAudio.Plays > audio.Plays), 4);
             requests = _kickRequests - requests;
             counts = _kickCounts - counts;
             Require(requests == (after < before && Host && !IsChef ? 1 : 0) &&
@@ -484,6 +526,15 @@ public sealed partial class TrioProbe
                 yield return Gate(key + "-puzzle", pc.PuzzleText.text);
                 Require(PeerData(key + "-puzzle") == pc.PuzzleText.text, "same question after " + key);
             }
+            int packets = _kickAudio.Packets - audio.Packets, calls = _kickAudio.Calls - audio.Calls;
+            int plays = _kickAudio.Plays - audio.Plays, expected = after < before ? 1 : 0;
+            var source = target.transform.position;
+            static string Millimetres(Vector3 v) => $"{Ms(v.x)},{Ms(v.y)},{Ms(v.z)}";
+            string at = _kickPosition.HasValue ? Millimetres(_kickPosition.Value) : "-";
+            Log($"KICK_AUDIO goal={name} stage={stage} target={_kickStation} packets={packets} calls={calls} plays={plays} source={Millimetres(source)} at={at}");
+            Require(packets == (Host ? 0 : expected) && calls == expected && plays == expected &&
+                (expected == 0 ? !_kickPosition.HasValue : _kickPosition?.Equals(source) == true),
+                "native sabotage sound at the station only after progress falls " + key);
             Log($"KICK_SAMPLE goal={name} stage={stage} before={before} after={CounterValue(target)} count={KickCount(goal)} stars={Game.RestaurantRatingVar.Value} points={Points()} requests={requests} previous={_kickPrevious} counts={counts}");
             yield return Gate(key + "-checked");
         }

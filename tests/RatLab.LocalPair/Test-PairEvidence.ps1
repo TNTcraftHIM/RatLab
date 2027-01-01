@@ -29,6 +29,7 @@ function New-PairLog([string]$Role, [switch]$Pictures) {
     "$prefix round=0 t=1 OK local presets differ from the host and moved settings are gone"
     "$prefix round=0 t=1 OK MoveEmptyCage defaults on and respects the host opt-out"
     "$prefix round=0 t=1 OK TaskKick defaults on and only the host opts out"
+    "$prefix round=0 t=1 OK FillRoles defaults on and preserves the host opt-out"
     "$prefix round=0 t=1 OK cage timing defaults on but follows the local role switch before play"
     "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=$advancedChannel $RatLabLayout rats=11 chefs=8 tarot=14 gambler=8 bowl=23 trapEffects=13/24/25/26 plugins=$version"
     foreach ($round in 1..3) {
@@ -183,6 +184,7 @@ try {
         }
         Test-Rejection $path "settings=$RatLabSettings" "settings=$($RatLabSettings - 1)" "$side wrong wire version"
     }
+    Test-Rejection $logs.GuestLog "KickCounts:$($RatLabWire.KickCounts)," '' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'rats=11' 'rats=10' 'host wrong wire version'
     Test-Rejection $logs.HostLog 'rats=11' 'rats=12' 'host wrong wire version'
     Test-Rejection $logs.GuestLog 'chefs=8' 'chefs=7' 'one wrong wire version'
@@ -193,6 +195,8 @@ try {
     Test-Rejection $logs.GuestLog 'MoveEmptyCage defaults on' 'MoveEmptyCage defaults off' 'one incorrect empty cage preset'
     Test-Rejection $logs.HostLog 'TaskKick defaults on' 'TaskKick defaults off' 'host incorrect task kick preset'
     Test-Rejection $logs.GuestLog 'only the host opts out' 'both peers opt out' 'one incorrect task kick preset'
+    Test-Rejection $logs.HostLog 'preserves the host opt-out' 'overrides the host opt-out' 'host incorrect FillRoles preset'
+    Test-Rejection $logs.GuestLog 'FillRoles defaults on' 'FillRoles defaults off' 'one incorrect FillRoles preset'
     Test-Rejection $logs.HostLog 'cage timing defaults on' 'cage timing defaults off' 'host incorrect cage timing preset'
     Test-Rejection $logs.GuestLog 'follows the local role switch' 'ignores the local role switch' 'one incorrect cage timing preset'
     Test-Rejection $logs.HostLog 'both peers use host phone and cage timing' 'only phone' 'host round 1 wrong active feature flags'
