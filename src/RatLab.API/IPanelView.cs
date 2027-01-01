@@ -20,6 +20,8 @@ internal interface IPanelView : IDisposable
     /// <summary>选中页签的版式。list 为真是左边名单、右边详情，否则是一张纸。</summary>
     /// <returns>名单顶上这一帧按了「全开」是 true，「全关」是 false，都没按是 null。</returns>
     bool? Layout(string tab, bool list);
+    /// <summary>之后的行暂时不起作用，画淡。照样能改。每帧换版式时清掉，关着的组里自动画淡。</summary>
+    bool Muted { set; }
     /// <summary>名单里的一行，value 为 null 时没有开关。返回这一帧点了名字，next 是开关的新值。</summary>
     bool Item(string key, string title, Icon? icon, bool? value, bool? initial, Mark mark, bool selected, out bool next);
     /// <summary>之后的行画进右边的详情，直到下一个 Item。reset 是恢复键上的字，null 时不画；返回这一帧按了它。</summary>

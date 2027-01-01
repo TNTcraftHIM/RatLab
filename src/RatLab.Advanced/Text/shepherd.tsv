@@ -5,7 +5,7 @@ shepherd.use	抱住醒着的鼠按 {key}，把它策反成内鬼	Hold an awake r
 shepherd.tip	内鬼报点后，马上按 {key} 传到最近的报点旁。不能带着鼠传	When the Mole reports, quickly press {key} to teleport to the closest spot. You can't bring a rat.
 shepherd.note	内鬼和你一起赢，放开它才会报点。再策反另一只，前一个就变回老鼠。开局至少 3 只鼠才会出现。	The Mole wins with you and reports once released. Turn another rat and the old Mole goes back to its team. Needs at least 3 rats at the start.
 shepherd.swap	报点后传送时限（秒）	Teleport window after ping (s)
-shepherd.boost	空手朝内鬼标记加速（%）	Speed to ping, empty-handed (%)
+shepherd.boost	空手赶往报点加速（%）	Speed to ping, empty-handed (%)
 shepherd.recruit	策反	Recruit
 shepherd.replace-mole	换内鬼	Replace Mole
 shepherd.used	已策反	Recruited

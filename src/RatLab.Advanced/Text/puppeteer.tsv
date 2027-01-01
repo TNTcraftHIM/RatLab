@@ -3,9 +3,9 @@ puppeteer	傀儡师	Puppeteer
 puppeteer.use	空手按 {key} 披上瞄准的东西，或靠近队友、鼠尸，拿它当替身	Press {key} empty-handed to wear the item you aim at, or use a nearby teammate or corpse as a stand-in.
 puppeteer.tip	厨师抓走替身、拿走你披的东西或掀开碗时，你会加速逃跑	If the chef takes your stand-in, your item or your bowl, you get a burst of speed.
 puppeteer.cooldown	伪装冷却（秒）	Disguise cooldown (s)
-puppeteer.cost	伪装消耗饱食度（%）	Disguise cost (%)
+puppeteer.cost	伪装消耗饱食度（%）	Disguise cost (% Fullness)
 puppeteer.note	披成物品时不能互动，披成鼠时照常。厨师上当后，你能加速跑 2 秒。自己脱下不加速。	You can't interact as an item, but you can as a rat. Fool the chef and you run faster for 2s. Dropping the disguise yourself gives no speed.
-puppeteer.drain	维持伪装（%/秒）	Fullness drain (%/s)
+puppeteer.drain	维持伪装消耗饱食度（%/秒）	Disguise drain (% Fullness/s)
 puppeteer.action	伪装	Disguise
 puppeteer.drop	解除伪装	Drop disguise
 puppeteer.target	扮成{target}	Disguise as {target}

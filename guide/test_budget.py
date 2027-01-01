@@ -1196,15 +1196,15 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(build.room_labels(plugin, "Variants"), [
             "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix"])
         root = "模组设置 → 地图 → 地图来源 → "
-        restaurant = root + "原版餐厅 → 餐厅布局 → "
-        self.assertEqual(index["[Match] Mode"], root + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + table["rooms.challenge"][0])
+        restaurant = root + "餐厅 → 餐厅布局 → "
+        self.assertEqual(index["[Match] Mode"], root + "餐厅 · 自制地图 · 餐厅默认保持原图。" + table["rooms.challenge"][0])
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 开放厨房 · 失重厅",
             restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 每晚都不一样"
             " · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家 · 没画完的餐厅",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
-        self.assertEqual(index["[Match] Screen"], root + "原版餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
+        self.assertEqual(index["[Match] Screen"], root + "餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
         self.assertEqual(index["[Match] Layout"], restaurant + "原房重组挑战 → 房间布局 · " + table["rooms.remix-layouts"][0])
         self.assertEqual(index["[Match] Drawing"], root + "自制地图 → 拼房地图 · " + table["rooms.drawings"][0] + " · " + build.HOST_MAP)
         for array, key, count in (("Screens", "rooms.screens", 4), ("Drawings", "rooms.drawings", 5),

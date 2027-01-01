@@ -113,6 +113,9 @@ internal static partial class Scenarios
             UiProbe.Buttons.Contains(BoardText["board.reset-tab"]) == !Panel.ReadOnly &&
             UiProbe.Buttons.Contains(BoardText["board.reset-all"]) == !Panel.ReadOnly,
             "the disabled preset pins both switches, keeps the roles-off preview and exposes resets only on the host");
+        Require(UiProbe.Faded.Contains(text["host.fill"]) && !UiProbe.Faded.Contains(roles) && !UiProbe.Faded.Contains(tasks) &&
+            UiProbe.Faded.Contains(text["host.cage-check"]) == !Panel.ReadOnly,
+            "rows that wait for a switched-off system are faded, and the two system switches are not");
     }
 
     private static void CheckIndependentTaskPages(TextTable text)

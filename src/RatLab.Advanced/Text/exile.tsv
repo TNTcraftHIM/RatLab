@@ -5,7 +5,7 @@ exile.use	空手瞄准地面按 {key} 放光圈，沾到的鼠被带去闯关	Ai
 exile.tip	圈里没踩到鼠，或者它没通关，你的冷却减半	If no rat steps in, or it fails the trial, your cooldown is halved.
 exile.note	圈里没有鼠时会多留一会儿，踩进来就算。鼠要过跳绳或方向题，失误 3 次或超时就输，回来时位置暴露 3 秒。	An empty ring lingers for a moment, and stepping in counts. The rat faces ropes or directions. Three misses or running out of time reveals it for 3s on return.
 exile.time	放逐时限（秒）	Exile time limit (s)
-exile.cost	每次失误扣饱食度（%）	Fullness per mistake (%)
+exile.cost	每次失误扣饱食度（%）	Fullness lost per miss (%)
 exile.ring	光圈直径（身位）	Ring diameter (rat widths)
 exile.stay	光圈停留（秒）	Ring linger (s)
 exile.action	放逐	Banish

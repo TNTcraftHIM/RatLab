@@ -84,9 +84,9 @@ internal sealed partial class Board
         return key;
     }
 
-    private static void Flip(Key key, bool on)
+    private void Flip(Key key, bool on)
     {
-        key.Display(Plugin.Copy[on ? "toggle.on" : "toggle.off"], true, on ? Gold : Wheat, on ? Ink : Brown);
+        key.Display(Plugin.Copy[on ? "toggle.on" : "toggle.off"], true, on && !Muted ? Gold : Wheat, Muted ? Faded : on ? Ink : Brown);
         Move(key.Knob, on ? SwitchWidth - KnobSize - 8f : 8f, (SwitchHeight - KnobSize) / 2);
         var margin = on ? new Vector4(6, 0, KnobSize + 8, 0) : new Vector4(KnobSize + 8, 0, 6, 0);
         if (key.Text.margin != margin)

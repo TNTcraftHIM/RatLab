@@ -232,7 +232,7 @@ if ((Get-LobbyLabel 'host.fast-poison') -cne '快速下药' -or (Get-LobbyLabel 
     throw 'Wrong quick poisoning title.'
 }
 $pausedNote = Get-LobbyLabel 'home.challenge'
-$challengeNote = '短局固定两项任务，不分职业。切回餐厅后沿用原设置。'
+$challengeNote = '这种图只有两项固定任务，也不分职业。换回餐厅后，原来的设置还在。'
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
 $checks = '111000','116000','10000','30000','20000','00000'
 $allMaps = '111000','116000','10000','11000','12000','13000','14000','15000','16000',
@@ -326,7 +326,7 @@ function Get-MapButtons([int]$Page, [int]$Index) {
     $start = ($Page - 1) * 5
     $end = [math]::Min($manualKeys.Count, $start + 5)
     for ($i=$start; $i -lt $end; $i++) {
-        $marker = if ($Index -eq $i) { '• ' } else { '' }
+        $marker = if ($Index -eq $i) { '✓ ' } else { '' }
         "Button=$marker$($i+1). $(Get-LobbyLabel $manualKeys[$i])"
     }
     $first = ($Page % $pages) * 5 + 1
@@ -998,7 +998,7 @@ foreach ($role in 'host','one') {
             "F\t$tasksTab/host.expanded-goals\t扩展任务池\t$pool\td=1","F\t$tasksTab/host.goals\t随机任务点\t$shuffle\td=1",
             "B\t割面粉袋\t$flour\td=1","B\t烧餐巾\t$napkins\td=1",
             "P\t$tasksTab/extras\t",'B\t随机复活法阵\t1\td=1',"B\t随机电话号码\t$phone\td=1",'B\t任务锁定\t1\td=1')
-        if ($poisonTraps) { $required += 'N\t药夹毒发时间（秒）\t45\t1\td=45' }
+        if ($poisonTraps) { $required += 'N\t药夹毒发（秒）\t45\t1\td=45' }
         if ($maps) { $required += 'P\tratlab.rooms\t地图与房间','P\tratlab.rooms/maps\t地图\tt=maps','P\tratlab.rooms/maps/rooms\t' }
 
         $records = @(Get-LobbyRows $rules)
@@ -1104,13 +1104,17 @@ foreach ($role in 'host','one') {
             $notes = @()
             foreach ($tag in $tags) {
                 $key,$value = $tag.Split('|')
-                if ($value) { $expected += "C\t$(Get-LobbyLabel $key)\t$(Get-LobbyLabel $value)" }
+                if ($value) {
+                    # The first option is the default. Any other one carries the changed mark.
+                    $mark = if ([array]::IndexOf($choiceKeys[$key],$value) -gt 0) { '\tm=1' } else { '' }
+                    $expected += "C\t$(Get-LobbyLabel $key)\t$(Get-LobbyLabel $value)$mark"
+                }
                 else { $notes += Get-LobbyLabel $key }
             }
             if (($mapNotes -join '|') -cne ($notes -join '|')) { throw "Wrong layout hints $role-$stage" }
             if (($choices -join '|') -cne [regex]::Unescape($expected -join '|')) { throw "Wrong named map choices $role-$stage" }
             $hints = $mapNotes -join ' '
-            $objectives = if ($type -eq 2) { '2～4 人，真人单厨。敲响服务铃，让水槽溢水。' } else { '2～4 人，真人单厨。敲响服务铃，触发警报器。' }
+            $objectives = if ($type -eq 2) { '2～4 人，一名真人当厨师。敲响服务铃，让水槽溢水。' } else { '2～4 人，一名真人当厨师。敲响服务铃，触发警报器。' }
             if ($challenge -and ($hints.Contains('职业对抗') -or $hints.Contains('任务异化') -or
                 $hints.Contains('隔断') -or $hints.Contains('2～16') -or @($mapNotes -ceq $challengeNote).Count -ne 1 -or
                 $mapNotes[0] -cne $challengeNote -or $mapNotes[-1] -cne $objectives)) {
@@ -1140,7 +1144,7 @@ foreach ($role in 'host','one') {
             $stable = $stable.Replace("N`t挣脱所需按键（次）`t12`t1`td=8","N`t挣脱所需按键（次）`t10`t1`td=8")
         }
         if ($stage -ceq 'PoisonTraps-changed') {
-            $stable = $stable.Replace("B`t鼠夹抹药`t0`td=1","B`t鼠夹抹药`t0`td=1|N`t药夹毒发时间（秒）`t45`t1`td=45")
+            $stable = $stable.Replace("B`t鼠夹抹药`t0`td=1","B`t鼠夹抹药`t0`td=1|N`t药夹毒发（秒）`t45`t1`td=45")
         }
         if ($stage -ceq 'before') { $original[$role] = $normalized; $config = $stable }
         elseif ($stable -cne $config) { throw "Unrelated settings changed $role-$stage" }
