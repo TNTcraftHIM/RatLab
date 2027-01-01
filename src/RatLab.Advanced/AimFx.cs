@@ -93,21 +93,39 @@ internal static class AimFx
         FMODUnity.RuntimeManager.PathToEventReference("event:/Interactions/Pickup").Play(spot);
     }
 
-    // 厨师技能就绪时，脚下的预览圈跟着准星走。它不标出任何一只鼠。
-    internal static void Preview(ChefController chef)
+    // 按住技能键时只给厨师本人看。放逐者的淡光圈跟着准星走，赌徒的圈线跟着脚下走。都不标出任何一只鼠。
+    internal static void Preview(ChefController chef, bool gamble = false)
     {
-        float radius = chef ? Exiler.RingRadius : 0;
-        if (!(radius > 0) || !DuelAim.TryView(chef, out var view) ||
-            !DuelAim.Ray(chef, view, out var origin, out var direction) ||
-            !ExileAim.Spot(chef, origin, direction, preview: true, out var spot))
+        float radius = !chef ? 0 : gamble ? Gambler.RingRadius : Exiler.RingRadius;
+        if (!(radius > 0) || !Spot(chef, gamble, out var spot))
         {
             if (_preview)
                 _preview.SetActive(false);
             return;
         }
+        // 开局三选一换了流派，上一种预览还留着。
+        if (_preview && _preview.TryGetComponent<GambleFloor>(out _) != gamble)
+        {
+            Object.Destroy(_preview);
+            _preview = null;
+        }
         if (!_preview)
-            _preview = Build("RatLab · 放逐预览", chef, preview: true);
-        Place(_preview, spot, radius, Brightness * PreviewDimmer);
+            _preview = Build(gamble ? "RatLab · 赌徒预览" : "RatLab · 放逐预览", chef, preview: true, gamble);
+        if (gamble)
+            _preview.GetComponent<GambleFloor>().Trace(radius);
+        Place(_preview, spot, radius, gamble ? 0f : Brightness * PreviewDimmer);
+    }
+
+    // 现在松开，圈会落在哪。赌徒的圆心和房主起手时取的是同一点。
+    private static bool Spot(ChefController chef, bool gamble, out Vector3 spot)
+    {
+        spot = default;
+        if (!gamble)
+            return DuelAim.TryView(chef, out var view) && DuelAim.Ray(chef, view, out var origin, out var direction) &&
+                ExileAim.Spot(chef, origin, direction, preview: true, out spot);
+        var body = chef.CharacterController.bounds;
+        spot = new Vector3(body.center.x, body.min.y, body.center.z);
+        return true;
     }
 
     private static void Hide()
@@ -184,7 +202,7 @@ internal static class AimFx
             _inkSoft = Ink(chef, 90, .6f);
         }
         if (gamble)
-            return GambleFloor.Build(name, _ink);
+            return GambleFloor.Build(name, preview ? _inkSoft : _ink, preview);
         if (!_curb)
             _curb = Curb();
         var ring = new GameObject(name);

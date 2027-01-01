@@ -39,7 +39,7 @@ Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3
 Every rat gets a role by default. Select a name for its controls, what to do when you're caught and how the other side beats it.
 
 <table>
-<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="A white ring marks a rat on the table at the end of a red beam"><br><b>See the white ring? Tap Sprint to duel.</b> Only you can see the red beam and the ring.</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="A robot chef chases a rat across the dining room"><br><b>The robot does the running.</b> The chef just picks up.</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="A white ring marks a rat on the table at the end of a red beam"><br><b>Hold Sprint to aim, let go to duel.</b> Only you can see the red beam and the ring.</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="A robot chef chases a rat across the dining room"><br><b>The robot does the running.</b> The chef just picks up.</td></tr>
 <tr><td width="50%" valign="top"><img src="release/shots/role-lightning.jpg" width="1600" height="900" alt="Lightning strikes and the chef drops a rat"><br><b>One bolt, and the chef lets go.</b> From any distance.</td><td width="50%" valign="top"><img src="release/shots/role-glider.jpg" width="1600" height="900" alt="A rat glides across the dining room above the tables"><br><b>Up the wall, off the wall</b> and over the tables.</td></tr>
 </table>
 

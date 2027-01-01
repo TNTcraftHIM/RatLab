@@ -3443,7 +3443,8 @@ static void CheckCardActions(ModuleDefinition plugin)
             LoadInt(i.Previous) == 32), "Send and display the wager ring as effect 32.");
     Call(signal, "Session", "Emit");
     Call(Method("AimFx", "Play"), "Gambler", "get_RingRadius");
-    Call(Method("GamblerView", "OnPress"), "AimFx", "GambleLit");
+    Call(Method("GamblerView", "get_CanCast"), "AimFx", "GambleLit");
+    Calls(Method("GamblerView", "OnPress"), Method("GamblerView", "get_CanCast").FullName);
     Require(Call(tick, "Gamble", "Tick").Previous.Operand is MethodReference { FullName: clock },
         "Expire the wager on the server clock.");
     Call(Method("Gambler", "OnEnd"), "Gamble", "Reset");
@@ -3479,8 +3480,8 @@ static void CheckTarotDraw(ModuleDefinition plugin)
 
     // 笼内可用职业由 RoleInfo.AllowWhile 决定。输入先经过 RoleRuntime 的
     // 通用情形门禁，再交给 Tarot 自己的 Ready/Draw，不能再依赖旧 Jobs.CageBlocks。
-    var roleInput = Method("LocalView", "PressRole");
-    Calls(roleInput, Method("RoleRuntime", "Blocked").FullName, hasThis: false);
+    Call(Method("LocalView", "PressRole"), "LocalView", "Ready");
+    Call(Method("LocalView", "Ready"), "RoleRuntime", "Blocked");
     var ready = Method("Tarot", "Ready");
     Call(ready, "RatStatus", "Free");
     var aim = Method("Tarot", "Aim");
@@ -4303,7 +4304,10 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var press = Method("DuelAim", "TryRequest");
     var local = Method("DuelAim", "TrySelect");
     Call(Method("DuelMark", "LateUpdate"), "DuelAim", "TrySelect");
-    Call(Method("GunslingerView", "OnTick"), "DuelMark", "Preview");
+    // 只有按着的时候才画，松开由 RoleStage 收。
+    Call(Method("GunslingerView", "OnAim"), "DuelMark", "Preview");
+    Call(Method("ExilerView", "OnAim"), "AimFx", "Preview");
+    Call(Method("GamblerView", "OnAim"), "AimFx", "Preview");
     var hit = Method("DuelAim", "Hit");
     var select = Method("DuelAim", "Select");
     var touched = Method("DuelAim", "Touched");
@@ -5506,7 +5510,8 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     // 同一个按键先让给法阵，再交给已登记的 Medium Role API。
     var startsAltar = Method("LocalView", "StartsAltar");
     var pressRole = Method("LocalView", "PressRole");
-    Calls(pressRole, startsAltar.FullName, hasThis: false);
+    Call(pressRole, "LocalView", "Free");
+    Calls(Method("LocalView", "Free"), startsAltar.FullName, hasThis: false);
     var altarInput = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
     Require(startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset &&
             i.Operand is FieldReference { Name: "PossibleInteractables" }) &&

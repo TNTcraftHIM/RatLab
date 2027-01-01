@@ -134,9 +134,19 @@ internal sealed class Gambler : RoleLogic
 
 internal sealed class GamblerView : RoleView
 {
+    private bool CanCast => Gamble.CanUse(Chef) && !AimFx.GambleLit(Chef);
+
+    // 按住时脚下的圈线跟着自己走，松开把圈留在那里。
+    protected override bool OnAim(bool held)
+    {
+        bool ready = held && CanCast;
+        AimFx.Preview(ready ? Chef : null, gamble: true);
+        return ready;
+    }
+
     protected override bool OnPress(ref NetworkObject target)
     {
-        if (Gamble.CanUse(Chef) && !AimFx.GambleLit(Chef))
+        if (CanCast)
             return true;
         NativeHud.Denied();
         return false;

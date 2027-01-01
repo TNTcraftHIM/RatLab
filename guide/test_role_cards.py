@@ -281,7 +281,7 @@ class RoleCardTests(unittest.TestCase):
         cards = {short: page.split(f'<article aria-labelledby="title-{short}">')[1].split("</article>")[0]
                  for short in ("hunter", "tarot", "gambler", "medium")}
         for short, phrases in (("hunter", ("每 2.3 秒报一次", "every 2.3s")), ("tarot", (">43 秒<", ">43s<")),
-                               ("gambler", ("圈灭时从 7 米内随机抽一只鼠", "within 7 m", "9 秒内走近", "within 9s", ">49 秒<", ">49s<"))):
+                               ("gambler", ("圈灭时抽 7 米内一只鼠", "within 7 m", "9 秒内走近", "within 9s", ">49 秒<", ">49s<"))):
             for phrase in phrases:
                 self.assertIn(phrase, cards[short])
         self.assertIn('<span class="key">G</span>', cards["medium"])

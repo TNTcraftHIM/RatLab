@@ -49,6 +49,8 @@ internal sealed class RoleStage : IRoleSeat
     // 没有画面时是 null，跟着有没有生效走。
     internal bool? Glow { get; private set; }
     internal float Boost => _view?.Boost ?? 0f;
+    // 正按着技能键瞄准，松开才放。
+    internal bool Aiming { get; private set; }
 
     internal void Numbers(IReadOnlyList<RoleValues> roles, Func<ulong, Role> find)
     {
@@ -93,6 +95,7 @@ internal sealed class RoleStage : IRoleSeat
 
     private void Close()
     {
+        StopAim();
         var (view, role) = (_view, _role);
         // 先摘下来再调，OnEnd 出错时不会再收一遍。
         _view = null;
@@ -121,6 +124,39 @@ internal sealed class RoleStage : IRoleSeat
             Fill = _view.AskFill();
             Glow = _view.AskGlow();
         });
+    }
+
+    // 这一帧该不该放出去。pressed 是刚按下，holding 是还按着，ready 是情形和冷却都允许放。
+    // 要瞄准的等松开，其余一按就放。瞄准途中放不了了，或画面说不行、出了错，这一下作废，要重新按。
+    internal bool Fires(bool pressed, bool holding, bool ready)
+    {
+        bool began = Aiming;
+        if (!ready || (!began && !pressed))
+        {
+            StopAim();
+            return false;
+        }
+        bool aiming = false;
+        if (_view != null)
+            Guard(_role, () => aiming = _view.AskAim(true));
+        if (!aiming)
+        {
+            StopAim();
+            return !began;
+        }
+        Aiming = true;
+        // 一帧之内点了一下，按下和松开一起到，照样放。
+        return !holding;
+    }
+
+    // 松开、作废和收尾都走这里，预览只收一次。
+    internal void StopAim()
+    {
+        if (!Aiming)
+            return;
+        Aiming = false;
+        if (_view != null)
+            Guard(_role, () => _view.AskAim(false));
     }
 
     // 所有职业同一种请求。目标是刚问过画面的那一个，房主不重新选。作者可以在这一刻换目标或不发。

@@ -129,6 +129,7 @@ internal sealed class TableView : RoleView
     internal NetworkObject Chosen;
     internal delegate bool PressRule(ref NetworkObject target);
     internal PressRule Pressed;
+    internal Func<bool, bool> Aimed = _ => false;
     internal Action<TableView, RoleSignal> Received = (_, _) => { };
 
     internal TableView(List<string> log) => Log = log;
@@ -142,6 +143,7 @@ internal sealed class TableView : RoleView
     protected override void OnTick() { Log.Add("view tick"); Tick(this); }
     protected override void OnEnd() => Log.Add("view end");
     protected override NetworkObject Target() => Chosen;
+    protected override bool OnAim(bool held) { Log.Add(held ? "aim" : "aim off"); return Aimed(held); }
     protected override bool OnPress(ref NetworkObject target) => Pressed?.Invoke(ref target) ?? base.OnPress(ref target);
     protected override string Blocked() => "pepper.nobody";
     protected override string Status() => "3/5";

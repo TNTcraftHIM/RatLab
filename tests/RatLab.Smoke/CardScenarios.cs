@@ -940,7 +940,13 @@ internal static partial class Scenarios
         static void Cast()
         {
             if (Chef.IsOwner)
-                PressShift();
+            {
+                int rings = UiProbe.GambleRings.Count;
+                HoldShift();
+                Require(UiProbe.BigRingAimed && UiProbe.GambleRings.Count == rings, "holding the key shows only the chef the circle");
+                ReleaseShift();
+                Require(!UiProbe.BigRingAimed, "the circle around the chef goes when the key is released");
+            }
             else
                 Bus.Inject(Chef.OwnerClientId,
                     PressPacket(RoleKeys.Of(ChefStyle.Gambler), Net.ServerTime.Time, default, Vector3.forward));

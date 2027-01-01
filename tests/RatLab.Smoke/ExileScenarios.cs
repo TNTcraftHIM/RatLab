@@ -98,7 +98,10 @@ internal static partial class Scenarios
             {
                 GunRange.Objects = objects;
                 int sent = messages.Sent.Count;
-                PressExile();
+                HoldShift();
+                Require(UiProbe.RingAimed && messages.Sent.Count == sent, "holding the key only previews the ring");
+                ReleaseShift();
+                Require(!UiProbe.RingAimed, "the preview goes when the key is released");
                 Require(messages.Sent.Count == sent + (lands ? 1 : 0) &&
                     (!lands || messages.Sent.Last().Bytes.SequenceEqual(DuelPacket(0, style: ChefStyle.Exile))), reason);
             }

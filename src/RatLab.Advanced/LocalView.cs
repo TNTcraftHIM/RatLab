@@ -130,7 +130,10 @@ internal static class LocalView
         OrdinaryHalf = frame.Job == Job.Fighter && frame.Struggle == 1 &&
             (frame.Wait > 0 || frame.EscapeLock > 0 || (!newRound && !newActor && OrdinaryHalf));
         if (newRound || newActor)
+        {
             NativeHud.Reset();
+            RoleRuntime.View.StopAim();
+        }
         // 百变鼠换成欺诈师后，同帧的分身可能在 Draw 前复制鼠身材质。
         if (newRound || newActor || _state.WispActorPlusOne != frame.WispActorPlusOne)
             WispVisual.Reset();
@@ -266,24 +269,35 @@ internal static class LocalView
     // 登记过的职业不分鼠和厨师，都从这里按。能不能放和技能条问的是同一处。
     private static void PressRole(Role role)
     {
-        if (role.Passive || !AcceptInput)
-            return;
+        var stage = RoleRuntime.View;
         var input = InputController.instance;
-        if (!(role.Side == RoleSide.Chef ? input.GetSprintStarted() : input.GetTauntTriggered()))
+        bool chef = role.Side == RoleSide.Chef, open = !role.Passive && AcceptInput;
+        bool pressed = open && (chef ? input.GetSprintStarted() : input.GetTauntTriggered());
+        if (!pressed && !stage.Aiming)
             return;
         var me = GameManager.instance.GetControlledPlayerController();
-        if (!Matches(me) || !me.CanControlCharacter() || RatStatus.Stunned(me) || (me is RatController rat && SkillExpired(rat)) ||
-            (me is GhostController ghost && StartsAltar(ghost)))
-            return;
+        bool free = open && Free(me), ready = free && Ready(role, me);
+        bool holding = open && (chef ? input.GetSprint() : input.PlayerInput.actions["Taunt"].IsPressed());
+        if (stage.Fires(pressed, holding, ready))
+        {
+            RoleRuntime.Press(role);
+            stage.StopAim();
+        }
+        else if (pressed && free && !ready && chef)
+            NativeHud.Denied();
+    }
+
+    private static bool Free(PlayerController me) => Matches(me) && me.CanControlCharacter() && !RatStatus.Stunned(me) &&
+        !(me is RatController rat && SkillExpired(rat)) && !(me is GhostController ghost && StartsAltar(ghost));
+
+    private static bool Ready(Role role, PlayerController me)
+    {
         bool held = me is RatController { IsHeldByChef: true } && RoleGate.TakesTug(role);
         // 傀儡师的 BoostUntil 是脱身加速，伪装本身看当前是否披着物品或替身，冷却或钻碗时仍可再按揭开。
         bool active = _state.Job == Job.Puppeteer
             ? me is RatController wearer && (Puppet.IsActor(wearer) || Puppet.IsPropActor(wearer))
             : _state.BoostUntil > me.NetworkManager.ServerTime.Time;
-        if (held || active || (RoleRuntime.Blocked(role, me) == Situation.None && (role.OwnCooldown || _state.Wait <= FrameAge)))
-            RoleRuntime.Press(role);
-        else if (role.Side == RoleSide.Chef)
-            NativeHud.Denied();
+        return held || active || (RoleRuntime.Blocked(role, me) == Situation.None && (role.OwnCooldown || _state.Wait <= FrameAge));
     }
 
     // 两个动作绑在同一个键上时，对着能用的法阵按下去只算用法阵。
