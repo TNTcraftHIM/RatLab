@@ -6,7 +6,7 @@ group.layouts	摆法与扩建	Layouts & rooms
 group.challenges	短局	Short games
 group.scenarios	专项练习	Scenarios
 title.laser	{0} · 发起决斗	{0} · Duel
-hint.laser	瞄准陪练鼠，看到白圈后按 {0} 发起决斗	Aim at the rat. When the white ring appears, press {0} to start the duel.
+hint.laser	按住 {0} 瞄准陪练鼠，看到白圈就松开决斗	Hold {0} to aim. Release when the rat has a white ring.
 hint.fighter	按 G 让厨师松手，试试冲刺免耗的爆发。按 R 再练挣脱	Press G to get released and try Burst. Press R to practice escaping again.
 hint.thunder	按 G 在抱鼠和拿奶酪之间切换，观察落雷后厨师松手和眩晕	Press G to switch between a rat and cheese. Watch the chef drop it and get stunned.
 hint.exiler	按 G 让陪练跑动。命中后换到鼠的视角闯关	Press G to make the rat run. On a hit, take control of the rat in the trial.

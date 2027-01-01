@@ -270,24 +270,30 @@ internal static class Program
             }
         }
 
-        int[] pool = { 16, 17 };
+        int[] pool = { 16, 17, 7, 18, 20, 21, 22, 23 };
         foreach (var map in reordered)
-            Check(ShortcutRoute.Selected(12, 0, map.Code, 42) == (map.Room is 16 or 17) &&
+            Check(ShortcutRoute.Selected(12, 0, map.Code, 42) &&
                 ShortcutRoute.Selected(8, 0, map.Code, 42) == furniture.Contains(map),
-                $"furniture and random overhaul use separate pools for route {map.Code}");
-        for (int slot = 0; slot < pool.Length; slot++)
+                $"random overhaul accepts every layout and furniture keeps its own row for route {map.Code}");
+        // 前一局是原图、扩建或任一重排图。八张图等概率，扣掉上一张，抽中家具图时再抽一次摆法。
+        foreach (int previous in reordered.Select(map => (int)map.Code).Prepend(4).Prepend(0))
         {
-            int calls = 0;
-            byte wire = ShortcutRoute.Choose(11, false, (min, limit) =>
+            var last = reordered.FirstOrDefault(map => map.Code == previous);
+            int lastRoom = furniture.Contains(last) ? 7 : last.Room;
+            int[] rooms = pool.Where(room => room != lastRoom).ToArray();
+            for (int slot = 0; slot < rooms.Length; slot++)
             {
-                Check(min == 0 && limit == pool.Length, "one equally likely index per restaurant layout");
-                calls++;
-                return slot;
-            });
-            var pick = reordered.Single(r => r.Room == pool[slot]);
-            Check(calls == 1 && wire == pick.Code && ShortcutRoute.Room(wire) == pick.Room &&
-                ShortcutRoute.ReorderLayout(wire) == pick.Layout && ShortcutRoute.Selected(12, 0, wire, 0),
-                $"each round draws once and publishes the same layout as manual room {pick.Room}");
+                int[] limits = rooms[slot] == 7 ? new[] { rooms.Length, furniture.Length } : new[] { rooms.Length };
+                int calls = 0;
+                byte wire = ShortcutRoute.Choose(11, false, (min, limit) =>
+                {
+                    Check(min == 0 && limit == limits[calls], $"equal chances after route {previous}");
+                    return calls++ == 0 ? slot : 0;
+                }, (byte)previous);
+                Check(calls == limits.Length && wire != previous && ShortcutRoute.Selected(12, 0, wire, 0) &&
+                    ShortcutRoute.NormalizeRoom(ShortcutRoute.Room(wire)) == rooms[slot],
+                    $"random overhaul after route {previous}, slot {slot} returned {wire}");
+            }
         }
         static int NoDraw(int min, int limit) => throw new InvalidOperationException("Manual map selection drew a room.");
         for (int room = 0; room <= byte.MaxValue; room++)

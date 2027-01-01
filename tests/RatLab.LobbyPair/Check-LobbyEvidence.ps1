@@ -833,8 +833,9 @@ foreach ($role in 'host','one') {
             '18 code 27 layout 17','20 code 29 layout 22','21 code 30 layout 23','22 code 31 layout 16','23 code 32 layout 24') {
             $null = Get-LobbyRecord " OK manual room $route$"
         }
-        $null = Get-LobbyRecord ' OK random overhaul draw 0 code 25$'
-        $null = Get-LobbyRecord ' OK random overhaul draw 1 code 26$'
+        foreach ($draw in '0 code 25','1 code 26','3 code 27','4 code 29','5 code 30','6 code 31','7 code 32') {
+            $null = Get-LobbyRecord " OK random overhaul draw $draw$"
+        }
         foreach ($draw in '0 code 17 layout 1','1 code 18 layout 2','2 code 19 layout 3','3 code 20 layout 4',
             '4 code 21 layout 8','5 code 22 layout 9','6 code 23 layout 11','7 code 24 layout 12') {
             $null = Get-LobbyRecord " OK shuffled furniture draw $draw$"
@@ -851,7 +852,7 @@ foreach ($role in 'host','one') {
     } else {
         if ($lines -cmatch ' (?:map|browser) stage=') { throw 'Unexpected map selections.' }
     }
-    if (@($lines -cmatch ' OK random overhaul draw ').Count -ne 2 * [int]$maps) { throw "Wrong random overhaul size $role" }
+    if (@($lines -cmatch ' OK random overhaul draw ').Count -ne 7 * [int]$maps) { throw "Wrong random overhaul size $role" }
     if (@($lines -cmatch ' OK shuffled furniture draw ').Count -ne 8 * [int]$maps) { throw "Wrong shuffled furniture size $role" }
     if (@($lines -cmatch ' OK manual room ').Count -ne $manualKeys.Count * [int]$maps) { throw "Unexpected manual rooms $role" }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }

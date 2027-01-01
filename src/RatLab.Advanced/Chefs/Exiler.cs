@@ -63,9 +63,13 @@ internal sealed class ExilerView : RoleView
         return false;
     }
 
-    // 能放时脚下的预览圈跟着准星走。
-    protected override void OnTick() => AimFx.Preview(Wait <= 0f && Exile.Ready(Chef) ? Chef : null);
-    protected override void OnEnd() => AimFx.Preview(null);
+    // 按住时淡光圈跟着准星走，松开放在那里。
+    protected override bool OnAim(bool held)
+    {
+        bool ready = held && Exile.Ready(Chef);
+        AimFx.Preview(ready ? Chef : null);
+        return ready;
+    }
 
     protected override string Blocked() => Away ? "exile.active" : null;
     protected override string Status() => Away || Wait > 0f ? null : Exiler.Text["exile.action"];

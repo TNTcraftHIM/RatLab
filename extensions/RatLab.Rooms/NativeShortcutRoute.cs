@@ -6,8 +6,8 @@ namespace RatLab.Rooms;
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
-    // 随机大改只抽开放厨房和失重厅，与「每晚都不一样」分开抽。
-    private static readonly int[] ReorderPool = { 16, 17 };
+    // 随机大改从八张手选图里等概率抽。抽中「每晚都不一样」时，再抽这一晚的摆法。
+    private static readonly int[] ReorderPool = { 16, 17, 7, 18, 20, 21, 22, 23 };
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     internal const int LastRoom = 23;
     internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityAnomalyLayout = 15;
@@ -70,21 +70,19 @@ internal static class ShortcutRoute
     // 房主在本局提议前抽一次。配置里的随机选项不占用线上房型编号。
     internal static byte Choose(int room, bool screen, System.Func<int, int, int> range, byte previous = 0)
     {
+        if (room == RandomReorder)
+            room = Draw(ReorderPool, NormalizeRoom(Reorder(previous).Room), range);
         if (!screen && NormalizeRoom(room) == FirstReorder)
-        {
-            // 把上一局的位置从抽签范围中扣掉，抽到它以后的位置顺延一格。
-            int skip = System.Array.IndexOf(FurnitureCodes, (int)previous);
-            int index = range(0, FurnitureCodes.Length - (skip >= 0 ? 1 : 0));
-            if (skip >= 0 && index >= skip)
-                index++;
-            return (byte)FurnitureCodes[index];
-        }
-        return Encode(room switch
-        {
-            0 => range(1, RandomRooms + 1),
-            RandomReorder => ReorderPool[range(0, ReorderPool.Length)],
-            _ => room
-        }, screen);
+            return (byte)Draw(FurnitureCodes, previous, range);
+        return Encode(room == 0 ? range(1, RandomRooms + 1) : room, screen);
+    }
+
+    // 把上一局的位置从抽签范围中扣掉，抽到它以后的位置顺延一格。
+    private static int Draw(int[] pool, int previous, System.Func<int, int, int> range)
+    {
+        int skip = System.Array.IndexOf(pool, previous);
+        int index = range(0, pool.Length - (skip >= 0 ? 1 : 0));
+        return pool[skip >= 0 && index >= skip ? index + 1 : index];
     }
 
     internal static byte Encode(int room, bool screen = false)

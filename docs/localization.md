@@ -140,7 +140,7 @@
 | 地图、地图来源 | Maps, Map source | 来源选餐厅或自制地图 |
 | 餐厅、餐厅布局 | Restaurant, Restaurant layout | 保持原图、随机大改、手选地图、单间扩建、原房重组挑战 |
 | 单间扩建、扩建房间 | Add a room, Extra room | 单间随机只抽 1～5，6「传菜间」需手选 |
-| 随机大改 | Random overhaul | `rooms.random-reorder` 对应 11，只抽 16 开放厨房或 17 失重厅，各占一半 |
+| 随机大改 | Random overhaul | `rooms.random-reorder` 对应 11，从 8 张手选图里等概率抽，避开上一局那张 |
 | 手选地图、地图 | Pick a map, Map | [中英文名称和顺序](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)取自 `ManualMaps` 和 [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)。共 8 项（含「每晚都不一样」/ Different Every Night） |
 | 桌间隔断 | Dining divider | 「餐厅」中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战或餐厅重排时隐藏 |
 | 不加隔断、随机、靠厨房开洞、靠窗开洞 | No divider, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |

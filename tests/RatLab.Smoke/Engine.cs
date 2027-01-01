@@ -103,7 +103,7 @@ public static class UiProbe
     public static Interactable[] Interactables = Array.Empty<Interactable>();
     public static int Thunder, Projections;
     public static int Denials, DuelMisses, MarkHits;
-    public static bool SightOn;
+    public static bool SightOn, RingAimed, BigRingAimed;
     public static readonly List<(ulong Actor, double Until, bool Flash)> DuelWarnings = new();
     // What the local role hands to the skill bar, and the sound of a finished cooldown.
     public static (string Status, string Blocked, string Hint, float? Fill) Bar;
@@ -256,7 +256,7 @@ namespace UnityEngine.InputSystem
 
     public sealed class PlayerInput : Component
     {
-        public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new(), ["Interact_Use"] = new(), ["Interact_Use_2"] = new() };
+        public readonly Dictionary<string, InputAction> actions = new() { ["Taunt"] = new(), ["Jump"] = new(), ["Interact_Use"] = new(), ["Interact_Use_2"] = new() };
     }
 }
 namespace UnityEngine.UI

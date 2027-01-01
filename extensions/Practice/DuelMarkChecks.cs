@@ -49,6 +49,8 @@ internal static partial class RoomChecks
 
     private static T MarkPart<T>(string field) where T : class =>
         AccessTools.Field(typeof(DuelMark), field).GetValue(AccessTools.Field(typeof(DuelMark), "_mark").GetValue(null)) as T;
+    private static bool MarkLit() => AccessTools.Field(typeof(DuelMark), "_mark").GetValue(null) as DuelMark &&
+        MarkPart<LineRenderer>("_line").enabled;
     // 现在圈套着谁，没套就是空的。
     private static RatController Ringed() => MarkPart<MeshRenderer>("_ring").enabled ? MarkPart<RatController>("_rat") : null;
 
@@ -140,12 +142,17 @@ internal static partial class RoomChecks
     {
         RingProbe.Entered = null;
         RingProbe.Shot = shot;
-        shot.Before = Ringed();
-        DrillInput.PressSprint = true;
+        bool dark = !MarkLit();
+        DrillInput.PressSprint = DrillInput.HoldSprint = true;
         yield return null;
         DrillInput.PressSprint = false;
+        yield return null;
+        shot.Before = Ringed();
+        Check("the laser sight shows only while the key is held, and holding it fires nothing", dark && MarkLit() && !shot.Fired);
+        DrillInput.HoldSprint = false;
+        yield return null;
         RingProbe.Shot = null;
-        Check("the ring before the press is already on whatever the press takes", shot.Fired && shot.Before == shot.Target);
+        Check("the ring under the held key is already on whatever letting go takes", shot.Fired && shot.Before == shot.Target);
         if (!shot.Fired)
             yield break;
         yield return null;
@@ -196,7 +203,7 @@ internal static partial class RoomChecks
         }
         finally
         {
-            DrillInput.PressSprint = false;
+            DrillInput.PressSprint = DrillInput.HoldSprint = false;
             chef.Acceleration = push;
             Session.Style = style;
         }

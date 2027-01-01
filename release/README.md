@@ -20,7 +20,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 ![A robot chef chases a rat across the dining room](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role-robot.jpg)
 
-**8 chef styles.** Pick from up to 3 at the start. Send a robot after the rats or recruit a mole. Only the Gunslinger sees the laser sight. Aim until a white ring marks a rat, then tap **Sprint** to duel. As the Gambler, tap **Sprint** empty-handed to cast a circle at your feet. When it fades, it picks an eligible rat inside at random. Lift one of three bowls. Guess right? Grab the rat.
+**8 chef styles.** Pick from up to 3 at the start. Send a robot after the rats or recruit a mole. Only the Gunslinger sees the laser sight. Hold **Sprint** to aim and let go when a white ring marks a rat. As the Gambler, hold **Sprint** empty-handed to see a circle at your feet and let go to cast it. When it fades, it picks an eligible rat inside at random. Lift one of three bowls. Guess right? Grab the rat.
 
 **The chef can sabotage your work.** Empty-handed, the chef can hold **E** at the bell, paper towel dispenser or computer. Shutting off a faucet or beer tap counts too. On the same task, each hit removes a smaller share of the current progress, first half, then a quarter, then an eighth.
 
@@ -78,7 +78,7 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 **所有人都要装，而且要装同一个版本。** 只有房主装不行。
 
 - **11 种老鼠职业，默认每只都有。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
-- **8 种厨师流派，开局最多三选一。** 派机器厨师去追，或策反一只鼠当内鬼。枪手瞄准老鼠，等白圈套住它再按冲刺键决斗。激光和白圈只有枪手看得见。赌徒空手按冲刺键，原地亮起一个圈。圈灭时，从圈内符合条件的老鼠中随机抽一只。三只碗只能揭一只，猜对了还得亲手抓。
+- **8 种厨师流派，开局最多三选一。** 派机器厨师去追，或策反一只鼠当内鬼。枪手按住冲刺键瞄准，白圈套住老鼠就松开决斗。激光和白圈只有枪手看得见。赌徒空手按住冲刺键看圈，松开放在原地。圈灭时，从圈内符合条件的老鼠中随机抽一只。三只碗只能揭一只，猜对了还得亲手抓。
 - **厨师会搞破坏。** 空手对准服务铃、抽纸架或电脑，长按 **E**。关掉水龙头或酒头也算。同一项任务每次都按当时的进度算，先扣一半，再扣四分之一、八分之一……
 - **8 张会变样的餐厅。** 只画完一半的、一打雷就变血月的、往下沉的、头顶倒挂着另一间的，还有每晚都不一样的。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **7 项新任务。** 割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。还有堵男女厕、同时开两台微波炉、偷戒指和预订牌、吹灭蜡烛再点回来、抽 20 张纸。

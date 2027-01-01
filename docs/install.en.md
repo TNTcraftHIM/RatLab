@@ -179,8 +179,8 @@ Adding a room or divider leaves the bell in place. **Task variants → Shuffle t
 
 Set **Map source** to **Restaurant**, then use **Restaurant layout**.
 
-- **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
-- **Pick a map** lets you choose any of the 8 layouts by name on the **Map** row. Layouts 7, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
+- **Random overhaul** (11) draws one of the 8 layouts below with equal chances, never the same one twice in a row.
+- **Pick a map** lets you choose any of the 8 layouts by name on the **Map** row.  The table follows menu order and uses the room numbers from the configuration file.
 
 We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one PC across two development builds. In the seven-round test of 18, 21 and 23, both players returned to the lobby. The guest’s game [crashed on exit](#troubleshooting-and-rollback). We haven’t tested these layouts over Steam on separate PCs.
 
@@ -390,7 +390,7 @@ Only a successful recall starts the separate **90-second cooldown**. The host ca
 
 **Load in the restaurant.** Aim the gun at a loose bullet on the floor and follow the reload prompt.
 
-**Start a duel.** Hold the gun, even if it’s empty. When the duel is ready, a thin red line runs from the muzzle to your crosshair. A faint white ring marks the rat in your sights. Only you can see the line and ring. The preview hides the ring for a nearly invisible Wisp or a Puppeteer disguised as an item. Tap **Sprint** (Left Shift or RT by default) to challenge. Your aim is about three rats wide. A rat in the center takes priority. Walls, furniture and other rats block your aim. Decoys don’t count. A miss leaves a puff of smoke and costs no cooldown. Try again once the flash ends.
+**Start a duel.** Hold the gun, even if it’s empty. When the duel is ready, hold **Sprint** (Left Shift or RT by default) and a thin red line runs from the muzzle to your crosshair. A faint white ring marks the rat in your sights. Only you can see the line and ring. The preview hides the ring for a nearly invisible Wisp or a Puppeteer disguised as an item. Release to challenge. Your aim is about three rats wide. A rat in the center takes priority. Walls, furniture and other rats block your aim. Decoys don’t count. A miss leaves a puff of smoke and costs no cooldown. Try again once the flash ends.
 
 **If the chef locks onto you,** you’ll hear a short warning and see the edges of the screen flash red. Turning off flashes keeps the sound. Both players can still move during the **0.25-second** lock. The duel cooldown starts when you enter the room.
 
@@ -407,7 +407,7 @@ If all shots miss or time runs out, both players return immediately. The chef **
 
 ### Exiler
 
-With empty hands, aim at a spot within 12 m and tap **Sprint** (Left Shift or RT) to drop a ring of light there. While the skill is ready, a faint ring follows your crosshair and shows where the ring will land.
+With empty hands, hold **Sprint** (Left Shift or RT) and aim at a spot within 12 m. A faint ring follows your crosshair and shows where the ring will land. Release to drop it there.
 
 - **If a rat is in the ring**, it is taken at once. With several, the one closest to the center goes.
 - **If the ring is empty**, it stays for 0.5 seconds and takes the first rat that touches it. An exclamation mark stands above it, and players nearby hear a warning sound.

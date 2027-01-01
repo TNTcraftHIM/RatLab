@@ -1,14 +1,14 @@
 key	Chinese (Simplified)	English
 exile	放逐者	Exiler
 exile.card	空手瞄准，放逐一只鼠去闯关	Banish a rat to a trial
-exile.use	空手瞄准地面按 {key} 放光圈，沾到的鼠被带去闯关	Aim at the floor empty-handed and press {key} to drop a ring. A rat that touches it is sent to a trial.
+exile.use	空手按住 {key} 瞄准，松开放光圈，沾到的鼠去闯关	Hold {key} empty-handed to aim, release to drop a ring. A rat that touches it is sent to a trial.
 exile.tip	圈里没踩到鼠，或者它没通关，你的冷却减半	If no rat steps in, or it fails the trial, your cooldown is halved.
 exile.note	圈里没有鼠时会多留一会儿，踩进来就算。鼠要过跳绳或方向题，失误 3 次或超时就输，回来时位置暴露 3 秒。	An empty ring lingers for a moment, and stepping in counts. The rat faces ropes or directions. Three misses or running out of time reveals it for 3s on return.
 exile.time	放逐时限（秒）	Exile time limit (s)
 exile.cost	每次失误扣饱食度（%）	Fullness lost per miss (%)
 exile.ring	光圈直径（身位）	Ring diameter (rat widths)
 exile.stay	光圈停留（秒）	Ring linger (s)
-exile.action	放逐	Banish
+exile.action	按住瞄准放逐	Hold to banish
 exile.empty	没有鼠踩进圈	No rat stepped in.
 exile.recent	这只刚被放逐过，换一只	That rat was just banished. Pick another.
 exile.far	太远了，圈放不下	Too far away to drop the ring.

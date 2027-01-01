@@ -1258,6 +1258,7 @@ public sealed partial class Room : BaseUnityPlugin
             PracticeFocus.LateTick();
             if (PracticeHub.Open)
             {
+                RoleRuntime.View.StopAim();
                 if (BowlRound.Enabled)
                     BowlHud.Hide();
                 if (Current == Course.Traps)
@@ -1278,12 +1279,16 @@ public sealed partial class Room : BaseUnityPlugin
         }
         bool inGame = _ready && Round.Active && canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen &&
             !(TransitionScreen.instance && TransitionScreen.instance.InTransition);
+        // 暂停或切出窗口时取消瞄准，回来后不能把中途松开的键当作施放。
+        bool controls = inGame && !PracticeFocus.Blocked && (_checking || Application.isFocused);
+        if (!controls)
+            RoleRuntime.View.StopAim();
 #if RATLAB_TEST_ROOM
-        SabotageDrill.Draw(inGame && !PracticeFocus.Blocked && PracticeFocus.Focused);
+        SabotageDrill.Draw(controls);
 #endif
         // 方向键、包扎和治疗判定共用正式入口。练习只补充焦点与菜单状态。
         if (Current == Course.Traps)
-            SelfCare.Draw(inGame && !PracticeFocus.Blocked && (_checking || Application.isFocused));
+            SelfCare.Draw(controls);
         if (!inGame)
         {
             if (BowlRound.Enabled)
@@ -1302,16 +1307,18 @@ public sealed partial class Room : BaseUnityPlugin
             return;
         }
         // 试射室只用左键。测试房在餐厅瞄准时也走枪手的冲刺键。
-        if (Trial != ChefTrial.Duel || DuelLab.CanRecall
+        if (controls && (Trial != ChefTrial.Duel || DuelLab.CanRecall
 #if RATLAB_TEST_ROOM
             || LaserDrill.Aiming
 #endif
-            )
+            ))
             LocalView.SendAimed();
         if (BowlRound.Enabled)
         {
             PracticeHud.Hide();
-            NativeHud.Hide();
+            // Hide 也会清掉刚由 GamblerView.OnAim 画在厨师脚下的圈。
+            if (!RoleRuntime.View.Aiming)
+                NativeHud.Hide();
             BowlHud.Draw();
             return;
         }

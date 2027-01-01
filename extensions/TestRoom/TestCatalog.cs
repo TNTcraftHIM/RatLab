@@ -67,9 +67,9 @@ internal static class TestCatalog
     // 新场景的当前项由各入口按实际状态识别，无需把它们插入旧练习房的目录。
     private static readonly List<PracticeEntry> Extra = new();
     private static readonly Dictionary<int, PracticeEntry> ByLayout = new();
-    private static readonly Dictionary<int, byte> Furniture = new();
+    private static readonly Dictionary<int, byte> ReorderCodes = new();
     private static readonly Dictionary<int, int> MapIndex = new();
-    private static byte _previousFurniture;
+    private static byte _previousReorder;
     private static (int Room, PracticeEntry Lesson) _drawn;
 
     internal static readonly Dictionary<GameGoal, (string Key, GoalPool Pool)> TaskKeys = new()
@@ -126,7 +126,6 @@ internal static class TestCatalog
         {
             Chefs.Add(new Item(entry, () => style switch
                 {
-                    ChefStyle.Gunslinger => LaserHint,
                     ChefStyle.Shepherd => Copy.Prompt("action.shepherd", Use, HudArt.Binding("Sprint")),
                     _ => RoleLine(RoleRuntime.Of(style), ".use")
                 },
@@ -190,10 +189,14 @@ internal static class TestCatalog
         foreach (var map in ShortcutRoute.ManualMaps)
         {
             MapIndex.Add(map.Room, Maps.Count);
-            Maps.Add(ShortcutRoute.IsFurniture(map.Code)
-                ? new Item(map.Room, map.Title)
-                : new Item(ByLayout[map.Layout], () => MapTour.Action(map.Layout),
+            if (ShortcutRoute.IsFurniture(map.Code))
+                Maps.Add(new Item(map.Room, map.Title));
+            else
+            {
+                ReorderCodes.Add(map.Layout, map.Code);
+                Maps.Add(new Item(ByLayout[map.Layout], () => MapTour.Action(map.Layout),
                     title: () => AnnexNames.Words[map.Title]));
+            }
         }
         MapIndex.Add(ShortcutRoute.RandomReorder, Maps.Count);
         Maps.Add(new Item(ShortcutRoute.RandomReorder, "rooms.random-reorder"));
@@ -206,7 +209,7 @@ internal static class TestCatalog
             byte code = ShortcutRoute.Encode(room);
             int layout = ShortcutRoute.ReorderLayout(code);
             var lesson = ByLayout[layout];
-            Furniture.Add(layout, code);
+            ReorderCodes.Add(layout, code);
             Layouts.Add(new Item(lesson, () => MapTour.Action(layout),
                 title: () => lesson.Id == "reorder-cross" ? AnnexNames.Words["rooms.cross"] : lesson.MenuTitle));
         }
@@ -230,6 +233,8 @@ internal static class TestCatalog
 
     internal static (int Group, int Index) Map(int roomNumber) =>
         (Array.FindIndex(Groups, group => group.Items == Maps), MapIndex[roomNumber]);
+
+    internal static byte ActiveReorder => NativeReorder.Active ? ReorderCodes[NativeReorder.Layout] : (byte)0;
 
     internal static string LaserTitle => Copy.Format("title.laser", NativeHud.StyleName(ChefStyle.Gunslinger));
     internal static string LaserHint => Copy.Prompt("hint.laser", HudArt.Binding("Sprint"));
@@ -314,14 +319,15 @@ internal static class TestCatalog
         if (Original.Count == 0)
             foreach (var original in OriginalTasks.Goals)
                 Original.Add(new Item(original));
-        // 只记实际开过的场景。R 由 Room.Retry 直接重开具体课程，不经过这里。
-        if (NativeReorder.Active && Furniture.TryGetValue(NativeReorder.Layout, out byte previous))
-            _previousFurniture = previous;
+        // 手选和随机共用上次已载入的重排图。原图和其他练习不清掉记录，R 重开不抽签。
+        byte previous = ActiveReorder;
+        if (previous != 0)
+            _previousReorder = previous;
         var item = Groups[group].Items[index];
         var lesson = item.Lesson;
         if (item.Draw != 0)
         {
-            byte code = ShortcutRoute.Choose(item.Draw, false, UnityEngine.Random.Range, _previousFurniture);
+            byte code = ShortcutRoute.Choose(item.Draw, false, UnityEngine.Random.Range, _previousReorder);
             lesson = ByLayout[ShortcutRoute.ReorderLayout(code)];
         }
         bool entered = item.Task is GameGoal goal ? TestTasks.Enter(goal) : lesson.Enter();

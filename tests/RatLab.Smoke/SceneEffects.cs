@@ -224,7 +224,13 @@ internal static class AimFx
     internal static bool GambleThreatens(RatController rat) => GambleLit(_gamble.Owner) &&
         Gamble.CanDraw(rat, _gamble.Body, (int)Gambler.RingRadius) && !rat.GetCurrentInteractable();
     internal static void Clear() => _gamble = default;
-    internal static void Preview(ChefController chef) { }
+    internal static void Preview(ChefController chef, bool gamble = false)
+    {
+        if (gamble)
+            UiProbe.BigRingAimed = chef;
+        else
+            UiProbe.RingAimed = chef;
+    }
 }
 
 // The table is a copy of the native rat table. Keep only which rat row moved into it.

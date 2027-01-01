@@ -178,10 +178,14 @@ internal sealed class GunslingerView : RoleView
 
     protected override void OnStart() => _mine = this;
 
-    protected override void OnEnd()
+    protected override void OnEnd() => _mine = null;
+
+    // 持枪能决斗时按住才亮瞄准线，松开决斗。空手是召回，照样一按就发。
+    protected override bool OnAim(bool held)
     {
-        _mine = null;
-        DuelMark.Preview(null);
+        bool duel = held && !CanRecall(Chef) && !Stuck && DuelLeft <= 0f && !DuelMark.Lit;
+        DuelMark.Preview(duel ? Chef : null);
+        return duel;
     }
 
     protected override bool OnPress(ref NetworkObject target)
@@ -220,8 +224,6 @@ internal sealed class GunslingerView : RoleView
         if (recalling != _recalling)
             NativeHud.Pulse(ready: recall && !recalling);
         _recalling = recalling;
-        // 按下去就是决斗的时候才亮瞄准线。
-        DuelMark.Preview(recall || Stuck || DuelLeft > 0f ? null : Chef);
     }
 
     protected override string Blocked() => Duelling ? "gunslinger.wait" : Stuck ? "gunslinger.equip" :

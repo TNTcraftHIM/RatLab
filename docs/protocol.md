@@ -145,7 +145,7 @@
 [房型编码](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)拒绝旧房型 1、2 和未定义值。房主提议前抽定实际房型，提交前按当前选择和有效隔断值复核。客机不重抽。
 
 - 「单间扩建 → 扩建房间」选随机，只接受网络房型 4～8、10～14。传菜间须指定。
-- 「随机大改」保存 `Room = 11`，只抽 16 号开放厨房或 17 号失重厅，各占 1/2。提议和复核只接受网络房型 25 或 26。
+- 「随机大改」保存 `Room = 11`，从八张手选图里等概率抽，避开本次开房里上一局用过的那张。抽中 7 号时，再从 8 种摆法里抽一种。提议和复核接受网络房型 17～27 和 29～32。
 - 「手选地图 → 地图」按 `ShortcutRoute.ManualMaps` 排列，共 8 项。下标 0～7 依次映射 `Room = 16、17、7、18、20、21、22、23`。其中 `Room = 7`「每晚都不一样」每局从 8 套布局（网络房型 17～24）中无连续重复地抽一种并直接发送该局实际房型，不新增网络房型或消息字段；旧配置保存的 `Room = 8～10、12～15` 均归一到 `Room = 7`。网络房型 27、29～32 仅能手选。所有重排的有效隔断值均为 0。
 
 `RoomsPlugin.ExpansionChoice` 在 `Mode = 1` 时仍用 `Room + 1` 做内部复核。大厅快照只同步当前选项名和可选标签，例如随机大改用 `@rooms.choose|rooms.random-reorder`，手选开放厨房用 `@rooms.map|rooms.open-kitchen-layout`。
@@ -303,7 +303,7 @@
 
 房主只在收到时核对一次。`At` 须非负，`At ≤ now + 0.1` 且 `now < At + 1` 秒。眼位须有限，朝向长度的平方须在 0.999～1.001。不符就丢弃。迟到满 1 秒的按键不生效，不能等到冷却结束才发动。
 
-自带职业均已通过 [BuiltInRoles](../src/RatLab.Advanced/Roles/BuiltInRoles.cs) 登记，所有主动按键由 [LocalView.SendAimed](../src/RatLab.Advanced/LocalView.cs) 经 [`RoleRuntime`](../src/RatLab.Advanced/Roles/RoleRuntime.cs) 发送，房主经 [`Session.OnPress`](../src/RatLab.Advanced/Network/Session.Roles.cs) 交给 `IRoleInbox.OnPress`。其中用到眼位、朝向或目标的自带职业如下；其余主动职业（格斗家、侦察员、萨满、魔术师、循声者、守望者、隐行者、牧羊人、追猎者、赌徒）照常走 `Press`，忽略 `Eye`、`Aim` 和 `Target`。
+自带职业均已通过 [BuiltInRoles](../src/RatLab.Advanced/Roles/BuiltInRoles.cs) 登记，所有主动按键由 [LocalView.SendAimed](../src/RatLab.Advanced/LocalView.cs) 经 [`RoleRuntime`](../src/RatLab.Advanced/Roles/RoleRuntime.cs) 发送，房主经 [`Session.OnPress`](../src/RatLab.Advanced/Network/Session.Roles.cs) 交给 `IRoleInbox.OnPress`。其中用到眼位、朝向或目标的自带职业如下；其余主动职业（格斗家、侦察员、萨满、魔术师、循声者、守望者、隐行者、牧羊人、追猎者、赌徒）照常走 `Press`，忽略 `Eye`、`Aim` 和 `Target`。放逐者、赌徒和持枪的枪手按住技能键时只在本机预览，松开那一刻才发 `Press`，眼位和准星取松开时的。
 
 | 职业 | 什么时候发 | 眼位和朝向 | 目标 |
 | --- | --- | --- | --- |
@@ -311,8 +311,8 @@
 | [塔罗师](#塔罗师抽牌) | 活鼠按嘲讽键抽牌，或首次死亡后幽灵按嘲讽键最后翻牌 | 不用 | 活鼠为受牌鼠（可以是自己）；幽灵最后翻牌不带目标 |
 | [傀儡师](#披物请求) | 按嘲讽键披物、套鼠替身或解除伪装 | 披物时复核鼠眼与朝向 | 起手为原物或队友/鼠尸；解除伪装时为空 |
 | [通灵师](#通灵师归位与还魂) | 活鼠离体、主动离体中归位或借尸，或首次死亡后借尸还魂 | 不用 | 幽灵端附带原身或鼠尸预览，由房主重查距离与遮挡 |
-| [枪手](#枪手决斗) | 持枪按主技能键挑战，或空手按主技能键[召回原枪](#枪手召回) | 挑战时用镜头 | 挑战为选中的鼠；召回时不带目标 |
-| [放逐者](#exilestate) | 空手按主技能键，准星落点放得下圈 | 镜头 | 房主不看 |
+| [枪手](#枪手决斗) | 持枪松开主技能键挑战，或空手按主技能键[召回原枪](#枪手召回) | 挑战时用镜头 | 挑战为选中的鼠；召回时不带目标 |
+| [放逐者](#exilestate) | 空手松开主技能键，准星落点放得下圈 | 镜头 | 房主不看 |
 
 下列操作不走 `Press`：飞鼠复用跳跃、幽影用趴下键静步（被动职业均不发 `Press`）；内鬼在 `MoleRoleView.OnPress` 里读取绕身镜头后改发[视角请求 `Report`](#moleview)；枪手决斗开枪和隐行者按使用键显形走 [`Send`](#职业通知和操作)；开局流派三选一走 [`Choice`](#厨师选择)；搬空笼走原版笼门交互；追猎分析脚印在本机按原版使用键处理。
 
@@ -504,7 +504,7 @@
 | Shot | `byte` | 1～本局决斗弹数（`shots`，上限 `DuelState.MaxShots`），这次开枪前剩余的决斗弹数 |
 | Until | `double` | 原样回传当前 `Active` 状态的服务器截止时间 |
 
-**发起决斗**须持原枪（空枪也可）。[瞄准线与白圈](../src/RatLab.Advanced/DuelMark.cs)只在枪手本机绘制。预览与按键都调用 `DuelAim.TrySelect`。预览由 `ExileAim.Seen` 控制白圈，幽影可见度低于 25% 或傀儡师披着物品时不显示。按键时若[选中合格的鼠](design.md#枪手和放逐者怎么选人)，就向房主发一条 [Press](#press)，即使预览没显示圈。落空不发请求。
+**发起决斗**须持原枪（空枪也可）。[瞄准线与白圈](../src/RatLab.Advanced/DuelMark.cs)只在枪手本机绘制。按住时的预览与松开时都调用 `DuelAim.TrySelect`。预览由 `ExileAim.Seen` 控制白圈，幽影可见度低于 25% 或傀儡师披着物品时不显示。松开时若[选中合格的鼠](design.md#枪手和放逐者怎么选人)，就向房主发一条 [Press](#press)，即使预览没显示圈。落空不发请求。
 
 [DuelAim.Select](../src/RatLab.Advanced/DuelAim.cs) 先查准星正中的鼠，挡在前面的鼠不合格时不发请求。正中没有鼠时，先查 `GunHitbox` 离准星中线最近的边。近边在瞄准范围内且射线命中同一只鼠，就按近边排序。近边被挡时，补查中心、四侧和它们到近边的中点，只用射线击中同一只鼠且仍在范围内的可见点排序。依次取离中线最近、前向深度最小、身体网络编号最小的鼠。放逐须空手，见 [ExileState](#exilestate)。
 

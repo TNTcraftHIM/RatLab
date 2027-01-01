@@ -3,13 +3,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Bootstrap;
-using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
 using RatLab.Rooms;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace RatLab.Practice;
 
@@ -17,6 +17,7 @@ namespace RatLab.Practice;
 internal static partial class TestRoomChecks
 {
     private const string Night = "rooms.furniture-layout";
+    private const string RandomMap = "rooms.random-reorder";
 
     // 相邻的相同入口表示按 R 重来。所有路线都从默认页开始，结束时切回鼠职。
     private static (string Name, string[] Entries) Route()
@@ -27,14 +28,14 @@ internal static partial class TestRoomChecks
         {
             ("Core", new[] { "escape", "laser", "laser", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
                 "pool.flour", "pool.flour", "pool.napkins", "pool.napkins",
-                Night, Night, "reorder-storm", "reorder-storm", Night, "reorder-back", "sprint" }),
+                Night, Night, "reorder-back", Night, "reorder-storm", "reorder-storm", "sprint" }),
             ("Rats", new[] { "escape", "sprint", "puppetally", "wisp", "spirit", "swap", "tarot",
                 "thunder", "thunder", "rescue", "rescue", "flight", "flight", "wildcard", "sprint" }),
             ("Chefs", new[] { "exiler", "exiler", "listen", "warden", "cloak-chef", "hunter",
                 "gambler", "shepherd", "shepherd", "sabotage", "sabotage", "capture", "capture", "sprint" }),
             ("Tasks", new[] { "twinovens", "twinovens", "toilets", "toilets",
                 "original-opensafe", "original-playtape", "original-clogtoiletmale", "sprint" }),
-            ("Maps", new[] { "tour-original", "rooms.random-reorder", "reorder-openkitchen",
+            ("Maps", new[] { "tour-original", "reorder-openkitchen", RandomMap,
                 "reorder-anomaly", "reorder-mirror", "reorder-flooded", "reorder-flooded", "reorder-unfinished",
                 "reorder-storm", "annex-stock", "pantry", "screen-west", "screen-east", "screen-east",
                 "staggered", "quayside", "quayside", "sprint" })
@@ -96,7 +97,7 @@ internal static partial class TestRoomChecks
         }
         var draw = TestCatalog.Map(ShortcutRoute.FirstReorder);
         Require(entries[Night] == draw && TestCatalog.Count(draw.Group) == ShortcutRoute.ManualMaps.Length + 2 &&
-            entries["tour-original"].Group == draw.Group && entries["rooms.random-reorder"].Group == draw.Group,
+            entries["tour-original"].Group == draw.Group && entries[RandomMap].Group == draw.Group,
             "original restaurant, manual maps and random reorder");
         int layouts = entries["reorder-back"].Group;
         Require(layouts != draw.Group && new[] { "back", "front", "both", "four", "tables", "cross", "dispatch", "east-loop" }
@@ -225,7 +226,7 @@ internal static partial class TestRoomChecks
 
         // 换图沿用 PracticeMapChecks 的 45 秒上限。
         string previous = null;
-        int lastDraw = 0;
+        byte previousReorder = 0;
         Component previousStation = null;
         Vector3 laserStart = default;
         for (int step = 0; step < route.Entries.Length; step++)
@@ -245,8 +246,8 @@ internal static partial class TestRoomChecks
                     PracticeHub.KeyDown(Key.H);
                 yield return null;
                 Require(PracticeHub.Open && Time.timeScale == 0 && Round.Id == round, $"menu before {id}");
-                if (previous == Night)
-                    Require(TestHub.Playing == entries[Night], "the menu keeps the furniture draw selected");
+                if (previous is Night or RandomMap)
+                    Require(TestHub.Playing == entries[previous], $"the menu keeps the draw selected: {previous}");
                 string title = TestCatalog.Title(group, index);
                 if (id == "reorder-storm" && route.Name != "Sweep")
                 {
@@ -324,14 +325,23 @@ internal static partial class TestRoomChecks
                     $"{id} fresh task {progress} and live target");
                 previousStation = station;
             }
-            if (id == Night)
+            // 记实际进入的重排图，包括手选和单练。整图抽签避开上张图，家具抽签避开上套摆法。
+            byte landed = TestCatalog.ActiveReorder;
+            if (id is Night or RandomMap)
             {
-                int layout = NativeReorder.Layout;
-                Require(TestCatalog.CurrentTitle == AnnexNames.Words[Night] && PracticeCatalog.Current is { } lesson &&
-                    entries.TryGetValue(lesson.Id, out var fixedMap) && fixedMap != entries[Night] &&
-                    (retry ? layout == lastDraw : layout != lastDraw), $"furniture layout {layout}, previous {lastDraw}, retry={retry}");
-                lastDraw = layout;
+                static int MapNumber(byte code) => code == 0 ? 0 : ShortcutRoute.NormalizeRoom(ShortcutRoute.Room(code));
+                int room = MapNumber(landed);
+                bool allowed = id == Night ? ShortcutRoute.IsFurniture(landed) :
+                    ShortcutRoute.ManualMaps.Any(map => map.Room == room);
+                bool repeated = id == Night ? landed == previousReorder : room == MapNumber(previousReorder);
+                Require(allowed && ShortcutRoute.ReorderLayout(landed) == NativeReorder.Layout &&
+                    TestCatalog.CurrentTitle == AnnexNames.Words[id] && PracticeCatalog.Current is { } lesson &&
+                    entries.TryGetValue(lesson.Id, out var fixedMap) && fixedMap != entries[id] &&
+                    (retry ? landed == previousReorder : !repeated),
+                    $"{id} code={landed}, previous={previousReorder}, retry={retry}");
             }
+            if (landed != 0)
+                previousReorder = landed;
             if (id == "pool.paper" && !retry)
             {
                 var rat = Exercises.Mice[0];
@@ -349,6 +359,8 @@ internal static partial class TestRoomChecks
         if (sweepGoals != null)
             Debug.Log($"TEST ROOM SWEEP entries={route.Entries.Length - 1} catalog={entries.Count}");
     }
+
+    internal static Key SprintKey => RatKey("Sprint");
 
     internal static IEnumerator Run()
     {
@@ -392,25 +404,43 @@ internal static partial class TestRoomChecks
 
 internal static partial class RoomChecks
 {
-    // 旧练习房的 DrillInput 只在 -ratlab-verify 下安装。测试房的鼠职已直接使用当前按键绑定。
-    [HarmonyPatch]
-    private static class TestSkillInput
+    // 跟鼠职一样用本机实际绑定。按下、保持、松开都经过游戏的 Input System 和 LateUpdate。
+    internal static IEnumerable<object> TestSprintTap(Action inspectSight = null)
     {
-        [HarmonyPrepare]
-        private static bool Prepare() => Room.HasArg("-ratlab-test-room-check");
-
-        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprintStarted))]
-        private static void Sprint(ref bool __result) => __result |= DrillInput.PressSprint;
-    }
-
-    internal static IEnumerable<object> TestSprintTap()
-    {
+        var keyboard = Keyboard.current;
+        var key = TestRoomChecks.SprintKey;
+        var chef = Exercises.Chef;
+        string ring = Jobs.State(chef).Style switch
+        {
+            ChefStyle.Exile => "RatLab · 放逐预览",
+            ChefStyle.Gambler => "RatLab · 赌徒预览",
+            _ => null
+        };
+        bool aimed = ring != null || inspectSight != null;
+        TestRoomChecks.Require(!RoleRuntime.View.Aiming && (ring == null || !GameObject.Find(ring)),
+            "the chef starts without a held preview");
         try
         {
-            DrillInput.PressSprint = true;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
             yield return null;
+            TestRoomChecks.Require(keyboard[key].wasPressedThisFrame, "the bound chef skill key was pressed");
+            if (aimed)
+            {
+                // 第一帧创建预览，下一帧再看跟随准星的落点。
+                yield return null;
+                yield return null;
+                TestRoomChecks.Require(keyboard[key].isPressed && RoleRuntime.View.Aiming && Jobs.State(chef).Wait == 0 &&
+                    !AimFx.GambleLit(chef) && (ring == null || GameObject.Find(ring)),
+                    "holding the skill shows the preview without casting");
+                inspectSight?.Invoke();
+            }
         }
-        finally { DrillInput.PressSprint = false; }
+        finally { InputSystem.QueueStateEvent(keyboard, new KeyboardState()); }
+        yield return null;
+        TestRoomChecks.Require(keyboard[key].wasReleasedThisFrame, "the bound chef skill key was released");
+        yield return null;
+        TestRoomChecks.Require(!RoleRuntime.View.Aiming && (ring == null || !GameObject.Find(ring)),
+            "releasing the skill removes its preview");
     }
 
     internal static bool TestLaserReady()
@@ -438,10 +468,11 @@ internal static partial class RoomChecks
             if (!hit)
                 aim.y = chef.CameraPositionTransform.position.y;
             yield return RingStand(floor, aim);
-            TestRoomChecks.Require(UnityEngine.Object.FindAnyObjectByType<DuelMark>() && !DuelMark.Lit &&
-                MarkPart<LineRenderer>("_line").enabled && MarkPart<MeshRenderer>("_dot").enabled == !hit &&
-                Ringed() == (hit ? rat : null), $"gun sight previews the target before pressing, hit={hit}");
-            foreach (var wait in TestSprintTap())
+            TestRoomChecks.Require(!MarkLit() && !DuelMark.Lit, "the sight is hidden before the skill key is pressed");
+            void InspectSight() => TestRoomChecks.Require(MarkLit() && !DuelMark.Lit && !LaserDrill.Locked &&
+                !DuelLab.Running && MarkPart<MeshRenderer>("_dot").enabled == !hit && Ringed() == (hit ? rat : null),
+                $"holding the key previews the gun target without firing, hit={hit}");
+            foreach (var wait in TestSprintTap(InspectSight))
                 yield return wait;
             TestRoomChecks.Require(DuelMark.Lit && LaserDrill.Locked == hit && !DuelLab.Running,
                 $"the shot agrees with the preview before entering, hit={hit}");

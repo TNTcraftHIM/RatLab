@@ -648,7 +648,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         if ($maps) {
             $rows += "OK channel ratlab.rooms.7.$version",'OK host drawing navigation preserves selections',
                 'OK all first-release configuration keys remain bound',
-                'OK random overhaul draw 0 code 25','OK random overhaul draw 1 code 26',
+                'OK random overhaul draw 0 code 25','OK random overhaul draw 1 code 26','OK random overhaul draw 3 code 27','OK random overhaul draw 4 code 29',
+                'OK random overhaul draw 5 code 30','OK random overhaul draw 6 code 31','OK random overhaul draw 7 code 32',
                 'OK shuffled furniture draw 0 code 17 layout 1','OK shuffled furniture draw 1 code 18 layout 2',
                 'OK shuffled furniture draw 2 code 19 layout 3','OK shuffled furniture draw 3 code 20 layout 4',
                 'OK shuffled furniture draw 4 code 21 layout 8','OK shuffled furniture draw 5 code 22 layout 9',

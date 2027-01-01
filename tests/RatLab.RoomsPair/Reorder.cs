@@ -48,6 +48,13 @@ public sealed partial class TrioProbe
     // Only supply the draw input. The real selector, offer, build and checks run unchanged.
     private static void SupplyFurnitureDraw(int room, ref Func<int, int, int> range, ref byte previous)
     {
+        if (ReorderTasks && room == 11)
+        {
+            // 这一局只核对开放厨房和失重厅的任务摆位，它们排在抽签的前两位。
+            int pick = UnityEngine.Random.Range(0, 2);
+            range = (_, _) => pick;
+            return;
+        }
         if (!FixedFurniture || room != 7)
             return;
         int code = ComboCode;
