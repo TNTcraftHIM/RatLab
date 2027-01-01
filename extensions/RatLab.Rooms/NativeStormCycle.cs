@@ -73,14 +73,15 @@ internal static class NativeStormCycle
         new(7.30f, 2.50f, -12.30f), new(10.60f, 2.60f, -13.70f)
     };
 
-    // 暗场的调色。红色交给窗外的月亮和洗墙灯，滤镜几乎不带颜色，整屏泛红看久了刺眼。曝光单位是档，每档亮一倍。都待试玩。
+    // 暗场的调色。红色交给窗外的月亮和洗墙灯，滤镜几乎不带颜色，整屏泛红看久了刺眼。曝光单位是档，每档亮一倍。
+    // 大厅开灯时本来就暗，桌上的烛光打雷后也还亮着，曝光不压低一点，灭了灯反而更亮。都待试玩。
     private static readonly Color DarkFilter = new(1.00f, 0.98f, 0.97f);
-    private const float DarkExposure = 0.5f, DarkContrast = 8f, DarkVignette = 0.30f;
+    private const float DarkExposure = -0.25f, DarkContrast = 8f, DarkVignette = 0.30f;
 
     // 原版场景里有一盏月光，但一直关着，而且几乎从头顶直射，照不进窗。这里另放一盏，压到地平线附近，从东北的窗户斜照进来。
     // 照度是原版那盏的倍数。阴影距离要盖住整间餐厅，超出的地方月光会穿过屋顶。
     private static readonly Quaternion MoonRise = Quaternion.Euler(24f, 224f, 0f);
-    private const float MoonStrength = 34.5f, MoonShadowDistance = 45f;
+    private const float MoonStrength = 58f, MoonShadowDistance = 45f;
     private const int MoonShadowCascades = 4;
 
     private readonly struct BloodMoonLightSpec
@@ -103,21 +104,22 @@ internal static class NativeStormCycle
     }
 
     // 12 盏无阴影的补光，只在暗场亮：8 盏琥珀色替浮烛照明，3 盏红色贴着东窗和北窗，1 盏红色挂在没有窗的厨房西门上，东半边留给烛光。
+    // 大厅和前厅的烛光给得很少，地板隐约看得见就行，屋里越暗红窗越显眼。
     // 强度是原版 OfficePoint 的倍数。
     private static readonly BloodMoonLightSpec[] BloodMoonLightSpecs =
     {
-        Candle("Candle canopy dining S", new Vector3(6.00f, 3.05f, -7.20f), 8.0f, 0.48f),
-        Candle("Candle canopy dining C", new Vector3(9.10f, 3.35f, -0.70f), 9.0f, 0.27f),
-        Candle("Candle canopy dining N", new Vector3(8.80f, 3.15f, 4.30f), 8.5f, 0.23f),
-        Candle("Candle canopy west S", new Vector3(-0.60f, 2.70f, -6.40f), 7.5f, 0.61f),
-        Candle("Candle canopy west N", new Vector3(-1.25f, 2.85f, 4.10f), 7.5f, 0.19f),
-        Candle("Candle canopy office", new Vector3(-9.50f, 2.90f, -1.80f), 7.5f, 0.37f),
-        Candle("Candle canopy storage", new Vector3(-2.20f, 2.90f, -16.60f), 7.5f, 0.48f),
-        Candle("Candle canopy restroom", new Vector3(9.00f, 2.90f, -13.20f), 5.5f, 0.24f),
-        Moonlit("Blood moon east S", new Vector3(13.30f, 2.90f, -4.80f), 12f, 0.92f),
-        Moonlit("Blood moon east N", new Vector3(13.30f, 2.90f, 2.80f), 12f, 0.92f),
-        Moonlit("Blood moon north", new Vector3(3.00f, 2.90f, 7.20f), 12f, 0.69f),
-        Moonlit("Blood moon kitchen", new Vector3(-4.90f, 3.40f, -4.60f), 8.0f, 0.8f)
+        Candle("Candle canopy bar", new Vector3(5.00f, 2.90f, -7.60f), 6.0f, 1.15f),
+        Candle("Candle canopy dining C", new Vector3(9.10f, 3.35f, -0.70f), 9.0f, 0.05f),
+        Candle("Candle canopy dining N", new Vector3(8.80f, 3.15f, 4.30f), 8.5f, 0.03f),
+        Candle("Candle canopy west S", new Vector3(-0.60f, 2.70f, -6.40f), 7.5f, 1.25f),
+        Candle("Candle canopy west N", new Vector3(-1.25f, 2.85f, 4.10f), 7.5f, 0.10f),
+        Candle("Candle canopy office", new Vector3(-9.50f, 2.90f, -1.80f), 7.5f, 0.85f),
+        Candle("Candle canopy storage", new Vector3(-2.20f, 2.90f, -16.60f), 7.5f, 1.25f),
+        Candle("Candle canopy restroom", new Vector3(9.00f, 2.90f, -13.20f), 5.5f, 0.55f),
+        Moonlit("Blood moon east S", new Vector3(13.30f, 2.90f, -4.80f), 8.0f, 0.9f),
+        Moonlit("Blood moon east N", new Vector3(13.30f, 2.90f, 2.80f), 8.0f, 0.9f),
+        Moonlit("Blood moon north", new Vector3(3.00f, 2.90f, 7.20f), 12f, 0.5f),
+        Moonlit("Blood moon kitchen", new Vector3(-4.90f, 3.40f, -4.60f), 8.0f, 1.4f)
     };
 
     private static BloodMoonLightSpec Candle(string name, Vector3 position, float range, float strength) =>
