@@ -42,7 +42,11 @@ internal static partial class Scenarios
             Close(start, across, false, "walking parallel to the wall does not occupy the opening");
             Close(start, inward + across * .25f, true, "a diagonal path through the doorway keeps it open");
             Close(start, inward + across, false, "an oblique path past the jamb misses the opening");
-            Close(start + frame.up * 1.2f, inward, false, "walking at the wall beside the frame leaves the door available");
+            var beside = start + frame.up * 1.2f;
+            Close(beside, inward - across, true, "a chef approaching the center diagonally from beside the jamb keeps the door open");
+            Close(beside, inward, false, "walking at the wall beside the frame leaves the door available");
+            Close(normal * .2f + frame.up * 1.2f, Vector3.zero, false, "standing against the wall beside the jamb leaves the door available");
+            Close(start + frame.up * 1.8f, inward - across * 1.5f, false, "a diagonal crossing beyond the chef's reach cannot reserve the door");
             Close(start + Vector3.up * 4, inward, false, "a chef above the doorway cannot reserve it");
             Close(normal * (Chef.MaxGrabDistance + .5f), inward, false, "a distant chef cannot reserve the door");
         }

@@ -43,22 +43,23 @@ internal static class RoomDoor
         float halfWidth = Mathf.Abs(Vector3.Dot(hinge, frame.up));
         var body = chef.CharacterController.bounds;
         var offset = body.center - frame.position;
-        float across = Vector3.Dot(offset, frame.up);
-        if (Mathf.Abs(across) > halfWidth || Mathf.Abs(offset.y - hinge.y) > body.extents.y + hinge.y)
+        if (Mathf.Abs(offset.y - hinge.y) > body.extents.y + hinge.y)
             return false;
 
+        float across = Vector3.Dot(offset, frame.up);
         float depth = Vector3.Dot(offset, frame.right);
         if (Mathf.Abs(depth) <= body.extents.x)
-            return true;
-        if (Mathf.Abs(depth) > chef.MaxGrabDistance)
-            return false;
+            return Mathf.Abs(across) <= halfWidth;
 
-        // ChefController.FixedUpdate 同步每步位移。忽略停步后的衰减余量，沿当前方向穿过门面时还得在两柱之间。
+        // ChefController.FixedUpdate 同步每步位移。忽略停步后的衰减余量。
         var step = chef.SyncedVelocity.Value;
         float forward = Vector3.Dot(step, frame.right);
         if (depth * forward >= 0f || Mathf.Abs(forward) < chef.CharacterController.minMoveDistance)
             return false;
-        float steps = -depth / forward;
-        return Mathf.Abs(across + steps * Vector3.Dot(step, frame.up)) <= halfWidth;
+
+        // 斜进时人可能还在门柱外。按行进方向量到门面交点的水平距离，避免沿墙远远经过也挡住关门。
+        float shift = -depth / forward * Vector3.Dot(step, frame.up);
+        float reach = chef.MaxGrabDistance;
+        return Mathf.Abs(across + shift) <= halfWidth && depth * depth + shift * shift <= reach * reach;
     }
 }
