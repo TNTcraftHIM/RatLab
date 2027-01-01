@@ -292,6 +292,7 @@ internal sealed class NativeFloorPlan
     }
 
     // 原版房名的框高 2 米（5 × 0.4）。框再矮字会跟着缩小，和旁边的房名不一样大。窄房间改成折行。
+    // 折行的框更高，名字短到只有一行时会放大，所以字号以旁边原版房名自动缩放后的实际大小封顶。
     private void Align(TextMeshPro label, Vector3 center, float width, float height, bool wrap = false)
     {
         var sample = Map.Find("Text (TMP)").GetComponent<TextMeshPro>();
@@ -305,7 +306,8 @@ internal sealed class NativeFloorPlan
         label.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
         label.enableAutoSizing = true;
         label.fontSizeMin = 6;
-        label.fontSizeMax = sample.fontSizeMax;
+        sample.ForceMeshUpdate(ignoreActiveState: true);
+        label.fontSizeMax = sample.fontSize;
     }
 
     private void Translate()

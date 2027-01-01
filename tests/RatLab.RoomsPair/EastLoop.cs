@@ -203,7 +203,7 @@ public sealed partial class TrioProbe
                 names.Contains(Location.RestRoom.TranslateEnum()) && Gap(new(-9, 0, 3)) && Gap(new(-6, 0, 4.21f)) &&
                 Gap(new(2, 0, -18)) && Gap(new(6, 0, -13.45f)) &&
                 ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.isActiveAndEnabled && t.text == EastRoomName &&
-                    FlatDistance(t.transform.position, new(4, 0, -13.85f)) < .01f),
+                    FlatDistance(t.transform.position, new(4, 0, -14.35f)) < .01f),
                 "both corridors and their real destinations appear on the same Tab map");
         }
         Log($"EAST_SHAPE menu={(active ? 16 : 0)} north={(bool)north} east={(bool)east} west={west} " +

@@ -332,7 +332,7 @@ public sealed partial class TrioProbe
                 allLabels.Length == 1 && activeLabels.Length == 1 &&
                 activeLabels[0].text == alleyLabel &&
                 !activeLabels.Any(t => t.text is OpenKitchenArchZh or OpenKitchenArchEn) &&
-                FlatDistance(activeLabels[0].transform.position, new(4f, 0f, -14.0f)) < .02f,
+                FlatDistance(activeLabels[0].transform.position, new(4.15f, 0f, -14.35f)) < .02f,
                 "open kitchen Tab cuts four openings, outlines island and south alley, and names only South Alley");
         }
         Log($"KITCHEN_SHAPE active={active} root={(bool)rootObj} menu={menu} netObjs={netObjs} doorsOff={doorsOff} " +

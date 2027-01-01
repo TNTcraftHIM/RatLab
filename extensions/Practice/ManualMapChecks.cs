@@ -38,6 +38,20 @@ internal static partial class RoomChecks
         Check($"map task points placed {placed}/{goals.Count}", goals.Count > 0 && placed == goals.Count);
     }
 
+    // 补画的房名和原版房名一样大。原版房名之间也差一两成，落在它们的范围里就算一致；平面图标题不算房名。
+    private static void ManualMapNames()
+    {
+        var map = MinimapCamera.instance.transform.parent;
+        var native = map.GetComponentsInChildren<TextMeshPro>().Where(t => t.transform.parent == map && t.name != "Text (TMP) (6)")
+            .Select(Size).ToArray();
+        var names = map.GetComponentsInChildren<TextMeshPro>().Where(t => t.name == "RatLab · Map label").ToArray();
+        Check($"added room names fit the native sizes {native.Min():F2}..{native.Max():F2}, got " +
+            string.Join(", ", names.Select(t => $"{t.text} {Size(t):F2}")),
+            names.All(t => Size(t) > native.Min() * .99f && Size(t) < native.Max() * 1.01f));
+
+        static float Size(TextMeshPro t) => t.fontSize * t.transform.lossyScale.y;
+    }
+
     // 直达与选课共用实物检查。复位后连停用的场景根也不应残留。
     private static void ManualMapFixtures(int layout)
     {

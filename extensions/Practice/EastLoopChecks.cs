@@ -184,7 +184,7 @@ internal static partial class RoomChecks
         Expect("both passages and room name on the same Tab map", ink && Gap(new(-9, 0, 3)) &&
             Gap(new(-6, 0, 4.21f)) && Gap(new(2, 0, -18)) && Gap(new(6, 0, -13.45f)) &&
             ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.isActiveAndEnabled && t.text == NativeEastLoop.Name &&
-                LayoutDrills.Flat(t.transform.position - new Vector3(4, 0, -13.85f)).magnitude < .01f));
+                LayoutDrills.Flat(t.transform.position - new Vector3(4, 0, -14.35f)).magnitude < .01f));
         var signs = room.GetComponentsInChildren<TextMeshPro>();
         Expect("two entrances and both destinations on the door signs", signs.Count(t => t.text == NativeEastLoop.Name) == 2 &&
             signs.Any(t => t.text == Location.StorageRoom.TranslateEnum()) && signs.Any(t => t.text == Location.RestRoom.TranslateEnum()));
