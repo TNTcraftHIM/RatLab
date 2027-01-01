@@ -95,7 +95,7 @@ To uninstall, remove the Rat Lab DLLs from [font=Courier New]BepInEx/plugins/[/f
 
 [size=4][b]中文说明[/b][/size]
 [spoiler]
-[b]这七只里，只有一只是真的。[/b]
+[b]这排番茄里，有一颗是老鼠。[/b]
 
 11 种老鼠、8 种厨师流派，同一家餐厅有 6 种毁法。Rat Lab 是 Rat Game 的免费模组，非官方。[b]一起玩的人都要装同一版，只有房主装不行。[/b] 和朋友先说好规则，再开私人房。
 

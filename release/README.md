@@ -1,6 +1,6 @@
 # Rat Lab · Thunderstore
 
-![Rat Lab. One of these rats is real.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+![Rat Lab. One of these tomatoes is a rat.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
 
 **11 rat roles. 8 chef styles. One restaurant, six ways to ruin it.**
 
@@ -87,7 +87,7 @@ To uninstall, remove Rat Lab in your mod manager, or delete its DLLs. The [insta
 
 ## 中文
 
-**这七只里，只有一只是真的。**
+**这排番茄里，有一颗是老鼠。**
 
 11 种老鼠、8 种厨师流派，同一家餐厅有 6 种毁法。Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装同一版，只有房主装不行。** 和朋友先说好规则，再开私人房。
 

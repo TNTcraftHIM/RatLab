@@ -1,6 +1,6 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。这七只老鼠里，只有一只是真的。"></p>
+<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。这排番茄里，有一颗是老鼠。"></p>
 
 # Rat Lab
 

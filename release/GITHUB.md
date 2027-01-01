@@ -8,7 +8,7 @@
 
 ## English
 
-![Rat Lab. One of these rats is real.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+![Rat Lab. One of these tomatoes is a rat.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
 
 Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It adds 11 rat roles, 8 chef styles and a restaurant that changes six different ways. This is the first public release.
 
