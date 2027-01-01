@@ -1,10 +1,8 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/shots/tomato.webp" width="960" height="540" alt="一只大手伸下来抓番茄，番茄溜了"></p>
+<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="440" alt="Rat Lab。一只大手伸下来抓番茄，番茄溜了"></p>
 
 # Rat Lab
-
-**那颗番茄刚才不在这儿。**
 
 Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的免费模组，非官方。老鼠有了 11 种职业，厨师有了 8 种流派，餐厅有 6 种变法。一起玩的人都要装，版本要一样。
 
@@ -24,10 +22,10 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 <!-- rat-wall:start 由 guide/handbook.py 生成，要改文字去词表 -->
 
 <table>
-<tr><td width="33%" valign="top"><img src="release/shots/role/trickster.webp" width="480" height="270" alt="欺诈师"><br><a href="docs/guide/roles.zh-CN.md#trickster"><b>欺诈师</b></a><br>六只是假的。慢慢挑。</td><td width="33%" valign="top"><img src="release/shots/role/magician.webp" width="480" height="270" alt="魔术师"><br><a href="docs/guide/roles.zh-CN.md#magician"><b>魔术师</b></a><br>抓到了。等等。</td><td width="33%" valign="top"><img src="release/shots/role/wisp.webp" width="480" height="270" alt="幽影"><br><a href="docs/guide/roles.zh-CN.md#wisp"><b>幽影</b></a><br>你看不清它。奶酪看得清。</td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/trickster.webp" width="480" height="270" alt="欺诈师"><br><a href="docs/guide/roles.zh-CN.md#trickster"><b>欺诈师</b></a><br>六只是假的。慢慢挑。</td><td width="33%" valign="top"><img src="release/shots/role/wisp.webp" width="480" height="270" alt="幽影"><br><a href="docs/guide/roles.zh-CN.md#wisp"><b>幽影</b></a><br>你看不清它。奶酪看得清。</td><td width="33%" valign="top"><img src="release/shots/role/puppeteer.webp" width="480" height="270" alt="傀儡师"><br><a href="docs/guide/roles.zh-CN.md#puppeteer"><b>傀儡师</b></a><br>那颗番茄又来了。</td></tr>
 <tr><td width="33%" valign="top"><img src="release/shots/role/fighter.webp" width="480" height="270" alt="格斗家"><br><a href="docs/guide/roles.zh-CN.md#fighter"><b>格斗家</b></a><br>别抱太久。</td><td width="33%" valign="top"><img src="release/shots/role/glider.webp" width="480" height="270" alt="飞鼠"><br><a href="docs/guide/roles.zh-CN.md#glider"><b>飞鼠</b></a><br>老鼠不会飞。没人通知它。</td><td width="33%" valign="top"><img src="release/shots/role/medium.webp" width="480" height="270" alt="通灵师"><br><a href="docs/guide/roles.zh-CN.md#medium"><b>通灵师</b></a><br>你的身体先走了。</td></tr>
-<tr><td width="33%" valign="top"><img src="release/shots/role/puppeteer.webp" width="480" height="270" alt="傀儡师"><br><a href="docs/guide/roles.zh-CN.md#puppeteer"><b>傀儡师</b></a><br>那颗番茄又来了。</td><td width="33%" valign="top"><img src="release/shots/role/shaman.webp" width="480" height="270" alt="萨满"><br><a href="docs/guide/roles.zh-CN.md#shaman"><b>萨满</b></a><br>隔着整间餐厅，也能让他松手。</td><td width="33%" valign="top"><img src="release/shots/role/tarot.webp" width="480" height="270" alt="塔罗师"><br><a href="docs/guide/roles.zh-CN.md#tarot"><b>塔罗师</b></a><br>替队友算了一卦。对不起。</td></tr>
-<tr><td width="33%" valign="top"><img src="release/shots/role/scout.webp" width="480" height="270" alt="侦察员"><br><a href="docs/guide/roles.zh-CN.md#scout"><b>侦察员</b></a><br>墙？什么墙？</td><td width="33%" valign="top"><img src="release/shots/role/wildcard.webp" width="480" height="270" alt="百变鼠"><br><a href="docs/guide/roles.zh-CN.md#wildcard"><b>百变鼠</b></a><br>每 30 秒换一招。这次没有。</td><td width="33%" valign="middle">默认每只老鼠都有职业。<br><br><a href="docs/guide/roles.zh-CN.md">按键、被抓以后怎么办，还有怎么对付，都在职业手册里</a></td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/shaman.webp" width="480" height="270" alt="萨满"><br><a href="docs/guide/roles.zh-CN.md#shaman"><b>萨满</b></a><br>隔着整间餐厅，也能让他松手。</td><td width="33%" valign="top"><img src="release/shots/role/scout.webp" width="480" height="270" alt="侦察员"><br><a href="docs/guide/roles.zh-CN.md#scout"><b>侦察员</b></a><br>墙？什么墙？</td><td width="33%" valign="top"><img src="release/shots/role/tarot.webp" width="480" height="270" alt="塔罗师"><br><a href="docs/guide/roles.zh-CN.md#tarot"><b>塔罗师</b></a><br>替队友算了一卦。对不起。</td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/role/magician.webp" width="480" height="270" alt="魔术师"><br><a href="docs/guide/roles.zh-CN.md#magician"><b>魔术师</b></a><br>抓到了。等等。</td><td width="33%" valign="top"><img src="release/shots/role/wildcard.webp" width="480" height="270" alt="百变鼠"><br><a href="docs/guide/roles.zh-CN.md#wildcard"><b>百变鼠</b></a><br>每 30 秒换一招。这次没有。</td><td width="33%" valign="middle">默认每只老鼠都有职业。<br><br><a href="docs/guide/roles.zh-CN.md">按键、被抓以后怎么办，还有怎么对付，都在职业手册里</a></td></tr>
 </table>
 
 <!-- rat-wall:end -->
