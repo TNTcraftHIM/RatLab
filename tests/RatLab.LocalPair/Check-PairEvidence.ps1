@@ -120,6 +120,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK MoveEmptyCage defaults on and respects the host opt-out$').Count -eq 1) "$role incorrect empty cage preset"
+    Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK TaskKick defaults on and only the host opts out$').Count -eq 1) "$role incorrect task kick preset"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK cage timing defaults on but follows the local role switch before play$').Count -eq 1) "$role incorrect cage timing preset"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK local presets differ from the host and moved settings are gone$').Count -eq 1) "$role incorrect local presets"
     # 全部 20/20 职业已搬到职业接口。数值单独发，厨师和鼠的按键走 Press，隐行者交互显形走 Send，仅厨师候选就绪走 Choice。

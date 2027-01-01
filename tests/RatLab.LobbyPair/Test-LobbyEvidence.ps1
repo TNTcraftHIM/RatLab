@@ -196,12 +196,16 @@ $expectedErrors = @{
     resetGuestWrites = 'Wrong reset state one-reset-match'
     wrongResetCount = 'Wrong reset record count one'
     missingArmCheck = 'host expected one record matching  OK first reset click only arms confirmation'
-    oldConfigInventory = 'one expected one record matching  config keys=128 advanced=125'
-    oldSkillCount = 'one expected one record matching  config keys=128 advanced=125 numeric=65'
+    oldConfigInventory = 'one expected one record matching  config keys=129 advanced=126'
+    oldSkillCount = 'one expected one record matching  config keys=129 advanced=126 numeric=65'
     extraWardenStep = 'Wrong slider count one-warden'
     wrongRoleFrame = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongSettingsCount = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
-    wrongPoisonFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, all features 127'
+    wrongPoisonFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, task kick 128, all features 255'
+    wrongTaskKickFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, task kick 128, all features 255'
+    wrongTaskKickDefault = 'one expected one record matching  OK chef task kick defaults on'
+    guestTaskKickPreset = 'Wrong display one-common Value='
+    taskKickInCooldowns = 'Wrong task kick page host-before'
     oldRelightDefault = 'one expected one record matching  OK five goals and task lock default on'
     oldFastPoisonDefault = 'one expected one record matching  OK quick poisoning defaults on'
     oldScarecrowDefault = 'one expected one record matching  OK Scarecrow default 15'
@@ -461,6 +465,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "Pane=$(Get-LobbyLabel 'page.common' $En)",
                 "$toggleKind=$(Get-LobbyLabel 'host.carry' $En)/$($t[1])",
                 "$toggleKind=$(Get-LobbyLabel 'host.cage' $En)/$($t[$Move])",
+                "$toggleKind=$(Get-LobbyLabel 'host.task-kick' $En)/$($t[1])",
+                "Note=$(Get-LobbyLabel 'chef.task-kick' $En)",
                 "Head=$(Get-LobbyLabel 'page.cooldowns' $En)"
             )
             foreach ($entry in @('skill.cage-cd',60),@('skill.chef-cd',30)) {
@@ -577,7 +583,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK eleven mouse jobs and eight chef styles default on, poison defaults on and priority off','OK wisp is ranger 13',
                 'OK both root switches default on','OK cage timing defaults on','OK ritual scaling not bound',
                 'OK traps and poison traps default on','OK PoisonSeconds default 45 and range 20 to 90',
-                'OK quick poisoning defaults on','OK quick poisoning flag 32, poison traps 64, all features 127',
+                'OK quick poisoning defaults on','OK quick poisoning flag 32, poison traps 64, task kick 128, all features 255',
+                'OK chef task kick defaults on',
                 'OK fifteen tarot chances default auto and range -1 to 100','OK cage timing flag 16',
                 'OK snare prompt 24, warden ends 25 and holds 26','OK random phone number defaults on',
                 'OK cage hunger defaults on','OK move empty cage defaults on',
@@ -585,8 +592,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=133 advanced=125 numeric=65 hostOnly=1 rats=11 styles=8' }
-            else { 'config keys=128 advanced=125 numeric=65 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=134 advanced=126 numeric=65 hostOnly=1 rats=11 styles=8' }
+            else { 'config keys=129 advanced=126 numeric=65 hostOnly=1 rats=11 styles=8' }
 
         $source = if ($isHost) { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
         $rows += "labels language=$source readonly=$(!$isHost)"
@@ -863,6 +870,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 (Get-FixRowB 'host.carry' 1 1),
                 (Get-FixRowB 'host.cage' $moveCage 1),
                 (Get-FixRowN 'skill.cage-cd' 60 1 60),
+                (Get-FixRowB 'host.task-kick' 1 1),
+                "D`t$(Get-LobbyLabel 'chef.task-kick')`t@chef.task-kick",
                 "P`tratlab.advanced/chef/page.common/page.cooldowns`t基础冷却`t@page.cooldowns",
                 (Get-FixRowN 'skill.chef-cd' 30 1 30),'E','E',
                 "F`t$(Get-FixRolePath 'listen' $false)`t循声者`t1`td=1`t@listen:listen",
@@ -956,6 +965,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rules = (($snapLines | Where-Object { $null -ne $_ }) -join "`n") + "`n"
 
             # Wire-level fault injections
+            if ($Fault -ceq 'taskKickInCooldowns' -and $stage -ceq 'before') {
+                $row = (Get-FixRowB 'host.task-kick' 1 1) + "`n"
+                $rules = $rules.Replace($row,'').Replace("@page.cooldowns`n","@page.cooldowns`n$row")
+            }
             if ($Fault -ceq 'retiredBalanceRow' -and $stage -ceq 'before') { $rules += "D`t$(Get-LobbyLabel 'skill.rebalance-scope')`t@skill.rebalance-scope`n" }
             if ($Fault -ceq 'wrongChanceTag') { $rules = $rules.Replace('@tarot:magician.name','@magician:magician') }
             if ($Fault -ceq 'misplacedChance') { $rules = $rules.Replace('/tarot/page.odds-rare','/magician/page.odds-rare') }
@@ -1050,12 +1063,18 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'translatedMissing' { $rows = $rows.Replace('Value=总人数/12','Value=Player limit/12') }
                 'wrongTaskOrder' { $rows = $rows.Replace('Value=Both microwaves/On | Value=Both toilets/On','Value=Both toilets/On | Value=Both microwaves/On') }
                 'wrongResetCount' { $rows = $rows -cnotmatch '^reset stage=reset-tasks ' }
-                'oldConfigInventory' { $rows = $rows.Replace('keys=128 advanced=125','keys=129 advanced=126') }
+                'oldConfigInventory' { $rows = $rows.Replace('keys=129 advanced=126','keys=128 advanced=125') }
                 'oldSkillCount' { $rows = $rows.Replace('numeric=65','numeric=66') }
                 'extraWardenStep' { $rows = $rows.Replace('view=warden active=[','view=warden active=[Value=Time to alert (s)/0.6 | ') }
                 'wrongRoleFrame' { $rows = $rows.Replace("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)") }
                 'wrongSettingsCount' { $rows = $rows.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)") }
                 'wrongPoisonFlag' { $rows = $rows.Replace('poison traps 64','poison traps 32') }
+                'wrongTaskKickFlag' { $rows = $rows.Replace('task kick 128','task kick 64') }
+                'wrongTaskKickDefault' { $rows = $rows.Replace('chef task kick defaults on','chef task kick defaults off') }
+                'guestTaskKickPreset' {
+                    $title = Get-LobbyLabel 'host.task-kick' $true
+                    $rows = $rows.Replace("Value=$title/On","Value=$title/Off")
+                }
                 'oldRelightDefault' { $rows = $rows.Replace('five goals and task lock default on','three goals default on, relight defaults off') }
                 'oldFastPoisonDefault' { $rows = $rows.Replace('quick poisoning defaults on','quick poisoning defaults off') }
                 'oldScarecrowDefault' { $rows = $rows.Replace('Scarecrow default 15','Scarecrow default 10') }
@@ -1128,6 +1147,7 @@ foreach ($fault in 'retiredBalanceRow','retiredBalanceView','wrongTabCount',
     'untranslatedGuest','wrongTaskOrder','poisonTimerLeaked',
     'wrongResetDigest','resetHostWrongWrites','resetGuestWrites','wrongResetCount','missingArmCheck',
     'oldConfigInventory','oldSkillCount','extraWardenStep','wrongRoleFrame','wrongSettingsCount','wrongPoisonFlag',
+    'wrongTaskKickFlag','wrongTaskKickDefault','guestTaskKickPreset','taskKickInCooldowns',
     'oldRelightDefault','oldFastPoisonDefault','oldScarecrowDefault','oldFighterDefault','oldDuelDefault','wrongRestRange','wrongChanceRange',
     'retiredRitualRow','retiredRitualHint','wrongWrite','extraChange',
     'wrongBalanceRowReset','wrongBalanceEntryReset','wrongBalanceWarden','wrongBalanceFighter','wrongBalanceGunslinger','staleBalanceRestored',

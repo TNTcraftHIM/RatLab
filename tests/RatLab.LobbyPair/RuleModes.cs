@@ -18,6 +18,7 @@ public sealed partial class TrioProbe
     private const string Poison = "毒饵警报", FastPoison = "快速下药";
     private const string Tarot = "塔罗师", Gambler = "赌徒";
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
+    private static string TaskKickTitle => ChineseText("host.task-kick");
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌", Paper = "去洗手间抽纸";
     private const string Relight = "回头点灯", CageTiming = "开笼时机判定";
@@ -103,6 +104,7 @@ public sealed partial class TrioProbe
         Value("大房抱鼠加速", ToggleText(true)) &&
         Value(MoveCage, ToggleText(move)) &&
         Value("搬笼冷却（秒）", "60", numeric: true) &&
+        Value(TaskKickTitle, ToggleText(true)) && NoteFromCatalog("chef.task-kick") &&
         FindRow("Head", "基础冷却") &&
         Value("7 只鼠时（秒）", "30", numeric: true);
 
