@@ -294,7 +294,7 @@ foreach ($room in 18,20,21,22) {
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $maps -Scenario MissingScreen -Run
 ~~~
 
-**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)核对。Advanced 绑定 128 个配置键，QoL 3 个，Rooms 5 个。开启鼠夹抹药时快照有 82 条数值行 `N`，关闭后隐藏毒发时间，剩 81 条。下表是脚本预期，三组客机均应零写入。
+**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)核对。Advanced 绑定 127 个配置键，QoL 3 个，Rooms 5 个。开启鼠夹抹药时快照有 82 条数值行 `N`，关闭后隐藏毒发时间，剩 81 条。下表是脚本预期，三组客机均应零写入。
 
 | 场景 | 房主 / 客机配置键 | 快照对数 | 房主写入次数 |
 | --- | --- | ---: | ---: |
