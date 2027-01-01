@@ -11,25 +11,16 @@ using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
-/// <summary>盗梦镜厅按原件坐标重排餐桌，天花板只倒挂静态网格，不复制碰撞和交互。人影见 <see cref="NativeMirrorFigures"/>。</summary>
+/// <summary>盗梦镜厅按原件坐标重排餐桌，管灯光和滤镜。天花板上方那间见 <see cref="NativeMirrorRoom"/>，人影见 <see cref="NativeMirrorFigures"/>。</summary>
 internal static class NativeMirrorHall
 {
     internal const int Layout = 22;
     internal const string RootName = "RatLab · Mirror hall";
-    internal const string CeilingGroupName = "RatLab · Mirrored ceiling";
     internal const string LightsGroupName = "RatLab · Mirror lights";
     internal const string MoonlightGroupName = "RatLab · Moonlight";
     internal const string VolumeObjectName = "RatLab · Mirror volume";
 
     internal const float DefaultCeilingY = 4.38f;
-    internal const float MinHeadroomY = 2.75f;
-    private const float ChandelierMinY = 2.85f;
-    private const float PaintingMinY = 4.20f;
-    private const float CeilingFlushGap = 0.008f;
-    private const float LampAvoidRadius = 0.70f;
-    private const float TubeAvoidRadius = 0.65f;
-    private const float MaxStoolHeight = 1.15f;
-    private const float CandleHeightScale = 0.70f;
     internal const float MirrorVolumePriority = 100f;
 
     // 围绕 CageSpawn (2) (8.03, 0, 4.154) 的对称十字锚点。
@@ -39,50 +30,26 @@ internal static class NativeMirrorHall
     internal static readonly Vector2 MovedTable2p4 = new(8.03f, 0.65f);
     internal static readonly Vector2 MovedMenu9 = new(8.35f, 5.75f);
 
-    private static readonly Vector2 FallbackLamp7XZ = new(11.61f, 5.28f);
-    private static readonly Vector2 FallbackLamp9XZ = new(4.40f, -7.70f);
-    private static readonly Vector2 FallbackLamp19XZ = new(12.64f, -7.41f);
-    private static readonly Vector2 FallbackTube10XZ = new(2.56f, -5.16f);
-
-    // 两盏灯对称挂在十字通道里。灯罩半径 0.462 米，北沿留在菜单 (9) 和北桌之前。
-    private static readonly Vector2 ChandelierSouthXZ = new(8.03f, 3.30f);
-    private static readonly Vector2 ChandelierNorthXZ = new(8.03f, 5.00f);
-
-    private static readonly HashSet<string> AllowedMenus = new(StringComparer.Ordinal)
-    {
-        "menu (2)", "menu (5)", "menu (6)", "menu (7)", "menu (9)"
-    };
-
-    private static readonly HashSet<string> ChandelierMeshNames = new(StringComparer.Ordinal)
-    {
-        "lampje", "Circle.010", "Sphere.019", "Sphere"
-    };
-
-    private static readonly (string Name, Vector2 XZ)[] PaintingTargets =
-    {
-        ("painting", new Vector2(6.45f, 2.35f)),
-        ("painting2", new Vector2(9.61f, 2.35f)),
-        ("painting3", new Vector2(6.45f, 5.95f))
-    };
-
     private static readonly Color CoolSteelBlue = new(0.34f, 0.60f, 1.00f);
-    // 冷灯贴着天花板，只照到倒挂的那间。地上这间靠三盏暖灯，抬头一眼分得清哪间是倒影。都待试玩。
-    private const float CoolStrength = 3f, CoolRange = 4.2f, WarmStrength = .5f, WarmRange = 8.5f;
+    // 冷灯只放在倒过来的那间，地上这间靠三盏暖灯，抬头一眼分得清哪间是倒影。都待试玩。
+    private const float CoolStrength = 2.5f, CoolRange = 8.5f, WarmStrength = .5f, WarmRange = 8.5f;
     // 梦里的月光，蓝里带紫，从东北的窗户斜照进来。都待试玩。
     private static readonly Quaternion MoonFrom = Quaternion.Euler(24f, 224f, 0f);
     private static readonly Color MoonColor = new(.52f, .48f, 1f);
     private const float MoonStrength = 60f, MoonHaze = .7f, SillStrength = .05f, SillRange = 5f;
     private static readonly Color WarmAmber = new(1.00f, 0.64f, 0.28f);
-    // 冷暖对照交给厅里的七盏灯，滤镜只留一点冷色，整屏发蓝看久了累。待试玩。
+    // 冷暖对照交给厅里的八盏灯，滤镜只留一点冷色，整屏发蓝看久了累。待试玩。
     private static readonly Color MirrorColorFilter = new(0.96f, 0.98f, 1.00f);
     private static readonly Color MirrorVignetteColor = new(0.06f, 0.12f, 0.22f);
 
+    // 倒过来那间的灯，高度按镜面对称，离倒挂的地板 1.35 米。
     private static readonly Vector3[] CoolLightPositions =
     {
-        new(5.35f, 3.65f, 4.15f),
-        new(10.71f, 3.65f, 4.15f),
-        new(8.03f, 3.65f, 1.00f),
-        new(12.80f, 3.65f, -7.20f)
+        new(5.35f, 7.25f, 4.15f),
+        new(10.71f, 7.25f, 4.15f),
+        new(8.03f, 7.25f, 1.00f),
+        new(12.80f, 7.25f, -7.20f),
+        new(5.00f, 7.25f, -6.50f)
     };
 
     private static readonly Vector3[] SillSpots = { new(14.8f, 2.1f, -5f), new(14.8f, 2.1f, 2.5f), new(8f, 2.1f, 7.7f), new(1f, 2.1f, 7.7f) };
@@ -94,19 +61,6 @@ internal static class NativeMirrorHall
         new(8.03f, 1.35f, 0.85f)
     };
 
-    private readonly struct ExclusionZone
-    {
-        internal readonly Vector2 CenterXZ;
-        internal readonly float Radius;
-
-        internal ExclusionZone(Vector2 centerXZ, float radius)
-        {
-            CenterXZ = centerXZ;
-            Radius = radius;
-        }
-    }
-
-    private static Bounds _canopy;
     private static GameObject _root;
     private static MirrorDriver _driver;
     private static Volume _volume;
@@ -117,7 +71,6 @@ internal static class NativeMirrorHall
 
     internal static bool Active => _root && _root.activeSelf;
     internal static float CeilingY { get; private set; }
-    internal static float MinCeilingPropY { get; private set; }
     internal static int MirroredPropCount { get; private set; }
     internal static int SplitLightCount { get; private set; }
     internal static bool HasMirrorVolume => _volume && _volume.isActiveAndEnabled && _runtimeProfile;
@@ -217,11 +170,7 @@ internal static class NativeMirrorHall
             var scene = plan.Scene;
             var roots = scene.GetRootGameObjects();
             CeilingY = MeasureCeilingY();
-            var bar = Array.Find(roots, go => go.name == "new_bar");
-            _canopy = bar.GetComponentsInChildren<MeshRenderer>().Single(mesh => mesh.name == "Plane.014").bounds;
-            NativeMirrorFigures.BindBar(bar);
-
-            MirroredPropCount = BuildMirroredCeiling(roots, _root.transform);
+            MirroredPropCount = NativeMirrorRoom.Build(roots, _root.transform, CeilingY);
             BuildMirrorVolume(_root.transform);
             SplitLightCount = BuildSplitLights(roots, _root.transform);
             BuildMoonlight(roots, _root.transform);
@@ -230,7 +179,7 @@ internal static class NativeMirrorHall
             _root.SetActive(true);
             Physics.SyncTransforms();
             Debug.Log($"[RatLab.Rooms] Mirror hall {Layout} ready: ceilingY={CeilingY:F3}m, " +
-                $"mirroredProps={MirroredPropCount}, minCeilingPropY={MinCeilingPropY:F3}m, " +
+                $"mirroredProps={MirroredPropCount}, " +
                 $"lights={SplitLightCount}, volume={HasMirrorVolume}(prio={VolumePriority:F0}).");
         }
         catch
@@ -288,6 +237,7 @@ internal static class NativeMirrorHall
         try
         {
             NativeMirrorFigures.Reset();
+            NativeMirrorRoom.Reset();
             CleanupMirrorVolume();
         }
         finally
@@ -300,7 +250,6 @@ internal static class NativeMirrorHall
             _root = null;
             _driver = null;
             CeilingY = 0f;
-            MinCeilingPropY = 0f;
             MirroredPropCount = 0;
             SplitLightCount = 0;
             Physics.SyncTransforms();
@@ -339,451 +288,6 @@ internal static class NativeMirrorHall
         return Mathf.Clamp(hitsY.Min(), 4.25f, 4.90f);
     }
 
-    private static int BuildMirroredCeiling(GameObject[] roots, Transform parent)
-    {
-        var group = new GameObject(CeilingGroupName).transform;
-        group.SetParent(parent, false);
-
-        var exclusions = CollectExclusions(roots);
-        var mirroredTables = new List<Bounds>(12);
-        var seenDonors = new HashSet<Transform>();
-        int count = 0;
-        float minY = float.MaxValue;
-
-        var allTransforms = roots
-            .Where(go => go)
-            .SelectMany(go => go.GetComponentsInChildren<Transform>(false))
-            .Where(t => t && t.gameObject.activeInHierarchy)
-            .ToArray();
-
-        bool TryRegister(Transform copy, float requiredMinY)
-        {
-            var bounds = MeasureMeshBounds(copy);
-            if (bounds.size.y <= 0.001f || bounds.min.y < requiredMinY)
-            {
-                copy.gameObject.SetActive(false);
-                Object.Destroy(copy.gameObject);
-                return false;
-            }
-            minY = Mathf.Min(minY, bounds.min.y);
-            count++;
-            return true;
-        }
-
-        // 1. 先镜像全部餐厅活跃餐桌（圆桌与长桌），记下哪些桌有倒影，桌上的餐盘和烛台才跟着翻。
-        Transform FindRoot(string name)
-        {
-            var obj = Array.Find(roots, go => go && go.name == name);
-            return obj ? obj.transform : null;
-        }
-
-        foreach (var t in allTransforms)
-        {
-            if (t.name is not ("table_round" or "table_rectangular (3)") || !t.parent ||
-                !t.parent.name.StartsWith("ReadyTable", StringComparison.Ordinal))
-                continue;
-            var liveBounds = MeasureMeshBounds(t);
-            if (liveBounds.size.y <= 0.001f || !IsInDiningHall(liveBounds.center) ||
-                HitsExclusion(new Vector2(liveBounds.center.x, liveBounds.center.z), exclusions))
-                continue;
-            var copy = Reflect(t, group);
-            if (copy && TryRegister(copy, MinHeadroomY))
-                mirroredTables.Add(liveBounds);
-        }
-
-        // 2. 座椅与高凳（排除过高 kruk_round (1)）。
-        foreach (var t in allTransforms)
-        {
-            bool isChair = t.name.StartsWith("stoel_thick", StringComparison.Ordinal) ||
-                           t.name.StartsWith("chair_v2", StringComparison.Ordinal);
-            bool isStool = t.name.StartsWith("kruk_round", StringComparison.Ordinal);
-            if (!isChair && !isStool)
-                continue;
-            if (!seenDonors.Add(t))
-                continue;
-            var liveBounds = MeasureMeshBounds(t);
-            if (liveBounds.size.y <= 0.001f || !IsInDiningHall(liveBounds.center))
-                continue;
-            if (t.name == "kruk_round (1)" && liveBounds.size.y > MaxStoolHeight)
-                continue;
-            var targetXZ = new Vector2(liveBounds.center.x, liveBounds.center.z);
-            if (HitsExclusion(targetXZ, exclusions))
-                continue;
-
-            var copy = Reflect(t, group);
-            if (copy)
-                TryRegister(copy, MinHeadroomY);
-        }
-
-        // 3. 餐盘：只翻有倒影的桌上那些，避免无桌悬浮孤盘。
-        foreach (var t in allTransforms)
-        {
-            if (!t.name.StartsWith("plate_new", StringComparison.OrdinalIgnoreCase) || !seenDonors.Add(t))
-                continue;
-            var liveBounds = MeasureMeshBounds(t);
-            if (liveBounds.size.y <= 0.001f || !IsInDiningHall(liveBounds.center))
-                continue;
-            var targetXZ = new Vector2(liveBounds.center.x, liveBounds.center.z);
-            if (HitsExclusion(targetXZ, exclusions))
-                continue;
-            if (!OnMirroredTable(mirroredTables, liveBounds.center))
-                continue;
-
-            var copy = Reflect(t, group);
-            if (copy)
-                TryRegister(copy, MinHeadroomY);
-        }
-
-        // 4. 菜单：仅允许 menu (2)/(5)/(6)/(7)/(9)。
-        foreach (var t in allTransforms)
-        {
-            if (!AllowedMenus.Contains(t.name) || !seenDonors.Add(t))
-                continue;
-            var liveBounds = MeasureMeshBounds(t);
-            if (liveBounds.size.y <= 0.001f || !IsInDiningHall(liveBounds.center))
-                continue;
-            var targetXZ = new Vector2(liveBounds.center.x, liveBounds.center.z);
-            if (HitsExclusion(targetXZ, exclusions) || OnTable(liveBounds) && !OnMirroredTable(mirroredTables, liveBounds.center))
-                continue;
-
-            var copy = Reflect(t, group);
-            if (copy)
-                TryRegister(copy, MinHeadroomY);
-        }
-
-        // 5. 蜡烛：仅克隆 candleholder / Cylinder.053 / candle 静态子网格，略过 Candle 根、Point Light 与指定排除件，高度 ×0.70。
-        foreach (var t in allTransforms)
-        {
-            bool isCandle = t.name == "Candle" || t.name.StartsWith("Candle (", StringComparison.Ordinal);
-            if (!isCandle || !seenDonors.Add(t))
-                continue;
-            if (IsOmittedCandle(t) || IsInsideTree(t))
-                continue;
-            var liveBounds = MeasureCandleStaticBounds(t);
-            if (liveBounds.size.y <= 0.001f || !IsInDiningHall(liveBounds.center))
-                continue;
-            var targetXZ = new Vector2(liveBounds.center.x, liveBounds.center.z);
-            if (HitsExclusion(targetXZ, exclusions))
-                continue;
-
-            if (OnTable(liveBounds) && !OnMirroredTable(mirroredTables, liveBounds.center))
-                continue;
-
-            var copy = MirrorCandleVisualOnly(t, group, liveBounds.min.y);
-            if (copy)
-                TryRegister(copy, MinHeadroomY);
-        }
-
-        // 6. 挂画：平贴天花板分列南北十字主轴两侧，最低点 >= 4.20m。
-        foreach (var (name, xz) in PaintingTargets)
-        {
-            var donor = FindRoot(name);
-            if (!donor || !donor.gameObject.activeInHierarchy || HitsExclusion(xz, exclusions))
-                continue;
-            var copy = LayOnCeiling(donor, group, xz);
-            if (copy)
-                TryRegister(copy, PaintingMinY);
-        }
-
-        // 7. 两盏吊灯只复制静态外观，沿用原版吊线朝上、灯罩朝下的方向。
-        var lamp7 = FindRoot("Lamp (7)");
-        var lamp19 = FindRoot("Lamp (19)");
-        bool has7 = HasChandelierMeshes(lamp7), has19 = HasChandelierMeshes(lamp19);
-        var chandelierDonorA = has7 ? lamp7 : has19 ? lamp19 : null;
-        var chandelierDonorB = has19 ? lamp19 : has7 ? lamp7 : null;
-
-        if (chandelierDonorA && !HitsExclusion(ChandelierSouthXZ, exclusions))
-        {
-            var copy = MirrorChandelierSilhouette(chandelierDonorA, group, ChandelierSouthXZ, "RatLab · Mirror chandelier S");
-            if (copy)
-                TryRegister(copy, ChandelierMinY);
-        }
-        if (chandelierDonorB && !HitsExclusion(ChandelierNorthXZ, exclusions))
-        {
-            var copy = MirrorChandelierSilhouette(chandelierDonorB, group, ChandelierNorthXZ, "RatLab · Mirror chandelier N");
-            if (copy)
-                TryRegister(copy, ChandelierMinY);
-        }
-
-        MinCeilingPropY = count > 0 ? minY : CeilingY;
-        return count;
-    }
-
-    private static List<ExclusionZone> CollectExclusions(GameObject[] roots)
-    {
-        Vector2 LiveXZ(string name, Vector2 fallback)
-        {
-            var obj = Array.Find(roots, go => go && go.name == name && go.activeInHierarchy);
-            return obj ? new Vector2(obj.transform.position.x, obj.transform.position.z) : fallback;
-        }
-
-        var lamp7XZ = LiveXZ("Lamp (7)", FallbackLamp7XZ);
-        var lamp9XZ = LiveXZ("Lamp (9)", FallbackLamp9XZ);
-        var lamp19XZ = LiveXZ("Lamp (19)", FallbackLamp19XZ);
-        var tube10XZ = LiveXZ("TeleportTube_Short (10)", FallbackTube10XZ);
-
-        return new List<ExclusionZone>(4)
-        {
-            new(lamp7XZ, LampAvoidRadius),
-            new(lamp9XZ, LampAvoidRadius),
-            new(lamp19XZ, LampAvoidRadius),
-            new(tube10XZ, TubeAvoidRadius)
-        };
-    }
-
-    private static bool HitsExclusion(Vector2 xz, List<ExclusionZone> exclusions)
-    {
-        for (int i = 0; i < exclusions.Count; i++)
-        {
-            var e = exclusions[i];
-            if ((xz - e.CenterXZ).sqrMagnitude < e.Radius * e.Radius)
-                return true;
-        }
-        return false;
-    }
-
-    // 吧台上方有一圈 2.98 米的低吊顶，挂在上面大厅天花板的人影会被它挡住。挂得下的就改挂在它下面。
-    internal static float CeilingOver(Vector3 at, float height) =>
-        at.x >= _canopy.min.x && at.x <= _canopy.max.x && at.z >= _canopy.min.z && at.z <= _canopy.max.z &&
-        height <= _canopy.min.y - MinHeadroomY ? _canopy.min.y : CeilingY;
-
-    internal static bool IsInDiningHall(Vector3 pos) =>
-        pos.x is >= 2.6f and <= 16.0f && pos.z is >= -9.6f and <= 8.9f;
-
-    private static bool OnTable(Bounds prop) => prop.min.y >= .35f;
-
-    private static bool OnMirroredTable(List<Bounds> tables, Vector3 at) => tables.Exists(table =>
-        at.x >= table.min.x - .08f && at.x <= table.max.x + .08f && at.z >= table.min.z - .08f && at.z <= table.max.z + .08f);
-
-    private static bool IsOmittedCandle(Transform t)
-    {
-        if (!t || !t.parent)
-            return false;
-        return (t.name == "Candle (1)" && t.parent.name == "GameObject (4)") ||
-               (t.name == "Candle" && t.parent.name == "ReadyTable (12)");
-    }
-
-    private static bool IsInsideTree(Transform t)
-    {
-        for (var cur = t; cur; cur = cur.parent)
-            if (string.Equals(cur.name, "tree", StringComparison.OrdinalIgnoreCase))
-                return true;
-        return false;
-    }
-
-    /// <summary>
-    /// 天花板当镜子，原件在原地上下翻过来，桌面、椅背和站在上面的人影才对得上。
-    /// 原版的桌脚椅脚有一截沉在地板下，翻上去正好埋进天花板，不能按最低点去贴。
-    /// </summary>
-    private static Transform Reflect(Transform donor, Transform parent)
-    {
-        var mirror = new GameObject($"RatLab · Mirror {donor.name}").transform;
-        mirror.SetParent(parent, false);
-        int meshCount = 0;
-        var copy = CloneVisualOnlyRecursive(donor, mirror, ref meshCount);
-        if (meshCount == 0)
-        {
-            Object.Destroy(mirror.gameObject);
-            return null;
-        }
-        copy.SetPositionAndRotation(donor.position, donor.rotation);
-        copy.localScale = donor.lossyScale;
-        mirror.localPosition = (CeilingY - CeilingFlushGap) * Vector3.up;
-        mirror.localScale = new Vector3(1f, -1f, 1f);
-        return mirror;
-    }
-
-    private static Transform LayOnCeiling(Transform donor, Transform parent, Vector2 targetXZ)
-    {
-        var holder = new GameObject($"RatLab · Mirror {donor.name}").transform;
-        holder.SetParent(parent, false);
-        int meshCount = 0;
-        var copy = CloneVisualOnlyRecursive(donor, holder, ref meshCount);
-        if (meshCount == 0)
-        {
-            Object.Destroy(holder.gameObject);
-            return null;
-        }
-
-        copy.localScale = donor.lossyScale;
-        copy.SetPositionAndRotation(Vector3.zero, donor.rotation);
-        var raw = MeasureMeshBounds(copy);
-        var thin = raw.size.x <= raw.size.y && raw.size.x <= raw.size.z ? Vector3.right
-            : raw.size.y <= raw.size.z ? Vector3.up
-            : Vector3.forward;
-        copy.rotation = (thin == Vector3.up ? Quaternion.AngleAxis(180f, Vector3.right) : Quaternion.FromToRotation(thin, Vector3.down)) *
-            donor.rotation;
-
-        var bounds = MeasureMeshBounds(holder);
-        holder.position = new Vector3(targetXZ.x - bounds.center.x, CeilingY - CeilingFlushGap - bounds.max.y, targetXZ.y - bounds.center.z);
-        return holder;
-    }
-
-    // 桌上的烛台照原高翻会低过厨师的头，压矮一些，底座仍贴着倒挂的桌面。
-    private static Transform MirrorCandleVisualOnly(Transform candleRoot, Transform parent, float baseY)
-    {
-        var mirror = new GameObject($"RatLab · Mirror {candleRoot.name}").transform;
-        mirror.SetParent(parent, false);
-        var holder = new GameObject("Candle").transform;
-        holder.SetParent(mirror, false);
-
-        int meshCount = 0;
-        foreach (Transform child in candleRoot)
-            CloneCandleSubtree(child, candleRoot, holder, parentAllowed: false, ref meshCount);
-        if (meshCount == 0)
-        {
-            Object.Destroy(mirror.gameObject);
-            return null;
-        }
-
-        holder.SetPositionAndRotation(candleRoot.position - baseY * Vector3.up, candleRoot.rotation);
-        holder.localScale = candleRoot.lossyScale;
-        mirror.localPosition = (CeilingY - CeilingFlushGap - baseY) * Vector3.up;
-        mirror.localScale = new Vector3(1f, -CandleHeightScale, 1f);
-        return mirror;
-    }
-
-    private static void CloneCandleSubtree(Transform source, Transform candleRoot, Transform holder,
-        bool parentAllowed, ref int meshCount)
-    {
-        if (!IsSafeVisualNode(source))
-            return;
-
-        bool nameMatches = IsCandleMeshName(source.name);
-        bool allowThis = parentAllowed || nameMatches;
-        if (allowThis && TryGetStaticRenderData(source, out var mesh, out var mr, out var mats))
-        {
-            var node = new GameObject($"RatLab · {source.name}").transform;
-            node.SetParent(holder, false);
-            node.localPosition = candleRoot.InverseTransformPoint(source.position);
-            node.localRotation = Quaternion.Inverse(candleRoot.rotation) * source.rotation;
-            node.localScale = RelativeScale(candleRoot.lossyScale, source.lossyScale);
-            AddVisualMesh(node.gameObject, mesh, mr, mats, mr.receiveShadows);
-            meshCount++;
-        }
-
-        foreach (Transform child in source)
-            CloneCandleSubtree(child, candleRoot, holder, allowThis, ref meshCount);
-    }
-
-    private static Bounds MeasureCandleStaticBounds(Transform candleRoot)
-    {
-        bool initialized = false;
-        var result = default(Bounds);
-        void Visit(Transform source, bool parentAllowed)
-        {
-            if (!IsSafeVisualNode(source))
-                return;
-            bool allowThis = parentAllowed || IsCandleMeshName(source.name);
-            if (allowThis && TryGetStaticRenderData(source, out var mesh, out _, out _))
-                EncapsulateMesh(source, mesh, ref initialized, ref result);
-            foreach (Transform child in source)
-                Visit(child, allowThis);
-        }
-        foreach (Transform child in candleRoot)
-            Visit(child, parentAllowed: false);
-        return result;
-    }
-
-    private static bool IsCandleMeshName(string name) =>
-        name.IndexOf("candleholder", StringComparison.OrdinalIgnoreCase) >= 0 ||
-        string.Equals(name, "Cylinder.053", StringComparison.OrdinalIgnoreCase) ||
-        name.IndexOf("candle", StringComparison.OrdinalIgnoreCase) >= 0;
-
-    private static bool HasChandelierMeshes(Transform lampRoot)
-    {
-        if (!lampRoot || !lampRoot.gameObject.activeInHierarchy)
-            return false;
-        foreach (var child in lampRoot.GetComponentsInChildren<Transform>(false))
-        {
-            if (!child || child == lampRoot || !ChandelierMeshNames.Contains(child.name))
-                continue;
-            if (IsSafeVisualNode(child) && TryGetStaticRenderData(child, out _, out _, out _))
-                return true;
-        }
-        return false;
-    }
-
-    private static Transform MirrorChandelierSilhouette(Transform lampRoot, Transform parent, Vector2 xz, string label)
-    {
-        var anchor = new GameObject(label).transform;
-        anchor.SetParent(parent, false);
-
-        int meshCount = 0;
-        foreach (var child in lampRoot.GetComponentsInChildren<Transform>(false))
-        {
-            if (!child || child == lampRoot || !ChandelierMeshNames.Contains(child.name))
-                continue;
-            if (!IsSafeVisualNode(child) || !TryGetStaticRenderData(child, out var mesh, out var mr, out var mats))
-                continue;
-
-            var node = new GameObject($"RatLab · {child.name}").transform;
-            node.SetParent(anchor, false);
-            node.localPosition = lampRoot.InverseTransformPoint(child.position);
-            node.localRotation = Quaternion.Inverse(lampRoot.rotation) * child.rotation;
-            node.localScale = RelativeScale(lampRoot.lossyScale, child.lossyScale);
-            AddVisualMesh(node.gameObject, mesh, mr, mats, receiveShadows: false);
-            meshCount++;
-        }
-
-        if (meshCount == 0)
-        {
-            anchor.gameObject.SetActive(false);
-            Object.Destroy(anchor.gameObject);
-            return null;
-        }
-
-        anchor.rotation = lampRoot.rotation;
-        anchor.localScale = lampRoot.lossyScale;
-        var bounds = MeasureMeshBounds(anchor);
-        // lampje/Circle.010 是吊线。让线头稍微伸进天花板，避免从侧面看见缝隙。
-        float wireTop = CeilingY + CeilingFlushGap;
-        float maxDrop = wireTop - ChandelierMinY;
-        if (bounds.size.y > maxDrop && bounds.size.y > 0.001f)
-        {
-            anchor.localScale *= maxDrop / bounds.size.y;
-            bounds = MeasureMeshBounds(anchor);
-        }
-
-        anchor.position += new Vector3(
-            xz.x - bounds.center.x,
-            wireTop - bounds.max.y,
-            xz.y - bounds.center.z);
-        return anchor;
-    }
-
-    private static bool IsSafeVisualNode(Transform t) =>
-        t && t.gameObject.activeSelf &&
-        !t.GetComponent<NetworkObject>() &&
-        !t.GetComponent<Rigidbody>() &&
-        !t.GetComponent<Light>() &&
-        !t.GetComponent<HDAdditionalLightData>() &&
-        !t.GetComponent<CandleFlicker>() &&
-        !t.GetComponent<CandleInteractable>() &&
-        !t.GetComponent<Lamp>() &&
-        !t.GetComponent<FMODUnity.StudioEventEmitter>();
-
-    private static bool TryGetStaticRenderData(Transform t, out Mesh mesh, out MeshRenderer mr, out Material[] mats)
-    {
-        mesh = null;
-        mr = null;
-        mats = null;
-        if (!t || !t.TryGetComponent<MeshFilter>(out var mf) || !mf.sharedMesh)
-            return false;
-        if (!t.TryGetComponent(out mr) || !mr.enabled || mr.isPartOfStaticBatch)
-            return false;
-        mats = NativeRoomLights.Materials(mr);
-        if (mats == null || mats.Length == 0)
-            return false;
-        for (int i = 0; i < mats.Length; i++)
-        {
-            if (!mats[i])
-                return false;
-        }
-        mesh = mf.sharedMesh;
-        return true;
-    }
-
     internal static void AddVisualMesh(GameObject target, Mesh mesh, MeshRenderer source, Material[] mats, bool receiveShadows)
     {
         target.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -794,53 +298,6 @@ internal static class NativeMirrorHall
         dst.receiveShadows = receiveShadows;
         dst.forceRenderingOff = false;
         dst.allowOcclusionWhenDynamic = false;
-    }
-
-    private static Transform CloneVisualOnlyRecursive(Transform source, Transform parent, ref int meshCount)
-    {
-        if (!IsSafeVisualNode(source))
-            return null;
-
-        var copy = new GameObject($"RatLab · {source.name}").transform;
-        copy.SetParent(parent, false);
-        copy.localPosition = source.localPosition;
-        copy.localRotation = source.localRotation;
-        copy.localScale = source.localScale;
-
-        if (TryGetStaticRenderData(source, out var mesh, out var mr, out var mats))
-        {
-            AddVisualMesh(copy.gameObject, mesh, mr, mats, mr.receiveShadows);
-            meshCount++;
-        }
-
-        foreach (Transform child in source)
-            CloneVisualOnlyRecursive(child, copy, ref meshCount);
-        return copy;
-    }
-
-    private static Vector3 RelativeScale(Vector3 parentLossy, Vector3 childLossy) => new(
-        Mathf.Abs(parentLossy.x) > 1e-4f ? childLossy.x / parentLossy.x : childLossy.x,
-        Mathf.Abs(parentLossy.y) > 1e-4f ? childLossy.y / parentLossy.y : childLossy.y,
-        Mathf.Abs(parentLossy.z) > 1e-4f ? childLossy.z / parentLossy.z : childLossy.z);
-
-    private static void EncapsulateMesh(Transform t, Mesh mesh, ref bool initialized, ref Bounds result)
-    {
-        var b = mesh.bounds;
-        for (int ix = -1; ix <= 1; ix += 2)
-            for (int iy = -1; iy <= 1; iy += 2)
-                for (int iz = -1; iz <= 1; iz += 2)
-                {
-                    var corner = t.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3(ix, iy, iz)));
-                    if (!initialized)
-                    {
-                        result = new Bounds(corner, Vector3.zero);
-                        initialized = true;
-                    }
-                    else
-                    {
-                        result.Encapsulate(corner);
-                    }
-                }
     }
 
     private static void BuildMirrorVolume(Transform parent)
@@ -964,18 +421,22 @@ internal static class NativeMirrorHall
     [DefaultExecutionOrder(20000)]
     private sealed class MirrorDriver : MonoBehaviour
     {
-        private void LateUpdate() => NativeMirrorFigures.Follow(transform);
+        private void LateUpdate()
+        {
+            NativeMirrorFigures.Follow(transform);
+            NativeMirrorRoom.Follow();
+        }
 
         private void OnDestroy()
         {
             if (_driver != this)
                 return;
             NativeMirrorFigures.Reset();
+            NativeMirrorRoom.Reset();
             CleanupMirrorVolume();
             _root = null;
             _driver = null;
             CeilingY = 0f;
-            MinCeilingPropY = 0f;
             MirroredPropCount = 0;
             SplitLightCount = 0;
         }

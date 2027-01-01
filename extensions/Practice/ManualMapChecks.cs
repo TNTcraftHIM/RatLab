@@ -108,9 +108,9 @@ internal static partial class RoomChecks
                     lights && lights.GetComponentsInChildren<Light>(true).Length == 12 && !lights.gameObject.activeInHierarchy);
                 break;
             case 22:
-                var ceiling = Group(NativeMirrorHall.CeilingGroupName);
-                Check("mirror hall moves the window table and leaves ceiling copies intangible", NativeMirrorHall.Active &&
-                    Visible(ceiling) && ceiling.childCount >= 30 && !ceiling.GetComponentInChildren<Collider>(true) &&
+                var above = Group(NativeMirrorRoom.GroupName);
+                Check("mirror hall moves the window table and hangs a whole room above without collision", NativeMirrorHall.Active &&
+                    Visible(above) && above.childCount >= 400 && !above.GetComponentInChildren<Collider>(true) &&
                     table && Near(table.transform.position, new Vector3(8.03f, 1.13f, 7.25f)));
                 var street = Group(NativeMirrorStreet.GroupName);
                 Check("mirror hall folds the street into the sky without collision or lights", Visible(street) &&
