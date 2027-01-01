@@ -157,7 +157,7 @@
 | --- | --- | --- | --- | --- |
 | 血月变暗前灯光每秒闪 1.5 次 | `NativeStormCycle.cs ApplyWarningWave` | 没有依据 · 在范围内 | [网页无障碍标准][闪烁]要求每秒不超过 3 次。这只管预警灯，整个画面没评估过 | 玩家说晃眼就再放慢 |
 | 血月每 50 秒打一次雷，落在第 12 到 34 秒之间，预警 1.5 秒，暗 14 秒 | `StormClock.cs Slot` `StormClock.cs Earliest` `StormClock.cs Latest` `StormClock.cs Warning` `StormClock.cs Dark` | 没有依据 · 只能试玩 | 两次变暗之间亮 14～58 秒，暗的时间占 28%。暗的 14 秒鼠能走 17 米 | 看鼠是否等天黑才动，厨师是否只能干等，间隔猜不猜得到 |
-| 血月暗场提亮 0.7 档，月光是原版那盏的 30 倍，另加 12 盏补光 | `NativeStormCycle.cs DarkExposure` `NativeStormCycle.cs MoonStrength` `NativeStormCycle.cs BloodMoonLightSpecs` | 实测 | 练习房 12 个固定机位，画面平均亮度（0～255）。普通主题原版 26.4，打雷后 24.7。节日主题 27.0 和 25.4。亮度差不多，差别在颜色 | 问玩家暗的时候认不认得路，红得刺不刺眼 |
+| 血月暗场压暗 0.25 档，月光是原版那盏的 58 倍，另加 12 盏补光 | `NativeStormCycle.cs DarkExposure` `NativeStormCycle.cs MoonStrength` `NativeStormCycle.cs BloodMoonLightSpecs` | 实测 | 练习房 12 个固定机位，画面平均亮度（0～255）。房主要求打雷后哪间屋子都不比开灯时亮，逐个机位比。普通主题开灯 25.6，打雷后 15.6，节日主题 26.2 和 16.1，十二个机位都没超过开灯时。最接近的是大厅，鼠视角开灯 9.6，打雷后 8.9，也是最暗的一处。正对窗户的机位不受此限 | 问玩家暗的时候认不认得路，红得刺不刺眼 |
 | 红月的阴影画到 45 米，分 4 级 | `NativeStormCycle.cs MoonShadowDistance` `NativeStormCycle.cs MoonShadowCascades` | 实测 | 再近的话，餐厅另一头的月光会穿过屋顶。练习房里每帧多花约 0.3 毫秒，分 2 级不更快 | 低配电脑上看变暗时掉不掉帧 |
 | 换图最多 16 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 只能试玩 | [手册](../design.md#怎么分队)写明，有意限制。为什么是 16 没写 | 满 16 人时看出生点和帧率 |
 | 等所有人建好图 15 秒 | `RoomSync.cs BuildTimeout` | 没有依据 · 只能试玩 | 没有低配电脑的加载记录 | 记最慢的一台用几秒 |

@@ -70,7 +70,6 @@ listen.detected	被听见了！快躲进容器或管道	Heard! Hide in a contain
 listen.quiet	躲过了，厨师没听见你	Safe! You weren't heard.
 listen.warn-rat	快停下！厨师要听了	Stop moving! The chef is about to listen.
 listen.rat	别动！厨师在听	Stay still! The chef is listening.
-listen.risk	小心，厨师随时会再敲	Careful, the chef may strike again.
 listen.follow-rat	又敲了！马上被定住	Second strike! You're about to be rooted!
 listen.hit	已定身，位置已标出	Rooted and marked!
 listen.rooted	你被定住了！	You're rooted!
