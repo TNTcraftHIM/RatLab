@@ -333,7 +333,7 @@
 - **附加数据最多 256 字节。** 它是作者自己定的一个结构，原样写成字节。[`RoleData.Pack`](../src/RatLab.API/RoleData.cs) 在发送那台电脑上检查，超了当场抛错。收到的长度和本机的结构对不上时，`RoleData.Read` 抛错。
 - **收件人是本机就不走网络**，直接调用 [`IRoleInbox`](../src/RatLab.Advanced/Roles/IRoleWire.cs)。发给全员时，客机走网络，房主本人直接调用。收件人已经掉线就不发。
 - **联机这一层不看内容。** 职业认不认识、数据合不合理，由收到它的职业代码判断。
-- **自带职业里的用法。** 枪手用 `Send` 操作编号 1 [开枪](#duelrequest)；隐行者完全隐身后按使用键用 `Send` 操作编号 1（无附加数据）请求显形；格斗家与萨满用 `Signal` 向本人回传挣脱冷却或落雷结果；欺诈师、枪手、放逐者、赌徒和牧羊人用 `Refuse` 回传房主端拒绝原因。
+- **自带职业里的用法。** 枪手用 `Send` 操作编号 1 [开枪](#duelrequest)，召回成功后用 `Signal` 通知编号 2 告诉全员[枪原来躺在哪](#枪手召回)；隐行者完全隐身后按使用键用 `Send` 操作编号 1（无附加数据）请求显形；格斗家与萨满用 `Signal` 向本人回传挣脱冷却或落雷结果；欺诈师、枪手、放逐者、赌徒和牧羊人用 `Refuse` 回传房主端拒绝原因。
 - `Away` 和 [`Cast` 里的同名事件](#cast)是两回事，后者用来立暂离牌。
 
 ### Numbers
@@ -490,7 +490,7 @@
 
 枪手空手按冲刺键发无目标的 [`Press`](#press)，房主端 [`Gunslinger.OnUse`](../src/RatLab.Advanced/Chefs/Gunslinger.cs) 在 `Target` 为空时转入召回。请求不指定枪、位置或冷却。看到枪仍在他人手中时，本机提示等对方放下，仍发送原请求，房主按到达时的持有关系判定。持枪瞄空不会转成召回。
 
-[房主](../src/RatLab.Advanced/Chefs/Gunslinger.cs)核对流派已锁定、本人空手、没有读条或决斗状态、召回冷却已结束。[DuelSupply](../src/RatLab.Advanced/DuelSupply.cs) 通过原版拾取拿回唯一且无人持有的原枪。确认同局、同一把枪已在手后，按服务器时间加枪手的 `recall-cooldown` 参数记入 `GunRecallUntil`。失败不计时，不改变枪内实弹。决斗继续使用 `Wait` 和 `Cooldown`，两次冷却互不影响。
+[房主](../src/RatLab.Advanced/Chefs/Gunslinger.cs)核对流派已锁定、本人空手、没有读条或决斗状态、召回冷却已结束。[DuelSupply](../src/RatLab.Advanced/DuelSupply.cs) 通过原版拾取拿回唯一且无人持有的原枪。确认同局、同一把枪已在手后，按服务器时间加枪手的 `recall-cooldown` 参数记入 `GunRecallUntil`。失败不计时，不改变枪内实弹。成功后向全员发职业通知，编号 2，附带枪原来的位置（`Vector3`），各端在那里和厨师手边各放一团原版的烟。决斗继续使用 `Wait` 和 `Cooldown`，两次冷却互不影响。
 
 ### DuelRequest
 
@@ -504,9 +504,9 @@
 | Shot | `byte` | 1～本局决斗弹数（`shots`，上限 `DuelState.MaxShots`），这次开枪前剩余的决斗弹数 |
 | Until | `double` | 原样回传当前 `Active` 状态的服务器截止时间 |
 
-**发起决斗**须持原枪（空枪也可）。按下后[激光](../src/RatLab.Advanced/DuelBeam.cs)立刻在本机画出，不产生网络请求。没射中鼠就不发请求。射中时发一条 [Press](#press)，目标是[选中的那只鼠](design.md#枪手和放逐者怎么选人)。[DuelAim.Select](../src/RatLab.Advanced/DuelAim.cs) 先查准星正中的鼠，挡在前面的鼠不合格时不发请求。正中没有鼠时，先查 `GunHitbox` 离光束中线最近的边。近边在束内且射线命中同一只鼠，就按近边排序。近边被挡时，补查中心、四侧和它们到近边的中点，只用射线击中同一只鼠且仍在束内的可见点排序。依次取离中线最近、前向深度最小、身体网络编号最小的鼠。放逐须空手，见 [ExileState](#exilestate)。
+**发起决斗**须持原枪（空枪也可）。枪口的瞄准线和鼠身上的[圈](../src/RatLab.Advanced/DuelMark.cs)只在本机画，不产生网络请求。没有圈时按下不发请求。有圈时发一条 [Press](#press)，目标是[选中的那只鼠](design.md#枪手和放逐者怎么选人)。[DuelAim.Select](../src/RatLab.Advanced/DuelAim.cs) 先查准星正中的鼠，挡在前面的鼠不合格时不发请求。正中没有鼠时，先查 `GunHitbox` 离准星中线最近的边。近边在瞄准范围内且射线命中同一只鼠，就按近边排序。近边被挡时，补查中心、四侧和它们到近边的中点，只用射线击中同一只鼠且仍在范围内的可见点排序。依次取离中线最近、前向深度最小、身体网络编号最小的鼠。放逐须空手，见 [ExileState](#exilestate)。
 
-房主按收到的镜头和本端同步位置复算，只接受和请求目标相同的原身体。先按原光束复核，未命中才允许它再偏开 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs) 的 `HostSlack`。通过后先锁定这一对，`Phase` 仍为 `None`，不通知任何人。激光亮的时间从房主收到请求时重新算，到点再核对一次双方状态和持枪，通过才进入 `Active` 并开始主技能冷却。目标更换、失效或中途脱手时取消，不改选、不扣冷却。决斗开火用同一套几何，只认本场的鼠，粗细换成 `BulletRadius`。
+房主按收到的镜头和本端同步位置复算，只接受和请求目标相同的原身体。先按原范围复核，未命中才允许它再偏开 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs) 的 `HostSlack`。通过后先锁定这一对，`Phase` 仍为 `None`，不通知任何人。圈收紧的时间从房主收到请求时重新算，到点再核对一次双方状态和持枪，通过才进入 `Active` 并开始主技能冷却。目标更换、失效或中途脱手时取消，不改选、不扣冷却。决斗开火用同一套几何，只认本场的鼠，粗细换成 `BulletRadius`。
 
 开火时房主复核枪编号、当前余弹、截止时间和双方身体。不同场的同一把枪也要匹配本场的 `Until`。重复发来的上一发请求不能再扣弹。有效射击由房主判定命中，末发命中仍算厨师赢。决斗弹量独立于原枪弹量。
 

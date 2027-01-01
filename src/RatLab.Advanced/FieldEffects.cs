@@ -48,7 +48,7 @@ internal sealed class FieldEffects : MonoBehaviour
     {
         ClearWarden();
         AimFx.Clear();
-        DuelBeam.Clear();
+        DuelMark.Clear();
         DuelWarningFlash.Clear();
         _lastPlaced = -1;
         _recallable = null;

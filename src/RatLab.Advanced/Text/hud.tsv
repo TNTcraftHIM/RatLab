@@ -43,7 +43,7 @@ orders.card-late	慢了，重试这步	Too slow. Try again.
 orders.card-time	剩 {0} 秒	{0}s left
 orders.card-mistakes	失误 {0}/{1}，每次扣 {2}% 饱食度	Mistakes {0}/{1}, −{2}% Fullness each
 orders.card-return	挑战结束，等待回场	Done. Waiting to return.
-duel.miss	没射中鼠，可再试	Missed. Try again.
+duel.miss	没瞄到鼠，可再试	No rat in your sights. Try again.
 hunt.faster	踩着脚印，跑得更快	On the trail. You run faster.
 hunt.silent	听不见厨师的脚步和心跳	You can't hear the chef's steps or heartbeat.
 hunt.silent-chef	鼠听不见你的脚步和心跳	Rats can't hear your steps or heartbeat.

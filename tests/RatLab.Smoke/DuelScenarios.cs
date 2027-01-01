@@ -132,17 +132,17 @@ internal static partial class Scenarios
         return PressPacket(RoleKeys.Of(ChefStyle.Gunslinger), NetworkManager.Singleton.ServerTime.Time, lens.position, lens.forward);
     }
 
-    // The laser locks the pair, and the arena opens when it goes out a quarter of a second later.
+    // The press locks the pair, and the arena opens when the ring has closed a quarter of a second later.
     private static void Challenge()
     {
-        int lasers = UiProbe.LaserHits;
+        int marks = UiProbe.MarkHits;
         var chef = Chef.CharacterController.transform.position;
         var rat = Runner.CharacterController.transform.position;
         PressShift();
-        Require(UiProbe.LaserHits == lasers + 1, "the shooter sees one laser, not another for the host's own check");
+        Require(UiProbe.MarkHits == marks + 1, "the shooter sees one ring close, not another for the host's own check");
         Require(Last(Chef).Duel.Empty && Last(Chef).Wait == 0 &&
             Chef.CharacterController.transform.position == chef && Runner.CharacterController.transform.position == rat,
-            "a laser hit neither moves anyone nor spends the cooldown while the beam is still lit");
+            "a press neither moves anyone nor spends the cooldown while the ring is still closing");
         Tick(Time.time + .25f);
     }
 
@@ -215,9 +215,12 @@ internal static partial class Scenarios
         gun.Update();
         gun.Body.position = gun.transform.position = new Vector3(150, -25, -80);
         Tick(Time.time + .5f);
-        int misses = UiProbe.DuelMisses;
+        int misses = UiProbe.DuelMisses, smoke = UiProbe.WarpSmoke.Count;
+        var lying = gun.transform.position;
         PressShift();
         var state = Last(Chef);
+        Require(UiProbe.WarpSmoke.Count == smoke + 2 && UiProbe.WarpSmoke[smoke] == lying,
+            "a recall puffs once where the gun was lying and once by the chef's hand");
         Require(state.GunRecallUntil == Net.ServerTime.Time + 90 && state.Wait == 0 && state.Duel.Empty &&
             Chef.HeldObject == pickup && pickup.HeldBy == Chef && pickup.Pickups == 2 && UiProbe.DuelMisses == misses,
             "empty-handed Shift recalls the original gun once without aiming, challenging or spending the duel cooldown");
@@ -254,6 +257,7 @@ internal static partial class Scenarios
         PressShift();
         Require(!Chef.HeldObject && !pickup.HeldBy && pickup.Drops == 3 && Last(Chef).GunRecallUntil == state.GunRecallUntil,
             "a normal rat drop cannot bypass the chef's recall timer");
+        Require(UiProbe.WarpSmoke.Count == smoke + 2, "a refused recall makes no smoke");
         pickup.CompleteInstantInteraction(Chef);
         gun.Update();
         Require(gun.EquipAwards == 1 && Chef.HeldObject == pickup, "manual gun pickup remains available during recall cooldown");
@@ -507,11 +511,13 @@ internal static partial class Scenarios
         Require(Chef.HeldObject == gun.Pickup, "the usable bar really recalls the gun");
         Bar("the gun in hand brings back the rest of the duel cooldown", 31, Wait("duel-wait", 31), null, null, null);
         Require(Last(Chef).Cooldown == 60, "the bar still measures the full duel cooldown");
-        int denials = UiProbe.Denials, lasers = UiProbe.LaserHits;
+        int denials = UiProbe.Denials, marks = UiProbe.MarkHits;
         PressShift();
-        Require(UiProbe.Denials == denials + 1 && UiProbe.LaserHits == lasers, "a cooling duel denies the press without a laser");
+        Require(UiProbe.Denials == denials + 1 && UiProbe.MarkHits == marks, "a cooling duel denies the press without closing a ring");
+        Require(!UiProbe.SightOn, "the laser sight stays dark while the duel cools down");
         Tick(start + 60);
         Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, null, null);
+        Require(UiProbe.SightOn, "the laser sight lights up once the gun is in hand and the duel is ready");
     }
 
     private static void CheckDuelWarning()
@@ -648,11 +654,11 @@ internal static partial class Scenarios
             }
 
             // GunRange uses radius 0.1 m. The clear gap to the crosshair is measured from its surface.
-            // Three 0.2 m bodies make a laser 0.3 m from center to edge, the same at any distance.
+            // Three 0.2 m bodies make an aim 0.3 m from center to edge, the same at any distance.
             foreach (float depth in new[] { 2f, 4f, 10f })
             {
-                Aim(Runner, $"a 0.28 m gap at {depth} m is inside the laser", At(Runner, .38f, depth));
-                Aim(null, $"a 0.32 m gap at {depth} m is outside the laser", At(Runner, .42f, depth));
+                Aim(Runner, $"a 0.28 m gap at {depth} m is inside the aim", At(Runner, .38f, depth));
+                Aim(null, $"a 0.32 m gap at {depth} m is outside the aim", At(Runner, .42f, depth));
             }
             Aim(Runner, "an exact center hit wins over a closer side target", At(Scout, .15f, 3), At(Runner, 0, 6));
             Aim(Scout, "the rat nearer the crosshair wins independently of scene order", At(Runner, .2f, 4), At(Scout, -.15f, 5));
@@ -687,8 +693,8 @@ internal static partial class Scenarios
                 return body;
             }
             // At 7 m the covered 2 cm cap is all that overlaps the beam. At 4 m the center itself is inside.
-            Aim(null, "a visible center outside the laser cannot rescue a covered edge", wall, PartlyHidden(.38f, 7));
-            Aim(Runner, "a visible center inside the laser counts even when its nearest edge is covered", wall, PartlyHidden(.2f, 4));
+            Aim(null, "a visible center outside the aim cannot rescue a covered edge", wall, PartlyHidden(.38f, 7));
+            Aim(Runner, "a visible center inside the aim counts even when its nearest edge is covered", wall, PartlyHidden(.2f, 4));
 
             // At 4 m the post hides about 4.2 cm on either side of the axis. The rat extends 10 cm each way.
             var post = Obstruction(2);
@@ -713,7 +719,7 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { left, right, GunTarget(Runner) };
         Challenge();
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Rat == Runner.NetworkObjectId,
-            "widening the server tolerance preserves the laser hit through the gap");
+            "widening the server tolerance preserves the hit through the gap");
     }
 
     // Sample on either side of 300 ms. The absolute deadlines are doubles while the simulated engine ticks in floats.
@@ -782,7 +788,7 @@ internal static partial class Scenarios
         Require(gun.EquipAwards == 1, "a deliberate stock pickup still reaches the normal award path");
         int misses = UiProbe.DuelMisses;
         AimAt(target.bounds.center + new Vector3(.45f));
-        Miss("the laser cannot snap to a rat it does not touch");
+        Miss("the aim cannot snap to a rat it does not touch");
         Require(UiProbe.DuelMisses == misses + 1, "an actual aim miss reaches the free retry hint once");
         AimAt(target.bounds.center);
         GunRange.Objects = new[] { target, Obstruction(1) };
@@ -894,7 +900,7 @@ internal static partial class Scenarios
         AimAt(target.bounds.center + new Vector3(.20f));
         gun.CompleteInstantInteraction(Chef);
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 1 && gun.BulletCountVar.Value == 0,
-            "a gap wide enough for the laser still misses the actual duel shot");
+            "a gap wide enough for the duel press still misses the actual duel shot");
         AimAt(target.bounds.center);
         GunRange.Objects = contacts.Concat(new[] { target }).ToArray();
         gun.CompleteInstantInteraction(Chef);
@@ -1231,7 +1237,7 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { GunTarget(Runner) };
         before = Bus.Sent.Count;
         Bus.Inject(3, start);
-        Require(Refusals(before) == 1, "the host refuses a rat more than half a meter outside the laser and says so");
+        Require(Refusals(before) == 1, "the host refuses a rat more than half a meter outside the aim and says so");
         Runner.CharacterController.transform.position = RatHome + new Vector3(-.5f);
         GunRange.Objects = new[] { GunTarget(Runner) };
         Bus.Inject(3, start);

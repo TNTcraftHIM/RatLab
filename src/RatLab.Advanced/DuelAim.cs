@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>枪手的激光碰到了谁，决斗弹打中了没有。两种线只差粗细，规则见 BeamRules。</summary>
+/// <summary>枪手的准星够得着谁，决斗弹打中了没有。两种线只差粗细，规则见 BeamRules。</summary>
 internal static class DuelAim
 {
     private const float Range = 100f;
@@ -30,15 +30,24 @@ internal static class DuelAim
     internal static DuelRequest View(Vector3 eye, Vector3 aim) =>
         new() { X = eye.x, Y = eye.y, Z = eye.z, Dx = aim.x, Dy = aim.y, Dz = aim.z };
 
-    // 激光从按下的那一刻就画出来，碰没碰到鼠都画。返回真时才向房主请求决斗。
-    internal static bool TryRequest(ChefController chef, out RatController rat)
+    // 准星这一刻够得着谁。平时的圈和按下的那一下问的是同一处，套着谁就是拉谁。视点不能用时返回假。
+    internal static bool TrySelect(ChefController chef, out RatController rat, out Vector3 end)
     {
         rat = null;
+        end = default;
         if (!TryView(chef, out var view) || !Duel.CanChallenge(chef) ||
             !Ray(chef, view, out var origin, out var direction))
             return false;
-        rat = Select(origin, direction, chef, out var end);
-        DuelBeam.Fire(chef, end, rat);
+        rat = Select(origin, direction, chef, out end);
+        return true;
+    }
+
+    // 按下的那一刻当场收紧或冒烟。返回真时才向房主请求决斗。
+    internal static bool TryRequest(ChefController chef, out RatController rat)
+    {
+        if (!TrySelect(chef, out rat, out var end))
+            return false;
+        DuelMark.Fire(chef, end, rat);
         return rat;
     }
 
@@ -55,7 +64,7 @@ internal static class DuelAim
                 continue;
             if (!Eligible(rat, chef))
                 return null;
-            // 放宽半径也会改变掩体边缘的取样点。先按原光束复核，避免错过同一道缝。
+            // 放宽半径也会改变掩体边缘的取样点。先按原范围复核，避免错过同一道缝。
             float body = ExileAim.BodyRadius();
             return Reaches(origin, direction, chef, BeamRules.Radius(body), rat, out _) ||
                 Reaches(origin, direction, chef, BeamRules.HostReach(body), rat, out _) ? rat : null;

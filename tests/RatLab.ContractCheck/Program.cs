@@ -4263,16 +4263,20 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var input = game.GetType("InputController").Methods.Single(m => m.Name == "GetSprintStarted");
     Calls(input, "System.Boolean UnityEngine.InputSystem.InputAction::WasPressedThisFrame()");
     Calls(Method("LocalView", "PressRole"), input.FullName);
-    // 画面先答应，这一下才发出去。激光还亮着时不再打一发，没射中就提示重来。
+    // 画面先答应，这一下才发出去。圈还在收紧时不再来一下，没瞄到就提示重来。
     var stage = Method("RoleStage", "Press");
     Require(stage.Body.Instructions.Single(i => i.OpCode.Code == Code.Newobj && i.Operand is MethodReference { DeclaringType.FullName: "System.Action" }).Offset <
         stage.Body.Instructions.Single(i => i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Press" }).Offset,
         "Ask the role's view before sending its press.");
     var pressed = Method("GunslingerView", "OnPress");
     var aim = Call(pressed, "DuelAim", "TryRequest");
-    Require(Call(pressed, "DuelBeam", "get_Lit").Offset < aim.Offset && aim.Offset < Call(pressed, "NativeHud", "DuelMiss").Offset,
+    Require(Call(pressed, "DuelMark", "get_Lit").Offset < aim.Offset && aim.Offset < Call(pressed, "NativeHud", "DuelMiss").Offset,
         "Check the crosshair after the chef's key press and before sending a challenge.");
-    var local = Method("DuelAim", "TryRequest");
+    // 平时的圈和按下的那一下都问 TrySelect，套着谁就是拉谁。
+    var press = Method("DuelAim", "TryRequest");
+    var local = Method("DuelAim", "TrySelect");
+    Call(Method("DuelMark", "LateUpdate"), "DuelAim", "TrySelect");
+    Call(Method("GunslingerView", "OnTick"), "DuelMark", "Preview");
     var hit = Method("DuelAim", "Hit");
     var select = Method("DuelAim", "Select");
     var touched = Method("DuelAim", "Touched");
@@ -4299,13 +4303,13 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         Call(hostAim, "BeamRules", "Radius").Offset < confirm[0].Offset &&
         confirm[0].Offset < widened.Offset && widened.Offset < confirm[1].Offset,
         "Both peers check sight. The host retries with network tolerance only after the original beam.");
-    // 激光只在厨师本机画。房主复核时不能再放一次，也没有别的地方能放。
-    Require(plugin.Types.SelectMany(t => t.Methods).Where(m => m.HasBody && m != local).All(m =>
-            !m.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "DuelBeam", Name: "Fire" })) &&
-        Call(local, "DuelAim", "Select").Offset < Call(local, "DuelBeam", "Fire").Offset,
-        "Show the laser only on the shooting chef's own machine.");
+    // 线和圈只在厨师本机闪。房主复核时不能再来一次，也没有别的地方能放。
+    Require(plugin.Types.SelectMany(t => t.Methods).Where(m => m.HasBody && m != press).All(m =>
+            !m.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "DuelMark", Name: "Fire" })) &&
+        Call(press, "DuelAim", "TrySelect").Offset < Call(press, "DuelMark", "Fire").Offset,
+        "Close the ring only on the shooting chef's own machine.");
     Calls(hit, touched.FullName, 0, hasThis: false);
-    // 先查正中目标，球扫只给落空的线补候选。激光和决斗弹共用这一套，只差粗细。
+    // 先查正中目标，球扫只给落空的线补候选。准星和决斗弹共用这一套，只差粗细。
     var query = Method("HitQuery", "Cast");
     Calls(hit, query.FullName, hasThis: false);
     foreach (var source in new[] { select, reaches })
@@ -4346,12 +4350,12 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "Grant the opening gun once, after the identities are out and the choice is settled.");
     var challenge = Method("Gunslinger", "Challenge");
     var begin = Method("Duel", "Begin");
-    // 激光射中时只锁定。亮完再核对一次双方，真的进场才开始冷却。
+    // 按下时只锁定。圈收完再核对一次双方，真的进场才开始冷却。
     var arrive = Method("Duel", "Enter");
     Call(arrive, "Gunslinger", "get_Seconds");
     Call(arrive, "Gunslinger", "get_Rounds");
     Call(Method("Duel", "Finish"), "Gunslinger", "get_StunSeconds");
-    Require(Call(challenge, "Duel", "Begin").Offset < Call(challenge, "ChefChoice", "Lock").Offset, "Settle the style only once the laser has hit.");
+    Require(Call(challenge, "Duel", "Begin").Offset < Call(challenge, "ChefChoice", "Lock").Offset, "Settle the style only once the press has caught a rat.");
     CheckDuelWarning(plugin, begin);
     Call(Method("Duel", "Tick"), "Duel", "Enter");
     var allowed = Call(arrive, "DuelGuard", "CanEnter");
@@ -4637,7 +4641,7 @@ static void CheckDuelGun(List<Hook> patches)
     var rayCheck = hit.DeclaringType.Methods.Single(m => m.Name == "Ray");
     var impact = Calls(resolve, hit.DeclaringType.Methods.Single(m => m.Name == "Reaches").FullName, hasThis: false)[0];
     Require(resolve.Body.Instructions.Any(i => i.Offset < impact.Offset && i.Operand is .08f),
-        "Duel bullets forgive eight centimeters, not the width of the laser.");
+        "Duel bullets forgive eight centimeters, not the width of the aim.");
     Calls(resolve, hit.DeclaringType.Methods.Single(m => m.Name == "Select").FullName, 0, hasThis: false);
     Require(Calls(resolve, rayCheck.FullName, hasThis: false)[0].Offset < impact.Offset &&
         impact.Offset < Calls(resolve, effect.Original.FullName)[0].Offset,
