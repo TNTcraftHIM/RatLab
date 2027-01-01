@@ -117,7 +117,7 @@
 | 内鬼报点后 3 秒内能传送，标记至少 3 秒 | `MoleSwapTenths` `ShepherdJump.cs MarkerSeconds` | 没有依据 · 只能试玩 | 3 秒里冲刺鼠最远跑 5 米，落地多半要再追 | 记落地后抓到几次 |
 | 进食按食物饱食值缩短剩余报点冷却，1.0.0 取 50%，开发版（未发布）取 75%。厨师朝标记跑 +25% | [Shepherd.MealShare](../../src/RatLab.Advanced/Shepherd.cs) `shepherd.boost` | [房主决定进食比例](../decisions.md#职业)，加速幅度待试玩 | 1.0.0 见 #15376、#15380。还剩 20 秒时吃完能补 40% 饱食度的面包，1.0.0 剩 16 秒，开发版剩 14 秒 | 记录内鬼吃完几份、实际省下几秒和两次报点的间隔 |
 | 开发版（未发布）牧羊人传送要求内鬼至少有 75% 饱食度，落地扣 75 个百分点 | [Shepherd.JumpCost](../../src/RatLab.Advanced/Shepherd.cs) | [房主](../decisions.md#职业) | 1.0.0 传送免费。开发版从整条饱食度扣，报点仍免费，进食对报点冷却的影响另算 | 核对刚到门槛、低于门槛、落点受阻和重复回执，记录因饱食不足错过的传送 |
-| 赌徒默认半径 6 米，进场冷却 30 秒。开发版（未发布）放空或中断从收圈起冷却 2 秒 | [Gambler.cs](../../src/RatLab.Advanced/Chefs/Gambler.cs) `Range`、`CooldownOption`、`MissCooldown` | 没有依据 · 只能试玩 | 玩家希望限制连续放圈探路。2 秒为试定值，按[鼠冲刺速度][三秒]估算可移动 1.68 × 2 ≈ 3.4 米，留出拐弯的时间。仅预览不扣冷却 | [B1a、B1b](../playtest.md#赌徒实物三碗)记连续放空次数和鼠能否转过拐角。仍可连放探路就加长，常错过下一次追逐就缩短 |
+| 赌徒默认半径 6 米，个人冷却 30 秒。开发版（未发布）放空或中断按本局冷却的 1/6 计 | [Gambler.cs](../../src/RatLab.Advanced/Chefs/Gambler.cs) `Range`、`CooldownOption`、`MissDivisor` | [房主决定比例](../decisions.md#职业)，半径和完整冷却待试玩 | 限制连续放圈探路。等多久随房主的猜碗冷却设置变化。1.0.0 放空后可立即重试 | 用 [B1a、B1b](../playtest.md#赌徒实物三碗)核对各档的等待时间，记录连续放空次数和鼠能否转过拐角 |
 | 监听 2.5 秒 | `ListenScanTenths` | 没有依据 · 在范围内 | Lion 的扫描 [2019 年 2 秒][Lion19]，[Y10S4.2][Lion25] 起 3 秒 | 打开原页核对 |
 | 机器厨师巡逻 1.6、追鼠 2.8 米/秒 | `PatrolSpeedTenths` `PatrolChaseTenths` | 没有依据 · 在范围内 | 巡逻是厨师走路的一半。追鼠比冲刺鼠快，比真人厨师慢 | 重算 1.6 ÷ 3.2 和 2.8 ÷ 3.2 |
 | 守望者看机器厨师的轮廓，挡住和露出之间切换前要连续保持 0.15 秒 | `Rules/HudCueRules.cs WardenOutlineHold` | 没有依据 · 只能试玩 | 30 帧每秒时约 5 帧，够滤掉走过柱子和桌腿的一两帧 | 绕着柱子看机器厨师，轮廓闪不闪、出来得慢不慢 |

@@ -228,7 +228,11 @@ function goalLockSeconds(rats, configured = timing.lock) {
 }
 
 function styleTiming(chef, rats) {
-  if (chef.gambleCooldown) return "只预览不进冷却。空圈或放圈后被打断，收圈后冷却 " + timing.gambleMiss + " 秒。进厨房后默认冷却 " + chef.gambleCooldown + " 秒";
+  if (chef.gambleCooldown) {
+    const miss = chef.gambleCooldown / timing.gambleMissDivisor;
+    return "只预览不进冷却。空圈或放圈后被打断，收圈后等本局猜碗冷却的 1/" + timing.gambleMissDivisor +
+      "（" + miss + " 秒）。进厨房后开始完整冷却（" + chef.gambleCooldown + " 秒）";
+  }
   const seconds = chefCooldown(rats);
   if (chef.revealCooldown) return "渐隐不减速，隐身加速 30%，显形中段降至 35%，短冲 1 秒峰值加速 50%，完全显形后冷却 " + chef.revealCooldown + " 秒";
   if (chef.recruitsMole) return "同一时间限 1 只内鬼。报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物后，剩余报点冷却按「食物补充的饱食度比例 × " +

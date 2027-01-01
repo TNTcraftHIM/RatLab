@@ -546,6 +546,19 @@ class CatalogueTests(unittest.TestCase):
         for note, seconds in zip(budget.own_words("gambler")["gambler.note"], (f"{chase} 秒内没抓到", f"{chase}s to grab")):
             self.assertIn(seconds, note)
 
+    def test_gambler_misses_use_a_fraction_of_the_selected_cooldown(self):
+        idea = next(idea for idea in self.ideas if idea["name"] == "赌徒")
+        default, minimum, maximum = budget.own_ranges("gambler")["cooldown"]
+        self.assertEqual(idea["gambleCooldown"], default)
+        for text in (idea["play"], self.moves["gambler.guess"]["cost"]):
+            self.assertIn("只预览不进冷却", text)
+            self.assertIn("空圈或放圈后被打断，收圈后等本局猜碗冷却的 1/6，默认 5 秒", text)
+            self.assertIn(f"进厨房后按完整冷却计时，默认 {default:g} 秒", text)
+        divisor = build.gambler_miss_divisor()
+        self.assertEqual([seconds / divisor for seconds in (minimum, default, maximum)], [2.5, 5, 20])
+        for note in budget.own_words("gambler")["gambler.note"]:
+            self.assertIn(f"1/{divisor}", note)
+
     def test_escape_with_a_live_teammate_and_a_corpse_have_different_costs_and_outcomes(self):
         move = self.moves["puppeteer.mask"]
         self.assertEqual(move["budget"]["F"], 1)

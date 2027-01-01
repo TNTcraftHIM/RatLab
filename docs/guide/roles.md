@@ -204,7 +204,7 @@ Hold <kbd>Left Shift</kbd> empty-handed to aim, release to drop a ring. A rat th
 
 ### <a id="gambler" href="#gambler"><img src="../../guide/roles/style.gambler.svg" width="56" height="56" alt="Gambler icon" align="absmiddle"></a>&nbsp;Gambler
 
-<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · The host sets the cooldown on entry (default 30s). In the unreleased build, a miss or interruption after the ring lands starts a 2s cooldown when the ring closes.
+<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · Previewing is free. Entering the kitchen starts the full cooldown (default 30s). In the unreleased build, if the cast misses or gets interrupted, wait 1/6 of the host’s cooldown (default 5s) after the ring closes.
 
 Hold <kbd>Left Shift</kbd> empty-handed to see the range, release to cast. As it fades, it picks a rat within 6 m.<br>Lift one bowl with <kbd>E</kbd> within 6s. Guess right, then press again to grab the rat.
 

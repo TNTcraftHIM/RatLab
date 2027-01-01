@@ -194,7 +194,7 @@ internal static partial class Scenarios
         Tick(Time.time + .5f);
         Request(3, 2);
         Require(Effects(before, EffectKind.GambleRing).Any(m => m.Cast.Yaw == ExileRingSignal.Empty) &&
-            Last(Chef) is { Style: ChefStyle.Gambler, Wait: 2 },
+            Last(Chef) is { Style: ChefStyle.Gambler, Wait: 5 },
             "an empty ring starts a short cooldown without reopening the style choice");
 
         Begin(0, 3);

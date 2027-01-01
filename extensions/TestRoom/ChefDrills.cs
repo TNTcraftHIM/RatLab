@@ -83,7 +83,7 @@ internal static partial class TestRoomChecks
             double until = BowlRound.Until;
             Require(!AimFx.GambleLit(chef) && BowlRound.Phase == BowlPhase.Choosing && BowlStage.Root &&
                 mouse && mouse.EnteredObject && mouse.EnteredObject == BowlProps.At(BowlRound.Answer) &&
-                Gamble.CanLift(chef, BowlProps.Item(BowlRound.Answer)) && frame.Wait > Gambler.MissCooldown &&
+                Gamble.CanLift(chef, BowlProps.Item(BowlRound.Answer)) && frame.Wait > Gambler.CooldownSeconds / 6f &&
                 frame.Cooldown == Gambler.CooldownSeconds && until > chef.NetworkManager.ServerTime.Time,
                 "the ring selects a rat, opens the bowl choice and starts cooldown on entry");
             while (BowlRound.Active && Time.realtimeSinceStartup < deadline + Gambler.Seconds)
@@ -118,14 +118,18 @@ internal static partial class TestRoomChecks
         double limit = Time.realtimeSinceStartup + Gambler.RingSeconds + 1;
         while (Jobs.State(chef).Wait == 0 && Time.realtimeSinceStartup < limit)
             yield return null;
-        double closed = Now(), ready = closed + Jobs.State(chef).Wait;
+        float missCooldown = Gambler.CooldownSeconds / 6f;
+        var frame = Jobs.State(chef);
+        double closed = Now(), ready = closed + frame.Wait;
         Require(!AimFx.GambleLit(chef) && Gamble.Idle && !BowlRound.Active && !BowlStage.Root &&
-            ready >= earliest + 2 - .01 && ready <= closed + 2 + .01 && !Room.TryChefSkill(),
-            "a miss starts a two-second cooldown at ring closure, with no bowl round");
+            !GameObject.Find("RatLab · Away") && frame.Cooldown == Gambler.CooldownSeconds &&
+            ready >= earliest + missCooldown - .01 && ready <= closed + missCooldown + .01 && !Room.TryChefSkill(),
+            "an empty ring starts one sixth of the wager cooldown at closure, without an away sign");
         Exercises.StageGamble();
-        Require(Jobs.State(chef).Wait > 0, "resetting targets keeps the miss cooldown");
-        yield return new WaitForSeconds(2.1f);
-        Require(Jobs.State(chef).Wait == 0, "the Gambler can try again after two seconds");
+        Require(Jobs.State(chef).Wait > 0 && System.Math.Abs(Now() + Jobs.State(chef).Wait - ready) < .01,
+            "resetting targets keeps the miss cooldown");
+        yield return new WaitForSeconds(missCooldown + .1f);
+        Require(Now() >= ready && Jobs.State(chef).Wait == 0, "the Gambler can try again after the miss cooldown");
     }
 
     private static IEnumerable<object> CheckShepherd(bool retry)

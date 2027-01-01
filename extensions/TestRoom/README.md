@@ -36,7 +36,7 @@ Use **Sprint** (default **Left Shift / RT**). The prompt follows your bindings. 
 | --- | --- | --- |
 | 枪手 · Gunslinger | 持枪按住冲刺键，沿红线瞄准。白圈套住陪练鼠时松开决斗。空手召回枪仍是点按 | Hold Sprint to aim along the red line. Release when a white ring surrounds the rat. Tap empty-handed to recall the gun. |
 | 放逐者 · Exiler | 空手按住冲刺键，瞄准地面。松开留下光圈，鼠踩进来就换到鼠视角闯关 | With empty hands, hold Sprint to aim at the floor. Release to drop the ring. Play the trial as the rat that steps in. |
-| 赌徒 · Gambler | 空手按住冲刺键预览，不扣冷却。松开放圈，0.5 秒后随机抽一只合格鼠。只有圈内能被抽中的鼠会看到感叹号、听到提示音。收圈时开始冷却，抽中默认 30 秒，没抽中或落圈后中断都是 2 秒 | Hold Sprint empty-handed to preview without starting a cooldown. Release to place the ring. After 0.5s it picks a random eligible rat. Only eligible rats inside see the exclamation mark and hear the warning. Cooldown starts when the ring closes. A successful draw defaults to 30s. A miss or interruption after placement costs 2s. |
+| 赌徒 · Gambler | 空手按住冲刺键预览，不扣冷却。松开放圈，0.5 秒后随机抽一只合格鼠。只有圈内能被抽中的鼠会看到感叹号、听到提示音。进入准备阶段冷却 30 秒。放空或落圈后中断，从收圈起等 5 秒 | Hold Sprint empty-handed to preview without starting a cooldown. Release to place the ring. After 0.5s it picks a random eligible rat. Only eligible rats inside see the exclamation mark and hear the warning. Setup starts a 30s cooldown. On a miss or interruption after placement, wait 5s from when the ring closes. |
 
 ### 抽图与重开 · Draw or retry
 
@@ -94,7 +94,7 @@ $game = 'D:\SteamLibrary\steamapps\common\rat game'
 | --- | ---: | --- |
 | `Core` | 19 | 格斗家、枪手、追猎者、电脑。枪手按住预览，先瞄空，再瞄到白圈松开入场，等超时后检查回场、掉枪和眩晕。抽一张纸，检查生成可捡的厕纸团，重开后检查旧厕纸团已回收。割面粉袋和烧厕纸团只查目标实物、初始进度和重置。「每晚都不一样」重练保留摆法。指定办公室与储藏室对调后再抽，检查跳过这套摆法，最后切到血月重练。 |
 | `Rats` | 15 | 逐一进入 11 个鼠职。格斗家挣脱、欺诈师分身、傀儡师披上队友再放开、幽影静步和站定、通灵师离体归位、魔术师隔笼换位、塔罗师贴身瞄准陪练随机代抽、萨满落雷救人、侦察员隔书柜侦察、飞鼠滑翔与空中换课、百变鼠抽到格斗家后的被抱提示。 |
-| `Chefs` | 14 | 放逐者和赌徒按住预览、松开放圈。放逐者试命中与空圈，赌徒先让陪练出圈，核对收圈后冷却 2 秒。再抽中陪练，查厨师端没有感叹号、命中用完整冷却，等到选碗超时。循声者、守望者、隐行者、追猎者发动技能，牧羊人抓鼠、策反和放手。破坏进度只测铃铛短按取消和长按一次回退。送鼠进笼后换边，先中断开锁，再等开笼时机判定超时，核对结果上报、原版读条完成和队友出笼。 |
+| `Chefs` | 14 | 放逐者和赌徒按住预览、松开放圈。放逐者试命中与空圈，赌徒先让陪练出圈，核对[收圈后的冷却](../../docs/design.md#赌徒)。再抽中陪练，查厨师端没有感叹号、命中用完整冷却，等到选碗超时。循声者、守望者、隐行者、追猎者发动技能，牧羊人抓鼠、策反和放手。破坏进度只测铃铛短按取消和长按一次回退。送鼠进笼后换边，先中断开锁，再等开笼时机判定超时，核对结果上报、原版读条完成和队友出笼。 |
 | `Tasks` | 8 | 双炉、双厕检查实际进度、扣星、计分和重来。原版保险箱、录像带和男厕只查开局任务与实物。 |
 | `Maps` | 16 | 单练开放厨房后选随机大改，检查这次跳过「每晚都不一样」。另查打烊搬家、原图、失重厅、盗梦镜厅、沉船、白模和血月。沉船餐厅步行穿过水线，检查入水、回岸和换图后的水下效果。再查备货间、传菜间和两种隔断。 |
 | `Sweep` | 39 | 按菜单顺序进入前五组没选过的 38 项，检查标题、目标、操作提示、场景切换、当前选项和单机隔离。其中 14 项原版任务另查开局抽签、机关和初始状态。回头点灯只查开局有可操作的亮烛和本局所需支数。最后回到欺诈师。 |

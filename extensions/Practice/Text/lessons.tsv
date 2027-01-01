@@ -64,10 +64,10 @@ prop.grab	按 G 让厨师拿走物品，触发 {0} 秒加速	Press G to let the 
 prop.taken	厨师拿走了物品	The chef took the item.
 prop.cooldown	等冷却结束，或按 R 立即重练	Wait for the cooldown or press R to retry now.
 gambler.start	空手按住 {0} 预览，松开放圈。收圈时随机抽一只合格鼠	Hold {0} empty-handed to preview. Release to place the ring.
-gambler.peek	空圈或落圈后中断冷却 2 秒 · 猜碗时按 T 换边	Misses and interruptions cost 2s · T switches sides
+gambler.peek	放圈后没进场，冷却只算 1/6 · 猜碗时按 T 换边	Missed casts cost 1/6 cooldown · T switches sides
 gambler.restage	先放手，再按 G 把陪练摆回面前	Once your hands are free, press G to reset the rat.
 gambler.reset	重摆陪练保留冷却，按 R 立即重练	Resetting targets keeps the cooldown. Press R to retry.
-bowl.start	空手按住 {0} 预览，松开放圈。空圈或中断冷却 2 秒	Hold {0}, release to cast. Miss or interruption costs 2s.
+bowl.start	空手按住 {0} 预览，松开放圈。没进场只算 1/6 冷却	Hold {0} to aim, release to cast. A miss costs 1/6 cooldown.
 bowl.peek	猜碗时按 T 切到鼠，移动会带动碗 · R 重练	T Switch to rat · Moving shifts the bowl · R Retry
 tarot.self	按 {0} 给自己抽牌	Press {0} to draw for yourself.
 tarot.ally	按 {0} 替队友抽牌	Press {0} to draw for your teammate.

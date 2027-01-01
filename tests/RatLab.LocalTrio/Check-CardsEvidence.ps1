@@ -239,6 +239,10 @@ function Test-CardsTable($Peer, $Rat, [string]$Ids, [int]$Choice) {
     }
 }
 
+# cards.ini.example sets the Gambler's own cooldown. Wait is logged in milliseconds.
+$gambleCooldown = 30
+$emptyCooldown = $gambleCooldown / 6
+
 function Read-GambleRing([string]$Case, [double]$After) {
     $draw = $Case -ceq 'draw'
     $exit = $null
@@ -275,7 +279,7 @@ function Read-GambleRing([string]$Case, [double]$After) {
         $cook = $peer.job -ceq 'Chef'
         $escapes = $Case -ceq 'run' -and $peer.actor -ceq $runner
         $warned = !$cook -and ($draw -or $escapes)
-        $firstWait = if (!$cook) { 0 } elseif ($draw) { 30000 } else { 2000 }
+        $firstWait = if (!$cook) { 0 } elseif ($draw) { 1000 * $gambleCooldown } else { 1000 * $emptyCooldown }
         $s = Read-SeatRecord $peer ("ring r=$round case=$Case epoch=$epoch chef=$($jobs.Chef.actor) center=(?<center>$xyz) " +
             "until=(?<until>$number) lit=(?<lit>$number) off=(?<off>$number) end=(?<end>$number) result=$result " +
             "point=(?<point>$xyz) radius=6000 alert=$warned tones=$([int]$warned) faded=$escapes " +
@@ -317,7 +321,7 @@ function Read-GambleRing([string]$Case, [double]$After) {
 function Test-CardsBowls {
     $prefix = "bowls r=$round stage="
     $run = Read-GambleRing run 0
-    $escape = Read-GambleRing $(if ($round -eq 1) { 'tube' } else { 'cover' }) ((Read-SeatNumber $run.end) + 2)
+    $escape = Read-GambleRing $(if ($round -eq 1) { 'tube' } else { 'cover' }) ((Read-SeatNumber $run.end) + $emptyCooldown)
     $pair = $target = $deadline = $answer = $ids = $null
     foreach ($peer in $peers) {
         $null = Read-SeatRecord $peer 'OK both meals settled in the original grips' "original grips $round"
@@ -327,7 +331,7 @@ function Test-CardsBowls {
             [uint64]$held.first -in $actors -or [uint64]$held.second -in $actors) { throw "Wrong bowl items $round" }
         $null = Read-SeatRecord $peer 'OK both endpoints and witness saw the same native drop' "shared drop $round"
     }
-    $selection = Read-GambleRing draw ((Read-SeatNumber $escape.end) + 2)
+    $selection = Read-GambleRing draw ((Read-SeatNumber $escape.end) + $emptyCooldown)
     foreach ($peer in $peers) {
         $null = Read-SeatRecord $peer 'OK only occupied seats report ready once' "table ready $round"
         $null = Read-SeatRecord $peer 'OK only the drawn rat sees the secret before the guess' "blind panel $round"

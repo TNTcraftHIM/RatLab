@@ -29,8 +29,8 @@ function New-GambleRing([string]$Kind, [int]$Start) {
     $lit = if ($Role -ceq 'host') { "$Start.000" } else { "$Start.042" }
     $messages = if ($Role -ceq 'host') { 0 } else { 2 }
     $warned = !$cook -and ($draw -or ($run -and $pilot))
-    $firstWait = if (!$cook) { 0 } elseif ($draw) { 30000 } else { 2000 }
-    $wait = if (!$cook) { 0 } elseif ($draw) { 29630 } else { 1800 }
+    $firstWait = if (!$cook) { 0 } elseif ($draw) { 30000 } else { 5000 }
+    $wait = if (!$cook) { 0 } elseif ($draw) { 29630 } else { 4800 }
     $picked = if ($draw) { $target } else { 0 }
     "ring r=$r case=$Kind epoch=$epoch chef=$($body[$chef]) center=$center until=$Start.500 lit=$lit off=$Start.535 " +
         "end=$Start.521 result=$result point=$point radius=6000 alert=$warned tones=$([int]$warned) " +
@@ -126,7 +126,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $pending = if ($secret) { $answer } else { 0 }
         $turn = [int]$playing
         $wire = [int]($playing -and $Role -ne 'host')
-        $end = if ($playing) { '75.625' } else { '0' }
+        $end = if ($playing) { '89.625' } else { '0' }
         $ids = if ($playing) { '0/712/703' } else { '-' }
         if ($pilot) {
             $pace = if ($r -eq 1) { 'walk' } else { 'sprint' }
@@ -135,8 +135,8 @@ function New-CardsLog([string]$Role, [int]$Case) {
             $lines += 'OK empty handed stationary runner before the pace sample','OK native pace measured from one metre inside the edge'
             $lines += "pace r=$r actor=$local mode=$pace start=5000 finish=$(5000+$travel) travel=$travel ms=500 steps=25 escaped=$($travel -gt 1000)"
         }
-        $lines += New-GambleRing run 60
-        $lines += New-GambleRing $(if ($r -eq 1) { 'tube' } else { 'cover' }) 63
+        $lines += New-GambleRing run 70
+        $lines += New-GambleRing $(if ($r -eq 1) { 'tube' } else { 'cover' }) 76
         $lines += 'OK both meals settled in the original grips',"bowls r=$r stage=ready first=601 second=602 held=2"
         if ($playing) {
             $lines += "kitchenNotice phase=Preparing side=$side actor=$local bowl=$pending wire=$wire left=4.935 valid=True"
@@ -144,7 +144,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
             $lines += "kitchenNotice phase=Pending side=$side actor=$local bowl=0 wire=$(2*$wire) left=5.940 valid=True"
         }
         $lines += 'OK both endpoints and witness saw the same native drop'
-        $lines += New-GambleRing draw 68
+        $lines += New-GambleRing draw 82
         $lines += 'OK only occupied seats report ready once',
             'OK only the drawn rat sees the secret before the guess'
         $lines += "bowls r=$r stage=blind side=$side actor=$local target=$target turn=$turn until=$end bowl=$pending " +
@@ -190,7 +190,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $held = if ($r -eq 1) { '-' } else { $target }
         $outcome = if (!$playing) { 'None' } elseif ($r -eq 1) { 'Miss' } else { 'Hit' }
         $notices = if ($r -eq 1) { 4 } else { 5 }
-        $until = if ($playing) { '73.500' } else { '0' }
+        $until = if ($playing) { '87.500' } else { '0' }
         if ($playing) {
             $lines += "kitchenNotice phase=$outcome side=$side actor=$local bowl=0 wire=$($notices*$wire) left=1.214 valid=True"
         }
@@ -227,6 +227,9 @@ if ($synthetic) {
             Test-SeatRejection host "(cards-effect r=$r .+?casterAfter=)\S+" '${1}0.123456' 'Wrong hunger change'
         }
         if ($case -eq 2) {
+            # Leave more than two seconds but less than five after an empty ring.
+            Test-SeatRejection $roles '(ring r=1 case=run .*?end=)70\.521' '${1}71.100' 'wrong warning time 1-tube'
+            Test-SeatRejection $roles '(ring r=2 case=cover .*?end=)76\.521' '${1}77.100' 'wrong warning time 2-draw'
             # Same final average, different change. Agreement between peers alone is insufficient.
             Test-SeatRejection host 'casterBefore=0.843750 targetBefore=0.968750' 'casterBefore=0.873750 targetBefore=0.938750' 'Wrong Lovers share round 2'
             Test-SeatRejection host '(retired sight epoch=)82' '${1}81' 'retired sight'
@@ -415,11 +418,12 @@ Test-SeatRejection $observer '(ring r=1 case=draw .*?tones=)1' '${1}0' 'warning 
 Test-SeatRejection $mouse '(ring r=1 case=draw .*?tones=)1' '${1}2' 'warning ring'
 Test-SeatRejection $roles '(ring r=1 case=tube .*?alert=)False' '${1}True' 'warning ring'
 Test-SeatRejection $roles '(ring r=2 case=cover .*?tones=)0' '${1}1' 'warning ring'
-Test-SeatRejection host '(ring r=1 case=run .*?firstWait=)2000' '${1}0' 'warning ring'
-Test-SeatRejection one '(ring r=2 case=cover .*?firstWait=)2000' '${1}30000' 'warning ring'
+Test-SeatRejection host '(ring r=1 case=run .*?firstWait=)5000' '${1}0' 'warning ring'
+Test-SeatRejection host '(ring r=1 case=tube .*?firstWait=)5000' '${1}2000' 'warning ring'
+Test-SeatRejection one '(ring r=2 case=cover .*?firstWait=)5000' '${1}30000' 'warning ring'
 Test-SeatRejection one '(ring r=2 case=cover .*?wait=)\d+' '${1}0' 'wrong warning motion'
-Test-SeatRejection host '(ring r=1 case=tube .*?wait=)\d+' '${1}2001' 'wrong warning motion'
-Test-SeatRejection one '(ring r=2 case=draw .*?firstWait=)30000' '${1}2000' 'warning ring'
+Test-SeatRejection host '(ring r=1 case=tube .*?wait=)\d+' '${1}5001' 'wrong warning motion'
+Test-SeatRejection one '(ring r=2 case=draw .*?firstWait=)30000' '${1}5000' 'warning ring'
 Test-SeatRejection host '(ring r=1 case=draw .*?wait=)\d+' '${1}0' 'wrong warning motion'
 Test-SeatRejection $roles '(ring r=1 case=run .*?target=)0' '${1}4999999' 'Unexpected empty ring'
 Test-SeatRejection $roles '(ring r=2 case=cover .*?smoke=)0' '${1}1' 'warning ring'

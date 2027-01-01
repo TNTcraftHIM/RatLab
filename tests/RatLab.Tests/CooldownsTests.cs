@@ -105,8 +105,9 @@ public class CooldownsTests
         Assert.Contains("自动放下后，揭对才开始追抓计时", effects["commit_guess"]);
         string cost = gamble.GetProperty("cost").GetString();
         Assert.Contains("只预览不进冷却", cost);
-        Assert.Contains("空圈或放圈后被打断，收圈后冷却 2 秒", cost);
-        Assert.Contains("进厨房后默认冷却 30 秒", cost);
+        Assert.Contains("空圈或放圈后被打断", cost);
+        Assert.Contains("本局猜碗冷却的 1/6，默认 5 秒", cost);
+        Assert.Contains("进厨房后按完整冷却计时，默认 30 秒", cost);
         Assert.Contains("只有圈内能被抽中的鼠", gamble.GetProperty("counter").GetString());
         Assert.Contains("一圈只响一次", gamble.GetProperty("counter").GetString());
     }

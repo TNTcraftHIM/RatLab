@@ -270,7 +270,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **赌徒进厨房。** [Gambler.OnUse](../src/RatLab.Advanced/Chefs/Gambler.cs) 在松键放圈时记录厨师位置。圈灭时 `OnTick` 调用 [Gamble.Start](../src/RatLab.Advanced/Gamble.cs)，按原圆心复核距离、遮挡、读条和持物，从仍在圈内的合格鼠中等概率抽一只。[BowlStage](../src/RatLab.Advanced/BowlStage.cs) 搭建带碰撞的小厨房，[BowlProps.Build](../src/RatLab.Advanced/BowlProps.Scene.cs) 用原版联网预制体生成三只独立的碗。备妥后让目标鼠在餐厅松口，再核对双方身体。进入准备阶段时开始完整冷却，默认 30 秒。
 
-**开发版（未发布）。** 仅预览不计冷却。落圈后未能入场或放圈被打断时，`Gambler.Miss` 在收圈时设置 2 秒冷却。圈还亮着时拿起物品或抓鼠，即使同帧放下也算中断。[AimFx](../src/RatLab.Advanced/AimFx.cs) 保留各端地圈，按 `Gamble.CanDraw` 和本机读条状态检查当前受控鼠。仅有可能入选的鼠显示感叹号并触发警示音。出圈或失去资格时隐藏图标，同一圈再进入时复用图标，不重播声音。
+**开发版（未发布）。** 仅预览不计冷却。落圈后未能进入准备阶段或被打断，`Gambler.Miss` 在收圈时将 `Wait` 设为 `Cooldown / MissDivisor`。圈还亮着时拿起物品或抓鼠，即使同帧放下也算中断。[AimFx](../src/RatLab.Advanced/AimFx.cs) 保留各端地圈，按 `Gamble.CanDraw` 和本机读条状态检查当前受控鼠。仅有可能入选的鼠显示感叹号并触发警示音。出圈或失去资格时隐藏图标，同一圈再进入时复用图标，不重播声音。
 
 **入场与操作。** [GambleView](../src/RatLab.Advanced/GambleView.cs) 只接收本人的[阶段通知](protocol.md#赌徒猜碗)。双方各自在拥有端记下返回位置和视角，移动自己的原身体。房主确认鼠已到位，再让它进入指定碗。双方就绪后才开始揭碗倒计时，默认 6 秒。厨师走近揭碗。若揭开遮挡时鼠还按着方向，`GambleView` 会等原版 `GetMove()` 回到零再放行移动。等待期间可转头说话，计时照常。已经松开的鼠可以直接移动，厨师会看见碗动。双方保留原版语音，期间不能用职业技能。旁观者继续在餐厅活动。
 

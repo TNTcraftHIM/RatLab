@@ -13,8 +13,8 @@ internal sealed class Gambler : RoleLogic
     internal static readonly RoleNumber Range = new("range", initial: 6, min: 2, max: 12);
     private static readonly RoleNumber Time = new("time", initial: 6, min: 2, max: 10);
     internal const double RingSeconds = .5;
-    // 放空后留一次转移路线的时间，不能连放探路。进场仍走完整冷却。
-    internal const float MissCooldown = 2f;
+    // 房主定的比例。已放圈但未进场只收本局赌徒冷却的六分之一。
+    internal const int MissDivisor = 6;
     private ExileRing _ring;
     private Bounds _origin;
     private ulong _actor;
@@ -94,7 +94,7 @@ internal sealed class Gambler : RoleLogic
 
     private void Miss()
     {
-        Wait = MissCooldown;
+        Wait = Cooldown / MissDivisor;
         CancelRing();
         Plugin.Refresh();
     }

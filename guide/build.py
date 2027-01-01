@@ -6,8 +6,8 @@ from html import escape
 from pathlib import Path
 from xml.etree import ElementTree
 from brand import role_art, role_mark, switch_defaults, theme
-from budget import load_json, own_numbers, own_roles, own_words, render_budget
-from role_cards import (ADVANCED, chef_presets, chef_times, gambler_miss_cooldown, load_roster, mole_food_percent,
+from budget import load_json, own_numbers, own_ranges, own_roles, own_words, render_budget
+from role_cards import (ADVANCED, chef_presets, chef_times, gambler_miss_divisor, load_roster, mole_food_percent,
                         mole_jump_cost, rat_contact_distance, render_roles, source_value, translations, trap_poison_seconds,
                         tuning_defaults)
 
@@ -259,8 +259,10 @@ def build(out=None):
     settings = settings_index(roster, rooms, maps)
     search_names = setting_search_names(settings, rooms)
     values = tuning_defaults()
+    cooldown, shortest, longest = own_ranges("gambler")["cooldown"]
+    divisor = gambler_miss_divisor()
     timing = {"chef": chef_presets(values),
-              "gambleMiss": gambler_miss_cooldown(),
+              "gambleMissDivisor": divisor,
               "moleFoodPercent": mole_food_percent(),
               "moleJumpCost": mole_jump_cost(),
               "lock": int(source_value("Rules/GoalLockRules.cs", r"\bBaseSeconds\s*=\s*(\d+)"))}
@@ -277,7 +279,11 @@ def build(out=None):
     facts = {"__ROLE_ART__": role_art(roles),
              "__BOARD_OPEN__": escape(board["rules.show"][0]), "__BOARD_TITLE__": escape(board["board.title"][0]),
              "__POISON_SECONDS__": str(trap_poison_seconds()),
-             "__GAMBLER_MISS__": f"{timing['gambleMiss']:g}",
+             "__GAMBLER_COOLDOWN__": f"{cooldown:g}",
+             "__GAMBLER_MISS_FRACTION__": f"1/{divisor}",
+             "__GAMBLER_MISS__": f"{cooldown / divisor:g}",
+             "__GAMBLER_MISS_EXAMPLES__": (f"调到最短 {shortest:g} 秒时等 {shortest / divisor:g} 秒，"
+                                           f"调到最长 {longest:g} 秒时等 {longest / divisor:g} 秒"),
              "__MOLE_FOOD_PERCENT__": f"{timing['moleFoodPercent']:g}",
              "__MOLE_JUMP_COST__": f"{timing['moleJumpCost']:g}",
              "__RAT_CONTACT_DISTANCE__": f"{rat_contact_distance():g}",

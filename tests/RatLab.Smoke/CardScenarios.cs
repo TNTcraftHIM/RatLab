@@ -1097,18 +1097,19 @@ internal static partial class Scenarios
             Tick(Time.time + .5f);
             Ring(before, ExileRingSignal.Empty, center, Net.ServerTime.Time);
             var closed = Last(Chef);
-            float ready = Time.time + 2f;
+            float penalty = closed.Cooldown / 6f;
+            float ready = Time.time + penalty;
             Tick(ready - .5f);
             Time.time = ready - .125f;
             int retry = Bus.Sent.Count;
             Cast();
-            Require(closed.Wait == 2 && Effects(retry, EffectKind.GambleRing).Length == 0 &&
+            Require(closed.Wait == penalty && Effects(retry, EffectKind.GambleRing).Length == 0 &&
                 Notices(before).Length == 0 && Effects(before, EffectKind.Away).Length == 0 &&
                 Bus.Sent.Skip(before).Count(m => m.Id == Chef.OwnerClientId &&
                     m.Channel == TestProtocol.Channel && m.Bytes[4] == (byte)Message.Refuse) == 1,
-                $"{reason} starts two seconds at ring closure, blocks a second cast and explains the miss once");
+                $"{reason} charges one sixth at ring closure, blocks a second cast and explains the miss once");
             Tick(ready);
-            Require(Last(Chef).Wait == 0, $"{reason} allows the next wager exactly two seconds after closure");
+            Require(Last(Chef).Wait == 0, $"{reason} allows the next wager exactly {penalty}s after closure");
             return closed;
         }
         void Invite(RatController rat)
@@ -1244,10 +1245,10 @@ internal static partial class Scenarios
         int empty = Warn();
         Tick(Time.time + .5f);
         Ring(empty, ExileRingSignal.Empty, Vector3.zero, Net.ServerTime.Time);
-        Require(Last(Chef) is { Cooldown: 30, Wait: 2 }, "a miss leaves the full wager cooldown setting intact");
+        Require(Last(Chef) is { Cooldown: 30, Wait: 5 }, "an empty ring charges one sixth of the 30-second wager at closure");
         // Replay a real periodic update. LocalView stops accepting input after 1.6 s without a fresh frame.
-        float availableAt = Time.time + 2f;
-        Tick(Time.time + 1);
+        float availableAt = Time.time + 5f;
+        Tick(availableAt - 1);
         Require(Last(Chef).Wait == 1, "the miss timer counts down from the moment the ring closes");
         AsGuest(Chef, messages =>
         {
@@ -1255,8 +1256,42 @@ internal static partial class Scenarios
             Require(messages.Sent.Count == 0, "the guest chef waits out the server's empty-ring cooldown");
             PressShift(availableAt);
             Require(messages.Sent.Count == 1 && Is<PressMessage>(messages.Sent[0].Bytes),
-                "the guest chef can send the next wager exactly two seconds after the miss");
+                "the guest chef can send the next wager exactly five seconds after the miss");
         });
+
+        SeatPlayers(3, 0);
+        ReportTaskVersions(RatLab.API.Panel.Version);
+        StartSession((float)Math.Ceiling(Time.time + 1), Phase.Match);
+        int previews = UiProbe.GambleRings.Count;
+        HoldShift();
+        Require(UiProbe.BigRingAimed, "the host chef sees the wager preview");
+        var heldDuringPreview = Chef.HoldCheese(9356);
+        KeepHolding();
+        heldDuringPreview.Drop(Chef);
+        ReleaseShift();
+        Require(!UiProbe.BigRingAimed && UiProbe.GambleRings.Count == previews && Last(Chef).Wait == 0,
+            "picking up an item during preview cancels the wager without placing a ring or charging a cooldown");
+
+        foreach (var (seconds, penalty) in new[] { (15, 2.5f), (120, 20f) })
+        {
+            OpenWithSkills(Begin, ("gambler.cooldown", seconds));
+            Fighter.CharacterController.transform.position = new Vector3(7);
+            var closed = Empty($"an empty ring with a {seconds}s wager");
+            Require(closed.Cooldown == seconds && closed.Wait == penalty,
+                $"a {seconds}s wager costs {penalty}s when empty");
+
+            Fighter.CharacterController.transform.position = new Vector3(1);
+            int placed = Warn();
+            Tick(Time.time + .125f);
+            Chef.HoldCheese(9357).Drop(Chef);
+            Tick(Time.time);
+            Ring(placed, ExileRingSignal.Empty, Vector3.zero, Net.ServerTime.Time);
+            Require(Notices(placed).Length == 0 && Last(Chef).Wait == penalty,
+                $"interrupting a {seconds}s wager charges the same {penalty}s at early closure");
+            Tick(Time.time + penalty);
+            Invite(Fighter);
+            Require(Last(Chef).Wait == seconds, $"entering preparation still charges the full {seconds}s");
+        }
 
         // Only the final position relative to the original circle counts. After the chef moves,
         // the host rat is close to the chef but outside the ring, and the opposite is true for Fighter.
@@ -1323,7 +1358,7 @@ internal static partial class Scenarios
             Tick(Time.time + .5f);
             var invitations = Notices(afterLight);
             Require(protectedRat
-                    ? invitations.Length == 0 && Last(Chef).Wait == 2
+                    ? invitations.Length == 0 && Last(Chef).Wait == 5
                     : invitations.Length == 1 && invitations[0].Id == Runner.OwnerClientId &&
                       invitations[0].Notice.Result == GambleResult.Preparing && Last(Chef).Wait == 30,
                 $"the host chef checks the actual tube mouth before taking the only nearby rat ({reason})");
@@ -1407,7 +1442,7 @@ internal static partial class Scenarios
             Tick(Time.time + .375f);
             Ring(warned, ExileRingSignal.Empty, Vector3.zero, interrupted);
             Require(Notices(warned).Length == 0 && Effects(warned, EffectKind.Away).Length == 0 &&
-                interruptedWait == (cause == "disconnect" ? 0 : 2) && Chef.IsHoldingItem == (cause == "hold"),
+                interruptedWait == (cause == "disconnect" ? 0 : 5) && Chef.IsHoldingItem == (cause == "hold"),
                 $"{cause} closes once without an invitation or forced release and charges only a connected chef");
         }
 
@@ -1424,7 +1459,7 @@ internal static partial class Scenarios
             "the sole in-range rat has woken in the trap and is not receiving help");
         int sent = Bus.Sent.Count;
         var afterRequest = Empty("a rat still trapped after waking");
-        Require(Notices(sent).Length == 0 && afterRequest.Wait == 2 && UiProbe.Held(Fighter) &&
+        Require(Notices(sent).Length == 0 && afterRequest.Wait == 5 && UiProbe.Held(Fighter) &&
             Fighter.HeldObject == cargo && cargo.HeldBy == Fighter && cargo.Drops == 0,
             $"an awake captive cannot enter Three Bowls (notices={Notices(sent).Length}, wait={afterRequest.Wait}, drops={cargo.Drops})");
         Tick(awake + 30);

@@ -204,7 +204,7 @@
 
 ### <a id="gambler" href="#gambler"><img src="../../guide/roles/style.gambler.svg" width="56" height="56" alt="赌徒的图标" align="absmiddle"></a>&nbsp;赌徒
 
-<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>E</kbd>（手柄 <kbd>X / □</kbd>） · 进场冷却默认 30 秒，房主可调。开发版（待发布）中，落圈后没抽到鼠或被打断，从收圈时起冷却 2 秒。
+<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>E</kbd>（手柄 <kbd>X / □</kbd>） · 只预览不进冷却。进厨房后按完整冷却计时，默认 30 秒。开发版（未发布）中，空圈或放圈后被打断，收圈后等本局猜碗冷却的 1/6，默认 5 秒。
 
 空手按住 <kbd>左 Shift</kbd> 看范围，松开放圈。圈灭时抽 6 米内一只鼠。<br>6 秒内走近一只碗按 <kbd>E</kbd> 揭开，猜中后再按一次抓住它。
 

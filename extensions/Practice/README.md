@@ -66,7 +66,7 @@
 
 按 **H → 厨师技能 → PgDn → 赌徒**。也可以在追猎者练习里按 **V** 切到赌徒。**单人练习和联机都用三只实物碗。**
 
-1. **放圈进厨房。** 厨师空手按住 **左 Shift** 预览，预览不扣冷却。松开把圈留在原地，**0.5 秒**后随机抽一只仍在圈内的合格鼠。冷却从收圈时算，抽中默认 **30 秒**，没抽中或落圈后中断都是 **2 秒**。进厨房后，鼠随机藏在三只倒扣的碗里。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
+1. **放圈进厨房。** 厨师空手按住 **左 Shift** 预览，预览不扣冷却。松开把圈留在原地，**0.5 秒**后随机抽一只仍在圈内的合格鼠。进入准备阶段就计完整冷却，默认 **30 秒**。放空或落圈后被打断，从收圈起[默认等 5 秒](../../docs/design.md#赌徒)。进厨房后，鼠随机藏在三只倒扣的碗里。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
 2. **换边看碗。** 按 **T** 换成鼠。碗下保留第三人称环绕，视野和原版静止鼠的第一人称一样宽。只有鼠能看到藏身提示，按厨师起始方向依次为左侧 1 号、正中 2 号、右侧 3 号。切换时若还按着方向键或推着摇杆，碗会保持不动。先松开，再用 **WASD** 或摇杆推碗。转动视角不会推碗。按 **T** 切回厨师，碗留在挪过的位置，倒计时照走。
 3. **先揭碗，再抓鼠。** 走近一只碗，对准它按 **E**。揭对后厨师会自动放下碗。松开 **E**，对准露出来的鼠，在 **2 秒**内再按一次 **E**。按住不放不会自动抓鼠。
 4. 揭空、来不及揭碗，或揭对却没抓住，鼠都能逃走。抓到就抱着原鼠回场。按 **R** 立即重练，**G** 重摆陪练并保留冷却，手里有东西时先按一次 **G** 放手。**V** 切到循声者。
@@ -498,7 +498,7 @@ The menu has **8 categories, 54 rows and 85 drills**. The number beside a catego
 
 Open **Chef skills** and press **Page Down**. Choose **Gambler**, the only entry on page two. You can also press **V** during Hunter practice to switch to Gambler, then press it again to switch to Echo.
 
-1. With empty hands, hold **Left Shift** to preview the ring without starting a cooldown. Release to place it. After **0.5 seconds**, the ring picks a random eligible rat still inside. Cooldown starts when the ring closes. It defaults to **30 seconds** for a successful draw and lasts **2 seconds** if no rat is picked or the cast is interrupted after placement. In the small kitchen, the rat hides under one of three upside-down bowls. Setup takes up to **5 seconds**. Once both sides are ready, the chef has **6 seconds** by default to lift a bowl.
+1. With empty hands, hold **Left Shift** to preview the ring without starting a cooldown. Release to place it. After **0.5 seconds**, the ring picks a random eligible rat still inside. The full cooldown starts when setup begins (**30 seconds** by default). If no rat is picked or the cast is interrupted after placement, the shorter cooldown starts when the ring closes (**5 seconds** by default). In the small kitchen, the rat hides under one of three upside-down bowls. Setup takes up to **5 seconds**. Once both sides are ready, the chef has **6 seconds** by default to lift a bowl.
 2. Press **T** to control the rat. The camera still orbits the rat under the bowl. Its field of view matches the normal first-person view when the rat is standing still. Only the rat sees the hiding spot, labeled from the chef’s starting position as **left (1), center (2) or right (3)**. If you were moving when you switched, the bowl stays still until you release the keys or center the stick. Use **WASD** or the stick again to move the bowl. Looking around keeps it still. Press **T** to switch back to the chef. The bowl stays where you moved it. The clock keeps running.
 3. Walk up to a bowl, aim and tap **E** to lift it. If you find the rat, the chef automatically puts the bowl down. Release **E**, aim at the rat and press **E** again within **2 seconds** to catch it.
 4. Pick an empty bowl, run out of time or miss the catch and the rat escapes. Catch the rat and you return carrying it. Press **R** to retry immediately. **G** resets the positions without clearing the cooldown. If you're holding a rat or an item, the first **G** lets go. **V** switches to Echo.
@@ -827,7 +827,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 | 追加参数 | 检查范围 | 完成标记 |
 | --- | --- | --- |
-| `-ratlab-bowls-check` | [单人实物三碗](BowlRoundChecks.cs)核对落圈后捡起奶酪会收圈并冷却 2 秒，抽中鼠才进入完整冷却。按住 **D** 换边时碗保持不动，松开再按才能推碗。分别试揭碗超时、揭空、揭对后鼠逃走、实际抓住，查回场与清理 | `BOWLS CHECKS COMPLETE failures=0` |
+| `-ratlab-bowls-check` | [单人实物三碗](BowlRoundChecks.cs)核对落圈后捡起奶酪会收圈并按[放空规则](../../docs/design.md#赌徒)计时，进入准备阶段才计完整冷却。按住 **D** 换边时碗保持不动，松开再按才能推碗。分别试揭碗超时、揭空、揭对后鼠逃走、实际抓住，查回场与清理 | `BOWLS CHECKS COMPLETE failures=0` |
 | `-ratlab-tarot-check` | [塔罗师](TarotChecks.cs)检查笼内外自抽与代抽、被抱挣扎、持物与超距拒绝、牌面可见范围、恋人分摊、4 秒牌面、30 秒冷却和换课清理。[牌组检查](TarotDeckChecks.cs)另核对 100 个抽取值、愚者的 14 种假面和八种特殊牌。练习选牌按[练习计划](../../docs/playtest.md#开发版单人练习)逐项核对 | `TAROT CHECKS COMPLETE failures=0` |
 
 要单查[首次死亡后的翻牌](TarotLastChecks.cs)，在 `-ratlab-tarot-check` 后加 `-ratlab-tarot-last-only`。先看法阵复活，再看持物幽灵按 **F** 直接抽到天使，或先抽到愚者、等冷却结束再按 **F** 抽到天使。确认冷却中重发无效，复活后沿用生前剩余的冷却时间。另查手中物品、新鼠位置、第二次死亡和换课清理。

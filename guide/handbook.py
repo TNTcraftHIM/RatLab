@@ -11,7 +11,7 @@ from html import escape
 from brand import ROLE_ART
 from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers, own_words
 from build import ROOMS, ROUTE, furniture_titles, reorder_titles, room_array, room_labels
-from role_cards import (bindings, chef_presets, gambler_miss_cooldown, load_roster, mole_food_percent, mole_jump_cost,
+from role_cards import (bindings, chef_presets, gambler_miss_divisor, load_roster, mole_food_percent, mole_jump_cost,
                         prompts, rat_contact_distance, source_value, translations, tuning_defaults)
 
 ROOT = HERE.parent
@@ -53,11 +53,13 @@ class Handbook:
                      offers=int(source_value("Rules/ChefOffer.cs", r"third == ChefStyle\.None \? \d : (\d)")))
         facts.update((f"{role}.{key}", value) for role in (name.split(".")[1] for name in (*self.rats, *self.chefs))
                      for key, value in own_numbers(role).items())
-        facts["gambler.miss"] = gambler_miss_cooldown()
+        divisor = gambler_miss_divisor()
+        facts["gambler.miss"] = facts["gambler.cooldown"] / divisor
         facts["mole.fullMealLeft"] = 100 - mole_food_percent()
         facts["mole.jumpCost"] = mole_jump_cost()
         facts["rat.contactDistance"] = rat_contact_distance()
         facts = {key: f"{value:g}" for key, value in facts.items()}
+        facts["gambler.missFraction"] = f"1/{divisor}"
         facts["gambler.hide"] = own_words("gambler")["gambler.hide"][self.language]
         wisp = own_words("wisp")
         for key in ("wisp.start", "wisp.stop"):

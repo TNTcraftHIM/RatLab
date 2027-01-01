@@ -240,6 +240,8 @@ public sealed partial class TrioProbe
         var r = _warning;
         bool draw = target, run = r.Case == "run";
         bool warned = !Cook && (draw || run && Pilot);
+        float cooldown = RoleNumber("Gambler", "cooldown", "GambleCooldown");
+        int firstWait = Cook ? Millimeters(draw ? cooldown : cooldown / 6f) : 0;
         int wait = Cook ? Millimeters((float)Read(State, "Wait")) : 0;
         int smoke = draw ? r.Smoke.Count(p => Vector3.Distance(p, r.Point) < .15f) : r.Smoke.Count;
         Require("gamble ring rendered once at its original center until the shared deadline",
@@ -248,8 +250,8 @@ public sealed partial class TrioProbe
             r.Lit < r.Until && r.Until - r.Lit <= .6 && (!Host || Math.Abs(r.Until - r.Lit - .5) < .000001) &&
             r.Off >= r.Until - .1 && r.Off <= r.Until + .25 && r.End >= r.Until && r.Taken == draw &&
             r.Wire == (Host ? 0 : 2) && r.Refused == (!Host && Cook && !draw ? 1 : 0) &&
-            smoke == (draw ? 1 : 0) && r.FirstWait == (Cook ? draw ? 30000 : 2000 : 0) &&
-            (Cook ? wait > 0 && wait <= r.FirstWait : wait == 0));
+            smoke == (draw ? 1 : 0) && r.FirstWait == firstWait &&
+            (Cook ? wait > 0 && wait <= r.FirstWait && (float)Read(State, "Cooldown") == cooldown : wait == 0));
         if (Host)
         {
             Require("only the final in-range free rats enter the native bowl draw",
@@ -493,7 +495,7 @@ public sealed partial class TrioProbe
             (!Cook || Host || sample.Refused == 1), 4);
         yield return Delay(.2f);
         Require("no private hand or grip after " + name, CardTablesClear && _notices == 0 &&
-            _ready == 0 && !_chef.IsHoldingItem && !_actor.IsHeldByChef && !_shell.IsHeldByChef &&
+            _ready == 0 && !GameObject.Find("RatLab · Away") && !_chef.IsHoldingItem && !_actor.IsHeldByChef && !_shell.IsHeldByChef &&
             (!Cook || _chef.CanControlCharacter()) &&
             (name != "cover" || UnderBowl(_shell.EnteredObject)) && (name != "tube" || InsideExit(exit, runner)));
         if (name == "tube")
@@ -503,8 +505,11 @@ public sealed partial class TrioProbe
                 $"distance={MouthDistance(exit, runner)}");
         FinishGambleRing(null);
         if (Cook)
+        {
+            float seconds = sample.FirstWait / 1000f;
             yield return Until("empty ring cooldown expires " + name,
-                () => ServerNow >= sample.End + 2 && (float)Read(State, "Wait") == 0, 4);
+                () => ServerNow >= sample.End + seconds && (float)Read(State, "Wait") == 0, seconds + 2);
+        }
         yield return CardsGate(name + "-done");
     }
 }

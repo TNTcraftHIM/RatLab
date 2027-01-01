@@ -3,10 +3,10 @@ gambler	赌徒	Gambler
 gambler.card	揭碗后亲手抓鼠	Lift a bowl, then grab the rat
 gambler.use	空手按住 {key} 看范围，松开放圈。圈灭时抽 {range} 米内一只鼠	Hold {key} empty-handed to see the range, release to cast. As it fades, it picks a rat within {range} m.
 gambler.tip	{time} 秒内走近一只碗按 {Interact_Use} 揭开，猜中后再按一次抓住它	Lift one bowl with {Interact_Use} within {time}s. Guess right, then press again to grab the rat.
-gambler.note	鼠能跑出圈或找掩护。放圈后没抽到鼠或被打断，收圈后等 2 秒再试。三只碗只能揭一只，猜中后 2 秒内没抓到，鼠就跑了。	Rats can run out or take cover. If the cast misses or gets interrupted, wait 2s after the ring closes. Lift one of three bowls. Guess right and you have 2s to grab the rat.
+gambler.note	鼠能跑出圈或找掩护。放圈后没进场，冷却只算 1/6。三只碗只能揭一只，猜中后 2 秒内没抓到，鼠就跑了。	Rats can run out or take cover. If you cast but no game starts, the cooldown is 1/6 as long. Lift one bowl. Guess right and you have 2s to grab the rat.
 gambler.cooldown	猜碗冷却（秒）	Guess cooldown (s)
 gambler.range	选鼠范围（米）	Rat selection range (m)
 gambler.time	猜碗时限（秒）	Guess time limit (s)
 gambler.action	按住看圈猜碗	Hold to cast
-gambler.nobody	没抽到鼠，冷却 2 秒	No rat picked. 2s cooldown.
+gambler.nobody	没抽到鼠	No rat picked.
 gambler.hide	快躲！	Hide!

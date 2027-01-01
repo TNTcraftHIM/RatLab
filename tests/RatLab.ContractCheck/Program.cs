@@ -3685,11 +3685,12 @@ static void CheckCardActions(ModuleDefinition plugin)
         "Draw from the original ring after half a second and spend the full cooldown only on successful entry.");
     var miss = Method("Gambler", "Miss");
     var misses = Calls(tick, miss.FullName, 2);
+    var personal = Calls(miss, "System.Single RatLab.API.RoleLogic::get_Cooldown()")[0];
     var shortWait = Calls(miss, wait)[0];
     Require(misses[0].Offset < enter.Offset && misses[1].Offset > spend.Offset &&
-        object.Equals(shortWait.Previous.Operand, miss.DeclaringType.Fields.Single(f => f.Name == "MissCooldown").Constant) &&
+        personal.Next.Operand is 6f && personal.Next.Next.OpCode.Code == Code.Div && personal.Next.Next.Next == shortWait &&
         shortWait.Offset < Calls(miss, Method("Gambler", "CancelRing").FullName)[0].Offset,
-        "Interruptions and empty rings share the short cooldown before clearing the warning.");
+        "Interruptions and empty rings charge one sixth of the gambler's own cooldown before clearing the warning.");
     var signal = Method("Gambler", "Signal");
     foreach (var source in new[] { use, tick, Method("Gambler", "CancelRing") })
         Calls(source, signal.FullName);

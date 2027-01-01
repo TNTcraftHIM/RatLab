@@ -168,12 +168,15 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(shown, /饱食度不足 75% 也能报点/);
   assert.match(shown, /内鬼.*看不到任务清单、进度和任务高亮.*仍能看到公共消息和地图/);
   const gamble = shown.split("赌徒 · Gambler")[1].split("枪手和放逐者")[0];
-  assert.match(gamble, /预览不进冷却.*空圈或放圈后被打断.*收圈后冷却 2 秒.*进厨房.*默认冷却 30 秒/);
+  assert.match(gamble, /预览不进冷却.*空圈或放圈后被打断.*收圈后.*1\/6，默认 5 秒.*进厨房后按完整冷却计时，默认 30 秒/);
+  assert.match(shown, /猜碗冷却默认 30 秒.*15 秒时等 2\.5 秒.*120 秒时等 20 秒/);
   assert.match(gamble, /只有圈内能被抽中的鼠.*「!」.*提示音.*出圈.*消失.*一圈只响一次/);
   const card = built("Roles").split('<article aria-labelledby="title-gambler">')[1].split("</article>")[0];
+  assert.match(card, /放圈后没进场.*1\/6.*猜中后 2 秒内/);
+  assert.match(card, /1\/6.*2s to grab the rat/);
   assert.match(card, /只有圈内能被抽中的鼠.*「!」.*出圈.*一圈只响一次/);
   assert.match(card, /Only eligible rats inside.*!.*once per ring/);
-  assert.doesNotMatch(card + gamble, /空圈不扣冷却|An empty ring costs no cooldown|No eligible rats, no cooldown/);
+  assert.doesNotMatch(card + gamble, /空圈不扣冷却|收圈后(?:冷却|等) 2 秒|wait 2s after the ring closes|An empty ring costs no cooldown|No eligible rats, no cooldown/);
   assert.match(shown, /标题画面点「模组设置 \+」/);
   assert.match(shown, /药夹.*不能自己包扎.*倒计时.*猜碗、决斗或放逐.*暂停.*再中毒不重置/);
   assert.match(shown, /药夹.*队友.*治疗 4 秒.*解毒.*倒计时归零前/);
@@ -554,7 +557,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, autoSlots, goalLockSeconds};");
   const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, autoSlots, goalLockSeconds} =
     run(ideas, Object.assign(Object.create(Math), {random}), timing);
-  assert.deepEqual(timing, {chef:[[7,30],[13,22]], lock:30, gambleMiss:2, moleFoodPercent:75, moleJumpCost:75});
+  assert.deepEqual(timing, {chef:[[7,30],[13,22]], lock:30, gambleMissDivisor:6, moleFoodPercent:75, moleJumpCost:75});
   assert.ok(html.includes('id="roundTimes"'));
   const base = [30,29,27,26,25,23,22];
   const hunt = [24,24,24,24,24,23,22];
@@ -606,7 +609,11 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(hunter);
   const gambler = allStyles.find(s => s.name === "赌徒");
   assert.equal(gambler.enabledByDefault, true);
-  assert.match(gambler.play, /预览不进冷却.*空圈或放圈后被打断.*收圈后冷却 2 秒.*进厨房.*默认冷却 30 秒/);
+  assert.match(gambler.play, /预览不进冷却.*空圈或放圈后被打断.*收圈后.*1\/6，默认 5 秒.*进厨房后按完整冷却计时，默认 30 秒/);
+  for (const [full, miss] of [[15, 2.5], [120, 20]]) {
+    const timingText = styleTiming({...gambler, gambleCooldown: full}, 7);
+    assert.ok(timingText.includes("1/6（" + miss + " 秒）") && timingText.includes("完整冷却（" + full + " 秒）"));
+  }
   assert.match(gambler.counter, /只有圈内能被抽中的鼠.*「!」.*出圈.*一圈只响一次/);
   assert.match(gambler.play, /三只倒扣的碗.*按 E 揭碗.*自动放下碗.*2 秒内再按 E 抓鼠/);
   assert.doesNotMatch(gambler.play, /A、S、D|1、2、3|猜中就抓/);
@@ -632,7 +639,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
     assert.equal(styleTiming(hunter, n), "基础冷却 " + seconds + " 秒，发动时已关至少 2 只鼠则为 " + hunt[index] + " 秒");
     assert.equal(styleTiming(gunslinger, n), "召回手枪冷却 90 秒，决斗冷却 " + seconds + " 秒，两招各自计时");
-    assert.equal(styleTiming(gambler, n), "只预览不进冷却。空圈或放圈后被打断，收圈后冷却 2 秒。进厨房后默认冷却 30 秒");
+    assert.equal(styleTiming(gambler, n), "只预览不进冷却。空圈或放圈后被打断，收圈后等本局猜碗冷却的 1/6（5 秒）。进厨房后开始完整冷却（30 秒）");
   }
   const mask = jobs.find(r => r.name === "傀儡师");
   assert.equal(jobs.length, 11);

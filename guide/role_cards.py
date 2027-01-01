@@ -93,8 +93,8 @@ def trap_poison_seconds():
     return int(source_value("Rules/TrapPoison.cs", r"\bDefaultSeconds\s*=\s*(\d+)"))
 
 
-def gambler_miss_cooldown():
-    return float(source_value("Chefs/Gambler.cs", r"\bMissCooldown\s*=\s*([.\d]+)f;"))
+def gambler_miss_divisor():
+    return int(source_value("Chefs/Gambler.cs", r"\bMissDivisor\s*=\s*(\d+);"))
 
 
 def mole_food_percent():
