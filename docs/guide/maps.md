@@ -14,14 +14,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | --- | --- |
 | **Open Kitchen** | The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom. |
 | **Gravity Hall** | The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off. |
-| **Three-Door Packing Room** | Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around. |
-| **Ring Corridor** | Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door. |
 | **Office and Storage Swap** | The office and storage room trade places, along with their furniture and tasks. |
-| **Sideways Long Table** | The long table turns across the room. Skirt the angled tables on either side. |
-| **Sideways Table, Swapped Rooms** | The long table turns and smaller tables sit at an angle. The office and storage room trade places. |
-| **Central Long Table** | The long table moves to the center. Two tables take its place. The office and storage swap places. |
-| **Four-Table Shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
-| **Two Rooms, Four Tables** | Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office. |
 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar. |
 | **Sinking Bistro** | The ship sinks to the north, and each finished task lets in more water. Rats float. Look down and swim forward to dive, jump to surface. Running splashes, diving doesn't. |
