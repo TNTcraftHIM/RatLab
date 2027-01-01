@@ -219,9 +219,9 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 - **原版介绍页。** `IntroScreen.OnEnable()` 先重置页码、刷新内容，后缀再核对 `GameCanvas.instance.CurrentScreen`。切换勾选时同步本机 `GameSettings.Current.SkipIntro` 和原版设置页的 `SkipIntro` 开关，调用 `SettingsScreen.SaveSettings()` 保存。勾选后本次仍可正常翻页，下次进局才跳过介绍。要恢复显示，在原版设置里取消跳过介绍，退出设置后再开一局。派对模式按原版规则始终跳过。此项不影响其他玩家或 Advanced 的职业教学。
 - [房主开局](../src/RatLab.Advanced/Plugin.cs)在 `InitializeWorld` 之后、原版 `InitGoalsServer` 之前检查[本局目标](api.md#谁接管本局任务)。挑战接管目标时暂停职业和任务。餐厅局任一开关启用时，必须通过 [API 与 Advanced 同版检查](api.md#查询开局模块)。缺报、缺件或错版时，房主看到首个问题，整局不启用 Advanced。仅开职业时保留原版任务。
-- [开局同版检查](architecture.md#职业与任务如何组合)通过后，房主按预设和场景条件[替换任务](../src/RatLab.Advanced/ServiceTask.cs)。录像带、安眠药、保险箱保留原位。即使启用扩展任务优先，回头点灯也须有备用位且只能替换主线。原清单已有吹蜡烛、打火机不可用或两支长桌原烛未就绪时都应跳过。
+- [开局同版检查](architecture.md#职业与任务如何组合)通过后，房主按预设和场景条件[替换任务](../src/RatLab.Advanced/ServiceTask.cs)。录像带、安眠药、保险箱保留原位。回头点灯须有备用位且只能替换主线。原清单已有吹蜡烛、打火机不可用或两支长桌原烛未就绪时都应跳过。
 - [割面粉袋](../src/RatLab.Advanced/FlourTask.cs)要求可用袋数达到本局目标且有鼠能拿的刀。按原物名认袋，复核瞄准袋口、隔墙、两鼠同割和重复请求。每端只按新割开的袋位[喷粉](../src/RatLab.Advanced/FlourDust.cs)。核对换局后割口和白色外观一并清除。
-- [烧餐巾](../src/RatLab.Advanced/NapkinTask.cs)要求有点亮的桌烛或打火机，且纸团够用或能补齐。与回头点灯整单互斥，优先补位也要遵守。叼纸靠亮烛时先松口，叼打火机时目标须是餐桌上由服务器持有物权、无人拿着的纸团。两种操作都要确认纸团已移除才计数。另查与原版堵厕、双厕同局时的纸团供给。
+- [烧餐巾](../src/RatLab.Advanced/NapkinTask.cs)要求有点亮的桌烛或打火机，且纸团够用或能补齐。与回头点灯整单互斥。叼纸靠亮烛时先松口，叼打火机时目标须是餐桌上由服务器持有物权、无人拿着的纸团。两种操作都要确认纸团已移除才计数。另查与原版堵厕、双厕同局时的纸团供给。
 - [点灯请求](../src/RatLab.Advanced/Relight.cs)由房主核对发送连接、受控鼠、消息中的身体引用、目标、距离、持物、阶段和锁定。空手吹灭两支原烛，再叼打火机点回两支。复用 `IsOnVar` 和熄灭音效，最后点燃者署名。用[桌烛模拟](../tests/RatLab.Smoke/CandleScenarios.cs)核对重复请求、锁内操作、进度先到和物件晚到，再在游戏中查原版点火提示与计分。
 
 - 换场或恢复原位时调用 `GameScreen.InitializePlanElements` 重建任务卡，再用 `UpdateTodo` 刷新简短提示。换局时应分别核对两处文字，确认同一任务未沿用上局房间名。
@@ -282,7 +282,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [机器厨师](../src/RatLab.Advanced/Patrol.cs)由房主驱动，巡逻、追鼠，扣住一只就停步。真人拿物或抱鼠时它仍在活动。[BreathAudio.UpdateWarden](../src/RatLab.Advanced/BreathAudio.cs)保留真人脚步，另在机器厨师脚下播放脚步声，不触发真人震动。侦察轮廓和警觉只认真人。
 - [守望者](../src/RatLab.Advanced/Sentry.cs)与赌徒一样要求全员同版、真人单厨和至少一只鼠。机器厨师沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。机器厨师从站立眼高向下俯视 14°，视野随它移动和转向。至少两个鼠身可见点通过视野、距离与遮挡检查就算看见，立即追最近的可见鼠。同一身体连续可见满 0.6 秒后，再核对 `ChefBot.InteractDistance`、手到身体的净空及抓取保护。只在实际扣鼠后亮[红眼](../src/RatLab.Advanced/StandIn.cs)，向守望者提示机器厨师所在位置。
 - [空手折返](../src/RatLab.Advanced/Recall.cs)读条默认 0.8 秒，期间机器停步、停止警戒，真人不能手动抓取。复核 `RecallLand` 的厨师与截止时刻，解除读条锁，再由房主对仍被扣的同一只鼠执行原版 `PickUpRatServerRpc`。核对 `HeldRat` 与 `HeldByVar`，随后移除机器厨师，由拥有端传送。对照持有同步先于落地消息、扣留到期、落点受阻和萨满落雷中断。
-- [破坏进度](protocol.md#破坏进度)由 [LocalView](../src/RatLab.Advanced/LocalView.cs) 调用 [KickPrompt](../src/RatLab.Advanced/KickPrompt.cs)。使用键空闲时，厨师的抓鼠提示改为「破坏进度」（Sabotage），读条显示「正在破坏」（Sabotaging）。本机对准同一机关按满 1 秒只提交一次。复查提前松手、换目标、原版交互抢占和换局时都不提交。[房主](../src/RatLab.Advanced/KickAction.cs)复核厨师状态、目标和此前成功次数，由 [CounterKick](../src/RatLab.Advanced/CounterKick.cs) 按服务铃、电脑或抽纸的实际进度处理。
+- [破坏进度](protocol.md#破坏进度)由 [LocalView](../src/RatLab.Advanced/LocalView.cs) 调用 [KickPrompt](../src/RatLab.Advanced/KickPrompt.cs)。仅当任务已揭晓、有进度且仍可扣减、使用键空闲时，厨师的抓鼠提示改为「破坏进度」（Sabotage），读条显示「正在破坏」（Sabotaging）。本机对准同一机关按满 1 秒只提交一次。复查提前松手、换目标、原版交互抢占和换局时都不提交。[房主](../src/RatLab.Advanced/KickAction.cs)复核厨师状态、目标和此前成功次数，由 [CounterKick](../src/RatLab.Advanced/CounterKick.cs) 按服务铃、电脑或抽纸的实际进度处理；破坏成功时在机关处响一声。
 - [开笼时机判定](../src/RatLab.Advanced/CageCheck.cs)读取 `CageDoorInteractable` 的 `InteractionTime`、`FillAmountVar`、`InteractingPlayer`，监听 `IsTimingVar` 区分每次长按。失误按原版 `ShowAlertClientRpc` 报出笼位，不写开门状态、进度或救援分。开笼、拆夹和治疗的预告音由 [TimingCheck](../src/RatLab.Advanced/TimingCheck.cs) 在操作端播放，复用 `AudioManager.ButtonHover`。
 - [鼠夹预览](../src/RatLab.Advanced/TrapPreview.cs)调用原版私有实例方法 `Placeable.GetFreePlacePosition()`，其返回类型是 `Vector3?`。只在能放置时绘制原版鼠夹的半透明模型。预览不参与碰撞，实际放置仍由原版重新求点。鼠夹触发后厨师可见原地标记，警报音沿用原版。其他眩晕不加鼠夹标记。
 - [LobbySync](../src/RatLab.API/LobbySync.cs) 由 `Panel.LateUpdate` 驱动。进入大厅时登记 NGO 命名消息、状态变化和断线回调，房主另订阅停服。离厅时清空界面快照。正常开局只给退出大厅时尚未上报的原连接保留补报机会，到 `Round.Active` 生效为止。`Round.Started` 回调结束后清理报告。断线、换网络实例或卸载时清理旧登记。详见[大厅协议](protocol.md#大厅同步)。
