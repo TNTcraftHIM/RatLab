@@ -6,6 +6,7 @@ namespace RatLab.Advanced;
 // 房主只管理这一对原身体。双方各自移动自己，揭碗与抓鼠都要经过原版交互。
 internal static class Gamble
 {
+    internal const float WallHeight = .6f;
     private static Match _active;
     private static uint _epoch, _lastTurn;
 
@@ -23,11 +24,12 @@ internal static class Gamble
 
     // 本机只预判厨师自己的条件，不能用技能栏隔墙探测附近有几只鼠。
     internal static bool CanUse(ChefController chef) => Idle && chef && chef.IsSpawned && !chef.IsBotVar.Value &&
-        chef.CharacterController && chef.CharacterController.enabled && !chef.IsHoldingItem &&
+        chef.CharacterController && chef.CharacterController.enabled && !chef.IsHoldingItem && !ChefStun.Active(chef) &&
         !chef.GetCurrentInteractable() && Duel.State.Phase == DuelPhase.None && Exile.State.Kind == ExileKind.None;
 
-    internal static bool Start(Gambler role, int range, int seconds)
+    internal static bool Start(Gambler role, Bounds origin, int range, int seconds, out Vector3 taken)
     {
+        taken = default;
         var chef = role.Chef;
         if (!chef)
             return false;
@@ -38,12 +40,14 @@ internal static class Gamble
             return false;
 
         Physics.SyncTransforms();
-        var rat = Draw(chef, range);
+        var rat = Draw(chef, origin, range);
         if (!rat)
         {
             role.Nobody();
             return false;
         }
+        // 发送准备通知可能当场传送本机的鼠。先记下它在餐厅里消失的位置。
+        taken = rat.CharacterController.transform.position;
         var match = new Match(role, chef, rat, epoch, epoch == _epoch ? _lastTurn + 1 : 1, now, seconds);
         bool started = false;
         try
@@ -73,16 +77,15 @@ internal static class Gamble
         }
     }
 
-    private static RatController Draw(ChefController chef, int range)
+    private static RatController Draw(ChefController chef, Bounds origin, int range)
     {
-        var body = chef.CharacterController.bounds;
         Interactable[] actions = null;
         int count = 0;
         RatController selected = null;
         foreach (var rat in GameManager.instance.RatControllers)
         {
             if (!rat || !rat.IsSpawned || !rat.CharacterController || !rat.CharacterController.enabled ||
-                !InReach(body, rat.CharacterController.bounds.center, range) || Plugin.Seat(rat) == Plugin.Seat(chef) ||
+                !InReach(origin, rat.CharacterController.bounds.center, range) || Plugin.Seat(rat) == Plugin.Seat(chef) ||
                 Round.ControlledPlayer(Plugin.Seat(rat)) != rat || !Available(rat) ||
                 !RatStatus.CanDropForMove(rat) || rat.NetworkObjectId == chef.NetworkObjectId)
                 continue;
@@ -109,7 +112,7 @@ internal static class Gamble
             Physics.Linecast(start, point, FieldEffects.Walls, QueryTriggerInteraction.Ignore))
             return false;
         // 与牧羊人的落点一样，从鼠洞上沿再查一遍，不能透过贴地开口抽走墙后的鼠。
-        start.y = point.y = body.min.y + Mathf.Clamp(point.y - body.min.y + .11f, .6f, 1.45f);
+        start.y = point.y = body.min.y + Mathf.Clamp(point.y - body.min.y + .11f, WallHeight, 1.45f);
         return !Physics.Linecast(start, point, FieldEffects.Walls, QueryTriggerInteraction.Ignore);
     }
 

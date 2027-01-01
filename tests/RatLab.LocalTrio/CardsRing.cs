@@ -1,0 +1,342 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using HarmonyLib;
+using Unity.Netcode;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace RatLab.LocalTrio;
+
+public sealed partial class TrioProbe
+{
+    private sealed class RingObservation
+    {
+        internal readonly string Case;
+        internal readonly RatController Runner;
+        internal readonly List<Vector3> Smoke = new();
+        internal RingObservation(string name, RatController runner) => (Case, Runner) = (name, runner);
+        internal GameObject Root;
+        internal Vector3 Center, Point, Home;
+        internal double Lit, Until, End, Off;
+        internal int Radius, Samples, Drift, LastFrame = -1, Wire, Refused;
+        internal bool Alert, Taken;
+        internal object Packet;
+        // Only the host samples the candidates and the one actual draw.
+        internal int Initial, Final, From, To, ChefMove, Draws;
+        internal bool Tube, Covered;
+        internal RatController Picked;
+    }
+
+    private static RingObservation _warning;
+    private static string RingPosition(Vector3 p) => $"{Millimeters(p.x)},{Millimeters(p.y)},{Millimeters(p.z)}";
+    private static int DistanceMm(Vector3 a, Vector3 b) => Millimeters(GroundPlane(a - b).magnitude);
+
+    private static void WatchGambleRing(Harmony harmony)
+    {
+        HarmonyMethod Observe(string name) => new(typeof(TrioProbe), name);
+        harmony.Patch(AccessTools.Method(Advanced("AimFx"), "Play"), postfix: Observe(nameof(PlayedRing)));
+        harmony.Patch(AccessTools.Method(Advanced("AimFx"), "Hide"), prefix: Observe(nameof(HidingRing)));
+        harmony.Patch(AccessTools.Method(Advanced("WarpFx"), "Puff"), postfix: Observe(nameof(RingPuff)));
+        harmony.Patch(AccessTools.Method(Advanced("Gamble"), "Draw"),
+            prefix: Observe(nameof(BeforeBowlDraw)), postfix: Observe(nameof(AfterBowlDraw)));
+    }
+
+    private static void ReadGambleEffect(Packet packet, ulong sender)
+    {
+        _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch != Epoch;
+        ulong actor = packet.Get<ulong>("Actor");
+        if (packet.Name("Kind") == "Away")
+        {
+            // Away signs live until the existing private hand ends, including after the ring has closed.
+            _badPacket |= actor != _chef.NetworkObjectId && actor != _actor.NetworkObjectId && actor != _shell.NetworkObjectId;
+            return;
+        }
+        var ring = _warning;
+        if (ring == null || packet.Name("Kind") != "GambleRing" || actor != _chef.NetworkObjectId ||
+            ring.Packet != null || ++ring.Wire > 2)
+        {
+            Unexpected(packet, sender);
+            return;
+        }
+        ring.Packet = packet.Body;
+    }
+
+    private static void PlayedRing(object[] __args)
+    {
+        object cast = __args[0];
+        if (Read(cast, "Kind").ToString() != "GambleRing")
+            return;
+        var ring = _warning;
+        if (ring == null || !Fresh || Epoch != _epoch || (ulong)Read(cast, "Actor") != _chef.NetworkObjectId ||
+            !Host && !cast.Equals(ring.Packet))
+        {
+            _badPacket = true;
+            return;
+        }
+        ring.Packet = null;
+        var point = new Vector3((float)Read(cast, "X"), (float)Read(cast, "Y"), (float)Read(cast, "Z"));
+        double stamp = (double)Read(cast, "Start");
+        float signal = (float)Read(cast, "Yaw");
+        if (signal != 0)
+        {
+            ring.Taken = signal == 1;
+            ring.Point = point;
+            _badPacket |= ring.Lit == 0 || ring.End != 0 || stamp < ring.Until ||
+                signal != (ring.Case == "draw" ? 1 : 2) || !ring.Taken && point != ring.Center;
+            ring.End = stamp;
+            if (ring.Case == "run")
+                Move = Vector2.zero;
+            return;
+        }
+
+        var fx = Advanced("AimFx");
+        _badPacket |= ring.Lit != 0 || _notices != 0 || InHand || Read(fx, "_owner") as ChefController != _chef ||
+            (double)Read(fx, "_until") != stamp || Convert.ToInt32(Read(cast, "Kind")) != 32;
+        ring.Lit = ServerNow;
+        ring.Until = stamp;
+        ring.Center = point;
+        ring.Root = Read(fx, "_ring") as GameObject;
+        var alert = Read(fx, "_alert") as AlertMessageElement;
+        ring.Alert = alert && alert.MaxTime > 0 && Vector3.Distance(alert.WorldPos + Vector3.up * .25f, point) < .01f;
+        if (Host)
+        {
+            var origin = _chef.CharacterController.bounds;
+            _badPacket |= Vector3.Distance(point, new Vector3(origin.center.x, origin.min.y, origin.center.z)) > .01f;
+            ring.From = DistanceMm(ring.Runner.CharacterController.bounds.center, point);
+            ring.Initial = Candidates(origin).Length;
+        }
+        SampleGambleRing();
+        if (ring.Case == "run" && (Cook || Pilot))
+            Move = Vector2.up;
+    }
+
+    private static void SampleGambleRing()
+    {
+        var ring = _warning;
+        if (ring == null || ring.Lit == 0 || ring.Off != 0 || ring.LastFrame == Time.frameCount)
+            return;
+        ring.LastFrame = Time.frameCount;
+        var line = ring.Root ? ring.Root.transform.Find("Line") : null;
+        if (!line || !line.gameObject.activeInHierarchy || !line.GetComponent<MeshRenderer>().enabled)
+        {
+            _badPacket = true;
+            return;
+        }
+        ring.Samples++;
+        ring.Radius = Millimeters(line.localScale.x);
+        ring.Drift = Math.Max(ring.Drift, Millimeters(Vector3.Distance(line.position, ring.Center)));
+        _badPacket |= ring.Radius != 6000 || Millimeters(line.localScale.z) != 6000 || ring.Drift > 10 ||
+            ServerNow < ring.Until && (InHand || _notices != 0 || Cook && (float)Read(State, "Wait") > 0);
+    }
+
+    private static void HidingRing()
+    {
+        if (_warning is { Lit: > 0, Off: 0 } ring && ring.Root && ring.Root.activeSelf)
+            ring.Off = ServerNow;
+    }
+
+    private static void RingPuff(Vector3 position, bool __result)
+    {
+        // On the target's client movement makes the puff. Other peers see it when the away sign appears.
+        if (__result && _warning is { Lit: > 0 } ring)
+            ring.Smoke.Add(position);
+    }
+
+    private static RatController[] Candidates(Bounds origin)
+    {
+        var game = Advanced("Gamble");
+        var reach = AccessTools.Method(game, "InReach");
+        var available = AccessTools.Method(game, "Available");
+        return Game.RatControllers.Where(rat => rat && rat.IsSpawned && rat.CharacterController.enabled &&
+            !rat.GetCurrentInteractable() && !rat.GetCurrentTeleport() && !rat.EnteredObject &&
+            Game.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat &&
+            (bool)available.Invoke(null, new object[] { rat }) &&
+            (bool)reach.Invoke(null, new object[] { origin, rat.CharacterController.bounds.center, 6 })).ToArray();
+    }
+
+    private static void BeforeBowlDraw(ChefController chef, Bounds origin, int range)
+    {
+        var ring = _warning;
+        if (!Host || ring == null || ++ring.Draws != 1 || chef != _chef || range != 6 ||
+            ring.Until == 0 || ServerNow < ring.Until || _notices != 0)
+        {
+            _badPacket = true;
+            return;
+        }
+        _badPacket |= Vector3.Distance(new Vector3(origin.center.x, origin.min.y, origin.center.z), ring.Center) > .01f;
+        var runner = ring.Runner;
+        ring.To = DistanceMm(runner.CharacterController.bounds.center, ring.Center);
+        ring.ChefMove = DistanceMm(chef.CharacterController.bounds.center, ring.Center);
+        ring.Tube = runner.GetCurrentTeleport();
+        ring.Covered = runner.EnteredObject && CoveredBy(runner, runner.EnteredObject);
+        var pool = Candidates(origin);
+        ring.Final = pool.Length;
+        if (pool.Length == 2)
+        {
+            // Preview the stock reservoir draw, then restore the stream before the unmodified host call.
+            var state = Random.state;
+            try
+            { ring.Picked = pool[Random.Range(0, 2) == 0 ? 1 : 0]; }
+            finally { Random.state = state; }
+            ring.Home = ring.Picked.CharacterController.transform.position;
+        }
+    }
+
+    private static void AfterBowlDraw(RatController __result) =>
+        _badPacket |= _warning == null || _warning.Picked != __result;
+
+    private static void FinishGambleRing(RatController target)
+    {
+        var r = _warning;
+        bool draw = target, run = r.Case == "run";
+        int wait = Cook ? Millimeters((float)Read(State, "Wait")) : 0;
+        int smoke = draw ? r.Smoke.Count(p => Vector3.Distance(p, r.Point) < .15f) : r.Smoke.Count;
+        Require("gamble ring rendered once at its original center until the shared deadline",
+            !_badPacket && r.Alert && r.Samples >= 2 && r.Drift <= 10 && r.Root && !r.Root.activeSelf &&
+            r.Lit < r.Until && r.Until - r.Lit <= .6 && (!Host || Math.Abs(r.Until - r.Lit - .5) < .000001) &&
+            r.Off >= r.Until - .1 && r.Off <= r.Until + .25 && r.End >= r.Until && r.Taken == draw &&
+            r.Wire == (Host ? 0 : 2) && r.Refused == (!Host && Cook && !draw ? 1 : 0) &&
+            smoke == (draw ? 1 : 0) && (draw && Cook ? wait is > 0 and <= 30000 : wait == 0));
+        if (Host)
+        {
+            Require("only the final in-range free rats enter the native bowl draw",
+                r.Draws == 1 && r.Initial == (draw ? 2 : run ? 1 : 0) && r.Final == (draw ? 2 : 0) &&
+                r.From <= 6000 && (run ? r.To > 6000 && r.ChefMove >= 100 : r.To <= 6000) &&
+                r.Tube == (r.Case == "tube") && r.Covered == (r.Case == "cover") &&
+                r.Picked == target && (!draw || Vector3.Distance(r.Home, r.Point) < .01f));
+            Log($"pool r={_cardsRound} case={r.Case} initial={r.Initial} final={r.Final} runner={r.Runner.NetworkObjectId} " +
+                $"from={r.From} to={r.To} chefMove={r.ChefMove} tube={r.Tube} cover={r.Covered}");
+        }
+        static string TimeText(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+        Log($"ring r={_cardsRound} case={r.Case} epoch={_epoch} chef={_chef.NetworkObjectId} center={RingPosition(r.Center)} " +
+            $"until={TimeText(r.Until)} lit={TimeText(r.Lit)} off={TimeText(r.Off)} end={TimeText(r.End)} " +
+            $"result={(r.Taken ? "Taken" : "Empty")} point={RingPosition(r.Point)} radius={r.Radius} alert={r.Alert} " +
+            $"samples={r.Samples} drift={r.Drift} smoke={smoke} wire={r.Wire} wait={wait} target={target?.NetworkObjectId ?? 0}");
+        _warning = null;
+    }
+
+    // Only stage the starting points. Both players then walk via the ordinary input hook.
+    // Tables, the cage and loose props vary per round. Pick one continuous lane on the host.
+    private static string RunningLane()
+    {
+        int mask = LayerMask.GetMask("Default", "DontPush", "Cage");
+        bool FloorAt(Vector3 p) => Physics.Raycast(p + Vector3.up * .4f, Vector3.down, out var hit, .5f,
+            mask, QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.point.y) < .04f;
+        for (int z = 8; z >= -19; z--)
+            for (int x = -13; x <= 14; x++)
+            {
+                var at = new Vector3(x, 0, z);
+                if (!FloorAt(at))
+                    continue;
+                foreach (var direction in new[] { Vector3.right, Vector3.forward, Vector3.left, Vector3.back })
+                {
+                    var edge = at + direction * 5.87f;
+                    if (!FloorAt(edge) || !FloorAt(edge + direction) ||
+                        Physics.CheckCapsule(at + Vector3.up * .4f, at + Vector3.up * 1.60f, .36f, mask, QueryTriggerInteraction.Ignore) ||
+                        Physics.CapsuleCast(at + Vector3.up * .4f, at + Vector3.up * 1.6f, .36f, direction, 2, mask, QueryTriggerInteraction.Ignore) ||
+                        Physics.CapsuleCast(at + Vector3.up * .17f, at + Vector3.up * 1.2f, .14f, direction, 7, mask, QueryTriggerInteraction.Ignore))
+                        continue;
+                    return $"{x}|{z}|{(int)direction.x}|{(int)direction.z}";
+                }
+            }
+        throw new InvalidOperationException("No unobstructed seven-metre restaurant lane");
+    }
+
+    private static void ParkOtherRat(RatController rat, Vector3 origin)
+    {
+        var places = new[] { new Vector3(-10.887f, 0, -3.924f), new Vector3(12, 0, 6), BowlFloor };
+        var spot = places.OrderByDescending(p => GroundPlane(p - origin).sqrMagnitude).First();
+        rat.TeleportTo(Floor(spot, .125f), Quaternion.identity);
+    }
+
+    private static IEnumerable<Func<bool>> CheckEmptyRings()
+    {
+        yield return CardsGate("ring-lane", Host ? RunningLane() : "ok");
+        var lane = CardsData("host", "ring-lane").Split('|').Select(n => int.Parse(n, CultureInfo.InvariantCulture)).ToArray();
+        var origin = new Vector3(lane[0], 0, lane[1]);
+        var direction = new Vector3(lane[2], 0, lane[3]);
+        if (Cook)
+            _chef.TeleportTo(ChefFloor(origin), Quaternion.LookRotation(direction));
+        else if (Pilot)
+            _actor.TeleportTo(Floor(origin + direction * 5.87f, .125f), Quaternion.LookRotation(direction));
+        else
+            ParkOtherRat(_shell, origin);
+        foreach (var step in EmptyRing("run", _actor))
+            yield return step;
+
+        if (_cardsRound == 1)
+        {
+            // Use a linked exit in the original restaurant. Face outwards to stay inside its trigger.
+            var tube = Object.FindObjectsByType<TeleportTube>(FindObjectsSortMode.None)
+                .Where(t => t.IsSpawned && !t.IsNestTeleporter && t.LinkedTeleporter)
+                .OrderBy(t => t.NetworkObjectId).First();
+            var mouth = tube.StartPoint.position;
+            var outside = GroundPlane(mouth - tube.EndPoint.position).normalized;
+            if (Cook)
+                _chef.TeleportTo(ChefFloor(mouth + outside * 1.6f), Quaternion.LookRotation(-outside));
+            else if (Partner)
+                _shell.TeleportTo(Vector3.Lerp(mouth, tube.EndPoint.position, .28f), Quaternion.LookRotation(outside));
+            else
+                ParkOtherRat(_actor, mouth);
+            Physics.SyncTransforms();
+            yield return Until("native tube overlap before the warning", () => _shell.GetCurrentTeleport() == tube);
+            foreach (var step in EmptyRing("tube", _shell))
+                yield return step;
+        }
+        else
+        {
+            yield return CardsGate("ring-bowl", Host ? PlacePropBowl() : "ok");
+            ulong id = ulong.Parse(CardsData("host", "ring-bowl"), CultureInfo.InvariantCulture);
+            var spawned = Net.SpawnManager.SpawnedObjects;
+            yield return Until("native bowl on the kitchen floor", () => spawned.ContainsKey(id) &&
+                Vector3.Distance(spawned[id].transform.position, BowlFloor) < .55f);
+            var bowl = spawned[id].GetComponent<RatEnterable>();
+            if (Cook)
+                _chef.TeleportTo(ChefFloor(BowlFloor + Vector3.right * .88f), Quaternion.LookRotation(Vector3.left));
+            else if (Pilot)
+                ParkOtherRat(_actor, BowlFloor);
+            else
+            {
+                _shell.TeleportTo(Floor(BowlFloor, .11f), Quaternion.identity);
+                Physics.SyncTransforms();
+                yield return Delay(.55f);
+                _shell.FirstPersonCameraPosition.LookAt(bowl.GetComponentInChildren<BoxCollider>().bounds.center);
+                GameCamera.instance.HardsetPosition();
+                yield return Until("E reaches the original bowl", () => Offered(_shell, bowl));
+                UseNext();
+            }
+            yield return Until("the native bowl hides the rat", () => UnderBowl(bowl));
+            foreach (var step in EmptyRing("cover", _shell))
+                yield return step;
+            if (Partner)
+                bowl.StartInteract(_shell);
+            yield return Until("rat leaves the original bowl", () => !_shell.EnteredObject && !bowl.EnteredBy &&
+                bowl.OwnerClientId == NetworkManager.ServerClientId);
+        }
+        yield return CardsGate("ring-free");
+    }
+
+    private static IEnumerable<Func<bool>> EmptyRing(string name, RatController runner)
+    {
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+        yield return CardsGate(name + "-placed");
+        yield return Delay(.75f);
+        var sample = _warning = new RingObservation(name, runner);
+        yield return CardsGate(name + "-ready");
+        if (Cook)
+            _shift = Time.frameCount + 1;
+        yield return Until("empty ring " + name, () => sample.End != 0 && sample.Off != 0 &&
+            (!Cook || Host || sample.Refused == 1), 4);
+        yield return Delay(.2f);
+        Require("no private hand, grip or payment for " + name, CardTablesClear && _notices == 0 &&
+            _ready == 0 && !_chef.IsHoldingItem && !_actor.IsHeldByChef && !_shell.IsHeldByChef &&
+            (!Cook || _chef.CanControlCharacter() && (float)Read(State, "Wait") == 0) &&
+            (name != "cover" || UnderBowl(_shell.EnteredObject)) && (name != "tube" || _shell.GetCurrentTeleport()));
+        FinishGambleRing(null);
+        yield return CardsGate(name + "-done");
+    }
+}

@@ -22,7 +22,8 @@
     <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
     <Compile Include="TwoRounds.cs" Condition="'$(TrioSeats)' == 'true'" />
     <Compile Include="Spirit.cs;SpiritRitual.cs" Condition="'$(TrioScenario)' == 'Spirit'" />
-    <Compile Include="Cards.cs;CardsTarot.cs;CardsBowls.cs;CardsPhysical.cs" Condition="'$(TrioScenario)' == 'Cards'" />
+    <Compile Include="Cards.cs;CardsTarot.cs;CardsBowls.cs;CardsPhysical.cs;CardsRing.cs" Condition="'$(TrioScenario)' == 'Cards'" />
+    <Compile Include="SeatBowl.cs" Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props'" />
     <Compile Include="LastDraw.cs" Condition="'$(TrioScenario)' == 'LastDraw'" />
     <Compile Include="Angel.cs" Condition="'$(TrioScenario)' == 'Angel'" />
     <Compile Include="Care*.cs" Condition="'$(TrioScenario)' == 'Care'" />

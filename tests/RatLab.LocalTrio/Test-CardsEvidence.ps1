@@ -8,6 +8,29 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatSamples.ps1" -Scenario Cards
 
+function New-GambleRing([string]$Kind, [int]$Start) {
+    $draw = $Kind -ceq 'draw'
+    $run = $Kind -ceq 'run'
+    'OK gamble ring rendered once at its original center until the shared deadline'
+    if ($Role -ceq 'host') {
+        'OK only the final in-range free rats enter the native bowl draw'
+        $runner = if ($draw -or $run) { $body[$caster] } else { $body[$partner] }
+        $metrics = if ($draw) { 'initial=2 final=2' } elseif ($run) { 'initial=1 final=0' } else { 'initial=0 final=0' }
+        $movement = if ($run) { 'from=5840 to=6320 chefMove=310' } else { 'from=1687 to=1687 chefMove=0' }
+        "pool r=$r case=$Kind $metrics runner=$runner $movement tube=$($Kind -ceq 'tube') cover=$($Kind -ceq 'cover')"
+    }
+    $center = '-9237,0,-3924'
+    $point = if (!$draw) { $center } elseif ($victim -ceq $caster) { '-10887,110,-4274' } else { '-10887,110,-3574' }
+    $result = if ($draw) { 'Taken' } else { 'Empty' }
+    $lit = if ($Role -ceq 'host') { "$Start.000" } else { "$Start.042" }
+    $messages = if ($Role -ceq 'host') { 0 } else { 2 }
+    $wait = if ($cook -and $draw) { 29630 } else { 0 }
+    $picked = if ($draw) { $target } else { 0 }
+    "ring r=$r case=$Kind epoch=$epoch chef=$($body[$chef]) center=$center until=$Start.500 lit=$lit off=$Start.535 " +
+        "end=$Start.521 result=$result point=$point radius=6000 alert=True samples=10 drift=0 " +
+        "smoke=$([int]$draw) wire=$messages wait=$wait target=$picked"
+}
+
 function New-CardsLog([string]$Role, [int]$Case) {
     $clients = @{ host=0; one=8; two=5 }
     $lines = @(New-SeatHeader)
@@ -98,13 +121,17 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $wire = [int]($playing -and $Role -ne 'host')
         $end = if ($playing) { '75.625' } else { '0' }
         $ids = if ($playing) { '0/712/703' } else { '-' }
+        $lines += New-GambleRing run 60
+        $lines += New-GambleRing $(if ($r -eq 1) { 'tube' } else { 'cover' }) 63
         $lines += 'OK both meals settled in the original grips',"bowls r=$r stage=ready first=601 second=602 held=2"
         if ($playing) {
             $lines += "kitchenNotice phase=Preparing side=$side actor=$local bowl=$pending wire=$wire left=4.935 valid=True"
             $lines += "kitchenReady actor=$local turn=1 direct=$($Role -eq 'host') valid=True"
             $lines += "kitchenNotice phase=Pending side=$side actor=$local bowl=0 wire=$(2*$wire) left=5.940 valid=True"
         }
-        $lines += 'OK both endpoints and witness saw the same native drop','OK only occupied seats report ready once',
+        $lines += 'OK both endpoints and witness saw the same native drop'
+        $lines += New-GambleRing draw 68
+        $lines += 'OK only occupied seats report ready once',
             'OK only the drawn rat sees the secret before the guess'
         $lines += "bowls r=$r stage=blind side=$side actor=$local target=$target turn=$turn until=$end bowl=$pending " +
             "notices=$(2*$turn) wire=$(2*$wire) ready=$turn secret=$secret ids=$ids dropped=$drop kept=$keep"
@@ -158,12 +185,12 @@ function New-CardsLog([string]$Role, [int]$Case) {
             "result=$outcome notices=$($notices*$turn) wire=$($notices*$wire) held=$held free=True"
         $lines += "OK original body back under its owner's control","bowls r=$r stage=return target=$target moved=True released=True clear=True"
         $frames = if ($Role -eq 'host') { 0 } else { 244 }
-        $hostInput = [int]($r -eq 2 -and $Role -eq 'host')
+        $hostInput = 3 * [int]($r -eq 2 -and $Role -eq 'host')
         $readyIn = if ($Role -eq 'host') { [int]($chef -ne 'host') + [int]($victim -ne 'host') } else { 0 }
         $request = [int]($Role -eq 'host' -and !$pilot)
         $message = [int]($Role -ne 'host' -and !$cook)
         $lines += 'OK no late tarot events or views','OK cards messages and private renderers complete'
-        $lines += "cardsEnd r=$r epoch=$epoch frames=$frames taunts=$calls shifts=$([int]$cook) requests=$hostInput " +
+        $lines += "cardsEnd r=$r epoch=$epoch frames=$frames taunts=$calls shifts=$(3 * [int]$cook) requests=$hostInput " +
             "readyIn=$readyIn tarotIn=$request tarotOut=$message clear=True"
         if ($Role -eq 'host' -and $r -eq 2 -and $Case % 2 -eq 0) {
             foreach ($rat in $caster,$partner) {
@@ -331,6 +358,32 @@ Test-SeatRejection $pilot '(cards-tarot stage=retry r=1 .*?taunts=)2' '${1}1' 'W
 Test-SeatRejection $pilot '(cards-tarot stage=expired r=1 .*?face=)0' '${1}1' 'Wrong tarot display'
 Test-SeatRejection host '(cards-tarot stage=setup r=1 .*?owner=)\d+' '${1}0' 'Wrong tarot display'
 Test-SeatRejection one 'OK tarot actual mouse card window draw' 'OK skipped' 'tarot actual mouse card window 1-draw'
+Test-SeatRejection host '(pool r=1 case=run initial=1 final=)0' '${1}1' 'candidate pool'
+Test-SeatRejection host '(pool r=1 case=run .*?to=)\d+' '${1}5999' 'Wrong candidates'
+Test-SeatRejection host '(pool r=1 case=run .*?chefMove=)\d+' '${1}0' 'Wrong candidates'
+Test-SeatRejection host '(pool r=1 case=tube .*?tube=)True' '$1False' 'candidate pool'
+Test-SeatRejection host '(pool r=2 case=cover .*?cover=)True' '$1False' 'candidate pool'
+Test-SeatRejection host 'case=draw initial=2 final=2' 'case=draw initial=2 final=1' 'candidate pool'
+Test-SeatRejection $roles '(ring r=1 case=run .*?until=)\S+' '${1}0' 'wrong warning time'
+Test-SeatRejection host '(ring r=1 case=run .*?lit=)\S+' '${1}0' 'wrong warning time'
+Test-SeatRejection $observer '(ring r=1 case=draw .*?off=)\S+' '${1}0' 'wrong warning time'
+Test-SeatRejection $roles '(ring r=2 case=draw .*?end=)\S+' '${1}0' 'wrong warning time'
+Test-SeatRejection one '(ring r=1 case=run .*?center=)\S+' '${1}91000,0,91000' 'Different warning center'
+Test-SeatRejection $roles '(ring r=1 case=run .*?drift=)\d+' '${1}90' 'wrong warning motion'
+Test-SeatRejection two '(ring r=1 case=run .*?samples=)\d+' '${1}1' 'wrong warning motion'
+Test-SeatRejection $mouse '(ring r=1 case=tube .*?wire=)2' '${1}1' 'warning ring'
+Test-SeatRejection one '(ring r=2 case=cover .*?wait=)0' '${1}500' 'wrong warning motion'
+Test-SeatRejection host '(ring r=1 case=draw .*?wait=)\d+' '${1}0' 'wrong warning motion'
+Test-SeatRejection $roles '(ring r=1 case=run .*?target=)0' '${1}4999999' 'Unexpected empty ring'
+Test-SeatRejection $roles '(ring r=2 case=cover .*?smoke=)0' '${1}1' 'warning ring'
+Test-SeatRejection $observer '(ring r=1 case=draw .*?point=)\S+' '${1}91000,0,91000' 'Different warning point'
+Test-SeatRejection $roles '(ring r=1 case=draw .*?point=)\S+' '${1}91000,0,91000' 'Invalid ring selection'
+Test-SeatRejection $roles '(ring r=1 case=draw .*?target=)\d+' '${1}4999999' 'Invalid ring selection'
+Test-SeatRejection $observer 'OK gamble ring rendered once' 'OK skipped ring' 'fixed ring'
+Test-SeatRejection host 'OK only the final in-range' 'OK skipped candidate draw' 'final draw'
+# Selecting the other legitimate mouse must still agree with the original food drop.
+$witness = Select-String -LiteralPath "$dir/$Token-$observer.log" -Pattern 'bowls r=1 stage=blind side=Observer actor=(\d+) '
+Test-SeatRejection $roles '(ring r=1 case=draw .*?target=)\d+' ('${1}' + $witness.Matches[0].Groups[1].Value) 'Wrong target'
 Test-SeatRejection host 'bowls r=1 stage=ready first=\d+ second=\d+' 'bowls r=1 stage=ready first=5 second=5' 'Wrong bowl items'
 Test-SeatRejection one '(bowls r=1 stage=blind .*?target=)\d+' '${1}4999999' 'Wrong target'
 Test-SeatRejection two '(bowls r=1 stage=blind .*?dropped=)\d+' '${1}4999999' 'Wrong dropped or retained item'
@@ -433,7 +486,8 @@ Test-SeatRejection two 'stage=return target=\d+ moved=True' 'stage=return target
 Test-SeatRejection host '(cardsEnd r=2 .*?readyIn=)[12]' '${1}0' 'round 2 counters'
 Test-SeatRejection host '(cardsEnd r=1 .*?readyIn=)1' '${1}2' 'round 1 counters'
 Test-SeatRejection one '(cardsEnd r=2 .*?readyIn=)0' '${1}1' 'round 2 counters'
-Test-SeatRejection one '(cardsEnd r=2 .*?shifts=)1' '${1}0' 'round 2 counters'
+Test-SeatRejection one '(cardsEnd r=2 .*?shifts=)3' '${1}1' 'round 2 counters'
+Test-SeatRejection host '(cardsEnd r=2 .*?requests=)3' '${1}1' 'round 2 counters'
 Test-SeatRejection host '(cardsEnd r=1 .*?tarotIn=)1' '${1}0' 'round 1 counters'
 Test-SeatRejection two '(cardsEnd r=2 .*?tarotOut=)1' '${1}0' 'round 2 counters'
 Test-SeatRejection two '(cardsEnd r=1 .*?frames=)\d+' '${1}0' 'round 1 counters'

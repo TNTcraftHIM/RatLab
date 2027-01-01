@@ -6,7 +6,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Cards
-$peers = Read-SeatPeers ('cards|bowls |table |retired sight |' +
+$peers = Read-SeatPeers ('cards|bowls |table |ring |pool |retired sight |' +
+        'OK gamble ring rendered |OK only the final in-range |' +
         'tarot (meal|eye|canvas) |OK tarot (original eye|pair in reach|original custody|one real|original deadline|actual mouse)|' +
         'OK both meals |OK both endpoints |OK only occupied seats |OK only the drawn rat |OK blind chef |' +
         'OK same three original |OK three native bowls |OK real D |OK native rat movement |' +
@@ -237,8 +238,67 @@ function Test-CardsTable($Peer, $Rat, [string]$Ids, [int]$Choice) {
     }
 }
 
+function Read-GambleRing([string]$Case, [double]$After) {
+    $draw = $Case -ceq 'draw'
+    foreach ($peer in $peers) {
+        $null = Read-SeatRecord $peer 'OK gamble ring rendered once at its original center until the shared deadline' "fixed ring $round-$Case"
+    }
+    $null = Read-SeatRecord $peers[0] 'OK only the final in-range free rats enter the native bowl draw' "final draw $round-$Case"
+    $initial = if ($draw) { 2 } elseif ($Case -ceq 'run') { 1 } else { 0 }
+    $final = if ($draw) { 2 } else { 0 }
+    $pool = Read-SeatRecord $peers[0] ("pool r=$round case=$Case initial=$initial final=$final runner=(?<runner>$id) " +
+        "from=(?<from>\d+) to=(?<to>\d+) chefMove=(?<move>\d+) tube=$($Case -ceq 'tube') cover=$($Case -ceq 'cover')") "candidate pool $round-$Case"
+    if ($pool.runner -cnotin $jobs.Tarot.actor,$jobs.None.actor -or ($draw -and $pool.runner -cne $jobs.Tarot.actor) -or
+        [int]$pool.from -gt 6000 -or ([int]$pool.to -gt 6000) -ne ($Case -ceq 'run') -or
+        ($Case -ceq 'run' -and [int]$pool.move -lt 100)) {
+        throw "Wrong candidates or movement $round-$Case"
+    }
+    $xyz = '-?\d+,-?\d+,-?\d+'
+    $result = if ($draw) { 'Taken' } else { 'Empty' }
+    $shared = $null
+    foreach ($peer in $peers) {
+        $wireCount = if ($peer.hostSide) { 0 } else { 2 }
+        $s = Read-SeatRecord $peer ("ring r=$round case=$Case epoch=$epoch chef=$($jobs.Chef.actor) center=(?<center>$xyz) " +
+            "until=(?<until>$number) lit=(?<lit>$number) off=(?<off>$number) end=(?<end>$number) result=$result " +
+            "point=(?<point>$xyz) radius=6000 alert=True samples=(?<samples>\d+) drift=(?<drift>\d+) " +
+            "smoke=$([int]$draw) wire=$wireCount wait=(?<wait>\d+) target=(?<target>$id)") "warning ring $round-$Case"
+        # The host observes local dispatch in the casting frame. Guests can receive the same deadline later.
+        $until = Read-SeatNumber $s.until
+        $lit = Read-SeatNumber $s.lit
+        $off = Read-SeatNumber $s.off
+        if ($lit -le $After -or $lit -ge $until -or $until - $lit -gt .600001 -or
+            ($peer.hostSide -and [math]::Abs($until - $lit - .5) -gt .000001) -or
+            $off -le $lit -or $off -lt $until - .1 -or $off -gt $until + .25 -or (Read-SeatNumber $s.end) -lt $until) {
+            throw "$($peer.role) wrong warning time $round-$Case"
+        }
+        if ([int]$s.samples -lt 2 -or [int]$s.drift -gt 10 -or [int]$s.wait -gt 30000 -or
+            ([int]$s.wait -gt 0) -ne ($draw -and $peer.job -ceq 'Chef')) {
+            throw "$($peer.role) wrong warning motion or cooldown $round-$Case"
+        }
+        if (!$shared) { $shared = $s }
+        foreach ($key in 'center','until','end','point','target') {
+            if ($shared[$key] -cne $s[$key]) { throw "Different warning $key $round-$Case" }
+        }
+    }
+    if (!$draw -and ($shared.target -cne '0' -or $shared.point -cne $shared.center)) {
+        throw "Unexpected empty ring target or point $round-$Case"
+    }
+    if ($draw) {
+        # Positions are millimetres. Allow for rounding both ends of a horizontal radius.
+        $center,$point = $shared.center.Split(','),$shared.point.Split(',')
+        $dx = [double]$point[0] - [double]$center[0]
+        $dz = [double]$point[2] - [double]$center[2]
+        if ($dx*$dx + $dz*$dz -gt 6002*6002 -or $shared.target -cnotin $jobs.Tarot.actor,$jobs.None.actor) {
+            throw "Invalid ring selection $round"
+        }
+    }
+    return $shared
+}
+
 function Test-CardsBowls {
     $prefix = "bowls r=$round stage="
+    $run = Read-GambleRing run 0
+    $escape = Read-GambleRing $(if ($round -eq 1) { 'tube' } else { 'cover' }) (Read-SeatNumber $run.end)
     $pair = $target = $deadline = $answer = $ids = $null
     foreach ($peer in $peers) {
         $null = Read-SeatRecord $peer 'OK both meals settled in the original grips' "original grips $round"
@@ -247,6 +307,9 @@ function Test-CardsBowls {
         if ($held.first -cne $pair.first -or $held.second -cne $pair.second -or $held.first -ceq $held.second -or
             [uint64]$held.first -in $actors -or [uint64]$held.second -in $actors) { throw "Wrong bowl items $round" }
         $null = Read-SeatRecord $peer 'OK both endpoints and witness saw the same native drop' "shared drop $round"
+    }
+    $selection = Read-GambleRing draw (Read-SeatNumber $escape.end)
+    foreach ($peer in $peers) {
         $null = Read-SeatRecord $peer 'OK only occupied seats report ready once' "table ready $round"
         $null = Read-SeatRecord $peer 'OK only the drawn rat sees the secret before the guess' "blind panel $round"
         $blind = Read-SeatRecord $peer ($prefix + "blind side=(?<side>Chef|Rat|Observer) actor=$($peer.actor) " +
@@ -254,7 +317,7 @@ function Test-CardsBowls {
             "notices=(?<notices>\d+) wire=(?<wire>\d+) ready=(?<ready>\d+) secret=(?<secret>True|False) " +
             "ids=(?<ids>-|$id/$id/$id) dropped=(?<dropped>$id) kept=(?<kept>$id)") "blind notice $round"
         if ($null -eq $target) { $target = $blind.target }
-        if ($target -cne $blind.target -or $target -cnotin $jobs.Tarot.actor,$jobs.None.actor) { throw "Wrong target $round" }
+        if ($target -cne $blind.target -or $target -cne $selection.target) { throw "Wrong target $round" }
         $picked = $target -ceq $jobs.Tarot.actor
         $dropped = if ($picked) { $pair.first } else { $pair.second }
         $kept = if ($picked) { $pair.second } else { $pair.first }
@@ -327,14 +390,14 @@ foreach ($round in 1,2) {
         $frames = if ($peer.hostSide) { '0' } else { '[1-9]\d*' }
         $cook = $peer.job -ceq 'Chef'
         $pilot = $peer.job -ceq 'Tarot'
-        $requests = [int]($peer.hostSide -and $round -eq 2)
+        $requests = 3 * [int]($peer.hostSide -and $round -eq 2)
         $readyIn = if ($peer.hostSide) { 1 + [int]($peer.side -ceq 'Observer') } else { 0 }
         $tarotIn = [int]($peer.hostSide -and !$pilot)
         $tarotOut = [int](!$peer.hostSide -and !$cook)
         $null = Read-SeatRecord $peer 'OK no late tarot events or views' "late tarot guard $round"
         $null = Read-SeatRecord $peer 'OK cards messages and private renderers complete' "private renderers $round"
         $null = Read-SeatRecord $peer ("cardsEnd r=$round epoch=$epoch frames=$frames taunts=$([int]$pilot * 2) " +
-            "shifts=$([int]$cook) requests=$requests readyIn=$readyIn tarotIn=$tarotIn tarotOut=$tarotOut clear=True") "round $round counters"
+            "shifts=$(3 * [int]$cook) requests=$requests readyIn=$readyIn tarotIn=$tarotIn tarotOut=$tarotOut clear=True") "round $round counters"
         # A final sight sample can reach the host after it has returned and before the guest chef does.
         if ($peer.hostSide -and $round -eq 2) {
             while ($peer.queue.Count -and $peer.queue.Peek().StartsWith('retired sight ')) {

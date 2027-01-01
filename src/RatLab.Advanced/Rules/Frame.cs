@@ -121,10 +121,12 @@ internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Echo = 8,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
-    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold, Away, ExileRing, FighterStun, ExileFine
+    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold, Away, ExileRing, FighterStun, ExileFine,
+    GambleRing = 32
 }
 
-// 放逐者的圈以 Yaw 区分三件事。Lit 的 Start 是熄灭时刻，另两种是发生时刻。Empty 只发给厨师本人。
+// 两种预警圈共用 Yaw。Lit 的 Start 是熄灭时刻，另两种是发生时刻。
+// 放逐者放空只通知厨师。赌徒放空或取消时广播 Empty，让所有人收圈。
 internal static class ExileRingSignal
 {
     internal const float Lit = 0, Taken = 1, Empty = 2;
@@ -143,7 +145,8 @@ internal static class ExileRingSignal
 // SnarePrompt 只发给受困鼠。Start 为脱夹截止时间，XYZ 为题号、方向和进度，全零清题。
 // WardenEnd 指原厨师，WardenHold 指被扣鼠身，Start 都沿用本次机器厨师的放置时刻。
 // Away 广播猜碗两人的原位和朝向，Start 是最晚回来的时刻，0 表示已经回来。选碗和题面仍只发给本人。
-// ExileRing 的 Actor 是放圈的厨师，XYZ 是圆心。圈的大小各端按同步的房规自己算。
+// ExileRing 和 GambleRing 的 Actor 是放圈的厨师，各端按同步的房规算半径。
+// XYZ 是圆心，只有赌徒的 Taken 用鼠被带走前的位置。
 // Patrol 的 Actor 和 Start 沿用放置事件，只同步机器厨师的位置和朝向。RecallStart 带停步姿态和读条截止时间。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast

@@ -309,14 +309,52 @@ public partial class SessionTests
         ], fine);
     }
 
-    [Fact]
-    public void AnExileRingNeedsARealSpotTimeAndOneOfTheThreeSignals()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheGambleRingBroadcastsBothTheWarningAndItsOutcome(bool taken)
     {
-        var lit = new Cast { Kind = EffectKind.ExileRing, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = ExileRingSignal.Lit };
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var lit = new Cast { Kind = EffectKind.GambleRing, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = ExileRingSignal.Lit };
+        var result = taken ? lit with { X = 4.5f, Z = -8, Yaw = ExileRingSignal.Taken }
+            : lit with { Start = 36.2, Yaw = ExileRingSignal.Empty };
+        Session.Emit(lit);
+        Session.Emit(result);
+        Assert.Equal(new[] { lit, result }, FieldEffects.Events);
+        Assert.Equal(4, Bus.Sent.Count);
+        foreach (ulong id in new[] { 7ul, 9ul })
+        {
+            var packets = Bus.Sent.FindAll(packet => packet.Id == id);
+            Assert.Equal(2, packets.Count);
+            Assert.All(packets, packet => Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery));
+            Assert.Equal(Encode(epoch, lit), packets[0].Bytes);
+            Assert.Equal(Encode(epoch, result), packets[1].Bytes);
+        }
+
+        FieldEffects.Events.Clear();
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match));
+        Bus.Inject(9, Encode(epoch, lit));
+        Bus.Inject(0, Encode(epoch ^ 1, result));
+        Assert.Empty(FieldEffects.Events);
+        foreach (var packet in Bus.Sent.FindAll(packet => packet.Id == 7))
+            Bus.Inject(0, packet.Bytes);
+        Assert.Equal(new[] { lit, result }, FieldEffects.Events);
+        Assert.Empty(GambleView.Received);
+    }
+
+    [Theory]
+    [InlineData((int)EffectKind.ExileRing)]
+    [InlineData((int)EffectKind.GambleRing)]
+    public void AWarningRingNeedsARealSpotTimeAndOneOfTheThreeSignals(int kind)
+    {
+        var lit = new Cast { Kind = (EffectKind)kind, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = ExileRingSignal.Lit };
         RejectEffectsAtBothEnds(
         [
-            lit with { Start = -.01 }, lit with { Start = double.NaN }, lit with { X = float.NaN },
-            lit with { Z = float.PositiveInfinity }, lit with { Yaw = -1 }, lit with { Yaw = .5f }, lit with { Yaw = 3 }
+            lit with { Start = -.01 }, lit with { Start = double.NaN }, lit with { Start = double.PositiveInfinity },
+            lit with { X = float.NaN }, lit with { Y = float.NegativeInfinity }, lit with { Z = float.PositiveInfinity },
+            lit with { Yaw = -1 }, lit with { Yaw = .5f }, lit with { Yaw = 3 }, lit with { Yaw = float.NaN }
         ], lit);
     }
 }

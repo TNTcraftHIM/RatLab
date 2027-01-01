@@ -600,7 +600,7 @@ internal static partial class Scenarios
         Scout.Grab(Chef);
         uint oldEpoch = _epoch;
         int restarted = -1;
-        void Restart(RatController previous, RatController current)
+        void Restart(Unity.Netcode.NetworkBehaviourReference previous, Unity.Netcode.NetworkBehaviourReference current)
         {
             StartRound(59.75f, OpeningDrill, ChefStyle.Listen);
             restarted = Bus.Sent.Count;

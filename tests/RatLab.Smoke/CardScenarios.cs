@@ -949,6 +949,48 @@ internal static partial class Scenarios
         uint turn = 0;
         RatEnterable[] bowls = null;
         Vector3 chefHome = default, ratHome = default;
+        static void Ring(int since, float signal, Vector3 point, double at)
+        {
+            var effects = Effects(since, EffectKind.GambleRing);
+            Require(effects.Select(e => e.Id).OrderBy(id => id).SequenceEqual(
+                    Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId).OrderBy(id => id)) &&
+                effects.All(e => e.Cast.Actor == Chef.NetworkObjectId && e.Cast.Start == at &&
+                    e.Cast.Yaw == signal && new Vector3(e.Cast.X, e.Cast.Y, e.Cast.Z) == point) &&
+                UiProbe.GambleRings.Last() == (Chef.NetworkObjectId, at, point, signal),
+                $"the host and each connected peer get the same gambler ring signal {signal} at {point}");
+        }
+        static int Warn()
+        {
+            int before = Bus.Sent.Count;
+            var center = Chef.CharacterController.transform.position;
+            double deadline = Net.ServerTime.Time + .5;
+            Cast();
+            Ring(before, ExileRingSignal.Lit, center, deadline);
+            Require(Notices(before).Length == 0 && Last(Chef).Wait == 0 &&
+                Effects(before, EffectKind.Away).Length == 0 &&
+                (RatLab.API.Round.SituationOf(Chef) & RatLab.API.Situation.Away) == 0,
+                "the warning does not pick a rat, occupy a body or spend a cooldown");
+            return Bus.Sent.Count;
+        }
+        static void Empty(string reason, Action duringWarning = null)
+        {
+            var center = Chef.CharacterController.transform.position;
+            int before = Warn();
+            duringWarning?.Invoke();
+            Tick(Time.time + .5f);
+            Ring(before, ExileRingSignal.Empty, center, Net.ServerTime.Time);
+            Require(Notices(before).Length == 0 && Effects(before, EffectKind.Away).Length == 0 &&
+                Last(Chef).Wait == 0 && Bus.Sent.Skip(before).Count(m => m.Id == Chef.OwnerClientId &&
+                    m.Channel == TestProtocol.Channel && m.Bytes[4] == (byte)Message.Refuse) == 1,
+                $"{reason} leaves an empty ring, one explanation and no cooldown");
+        }
+        void Invite(RatController rat)
+        {
+            cursor = Warn();
+            var point = rat.CharacterController.transform.position;
+            Tick(Time.time + .5f);
+            Ring(cursor, ExileRingSignal.Taken, point, Net.ServerTime.Time);
+        }
         (byte[] Chef, byte[] Rat) Pair(GambleResult phase, double? deadline = null, bool refresh = true)
         {
             var pair = Notices(cursor);
@@ -976,11 +1018,10 @@ internal static partial class Scenarios
         (byte[] Chef, byte[] Rat) Arm(uint number = 1)
         {
             turn = number;
-            cursor = Bus.Sent.Count;
             chefHome = Chef.CharacterController.transform.position;
             ratHome = Fighter.CharacterController.transform.position;
             UnityEngine.Random.Pick = (low, high) => low == 1 && high == 4 ? 2 : null;
-            Cast();
+            Invite(Fighter);
             UnityEngine.Random.Pick = null;
             var pair = Pair(GambleResult.Preparing, Net.ServerTime.Time + 5);
             var notice = Decode<GambleNotice>(pair.Chef);
@@ -1048,6 +1089,100 @@ internal static partial class Scenarios
                 "revealing the rat opens the chase without awarding a capture");
         }
 
+        // Only the final position relative to the original circle counts. After the chef moves,
+        // the host rat is close to the chef but outside the ring, and the opposite is true for Fighter.
+        Begin();
+        Fighter.CharacterController.transform.position = new Vector3(7);
+        float start = Time.time;
+        int warning = Warn();
+        Tick(start + .25f);
+        Chef.CharacterController.transform.position = new Vector3(-8);
+        Cast();
+        Fighter.CharacterController.transform.position = new Vector3(6);
+        Tick(start + .4375f);
+        Require(Effects(warning, EffectKind.GambleRing).Length == 0 && Notices(warning).Length == 0 &&
+            Last(Chef).Wait == 0 && !UiProbe.AwaySigns.Any(),
+            "a second press cannot replace or settle the original circle before half a second");
+        Tick(start + .5f);
+        Ring(warning, ExileRingSignal.Taken, new Vector3(6), Net.ServerTime.Time);
+        Require(Notices(warning).Single(n => n.Id == Fighter.OwnerClientId).Notice.Result == GambleResult.Preparing &&
+            Last(Chef).Wait == 30, "the rat that entered the original circle is picked exactly at the deadline");
+
+        Begin();
+        Empty("walking out of the circle", () => Fighter.CharacterController.transform.position = new Vector3(6.01f));
+        Fighter.CharacterController.transform.position = new Vector3(4, 0, 4);
+        Empty("crossing the curved edge inside the bounding square",
+            () => Fighter.CharacterController.transform.position = new Vector3(4.25f, 0, 4.25f));
+        Fighter.CharacterController.transform.position = new Vector3(1);
+        Empty("entering a tube", () => Fighter.Teleport = new TeleportTube());
+        Fighter.Teleport = null;
+        var hiding = new RatEnterable();
+        Empty("hiding under a bowl", () => hiding.LetRatEnterServerRpc(new(Fighter)));
+        Require(Fighter.EnteredObject == hiding && hiding.EnteredBy == Fighter,
+            "the empty wager leaves the hiding rat in its original bowl");
+        hiding.LetRatLeaveServerRpc();
+        Arm();
+
+        // Exercise both branches of the actual two-candidate draw without relying on a frequency estimate.
+        foreach (int pick in new[] { 0, 1 })
+        {
+            Begin();
+            Fighter.CharacterController.transform.position = new Vector3(2);
+            Scout.CharacterController.transform.position = new Vector3(3);
+            var selected = pick == 0 ? Scout : Fighter;
+            int draws = 0;
+            UnityEngine.Random.Pick = (low, high) =>
+            {
+                if (low != 0 || high != 2)
+                    return null;
+                draws++;
+                return pick;
+            };
+            try
+            {
+                warning = Warn();
+                Require(draws == 0, "the warning does not reserve either eligible rat");
+                Tick(Time.time + .5f);
+            }
+            finally { UnityEngine.Random.Pick = null; }
+            Ring(warning, ExileRingSignal.Taken, selected.CharacterController.transform.position, Net.ServerTime.Time);
+            var offers = Notices(warning);
+            Require(draws == 1 && offers.Length == 2 && offers.All(p => p.Notice.Result == GambleResult.Preparing) &&
+                offers.Single(p => p.Id == Chef.OwnerClientId).Notice.Bowl == 0 &&
+                offers.Single(p => p.Id == selected.OwnerClientId).Notice.Bowl is >= 1 and <= 3,
+                "either eligible rat can win the draw and only the selected rat learns its bowl");
+        }
+
+        foreach (var cause in new[] { "stun", "hold", "grab and release", "item and release", "disconnect" })
+        {
+            Begin();
+            Fighter.CharacterController.transform.position = new Vector3(1);
+            int warned = Warn();
+            Tick(Time.time + .125f);
+            double interrupted = Net.ServerTime.Time;
+            if (cause == "stun")
+                _advanced.GetType().Assembly.GetType("RatLab.Advanced.ChefStun", true)
+                    .GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                    .Invoke(null, new object[] { Chef, interrupted, 1f, "chef.stunned" });
+            else if (cause == "disconnect")
+                Net.Disconnect(Chef.OwnerClientId);
+            else if (cause == "item and release")
+                Chef.HoldCheese(9357).Drop(Chef);
+            else
+            {
+                Fighter.Grab(Chef);
+                Require(Chef.HeldRat == Fighter && Fighter.IsHeldByChef, "the chef can grab during the warning");
+                if (cause != "hold")
+                    Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+            }
+            Tick(Time.time);
+            Tick(Time.time + .375f);
+            Ring(warned, ExileRingSignal.Empty, Vector3.zero, interrupted);
+            Require(Notices(warned).Length == 0 && Effects(warned, EffectKind.Away).Length == 0 &&
+                Last(Chef).Wait == 0 && Chef.IsHoldingItem == (cause == "hold"),
+                $"{cause} ends the warning once without an invitation, forced release or cooldown");
+        }
+
         Begin();
         var cargo = CarryForMove(Fighter, 9358);
         var trap = new Mousetrap { NetworkObjectId = 9359 };
@@ -1060,7 +1195,7 @@ internal static partial class Scenarios
             !Fighter.Revive.IsTimingVar.Value && !Fighter.GetCurrentInteractable() && cargo.HeldBy == Fighter,
             "the sole in-range rat has woken in the trap and is not receiving help");
         int sent = Bus.Sent.Count;
-        Cast();
+        Empty("a rat still trapped after waking");
         var afterRequest = DecodeSnapshot(Snapshot(Chef));
         Require(Notices(sent).Length == 0 && afterRequest.Wait == 0 && UiProbe.Held(Fighter) &&
             Fighter.HeldObject == cargo && cargo.HeldBy == Fighter && cargo.Drops == 0,
@@ -1073,23 +1208,24 @@ internal static partial class Scenarios
             "the same injured rat can enter once free and drops its cargo exactly once");
 
         Begin();
-        sent = Bus.Sent.Count;
         Fighter.CharacterController.transform.position = new Vector3(6.01f);
-        Cast();
+        Empty("a rat just beyond the default radius");
         Fighter.CharacterController.transform.position = new Vector3(6);
         Physics.Wall = true;
-        Cast();
+        Empty("a wall across the radius");
         Physics.Wall = false;
         var cheese = Chef.HoldCheese(9360);
+        sent = Bus.Sent.Count;
         Cast();
+        Require(Effects(sent, EffectKind.GambleRing).Length == 0 && Last(Chef).Wait == 0,
+            "a chef carrying food cannot start the warning");
         cheese.Drop(Chef);
         var timer = new EmergencyInteractable();
         UiProbe.Interactables = new Interactable[] { timer };
         timer.StartInteract(Fighter);
-        Cast();
+        Empty("the only rat still holding an interaction");
         timer.StopInteract(Fighter);
         UiProbe.Interactables = Array.Empty<Interactable>();
-        Require(Refusals(sent) > 0 && Last(Chef).Wait == 0, "range, a wall, held cargo and an active timer each prevent a wager");
         var sign = CarryForMove(Fighter, 9361, sign: true);
         Arm();
         Fighter.Grab(Chef);
@@ -1349,16 +1485,13 @@ internal static partial class Scenarios
 
         // Custom Role API numbers drive selection range, choice duration and personal cooldown without touching Tuning.
         OpenWithSkills(Begin, ("gambler.range", 4), ("gambler.time", 4), ("gambler.cooldown", 45));
-        sent = Bus.Sent.Count;
         Fighter.CharacterController.transform.position = new Vector3(4.01f);
-        Cast();
-        Require(Refusals(sent) == 1 && Last(Chef).Wait == 0, "the custom 4m range rejects a rat at 4.01m and says so");
+        Empty("a rat at 4.01m with a custom 4m range");
         Fighter.CharacterController.transform.position = new Vector3(4);
         chefHome = Chef.CharacterController.transform.position;
         ratHome = Fighter.CharacterController.transform.position;
-        cursor = Bus.Sent.Count;
         UnityEngine.Random.Pick = (low, high) => low == 1 && high == 4 ? 2 : null;
-        Cast();
+        Invite(Fighter);
         UnityEngine.Random.Pick = null;
         turn = 1;
         var customOpening = Pair(GambleResult.Preparing, Net.ServerTime.Time + 5);
@@ -1385,8 +1518,7 @@ internal static partial class Scenarios
         Begin();
         var localHome = Runner.CharacterController.transform.position = new Vector3(6);
         Fighter.CharacterController.transform.position = new Vector3(7);
-        cursor = Bus.Sent.Count;
-        Cast();
+        Invite(Runner);
         var setup = Notices(cursor).Single();
         Require(setup.Id == 3 && setup.Notice is { Result: GambleResult.Preparing, Bowl: 0 } && RefreshedAllPeers(cursor),
             "the local rat gets a direct invitation while everyone receives the opening cooldown");
