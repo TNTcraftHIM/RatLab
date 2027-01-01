@@ -5,7 +5,8 @@ namespace RatLab.Advanced;
 // 开局按附近纸团补齐。揭晓后只看本次还需交付多少、全场还有多少，不累计历史损失。
 internal sealed class PaperSupply
 {
-    internal const int Target = TaskProgress.PerToilet * 2;
+    // 一项任务最多同时缺这么多团：最难一档烧餐巾，再加原版单厕那一份。双厕要的比它少。
+    internal const int Target = TaskAmounts.Hardest + TaskAmounts.MoreNapkins + TaskAmounts.Hardest;
     internal bool Started { get; private set; }
 
     internal bool Begin(int missing, Func<int, bool> spawn)

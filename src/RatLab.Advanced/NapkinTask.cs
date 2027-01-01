@@ -15,7 +15,7 @@ internal static class NapkinTask
     private static float _nextSupply, _nextScan;
     private static bool _burning;
 
-    internal static int Required => GameDifficultySettings.Current.ToiletClogAmount;
+    internal static int Required => TaskAmounts.Napkins(GameDifficultySettings.Current.ToiletClogAmount);
     internal static int Status { get; private set; }
     internal static bool Done => Status >= Required;
     internal static PlayerController Last { get; private set; }
@@ -50,16 +50,16 @@ internal static class NapkinTask
                 if (bowl.IsSpawned && game.ChosenGoalsContains(bowl.GameGoal))
                     _stockToilet = bowl;
         CountPaper();
-        return Paper.Count >= Needed(game) || ToiletSupply.CanSupply(Paper.Count);
+        return ToiletSupply.CanSupply(Needed(game) - Paper.Count);
     }
 
-    // 原版只会抽到一侧马桶，连同烧纸最多需要 8 团。双厕已有自己的缺额检查。
+    // 原版只会抽到一侧马桶，连同烧纸最多需要 PaperSupply.Target 团。双厕已有自己的缺额检查。
     private static int Needed(GameManager game)
     {
         int needed = Required - Status;
         if (_stockToilet && _stockToilet.IsSpawned && game.ChosenGoalsContains(_stockToilet.GameGoal) &&
             !game.GoalCompleted(_stockToilet.GameGoal))
-            needed += System.Math.Max(0, Required - _stockToilet.ClogAmountVar.Value);
+            needed += System.Math.Max(0, GameDifficultySettings.Current.ToiletClogAmount - _stockToilet.ClogAmountVar.Value);
         return needed;
     }
 

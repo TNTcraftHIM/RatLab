@@ -3,6 +3,7 @@ using HarmonyLib;
 using RatLab.API;
 using Unity.Collections;
 using UnityEngine;
+using RelightTask = RatLab.Advanced.Relight;
 
 namespace RatLab.Advanced;
 
@@ -93,14 +94,14 @@ internal static class ServiceAlerts
         string station = id.ToString();
         // 原版警报和本局进度可能先后到达。按警报中的次数等对应进度，不能再把已收到的进度当作上一步。
         int step = 0;
-        if (station.Length > 2 && station[^2] == '.' && station[^1] is >= '1' and <= '4')
+        if (station.Length > 2 && station[^2] == '.' && station[^1] is >= '1' and <= '9')
         {
             step = station[^1] - '0';
             station = station.Substring(0, station.Length - 2);
             if (station is not (Flour or Napkins))
                 return;
         }
-        // 第二支吹灭时只提醒厨师。鼠队看任务栏切到打火机，不额外弹字。
+        // 吹够时只提醒厨师。鼠队看任务栏切到打火机，不额外弹字。
         // 抽纸连着报二十次，跟原版服务铃一样只留叹号，不弹字。
         if (GoalFor(station) is not GameGoal goal || station == Paper || (step == 0 && station is Flour or Napkins) ||
             station == Relight && __instance.GetControlledPlayerController() is not ChefController)
@@ -128,7 +129,7 @@ internal static class ServiceAlerts
         {
             Small => status == 1,
             Long => status == 2,
-            Relight => status == 2,
+            Relight => status == RelightTask.Required,
             Kitchen => status == (int)OvenProgress.Kitchen,
             Storage => status == (int)OvenProgress.Storage,
             Male => TaskProgress.Male(status) > TaskProgress.Male(_notice.Before),
@@ -145,6 +146,7 @@ internal static class ServiceAlerts
         Panel.Notify(_notice.Station switch
         {
             Male or Female => Copy.Format(_notice.Station, TaskProgress.Male(status), TaskProgress.Female(status), TaskProgress.PerToilet),
+            Relight => Copy.Format(Relight, status),
             Flour => Copy.Format(Flour, status, FlourTask.Required),
             Napkins => Copy.Format(Napkins, status, NapkinTask.Required),
             Storage when RestaurantMap.RoomName(Location.StorageRoom, oven: true) is string name => Copy.Format("ratlab.oven.storage.room", name),

@@ -6,6 +6,7 @@ namespace RatLab.Advanced;
 // 只借原版落物判定和消耗。手塞会分别发送销毁和加数请求，不能用它接管未开放的主线。
 internal sealed class ToiletPair
 {
+    private const int Needed = 2 * TaskProgress.PerToilet;
     private readonly ToiletGoal _goal = new();
     private readonly Collider[] _hits = new Collider[100];
     private readonly ClogToiletInteractable[] _bowls;
@@ -41,22 +42,20 @@ internal sealed class ToiletPair
         item && item.IsSpawned && item.isActiveAndEnabled && item.HoldableByRat && item.ItemId == "paper";
 
     // 入池只查供给能力。抽中并确定保留这张卡后，才按附近现有纸团数补足缺额。
-    internal static bool CanOffer() => Inspect(true, out int nearby) != null &&
-        (nearby >= 2 * TaskProgress.PerToilet || ToiletSupply.CanSupply(nearby));
+    internal static bool CanOffer() => Inspect(true, out int nearby) != null && ToiletSupply.CanSupply(Needed - nearby);
 
     internal static bool Prepare()
     {
         if (Inspect(true, out int nearby) == null)
             return false;
-        int missing = 2 * TaskProgress.PerToilet - nearby;
-        return ToiletSupply.Ensure(System.Math.Max(0, missing));
+        return ToiletSupply.Ensure(System.Math.Max(0, Needed - nearby));
     }
 
     // 投纸课自行提供纸团。正式揭晓时保留搬远的纸，丢失的纸由 TryTick 按实际缺额补回。
     internal static ToiletPair Find(bool requireNearby)
     {
         var pair = Inspect(!requireNearby, out int nearby);
-        return requireNearby && nearby < PaperSupply.Target ? null : pair;
+        return requireNearby && nearby < Needed ? null : pair;
     }
 
     private static ToiletPair Inspect(bool main, out int nearby)

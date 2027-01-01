@@ -25,8 +25,7 @@ internal static class ToiletSupply
     private static bool Host => Round.Active && GameManager.instance.IsServer &&
         GameManager.instance.CurrentLevel.Id == LevelId.Restaurant && !GameManager.instance.InTestModeVar.Value;
 
-    internal static bool CanSupply(int nearby) => Host && nearby >= 0 &&
-        (nearby >= PaperSupply.Target || (Prefab() && FindSpace(PaperSupply.Target - nearby, Free)));
+    internal static bool CanSupply(int missing) => Host && (missing <= 0 || (Prefab() && FindSpace(missing, Free)));
 
     internal static bool Ensure(int needed) => Host && Supply.Begin(needed, n => Spawn(n, null));
 

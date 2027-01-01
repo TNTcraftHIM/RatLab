@@ -10,12 +10,22 @@ internal static class FlourTask
     private const GameGoal Goal = ServiceTask.Flour;
     private const int BagCount = 4;
     private static Collider[] _sacks;
+    private static int _found;
     private static Collider[] Sacks => _sacks ??= FindSacks();
     private static RaycastHit[] _hits = new RaycastHit[16];
 
     internal static int Status { get; private set; }
     internal static PlayerController Last { get; private set; }
-    internal static int Required => GameDifficultySettings.Current.ToiletClogAmount;
+    internal static int Required => TaskAmounts.Sacks(GameDifficultySettings.Current.ToiletClogAmount, Found);
+    // 找袋子时数一次。两端的餐厅一样，数出来也一样。
+    private static int Found
+    {
+        get
+        {
+            _ = Sacks;
+            return _found;
+        }
+    }
     internal static bool Done => Count(Status) >= Required;
 
     internal static int Count(int mask)
@@ -41,6 +51,8 @@ internal static class FlourTask
         {
             var bag = GameObject.Find(i == 0 ? "flour_sack" : $"flour_sack ({i})");
             targets[i] = bag ? bag.GetComponent<Collider>() : null;
+            if (Usable(targets[i]))
+                _found++;
         }
         return targets;
     }
@@ -54,11 +66,7 @@ internal static class FlourTask
         if (!Round.Active || game != GameManager.instance || game.InTestModeVar.Value ||
             game.CurrentLevel.Id != LevelId.Restaurant)
             return false;
-        int usable = 0;
-        foreach (var sack in Sacks)
-            if (Usable(sack))
-                usable++;
-        if (usable < Required)
+        if (Found == 0)
             return false;
         foreach (var item in Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None))
             if (Knife(item))
@@ -149,6 +157,7 @@ internal static class FlourTask
         Status = 0;
         Last = null;
         _sacks = null;
+        _found = 0;
         FlourDust.Reset();
     }
 }
