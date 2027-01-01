@@ -1,50 +1,99 @@
 # Rat Lab · Nexus Mods
 
-![One chef, rats with jobs](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/hero.webp)
+![A hand reaches for a tomato. The tomato slides away.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/tomato.webp)
 
-**One chef, a kitchen full of rats.** You grab one, and it swaps places with the teammate who came to save it. You chase it into the dining room, and the tables are floating.
+**That tomato wasn’t there a second ago.**
 
-Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles to play, new tasks and restaurants that won't stay the way you left them. English and Simplified Chinese, following your game language.
+Rat Lab is a free, unofficial mod for Rat Game on Steam. It adds 11 rat roles, 8 chef styles and a restaurant that changes six different ways. English and Simplified Chinese, following your game language.
 
-**Everyone in the lobby needs the same version.** One host can't install it for the group.
+**Everyone in the lobby needs the same version.** One host can’t install it for the group.
 
-## Rats with tricks
+## Eleven rats. None of them behave.
 
-![The chef marches off with a rat’s body while its ghost claws at his face](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/medium.webp)
+Every rat gets a role by default.
 
-**11 roles, and every rat gets one by default.** Burst into a crowd of fakes. Leave your body and roam as a ghost. Kick off a wall and glide over the tables. Get carried off, then swap places with a friend so the chef is holding them instead. [Role guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
+![Trickster](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/trickster.webp)
 
-![The cage springs open and five rats scatter: a crowd of fakes, a faded one, a tomato with legs and a glider](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/cage-break.jpg)
+**Trickster.** Six are fake. Take your time.
 
-## Chefs with worse ones
+![Magician](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/magician.webp)
 
-![A robot chef chases a rat across the dining room](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role-robot.jpg)
+**Magician.** Got one. Hang on.
 
-**8 chef styles.** Pick from up to 3 at the start. Send a robot after the rats or recruit a mole. Only the Gunslinger sees the laser sight. Hold **Sprint** to aim and let go when a white ring marks a rat. As the Gambler, hold **Sprint** empty-handed to see a circle at your feet and let go to cast it. When it fades, it picks an eligible rat inside at random. Lift one of three bowls. Guess right? Grab the rat.
+![Wisp](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/wisp.webp)
 
-**The chef can sabotage your work.** Empty-handed, the chef can hold **E** at the bell, paper towel dispenser or computer. Shutting off a faucet or beer tap counts too. On the same task, each hit removes a smaller share of the current progress, first half, then a quarter, then an eighth.
+**Wisp.** You can barely see the rat. You can see the cheese.
 
-## Six restaurants, one address
+- **Brawler.** Don’t hold it too long.
+- **Glider.** Rats can’t fly. Nobody told this one.
+- **Medium.** Your body is leaving without you.
+- **Puppeteer.** That tomato again.
+- **Shaman.** One bolt from across the room. He lets go.
+- **Tarot Reader.** Read a friend’s fortune. Sorry, friend.
+- **Scout.** Wall? What wall?
+- **Wildcard.** A new trick every 30 seconds. Not this time.
 
-Six maps give you 15 restaurant layouts. Pick a map or choose **Random overhaul** to draw from all six, skipping the one you just played.
+## The chef has had enough
 
-![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/swap.webp)
+Pick one of three styles at the start of the round.
 
-- **Unfinished Diner.** Rats can run through the white furniture or jump on top. The chef has to go around.
-- **Blood Moon.** A normal restaurant, until thunder puts out the lights and turns the moon red.
-- **Sinking Bistro.** Your view tilts. Water floods the north end and spreads south as the rats finish tasks.
-- **Mirror Hall.** A second dining room hangs overhead, with an upside-down chef in it.
-- **Gravity Hall.** Up the ramp and across five floating platforms.
-- **Different Every Night.** Draw one of 10 layouts, including **Open Kitchen** and **Closing Time**. Play it twice in a row and the layout changes. [Map guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+![Warden](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/scarecrow.webp)
 
-![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/thunder.webp)
+**Warden.** The chef doesn’t run. He has a robot.
+
+![Phantom](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/cloak.webp)
+
+**Phantom.** Good cheese? Don’t turn around.
+
+![Gambler](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/gambler.webp)
+
+**Gambler.** Three bowls. One guess.
+
+- **Gunslinger.** This restaurant ain’t big enough for the both of us.
+- **Exiler.** Don’t step in the light.
+- **Echo.** Bong. Nobody move.
+- **Hunter.** You left footprints.
+- **Shepherd.** He was on your side a second ago.
+
+The rat the Shepherd turns becomes **the Mole**. From then on, it wins with the chef. [Role guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
+
+## Now showing
+
+Same restaurant, six ways to ruin it.
+
+![Sinking Bistro](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp)
+
+**Ratanic** · Sinking Bistro. Every finished task lets in more water. They’re enjoying the view.
+
+![Unfinished Diner](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/unfinished.webp)
+
+**The Ratrix** · Unfinished Diner. Rats run straight through the blank half. The chef can’t.
+
+![Blood Moon](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/blood-moon.webp)
+
+**NosfeRATu** · Blood Moon. Thunder kills the lights. It takes another strike to get them back.
+
+![Mirror Hall](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/mirror.webp)
+
+**Ratception** · Mirror Hall. Say hi to the guy upstairs.
+
+![Gravity Hall](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/gravity.webp)
+
+**2001: A Rat Odyssey** · Gravity Hall. Dinner is on the ceiling.
+
+![Different Every Night](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/every-night.webp)
+
+**Groundhog Night** · Different Every Night. The tables moved again. So did the ramp.
 
 ## More ways to ruin dinner
 
-- **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, blow out table candles and relight them, or pull 20 paper towels.
-- **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you.
-- **Extra rooms and dividers.** Add a room between the office and storage, put a divider between tables, or do both.
-- **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
+![Flour bursts over three rats](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/flour.webp)
+
+**Seven extra tasks.** Cut a flour sack: three colors go in, one comes out. Pull twenty paper towels, one at a time. Run two microwaves at once, clog both toilets, steal the ring and the reserved sign, blow out the candles only to light them again, and set fire to the napkins.
+
+**The chef can sabotage your work.** You open the faucet. He shuts it.
+
+The host switches everything on and off from one board, under **F8** in the lobby.
 
 ## Install
 
@@ -77,18 +126,16 @@ To uninstall, remove the five Rat Lab DLLs or uninstall Rat Lab in your mod mana
 
 ## 中文
 
-**一名厨师，一窝老鼠。** 你刚把鼠抓起来，它就和赶来救人的队友换了位置。再追到餐厅，发现桌子全飘到了半空。
+**那颗番茄刚才不在这儿。**
 
-**所有人都要装，而且要装同一个版本。** 只有房主装不行。
+Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装，版本要一样。** 只有房主装不行。
 
-- **11 种老鼠职业，默认每只都有。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
-- **8 种厨师流派，开局最多三选一。** 派机器厨师去追，或策反一只鼠当内鬼。枪手按住冲刺键瞄准，白圈套住老鼠就松开决斗。激光和白圈只有枪手看得见。赌徒空手按住冲刺键看圈，松开放在原地。圈灭时，从圈内符合条件的老鼠中随机抽一只。三只碗只能揭一只，猜对了还得亲手抓。
-- **厨师会搞破坏。** 空手对准服务铃、抽纸架或电脑，长按 **E**。关掉水龙头或酒头也算。同一项任务每次都按当时的进度算，先扣一半，再扣四分之一、八分之一……
-- **6 张地图，15 种餐厅布局。** 「随机大改」从六张图里抽，不会连着两局抽中同一张。「每晚都不一样」有 10 种摆法，包括「开放厨房」和「打烊搬家」。也可以单独扩建一间房、加桌间隔断，或两样一起用。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
-- **7 项新任务。** 割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。还有堵男女厕、同时开两台微波炉、偷戒指和预订牌、吹灭蜡烛再点回来、抽 20 张纸。
-- **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你。
+- **11 种老鼠，没一只老实的。** 魔术师「抓到了。等等。」、欺诈师「六只是假的。慢慢挑。」、飞鼠「老鼠不会飞。没人通知它。」，另外八种在上面。
+- **厨师受够了，有 8 种流派。** 守望者「厨师不用跑。他有机器人。」、隐行者「好吃吗？别回头。」、赌徒「三只碗，猜一次。」，开局从三种里挑一种。
+- **今晚放映，六种放法：** 《泰坦尼鼠》（沉船餐厅）、《骇客鼠国》（没画完的餐厅）、《诺斯费拉鼠》（血月烛海）、《盗梦鼠间》（盗梦镜厅）、《2001 太空漫鼠》（失重厅）、《土拨鼠之夜》（每晚都不一样）。
+- **7 项新任务。** 割面粉袋，进去三种颜色，出来一种。抽纸，二十张，一张一张抽。还有同时开两台微波炉，堵上男女厕，偷走戒指和预订牌，吹灭蜡烛再点回来，把纸团凑到蜡烛上烧掉。厨师能破坏进度。
 
-**手动升级前**　先退出游戏，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份，包括 `RatLab.MapLoader.dll`、`RatLab.dll` 和 `RatLab.Multiplayer.dll`。
+按键和对付办法见[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)。
 
 **安装**　插件包 0.0.57。退出游戏，先装好 BepInEx 5.4.23.5 Windows x64，再把压缩包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
 

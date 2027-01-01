@@ -6,13 +6,15 @@
 
 ## English
 
-**One chef, a kitchen full of rats.** You grab one, and it swaps places with the teammate who came to save it. You chase it into the dining room, and the tables are floating.
+![A hand reaches for a tomato. The tomato slides away.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/tomato.webp)
 
-Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It gives Versus mode roles to play, new tasks and restaurants that won't stay the way you left them. This is the first public release.
+**That tomato wasn’t there a second ago.**
 
-![A rat bursts into a crowd of identical rats around the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/decoys.webp)
-![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/swap.webp)
-![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/thunder.webp)
+Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It adds 11 rat roles, 8 chef styles and a restaurant that changes six different ways. This is the first public release.
+
+![The rat in the chef’s hand turns into another rat](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/magician.webp)
+![Two rats watch the sea while a big hand reaches in](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp)
+![A rat goes wild with the paper towels](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/paper.webp)
 
 ### Install
 
@@ -64,9 +66,9 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 ## 中文
 
-**一名厨师，一窝老鼠。** 你刚把鼠抓起来，它就和赶来救人的队友换了位置。再追到餐厅，发现桌子全飘到了半空。
+**那颗番茄刚才不在这儿。**
 
-Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的非官方模组，给厨师抓老鼠的对抗模式加上职业、新任务和会变样的餐厅。这是第一个公开版本。
+Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的免费模组，非官方。老鼠有了 11 种职业，厨师有了 8 种流派，餐厅有 6 种变法。这是第一个公开版本。
 
 ### 怎么装
 

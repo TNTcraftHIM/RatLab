@@ -17,6 +17,8 @@ ROOT = HERE.parent
 PAGES = [ROOT / f"{page}{suffix}.md" for page in ("README", "docs/guide/roles", "docs/guide/maps") for suffix in ("", ".zh-CN")]
 BLOCK = re.compile(r"(<!-- ([\w-]+):start.*? -->\n).*?(\n<!-- \2:end -->)", re.S)
 ZH, EN = 0, 1  # Column order of the word tables.
+RAT_ORDER = ("trickster", "magician", "wisp", "fighter", "glider", "medium", "puppeteer", "shaman", "tarot", "scout", "wildcard")
+CHEF_ORDER = ("scarecrow", "cloak", "gambler", "gunslinger", "exile", "listen", "hunter", "shepherd")
 
 
 class Handbook:
@@ -84,22 +86,31 @@ class Handbook:
         alt = self.names[role][self.language] + self.say("的图标", " icon")
         return f'<img src="{self.up}{art.relative_to(ROOT).as_posix()}" width="{size}" height="{size}" alt="{alt}"{extra}>'
 
-    def overview(self):
-        """Rats on the left, chefs on the right, icons meeting in the middle. The Mole fills the gap under the chefs."""
-        def cell(role, side, size=44, rows=1):
-            span = f' rowspan="{rows}"' if rows > 1 else ""
-            icon = self.icon(role, size, f' align="{side}"')
-            return (f'<td width="50%" align="{side}"{span}>'
-                    f'<a href="docs/guide/roles{self.suffix}.md#{role.split(".")[1]}">{icon}<b>{self.names[role][self.language]}</b></a>'
-                    f'<br>{self.word(role + ".short")}</td>')
+    def wall(self, side, order, tail):
+        """One joke per cell. The order keeps neighbours from looking alike, so a new role has to be placed by hand."""
+        roles = [f"{side}.{key}" for key in order]
+        if set(roles) != set(self.rats if side == "job" else self.chefs):
+            raise ValueError(f"Every {side} needs exactly one cell on the front page")
+        cells = []
+        for role in roles:
+            key, name = role.split(".")[1], self.names[role][self.language]
+            clip = ROOT / f"release/shots/role/{key}.webp"
+            if not clip.is_file():
+                raise FileNotFoundError(clip)
+            cells.append(f'<td width="33%" valign="top"><img src="{clip.relative_to(ROOT).as_posix()}" width="480" height="270" alt="{name}"><br>'
+                         f'<a href="docs/guide/roles{self.suffix}.md#{key}"><b>{name}</b></a><br>{self.word(role + ".joke")}</td>')
+        cells.append(f'<td width="33%" valign="middle">{tail}</td>')
+        rows = (cells[i:i + 3] for i in range(0, len(cells), 3))
+        return "<table>\n" + "\n".join("<tr>" + "".join(row) + "</tr>" for row in rows) + "\n</table>"
 
-        rest = len(self.rats) - len(self.chefs)
-        if rest < 1:
-            raise ValueError("The README table expects more rat roles than chef styles")
-        right = [cell(role, "left") for role in self.chefs] + [cell("job.mole", "left", 56, rest)] + [""] * (rest - 1)
-        rows = "\n".join(f'<tr>{cell(rat, "right")}{chef}</tr>' for rat, chef in zip(self.rats, right))
-        return (f'<table>\n<tr><th align="right">{self.say("老鼠", "Rats")}<br>{self.word("rats.head")}</th>'
-                f'<th align="left">{self.say("厨师", "Chefs")}<br>{self.word("chefs.head")}</th></tr>\n{rows}\n</table>')
+    def rat_wall(self):
+        link = f'<a href="docs/guide/roles{self.suffix}.md">{self.say("按键、被抓以后怎么办，还有怎么对付，都在职业手册里", "Controls, comebacks and counters are in the role guide")}</a>'
+        return self.wall("job", RAT_ORDER, self.say("默认每只老鼠都有职业。", "Every rat gets a role by default.") + "<br><br>" + link)
+
+    def chef_wall(self):
+        name = self.names["job.mole"][self.language]
+        icon = self.icon("job.mole", 56)
+        return self.wall("style", CHEF_ORDER, f'{icon}<br><a href="docs/guide/roles{self.suffix}.md#mole"><b>{name}</b></a><br>{self.word("job.mole.joke")}')
 
     def jump(self):
         """Names in page order. The heading ids stay the same in both languages, so links survive a new name."""
@@ -169,7 +180,7 @@ class Handbook:
         return "\n".join((f"- **{self.label('expansion')}** · {self.label('passage')}{self.say('可选', ' Choose from ')}{rooms}{self.say('。', '.')}",
                           f"- **{self.label('screen')}** · {self.label('screen-note')}"))
 
-    BLOCKS = {"overview": overview, "jump": jump, "rats": rat_roles, "chefs": chef_roles,
+    BLOCKS = {"rat-wall": rat_wall, "chef-wall": chef_wall, "jump": jump, "rats": rat_roles, "chefs": chef_roles,
               "layouts": layouts, "expansions": expansions}
 
 
