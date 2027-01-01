@@ -11,7 +11,8 @@ Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3
 **[Download](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [Get started](#get-started) · [Role guide](docs/guide/roles.md) · [Map guide](docs/guide/maps.md) · [Full handbook](docs/guide/README.md)
 
 <table>
-<tr><td width="33%" valign="top"><img src="release/shots/decoys.webp" width="640" height="360" alt="A rat bursts into a crowd of identical rats around the chef"><br>**Grab one. Any one.** Six of them are fake.</td><td width="33%" valign="top"><img src="release/shots/swap.webp" width="640" height="360" alt="Half the dining room turns blank white and the other half gets its color back"><br>**Half the room is blank.** Rats run straight through it. The chef walks around.</td><td width="33%" valign="top"><img src="release/shots/thunder.webp" width="640" height="360" alt="The restaurant lights go out and red moonlight pours through the windows"><br>**Thunder rolls.** The lights go out and the moon turns red.</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/medium.webp" width="640" height="360" alt="The chef marches off with a rat’s body while its ghost claws at his face"><br>**Your body is leaving without you.** Go and get it back.</td><td width="50%" valign="top"><img src="release/shots/decoys.webp" width="640" height="360" alt="A rat bursts into a crowd of identical rats around the chef"><br>**Grab one. Any one.** Six of them are fake.</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/swap.webp" width="640" height="360" alt="Half the dining room turns blank white and the other half gets its color back"><br>**Half the room is blank.** Rats run straight through it. The chef walks around.</td><td width="50%" valign="top"><img src="release/shots/thunder.webp" width="640" height="360" alt="The restaurant lights go out and red moonlight pours through the windows"><br>**Thunder rolls.** The lights go out and the moon turns red.</td></tr>
 </table>
 
 ## Pick your trouble
@@ -35,7 +36,7 @@ Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3
 
 <!-- overview:end -->
 
-Select a name for its controls, what to do when you're caught and how the other side beats it.
+Every rat gets a role by default. Select a name for its controls, what to do when you're caught and how the other side beats it.
 
 <table>
 <tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="A thin laser from the chef’s gun touches a fleeing rat"><br>**Gunslinger.** Touch the laser and you’re in a duel. Only the chef can see it.</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="A robot chef chases a rat across the dining room"><br>**Warden.** The robot does the running. The chef just picks up.</td></tr>
@@ -58,7 +59,7 @@ Select a name for its controls, what to do when you're caught and how the other 
 <p align="center"><img src="release/shots/sabotage.jpg" width="1600" height="900" alt="The chef holds a button and a half-finished task slips back"></p>
 
 - **Seven extra tasks.** Slash flour sacks and turn everyone nearby white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
-- **The chef can sabotage your work.** Hold a button by a half-finished task and it slips back. Each time on the same task does half as much as the last.
+- **The chef can sabotage your work.** Hold **E** by a half-finished bell, towel rack or computer and it slips back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you.
 - **Nothing stays put.** Task sites move around, and the phone number is new every round.
 

@@ -10,9 +10,11 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 ## Rats with tricks
 
-![A rat bursts into a crowd of identical rats around the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/decoys.webp)
+![The chef marches off with a rat’s body while its ghost claws at his face](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/medium.webp)
 
-**11 roles.** Burst into a crowd of fakes. Leave your body and roam as a ghost. Kick off a wall and glide over the tables. Get carried off, then swap places with a friend so the chef is holding them instead. [Role guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
+**11 roles, and every rat gets one by default.** Burst into a crowd of fakes. Leave your body and roam as a ghost. Kick off a wall and glide over the tables. Get carried off, then swap places with a friend so the chef is holding them instead. [Role guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
+
+![The cage springs open and five rats scatter: a crowd of fakes, a faded one, a tomato with legs and a glider](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/cage-break.jpg)
 
 ## Chefs with worse ones
 
@@ -20,7 +22,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 **8 styles, and the chef picks from 3 each round.** Send a robot to do the running. Sweep a laser only the chef can see and drag a rat into a duel. Turn a captured rat into a mole who wins with the chef. Guess which of three bowls is hiding dinner.
 
-**The chef can sabotage your work.** Hold a button by a half-finished task and it slips back. Each time on the same task does half as much as the last.
+**The chef can sabotage your work.** Hold **E** by a half-finished bell, towel rack or computer and it slips back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last.
 
 ## Eight restaurants, one address
 
@@ -75,9 +77,9 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 
 **所有人都要装，而且要装同一个版本。** 只有房主装不行。
 
-- **11 种老鼠职业。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
+- **11 种老鼠职业，默认每只都有。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
 - **8 种厨师流派，每局三选一。** 派机器厨师去追，用激光把老鼠拉进决斗，策反一只当内鬼，在三只碗里猜哪只藏着晚饭。
-- **厨师会搞破坏。** 做到一半的任务，厨师长按一下就破坏掉一截。同一项任务每多破坏一次，效果减半。
+- **厨师会搞破坏。** 对准做到一半的服务铃、纸架或电脑长按 **E**，进度就少一截。关掉水龙头和酒头也算。同一项任务每多破坏一次，效果减半。
 - **8 张会变样的餐厅。** 只画完一半的、一打雷就变血月的、往下沉的、头顶倒挂着另一间的，还有每晚都不一样的。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **7 项新任务。** 割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。还有堵男女厕、同时开两台微波炉、偷戒指和预订牌、吹灭蜡烛再点回来、抽 20 张纸。
 - **药夹、会搬家的笼子，还有 2～4 人的小地图。**

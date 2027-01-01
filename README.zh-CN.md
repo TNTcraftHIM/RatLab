@@ -11,7 +11,8 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 **[下载](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [怎么开始](#怎么开始) · [职业手册](docs/guide/roles.zh-CN.md) · [地图手册](docs/guide/maps.zh-CN.md) · [全部说明](docs/guide/README.zh-CN.md) · [更新记录](CHANGELOG.md)
 
 <table>
-<tr><td width="33%" valign="top"><img src="release/shots/decoys.webp" width="640" height="360" alt="一只老鼠在厨师身边炸成一群一模一样的老鼠"><br>**随便抓一只。** 有六只是假的。</td><td width="33%" valign="top"><img src="release/shots/swap.webp" width="640" height="360" alt="餐厅一半褪成白模，另一半变回彩色"><br>**餐厅只画完一半。** 白的那半，老鼠直接穿过去，厨师得绕。</td><td width="33%" valign="top"><img src="release/shots/thunder.webp" width="640" height="360" alt="餐厅灭了灯，红色的月光从窗户照进来"><br>**打雷了。** 灯全灭，月亮变红。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/medium.webp" width="640" height="360" alt="厨师拎着老鼠的身体往外走，魂在后面抓他的脸"><br>**你的身体被带走了，魂还在。** 快去追。</td><td width="50%" valign="top"><img src="release/shots/decoys.webp" width="640" height="360" alt="一只老鼠在厨师身边炸成一群一模一样的老鼠"><br>**随便抓一只。** 有六只是假的。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/swap.webp" width="640" height="360" alt="餐厅一半褪成白模，另一半变回彩色"><br>**餐厅只画完一半。** 白的那半，老鼠直接穿过去，厨师得绕。</td><td width="50%" valign="top"><img src="release/shots/thunder.webp" width="640" height="360" alt="餐厅灭了灯，红色的月光从窗户照进来"><br>**打雷了。** 灯全灭，月亮变红。</td></tr>
 </table>
 
 ## 挑一个身份
@@ -35,7 +36,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 <!-- overview:end -->
 
-点名字看按键、被抓后怎么办，还有对面怎么对付。
+默认每只老鼠都有职业。点名字看按键、被抓后怎么办，还有对面怎么对付。
 
 <table>
 <tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="厨师枪口射出一道细细的激光，碰到逃跑的老鼠"><br>**枪手。** 碰到激光就得进决斗房。这道光只有厨师看得见。</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="机器厨师在餐厅里追一只老鼠"><br>**守望者。** 机器负责跑，厨师负责捡。</td></tr>
@@ -58,7 +59,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 <p align="center"><img src="release/shots/sabotage.zh-CN.jpg" width="1600" height="900" alt="厨师长按使用键，正在破坏做到一半的任务"></p>
 
 - **七项新任务。** 叼刀割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把长桌蜡烛吹灭再点回来，或者抽 20 张纸。
-- **厨师会搞破坏。** 做到一半的任务，厨师长按一下就破坏掉一截。同一项任务每多破坏一次，效果减半。
+- **厨师会搞破坏。** 对准做到一半的服务铃、纸架或电脑长按 **E**，进度就少一截。关掉水龙头和酒头也算。同一项任务每多破坏一次，效果减半。
 - **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你。
 - **什么都不在老地方。** 任务点会换，电话号码每局重抽。
 
