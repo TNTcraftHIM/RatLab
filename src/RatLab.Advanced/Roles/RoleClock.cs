@@ -32,6 +32,9 @@ internal sealed partial class RoleClock
                 sheet.Of(reserve.Rest), sheet.Of(reserve.Refill));
     }
 
+    // 幽灵和活鼠用同一份房规和服务器时间，各算各的冷却。
+    internal RoleClock ForGhost(RoleSheet sheet) => new(sheet, _now);
+
     internal float Cooldown { get; }
     // 本次冷却的总长度，给技能条算进度。冷却中追加时间会一起拉长，下次放成时还原。
     internal float Span => _span;

@@ -239,78 +239,97 @@ internal static partial class Scenarios
     {
         var saved = Cards.ToDictionary(card => card, card => Chance(card).Value);
         var initial = (TaskScene.Ritual, UnityEngine.Random.Pick, UiProbe.AllowSceneEffect, UnityEngine.Random.PickLast);
-        GhostController Start(int angel = -1)
+        GhostController Start(int angel = -1, int cooldown = 30)
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(4, 0);
             ReportTaskVersions(RatLab.API.Panel.Version);
             TaskScene.Ritual = new Pentagram();
             Chance(TarotCard.Angel).Value = angel;
-            StartSession(Time.time + 1, Phase.Match, new[] { Job.Tarot, Job.Medium, Job.None, Job.None }, ChefStyle.Listen);
+            OpenWithSkills(() => StartSession(Time.time + 1, Phase.Match,
+                new[] { Job.Tarot, Job.Medium, Job.None, Job.None }, ChefStyle.Listen), ("tarot.cooldown", cooldown));
             var ghost = DieAndSpawn(Runner);
-            Require(Last(ghost) is { Job: Job.Tarot, BoostUntil: 0 } && ghost.IsSpawned &&
+            Require(Last(ghost) is { Job: Job.Tarot, BoostUntil: 0, Wait: 0 } && ghost.IsSpawned &&
                 ghost.ControllingClientIdVar.Value == ghost.OwnerClientId && Last(Fighter).Job == Job.Medium,
-                "a reader's first owned ghost gets the last draw alongside a living Medium");
+                "a reader's first owned ghost can draw immediately alongside a living Medium");
             return ghost;
         }
-        void LastDraw(ulong id) =>
-            Bus.Inject(id, PressPacket(RoleKeys.Of(Job.Tarot), Net.ServerTime.Time, default, Vector3.forward));
-        void Roll(int angel, int ticket, bool wins)
+        void LastDraw(ulong id, double? at = null) =>
+            Bus.Inject(id, PressPacket(RoleKeys.Of(Job.Tarot), at ?? Net.ServerTime.Time, default, Vector3.forward));
+        void Roll(int angel, int cooldown, params (int Ticket, bool Wins)[] draws)
         {
-            var ghost = Start(angel);
+            var ghost = Start(angel, cooldown);
             var owner = ghost.OwnerClientId;
             ulong actor = ghost.NetworkObjectId;
             var altar = TaskScene.Ritual;
-            int uses = altar.UsesLeftVar.Value, rolls = 0, sent = Bus.Sent.Count;
-            // No eligible teammate corpse exists. A changed setting cannot alter this round's odds.
-            Chance(TarotCard.Angel).Value = wins ? 0 : 100;
-            UnityEngine.Random.Pick = (low, high) =>
+            int uses = altar.UsesLeftVar.Value;
+            foreach (var (ticket, wins) in draws)
             {
-                if (low != 0 || high != 100)
-                    return low;
-                rolls++;
-                return ticket;
-            };
-            LastDraw(Scout.OwnerClientId);
-            Request(owner, 0);
-            Require(rolls == 0 && ghost.IsSpawned && Last(ghost).Job == Job.Tarot,
-                "a different player or a normal return cannot consume the reader's chance");
-            LastDraw(owner);
-            LastDraw(owner);
-            UnityEngine.Random.Pick = null;
-            var results = Bus.Sent.Skip(sent).Where(p => Is<TarotResult>(p.Bytes)).ToArray();
-            Require(rolls == 1 && results.Length == 4 && results.Select(p => p.Id).Distinct().Count() == 4 &&
-                results.All(p => p.Id != Chef.OwnerClientId && p.Bytes.SequenceEqual(results[0].Bytes)) &&
-                altar.UsesLeftVar.Value == uses, $"Angel={angel} ticket={ticket} rolls once, reaches only rats and spends no ritual use");
-            var card = Decode<TarotResult>(results[0].Bytes);
-            Require(card.Valid && card.Caster == actor && card.Target == actor && card.Reveal == TarotCard.Angel &&
-                card.Card == (wins ? TarotCard.Angel : TarotCard.Fool) && (wins || card.Partner == 0),
-                $"Angel={angel} ticket={ticket} resolves to the correct last card");
-            Tick(Time.time + .5f);
-            if (wins)
-            {
+                int rolls = 0, sent = Bus.Sent.Count;
+                // No eligible teammate corpse exists. A changed setting cannot alter this round's odds.
+                Chance(TarotCard.Angel).Value = wins ? 0 : 100;
+                UnityEngine.Random.Pick = (low, high) =>
+                {
+                    if (low != 0 || high != 100)
+                        return low;
+                    rolls++;
+                    return ticket;
+                };
+                LastDraw(Scout.OwnerClientId);
+                Request(owner, 0);
+                Require(rolls == 0 && ghost.IsSpawned && Last(ghost).Job == Job.Tarot,
+                    "a different player or a normal return cannot consume the reader's chance");
+                LastDraw(owner);
+                LastDraw(owner);
+                UnityEngine.Random.Pick = null;
+                var results = Bus.Sent.Skip(sent).Where(p => Is<TarotResult>(p.Bytes)).ToArray();
+                Require(rolls == 1 && results.Length == 4 && results.Select(p => p.Id).Distinct().Count() == 4 &&
+                    results.All(p => p.Id != Chef.OwnerClientId && p.Bytes.SequenceEqual(results[0].Bytes)) &&
+                    altar.UsesLeftVar.Value == uses, $"Angel={angel} ticket={ticket} rolls once, reaches only rats and spends no ritual use");
+                var card = Decode<TarotResult>(results[0].Bytes);
+                Require(card.Valid && card.Caster == actor && card.Target == actor && card.Reveal == TarotCard.Angel &&
+                    card.Card == (wins ? TarotCard.Angel : TarotCard.Fool) && (wins || card.Partner == 0),
+                    $"Angel={angel} ticket={ticket} resolves to the correct ghost card");
+                if (!wins)
+                {
+                    var waiting = Last(ghost);
+                    Require(ghost.IsSpawned && waiting.Job == Job.Tarot && waiting.Wait == cooldown && waiting.Cooldown == cooldown,
+                        $"Fool keeps the ghost eligible and starts the round's {cooldown}-second Tarot cooldown");
+                    sent = Bus.Sent.Count;
+                    Tick(Time.time + cooldown - .5f);
+                    double early = Net.ServerTime.Time;
+                    LastDraw(owner);
+                    Require(Last(ghost).Wait == .5f, "the ghost cooldown counts down and an early press cannot restart it");
+                    Tick(Time.time + .5f);
+                    LastDraw(owner, early);
+                    Require(ghost.IsSpawned && Last(ghost) is { Job: Job.Tarot, Wait: 0 } &&
+                        !Bus.Sent.Skip(sent).Any(p => Is<TarotResult>(p.Bytes)),
+                        "neither an early press nor its late delivery can draw at the deadline");
+                    continue;
+                }
+                Tick(Time.time + .5f);
                 var live = Game.GetControlledPlayerControllerForClient(owner) as RatController;
                 Require(live && live != Runner && live.IsSpawned && !live.IsStunnedOrDead() && !ghost.IsSpawned &&
-                    live.OwnerClientId == owner && live.NetworkObjectId == card.Partner && Last(live).Job == Job.Tarot,
-                    "Angel returns the reader to a new living body of the same seat and profession");
+                    live.OwnerClientId == owner && live.NetworkObjectId == card.Partner && Last(live) is { Job: Job.Tarot, Wait: 0 } &&
+                    Game.RatControllers.Count(r => r.ControllingClientIdVar.Value == owner) == 1,
+                    "Angel returns the reader to one living body without imposing a living cooldown");
                 ghost = DieAndSpawn(live);
+                Tick(Time.time + cooldown);
+                int after = Bus.Sent.Count;
+                LastDraw(owner);
+                Require(ghost.IsSpawned && Last(ghost).Job == Job.Ghost && Bus.Sent.Count == after &&
+                    altar.UsesLeftVar.Value == uses, "a second death leaves an ordinary ghost even after another cooldown");
             }
-            int after = Bus.Sent.Count;
-            LastDraw(owner);
-            Require(ghost.IsSpawned && Last(ghost).Job == Job.Ghost && Bus.Sent.Count == after &&
-                altar.UsesLeftVar.Value == uses, "a lost draw and a second death both leave an ordinary ghost");
         }
         try
         {
             UiProbe.AllowSceneEffect = true;
             foreach (var card in Cards)
                 Chance(card).Value = TarotOdds.Auto;
-            Roll(TarotOdds.Auto, 1, true);
-            Roll(TarotOdds.Auto, 2, false);
-            Roll(0, 0, false);
-            Roll(100, 99, true);
-            Roll(17, 16, true);
-            Roll(17, 17, false);
+            Roll(TarotOdds.Auto, 30, (2, false), (1, true));
+            Roll(0, 30, (0, false), (0, false));
+            Roll(100, 30, (99, true));
+            Roll(17, 45, (17, false), (99, false), (16, true));
 
             var ghost = Start(100);
             var altar = TaskScene.Ritual;
@@ -390,11 +409,21 @@ internal static partial class Scenarios
                 "a recruited reader is still the Mole and cannot draw on death");
 
             Chance(TarotCard.Angel).Value = TarotOdds.Auto;
-            CheckLivingAndLastDraw();
+            CheckLivingAndLastDraw(useAltar: false);
+            CheckLivingAndLastDraw(useAltar: true);
             CheckWildcardLastDraw();
-            ghost = Start();
+            ghost = Start(0);
+            LastDraw(ghost.OwnerClientId);
+            var waiting = Snapshot(ghost);
+            Tick(Time.time + 30);
+            var ready = Snapshot(ghost);
             AsGuest(ghost, messages =>
             {
+                InputController.instance.taunt = true;
+                Tick(Time.time + .125f);
+                Draw();
+                Require(messages.Sent.Count == 0, "a guest cannot send another draw while the ghost cooldown runs");
+                messages.Inject(0, ready);
                 ghost.PossibleInteractables.Add(TaskScene.Ritual);
                 InputController.instance.use = InputController.instance.taunt = true;
                 Tick(Time.time + .125f);
@@ -410,7 +439,7 @@ internal static partial class Scenarios
                 Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.SequenceEqual(
                     PressPacket(RoleKeys.Of(Job.Tarot), ghost.NetworkManager.ServerTime.Time, lens.position, lens.forward)),
                     "a guest reader sends a Tarot press without a nearby body or a target choice");
-            });
+            }, waiting);
         }
         finally
         {
@@ -420,11 +449,12 @@ internal static partial class Scenarios
         }
     }
 
-    private static void CheckLivingAndLastDraw()
+    private static void CheckLivingAndLastDraw(bool useAltar)
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(3, 3);
         ReportTaskVersions(RatLab.API.Panel.Version);
+        var altar = TaskScene.Ritual = new Pentagram();
         StartSession(Time.time + 1, Phase.Match, new[] { Job.Medium, Job.Tarot, Job.None }, ChefStyle.Listen);
         var reader = Fighter;
         reader.HungerAmountVar.Value = .25f;
@@ -435,13 +465,26 @@ internal static partial class Scenarios
         Require(UiProbe.TarotShows == shows + 1 && UiProbe.Tarot?.Card == (byte)TarotCard.Sun &&
             reader.HungerAmountVar.Value == 1 && Last(reader).Wait == 30,
             "a living reader uses the full deck and the ordinary cooldown");
+        double readyAt = Net.ServerTime.Time + Last(reader).Wait;
         var ghost = DieAndSpawn(reader);
-        UnityEngine.Random.Pick = (low, high) => high == 100 ? 0 : low;
+        Require(Last(ghost) is { Job: Job.Tarot, Wait: 0 }, "a living cooldown cannot delay the first ghost draw");
+        int ticket = useAltar ? 99 : 0;
+        UnityEngine.Random.Pick = (low, high) => high == 100 ? ticket : low;
         Bus.Inject(ghost.OwnerClientId, PressPacket(RoleKeys.Of(Job.Tarot), Net.ServerTime.Time, default, Vector3.forward));
         UnityEngine.Random.Pick = null;
-        Require(!ghost.IsSpawned && UiProbe.TarotShows == shows + 2 && UiProbe.Tarot?.Card == (byte)TarotCard.Angel &&
-            Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId) is RatController live && Last(live).Wait > 0,
-            "first death can draw during the Sun cooldown without clearing it");
+        var expected = useAltar ? TarotCard.Fool : TarotCard.Angel;
+        Require(UiProbe.TarotShows == shows + 2 && UiProbe.Tarot?.Card == (byte)expected,
+            $"the reader draws {expected} during the Sun cooldown");
+        if (useAltar)
+        {
+            Require(ghost.IsSpawned && Last(ghost).Wait == 30, "Fool starts a separate full cooldown for the ghost");
+            altar.CompleteInstantInteraction(ghost);
+            Tick(Time.time + .5f);
+        }
+        Require(!ghost.IsSpawned && altar.UsesLeftVar.Value == (useAltar ? 2 : 3) &&
+            Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId) is RatController live &&
+            Almost(Last(live).Wait, (float)(readyAt - Net.ServerTime.Time)),
+            $"revival after {expected} preserves the original Sun cooldown deadline and spends only the intended altar use");
     }
 
     private static void CheckWildcardLastDraw()

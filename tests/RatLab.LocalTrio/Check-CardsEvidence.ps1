@@ -261,8 +261,8 @@ function Read-GambleRing([string]$Case, [double]$After) {
     $final = if ($draw) { 2 } else { 0 }
     $pool = Read-SeatRecord $peers[0] ("pool r=$round case=$Case initial=$initial final=$final runner=(?<runner>$id) " +
         "from=(?<from>\d+) to=(?<to>\d+) chefMove=(?<move>\d+) tube=$($Case -ceq 'tube') cover=$($Case -ceq 'cover')") "candidate pool $round-$Case"
-    if ($pool.runner -cnotin $jobs.Tarot.actor,$jobs.None.actor -or ($draw -and $pool.runner -cne $jobs.Tarot.actor) -or
-        ($Case -ceq 'tube' -and $pool.runner -cne $jobs.None.actor) -or
+    $runner = if ($draw -or $Case -ceq 'run') { $jobs.Tarot.actor } else { $jobs.None.actor }
+    if ($pool.runner -cne $runner -or
         [int]$pool.from -gt 6000 -or ([int]$pool.to -gt 6000) -ne ($Case -ceq 'run') -or
         ($Case -ceq 'run' -and [int]$pool.move -lt 100)) {
         throw "Wrong candidates or movement $round-$Case"
@@ -272,10 +272,15 @@ function Read-GambleRing([string]$Case, [double]$After) {
     $shared = $null
     foreach ($peer in $peers) {
         $wireCount = if ($peer.hostSide) { 0 } else { 2 }
+        $cook = $peer.job -ceq 'Chef'
+        $escapes = $Case -ceq 'run' -and $peer.actor -ceq $runner
+        $warned = !$cook -and ($draw -or $escapes)
+        $firstWait = if (!$cook) { 0 } elseif ($draw) { 30000 } else { 2000 }
         $s = Read-SeatRecord $peer ("ring r=$round case=$Case epoch=$epoch chef=$($jobs.Chef.actor) center=(?<center>$xyz) " +
             "until=(?<until>$number) lit=(?<lit>$number) off=(?<off>$number) end=(?<end>$number) result=$result " +
-            "point=(?<point>$xyz) radius=6000 alert=True samples=(?<samples>\d+) drift=(?<drift>\d+) " +
-            "smoke=$([int]$draw) wire=$wireCount wait=(?<wait>\d+) target=(?<target>$id)") "warning ring $round-$Case"
+            "point=(?<point>$xyz) radius=6000 alert=$warned tones=$([int]$warned) faded=$escapes " +
+            "samples=(?<samples>\d+) drift=(?<drift>\d+) smoke=$([int]$draw) wire=$wireCount " +
+            "firstWait=$firstWait wait=(?<wait>\d+) target=(?<target>$id)") "warning ring $round-$Case"
         # The host observes local dispatch in the casting frame. Guests can receive the same deadline later.
         $until = Read-SeatNumber $s.until
         $lit = Read-SeatNumber $s.lit
@@ -285,8 +290,8 @@ function Read-GambleRing([string]$Case, [double]$After) {
             $off -le $lit -or $off -lt $until - .1 -or $off -gt $until + .25 -or (Read-SeatNumber $s.end) -lt $until) {
             throw "$($peer.role) wrong warning time $round-$Case"
         }
-        if ([int]$s.samples -lt 2 -or [int]$s.drift -gt 10 -or [int]$s.wait -gt 30000 -or
-            ([int]$s.wait -gt 0) -ne ($draw -and $peer.job -ceq 'Chef')) {
+        if ([int]$s.samples -lt 2 -or [int]$s.drift -gt 10 -or [int]$s.wait -gt $firstWait -or
+            ([int]$s.wait -gt 0) -ne $cook) {
             throw "$($peer.role) wrong warning motion or cooldown $round-$Case"
         }
         if (!$shared) { $shared = $s }
@@ -312,7 +317,7 @@ function Read-GambleRing([string]$Case, [double]$After) {
 function Test-CardsBowls {
     $prefix = "bowls r=$round stage="
     $run = Read-GambleRing run 0
-    $escape = Read-GambleRing $(if ($round -eq 1) { 'tube' } else { 'cover' }) (Read-SeatNumber $run.end)
+    $escape = Read-GambleRing $(if ($round -eq 1) { 'tube' } else { 'cover' }) ((Read-SeatNumber $run.end) + 2)
     $pair = $target = $deadline = $answer = $ids = $null
     foreach ($peer in $peers) {
         $null = Read-SeatRecord $peer 'OK both meals settled in the original grips' "original grips $round"
@@ -322,7 +327,7 @@ function Test-CardsBowls {
             [uint64]$held.first -in $actors -or [uint64]$held.second -in $actors) { throw "Wrong bowl items $round" }
         $null = Read-SeatRecord $peer 'OK both endpoints and witness saw the same native drop' "shared drop $round"
     }
-    $selection = Read-GambleRing draw (Read-SeatNumber $escape.end)
+    $selection = Read-GambleRing draw ((Read-SeatNumber $escape.end) + 2)
     foreach ($peer in $peers) {
         $null = Read-SeatRecord $peer 'OK only occupied seats report ready once' "table ready $round"
         $null = Read-SeatRecord $peer 'OK only the drawn rat sees the secret before the guess' "blind panel $round"

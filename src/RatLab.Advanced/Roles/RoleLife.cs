@@ -3,7 +3,7 @@ using RatLab.API;
 namespace RatLab.Advanced;
 
 /// <summary>
-/// 一名老鼠这一局的首次死亡，只在房主那边。放开 <see cref="Situation.Ghost"/> 的职业，死后能放成一次。
+/// 房主记录一名老鼠这一局的首次死亡。只有放开 <see cref="Situation.Ghost"/> 的职业能获得首死资格。
 /// 换了职业不重新数，所以和每次新建的 <see cref="RoleRun"/> 分开放。
 /// </summary>
 internal sealed class RoleLife

@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// 只有标了这个接口的内置职业，首次死亡后才能等冷却再用。其他幽灵技能仍只放成一次。
+internal interface IGhostCooldown { }
+
 /// <summary>
 /// 一名玩家手上的一个职业，只在房主那边。按 docs/role-api.md「先后顺序」调作者的 <see cref="RoleLogic"/>，
 /// 也是作者的代码唯一的出入口：抛出的异常只在 <see cref="Guard"/> 接住，本局停掉这名玩家的职业，对局继续。
@@ -32,6 +35,7 @@ internal sealed class RoleRun : IRoleHost
     internal ulong Owner { get; }
     internal Role Role => _sheet.Role;
     internal bool Ended { get; private set; }
+    internal RoleClock GhostClock { get; private set; }
 
     // 调用前，全员的首份状态和本局数值都已经发出。
     internal void Start()
@@ -40,6 +44,8 @@ internal sealed class RoleRun : IRoleHost
             Guard(() =>
             {
                 _logic = Role.Logic();
+                if (_logic is IGhostCooldown)
+                    GhostClock = _clock.ForGhost(_sheet);
                 _logic.Connect(this);
                 _logic.RunStart();
             });
@@ -57,18 +63,20 @@ internal sealed class RoleRun : IRoleHost
             return true;
         }
         bool ghost = (now & Situation.Ghost) != 0;
-        if ((now & RoleGate.Blocks(Role)) != 0 || (ghost ? !LastChance : !_clock.Ready(at)))
+        var clock = ghost ? GhostClock : _clock;
+        if ((now & RoleGate.Blocks(Role)) != 0 || (ghost && !LastChance) || (clock != null && !clock.Ready(at)))
             return false;
         bool used = false;
         // 作者的代码可能让本局当场结束，那时不能再记成放成了。
-        // 死后那一次不看冷却和储备，也不扣。复活以后，死前剩下的接着算。
-        Guard(() => used = ghost ? _logic.RunUse(use) && !Ended : _clock.Use(() => _logic.RunUse(use) && !Ended));
-        if (used && ghost)
+        bool Cast() => _logic.RunUse(use) && !Ended;
+        // 幽灵不用活鼠的冷却或储备。没有独立冷却的，放成就收回资格。
+        Guard(() => used = clock?.Use(Cast) ?? Cast());
+        if (used && clock == null)
             _life.Spend();
         return used || Ended;
     }
 
-    // 放开 Ghost 的职业，只在首次死亡后能放成一次。
+    // 首次死亡时的职业保留到资格结束，百变鼠换招也不变。
     internal bool LastChance => !Ended && _life.LastChance(Role);
 
     // 每帧一次。taken 是眩晕、死亡或被别人拉走。返回 true 表示收招了。

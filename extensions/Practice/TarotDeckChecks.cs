@@ -196,7 +196,8 @@ internal static partial class RoomChecks
         Room.Trace($"Tarot stage card={card} alternate={alternate} epoch={epoch} aim={Tarot.Aim(caster)?.NetworkObjectId} " +
             $"target={target.NetworkObjectId} trapped={Exercises.Trapped} stars={rating} goals={string.Join(",", active)}");
         Check($"{card} starts with the intended recipient and real scene conditions",
-            prepared && !door.IsOpenVar.Value && !chef.HeldRat && Tarot.Aim(caster) == target && Session.Epoch == epoch);
+            prepared && !door.IsOpenVar.Value && !chef.HeldRat && Session.Epoch == epoch &&
+            (self ? Tarot.Aim(caster) == caster : TarotOnAlly(caster, target)));
         if (_failed != 0)
             yield break;
 
@@ -279,10 +280,15 @@ internal static partial class RoomChecks
             (card == TarotCard.Death || mice.Select(r => r.HungerAmountVar.Value).SequenceEqual(hunger)));
         Check($"{card} the final artwork and effect match the resolved result", TarotFace(card, false, target, copy));
         TarotPicture(card.ToString().ToLowerInvariant() + (alternate ? "-alternate" : ""));
+        if (card == TarotCard.Death && self)
+        {
+            // 首死幽灵可以马上翻牌。法阵这一路不按 F，另在 CheckTarotLast 验证自救。
+            if (_failed == 0)
+                yield return CheckTarotRevival(caster, altar, epoch, copy);
+            yield break;
+        }
         yield return HubKey(Key.F);
         Check($"{card} another F cannot repeat or reverse the effect", Once() && Effect());
-        if (card == TarotCard.Death && self && _failed == 0)
-            yield return CheckTarotRevival(caster, altar, epoch, copy);
     }
 
     private static IEnumerator CheckTarotRevival(RatController dead, Pentagram altar, uint epoch, TextTable copy)
@@ -299,8 +305,9 @@ internal static partial class RoomChecks
             yield break;
         MoveGhost(ghost, altar.transform.position + Vector3.up * .18f);
         yield return Delay(.25f);
-        Check("the real altar accepts the dead reader's ghost before the first-life draw is spent",
-            altar.CanBeInteractedBy(ghost) && Room.Afterlife && Jobs.State(ghost).Job == Job.Tarot);
+        Check("the real altar accepts the dead reader's ghost before any revival draw",
+            altar.CanBeInteractedBy(ghost) && Room.Afterlife && TarotProbe.LastDraws == 0 &&
+            Jobs.State(ghost) is { Job: Job.Tarot, Wait: 0 });
         if (_failed != 0)
             yield break;
         int uses = altar.UsesLeftVar.Value;

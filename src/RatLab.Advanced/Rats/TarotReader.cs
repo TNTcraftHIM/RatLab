@@ -3,8 +3,8 @@ using Unity.Netcode;
 
 namespace RatLab.Advanced;
 
-/// <summary>塔罗师：给自己或准星下的队友抽一张牌。首次死亡后还能翻一次。牌效都在 <see cref="Tarot"/>。</summary>
-internal sealed class TarotReader : RoleLogic
+/// <summary>塔罗师：给自己或准星下的队友抽一张牌。首次死亡后可按本局冷却反复抽牌自救。牌效都在 <see cref="Tarot"/>。</summary>
+internal sealed class TarotReader : RoleLogic, IGhostCooldown
 {
     [BuiltInRole]
     internal static RoleInfo Info => new("tarot", Words.Cards)
@@ -41,5 +41,6 @@ internal sealed class TarotView : RoleView
     protected override string Status() => Wait > 0f ? null :
         Words.Cards[LastDraw ? "tarot.last-action" : _target == Rat ? "tarot.action" : "tarot.ally-action"];
 
-    protected override string Hint() => LastDraw ? "tarot.last" : Wait > 0f || !_target || _target == Rat ? null : "tarot.ally";
+    protected override string Hint() => Wait > 0f ? null :
+        LastDraw ? "tarot.last" : !_target || _target == Rat ? null : "tarot.ally";
 }

@@ -229,7 +229,8 @@ public sealed partial class TrioProbe
         else
         {
             var mouse = Pilot ? _actor : _shell;
-            mouse.TeleportTo(Floor(place + Vector3.forward * (Pilot ? -.25f : .25f)),
+            // Two 0.10 m radii leave a 0.02 m gap within the 0.25 m draw limit.
+            mouse.TeleportTo(Floor(place + Vector3.forward * (Pilot ? -.11f : .11f)),
                 Quaternion.LookRotation(Pilot ? Vector3.forward : Vector3.right));
         }
         Physics.SyncTransforms();
@@ -238,14 +239,17 @@ public sealed partial class TrioProbe
         yield return Delay(.9f);
         if (Pilot)
         {
-            _actor.FirstPersonCameraPosition.LookAt(_shell.CharacterController.bounds.center);
+            var eye = _actor.FirstPersonCameraPosition;
+            var body = _shell.GetComponentsInChildren<Collider>().First(c => c.enabled && c.CompareTag("GunHitbox"));
+            eye.LookAt(body.bounds.center);
             yield return Delay(.2f);
             var aimed = AccessTools.Method(Advanced("Tarot"), "Aim").Invoke(null, new object[] { _actor });
             Log($"tarot eye r={_cardsRound} selected={(aimed as RatController)?.NetworkObjectId} expected={_shell.NetworkObjectId}");
-            Require("tarot original eye selected partner", ReferenceEquals(aimed, _shell));
+            Require("tarot original eye selected partner", ReferenceEquals(aimed, _shell) &&
+                body.Raycast(new Ray(eye.position, eye.forward), out _, .25f));
         }
         Require("tarot pair in reach and empty caster", !_actor.HeldObject && Held(triangle) &&
-            Vector3.Distance(_actor.CharacterController.transform.position, _shell.CharacterController.transform.position) <= .75f);
+            Vector3.Distance(_actor.CharacterController.bounds.center, _shell.CharacterController.bounds.center) is >= .2f and <= .25f);
         bool flashed = false;
         _watchDraw = true;
         yield return Sample("setup");

@@ -43,7 +43,7 @@ internal static partial class RoomChecks
 
 internal static partial class TestRoomChecks
 {
-    // 从菜单进入后只按一次技能键，检查正式规则产生的结果。切换流派时先检查上次的效果已清理。
+    // 从菜单进入后用实际技能键检查正式规则。切换流派时先检查上次的效果已清理。
     private static IEnumerable<object> CheckChefStyle(string id)
     {
         var chef = Exercises.Chef;
@@ -61,6 +61,9 @@ internal static partial class TestRoomChecks
             before.Wait == 0 && before.HuntUntil == 0 && before.Cue == Cue.None && !Cloak.Active &&
             !FieldEffects.DecoyFor(chef.NetworkObjectId) && Gamble.Idle && !BowlStage.Root && !AimFx.GambleLit(chef),
             $"{id} starts ready without the previous chef's effects");
+        if (style == ChefStyle.Gambler)
+            foreach (var wait in CheckEmptyGambleRing(chef))
+                yield return wait;
         foreach (var wait in RoomChecks.TestSprintTap())
             yield return wait;
         var frame = Jobs.State(chef);
@@ -68,7 +71,11 @@ internal static partial class TestRoomChecks
         {
             Require(AimFx.GambleLit(chef) && frame.Wait == 0 && Gamble.Idle && !BowlRound.Active && !BowlStage.Root &&
                 !Exercises.CanStageGamble && !Room.TryChefSkill(),
-                "Shift lights the warning ring without spending cooldown, restaging or casting twice");
+                "release places one ring and blocks restaging or a second cast until the draw");
+            bool warned = false;
+            foreach (var pin in GameCanvas.instance.GetScreen<GameScreen>().AlertMessageElements)
+                warned |= pin && pin.Id?.StartsWith(NativeHud.Ring, System.StringComparison.Ordinal) == true;
+            Require(!warned, "the chef sees the floor ring without the rat's warning marker");
             double deadline = Time.realtimeSinceStartup + Gambler.RingSeconds + GambleRules.PrepareSeconds;
             while ((BowlRound.Phase is BowlPhase.None or BowlPhase.Preparing) && Time.realtimeSinceStartup < deadline)
                 yield return null;
@@ -77,7 +84,7 @@ internal static partial class TestRoomChecks
             double until = BowlRound.Until;
             Require(!AimFx.GambleLit(chef) && BowlRound.Phase == BowlPhase.Choosing && BowlStage.Root &&
                 mouse && mouse.EnteredObject && mouse.EnteredObject == BowlProps.At(BowlRound.Answer) &&
-                Gamble.CanLift(chef, BowlProps.Item(BowlRound.Answer)) && frame.Wait > 0 &&
+                Gamble.CanLift(chef, BowlProps.Item(BowlRound.Answer)) && frame.Wait > Gambler.MissCooldown &&
                 frame.Cooldown == Gambler.CooldownSeconds && until > chef.NetworkManager.ServerTime.Time,
                 "the ring selects a rat, opens the bowl choice and starts cooldown on entry");
             while (BowlRound.Active && Time.realtimeSinceStartup < deadline + Gambler.Seconds)
@@ -95,6 +102,31 @@ internal static partial class TestRoomChecks
             ChefStyle.Hunter => frame.HuntUntil > chef.NetworkManager.ServerTime.Time && frame.Wait > 0,
             _ => false
         }, $"Shift activates the selected {id} skill");
+    }
+
+    private static IEnumerable<object> CheckEmptyGambleRing(ChefController chef)
+    {
+        // 只有正前方的陪练在初始圈内。放圈后让它移到其余陪练旁，收圈时应无人入场。
+        var rat = Exercises.Mice[0];
+        double Now() => chef.NetworkManager.ServerTime.Time;
+        double earliest = Now() + Gambler.RingSeconds;
+        foreach (var wait in RoomChecks.TestSprintTap())
+            yield return wait;
+        Require(AimFx.GambleThreatens(rat) && Jobs.State(chef).Wait == 0, "the near rat starts inside the live ring");
+        rat.TeleportTo(Exercises.Mice[1].CharacterController.transform.position + Vector3.back * .42f, Quaternion.identity);
+        Physics.SyncTransforms();
+        Require(!AimFx.GambleThreatens(rat), "a rat outside the ring is no longer eligible for the warning");
+        double limit = Time.realtimeSinceStartup + Gambler.RingSeconds + 1;
+        while (Jobs.State(chef).Wait == 0 && Time.realtimeSinceStartup < limit)
+            yield return null;
+        double closed = Now(), ready = closed + Jobs.State(chef).Wait;
+        Require(!AimFx.GambleLit(chef) && Gamble.Idle && !BowlRound.Active && !BowlStage.Root &&
+            ready >= earliest + 2 - .01 && ready <= closed + 2 + .01 && !Room.TryChefSkill(),
+            "a miss starts a two-second cooldown at ring closure, with no bowl round");
+        Exercises.StageGamble();
+        Require(Jobs.State(chef).Wait > 0, "resetting targets keeps the miss cooldown");
+        yield return new WaitForSeconds(2.1f);
+        Require(Jobs.State(chef).Wait == 0, "the Gambler can try again after two seconds");
     }
 
     private static IEnumerable<object> CheckShepherd(bool retry)

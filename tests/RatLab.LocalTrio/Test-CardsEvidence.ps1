@@ -28,11 +28,14 @@ function New-GambleRing([string]$Kind, [int]$Start) {
     $result = if ($draw) { 'Taken' } else { 'Empty' }
     $lit = if ($Role -ceq 'host') { "$Start.000" } else { "$Start.042" }
     $messages = if ($Role -ceq 'host') { 0 } else { 2 }
-    $wait = if ($cook -and $draw) { 29630 } else { 0 }
+    $warned = !$cook -and ($draw -or ($run -and $pilot))
+    $firstWait = if (!$cook) { 0 } elseif ($draw) { 30000 } else { 2000 }
+    $wait = if (!$cook) { 0 } elseif ($draw) { 29630 } else { 1800 }
     $picked = if ($draw) { $target } else { 0 }
     "ring r=$r case=$Kind epoch=$epoch chef=$($body[$chef]) center=$center until=$Start.500 lit=$lit off=$Start.535 " +
-        "end=$Start.521 result=$result point=$point radius=6000 alert=True samples=10 drift=0 " +
-        "smoke=$([int]$draw) wire=$messages wait=$wait target=$picked"
+        "end=$Start.521 result=$result point=$point radius=6000 alert=$warned tones=$([int]$warned) " +
+        "faded=$($run -and $pilot) samples=10 drift=0 smoke=$([int]$draw) wire=$messages " +
+        "firstWait=$firstWait wait=$wait target=$picked"
 }
 
 function New-CardsLog([string]$Role, [int]$Case) {
@@ -404,7 +407,19 @@ Test-SeatRejection one '(ring r=1 case=run .*?center=)\S+' '${1}91000,0,91000' '
 Test-SeatRejection $roles '(ring r=1 case=run .*?drift=)\d+' '${1}90' 'wrong warning motion'
 Test-SeatRejection two '(ring r=1 case=run .*?samples=)\d+' '${1}1' 'wrong warning motion'
 Test-SeatRejection $mouse '(ring r=1 case=tube .*?wire=)2' '${1}1' 'warning ring'
-Test-SeatRejection one '(ring r=2 case=cover .*?wait=)0' '${1}500' 'wrong warning motion'
+Test-SeatRejection host '(ring r=1 case=draw .*?alert=)False' '${1}True' 'warning ring'
+Test-SeatRejection one '(ring r=2 case=run .*?tones=)0' '${1}1' 'warning ring'
+Test-SeatRejection $pilot '(ring r=1 case=run .*?faded=)True' '${1}False' 'warning ring'
+Test-SeatRejection $pilot '(ring r=1 case=run .*?alert=)True' '${1}False' 'warning ring'
+Test-SeatRejection $observer '(ring r=1 case=draw .*?tones=)1' '${1}0' 'warning ring'
+Test-SeatRejection $mouse '(ring r=1 case=draw .*?tones=)1' '${1}2' 'warning ring'
+Test-SeatRejection $roles '(ring r=1 case=tube .*?alert=)False' '${1}True' 'warning ring'
+Test-SeatRejection $roles '(ring r=2 case=cover .*?tones=)0' '${1}1' 'warning ring'
+Test-SeatRejection host '(ring r=1 case=run .*?firstWait=)2000' '${1}0' 'warning ring'
+Test-SeatRejection one '(ring r=2 case=cover .*?firstWait=)2000' '${1}30000' 'warning ring'
+Test-SeatRejection one '(ring r=2 case=cover .*?wait=)\d+' '${1}0' 'wrong warning motion'
+Test-SeatRejection host '(ring r=1 case=tube .*?wait=)\d+' '${1}2001' 'wrong warning motion'
+Test-SeatRejection one '(ring r=2 case=draw .*?firstWait=)30000' '${1}2000' 'warning ring'
 Test-SeatRejection host '(ring r=1 case=draw .*?wait=)\d+' '${1}0' 'wrong warning motion'
 Test-SeatRejection $roles '(ring r=1 case=run .*?target=)0' '${1}4999999' 'Unexpected empty ring'
 Test-SeatRejection $roles '(ring r=2 case=cover .*?smoke=)0' '${1}1' 'warning ring'

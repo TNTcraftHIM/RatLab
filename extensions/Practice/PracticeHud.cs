@@ -679,7 +679,8 @@ internal static class PracticeHud
             !LocalView.TryGetActorFrame(ghost, out var frame))
             return (Copy["spirit.wait"], "");
         if (frame.Job == Job.Tarot && Room.Afterlife)
-            return (Copy.Prompt("tarot.last", _taunt), Copy.Format("tarot.odds", TarotOdds.Default[TarotCard.Angel]));
+            return frame.Wait > 0 ? (NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(frame.Wait)), "") :
+                (Copy.Prompt("tarot.last", _taunt), Copy.Format("tarot.odds", TarotOdds.Default[TarotCard.Angel]));
         if (Projection.CanReturnAfterDeath(ghost))
             return (Projection.VesselFor(ghost) ? Copy.Prompt("spirit.revive", _taunt) : Copy["spirit.find"],
                 Copy["spirit.other"]);

@@ -126,6 +126,8 @@ internal static partial class Exercises
         _savedGoals = null;
     }
 
+    // 原版两只鼠各占 0.1 米半径。两身之间留 0.02 米空隙，仍在代抽的 0.25 米以内。
+    internal const float TarotSpacing = .22f;
     internal static bool TarotPartnerNear { get; private set; }
     internal static bool CanStageTarot => Room.Current == Course.Tarot && Rat.IsControlled &&
         !Rat.HeldObject && !Rat.GetCurrentInteractable() && RatStatus.CanLocate(Rat) &&
@@ -176,7 +178,7 @@ internal static partial class Exercises
         }
         if (SelectedTarot == TarotCard.Hierophant && Mice[2].IsInCage())
             ParkTarotAlly(2);
-        var side = Cage.transform.forward * .2f;
+        var side = Cage.transform.forward * (TarotSpacing / 2);
         FaceRat(Rat, center - side, center + side + Vector3.up * .085f);
         FaceRat(Mice[1], center + side, center - side + Vector3.up * .085f);
         Physics.SyncTransforms();
@@ -189,10 +191,11 @@ internal static partial class Exercises
     {
         TarotPartnerNear = near;
         bool rescue = SelectedTarot == TarotCard.Hierophant && Mice[2].IsInCage();
-        var start = rescue ? Outside(1.25f) : Floor(_center + _forward);
+        const float fromDoor = 1.25f;
+        var start = rescue ? Outside(fromDoor) : Floor(_center + _forward);
         var side = Vector3.Cross(Vector3.up, _forward);
-        var spot = rescue && near ? Outside(.75f) :
-            Floor(near ? start - _forward * .5f : start - _forward * 1.55f + side * .85f);
+        var spot = rescue && near ? Outside(fromDoor - TarotSpacing) :
+            Floor(near ? start - _forward * TarotSpacing : start - _forward * 1.55f + side * .85f);
         FaceRat(Mice[1], spot, start + Vector3.up * .1f);
         FaceRat(Rat, start, rescue ? DoorPoint() : start - _forward + Vector3.up * .085f);
         Physics.SyncTransforms();

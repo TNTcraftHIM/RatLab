@@ -109,7 +109,7 @@ internal static partial class RoomChecks
             !action.isTextTruncated && action.text == text;
     }
 
-    // 亮圈期间还没有猜碗局。圈结束抽中鼠才花冷却，双方到场且鼠已入碗才开始选碗计时。
+    // 收圈时抽中鼠才进入完整冷却，双方到场且鼠已入碗才开始选碗计时。
     private static IEnumerator OpenBowls(ChefController chef)
     {
         double Now() => chef.NetworkManager.ServerTime.Time;
@@ -313,10 +313,20 @@ internal static partial class RoomChecks
                     yield break;
                 if (wrong)
                 {
-                    // 同一件原物先给厨师，再交给鼠。只有成功开局才能让鼠松口。
+                    // 落圈后拿起原版奶酪会中断。这和拿着奶酪时根本不能放圈是两种情况。
+                    yield return HubKey(Key.LeftShift);
+                    Check("bowls a placed ring waits for a draw before charging", AimFx.GambleLit(chef) &&
+                        Jobs.State(chef).Wait == 0 && Gamble.Idle);
+                    double interrupted = Now();
                     cheese.StartInteract(chef);
-                    yield return Delay(.2f);
+                    yield return null;
+                    yield return null;
                     bool held = PropPickup.Held(chef, cheese);
+                    double readyAt = Now() + Jobs.State(chef).Wait;
+                    Check("bowls taking food after placement closes the ring and starts a two-second cooldown",
+                        held && !AimFx.GambleLit(chef) && Gamble.Idle && !BowlStage.Root &&
+                        readyAt >= interrupted + 2 - .01 && readyAt <= Now() + 2 + .01);
+                    yield return Delay(2.1f);
                     yield return HubKey(Key.LeftShift);
                     Check("bowls full hands block Shift without losing food or cooldown", held && !AimFx.GambleLit(chef) &&
                         PropPickup.Held(chef, cheese) && Gamble.Idle && !BowlStage.Root && Jobs.State(chef).Wait == 0);
@@ -355,7 +365,7 @@ internal static partial class RoomChecks
                 double cooldown = Now() + state.Wait;
                 Check("bowls one challenge occupies only these two players and spends one cooldown",
                     Gamble.Contains(chef) && Gamble.Contains(rat) && Exercises.Mice.Skip(1).All(r => !Gamble.Contains(r)) &&
-                    state.Cooldown == Gambler.CooldownSeconds && state.Wait > 0 && !Room.TryChefSkill());
+                    state.Cooldown == Gambler.CooldownSeconds && state.Wait > Gambler.MissCooldown && !Room.TryChefSkill());
                 int answer = System.Array.FindIndex(bowls, b => b.EnteredBy == rat) + 1;
                 double until = BowlRound.Until;
                 Check("bowls exactly one object contains the original mouse", answer > 0 &&

@@ -24,8 +24,8 @@ public sealed partial class TrioProbe
         internal GameObject Root;
         internal Vector3 Center, Point, Home;
         internal double Lit, Until, End, Off;
-        internal int Radius, Samples, Drift, LastFrame = -1, Wire, Refused;
-        internal bool Alert, Taken;
+        internal int Radius, Samples, Drift, LastFrame = -1, Wire, Refused, Tones, FirstWait;
+        internal bool Alert, Faded, Taken;
         internal object Packet;
         // Only the host samples the candidates and the one actual draw.
         internal int Initial, Final, From, To, ChefMove, Draws;
@@ -42,6 +42,10 @@ public sealed partial class TrioProbe
         HarmonyMethod Observe(string name) => new(typeof(TrioProbe), name);
         harmony.Patch(AccessTools.Method(Advanced("AimFx"), "Play"), postfix: Observe(nameof(PlayedRing)));
         harmony.Patch(AccessTools.Method(Advanced("AimFx"), "Hide"), prefix: Observe(nameof(HidingRing)));
+        harmony.Patch(AccessTools.Method(typeof(FMODUnity.RuntimeManager), "CreateInstanceWithinMaxDistance",
+            new[] { typeof(FMOD.GUID), typeof(Vector3), typeof(FMOD.Studio.EventInstance).MakeByRefType() }),
+            postfix: Observe(nameof(RingTone)));
+        harmony.Patch(AccessTools.Method(_local, "Receive"), postfix: Observe(nameof(RingWait)));
         harmony.Patch(AccessTools.Method(Advanced("WarpFx"), "Puff"), postfix: Observe(nameof(RingPuff)));
         harmony.Patch(AccessTools.Method(Advanced("Gamble"), "Draw"),
             prefix: Observe(nameof(BeforeBowlDraw)), postfix: Observe(nameof(AfterBowlDraw)));
@@ -105,7 +109,9 @@ public sealed partial class TrioProbe
         ring.Center = point;
         ring.Root = Read(fx, "_ring") as GameObject;
         var alert = Read(fx, "_alert") as AlertMessageElement;
-        ring.Alert = alert && alert.MaxTime > 0 && Vector3.Distance(alert.WorldPos + Vector3.up * .25f, point) < .01f;
+        ring.Alert = alert;
+        _badPacket |= alert && (alert.MaxTime <= 0 || Vector3.Distance(alert.WorldPos + Vector3.up * .25f, point) >= .01f ||
+            !alert.Id.StartsWith($"ratlab-ring-{_chef.NetworkObjectId}-", StringComparison.Ordinal));
         if (Host)
         {
             var origin = _chef.CharacterController.bounds;
@@ -125,7 +131,7 @@ public sealed partial class TrioProbe
             return;
         ring.LastFrame = Time.frameCount;
         var line = ring.Root ? ring.Root.transform.Find("Line") : null;
-        if (!line || !line.gameObject.activeInHierarchy || !line.GetComponent<MeshRenderer>().enabled)
+        if (!line || !line.gameObject.activeInHierarchy || !line.TryGetComponent<MeshRenderer>(out var edge) || !edge.enabled)
         {
             _badPacket = true;
             return;
@@ -133,10 +139,38 @@ public sealed partial class TrioProbe
         ring.Samples++;
         if (ring.Case == "tube")
             _badPacket |= !InsideExit(ring.Exit, ring.Runner);
-        ring.Radius = Millimeters(line.localScale.x);
+        // GambleFloor builds the radius into the mesh. Its transform has unit scale.
+        var extents = edge.bounds.extents;
+        ring.Radius = Millimeters(extents.x);
         ring.Drift = Math.Max(ring.Drift, Millimeters(Vector3.Distance(line.position, ring.Center)));
-        _badPacket |= ring.Radius != 6000 || Millimeters(line.localScale.z) != 6000 || ring.Drift > 10 ||
+        _badPacket |= ring.Radius != 6000 || Millimeters(extents.z) != 6000 || ring.Drift > 10 ||
             ServerNow < ring.Until && (InHand || _notices != 0 || Cook && (float)Read(State, "Wait") > 0);
+        if (!ring.Alert)
+            _badPacket |= Read(Advanced("AimFx"), "_alert") is AlertMessageElement;
+        else if (Pilot && ring.Case == "run" && ServerNow < ring.Until &&
+            DistanceMm(_actor.CharacterController.bounds.center, ring.Center) > 6000)
+            ring.Faded |= Read(Advanced("AimFx"), "_alertFade") is CanvasGroup fade && fade && fade.alpha == 0;
+    }
+
+    // The original GameScreen plays AlertSound at the ring center before AimFx.Play returns.
+    private static void RingTone(FMOD.GUID __0, Vector3 __1, bool __result)
+    {
+        if (_warning is not { Off: 0 } ring || !Canvas || Canvas.CurrentScreen is not GameScreen screen ||
+            screen.AlertSound.IsNull || !__0.Equals(screen.AlertSound.Guid))
+            return;
+        var root = Read(Advanced("AimFx"), "_ring") as GameObject;
+        if (root && root.activeSelf && Vector3.Distance(root.transform.position, __1) < .01f)
+        {
+            ring.Tones++;
+            _badPacket |= !__result;
+        }
+    }
+
+    // Refresh sends the first cooldown in the same server tick as the closing effect, to either chef owner.
+    private static void RingWait()
+    {
+        if (_warning is { End: > 0, FirstWait: 0 } ring && Cook)
+            ring.FirstWait = Millimeters((float)Read(State, "Wait"));
     }
 
     private static void HidingRing()
@@ -205,14 +239,17 @@ public sealed partial class TrioProbe
     {
         var r = _warning;
         bool draw = target, run = r.Case == "run";
+        bool warned = !Cook && (draw || run && Pilot);
         int wait = Cook ? Millimeters((float)Read(State, "Wait")) : 0;
         int smoke = draw ? r.Smoke.Count(p => Vector3.Distance(p, r.Point) < .15f) : r.Smoke.Count;
         Require("gamble ring rendered once at its original center until the shared deadline",
-            !_badPacket && r.Alert && r.Samples >= 2 && r.Drift <= 10 && r.Root && !r.Root.activeSelf &&
+            !_badPacket && r.Alert == warned && r.Tones == (warned ? 1 : 0) && r.Faded == (run && Pilot) &&
+            r.Samples >= 2 && r.Drift <= 10 && r.Root && !r.Root.activeSelf &&
             r.Lit < r.Until && r.Until - r.Lit <= .6 && (!Host || Math.Abs(r.Until - r.Lit - .5) < .000001) &&
             r.Off >= r.Until - .1 && r.Off <= r.Until + .25 && r.End >= r.Until && r.Taken == draw &&
             r.Wire == (Host ? 0 : 2) && r.Refused == (!Host && Cook && !draw ? 1 : 0) &&
-            smoke == (draw ? 1 : 0) && (draw && Cook ? wait is > 0 and <= 30000 : wait == 0));
+            smoke == (draw ? 1 : 0) && r.FirstWait == (Cook ? draw ? 30000 : 2000 : 0) &&
+            (Cook ? wait > 0 && wait <= r.FirstWait : wait == 0));
         if (Host)
         {
             Require("only the final in-range free rats enter the native bowl draw",
@@ -227,7 +264,8 @@ public sealed partial class TrioProbe
         Log($"ring r={_cardsRound} case={r.Case} epoch={_epoch} chef={_chef.NetworkObjectId} center={RingPosition(r.Center)} " +
             $"until={TimeText(r.Until)} lit={TimeText(r.Lit)} off={TimeText(r.Off)} end={TimeText(r.End)} " +
             $"result={(r.Taken ? "Taken" : "Empty")} point={RingPosition(r.Point)} radius={r.Radius} alert={r.Alert} " +
-            $"samples={r.Samples} drift={r.Drift} smoke={smoke} wire={r.Wire} wait={wait} target={target?.NetworkObjectId ?? 0}");
+            $"tones={r.Tones} faded={r.Faded} samples={r.Samples} drift={r.Drift} smoke={smoke} wire={r.Wire} " +
+            $"firstWait={r.FirstWait} wait={wait} target={target?.NetworkObjectId ?? 0}");
         _warning = null;
     }
 
@@ -454,9 +492,9 @@ public sealed partial class TrioProbe
         yield return Until("empty ring " + name, () => sample.End != 0 && sample.Off != 0 &&
             (!Cook || Host || sample.Refused == 1), 4);
         yield return Delay(.2f);
-        Require("no private hand, grip or payment for " + name, CardTablesClear && _notices == 0 &&
+        Require("no private hand or grip after " + name, CardTablesClear && _notices == 0 &&
             _ready == 0 && !_chef.IsHoldingItem && !_actor.IsHeldByChef && !_shell.IsHeldByChef &&
-            (!Cook || _chef.CanControlCharacter() && (float)Read(State, "Wait") == 0) &&
+            (!Cook || _chef.CanControlCharacter()) &&
             (name != "cover" || UnderBowl(_shell.EnteredObject)) && (name != "tube" || InsideExit(exit, runner)));
         if (name == "tube")
             Log($"tubeProof r={_cardsRound} id={exit.NetworkObjectId} runner={runner.NetworkObjectId} " +
@@ -464,6 +502,9 @@ public sealed partial class TrioProbe
                 $"active={exit.GetComponentsInChildren<Collider>().Length} total={exit.GetComponentsInChildren<Collider>(true).Length} " +
                 $"distance={MouthDistance(exit, runner)}");
         FinishGambleRing(null);
+        if (Cook)
+            yield return Until("empty ring cooldown expires " + name,
+                () => ServerNow >= sample.End + 2 && (float)Read(State, "Wait") == 0, 4);
         yield return CardsGate(name + "-done");
     }
 }

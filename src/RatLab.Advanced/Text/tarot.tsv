@@ -1,14 +1,14 @@
 key	Chinese (Simplified)	English
 tarot	塔罗师	Tarot Reader
-tarot.use	空手按 {key} 抽一张牌，对准队友就是替他抽。在笼里也能抽	Press {key} empty-handed to draw a card, or aim at a teammate to draw for them. Works in a cage.
-tarot.tip	牌有好有坏。第一次死后还能再翻一张，翻到天使就复活	Cards can help or hurt. After your first death, flip one more. The Angel brings you back.
+tarot.use	空手按 {key} 给自己抽牌。贴近并对准队友，替它抽。笼里也能抽	Press {key} empty-handed to draw, even in a cage. Aim at a teammate up close to draw for them.
+tarot.tip	第一次死后还能抽牌自救。抽到天使就复活，没抽中等冷却后再试	After your first death, draw The Angel to revive. Try again after each cooldown.
 tarot.note	好坏全看手气，有的牌影响全队。厨师看不到牌，只有高塔会惊动他。读条时不能抽。	It's all luck, and some cards hit the whole team. The chef never sees cards, but the Tower alerts them. You can't draw during another action.
 tarot.cooldown	抽牌冷却（秒）	Card draw cooldown (s)
 tarot.action	为自己抽牌	Draw for self
 tarot.ally-action	替队友抽牌	Draw for ally
 tarot.ally	替{target}抽	Draw for {target}
-tarot.last-action	最后一次翻牌	Final draw
-tarot.last	抽到天使就复活，否则仍是幽灵	Draw The Angel to revive. Otherwise you stay a ghost.
+tarot.last-action	翻牌自救	Draw to revive
+tarot.last	抽到天使就能复活	Draw The Angel to revive.
 target.rat	一只鼠	a rat
 target.you	你	You
 partner.and	和 {0}	and {0}

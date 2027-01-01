@@ -51,7 +51,7 @@ Enabled = false
 
 [tarot]
 Enabled = true
-cooldown = 30
+cooldown = 10
 
 [listen]
 Enabled = true

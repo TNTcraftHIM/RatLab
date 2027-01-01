@@ -18,7 +18,11 @@ public sealed partial class TrioProbe
 {
     private static string Scenario => "LastDraw";
     private const string Tag = "lastdraw", PilotJob = "Tarot", ChefJob = "Listen";
-    private static bool Win => _seatRound == 2;
+    // lastdraw.ini.example uses the shortest supported non-default cooldown.
+    private const int DrawCooldown = 10;
+    private static int Draws => _seatRound == 1 ? 2 : 1;
+    private static int _deal;
+    private static bool Win => _deal == Draws;
     internal static Vector2 Move { get; private set; }
     private static readonly Vector3 Lane = new(-10.887f, 0, -3.924f);
     private static ulong _owner, _ghost, _current, _sender;
@@ -53,7 +57,7 @@ public sealed partial class TrioProbe
 
     private static void ResetMeasurements()
     {
-        _keys = _packets = _rolls = _mask = _seen = _wire = _depth = _revives = _chance = 0;
+        _deal = _keys = _packets = _rolls = _mask = _seen = _wire = _depth = _revives = _chance = 0;
         _ticket = _keyFrame = -1;
         _ghost = _current = _sender = _wirePartner = 0;
         _until = 0;
@@ -89,7 +93,15 @@ public sealed partial class TrioProbe
         }
         int bytes = sender == Net.LocalClientId ? 0 : _requestBytes;
         _requests++;
-        _badPacket |= sender != _sender || _requests != (_phase == "wrong" ? 1 : _phase == "draw" ? 2 : _phase == "replay" ? 3 : -1);
+        // One foreign request, then one draw and one rejected resend per card.
+        int expected = _phase switch
+        {
+            "wrong" => 1,
+            "draw" or "retry" => 2 * _deal,
+            "cooldown" or "replay" => 2 * _deal + 1,
+            _ => -1
+        };
+        _badPacket |= sender != _sender || _requests != expected;
         Log($"lastRequest r={_seatRound} stage={_phase} sender={sender} message=Press role={role:x16} bytes={bytes}");
     }
 
@@ -98,7 +110,7 @@ public sealed partial class TrioProbe
     private static void BeforeRoll(GhostController ghost)
     {
         _rolls++;
-        _badPacket |= !Host || _rolls != 1 || _phase != "draw" || !ghost || ghost.OwnerClientId != _owner ||
+        _badPacket |= !Host || _rolls != _deal || _phase is not ("draw" or "retry") || !ghost || ghost.OwnerClientId != _owner ||
             ghost.NetworkObjectId != _ghost || !Controlled(ghost);
         if (_badPacket)
             return;
@@ -199,7 +211,7 @@ public sealed partial class TrioProbe
                 break;
             case "Numbers":
                 ReadRoleSettings(sender, packet,
-                    ("Tarot", "cooldown", "TarotCooldown", 30),
+                    ("Tarot", "cooldown", "TarotCooldown", DrawCooldown),
                     ("Listen", "warning", "WarningTenths", 5));
                 break;
             case "Press":
@@ -209,7 +221,7 @@ public sealed partial class TrioProbe
                     packet.Epoch != _epoch || !DrawsLast(packet);
                 break;
             case "Choice":
-                _badPacket |= !Host || sender == Net.LocalClientId || !Win ||
+                _badPacket |= !Host || sender == Net.LocalClientId || _seatRound != 2 ||
                     sender != Game.ChefClientIdVar.Value || packet.Choice != 4;
                 break;
             case "Card":
@@ -225,14 +237,14 @@ public sealed partial class TrioProbe
                 if (_retired is { } old && Game.CurrentGameState.Value == GameState.InLobby && Epoch == 0)
                 {
                     ulong chef = packet.Get<ulong>("Chef"), rat = packet.Get<ulong>("Rat");
-                    bool valid = Host && Win && sender == old.Owner && packet.Epoch == _epoch && chef == old.Chef &&
+                    bool valid = Host && _seatRound == 2 && sender == old.Owner && packet.Epoch == _epoch && chef == old.Chef &&
                         (rat == old.Reader || rat == old.Other || rat == old.New) &&
                         packet.Get<double>("SampledAt") is >= 0 and < double.PositiveInfinity && packet.Get<byte>("Seen") <= 1;
                     _badPacket |= !valid;
                     Log($"retired sight epoch={packet.Epoch} sender={sender} chef={chef} rat={rat} valid={valid}");
                 }
                 else
-                    _badPacket |= !Host || !Win || !SightPacket.Matches(packet, sender, Epoch, Game);
+                    _badPacket |= !Host || _seatRound != 2 || !SightPacket.Matches(packet, sender, Epoch, Game);
                 break;
             default:
                 Unexpected(packet, sender);
@@ -322,8 +334,18 @@ public sealed partial class TrioProbe
             .Any(c => c && c != controller && !c.transform.IsChildOf(player.transform));
     }
 
-    private static bool Prompt() => Canvas.GetScreen<GameScreen>().GetComponentsInChildren<TextMeshProUGUI>()
-        .Any(t => Visible(t) && !t.isTextTruncated && t.text == "抽到天使就复活，否则仍是幽灵");
+    private static bool Prompt(bool ready)
+    {
+        var rows = Canvas.GetScreen<GameScreen>().GetComponentsInChildren<TextMeshProUGUI>();
+        bool Shows(string text) => rows.Any(t => Visible(t) && !t.isTextTruncated && t.text == text);
+        return Shows("翻牌自救") == ready && Shows("抽到天使就能复活") == ready;
+    }
+
+    private static float DrawWait => (float)Read(State, "Wait");
+    private static float DrawSpan => (float)Read(State, "Cooldown");
+    // The card is visible for four seconds. Both deadlines start on the same server tick.
+    private static bool Cooling => DrawSpan == DrawCooldown && DrawWait is > 0 and <= DrawCooldown &&
+        Math.Abs(ServerNow + DrawWait - _until - (DrawCooldown - 4)) < 1.6;
 
     private static string Scores()
     {
@@ -353,13 +375,15 @@ public sealed partial class TrioProbe
         yield return Until("native death and personal ghost frame " + stage, () =>
             Corpse(rat) && Current() is GhostController ghost && Controlled(ghost) &&
             (!Reader || Fresh && Id("Actor") == ghost.NetworkObjectId && Job == job &&
-                Eligible == first && ghost.CanControlCharacter() && Prompt() == first), 11);
+                Eligible == first && ghost.CanControlCharacter()), 11);
         var soul = (GhostController)Current();
         _current = soul.NetworkObjectId;
         Require("death left a parked body and only the expected ghost " + stage,
             StableRound && soul.OwnerClientId == _owner && !soul.HeldObject && !Game.RatControllers.Any(Living) &&
             Game.AllPlayerControllers.Count(p => p is GhostController && p && p.IsSpawned) == 1 &&
-            (!Reader || (double)Read(State, "BoostUntil") == 0));
+            (!Reader || (double)Read(State, "BoostUntil") == 0 && (!first || DrawWait == 0 && DrawSpan == DrawCooldown)));
+        if (Reader)
+            yield return Until("ghost action and hint " + stage, () => Prompt(first), 2);
         if (first)
             _ghost = _current;
         Log($"{(first ? "lastGhost" : "lastDead")} r={_seatRound} old={rat.NetworkObjectId} ghost={_current} " +
@@ -388,18 +412,20 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> Reject(string stage, PlayerController expected)
     {
-        bool wrong = stage == "wrong";
+        bool wrong = stage == "wrong", cooling = stage is "early" or "cooldown";
+        bool eligible = wrong || cooling;
+        int requests = 2 * _deal + (stage == "early" ? 0 : 1);
         _phase = stage;
         _sender = wrong ? _shell.OwnerClientId : _owner;
         yield return SeatGate(stage + "-ready");
-        if (stage == "spent")
+        if (stage is "early" or "spent")
         {
             foreach (var step in Press(stage))
                 yield return step;
         }
         else
         {
-            // Deliberately resend the real afterlife request from the wrong seat or after use.
+            // Resend from the wrong seat, during cooldown or after revival.
             // Never manufacture a sender; host dispatch and guest packets take the same path as F.
             if (Net.LocalClientId == _sender)
             {
@@ -410,15 +436,16 @@ public sealed partial class TrioProbe
                 AccessTools.Method(wire.GetType(), "Press").Invoke(wire, new[] { press });
             }
             if (Host)
-                yield return Until("server received " + stage, () => _requests == (wrong ? 1 : 3), 3);
+                yield return Until("server received " + stage, () => _requests == requests, 3);
         }
         yield return SeatGate(stage + "-sent");
         yield return Delay(.45f);
         Require("refused without consuming another chance " + stage, StableRound && Controlled(expected) &&
-            Current() == expected && Corpse(_actor) && EmptyHud() && (!Reader || Eligible == wrong && Prompt() == wrong) &&
-            _seen == (wrong || Cook ? 0 : 1) && (!Host || _rolls == (wrong ? 0 : 1) && _requests == (wrong ? 1 : 3)));
+            Current() == expected && Corpse(_actor) && EmptyHud() &&
+            (!Reader || Eligible == eligible && Prompt(wrong) && (!cooling || Cooling)) &&
+            _seen == (wrong || Cook ? 0 : 1) && (!Host || _rolls == _deal && _requests == requests));
         yield return SeatGate(stage + "-proof", _rolls.ToString(CultureInfo.InvariantCulture));
-        Log($"lastReject r={_seatRound} stage={stage} ghost={_current} eligible={wrong} deals={SeatData("host", stage + "-proof")}");
+        Log($"lastReject r={_seatRound} stage={stage} ghost={_current} eligible={eligible} deals={SeatData("host", stage + "-proof")}");
         _phase = null;
     }
 
@@ -450,70 +477,99 @@ public sealed partial class TrioProbe
         foreach (var step in Reject("wrong", ghost))
             yield return step;
 
-        var landing = Feet(ghost);
-        _watch = true;
-        _phase = "draw";
-        _sender = _owner;
-        yield return SeatGate("draw-ready");
-        foreach (var step in Press("draw"))
-            yield return step;
-        bool Settled() => Win ? Current() is RatController rat && Living(rat) && !rat.IsStunnedOrDead() &&
-            !rat.IsInCage() && !Net.SpawnManager.SpawnedObjects.ContainsKey(_ghost) : Current() == ghost;
-        string job = Win ? "Tarot" : "Ghost";
-        yield return Until("one roll, current body and role", () => StableRound && Settled() && Controlled(Current()) &&
-            (Cook || _seen == 1) && (!Host || _rolls == 1 && _requests == 2) &&
-            (!Reader || Id("Actor") == Current().NetworkObjectId && Job == job && !Eligible && !Prompt() &&
-                Current().CanControlCharacter()), 8);
-        var body = Current();
-        ulong linked = Win ? body.NetworkObjectId : 0;
-        int error = Win ? Gap(Feet(body), landing) : 0;
-        bool blocked = Blocked(body);
-        int alive = Game.RatControllers.Count(Living);
-        Require("actual body, partner and collision agree", Corpse(_actor) && !blocked && error <= 300 &&
-            alive == (Win ? 1 : 0) && Unspent() && (byte)Read(State, "CageMultiplier") == 0 &&
-            (!Host || _sent != null && (ulong)Read(_sent, "Partner") == linked) &&
-            (Cook || _received != null && (ulong)Read(_received, "Partner") == linked));
-        Log($"lastLife r={_seatRound} old={_actor.NetworkObjectId} ghost={_ghost} owner={_owner} " +
-            $"body={body.NetworkObjectId} job={job} alive={alive} eligible=False uses={altar.UsesLeftVar.Value} " +
-            $"errorMm={error} blocked={blocked}");
-        if (!Cook)
-            yield return Until("named final face on actual viewer", () => ReadCanvas(name), 5);
-        Require("only the two mouse clients saw the final face", StableRound && _flashed == (!Cook && !Win) &&
-            _wire == (Host || Cook ? 0 : 1) && _seen == (Cook ? 0 : 1) && (!Cook || EmptyHud()));
-        Log($"lastCard r={_seatRound} actor={Game.GetControlledPlayerController().NetworkObjectId} seen={_seen} wire={_wire} " +
-            $"card={(Cook ? 0 : Card)} reveal={(Cook ? 0 : 15)} partner={(Cook ? 0UL : linked)} " +
-            $"until={_until.ToString("R", CultureInfo.InvariantCulture)} face={(Cook ? 0 : Card)} flashed={_flashed}");
-        yield return SeatGate("shown");
-        yield return Until("private result and names cleared", () => ServerNow >= _until && EmptyHud(), 6);
-        _watch = false;
-        yield return SeatGate("hidden");
-
-        var from = Feet(body);
-        yield return SeatGate("motion-ready");
-        if (Reader)
+        while (_deal < Draws)
         {
-            Move = Vector2.up;
-            yield return Until("owner movement", () => Gap(Feet(body), from) > 160, 3);
-            Move = Vector2.zero;
-        }
-        yield return SeatGate("motion-done");
-        yield return Until("replicated movement after the roll", () => Gap(Feet(body), from) > 80 && Controlled(body), 3);
-        foreach (var step in Reject("replay", body))
-            yield return step;
-        if (Win)
-            foreach (var step in Die((RatController)body, false))
+            _deal++;
+            string stage = _deal == 1 ? "draw" : "retry";
+            if (Reader)
+            {
+                if (_deal > 1)
+                    yield return Until("same ghost ready to retry", () => Eligible && DrawWait == 0 && Prompt(true), DrawCooldown + 2);
+                Require("ready on original ghost " + stage, StableRound && Controlled(ghost) && Current() == ghost &&
+                    Eligible && Id("Actor") == _ghost && DrawWait == 0 && DrawSpan == DrawCooldown && Prompt(true));
+                Log($"lastReady r={_seatRound} stage={stage} ghost={_ghost} wait={DrawWait} cooldown={DrawSpan}");
+            }
+            var landing = Feet(ghost);
+            _mask = _seen = _wire = 0;
+            _sent = _received = null;
+            _until = 0;
+            _flashed = false;
+            _watch = true;
+            _phase = stage;
+            _sender = _owner;
+            yield return SeatGate(stage + "-ready");
+            foreach (var step in Press(stage))
                 yield return step;
+            bool Settled() => Win ? Current() is RatController rat && Living(rat) && !rat.IsStunnedOrDead() &&
+                !rat.IsInCage() && !Net.SpawnManager.SpawnedObjects.ContainsKey(_ghost) : Current() == ghost;
+            yield return Until("one roll, current body and role", () => StableRound && Settled() && Controlled(Current()) &&
+                (Cook || _seen == 1) && (!Host || _rolls == _deal && _requests == 2 * _deal) &&
+                (!Reader || Id("Actor") == Current().NetworkObjectId && Job == "Tarot" && Eligible == !Win &&
+                    Prompt(false) && (Win ? DrawWait == 0 : Cooling) && Current().CanControlCharacter()), 8);
+            var body = Current();
+            ulong linked = Win ? body.NetworkObjectId : 0;
+            int error = Win ? Gap(Feet(body), landing) : 0;
+            bool blocked = Blocked(body);
+            int alive = Game.RatControllers.Count(Living);
+            Require("actual body, partner and collision agree", Corpse(_actor) && !blocked && error <= 300 &&
+                alive == (Win ? 1 : 0) && Unspent() && (byte)Read(State, "CageMultiplier") == 0 &&
+                (!Host || _sent != null && (ulong)Read(_sent, "Partner") == linked) &&
+                (Cook || _received != null && (ulong)Read(_received, "Partner") == linked));
+            Log($"lastLife r={_seatRound} old={_actor.NetworkObjectId} ghost={_ghost} owner={_owner} " +
+                $"body={body.NetworkObjectId} job=Tarot alive={alive} eligible={!Win} uses={altar.UsesLeftVar.Value} " +
+                $"errorMm={error} blocked={blocked}");
+            if (!Cook)
+                yield return Until("named final face on actual viewer", () => ReadCanvas(name), 5);
+            Require("only the two mouse clients saw the final face", StableRound && _flashed == (!Cook && !Win) &&
+                _wire == (Host || Cook ? 0 : 1) && _seen == (Cook ? 0 : 1) && (!Cook || EmptyHud()));
+            Log($"lastCard r={_seatRound} actor={Game.GetControlledPlayerController().NetworkObjectId} seen={_seen} wire={_wire} " +
+                $"card={(Cook ? 0 : Card)} reveal={(Cook ? 0 : 15)} partner={(Cook ? 0UL : linked)} " +
+                $"until={_until.ToString("R", CultureInfo.InvariantCulture)} face={(Cook ? 0 : Card)} flashed={_flashed}");
+            yield return SeatGate(stage + "-shown");
+            yield return Until("private result and names cleared", () => ServerNow >= _until && EmptyHud(), 6);
+            _watch = false;
+            yield return SeatGate(stage + "-hidden");
+
+            var from = Feet(body);
+            yield return SeatGate(stage + "-motion-ready");
+            if (Reader)
+            {
+                Move = Vector2.up;
+                yield return Until("owner movement", () => Gap(Feet(body), from) > 160, 3);
+                Move = Vector2.zero;
+            }
+            yield return SeatGate(stage + "-motion-done");
+            yield return Until("replicated movement after the roll", () => Gap(Feet(body), from) > 80 && Controlled(body), 3);
+
+            if (!Win)
+            {
+                foreach (var step in Reject("early", ghost))
+                    yield return step;
+                foreach (var step in Reject("cooldown", ghost))
+                    yield return step;
+                if (Reader)
+                    Log($"lastCooldown r={_seatRound} ghost={_ghost} " +
+                        $"wait={DrawWait.ToString("F3", CultureInfo.InvariantCulture)} cooldown={DrawSpan}");
+            }
+        }
+
+        var revived = (RatController)Current();
+        ulong newId = revived.NetworkObjectId;
+        foreach (var step in Reject("replay", revived))
+            yield return step;
+        foreach (var step in Die(revived, false))
+            yield return step;
         foreach (var step in Reject("spent", Current()))
             yield return step;
 
-        int packets = (_shell.OwnerClientId == 0 ? 0 : 1) + (_owner == 0 ? 0 : 2);
+        int packets = (_shell.OwnerClientId == 0 ? 0 : 1) + (_owner == 0 ? 0 : 2 * Draws);
         Require("last draw score and altar unchanged", StableRound && Unspent() && Scores() == scores &&
             Game.RestaurantRatingVar.Value == stars && !Eligible && EmptyHud() && !_rolling && _saved == null &&
             Current() is GhostController final && final && Controlled(final) && final.NetworkObjectId == _current &&
-            _keys == (Reader ? 2 : 0) && _taunts == 0 && _shifts == 0 &&
-            (Host ? _requests == 3 && _packets == packets && _rolls == 1 && _frames == 0 :
+            _keys == (Reader ? 2 * Draws : 0) && _taunts == 0 && _shifts == 0 &&
+            (Host ? _requests == 1 + 2 * Draws && _packets == packets && _rolls == Draws && _frames == 0 :
                 _requests == 0 && _packets == 0 && _rolls == 0 && _frames > 0));
-        _retired = (_chef.OwnerClientId, _chef.NetworkObjectId, _actor.NetworkObjectId, _shell.NetworkObjectId, linked);
+        _retired = (_chef.OwnerClientId, _chef.NetworkObjectId, _actor.NetworkObjectId, _shell.NetworkObjectId, newId);
         Log($"lastEnd r={_seatRound} epoch={_epoch} frames={_frames} keys={_keys} requests={_requests} packets={_packets} " +
             $"altar={altar.NetworkObjectId} uses={altar.UsesLeftVar.Value} stars={stars} clear=True");
     }

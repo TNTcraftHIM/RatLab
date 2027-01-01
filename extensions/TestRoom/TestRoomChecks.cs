@@ -374,6 +374,12 @@ internal static partial class TestRoomChecks
                     : station is CandleInteractable candle && candle.IsOnVar.Value ||
                       station is PickUpInteractable lighter && lighter.ItemId == "lighter";
                 int required = goal == ServiceTask.Flour ? FlourTask.Required : NapkinTask.Required;
+                if (goal == ServiceTask.Flour)
+                {
+                    int sacks = Enumerable.Range(0, TaskAmounts.Hardest).Count(i => FlourTask.Sack(i));
+                    Require(required == Math.Min(GameDifficultySettings.Current.ToiletClogAmount, sacks),
+                        "the flour target follows the stock difficulty and available sacks");
+                }
                 string progress = $"0/{required}";
                 Require(rat.IsControlled && !rat.HeldObject && TestTasks.IsCurrent(goal) && ServiceTask.Revealed(goal) &&
                     ServiceTask.Status(goal) == 0 && TestTasks.Hint.Contains(progress) && found,

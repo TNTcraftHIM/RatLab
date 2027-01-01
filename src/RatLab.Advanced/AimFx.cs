@@ -68,16 +68,14 @@ internal static class AimFx
         double now = chef.NetworkManager.ServerTime.Time;
         if (cast.Yaw == ExileRingSignal.Lit)
         {
-            // 网络慢的客机可能在圈到点之后才收到，这时不再补亮，也不响警示音。
-            if (!AimRules.RingLit(cast.Start, now))
+            // 过期的圈不补亮。同一轮赌徒预警也不能重建图标、再响一次。
+            if (!AimRules.RingLit(cast.Start, now) || (gamble && _gamble && _owner == chef && _until == cast.Start))
                 return;
             float radius = gamble ? Gambler.RingRadius : Exiler.RingRadius;
             if (!Light(chef, spot, cast.Start, radius, gamble))
                 return;
-            _alert = NativeHud.RingAlert(spot, $"{NativeHud.Ring}{cast.Actor}-{cast.Start:R}", (float)(cast.Start - now));
-            _alertFade = _alert ? _alert.gameObject.AddComponent<CanvasGroup>() : null;
-            if (_alert)
-                Stand(_alert, spot);
+            if (!gamble || LocalRatThreatened())
+                ShowAlert(spot, cast.Start - now);
             return;
         }
         if (cast.Yaw != ExileRingSignal.Taken)
@@ -91,6 +89,19 @@ internal static class AimFx
         if (!gamble)
             WarpFx.At(spot);
         FMODUnity.RuntimeManager.PathToEventReference("event:/Interactions/Pickup").Play(spot);
+    }
+
+    private static bool LocalRatThreatened() => GameManager.instance &&
+        GameManager.instance.GetControlledPlayerController() is RatController rat && rat &&
+        rat.IsOwner && rat.IsControlled && GambleThreatens(rat);
+
+    private static void ShowAlert(Vector3 spot, double left)
+    {
+        _alert = NativeHud.RingAlert(spot, $"{NativeHud.Ring}{_owner.NetworkObjectId}-{_until:R}", (float)left);
+        if (!_alert)
+            return;
+        _alertFade = _alert.gameObject.AddComponent<CanvasGroup>();
+        Stand(_alert, spot);
     }
 
     // 按住技能键时只给厨师本人看。放逐者的淡光圈跟着准星走，赌徒的圈线跟着脚下走。都不标出任何一只鼠。
@@ -341,6 +352,15 @@ internal static class AimFx
             {
                 floor.Fit(GameCamera.instance.Cam.transform.position);
                 Sweep(floor, Gambler.RingRadius, left);
+                // 地圈始终可见。离开危险区只藏图标，重新进圈时复用它，不再播放警报。
+                if (!LocalRatThreatened())
+                {
+                    if (_alertFade)
+                        _alertFade.alpha = 0;
+                    return;
+                }
+                if (ReferenceEquals(_alert, null))
+                    ShowAlert(transform.position, left);
             }
             else
                 Fit(transform);

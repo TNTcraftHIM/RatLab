@@ -6,6 +6,8 @@ namespace RatLab.Advanced;
 internal static class Tarot
 {
     internal const float RevealSeconds = 4f;
+    // 原版鼠身直径 0.20 米，两只鼠之间另留 0.05 米（待试玩）。
+    private const float AllyReach = .25f;
     private static RaycastHit[] _hits = new RaycastHit[16];
     private static readonly System.Func<int, int> Pick = count => Random.Range(0, count);
 
@@ -21,34 +23,52 @@ internal static class Tarot
         Live(rat) && rat.CharacterController && !rat.HeldObject && !rat.IsStunnedOrDead() &&
         !Puppet.IsShell(rat) && RatStatus.Free(rat);
 
-    private static bool InReach(RatController rat, RatController other) =>
-        Live(other) && other.CharacterController && other.NetworkManager == rat.NetworkManager &&
-        (other.CharacterController.transform.position - rat.CharacterController.transform.position).sqrMagnitude <=
-            RatStatus.Reach * RatStatus.Reach && RatStatus.ClearPath(rat, other);
+    private static bool Nearby(RatController rat, RatController other) =>
+        (other.CharacterController.bounds.center - rat.CharacterController.bounds.center).sqrMagnitude <=
+            AllyReach * AllyReach;
 
-    // 沿用原版鼠眼和交互半径。先找准星下的第一具鼠身，再判断资格，不能穿过无效目标改给别人抽。
+    private static bool InReach(RatController rat, RatController other) =>
+        Live(other) && other.NetworkManager == rat.NetworkManager && RatStatus.ClearPath(rat, other);
+
+    // 只认准星下第一具鼠身。厨师抓鼠用的 GrabSize 比鼠身大，擦到它仍算自抽。
     internal static RatController Aim(RatController rat)
     {
         if (!Ready(rat) || !rat.FirstPersonCameraPosition || rat.GetCurrentInteractable())
             return null;
+        // 做表情时没有准星，第三人称镜头转动也不会更新鼠眼的朝向。
+        if (rat.IsEmoting)
+            return rat;
         var eye = rat.FirstPersonCameraPosition;
-        int count = HitQuery.Cast(eye.position, eye.forward, ref _hits, RatStatus.Reach,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide, rat.InteractRadius);
+        float range = Vector3.Distance(eye.position, rat.CharacterController.bounds.center) + AllyReach;
+        int count = HitQuery.Cast(eye.position, eye.forward, ref _hits, range,
+            PrefabManager.instance.GunPrefab.ShootMask | rat.VisibilityCheckMask, QueryTriggerInteraction.Collide);
         RatController nearest = null;
-        float best = float.PositiveInfinity;
+        float best = float.PositiveInfinity, wall = float.PositiveInfinity;
         for (int i = 0; i < count; i++)
         {
             var hit = _hits[i];
-            var other = hit.collider.GetComponentInParent<RatController>();
-            if (!other || other == rat || hit.distance > best ||
+            var collider = hit.collider;
+            var other = collider.GetComponentInParent<RatController>();
+            if (!other)
+            {
+                if (!collider.isTrigger && hit.distance < wall)
+                    wall = hit.distance;
+                continue;
+            }
+            if (other == rat || !collider.CompareTag("GunHitbox") || hit.distance > best ||
                 (hit.distance == best && nearest && other.NetworkObjectId >= nearest.NetworkObjectId))
                 continue;
             best = hit.distance;
             nearest = other;
         }
+        // 远鼠的碰撞面可能在射程内。按键前看两鼠中心距离，近处被挡或失效的鼠不能改选。
         if (!nearest)
             return rat;
-        return InReach(rat, nearest) ? nearest : null;
+        if (!nearest.CharacterController)
+            return null;
+        if (!Nearby(rat, nearest))
+            return rat;
+        return best < wall && InReach(rat, nearest) ? nearest : null;
     }
 
     // 房主只复核按下时选中的身体。网络编号 0 有效，只有明确指定本人时才能自抽。
@@ -58,7 +78,8 @@ internal static class Tarot
             return rat;
         foreach (var other in GameManager.instance.RatControllers)
             if (other && other.NetworkObjectId == target)
-                return InReach(rat, other) && RatStatus.CanDropForMove(other) ? other : null;
+                return other.CharacterController && Nearby(rat, other) && InReach(rat, other) &&
+                    RatStatus.CanDropForMove(other) ? other : null;
         return null;
     }
 
@@ -167,7 +188,7 @@ internal static class Tarot
         return true;
     }
 
-    // 是不是首次死亡由地基核对，放成就收走机会。只抽一次，不进入正常补抽。
+    // 首次死亡后可立即翻第一张。翻到愚者等本局抽牌冷却后再翻，复活就结束。
     internal static bool LastDraw(GhostController ghost)
     {
         if (!Plugin.Active || !ghost || !ghost.IsServer || !ghost.IsSpawned || ghost == Projection.Spirit ||

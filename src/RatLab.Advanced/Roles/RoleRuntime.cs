@@ -207,7 +207,7 @@ internal static partial class RoleRuntime
         return true;
     }
 
-    // 死后那一次机会归死时的职业，百变鼠这时换到别的招也先留着它。
+    // 首死资格归死时的职业，百变鼠这时换到别的招也先留着它。
     private static Role Assigned(ulong id, RoleSide side) =>
         side == RoleSide.Chef ? Of(ChefSkills.Assigned(id)) :
         Runs.TryGetValue((id, side), out var run) && run.LastChance ? run.Role : Of(Jobs.Assigned(id));
@@ -311,7 +311,7 @@ internal static partial class RoleRuntime
         var side = player is ChefController ? RoleSide.Chef : RoleSide.Rats;
         if (_launched && side == RoleSide.Rats && Lives.ContainsKey(sender))
             SeeDeath(sender, player);
-        // 百变鼠到点换招，迟到的按键不能发动上一招。已经在生效的和死后那一次不受影响。
+        // 百变鼠到点换招，迟到的按键不能发动上一招。已经在生效的和首死技能不受影响。
         if (!_launched || !player || Assigned(sender, side) is not { } role || role.Key != press.Role || role.Passive ||
             RatStatus.Stunned(player) || (Jobs.RotationDue(sender) &&
             !(Runs.TryGetValue((sender, side), out var kept) && (kept.Active || kept.LastChance))))
@@ -374,7 +374,7 @@ internal static partial class RoleRuntime
     private static Unity.Netcode.NetworkObject Find(PlayerController player, ulong targetPlusOne) => targetPlusOne != 0 &&
         player.NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(targetPlusOne - 1, out var target) ? target : null;
 
-    // 放开 Ghost 的职业，首次死亡以后还留着技能条，放成一次就收走。
+    // 放开 Ghost 的职业，首次死亡后保留技能条，直到资格结束。
     internal static Job? AsGhost(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) && (run.LastChance ||
         (run.Active && (run.Role.AllowWhile & Situation.Ghost) != 0)) ? Number<Job>(run.Role) : null;
 
@@ -392,10 +392,12 @@ internal static partial class RoleRuntime
     {
         if (Of(frame) is not { } role || Clock(id, role) is not { } clock)
             return;
-        // 死后那一次不等冷却。
-        frame.Wait = AsGhost(id) != null && Round.ControlledPlayer(id) is GhostController ? 0f : clock.Wait;
+        // 首死技能有独立冷却时按它倒数，其余幽灵不等活鼠的冷却或储备。
+        var timer = AsGhost(id) != null && Round.ControlledPlayer(id) is GhostController
+            ? Runs[(id, RoleSide.Rats)].GhostClock : clock;
+        frame.Wait = timer?.Wait ?? 0f;
         frame.Energy = clock.Energy;
-        frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Span;
+        frame.Cooldown = role.Reserve != null ? clock.Rest : (timer ?? clock).Span;
         frame.BoostUntil = clock.Until;
     }
 

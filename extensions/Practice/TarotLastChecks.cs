@@ -36,13 +36,19 @@ internal static partial class RoomChecks
         yield return Delay(.35f);
         var ghost = game.GetControlledPlayerController() as GhostController;
         var expected = first ? Job.Tarot : Job.Ghost;
-        Check($"{stage} the original corpse yields one owned ghost and the correct final draw prompt",
+        Check($"{stage} the original corpse yields one owned ghost and the correct revival prompt",
             Projection.IsCorpse(dead) && !dead.IsControlled && !Projection.Active && AfterlifeGhostCount() == 1 &&
             ghost && ghost.IsSpawned && ghost.IsControlled && ghost.OwnerClientId == dead.OwnerClientId &&
             Jobs.State(ghost).Job == expected && Room.Afterlife == first &&
             LocalView.TryGetActorFrame(ghost, out var shown) && shown.Job == expected &&
+            (!first || Jobs.State(ghost).Wait == 0 && shown.Wait == 0) &&
             HunterLabel(Words.Cards["tarot.last-action"]) == first);
     }
+
+    // 幽灵按键不带受牌人。跳过本机的冷却提示，直接验房主会不会接受这次请求。
+    private static void RequestGhostTarot(GhostController ghost) =>
+        Session.Wire.Press(new RolePress(RoleKeys.Of(Job.Tarot), ghost.NetworkManager.ServerTime.Time,
+            ghost.FirstPersonCameraPosition.position, ghost.FirstPersonCameraPosition.forward, 0));
 
     // 只靠第一次复活后仍在同一局的第二具幽灵证明资格已收回。重练会重新发放资格。
     private static IEnumerator CheckSpentTarot(RatController live, Pentagram altar, string stage)
@@ -57,7 +63,7 @@ internal static partial class RoomChecks
             yield break;
         var ghost = (GhostController)game.GetControlledPlayerController();
         yield return HubKey(Key.F);
-        Session.RequestTarot(ghost.NetworkObjectId, game.NetworkManager.ServerTime.Time);
+        RequestGhostTarot(ghost);
         Check($"{stage} a second death cannot use F or replay the host request",
             Session.Epoch == epoch && ghost.IsControlled && AfterlifeGhostCount() == 1 && altar.UsesLeftVar.Value == uses &&
             TarotProbe.LastDraws == 0 && TarotProbe.Results == 0 && TarotProbe.Draws == 0);
@@ -81,13 +87,14 @@ internal static partial class RoomChecks
     {
         var game = GameManager.instance;
         var altar = Object.FindAnyObjectByType<Pentagram>();
-        Check("final draw uses the native altar and the default two Angel tickets",
+        Check("revival draws use the native altar and the default two Angel tickets",
             altar && altar.IsSpawned && TarotOdds.Default[TarotCard.Angel] == 2);
         if (_failed != 0)
             yield break;
-        foreach (bool revive in new[] { false, true })
+        // 分别验首次直接复活，以及翻到愚者后等完一次真实冷却再复活。
+        foreach (bool retry in new[] { false, true })
         {
-            string stage = revive ? "last-angel" : "last-fool";
+            string stage = retry ? "last-fool" : "last-angel";
             Exercises.SelectTarot(TarotCard.Death);
             yield return Delay(.45f);
             Room.Assist(Key.G);
@@ -105,6 +112,8 @@ internal static partial class RoomChecks
             Check($"{stage} live F kills the reader and starts only the ordinary cooldown", Projection.IsCorpse(dead) &&
                 TarotProbe.Draws == 1 && TarotProbe.Results == 1 && TarotProbe.Result.Card == TarotCard.Death &&
                 TarotProbe.LastDraws == 0 && Jobs.State(dead).Wait > 0);
+            float cooldown = Jobs.State(dead).Cooldown;
+            double liveReady = TarotProbe.Result.Until - Tarot.RevealSeconds + cooldown;
             yield return WaitForTarotGhost(dead, true, stage);
             if (_failed != 0)
                 yield break;
@@ -122,47 +131,78 @@ internal static partial class RoomChecks
                     item.StartInteract(ghost);
                 yield return Delay(.25f);
                 yield return WaitForTarotRoom();
-                int ticket = revive ? 1 : 2;
-                int seed = LastDrawSeed(ticket);
-                var from = ghost.CharacterController.transform.position;
-                Check($"{stage} the ghost carries real cheese away from its corpse", seed > 0 && Room.Afterlife &&
-                    ghost.HeldObject == item && item.HeldBy == ghost && Vector3.Distance(origin, from) > .6f);
-                if (_failed != 0)
-                    yield break;
-                TarotPicture(stage + "-ready");
-                TarotProbe.Seed = seed;
-                yield return HubKey(Key.F);
-                TarotProbe.Seed = 0;
-                var result = TarotProbe.Result;
-                Room.Trace($"Tarot {stage} ticket={ticket} seed={seed} ghost={id} result={result.Card} " +
-                    $"reveal={result.Reveal} new={result.Partner} count={TarotProbe.LastDraws} uses={uses}->{altar.UsesLeftVar.Value}");
-                bool Once() => Session.Epoch == epoch && Exercises.SelectedTarot == TarotCard.Death &&
-                    TarotProbe.LastDraws == 1 && TarotProbe.Draws == 1 && TarotProbe.Results == 2 &&
-                    result.Valid && TarotProbe.Result.Equals(result) && result.Target == id && result.Caster == id &&
-                    result.Card == (revive ? TarotCard.Angel : TarotCard.Fool) && result.Reveal == TarotCard.Angel &&
-                    result.ShareDelta == 0 && altar.UsesLeftVar.Value == uses;
-                Check($"{stage} ghost F draws once independently of the selected Death", Once());
-                if (_failed != 0)
-                    yield break;
-                yield return Delay(.5f);
-                Check($"{stage} the first Angel face only claims a revival on success", LastFace(copy, TarotCard.Angel, !revive));
-                yield return Delay(.8f);
-                var live = game.GetControlledPlayerController() as RatController;
-                bool Outcome() => revive ?
-                    live && live.IsSpawned && live != dead && live.IsControlled && live == Exercises.Mice[0] &&
-                    live.OwnerClientId == owner && live.NetworkObjectId == result.Partner && !live.IsStunnedOrDead() &&
-                    Jobs.State(live).Job == Job.Tarot && (!ghost || !ghost.IsSpawned) && AfterlifeGhostCount() == 0 &&
-                    !live.HeldObject && !item.HeldBy && Vector3.Distance(live.CharacterController.transform.position, from) < .4f :
-                    ghost && ghost.IsSpawned && ghost.IsControlled && Jobs.State(ghost).Job == Job.Ghost &&
-                    result.Partner == 0 && AfterlifeGhostCount() == 1 && ghost.HeldObject == item && item.HeldBy == ghost;
-                Check($"{stage} final face, held item and actual controlled body agree", Once() && Outcome() &&
-                    Projection.IsCorpse(dead) && !Room.Afterlife && !HunterLabel(Words.Cards["tarot.last-action"]) &&
-                    LastFace(copy, result.Card, false));
-                TarotPicture(stage);
-                yield return HubKey(Key.F);
-                if (!revive)
-                    Session.RequestTarot(id, game.NetworkManager.ServerTime.Time);
-                Check($"{stage} a repeated F and a stale host request cannot redraw", Once() && Outcome());
+                double Now() => game.NetworkManager.ServerTime.Time;
+                bool SameGhost() => Session.Epoch == epoch && ghost && ghost.IsSpawned && ghost.IsControlled &&
+                    ghost.NetworkObjectId == id && game.GetControlledPlayerController() == ghost &&
+                    AfterlifeGhostCount() == 1 && Room.Afterlife && ghost.HeldObject == item && item.HeldBy == ghost;
+                int attempts = retry ? 2 : 1;
+                for (int attempt = 1; attempt <= attempts; attempt++)
+                {
+                    bool revive = attempt == attempts;
+                    if (attempt == 2)
+                        stage = "last-retry";
+                    int ticket = revive ? 1 : 2;
+                    int seed = LastDrawSeed(ticket);
+                    var from = ghost.CharacterController.transform.position;
+                    Check($"{stage} the same ghost can draw while carrying cheese away from its corpse",
+                        seed > 0 && SameGhost() && Vector3.Distance(origin, from) > .6f &&
+                        Jobs.State(ghost) is { Job: Job.Tarot, Wait: 0 } && Jobs.State(ghost).Cooldown == cooldown &&
+                        LocalView.TryGetActorFrame(ghost, out var ready) && ready.Wait == 0 &&
+                        HunterLabel(Words.Cards["tarot.last-action"]) && (attempt != 1 || Now() < liveReady));
+                    if (_failed != 0)
+                        yield break;
+                    TarotPicture(stage + "-ready");
+                    TarotProbe.Seed = seed;
+                    yield return HubKey(Key.F);
+                    TarotProbe.Seed = 0;
+                    var result = TarotProbe.Result;
+                    Room.Trace($"Tarot {stage} ticket={ticket} seed={seed} ghost={id} result={result.Card} " +
+                        $"reveal={result.Reveal} new={result.Partner} count={TarotProbe.LastDraws} uses={uses}->{altar.UsesLeftVar.Value}");
+                    bool Once() => Session.Epoch == epoch && Exercises.SelectedTarot == TarotCard.Death &&
+                        TarotProbe.LastDraws == attempt && TarotProbe.Draws == 1 && TarotProbe.Results == attempt + 1 &&
+                        result.Valid && TarotProbe.Result.Equals(result) && result.Target == id && result.Caster == id &&
+                        result.Card == (revive ? TarotCard.Angel : TarotCard.Fool) && result.Reveal == TarotCard.Angel &&
+                        result.ShareDelta == 0 && altar.UsesLeftVar.Value == uses;
+                    Check($"{stage} ghost F draws once independently of the selected Death", Once());
+                    if (_failed != 0)
+                        yield break;
+                    yield return Delay(.5f);
+                    Check($"{stage} the first Angel face only claims a revival on success", LastFace(copy, TarotCard.Angel, !revive));
+                    yield return Delay(.8f);
+                    Check($"{stage} the final face agrees with the result", Once() && Projection.IsCorpse(dead) &&
+                        !HunterLabel(Words.Cards["tarot.last-action"]) && LastFace(copy, result.Card, false));
+                    TarotPicture(stage);
+                    if (revive)
+                    {
+                        var live = game.GetControlledPlayerController() as RatController;
+                        Check($"{stage} Angel revives the owner with the original living cooldown and releases the cheese",
+                            live && live.IsSpawned && live != dead && live.IsControlled && live == Exercises.Mice[0] &&
+                            live.OwnerClientId == owner && live.NetworkObjectId == result.Partner && !live.IsStunnedOrDead() &&
+                            Jobs.State(live).Job == Job.Tarot && (!ghost || !ghost.IsSpawned) && AfterlifeGhostCount() == 0 &&
+                            !Room.Afterlife && !live.HeldObject && !item.HeldBy &&
+                            Vector3.Distance(live.CharacterController.transform.position, from) < .4f &&
+                            System.Math.Abs(Jobs.State(live).Wait - System.Math.Max(0, liveReady - Now())) < .05);
+                        break;
+                    }
+
+                    double readyAt = result.Until - Tarot.RevealSeconds + cooldown;
+                    bool Cooling() => SameGhost() && Jobs.State(ghost) is { Job: Job.Tarot, Wait: > 0 } &&
+                        System.Math.Abs(Now() + Jobs.State(ghost).Wait - readyAt) < .05;
+                    Check($"{stage} Fool keeps the same ghost and shows the ordinary cooldown",
+                        result.Partner == 0 && Cooling() && LocalView.TryGetActorFrame(ghost, out var shown) &&
+                        shown.Wait > 0 && shown.Cooldown == cooldown &&
+                        HubLabel("Goal") == NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(shown.Wait)));
+                    if (_failed != 0)
+                        yield break;
+                    yield return HubKey(Key.F);
+                    RequestGhostTarot(ghost);
+                    Check($"{stage} neither F nor a direct request can redraw or postpone readiness", Once() && Cooling());
+                    // 练习房每 0.15 秒刷新一次个人帧，沿用活鼠专项的 0.2 秒显示余量。
+                    yield return Delay(Jobs.State(ghost).Wait + .2f);
+                    Check($"{stage} waiting ends the cooldown without drawing a card", Once() && SameGhost() && !TarotPanel);
+                    if (_failed != 0)
+                        yield break;
+                }
             }
             finally
             {
@@ -176,8 +216,7 @@ internal static partial class RoomChecks
             }
             if (_failed != 0)
                 yield break;
-            if (revive)
-                yield return CheckSpentTarot(Exercises.Mice[0], altar, stage);
+            yield return CheckSpentTarot(Exercises.Mice[0], altar, stage);
         }
     }
 }

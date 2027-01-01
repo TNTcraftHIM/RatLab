@@ -142,6 +142,16 @@ internal static partial class RoomChecks
 
     private static Transform TarotPanel => GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Tarot");
 
+    // 直接验原版鼠身，防止只擦到抓取球也通过。两鼠直径 0.2 米，代抽最远 0.25 米。
+    private static bool TarotOnAlly(RatController caster, RatController target)
+    {
+        var eye = caster.FirstPersonCameraPosition;
+        var body = DuelHitbox(target);
+        float gap = Vector3.Distance(caster.CharacterController.bounds.center, target.CharacterController.bounds.center);
+        return gap is >= .2f and <= .25f && body && body.Raycast(new Ray(eye.position, eye.forward), out _, .25f) &&
+            Tarot.Aim(caster) == target;
+    }
+
     private static bool TarotPrompt(RatController target)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
@@ -309,8 +319,9 @@ internal static partial class RoomChecks
                 {
                     // 第二只也走原生送笼。只沿笼内长轴错开两具身体，避免两只在交付点重叠。
                     var middle = cage.RatTargetTransform.position;
-                    var side = cage.transform.forward * .2f;
-                    caster.TeleportTo(middle - side, Quaternion.LookRotation(side));
+                    var side = cage.transform.forward * (Exercises.TarotSpacing / 2);
+                    // 送笼落在正中，先给第二只腾出一整只鼠的位置。
+                    caster.TeleportTo(middle - side * 2, Quaternion.LookRotation(side));
                     ally.GetComponentInChildren<RatPickupInteractable>(true).PickUpRatServerRpc(new(ally), new(chef));
                     yield return Delay(.6f);
                     Check("the second passenger is the actual nearby ally", ally.IsHeldByChef && chef.HeldRat == ally);
@@ -321,20 +332,21 @@ internal static partial class RoomChecks
                     Check("both deliveries count before aiming", Shut(2));
                     if (!Shut(2))
                         yield break;
+                    caster.TeleportTo(middle - side, Quaternion.LookRotation(side));
                     ally.TeleportTo(middle + side, Quaternion.LookRotation(-side));
                     Physics.SyncTransforms();
                     yield return Delay(.3f);
-                    caster.FirstPersonCameraPosition.LookAt(ally.CharacterController.bounds.center);
+                    caster.FirstPersonCameraPosition.LookAt(DuelHitbox(ally).bounds.center);
                 }
 
                 caster.ChangeHungerAmountServerRpc(.25f - caster.HungerAmountVar.Value);
                 ally.ChangeHungerAmountServerRpc(.5f - ally.HungerAmountVar.Value);
                 yield return Delay(.35f);
                 yield return WaitForTarotRoom();
-                float gap = Vector3.Distance(caster.CharacterController.transform.position, ally.CharacterController.transform.position);
+                float gap = Vector3.Distance(caster.CharacterController.bounds.center, ally.CharacterController.bounds.center);
                 var aim = Tarot.Aim(caster);
                 bool ready = Shut(count) && !caster.HeldObject && caster.CanControlCharacter() && aim == target &&
-                    (!pair || gap is > .15f and <= .75f && RatStatus.ClearPath(caster, ally)) &&
+                    (!pair || TarotOnAlly(caster, ally) && RatStatus.ClearPath(caster, ally)) &&
                     Jobs.State(caster).Wait == 0 && caster.HungerAmountVar.Value == .25f && ally.HungerAmountVar.Value == .5f;
                 Room.Trace($"Tarot cage ready epoch={epoch} count={Exercises.Trapped} gap={gap:F3} " +
                     $"aim={aim?.NetworkObjectId} expected={target.NetworkObjectId} eye={caster.FirstPersonCameraPosition.position:F3}");
@@ -485,7 +497,7 @@ internal static partial class RoomChecks
             item.StartInteract(target);
         target.ChangeHungerAmountServerRpc(.25f - target.HungerAmountVar.Value);
         yield return Delay(.2f);
-        bool ready = Tarot.Aim(caster) == target && plan.Seed > 0 && target.HungerAmountVar.Value == .25f &&
+        bool ready = TarotOnAlly(caster, target) && plan.Seed > 0 && target.HungerAmountVar.Value == .25f &&
             (card != TarotCard.Tower || item && target.HeldObject == item && item.HeldBy == target) &&
             (card != TarotCard.Lovers || plan.Partner && plan.Partner.HungerAmountVar.Value == 1);
         Check($"{card} spectator check begins with an actual ally target", ready);
@@ -645,16 +657,16 @@ internal static partial class RoomChecks
             SwitchTarotBody(reader);
             var spot = mole.CharacterController.transform.position;
             var side = Vector3.ProjectOnPlane(reader.CharacterController.transform.position - spot, Vector3.up).normalized;
-            reader.TeleportTo(spot + side * .5f, Quaternion.LookRotation(-side));
-            reader.FirstPersonCameraPosition.LookAt(mole.CharacterController.bounds.center);
+            reader.TeleportTo(spot + side * Exercises.TarotSpacing, Quaternion.LookRotation(-side));
             Physics.SyncTransforms();
+            reader.FirstPersonCameraPosition.LookAt(DuelHitbox(mole).bounds.center);
             Room.Refresh();
             yield return Delay(.45f);
             yield return WaitForTarotRoom();
             var plan = TarotSeed(TarotCard.Moon, mole);
             float before = mole.HungerAmountVar.Value;
             bool ready = plan.Seed > 0 && before > 0 && game.GetControlledPlayerController() == reader &&
-                Jobs.State(reader) is { Job: Job.Tarot, Wait: 0 } && Tarot.Aim(reader) == mole && TarotPrompt(mole);
+                Jobs.State(reader) is { Job: Job.Tarot, Wait: 0 } && TarotOnAlly(reader, mole) && TarotPrompt(mole);
             Room.Trace($"Tarot mole ready reader={reader.NetworkObjectId}/{Plugin.Seat(reader)} " +
                 $"mole={mole.NetworkObjectId}/{Plugin.Seat(mole)} aim={Tarot.Aim(reader)?.NetworkObjectId} hunger={before:F3}");
             Check("a different reader can aim at a living mole", ready);
@@ -856,7 +868,7 @@ internal static partial class RoomChecks
             yield return Delay(.65f);
             TarotProbe.Clear();
             bool start = Ready() && Exercises.SelectedTarot == TarotCard.None &&
-                Exercises.TarotPartnerNear && Tarot.Aim(caster) == ally;
+                Exercises.TarotPartnerNear && TarotOnAlly(caster, ally);
             Room.Trace($"Tarot initial eye={caster.FirstPersonCameraPosition.position:F3} " +
                 $"forward={caster.FirstPersonCameraPosition.forward:F3} aim={Tarot.Aim(caster)?.NetworkObjectId} " +
                 $"self={caster.NetworkObjectId} ally={ally.NetworkObjectId}");
@@ -879,16 +891,42 @@ internal static partial class RoomChecks
                 TarotProbe.Results == 0 && Jobs.State(caster).Wait == 0 && !TarotPanel);
             item.Drop(caster);
             yield return Delay(.35f);
-            Room.Assist(Key.G);
+
+            // 两鼠同向，斜前方约 0.22 米。原版抓取球比鼠身宽，正中射线只穿过抓取球。
+            var eye = caster.FirstPersonCameraPosition;
+            var origin = caster.CharacterController.transform.position;
+            var forward = Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized;
+            var side = Vector3.Cross(Vector3.up, forward);
+            ally.TeleportTo(origin + forward * .17f + side * .14f, Quaternion.LookRotation(forward));
+            Physics.SyncTransforms();
             yield return Delay(.25f);
-            Check("G moves the partner outside the aim ray and changes the prompt to self",
-                Ready() && !Exercises.TarotPartnerNear && Tarot.Aim(caster) == caster && TarotPrompt(caster));
+            var ray = new Ray(eye.position, eye.forward);
+            var grab = ally.GetComponentsInChildren<SphereCollider>().First(c => c.name == "GrabSize");
+            var body = DuelHitbox(ally);
+            Check("grazing only the native grab sphere keeps the self draw",
+                Vector3.Distance(caster.CharacterController.bounds.center, ally.CharacterController.bounds.center) <= .25f &&
+                grab.Raycast(ray, out _, .25f) && !body.Raycast(ray, out _, .25f) &&
+                Tarot.Aim(caster) == caster && TarotPrompt(caster));
+
+            // 中心刚超过 0.25 米，胶囊前端仍在射程内。房主也要拒绝先前瞄准的身体号。
+            ally.TeleportTo(origin + forward * .26f, Quaternion.LookRotation(forward));
+            Physics.SyncTransforms();
+            yield return Delay(.25f);
+            Check("a direct hit beyond the center distance limit still selects self",
+                Vector3.Distance(caster.CharacterController.bounds.center, ally.CharacterController.bounds.center) > .25f &&
+                body.Raycast(new Ray(eye.position, eye.forward), out _, .25f) && Tarot.Aim(caster) == caster && TarotPrompt(caster));
             Session.RequestTarot(ally.NetworkObjectId, Now());
             Check("an out-of-range request cannot turn into a self draw", TarotProbe.Results == 0 &&
                 Jobs.State(caster).Wait == 0 && !TarotPanel);
+            if (_failed != 0)
+                yield break;
             Room.Assist(Key.G);
             yield return Delay(.25f);
-            Check("G restores the real partner and the crosshair", Exercises.TarotPartnerNear && Tarot.Aim(caster) == ally);
+            Check("G moves the partner outside the aim ray and keeps the prompt on self",
+                Ready() && !Exercises.TarotPartnerNear && Tarot.Aim(caster) == caster && TarotPrompt(caster));
+            Room.Assist(Key.G);
+            yield return Delay(.25f);
+            Check("G restores the real partner and the crosshair", Exercises.TarotPartnerNear && TarotOnAlly(caster, ally));
 
             foreach (var card in new[] { TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown,
                 TarotCard.Fool, TarotCard.Lovers, TarotCard.Tower })
@@ -928,7 +966,8 @@ internal static partial class RoomChecks
                     mice[3].StunClientRpc(8);
                 }
                 yield return Delay(.25f);
-                bool staged = Tarot.Aim(caster) == target && mice.Select(r => r.HungerAmountVar.Value).SequenceEqual(food) &&
+                bool staged = (self ? Tarot.Aim(caster) == caster : TarotOnAlly(caster, target)) &&
+                    mice.Select(r => r.HungerAmountVar.Value).SequenceEqual(food) &&
                     (card != TarotCard.Tower || ally.HeldObject == item && item.HeldBy == ally) &&
                     (card != TarotCard.Fool || mice.Skip(2).All(r =>
                         r.RatStateVar.Value == RatController.RatState.Stunned && r.StunTimer > 6));

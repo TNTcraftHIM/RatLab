@@ -25,7 +25,7 @@ internal static partial class TestRoomChecks
             yield break;
         }
 
-        // 愚者第一次翻面只显示假牌名。等牌效出现，不指定受牌鼠或牌面。
+        // 愚者第一次翻面只显示假牌名。等牌效出现，不指定牌面。
         bool Revealed()
         {
             var effect = GameCanvas.instance.GetScreen<GameScreen>().transform
@@ -34,8 +34,8 @@ internal static partial class TestRoomChecks
         }
 
         Require(id == "tarot" && first.Job == Job.Tarot && first.Wait == 0 &&
-            Exercises.SelectedTarot == TarotCard.None && Tarot.Aim(rat) && !Revealed(),
-            "Tarot Reader starts ready for a random draw");
+            Exercises.SelectedTarot == TarotCard.None && Tarot.Aim(rat) == Exercises.Mice[1] && !Revealed(),
+            "Tarot Reader starts aimed at the nearby teammate for a random draw");
         foreach (var wait in PressRatSkill())
             yield return wait;
         float end = Time.realtimeSinceStartup + Tarot.RevealSeconds;

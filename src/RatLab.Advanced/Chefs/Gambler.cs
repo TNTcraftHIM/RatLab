@@ -13,6 +13,8 @@ internal sealed class Gambler : RoleLogic
     internal static readonly RoleNumber Range = new("range", initial: 6, min: 2, max: 12);
     private static readonly RoleNumber Time = new("time", initial: 6, min: 2, max: 10);
     internal const double RingSeconds = .5;
+    // 放空后留一次转移路线的时间，不能连放探路。进场仍走完整冷却。
+    internal const float MissCooldown = 2f;
     private ExileRing _ring;
     private Bounds _origin;
     private ulong _actor;
@@ -51,7 +53,7 @@ internal sealed class Gambler : RoleLogic
         _interrupted = false;
         chef.HeldObjectVar.OnValueChanged += HandsChanged;
         chef.HeldRatVar.OnValueChanged += HandsChanged;
-        // 起手锁定流派，但只有进场才花冷却。
+        // 收圈时再决定是哪一档冷却。
         Wait = 0;
         Signal(ExileRingSignal.Lit, _ring.Until, Center);
         return true;
@@ -90,6 +92,13 @@ internal sealed class Gambler : RoleLogic
             Signal(ExileRingSignal.Empty, GameManager.instance.NetworkManager.ServerTime.Time, center);
     }
 
+    private void Miss()
+    {
+        Wait = MissCooldown;
+        CancelRing();
+        Plugin.Refresh();
+    }
+
     protected override void OnTick()
     {
         if (_ring.Live)
@@ -97,7 +106,7 @@ internal sealed class Gambler : RoleLogic
             var chef = Chef;
             if (_interrupted || !Gamble.CanUse(chef) || chef != _caster || chef.NetworkObjectId != _actor)
             {
-                CancelRing();
+                Miss();
                 return;
             }
             double now = chef.NetworkManager.ServerTime.Time;
@@ -111,7 +120,7 @@ internal sealed class Gambler : RoleLogic
                 Plugin.Refresh();
             }
             else if (_ring.Live)
-                CancelRing();
+                Miss();
             return;
         }
         // 结束时马上刷新全员状态，不等多半拍的定时同步。
