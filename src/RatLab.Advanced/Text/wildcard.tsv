@@ -2,4 +2,4 @@ key	Chinese (Simplified)	English
 wildcard	百变鼠	Wildcard
 wildcard.use	每 {rotation} 秒换一招，有时会轮空	Your skill changes every {rotation}s, sometimes to none.
 wildcard.note	每隔一会儿随机换一招，有时轮空。换回用过的招，冷却接着算。	You get a random skill every so often, or none. A skill you've used keeps its cooldown when it comes back.
-wildcard.rotation	换招间隔（秒）	Rotation interval (seconds)
+wildcard.rotation	换招间隔（秒）	Time between skills (s)

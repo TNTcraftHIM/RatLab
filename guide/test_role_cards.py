@@ -236,7 +236,7 @@ class RoleCardTests(unittest.TestCase):
             self.assertIn("pauses during Three Bowls, duels and exile trials", en)
             self.assertIn("won't reset it", en)
             self.assertIn("timer hits zero before you're cured, you die", en)
-            for lang, label, key, color in (("zh", "鼠夹抹药", coat[0], "粉色"), ("en", "Poison-coated traps", coat[1], "pink")):
+            for lang, label, key, color in (("zh", "鼠夹抹药", coat[0], "粉色"), ("en", "Poison traps", coat[1], "pink")):
                 tip = pages["chefs", lang, device][label]
                 self.assertIn(key, tip)
                 self.assertIn(color, tip)

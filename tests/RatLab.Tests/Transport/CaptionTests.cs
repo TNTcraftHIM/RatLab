@@ -67,7 +67,7 @@ public sealed class CaptionTests : IDisposable
         var english = Caption.Localize(_tables, note.Tag(_settings), note.Value, true);
         Assert.Contains("More starting rats, shorter cooldown", english);
         Assert.Equal(english, Caption.ExpandNote(_tables, note.Tag(_settings)));
-        Assert.Equal("At 7 rats (s)", Caption.Localize(_tables, "skill.chef-cd", "7 只鼠时（秒）", false));
+        Assert.Equal("Skill cooldown at 7 rats (s)", Caption.Localize(_tables, "skill.chef-cd", "7 只鼠时技能冷却（秒）", false));
     }
 
     [Fact]

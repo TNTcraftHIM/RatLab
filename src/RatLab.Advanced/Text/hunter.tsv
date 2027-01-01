@@ -6,7 +6,7 @@ hunter.tip	靠近脚印按 {Interact_Use}，那只鼠的位置会报三次	Press
 hunter.note	笼里的鼠越多，追猎越强，最多按 3 只算。每次追猎只能分析一只鼠的脚印。	The more rats you've caged, the stronger the hunt, up to 3. You can analyze one rat's tracks per hunt.
 hunter.time	追猎时长（秒）	Hunt duration (s)
 hunter.speed	循迹加速（%）	Trail speed (%)
-hunter.pressure	每只笼鼠加耗（%）	Drain per rat (%)
+hunter.pressure	每只笼鼠加耗（%）	Extra drain per caged rat (%)
 hunter.interval	分析报点间隔（秒）	Ping interval (s)
 hunter.marker	单次标记时长（秒）	Ping duration (s)
 hunter.action	追猎	Hunt

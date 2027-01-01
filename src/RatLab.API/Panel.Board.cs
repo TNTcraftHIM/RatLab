@@ -300,6 +300,13 @@ public sealed partial class Panel
         }
     }
 
+    /// <summary>之后的行要靠另一个已经关掉的开关才起作用，画淡。只影响房主看到的画面。</summary>
+    internal void Mute(bool off)
+    {
+        if (_recording == null && _where is Where.Paper or Where.List or Where.Pane)
+            _drawing.Muted = off;
+    }
+
     /// <summary>纸面页签里的一组，组名在核心词表里。几个模块用同一个键，就画进同一格。</summary>
     internal void Group(string key, Action<Panel> draw) => Child(key, Text.Label("group." + key), draw, null, null);
 

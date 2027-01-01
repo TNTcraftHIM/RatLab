@@ -14,7 +14,7 @@ public sealed partial class TrioProbe
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
     private static string Paused => ChineseText("home.challenge");
     private const string EscapeTitle = "挣脱所需按键（次）";
-    private const string Wisp = "幽影", Traps = "鼠夹与受伤", PoisonTrapsTitle = "鼠夹抹药", PoisonSecondsTitle = "药夹毒发时间（秒）";
+    private const string Wisp = "幽影", Traps = "鼠夹与受伤", PoisonTrapsTitle = "鼠夹抹药", PoisonSecondsTitle = "药夹毒发（秒）";
     private const string Poison = "毒饵警报", FastPoison = "快速下药";
     private const string Tarot = "塔罗师", Gambler = "赌徒";
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
@@ -108,7 +108,7 @@ public sealed partial class TrioProbe
         Value("搬笼冷却（秒）", "60", numeric: true) &&
         Value(TaskKickTitle, ToggleText(true)) && NoteFromCatalog("chef.task-kick") &&
         FindRow("Head", "基础冷却") &&
-        Value("7 只鼠时（秒）", "30", numeric: true);
+        Value("7 只鼠时技能冷却（秒）", "30", numeric: true);
 
     private static bool TasksView(bool sites = true, bool phone = true, bool pool = true,
         bool ovens = true, bool toilets = true, bool heist = true, bool paper = true, bool relight = true,

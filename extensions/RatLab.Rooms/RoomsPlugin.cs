@@ -150,8 +150,9 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
         info?.Instance is IRestaurantRules rules && info.Instance && info.Instance.isActiveAndEnabled && info.Metadata?.GUID == AdvancedId &&
         info.Metadata.Version?.ToString() == Version && rules.AllowsLayoutChanges;
 
+    // 每一行的默认都是第一项，配置的默认值也都是 0。
     private static int Choice(Panel panel, int value, string title, string[] keys) =>
-        panel.Choice(Words, title, value, keys);
+        panel.Choice(Words, title, value, keys, initial: 0);
 
     private static int Select(Panel panel, ConfigEntry<int> setting, string title, string[] keys)
     {
@@ -313,7 +314,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
         {
             int index = start + i;
             _browseItemCaptions[i] = index == map
-                ? string.Format(culture, "• {0}. {1}", index + 1, Words[Maps[index]])
+                ? string.Format(culture, "✓ {0}. {1}", index + 1, Words[Maps[index]])
                 : string.Format(culture, "{0}. {1}", index + 1, Words[Maps[index]]);
         }
         if (pageCount > 1)

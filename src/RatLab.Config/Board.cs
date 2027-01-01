@@ -21,7 +21,7 @@ internal sealed partial class Board : IPanelView
     private readonly LobbyNote _note = new();
     private readonly List<Key> _tabKeys = new();
     private readonly List<Image> _tabTacks = new();
-    private readonly List<Box> _stack = new();
+    private readonly List<(Box Box, bool Muted)> _stack = new();
     private RectTransform _sticker, _screen, _frame, _sheet, _listArea, _paneArea, _paperArea, _brandNote;
     private Key _stickerKey, _close, _allOn, _allOff, _paneReset, _footReset;
     private Box _list, _pane, _current;
@@ -33,6 +33,7 @@ internal sealed partial class Board : IPanelView
     private bool _listing, _paneSeen;
     private int _tabCount, _switches, _switchesOn;
     public bool Expanded { get; private set; }
+    public bool Muted { private get; set; }
 
     public void Dispose() => Clear();
 
@@ -288,6 +289,7 @@ internal sealed partial class Board : IPanelView
     {
         bool? all = _pressed == _allOn ? true : _pressed == _allOff ? false : null;
         _listing = list;
+        Muted = false;
         _paneSeen = _paneResetShown = false;
         _stops.Clear();
         _names.Clear();

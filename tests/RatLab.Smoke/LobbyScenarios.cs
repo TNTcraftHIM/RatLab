@@ -572,7 +572,7 @@ internal static partial class Scenarios
                 UiProbe.Toggles.ContainsKey("职业对抗") && !UiProbe.Notes.Contains(BoardText.Format("lobby.unread", 1)) &&
                 (_qol == null || UiProbe.Steps.ContainsKey("Player limit")),
                 "only the missing module falls back to the host's language");
-            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发时间（秒）"] == 45 && !Draw("药夹毒发时间（秒）+") &&
+            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发（秒）"] == 45 && !Draw("药夹毒发（秒）+") &&
                 UiProbe.Footer != null && UiProbe.Footer.StartsWith(BoardText["board.guest-note"], StringComparison.Ordinal) &&
                 messages.Sent.Count == 1,
                 "the fallback keeps the host's numeric preset read-only and the guest's own tab and footer language");
@@ -949,11 +949,11 @@ internal static partial class Scenarios
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
             Require(UiProbe.Tab == "Tasks" &&
-                !UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
+                !UiProbe.Toggles["Run both microwaves"] && UiProbe.Toggles["Clog both toilets"] &&
                 !UiProbe.Toggles[RelightEnglish] && !Draw(RelightEnglish) && MatchOption("GoalRelight").Value &&
                 !UiProbe.Toggles[FlourEnglish] && UiProbe.Toggles[NapkinsEnglish] && !Draw(FlourEnglish) && !Draw(NapkinsEnglish) &&
                 !UiProbe.Toggles[HeistEnglish] && !Draw(HeistEnglish) && MatchOption("GoalHeist").Value &&
-                !Draw("Both microwaves") && !Draw("Both toilets") && MatchOption("GoalOvens").Value &&
+                !Draw("Run both microwaves") && !Draw("Clog both toilets") && MatchOption("GoalOvens").Value &&
                 MatchOption("GoalToilets").Value, "translated host task options remain read-only");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             messages.Inject(0, current, TestProtocol.Lobby);

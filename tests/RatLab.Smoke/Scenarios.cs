@@ -694,9 +694,9 @@ internal static partial class Scenarios
                 UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && UiProbe.Toggles["全员职业"] &&
                 UiProbe.Toggles["鼠夹与受伤"] && UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] &&
                 !UiProbe.Toggles["快速下药"] && UiProbe.Toggles["鼠夹抹药"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
-                UiProbe.Steps["药夹毒发时间（秒）"] == 45 &&
-                UiProbe.PageRows.IndexOf("鼠夹抹药") < UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") &&
-                UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") < UiProbe.PageRows.IndexOf("毒饵警报") &&
+                UiProbe.Steps["药夹毒发（秒）"] == 45 &&
+                UiProbe.PageRows.IndexOf("鼠夹抹药") < UiProbe.PageRows.IndexOf("药夹毒发（秒）") &&
+                UiProbe.PageRows.IndexOf("药夹毒发（秒）") < UiProbe.PageRows.IndexOf("毒饵警报") &&
                 UiProbe.PageRows.Count(row => row == BoardText["group.cage"]) == 1 && UiProbe.PageRows.Contains(BoardText["group.harm"]),
                 "the Match tab lays both masters, roles for all, one cage card and the injury rules on a single sheet");
             // CheckGuestPanel left three host edits behind: both poison aids off and goal lock off.

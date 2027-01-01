@@ -138,6 +138,8 @@ public static class UiProbe
     public static readonly Dictionary<string, int> Pins = new();
     /// <summary>The lines on the note of changes.</summary>
     public static readonly List<string> Changes = new();
+    /// <summary>Switches drawn faded because the one they depend on is off.</summary>
+    public static readonly HashSet<string> Faded = new();
     public static string Tab, Pane, Footer, Status;
     public static bool Listing, StatusAlert, FooterPin;
 

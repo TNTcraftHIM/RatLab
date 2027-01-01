@@ -126,11 +126,13 @@ internal sealed class HostOptions
         _tasks.Draw(panel);
         panel.Group("cage", cage =>
         {
+            cage.Mute(!Requested);
             _cageCheck.Draw(cage);
             _cageHunger.Draw(cage);
         });
         panel.Group("harm", harm =>
         {
+            harm.Mute(!Requested);
             _traps.Draw(harm);
             // 抹药靠鼠夹，药效秒数只在抹药开着时出现。
             _poisonTraps.Draw(harm);
@@ -157,7 +159,11 @@ internal sealed class HostOptions
             panel.Note(Text.Label("home.challenge"));
     }
 
-    private void Rats(Panel panel) => RoleOptions.Draw(panel, RoleSide.Rats, _skills.More);
+    private void Rats(Panel panel)
+    {
+        panel.Mute(!Requested);
+        RoleOptions.Draw(panel, RoleSide.Rats, _skills.More);
+    }
 
     // 只数单厨局中一定能发出的名额，不抽签、不猜玩家身份。
     private Caption? RatPreview(Panel panel)
@@ -198,6 +204,7 @@ internal sealed class HostOptions
 
     private void Chefs(Panel panel)
     {
+        panel.Mute(!Requested);
         panel.Page(Text, "page.common", Common);
         RoleOptions.Draw(panel, RoleSide.Chef);
     }
@@ -207,8 +214,11 @@ internal sealed class HostOptions
         _carry.Draw(panel);
         _cage.Draw(panel);
         _skills.CageCooldown.Draw(panel);
+        // 两个总开关开着一个，就能破坏进度。
+        panel.Mute(!Requested && !Tasks);
         _taskKick.Draw(panel);
         panel.Note(Text.Label("chef.task-kick"));
+        panel.Mute(!Requested);
         panel.Page(Text, "page.cooldowns", _skills.Cooldowns);
     }
 
@@ -235,6 +245,7 @@ internal sealed class HostOptions
 
     private void TaskRules(Panel panel)
     {
+        panel.Mute(!Tasks);
         _expandedGoals.Draw(panel);
         _shuffle.Draw(panel);
         panel.Card("extras", extras =>

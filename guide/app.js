@@ -178,7 +178,7 @@ function findSettings() {
     .replace(/洗杯后廊|后廊/, "每晚都不一样")
     .replace(/(?:原版餐厅|餐厅|地图|整厅)?重排/, "手选地图").replace("原版地图增强", "餐厅布局")
     .replace(/拼房挑战|自定义地图挑战/, "自制地图").replace(/地图玩法|地图与房间/, "地图").replace("房间与救援", "本局")
-    .replace(/地图模式|对局类型/, "地图来源").replace("挑战局", "挑战")
+    .replace(/地图模式|对局类型|原版餐厅/, "地图来源").replace("挑战局", "挑战").replace("短局", "固定任务")
     .replace(/(?:房主)?手绘图?/, "drawing").replaceAll("\\", "/").toLowerCase();
   const terms = query.split(/\s+/);
   const matches = Object.entries(settings)

@@ -11,7 +11,7 @@ host.random-phone	随机电话号码	Random phone number
 host.lock	任务锁定	Task lock
 host.expanded-goals	扩展任务池	More tasks
 host.traps	鼠夹与受伤	Traps & injuries
-host.poison-traps	鼠夹抹药	Poison-coated traps
+host.poison-traps	鼠夹抹药	Poison traps
 host.cage-check	开笼时机判定	Cage timing check
 host.poison-alarm	毒饵警报	Poisoned bait alert
 host.fast-poison	快速下药	Quick poisoning
@@ -35,7 +35,7 @@ odds.free	初抽概率（%） · 自动分配 {0}%	Draw chance (%) · {0}% left 
 odds.fixed	最后一张补足 100%。先调其他牌或恢复自动。	The last card brings the total to 100%. Adjust another or reset.
 odds.cfg	{0}初抽概率（%）。-1 自动分配，0 禁用直抽。	{0} draw chance (%). -1 = automatic, 0 = no direct draw.
 page.reset	恢复本页默认	Reset this page
-home.challenge	短局暂停职业和任务异化。切回餐厅后沿用这里的设置。	Challenges pause roles and task variants. Your settings are saved.
+home.challenge	这张图不用职业和任务异化。换回餐厅后，这里的设置照旧。	This map doesn't use roles or task variants. Your settings are kept.
 home.both-off	职业对抗和任务异化都关了。房主点「恢复本页默认」就能一起打开。	Versus roles and Task variants are both off. The host can select “Reset this page” to turn them on.
 home.notice	点名称看详情。全员同版，房主的设置下局自动生效。	Select a name for details. Host settings apply next round if all versions match.
 home.roles	职业名额、厨师通用、鼠夹与受伤、开笼判定、毒饵警报和快速下药。	Role slots, chef tools, traps, cage timing, bait alerts and quick poisoning.
@@ -69,7 +69,7 @@ map.random-phone	每局重抽号码。照电话旁便签拨号。	The number cha
 map.traps	踩夹醒后按箭头挣脱，或等 30 秒。队友 4 秒拆夹。厨师抱鼠也能复位空夹。	After waking, follow the arrows or wait 30s. A teammate frees you in 4s. Chefs can reset traps while carrying a rat.
 map.heal	受伤后走动会痛叫，冲刺多耗 15% 体力。自疗 8 秒，队友治疗 4 秒。	Injured rats squeak when moving and spend 15% more stamina sprinting. Treat in 8s alone, 4s with help.
 map.poison-traps	厨师拿着药瓶对准鼠夹长按，就能抹上药。被夹中的鼠会中毒，自己治不了，队友没赶来就会死。要先开「鼠夹与受伤」。	The chef can hold the bottle on a trap to coat it. A rat caught by it is poisoned and dies unless a teammate comes to treat it. Needs Traps & injuries on.
-trap.poison-seconds	药夹毒发时间（秒）	Trap poison timer (s)
+trap.poison-seconds	药夹毒发（秒）	Trap poison (s)
 map.cage-check	开笼时指针进绿区就按一下。按错会报警，进度不掉。	While opening the cage, tap when the needle is in the green. A miss alerts the chef but keeps progress.
 map.poison-alarm	笼外的鼠叼起毒饵时，厨师收到位置。每份只报一次。	The chef sees where a free rat picks up poisoned food. Once per bait.
 map.fast-poison	下药只要长按 0.8 秒，原版是 3 秒。	Poisoning takes a 0.8s hold instead of 3s.
@@ -78,9 +78,9 @@ map.goals	已选 {0}/7 项。抽中替换原版任务，总数不变。	Selected
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
 pool.draw	勾选的扩展任务会加入抽选，每局不一定抽到。	Selected tasks join the draw. Some rounds may have none.
-pool.ovens	两台微波炉同时运转	Both microwaves
+pool.ovens	两台微波炉同时运转	Run both microwaves
 pool.ovens-note	关好炉门，让两台同时转。另一台在哪，看任务书。	Close both doors and run them together. The task list shows where the second one is.
-pool.toilets	堵住男女厕马桶	Both toilets
+pool.toilets	堵住男女厕马桶	Clog both toilets
 pool.toilets-note	男女厕马桶各丢 {0} 团纸。本局有原版厕所任务时不出现。	Drop {0} paper balls into each toilet. Not drawn alongside the original restroom tasks.
 pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign
 pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	Steal both items. They must be in the nest together.
@@ -94,7 +94,7 @@ pool.napkins	烧餐巾	Burn napkins
 pool.napkins-note	叼着纸团对准点燃的蜡烛按使用键，或用打火机点燃餐桌上的纸团。按难度烧掉 2、3 或 4 团。	Carry a paper ball to a lit candle and press Use, or light a paper ball on a dining table with a lighter. Burn 2, 3 or 4 depending on difficulty.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
-skill.chef-cd	7 只鼠时（秒）	At 7 rats (s)
+skill.chef-cd	7 只鼠时技能冷却（秒）	Skill cooldown at 7 rats (s)
 skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
 skill.hunt-note	笼里的鼠越多，追猎越强：脚印留得更久，循迹更快，冷却更短。满 {0} 只时，脚步和心跳都没有声音。	More caged rats make the hunt stronger: longer tracks, faster trails, shorter cooldown. At {0}, your footsteps and heartbeat go silent.
 skill.chef-note	开局鼠越多，冷却越短，到 13 只为止。大多数厨师主技能和内鬼报点都用它。	More starting rats, shorter cooldown, up to 13. Used by most chef skills and the Mole's pings.

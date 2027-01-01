@@ -382,8 +382,8 @@ internal static partial class Scenarios
             UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] &&
             UiProbe.Toggles["Poisoned bait alert"] && UiProbe.Toggles["Quick poisoning"] &&
             UiProbe.Toggles["Cage timing check"] && UiProbe.Toggles["Cage hunger multiplier"] &&
-            UiProbe.Toggles["Poison-coated traps"] && !UiProbe.Steps.ContainsKey("Skilled rat cap") &&
-            UiProbe.Steps["Trap poison timer (s)"] == 45 &&
+            UiProbe.Toggles["Poison traps"] && !UiProbe.Steps.ContainsKey("Skilled rat cap") &&
+            UiProbe.Steps["Trap poison (s)"] == 45 &&
             !Draw("Enable Advanced Versus") && !Draw("职业对抗") && !Draw("任务异化") &&
             !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
             "the English Match sheet exposes both masters, cage checks and harm controls without a manual cap");
@@ -426,7 +426,7 @@ internal static partial class Scenarios
             "resetting the Wisp entry restores the default resting visibility");
         Pick("Puppeteer");
         Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Disguise cooldown (s)"] == 20 &&
-            UiProbe.Steps["Disguise cost (%)"] == 5 && UiProbe.Scales["Fullness drain (%/s)"] == 10 &&
+            UiProbe.Steps["Disguise cost (% Fullness)"] == 5 && UiProbe.Scales["Disguise drain (% Fullness/s)"] == 10 &&
             !JobSwitch(Job.Puppeteer).Value,
             "a disabled role still exposes its English controls and units");
         locale.CurrentLanguage = "Chinese (Simplified)";
@@ -437,7 +437,7 @@ internal static partial class Scenarios
             Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value,
             "the active detail pane and list switch reject stale English labels and restore Puppeteer");
         OpenTab("match");
-        Require(UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发时间（秒）"] == 45,
+        Require(UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发（秒）"] == 45,
             "translated navigation preserves match settings");
         OpenTab("chef");
         locale.CurrentLanguage = "English";
@@ -449,10 +449,10 @@ internal static partial class Scenarios
             "the English style list enables all eight styles");
         Pick("Exiler");
         Require(UiProbe.Notes.Contains(exile["exile.note"]) && UiProbe.Steps.Count == 4 &&
-            UiProbe.Steps["Exile time limit (s)"] == 30 && UiProbe.Steps["Fullness per mistake (%)"] == 20 &&
+            UiProbe.Steps["Exile time limit (s)"] == 30 && UiProbe.Steps["Fullness lost per miss (%)"] == 20 &&
             UiProbe.Steps["Ring diameter (rat widths)"] == 20 && UiProbe.Scales["Ring diameter (rat widths)"] == 10 &&
             UiProbe.Steps["Ring linger (s)"] == 5 && UiProbe.Scales["Ring linger (s)"] == 10 &&
-            Draw("Exile time limit (s)+") && Draw("Fullness per mistake (%)-") &&
+            Draw("Exile time limit (s)+") && Draw("Fullness lost per miss (%)-") &&
             Skill("exile.time").Value == 31 && Skill("exile.cost").Value == 19,
             "the English Exiler pane edits its registered deadline and mistake cost");
         ResetEntry();
@@ -534,7 +534,7 @@ internal static partial class Scenarios
         var hunterWords = Registered("Hunter").Words;
         Require(UiProbe.Notes.Contains(hunterWords["hunter.note"]) &&
             UiProbe.Steps[hunterWords["hunter.interval"]] == 30 && UiProbe.Steps[hunterWords["hunter.marker"]] == 15 &&
-            UiProbe.Steps["Hunt duration (s)"] == 20 && UiProbe.Steps["Drain per rat (%)"] == 15 &&
+            UiProbe.Steps["Hunt duration (s)"] == 20 && UiProbe.Steps["Extra drain per caged rat (%)"] == 15 &&
             Draw("Trail speed (%)+") && Skill("hunter.speed").Value == 26,
             "the Hunter pane distinguishes the duration, actual drain and trail bonus");
         locale.CurrentLanguage = "Chinese (Simplified)";
@@ -548,15 +548,15 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles[settings["host.cage"]] && !UiProbe.Toggles.ContainsKey("Hold breath") &&
             UiProbe.Toggles["Carry speed boost"] && !UiProbe.Toggles.ContainsKey("Cage hunger multiplier") &&
             UiProbe.PageRows.Contains("Base cooldowns") && UiProbe.Steps.Count == 2 &&
-            settings["skill.chef-cd"] == "At 7 rats (s)" &&
+            settings["skill.chef-cd"] == "Skill cooldown at 7 rats (s)" &&
             UiProbe.Steps[settings["skill.chef-cd"]] == 30 &&
             Draw(settings["skill.chef-cd"] + "+") && Skill(nameof(Tuning.ChefCd)).Value == 31,
             "English utilities embeds Base cooldowns and edits the single base cooldown in seconds");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Pane == "厨师通用" && UiProbe.PageRows.Contains("基础冷却") &&
-            settings["skill.chef-cd"] == "7 只鼠时（秒）" &&
-            UiProbe.Steps[settings["skill.chef-cd"]] == 31 && !Draw("At 7 rats (s)-") &&
+            settings["skill.chef-cd"] == "7 只鼠时技能冷却（秒）" &&
+            UiProbe.Steps[settings["skill.chef-cd"]] == 31 && !Draw("Skill cooldown at 7 rats (s)-") &&
             Draw(settings["skill.chef-cd"] + "-") && Skill(nameof(Tuning.ChefCd)).Value == 30,
             "changing language keeps the edited base cooldown and rejects stale English labels");
         locale.CurrentLanguage = "English";
@@ -567,16 +567,16 @@ internal static partial class Scenarios
             !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 15 &&
             UiProbe.Toggles["Task lock"] && UiProbe.Steps.Count == 0 &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles") &&
-            UiProbe.Toggles["Both microwaves"] &&
-            UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] && UiProbe.Toggles[RelightEnglish] &&
+            UiProbe.Toggles["Run both microwaves"] &&
+            UiProbe.Toggles["Clog both toilets"] && UiProbe.Toggles[HeistEnglish] && UiProbe.Toggles[RelightEnglish] &&
             UiProbe.Toggles[FlourEnglish] && UiProbe.Toggles[NapkinsEnglish] &&
-            Draw("Both toilets") && !MatchOption("GoalToilets").Value,
+            Draw("Clog both toilets") && !MatchOption("GoalToilets").Value,
             "the English Tasks sheet lists all fifteen task toggles and keeps role controls separate");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Tab == "任务" && !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&
             UiProbe.Toggles[FlourChinese] && UiProbe.Toggles[NapkinsChinese] &&
-            !Draw(RelightEnglish) && !Draw("Both toilets") &&
+            !Draw(RelightEnglish) && !Draw("Clog both toilets") &&
             Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
             "the translated Tasks sheet preserves the edit, rejects stale English input and accepts Chinese");
         locale.CurrentLanguage = "English";

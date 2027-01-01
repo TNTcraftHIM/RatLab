@@ -157,7 +157,7 @@ function Get-FixtureBrowseButtons([int]$Page,[int]$CurrentRoom) {
     for ($i = $start; $i -lt $end; $i++) {
         $number = $i + 1
         $id = $quickRooms[$i]
-        $dot = if ($CurrentRoom -eq $id) { '• ' } else { '' }
+        $dot = if ($CurrentRoom -eq $id) { '✓ ' } else { '' }
         "Button=$dot$number. $(Get-LobbyLabel $fixtureLayouts[$id])"
     }
     $first = ($Page % $pages) * 5 + 1
@@ -257,7 +257,7 @@ $expectedErrors = @{
     leakedDividerChoice = 'Wrong layout labels host-choice-tasks-only-4'
     wrongMapOrder = 'Wrong visible map order one-choice-tasks-only-2'
     guestBrowser = 'Editable guest row choice-tasks-only-2'
-    missingLastMap = 'Wrong display host-choice-combined-64 Button=• 8.'
+    missingLastMap = 'Wrong display host-choice-combined-64 Button=✓ 8.'
     missingFurnitureDraw = 'one expected one record matching  OK shuffled furniture draw 7 code 24 layout 12'
     missingBaseline = 'one expected one record matching  OK all first-release configuration keys remain bound'
     retiredManualRoom = 'Unexpected manual rooms one'
@@ -958,7 +958,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 $mapLines = foreach ($row in Get-FixtureMap $selected $screenId) {
                     $title,$option = $row.Split('|')
                     $name = Get-LobbyLabel $title
-                    if ($option) { "C`t$name`t$(Get-LobbyLabel $option)`t@$title|$option" }
+                    $mark = if ($option -in 'rooms.original','rooms.off','rooms.no-screen','rooms.random','rooms.generated' -or
+                        ($title -ceq 'rooms.map' -and $option -ceq $fixtureLayouts[$quickRooms[0]])) { '' } else { "`tm=1" }
+                    if ($option) { "C`t$name`t$(Get-LobbyLabel $option)$mark`t@$title|$option" }
                     else { "D`t$name`t@$title" }
                 }
                 if ($Fault -ceq "manualNote-$roomNumber" -and $layoutKey) {
@@ -1056,8 +1058,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'noReleaseButton' { $rows = $rows.Replace(" | Button=$($catalog['odds.release'][0] -f '死神')",'') }
                 'quickSelectionWrites' { $rows = $rows.Replace('action=pick6 page=0 writes=0','action=pick6 page=0 writes=1') }
                 'wrongQuickPage' { $rows = $rows.Replace('choice-combined-64 action=地图< page=2','choice-combined-64 action=地图< page=1') }
-                'missingLastMap' { $rows = $rows.Replace(" | Button=• 8. $(Get-LobbyLabel 'rooms.unfinished-layout')",'') }
-                'staleMapBullet' { $rows = $rows.Replace('Button=• 6. ','Button=6. ') }
+                'missingLastMap' { $rows = $rows.Replace(" | Button=✓ 8. $(Get-LobbyLabel 'rooms.unfinished-layout')",'') }
+                'staleMapBullet' { $rows = $rows.Replace('Button=✓ 6. ','Button=6. ') }
             }
         } else {
             $hash = Get-FixtureDigest $cfg
@@ -1079,7 +1081,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'guestReleaseButton' { $rows = $rows.Replace('view=odds-pair active=[','view=odds-pair active=[Button=Set Death to auto | ') }
                 'untranslatedGuest' { $rows = $rows.Replace('Value=Player limit/12','Value=总人数/12') }
                 'translatedMissing' { $rows = $rows.Replace('Value=总人数/12','Value=Player limit/12') }
-                'wrongTaskOrder' { $rows = $rows.Replace('Value=Both microwaves/On | Value=Both toilets/On','Value=Both toilets/On | Value=Both microwaves/On') }
+                'wrongTaskOrder' { $rows = $rows.Replace('Value=Run both microwaves/On | Value=Clog both toilets/On','Value=Clog both toilets/On | Value=Run both microwaves/On') }
                 'guestFillPreset' {
                     $title = Get-LobbyLabel 'host.fill' $true
                     $rows = $rows.Replace("Value=$title/On","Value=$title/Off")

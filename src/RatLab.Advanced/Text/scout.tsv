@@ -5,6 +5,6 @@ scout.tip	厨师看见你时，屏幕朝他的那一侧会亮。他完全隐身�
 scout.note	隔着墙也能看见厨师和最近的任务，厨师隐身也没用。用多久扣多久，最少扣 1.5 秒。厨师看见你时，屏幕朝他的那一侧会亮。	See the chef and the nearest task through walls, even if the chef is cloaked. You spend what you use, 1.5s at least. The screen edge facing the chef glows when they see you.
 scout.reserve	侦察储备（秒）	Scan reserve (s)
 scout.rest	侦察回充等待（秒）	Scan refill delay (s)
-scout.refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
+scout.refill	每补回 1 秒需时（秒）	Refill time per second (s)
 scout.action	侦察	Scout
 scout.stop	结束侦察	Stop scouting

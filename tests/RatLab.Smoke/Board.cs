@@ -25,6 +25,9 @@ internal sealed class Board : IPanelView
     private bool _disposed, _bulk;
     private int _switches;
     public bool Expanded => UiProbe.Expanded;
+    public bool Muted { private get; set; }
+    // What Muted was before each open group. A group that is off fades its own rows.
+    private readonly List<bool> _muted = new();
 
     public void Dispose()
     {
@@ -49,12 +52,14 @@ internal sealed class Board : IPanelView
         UiProbe.Marks.Clear();
         UiProbe.Pins.Clear();
         UiProbe.Changes.Clear();
+        UiProbe.Faded.Clear();
         UiProbe.Tab = UiProbe.Pane = UiProbe.Footer = UiProbe.Status = null;
         UiProbe.Listing = UiProbe.StatusAlert = UiProbe.FooterPin = false;
         UiProbe.MapChoices = null;
         UiProbe.Visible = visible;
         UiProbe.LobbyNote = lobbyNote;
         _groups.Clear();
+        _muted.Clear();
         _cards.Clear();
         _switches = 0;
         if (lobbyNote && UiProbe.Press("lobby note"))
@@ -105,6 +110,7 @@ internal sealed class Board : IPanelView
     public bool? Layout(string tab, bool list)
     {
         UiProbe.Listing = list;
+        Muted = false;
         if (!_bulk)
             return null;
         if (Pressed(Plugin.Copy["board.all-on"]))
@@ -128,6 +134,8 @@ internal sealed class Board : IPanelView
                 next = !next;
             // Begin clears the probe. A duplicate on this page should fail instead of hiding the first row.
             UiProbe.Toggles.Add(title, next);
+            if (Muted)
+                UiProbe.Faded.Add(title);
         }
         return Pressed(title + " ›");
     }
@@ -143,14 +151,24 @@ internal sealed class Board : IPanelView
         // Modules share a card of a paper tab by its key, and only the first one writes the heading.
         bool shared = !UiProbe.Listing && _groups.Count == 0 && !_cards.Add(key);
         _groups.Add(key);
+        _muted.Add(Muted);
         bool on = value ?? false;
         if (shared || key == ChangesCard || (title.Length == 0 && !value.HasValue))
             return on;
         UiProbe.PageRows.Add(title);
-        return value.HasValue ? Switch(title, on, initial) : on;
+        if (!value.HasValue)
+            return on;
+        on = Switch(title, on, initial);
+        Muted |= !on;
+        return on;
     }
 
-    public void EndGroup() => _groups.RemoveAt(_groups.Count - 1);
+    public void EndGroup()
+    {
+        _groups.RemoveAt(_groups.Count - 1);
+        Muted = _muted[_muted.Count - 1];
+        _muted.RemoveAt(_muted.Count - 1);
+    }
 
     // The note of changes on the Match tab is read on its own, apart from the rules around it.
     private bool InChanges => _groups.Contains(ChangesCard);
@@ -196,6 +214,8 @@ internal sealed class Board : IPanelView
         if (!Panel.ReadOnly && Pressed(title))
             value = !value;
         UiProbe.Toggles.Add(title, value);
+        if (Muted)
+            UiProbe.Faded.Add(title);
         Pin(title, value ? 1 : 0, start);
         return value;
     }
