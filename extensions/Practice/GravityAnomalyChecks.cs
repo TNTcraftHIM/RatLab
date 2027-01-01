@@ -10,7 +10,7 @@ namespace RatLab.Practice;
 internal static partial class RoomChecks
 {
     private static readonly string[] PrimitiveMeshNames = { "Cube", "Sphere", "Capsule", "Cylinder", "Plane", "Quad" };
-    private static readonly string[] StockDonorHints = { "table_", "stoel_", "kruk_", "kratje", "menu", "painting", "Cube.320", "Plane.021" };
+    private static readonly string[] StockDonorHints = { "table_", "stoel_", "kruk_", "kratje", "menu", "painting", "WineBottle", "Cube.320", "Plane.021" };
 
     // 两处翻桌掩体和斜坡用真实角色输入。鼠从斜坡经浮桌、木箱连跳到末台，最后走下落地。
     private static IEnumerator CheckGravityAnomaly()
@@ -132,17 +132,20 @@ internal static partial class RoomChecks
         Expect("zero NetworkObject clones under anomaly root",
             root.GetComponentsInChildren<Unity.Netcode.NetworkObject>(true).Length == 0);
 
-        // 顶棚倒悬宴会：全无碰撞、无刚体、renderer.bounds.min.y >= 2.85m。
+        // 顶上飘着的东西：没有碰撞和刚体，高过厨师的头，也高过老鼠从任何家具、浮台、斜坡跳得到的地方。
         var ceiling = root.Find(NativeGravityAnomaly.CeilingGroupName);
         var ceilingRenderers = ceiling ? ceiling.GetComponentsInChildren<MeshRenderer>(true) : System.Array.Empty<MeshRenderer>();
         float minPropY = ceilingRenderers.Length > 0 ? ceilingRenderers.Min(r => r.bounds.min.y) : 0f;
-        Expect("six ceiling pieces have no colliders or rigidbodies", ceiling && ceiling.childCount == 6 &&
+        Expect($"{NativeGravityClutter.Count} ceiling pieces have no colliders or rigidbodies", ceiling &&
+            ceiling.childCount == NativeGravityClutter.Count &&
             ceiling.GetComponentsInChildren<Collider>(true).Length == 0 &&
             ceiling.GetComponentsInChildren<Rigidbody>(true).Length == 0 &&
-            ceilingRenderers.Length >= 6);
+            ceilingRenderers.Length >= ceiling.childCount);
         Room.Trace($"GravityAnomaly ceilingY={NativeGravityAnomaly.CeilingY:F3} minPropY={minPropY:F3} " +
             $"chefHeadroom={minPropY - 2.36f:F3}m props={ceilingRenderers.Length}");
-        Expect($"ceiling props min.y >= 2.85m (got {minPropY:F3}m)", minPropY >= 2.85f);
+        Expect($"ceiling props clear the chef's head (got {minPropY:F3}m)", minPropY >= NativeGravityAnomaly.MinHeadroomY);
+        if (ceiling)
+            GravityCeilingOutOfReach(ceiling);
 
         // 前厅密集网格净空探测：从 1.25m 向上探测至 2.85m（排除半空跳板自身投影范围）。
         var floatGroup = root.Find(NativeGravityAnomaly.FloatGroupName);
@@ -175,6 +178,39 @@ internal static partial class RoomChecks
         MovedDiningFixtures("anomaly", root, Root);
         GravityObstacles(root, floatGroup, Root);
         return GravityDecks(floatGroup, Root);
+    }
+
+    // 从地面出发一跳一跳往上找鼠站得到的每一处，再看离它一米内的挂件是不是都高过满跳时的头顶。
+    private static void GravityCeilingOutOfReach(Transform ceiling)
+    {
+        // 满跳抬高 1.15 米、鼠高 0.2 米，都在这间练习房里量过。一格 20 厘米，够分清盘子和椅背。
+        const float jump = 1.15f, body = .2f, cell = .2f, near = 1f;
+        var waiting = new System.Collections.Generic.List<Vector3>();
+        for (float x = 2.2f; x <= 15.8f; x += cell)
+            for (float z = -9f; z <= 8.8f; z += cell)
+                foreach (var hit in Physics.RaycastAll(new Vector3(x, 4.1f, z), Vector3.down, 5f,
+                             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (hit.normal.y > .6f && !hit.collider.GetComponentInParent<PlayerController>())
+                        waiting.Add(hit.point);
+        static float Apart(Vector3 a, Vector3 b) => LayoutDrills.Flat(a - b).sqrMagnitude;
+        var standing = waiting.Where(p => p.y < .12f).ToList();
+        waiting.RemoveAll(p => p.y < .12f);
+        for (var next = standing; next.Count > 0;)
+        {
+            next = waiting.Where(p => standing.Any(q => p.y - q.y <= jump && Apart(p, q) < near * near)).ToList();
+            standing.AddRange(next);
+            waiting.RemoveAll(next.Contains);
+        }
+        var low = new System.Collections.Generic.List<string>();
+        foreach (Transform piece in ceiling)
+        {
+            var box = NativeGravityAnomaly.MeasureMeshBounds(piece);
+            float top = standing.Where(p => Apart(p, box.ClosestPoint(p)) < near * near).Select(p => p.y).DefaultIfEmpty().Max();
+            if (box.min.y < top + jump + body || box.max.y > 4.3f)
+                low.Add($"{piece.name} {box.min.y:F2}..{box.max.y:F2} above {top:F2}");
+        }
+        Check($"anomaly ceiling pieces stay out of a rat's jump and under the boards [{string.Join("; ", low)}]",
+            standing.Count > 1000 && low.Count == 0);
     }
 
     private static bool GravityObstacle(Collider c) => c && !c.GetComponentInParent<PlayerController>() &&

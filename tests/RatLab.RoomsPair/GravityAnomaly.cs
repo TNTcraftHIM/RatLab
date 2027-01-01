@@ -306,7 +306,7 @@ public sealed partial class TrioProbe
             var ceilingRenderers = ceilingGroup.GetComponentsInChildren<Renderer>(true).Where(r => r.enabled).ToArray();
             ceilingProps = ceilingGroup.childCount;
             minPropY = ceilingRenderers.Length > 0 ? ceilingRenderers.Min(r => r.bounds.min.y) : 0f;
-            Require(ceilingProps == 6 && ceilingCols == 0 && ceilingY >= 3.80f && minPropY >= 2.85f,
+            Require(ceilingProps == 44 && ceilingCols == 0 && ceilingY >= 3.80f && minPropY >= 2.85f,
                 "ceiling banquet has zero colliders and clears 2.85m headroom");
 
             var floatGroup = rootObj.transform.Find(GravityFloatName);

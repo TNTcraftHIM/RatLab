@@ -114,7 +114,7 @@ public sealed partial class TrioProbe
         {
             var above = bounds.center + offset;
             above.y = bounds.max.y + .25f;
-            var floor = Physics.RaycastAll(above, Vector3.down, bounds.size.y + .55f, Physics.DefaultRaycastLayers,
+            var floor = Physics.RaycastAll(above, Vector3.down, bounds.size.y + .55f, ~0,
                     QueryTriggerInteraction.Ignore).Where(h => !h.rigidbody && h.normal.y > .65f &&
                     !h.collider.GetComponentInParent<PlayerController>()).OrderBy(h => h.distance).FirstOrDefault();
             if (!floor.collider || Physics.CheckSphere(floor.point + Vector3.up * .125f, .095f,
@@ -222,10 +222,11 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> PlaceTablePaper(PickUpInteractable paper)
     {
+        // The stock table can use a child collider on Ignore Raycast. Check the same table on both peers.
+        var table = GameObject.Find("/ReadyTable (6)").transform.Find("table_rectangular (3)");
         if (!IsChef)
         {
             // Release a real carried paper onto a clear part of the stock window table.
-            var table = GameObject.Find("/ReadyTable (6)").transform.Find("table_rectangular (3)");
             var bounds = table.GetComponent<MeshRenderer>().bounds;
             var at = bounds.center;
             at.y = bounds.max.y;
@@ -234,7 +235,7 @@ public sealed partial class TrioProbe
             {
                 var p = at + Vector3.forward * z;
                 if (Physics.Raycast(p + Vector3.up * .30f, Vector3.down, out var hit, .40f,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                        ~0, QueryTriggerInteraction.Ignore) &&
                     hit.collider.transform.IsChildOf(table) && hit.normal.y > .95f &&
                     !Physics.CheckSphere(hit.point + Vector3.left * .20f + Vector3.up * .125f, .10f,
                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
@@ -255,9 +256,8 @@ public sealed partial class TrioProbe
                 paper.OwnerClientId != NetworkManager.ServerClientId)
                 return false;
             var b = paper.GetComponent<Collider>().bounds;
-            return Physics.Raycast(b.center, Vector3.down, out var hit, b.extents.y + .025f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                hit.normal.y > .9f && hit.transform.name.StartsWith("table_rectangular", StringComparison.Ordinal);
+            return Physics.Raycast(b.center, Vector3.down, out var hit, b.extents.y + 2f * Physics.defaultContactOffset,
+                ~0, QueryTriggerInteraction.Ignore) && hit.normal.y >= .9f && hit.collider.transform.IsChildOf(table);
         }, 6);
         yield return Gate("paper-resting");
     }

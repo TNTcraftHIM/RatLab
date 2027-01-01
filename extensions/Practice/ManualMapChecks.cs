@@ -112,6 +112,10 @@ internal static partial class RoomChecks
                 Check("mirror hall moves the window table and leaves ceiling copies intangible", NativeMirrorHall.Active &&
                     Visible(ceiling) && ceiling.childCount >= 30 && !ceiling.GetComponentInChildren<Collider>(true) &&
                     table && Near(table.transform.position, new Vector3(8.03f, 1.13f, 7.25f)));
+                var street = Group(NativeMirrorStreet.GroupName);
+                Check("mirror hall folds the street into the sky without collision or lights", Visible(street) &&
+                    street.GetComponentsInChildren<MeshRenderer>().Length >= 40 && !street.GetComponentInChildren<Collider>(true) &&
+                    !street.GetComponentInChildren<Light>(true));
                 Moonlit();
                 break;
             case 23:

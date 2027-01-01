@@ -74,6 +74,28 @@ internal static partial class RoomChecks
         DrillInput.Move = Vector2.zero;
         Snapshot("mirror-look-up");
 
+        // 家具也照天花板上下翻：桌面、椅子朝向和站在桌上的鼠要同时对得上，差几厘米鼻子就会戳穿倒挂的桌面。
+        var hung = root.Find(NativeMirrorHall.CeilingGroupName);
+        Transform Copy(string name, Vector3 at) => hung.Cast<Transform>().Where(t => t.name == "RatLab · Mirror " + name)
+            .Select(t => t.GetChild(0)).OrderBy(t => LayoutDrills.Flat(t.position - at).magnitude).First();
+        static float Off(Transform copy, Transform source) => new[] { Vector3.zero, Vector3.up, Vector3.forward }.Max(p =>
+        {
+            var expected = source.TransformPoint(p);
+            expected.y = NativeMirrorHall.CeilingY - expected.y;
+            return (copy.TransformPoint(p) - expected).magnitude;
+        });
+        var table = GameObject.Find("ReadyTable_2p (2)").transform.Find("table_round");
+        var chair = GameObject.Find("stoel_thick (9)").transform;
+        float tableOff = Off(Copy("table_round", table.position), table), chairOff = Off(Copy(chair.name, chair.position), chair);
+        Check($"the hanging table and chair are true mirror images, off={tableOff * 100:F1}cm {chairOff * 100:F1}cm", tableOff < .02f && chairOff < .02f);
+        float top = table.GetComponent<MeshRenderer>().bounds.max.y;
+        float below = Copy("table_round", table.position).GetComponent<MeshRenderer>().bounds.min.y;
+        ReorderPosition(rat, new Vector3(table.position.x + .25f, top + .05f, table.position.z + .1f), Vector3.forward);
+        yield return Delay(.5f);
+        float feet = rat.CharacterController.bounds.min.y - top, hanging = below - Figure(rat).position.y;
+        Check($"a rat on the table hangs off the mirrored tabletop, feet={feet * 100:F1}cm root below={hanging * 100:F1}cm",
+            feet is > -.02f and < .1f && hanging > .05f && hanging < .25f);
+
         // 帽子是另外生成的，换上的下一帧整个人影重搭。
         int bare = Drawn(Figure(hidden));
         hidden.HatIndexVar.Value = GameManager.instance.IdToHat.Keys.Max();

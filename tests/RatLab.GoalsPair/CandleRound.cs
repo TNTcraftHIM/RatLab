@@ -98,8 +98,9 @@ public sealed partial class TrioProbe
         foreach (var offset in CandleSides)
         {
             var point = c.transform.position + offset;
+            // Some table surfaces have stock colliders on Ignore Raycast. Aim still uses the normal interaction mask.
             if (!Physics.Raycast(point + Vector3.up * .10f, Vector3.down, out var floor, .16f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || floor.normal.y < .85f ||
+                ~0, QueryTriggerInteraction.Ignore) || floor.normal.y < .85f ||
                 Mathf.Abs(floor.point.y - point.y) > .035f || floor.collider.GetComponentInParent<PickUpInteractable>() ||
                 Physics.CheckSphere(floor.point + Vector3.up * .125f, .098f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 continue;
