@@ -266,7 +266,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **显示与回收。** [TarotHud](../src/RatLab.Advanced/TarotHud.cs) 按身体号查姓名，缺名每 0.2 秒重查。首死翻牌成功后可用新鼠补回本人姓名。恋人双方只看自己分给谁或收到多少点，离体通灵师按原身识别。[旁观者只看姓名和结果](game-copy.md#同一张牌给谁看)。任务书、技能预警和挑战可暂时遮住牌面，4 秒期限照走。切语言重建文字，牌面到期、身体失效或新结果到来时清理缓存。
 
-**赌徒进厨房。** [Gambler.OnUse](../src/RatLab.Advanced/Chefs/Gambler.cs) 调用 [Gamble.Start](../src/RatLab.Advanced/Gamble.cs)。房主在范围内等概率选一只合格鼠，检查遮挡、读条和持物。[BowlStage](../src/RatLab.Advanced/BowlStage.cs) 搭建带碰撞的小厨房，[BowlProps.Build](../src/RatLab.Advanced/BowlProps.Scene.cs) 用原版联网预制体生成三只独立的碗。备妥后让目标鼠在餐厅松口，再核对双方身体。成功开局才开始独立冷却。
+**赌徒进厨房。** [Gambler.OnUse](../src/RatLab.Advanced/Chefs/Gambler.cs) 记下厨师起手位置并亮圈。鼠能趁亮跑出去。圈灭时 `OnTick` 调用 [Gamble.Start](../src/RatLab.Advanced/Gamble.cs)，按原圆心复核距离、遮挡、读条和持物，从仍在圈内的合格鼠中等概率抽一只。空圈不扣冷却。[BowlStage](../src/RatLab.Advanced/BowlStage.cs) 搭建带碰撞的小厨房，[BowlProps.Build](../src/RatLab.Advanced/BowlProps.Scene.cs) 用原版联网预制体生成三只独立的碗。备妥后让目标鼠在餐厅松口，再核对双方身体。成功开局才开始独立冷却。
 
 **入场与操作。** [GambleView](../src/RatLab.Advanced/GambleView.cs) 只接收本人的[阶段通知](protocol.md#赌徒猜碗)。双方各自在拥有端记下返回位置和视角，移动自己的原身体。房主确认鼠已到位，再让它进入指定碗。双方就绪后才开始揭碗倒计时，默认 6 秒。厨师走近揭碗。若揭开遮挡时鼠还按着方向，`GambleView` 会等原版 `GetMove()` 回到零再放行移动。等待期间可转头说话，计时照常。已经松开的鼠可以直接移动，厨师会看见碗动。双方保留原版语音，期间不能用职业技能。旁观者继续在餐厅活动。
 

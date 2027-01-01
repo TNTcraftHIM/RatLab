@@ -189,20 +189,23 @@ internal static class BanishCourse
 internal static class AimFx
 {
     // Record the effect sent to this player, without simulating the mesh or choosing a target.
-    private static (ulong Owner, double Until) _gamble;
+    private static (ChefController Owner, double Until) _gamble;
     internal static void Play(Cast cast)
     {
         var ring = (cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw);
         if (cast.Kind == EffectKind.GambleRing)
         {
             UiProbe.GambleRings.Add(ring);
-            _gamble = cast.Yaw == ExileRingSignal.Lit ? (cast.Actor, cast.Start) : default;
+            if (cast.Yaw == ExileRingSignal.Lit)
+                _gamble = (GameManager.instance.ChefControllers.Find(c => c.NetworkObjectId == cast.Actor), cast.Start);
+            else if (_gamble.Owner && _gamble.Owner.NetworkObjectId == cast.Actor)
+                Clear();
         }
         else
             UiProbe.ExileRings.Add(ring);
     }
-    internal static bool GambleLit(ChefController chef) => chef && chef.NetworkObjectId == _gamble.Owner &&
-        chef.NetworkManager.ServerTime.Time < _gamble.Until;
+    internal static bool GambleLit(ChefController chef) => chef && chef.IsSpawned && _gamble.Owner == chef &&
+        AimRules.RingLit(_gamble.Until, chef.NetworkManager.ServerTime.Time);
     internal static void Clear() => _gamble = default;
     internal static void Preview(ChefController chef) { }
 }

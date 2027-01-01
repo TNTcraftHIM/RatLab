@@ -958,6 +958,9 @@ internal static partial class Scenarios
                     e.Cast.Yaw == signal && new Vector3(e.Cast.X, e.Cast.Y, e.Cast.Z) == point) &&
                 UiProbe.GambleRings.Last() == (Chef.NetworkObjectId, at, point, signal),
                 $"the host and each connected peer get the same gambler ring signal {signal} at {point}");
+            int subscriptions = signal == ExileRingSignal.Lit ? 1 : 0;
+            Require(Chef.HeldRatVar.Subscribers == subscriptions && Chef.HeldObjectVar.Subscribers == subscriptions,
+                $"a wager watches both hands only while the warning is active ({signal})");
         }
         static int Warn()
         {
@@ -1088,6 +1091,27 @@ internal static partial class Scenarios
             Require(!Fighter.EnteredObject && !Chef.IsHoldingItem && Fighter.pickup.grabs == 0,
                 "revealing the rat opens the chase without awarding a capture");
         }
+
+        Begin();
+        int firstWarning = Bus.Sent.Count;
+        Warn();
+        var lit = Effects(firstWarning, EffectKind.GambleRing).Single(e => e.Id == Chef.OwnerClientId).Bytes;
+        var oldChef = Chef;
+        AsGuest(Chef, messages =>
+        {
+            int count = UiProbe.GambleRings.Count;
+            messages.Inject(Scout.OwnerClientId, lit);
+            Require(UiProbe.GambleRings.Count == count, "a bystander cannot light a gambler ring");
+            messages.Inject(0, lit);
+            PressShift(Time.time + .25f);
+            Require(UiProbe.GambleRings.Count == count + 1 && messages.Sent.Count == 0,
+                "the guest chef sees the host's warning and cannot send another press while it is lit");
+            PressShift(Time.time + .25f);
+            Require(messages.Sent.Count == 1 && Is<PressMessage>(messages.Sent[0].Bytes),
+                "a warning that has expired no longer blocks the guest's input");
+        });
+        Require(oldChef.HeldRatVar.Subscribers == 0 && oldChef.HeldObjectVar.Subscribers == 0,
+            "ending the host session during a warning removes both listeners");
 
         // Only the final position relative to the original circle counts. After the chef moves,
         // the host rat is close to the chef but outside the ring, and the opposite is true for Fighter.

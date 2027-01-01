@@ -5,6 +5,8 @@ using System.Linq;
 using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
@@ -42,6 +44,8 @@ public sealed partial class TrioProbe
         harmony.Patch(AccessTools.Method(Advanced("WarpFx"), "Puff"), postfix: Observe(nameof(RingPuff)));
         harmony.Patch(AccessTools.Method(Advanced("Gamble"), "Draw"),
             prefix: Observe(nameof(BeforeBowlDraw)), postfix: Observe(nameof(AfterBowlDraw)));
+        harmony.Patch(AccessTools.Method(typeof(RatController), "FixedUpdate"),
+            prefix: Observe(nameof(BeforePaceStep)), postfix: Observe(nameof(AfterPaceStep)));
     }
 
     private static void ReadGambleEffect(Packet packet, ulong sender)
@@ -252,6 +256,81 @@ public sealed partial class TrioProbe
         rat.TeleportTo(Floor(spot, .125f), Quaternion.identity);
     }
 
+    // A separate motion sample one metre inside the nominal edge. It never triggers the ability.
+    // Count actual rat updates; at 24 render frames/s several physics steps can run in one frame.
+    private sealed class PaceSample
+    {
+        internal Vector3 Center, Start, Finish;
+        internal bool Sprint, Measuring, WrongInput;
+        internal int Steps;
+        internal float Elapsed;
+        internal bool Done => Elapsed >= .5f - .00001f;
+    }
+
+    private static PaceSample _pace;
+
+    private static void BeforePaceStep(RatController __instance)
+    {
+        var p = _pace;
+        if (p == null || p.Done || __instance != _actor)
+            return;
+        var input = InputController.instance;
+        bool moving = input.GetMove().y > .95f && input.GetSprint() == p.Sprint;
+        if (!p.Measuring)
+        {
+            if (!moving)
+                return;
+            p.Measuring = true;
+            p.Start = _actor.CharacterController.bounds.center;
+            p.Center = _chef.CharacterController.bounds.center;
+        }
+        p.WrongInput |= !moving || !_actor.CanControlCharacter() || _actor.IsSprinting != p.Sprint ||
+            _actor.HeldObject || _actor.EnteredObject || _actor.GetCurrentTeleport();
+    }
+
+    private static void AfterPaceStep(RatController __instance)
+    {
+        if (_pace is not { Measuring: true, Done: false } p || __instance != _actor)
+            return;
+        p.Steps++;
+        p.Elapsed += Time.fixedDeltaTime;
+        p.Finish = _actor.CharacterController.bounds.center;
+    }
+
+    private static IEnumerable<Func<bool>> MeasurePace()
+    {
+        var p = new PaceSample { Sprint = _cardsRound == 2 };
+        var temporary = Keyboard.current == null;
+        var keyboard = temporary ? InputSystem.AddDevice<Keyboard>() : Keyboard.current;
+        Require("empty handed stationary runner before the pace sample", Pilot && _actor.CanControlCharacter() &&
+            _actor.CharacterController.isGrounded && GroundPlane(_actor.Velocity).magnitude < .02f &&
+            !_actor.HeldObject && !_actor.IsSprinting && _actor.SprintAmountVar.Value > .5f);
+        _pace = p;
+        PhysicalMouseInput = true;
+        try
+        {
+            InputSystem.QueueStateEvent(keyboard, p.Sprint ? new KeyboardState(Key.W, Key.LeftShift) : new KeyboardState(Key.W));
+            yield return Until("half a second of native rat movement", () => p.Done, 3);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return Until("native rat movement keys released", () => InputController.instance.GetMove() == Vector2.zero &&
+                !InputController.instance.GetSprint() && !_actor.IsSprinting, 1);
+        }
+        finally
+        {
+            _pace = null;
+            PhysicalMouseInput = false;
+            if (temporary)
+                InputSystem.RemoveDevice(keyboard);
+        }
+        int start = DistanceMm(p.Start, p.Center), finish = DistanceMm(p.Finish, p.Center);
+        int travel = DistanceMm(p.Start, p.Finish), ms = Millimeters(p.Elapsed);
+        Require("native pace measured from one metre inside the edge", !p.WrongInput && p.Steps > 0 &&
+            Math.Abs(start - 5000) <= 30 && Math.Abs(ms - 500) <= 25 && travel > 0 && finish > start &&
+            finish - start <= travel + 2 && _notices == 0 && _warning == null);
+        Log($"pace r={_cardsRound} actor={_actor.NetworkObjectId} mode={(p.Sprint ? "sprint" : "walk")} " +
+            $"start={start} finish={finish} travel={travel} ms={ms} steps={p.Steps} escaped={finish > 6000}");
+    }
+
     private static IEnumerable<Func<bool>> CheckEmptyRings()
     {
         yield return CardsGate("ring-lane", Host ? RunningLane() : "ok");
@@ -261,27 +340,49 @@ public sealed partial class TrioProbe
         if (Cook)
             _chef.TeleportTo(ChefFloor(origin), Quaternion.LookRotation(direction));
         else if (Pilot)
-            _actor.TeleportTo(Floor(origin + direction * 5.87f, .125f), Quaternion.LookRotation(direction));
+            _actor.TeleportTo(Floor(origin + direction * 5f, .125f), Quaternion.LookRotation(direction));
         else
             ParkOtherRat(_shell, origin);
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+        yield return CardsGate("pace-start");
+        yield return Delay(.75f);
+        if (Pilot)
+            foreach (var step in MeasurePace())
+                yield return step;
+        yield return CardsGate("pace-finished");
+        if (Pilot)
+            _actor.TeleportTo(Floor(origin + direction * 5.87f, .125f), Quaternion.LookRotation(direction));
         foreach (var step in EmptyRing("run", _actor))
             yield return step;
 
         if (_cardsRound == 1)
         {
-            // Use a linked exit in the original restaurant. Face outwards to stay inside its trigger.
-            var tube = Object.FindObjectsByType<TeleportTube>(FindObjectsSortMode.None)
+            // Agree on the very same linked exit. In particular, the chef's local tube visuals are hidden.
+            string Exit() => Object.FindObjectsByType<TeleportTube>(FindObjectsSortMode.None)
                 .Where(t => t.IsSpawned && !t.IsNestTeleporter && t.LinkedTeleporter)
-                .OrderBy(t => t.NetworkObjectId).First();
+                .OrderByDescending(t => t.GetComponentsInChildren<Collider>().Any(c => c.enabled && c.isTrigger))
+                .ThenBy(t => t.NetworkObjectId).First().NetworkObjectId.ToString(CultureInfo.InvariantCulture);
+            yield return CardsGate("tube-id", Host ? Exit() : "ok");
+            ulong tubeId = ulong.Parse(CardsData("host", "tube-id"), CultureInfo.InvariantCulture);
+            var tube = Net.SpawnManager.SpawnedObjects[tubeId].GetComponent<TeleportTube>();
             var mouth = tube.StartPoint.position;
             var outside = GroundPlane(mouth - tube.EndPoint.position).normalized;
+            var middle = Vector3.Lerp(mouth, tube.EndPoint.position, .5f);
             if (Cook)
                 _chef.TeleportTo(ChefFloor(mouth + outside * 1.6f), Quaternion.LookRotation(-outside));
             else if (Partner)
-                _shell.TeleportTo(Vector3.Lerp(mouth, tube.EndPoint.position, .28f), Quaternion.LookRotation(outside));
+                _shell.TeleportTo(middle, Quaternion.LookRotation(outside));
             else
                 ParkOtherRat(_actor, mouth);
             Physics.SyncTransforms();
+            yield return CardsGate("tube-staged");
+            yield return Delay(.65f);
+            var current = _shell.GetCurrentTeleport();
+            Log($"tubeCheck id={tubeId} mouth={mouth:F3} end={tube.EndPoint.position:F3} " +
+                $"rat={_shell.CharacterController.bounds.center:F3} owner={_shell.IsOwner} " +
+                $"inside={current?.NetworkObjectId} visible={tube.Visuals.gameObject.activeInHierarchy} " +
+                $"colliders={tube.GetComponentsInChildren<Collider>().Length}/{tube.GetComponentsInChildren<Collider>(true).Length}");
             yield return Until("native tube overlap before the warning", () => _shell.GetCurrentTeleport() == tube);
             foreach (var step in EmptyRing("tube", _shell))
                 yield return step;

@@ -276,8 +276,8 @@ def chef_facts():
             (("回场时", "On return"), ("鼠通关时，只有你收到回场提示。取消不提示。",
                                    "If the rat wins, only you get a return notice. A cancelled trial gives no notice."))],
         "style.gambler": [
-            (("选鼠时", "Selection"), ("双方都没在读条时才能发动。只找笼外清醒、没躲藏的鼠，隔墙不算。",
-                                    "Neither player can be mid-interaction. It takes an awake rat in the open, outside the cage.")),
+            (("选鼠时", "Selection"), ("圈留在原地，鼠能趁亮跑出去。双方都没在读条，鼠在笼外、清醒且无遮挡才可能被选中。空圈不扣冷却。",
+                                     "Rats can leave the fixed ring while it's lit. Neither player can be mid-interaction. Only awake rats in the open outside the cage qualify. An empty ring costs no cooldown.")),
             (("猜碗时", "Three Bowls"), (
                 "鼠的视野更宽，左、中、右按厨师视角标注。可用语音骗厨师，移动会带动碗。",
                 "The rat gets a wider view. Left, middle and right are shown from the chef's perspective. Rats can bluff, but moving shifts the bowl."))],
