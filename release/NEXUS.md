@@ -1,6 +1,6 @@
 # Rat Lab · Nexus Mods
 
-![A flashlight beam shaped like a flask catches a rat stealing cheese while more eyes watch from the dark](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/cover.jpg)
+![One chef, rats with jobs](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/hero.webp)
 
 **One chef, a kitchen full of rats.** You grab one, and it swaps places with the teammate who came to save it. You chase it into the dining room, and the tables are floating.
 
@@ -10,7 +10,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 ## Rats with tricks
 
-![A rat bursts into a crowd of identical rats around the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/decoys.gif)
+![A rat bursts into a crowd of identical rats around the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/decoys.webp)
 
 **11 roles.** Burst into a crowd of fakes. Leave your body and roam as a ghost. Kick off a wall and glide over the tables. Get carried off, then swap places with a friend so the chef is holding them instead. [Role guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 
@@ -24,7 +24,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 ## Eight restaurants, one address
 
-![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/swap.gif)
+![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/swap.webp)
 
 - **Unfinished Diner.** Half the room is blank. Rats run straight through white furniture, and the chef walks around.
 - **Blood Moon.** A normal restaurant, until thunder puts out the lights and turns the moon red.
@@ -33,7 +33,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 - **Gravity Hall.** Up the ramp and across five floating platforms.
 - **Different Every Night**, **Open Kitchen** and **Closing Time** move the tables, the walls and the back rooms. [Map guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
 
-![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/thunder.gif)
+![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/thunder.webp)
 
 ## More ways to ruin dinner
 

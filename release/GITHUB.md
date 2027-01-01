@@ -10,9 +10,9 @@
 
 Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It gives Versus mode roles to play, new tasks and restaurants that won't stay the way you left them. This is the first public release.
 
-![A rat bursts into a crowd of identical rats around the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/decoys.gif)
-![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/swap.gif)
-![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/thunder.gif)
+![A rat bursts into a crowd of identical rats around the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/decoys.webp)
+![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/swap.webp)
+![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/thunder.webp)
 
 ### Install
 

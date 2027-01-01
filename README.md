@@ -1,6 +1,6 @@
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><img src="release/cover.jpg" width="1600" height="900" alt="A flashlight beam shaped like a flask catches a rat stealing cheese while more eyes watch from the dark"></p>
+<p align="center"><img src="release/shots/hero.webp" width="960" height="480" alt="One chef, rats with jobs. Quick cuts of decoys, lightning, a half-drawn dining room, a gliding rat and a blood moon"></p>
 
 # Rat Lab
 
@@ -11,7 +11,7 @@ Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3
 **[Download](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [Get started](#get-started) · [Role guide](docs/guide/roles.md) · [Map guide](docs/guide/maps.md) · [Full handbook](docs/guide/README.md)
 
 <table>
-<tr><td width="33%" valign="top"><img src="release/gifs/decoys.gif" width="640" height="360" alt="A rat bursts into a crowd of identical rats around the chef"><br>**Grab one. Any one.** Six of them are fake.</td><td width="33%" valign="top"><img src="release/gifs/swap.gif" width="640" height="360" alt="Half the dining room turns blank white and the other half gets its color back"><br>**Half the room is blank.** Rats run straight through it. The chef walks around.</td><td width="33%" valign="top"><img src="release/gifs/thunder.gif" width="640" height="360" alt="The restaurant lights go out and red moonlight pours through the windows"><br>**Thunder rolls.** The lights go out and the moon turns red.</td></tr>
+<tr><td width="33%" valign="top"><img src="release/shots/decoys.webp" width="640" height="360" alt="A rat bursts into a crowd of identical rats around the chef"><br>**Grab one. Any one.** Six of them are fake.</td><td width="33%" valign="top"><img src="release/shots/swap.webp" width="640" height="360" alt="Half the dining room turns blank white and the other half gets its color back"><br>**Half the room is blank.** Rats run straight through it. The chef walks around.</td><td width="33%" valign="top"><img src="release/shots/thunder.webp" width="640" height="360" alt="The restaurant lights go out and red moonlight pours through the windows"><br>**Thunder rolls.** The lights go out and the moon turns red.</td></tr>
 </table>
 
 ## Pick your trouble
