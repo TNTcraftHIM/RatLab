@@ -23,7 +23,7 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six D
 - **Away signs.** While someone is away for a duel, the bowls or a trial, a yellow wet-floor sign stands where they were.
 - **Poisoned traps and a movable cage.** The chef can coat a trap with poison. A caught rat can't treat itself, and by default it dies after 45 seconds unless a teammate helps. The chef can also move the empty cage somewhere else.
 - **5 extra tasks.** Run both microwaves at once, clog both toilets, steal the ring and the reserved sign, relight the long-table candles, or pull 20 paper towels. The regular task sites move around too, and the phone number is new every round.
-- **15 changed restaurants.** The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+- **8 rearranged restaurants.** In **Different Every Night**, every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
 - **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
 - **One settings board.** The host presses **F8** in the lobby. The six tabs are Match, Rats, Chef, Tasks, Maps and Players. The player limit and cage rescue rules have separate controls.
 - **Write your own roles.** Other mods can add rat roles and chef styles. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
@@ -78,7 +78,7 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 - **暂离牌。** 有人去决斗、猜碗或闯关时，原地立着一块黄色地滑牌。
 - **药夹和搬笼。** 厨师可以给鼠夹抹药。被夹中的老鼠自己治不了，默认 45 秒内没有队友来治就会死。厨师还能把空笼子搬到别处。
 - **5 项额外任务。** 同时开两台微波炉、堵上男女厕的马桶、偷走戒指和预订牌、吹灭长桌蜡烛再点回来，或者抽 20 张纸。原版任务也会换地方，电话号码每局重抽。
-- **15 张变了样的餐厅。** **沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
+- **8 张重排餐厅。** **每晚都不一样**让每局开门，餐厅都和上次不一样。桌椅换了位置，房间对调，或者多出一间房。**沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。
 - **设置都在一张板上。** 房主在大厅按 **F8**，六个页签是本局、老鼠、厨师、任务、地图和玩家。人数上限和开笼规则可以单独调。
 - **可以写自己的职业。** 别的模组能加老鼠职业和厨师流派。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)

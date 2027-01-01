@@ -126,14 +126,14 @@
 | 10～14 | 扩建加隔断 | 房间顺序同 4～8，实际房间号为网络房型减 9。洞口由种子决定 |
 | 15 | 传菜间 | `Room = 6`，`Screen = 0`，仅手选 |
 | 16 | 传菜间加隔断 | `Room = 6`，`Screen = 1～3`，仅手选。隔断洞口由种子决定 |
-| 17 | 办公室与储藏室对调 | `Room = 7`，`ReorderLayout = 1`，只换后场 |
-| 18 | 前厅长桌横摆 | `Room = 8`，`ReorderLayout = 2`，只换前厅 |
-| 19 | 长桌横摆与后场对调 | `Room = 9`，`ReorderLayout = 3`，同时调整前后场 |
-| 20 | 长桌居中 | `Room = 10`，`ReorderLayout = 4`，同时调整前后场 |
-| 21 | 四桌换位 | `Room = 12`，`ReorderLayout = 8`，只移前厅四组桌椅，长桌原位 |
-| 22 | 两间房，四张桌 | `Room = 13`，`ReorderLayout = 9`，四桌换位并对调后场，长桌原位 |
-| 23 | 三门配货间 | `Room = 14`，`ReorderLayout = 11`，仅手选，保留长桌 |
-| 24 | 环廊餐厅 | `Room = 15`，`ReorderLayout = 12`，仅手选，同时开放书柜北廊 |
+| 17 | 办公室与储藏室对调 | 由 `Room = 7`「每晚都不一样」抽取，`ReorderLayout = 1`，只换后场 |
+| 18 | 前厅长桌横摆 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 8` 归一到 7），`ReorderLayout = 2`，只换前厅 |
+| 19 | 长桌横摆与后场对调 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 9` 归一到 7），`ReorderLayout = 3`，同时调整前后场 |
+| 20 | 长桌居中 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 10` 归一到 7），`ReorderLayout = 4`，同时调整前后场 |
+| 21 | 四桌换位 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 12` 归一到 7），`ReorderLayout = 8`，只移前厅四组桌椅，长桌原位 |
+| 22 | 两间房，四张桌 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 13` 归一到 7），`ReorderLayout = 9`，四桌换位并对调后场，长桌原位 |
+| 23 | 三门配货间 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 14` 归一到 7），`ReorderLayout = 11`，保留长桌 |
+| 24 | 环廊餐厅 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 15` 归一到 7），`ReorderLayout = 12`，同时开放书柜北廊 |
 | 25 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs) | `Room = 16`，`ReorderLayout = 13`，可手选或由 11 抽取 |
 | 26 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) | `Room = 17`，`ReorderLayout = 15`，可手选或由 11 抽取 |
 | 27 | 血月烛海 | `Room = 18`，`ReorderLayout = 17`，仅手选 |
@@ -146,7 +146,7 @@
 
 - 「单间扩建 → 扩建房间」选随机，只接受网络房型 4～8、10～14。传菜间须指定。
 - 「随机大改」保存 `Room = 11`，只抽 16 号开放厨房或 17 号失重厅，各占 1/2。提议和复核只接受网络房型 25 或 26。
-- 「手选地图 → 地图」按 `ShortcutRoute.ManualMaps` 排列。下标 0～14 依次映射 `Room = 16、17、14、15、7、8、9、10、12、13、18、20、21、22、23`。15 张都能手选，其中网络房型 17～24、27、29～32 仅能手选。所有重排的有效隔断值均为 0。
+- 「手选地图 → 地图」按 `ShortcutRoute.ManualMaps` 排列，共 8 项。下标 0～7 依次映射 `Room = 16、17、7、18、20、21、22、23`。其中 `Room = 7`「每晚都不一样」每局从 8 套布局（网络房型 17～24）中无连续重复地抽一种并直接发送该局实际房型，不新增网络房型或消息字段；旧配置保存的 `Room = 8～10、12～15` 均归一到 `Room = 7`。网络房型 27、29～32 仅能手选。所有重排的有效隔断值均为 0。
 
 `RoomsPlugin.ExpansionChoice` 在 `Mode = 1` 时仍用 `Room + 1` 做内部复核。大厅快照只同步当前选项名和可选标签，例如随机大改用 `@rooms.choose|rooms.random-reorder`，手选开放厨房用 `@rooms.map|rooms.open-kitchen-layout`。
 

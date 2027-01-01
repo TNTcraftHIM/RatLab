@@ -46,7 +46,7 @@ flowchart BT
 [MapLoader](../extensions/RatLab.MapLoader/README.md)为房主提供只读场景快照。[Rooms](../extensions/RatLab.Rooms/README.md)处理 **F8 → 地图** 里的选项，可选原版餐厅或自制地图。地图扩展随完整包安装。房主确认餐厅地形前，通过 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs) 查询 Advanced，由后者核对自己的预设与同版报告。游戏内的设置入口、同版条件与加载回执见[地图协议](protocol.md#地图扩展联机)。
 
 - 原版餐厅在「餐厅布局」行选择保持原图、随机大改、手选地图、单间扩建或原房重组挑战。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。单间扩建的随机项只抽前五种，传菜间须指定。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 API 和 Advanced。
-- [餐厅重排](protocol.md#消息与编号)沿用扩建的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。「手选地图」按 `ShortcutRoute.ManualMaps` 提供 15 张重排图，每行分别保存配置号、网络房型、场景布局与标题键。[随机大改](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)（`Room = 11`）只从开放厨房和失重厅等概率抽一张。房主发送实际网络房型 25 或 26，确认时按同一名单复核。
+- [餐厅重排](protocol.md#消息与编号)沿用扩建的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。「手选地图」按 `ShortcutRoute.ManualMaps` 提供 8 张重排图（开放厨房、失重厅、每晚都不一样，以及五张整厅图）。其中「每晚都不一样」（`Room = 7`）每局从 8 套内部重排布局（5 套桌椅重排、办公室与储藏室对调、三门配货间、环廊餐厅，对应网络房型 17～24）中无连续重复地抽一种并沿用既有网络房型发送；旧配置保存的 `Room = 8～10、12～15` 均归一到 `Room = 7`。[随机大改](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)（`Room = 11`）只从开放厨房和失重厅等概率抽一张。房主发送实际网络房型 25 或 26，确认时按同一名单复核。
 
   选图时，[RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 只把实际选中的编号写到 `[Match] Room`。本次运行内切到其他布局后再回「手选地图」，默认选回上次手选项。没有记录时从开放厨房开始。展开面板的页号只存在本机，选择不同的地图才改 `Room`。切换地图来源或餐厅布局会收起列表。
 - [单人练习](../extensions/Practice/README.md#整张餐厅)的 H 菜单共 8 类、54 行、85 项，40 行直达、14 行展开。「整张餐厅」17 项和「餐厅通道」3 项共用 19 种布局。[练习选项](../extensions/Practice/ReorderLab.cs) `Choice = 12、13` 分别对应联机 `Room = 14、15`。16～23 号直接沿用联机手选编号，其中 19 号空着。18、20～23 号在「整厅异象」中选择。编号和实际布局见[地图协议](protocol.md#消息与编号)。
@@ -60,9 +60,9 @@ flowchart BT
 
 **四桌与长桌分别判断。** 布局 8、9 的 `WithFourTables` 为真，保留长桌、壁炉两侧座椅和 38 号酒瓶点。Tab 图按真实桌面绘制长桌、一张四人桌和三张圆桌。布局 9 叠加布局 1 的后场对调，厨房西门通向储藏室，南门通向办公室，图上补画移位后的通风管。联机的 `BackRoomsSwapped` 只含 1、3、4、9，`LongTableMoved` 只含 2、3、4。
 
-**三门配货间。** 手选 `Room = 14` 发送房型 23。[NativeDispatch.Select](../extensions/RatLab.Rooms/NativeDispatch.cs) 在原版生成物品前选定要迁移的货架和刷物点。`Place` 阶段由 [NativeAnnex.BuildReorderedRoom](../extensions/RatLab.Rooms/NativeAnnex.cs) 搭好西侧房间，三扇门分别通办公室、厨房和储藏室。原房保留原名，长桌和 38 号酒瓶点不动。
+**三门配货间。** 由「每晚都不一样」（`Room = 7`）抽中时发送房型 23（旧配置 `Room = 14` 归一到 7）。[NativeDispatch.Select](../extensions/RatLab.Rooms/NativeDispatch.cs) 在原版生成物品前选定要迁移的货架和刷物点。`Place` 阶段由 [NativeAnnex.BuildReorderedRoom](../extensions/RatLab.Rooms/NativeAnnex.cs) 搭好西侧房间，三扇门分别通办公室、厨房和储藏室。原房保留原名，长桌和 38 号酒瓶点不动。
 
-**环廊餐厅。** 手选 `Room = 15` 发送房型 24。[NativeEastLoop.Select](../extensions/RatLab.Rooms/NativeEastLoop.cs) 把厨师出生点移到厨房东门内，迁移货架、刷物点、水槽与纸巾架。`NativeReorder.Place` 搭好[书柜北廊](../extensions/RatLab.Rooms/NativeNorth.cs)和东侧通路，储藏室东门通洗手间前室，西侧通风管保留。地图由 `NativeNorthMap` 与 [NativeEastMap](../extensions/RatLab.Rooms/NativeEastMap.cs) 合绘。若客机厨师已在旧点生成，只有拥有端在加载遮罩内、获放行前才可[对齐出生点](hooks.md#地图扩展接入点)。
+**环廊餐厅。** 由「每晚都不一样」（`Room = 7`）抽中时发送房型 24（旧配置 `Room = 15` 归一到 7）。[NativeEastLoop.Select](../extensions/RatLab.Rooms/NativeEastLoop.cs) 把厨师出生点移到厨房东门内，迁移货架、刷物点、水槽与纸巾架。`NativeReorder.Place` 搭好[书柜北廊](../extensions/RatLab.Rooms/NativeNorth.cs)和东侧通路，储藏室东门通洗手间前室，西侧通风管保留。地图由 `NativeNorthMap` 与 [NativeEastMap](../extensions/RatLab.Rooms/NativeEastMap.cs) 合绘。若客机厨师已在旧点生成，只有拥有端在加载遮罩内、获放行前才可[对齐出生点](hooks.md#地图扩展接入点)。
 
 **开放厨房与失重厅。** `Room = 16` 对应房型 25、布局 13。[开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)打开北、东拱门，移动中岛和服务铃，增加屏风与南巷。`RoomStations.RevealOpenings` 让从拱门和南巷望得见的几间原房脱离旧墙的遮挡表，保留碰撞与主题开关。`Room = 17` 对应房型 26、布局 15。[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)增加倒悬餐桌、翻桌掩体、斜坡和两处跳台，沿用原版重力。进出两图时由 `NativeReorder` 调用各自的 `Select`、`Build`、`Draw` 与 `Reset`。练习课 `Choice` 与这两张图的 `Room` 号相同。
 
@@ -115,7 +115,7 @@ flowchart BT
 | 23 | 沉船餐厅 | 30 |
 | 24 | [没画完的餐厅](design.md#没画完的餐厅)，前厅分成有颜色和白模两半，定时对调，不挪家具 | 32 |
 
-联机可手选 15 张重排图。`Room = 11`「随机大改」只在开放厨房和失重厅中等概率抽取，分别返回布局 13 或 15。其余重排只支持手选。[菜单顺序与配置号](protocol.md#消息与编号)由 [ManualMaps](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 映射。不要按菜单下标推算布局。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的布局 5～7、10 不占用联机房型。
+联机内部保留上述 15 套重排布局（网络房型 17～27、29～32），大厅「手选地图」收拢为 8 个选项：`Room = 7`「每晚都不一样」每局从布局 1、2、3、4、8、9、11、12（网络房型 17～24）中无连续重复地抽一种，旧配置 `Room = 8～10、12～15` 归一到 7；`Room = 11`「随机大改」只在开放厨房和失重厅中等概率抽取，分别返回布局 13 或 15；其余 7 张固定重排图（16、17、18、20～23）直接手选。[菜单顺序与配置号](protocol.md#消息与编号)由 [ManualMaps](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 映射。不要按菜单下标推算布局。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的布局 5～7、10 不占用联机房型。
 
 后场对调匹配布局 1、3、4、9，横摆长桌匹配 2、3、4，转动中岛匹配 13、16。失重厅与打烊搬家共用东坡限制，避开 5、6 号法阵点。[任务摆位筛选](protocol.md#餐厅摆位与微波炉)由任务模块按实际布局处理。
 
