@@ -982,7 +982,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertNotIn("[Skills] " + retired, index)
         self.assertEqual(index["[Match] MoveEmptyCage"], pages["page.common"] + " → 厨师可搬空笼")
         self.assertEqual(index["[Chef] QuickCarry"], pages["page.common"] + " → 大房抱鼠加速")
-        self.assertEqual(index["[Chef] TaskKick"], pages["page.common"] + " → 任务回退")
+        self.assertEqual(index["[Chef] TaskKick"], pages["page.common"] + " → 厨师可破坏进度")
 
     def test_tarot_draw_settings_have_their_own_host_pages(self):
         root = build.ADVANCED

@@ -64,13 +64,13 @@ internal static partial class RoomChecks
 
     private static int PaperSheets() => Object.FindObjectsByType<PaperSheet>(FindObjectsSortMode.None).Length;
 
-    // 用正式抽签放进开局两项之一，再打开原版结算。
+    // 录像带占住首位。纸架可用时，练习指定的抽纸任务应落在第二位。
     private static Interactable PaperRound(GameManager game)
     {
         TestingGoalLock = true;
         game.InTestModeVar.Value = false;
         PracticeGoals.Replace((int)GameGoal.PlayTape, (int)GameGoal.ChewCables, (int)GameGoal.RingBell, (int)GameGoal.HackComputer);
-        ServiceTask.Draw(game, GoalPool.Paper | GoalPool.Priority);
+        ServiceTask.DrawPractice(game, GoalPool.Paper);
         var rack = GameObject.Find("paper dispenser");
         Check("paper draw replaces one opening goal and hangs one local prompt on the dispenser", game.ChosenGoals[1] == (int)ServiceTask.Paper &&
             game.ChosenGoals.Count == 4 && rack.GetComponents<PaperDispenser>().Length == 1 && !rack.GetComponent<PaperDispenser>().IsSpawned &&

@@ -33,11 +33,11 @@ internal static class TestTasks
         _current = (game, goal, PracticeGoals.Snapshot());
         try
         {
-            // 三星加一张备用。给正式抽签留下两个可换的开局位置，不预填扩展任务或完成标记。
+            // 三星加一张备用。开局只指定要试的任务，实物条件由正式任务核对。
             game.InTestModeVar.Value = false;
             PracticeGoals.Replace((int)GameGoal.RingBell, (int)GameGoal.ChewCables,
                 (int)GameGoal.HackComputer, (int)GameGoal.PushBottle);
-            ServiceTask.Draw(game, TestCatalog.TaskKeys[goal].Pool | GoalPool.Priority);
+            ServiceTask.DrawPractice(game, TestCatalog.TaskKeys[goal].Pool);
             if (!ServiceTask.Revealed(goal))
                 throw new InvalidOperationException($"The restaurant cannot offer {entry.Id}.");
             ServiceTask.Tick();
