@@ -170,7 +170,7 @@
 | 沉船餐厅开局水边 z = 2、北墙水深 0.35 米，沉到底 z = −2.8、0.74 米，倾角 3 度到 3.7 度 | `NativeFloodedBistro.cs StartShore` `NativeFloodedBistro.cs StartDepth` `NativeFloodedBistro.cs EndShore` `NativeFloodedBistro.cs EndDepth` | 推算 | 壁炉处水深 0.17 米，低于木柴 0.231 米，火不会泡在水里。水深和倾角没有依据，只能试玩 | 重跑沉船检查，再问几个人晕不晕 |
 | 沉船餐厅从开局沉到底共 20 秒，四星局每项任务约 7 秒 | `NativeFloodedBistro.cs SinkSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看涨水时站在水边的人反应得过来吗 |
 | 沉船餐厅镜头在水下时整屏乘 (0.85, 0.97, 1.0)，变形强度 0.2，中心每 6 秒绕一圈，0.2 秒淡入淡出 | `NativeFloodUnder.cs Tint` `NativeFloodUnder.cs Bend` `NativeFloodUnder.cs SwayPeriod` `NativeFloodUnder.cs Fade` | 没有依据 · 只能试玩 | 练习副本里隔 1 秒拍两张比对，屏宽 1280 时画面边缘挪约 6 个像素，准星附近约 1 个 | 问几个人在深水里待一分钟晕不晕 |
-| 沉船餐厅水面折射率 1.1、厚 0.8 米，波纹强度 2，水色不透明度 0.12 到 0.26 | `NativeFloodSurface.cs Index` `NativeFloodSurface.cs Thick` `NativeFloodSurface.cs Ripple` `NativeFloodSurface.cs Depths` | 没有依据 · 只能试玩 | 真水是 1.33，调低后斜看 45 度时水底只偏约 7 厘米，抓鼠不偏。站着的厨师看月光里的鼠，和地板的亮度差没水时是 31%，这一档 17%，原来的浓水 10%。暗处的鼠没水时也只差 1～2 级亮度（满分 255），有没有水都难认 | 厨师在深水区找一只不动的鼠，和干地比用时 |
+| 沉船餐厅水面折射率 1.1、厚 1.2 米，波纹强度 1.2，水底染色 (0.4, 1, 1)，水色不透明度 0.05 到 0.10，自发光 1.4 | `NativeFloodSurface.cs Index` `NativeFloodSurface.cs Thick` `NativeFloodSurface.cs Ripple` `NativeFloodSurface.cs Stain` `NativeFloodSurface.cs WaterGlow` | 没有依据 · 只能试玩 | 真水是 1.33，调低后斜看 45 度时水底偏约 10 厘米，这是算的，没实际抓过。站着的厨师看月光里的鼠，和地板的亮度差没水时是 31%，这一档 17%，最早盖得浓的水 10%。暗处的鼠没水时也只差 1～2 级亮度（满分 255），有没有水都难认 | 厨师在深水区抓一只不动的鼠，看抓不抓偏，再和干地比找到它的用时 |
 | 打烊搬家坡高 0.99、宽 1.16 米 | `NativeClosingTime.cs RampHeight` `NativeClosingTime.cs RampWidth` | 没有依据 · 在范围内 | 低于原版 2 米摔晕高度。坡约 20°，跟失重厅的 19° 接近 | 厨师抱鼠走一遍 |
 | 没画完的餐厅每 24 秒两半对调，提前 2 秒预告 | `NativeUnfinishedDiner.cs HalfCycle` `NativeUnfinishedDiner.cs Warning` | 没有依据 · 只能试玩 | 24 秒厨师能走 77 米，鼠冲刺 40 米 | 看鼠是否只待在白的那半，厨师是否觉得被牵着走 |
 | 没画完的餐厅阶梯凳 0.60、1.20、1.78 米，瞭望椅座面 1.80 米 | `NativeUnfinishedDiner.cs Stretch` | 推算 | 每级不超过[走跳复核](../slot-review.md#15-与-16-号点的走跳)实跳过的 0.706 米，最高处低于[摔晕高度 2 米][规则]。两个主题自检量过高度，没实跳 | 老鼠连跳三级，再从桌面上椅子 |
@@ -179,7 +179,7 @@
 | 失重厅坡高 1.00，浮桌 1.48，浮箱 1.10 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` | 推算 | 都低于[摔晕高度 2 米][规则]，最大一跳 0.48 米。[单人检查 73 项通过](../history/verification-to-v53.md) | 重跑失重厅检查 |
 | 头顶净空失重厅 2.90、镜厅 2.75，拼房门高 2.55 米 | `NativeGravityAnomaly.cs MinHeadroomY` `NativeMirrorHall.cs MinHeadroomY` `RoomPlan.cs DoorHeight` | 推算 | 都高过厨师的 2.36 米。三张图留的余量不一样，没写原因 | 重算 |
 | 镜厅里厨师的倒影缩到一半 | `NativeMirrorFigures.cs ChefTop` | 推算 | 天花板 4.30 米，厨师连帽子实测 2.86 米。帽尖对帽尖，(4.30 − 2.86) ÷ 2.86 = 0.50 | 重跑镜厅检查 |
-| 沉船餐厅和镜厅的月光是原版那盏的 16 倍和 60 倍，窗边和天花板的补光 | `NativeFloodLight.cs MoonStrength` `NativeMirrorHall.cs MoonStrength` `NativeMirrorHall.cs CoolStrength` | 没有依据 · 只能试玩 | 练习副本里同一机位拍照比过。平均亮度（满分 255）大厅机位是原版 12、沉船 15、镜厅 20，往北窗看是 26、36、48，沉船北窗前贴近水面的机位是 50 | 房主看对比图，再问站在窗前的人刺不刺眼 |
+| 沉船餐厅和镜厅的月光是原版那盏的 16 倍和 60 倍，窗边和天花板的补光 | `NativeFloodLight.cs MoonStrength` `NativeMirrorHall.cs MoonStrength` `NativeMirrorHall.cs CoolStrength` | 没有依据 · 只能试玩 | 练习副本里同一机位拍照比过。平均亮度（满分 255）大厅机位是原版 12、沉船 15、镜厅 20，往北窗看是 26、35、48，沉船北窗前贴近水面的机位是 45 | 房主看对比图，再问站在窗前的人刺不刺眼 |
 | 沉船餐厅水里跑过 1.44 米/秒才有水声和水花 | `NativeFloodSplash.cs Running` | 推算 | 原版推力和阻力算出走 1.20、冲刺 1.68 米/秒，取正中间。叼东西时一起乘 0.7。厨师没有冲刺，站着走 3.2 米/秒算跑，蹲走 1.6 米/秒不算 | 重跑沉船检查 |
 | 水花每步鼠 16 滴、厨师 40 滴，鼠的水声放大一倍 | `NativeFloodSplash.cs RatDrops` `NativeFloodSplash.cs ChefDrops` `NativeFloodSplash.cs RatVolume` | 没有依据 · 只能试玩 | 鼠的湿脚步在 5 米外只比底噪高 8 分贝 | 厨师隔 5 米和 10 米听一遍，看能不能判断方向 |
 | 宴厅两桌间过道 1.45 米 | `NativeColossalBanquet.cs TableEastCenter` `NativeColossalBanquet.cs TableWestCenter` | 推算 | 桌边相距 2.33 米，减去内侧椅子 0.88，比原版门宽 1.20 | 重算 |
