@@ -1,6 +1,6 @@
 # 项目状态
 
-**v57（`0.0.57`）是开发版，尚未公开。** 测试包沿用开发号。[房主同意首发](decisions.md#发布和权限)后才改为 `1.0.0`，再按[发布清单](distribution.md#公开那天一次做完)打包和验收。开发分支是 `origin/review/next`。
+**首发准备中，尚未公开。** 交给玩家的内测包逐批升号，已交付的版本见[验证记录](verification.md#首发前的内测交付)。集成分支为 `codex/release-next`，开发主线为 `origin/review/next`。[房主同意首发](decisions.md#发布和权限)后再切换至 `1.0.0`，按[发布清单](distribution.md#公开那天一次做完)打包和验收。
 
 这是全项目唯一的任务账，合入 `review/next` 时由合入的人更新。做完的条目经另一个代理或房主复核后删掉，结果写进[验证记录](verification.md)或[变更记录](../CHANGELOG.md)，经过留给 Git。新条目接着最大的编号往下排，编号不重用。
 
