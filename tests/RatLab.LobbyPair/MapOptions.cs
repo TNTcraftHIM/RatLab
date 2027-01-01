@@ -130,7 +130,7 @@ public sealed partial class TrioProbe
     private static CustomButton Arrow(Transform row, string caption) =>
         row.GetComponentsInChildren<CustomButton>().Single(b => Texts(b.transform).Single() == caption);
 
-    private static bool Choice(string title, string selected, int last)
+    private static bool Choice(string title, string selected, int last, bool changed)
     {
         var row = FindRow("Choice", title);
         if (!row)
@@ -144,7 +144,8 @@ public sealed partial class TrioProbe
         var activeButtons = row.GetComponentsInChildren<CustomButton>().Where(b => b.gameObject.activeInHierarchy).ToArray();
         if (!Host)
             return activeButtons.Length == 0 && Texts(row).Length == 2;
-        if (activeButtons.Length != (last > 0 ? 2 : 0))
+        // A row away from its default also offers the key that puts it back.
+        if (activeButtons.Length != (last > 0 ? 2 : 0) + (changed ? 1 : 0))
             return false;
         if (last <= 0)
             return true;
@@ -249,9 +250,10 @@ public sealed partial class TrioProbe
         var expected = new List<string>();
         bool Row(string title, string[] choices, int index)
         {
-            if (index < 0 || !Choice(title, choices[index], choices.Length - 1))
+            if (index < 0 || !Choice(title, choices[index], choices.Length - 1, index > 0))
                 return false;
-            expected.Add($"C\t{title}\t{choices[index]}");
+            // The first entry is the default. Any other one travels with the changed mark.
+            expected.Add($"C\t{title}\t{choices[index]}" + (index > 0 ? "\tm=1" : ""));
             return true;
         }
         int variant = MapVariant(mode, room);

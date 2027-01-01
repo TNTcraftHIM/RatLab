@@ -326,7 +326,7 @@ function Get-MapButtons([int]$Page, [int]$Index) {
     $start = ($Page - 1) * 5
     $end = [math]::Min($manualKeys.Count, $start + 5)
     for ($i=$start; $i -lt $end; $i++) {
-        $marker = if ($Index -eq $i) { '• ' } else { '' }
+        $marker = if ($Index -eq $i) { '✓ ' } else { '' }
         "Button=$marker$($i+1). $(Get-LobbyLabel $manualKeys[$i])"
     }
     $first = ($Page % $pages) * 5 + 1
@@ -1104,7 +1104,11 @@ foreach ($role in 'host','one') {
             $notes = @()
             foreach ($tag in $tags) {
                 $key,$value = $tag.Split('|')
-                if ($value) { $expected += "C\t$(Get-LobbyLabel $key)\t$(Get-LobbyLabel $value)" }
+                if ($value) {
+                    # The first option is the default. Any other one carries the changed mark.
+                    $mark = if ([array]::IndexOf($choiceKeys[$key],$value) -gt 0) { '\tm=1' } else { '' }
+                    $expected += "C\t$(Get-LobbyLabel $key)\t$(Get-LobbyLabel $value)$mark"
+                }
                 else { $notes += Get-LobbyLabel $key }
             }
             if (($mapNotes -join '|') -cne ($notes -join '|')) { throw "Wrong layout hints $role-$stage" }
