@@ -280,12 +280,32 @@ def check_ledger(text):
 
 def check_numbers(text, code):
     """docs/research/numbers.md names the code behind each value. A rename must not leave it pointing at nothing."""
+    reference = re.compile(r"`([^\s`]+\.cs)\s+([^\s`][^`]*)`")
+    base, column = "src/RatLab.Advanced", None
     for number, line in enumerate(text.splitlines(), 1):
-        for name, symbols in re.findall(r"`(?:\w+/)*(\w[\w.]*\.cs) ([^`]+)`", line):
-            bodies = [body for path, body in code.items() if path.rpartition("/")[2] == name]
-            for symbol in re.findall(r"[A-Za-z_]\w+", symbols):
-                if not any(re.search(rf"\b{symbol}\b", body) for body in bodies):
-                    yield f"docs/research/numbers.md:{number}: {name} has no {symbol}"
+        where = f"docs/research/numbers.md:{number}"
+        if line.startswith("## "):
+            base = "extensions/RatLab.Rooms" if line.strip() == "## 地图" else "src/RatLab.Advanced"
+
+        cells = table_cells(line) if line.lstrip().startswith("|") else []
+        if not cells:
+            column = None
+        elif "代码" in cells:
+            column = cells.index("代码")
+        elif column is not None and not re.fullmatch(r":?-+:?", cells[0]):
+            cell = cells[column] if column < len(cells) else ""
+            if not re.fullmatch(rf"(?:{reference.pattern}[ 、]*)+", cell):
+                yield f"{where}: Expected `file.cs symbol` in code column"
+
+        # Distance notes also cite files outside the code column.
+        for name, symbols in reference.findall(line):
+            path = posixpath.normpath(posixpath.join(base, name))
+            if path not in code:
+                yield f"{where}: Missing source: {path}"
+                continue
+            for symbol in symbols.split():
+                if not re.search(rf"\b{re.escape(symbol)}\b", code[path]):
+                    yield f"{where}: {path} has no {symbol}"
 
 
 def check_entries():

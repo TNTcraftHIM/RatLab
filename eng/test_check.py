@@ -172,10 +172,48 @@ class NumberSources(unittest.TestCase):
         code = {"src/RatLab.Advanced/Rules/Aim.cs": "const float Reach = 1f;"}
         row = "| 射程 | `Rules/Aim.cs Reach` | 房主 |\n"
         self.assertEqual([], list(check.check_numbers(row, code)))
-        self.assertEqual(["docs/research/numbers.md:1: Aim.cs has no Range"],
+        self.assertEqual(["docs/research/numbers.md:1: src/RatLab.Advanced/Rules/Aim.cs has no Range"],
                          list(check.check_numbers(row.replace("Reach", "Range"), code)))
-        self.assertEqual(["docs/research/numbers.md:1: Gone.cs has no Reach"],
+        self.assertEqual(["docs/research/numbers.md:1: Missing source: src/RatLab.Advanced/Rules/Gone.cs"],
                          list(check.check_numbers(row.replace("Aim", "Gone"), code)))
+
+    def test_a_matching_filename_elsewhere_cannot_hide_a_move(self):
+        code = {"src/RatLab.Advanced/Rats/Scout.cs": "Minimum"}
+        row = "| 侦察员 | `Scout.cs Minimum` |"
+        self.assertEqual(["docs/research/numbers.md:1: Missing source: src/RatLab.Advanced/Scout.cs"],
+                         list(check.check_numbers(row, code)))
+
+    def test_every_symbol_in_a_sibling_project_is_checked(self):
+        code = {"src/RatLab.QoL/Rules/Teams.cs": "DefaultSeats MaxSeats"}
+        row = "| 人数 | `../RatLab.QoL/Rules/Teams.cs DefaultSeats MaxSeats` |"
+        self.assertEqual([], list(check.check_numbers(row, code)))
+        self.assertEqual(["docs/research/numbers.md:1: src/RatLab.QoL/Rules/Teams.cs has no Seats"],
+                         list(check.check_numbers(row.replace("MaxSeats", "Seats"), code)))
+
+    def test_map_paths_start_in_rooms_only_for_that_section(self):
+        code = {"extensions/RatLab.Rooms/Storm.cs": "Time", "extensions/Practice/RoomPlan.cs": "Step",
+                "src/RatLab.Advanced/Storm.cs": "Delay"}
+        rows = ("## 地图\n| 房间 | `Storm.cs Time` `../Practice/RoomPlan.cs Step` |\n"
+                "## 房规\n| 延时 | `Storm.cs Delay` |")
+        self.assertEqual([], list(check.check_numbers(rows, code)))
+        self.assertEqual(["docs/research/numbers.md:2: extensions/RatLab.Rooms/Storm.cs has no Delay"],
+                         list(check.check_numbers(rows.replace("Time", "Delay"), code)))
+
+    def test_code_column_requires_a_file_and_symbols_for_each_reference(self):
+        table = "| 名称和数值 | 代码 | 依据 |\n| --- | --- | --- |\n"
+        code = {"src/RatLab.Advanced/Aim.cs": "Reach"}
+        for source in ("`Reach`", "`Aim.cs`", "`Aim.cs Reach` `Range`", ""):
+            with self.subTest(source=source):
+                row = f"| 射程 | {source} | `Reach` |"
+                self.assertEqual(["docs/research/numbers.md:3: Expected `file.cs symbol` in code column"],
+                                 list(check.check_numbers(table + row, code)))
+        self.assertEqual([], list(check.check_numbers(table + "| 射程 | `Aim.cs Reach` | `Reach` |", code)))
+
+    def test_distance_notes_match_dotted_symbols_literally(self):
+        row = "| 距离 | 使用 `Reach.cs bounds.extents.x`，单位是米 |"
+        code = {"src/RatLab.Advanced/Reach.cs": "bounds.extents.y; other.extents.x;"}
+        self.assertEqual(["docs/research/numbers.md:1: src/RatLab.Advanced/Reach.cs has no bounds.extents.x"],
+                         list(check.check_numbers(row, code)))
 
 
 class OpenItems(unittest.TestCase):
