@@ -45,6 +45,25 @@ internal static class HudCueRules
     // 机器厨师的轮廓只给派出它的守望者本人看，隔着墙也看得到。别的厨师、鼠和幽灵不画，机器退场就撤。房主 #16022。
     internal static bool SeesWarden(bool chef, ulong viewer, ulong? owner) => chef && owner == viewer;
 
+    // 轮廓只在机器被挡住时画。「被挡住」和「看得见」来回变时，新状态要连续保持这么久才切，走到墙角不闪。待试玩。
+    internal const float WardenOutlineHold = .15f;
+
+    // 想换的状态连续保持满 hold 秒才换。since 记这次想换是从哪一刻开始的，没在等就是负数。
+    internal static bool Settle(bool current, bool wanted, float now, ref float since, float hold)
+    {
+        if (wanted == current)
+        {
+            since = -1;
+            return current;
+        }
+        if (since < 0)
+            since = now;
+        if (now - since < hold)
+            return current;
+        since = -1;
+        return wanted;
+    }
+
     // 百变鼠换招前 3 秒响一声，换完正中短报新技能名。来源：评审定稿。
     internal const double WildcardWarnSeconds = 3d;
 

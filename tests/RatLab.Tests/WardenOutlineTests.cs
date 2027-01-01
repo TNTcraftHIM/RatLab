@@ -23,6 +23,33 @@ public sealed class WardenOutlineTests
     }
 
     [Fact]
+    public void TheOutlineWaitsForTheNewStateToHoldBeforeSwitching()
+    {
+        float since = -1;
+        // 刚被挡住：先不画，等满 0.15 秒。
+        Assert.False(HudCueRules.Settle(false, true, 10f, ref since, HudCueRules.WardenOutlineHold));
+        Assert.False(HudCueRules.Settle(false, true, 10.1f, ref since, HudCueRules.WardenOutlineHold));
+        Assert.True(HudCueRules.Settle(false, true, 10.16f, ref since, HudCueRules.WardenOutlineHold));
+        Assert.Equal(-1, since);
+        // 露出来也一样，等满才撤。
+        Assert.True(HudCueRules.Settle(true, false, 11f, ref since, HudCueRules.WardenOutlineHold));
+        Assert.False(HudCueRules.Settle(true, false, 11.16f, ref since, HudCueRules.WardenOutlineHold));
+    }
+
+    [Fact]
+    public void AFlickerBackRestartsTheWait()
+    {
+        float since = -1;
+        Assert.False(HudCueRules.Settle(false, true, 5f, ref since, HudCueRules.WardenOutlineHold));
+        // 中间露出来一帧，之前等的不算。
+        Assert.False(HudCueRules.Settle(false, false, 5.1f, ref since, HudCueRules.WardenOutlineHold));
+        Assert.Equal(-1, since);
+        Assert.False(HudCueRules.Settle(false, true, 5.12f, ref since, HudCueRules.WardenOutlineHold));
+        Assert.False(HudCueRules.Settle(false, true, 5.25f, ref since, HudCueRules.WardenOutlineHold));
+        Assert.True(HudCueRules.Settle(false, true, 5.28f, ref since, HudCueRules.WardenOutlineHold));
+    }
+
+    [Fact]
     public void TheOutlineGoesWhenTheRobotLeaves()
     {
         Assert.False(HudCueRules.SeesWarden(chef: true, viewer: Warden, owner: null));

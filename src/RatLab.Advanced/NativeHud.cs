@@ -606,7 +606,7 @@ internal static partial class NativeHud
         else if (ghost && state.Job == Job.Medium)
         {
         }
-        // 守望者从派出到退场一直看得到自己的机器厨师，抓着鼠等接手时也在。机器一撤，下面的分支当帧收掉。
+        // 守望者隔着墙也看得到自己的机器厨师，从派出到退场都算，抓着鼠等接手时也在。机器一撤，下面的分支当帧收掉。
         else if (actor && HudCueRules.SeesWarden(chef, actor.NetworkObjectId, FieldEffects.WardenOwner))
             ScoutVision.ShowMachine(FieldEffects.ChefDouble);
         // 选中自己就不描边。

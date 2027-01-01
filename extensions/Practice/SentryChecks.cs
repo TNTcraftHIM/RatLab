@@ -177,7 +177,7 @@ internal static partial class RoomChecks
             Pins() == 1 && SentryPins(screen, point) == 1 && SentryNotices(screen) == 1 && Feedback() == "" &&
             Jobs.State(chef).Cue == Cue.None && HunterLabel(take));
         CheckAlertEyes(chef);
-        Check("the warden still sees the robot's outline while it holds a rat", ScoutVision.Image);
+        Check("standing in front of the robot the warden sees its model and red eyes, with no outline", !ScoutVision.Image);
         Snapshot("sentry-alert");
 
         var grip = rat.GetComponentInChildren<RatPickupInteractable>();
@@ -263,7 +263,8 @@ internal static partial class RoomChecks
         Snapshot("sentry-return-taken");
     }
 
-    // 守望者隔着墙也看得到自己的机器厨师：和侦察看厨师同一张遮罩、同一种蓝。只画给派出它的人，机器一撤就收掉。
+    // 守望者隔着墙也看得到自己的机器厨师：和侦察看厨师同一张遮罩、同一种蓝。只画给派出它的人，
+    // 只在它整个被挡住时画，机器一撤就收掉。站在眼前不画、红眼看得见，在抓鼠报警那一段里查。
     private static IEnumerator CheckSentryOutline()
     {
         Room.StartHunters(ChefStyle.Scarecrow);
@@ -279,23 +280,30 @@ internal static partial class RoomChecks
         var robot = FieldEffects.ChefDouble;
         if (!robot)
             yield break;
+        var camera = GameCamera.instance.Cam;
+        // 和插件里同一条规矩：头、胸、脚三条线全被挡住才算挡住。
+        bool Hidden() => new[] { .85f, .2f, -1f }.All(height => Physics.Linecast(camera.transform.position,
+            robot.position + Vector3.up * height, FieldEffects.Walls, QueryTriggerInteraction.Ignore));
+        yield return Delay(.3f);
+        Check("no outline while the robot walks off in plain view", !Hidden() && !ScoutVision.Image);
+
         Exercises.PlaceChef(near, far - near, 0);
         GameCamera.instance.HardsetPosition();
-        yield return Delay(.3f);
-        var camera = GameCamera.instance.Cam;
-        bool hidden = Physics.Linecast(camera.transform.position, robot.position + Vector3.up * 1.2f,
-            LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore);
-        Check("the warden sees its robot through a solid bookcase in scout blue", hidden && WardenOutline(robot));
+        yield return Delay(.45f);
+        Check("the warden sees its robot through a solid bookcase in scout blue", Hidden() && WardenOutline(robot));
         Snapshot("warden-wall");
-        var before = robot.position;
-        yield return Delay(.8f);
-        Check("the outline follows the robot as it patrols", robot && (robot.position - before).magnitude > .2f &&
-            WardenOutline(robot));
 
-        // 每帧多花多少：只量本机重画这一张遮罩的耗时，不含显卡。只记不判，机器忙的时候数会飘。
+        // 换到鼠这边：机器还在，鼠看不到轮廓。
+        Exercises.SwitchSide();
+        yield return Delay(.3f);
+        Check("a rat does not see the warden's robot outline", !chef.IsControlled && FieldEffects.ChefDouble && !ScoutVision.Image);
+        Exercises.SwitchSide();
+        yield return Delay(.2f);
+
+        // 每帧多花多少：只量本机打三条线和重画这一张遮罩的耗时，不含显卡。只记不判，机器忙的时候数会飘。
         var watch = new System.Diagnostics.Stopwatch();
         double spent = 0;
-        int frames = 0;
+        int frames = 0, drawn = 0;
         for (; frames < 120 && robot; frames++)
         {
             yield return null;
@@ -303,21 +311,15 @@ internal static partial class RoomChecks
             ScoutVision.ShowMachine(robot);
             watch.Stop();
             spent += watch.Elapsed.TotalMilliseconds;
+            if (ScoutVision.Image)
+                drawn++;
         }
-        Room.Trace($"Warden outline cost frames={frames} mean={spent / Mathf.Max(1, frames):F4} ms");
-
-        // 换到鼠这边：机器还在，鼠看不到轮廓。换回守望者，轮廓回来。
-        Exercises.SwitchSide();
-        yield return Delay(.3f);
-        Check("a rat does not see the warden's robot outline", !chef.IsControlled && FieldEffects.ChefDouble && !ScoutVision.Image);
-        Exercises.SwitchSide();
-        yield return Delay(.3f);
-        Check("the outline returns for the warden", chef.IsControlled && robot && ScoutVision.Image);
+        Room.Trace($"Warden outline cost frames={frames} drawn={drawn} mean={spent / Mathf.Max(1, frames):F4} ms");
 
         FieldEffects.DismissWarden(chef.NetworkObjectId);
         yield return null;
         yield return null;
-        Check("the outline goes as soon as the robot is dismissed", !FieldEffects.ChefDouble && !ScoutVision.Image);
+        Check("the outline goes as soon as the robot is dismissed", chef.IsControlled && !FieldEffects.ChefDouble && !ScoutVision.Image);
         Snapshot("warden-gone");
     }
 
@@ -333,7 +335,8 @@ internal static partial class RoomChecks
         var tex = new Texture2D(mask.width, mask.height, TextureFormat.RGBA32, false);
         tex.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0);
         RenderTexture.active = saved;
-        var point = GameCamera.instance.Cam.WorldToViewportPoint(robot.position + Vector3.up * 1.2f);
+        // 机器的挂点在身体中心，胸口再往上一点。
+        var point = GameCamera.instance.Cam.WorldToViewportPoint(robot.position + Vector3.up * .2f);
         int count = tex.GetPixels32().Count(pixel => pixel.a > 128);
         bool chest = point.z > 0 && point.x is > 0 and < 1 && point.y is > 0 and < 1 && tex.GetPixelBilinear(point.x, point.y).a > .5f;
         Object.Destroy(tex);

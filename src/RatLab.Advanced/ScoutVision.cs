@@ -23,6 +23,12 @@ internal static class ScoutVision
     private static float _nextVesselScan;
     private static Material _vesselInk;
 
+    // 机器厨师的挂点在身体中心，站着时离地 1.18 米（练习副本里量的）。头、胸、脚相对挂点的高度。
+    private static readonly float[] MachineHeights = { .85f, .2f, -1f };
+    private static Transform _machine;
+    private static bool _machineHidden;
+    private static float _machineSince = -1f;
+
     private static readonly List<Mesh> Rims = new();
     private static readonly List<Vector3> Points = new(), Normals = new();
     private static Material _rim;
@@ -112,9 +118,30 @@ internal static class ScoutVision
         }
     }
 
-    // 守望者本人看自己的机器厨师。和侦察看厨师同色同画法，隔着墙也画，只画在本机。
+    // 守望者本人隔着墙看自己的机器厨师。和侦察看厨师同色同画法，只画在本机。
+    // 看得见它的时候不画，留着它的模型和红眼：从镜头往它的头、胸、脚各打一条线，全被挡住才算挡住。
     // 单独一个入口：界面里只有侦察那一次 Show 的结果能给任务标记供人。
-    public static void ShowMachine(Transform machine) => Show(machine: machine);
+    public static void ShowMachine(Transform machine)
+    {
+        if (machine != _machine)
+            (_machine, _machineHidden, _machineSince) = (machine, false, -1f);
+        var view = GameCamera.instance;
+        bool hidden = view && view.Cam && Blocked(view.Cam.transform.position, machine.position);
+        _machineHidden = HudCueRules.Settle(_machineHidden, hidden, Time.unscaledTime, ref _machineSince,
+            HudCueRules.WardenOutlineHold);
+        if (_machineHidden)
+            Show(machine: machine);
+        else
+            Hide();
+    }
+
+    private static bool Blocked(Vector3 eye, Vector3 body)
+    {
+        foreach (float height in MachineHeights)
+            if (!Physics.Linecast(eye, body + Vector3.up * height, FieldEffects.Walls, QueryTriggerInteraction.Ignore))
+                return false;
+        return true;
+    }
 
     public static bool Show(RatController quarry = null, GhostController spirit = null, bool? inCage = null, Transform machine = null)
     {
