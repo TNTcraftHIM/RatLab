@@ -12,16 +12,24 @@
 
 **改玩联机时**，新配置默认开启「职业对抗」和「任务异化」，升级保留原预设。只要启用其中一项，开局就会自动核对全员的 API 和 Advanced。未通过时，本局沿用原版角色和任务，只有房主会看到原因。职业、任务异化或地图玩法生效后，想加入须等房主[回到大厅](../../docs/first-night.md#从安装到开局)。
 
-## 新职业试练
+## 开发版试练
 
-两项都只在独立练习副本里启动，不进入常规课程列表或联机抽签。按 **R** 重试，按 **H** 可以换回普通课程。换课后要再试新职业，请从对应入口重新进入。
+下列三个入口仅供独立练习副本使用，不进入常规课程列表或联机抽签。按 **R** 重试，按 **H** 可以换回普通课程。换课后要再试新职业，请从对应入口重新进入。
 
 | 练习 | 怎么玩 | 留意什么 |
 | --- | --- | --- |
 | 守夜人 | 厨师按 **Shift** 断电，按 **F** 开关手电，按 **G** 切换厨鼠。鼠对准墙脚开关按 **E** | 隔壁开灯只照亮隔壁。等厨师进房间再按，会晃晕他并恢复供电。手电只照亮鼠，不定身。 |
 | 铁头鼠 | 按住 **E** 开锁，到四成后可以按 **F** 撞门，也可以继续开锁。按 **T** 换到获救的队友 | 撞开后你会晕倒、受伤，厨师会收到警报。队友可以跑，也可以对准你按住 **E** 叫醒你。醒了还有伤，松开再按住 **E** 治伤。 |
 
-用[本机重建](#本机重建)得到独立副本后，把启动参数中的 `-ratlab-hub` 换成 `-ratlab-night-shift` 或 `-ratlab-ram`，保留 `-ratlab-practice`。自动核对时分别用 `-ratlab-verify -ratlab-night-shift-check` 和 `-ratlab-verify -ratlab-ram-check`。手柄和改键以画面提示为准。
+**跃层餐厅**　按 **V** 换厨鼠。厨师走中空西侧或东南窗边的楼梯。老鼠可以爬东北角花架，从吧台上方的鼠道走房梁，或从北侧栏杆跳上吊灯，再落到桌上。直接跳到地面会摔晕。本轮只试路线，楼上任务和两层 Tab 图未接入。
+
+[本机重建](#本机重建)时任选一项。已有练习副本可以只替换快捷方式中的 `-ratlab-hub`，保留 `-ratlab-practice`。手柄和改键以画面提示为准。
+
+| 试练 | 重建选项 | 直接启动 | 自动核对 |
+| --- | --- | --- | --- |
+| 守夜人 | `-NightShift` | `-ratlab-night-shift` | `-ratlab-verify -ratlab-night-shift-check` |
+| 铁头鼠 | `-Ram` | `-ratlab-ram` | `-ratlab-verify -ratlab-ram-check` |
+| 跃层餐厅 | `-Reorder 24` | `-ratlab-reorder 24` | `-ratlab-verify -ratlab-reorder 24` |
 
 ## 选课
 
@@ -722,10 +730,12 @@ Use the [Windows build steps](#本机重建) to create a fresh practice copy. Ad
 
 ### Experimental drills
 
-In a dedicated practice copy, keep `-ratlab-practice` and replace `-ratlab-hub` with either flag. These drills do not add multiplayer roles.
+In a dedicated practice copy, keep `-ratlab-practice` and replace `-ratlab-hub` with either flag. These drills do not add multiplayer roles or maps.
 
 - **Night Watchman** (`-ratlab-night-shift`). Press **Shift** to cut power and **F** to toggle your flashlight. Press **G** to switch sides. As a rat, hit the low switch with **E** while the chef is in the room to stun him and restore power.
 - **Ram** (`-ratlab-ram`). Hold **E** to pick the lock. At 40%, **F** opens the cage at the cost of a stun, an injury and an alert. Press **T** to play as the rescued rat. Hold **E** to wake Ram, then release and hold again to treat the injury.
+
+- **Loft Restaurant** (`-ratlab-reorder 24`). Press **V** to switch sides. Try the two staircases as the chef. As a rat, climb the plant stand or break your fall on the chandelier and then the table. The upstairs tasks and two-floor map are not available in this preview.
 
 ## 本机重建
 

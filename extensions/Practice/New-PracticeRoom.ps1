@@ -4,6 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Destination,
     [string]$GameDir = $env:RATLAB_GAME_DIR,
     [switch]$Kitchen,
+    [switch]$NightShift,
+    [switch]$Ram,
     [switch]$Cloak,
     [switch]$Puppet,
     [switch]$Layout,
@@ -24,7 +26,7 @@ param(
     [switch]$DoubleLoop,
     [switch]$MousePassage,
     [ValidateSet("Quayside","TwinLocks","Switchback","ScreenedHatch","SplitDining","Practice")][string]$Template,
-    [ValidateSet('1','2','3','4','5','6','7','8','9','10','11','12','13','16','17','18','20','21','22','23')][string]$Reorder,
+    [ValidateSet('1','2','3','4','5','6','7','8','9','10','11','12','13','16','17','18','20','21','22','23','24')][string]$Reorder,
     [switch]$Branch,
     [switch]$Annex,
     [switch]$Sorting,
@@ -39,15 +41,16 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
-# Only offer direct starts that are still playable in the interactive catalog.
+# Preview courses are available by direct launch without adding them to the main catalog.
 $courses = @(
-    'Layout','Annex','Remix','DoubleLoop','MousePassage','Branch','Kitchen','Toilets',
+    'Layout','Annex','Remix','DoubleLoop','MousePassage','Branch','Kitchen','Toilets','Ram','NightShift',
     'Computer','Struggle','Escort','Puppet','Traps','Shepherd','Hunter','Warden','Cloak',
     'Tubes','Sorting','StorageTurn','OfficeTurn','MirrorSwap','DecoyBurst','Exile',
     'Duel','Orders','NorthSouth','Dive','PhoneRelay','DrunkRun','VaultSnack'
 )
 function Get-CourseFlag([string]$Name) {
     switch ($Name) {
+        'NightShift' { 'night-shift' }
         'StorageTurn' { 'storage-turn' }
         'OfficeTurn' { 'office-turn' }
         'MirrorSwap' { 'mirror-swap' }
