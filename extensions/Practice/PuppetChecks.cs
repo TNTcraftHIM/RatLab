@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using RatLab.Advanced;
@@ -9,6 +10,10 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    private const float MaxPuppetEdge = .004f;
+    private static Mesh TargetRim(int index) =>
+        AccessTools.StaticFieldRefAccess<List<Mesh>>(typeof(ScoutVision), "Rims").ElementAtOrDefault(index);
+
     private static void CheckPuppetHud(string step)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
@@ -57,13 +62,70 @@ internal static partial class RoomChecks
         {
             // 鼻子不变形，描边网格比它宽出的一半就是边宽。量错距离时会顶到上限 12 毫米，糊住半张脸。
             var nose = (SkinnedMeshRenderer)ally.HighlightedRenderers[0];
-            var rim = AccessTools.StaticFieldRefAccess<System.Collections.Generic.List<Mesh>>(typeof(ScoutVision), "Rims");
+            var rim = TargetRim(0);
             var bare = new Mesh();
             nose.BakeMesh(bare, useScale: false);
             static float Width(Mesh mesh) => mesh.vertices.Max(v => v.x) - mesh.vertices.Min(v => v.x);
-            float edge = rim.Count == 0 ? 0f : (Width(rim[0]) - Width(bare)) / 2f;
+            float edge = rim ? (Width(rim) - Width(bare)) / 2f : 0f;
             Object.Destroy(bare);
-            Check($"the target outline is a thin line, got {edge * 1000:F1} mm", edge is > .001f and < .004f);
+            Check($"the target outline is a thin line, got {edge * 1000:F1} mm", edge is > .001f and < MaxPuppetEdge);
+        }
+    }
+
+    // 选中队友后再让尾巴左右摆。提前烘好的描边只能跟上静止的鼻子。
+    private static IEnumerator CheckPuppetTail(RatController ally)
+    {
+        int index = ally.HighlightedRenderers.FindIndex(r => r.name == "tail");
+        var tail = (SkinnedMeshRenderer)ally.HighlightedRenderers[index];
+        var ik = ally.GetComponentInChildren<TailIk>();
+        var solve = AccessTools.Method(typeof(TailIk), "LateUpdate");
+        var pose = new GameObject("Practice target tail").AddComponent<MirrorPoseProbe>();
+        var read = pose.gameObject.AddComponent<MirrorFigureProbe>();
+        var bare = new Mesh();
+        try
+        {
+            yield return null;
+            Vector3[] previous = null;
+            float travel = 0, gap = 0;
+            void Sample()
+            {
+                tail.BakeMesh(bare, useScale: false);
+                var rim = TargetRim(index);
+                if (!rim || rim.vertexCount != bare.vertexCount)
+                    return;
+                var points = bare.vertices;
+                gap = Mathf.Max(gap, points.Zip(rim.vertices, Vector3.Distance).Max());
+                if (previous != null)
+                    travel = points.Zip(previous, Vector3.Distance).Max();
+                previous = points;
+            }
+
+            foreach (int sign in new[] { -1, 1 })
+            {
+                pose.Sample = () =>
+                {
+                    var saved = ik.TailTarget.position;
+                    try
+                    {
+                        // 原版 RatAnimation.DetermineRatTailTarget 的横摆幅度为 0.2 米。
+                        ik.TailTarget.position = saved + ally.RatAnimation.transform.right * (sign * .2f);
+                        solve.Invoke(ik, null);
+                        read.Sample = Sample;
+                    }
+                    finally
+                    {
+                        ik.TailTarget.position = saved;
+                    }
+                };
+                yield return null;
+            }
+            Check($"the tail moves beyond both outline widths, moved {travel * 1000:F1} mm", travel > 2 * MaxPuppetEdge);
+            Check($"the target outline follows both tail poses, max gap {gap * 1000:F1} mm", gap is > .001f and < MaxPuppetEdge);
+        }
+        finally
+        {
+            Object.Destroy(bare);
+            Object.Destroy(pose.gameObject);
         }
     }
 
@@ -290,6 +352,8 @@ internal static partial class RoomChecks
             Vector3.Angle(GameCamera.instance.transform.forward, rat.FirstPersonCameraPosition.forward) < 2f);
         CheckPuppetHud("ready");
         Snapshot(scene + "-ready");
+        if (course == Course.PuppetAlly)
+            yield return CheckPuppetTail(helper);
         PuppetPracticeView.Toggle();
         yield return Delay(.55f);
         Room.Trace($"{scene} positions actor={rat.AllVisuals.position} target={helper.AllVisuals.position} camera={GameCamera.instance.transform.position}");

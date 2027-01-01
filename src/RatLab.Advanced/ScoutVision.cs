@@ -32,31 +32,65 @@ internal static class ScoutVision
     private static readonly List<Mesh> Rims = new();
     private static readonly List<Vector3> Points = new(), Normals = new();
     private static Material _rim;
+    private static RimDriver _driver;
 
     public static void ShowMole(ChefController chef, in Frame state)
     {
         var rat = MoleVision.VisibleMole(chef, state, out bool reveal);
         if (reveal)
-        {
             Show(rat);
-            return;
-        }
-        if (_draw != null)
-            Hide();
-        if (rat)
+        else if (rat)
             // 原版高亮清单包含鼻、身体、尾和耳朵。只读启用中的部件，不开嗅觉模式或改原材质。
-            DrawRim(rat.AllVisuals.position, rat.HighlightedRenderers);
+            QueueRim(rat.AllVisuals, rat.HighlightedRenderers);
+        else
+            Hide();
     }
 
     // 准星选中的对象。鼠用原版高亮清单，厨师和幽灵取全身。
     public static void ShowTarget(Unity.Netcode.NetworkObject target)
     {
-        if (_draw != null)
-            Hide();
         // 角色的根节点一直停在出生点，会动的是控制器。按根节点量距离，边会画到最粗，糊住近处的鼠。
         var center = target.TryGetComponent<PlayerController>(out var body)
-            ? body.CharacterController.transform.position : target.transform.position;
-        DrawRim(center, body is RatController rat ? rat.HighlightedRenderers : target.GetComponentsInChildren<Renderer>());
+            ? body.CharacterController.transform : target.transform;
+        QueueRim(center, body is RatController rat ? rat.HighlightedRenderers : target.GetComponentsInChildren<Renderer>());
+    }
+
+    private static void QueueRim(Transform center, IReadOnlyList<Renderer> parts)
+    {
+        var view = GameCamera.instance;
+        if (!view || !view.Cam || !view.Cam.isActiveAndEnabled)
+        {
+            Hide();
+            return;
+        }
+        var host = view.Cam.gameObject;
+        if (_draw != null || _driver && _driver.gameObject != host)
+            Hide();
+        if (!_driver)
+            _driver = host.AddComponent<RimDriver>();
+        _driver.Pending = (Time.frameCount, center, parts);
+    }
+
+    // 原版 TailIk 和 LookAtIK 还会在 LateUpdate 改骨骼。和镜厅倒影一样，等两者都算完再烘焙。
+    [DefaultExecutionOrder(20000)]
+    private sealed class RimDriver : MonoBehaviour
+    {
+        internal (int Frame, Transform Center, IReadOnlyList<Renderer> Parts) Pending;
+
+        private void LateUpdate()
+        {
+            var (frame, center, parts) = Pending;
+            Pending = default;
+            // 新挂的组件可能下一帧才运行，已经撤销或过期的目标不能补画。
+            if (_driver == this && frame == Time.frameCount && center)
+                DrawRim(center.position, parts);
+        }
+
+        private void OnDestroy()
+        {
+            if (_driver == this)
+                ReleaseRim();
+        }
     }
 
     private static void DrawRim(Vector3 center, IReadOnlyList<Renderer> parts)
@@ -145,7 +179,7 @@ internal static class ScoutVision
 
     public static bool Show(RatController quarry = null, GhostController spirit = null, bool? inCage = null, Transform machine = null)
     {
-        if (_rim)
+        if (_driver)
             Hide();
         var game = GameManager.instance;
         var view = GameCamera.instance;
@@ -292,16 +326,23 @@ internal static class ScoutVision
         _draw = new CommandBuffer { name = "RatLab · 侦察" };
     }
 
+    private static void ReleaseRim()
+    {
+        _driver = null;
+        foreach (var mesh in Rims)
+            Object.Destroy(mesh);
+        Rims.Clear();
+        Object.Destroy(_rim);
+        _rim = null;
+    }
+
     public static void Hide()
     {
         Projection.ForgetClientBody();
-        if (_rim)
+        if (_driver)
         {
-            foreach (var mesh in Rims)
-                Object.Destroy(mesh);
-            Rims.Clear();
-            Object.Destroy(_rim);
-            _rim = null;
+            Object.Destroy(_driver);
+            ReleaseRim();
         }
         if (_draw == null)
             return;
