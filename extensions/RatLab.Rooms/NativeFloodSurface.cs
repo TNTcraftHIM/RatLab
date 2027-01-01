@@ -26,6 +26,7 @@ internal static class NativeFloodSurface
         (new Vector2(-.4f, .9f) * (2f * Mathf.PI / 2.7f), .006f, 1.1f),
         (new Vector2(.3f, -1f) * (2f * Mathf.PI / 1.9f), .004f, 1.4f)
     };
+    internal static readonly float WaveHeight = Waves.Sum(wave => wave.Height);
 
     // 真浪太平，灯下看不出棱面。只在法线上放大，待试玩。
     private const float Facet = 8f;
@@ -148,6 +149,30 @@ internal static class NativeFloodSurface
             Probe(Mathf.Min(RowsPerFrame, Tall - _row));
     }
 
+    private static bool DiagonalAC(int row, int column) => ((row + column) & 1) == 0;
+
+    // 直接查本帧画出的三角面。水面法线刻意夸大了波浪，不能拿来反推高度。
+    internal static bool TryHeight(Vector3 at, out float height)
+    {
+        height = 0f;
+        var min = Grid[0];
+        var max = Grid[Grid.Length - 1];
+        if (!_waterMesh || at.x < min.x || at.x > max.x || at.z < min.z || at.z > max.z)
+            return false;
+
+        float x = (at.x - min.x) / (max.x - min.x) * Columns;
+        float z = (at.z - min.z) / (max.z - min.z) * Rows;
+        int column = Mathf.Min((int)x, Columns - 1), row = Mathf.Min((int)z, Rows - 1);
+        x -= column;
+        z -= row;
+        bool first = DiagonalAC(row, column) ? x <= z : x + z <= 1f;
+        int i = (row * Columns + column) * 6 + (first ? 0 : 3);
+        var a = Points[i];
+        var n = Vector3.Cross(Points[i + 1] - a, Points[i + 2] - a);
+        height = a.y - ((at.x - a.x) * n.x + (at.z - a.z) * n.z) / n.y;
+        return true;
+    }
+
     // 每个三角面各用各的顶点，法线取面的朝向，和原版一样有棱有角。
     private static void Shape()
     {
@@ -183,7 +208,7 @@ internal static class NativeFloodSurface
                 int at = row * (Columns + 1) + column;
                 Vector3 a = Grid[at], b = Grid[at + Columns + 1], c = Grid[at + Columns + 2], d = Grid[at + 1];
                 // 相邻格子换对角线，看不出成排的斜纹。
-                if (((row + column) & 1) == 0)
+                if (DiagonalAC(row, column))
                 {
                     Face(a, b, c);
                     Face(a, c, d);

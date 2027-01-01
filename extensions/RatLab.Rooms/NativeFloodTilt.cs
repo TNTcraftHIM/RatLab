@@ -51,11 +51,17 @@ internal static class NativeFloodTilt
     }
 
     // 原版每帧重摆镜头，所以每帧从摆正的朝向算起。自由视角和结算画面不重摆，再倾会越转越歪。
-    [HarmonyPostfix, HarmonyPatch(typeof(GameCamera), "LateUpdate")]
+    [HarmonyPostfix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(GameCamera), "LateUpdate")]
     private static void Tilt(GameCamera __instance)
     {
+        if (!NativeFloodedBistro.Active)
+            return;
+        // 原版和观战视角都已摆好镜头。移出船外也要更新水下效果，才能退掉上一帧的颜色。
+        NativeFloodUnder.Tick(__instance);
+        if (!__instance.Cam || __instance.InFreeModeOrEndOfGame)
+            return;
         var view = __instance.Cam.transform;
-        if (!NativeFloodedBistro.Active || __instance.InFreeModeOrEndOfGame || !NativeFloodedBistro.Aboard(view.position))
+        if (!NativeFloodedBistro.Aboard(view.position))
             return;
         // 滑翔转弯的侧倾也绕同一根轴，先后都能叠加。
         var level = Quaternion.LookRotation(view.forward);

@@ -150,7 +150,6 @@ internal static class NativeFloodedBistro
             }
             NativeFloodSurface.Tick(Target);
             NativeFloodLight.Tick();
-            NativeFloodUnder.Tick();
         }
 
         // 中途返厅时场景直接卸掉，不经过 NativeReorder.Reset。
