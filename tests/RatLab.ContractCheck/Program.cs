@@ -5136,7 +5136,12 @@ static void CheckMoleTransfer(ModuleDefinition plugin)
             i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { Name: "_report" } ||
             i.Operand is MethodReference { FullName: "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)" }),
             "Recruitment keeps the current report clock and never replenishes the mole's fullness.");
-    var death = Method("Shepherd", "StateChanged");
+    var death = Method("Shepherd", "RecordDeath");
+    Calls(Method("Shepherd", "StateChanged"), death.FullName, hasThis: false);
+    var settle = Calls(recruit, death.FullName, hasThis: false)[0];
+    Require(Call(recruit, "Shepherd", "Down").Offset < settle.Offset && settle.Offset < assign.Offset,
+        "Settle a confirmed death under the old role even if the replacement callback runs first.");
+    Call(death, "RoleRuntime", "ConsumeLife");
     Call(death, "ShepherdJump", "Close");
     var clear = Calls(death, Method("ChefCooldown", "Reduce").FullName)[0];
     Require(clear.Previous.Operand is float.MaxValue && death.Body.Instructions.Any(i => i.Offset < clear.Offset &&
