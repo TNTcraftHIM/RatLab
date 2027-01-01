@@ -116,6 +116,7 @@
 | 鼠闯关失败，放逐冷却减半 | `ChefSkills.cs HalveExileCooldown` | 房主 | #13052 | 同上 |
 | 分析脚印报 3 次，隔 3 秒 | `Rules/TrailRules.cs ReportCount` `HuntIntervalTenths` | 推算 | 两排货架隔 2.40 米，鼠从静止走 2 秒到 2.30 米，3 秒到 3.51 米，刚好来得及[换一排][三秒]。3 次没写原因 | 重走两排货架 |
 | 猜碗准备 5 秒 | `Rules/GambleRules.cs PrepareSeconds` | 推算 | 三段同步各等约 1.6 秒，3 × 1.6 = 4.8 | 重算 |
+| 割开面粉袋喷 320 团白粉，直径 0.08 到 0.6 米，1.2 到 1.6 秒散完，自发光 0.1 | `FlourDust.cs Lumps` `FlourDust.cs Big` `FlourDust.cs Long` `FlourDust.cs Glow` | 没有依据 · 只能试玩 | 练习副本里量过，半秒时九成粉团在 1.3 米以内、最远 1.5 米，1.3 秒时平均沉了约 0.7 米。厨房和储藏室暗处都看得出是白的 | 问割袋的鼠眼前白一秒碍不碍事 |
 | 绳关 15 根，漏 3 次出局，绳速和间隔 | `Rules/DodgeWave.cs Count` `Rules/DodgeWave.cs RopePace.Fast` | 推算 | 正式局用加速档，两根最短隔 1.03 秒，比满跳滞空 0.79 秒长。绳高都在轻跳和满跳之间 | 重算到达时刻 |
 
 ## 房规、救援和提示
