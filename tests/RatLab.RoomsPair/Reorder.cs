@@ -398,6 +398,9 @@ public sealed partial class TrioProbe
         if (SplitCase)
             foreach (var step in RunSplitDiner())
                 yield return step;
+        if (NewMapCase && ReorderRoom == 20)
+            foreach (var step in CheckMirrorFigures())
+                yield return step;
         if (GravityAnomalyCase && ReorderRoom == 17)
         {
             foreach (var step in RunGravityParkour())

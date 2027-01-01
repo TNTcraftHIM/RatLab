@@ -280,17 +280,24 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     # Blood Moon (Room 18) keeps the stock Tab map with zero overlay layers (tab=0);
     # Rooms 20–23 draw non-zero Tab geometry (style-resilient across outlines/fills).
     $tabOk = if ($Number -eq 18) { $tab -eq 0 } else { $tab -gt 0 }
-    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } elseif ($Number -eq 23) { $pieces -lt 150 }
+    $wrongCount = if ($Number -eq 20) { $pieces -lt 400 } elseif ($Number -eq 23) { $pieces -lt 150 }
         else { $pieces -ne @(62,0,2,3)[$slot] }
     $menuIndex = @{18=2; 20=3; 21=4; 22=1; 23=5}[$Number]
     if ([int]$World.manual -ne $menuIndex -or !$roomOk -or !$tabOk -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
-        'mirrored ceiling has no solid copies','two water sheets with nothing solid',
+        'mirrored room and folded street have no solid copies','two water sheets with nothing solid',
         'closing time uses the open kitchen and three solid furniture groups',
         'split floor crack and solid furniture twins')[$slot]
     $null = Read-ComboLine $Side $round "OK $feature"
+    if ($Number -eq 20) {
+        $null = Read-ComboLine $Side $round 'OK mirror matches current bell, altar and phone note'
+        $null = Read-ComboLine $Side $round 'OK full-size mirrored furniture table_round'
+        $null = Read-ComboLine $Side $round 'OK full-size mirrored furniture stoel_thick \(9\)'
+        $null = Read-ComboLine $Side $round 'OK one non-solid reflection per player'
+        $null = Read-ComboLine $Side $round 'OK full-size chef and mouse reflected across the ceiling'
+    }
 }
 
 function Assert-ReorderRound {
@@ -370,6 +377,7 @@ function Assert-ReorderRound {
         if ($openKitchen) { $extra += ' switch=\S+ basin=\S+ water=\S+ gifts=\d+/\d+ tab=\d+' }
         if ($gravityAnomaly) { $extra += ' table6=\S+ high1=\S+ candle=\S+ gift=\S+ giftOn=(True|False) float1=\S+ float2=\S+ tab=\d+' }
         if ($newMap) { $extra += ' manual=-?\d+ titles=\d+ room=\S+ pieces=\d+ tab=\d+' }
+        if ($newMap -and $room -eq 20) { $extra += ' mirror=[0-9A-F]{64}' }
         if ($dispatch) {
             $extra += ' racks=\S+ supply=\S+ boxes=\S+ notice=\S+ tab=\d+'
             if ($tasks) { $extra += ' phone=\S+' }

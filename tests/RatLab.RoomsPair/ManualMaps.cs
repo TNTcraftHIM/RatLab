@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using HarmonyLib;
 using TMPro;
 using Unity.Netcode;
@@ -231,7 +233,8 @@ public sealed partial class TrioProbe
     };
 
     private static bool NewMapsClear() => AddedMaps.All(map =>
-        !(bool)Rooms(map.Module, "Active") && !GameObject.Find((string)Rooms(map.Module, "RootName")));
+        !(bool)Rooms(map.Module, "Active") && !GameObject.Find((string)Rooms(map.Module, "RootName"))) &&
+        (_scenario is not ("reorder-20" or "reorder-new") || (int)Rooms("NativeMirrorFigures", "Count") == 0);
 
     private static string CheckNewMap(GameObject[] roots, int layout)
     {
@@ -243,7 +246,7 @@ public sealed partial class TrioProbe
             .Count(t => t.isActiveAndEnabled && IsRemovedMapTitle(t.text));
         Require(titles == 0, "manual Tab floor plan omits the map title");
         int index = -1, pieces = 0, tab = 0;
-        string roomClue = "-";
+        string roomClue = "-", mirror = "";
         Require(!Host || (int)Rooms("RoomsPlugin", "ExpansionChoice") == (Active ? ReorderRequest + 1 : 0),
             "host selection matches the requested restaurant");
         foreach (var map in AddedMaps)
@@ -283,12 +286,12 @@ public sealed partial class TrioProbe
                 layerOk && geom.StyleOk &&
                 labelOk && CheckManualTab(roots, root.transform, quad, paper, geom, layout),
                 "manual index, Tab geometry and room clues match the selected map");
-            pieces = CheckScenery(roots, root.transform, layout);
+            pieces = CheckScenery(roots, root.transform, layout, out mirror);
         }
         Require(Active ? pieces > 0 : layers.Length == 0 && paper && paper.name != "RatLab · Floor plan" &&
             !GameObject.Find(OpenKitchenRootName),
             "manual scenery and Tab clear on the original restaurant");
-        return $" manual={index} titles={titles} room={roomClue} pieces={pieces} tab={tab}";
+        return $" manual={index} titles={titles} room={roomClue} pieces={pieces} tab={tab}{mirror}";
     }
 
     private static bool CheckManualTab(GameObject[] roots, Transform root, Transform quad, Mesh paper,
@@ -349,8 +352,9 @@ public sealed partial class TrioProbe
             tab.HitPoint(new Vector2(11.55f, 2.60f), .01f, TabPaint.Ramp);
     }
 
-    private static int CheckScenery(GameObject[] roots, Transform root, int layout)
+    private static int CheckScenery(GameObject[] roots, Transform root, int layout, out string mirror)
     {
+        mirror = "";
         Transform Root(string name) => roots.Single(o => o && o.name == name).transform;
         Transform Group(string name) => root.Find("RatLab · " + name);
         static bool Visible(Transform group) =>
@@ -381,14 +385,37 @@ public sealed partial class TrioProbe
         }
         if (layout == 22)
         {
-            var ceiling = Group("Mirrored ceiling");
-            int count = Enumerable.Range(0, ceiling.childCount).Count(i => ceiling.GetChild(i).gameObject.activeSelf);
-            Require(Visible(ceiling) && count >= 30 && !ceiling.GetComponentsInChildren<Collider>(true).Any() &&
-                Group("Mirror lights").GetComponentsInChildren<Light>(true).Length == 7 &&
+            // Practice/ManualMapChecks counts the full room and the street separately.
+            var above = Group("Mirrored room");
+            var street = Group("Folded street");
+            var lights = Group("Mirror lights").GetComponentsInChildren<Light>(true);
+            var moon = Group("Moonlight").GetComponentsInChildren<Light>().Single(l => l.type == LightType.Directional);
+            float ceiling = (float)Rooms("NativeReorder", "CeilingY");
+            Require(Visible(above) && above.childCount >= 400 &&
+                above.GetComponentsInChildren<MeshRenderer>().Count(r => r.enabled && !r.forceRenderingOff) >= 30 &&
+                Visible(street) && street.GetComponentsInChildren<MeshRenderer>().Length >= 40 &&
+                !street.GetComponentInChildren<Light>(true) && !root.GetComponentInChildren<Collider>(true) &&
+                lights.Length == 8 && lights.All(l => l.isActiveAndEnabled) &&
+                lights.Count(l => l.transform.position.y > ceiling) == 5 &&
+                lights.Count(l => l.transform.position.y < ceiling) == 3 &&
+                moon.isActiveAndEnabled && moon.shadows != LightShadows.None &&
                 FlatNear(Root("ReadyTable_2p (3)"), new(10.71f, 4.15f)) &&
                 FlatNear(Root("ReadyTable_2p (4)"), new(8.03f, .65f)),
-                "mirrored ceiling has no solid copies");
-            return count;
+                "mirrored room and folded street have no solid copies");
+            mirror = " mirror=" + MirrorIdentity(above, ceiling);
+            // Check the pose of actual furniture, independently of the mirrored group's transform.
+            foreach (var source in new[] { Root("ReadyTable_2p (2)").Find("table_round"), Root("stoel_thick (9)") })
+            {
+                var copy = above.Cast<Transform>().Where(t => t.name == "RatLab · " + source.name)
+                    .OrderBy(t => FlatDistance(t.position, source.position)).First();
+                Require(new[] { Vector3.zero, Vector3.up, Vector3.forward }.All(point =>
+                {
+                    var expected = source.TransformPoint(point);
+                    expected.y = 2f * ceiling - expected.y;
+                    return Vector3.Distance(copy.TransformPoint(point), expected) < .02f;
+                }), "full-size mirrored furniture " + source.name);
+            }
+            return above.childCount;
         }
         if (layout == 23)
         {
@@ -443,5 +470,123 @@ public sealed partial class TrioProbe
             overlaps == 0,
             "closing time uses the open kitchen and three solid furniture groups");
         return groups.Length;
+    }
+
+    // The two peers can agree on the same stale copy. Compare the moved fixtures to the actual
+    // scene first, then send the sorted geometry digest through the existing COMBO_WORLD gate.
+    private static string MirrorIdentity(Transform above, float ceiling)
+    {
+        var copies = above.GetComponentsInChildren<MeshRenderer>(true);
+        var altar = Only<Pentagram>();
+        var note = GameObject.Find("/postit (1)").GetComponent<MeshRenderer>();
+        var bell = _bell.GetComponentsInChildren<MeshRenderer>(true);
+        var stations = new[]
+        {
+            bell.Single(r => r.name == "bell"), bell.Single(r => r.name == "Cylinder.138"),
+            altar.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.name == "Pentagram"), note
+        };
+        var shows = AccessTools.Method(_rooms.GetType("RatLab.Rooms.NativeMirrorRoom", true), "Shows");
+        bool InHall(MeshRenderer r) => (bool)shows.Invoke(null, new object[] { r.bounds.center });
+        static Mesh MeshOf(MeshRenderer r) => r.GetComponent<MeshFilter>().sharedMesh;
+        Vector3 Below(MeshRenderer r)
+        {
+            var point = r.transform.position;
+            return new Vector3(point.x, 2f * ceiling - point.y, point.z);
+        }
+        bool correct = true;
+        foreach (var source in stations)
+        {
+            bool inside = InHall(source);
+            var copy = copies.SingleOrDefault(r => r.name == "RatLab · " + source.name);
+            Log($"MIRROR_ITEM name={source.name} inside={inside} source={Position(source.transform.position)} " +
+                $"copy={(copy ? Position(Below(copy)) : "-")} mesh={(copy ? MeshOf(copy).name : "-")}");
+            if (inside)
+                correct &= copy && MeshOf(copy) == MeshOf(source) && Vector3.Distance(Below(copy), source.transform.position) < .02f;
+        }
+        Require(correct, "mirror matches current bell, altar and phone note");
+
+        // An idle copy outside the hall may still be parked at its pre-shuffle position. Only
+        // compare Live positions for fixed stations inside, never per-camera renderer switches.
+        var fixedSources = stations.Concat(Only<PhoneInteractable>().GetComponentsInChildren<MeshRenderer>(true))
+            .Where(InHall).ToHashSet();
+        var live = (IEnumerable<(MeshRenderer Source, MeshRenderer Copy)>)Rooms("NativeMirrorRoom", "Live");
+        var skipPosition = live.Where(pair => !fixedSources.Contains(pair.Source)).Select(pair => pair.Copy).ToHashSet();
+        string Row(MeshRenderer copy)
+        {
+            var t = copy.transform;
+            string group = t.parent == above ? "main" : t.parent.name;
+            string at = skipPosition.Contains(copy) ? "-" : Position(Below(copy));
+            return $"{group}|{copy.name}|{MeshOf(copy).name}|{at}";
+        }
+        var rows = copies.Select(Row).OrderBy(row => row, StringComparer.Ordinal);
+        using var sha = SHA256.Create();
+        var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(string.Join("\n", rows)));
+        return BitConverter.ToString(bytes).Replace("-", "");
+    }
+
+    // Sample after MirrorDriver (20000), before the native animation resets the pose.
+    [DefaultExecutionOrder(20001)]
+    private sealed class MirrorSample : MonoBehaviour
+    {
+        internal Action Sample;
+        private void LateUpdate()
+        {
+            var read = Sample;
+            Sample = null;
+            read?.Invoke();
+        }
+    }
+
+    private static IEnumerable<Func<bool>> CheckMirrorFigures()
+    {
+        // Same positions and tolerances as Practice/MirrorFigureChecks. Only move the local owner.
+        var chefAt = new Vector3(8.03f, 0f, 2.4f);
+        var ratAt = new Vector3(6.6f, 0f, 2.6f);
+        var body = Driver.CharacterController;
+        float height = IsChef ? body.height * .5f - body.center.y + .04f : .125f;
+        Driver.TeleportTo((IsChef ? chefAt : ratAt) + Vector3.up * height,
+            Quaternion.LookRotation(IsChef ? Vector3.back : Vector3.forward));
+        GameCamera.instance.HardsetPosition();
+        yield return Until("both players in the mirror hall", () => body.isGrounded &&
+            FlatDistance(Chef.CharacterController.transform.position, chefAt) < .15f &&
+            FlatDistance(Rat.CharacterController.transform.position, ratAt) < .15f, 10);
+        yield return Gate("mirror-ready");
+
+        var root = GameObject.Find("RatLab · Mirror hall");
+        const string prefix = "RatLab · Figure ";
+        var figures = root.transform.Cast<Transform>().Where(t => t.name.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        Require(figures.Length == 2 && (int)Rooms("NativeMirrorFigures", "Count") == 2 &&
+            !root.GetComponentInChildren<Collider>(true), "one non-solid reflection per player");
+        float ceiling = (float)Rooms("NativeReorder", "CeilingY");
+        bool Matches(PlayerController player, Transform source)
+        {
+            var figure = figures.Single(t => t.name == prefix + player.name);
+            static Transform Bone(Transform model, string name) =>
+                model.GetComponentsInChildren<Transform>(true).First(t => t.name == name);
+            var head = Bone(source, "head.x");
+            var copy = Bone(figure, "head.x");
+            var expected = head.position;
+            expected.y = 2f * ceiling - expected.y;
+            // The animation deliberately swaps left and right. Compare height and depth.
+            float off = Vector3.ProjectOnPlane(copy.position - expected, source.right).magnitude;
+            float scale = figure.lossyScale.y / source.lossyScale.y;
+            float Span(Transform model, Transform skull) =>
+                Vector3.Distance(skull.position, player is ChefController ? Bone(model, "foot.l").position : model.position);
+            float size = Span(source, head), reflected = Span(figure, copy);
+            int drawn = figure.GetComponentsInChildren<Renderer>().Count(r => r.enabled && !r.forceRenderingOff);
+            Log($"MIRROR actor={player.name} scale={scale:F3} size={size:F3} reflected={reflected:F3} off={off:F3} drawn={drawn}");
+            return drawn > 0 && figure.up.y < -.9f && FlatDistance(figure.position, source.position) < .05f &&
+                off < .05f && Mathf.Abs(scale - 1f) < .01f && size > 0 && Mathf.Abs(reflected - size) < .01f;
+        }
+        var probe = root.AddComponent<MirrorSample>();
+        bool chef = false, mouse = false;
+        probe.Sample = () =>
+        {
+            chef = Matches(Chef, Chef.Visuals);
+            mouse = Matches(Rat, Rat.AllVisuals);
+        };
+        yield return Until("mirror pose after animation", () => probe.Sample == null);
+        UnityEngine.Object.Destroy(probe);
+        Require(chef && mouse, "full-size chef and mouse reflected across the ceiling");
     }
 }

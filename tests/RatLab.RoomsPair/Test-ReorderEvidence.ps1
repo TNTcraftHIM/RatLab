@@ -12,6 +12,15 @@ $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
 $ids = ((1..4 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 
+# Keep the number of objects constant while changing only the phone note's mesh or position.
+function Get-MirrorSample([string]$Mesh, [string]$Point) {
+    $row = "main|RatLab · postit (1)|$Mesh|$Point"
+    $stream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($row))
+    try { (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+    finally { $stream.Dispose() }
+}
+$mirrorSample = Get-MirrorSample 'Plane.033' '220,182,-663'
+
 function New-SplitTrace([string]$prefix, [int]$r, [int]$id, [bool]$mouse) {
     if ($r -eq 3) {
         "$prefix OK split geometry and collision overrides cleared on stock replay"
@@ -237,20 +246,30 @@ function New-ReorderLog([string]$role) {
                 "$p OK manual index, Tab geometry and room clues match the selected map"
                 $roomClue,$pieces,$tabVerts,$detail = switch ($room) {
                     18 { '-',62,0,'blood moon floating candles and lights' }
-                    20 { '-',36,64,'mirrored ceiling has no solid copies' }
+                    20 { '-',400,64,'mirrored room and folded street have no solid copies' }
                     21 { '-',2,348,'two water sheets with nothing solid' }
                     22 { '南巷',3,124,'closing time uses the open kitchen and three solid furniture groups' }
                     23 { '-',323,84,'split floor crack and solid furniture twins' }
                 }
                 $manualIndex = [array]::IndexOf(@(17,7,18,20,21,23), $request)
                 "$p OK $detail"
+                if ($room -eq 20) {
+                    "$p OK mirror matches current bell, altar and phone note"
+                    "$p OK full-size mirrored furniture table_round"
+                    "$p OK full-size mirrored furniture stoel_thick (9)"
+                }
                 $extra += " manual=$manualIndex titles=0 room=$roomClue pieces=$pieces tab=$tabVerts"
+                if ($room -eq 20) { $extra += " mirror=$mirrorSample" }
             } else {
                 $extra += ' manual=-1 titles=0 room=- pieces=0 tab=0'
             }
             "$p OK manual scenery and Tab clear on the original restaurant"
         }
         "$p COMBO_WORLD code=$code layout=$layout theme=$theme seed=$seed goals=4 stars=4 points=0 draw=$draw cards=$cards owners=$owner,$(1-$owner) ids=200,201,44,37,12,68,47,89 cage=$cage $back bell=$bell sink=-535,23,-769 tables=$front$extra"
+        if ($newMap -and $room -eq 20) {
+            "$p OK one non-solid reflection per player"
+            "$p OK full-size chef and mouse reflected across the ceiling"
+        }
         if ($splitDiner) { New-SplitTrace $p $r $id ($actor -ceq 'mouse') }
         if ($roles) {
             "$p COMBO_ACTOR $(if ($actor -ceq 'chef') { '200/Chef/Listen' } else { '201/Scout/Listen' })/$slot"
@@ -511,6 +530,20 @@ foreach ($scenario in 'shuffled-furniture','shuffled-kitchens','reorder','reorde
             )
         }
         if ($newMap) {
+            if ($mode -cin 'reorder-20','reorder-new') {
+                $mirrorRound = if ($mode -ceq 'reorder-new') { 2 } else { 1 }
+                foreach ($other in (Get-MirrorSample 'Plane.033' '221,197,-107'), (Get-MirrorSample 'Quad' '220,182,-663')) {
+                    Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace($mirrorSample,$other)
+                    try {
+                        & $checker -Destination $dir -Token $token -PluginVersion $version
+                        throw "Accepted different mirror geometry with identical counts in $mode."
+                    } catch {
+                        if ($_.Exception.Message -cne "Worlds differ in round $mirrorRound.") { throw }
+                        $rejected++
+                    }
+                }
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
+            }
             if ($mode -ceq 'reorder-20') {
                 # Alternate outline/fill vertex counts must also pass on Mirror Hall.
                 Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('tab=64','tab=256')
@@ -575,6 +608,18 @@ foreach ($scenario in 'shuffled-furniture','shuffled-kitchens','reorder','reorde
                     @("manual=$firstManual titles=0 room=-","manual=$firstManual titles=0 room=血月烛海"),
                     @("manual=$firstManual titles=0 room=-","manual=$firstManual titles=0 room=Blood_Moon"),
                     @("manual=$firstManual titles=0 room=-","manual=$firstManual titles=0 room=南巷")
+                )
+            }
+            if ($mode -cin 'reorder-20','reorder-new') {
+                $mutations += @(
+                    @('pieces=400 tab=64','pieces=399 tab=64'),
+                    @(" mirror=$mirrorSample",''),
+                    @('mirror matches current bell, altar and phone note','mirror has stale task positions'),
+                    @('mirrored room and folded street have no solid copies','mirrored ceiling has no solid copies'),
+                    @('full-size mirrored furniture table_round','half-size mirrored furniture table_round'),
+                    @('full-size mirrored furniture stoel_thick (9)','full-size mirrored furniture stoel_thick (8)'),
+                    @('one non-solid reflection per player','solid reflections'),
+                    @('full-size chef and mouse reflected across the ceiling','half-size chef and mouse reflected across the ceiling')
                 )
             }
             if ($mode -ceq 'reorder-20') {
