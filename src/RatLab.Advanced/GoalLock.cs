@@ -121,7 +121,7 @@ internal static class GoalLock
                     row.ControlText.text = string.Empty;
                 row.InteractText.text = hint ??= text.Format("goals.lock", GoalLockRules.DisplaySeconds(remaining));
             }
-            else if (hideProgress && target is BellInteractable or ClogToiletInteractable or PaperDispenser)
+            else if (hideProgress && target is BellInteractable or ClogToiletInteractable or PaperDispenser or KitchenInteract)
                 row.InteractText.text = TaskBook.WithoutCount(target, row.InteractText.text);
         }
     }

@@ -112,6 +112,7 @@ internal static partial class RoomChecks
                 yield break;
             yield return Delay(.3f);
             Check("paper shows on the short list before anyone pulls", screen.TodoText.text.Contains(copy.Format("paper.goal", 0, 20)));
+            Check("paper outlines the dispenser", Outlined(ServiceTask.Paper, first, rack));
 
             // 从地上跳到垃圾桶沿，再跳上掀开的桶盖。
             ReorderPosition(first, new Vector3(7.2f, .003f, -13.32f), into);

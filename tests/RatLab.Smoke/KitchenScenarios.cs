@@ -160,6 +160,26 @@ internal static partial class Scenarios
     private static byte[] KitchenPacket(byte action, RatController rat, ulong target, PickUpInteractable held) =>
         ActionPacket(new KitchenRequest { Action = action, Actor = rat.NetworkObjectId, Target = target, Held = held.NetworkObjectId });
 
+    // 内鬼对准同一件东西时只留动作，看不到任务做了几次。
+    private static void CheckMolePrompt(RatController rat, Interactable action)
+    {
+        var rows = GameCanvas.instance.GetScreen<GameScreen>().InteractElements;
+        string language = SokLoc.instance.CurrentLanguage;
+        foreach (string next in new[] { "Chinese (Simplified)", "English" })
+        {
+            SokLoc.instance.CurrentLanguage = next;
+            string full = action.GetText(rat);
+            var row = new InteractElement { Enable = true, ControlText = { text = "E" }, InteractText = { text = full } };
+            rows.Add(row);
+            TaskScene.MoleHint(rat);
+            Require(full.Contains("/") && full.StartsWith(row.InteractText.text, StringComparison.Ordinal) &&
+                row.InteractText.text.IndexOfAny("/(（".ToCharArray()) < 0 && row.ControlText.text == "E",
+                $"the Mole reads {row.InteractText.text} where a rat reads {full}");
+            rows.Clear();
+        }
+        SokLoc.instance.CurrentLanguage = language;
+    }
+
     private static void UseKitchen(RatController rat, string label, Interactable target = null)
     {
         var choices = rat.PossibleInteractables;
@@ -172,6 +192,7 @@ internal static partial class Scenarios
         Require(!rat.UsesHeldObject() && choices.Count == 1 && choices[0].CanBeInteractedBy(rat) &&
             choices[0].GetText(rat) == label, $"the use key offers {label} before dropping the held item");
         var action = choices[0];
+        CheckMolePrompt(rat, action);
         int starts = action.Starts;
         action.StartInteract(rat);
         Require(action.Starts == starts + 1, $"the native interaction starts {label}");
@@ -277,8 +298,24 @@ internal static partial class Scenarios
         Require(TaskScene.Step(Napkins, Runner) == candle, "a rat holding paper is pointed at the lit candle");
         foreach (var c in lit)
             c.IsOnVar.Value = false;
-        lighter.transform.position = candle.transform.position;
-        Require(TaskScene.Step(Napkins, Runner) == lighter, "with every candle out the next step is the lighter");
+        // 全灭以后只有放在餐桌上的厕纸团点得着。桌上还没有时先去拿纸，不能把人引到地上那团。
+        first.Drop(Runner);
+        var ready = paper[1];
+        var surfaces = Physics.Surfaces;
+        Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" }, "with every candle out and no paper on a table the next step is paper");
+        ready.Item.transform.position = candle.transform.position;
+        ready.Hit.bounds = new Bounds(ready.Item.transform.position, Vector3.one * .1f);
+        var top = new Collider { bounds = new Bounds(ready.Item.transform.position - Vector3.up * .1f, Vector3.one * .1f) };
+        top.transform.name = "table_round";
+        Physics.Surfaces = new[] { top };
+        Require(TaskScene.Step(Napkins, Runner) == lighter, "once paper rests on a table the next step is the lighter");
+        lighter.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" } target && target == ready.Item,
+            "a rat holding the only lighter is pointed at the paper it can burn, not at paper on the floor");
+        Physics.Surfaces = surfaces;
+        Require(!TaskScene.Step(Napkins, Runner), "with a lighter in hand and nothing to burn there is no outline");
+        lighter.Drop(Runner);
+        first.PickupServerRpc(new(Runner), Runner.OwnerClientId);
         foreach (var c in lit)
             c.IsOnVar.Value = true;
         TaskScene.Pickups = pickups;

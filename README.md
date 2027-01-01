@@ -62,7 +62,7 @@ Same restaurant. The host picks what happens to it, or lets the game draw.
 <tr><td width="33%" valign="top"><img src="release/shots/task/flour.webp" width="480" height="270" alt="Cut a flour sack"><br><b>Cut a flour sack</b><br>Three colors go in. One comes out.</td><td width="33%" valign="top"><img src="release/shots/task/paper.webp" width="480" height="270" alt="Pull paper towels"><br><b>Pull paper towels</b><br>Twenty sheets. One at a time.</td><td width="33%" valign="top"><img src="release/shots/task/sabotage.webp" width="480" height="270" alt="Sabotage"><br><b>Sabotage</b><br>You open it. He shuts it.</td></tr>
 </table>
 
-Plus five more: run two microwaves at once, clog both toilets, steal the ring and the reserved sign, blow out the candles only to light them again, and set fire to the napkins.
+Plus five more: run two microwaves at once, clog both toilets, steal the ring and the reserved sign, put out the candles only to light them again, and set the paper balls on fire.
 
 ## Get started
 

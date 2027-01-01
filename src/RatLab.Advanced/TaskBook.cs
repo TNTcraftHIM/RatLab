@@ -186,6 +186,8 @@ internal static partial class TaskBook
             return false;
         }
 #endif
+        if (completed && goal == ServiceTask.Ovens)
+            status = (int)OvenProgress.Done;
         if (completed && goal == ServiceTask.Toilets)
             status = TaskProgress.ToiletsDone;
         if (completed && goal == ServiceTask.Heist)

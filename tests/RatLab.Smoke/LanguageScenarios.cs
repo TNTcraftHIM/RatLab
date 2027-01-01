@@ -220,6 +220,10 @@ internal static partial class Scenarios
                 rack.enabled = true;
                 page.Update();
                 Require(page.Updates == 3 && page.GoalText.Contains("抽纸架"), "a usable dispenser restores the hint");
+                Game.SetGoals(Ovens, GameGoal.RingBell, GameGoal.PlayTape);
+                Game.SettleGoals(Ovens);
+                Require(PlanElement.GetGoalText(Ovens) == "• " + copy.Format("ovens.goal", 2), "a completed oven card stays at 2/2 under the strike-through");
+                Game.SetGoals(Toilets, Napkins, GameGoal.RingBell);
                 Game.SettleGoals(Toilets);
                 Require(Game.GoalCompleted(Toilets) && !PlanElement.GetGoalText(Toilets).Contains("<i>"),
                     "a completed toilet card no longer sends the player looking for paper");

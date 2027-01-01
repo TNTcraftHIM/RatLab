@@ -49,6 +49,16 @@ internal static partial class RoomChecks
         Check($"relight can aim at {target.name} {target.NetworkObjectId} at {point:F3}", false);
     }
 
+    // 原版每帧重填描边名单。下一步的那件要在里面，同类的其他东西不能跟着描。
+    private static bool Outlined(GameGoal goal, RatController rat, Component target)
+    {
+        var shown = Object.FindAnyObjectByType<SmellovisionUpdater>().CustomPass.HighlightRenderers;
+        bool Drawn(Component c) => c.GetComponentsInChildren<Renderer>().Any(shown.Contains);
+        return TaskStep.Find(goal, rat) == target && Drawn(target) &&
+            Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None).All(c => c == target || !Drawn(c)) &&
+            Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None).All(c => c == target || !Drawn(c));
+    }
+
     // 单独进程。仅借用本机计分开关，不写完成集合、星数或个人分。
     private static IEnumerator CheckRelight()
     {
@@ -221,6 +231,9 @@ internal static partial class RoomChecks
                     yield return RelightStand(rat, lighter);
                     if (_failed != 0)
                         yield break;
+                    yield return Delay(.3f);
+                    Check("relight outlines the lighter once enough candles are dark", Outlined(goal, rat, lighter));
+                    Snapshot("relight-outline-lighter");
                     yield return ReorderPress(rat, lighter, "relight-take-lighter");
                     Check("relight only offers the extinguished candles after picking up the lighter",
                         Held() && Flames(need) && Score(1) && chosen.All(c => c.CanBeInteractedBy(rat)) &&
@@ -229,6 +242,8 @@ internal static partial class RoomChecks
                 if (step != 1)
                     yield return RelightStand(rat, candle);
                 bool lighting = step > need;
+                yield return Delay(.3f);
+                Check($"relight step {step} outlines only the candle within reach", Outlined(goal, rat, candle));
                 Check($"relight step {step} uses the matching native action", (lighting ? Held() : !rat.HeldObject) &&
                     candle.GetText(rat) == (lighting ? "interact_light" : "interact_extinguish").Translate());
                 if (_failed != 0)
