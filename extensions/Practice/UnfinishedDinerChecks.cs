@@ -41,6 +41,7 @@ internal static partial class RoomChecks
         Room.Trace($"Unfinished west={NativeUnfinishedDiner.Count(false)} east={NativeUnfinishedDiner.Count(true)} twins={twins.Length}");
         UnfinishedStretch(root.transform);
         UnfinishedClay(chef, rat);
+        yield return UnfinishedSeen();
         Rigidbody[] OnTables() => Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None)
             .Where(b => !b.isKinematic && b.position.y > 1f && b.position.x > 2.2f && b.position.z > -10.8f && b.position.z < 8.6f &&
                 !b.GetComponentInParent<PlayerController>() &&
@@ -226,6 +227,41 @@ internal static partial class RoomChecks
         Check($"unfinished hearth body and chimney take the clay with the {side} half white", hearth &&
             hearth.GetComponentsInChildren<MeshRenderer>().Count(part => (part.renderingLayerMask & bit) != 0) >= 5 &&
             hearth.GetComponentsInChildren<Interactable>().Length > 0);
+    }
+
+    // 垫光只照布景。白的那半最暗的角落里，老鼠和鼠夹不能跟地板一个颜色。有它、没它各拍一张，数变了的像素。
+    private static IEnumerator UnfinishedSeen()
+    {
+        var spot = new Vector3(11f, 0f, -.5f);
+        var mouse = Exercises.Mice[1];
+        var trap = Object.FindObjectsByType<Mousetrap>(FindObjectsSortMode.None).First(t => t.Pickup).Pickup.transform;
+        var cam = GameCamera.instance;
+        foreach (var (name, thing) in new[] { ("rat", mouse.RatAnimation.transform), ("mousetrap", trap) })
+        {
+            var home = new Pose(thing == trap ? trap.position : mouse.CharacterController.transform.position, trap.rotation);
+            if (thing == trap)
+                trap.position = spot;
+            else
+                mouse.TeleportTo(spot + Vector3.up * .11f, Quaternion.LookRotation(Vector3.right));
+            yield return Delay(.5f);
+            var parts = thing.GetComponentsInChildren<Renderer>().Where(part => part.enabled).ToArray();
+            cam.enabled = false;
+            cam.Cam.transform.SetPositionAndRotation(spot + new Vector3(0f, 1.1f, -.5f), Quaternion.LookRotation(new Vector3(0f, -1f, .5f)));
+            var with = Snapshot($"unfinished-{name}-with", true, 480, 270);
+            foreach (var part in parts)
+                part.forceRenderingOff = true;
+            var without = Snapshot($"unfinished-{name}-without", true, 480, 270);
+            foreach (var part in parts)
+                part.forceRenderingOff = false;
+            cam.enabled = true;
+            if (thing == trap)
+                trap.SetPositionAndRotation(home.position, home.rotation);
+            else
+                mouse.TeleportTo(home.position, Quaternion.identity);
+            // 只数画面正中那三分之一，底下全是地板。外圈有半透明的家具，边缘每帧都在抖。
+            int seen = with.Where((p, i) => i % 480 is >= 160 and < 320 && i / 480 is >= 90 and < 180 && Mathf.Abs(p.g - without[i].g) > 15).Count();
+            Check($"unfinished {name} stands out from the dark white floor, {seen} pixels", seen > 400);
+        }
     }
 
     // 大堂里带地板和天花板的那些格子，普通主题里量到 39 块。
@@ -526,7 +562,8 @@ internal static partial class RoomChecks
             Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .All(paint => (paint.renderingLayerMask & 1u << NativeUnfinishedDiner.ClayLayer) == 0) &&
             floors.Length >= 30 && floors.All(floor => floor.sharedMaterials.Any(look => look.name == "Ceiling" &&
-                look.IsKeywordEnabled("_DISABLE_DECALS"))));
+                look.IsKeywordEnabled("_DISABLE_DECALS"))) &&
+            Exercises.Mice[0].RatAnimation.RatMaterials.All(fur => fur.IsKeywordEnabled("_DISABLE_DECALS")));
         Check("unfinished double reset leaves no root, crack, twin, clay or white material and puts the stools back",
             !NativeUnfinishedDiner.Active && all.Count(t => t.name is NativeUnfinishedDiner.RootName or NativeUnfinishedDiner.TwinName
                 or NativeUnfinishedDiner.CrackName or NativeUnfinishedDiner.FrameName or NativeUnfinishedDiner.ClayName) == 0 &&
