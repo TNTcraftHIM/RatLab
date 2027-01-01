@@ -128,7 +128,7 @@ public static class GoalExtensions
 public partial class GameManager
 {
     public Level CurrentLevel = new();
-    public readonly V<GoalDifficulty> GoalDifficultyVar = new();
+    public readonly V<GoalDifficulty> GoalDifficultyVar = new(GoalDifficulty.Medium);
     public NetworkList<int> ChosenGoals = new();
     public bool ChosenGoalsContains(GameGoal goal) => ChosenGoals.Contains((int)goal);
     public readonly V<int> RestaurantRatingVar = new();
@@ -466,6 +466,16 @@ public class SafeInteractable : GoalDevice
 }
 
 public enum GoalDifficulty { Easy, Medium, Hard }
+// Build 27255890, GameDifficultySettings assets 2081/2083/2082. See docs/research/stock-coverage.md.
+public sealed class GameDifficultySettings
+{
+    public int ToiletClogAmount;
+    private static readonly GameDifficultySettings[] Presets =
+    {
+        new() { ToiletClogAmount = 2 }, new() { ToiletClogAmount = 3 }, new() { ToiletClogAmount = 4 }
+    };
+    public static GameDifficultySettings Current => Presets[(int)GameManager.instance.GoalDifficultyVar.Value];
+}
 public class SafeButtonInteractable : Interactable
 {
     [MethodImpl(MethodImplOptions.NoInlining)]

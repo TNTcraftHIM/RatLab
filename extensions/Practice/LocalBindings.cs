@@ -258,6 +258,15 @@ namespace RatLab.Advanced
         public static void RequestPaper(ulong actor) =>
             PaperTask.Receive(GameManager.instance.NetworkManagerReal.LocalClientId, actor);
 
+        public static void RequestKitchen(byte action, ulong actor, ulong target, ulong held)
+        {
+            ulong sender = GameManager.instance.NetworkManagerReal.LocalClientId;
+            if (action == 1 && target < 4)
+                FlourTask.Receive(sender, actor, (int)target, held);
+            else if (action == 2)
+                NapkinTask.Receive(sender, actor, target, held);
+        }
+
         public static void RequestExile(ExileReport report) => throw new System.InvalidOperationException("Solo room has no opposing player.");
     }
 }

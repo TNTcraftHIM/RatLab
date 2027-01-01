@@ -99,9 +99,13 @@ def tasks(files):
             if not re.search(rf"\b{task}\b", member(files, path, place)):
                 yield f"{path}: {place.strip(' (=')} does not handle ServiceTask.{task}, so {result}"
 
-    # A task that prepares objects must give them back on every way out, or they stay for the next round.
-    for owner in sorted(set(re.findall(r"(\w+)\.TryPrepare\(", files[TASKS]))):
-        for place in ("void GetAllGoals(", "void DrawCore(", "void Receive(", "void Reset("):
+    # Scene setup, the guest's final frame and the host's teardown share the same cleanup.
+    for place in ("void GetAllGoals(", "void Receive(", "void Reset("):
+        if "ResetStations();" not in member(files, TASKS, place):
+            yield f"{TASKS}: {place.strip('(')} does not call ResetStations"
+    # A station that loses the draw also needs to release anything it already prepared.
+    for owner in sorted(set(re.findall(r"(\w+)\.(?:TryPrepare|Attach)\(", files[TASKS]))):
+        for place in ("void DrawCore(", "void ResetStations("):
             if f"{owner}.Reset()" not in member(files, TASKS, place):
                 yield f"{TASKS}: {place.strip('(')} does not call {owner}.Reset"
 
@@ -169,8 +173,22 @@ class Registration(unittest.TestCase):
     def test_current_content_is_registered_everywhere(self):
         self.assertEqual([], list(problems(self.files)))
 
+    def test_task_cleanup_at_each_exit_and_after_the_draw(self):
+        for place, call in (
+            ("GetAllGoals", "ResetStations"), ("Receive", "ResetStations"), ("Reset", "ResetStations"),
+            ("ResetStations", "RelightTask.Reset"), ("ResetStations", "PaperTask.Reset"),
+            ("ResetStations", "FlourTask.Reset"), ("ResetStations", "NapkinTask.Reset"),
+            ("DrawCore", "FlourTask.Reset"), ("DrawCore", "NapkinTask.Reset"),
+        ):
+            with self.subTest(place=place, call=call):
+                body = member(self.files, TASKS, f"void {place}(")
+                self.assertEqual(1, body.count(call + "();"))
+                changed = self.files[TASKS].replace(body, body.replace(call + "();", ""))
+                self.assertEqual([f"{TASKS}: void {place} does not call {call}"],
+                                 list(tasks({**self.files, TASKS: changed})))
+
     def test_each_forgotten_step_names_the_file_and_what_is_missing(self):
-        book, rest = ADVANCED + "TaskBook.cs", "\n                ServiceAlerts.Reset();"
+        book = ADVANCED + "TaskBook.cs"
         for path, old, new, named, missing in (
             (SPOTS, "IslandMoved => Layout is 13 or 16", "IslandMoved => Layout is 16", SPOTS, "layout 13"),
             (SPOTS, "EastRamp => Layout is 15 or 16", "EastRamp => Layout is 16", SPOTS, "layout 15"),
@@ -178,8 +196,6 @@ class Registration(unittest.TestCase):
             (REORDER, "NativeMirrorHall.Reset();", "", REORDER, "NativeMirrorHall.Reset"),
             (TASKS, "Toilets or Heist or Relight or Paper ||", "Toilets or Heist or Paper ||", TASKS, "ServiceTask.Relight"),
             (book, "Ovens or ServiceTask.Heist => NextRoom", "Ovens => NextRoom", book, "Place"),
-            (TASKS, "RelightTask.Reset();\n                PaperTask.Reset();" + rest,
-             "PaperTask.Reset();" + rest, TASKS, "Receive does not call RelightTask"),
             (ADVANCED + "Rules/Roster.cs", "Tarot = 14", "Tarot = 14, Baker = 15", HUD, "Job.Baker"),
             (FRAME, "CageCheck | FastPoison | PoisonTraps\n", "CageCheck | PoisonTraps\n", FRAME, "FastPoison"),
             (FRAME, "FighterStun, ExileFine\n", "FighterStun, ExileFine, Bell\n", SESSION, "EffectKind.Bell"),

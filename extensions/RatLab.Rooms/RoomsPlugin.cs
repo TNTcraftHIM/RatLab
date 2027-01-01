@@ -119,6 +119,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
     bool IRestaurantLayout.Active => !_return && _sync != null && _sync.Current(GameManager.instance) &&
         (ShortcutRoute.Restaurant(BranchRound.Shortcut) || _sync.AwaitingRestaurant);
     int IRestaurantLayout.ReorderLayout => BranchRound.ReorderLayout;
+    bool IRestaurantLayout.InWater(Bounds body) => NativeFloodedBistro.InWater(body);
     string IRestaurantLayout.RoomName(Location location) => AnnexNames.Resolve(NativeAnnex.Room, location);
     string IRestaurantLayout.AlternateStation(GameGoal goal, Location room, out Vector3 point) =>
         NativeDispatch.AlternateStation(goal, room, out point);

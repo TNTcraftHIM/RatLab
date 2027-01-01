@@ -21,7 +21,9 @@ internal static class TaskBook
         [$"gamegoal_{ServiceTask.Pour}_completed"] = "pour.complete",
         [$"gamegoal_{ServiceTask.Sinks}_completed"] = "sinks.complete",
         [$"gamegoal_{ServiceTask.Heist}_completed"] = "heist.complete",
-        [$"gamegoal_{ServiceTask.Paper}_completed"] = "paper.complete"
+        [$"gamegoal_{ServiceTask.Paper}_completed"] = "paper.complete",
+        [$"gamegoal_{ServiceTask.Flour}_completed"] = "flour.complete",
+        [$"gamegoal_{ServiceTask.Napkins}_completed"] = "napkins.complete"
     };
 
     // 初始化早于 PlanElement.Update。新卡片先遮住，避免首帧露出未揭晓的任务或缺词标记。
@@ -102,10 +104,10 @@ internal static class TaskBook
         __result = goal switch
         {
             ServiceTask.Ovens or ServiceTask.Heist => NextRoom(goal),
-            ServiceTask.Sinks => Location.Multiple,
+            ServiceTask.Sinks or ServiceTask.Flour => Location.Multiple,
             ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
-            ServiceTask.Candles or ServiceTask.Relight => Location.MainRestaurant,
+            ServiceTask.Candles or ServiceTask.Relight or ServiceTask.Napkins => Location.MainRestaurant,
             ServiceTask.Pour => Location.Bar,
             ServiceTask.Paper => Location.RestRoom,
             _ => __result
@@ -154,10 +156,15 @@ internal static class TaskBook
             status = FaucetHold.Seconds << 2;
         if (completed && goal == ServiceTask.Paper)
             status = PaperTaskRules.Pulls;
+        // 面粉袋传的是割过哪几袋。原版结算可能先于最后一帧进度，划线时直接显示已达标。
+        if (goal == ServiceTask.Flour)
+            status = completed ? FlourTask.Required : FlourTask.Count(status);
+        if (completed && goal == ServiceTask.Napkins)
+            status = NapkinTask.Required;
         __result = "• " + Caption(goal, status, preferShort && !completed);
         if (goal == ServiceTask.Heist && status != 3 && (!preferShort || addLocation) && ShowRoom(goal))
             __result += " <size=70%>· " + HeistClue(status) + "</size>";
-        if (addLocation && goal is ServiceTask.Candles or ServiceTask.Relight)
+        if (addLocation && goal is ServiceTask.Candles or ServiceTask.Relight or ServiceTask.Napkins)
             __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
         // 侦察标记只取短句，下一处地点直接写进动作。仅双炉还没确定去哪一台时补两个房间。
         if (addLocation && preferShort && !completed && goal == ServiceTask.Ovens &&
@@ -254,6 +261,10 @@ internal static class TaskBook
         (ServiceTask.Pour, _) => Pour(status, brief),
         (ServiceTask.Sinks, _) => Sinks(status, brief),
         (ServiceTask.Paper, _) => Paper(status, brief),
+        (ServiceTask.Flour, _) => Copy.Format(status >= FlourTask.Required ? "flour.ready" :
+            brief ? "flour.short" : "flour.plan", status, FlourTask.Required),
+        (ServiceTask.Napkins, _) => Copy.Format(status >= NapkinTask.Required ? "napkins.ready" :
+            brief ? "napkins.short" : "napkins.plan", status, NapkinTask.Required),
         (ServiceTask.Candles, 1) => Copy["candles.long"],
         (ServiceTask.Candles, 2) => Copy["candles.small"],
         (ServiceTask.Candles, 3) => Copy["candles.ready"],
@@ -273,4 +284,7 @@ internal static class TaskBook
 
     internal static string PaperPrompt =>
         Copy.Format("paper.pull", ServiceTask.Status(ServiceTask.Paper), PaperTaskRules.Pulls);
+
+    internal static string FlourPrompt => Copy["flour.cut"];
+    internal static string NapkinPrompt => Copy["napkins.burn"];
 }

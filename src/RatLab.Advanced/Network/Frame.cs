@@ -44,3 +44,13 @@ internal struct TaskFrame : INetworkSerializeByMemcpy
         TrapMeters = -1
     };
 }
+
+// 割袋用四只面粉袋的固定序号，餐巾用桌烛或纸团的网络编号。两者都带按下时的鼠身和口中物。
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal struct KitchenRequest : INetworkSerializeByMemcpy
+{
+    public byte Action;
+    public ulong Actor, Target, Held;
+
+    public readonly bool Valid => Action == 1 && Target < 4 || Action == 2;
+}

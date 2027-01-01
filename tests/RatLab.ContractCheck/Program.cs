@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 11),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 145)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 147)
 };
 
 foreach (var item in expected)
@@ -220,6 +220,7 @@ foreach (var item in expected)
         CheckGoalLock(patches);
         CheckWispView(game.MainModule, module);
         CheckServiceGoals(game.MainModule, module, patches);
+        CheckKitchen(game.MainModule, module, patches);
         CheckHeist(game.MainModule, module, patches);
         CheckTaskFeatures(game.MainModule, module, patches);
         CheckTimingTasks(module);
@@ -1457,29 +1458,33 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         "The shared draw must skip unconfirmed participants before checking the expanded pool.");
     var valid = plugin.GetType("RatLab.Advanced.Session").Methods.Single(m => m.Name == "ValidMatch");
     Calls(valid, "System.Boolean RatLab.Advanced.TaskProgress::Valid(System.Int32)", hasThis: false);
+    foreach (var path in new[] { valid, cards.Methods.Single(m => m.Name == "Receive") })
+        Calls(path, "System.Boolean RatLab.Advanced.TaskProgress::ValidMatch(System.Int32)", hasThis: false);
     var receive = plugin.GetType("RatLab.Advanced.LocalView").Methods.Single(m => m.Name == "Receive");
     Calls(receive, "System.Void RatLab.Advanced.ServiceTask::Receive(System.Int32)", hasThis: false);
     Require(cards.Interfaces.Any(i => i.InterfaceType.FullName == "IGameGoalObject"),
         "The expanded goals must implement the game's native completion and player credit contract.");
     var codes = game.GetType("GameGoal").Fields.Where(f => f.HasConstant).Select(f => Convert.ToInt32(f.Constant)).ToArray();
     foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004),
-        ("Pour", 1005), ("Sinks", 1006), ("Heist", 1007), ("Relight", 1008), ("Paper", 1009) })
+        ("Pour", 1005), ("Sinks", 1006), ("Heist", 1007), ("Relight", 1008), ("Paper", 1009),
+        ("Flour", 1010), ("Napkins", 1011) })
         Require(!codes.Contains(id) && cards.Fields.Any(f => f.Name == name && f.Constant is int code && code == id),
             $"Recheck the reserved {name} goal ID against the installed game.");
     var all = RequireHook(patches, "System.Collections.Generic.List`1<GameGoal> GameManager::GetAllGoals()",
         "HarmonyPostfix", "ServiceTask");
     var objectForGoal = RequireHook(patches, "IGameGoalObject GameManager::GetObjectForGoal(GameGoal)",
         "HarmonyPrefix", "ServiceTask");
-    // 正式抽签的四个任务位和优先位。旧试验编号仍做冲突检查，但正式入口不能开启它们。
+    // 正式抽签的七个任务位和优先位。旧试验编号仍做冲突检查，但正式入口不能开启它们。
     var pool = plugin.GetType("RatLab.Advanced.GoalPool");
     var entry = cards.Methods.Single(m => m.FullName == draw);
     var call = Calls(entry, cards.Methods.Single(m => m.Name == "DrawCore").FullName, hasThis: false)[0];
     Require(pool.Fields.Single(f => f.Name == "Heist").Constant is 64 && pool.Fields.Single(f => f.Name == "Relight").Constant is 128 &&
         pool.Fields.Single(f => f.Name == "Paper").Constant is 256 &&
-        pool.Fields.Single(f => f.Name == "All").Constant is 451 &&
+        pool.Fields.Single(f => f.Name == "Flour").Constant is 512 && pool.Fields.Single(f => f.Name == "Napkins").Constant is 1024 &&
+        pool.Fields.Single(f => f.Name == "All").Constant is 1987 &&
         call.Previous?.OpCode.Code == Code.Ldc_I4_0 && call.Previous.Previous?.OpCode.Code == Code.And &&
-        call.Previous.Previous.Previous?.Operand is 0x400001c3,
-        "Only ovens, toilets, heist, relight, paper and the priority flag may enter the live draw.");
+        call.Previous.Previous.Previous?.Operand is 0x400007c3,
+        "Only the seven live tasks and the priority flag may enter the draw.");
     var selected = cards.Methods.Single(m => m.Name == "Selected");
     foreach (var path in new[] { all.Handler, objectForGoal.Handler, selected })
         Calls(path, cards.Methods.Single(m => m.Name == "IsCustom").FullName, hasThis: false);
@@ -1553,6 +1558,29 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         score.Previous?.OpCode.Code == Code.Ldc_I4_1, "Recheck how the original star and goal credit are settled.");
 }
 
+static void CheckKitchen(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    var paper = RequireHook(patches, "System.Boolean PickUpInteractable::CanBeInteractedBy(PlayerController)",
+        "HarmonyPostfix", "KitchenInteract");
+    var offer = RequireHook(patches, "System.Boolean PlayerController::InteractWithHoldingObject()", "HarmonyPrefix", "KitchenInteract");
+    var scan = game.GetType("RatController").Methods.Single(m => m.Name == "UpdateNearestTrigger");
+    var held = Calls(scan, offer.Original.FullName)[0];
+    Require(paper.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.FullName == "System.Boolean&") &&
+        Calls(scan, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0].Offset < held.Offset &&
+        held.Offset < Calls(scan, "System.Void PlayerController::PerformInteractions()")[0].Offset,
+        "Offer the kitchen interaction after the rat's candidate scan and before the stock use action.");
+    var dispatch = Method("Session", "ReceiveKitchen");
+    foreach (string type in new[] { "FlourTask", "NapkinTask" })
+        Calls(dispatch, Method(type, "Receive").FullName, hasThis: false);
+    var burn = Method("NapkinTask", "Receive");
+    Require(Calls(burn, "System.Void PickUpInteractable::Drop(PlayerController)")[0].Offset <
+        Calls(burn, "System.Void PickUpInteractable::DespawnServerRpc(System.Boolean)")[0].Offset,
+        "Release a carried napkin before consuming it.");
+    Calls(Method("RestaurantMap", "InWater"), "System.Boolean RatLab.API.IRestaurantLayout::InWater(UnityEngine.Bounds)");
+}
+
 static void CheckRelight(MethodDefinition blow, MethodDefinition offer, MethodDefinition text, MethodDefinition receive)
 {
     MethodDefinition Method(string type, string name) =>
@@ -1596,16 +1624,21 @@ static void CheckRelight(MethodDefinition blow, MethodDefinition offer, MethodDe
     Call(finish, "Relight", "get_Last");
     Call(finish, "Relight", "get_Done");
     Call(Method("ServiceTask", "FindNearest"), "Relight", "Nearest");
-    Call(Method("ServiceTask", "Reset"), "Relight", "Reset");
-    // 主客机与纯任务局共用原四字节进度。首字节的上下半部独立表示点灯和双炉。
-    var progress = Method("TaskProgress", "Relight");
-    foreach (var path in new[] { Method("TaskProgress", "Valid"), Method("ServiceTask", "Receive"), Method("ServiceTask", "Status") })
-        Calls(path, progress.FullName, hasThis: false);
-    var pack = Call(Method("ServiceTask", "Tick"), "TaskProgress", "Pack");
-    Require(pack.Previous?.Operand is MethodReference { DeclaringType.Name: "Relight", Name: "get_Status" } &&
-        progress.Body.Instructions.Any(i => i.OpCode.Code == Code.Shr && i.Previous?.OpCode.Code == Code.Ldc_I4_4 &&
-            i.Next?.OpCode.Code == Code.Ldc_I4_S && Convert.ToInt32(i.Next.Operand) == 15 && i.Next.Next?.OpCode.Code == Code.And),
-        "Write the host relight count and read the high four bits of the oven byte.");
+    Call(Method("ServiceTask", "Reset"), "ServiceTask", "ResetStations");
+    // 正式局仍用四字节进度。点灯占首字节高四位，割袋和餐巾各占第三字节的四位。
+    var pack = Call(Method("ServiceTask", "Tick"), "TaskProgress", "PackMatch");
+    foreach (var (field, owner, slot, shift) in new[]
+    {
+        ("Relight", "Relight", 5, 4), ("Flour", "FlourTask", 2, 16), ("Napkins", "NapkinTask", 3, 20)
+    })
+    {
+        Call(Method("ServiceTask", "ResetStations"), owner, "Reset");
+        Call(Method("ServiceTask", "Status"), "TaskProgress", field);
+        Require(Argument(pack, slot).Operand is MethodReference source && source.FullName == Method(owner, "get_Status").FullName &&
+            Method("TaskProgress", field).Body.Instructions.Any(i => i.OpCode.Code == Code.Shr && LoadInt(i.Previous) == shift &&
+                LoadInt(i.Next) == 15 && i.Next.Next.OpCode.Code == Code.And),
+            $"Recheck the live {field} progress field at bit {shift}.");
+    }
 }
 
 static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches, Hook place, Hook text, Hook update)
@@ -2708,6 +2741,7 @@ static void CheckMessages(ModuleDefinition plugin)
     Require(codes.All(f => f.Constant is byte) && codes.Select(f => f.Constant).Distinct().Count() == codes.Length,
         "Each Message needs its own one-byte code.");
     var names = codes.ToDictionary(f => (int)(byte)f.Constant, f => f.Name);
+    Require(names.GetValueOrDefault(24) == "Kitchen", "Kitchen requests must use message 24.");
 
     // 正文依次写了或读了哪些类型。Rest 和 ReadNumbers 接着读同一个包，要展开算。
     static IEnumerable<string> Items(IEnumerable<Instruction> code) => code.Select(i => i.Operand).OfType<MethodReference>()
@@ -2768,7 +2802,7 @@ static void CheckMessages(ModuleDefinition plugin)
         ("Send", "State"), ("SendTasks", "Tasks"), ("Emit", "Effect"), ("SendGamble", "Gamble"), ("SendTarot", "Card"),
         ("RequestChoice", "Choice"), ("RequestReport", "Report"), ("RequestExile", "Exile"), ("ReadyGamble", "Ready"),
         ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("RequestPaper", "Paper"),
-        ("ReportSight", "Sight"), ("RelaySight", "Sight")
+        ("ReportSight", "Sight"), ("RelaySight", "Sight"), ("RequestKitchen", "Kitchen")
     })
     {
         var calls = Own(Method(route), "SendPacket", "Packet").ToArray();
@@ -2857,6 +2891,7 @@ static void CheckLayouts(ModuleDefinition plugin, IEnumerable<string> messages)
         ["CareRequest"] = "UInt64 Actor,UInt64 Target,Double Start,Byte Action,Byte Detail",
         ["SnareRequest"] = "UInt64 Actor,UInt32 Turn,Byte Direction",
         ["CageReport"] = "UInt64 Actor,UInt64 Door,Byte Result",
+        ["KitchenRequest"] = "Byte Action,UInt64 Actor,UInt64 Target,UInt64 Held",
         ["PaperRequest"] = "UInt64 Actor",
         ["ScoutSignal"] = "UInt64 Chef,UInt64 Rat,Double SampledAt,Byte Seen"
     };
@@ -3049,6 +3084,7 @@ static void CheckActionMessages(ModuleDefinition plugin)
 
     foreach (var (packet, route, handler) in new[]
     {
+        ("KitchenRequest", "RequestKitchen", Method("Session", "ReceiveKitchen")),
         ("CareRequest", "RequestCare", Method("TrapSnare", "Receive")),
         ("SnareRequest", "RequestSnare", Method("CaughtTrap", "Answer")),
         ("CageReport", "RequestCage", Method("CageCheck", "Report")),

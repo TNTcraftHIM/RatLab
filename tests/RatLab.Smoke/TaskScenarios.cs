@@ -8,6 +8,9 @@ internal static partial class Scenarios
 {
     private const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
     private const GameGoal Heist = (GameGoal)1007, Relight = (GameGoal)1008, Paper = (GameGoal)1009;
+    private const GameGoal Flour = (GameGoal)1010, Napkins = (GameGoal)1011;
+    private const string FlourChinese = "割面粉袋", FlourEnglish = "Cut flour sacks";
+    private const string NapkinsChinese = "烧餐巾", NapkinsEnglish = "Burn napkins";
     private const string HeistChinese = "偷走戒指和预订牌", HeistEnglish = "Steal the ring and reserved sign";
     private const string RelightChinese = "回头点灯", RelightEnglish = "Relight the long table";
 
@@ -92,6 +95,7 @@ internal static partial class Scenarios
 
         CheckTaskLocations();
         CheckServiceTasks();
+        CheckKitchenGoals();
     }
 
     private static void CheckCompletionText(Unity.Netcode.CustomMessagingManager messages, byte[] layoutFrame)
@@ -431,12 +435,14 @@ internal static partial class Scenarios
             Draw("扩展任务池") && !master.Value, "turning off the extra pool keeps the Tasks sheet open");
         MatchOption("GoalPriority").Value = false;
         MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = MatchOption("GoalHeist").Value =
-            MatchOption("GoalRelight").Value = true;
+            MatchOption("GoalRelight").Value = MatchOption("GoalPaper").Value =
+            MatchOption("GoalFlour").Value = MatchOption("GoalNapkins").Value = true;
         Draw();
-        string[] pool = { "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, RelightChinese, "扩展任务优先" };
-        var defaults = new[] { true, true, true, true, false };
+        string[] pool = { "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, "去洗手间抽纸", RelightChinese,
+            FlourChinese, NapkinsChinese, "扩展任务优先" };
+        var defaults = new[] { true, true, true, true, true, true, true, false };
         Require(pool.Select(key => UiProbe.Toggles[key]).SequenceEqual(defaults),
-            "all four approved tasks default on in the saved pool, with priority off");
+            "all seven approved tasks default on in the saved pool, with priority off");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
         Require(Draw("扩展任务池") && master.Value && !MatchOption("GoalToilets").Value,
@@ -457,7 +463,7 @@ internal static partial class Scenarios
             master.Value && walls.Value && MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
             MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value &&
             MatchOption("GoalHeist").Value && MatchOption("GoalRelight").Value,
-            "resetting the Tasks tab restores the master, site choices, all four pool defaults and task lock");
+            "resetting the Tasks tab restores the master, site choices, all seven pool defaults and task lock");
     }
 
     private static void CheckGoalChoices()
@@ -469,8 +475,12 @@ internal static partial class Scenarios
         var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalPaper"),
             MatchOption("GoalRelight") };
         var master = MatchOption("ExpandedGoals");
-        Require(options.All(o => o.DefaultValue) && master.DefaultValue,
-            "all five approved candidates default on under the existing master");
+        var flour = MatchOption("GoalFlour");
+        var napkins = MatchOption("GoalNapkins");
+        Require(options.All(o => o.DefaultValue) && master.DefaultValue && flour.DefaultValue && napkins.DefaultValue,
+            "all seven approved candidates default on under the existing master");
+        // Keep the original five-card scan matrix isolated from the kitchen props tested below.
+        flour.Value = napkins.Value = false;
         master.Value = true;
         TaskScene.Props[PaperRackName] = new GameObject(PaperRackName);
         TaskScene.Candles = new[] { StockCandle(4102, false), StockCandle(4103, false) };
@@ -545,6 +555,7 @@ internal static partial class Scenarios
             TaskScene.StealItems = Array.Empty<StealInteractable>();
             TaskScene.ClearProps();
             master.Value = true;
+            flour.Value = napkins.Value = true;
             foreach (var option in options)
                 option.Value = true;
         }
@@ -553,7 +564,8 @@ internal static partial class Scenarios
     private static void CheckGoalPriority()
     {
         var priority = MatchOption("GoalPriority");
-        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalRelight") };
+        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalRelight"),
+            MatchOption("GoalPaper"), MatchOption("GoalFlour"), MatchOption("GoalNapkins") };
         var saved = options.Select(o => o.Value).ToArray();
         GameGoal[] cards = { Ovens, Toilets, Doors, Candles, Pour, Sinks, Heist, Relight };
         TaskScene.Rings = new[] { new RingInteractable() };
@@ -566,6 +578,8 @@ internal static partial class Scenarios
         try
         {
             // Every ordinary offer misses, so each nonempty preset must win an actual opening slot.
+            foreach (var option in options.Skip(4))
+                option.Value = false;
             UnityEngine.Random.PickLast = true;
             priority.Value = true;
             void CheckOpening(int mask)
@@ -903,8 +917,8 @@ internal static partial class Scenarios
             var native = (GameGoal[])Enum.GetValues(typeof(GameGoal));
             var pickable = Game.GetPickableGoals();
             Require(pickable.Count == 18 && pickable.SequenceEqual(native.Where(g => g != GameGoal.SetOffTraps)) &&
-                Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets, Heist, Relight, Paper })),
-                "the live cache registers five approved cards in addition to stock and keeps all 18 pickable goals");
+                Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets, Heist, Relight, Paper, Flour, Napkins })),
+                "the live cache registers seven approved cards in addition to stock and keeps all 18 pickable goals");
             foreach (var goal in stale)
                 Require(PlanElement.GetGoalText(goal, false, false) == "• " + goal &&
                     TaskScene.Nearest(goal, Vector3.zero) == null,

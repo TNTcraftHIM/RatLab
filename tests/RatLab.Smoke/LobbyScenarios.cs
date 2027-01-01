@@ -96,9 +96,10 @@ internal static partial class Scenarios
             Require(enabled.DefaultValue && enabled.Value && tasks.DefaultValue && tasks.Value &&
                 MatchOption("CageCheck").Value && !MatchOption("GoalPriority").Value &&
                 MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value && MatchOption("GoalHeist").Value &&
+                MatchOption("GoalPaper").Value && MatchOption("GoalFlour").Value && MatchOption("GoalNapkins").Value &&
                 MatchOption("GoalRelight").Value && MatchOption("GoalLock").Value && MatchOption("PoisonAlarm").Value &&
                 MatchOption("FastPoison").Value && JobSwitch(Job.Wisp).Value,
-                "roles and task variants start enabled with all four approved goals, task lock and both poison aids on");
+                "roles and task variants start enabled with all seven approved goals, task lock and both poison aids on");
             enabled.Value = false;
             Require(tasks.Value, "disabling roles after binding leaves task variants enabled");
             enabled.Value = true;
@@ -131,6 +132,7 @@ internal static partial class Scenarios
             MatchOption("GoalOvens").Value = false;
             MatchOption("GoalHeist").Value = false;
             MatchOption("GoalRelight").Value = false;
+            MatchOption("GoalFlour").Value = false;
             MatchOption("PoisonAlarm").Value = true;
             MatchOption("FastPoison").Value = true;
             JobSwitch(Job.Wisp).Value = false;
@@ -170,6 +172,7 @@ internal static partial class Scenarios
             MatchOption("GoalOvens").Value = true;
             MatchOption("GoalHeist").Value = true;
             MatchOption("GoalRelight").Value = true;
+            MatchOption("GoalFlour").Value = true;
             MatchOption("PoisonAlarm").Value = false;
             MatchOption("FastPoison").Value = false;
             JobSwitch(Job.Wisp).Value = true;
@@ -939,6 +942,8 @@ internal static partial class Scenarios
                 UiProbe.Toggles["扩展任务优先"] && !Draw("扩展任务优先") && !MatchOption("GoalPriority").Value &&
                 !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] &&
                 !UiProbe.Toggles[RelightChinese] && !Draw(RelightChinese) && MatchOption("GoalRelight").Value &&
+                !UiProbe.Toggles[FlourChinese] && UiProbe.Toggles[NapkinsChinese] && !Draw(FlourChinese) &&
+                !Draw(NapkinsChinese) && MatchOption("GoalFlour").Value && MatchOption("GoalNapkins").Value &&
                 !UiProbe.Toggles[HeistChinese] && !Draw(HeistChinese) && MatchOption("GoalHeist").Value &&
                 !Draw("两台微波炉同时运转") && !Draw("堵住男女厕马桶") && !Draw(BoardText["board.reset-tab"]) &&
                 MatchOption("GoalOvens").Value,
@@ -949,6 +954,7 @@ internal static partial class Scenarios
                 UiProbe.Toggles["Prioritize extra tasks"] && !Draw("Prioritize extra tasks") && !MatchOption("GoalPriority").Value &&
                 !UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
                 !UiProbe.Toggles[RelightEnglish] && !Draw(RelightEnglish) && MatchOption("GoalRelight").Value &&
+                !UiProbe.Toggles[FlourEnglish] && UiProbe.Toggles[NapkinsEnglish] && !Draw(FlourEnglish) && !Draw(NapkinsEnglish) &&
                 !UiProbe.Toggles[HeistEnglish] && !Draw(HeistEnglish) && MatchOption("GoalHeist").Value &&
                 !Draw("Both microwaves") && !Draw("Both toilets") && MatchOption("GoalOvens").Value &&
                 MatchOption("GoalToilets").Value, "translated host task options remain read-only");
@@ -956,8 +962,9 @@ internal static partial class Scenarios
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
             Require(!UiProbe.Toggles["扩展任务优先"] && UiProbe.Toggles["两台微波炉同时运转"] &&
-                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && UiProbe.Toggles[RelightChinese],
-                "an incoming preset refreshes all four approved choices");
+                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && UiProbe.Toggles[RelightChinese] &&
+                UiProbe.Toggles["去洗手间抽纸"] && UiProbe.Toggles[FlourChinese] && UiProbe.Toggles[NapkinsChinese],
+                "an incoming preset refreshes all seven approved choices");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Toggles["随机电话号码"] &&

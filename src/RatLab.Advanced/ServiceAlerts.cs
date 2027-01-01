@@ -17,10 +17,11 @@ internal static class ServiceAlerts
     internal const string Small = "ratlab.candle.small", Long = "ratlab.candle.long";
     internal const string Relight = "ratlab.candle.relight";
     internal const string Paper = "ratlab.paper.dispenser";
+    internal const string Flour = "ratlab.flour", Napkins = "ratlab.napkins";
 
     private static readonly TextTable Copy = new(typeof(ServiceAlerts), "service-alerts");
     private static readonly Dictionary<GameGoal, (string Station, Vector3 Point)> PendingCompletion = new();
-    private static readonly Dictionary<string, float> QuietUntil = new();
+    private static readonly Dictionary<(string Station, Vector3 Point), float> QuietUntil = new();
     private static (GameGoal Goal, string Station, Vector3 Point, float Expires, int Before) _notice;
     private static float _nextNotice;
 
@@ -29,7 +30,7 @@ internal static class ServiceAlerts
         if (!Round.Active || GoalLock.Until > 0 || !ServiceTask.Revealed(goal))
             return;
         // 门在留缝时立即报警，给厨师留出打断时间，锁定后不补报旧位置。
-        // 双炉、双厕和两桌吹烛的最后一步随原版结算报警。
+        // 其余任务的最后一步随原版结算报警。
         if (complete)
             PendingCompletion[goal] = (station, point);
         else
@@ -48,9 +49,15 @@ internal static class ServiceAlerts
     {
         float now = Time.unscaledTime;
         // 抽纸跟原版服务铃一样次次都报。同一个叹号还在时，原版只重新计时，不会叠。
-        if (station != Paper && QuietUntil.TryGetValue(station, out float until) && now < until)
+        // 下一袋或下一团可能在别处，同一支桌烛上接连烧纸仍只报一次。
+        var key = (station, station is Flour or Napkins ? point : default);
+        if (station != Paper && QuietUntil.TryGetValue(key, out float until) && now < until)
             return;
-        QuietUntil[station] = now + 3f;
+        QuietUntil[key] = now + 3f;
+        if (station == Flour)
+            station += "." + FlourTask.Count(FlourTask.Status);
+        else if (station == Napkins)
+            station += "." + NapkinTask.Status;
         GameManager.instance.ShowAlertWithIdClientRpc(point, new FixedString64Bytes(station));
     }
 
@@ -61,6 +68,8 @@ internal static class ServiceAlerts
         Small or Long => ServiceTask.Candles,
         Relight => ServiceTask.Relight,
         Paper => ServiceTask.Paper,
+        Flour => ServiceTask.Flour,
+        Napkins => ServiceTask.Napkins,
         East or North or West => ServiceTask.Doors,
         _ => null
     };
@@ -82,13 +91,22 @@ internal static class ServiceAlerts
             Time.unscaledTime < _nextNotice)
             return;
         string station = id.ToString();
+        // 原版警报和本局进度可能先后到达。按警报中的次数等对应进度，不能再把已收到的进度当作上一步。
+        int step = 0;
+        if (station.Length > 2 && station[^2] == '.' && station[^1] is >= '1' and <= '4')
+        {
+            step = station[^1] - '0';
+            station = station.Substring(0, station.Length - 2);
+            if (station is not (Flour or Napkins))
+                return;
+        }
         // 第二支吹灭时只提醒厨师。鼠队看任务栏切到打火机，不额外弹字。
         // 抽纸连着报二十次，跟原版服务铃一样只留叹号，不弹字。
-        if (GoalFor(station) is not GameGoal goal || station == Paper ||
+        if (GoalFor(station) is not GameGoal goal || station == Paper || (step == 0 && station is Flour or Napkins) ||
             station == Relight && __instance.GetControlledPlayerController() is not ChefController)
             return;
         if (ServiceTask.Revealed(goal))
-            _notice = (goal, station, worldPos, Time.unscaledTime + 1.6f, ServiceTask.Status(goal));
+            _notice = (goal, station, worldPos, Time.unscaledTime + 1.6f, step == 0 ? ServiceTask.Status(goal) : step - 1);
     }
 
     internal static void Notify()
@@ -97,6 +115,8 @@ internal static class ServiceAlerts
             return;
         float now = Time.unscaledTime;
         int status = ServiceTask.Status(_notice.Goal);
+        if (_notice.Goal == ServiceTask.Flour)
+            status = FlourTask.Count(status);
         if (now >= _notice.Expires || !ServiceTask.Revealed(_notice.Goal) ||
             (_notice.Goal == ServiceTask.Toilets && status == TaskProgress.ToiletsDone))
         {
@@ -113,6 +133,8 @@ internal static class ServiceAlerts
             Storage => status == (int)OvenProgress.Storage,
             Male => TaskProgress.Male(status) > TaskProgress.Male(_notice.Before),
             Female => TaskProgress.Female(status) > TaskProgress.Female(_notice.Before),
+            Flour => status == _notice.Before + 1 && status < FlourTask.Required,
+            Napkins => status == _notice.Before + 1 && status < NapkinTask.Required,
             _ => status is 1 or >= 11 and <= TaskProgress.DoorMax
         };
         if (!active)
@@ -123,6 +145,8 @@ internal static class ServiceAlerts
         Panel.Notify(_notice.Station switch
         {
             Male or Female => Copy.Format(_notice.Station, TaskProgress.Male(status), TaskProgress.Female(status), TaskProgress.PerToilet),
+            Flour => Copy.Format(Flour, status, FlourTask.Required),
+            Napkins => Copy.Format(Napkins, status, NapkinTask.Required),
             Storage when RestaurantMap.RoomName(Location.StorageRoom, oven: true) is string name => Copy.Format("ratlab.oven.storage.room", name),
             _ => Copy[_notice.Station]
         });

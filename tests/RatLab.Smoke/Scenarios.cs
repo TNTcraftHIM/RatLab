@@ -161,9 +161,9 @@ internal static partial class Scenarios
     }
 
     // One switch per role, chef style and card, one number per tuning byte, quick carry,
-    // and 25 match rules. Nothing in the source lists the match rules, so a new one is counted here.
+    // and 27 match rules. Nothing in the source lists the match rules, so a new one is counted here.
     // A registered role brings its own numbers.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 1 + 25 +
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 1 + 27 +
         RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
 
     // A ported role keeps its old name and number but lives only in the registry.
@@ -243,11 +243,13 @@ internal static partial class Scenarios
                 MatchOption("Tasks").DefaultValue && MatchOption("Tasks").Value &&
                 MatchOption("GoalLock").DefaultValue && MatchOption("GoalLock").Value &&
                 MatchOption("GoalRelight").DefaultValue && MatchOption("GoalRelight").Value &&
+                MatchOption("GoalFlour").DefaultValue && MatchOption("GoalFlour").Value &&
+                MatchOption("GoalNapkins").DefaultValue && MatchOption("GoalNapkins").Value &&
                 !MatchOption("FillRoles").Value && MatchOption("FastPoison").Value &&
                 !_advanced.Config.Items.ContainsKey(("Match", "SkillSlots")) &&
                 !_advanced.Config.Items.ContainsKey(("Match", "GoalLockSeconds")) &&
                 !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
-                "both master switches, goal lock and relight default on, fill stays off and retired keys stay unbound");
+                "both master switches, goal lock, relight, flour and napkins default on, fill stays off and retired keys stay unbound");
             Require(_advanced.Config.Items.Count == AdvancedKeys && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
@@ -306,6 +308,13 @@ internal static partial class Scenarios
             Require(relit == (packed | 4 << 4) && TaskProgress.Valid(relit) && TaskProgress.Ovens(relit) == 9 &&
                 TaskProgress.Relight(relit) == 4 && !TaskProgress.Valid(packed | 5 << 4),
                 "the relight count shares the first byte without changing any existing progress field");
+            int live = TaskProgress.PackMatch(9, 25, 15, 4, 20);
+            Require(live == (9 | 25 << 8 | 15 << 16 | 4 << 20 | 20 << 24) && TaskProgress.ValidMatch(live) &&
+                TaskProgress.Flour(live) == 15 && TaskProgress.Napkins(live) == 4 && TaskProgress.Paper(live) == 20 &&
+                !TaskProgress.ValidMatch(live | 1 << 4) && !TaskProgress.ValidMatch(packed),
+                "live progress packs distinct sacks, napkins and towels while keeping the retired layout isolated");
+            Require((byte)Message.Kitchen == 24 && Size<KitchenRequest>() == 30,
+                "the kitchen request carries an action, an actor, a target and the held item");
             Require((int)CloakPhase.None == 0 && (int)CloakPhase.Entering == 1 && (int)CloakPhase.Hidden == 2 &&
                 (int)CloakPhase.Leaving == 3, "cloak transition codes remain stable");
             Require((int)Cue.None == 0 && (int)Cue.Windup == 1 && (int)Cue.Heard == 2 && (int)Cue.Miss == 3 &&

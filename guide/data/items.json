@@ -166,7 +166,7 @@
     "id": "knife",
     "kind": "工具",
     "roles": "老鼠、幽灵",
-    "detail": "可以搬动。当前代码中未找到用刀切割的专属动作，电箱的线由老鼠直接咬断。",
+    "detail": "原版中可以搬动刀，没有专属切割动作。电箱的线由老鼠直接咬断。",
     "maps": "厨房预置 ×2",
     "source": "PickUpInteractable · SharpKnife · level4#2602 / sharedassets1.assets#807"
   },

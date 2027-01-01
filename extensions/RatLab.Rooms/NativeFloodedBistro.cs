@@ -40,6 +40,9 @@ internal static class NativeFloodedBistro
     internal static float Surface(float z) => (z - ShoreAt(_sunk)) * SlopeAt(_sunk);
     /// <summary>在不在这条船上。鼠窝和决斗、放逐、猜碗的场地都在餐厅东西两侧以外，不歪也没有水。</summary>
     internal static bool Aboard(Vector3 at) => at.x > NativeFloodSurface.West && at.x < NativeFloodSurface.East;
+    // 水从地板到当前水面。淹没全身也算，地下管道、桌面和岸上不算。
+    internal static bool InWater(Bounds body) => Active && Aboard(body.center) && body.center.z <= Bow &&
+        body.max.y > 0f && Surface(body.center.z) > Mathf.Max(0f, body.min.y);
     /// <summary>船里的「上」，垂直于水面。</summary>
     internal static Vector3 Up => new Vector3(0f, 1f, -SlopeAt(_sunk)).normalized;
 

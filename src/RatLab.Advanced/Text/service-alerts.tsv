@@ -10,3 +10,5 @@ ratlab.door.west	厨房西门留了条缝	West kitchen door ajar
 ratlab.candle.small	双人桌的蜡烛灭了	A candle went out on a table for two
 ratlab.candle.long	长桌的蜡烛灭了	A candle went out on the long table
 ratlab.candle.relight	长桌上两支蜡烛灭了	Two candles went out on the long table
+ratlab.flour	面粉袋被割开了 · {0}/{1}	Flour sack cut · {0}/{1}
+ratlab.napkins	纸团被烧掉了 · {0}/{1}	Paper ball burned · {0}/{1}

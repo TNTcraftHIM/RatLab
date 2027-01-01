@@ -36,7 +36,7 @@ try {
             'NativeHud.cs','NativeHud.Roles.cs','HudMarkers.cs','HudArt.cs','RoleIcons.cs','HudFeedback.cs',
             'MoleMarks.cs','MoleBoard.cs','ShepherdHud.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelBeam.cs','DuelStageRoom.cs','AwayModel.cs',
-            'ExileHud.cs','AimFx.cs','PaperSheet.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
+            'ExileHud.cs','AimFx.cs','PaperSheet.cs','FlourDust.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
             'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
             'WireShuffle.cs','BowlStage.cs','BowlHud.cs','BowlProps.Scene.cs','TarotHud.cs',
@@ -52,11 +52,12 @@ try {
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs","$fixture/Framework.cs" }
         if ($PracticeFlight -and $mod -eq 'Advanced') {
             # Both runs use the multiplayer Session. Keep the separate solo lessons out of the flight fixture.
-            foreach ($name in 'CageCheck','CaughtTrap','LocalView','Tarot') {
+            foreach ($name in 'CageCheck','CaughtTrap','LocalView','Tarot','Roles/RoleRuntime','KitchenInteract') {
                 $source = [IO.Path]::GetFullPath("$root/src/RatLab.Advanced/$name.cs")
                 $paths = @($paths | Where-Object { $_ -ne $source })
-                Set-Content -LiteralPath "$name.g.cs" -Encoding utf8 -Value @('#undef RATLAB_PRACTICE', (Get-Content -Raw -LiteralPath $source))
-                $paths += "$name.g.cs"
+                $generated = [IO.Path]::GetFileName($name) + '.g.cs'
+                Set-Content -LiteralPath $generated -Encoding utf8 -Value @('#undef RATLAB_PRACTICE', (Get-Content -Raw -LiteralPath $source))
+                $paths += $generated
             }
         }
         # Match the per-assembly manifest names from Directory.Build.props.
@@ -79,7 +80,7 @@ try {
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `
-        "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `
+        "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" "$fixture/KitchenScenarios.cs" `
         "$fixture/PhoneScenarios.cs" "$fixture/PourScenarios.cs" "$fixture/SinkScenarios.cs" "$fixture/PaperScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
         "$fixture/TrapScenarios.cs" "$fixture/InjuryScenarios.cs" "$fixture/TugScenarios.cs" `
         "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" "$fixture/ChefChoiceScenarios.cs" "$fixture/DuelScenarios.cs" `
