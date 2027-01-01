@@ -12,9 +12,9 @@
 
 Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It adds 11 rat roles, 8 chef styles and a restaurant that changes six different ways. This is the first public release.
 
-![The rat in the chef’s hand turns into another rat](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/magician.webp)
-![Two rats watch the sea while a big hand reaches in](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp)
-![A rat goes wild with the paper towels](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/paper.webp)
+<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/magician.webp" width="32%" alt="The rat in the chef’s hand turns into another rat">
+<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp" width="32%" alt="Two rats watch the sea while a big hand reaches in">
+<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/paper.webp" width="32%" alt="A rat goes wild with the paper towels">
 
 ### Install
 
