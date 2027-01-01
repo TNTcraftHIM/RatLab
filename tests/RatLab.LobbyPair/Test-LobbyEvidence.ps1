@@ -109,25 +109,7 @@ $quickRooms = 17,7,18,20,21,23
 
 function Get-FixtureMap([string]$StateCode, [int]$Opening) {
     $modeId = [int]::Parse($StateCode[0])
-    $roomId = [int]$StateCode.Substring(1,$StateCode.Length - 3)
-    if ($modeId -eq 2) {
-        $plan = [int]::Parse($StateCode[-1])
-        'rooms.select|rooms.title'; 'rooms.challenge'
-        'rooms.drawing|' + @('rooms.generated','rooms.quayside','rooms.twin-locks','rooms.switchback','rooms.host-drawing')[$plan]
-        "rooms.drawing-$plan"
-        if ($plan -eq 4) { 'rooms.host-folder' }
-        'rooms.note'
-        return
-    }
-    'rooms.select|rooms.original'
-    if ($modeId -eq 3) {
-        $plan = [int]::Parse($StateCode[-2])
-        'rooms.choose|rooms.remix'; 'rooms.challenge'
-        if ($plan) { "rooms.remix-layout|rooms.layout-$plan"; "rooms.route-$plan" }
-        else { 'rooms.remix-layout|rooms.random'; 'rooms.random-note' }
-        'rooms.remix-note'
-        return
-    }
+    $roomId = [int]$StateCode.Substring(1)
     if ($modeId -eq 1 -and $roomId -ge 7) {
         $layout = $fixtureLayouts[$roomId]
         if ($roomId -eq 11) { "rooms.choose|$layout" }
@@ -257,11 +239,9 @@ $expectedErrors = @{
     wrongModuleVersion = 'Wrong module details one-host'
     wrongMissingModule = 'Wrong module details one-one'
     visibleLayoutDivider = 'Divider shown for layout one-choice-tasks-only-2'
-    visibleChallengeDivider = 'Divider visible in challenge one-choice-tasks-only-4'
-    leakedDividerChoice = 'Wrong layout labels host-choice-tasks-only-4'
     wrongMapOrder = 'Wrong visible map order one-choice-tasks-only-2'
     guestBrowser = 'Editable guest row choice-tasks-only-2'
-    missingLastMap = 'Wrong display host-choice-combined-60 Button=✓ 6.'
+    missingLastMap = 'Wrong display host-choice-combined-50 Button=✓ 6.'
     gravityMarkedChanged = 'Wrong named map choices host-choice-tasks-only-2'
     missingFurnitureDraw = 'one expected one record matching  OK shuffled furniture draw 7 code 24 layout 12'
     missingKitchenDraw = 'one expected one record matching  OK shuffled furniture draw 8 code 25 layout 13'
@@ -270,14 +250,15 @@ $expectedErrors = @{
     kitchenStillManual = 'Unexpected manual rooms one'
     closingStillManual = 'Unexpected manual rooms one'
     missingBaseline = 'one expected one record matching  OK configuration keys match the release inventory'
-    oldMapInventory = 'one expected one record matching  config keys=133 advanced=127'
     extraMapPlugin = 'one expected one record matching  reports local='
+    oldMapConfigInventory = 'one expected one record matching  config keys=133 advanced=127'
+    missingRetiredMapCheck = 'one expected one record matching  OK retired map keys unbound'
     retiredManualRoom = 'Unexpected manual rooms one'
-    oldFloodedName = 'Wrong display one-choice-combined-16 ChoiceValue=Map/Sinking Bistro'
+    oldFloodedName = 'Wrong display one-choice-combined-14 ChoiceValue=Map/Sinking Bistro'
     wrongCheckCount = 'one expected one record matching  PASS checks='
 }
 # First visit and first step back from that room.
-$manualStepMap = @{ 7 = @(13, 22); 18 = @(14, 21); 20 = @(15, 20); 21 = @(16, 19); 23 = @(17, 18) }
+$manualStepMap = @{ 7 = @(11, 20); 18 = @(12, 19); 20 = @(13, 18); 21 = @(14, 17); 23 = @(15, 16) }
 foreach ($roomId in $manualStepMap.Keys) {
     $forward, $backward = $manualStepMap[$roomId]
     $expectedErrors["manualCode-$roomId"] = "one expected one record matching  OK manual room $roomId code "
@@ -321,23 +302,20 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
     $stateFor = @{}
     $browseFor = @{}
     $browseSteps = @(
-        '桌间隔断< 00003 0 Screen', '桌间隔断> 00000 0 Screen', '餐厅布局< 30000 0 Mode',
-        '房间布局< 30600 0 Layout', '房间布局> 30000 0 Layout', '餐厅布局> 00000 0 Mode',
-        '地图来源< 20000 0 Mode', '拼房地图< 20040 0 Drawing', '拼房地图> 20000 0 Drawing',
-        '地图来源> 00000 0 Mode', '餐厅布局> 111000 0 Room,Mode', '餐厅布局> 117000 0 Room',
-        'open 117000 1 -', '地图< 123000 2 Room', '地图> 117000 1 Room',
-        'next 117000 2 -', 'next 117000 1 -',
-        'close 117000 0 -', 'open 117000 1 -', 'pick5 121000 0 Room',
-        'open 121000 1 -', '地图> 123000 2 Room', 'pick6 123000 0 -',
-        'open 123000 2 -', '地图< 121000 1 Room', 'next 121000 2 -',
-        'pick6 123000 0 Room', 'open 123000 2 -',
-        '餐厅布局< 111000 0 Room', '餐厅布局> 123000 0 Room', '餐厅布局> 10000 0 Room',
-        '扩建房间< 16000 0 Room', '扩建房间> 10000 0 Room', '餐厅布局> 30000 0 Mode',
-        '餐厅布局> 00000 0 Mode', '餐厅布局> 111000 0 Room,Mode', '餐厅布局> 123000 0 Room',
-        'open 123000 2 -', '地图来源> 223000 0 Mode', '地图来源< 023000 0 Mode',
-        '餐厅布局> 111000 0 Room,Mode', '餐厅布局> 123000 0 Room', 'open 123000 2 -',
-        'next 123000 1 -', 'pick1 117000 0 Room', '餐厅布局> 10000 0 Room',
-        '餐厅布局> 30000 0 Mode', '餐厅布局> 00000 0 Mode'
+        '桌间隔断< 003 0 Screen', '桌间隔断> 000 0 Screen', '餐厅布局< 100 0 Mode',
+        '扩建房间< 160 0 Room', '扩建房间> 100 0 Room', '餐厅布局> 000 0 Mode',
+        '餐厅布局> 1110 0 Room,Mode', '餐厅布局> 1170 0 Room',
+        'open 1170 1 -', '地图< 1230 2 Room', '地图> 1170 1 Room',
+        'next 1170 2 -', 'next 1170 1 -',
+        'close 1170 0 -', 'open 1170 1 -', 'pick5 1210 0 Room',
+        'open 1210 1 -', '地图> 1230 2 Room', 'pick6 1230 0 -',
+        'open 1230 2 -', '地图< 1210 1 Room', 'next 1210 2 -',
+        'pick6 1230 0 Room', 'open 1230 2 -',
+        '餐厅布局< 1110 0 Room', '餐厅布局> 1230 0 Room', 'open 1230 2 -',
+        '餐厅布局> 100 0 Room', '餐厅布局> 000 0 Mode',
+        '餐厅布局> 1110 0 Room,Mode', '餐厅布局> 1230 0 Room', 'open 1230 2 -',
+        'next 1230 1 -', 'pick1 1170 0 Room', '餐厅布局> 100 0 Room',
+        '餐厅布局> 000 0 Mode'
     )
     foreach ($state in 'tasks-only','neither','roles-only','combined') {
         $stages += $state
@@ -350,32 +328,24 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'ratlab.advanced/Match/Enabled','ratlab.advanced/Match/Tasks'
         }
         if (!$maps) { continue }
-        $sequence = @('111000','117000','10000')
+        $sequence = @('1110','1170','100')
         $keys = @('Room,Mode','Room','Room')
         if ($state -eq 'neither') {
-            foreach ($room in 1..6 + 5..0) { $sequence += "1$($room)000"; $keys += 'Room' }
+            foreach ($room in 1..6 + 5..0) { $sequence += "1$($room)0"; $keys += 'Room' }
         }
-        $sequence += '30000'; $keys += 'Mode'
-        if ($state -eq 'neither') {
-            foreach ($layout in 1..6 + 5..0) { $sequence += "30$($layout)00"; $keys += 'Layout' }
-        }
-        $sequence += '20000'; $keys += 'Mode'
-        if ($state -eq 'neither') {
-            foreach ($drawing in 1..4 + 3..0) { $sequence += "200$($drawing)0"; $keys += 'Drawing' }
-        }
-        $sequence += '00000'; $keys += 'Mode'
+        $sequence += '000'; $keys += 'Mode'
         if ($state -eq 'combined') {
-            foreach ($screenId in 1,2,3,2) { $sequence += "0000$screenId"; $keys += 'Screen' }
-            $sequence += '111002'; $keys += 'Room,Mode'
+            foreach ($screenId in 1,2,3,2) { $sequence += "00$screenId"; $keys += 'Screen' }
+            $sequence += '1112'; $keys += 'Room,Mode'
             foreach ($room in $quickRooms + $quickRooms[($quickRooms.Count - 2)..0] + 11) {
-                $sequence += "1$($room)002"; $keys += 'Room'
+                $sequence += "1$($room)2"; $keys += 'Room'
             }
-            foreach ($kind in 0,2,0,1) { $sequence += "$($kind)11002"; $keys += 'Mode' }
-            $sequence += '117002','10002'; $keys += 'Room','Room'
-            foreach ($screenId in 1,0,1,2) { $sequence += "1000$screenId"; $keys += 'Screen' }
-            foreach ($room in 1..6) { $sequence += "1$($room)002"; $keys += 'Room' }
-            $sequence += '36002','10002','30002','20002','00002','00001','00000'
-            $keys += 'Mode','Room,Mode','Mode','Mode','Mode','Screen','Screen'
+            foreach ($kind in 0,1) { $sequence += "$($kind)112"; $keys += 'Mode' }
+            $sequence += '1172','102'; $keys += 'Room','Room'
+            foreach ($screenId in 1,0,1,2) { $sequence += "10$screenId"; $keys += 'Screen' }
+            foreach ($room in 1..6) { $sequence += "1$($room)2"; $keys += 'Room' }
+            $sequence += '062','102','002','001','000'
+            $keys += 'Mode','Room,Mode','Mode','Screen','Screen'
             foreach ($step in $browseSteps) {
                 $inputKey,$values,$page,$changes = $step.Split(' ')
                 $sequence += $values
@@ -426,12 +396,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $tabCount = if ($maps) { 'six' } else { 'five' }
 
         function Make-MatchView([string]$Name, [bool]$RolesOn, [bool]$TasksOn, [int]$Timing = 1, [int]$Hunger = 1,
-            [int]$Traps = 0, [int]$PoisonTraps = 1, [int]$Alarm = 0, [int]$Fast = 0, [int]$Players = 12, [bool]$Challenge = $false) {
+            [int]$Traps = 0, [int]$PoisonTraps = 1, [int]$Alarm = 0, [int]$Fast = 0, [int]$Players = 12) {
             $tab = Get-LobbyBoardText 'api:tab.match' $inEnglish
             $same = Get-LobbyApiText 'match' $inEnglish
             $miss = Get-LobbyApiText 'missing' $inEnglish
             $fStatus = (Get-LobbyApiText 'header' $inEnglish @(2,2)) + ' · ' + $(if ($Mode -ceq 'missing') { "$miss 1" } else { $same })
-            $previewKey = if ($Challenge) { 'home.challenge' } elseif ($RolesOn) { 'rats.draw,1,0' } else { 'rats.off' }
+            $previewKey = if ($RolesOn) { 'rats.draw,1,0' } else { 'rats.off' }
             $items = @(
                 "Tab=$tab",
                 "$headKind=$(Get-LobbyLabel 'host.enabled' $english)/$($toggle[[int]$RolesOn])",
@@ -659,7 +629,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
 
         if ($maps) {
-            $rows += "OK channel ratlab.rooms.7.$version",'OK host drawing navigation preserves selections',
+            $rows += "OK channel ratlab.rooms.7.$version",'OK retired map keys unbound',
                 'OK configuration keys match the release inventory',
                 'OK random overhaul draw 0 code 26','OK random overhaul draw 2 code 27','OK random overhaul draw 3 code 29',
                 'OK random overhaul draw 4 code 30','OK random overhaul draw 5 code 32',
@@ -710,15 +680,15 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $state = if ($choices.ContainsKey($stage)) { $stateFor[$stage] } else { $stage }
             $roles = $state -cnotin 'tasks-only','neither'
             $tasks = $state -cnotin 'roles-only','neither'
-            $selected = '0000'
+            $selected = '00'
             $screenId = 0
             $layoutKey = $null
 
             if ($choices.ContainsKey($stage)) {
                 $selected = $choices[$stage].Substring(0,$choices[$stage].Length-1)
                 $screenId = [int]::Parse($choices[$stage][-1])
-                $roomNumber = [int]$selected.Substring(1,$selected.Length-3)
-                $rows += "map stage=$stage mode=$($selected[0]) room=$roomNumber layout=$($selected[-2]) drawing=$($selected[-1]) screen=$screenId readonly=$(!$isHost)",
+                $roomNumber = [int]$selected.Substring(1)
+                $rows += "map stage=$stage mode=$($selected[0]) room=$roomNumber screen=$screenId readonly=$(!$isHost)",
                     "OK restaurant presets preserved $stage","OK readable map hints $stage","OK named selection $stage","OK matching selection $stage"
                 $page = 0
                 if ($browseFor.ContainsKey($stage)) {
@@ -753,11 +723,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                     if ($Fault -ceq 'visibleLayoutDivider' -and !$isHost -and $stage -ceq 'choice-tasks-only-2') {
                         $visible += "ChoiceValue=$(Get-LobbyLabel 'rooms.screen' $true)/$(Get-LobbyLabel 'rooms.screen-west' $true)"
                     }
-                } elseif ($selected[0] -in '2','3' -and $Fault -ceq 'visibleChallengeDivider' -and !$isHost -and $stage -ceq 'choice-tasks-only-4') {
-                    $visible += "ChoiceValue=$(Get-LobbyLabel 'rooms.screen' $true)/$(Get-LobbyLabel 'rooms.screen-west' $true)"
                 }
                 if ($Fault -ceq 'wrongMapOrder' -and !$isHost -and $stage -ceq 'choice-tasks-only-2') {
-                    $visible[2],$visible[3] = $visible[3],$visible[2]
+                    $visible[1],$visible[2] = $visible[2],$visible[1]
                 }
                 if ($Fault -ceq 'guestBrowser' -and !$isHost -and $stage -ceq 'choice-tasks-only-2') {
                     $visible += "Button=$(Get-LobbyLabel 'rooms.browse-open' $true)"
@@ -798,16 +766,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 }
             }
 
-            $challenge = $selected[0] -in '2','3'
-            if ($stage -cin 'choice-combined-4','choice-combined-5','choice-combined-6') {
-                $rows += Make-MatchView "rules-$stage" $true $true -Challenge:$challenge
-                $rows += "OK both presets visible without edits $stage"
-            }
-
-            $previewLine = if ($challenge) { "D`t$(Get-LobbyLabel 'home.challenge')`t@home.challenge" }
-                elseif ($roles) { "D`t$(Get-LobbyLabel 'rats.draw,1,0')`t@rats.draw,1,0" }
+            $previewLine = if ($roles) { "D`t$(Get-LobbyLabel 'rats.draw,1,0')`t@rats.draw,1,0" }
                 else { "D`t$(Get-LobbyLabel 'rats.off')`t@rats.off" }
-            $taskNote = if ($challenge) { "D`t$(Get-LobbyLabel 'home.challenge')`t@home.challenge" } else { $null }
             $poisonSecLine = if ($poisonTraps) { Get-FixRowN 'trap.poison-seconds' 45 1 45 } else { $null }
 
             $snapLines = @(
@@ -827,7 +787,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 (Get-FixRowB 'host.fill' 1 1),
                 $previewLine,'E',
                 "F`tratlab.advanced/match/host.tasks`t任务异化`t$([int]$tasks)`td=1`t@host.tasks",
-                $taskNote,'E',
+                'E',
                 "P`tratlab.advanced/match/cage`t笼子`t@api:group.cage",
                 (Get-FixRowB 'host.cage-check' $timing 1),
                 (Get-FixRowB 'host.cage-hunger' $cageHunger 1),'E',
@@ -973,7 +933,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                     $title,$option = $row.Split('|')
                     $name = Get-LobbyLabel $title
                     # The first option of each row is its default. The divider starts at none, so Random counts there.
-                    $mark = if ($option -in 'rooms.original','rooms.off','rooms.no-screen','rooms.generated',$fixtureLayouts[$quickRooms[0]] -or
+                    $mark = if ($option -in 'rooms.off','rooms.no-screen',$fixtureLayouts[$quickRooms[0]] -or
                         ($option -ceq 'rooms.random' -and $title -cne 'rooms.screen')) { '' } else { "`tm=1" }
                     if ($Fault -ceq 'gravityMarkedChanged' -and $option -ceq 'rooms.gravity-layout') { $mark = "`tm=1" }
                     if ($option) { "C`t$name`t$(Get-LobbyLabel $option)$mark`t@$title|$option" }
@@ -982,9 +942,6 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 if ($Fault -ceq "manualNote-$roomNumber" -and $layoutKey) {
                     $mapLines = $mapLines -replace [regex]::Escape("@$layoutKey-note"),'@rooms.gravity-layout-note'
                     $mapLines = $mapLines -replace [regex]::Escape((Get-LobbyLabel "$layoutKey-note")),(Get-LobbyLabel 'rooms.gravity-layout-note')
-                }
-                if ($Fault -ceq 'leakedDividerChoice' -and $challenge) {
-                    $mapLines += "C`t桌间隔断`t不加隔断`t@rooms.screen|rooms.no-screen"
                 }
                 $snapLines += "P`tratlab.rooms`t地图与房间`t@rooms.menu",
                     "P`tratlab.rooms/maps`t地图`tt=maps`t@api:tab.maps",
@@ -1074,7 +1031,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'noReleaseButton' { $rows = $rows.Replace(" | Button=$($catalog['odds.release'][0] -f '死神')",'') }
                 'quickSelectionWrites' { $rows = $rows.Replace('action=pick6 page=0 writes=0','action=pick6 page=0 writes=1') }
                 'lostLastSelection' { $rows = $rows.Replace('action=pick6 page=0 writes=1','action=pick6 page=0 writes=0') }
-                'wrongQuickPage' { $rows = $rows.Replace('choice-combined-60 action=地图< page=2','choice-combined-60 action=地图< page=1') }
+                'wrongQuickPage' { $rows = $rows.Replace('choice-combined-50 action=地图< page=2','choice-combined-50 action=地图< page=1') }
                 'missingLastMap' { $rows = $rows.Replace(" | Button=✓ 6. $(Get-LobbyLabel 'rooms.unfinished-layout')",'') }
                 'staleMapBullet' { $rows = $rows.Replace('Button=✓ 5. ','Button=5. ') }
             }
@@ -1160,7 +1117,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'missingGuestExpand' { $rows = $rows -cnotmatch '^OK guest expanded ' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
                 'unloadedAdvanced' { $rows += "OK channel $advancedChannel" }
-                'missingBrowseGuard' { $rows = $rows -cnotmatch 'browser navigation without edits choice-combined-69$' }
+                'missingBrowseGuard' { $rows = $rows -cnotmatch 'browser navigation without edits choice-combined-59$' }
                 'missingFurnitureDraw' { $rows = $rows -cnotmatch '^OK shuffled furniture draw 7 code 24 layout 12$' }
                 'missingKitchenDraw' { $rows = $rows -cnotmatch '^OK shuffled furniture draw 8 code 25 layout 13$' }
                 'wrongClosingDraw' { $rows = $rows.Replace('draw 9 code 31 layout 16','draw 9 code 26 layout 16') }
@@ -1168,13 +1125,14 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'kitchenStillManual' { $rows += 'OK manual room 16 code 25 layout 13' }
                 'closingStillManual' { $rows += 'OK manual room 22 code 31 layout 16' }
                 'missingBaseline' { $rows = $rows -cnotmatch '^OK configuration keys match the release inventory$' }
-                'oldMapInventory' { $rows = $rows.Replace('keys=133 advanced=127','keys=135 advanced=127') }
                 'extraMapPlugin' { $rows = $rows.Replace("reports local=$local ", "reports local=$local|ratlab.extra=$version ") }
+                'oldMapConfigInventory' { $rows = $rows.Replace('keys=133 advanced=127','keys=135 advanced=127') }
+                'missingRetiredMapCheck' { $rows = $rows -cnotmatch '^OK retired map keys unbound$' }
                 'retiredManualRoom' { $rows += 'OK manual room 19 code 28 layout 21' }
                 'oldFloodedName' { $rows = $rows.Replace('ChoiceValue=Map/Sinking Bistro','ChoiceValue=Map/Flooded Bistro') }
                 "manualCode-$faultRoom" { $rows = $rows -creplace "manual room $faultRoom code \d+","manual room $faultRoom code 26" }
                 "manualLayout-$faultRoom" { $rows = $rows -creplace "room $faultRoom code (\d+) layout \d+","room $faultRoom code `$1 layout 15" }
-                "manualScreen-$faultRoom" { $rows = $rows.Replace("room=$faultRoom layout=0 drawing=0 screen=2","room=$faultRoom layout=0 drawing=0 screen=0") }
+                "manualScreen-$faultRoom" { $rows = $rows.Replace("room=$faultRoom screen=2","room=$faultRoom screen=0") }
             }
         }
         $checks = @($rows -cmatch '^OK ').Count
@@ -1232,10 +1190,11 @@ foreach ($roomId in $manualStepMap.Keys) {
     }
 }
 foreach ($fault in 'lostMapCompression','oldRooms','reversedMapWrites','missingRoomWrite','dividerWritesMode',
-    'guestEditableChoice','visibleLayoutDivider','visibleChallengeDivider','leakedDividerChoice','wrongMapOrder',
+    'guestEditableChoice','visibleLayoutDivider','wrongMapOrder',
     'guestBrowser','quickSelectionWrites','lostLastSelection','missingBrowseGuard','wrongQuickPage','staleMapBullet','gravityMarkedChanged',
     'missingLastMap','missingFurnitureDraw','missingKitchenDraw','wrongClosingDraw','oldRandomPool',
-    'kitchenStillManual','closingStillManual','missingBaseline','oldMapInventory','extraMapPlugin','retiredManualRoom','oldFloodedName') {
+    'kitchenStillManual','closingStillManual','missingBaseline','extraMapPlugin','oldMapConfigInventory',
+    'missingRetiredMapCheck','retiredManualRoom','oldFloodedName') {
     Test-LobbySample maps $fault
 }
 

@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
@@ -35,10 +35,13 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     if ($Subdir -clike 'maps-*') {
         $expected += 'BepInEx/plugins/RatLab.Rooms.dll'
         $settings = Get-TrioSettings "$dir/BepInEx/config/ratlab.rooms.cfg"
-        $selected = if ($Role -ceq 'host') { '0/0/0/0/0' } else { '2/2/6/3/3' }
-        $actual = 'Mode','Room','Layout','Drawing','Screen' | ForEach-Object { $settings["Match/$_"] }
+        $selected = if ($Role -ceq 'host') { '0/0/0' } else { '1/2/3' }
+        $actual = 'Mode','Room','Screen' | ForEach-Object { $settings["Match/$_"] }
         if (($actual -join '/') -cne $selected) {
             throw "Unexpected map selection $Subdir"
+        }
+        if ($settings['Match/Layout'] -cne '6' -or $settings['Match/Drawing'] -cne '3') {
+            throw "Missing or changed legacy map preset $Subdir"
         }
     }
     if ((Get-Content -LiteralPath "$dir/.probe" -Raw).Trim() -cne $Role -or

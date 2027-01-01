@@ -275,8 +275,8 @@ public sealed partial class TrioProbe
             lines.Contains("F\t" + TasksTabPath + "/host.expanded-goals\t扩展任务池\t1\td=1") &&
             (!_maps || (lines.Contains("P\tratlab.rooms\t" + MapsTitle) &&
                 lines.Contains("P\tratlab.rooms/maps\t地图\tt=maps") &&
-                lines.Contains("C\t地图来源\t餐厅") &&
-                lines.Contains("C\t餐厅布局\t保持原图")));
+                lines.Contains("C\t餐厅布局\t保持原图") &&
+                lines.Contains("C\t桌间隔断\t不加隔断")));
     }
 
     private static T Setting<T>(string plugin, string section, string key)
@@ -335,7 +335,7 @@ public sealed partial class TrioProbe
             RoleSetting<int>("gambler", "cooldown", "Skills", "GambleCooldown") == (Host ? 30 : 75) &&
             TarotConfig(-1, -1) &&
             Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9) &&
-            (!_maps || MapConfig(Host ? 0 : 2, Host ? 0 : 2, Host ? 0 : 6, Host ? 0 : 3, Host ? 0 : 3));
+            (!_maps || MapConfig(Host ? 0 : 1, Host ? 0 : 2, Host ? 0 : 3));
 
     private static void GuardConfig()
     {
@@ -368,6 +368,9 @@ public sealed partial class TrioProbe
             numericTotal == (installed ? 65 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || (ratCount == RatJobs.Length && styleCount == ChefStyles.Length)),
             "exact configuration inventory");
+        if (_maps)
+            Require(!keys.Any(k => k.Plugin == "ratlab.rooms" && k.Key is "Layout" or "Drawing"),
+                "retired map keys unbound");
         Log($"config keys={keys.Length} advanced={advanced.Length} numeric={numericTotal} hostOnly={hostOnly} " +
             $"rats={ratCount} styles={styleCount}");
         if (installed)
