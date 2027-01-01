@@ -26,8 +26,8 @@ internal sealed class NativeMirrorOcclusion
         int vertices = 0, indices = 0;
         foreach (var (source, copy) in parts)
         {
-            // 原版头、颈和五官在第 8 层。衣服的肩膀也可能擦到帽边。
-            if ((source.gameObject.layer != 8 && source.name != "body") ||
+            // 头颈和五官在第 8 层。原版两只手都叫 hand1，和衣袖、手臂一起裁，免得手悬在截面下方。
+            if ((source.gameObject.layer != 8 && source.name is not ("body" or "hands" or "hand1")) ||
                 copy is not SkinnedMeshRenderer skin || !skin.sharedMesh || skin.sharedMesh.subMeshCount != 1)
                 continue;
             vertices = Mathf.Max(vertices, skin.sharedMesh.vertexCount);

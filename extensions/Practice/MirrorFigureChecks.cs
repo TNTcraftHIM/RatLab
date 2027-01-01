@@ -19,6 +19,29 @@ internal sealed class MirrorFigureProbe : MonoBehaviour
     }
 }
 
+// 原版写完手臂后、倒影抄姿势前，借一帧让左右手一起抬到脸旁。
+[DefaultExecutionOrder(19999)]
+internal sealed class MirrorChefReach : MonoBehaviour
+{
+    internal ChefController Chef;
+
+    private void LateUpdate()
+    {
+        if (!Chef)
+            return;
+        foreach (var hand in new[] { Chef.LeftChefHand, Chef.RightChefHand })
+        {
+            // 按原版腕、肘、肩的层级转动上臂，不改骨长，手仍由原版对齐腕骨。
+            var wrist = hand.AttachedTo;
+            var shoulder = wrist.parent.parent;
+            var aim = Chef.Visuals.forward + Vector3.up * (Chef.HeadTransform.position.y - shoulder.position.y);
+            shoulder.rotation = Quaternion.FromToRotation(wrist.position - shoulder.position, aim) * shoulder.rotation;
+            hand.UpdatePosition();
+        }
+        Chef = null;
+    }
+}
+
 internal static partial class RoomChecks
 {
     // 倒影照本体摆，位置和姿势都直接量场景里的骨骼，不调用搭建代码算目标。
@@ -184,8 +207,15 @@ internal static partial class RoomChecks
     {
         static bool Draws(Renderer r) => r && r.enabled && r.gameObject.activeInHierarchy && !r.forceRenderingOff;
         var originals = chef.Visuals.GetComponentsInChildren<SkinnedMeshRenderer>()
-            .Where(r => Draws(r) && (r.gameObject.layer == 8 || r.name == "body"))
+            .Where(Draws)
             .Select(r => (Part: r, Mesh: r.sharedMesh)).ToArray();
+        // Build 27255890 的两个 hand1 共用一张网格，袖子可能合在 body。分开辨认，免得少一只手也通过。
+        SkinnedMeshRenderer Palm(ChefHand hand) => originals.Single(o =>
+            o.Part.name == "hand1" && o.Part.transform.IsChildOf(hand.transform)).Part;
+        var left = Palm(chef.LeftChefHand);
+        var right = Palm(chef.RightChefHand);
+        var sleeves = originals.Where(o => o.Part.name is "body" or "hands").ToArray();
+        var reach = probe.gameObject.AddComponent<MirrorChefReach>();
         var skins = figure.GetComponentsInChildren<SkinnedMeshRenderer>(true);
         var surfaces = figure.GetComponentsInChildren<MeshRenderer>(true);
         var posture = chef.MovementStateVar.Value;
@@ -207,26 +237,41 @@ internal static partial class RoomChecks
             yield return Delay(.6f);
             float top = 0, bottom = float.PositiveInfinity;
             bool intact = false, complete = false;
+            string lowest = null;
+            if (step == "raised")
+                reach.Chef = chef;
+            void Include(float y, string part)
+            {
+                if (y < bottom)
+                    (bottom, lowest) = (y, part);
+            }
             probe.Sample = () =>
             {
                 intact = originals.Count(o => o.Part.name is "head" or "hat") == 2 &&
                     originals.All(o => Draws(o.Part) && o.Part.sharedMesh == o.Mesh);
                 top = originals.Where(o => o.Part.name is "head" or "hat").Max(o => Height(o.Part, true));
-                complete = originals.All(o => skins.Any(s => Draws(s) && s.sharedMesh == o.Mesh)) &&
-                    !surfaces.Any(Draws);
-                foreach (var skin in skins.Where(s => Draws(s) && originals.Any(o => o.Mesh == s.sharedMesh)))
-                    bottom = Mathf.Min(bottom, Height(skin, false));
+                if (step == "raised")
+                {
+                    float line = NativeMirrorHall.CeilingY - top;
+                    float l = Height(left, true), r = Height(right, true), arms = sleeves.Max(o => Height(o.Part, true));
+                    Check($"both hands and sleeves would cross the cut, left={l:F3} right={r:F3} arms={arms:F3} line={line:F3}",
+                        l > line && r > line && arms > line);
+                }
+                complete = originals.GroupBy(o => o.Mesh).All(g =>
+                    skins.Count(s => Draws(s) && s.sharedMesh == g.Key) == g.Count()) && !surfaces.Any(Draws);
+                foreach (var skin in skins.Where(Draws))
+                    Include(Height(skin, false), skin.name);
                 foreach (var surface in surfaces.Where(Draws))
                 {
                     var mesh = surface.GetComponent<MeshFilter>().sharedMesh;
                     var vertices = mesh.vertices;
                     var world = surface.transform.localToWorldMatrix;
                     foreach (int index in mesh.triangles)
-                        bottom = Mathf.Min(bottom, world.MultiplyPoint3x4(vertices[index]).y);
+                        Include(world.MultiplyPoint3x4(vertices[index]).y, surface.name);
                 }
             };
             yield return null;
-            Check($"mirror chef {step} keeps real head and hat, top={top:F3} reflected bottom={bottom:F3} complete={complete}",
+            Check($"mirror chef {step} keeps real body, top={top:F3} reflected bottom={bottom:F3} lowest={lowest} complete={complete}",
                 intact && chef.MovementStateVar.Value == (prone ? ChefMovementState.Prone : ChefMovementState.Default) &&
                 (prone ? complete && bottom > top : !complete && Mathf.Abs(bottom - top) < .01f));
             if (step != "restored" && Room.HasArg("-ratlab-preview"))
@@ -241,6 +286,7 @@ internal static partial class RoomChecks
             ReorderPosition(Exercises.Mice[0], center + Vector3.left * 3f,
                 Vector3.right * 3f + Vector3.up * (NativeMirrorHall.CeilingY * .5f));
             yield return Measure("standing", false);
+            yield return Measure("raised", false);
             chef.MovementStateVar.Value = ChefMovementState.Prone;
             yield return Measure("prone", true);
             chef.MovementStateVar.Value = posture;
@@ -249,6 +295,7 @@ internal static partial class RoomChecks
         finally
         {
             chef.MovementStateVar.Value = posture;
+            Object.Destroy(reach);
             Object.Destroy(pose);
         }
     }
