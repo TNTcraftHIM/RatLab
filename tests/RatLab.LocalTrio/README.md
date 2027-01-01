@@ -19,12 +19,30 @@
 | [Care](#开笼与治疗) | 单独准备三份副本 | 无 | 开笼、拆夹、接力治疗的早按判定与隐私 |
 | [Spirit](#通灵师还魂与送笼) | 单独准备三份副本 | 无 | 真人法阵复活、通灵师首死借尸、二死限制和两种复活后的送笼档位 |
 | [Props](#披物和碗分身) | 单独准备三份副本 | 无 | 房主、客机轮流当厨师，核对披物、交接、碗分身和抓鼠 |
+| [Sign](#预订牌争抢) | 单独准备三份副本 | 无 | 两鼠争牌、换位、旧放手和持牌回执到达前的第二次交互 |
 | [Rush](../RatLab.RushTrio/README.md) | 可加 `-GuestChef` | 自动选择厨师所在端的校验脚本 | 普通鼠拉扯、格斗家同次被抱按满 8 次挣脱、追猎 |
 | [LateJoin](#中途加入) | 从同一完整包提取五个插件 | `-JoinMode Roles`、`Tasks`、`Map` 或 `Stock` | 一厨一鼠开局，第三人尝试加入，返厅后三人齐聚 |
 
 仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从同一份完整包取出四个基础插件，`LateJoin` 另取 `RatLab.Rooms`。
 
 [项目文件](RatLab.LocalTrio.csproj) 按场景直接编译一套 `partial class TrioProbe`。共享部分包含进程隔离、回环连接、日志和退出。启用进阶玩法的场景再共用 [AdvancedRound.cs](AdvancedRound.cs)。新增同类场景时，在对应目录放入场景代码、房主配置和证据检查脚本，在项目文件及共用入口的可选场景列表登记名称。
+
+## 预订牌争抢
+
+按[对局计划 Q5、Q5a](../../docs/playtest.md#可以推翻错误实现的场景)核对。两局用同一组进程。第一局房主当厨师，第二局第一名客机当厨师。鼠方是一名魔术师和一只普通鼠。
+
+~~~powershell
+$sign = Join-Path .artifacts ("sign-" + [guid]::NewGuid().ToString("N"))
+./tests/RatLab.LocalTrio/prepare.ps1 -Scenario Sign -Package $package -Destination $sign
+./tests/RatLab.LocalTrio/run.ps1 -Scenario Sign -Destination $sign -CheckOnly
+./tests/RatLab.LocalTrio/run.ps1 -Scenario Sign -Destination $sign -Run
+~~~
+
+[探针](Sign.cs)关闭任务异化，在原版抽题时把预订牌和戒指排在最前。先把鼠和无主物品摆在空地。两只鼠约好同时发送各自的原版拾取请求，由房主实际收到的顺序决定首个请求。另一只鼠尝试放牌。随后魔术师持牌按 F，检查两鼠交换落点，牌留在原地。普通鼠重新叼牌后，魔术师补发一次旧放手。
+
+客机鼠还会在同一帧连续发起两次原版交互。先拿牌，未收到持牌确认时再拿地上的奶酪，另试碰队友叼着的戒指。放牌后应能再拿奶酪。[日志检查](Check-SignEvidence.ps1)对照房主收到的顺序、两只鼠的持物、三件原物的持有人和网络所有者。争牌、旧放手和两种连续交互后都让两鼠靠自己的移动输入走一段，三端分别量水平位移。
+
+这组脚本指定交互目标和请求顺序。它不覆盖真人瞄准、自然延迟、被抱或失去控制权后才到达的请求、过管和跨电脑联机。单独运行 `./tests/RatLab.LocalTrio/Test-SignEvidence.ps1` 检查合成日志。复查实测时另传 `-Destination $sign -Token <该轮代号>`，只在副本上改坏记录。
 
 ## 中途加入
 

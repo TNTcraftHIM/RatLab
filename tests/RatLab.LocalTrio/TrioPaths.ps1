@@ -34,7 +34,7 @@ function Get-TrioSettings([string]$Path) {
 # Cage timing follows roles. Local also enables tasks. The seat scenarios leave them off.
 function Assert-TrioHostRules([string]$Scenario, [hashtable]$Settings) {
     if ($Settings['Chef/TaskKick'] -cne 'false') { throw "The $Scenario host must disable TaskKick." }
-    if ($Scenario -cnotin 'Local','Cards','Props','Spirit','Angel','Care','LastDraw','Duel') { return }
+    if ($Scenario -cnotin 'Local','Cards','Props','Spirit','Angel','Care','LastDraw','Duel','Sign') { return }
     $check = if ($Settings.ContainsKey('Match/CageCheck')) { $Settings['Match/CageCheck'] } else { 'true' }
     if ($Settings['Match/Enabled'] -cne 'true' -or $Settings['Match/RandomPhone'] -cne 'false' -or
         $Settings['Match/FastPoison'] -cne 'false' -or $Settings['Match/PoisonTraps'] -cne 'false' -or
@@ -53,7 +53,7 @@ function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
     if ($GuestChef -and $Scenario -cne 'Rush') { throw 'Only Rush supports -GuestChef.' }
     $join = $Scenario -ceq 'LateJoin'
     if ($Maps -ne $join) { throw 'Only LateJoin requires Rooms.' }
-    $paired = $Scenario -cin 'Cards','Props','Spirit','Angel','Care','LastDraw','Duel'
+    $paired = $Scenario -cin 'Cards','Props','Spirit','Angel','Care','LastDraw','Duel','Sign'
     $root = if ($Scenario -ceq 'Rush') { "$PSScriptRoot/../RatLab.RushTrio" } else { $PSScriptRoot }
     $extensions = @()
     if ($join) { $extensions = @('RatLab.Rooms') }

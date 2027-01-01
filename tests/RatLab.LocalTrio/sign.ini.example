@@ -1,0 +1,76 @@
+[Match]
+Enabled = true
+Tasks = false
+FillRoles = false
+ExpandedGoals = false
+Traps = false
+PoisonTraps = false
+FastPoison = false
+GoalLock = false
+CageHunger = false
+CageCheck = true
+RandomPhone = false
+
+[Chef]
+TaskKick = false
+QuickCarry = false
+
+# All 20 built-in roles use Role API sections below.
+[scout]
+Enabled = false
+
+[glider]
+Enabled = false
+
+[wildcard]
+Enabled = false
+
+[wisp]
+Enabled = false
+
+[trickster]
+Enabled = false
+
+[fighter]
+Enabled = false
+
+[shaman]
+Enabled = false
+
+[medium]
+Enabled = false
+
+[magician]
+Enabled = true
+cooldown = 20
+cost = 15
+
+[puppeteer]
+Enabled = false
+
+[tarot]
+Enabled = false
+
+[listen]
+Enabled = true
+
+[scarecrow]
+Enabled = false
+
+[cloak]
+Enabled = false
+
+[shepherd]
+Enabled = false
+
+[hunter]
+Enabled = false
+
+[gunslinger]
+Enabled = false
+
+[exile]
+Enabled = false
+
+[gambler]
+Enabled = false

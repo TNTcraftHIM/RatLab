@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TrioScenario Condition="'$(TrioScenario)' == ''">Local</TrioScenario>
     <DefineConstants Condition="'$(TrioScenario)' == 'Rush' and '$(GuestChef)' == 'true'">$(DefineConstants);TRIO_GUEST_CHEF</DefineConstants>
-    <TrioSeats Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props' or '$(TrioScenario)' == 'Spirit' or '$(TrioScenario)' == 'Angel' or '$(TrioScenario)' == 'Care' or '$(TrioScenario)' == 'LastDraw' or '$(TrioScenario)' == 'Duel'">true</TrioSeats>
+    <TrioSeats Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props' or '$(TrioScenario)' == 'Spirit' or '$(TrioScenario)' == 'Angel' or '$(TrioScenario)' == 'Care' or '$(TrioScenario)' == 'LastDraw' or '$(TrioScenario)' == 'Duel' or '$(TrioScenario)' == 'Sign'">true</TrioSeats>
     <DefineConstants Condition="'$(TrioSeats)' == 'true'">$(DefineConstants);TRIO_SEATS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'Props'">$(DefineConstants);TRIO_PROPS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'LastDraw'">$(DefineConstants);TRIO_LAST_DRAW</DefineConstants>
@@ -21,6 +21,7 @@
     <Compile Include="../RatLab.LocalPair/SightPacket.cs" Link="Shared/SightPacket.cs" />
     <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
     <Compile Include="TwoRounds.cs" Condition="'$(TrioSeats)' == 'true'" />
+    <Compile Include="Sign.cs" Condition="'$(TrioScenario)' == 'Sign'" />
     <Compile Include="Spirit.cs;SpiritRitual.cs" Condition="'$(TrioScenario)' == 'Spirit'" />
     <Compile Include="Cards.cs;CardsTarot.cs;CardsBowls.cs;CardsPhysical.cs;CardsRing.cs" Condition="'$(TrioScenario)' == 'Cards'" />
     <Compile Include="SeatBowl.cs" Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props'" />
