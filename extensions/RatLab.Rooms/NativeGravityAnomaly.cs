@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Rooms;
 
-/// <summary>失重厅的倒悬宴席、翻桌掩体与空中跳台。打烊搬家也沿用原桌椅与刷物点的迁移。</summary>
+/// <summary>失重厅的翻桌掩体、斜坡与空中跳台，顶上飘着的东西见 <see cref="NativeGravityClutter"/>。打烊搬家也沿用原桌椅与刷物点的迁移。</summary>
 internal static class NativeGravityAnomaly
 {
     internal const int Layout = 15;
@@ -20,10 +20,9 @@ internal static class NativeGravityAnomaly
     internal const string LightGroupName = "RatLab · Anomaly lights";
 
     internal const float DefaultCeilingY = 4.38f;
+    // 顶上的东西最低挂到这里，高过厨师的头。逐件够不够得着由练习房的失重厅自检量。
     internal const float MinHeadroomY = 2.90f;
-    private const float CeilingClearFloorY = MinHeadroomY + .04f;
     private const float FloorFlushY = 0.006f;
-    private const float CeilingFlushGap = 0.008f;
 
     internal static readonly Vector3 Bunker1Center = new(5.12f, 0f, 4.75f);
     internal static readonly Vector3 Bunker2Center = new(8.12f, 0f, 1.16f);
@@ -202,7 +201,7 @@ internal static class NativeGravityAnomaly
                 throw new InvalidOperationException("Missing stock dining donors for gravity anomaly.");
 
             var bunkerDonor = rectTable ? rectTable : roundTable;
-            int ceilingProps = BuildCeilingBanquet(roundTable, chair);
+            int ceilingProps = BuildCeilingBanquet(FindPath);
             BuildBunkers(bunkerDonor, crate);
             BuildTiltedRamp(woodDonor);
             BuildFloatingPlatforms(roundTable, crate, stool);
@@ -376,36 +375,12 @@ internal static class NativeGravityAnomaly
         return Mathf.Clamp(hitsY.Min(), 4.25f, 4.90f);
     }
 
-    private static int BuildCeilingBanquet(Transform roundTable, Transform chair)
+    private static int BuildCeilingBanquet(Func<string, Transform> find)
     {
         var group = new GameObject(CeilingGroupName).transform;
         group.SetParent(_root.transform, false);
-        float maxDrop = CeilingY - CeilingClearFloorY;
-        MinCeilingPropY = CeilingY;
-
-        void Hang(Transform donor, float x, float z, float yaw)
-        {
-            var copy = CloneVisualOnly(donor, group);
-            copy.localScale = donor.lossyScale;
-            var flip = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(180f, Vector3.right);
-            copy.SetPositionAndRotation(new Vector3(x, CeilingY, z), flip * donor.rotation);
-            var bounds = MeasureMeshBounds(copy);
-            if (bounds.size.y > maxDrop)
-            {
-                copy.localScale *= maxDrop / bounds.size.y;
-                bounds = MeasureMeshBounds(copy);
-            }
-            // 贴住顶棚，留 8 毫米避免闪烁。跳线正上方不挂东西，给满跳的镜头留空。
-            copy.position += new Vector3(x - bounds.center.x, CeilingY - CeilingFlushGap - bounds.max.y, z - bounds.center.z);
-            MinCeilingPropY = Mathf.Min(MinCeilingPropY, CeilingY - CeilingFlushGap - bounds.size.y);
-        }
-
-        Hang(roundTable, 7.75f, -3.20f, 112f);
-        Hang(chair, 6.90f, -2.75f, 140f);
-        Hang(chair, 8.60f, -3.65f, -40f);
-        Hang(roundTable, 12.25f, 2.95f, 156f);
-        Hang(chair, 13.05f, 2.25f, 315f);
-        Hang(chair, 11.45f, 3.65f, 135f);
+        NativeGravityClutter.Build(find, group);
+        MinCeilingPropY = MeasureMeshBounds(group).min.y;
         return group.childCount;
     }
 
@@ -684,6 +659,8 @@ internal static class NativeGravityAnomaly
 
         foreach (var p in coolPoints)
             Spawn(p, coolColor, baseIntensity * 1.40f, 10.5f, "RatLab · Cool moon light");
+        // 长桌上方那一团离前面几盏太远，在吊灯旁补一盏往上照的暖白光。照得近，桌面只亮一点点。
+        Spawn(new Vector3(12.75f, 3.00f, -6.85f), new Color(1.00f, .80f, .62f), baseIntensity * 1.10f, 2.9f, "RatLab · Table group light");
         foreach (var p in warmPoints)
             Spawn(p, warmColor, baseIntensity * 1.15f, 8.5f, "RatLab · Warm floor light");
 

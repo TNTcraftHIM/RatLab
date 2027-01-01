@@ -76,7 +76,7 @@ function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 452, [st
         if ($active) {
             "$p OK gravity anomaly Tab covers, ramp, floating platforms, jump links and five relocated tables match the room"
             "$p OK gravity anomaly Tab floor plan adds no labels"
-            "$p GRAVITY_SHAPE active=True root=True menu=$menu netObjs=0 ceilingProps=6 ceilingCols=0 ceilingY=4.380 minPropY=2.960 headroomHits=0 lights=8 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=15.620 tableOverlaps=0 aislesCm=190,179,210,209 floatCols=5 chefSightClear=True tab=$tab tabLabels=0 tabTitles=0"
+            "$p GRAVITY_SHAPE active=True root=True menu=$menu netObjs=0 ceilingProps=44 ceilingCols=0 ceilingY=4.380 minPropY=2.960 headroomHits=0 lights=8 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=15.620 tableOverlaps=0 aislesCm=190,179,210,209 floatCols=5 chefSightClear=True tab=$tab tabLabels=0 tabTitles=0"
         } else {
             "$p OK gravity platforms and grip cleared on the stock replay"
             "$p GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0 tabLabels=0 tabTitles=0"
@@ -177,7 +177,7 @@ $sharedMutations = @(
     @('maxX=14.820','maxX=15.900'),
     @('tableOverlaps=0','tableOverlaps=1'),
     @('aislesCm=190,179,210,209','aislesCm=190,152,210,209'),
-    @('ceilingProps=6','ceilingProps=18'),
+    @('ceilingProps=44','ceilingProps=18'),
     @('floatCols=5','floatCols=2'),
     @('floatCols=0','floatCols=1'),
     @('solid decks at the measured landing points','unchecked decks'),

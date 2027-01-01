@@ -84,7 +84,7 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
         $minPropY = [double]::Parse($sf.minPropY.Replace(',','.'), $inv)
         $windowMaxX = [double]::Parse($sf.windowChairsMaxX.Replace(',','.'), $inv)
         $aisles = @($sf.aislesCm -split ',' | ForEach-Object { [int]$_ })
-        if ([int]$sf.ceilingProps -ne 6 -or [int]$sf.ceilingCols -ne 0 -or $ceilingY -lt 3.80 -or $minPropY -lt 2.85 -or
+        if ([int]$sf.ceilingProps -ne 44 -or [int]$sf.ceilingCols -ne 0 -or $ceilingY -lt 3.80 -or $minPropY -lt 2.85 -or
             [int]$sf.headroomHits -ne 0 -or [int]$sf.lights -lt 2 -or $sf.dualTone -cne 'True' -or
             $sf.unshadowed -cne 'True' -or $sf.stockMats -cne 'True' -or $sf.vacatedClear -cne 'True' -or
             $windowMaxX -gt 15.78 -or $giftMaxX -gt 15.78 -or [int]$sf.tableOverlaps -ne 0 -or
