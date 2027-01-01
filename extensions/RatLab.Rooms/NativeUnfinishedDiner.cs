@@ -297,11 +297,23 @@ internal static class NativeUnfinishedDiner
 
     private static void Collect(NativeReorder.Plan plan)
     {
-        static bool Scenery(Component part) => !part.GetComponentInParent<NetworkObject>() &&
-            !part.GetComponentInParent<Interactable>() && !part.GetComponentInParent<Rigidbody>();
+        // 高桌的杯子、餐桌的盘子刀叉和菜单柜的调味瓶都挂在家具组下。保留原碰撞和布景材质，
+        // 否则从侧面穿进杯里时，Perch 会把杯底当成桌面，重新启用整圈杯壁的碰撞。
+        static bool FurniturePart(Component part)
+        {
+            if (part.GetComponentInParent<NetworkObject>() || part.GetComponentInParent<Interactable>() ||
+                part.GetComponentInParent<Rigidbody>())
+                return false;
+            for (var t = part.transform; t; t = t.parent)
+                if (t.name.StartsWith("bierglas", StringComparison.Ordinal) ||
+                    t.name.StartsWith("PlacematWithCutlery", StringComparison.Ordinal) || t.name == "pepermolen_new")
+                    return false;
+            return true;
+        }
+
         // 压扁成一张纸的贴片（菜单上的字）缩放有一轴是 0，挂不了替身，也挡不住谁。
         static bool Ghostable(Collider part) => part.enabled && !part.isTrigger && part.gameObject.layer == 0 &&
-            part is MeshCollider or BoxCollider && part.bounds.min.y <= ShelfY && Scenery(part) &&
+            part is MeshCollider or BoxCollider && part.bounds.min.y <= ShelfY && FurniturePart(part) &&
             part.transform.lossyScale is { x: not 0, y: not 0, z: not 0 };
         foreach (var root in plan.Roots)
         {
@@ -330,7 +342,7 @@ internal static class NativeUnfinishedDiner
                     Solid = solid,
                     Twins = solid.Select(Twin).ToArray(),
                     Looks = item.GetComponentsInChildren<MeshRenderer>()
-                        .Where(paint => paint.enabled && paint.bounds.min.y <= ShelfY && Scenery(paint) &&
+                        .Where(paint => paint.enabled && paint.bounds.min.y <= ShelfY && FurniturePart(paint) &&
                             paint.sharedMaterials.All(m => m && m.shader.name == "HDRP/Lit"))
                         .Select(paint => (paint, paint.sharedMaterials, paint.sharedMaterials.Select(Blank).ToArray())).ToArray()
                 });
