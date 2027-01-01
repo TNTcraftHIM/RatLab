@@ -556,7 +556,7 @@ internal static partial class NativeHud
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,
             inCage ? 0 : hunt, boosted, server);
-        _echo.Draw(ref top, heard > 0 ? "listen.risk" : null, heard);
+        _echo.Draw(ref top, heard > 0 ? "listen.risk" : null);
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
         // 左下只排个人状态。任务倒计时随左上清单移动。

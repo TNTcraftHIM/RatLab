@@ -341,7 +341,7 @@ internal static class NativeOpenKitchen
 
         plan.Furniture(new Vector3(4f, 0f, -16f), 0.78f, 1.80f);
 
-        plan.Label(new Vector3(4f, 0f, -14.0f), () => AlleyLabel, 3.6f, 1.2f);
+        plan.Label(new Vector3(4f, 0f, -14.0f), () => AlleyLabel, 3.6f, 3.6f, wrap: true);
     }
 
     internal static void Reset()
