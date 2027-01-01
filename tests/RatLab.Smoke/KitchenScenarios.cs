@@ -200,6 +200,16 @@ internal static partial class Scenarios
         var table = new Collider { bounds = new Bounds(loose.Item.transform.position - Vector3.up * .1f, Vector3.one * .1f) };
         table.transform.name = "table_round";
         Physics.Surfaces = new[] { table };
+        Require(loose.Item.CanBeInteractedBy(Runner), "the painted tabletop supports the paper");
+
+        // The Unfinished Diner disables the original collider and activates a layer 2 child in its place.
+        var twin = new GameObject("RatLab · Ghost twin") { layer = 2 }.AddComponent<Collider>();
+        twin.bounds = table.bounds;
+        table.enabled = false;
+        Physics.Surfaces = new[] { table, twin };
+        Require(!loose.Item.CanBeInteractedBy(Runner), "an unrelated Ignore Raycast surface is not a table");
+        twin.transform.SetParent(table.transform, false);
+        Require(loose.Item.CanBeInteractedBy(Runner), "the white tabletop still supports the paper after the swap");
         UseKitchen(Runner, "烧纸团", loose.Item);
         Tick(Time.time + .5f);
         Require(!loose.Item.IsSpawned && Runner.HeldObject == lighter && TaskProgress.Napkins(Last(Chef).TaskProgress) == 2,

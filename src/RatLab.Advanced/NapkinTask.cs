@@ -102,8 +102,9 @@ internal static class NapkinTask
         if (!tag.TryGetComponent<Collider>(out var hit) || !hit.enabled)
             return false;
         var bounds = hit.bounds;
+        // 白模桌面的实体碰撞体在 Ignore Raycast 层。查支撑时包含它，仍按原桌的名字认桌面。
         if (!Physics.Raycast(bounds.center, Vector3.down, out var surface, bounds.extents.y + 2f * Physics.defaultContactOffset,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || surface.normal.y < .9f)
+            ~0, QueryTriggerInteraction.Ignore) || surface.normal.y < .9f)
             return false;
         for (var node = surface.collider.transform; node; node = node.parent)
             if (node.name is string name && (name.StartsWith("table_round", System.StringComparison.Ordinal) ||
