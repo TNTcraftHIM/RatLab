@@ -26,7 +26,7 @@ public sealed partial class TrioProbe
 
     private static void VerifyProtocol()
     {
-        if (Scenario is "Local" or "Cards" or "Props" or "Spirit" or "Angel" or "Care" or "LastDraw" or "Duel" or "Sign")
+        if (Scenario is "Local" or "Cards" or "Props" or "Spirit" or "Angel" or "Care" or "LastDraw" or "Duel" or "Sign" or "Door")
         {
             var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
             Require("no ritual scaling setting is bound", !settings.TryGetEntry<bool>("Match", "ScaleRitualUses", out _));

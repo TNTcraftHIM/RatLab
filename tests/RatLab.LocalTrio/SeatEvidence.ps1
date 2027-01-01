@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # Ordered records shared by the loopback probes using TwoRounds.
-param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care','LastDraw','Duel','Sign')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care','LastDraw','Duel','Sign','Door')][string]$Scenario)
 . "$PSScriptRoot/TrioPaths.ps1"
 $dest = Resolve-TrioDestination $Destination
 $version = Get-RatLabVersion

@@ -2,7 +2,7 @@
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [ValidateSet('Local','Rush','Cards','Props','Spirit','Angel','Care','LastDraw','Duel','Sign','LateJoin',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Cards','Props','Spirit','Angel','Care','LastDraw','Duel','Sign','Door','LateJoin',IgnoreCase=$false)][string]$Scenario = 'Local',
     [ValidateSet('Roles','Tasks','Map','Stock',IgnoreCase=$false)][string]$JoinMode = 'Roles',
     [switch]$Marks,
     [switch]$Miss,
