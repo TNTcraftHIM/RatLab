@@ -105,7 +105,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 | --- | --- |
 | 写扩展 | [模组作者指南](docs/modding.md) · [公共 API](docs/api.md) · [餐厅布局](extensions/RatLab.Rooms/README.md) |
 | 看懂代码 | [架构与职责](docs/architecture.md) · [原版接入点](docs/hooks.md) · [联机协议](docs/protocol.md) · [文档地图](docs/README.md) |
-| 设计职业和关卡 | [玩法与平衡手册](docs/design.md) · [设计白皮书](docs/whitepaper.md) · [职业对照](docs/roles.md) · [RatLabTheory](RatLabTheory/README.md) |
+| 设计职业和关卡 | [玩法与平衡手册](docs/design.md) · [设计白皮书](docs/whitepaper.md) · [职业对照](docs/roles.md) |
 | 改完交回来 | [开发约定](CONTRIBUTING.md) · [构建与验证](docs/maintenance.md) · [双语词表](docs/localization.md) · [发布准备](docs/distribution.md) |
 
 ## 作者和许可

@@ -23,7 +23,7 @@
 - [9aac6ffc](https://github.com/TNTcraftHIM/Piik/commit/9aac6ffcdc8bd96046a6515f698c6dc2f28f95e4)（11-25）抽查 105 次提交，十条反复返工的链都从新加状态、计时器或兜底开始。
 - [9d7f91e8](https://github.com/TNTcraftHIM/Piik/commit/9d7f91e84ad296e7e3c53269cbf7a6a32fdb6907)（11-25）写明，房主的授权只记在某个代理自己的笔记里时，别的代理看不到。被要求找问题的复核者总会找出一些。
 
-它自己的待办有 59 KB，验证状态有 81 KB，仍超出它写的「保持紧凑」。Rat Lab 用[检查脚本](../../eng/check.py)要求每条待办写明完成条件，并把旧版验证移到[旧档](../history/README.md)。
+它自己的待办有 59 KB，验证状态有 81 KB，仍超出它写的「保持紧凑」。Rat Lab 用[检查脚本](../../eng/check.py)要求每条待办写明完成条件，旧版验证直接删掉，要查翻 Git 历史。
 
 **OpenCode**　读的是默认分支提交 [736689f2](https://github.com/anomalyco/opencode/tree/736689f25066cf26e09cb91fa50cc3465b00b46f)（12-30），在 v2.7.0（12-29）之后。读了[基础提示](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/session/runner/prompt/system.txt)、[按模型分的提示](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/system-prompt)、[模型适配](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/optimize.ts)、[角色](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/agent.ts)、[压缩交接](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/session/compaction.ts)、[目标判定](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/packages/core/src/plugin/goal/judge.txt)和[它自己的 AGENTS.md](https://github.com/anomalyco/opencode/blob/736689f25066cf26e09cb91fa50cc3465b00b46f/AGENTS.md)。
 
@@ -48,7 +48,7 @@
 
 - **每类任务固定套几份通用技能**（Piik）。内容多是现在的模型本来就会做的，还占上下文。
 - **仓库里放代理之间的信箱**（Piik 5356e71a）。我们用房间和分支，Piik 自己也在 [1e71016f](https://github.com/TNTcraftHIM/Piik/commit/1e71016f587b02ca6dc262a1b2a2af692276bdbf) 删了。
-- **规则分层，另写一套谁压过谁**（Piik cf1e3826）。房主的决定和文档四层已经说清。
+- **规则分层，另写一套谁压过谁**（Piik cf1e3826）。房主的决定和文档分层已经说清。
 - **全大写的强调和固定步骤**。Anthropic 12-08 的实验建议删掉。
 - **没有要求就不派子代理，默认不写新测试**（OpenCode）。和房主 #14030、「修缺陷先复现」相反。
 - **按模型各写一份提示**（OpenCode）。AGENTS.md 是几家共用的。

@@ -26,5 +26,3 @@ Rat Lab 尚未公开。开发版和测试包的插件版本号为 `0.0.57`，[�
 - **五个插件一起更新。** 只保留本版的 API、Config、QoL、Advanced 和 Rooms，各一份。手动升级前，把旧版 Rat Lab 插件移到游戏目录外备份，包括已停用的 `RatLab.MapLoader.dll`，子目录里的副本也要移走。
 - **开局自动核对版本。** API 或 Advanced 核对不通过时，这一局就用原版的角色和任务，房主会看到是谁。
 - **别的模组可以加职业。** 老鼠职业和厨师流派都能加，写法见[模组作者指南](docs/modding.md)。
-
-早期开发记录见[旧档](docs/history/changelog-v54-to-v57-dev.md)。

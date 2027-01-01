@@ -37,12 +37,8 @@ def main():
     # Guides and tools stay in the repository. Keep their content and local-path checks here.
     for name, data in package.player_documents().items():
         release_preflight.check_content(name, data)
-    run(*python, "RatLabTheory/labs/tasks/odds.py", "--check")
     run("node", "eng/install-card/check-files.test.mjs")
     run("node", "guide/test_score.cjs")
-    run("node", "RatLabTheory/labs/check-cage.cjs")
-    run("node", "RatLabTheory/labs/draw/check.cjs")
-    run("node", "RatLabTheory/labs/tasks/check.cjs")
     run("node", "examples/TwinTurns/check.cjs")
     run("node", "docs/performance/verify.cjs")
     run("node", "docs/research/verify-rooms.cjs")
@@ -62,15 +58,6 @@ def main():
         run(*python, "eng/workshop.py", str(workshop))
         if list(workshop.glob("*.zip")) != [workshop / f"RatLab-{package.RELEASE}-MapKit.zip"]:
             raise ValueError("Expected one standalone MapKit archive for this release")
-        reviews = "RatLabTheory/ratings"
-        generated = str(Path(scratch) / "ratings")
-        run(*python, "-X", "utf8", f"{reviews}/check.py")
-        run(*python, "-X", "utf8", f"{reviews}/build.py", "--edition", "v39", "--out", generated)
-        run("node", f"{reviews}/check-reviews.cjs", generated)
-        run(*python, "-X", "utf8", f"{reviews}/picks/build.py", "--out", generated)
-        run("node", f"{reviews}/compare/build.cjs", generated)
-        for page in ("picks", "compare"):
-            run("node", f"{reviews}/{page}/check.cjs", generated)
     if not args.content_only:
         for folder in ("src", "tests", "examples", "extensions/Practice", "extensions/RatLab.Rooms"):
             run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")
