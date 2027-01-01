@@ -11,14 +11,16 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private const int EchoKind = 8, JumpKind = 16, MoleMarkKind = 17;
-    private const float MarkSeconds = 3f;
-    private static bool _marks, _miss;
+    // docs/protocol.md 报点传送。空报只显示 MoleMarks.MoleMark 的短提示。
+    private const float MarkSeconds = 3f, MissSeconds = 1.4f, JumpCost = .75f;
+    private const int RouteBytes = 6 * sizeof(float);
+    private static bool _marks, _miss, _jumpArmed;
     private static int _markPhase, _sentEcho, _sentMark, _gotMark;
     private static Vector3 _fixedPoint;
     private static double _expires;
-    private static int _landings;
-    private static Vector3 _landing;
-    private static float _landingYaw;
+    private static int _landings, _arrived, _payments, _smoke, _puffs, _sounds;
+    private static Vector3 _origin, _landing;
+    private static float _landingYaw, _moleBefore, _targetBefore, _missAt;
     private static AlertMessageElement _observedPin;
     private static GameScreen Screen => Canvas.GetScreen<GameScreen>();
     private static double Server => Net.ServerTime.Time;
@@ -29,16 +31,21 @@ public sealed partial class TrioProbe
     {
         _marks = true;
         _miss = miss;
-        var cast = Advanced("Cast");
-        Require("mark wire contract", (int)Enum.Parse(Advanced("EffectKind"), "MoleMark") == MoleMarkKind &&
-            (int)Enum.Parse(Advanced("EffectKind"), "ShepherdJump") == JumpKind &&
-            (int)Enum.Parse(Advanced("EffectKind"), "Echo") == EchoKind);
-        harmony.Patch(AccessTools.Method(_session, "Emit"), prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveEmission)));
+        Require("mark wire contract", Code("EffectKind", "MoleMark") == MoleMarkKind &&
+            Code("EffectKind", "ShepherdJump") == JumpKind && Code("EffectKind", "Echo") == EchoKind &&
+            Code("Message", "Signal") == 5);
+        HarmonyMethod Hook(string name) => new(typeof(TrioProbe), name);
+        harmony.Patch(AccessTools.Method(_session, "Emit"), prefix: Hook(nameof(ObserveEmission)));
+        harmony.Patch(AccessTools.Method(Advanced("WarpFx"), "Puff"), postfix: Hook(nameof(ObservedPuff)));
+        harmony.Patch(AccessTools.Method(typeof(FMOD.Studio.EventInstance), "start"), postfix: Hook(nameof(ObservedSound)));
+        harmony.Patch(AccessTools.Method(Advanced("Shepherd"), "PayJump"), postfix: Hook(nameof(ObservedPayment)));
         if (Host)
         {
-            CheckJumpFormat(cast);
-            harmony.Patch(AccessTools.Method(Advanced("ShepherdJump"), "Land"),
-                prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveLanding)));
+            CheckJumpFormat(Advanced("Cast"));
+            harmony.Patch(AccessTools.Method(Advanced("ShepherdJump"), "Land"), prefix: Hook(nameof(ObserveLanding)));
+            var wire = Read(_session, "Wire").GetType();
+            harmony.Patch(AccessTools.Method(wire, "Send"), prefix: Hook(nameof(ObserveArrival)));
+            harmony.Patch(AccessTools.Method(wire, "SignalAll"), prefix: Hook(nameof(ObserveSmoke)));
         }
         Log($"mark-profile={(miss ? "hit-miss" : "hit")}");
     }
@@ -69,13 +76,97 @@ public sealed partial class TrioProbe
     private static void ObserveLanding(object[] __args)
     {
         var cast = __args[1];
+        _origin = Body(_chef);
         _landing = new Vector3((float)Read(cast, "X"), (float)Read(cast, "Y"), (float)Read(cast, "Z"));
         _landingYaw = (float)Read(cast, "Yaw");
         _landings++;
-        _badPacket |= _landings != 1 || _markPhase != 1 || !ReferenceEquals(__args[0], _chef) ||
+        _badPacket |= _landings != 1 || !_jumpArmed || _markPhase != 1 || !ReferenceEquals(__args[0], _chef) ||
             Convert.ToInt32(Read(cast, "Kind")) != JumpKind || (ulong)Read(cast, "Actor") != _chef.NetworkObjectId ||
             (double)Read(cast, "Start") != _expires || Server >= _expires ||
             !(_landingYaw is >= 0 and < 360) || !(_landing.sqrMagnitude < float.PositiveInfinity);
+    }
+
+    // A host chef acknowledges locally. Capture both balances before the synchronous confirmation.
+    private static void ObserveArrival(ulong role, byte code, byte[] data)
+    {
+        if (!Host || !Net.IsHost || !_jumpArmed || _landings != 1 || ++_arrived != 1 || Epoch != _epoch ||
+            role != RoleBook.Key("Shepherd") || code != 1 || data.Length != sizeof(double) ||
+            BitConverter.ToDouble(data, 0) != _expires || Server >= _expires || Body(_chef) != _landing ||
+            _puffs != 2 || !Controls(_chef) || !Controls(_shell) || !Controls(_actor))
+        {
+            _badPacket = true;
+            return;
+        }
+        _moleBefore = _shell.HungerAmountVar.Value;
+        _targetBefore = _actor.HungerAmountVar.Value;
+        Log($"mark-arrived epoch={Epoch} role={role:x16} owner={Net.LocalClientId} code={code} " +
+            $"until={BitConverter.DoubleToInt64Bits(_expires)} chef={_chef.NetworkObjectId} start={PointKey(_origin)} end={PointKey(Body(_chef))}");
+    }
+
+    private static void ObservedPayment(RatController rat, bool __result)
+    {
+        if (!Host || !_jumpArmed || _arrived != 1 || ++_payments != 1 || !__result || rat != _shell ||
+            !rat.IsServer || _moleBefore is < JumpCost or > 1 || rat.HungerAmountVar.Value != _moleBefore - JumpCost ||
+            _actor.HungerAmountVar.Value != _targetBefore)
+            _badPacket = true;
+        Log($"mark-paid epoch={Epoch} mole={rat.NetworkObjectId} owner={rat.OwnerClientId} " +
+            $"before={BitConverter.SingleToInt32Bits(_moleBefore):X8} after={BitConverter.SingleToInt32Bits(rat.HungerAmountVar.Value):X8}");
+    }
+
+    private static Vector3 ReadPoint(byte[] data, int offset) =>
+        new(BitConverter.ToSingle(data, offset), BitConverter.ToSingle(data, offset + 4), BitConverter.ToSingle(data, offset + 8));
+
+    private static void SmokeRecord(string direction, ulong role, ulong owner, byte code) =>
+        Log($"mark-smoke {direction} epoch={Epoch} role={role:x16} owner={owner} code={code} job={Job} actor={Id("Actor")} " +
+            $"at={BitConverter.DoubleToInt64Bits(Server)} start={PointKey(_origin)} end={PointKey(_landing)}");
+
+    private static void ObserveSmoke(ulong role, ulong owner, byte code, byte[] data)
+    {
+        _badPacket |= !_jumpArmed || _payments != 1 || ++_smoke != 1 || Epoch != _epoch || Job != "Chef" ||
+            role != RoleBook.Key("Shepherd") || owner != _chef.OwnerClientId || code != 2 || data.Length != RouteBytes ||
+            !ReadPoint(data, 0).Equals(_origin) || !ReadPoint(data, RouteBytes / 2).Equals(_landing);
+        SmokeRecord($"tx data={data.Length}", role, owner, code);
+    }
+
+    private static void ReceivedSmoke(ulong sender, Packet packet)
+    {
+        // Packet validates the header and role. Read owner and route from the same independent copy.
+        const int ownerOffset = sizeof(uint) + sizeof(byte) + sizeof(ulong);
+        const int routeOffset = ownerOffset + sizeof(ulong) + sizeof(byte);
+        var data = (byte[])Read(packet, "_data");
+        ulong owner = BitConverter.ToUInt64(data, ownerOffset);
+        if (Host || sender != NetworkManager.ServerClientId || _markPhase != 1 || !_jumpArmed || _smoke != 0 ||
+            !Fresh || packet.Epoch != _epoch || packet.Epoch != Epoch || packet.Role != "Shepherd" ||
+            packet.RoleKey != RoleBook.Key("Shepherd") || owner != _chef.OwnerClientId || packet.Code != 2 ||
+            packet.DataBytes != RouteBytes || packet.Bytes != routeOffset + RouteBytes ||
+            Job != (Shell ? "Mole" : "Puppeteer") || Id("Actor") != (Shell ? _shell : _actor).NetworkObjectId ||
+            Shell == Pilot || !Controls(_shell) || !Controls(_actor) || !Controls(_chef))
+        {
+            Unexpected(packet, sender);
+            return;
+        }
+        _origin = ReadPoint(data, routeOffset);
+        _landing = ReadPoint(data, routeOffset + RouteBytes / 2);
+        _smoke++;
+        SmokeRecord($"rx bytes={packet.Bytes} from={sender}", packet.RoleKey, owner, packet.Code);
+    }
+
+    // The chef plays during MoveChef, the two rats during delivery of the public route.
+    private static void ObservedPuff(Vector3 position, bool __result)
+    {
+        if (_markPhase == 0)
+            return;
+        _badPacket |= !_jumpArmed || !__result || (Host ? _landings != 1 || _arrived != 0 : _smoke != 1) ||
+            _puffs >= 2 || !position.Equals(_puffs == 0 ? _origin : _landing);
+        _puffs++;
+    }
+
+    private static void ObservedSound(FMOD.Studio.EventInstance __instance, FMOD.RESULT __result)
+    {
+        if (_markPhase == 0 || __instance.getDescription(out var sound) != FMOD.RESULT.OK ||
+            sound.getPath(out var path) != FMOD.RESULT.OK || path != "event:/Interactions/SmokePuff")
+            return;
+        _badPacket |= !_jumpArmed || __result != FMOD.RESULT.OK || _puffs != ++_sounds;
     }
 
     // Read the actual recipient, including host-local Echo, which never enters NGO's receive path.
@@ -132,6 +223,8 @@ public sealed partial class TrioProbe
         _badPacket |= !valid;
         _expires = until;
         _fixedPoint = point;
+        if (empty)
+            _missAt = Time.unscaledTime;
         Log($"mark-rx kind={MoleMarkKind} bytes={packet.Bytes} epoch={epoch} from={sender} actor={actor} " +
             $"until={BitConverter.DoubleToInt64Bits(until)} xyz={PointKey(point)} empty={empty} valid={valid}");
     }
@@ -144,10 +237,11 @@ public sealed partial class TrioProbe
     private static TextMeshProUGUI Caption(string name) =>
         Screen.transform.Find(name)?.GetComponent<TextMeshProUGUI>();
 
-    private static TextMeshProUGUI EmptyCaption(string path = "RatLab Skill/Result")
+    private static TextMeshProUGUI ReportCaption(bool empty, string path = "RatLab Skill/Result")
     {
         var result = Caption(path);
-        return Visible(result) && result.text == "No rats in sight" ? result : null;
+        return Visible(result) && (empty ? result.text is "No rats in sight" or "没看到可标记的鼠" :
+            result.text is "Pinged 1" or "报了 1 只") ? result : null;
     }
 
     private static bool InFrame(TextMeshProUGUI text)
@@ -170,12 +264,13 @@ public sealed partial class TrioProbe
             throw new InvalidOperationException("changed report participants or unexpected packet");
         var echo = Pins("ratlab-echo-");
         var mine = Pins("ratlab-mole-");
-        var miss = EmptyCaption();
-        if (Caption("Mole miss") || EmptyCaption("Skill feedback/Feedback") ||
+        var hit = ReportCaption(false);
+        var miss = ReportCaption(true);
+        if (Caption("Mole miss") || ReportCaption(true, "Skill feedback/Feedback") || ReportCaption(false, "Skill feedback/Feedback") ||
             echo.Length > 1 || mine.Length > 1 || (!Host && echo.Length != 0) ||
-            (!Shell && (mine.Length != 0 || miss || _gotMark != 0)) ||
+            (!Shell && (mine.Length != 0 || hit || miss || _gotMark != 0)) ||
             (_markPhase == 1 && miss) ||
-            (_markPhase == 2 && (echo.Length != 0 || mine.Length != 0)) ||
+            (_markPhase == 2 && (echo.Length != 0 || mine.Length != 0 || hit || Shell && (float)Read(State, "Wait") != 0)) ||
             echo.Concat(mine).Any(p => p.Id != (Host ? "ratlab-echo-" : "ratlab-mole-") + _actor.NetworkObjectId ||
                 !p.WorldPos.Equals(_fixedPoint)))
             throw new InvalidOperationException("report marker moved or leaked");
@@ -192,9 +287,9 @@ public sealed partial class TrioProbe
     {
         if (Shell)
         {
-            yield return Until("mole sees one native pin", LivePin, 3);
+            yield return Until("mole sees one native pin", () => LivePin() && InFrame(ReportCaption(false)), 3);
             _observedPin = Pins("ratlab-mole-").Single();
-            Log($"mark-pin target={_actor.NetworkObjectId} visible=True");
+            Log($"mark-pin target={_actor.NetworkObjectId} text=[{ReportCaption(false).text}] visible=True");
         }
         if (Host)
             Require("chef received only original echo", _sentEcho == 1 && _sentMark == 1 && Pin() &&
@@ -221,6 +316,9 @@ public sealed partial class TrioProbe
 
         var chefStart = Body(_chef);
         var moleStart = Body(_shell);
+        float hunger = _shell.HungerAmountVar.Value;
+        _jumpArmed = true;
+        Log($"mark-ready job={Job} actor={Id("Actor")} chef={_chef.NetworkObjectId} start={PointKey(chefStart)}");
         yield return Gate("jump-ready");
         if (Host)
         {
@@ -229,12 +327,18 @@ public sealed partial class TrioProbe
             Sprint();
         }
         float Travel() => Vector3.ProjectOnPlane(Body(_chef) - chefStart, Vector3.up).magnitude;
-        yield return Until("chef moved after ping", () => Travel() > .45f &&
+        yield return Until("chef moved after ping", () => Travel() > .45f && _smoke == 1 &&
+            _shell.HungerAmountVar.Value <= hunger - JumpCost &&
             (!Host || _landings == 1 && (double)Read(State, "BoostUntil") == 0), 2);
         yield return Delay(.15f);
+        _jumpArmed = false;
         float drift = Vector3.Distance(Body(_shell), moleStart);
         Require("chef moved without moving the mole", Travel() > .45f && drift <= .08f && Controls(_chef) && Controls(_shell));
-        Log($"mark-motion chef={_chef.NetworkObjectId} travelMm={(int)(Travel() * 1000)} mole={_shell.NetworkObjectId} driftMm={(int)(drift * 1000)}");
+        Require("one paid jump with smoke at both ends", !_badPacket && _smoke == 1 && _payments == (Host ? 1 : 0) &&
+            _puffs == 2 && _sounds == ((_origin - _landing).sqrMagnitude < 1f ? 1 : 2) &&
+            Vector3.Distance(chefStart, _origin) < .12f && Vector3.Distance(Body(_chef), _landing) < .12f);
+        Log($"mark-motion chef={_chef.NetworkObjectId} travelMm={(int)(Travel() * 1000)} mole={_shell.NetworkObjectId} driftMm={(int)(drift * 1000)} " +
+            $"before={BitConverter.SingleToInt32Bits(hunger):X8} after={BitConverter.SingleToInt32Bits(_shell.HungerAmountVar.Value):X8} puffs={_puffs} sounds={_sounds}");
         if (Host)
         {
             var toward = Vector3.ProjectOnPlane(_fixedPoint - _landing, Vector3.up);
@@ -259,7 +363,7 @@ public sealed partial class TrioProbe
             Log($"mark-expired hitMs={(int)(delta * 1000)}");
         }
         yield return Gate("mark-expired");
-        Require("no residual report effects", !Pin() && !EmptyCaption() &&
+        Require("no residual report effects", !Pin() && !ReportCaption(false) && !ReportCaption(true) &&
             Pins("ratlab-mole-").Length == 0 && (Host ? _sentEcho == 1 && _sentMark == 1 : _gotMark == (Shell ? 1 : 0)));
         if (_miss)
             foreach (var wait in EmptyReport())
@@ -290,19 +394,18 @@ public sealed partial class TrioProbe
             yield return Until("empty report from mole", () => _reports == 2 && _sentMark == 2, 5);
         if (Shell)
         {
-            yield return Until("empty result on reporter", () => _gotMark == 2 && InFrame(EmptyCaption()) &&
-                (float)Read(State, "Wait") > 0, 4);
-            var notice = EmptyCaption();
+            yield return Until("empty result on reporter", () => _gotMark == 2 && InFrame(ReportCaption(true)), 4);
+            var notice = ReportCaption(true);
             Require("only reporter sees empty result", notice.text == "No rats in sight" && _taunts == 2 &&
-                !Pin() && Server < _expires);
-            Log($"mark-miss actor={_shell.NetworkObjectId} text=[{notice.text}] visible=True");
-            yield return Until("empty result expires", () => !EmptyCaption(), 4);
-            double delta = Server - _expires;
-            Require("empty result expired on time", delta >= -.001 && delta < .3);
-            Log($"mark-expired missMs={(int)(delta * 1000)}");
+                !Pin() && Server < _expires && (float)Read(State, "Wait") == 0);
+            Log($"mark-miss actor={_shell.NetworkObjectId} text=[{notice.text}] visible=True wait={Read(State, "Wait")}");
+            yield return Until("empty result expires", () => !ReportCaption(true), 4);
+            float shown = Time.unscaledTime - _missAt;
+            Require("empty result expired on time", shown >= MissSeconds - .001f && shown < MissSeconds + .3f);
+            Log($"mark-expired missMs={Mathf.RoundToInt(shown * 1000)}");
         }
         yield return Gate("miss-expired");
         Require("empty report no chef mark or jump", _sentEcho == (Host ? 1 : 0) && _landings == (Host ? 1 : 0) &&
-            !EmptyCaption() && !Pin() && (!Host || (double)Read(State, "BoostUntil") == 0));
+            !ReportCaption(true) && !Pin() && (!Host || (double)Read(State, "BoostUntil") == 0));
     }
 }

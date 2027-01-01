@@ -137,6 +137,9 @@ public sealed partial class TrioProbe
                 _badPacket |= !ok;
                 Log($"report bytes={packet.Bytes} epoch={packet.Epoch} sender={sender} actor={body} yaw={yaw:F3} pitch={pitch:F3} distance={distance:F3} fov={fov:F3} aspect={aspect:F3} valid={ok}");
                 break;
+            case "Signal" when _marks:
+                ReceivedSmoke(sender, packet);
+                break;
             case "Effect":
                 if (packet.Name("Kind") is "Echo" or "ShepherdJump" or "SnarePrompt" or "WardenEnd" or "WardenHold")
                 {
