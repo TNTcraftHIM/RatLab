@@ -708,13 +708,12 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("game.ChosenGoalsContains(GameGoal.ExtinguishCandles)", relight)
         self.assertIn("game.ChosenGoals.Count <= game.GoalCountVar.Value", relight)
         self.assertIn("RelightTask.TryPrepare(game)", draw)
-        self.assertIn("叼打火机点回这两支", cards[names["Relight"]]["play"])
-        self.assertIn("第二支吹灭时厨师会收到位置警报", cards[names["Relight"]]["play"])
+        self.assertIn("叼打火机点回刚才吹灭的蜡烛", cards[names["Relight"]]["play"])
+        self.assertIn("吹够时厨师会收到位置警报", cards[names["Relight"]]["play"])
         flour, napkins = cards[names["Flour"]], cards[names["Napkins"]]
         self.assertEqual(flour["query"], "刀")
         self.assertEqual(napkins["query"], "打火机")
-        for card in (flour, napkins):
-            self.assertIn("2、3、4", card["play"])
+        for card in (flour, napkins, cards[names["Relight"]]):
             self.assertIn("ServiceAlerts.Report", card["source"])
         self.assertIn("System.Array.IndexOf(hand, Relight) < 0", draw)
         self.assertNotIn("GoalPool.Priority", draw)
@@ -725,6 +724,29 @@ class CatalogueTests(unittest.TestCase):
         for retired in ("Doors", "Candles", "Pour", "Sinks", "Priority"):
             self.assertNotIn(f"GoalPool.{retired}", options)
             self.assertNotIn(f"pool.{retired.lower()}", settings)
+
+    def test_kitchen_card_amounts_follow_the_difficulty_and_available_supplies(self):
+        cards = {idea["name"]: idea for idea in self.ideas}
+        stock = next(goal for goal in build.load("goals") if goal["id"] == "GameGoal.ClogToiletMale")
+        self.assertIn("简单、中等、困难分别需要 2、3、4 件", stock["detail"])
+        page = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        for name, field, unit in (("用刀割开不同的面粉袋", "MoreSacks", "袋"),
+                                  ("回头点灯", "MoreCandles", "支"),
+                                  ("烧餐巾（纸团）", "MoreNapkins", "团")):
+            extra = int(source_value("Rules/TaskAmounts.cs", rf"\b{field}\s*=\s*(\d+)"))
+            amount = "、".join(str(n + extra) for n in (2, 3, 4)) + " " + unit
+            with self.subTest(task=name):
+                self.assertIn(amount, cards[name]["play"])
+                line = next(row for row in page.splitlines() if "<b>" + cards[name]["title"].split(" · ")[0] in row)
+                self.assertIn(amount, line)
+        sacks = int(source_value("FlourTask.cs", r"\bBagCount\s*=\s*(\d+)"))
+        pulls = int(source_value("Rules/PaperTaskRules.cs", r"\bPulls\s*=\s*(\d+)"))
+        live = int(source_value("Rules/PaperSupply.cs", r"\bDispenserLimit\s*=\s*(\d+)"))
+        for text in (cards["用刀割开不同的面粉袋"]["play"], page):
+            self.assertIn(f"只有 {sacks} 袋可用时，困难也只需割 {sacks} 袋", text)
+        for text in (cards["去洗手间抽纸"]["play"], page):
+            self.assertIn(f"抽 {pulls} 张", text)
+            self.assertIn(f"纸架出的纸团同时最多有 {live} 团", text)
 
     def test_intro_lock_and_food_values_follow_game_defaults(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -1044,7 +1066,9 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("bool wanted = tasks || roles; string issue = wanted ? Panel.MatchVersionIssue(Id, Panel.Version) : null;", plugin)
         self.assertIn("tasks && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
         self.assertIn("if (!Session.BeginMatch(wanted && issue == null, roles, features))", plugin)
-        self.assertIn("ServiceTask.Experimental ? Session.Features : Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck)", plugin)
+        self.assertIn("ServiceTask.Experimental ? Session.Features : Session.Features & "
+                      "(TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.Paper)", plugin)
+        self.assertIn("if (tasks && (_settings.AllowedGoals & GoalPool.Paper) != 0) features |= TaskFeatures.Paper", plugin)
         self.assertIn("if (roles && _settings.CageCheck) features |= TaskFeatures.CageCheck", plugin)
         self.assertIn("if (roles && _settings.FastPoison) features |= TaskFeatures.FastPoison", plugin)
         self.assertIn('_cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check")', host)
@@ -1134,9 +1158,9 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("if (longTableMoved) sets = sets.Where(id => Sets[id - 1, 7] != 38)", " ".join(seating.split()))
         self.assertIn(f"长桌横摆时只在吧台和厨房放酒瓶，全开共 {counts[36] + counts[37]} 套", sites_card["play"])
         self.assertIn("if (islandMoved) sets = sets.Where(id => Sets[id - 1, 7] != 37)", " ".join(seating.split()))
-        self.assertRegex(sites_card["play"], rf"16、22 号图.*厨房不放酒瓶.*{counts[36] + counts[38]} 套")
+        self.assertRegex(sites_card["play"], rf"「开放厨房」或「打烊搬家」.*厨房不放酒瓶.*{counts[36] + counts[38]} 套")
         altar = next(row for row in self.ideas if row["name"] == "随机复活法阵")
-        self.assertIn("17、22 号图排除东餐厅和壁炉旁", altar["play"])
+        self.assertIn("「失重厅」和「每晚都不一样」里的「打烊搬家」排除东餐厅和壁炉旁", altar["play"])
 
     def test_qol_paths_match_real_bindings_and_room_limits(self):
         src = budget.HERE.parent / "src/RatLab.QoL"

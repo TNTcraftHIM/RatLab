@@ -157,8 +157,10 @@ internal sealed class ToiletPair
         {
             var hit = _hits[i];
             if (!hit || !hit.TryGetComponent<PickUpInteractable>(out var item) || !Usable(item) ||
-                !item.IsOwner || item.HeldBy || !item.LastHeldBy || item.LastHeldBy is not RatController rat ||
-                !_paper.TryGetValue(item.NetworkObjectId, out var original) || original != item)
+                !item.IsOwner || item.HeldBy || !item.LastHeldBy || item.LastHeldBy is not RatController rat)
+                continue;
+            // 纸够用时不会重扫全场。双厕揭晓后抽出的新纸也能直接交付，仍按实物核对。
+            if (_paper.TryGetValue(item.NetworkObjectId, out var original) ? original != item : !ToiletSupply.IsDispensed(item))
                 continue;
             if (Drop(bowl.IsMaleToilet, item))
             {

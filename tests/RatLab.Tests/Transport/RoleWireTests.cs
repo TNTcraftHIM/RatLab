@@ -104,7 +104,7 @@ public partial class SessionTests
         Message[] player = [Message.Press, Message.Send, Message.Choice, Message.Report, Message.Exile, Message.Ready,
             Message.Care, Message.Snare, Message.Cage, Message.Paper, Message.Sight, Message.Kick, Message.Kitchen];
         Message[] host = [Message.State, Message.Tasks, Message.Numbers, Message.Effect, Message.Signal, Message.Say,
-            Message.Refuse, Message.Away, Message.Gamble, Message.Card, Message.Sight, Message.KickCounts, Message.SabotageSound];
+            Message.Refuse, Message.Away, Message.Gamble, Message.Card, Message.Paper, Message.Sight, Message.KickCounts, Message.SabotageSound];
         Assert.Equal(Enum.GetValues<Message>(), player.Union(host).Order());
         var inbox = Listen();
         void Flood(ulong from, uint epoch, Message[] skip)

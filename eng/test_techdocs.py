@@ -85,12 +85,12 @@ def live_role_number_counts():
     return counts
 
 
-def wire_numbers_and_settings():
+def wire_sizes_and_settings():
     text = WIRE_PS1.read_text(encoding="utf-8-sig")
-    numbers = int(re.search(r"\bNumbers\s*=\s*(\d+)", text)[1])
-    choice = int(re.search(r"\bChoice\s*=\s*(\d+)", text)[1])
+    table = re.search(r"\$RatLabWire\s*=\s*\[ordered\]@\{([^}]*)\}", text)[1]
+    sizes = {name: int(size) for name, size in re.findall(r"(\w+)\s*=\s*(\d+)", table)}
     settings = int(re.search(r"\$RatLabSettings\s*=\s*(\d+)", text)[1])
-    return numbers, choice, settings
+    return sizes, settings
 
 
 def doc_problems(texts, messages=None):
@@ -121,9 +121,10 @@ def doc_problems(texts, messages=None):
         (int(num), name)
         for num, name in re.findall(r"^\|\s*[^|\n]+\|\s*(\d+)\s+`([A-Za-z]+)`\s*\|", protocol, re.M)
     ]
-    if table_rows != messages:
-        yield (f"docs/protocol.md: message table {table_rows} does not match "
-               f"Message.cs {messages}")
+    # One Paper ID has two different bodies. Keep both rows in place and reject other duplicates.
+    expected = [row for row in messages for _ in range(2 if row[1] == "Paper" else 1)]
+    if table_rows != expected:
+        yield f"docs/protocol.md: message table {table_rows} does not match expected rows {expected}"
 
 
 class TechnicalDocsTests(unittest.TestCase):
@@ -142,10 +143,10 @@ class TechnicalDocsTests(unittest.TestCase):
         self.assertEqual(set(), set(RETIRED_TUNING_FIELDS) & set(self.tuning))
 
     def test_live_wire_and_parameter_totals_agree(self):
-        numbers_bytes, choice_bytes, settings_count = wire_numbers_and_settings()
+        sizes, settings_count = wire_sizes_and_settings()
         self.assertEqual(settings_count, len(self.tuning))
-        self.assertEqual(numbers_bytes, 5 + len(self.tuning))
-        self.assertEqual(choice_bytes, 6)
+        self.assertEqual(sizes["Numbers"], 5 + len(self.tuning))
+        self.assertEqual(sizes["Choice"], 6)
         self.assertEqual(self.role_counts["Rats"], 29)
         self.assertEqual(self.role_counts["Chefs"], 34)
         self.assertEqual(len(self.tuning) + self.role_counts["Rats"] + self.role_counts["Chefs"], 65)
@@ -153,8 +154,28 @@ class TechnicalDocsTests(unittest.TestCase):
     def test_technical_docs_have_no_retired_tuning_or_wire_references(self):
         self.assertEqual([], list(doc_problems(self.texts, self.messages)))
 
+    def test_task_feature_width_and_packet_sizes(self):
+        protocol = self.texts["docs/protocol.md"]
+        flags = (ADVANCED / "Rules/Frame.cs").read_text(encoding="utf-8-sig")
+        self.assertRegex(flags, r"\benum TaskFeatures\s*:\s*ushort\b")
+        self.assertRegex(flags, r"\bPaper\s*=\s*256\b")
+        rows = re.findall(r"^\| Features \| ([^|]+) \| (.*)$", protocol, re.M)
+        self.assertEqual(len(rows), 2)
+        for kind, details in rows:
+            self.assertEqual(kind, "`ushort`")
+            self.assertIn("Paper = 256", details)
+
+        sizes, _ = wire_sizes_and_settings()
+        packets = re.findall(r"^\| ([^|]+) \| \d+ `(State|Tasks|Paper)` \| [^|]*整条 (\d+) 字节", protocol, re.M)
+        self.assertEqual([name for _, name, _ in packets], ["State", "Tasks", "Paper", "Paper"])
+        self.assertTrue(packets[2][0].endswith("到房主"))
+        self.assertTrue(packets[3][0].startswith("房主到"))
+        self.assertEqual([int(size) for _, _, size in packets],
+                         [sizes[key] for key in ("State", "Tasks", "Paper", "PaperEffect")])
+
     def test_guard_catches_stale_regressions(self):
-        clean_table = "\n".join(f"| 方向 | {num} `{name}` | 正文 | 时机 | 校验 |" for num, name in self.messages)
+        clean_table = "\n".join(line for line in self.texts["docs/protocol.md"].splitlines()
+                                if re.match(r"^\| [^|]+ \| \d+ `\w+` \|", line))
         base = {"docs/protocol.md": clean_table, "docs/api.md": "", "docs/architecture.md": ""}
         self.assertEqual([], list(doc_problems(base, self.messages)))
         stale = len(self.tuning) + sum(self.role_counts.values()) + 1
@@ -176,12 +197,13 @@ class TechnicalDocsTests(unittest.TestCase):
                 errors = list(doc_problems(sample, self.messages))
                 self.assertTrue(any(expected in err for err in errors), errors)
 
-        missing_refuse = "\n".join(
-            f"| 方向 | {num} `{name}` | 正文 | 时机 | 校验 |"
-            for num, name in self.messages if name != "Refuse"
-        )
-        errors = list(doc_problems({**base, "docs/protocol.md": missing_refuse}, self.messages))
-        self.assertTrue(any("message table" in err for err in errors), errors)
+        for name in ("Refuse", "Paper"):
+            row = next(line for line in clean_table.splitlines() if f"`{name}`" in line)
+            for count in (0, 2):
+                with self.subTest(message=name, copies=count):
+                    changed = clean_table.replace(row, "\n".join([row] * count))
+                    errors = list(doc_problems({**base, "docs/protocol.md": changed}, self.messages))
+                    self.assertTrue(any("message table" in err for err in errors), errors)
 
 
 if __name__ == "__main__":

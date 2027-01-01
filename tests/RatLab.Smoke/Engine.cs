@@ -24,7 +24,7 @@ public static class UiProbe
     public static Func<UnityEngine.Vector3, bool> BowlInBounds;
     public static Action ClearBowlStage;
     public static Action<int> NextLayout;
-    public static Func<(uint Epoch, bool Roles, byte Features, int Layout, int Pause, bool Traps)> Opening;
+    public static Func<(uint Epoch, bool Roles, ushort Features, int Layout, int Pause, bool Traps)> Opening;
     public static bool? TimingResult;
     public static int TimingCalls;
     public static int PaperSheets;
@@ -289,6 +289,7 @@ namespace UnityEngine
             inactive == FindObjectsInactive.Include ? AudioProbe.Bell as T : null;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
             typeof(T) == typeof(GunInteractable) ? GunInteractable.InScene as T[] :
+            typeof(T) == typeof(TrashSpawnArea) ? TaskScene.TrashAreas as T[] :
             typeof(T) == typeof(TeleportTube) ? TeleportTube.InScene as T[] :
             typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] :
             typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();
@@ -308,6 +309,12 @@ namespace UnityEngine
         }
         public static GameObject Instantiate(GameObject prefab, Vector3 position, Quaternion rotation)
         {
+            if (prefab && prefab.GetComponent<Cloggable>() != null)
+            {
+                var paper = TaskScene.PaperPrefab();
+                paper.transform.SetPositionAndRotation(position, rotation);
+                return paper;
+            }
             if (!prefab || prefab != PrefabManager.instance.SmokeEatParticlesPrefab)
                 throw new NotSupportedException("Expected the native smoke particle prefab.");
             var smoke = new GameObject();
@@ -493,6 +500,12 @@ namespace UnityEngine
         public static GameObject Find(string name) => TaskScene.Props.TryGetValue(name, out var found) ? found : null;
         public readonly List<Component> Parts = new();
         public T GetComponent<T>() where T : class => Parts.Find(part => part && part is T) as T;
+        public bool TryGetComponent<T>(out T component) where T : class
+        {
+            component = typeof(T) == typeof(Unity.Netcode.NetworkObject)
+                ? GetComponent<PickUpInteractable>()?.NetworkObject as T : GetComponent<T>();
+            return component != null;
+        }
         public T AddComponent<T>() where T : new()
         {
             var part = new T();
@@ -605,13 +618,14 @@ namespace UnityEngine
             "Default" => 0,
             "Chef" => 9,
             "ChefInvisible" => 10,
+            "Item" => 11,
             _ => -1
         };
     }
     public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
     public static class Physics
     {
-        public const int DefaultRaycastLayers = -5;
+        public const int DefaultRaycastLayers = -5, AllLayers = -1;
         // Build 27255890 PhysicsManager. Optional flat surfaces share the downward ray with the floor.
         public const float defaultContactOffset = .01f;
         public static Collider[] Surfaces = Array.Empty<Collider>();

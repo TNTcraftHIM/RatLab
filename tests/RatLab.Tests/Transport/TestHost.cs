@@ -86,7 +86,9 @@ namespace RatLab.Advanced
     internal static class PaperTask
     {
         public static readonly List<(ulong Sender, ulong Actor)> Pulls = new();
+        public static int Effects;
         public static void Receive(ulong sender, ulong actor) => Pulls.Add((sender, actor));
+        public static void PullEffect() => Effects++;
     }
 
     internal static class KickAction

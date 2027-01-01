@@ -468,7 +468,7 @@ public sealed partial class TrioProbe
         Require("host disables cage timing and traps without changing guest presets",
             config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value == !Host &&
             config.TryGetEntry<bool>("Match", "Traps", out var traps) && traps.Value == !Host &&
-            Convert.ToByte(Read(State, "Features")) == 0 && Convert.ToByte(Read(_session, "Features")) == 0 &&
+            Convert.ToUInt16(Read(State, "Features")) == 0 && Convert.ToUInt16(Read(_session, "Features")) == 0 &&
             (float)Read(State, "TrapMeters") == -1);
         Require("Tarot and Gambler default on but stay out of Rush",
             config.TryGetEntry<bool>("tarot", "Enabled", out var tarot) && (bool)tarot.DefaultValue && !tarot.Value &&

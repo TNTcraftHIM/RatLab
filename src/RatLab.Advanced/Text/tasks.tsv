@@ -66,20 +66,30 @@ sinks.ready	两边放水已满 {1} 秒	Both faucets ran together for {1}s
 sinks.complete	{0}让厨房和洗手间同时放够了水！	{0} kept both faucets running!
 paper.plan	去洗手间抽纸 {0}/{1}，几只鼠可以一起抽	Pull paper towels in the restroom {0}/{1}. Several rats can help.
 paper.short	去洗手间抽纸 {0}/{1}	Pull paper towels in the restroom {0}/{1}
+paper.moved	{2}抽纸 {0}/{1}	{2} · Pull towels {0}/{1}
+paper.lobby	洗手间前室	restroom entrance
+paper.clue	跳上垃圾桶盖再抽	Jump onto the bin lid
 paper.pull	抽纸 {0}/{1}	Pull paper {0}/{1}
-paper.ready	洗手间的纸抽够了 {0}/{1}	Enough paper towels pulled {0}/{1}
+paper.take	抽纸	Pull paper
+paper.ready	纸抽够了 {0}/{1}	Enough paper towels pulled {0}/{1}
 paper.complete	{0}抽走了最后一张纸！	{0} pulled the last paper towel!
 flour.plan	割面粉袋 {0}/{1} · 叼刀割开不同的面粉袋	Cut flour sacks {0}/{1} · Hold a knife and cut different sacks
 flour.short	用刀割开不同的面粉袋 {0}/{1}	Cut different flour sacks with a knife {0}/{1}
 flour.cut	割开面粉袋	Cut flour sack
+flour.sacks	面粉袋 · {0}、{1}	Sacks in {0} and {1}
+flour.knife	刀起点 · 吧台砧板、{0}货架下	Knives start on the bar cutting board and under the shelves in {0}
 flour.ready	面粉袋已割开 {0}/{1}	Flour sacks cut {0}/{1}
 flour.complete	{0}割开了最后一袋面粉！	{0} cut open the last flour sack!
 napkins.plan	烧餐巾 {0}/{1} · 叼纸团去蜡烛上点着，或用打火机点桌上的纸团	Burn napkins {0}/{1} · Hold paper to a lit candle, or light it on a table
+napkins.tools	去{0}找纸团，厨房备餐台下找打火机。北窗下地道两样都有	Find paper at the {0} and a lighter under the kitchen prep table, or both in the north window tunnel
 napkins.short	烧餐巾（纸团）{0}/{1}	Burn napkins (paper balls) {0}/{1}
 napkins.burn	烧纸团	Burn paper ball
 napkins.ready	餐巾已烧完 {0}/{1}	Napkins burned {0}/{1}
 napkins.complete	{0}烧掉了最后一团纸！	{0} burned the last paper ball!
 layout.nest	鼠窝	Rat nest
+layout.paper	找纸团 · {0}、北窗下地道	Paper balls · {0} or north window tunnel
+layout.paper-rack	{0}抽纸架	dispenser at {0}
+layout.lighter	打火机起点 · 厨房备餐台下、北窗下地道	Lighters start under the kitchen prep table and in the north window tunnel
 layout.pill	安眠药起点 · {0}	Pill starts in {0}
 layout.tape	录像带起点 · {0}	Tape starts in {0}
 layout.note	密码纸起点 · {0}	Code notes start in {0}

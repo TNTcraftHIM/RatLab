@@ -41,7 +41,7 @@ Pick a map or choose **Random overhaul**. It draws from all six maps and skips t
 
 ## More ways to ruin dinner
 
-- **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
+- **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, blow out table candles and relight them, or pull 20 paper towels.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you.
 - **Small maps for 2–4 players**, each with two tasks.
 - **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.

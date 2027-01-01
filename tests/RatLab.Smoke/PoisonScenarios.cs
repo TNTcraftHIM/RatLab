@@ -175,9 +175,7 @@ internal static partial class Scenarios
             var snapshot = Snapshot(Chef);
             AsGuest(Chef, messages =>
             {
-                var changed = (byte[])snapshot.Clone();
-                changed[At<Frame>(nameof(Frame.Features))] = 0;
-                messages.Inject(0, changed);
+                messages.Inject(0, WithFeatures(snapshot, TaskFeatures.None));
                 Draw();
                 Require(Decode<Frame>(UiProbe.LocalFrame).Features == (RoleSwitches & ~TaskFeatures.CageCheck) && !fast.Value &&
                     Chef.HeldObject == bottle && !bottle.HeldBy && fresh.CanBeInteractedBy(Chef) &&

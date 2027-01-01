@@ -12,13 +12,14 @@ internal static partial class Scenarios
             "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight", "GoalFlour", "GoalNapkins" }
             .Select(MatchOption).ToArray();
         var saved = presets.Select(option => option.Value).ToArray();
-        var scene = (TaskScene.Candles, TaskScene.Pickups, TaskScene.Paper, GunRange.Objects, Physics.Surfaces);
+        var scene = (TaskScene.Candles, TaskScene.Pickups, TaskScene.Paper, TaskScene.Bowls, GunRange.Objects, Physics.Surfaces);
         var settings = (Game.GoalDifficultyVar.Value, SokLoc.instance.CurrentLanguage, UnityEngine.Random.PickLast);
         var objects = Net.SpawnManager.SpawnedObjects;
         var candle = StockCandle(4102, false);
-        var knife = new PickUpInteractable { ItemId = "knife", NetworkObjectId = 6210 };
+        var knife = new PickUpInteractable { ItemId = "knife", NetworkObjectId = 6210, HoldableByChef = false };
         var lighter = StockLighter();
-        var paper = Enumerable.Range(6220, 4).Select(id => new Cloggable((ulong)id)).ToArray();
+        // Medium needs five napkins and three more sheets for the stock toilet in the reserve slot.
+        var paper = Enumerable.Range(6220, 8).Select(id => new Cloggable((ulong)id)).ToArray();
         try
         {
             EnterLobby(Time.time + 1);
@@ -39,12 +40,14 @@ internal static partial class Scenarios
             }
             TaskScene.Pickups = new[] { knife, lighter };
             TaskScene.Paper = paper;
-            TaskScene.Candles = new[] { candle, StockCandle(4103, false) };
+            TaskScene.Candles = new[] { candle, StockCandle(4103, false), StockCandle(4100, true),
+                StockCandle(4101, true), StockCandle(4104, false) };
+            TaskScene.Bowls = new[] { new ClogToiletInteractable { IsMaleToilet = true } };
             objects.Add(candle.NetworkObjectId, new NetworkObject { Child = candle });
             foreach (var tag in paper)
                 objects.Add(tag.Item.NetworkObjectId, tag.Item.NetworkObject);
-            CheckKitchenDraws(knife);
-            BeginServiceRound(Flour, Napkins, GameGoal.RingBell, GameGoal.HackComputer);
+            CheckKitchenDraws(knife, sacks, paper);
+            BeginServiceRound(Flour, Napkins, GameGoal.RingBell, GameGoal.ClogToiletMale);
             CheckFlourCuts(knife, sacks);
             CheckNapkinBurns(candle, lighter, paper);
 
@@ -70,7 +73,7 @@ internal static partial class Scenarios
             foreach (var tag in paper)
                 objects.Remove(tag.Item.NetworkObjectId);
             TaskScene.ClearProps();
-            (TaskScene.Candles, TaskScene.Pickups, TaskScene.Paper, GunRange.Objects, Physics.Surfaces) = scene;
+            (TaskScene.Candles, TaskScene.Pickups, TaskScene.Paper, TaskScene.Bowls, GunRange.Objects, Physics.Surfaces) = scene;
             (Game.GoalDifficultyVar.Value, SokLoc.instance.CurrentLanguage, UnityEngine.Random.PickLast) = settings;
             for (int i = 0; i < presets.Length; i++)
                 presets[i].Value = saved[i];
@@ -78,7 +81,7 @@ internal static partial class Scenarios
         }
     }
 
-    private static void CheckKitchenDraws(PickUpInteractable knife)
+    private static void CheckKitchenDraws(PickUpInteractable knife, Collider[] sacks, Cloggable[] paper)
     {
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.HackComputer };
         var flour = MatchOption("GoalFlour");
@@ -92,6 +95,47 @@ internal static partial class Scenarios
         BeginServiceRound(original);
         Require(!Game.ChosenGoalsContains(Flour), "sacks without a usable knife stay out of the draw");
         knife.IsSpawned = true;
+        // Hard calls for five sacks, but this restaurant contains at most four.
+        foreach (var (difficulty, cuts, burns) in new[]
+            { (GoalDifficulty.Easy, 3, 4), (GoalDifficulty.Medium, 4, 5), (GoalDifficulty.Hard, 4, 6) })
+        {
+            Game.GoalDifficultyVar.Value = difficulty;
+            flour.Value = true;
+            napkins.Value = false;
+            BeginServiceRound(original);
+            Require(Game.ChosenGoalsContains(Flour) && PlanElement.GetGoalText(Flour, true, false).Contains($"0/{cuts}"),
+                $"{difficulty} counts only available flour sacks");
+            flour.Value = false;
+            napkins.Value = true;
+            TaskScene.Paper = paper.Take(burns - 1).ToArray();
+            BeginServiceRound(original);
+            Require(!Game.ChosenGoalsContains(Napkins), $"{difficulty} cannot offer napkins one sheet short without a refill");
+            TaskScene.Paper = paper.Take(burns).ToArray();
+            BeginServiceRound(original);
+            Require(Game.ChosenGoalsContains(Napkins) && PlanElement.GetGoalText(Napkins, false, false).Contains($"0/{burns}"),
+                $"{difficulty} accepts exactly enough napkins and shows the same amount");
+        }
+        flour.Value = true;
+        napkins.Value = false;
+        sacks[1].enabled = false;
+        BeginServiceRound(original);
+        Require(Game.ChosenGoalsContains(Flour) && PlanElement.GetGoalText(Flour, false, false).Contains("0/3"),
+            "hard drops to three bags when the fourth collider is disabled");
+        foreach (var sack in sacks)
+            sack.enabled = false;
+        BeginServiceRound(original);
+        Require(!Game.ChosenGoalsContains(Flour), "a room without usable sacks cannot draw an instant flour completion");
+        foreach (var sack in sacks)
+            sack.enabled = true;
+        Game.GoalDifficultyVar.Value = GoalDifficulty.Medium;
+        flour.Value = false;
+        napkins.Value = true;
+        TaskScene.Paper = paper.Take(7).ToArray();
+        BeginServiceRound(GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.ClogToiletMale);
+        Require(!Game.ChosenGoalsContains(Napkins), "the stock toilet reserves three sheets even before it is visible");
+        TaskScene.Paper = paper;
+        BeginServiceRound(GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.ClogToiletMale);
+        Require(Game.ChosenGoalsContains(Napkins), "eight sheets cover both medium napkins and the stock toilet");
         foreach (var goal in new[] { Flour, Napkins })
         {
             flour.Value = goal == Flour;
@@ -149,7 +193,7 @@ internal static partial class Scenarios
         UseKitchen(Runner, "割开面粉袋");
         Tick(Time.time + .5f);
         Require(TaskProgress.Flour(Last(Chef).TaskProgress) == 4 && UiProbe.FlourStatus == 4 && Runner.HeldObject == knife &&
-            PlanElement.GetGoalText(Flour, true, false).Contains("1/3") && TaskScene.Nearest(Flour, sacks[2].bounds.center) != sacks[2],
+            PlanElement.GetGoalText(Flour, true, false).Contains("1/4") && TaskScene.Nearest(Flour, sacks[2].bounds.center) != sacks[2],
             "sack two sets one bit, leaves the knife in place and stops attracting the scout");
         knife.Drop(Runner);
         knife.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
@@ -170,8 +214,14 @@ internal static partial class Scenarios
         AimAtSack(Fighter, sacks[3]);
         Bus.Inject(Fighter.OwnerClientId, KitchenPacket(1, Fighter, 3, knife));
         SettleService();
-        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 13 && Game.GoalCredits.Single() == (Flour, Fighter.OwnerClientId) &&
-            TaskScene.Nearest(Flour, Vector3.zero) == null, "three distinct sacks score once for the last player");
+        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 13 && !Game.GoalCompleted(Flour) &&
+            TaskScene.Nearest(Flour, Vector3.zero) == sacks[1] && PlanElement.GetGoalText(Flour, true, false).Contains("3/4"),
+            "three cuts leave the fourth sack visible without scoring");
+        AimAtSack(Fighter, sacks[1]);
+        Bus.Inject(Fighter.OwnerClientId, KitchenPacket(1, Fighter, 1, knife));
+        SettleService();
+        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 15 && Game.GoalCredits.Single() == (Flour, Fighter.OwnerClientId) &&
+            TaskScene.Nearest(Flour, Vector3.zero) == null, "four distinct sacks score once for the last player");
         knife.Drop(Fighter);
         GunRange.Objects = null;
     }
@@ -187,7 +237,7 @@ internal static partial class Scenarios
         UseKitchen(Runner, "烧纸团", candle);
         Tick(Time.time + .5f);
         Require(!Runner.HeldObject && !first.IsSpawned && candle.IsOnVar.Value && candle.RawCredits == 0 &&
-            TaskProgress.Napkins(Last(Chef).TaskProgress) == 1 && TaskProgress.Flour(Last(Chef).TaskProgress) == 13,
+            TaskProgress.Napkins(Last(Chef).TaskProgress) == 1 && TaskProgress.Flour(Last(Chef).TaskProgress) == 15,
             "a lit candle consumes one held napkin, preserving its flame and the flour mask");
 
         lighter.PickupServerRpc(new(Runner), Runner.OwnerClientId);
@@ -214,17 +264,29 @@ internal static partial class Scenarios
             "a lighter burns only the paper resting on a dining table");
         lighter.Drop(Runner);
 
-        var last = paper[2].Item;
+        for (int i = 2; i < 4; i++)
+        {
+            paper[i].Item.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+            UseKitchen(Runner, "烧纸团", candle);
+        }
+        SettleService();
+        Require(!Game.GoalCompleted(Napkins) && TaskProgress.Napkins(Last(Chef).TaskProgress) == 4 &&
+            PlanElement.GetGoalText(Napkins, true, false).Contains("4/5"), "four burned sheets still leave one on medium");
+        var last = paper[4].Item;
         Fighter.CharacterController.transform.position = Fighter.FirstPersonCameraPosition.position = eye.position;
         last.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
         var burn = KitchenPacket(2, Fighter, candle.NetworkObjectId, last);
         Bus.Inject(Fighter.OwnerClientId, KitchenPacket(2, Fighter, candle.NetworkObjectId, first));
         Require(last.IsSpawned && Fighter.HeldObject == last, "an old item reference cannot burn the next sheet");
+        paper[5].Item.IsSpawned = false;
+        Bus.Inject(Fighter.OwnerClientId, burn);
+        Require(last.IsSpawned && Fighter.HeldObject == last, "the final burn waits if the spare toilet would run out of paper");
+        paper[5].Item.IsSpawned = true;
         Bus.Inject(Fighter.OwnerClientId, burn);
         Bus.Inject(Fighter.OwnerClientId, burn);
         SettleService();
-        Require(!last.IsSpawned && !Fighter.HeldObject && paper[3].Item.IsSpawned && candle.IsOnVar.Value &&
-            TaskProgress.Napkins(Last(Runner).TaskProgress) == 3 && Game.GoalCredits.Last() == (Napkins, Fighter.OwnerClientId) &&
+        Require(!last.IsSpawned && !Fighter.HeldObject && paper.Skip(5).All(tag => tag.Item.IsSpawned) && candle.IsOnVar.Value &&
+            TaskProgress.Napkins(Last(Runner).TaskProgress) == 5 && Game.GoalCredits.Last() == (Napkins, Fighter.OwnerClientId) &&
             Game.GoalCredits.Count == 2, "the last burn closes the task once and credits the guest");
     }
 }

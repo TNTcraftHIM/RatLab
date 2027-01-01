@@ -728,7 +728,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK traps and poison traps default on$'
         $null = Get-LobbyRecord ' OK PoisonSeconds default 45 and range 20 to 90$'
         $null = Get-LobbyRecord ' OK quick poisoning defaults on$'
-        $null = Get-LobbyRecord ' OK quick poisoning flag 32, poison traps 64, task kick 128, all features 255$'
+        $null = Get-LobbyRecord ' OK quick poisoning flag 32, poison traps 64, task kick 128, paper 256, all features 511$'
         $null = Get-LobbyRecord ' OK fifteen tarot chances default auto and range -1 to 100$'
         $null = Get-LobbyRecord ' OK cage timing flag 16$'
         $null = Get-LobbyRecord ' OK snare prompt 24, warden ends 25 and holds 26$'

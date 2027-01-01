@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using RatLab.Advanced;
 using RatLab.Rooms;
@@ -223,9 +224,19 @@ public sealed class ProbeContractTests
     {
         var liveMessages = Enum.GetNames(typeof(Message)).ToHashSet(StringComparer.Ordinal);
         string wirePs1 = File.ReadAllText(Path.Combine(Root, "tests/RatLab.LocalPair/Wire.ps1"));
-        var wireTableKeys = Regex.Matches(wirePs1, @"\b([A-Z][A-Za-z]+)\s*=\s*\d+")
-            .Select(m => m.Groups[1].Value)
-            .ToHashSet(StringComparer.Ordinal);
+        var wireSizes = Regex.Matches(wirePs1, @"\b([A-Z][A-Za-z]+)\s*=\s*(\d+)")
+            .ToDictionary(m => m.Groups[1].Value, m => int.Parse(m.Groups[2].Value), StringComparer.Ordinal);
+        const int head = sizeof(uint) + sizeof(byte);
+        Assert.Equal(head + Marshal.SizeOf<StateMessage>(), wireSizes[nameof(Message.State)]);
+        Assert.Equal(head + Marshal.SizeOf<TaskFrame>(), wireSizes[nameof(Message.Tasks)]);
+
+        // PaperEffect 只在长度表中区分方向。两端都用 20 号，房主通知只有消息头。
+        Assert.Equal(20, (byte)Message.Paper);
+        Assert.DoesNotContain("PaperEffect", liveMessages);
+        Assert.Equal(head + Marshal.SizeOf<PaperRequest>(), wireSizes[nameof(Message.Paper)]);
+        Assert.Equal(head, wireSizes["PaperEffect"]);
+        bool KnownSize(string key) => wireSizes.ContainsKey(key) &&
+            liveMessages.Contains(key == "PaperEffect" ? nameof(Message.Paper) : key);
         var errors = new List<string>();
 
         foreach (var (file, text) in Files(".cs", ".ps1"))
@@ -235,14 +246,14 @@ public sealed class ProbeContractTests
                 string kind = m.Groups[1].Value;
                 if (kind is "Keys" or "Values" or "Count")
                     continue;
-                if (!wireTableKeys.Contains(kind) || !liveMessages.Contains(kind))
+                if (!KnownSize(kind))
                     errors.Add($"{file}: $RatLabWire.{kind} does not exist on Message / Wire.ps1");
             }
 
             foreach (Match m in Regex.Matches(text, @"\$RatLabWire\[['""]([A-Z][A-Za-z]+)['""]\]"))
             {
                 string kind = m.Groups[1].Value;
-                if (!wireTableKeys.Contains(kind) || !liveMessages.Contains(kind))
+                if (!KnownSize(kind))
                     errors.Add($"{file}: $RatLabWire['{kind}'] does not exist on Message / Wire.ps1");
             }
 
@@ -253,7 +264,7 @@ public sealed class ProbeContractTests
                     foreach (Match item in Regex.Matches(m.Groups[1].Value, @"'([A-Z][A-Za-z]+)'"))
                     {
                         string kind = item.Groups[1].Value;
-                        if (!wireTableKeys.Contains(kind) || !liveMessages.Contains(kind))
+                        if (!KnownSize(kind))
                             errors.Add($"{file}: wire message kind '{kind}' does not exist on Message / Wire.ps1");
                     }
                 }

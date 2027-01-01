@@ -6,7 +6,7 @@ function Test-RelightRecords {
         $rat = if ($round -eq 1) { 'one' } else { 'host' }
         $chef = $role -cne $rat
         $identity = Get-ExpandedRecord '^identity='
-        if ($identity -cnotmatch "^identity=(?<body>(?<epoch>[1-9]\d*)\|(?<chefId>\d+)\|(?<ratId>\d+)\|(?<cook>\d+)\|(?<owner>\d+)\|7,12,1008,3\|(?<devices>\d+(?:,\d+){5})) chefHere=$chef$") {
+        if ($identity -cnotmatch "^identity=(?<body>(?<epoch>[1-9]\d*)\|(?<chefId>\d+)\|(?<ratId>\d+)\|(?<cook>\d+)\|(?<owner>\d+)\|7,12,1008,3\|(?<devices>\d+(?:,\d+){6})) chefHere=$chef$") {
             throw 'Invalid relight deck or identity.'
         }
         $epoch = $Matches.epoch
@@ -15,14 +15,15 @@ function Test-RelightRecords {
         $devices = $Matches.devices.Split(',')
         $all = @($Matches.chefId, $ratId) + $devices
         if ($epoch -eq $previous -or ($owner -eq '0') -ne ($round -eq 2) -or
-            ($Matches.cook -eq '0') -ne ($round -eq 1) -or @($all | Select-Object -Unique).Count -ne 8) {
+            ($Matches.cook -eq '0') -ne ($round -eq 1) -or @($all | Select-Object -Unique).Count -ne 9) {
             throw 'Reused relight epoch, seat or network object.'
         }
         Compare-ExpandedRecord identity $Matches.body
         $previous = $epoch
         $a = $devices[2 + $round]
         $b = $devices[5 - $round]
-        $lighter = $devices[5]
+        $c = $devices[5]
+        $lighter = $devices[6]
         if (@($rows -cmatch '^POOL ').Count -ne 1) { throw 'Unexpected relight selection.' }
         $null = Get-ExpandedRecord '^POOL step=1 enabled=128 lock=30 retired=0$'
         if ($role -eq 'host') {
@@ -30,7 +31,7 @@ function Test-RelightRecords {
             $null = Get-ExpandedRecord '^OK relight replaces the third stock goal only$'
         } elseif (@($rows -cmatch '^RELIGHT-DRAW ').Count) { throw 'Unexpected guest relight draw.' }
         foreach ($label in 'same lobby task options options-0','clean lobby and both Advanced reports',
-            'real actors and native restaurant','two lit candles on one long table and a real free lighter',
+            'real actors and native restaurant','two long-table flames, a third table candle and a real free lighter',
             'production relight draw and stock fallback','same world and chosen goals','hidden long table is not usable',
             'empty hands cannot relight','same lighter and owner','last light belongs to the lighter holder',
             'no extra credit or ritual changes','one relight award on the native scoreboard',
@@ -38,24 +39,24 @@ function Test-RelightRecords {
             $null = Get-ExpandedRecord "^OK $([regex]::Escape($label))$"
         }
 
-        $names = 'hidden','locked','out1','repeatOut','out2','empty','on1','repeatOn','on2'
-        $ids = $a,$a,$a,$a,$b,$b,$b,$b,$a
-        $lit = 1,1,0,0,0,0,1,1,1
-        $packed = 0,0,16,16,32,32,48,48,64
+        $names = 'hidden','locked','out1','repeatOut','out2','out3','empty','on1','repeatOn','on2','on3'
+        $ids = $a,$a,$a,$a,$b,$c,$c,$c,$c,$b,$a
+        $lit = 1,1,0,0,0,0,0,1,1,1,1
+        $packed = 0,0,16,16,32,48,48,64,64,80,96
         $rx = @($rows -cmatch '^RELIGHT-RX ')
-        if ($rx.Count -ne 9) { throw 'Wrong number of relight requests.' }
+        if ($rx.Count -ne 11) { throw 'Wrong number of relight requests.' }
         for ($i = 0; $i -lt $names.Count; $i++) {
-            $held = [int]($i -ge 6)
-            $alerts = [int]($chef -and $i -ge 4)
+            $held = [int]($i -ge 7)
+            $alerts = [int]($chef -and $i -ge 5)
             $expected = "RELIGHT-RX n=$($i+1) kind=$($names[$i]) id=$($ids[$i]) owner=$owner lit=$($lit[$i]) packed=$($packed[$i]) held=$held original=0 altar=5 alerts=$alerts"
             if ($rx[$i] -cne $expected) { throw "Invalid relight receipt $($i+1)." }
             if ($role -eq 'host') { $null = Get-ExpandedRecord "^OK relight receiver $($names[$i])$" }
-            if ($alerts) { $null = Get-ExpandedRecord "^OK second candle alert $($names[$i])$" }
+            if ($alerts) { $null = Get-ExpandedRecord "^OK third candle alert $($names[$i])$" }
         }
-        $null = Get-ExpandedRecord "^LIGHTER id=$lighter rat=$ratId owner=$owner packed=32$"
-        $steps = 'hidden','open','oneOut','bothOut','oneLit'
+        $null = Get-ExpandedRecord "^LIGHTER id=$lighter rat=$ratId owner=$owner packed=48$"
+        $steps = 'hidden','open','oneOut','twoOut','allOut','oneLit','twoLit'
         $pages = @($rows -cmatch '^RELIGHT-PAGE ')
-        if ($pages.Count -ne 5) { throw 'Missing relight page.' }
+        if ($pages.Count -ne 7) { throw 'Missing relight page.' }
         for ($i = 0; $i -lt $pages.Count; $i++) {
             $step = $steps[$i]
             $points = [int]($i -gt 0)
@@ -65,19 +66,19 @@ function Test-RelightRecords {
             }
             $card = $Matches.card
             $todo = $Matches.todo
-            $n = ($i - 1) % 2
+            $n = ($i - 1) % 3
             if ($pages[$i].Contains('---MISSING---') -or $todo.Contains('???') -or
                 ($i -eq 0 -and (!$card.Contains('???') -or $pages[$i].Contains('蜡烛'))) -or
                 ($i -gt 0 -and (!$card.Contains('~<i>') -or !$todo.Contains('<size=70%>'))) -or
-                ($i -in 1,2 -and (!$card.Contains("回头点灯 · 空手吹灭长桌两支蜡烛 $n/2，再用打火机点回") -or
-                    !$todo.Contains("空手吹灭长桌蜡烛 $n/2"))) -or
-                ($i -ge 3 -and (!$card.Contains("回头点灯 · 用打火机点回长桌两支蜡烛 $n/2") -or
-                    !$todo.Contains("拿打火机点回长桌蜡烛 $n/2")))) { throw "Wrong relight text $step." }
+                ($i -in 1,2,3 -and (!$card.Contains("回头点灯 · 空手吹灭餐桌上的蜡烛 $n/3，再用打火机点回") -or
+                    !$todo.Contains("空手吹灭餐桌蜡烛 $n/3"))) -or
+                ($i -ge 4 -and (!$card.Contains("回头点灯 · 用打火机点回吹灭的蜡烛 $n/3") -or
+                    !$todo.Contains("拿打火机点回餐桌蜡烛 $n/3")))) { throw "Wrong relight text $step." }
             Compare-ExpandedRecord "relight-page-$step" $pages[$i]
         }
         $deadline = 0
         foreach ($n in 1,2) {
-            $code = if ($n -eq 1) { 0 } else { 64 }
+            $code = if ($n -eq 1) { 0 } else { 96 }
             $row = Get-ExpandedRecord "^RELIGHT-LOCK n=$n "
             if ($row -cnotmatch "^RELIGHT-LOCK n=$n until=(?<stamp>[1-9]\d*) packed=$code points=$n stars=$(3-$n)$") {
                 throw "Invalid relight lock $n."
@@ -99,7 +100,7 @@ function Test-RelightRecords {
         Compare-ExpandedRecord bell $bell
         $rings = [int]($bell.Split(' ')[1].Split('=')[1])
         if ($rings -lt 2 -or $rings -gt 100) { throw 'Invalid relight bell count.' }
-        $inputs = if ($chef) { 0 } else { 8 + $rings }
+        $inputs = if ($chef) { 0 } else { 10 + $rings }
         if (@($rows -cmatch '^INPUT ').Count -ne $inputs) { throw 'Unexpected relight input count.' }
         if ($chef) {
             if (@($rows -cmatch '^(RELIGHT-HINT |AIM station=)').Count) { throw 'Rat-only relight prompt on chef.' }
@@ -111,14 +112,14 @@ function Test-RelightRecords {
             $null = Get-ExpandedRecord '^OK physical lighter selection$'
             $null = Get-ExpandedRecord '^AIM station=PickUpInteractable eye=.+ key=.+ label=.+$'
             $null = Get-ExpandedRecord '^AIM station=PushableBottle eye=.+ key=Hold .+ label=.+$'
-            if (@($rows -cmatch '^AIM station=CandleInteractable eye=.+ key=.+ label=.+$').Count -ne 4) {
+            if (@($rows -cmatch '^AIM station=CandleInteractable eye=.+ key=.+ label=.+$').Count -ne 6) {
                 throw 'Missing real relight aim.'
             }
-            foreach ($action in 'out1','out2','on1','on2') {
+            foreach ($action in 'out1','out2','out3','on1','on2','on3') {
                 $null = Get-ExpandedRecord "^OK real candle prompt and held item $action$"
             }
             Test-GoalInput PushableBottle @($devices[0])
-            Test-GoalInput CandleInteractable @($a,$a,$b,$b,$a)
+            Test-GoalInput CandleInteractable @($a,$a,$b,$c,$c,$b,$a)
             Test-GoalInput PickUpInteractable @($lighter)
             Test-GoalInput BellInteractable (@($devices[1]) * ($rings + 1))
         }
@@ -126,14 +127,14 @@ function Test-RelightRecords {
             ForEach-Object { $_.Split(' ')[0] })
         # The score notification and the last progress snapshot can arrive in either order.
         if (($order -join ',') -cnotmatch ('^RELIGHT-RX,AWARD,RELIGHT-RX,RELIGHT-LOCK,RELIGHT-RX,RELIGHT-RX,' +
-            'RELIGHT-RX,RELIGHT-RX,LIGHTER,RELIGHT-RX,RELIGHT-RX,(AWARD,RELIGHT-RX|RELIGHT-RX,AWARD),' +
+            'RELIGHT-RX,RELIGHT-RX,RELIGHT-RX,LIGHTER,RELIGHT-RX,RELIGHT-RX,RELIGHT-RX,(AWARD,RELIGHT-RX|RELIGHT-RX,AWARD),' +
             'RELIGHT-LOCK,RELIGHT-END,AWARD,BELL,END,RETURN$')) { throw 'Invalid relight action order.' }
-        $received = if ($role -eq 'host') { 9 } else { 0 }
-        $null = Get-ExpandedRecord "^RELIGHT-END card=<s>• 长桌上的两支蜡烛已重新点亮 2/2</s> received=$received alerts=$([int]$chef)$"
+        $received = if ($role -eq 'host') { 11 } else { 0 }
+        $null = Get-ExpandedRecord "^RELIGHT-END card=<s>• 吹灭的蜡烛都点回来了 3/3</s> received=$received alerts=$([int]$chef)$"
         $null = Get-ExpandedRecord "^END result=RatsCompletedGoals rat=$rat goals=3 stars=0 awards=3 inputs=$inputs$"
         $wire = Get-ExpandedRecord '^RELIGHT-WIRE '
         if (($role -eq 'host' -and $wire -cne 'RELIGHT-WIRE frames=0 locks=0 codes= packed=0 invalid=0') -or
-            ($role -eq 'one' -and ($wire -cnotmatch '^RELIGHT-WIRE frames=(?<count>\d+) locks=2 codes=0,1,2,3,4 packed=64 invalid=0$' -or
+            ($role -eq 'one' -and ($wire -cnotmatch '^RELIGHT-WIRE frames=(?<count>\d+) locks=2 codes=0,1,2,3,4,5,6 packed=96 invalid=0$' -or
                 [int]$Matches.count -le 8))) { throw 'Invalid relight task frames.' }
         $null = Get-ExpandedRecord "^RETURN epoch=$epoch progress=0$"
     }

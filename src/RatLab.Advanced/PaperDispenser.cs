@@ -12,9 +12,9 @@ internal sealed class PaperDispenser : Interactable
 
     // 跟原版服务铃一样，抽完一张后提示收起半秒。
     public override bool CanBeInteractedBy(PlayerController po) =>
-        po is RatController && Time.time >= _readyAt && PaperTask.Open;
+        po is RatController && Time.time >= _readyAt && PaperTask.CanPull;
 
-    public override string GetText(PlayerController po) => TaskBook.PaperPrompt;
+    public override string GetText(PlayerController po) => PaperTask.Open ? TaskBook.PaperPrompt : TaskBook.TakePaperPrompt;
 
     public override void CompleteInstantInteraction(PlayerController po)
     {
@@ -24,4 +24,7 @@ internal sealed class PaperDispenser : Interactable
 
     // 纸架有半米多高，从架子边上够到时离中心还很远，按最近的一处算。
     internal Vector3 Closest(Vector3 from) => allColliders[0].bounds.ClosestPoint(from);
+
+    // 和飘纸一样沿纸架的 -X 朝室内出纸，留出纸团的碰撞空间。
+    internal Vector3 Outlet => Closest(transform.position - transform.right) - transform.right * .15f;
 }

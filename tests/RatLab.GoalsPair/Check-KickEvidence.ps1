@@ -27,7 +27,8 @@ function Test-KickRecords {
             $null = Get-ExpandedRecord "^OK $label$"
         }
         if ($server) { $null = Get-ExpandedRecord '^OK task kick defaults on and is active for the host only$' }
-        $world = Read-KickRecord "KICK_WORLD (?<body>epoch=(?<epoch>[1-9]\d*) chef=$cook rat=$(1-$cook) features=128 lock=0 stars=3 deck=$deck)"
+        $features = if ($round -in 3,4) { 384 } else { 128 }
+        $world = Read-KickRecord "KICK_WORLD (?<body>epoch=(?<epoch>[1-9]\d*) chef=$cook rat=$(1-$cook) features=$features lock=0 stars=3 deck=$deck)"
         $epoch = [uint32]$world.epoch
         if (!$epochs.Add($epoch)) { throw "Reused Kick epoch $epoch on $role." }
         Compare-ExpandedRecord world $world.body

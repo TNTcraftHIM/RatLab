@@ -62,10 +62,14 @@ internal static partial class RoomChecks
         bool book = LayoutInput.Book;
         int pause = Plugin.GoalLockSeconds;
         bool started = false, finished = false;
-        var lights = Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None);
-        var pair = lights.Where(c => c.transform.parent && c.transform.parent.parent &&
-            c.transform.parent.parent.name == "BigTable").OrderByDescending(c => c.transform.position.z).ToArray();
-        var others = lights.Except(pair).Select(c => (Candle: c, Lit: c.IsOnVar.Value)).ToArray();
+        int need = Relight.Required, finish = 2 * need;
+        // 长桌起手，再选别处的桌烛。保留没吹灭的作为对照，点回时不能拿它们交差。
+        var lights = Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None)
+            .Where(c => c.IsSpawned && c.isActiveAndEnabled && TableCandles.HasCollider(c))
+            .OrderByDescending(c => TableCandles.Table(c) == DiningTable.Long)
+            .ThenByDescending(c => c.transform.position.z).ToArray();
+        var chosen = lights.Take(need).ToArray();
+        var others = lights.Skip(need).ToArray();
         var altar = Object.FindObjectsByType<WaxineInteractable>(FindObjectsSortMode.None)
             .Select(c => (Candle: c, Lit: c.IsOnVar.Value)).ToArray();
         var ordinary = Object.FindAnyObjectByType<ExtinguishCandlesGoal>();
@@ -86,8 +90,8 @@ internal static partial class RoomChecks
                 game.GoalCountVar.Value == 3 && game.RestaurantRatingVar.Value == 3 && GoalLock.Until == 0 &&
                 Round.ControlledPlayer(rat.OwnerClientId) == rat && !rat.HeldObject && game.ScoreDatas.Count == 1 &&
                 !game.ScoreDatas[0].IsChefData && game.ScoreDatas[0].ClientId == rat.OwnerClientId);
-            Check("relight starts with two original lit long-table candles and a usable lighter", pair.Length == 2 &&
-                pair[0].NetworkObjectId != pair[1].NetworkObjectId && pair.All(c => c.IsSpawned && c.IsOnVar.Value) &&
+            Check($"relight starts with {need} distinct table candles and a usable lighter", chosen.Length == need &&
+                chosen.Select(c => c.NetworkObjectId).Distinct().Count() == need && lights.All(c => c.IsOnVar.Value) &&
                 others.Length > 0 && altar.Length == 5 && ordinary && ordinary.IsSpawned &&
                 ordinary.CandlesExtinguishedVar.Value == 0 && bell && bell.IsSpawned &&
                 bell.RingTimesVar.Value == 0 && !bell.CompletedBy && lighter);
@@ -137,31 +141,40 @@ internal static partial class RoomChecks
             LayoutInput.Book = true;
             yield return Delay(.5f);
             var pages = screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
-            var first = pair[0];
-            var second = pair[1];
+            var first = chosen[0];
             bool Score(int done) => game.RestaurantRatingVar.Value == 3 - done &&
                 game.ScoreDatas[0].GetValue(ScoreDataField_Rat.GoalsCompleted) == done &&
                 game.GoalCompleted(goal) == (done == 2) && game.GoalCompleted(GameGoal.RingBell) == (done > 0);
-            bool Flames(int step) => Relight.Status == step && ServiceTask.Progress == step << 4 &&
-                first.IsOnVar.Value == (step is 0 or >= 3) && second.IsOnVar.Value == (step is < 2 or 4) &&
-                others.All(o => o.Candle.IsOnVar.Value == o.Lit) && altar.All(o => o.Candle.IsOnVar.Value == o.Lit) &&
-                ordinary.CandlesExtinguishedVar.Value == 0 && !ordinary.CompletedBy;
+            bool Flames(int step)
+            {
+                for (int i = 0; i < chosen.Length; i++)
+                {
+                    bool dark = step > i && step <= need + i;
+                    if (chosen[i].IsOnVar.Value == dark)
+                        return false;
+                }
+                return Relight.Status == step && ServiceTask.Progress == step << 4 &&
+                    others.All(c => c.IsOnVar.Value) && altar.All(o => o.Candle.IsOnVar.Value == o.Lit) &&
+                    ordinary.CandlesExtinguishedVar.Value == 0 && !ordinary.CompletedBy;
+            }
             bool Held() => rat.HeldObject == lighter && lighter.HeldBy == rat && lighter.IsSpawned &&
                 lighter.OwnerClientId == rat.OwnerClientId && lighter.LastHeldBy == rat;
             Component Nearest() => ServiceTask.FindNearest(goal, first.transform.position);
             bool Visible(int step)
             {
-                bool light = step >= 2;
-                string plan = copy.Format(light ? "relight.light" : "relight.plan", step % 2);
-                string brief = copy.Format(light ? "relight.light-short" : "relight.short", step % 2);
+                bool light = step >= need;
+                int count = step % need;
+                string plan = copy.Format(light ? "relight.light" : "relight.plan", count, need);
+                string brief = copy.Format(light ? "relight.light-short" : "relight.short", count, need);
+                var next = chosen[count];
                 return pages[2].GoalText.text.Contains(plan) && pages[2].GoalText.text.Contains(Location.MainRestaurant.TranslateEnum()) &&
                     screen.TodoText.text.Contains(brief) && screen.TodoText.text == screen.GetGoalsText() &&
-                    Nearest() == (step % 2 == 0 ? first : second);
+                    ServiceTask.FindNearest(goal, next.transform.position) == next;
             }
             Check("relight stays hidden in third place without an action or scout marker",
                 pages.Select(p => (int)p.MyGoal).SequenceEqual(deck) && pages[2].GoalText.text.Contains("???") &&
-                !screen.TodoText.text.Contains(copy.Format("relight.short", 0)) && !Nearest() &&
-                !first.CanBeInteractedBy(rat) && !second.CanBeInteractedBy(rat) && Flames(0) && Score(0));
+                !screen.TodoText.text.Contains(copy.Format("relight.short", 0, need)) && !Nearest() &&
+                lights.All(c => !c.CanBeInteractedBy(rat)) && Flames(0) && Score(0));
             if (_failed != 0)
                 yield break;
             Snapshot("relight-hidden");
@@ -196,25 +209,27 @@ internal static partial class RoomChecks
             while (GoalLock.Until > 0 && Time.realtimeSinceStartup < timeout)
                 yield return null;
             yield return Delay(.15f);
-            Check("relight unlocks only the original long-table pair", GoalLock.Until == 0 && first.CanBeInteractedBy(rat) &&
-                second.CanBeInteractedBy(rat) && others.All(o => !o.Candle.CanBeInteractedBy(rat)));
+            Check("relight accepts lit candles across the dining room", GoalLock.Until == 0 &&
+                lights.All(c => c.CanBeInteractedBy(rat)));
             if (_failed != 0)
                 yield break;
 
-            for (int step = 1; step <= 4; step++)
+            for (int step = 1; step <= finish; step++)
             {
-                var candle = step % 2 == 1 ? first : second;
-                if (step == 3)
+                var candle = chosen[(step - 1) % need];
+                if (step == need + 1)
                 {
                     yield return RelightStand(rat, lighter);
                     if (_failed != 0)
                         yield break;
                     yield return ReorderPress(rat, lighter, "relight-take-lighter");
-                    Check("relight actual lighter pickup alone awards nothing", Held() && Flames(2) && Score(1));
+                    Check("relight only offers the extinguished candles after picking up the lighter",
+                        Held() && Flames(need) && Score(1) && chosen.All(c => c.CanBeInteractedBy(rat)) &&
+                        others.All(c => !c.CanBeInteractedBy(rat)));
                 }
                 if (step != 1)
                     yield return RelightStand(rat, candle);
-                bool lighting = step >= 3;
+                bool lighting = step > need;
                 Check($"relight step {step} uses the matching native action", (lighting ? Held() : !rat.HeldObject) &&
                     candle.GetText(rat) == (lighting ? "interact_light" : "interact_extinguish").Translate());
                 if (_failed != 0)
@@ -223,19 +238,19 @@ internal static partial class RoomChecks
                 yield return ReorderPress(rat, candle, "relight-" + step, .3f);
                 Room.Trace($"Relight step={step} candle={candle.NetworkObjectId} held={rat.HeldObject?.NetworkObjectId} " +
                     $"packed={ServiceTask.Progress} stars={game.RestaurantRatingVar.Value} card={pages[2].GoalText.text}");
-                Check($"relight step {step} changes only its own flame", Flames(step) && Score(step == 4 ? 2 : 1) &&
+                Check($"relight step {step} changes only its own flame", Flames(step) && Score(step == finish ? 2 : 1) &&
                     (!lighting || Held()) && !candle.CanBeInteractedBy(rat));
                 if (_failed != 0)
                     yield break;
                 candle.ExtinguishServerRpc(new(rat));
                 yield return Delay(.1f);
-                Check($"relight step {step} rejects replay with the same hand", Flames(step) && Score(step == 4 ? 2 : 1));
-                if (step < 4)
+                Check($"relight step {step} rejects replay with the same hand", Flames(step) && Score(step == finish ? 2 : 1));
+                if (step < finish)
                     Check($"relight step {step} refreshes the book, short list and remaining target", Visible(step));
-                if (step == 2)
-                    Check("relight both dark candles require a lighter", !first.CanBeInteractedBy(rat) &&
-                        !second.CanBeInteractedBy(rat) && !screen.GetAlertWithId(ServiceAlerts.Relight));
-                if (step is 2 or 4)
+                if (step == need)
+                    Check("relight requires the lighter once enough candles are dark",
+                        lights.All(c => !c.CanBeInteractedBy(rat)) && !screen.GetAlertWithId(ServiceAlerts.Relight));
+                if (step == need || step == finish)
                 {
                     LayoutInput.Book = true;
                     yield return Delay(.42f);
@@ -249,16 +264,16 @@ internal static partial class RoomChecks
 
             Check("relight credits only the last action to the rat, crosses off the page and reveals the spare",
                 Score(2) && Relight.Last == rat && card.CompletedBy == rat && !Nearest() &&
-                pages[2].GoalText.text.Contains("<s>") && pages[2].GoalText.text.Contains(copy["relight.ready"]) &&
+                pages[2].GoalText.text.Contains("<s>") && pages[2].GoalText.text.Contains(copy.Format("relight.ready", need, need)) &&
                 game.GetCurrentGoals().SequenceEqual(new[] { stock[0], stock[3] }) &&
                 screen.TodoText.text == screen.GetGoalsText() && screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>()
                     .Count(e => e.MessageText.text == copy.Format("relight.complete", rat.UserNameVar.Value.ToString())) == 1);
             timeout = Time.realtimeSinceStartup + 5;
             while (GoalLock.Until > 0 && Time.realtimeSinceStartup < timeout)
                 yield return null;
-            second.ExtinguishServerRpc(new(rat));
+            chosen[need - 1].ExtinguishServerRpc(new(rat));
             yield return Delay(.25f);
-            Check("relight completion survives an unlocked replay", GoalLock.Until == 0 && Held() && Flames(4) && Score(2));
+            Check("relight completion survives an unlocked replay", GoalLock.Until == 0 && Held() && Flames(finish) && Score(2));
             finished = true;
         }
         finally

@@ -23,6 +23,20 @@ internal static partial class Scenarios
 
     private static void CheckRelight()
     {
+        var saved = Game.GoalDifficultyVar.Value;
+        try
+        {
+            foreach (var (difficulty, required) in new[] { (GoalDifficulty.Easy, 3), (GoalDifficulty.Medium, 4), (GoalDifficulty.Hard, 5) })
+            {
+                Game.GoalDifficultyVar.Value = difficulty;
+                CheckRelight(required);
+            }
+        }
+        finally { Game.GoalDifficultyVar.Value = saved; }
+    }
+
+    private static void CheckRelight(int required)
+    {
         var locked = MatchOption("GoalLock");
         var roles = MatchOption("Enabled");
         var preset = (locked.Value, roles.Value, SokLoc.instance.CurrentLanguage);
@@ -30,9 +44,10 @@ internal static partial class Scenarios
         var guest = Fighter.CharacterController.transform;
         var positions = (host.position, guest.position);
         var lighter = StockLighter();
-        var a = StockCandle(4102, false);
-        var b = StockCandle(4103, false);
-        var other = StockCandle(4100, true);
+        var candles = Enumerable.Range(4100, required).Select(id => StockCandle(id, id < 4102)).ToArray();
+        var a = candles[0];
+        var last = candles[required - 1];
+        var spare = StockCandle(4100 + required, false);
         int Step() => TaskProgress.Relight(Last(Chef).TaskProgress);
         string Brief() => PlanElement.GetGoalText(Relight, true, false);
         try
@@ -41,7 +56,7 @@ internal static partial class Scenarios
             SokLoc.instance.CurrentLanguage = "English";
             S.Terms["interact_extinguish"] = "Blow out";
             S.Terms["interact_light"] = "Light";
-            TaskScene.Candles = new[] { other, a, b, StockCandle(4101, true) };
+            TaskScene.Candles = candles;
             GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
             locked.Value = roles.Value = false;
             BeginServiceRound(stock);
@@ -53,9 +68,14 @@ internal static partial class Scenarios
             }
             Require(!Offered(), "no relighting draw without a lighter");
             TaskScene.Pickups = new[] { lighter };
-            b.Hit.enabled = false;
-            Require(!Offered(), "both long-table candle colliders must be available");
-            b.Hit.enabled = true;
+            last.Hit.enabled = false;
+            Require(!Offered(), $"{required - 1} usable candles cannot supply a {required}-candle task");
+            last.Hit.enabled = true;
+            Require(Offered(), $"exactly {required} usable candles qualify, including small tables");
+            TaskScene.Candles = candles.Append(spare).ToArray();
+            spare.IsOnVar.Value = false;
+            Require(!Offered(), "an initially dark extra candle would make replicated progress ambiguous");
+            spare.IsOnVar.Value = true;
             stock[3] = GameGoal.ExtinguishCandles;
             Require(!Offered(), "the original candle goal in the spare slot blocks relighting");
             stock[3] = GameGoal.PrankCall;
@@ -67,6 +87,8 @@ internal static partial class Scenarios
             Require(Game.ChosenGoalsContains(Candles) && !Game.ChosenGoalsContains(Relight),
                 "the old two-table experiment keeps its own candle pair");
 
+            // Level4's high table candle has no ReadyTable or BigTable ancestor.
+            candles[1].transform.parent = new Transform { name = "GameObject (3)" };
             locked.Value = true;
             BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Relight, GameGoal.PrankCall);
             int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
@@ -86,22 +108,34 @@ internal static partial class Scenarios
             lighter.Drop(Runner);
             a.Send(Fighter, Runner.OwnerClientId);
             a.Send(Runner, length: 9);
-            other.Send(Runner);
-            Require(a.IsOnVar.Value && other.IsOnVar.Value && a.GetText(Runner) == "Blow out" &&
-                TaskScene.Nearest(Relight, Vector3.zero) == a && Brief().Contains("0/2"),
-                "only a valid empty-handed action on the long table can blow out a candle");
-            a.Send(Runner);
-            a.Send(Runner);
+            spare.Hit.enabled = false;
+            spare.Send(Runner);
+            spare.Hit.enabled = true;
+            Require(a.IsOnVar.Value && spare.IsOnVar.Value && a.GetText(Runner) == "Blow out" &&
+                TaskScene.Nearest(Relight, Vector3.zero) == a && Brief().Contains($"0/{required}"),
+                "a blow needs a valid empty-handed request and a live collider");
+            void Repeat(bool previous, bool current) => last.Send(Fighter);
+            a.IsOnVar.OnValueChanged += Repeat;
+            for (int i = 0; i < required - 1; i++)
+            {
+                var candle = candles[i];
+                candle.Send(Runner);
+                candle.Send(Runner);
+                SettleService();
+                Require(Step() == i + 1 && !candle.IsOnVar.Value && candle.Effects == 1 && last.IsOnVar.Value &&
+                    Game.NamedAlerts.Count == alerts && Game.GoalCredits.Count == 0 &&
+                    TaskScene.Nearest(Relight, Vector3.zero) == candles[i + 1] && Brief().Contains($"{i + 1}/{required}"),
+                    $"blow {i + 1} counts once without a second flame, alert or score");
+            }
+            a.IsOnVar.OnValueChanged -= Repeat;
+            last.Send(Fighter);
+            spare.Send(Fighter);
             SettleService();
-            Require(Step() == 1 && a.Effects == 1 && b.IsOnVar.Value && Game.NamedAlerts.Count == alerts &&
-                TaskScene.Nearest(Relight, Vector3.zero) == b && Brief().Contains("1/2"),
-                "a repeated first blow leaves the second candle lit and sends no alert");
-            b.Send(Fighter);
-            SettleService();
-            Require(Step() == 2 && !a.IsOnVar.Value && !b.IsOnVar.Value && !a.CanBeInteractedBy(Runner) &&
+            Require(Step() == required && candles.All(c => !c.IsOnVar.Value) && spare.IsOnVar.Value &&
+                !a.CanBeInteractedBy(Runner) && !spare.CanBeInteractedBy(Fighter) &&
                 Game.NamedAlerts.Count == alerts + 1 && Game.NamedAlerts.Last().Id == "ratlab.candle.relight" &&
-                Game.NamedAlerts.Last().Point == b.transform.position && Brief().Contains("lighter 0/2"),
-                "the second blow announces its location once and switches to the lighter action");
+                Game.NamedAlerts.Last().Point == last.transform.position && Brief().Contains($"lighter 0/{required}"),
+                $"blow {required} announces its location once and switches to the lighter action");
             a.Send(Runner);
             var sign = CarryForMove(Runner, 4121, sign: true);
             a.Send(Runner);
@@ -112,51 +146,65 @@ internal static partial class Scenarios
             lighter.OwnerClientId = Runner.OwnerClientId;
             Require(!a.IsOnVar.Value && a.CanBeInteractedBy(Runner) && a.GetText(Runner) == "Light",
                 "empty hands, a sign and a stale lighter owner cannot relight a candle");
-            a.Send(Runner);
-            a.Send(Runner);
-            SettleService();
-            Require(Step() == 3 && a.IsOnVar.Value && !b.IsOnVar.Value && lighter.HeldBy == Runner &&
-                TaskScene.Nearest(Relight, a.transform.position) == b && Brief().Contains("lighter 1/2"),
-                "the first relight keeps the lighter and points at the other dark candle");
+            spare.Send(Runner);
+            for (int i = 0; i < required - 1; i++)
+            {
+                var candle = candles[i];
+                candle.Send(Runner);
+                candle.Send(Runner);
+                candle.Send(Fighter); // An empty-handed teammate cannot blow out the relit candle again.
+                SettleService();
+                Require(Step() == required + i + 1 && candle.IsOnVar.Value && !last.IsOnVar.Value && lighter.HeldBy == Runner &&
+                    TaskScene.Nearest(Relight, candle.transform.position) == candles[i + 1] &&
+                    Brief().Contains($"lighter {i + 1}/{required}") && Game.GoalCredits.Count == 0 && !Game.GoalCompleted(Relight),
+                    $"relight {i + 1} counts only a dark candle and keeps the lighter");
+            }
             lighter.Drop(Runner);
             lighter.StartInteract(Fighter);
-            b.Send(Fighter);
+            last.Send(Fighter);
             SettleService();
-            b.Send(Fighter);
+            // Retry after the next goal lock expires so the lock cannot mask a completed candle being reusable.
+            Tick(Time.time + lockSeconds + .125f);
+            last.Send(Fighter);
+            a.Send(Runner);
             SettleService();
-            Require(Step() == 4 && b.IsOnVar.Value && Game.GoalCompleted(Relight) && Game.RestaurantRatingVar.Value == 1 &&
+            Require(Step() == 2 * required && Game.GoalCompleted(Relight) && Game.RestaurantRatingVar.Value == 1 &&
                 Game.GoalCredits.Single() == (Relight, Fighter.OwnerClientId) && Game.NamedAlerts.Count == alerts + 1 &&
-                a.RawCredits == 0 && b.RawCredits == 0 && a.Effects == 1 && b.Effects == 1 &&
-                TaskScene.Nearest(Relight, Vector3.zero) == null && Brief().Contains("2/2"),
+                candles.All(c => c.IsOnVar.Value && c.RawCredits == 0 && c.Effects == 1) &&
+                spare.IsOnVar.Value && spare.RawCredits == 0 && spare.Effects == 0 &&
+                TaskScene.Nearest(Relight, Vector3.zero) == null && Brief().Contains($"Every candle relit {required}/{required}"),
                 "the final lighter holder earns one star without repeating a blow, native credit or alarm");
 
             lighter.Drop(Fighter);
             roles.Value = true;
             locked.Value = false;
             BeginServiceRound(Relight, GameGoal.RingBell, GameGoal.PrankCall);
-            Require(Step() == 0 && Brief().Contains("0/2"), "a role round starts with a fresh pair");
-            a.Send(Runner);
+            Require(Step() == 0 && Brief().Contains($"0/{required}") && Game.GoalCredits.Count == 0,
+                "a role round starts with fresh progress and no past credit");
+            foreach (var candle in candles.Take(required - 1))
+                candle.Send(Runner);
             SettleService();
-            byte[] first = Snapshot(Fighter);
-            b.Send(Runner);
+            byte[] blowing = Snapshot(Fighter);
+            last.Send(Runner);
             SettleService();
             byte[] dark = Snapshot(Fighter);
             lighter.StartInteract(Fighter);
-            b.Send(Fighter);
+            last.Send(Fighter);
             SettleService();
-            byte[] third = Snapshot(Fighter);
+            byte[] lighting = Snapshot(Fighter);
             AsGuest(Fighter, messages =>
             {
-                Require(Brief().Contains("Blow out") && TaskScene.Nearest(Relight, Vector3.zero) == b,
-                    "a late guest sees the next blow on the one lit candle");
+                Require(Brief().Contains("Blow out") && Brief().Contains($"{required - 1}/{required}") &&
+                    TaskScene.Nearest(Relight, Vector3.zero) == last,
+                    "a late guest sees the nearest lit candle before the last blow");
                 messages.Inject(0, dark);
                 Require(TaskScene.Nearest(Relight, Vector3.zero) == null && !a.CanBeInteractedBy(Fighter),
                     "an early progress packet with mismatched flame states hides the target");
-                messages.Inject(0, third);
-                Require(Brief().Contains("lighter 1/2") && TaskScene.Nearest(Relight, Vector3.zero) == a &&
+                messages.Inject(0, lighting);
+                Require(Brief().Contains($"lighter 1/{required}") && TaskScene.Nearest(Relight, Vector3.zero) == a &&
                     a.CanBeInteractedBy(Fighter) && a.GetText(Fighter) == "Light" && messages.Sent.Count == 0,
                     "the same flame pattern switches direction when the guest receives the relight phase");
-            }, first);
+            }, blowing);
         }
         finally
         {

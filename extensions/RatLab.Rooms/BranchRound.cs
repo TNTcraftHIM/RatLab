@@ -88,7 +88,7 @@ internal static class BranchRound
             if (!game.IsHost && game.RatCage && game.RatCage.IsSpawned)
             {
                 Place(game);
-                if (_placed && (OwnsStations || Passage))
+                if (_placed)
                     RoomHints.RefreshLocations();
             }
         }

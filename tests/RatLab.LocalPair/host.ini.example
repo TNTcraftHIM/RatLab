@@ -9,7 +9,7 @@ GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
 RandomPhone = true
-# Keep the features byte at the phone and cage timing bits.
+# Keep only phone and cage timing enabled in the feature mask.
 FastPoison = false
 PoisonTraps = false
 

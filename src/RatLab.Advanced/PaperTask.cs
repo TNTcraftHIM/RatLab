@@ -14,11 +14,12 @@ internal static class PaperTask
     internal static int Status { get; private set; }
     internal static RatController Last { get; private set; }
     internal static bool Done => Status == PaperTaskRules.Pulls;
+    // 纸架能取纸时，只有当前揭晓的抽纸任务才显示进度、参与侦察和破坏。
+    internal static bool CanPull => Session.PaperEnabled && _rack && _rack.isActiveAndEnabled;
     internal static bool Open => ServiceTask.Revealed(ServiceTask.Paper) &&
         ServiceTask.Status(ServiceTask.Paper) < PaperTaskRules.Pulls;
 
-    // 各端载入餐厅时都挂上，客机的任务名单可能晚到。没抽到这项任务的局里它不出提示。
-    // 房主抽签比那更早，先挂一次。
+    // 房主抽签时先挂一次。客机载入餐厅时也挂上，按房主同步的开关决定是否可用。
     internal static void Attach()
     {
         if (!_rack && GameObject.Find("paper dispenser") is { } rack)
@@ -38,22 +39,45 @@ internal static class PaperTask
 
     internal static void Receive(ulong sender, ulong actor)
     {
-        // 进度要到本帧稍后才汇总。最后一张时两只鼠同帧抽，只记先到的那一张。
-        if (Done || !Open || GoalLock.Until > 0 || Round.ControlledPlayer(sender) is not RatController rat ||
-            rat.NetworkObjectId != actor || !ServiceGoals.InReach(rat, _rack.Closest(rat.CharacterController.transform.position)))
+        if (!CanPull || GoalLock.Until > 0 || Round.ControlledPlayer(sender) is not RatController rat ||
+            rat.NetworkObjectId != actor || !rat.CharacterController ||
+            !ServiceGoals.InReach(rat, _rack.Closest(rat.CharacterController.transform.position)))
+            return;
+        // 最后一张到原版扣星之间，晚到的请求不能再领一次纸或改变归属。
+        bool scoring = ServiceTask.Revealed(ServiceTask.Paper);
+        if (scoring && Done)
             return;
         double now = NetworkManager.Singleton.ServerTime.Time;
         if (LastPull.TryGetValue(actor, out double last) && now - last < PaperTaskRules.Interval - PaperTaskRules.Early)
             return;
         LastPull[actor] = now;
+        int round = Round.Id;
+        bool supplied = ToiletSupply.Dispense(_rack.Outlet);
+        // 生成网络物件时的回调可能已经结束本局。
+        if (!Plugin.Active || Round.Id != round)
+            return;
+        if (!scoring)
+        {
+            // 真纸团由原版同步。没有实物也没有进度变化时，才单独通知客机飘纸。
+            if (!supplied)
+            {
+                PullEffect();
+                Session.PaperPulled();
+            }
+            return;
+        }
+        // 纸团已满也能完成抽纸任务。
         Status++;
         Last = rat;
         PullEffect();
         ServiceAlerts.Report(ServiceTask.Paper, ServiceAlerts.Paper, _rack.transform.position, Done);
     }
 
-    // 房主在记数时播，客机在收到的次数变多时播，不另发消息。
-    internal static void PullEffect() => PaperSheet.Fly(_rack.transform);
+    internal static void PullEffect()
+    {
+        if (_rack)
+            PaperSheet.Fly(_rack.transform);
+    }
 
     internal static void Reset()
     {

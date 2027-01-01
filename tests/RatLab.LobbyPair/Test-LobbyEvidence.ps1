@@ -203,9 +203,13 @@ $expectedErrors = @{
     oldSkillCount = 'one expected one record matching  config keys=130 advanced=127 numeric=65'
     extraWardenStep = 'Wrong slider count one-warden'
     wrongRoleFrame = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
+    wrongTaskFrame = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
+    reversedPaper = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongSettingsCount = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
-    wrongPoisonFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, task kick 128, all features 255'
-    wrongTaskKickFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, task kick 128, all features 255'
+    wrongPoisonFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, task kick 128, paper 256, all features 511'
+    wrongTaskKickFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, task kick 128, paper 256, all features 511'
+    wrongPaperFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, task kick 128, paper 256, all features 511'
+    oldFeatureMask = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, task kick 128, paper 256, all features 511'
     wrongTaskKickDefault = 'one expected one record matching  OK chef task kick defaults on'
     guestTaskKickPreset = 'Wrong display one-common Value='
     taskKickInCooldowns = 'Wrong task kick page host-before'
@@ -598,7 +602,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK eleven mouse jobs, eight chef styles, poison alarm and FillRoles default on','OK wisp is ranger 13',
                 'OK both root switches default on','OK cage timing defaults on','OK ritual scaling not bound',
                 'OK traps and poison traps default on','OK PoisonSeconds default 45 and range 20 to 90',
-                'OK quick poisoning defaults on','OK quick poisoning flag 32, poison traps 64, task kick 128, all features 255',
+                'OK quick poisoning defaults on','OK quick poisoning flag 32, poison traps 64, task kick 128, paper 256, all features 511',
                 'OK chef task kick defaults on',
                 'OK fifteen tarot chances default auto and range -1 to 100','OK cage timing flag 16',
                 'OK snare prompt 24, warden ends 25 and holds 26','OK random phone number defaults on',
@@ -1106,9 +1110,13 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldSkillCount' { $rows = $rows.Replace('numeric=65','numeric=66') }
                 'extraWardenStep' { $rows = $rows.Replace('view=warden active=[','view=warden active=[Value=Time to alert (s)/0.6 | ') }
                 'wrongRoleFrame' { $rows = $rows.Replace("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)") }
+                'wrongTaskFrame' { $rows = $rows.Replace("Tasks:$($RatLabWire.Tasks)","Tasks:$($RatLabWire.Tasks - 1)") }
+                'reversedPaper' { $rows = $rows.Replace("Paper:$($RatLabWire.Paper),PaperEffect:$($RatLabWire.PaperEffect)","Paper:$($RatLabWire.PaperEffect),PaperEffect:$($RatLabWire.Paper)") }
                 'wrongSettingsCount' { $rows = $rows.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)") }
                 'wrongPoisonFlag' { $rows = $rows.Replace('poison traps 64','poison traps 32') }
                 'wrongTaskKickFlag' { $rows = $rows.Replace('task kick 128','task kick 64') }
+                'wrongPaperFlag' { $rows = $rows.Replace('paper 256','paper 128') }
+                'oldFeatureMask' { $rows = $rows.Replace('all features 511','all features 255') }
                 'wrongTaskKickDefault' { $rows = $rows.Replace('chef task kick defaults on','chef task kick defaults off') }
                 'guestTaskKickPreset' {
                     $title = Get-LobbyLabel 'host.task-kick' $true
@@ -1193,6 +1201,7 @@ foreach ($fault in 'retiredBalanceRow','retiredBalanceView','wrongTabCount',
     'untranslatedGuest','wrongTaskOrder','staleFillDefault','guestFillPreset','staleFlourView','coupledNapkins','poisonTimerLeaked',
     'wrongResetDigest','resetHostWrongWrites','resetGuestWrites','wrongResetCount','missingArmCheck',
     'oldConfigInventory','oldSkillCount','extraWardenStep','wrongRoleFrame','wrongSettingsCount','wrongPoisonFlag',
+    'wrongTaskFrame','reversedPaper','wrongPaperFlag','oldFeatureMask',
     'wrongTaskKickFlag','wrongTaskKickDefault','guestTaskKickPreset','taskKickInCooldowns',
     'oldRelightDefault','oldFastPoisonDefault','oldScarecrowDefault','oldFighterDefault','oldDuelDefault','wrongRestRange','wrongChanceRange',
     'retiredRitualRow','retiredRitualHint','wrongWrite','extraChange',

@@ -312,15 +312,25 @@ internal static partial class Session
             NapkinTask.Receive(sender, request.Actor, request.Target, request.Held);
     }
 
-    // 任务局没有职业也能抽纸，这一条不要求 Roles。
+    internal static bool PaperEnabled => (Features & TaskFeatures.Paper) != 0;
+
     public static void RequestPaper(ulong actor)
     {
-        if (Epoch == 0)
+        if (!PaperEnabled)
             return;
         if (_host)
             PaperTask.Receive(_network.LocalClientId, actor);
         else
             SendPacket(NetworkManager.ServerClientId, Message.Paper, new PaperRequest { Actor = actor });
+    }
+
+    // 只有一个纸架。房主已经在本机播过，客机不需要鼠身或坐标。
+    internal static void PaperPulled()
+    {
+        if (!_host || !PaperEnabled)
+            return;
+        using var packet = Packet(Message.Paper, 0);
+        PostAll(packet);
     }
 
     public static void RequestKick(byte previous, ulong target, Vector3 direction)
@@ -404,7 +414,7 @@ internal static partial class Session
         }
         else if (_epoch == 0 || (Message)kind is Message.State or Message.Tasks)
             FromHost(epoch, (Message)kind, reader);
-        else if (_phase == Phase.Match || (Message)kind is Message.KickCounts or Message.SabotageSound)
+        else if (_phase == Phase.Match || (Message)kind is Message.Paper or Message.KickCounts or Message.SabotageSound)
             FromHost((Message)kind, reader);
     }
 
@@ -452,6 +462,8 @@ internal static partial class Session
                     ReceiveKitchen(sender, kitchen);
                 break;
             case Message.Paper:
+                if (!PaperEnabled || reader.Length - reader.Position != FastBufferWriter.GetWriteSize<PaperRequest>())
+                    return;
                 reader.ReadValueSafe(out PaperRequest paper);
                 PaperTask.Receive(sender, paper.Actor);
                 break;
@@ -530,6 +542,10 @@ internal static partial class Session
         ulong role;
         switch (kind)
         {
+            case Message.Paper:
+                if (PaperEnabled && reader.Position == reader.Length)
+                    PaperTask.PullEffect();
+                break;
             case Message.SabotageSound:
                 if ((_features & TaskFeatures.TaskKick) == 0 || reader.Length - reader.Position != sizeof(ulong))
                     return;

@@ -421,8 +421,9 @@ public sealed partial class TrioProbe
             int Code(string type, string name) => Convert.ToInt32(Enum.Parse(AdvancedType(type), name));
             Log(Packet.Layout());
             Require(Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "PoisonTraps") == 64 &&
-                Code("TaskFeatures", "TaskKick") == 128 && Code("TaskFeatures", "All") == 255,
-                "quick poisoning flag 32, poison traps 64, task kick 128, all features 255");
+                Code("TaskFeatures", "TaskKick") == 128 && Code("TaskFeatures", "Paper") == 256 &&
+                Code("TaskFeatures", "All") == 511,
+                "quick poisoning flag 32, poison traps 64, task kick 128, paper 256, all features 511");
             Require(Code("TaskFeatures", "CageCheck") == 16 && Code("TaskFeatures", "Bottle") == 2 &&
                 Code("TaskFeatures", "Phone") == 8, "cage timing flag 16");
             Require(Code("EffectKind", "SnarePrompt") == 24 && Code("EffectKind", "WardenEnd") == 25 &&

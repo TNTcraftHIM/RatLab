@@ -14,6 +14,8 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private const GameGoal Flour = (GameGoal)1010, Napkins = (GameGoal)1011;
+    // This probe uses Easy on both themes. The stock restaurant has four flour sacks.
+    private const int KitchenCuts = 3, KitchenBurns = 4;
     private static bool KitchenScenario => Scenario == "Kitchen";
     private static LevelTheme KitchenTheme => _round == 1 ? LevelTheme.Regular : LevelTheme.Holidays;
     private static int FlourMask => (Progress >> 16) & 15;
@@ -24,19 +26,20 @@ public sealed partial class TrioProbe
     private static string VerifyKitchenWorld()
     {
         _kitchenRequests = 0;
-        int need = GameDifficultySettings.Current.ToiletClogAmount;
+        int cuts = (int)Read(_task.Assembly.GetType("RatLab.Advanced.FlourTask", true), "Required");
+        int burns = (int)Read(_task.Assembly.GetType("RatLab.Advanced.NapkinTask", true), "Required");
         var open = Game.GetCurrentGoals().ToArray();
         int features = Convert.ToInt32(Read(Frame, "Features"));
-        Log($"kitchen start keyboard={Keyboard.current != null} mouse={Mouse.current != null} theme={(int)Game.LevelThemeVar.Value} need={need} " +
+        Log($"kitchen start keyboard={Keyboard.current != null} mouse={Mouse.current != null} theme={(int)Game.LevelThemeVar.Value} cuts={cuts} burns={burns} " +
             $"open={string.Join(",", open)} draws={_stockDraws}/{_draws}/{_poolVerified} features={features} lock={LockUntil} points={Points()}");
-        Require(Game.LevelThemeVar.Value == KitchenTheme && need == 2 && Deck().SequenceEqual(Expected) &&
+        Require(Game.LevelThemeVar.Value == KitchenTheme && cuts == KitchenCuts && burns == KitchenBurns && Deck().SequenceEqual(Expected) &&
             open.SequenceEqual(Expected.Take(2)) && _poolVerified == Host && _draws == (Host ? 1 : 0) &&
             _stockDraws == _draws, "kitchen opening cards and theme");
         Require(Targets[Flour]?.GetType() == _task && Targets[Napkins]?.GetType() == _task &&
             features == 0 && Progress == 0 && LockUntil == 0, "kitchen registry and unlocked task frame");
         Require(Score(0) && !Rat.HeldObject && !GameObject.Find("RatLab · Flour"), "kitchen score, hands and flour reset");
         string world = $"epoch={Epoch} theme={(int)Game.LevelThemeVar.Value} rat={Rat.OwnerClientId} chef={Chef.OwnerClientId} " +
-            $"need={need} deck={string.Join(",", Deck().Select(g => (int)g))} stars={Game.RestaurantRatingVar.Value}";
+            $"cuts={cuts} burns={burns} deck={string.Join(",", Deck().Select(g => (int)g))} stars={Game.RestaurantRatingVar.Value}";
         Log("KITCHEN_WORLD " + world);
         return world;
     }
@@ -165,7 +168,7 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> CutSacks(PickUpInteractable knife)
     {
         int mask = 0;
-        for (int n = 1; n <= 2; n++)
+        for (int n = 1; n <= KitchenCuts; n++)
         {
             int bag = -1;
             if (!IsChef)
@@ -173,7 +176,9 @@ public sealed partial class TrioProbe
                 {
                     if ((mask & (1 << i)) != 0)
                         continue;
-                    var sack = GameObject.Find(i == 0 ? "flour_sack" : $"flour_sack ({i})").GetComponent<Collider>();
+                    var sack = GameObject.Find(i == 0 ? "flour_sack" : $"flour_sack ({i})")?.GetComponent<Collider>();
+                    if (!sack || !sack.enabled)
+                        continue;
                     foreach (var wait in FaceKitchenTarget(sack, sack, i, () => bag = i))
                         yield return wait;
                 }
@@ -186,14 +191,14 @@ public sealed partial class TrioProbe
                 yield return wait;
             mask |= 1 << bag;
             yield return Until("new sack, white coat and native credit " + n, () =>
-                FlourMask == mask && Burned == 0 && WhiteMouse() && KitchenScore(n - 1), 10);
+                FlourMask == mask && Burned == 0 && WhiteMouse() && KitchenScore(n == KitchenCuts ? 1 : 0), 10);
             void Report(string stage) => Log($"KITCHEN_CUT stage={stage} bag={bag} knife={knife.NetworkObjectId} mask={FlourMask} " +
                 $"white={WhiteMouse()} stars={Game.RestaurantRatingVar.Value} points={Points()}");
-            Report(n == 1 ? "first" : "second");
+            Report(n == 1 ? "first" : n == 2 ? "second" : "third");
             float until = CoatUntil();
             yield return Gate("cut-" + n);
             if (n != 1)
-                break;
+                continue;
             // The prompt is gone; another E would drop the knife. Replay the same request through the
             // normal sender to exercise the host's duplicate check independently of the local prompt.
             if (!IsChef)
@@ -241,7 +246,7 @@ public sealed partial class TrioProbe
             Require(spot.HasValue, "open spot on dining table");
             foreach (var wait in Stand(spot.Value + Vector3.left * .20f, Vector3.right))
                 yield return wait;
-            Require(KitchenHeld(paper), "mouse still holds the second paper over the table");
+            Require(KitchenHeld(paper), "mouse still holds the fourth paper over the table");
             paper.Drop(Rat);
         }
         yield return Until("paper returned to the host on a real table", () =>
@@ -257,30 +262,30 @@ public sealed partial class TrioProbe
         yield return Gate("paper-resting");
     }
 
-    private static IEnumerable<Func<bool>> BurnPaper(PickUpInteractable paper, PickUpInteractable lighter)
+    private static IEnumerable<Func<bool>> BurnPaper(PickUpInteractable paper, PickUpInteractable lighter, int amount)
     {
-        bool first = !lighter;
-        string stage = first ? "candle" : "lighter";
+        bool atCandle = !lighter;
+        string stage = !atCandle ? "lighter" : amount == 1 ? "candle" : "candle" + amount;
         ulong id = paper.NetworkObjectId;
         foreach (var wait in KitchenTake(paper, stage + "-paper"))
             yield return wait;
-        if (!first)
+        if (!atCandle)
         {
             foreach (var wait in PlaceTablePaper(paper).Concat(KitchenTake(lighter, "lighter")))
                 yield return wait;
         }
 
         CandleInteractable candle = null;
-        if (first)
+        if (atCandle)
         {
             var candles = Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None)
                 .Where(c => c.IsSpawned && c.IsOnVar.Value && c.transform.root.name == "BigTable")
                 .OrderBy(c => c.NetworkObjectId).ToArray();
             if (!IsChef)
                 candle = candles.First(c => Seat(c, out _, out _));
-            yield return Gate("lit-candle", IsChef ? "waiting" : candle.NetworkObjectId.ToString());
+            yield return Gate("lit-" + stage, IsChef ? "waiting" : candle.NetworkObjectId.ToString());
             if (IsChef)
-                candle = candles.Single(c => c.NetworkObjectId == ulong.Parse(PeerData("lit-candle")));
+                candle = candles.Single(c => c.NetworkObjectId == ulong.Parse(PeerData("lit-" + stage)));
             foreach (var wait in ApproachCandle(candle))
                 yield return wait;
             if (!IsChef)
@@ -296,18 +301,18 @@ public sealed partial class TrioProbe
                 yield return wait;
             Require(aimed, "lighter aimed at a loose dining-table paper");
         }
-        var tool = first ? paper : lighter;
-        var target = first ? (Interactable)candle : paper;
-        ulong source = first ? candle.NetworkObjectId : lighter.NetworkObjectId;
+        var tool = atCandle ? paper : lighter;
+        var target = atCandle ? (Interactable)candle : paper;
+        ulong source = atCandle ? candle.NetworkObjectId : lighter.NetworkObjectId;
         Require(KitchenHeld(tool) && paper.GetComponent<Cloggable>() && paper.IsSpawned &&
-            (first ? Flame(candle, true) : !paper.HeldBy && paper.OwnerClientId == NetworkManager.ServerClientId) &&
-            Burned == (first ? 0 : 1), "live paper and ignition source " + stage);
+            (atCandle ? Flame(candle, true) : !paper.HeldBy && paper.OwnerClientId == NetworkManager.ServerClientId) &&
+            Burned == amount - 1, "live paper and ignition source " + stage);
         foreach (var wait in KitchenKey(stage, tool, target))
             yield return wait;
         bool Gone() => (!paper || !paper.IsSpawned) && !Net.SpawnManager.SpawnedObjects.ContainsKey(id);
-        bool Kept() => first ? !Rat.HeldObject && Flame(candle, true) : KitchenHeld(lighter);
+        bool Kept() => atCandle ? !Rat.HeldObject && Flame(candle, true) : KitchenHeld(lighter);
         yield return Until("consumed one actual paper " + stage, () =>
-            Gone() && Kept() && Burned == (first ? 1 : 2) && KitchenScore(first ? 1 : 2), 10);
+            Gone() && Kept() && Burned == amount && KitchenScore(amount == KitchenBurns ? 2 : 1), 10);
         Log($"KITCHEN_BURN stage={stage} paper={id} target={source} consumed={Gone()} kept={Kept()} " +
             $"amount={Burned} stars={Game.RestaurantRatingVar.Value} points={Points()}");
         yield return Gate("burned-" + stage);
@@ -368,12 +373,14 @@ public sealed partial class TrioProbe
                 i.OwnerClientId == NetworkManager.ServerClientId).OrderBy(i => i.NetworkObjectId).ToArray();
         var knife = items.First(i => i.ItemId == "knife");
         var lighter = items.First(i => i.ItemId == "lighter");
-        var paper = items.Where(i => i.ItemId == "paper" && i.GetComponent<Cloggable>()).Take(2).ToArray();
-        Require(paper.Length == 2 && paper[0].NetworkObjectId != paper[1].NetworkObjectId,
-            "two distinct real paper balls");
-        foreach (var wait in KitchenTake(knife, "knife").Concat(CutSacks(knife))
-            .Concat(BurnPaper(paper[0], null)).Concat(BurnPaper(paper[1], lighter)))
+        var paper = items.Where(i => i.ItemId == "paper" && i.GetComponent<Cloggable>()).Take(KitchenBurns).ToArray();
+        Require(paper.Select(p => p.NetworkObjectId).Distinct().Count() == KitchenBurns,
+            "four distinct real paper balls");
+        foreach (var wait in KitchenTake(knife, "knife").Concat(CutSacks(knife)))
             yield return wait;
+        for (int n = 1; n <= KitchenBurns; n++)
+            foreach (var wait in BurnPaper(paper[n - 1], n == KitchenBurns ? lighter : null, n))
+                yield return wait;
         yield return Until("white coat expires and restores the original skin", () =>
             CoatColours().SequenceEqual(original) && !WhiteMouse(), 20);
         Require(KitchenHeld(lighter) && KitchenScore(2) && Game.GoalCompleted(Flour) &&
@@ -384,7 +391,7 @@ public sealed partial class TrioProbe
     private static void VerifyKitchenEnd()
     {
         Log($"KITCHEN_WIRE requests={_kitchenRequests} frames={_wireFrames} invalid={_wireBad}");
-        Require(_wireBad == 0 && _kitchenRequests == (Host && IsChef ? 5 : 0) &&
+        Require(_wireBad == 0 && _kitchenRequests == (Host && IsChef ? KitchenCuts + KitchenBurns + 1 : 0) &&
             (Host ? _wireFrames == 0 : _wireFrames > 0 && _latestPacked == Progress && _observedEpoch == Epoch),
             "kitchen requests and replicated progress belong to this round");
         Log($"KITCHEN_END epoch={Epoch} clean={!WhiteMouse()} mask={FlourMask} amount={Burned} points={Points()} stars={Game.RestaurantRatingVar.Value}");

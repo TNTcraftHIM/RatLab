@@ -256,9 +256,10 @@ public sealed partial class TrioProbe
             return;
         }
         var after = NearbyPapers();
-        var added = (List<PickUpInteractable>)Read(_supplyType, "Added");
+        var added = (List<(PickUpInteractable Item, bool FromRack)>)Read(_supplyType, "Added");
         bool started = (bool)Read(Read(_supplyType, "Supply"), "Started");
-        var spawned = new HashSet<ulong>(added.Where(p => p && p.IsSpawned && p.IsOwner).Select(p => p.NetworkObjectId));
+        var spawned = new HashSet<ulong>(added.Where(p => !p.FromRack && p.Item && p.Item.IsSpawned && p.Item.IsOwner)
+            .Select(p => p.Item.NetworkObjectId));
         bool enabled = _round == 2;
         int missing = enabled ? Math.Max(0, Papers.Length - _stockPaper.Count) : 0;
         Log($"DRAW stock={string.Join(",", Stock)} count={_poolSize} seed={_poolSeed} pool={PoolMask} canClog={_canClog} " +

@@ -8,10 +8,9 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
-    private static readonly int TaskFeaturesByte = At<TaskFrame>(nameof(TaskFrame.Features));
     private const TaskFeatures RetiredFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes;
     private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison | TaskFeatures.PoisonTraps;
-    // Task kicks default on in either mode. Only the phone requires task variants.
+    // Task kicks default on in either mode. Phone and paper require task variants.
     private const TaskFeatures RoleSwitches = RoleOnly | TaskFeatures.TaskKick;
 
     // This path uses real lobby reports, host presets, opening draws and private frames.
@@ -88,7 +87,7 @@ internal static partial class Scenarios
             BeginServiceRound(original);
             Tick(Time.time + 1);
             var packets = StatePackets(start, withRoles);
-            var active = TaskFeatures.Phone | (withRoles ? RoleSwitches : TaskFeatures.TaskKick);
+            var active = TaskFeatures.Phone | TaskFeatures.Paper | (withRoles ? RoleSwitches : TaskFeatures.TaskKick);
             Require(packets.All(packet => DecodeSnapshot(packet).Features == active) &&
                 Last(Runner).Features == active && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
                 Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Toilets, (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }),
@@ -172,9 +171,8 @@ internal static partial class Scenarios
             Draw();
             Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
                 "neither a personal state naming the tasks phase nor a same-epoch chef frame can change a tasks-only round");
-            var changed = (byte[])snapshot.Clone();
-            changed[TaskFeaturesByte] = (byte)TaskFeatures.All;
-            messages.Inject(0, changed);
+            messages.Inject(0, WithFeatures(snapshot, TaskFeatures.All));
+            messages.Inject(0, WithFeatures(snapshot, expected.Features | TaskFeatures.Paper));
             InputController.instance.sprint = true;
             Tick(Time.time + .125f);
             InputController.instance.sprint = false;
@@ -207,26 +205,33 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,
                 "a valid tasks-only frame cannot open a guest session on a retired channel or a different patch");
-            foreach (byte flag in Enumerable.Range(0, 8).Select(bit => (byte)(1 << bit)).Where(bit => ((TaskFeatures)bit & RoleOnly) != 0))
+            foreach (var flag in Enumerable.Range(0, 16).Select(bit => (TaskFeatures)(1 << bit))
+                .Where(bit => (bit & (RoleOnly | ~TaskFeatures.All)) != 0))
             {
-                var invalid = (byte[])snapshot.Clone();
-                invalid[TaskFeaturesByte] = flag;
-                messages.Inject(0, invalid);
+                messages.Inject(0, WithFeatures(snapshot, flag));
                 Draw();
                 Require(UiProbe.LocalFrame == null && !RatLab.API.Round.Active,
-                    $"a role-only bit ({flag}) cannot open a task session");
+                    $"a role-only or reserved bit ({flag}) cannot open a task session");
             }
         });
         Game.CurrentGameState.Value = GameState.InGame;
-        var stale = (byte[])snapshot.Clone();
-        stale[TaskFeaturesByte] = (byte)RetiredFeatures;
+        var stale = WithFeatures(snapshot, RetiredFeatures);
         int live = TaskProgress.PackMatch((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 5, 0, 7, 3);
         BitConverter.GetBytes(live).CopyTo(stale, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == live,
                 "retired feature flags preserve live oven, relight, toilet, flour and paper progress without changing wire colors");
-            foreach (int invalid in new[] { 90 << 16, 21 << 24, 1 << 20 | 1 << 4 })
+            // 0x5a in the third byte now means flour mask 10 and five burned napkins.
+            foreach (int valid in new[] { 5 << 4, 10 << 4, 90 << 16, 6 << 20 })
+            {
+                var accepted = (byte[])stale.Clone();
+                BitConverter.GetBytes(valid).CopyTo(accepted, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
+                messages.Inject(0, accepted);
+                Require(TaskScene.ReceivedProgress() == valid, "expanded relight and napkin progress reaches the guest");
+            }
+            messages.Inject(0, stale);
+            foreach (int invalid in new[] { 7 << 20, 11 << 4, 21 << 24, 1 << 20 | 1 << 4 })
             {
                 var rejected = (byte[])stale.Clone();
                 BitConverter.GetBytes(invalid).CopyTo(rejected, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
@@ -247,7 +252,7 @@ internal static partial class Scenarios
         Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
         roles.Value = true;
         BeginServiceRound(original);
-        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == RoleSwitches &&
+        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == (RoleSwitches | TaskFeatures.Paper) &&
             Last(Chef).GoalLockUntil == 0 && UiProbe.CableOrder == 0, "a later role match keeps the cage check without inheriting archived flags or locks");
         var taskFrame = (byte[])snapshot.Clone();
         BitConverter.GetBytes(_epoch).CopyTo(taskFrame, 0);
@@ -279,7 +284,7 @@ internal static partial class Scenarios
     private static void CheckExperimentalVariants()
     {
         BeginServiceRound(GameGoal.OpenSafe, GameGoal.PlayTape, GameGoal.RingBell);
-        void Begin(bool roles, byte mask)
+        void Begin(bool roles, ushort mask)
         {
             Require(TaskScene.BeginExperimental(roles, mask), "the isolated feature session starts");
             if (roles)
@@ -293,7 +298,7 @@ internal static partial class Scenarios
             int start = Bus.Sent.Count;
             int attempts = UiProbe.CableAttempts;
             UiProbe.RejectNextCableOrder = true;
-            Begin(roles, (byte)RetiredFeatures);
+            Begin(roles, (ushort)RetiredFeatures);
             Tick(Time.time + 1);
             var packets = StatePackets(start, roles);
             const TaskFeatures remaining = TaskFeatures.Bottle | TaskFeatures.Notes;
@@ -302,19 +307,21 @@ internal static partial class Scenarios
                 "an isolated failed shuffle suppresses cables for the entire round without retrying");
         }
         int applied = UiProbe.CableAttempts;
-        Begin(true, (byte)RetiredFeatures);
+        Begin(true, (ushort)RetiredFeatures);
         Require(UiProbe.CableAttempts == applied + 1 && Last(Chef).Phase == Phase.Match &&
             Last(Chef).Features == RetiredFeatures && Last(Fighter).Features == RetiredFeatures &&
             UiProbe.CableOrder == 1 + _epoch % 23, "the next isolated role session can apply the wire order once");
         CheckBottle(true);
-        for (byte mask = 0; mask <= (byte)RetiredFeatures; mask++)
+        for (ushort mask = 0; mask <= (ushort)RetiredFeatures; mask++)
         {
             Begin(false, mask);
-            bool cables = (mask & (byte)TaskFeatures.Cables) != 0;
-            Require(Last(Runner).Features == (TaskFeatures)mask && Snapshot(Chef)[TaskFeaturesByte] == mask &&
+            var snapshotAtChef = Snapshot(Chef);
+            bool cables = (mask & (ushort)TaskFeatures.Cables) != 0;
+            Require(Last(Runner).Features == (TaskFeatures)mask &&
+                BitConverter.ToUInt16(snapshotAtChef, FeaturesOffset(snapshotAtChef)) == mask &&
                 UiProbe.CableOrder == (cables ? 1 + _epoch % 23 : 0),
                 $"isolated feature mask {mask} reaches both teams");
-            CheckBottle((mask & (byte)TaskFeatures.Bottle) != 0);
+            CheckBottle((mask & (ushort)TaskFeatures.Bottle) != 0);
         }
         var puzzles = _advanced.GetType().GetProperty("PuzzleVariants", BindingFlags.NonPublic | BindingFlags.Static);
         try
@@ -420,8 +427,7 @@ internal static partial class Scenarios
     // Replay one actual task packet at each possible remainder instead of hoping to roll all three bottle grades.
     private static void CheckGuestBottleGrades(byte[] snapshot)
     {
-        var sample = (byte[])snapshot.Clone();
-        sample[TaskFeaturesByte] = (byte)TaskFeatures.Bottle;
+        var sample = WithFeatures(snapshot, TaskFeatures.Bottle);
         for (uint grade = 0; grade < 3; grade++)
         {
             _epoch = 300 + grade;

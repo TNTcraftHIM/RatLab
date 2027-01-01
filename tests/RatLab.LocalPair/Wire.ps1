@@ -2,8 +2,9 @@
 # 探针按待测插件里的结构现算（Packet.cs），核对脚本拿它和这张表比。
 # Numbers 只算 Tuning 那一段。登记职业每个再加 12 字节和每项 4 字节。
 $RatLabWire = [ordered]@{
-    State = 309; Tasks = 34; Numbers = 7; Effect = 41; Gamble = 55; Card = 40; Press = 53; Choice = 6
-    Report = 33; Exile = 23; Ready = 17; Care = 31; Snare = 18; Cage = 22; Paper = 13; Sight = 30
+    State = 310; Tasks = 35; Numbers = 7; Effect = 41; Gamble = 55; Card = 40; Press = 53; Choice = 6
+    # 20 号双向复用。Paper 是客机请求，PaperEffect 是房主发来的空正文特效。
+    Report = 33; Exile = 23; Ready = 17; Care = 31; Snare = 18; Cage = 22; Paper = 13; PaperEffect = 5; Sight = 30
     Kick = 26; KickCounts = 8; Kitchen = 30; SabotageSound = 13; Send = 55
 }
 # 开局数值里 Tuning 的项数，每项一个字节。

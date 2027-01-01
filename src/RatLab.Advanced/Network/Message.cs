@@ -9,7 +9,9 @@ internal enum Message : byte
     // 房主发给客机。
     State = 1, Tasks, Numbers, Effect, Signal, Say, Refuse, Away, Gamble, Card,
     // 本人发给房主。
-    Press, Send, Choice, Report, Exile, Ready, Care, Snare, Cage, Paper,
+    Press, Send, Choice, Report, Exile, Ready, Care, Snare, Cage,
+    // 抽纸请求带鼠身编号。没有进度或实物可同步时，房主反向发空正文通知飘纸。
+    Paper,
     // 厨师发给房主，房主再转给被看见的侦察员。
     Sight,
     // 厨师请求踹机，房主只向厨师同步成功次数。

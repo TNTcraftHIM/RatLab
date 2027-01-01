@@ -37,7 +37,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
 
     // 正式职业局单独同步开笼判定，旧试验仍限于隔离测试。
     internal static TaskFeatures Features => ServiceTask.Experimental
-        ? Session.Features : Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck);
+        ? Session.Features : Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.Paper);
     internal static bool TaskEnabled(TaskFeatures feature) =>
         feature != TaskFeatures.None && (Features & feature) == feature;
 
@@ -149,6 +149,8 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         bool wanted = tasks || roles;
         string issue = wanted ? Panel.MatchVersionIssue(Id, Panel.Version) : null;
         var features = tasks && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None;
+        if (tasks && (_settings.AllowedGoals & GoalPool.Paper) != 0)
+            features |= TaskFeatures.Paper;
         if (wanted && _settings.TaskKick)
             features |= TaskFeatures.TaskKick;
         if (roles && _settings.CageCheck)

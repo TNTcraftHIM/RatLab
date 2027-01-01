@@ -80,7 +80,7 @@ public sealed partial class TrioProbe
         Require("cage timing is inactive without roles",
             advanced.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
             !(bool)Read(Read(Chainloader.PluginInfos["ratlab.advanced"].Instance, "_settings"), "CageCheck") &&
-            Convert.ToByte(Read(_session, "Features")) == 0);
+            Convert.ToUInt16(Read(_session, "Features")) == 0);
         // A role with its own class has its own section.
         bool Switch(string section, string key, out BepInEx.Configuration.ConfigEntry<bool> entry) =>
             advanced.TryGetEntry(section, key, out entry) || advanced.TryGetEntry(key.ToLowerInvariant(), "Enabled", out entry);

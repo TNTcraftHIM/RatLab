@@ -63,7 +63,7 @@ internal sealed class Packet
     internal byte Action => _data[Head];
     internal ulong SabotageTarget => BitConverter.ToUInt64(_data, Head);
 
-    internal Packet(FastBufferReader reader)
+    internal Packet(FastBufferReader reader, bool fromServer)
     {
         // 按值传进来的 reader 和 NGO 共用游标，只能抄一份，不能往前读。
         _data = reader.ToArray().Skip(reader.Position).ToArray();
@@ -71,6 +71,12 @@ internal sealed class Packet
             return;
         Epoch = BitConverter.ToUInt32(_data, 0);
         Kind = Enum.GetName(Find("Message"), _data[sizeof(uint)]);
+        // 20 号仅在房主发给客机时没有正文。反向仍按 PaperRequest 严格核对。
+        if (Kind == "Paper" && fromServer)
+        {
+            Valid = Bytes == Head;
+            return;
+        }
         if (Kind == "Send")
         {
             const int sendHead = Head + sizeof(ulong) + sizeof(byte);
@@ -164,12 +170,16 @@ internal sealed class Packet
     internal static string Layout()
     {
         var messages = Find("Message");
+        if (Enum.GetName(messages, (byte)20) != "Paper" || Enum.GetUnderlyingType(Find("TaskFeatures")) != typeof(ushort))
+            throw new InvalidOperationException("Expected Paper at 20 and 16-bit task features.");
         if (Enum.GetName(messages, (byte)22) != "Kick" || Enum.GetName(messages, (byte)23) != "KickCounts" ||
             Enum.GetName(messages, (byte)24) != "Kitchen" || Enum.GetName(messages, (byte)25) != "SabotageSound")
             throw new InvalidOperationException("Unexpected message IDs for kick, kitchen or sabotage sound.");
         int shot = Head + sizeof(ulong) + sizeof(byte) + Marshal.SizeOf(Find("DuelRequest"));
         int settings = Find("Tuning").GetFields(BindingFlags.Public | BindingFlags.Instance).Length;
-        return $"wire={string.Join(",", Bodies.Keys.Select(kind => $"{kind}:{Size(kind)}"))},Send:{shot} settings={settings}";
+        static string Describe(string kind) => kind == "Paper"
+            ? $"Paper:{Size(kind)},PaperEffect:{Head}" : $"{kind}:{Size(kind)}";
+        return $"wire={string.Join(",", Bodies.Keys.Select(Describe))},Send:{shot} settings={settings}";
     }
 
     private static int Size(string kind) => Head + (kind switch

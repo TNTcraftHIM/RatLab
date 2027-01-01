@@ -1278,14 +1278,14 @@ internal static partial class Scenarios
         {
             Require(UiProbe.Hud == $"match/Chef/None/{Chef.NetworkObjectId}" && UiProbe.Style == (int)ChefStyle.None &&
                 UiProbe.TaskProgress == 0, "a guest chef without a style receives no unselected task progress");
-            // All eight bits are assigned. A live session still rejects a change to any of them.
-            for (int bit = 0; bit < 8; bit++)
+            // The ninth bit is the paper switch. Neither byte may change mid-round.
+            var current = DecodeSnapshot(chef).Features;
+            for (int bit = 0; bit < 9; bit++)
             {
-                var changed = (byte[])chef.Clone();
-                changed[At<Frame>(nameof(Frame.Features))] ^= (byte)(1 << bit);
+                var changed = WithFeatures(chef, current ^ (TaskFeatures)(1 << bit));
                 messages.Inject(0, changed);
                 Draw();
-                Require(Decode<Frame>(UiProbe.LocalFrame).Features == DecodeSnapshot(chef).Features,
+                Require(Decode<Frame>(UiProbe.LocalFrame).Features == current,
                     $"feature bit {bit} cannot change during a role session");
             }
         }, chef, messages =>
@@ -1320,8 +1320,11 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Hud == null && UiProbe.LocalFrame == null,
                 "neither legacy nor other patch channels can start a session with a valid current payload");
-            foreach (int invalid in new[] { 5, 10, 5 << 4, 26 << 8, 255 << 8, 5 << 20, 1 << 20 | 1 << 4,
-                91 << 16, 255 << 16, 21 << 24, 118 << 24, 255 << 24, -1 })
+            for (int bit = 9; bit < 16; bit++)
+                Reject(nameof(Frame.Features), BitConverter.GetBytes((ushort)(1 << bit)),
+                    $"unknown feature bit {bit} cannot open a role session");
+            foreach (int invalid in new[] { 5, 10, 11 << 4, 26 << 8, 255 << 8, 7 << 20, 1 << 20 | 1 << 4,
+                255 << 16, 21 << 24, 118 << 24, 255 << 24, -1 })
                 Reject(nameof(Frame.TaskProgress), BitConverter.GetBytes(invalid), "unknown or reserved task progress bytes are rejected");
             Reject(nameof(Frame.Layout), BitConverter.GetBytes(3079), "altar seven is invalid even within the last arrangement");
             Reject(nameof(Frame.Layout), BitConverter.GetBytes(3080), "a 385th arrangement cannot enter the guest view");
