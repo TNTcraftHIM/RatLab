@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # Ordered records shared by the loopback probes using TwoRounds.
-param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care','LastDraw')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care','LastDraw','Duel')][string]$Scenario)
 . "$PSScriptRoot/TrioPaths.ps1"
 $dest = Resolve-TrioDestination $Destination
 $version = Get-RatLabVersion
@@ -85,8 +85,8 @@ function Read-SeatRoster([int]$Round, [string]$Chef, [string]$Pilot, [string]$Pa
         }
         if ($epoch -cne $who.epoch -or ($pairs -join ',') -cne ($who.Chef,$who[$Pilot],$who[$Partner] -join ',') -or
             $who[$who.job] -cne "$($who.actor)/$($who.client)" -or $peer.hostSide -ne ($who.client -ceq '0') -or
-            ($who.job -ceq 'Chef') -ne ($peer.role -ceq $roles[$Round - 1]) -or
-            ($Round -eq 2 -and $peer.client -cne $who.client) -or $jobs.ContainsKey($who.job) -or
+            ($who.job -ceq 'Chef') -ne ($peer.role -ceq $roles[($Round - 1) % 2]) -or
+            ($Round -gt 1 -and $peer.client -cne $who.client) -or $jobs.ContainsKey($who.job) -or
             !$actors.Add($who.actor) -or !$owners.Add($who.client)) { throw "$($peer.role) wrong roster $Round" }
         $peer.client = $who.client
         $peer.actor = $who.actor

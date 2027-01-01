@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # Work on generated samples or scratch copies, never on the original logs.
-param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care','LastDraw')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care','LastDraw','Duel')][string]$Scenario)
 . "$PSScriptRoot/TrioPaths.ps1"
 $checker = "$PSScriptRoot/Check-$($Scenario)Evidence.ps1"
 $tag = $Scenario.ToLowerInvariant()
