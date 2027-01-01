@@ -79,7 +79,7 @@ Already have mods or a loader? Read the [update instructions](docs/install.en.md
 
 **v57** · Windows x64 · Rat Game Build 27255890
 
-- We tested multiplayer with two isolated copies of the game on one PC. We haven't played a full round over Steam on two separate PCs yet.
+- We tested multiplayer with up to three isolated copies of the game on one PC. We haven't played a full round over Steam on two separate PCs yet.
 - Full lobbies, mod manager installs and other mods alongside Rat Lab are untested.
 - Lobbies hold up to 16 players by default, including the chef.
 - If someone's version doesn't match, that round uses the original roles and tasks. The host sees who to check.
