@@ -958,8 +958,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 $mapLines = foreach ($row in Get-FixtureMap $selected $screenId) {
                     $title,$option = $row.Split('|')
                     $name = Get-LobbyLabel $title
-                    $mark = if ($option -in 'rooms.original','rooms.off','rooms.no-screen','rooms.random','rooms.generated' -or
-                        ($title -ceq 'rooms.map' -and $option -ceq $fixtureLayouts[$quickRooms[0]])) { '' } else { "`tm=1" }
+                    # The first option of each row is its default. The divider starts at none, so Random counts there.
+                    $mark = if ($option -in 'rooms.original','rooms.off','rooms.no-screen','rooms.generated',$fixtureLayouts[$quickRooms[0]] -or
+                        ($option -ceq 'rooms.random' -and $title -cne 'rooms.screen')) { '' } else { "`tm=1" }
                     if ($option) { "C`t$name`t$(Get-LobbyLabel $option)$mark`t@$title|$option" }
                     else { "D`t$name`t@$title" }
                 }

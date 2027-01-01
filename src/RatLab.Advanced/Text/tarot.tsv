@@ -4,7 +4,7 @@ tarot.use	空手按 {key} 抽一张牌，对准队友就是替他抽。在笼里
 tarot.tip	牌有好有坏。第一次死后还能再翻一张，翻到天使就复活	Cards can help or hurt. After your first death, flip one more. The Angel brings you back.
 tarot.note	好坏全看手气，有的牌影响全队。厨师看不到牌，只有高塔会惊动他。读条时不能抽。	It's all luck, and some cards hit the whole team. The chef never sees cards, but the Tower alerts them. You can't draw during another action.
 tarot.cooldown	抽牌冷却（秒）	Card draw cooldown (s)
-tarot.action	为自己抽牌	Draw for yourself
+tarot.action	为自己抽牌	Draw for self
 tarot.ally-action	替队友抽牌	Draw for ally
 tarot.ally	替{target}抽	Draw for {target}
 tarot.last-action	最后一次翻牌	Final draw
