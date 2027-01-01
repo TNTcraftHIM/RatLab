@@ -65,6 +65,7 @@ internal static class NativeFloodedBistro
             NativeFloodFloat.Build(_root.transform);
             NativeFloodTilt.Hang();
             NativeFloodSplash.Build(plan.Roots, _root.transform);
+            NativeFloodLight.Build(plan.Roots, _root.transform);
             _driver = _root.AddComponent<Driver>();
             Debug.Log($"[RatLab.Rooms] Flooded bistro {Layout} ready. Sunk={_sunk:F2}, shore={ShoreAt(_sunk):F2}, " +
                 $"bow={Surface(Bow):F2}m, tilt={Mathf.Atan(SlopeAt(_sunk)) * Mathf.Rad2Deg:F2}deg.");
@@ -101,6 +102,7 @@ internal static class NativeFloodedBistro
     internal static void Reset()
     {
         _driver = null;
+        NativeFloodLight.Reset();
         NativeFloodSplash.Reset();
         NativeFloodTilt.Reset();
         NativeFloodFloat.Reset();
@@ -131,6 +133,7 @@ internal static class NativeFloodedBistro
                 NativeFloodTilt.Place();
             }
             NativeFloodSurface.Tick(Target);
+            NativeFloodLight.Tick();
         }
 
         // 中途返厅时场景直接卸掉，不经过 NativeReorder.Reset。

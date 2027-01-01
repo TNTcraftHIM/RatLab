@@ -78,11 +78,9 @@ internal static class NativeStormCycle
     private static readonly Color DarkFilter = new(1.00f, 0.98f, 0.97f);
     private const float DarkExposure = -0.25f, DarkContrast = 8f, DarkVignette = 0.30f;
 
-    // 原版场景里有一盏月光，但一直关着，而且几乎从头顶直射，照不进窗。这里另放一盏，压到地平线附近，从东北的窗户斜照进来。
-    // 照度是原版那盏的倍数。阴影距离要盖住整间餐厅，超出的地方月光会穿过屋顶。
+    // 从东北的窗户斜照进来。照度是原版月光的倍数，做法见 NativeMoonlight。
     private static readonly Quaternion MoonRise = Quaternion.Euler(24f, 224f, 0f);
-    private const float MoonStrength = 58f, MoonShadowDistance = 45f;
-    private const int MoonShadowCascades = 4;
+    private const float MoonStrength = 58f;
 
     private readonly struct BloodMoonLightSpec
     {
@@ -234,7 +232,7 @@ internal static class NativeStormCycle
             _darkOnly.SetActive(false);
             _darkOnly.transform.SetParent(_root.transform, false);
             BuildBloodMoonVolume(_darkOnly.transform);
-            BuildMoon(roots, _darkOnly.transform);
+            NativeMoonlight.Shine(roots, _darkOnly.transform, MoonObjectName, MoonRise, MoonCrimsonColor, MoonStrength);
             HoldStockThunder();
             BuildFloatingCandles(scene, roots, _darkOnly.transform);
             BuildBloodMoonLights(roots, _darkOnly.transform);
@@ -557,10 +555,7 @@ internal static class NativeStormCycle
         _vignette.intensity.Override(DarkVignette);
         _vignette.smoothness.Override(0.45f);
 
-        _shadows = _runtimeProfile.Add<HDShadowSettings>(overrides: false);
-        _shadows.hideFlags = HideFlags.DontSave;
-        _shadows.maxShadowDistance.Override(MoonShadowDistance);
-        _shadows.cascadeShadowSplitCount.Override(MoonShadowCascades);
+        _shadows = NativeMoonlight.Shadows(_runtimeProfile);
 
         _volume = volumeGo.AddComponent<Volume>();
         _volume.hideFlags = HideFlags.DontSave;
@@ -587,22 +582,6 @@ internal static class NativeStormCycle
         _vignette = null;
         _shadows = null;
         _runtimeProfile = null;
-    }
-
-    private static void BuildMoon(GameObject[] roots, Transform parent)
-    {
-        var stock = Array.Find(roots, go => go && go.name == "Directional Moon Light");
-        if (!stock)
-            throw new InvalidOperationException("Directional Moon Light not found for storm cycle.");
-        var moon = Object.Instantiate(stock, parent).GetComponent<Light>();
-        moon.name = MoonObjectName;
-        moon.transform.rotation = MoonRise;
-        moon.useColorTemperature = false;
-        moon.color = MoonCrimsonColor;
-        moon.intensity *= MoonStrength;
-        moon.enabled = true;
-        // 原版只在点亮时画一次阴影，人一走动窗影就错位。
-        moon.GetComponent<HDAdditionalLightData>().shadowUpdateMode = ShadowUpdateMode.EveryFrame;
     }
 
     // 原版每隔 30～200 秒随机打一次雷。在这张图上雷声就是要变暗，那种只响不黑的先停掉，离开时接着走。
