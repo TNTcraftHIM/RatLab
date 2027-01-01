@@ -1206,6 +1206,11 @@ internal static partial class Scenarios
             HostTube("active visuals without a native overlap", middle, false, tube => tube.Visuals.gameObject.SetActive(true));
             HostTube("beside the mouth", new Vector3(.11f, 0, .09f), false);
             HostTube("between the two mouths", new Vector3(0, 0, .4f), false);
+            // The rat extends 10 cm either way along Z. Its center is outside the segment in all four cases.
+            HostTube("body overlaps the start by 1 cm", new Vector3(0, 0, -.09f), true);
+            HostTube("body stops 1 cm before the start", new Vector3(0, 0, -.11f), false);
+            HostTube("body overlaps the end by 1 cm", new Vector3(0, 0, .27f), true);
+            HostTube("body clears the end by 1 cm", new Vector3(0, 0, .29f), false);
         }
         finally { TeleportTube.InScene = previousTubes; }
 

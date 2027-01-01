@@ -149,10 +149,11 @@ internal static class Gamble
             var start = tube.StartPoint.position;
             var axis = tube.EndPoint.position - start;
             float lengthSquared = axis.sqrMagnitude;
-            float along = Vector3.Dot(body.center - start, axis);
-            if (lengthSquared <= 0 || along < 0 || along > lengthSquared)
+            if (lengthSquared <= 0)
                 continue;
-            var point = start + axis * (along / lengthSquared);
+            // 鼠心还没进洞时，身体也可能已压住管口。用线段最近点检查两端。
+            float along = Vector3.Dot(body.center - start, axis) / lengthSquared;
+            var point = start + axis * Mathf.Clamp(along, 0f, 1f);
             if (body.ClosestPoint(point) == point)
                 return true;
         }
