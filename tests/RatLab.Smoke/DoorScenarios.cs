@@ -17,20 +17,22 @@ internal static partial class Scenarios
     private static void CheckDoorApproach(BigRotatingDoorInteractable door, ulong ghost)
     {
         var frame = door.transform.parent;
-        door.transform.localRotation = Quaternion.Euler(0, 0, door.NormalOpenAmount);
+        float angle = 0;
         void Close(Vector3 offset, Vector3 step, bool protectedPassage, string scenario)
         {
             Chef.CharacterController.transform.position = frame.position + offset;
             Chef.SyncedVelocity.Value = step;
-            door.Push(door.NormalOpenAmount, Chef.OwnerClientId);
+            door.Push(angle, Chef.OwnerClientId);
             door.Push(0, ghost);
             Require(door.IsOpenVar.Value == protectedPassage &&
-                door.OpenAmountVar.Value == (protectedPassage ? door.NormalOpenAmount : 0), scenario);
+                door.OpenAmountVar.Value == (protectedPassage ? angle : 0), scenario);
         }
 
-        // The hinge may finish moving while a chef approaching from either side is still a few steps away.
+        // Open away from the approaching chef so these checks only measure the approach.
         foreach (float side in new[] { -1f, 1f })
         {
+            angle = door.NormalOpenAmount * side;
+            door.transform.localRotation = Quaternion.Euler(0, 0, angle);
             var normal = frame.right * side;
             var start = normal * 1.2f;
             var inward = normal * -.06f;
@@ -50,6 +52,36 @@ internal static partial class Scenarios
             Close(start + Vector3.up * 4, inward, false, "a chef above the doorway cannot reserve it");
             Close(normal * (Chef.MaxGrabDistance + .5f), inward, false, "a distant chef cannot reserve the door");
         }
+        Chef.SyncedVelocity.Value = Vector3.zero;
+    }
+
+    private static void CheckDoorSwing(ulong ghost)
+    {
+        // Stock west door, T62 three-client trace. A ghost closing it pushed the chef 475 mm in one step.
+        var center = new Vector3(-5.983f, 0, -4);
+        var door = RoomDoor(center, 180);
+        door.NormalOpenAmount = 90;
+        var body = Chef.CharacterController;
+        var extents = body.WorldExtents;
+        body.WorldExtents = new Vector3(.4f, 1, .4f);
+        void Close(float angle, Vector3 offset, Vector3 step, bool protectedPassage, string scenario)
+        {
+            body.transform.position = center + offset;
+            Chef.SyncedVelocity.Value = step;
+            door.transform.localRotation = Quaternion.Euler(0, 0, angle);
+            door.Push(angle, Chef.OwnerClientId);
+            door.Push(0, ghost);
+            Require(door.IsFullyOpen == protectedPassage, scenario);
+        }
+
+        var west = new Vector3(-.053f, 0, 0);
+        Close(-90, new Vector3(-.67f, 0, .05f), west, true, "the west door cannot sweep a departing chef back after crossing");
+        Close(-90, new Vector3(-1.2f, 0, .05f), Vector3.zero, true, "the chef's radius still touches the outer arc when stopped");
+        Close(-90, new Vector3(-1.653f, 0, .05f), west, false, "the ghost can close as soon as the chef clears the arc");
+        Close(90, new Vector3(-.67f, 0, .05f), west, false, "the same position is clear when the leaf opens east");
+        Close(90, new Vector3(.67f, 0, .05f), Vector3.zero, true, "the east swing protects a stationary chef inside the arc");
+        Close(-90, new Vector3(-1.2f, 0, .55f), Vector3.zero, false, "the far corner beside the latch is outside the arc");
+        body.WorldExtents = extents;
         Chef.SyncedVelocity.Value = Vector3.zero;
     }
 
@@ -84,6 +116,7 @@ internal static partial class Scenarios
             return;
         }
         Require(door.IsFullyOpen, "a guest ghost cannot immediately reverse a chef's opening before the hinge moves");
+        CheckDoorSwing(Fighter.OwnerClientId);
         door.transform.localRotation = Quaternion.Euler(0, 0, -45);
         door.Push(0, Runner.OwnerClientId);
         Require(door.IsFullyOpen, "switching to the host ghost during the swing cannot close the room door");

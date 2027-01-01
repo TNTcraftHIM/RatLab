@@ -25,22 +25,23 @@ internal static class RoomDoor
 
         // 对抗局只有厨师能全开。原版先同步目标角，再逐帧转门，沿用 RushTrio 门扇到位误差 1°。
         var leaf = door.transform;
-        var open = Quaternion.Euler(0f, 0f, door.OpenAmountVar.Value);
+        float angle = door.OpenAmountVar.Value;
+        var open = Quaternion.Euler(0f, 0f, angle);
         if (Quaternion.Angle(leaf.localRotation, open) >= 1f)
             return false;
 
         foreach (var chef in game.ChefControllers)
-            if (chef && !chef.IsBotVar.Value && Round.ControlledPlayer(chef.OwnerClientId) == chef && InDoorway(leaf, chef))
+            if (chef && !chef.IsBotVar.Value && Round.ControlledPlayer(chef.OwnerClientId) == chef && InDoorway(leaf, angle, chef))
                 return false;
         return true;
     }
 
-    private static bool InDoorway(Transform leaf, ChefController chef)
+    private static bool InDoorway(Transform leaf, float angle, ChefController chef)
     {
         // 原餐厅 door_inside 的原点在门槛中心，局部 Y 沿门宽，X 垂直门面。门轴在一侧门柱的半高处。
         var frame = leaf.parent;
         var hinge = leaf.position - frame.position;
-        float halfWidth = Mathf.Abs(Vector3.Dot(hinge, frame.up));
+        float pivot = Vector3.Dot(hinge, frame.up);
         var body = chef.CharacterController.bounds;
         var offset = body.center - frame.position;
         if (Mathf.Abs(offset.y - hinge.y) > body.extents.y + hinge.y)
@@ -48,8 +49,11 @@ internal static class RoomDoor
 
         float across = Vector3.Dot(offset, frame.up);
         float depth = Vector3.Dot(offset, frame.right);
-        if (Mathf.Abs(depth) <= body.extents.x)
-            return Mathf.Abs(across) <= halfWidth;
+        float radius = body.extents.x;
+        if (InSwing(pivot, angle, across, depth, radius))
+            return true;
+        if (Mathf.Abs(depth) <= radius)
+            return Mathf.Abs(across) <= Mathf.Abs(pivot);
 
         // ChefController.FixedUpdate 同步每步位移。忽略停步后的衰减余量。
         var step = chef.SyncedVelocity.Value;
@@ -60,6 +64,19 @@ internal static class RoomDoor
         // 斜进时人可能还在门柱外。按行进方向量到门面交点的水平距离，避免沿墙远远经过也挡住关门。
         float shift = -depth / forward * Vector3.Dot(step, frame.up);
         float reach = chef.MaxGrabDistance;
-        return Mathf.Abs(across + shift) <= halfWidth && depth * depth + shift * shift <= reach * reach;
+        return Mathf.Abs(across + shift) <= Mathf.Abs(pivot) && depth * depth + shift * shift <= reach * reach;
+    }
+
+    private static bool InSwing(float pivot, float angle, float across, float depth, float radius)
+    {
+        // 门扇绕局部 Z 轴转动。门轴在负 Y 一侧时，负角向正 X 开；换门轴或换开门方向都会反过来。
+        if (depth * pivot * angle <= 0f)
+            return false;
+
+        // 以门轴为圆心，关门时门板扫过的半径是两倍半门宽。肩膀离开外弧后才让幽灵关门。
+        float along = pivot < 0f ? across - pivot : pivot - across;
+        float reach = 2f * Mathf.Abs(pivot) + radius;
+        return depth * depth + along * along <= reach * reach &&
+            Mathf.Atan2(Mathf.Abs(depth), along) * Mathf.Rad2Deg <= Mathf.Abs(angle);
     }
 }
