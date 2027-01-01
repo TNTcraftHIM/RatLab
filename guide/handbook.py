@@ -17,7 +17,7 @@ ROOT = HERE.parent
 PAGES = [ROOT / f"{page}{suffix}.md" for page in ("README", "docs/guide/roles", "docs/guide/maps") for suffix in ("", ".zh-CN")]
 BLOCK = re.compile(r"(<!-- ([\w-]+):start.*? -->\n).*?(\n<!-- \2:end -->)", re.S)
 ZH, EN = 0, 1  # Column order of the word tables.
-RAT_ORDER = ("trickster", "magician", "wisp", "fighter", "glider", "medium", "puppeteer", "shaman", "tarot", "scout", "wildcard")
+RAT_ORDER = ("trickster", "wisp", "puppeteer", "fighter", "glider", "medium", "shaman", "scout", "tarot", "magician", "wildcard")
 CHEF_ORDER = ("scarecrow", "cloak", "gambler", "gunslinger", "exile", "listen", "hunter", "shepherd")
 
 
