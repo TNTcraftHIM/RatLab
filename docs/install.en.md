@@ -177,7 +177,7 @@ We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one P
 | 7 | **Different Every Night** | Every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. Draws from 8 layouts (5 table shuffles, swapped office and storage, a three-door packing room, or a ring corridor) without back-to-back repeats. |
 | 18 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
-| 21 | **Sinking Bistro** | The ship lists north, where the water is deep. Rats float, and each finished task lets in more water. Running on the water splashes loudly for everyone to hear. |
+| 21 | **Sinking Bistro** | The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water. Rats walk along the bottom as usual, and the view ripples gently underwater. The chef splashes when wading. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
 | 23 | **Unfinished Diner** | A crack splits the dining room in two. In the gray half, rats can pass through translucent furniture. The chef has to go around but can reach in to grab them. The service bell rings just before the halves swap. |
 
