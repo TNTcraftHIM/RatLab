@@ -37,6 +37,30 @@ internal static partial class Scenarios
         }
     }
 
+    private static void CheckExternalTargets(GameGoal goal, Component lantern)
+    {
+        var type = TaskScene.Step.Method.DeclaringType;
+        var read = type.GetMethod("CurrentGoals", BindingFlags.NonPublic | BindingFlags.Instance);
+        List<GameGoal> Goals() => (List<GameGoal>)read.Invoke(Activator.CreateInstance(type), null);
+
+        // Both views call the provider while enumerating. Its GoalIsActive query refills the native list.
+        var expected = Game.GetCurrentGoals().ToArray();
+        var outline = Goals();
+        int found = 0;
+        foreach (var step in outline)
+        {
+            if (step != goal)
+                continue;
+            Require(TaskScene.Step(step, Fighter) == lantern, "the external task supplies its next outline");
+            var scout = Goals();
+            foreach (var target in scout)
+                if (target == goal && TaskScene.Nearest(target, Fighter.CharacterController.transform.position) == lantern)
+                    found++;
+            Require(scout.SequenceEqual(expected), "the scout retains all revealed goals in order");
+        }
+        Require(found == 1 && outline.SequenceEqual(expected), "the nested scout lookup leaves the outline list intact");
+    }
+
     private static void CheckExternalTasks()
     {
         const string id = "example.lantern", version = "1.0.0";
@@ -44,12 +68,14 @@ internal static partial class Scenarios
         plugin.Info = new PluginInfo { Instance = plugin, Metadata = new BepInPlugin(id, "Lantern", version) };
         var words = new TextTable(typeof(Scenarios), "external-smoke");
         var rules = new List<LanternTask>();
+        var lantern = new PickUpInteractable { ItemId = "lighter" };
         bool available = true;
         var info = new TaskInfo("bring-light", words)
         {
             Location = Location.MainRestaurant,
             ExclusiveGroups = new[] { "ratlab.fire", "example.lamp" },
             CanOffer = game => game == Game && available,
+            Nearest = _ => Game.GoalIsActive(GameGoal.OpenSafe) ? lantern : null,
             Logic = () =>
             {
                 var rule = new LanternTask();
@@ -175,6 +201,7 @@ internal static partial class Scenarios
             Open(visible);
             var chosen = Game.ChosenGoals.Select(code => (GameGoal)code).ToArray();
             Require(chosen[0] == goal && rules.Count == 3, "the next role round can draw the same task after a provider error");
+            CheckExternalTargets(goal, lantern);
             var opening = Snapshot(Fighter);
             var world = _advanced.GetType().Assembly.GetType("RatLab.Advanced.TarotGoal", true)
                 .GetMethod("Complete", BindingFlags.NonPublic | BindingFlags.Static);
@@ -188,6 +215,7 @@ internal static partial class Scenarios
             {
                 // The native list can arrive after the client has built its goal object cache.
                 Game.SetGoals(chosen);
+                CheckExternalTargets(goal, lantern);
                 Require(Game.RegisteredGoals.Contains(goal) && goal.GetGoalLocation() == Location.MainRestaurant &&
                     PlanElement.GetGoalText(goal, true) == "• " + words["bring-light"] &&
                     PlanElement.GetGoalText(goal) == "• " + words["bring-light.detail"] &&

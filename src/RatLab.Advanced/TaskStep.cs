@@ -4,8 +4,19 @@ using UnityEngine;
 namespace RatLab.Advanced;
 
 /// <summary>扩展任务的下一步该碰哪一件：先是要拿的，拿到手再是要去的。描边照它画。</summary>
-internal static class TaskStep
+internal sealed class TaskStep
 {
+    // 第三方任务的 Nearest 可以调用 GoalIsActive，它会清空并重填原版清单。
+    // 描边和侦察各自留一份，先抄完全部已揭晓任务，再逐项问目标。
+    private readonly List<GameGoal> _goals = new();
+
+    internal List<GameGoal> CurrentGoals()
+    {
+        _goals.Clear();
+        _goals.AddRange(GameManager.instance.GetCurrentGoals());
+        return _goals;
+    }
+
     internal static Component Find(GameGoal goal, RatController rat)
     {
         if (goal == ServiceTask.Napkins)

@@ -14,6 +14,7 @@ internal static partial class NativeHud
     // 使用原版当前任务列表和目标引用，只显示已揭晓的任务，不泄露后续抽签。
     private static readonly AccessTools.FieldRef<GameManager, Dictionary<GameGoal, IGameGoalObject>> Targets =
         AccessTools.FieldRefAccess<GameManager, Dictionary<GameGoal, IGameGoalObject>>("goalToObject");
+    private static readonly TaskStep ScoutSteps = new();
     private static AlertMessageElement _objective;
     private static GameGoal _markedGoal;
     private static int _markedStatus;
@@ -70,7 +71,7 @@ internal static partial class NativeHud
             Vector3 origin = rat.CharacterController.transform.position;
             float shortest = float.PositiveInfinity;
             var items = Targets(game);
-            foreach (var goal in game.GetCurrentGoals())
+            foreach (var goal in ScoutSteps.CurrentGoals())
             {
                 var target = ServiceTask.IsCustom(goal) ? ServiceTask.FindNearest(goal, origin) :
                     items.TryGetValue(goal, out var item) ? item as Component : null;

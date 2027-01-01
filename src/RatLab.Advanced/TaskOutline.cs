@@ -8,6 +8,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class TaskOutline
 {
+    private static readonly TaskStep Steps = new();
     private static readonly List<Renderer> Lines = new();
     private static PickUpInteractable _held;
     private static int _progress;
@@ -27,9 +28,18 @@ internal static class TaskOutline
         {
             (_held, _progress) = (rat.HeldObject, ServiceTask.Progress);
             Lines.Clear();
-            foreach (var goal in GameManager.instance.GetCurrentGoals())
-                if (ServiceTask.IsCustom(goal) && TaskStep.Find(goal, rat) is { } target)
-                    Lines.AddRange(target.GetComponentsInChildren<Renderer>());
+            foreach (var goal in Steps.CurrentGoals())
+            {
+                if (!ServiceTask.IsCustom(goal))
+                    continue;
+                var target = TaskStep.Find(goal, rat);
+                if (!target)
+                    continue;
+                // 双厕和烧纸可能同时指向同一团纸。原版会按名单逐个绘制。
+                foreach (var part in target.GetComponentsInChildren<Renderer>())
+                    if (!Lines.Contains(part))
+                        Lines.Add(part);
+            }
         }
         foreach (var line in Lines)
             if (line)
