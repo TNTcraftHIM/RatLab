@@ -101,7 +101,9 @@ namespace RatLab.Practice
             switch (Room.Current)
             {
                 case Course.Sprint:
+#if !RATLAB_TEST_ROOM
                     row.G("decoy");
+#endif
                     if (Exercises.CanCoverTrickster)
                         row.Y("trick.bowl");
                     break;

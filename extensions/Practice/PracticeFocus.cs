@@ -13,7 +13,11 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal static class PracticeFocus
 {
+#if RATLAB_TEST_ROOM
+    private static readonly bool Checking = Room.HasArg("-ratlab-test-room-check");
+#else
     private static readonly bool Checking = Room.HasArg("-ratlab-verify") && Room.HasArg("-ratlab-hub-check");
+#endif
     private static PauseScreen _pause;
     private static GameObject _layout;
     private static CursorLockMode _lockState;
@@ -153,6 +157,17 @@ internal static class PracticeFocus
             return Key.R;
         if (!Owned)
             return Key.None;
+#if RATLAB_TEST_ROOM
+        if (!PracticeHub.PickingTarot)
+        {
+            if (input.GetKeyDown(Key.Digit1))
+                return Key.Digit1;
+            if (input.GetKeyDown(Key.Digit2))
+                return Key.Digit2;
+            if (input.GetKeyDown(Key.Digit3))
+                return Key.Digit3;
+        }
+#endif
 
         // 方向键和左摇杆在课内仍然移动，Select/View 留给原版任务单。
         var pad = Gamepad.current;

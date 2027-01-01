@@ -87,13 +87,20 @@ class ProjectGraph(unittest.TestCase):
         practice = self.root / "extensions/Practice/RatLab.Practice.csproj"
         practice.parent.mkdir(parents=True)
         practice.write_text('<Project><Compile Include="../../src/RatLab.API/Capture.cs" /></Project>', encoding="utf-8")
+        room = self.root / "extensions/TestRoom/RatLab.TestRoom.csproj"
+        room.parent.mkdir(parents=True)
+        room.write_text('<Project><Import Project="../Practice/SinglePlayer.props" />'
+                        '<Compile Include="../Practice/*.cs" /></Project>', encoding="utf-8")
         local = '<Compile Include="../Shared/Common.cs" /><Reference Include="$(Managed)/UnityEngine.UI.dll" />'
         api.write_text(f"<Project>{local}</Project>", encoding="utf-8")
         self.assertEqual([], self.errors())
         for item in (r'<Compile Include="Local.cs;..\RatLab.Config\NativePanel.cs" />',
                      '<Compile Include="$(RatLabRoot)src/RatLab.Advanced/Rules/*.cs" />',
+                     '<Compile Include="../../extensions/TestRoom/*.cs" />',
+                     '<Import Project="$(RatLabRoot)extensions/Practice/SinglePlayer.props" />',
                      '<Reference Include="$(Managed)/SokLoc.dll;$(Plugins)/RatLab.Rooms.dll" />',
-                     '<Reference Include="RatLab.Practice, Version=1.0.0.0" />'):
+                     '<Reference Include="RatLab.Practice, Version=1.0.0.0" />',
+                     '<Reference Include="RatLab.TestRoom" />'):
             with self.subTest(item=item):
                 api.write_text(f"<Project>{local}{item}</Project>", encoding="utf-8")
                 self.assertIn(api.name, "\n".join(self.errors()))
@@ -101,7 +108,7 @@ class ProjectGraph(unittest.TestCase):
     def test_assembly_hint_paths_follow_the_same_module_boundaries_as_include(self):
         original = self.qol.read_text(encoding="utf-8")
         for name, allowed in (("UnityEngine.UI", True), ("RatLab.API", True),
-                              ("RatLab.Rooms", False), ("RatLab.Practice", False)):
+                              ("RatLab.Rooms", False), ("RatLab.Practice", False), ("RatLab.TestRoom", False)):
             hint = rf"$(Libs)\{name}.dll"
             for ref in (f'<Reference Include="$(Lib)" HintPath="{hint}" />',
                         f'<Reference Include="$(Lib)"><HintPath>{hint}</HintPath></Reference>'):

@@ -12,11 +12,17 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
+#if !RATLAB_TEST_ROOM
 [BepInPlugin(Id, "Rat Lab Solo Practice", BuildInfo.Version)]
+#endif
 [HarmonyPatch]
-public sealed class Room : BaseUnityPlugin
+public sealed partial class Room : BaseUnityPlugin
 {
+#if !RATLAB_TEST_ROOM
     private const string Id = "ratlab.practice";
+    private const string LaunchFlag = "-ratlab-practice", Marker = ".ratlab-solo", CheckFlag = "-ratlab-verify";
+    internal static readonly bool Hub = TrainingRules.SelectHub(Environment.GetCommandLineArgs());
+#endif
     internal static readonly TextTable Lessons = new(typeof(Room), "lessons");
     private static ManualLogSource _log;
     private string _phase;
@@ -32,7 +38,6 @@ public sealed class Room : BaseUnityPlugin
     internal static bool Silent { get; private set; }
     internal static bool Enabled { get; private set; }
     internal static Course Current { get; private set; } = Course.Sprint;
-    internal static readonly bool Hub = TrainingRules.SelectHub(Environment.GetCommandLineArgs());
     internal static bool LegacyChecks => _checking && !Hub;
     private static readonly bool AfterlifeCheck = HasArg("-ratlab-afterlife-check");
     private static readonly bool TarotCheck = HasArg("-ratlab-tarot-check");
@@ -48,7 +53,11 @@ public sealed class Room : BaseUnityPlugin
     internal static bool GamblerLesson => Current == Course.Listening && Session.Style == ChefStyle.Gambler;
     internal static bool SeparateSeats => Current == Course.Listening &&
         Session.Style is ChefStyle.Scarecrow or ChefStyle.Shepherd or ChefStyle.Hunter or ChefStyle.Gambler;
-    internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
+    internal static bool ShowSkills =>
+#if RATLAB_TEST_ROOM
+        Current != Course.TestTask &&
+#endif
+        !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
         !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
         Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or
             Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix or Course.Ring or
@@ -57,11 +66,11 @@ public sealed class Room : BaseUnityPlugin
 
     private void Awake()
     {
-        if (!HasArg("-ratlab-practice") || !File.Exists(Path.Combine(Paths.GameRootPath, ".ratlab-solo")))
+        if (!HasArg(LaunchFlag) || !File.Exists(Path.Combine(Paths.GameRootPath, Marker)))
             return;
         Enabled = true;
         _log = Logger;
-        _checking = HasArg("-ratlab-verify");
+        _checking = HasArg(CheckFlag);
         Plugin.PuzzleVariants = LegacyChecks;
         Silent = _checking || HasArg("-ratlab-silent");
         if (Silent)
@@ -267,9 +276,20 @@ public sealed class Room : BaseUnityPlugin
                     Select(Course.Ring, kitchenRing: kitchenRing);
                 else if (entry == PracticeCatalog.Vault)
                     Select(Course.VaultSnack);
+#if RATLAB_TEST_ROOM
+                else if (TestTasks.IsEntry(entry))
+                {
+                    if (!TestTasks.Start(entry))
+                        ShowMapFailure();
+                }
+#endif
                 else if (!entry.Enter())
                     ShowMapFailure();
             }
+#if RATLAB_TEST_ROOM
+            else
+                OpenTestRoom();
+#else
             else if (HasArg("-ratlab-bowls-check") || HasArg("-ratlab-bowl-room"))
                 StartHunters(ChefStyle.Gambler);
             else if (Hub)
@@ -342,6 +362,7 @@ public sealed class Room : BaseUnityPlugin
                 _checksStarted = true;
                 StartCoroutine(RoomChecks.Run());
             }
+#endif
             return;
         }
         bool playing = _checking || Application.isFocused;
@@ -404,6 +425,13 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Ready)
             return;
+#if RATLAB_TEST_ROOM
+        if (TestTasks.Active)
+        {
+            TestTasks.Retry();
+            return;
+        }
+#endif
         if (Current == Course.Ring)
             ChangeMap(PracticeCatalog.Ring, kitchenRing: RingRun.Site == 7);
         else if (Current == Course.VaultSnack)
@@ -421,6 +449,10 @@ public sealed class Room : BaseUnityPlugin
     // 菜单与课内按键复用同一个入口，不在游玩时监听数字、地图或标点选课。
     internal static void Assist(Key key)
     {
+#if RATLAB_TEST_ROOM
+        if (TestTasks.Active)
+            return;
+#endif
         if (!Ready || PracticeHub.Open || Current is Course.Doors or Course.DrunkRun or Course.VaultSnack || VariantLesson.Active)
             return;
         if (PhoneRelay.Active)
@@ -476,7 +508,9 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Sprint && key == Key.G)
         {
+#if !RATLAB_TEST_ROOM
             TrickLesson.Next();
+#endif
             return;
         }
         if (TrickLesson.Experimental)
@@ -847,7 +881,11 @@ public sealed class Room : BaseUnityPlugin
         _tauntFrame = -1;
         // 每次从快捷方式直达的课次相同。电话练习单独抽种子，避免重开游戏总是同一串号码。
         Session.Epoch = phoneRelay ? (uint)UnityEngine.Random.Range(1, int.MaxValue) : (uint)Round.Id;
-        bool special = course is Course.Ring or Course.LockTrap or Course.DrunkRun or Course.VaultSnack ||
+        bool special =
+#if RATLAB_TEST_ROOM
+            course == Course.TestTask ||
+#endif
+            course is Course.Ring or Course.LockTrap or Course.DrunkRun or Course.VaultSnack ||
             phoneRelay || trial != ChefTrial.None || variant != TaskFeatures.None || trick != TrickMode.Original;
         var job = special ? Job.None : course switch
         {
@@ -1013,6 +1051,9 @@ public sealed class Room : BaseUnityPlugin
 
     // 捡过的戒指、吃掉的奶酪和已开启的暗门都随原版餐厅重建。
     internal static bool NeedsReload(PracticeEntry entry) =>
+#if RATLAB_TEST_ROOM
+        TestTasks.Active || TestTasks.IsEntry(entry) ||
+#endif
         entry.ReorderChoice != 0 || ReorderLab.Requested || entry == PracticeCatalog.Ring ||
         entry == PracticeCatalog.Vault || Current is Course.Ring or Course.VaultSnack;
 
@@ -1048,6 +1089,9 @@ public sealed class Room : BaseUnityPlugin
 
     private static void EndMap(bool keepTarot = false)
     {
+#if RATLAB_TEST_ROOM
+        TestTasks.Reset();
+#endif
         if (Current == Course.Capture)
             PoisonDrill.Clear();
         if (Current == Course.Tarot)
@@ -1153,7 +1197,11 @@ public sealed class Room : BaseUnityPlugin
                 BranchMap.Draw(false);
                 PracticeHud.Hide();
                 NativeHud.Hide();
+#if RATLAB_TEST_ROOM
+                PracticeMenu.DrawTestRoom();
+#else
                 PracticeMenu.Draw();
+#endif
                 return;
             }
         }
