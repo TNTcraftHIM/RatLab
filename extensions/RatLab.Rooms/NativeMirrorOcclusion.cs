@@ -8,24 +8,21 @@ namespace RatLab.Rooms;
 // 镜厅净高 4.30 米，两个连帽 2.86 米的厨师会交叠。只裁倒影，保留真人和原材质的深度遮挡。
 internal sealed class NativeMirrorOcclusion
 {
-    private readonly Transform _head;
+    private readonly Transform _head, _mirrorHead;
+    private readonly Part _face, _hat;
     private readonly List<Part> _parts = new();
-
-    // 原版模型在 head.x 局部坐标中的头和帽。沿轮廓内收一点，低头、转身时五官仍能露在外面。
-    private static readonly Vector3 Face = new(0, .55f, .075f), Hat = new(-.023f, 1.29f, .07f);
-    private static readonly Vector3 FaceScale = new(1f / .56f, 1f / .70f, 1f / .50f);
-    private static readonly Vector3 HatScale = new(1f / .735f, 1f / .47f, 1f / .73f);
 
     // 一个厨师共用一套裁切缓冲。每个跨界三角面至多增加两个顶点，分成两个三角面。
     private readonly List<Vector3> _points, _normals;
     private readonly List<Vector4> _tangents;
     private readonly List<Vector2> _uv;
     private readonly List<int> _visible;
-    private readonly float[] _squaredDistance;
+    private readonly float[] _distance;
 
     internal NativeMirrorOcclusion(Transform head, Transform mirrorHead, List<(Renderer Source, Renderer Copy)> parts)
     {
         _head = head;
+        _mirrorHead = mirrorHead;
         int vertices = 0, indices = 0;
         foreach (var (source, copy) in parts)
         {
@@ -35,7 +32,12 @@ internal sealed class NativeMirrorOcclusion
                 continue;
             vertices = Mathf.Max(vertices, skin.sharedMesh.vertexCount);
             indices = Mathf.Max(indices, (int)skin.sharedMesh.GetIndexCount(0));
-            _parts.Add(new Part(skin, source.name is "hat" or "nose" or "eyes" or "eyebrows" ? mirrorHead : null));
+            var part = new Part(skin, source.name is "hat" or "nose" or "eyes" or "eyebrows" ? mirrorHead : null);
+            _parts.Add(part);
+            if (source.name == "head")
+                _face = part;
+            if (source.name == "hat")
+                _hat = part;
         }
         int count = vertices + indices / 3 * 2;
         _points = new(count);
@@ -43,7 +45,7 @@ internal sealed class NativeMirrorOcclusion
         _tangents = new(count);
         _uv = new(count);
         _visible = new(indices * 2);
-        _squaredDistance = new float[vertices];
+        _distance = new float[vertices];
     }
 
     private sealed class Part
@@ -86,45 +88,53 @@ internal sealed class NativeMirrorOcclusion
 
     internal void Follow()
     {
-        var center = _head.TransformPoint(new Vector3(0, .8f, .07f));
-        float radius = _head.lossyScale.y * 1.2f;
-        var camera = GameCamera.instance ? GameCamera.instance.Cam : null;
-        var eye = camera ? camera.transform.position : default;
-        // 厨师本人看不到真头，但看得见倒影，给近裁面也留出空间。
-        float near = camera ? Mathf.Max(.22f, camera.nearClipPlane * 2f) : 0;
-        var toHead = _head.worldToLocalMatrix;
+        // 两副骨架已在本帧对齐。把倒影头帽的顶点映回真人，完整矩阵保留头骨的负缩放。
+        // 沿真人最高点水平切断，避免从鼠的低视角透过倒影再次看到一张脸。
+        var toReal = _head.localToWorldMatrix * _mirrorHead.worldToLocalMatrix;
+        float top = Mathf.Max(Top(_face, toReal), Top(_hat, toReal));
         foreach (var part in _parts)
         {
+            part.Surface.enabled = false;
             if (!part.Skin.enabled)
-            {
-                part.Surface.enabled = false;
                 continue;
-            }
-            var bounds = part.Skin.bounds;
-            if (bounds.SqrDistance(center) > radius * radius && bounds.SqrDistance(eye) > near * near)
+            if (part != _face && part != _hat)
             {
-                part.Surface.enabled = false;
-                continue;
+                var bounds = part.Skin.bounds;
+                if (bounds.min.y >= top)
+                    continue;
+                if (bounds.max.y <= top)
+                {
+                    part.Skin.enabled = false;
+                    continue;
+                }
+                part.Sample();
             }
-            part.Sample();
-            var transform = part.Surface.transform;
-            part.Surface.enabled = Trim(part, toHead * transform.localToWorldMatrix, transform.InverseTransformPoint(eye), near);
+            part.Surface.enabled = Trim(part, top);
         }
     }
 
-    private bool Trim(Part part, Matrix4x4 toHead, Vector3 eye, float near)
+    private static float Height(Vector4 row, Vector3 p) => row.x * p.x + row.y * p.y + row.z * p.z + row.w;
+
+    private float Top(Part part, Matrix4x4 toReal)
     {
+        part.Sample();
+        var row = (toReal * part.Surface.transform.localToWorldMatrix).GetRow(1);
+        part.Pose.GetVertices(_points);
+        float top = float.NegativeInfinity;
+        foreach (var point in _points)
+            top = Mathf.Max(top, Height(row, point));
+        return top;
+    }
+
+    private bool Trim(Part part, float top)
+    {
+        var row = part.Surface.transform.localToWorldMatrix.GetRow(1);
         part.Pose.GetVertices(_points);
         int hidden = 0;
         for (int i = 0; i < _points.Count; i++)
         {
-            var p = toHead.MultiplyPoint3x4(_points[i]);
-            float squared = Mathf.Min(Vector3.Scale(p - Face, FaceScale).sqrMagnitude,
-                Vector3.Scale(p - Hat, HatScale).sqrMagnitude);
-            if (near > 0)
-                squared = Mathf.Min(squared, (_points[i] - eye).sqrMagnitude / (near * near));
-            _squaredDistance[i] = squared;
-            if (squared < 1)
+            _distance[i] = Height(row, _points[i]) - top;
+            if (_distance[i] < 0)
                 hidden++;
         }
         if (hidden == 0)
@@ -154,7 +164,7 @@ internal sealed class NativeMirrorOcclusion
     // 跨界时把单独一侧的点轮换到 a，顶点绕序不变。留下一角或一个四边形。
     private void Clip(int a, int b, int c)
     {
-        bool x = _squaredDistance[a] < 1, y = _squaredDistance[b] < 1, z = _squaredDistance[c] < 1;
+        bool x = _distance[a] < 0, y = _distance[b] < 0, z = _distance[c] < 0;
         if (x == y && x == z)
         {
             if (!x)
@@ -166,7 +176,7 @@ internal sealed class NativeMirrorOcclusion
         else if (x == z)
             (a, b, c) = (b, c, a);
         int ab = Edge(a, b), ac = Edge(a, c);
-        if (_squaredDistance[a] >= 1)
+        if (_distance[a] >= 0)
             Triangle(a, ab, ac);
         else
         {
@@ -177,10 +187,7 @@ internal sealed class NativeMirrorOcclusion
 
     private int Edge(int a, int b)
     {
-        // 只在跨界边上开方。直接插值距离平方会让切点陷进头帽，沿半径切也会偏。
-        float da = Mathf.Sqrt(_squaredDistance[a]) - 1f;
-        float db = Mathf.Sqrt(_squaredDistance[b]) - 1f;
-        float t = da / (da - db);
+        float t = _distance[a] / (_distance[a] - _distance[b]);
         _points.Add(Vector3.LerpUnclamped(_points[a], _points[b], t));
         if (_normals.Count != 0)
             _normals.Add(Vector3.LerpUnclamped(_normals[a], _normals[b], t).normalized);

@@ -81,10 +81,10 @@ internal static partial class RoomChecks
         yield return null;
         Check($"mirror chef keeps full size head to foot, {chefSize:F3} m vs {reflectedSize:F3} m",
             chefSize > 0 && Mathf.Abs(chefScale - 1f) < .01f && Mathf.Abs(reflectedSize - chefSize) < .01f);
-        Object.Destroy(probe);
         DrillInput.Move = Vector2.zero;
-        Snapshot("mirror-look-up");
-        yield return MirrorChefOverlap(chef, Figure(chef));
+        Snapshot("mirror-look-up", width: 640, height: 360);
+        yield return MirrorChefOverlap(chef, Figure(chef), probe);
+        Object.Destroy(probe);
 
         // 家具也照天花板上下翻：桌面、椅子朝向和站在桌上的鼠要同时对得上，差几厘米鼻子就会戳穿倒挂的桌面。
         var hung = root.Find(NativeMirrorHall.CeilingGroupName);
@@ -117,36 +117,43 @@ internal static partial class RoomChecks
             root.Cast<Transform>().Count(t => t.name.StartsWith(NativeMirrorFigures.FigurePrefix)) == 5 &&
             Drawn(Figure(hidden)) >= bare + hat - 1);
 
-        // 原版吧台下是实体鼠道，不会像传送管那样标记进洞。拿同一只戴帽的陪练鼠查洞内和洞外，
-        // 本体仍能画，只有倒影（包括帽子）应当消失。最后上台面，排除按平面范围整块藏掉的做法。
+        // 原版镜头有时会隐藏洞口的陪练鼠。再让本人进出同一个拱顶，第一人称看不见自己时也要有洞外倒影。
         var bar = GameObject.Find("new_bar").transform;
         var cabinet = bar.GetComponent<MeshCollider>();
         var mouth = bar.Find("Plane.152").GetComponent<MeshCollider>();
-        var figureWithHat = Figure(hidden);
-        int visible = Drawn(figureWithHat);
-        // Build 27255890 的主柜底、洞口拱顶和台面分别高 0.294、0.239、1.394 米。
-        foreach (var (part, feetAt, roof) in new[]
+        IEnumerator Bar(RatController mouse, bool self)
         {
-            ("inside", new Vector3(5.67f, 0f, -7.4f), cabinet),
-            ("north mouth", new Vector3(5.672f, 0f, -4.69f), mouth),
-            ("outside north", new Vector3(5.672f, 0f, -4.31f), null),
-            ("west mouth", new Vector3(5.30f, 0f, -9.245f), mouth),
-            ("outside west", new Vector3(4.96f, 0f, -9.245f), null),
-            ("countertop", new Vector3(5.67f, 1.394f, -6.8f), null)
-        })
-        {
-            ReorderPosition(hidden, feetAt, Vector3.forward);
-            yield return Delay(.3f);
-            var bounds = hidden.CharacterController.bounds;
-            var up = new Ray(bounds.center, Vector3.up);
-            bool overhead = roof ? roof.Raycast(up, out _, .3f) :
-                !cabinet.Raycast(up, out _, .3f) && !mouth.Raycast(up, out _, .3f);
-            int drawn = Drawn(figureWithHat);
-            Check($"mirror bar {part} at {bounds.center:F3} draws {drawn}/{visible} parts", overhead &&
-                LayoutDrills.Flat(bounds.center - feetAt).magnitude < .03f && Mathf.Abs(bounds.min.y - feetAt.y) < .08f &&
-                !hidden.GetCurrentTeleport() && hidden.RatAnimation.RatRenderers.Any(r => r && r.enabled && !r.forceRenderingOff) &&
-                Gap(figureWithHat, hidden.AllVisuals) < .05f && visible > 0 && drawn == (roof ? 0 : visible));
+            var figure = Figure(mouse);
+            int visible = Drawn(figure);
+            // Build 27255890 的主柜底、洞口拱顶和台面分别高 0.294、0.239、1.394 米。
+            foreach (var (part, feetAt, roof) in new[]
+            {
+                ("inside", new Vector3(5.67f, 0f, -7.4f), cabinet),
+                ("north mouth", new Vector3(5.672f, 0f, -4.69f), mouth),
+                ("outside north", new Vector3(5.672f, 0f, -4.31f), null),
+                ("west mouth", new Vector3(5.30f, 0f, -9.245f), mouth),
+                ("outside west", new Vector3(4.96f, 0f, -9.245f), null),
+                ("countertop", new Vector3(5.67f, 1.394f, -6.8f), null)
+            })
+            {
+                ReorderPosition(mouse, feetAt, Vector3.forward);
+                yield return Delay(.3f);
+                var bounds = mouse.CharacterController.bounds;
+                var up = new Ray(bounds.center, Vector3.up);
+                bool overhead = roof ? roof.Raycast(up, out _, .3f) :
+                    !cabinet.Raycast(up, out _, .3f) && !mouth.Raycast(up, out _, .3f);
+                bool real = mouse.RatAnimation.RatRenderers.Any(r => r && r.enabled && !r.forceRenderingOff);
+                int drawn = Drawn(figure);
+                float gap = Gap(figure, mouse.AllVisuals);
+                Check($"mirror bar {part} at {bounds.center:F3} draws {drawn}/{visible} parts " +
+                    $"self={self} real={real} roof={overhead} gap={gap:F3} teleport={(bool)mouse.GetCurrentTeleport()}",
+                    overhead && LayoutDrills.Flat(bounds.center - feetAt).magnitude < .03f &&
+                    Mathf.Abs(bounds.min.y - feetAt.y) < .08f && !mouse.GetCurrentTeleport() &&
+                    (self ? mouse.InFirstPerson() : real || roof == mouth) &&
+                    gap < .05f && visible > 0 && drawn == (roof ? 0 : visible));
+            }
         }
+        yield return Bar(hidden, false);
 
         // 完全隐身和套身都是关掉本体的绘制，倒影要跟着消失。
         var meshes = hidden.AllVisuals.GetComponentsInChildren<Renderer>();
@@ -160,6 +167,7 @@ internal static partial class RoomChecks
         ReorderPosition(hidden, new Vector3(-2f, 0f, -5f), Vector3.right);
         yield return Delay(.3f);
         Check("a rat in the kitchen has no reflection over the dining room", Drawn(Figure(hidden)) == 0);
+        yield return Bar(rat, true);
         yield return ReorderBookView("mirror");
 
         // 死亡和掉线都要当场撤掉，不留物件。只动没人控制的两只鼠，练习房不会给它们生成幽灵。
@@ -171,34 +179,99 @@ internal static partial class RoomChecks
             root.Cast<Transform>().Count(t => t.name.StartsWith(NativeMirrorFigures.FigurePrefix)) == 3);
     }
 
-    // 站直时头帽和倒影有交叠，趴下后上下分开。只检查实际绘制的网格，不读取遮挡器的内部状态。
-    private static IEnumerator MirrorChefOverlap(ChefController chef, Transform figure)
+    // 站直和起身时量到真的帽顶。只查绘制中的三角面，裁掉的顶点仍留在网格里。
+    private static IEnumerator MirrorChefOverlap(ChefController chef, Transform figure, MirrorFigureProbe probe)
     {
         static bool Draws(Renderer r) => r && r.enabled && r.gameObject.activeInHierarchy && !r.forceRenderingOff;
-        var originals = chef.Visuals.GetComponentsInChildren<SkinnedMeshRenderer>(true)
-            .Where(r => r.name is "head" or "hat").Select(r => (Part: r, Mesh: r.sharedMesh)).ToArray();
+        var originals = chef.Visuals.GetComponentsInChildren<SkinnedMeshRenderer>()
+            .Where(r => Draws(r) && (r.gameObject.layer == 8 || r.name == "body"))
+            .Select(r => (Part: r, Mesh: r.sharedMesh)).ToArray();
         var skins = figure.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-        bool Intact() => originals.Length == 2 && originals.All(o => Draws(o.Part) && o.Part.sharedMesh == o.Mesh);
-        bool Trimmed() => figure.GetComponentsInChildren<MeshRenderer>().Any(r => Draws(r) &&
-            r.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh && filter.sharedMesh.GetIndexCount(0) > 0 &&
-            skins.Any(s => !s.enabled && s.name is ("head" or "hat" or "neck" or "ears") &&
-                s.sharedMaterial == r.sharedMaterial));
+        var surfaces = figure.GetComponentsInChildren<MeshRenderer>(true);
         var posture = chef.MovementStateVar.Value;
-        Check("standing chef keeps the real head and hat while only the overlapping reflection is trimmed",
-            posture == ChefMovementState.Default && Intact() && Trimmed() && skins.Any(Draws));
+        var pose = new Mesh();
+
+        // BakeMesh(false) 的顶点已含缩放，和分身姿势检查一样只补世界旋转和平移。
+        float Height(SkinnedMeshRenderer part, bool highest)
+        {
+            part.BakeMesh(pose, useScale: false);
+            var t = part.transform;
+            var origin = t.position;
+            var rotation = t.rotation;
+            var heights = pose.vertices.Select(v => (origin + rotation * v).y);
+            return highest ? heights.Max() : heights.Min();
+        }
+
+        IEnumerator Measure(string step, bool prone)
+        {
+            yield return Delay(.6f);
+            float top = 0, bottom = float.PositiveInfinity;
+            bool intact = false, complete = false;
+            probe.Sample = () =>
+            {
+                intact = originals.Count(o => o.Part.name is "head" or "hat") == 2 &&
+                    originals.All(o => Draws(o.Part) && o.Part.sharedMesh == o.Mesh);
+                top = originals.Where(o => o.Part.name is "head" or "hat").Max(o => Height(o.Part, true));
+                complete = originals.All(o => skins.Any(s => Draws(s) && s.sharedMesh == o.Mesh)) &&
+                    !surfaces.Any(Draws);
+                foreach (var skin in skins.Where(s => Draws(s) && originals.Any(o => o.Mesh == s.sharedMesh)))
+                    bottom = Mathf.Min(bottom, Height(skin, false));
+                foreach (var surface in surfaces.Where(Draws))
+                {
+                    var mesh = surface.GetComponent<MeshFilter>().sharedMesh;
+                    var vertices = mesh.vertices;
+                    var world = surface.transform.localToWorldMatrix;
+                    foreach (int index in mesh.triangles)
+                        bottom = Mathf.Min(bottom, world.MultiplyPoint3x4(vertices[index]).y);
+                }
+            };
+            yield return null;
+            Check($"mirror chef {step} keeps real head and hat, top={top:F3} reflected bottom={bottom:F3} complete={complete}",
+                intact && chef.MovementStateVar.Value == (prone ? ChefMovementState.Prone : ChefMovementState.Default) &&
+                (prone ? complete && bottom > top : !complete && Mathf.Abs(bottom - top) < .01f));
+            if (step != "restored" && Room.HasArg("-ratlab-preview"))
+                MirrorChefPictures(chef, step);
+        }
+
         try
         {
+            // 从东西两桌以南的通道看向厨师，鼠眼和正面照都对准上下两层之间。
+            var center = new Vector3(8.03f, 0f, 2.4f);
+            ReorderPosition(chef, center, Vector3.left);
+            ReorderPosition(Exercises.Mice[0], center + Vector3.left * 3f,
+                Vector3.right * 3f + Vector3.up * (NativeMirrorHall.CeilingY * .5f));
+            yield return Measure("standing", false);
             chef.MovementStateVar.Value = ChefMovementState.Prone;
-            yield return Delay(.6f);
-            Check("prone chef restores the complete reflected head and hat without leftover cut surfaces",
-                Intact() && originals.All(o => skins.Any(s => Draws(s) && s.sharedMesh == o.Mesh)) &&
-                !figure.GetComponentsInChildren<MeshRenderer>().Any(Draws));
+            yield return Measure("prone", true);
+            chef.MovementStateVar.Value = posture;
+            yield return Measure("restored", false);
         }
         finally
         {
             chef.MovementStateVar.Value = posture;
+            Object.Destroy(pose);
         }
-        yield return Delay(.6f);
-        Check("standing back up trims the reflection again", Intact() && Trimmed());
+    }
+
+    private static void MirrorChefPictures(ChefController chef, string step)
+    {
+        var camera = GameCamera.instance.Cam;
+        var view = camera.transform;
+        var saved = new Pose(view.position, view.rotation);
+        float fov = camera.fieldOfView;
+        try
+        {
+            Snapshot($"mirror-{step}-rat", width: 640, height: 360);
+            var center = chef.Visuals.position;
+            center.y = NativeMirrorHall.CeilingY * .5f;
+            view.SetPositionAndRotation(center + Vector3.left * 4f, Quaternion.LookRotation(Vector3.right));
+            camera.fieldOfView = 70f;
+            Snapshot($"mirror-{step}-front", width: 640, height: 360);
+        }
+        finally
+        {
+            camera.fieldOfView = fov;
+            view.SetPositionAndRotation(saved.position, saved.rotation);
+        }
     }
 }
