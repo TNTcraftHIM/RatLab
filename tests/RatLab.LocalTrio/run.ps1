@@ -6,6 +6,7 @@ param(
     [ValidateSet('Roles','Tasks','Map','Stock',IgnoreCase=$false)][string]$JoinMode = 'Roles',
     [switch]$Marks,
     [switch]$Miss,
+    [switch]$RescueTiming,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
     [Parameter(ParameterSetName='Launch',Mandatory)][switch]$Run
 )
@@ -13,6 +14,7 @@ $ErrorActionPreference = 'Stop'
 if ($PSBoundParameters.ContainsKey('JoinMode') -and $Scenario -cne 'LateJoin') { throw 'Only LateJoin supports -JoinMode.' }
 if ($Marks -and $Scenario -cne 'Local') { throw 'Only Local supports -Marks.' }
 if ($Miss -and !$Marks) { throw '-Miss requires -Marks.' }
+if ($RescueTiming -and $Scenario -cne 'Care') { throw '-RescueTiming requires Care.' }
 if (!$IsWindows) { throw 'Use Windows.' }
 . "$PSScriptRoot/TrioPaths.ps1"
 $dest = Resolve-TrioDestination $Destination
@@ -80,6 +82,7 @@ try {
             '-logFile',('"{0}"' -f "$dest/$token-$role.log"))
         if ($Marks) { $options += '-trio-marks' }
         if ($Miss) { $options += '-trio-miss' }
+        if ($RescueTiming) { $options += '-trio-rescue' }
         $process = Start-Process -FilePath "$dir/Rat Game.exe" -WorkingDirectory $dir -ArgumentList $options -WindowStyle Hidden -PassThru
         $peers[$role] = $process
         $process.PriorityClass = 'BelowNormal'
@@ -113,5 +116,6 @@ if ($peers.Count -ne 3 -or @($peers.Values | Where-Object { $_.ExitCode -ne 0 })
 }
 $arguments = @{ Destination = $dest; Token = $token }
 if ($Marks) { $arguments.Marks = $true; $arguments.Miss = $Miss }
+if ($RescueTiming) { $arguments.RescueTiming = $true }
 if ($Scenario -ceq 'LateJoin') { $arguments.JoinMode = $JoinMode }
 & $case.checker @arguments

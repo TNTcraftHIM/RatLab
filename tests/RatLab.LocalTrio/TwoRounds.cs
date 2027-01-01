@@ -10,7 +10,14 @@ public sealed partial class TrioProbe
 {
     private static bool ValidPermit(string mode) => mode == "plain";
     private static string Progress => $"{Tag}={_seatRound} epoch={Epoch} job={Job} fresh={Fresh} frames={_frames}";
-    private static int Rounds => Scenario == "Duel" ? 4 : Scenario is "Spirit" or "Care" ? 1 : 2;
+    private static readonly bool RescueTiming = Scenario == "Care" && Environment.GetCommandLineArgs().Contains("-trio-rescue");
+    private static int Rounds => Scenario switch
+    {
+        "Duel" => 4,
+        "Spirit" => 1,
+        "Care" when !RescueTiming => 1,
+        _ => 2
+    };
     private static string Outcome => $"{Tag}={Rounds}";
     private static int _seatRound = 1;
     private static int _taunts, _shifts, _requests;

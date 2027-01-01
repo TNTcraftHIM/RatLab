@@ -32,6 +32,9 @@ public sealed partial class TrioProbe
     private static void InstallScenario(Harmony harmony, string[] args)
     {
         WatchPackets(harmony);
+        if (RescueTiming)
+            harmony.Patch(AccessTools.Method(Advanced("CageCheck"), "Tick"),
+                postfix: new HarmonyMethod(typeof(TrioProbe), nameof(SampleRescue)));
         harmony.Patch(AccessTools.Method(typeof(GameManager), "TryAlertBot"),
             prefix: new HarmonyMethod(typeof(TrioProbe), nameof(AlertAt)));
         harmony.Patch(AccessTools.Method(Advanced("TrapView"), "Cry"),
@@ -77,6 +80,8 @@ public sealed partial class TrioProbe
     private static void ResetMeasurements()
     {
         _alerts = _pulses = _starts = _stops = _untrap = _treat = _cries = _squeaks = 0;
+        _chefReady = false;
+        _retired = null;
         _warnings = _warningFrame = 0;
         _warningStage = null;
         _injury = -1;
@@ -119,6 +124,22 @@ public sealed partial class TrioProbe
                 ReadRoleSettings(sender, packet,
                     ("Tarot", "cooldown", "TarotCooldown", 30),
                     ("Listen", "warning", "WarningTenths", 5));
+                break;
+            case "Choice" when Host && _seatRound == 2 && !_chefReady &&
+                sender != Net.LocalClientId && sender == Game.ChefClientIdVar.Value && packet.Epoch == Epoch && packet.Choice == 4:
+                _chefReady = true;
+                Log($"rescue chef ready epoch={packet.Epoch} sender={sender} choice={packet.Choice}");
+                break;
+            case "Sight" when Host && _seatRound == 2:
+                if (_retired is { } old && Game.CurrentGameState.Value == GameState.InLobby && Epoch == 0)
+                {
+                    ulong rat = packet.Get<ulong>("Rat");
+                    _badPacket |= packet.Epoch != _epoch || sender != old.Owner || packet.Get<ulong>("Chef") != old.Chef ||
+                        (rat != old.Pilot && rat != old.Partner) || packet.Get<byte>("Seen") > 1 ||
+                        packet.Get<double>("SampledAt") is not (>= 0 and < double.PositiveInfinity);
+                }
+                else
+                    _badPacket |= !SightPacket.Matches(packet, sender, Epoch, Game);
                 break;
             case "Effect" when fromHost && packet.Name("Kind") == "Trap":
                 if (packet.Get<float>("Yaw") == -2)
@@ -216,6 +237,18 @@ public sealed partial class TrioProbe
         return 0;
     }
 
+    private static Func<bool> AimDoor(CageDoorInteractable door)
+    {
+        var entry = door.GetComponent<Collider>();
+        var point = entry.bounds.center;
+        var normal = Vector3.ProjectOnPlane(point - Game.RatCage.transform.position, Vector3.up).normalized;
+        var pos = Floor(point + normal * .24f);
+        _shell.TeleportTo(pos, Quaternion.LookRotation(point - pos - Vector3.up * .085f));
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+        return AimUse(door, () => entry.bounds.center);
+    }
+
     private static IEnumerable<Func<bool>> OpenCage()
     {
         var cage = Game.RatCage;
@@ -237,17 +270,8 @@ public sealed partial class TrioProbe
             cage.StartInteract(_chef);
         yield return Until("native capture", () => _actor.IsInCage() && !_actor.IsHeldByChef &&
             !_chef.HeldRat && !door.IsOpenVar.Value && !_shell.IsInCage() && Freed() == 0);
-        var entry = door.GetComponent<Collider>();
         if (Partner)
-        {
-            var point = entry.bounds.center;
-            var normal = Vector3.ProjectOnPlane(point - cage.transform.position, Vector3.up).normalized;
-            var pos = Floor(point + normal * .24f);
-            _shell.TeleportTo(pos, Quaternion.LookRotation(point - pos - Vector3.up * .085f));
-            Physics.SyncTransforms();
-            GameCamera.instance.HardsetPosition();
-            yield return AimUse(door, () => entry.bounds.center);
-        }
+            yield return AimDoor(door);
         _listening = true;
         yield return SeatGate("locked");
         if (Partner)
@@ -286,6 +310,12 @@ public sealed partial class TrioProbe
             {
                 actions.devices = new InputDevice[] { Keyboard.current, Mouse.current };
                 actions.Enable();
+            }
+            if (_seatRound == 2)
+            {
+                foreach (var wait in TimedRescues())
+                    yield return wait;
+                yield break;
             }
             foreach (var wait in OpenCage())
                 yield return wait;

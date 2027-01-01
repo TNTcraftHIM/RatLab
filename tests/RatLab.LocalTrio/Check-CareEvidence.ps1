@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
+    [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token,
+    [switch]$RescueTiming
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Care
@@ -79,4 +80,39 @@ foreach ($peer in $peers) {
     $null = Read-SeatRecord $peer 'OK care state retired in lobby' 'care cleanup'
     $null = Read-SeatRecord $peer 'careLobby r=1 epoch=0 clear=True' 'lobby cleanup'
 }
-Complete-SeatEvidence 1
+if (!$RescueTiming) {
+    Complete-SeatEvidence 1
+    return
+}
+
+$previous = $seats.epoch
+$seats = Read-SeatRoster 2 Listen Tarot
+foreach ($helper in $peers[0],$peers[2]) {
+    Test-CareTone $helper cage
+    $timing = Read-SeatRecord $helper ("careTiming helper=$($helper.actor) fill=(?<fill>$number) " +
+        'green=(?<wait>\d+)/(?<green>\d+) timeout=(?<last>\d+)/(?<end>\d+) local=(?<enter>\d+)/(?<leave>\d+) held=E') 'green window'
+    $fill = Read-SeatNumber $timing.fill
+    if ($fill -lt .4 -or $fill -ge 1 -or [int]$timing.wait -ge 850 -or [int]$timing.green -lt 850 -or
+        [int]$timing.green -gt [int]$timing.last -or [int]$timing.last -ge 1150 -or [int]$timing.end -lt 1150 -or
+        [int]$timing.enter -ge [int]$timing.leave -or
+        (!$helper.hostSide -and ($timing.enter -cne $timing.green -or $timing.leave -cne $timing.end))) {
+        throw "Wrong green window at $($helper.role)"
+    }
+    foreach ($peer in $peers) {
+        $reports = [int]($peer.hostSide -and !$helper.hostSide)
+        $duration = if ($peer.hostSide) { '3[.,]75' } else { '5' }
+        $event = Read-SeatRecord $peer ("careRescue helper=$($helper.actor) spare=(?<spare>$id) base=5 duration=$duration " +
+            "reports=$reports alert=$($peer.job -ceq 'Chef') saved=2") 'two rat rescue'
+        if ($helper.hostSide -and $peer.hostSide) {
+            $spare = $event.spare
+            if (!$seats.actors.Add($spare)) { throw 'Extra rat shares a player body' }
+        }
+        if ($event.spare -cne $spare) { throw "Inconsistent extra rat at $($peer.role)" }
+    }
+}
+foreach ($peer in $peers) {
+    $null = Read-SeatRecord $peer 'OK lobby retires match' 'round retirement'
+    $null = Read-SeatRecord $peer 'OK care state retired in lobby' 'care cleanup'
+    $null = Read-SeatRecord $peer 'careLobby r=2 epoch=0 clear=True' 'lobby cleanup'
+}
+Complete-SeatEvidence 2
