@@ -133,6 +133,11 @@ function Invoke-RoomsCase([string]$Mode) {
             }
             Write-Host "$role exit $($proc.ExitCode)"
         }
+        if ($Mode -cin 'shuffled-furniture','reorder-17' -and $peers.Count -eq 2) {
+            # Keep the process result even if Unity fails after logging PASS.
+            @{ token=$token; host=$peers.host.ExitCode; one=$peers.one.ExitCode } |
+                ConvertTo-Json | Set-Content -LiteralPath "$target/$token-exit.json" -Encoding utf8
+        }
     }
     if ($peers.Count -ne 2 -or $peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Rooms pair failed. Check $token-*.log" }
     & "$PSScriptRoot/Check-RoomsEvidence.ps1" -Destination $target -Token $token -PluginVersion $version

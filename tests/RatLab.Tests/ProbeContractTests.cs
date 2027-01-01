@@ -308,6 +308,29 @@ public sealed class ProbeContractTests
     }
 
     [Fact]
+    public void GravityParkourEvidenceFollowsTheNativeDeckOrder()
+    {
+        static string[] Stages(string file, string pattern)
+        {
+            string text = File.ReadAllText(Path.Combine(Root, "tests/RatLab.RoomsPair", file));
+            return Regex.Matches(text, pattern).Select(m => m.Groups[1].Value).ToArray();
+        }
+
+        string layout = File.ReadAllText(Path.Combine(Root, "extensions/RatLab.Rooms/NativeGravityAnomaly.cs"));
+        var skyDecks = Regex.Matches(layout, @"""Sky deck (\d+)""");
+        Assert.NotEmpty(skyDecks);
+        string[] jumps = new[] { "float1", "float2" }.Concat(skyDecks.Select(m => "sky" + m.Groups[1].Value)).ToArray();
+        string[] route = jumps.Prepend("ramp").Append("floor").ToArray();
+
+        const string landing = @"\(\s*['""](ramp|float\d+|sky\d+|floor)['""]\s*,";
+        const string sample = "Test-GravityAnomalyEvidence.ps1";
+        Assert.Equal(route, Stages("GravityAnomaly.cs", landing));
+        Assert.Equal(route, Stages("GravityAnomalyEvidence.ps1", landing));
+        Assert.Equal(jumps, Stages(sample, @"\bGRAVITY_AIR\s+stage=(\w+)\s+owner="));
+        Assert.Equal(route, Stages(sample, @"\bGRAVITY_PARKOUR\s+stage=(\w+)\s+owner="));
+    }
+
+    [Fact]
     public void RoomsPairTabFloorPlansMatchNativeDrawContract()
     {
         var words = new Dictionary<string, (string Zh, string En)>(StringComparer.Ordinal);

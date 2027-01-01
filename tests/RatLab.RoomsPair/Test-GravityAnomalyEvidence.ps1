@@ -65,25 +65,53 @@ function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 452, [st
             "$p REORDER_PICKUP id=45 at=-1084,89,-651"
             "$p COMBO_ACTOR $(if ($actor -ceq 'chef') { 200 } else { 201 })/None/None/265"
         }
+        if ($active) {
+            "$p OK gravity route has solid decks at the measured landing points"
+            "$p GRAVITY_GAPS mm=560,641,622,671,680"
+            "$p GRAVITY_REACH decks=5 samples=25 clear=25"
+        }
         "$p GRAVITY_GIFTS active=$active theme=$theme giftPresent=True giftActive=$holidays at=$gift maxX=$giftMaxX"
         "$p OK gravity anomaly Tab floor plan omits the map title"
         if ($active) {
             "$p OK gravity anomaly Tab covers, ramp, floating platforms, jump links and five relocated tables match the room"
             "$p OK gravity anomaly Tab floor plan adds no labels"
-            "$p GRAVITY_SHAPE active=True root=True menu=$menu netObjs=0 ceilingProps=18 ceilingCols=0 ceilingY=4.380 minPropY=2.960 headroomHits=0 lights=8 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=15.620 tableOverlaps=0 aislesCm=190,179,210,209 floatCols=2 chefSightClear=True tab=$tab tabLabels=0 tabTitles=0"
+            "$p GRAVITY_SHAPE active=True root=True menu=$menu netObjs=0 ceilingProps=6 ceilingCols=0 ceilingY=4.380 minPropY=2.960 headroomHits=0 lights=8 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=15.620 tableOverlaps=0 aislesCm=190,179,210,209 floatCols=5 chefSightClear=True tab=$tab tabLabels=0 tabTitles=0"
         } else {
+            "$p OK gravity platforms and grip cleared on the stock replay"
             "$p GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0 tabLabels=0 tabTitles=0"
         }
         $extra += " table6=$table6 high1=$high1 candle=$candle gift=$gift giftOn=$holidays float1=1090,148,546 float2=962,110,580 tab=$tab"
         "$p COMBO_WORLD code=$code layout=$layout theme=$theme seed=$seed goals=4 stars=4 points=0 draw=$draw cards=$cards owners=$owner,$(1-$owner) ids=200,201,44,37,12,68,47,89 cage=0,0,0 pc=-679,110,85 box=-495,175,-1410 tape=-1265,61,191 bell=$bell sink=-535,23,-769 tables=1326,63,-597/$table6$extra"
         if ($active) {
             "$p GRAVITY_PARKOUR stage=ramp owner=$isMouse at=1101,100,425 grounded=True stunned=False peak=92"
+            "$p GRAVITY_AIR stage=float1 owner=$isMouse from=1000 apex=1870 end=1480 samples=12"
             "$p GRAVITY_PARKOUR stage=float1 owner=$isMouse at=1090,148,546 grounded=True stunned=False peak=118"
+            "$p GRAVITY_AIR stage=float2 owner=$isMouse from=1480 apex=2350 end=1100 samples=15"
             "$p GRAVITY_PARKOUR stage=float2 owner=$isMouse at=962,110,580 grounded=True stunned=False peak=124"
-            "$p GRAVITY_PARKOUR stage=floor owner=$isMouse at=860,0,580 grounded=True stunned=False peak=130"
+            "$p GRAVITY_AIR stage=sky1 owner=$isMouse from=1100 apex=1970 end=1730 samples=10"
+            "$p GRAVITY_PARKOUR stage=sky1 owner=$isMouse at=862,173,692 grounded=True stunned=False peak=124"
+            "$p GRAVITY_AIR stage=sky2 owner=$isMouse from=1730 apex=2600 end=1900 samples=13"
+            "$p GRAVITY_PARKOUR stage=sky2 owner=$isMouse at=736,190,774 grounded=True stunned=False peak=126"
+            "$p GRAVITY_AIR stage=sky3 owner=$isMouse from=1900 apex=2770 end=1830 samples=14"
+            "$p GRAVITY_PARKOUR stage=sky3 owner=$isMouse at=606,183,778 grounded=True stunned=False peak=126"
+            "$p GRAVITY_PARKOUR stage=floor owner=$isMouse at=606,0,645 grounded=True stunned=False peak=130"
             if ($isMouse) {
-                "$p GRAVITY_CHAIN steps=140 distance=6850 peak=130 jumps=2 grounded=True stunned=False"
+                "$p GRAVITY_CHAIN steps=450 distance=11650 peak=130 jumps=5 grounded=True stunned=False"
             }
+            foreach ($stage in 'float1','float2','sky1','sky2','sky3') {
+                "$p OK observed ascent and landing on chase-$stage"
+            }
+            if ($isMouse) {
+                "$p GRAVITY_CHASE stage=sky3 owner=True at=606,183,778 jumps=5"
+                "$p GRAVITY_BYPASS owner=False at=606,0,625 steps=0 distance=0 peak=0"
+            } else {
+                "$p GRAVITY_CHASE stage=sky3 owner=False at=606,183,778 jumps=0"
+                "$p GRAVITY_BYPASS owner=True at=606,0,625 steps=253 distance=7680 peak=93"
+                "$p INPUT use=gravity-grab owner=$id target=201 ticks=3"
+            }
+            "$p GRAVITY_GRAB stage=held chef=200 mouse=201 held=True caught=0 trapped=0"
+            if (!$isMouse) { "$p INPUT use=gravity-release owner=$id target=201 ticks=3" }
+            "$p GRAVITY_GRAB stage=free chef=200 mouse=201 held=False caught=0 trapped=0"
             "$p GRAVITY_CANDLE stage=before id=$candleId on=True amount=0 at=$candle"
             "$p GRAVITY_CANDLE stage=after id=$candleId on=False amount=1 at=$candle"
         }
@@ -148,7 +176,15 @@ $sharedMutations = @(
     @('maxX=14.820','maxX=15.900'),
     @('tableOverlaps=0','tableOverlaps=1'),
     @('aislesCm=190,179,210,209','aislesCm=190,152,210,209'),
-    @('floatCols=2','floatCols=3'),
+    @('ceilingProps=6','ceilingProps=18'),
+    @('floatCols=5','floatCols=2'),
+    @('floatCols=0','floatCols=1'),
+    @('solid decks at the measured landing points','unchecked decks'),
+    @('mm=560,641,622,671,680','mm=560,641,622,671'),
+    @('mm=560,641,622,671,680','mm=560,641,671,622,680'),
+    @('decks=5 samples=25 clear=25','decks=5 samples=25 clear=24'),
+    @('decks=5 samples=25 clear=25','decks=4 samples=20 clear=20'),
+    @('gravity platforms and grip cleared on the stock replay','skipped stock replay'),
     @('chefSightClear=True','chefSightClear=False'),
     @('tabLabels=0 tabTitles=0','tabLabels=1 tabTitles=0'),
     @('tabLabels=0 tabTitles=0','tabLabels=0 tabTitles=1'),
@@ -171,12 +207,34 @@ $sharedMutations = @(
     @('110,0,540','1023,0,156'),
     @('candle=689,154,-289','candle=1436,154,499'),
     @('candle=1436,154,499','candle=689,154,-289'),
-    @('jumps=2','jumps=1'),
-    @('peak=130 jumps=2','peak=410 jumps=2'),
-    @('distance=6850','distance=2000'),
+    @('jumps=5','jumps=4'),
+    @('peak=130 jumps=5','peak=410 jumps=5'),
+    @('distance=11650','distance=9500'),
     @('stage=float1 owner=True at=1090,148,546 grounded=True stunned=False','stage=float1 owner=True at=1090,148,546 grounded=True stunned=True'),
     @('stage=float2 owner=True at=962,110,580 grounded=True stunned=False','stage=float2 owner=True at=962,110,580 grounded=False stunned=False'),
-    @('stage=floor owner=True at=860,0,580','stage=floor owner=True at=860,110,580'),
+    @('stage=floor owner=True at=606,0,645','stage=floor owner=True at=606,110,645'),
+    @('GRAVITY_AIR stage=sky2','GRAVITY_AIR stage=sky3'),
+    @('GRAVITY_PARKOUR stage=sky3','SKIPPED stage=sky3'),
+    @('owner=True from=1100 apex=1970','owner=True from=1100 apex=1779'),
+    @('owner=False from=1100 apex=1970','owner=False from=1100 apex=1600'),
+    @('from=1730 apex=2600','from=1100 apex=2600'),
+    @('end=1830 samples=14','end=1700 samples=14'),
+    @('end=1900 samples=13','end=1900 samples=2'),
+    @('at=862,173,692','at=862,115,692'),
+    @('at=736,190,774','at=596,190,485'),
+    @('stage=sky3 owner=False at=606','stage=sky3 owner=True at=606'),
+    @('owner=False at=606,183,778 grounded=True','owner=False at=606,183,778 grounded=False'),
+    @('observed ascent and landing on chase-sky2','skipped chase-sky2'),
+    @('GRAVITY_CHASE stage=sky3 owner=True at=606,183,778 jumps=5','GRAVITY_CHASE stage=sky3 owner=True at=606,183,778 jumps=0'),
+    @('GRAVITY_BYPASS owner=True at=606,0,625','GRAVITY_BYPASS owner=True at=606,183,625'),
+    @('steps=253 distance=7680 peak=93','steps=253 distance=5500 peak=93'),
+    @('steps=253 distance=7680 peak=93','steps=253 distance=7680 peak=250'),
+    @('steps=0 distance=0 peak=0','steps=1 distance=0 peak=0'),
+    @('use=gravity-grab','use=gravity-release'),
+    @('use=gravity-release owner=1 target=201','use=gravity-release owner=1 target=200'),
+    @('stage=held chef=200 mouse=201','stage=held chef=200 mouse=202'),
+    @('held=False caught=0 trapped=0','held=True caught=0 trapped=0'),
+    @('held=True caught=0 trapped=0','held=True caught=1 trapped=1'),
     @('stage=after id=71 on=False amount=1','stage=after id=71 on=True amount=1'),
     @('stage=after id=71 on=False amount=1','stage=after id=72 on=False amount=1'),
     @('REORDER_REVEALED goal=ExtinguishCandles points=0 stars=4','REORDER_REVEALED goal=ExtinguishCandles points=1 stars=4'),
