@@ -26,7 +26,6 @@ internal static class NativeMirrorHall
     private const float ChandelierMinY = 2.85f;
     private const float PaintingMinY = 4.20f;
     private const float CeilingFlushGap = 0.008f;
-    private const float SurfaceAttachGap = 0.003f;
     private const float LampAvoidRadius = 0.70f;
     private const float TubeAvoidRadius = 0.65f;
     private const float MaxStoolHeight = 1.15f;
@@ -93,18 +92,6 @@ internal static class NativeMirrorHall
         new(8.03f, 1.35f, 7.05f),
         new(8.03f, 1.35f, 0.85f)
     };
-
-    private readonly struct MirroredTableRecord
-    {
-        internal readonly Bounds LiveBounds;
-        internal readonly float MirroredMinY;
-
-        internal MirroredTableRecord(Bounds liveBounds, float mirroredMinY)
-        {
-            LiveBounds = liveBounds;
-            MirroredMinY = mirroredMinY;
-        }
-    }
 
     private readonly struct ExclusionZone
     {
@@ -236,6 +223,7 @@ internal static class NativeMirrorHall
             BuildMirrorVolume(_root.transform);
             SplitLightCount = BuildSplitLights(roots, _root.transform);
             BuildMoonlight(roots, _root.transform);
+            NativeMirrorStreet.Build(roots, _root.transform);
 
             _root.SetActive(true);
             Physics.SyncTransforms();
@@ -354,8 +342,8 @@ internal static class NativeMirrorHall
         var group = new GameObject(CeilingGroupName).transform;
         group.SetParent(parent, false);
 
-        var exclusions = CollectExclusions(roots, out var lamp19XZ);
-        var mirroredTables = new List<MirroredTableRecord>(12);
+        var exclusions = CollectExclusions(roots);
+        var mirroredTables = new List<Bounds>(12);
         var seenDonors = new HashSet<Transform>();
         int count = 0;
         float minY = float.MaxValue;
@@ -366,69 +354,42 @@ internal static class NativeMirrorHall
             .Where(t => t && t.gameObject.activeInHierarchy)
             .ToArray();
 
-        float? TryRegister(Transform copy, float requiredMinY)
+        bool TryRegister(Transform copy, float requiredMinY)
         {
             var bounds = MeasureMeshBounds(copy);
             if (bounds.size.y <= 0.001f || bounds.min.y < requiredMinY)
             {
                 copy.gameObject.SetActive(false);
                 Object.Destroy(copy.gameObject);
-                return null;
+                return false;
             }
             minY = Mathf.Min(minY, bounds.min.y);
             count++;
-            return bounds.min.y;
+            return true;
         }
 
-        // 1. 先镜像全部餐厅活跃餐桌（圆桌与长桌），建立桌面反照锚点表供餐盘、烛台、菜单倒挂贴合。
+        // 1. 先镜像全部餐厅活跃餐桌（圆桌与长桌），记下哪些桌有倒影，桌上的餐盘和烛台才跟着翻。
         Transform FindRoot(string name)
         {
             var obj = Array.Find(roots, go => go && go.name == name);
             return obj ? obj.transform : null;
         }
 
-        void MirrorTable(Transform tableTop, bool nudgeIfLamp19)
-        {
-            if (!tableTop || !tableTop.gameObject.activeInHierarchy || !seenDonors.Add(tableTop))
-                return;
-            var liveBounds = MeasureMeshBounds(tableTop);
-            if (liveBounds.size.y <= 0.001f || !IsInDiningHall(liveBounds.center))
-                return;
-
-            var targetXZ = new Vector2(liveBounds.center.x, liveBounds.center.z);
-            if (nudgeIfLamp19 && Vector2.Distance(targetXZ, lamp19XZ) < LampAvoidRadius)
-                targetXZ += Vector2.up * 0.55f;
-            if (HitsExclusion(targetXZ, exclusions))
-                return;
-
-            var copy = MirrorFlippedProp(tableTop, group, targetXZ, CeilingY - CeilingFlushGap - Mathf.Max(0f, liveBounds.min.y),
-                layFlat: false, yScaleMul: 1f, allowMaxY: float.MaxValue);
-            if (!copy)
-                return;
-            if (TryRegister(copy, MinHeadroomY) is float bottom)
-                mirroredTables.Add(new MirroredTableRecord(liveBounds, bottom));
-        }
-
         foreach (var t in allTransforms)
         {
-            if (t.name == "table_round" && t.parent && t.parent.name.StartsWith("ReadyTable_2p", StringComparison.Ordinal))
-                MirrorTable(t, nudgeIfLamp19: false);
+            if (t.name is not ("table_round" or "table_rectangular (3)") || !t.parent ||
+                !t.parent.name.StartsWith("ReadyTable", StringComparison.Ordinal))
+                continue;
+            var liveBounds = MeasureMeshBounds(t);
+            if (liveBounds.size.y <= 0.001f || !IsInDiningHall(liveBounds.center) ||
+                HitsExclusion(new Vector2(liveBounds.center.x, liveBounds.center.z), exclusions))
+                continue;
+            var copy = Reflect(t, group);
+            if (copy && TryRegister(copy, MinHeadroomY))
+                mirroredTables.Add(liveBounds);
         }
 
-        foreach (string rectName in new[] { "ReadyTable (4)", "ReadyTable (5)", "ReadyTable (6)" })
-        {
-            var tableTop = FindRoot(rectName)?.Find("table_rectangular (3)");
-            MirrorTable(tableTop, nudgeIfLamp19: false);
-        }
-
-        var bigTable = FindRoot("BigTable");
-        if (bigTable)
-        {
-            MirrorTable(bigTable.Find("ReadyTable (12)")?.Find("table_rectangular (3)"), nudgeIfLamp19: true);
-            MirrorTable(bigTable.Find("ReadyTable (13)")?.Find("table_rectangular (3)"), nudgeIfLamp19: false);
-        }
-
-        // 2. 座椅与高凳（排除过高 kruk_round (1)），按各自真实地面支撑高度 1:1 倒悬。
+        // 2. 座椅与高凳（排除过高 kruk_round (1)）。
         foreach (var t in allTransforms)
         {
             bool isChair = t.name.StartsWith("stoel_thick", StringComparison.Ordinal) ||
@@ -447,14 +408,12 @@ internal static class NativeMirrorHall
             if (HitsExclusion(targetXZ, exclusions))
                 continue;
 
-            var copy = MirrorFlippedProp(t, group, targetXZ,
-                CeilingY - CeilingFlushGap - Mathf.Max(0f, liveBounds.min.y),
-                layFlat: false, yScaleMul: 1f, allowMaxY: float.MaxValue);
+            var copy = Reflect(t, group);
             if (copy)
                 TryRegister(copy, MinHeadroomY);
         }
 
-        // 3. 餐盘：严格挂靠在已镜像桌面正下方，避免无桌悬浮孤盘。
+        // 3. 餐盘：只翻有倒影的桌上那些，避免无桌悬浮孤盘。
         foreach (var t in allTransforms)
         {
             if (!t.name.StartsWith("plate_new", StringComparison.OrdinalIgnoreCase) || !seenDonors.Add(t))
@@ -465,17 +424,15 @@ internal static class NativeMirrorHall
             var targetXZ = new Vector2(liveBounds.center.x, liveBounds.center.z);
             if (HitsExclusion(targetXZ, exclusions))
                 continue;
-            if (!TryFindMirroredTable(mirroredTables, liveBounds.center, out var tableRec))
+            if (!OnMirroredTable(mirroredTables, liveBounds.center))
                 continue;
 
-            var copy = MirrorFlippedProp(t, group, targetXZ,
-                tableRec.MirroredMinY - SurfaceAttachGap,
-                layFlat: false, yScaleMul: 1f, allowMaxY: CeilingY - CeilingFlushGap);
+            var copy = Reflect(t, group);
             if (copy)
                 TryRegister(copy, MinHeadroomY);
         }
 
-        // 4. 菜单：仅允许 menu (2)/(5)/(6)/(7)/(9)，平贴天花板或对应镜像桌面。
+        // 4. 菜单：仅允许 menu (2)/(5)/(6)/(7)/(9)。
         foreach (var t in allTransforms)
         {
             if (!AllowedMenus.Contains(t.name) || !seenDonors.Add(t))
@@ -484,15 +441,10 @@ internal static class NativeMirrorHall
             if (liveBounds.size.y <= 0.001f || !IsInDiningHall(liveBounds.center))
                 continue;
             var targetXZ = new Vector2(liveBounds.center.x, liveBounds.center.z);
-            if (HitsExclusion(targetXZ, exclusions))
+            if (HitsExclusion(targetXZ, exclusions) || OnTable(liveBounds) && !OnMirroredTable(mirroredTables, liveBounds.center))
                 continue;
 
-            float targetMaxY = CeilingY - CeilingFlushGap;
-            if (liveBounds.min.y >= 0.45f && TryFindMirroredTable(mirroredTables, liveBounds.center, out var tableRec))
-                targetMaxY = tableRec.MirroredMinY - SurfaceAttachGap;
-
-            var copy = MirrorFlippedProp(t, group, targetXZ, targetMaxY,
-                layFlat: true, yScaleMul: 1f, allowMaxY: CeilingY - CeilingFlushGap);
+            var copy = Reflect(t, group);
             if (copy)
                 TryRegister(copy, MinHeadroomY);
         }
@@ -512,15 +464,10 @@ internal static class NativeMirrorHall
             if (HitsExclusion(targetXZ, exclusions))
                 continue;
 
-            float targetMaxY;
-            if (TryFindMirroredTable(mirroredTables, liveBounds.center, out var tableRec))
-                targetMaxY = tableRec.MirroredMinY - SurfaceAttachGap;
-            else if (liveBounds.min.y < 0.35f)
-                targetMaxY = CeilingY - CeilingFlushGap - Mathf.Max(0f, liveBounds.min.y);
-            else
+            if (OnTable(liveBounds) && !OnMirroredTable(mirroredTables, liveBounds.center))
                 continue;
 
-            var copy = MirrorCandleVisualOnly(t, group, targetXZ, targetMaxY);
+            var copy = MirrorCandleVisualOnly(t, group, liveBounds.min.y);
             if (copy)
                 TryRegister(copy, MinHeadroomY);
         }
@@ -531,8 +478,7 @@ internal static class NativeMirrorHall
             var donor = FindRoot(name);
             if (!donor || !donor.gameObject.activeInHierarchy || HitsExclusion(xz, exclusions))
                 continue;
-            var copy = MirrorFlippedProp(donor, group, xz, CeilingY - CeilingFlushGap,
-                layFlat: true, yScaleMul: 1f, allowMaxY: CeilingY - CeilingFlushGap);
+            var copy = LayOnCeiling(donor, group, xz);
             if (copy)
                 TryRegister(copy, PaintingMinY);
         }
@@ -561,7 +507,7 @@ internal static class NativeMirrorHall
         return count;
     }
 
-    private static List<ExclusionZone> CollectExclusions(GameObject[] roots, out Vector2 lamp19XZ)
+    private static List<ExclusionZone> CollectExclusions(GameObject[] roots)
     {
         Vector2 LiveXZ(string name, Vector2 fallback)
         {
@@ -571,7 +517,7 @@ internal static class NativeMirrorHall
 
         var lamp7XZ = LiveXZ("Lamp (7)", FallbackLamp7XZ);
         var lamp9XZ = LiveXZ("Lamp (9)", FallbackLamp9XZ);
-        lamp19XZ = LiveXZ("Lamp (19)", FallbackLamp19XZ);
+        var lamp19XZ = LiveXZ("Lamp (19)", FallbackLamp19XZ);
         var tube10XZ = LiveXZ("TeleportTube_Short (10)", FallbackTube10XZ);
 
         return new List<ExclusionZone>(4)
@@ -602,29 +548,10 @@ internal static class NativeMirrorHall
     internal static bool IsInDiningHall(Vector3 pos) =>
         pos.x is >= 2.6f and <= 16.0f && pos.z is >= -9.6f and <= 8.9f;
 
-    private static bool TryFindMirroredTable(List<MirroredTableRecord> tables, Vector3 livePoint, out MirroredTableRecord match)
-    {
-        match = default;
-        float bestDistSqr = float.MaxValue;
-        bool found = false;
-        for (int i = 0; i < tables.Count; i++)
-        {
-            var b = tables[i].LiveBounds;
-            if (livePoint.x < b.min.x - 0.08f || livePoint.x > b.max.x + 0.08f ||
-                livePoint.z < b.min.z - 0.08f || livePoint.z > b.max.z + 0.08f)
-                continue;
-            float dx = livePoint.x - b.center.x;
-            float dz = livePoint.z - b.center.z;
-            float d2 = dx * dx + dz * dz;
-            if (d2 < bestDistSqr)
-            {
-                bestDistSqr = d2;
-                match = tables[i];
-                found = true;
-            }
-        }
-        return found;
-    }
+    private static bool OnTable(Bounds prop) => prop.min.y >= .35f;
+
+    private static bool OnMirroredTable(List<Bounds> tables, Vector3 at) => tables.Exists(table =>
+        at.x >= table.min.x - .08f && at.x <= table.max.x + .08f && at.z >= table.min.z - .08f && at.z <= table.max.z + .08f);
 
     private static bool IsOmittedCandle(Transform t)
     {
@@ -642,96 +569,76 @@ internal static class NativeMirrorHall
         return false;
     }
 
-    private static Transform MirrorFlippedProp(Transform donor, Transform parent, Vector2 targetXZ,
-        float targetMaxY, bool layFlat, float yScaleMul, float allowMaxY)
+    /// <summary>
+    /// 天花板当镜子，原件在原地上下翻过来，桌面、椅背和站在上面的人影才对得上。
+    /// 原版的桌脚椅脚有一截沉在地板下，翻上去正好埋进天花板，不能按最低点去贴。
+    /// </summary>
+    private static Transform Reflect(Transform donor, Transform parent)
+    {
+        var mirror = new GameObject($"RatLab · Mirror {donor.name}").transform;
+        mirror.SetParent(parent, false);
+        int meshCount = 0;
+        var copy = CloneVisualOnlyRecursive(donor, mirror, ref meshCount);
+        if (meshCount == 0)
+        {
+            Object.Destroy(mirror.gameObject);
+            return null;
+        }
+        copy.SetPositionAndRotation(donor.position, donor.rotation);
+        copy.localScale = donor.lossyScale;
+        mirror.localPosition = (CeilingY - CeilingFlushGap) * Vector3.up;
+        mirror.localScale = new Vector3(1f, -1f, 1f);
+        return mirror;
+    }
+
+    private static Transform LayOnCeiling(Transform donor, Transform parent, Vector2 targetXZ)
     {
         var holder = new GameObject($"RatLab · Mirror {donor.name}").transform;
         holder.SetParent(parent, false);
-        holder.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-
         int meshCount = 0;
         var copy = CloneVisualOnlyRecursive(donor, holder, ref meshCount);
-        if (!copy || meshCount == 0)
+        if (meshCount == 0)
         {
-            holder.gameObject.SetActive(false);
             Object.Destroy(holder.gameObject);
             return null;
         }
 
         copy.localScale = donor.lossyScale;
-        Quaternion rot;
-        if (layFlat)
-        {
-            copy.SetPositionAndRotation(Vector3.zero, donor.rotation);
-            var raw = MeasureMeshBounds(copy);
-            var thin = raw.size.x <= raw.size.y && raw.size.x <= raw.size.z ? Vector3.right
-                : raw.size.y <= raw.size.z ? Vector3.up
-                : Vector3.forward;
-            rot = thin == Vector3.up
-                ? Quaternion.AngleAxis(180f, Vector3.right) * donor.rotation
-                : Quaternion.FromToRotation(thin, Vector3.down) * donor.rotation;
-        }
-        else
-        {
-            rot = Quaternion.AngleAxis(180f, Vector3.right) * donor.rotation;
-        }
-
-        copy.SetPositionAndRotation(Vector3.zero, rot);
-        if (Mathf.Abs(yScaleMul - 1f) > 0.001f)
-            holder.localScale = new Vector3(1f, yScaleMul, 1f);
+        copy.SetPositionAndRotation(Vector3.zero, donor.rotation);
+        var raw = MeasureMeshBounds(copy);
+        var thin = raw.size.x <= raw.size.y && raw.size.x <= raw.size.z ? Vector3.right
+            : raw.size.y <= raw.size.z ? Vector3.up
+            : Vector3.forward;
+        copy.rotation = (thin == Vector3.up ? Quaternion.AngleAxis(180f, Vector3.right) : Quaternion.FromToRotation(thin, Vector3.down)) *
+            donor.rotation;
 
         var bounds = MeasureMeshBounds(holder);
-        if (bounds.size.y <= 0.001f)
-        {
-            holder.gameObject.SetActive(false);
-            Object.Destroy(holder.gameObject);
-            return null;
-        }
-
-        float clampedMaxY = Mathf.Min(targetMaxY, allowMaxY);
-        holder.position += new Vector3(
-            targetXZ.x - bounds.center.x,
-            clampedMaxY - bounds.max.y,
-            targetXZ.y - bounds.center.z);
+        holder.position = new Vector3(targetXZ.x - bounds.center.x, CeilingY - CeilingFlushGap - bounds.max.y, targetXZ.y - bounds.center.z);
         return holder;
     }
 
-    private static Transform MirrorCandleVisualOnly(Transform candleRoot, Transform parent, Vector2 targetXZ, float targetMaxY)
+    // 桌上的烛台照原高翻会低过厨师的头，压矮一些，底座仍贴着倒挂的桌面。
+    private static Transform MirrorCandleVisualOnly(Transform candleRoot, Transform parent, float baseY)
     {
-        var scaleWrapper = new GameObject($"RatLab · Mirror {candleRoot.name}").transform;
-        scaleWrapper.SetParent(parent, false);
-        var holder = new GameObject("Flipped").transform;
-        holder.SetParent(scaleWrapper, false);
+        var mirror = new GameObject($"RatLab · Mirror {candleRoot.name}").transform;
+        mirror.SetParent(parent, false);
+        var holder = new GameObject("Candle").transform;
+        holder.SetParent(mirror, false);
 
         int meshCount = 0;
         foreach (Transform child in candleRoot)
             CloneCandleSubtree(child, candleRoot, holder, parentAllowed: false, ref meshCount);
-
         if (meshCount == 0)
         {
-            scaleWrapper.gameObject.SetActive(false);
-            Object.Destroy(scaleWrapper.gameObject);
+            Object.Destroy(mirror.gameObject);
             return null;
         }
 
-        holder.rotation = Quaternion.AngleAxis(180f, Vector3.right) * candleRoot.rotation;
+        holder.SetPositionAndRotation(candleRoot.position - baseY * Vector3.up, candleRoot.rotation);
         holder.localScale = candleRoot.lossyScale;
-        scaleWrapper.localScale = new Vector3(1f, CandleHeightScale, 1f);
-
-        var bounds = MeasureMeshBounds(scaleWrapper);
-        if (bounds.size.y <= 0.001f)
-        {
-            scaleWrapper.gameObject.SetActive(false);
-            Object.Destroy(scaleWrapper.gameObject);
-            return null;
-        }
-
-        float clampedMaxY = Mathf.Min(targetMaxY, CeilingY - CeilingFlushGap);
-        scaleWrapper.position += new Vector3(
-            targetXZ.x - bounds.center.x,
-            clampedMaxY - bounds.max.y,
-            targetXZ.y - bounds.center.z);
-        return scaleWrapper;
+        mirror.localPosition = (CeilingY - CeilingFlushGap - baseY) * Vector3.up;
+        mirror.localScale = new Vector3(1f, -CandleHeightScale, 1f);
+        return mirror;
     }
 
     private static void CloneCandleSubtree(Transform source, Transform candleRoot, Transform holder,
@@ -873,7 +780,7 @@ internal static class NativeMirrorHall
         return true;
     }
 
-    private static void AddVisualMesh(GameObject target, Mesh mesh, MeshRenderer source, Material[] mats, bool receiveShadows)
+    internal static void AddVisualMesh(GameObject target, Mesh mesh, MeshRenderer source, Material[] mats, bool receiveShadows)
     {
         target.AddComponent<MeshFilter>().sharedMesh = mesh;
         var dst = target.AddComponent<MeshRenderer>();
