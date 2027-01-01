@@ -43,9 +43,9 @@ flowchart BT
 
 第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
-[MapLoader](../extensions/RatLab.MapLoader/README.md)为房主提供只读场景快照。[Rooms](../extensions/RatLab.Rooms/README.md)处理 **F8 → 地图** 里的选项，可选原版餐厅或自制地图。地图扩展随完整包安装。房主确认餐厅地形前，通过 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs) 查询 Advanced，由后者核对自己的预设与同版报告。游戏内的设置入口、同版条件与加载回执见[地图协议](protocol.md#地图扩展联机)。
+[MapLoader](../extensions/RatLab.MapLoader/README.md)为房主提供只读场景快照。[Rooms](../extensions/RatLab.Rooms/README.md)处理 **F8 → 地图** 里的选项，可选餐厅或自制地图。地图扩展随完整包安装。房主确认餐厅地形前，通过 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs) 查询 Advanced，由后者核对自己的预设与同版报告。游戏内的设置入口、同版条件与加载回执见[地图协议](protocol.md#地图扩展联机)。
 
-- 原版餐厅在「餐厅布局」行选择保持原图、随机大改、手选地图、单间扩建或原房重组挑战。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。单间扩建的随机项只抽前五种，传菜间须指定。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 API 和 Advanced。
+- 餐厅在「餐厅布局」行选择保持原图、随机大改、手选地图、单间扩建或原房重组挑战。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。单间扩建的随机项只抽前五种，传菜间须指定。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 API 和 Advanced。
 - [餐厅重排](protocol.md#消息与编号)沿用扩建的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。「手选地图」按 `ShortcutRoute.ManualMaps` 提供 8 张重排图（开放厨房、失重厅、每晚都不一样，以及五张整厅图）。其中「每晚都不一样」（`Room = 7`）每局从 8 套内部重排布局（5 套桌椅重排、办公室与储藏室对调、三门配货间、环廊餐厅，对应网络房型 17～24）中无连续重复地抽一种并沿用既有网络房型发送；旧配置保存的 `Room = 8～10、12～15` 均归一到 `Room = 7`。[随机大改](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)（`Room = 11`）只从开放厨房和失重厅等概率抽一张。房主发送实际网络房型 25 或 26，确认时按同一名单复核。
 
   选图时，[RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 只把实际选中的编号写到 `[Match] Room`。本次运行内切到其他布局后再回「手选地图」，默认选回上次手选项。没有记录时从开放厨房开始。展开面板的页号只存在本机，选择不同的地图才改 `Room`。切换地图来源或餐厅布局会收起列表。

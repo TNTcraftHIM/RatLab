@@ -153,8 +153,8 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
   </div>
   <details>
     <summary>[[手绘整张图，还是在原餐厅里改？ || Draw a whole map, or change the original restaurant?]]</summary>
-    <p>[[想用工坊画整张图，“地图来源”选“自制地图”，再选“房主自带图”。想用原版房间组成环线，“地图来源”选“原版餐厅”，“餐厅布局”选“原房重组挑战”。两种短局都限 2～4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。 ||
-      To play a map drawn here, set <b>Map source</b> to <b>Custom maps</b> and choose <b>Host drawing</b>. For a loop of original rooms, set <b>Map source</b> to <b>Original restaurant</b> and <b>Restaurant layout</b> to <b>Remix challenge</b>. Both are short games for 2–4 players with two fixed tasks. Just pick the challenge. Your restaurant presets are kept.]]</p>
+    <p>[[想用工坊画整张图，“地图来源”选“自制地图”，再选“房主自带图”。想用原版房间组成环线，“地图来源”选“餐厅”，“餐厅布局”选“原房重组挑战”。两种短局都限 2～4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。 ||
+      To play a map drawn here, set <b>Map source</b> to <b>Custom maps</b> and choose <b>Host drawing</b>. For a loop of original rooms, set <b>Map source</b> to <b>Restaurant</b> and <b>Restaurant layout</b> to <b>Remix challenge</b>. Both are short games for 2–4 players with two fixed tasks. Just pick the challenge. Your restaurant presets are kept.]]</p>
     <p>[[想保留原版任务和整局流程，在“餐厅布局”里选“单间扩建”，可以增加一间房和一条近路，“职业对抗”和“任务异化”可以分别开关。 ||
       To keep the original tasks and a full game, choose <b>Add a room</b> under <b>Restaurant layout</b>. It adds one room and a shortcut. Roles and tasks keep their own switches.]]</p>
   </details>
