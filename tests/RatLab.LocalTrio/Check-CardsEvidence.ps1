@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Cards
-$peers = Read-SeatPeers ('cards|bowls |table |pace |ring |pool |retired sight |' +
+$peers = Read-SeatPeers ('cards|bowls |table |pace |tubeProof |ring |pool |retired sight |' +
         'OK empty handed stationary runner |OK native pace measured |' +
         'OK gamble ring rendered |OK only the final in-range |' +
         'tarot (meal|eye|canvas) |OK tarot (original eye|pair in reach|original custody|one real|original deadline|actual mouse)|' +
@@ -241,7 +241,19 @@ function Test-CardsTable($Peer, $Rat, [string]$Ids, [int]$Choice) {
 
 function Read-GambleRing([string]$Case, [double]$After) {
     $draw = $Case -ceq 'draw'
+    $exit = $null
     foreach ($peer in $peers) {
+        if ($Case -ceq 'tube') {
+            # The chef hides the whole tube subtree. Both rat clients still have its native trigger.
+            $visible = $peer.job -cne 'Chef'
+            $tube = Read-SeatRecord $peer ("tubeProof r=$round id=(?<tube>$id) runner=$($jobs.None.actor) " +
+                "raw=$visible visible=$visible active=(?<active>\d+) total=(?<total>\d+) distance=(?<mm>\d+)") 'native tube proof'
+            if (!$exit) { $exit = $tube }
+            if ($tube.tube -cne $exit.tube -or [uint64]$tube.tube -in $actors -or [int]$tube.mm -gt 100 -or
+                [int]$tube.total -le 0 -or [int]$tube.active -gt [int]$tube.total -or ([int]$tube.active -gt 0) -ne $visible) {
+                throw "$($peer.role) inconsistent tube identity, contact or colliders"
+            }
+        }
         $null = Read-SeatRecord $peer 'OK gamble ring rendered once at its original center until the shared deadline' "fixed ring $round-$Case"
     }
     $null = Read-SeatRecord $peers[0] 'OK only the final in-range free rats enter the native bowl draw' "final draw $round-$Case"
@@ -250,6 +262,7 @@ function Read-GambleRing([string]$Case, [double]$After) {
     $pool = Read-SeatRecord $peers[0] ("pool r=$round case=$Case initial=$initial final=$final runner=(?<runner>$id) " +
         "from=(?<from>\d+) to=(?<to>\d+) chefMove=(?<move>\d+) tube=$($Case -ceq 'tube') cover=$($Case -ceq 'cover')") "candidate pool $round-$Case"
     if ($pool.runner -cnotin $jobs.Tarot.actor,$jobs.None.actor -or ($draw -and $pool.runner -cne $jobs.Tarot.actor) -or
+        ($Case -ceq 'tube' -and $pool.runner -cne $jobs.None.actor) -or
         [int]$pool.from -gt 6000 -or ([int]$pool.to -gt 6000) -ne ($Case -ceq 'run') -or
         ($Case -ceq 'run' -and [int]$pool.move -lt 100)) {
         throw "Wrong candidates or movement $round-$Case"

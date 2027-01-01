@@ -3,10 +3,12 @@ using System;
 using System.Collections.Generic;
 
 public sealed class DeathZone : UnityEngine.Component { }
-public sealed class TeleportTube : UnityEngine.Component
+public sealed class TeleportTube : Unity.Netcode.NetworkBehaviour
 {
+    public static TeleportTube[] InScene = Array.Empty<TeleportTube>();
     public TeleportTube LinkedTeleporter;
-    public UnityEngine.Transform TargetTransform = new();
+    public UnityEngine.Transform StartPoint = new(), EndPoint = new(), TargetTransform = new();
+    public UnityEngine.Transform Visuals = new UnityEngine.GameObject().transform;
 }
 
 public sealed class SokLoc
@@ -286,6 +288,7 @@ namespace UnityEngine
             inactive == FindObjectsInactive.Include ? AudioProbe.Bell as T : null;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
             typeof(T) == typeof(GunInteractable) ? GunInteractable.InScene as T[] :
+            typeof(T) == typeof(TeleportTube) ? TeleportTube.InScene as T[] :
             typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] :
             typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();
         public static T[] FindObjectsByType<T>(FindObjectsInactive inactive, FindObjectsSortMode mode) =>
