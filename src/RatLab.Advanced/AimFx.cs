@@ -5,7 +5,7 @@ using UnityEngine.Rendering.HighDefinition;
 
 namespace RatLab.Advanced;
 
-/// <summary>放逐者落点圈的画面和声音。圈是头顶一盏灯在地上照出的圆，边上描一道发亮的细线。灯照原版手电抄，感叹号、烟和提示音都取原版的。</summary>
+/// <summary>放逐者和赌徒共用贴地的圈线、感叹号和原版提示音。只有放逐者的小圈另用手电照亮落点。</summary>
 internal static class AimFx
 {
     // 灯挂在落点正上方这么高，朝正下照。待试玩。
@@ -19,6 +19,8 @@ internal static class AimFx
     // 离镜头远了线按这个张角加高，约合 720p 画面上 2 个像素，远处和贴地看都不会细到断开。待试玩。
     private const float LineAngle = .004f;
     private const int Segments = 64;
+    // 赌徒的圈半径可达 12 米，固定 5 厘米宽，圆周加密一倍以便在门边截断。待试玩。
+    private const float GambleWidth = .05f;
     // 当场带走时圈只闪这么久。待试玩。
     private const float FlashSeconds = .3f;
     // 原版 AlertMessageElement 把感叹号画在标记点上方 0.25 米。
@@ -27,22 +29,30 @@ internal static class AimFx
     private const float AlertScale = .6f;
 
     private static GameObject _ring, _preview;
-    private static Mesh _curb;
+    private static Mesh _curb, _gambleCurb;
     private static Material _ink, _inkSoft;
     private static double _until;
     private static ChefController _owner;
+    private static bool _gamble;
     private static AlertMessageElement _alert;
     private static CanvasGroup _alertFade;
     private static Transform _alertSmall;
 
+    internal static bool GambleLit(ChefController chef) => _gamble && _ring && _ring.activeSelf && chef &&
+        _owner == chef && chef.IsSpawned && AimRules.RingLit(_until, chef.NetworkManager.ServerTime.Time);
+
     internal static void Play(Cast cast)
     {
         var game = GameManager.instance;
-        if (!game || !GameCamera.instance)
+        if (!game || !GameCamera.instance || !GameCamera.instance.Cam)
             return;
+        bool gamble = cast.Kind == EffectKind.GambleRing;
         if (cast.Yaw == ExileRingSignal.Empty)
         {
-            NativeHud.Say(Exiler.Text["exile.empty"]);
+            if (!gamble)
+                NativeHud.Say(Exiler.Text["exile.empty"]);
+            else if (_gamble && _owner && _owner.NetworkObjectId == cast.Actor)
+                Hide();
             return;
         }
         ChefController chef = null;
@@ -58,22 +68,25 @@ internal static class AimFx
             // 网络慢的客机可能在圈到点之后才收到，这时不再补亮，也不响警示音。
             if (!AimRules.RingLit(cast.Start, now))
                 return;
-            Light(chef, spot, cast.Start);
+            float radius = gamble ? Gambler.RingRadius : Exiler.RingRadius;
+            if (!Light(chef, spot, cast.Start, radius, gamble))
+                return;
             _alert = NativeHud.RingAlert(spot, $"{NativeHud.Ring}{cast.Actor}-{cast.Start:R}", (float)(cast.Start - now));
             _alertFade = _alert ? _alert.gameObject.AddComponent<CanvasGroup>() : null;
             if (_alert)
                 Stand(_alert, spot);
             return;
         }
-        // 亮着的圈随带走熄灭。当场带走时圈还没亮过，只闪一下。
-        if (_ring && _ring.activeSelf)
-            _ring.SetActive(false);
-        else
-            Light(chef, spot, now + FlashSeconds);
-        if (_alert)
-            _alert.MaxTime = 0;
-        WarpFx.At(spot);
-        // 烟自带原版的噗声。再加一声原版的抓起声当作「带走」，待试听。
+        if (cast.Yaw != ExileRingSignal.Taken)
+            return;
+        // 放逐者当场带走时只闪一下。赌徒总是先亮圈，带走的坐标是鼠的位置，不能再在那里闪一圈。
+        if (_ring && _ring.activeSelf && _owner == chef && _gamble == gamble)
+            Hide();
+        else if (!gamble)
+            Light(chef, spot, now + FlashSeconds, Exiler.RingRadius, false);
+        // 猜碗时本人由 DuelView.MoveRat、旁人由 AwaySign 出烟和噗声。这里共用额外的抓起声。
+        if (!gamble)
+            WarpFx.At(spot);
         FMODUnity.RuntimeManager.PathToEventReference("event:/Interactions/Pickup").Play(spot);
     }
 
@@ -94,51 +107,96 @@ internal static class AimFx
         Place(_preview, spot, radius, Brightness * PreviewDimmer);
     }
 
-    internal static void Clear()
+    private static void Hide()
     {
-        // 感叹号是原版界面上的东西，换局时让它自己收掉。
+        if (_ring)
+            _ring.SetActive(false);
+        if (_alertFade)
+            _alertFade.alpha = 0;
         if (_alert)
             _alert.MaxTime = 0;
-        Object.Destroy(_ring);
-        Object.Destroy(_preview);
-        Object.Destroy(_ink);
-        Object.Destroy(_inkSoft);
-        Object.Destroy(_curb);
-        _ring = _preview = null;
-        _ink = _inkSoft = null;
-        _curb = null;
         _alert = null;
         _alertFade = null;
         _owner = null;
         _until = 0;
     }
 
-    private static void Light(ChefController chef, Vector3 spot, double until)
+    internal static void Clear()
     {
-        float radius = Exiler.RingRadius;
-        if (!(radius > 0))
-            return;
-        if (!_ring)
-        {
-            _ring = Build("RatLab · 放逐圈", chef, preview: false);
-            _ring.AddComponent<Timer>();
-        }
-        Place(_ring, spot, radius, Brightness);
-        _until = until;
-        _owner = chef;
+        Hide();
+        if (_alertSmall)
+            Object.Destroy(_alertSmall.gameObject);
+        _alertSmall = null;
+        Object.Destroy(_ring);
+        Object.Destroy(_preview);
+        Object.Destroy(_ink);
+        Object.Destroy(_inkSoft);
+        Object.Destroy(_curb);
+        Object.Destroy(_gambleCurb);
+        _ring = _preview = null;
+        _ink = _inkSoft = null;
+        _curb = _gambleCurb = null;
+        _gamble = false;
     }
 
-    // 一个圈两样东西：头顶的灯和贴地的线。预览用同一盏灯调暗，线换成淡的。
-    private static GameObject Build(string name, ChefController chef, bool preview)
+    private static bool Light(ChefController chef, Vector3 spot, double until, float radius, bool gamble)
     {
-        if (!_curb)
+        if (!(radius > 0) || !chef.FlashlightLightOff || gamble && !chef.CharacterController)
+            return false;
+        Hide();
+        if (_ring && _gamble != gamble)
         {
-            _curb = Curb();
+            Object.Destroy(_ring);
+            _ring = null;
+        }
+        _gamble = gamble;
+        if (!_ring)
+        {
+            _ring = Build(gamble ? "RatLab · 赌徒圈" : "RatLab · 放逐圈", chef, preview: false, gamble: gamble);
+            _ring.AddComponent<Timer>();
+        }
+        if (gamble)
+            Shape(_gambleCurb, spot, radius, chef.CharacterController.bounds.extents.y);
+        Place(_ring, spot, radius, gamble ? 0f : Brightness);
+        _until = until;
+        _owner = chef;
+        return true;
+    }
+
+    private static GameObject Build(string name, ChefController chef, bool preview, bool gamble = false)
+    {
+        if (!_ink)
+        {
             _ink = Ink(chef, 200, 1f);
             _inkSoft = Ink(chef, 90, .6f);
         }
         var ring = new GameObject(name);
+        if (gamble)
+        {
+            if (!_gambleCurb)
+                _gambleCurb = new Mesh { name = "RatLab · 赌徒圈线" };
+        }
+        else
+        {
+            if (!_curb)
+            {
+                _curb = new Mesh { name = "RatLab · 圈线" };
+                Shape(_curb);
+            }
+            AddLamp(ring, chef);
+        }
+        var line = new GameObject("Line");
+        line.transform.SetParent(ring.transform, false);
+        line.AddComponent<MeshFilter>().sharedMesh = gamble ? _gambleCurb : _curb;
+        var draw = line.AddComponent<MeshRenderer>();
+        draw.sharedMaterial = preview || gamble ? _inkSoft : _ink;
+        draw.shadowCastingMode = ShadowCastingMode.Off;
+        draw.receiveShadows = false;
+        return ring;
+    }
 
+    private static void AddLamp(GameObject ring, ChefController chef)
+    {
         // 灯照原版手电抄：颜色、色温、亮度和渲染层都一样。不投影子，桌面和桌下的地面都照得到，和判定的那根柱子一致。
         var source = chef.FlashlightLight;
         var lamp = new GameObject("Lamp");
@@ -158,36 +216,31 @@ internal static class AimFx
         light.renderingLayerMask = source.renderingLayerMask;
         light.range = LampHeight + AimRules.SpotReach;
         data.EnableShadows(false);
-
-        var line = new GameObject("Line");
-        line.transform.SetParent(ring.transform, false);
-        line.AddComponent<MeshFilter>().sharedMesh = _curb;
-        var draw = line.AddComponent<MeshRenderer>();
-        draw.sharedMaterial = preview ? _inkSoft : _ink;
-        draw.shadowCastingMode = ShadowCastingMode.Off;
-        draw.receiveShadows = false;
-        return ring;
     }
 
     private static void Place(GameObject ring, Vector3 spot, float radius, float dimmer)
     {
         ring.transform.position = spot;
-        var data = ring.transform.GetChild(0).GetComponent<HDAdditionalLightData>();
-        // 锥角按地上的圆算：圆的半径除以灯高。
-        data.SetSpotAngle(2f * Mathf.Atan(radius / LampHeight) * Mathf.Rad2Deg, EdgePercent);
-        data.lightDimmer = dimmer;
-        ring.transform.GetChild(1).localScale = new Vector3(radius, LineHeight, radius);
-        Fit(ring.transform);
+        if (dimmer > 0f)
+        {
+            var data = ring.transform.GetChild(0).GetComponent<HDAdditionalLightData>();
+            // 锥角按地上的圆算：圆的半径除以灯高。
+            data.SetSpotAngle(2f * Mathf.Atan(radius / LampHeight) * Mathf.Rad2Deg, EdgePercent);
+            data.lightDimmer = dimmer;
+        }
+        Fit(ring.transform, radius);
         ring.SetActive(true);
     }
 
     // 线的粗细每台电脑按自己的镜头算，只改高度，外沿不动。
-    private static void Fit(Transform ring)
+    private static void Fit(Transform ring, float radius = 0f)
     {
-        var line = ring.GetChild(1);
-        var scale = line.localScale;
-        scale.y = Mathf.Max(LineHeight, LineAngle * Vector3.Distance(GameCamera.instance.Cam.transform.position, ring.position));
-        line.localScale = scale;
+        var line = ring.GetChild(ring.childCount - 1);
+        if (radius == 0f)
+            radius = line.localScale.x;
+        float distance = Vector3.Distance(GameCamera.instance.Cam.transform.position, ring.position);
+        float height = Mathf.Max(LineHeight, LineAngle * Mathf.Max(distance, radius));
+        line.localScale = new Vector3(radius, height, radius);
     }
 
     // 借厨师手电的原版材质，调成半透明的暖黄，自己发光。只画朝外的一面，线上不会叠出深浅两层。
@@ -199,22 +252,39 @@ internal static class AimFx
         return material;
     }
 
-    // 半径 1 的一圈矮沿，截面是外壁、顶面、内壁三段，高 1，往地下再埋 2。外壁立在半径 1 的圆上，
-    // 它的脚就是光圆的边，也就是画出来的圈的半径，从哪个角度看线的外沿都落在这个圆上。
-    private static Mesh Curb()
+    // 只在赌徒起手时量一圈。按 Gamble.InReach 检查厨师到地面鼠身和鼠洞上方两条线，
+    // 被挡的方向停在墙脚。这里只画地面的范围，桌上的鼠按它实际的高度另判。
+    private static float Reach(Vector3 spot, Vector3 side, float radius, float chefHeight)
     {
-        float[] across = { 1f, 1f, 1f - LineWidth, 1f - LineWidth };
+        var end = spot + side * radius + Vector3.up * FieldEffects.BodyHeight;
+        float reach = radius;
+        if (Physics.Linecast(spot + Vector3.up * chefHeight, end, out var hit, FieldEffects.Walls, QueryTriggerInteraction.Ignore))
+            reach = Mathf.Max(0f, Vector3.Dot(hit.point - spot, side));
+        if (Physics.Raycast(spot + Vector3.up * Gamble.WallHeight, side, out var wall, reach,
+                FieldEffects.Walls, QueryTriggerInteraction.Ignore))
+            reach = wall.distance;
+        return reach / radius;
+    }
+
+    // 半径归一到 1。截面依次是外壁、顶面、内壁，高 1，往地下再埋 2。
+    private static void Shape(Mesh mesh, Vector3 spot = default, float gambleRadius = 0f, float chefHeight = 0f)
+    {
+        bool gamble = gambleRadius > 0f;
+        int segments = gamble ? 2 * Segments : Segments;
+        float width = gamble ? GambleWidth / gambleRadius : LineWidth;
+        float[] inset = { 0f, 0f, width, width };
         float[] height = { -2f, 1f, 1f, -2f };
-        var points = new Vector3[4 * (Segments + 1)];
-        var triangles = new int[18 * Segments];
-        for (int i = 0; i <= Segments; i++)
+        var points = new Vector3[4 * (segments + 1)];
+        var triangles = new int[18 * segments];
+        for (int i = 0; i <= segments; i++)
         {
-            float angle = i * 2f * Mathf.PI / Segments;
+            float angle = i % segments * 2f * Mathf.PI / segments;
             var side = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+            float extent = gamble ? Reach(spot, side, gambleRadius, chefHeight) : 1f;
             for (int k = 0; k < 4; k++)
-                points[4 * i + k] = side * across[k] + Vector3.up * height[k];
+                points[4 * i + k] = side * Mathf.Max(0, extent - inset[k]) + Vector3.up * height[k];
             // Unity 里顺时针的一面朝外。三段都按这个顺序，外壁朝外、顶面朝上、内壁朝圆心。
-            for (int k = 0; k < 3 && i < Segments; k++)
+            for (int k = 0; k < 3 && i < segments; k++)
             {
                 int at = 6 * (3 * i + k), near = 4 * i + k, next = near + 4;
                 triangles[at] = near;
@@ -225,9 +295,10 @@ internal static class AimFx
                 triangles[at + 5] = next;
             }
         }
-        var mesh = new Mesh { name = "RatLab · 圈线", vertices = points, triangles = triangles };
+        mesh.Clear();
+        mesh.vertices = points;
+        mesh.triangles = triangles;
         mesh.RecalculateNormals();
-        return mesh;
     }
 
     // 原版把图标的中心对在标记点上方 0.25 米，屏幕上的大小不随远近变。支点挪到底边、标记点下移 0.25 米，
@@ -250,8 +321,12 @@ internal static class AimFx
     {
         private void Update()
         {
-            if (!_owner || _owner.NetworkManager.ServerTime.Time >= _until)
-                gameObject.SetActive(false);
+            if (!_owner || !_owner.IsSpawned || _owner.NetworkManager.ServerTime.Time >= _until ||
+                !GameCamera.instance || !GameCamera.instance.Cam)
+            {
+                Hide();
+                return;
+            }
             Fit(transform);
             if (!_alertFade)
                 return;

@@ -145,6 +145,9 @@ public sealed partial class TrioProbe
         _seenPartner = (ulong)Read(result, "Partner");
         _seenDelta = (sbyte)Read(result, "ShareDelta");
         _readingUntil = (double)Read(result, "Until");
+        Log($"readingReceived r={_cardsRound} actor={Id("Actor")} card={_seenCard}/{_seenReveal} " +
+            $"received={_readerCount} shown={_shownHands} left={_readingUntil - ServerNow:F6} " +
+            $"wait={Read(State, "Wait")} fresh={Fresh} local={Net.LocalTime.Time:F6} server={ServerNow:F6}");
         _badPacket |= (ulong)Read(result, "Caster") != _actor.NetworkObjectId ||
             (ulong)Read(result, "Target") != _shell.NetworkObjectId ||
             _readingUntil <= ServerNow || _readingUntil > ServerNow + 4.1 ||
@@ -248,12 +251,26 @@ public sealed partial class TrioProbe
         bool flashed = false;
         _watchDraw = true;
         yield return Sample("setup");
+        float nextTrace = Now;
         if (Pilot)
             Taunt();
         yield return Until("visible tarot face", () =>
         {
             if (Cook)
                 return true;
+            if (Now >= nextTrace)
+            {
+                nextTrace = Now + .50f;
+                var screen = Canvas.GetScreen<GameScreen>();
+                var root = screen.transform.Find("RatLab Tarot");
+                var shown = Read(_tarotHud, "_result");
+                Log($"readingView r={_cardsRound} wire={_tarotResults} seen={_readerCount} shown={_shownHands} " +
+                    $"card={_seenCard}/{_seenReveal} real={Read(shown, "Card")} face={Face()} left={_readingUntil - ServerNow:F3} " +
+                    $"root={root && root.gameObject.activeInHierarchy} alpha={root?.GetComponent<CanvasGroup>()?.alpha:F3} " +
+                    $"wait={Read(State, "Wait")} cooldown={Read(State, "Cooldown")} cue={Read(State, "Cue")} " +
+                    $"intro={Read(Advanced("RoleIntro"), "Showing")} canvas={((RectTransform)screen.transform).rect} " +
+                    $"fresh={Fresh} badPacket={_badPacket}");
+            }
             if (_readerCount != 1)
                 return false;
             byte face = Face();

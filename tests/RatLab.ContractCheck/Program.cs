@@ -3415,11 +3415,38 @@ static void CheckCardActions(ModuleDefinition plugin)
         "Route registered Tarot input through RoleRuntime and RoleRun instead of a legacy Jobs entry.");
     CheckTarotDraw(plugin);
 
-    Call(Method("Gambler", "OnUse"), "Gamble", "Start");
-    Require(Call(Method("Gambler", "OnTick"), "Gamble", "Tick").Previous.Operand is MethodReference { FullName: clock },
+    // 起手只放圈，半秒后才按原位置选鼠。成功进场才扣冷却。
+    var use = Method("Gambler", "OnUse");
+    var tick = Method("Gambler", "OnTick");
+    var start = Method("Gamble", "Start");
+    Calls(use, start.FullName, 0, hasThis: false);
+    var drop = Call(use, "ExileRing", "Drop");
+    var expired = Calls(tick, Method("ExileRing", "Expired").FullName)[0];
+    var enter = Calls(tick, "System.Boolean RatLab.Advanced.Gamble::Start(RatLab.Advanced.Gambler,UnityEngine.Bounds," +
+        "System.Int32,System.Int32,UnityEngine.Vector3&)", hasThis: false)[0];
+    const string wait = "System.Void RatLab.API.RoleLogic::set_Wait(System.Single)";
+    var spend = Calls(tick, wait)[0];
+    Require(drop.Previous?.Operand is .5d && drop.Previous.Previous?.Operand is MethodReference { FullName: clock } &&
+        Calls(use, wait)[0].Previous?.Operand is 0f && expired.Offset < enter.Offset && start.Parameters[4].IsOut &&
+        Argument(enter, 1).Next?.Operand is FieldReference { Name: "_origin" } &&
+        enter.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && enter.Next.Operand is Instruction refused &&
+        refused.Offset > spend.Offset && spend.Previous?.Operand is MethodReference { Name: "get_Cooldown" },
+        "Draw from the original ring after half a second and spend cooldown only on successful entry.");
+    var signal = Method("Gambler", "Signal");
+    foreach (var source in new[] { use, tick, Method("Gambler", "CancelRing") })
+        Calls(source, signal.FullName);
+    var effects = Method("FieldEffects", "Play");
+    var ring = Call(effects, "AimFx", "Play");
+    Require(plugin.GetType("RatLab.Advanced.EffectKind").Fields.Single(f => f.Name == "GambleRing").Constant is 32 &&
+        effects.Body.Instructions.Any(i => i.Offset < ring.Offset && LoadInt(i) == 32) &&
+        signal.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Kind" } &&
+            LoadInt(i.Previous) == 32), "Send and display the wager ring as effect 32.");
+    Call(signal, "Session", "Emit");
+    Call(Method("AimFx", "Play"), "Gambler", "get_RingRadius");
+    Call(Method("GamblerView", "OnPress"), "AimFx", "GambleLit");
+    Require(Call(tick, "Gamble", "Tick").Previous.Operand is MethodReference { FullName: clock },
         "Expire the wager on the server clock.");
     Call(Method("Gambler", "OnEnd"), "Gamble", "Reset");
-    var start = Method("Gamble", "Start");
     Require(Call(start, "DuelGuard", "Release").Offset < Calls(start, Method("Gambler", "Pull").FullName, 2)[0].Offset,
         "Occupy both participants only after the rat let go of its item.");
     Calls(Method("Gamble", "Finish"), Method("Gamble/Match", "Release").FullName);

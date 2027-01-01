@@ -198,9 +198,25 @@ internal static class BanishCourse
 
 internal static class AimFx
 {
-    // The ring is a mesh with a native alert above it. Keep only what the host told this player to draw.
-    internal static void Play(Cast cast) =>
-        UiProbe.ExileRings.Add((cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw));
+    // Record the effect sent to this player, without simulating the mesh or choosing a target.
+    private static (ChefController Owner, double Until) _gamble;
+    internal static void Play(Cast cast)
+    {
+        var ring = (cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw);
+        if (cast.Kind == EffectKind.GambleRing)
+        {
+            UiProbe.GambleRings.Add(ring);
+            if (cast.Yaw == ExileRingSignal.Lit)
+                _gamble = (GameManager.instance.ChefControllers.Find(c => c.NetworkObjectId == cast.Actor), cast.Start);
+            else if (_gamble.Owner && _gamble.Owner.NetworkObjectId == cast.Actor)
+                Clear();
+        }
+        else
+            UiProbe.ExileRings.Add(ring);
+    }
+    internal static bool GambleLit(ChefController chef) => chef && chef.IsSpawned && _gamble.Owner == chef &&
+        AimRules.RingLit(_gamble.Until, chef.NetworkManager.ServerTime.Time);
+    internal static void Clear() => _gamble = default;
     internal static void Preview(ChefController chef) { }
 }
 
@@ -505,6 +521,7 @@ internal static class FieldEffects
     public static void Clear()
     {
         UiProbe.FieldClears++;
+        AimFx.Clear();
         DuelWarningFlash.Clear();
         ChefMovement.ClearReports();
         Recall.Reset();
@@ -666,7 +683,7 @@ internal static class FieldEffects
             CageHint.NoSite(cast);
             return;
         }
-        if (cast.Kind == EffectKind.ExileRing)
+        if (cast.Kind is EffectKind.ExileRing or EffectKind.GambleRing)
         {
             AimFx.Play(cast);
             return;

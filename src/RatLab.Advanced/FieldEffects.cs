@@ -260,7 +260,7 @@ internal sealed class FieldEffects : MonoBehaviour
             NativeHud.Announce(Exiler.Text.Format("exile.fined", Mathf.Max(1, Mathf.RoundToInt(cast.Yaw))));
             return;
         }
-        if (cast.Kind == EffectKind.ExileRing)
+        if (cast.Kind is EffectKind.ExileRing or EffectKind.GambleRing)
         {
             AimFx.Play(cast);
             return;

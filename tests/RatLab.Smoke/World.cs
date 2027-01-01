@@ -404,8 +404,12 @@ public partial class ChefController : PlayerController
     }
     public Transform CameraPositionTransform = new();
     public V<ChefMovementState> MovementStateVar = new();
-    public V<RatController> HeldRatVar = new();
-    public RatController HeldRat { get => HeldRatVar.Value; set => HeldRatVar.Value = value; }
+    public V<NetworkBehaviourReference> HeldRatVar = new();
+    public RatController HeldRat
+    {
+        get => HeldRatVar.Value.TryGet(out RatController rat) ? rat : null;
+        set => HeldRatVar.Value = value ? new(value) : default;
+    }
     public bool IsHoldingItem => HeldRat != null || HeldObject;
     public PickUpInteractable HoldCheese(ulong objectId)
     {

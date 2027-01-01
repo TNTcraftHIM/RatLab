@@ -187,11 +187,15 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         Bus.Inject(3, PressPacket(RoleKeys.Of(ChefStyle.Gambler), Net.ServerTime.Time, default, Vector3.forward));
         Request(3, 4);
-        Require(Refusals(before) == 1 && DecodeSnapshot(Snapshot(Chef)).Style == ChefStyle.Gambler,
-            "no eligible rat means one explanation, but no wager, cooldown update or second offer");
         Request(3, 2);
-        Require(Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0,
-            "an empty draw leaves the original alternative available");
+        Require(Effects(before, EffectKind.GambleRing).Any(m => m.Cast.Yaw == ExileRingSignal.Lit) &&
+            Effects(before, EffectKind.ChefChoice).Length == 0 && Last(Chef) is { Style: ChefStyle.Gambler, Wait: 0 },
+            "lighting the gambler ring locks the opening choice before a rat is picked");
+        Tick(Time.time + .5f);
+        Request(3, 2);
+        Require(Effects(before, EffectKind.GambleRing).Any(m => m.Cast.Yaw == ExileRingSignal.Empty) &&
+            Last(Chef) is { Style: ChefStyle.Gambler, Wait: 0 },
+            "an empty ring allows another wager without reopening the style choice");
 
         Begin(0, 3);
         Tick(Time.time);

@@ -106,6 +106,7 @@ public sealed partial class TrioProbe
         var facing = eye.rotation;
         var start = ServerNow;
         Log($"bowls r={round} stage=ready first={first.NetworkObjectId} second={second.NetworkObjectId} held=2");
+        _warning = new RingObservation("draw", _actor);
         yield return CardsGate("bowl-ready");
         if (Cook)
             _shift = Time.frameCount + 1;
@@ -144,6 +145,7 @@ public sealed partial class TrioProbe
         yield return CardsGate("bowl-drawn", target.NetworkObjectId.ToString(CultureInfo.InvariantCulture));
         Require("both endpoints and witness saw the same native drop", Roles.All(r =>
             CardsData(r, "bowl-drawn") == target.NetworkObjectId.ToString(CultureInfo.InvariantCulture)));
+        FinishGambleRing(target);
         var entrants = new PlayerController[] { _chef, target };
         Require("only occupied seats report ready once", ReadyActors.SetEquals(entrants
             .Where(p => Host && !p.IsOwner).Select(p => p.NetworkObjectId)) && _ready == (playing ? 1 : 0));

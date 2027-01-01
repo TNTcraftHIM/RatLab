@@ -1,11 +1,11 @@
 key	Chinese (Simplified)	English
 gambler	赌徒	Gambler
 gambler.card	揭碗后亲手抓鼠	Lift a bowl, then grab the rat
-gambler.use	空手按 {key}，把 {range} 米内随机一只鼠拉进厨房猜碗	Press {key} empty-handed to pull a random rat within {range} m into the bowl game.
+gambler.use	空手按 {key} 原地放圈，圈灭时从 {range} 米内随机抽一只鼠	Press {key} empty-handed. When the ring fades, it picks a random rat within {range} m of where you stood.
 gambler.tip	{time} 秒内走近一只碗按 {Interact_Use} 揭开，猜中后再按一次抓住它	Lift one bowl with {Interact_Use} within {time}s. Guess right, then press again to grab the rat.
-gambler.note	三只碗，只能揭一只。猜中了还得亲手抓，2 秒内没抓到，它就跑了。	Three bowls, one guess. If you find the rat, you have 2s to grab it before it gets away.
+gambler.note	圈留在原地。鼠能趁圈亮时跑出去，空圈不扣冷却。三只碗只能揭一只，猜中后 2 秒内没抓到，鼠就跑了。	The ring stays where you cast it. Rats can run out while it's lit. No eligible rats, no cooldown. Pick one of three bowls. Guess right and you have 2s to grab the rat.
 gambler.cooldown	猜碗冷却（秒）	Guess cooldown (s)
 gambler.range	选鼠范围（米）	Rat selection range (m)
 gambler.time	猜碗时限（秒）	Guess time limit (s)
 gambler.action	进厨房猜碗	Play Three Bowls
-gambler.nobody	附近没有能抽的鼠	No rat close enough to pick.
+gambler.nobody	圈里没有能抽的鼠，可以再试	No eligible rats in the ring. Try again.

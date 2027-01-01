@@ -203,11 +203,11 @@ Aim at the floor empty-handed and press <kbd>Left Shift</kbd> to drop a ring. A 
 
 ### <a id="gambler" href="#gambler"><img src="../../guide/roles/style.gambler.svg" width="56" height="56" alt="Gambler icon" align="absmiddle"></a>&nbsp;Gambler
 
-<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · 30s cooldown
+<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · 30s cooldown on entry. No cooldown for an empty ring
 
-Press <kbd>Left Shift</kbd> empty-handed to pull a random rat within 6 m into the bowl game.<br>Lift one bowl with <kbd>E</kbd> within 6s. Guess right, then press again to grab the rat.
+Press <kbd>Left Shift</kbd> empty-handed. When the ring fades, it picks a random rat within 6 m of where you stood.<br>Lift one bowl with <kbd>E</kbd> within 6s. Guess right, then press again to grab the rat.
 
-- **How to beat it** · Sit still, because the chef can see a bowl move. You can also talk and bluff. Run the moment the bowl lifts.
+- **How to beat it** · Run out while the ring is lit. If picked, moving your bowl gives you away. Bluff if you like, then run when the bowl lifts.
 
 <!-- chefs:end -->
 
