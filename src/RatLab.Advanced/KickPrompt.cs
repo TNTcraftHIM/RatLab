@@ -36,7 +36,8 @@ internal static class KickPrompt
             Show(screen, key);
             return;
         }
-        double now = chef.NetworkManager.ServerTime.Time;
+        // 只按本机实际按住的时间读条，不受网络校时或两次收包间隔影响。
+        double now = Time.unscaledTimeAsDouble;
         if (_hold.Chef is null)
         {
             if (!input.GetInteractionStartTriggered(InteractionKey.Use))
@@ -45,7 +46,6 @@ internal static class KickPrompt
                 return;
             }
             _hold = (chef, target, screen, Session.Epoch, now, null);
-            KickAction.Begin(chef, target);
         }
         else if (_hold.Chef != chef || _hold.Target != target || _hold.Screen != screen || _hold.Epoch != Session.Epoch)
         {
@@ -54,8 +54,8 @@ internal static class KickPrompt
         }
         if (now >= _hold.Start + KickAction.Duration)
         {
-            Hide();
-            Stop(finish: true);
+            Reset();
+            KickAction.Finish(chef, target);
             return;
         }
         Show(screen, key);
@@ -109,9 +109,9 @@ internal static class KickPrompt
         _hint = default;
     }
 
-    private static void Stop(bool finish = false)
+    private static void Stop()
     {
-        var (chef, target, screen, epoch, _, text) = _hold;
+        var (chef, _, screen, _, _, text) = _hold;
         if (chef is null)
             return;
         _hold = default;
@@ -124,12 +124,6 @@ internal static class KickPrompt
             screen.StatusBar.fillAmount = 0f;
             screen.StatusBar.transform.parent.localScale = Vector3.zero;
         }
-        if (!chef || epoch != Session.Epoch)
-            return;
-        if (finish)
-            KickAction.Finish(chef, target);
-        else
-            KickAction.Cancel(chef);
     }
 
     internal static void Reset()

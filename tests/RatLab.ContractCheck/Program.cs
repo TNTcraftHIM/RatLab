@@ -1897,38 +1897,53 @@ static void CheckTaskKick(ModuleDefinition plugin)
     Calls(Method("LocalView", "Draw"), draw.FullName, hasThis: false);
     Calls(draw, "System.String InputController::GetActionDisplayString(InteractionKey)");
     Calls(draw, "System.Boolean InputController::GetInteractionEndTriggered(InteractionKey)");
+    Calls(draw, "System.Boolean RatLab.Advanced.CounterKick::CanKick(UnityEngine.Component)", hasThis: false);
+    var finish = Method("KickAction", "Finish");
+    var completed = Calls(draw, finish.FullName, hasThis: false)[0];
     Require(Call(draw, "KickPrompt", "Busy").Offset <
         Calls(draw, "System.Boolean InputController::GetInteractionStartTriggered(InteractionKey)")[0].Offset &&
-        Call(draw, "CounterKick", "CanKick").Offset < Call(draw, "KickAction", "Begin").Offset,
-        "Offer the chef a hold only when stock interaction is idle and this task can lose progress.");
-    var stop = Method("KickPrompt", "Stop");
-    Call(stop, "KickAction", "Cancel");
-    Call(stop, "KickAction", "Finish");
+        Calls(draw, "System.Double UnityEngine.Time::get_unscaledTimeAsDouble()", hasThis: false)[0].Offset < completed.Offset,
+        "Time the hold locally after checking that the stock interaction is idle.");
+    // 一秒前后的按键和发包数由烟测对照。成品中只允许完成读条这一条提交路径。
+    var request = Method("Session", "RequestKick");
+    var send = Calls(finish, request.FullName, hasThis: false)[0];
+    var previous = Calls(finish, "System.Boolean RatLab.Advanced.CounterKick::CanKick(UnityEngine.Component,System.Byte&)",
+        hasThis: false)[0];
+    Require(previous.Offset < send.Offset &&
+        !plugin.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
+            .Any(i => i.Operand == finish && i != completed || i.Operand == request && i != send),
+        "Only a completed hold may submit a kick. Starting or cancelling must stay local.");
     Call(Method("LocalView", "ResetInteractions"), "KickPrompt", "Reset");
     Call(Method("Session", "EndMatch"), "TaskKick", "Reset");
-    Call(Method("TaskKick", "Reset"), "KickAction", "Reset");
 
     var receive = Method("KickAction", "Receive");
     var aim = Calls(receive, "UnityEngine.Component RatLab.Advanced.CounterKick::Aim(ChefController,UnityEngine.Vector3)",
         hasThis: false)[0];
+    var station = Call(receive, "KickAction", "Station");
+    var commit = Call(receive, "CounterKick", "TryKick");
     Require(Calls(receive, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
         Call(receive, "KickAction", "Eligible").Offset &&
-        Calls(receive, "System.Double Unity.Netcode.NetworkTime::get_Time()")[0].Offset < aim.Offset &&
-        aim.Offset < Call(receive, "KickAction", "Station").Offset && aim.Offset < Call(receive, "CounterKick", "TryKick").Offset,
-        "Recheck the sender's chef, server clock and aimed station before applying a held kick.");
+        Call(receive, "DuelAim", "ValidView").Offset < aim.Offset &&
+        aim.Offset < station.Offset && station.Offset < commit.Offset &&
+        Argument(commit, 1).OpCode.Code == Code.Ldarg_1,
+        "Recheck the chef, view and aimed station on the host and pass the reported previous count to the task.");
     var loss = Method("CounterKick", "Loss");
     Require(Call(loss, "TaskKick", "CanKick").Offset <
         Calls(loss, "System.Int32 RatLab.Advanced.TaskKickRules::Loss(System.Int32,System.Int32)", hasThis: false)[0].Offset,
         "Recheck goal eligibility before reducing a counter.");
     var apply = Method("CounterKick", "TryKick");
+    var count = Call(apply, "TaskKick", "Count");
+    var paper = Call(apply, "PaperTask", "Rewind");
     var record = Call(apply, "TaskKick", "Record");
     var counters = Calls(apply, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)", 2);
     var text = Calls(apply, "System.Void Unity.Netcode.NetworkVariable`1<Unity.Collections.FixedString64Bytes>::set_Value(!0)", 2);
+    Require(count.Offset < paper.Offset && count.Offset < counters[0].Offset && count.Offset < text[0].Offset,
+        "Read the task's current kick count before changing progress.");
     // 题面和输入框使用同一字段类型，仅核对 set_Value 的次数发现不了写反。
     static string? Field(Instruction setter) => (Argument(setter, 1).Previous.Operand as FieldReference)?.Name;
     Require(Field(counters[0]) == "RingTimesVar" && Field(counters[1]) == "CurrentPuzzleIndexVar" &&
         Field(text[0]) == "CurrentInputVar" && Field(text[1]) == "PuzzleTextVar" &&
-        Call(apply, "PaperTask", "Rewind").Offset < record.Offset && counters[0].Offset < record.Offset &&
+        paper.Offset < record.Offset && counters[0].Offset < record.Offset &&
         text[0].Offset < counters[1].Offset && counters[1].Offset < Calls(apply, "System.String ComputerPuzzle::GetText()")[0].Offset &&
         text[1].Offset < record.Offset,
         "Rewind paper or bell progress, or clear the old input and sync the earlier puzzle before counting the kick.");
@@ -3008,7 +3023,7 @@ static void CheckLayouts(ModuleDefinition plugin, IEnumerable<string> messages)
         ["SnareRequest"] = "UInt64 Actor,UInt32 Turn,Byte Direction",
         ["CageReport"] = "UInt64 Actor,UInt64 Door,Byte Result",
         ["PaperRequest"] = "UInt64 Actor",
-        ["KickRequest"] = "Byte Action,UInt64 Target,Single X,Single Y,Single Z",
+        ["KickRequest"] = "Byte Previous,UInt64 Target,Single X,Single Y,Single Z",
         ["KickCounts"] = "Byte Bell,Byte Computer,Byte Paper",
         ["ScoutSignal"] = "UInt64 Chef,UInt64 Rat,Double SampledAt,Byte Seen"
     };

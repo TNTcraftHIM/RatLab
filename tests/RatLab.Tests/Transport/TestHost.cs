@@ -72,9 +72,9 @@ namespace RatLab.Advanced
 
     internal static class KickAction
     {
-        public static readonly List<(ulong Sender, byte Action, ulong Target, UnityEngine.Vector3 Direction)> Requests = new();
-        public static void Receive(ulong sender, byte action, ulong target, UnityEngine.Vector3 direction) =>
-            Requests.Add((sender, action, target, direction));
+        public static readonly List<(ulong Sender, byte Previous, ulong Target, UnityEngine.Vector3 Direction)> Requests = new();
+        public static void Receive(ulong sender, byte previous, ulong target, UnityEngine.Vector3 direction) =>
+            Requests.Add((sender, previous, target, direction));
     }
 
     internal static class TaskKick

@@ -52,6 +52,13 @@ internal static class CounterKick
 
     internal static bool CanKick(Component target) => Loss(target, out _) > 0;
 
+    internal static bool CanKick(Component target, out byte previous)
+    {
+        bool ready = Loss(target, out var goal) > 0;
+        previous = ready ? (byte)TaskKick.Count(goal) : (byte)0;
+        return ready;
+    }
+
     private static int Loss(Component target, out GameGoal goal)
     {
         goal = default;
@@ -85,13 +92,13 @@ internal static class CounterKick
         return TaskKickRules.Loss(current, TaskKick.Count(goal));
     }
 
-    internal static bool TryKick(Component target)
+    internal static bool TryKick(Component target, byte previous)
     {
         if (!Round.Active)
             return false;
         uint epoch = Session.Epoch;
         int loss = Loss(target, out var goal);
-        if (loss == 0)
+        if (loss == 0 || TaskKick.Count(goal) != previous)
             return false;
         switch (target)
         {

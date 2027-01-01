@@ -21,20 +21,15 @@ internal struct PaperRequest : INetworkSerializeByMemcpy
     public ulong Actor;
 }
 
-// 开始和完成时传目标网络编号加一与单位视线。纸架没有网络编号，用 0。
+// 长按完成时只发一次，带上该任务此前成功回退的次数。目标为网络编号加一，纸架用 0。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal struct KickRequest : INetworkSerializeByMemcpy
 {
-    public byte Action;
+    public byte Previous;
     public ulong Target;
     public float X, Y, Z;
 
-    public readonly bool Valid => Action switch
-    {
-        1 or 3 => X * X + Y * Y + Z * Z is >= .999f and <= 1.001f,
-        2 => Target == 0 && X == 0 && Y == 0 && Z == 0,
-        _ => false
-    };
+    public readonly bool Valid => X * X + Y * Y + Z * Z is >= .999f and <= 1.001f;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]

@@ -304,13 +304,13 @@ internal static partial class Session
             SendPacket(NetworkManager.ServerClientId, Message.Paper, new PaperRequest { Actor = actor });
     }
 
-    public static void RequestKick(byte action, ulong target, Vector3 direction)
+    public static void RequestKick(byte previous, ulong target, Vector3 direction)
     {
-        var request = new KickRequest { Action = action, Target = target, X = direction.x, Y = direction.y, Z = direction.z };
+        var request = new KickRequest { Previous = previous, Target = target, X = direction.x, Y = direction.y, Z = direction.z };
         if ((Features & TaskFeatures.TaskKick) == 0 || !request.Valid)
             return;
         if (_host)
-            KickAction.Receive(_network.LocalClientId, action, target, direction);
+            KickAction.Receive(_network.LocalClientId, previous, target, direction);
         else
             SendPacket(NetworkManager.ServerClientId, Message.Kick, in request);
     }
@@ -423,7 +423,7 @@ internal static partial class Session
                     return;
                 reader.ReadValueSafe(out KickRequest kick);
                 if (kick.Valid)
-                    KickAction.Receive(sender, kick.Action, kick.Target, new Vector3(kick.X, kick.Y, kick.Z));
+                    KickAction.Receive(sender, kick.Previous, kick.Target, new Vector3(kick.X, kick.Y, kick.Z));
                 break;
             case Message.Ready:
                 reader.ReadValueSafe(out GambleReady ready);
