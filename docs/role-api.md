@@ -448,7 +448,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 ### 搬一个内置职业
 
-照[萨满](../src/RatLab.Advanced/Rats/Shaman.cs)抄。一个职业一个分支，从 `claude/next-57` 开，搬完就并回去。并之前先取最新的，第 2～4 步大家都会碰同几个文件。
+照[萨满](../src/RatLab.Advanced/Rats/Shaman.cs)抄。需要分支时，按迁移阶段从 `origin/main` 开短期主题分支，合入 `main` 后收回。并之前先取最新的，第 2～4 步大家都会碰同几个文件。
 
 1. **新建一个文件**，老鼠放 `src/RatLab.Advanced/Rats/`，厨师放 `Chefs/`。命名空间仍是 `RatLab.Advanced`，目录会自动编译，练习房也是。
    - `RoleLogic` 上写一个带 `[BuiltInRole]` 的 `static RoleInfo Info`。厨师要写 `Side = RoleSide.Chef`。

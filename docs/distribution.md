@@ -1,6 +1,6 @@
 # Rat Lab 公开分发前检查清单
 
-按[房主的决定](decisions.md#发布和权限)，从 v58 起，交给玩家的每批新内测包都在单独的打包分支升号并更新说明，原包转发沿用原号。已交付批次见[验证记录](verification.md#首发前的内测交付)。首发线获准后才改为 `1.0.0`，按[发布步骤](#公开那天一次做完)重新打包和验收。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
+**`1.0.0` 是本地候选，尚未公开。** 从 v58 起，新内测包逐批升号并更新说明，原包转发沿用原号。已交付批次按源码提交 SHA 回查[验证记录](verification.md#首发前的内测交付)。[房主同意首发](decisions.md#发布和权限)后，按[发布步骤](#公开那天一次做完)重新打包和验收。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
 **旧版记录见 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传。
 
@@ -104,8 +104,8 @@ pwsh --version; gh --version; gh auth status
 
 先用 `gh repo view TNTcraftHIM/RatLab --json visibility` 确认仓库仍为私有。第 1～6 步在私有仓库完成。**第 7 步把仓库公开，之后被人下载走的东西收不回来。**
 
-1. [ ] **切换首发版本并填好最后的文字。**
-   - 获准后按[版本变更与回退](maintenance.md#版本变更与回退)把 `Directory.Build.props` 的 `Version` 改为 `1.0.0`，并更新 `PackageTimestamp`。同步两版首页、中英文安装指南、地图指南、三份发布说明、变更记录和测试里的包名、插件版本与[联机频道](protocol.md)。首发时大厅仍用 `ratlab.lobby.4`，进阶对局用 `ratlab.advanced.1.0.0`，地图用 `ratlab.rooms.7.1.0.0`。首发完整包名为 `RatLab-v1.0.0-WithMaps.zip`。状态页先记为待发布，公开后再补实际日期和链接。
+1. [ ] **核对首发版本并填好最后的文字。** 只长期保留 `main`。若这阶段需要主题分支，从最新的 `origin/main` 开，合并后收回。
+   - 获准后按[版本变更与回退](maintenance.md#版本变更与回退)确认 `Directory.Build.props` 的 `Version` 为 `1.0.0`，并核对 `PackageTimestamp`。同步两版首页、中英文安装指南、地图指南、三份发布说明、变更记录和测试里的包名、插件版本与[联机频道](protocol.md)。首发时大厅仍用 `ratlab.lobby.4`，进阶对局用 `ratlab.advanced.1.0.0`，地图用 `ratlab.rooms.7.1.0.0`。首发完整包名为 `RatLab-v1.0.0-WithMaps.zip`。状态页先记为待发布，公开后再补实际日期和链接。
    - 把 [Release 正文](../release/GITHUB.md)开头的「待填」换成与实际记录相符的中英文说明，实测过的场次注明构建与人数。若只测过开发包，保留它的版本，首发包另记「未验证」。再对照本批记录核对其他页面，保留旧版实测原文。
 
      | 结果 | 填什么 |
@@ -119,27 +119,30 @@ pwsh --version; gh --version; gh auth status
      git grep -nE "v[0-9]{2,}|0[.]0[.][0-9]+|尚未公开|等项目公开|repository is public|内测|朋友局|发布候选|朋友局候选|下一版|首发前|Pre-release builds" -- CHANGELOG.md README.md README.zh-CN.md release docs/status.md docs/install.md docs/install.en.md docs/first-night.md docs/guide docs/maintenance.md docs/compatibility.md docs/design.md docs/localization.md docs/modding.md docs/modding.en.md docs/api.md docs/architecture.md docs/hooks.md docs/playtest.md docs/protocol.md extensions examples guide tests
      ~~~
 
-     将[首发集成分支](status.md)合进 `review/next`，提交第 1 步的改动，再进入第 2 步。保留内测打包分支的独立版本记录。
    - 第一条应无输出。逐条核对其余结果，只更新首发要用的内容，保留历史批次的版本、摘要和回查链接。确认第 1 步的改动已提交，工作树干净。
    - 撤回：能，改回来就行。
 2. [ ] **打包并提交记录。** 平台说明会装进两个平台包，所以排在第 1 步后面。
    - 按[本地打包](maintenance.md#本地打包)出完整包并实测一局，记录提交号和 SHA-256。按[本地候选包](#本地候选包)生成并复核两站包。若 D7 改了 Thunderstore 包名，先同步清单、说明和示例依赖。改动包内文件后，重新生成受影响的包并复核。
-   - 确认 `python -B eng/release_preflight.py --sha256 $verified` 通过。把三份归档摘要写入[验证记录](verification.md)，补齐[变更记录](../CHANGELOG.md)，将第 1～2 步提交推送到 `origin/review/next`。
+   - 确认 `python -B eng/release_preflight.py --sha256 $verified` 通过。把三份归档摘要写入[验证记录](verification.md)，补齐[变更记录](../CHANGELOG.md)后一并提交。第 1～2 步若在短期主题分支上完成，推送该分支供复核。
    - 撤回：能，重新打一份并更新提交。
 3. [ ] **合进 `main`。** GitHub 首页显示 `main`，不合的话别人看到的是旧说明。
-   - 做：先确认 `origin/review/next` 已包含第 1～2 步的提交并通过 `python -B eng/verify.py`，再快进推送到 `main`。
+   - 在包含第 1～2 步提交的干净工作树上运行 `python -B eng/verify.py`。通过后核对候选提交 SHA，确认能快进才推送。
 
      ~~~powershell
      git fetch origin
-     git log -n 3 --oneline origin/review/next
-     git merge-base --is-ancestor origin/main origin/review/next
-     if ($LASTEXITCODE -ne 0) { throw '无法快进 main，先核对两条分支。' }
-     git push origin origin/review/next:refs/heads/main
+     if ($LASTEXITCODE) { throw '无法更新远端信息。' }
+     $candidate = git rev-parse --verify HEAD
+     if ($LASTEXITCODE) { throw '无法读取候选提交。' }
+     git log -n 3 --oneline $candidate
+     git merge-base --is-ancestor origin/main $candidate
+     if ($LASTEXITCODE) { throw '无法快进 main，先核对提交并重新验收。' }
+     git push origin "${candidate}:refs/heads/main"
+     if ($LASTEXITCODE) { throw '未能更新 main。' }
      ~~~
-   - 确认：`origin/review/next` 包含第 1～2 步提交、`python -B eng/verify.py` 通过且祖先检查返回 0 才推。推完 `git rev-parse origin/main origin/review/next` 的两行相同。
+   - 用 `git ls-remote origin refs/heads/main` 确认远端 `main` 的 SHA 与 `$candidate` 一致。
    - 撤回：能，用 `git revert` 再推一次，不强推。
 4. [ ] **查一遍要公开的历史并清理开发分支。** 公开后，所有分支、标签、提交说明和 Actions 日志谁都能看。
-   - 做：先扫描差异、提交说明、作者邮箱、远程分支/标签和 Actions 记录；确认不需要公开的开发/代理分支在公开前删掉（已合进 `main` 的直接删，仍要留底的先确认没有私人信息）。
+   - 扫描差异、提交说明、作者邮箱、远程分支、标签和 Actions 记录。逐条核对主题分支，只收回已合入 `main` 且无人使用的分支。未合入的改动先与负责人确认。
 
      ~~~powershell
      git fetch --prune origin
@@ -148,7 +151,7 @@ pwsh --version; gh --version; gh auth status
      git log --remotes --format='%an <%ae>%n%cn <%ce>' | Sort-Object -Unique
      git ls-remote --heads --tags origin
      gh run list -R TNTcraftHIM/RatLab -L 20
-     # 逐条清理不打算公开的开发分支（不要删 main 或仍需保留的分支）：
+     # 逐条收回确认已合并的短期主题分支，保留 main。
      # git push origin --delete <分支名>
      ~~~
    - 确认：第二、三条没有输出。第四条只有 `users.noreply.github.com` 的地址。第五条里没有不想公开的分支或标签；第六条里没有含本机路径/密钥的公开日志。
@@ -204,7 +207,7 @@ pwsh --version; gh --version; gh auth status
 8. [ ] **用没登录的浏览器从首页点一遍。**
    - 做：开无痕窗口，打开 `https://github.com/TNTcraftHIM/RatLab`，中英文首页各看一遍。
    - 确认图能显示。安装说明、职业手册、地图手册和 Issues 能打开。下载完整包与单行清单，按[只读预检](#只读预检)核对。
-   - 撤回：这一步只看不改。发现错字直接改 `main`，包有问题就按第 6 步的撤回处理。
+   - 撤回：这一步只看不改。发现错字按[贡献约定](../CONTRIBUTING.md#从哪个分支开始)修正，包有问题就按第 6 步的撤回处理。
 9. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
    - 两站分别上传前，用 `Get-FileHash` 核对所选 ZIP 和第 2 步记录的对应站点摘要。
    - 在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传第 2 步核验过的 `RatLab-v1.0.0-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。

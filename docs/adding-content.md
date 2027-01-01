@@ -27,7 +27,7 @@
 
 ## 老鼠职业
 
-范例是塔罗师，提交 `add896b`。同一次提交还有赌徒和环廊餐厅，别整份照抄。只想看一个职业牵动哪些文件，看 `f856b01`（在 `origin/feat/roles-orderup-sapper-v52`，没有合并，职业本身也没定）。
+范例是塔罗师，用 `git show add896b` 查看。同一次提交还有赌徒和环廊餐厅，别整份照抄。
 
 1. [Roster.cs](../src/RatLab.Advanced/Rules/Roster.cs)：`Job` 末尾加一个编号，不改旧编号。→ 规则测试、内容检查
 2. [JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs)：放进 `Vanguard`、`Rangers`、`Support` 之一，可重复的加进 `CanRepeat`。→ 规则测试、内容检查。没有队友就用不了的，加进 `FitsRatCount`，**没人查**。
@@ -59,7 +59,7 @@ F8 里的职业开关会按 `JobDraw` 自动出现，不用加。
 5. [NativeHud.cs](../src/RatLab.Advanced/NativeHud.cs) 的动作和状态文字，查法同老鼠职业第 8 步。[LocalView.cs](../src/RatLab.Advanced/LocalView.cs) 里现在能不能发动，[RoleIntro.cs](../src/RatLab.Advanced/RoleIntro.cs) 的按键（默认只有冲刺键），**没人查**。
 6. [Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 的 `Allows`：需要一名真人厨师才成立的加进去。**没人查**。
 7. [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs)：写 `_chefs[ChefStyle.X]`（→ 只有模拟局），再在 `Chef` 里显示说明（**没人查**）。
-8. 文字写进 `roles.tsv`、`intro.tsv`、`settings.tsv` 的 `chef.x`，还有 [choice.tsv](../src/RatLab.Advanced/Text/choice.tsv) 的 `style.x`，也就是开局选流派时的那句说明。→ 内容检查。`choice.tsv` 从 `432f104` 起才查，更早分出去的分支合进来前先补。
+8. 文字写进 `roles.tsv`、`intro.tsv`、`settings.tsv` 的 `chef.x`，还有 [choice.tsv](../src/RatLab.Advanced/Text/choice.tsv) 的 `style.x`，也就是开局选流派时的那句说明。→ 内容检查。`choice.tsv` 从 `432f104` 起才查，移植更早的代码时先补齐。
 9. 图鉴和练习课同老鼠职业的第 12、14 步。
 
 ## 物品
@@ -171,5 +171,5 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 做完这两件，以后加内容要改的地方会少很多。它们各自独立，不做也能照上面的步骤加内容。
 
-1. **一张图只写一处。** 已在 `feat/rooms-single-source-postv1` 写好，首发后合并。[NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在各张地图的实现文件里各有一份，并成一份。
+1. **一张图只写一处。** [NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在各张地图的实现文件里各有一份，并成一份。
 2. **职业的基本信息收进一张表。** 编号、分组、能否重复、最少几只鼠、冷却写在一起，供 [JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs)、[Cooldowns.cs](../src/RatLab.Advanced/Rules/Cooldowns.cs)、[ChefCooldown.cs](../src/RatLab.Advanced/Rules/ChefCooldown.cs)、[ChefOffer.cs](../src/RatLab.Advanced/Rules/ChefOffer.cs)、[Session.cs](../src/RatLab.Advanced/Network/Session.cs)、[Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 和 [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs) 读取。

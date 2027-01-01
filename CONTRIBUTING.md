@@ -26,7 +26,7 @@
 
 ## 从哪个分支开始
 
-外部作者从 `main` 开分支，PR 也提到 `main`。项目自己的代理从 `origin/review/next` 开，见[代理指引](AGENTS.md)。
+项目只长期保留 `main`。外部作者和项目代理需要分支时，按阶段从最新的 `origin/main` 开短期主题分支，PR 提到 `main`，合并后收回分支。查历史用 `git show <提交 SHA>`。代理另见[代理指引](AGENTS.md)。
 
 ## 改动落在哪
 
