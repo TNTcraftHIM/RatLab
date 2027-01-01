@@ -1,0 +1,20 @@
+key	Chinese (Simplified)	English
+title	守夜人 · 抢开灯	Night Watchman · Lights out
+start	按 {0} 让餐厅停电	Press {0} to cut the power.
+before	先让守夜人断电	Let the watchman cut the power first.
+hands	先放下手里的东西	Free your hands first.
+beam	用手电找鼠	Sweep the room with your flashlight.
+lit	照到了！走近按 {0} 抓鼠	Got one in the beam! Move in and press {0} to grab.
+torch	按 {0} 打开手电	Press {0} to turn on the flashlight.
+switch	对准墙脚的开关，按 {0} 开灯	Aim at the low switch and press {0} to turn on the lights.
+wait	等守夜人进屋再开灯	Wait for the watchman to enter before you hit the switch.
+here	守夜人进屋了，开灯晃晕他	The watchman is here. Turn on the lights to stun him.
+time	停电还剩 {0} 秒	Power back in {0}s
+caught	抓到了！餐厅恢复供电	Caught! Power restored.
+stun	开灯晃晕了守夜人	The lights stunned the watchman!
+on	这里亮着，去另一间暗屋试试	The lights are on. Try another dark room.
+find	去有开关的房间	Find a room with a light switch.
+done	餐厅恢复供电	Power restored.
+again	R 重练	R Retry
+rat	G 换成老鼠	G Play as the rat
+chef	G 换成守夜人	G Play as the watchman

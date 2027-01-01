@@ -59,7 +59,7 @@ public sealed partial class Room : BaseUnityPlugin
 #if RATLAB_TEST_ROOM
         Current != Course.TestTask &&
 #else
-        !VariantLesson.Active &&
+        !VariantLesson.Active && !ContentTrial.Active &&
         Current is not (Course.Branch or Course.Tubes or Course.Doors or Course.Remix or Course.Ring or
             Course.DrunkRun or Course.VaultSnack or Course.Toilets) &&
 #endif
@@ -341,6 +341,8 @@ public sealed partial class Room : BaseUnityPlugin
                 StartDive();
             else if (EntryPhoneRelay)
                 StartPhoneRelay();
+            else if (ContentTrial.Entry.HasValue)
+                ContentTrial.Start();
             else if (_checking)
                 Select(Course.Sprint);
             else if (HasArg("-ratlab-template"))
@@ -403,6 +405,9 @@ public sealed partial class Room : BaseUnityPlugin
         }
         bool playing = _checking || Application.isFocused;
         if (playing && (!LegacyChecks || BowlRound.Enabled || AfterlifeCheck && Current == Course.Spirit ||
+#if RATLAB_TRIALS
+            ContentTrial.Active ||
+#endif
             TarotCheck && Current == Course.Tarot ||
             EntryTrial != ChefTrial.None && Trial == EntryTrial) &&
             !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy))
@@ -419,6 +424,8 @@ public sealed partial class Room : BaseUnityPlugin
 #if !RATLAB_TEST_ROOM
             else if (Current == Course.DrunkRun)
                 DrunkRun.Tick();
+            else if (ContentTrial.NightShift)
+                NightShiftTrial.Tick();
 #endif
             switch (Trial)
             {
@@ -485,6 +492,11 @@ public sealed partial class Room : BaseUnityPlugin
             return;
         }
 #else
+        if (ContentTrial.Active)
+        {
+            ContentTrial.Start();
+            return;
+        }
         variant = VariantLesson.Current;
         if (Current == Course.Ring)
         {
@@ -531,6 +543,11 @@ public sealed partial class Room : BaseUnityPlugin
             return;
         }
 #else
+        if (ContentTrial.Active)
+        {
+            ContentTrial.Assist(key);
+            return;
+        }
         if (VariantLesson.Active || Current is Course.Doors or Course.DrunkRun or Course.VaultSnack)
             return;
 #endif
@@ -948,7 +965,7 @@ public sealed partial class Room : BaseUnityPlugin
 
     internal static void Select(Course course, Func<Job, bool> enabled = null, TaskFeatures variant = TaskFeatures.None,
         TrickMode trick = TrickMode.Original, ChefTrial trial = ChefTrial.None, bool dive = false, bool randomExile = false,
-        bool phoneRelay = false, bool kitchenRing = false)
+        bool phoneRelay = false, bool kitchenRing = false, bool contentTrial = false)
     {
         if (!Round.Active || ReorderLab.Requested || Changing)
             return;
@@ -984,7 +1001,7 @@ public sealed partial class Room : BaseUnityPlugin
 #if RATLAB_TEST_ROOM
             course is Course.TestTask or Course.Capture ||
 #else
-            course is Course.Ring or Course.DrunkRun or Course.VaultSnack or Course.Branch or Course.Tubes or
+            contentTrial || course is Course.Ring or Course.DrunkRun or Course.VaultSnack or Course.Branch or Course.Tubes or
                 Course.Remix or Course.Doors ||
 #endif
             course is Course.LockTrap or Course.Annex ||
@@ -1056,7 +1073,8 @@ public sealed partial class Room : BaseUnityPlugin
 #if !RATLAB_TEST_ROOM
         if (course == Course.Doors)
             DoorLesson.Start();
-        stage |= course is Course.Branch or Course.Tubes or Course.Remix or Course.Ring or Course.DrunkRun or Course.VaultSnack;
+        stage |= contentTrial || course is Course.Branch or Course.Tubes or Course.Remix or Course.Ring or
+            Course.DrunkRun or Course.VaultSnack;
 #endif
         if (stage)
         {
@@ -1084,6 +1102,8 @@ public sealed partial class Room : BaseUnityPlugin
                 else if (course == Course.Annex)
                     AnnexLab.Start();
 #if !RATLAB_TEST_ROOM
+                else if (contentTrial)
+                    ContentTrial.Begin();
                 else if (course == Course.Remix)
                     RemixLab.Start();
                 else if (course == Course.Tubes)
@@ -1109,7 +1129,11 @@ public sealed partial class Room : BaseUnityPlugin
         if (job == Job.Trickster)
             Exercises.PlaceDecoyTrial(Exercises.Mice[0]);
         Refresh();
-        Trace(phoneRelay ? "Set course PhoneRelay" : dive ? "Set trial Dive" :
+        Trace(
+#if RATLAB_TRIALS
+            contentTrial ? "Set trial " + ContentTrial.Title :
+#endif
+            phoneRelay ? "Set course PhoneRelay" : dive ? "Set trial Dive" :
             trial == ChefTrial.None ? "Set course " + course : "Set trial " + trial);
     }
 
@@ -1212,6 +1236,7 @@ public sealed partial class Room : BaseUnityPlugin
         if (Current == Course.Capture)
             RescueDrill.Reset();
 #else
+        ContentTrial.End();
         if (Current == Course.Capture)
             PoisonDrill.Clear();
 #endif
@@ -1372,7 +1397,17 @@ public sealed partial class Room : BaseUnityPlugin
             || LaserDrill.Aiming
 #endif
             ))
-            LocalView.SendAimed();
+        {
+#if !RATLAB_TEST_ROOM
+            if (ContentTrial.Active)
+            {
+                if (!canvas.ModalScreen || !canvas.ModalScreen.gameObject.activeInHierarchy)
+                    ContentTrial.Press();
+            }
+            else
+#endif
+                LocalView.SendAimed();
+        }
         if (BowlRound.Enabled)
         {
             PracticeHud.Hide();

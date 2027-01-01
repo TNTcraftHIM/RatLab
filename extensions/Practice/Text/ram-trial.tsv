@@ -1,0 +1,14 @@
+key	Chinese (Simplified)	English
+title	铁头鼠	Ram
+hold	对准笼门，按住 {0} 开锁	Aim at the cage door and hold {0} to unlock it.
+threshold	开到 {0}% 后，按 {1} 撞开笼门	At {0}%, press {1} to ram the door open.
+strike	按 {0} 撞开笼门，或继续开锁	Press {0} to ram the door or keep picking the lock.
+cost	撞门会报警。你会晕倒，醒后仍有伤	The chef gets an alert. You'll pass out and wake up injured.
+down	笼门开了，你也撞晕了	The door's open. You're knocked out.
+help	T 切到刚获救的队友	T Switch to the rescued rat
+free	笼门开了，快跑	The door's open. Run!
+wake	回头救铁头鼠，或是自己跑	Go back for Ram or make a run for it.
+back	T 切回铁头鼠	T Switch back to Ram
+awake	铁头鼠醒了	Ram is awake.
+wounded	伤还没好，冲刺更费体力	Ram is still injured. Sprinting costs more stamina.
+healed	伤好了	Ram has recovered.

@@ -107,6 +107,15 @@ namespace RatLab.Practice
                 row.G("sabotage.next");
             if (TestTasks.Active || ExileDrill.Participant)
                 return;
+#else
+            if (ContentTrial.Active)
+            {
+                if (ContentTrial.NightShift)
+                    row.G(Side);
+                else if (RamTrial.CanSwitch)
+                    row.T(Exercises.Mice[0].IsControlled ? "helper" : "play.rat");
+                return;
+            }
 #endif
             var chef = Exercises.Chef;
             var rat = Exercises.Mice[0];

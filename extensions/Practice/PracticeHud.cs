@@ -44,6 +44,12 @@ internal static class PracticeHud
         return course == Course.ClosingTime ? Copy.Format(key, ClosingTime.Seconds) : Copy[key];
     }
 
+    internal static string CurrentTitle(Course course) =>
+#if RATLAB_TRIALS
+        ContentTrial.Title ??
+#endif
+        PracticeCatalog.Current?.Title ?? CourseTitle(course);
+
     // 练习快捷键固定用键盘。换课、切设备或切语言立即重取原版按键名，同设备改键按原间隔检查。
     private static bool RefreshBindings(bool force)
     {
@@ -199,7 +205,7 @@ internal static class PracticeHud
             _previousRound = Round.Id;
             _changed = Time.unscaledTime;
         }
-        _titleText = PracticeCatalog.Current?.Title ?? CourseTitle(course);
+        _titleText = CurrentTitle(course);
     }
 
     private static string Title(Course course) => course switch
@@ -285,6 +291,11 @@ internal static class PracticeHud
             return RescueDrill.Lesson(UseKey);
         if (ExileDrill.Active)
             return ExileDrill.Lesson;
+#else
+        if (ContentTrial.NightShift)
+            return NightShiftTrial.Lesson();
+        if (ContentTrial.Ram)
+            return RamTrial.Lesson(_taunt);
 #endif
         bool hunters = TrainingRules.HunterCourse(course, Session.Style);
         var (goal, hint) = Lesson(course, hunters);

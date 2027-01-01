@@ -8,9 +8,20 @@
 
 **H** 随时打开或收起菜单。打开时会定位到正在玩的项目，有子菜单就直接展开。在子菜单按 **Esc** 回到原来那一行，再按一次回到游戏。**R** 总是重练当前项目，浏览别的分类时，底部「当前练习」的按钮也只对正在玩的项目生效。
 
-本页对应 **v57 练习插件（0.0.57）**，已完成隔离练习回归。它不随联机整包分发。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
+本页记录独立练习房。标有 v57 的段落仅作旧版对照。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
 
 **改玩联机时**，新配置默认开启「职业对抗」和「任务异化」，升级保留原预设。只要启用其中一项，开局就会自动核对全员的 API 和 Advanced。未通过时，本局沿用原版角色和任务，只有房主会看到原因。职业、任务异化或地图玩法生效后，想加入须等房主[回到大厅](../../docs/first-night.md#从安装到开局)。
+
+## 新职业试练
+
+两项都只在独立练习副本里启动，不进入常规课程列表或联机抽签。按 **R** 重试，按 **H** 可以换回普通课程。换课后要再试新职业，请从对应入口重新进入。
+
+| 练习 | 怎么玩 | 留意什么 |
+| --- | --- | --- |
+| 守夜人 | 厨师按 **Shift** 断电，按 **F** 开关手电，按 **G** 切换厨鼠。鼠对准墙脚开关按 **E** | 隔壁开灯只照亮隔壁。等厨师进房间再按，会晃晕他并恢复供电。手电只照亮鼠，不定身。 |
+| 铁头鼠 | 按住 **E** 开锁，到四成后可以按 **F** 撞门，也可以继续开锁。按 **T** 换到获救的队友 | 撞开后你会晕倒、受伤，厨师会收到警报。队友可以跑，也可以对准你按住 **E** 叫醒你。醒了还有伤，松开再按住 **E** 治伤。 |
+
+用[本机重建](#本机重建)得到独立副本后，把启动参数中的 `-ratlab-hub` 换成 `-ratlab-night-shift` 或 `-ratlab-ram`，保留 `-ratlab-practice`。自动核对时分别用 `-ratlab-verify -ratlab-night-shift-check` 和 `-ratlab-verify -ratlab-ram-check`。手柄和改键以画面提示为准。
 
 ## 选课
 
@@ -466,7 +477,7 @@
 
 ## English quick start
 
-This guide covers the v57 practice plugin (0.0.57), built separately from the multiplayer package. Double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills** with eight shortcuts. The first five open [Blood Moon, Mirror Hall, Sinking Bistro, Closing Time and Unfinished Diner](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
+Practice runs in a separate copy. References to v57 describe that earlier version. Double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills** with eight shortcuts. The first five open [Blood Moon, Mirror Hall, Sinking Bistro, Closing Time and Unfinished Diner](#restaurant-variants). The last three open [Tipsy trip home and Vault snack](#rescue-tasks-and-custom-maps), then Gunslinger · Solo range. Press **H** to find the same drill in its original category.
 
 In multiplayer, new settings enable **Versus roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
 
@@ -708,6 +719,13 @@ As Echo, Warden or Phantom you can also practice moving an empty cage. Free your
 </details>
 
 Use the [Windows build steps](#本机重建) to create a fresh practice copy. Add `-Reorder 11` for **Twin Passages** or `-Reorder 12` for **Three-Door Packing Room**. For **Two Rooms, Four Tables**, use `-Reorder 9` for the computer or `-Reorder 10` for the ring. In an existing copy, keep `-ratlab-practice` and replace `-ratlab-hub` with the corresponding flag in the [launch table](#本机重建).
+
+### Experimental drills
+
+In a dedicated practice copy, keep `-ratlab-practice` and replace `-ratlab-hub` with either flag. These drills do not add multiplayer roles.
+
+- **Night Watchman** (`-ratlab-night-shift`). Press **Shift** to cut power and **F** to toggle your flashlight. Press **G** to switch sides. As a rat, hit the low switch with **E** while the chef is in the room to stun him and restore power.
+- **Ram** (`-ratlab-ram`). Hold **E** to pick the lock. At 40%, **F** opens the cage at the cost of a stun, an injury and an alert. Press **T** to play as the rescued rat. Hold **E** to wake Ram, then release and hold again to treat the injury.
 
 ## 本机重建
 

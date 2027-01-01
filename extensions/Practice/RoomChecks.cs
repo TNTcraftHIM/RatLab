@@ -744,7 +744,7 @@ internal static partial class RoomChecks
     private static IEnumerator CheckTrialLanguage(ChefTrial trial)
     {
         bool dive = Room.Dive;
-        string name = dive ? "Dive" : trial.ToString();
+        string name = dive ? "Dive" : ContentTrial.Title ?? trial.ToString();
         string language = TextTable.Language;
         string preference = GameSettings.Current.LanguageName;
         int round = Round.Id;
@@ -763,6 +763,7 @@ internal static partial class RoomChecks
                 string keys = HubLabel("Controls");
                 Room.Trace($"{name} HUD {target} · {title} / {goal} / {hint} / {keys}");
                 Check(name + " shows live prompts in " + target, TextTable.Language == target &&
+                    (!ContentTrial.Active || title == ContentTrial.Title) &&
                     title.Length > 0 && title != prior && goal.Length > 0 && hint.Length > 0 &&
                     keys.Contains(target == "English" ? "Retry" : "重练") && Round.Id == round && Room.Trial == trial);
                 prior = title;
@@ -888,6 +889,31 @@ internal static partial class RoomChecks
             }
             Room.Trace($"{trial.ToString().ToUpperInvariant()} CHECKS COMPLETE failures={_failed}");
             Application.Quit();
+            yield break;
+        }
+        if (ContentTrial.Entry is Course entry)
+        {
+            bool night = entry == Course.Capture;
+            string name = night ? "NIGHT SHIFT" : "RAM";
+            string flag = night ? "-ratlab-night-shift" : "-ratlab-ram";
+            Check("local profile and Steam isolation", Isolation.LocalProfile);
+            Check("content trials require an explicit solo shortcut or its own check",
+                ContentTrial.Select(new[] { "-ratlab-practice", flag }) == entry &&
+                ContentTrial.Select(new[] { "-ratlab-practice", "-ratlab-verify", flag + "-check" }) == entry &&
+                ContentTrial.Select(new[] { "-ratlab-practice" }) == null &&
+                ContentTrial.Select(new[] { "-ratlab-practice", "-ratlab-verify", flag }) == null &&
+                ContentTrial.Select(new[] { "-ratlab-practice", "-ratlab-verify", flag + "-check", "-ratlab-traps-check" }) == null &&
+                ContentTrial.Select(new[] { "-ratlab-practice", flag + "-check" }) == null &&
+                ContentTrial.Select(new[] { "-ratlab-practice", "-ratlab-night-shift", "-ratlab-ram" }) == null);
+            Check("entered requested trial without regular skills", ContentTrial.Active && Room.Current == entry &&
+                !Room.ShowSkills && Exercises.CurrentJob == Job.None && ChefSkills.Assigned(chef.OwnerClientId) == ChefStyle.None);
+            if (_failed == 0)
+            {
+                yield return CheckTrialLanguage(ChefTrial.None);
+                yield return night ? CheckNightShiftTrial() : CheckRamTrial();
+            }
+            Room.Trace($"{name} CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
             yield break;
         }
         if (Room.HasArg("-ratlab-relight-check"))

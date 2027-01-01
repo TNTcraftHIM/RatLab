@@ -340,7 +340,7 @@ internal static partial class PracticeMenu
         if (_pressed != null || Time.unscaledTime >= _refreshAt)
         {
             _refreshAt = Time.unscaledTime + .15f;
-            HudArt.Set(_current, PracticeCatalog.Current?.Title ?? PracticeHud.CourseTitle(Room.Current));
+            HudArt.Set(_current, PracticeHud.CurrentTitle(Room.Current));
             if (ToolsChanged())
                 ShowTools();
         }
