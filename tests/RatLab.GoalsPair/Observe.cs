@@ -170,8 +170,6 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> CheckPool()
     {
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-        Require(config.TryGetEntry<bool>("Match", "GoalPriority", out var priority) &&
-            priority.Value == (Host && PriorityOpening), "only the host edits the opening priority");
         // Bits 2 through 5 remain reserved for retired tasks.
         (string Key, string Title, int Bit)[] goals =
         {
@@ -213,11 +211,10 @@ public sealed partial class TrioProbe
                 var data = TaskRuleRows();
                 return !data.Any(row => retired.Any(name => row.StartsWith("B\t" + name + "\t", StringComparison.Ordinal))) &&
                     TaskMenu(data, enabled: true, locked: !KitchenScenario) &&
-                    data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}\td=0") &&
                     goals.All(goal => data.Contains($"B\t{goal.Title}\t{((mask & goal.Bit) != 0 ? 1 : 0)}\td=1"));
             }
             yield return Until("lobby publishes goal pool " + mask, Published, 6);
-            Log($"POOL step={index} enabled={mask} lock={expectedLock} priority={(PriorityOpening ? 1 : 0)} retired=0");
+            Log($"POOL step={index} enabled={mask} lock={expectedLock} retired=0");
             yield return Gate(key, mask.ToString());
             Require(PeerData(key) == mask.ToString(), "same lobby task options " + key);
         }

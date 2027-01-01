@@ -100,6 +100,7 @@ public partial class SessionTests : IDisposable
         PaperTask.Pulls.Clear();
         KickAction.Requests.Clear();
         TaskKick.Received.Clear();
+        KickSound.Played.Clear();
         Plugin.ChoiceRequests.Clear();
         Plugin.ReportRequests.Clear();
         Plugin.ExileRequests.Clear();

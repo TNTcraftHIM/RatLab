@@ -8,7 +8,7 @@ internal static partial class Scenarios
 {
     private static void CheckKitchenGoals()
     {
-        var presets = new[] { "Enabled", "Tasks", "ExpandedGoals", "GoalPriority", "GoalLock", "GoalOvens",
+        var presets = new[] { "Enabled", "Tasks", "ExpandedGoals", "GoalLock", "GoalOvens",
             "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight", "GoalFlour", "GoalNapkins" }
             .Select(MatchOption).ToArray();
         var saved = presets.Select(option => option.Value).ToArray();
@@ -84,7 +84,6 @@ internal static partial class Scenarios
         var flour = MatchOption("GoalFlour");
         var napkins = MatchOption("GoalNapkins");
         var relight = MatchOption("GoalRelight");
-        var priority = MatchOption("GoalPriority");
         UnityEngine.Random.PickLast = false;
         BeginServiceRound(original);
         Require(Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)), "no kitchen entry without its switch");
@@ -97,15 +96,14 @@ internal static partial class Scenarios
         {
             flour.Value = goal == Flour;
             napkins.Value = goal == Napkins;
-            foreach (bool promote in new[] { false, true })
-            {
-                priority.Value = UnityEngine.Random.PickLast = promote;
-                BeginServiceRound(original);
-                Require(Game.ChosenGoals.SequenceEqual(new[] { (int)original[0], (int)goal, (int)original[2], (int)original[3] }) &&
-                    Game.RestaurantRatingVar.Value == 3, $"kitchen goal {goal} respects the opening budget with priority {promote}");
-            }
+            UnityEngine.Random.PickLast = true;
+            BeginServiceRound(original);
+            Require(Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)), $"an eligible {goal} can miss the draw");
+            UnityEngine.Random.PickLast = false;
+            BeginServiceRound(original);
+            Require(Game.ChosenGoals.SequenceEqual(new[] { (int)original[0], (int)goal, (int)original[2], (int)original[3] }) &&
+                Game.RestaurantRatingVar.Value == 3, $"a winning {goal} roll preserves the opening budget");
         }
-        priority.Value = UnityEngine.Random.PickLast = false;
         relight.Value = true;
         BeginServiceRound(original);
         Require(Game.ChosenGoalsContains(Relight) && !Game.ChosenGoalsContains(Napkins),

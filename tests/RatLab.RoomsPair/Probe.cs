@@ -253,7 +253,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             "map fixture explicitly disables both default gameplay switches");
         Require(settings.TryGetEntry<bool>("Match", "MoveEmptyCage", out var moveCage) &&
             (bool)moveCage.DefaultValue && moveCage.Value, "fresh room allows moving an empty cage");
-        Require(rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
+        Require(settings.TryGetEntry<bool>("Match", "FillRoles", out var fill) && (bool)fill.DefaultValue && fill.Value &&
+            rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
             "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician", "Wisp", "Tarot" }) &&
             Code("Job", "Wisp") == 13 && Code("Job", "Tarot") == 14 &&
             rats.All(On) &&

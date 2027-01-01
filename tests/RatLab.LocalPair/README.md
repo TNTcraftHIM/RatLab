@@ -46,6 +46,8 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 消息格式见[联机协议](../../docs/protocol.md#消息)。[Packet.cs](Packet.cs) 按待测插件里的结构算出每种消息的长度和字段位置，印成日志里的 `wire=` 一行。预期长度和参数项数只写在 [Wire.ps1](Wire.ps1)，七组核对脚本都用它。改了消息结构就改这一处。种类、职业编号、局次或长度有一样不对，验收就失败。本场开启了职业，收到纯任务消息也判失败。
 
+本场房主在旧预设中显式关闭「全员职业」（`[Match] FillRoles`）和「厨师可破坏进度」（`[Chef] TaskKick`）。客机省略这两项，均应读到默认开启。探针核对房主的关闭值保留，进局后双方按房主设置关闭破坏进度。实际破坏操作、次数同步和手动破坏成功后的机关声由[任务双端专项](../RatLab.GoalsPair/README.md)检查。
+
 两端核对 11 种鼠职和 8 种厨师流派均默认勾选，包括塔罗师 `Job.Tarot = 14` 与赌徒 `ChefStyle.Gambler = 8`。房主同时启用职业与任务（`[Match] Enabled = true`、`Tasks = true`），[测试预设](host.ini.example)只开放侦察员与隐行者。保留随机任务点和法阵，房主打开 `RandomPhone`，客机本地关闭职业、任务和随机电话号码。房主确认两端都已上报同版 Advanced 后开局。个人状态里的 `Features` 预期为 24（随机电话 8 加开笼时机判定 16）。每局双方目标号码与纸上单行十位数字须完全一致，保留前导零。此处只核对号码及显示，不实际拨号。第一局客机当厨师，第二局同连接交换身份，第三局断开重建房间后换回。仅给本人控制的角色布置近距位置、模拟单帧按键。开局、控制、会话、动作请求和返回大厅均走原有路径。
 
 客机收到首份个人状态和开局数值后才进局，探针在这时核对本机生效的全部参数与收到的完全一样，再把下面各项写进日志逐项核对。数值每局只收一次。全部 20/20 职业从各自配置节（`[cloak]`、`[scout]`、`[magician]`、`[tarot]`、`[fighter]`、`[glider]`、`[hunter]`、`[gambler]`、`[medium]`、`[puppeteer]`、`[gunslinger]` 等）读取预设，并核对全部 42 个旧 `[Skills]` 键与 `[Chef] Breath` 已移除；房主启用的登记职业与策反内鬼随 `Numbers` 后段下发（`cloak:8/15/15/65/30,magician:43/35,mole:30,scout:4/6/6`，共 99 字节），客机本地 `[cloak]`、`[scout]`、`[magician]`、`[medium]`、`[puppeteer]`、`[gunslinger]` 等不同预设不被覆盖。三局均无枪手，个人状态里的召回截止时间 `GunRecallUntil` 必须为 0。每局分别核对本地配置和房主下发的参数。实际拉扯和挣脱由[三端探针](../RatLab.RushTrio/README.md)验证。

@@ -30,7 +30,7 @@ internal static partial class Scenarios
             bool Offered()
             {
                 Game.SetGoals(stock);
-                TaskScene.DrawLive(256 | Priority);
+                TaskScene.DrawLive(256);
                 return Game.ChosenGoalsContains(Paper);
             }
             Require(!Offered(), "no paper goal without a dispenser in the scene");
@@ -129,13 +129,24 @@ internal static partial class Scenarios
             Ask(Fighter);
             Require(UiProbe.PaperSheets == sheets + 1 && Pulls() == 3,
                 "the fourth sheet has already fallen before the next progress frame");
-            Bus.Inject(Chef.OwnerClientId, ActionPacket(new KickRequest { Previous = 0, Z = 1 }));
+            int beforeKick = Bus.Sent.Count, sounds = AudioProbe.Kicks.Count;
+            var kick = ActionPacket(new KickRequest { Previous = 0, Z = 1 });
+            Bus.Inject(Chef.OwnerClientId, kick);
+            Bus.Inject(Chef.OwnerClientId, kick);
             Ask(Fighter);
             Tick(Time.time + .5f);
             Require(Pulls() == 2 && UiProbe.PaperSheets == sheets + 1 && rack.GetText(Runner) == "抽纸 2/20",
                 "a kick rewinds the current paper count without resetting the rat's interval or spawning a sheet");
+            var sound = Bus.Sent.Skip(beforeKick).Single(m => m.Channel == TestProtocol.Channel &&
+                m.Id == Fighter.OwnerClientId && m.Bytes[4] == (byte)Message.SabotageSound).Bytes;
+            Require(sound.SequenceEqual(SabotagePacket(0)) && AudioProbe.Kicks.Count == sounds + 1 &&
+                AudioProbe.Kicks.Last() == rack.transform.position, "one successful kick sounds once at the local paper rack");
             AsGuest(Fighter, messages =>
             {
+                int heard = AudioProbe.Kicks.Count;
+                messages.Inject(0, sound);
+                Require(AudioProbe.Kicks.Count == heard + 1 && AudioProbe.Kicks.Last() == rack.transform.position &&
+                    messages.Sent.Count == 0, "the guest resolves target zero to its own dispenser without echoing the sound");
                 sheets = UiProbe.PaperSheets;
                 messages.Inject(0, one);
                 messages.Inject(0, one);

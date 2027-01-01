@@ -379,7 +379,7 @@ internal static partial class Scenarios
             "the board tabs switch languages without reopening settings");
         OpenTab("match");
         Require(UiProbe.Toggles["Versus roles"] && UiProbe.Toggles["Task variants"] &&
-            !UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] &&
+            UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] &&
             UiProbe.Toggles["Poisoned bait alert"] && UiProbe.Toggles["Quick poisoning"] &&
             UiProbe.Toggles["Cage timing check"] && UiProbe.Toggles["Cage hunger multiplier"] &&
             UiProbe.Toggles["Poison-coated traps"] && !UiProbe.Steps.ContainsKey("Skilled rat cap") &&
@@ -437,7 +437,7 @@ internal static partial class Scenarios
             Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value,
             "the active detail pane and list switch reject stale English labels and restore Puppeteer");
         OpenTab("match");
-        Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发时间（秒）"] == 45,
+        Require(UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发时间（秒）"] == 45,
             "translated navigation preserves match settings");
         OpenTab("chef");
         locale.CurrentLanguage = "English";
@@ -564,14 +564,14 @@ internal static partial class Scenarios
         OpenTab("tasks");
         CheckTaskOrder();
         Require(UiProbe.Toggles["Shuffle task sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
-            !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 16 &&
+            !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 15 &&
             UiProbe.Toggles["Task lock"] && UiProbe.Steps.Count == 0 &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles") &&
-            !UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Toggles["Both microwaves"] &&
+            UiProbe.Toggles["Both microwaves"] &&
             UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] && UiProbe.Toggles[RelightEnglish] &&
             UiProbe.Toggles[FlourEnglish] && UiProbe.Toggles[NapkinsEnglish] &&
             Draw("Both toilets") && !MatchOption("GoalToilets").Value,
-            "the English Tasks sheet lists all sixteen task toggles and keeps role controls separate");
+            "the English Tasks sheet lists all fifteen task toggles and keeps role controls separate");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Tab == "任务" && !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&

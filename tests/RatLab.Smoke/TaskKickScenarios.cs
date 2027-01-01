@@ -1,6 +1,7 @@
 using System.Linq;
 using BepInEx.Configuration;
 using RatLab.Advanced;
+using Unity.Netcode;
 using UnityEngine;
 
 internal static partial class Scenarios
@@ -97,6 +98,20 @@ internal static partial class Scenarios
         }
     }
 
+    private static byte[] CheckKickSound(int sent, int played, NetworkBehaviour target)
+    {
+        var expected = SabotagePacket(target.NetworkObjectId + 1);
+        var sounds = Bus.Sent.Skip(sent).Where(p => p.Channel == TestProtocol.Channel && p.Bytes[4] == 25).ToArray();
+        var guests = Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId).OrderBy(id => id);
+        Require(expected.Length == 13 && (byte)Message.SabotageSound == 25 &&
+            sounds.Select(p => p.Id).OrderBy(id => id).SequenceEqual(guests) &&
+            sounds.All(p => p.Bytes.SequenceEqual(expected) && p.Delivery == NetworkDelivery.ReliableSequenced),
+            "one short sound message names the station for every guest and never loops back to the host");
+        Require(AudioProbe.Kicks.Count == played + 1 && AudioProbe.Kicks.Last() == target.transform.position,
+            "one successful kick plays once at the station on the host");
+        return sounds[0].Bytes;
+    }
+
     private static void CheckRemoteKicks()
     {
         BeginServiceRound(GameGoal.RingBell, GameGoal.HackComputer, GameGoal.PlayTape);
@@ -104,6 +119,8 @@ internal static partial class Scenarios
         bell.RingTimesVar.Value = 8;
         var hit = Obstruction(1);
         hit.Parent = bell;
+        bell.transform.position = hit.bounds.center;
+        Net.SpawnManager.SpawnedObjects.Add(bell.NetworkObjectId, new NetworkObject { Child = bell });
         GunRange.Objects = new[] { hit };
         byte[] RequestKick(byte previous) => ActionPacket(new KickRequest
         {
@@ -116,7 +133,7 @@ internal static partial class Scenarios
         Require(first.Length == 26 && first[4] == 22 && Size<KickCounts>() == 8 && (byte)Message.KickCounts == 23,
             "kick requests and private counts keep their message codes and packed lengths");
         ulong owner = Chef.OwnerClientId;
-        int sent = Bus.Sent.Count;
+        int sent = Bus.Sent.Count, played = AudioProbe.Kicks.Count;
         Bus.Inject(Fighter.OwnerClientId, first);
         Bus.Inject(owner, ActionPacket(new KickRequest { Target = bell.NetworkObjectId + 2, Z = 1 }));
         Bus.Inject(owner, next);
@@ -127,7 +144,8 @@ internal static partial class Scenarios
             "a rat, wrong station, future count or busy chef cannot spend a kick");
         GunRange.Objects = new[] { hit, Obstruction(.5f) };
         Bus.Inject(owner, first);
-        Require(bell.RingTimesVar.Value == 8, "a nearer wall blocks the server sight check");
+        Require(bell.RingTimesVar.Value == 8 && Bus.Sent.Count == sent && AudioProbe.Kicks.Count == played,
+            "rejected requests and a nearer wall cause no rewind, feedback or sound");
         GunRange.Objects = new[] { hit };
         bell.RingTimesVar.Value = 11;
         Bus.Inject(owner, first);
@@ -137,9 +155,20 @@ internal static partial class Scenarios
         Require(bell.RingTimesVar.Value == 6 && update.Id == owner && update.Channel == TestProtocol.Channel &&
             update.Bytes.SequenceEqual(ActionPacket(new KickCounts { Bell = 1 })),
             "replaying the previous count cannot rewind twice or send another private count");
+        var sound = CheckKickSound(sent, played, bell);
+        Net.SpawnManager.SpawnedObjects.Remove(bell.NetworkObjectId);
         AsGuest(Chef, messages =>
         {
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
+            NetworkManager.Singleton.SpawnManager.SpawnedObjects.Add(bell.NetworkObjectId, new NetworkObject { Child = bell });
+            int heard = AudioProbe.Kicks.Count;
+            messages.Inject(Fighter.OwnerClientId, sound);
+            messages.Inject(0, sound.Take(sound.Length - 1).ToArray());
+            messages.Inject(0, sound.Concat(new byte[] { 0 }).ToArray());
+            Require(AudioProbe.Kicks.Count == heard, "a peer or wrong-sized sound message cannot play the bell kick");
+            messages.Inject(0, sound);
+            Require(AudioProbe.Kicks.Count == heard + 1 && AudioProbe.Kicks.Last() == bell.transform.position,
+                "the guest locates the bell from the host's sound message");
             messages.Inject(0, update.Bytes);
             messages.Inject(0, ActionPacket(new KickCounts()));
             bell.RingTimesVar.Value = 3;
@@ -171,7 +200,8 @@ internal static partial class Scenarios
                 bell.RingTimesVar.Value == 6, "the guest sends its last confirmed count and waits for the host to rewind");
             KickInput(.0625f, false);
             KickInput(0, false, true);
-            Require(messages.Sent.Count == 1, "holding past completion and releasing cannot send a second request");
+            Require(messages.Sent.Count == 1 && AudioProbe.Kicks.Count == heard + 1,
+                "holding past completion cannot resend or play a sound before the host confirms the rewind");
         });
     }
 
@@ -195,7 +225,10 @@ internal static partial class Scenarios
         computer.Update();
         var hit = Obstruction(1);
         hit.Parent = computer;
+        computer.transform.position = hit.bounds.center;
+        Net.SpawnManager.SpawnedObjects.Add(computer.NetworkObjectId, new NetworkObject { Child = computer });
         GunRange.Objects = new[] { hit };
+        int sent = Bus.Sent.Count, played = AudioProbe.Kicks.Count;
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         Chef.PossibleInteractables.Add(new BellInteractable());
         KickInput(0, true);
@@ -208,7 +241,8 @@ internal static partial class Scenarios
             computer.CurrentPuzzleIndexVar.Value == 3, "the host's use key fills the native bar before any rewind");
         KickInput(.25f, false, true);
         Require(screen.StatusBar.fillAmount == 0 && string.IsNullOrEmpty(screen.StatusBarText.text) &&
-            computer.CurrentInputVar.Value.ToString() == "12", "releasing use cancels the hold and keeps the typed answer");
+            computer.CurrentInputVar.Value.ToString() == "12" && AudioProbe.Kicks.Count == played,
+            "releasing use cancels the hold silently and keeps the typed answer");
         KickInput(.25f, true);
         KickInput(1, false);
         Require(computer.CurrentPuzzleIndexVar.Value == 2 && computer.CurrentInputVar.Value.ToString() == "" &&
@@ -220,5 +254,7 @@ internal static partial class Scenarios
         Require(computer.CurrentPuzzleIndexVar.Value == 2 && string.IsNullOrEmpty(screen.StatusBarText.text),
             "a sub-unit loss never starts another hold");
         KickInput(0, false, true);
+        CheckKickSound(sent, played, computer);
+        Net.SpawnManager.SpawnedObjects.Remove(computer.NetworkObjectId);
     }
 }

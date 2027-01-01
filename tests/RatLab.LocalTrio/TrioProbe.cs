@@ -219,10 +219,14 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require("exact plugin set and version", string.Join(",", names) == expected &&
             names.All(n => all[n].Instance && all[n].Metadata.Version.ToString() == ProbeBuild.Version));
         var settings = all["ratlab.advanced"].Instance.Config;
+        Require("FillRoles defaults on and follows the scenario preset",
+            settings.TryGetEntry<bool>("Match", "FillRoles", out var fill) && (bool)fill.DefaultValue &&
+            fill.Value == (!Host || Scenario is "Props" or "Rooms"));
         Require("TaskKick defaults on and only the host opts out",
             settings.TryGetEntry<bool>("Chef", "TaskKick", out var kick) && (bool)kick.DefaultValue && kick.Value == !Host);
         Require("task kick wire contract", Code("TaskFeatures", "TaskKick") == 128 && Code("TaskFeatures", "All") == 255 &&
-            Code("Message", "Kick") == 22 && Code("Message", "KickCounts") == 23);
+            Code("Message", "Kick") == 22 && Code("Message", "KickCounts") == 23 &&
+            Code("Message", "Kitchen") == 24 && Code("Message", "SabotageSound") == 25);
         _modules = string.Join(",", names.Select(n => all[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         VerifyProtocol();
         Log($"plugins={ProbeBuild.Version} maps={_maps} MVID={_modules}");

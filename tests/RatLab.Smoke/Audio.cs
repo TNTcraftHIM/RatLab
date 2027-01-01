@@ -120,10 +120,12 @@ namespace FMODUnity
         internal static readonly EventReference SmokePuff = new();
         internal static readonly EventReference GunShot = new();
         internal static readonly EventReference ObjectBonk = new();
+        internal static readonly EventReference SwitchOff = new();
         public static EventReference PathToEventReference(string path) => path switch
         {
             "event:/Interactions/SmokePuff" => SmokePuff,
             "event:/Interactions/ObjectBonk" => ObjectBonk,
+            "event:/Interactions/LightSwitch/LightSwitch_Off" => SwitchOff,
             _ => throw new NotSupportedException("Unexpected FMOD event path: " + path)
         };
     }
@@ -193,6 +195,11 @@ public static class Extensions
 
     public static void Play(this FMODUnity.EventReference sound, Vector3 point)
     {
+        if (sound == FMODUnity.RuntimeManager.SwitchOff && !sound.IsNull)
+        {
+            AudioProbe.Kicks.Add(point);
+            return;
+        }
         if (sound == FMODUnity.RuntimeManager.GunShot && !sound.IsNull)
         {
             AudioProbe.GunShots.Add(point);
@@ -233,6 +240,7 @@ public sealed class AudioProbe
     public static readonly List<Vector3> WarpSounds = new();
     public static readonly List<Vector3> GunShots = new();
     public static readonly List<Vector3> Knocks = new();
+    public static readonly List<Vector3> Kicks = new();
     public static BellInteractable Bell = new();
     public static Action<ChefController, Transform, float> WardenStep;
     public static readonly List<(FMODUnity.EventReference Sound, Vector3 Point, (string Name, float Value)[] Parameters)> Steps = new();
@@ -240,6 +248,7 @@ public sealed class AudioProbe
     public static readonly List<(RatController Rat, Vector3 Point)> Cries = new();
     public static void Clear()
     {
+        Kicks.Clear();
         GunShots.Clear();
         Chimes.Clear();
         Shakes.Clear();

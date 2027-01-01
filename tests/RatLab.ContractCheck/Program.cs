@@ -1506,17 +1506,19 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         "HarmonyPostfix", "ServiceTask");
     var objectForGoal = RequireHook(patches, "IGameGoalObject GameManager::GetObjectForGoal(GameGoal)",
         "HarmonyPrefix", "ServiceTask");
-    // 正式抽签的七个任务位和优先位。旧试验编号仍做冲突检查，但正式入口不能开启它们。
+    // 正式抽签只保留七个任务位，不启用隔离试验或练习房指定任务。
+    const int livePool = 1987;
     var pool = plugin.GetType("RatLab.Advanced.GoalPool");
     var entry = cards.Methods.Single(m => m.FullName == draw);
     var call = Calls(entry, cards.Methods.Single(m => m.Name == "DrawCore").FullName, hasThis: false)[0];
+    var experimental = Argument(call, 2);
     Require(pool.Fields.Single(f => f.Name == "Heist").Constant is 64 && pool.Fields.Single(f => f.Name == "Relight").Constant is 128 &&
         pool.Fields.Single(f => f.Name == "Paper").Constant is 256 &&
         pool.Fields.Single(f => f.Name == "Flour").Constant is 512 && pool.Fields.Single(f => f.Name == "Napkins").Constant is 1024 &&
-        pool.Fields.Single(f => f.Name == "All").Constant is 1987 &&
-        call.Previous?.OpCode.Code == Code.Ldc_I4_0 && call.Previous.Previous?.OpCode.Code == Code.And &&
-        call.Previous.Previous.Previous?.Operand is 0x400007c3,
-        "Only the seven live tasks and the priority flag may enter the draw.");
+        pool.Fields.Single(f => f.Name == "All").Constant is livePool &&
+        LoadInt(experimental) == 0 && LoadInt(Argument(call, 3)) == 0 &&
+        experimental.Previous?.OpCode.Code == Code.And && experimental.Previous.Previous?.Operand is livePool,
+        "Only the seven live tasks may enter a regular draw.");
     var selected = cards.Methods.Single(m => m.Name == "Selected");
     foreach (var path in new[] { all.Handler, objectForGoal.Handler, selected })
         Calls(path, cards.Methods.Single(m => m.Name == "IsCustom").FullName, hasThis: false);
@@ -1982,6 +1984,17 @@ static void CheckTaskKick(ModuleDefinition plugin)
         "Rewind paper or bell progress, or clear the old input and sync the earlier puzzle before counting the kick.");
     Call(Method("TaskKick", "Record"), "Session", "SendKickCounts");
     Call(FromHost(plugin, opening: false), "TaskKick", "Receive");
+
+    // 次数只送厨师。手动破坏成功时，房主和各客机都在本机的机关位置播放一次。
+    var sound = Method("Session", "SabotageSound");
+    var announce = Calls(receive, sound.FullName, hasThis: false)[0];
+    Require(commit.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        commit.Next.Operand is Instruction skip && skip.Offset > announce.Offset,
+        "Skip the sabotage sound when the manual kick fails.");
+    Call(sound, "Session", "PostAll");
+    Call(sound, "KickSound", "Play");
+    Call(FromHost(plugin, opening: false), "KickSound", "Play");
+    Calls(Method("KickSound", "Play"), "System.Void Extensions::Play(FMODUnity.EventReference,UnityEngine.Vector3)", hasThis: false);
 }
 
 static void CheckHeist(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
@@ -2907,7 +2920,8 @@ static void CheckMessages(ModuleDefinition plugin)
         "Each Message needs its own one-byte code.");
     var names = codes.ToDictionary(f => (int)(byte)f.Constant, f => f.Name);
     Require(names.GetValueOrDefault(22) == "Kick" && names.GetValueOrDefault(23) == "KickCounts" &&
-        names.GetValueOrDefault(24) == "Kitchen", "Expected Kick, KickCounts and Kitchen as messages 22, 23 and 24.");
+        names.GetValueOrDefault(24) == "Kitchen" && names.GetValueOrDefault(25) == "SabotageSound",
+        "Expected Kick, KickCounts, Kitchen and SabotageSound as messages 22 through 25.");
 
     // 正文依次写了或读了哪些类型。Rest 和 ReadNumbers 接着读同一个包，要展开算。
     static IEnumerable<string> Items(IEnumerable<Instruction> code) => code.Select(i => i.Operand).OfType<MethodReference>()
@@ -2960,6 +2974,8 @@ static void CheckMessages(ModuleDefinition plugin)
         $"{names.GetValueOrDefault(m.Kind, m.Kind.ToString())} to {(m.ToHost ? "the host" : "clients")} [{m.Body}]"));
     Require(sent.SetEquals(read), $"Read every message exactly as it is written. Only sent: {Show(sent.Except(read))}. " +
         $"Only read: {Show(read.Except(sent))}.");
+    Require(sent.Contains((25, false, "System.UInt64")) && !sent.Any(m => m.Kind == 25 && m.ToHost),
+        "Only the host may broadcast the station ID for the sabotage sound.");
     Require(read.Select(m => (m.Kind, m.ToHost)).Distinct().Count() == read.Length &&
         names.Keys.ToHashSet().SetEquals(read.Select(m => m.Kind)), "Handle every Message once on each side that receives it.");
     // 各入口只发自己那一种。按键和职业数据走 IRoleWire，由 CheckPresses 核对。
@@ -2969,7 +2985,8 @@ static void CheckMessages(ModuleDefinition plugin)
         ("RequestChoice", "Choice"), ("RequestReport", "Report"), ("RequestExile", "Exile"), ("ReadyGamble", "Ready"),
         ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("RequestPaper", "Paper"),
         ("ReportSight", "Sight"), ("RelaySight", "Sight"),
-        ("RequestKick", "Kick"), ("SendKickCounts", "KickCounts"), ("RequestKitchen", "Kitchen")
+        ("RequestKick", "Kick"), ("SendKickCounts", "KickCounts"), ("RequestKitchen", "Kitchen"),
+        ("SabotageSound", "SabotageSound")
     })
     {
         var calls = Own(Method(route), "SendPacket", "Packet").ToArray();

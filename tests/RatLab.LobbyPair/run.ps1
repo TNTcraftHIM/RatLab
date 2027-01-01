@@ -81,7 +81,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonTraps'] -ne "$isHost" -or
         $settings['Match/PoisonSeconds'] -ne $(if ($isHost) { '45' } else { '30' }) -or
         $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or $settings['Match/FastPoison'] -ne "$(!$isHost)" -or
-        $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or
+        (($settings.ContainsKey('Match/FillRoles') -or !$isHost) -and $settings['Match/FillRoles'] -ne "$isHost") -or
         $settings['Chef/TaskKick'] -ne "$isHost" -or
         $settings['Tarot/Sun'] -ne $(if ($isHost) { '-1' } else { '100' }) -or
         $settings['cloak/Enabled'] -ne "$(!$isHost)" -or $settings['exile/Enabled'] -ne "$(!$isHost)" -or

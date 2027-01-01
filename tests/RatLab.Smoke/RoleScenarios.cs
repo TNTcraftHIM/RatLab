@@ -989,13 +989,14 @@ internal static partial class Scenarios
     {
         SeatPlayers(7, 0);
         EnterLobby(210);
+        MatchOption("FillRoles").Value = false;
         StartRound(210.25f);
         var defaults = Game.RatControllers.Select(r => Last(r).Job).ToArray();
         Require(defaults.Count(job => job == Job.None) == 4 &&
             defaults.Any(job => job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
             defaults.Any(job => job is Job.Scout or Job.Glider or Job.Wisp) &&
             defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman or Job.Tarot),
-            "seven rats default to one skill per group and four ordinary teammates");
+            "with roles for all disabled seven rats get one skill per group and four ordinary teammates");
         EnterLobby(210.5f);
         Require(JobDraw.Roles.Count == 11 &&
             JobDraw.Roles.All(job => JobSwitch(job).Value), "all eleven rat roles are enabled by default");
@@ -1039,17 +1040,18 @@ internal static partial class Scenarios
     private static void CheckFillRoles()
     {
         var copy = new RatLab.API.TextTable(_advanced.GetType(), "settings");
+        MatchOption("FillRoles").Value = false;
         // Verify automatic 40% skill rat scaling across 1, 7, 10 and 15 rats when FillRoles is off.
         foreach (var (rats, skilled) in new[] { (1, 1), (7, 3), (10, 4), (15, 6) })
         {
-            SeatPlayers((ulong)rats, 4);
+            SeatPlayers((ulong)rats, (ulong)rats);
             EnterLobby(472.2f + rats * .02f);
             OpenTab("match");
             Require(!UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
                 UiProbe.Notes.Contains(copy.Format("rats.draw", skilled, rats - skilled)),
                 $"auto-scaling previews {skilled} skilled rats out of {rats}");
             StartRound(472.21f + rats * .02f);
-            Require(Game.RatControllers.Count(rat => Last(rat).Job != Job.None) == skilled,
+            Require(Game.RatControllers.Count == rats && Game.RatControllers.Count(rat => Last(rat).Job != Job.None) == skilled,
                 $"auto-scaling deals {skilled} skilled rats out of {rats}");
         }
 
@@ -1057,7 +1059,7 @@ internal static partial class Scenarios
         SeatPlayers(13, 4);
         EnterLobby(473.1f);
         OpenTab("match");
-        Require(!UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "fill is opt-in and cap slider is gone");
+        Require(!UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "leaving fill off keeps automatic scaling without a cap slider");
         Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "thirteen rats auto-scale to five skilled and eight ordinary");
         Draw("全员职业");
         Draw();
@@ -1139,12 +1141,14 @@ internal static partial class Scenarios
         OpenTab("match");
         Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"),
             "the previous round's fill setting is retained");
+        Require(Draw("全员职业") && !MatchOption("FillRoles").Value, "disable roles for all before resetting the Match tab");
         ResetTab();
         Require(MatchOption("Enabled").Value && MatchOption("Tasks").Value &&
-            !UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
+            UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
             !JobSwitch(Job.Scout).Value && !JobSwitch(Job.Trickster).Value && !JobSwitch(Job.Glider).Value &&
             MatchOption("MoveEmptyCage").Value && UiProbe.Toggles["鼠夹与受伤"],
             "Match reset restores fill and traps without touching jobs or chef utilities");
+        Require(Draw("全员职业") && !MatchOption("FillRoles").Value, "the host can still choose a partly skilled team");
         OpenTab("rats");
         Require(Draw("幽影") && JobSwitch(Job.Wisp).Value && Draw("幽影") && !JobSwitch(Job.Wisp).Value,
             "the host can enable and exclude Wisp independently");

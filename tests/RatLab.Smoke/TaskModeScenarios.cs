@@ -20,7 +20,6 @@ internal static partial class Scenarios
         CheckTaskMigration();
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
-        var priority = MatchOption("GoalPriority");
         var phone = new PhoneInteractable();
         TaskScene.Phones = new[] { phone };
         MatchOption("Traps").Value = true;
@@ -33,7 +32,6 @@ internal static partial class Scenarios
             RetiredTasks.All(key => !_advanced.Config.Items.ContainsKey(("Match", key))),
             "both systems can run without registering retired task settings");
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
-        priority.Value = true;
         roles.Value = false;
         foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31", "0.0.32",
             "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38", "0.0.39", "0.0.40", "0.0.41", "0.0.49" })
@@ -82,7 +80,6 @@ internal static partial class Scenarios
         CheckBottle(false);
 
         tasks.Value = true;
-        priority.Value = false;
         foreach (bool withRoles in new[] { false, true })
         {
             roles.Value = withRoles;
@@ -104,21 +101,18 @@ internal static partial class Scenarios
         roles.Value = false;
         MatchOption("GoalLock").Value = true;
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
-        priority.Value = true;
         MatchOption("GoalToilets").Value = false;
         MatchOption("GoalHeist").Value = false;
         MatchOption("GoalRelight").Value = false;
         MatchOption("GoalPaper").Value = MatchOption("GoalFlour").Value = MatchOption("GoalNapkins").Value = false;
-        UnityEngine.Random.PickLast = true;
-        BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PushBottle, GameGoal.PlayTape);
         UnityEngine.Random.PickLast = false;
-        priority.Value = false;
+        BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PushBottle, GameGoal.PlayTape);
         MatchOption("GoalToilets").Value = true;
         MatchOption("GoalHeist").Value = true;
         MatchOption("GoalRelight").Value = true;
         MatchOption("GoalPaper").Value = MatchOption("GoalFlour").Value = MatchOption("GoalNapkins").Value = true;
         Require(Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, GameGoal.OpenSafe }),
-            "a tasks-only host prioritizes the only enabled card and keeps the native safe");
+            "a tasks-only host draws the only enabled card in the first slot and keeps the native safe");
         foreach (var actor in Game.AllPlayerControllers)
         {
             var state = Last(actor);
@@ -363,6 +357,7 @@ internal static partial class Scenarios
                     config.Saved[("Match", key)] = true;
                 if (saved.HasValue)
                 {
+                    config.Saved[("Match", "FillRoles")] = saved.Value;
                     config.Saved[("Match", "Tasks")] = saved.Value;
                     config.Saved[("Match", "MoveEmptyCage")] = saved.Value;
                     config.Saved[("Match", "RandomPhone")] = saved.Value;
@@ -386,11 +381,12 @@ internal static partial class Scenarios
                     (bool)config.Saved[("Match", "Enabled")] == roles &&
                         (bool)config.Saved[("Match", "Tasks")] == tasks.Value,
                     $"a missing master switch defaults on without changing explicit roles={savedRoles}, tasks={saved}");
+                var fill = (ConfigEntry<bool>)config.Items[("Match", "FillRoles")];
                 Require(!config.Items.ContainsKey(("Match", "ScaleRitualUses")) &&
                     !config.Items.ContainsKey(("Match", "SkillSlots")) &&
                     !config.Items.ContainsKey(("Match", "GoalLockSeconds")) &&
-                    !((ConfigEntry<bool>)config.Items[("Match", "FillRoles")]).Value,
-                    "retired keys stay unbound and new players use automatic rat role scaling");
+                    fill.DefaultValue && fill.Value == (saved ?? true) && (bool)config.Saved[("Match", "FillRoles")] == fill.Value,
+                    "retired keys stay unbound and roles for all defaults on while preserving an explicit preset");
                 Require(((ConfigEntry<bool>)config.Items[("Match", "RandomPhone")]).Value == (saved ?? true),
                     "the phone defaults on and keeps an explicit saved choice");
                 var cage = (ConfigEntry<bool>)config.Items[("Match", "CageCheck")];
@@ -404,8 +400,7 @@ internal static partial class Scenarios
                 var moveCage = (ConfigEntry<bool>)config.Items[("Match", "MoveEmptyCage")];
                 Require(moveCage.DefaultValue && moveCage.Value == (saved ?? true),
                     "cage movement defaults on and preserves an explicit saved choice");
-                Require(!((ConfigEntry<bool>)config.Items[("Match", "GoalPriority")]).Value &&
-                    ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
+                Require(((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalHeist")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalPaper")]).Value &&
@@ -414,7 +409,7 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalNapkins")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalLock")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
-                    "upgrades default all seven goals, goal lock and poison aids on, preserving explicit choices and priority");
+                    "upgrades default all seven goals, goal lock and poison aids on, preserving explicit choices");
                 enabled.Value = !roles;
                 Require(quick.Value == (saved ?? true) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");

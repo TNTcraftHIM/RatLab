@@ -246,7 +246,7 @@ internal static partial class Scenarios
         Require(unbound.IsOpenVar.Value, "settling without a bound pair leaves the stock tap untouched");
     }
 
-    private static void CheckFaucetPriority()
+    private static void CheckFaucetDraws()
     {
         var cage = Game.RatCage.LocationVar;
         var original = cage.Value;
@@ -256,36 +256,30 @@ internal static partial class Scenarios
         try
         {
             MatchOption("Enabled").Value = false;
-            UnityEngine.Random.PickLast = true;
+            UnityEngine.Random.PickLast = false;
             foreach (var cageSite in new[] { Location.None, Location.Kitchen, Location.StorageRoom })
                 foreach (var conflict in new[] { GameGoal.OverflowSinkKitchen, GameGoal.OverflowSinkToilet, GameGoal.ClogToiletMale, GameGoal.ClogToiletFemale, GameGoal.GasLeak, GameGoal.SleepingPill, GameGoal.HackComputer })
                 {
                     cage.Value = cageSite;
                     bool eligible = conflict == GameGoal.HackComputer || conflict == GameGoal.GasLeak && cageSite == Location.StorageRoom;
-                    BeginExperimentalRound(SinkPool | Priority, GameGoal.OpenSafe, GameGoal.RingBell, GameGoal.PrankCall, conflict);
+                    BeginExperimentalRound(SinkPool, GameGoal.OpenSafe, GameGoal.RingBell, GameGoal.PrankCall, conflict);
                     Require(Game.ChosenGoalsContains(Sinks) == eligible && Game.ChosenGoals[1] == (int)(eligible ? Sinks : GameGoal.RingBell),
                         $"faucet compatibility for cage {cageSite} with stock reserve {conflict}");
                 }
-            foreach (bool prefer in new[] { false, true })
-                foreach (int bowlSlot in new[] { 0, 1, 2, 3, 4 })
-                    foreach (int tapSlot in new[] { 0, 1, 2, 3, 4 })
-                        foreach (int tie in new[] { 0, 1 })
-                        {
-                            bool eligibleRoll = bowlSlot <= 3 || tapSlot <= 2;
-                            UnityEngine.Random.Pick = (low, high) => high == range ? bowlSlot :
-                                high == range + 1 ? tapSlot : high == 2 ? tie : null;
-                            BeginExperimentalRound(SinkPool | ToiletPool | (prefer ? Priority : 0), stock);
-                            var active = Game.GetCurrentGoals();
-                            bool hasBowl = Game.ChosenGoalsContains(Toilets), hasTaps = Game.ChosenGoalsContains(Sinks);
-                            bool actual = active.Contains(Toilets) || active.Contains(Sinks);
-                            bool expectedOpening = prefer || bowlSlot < 2 || (bowlSlot > 3 && tapSlot < 2);
-                            Require(actual == expectedOpening && (hasBowl || hasTaps) == (eligibleRoll || prefer)
-                                && !(hasBowl && hasTaps) && Game.ChosenGoals.Distinct().Count() == 4 &&
-                                Game.ChosenGoals[3] != (int)Sinks && Game.GoalCountVar.Value == 3 &&
-                                (bowlSlot >= 4 || hasBowl) && (bowlSlot < 4 || tapSlot > 2 || hasTaps),
-                                $"double fixture draw {prefer} {bowlSlot} {tapSlot} {tie}");
-                        }
-            foreach (var bowlSlot in new[] { 0, 1, 2, 3, 4 })
+            // Both goals need the restroom. A toilet in the spare slot still reserves it.
+            foreach (int bowlSlot in new[] { 0, 1, 2, 3, 4 })
+                foreach (int tapSlot in new[] { 0, 1, 2, 3, 4 })
+                {
+                    UnityEngine.Random.Pick = (low, high) => high == range ? bowlSlot : high == range + 1 ? tapSlot : null;
+                    BeginExperimentalRound(SinkPool | ToiletPool, stock);
+                    var active = Game.GetCurrentGoals();
+                    bool hasBowl = Game.ChosenGoalsContains(Toilets), hasTaps = Game.ChosenGoalsContains(Sinks);
+                    Require(hasBowl == (bowlSlot < 4) && hasTaps == (!hasBowl && tapSlot < 3) &&
+                        active.Contains(Toilets) == (bowlSlot < 2) && active.Contains(Sinks) == (!hasBowl && tapSlot < 2) &&
+                        Game.ChosenGoals.Distinct().Count() == 4 && Game.ChosenGoals[3] != (int)Sinks &&
+                        Game.GoalCountVar.Value == 3, $"restroom draw with toilet slot {bowlSlot} and faucet slot {tapSlot}");
+                }
+            foreach (var bowlSlot in new[] { 0, 1, 2, 3 })
             {
                 int scans = 0;
                 TaskScene.Scanning = type =>
@@ -293,10 +287,10 @@ internal static partial class Scenarios
                     if (type == typeof(Cloggable) && ++scans == 2)
                         TaskScene.Paper[0].Item.IsSpawned = false;
                 };
-                UnityEngine.Random.Pick = (low, high) => high == range ? bowlSlot : high == 2 ? 0 : null;
-                BeginExperimentalRound(SinkPool | ToiletPool | Priority, stock);
-                Require(scans == 2 && Game.GetCurrentGoals().Contains(Sinks) && !Game.ChosenGoalsContains(Toilets),
-                    $"fallback to faucets on failed paper provision at {bowlSlot}");
+                UnityEngine.Random.Pick = (low, high) => high == range ? bowlSlot : null;
+                BeginExperimentalRound(SinkPool | ToiletPool, stock);
+                Require(scans == 2 && Game.ChosenGoals.SequenceEqual(stock.Select(goal => (int)goal)),
+                    $"failed paper provision restores slot {bowlSlot} without a second draw");
                 TaskScene.Paper[0].Item.IsSpawned = true;
             }
         }
