@@ -852,6 +852,36 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Contains("no ring", broken.Errors[0].InnerException.Message);
     }
 
+    [Fact]
+    public void AnExceptionOnTheFirstAimCancelsThePress()
+    {
+        var table = Seat(view: view => view.Aimed = _ => throw new InvalidOperationException("first aim"));
+        table.Begin();
+        Assert.False(table.Mine.Fires(true, true, true));
+        Assert.False(table.Mine.Aiming);
+        Assert.False(table.Mine.Fires(false, false, true));
+        Assert.Contains("first aim", Assert.Single(table.Errors).InnerException.Message);
+        Assert.NotNull(table.Mine.Sheet);
+        Assert.False(table.Run.Ended);
+    }
+
+    [Fact]
+    public void ReopeningTheSameRoleDuringAimDoesNotInheritTheTap()
+    {
+        var table = Seat();
+        table.Begin();
+        _views[^1].Aimed = held =>
+        {
+            table.Mine.Observe(null, 0, 0);
+            table.Frame();
+            return held;
+        };
+        Assert.False(table.Mine.Fires(true, false, true));
+        Assert.False(table.Mine.Aiming);
+        Assert.True(table.Mine.Fires(true, true, true));
+        Assert.Empty(table.Errors);
+    }
+
     // 桌上的 Blocked 一直有原因，照样问 OnPress，也照样能发。
     [Fact]
     public void APressIsSentWithTheTargetUnlessTheViewChangesIt()

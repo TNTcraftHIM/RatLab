@@ -137,8 +137,13 @@ internal sealed class RoleStage : IRoleSeat
             return false;
         }
         bool aiming = false;
-        if (_view != null)
-            Guard(_role, () => aiming = _view.AskAim(true));
+        if (_view is { } view)
+        {
+            Guard(_role, () => aiming = view.AskAim(true));
+            // 回调出错会收掉画面，也可能在回调中同步换场。旧画面不能替新画面决定这次按键。
+            if (!ReferenceEquals(_view, view))
+                return false;
+        }
         if (!aiming)
         {
             StopAim();

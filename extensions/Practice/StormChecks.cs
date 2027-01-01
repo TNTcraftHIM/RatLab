@@ -75,7 +75,7 @@ internal static partial class RoomChecks
         foreach (var room in rooms)
             Check($"a candle lights the floor at {room:F0}", lamps.Any(l => l.name.StartsWith("Candle") &&
                 Vector3.Distance(l.transform.position, room) < l.range * .75f));
-        yield return Turn(strike + StormClock.Dark + 1);
+        yield return Turn(strike + StormClock.Dark(3) + 1);
         string after = Restaurant();
         if (after != before)
             foreach (var line in after.Split('\n').Except(before.Split('\n')).Take(8))

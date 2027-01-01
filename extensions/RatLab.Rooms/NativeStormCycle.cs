@@ -855,13 +855,14 @@ internal static class NativeStormCycle
         var (next, elapsed) = StormClock.At(_animTime);
         if (initial || next != _phase)
         {
+            bool turned = (next == StormPhase.Dark) != (_phase == StormPhase.Dark);
             _phase = next;
             RestoreWarningLamps();
             SetBlackout(_phase == StormPhase.Dark);
             if (_phase == StormPhase.Warning)
                 CaptureWarningLamps();
-            // 雷声只在变暗时响，听见雷就是要黑了。进图时已经黑着的不补雷。
-            else if (_phase == StormPhase.Dark && !initial && GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen)
+            // 变红和变回来都打一道雷。进图时已经红着的不补雷。
+            if (turned && !initial && GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen)
                 TriggerTransitionCue();
         }
         if (_phase == StormPhase.Warning)
