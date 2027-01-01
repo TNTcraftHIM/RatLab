@@ -60,7 +60,7 @@ class ProjectGraph(unittest.TestCase):
                 else:
                     self.assertIn("RatLab.QoL.csproj", "\n".join(self.errors()))
 
-    def test_map_projects_are_optional_but_dependencies_are_directional(self):
+    def test_rooms_depends_only_on_the_api_and_maploader_is_retired(self):
         self.assertEqual([], self.errors())
         loader = self.root / "extensions/RatLab.MapLoader/RatLab.MapLoader.csproj"
         rooms = self.root / "extensions/RatLab.Rooms/RatLab.Rooms.csproj"
@@ -71,15 +71,14 @@ class ProjectGraph(unittest.TestCase):
             project.parent.mkdir(parents=True, exist_ok=True)
             project.write_text(f'<Project><ProjectReference Include="{paths}" /></Project>', encoding="utf-8")
 
+        reference(rooms, api)
+        self.assertEqual([], self.errors())
+        for extra in (snapshot, "../../src/RatLab.Advanced/RatLab.Advanced.csproj"):
+            with self.subTest(reference=extra):
+                reference(rooms, f"{api};{extra}")
+                self.assertIn(rooms.name, "\n".join(self.errors()))
+        reference(rooms, api)
         reference(loader, api)
-        self.assertEqual([], self.errors())
-        reference(rooms, f"{snapshot}; {api}")
-        self.assertEqual([], self.errors())
-        self.assertIn(loader.name, "\n".join(self.errors(omit=loader.name)))
-        reference(rooms, f"{api};{snapshot};../../src/RatLab.Advanced/RatLab.Advanced.csproj")
-        self.assertIn(rooms.name, "\n".join(self.errors()))
-        reference(rooms, f"{api};{snapshot}")
-        reference(loader, f"{api};../RatLab.Rooms/RatLab.Rooms.csproj")
         self.assertIn(loader.name, "\n".join(self.errors()))
 
     def test_plugin_cannot_embed_peer_implementation_or_reference_it_as_a_dll(self):
@@ -108,7 +107,8 @@ class ProjectGraph(unittest.TestCase):
     def test_assembly_hint_paths_follow_the_same_module_boundaries_as_include(self):
         original = self.qol.read_text(encoding="utf-8")
         for name, allowed in (("UnityEngine.UI", True), ("RatLab.API", True),
-                              ("RatLab.Rooms", False), ("RatLab.Practice", False), ("RatLab.TestRoom", False)):
+                              ("RatLab.Rooms", False), ("RatLab.MapLoader", False),
+                              ("RatLab.Practice", False), ("RatLab.TestRoom", False)):
             hint = rf"$(Libs)\{name}.dll"
             for ref in (f'<Reference Include="$(Lib)" HintPath="{hint}" />',
                         f'<Reference Include="$(Lib)"><HintPath>{hint}</HintPath></Reference>'):

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace RatLab.Rooms;
 
-/// <summary>一次原版开局的一次提议。只有房主自带图的提议在六字节消息后附布局内容。</summary>
+/// <summary>一次原版开局的一次提议。双方用固定六字节消息协商原餐厅布局与种子。</summary>
 internal sealed class RoomSync : IDisposable
 {
     private const string Channel = RoomsPlugin.Id + ".7." + RoomsPlugin.Version;
@@ -22,14 +22,11 @@ internal sealed class RoomSync : IDisposable
     private readonly Dictionary<ulong, object> _players;
     private readonly HashSet<ulong> _ready;
     private int? _seed;
-    private RoomPlan _plan;
-    private byte[] _drawing;
     private byte _shortcut;
     private HashSet<ulong> _built;
     private float _deadline;
     private bool _deferred;
     private bool _opened, _disposed, _retried;
-    internal bool InvalidHostMap { get; private set; }
     internal int OfferBytes { get; private set; }
     internal bool Released { get; private set; }
     // 旧开局的延迟回执、轮询和放行回调都不能作用于新连接。
@@ -74,9 +71,9 @@ internal sealed class RoomSync : IDisposable
 
     internal bool CancelLoad(bool ownsMask)
     {
-        // 房主读图失败不会发送提议。此时客机只能撤销本次原生过场实际打开的遮罩。
+        // 未发出提议时，客机只能撤销本次原生过场实际打开的遮罩。
         // 断线后消息管理器可能已释放。若已换连接或等待名单，不能动新房的过场。
-        if (_disposed || (!Offered && !(_host ? InvalidHostMap : ownsMask)) ||
+        if (_disposed || (!Offered && (_host || !ownsMask)) ||
             !_game || !ReferenceEquals(_game, GameManager.instance) ||
             !_net || !ReferenceEquals(_net, NetworkManager.Singleton) ||
             (_net.CustomMessagingManager != null && !ReferenceEquals(_messages, _net.CustomMessagingManager)) ||
@@ -96,40 +93,14 @@ internal sealed class RoomSync : IDisposable
         _messages.RegisterNamedMessageHandler(Channel, Receive);
         if (_host)
         {
-            int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % RoomPlan.CandidateLimit;
+            int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % ShortcutRoute.CandidateLimit;
             _shortcut = RoomsPlugin.NextRoom(_lastReorder);
-            if (!ShortcutRoute.Supports(_shortcut, _players.Count))
+            if (!ShortcutRoute.Supports(_shortcut, _players.Count) ||
+                _game.LevelThemeVar.Value is not (LevelTheme.Regular or LevelTheme.Holidays))
                 return;
-            if (_shortcut == 0)
-            {
-                if (RoomsPlugin.DrawingChoice == RoomCatalog.HostDrawing)
-                {
-                    if (!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), BepInEx.Paths.ConfigPath, out _plan, out _drawing, out var error))
-                    {
-                        if (error != null)
-                        {
-                            string at = error.Line > 0
-                                ? (string.IsNullOrEmpty(error.Field) ? $"line {error.Line}" : $"line {error.Line}, {error.Field}")
-                                : error.Field;
-                            string details = string.IsNullOrEmpty(at) ? $"{error.Code}" : $"{error.Code}, {at}";
-                            Debug.LogWarning($"[RatLab.Rooms] Host map Layouts/Practice.room rejected ({details}): {error.Message}");
-                        }
-                        InvalidHostMap = true;
-                        return;
-                    }
-                }
-                else if (!RoomCatalog.TryChoose(RoomsPlugin.DrawingChoice, candidate, out _plan))
-                    return;
-                _seed = _plan.Seed;
-            }
-            else if (_game.LevelThemeVar.Value is not (LevelTheme.Regular or LevelTheme.Holidays))
-                return;
-            else if (ShortcutRoute.Restaurant(_shortcut))
-                _seed = ShortcutRoute.Seed(candidate, _game.LevelThemeVar.Value == LevelTheme.Holidays, RoomsPlugin.ScreenChoice);
-            else
-                _seed = RemixPlan.Select(candidate, _game.LevelThemeVar.Value, RoomsPlugin.LayoutChoice);
-            OfferBytes = Size + (_drawing?.Length ?? 0);
-            Broadcast(Offer, _drawing);
+            _seed = ShortcutRoute.Seed(candidate, _game.LevelThemeVar.Value == LevelTheme.Holidays, RoomsPlugin.ScreenChoice);
+            OfferBytes = Size;
+            Broadcast(Offer);
         }
     }
 
@@ -160,13 +131,12 @@ internal sealed class RoomSync : IDisposable
             !Current(GameManager.instance) || _load == null ||
             (_game.WaitingForClientsEvent != null && !ReferenceEquals(_game.WaitingForClientsEvent, _load)) ||
             _load.LoadingClients.Count != 0 || !RoomsPlugin.StillSelected(_shortcut, Seed) ||
-            !SamePlayers() || (_shortcut == RemixPlan.Mode && RoomsPlugin.LayoutChoice != 0 &&
-                RoomsPlugin.LayoutChoice != new RemixPlan(Seed).Layout + 1))
+            !SamePlayers())
             return false;
         try
         {
             BeginBuild();
-            BranchRound.Begin(Seed, _shortcut, _plan);
+            BranchRound.Begin(Seed, _shortcut);
         }
         catch (Exception error)
         {
@@ -181,10 +151,10 @@ internal sealed class RoomSync : IDisposable
         return true;
     }
 
-    // 指定拼房、原房重组和原餐厅地形变更都等到 InitLevel 完成才发 Built。
+    // 原餐厅地形变更都等到 InitLevel 完成才发 Built。
     private void BeginBuild()
     {
-        if (!ShortcutRoute.Restaurant(_shortcut) && _shortcut != RemixPlan.Mode && !(_shortcut == 0 && RoomCatalog.Choice(Seed) > 0))
+        if (!ShortcutRoute.Restaurant(_shortcut))
             return;
         _built = new HashSet<ulong>();
         _deadline = Time.unscaledTime + BuildTimeout;
@@ -225,7 +195,7 @@ internal sealed class RoomSync : IDisposable
 
     internal void PollBuild()
     {
-        // 只在原生等待名单清空后补一轮。仍由地图 Ready 确认身份和种子，复用原图纸字节。
+        // 只在原生等待名单清空后补一轮。仍由地图 Ready 确认身份和种子。
         if (_host && !_retried && Offered && _built == null && !BranchRound.Enabled &&
             _load != null && _load.LoadingClients.Count == 0 && SameLoad(GameManager.instance) &&
             _game.CurrentGameState.Value == GameState.InitializingGame)
@@ -233,7 +203,7 @@ internal sealed class RoomSync : IDisposable
             _retried = true;
             foreach (ulong id in _players.Keys)
                 if (id != _net.LocalClientId && !_ready.Contains(id) && CurrentPlayer(id))
-                    Send(Offer, id, _drawing);
+                    Send(Offer, id);
         }
         if (!Building)
             return;
@@ -255,15 +225,13 @@ internal sealed class RoomSync : IDisposable
     private void Receive(ulong sender, FastBufferReader reader)
     {
         int size = reader.Length - reader.Position;
-        if (!Current(GameManager.instance) || size < Size || size > Size + RoomTemplates.MaxBytes ||
+        if (!Current(GameManager.instance) || size != Size ||
             (!_host && sender != NetworkManager.ServerClientId))
             return;
         reader.ReadByteSafe(out byte kind);
         reader.ReadByteSafe(out byte shortcut);
         reader.ReadValueSafe(out int seed);
-        bool customOffer = kind == Offer && shortcut == 0 && RoomCatalog.IsHostCode(seed);
-        if (!ShortcutRoute.Known(shortcut) || (_seed.HasValue && (_shortcut != shortcut || _seed != seed)) ||
-            (customOffer ? _host || _seed.HasValue || size == Size : size != Size))
+        if (!ShortcutRoute.Restaurant(shortcut) || (_seed.HasValue && (_shortcut != shortcut || _seed != seed)))
             return;
         if (BranchRound.Enabled || Building)
         {
@@ -281,20 +249,8 @@ internal sealed class RoomSync : IDisposable
         // 原版 GameState 的同步可能晚于过场 RPC。不要求客机已经离开大厅才回执。
         if (kind == Offer && !_seed.HasValue)
         {
-            // 参与者只核对版本、消息来源和已同步的主题。客机本地房规仅在自己开房时生效。
-            if (customOffer)
-            {
-                var bytes = new byte[size - Size];
-                reader.ReadBytesSafe(ref bytes, bytes.Length);
-                if (!RoomTemplates.TryHostBytes(seed, bytes, out _plan))
-                    return;
-            }
-            else if (shortcut == 0 ? !RoomCatalog.TryResolve(seed, out _plan) : seed is < 0 or >= RoomPlan.CandidateLimit)
-                return;
-            if (shortcut == RemixPlan.Mode && new RemixPlan(seed).Theme != _game.LevelThemeVar.Value)
-                return;
             // 进阶职业和任务的安装检查在房主端完成。原餐厅地形只依赖双方的地图版本及主题。
-            if (ShortcutRoute.Restaurant(shortcut) && !ShortcutRoute.Fits(seed,
+            if (!ShortcutRoute.Fits(seed,
                     _game.LevelThemeVar.Value == LevelTheme.Regular, _game.LevelThemeVar.Value == LevelTheme.Holidays))
                 return;
             _shortcut = shortcut;
@@ -307,7 +263,7 @@ internal sealed class RoomSync : IDisposable
             try
             {
                 BeginBuild();
-                BranchRound.Begin(seed, _shortcut, _plan);
+                BranchRound.Begin(seed, _shortcut);
             }
             catch (Exception error)
             {
@@ -316,21 +272,19 @@ internal sealed class RoomSync : IDisposable
         }
     }
 
-    private void Broadcast(byte kind, byte[] drawing = null)
+    private void Broadcast(byte kind)
     {
         foreach (ulong id in _players.Keys)
             if (id != _net.LocalClientId)
-                Send(kind, id, drawing);
+                Send(kind, id);
     }
 
-    private void Send(byte kind, ulong recipient, byte[] drawing = null)
+    private void Send(byte kind, ulong recipient)
     {
-        using var writer = new FastBufferWriter(Size + (drawing?.Length ?? 0), Allocator.Temp);
+        using var writer = new FastBufferWriter(Size, Allocator.Temp);
         writer.WriteByteSafe(kind);
         writer.WriteByteSafe(_shortcut);
         writer.WriteValueSafe(_seed.Value);
-        if (drawing != null)
-            writer.WriteBytesSafe(drawing, drawing.Length);
         // 与 StartLoadLevel、SyncPlayerGoals、LevelStart 的可靠 RPC 使用同一有序通道。
         _messages.SendNamedMessage(Channel, recipient, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }

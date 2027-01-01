@@ -4,14 +4,14 @@
 
 Rat Lab is an unofficial BepInEx mod for Rat Game. This page is for people who know a little C#, have used BepInEx mods and have never seen this project. Work from top to bottom. Get a sample running first, then turn it into your own mod.
 
-- **What works today.** Write a plugin that reacts to round start, rat taunts and round end, and add a settings page (or nest one under another mod's tab). Register new rat roles and chef styles. Draw a small map for 2–4 players without any code.
-- **What doesn't yet.** Whole-restaurant layouts, custom role-draw logic and adding new tasks. [Section 6](#6-what-is-not-possible-yet) says why and what to do instead.
+- **What works today.** Write a plugin that reacts to round start, rat taunts and round end. Add a settings page or nest it under another mod’s tab. Register new rat roles and chef styles.
+- **What the public API doesn’t cover.** Registering maps in the multiplayer menu, changing the role draw or adding new tasks. See [Section 6](#6-what-is-not-possible-yet).
 
-This page follows the 0.0.57 source. All six sample plugins (TeaBreak, CellarSplit, PepperRat, BellChef, VehicleBase and CheeseCart) build outside the repository against the real Rat Lab, BepInEx and game DLLs. The short snippets on this page have only been type-checked, and two-PC playtesting has not been done yet. The reference pages linked below are in Chinese, but the code in them is readable as is.
+This guide follows the 0.0.57 development source. The repository includes five sample plugins (TeaBreak, PepperRat, BellChef, VehicleBase and CheeseCart). The snippets have only been type-checked. The examples have yet to be tested across PCs. The linked reference pages are in Chinese.
 
 ## 1. Set up
 
-You need Rat Game on Windows x64, BepInEx 5.4.23.5, the six Rat Lab DLLs and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Install the first three with the [install guide](install.en.md) and check that the game starts.
+You need Rat Game on Windows x64, BepInEx 5.4.23.5, the five Rat Lab DLLs and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Install the first three with the [install guide](install.en.md) and check that the game starts.
 
 These are the DLLs you compile against. The game folder is the one with `Rat Game.exe` in it. The profile folder belongs to the profile selected in your mod manager. You can open it from the settings page in r2modman. The mod manager column follows r2modman's install rules. The Rat Lab package has not been tested with a mod manager yet, so go by where the files really are on your PC.
 
@@ -105,11 +105,11 @@ public sealed class SlipperyRats : BaseUnityPlugin
 - `Capture.TryEscape` uses the game's own drop action. The two numbers mean the chef can't grab anyone for 1.25 seconds and this rat can't be grabbed for 0.5 seconds. It returns `true` only when both sides have really let go.
 - Rat Lab's own roles use the taunt key too. To test your plugin alone, turn off **Versus roles** under **F8 → Match**.
 
-For more controls, subpages and text in two languages, see the [settings reference](api.md#设置与规则的归属) and the [translation example](localization.md#给扩展作者的最小例子). Event order and restarts are covered in [round events](api.md#房主对局事件). To find out where this round's tasks, cage and props are, reference `RatLab.MapLoader.dll` and read [Map Loader](../extensions/RatLab.MapLoader/README.md).
+For more controls, subpages and text in two languages, see the [settings reference](api.md#设置与规则的归属) and the [translation example](localization.md#给扩展作者的最小例子). Event order and restarts are covered in [round events](api.md#房主对局事件).
 
 ## 3. Multiplayer
 
-Everyone needs the same version of all six Rat Lab plugins. Your plugin is different. **Nobody is stopped from playing if they don't have it.** The round starts anyway.
+Everyone needs the same version of all five Rat Lab plugins. Your plugin is different. **Nobody is stopped from playing if they don't have it.** The round starts anyway.
 
 | Who has your plugin | What happens |
 | --- | --- |
@@ -216,38 +216,15 @@ Non-role plugins can still cooperate with roles and split into a base plugin plu
 - **Nest add-on settings under the base plugin's F8 tab.** Build and install the base DLL first, then compile the add-on referencing it and register its page with `Panel.RegisterOptions(Id, Text, "title", DrawPage, BasePlugin.Id)` (`VehicleBasePlugin.Id` in Cheese Cart). Once an add-on registers under the base plugin, the base promotes to its own top-level F8 tab listing the base and its add-ons on the left, while each plugin keeps its own `.cfg`.
 
 <a id="4-make-a-map"></a>
+<a id="5-make-a-map"></a>
 
-## 5. Make a map
+## 5. Restaurant layouts in multiplayer
 
-No code needed. A map is a tiny text file that you draw in an offline editor. The editor starts in your browser's language and has a switch at the top.
+The [five-plugin bundle](api.md) includes Rooms. It provides six menu choices covering fifteen restaurant layouts, plus room extensions and dining dividers. The host sends the [layout code and seed](protocol.md#消息与编号) to guests. The menu accepts only built-in layouts.
 
-1. Open [room-editor.html](../extensions/RatLab.Rooms/Editor/room-editor.html) on GitHub, press “Download raw file” at the top right, then open the downloaded file in a browser. That one file is enough and works offline. The packages on the mod sites don't include it.
-2. Press **Open sample** and edit the sample. Pick a room letter and click cells to paint rooms. Click the edge between two rooms to switch between wall, chef door and rat hole. On the right, choose where the bell and the sink go. **Guard test** shows how rats get around when the chef holds one door.
-3. When the right side says **Ready to export**, press **Export Practice.room**. The file must be called exactly `Practice.room`. If the browser added "(1)", remove it.
-4. **The host** puts it at `BepInEx\config\RatLab\Layouts\Practice.room`. Create the last two folders if they are missing. With a manual install this is in the game folder. With a mod manager it is in the profile folder.
-5. In the lobby, the host opens **F8 → Maps**, sets **Map source** to **Custom maps** and **Room map** to **Host drawing**. The file is read once at the start of each round, so a new file counts from the next round.
+<a id="maps-from-a-plugin"></a>
 
-**Limits, and who needs the file**
-
-- The grid is always 6×4, from A1 at the top left to F4 at the bottom right. Eight rooms take three cells each, and you need both straight and corner rooms. The rat nest is always at A2 and the cage at F3. The bell goes on E1 or F1 and the sink on D4 or E4.
-- Rats and the chef must each be able to reach every cell, and there must be at least one rat hole. A chef guarding any one door may cut rats off from only one of the bell, the sink and the cage.
-- 2–4 players in a Versus round on the restaurant level, with one human chef. The two tasks are fixed: ring the bell and overflow the sink. The round has no roles or task variants and doesn't unlock achievements or hats.
-- The file can be up to 1024 bytes, and there is room for one map at a time.
-- **Only the host needs the file.** Guests receive it when the round starts, but everyone still needs the same six Rat Lab plugins. If the file is invalid or someone's game doesn't confirm it, the round uses the original restaurant and the host sees a notice.
-
-Maps to learn from are [Cage Fork](../examples/CageFork/README.md), [Twin Turns](../examples/TwinTurns) and [Quayside](../extensions/RatLab.Rooms/Layouts/Quayside.room). To draw in Tiled, use the [Tiled template](../extensions/RatLab.Rooms/Editor/Tiled/README.md). To walk a map alone first, you have to build the [practice room](../extensions/Practice/README.md#本机重建) from source.
-
-### Maps from a plugin
-
-A plugin can install a `.room` map for the host. Reference `RatLab.MapLoader.dll`, add `[BepInDependency(Map.Id, Map.Version)]` and call this when the host presses a button.
-
-~~~csharp
-bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath, out var result, out var error, overwrite: false);
-~~~
-
-It checks the whole map first and only then writes the host's `Practice.room`, which takes effect next round. If the map has a mistake, or another map is already there and `overwrite` is `false`, the file stays as it is and `error` holds a code, a line number and the reason. Don't import on startup. That would replace a map the player drew. Only one map can be active at a time.
-
-[Cellar Split](../examples/CellarSplit/README.md) is a sample to copy. It has a map, a check script and a plugin with buttons.
+Earlier development builds included Map Loader, scene snapshots and a `.room` importer. These have been removed. If your plugin used them, remove those calls and dependencies before rebuilding. Multiplayer rounds no longer read a local `Practice.room` file.
 
 <a id="5-what-is-not-possible-yet"></a>
 
@@ -255,8 +232,8 @@ It checks the whole map first and only then writes the host's `Practice.room`, w
 
 | What you want | Why not | What you can do today |
 | --- | --- | --- |
-| Add a layout for the whole restaurant | The restaurant overhauls (the 8 manual picks and their underlying layouts) are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 5 |
-| Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Rats** / **Chef** and sets how many under **F8 → Match → Versus roles** (**Skilled rat cap**) |
+| Add a map to the multiplayer menu | `RatLab.Rooms` has no public map registration API | To contribute a built-in layout, see the [development guide](adding-content.md) |
+| Change how roles are drawn | The draw is internal code | The host chooses eligible roles under **F8 → Rats** and **Chef**, and can toggle **Roles for all** under **Match → Versus roles** |
 | Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
 
 If something you need is missing, open an issue after the repository is public and describe the effect you want.
@@ -267,7 +244,7 @@ If something you need is missing, open an issue after the repository is public a
 
 **Pick your own GUID.** Use `author.modname` with only English letters, digits, dots, hyphens and underscores, up to 64 characters. Don't change it after release, because your settings file and other mods' dependencies use it. Don't start it with `ratlab.`. That prefix marks Rat Lab's own modules and is added to the lobby list automatically. `eng/new-module.ps1` in this repository creates names like that and is meant for this repository only.
 
-**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v0.0.57 or newer)`. From the first public release onward, public members in `RatLab.API` and `RatLab.MapLoader` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`0.0.57`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
+**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v0.0.57 or newer)`. From the first public release onward, public members in `RatLab.API` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`0.0.57`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
 
 For Thunderstore, list the dependency in `manifest.json` like this. **Rat Lab's team name has not been decided. `TEAM_NOT_DECIDED` is a placeholder.** Once Rat Lab is listed, use the dependency string shown on its page.
 
@@ -279,6 +256,6 @@ The other fields and the icon are described in [Thunderstore's package guide](ht
 
 **What you can use and what to leave alone**
 
-- Fine to use: public types in the `RatLab.API` namespace of `RatLab.API.dll`, public types in `RatLab.MapLoader.dll`, and the `RatLab.Rooms/1` map file format. Pre-release builds (`0.0.57`) may still adjust signatures; from the first public release onward, these public surfaces are additive-only (with `[Obsolete]` kept for at least one public release before removal; see [compatibility rules](compatibility.md)).
+- Use public types in the `RatLab.API` namespace of `RatLab.API.dll`. Signatures may still change before the first public release. See the [compatibility rules](compatibility.md) for the published API.
 - Leave alone: anything `internal`, including through reflection. Don't reference classes in the Config, QoL, Advanced and Rooms DLLs, don't send or read on network channels whose names start with `ratlab.`, and don't edit the `ratlab.*.cfg` files from code.
 - The samples use the [MIT license](../LICENSE), like the rest of the repository. You can copy and change them. Keep the license notice.

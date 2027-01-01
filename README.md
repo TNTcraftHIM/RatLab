@@ -45,7 +45,7 @@ Every rat gets a role by default. Select a name for its controls, what to do whe
 
 ## Six restaurants, one address
 
-Pick a map or choose **Random overhaul**. It draws from all six maps and skips the one you just played.
+Six maps give you 15 restaurant layouts. Pick a map or choose **Random overhaul** to draw from all six, skipping the one you just played.
 
 <table>
 <tr><td width="50%" valign="top"><img src="release/shots/map-gravity.jpg" width="1600" height="900" alt="Rats jump between floating platforms above the dining room"><br><b>Gravity Hall.</b> Up the ramp and across five floating platforms to the north window.</td><td width="50%" valign="top"><img src="release/shots/map-every-night.jpg" width="1600" height="900" alt="The long table stands sideways across the dining room"><br><b>Different Every Night.</b> One of 10 layouts each round. Pick this map again and the layout changes.</td></tr>
@@ -61,7 +61,7 @@ Pick a map or choose **Random overhaul**. It draws from all six maps and skips t
 </table>
 </details>
 
-[See every layout](docs/guide/maps.md#restaurant-layouts). You can also add a single room, play a small map for 2–4, or [draw your own](docs/guide/maps.md#draw-your-own).
+[See the restaurant layouts](docs/guide/maps.md#restaurant-layouts). You can also keep the original floor plan and add a room, a divider between tables, or both.
 
 ## More ways to ruin dinner
 
@@ -78,11 +78,13 @@ The host can switch roles, tasks and maps on and off separately.
 
 **Everyone needs the mod, and everyone needs the same version.**
 
+Already have mods or a loader? Read the [update instructions](docs/install.en.md#troubleshooting-and-rollback) first. Before a manual upgrade, close the game and move the old Rat Lab plugins out of `BepInEx/plugins/` and its subfolders, including `RatLab.MapLoader.dll`. Keep backups outside the game folder.
+
 1. Close the game. Download `RatLab-v57-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest) and extract everything next to `Rat Game.exe`. The mod loader is inside.
-2. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone, because nobody can join mid-round. Open **F8 → Players** and select each name to check that all six Rat Lab plugins are listed and the versions match.
+2. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone, because nobody can join mid-round. Open **F8 → Players** and check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
 3. Start. The top of the screen shows your role and its keys. Rats hold **Tab** to see the tasks. To change the rules, the host presses **F8** in the lobby.
 
-Already have mods or a loader? Read the [update instructions](docs/install.en.md#troubleshooting-and-rollback) first. Updates, removal and fixes are in the [install guide](docs/install.en.md).
+Updates, removal and fixes are in the [install guide](docs/install.en.md).
 
 ## Good to know
 
@@ -92,7 +94,7 @@ Already have mods or a loader? Read the [update instructions](docs/install.en.md
 - Full lobbies, mod manager installs and other mods alongside Rat Lab are untested.
 - Lobbies hold up to 16 players by default, including the chef.
 - If someone's version doesn't match, that round uses the original roles and tasks. The host sees who to check.
-- Rounds on a changed restaurant or a small map don't unlock achievements or hats.
+- Rounds in a modified restaurant don't unlock achievements or hats.
 - Play with people who know the mod is on. The lobby shares plugin versions and the host's rules. [What gets sent](docs/protocol.md) (Chinese)
 
 ## Contributing
@@ -101,9 +103,9 @@ Better translations and your own extensions are welcome. Report bugs on [GitHub 
 
 | You want to | Start here |
 | --- | --- |
-| Write an extension or draw a map | [Modding guide](docs/modding.en.md) (English) · [Public API](docs/api.md) · [Map loading](extensions/RatLab.MapLoader/README.md) · [Map making](extensions/RatLab.Rooms/README.md) |
+| Write an extension | [Modding guide](docs/modding.en.md) (English) · [Public API](docs/api.md) · [Restaurant layouts](extensions/RatLab.Rooms/README.md) |
 | Understand the code | [Architecture](docs/architecture.md) · [Game hooks](docs/hooks.md) · [Network protocol](docs/protocol.md) · [All documents](docs/README.md) |
-| Design roles and levels | [Full rules](docs/design.md) · [Design principles](docs/whitepaper.md) · [Role comparison](docs/roles.md) · [RatLabTheory](RatLabTheory/README.md) |
+| Design roles and levels | [Full rules](docs/design.md) · [Design principles](docs/whitepaper.md) · [Role comparison](docs/roles.md) |
 | Send in a change | [Conventions](CONTRIBUTING.md) · [Build and test](docs/maintenance.md) · [Word tables](docs/localization.md) · [Release checklist](docs/distribution.md) |
 
 ## Author and license

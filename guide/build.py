@@ -14,7 +14,6 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
 ROOMS = HERE.parent / "extensions/RatLab.Rooms"
 ROUTE = ROOMS / "NativeShortcutRoute.cs"
-HOST_MAP = "BepInEx/config/RatLab/Layouts/Practice.room"
 SECTIONS = {
     "actions": "场景交互", "items": "可拿物品", "goals": "任务与规则",
     "inputs": "输入与能力", "controls": "界面控件", "network": "联网预制体",
@@ -188,11 +187,10 @@ def settings_index(roster=None, rooms=None, maps=None):
     def choices(name):
         return [room[key] for key in room_labels(plugin, name)]
 
-    root = board["tab.maps"], room["rooms.select"]
-    original, custom = choices("Modes")
-    keep, random, manual, annex, remix = choices("Variants")
-    restaurant = *root, original, room["rooms.choose"]
-    add("Match", "Mode", *root, f"{original} · {custom} · {original}默认{keep}。{room['rooms.challenge']}")
+    maps_tab = board["tab.maps"]
+    keep, random, manual, annex = choices("Variants")[:4]
+    restaurant = maps_tab, room["rooms.choose"]
+    add("Match", "Mode", *restaurant, keep)
     # One saved room number has three distinct menu routes. Keep each route searchable on its own.
     titles, pool = restaurant_maps() if maps is None else maps
     names = {number: room[key] for number, key in titles.items()}
@@ -201,9 +199,7 @@ def settings_index(roster=None, rooms=None, maps=None):
         (manual, f"{room['rooms.map']} · {' · '.join(names.values())}"),
         (annex, f"{room['rooms.annex']} · {' · '.join(choices('Annexes'))}"),
     ))
-    add("Match", "Screen", *root, original, room["rooms.screen"] + " · " + room["rooms.screens"])
-    add("Match", "Drawing", *root, room["rooms.title"], " · ".join((room["rooms.drawing"], room["rooms.drawings"], HOST_MAP)))
-    add("Match", "Layout", *restaurant, remix, room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"])
+    add("Match", "Screen", maps_tab, room["rooms.screen"] + " · " + room["rooms.screens"])
     return index
 
 
@@ -301,7 +297,7 @@ def build(out=None):
     for name, page in (("Guide", html), ("Roles", cards), ("Balance", balance)):
         if "__VERSION__" not in page:
             raise ValueError(f"Missing version placeholder in {name}")
-        page = theme(page).replace("__VERSION__", version).replace("__PLUGIN_VERSION__", plugin_version).replace("__HOST_MAP__", HOST_MAP)
+        page = theme(page).replace("__VERSION__", version).replace("__PLUGIN_VERSION__", plugin_version)
         (out / f"RatLab-{name}.html").write_text(page, encoding="utf-8", newline="\n")
     print(f"Validated {len(rows)} records and {len(ideas)} rules and ideas.")
 

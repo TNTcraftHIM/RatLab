@@ -109,10 +109,12 @@ kbd{padding:1px 5px;color:var(--ink);background:white;border:1px solid #b4c8ba;b
     <div class="option">
       <h2>
         <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22V5H12L15 8H25V22Z"/><path fill="#ffd473" d="M2 11H26L24 23H4Z"/></svg>
-        <span class="zh">解压后，选 6 个 DLL</span><span class="en">After extraction · Six DLLs</span>
+        <span class="zh">解压后，选 5 个 DLL</span><span class="en">After extraction · Five DLLs</span>
       </h2>
-      <p class="zh">在游戏目录下打开 <code>BepInEx/plugins</code>，按住 <kbd>Ctrl</kbd> 选齐清单里的 6 个插件。</p>
-      <p class="en">Open <code>BepInEx/plugins</code> in the game folder. Hold <kbd>Ctrl</kbd> to select all six listed plugins at once.</p>
+      <p class="zh">在游戏目录下打开 <code>BepInEx/plugins</code>，按住 <kbd>Ctrl</kbd> 选齐清单里的 5 个插件。</p>
+      <p class="en">Open <code>BepInEx/plugins</code> in the game folder. Hold <kbd>Ctrl</kbd> to select all five listed plugins at once.</p>
+      <p class="zh">从旧版升级？检查插件目录和子目录。退出游戏，把旧的 <code>RatLab.MapLoader.dll</code> 移到游戏目录外备份。</p>
+      <p class="en">Upgrading? Check the plugins folder and its subfolders. Close the game and move any old <code>RatLab.MapLoader.dll</code> outside the game folder.</p>
     </div>
     <div id="drop">
       <input id="files" type="file" multiple accept=".zip,.dll" hidden>
@@ -134,8 +136,8 @@ kbd{padding:1px 5px;color:var(--ink);background:white;border:1px solid #b4c8ba;b
 </main>
 <footer class="wrap">
   <h2><span class="zh">进游戏确认加载</span><span class="en">Check in the lobby</span></h2>
-  <p class="zh">文件一致不代表插件已加载。进大厅按 <kbd>F8</kbd> →「玩家」，点名字确认每人都上报了 6 个插件，版本均为 <code id="version"></code>。</p>
-  <p class="en">Matching files don’t confirm that plugins loaded. Press <kbd>F8</kbd> → <b>Players</b> in the lobby. Check that each player reports all six plugins at <code id="versionEn"></code>.</p>
+  <p class="zh">文件一致不代表插件已加载。进大厅按 <kbd>F8</kbd> →「玩家」，点名字确认每人都上报了 5 个插件，版本均为 <code id="version"></code>。</p>
+  <p class="en">Matching files don’t confirm that plugins loaded. Press <kbd>F8</kbd> → <b>Players</b> in the lobby. Check that each player reports all five plugins at <code id="versionEn"></code>.</p>
 </footer>
 <script>
 "use strict";
@@ -154,7 +156,7 @@ let reading = false;
 let revision = 0;
 
 function summary() {
-  const retry = t("选 1 个 ZIP，或一次选齐 6 个 DLL。", "Choose one ZIP or all six DLLs together.");
+  const retry = t("选 1 个 ZIP，或一次选齐 5 个 DLL。", "Choose one ZIP or all five DLLs together.");
   if (reading) return ["", t("正在核对…", "Checking…"), t("正在本机比对文件。", "Comparing files on this device.")];
   if (!report) return ["", t("朋友包清单", "Package contents"), retry];
   const {ok, zip, dlls, mixed, tooMany, readError, unsupported, extras} = report;
@@ -165,9 +167,11 @@ function summary() {
   if (tooMany) return ["warn", t("选的文件太多了", "Too many files"), retry];
   if (mixed) return ["warn", t("ZIP 和 DLL 请分开核对", "Check ZIP and DLLs separately"), retry];
   if (ok && zip.status === "match") return ["match", t("ZIP 与朋友包一致", "ZIP matches the package"),
-    t("只核对了压缩包，无法确认是否已安装。解压后可再选 6 个 DLL 核对。", "This checks only the ZIP. It can’t confirm installation. After extraction, check the six DLLs.")];
-  if (ok) return ["match", t("所选 6 个 DLL 与原包一致", "All six selected DLLs match"),
+    t("只核对了压缩包，无法确认是否已安装。解压后可再选 5 个 DLL 核对。", "This checks only the ZIP. It can’t confirm installation. After extraction, check the five DLLs.")];
+  if (ok) return ["match", t("所选 5 个 DLL 与原包一致", "All five selected DLLs match"),
     t("只核对了所选文件。请确认它们位于游戏目录下的 BepInEx/plugins。", "Only the selected files were checked. Confirm they are in BepInEx/plugins in the game folder.")];
+  if (extras.some(f => f.status === "retired")) return ["warn", t("选到了旧版地图插件", "Old map plugin selected"),
+    t("退出游戏，把 RatLab.MapLoader.dll 移到游戏目录外备份，再选齐 5 个 DLL 核对。", "Close the game, move RatLab.MapLoader.dll outside the game folder, then check all five DLLs again.")];
   if (zip.status === "duplicate" || dlls.some(f => f.status === "duplicate"))
     return ["warn", t("同一项选了多份", "Duplicate selection"), retry];
   if (extras.some(f => f.status === "mismatch")) return ["warn", t("有 DLL 改过文件名", "Renamed DLL found"),
@@ -178,8 +182,8 @@ function summary() {
     t("请和朋友确认是否使用了同一份 ZIP。重新打包或更新说明也会改变结果。", "Check that everyone has the same ZIP. Repacking it or updating a guide can also change the result.")];
   if (dlls.some(f => f.status === "mismatch")) return ["warn", t("有 DLL 与原包不同", "Some DLLs differ"),
     t("请和朋友核对完整包，避免混用不同版本的插件。", "Check that everyone used the same full ZIP. Avoid mixing plugin versions.")];
-  return ["warn", t("还没选齐 6 个 DLL", "Select all six DLLs"),
-    t("按住 Ctrl 重新选齐 6 个文件。未选中不代表未安装。", "Hold Ctrl and reselect all six files. Unselected files may still be installed.")];
+  return ["warn", t("还没选齐 5 个 DLL", "Select all five DLLs"),
+    t("按住 Ctrl 重新选齐 5 个文件。未选中不代表未安装。", "Hold Ctrl and reselect all five files. Unselected files may still be installed.")];
 }
 
 function render() {
@@ -191,7 +195,7 @@ function render() {
   const captions = {
     match: t("一致", "Match"), missing: t("未选中", "Not selected"),
     mismatch: t("不同", "Different"), duplicate: t("重复", "Duplicate"),
-    unchecked: t("未核对", "Unchecked")
+    unchecked: t("未核对", "Unchecked"), retired: t("旧版插件", "Retired plugin")
   };
   function row(name, status, extra = false) {
     const li = document.createElement("li");

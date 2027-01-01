@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(BepCore)/Mono.Cecil.dll" />
-    <EmbeddedResource Include="RatLab.*.txt" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="RatLab.API.txt" LogicalName="RatLab.API.txt" />
   </ItemGroup>
 </Project>

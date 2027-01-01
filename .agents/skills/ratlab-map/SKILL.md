@@ -21,7 +21,7 @@ description: 加、改或复核原版餐厅的布局变化时使用，包括手�
 先搜最近一张图出现在哪些文件，再决定新图改哪些。眼下最新的是没画完的餐厅：
 
 ~~~sh
-git grep -l -E '没画完的餐厅|Unfinished Diner|rooms\.unfinished|reorder-unfinished|NativeUnfinishedDiner' -- ':!docs/history'
+git grep -l -E '没画完的餐厅|Unfinished Diner|rooms\.unfinished|reorder-unfinished|NativeUnfinishedDiner'
 ~~~
 
 下面这些每次都要看一遍，按 `5659488` 和 `a2dc5fe` 两次提交整理。

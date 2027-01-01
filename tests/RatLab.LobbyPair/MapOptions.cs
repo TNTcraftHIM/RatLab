@@ -9,11 +9,9 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const string MapsTitle = "地图与房间", Source = "地图来源", Variant = "餐厅布局", Divider = "桌间隔断";
-    private const string Manual = "地图", Extra = "扩建房间", Remix = "房间布局", Drawing = "拼房地图";
-    private const string ChallengeHint = "这种图只有两项固定任务，也不分职业。换回餐厅后，原来的设置还在。";
-    private static readonly string[] Sources = { "餐厅", "自制地图" };
-    private static readonly string[] Variants = { "保持原图", "随机大改", "手选地图", "单间扩建", "原房重组挑战" };
+    private const string MapsTitle = "地图与房间", Variant = "餐厅布局", Divider = "桌间隔断";
+    private const string Manual = "地图", Extra = "扩建房间";
+    private static readonly string[] Variants = { "保持原图", "随机大改", "手选地图", "单间扩建" };
     // Expected UI order, independent of the plugin's table. Room 11 draws from these six choices.
     private static readonly (int Room, int Code, int Layout, string Key, string Title)[] ManualRoutes =
     {
@@ -29,88 +27,75 @@ public sealed partial class TrioProbe
     private static string ReorderKey(int room) => room == 11 ? "rooms.random-reorder" : ManualRoutes[ManualIndex(room)].Key;
     private static readonly string[] Annexes = { "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室", "传菜间" };
     private static readonly string[] Dividers = { "不加隔断", "随机", "靠厨房开洞", "靠窗开洞" };
-    private static readonly string[] Layouts = { "随机", "交错厨房", "并排厨房", "双厨换向", "交错库房", "双环厨房", "鼠道厨房" };
-    private static readonly string[] Drawings = { "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图" };
 
-    // Expected saved values after each click: Mode, decimal Room, Layout, Drawing and Screen.
-    private static readonly string[] ChallengeChecks = { "111000", "117000", "10000", "30000", "20000", "00000" };
+    // Expected saved values after each click: Mode, decimal Room and Screen.
+    private static readonly string[] VariantChecks = { "1110", "1170", "100", "000" };
     private static readonly string[] MapSteps =
     {
-        "111000", "117000", "10000", "11000", "12000", "13000", "14000", "15000", "16000",
-        "15000", "14000", "13000", "12000", "11000", "10000",
-        "30000", "30100", "30200", "30300", "30400", "30500", "30600", "30500", "30400", "30300", "30200", "30100", "30000",
-        "20000", "20010", "20020", "20030", "20040", "20030", "20020", "20010", "20000", "00000"
+        "1110", "1170", "100", "110", "120", "130", "140", "150", "160",
+        "150", "140", "130", "120", "110", "100", "000"
     };
     private static readonly string[] DividerSteps =
     {
-        "00001", "00002", "00003", "00002", "111002", "117002", "17002",
-        "118002", "120002", "121002", "123002",
-        "121002", "120002", "118002", "17002", "117002",
-        "111002", "011002", "211002", "011002", "111002", "117002",
-        "10002", "10001", "10000", "10001", "10002", "11002", "12002", "13002", "14002", "15002", "16002",
-        "36002", "10002", "30002", "20002", "00002", "00001", "00000"
+        "001", "002", "003", "002", "1112", "1172", "172",
+        "1182", "1202", "1212", "1232",
+        "1212", "1202", "1182", "172", "1172",
+        "1112", "0112", "1112", "1172",
+        "102", "101", "100", "101", "102", "112", "122", "132", "142", "152", "162",
+        "062", "102", "002", "001", "000"
     };
     // After the ordinary walk, exercise both directions across each boundary.
     // Page 0 is collapsed. Button-only actions must leave the wire and both configurations unchanged.
     private static readonly (string State, string Row, string Input, int Page)[] BrowserSteps =
     {
-        ("00003", Divider, "<", 0), ("00000", Divider, ">", 0), ("30000", Variant, "<", 0),
-        ("30600", Remix, "<", 0), ("30000", Remix, ">", 0), ("00000", Variant, ">", 0),
-        ("20000", Source, "<", 0), ("20040", Drawing, "<", 0), ("20000", Drawing, ">", 0),
-        ("00000", Source, ">", 0), ("111000", Variant, ">", 0), ("117000", Variant, ">", 0),
-        ("117000", null, "open", 1), ("123000", Manual, "<", 2), ("117000", Manual, ">", 1),
-        ("117000", null, "next", 2), ("117000", null, "next", 1),
-        ("117000", null, "close", 0), ("117000", null, "open", 1), ("121000", null, "pick5", 0),
-        ("121000", null, "open", 1), ("123000", Manual, ">", 2), ("123000", null, "pick6", 0),
-        ("123000", null, "open", 2), ("121000", Manual, "<", 1), ("121000", null, "next", 2),
-        ("123000", null, "pick6", 0), ("123000", null, "open", 2),
-        ("111000", Variant, "<", 0), ("123000", Variant, ">", 0), ("10000", Variant, ">", 0),
-        ("16000", Extra, "<", 0), ("10000", Extra, ">", 0), ("30000", Variant, ">", 0),
-        ("00000", Variant, ">", 0), ("111000", Variant, ">", 0), ("123000", Variant, ">", 0),
-        ("123000", null, "open", 2), ("223000", Source, ">", 0), ("023000", Source, "<", 0),
-        ("111000", Variant, ">", 0), ("123000", Variant, ">", 0), ("123000", null, "open", 2),
-        ("123000", null, "next", 1), ("117000", null, "pick1", 0), ("10000", Variant, ">", 0),
-        ("30000", Variant, ">", 0), ("00000", Variant, ">", 0)
+        ("003", Divider, "<", 0), ("000", Divider, ">", 0), ("100", Variant, "<", 0),
+        ("160", Extra, "<", 0), ("100", Extra, ">", 0), ("000", Variant, ">", 0),
+        ("1110", Variant, ">", 0), ("1170", Variant, ">", 0),
+        ("1170", null, "open", 1), ("1230", Manual, "<", 2), ("1170", Manual, ">", 1),
+        ("1170", null, "next", 2), ("1170", null, "next", 1),
+        ("1170", null, "close", 0), ("1170", null, "open", 1), ("1210", null, "pick5", 0),
+        ("1210", null, "open", 1), ("1230", Manual, ">", 2), ("1230", null, "pick6", 0),
+        ("1230", null, "open", 2), ("1210", Manual, "<", 1), ("1210", null, "next", 2),
+        ("1230", null, "pick6", 0), ("1230", null, "open", 2),
+        ("1110", Variant, "<", 0), ("1230", Variant, ">", 0), ("1230", null, "open", 2),
+        ("100", Variant, ">", 0), ("000", Variant, ">", 0),
+        ("1110", Variant, ">", 0), ("1230", Variant, ">", 0), ("1230", null, "open", 2),
+        ("1230", null, "next", 1), ("1170", null, "pick1", 0), ("100", Variant, ">", 0),
+        ("000", Variant, ">", 0)
     };
 
-    private static int[] MapValues(string code) => new[] { code[0] - '0', Convert.ToInt32(code.Substring(1, code.Length - 4), 10),
-        code[code.Length - 3] - '0', code[code.Length - 2] - '0', code[code.Length - 1] - '0' };
+    private static int[] MapValues(string code) => new[] { code[0] - '0',
+        Convert.ToInt32(code.Substring(1, code.Length - 2), 10), code[code.Length - 1] - '0' };
     private static int MapVariant(int mode, int room) =>
-        mode == 3 ? 4 : mode != 1 ? 0 : room == 11 ? 1 : room >= 7 ? 2 : 3;
+        mode != 1 ? 0 : room == 11 ? 1 : room >= 7 ? 2 : 3;
 
     // Some layout changes write Room first and then Mode. Other settings must stay unchanged.
-    private static string[] MapChanges(int[] from, int[] to) => new[] { 1, 0, 2, 3, 4 }
+    private static string[] MapChanges(int[] from, int[] to) => new[] { 1, 0, 2 }
         .Where(i => from[i] != to[i]).Select(i => "ratlab.rooms/Match/" +
-            new[] { "Mode", "Room", "Layout", "Drawing", "Screen" }[i]).ToArray();
+            new[] { "Mode", "Room", "Screen" }[i]).ToArray();
 
     private static (string Title, bool Increase) NextArrow(int[] previous, int[] next)
     {
-        if ((previous[0] == 2) != (next[0] == 2))
-            return (Source, next[0] == 2);
         int from = MapVariant(previous[0], previous[1]), to = MapVariant(next[0], next[1]);
         if (from != to)
-            return (Variant, to > from);
-        if (previous[4] != next[4])
-            return (Divider, next[4] > previous[4]);
-        if (next[0] == 2)
-            return (Drawing, next[3] > previous[3]);
-        if (to == 4)
-            return (Remix, next[2] > previous[2]);
+            return (Variant, (from + 1) % Variants.Length == to);
+        if (previous[2] != next[2])
+            return (Divider, next[2] > previous[2]);
         if (to == 3)
             return (Extra, next[1] > previous[1]);
         return (Manual, ManualIndex(next[1]) > ManualIndex(previous[1]));
     }
 
     private static IEnumerable<string> StepsForRules(bool roles, bool tasks) =>
-        roles && tasks ? ChallengeChecks.Concat(DividerSteps).Concat(BrowserSteps.Select(step => step.State)) :
-            roles || tasks ? ChallengeChecks : MapSteps;
+        roles && tasks ? VariantChecks.Concat(DividerSteps).Concat(BrowserSteps.Select(step => step.State)) :
+            roles || tasks ? VariantChecks : MapSteps;
 
     private static int MapWrites
     {
         get
         {
             int total = 0;
-            var previous = MapValues("00000");
+            var previous = MapValues("000");
             foreach (string code in RuleModes.SelectMany(mode => StepsForRules(mode.Roles, mode.Tasks)))
             {
                 var next = MapValues(code);
@@ -121,9 +106,8 @@ public sealed partial class TrioProbe
         }
     }
 
-    private static bool MapConfig(int mode, int room, int layout, int drawing, int screen = 0) =>
+    private static bool MapConfig(int mode, int room, int screen = 0) =>
         Setting<int>("rooms", "Match", "Mode") == mode && Setting<int>("rooms", "Match", "Room") == room &&
-        Setting<int>("rooms", "Match", "Layout") == layout && Setting<int>("rooms", "Match", "Drawing") == drawing &&
         Setting<int>("rooms", "Match", "Screen") == screen;
 
     private static CustomButton Arrow(Transform row, string caption) =>
@@ -154,42 +138,25 @@ public sealed partial class TrioProbe
             left.ButtonEnabled && right.ButtonEnabled;
     }
 
-    private static bool MapHints(int mode, int room, int layout, int drawing, int screen, string[] records)
+    private static bool MapHints(int mode, int room, int screen, string[] records)
     {
         var visible = VisibleRows.Where(r => r.name == "Note").SelectMany(Texts).ToArray();
         var notes = records.Where(s => s.StartsWith("D\t", StringComparison.Ordinal)).Select(s => s.Substring(2)).ToArray();
         if (!visible.SequenceEqual(notes.Select(Displayed)))
             return false;
-        string text = string.Join(" ", notes);
-        if (mode <= 1)
+        if (mode == 1 && room >= 7)
+            return notes.SequenceEqual(new[] { ChineseText(ReorderKey(room) + "-note"),
+                ChineseText("rooms.reorder-rules"), ChineseText("rooms.reorder-settings") });
+        var expected = new List<string>();
+        if (mode == 1)
         {
-            if (mode == 1 && room >= 7)
-                return notes.SequenceEqual(new[] { ChineseText(ReorderKey(room) + "-note"),
-                    ChineseText("rooms.reorder-rules"), ChineseText("rooms.reorder-settings") });
-            var expected = new List<string>();
-            if (mode == 1)
-            {
-                string key = room switch { 0 => "rooms.passage-random", 6 => "rooms.pantry-note", _ => "rooms.passage" };
-                expected.Add(ChineseText(key));
-            }
-            if (screen != 0)
-                expected.Add(ChineseText("rooms.screen-note"));
-            expected.Add(ChineseText(mode == 1 || screen != 0 ? "rooms.passage-requirements" : "rooms.default"));
-            return notes.SequenceEqual(expected);
+            string key = room switch { 0 => "rooms.passage-random", 6 => "rooms.pantry-note", _ => "rooms.passage" };
+            expected.Add(ChineseText(key));
         }
-        string objectives = mode == 2 ? "2～4 人，一名真人当厨师。敲响服务铃，让水槽溢水。" : "2～4 人，一名真人当厨师。敲响服务铃，触发警报器。";
-        if (text.Contains("职业对抗") || text.Contains("任务异化") || text.Contains("隔断") || text.Contains("2～16") ||
-            notes.Count(n => n == ChallengeHint) != 1 || notes.First() != ChallengeHint || notes.Last() != objectives)
-            return false;
-        if (mode != 2 || drawing != 4)
-        {
-            string hint = mode == 2 ? "rooms.drawing-" + drawing : layout == 0 ? "rooms.random-note" : "rooms.route-" + layout;
-            return notes.SequenceEqual(new[] { ChallengeHint, ChineseText(hint), objectives }) &&
-                !text.Contains("Practice.room") && !text.Contains("BepInEx/config/");
-        }
-        return text.Contains("BepInEx/config/RatLab/Layouts/") && text.Contains("Practice.room") &&
-            text.Contains("房主") && text.Contains("开局") && text.Contains("共享") && text.Contains("客机") &&
-            (text.Contains("不用复制") || text.Contains("无需复制"));
+        if (screen != 0)
+            expected.Add(ChineseText("rooms.screen-note"));
+        expected.Add(ChineseText(mode == 1 || screen != 0 ? "rooms.passage-requirements" : "rooms.default"));
+        return notes.SequenceEqual(expected);
     }
 
     private const int PerPage = 5;
@@ -242,7 +209,7 @@ public sealed partial class TrioProbe
         Click(FindRow("Button", button));
     }
 
-    private static bool Selected(int mode, int room, int layout, int drawing, int screen = 0, int page = 0)
+    private static bool Selected(int mode, int room, int screen = 0, int page = 0)
     {
         if (!OnTab("maps"))
             return false;
@@ -256,29 +223,18 @@ public sealed partial class TrioProbe
             return true;
         }
         int variant = MapVariant(mode, room);
-        if (!Row(Source, Sources, mode == 2 ? 1 : 0))
+        if (!Row(Variant, Variants, variant))
             return false;
-        if (mode == 2)
+        if (variant == 3 && !Row(Extra, Annexes, room) ||
+            variant == 2 && !Row(Manual, Maps, ManualIndex(room)) ||
+            variant is 0 or 3 && !Row(Divider, Dividers, screen))
+            return false;
+        if (variant is 1 or 2)
         {
-            if (!Row(Drawing, Drawings, drawing))
+            var key = ReorderKey(room);
+            var title = variant == 2 ? "rooms.map" : "rooms.choose";
+            if (!Snapshot.Replace("\r", "").Split('\n').Any(s => s.EndsWith($"\t@{title}|{key}", StringComparison.Ordinal)))
                 return false;
-        }
-        else
-        {
-            if (!Row(Variant, Variants, variant))
-                return false;
-            if (variant == 4 && !Row(Remix, Layouts, layout) ||
-                variant == 3 && !Row(Extra, Annexes, room) ||
-                variant == 2 && !Row(Manual, Maps, ManualIndex(room)) ||
-                variant is 0 or 3 && !Row(Divider, Dividers, screen))
-                return false;
-            if (variant is 1 or 2)
-            {
-                var key = ReorderKey(room);
-                var title = variant == 2 ? "rooms.map" : "rooms.choose";
-                if (!Snapshot.Replace("\r", "").Split('\n').Any(s => s.EndsWith($"\t@{title}|{key}", StringComparison.Ordinal)))
-                    return false;
-            }
         }
         var records = SnapshotRows.SkipWhile(s => s != "P\tratlab.rooms/maps/rooms\t")
             .Skip(1).TakeWhile(s => s != "E").ToArray();
@@ -286,45 +242,28 @@ public sealed partial class TrioProbe
         return BrowserVisible(variant == 2, room, page) &&
             records.Where(s => s.StartsWith("C\t", StringComparison.Ordinal)).SequenceEqual(expected) &&
             visible.SequenceEqual(expected.Select(row => Displayed(row.Split('\t')[1]))) &&
-            MapHints(mode, room, layout, drawing, screen, records);
-    }
-
-    // Inspect both challenges from the same saved on/on preset, then the restored restaurant.
-    private static IEnumerable<Func<bool>> InspectMapRules(string stage, int mode)
-    {
-        string snapshot = Snapshot;
-        int writes = _writes;
-        bool challenge = mode >= 2;
-        yield return OpenTab("match", () => MatchView(true, true, challenge));
-        NavigationOnly(true);
-        Dump("rules-" + stage);
-        Picture("rules-" + stage);
-        foreach (var wait in InspectRuleDetails(true, true, challenge))
-            yield return wait;
-        yield return OpenTab("maps", () => Selected(mode, 0, 0, 0));
-        NavigationOnly(true);
-        Require(snapshot == Snapshot && _writes == writes && ReadOnly != Host, "both presets visible without edits " + stage);
+            MapHints(mode, room, screen, records);
     }
 
     private static IEnumerable<Func<bool>> ExerciseMaps(string rules, bool roles, bool tasks)
     {
         bool active = roles || tasks;
         int before = _writes;
-        yield return OpenTab("maps", () => Selected(0, 0, 0, 0));
+        yield return OpenTab("maps", () => Selected(0, 0, 0));
         NavigationOnly(true);
         Require(_writes == before && (Host || _writes == 0), "initial named map selection " + rules);
-        var previous = MapValues("00000");
+        var previous = MapValues("000");
         int next = 0, page = 0;
         foreach (string code in StepsForRules(roles, tasks))
         {
             string stage = $"choice-{rules}-{++next}";
             var values = MapValues(code);
-            int mode = values[0], room = values[1], layout = values[2], drawing = values[3], screen = values[4];
+            int mode = values[0], room = values[1], screen = values[2];
             var changes = MapChanges(previous, values);
             int writesBeforeClick = _writes;
             string prior = Snapshot;
             yield return Gate("ready-" + stage);
-            int check = next - ChallengeChecks.Length - DividerSteps.Length - 1;
+            int check = next - VariantChecks.Length - DividerSteps.Length - 1;
             if (roles && tasks && check >= 0)
             {
                 var step = BrowserSteps[check];
@@ -338,47 +277,35 @@ public sealed partial class TrioProbe
                 Click(Arrow(FindRow("Choice", title), increase ? ">" : "<").transform);
             }
             previous = values;
-            yield return Until(stage, () => Selected(mode, room, layout, drawing, screen, page), 5);
+            yield return Until(stage, () => Selected(mode, room, screen, page), 5);
             NavigationOnly(true);
             if (changes.Length == 0)
                 Require(prior == Snapshot && _writes == writesBeforeClick, "browser navigation without edits " + stage);
-            if (roles && tasks && next is 4 or 5 or 6)
-                foreach (var wait in InspectMapRules(stage, mode))
-                    yield return wait;
-            Require(SplitSnapshot(SnapshotRows, roles, tasks, mode >= 2) &&
+            Require(SplitSnapshot(SnapshotRows, roles, tasks) &&
                 Setting<bool>("advanced", "Match", "Enabled") == (Host && roles) &&
                 Setting<bool>("advanced", "Match", "Tasks") == (Host && tasks), "restaurant presets preserved " + stage);
-            if (!active && drawing == 4)
-            {
-                int writes = _writes;
-                string snapshot = Snapshot;
-                yield return OpenTab("match", () => MatchView(roles, tasks, challenge: true));
-                yield return OpenTab("maps", () => Selected(mode, room, layout, drawing));
-                NavigationOnly(true);
-                Require(_writes == writes && snapshot == Snapshot, "host drawing navigation preserves selections");
-            }
             UnityEngine.Canvas.ForceUpdateCanvases();
             Require(VisibleRows.Where(r => r.name is "Note" or "Choice" or "Button")
                 .SelectMany(r => r.GetComponentsInChildren<TextMeshProUGUI>())
                 .All(label => Visible(label) && !label.isTextTruncated), "readable map hints " + stage);
             Require(Host ? _writes == writesBeforeClick + changes.Length &&
                 Changed.Skip(writesBeforeClick).SequenceEqual(changes) &&
-                MapConfig(mode, room, layout, drawing, screen) : _writes == 0 && MapConfig(2, 2, 6, 3, 3), "named selection " + stage);
+                MapConfig(mode, room, screen) : _writes == 0 && MapConfig(1, 2, 3), "named selection " + stage);
             if (roles && tasks && check >= 0)
             {
                 var step = BrowserSteps[check];
                 string action = step.Row == null ? step.Input : step.Row + step.Input;
                 Log($"browser stage={stage} action={(Host ? action : "observe")} page={(Host ? page : 0)} writes={_writes - writesBeforeClick}");
             }
-            Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
+            Log($"map stage={stage} mode={mode} room={room} screen={screen} readonly={ReadOnly}");
             Dump(stage);
-            if ((!active && next is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 22 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 23 or 25 or 29 or 39 or 41 or 44 or 59 or 60 or 68 or 72))
+            if ((!active && next is >= 3 and <= 9) ||
+                (roles && tasks && next is 1 or 2 or >= 5 and <= 20 or 25 or 27 or 35 or 49 or 50 or 58 or 62))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);
         }
-        Require(Selected(0, 0, 0, 0) && SplitSnapshot(SnapshotRows, roles, tasks),
+        Require(Selected(0, 0, 0) && SplitSnapshot(SnapshotRows, roles, tasks),
             "original map restored " + rules);
         yield return OpenTab("match", () => MatchView(roles, tasks));
     }

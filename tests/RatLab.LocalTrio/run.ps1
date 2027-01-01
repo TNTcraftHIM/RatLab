@@ -2,7 +2,7 @@
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care','LastDraw','Duel','LateJoin',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Cards','Props','Spirit','Angel','Care','LastDraw','Duel','LateJoin',IgnoreCase=$false)][string]$Scenario = 'Local',
     [ValidateSet('Roles','Tasks','Map','Stock',IgnoreCase=$false)][string]$JoinMode = 'Roles',
     [switch]$Marks,
     [switch]$Miss,
@@ -49,9 +49,9 @@ foreach ($role in $roles) {
     foreach ($file in $files) {
         if ((Get-FileHash -LiteralPath "$dir/$file").Hash -cne $meta.hashes[$file]) { throw "Changed $role/$file" }
     }
-    if ($Scenario -cin 'Rooms','LateJoin') {
+    if ($Scenario -ceq 'LateJoin') {
         $rooms = Get-TrioSettings "$dir/BepInEx/config/ratlab.rooms.cfg"
-        foreach ($key in 'Mode','Room','Layout','Drawing') {
+        foreach ($key in 'Mode','Room','Screen') {
             if ($rooms["Match/$key"] -cne '0') { throw "Unexpected $role room setting $key" }
         }
     }

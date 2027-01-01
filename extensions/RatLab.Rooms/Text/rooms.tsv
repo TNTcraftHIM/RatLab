@@ -77,7 +77,7 @@ rooms.sink	让水槽溢水	Overflow the sink
 rooms.rat	一只老鼠	A rat
 rooms.bell-complete	{0}连续敲响了服务铃！	{0} rang the service bell repeatedly!
 rooms.sink-complete	{0}让水槽溢水了！	{0} made the sink overflow!
-rooms.mode	0 保持原图 · 1 餐厅布局（按 Room 选图） · 2 自制地图 · 3 原房重组挑战	0 Original layout · 1 Restaurant layout (Room) · 2 Custom maps · 3 Remix challenge
+rooms.mode	0 保持原图 · 1 餐厅布局（按 Room 选图）	0 Original layout · 1 Restaurant layout (Room)
 rooms.original	餐厅	Restaurant
 rooms.remix-note	2～4 人，一名真人当厨师。敲响服务铃，触发警报器。	2–4 players, one human chef. Ring the bell and trigger the alarm.
 rooms.remix-ready	原房重组挑战 · 布局 {0}	Remix challenge · Layout {0}

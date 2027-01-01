@@ -11,7 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-# The same complete archive supplies the four core plugins and both map extensions.
+# The same complete archive supplies the four core plugins and Rooms.
 $pair = "$PSScriptRoot/../RatLab.LocalPair"
 if ($CheckPackage) {
     $digest = & "$pair/prepare.ps1" -Package $Package -CheckPackage
@@ -55,9 +55,6 @@ foreach ($part in 'UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data/Man
 
 # Archive the original probe and settings outside the plugin paths of these fresh copies.
 $inputs = (New-Item -ItemType Directory -Path "$dest/build/input").FullName
-foreach ($fixture in 'First.room','Second.room','ScreenedHatch.room','SplitDining.room') {
-    Copy-Item -LiteralPath "$PSScriptRoot/Maps/$fixture" -Destination $inputs
-}
 $old = 'BepInEx/plugins/RatLab.LocalPair.dll'
 foreach ($role in 'host','one') {
     $dir = Join-Path $dest $role
@@ -83,10 +80,10 @@ if ($WithoutAdvanced) {
 }
 foreach ($role in 'host','one') {
     Set-Content -LiteralPath "$dest/$role/BepInEx/config/ratlab.rooms.cfg" -Encoding ascii -Value @(
-        '[Match]','Mode = 0','Room = 0','Layout = 0','Drawing = 0','Screen = 0')
+        '[Match]','Mode = 0','Room = 0','Screen = 0')
 }
 $manifest.scope = 'RatLab.RoomsPair'
 $manifest.withoutAdvanced = $WithoutAdvanced.IsPresent
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$dest/rooms-pair.json" -Encoding utf8
-$check = if ($WithoutAdvanced) { 'MapsOnly' } elseif ($SkipMissing) { 'Both' } else { 'All' }
+$check = if ($WithoutAdvanced) { 'MapsOnly' } elseif ($SkipMissing) { 'Combo' } else { 'All' }
 & "$PSScriptRoot/run.ps1" -Destination $dest -Scenario $check -CheckOnly

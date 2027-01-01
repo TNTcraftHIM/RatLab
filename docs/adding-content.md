@@ -13,7 +13,7 @@
 | 内容检查 | `python -B eng/verify.py --content-only` | 只读文字和源码，不运行规则 |
 | 规则测试 | `python -B eng/verify.py`，要 .NET 10 SDK | 不含界面、场景和技能的实际效果 |
 | 模拟局 | `./eng/smoke.ps1`，[环境要求](maintenance.md#组合测试) | 不在 `verify.py` 里，要单独跑。没编入 `NativeHud`、`RoleIntro`、`FieldEffects`、`RestaurantMap`，技能条和开场介绍错了它不知道 |
-| 成品核对 | [ContractCheck](../tests/RatLab.ContractCheck/Program.cs)，要编好的 DLL 和游戏 | 不看 Rooms 和 MapLoader |
+| 成品核对 | [ContractCheck](../tests/RatLab.ContractCheck/Program.cs)，要编好的 DLL 和游戏 | 地图双端的实际行为另行验证 |
 
 改了 C# 还要跑 `./eng/check-managed.ps1`。它只管能不能编译，漏写一个分支照样通过。
 
@@ -136,14 +136,7 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 ## 小地图
 
-**自己画一张不用改代码**，步骤在[画一张地图](modding.md#4-做一张地图)。下面只说把图收进安装包。范例是双闸回廊和折返廊，提交 `7625fcc`。
-
-**第四张不能直接往后加。** 存档里的 `Drawing = 4` 已经是「房主自带图」。先把 [RoomCatalog.cs](../extensions/RatLab.Rooms/RoomCatalog.cs) 改成内置图可以跳过 4，再加。硬加会被规则测试拦下。
-
-1. 图放进 [Layouts](../extensions/RatLab.Rooms/Layouts)，在 [RatLab.Rooms.csproj](../extensions/RatLab.Rooms/RatLab.Rooms.csproj) 里嵌进 DLL。**没人查**，Rooms 测试用的是自己的项目文件。漏了的话，选这张图会读不到。
-2. `RoomCatalog.cs` 的 `Count`、`Names`，[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的 `Drawings`，`rooms.tsv` 的图名和 `rooms.drawings`。→ 规则测试、内容检查
-3. 测试加在 Rooms 测试的 `CheckCatalog`、[RoomPlanChecks.csproj](../extensions/RatLab.Rooms/tests/RoomPlanChecks.csproj) 和 [verify.py](../eng/verify.py) 的 `builtin`。
-4. [地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)的样例、Tiled 文件和练习房各加一份。
+双闸回廊和折返廊曾在 `7625fcc` 作为内置拼房图加入。该入口已撤下。现行联机地图只支持[内置餐厅布局](protocol.md#地图扩展联机)，不接受外部图纸或插件注册地图。
 
 ## 房规开关
 
@@ -168,7 +161,7 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 | 想做的 | 卡在哪 | 先要什么 |
 | --- | --- | --- |
-| 自己的模型、贴图、声音 | 没有读取外部素材的代码。这个游戏能不能加载外部素材包和声音库，没验证过 | 房主定素材能用在哪，[目前](decisions.md)只有自制地图可以。再写一个只在本机显示的加载器，并[登记来源和许可](distribution.md) |
+| 自己的模型、贴图、声音 | 没有读取外部素材的代码。这个游戏能不能加载外部素材包和声音库，没验证过 | [现行决定](decisions.md#地图和任务)要求餐厅布局只用原版素材。引入其他素材前先确认用途、[来源和许可](distribution.md) |
 | 外部插件注册职业 | 职业是 Advanced 里的枚举，分支散在上面十几处 | 先做下面整理提案的第 2 条，再由房主定对外接口和联机编号怎么分 |
 | 外部插件注册整张餐厅 | 布局是 Rooms 里的代码，没有文件格式 | 先做下面整理提案的第 1 条，再定布局接口、同步和同版核对 |
 

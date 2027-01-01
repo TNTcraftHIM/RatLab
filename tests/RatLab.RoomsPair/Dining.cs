@@ -87,8 +87,7 @@ public sealed partial class TrioProbe
         int seed = -1, built = 0;
         bool east = false;
         Require((bool)root == ScreenActive && LocalControl() && _draws == 0 &&
-            (_rooms == null || !(bool)Rooms("BranchRound", "OwnsStations") &&
-                (bool)Rooms("BranchRound", "Passage") == (Annex > 0)),
+            (_rooms == null || (bool)Rooms("BranchRound", "Passage") == (Annex > 0)),
             "screen retains a controlled native round and the expected west annex");
         var cards = Enumerable.Range(0, Game.ChosenGoals.Count).Select(i => (GameGoal)Game.ChosenGoals[i]).ToArray();
         var plans = Canvas.GetScreen<GameScreen>().PlanParent.GetComponentsInChildren<PlanElement>(true);

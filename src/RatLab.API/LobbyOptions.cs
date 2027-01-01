@@ -265,19 +265,11 @@ public sealed partial class Panel
     // 上报和比对只用 GUID。内置模块在详情里附短号，第三方保留完整标识。
     private static string ModuleName(string id, bool details = false)
     {
-        string name = id switch
-        {
-            Id => Text["lobby.mod-api"],
-            "ratlab.config" => Text["lobby.mod-config"],
-            "ratlab.qol" => Text["lobby.mod-qol"],
-            "ratlab.advanced" => Text["lobby.mod-advanced"],
-            "ratlab.maploader" => Text["lobby.mod-maploader"],
-            "ratlab.rooms" => Text["lobby.mod-rooms"],
-            _ => null
-        };
-        if (name == null)
+        if (!LobbySync.IsBundled(id))
             return id;
-        return details ? name + " (" + id.Substring("ratlab.".Length) + ")" : name;
+        string key = id.Substring("ratlab.".Length);
+        string name = Text["lobby.mod-" + key];
+        return details ? name + " (" + key + ")" : name;
     }
 
     private static string Summary(string host, string peer)

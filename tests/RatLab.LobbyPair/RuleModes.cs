@@ -12,7 +12,6 @@ public sealed partial class TrioProbe
     private const string RatsPath = "ratlab.advanced/rats", ChefsPath = "ratlab.advanced/chef", TasksTabPath = "ratlab.advanced/tasks";
     private const string Preview = "按当前人数，抽到职业 1 只，普通鼠 0 只。";
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
-    private static string Paused => ChineseText("home.challenge");
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string Wisp = "幽影", Traps = "鼠夹与受伤", PoisonTrapsTitle = "鼠夹抹药", PoisonSecondsTitle = "药夹毒发（秒）";
     private const string Poison = "毒饵警报", FastPoison = "快速下药";
@@ -50,7 +49,7 @@ public sealed partial class TrioProbe
     // Cloak and Fighter each change twice. Each switch is toggled and restored before the rule modes and reset checks.
     private static int RuleWrites => 2 + 2 + 2 * (9 + TaskSwitches.Length) + RuleModes.Length + 15;
 
-    private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
+    private static bool SplitSnapshot(string[] rows, bool roles, bool tasks) =>
         rows.Contains($"F\t{RolesEnabledPath}\t{RolesEnabledTitle}\t{(roles ? 1 : 0)}\td=1") &&
         rows.Contains($"F\t{TaskPath}\t{TaskTitle}\t{(tasks ? 1 : 0)}\td=1") &&
         rows.Contains($"P\t{RatsPath}\t老鼠\tt=rats") &&
@@ -59,21 +58,20 @@ public sealed partial class TrioProbe
         rows.Where(row => row.StartsWith($"F\t{TasksTabPath}/", StringComparison.Ordinal))
             .Select(row => row.Split('\t')[1])
             .SequenceEqual(new[] { TasksTabPath + "/host.expanded-goals", TasksTabPath + "/host.goals" }) &&
-        rows.Count(r => r == "D\t" + Paused) == (challenge ? 2 : 0) &&
-        rows.Count(r => r == "D\t" + Preview) == (!challenge && roles ? 1 : 0) &&
-        rows.Count(r => r == "D\t" + RolesOff) == (!challenge && !roles ? 1 : 0);
+        rows.Count(r => r == "D\t" + Preview) == (roles ? 1 : 0) &&
+        rows.Count(r => r == "D\t" + RolesOff) == (!roles ? 1 : 0);
 
-    private static bool MatchView(bool roles, bool tasks, bool challenge = false,
+    private static bool MatchView(bool roles, bool tasks,
         bool timing = true, bool hunger = true, bool traps = false, bool poisonTraps = true,
         bool poison = false, bool fast = false, int players = 12)
     {
         if (!OnTab("match") || !NoRetiredBalance())
             return false;
-        string expectedPreview = challenge ? Paused : roles ? Preview : RolesOff;
+        string expectedPreview = roles ? Preview : RolesOff;
         var enabledRows = CardRows("host.enabled");
         var taskRows = CardRows("host.tasks");
         bool previewOk = enabledRows.Any(r => r.name == "Note" && Texts(r).Contains(Displayed(expectedPreview)));
-        bool taskChallengeOk = taskRows.Any(r => r.name == "Note" && Texts(r).Contains(Displayed(Paused))) == challenge;
+        bool noTaskNotes = !taskRows.Any(r => r.name == "Note");
         bool poisonSecondsOk = poisonTraps
             ? Value(PoisonSecondsTitle, "45", numeric: true)
             : !FindRow(Host ? "Step" : "Value", PoisonSecondsTitle);
@@ -96,7 +94,7 @@ public sealed partial class TrioProbe
             Value(CageTiming, ToggleText(timing)) && Value(CageHunger, ToggleText(hunger)) &&
             Value(Traps, ToggleText(traps)) && Value(PoisonTrapsTitle, ToggleText(poisonTraps)) &&
             poisonSecondsOk && Value(Poison, ToggleText(poison)) && Value(FastPoison, ToggleText(fast)) &&
-            previewOk && taskChallengeOk && harmOrderOk && cageOrderOk && changesOk;
+            previewOk && noTaskNotes && harmOrderOk && cageOrderOk && changesOk;
     }
 
     private static bool OnMatchTab() => MatchView(true, true);
@@ -298,7 +296,7 @@ public sealed partial class TrioProbe
         }
     }
 
-    private static IEnumerable<Func<bool>> InspectRuleDetails(bool roles, bool tasks, bool challenge = false)
+    private static IEnumerable<Func<bool>> InspectRuleDetails(bool roles, bool tasks)
     {
         yield return OpenTab("rats", () => Rats());
         NavigationOnly(true);
@@ -306,7 +304,7 @@ public sealed partial class TrioProbe
         NavigationOnly(true);
         yield return OpenTab("tasks", () => TasksView());
         NavigationOnly(true);
-        yield return OpenTab("match", () => MatchView(roles, tasks, challenge));
+        yield return OpenTab("match", () => MatchView(roles, tasks));
         NavigationOnly(true);
     }
 

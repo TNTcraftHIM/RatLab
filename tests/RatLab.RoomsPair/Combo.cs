@@ -23,11 +23,9 @@ public sealed partial class TrioProbe
         NewMapCase || OpenKitchenCase || GravityAnomalyCase || EastLoopCase ? 3 : DispatchCase ? 5 : FourTablesCase ? 2 :
         ReorderTasks ? 6 : ReorderCase ? (_scenario == "reorder" ? 3 : 4) :
         ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
-        Terrain || NativeBellCase ? 3 : Mix || AdvancedConflict ? 5 : 4;
-    private static bool RolesOn => !Challenge && PresetRoles;
-    private static bool TasksOn => !Challenge && PresetTasks;
-    private static int ComboRoom => ReorderCase ? ReorderRoom : ScreenCase ? ScreenRoom : _round == ComboRounds || MissingChallenge ? 0 :
-        AdvancedConflict ? (_round == 3 ? 2 : 0) : MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
+        Terrain || NativeBellCase ? 3 : 4;
+    private static int ComboRoom => ReorderCase ? ReorderRoom : ScreenCase ? ScreenRoom : _round == ComboRounds ? 0 :
+        MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
         Mix ? _round switch { 1 => 4, 2 => 5, _ => 0 } : _round == 1 ? 1 : 2;
     // 传菜间追加两个编号，不能挤占旧房型 9（仅隔断）或 15（传菜间单开）。
     private static int PassageCode(int room, bool screen) => room is >= 12 and <= 23 ? room + 9 :
@@ -77,7 +75,7 @@ public sealed partial class TrioProbe
         return ++_openAttempts > 1;
     }
 
-    private static void ObserveMapSend(object __instance, byte kind, ulong recipient, byte[] drawing)
+    private static void ObserveMapSend(object __instance, byte kind, ulong recipient)
     {
         if (_round != 3 || kind != (Host ? 1 : 2))
             return;
@@ -85,7 +83,7 @@ public sealed partial class TrioProbe
         if (++_retrySends == 1)
             _retrySeed = seed;
         _retrySync ??= __instance;
-        _badRetry |= !ReferenceEquals(_retrySync, __instance) || seed != _retrySeed || drawing != null ||
+        _badRetry |= !ReferenceEquals(_retrySync, __instance) || seed != _retrySeed ||
             (byte)Read(__instance, "_shortcut") != 30 || (int)Read(__instance, "OfferBytes") != 6;
         if (Host)
         {
@@ -100,17 +98,15 @@ public sealed partial class TrioProbe
 
     private static void ConfigureCombo()
     {
-        _remix = AdvancedConflict && _round == 2;
-        _chosen = 0;
         int request = ReorderCase ? ReorderRequest : ComboRoom;
-        int mode = !Host || _remix ? 3 : ComboRoom != 0 ? 1 : MixDrawing || InvalidDrawing || MissingDrawingOffer ? 2 : 0;
+        int mode = Host && request != 0 ? 1 : 0;
         if (_rooms != null)
-            SetMap(mode, Host ? request : 0, Host && _remix ? 5 : 0);
+            SetMap(mode, Host ? request : 0);
         if (ScreenCase)
             ConfigureScreen();
         if (ReorderCase)
             ConfigureReorder();
-        Log($"COMBO_CONFIG case={_scenario} roles={Host && PresetRoles} tasks={Host && PresetTasks} mode={mode} request={request}");
+        Log($"COMBO_CONFIG case={_scenario} roles={Host && RolesOn} tasks={Host && TasksOn} mode={mode} request={request}");
         if (MapsOnly || PresetCase && !SetPreset)
             return;
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
@@ -121,8 +117,8 @@ public sealed partial class TrioProbe
                 throw new InvalidOperationException($"Missing option {section}/{id}");
             entry.Value = value;
         }
-        Flag("Match", "Enabled", Host && PresetRoles);
-        Flag("Match", "Tasks", Host && PresetTasks);
+        Flag("Match", "Enabled", Host && RolesOn);
+        Flag("Match", "Tasks", Host && TasksOn);
         Flag("Match", "RandomPhone", false);
         Flag("Match", "ExpandedGoals", false);
         Flag("Match", "FastPoison", false);
@@ -151,8 +147,6 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> RunCombo()
     {
-        if (AdvancedConflict)
-            InstallSeedProbe();
         if (Host && (Combo || DispatchCase))
             new Harmony("test.rooms17.offline").Patch(AccessTools.Method(AdvancedType("Restaurant"), "Draw"),
                 postfix: new HarmonyMethod(AccessTools.Method(typeof(TrioProbe), nameof(ChooseComboRow))));
@@ -173,12 +167,6 @@ public sealed partial class TrioProbe
             bool enable = RolesOn || TasksOn;
             if (PresetCase)
                 CheckPreset("lobby");
-            if (InvalidDrawing)
-            {
-                Require(NoGuestMaps, "isolated invalid drawing starts without a layout");
-                if (Host)
-                    WriteGuestFixture("RatLab.Rooms/1\nBAD\n");
-            }
             var theme = ComboRoom != 0 && (_round == 2 || ComboRoom == 13) ? LevelTheme.Holidays : LevelTheme.Regular;
             if (Host)
             {
@@ -205,7 +193,7 @@ public sealed partial class TrioProbe
                 harmony.Patch(AccessTools.Method(sync, "Send"),
                     postfix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveMapSend)));
             }
-            if (Host && (PresetRoles || PresetTasks) && !lateReport)
+            if (Host && (RolesOn || TasksOn) && !lateReport)
                 yield return Until("lobby API and Advanced reports", () =>
                     Net.ConnectedClientsIds.Count == 2 && Reported(), 15);
             yield return Delay(.6f);
@@ -219,7 +207,7 @@ public sealed partial class TrioProbe
                 Game.StartGameServerRpc();
                 CheckComboOffer(theme);
             }
-            yield return WaitForPlay(Annex != 0 || Challenge || ScreenActive);
+            yield return WaitForPlay(Annex != 0 || ScreenActive);
             if (lateReport && !Host)
                 Require(_heldReports > 0 && _loadReports == 1, "late report sent once on leaving the lobby");
             if (missedOffer)
@@ -247,7 +235,7 @@ public sealed partial class TrioProbe
                 CheckPreset("live");
                 Log($"CONTROL role={(IsChef ? "chef" : "rat")} owner={Net.LocalClientId} body={Game.GetControlledPlayerController().NetworkObjectId} control=True mask=False");
             }
-            string world = ReorderCase ? CheckReorderWorld() : Challenge ? CheckChallenge() : CheckComboWorld(TasksOn);
+            string world = ReorderCase ? CheckReorderWorld() : CheckComboWorld(TasksOn);
             if (ScreenCase)
             {
                 string screen = CheckScreen();
@@ -260,9 +248,6 @@ public sealed partial class TrioProbe
             Require(PeerData("world") == world, "same geometry, task order, altar, bell, player IDs and epoch");
             if (enable)
                 foreach (var wait in CheckComboActors())
-                    yield return wait;
-            if (Challenge)
-                foreach (var wait in ScoreChallenge())
                     yield return wait;
             if (ReorderCase)
             {
@@ -299,11 +284,10 @@ public sealed partial class TrioProbe
             yield return Until("native combo lobby cleanup", () => Lobby() && AdvancedEpoch == 0 && Placement == 0 &&
                 !Active && ActualRoom == 0 && Game.GoalCountVar.Value == 4, 70);
             Require(!GameObject.Find("RatLab · Annex") && !GameObject.Find("RatLab · Native doorways") && !GameObject.Find(HatchName) &&
-                (_rooms == null || (Rooms("RoomsPlugin", "_sync") == null && Rooms("RoomStations", "Bell") == null &&
+                (_rooms == null || (Rooms("RoomsPlugin", "_sync") == null &&
                     Rooms("NativeAnnex", "_supply") == null && Rooms("NativeAnnex", "_root") == null &&
                     Rooms("NativeDoorways", "_trim") == null && new[] { "Hidden", "Colliders", "Meshes", "Edges" }
-                        .All(name => ((System.Collections.ICollection)Rooms("NativeDoorways", name)).Count == 0) &&
-                    Rooms("RoomsGeometry", "Root") == null && Rooms("NativeRemix", "Root") == null)),
+                        .All(name => ((System.Collections.ICollection)Rooms("NativeDoorways", name)).Count == 0))),
                 "combo cleanup releases roots, item anchor, sync, bell, and session");
             if (PresetCase)
                 CheckPreset("returned");
@@ -357,11 +341,11 @@ public sealed partial class TrioProbe
         var trim = GameObject.Find("RatLab · Native doorways");
         bool open = Annex != 0;
         Require((bool)room == open && (bool)trim == open && Active == (open || ScreenActive) && ActualRoom == ComboCode &&
-            (bool)GameObject.Find(DividerName) == ScreenActive &&
-            (_rooms == null || Rooms("RoomStations", "Bell") == null && Rooms("RoomStations", "Sink") == null),
+            (bool)GameObject.Find(DividerName) == ScreenActive && _bell && _bell.IsSpawned,
             "no map ownership of the native stations");
         if (open)
             CheckPassage();
+        CheckNativeSpawns();
         CheckGate(new Vector3(-9, 0, -7), Vector3.back, "wall_ventilation_hole (2)");
         CheckGate(new Vector3(-6, 0, -16), Vector3.right, "wall_ventilation_hole (3)");
         CheckPantry(room);
@@ -390,16 +374,14 @@ public sealed partial class TrioProbe
         }
         if (open && enabled)
         {
-            var hints = _rooms.GetType("RatLab.Rooms.RoomHints", true);
             var gameScreen = Canvas.GetScreen<GameScreen>();
             var plan = gameScreen.PlanParent.GetComponentsInChildren<PlanElement>(true);
             var longText = plan.Single(p => p.MyGoal == GameGoal.RingBell).GoalText.text;
             var shortText = PlanElement.GetGoalText(GameGoal.RingBell, preferShort: true, addLocation: true);
             var place = ((Location)Call("Restaurant", "Room", bell)).TranslateEnum();
             Require(_draws == (Host ? 1 : 0) && Game.GoalIsActive(GameGoal.RingBell) &&
-                AccessTools.Method(hints, "LocationFor").Invoke(null, new object[] { GameGoal.RingBell }) == null &&
                 GameGoal.RingBell.GetGoalLocation() == (Location)Call("Restaurant", "Room", bell) &&
-                !Inside(_bell.transform.position) && !IsPassagePoint(_bell.transform.position),
+                !IsPassagePoint(_bell.transform.position),
                 "Advanced owns the revealed bell location and Rooms supplies no alternate label");
             Log($"COMBO_HINT location={place} long={longText.Replace('\n', '|')} short={shortText}");
             Require(plan.Length == Game.ChosenGoals.Count && plan.Select(p => (int)p.MyGoal).SequenceEqual(

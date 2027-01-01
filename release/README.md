@@ -26,7 +26,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 ## Six restaurants, one address
 
-Pick a map or choose **Random overhaul**. It draws from all six maps and skips the one you just played.
+Six maps give you 15 restaurant layouts. Pick a map or choose **Random overhaul** to draw from all six, skipping the one you just played.
 
 ![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/swap.webp)
 
@@ -43,7 +43,7 @@ Pick a map or choose **Random overhaul**. It draws from all six maps and skips t
 
 - **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, blow out table candles and relight them, or pull 20 paper towels.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you.
-- **Small maps for 2–4 players**, each with two tasks.
+- **Extra rooms and dividers.** Add a room between the office and storage, put a divider between tables, or do both.
 - **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
 
 ## Install
@@ -52,24 +52,26 @@ Pick a map or choose **Random overhaul**. It draws from all six maps and skips t
 
 **With a mod manager.** Rat Lab lists `BepInEx-BepInExPack-5.4.2305` as a dependency. Check that your profile contains both Rat Lab and the loader, then launch the game from the manager.
 
-**By hand.** Close the game. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) next to `Rat Game.exe` if you don't have it yet. Copy the six DLLs from the ZIP's `plugins/` folder into `BepInEx/plugins/`.
+**Updating by hand?** Close the game and move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Include any `RatLab.MapLoader.dll`, `RatLab.dll` and `RatLab.Multiplayer.dll` files.
 
-In the lobby, open **F8 → Players**. Select each name and check that everyone has all six Rat Lab plugins at the same version. Don't mix a manual install with a mod manager.
+**By hand.** Close the game. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) next to `Rat Game.exe` if you don't have it yet. Copy the five DLLs from the ZIP's `plugins/` folder into `BepInEx/plugins/`.
 
-Updating from an older version? Keep one copy of each Rat Lab DLL and remove any old `RatLab.dll` or `RatLab.Multiplayer.dll`. To uninstall, remove the six `RatLab.*.dll` files. The [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md) covers backups and fixes.
+In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms). Don't mix a manual install with a mod manager.
+
+To uninstall, remove the five Rat Lab DLLs or uninstall Rat Lab in your mod manager. The [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md) covers backups and fixes.
 
 ## Your first round
 
 1. Everyone installs the same version. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone before you start.
 2. Check the top of the screen for your role and controls. Most rat skills use **F**. Hold **Tab** to see your tasks. The chef uses **Sprint** (default **Left Shift**).
-3. To pick a map, the host opens **F8 → Maps**, sets **Map source** to **Restaurant** and **Restaurant layout** to **Pick a map**.
+3. To pick a map, the host opens **F8 → Maps → Restaurant layout** and selects **Pick a map**.
 
 ## Good to know
 
 - We tested multiplayer with up to three isolated copies of the game on one PC. We haven't played a full round over Steam on two separate PCs yet. Full lobbies, mod manager installs and compatibility with other mods remain untested.
 - Nobody can join a modded round midway, and a player who disconnects can't come back until the lobby.
 - If the API or Advanced version check fails, that round uses the original roles and tasks. The host sees who to check.
-- Rounds on a changed restaurant or a small map don't unlock achievements or hats.
+- Rounds in a modified restaurant don't unlock achievements or hats.
 - The lobby limit is 16 players by default, including the chef.
 - Rat Lab shares plugin names, versions, lobby network IDs and the host's rules with the people in your lobby. It doesn't contact any other server.
 
@@ -82,15 +84,17 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 - **11 种老鼠职业，默认每只都有。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
 - **8 种厨师流派，开局最多三选一。** 派机器厨师去追，或策反一只鼠当内鬼。枪手按住冲刺键瞄准，白圈套住老鼠就松开决斗。激光和白圈只有枪手看得见。赌徒空手按住冲刺键看圈，松开放在原地。圈灭时，从圈内符合条件的老鼠中随机抽一只。三只碗只能揭一只，猜对了还得亲手抓。
 - **厨师会搞破坏。** 空手对准服务铃、抽纸架或电脑，长按 **E**。关掉水龙头或酒头也算。同一项任务每次都按当时的进度算，先扣一半，再扣四分之一、八分之一……
-- **6 张会变样的餐厅。** 「随机大改」从六张图里抽，不会连着两局抽中同一张。「每晚都不一样」有 10 种摆法，包括「开放厨房」和「打烊搬家」。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
+- **6 张地图，15 种餐厅布局。** 「随机大改」从六张图里抽，不会连着两局抽中同一张。「每晚都不一样」有 10 种摆法，包括「开放厨房」和「打烊搬家」。也可以单独扩建一间房、加桌间隔断，或两样一起用。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **7 项新任务。** 割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。还有堵男女厕、同时开两台微波炉、偷戒指和预订牌、吹灭蜡烛再点回来、抽 20 张纸。
-- **药夹、会搬家的笼子，还有 2～4 人的小地图。**
+- **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你。
 
-**安装**　插件包 0.0.57。用管理器安装时，先确认当前配置档里有 Rat Lab 和依赖项 `BepInEx-BepInExPack-5.4.2305`，再从管理器启动游戏。手装先退出游戏，装好 BepInEx 5.4.23.5 Windows x64，再把压缩包里 `plugins/` 下的六个 DLL 放进游戏的 `BepInEx/plugins/`。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都加载了六个 Rat Lab 插件，版本一致。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
+**手动升级前**　先退出游戏，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份，包括 `RatLab.MapLoader.dll`、`RatLab.dll` 和 `RatLab.Multiplayer.dll`。
+
+**安装**　插件包 0.0.57。用管理器安装时，先确认当前配置档里有 Rat Lab 和依赖项 `BepInEx-BepInExPack-5.4.2305`，再从管理器启动游戏。手装先退出游戏，装好 BepInEx 5.4.23.5 Windows x64，再把压缩包里 `plugins/` 下的五个 DLL 放进游戏的 `BepInEx/plugins/`。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
 
 **开局**　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 **Tab** 看任务。想改规则或换地图，房主在大厅按 **F8**。
 
-**先知道这些**　我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。满房、管理器安装和与其他模组的兼容性也还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局和小地图不解锁成就和帽子。
+**先知道这些**　我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。满房、管理器安装和与其他模组的兼容性也还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局不解锁成就和帽子。
 
 ## Feedback and credits
 

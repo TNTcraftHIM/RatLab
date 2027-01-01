@@ -345,7 +345,7 @@ function Assert-ReorderRound {
     $identity = $answers = $point = $door = $null
     foreach ($role in 'host','one') {
         $hostEndpoint = $role -ceq 'host'
-        $localMode = if ($hostEndpoint) { [int][bool]$room } else { 3 }
+        $localMode = [int]($hostEndpoint -and $room)
         $actor = if ($role -ceq $chef) { 'chef' } else { 'mouse' }
         $id = [int](!$hostEndpoint)
         $built = if (!$room) { 0 } elseif ($hostEndpoint) { 2 } else { 1 }

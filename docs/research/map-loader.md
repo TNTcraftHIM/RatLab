@@ -2,13 +2,13 @@
 
 2026-12-28 · Rat Game Build 27255890 · v15 原型与开发提案
 
-**当前实装**见[地图手册](../../extensions/RatLab.Rooms/README.md)与[现行路线试验](../history/routes-v23.md)。下文保留 v15 的八组摆位和旧生成器数字，不能用于估算本版种子通过率。
+**历史研究。** 下文保留 v15 的地图快照原型、八组摆位和旧生成器数字。地图加载插件已移除，当前联机选图见[地图说明](../../extensions/RatLab.Rooms/README.md)。
 
 **先看厨师会不会改道。** 固定笼位和其他任务，轮流把警报器放在入口和餐厅西侧书柜，记录厨师从笼边先去哪个房间。若反复对照都走同一路线，就重新选点。等多个调用方确有相同需求时再共享选图和回收逻辑。
 
-## 现有边界
+## v15 原型的边界
 
-原版负责选图、载入和初始化。[RatLab.MapLoader](../../extensions/RatLab.MapLoader/Map.cs) 首版只让房主观察普通对抗。[Round.Started](../../src/RatLab.API/Round.cs) 触发时[鼠笼可能还没赋值](../hooks.md)，因此等 `InitLevel` 返回后再采集[场景、已揭晓任务、地标与交互物](../../extensions/RatLab.MapLoader/MapSnapshot.cs)。组件编号仅用于本机当局比较。试摆警报器后可调用 `Map.RequestRefresh()`，对照位置与任务提示是否一起更新。
+原版负责选图、载入和初始化。旧版地图加载插件只让房主观察普通对抗。[Round.Started](../../src/RatLab.API/Round.cs) 触发时鼠笼可能还没赋值，因此原型等待 `InitLevel` 返回再采集场景、已揭晓任务、地标与交互物。组件编号仅用于本机当局比较。当时可用 `Map.RequestRefresh()` 对照位置与任务提示。
 
 餐厅换场由 Advanced 管理。开启两项随机时，[Seating](../../src/RatLab.Advanced/Rules/Seating.cs) 从八套已审核的任务组合中抽一套，另抽法阵点。[Restaurant](../../src/RatLab.Advanced/Restaurant.cs) 按房主发来的编号找齐所需原件再移动，退出时恢复。电脑留在办公室，戒指的网络位置由房主处理。[现有协议](../protocol.md) 的 `Layout` 只表达这张表，无法描述房间连接。
 

@@ -9,7 +9,7 @@
 | 玩家要做什么 | 先复用这里 | 谁写入，何时收回 |
 | --- | --- | --- |
 | 进子页、切开关 | [Panel.RegisterOptions](../src/RatLab.API/Panel.cs) 登记入口。`Page` 进子页，`Toggle` 切开关，两者共用一行时选 `Feature`。见 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) | 玩法插件只在值变化或 `Button` 确认点击时写配置。卸载时释放注册句柄 |
-| 调数值、选地图 | 数值用 `Step`，显示倍率与步长分开处理，见 [SkillOptions.Slider](../src/RatLab.Advanced/Settings/SkillOptions.cs)。互斥项用 `Choice` | [RoomsPlugin.Options](../extensions/RatLab.Rooms/RoomsPlugin.cs) 把下标换回配置值。「原房重组挑战」下标 1 对应 `Mode = 3` |
+| 调数值、选地图 | 数值用 `Step`，显示倍率与步长分开处理，见 [SkillOptions.Slider](../src/RatLab.Advanced/Settings/SkillOptions.cs)。互斥项用 `Choice` | [RoomsPlugin.Options](../extensions/RatLab.Rooms/RoomsPlugin.cs) 把下标换回配置值。「随机大改」下标 1 对应 `Mode = 1` 和 `Room = 11` |
 | 按 F8、用大厅便签 | 两处都走 `Panel.OpenSettings()`。[LobbyNote](../src/RatLab.Config/LobbyNote.cs) 读使用键，遇到原版交互时让路 | 关客机页恢复暂停菜单。便签离厅时清理，只销毁自建对象和独立材质 |
 | 统一房规行的外观和点击 | [Board](../src/RatLab.Config/Board.Rows.cs) 的 `Next` 按行复用，`CreateRow` 组装原版 `CustomButton`、引擎自带的 `Slider` 和文字，`End` 清掉点击 | [Config](../src/RatLab.Config/Plugin.cs) 用同一 [IPanelView](../src/RatLab.API/IPanelView.cs) 注册与注销。Panel 在绘制结束后释放被替换的视图 |
 | 在原版介绍页勾选跳过 | [IntroReminder](../src/RatLab.QoL/IntroReminder.cs) 复用原版勾选行，只在建行时绑定监听 | 用 [SetIsOnWithoutNotify](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Toggle.html#UnityEngine_UI_Toggle_SetIsOnWithoutNotify_System_Boolean_) 回填。玩家改动才保存本机设置 |
@@ -142,7 +142,7 @@
 
 **叹号下只有两种牌子，都只给真人厨师看。** 毒饵写「毒饵被拿」，标的是首次拿起的地点。鼠或杂物压响同一只夹子，都写「鼠夹响了」。其他叹号下不挂牌子，机器厨师、微波炉、厕所和蜡烛由右上的消息说明。
 
-联机和练习共用[同一套标记](../src/RatLab.Advanced/HudMarkers.cs)，沿用原版投影、贴边与回收。Build 27255890 的原生标记默认计时 10 秒。显示超过 3 秒且镜头距地点水平不足 2 米时，可提前退场。相同非空编号的标记仍在时，重复通知会重置计时，位置不会自动更新。模组有自己的过期时间，不能按响声次数推算画面上的点数。合并双厕连续报警仍是[推演](../RatLabTheory/paper.md#减少提示怎么反倒更吵了)。
+联机和练习共用[同一套标记](../src/RatLab.Advanced/HudMarkers.cs)，沿用原版投影、贴边与回收。Build 27255890 的原生标记默认计时 10 秒。显示超过 3 秒且镜头距地点水平不足 2 米时，可提前退场。相同非空编号的标记仍在时，重复通知会重置计时，位置不会自动更新。模组有自己的过期时间，不能按响声次数推算画面上的点数。合并双厕连续报警只在纸面上推演过。
 
 [《黎明杀机》幸存者 HUD 的设计说明](https://forums.bhvr.com/dead-by-daylight/kb/articles/369-developer-update-january-2023)把当前动作放到队友头像旁，刻意省去精确位置，见[开发团队在 Steam 的说明](https://store.steampowered.com/news/posts/?appids=381210&enddate=1677165972&feed=steam_community_announcements#:~:text=Each%20Survivor%20will%20now%20display)。这里也要分开核对行动和位置。练习包扎失手时，操作者读到结果，伤鼠所在处播放痛叫。若给附近厨师增加视觉提示，先核实可听范围和遮挡，避免额外泄露坐标。
 

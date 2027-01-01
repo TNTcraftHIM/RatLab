@@ -156,7 +156,7 @@ class Preflight(unittest.TestCase):
 
         before = snapshot()
         output = self.run_check(result=0)
-        for marker in (package.BUNDLE, "6 plugins", "3 license/source files", "NOT assessed", "LICENSE",
+        for marker in (package.BUNDLE, "5 plugins", "3 license/source files", "NOT assessed", "LICENSE",
                        "LGPL", "Nexus Mods", "README.md", "icon.png", "manifest.json"):
             self.assertIn(marker, output)
         self.assertEqual(before, snapshot())
@@ -168,7 +168,7 @@ class Preflight(unittest.TestCase):
         self.assertEqual(record["zip"], {"name": package.BUNDLE, "size": len(before),
                                          "sha256": sha256(before).hexdigest()})
         self.assertEqual([f["name"] for f in record["dlls"]],
-                         [f"RatLab.{name}.dll" for name in package.PLUGINS])
+                         [f"RatLab.{name}.dll" for name in ("API", "Config", "QoL", "Advanced", "Rooms")])
         for entry in record["dlls"]:
             content = self.files["BepInEx/plugins/" + entry["name"]]
             self.assertEqual((entry["size"], entry["sha256"]), (len(content), sha256(content).hexdigest()))
@@ -182,9 +182,10 @@ class Preflight(unittest.TestCase):
         self.zip.write_bytes(self.zip.read_bytes() + b"changed")
         with self.assertRaisesRegex(ValueError, "checksum mismatch"):
             install_card.reference(self.dist)
-        self.write({**self.files, "BepInEx/plugins/Copy.dll": b"extra"})
-        with self.assertRaisesRegex(ValueError, "Unlisted"):
-            install_card.reference(self.dist)
+        for name in ("Copy.dll", "RatLab.MapLoader.dll"):
+            self.write({**self.files, "BepInEx/plugins/" + name: b"extra"})
+            with self.subTest(plugin=name), self.assertRaisesRegex(ValueError, "Unlisted"):
+                install_card.reference(self.dist)
 
     def test_independent_digest_or_external_manifest(self):
         separate = self.root / "receipt.txt"
@@ -239,14 +240,23 @@ class Preflight(unittest.TestCase):
             self.assertIn("Unlisted", self.run_check())
             legacy = {k: v for k, v in self.files.items() if k not in (SOURCE_MEMBER, NOTICE_MEMBER, package.LICENSE_MEMBER)}
             self.write(legacy | self.documents)
-            self.assertIn("No separate license", self.run_check(result=0))
+            self.assertIn("Missing required", self.run_check())
+            old = "BepInEx/plugins/RatLab.MapLoader.dll"
+            self.write(legacy | self.documents | {old: b"MZBSJB\0RatLab.MapLoader.dll\0" + package.VERSION.encode() + b"\0"})
+            result = self.run_check(result=0)
+            self.assertIn("6 plugins", result)
+            self.assertIn("No separate license", result)
 
     def test_manifest_cannot_select_another_file_or_more_than_one_file(self):
         original = self.manifest.read_text(encoding="ascii")
-        for line in ("", original * 2, original.replace(package.BUNDLE, "another.zip"), original[1:]):
+        old_assets = ("room-editor.html", "ScreenedHatch.room", "SplitDining.room")
+        old_manifest = original + "".join(f"{'0' * 64}  {name}\n" for name in old_assets)
+        for line in ("", original * 2, old_manifest, original.replace(package.BUNDLE, "another.zip"), original[1:]):
             with self.subTest(line=line):
                 self.manifest.write_text(line, encoding="ascii")
                 self.assertIn("one checksum line", self.run_check())
+                with self.assertRaisesRegex(ValueError, "one checksum line"):
+                    install_card.reference(self.dist)
 
     def test_loader_origin_and_exact_bytes_are_independently_required(self):
         self.write(self.files | {"winhttp.dll": b"replaced"})
@@ -257,6 +267,8 @@ class Preflight(unittest.TestCase):
     def test_unlisted_content_is_rejected_even_with_updated_checksum(self):
         for path in ("Rat Game_Data/Managed/Assembly-CSharp.dll", "BepInEx/config/ratlab.cfg",
                      "BepInEx/plugins/RatLab.Practice.dll", "BepInEx/config/RatLab/Layouts/Practice.room",
+                     "BepInEx/plugins/RatLab.MapLoader.dll", "Remove-MapLoader.ps1",
+                     "room-editor.html", "ScreenedHatch.room", "SplitDining.room",
                      "BepInEx/plugins/ratlab.api.dll", "../winhttp.dll", "more.zip", "Player.log",
                      "manifest.json", self.private_path.as_posix()):
             with self.subTest(path=path):

@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Package,
@@ -114,8 +114,10 @@ if ($Maps -or $MapsOnly) {
         } else {
             Copy-Item -LiteralPath "$dest/$role" -Destination $dir -Recurse
         }
-        $values = if ($role -ceq 'host') { 'Mode = 0','Room = 0','Layout = 0','Drawing = 0','Screen = 0' }
-            else { 'Mode = 2','Room = 2','Layout = 6','Drawing = 3','Screen = 3' }
+        $values = if ($role -ceq 'host') { 'Mode = 0','Room = 0','Screen = 0' }
+            else { 'Mode = 1','Room = 2','Screen = 3' }
+        # Retired map keys must survive a save without registering any controls.
+        $values += 'Layout = 6','Drawing = 3'
         Set-Content -LiteralPath "$dir/BepInEx/config/ratlab.rooms.cfg" -Value (@('[Match]') + $values) -Encoding ascii
     }
     . "$pair/Release.ps1"

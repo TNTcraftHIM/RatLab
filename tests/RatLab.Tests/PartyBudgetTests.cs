@@ -1,6 +1,4 @@
 using System;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using RatLab.Advanced;
@@ -109,65 +107,6 @@ public class PartyBudgetTests
         Assert.Contains($"增加 {HuntRules.InjuryPressure}%", trap.GetProperty("counter").GetString());
         Assert.All(trap.GetProperty("cases").EnumerateArray(), branch =>
             Assert.InRange(branch.GetProperty("results").EnumerateArray().Count(r => r.GetString() == "cry"), 0, 1));
-    }
-
-    [Fact]
-    public void EachV25RoomExampleUsesItsOriginalNineRolePool()
-    {
-        var source = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("party-v25.csv");
-        Assert.NotNull(source);
-        using var reader = new StreamReader(source);
-        Assert.NotNull(reader.ReadLine());
-        // 这份历史样本按 v25 的 12 秒等待与当时提出的 8 秒等待比较。
-        const int scout = 4, scoutRest = 12, scoutRecharge = 6, huntSeconds = 20, huntPressure = 15;
-        static bool HistoricalRole(Job job) => job is
-            Job.Trickster or Job.Fighter or Job.Puppeteer or
-            Job.Scout or Job.Glider or Job.Wildcard or
-            Job.Medium or Job.Shaman or Job.Magician;
-        var defaultRoles = JobDraw.Roles.Where(HistoricalRole).ToArray();
-        var random = new Random(2323);
-        for (int total = 18; total <= Teams.MaxSeats; total++)
-        {
-            var row = reader.ReadLine();
-            Assert.NotNull(row);
-            var cells = row.Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
-            int rats = total - 1;
-            var seats = Seats(rats);
-            int repeats = rats - defaultRoles.Count(j => !JobDraw.CanRepeat(j));
-            int types = defaultRoles.Count(JobDraw.CanRepeat);
-            int first = repeats / types, last = (repeats + types - 1) / types;
-            double coverage = 100d * last * scout;
-            int period = scout + scoutRest + scout * scoutRecharge;
-            int threshold = Enumerable.Range(1, rats).First(i => Rescue.Duration(4f, rats, i) < 4f);
-            double extra = huntSeconds * HuntRules.Pressure(HuntRules.MaxTier, huntPressure) / 100d;
-            Assert.Equal(new double[]
-            {
-                total, rats, rats - 3, Math.Round(300d / rats, 1), Math.Round(600d / rats, 1), repeats,
-                first, last, Math.Round(coverage / period, 1), Math.Round(coverage / (period - scoutRest + 8), 1),
-                threshold, HuntRules.MaxTier, extra, Math.Round(extra * (rats - HuntRules.MaxTier) / 120d, 3)
-            }, cells);
-            for (int draw = 0; draw < 256; draw++)
-            {
-                var all = JobDraw.Rats(seats, random.Next, HistoricalRole, fill: true).Values;
-                Assert.Equal(repeats, all.Count(JobDraw.CanRepeat));
-                foreach (var job in defaultRoles)
-                {
-                    int count = all.Count(j => j == job);
-                    if (JobDraw.CanRepeat(job))
-                        Assert.InRange(count, first, last);
-                    else
-                        Assert.Equal(1, count);
-                }
-                foreach (int limit in new[] { 3, 6 })
-                {
-                    var roles = JobDraw.Rats(seats, random.Next, HistoricalRole, slots: limit).Values;
-                    var groups = roles.Where(j => j != Job.None).GroupBy(JobDraw.Duty).ToArray();
-                    Assert.Equal(3, groups.Length);
-                    Assert.All(groups, group => Assert.Equal(limit / 3, group.Count()));
-                }
-            }
-        }
-        Assert.Null(reader.ReadLine());
     }
 
     [Theory]

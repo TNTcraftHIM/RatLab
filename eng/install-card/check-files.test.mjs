@@ -20,7 +20,7 @@ function node() {
   };
 }
 
-const names = ['API', 'Config', 'QoL', 'Advanced', 'MapLoader', 'Rooms']
+const names = ['API', 'Config', 'QoL', 'Advanced', 'Rooms']
   .map(part => `RatLab.${part}.dll`);
 // All mock DLLs have the same size so a size-only check cannot pass.
 const dlls = names.map((name, i) => new File([`bytes-${i}`], name));
@@ -49,10 +49,17 @@ async function check(files, ok = false) {
 }
 
 assert.equal((await check([])).zip.status, 'unchecked');
-const six = await check([...dlls].reverse(), true);
-assert.deepEqual(Array.from(six.dlls, row => row.name), names);
-assert(six.dlls.every(row => row.status === 'match'));
-assert.equal(six.zip.status, 'unchecked');
+const five = await check([...dlls].reverse(), true);
+assert.deepEqual(Array.from(five.dlls, row => row.name), names);
+assert(five.dlls.every(row => row.status === 'match'));
+assert.equal(five.zip.status, 'unchecked');
+const legacy = new File(['retired'], 'RatLab.MapLoader.dll');
+const withLegacy = await check([...dlls, legacy]);
+assert(withLegacy.dlls.every(row => row.status === 'match'));
+assert.equal(withLegacy.extras[0].status, 'retired');
+assert.equal((await check([renamed(legacy, legacy.name.toUpperCase())])).extras[0].status, 'retired');
+assert.equal((await check([renamed(legacy, 'Another.MapLoader.dll')])).extras[0].status, 'unchecked');
+assert.equal((await check([renamed(dlls[0], legacy.name)])).extras[0].status, 'mismatch');
 const onlyZip = await check([zip], true);
 assert.equal(onlyZip.zip.status, 'match');
 assert(onlyZip.dlls.every(row => row.status === 'unchecked'));
@@ -102,7 +109,7 @@ async function checkPage(release) {
   }
   assert.equal(ids.version.textContent, manifest.version);
   assert.equal(ids.archive.textContent, manifest.zip.name);
-  assert.equal(ids.list.children.length, 7);
+  assert.equal(ids.list.children.length, names.length + 1);
   const initial = ids.verdict.textContent;
   function choose(...files) {
     ids.files.files = files;
@@ -111,6 +118,16 @@ async function checkPage(release) {
   function drop(...files) {
     return scope.document.drop({ preventDefault() {}, dataTransfer: { files } });
   }
+  await choose(legacy);
+  assert.equal(ids.result.className, 'warn');
+  assert.match(ids.advice.textContent, /RatLab\.MapLoader\.dll.*移到.*目录外/);
+  assert.equal(ids.list.children.at(-1).children[1].textContent, '旧版插件');
+  ids.language.click();
+  assert.match(ids.advice.textContent, /move RatLab\.MapLoader\.dll outside the game folder/);
+  assert.equal(ids.list.children.at(-1).children[1].textContent, 'Retired plugin');
+  ids.language.click();
+  ids.clear.click();
+  assert.equal(ids.verdict.textContent, initial);
   if (release) {
     assert.deepEqual(await record(release), structuredClone(manifest.zip));
     await choose(release);

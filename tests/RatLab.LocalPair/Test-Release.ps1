@@ -19,3 +19,30 @@ foreach ($value in $null,'','0.0.0','v39','1.0','0.0.39.0','0.01.0','0.0.65535',
     throw "Accepted invalid release version '$value'."
 }
 Write-Host 'Checked release names for legacy and three-part versions.'
+
+# In-memory entries only. Four core DLLs are extracted after all five paths pass.
+$buffer = [IO.MemoryStream]::new()
+$zip = [IO.Compression.ZipArchive]::new($buffer, [IO.Compression.ZipArchiveMode]::Update)
+try {
+    foreach ($file in 'winhttp.dll','doorstop_config.ini','BepInEx/core/BepInEx.dll',
+        'BepInEx/core/BepInEx.Preloader.dll','BepInEx/core/0Harmony.dll') {
+        $null = $zip.CreateEntry($file)
+    }
+    $core = 'API','Config','QoL','Advanced' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
+    foreach ($file in $core) { $null = $zip.CreateEntry($file) }
+    foreach ($extra in '','Rooms','Unexpected') {
+        if ($extra) { $null = $zip.CreateEntry("BepInEx/plugins/RatLab.$extra.dll") }
+        try { $entries = @(Get-RatLabCoreEntries $zip) }
+        catch {
+            if ($extra -eq 'Rooms' -or !$_.Exception.Message.StartsWith('Expected exactly the five production plugins')) { throw }
+            continue
+        }
+        if ($extra -ne 'Rooms' -or ($entries.FullName -join ',') -cne ($core -join ',')) {
+            throw "Wrong accepted plugin set after adding '$extra'."
+        }
+    }
+} finally {
+    $zip.Dispose()
+    $buffer.Dispose()
+}
+Write-Host 'Checked five release plugins, four core entries, missing Rooms and unexpected extras.'

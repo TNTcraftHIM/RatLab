@@ -30,24 +30,14 @@ public sealed partial class TrioProbe
             ActualRoom == ComboCode && (int)Rooms("NativeAnnex", "Spot") == -1 &&
             (int)Read(sync, "OfferBytes") == 6 && seed is >= 0 and < 999984 &&
             (seed & 1) == (int)Game.LevelThemeVar.Value - 1 && (bool)Read(sync, "Released") &&
-            count == (Host ? 2 : 1) && Rooms("RoomStations", "Bell") == null && Rooms("RoomStations", "Sink") == null &&
-            Rooms("RoomsGeometry", "Root") == null &&
-            AccessTools.Method(_rooms.GetType("RatLab.Rooms.RoomHints", true), "LocationFor")
-                .Invoke(null, new object[] { GameGoal.RingBell }) == null, "map released only after passage built");
+            count == (Host ? 2 : 1), "map released only after passage built");
         Log($"PASSAGE room={Annex} code={ComboCode} seed={seed} theme={(int)Game.LevelThemeVar.Value} built={count} spot=-1");
-    }
-
-    private static void SelectMode(bool challenge, int room)
-    {
-        SetMap(challenge ? 2 : room > 0 ? 1 : 0, room, 0);
-        Require(!(challenge && room > 0), "exclusive host switches");
-        Log($"SET enabled={challenge} shortcut={room > 0} room={room}");
     }
 
     // 只在核对指定计分的场次换首张候选。常规通行和后场重排第二局保留自然抽题。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void EnterDraw(GameManager __instance) =>
-        _drawing = Host && (ReorderCase ? ReorderGoal.HasValue : !Terrain && (!Combo || TasksOn || NativeBellCase) && Annex > 0) &&
+        _drawing = Host && (ReorderCase ? ReorderGoal.HasValue : !Terrain && (TasksOn || NativeBellCase) && Annex > 0) &&
             __instance.IsHost && __instance == Game && ActualRoom == ComboCode &&
             __instance.CurrentGameState.Value == GameState.InitializingGame;
 
@@ -78,6 +68,17 @@ public sealed partial class TrioProbe
         _draws++;
     }
 
+    private static void CheckNativeSpawns()
+    {
+        Require(Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None).Any(x =>
+            Vector3.Distance(Game.RatCage.transform.position, x.transform.position) < .04f) &&
+            Object.FindObjectsByType<RatSpawn>(FindObjectsSortMode.None).Any(x => !x.InLevel &&
+                FlatDistance(x.transform.position, Rat.CharacterController.transform.position) < .5f) &&
+            Object.FindObjectsByType<ChefSpawn>(FindObjectsSortMode.None).Any(x =>
+                FlatDistance(x.transform.position, Chef.CharacterController.transform.position) < .5f),
+            "original mouse, chef and cage spawn positions");
+    }
+
     private static void CheckGate(Vector3 point, Vector3 direction, string wall)
     {
         int rays = 0, floors = 0;
@@ -105,99 +106,29 @@ public sealed partial class TrioProbe
         Log($"GATE wall={wall} rays={rays} threshold={floors}");
     }
 
-    private static string VerifyAnnex()
-    {
-        var room = GameObject.Find("RatLab · Annex");
-        var trim = GameObject.Find("RatLab · Native doorways");
-        Require((bool)room == (Annex > 0) && (bool)trim == (Annex > 0), "annex roots follow selected mode");
-        if (Branch)
-            return string.Empty;
-        Require(Vector3.Distance(_bell.transform.position, NativeBell) < .012f &&
-            Vector3.Distance(_sink.transform.position, NativeSink) < .012f && _bell.IsSpawned && _sink.IsSpawned &&
-            Vector3.Distance(_bell.AlertTransform.position, NativeBell) < .5f &&
-            _bell.RingTimesVar.Value == 0 && Points() == 0, "expected service bell, original sink, clean score");
-        CheckGate(new Vector3(-9, 0, -7), Vector3.back, "wall_ventilation_hole (2)");
-        CheckGate(new Vector3(-6, 0, -16), Vector3.right, "wall_ventilation_hole (3)");
-        Require(Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None).Any(x =>
-            Vector3.Distance(Game.RatCage.transform.position, x.transform.position) < .04f) &&
-            Object.FindObjectsByType<RatSpawn>(FindObjectsSortMode.None).Any(x => !x.InLevel &&
-                FlatDistance(x.transform.position, Rat.CharacterController.transform.position) < .5f) &&
-            Object.FindObjectsByType<ChefSpawn>(FindObjectsSortMode.None).Any(x =>
-                FlatDistance(x.transform.position, Chef.CharacterController.transform.position) < .5f),
-            "original mouse, chef and cage spawn positions");
-        if (Annex == 0)
-        {
-            Require(_rooms == null || Rooms("RoomStations", "Bell") == null, "service bell restored");
-            Log("WORLD room=0 doors=closed stars=4 cards=5");
-            return "native";
-        }
-        CheckPassage();
-        Require(Game.GoalIsActive(GameGoal.RingBell) && GameGoal.RingBell.GetGoalLocation() == Location.Kitchen,
-            "shortcut keeps the active native bell in the kitchen");
-        Log($"WORLD room={Annex} doors=open stars=4 cards=5");
-        return $"passage{Annex}/{_bell.NetworkObjectId}/{Read(Rooms("RoomsPlugin", "_sync"), "Seed")}/{GeometryIdentity(room, trim)}";
-    }
-
     private static float FlatDistance(Vector3 a, Vector3 b) => Vector3.ProjectOnPlane(a - b, Vector3.up).magnitude;
 
     private static void CheckLabels(PlanElement[] plans)
     {
-        if (!Active)
-            return;
+        const GameGoal goal = GameGoal.RingBell;
         var screen = Canvas.GetScreen<GameScreen>();
-        var goals = _remix ? new[] { GameGoal.RingBell, GameGoal.TriggerAlarm } :
-            Branch ? new[] { GameGoal.RingBell, GameGoal.OverflowSinkKitchen } : new[] { GameGoal.RingBell };
-        foreach (var goal in goals)
-        {
-            string location;
-            if (_remix)
-                location = goal == GameGoal.TriggerAlarm ? AlarmLabel : BellLabel;
-            else if (Branch)
-            {
-                var plan = Rooms("BranchRound", "_plan");
-                int cell = (int)Read(plan, goal == GameGoal.RingBell ? "Bell" : "Valve");
-                location = (char)('A' + ((int[])Read(plan, "Rooms"))[cell]) + " 区";
-            }
-            else
-                location = Location.Kitchen.TranslateEnum();
-            string label = plans.Single(p => p.MyGoal == goal).GoalText.text;
-            string title = label.Split('\n').First();
-            string detail = label.Split('\n').Last();
-            string shortLine = PlanElement.GetGoalText(goal, preferShort: true, addLocation: true);
-            string kitchen = Location.Kitchen.TranslateEnum();
-            if (Annex != 0)
-            {
-                string nativeTitle = "• " + SokLoc.Translate("gamegoal_ringbell",
-                    LocParam.Create("amount", Game.GetGoalAmount(goal).ToString()));
-                Require(title == nativeTitle && detail.Contains(kitchen) && shortLine.EndsWith($"({kitchen})</size>") &&
-                    screen.TodoText.text.Contains(shortLine), "original kitchen bell label on native card and short list");
-                Log("BELL_LABEL location=Kitchen card=True short=True");
-                continue;
-            }
-            string expected = goal == GameGoal.RingBell ? "连续敲响服务铃" :
-                goal == GameGoal.TriggerAlarm ? "计时器出现指定数字时按警报器" : "让水槽溢水";
-            Log($"LABEL goal={goal} location={location} title={title} card={detail} short={shortLine}");
-            Require(title == "• " + expected && detail.Contains(location) && !detail.Contains(kitchen) && !detail.Contains("Kitchen") &&
-                shortLine == title + " <size=70%>(" + location + ")</size>" &&
-                screen.TodoText.text.Contains(shortLine), "native long and short locations");
-        }
+        string label = plans.Single(p => p.MyGoal == goal).GoalText.text;
+        string shortLine = PlanElement.GetGoalText(goal, preferShort: true, addLocation: true);
+        string kitchen = Location.Kitchen.TranslateEnum();
+        string nativeTitle = "• " + SokLoc.Translate("gamegoal_ringbell",
+            LocParam.Create("amount", Game.GetGoalAmount(goal).ToString()));
+        Require(label.Split('\n').First() == nativeTitle && label.Split('\n').Last().Contains(kitchen) &&
+            shortLine.EndsWith($"({kitchen})</size>") && screen.TodoText.text.Contains(shortLine),
+            "original kitchen bell label on native card and short list");
+        Log("BELL_LABEL location=Kitchen card=True short=True");
     }
 
     private static void CheckNotice(GameGoal goal)
     {
-        string expected = Rat.UserNameVar.Value.ToString() +
-            (goal == GameGoal.RingBell ? "连续敲响了服务铃！" :
-                goal == GameGoal.TriggerAlarm ? "触发了警报器！" : "让水槽溢水了！");
-        if (Annex != 0 || ReorderCase)
-            expected = $"gamegoal_{goal}_completed".Translate(LocParam.Create("name", Rat.UserNameVar.Value.ToString()));
+        string expected = $"gamegoal_{goal}_completed".Translate(LocParam.Create("name", Rat.UserNameVar.Value.ToString()));
         var notices = Canvas.GetScreen<GameScreen>().GameMessageParent.GetComponentsInChildren<GameMessageElement>(true);
         Require(notices.Count(n => n.MessageText.text == expected) == 1, "single completion message with current location");
-        if (ReorderCase)
-            Log($"REORDER_NOTICE goal={goal} original=True count=1");
-        else if (Annex != 0)
-            Log("BELL_NOTICE original=True count=1");
-        else
-            Log($"NOTICE goal={goal} title={expected}");
+        Log(ReorderCase ? $"REORDER_NOTICE goal={goal} original=True count=1" : "BELL_NOTICE original=True count=1");
     }
 
     private static IEnumerable<Func<bool>> RingAnnex()
@@ -205,7 +136,7 @@ public sealed partial class TrioProbe
         if (!IsChef)
             Rat.Unstuck();
         yield return Delay(.45f);
-        Require(!Inside(Rat.CharacterController.transform.position) && !Inside(Chef.CharacterController.transform.position) &&
+        Require(Free && LocalControl() &&
             !Game.GoalCompleted(GameGoal.RingBell) && Points() == 0, "annex unstuck on original restaurant map");
         yield return Gate("spawn");
         int count = GameDifficultySettings.Current.BellRingAmount;

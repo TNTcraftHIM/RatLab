@@ -7,9 +7,8 @@
   </PropertyGroup>
   <!-- Build the training room with the live rules, without the multiplayer handshake or a Steam lobby. -->
   <ItemGroup>
-    <Compile Include="../RatLab.MapLoader/RoomLayout.cs;../RatLab.MapLoader/RoomFile.cs" />
-    <Compile Include="../RatLab.Rooms/Native*.cs;../RatLab.Rooms/Swap*.cs;../RatLab.Rooms/RoomTemplates.cs" />
-    <Compile Include="../RatLab.Rooms/RoomPlan.cs;../RatLab.Rooms/StormClock.cs;../RatLab.Rooms/RoomsGeometry.cs;../RatLab.Rooms/RoomsArt.cs" />
+    <Compile Include="../RatLab.Rooms/Native*.cs;../RatLab.Rooms/Swap*.cs;../RatLab.Rooms/StormClock.cs" />
+    <Compile Include="../RatLab.Rooms/RoomsGeometry.cs;../RatLab.Rooms/RoomsArt.cs" />
     <Compile Include="../RatLab.Rooms/RoomStations.cs;../RatLab.Rooms/RoomProps.cs;../RatLab.Rooms/RoomFurnishings.cs" />
     <Reference Include="$(Managed)/Unity.RenderPipelines.HighDefinition.Runtime.dll;$(Managed)/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
     <Compile Include="$(GameSource)/RatLab.API/Capture.cs" />

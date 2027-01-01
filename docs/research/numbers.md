@@ -83,7 +83,7 @@
 | 基础冷却 30、26、22 秒 | `ChefCd` `ChefMidCd` `ChefLargeCd` | 没有依据 · 只能试玩 | v9 起的初值。房主只要求随人数平滑 | 记好了没用和想用没好各几次 |
 | 追猎 20 秒 | `HuntSeconds` | 没有依据 · 只能试玩 | v19 从 8 改到 20，没写原因。冷却 22 秒时 91% 的时间在追猎。按代码自己想留的 4 秒空档，应是 22 − 4 = 18 | 看鼠有没有等到空档才救人 |
 | 循迹加速 +25%，笼里有鼠再 +15% | `HuntSpeed` `Rules/HuntRules.cs Speed` | 没有依据 · 只能试玩 | 房主定了按笼里鼠数变强（#13037），没定幅度。15 写死 | 看甩掉追兵要拐几个弯 |
-| 每只笼鼠加耗 15%，最多算 3 只，受伤再加 15% | `HuntPressure` `Rules/HuntRules.cs MaxTier` `Rules/HuntRules.cs InjuryPressure` | 没有依据 · 只能试玩 | 三只时加耗 45%。[试算](hunter-pressure.md)标明尚未实测 | 用[对照表](../history/party-v25/README.md#每次只改一项)比 15 和 0 |
+| 每只笼鼠加耗 15%，最多算 3 只，受伤再加 15% | `HuntPressure` `Rules/HuntRules.cs MaxTier` `Rules/HuntRules.cs InjuryPressure` | 没有依据 · 只能试玩 | 三只时加耗 45%。[试算](hunter-pressure.md)标明尚未实测 | 用[三只在笼的对照](party-design.md#三只在笼加耗会让人提前救援吗)比 15 和 0 |
 | 脚印留 4 秒，笼里有 1、2、3 只时留 7、7.5、8 秒 | `Rules/HuntRules.cs TrackSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看脚印断在哪里 |
 | 关两只起追猎冷却减 25%，尽量留 4 秒空档 | `Rules/HuntRules.cs CooldownReduction` | 没有依据 · 只能试玩 | 重算得 30→24、26→24、22→22 | 和追猎时长一起看 |
 | 听声标记和追猎标记各 1.5 秒 | `EchoTenths` `HuntMarkerTenths` | 没有依据 · 只能试玩 | 厨师这段时间走 4.8 米 | 问厨师看清是哪间房没有 |
@@ -141,12 +141,12 @@
 | 开笼绿区 0.3 秒，治疗绿区 0.4 秒 | `Rules/TimingWindow.cs CageOpen` `Rules/TimingWindow.cs healing` | 没有依据 · 在范围内 | [《黎明杀机》][检定]修机 1.1 秒 × 13% = 0.14，治疗 1.2 秒 × 15% = 0.18。这里宽一倍多 | 记第一次玩的人命中几次 |
 | 判定前 0.35 秒先响一声 | `Rules/TimingWindow.cs WarningLead` | 没有依据 · 在范围内 | 房主只定要先响（#13333）。0.35 秒是平均反应的 1.5 倍，到绿区还有 1.2 秒 | 重算 0.35 ÷ 0.231 |
 | 满 3 只鼠才有牧羊人 | `Rules/JobDraw.cs ChefPool` | 没有依据 · 在范围内 | 2 只鼠策反一只，就只剩一只对手 | 用 2、3 只鼠核对选项 |
-| 自己治伤 8 秒，队友治伤 4 秒，拆夹 4 秒 | `TrapSnare.cs SelfSeconds` `TrapSnare.cs TreatSeconds` `TrapSnare.cs HelpSeconds` | 房主 | [当时的记录](../history/verification-to-v53.md#练习房的分步救援与判定)写「玩家指定」，没有消息编号 | 请房主补一个编号 |
+| 自己治伤 8 秒，队友治伤 4 秒，拆夹 4 秒 | `TrapSnare.cs SelfSeconds` `TrapSnare.cs TreatSeconds` `TrapSnare.cs HelpSeconds` | 房主 | 当时的记录写「玩家指定」，没有消息编号 | 请房主补一个编号 |
 | 药夹 45 秒毒发，可调 20～90 秒 | `Rules/TrapPoison.cs DefaultSeconds` `Rules/TrapPoison.cs Range` | 房主 | 房主定的初值（#14640、#14648、#14653），见[房主的决定](../decisions.md)。可调范围是自己定的，没有参照。待试玩 | 记中毒的鼠等到队友几次、死了几次 |
 | 给鼠夹抹药 3 秒，快速下药时 0.8 秒 | `TrapCoat.cs Seconds` | 原版 | 和给食物下药用同一个读条。原版 3 秒，[快速下药](../design.md#快速下药)开启时 0.8 秒 | 对照 `PoisonGuard.cs Seconds` |
 | 开局给厨师 3 个流派选 | `ChefChoice.cs _offer` | 房主 | 保留三选一（#12973、#12978） | 查[房主的决定](../decisions.md) |
 | 任务锁每多一只鼠加 1/60 | `Rules/GoalLockRules.cs steps` | 推算 | 7 到 15 只共加 4 秒，4 ÷ 8 ÷ 30 = 1/60。8 只 31 秒、15 只 34 秒 | 重算 |
-| 技能鼠 3 个名额 | `Settings/HostOptions.cs DefaultSlots` | 推算 | 先锋、游侠、支援[每组一只](../history/party-v25/README.md#名额怎么分) | 看抽签结果 |
+| 技能鼠 3 个名额 | `Settings/HostOptions.cs DefaultSlots` | 推算 | 先锋、游侠、支援每组一只 | 看抽签结果 |
 | 割面粉袋 3、4、4 袋，烧餐巾 4、5、6 团，回头点灯 3、4、5 支 | [TaskAmounts](../../src/RatLab.Advanced/Rules/TaskAmounts.cs) · `MoreSacks`、`MoreNapkins`、`MoreCandles` | 没有依据 · 只能试玩 | 房主要求增加目标量（#16026）。以原版单厕的 2、3、4 团为基准，割袋和点灯各加 1，烧纸加 2。割袋取目标和实物数中的较小值，现有餐厅最多 4 袋。具体加多少待试玩 | 分难度记录找到工具、最后一袋和跨桌点回的耗时。实物不足时核对任务书的分母 |
 | 任务补纸单次最多需要 10 团 | `Rules/PaperSupply.cs Target` | 推算 | 困难烧餐巾最多 6 团，加原版单厕 4 团。双厕单独按 8 团的剩余缺额检查 | 同局先烧纸再堵厕，换顺序再试。叼走的纸仍算存量 |
 | 抽纸 20 张，各档难度一样 | `Rules/PaperTaskRules.cs Pulls` | 房主 | 见[房主的决定](../decisions.md#地图和任务)（#15362） | 看多数局几分钟抽满 |
@@ -164,13 +164,13 @@
 | 血月每 50 秒打一次雷，落在第 12 到 34 秒之间，预警 1.5 秒，暗 10～18 秒 | `StormClock.cs Slot` `StormClock.cs Earliest` `StormClock.cs Latest` `StormClock.cs Warning` `StormClock.cs ShortestDark` `StormClock.cs LongestDark` | 没有依据 · 只能试玩 | 两次变暗之间亮 10～62 秒，暗的时间平均占 28%。平均暗 14 秒，鼠能走 17 米 | 看鼠是否等天黑才动，厨师是否只能干等，间隔猜不猜得到 |
 | 血月暗场压暗 0.25 档，月光是原版那盏的 58 倍，另加 12 盏补光 | `NativeStormCycle.cs DarkExposure` `NativeStormCycle.cs MoonStrength` `NativeStormCycle.cs BloodMoonLightSpecs` | 实测 | 练习房 12 个固定机位，画面平均亮度（0～255）。房主要求打雷后哪间屋子都不比开灯时亮，逐个机位比。普通主题开灯 25.6，打雷后 15.6，节日主题 26.2 和 16.1，十二个机位都没超过开灯时。最接近的是大厅，鼠视角开灯 9.6，打雷后 8.9，也是最暗的一处。正对窗户的机位不受此限 | 问玩家暗的时候认不认得路，红得刺不刺眼 |
 | 红月的阴影画到 45 米，分 4 级 | `NativeStormCycle.cs MoonShadowDistance` `NativeStormCycle.cs MoonShadowCascades` | 实测 | 再近的话，餐厅另一头的月光会穿过屋顶。练习房里每帧多花约 0.3 毫秒，分 2 级不更快 | 低配电脑上看变暗时掉不掉帧 |
-| 换图最多 16 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 只能试玩 | [手册](../design.md#怎么分队)写明，有意限制。为什么是 16 没写 | 满 16 人时看出生点和帧率 |
+| 餐厅改图最多 16 人 | `RoomsPlugin.cs IneligibleReason` | 没有依据 · 只能试玩 | [手册](../design.md#怎么分队)写明，有意限制。为什么是 16 没写 | 满 16 人时看出生点和帧率 |
 | 等所有人建好图 15 秒 | `RoomSync.cs BuildTimeout` | 没有依据 · 只能试玩 | 没有低配电脑的加载记录 | 记最慢的一台用几秒 |
-| 拼房每格 3.6 米，墙高 2.9 米 | `RoomPlan.cs Step` `RoomPlan.cs WallHeight` | 没有依据 · 只能试玩 | 墙比厨师高 0.54 米。格距没有记录 | 量厨师和鼠过一格各几秒 |
-| 拼房门宽 1.8 米，鼠洞 0.65 × 0.42 米 | `RoomPlan.cs DoorWidth` `RoomPlan.cs HoleWidth` `RoomPlan.cs HoleHeight` | 没有依据 · 只能试玩 | 门是原版 1.20 的 1.5 倍，洞是原版 0.235 的 2.8 倍 | 看门口守不守得住 |
-| 重组图鼠洞宽 0.34 米 | `NativeRemix.cs HoleWidth` | 没有依据 · 只能试玩 | 约是原版 0.235 的 1.4 倍，没写原因 | 看鼠冲刺时会不会卡在洞边 |
-| 拼房隔墙 43% 开门、13% 开洞 | `RoomPlan.cs roll` | 没有依据 · 只能试玩 | 没有记录 | 数抽出来的图有几条路 |
-| 挑战图最多 4 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 在范围内 | 鼠的出生点只错开三个位置，正好一厨三鼠 | 看 `BranchRound.cs` 的出生点 |
+| 旧版拼房每格 3.6 米，墙高 2.9 米 | `RoomPlan.cs Step` `RoomPlan.cs WallHeight` | 没有依据 · 只能试玩 | 墙比厨师高 0.54 米。格距没有记录 | 量厨师和鼠过一格各几秒 |
+| 旧版拼房门宽 1.8 米，鼠洞 0.65 × 0.42 米 | `RoomPlan.cs DoorWidth` `RoomPlan.cs HoleWidth` `RoomPlan.cs HoleHeight` | 没有依据 · 只能试玩 | 门是原版 1.20 的 1.5 倍，洞是原版 0.235 的 2.8 倍 | 看门口守不守得住 |
+| 旧版重组图鼠洞宽 0.34 米 | `NativeRemix.cs HoleWidth` | 没有依据 · 只能试玩 | 约是原版 0.235 的 1.4 倍，没写原因 | 看鼠冲刺时会不会卡在洞边 |
+| 旧版拼房隔墙 43% 开门、13% 开洞 | `RoomPlan.cs roll` | 没有依据 · 只能试玩 | 没有记录 | 数抽出来的图有几条路 |
+| 旧版挑战图最多 4 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 在范围内 | 鼠的出生点只错开三个位置，正好一厨三鼠 | 仅作旧版对照 |
 | 宴厅两级跳台 0.68 和 1.36 米 | `NativeColossalBanquet.cs CatwalkTier1TopY` `NativeColossalBanquet.cs CatwalkTier2TopY` | 没有依据 · 在范围内 | 每级 0.68 米，在轻跳 0.49 和满跳 1.16 之间 | 还没实跳，要连跳两级 |
 | 沉船餐厅开局水边 z = 2、北墙水深 0.35 米，沉到底 z = −2.8、0.74 米，倾角 3 度到 3.7 度 | `NativeFloodedBistro.cs StartShore` `NativeFloodedBistro.cs StartDepth` `NativeFloodedBistro.cs EndShore` `NativeFloodedBistro.cs EndDepth` | 推算 | 壁炉处水深 0.17 米，低于木柴 0.231 米，火不会泡在水里。水深和倾角没有依据，只能试玩 | 重跑沉船检查，再问几个人晕不晕 |
 | 沉船餐厅从开局沉到底共 20 秒，四星局每项任务约 7 秒 | `NativeFloodedBistro.cs SinkSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看涨水时站在水边的人反应得过来吗 |
@@ -181,16 +181,16 @@
 | 没画完的餐厅阶梯凳 0.60、1.20、1.78 米，瞭望椅座面 1.80 米 | `NativeUnfinishedDiner.cs Stretch` | 推算 | 每级不超过[走跳复核](../slot-review.md#15-与-16-号点的走跳)实跳过的 0.706 米，最高处低于[摔晕高度 2 米][规则]。两个主题自检量过高度，没实跳 | 老鼠连跳三级，再从桌面上椅子 |
 | 没画完的餐厅白模底色 (0.74, 0.74, 0.72)，暗处垫光 0.06 | `NativeUnfinishedDiner.cs Clay` `NativeUnfinishedDiner.cs ClayLift` | 没有依据 · 只能试玩 | 练习副本截图里，灯照不到的白模地板亮度从约 15/255 垫到约 90/255，地板缝和家具轮廓还看得清。垫光 0.10 时约 130/255，更白更平，老鼠也更显眼 | 房主看两档截图挑 |
 | 没画完的餐厅里整个高过 1.9 米的零件不变白 | `NativeUnfinishedDiner.cs ShelfY` | 推算 | 把吧台顶上的高架留成实的。会变白的落脚处最高是高脚桌 1.54 米，跳下来不晕 | 重跑自检 |
-| 失重厅坡顶 1.00 米，浮桌 1.48 米，浮箱 1.35 米，北窗三台依次为 1.73、1.90、1.83 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` `NativeGravityAnomaly.cs SkyDecks` | 推算 | 浮箱从 1.10 米垫高到 1.35 米，跳到北窗第一台只需上升 0.38 米，原来要升 0.63 米。全程最大上升是坡顶到浮桌的 0.48 米，最高台低于[摔晕高度 2 米][规则]。[v50 单人检查 73 项通过](../history/verification-to-v53.md#v50-餐厅重排与交接)只覆盖旧路线 | 普通和节日主题各试五连跳、向南落地与厨师拦截 |
-| 头顶净空失重厅 2.90、镜厅 2.75，拼房门高 2.55 米 | `NativeGravityAnomaly.cs MinHeadroomY` `NativeMirrorHall.cs MinHeadroomY` `RoomPlan.cs DoorHeight` | 推算 | 都高过厨师的 2.36 米。三张图留的余量不一样，没写原因 | 重算 |
+| 失重厅坡顶 1.00 米，浮桌 1.48 米，浮箱 1.35 米，北窗三台依次为 1.73、1.90、1.83 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` `NativeGravityAnomaly.cs SkyDecks` | 推算 | 浮箱从 1.10 米垫高到 1.35 米，跳到北窗第一台只需上升 0.38 米，原来要升 0.63 米。全程最大上升是坡顶到浮桌的 0.48 米，最高台低于[摔晕高度 2 米][规则]。v50 通过的 73 项单人检查只覆盖旧路线 | 普通和节日主题各试五连跳、向南落地与厨师拦截 |
+| 头顶净空失重厅 2.90、镜厅 2.75，旧版拼房门高 2.55 米 | `NativeGravityAnomaly.cs MinHeadroomY` `NativeMirrorHall.cs MinHeadroomY` `RoomPlan.cs DoorHeight` | 推算 | 都高过厨师的 2.36 米。三张图留的余量不一样，没写原因 | 重算 |
 | 镜厅里厨师的倒影缩到一半 | `NativeMirrorFigures.cs ChefTop` | 推算 | 天花板 4.30 米，厨师连帽子实测 2.86 米。帽尖对帽尖，(4.30 − 2.86) ÷ 2.86 = 0.50 | 重跑镜厅检查 |
 | 沉船餐厅和镜厅的月光是原版那盏的 16 倍和 60 倍，窗边和天花板的补光 | `NativeFloodLight.cs MoonStrength` `NativeMirrorHall.cs MoonStrength` `NativeMirrorHall.cs CoolStrength` | 没有依据 · 只能试玩 | 练习副本里同一机位拍照比过。平均亮度（满分 255）大厅机位是原版 12、沉船 15、镜厅 20，往北窗看是 26、35、48，沉船北窗前贴近水面的机位是 45 | 房主看对比图，再问站在窗前的人刺不刺眼 |
 | 沉船餐厅水里跑过 1.44 米/秒才有水声和水花 | `NativeFloodSplash.cs Running` | 推算 | 原版推力和阻力算出走 1.20、冲刺 1.68 米/秒，取正中间。叼东西时一起乘 0.7。厨师没有冲刺，站着走 3.2 米/秒算跑，蹲走 1.6 米/秒不算 | 重跑沉船检查 |
 | 水花每步鼠 16 滴、厨师 40 滴，鼠的水声放大一倍 | `NativeFloodSplash.cs RatDrops` `NativeFloodSplash.cs ChefDrops` `NativeFloodSplash.cs RatVolume` | 没有依据 · 只能试玩 | 鼠的湿脚步在 5 米外只比底噪高 8 分贝 | 厨师隔 5 米和 10 米听一遍，看能不能判断方向 |
 | 宴厅两桌间过道 1.45 米 | `NativeColossalBanquet.cs TableEastCenter` `NativeColossalBanquet.cs TableWestCenter` | 推算 | 桌边相距 2.33 米，减去内侧椅子 0.88，比原版门宽 1.20 | 重算 |
-| 守住一扇门不能同时断掉铃、水槽、笼子中的两处 | `../RatLab.MapLoader/RoomFile.cs lost` | 推算 | 逐扇拿掉门重走一遍 | 跑拼房检查 |
+| 旧版拼房守住一扇门不能同时断掉铃、水槽、笼子中的两处 | 旧版 `RoomFile.cs` 的 `lost` 判断 | 推算 | 逐扇拿掉门重走一遍 | 仅作旧版对照 |
 | 后廊门宽 1.32 米 | `NativeEastLoop.cs Width` | 实测 | 抱鼠直走时鼠心偏右 0.54 米，加鼠身 0.10，半宽要 0.64。原版 1.20 不够 | 厨师抱鼠直走穿门 |
-| 桌间隔断长 3.50、高 2.88 米，只留一个鼠洞 | `NativeDiningScreen.cs Add` | 实测 | [双端跑过](../history/verification-to-v53.md)，鼠能穿，厨师要绕 | 重跑 RoomsPair |
+| 桌间隔断长 3.50、高 2.88 米，只留一个鼠洞 | `NativeDiningScreen.cs Add` | 实测 | 双端跑过，鼠能穿，厨师要绕 | 重跑 RoomsPair |
 | 扩建房每间 3 个铃位 | `NativeAnnex.cs Slots` | 实测 | 备货间和值班室的点都[实际跳上去按响过](../slot-review.md#早期两种房间的测量) | 重跑 AnnexJump |
 | 北廊、南门和重组图门宽 1.20 米 | `NativeNorth.cs OfficeWidth` `NativeSouth.cs Width` `NativeRemix.cs DoorWidth` | 原版 | 等于原版木门净宽。北廊前门做成 1.18 | 量原版门套 |
 | 随机大改从 6 个手选项中抽，「每晚都不一样」再从 10 种摆法中抽 | `NativeShortcutRoute.cs ManualMaps` `NativeShortcutRoute.cs FurnitureCodes` | 房主 | 按选项等概率抽，避免 7 号因摆法多而更常出现。无上次重排记录时每项 1/6，7 号下每种摆法各 1/60。以后排除上次重排所属的选项 | 对照[抽签与排重规则](../protocol.md#消息与编号)检查 7 号连选和随机大改 |
