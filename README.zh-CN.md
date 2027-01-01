@@ -1,18 +1,21 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/cover.jpg" width="1600" height="900" alt="手电筒的光照出一只烧瓶，老鼠抱着奶酪被逮个正着，暗处还有几双眼睛"></p>
+<p align="center"><img src="release/shots/hero.zh-CN.webp" width="960" height="480" alt="一名厨师，一窝有职业的老鼠。分身、闪电、画了一半的餐厅、滑翔的老鼠和血月的快剪"></p>
 
 # Rat Lab
 
 **一名厨师，一窝老鼠。** 你刚把鼠抓起来，它就和赶来救人的队友换了位置。再追到餐厅，发现桌子全飘到了半空。
 
-Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的非官方模组，给厨师抓老鼠的对抗模式加上职业、新任务和会变样的餐厅。大家装同一份，谁都能开房。
+Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的非官方模组，给厨师抓老鼠的对抗模式加上职业、新任务和会变样的餐厅。
 
-[怎么开始](#怎么开始) · [职业手册](docs/guide/roles.zh-CN.md) · [地图手册](docs/guide/maps.zh-CN.md) · [全部说明](docs/guide/README.zh-CN.md) · [更新记录](CHANGELOG.md)
+**[下载](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [怎么开始](#怎么开始) · [职业手册](docs/guide/roles.zh-CN.md) · [地图手册](docs/guide/maps.zh-CN.md) · [全部说明](docs/guide/README.zh-CN.md) · [更新记录](CHANGELOG.md)
 
-> **[下载 Rat Lab](https://github.com/TNTcraftHIM/RatLab/releases/latest)**，Windows x64。这一版在同一台电脑上开多个游戏测过，还没有在不同电脑之间经 Steam 打完过一局。
+<table>
+<tr><td width="50%" valign="top"><img src="release/shots/medium.webp" width="640" height="360" alt="厨师拎着老鼠的身体往外走，魂在后面抓他的脸"><br><b>你的身体被带走了，魂还在。</b> 快去追。</td><td width="50%" valign="top"><img src="release/shots/decoys.webp" width="640" height="360" alt="一只老鼠在厨师身边炸成一群一模一样的老鼠"><br><b>随便抓一只。</b> 有六只是假的。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/swap.webp" width="640" height="360" alt="餐厅一半褪成白模，另一半变回彩色"><br><b>餐厅只画完一半。</b> 白的那半，老鼠直接穿过去，厨师得绕。</td><td width="50%" valign="top"><img src="release/shots/thunder.webp" width="640" height="360" alt="餐厅灭了灯，红色的月光从窗户照进来"><br><b>打雷了。</b> 灯全灭，月亮变红。</td></tr>
+</table>
 
-## 职业
+## 挑一个身份
 
 <!-- overview:start 由 guide/handbook.py 生成，要改文字去词表 -->
 
@@ -33,37 +36,55 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 <!-- overview:end -->
 
-点名字看按键、被抓后怎么办，还有对面怎么对付。
+默认每只老鼠都有职业。点名字看按键、被抓后怎么办，还有对面怎么对付。
 
-## 还会变什么
+<table>
+<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="厨师枪口射出一道细细的激光，碰到逃跑的老鼠"><br><b>碰到激光就得进决斗房。</b> 这道光只有厨师看得见。</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="机器厨师在餐厅里追一只老鼠"><br><b>机器负责跑，厨师负责捡。</b> 被机器人逮住，就等着吧。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/role-lightning.jpg" width="1600" height="900" alt="一道闪电落下，厨师松开了手里的老鼠"><br><b>一道雷下来，厨师就得松手。</b> 多远都一样。</td><td width="50%" valign="top"><img src="release/shots/role-glider.jpg" width="1600" height="900" alt="一只老鼠从餐桌上空滑翔而过"><br><b>爬上墙，蹬出去，</b> 从桌子上空飞走。</td></tr>
+</table>
 
-- **任务。** 同时开两台微波炉，把男女厕的马桶都堵上，或者把戒指和预订牌一起偷回窝里。原来的任务也会换地方，电话号码每局重抽。
-- **餐厅。** 8 张重排餐厅：厨房多出两道拱门，整个前厅倒挂在头顶，或者选「每晚都不一样」——每局开门，桌椅换了位置、房间对调，或者多出一间房。[看全部布局](docs/guide/maps.zh-CN.md#餐厅布局)
-- **小地图。** 2～4 个人也能玩的短局，只有两项任务。还能[自己画一张](docs/guide/maps.zh-CN.md#画一张自己的图)，只要房主放好文件就行。
+## 八张餐厅，同一个地址
 
-房主可以分别设置职业、任务和地图。「逆风开笼」和「数独开笼」另有开关，默认开启。
+<table>
+<tr><td width="50%" valign="top"><img src="release/shots/map-open-kitchen.jpg" width="1600" height="900" alt="厨师抱着老鼠穿过厨房新开的拱门"><br><b>开放厨房。</b> 多了两道拱门，备餐岛底下能钻。</td><td width="50%" valign="top"><img src="release/shots/map-gravity.jpg" width="1600" height="900" alt="老鼠在餐厅上空的浮台之间跳"><br><b>失重厅。</b> 从斜坡跳上五块浮台，一路到北窗。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-every-night.jpg" width="1600" height="900" alt="长桌横在餐厅中间"><br><b>每晚都不一样。</b> 桌椅换位、房间对调，或者多出一间房。不会连着两局一样。</td><td width="50%" valign="top"><img src="release/shots/map-blood-moon.jpg" width="1600" height="900" alt="厨师站在红色月光里，身边漂着蜡烛"><br><b>血月烛海。</b> 平时就是普通餐厅，直到打雷。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-mirror.jpg" width="1600" height="900" alt="厨师抬头，看见天花板上倒挂着的自己"><br><b>盗梦镜厅。</b> 头顶倒挂着另一间餐厅。抬头就知道吧台后面有没有人。</td><td width="50%" valign="top"><img src="release/shots/map-sinking.jpg" width="1600" height="900" alt="厨师蹚着青色的水追一只老鼠"><br><b>沉船餐厅。</b> 地板斜了，北边进水，每做完一项任务水就涨一截。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-closing.jpg" width="1600" height="900" alt="老鼠顺着装卸坡冲上长桌"><br><b>打烊搬家。</b> 顺着装卸坡冲上长桌。</td><td width="50%" valign="top"><img src="release/shots/map-unfinished.jpg" width="1600" height="900" alt="一只老鼠从白色桌子的侧面穿出来"><br><b>没画完的餐厅。</b> 白家具侧面能穿，上面能站。</td></tr>
+</table>
+
+[看全部布局](docs/guide/maps.zh-CN.md#餐厅布局)。也可以只加一间房，玩 2～4 人的小地图，或者[自己画一张](docs/guide/maps.zh-CN.md#画一张自己的图)。
+
+## 砸场子的新办法
+
+<p align="center"><img src="release/shots/sabotage.zh-CN.jpg" width="1600" height="900" alt="厨师长按使用键，正在破坏做到一半的任务"></p>
+
+- **七项新任务。** 叼刀割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把长桌蜡烛吹灭再点回来，或者抽 20 张纸。
+- **厨师会搞破坏。** 对准做到一半的服务铃、纸架或电脑长按 **E**，进度就少一截。关掉水龙头和酒头也算。同一项任务每多破坏一次，效果减半。
+- **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你。
+- **什么都不在老地方。** 任务点会换，电话号码每局重抽。
+
+职业、任务和地图，房主可以分别开关。
 
 ## 怎么开始
 
-所有人都要装，而且要装同一个版本。
+**所有人都要装，而且要装同一个版本。**
 
-1. 从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v57-WithMaps.zip`。
-2. 退出游戏。首次安装把整包解压到 `Rat Game.exe` 旁边。已有模组或加载器，先看[更新说明](docs/install.md#排查停用与回退)。
-3. 一个人开 **Versus** 餐厅房，选一位真人当厨师，等大家到齐。
-4. 首次安装时，职业和新任务默认开启。想改规则，房主在大厅按 **F8**。
-5. 开局后，屏幕上方会告诉你这局的职业和按键。老鼠按住 **Tab** 看任务。
+1. 退出游戏。从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v57-WithMaps.zip`，整包解压到 `Rat Game.exe` 旁边。加载器已经在里面。
+2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。
+3. 开局。屏幕上方会告诉你这局的职业和按键，老鼠按住 **Tab** 看任务。想改规则，房主在大厅按 **F8**。
 
-这局用了职业、新任务或地图变化，就不能中途加入，晚到的朋友等大家回到大厅再进。更新、卸载和排错见[安装说明](docs/install.md)。
+已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。更新、卸载和排错都在[安装说明](docs/install.md)里。
 
-## 版本和限制
+## 先知道这些
 
 **v57** · Windows x64 · Rat Game Build 27255890
 
-- 开局时 API 或 Advanced 版本核对未通过，这一局沿用原版角色和任务，房主会看到是谁。
+- 这一版在同一台电脑上开多个游戏测过，还没有在不同电脑之间经 Steam 打完过一局。
+- 满房、用模组管理器安装，以及和其他模组一起用，都还没测过。
 - 大厅默认最多 16 人，含厨师。
+- 有人版本对不上，这一局就用原版的角色和任务，房主会看到是谁。
 - 用了改过的餐厅或小地图，这一局不解锁成就和帽子。
-- 跨电脑的 Steam 联机、满房、用模组管理器安装，以及和其他模组一起用，都还没测过。
-- 和知情的朋友一起玩。大厅会互相核对插件和房规，房主自己画的地图也会发给这一局的人。[具体发了什么](docs/protocol.md)
+- 和知情的朋友一起玩。大厅会互相核对插件和房规。[具体发了什么](docs/protocol.md)
 
 ## 参与开发
 

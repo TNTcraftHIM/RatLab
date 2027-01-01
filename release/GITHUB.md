@@ -6,7 +6,13 @@
 
 ## English
 
-**One chef, a kitchen full of rats.** Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It adds roles for both sides, new tasks and changed restaurants to Versus mode. This is the first public release.
+**One chef, a kitchen full of rats.** You grab one, and it swaps places with the teammate who came to save it. You chase it into the dining room, and the tables are floating.
+
+Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It gives Versus mode roles to play, new tasks and restaurants that won't stay the way you left them. This is the first public release.
+
+![A rat bursts into a crowd of identical rats around the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/decoys.webp)
+![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/swap.webp)
+![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/thunder.webp)
 
 ### Install
 
@@ -18,14 +24,13 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six D
 
 ### What it adds
 
-- **11 rat roles and 8 chef styles.** The Magician swaps places with a teammate, even while held. The Gambler guesses which of three bowls hides a rat. The Shepherd recruits a rat that wins with the chef. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
-- **Skills you have to aim.** The Gunslinger fires a laser only the chef can see, and the rat it touches is pulled into a duel. The Exiler drops a ring of light on the floor, and a rat inside it is sent to a trial.
-- **Away signs.** While someone is away for a duel, the bowls or a trial, a yellow wet-floor sign stands where they were.
-- **Poisoned traps and a movable cage.** The chef can coat a trap with poison. A caught rat can't treat itself, and by default it dies after 45 seconds unless a teammate helps. The chef can also move the empty cage somewhere else.
-- **5 extra tasks.** Run both microwaves at once, clog both toilets, steal the ring and the reserved sign, relight the long-table candles, or pull 20 paper towels. The regular task sites move around too, and the phone number is new every round.
-- **8 rearranged restaurants.** In **Different Every Night**, every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+- **11 rat roles and 8 chef styles.** Every rat gets a role by default. Burst into a crowd of fakes, leave your body as a ghost, or swap with a friend while you're being carried. Chefs get a robot, a laser, a mole and five more. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
+- **8 restaurants.** One is only half drawn, one is sinking, one turns into a blood moon when it thunders, and one is **Different Every Night**. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+- **7 extra tasks.** Slash flour sacks, burn paper balls at a candle, clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
+- **The chef can sabotage your work.** Hold **E** by a half-finished bell, towel rack or computer and it slips back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last.
+- **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you. By default you have 45 seconds.
 - **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
-- **One settings board.** The host presses **F8** in the lobby. The six tabs are Match, Rats, Chef, Tasks, Maps and Players. The player limit and cage rescue rules have separate controls.
+- **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
 - **Write your own roles.** Other mods can add rat roles and chef styles. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
 
 ### Not tested yet
@@ -61,7 +66,9 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 ## 中文
 
-**一名厨师，一窝老鼠。** Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的非官方模组，给对抗模式加上双方的职业、新任务和会变样的餐厅。这是第一个公开版本。
+**一名厨师，一窝老鼠。** 你刚把鼠抓起来，它就和赶来救人的队友换了位置。再追到餐厅，发现桌子全飘到了半空。
+
+Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的非官方模组，给厨师抓老鼠的对抗模式加上职业、新任务和会变样的餐厅。这是第一个公开版本。
 
 ### 怎么装
 
@@ -73,14 +80,13 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 ### 有什么
 
-- **11 种老鼠职业，8 种厨师流派。** 魔术师和队友换位，被抱着也行。赌徒在三只碗里猜哪只藏着老鼠。牧羊人策反一只老鼠，让它和厨师一起赢。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
-- **要瞄准的技能。** 枪手射出一道只有厨师看得见的激光，碰到的老鼠被拉进决斗。放逐者在地上放一个光圈，圈里的老鼠被送去闯关。
-- **暂离牌。** 有人去决斗、猜碗或闯关时，原地立着一块黄色地滑牌。
-- **药夹和搬笼。** 厨师可以给鼠夹抹药。被夹中的老鼠自己治不了，默认 45 秒内没有队友来治就会死。厨师还能把空笼子搬到别处。
-- **5 项额外任务。** 同时开两台微波炉、堵上男女厕的马桶、偷走戒指和预订牌、吹灭长桌蜡烛再点回来，或者抽 20 张纸。原版任务也会换地方，电话号码每局重抽。
-- **8 张重排餐厅。** **每晚都不一样**让每局开门，餐厅都和上次不一样。桌椅换了位置，房间对调，或者多出一间房。**沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
+- **11 种老鼠职业，8 种厨师流派。** 默认每只老鼠都有职业。老鼠能炸成一群假身、灵魂出窍、被抱着走时和队友换位。厨师有机器人、激光、内鬼，还有另外五种。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
+- **8 张餐厅。** 一张只画完一半，一张正在下沉，一张一打雷就变血月，还有一张**每晚都不一样**。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
+- **7 项新任务。** 割破面粉袋，把纸团凑到蜡烛上烧掉，堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把长桌蜡烛吹灭再点回来，或者抽 20 张纸。
+- **厨师会搞破坏。** 对准做到一半的服务铃、纸架或电脑长按 **E**，进度就少一截。关掉水龙头和酒头也算。同一项任务每多破坏一次，效果减半。
+- **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你，默认 45 秒。
 - **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。
-- **设置都在一张板上。** 房主在大厅按 **F8**，六个页签是本局、老鼠、厨师、任务、地图和玩家。人数上限和开笼规则可以单独调。
+- **设置都在一张板上。** 房主在大厅按 **F8**，职业、任务和地图可以分别开关。
 - **可以写自己的职业。** 别的模组能加老鼠职业和厨师流派。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
 
 ### 还没测过
