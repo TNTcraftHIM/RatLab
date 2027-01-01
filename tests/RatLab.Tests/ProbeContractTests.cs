@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using RatLab.Advanced;
+using RatLab.Rooms;
 using Xunit;
 
 namespace RatLab.Tests;
@@ -283,14 +284,12 @@ public sealed class ProbeContractTests
     [Fact]
     public void RoomsPairManualMapsMatchShortcutRoute()
     {
-        string shortcutRoute = File.ReadAllText(Path.Combine(Root, "extensions/RatLab.Rooms/NativeShortcutRoute.cs"));
-        var manualBlock = Regex.Match(shortcutRoute, @"ManualMaps\s*=\s*\{([\s\S]*?)\};");
-        Assert.True(manualBlock.Success, "Could not parse ShortcutRoute.ManualMaps");
-        var liveManualRooms = Regex.Matches(manualBlock.Groups[1].Value, @"\(\s*(\d+)\s*,\s*(\d+)\s*,")
-            .Select(m => int.Parse(m.Groups[1].Value))
-            .ToHashSet();
-        int expectedCount = liveManualRooms.Count;
-        Assert.DoesNotContain(19, liveManualRooms);
+        Assert.Equal(new[] { 16, 17, 7, 18, 20, 21, 22, 23 }, ShortcutRoute.ManualMaps.Select(map => map.Room));
+        Assert.Equal((7, (byte)17, 1, "rooms.furniture-layout"), ShortcutRoute.ManualMaps[2]);
+        // RoomsPair checks physical layouts. Eight of them share one menu entry.
+        int expectedCount = Enumerable.Range(0, 256).Select(ShortcutRoute.ReorderLayout)
+            .Where(layout => layout != 0).Distinct().Count();
+        Assert.Equal(15, expectedCount);
 
         var errors = new List<string>();
         foreach (var (file, text) in Files(".cs", ".ps1"))
@@ -301,7 +300,7 @@ public sealed class ProbeContractTests
                 errors.Add($"{file}: references removed room 19 (reorder-19)");
             foreach (Match m in Regex.Matches(text, @"only the (\d+) multiplayer layouts are available"))
                 if (int.Parse(m.Groups[1].Value) != expectedCount)
-                    errors.Add($"{file}: claims {m.Groups[1].Value} multiplayer layouts, ShortcutRoute.ManualMaps has {expectedCount}");
+                    errors.Add($"{file}: claims {m.Groups[1].Value} multiplayer layouts, ShortcutRoute exposes {expectedCount}");
         }
 
         Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));

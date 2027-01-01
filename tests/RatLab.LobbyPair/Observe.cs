@@ -85,6 +85,7 @@ public sealed partial class TrioProbe
         var route = Chainloader.PluginInfos["ratlab.rooms"].Instance.GetType().Assembly.GetType("RatLab.Rooms.ShortcutRoute", true);
         var encode = AccessTools.Method(route, "Encode");
         var decode = AccessTools.Method(route, "Room");
+        var normalize = AccessTools.Method(route, "NormalizeRoom");
         var layout = AccessTools.Method(route, "ReorderLayout");
         var selected = AccessTools.Method(route, "Selected");
         bool Accepts(int option, int code) => (bool)selected.Invoke(null, new object[] { option, 0, code, 0 });
@@ -96,19 +97,35 @@ public sealed partial class TrioProbe
             Require((int)manualIndex.Invoke(null, new object[] { room }) == i &&
                 (byte)encode.Invoke(null, new object[] { room, false }) == code &&
                 (int)decode.Invoke(null, new object[] { code }) == room && (int)layout.Invoke(null, new object[] { code }) == expected &&
-                Accepts(room + 1, code) && Accepts(12, code) == (room is 16 or 17),
+                Accepts(room + 1, code) && Accepts(12, code) == (room is 16 or 17) && Accepts(8, code) == (room == 7),
                 $"manual room {room} code {code} layout {expected}");
         }
-        foreach (int draw in new[] { 0, 1 })
+        bool Draws(int room, int count, int draw, int expected)
         {
             int calls = 0;
+            bool validRange = false;
             int Pick(int min, int max)
             {
                 calls++;
-                return min == 0 && max == 2 ? draw : -1;
+                validRange = min == 0 && max == count;
+                return draw;
             }
-            var code = (byte)choose.Invoke(null, new object[] { 11, false, (Func<int, int, int>)Pick });
-            Require(calls == 1 && code == 25 + draw, $"random overhaul draw {draw} code {code}");
+            var code = (byte)choose.Invoke(null, new object[] { room, false, (Func<int, int, int>)Pick, (byte)0 });
+            return calls == 1 && validRange && code == expected;
+        }
+        foreach (int draw in new[] { 0, 1 })
+            Require(Draws(11, 2, draw, 25 + draw), $"random overhaul draw {draw} code {25 + draw}");
+
+        // Each opening result keeps its old wire code and scene layout behind the same lobby choice.
+        var furniture = new[] { (7, 1), (8, 2), (9, 3), (10, 4), (12, 8), (13, 9), (14, 11), (15, 12) };
+        for (int draw = 0; draw < furniture.Length; draw++)
+        {
+            var (room, expected) = furniture[draw];
+            int code = 17 + draw;
+            Require(Draws(7, furniture.Length, draw, code) && (int)decode.Invoke(null, new object[] { code }) == room &&
+                (int)normalize.Invoke(null, new object[] { room }) == 7 &&
+                (int)layout.Invoke(null, new object[] { code }) == expected && Accepts(8, code) && !Accepts(12, code),
+                $"shuffled furniture draw {draw} code {code} layout {expected}");
         }
     }
 

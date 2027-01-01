@@ -278,7 +278,7 @@ public sealed partial class TrioProbe
             bool layerOk = map.RequiresInk
                 ? layers.Length == 1 && tab > 0 && geom.Tris.Length > 0
                 : layers.Length == 0 && tab == 0;
-            Require(index == 10 + Array.IndexOf(AddedMaps, map) &&
+            Require(index == 3 + Array.IndexOf(AddedMaps, map) &&
                 layerOk && geom.StyleOk &&
                 labelOk && CheckManualTab(roots, root.transform, quad, paper, geom, layout),
                 "manual index, Tab geometry and room clues match the selected map");

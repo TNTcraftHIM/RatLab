@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Destination,
     [ValidateSet('All','Both','Missing','Drawings','MissingDrawing','GuestMap','MissingGuestMap','PlayerMaps','Combo','ComboMissing',
                  'Screen','Screen6','ScreenMatrix','MissingScreen','MissingScreen6','Reorder','ReorderAll','ReorderTasks','Reorder12','Reorder13','Reorder14','Reorder15','Reorder16','Reorder17',
-                 'Reorder18','Reorder20','Reorder21','Reorder22','ReorderNew',
+                 'Reorder18','Reorder20','Reorder21','Reorder22','ReorderNew','ShuffledFurniture',
                  'Terrain','Terrain1','Terrain2','Terrain3','Terrain4','Terrain5','Terrain6','Mix','MapsOnly','TerrainReturn','TerrainDrop','MissingChallenge','NativeBell',
                  'Interrupt','Return','Drop','Bad','BadDrop',
                  'Remix','MissingRemix','AdvancedConflict','Reconnect','Trial','Matrix','A0','A1','B0','B1','C0','C1','D0','D1','E0','E1','F0','F1',
@@ -133,6 +133,11 @@ function Invoke-RoomsCase([string]$Mode) {
             }
             Write-Host "$role exit $($proc.ExitCode)"
         }
+        if ($Mode -cin 'shuffled-furniture','reorder-17' -and $peers.Count -eq 2) {
+            # Keep the process result even if Unity fails after logging PASS.
+            @{ token=$token; host=$peers.host.ExitCode; one=$peers.one.ExitCode } |
+                ConvertTo-Json | Set-Content -LiteralPath "$target/$token-exit.json" -Encoding utf8
+        }
     }
     if ($peers.Count -ne 2 -or $peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Rooms pair failed. Check $token-*.log" }
     & "$PSScriptRoot/Check-RoomsEvidence.ps1" -Destination $target -Token $token -PluginVersion $version
@@ -166,6 +171,7 @@ foreach ($room in @(12..18) + @(20..22)) {
     if ($Scenario -eq "Reorder$room") { Invoke-RoomsCase "reorder-$room" }
 }
 if ($Scenario -eq 'ReorderNew') { Invoke-RoomsCase 'reorder-new' }
+if ($Scenario -eq 'ShuffledFurniture') { Invoke-RoomsCase 'shuffled-furniture' }
 if ($Scenario -eq 'MissingChallenge') { Invoke-RoomsCase 'missing-challenge' }
 if ($Scenario -eq 'Combo') { Invoke-RoomsCase 'combo' }
 if ($Scenario -eq 'ComboMissing') { Invoke-RoomsCase 'combo-missing' }

@@ -184,7 +184,7 @@ function Assert-EastLoop([hashtable]$World, [string]$Side, [string]$Actor) {
     }
     if ($active) {
         $null = Read-ComboLine $Side $round 'OK east Tab uses the stock sides and draws the counter and passage'
-        $null = Read-ComboLine $Side $round 'EAST_SHAPE menu=16 north=True east=True west=True openings=4 signs=4 label=洗杯后廊'
+        $null = Read-ComboLine $Side $round 'EAST_SHAPE menu=8 north=True east=True west=True openings=4 signs=4 label=洗杯后廊'
         $expected = '25,142,-375','400,35,-1600','377,72,-1632','656,127,-1190','735,106,-1222','658,122,-1188','-562,140,738'
     } else {
         $null = Read-ComboLine $Side $round 'EAST_SHAPE menu=0 north=False east=False west=True openings=0 signs=0 label=-'
@@ -281,7 +281,7 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     # Rooms 20/21/22 draw non-zero Tab geometry (style-resilient across outlines/fills).
     $tabOk = if ($Number -eq 18) { $tab -eq 0 } else { $tab -gt 0 }
     $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,2,3)[$slot] }
-    if ([int]$World.manual -ne ($slot + 10) -or !$roomOk -or !$tabOk -or $wrongCount) {
+    if ([int]$World.manual -ne ($slot + 3) -or !$roomOk -or !$tabOk -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
@@ -295,12 +295,20 @@ function Assert-ReorderRound {
     $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
     $roles = $dispatch -and $round -in 3,4
     $tasks = (($newMap -or $eastLoop -or $openKitchen -or $gravityAnomaly) -and $round -eq 2) -or ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
-    $request = if ($round -eq $rounds) { 0 } elseif ($gravityAnomaly) { 17 } elseif ($openKitchen) { 16 } elseif ($eastLoop) { 15 } elseif ($dispatch) { 14 }
+    $request = if ($shuffled) { @(7,7,16,7,0)[$round-1] }
+        elseif ($round -eq $rounds) { 0 } elseif ($gravityAnomaly) { 17 } elseif ($openKitchen) { 16 } elseif ($eastLoop) { 15 } elseif ($dispatch) { 14 }
         elseif ($mode -ceq 'reorder-new') { @(18,20,21,22)[$round - 1] } elseif ($newMap) { [int]($mode -split '-')[1] }
         elseif ($fourTables) { [int]($mode -split '-')[1] } elseif ($tasks) { 6 + $round }
-        elseif ($round -eq 1 -or $mode -ceq 'reorder') { 7 } elseif ($round -eq 2) { 9 } else { 8 }
+        elseif ($round -eq 1) { 7 } elseif ($round -eq 2) { 9 } else { 8 }
     $room = $request
-    if ($request -eq 11) {
+    $previous = -1
+    if ($shuffled -and $request -eq 7) {
+        # Decode the real proposal independently. Only adjacent furniture draws exclude the previous code.
+        $choice = [int](Read-ComboLine host $round 'COMBO_OFFER code=\d+').Split('=')[1]
+        if ($round -eq 2) { $previous = [int](Read-ComboLine host 1 'COMBO_OFFER code=\d+').Split('=')[1] }
+        if ($choice -notin 17..24 -or $choice -eq $previous) { throw "Invalid furniture draw $choice after $previous." }
+        $room = @(7,8,9,10,12,13,14,15)[$choice-17]
+    } elseif ($request -eq 11) {
         $offer = Read-ComboLine host $round 'COMBO_OFFER code=\d+'
         $room = switch ($offer) {
             'COMBO_OFFER code=25' { 16 }
@@ -311,13 +319,18 @@ function Assert-ReorderRound {
     $layout = if ($room -ge 18) { @{18=17; 20=22; 21=23; 22=16}[$room] } elseif ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 }
         elseif ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
     $code = if ($room -in 12..22) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
+    if (!$shuffled -and $request -in 7,8,9,10,12,13,14,15) {
+        # Existing movement and task fixtures still force one specific variant through the shared menu.
+        $request = 7
+        $null = Read-ComboLine host $round "FURNITURE_CONTROLLED code=$code"
+    }
     $chef = if ($round % 2) { 'host' } else { 'one' }
     $chefId = [int]($chef -ceq 'one')
     $mouseId = 1 - $chefId
-    $theme = if ($room -and ($round -eq 2 -or $room -eq 13)) { 2 } else { 1 }
+    $theme = if ($room -and ($round -eq 2 -or (!$shuffled -and $room -eq 13))) { 2 } else { 1 }
     $draw = if ($gravityAnomaly -and $room) { 'ExtinguishCandles' }
         elseif ($eastLoop -and $room) { 'OverflowSinkToilet' }
-        elseif ($newMap -or $gravityAnomaly -or $openKitchen -or $eastLoop -or $taskCase -or ($dispatch -and $round -ne 4)) { 'natural' }
+        elseif ($shuffled -or $newMap -or $gravityAnomaly -or $openKitchen -or $eastLoop -or $taskCase -or ($dispatch -and $round -ne 4)) { 'natural' }
         elseif ($round -eq 1) { 'HackComputer' } elseif ($round -eq 2) { 'natural' } else { 'RingBell' }
     $goalNames = 'ClogToiletMale','ChewCables','OpenSafe','HackComputer','OverflowSinkKitchen','StealRing','SetOffTraps',
         'PushBottle','OverflowSinkToilet','ClogToiletFemale','StealReservedSign','EmptyBeerTaps','RingBell','PlayTape',
@@ -332,7 +345,7 @@ function Assert-ReorderRound {
         $built = if (!$room) { 0 } elseif ($hostEndpoint) { 2 } else { 1 }
         $null = Read-ComboLine $role $round "COMBO_CONFIG case=$mode roles=$($hostEndpoint -and $roles) tasks=$($hostEndpoint -and $tasks) mode=$localMode request=$request"
         $null = Read-ComboLine $role $round "REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
-        $action = if ($newMap) { 'manual map inspection' } elseif ($gravityAnomaly) { 'gravity inspection' } elseif ($openKitchen) { 'open kitchen inspection' } elseif ($eastLoop) { 'east inspection' } elseif ($dispatch) { 'dispatch inspection' } elseif ($taskCase) { 'task placement' } else { 'movement' }
+        $action = if ($shuffled) { 'furniture inspection' } elseif ($newMap) { 'manual map inspection' } elseif ($gravityAnomaly) { 'gravity inspection' } elseif ($openKitchen) { 'open kitchen inspection' } elseif ($eastLoop) { 'east inspection' } elseif ($dispatch) { 'dispatch inspection' } elseif ($taskCase) { 'task placement' } else { 'movement' }
         $null = Read-ComboLine $role $round "OK $action leaves native goals and score intact"
         $null = Read-ComboLine $role $round 'COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4'
         if ($room) {
@@ -398,12 +411,25 @@ function Assert-ReorderRound {
         if ($openKitchen) { Assert-OpenKitchen $fields $role $actor }
         if ($gravityAnomaly) { Assert-GravityAnomaly $fields $role $actor }
         if ($newMap) { Assert-ManualMap $fields $role $room }
+        if ($shuffled) {
+            if ($hostEndpoint) { $null = Read-ComboLine host $round 'OK lobby accepted the requested map' }
+            if ($request -eq 7) {
+                $null = Read-ComboLine $role $round 'OK furniture title and actual layout agree without consecutive repeats'
+            }
+            if ($code -in 23,24) {
+                $null = Read-ComboLine $role $round 'OK shuffled corridor root and physical anchor match the draw'
+            }
+            $null = Read-ComboLine $role $round "SHUFFLED_FURNITURE request=$request code=$code layout=$layout previous=$previous tables=$($fields.tables) pc=$($fields.pc) box=$($fields.box)"
+        }
+        if (!$tasks) {
+            $back = $room -in 7,9,10,13
+            Assert-ReorderAnchor $fields.pc $(if ($back) { '-522,110,-2085' } else { '-679,110,85' })
+            Assert-ReorderAnchor $fields.box $(if ($back) { '-705,175,-590' } else { '-495,175,-1410' })
+            Assert-ReorderAnchor $fields.tape $(if ($back) { '65,61,-2191' } else { '-1265,61,191' })
+        }
         if ($tasks) {
             Assert-ReorderTasks $fields $room $role ([int]($actor -ceq 'mouse'))
-        } elseif ($room -in 7,9) {
-            Assert-ReorderAnchor $fields.pc '-522,110,-2085'
-            Assert-ReorderAnchor $fields.box '-705,175,-590'
-            Assert-ReorderAnchor $fields.tape '65,61,-2191'
+        } elseif (!$shuffled -and $room -in 7,9) {
             $opening = Read-ComboLine $role $round 'REORDER_DOOR id=\d+ full=True angle=-?90(?:\.0+)?'
             if ($door -and $opening -cne $door) { throw 'West door state differs.' }
             $door = $opening
@@ -429,9 +455,6 @@ function Assert-ReorderRound {
                 }
             }
         } else {
-            Assert-ReorderAnchor $fields.pc '-679,110,85'
-            Assert-ReorderAnchor $fields.box '-495,175,-1410'
-            Assert-ReorderAnchor $fields.tape '-1265,61,191'
             if (@($rows -cmatch ' REORDER_(WALK|EXIT|DOOR) ').Count) { throw 'Unexpected door walk.' }
         }
         if ($draw -ceq 'natural') {
@@ -484,4 +507,5 @@ function Assert-ReorderRound {
             $answers = $history -join '|'
         }
     }
+    if ($shuffled) { Write-Host "Round $round request=$request code=$code layout=$layout theme=$theme previous=$previous" }
 }

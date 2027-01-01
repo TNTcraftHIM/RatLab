@@ -19,7 +19,7 @@ public sealed partial class TrioProbe
         _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5" or "terrain-6";
     private static bool Mix => _scenario == "mix";
     private static bool Combo => PresetCase || _scenario is "combo" or "combo-missing";
-    private static int ComboRounds => _scenario == "reorder-new" ? 5 :
+    private static int ComboRounds => ShuffledFurniture || _scenario == "reorder-new" ? 5 :
         NewMapCase || OpenKitchenCase || GravityAnomalyCase || EastLoopCase ? 3 : DispatchCase ? 5 : FourTablesCase ? 2 :
         ReorderTasks ? 6 : ReorderCase ? (_scenario == "reorder" ? 3 : 4) :
         ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
@@ -102,14 +102,15 @@ public sealed partial class TrioProbe
     {
         _remix = AdvancedConflict && _round == 2;
         _chosen = 0;
+        int request = FixedFurniture ? 7 : ComboRoom;
         int mode = !Host || _remix ? 3 : ComboRoom != 0 ? 1 : MixDrawing || InvalidDrawing || MissingDrawingOffer ? 2 : 0;
         if (_rooms != null)
-            SetMap(mode, Host ? ComboRoom : 0, Host && _remix ? 5 : 0);
+            SetMap(mode, Host ? request : 0, Host && _remix ? 5 : 0);
         if (ScreenCase)
             ConfigureScreen();
         if (ReorderCase)
             ConfigureReorder();
-        Log($"COMBO_CONFIG case={_scenario} roles={Host && PresetRoles} tasks={Host && PresetTasks} mode={mode} request={ComboRoom}");
+        Log($"COMBO_CONFIG case={_scenario} roles={Host && PresetRoles} tasks={Host && PresetTasks} mode={mode} request={request}");
         if (MapsOnly || PresetCase && !SetPreset)
             return;
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;

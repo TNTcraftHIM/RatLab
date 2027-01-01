@@ -223,15 +223,12 @@ internal static class Program
         (int Room, string Title)[] manual =
         {
             (16, "rooms.open-kitchen-layout"), (17, "rooms.gravity-layout"),
-            (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
-            (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
-            (12, "rooms.tables"), (13, "rooms.cross"),
+            (7, "rooms.furniture-layout"),
             (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
             (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"),
             (23, "rooms.unfinished-layout")
         };
-        Check(ShortcutRoute.ManualMaps.Length == manual.Length && manual.Length == reordered.Length,
-            "manual map list covers exactly the fifteen restaurant layouts");
+        Check(ShortcutRoute.ManualMaps.Length == manual.Length, "eight manual maps cover fifteen physical layouts");
         for (int index = 0; index < manual.Length; index++)
         {
             var expected = reordered.Single(r => r.Room == manual[index].Room);
@@ -239,19 +236,45 @@ internal static class Program
             Check((actual.Room, actual.Code, actual.Layout) == expected && actual.Title == manual[index].Title &&
                 ShortcutRoute.ManualIndex(expected.Room) == index, $"manual map {index} returns to room {expected.Room}");
         }
-        foreach (int other in new[] { -1, 0, 1, 6, 11, 19, 24, 256, int.MaxValue })
+        foreach (int other in new[] { -1, 0, 1, 6, 8, 9, 10, 11, 12, 13, 14, 15, 19, 24, 256, int.MaxValue })
             Invalid(() => ShortcutRoute.ManualIndex(other));
 
         int[] choices = ShortcutRoute.ConfigRooms();
-        Check(choices[0] == 0, "invalid saved room falls back to the default random expansion");
+        Check(choices.SequenceEqual(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 11, 16, 17, 18, 20, 21, 22, 23 }),
+            "the configuration keeps the default first and lists one furniture choice");
         foreach (int invalid in new[] { int.MinValue, -1, 19, 24, int.MaxValue })
-            Check(!choices.Contains(invalid), $"invalid saved room {invalid}");
+            Check(!choices.Contains(ShortcutRoute.NormalizeRoom(invalid)), $"invalid saved room {invalid}");
+
+        // 每个等概率下标只抽一次。枚举前局房型，覆盖首抽八种摆法和连续两局的全部 56 种组合。
+        var furniture = reordered.Where(map => map.Code is >= 17 and <= 24).ToArray();
+        foreach (var source in furniture)
+        {
+            Invalid(() => ShortcutRoute.Choose(source.Room, true, (_, _) => 0));
+            for (int previous = 0; previous <= byte.MaxValue; previous++)
+            {
+                var eligible = furniture.Where(map => map.Code != previous).ToArray();
+                for (int slot = 0; slot < eligible.Length; slot++)
+                {
+                    int calls = 0;
+                    int Pick(int min, int limit)
+                    {
+                        Check(++calls == 1 && min == 0 && limit == eligible.Length,
+                            $"furniture room {source.Room} after route {previous} needs one draw of {eligible.Length}");
+                        return slot;
+                    }
+                    byte wire = previous == 0 ? ShortcutRoute.Choose(source.Room, false, Pick)
+                        : ShortcutRoute.Choose(source.Room, false, Pick, (byte)previous);
+                    Check(calls == 1 && wire == eligible[slot].Code,
+                        $"furniture room {source.Room} after route {previous}, slot {slot} returned {wire}");
+                }
+            }
+        }
 
         int[] pool = { 16, 17 };
         foreach (var map in reordered)
             Check(ShortcutRoute.Selected(12, 0, map.Code, 42) == (map.Room is 16 or 17) &&
-                ShortcutRoute.Selected(map.Room + 1, 0, map.Code, 42),
-                $"room {map.Room} remains selectable independently of the random overhaul pool");
+                ShortcutRoute.Selected(8, 0, map.Code, 42) == furniture.Contains(map),
+                $"furniture and random overhaul use separate pools for route {map.Code}");
         for (int slot = 0; slot < pool.Length; slot++)
         {
             int calls = 0;
@@ -270,9 +293,18 @@ internal static class Program
         for (int room = 0; room <= byte.MaxValue; room++)
         {
             int wire = room is >= 1 and <= 6 ? routes[room - 1] : reordered.SingleOrDefault(r => r.Room == room).Code;
-            Check(choices.Contains(room) == (room is 0 or 11 || wire != 0), $"configured room {room}");
+            int normalized = room is 8 or 9 or 10 or 12 or 13 or 14 or 15 ? 7 : room;
+            Check(ShortcutRoute.NormalizeRoom(room) == normalized, $"saved room {room} maps to {normalized}");
+            Check(choices.Contains(normalized) == (room is 0 or 11 || wire != 0), $"configured room {room}");
             if (wire == 0)
+            {
                 Invalid(() => ShortcutRoute.Encode(room));
+                if (room is not (0 or 11))
+                    Invalid(() => ShortcutRoute.Choose(room, false, NoDraw));
+            }
+            else if (normalized == 7)
+                Check(ShortcutRoute.Encode(room) == wire && ShortcutRoute.Selected(8, 0, wire, 999983),
+                    $"saved furniture room {room} keeps its wire code and shares one menu choice");
             else
                 Check(ShortcutRoute.Encode(room) == wire && ShortcutRoute.Choose(room, false, NoDraw) == wire &&
                     ShortcutRoute.Selected(room + 1, 0, wire, 999983), $"manual room {room}");
@@ -296,9 +328,10 @@ internal static class Program
             bool screen = screenRoom >= 0, annex = plainRoom > 0 || screenRoom > 0;
             bool full = screen || annex || reorder.Layout != 0, known = code is 0 or 3 || full;
             int room = reorder.Layout != 0 ? reorder.Room : screen ? screenRoom : plainRoom;
+            bool shuffled = code is >= 17 and <= 24;
             Check(ShortcutRoute.Restaurant(code) == full && ShortcutRoute.Known(code) == known &&
                 ShortcutRoute.Passage(code) == annex && ShortcutRoute.HasScreen(code) == screen &&
-                ShortcutRoute.ReorderLayout(code) == reorder.Layout, $"route {code}");
+                ShortcutRoute.IsFurniture(code) == shuffled && ShortcutRoute.ReorderLayout(code) == reorder.Layout, $"route {code}");
             if (full)
                 Check(ShortcutRoute.Encode(room, screen) == code && ShortcutRoute.Room(code) == room, $"room {code}");
             else
@@ -307,8 +340,9 @@ internal static class Program
                 for (int choice = -1; choice <= 4; choice++)
                     for (int seed = 0; seed < 4; seed++)
                     {
-                        bool roomMatch = room == 0 ? expansion == 0 : expansion == room + 1 ||
-                            (room <= 5 && expansion == 1) || (pool.Contains(room) && expansion == 12);
+                        bool roomMatch = shuffled ? expansion == 8 :
+                            room == 0 ? expansion == 0 :
+                            expansion == room + 1 || (room <= 5 && expansion == 1) || (pool.Contains(room) && expansion == 12);
                         bool holeMatch = screen ? choice == 1 || choice == (seed < 2 ? 2 : 3) : choice == 0;
                         Check(ShortcutRoute.Selected(expansion, choice, code, seed) == (full && roomMatch && holeMatch),
                             $"expansion {expansion}, screen {choice}, route {code}, seed {seed}");
@@ -334,7 +368,8 @@ internal static class Program
             Invalid(() => ShortcutRoute.Encode(invalid));
             Invalid(() => ShortcutRoute.Encode(invalid, true));
             Invalid(() => ShortcutRoute.Room(invalid));
-            Check(!ShortcutRoute.Known(invalid) && ShortcutRoute.ReorderLayout(invalid) == 0,
+            Check(!ShortcutRoute.Known(invalid) && !ShortcutRoute.IsFurniture(invalid) &&
+                !ShortcutRoute.Selected(8, 0, invalid, 0) && ShortcutRoute.ReorderLayout(invalid) == 0,
                 $"out-of-range route {invalid}");
         }
         foreach (int invalid in new[] { -1, 4, int.MaxValue })
@@ -353,7 +388,7 @@ internal static class Program
         foreach (int invalid in new[] { int.MinValue, -1, 999984, 999985, 999999, int.MaxValue })
             Check(!ShortcutRoute.Fits(invalid, true, false) && !ShortcutRoute.Fits(invalid, false, true) &&
                 !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 25, invalid) &&
-                !ShortcutRoute.Selected(12, 0, 26, invalid) &&
+                !ShortcutRoute.Selected(12, 0, 26, invalid) && furniture.All(m => !ShortcutRoute.Selected(8, 0, m.Code, invalid)) &&
                 reordered.All(m => !ShortcutRoute.Selected(m.Room + 1, 0, m.Code, invalid)),
                 "invalid restaurant seed");
         foreach (string device in new[] { "Microwave", "Microwave (1)", "PlugWithCord (3)", "Outlet (13)",
@@ -368,7 +403,9 @@ internal static class Program
             Check(ShortcutRoute.SkipAnnexCopy(gift, "ActiveForHolidays") &&
                 !ShortcutRoute.SkipAnnexCopy(gift, null), $"exclude only the holiday prop above a device {gift}");
         Check(!ShortcutRoute.SkipAnnexCopy("gift2", "ActiveForHolidays"), "keep shelf decorations");
-        Console.WriteLine($"Checked 256 room values and route bytes, six expansions with or without a divider, {reordered.Length} layouts, both random pools, 0-17 players, both themes and both sides.");
+        Console.WriteLine($"Checked 256 room values and route bytes, six expansions with or without a divider, " +
+            $"{manual.Length} manual maps, {reordered.Length} layouts, all 56 furniture transitions, " +
+            "three random pools, 0-17 players, both themes and both sides.");
     }
 
     private static void CheckErrorCodes()
