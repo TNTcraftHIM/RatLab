@@ -13,6 +13,8 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    private static readonly Vector3 BarTunnel = new(2.75f, .124f, -10.61f);
+
     // 没画完的餐厅：两种状态都用真身试。白的那半老鼠直着穿过家具，厨师照样被挡，厨师的手够得到桌子底下的老鼠。
     private static IEnumerator CheckUnfinishedDiner()
     {
@@ -52,6 +54,7 @@ internal static partial class RoomChecks
         if (GameManager.instance.GetControlledPlayerController() != rat)
             ReorderLab.SwitchSide();
         yield return Delay(.25f);
+        UnfinishedKitchenWall(rat, "painted");
         yield return ReorderWalk("unfinished-rat-through-white-high-table", rat, new[] { P(13.30f, 5.03f), P(15.15f, 5.03f) }, null,
             oneWay: true);
         yield return UnfinishedPush(rat, P(6.75f, -9.30f), Vector3.left, 75);
@@ -84,6 +87,15 @@ internal static partial class RoomChecks
         ReorderLab.SwitchSide();
         yield return Delay(.25f);
         yield return ReorderWalk("unfinished-rat-through-white-bar", rat, new[] { P(6.75f, -9.30f), P(4.30f, -9.30f) }, null,
+            oneWay: true);
+        UnfinishedKitchenWall(rat, "white");
+        // 从洞内试着横穿隔墙，再沿原通道走出。向吧台一侧行走不需要提前清掉厨房一侧的碎屑。
+        var inside = P(BarTunnel.x, BarTunnel.z);
+        yield return UnfinishedPush(rat, inside, Vector3.forward, 30);
+        var stopped = rat.CharacterController.bounds.center;
+        Check($"unfinished white bar tunnel stops a sideways push, actual {stopped:F3}",
+            Mathf.Abs(stopped.z - BarTunnel.z) < .10f && Mathf.Abs(stopped.x - BarTunnel.x) < .10f);
+        yield return ReorderWalk("unfinished-rat-out-of-bar-tunnel", rat, new[] { inside, P(3.6f, BarTunnel.z) }, null,
             oneWay: true);
         yield return UnfinishedPush(rat, P(13.30f, 5.03f), Vector3.right, 75);
         Check("unfinished rat is stopped by the painted high table", rat.CharacterController.bounds.center.x < 14.2f);
@@ -135,6 +147,34 @@ internal static partial class RoomChecks
         NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(1) + 1, true);
         yield return ReorderBookView("unfinished");
         Room.Trace($"UNFINISHED CHECKS COMPLETE failures={_failed}");
+    }
+
+    // 从吧台向厨房看，鼠洞与门之间有两段原墙。贴墙背柜的底座也是鼠道的一部分，不能把它和前柜一起穿掉。
+    private static void UnfinishedKitchenWall(RatController rat, string phase)
+    {
+        var body = rat.CharacterController;
+        var plinth = GameObject.Find("new_bar")?.transform.Find("Plane.154/Plane.155")?.GetComponent<Collider>();
+        bool Solid(Collider c) => !Physics.GetIgnoreLayerCollision(body.gameObject.layer, c.gameObject.layer) &&
+            !Physics.GetIgnoreCollision(body, c);
+        foreach (var direction in new[] { Vector3.forward, Vector3.back, Vector3.up })
+            Check($"unfinished {phase} bar tunnel at {BarTunnel:F3} blocks {direction}",
+                plinth && plinth.enabled && !plinth.isTrigger && Solid(plinth) &&
+                plinth.Raycast(new Ray(BarTunnel, direction), out var hit, .14f) && hit.distance > .095f);
+        foreach (var (z, wall) in new[] { (-8f, "wall (24)"), (-6f, "wall (32)") })
+        {
+            var hits = Physics.RaycastAll(new Vector3(4f, .124f, z), Vector3.left, 2.4f, ~0, QueryTriggerInteraction.Ignore);
+            Check($"unfinished {phase} plinth and kitchen wall both block the rat at z={z}",
+                hits.Any(h => h.collider == plinth && Mathf.Abs(h.point.x - 3.26f) < .02f && Solid(h.collider)) &&
+                hits.Any(h => h.collider.transform.root.name == wall && Mathf.Abs(h.point.x - 2.2f) < .02f && Solid(h.collider)));
+        }
+        // 原洞口可有待咬掉的碎屑，厨房门也可能关着。只查有没有额外的固定障碍封路。
+        bool Clear(Vector3 at, Vector3 half, string allowed) => !Physics.OverlapBox(at, half, Quaternion.identity,
+            ~0, QueryTriggerInteraction.Ignore).Any(c => c.transform.root.name != allowed && !c.attachedRigidbody &&
+                !c.GetComponentInParent<PlayerController>() && Solid(c));
+        Check($"unfinished {phase} keeps the bar rat hole open behind its debris",
+            Clear(BarTunnel, new Vector3(1.1f, .06f, .055f), "Debris (1)"));
+        Check($"unfinished {phase} keeps the kitchen doorway clear of fixed walls",
+            Clear(new Vector3(2f, 1.25f, -4f), new Vector3(.28f, 1.15f, .4f), "WorkingDoor (5)"));
     }
 
     // 画好的那半三处拉歪：阶梯凳 0.60、1.20、1.78 米，瞭望椅座面 1.80 米，南门框只歪外观。
@@ -567,6 +607,7 @@ internal static partial class RoomChecks
 
     private static void UnfinishedRestored()
     {
+        UnfinishedKitchenWall(Exercises.Mice[0], "restored");
         var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         var bar = GameObject.Find("new_bar");
         var stool = UnfinishedFind("kruk_round", 6.89f, -9.21f);

@@ -162,12 +162,13 @@ internal static class NativeNorth
     private static void Recess(Transform root, Transform wood)
     {
         var moving = _book.BookCaseTransform;
-        Model(moving, new Vector3(.58f, .965f, 1));
+        var slider = Model(moving, new Vector3(.58f, .965f, 1));
         var adjacent = Model(_fixed, new Vector3(.25f, 1, 1));
         // 固定柜体和顶端书堆按原柜的局部包围盒分开承重，留出 12 号管前的落脚处。
         var cabinet = adjacent.AddComponent<BoxCollider>();
-        cabinet.center = new Vector3(-.121f, .229f, 0);
-        cabinet.size = new Vector3(.58f, 3.398f, 1.843f);
+        // 下沿停在原书格底面 y=.256，北端能从柜下向东钻出。
+        cabinet.center = new Vector3(-.121f, .3665f, 0);
+        cabinet.size = new Vector3(.58f, 3.123f, 1.843f);
         var books = adjacent.AddComponent<BoxCollider>();
         books.center = new Vector3(-.130f, 2.105f, .116f);
         books.size = new Vector3(.507f, .353f, .523f);
@@ -176,15 +177,45 @@ internal static class NativeNorth
         Panel(root, wood, Quaternion.LookRotation(Vector3.up, Vector3.right),
             new(-5.555f, 3.35f, 6.8675f), new(.48f, .056f, 3.865f));
         Panel(root, wood, Quaternion.LookRotation(Vector3.right, Vector3.forward),
-            new(-5.33f, 1.6515f, 7.7675f), new(.03f, 3.343f, 2.065f));
+            new(-5.33f, 1.839f, 7.7675f), new(.03f, 2.968f, 2.065f));
         Panel(root, wood, Quaternion.LookRotation(Vector3.forward, Vector3.left),
-            new(-5.5435f, 1.6515f, 8.5475f), new(.407f, 3.343f, .405f));
+            new(-5.5435f, 1.839f, 8.5475f), new(.407f, 2.968f, .405f));
 
-        // 原书格有鼠可进入的空隙。随动盒把书柜包成实心，拉书前也不能从书格钻入夹层。
+        // 只封住拱顶 y=.224 以上的书格。上沿仍在 3.27，拉书前不能从书格钻入夹层。
         Guard = moving.gameObject.AddComponent<BoxCollider>();
-        var center = new Vector3(-5.55f, 1.6245f, 5.90f) + (moving.position - Closed);
+        var center = new Vector3(-5.55f, 1.747f, 5.90f) + (moving.position - Closed);
         Guard.center = moving.InverseTransformPoint(center);
-        Guard.size = new Vector3(.36f, 3.291f, 1.87f);
+        Guard.size = new Vector3(.36f, 3.046f, 1.87f);
+        Tunnel(root, wood, slider.transform, adjacent.transform, center.z);
+    }
+
+    private static void Tunnel(Transform root, Transform wood, Transform slider, Transform adjacent, float z)
+    {
+        // Cube.494 的局部 Y 是柜深，Z 是高度。单独抵消柜身的压缩，保留原拱。
+        // 原轴心高 1.9171，底边埋进地面 17～20 mm。抬到南端贴地，北端拱内的斜面也能让鼠通过。
+        const string foot = "bookcase/Cube.494";
+        var arch = slider.Find(foot);
+        arch.localScale = new Vector3(1, 1 / slider.localScale.x, 1 / slider.localScale.y);
+        arch.position = new Vector3(-5.448f, 1.9171f + .017f, arch.position.z);
+        adjacent.Find(foot).gameObject.SetActive(false);
+
+        // 原拱净宽 .2348，沿 Z 滑动时两侧始终对齐。底座实测外沿 x=-5.7365～-5.1595。
+        const float left = -5.5774f, right = -5.3426f;
+        Side(-5.7365f, left);
+        Side(right, -5.1595f);
+        void Side(float x0, float x1)
+        {
+            var side = slider.gameObject.AddComponent<BoxCollider>();
+            side.center = slider.InverseTransformPoint(new Vector3((x0 + x1) / 2, .1645f, z));
+            side.size = new Vector3((x1 - x0) / slider.localScale.x, .371f / slider.localScale.y, 1.87f);
+        }
+
+        // 固定柜下只用一层木套。外面比活动底座各宽 1 cm，顶面高到 .355，避免重面。
+        // 从夹层前板 z=6.735 接到末端板 z=8.345，距北墙踢脚线还留 .405 米供鼠向东转身。
+        var facing = Quaternion.LookRotation(Vector3.forward, Vector3.left);
+        Panel(root, wood, facing, new((-5.747f + left) / 2, .1675f, 7.54f), new(left + 5.747f, .375f, 1.61f));
+        Panel(root, wood, facing, new((right - 5.149f) / 2, .1675f, 7.54f), new(-5.149f - right, .375f, 1.61f));
+        Panel(root, wood, Quaternion.identity, new(-5.46f, .2895f, 7.54f), new(right - left, .131f, 1.61f));
     }
 
     private static void Lights(Transform root, Transform source)

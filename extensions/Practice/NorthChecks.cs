@@ -56,6 +56,24 @@ internal static partial class RoomChecks
         yield return Delay(.45f);
     }
 
+    // 原柜底拱洞沿 Z 轴。走过开启后的最北端，再向东拐出夹层，避开纸箱和北墙。
+    private static readonly Vector3[] NorthTunnelWalk =
+    {
+        new(-5.46f, 0, 4.65f), new(-5.46f, 0, 8.54f), new(-4.90f, 0, 8.54f)
+    };
+
+    // 原版鼠身直径 20 cm，和传菜间一样让探测底面离地 1 cm。
+    private static bool NorthRatTunnel()
+    {
+        var height = Vector3.up * .11f;
+        for (int i = 1; i < NorthTunnelWalk.Length; i++)
+            if (Physics.OverlapCapsule(NorthTunnelWalk[i - 1] + height, NorthTunnelWalk[i] + height,
+                .10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                .Any(c => !c.attachedRigidbody && !c.GetComponentInParent<PlayerController>()))
+                return false;
+        return true;
+    }
+
     private static void NorthFixtures(string phase, int variant, BookInteractable book, bool opened)
     {
         bool active = variant is 6 or 10 or NativeEastLoop.Layout;
@@ -86,9 +104,11 @@ internal static partial class RoomChecks
             var model = shelf.Find("RatLab · Bookcase");
             var meshes = shelf.GetComponentsInChildren<MeshRenderer>();
             var solids = shelf.GetComponentsInChildren<MeshCollider>(true);
+            // 固定柜的旧底座会堵住出口。仅收起显示副本，复原时仍应找回所有原件。
+            int visible = active && shelf == adjacent ? parts - 1 : parts;
             Expect($"{shelf.name} original solids and visible parts", solids.Length == parts &&
                 solids.All(c => c.enabled && c.gameObject.activeInHierarchy == !active) &&
-                meshes.Length == parts && meshes.All(m => m.enabled) &&
+                meshes.Length == visible && meshes.All(m => m.enabled) &&
                 (active ? model && Near(model.localScale, scale) && Near(model.localPosition, Vector3.zero) &&
                     meshes.All(m => m.transform.IsChildOf(model) && !m.forceRenderingOff) : !model));
         }
@@ -96,15 +116,16 @@ internal static partial class RoomChecks
         Shelf(adjacent, 37, new Vector3(.25f, 1, 1));
         var supports = adjacent.GetComponentsInChildren<BoxCollider>();
         Expect("fixed bookcase and stack support", active ? supports.Length == 2 &&
-            supports.Any(c => c.enabled && Near(c.bounds.center, new Vector3(-5.235f, 1.68f, 7.872f)) &&
-                Near(c.bounds.size, new Vector3(.145f, 3.398f, 1.843f))) &&
+            supports.Any(c => c.enabled && Near(c.bounds.center, new Vector3(-5.235f, 1.8175f, 7.872f)) &&
+                Near(c.bounds.size, new Vector3(.145f, 3.123f, 1.843f))) &&
             supports.Any(c => c.enabled && Near(c.bounds.center, new Vector3(-5.233f, 3.556f, 7.756f)) &&
                 Near(c.bounds.size, new Vector3(.127f, .353f, .523f))) : supports.Length == 0);
         var guard = NativeNorth.Guard;
-        Expect("single moving guard", moving.GetComponents<BoxCollider>().Length == (active ? 1 : 0) &&
-            (active ? guard && guard.enabled && guard.transform == moving &&
-                Near(guard.size, new Vector3(.36f, 3.291f, 1.87f)) &&
-                Near(guard.bounds.center, new Vector3(-5.55f, 1.6245f, opened ? 7.39f : 5.90f)) : !guard));
+        Expect("moving guard covers the shelves above the arch", active
+            ? moving.GetComponents<BoxCollider>().Length == 1 && guard && guard.enabled && !guard.isTrigger &&
+                guard.transform == moving && Near(guard.size, new Vector3(.36f, 3.046f, 1.87f)) &&
+                Near(guard.bounds.center, new Vector3(-5.55f, 1.747f, opened ? 7.39f : 5.90f))
+            : !guard && moving.GetComponentsInChildren<BoxCollider>(true).Length == 0);
         if (variant != 0 && !active)
             return; // 其它布局可能移动暖气、办公室和任务点。
         Expect("radiator, underground tunnel and tube", Near(Find("radiator").position,
@@ -137,6 +158,23 @@ internal static partial class RoomChecks
             (paper.name == "RatLab · Floor plan") == active);
         if (!active || !hall)
             return;
+        var original = moving.Find("bookcase/Cube.494");
+        var arch = moving.Find("RatLab · Bookcase/bookcase/Cube.494");
+        // 原底座内沿净宽 23.48 cm。按两端贴地后的网格包围盒核对显示，防止只挖空碰撞盒。
+        const float halfWidth = .2348f / 2;
+        var middle = new Vector3(NorthTunnelWalk[0].x, .11f, moving.position.z);
+        bool Side(Vector3 direction) => Physics.RaycastAll(middle, direction, .20f, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore).Any(h => h.collider.transform.IsChildOf(moving) &&
+                Mathf.Abs(h.distance - halfWidth) < .003f);
+        Expect("visible arch keeps the original opening", arch && original &&
+            arch.GetComponent<MeshFilter>().sharedMesh == original.GetComponent<MeshFilter>().sharedMesh &&
+            Near(arch.lossyScale, original.lossyScale) &&
+            Near(arch.GetComponent<MeshRenderer>().bounds.center, new Vector3(-5.448f, .1735f, moving.position.z)));
+        Expect("both tunnel sides follow the bookcase at the original width", Side(Vector3.left) && Side(Vector3.right));
+        Expect("20 cm rat fits under both bookcase arches and out the far side", NorthRatTunnel());
+        Expect("the rat cannot cut through the books", Physics.OverlapCapsule(
+            new Vector3(-5, 1.24f, moving.position.z), new Vector3(-5.95f, 1.24f, moving.position.z),
+            .10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Contains(guard));
         var finish = Find("wall (46)").Find("Plane.021").GetComponent<MeshRenderer>().sharedMaterial;
         var timber = Find("plankje (4)").GetComponent<MeshRenderer>().sharedMaterial;
         bool Face(float x, float y, Material material, float distance)
@@ -157,7 +195,7 @@ internal static partial class RoomChecks
         Expect("no dining or rear changes", !NativeReorder.LongTableMoved && !NativeReorder.BackRoomsSwapped);
         var torch = hall.transform.Find(NativeNorth.TorchName);
         Expect("single threshold, two lights and one lit torch beside the dining entrance",
-            hall.GetComponentsInChildren<MeshRenderer>().Length == 26 &&
+            hall.GetComponentsInChildren<MeshRenderer>().Length == 29 &&
             hall.GetComponentsInChildren<Light>().Length == 3 && torch && torch.gameObject.activeInHierarchy &&
             Near(torch.position, NativeNorth.TorchPoint) && !torch.GetComponentInChildren<Collider>() &&
             torch.GetComponentsInChildren<Renderer>().Length == 3 &&
@@ -169,6 +207,7 @@ internal static partial class RoomChecks
 
     private static IEnumerator NorthOpen(BookInteractable book, RatController rat)
     {
+        yield return ReorderWalk("north-closed-tunnel", rat, NorthTunnelWalk, null, oneWay: true);
         // 定位到旧夹点附近。直接调用原拉书动作，验证原动画和位移，不把这一步算作瞄准检查。
         ReorderPosition(rat, new Vector3(-5.50f, 0, 4.21f), Vector3.forward);
         yield return Delay(.35f);
@@ -180,11 +219,13 @@ internal static partial class RoomChecks
         book.CompleteInstantInteraction(rat);
         float deadline = Time.unscaledTime + Mathf.Max(3f, book.MoveTime * 2 + 1);
         float last = book.BookCaseTransform.position.z;
-        bool clear = true;
+        bool clear = true, tunnelClear = true;
         while (Time.unscaledTime < deadline)
         {
             yield return null;
             var p = book.BookCaseTransform.position;
+            Physics.SyncTransforms();
+            tunnelClear &= NorthRatTunnel();
             clear &= Mathf.Abs(p.x + 5.62f) < .003f && p.z >= last - .001f && p.z <= 7.381f &&
                 !rat.IsStuck && LayoutDrills.Flat(rat.CharacterController.bounds.center -
                     new Vector3(-5.5f, 0, 4.21f)).magnitude < .10f;
@@ -193,8 +234,10 @@ internal static partial class RoomChecks
                 break;
         }
         yield return Delay(.18f);
+        Check("north rat tunnel stays clear while the bookcase slides", tunnelClear);
         Check("north book slides north without moving the rat", clear && book.IsOpenVar.Value &&
             Near(book.BookCaseTransform.position, new Vector3(-5.62f, 1.400215f, 7.38f)) &&
             !book.CanBeInteractedBy(rat));
+        yield return ReorderWalk("north-open-tunnel", rat, NorthTunnelWalk, null, oneWay: true);
     }
 }

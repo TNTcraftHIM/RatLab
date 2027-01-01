@@ -359,7 +359,10 @@ internal static class NativeUnfinishedDiner
             {
                 if (!Furniture.Any(prefix => item.name.StartsWith(prefix, StringComparison.Ordinal)))
                     continue;
-                var solid = item.GetComponentsInChildren<Collider>().Where(Ghostable).ToArray();
+                // 吧台背柜的底座自带通往厨房的鼠洞。保留原网格的两侧内壁和拱顶，外观仍随家具变白。
+                var tunnel = item.name == "new_bar" ? item.Find("Plane.154/Plane.155") : null;
+                var solid = item.GetComponentsInChildren<Collider>()
+                    .Where(part => part.transform != tunnel && Ghostable(part)).ToArray();
                 if (solid.Length == 0)
                     continue;
                 var box = solid[0].bounds;
