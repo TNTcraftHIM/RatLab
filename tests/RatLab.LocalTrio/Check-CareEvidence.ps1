@@ -28,6 +28,14 @@ function Test-CareKey([string]$Stage) {
     }
 }
 
+$null = Read-SeatRecord $patient "careSudoku actor=$($patient.actor) key=E cell=[0-8],[0-8] value=0/1 heldClear=True" 'native Sudoku'
+$slip = Read-SeatRecord $patient "careSlip actor=$($patient.actor) key=E fill=(?<fill>$number) released=True" 'slip cancellation'
+$fill = Read-SeatNumber $slip.fill
+if ($fill -lt .5 -or $fill -ge 1) { throw 'Expected a partial slip before the rescue' }
+foreach ($action in 1,3) {
+    $null = Read-SeatRecord $peers[0] ("careWire epoch=$($seats.epoch) sender=$($patient.client) actor=$($patient.actor) " +
+        "bytes=$($RatLabWire.Slip) slip=$action") "slip action $action"
+}
 Test-CareTone $helper cage
 Test-CareKey cage
 foreach ($peer in $peers) {

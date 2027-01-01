@@ -153,7 +153,7 @@ $care = './.artifacts/trio-care'
 ./tests/RatLab.LocalTrio/run.ps1 -Scenario Care -Destination $care -Run
 ~~~
 
-- [开笼](Care.cs)先经原生抓持和送笼。助手按住 E 并提前按提示键，核对只有厨师收到笼门警报、进度继续、成功救援得一分。
+- [开笼](Care.cs)先经原生抓持和送笼。笼内客机按住 E 填一格数独，移开准星时不会接着钻缝。松手重按，读到一半取消。房主应只收到本人的一次开始和一次取消。满条后的随机结果由[模拟场景](../RatLab.Smoke/CageSlipScenarios.cs)核对。接着助手按住 E 并提前按提示键，核对只有厨师收到笼门警报、进度继续、成功救援得一分。
 - [拆夹与治疗](CareTraps.cs)让原版鼠夹碰撞触发眩晕。助手拆夹时早按。伤鼠长按 Q 自救到 40% 后松手，助手在一秒内按住 E 接力并早按。检查开笼上报、护理请求、两次痛叫事件及清场。
 - [预警音](Care.cs)只统计 `TimingCheck.Step` 内调用 FMOD 的原生 `GameScreen.AlertSound`，核对音源与操作端的 `GameCamera` 同位。开笼、拆夹和自行包扎各在出题前 1～350 毫秒触发一次。接力不重响，厨师收到的笼门警报另计。静音下只检查调用，不验证真人听感。
 - 实机日志交给 [Check-CareEvidence.ps1](Check-CareEvidence.ps1)，离线合成与反例见 [Test-CareEvidence.ps1](Test-CareEvidence.ps1)。两项新增场景的脚本检查均不能替代实际三端运行。

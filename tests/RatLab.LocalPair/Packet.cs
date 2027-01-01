@@ -63,6 +63,7 @@ internal sealed class Packet
     internal byte Choice => _data[Head];
     internal byte Action => _data[Head];
     internal ulong SabotageTarget => BitConverter.ToUInt64(_data, Head);
+    internal (ulong Actor, byte Action) Slip => (BitConverter.ToUInt64(_data, Head), _data[Head + sizeof(ulong)]);
 
     internal Packet(FastBufferReader reader, bool fromServer)
     {

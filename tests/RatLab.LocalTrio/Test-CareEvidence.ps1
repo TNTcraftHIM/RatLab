@@ -20,6 +20,15 @@ function New-CareLog([string]$Role, [bool]$Swap) {
     $lines += "care r=1 epoch=52 local=$($clients[$Role]) job=$job actor=$($actors[$Role]) chef=101/0 tarot=$patient/$($clients[$pilot]) partner=$helper/$($clients[$partner])"
     $lines += 'voice stage=care1 mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
     $lines += 'OK three peers agree on assignments and builds'
+    if ($Role -eq $pilot) {
+        $lines += "careSudoku actor=$patient key=E cell=4,5 value=0/1 heldClear=True"
+        $lines += "careSlip actor=$patient key=E fill=0.5020 released=True"
+    }
+    if ($cook) {
+        foreach ($action in 1,3) {
+            $lines += "careWire epoch=52 sender=$($clients[$pilot]) actor=$patient bytes=$($RatLabWire.Slip) slip=$action"
+        }
+    }
     if ($Role -eq $partner) {
         $lines += "careTone stage=cage actor=$helper lead=350 event=AlertSound atCamera=True"
         $lines += 'careKey stage=cage held=E tap=C ms=52 before=0.4120 after=0.4360'
@@ -62,6 +71,17 @@ if ($synthetic) {
 $first = Get-Content -LiteralPath "$dir/$Token-one.log" -Encoding utf8
 $pilot,$partner = if ($first -cmatch ' care r=1 .* job=Tarot ') { 'one','two' } else { 'two','one' }
 Test-SeatWire
+Test-SeatRejection $pilot 'key=E cell=' 'key=Q cell=' 'native Sudoku'
+Test-SeatRejection $pilot 'value=0/1' 'value=0/2' 'native Sudoku'
+Test-SeatRejection $pilot 'heldClear=True' 'heldClear=False' 'native Sudoku'
+Test-SeatRejection $pilot 'key=E fill=[\d.,]+' 'key=E fill=1' 'partial slip'
+Test-SeatRejection $pilot 'released=True' 'released=False' 'slip cancellation'
+Test-SeatRejection host 'careWire epoch=\d+' 'careWire epoch=0' 'slip action 1'
+Test-SeatRejection host 'sender=\d+ actor=' 'sender=0 actor=' 'slip action 1'
+Test-SeatRejection host 'actor=\d+ bytes=' 'actor=99999999 bytes=' 'slip action 1'
+Test-SeatRejection host 'bytes=\d+ slip=1' 'bytes=6 slip=1' 'slip action 1'
+Test-SeatRejection host 'slip=3' 'slip=1' 'slip action 3'
+Test-SeatRejection host 'slip=3' 'slip=2' 'slip action 3'
 Test-SeatRejection host 'reports=1 alert=True' 'reports=0 alert=True' 'scored rescue'
 Test-SeatRejection $partner 'alert=False saved=1' 'alert=True saved=1' 'scored rescue'
 Test-SeatRejection $partner 'stage=cage held=E' 'stage=cage held=Q' 'input cage'

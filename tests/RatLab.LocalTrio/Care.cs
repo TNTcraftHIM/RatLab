@@ -18,7 +18,7 @@ public sealed partial class TrioProbe
     private const string Tag = "care", PilotJob = "Tarot", ChefJob = "Listen";
     internal static Vector2 Move => Vector2.zero;
     private static readonly Vector3 Lane = new(-10.887f, 0, -3.924f);
-    private static int _alerts, _pulses, _starts, _stops, _untrap, _treat, _cries, _squeaks;
+    private static int _alerts, _slips, _pulses, _starts, _stops, _untrap, _treat, _cries, _squeaks;
     private static double _injury;
     private static bool _listening, _sawAlert;
     [ThreadStatic] private static RatController _timingRat;
@@ -79,7 +79,7 @@ public sealed partial class TrioProbe
 
     private static void ResetMeasurements()
     {
-        _alerts = _pulses = _starts = _stops = _untrap = _treat = _cries = _squeaks = 0;
+        _alerts = _slips = _pulses = _starts = _stops = _untrap = _treat = _cries = _squeaks = 0;
         _chefReady = false;
         _retired = null;
         _warnings = _warningFrame = 0;
@@ -151,6 +151,13 @@ public sealed partial class TrioProbe
             case "Effect" when fromHost && packet.Name("Kind") == "SnarePrompt" && Pilot &&
                 packet.Get<ulong>("Actor") == _actor.NetworkObjectId:
                 break;
+            case "Slip" when Host && _seatRound == 1 && _actor:
+                var slip = packet.Slip;
+                _slips++;
+                _badPacket |= sender != _actor.OwnerClientId || slip.Actor != _actor.NetworkObjectId ||
+                    _slips > 2 || slip.Action != (_slips == 1 ? 1 : 3);
+                Log($"careWire epoch={packet.Epoch} sender={sender} actor={slip.Actor} bytes={packet.Bytes} slip={slip.Action}");
+                break;
             case "Cage" when Host && _shell && _actor:
                 _requests++;
                 _badPacket |= sender != _shell.OwnerClientId || packet.Get<ulong>("Actor") != _shell.NetworkObjectId ||
@@ -199,11 +206,12 @@ public sealed partial class TrioProbe
 
     private static Func<bool> AimUse(Interactable action, Func<Vector3> point)
     {
+        var rat = (RatController)Game.GetControlledPlayerController();
         int stable = 0;
-        return Until("actual helper interactable " + action.name, () =>
+        return Until("actual rat interactable " + action.name, () =>
         {
-            _shell.FirstPersonCameraPosition.LookAt(point());
-            stable = Offered(_shell, action) ? stable + 1 : 0;
+            rat.FirstPersonCameraPosition.LookAt(point());
+            stable = Offered(rat, action) ? stable + 1 : 0;
             return stable >= 2;
         }, 5);
     }
@@ -249,6 +257,49 @@ public sealed partial class TrioProbe
         return AimUse(door, () => entry.bounds.center);
     }
 
+    private static IEnumerable<Func<bool>> CancelSlip(TrapRatInteractable cage)
+    {
+        var board = cage.GetComponentInChildren<SudokuObject>();
+        var cell = board.GetComponentsInChildren<SudokuNumberInteractable>()
+            .Where(c => c.CanBeInteractedBy(_actor) && board.GetValue(c.GridX, c.GridY) == 0)
+            .OrderBy(c => (c.transform.position - board.transform.position).sqrMagnitude).First();
+        // Same in-cage position as the Sudoku lesson. Leave the original puzzle intact.
+        var spot = Vector3.MoveTowards(cage.RatTargetTransform.position, board.transform.position, .16f);
+        _actor.TeleportTo(spot, Quaternion.LookRotation(cell.transform.position - spot - Vector3.up * .085f));
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+        yield return AimUse(cell, () => cell.transform.position);
+        var use = InputController.instance.PlayerInput.actions["Interact_Use"];
+        var bar = Canvas.GetScreen<GameScreen>().StatusBar;
+        bool Held() => Keyboard.current.eKey.isPressed && use.IsPressed();
+        int Value() => board.GetValue(cell.GridX, cell.GridY);
+        Keys(Key.E);
+        yield return Until("E fills the selected Sudoku cell", () => Held() && Value() == 1);
+        int clearFrames = 0;
+        yield return Until("look away from the puzzle with E still down", () =>
+        {
+            _actor.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(cage.transform.forward + Vector3.up);
+            clearFrames = _actor.PossibleInteractables.Any(a => a && a.InteractionKey == InteractionKey.Use) ? 0 : clearFrames + 1;
+            return clearFrames >= 2;
+        });
+        bool clear = Held() && !_actor.GetCurrentInteractable() && bar.transform.parent.localScale == Vector3.zero;
+        Require("one digit without starting a slip", clear && Value() == 1 && _actor.IsInCage());
+        Log($"careSudoku actor={_actor.NetworkObjectId} key=E cell={cell.GridX},{cell.GridY} value=0/{Value()} heldClear={clear}");
+        Keys();
+        yield return Until("release E before trying a slip", () => !Keyboard.current.eKey.isPressed && !use.IsPressed());
+
+        // Cancel at half a bar so a real escape cannot take away the helper's rescue.
+        Keys(Key.E);
+        yield return Until("fresh E starts a partial slip", () => Held() && bar.fillAmount is >= .5f and < 1f &&
+            bar.transform.parent.localScale.x > 0, 4);
+        float fill = bar.fillAmount;
+        Keys();
+        yield return Until("release E clears the slip", () => !Keyboard.current.eKey.isPressed && !use.IsPressed() &&
+            bar.fillAmount == 0 && bar.transform.parent.localScale == Vector3.zero);
+        Require("cancelled slip leaves the rat inside", Live && _actor.IsInCage() && !cage.CageDoorInteractable.IsOpenVar.Value);
+        Log($"careSlip actor={_actor.NetworkObjectId} key=E fill={fill:F4} released={!use.IsPressed()}");
+    }
+
     private static IEnumerable<Func<bool>> OpenCage()
     {
         var cage = Game.RatCage;
@@ -270,6 +321,11 @@ public sealed partial class TrioProbe
             cage.StartInteract(_chef);
         yield return Until("native capture", () => _actor.IsInCage() && !_actor.IsHeldByChef &&
             !_chef.HeldRat && !door.IsOpenVar.Value && !_shell.IsInCage() && Freed() == 0);
+        if (Pilot)
+            foreach (var wait in CancelSlip(cage))
+                yield return wait;
+        if (Host)
+            yield return Until("one slip start and stop", () => _slips == 2 && Live);
         if (Partner)
             yield return AimDoor(door);
         _listening = true;
