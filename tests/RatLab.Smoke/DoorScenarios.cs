@@ -69,6 +69,8 @@ internal static partial class Scenarios
             body.transform.position = center + offset;
             Chef.SyncedVelocity.Value = step;
             door.transform.localRotation = Quaternion.Euler(0, 0, angle);
+            door.transform.rotation = door.transform.parent.rotation * door.transform.localRotation;
+            door.transform.right = door.transform.rotation * new Vector3(1);
             door.Push(angle, Chef.OwnerClientId);
             door.Push(0, ghost);
             Require(door.IsFullyOpen == protectedPassage, scenario);
@@ -81,6 +83,25 @@ internal static partial class Scenarios
         Close(90, new Vector3(-.67f, 0, .05f), west, false, "the same position is clear when the leaf opens east");
         Close(90, new Vector3(.67f, 0, .05f), Vector3.zero, true, "the east swing protects a stationary chef inside the arc");
         Close(-90, new Vector3(-1.2f, 0, .55f), Vector3.zero, false, "the far corner beside the latch is outside the arc");
+
+        // T62, west door. The stock controller stopped 528 mm from the sill before the leaf opened.
+        float skin = body.skinWidth;
+        body.skinWidth = .08f;
+        var hinge = door.transform.position;
+        var panel = new Collider { bounds = new Bounds(hinge + new Vector3(-.6f), new Vector3(1.2f, 2.9f, .095826f)) };
+        door.Parts = new[] { panel };
+        Close(-90, new Vector3(.528f, 0, -.036f), Vector3.zero, true, "a chef stopped against the closed panel can start walking");
+        Close(-90, new Vector3(.54f, 0, -.036f), Vector3.zero, false, "a gap beyond the closed panel allows the ghost to close");
+        Close(-90, new Vector3(.8f, 0, -.036f), Vector3.zero, false, "stepping away frees the door immediately");
+
+        // A projecting handle should count only where its solid collider actually reaches the capsule.
+        var handle = new Collider { bounds = new Bounds(hinge + new Vector3(-.9f, 0, .08f), new Vector3(.12f, .1f, .08f)) };
+        door.Parts = new[] { panel, handle };
+        Close(-90, new Vector3(.59f, 0, .3f), Vector3.zero, true, "a solid handle can stop the chef before reaching the panel");
+        Close(-90, new Vector3(.59f, 0, -.2f), Vector3.zero, false, "a handle off to one side cannot hold the whole door");
+        handle.isTrigger = true;
+        Close(-90, new Vector3(.59f, 0, .3f), Vector3.zero, false, "a trigger cannot stop the chef");
+        body.skinWidth = skin;
         body.WorldExtents = extents;
         Chef.SyncedVelocity.Value = Vector3.zero;
     }

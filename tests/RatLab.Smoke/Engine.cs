@@ -475,6 +475,7 @@ namespace UnityEngine
     public class CharacterController : Component
     {
         public float minMoveDistance = .001f;
+        public float skinWidth;
         // The rat's scaled world capsule is twice its local radius and starts above the floor.
         public float radius = .05f;
         public Vector3 WorldExtents = new(.1f, .12f, .1f);

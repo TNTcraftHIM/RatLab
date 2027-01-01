@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using RatLab.API;
 using Unity.Netcode;
@@ -8,6 +9,8 @@ namespace RatLab.QoL;
 [HarmonyPatch(typeof(BigRotatingDoorInteractable), "__rpc_handler_1837078540")]
 internal static class RoomDoor
 {
+    private static readonly List<Collider> Parts = new();
+
     [HarmonyPrefix]
     private static bool Receive(NetworkBehaviour target, __RpcParams rpcParams)
     {
@@ -31,14 +34,15 @@ internal static class RoomDoor
             return false;
 
         foreach (var chef in game.ChefControllers)
-            if (chef && !chef.IsBotVar.Value && Round.ControlledPlayer(chef.OwnerClientId) == chef && InDoorway(leaf, angle, chef))
+            if (chef && !chef.IsBotVar.Value && Round.ControlledPlayer(chef.OwnerClientId) == chef && InDoorway(door, angle, chef))
                 return false;
         return true;
     }
 
-    private static bool InDoorway(Transform leaf, float angle, ChefController chef)
+    private static bool InDoorway(BigRotatingDoorInteractable door, float angle, ChefController chef)
     {
         // 原餐厅 door_inside 的原点在门槛中心，局部 Y 沿门宽，X 垂直门面。门轴在一侧门柱的半高处。
+        var leaf = door.transform;
         var frame = leaf.parent;
         var hinge = leaf.position - frame.position;
         float pivot = Vector3.Dot(hinge, frame.up);
@@ -52,8 +56,14 @@ internal static class RoomDoor
         float radius = body.extents.x;
         if (InSwing(pivot, angle, across, depth, radius))
             return true;
+        bool betweenPosts = Mathf.Abs(across) <= Mathf.Abs(pivot);
         if (Mathf.Abs(depth) <= radius)
-            return Mathf.Abs(across) <= Mathf.Abs(pivot);
+            return betweenPosts;
+        float reach = chef.MaxGrabDistance;
+        if (Mathf.Abs(depth) > reach)
+            return false;
+        if (betweenPosts && TouchesClosedDoor(door, chef.CharacterController, body, depth, across - pivot))
+            return true;
 
         // ChefController.FixedUpdate 同步每步位移。忽略停步后的衰减余量。
         var step = chef.SyncedVelocity.Value;
@@ -63,8 +73,35 @@ internal static class RoomDoor
 
         // 斜进时人可能还在门柱外。按行进方向量到门面交点的水平距离，避免沿墙远远经过也挡住关门。
         float shift = -depth / forward * Vector3.Dot(step, frame.up);
-        float reach = chef.MaxGrabDistance;
         return Mathf.Abs(across + shift) <= Mathf.Abs(pivot) && depth * depth + shift * shift <= reach * reach;
+    }
+
+    private static bool TouchesClosedDoor(BigRotatingDoorInteractable door, CharacterController controller,
+        Bounds body, float depth, float along)
+    {
+        // 厨师顶住关着的门再松开走路键，开稳时还没迈步。把胶囊轴随门扇转到当前姿态，查门板和把手。
+        var leaf = door.transform;
+        var probe = leaf.position + leaf.right * depth + leaf.up * along;
+        float radius = body.extents.x;
+        // 原版 Move 留出皮肤宽度，不足最小步长的间隙无法继续贴近。
+        float contact = radius + controller.skinWidth + controller.minMoveDistance;
+        door.GetComponentsInChildren(false, Parts);
+        bool touching = false;
+        foreach (var part in Parts)
+        {
+            if (!part.enabled || part.isTrigger)
+                continue;
+            // 原门板是非凸网格，不能直接调用 Collider.ClosestPoint。
+            var box = part.bounds;
+            probe.y = Mathf.Clamp(box.center.y, body.min.y + radius, body.max.y - radius);
+            if ((box.ClosestPoint(probe) - probe).sqrMagnitude <= contact * contact)
+            {
+                touching = true;
+                break;
+            }
+        }
+        Parts.Clear();
+        return touching;
     }
 
     private static bool InSwing(float pivot, float angle, float across, float depth, float radius)

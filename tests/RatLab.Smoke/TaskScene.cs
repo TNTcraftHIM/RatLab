@@ -128,6 +128,14 @@ public class BigRotatingDoorInteractable : Interactable
     public bool IsFullyOpen => IsOpenVar.Value && Mathf.Abs(OpenAmountVar.Value) == NormalOpenAmount;
     public BigRotatingDoorInteractable(float x, float z) => transform.position = new Vector3(x, 1.45f, z);
     public override bool CanBeInteractedBy(PlayerController po) => Available;
+    public Collider[] Parts = Array.Empty<Collider>();
+    public void GetComponentsInChildren<T>(bool includeInactive, List<T> results) where T : class
+    {
+        results.Clear();
+        foreach (var part in Parts)
+            if (part is T hit && (includeInactive || part.gameObject.activeInHierarchy))
+                results.Add(hit);
+    }
 
     // The fixture supplies the settled native angle, including the side of the hinge.
     [MethodImpl(MethodImplOptions.NoInlining)]
