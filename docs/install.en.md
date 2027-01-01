@@ -384,13 +384,15 @@ By default, each caged rat adds 15% to hunger drain and sprint cost for free rat
 
 **Get the gun.** When you select Gunslinger, the game tries to give you the restaurant’s only gun. Any regular bullets already loaded stay in the gun.
 
-**Recall the gun in multiplayer.** With empty hands, tap **Left Shift** or **RT**. The original gun returns with its regular bullets. Everyone sees a puff of smoke where it was lying and another by your hand. You cannot recall it while someone else holds it, while carrying an item or a rat, during a timed interaction or duel, or while stunned after losing a duel.
+**Recall the gun in multiplayer.** With empty hands, tap **Left Shift** or **RT**. The original gun returns with its regular bullets. Everyone sees a puff of smoke where it was lying and another by your hand. You cannot recall it while someone else holds it, while carrying an item or a rat, during a timed interaction or duel, or while the duel result is on screen.
 
 Only a successful recall starts the separate **90-second cooldown**. The host can set it to **30–180 seconds** under **F8 → Chef → Gunslinger → Gun recall cooldown (s)**. Duel cooldown is independent.
 
 **Load in the restaurant.** Aim the gun at a loose bullet on the floor and follow the reload prompt.
 
-**Start a duel.** Hold the gun, even if empty. A thin red laser sight shows where you’re aiming whenever a duel is ready. Aim at a free rat and a faint white ring appears on it. Only you can see the line and the ring. Tap **Sprint** once (Left Shift or RT by default) and the ring tightens. The duel and its cooldown both start once it closes. Your aim is about three rats wide, and any exposed part of a rat is enough. A rat in the center of your crosshair takes priority. Walls, furniture and other rats get in the way, and decoys don't count. If no rat has a ring, you see a small puff of smoke. That costs no cooldown, so you can try again right away.
+**Start a duel.** Hold the gun, even if it’s empty. When the duel is ready, a thin red line runs from the muzzle to your crosshair. A faint white ring marks the rat in your sights. Only you can see the line and ring. The preview hides the ring for a nearly invisible Wisp or a Puppeteer disguised as an item. Tap **Sprint** (Left Shift or RT by default) to challenge. Your aim is about three rats wide. A rat in the center takes priority. Walls, furniture and other rats block your aim. Decoys don’t count. A miss leaves a puff of smoke and costs no cooldown. Try again once the flash ends.
+
+**If the chef locks onto you,** you’ll hear a short warning and see the edges of the screen flash red. Turning off flashes keeps the sound. Both players can still move during the **0.25-second** lock. The duel cooldown starts when you enter the room.
 
 Neither player can be in a timed interaction. Wait for the cooldown and the result message to end before challenging again.
 
@@ -399,9 +401,9 @@ A yellow wet-floor sign stands where each player left, with the time remaining a
 - **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. A shot that just misses the rat still counts, but cover blocks it. These shots never use your regular bullets. Unused duel shots expire.
 - **Rat** — You run at 3 m/s. Slip under the long prep table in the center or double back around the barrels and stacked crates on either side. Dodge every shot or run out the clock to win.
 
-A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **2 regular bullets**. They load directly into the gun if held. The chef's remaining duel cooldown is cut in half. Duel hits do not kill rats or count toward kill achievements.
+A hit wins the duel, even on the last shot. Both players stop for **0.3 seconds** and the chef can’t fire again. Then both return alive to their starting spots. The chef earns **2 regular bullets**. They load directly into the gun if held. The chef's remaining duel cooldown is cut in half. Duel hits do not kill rats or count toward kill achievements.
 
-If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 1.5 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
+If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 1.5 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels an undecided duel. No bullet or stun is applied, and the cooldown keeps running.
 
 ### Exiler
 

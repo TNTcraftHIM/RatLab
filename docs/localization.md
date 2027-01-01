@@ -102,12 +102,12 @@
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 分析脚印、本次已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。鼠看 `hunt.warning` 的剩余秒数。追猎中关押至少 3 只时，鼠看 `hunt.silent`，厨师看 `hunt.silent-chef` |
-| 枪手、激光瞄准器、发起决斗、召回枪 | Gunslinger, Laser sight, Duel, Recall gun | [枪手](design.md#枪手)持枪瞄准一只鼠，按冲刺键就发起决斗，空弹也能用。提示用 `duel.aim`，落空用 `duel.miss`。空手时按召回条件显示「召回枪」 |
+| 枪手、激光瞄准器、发起决斗、召回枪 | Gunslinger, Laser sight, Duel, Recall gun | [枪手](design.md#枪手)持枪瞄准一只鼠，按冲刺键就发起决斗，空弹也能用。操作说明用 `gunslinger.use`，落空用 `duel.miss`。空手时按召回条件显示「召回枪」 |
 | 放逐者、放逐 | Exiler, Banish | 怎么选人见[放逐者](design.md#放逐者)。 |
-| {0:F1} 秒，剩 {1} 发 | {0:F1}s, {1} shots left | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `duel.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
-| 打中了！得 {0} 发子弹 | Hit! You get {0} bullets. | 枪手看 `duel.win`，鼠方看 `duel.hit`，结果只显示 1.25 秒。两端和开局教学都从 [DuelSupply](../src/RatLab.Advanced/DuelSupply.cs) 读取奖励，当前为 2 发 |
-| 中枪了！厨师得 {0} 发子弹 | Hit! Chef gets {0} bullets. | 鼠方的 `duel.hit`，和上一行同时显示 |
-| 枪已掉落，普通子弹不变 | Gun dropped, ammo unchanged | 决斗弹打空用 `duel.empty`，超时用 `duel.timeout`，鼠方用 `duel.escape`。双方都显示厨师的眩晕时长，默认 1.5 秒。取消另用 `duel.cancelled` |
+| {0:F1} 秒，剩 {1} 发 | {0:F1}s, {1} shots left | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `gunslinger.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
+| 打中了！得 {0} 发子弹 | Hit! You get {0} bullets. | 枪手看 `gunslinger.win`，奖励数取自 [DuelSupply](../src/RatLab.Advanced/DuelSupply.cs)。命中后 0.3 秒显示「挑战结束，等待回场」（`orders.card-return`），回场后改为「已回到原地」（`gunslinger.back`），保留 1.25 秒 |
+| 中枪了！厨师得 {0} 发子弹 | Hit! Chef gets {0} bullets. | 鼠方的 `gunslinger.hit`，和上一行同时显示 |
+| 子弹打光，晕 {0:0.##} 秒 | Out of shots. Stunned for {0:0.##}s. | 打空用 `gunslinger.empty`，超时用 `gunslinger.timeout`，鼠方用 `gunslinger.escape`。双方都显示厨师的剩余眩晕时间。取消用 `gunslinger.cancelled` |
 | 为自己抽牌、替队友抽牌 | Draw for self, Draw for ally | `tarot.action`、`tarot.ally-action` 跟随准星，代抽时 `tarot.ally` 显示目标名。鼠、内鬼和幽灵能看牌，厨师不收牌。所有收件人都能看见抽牌者、受牌鼠和相关搭档的名字 |
 | 最后一次翻牌 | Final draw | `tarot.last-action` 跟随嘲讽键。首次死亡的塔罗师可自救一次，`tarot.last` 说明抽到天使就复活，否则仍是幽灵 |
 | 倒吊人、教皇 | The Hanged Man, The Hierophant | `hangedman` 表示受牌鼠进笼或出笼。`hierophant` 要求闭笼中有鼠，笼外也能救人 |
