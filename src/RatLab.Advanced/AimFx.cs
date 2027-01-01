@@ -40,9 +40,9 @@ internal static class AimFx
     internal static bool GambleLit(ChefController chef) => _gamble && _ring && _ring.activeSelf && chef &&
         _owner == chef && chef.IsSpawned && AimRules.RingLit(_until, chef.NetworkManager.ServerTime.Time);
 
-    // 本机这只鼠此刻就在亮着的圈里、会被抽到。两项查法都和房主抽人是同一处。
+    // 原版维护本机正在读条的对象。只有房主结算远端玩家时才需遍历场景。
     internal static bool GambleThreatens(RatController rat) => GambleLit(_owner) &&
-        Gamble.CanDraw(rat, _origin, (int)Gambler.RingRadius) && !RatStatus.Interacting(rat);
+        Gamble.CanDraw(rat, _origin, (int)Gambler.RingRadius) && !rat.GetCurrentInteractable();
 
     internal static void Play(Cast cast)
     {

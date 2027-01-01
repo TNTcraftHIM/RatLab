@@ -222,7 +222,7 @@ internal static class AimFx
         AimRules.RingLit(_gamble.Until, chef.NetworkManager.ServerTime.Time);
     // The same question the host asks when it draws, with the chef's body at the ring's center.
     internal static bool GambleThreatens(RatController rat) => GambleLit(_gamble.Owner) &&
-        Gamble.CanDraw(rat, _gamble.Body, (int)Gambler.RingRadius) && !RatStatus.Interacting(rat);
+        Gamble.CanDraw(rat, _gamble.Body, (int)Gambler.RingRadius) && !rat.GetCurrentInteractable();
     internal static void Clear() => _gamble = default;
     internal static void Preview(ChefController chef) { }
 }
