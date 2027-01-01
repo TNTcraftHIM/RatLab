@@ -4,7 +4,21 @@ using System.Runtime.CompilerServices;
 using UnityEngine;
 
 public struct RatReport { public int CaughtCount, DeadCount, FreeCount; }
-public struct ScoreData { public bool IsChefData; public ulong ClientId; }
+public enum ScoreDataField_Rat { RatsFreed, FoodEaten, GoalsCompleted, TimesTrapped }
+public struct ScoreData
+{
+    public bool IsChefData;
+    public ulong ClientId;
+    public int Value1, Value2, Value3, Value4;
+    public int GetValue(ScoreDataField_Rat field) => field switch
+    {
+        ScoreDataField_Rat.RatsFreed => Value1,
+        ScoreDataField_Rat.FoodEaten => Value2,
+        ScoreDataField_Rat.GoalsCompleted => Value3,
+        ScoreDataField_Rat.TimesTrapped => Value4,
+        _ => -1
+    };
+}
 
 public class FakePlayer : Component
 {

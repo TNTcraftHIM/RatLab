@@ -46,6 +46,7 @@ internal static class LocalView
     private static void ResetInteractions()
     {
 #if !RATLAB_PRACTICE
+        KickPrompt.Reset();
         SelfCare.Reset();
         CaughtTrap.Clear();
         CageCheck.Reset();
@@ -314,6 +315,7 @@ internal static class LocalView
                 ResetCards();
                 HuntSound.Reset();
 #if !RATLAB_PRACTICE
+                KickPrompt.Reset();
                 SelfCare.Draw(false);
 #endif
             }
@@ -352,6 +354,10 @@ internal static class LocalView
         }
 
         var actor = game.GetControlledPlayerController();
+#if !RATLAB_PRACTICE
+        // 本帧分析脚印会收起提示，已经用过的这次按键不能再起脚。
+        var kickChef = Hunt.CanAnalyze ? null : actor as ChefController;
+#endif
         if (Duel.Contains(actor) || Gamble.Contains(actor))
             WispVisual.Reset();
         else
@@ -368,6 +374,7 @@ internal static class LocalView
         bool playing = Matches(actor) && canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen;
 #if !RATLAB_PRACTICE
         SelfCare.Draw(playing && _state.Phase == Phase.Match);
+        KickPrompt.Draw(playing ? kickChef : null);
 #endif
         if (!playing)
         {

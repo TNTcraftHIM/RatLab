@@ -4,3 +4,6 @@ Tasks = false
 MoveEmptyCage = false
 ExpandedGoals = false
 GoalLock = false
+
+[Chef]
+TaskKick = false

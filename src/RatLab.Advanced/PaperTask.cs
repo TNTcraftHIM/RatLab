@@ -33,6 +33,9 @@ internal static class PaperTask
 
     internal static Component Nearest() => Open ? _rack : null;
 
+    // 只退张数，下一次 ServiceTask.Tick 照常同步。各只鼠的抽纸间隔不变。
+    internal static void Rewind(int pulls) => Status -= pulls;
+
     internal static void Receive(ulong sender, ulong actor)
     {
         // 进度要到本帧稍后才汇总。最后一张时两只鼠同帧抽，只记先到的那一张。

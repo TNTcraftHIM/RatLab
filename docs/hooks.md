@@ -12,7 +12,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 **正式联机登记五项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。下表只列正式项目编入的入口。共享入口仍可能包含隔离试验使用的分支，正式房规不会启用那些分支。
 
-厨师和老鼠的 `FixedUpdate` 各有一对前后缀。`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，两个后缀分别处理队友续治和鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和两个后缀。抓鼠请求共有三个前缀，分别处理持有校验、隐身和套身。后缀核对真人接手机器厨师扣住的鼠。
+厨师和老鼠的 `FixedUpdate` 各有一对前后缀。`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，两个后缀分别处理队友续治和鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和两个后缀。抓鼠请求的前缀处理持有校验、隐身、套身和抓取前状态。后缀分别核对机器厨师交接和[整局抓取次数](#房主整局统计)。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -92,6 +92,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | PlayerController.PerformInteractions | 前 | 猜碗期间从厨师原版候选中只保留本阶段可揭的碗或可抓的目标鼠。入局鼠、披物和被扣留的鼠清空候选，仍由原版收尾。决斗双方仅保留厨师的这把枪的射击交互。厨师隐身或短晕时清空候选，保留原生取消流程。瞄准笼身且无原版候选时，`CageMove.OfferBody` 尝试补入笼门。抱鼠时仅在无候选或只有本人放鼠时追加复位，送笼等操作优先。最后由 `Hunt.Interact` 读取交互键，已有交互或使用键候选时不分析脚印，不改候选 |
 | Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | [CloakGuard](../src/RatLab.Advanced/CloakGuard.cs) 在追抓阶段只允许当事厨师按原版条件抓目标鼠，房主复核距离、朝向和遮挡。拒绝决斗中、短晕、未完全显形或读条中的受限抓取。守望者走近接手须瞄准。折返成功后仅本次自动交接免去手动瞄准 |
 | Advanced | RatPickupInteractable.PickUpRatServerRpc | 后 | 近身接手时，[Sentry.Taken](../src/RatLab.Advanced/Sentry.Hold.cs) 确认真人厨师与原鼠已双向抓持才撤回机器。折返交接由 `Recall.Apply` 收尾 |
+| Advanced | RatPickupInteractable.PickUpRatServerRpc | 前、后 | [RoundSummary](../src/RatLab.Advanced/RoundSummary.cs) 在房主端先记下未被抱的鼠。原方法执行后，厨师和鼠互相确认持有才计一次。同步重入不重复计数 |
 | Advanced | RatPickupInteractable.CanBeInteractedBy | 后 | 躲碗期间两只鼠都不占用厨师的交互键，保留拿起碗的操作 |
 | Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | 房主拦截隔碗抓取。命中傀儡师时按伪装类型转抓鼠替身或拿走原物。先通过禁抓与隐身检查，交接失败不抓本体 |
 | Advanced | RatPickupInteractable.GetText | 后 | [PropHint](../src/RatLab.Advanced/PropHint.cs) 确认双向持有后，让厨师看到拿起原物的提示 |
@@ -156,7 +157,9 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | Interactable.StartInteract | 前 | 披物或穿脱当帧禁止直接启动交互，仍允许原版停止旧交互 |
 | Advanced | Interactable.LateUpdate | 前 | [交互计时](../src/RatLab.Advanced/InteractionTimer.cs)在各端记录已开始的鼠方长按读条，再由房主判断是否暂停主线任务装置。松开取消仍走原版 |
 | Advanced | SinkOverflow.Update | 前 | 锁内暂停水槽蓄水及溢出判定 |
-| Advanced | BeerTapGoal.Update | 前 | [GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在任务锁定时暂停原版放空啤酒的进度。`ServicePour.Owns` 保留共享判断，正式局不接管酒头 |
+| Advanced | BeerTapGoal.Update | 前 | [GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在任务锁定时暂停原版放空啤酒的进度。接酒只在隔离试验中启用 |
+| Advanced | OpenFaucetInteractable.__rpc_handler_1907421309 | 前、后 | [ValveKick](../src/RatLab.Advanced/ValveKick.cs) 核对发送者、真人厨师引用和距离，恢复读取位置。原版确实关阀后才减 `FillAmountVar`，厨房、洗手间分别计次 |
+| Advanced | BeerTapInteractable.__rpc_handler_3004362759 | 前、后 | 同样复核关阀。三个酒头共用 `BeerTapGoal.TimeOpenAmount` 和回退次数。两种阀门都要复查局次、任务锁和完成状态 |
 | Advanced | GasLeakGoal.Update | 前 | 暂停根据已开阀门比例判定漏气任务完成 |
 | Advanced | Computer.Update | 前 | 暂停按当前题号判定电脑任务完成 |
 | Advanced | SafeInteractable.Update | 前 | 暂停保险箱密码核对和输码超时 |
@@ -253,6 +256,12 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [搬笼](../src/RatLab.Advanced/CageMove.cs)复用 `NetworkTransform.Teleport` 与 `LocationVar`，成功后用原生位置标记提示所有人。[LocalView.Receive](../src/RatLab.Advanced/LocalView.cs) 处理后续状态时，若笼体坐标迟到，调用 `MinimapCamera.ScheduleMinimapUpdate` 补刷地图，不重复发地点提示。实际操作只认本帧目标，[不能搬的原因](../src/RatLab.Advanced/CageHint.cs)允许读取上一帧的瞄准结果，适应原版界面和准星检测顺序。`RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
 - 房间列表使用 Steam 大厅成员数。部分邀请走原版直连，连接数与大厅成员数可能不一致。容量设置没有额外的踢人功能。
 
+## 房主整局统计
+
+[RoundSummary](../src/RatLab.Advanced/RoundSummary.cs) 随房主的 `Round.Started` 开始记录，独立于职业、任务和回退开关。清理职业前取实际流派。`Round.Ended` 时，同一局的房主仍在且原版已给出胜负，才向本机日志写一行 `[RatLab.Round]`。不传给其他玩家，不记姓名、连接编号或个人战绩。
+
+记录版本、开局鼠数、厨师流派、地图类别、胜方和对局秒数。`goals` 按原版清单逐项查 `GoalCompleted`，`grabs` 计上述成功抓取，`rescues` 合计原版鼠方 `RatsFreed`，量的是开门时笼内鼠数。缺失值写 `?`，鼠方成绩行数与开局不符时不报部分救援数。
+
 ## 不另打补丁的路径
 
 - [塔罗师](../src/RatLab.Advanced/Tarot.cs)生前用 `Session.RequestTarot` 发送身体号和按键时刻。准星目标失效时取消。高塔确认放物成功后才用 `ShowAlertClientRpc` 报点，放物失败且抽牌双方仍有效时按剩余牌率补抽。死神先放物并复核身体，随后调用原版 `KillMeServerRpc`。
@@ -270,6 +279,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [机器厨师](../src/RatLab.Advanced/Patrol.cs)由房主驱动，巡逻、追鼠，扣住一只就停步。真人拿物或抱鼠时它仍在活动。[BreathAudio.UpdateWarden](../src/RatLab.Advanced/BreathAudio.cs)保留真人脚步，另在机器厨师脚下播放脚步声，不触发真人震动。侦察轮廓和警觉只认真人。
 - [守望者](../src/RatLab.Advanced/Sentry.cs)与赌徒一样要求全员同版、真人单厨和至少一只鼠。机器厨师沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。机器厨师从站立眼高向下俯视 14°，视野随它移动和转向。至少两个鼠身可见点通过视野、距离与遮挡检查就算看见，立即追最近的可见鼠。同一身体连续可见满 0.6 秒后，再核对 `ChefBot.InteractDistance`、手到身体的净空及抓取保护。只在实际扣鼠后亮[红眼](../src/RatLab.Advanced/StandIn.cs)，向守望者提示机器厨师所在位置。
 - [空手折返](../src/RatLab.Advanced/Recall.cs)读条默认 0.8 秒，期间机器停步、停止警戒，真人不能手动抓取。复核 `RecallLand` 的厨师与截止时刻，解除读条锁，再由房主对仍被扣的同一只鼠执行原版 `PickUpRatServerRpc`。核对 `HeldRat` 与 `HeldByVar`，随后移除机器厨师，由拥有端传送。对照持有同步先于落地消息、扣留到期、落点受阻和萨满落雷中断。
+- [任务回退](protocol.md#任务回退)由 [LocalView](../src/RatLab.Advanced/LocalView.cs) 调用 [KickPrompt](../src/RatLab.Advanced/KickPrompt.cs)，只在使用键空闲时借用厨师的抓鼠提示和读条。[CounterKick](../src/RatLab.Advanced/CounterKick.cs) 识别铃、电脑和纸架。复查松手、移开准星、墙后目标、原版交互抢占和换局清理。
 - [开笼时机判定](../src/RatLab.Advanced/CageCheck.cs)读取 `CageDoorInteractable` 的 `InteractionTime`、`FillAmountVar`、`InteractingPlayer`，监听 `IsTimingVar` 区分每次长按。失误按原版 `ShowAlertClientRpc` 报出笼位，不写开门状态、进度或救援分。开笼、拆夹和治疗的预告音由 [TimingCheck](../src/RatLab.Advanced/TimingCheck.cs) 在操作端播放，复用 `AudioManager.ButtonHover`。
 - [鼠夹预览](../src/RatLab.Advanced/TrapPreview.cs)调用原版私有实例方法 `Placeable.GetFreePlacePosition()`，其返回类型是 `Vector3?`。只在能放置时绘制原版鼠夹的半透明模型。预览不参与碰撞，实际放置仍由原版重新求点。鼠夹触发后厨师可见原地标记，警报音沿用原版。其他眩晕不加鼠夹标记。
 - [LobbySync](../src/RatLab.API/LobbySync.cs) 由 `Panel.LateUpdate` 驱动。进入大厅时登记 NGO 命名消息、状态变化和断线回调，房主另订阅停服。离厅时清空界面快照。正常开局只给退出大厅时尚未上报的原连接保留补报机会，到 `Round.Active` 生效为止。`Round.Started` 回调结束后清理报告。断线、换网络实例或卸载时清理旧登记。详见[大厅协议](protocol.md#大厅同步)。
@@ -301,7 +311,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | [ServicePourHooks](../src/RatLab.Advanced/Trials/ServicePourHooks.cs) | `BeerTapInteractable.CanBeInteractedBy` 与 `__rpc_handler_3004362759` 前缀，`AlcoholInteractable.__rpc_handler_1264822390` 前后缀，酒头与酒流的 `GetText` 后缀 | 6 |
 | [ServiceSinksHooks](../src/RatLab.Advanced/Trials/ServiceSinksHooks.cs) | `SinkOverflow.Update` 转译器，`OpenFaucetInteractable.CanBeInteractedBy` 前缀和 `__rpc_handler_1907421309` 前后缀 | 4 |
 
-两个 RPC 各有一对前后缀，另有 `SinkOverflow.Update` 仍被正式任务锁使用。因此排除这 13 处注册后，正式目标减少 10 个。`Computer.GeneratePuzzles`、`PushableBottle.InteractionTime`、`PushableBottle.GetText`、`PushableBottle.GetStatusBarText` 四处在项目中单独排除。下列记录也包括未移出联机项目的共享代码。
+这 13 处注册共用 11 个原版目标。其中 `SinkOverflow.Update` 仍被正式任务锁使用，水龙头和酒头的两个 RPC 处理器仍被任务回退使用。排除试验后，独立目标减少 8 个。`Computer.GeneratePuzzles`、`PushableBottle.InteractionTime`、`PushableBottle.GetText`、`PushableBottle.GetStatusBarText` 四处在项目中单独排除。下列记录也包括未移出联机项目的共享代码。
 
 - 门缝、两桌吹烛、接酒、两边放水保留编号 1003～1006。仅独立测试使用 `ServiceTask.DrawExperimental`。正式抽签与查询都排除这些编号。
 - [厨房门](../src/RatLab.Advanced/ServiceGoals.cs)按同两扇门的小开角度和持续时长判定。[两桌吹烛](../src/RatLab.Advanced/TableCandles.cs)按桌型分别计数。

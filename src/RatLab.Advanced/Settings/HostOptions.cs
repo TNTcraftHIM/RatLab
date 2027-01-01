@@ -45,7 +45,7 @@ internal sealed class HostOptions
     private readonly Option _priority, _ovens, _toilets, _heist, _paper, _relight;
     private readonly Option _poisonAlarm, _fastPoison, _cageHunger;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
-    private readonly Option _traps, _poisonTraps, _cageCheck, _cage, _carry;
+    private readonly Option _traps, _poisonTraps, _cageCheck, _cage, _carry, _taskKick;
 
     public HostOptions(ConfigFile config)
     {
@@ -75,6 +75,7 @@ internal sealed class HostOptions
         _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage");
         _cageHunger = new Option(config, "Match", "CageHunger", "host.cage-hunger");
         _carry = new Option(config, "Chef", "QuickCarry", "host.carry");
+        _taskKick = new Option(config, "Chef", "TaskKick", "host.task-kick");
     }
 
     public bool Fill => _all.Enabled;
@@ -102,6 +103,7 @@ internal sealed class HostOptions
     public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
     public bool FastPoison => Requested && _fastPoison.Enabled;
     public bool QuickCarry => Requested && _carry.Enabled;
+    public bool TaskKick => _taskKick.Enabled;
     public bool MovingCage => Requested && _cage.Enabled;
     public bool CageHungerEnabled => Requested && _cageHunger.Enabled;
     public bool Allows(Job job) => RoleRuntime.Of(job) is { } role && RoleRuntime.Offers(role);
@@ -203,6 +205,8 @@ internal sealed class HostOptions
         _carry.Draw(panel);
         _cage.Draw(panel);
         _skills.CageCooldown.Draw(panel);
+        _taskKick.Draw(panel);
+        panel.Note(Text.Label("chef.task-kick"));
         panel.Page(Text, "page.cooldowns", _skills.Cooldowns);
     }
 

@@ -136,6 +136,8 @@ public sealed partial class PairProbe
             rats.Concat(chefs).All(Selected));
         Require("MoveEmptyCage defaults on and respects the host opt-out",
             config.TryGetEntry<bool>("Match", "MoveEmptyCage", out var move) && (bool)move.DefaultValue && move.Value == !Host);
+        Require("TaskKick defaults on and only the host opts out",
+            config.TryGetEntry<bool>("Chef", "TaskKick", out var kick) && (bool)kick.DefaultValue && kick.Value == !Host);
         Require("cage timing defaults on but follows the local role switch before play",
             config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
             (bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck") == Host);
@@ -145,7 +147,7 @@ public sealed partial class PairProbe
             NumberPresets.All(n => RoleBook.Number(n.Role, n.Key).Value == (Host ? n.Host : n.Guest)));
         static byte Flag(string name) => Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), name));
         Require("advanced channel and feature flags", (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
-            Flag("Phone") == PhoneFeature && Flag("CageCheck") == CageCheck);
+            Flag("Phone") == PhoneFeature && Flag("CageCheck") == CageCheck && Flag("TaskKick") == 128);
     }
 
     private static void CheckDispatch()
@@ -374,6 +376,7 @@ public sealed partial class PairProbe
         var target = phone.WantedNumber;
         Require("both peers use host phone and cage timing", Convert.ToByte(Read(State, "Features")) == ExpectedFeatures &&
             Convert.ToByte(Read(_session, "Features")) == ExpectedFeatures && Convert.ToByte(Read(_module, "Features")) == ExpectedFeatures &&
+            !(bool)Read(_module, "TaskKickEnabled") &&
             phone.IsSpawned && phone.NetworkManager == Net &&
             Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<bool>("Match", "RandomPhone", out var preset) &&
             preset.Value == Host);

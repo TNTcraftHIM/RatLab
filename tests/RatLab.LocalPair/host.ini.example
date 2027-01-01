@@ -9,12 +9,13 @@ GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
 RandomPhone = true
-# Both default on. Keep the features byte at the phone and cage timing bits.
+# Keep the features byte at the phone and cage timing bits.
 FastPoison = false
 PoisonTraps = false
 
 [Chef]
 QuickCarry = true
+TaskKick = false
 
 # All 20/20 roles read their own section (Mole is recruited and has no switch).
 [scout]

@@ -70,6 +70,21 @@ namespace RatLab.Advanced
         public static void Receive(ulong sender, ulong actor) => Pulls.Add((sender, actor));
     }
 
+    internal static class KickAction
+    {
+        public static readonly List<(ulong Sender, byte Action, ulong Target, UnityEngine.Vector3 Direction)> Requests = new();
+        public static void Receive(ulong sender, byte action, ulong target, UnityEngine.Vector3 direction) =>
+            Requests.Add((sender, action, target, direction));
+    }
+
+    internal static class TaskKick
+    {
+        // 只记录送达和清场。次数是否符合本局难度由正式任务检查。
+        public static readonly List<(byte Bell, byte Computer, byte Paper)> Received = new();
+        public static void Receive(byte bell, byte computer, byte paper) => Received.Add((bell, computer, paper));
+        public static void Reset() => Received.Clear();
+    }
+
     internal static class GambleView
     {
         public static readonly List<GambleNotice> Received = new();

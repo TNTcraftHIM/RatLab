@@ -132,7 +132,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Role = File.ReadAllText(Path.Combine(folder.FullName, ".probe")).Trim();
             int display = Array.IndexOf(args, "-monitor");
             // The archived variant probes cannot be selected via the launcher or the environment.
-            if (Scenario is not ("Expanded" or "Relight") || !Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
+            if (Scenario is not ("Expanded" or "Relight" or "Kick") || !Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
                 args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
                 display < 0 || display + 1 >= args.Length || args[display + 1] != "2" ||
                 !_token.StartsWith("pair17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
@@ -147,7 +147,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                     throw new InvalidOperationException("Alert pictures require Expanded.");
                 _gallery = HudCapture.Gallery(_root, _token);
             }
-            _deadline = Now + 300;
+            _deadline = Now + (KickScenario ? 540 : 300);
             AudioListener.pause = true;
             AudioListener.volume = 0;
             Application.runInBackground = true;
@@ -163,10 +163,15 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             _local = advanced.GetType("RatLab.Advanced.LocalView", true);
             _panel = api.GetType("RatLab.API.Panel", true);
             _lobby = api.GetType("RatLab.API.LobbySync", true);
-            if (Host)
-                InstallDraw(harmony);
-            harmony.Patch(AccessTools.Method(_session, "Handle"),
-                prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveWire)));
+            if (KickScenario)
+                InstallKickProbe(harmony);
+            else
+            {
+                if (Host)
+                    InstallDraw(harmony);
+                harmony.Patch(AccessTools.Method(_session, "Handle"),
+                    prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveWire)));
+            }
             if (Native)
                 ObserveNative(harmony);
             if (CandleScenario || RelightScenario)
@@ -306,16 +311,18 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Put("ready");
         }
         uint previous = 0;
-        for (_round = 1; _round <= (Native ? 3 : 2); _round++)
+        for (_round = 1; _round <= (KickScenario ? 6 : Native ? 3 : 2); _round++)
         {
             yield return Until("both playable in lobby", Lobby, 70);
             yield return Until("both local module reports", ReportsReady, 18);
             ResetRound();
-            if (Native)
+            if (KickScenario)
+                ConfigureKick();
+            else if (Native)
                 ConfigureNative();
             else
                 ConfigurePool();
-            var difficulty = Native && _round == 2 ? GoalDifficulty.Medium : GoalDifficulty.Easy;
+            var difficulty = KickScenario || Native && _round == 2 ? GoalDifficulty.Medium : GoalDifficulty.Easy;
             if (Host)
             {
                 Game.GameModeVar.Value = GameMode.Versus;
@@ -328,8 +335,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             yield return Until("native lobby rules synced", () => Game.GoalCountVar.Value == 3 && Game.GoalDifficultyVar.Value == difficulty &&
                 (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef && Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM);
             yield return Delay(.45f);
-            foreach (var wait in Native ? CheckNativeLobby() : CheckPool())
-                yield return wait;
+            if (!KickScenario)
+                foreach (var wait in Native ? CheckNativeLobby() : CheckPool())
+                    yield return wait;
             Require(Net.NetworkConfig.NetworkTransport is LoopbackTransport && Host == Net.IsHost &&
                 ReportsReady() && !Fresh && Epoch == 0 && Progress == 0, "clean lobby and both Advanced reports");
             yield return Gate("lobby");
@@ -350,22 +358,24 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 (enhanced ? Epoch != 0 && Epoch != previous &&
                     (ulong)Read(Frame, "Actor") == actorId : Epoch == 0) &&
                 (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
-            if (Host && !Native)
+            if (Host && !Native && !KickScenario)
                 Require(Game.RatControllers.Count == 1 && (int)Read(advanced.GetType(), "GoalLockSeconds") == OneRatLockSeconds,
                     $"one rat uses a {OneRatLockSeconds}-second lock");
             previous = Epoch;
-            string identity = Native ? VerifyNativeWorld(enhanced) : RelightScenario ? VerifyRelight() : CandleScenario ? VerifyCandles() :
+            string identity = KickScenario ? VerifyKickWorld() : Native ? VerifyNativeWorld(enhanced) : RelightScenario ? VerifyRelight() : CandleScenario ? VerifyCandles() :
                 PourScenario ? VerifyPour() : SinkScenario ? VerifySinks() : VerifyWorld();
             Log($"identity={identity} chefHere={IsChef}");
             yield return Gate("identity", identity);
             Require(PeerData("identity") == identity, "same world and chosen goals");
-            if (!Native && !ThirdCard && !SinkScenario)
+            if (!KickScenario && !Native && !ThirdCard && !SinkScenario)
                 foreach (var wait in VerifySupply())
                     yield return wait;
-            foreach (var wait in Native ? ExerciseNative(enhanced) : RelightScenario ? ExerciseRelight() : CandleScenario ? ExerciseCandles() :
+            foreach (var wait in KickScenario ? ExerciseKick() : Native ? ExerciseNative(enhanced) : RelightScenario ? ExerciseRelight() : CandleScenario ? ExerciseCandles() :
                 PourScenario ? ExercisePour() : SinkScenario ? ExerciseSinks() : Exercise())
                 yield return wait;
-            if (Native)
+            if (KickScenario)
+                VerifyKickEnd();
+            else if (Native)
                 VerifyNativeWire(enhanced, previous, actorId);
             else if (RelightScenario)
                 VerifyRelightWire();
@@ -386,6 +396,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 Read(_goals, "_current") == null && (int)Read(_restaurant, "Layout") == 0 &&
                 !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "cleared tasks and local session");
             Log($"RETURN epoch={previous} progress={Progress}");
+            if (KickScenario)
+                VerifyKickReset();
             if (Native)
                 VerifyNativeReset();
             if (CandleScenario)

@@ -57,7 +57,7 @@ if ($Pictures) {
     Write-Host "HUD pictures: $gallery"
 }
 if ($goals) { Set-Content -LiteralPath "$local/$token-permit" -Encoding ascii -Value 'Expanded39' }
-$timeout = if ($goals) { 328 } else { 276 }
+$timeout = if ($goals -and $env:RATLAB_GOALS_SCENARIO -ceq 'Kick') { 568 } elseif ($goals) { 328 } else { 276 }
 $peers = @{}
 try {
     foreach ($role in $roles) {

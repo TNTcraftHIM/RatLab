@@ -43,7 +43,7 @@ internal static partial class Scenarios
             Draw();
             Require(PhoneMatches(guest, number) && TaskScene.PhoneShows == shows && messages.Sent.Count == 0 &&
                 Decode<Frame>(UiProbe.LocalFrame).Features == (packet.Length == TaskFrameBytes
-                    ? TaskFeatures.Phone : TaskFeatures.Phone | RoleSwitches),
+                    ? TaskFeatures.Phone | TaskFeatures.TaskKick : TaskFeatures.Phone | RoleSwitches),
                 "neither a duplicate nor an attempted mid-round switch redraws the number or sends a request");
             Game.CurrentGameState.Value = GameState.InLobby;
             Require(StockPhone(guest), "leaving restores the guest's native target and removes the label");

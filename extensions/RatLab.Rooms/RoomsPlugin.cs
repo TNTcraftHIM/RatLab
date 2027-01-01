@@ -91,7 +91,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
 
     private void Unregister() => _options?.Dispose();
 
-    // 初次绑定和重载都先把旧摆法归入「家具乱挪」，否则列表会把旧号退回随机扩建。
+    // 初次绑定和重载先把旧摆法归入「每晚都不一样」，否则旧编号会退回随机扩建。
     private sealed class RoomNumbers : AcceptableValueList<int>
     {
         public RoomNumbers() : base(ShortcutRoute.ConfigRooms()) { }

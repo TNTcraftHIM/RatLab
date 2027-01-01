@@ -128,7 +128,7 @@ public static class GoalExtensions
 public partial class GameManager
 {
     public Level CurrentLevel = new();
-    public readonly V<GoalDifficulty> GoalDifficultyVar = new();
+    public readonly V<GoalDifficulty> GoalDifficultyVar = new(GoalDifficulty.Medium);
     public NetworkList<int> ChosenGoals = new();
     public bool ChosenGoalsContains(GameGoal goal) => ChosenGoals.Contains((int)goal);
     public readonly V<int> RestaurantRatingVar = new();
@@ -356,7 +356,7 @@ public class RotatingDoorInteractable : Interactable { }
 public abstract class GoalDevice : Behaviour, IGameGoalObject
 {
     public abstract GameGoal GameGoal { get; }
-    public bool IsCompleted { get; set; }
+    public virtual bool IsCompleted { get; set; }
     public PlayerController CompletedBy { get; set; }
     public int Updates;
 }
@@ -367,6 +367,7 @@ public class SinkOverflow : GoalDevice
     public V<bool> IsOpenVar = new(), IsOverflownVar = new();
     public V<float> FillAmountVar = new();
     public OpenFaucetInteractable Tap;
+    public override bool IsCompleted { get => IsOverflownVar.Value; set => IsOverflownVar.Value = value; }
     public override GameGoal GameGoal => Location == Location.Kitchen ? GameGoal.OverflowSinkKitchen : GameGoal.OverflowSinkToilet;
 
     public SinkOverflow(Location location = Location.Kitchen, ulong id = 0)
@@ -383,7 +384,7 @@ public class SinkOverflow : GoalDevice
     {
         if (IsOwner && !IsOverflownVar.Value && IsOpenVar.Value)
         {
-            FillAmountVar.Value += UnityEngine.Time.deltaTime / 10f;
+            FillAmountVar.Value += 1f / GameDifficultySettings.Current.SinkOverflowTime * UnityEngine.Time.deltaTime;
             if (FillAmountVar.Value >= 1)
                 IsOverflownVar.Value = true;
         }
@@ -423,9 +424,23 @@ public class OpenFaucetInteractable : Interactable
 public class BeerTapGoal : GoalDevice
 {
     public override GameGoal GameGoal => GameGoal.EmptyBeerTaps;
+    public float TimeOpenAmount;
+    public V<bool> IsCompletedVar = new();
+    public override bool IsCompleted { get => IsCompletedVar.Value; set => IsCompletedVar.Value = value; }
     public BeerTapInteractable[] Handles = System.Array.Empty<BeerTapInteractable>();
     public T[] GetComponentsInChildren<T>() where T : class => Handles as T[];
-    [MethodImpl(MethodImplOptions.NoInlining)] public void Update() => Updates++;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Update()
+    {
+        Updates++;
+        if (!NetworkManager.IsHost || IsCompleted)
+            return;
+        foreach (var tap in Handles)
+            if (tap.IsOpenVar.Value)
+                TimeOpenAmount += UnityEngine.Time.deltaTime;
+        if (TimeOpenAmount >= GameDifficultySettings.Current.BeerTapOpenTime)
+            IsCompletedVar.Value = true;
+    }
 }
 
 public class GasLeakGoal : GoalDevice
@@ -445,6 +460,10 @@ public class ComputerPuzzle
 public class Computer : GoalDevice
 {
     public override GameGoal GameGoal => GameGoal.HackComputer;
+    public V<int> CurrentPuzzleIndexVar = new();
+    public V<Unity.Collections.FixedString64Bytes> CurrentInputVar = new(), PuzzleTextVar = new();
+    public V<bool> IsCompletedVar = new();
+    public override bool IsCompleted { get => IsCompletedVar.Value; set => IsCompletedVar.Value = value; }
     public readonly List<ComputerPuzzle> Puzzles = new();
     public int Count = 4;
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -454,7 +473,17 @@ public class Computer : GoalDevice
         for (int i = 0; i < Count; i++)
             Puzzles.Add(new ComputerPuzzle { InputA = 3, InputB = 12, Result = 15 });
     }
-    [MethodImpl(MethodImplOptions.NoInlining)] public void Update() => Updates++;
+    // The owner publishes the new question or marks the last answer complete on the following Update.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Update()
+    {
+        Updates++;
+        if (!IsOwner || Puzzles.Count == 0)
+            return;
+        if (CurrentPuzzleIndexVar.Value >= Puzzles.Count)
+            IsCompletedVar.Value = true;
+        PuzzleTextVar.Value = IsCompleted ? "label_access_granted" : Puzzles[CurrentPuzzleIndexVar.Value].GetText();
+    }
 }
 
 public class SafeInteractable : GoalDevice
@@ -466,6 +495,19 @@ public class SafeInteractable : GoalDevice
 }
 
 public enum GoalDifficulty { Easy, Medium, Hard }
+// Build 27255890, GameDifficultySettings assets 2081/2083/2082. See docs/research/stock-coverage.md.
+public sealed class GameDifficultySettings
+{
+    public float BeerTapOpenTime, SinkOverflowTime;
+    public int BellRingAmount, ComputerPuzzleCount;
+    private static readonly GameDifficultySettings[] Presets =
+    {
+        new() { BeerTapOpenTime = 30, SinkOverflowTime = 10, BellRingAmount = 10, ComputerPuzzleCount = 3 },
+        new() { BeerTapOpenTime = 45, SinkOverflowTime = 15, BellRingAmount = 15, ComputerPuzzleCount = 4 },
+        new() { BeerTapOpenTime = 60, SinkOverflowTime = 20, BellRingAmount = 20, ComputerPuzzleCount = 6 }
+    };
+    public static GameDifficultySettings Current => Presets[(int)GameManager.instance.GoalDifficultyVar.Value];
+}
 public class SafeButtonInteractable : Interactable
 {
     [MethodImpl(MethodImplOptions.NoInlining)]

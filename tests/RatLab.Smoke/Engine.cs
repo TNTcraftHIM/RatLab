@@ -208,6 +208,14 @@ namespace BepInEx.Configuration
         }
     }
 }
+namespace BepInEx.Logging
+{
+    public sealed class ManualLogSource
+    {
+        public readonly List<object> Entries = new();
+        public void LogInfo(object data) => Entries.Add(data);
+    }
+}
 namespace BepInEx
 {
     public sealed class BepInDependency : Attribute
@@ -224,6 +232,7 @@ namespace BepInEx
     public class BaseUnityPlugin : UnityEngine.TestObject
     {
         public Configuration.ConfigFile Config = new();
+        public Logging.ManualLogSource Logger { get; } = new();
         public PluginInfo Info { get; set; }
     }
 }
@@ -238,7 +247,7 @@ namespace UnityEngine.InputSystem
 
     public sealed class PlayerInput : Component
     {
-        public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new(), ["Interact_Use_2"] = new() };
+        public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new(), ["Interact_Use"] = new(), ["Interact_Use_2"] = new() };
     }
 }
 namespace UnityEngine.UI
@@ -375,6 +384,7 @@ namespace UnityEngine
         public Transform transform = new();
         public bool enabled = true;
         public bool isActiveAndEnabled => enabled;
+        public virtual T GetComponentInParent<T>() where T : class => this as T;
     }
     public class MonoBehaviour : Component { }
     public class Rigidbody : Component
@@ -522,7 +532,7 @@ namespace UnityEngine
         }
         public bool CompareTag(string tag) => tag == Tag;
         public bool TryGetComponent<T>(out T value) where T : class => (value = Parent as T) != null;
-        public T GetComponentInParent<T>() where T : class => Parent as T;
+        public override T GetComponentInParent<T>() => this as T ?? Parent?.GetComponentInParent<T>();
     }
     public class BoxCollider : Collider { public Collider[] Contacts = Array.Empty<Collider>(); }
     public struct RaycastHit
@@ -576,8 +586,16 @@ namespace UnityEngine
         public int value;
         public static implicit operator int(LayerMask mask) => mask.value;
         public static int GetMask(params string[] layers) => 1;
+        // Distinct fixture layers outside the gun mask. The stock chef ray compares these names.
+        public static int NameToLayer(string name) => name switch
+        {
+            "Default" => 0,
+            "Chef" => 9,
+            "ChefInvisible" => 10,
+            _ => -1
+        };
     }
-    public enum QueryTriggerInteraction { Ignore, Collide }
+    public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
     public static class Physics
     {
         public const int DefaultRaycastLayers = -5;
@@ -725,8 +743,9 @@ namespace Unity.Collections
     {
         private readonly string _value;
         public FixedString64Bytes(string value) => _value = value;
+        public static implicit operator FixedString64Bytes(string value) => new(value);
         public int Length => _value?.Length ?? 0;
-        public override string ToString() => _value;
+        public override string ToString() => _value ?? string.Empty;
     }
 }
 namespace Unity.Netcode.Components

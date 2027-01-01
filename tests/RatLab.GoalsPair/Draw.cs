@@ -29,7 +29,7 @@ public sealed partial class TrioProbe
     private static GameGoal[] ServiceStock => new[] { GameGoal.ChewCables, GameGoal.RingBell, GameGoal.PushBottle, Reserve };
     private static readonly GameGoal[] NativeStock =
         { GameGoal.PushBottle, GameGoal.ChewCables, GameGoal.OpenSafe, GameGoal.HackComputer };
-    private static GameGoal[] Stock => Native ? NativeStock : SinkScenario ? SinkStock : ThirdCard ? ThirdStock : ServiceStock;
+    private static GameGoal[] Stock => KickScenario ? KickStock : Native ? NativeStock : SinkScenario ? SinkStock : ThirdCard ? ThirdStock : ServiceStock;
     private static GameGoal[] Expected => RelightScenario ? RelightDeck : CandleScenario ? CandleDeck : PourScenario ? PourDeck : SinkScenario ? SinkDeck :
         new[] { Ovens, PaperRound ? Toilets : GameGoal.RingBell, GameGoal.PushBottle, Reserve };
     private static bool _drawing;
@@ -78,7 +78,8 @@ public sealed partial class TrioProbe
     // Only reorder native candidates inside PickGoals. Restore random state before the real draw.
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void EnterPool(GameManager __instance) => _drawing = Host && Game == __instance && __instance.IsHost &&
-        (_round is 1 or 2 || (Native && _round == 3)) && __instance.CurrentGameState.Value == GameState.InitializingGame;
+        (_round is 1 or 2 || (Native && _round == 3) || KickScenario && _round is >= 1 and <= 6) &&
+        __instance.CurrentGameState.Value == GameState.InitializingGame;
 
     [HarmonyFinalizer, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void LeavePool() => _drawing = false;

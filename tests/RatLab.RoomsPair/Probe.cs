@@ -266,7 +266,10 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(settings.TryGetEntry<bool>("Match", "CageCheck", out var cageCheck) &&
             (bool)cageCheck.DefaultValue && cageCheck.Value && Code("TaskFeatures", "CageCheck") == 16 &&
             settings.TryGetEntry<bool>("Match", "FastPoison", out var poison) && (bool)poison.DefaultValue && poison.Value &&
-            Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "All") == 127, "cage check default 16");
+            Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "PoisonTraps") == 64, "cage check default 16");
+        Require(settings.TryGetEntry<bool>("Chef", "TaskKick", out var kick) && (bool)kick.DefaultValue && kick.Value &&
+            Code("TaskFeatures", "TaskKick") == 128 && Code("TaskFeatures", "All") == 255 &&
+            Code("Message", "Kick") == 22 && Code("Message", "KickCounts") == 23, "task kick wire contract");
         Require(AccessTools.Field(AdvancedType("Session"), "Afterlife") == null &&
             !Enum.IsDefined(AdvancedType("Message"), "Action") &&
             Enum.IsDefined(AdvancedType("Message"), "Choice") &&

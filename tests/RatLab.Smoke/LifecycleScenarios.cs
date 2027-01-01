@@ -333,7 +333,7 @@ internal static partial class Scenarios
                 "a selected goal override is only a preview in the lobby");
             // A missing acknowledgement keeps the ordinary role roster and task settings.
             StartSession(Time.time + 1, Phase.Match);
-            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.CageCheck,
+            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == (TaskFeatures.CageCheck | TaskFeatures.TaskKick),
                 "unconfirmed goals keep role features");
             Require((Last(Chef).Layout & 7) != 0 && UiProbe.CableOrder == 0,
                 "unconfirmed goals cannot suppress restaurant layout settings");
@@ -352,7 +352,7 @@ internal static partial class Scenarios
             goals.Active = goals.Selected = false;
             ReportTaskVersions(Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
-            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.CageCheck &&
+            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == (TaskFeatures.CageCheck | TaskFeatures.TaskKick) &&
                 (Last(Chef).Layout & 7) != 0 && UiProbe.CableOrder == 0,
                 "returning to ordinary goals restores both presets");
         }

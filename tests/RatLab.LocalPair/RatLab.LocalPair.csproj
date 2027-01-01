@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(GoalsPair)' == 'true'">
     <Compile Include="../RatLab.GoalsPair/*.cs;HudCapture.cs;Isolation.cs;LoopbackTransport.cs;Packet.cs;../RatLab.LocalTrio/TrioIsolation.cs" />
-    <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
+    <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll;$(Managed)/Unity.InputSystem.dll" Private="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(GoalsPair)' != 'true'">
     <Reference Include="$(Managed)/Unity.InputSystem.dll;$(Managed)/SokLoc.dll" Private="false" />

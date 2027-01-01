@@ -1,6 +1,8 @@
 key	Chinese (Simplified)	English
 cage.move	搬空笼（0.8 秒）	Move empty cage (0.8s)
 cage.moving	正在搬笼	Moving cage
+kick.action	踹一脚	Kick
+kick.progress	准备踹一脚	Winding up to kick
 room.kitchen	厨房	Kitchen
 room.storage	储藏室	Storage
 room.dining	餐厅	Dining room

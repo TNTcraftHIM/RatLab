@@ -60,11 +60,13 @@ internal static class CageHint
         if (key == InteractionKey.Use && interactionType == InteractionType.Status_RequireInteraction &&
             GameManager.instance.GetControlledPlayerController() is ChefController chef &&
             chef.PossibleInteractables.Exists(action => action is CageDoorInteractable) && LocalView.CanMoveCage(chef))
-        {
-            string binding = InputController.instance.GetActionDisplayString(key);
-            if (_hold.Language != TextTable.Language || _hold.Binding != binding)
-                _hold = (TextTable.Language, binding, Text.Format("cage.hold", binding));
-            __result = _hold.Label;
-        }
+            __result = HoldKey(InputController.instance.GetActionDisplayString(key));
+    }
+
+    internal static string HoldKey(string binding)
+    {
+        if (_hold.Language != TextTable.Language || _hold.Binding != binding)
+            _hold = (TextTable.Language, binding, Text.Format("cage.hold", binding));
+        return _hold.Label;
     }
 }

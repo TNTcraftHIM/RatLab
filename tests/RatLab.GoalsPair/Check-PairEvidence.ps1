@@ -64,17 +64,19 @@ function Test-GoalInput([string]$Station, [string[]]$Ids) {
 $native = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Native$' -Quiet)
 $candles = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Candles$' -Quiet)
 $relight = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Relight$' -Quiet)
+$kick = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Kick$' -Quiet)
 $pour = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Pour$' -Quiet)
 $sinks = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Sinks$' -Quiet)
 if (($native -or $candles -or $pour -or $sinks) -ne $Archive.IsPresent) {
-    throw 'Only Expanded and Relight are supported. Archived experiments require -Archive for offline replay.'
+    throw 'Only Expanded, Relight and Kick are supported. Archived experiments require -Archive for offline replay.'
 }
 if ($PSCmdlet.ParameterSetName -eq 'LocalPair' -and $env:RATLAB_GOALS_SCENARIO -and
-    $env:RATLAB_GOALS_SCENARIO -cne $(if ($relight) {'Relight'} else {'Expanded'})) {
+    $env:RATLAB_GOALS_SCENARIO -cne $(if ($kick) {'Kick'} elseif ($relight) {'Relight'} else {'Expanded'})) {
     throw 'The observed task scenario differs from the requested run.'
 }
 if ($native) { . "$PSScriptRoot/Check-NativeEvidence.ps1" }
 if ($relight) { . "$PSScriptRoot/Check-RelightEvidence.ps1" }
+if ($kick) { . "$PSScriptRoot/Check-KickEvidence.ps1" }
 if ($candles) { . "$PSScriptRoot/Check-CandleEvidence.ps1" }
 if ($pour) { . "$PSScriptRoot/Check-PourEvidence.ps1" }
 if ($sinks) { . "$PSScriptRoot/Check-SinkEvidence.ps1" }
@@ -85,7 +87,7 @@ foreach ($role in 'host','one') {
     $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded39\].* FAIL |No goal object found for goal')
     if ($bad.Count) { throw "$role errors $($bad | Select-Object -First 3)" }
     $events=@($log | Where-Object { $_ -cmatch '\[Expanded39\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded39\] ','' })
-    $end = if ($native) { 4 } else { 3 }
+    $end = if ($kick) { 7 } elseif ($native) { 4 } else { 3 }
     if (@($events -cnotmatch "^$role r=[0-$end] ").Count) { throw "Wrong peer or round in $role" }
     $round=0
     $rows=@($events -cmatch "^$role r=0 " -creplace "^$role r=0 ",'')
@@ -94,7 +96,7 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
     $null=Get-ExpandedRecord '^OK host task settings only, roles disabled on both peers$'
     Compare-ExpandedRecord modules (Get-ExpandedRecord "^version=$([regex]::Escape($PluginVersion)) modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$")
-    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Relight|Pour|Sinks)$')
+    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Relight|Kick|Pour|Sinks)$')
     if ($sinks) {
         Test-SinkRecords
         continue
@@ -117,13 +119,17 @@ foreach ($role in 'host','one') {
         throw "Wrong goal lock defaults on $role."
     }
     $timings = @($events -cmatch '^\w+ r=\d+ OK one rat uses ' -creplace '^host r=(\d+) OK one rat uses a 27-second lock$', '$1')
-    if (($timings -join ',') -cne $(if ($role -ceq 'host') { '1,2' } else { '' })) {
+    if (($timings -join ',') -cne $(if ($role -ceq 'host' -and !$kick) { '1,2' } else { '' })) {
         throw "Wrong one-rat lock evidence for $role."
     }
     $null=Get-ExpandedRecord '^OK Tarot and Gambler default on, disabled in the host preset$'
     $null=Get-ExpandedRecord '^OK eight legacy keys preserved and unbound$'
     $retired=if ($role -eq 'host') { 8 } else { 0 }
     $null=Get-ExpandedRecord "^PRESET retired=$retired bound=0$"
+    if ($kick) {
+        Test-KickRecords
+        continue
+    }
     if ($relight) {
         Test-RelightRecords
         continue
@@ -294,5 +300,6 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
 }
 if ($Archive) { Write-Host "Replayed archived experimental logs for $Token. Excluded from $PluginVersion acceptance." }
+elseif ($kick) { Write-Host "Verified Kick token=$Token, both chef owners, six rounds, valve and counter progress, rejected actions and counts." }
 elseif ($relight) { Write-Host "Verified Relight token=$Token, both rat owners, long-table flames, held lighter, progress, alerts, locks and scores." }
 else { Write-Host "Verified Expanded39 token=$Token, two goal types, restroom exclusion, priority, eight paper IDs, four locks and six native scores." }

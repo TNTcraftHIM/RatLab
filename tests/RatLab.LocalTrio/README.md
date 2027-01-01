@@ -164,6 +164,8 @@ $target = "./.artifacts/trio-$version"
 
 ## 判据
 
+三端探针先核对 [踹机协议](../../docs/protocol.md#任务回退)和默认开关。所有场景的房主预设都显式关闭 `[Chef] TaskKick`，客机保留默认开启，用原有场景核对房主实际下发的功能位。三端检查消息编号 `Kick = 22`、`KickCounts = 23` 和功能位 `TaskKick = 128`。实际踹机另见[任务双端专项](../RatLab.GoalsPair/README.md)。
+
 **Local 的牧羊人是测试指定的。** 只勾牧羊人，以一厨两鼠开局。房主探针先检查正式抽签结果为普通厨师（`None`），再仅为本局指定牧羊人，等待正常的职业帧。`-Maps` 和 `-Marks` 也走这一步。房主日志必须有一条同局的 `style-fixture` 记录，注明 `rats=2 enabled=Shepherd drawn=None fixed=Shepherd`，两名客机都不能出现这条记录。本场只检查已选牧羊人在还有两只鼠时的技能和同步。[入池规则](../RatLab.Tests/JobDrawTests.cs)另测。四人联机和玩家离开后的实机表现仍待验证。
 
 1. 房主显式设置 `[Match] Enabled = true` 和 `Tasks = true`，开启任务点和法阵换位，显式设置 `RandomPhone = false`。三端的局次、角色、身体归属、布局和模块编号必须一致。开局前，房主等三端的 API 和 Advanced 版本核对通过。探针核对频道，并给每条消息核对种类、局次、长度和发送方向。本场用不到的种类一出现就判失败。客机收到首份个人状态和本局唯一一份开局数值后才进局。同版职业局默认启用 `CageCheck`。Local 开启任务，Cards 和 Props 关闭任务，这三种场景都要求个人状态里的 `Features` 在对局中为 16，关闭帧和返厅时清零。纯任务局不启用开笼判定。`CageMultiplier` 应为 0。房主关闭「鼠夹与受伤」（`[Match] Traps = false`），三端均须读到 `TrapMeters = −1`。本局无追猎者，追猎截止时间和档位为 0。两个鼠职由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。

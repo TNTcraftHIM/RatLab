@@ -605,6 +605,8 @@ function Assert-CommonView([string]$Name, [int]$Move = 1, [bool]$InEnglish = $en
         "Pane=$(Get-LobbyLabel 'page.common' $InEnglish)",
         "$toggleKind=$(Get-LobbyLabel 'host.carry' $InEnglish)/$($t[1])",
         "$toggleKind=$(Get-LobbyLabel 'host.cage' $InEnglish)/$($t[$Move])",
+        "$toggleKind=$(Get-LobbyLabel 'host.task-kick' $InEnglish)/$($t[1])",
+        "Note=$(Get-LobbyLabel 'chef.task-kick' $InEnglish)",
         "Head=$(Get-LobbyLabel 'page.cooldowns' $InEnglish)"
     )
     foreach ($entry in @('skill.cage-cd',60),@('skill.chef-cd',30)) {
@@ -698,8 +700,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 133 } elseif ($advanced) { 128 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=125 numeric=65 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 134 } elseif ($advanced) { 129 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=126 numeric=65 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 8 and range 2 to 30$'
@@ -726,13 +728,14 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK traps and poison traps default on$'
         $null = Get-LobbyRecord ' OK PoisonSeconds default 45 and range 20 to 90$'
         $null = Get-LobbyRecord ' OK quick poisoning defaults on$'
-        $null = Get-LobbyRecord ' OK quick poisoning flag 32, poison traps 64, all features 127$'
+        $null = Get-LobbyRecord ' OK quick poisoning flag 32, poison traps 64, task kick 128, all features 255$'
         $null = Get-LobbyRecord ' OK fifteen tarot chances default auto and range -1 to 100$'
         $null = Get-LobbyRecord ' OK cage timing flag 16$'
         $null = Get-LobbyRecord ' OK snare prompt 24, warden ends 25 and holds 26$'
         $null = Get-LobbyRecord ' OK random phone number defaults on$'
         $null = Get-LobbyRecord ' OK cage hunger defaults on$'
         $null = Get-LobbyRecord ' OK move empty cage defaults on$'
+        $null = Get-LobbyRecord ' OK chef task kick defaults on$'
         $null = Get-LobbyRecord ' OK five goals and task lock default on and old settings unbound$'
         $null = Get-LobbyRecord ' OK wisp is ranger 13$'
     }
@@ -981,6 +984,7 @@ foreach ($role in 'host','one') {
             "B\t毒饵警报\t$poison\td=1","B\t快速下药\t$fast\td=1",
             "P\t$ratsPage\t老鼠\tt=rats","P\t$chefsPage\t厨师\tt=chef","P\t$tasksTab\t任务\tt=tasks",
             "P\t$commonPage\t厨师通用","P\t$cooldownPage\t基础冷却","B\t厨师可搬空笼\t$moveCage\td=1",
+            "B\t$(Get-LobbyLabel 'host.task-kick')\t1\td=1","D\t$(Get-LobbyLabel 'chef.task-kick')",
             "N\t挣脱所需按键（次）\t$presses\t1\td=8",'N\t机器厨师时长（秒）\t13\t1\td=15',
             "D\t$fighterNote","D\t$scoutNote","D\t$gliderNote","D\t$wildcardNote","D\t$wispNote","D\t$shamanNote","D\t$tarotNote",
             "D\t$puppetNote","D\t$mediumNote","D\t$listenNote","D\t$wardenNote","D\t$cloakNote","D\t$shepherdNote",
@@ -1034,6 +1038,9 @@ foreach ($role in 'host','one') {
             $parent = if ($parents.Count) { $parents.Peek() } else { '' }
             if ($parent -ceq 'ratlab.rooms/maps/rooms' -and $row -cmatch '^[CD]\t') {
                 $mapTags += $tagged[$index].Split('@')[-1].TrimEnd([char]13)
+            }
+            if ($tagged[$index] -cmatch '\t@(?:host|chef)\.task-kick\r?$' -and $parent -cne $commonPage) {
+                throw "Wrong task kick page $role-$stage"
             }
             if ($row -cmatch '^[PF]\t([^\t]+)\t') {
                 $key = $Matches[1]
