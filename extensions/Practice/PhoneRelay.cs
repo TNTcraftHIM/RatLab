@@ -11,6 +11,8 @@ namespace RatLab.Practice;
 internal static class PhoneRelay
 {
     internal const int PaperSite = 9;
+    // 练习房只在鼠眼靠近便签上的字时允许切换难度。沿用 1.0.0 的距离，待试玩。
+    private const float ClueDistance = .75f;
     private static PhoneInteractable _phone;
     private static TextMeshPro _ink;
     private static System.Action _restore;
@@ -91,7 +93,7 @@ internal static class PhoneRelay
             return;
         var rat = Exercises.Mice[0];
         if (!rat || !rat.IsControlled || !rat.CanControlCharacter() ||
-            Vector3.Distance(rat.FirstPersonCameraPosition.position, _ink.transform.position) > RatStatus.Reach)
+            Vector3.Distance(rat.FirstPersonCameraPosition.position, _ink.transform.position) > ClueDistance)
             return;
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (screen && SetClue(!TwoDigits))

@@ -6,8 +6,6 @@ namespace RatLab.Advanced;
 internal static class Tarot
 {
     internal const float RevealSeconds = 4f;
-    // 原版鼠身直径 0.20 米，两只鼠之间另留 0.05 米（待试玩）。
-    private const float AllyReach = .25f;
     private static RaycastHit[] _hits = new RaycastHit[16];
     private static readonly System.Func<int, int> Pick = count => Random.Range(0, count);
 
@@ -23,9 +21,13 @@ internal static class Tarot
         Live(rat) && rat.CharacterController && !rat.HeldObject && !rat.IsStunnedOrDead() &&
         !Puppet.IsShell(rat) && RatStatus.Free(rat);
 
-    private static bool Nearby(RatController rat, RatController other) =>
-        (other.CharacterController.bounds.center - rat.CharacterController.bounds.center).sqrMagnitude <=
-            AllyReach * AllyReach;
+    private static bool Nearby(RatController rat, RatController other)
+    {
+        var from = rat.CharacterController.bounds;
+        var to = other.CharacterController.bounds;
+        float reach = InteractionReach.ContactDistance(from, to);
+        return (to.center - from.center).sqrMagnitude <= reach * reach;
+    }
 
     private static bool InReach(RatController rat, RatController other) =>
         Live(other) && other.NetworkManager == rat.NetworkManager && RatStatus.ClearPath(rat, other);
@@ -39,8 +41,8 @@ internal static class Tarot
         if (rat.IsEmoting)
             return rat;
         var eye = rat.FirstPersonCameraPosition;
-        float range = Vector3.Distance(eye.position, rat.CharacterController.bounds.center) + AllyReach;
-        int count = HitQuery.Cast(eye.position, eye.forward, ref _hits, range,
+        // 原版交互距离只管鼠眼到命中表面。是否贴身还要量两只鼠的中心距。
+        int count = HitQuery.Cast(eye.position, eye.forward, ref _hits, rat.MaxInteractDistance,
             PrefabManager.instance.GunPrefab.ShootMask | rat.VisibilityCheckMask, QueryTriggerInteraction.Collide);
         RatController nearest = null;
         float best = float.PositiveInfinity, wall = float.PositiveInfinity;

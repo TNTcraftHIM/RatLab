@@ -124,8 +124,7 @@ internal static partial class TableCandles
             !_pair.MayBlow(slot.Kind, ServiceTask.Revealed(Goal), GoalLock.Until > 0, c.IsOnVar.Value))
             return;
         var rat = Round.ControlledPlayer(rpcParams.Server.Receive.SenderClientId) as RatController;
-        if (!RatStatus.CanLocate(rat) || !rat.CharacterController || !HasCollider(c) ||
-            !(Vector3.Distance(rat.CharacterController.transform.position, c.transform.position) <= RatStatus.Reach) ||
+        if (!ServiceGoals.InReach(rat, c.transform.position) || !HasCollider(c) ||
             !ServiceGoals.ReadAndMatchActor(reader, rat))
             return;
 

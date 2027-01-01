@@ -3724,16 +3724,33 @@ static void CheckTarotDraw(ModuleDefinition plugin)
     // 客机以射线直接命中鼠身，房主复核同一目标。准星没碰到鼠身时仍能自抽。
     var ray = Call(aim, "HitQuery", "Cast");
     var tag = Calls(aim, "System.Boolean UnityEngine.Component::CompareTag(System.String)")[0];
-    Require(ray.Previous.Operand is 0f && ray.Offset < tag.Offset && tag.Previous.Operand is "GunHitbox" &&
+    var range = Argument(ray, 3);
+    Require(range.OpCode.Code == Code.Ldarg_0 && range.Next.Operand is FieldReference
+        { FullName: "System.Single RatController::MaxInteractDistance" } &&
+        ray.Previous.Operand is 0f && ray.Offset < tag.Offset && tag.Previous.Operand is "GunHitbox" &&
         tag.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
         "Only a direct ray hit on the rat's gun hitbox may select a Tarot recipient.");
+    // 原版射程只用来找准星下的鼠身。房主与本机按两只鼠的实际半径和间隙判断能否代抽。
     var nearby = Method("Tarot", "Nearby");
+    var bounds = Calls(nearby, "UnityEngine.Bounds UnityEngine.Collider::get_bounds()", 2);
+    var contact = Method("InteractionReach", "ContactDistance");
+    var reach = Calls(nearby, contact.FullName, hasThis: false)[0];
     var centers = Calls(nearby, "UnityEngine.Vector3 UnityEngine.Bounds::get_center()", 2);
     var distance = Calls(nearby, "System.Single UnityEngine.Vector3::get_sqrMagnitude()")[0];
-    Require(centers[1].Offset < distance.Offset &&
-        nearby.DeclaringType.Fields.Single(f => f.Name == "AllyReach").Constant is float reach &&
-        distance.Next.Operand is float limit && limit == reach * reach,
-        "Measure Tarot ally reach between the two controller centers.");
+    Require(bounds.All(i => i.Previous.Operand is FieldReference
+        { FullName: "UnityEngine.CharacterController PlayerController::CharacterController" }) &&
+        bounds[0].Previous.Previous.OpCode.Code == Code.Ldarg_0 && bounds[1].Previous.Previous.OpCode.Code == Code.Ldarg_1 &&
+        ReadsSaved(bounds[0].Next, reach.Previous.Previous) && ReadsSaved(bounds[1].Next, reach.Previous) &&
+        centers[1].Offset < distance.Offset && ReadsSaved(reach.Next, distance.Next) &&
+        ReadsSaved(reach.Next, distance.Next.Next) && distance.Next.Next.Next.OpCode.Code == Code.Mul,
+        "Compare the squared distance between the two controller centers with their squared contact distance.");
+    var radii = Calls(contact, "UnityEngine.Vector3 UnityEngine.Bounds::get_extents()", 2);
+    var gap = contact.DeclaringType.Fields.Single(f => f.Name == "ContactGap").Constant;
+    var sum = radii[1].Next.Next;
+    Require(radii[0].Previous.Operand == contact.Parameters[0] && radii[1].Previous.Operand == contact.Parameters[1] &&
+        radii.All(i => i.Next.Operand is FieldReference { FullName: "System.Single UnityEngine.Vector3::x" }) &&
+        sum.OpCode.Code == Code.Add && object.Equals(sum.Next.Operand, gap) && sum.Next.Next.OpCode.Code == Code.Add,
+        "Add each body's horizontal radius once and include the shared contact gap.");
     Call(Method("Tarot", "InReach"), "RatStatus", "ClearPath");
     foreach (var select in new[] { aim, Method("Tarot", "Recipient") })
         Require(select.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldarg_0 && i.Next.OpCode.Code == Code.Ret) &&

@@ -8,7 +8,6 @@ namespace RatLab.Advanced;
 internal static class RatStatus
 {
     public const ulong Parked = 999; // 原版交出身体控制权后的标记
-    public const float Reach = .75f;
     private static RaycastHit[] _pathHits = new RaycastHit[16];
 
     // 房主按玩家当前控制的身体排除断线、换身后尚未销毁的旧鼠。

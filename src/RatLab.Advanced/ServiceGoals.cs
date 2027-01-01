@@ -111,12 +111,15 @@ internal sealed partial class ServiceGoals : System.IDisposable
         return player is RatController or GhostController ? player : null;
     }
 
+    // 任务各自指定交互点。鼠从控制器原点复核到该点，沿用 1.0.0 的距离上限，待试玩。
+    private const float RatTaskLimit = .75f;
+
     internal static bool InReach(PlayerController actor, Vector3 point) => actor switch
     {
         RatController rat => RatStatus.CanLocate(rat) && rat.CharacterController &&
-            Vector3.Distance(rat.CharacterController.transform.position, point) <= RatStatus.Reach,
+            Vector3.Distance(rat.CharacterController.transform.position, point) <= RatTaskLimit,
         ChefController chef => !Cloak.IsActive(chef) && chef.CameraPositionTransform &&
-            Vector3.Distance(chef.CameraPositionTransform.position, point) <= chef.MaxGrabDistance + .2f,
+            Vector3.Distance(chef.CameraPositionTransform.position, point) <= chef.MaxGrabDistance + InteractionReach.ChefUseSlack,
         _ => false
     };
 

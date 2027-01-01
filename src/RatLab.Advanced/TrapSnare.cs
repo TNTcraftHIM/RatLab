@@ -445,8 +445,7 @@ internal sealed partial class TrapSnare
         helper && target && helper != target && helper.IsSpawned && target.IsSpawned && !helper.HeldObject &&
         !helper.IsStunnedOrDead() && target.RatStateVar.Value != RatController.RatState.Dead && !Projection.IsBody(target) &&
         !Puppet.IsShell(helper) && !Puppet.IsShell(target) && RatStatus.Free(helper) && RatStatus.Helpable(target) &&
-        Vector3.Distance(helper.CharacterController.transform.position, target.CharacterController.transform.position) <=
-            Mathf.Max(RatStatus.Reach, helper.MaxInteractDistance + helper.InteractRadius) && RatStatus.ClearPath(helper, target);
+        InteractionReach.CanAssist(helper, target) && RatStatus.ClearPath(helper, target);
 
     [HarmonyPostfix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.CanBeInteractedBy))]
     private static void OfferHelp(RatReviveInteractable __instance, PlayerController po, ref bool __result)
@@ -698,7 +697,7 @@ internal sealed partial class TrapSnare
     {
         var eye = chef.CameraPositionTransform.position;
         var point = trap.CheckCollider.bounds.center;
-        return Vector3.Distance(eye, point) <= chef.MaxGrabDistance + .2f &&
+        return Vector3.Distance(eye, point) <= chef.MaxGrabDistance + InteractionReach.ChefUseSlack &&
             !(Physics.Linecast(eye, point, out var hit, Walls, QueryTriggerInteraction.Ignore) &&
                 hit.collider.GetComponentInParent<Mousetrap>() != trap);
     }

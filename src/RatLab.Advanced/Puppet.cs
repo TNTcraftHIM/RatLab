@@ -90,7 +90,7 @@ internal static partial class Puppet
         var origin = rat.CharacterController.transform.position;
         RatController nearest = null;
         IReadOnlyList<Interactable> actions = null;
-        float best = RatStatus.Reach * RatStatus.Reach;
+        float best = InteractionReach.BodySearchSquared;
         foreach (var other in game.RatControllers)
         {
             if (!other || other == rat || !other.IsSpawned || !other.CharacterController ||

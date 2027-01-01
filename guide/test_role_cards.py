@@ -35,6 +35,10 @@ class RoleCardTests(unittest.TestCase):
         self.assertEqual(words["tarot.ally-action"], ("替队友抽牌", "Draw for ally"))
         self.assertEqual(words["tarot.ally"], ("替{target}抽", "Draw for {target}"))
 
+    def test_tarot_reach_follows_the_gap_between_two_stock_rats(self):
+        with edited(self, [("InteractionReach.cs", "ContactGap = .05f", "ContactGap = .08f")]):
+            self.assertAlmostEqual(role_cards.tarot_ally_reach(), .28)
+
     def test_built_cards_cover_both_languages_and_devices(self):
         with TemporaryDirectory() as out:
             build.build(out)
@@ -48,6 +52,7 @@ class RoleCardTests(unittest.TestCase):
         lines, notes = role_cards.prompts(), role_cards.translations("settings.tsv")
         bound = role_cards.bindings(build.load("inputs"))
         rats = budget.draw_rules((role_cards.ADVANCED / "Rules/JobDraw.cs").read_text(encoding="utf-8"))["shepherd"][0]
+        reach = role_cards.tarot_ally_reach()
         cards = [ElementTree.fromstring(node) for node in re.findall(r"<article\b.*?</article>", page, re.S)]
         self.assertEqual([c.get("aria-labelledby") for c in cards], ["title-" + r.split(".")[1] for r in roles])
         for role, card in zip(roles, cards):
@@ -132,7 +137,7 @@ class RoleCardTests(unittest.TestCase):
                             ("job.puppeteer", None, (f"高于 {numbers.get('cost', 0):g}%", f"over {numbers.get('cost', 0):g}%")),
                             ("job.puppeteer", None, ("脚边", "your feet")),
                             ("job.tarot", caged, ("仍可抽牌", "still draw")),
-                            ("job.tarot", None, ("两鼠中心相距不超过 0.25 米", "0.25 m apart")),
+                            ("job.tarot", None, (f"两鼠中心相距不超过 {reach:g} 米", f"{reach:g} m apart")),
                             ("job.tarot", None, ("离得更远就给自己抽", "farther away, you draw for yourself")),
                             ("job.wildcard", caged, names["job.tarot"]),
                             ("job.mole", None, ("报空不进冷却", "A miss doesn't start the cooldown")),

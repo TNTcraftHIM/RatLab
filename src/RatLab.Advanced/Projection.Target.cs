@@ -42,13 +42,14 @@ internal static partial class Projection
             return null;
 
         var point = ghost.CharacterController.transform.position;
-        if (body && !body.IsHeldByChef && Vector3.Distance(point, body.CharacterController.transform.position) <= RatStatus.Reach &&
+        if (body && !body.IsHeldByChef &&
+            Vector3.Distance(point, body.CharacterController.transform.position) <= InteractionReach.BodySearch &&
             RatStatus.ClearPath(ghost, body))
             return body;
 
         // 同一按键优先回本体。多具尸体按距离选择，等距时用网络编号消除遍历顺序的影响。
         RatController nearest = null;
-        float best = RatStatus.Reach * RatStatus.Reach;
+        float best = InteractionReach.BodySearchSquared;
         foreach (var rat in GameManager.instance.RatControllers)
         {
             if (!IsCorpse(rat))

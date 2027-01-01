@@ -958,11 +958,58 @@ internal static partial class Scenarios
         Bus.Inject(Fighter.OwnerClientId, DrawPacket(Runner, Net.ServerTime.Time - .125));
         Require(Bus.Sent.Count == sent && Last(Fighter).Wait == 0 && Runner.ReviveRequests == 0,
             "an input sampled during cooldown cannot be spent after the deadline");
-        foreach (var (position, target) in new[] { (selected, Runner), (outside, Fighter) })
+
+        // WorldExtents is independent of scale in the fixture. Keep the mock capsule and its hitbox in sync.
+        var shape = Runner.CharacterController.WorldExtents / Runner.CharacterController.WorldExtents.x;
+        void Size(RatController rat, float radius)
+        {
+            var body = rat.CharacterController;
+            body.transform.localScale = Vector3.one * (radius / body.radius);
+            body.WorldExtents = shape * radius;
+        }
+        void LineUp(float reader, float ally, float distance)
+        {
+            Size(Fighter, reader);
+            Size(Runner, ally);
+            var eye = Fighter.FirstPersonCameraPosition.position = Fighter.CharacterController.bounds.center;
+            Runner.CharacterController.transform.position = eye + Vector3.forward * distance -
+                Vector3.up * Runner.CharacterController.WorldExtents.y;
+        }
+        // Only these two radii count, even with a much larger third rat in the scene.
+        Size(Scout, .3f);
+        Scout.CharacterController.transform.position = new Vector3(2);
+        var samples = new (float Reader, float Ally, float Distance, bool Reaches)[]
+        {
+            (.10f, .10f, .25f, true), (.10f, .10f, .251f, false),
+            (.10f, .15f, .30f, true), (.10f, .15f, .301f, false),
+            (.10f, .05f, .20f, true), (.10f, .05f, .201f, false), (.10f, .05f, .24f, false),
+            (.25f, .10f, .40f, true), (.25f, .10f, .401f, false),
+            (.05f, .10f, .20f, true), (.05f, .10f, .201f, false)
+        };
+        // Give the host an explicit ally request even for a miss, as if the gap had widened in transit.
+        foreach (var sample in samples)
+        {
+            LineUp(sample.Reader, sample.Ally, sample.Distance);
+            int shows = UiProbe.TarotShows;
+            sent = Bus.Sent.Count;
+            Runner.HungerAmountVar.Value = .375f;
+            UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Sun) : null;
+            Bus.Inject(Fighter.OwnerClientId, DrawPacket(Runner, Net.ServerTime.Time));
+            UnityEngine.Random.Pick = null;
+            Require(sample.Reaches
+                ? Last(Fighter).Wait == 30 && UiProbe.TarotShows == shows + 1 && UiProbe.Tarot?.Target == Runner.NetworkObjectId &&
+                    Runner.HungerAmountVar.Value == 1
+                : Last(Fighter).Wait == 0 && UiProbe.TarotShows == shows && Bus.Sent.Count == sent && Runner.HungerAmountVar.Value == .375f,
+                $"the host rechecks the two body radii and 5 cm gap for {sample}");
+            if (sample.Reaches)
+                Tick(Time.time + 30);
+        }
+        foreach (var sample in samples)
         {
             AsGuest(Fighter, messages =>
             {
-                Runner.CharacterController.transform.position = position;
+                LineUp(sample.Reader, sample.Ally, sample.Distance);
+                var target = sample.Reaches ? Runner : Fighter;
                 GunRange.Objects = new[] { GunTarget(Runner) };
                 InputController.instance.taunt = true;
                 Draw();
@@ -971,7 +1018,7 @@ internal static partial class Scenarios
                 var sent = messages.Sent.Single();
                 Require(sent.Id == 0 && sent.Channel == TestProtocol.Channel && sent.Bytes.SequenceEqual(
                     PressPacket(RoleKeys.Of(Job.Tarot), Fighter.NetworkManager.ServerTime.Time, lens.position, lens.forward, target.NetworkObjectId + 1)) &&
-                    !UiProbe.Tarot.HasValue, $"the guest at {position.z} m sends only the chosen body and sample time before any result");
+                    !UiProbe.Tarot.HasValue, $"the guest sends the chosen body and sample time before any result for {sample}");
             });
         }
     }

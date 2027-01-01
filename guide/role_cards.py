@@ -106,7 +106,10 @@ def mole_jump_cost():
 
 
 def tarot_ally_reach():
-    return float(source_value("Tarot.cs", r"\bAllyReach\s*=\s*([.\d]+)f;"))
+    # InteractionReach.ContactDistance uses both live bounds. The guide shows two stock rats.
+    stock_radius = .10  # Build 27255890, measured in metres. See AimRulesTests.Body.
+    gap = float(source_value("InteractionReach.cs", r"\bContactGap\s*=\s*([.\d]+)f"))
+    return 2 * stock_radius + gap
 
 
 def tuning_defaults():

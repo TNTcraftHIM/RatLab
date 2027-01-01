@@ -125,7 +125,8 @@ internal sealed class MediumView : RoleView
             return "medium.lost";
         if (body.IsHeldByChef)
             return "medium.held";
-        if (Vector3.Distance(ghost.CharacterController.transform.position, body.CharacterController.transform.position) > RatStatus.Reach)
+        if (Vector3.Distance(ghost.CharacterController.transform.position, body.CharacterController.transform.position) >
+            InteractionReach.BodySearch)
             return "medium.far";
         if (!RatStatus.ClearPath(ghost, body))
             return "medium.blocked";
