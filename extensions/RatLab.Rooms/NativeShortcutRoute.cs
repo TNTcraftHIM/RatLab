@@ -14,6 +14,7 @@ internal static class ShortcutRoute
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
 
     // 行序只决定手选顺序。旧配置、线上字节和场景布局各用自己的编号。
+    // 8、9、10、12、13 号（线上 18～22，布局 2、3、4、8、9）只挪桌子，1.0.0 起不进手选列表。编号留空不重排，布局代码和练习房入口还在。
     internal static readonly (int Room, byte Code, int Layout, string Title)[] ManualMaps =
     {
         (16, 25, OpenKitchenLayout, "rooms.open-kitchen-layout"),
@@ -21,11 +22,6 @@ internal static class ShortcutRoute
         (14, 23, DispatchLayout, "rooms.dispatch-layout"),
         (15, 24, EastLayout, "rooms.east-layout"),
         (7, 17, 1, "rooms.swap"),
-        (8, 18, 2, "rooms.dining"),
-        (9, 19, 3, "rooms.swap-dining"),
-        (10, 20, 4, "rooms.central"),
-        (12, 21, 8, "rooms.tables"),
-        (13, 22, 9, "rooms.cross"),
         (18, 27, 17, "rooms.storm-layout"),
         (20, 29, 22, "rooms.mirror-layout"),
         (21, 30, 23, "rooms.flooded-layout"),

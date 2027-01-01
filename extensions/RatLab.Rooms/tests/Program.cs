@@ -209,8 +209,7 @@ internal static class Program
         byte[] screened = { 9, 10, 11, 12, 13, 14, 16 };
         (int Room, byte Code, int Layout)[] reordered =
         {
-            (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
-            (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12),
+            (7, 17, 1), (14, 23, 11), (15, 24, 12),
             (16, 25, 13), (17, 26, 15), (18, 27, 17),
             (20, 29, 22), (21, 30, 23), (22, 31, 16), (23, 32, 24)
         };
@@ -224,14 +223,13 @@ internal static class Program
         {
             (16, "rooms.open-kitchen-layout"), (17, "rooms.gravity-layout"),
             (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
-            (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
-            (12, "rooms.tables"), (13, "rooms.cross"),
+            (7, "rooms.swap"),
             (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
             (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"),
             (23, "rooms.unfinished-layout")
         };
         Check(ShortcutRoute.ManualMaps.Length == manual.Length && manual.Length == reordered.Length,
-            "manual map list covers exactly the fifteen restaurant layouts");
+            "manual map list covers exactly the ten restaurant layouts");
         for (int index = 0; index < manual.Length; index++)
         {
             var expected = reordered.Single(r => r.Room == manual[index].Room);
@@ -239,13 +237,16 @@ internal static class Program
             Check((actual.Room, actual.Code, actual.Layout) == expected && actual.Title == manual[index].Title &&
                 ShortcutRoute.ManualIndex(expected.Room) == index, $"manual map {index} returns to room {expected.Room}");
         }
-        foreach (int other in new[] { -1, 0, 1, 6, 11, 19, 24, 256, int.MaxValue })
+        // 8、9、10、12、13 号只挪桌子，已移出手选列表，编号留空。
+        foreach (int other in new[] { -1, 0, 1, 6, 8, 9, 10, 11, 12, 13, 19, 24, 256, int.MaxValue })
             Invalid(() => ShortcutRoute.ManualIndex(other));
 
         int[] choices = ShortcutRoute.ConfigRooms();
         Check(choices[0] == 0, "invalid saved room falls back to the default random expansion");
-        foreach (int invalid in new[] { int.MinValue, -1, 19, 24, int.MaxValue })
+        foreach (int invalid in new[] { int.MinValue, -1, 8, 9, 10, 12, 13, 19, 24, int.MaxValue })
             Check(!choices.Contains(invalid), $"invalid saved room {invalid}");
+        foreach (byte retired in new byte[] { 18, 19, 20, 21, 22 })
+            Check(!ShortcutRoute.Known(retired) && ShortcutRoute.ReorderLayout(retired) == 0, $"retired wire code {retired}");
 
         int[] pool = { 16, 17 };
         foreach (var map in reordered)
