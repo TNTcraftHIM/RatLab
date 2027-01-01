@@ -207,7 +207,7 @@ internal static class NativeFloodSurface
         copy.SetFloat("_Smoothness", .82f);
         copy.SetFloat("_ZWrite", 0f);
         copy.SetFloat("_TransparentZWrite", 0f);
-        // 潜到水下抬头也看得见水面。
+        // 鼠走到深处，水没过头，抬头也看得见水面。
         copy.SetFloat("_CullMode", 0f);
         copy.SetFloat("_CullModeForward", 0f);
         copy.SetFloat("_AlbedoAffectEmissive", 1f);

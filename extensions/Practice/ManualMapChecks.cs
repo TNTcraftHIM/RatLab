@@ -102,10 +102,8 @@ internal static partial class RoomChecks
                 break;
             case 23:
                 var water = Group(NativeFloodedBistro.WaterName);
-                var deck = Group(NativeFloodedBistro.DeckName);
-                Check("sinking bistro has one water sheet and one rat-only deck", NativeFloodedBistro.Active &&
-                    Visible(water) && !water.GetComponentInChildren<Collider>(true) &&
-                    deck && !Visible(deck) && deck.GetComponentsInChildren<Collider>().Length == 1);
+                Check("sinking bistro has one water sheet and nothing solid", NativeFloodedBistro.Active &&
+                    Visible(water) && !root.GetComponentInChildren<Collider>(true));
                 Moonlit();
                 break;
             case 16:

@@ -7,8 +7,8 @@ namespace RatLab.Rooms;
 
 /// <summary>
 /// 沉船餐厅。地面不动，只把本机画面侧倾，再架一张同样角度的斜水面，看上去就是平的水淹进歪着的船。
-/// 北头是船头，水最深。每完成一项任务，水往南漫一截。画面见 <see cref="NativeFloodTilt"/>，水面见 <see cref="NativeFloodSurface"/>，
-/// 老鼠浮水见 <see cref="NativeFloodFloat"/>，水花见 <see cref="NativeFloodSplash"/>。
+/// 北头是船头，水最深。每完成一项任务，水往南漫一截。水只是画面，走、跑、跳都是原版。
+/// 侧倾见 <see cref="NativeFloodTilt"/>，水面见 <see cref="NativeFloodSurface"/>，水花见 <see cref="NativeFloodSplash"/>。
 /// </summary>
 internal static class NativeFloodedBistro
 {
@@ -16,13 +16,11 @@ internal static class NativeFloodedBistro
     internal const string RootName = "RatLab · Flooded bistro";
     internal const string WaterName = "RatLab · Flood water";
     internal const string FoamName = "RatLab · Flood foam";
-    internal const string DeckName = "RatLab · Flood deck";
 
     // 前厅北墙的 z。水从这里往南变浅。
     internal const float Bow = 8.7f;
     // 开局和沉到底时的水边 z、北墙水深（米）。倾角 3 度到 3.7 度，都待试玩。
-    // 上限看三样：北窗餐桌的桌底离地 0.89 米，浮着的鼠从底下游过去不顶头；壁炉 z = −0.1 处水深 0.17，
-    // 低于 0.23 米高的木柴；鼠在水底满跳 1.16 米，跳得回水面。
+    // 壁炉在 z = −0.1，沉到底时那里水深 0.17 米，低于 0.23 米高的木柴，火还露在水上。
     private const float StartShore = 2f, EndShore = -2.8f, StartDepth = .35f, EndDepth = .74f;
     // 从开局沉到底要多少秒。四星局每项任务沉三分之一，约 7 秒，待试玩。
     private const float SinkSeconds = 20f;
@@ -62,7 +60,6 @@ internal static class NativeFloodedBistro
         {
             _sunk = Target;
             NativeFloodSurface.Build(plan.Roots, _root.transform);
-            NativeFloodFloat.Build(_root.transform);
             NativeFloodTilt.Hang();
             NativeFloodSplash.Build(plan.Roots, _root.transform);
             NativeFloodLight.Build(plan.Roots, _root.transform);
@@ -105,7 +102,6 @@ internal static class NativeFloodedBistro
         NativeFloodLight.Reset();
         NativeFloodSplash.Reset();
         NativeFloodTilt.Reset();
-        NativeFloodFloat.Reset();
         NativeFloodSurface.Reset();
         if (_root)
         {
@@ -129,7 +125,6 @@ internal static class NativeFloodedBistro
             if (sunk != _sunk)
             {
                 _sunk = sunk;
-                NativeFloodFloat.Place();
                 NativeFloodTilt.Place();
             }
             NativeFloodSurface.Tick(Target);

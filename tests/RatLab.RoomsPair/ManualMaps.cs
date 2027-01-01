@@ -376,10 +376,8 @@ public sealed partial class TrioProbe
         if (layout == 23)
         {
             var sheets = new[] { Group("Flood water"), Group("Flood foam") };
-            var deck = Group("Flood deck");
-            Require(sheets.All(sheet => Visible(sheet) && !sheet.GetComponentsInChildren<Collider>(true).Any()) &&
-                !Visible(deck) && deck.GetComponentsInChildren<MeshCollider>().Single().enabled,
-                "two water sheets over one hidden rat deck");
+            Require(sheets.All(Visible) && !root.GetComponentsInChildren<Collider>(true).Any(),
+                "two water sheets with nothing solid");
             return sheets.Length;
         }
         string[] groups = { "Nested tables", "Chair stack", "Loading ramp" };
