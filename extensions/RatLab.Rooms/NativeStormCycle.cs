@@ -16,7 +16,7 @@ namespace RatLab.Rooms;
 /// </summary>
 internal static class NativeStormCycle
 {
-    internal const int Layout = 17;
+    internal const int Layout = ShortcutRoute.StormLayout;
     internal const string RootName = "RatLab · Storm cycle";
     internal const string DarkGroupName = "RatLab · Only in the dark";
     internal const string VolumeObjectName = "RatLab · Blood moon volume";

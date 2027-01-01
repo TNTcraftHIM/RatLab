@@ -63,7 +63,7 @@ internal static class NativeMirrorFigures
         {
             var root = Visuals(body);
             _from = root.position;
-            _to = new Vector3(_from.x, 2f * NativeMirrorHall.CeilingY - _from.y, _from.z);
+            _to = new Vector3(_from.x, 2f * NativeReorder.CeilingY - _from.y, _from.z);
             _turn = Quaternion.LookRotation(Over(root.forward), Over(root.up)) * Quaternion.Inverse(root.rotation);
         }
 

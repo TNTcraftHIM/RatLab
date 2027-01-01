@@ -12,7 +12,7 @@ namespace RatLab.Rooms;
 /// </summary>
 internal static class NativeFloodedBistro
 {
-    internal const int Layout = 23;
+    internal const int Layout = ShortcutRoute.FloodedLayout;
     internal const string RootName = "RatLab · Flooded bistro";
     internal const string WaterName = "RatLab · Flood water";
     internal const string FoamName = "RatLab · Flood foam";

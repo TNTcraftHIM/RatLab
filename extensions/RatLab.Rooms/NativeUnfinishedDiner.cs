@@ -13,7 +13,7 @@ namespace RatLab.Rooms;
 /// <summary>没画完的餐厅。一道裂缝把前厅劈成东西两半：白的那半老鼠能从侧面和底下穿过家具、从上面站上去，厨师照样被挡，但手伸得进去。两半隔 18～32 秒对调一次。</summary>
 internal static class NativeUnfinishedDiner
 {
-    internal const int Layout = 24;
+    internal const int Layout = ShortcutRoute.UnfinishedLayout;
     internal const string RootName = "RatLab · Unfinished diner";
     internal const string CrackName = "RatLab · Crack";
     internal const string TwinName = "RatLab · Ghost twin";
