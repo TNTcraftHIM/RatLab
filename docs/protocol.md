@@ -60,7 +60,7 @@
 
 **页签。** 随包模块把内容分进固定页签，每个页签是模块页下的第一层，`P` 行另带 `t=` 写明是哪一个。`ratlab.advanced` 有 `match`、`rats`、`chef` 和 `tasks` 四层，`ratlab.qol` 有 `match`，`ratlab.rooms` 有 `maps`。没有进固定页签的模块列在「更多」。鼠职在 `ratlab.advanced/rats` 下，厨师流派和「厨师通用」`page.common` 在 `ratlab.advanced/chef` 下，基础冷却是 `page.common/page.cooldowns`。所有自带职业和第三方职业都经[职业接口](api.md#职业接口)登记，自带职业直接用自己的名字作键，例如 `ratlab.advanced/rats/shaman`、`ratlab.advanced/chef/gambler`；第三方职业用 `<GUID>.<name>`。11 个开局鼠职和 8 个厨师流派默认全部打开。塔罗师和赌徒分别有一项和三项[技能参数](#身份与技能参数)。
 
-**本局页** `ratlab.advanced/match` 依次是职业对抗 `host.enabled`、任务异化 `host.tasks`，再是 `cage` 和 `harm` 两组。`cage` 组里是开笼时机判定和笼内饥饿加速。`harm` 组里是鼠夹与受伤、鼠夹抹药、药夹毒发时间、毒饵警报和快速下药，抹药关着时不发毒发时间。这些开关都默认开。**任务页** `ratlab.advanced/tasks` 先是「扩展任务池」`host.expanded-goals` 和「随机任务点」`host.goals` 两个 `F`，再是 `extras` 一组，依次为随机复活法阵 `@host.ritual`、[随机电话号码](#随机电话号码) `@host.random-phone` 和任务锁定 `@host.lock`。
+**本局页** `ratlab.advanced/match` 依次是职业对抗 `host.enabled`、任务异化 `host.tasks`，再是 `cage` 和 `harm` 两组。`cage` 组里是开笼时机判定和笼内饥饿加速。`harm` 组里是鼠夹与受伤、鼠夹抹药、药夹毒发、毒饵警报和快速下药，抹药关着时不发毒发时间。这些开关都默认开。**任务页** `ratlab.advanced/tasks` 先是「扩展任务池」`host.expanded-goals` 和「随机任务点」`host.goals` 两个 `F`，再是 `extras` 一组，依次为随机复活法阵 `@host.ritual`、[随机电话号码](#随机电话号码) `@host.random-phone` 和任务锁定 `@host.lock`。
 
 扩展任务池依次发送双炉、双厕、偷走戒指和预订牌、抽纸、回头点灯、割面粉袋、烧餐巾七行 `B`，七项任务默认开。七项全关只抽原版任务。旧 `page.content` 与八项试验开关不进入快照。
 

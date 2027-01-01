@@ -57,7 +57,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "长按任何互动时，读条越久越显眼", "取消或完成后按速度渐变",
     "酒瓶在吧台、厨房、餐厅长桌各 128 套", "固定设备时，酒瓶留在吧台",
     "名额预告", "地图 → 地图来源", "原版餐厅", "餐厅布局", "保持原图", "单间扩建 → 扩建房间", "手选地图 → 地图",
-    "自制地图 → 拼房地图", "原版餐厅 → 餐厅布局 → 原房重组挑战", "随机只抽 A～E，F 需手选", "Map source", "Restaurant layout",
+    "自制地图 → 拼房地图", "餐厅 → 餐厅布局 → 原房重组挑战", "随机只抽 A～E，F 需手选", "Map source", "Restaurant layout",
     "2～4 人可直接选挑战", "仅在本局自动暂停", "退出挑战后沿用房主的职业和任务设置",
     "「本局」页", "职业对抗", "任务异化", "Task variants", "More tasks", "随机任务点", "随机电话号码", "每局重抽十位号码", "号码纸同步更新",
     "原办公室", "原储藏室", "西南备货间南墙", "A～H 分区", "按 Tab",
@@ -71,7 +71,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "21「沉船餐厅」（Sinking Bistro）", "22「打烊搬家」（Closing Time）", "23「没画完的餐厅」（Unfinished Diner）",
     "这五张图只可手选", "同一台电脑", "还没测过跨电脑 Steam 联机",
     "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
-    "原版餐厅 → 桌间隔断", "不加隔断", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
+    "餐厅 → 桌间隔断", "不加隔断", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
     "任务锁定", "30 秒", "鼠夹与受伤", "厨师通用", "短局", "八种流派，默认全选", "十一种鼠职，默认全选",
     "塔罗师", "Tarot Reader", "空手按 F 自抽", "笼内也能抽牌", "老鼠、内鬼和幽灵都能看牌，厨师看不到", "厨师仍会收到现场警报", "0.75 米内的队友", "太阳", "月亮", "命运之轮", "高塔", "恋人", "愚者",
     "倒吊人", "死神", "天使随机复活一名已死队友，无人可救时补抽", "恶魔", "世界", "魔术师", "星星", "教皇",
@@ -178,7 +178,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
   for (const phrase of ["在「房间改造 → 餐厅通道」选「书柜北廊（试验）」或「厨房南门（试验）」",
     "两个开关分别保存", "扩建或加隔断不会搬动服务铃",
-    "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家", "从「自制地图」切回「原版餐厅」时默认保持原图",
+    "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家", "从「自制地图」切回「餐厅」时默认保持原图",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 不加隔断，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 每晚都不一样、11 随机大改（16、17）、16 开放厨房、17 失重厅、18 血月烛海、20 盗梦镜厅、21 沉船餐厅、22 打烊搬家、23 没画完的餐厅。",
     "七项都关只抽原版",
@@ -295,11 +295,11 @@ test("the offline menu finder resolves role, option and key without an external 
     }
   }
   const sourcePath = "模组设置 → 地图 → 地图来源 → ";
-  const restaurant = sourcePath + "原版餐厅 → 餐厅布局 → ";
+  const restaurant = sourcePath + "餐厅 → 餐厅布局 → ";
   assert.ok(search("鼠道厨房").startsWith(restaurant + "原房重组挑战 → 房间布局"));
   assert.match(search("鼠道厨房"), /6 鼠道厨房.*Layout/);
   const mode = search("[Match] Mode");
-  assert.ok(mode.startsWith(sourcePath + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。短局固定两项任务"));
+  assert.ok(mode.startsWith(sourcePath + "餐厅 · 自制地图 · 餐厅默认保持原图。这种图只有两项固定任务"));
   assert.equal(search("短局"), mode);
   assert.equal(search("挑战局"), search("挑战"));
   const random = restaurant + "随机大改 · 开放厨房 · 失重厅　·　[Match] Room";
@@ -313,10 +313,10 @@ test("the offline menu finder resolves role, option and key without an external 
   for (const term of ["开放厨房","失重厅","Open Kitchen","Gravity Hall"])
     assert.equal(search(term), random + "\n" + manual, term);
   for (const term of ["桌间隔断","不加隔断","靠厨房开洞","靠窗开洞","screen"])
-    assert.equal(search(term), sourcePath + "原版餐厅 → 桌间隔断 · 0 不加隔断 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞　·　[Match] Screen");
+    assert.equal(search(term), sourcePath + "餐厅 → 桌间隔断 · 0 不加隔断 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞　·　[Match] Screen");
   for (const [key, menu] of Object.entries(settings))
     for (const line of menu.split("\n")) assert.ok(search(key).split("\n").includes(line + "　·　" + key), key);
-  for (const [en, zh] of [["Map source","地图来源"], ["Restaurant layout","餐厅布局"], ["Original restaurant","原版餐厅"],
+  for (const [en, zh] of [["Map source","地图来源"], ["Restaurant layout","餐厅布局"], ["Restaurant","餐厅"],
     ["Original layout","保持原图"],["No divider","不加隔断"],["Custom maps","自制地图"], ["Remix challenge","原房重组挑战"],
     ["Task variants","任务异化"], ["More tasks","扩展任务池"], ["Shuffle task sites","随机任务点"],
     ["Cut flour sacks","割面粉袋"], ["Burn napkins","烧餐巾"],
