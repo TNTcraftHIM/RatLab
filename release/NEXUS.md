@@ -31,7 +31,7 @@ The chef picks from up to three styles when the round starts. The rat a Shepherd
 
 The host picks one, or lets the game draw and never repeat the last one.
 
-**Want to make your own rooms?** Draw a map in the map editor, and the host loads it under **F8 → Maps → Restaurant layout**. 2 to 4 players, one chef, two tasks. It uses the game’s own furniture. Only the host needs the `.room` file, and everyone still needs the same Rat Lab version. [Start from this example](https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md)
+**Want to make your own rooms?** Draw a map in the map editor, and the host loads it under **F8 → Maps → Restaurant layout**. 2 to 4 players, one chef, two tasks, and no roles that round. It uses the game’s own furniture. Only the host needs the `.room` file, and everyone still needs the same Rat Lab version. [Start from this example](https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md)
 
 ![More ways to ruin dinner](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks.png)
 ![Cut a flour sack: Three colors go in. One comes out.; Pull paper towels: Twenty sheets. One at a time.; Sabotage: You open it. He shuts it.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/tasks.webp)
@@ -113,7 +113,7 @@ To uninstall, remove the Rat Lab DLLs from `BepInEx/plugins/`. Vortex hasn’t b
 - **11 种老鼠。** 欺诈师一只变七只、幽影站住不动就快看不见、傀儡师披上东西，装成它、格斗家被抱住也能挣脱、飞鼠会滑翔，还会爬墙、通灵师灵魂离开身体、萨满一道雷，厨师就松手、侦察员隔着墙看见厨师、塔罗师抽张牌，好坏看命、魔术师和队友换位置、百变鼠隔一阵就换一招。
 - **8 种厨师流派。** 守望者派出机器厨师、隐行者隐身、赌徒拉一只鼠来猜碗、枪手拉一只鼠进决斗、放逐者把一只鼠丢去闯关、循声者谁走动谁暴露、追猎者踩着脚印追、牧羊人把一只鼠策反到自己这边。开局最多三选一。
 - **会变的餐厅：** 《泰坦尼鼠》（沉船餐厅）、《骇客鼠国》（没画完的餐厅）、《诺斯费拉鼠》（血月烛海）、《盗梦鼠间》（盗梦镜厅）、《2001 太空漫鼠》（失重厅）、《土拨鼠之夜》（每晚都不一样）。
-- **想做自己的房间？** 用地图编辑器画好一张图，房主在 **F8 → 地图 → 餐厅布局** 里载入。2～4 人，一名厨师，两项任务。家具都用原版的。只有房主需要 `.room` 图纸，所有人都要装同版 Rat Lab。[从这份示例开始](https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md)
+- **想做自己的房间？** 用地图编辑器画好一张图，房主在 **F8 → 地图 → 餐厅布局** 里载入。2～4 人，一名厨师，两项任务，这局不发职业。家具都用原版的。只有房主需要 `.room` 图纸，所有人都要装同版 Rat Lab。[从这份示例开始](https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md)
 - **7 项新任务。** 割面粉袋、抽二十张纸、同时开两台微波炉、堵上男女厕、偷走戒指和预订牌、吹灭蜡烛再点回来、把纸团凑到蜡烛上烧掉。厨师能破坏进度。
 
 **安装**　插件包 1.0.0。退出游戏，先装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，再把压缩包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了六个 Rat Lab 插件（API、Config、QoL、Advanced、MapLoader、Rooms），版本一致。
