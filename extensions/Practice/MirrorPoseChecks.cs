@@ -6,20 +6,6 @@ using UnityEngine;
 
 namespace RatLab.Practice;
 
-// 批处理没有 WaitForEndOfFrame。等原版动画、尾巴 IK 和镜像都更新后再取同一帧。
-[DefaultExecutionOrder(500)]
-internal sealed class MirrorPoseProbe : MonoBehaviour
-{
-    internal System.Action Sample;
-
-    private void LateUpdate()
-    {
-        var read = Sample;
-        Sample = null;
-        read?.Invoke();
-    }
-}
-
 internal static partial class RoomChecks
 {
     private static IEnumerator CheckMirrorPose()

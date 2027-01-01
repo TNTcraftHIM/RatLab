@@ -180,42 +180,4 @@ internal static partial class RoomChecks
         Check($"circuit {item.GameGoal} enters while still carried", rat.HeldObject == item &&
             item.HeldBy == rat && item.IsInNest());
     }
-
-    // 与投纸课相同，只对齐鼠。纸团从检测区上方松开，靠重力落下，交给本局任务判断是否消耗。
-    private static IEnumerator CircuitDrop(RatController rat, PickUpInteractable item, ClogToiletInteractable bowl, bool full)
-    {
-        var facing = Quaternion.LookRotation(new Vector3(0, -.75f, -1));
-        rat.TeleportTo(item.transform.position + new Vector3(0, .04f, .19f), facing);
-        if (item.CanBeInteractedBy(rat))
-            item.StartInteract(rat);
-        yield return Delay(.22f);
-        Check($"circuit picks up paper for {bowl.GameGoal}", item && item.HeldBy == rat && item.LastHeldBy == rat);
-        if (_failed != 0)
-            yield break;
-        var area = bowl.ClogCheckCollider.bounds;
-        var target = new Vector3(area.center.x, area.max.y + .32f, area.center.z);
-        var pos = target + new Vector3(0, .04f, .18f);
-        rat.TeleportTo(pos, facing);
-        Physics.SyncTransforms();
-        rat.TeleportTo(pos + target - item.transform.position, facing);
-        Physics.SyncTransforms();
-        item.Drop(rat);
-        if (full)
-        {
-            // 满侧没有消耗可作落点证据，逐物理步检查这一团确实碰到检测区。
-            var hits = new Collider[32];
-            bool touched = false;
-            for (int i = 0; i < 60 && !touched && item && item.IsSpawned; i++)
-            {
-                yield return new WaitForFixedUpdate();
-                int count = PhysicsExtensions.OverlapBoxNonAlloc(bowl.ClogCheckCollider, hits, bowl.ClogCheckMask);
-                for (int j = 0; j < count; j++)
-                    touched |= hits[j] && hits[j].GetComponent<PickUpInteractable>() == item;
-            }
-            Check("the rejected paper reaches the full bowl", touched);
-        }
-        yield return Delay(.75f);
-        Check($"circuit {bowl.GameGoal} paper consumed={!full}", !rat.HeldObject &&
-            (full ? item && item.IsSpawned && !item.HeldBy : !item || !item.IsSpawned));
-    }
 }

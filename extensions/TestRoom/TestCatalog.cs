@@ -26,7 +26,7 @@ internal static class TestCatalog
             Lesson = lesson;
             Id = lesson.Id;
             Icon = icon;
-            Title = title ?? (() => lesson.MenuTitle);
+            Title = title ?? (() => lesson.Title);
             Action = action;
             Hint = hint ?? (() => lesson.Goal);
         }
@@ -51,7 +51,7 @@ internal static class TestCatalog
     }
 
     private static readonly List<Item> Rats = new(), Chefs = new(), Tasks = new(), Original = new(),
-        Maps = new(), Layouts = new(), Challenges = new(), Scenarios = new();
+        Maps = new(), Layouts = new(), Scenarios = new();
     private static readonly (Func<string> Title, List<Item> Items)[] Groups =
     {
         (() => Settings["page.rats"], Rats),
@@ -60,12 +60,9 @@ internal static class TestCatalog
         (() => Copy["group.original"], Original),
         (() => Copy["group.restaurant"], Maps),
         (() => Copy["group.layouts"], Layouts),
-        (() => Copy["group.challenges"], Challenges),
         (() => Copy["group.scenarios"], Scenarios)
     };
 
-    // 新场景的当前项由各入口按实际状态识别，无需把它们插入旧练习房的目录。
-    private static readonly List<PracticeEntry> Extra = new();
     private static readonly Dictionary<int, PracticeEntry> ByLayout = new();
     private static readonly Dictionary<int, byte> ReorderCodes = new();
     private static readonly Dictionary<int, (List<Item> Items, int Index)> MapIndex = new();
@@ -85,21 +82,9 @@ internal static class TestCatalog
 
     static TestCatalog()
     {
-        // 旧目录只用于按 ID 取同一个实例。分组、顺序和可选内容都在下面决定。
-        var lessons = new Dictionary<string, PracticeEntry>();
-        for (int group = 0; group < PracticeCatalog.GroupCount; group++)
-            for (int row = 0; row < PracticeCatalog.Count(group); row++)
-                for (int option = 0; option < PracticeCatalog.OptionCount(group, row); option++)
-                {
-                    var entry = PracticeCatalog.At(group, row, option);
-                    lessons.Add(entry.Id, entry);
-                    if (entry.ReorderChoice != 0)
-                        ByLayout.TryAdd(ReorderLab.LayoutFor(entry.ReorderChoice), entry);
-                }
-
-        void Rat(Job job, string id)
+        void Rat(Job job, string id, Course course)
         {
-            var lesson = lessons[id];
+            var lesson = PracticeCatalog.Basic(id, course);
             Rats.Add(new Item(lesson, () => RoleLine(RoleRuntime.Of(job), job == Job.Fighter ? ".tip" : ".use"),
                 () => job switch
                 {
@@ -110,21 +95,21 @@ internal static class TestCatalog
                 }, () => Words.JobName(job), Words.JobKey(job)));
         }
 
-        Rat(Job.Trickster, "sprint");
-        Rat(Job.Fighter, "escape");
-        Rat(Job.Puppeteer, "puppetally");
-        Rat(Job.Scout, "rescue");
-        Rat(Job.Glider, "flight");
-        Rat(Job.Wildcard, "wildcard");
-        Rat(Job.Wisp, "wisp");
-        Rat(Job.Medium, "spirit");
-        Rat(Job.Shaman, "thunder");
-        Rat(Job.Magician, "swap");
-        Rat(Job.Tarot, "tarot");
+        Rat(Job.Trickster, "sprint", Course.Sprint);
+        Rat(Job.Fighter, "escape", Course.Escape);
+        Rat(Job.Puppeteer, "puppetally", Course.PuppetAlly);
+        Rat(Job.Scout, "rescue", Course.Rescue);
+        Rat(Job.Glider, "flight", Course.Flight);
+        Rat(Job.Wildcard, "wildcard", Course.Wildcard);
+        Rat(Job.Wisp, "wisp", Course.Wisp);
+        Rat(Job.Medium, "spirit", Course.Spirit);
+        Rat(Job.Shaman, "thunder", Course.Thunder);
+        Rat(Job.Magician, "swap", Course.Swap);
+        Rat(Job.Tarot, "tarot", Course.Tarot);
 
-        void Chef(ChefStyle style, PracticeEntry entry)
+        void Chef(ChefStyle style, string id = null, PracticeEntry entry = null)
         {
-            Chefs.Add(new Item(entry, () => style switch
+            Chefs.Add(new Item(entry ?? PracticeCatalog.Chef(id, style), () => style switch
                 {
                     ChefStyle.Shepherd => Copy.Prompt("action.shepherd", Use, HudArt.Binding("Sprint")),
                     _ => RoleLine(RoleRuntime.Of(style), ".use")
@@ -133,39 +118,41 @@ internal static class TestCatalog
                 icon: Words.StyleKey(style)));
         }
 
-        Chef(ChefStyle.Gunslinger, Register(LaserDrill.Entry));
-        Chef(ChefStyle.Listen, lessons["listen"]);
-        Chef(ChefStyle.Scarecrow, lessons["warden"]);
-        Chef(ChefStyle.Cloak, lessons["cloak-chef"]);
-        Chef(ChefStyle.Shepherd, lessons["shepherd"]);
-        Chef(ChefStyle.Hunter, lessons["hunter"]);
-        Chef(ChefStyle.Exile, Register(ExileDrill.Entry));
-        Chef(ChefStyle.Gambler, lessons["gambler"]);
+        Chef(ChefStyle.Gunslinger, entry: LaserDrill.Entry);
+        Chef(ChefStyle.Listen, "listen");
+        Chef(ChefStyle.Scarecrow, "warden");
+        Chef(ChefStyle.Cloak, "cloak-chef");
+        Chef(ChefStyle.Shepherd, "shepherd");
+        Chef(ChefStyle.Hunter, "hunter");
+        Chef(ChefStyle.Exile, entry: ExileDrill.Entry);
+        Chef(ChefStyle.Gambler, "gambler");
 
         foreach (var goal in TaskKeys.Keys)
             Tasks.Add(new Item(goal));
 
         AddMaps();
-        foreach (string id in new[] { "staggered", "parallel", "opposite", "remix-stock", "doubleloop", "mousepassage",
-            "branch", "quayside", "twinlocks", "switchback", "practice" })
-            Challenges.Add(new Item(lessons[id], () => ChallengeTour.Action(id), () => ChallengeTour.Hint(id)));
 
-        void Scene(string id, Func<string> action, Func<string> hint = null, Func<string> title = null) =>
-            Scenarios.Add(new Item(lessons[id], action, hint, title));
+        void Scene(PracticeEntry entry, Func<string> action, Func<string> hint = null) =>
+            Scenarios.Add(new Item(entry, action, hint));
 
-        Scene("capture", () => Copy.Prompt("capture.grab", Use), () => Copy.Prompt("hint.capture", Use), () => Copy["title.capture"]);
-        Scene("escort", () => Room.Lessons.Prompt("escort.cage", Use));
-        Scene("struggle", () => Room.Lessons.Prompt("struggle.tug", HudArt.Binding("Taunt")), () => Copy["hint.struggle"]);
-        Scene("traps", () => Copy.Prompt("action.traps", HudArt.Binding("Interact_RMB")));
-        Scene("sudoku", () => Copy.Prompt("action.sudoku", Use), () => Copy["hint.sudoku"]);
-        Scenarios.Add(new Item(Register(SabotageDrill.Entry), () => SabotageDrill.Action, () => SabotageDrill.Hint));
-        Scene("puppetcorpse", () => RoleLine(RoleRuntime.Of(Job.Puppeteer), ".use"));
-        Scene("puppetprop", () => RoleLine(RoleRuntime.Of(Job.Puppeteer), ".use"));
-        Scene("dodge", () => PracticeHud.Copy["goal.dodge"]);
-        Scene("cloak", () => PracticeHud.Copy["goal.cloak"]);
-        Scene("exile", () => Copy.Prompt("action.rope", HudArt.Binding("Jump")), () => Copy["hint.rope"], () => Copy["title.rope"]);
-        Scene("orders", () => Copy["action.orders"], () => Copy["hint.orders"], () => Copy["title.orders"]);
-        Scene("layout", () => Copy["action.layout"]);
+        Scene(PracticeCatalog.Basic("capture", Course.Capture, () => Copy["title.capture"]),
+            () => Copy.Prompt("capture.grab", Use), () => Copy.Prompt("hint.capture", Use));
+        Scene(PracticeCatalog.Basic("escort", Course.Escort), () => Room.Lessons.Prompt("escort.cage", Use));
+        Scene(PracticeCatalog.Basic("struggle", Course.Struggle), () => Room.Lessons.Prompt("struggle.tug", HudArt.Binding("Taunt")),
+            () => Copy["hint.struggle"]);
+        Scene(PracticeCatalog.Basic("traps", Course.Traps), () => Copy.Prompt("action.traps", HudArt.Binding("Interact_RMB")));
+        Scene(PracticeCatalog.Basic("sudoku", Course.Sudoku), () => Copy.Prompt("action.sudoku", Use), () => Copy["hint.sudoku"]);
+        Scene(SabotageDrill.Entry, () => SabotageDrill.Action, () => SabotageDrill.Hint);
+        Scene(PracticeCatalog.Basic("puppetcorpse", Course.PuppetCorpse), () => RoleLine(RoleRuntime.Of(Job.Puppeteer), ".use"));
+        Scene(PracticeCatalog.Basic("puppetprop", Course.PuppetProp), () => RoleLine(RoleRuntime.Of(Job.Puppeteer), ".use"));
+        Scene(PracticeCatalog.Basic("dodge", Course.Dodge, () => Copy["title.dodge"]),
+            () => PracticeHud.Copy["goal.dodge"], () => PracticeHud.Copy["dodge.second"]);
+        Scene(PracticeCatalog.Basic("cloak", Course.Cloak), () => PracticeHud.Copy["goal.cloak"]);
+        Scene(PracticeCatalog.Trial("exile", ChefTrial.Exile, () => Copy["title.rope"]),
+            () => Copy.Prompt("action.rope", HudArt.Binding("Jump")), () => Copy["hint.rope"]);
+        Scene(PracticeCatalog.Trial("orders", ChefTrial.Orders, () => Copy["title.orders"]),
+            () => Copy["action.orders"], () => Copy["hint.orders"]);
+        Scene(PracticeCatalog.Basic("layout", Course.Layout), () => Copy["action.layout"]);
     }
 
     private static string Use => HudArt.Binding("Interact_Use");
@@ -174,18 +161,25 @@ internal static class TestCatalog
     private static string RoleLine(Role role, string suffix) =>
         NativeHud.Line(RoleRuntime.LiveSheet(role) ?? RoleSheet.FromSettings(role, Tuning.Current.ChefCd), role.Name + suffix);
 
-    private static PracticeEntry Register(PracticeEntry entry)
+    // 当前项只从测试房实际提供的场景里查。整厅漫游时，Room.Current 仍可能保存先前的鼠职。
+    internal static PracticeEntry CurrentLesson
     {
-        Extra.Add(entry);
-        return entry;
+        get
+        {
+            foreach (var group in Groups)
+                foreach (var item in group.Items)
+                    if (item.Lesson is { } entry && (entry.ReorderChoice != 0) == ReorderLab.Requested && entry.Matches())
+                        return entry;
+            return null;
+        }
     }
-
-    internal static PracticeEntry ExtraLesson => Extra.Find(entry => entry.Matches());
 
     private static void AddMaps()
     {
+        foreach (var entry in PracticeCatalog.RestaurantMaps)
+            ByLayout.Add(ReorderLab.LayoutFor(entry.ReorderChoice), entry);
         MapIndex.Add(0, (Maps, Maps.Count));
-        Maps.Add(new Item(Register(MapTour.OriginalEntry), () => MapTour.Action(0), () => Copy["hint.original"]));
+        Maps.Add(new Item(MapTour.OriginalEntry, () => MapTour.Action(0), () => Copy["hint.original"]));
         foreach (var map in ShortcutRoute.ManualMaps)
         {
             MapIndex.Add(map.Room, (Maps, Maps.Count));
@@ -213,11 +207,11 @@ internal static class TestCatalog
             if (room != ShortcutRoute.FirstReorder)
                 MapIndex.Add(room, (Layouts, Layouts.Count));
             Layouts.Add(new Item(lesson, () => MapTour.Action(layout),
-                title: () => lesson.Id == "reorder-cross" ? AnnexNames.Words["rooms.cross"] : lesson.MenuTitle));
+                title: () => lesson.Id == "reorder-cross" ? AnnexNames.Words["rooms.cross"] : lesson.Title));
         }
 
         void Annex(PracticeEntry entry) =>
-            Layouts.Add(new Item(Register(entry), () => Copy["action.annex"], () => AnnexTour.Hint(entry)));
+            Layouts.Add(new Item(entry, () => Copy["action.annex"], () => AnnexTour.Hint(entry)));
         for (int room = 1; room <= ShortcutRoute.Rooms; room++)
             Annex(AnnexTour.Entry(room));
         Annex(AnnexTour.Entry(0, 2));
@@ -278,10 +272,10 @@ internal static class TestCatalog
         return goal switch
         {
             ServiceTask.Toilets => Settings.Format("pool.toilets-note", TaskProgress.PerToilet),
-            ServiceTask.Paper => Copy.Format("hint.paper", PaperTaskRules.Pulls),
-            ServiceTask.Relight => Copy["hint.relight"],
-            ServiceTask.Flour => Copy["hint.flour"],
-            ServiceTask.Napkins => Copy["hint.napkins"],
+            ServiceTask.Paper => Copy.Format("hint.paper", PaperTaskRules.Pulls, PaperSupply.DispenserLimit),
+            ServiceTask.Relight => Copy.Format("hint.relight", Relight.Required),
+            ServiceTask.Flour => Copy.Format("hint.flour", FlourTask.Required),
+            ServiceTask.Napkins => Copy.Format("hint.napkins", NapkinTask.Required),
             _ => Settings[task.Key + "-note"]
         };
     }
@@ -291,7 +285,7 @@ internal static class TestCatalog
     {
         get
         {
-            var lesson = PracticeCatalog.Current;
+            var lesson = CurrentLesson;
             if (lesson != null && lesson == _drawn.Lesson)
                 return Map(_drawn.Room);
             for (int group = 0; group < GroupCount; group++)

@@ -53,7 +53,7 @@ $plugin = [Reflection.AssemblyName]::GetAssemblyName($dll)
 if ($plugin.Name -cne 'RatLab.TestRoom' -or $plugin.Version -ne [version]"$($room.Version).0") {
     throw "Unexpected test plugin: $plugin"
 }
-Copy-RatLabRoom $room $dll
+Copy-RatLabRoom $room $dll -SkipLayouts
 $runner = Join-Path $dest 'Start-TestRoom.ps1'
 Copy-Item -LiteralPath "$PSScriptRoot/Start-TestRoom.ps1" -Destination $runner
 $hashes = @{}

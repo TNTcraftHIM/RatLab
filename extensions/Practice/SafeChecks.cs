@@ -8,25 +8,6 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    // 原版练习模式必定生成两张纸，但只在本局抽到开箱任务时填字。
-    // 仅在单机练习补齐另一种情况，使用本局已有的密码和原版显示接口。
-    internal static void PrepareSafeNotes()
-    {
-        var game = GameManager.instance;
-        if (!Round.Active || !game.InTestModeVar.Value || game.CurrentLevel.Id != LevelId.Restaurant ||
-            game.ChosenGoalsContains(GameGoal.OpenSafe))
-            return;
-        var safe = Object.FindAnyObjectByType<SafeInteractable>();
-        var papers = Object.FindObjectsByType<PostIt>(FindObjectsSortMode.None);
-        if (!safe || !safe.IsSpawned || safe.WantedCodeVar.Value.Length != 4 ||
-            papers.Length != 2 || papers.Any(p => !p.IsSpawned || p.Texts.Count != 4))
-            return;
-        string code = safe.WantedCodeVar.Value.ToString();
-        for (int i = 0; i < papers.Length; i++)
-            papers[i].SetTextClientRpc(code, game.GoalDifficultyVar.Value == GoalDifficulty.Easy
-                ? new[] { 0, 1, 2, 3 } : new[] { 2 * i, 2 * i + 1 });
-    }
-
     private static int SafeMask(PostIt paper) =>
         Enumerable.Range(0, 4).Sum(i => paper.Texts[i].gameObject.activeSelf ? 1 << i : 0);
 

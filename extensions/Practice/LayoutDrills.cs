@@ -231,6 +231,7 @@ internal static class LayoutDrills
         FirstHit(rat, rat.FirstPersonCameraPosition.forward)?.GetComponentInParent<Interactable>() == control;
 }
 
+#if !RATLAB_TEST_ROOM
 internal static partial class RoomChecks
 {
     [HarmonyPatch]
@@ -345,3 +346,4 @@ internal static partial class RoomChecks
             LayoutDrills.Standing(rat, finish) && (!jump || (requested && airborne && landed)));
     }
 }
+#endif

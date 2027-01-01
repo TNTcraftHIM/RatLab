@@ -48,14 +48,15 @@ namespace RatLab.API
                 if (!Room.Enabled || !game || !game.NetworkManagerReal || !game.NetworkManagerReal.IsHost)
                     return false;
                 var net = game.NetworkManagerReal;
-                // 双廊、两厕课及专项检查暂时关闭原生测试标志，仍须通过全部本地隔离检查。
+                // 正式任务和部分练习会暂时关闭原生测试标志，仍须通过全部本地隔离检查。
                 return TrainingRules.Ready(net.IsHost, net.NetworkConfig.NetworkTransport is LocalOnly,
-                    game.InTestModeVar.Value || ReorderLab.CircuitActive ||
+                    game.InTestModeVar.Value ||
 #if RATLAB_TEST_ROOM
-                    TestTasks.Active ||
-#endif
-                    RoomChecks.TestingGoalLock || RoomChecks.TestingHunger ||
+                    TestTasks.Active,
+#else
+                    ReorderLab.CircuitActive || RoomChecks.TestingGoalLock || RoomChecks.TestingHunger ||
                     RoomChecks.TestingLayouts || RoomChecks.TestingBonus,
+#endif
                     net.ConnectedClientsIds.Count, game.CurrentGameState.Value == GameState.InGame);
             }
         }

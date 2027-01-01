@@ -48,17 +48,26 @@ internal static class LaserDrill
             Locked = true;
     }
 
-    // 正式规则已经等瞄准圈收紧、复核双方和手里的原枪。单人房不能同时控制两具身体，
-    // 在发出第一份联机状态之前归还占用，把这一对交给原有试射场。
-    [HarmonyPostfix, HarmonyPatch(typeof(Gunslinger), nameof(Gunslinger.Entered))]
-    private static void Enter(Gunslinger __instance, RatController rat)
+    // 等正式入场的 finally 处理完枪和场地再交接。单人房的两具身体共用一个连接，
+    // 在首份个人帧前归还占用，换到陪练的靶道，再用原枪判定射击。
+    [HarmonyPostfix, HarmonyPatch(typeof(Duel), "Enter")]
+    private static void Enter(bool __result, Gunslinger ____role, RatController ____rat)
     {
-        if (!Active || rat != Target)
+        if (!__result || !Active || ____rat != Target)
             return;
         Locked = false;
-        Duel.Cancel(__instance);
+        Duel.Cancel(____role);
         Duel.Reset();
-        DuelLab.Start(rat);
+        if (DuelGun.BeginRange())
+            DuelLab.Start(____rat);
+    }
+
+    // 本机陪练共用一条连接。命中停留交给正式的控制与移动补丁同时停住双方。
+    [HarmonyPostfix, HarmonyPatch(typeof(Movement), nameof(Movement.Paused))]
+    private static void Pause(PlayerController player, ref bool __result)
+    {
+        if (Active && DuelLab.HitPause && (player == Exercises.Chef || player == Target))
+            __result = true;
     }
 
     internal static void Tick()

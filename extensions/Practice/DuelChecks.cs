@@ -387,9 +387,6 @@ internal static partial class RoomChecks
         }
     }
 
-    private static Collider DuelHitbox(RatController target) => target.GetComponentsInChildren<Collider>()
-        .FirstOrDefault(c => c.enabled && c.CompareTag("GunHitbox"));
-
     private static IEnumerator DuelWalk()
     {
         var body = Exercises.Chef.CharacterController.transform;

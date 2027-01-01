@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 
-# Practice and Test Room share the stock game files, verified loader and five layouts.
+# Practice and Test Room share the stock game files and verified loader.
 function Get-RatLabRoomSource([string]$GameDir, [string]$Destination) {
     if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or pass -GameDir.' }
     $source = [IO.Path]::TrimEndingDirectorySeparator((Resolve-Path -LiteralPath $GameDir).Path)
@@ -29,7 +29,7 @@ function Get-RatLabRoomSource([string]$GameDir, [string]$Destination) {
     }
 }
 
-function Copy-RatLabRoom([hashtable]$Room, [string]$Plugin) {
+function Copy-RatLabRoom([hashtable]$Room, [string]$Plugin, [switch]$SkipLayouts) {
     $dest = $Room.Destination
     $repo = $Room.Repo
     New-Item -Path $dest -ItemType Directory | Out-Null
@@ -39,6 +39,7 @@ function Copy-RatLabRoom([hashtable]$Room, [string]$Plugin) {
     [IO.Compression.ZipFile]::ExtractToDirectory($Room.Loader, $dest)
     New-Item -Path "$dest\BepInEx\plugins" -ItemType Directory -Force | Out-Null
     Copy-Item -LiteralPath $Plugin -Destination "$dest\BepInEx\plugins"
+    if ($SkipLayouts) { return }
     New-Item -ItemType Directory -Path "$dest/Layouts" | Out-Null
     foreach ($drawing in 'Quayside','TwinLocks','Switchback','ScreenedHatch','SplitDining') {
         $rooms = "$repo/extensions/RatLab.Rooms"

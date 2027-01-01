@@ -26,10 +26,6 @@ internal static class RemixLab
     {
         get
         {
-#if RATLAB_TEST_ROOM
-            if (ChallengeTour.Alarm)
-                return ChallengeTour.RemixLesson();
-#endif
             bool chef = Exercises.Chef.IsControlled;
             string hint = _layout == NativeRemix.NorthSouth
                 ? Room.Lessons[chef ? "remix.switch-chef" : "remix.switch-rat"]
@@ -58,19 +54,10 @@ internal static class RemixLab
     internal static void Start()
     {
         _door = 0;
-#if RATLAB_TEST_ROOM
-        if (_layout != NativeRemix.NorthSouth)
-            ChallengeTour.BeginRemix(_layout, _spot);
-        else
-#endif
-            NativeRemix.Build(_layout, _spot);
+        NativeRemix.Build(_layout, _spot);
         _map = NativeFloorPlan.Draw(map =>
         {
-#if RATLAB_TEST_ROOM
-            var area = NativeRemixMap.DrawRooms(map, ChallengeTour.Alarm ? RemixStage.CagePoint : (Vector3?)null);
-#else
             var area = NativeRemixMap.DrawRooms(map);
-#endif
             NativeRemixMap.Focus(map, area);
         });
         var bell = RoomStations.Bell;
@@ -149,10 +136,6 @@ internal static class RemixLab
         var rat = Exercises.Mice[0];
         if (!rat.IsControlled || rat.IsInCage() || rat.IsHeldByChef || rat.EnteredObject)
             return;
-#if RATLAB_TEST_ROOM
-        if (ChallengeTour.VisitAlarm(rat))
-            return;
-#endif
         var face = NativeRemix.Approach;
         PlaceRat(rat, NativeRemix.BellPoint - face * .245f, face + Vector3.down * .30f, .124f);
         GameCamera.instance.HardsetPosition();
@@ -183,15 +166,6 @@ internal static class RemixLab
         _before = default;
         _map?.Clear();
         _map = null;
-#if RATLAB_TEST_ROOM
-        if (RemixStage.Anchors is not null)
-        {
-            ChallengeTour.End();
-            RemixStage.Clear();
-            RoomProps.Restore();
-            return;
-        }
-#endif
         NativeRemix.Clear();
     }
 }

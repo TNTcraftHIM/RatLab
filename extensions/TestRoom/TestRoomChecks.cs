@@ -37,8 +37,7 @@ internal static partial class TestRoomChecks
                 "original-opensafe", "original-playtape", "original-clogtoiletmale", "sprint" }),
             ("Maps", new[] { "tour-original", "reorder-openkitchen", RandomMap, "reorder-closing",
                 "reorder-anomaly", "reorder-mirror", "reorder-flooded", "reorder-flooded", "reorder-unfinished",
-                "reorder-storm", "annex-stock", "pantry", "screen-west", "screen-east", "screen-east",
-                "staggered", "quayside", "quayside", "sprint" })
+                "reorder-storm", "annex-stock", "pantry", "screen-west", "screen-east", "screen-east", "sprint" })
         };
         foreach (var route in routes)
             if (option == (route.Name == "Core" ? null : prefix + route.Name.ToLowerInvariant()))
@@ -166,7 +165,6 @@ internal static partial class TestRoomChecks
             ("Chefs", "capture") => CheckCapture(retry),
             ("Tasks", "twinovens" or "toilets") => CheckTask(id, retry),
             ("Maps", "annex-stock" or "pantry" or "screen-west" or "screen-east") => CheckAnnex(id, retry),
-            ("Maps", "staggered" or "quayside") => CheckShort(id, retry),
             ("Maps", _) => CheckMap(id, retry),
             _ => throw new InvalidOperationException($"No check for {suite} / {id}")
         };
@@ -249,6 +247,7 @@ internal static partial class TestRoomChecks
         byte previousReorder = 0;
         Component previousStation = null;
         Vector3 laserStart = default;
+        Dictionary<GunInteractable, int> restaurantAmmo = null;
         for (int step = 0; step < route.Entries.Length; step++)
         {
             string id = route.Entries[step];
@@ -257,6 +256,9 @@ internal static partial class TestRoomChecks
             int round = Round.Id;
             var (group, index) = entries[id];
             bool retry = previous == id;
+            if (id == "laser" && !retry)
+                restaurantAmmo = UnityEngine.Object.FindObjectsByType<GunInteractable>(FindObjectsSortMode.None)
+                    .Where(gun => gun.IsSpawned).ToDictionary(gun => gun, gun => gun.BulletCountVar.Value);
             var oldStorm = GameObject.Find(NativeStormCycle.RootName);
             if (retry)
                 PracticeHub.KeyDown(Key.R);
@@ -329,6 +331,15 @@ internal static partial class TestRoomChecks
             {
                 if (sweepGoals.TryGetValue(id, out var original))
                     Require(OriginalTaskChecks.Ready(original), $"stock goal ready {id}");
+                else if (id == "pool.relight")
+                {
+                    var rat = Exercises.Mice[0];
+                    var candle = Relight.Nearest(rat.CharacterController.bounds.center) as CandleInteractable;
+                    Require(TestTasks.IsCurrent(ServiceTask.Relight) && Relight.Status == 0 && !Relight.Last &&
+                        !rat.HeldObject && candle && candle.IsOnVar.Value && Relight.CanUse(candle, rat) &&
+                        TestTasks.Hint.Contains($"0/{Relight.Required}"),
+                        "relight starts empty-handed with a lit table candle and the current target");
+                }
                 continue;
             }
             foreach (var wait in CheckScene(route.Name, id, retry, returning))
@@ -339,6 +350,9 @@ internal static partial class TestRoomChecks
                 Require(!TrickLesson.Experimental && Room.Current == Course.Sprint && Round.Id == round + 1,
                     "G cannot switch the Trickster to a retired experiment");
             }
+            if (id == "laser")
+                Require(restaurantAmmo.TryGetValue(DuelLab.Gun, out int ammo) && ammo == DuelGun.OriginalAmmo &&
+                    DuelLab.Gun.BulletCountVar.Value == ammo, "equipping the restaurant gun preserves its original ammunition");
             if (id == "laser" && !retry)
             {
                 laserStart = Exercises.Chef.CharacterController.transform.position;
@@ -359,7 +373,8 @@ internal static partial class TestRoomChecks
                     ? station is Collider sack && sack.enabled && sack.name.StartsWith("flour_sack", StringComparison.Ordinal)
                     : station is CandleInteractable candle && candle.IsOnVar.Value ||
                       station is PickUpInteractable lighter && lighter.ItemId == "lighter";
-                string progress = $"0/{GameDifficultySettings.Current.ToiletClogAmount}";
+                int required = goal == ServiceTask.Flour ? FlourTask.Required : NapkinTask.Required;
+                string progress = $"0/{required}";
                 Require(rat.IsControlled && !rat.HeldObject && !ServiceTask.Experimental && ServiceTask.Revealed(goal) &&
                     ServiceTask.Status(goal) == 0 && TestTasks.Hint.Contains(progress) && found,
                     $"{id} fresh task {progress} and live target");
@@ -368,15 +383,22 @@ internal static partial class TestRoomChecks
             if (id == "pool.paper" && !retry)
             {
                 var rat = Exercises.Mice[0];
-                var rack = GameObject.Find("paper dispenser").GetComponent<PaperDispenser>();
+                var rack = PaperTask.Nearest() as PaperDispenser;
+                Require(rack && PaperTask.CanPull, "the active paper goal has a working dispenser");
                 end = Time.realtimeSinceStartup + 5f;
                 while (!PaperPrompt(rat, rack) && Time.realtimeSinceStartup < end)
                     yield return null;
                 Require(PaperPrompt(rat, rack) && ServiceTask.Status(ServiceTask.Paper) == 0, "paper prompt at the starting position");
                 rack.CompleteInstantInteraction(rat);
-                yield return new WaitForSecondsRealtime(.55f);
+                yield return new WaitForSecondsRealtime(PaperTaskRules.Interval);
+                var balls = UnityEngine.Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
+                    .Where(ToiletSupply.IsDispensed).ToArray();
                 Require(PaperTask.Last == rat && PaperTask.Status == 1 && ServiceTask.Status(ServiceTask.Paper) == 1,
                     "one pull advances the active paper task exactly once");
+                Require(balls.Length == 1 && balls[0].IsSpawned && balls[0].isActiveAndEnabled &&
+                    balls[0].HoldableByRat && balls[0].ItemId == "paper" && balls[0].GetComponent<Cloggable>(),
+                    "one pull supplies a real paper ball the rat can carry");
+                previousStation = balls[0];
             }
         }
         if (sweepGoals != null)
@@ -469,10 +491,12 @@ internal static partial class RoomChecks
     internal static bool TestLaserReady()
     {
         var chef = Exercises.Chef;
+        var gun = DuelLab.Gun;
         return GameManager.instance.CurrentLevel.Id == LevelId.Restaurant && LaserDrill.Aiming && LaserDrill.Target &&
             !DuelLab.Running && !DuelLab.Stunned && !DuelStage.Root && !DuelMark.Lit && chef.IsControlled &&
             Jobs.State(chef) is { Style: ChefStyle.Gunslinger, Wait: 0, GunRecallUntil: 0 } &&
-            DuelLab.Gun && RatLab.Advanced.DuelGun.Held(chef) == DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3;
+            gun && RatLab.Advanced.DuelGun.Held(chef) == gun && Gunslinger.HasNumbers &&
+            DuelLab.Ammo == 0 && gun.BulletCountVar.Value == DuelGun.OriginalAmmo;
     }
 
     internal static IEnumerable<object> TestLaserChallenge()
@@ -482,6 +506,9 @@ internal static partial class RoomChecks
         var gun = DuelLab.Gun;
         var pickup = chef.HeldObject;
         int original = DuelGun.OriginalAmmo;
+        int rounds = Gunslinger.Rounds;
+        bool Armed(int temporary) => DuelLab.Gun == gun && RatLab.Advanced.DuelGun.Held(chef) == gun &&
+            gun.BulletCountVar.Value == original && DuelLab.Ammo == temporary;
         var body = chef.CharacterController.bounds;
         var floor = body.center - Vector3.up * body.extents.y;
         // 保留菜单摆好的枪和陪练。第一发平视越过鼠头，第二发瞄准原来那只鼠。
@@ -493,11 +520,12 @@ internal static partial class RoomChecks
             yield return RingStand(floor, aim);
             TestRoomChecks.Require(!MarkLit() && !DuelMark.Lit, "the sight is hidden before the skill key is pressed");
             void InspectSight() => TestRoomChecks.Require(MarkLit() && !DuelMark.Lit && !LaserDrill.Locked &&
-                !DuelLab.Running && MarkPart<MeshRenderer>("_dot").enabled == !hit && Ringed() == (hit ? rat : null),
+                !DuelLab.Running && Armed(0) &&
+                MarkPart<MeshRenderer>("_dot").enabled == !hit && Ringed() == (hit ? rat : null),
                 $"holding the key previews the gun target without firing, hit={hit}");
             foreach (var wait in TestSprintTap(InspectSight))
                 yield return wait;
-            TestRoomChecks.Require(DuelMark.Lit && LaserDrill.Locked == hit && !DuelLab.Running,
+            TestRoomChecks.Require(DuelMark.Lit && LaserDrill.Locked == hit && !DuelLab.Running && Armed(0),
                 $"the shot agrees with the preview before entering, hit={hit}");
             float deadline = Time.realtimeSinceStartup + 2f;
             while ((DuelMark.Lit || hit && !DuelLab.Running) && Time.realtimeSinceStartup < deadline)
@@ -509,23 +537,40 @@ internal static partial class RoomChecks
         TestRoomChecks.Require(!DuelMark.Lit && DuelLab.Running && DuelLab.Target == rat &&
             DuelStage.Contains(chef.CharacterController.transform.position) &&
             DuelStage.Contains(rat.CharacterController.transform.position) &&
-            DuelLab.Gun == gun && RatLab.Advanced.DuelGun.Held(chef) == gun && gun.BulletCountVar.Value == 3,
-            "laser hit brings both players and the three-round gun into the duel");
+            rounds == 4 && Armed(rounds),
+            $"laser hit starts a duel with {rounds} temporary rounds and {original} restaurant rounds");
 
-        // 不开枪，等原课自然超时。游戏计时若停住，按实时时钟结束检查。
+        // 瞄准厨师前方的空地。只调用原枪交互，不改枪弹量或决斗进度。
         float due = Time.time + DuelLab.Remaining;
         float limit = Time.realtimeSinceStartup + DuelLab.Seconds + 2f;
-        bool loaded = true;
+        Exercises.AimAtPrint(DuelStage.ChefStart + Vector3.forward);
+        yield return null;
+        TestRoomChecks.Require(gun.CanBeInteractedBy(chef) && Armed(rounds), "the original gun can fire in the arena");
+        gun.CompleteInstantInteraction(chef);
+        TestRoomChecks.Require(DuelLab.Running && !DuelLab.Won && Armed(rounds - 1),
+            "a missed shot spends exactly one temporary round and no restaurant ammunition");
         while (!DuelLab.Finished && Time.realtimeSinceStartup < limit)
         {
-            loaded &= gun && gun.BulletCountVar.Value == 3;
+            if (!Armed(rounds - 1))
+                throw new InvalidOperationException("Gun or ammunition changed before timeout.");
             yield return null;
         }
-        TestRoomChecks.Require(loaded && DuelLab.Finished && !DuelLab.Won && !DuelLab.Exhausted &&
+        TestRoomChecks.Require(DuelLab.Finished && !DuelLab.Won && !DuelLab.Exhausted &&
             DuelLab.Remaining == 0 && Time.time + Time.deltaTime >= due && DuelLab.Stunned && !DuelStage.Root &&
-            !chef.HeldObject && !pickup.HeldBy && gun.BulletCountVar.Value == original &&
+            !chef.CanControlCharacter() && !chef.HeldObject && !pickup.HeldBy && pickup.HoldableByChef &&
+            DuelLab.Ammo == 0 && gun.BulletCountVar.Value == original &&
+            LayoutDrills.Flat(gun.GetComponent<Rigidbody>().position - DuelLab.Origin).magnitude < 1f &&
             LayoutDrills.Flat(chef.CharacterController.transform.position - DuelLab.Origin).magnitude < .1f &&
             LayoutDrills.Flat(rat.CharacterController.transform.position - DuelLab.RatOrigin).magnitude < .15f,
             "duel timeout returns both players and drops the gun with its original ammunition");
+        limit = Time.realtimeSinceStartup + DuelLab.StunSeconds + 1f;
+        while (DuelLab.Stunned && Time.realtimeSinceStartup < limit)
+            yield return null;
+        TestRoomChecks.Require(!DuelLab.Stunned && chef.CanControlCharacter() && !chef.HeldObject && !pickup.HeldBy &&
+            pickup.CanBeInteractedBy(chef), "the dropped gun becomes available after the stun");
+        pickup.StartInteract(chef);
+        yield return null;
+        TestRoomChecks.Require(Armed(0) && Jobs.State(chef).GunRecallUntil == 0,
+            "normal pickup returns the same gun without granting duel rounds or using recall");
     }
 }

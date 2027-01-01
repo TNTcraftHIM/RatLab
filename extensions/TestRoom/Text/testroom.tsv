@@ -3,7 +3,6 @@ group.expanded	扩展任务	Extra tasks
 group.original	原版任务	Base tasks
 group.restaurant	餐厅地图	Restaurant maps
 group.layouts	摆法与扩建	Layouts & rooms
-group.challenges	双任务小图	Two-goal maps
 group.scenarios	专项练习	Scenarios
 title.laser	{0} · 发起决斗	{0} · Duel
 hint.laser	按住 {0} 瞄准陪练鼠，看到白圈就松开决斗	Hold {0} to aim. Release when the rat has a white ring.
@@ -16,17 +15,18 @@ shepherd.grab	找到清醒鼠，靠近后按 {0} 抓住它	Find an awake rat, ge
 action.toilets	按 {0} 叼起纸团，对准马桶口再按一次松口	Press {0} to pick up a paper ball. Aim at the bowl and press again to drop it.
 action.heist	按 {0} 叼起戒指或预订牌，分两趟运回鼠窝	Press {0} to pick up the ring or sign. Make two trips to the nest.
 action.paper	对准抽纸架，每次提示出现时按一下 {0}	Aim at the dispenser and press {0} each time the prompt appears.
-hint.paper	抽满 {0} 张。纸会飘走，不能捡来烧或堵马桶	Pull {0} towels. They float away and can't be burned or used to clog a toilet.
-action.relight	对准长桌上的蜡烛按 {0} 吹灭或点亮	Aim at a long-table candle and press {0} to blow it out or relight it.
-hint.relight	空手吹灭长桌的两支蜡烛，再叼打火机逐一点回	Blow out both long-table candles empty-handed. Carry a lighter to relight each one.
+hint.paper	抽满 {0} 张。纸架最多同时掉出 {1} 个纸团，满了仍计数	Pull {0} towels. Up to {1} paper balls can be out at once. Further pulls still count.
+action.relight	对准桌烛按 {0}，空手吹灭，叼着打火机点亮	Aim at a candle and press {0}. Blow it out empty-handed or light it with a lighter.
+hint.relight	任选 {0} 支餐桌蜡烛，全部吹灭后再把它们点回去	Blow out any {0} table candles, then relight the same ones.
 action.flour	叼刀对准面粉袋，看到割袋提示再按 {0}	Hold a knife, aim at a flour sack and press {0} when the cut prompt appears.
-hint.flour	每袋只算一次。沾上面粉会变白，碰水能洗掉	Each sack counts once. Flour turns you white. Wash it off with water.
+hint.flour	割开 {0} 个不同的面粉袋。沾上面粉会变白，碰水能洗掉	Cut {0} different sacks. Flour turns you white. Wash it off with water.
 action.napkins	叼着能捡起的纸团，对准点燃的桌烛按 {0}	Hold a paper ball, aim at a lit candle and press {0}.
-hint.napkins	也可以把纸团放稳在餐桌上，叼打火机点燃	You can also set a paper ball on a dining table and light it with a lighter.
+hint.napkins	烧掉 {0} 团纸。也可以放稳在餐桌上，叼打火机点燃	Burn {0} paper balls. You can also set them on a dining table and use a lighter.
 title.original	原图自由走	Free roam
 hint.original	在原版餐厅找路，换边比较厨师和老鼠能走的通道	Explore the original restaurant. Switch sides to compare routes for chefs and rats.
 action.annex	V 换边 · T 到另一侧 · G 换布局	V Switch sides · T Other side · G Next layout
 title.capture	抓鼠与开笼	Catch & rescue
+title.dodge	躲避监听	Evade Echo
 capture.grab	瞄准地上的鼠按 {0} 抓起	Aim at a rat on the floor and press {0} to grab it.
 capture.deliver	抱到笼边，对准笼子按 {0} 送进去	Carry the rat to the cage, aim at it and press {0}.
 capture.switch	按 V 换到笼外的队友	Press V to switch to a teammate outside the cage.

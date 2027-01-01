@@ -225,7 +225,9 @@ internal static partial class Exercises
         ClearPracticeBodies();
         ClearMoleFood();
         ClearTraps();
+#if !RATLAB_TEST_ROOM
         ClearToilets();
+#endif
         PracticeComputer = null;
         Mole = null;
         Relay = null;
@@ -270,7 +272,9 @@ internal static partial class Exercises
         Mole = null;
         ClearMoleFood();
         ClearTraps();
+#if !RATLAB_TEST_ROOM
         ClearToilets();
+#endif
         // 离开电脑课时归零原版会话，下一次巡览办公室仍可直接操作键盘。
         if (PracticeComputer && course != Course.Computer)
         {
@@ -437,8 +441,10 @@ internal static partial class Exercises
             FaceChef(Outside(.85f), door);
             GiveTrap();
         }
+#if !RATLAB_TEST_ROOM
         if (course == Course.Toilets)
             PrepareToilets();
+#endif
         if (course == Course.Computer)
         {
             PracticeComputer = Object.FindAnyObjectByType<Computer>();

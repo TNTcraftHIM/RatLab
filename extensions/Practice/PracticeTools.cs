@@ -197,9 +197,6 @@ namespace RatLab.Practice
                         row.Y("bottle");
                     }
                     break;
-                case Course.Ring:
-                    row.G("ring.start");
-                    break;
                 case Course.Swap:
                     row.G("swap");
                     break;
@@ -247,6 +244,10 @@ namespace RatLab.Practice
                 case Course.Computer when Exercises.PracticeComputer && mobile:
                     row.T("keyboard");
                     break;
+#if !RATLAB_TEST_ROOM
+                case Course.Ring:
+                    row.G("ring.start");
+                    break;
                 case Course.Toilets when BonusOvens.CanDrop && mobile:
                     row.T("toilet");
                     if (!rat.HeldObject || rat.HeldObject.ItemId == "paper")
@@ -263,6 +264,7 @@ namespace RatLab.Practice
                     row.T("tube");
                     row.G("exits");
                     break;
+#endif
                 case Course.Escort:
                     if (chef.HeldRat == rat && rat.IsHeldByChef)
                     {
@@ -271,14 +273,15 @@ namespace RatLab.Practice
                     }
                     row.V("struggle");
                     break;
-                case Course.Annex or Course.Remix:
+#if !RATLAB_TEST_ROOM
+                case Course.Remix:
+#endif
+                case Course.Annex:
                     row.V(Side);
 #if RATLAB_TEST_ROOM
-                    bool divider = Room.Current == Course.Annex && AnnexTour.Screen != 0;
+                    bool divider = AnnexTour.Screen != 0;
                     if (chef.IsControlled || mobile)
                         row.T(divider ? "tool.other-side" : "door");
-                    if (mobile && Room.Current == Course.Remix)
-                        row.Y(ChallengeTour.AlarmNext ? "tool.alarm" : "bell");
                     row.G(divider ? "tool.divider" : "next.room");
 #else
                     if (chef.IsControlled || mobile)

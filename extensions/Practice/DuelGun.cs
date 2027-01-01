@@ -11,7 +11,6 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal static class DuelGun
 {
-    private const int Shots = 4;
     internal static GunInteractable Current { get; private set; }
     internal static Pose Home { get; private set; }
     internal static int OriginalAmmo { get; private set; }
@@ -36,14 +35,16 @@ internal static class DuelGun
                 !gun.TryGetComponent<NetworkTransform>(out var sync) || !sync.CanCommitToTransform ||
                 !gun.TryGetComponent<Rigidbody>(out var body))
                 continue;
-            // 暂借原枪。原版射线只消耗这四发，回场再装回进场前的实弹。
+            // 测试房从餐厅开始，瞄准期间仍可按原版规则装填实弹。
             Current = gun;
             _pickup = pickup;
             Home = new Pose(body.position, body.rotation);
             OriginalAmmo = gun.BulletCountVar.Value;
             _lastHolder = pickup.LastHeldBy;
             ExistingHoles.UnionWith(Holes());
-            gun.BulletCountVar.Value = Shots;
+#if !RATLAB_TEST_ROOM
+            gun.BulletCountVar.Value = RatLab.Advanced.Gunslinger.Rounds;
+#endif
             KeepEquipped();
             if (pickup.HeldBy != chef || chef.HeldObject != pickup)
                 throw new InvalidOperationException("Could not equip the restaurant gun.");
@@ -60,10 +61,35 @@ internal static class DuelGun
             _pickup.CompleteInstantInteraction(Exercises.Chef);
     }
 
+#if RATLAB_TEST_ROOM
+    // 单人陪练的靶道与正式决斗房共用场地边界。重新绑定同一把枪，保留刚在餐厅装入的实弹。
+    internal static bool BeginRange()
+    {
+        var chef = Exercises.Chef;
+        if (!Current || RatLab.Advanced.DuelGun.Held(chef) != Current || !RatLab.Advanced.DuelGun.Begin(chef, out _))
+            return false;
+        OriginalAmmo = Current.BulletCountVar.Value;
+        return true;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.GetText))]
+    private static bool Prompt(GunInteractable __instance, ref string __result)
+    {
+        if (__instance != Current || !DuelLab.Target || DuelLab.Finished)
+            return true;
+        __result = "interact_shoot".Translate(LocParam.Plural("amount", DuelLab.Ammo));
+        return false;
+    }
+#endif
+
     internal static void Resolve(bool won)
     {
         ClearHoles();
+#if RATLAB_TEST_ROOM
+        RatLab.Advanced.DuelGun.Clear();
+#else
         Current.BulletCountVar.Value = OriginalAmmo;
+#endif
         _pickup.HoldableByChef = true;
         if (won)
         {
@@ -93,9 +119,19 @@ internal static class DuelGun
         __state = 0;
         if (__instance != Current)
             return true;
-        if (po != Exercises.Chef || !po.CanControlCharacter() ||
-            po.HeldObject != _pickup || _pickup.HeldBy != po || Current.BulletCountVar.Value <= 0 ||
-            (!DuelLab.Finished && (!DuelLab.Running || !DuelStage.Contains(GameCamera.instance.Cam.transform.position))))
+        if (po != Exercises.Chef || !po.CanControlCharacter() || po.HeldObject != _pickup || _pickup.HeldBy != po)
+            return false;
+#if RATLAB_TEST_ROOM
+        if (!DuelLab.Finished)
+        {
+            DuelLab.Fire();
+            return false;
+        }
+#else
+        if (!DuelLab.Finished && (!DuelLab.Running || !DuelStage.Contains(GameCamera.instance.Cam.transform.position)))
+            return false;
+#endif
+        if (Current.BulletCountVar.Value <= 0)
             return false;
         Physics.SyncTransforms();
         __state = Current.BulletCountVar.Value;
@@ -188,9 +224,11 @@ internal static class DuelGun
     {
         if (Current && Current.IsSpawned && Current.IsServer)
         {
+#if !RATLAB_TEST_ROOM
             if (!DuelLab.Finished)
                 Current.BulletCountVar.Value = OriginalAmmo;
-            else if (_bonusLeft > 0 && Current.BulletCountVar.Value > 0)
+#endif
+            if (_bonusLeft > 0 && Current.BulletCountVar.Value > 0)
                 Current.BulletCountVar.Value -= Math.Min(_bonusLeft, Current.BulletCountVar.Value);
             _pickup.HoldableByChef = true;
             PutDown(Home);

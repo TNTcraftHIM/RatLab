@@ -10,8 +10,7 @@ namespace RatLab.Practice;
 internal static partial class PracticeMenu
 {
     private const float Width = 1240, Height = 868, Margin = 32;
-    private const float ListX = 340, ListY = 118, ListHeight = 556;
-    private const float ListWidth = Width - ListX - Margin;
+    private const float ListY = 118, ListHeight = 556;
     private static readonly Color Ink = HudArt.Ink, Gold = HudArt.Gold, Milk = HudArt.Milk;
     private static readonly Color Wheat = new Color32(238, 216, 182, 255);
     private static readonly Color Ivory = new Color32(255, 251, 242, 255);
@@ -20,18 +19,26 @@ internal static partial class PracticeMenu
     private static readonly Color Highlight = new Color32(255, 230, 148, 255);
     private static readonly TextTable Copy = new(typeof(PracticeMenu), "menu");
 
-    private static RectTransform _root, _sheet, _list, _actions, _pager;
+    private static RectTransform _root, _sheet, _list, _actions;
     private static Sprite _paper;
-    private static string _language, _heading;
-    private static int _group, _parent, _page;
+    private static string _language;
+    private static int _group;
     private static float _refreshAt;
     private static bool _focused, _tarot;
-    private static TextMeshProUGUI _instruction, _number, _current, _navigation;
-    private static Control _pressed, _resume, _back, _previous, _next;
+    private static TextMeshProUGUI _current, _navigation;
+    private static Control _pressed, _resume;
     private static Control[] _groups, _rows, _tools;
+#if !RATLAB_TEST_ROOM
+    private const float ListX = 340, ListWidth = Width - ListX - Margin;
+    private static RectTransform _pager;
+    private static string _heading;
+    private static int _parent, _page;
+    private static TextMeshProUGUI _instruction, _number;
+    private static Control _back, _previous, _next;
     private static bool PageChanged =>
         _group != PracticeHub.Group || _parent != PracticeHub.Parent || _page != PracticeHub.Page ||
         _tarot != PracticeHub.PickingTarot;
+#endif
 
     // 原版按钮松开时派发 Clicked，切屏和选课留到 Draw 统一消费。
     private sealed class Control
@@ -40,7 +47,9 @@ internal static partial class PracticeMenu
         internal readonly CustomButton Button;
         internal readonly Action Activate;
         internal TextMeshProUGUI Title, Count;
+#if !RATLAB_TEST_ROOM
         internal RectTransform Enter;
+#endif
         private readonly Image _edge, _fill;
 
         internal Control(Transform parent, string name, float x, float y, float w, float h, Action activate)
@@ -108,6 +117,7 @@ internal static partial class PracticeMenu
             29, Ink, TextAlignmentOptions.Center);
     }
 
+#if !RATLAB_TEST_ROOM
     // 用两笔画箭头，英文和中文字体都不必包含特殊符号。
     private static void Arrow(Transform parent, float x, float y, int direction)
     {
@@ -121,6 +131,7 @@ internal static partial class PracticeMenu
         }
     }
 
+#endif
     private static void BuildSheet(PauseScreen pause, string name)
     {
         Hide();
@@ -139,6 +150,7 @@ internal static partial class PracticeMenu
         _tools = Array.Empty<Control>();
     }
 
+#if !RATLAB_TEST_ROOM
     private static void Build(PauseScreen pause)
     {
         BuildSheet(pause, "Practice menu");
@@ -264,6 +276,7 @@ internal static partial class PracticeMenu
         }
     }
 
+#endif
     private static bool ToolsChanged()
     {
         if (_tools.Length != PracticeTools.Count)
@@ -311,6 +324,7 @@ internal static partial class PracticeMenu
             _sheet.localScale = scale;
     }
 
+#if !RATLAB_TEST_ROOM
     internal static void Draw()
     {
         if (!PracticeHub.Open || !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not PauseScreen pause)
@@ -364,4 +378,5 @@ internal static partial class PracticeMenu
         for (int i = 0; i < _tools.Length; i++)
             _tools[i].Draw(i == 0 ? Gold : Wheat, Ink, Ivory);
     }
+#endif
 }

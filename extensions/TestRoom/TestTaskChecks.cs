@@ -63,7 +63,8 @@ internal static partial class TestRoomChecks
                         b.ClogCheckCollider.bounds.center).sqrMagnitude <= 36f))
                 .Take(2 * each).ToArray();
             Require(bowls.Length == 2 && bowls[0].IsMaleToilet && !bowls[1].IsMaleToilet &&
-                paper.Length == 2 * each && !RoomChecks.TestingBonus, "two original bowls with a full supply of paper");
+                paper.Length == 2 * each && game.ChosenGoalsContains(ServiceTask.Toilets),
+                "two original bowls with a full supply of paper");
             if (retry)
                 yield break;
             for (int i = 0; i < paper.Length; i++)
