@@ -5,14 +5,12 @@ using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using HarmonyLib;
 using RatLab.API;
-using RatLab.MapLoader;
 using UnityEngine;
 
 namespace RatLab.Rooms;
 
 [BepInPlugin(Id, "Rat Lab Maps & Rooms", Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
-[BepInDependency(Map.Id, Map.Version)]
 [HarmonyPatch]
 internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpeningRoster
 {
@@ -66,7 +64,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     private static uint _loadTicket;
     private static GameCanvas _loadingCanvas;
 
-    private void Awake() => PluginPatches.Install(this, Id, Register, Unregister, Map.Id);
+    private void Awake() => PluginPatches.Install(this, Id, Register, Unregister);
 
     private void Register()
     {
@@ -383,11 +381,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
             return;
         }
         if (!_sync.Commit())
-        {
             Fallback("room sync commit rejected");
-            return;
-        }
-        Map.Changed += Ready;
     }
 
     // 如果已发确认的地图局在抽题或绑定时失败，记录完整异常并返厅。NGO 只有在加载回调
@@ -456,14 +450,6 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
         }, hold, startSound, endSound);
     }
 
-    private static void Ready(MapSnapshot map)
-    {
-        if (map == null || map.RoundId != Round.Id || !BranchRound.Enabled || _sync == null || _return)
-            return;
-        Map.Changed -= Ready;
-        Panel.Notify(ShortcutName(BranchRound.Shortcut));
-    }
-
     private static void Fallback(string reason)
     {
         if (WantsMap)
@@ -500,7 +486,12 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     {
         if (_sync == null || !_sync.Current(__instance) || !_sync.Building)
             return true;
-        return !_return && _sync.AllowRelease();
+        if (_return || !_sync.AllowRelease())
+            return false;
+        // 房主收齐建图回执后登记图名。Panel 在遮罩撤下时与其他开局提示一起显示。
+        if (__instance.IsHost)
+            Panel.Notify(ShortcutName(BranchRound.Shortcut));
+        return true;
     }
 
     private void LateUpdate()
@@ -508,7 +499,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
         if (_sync == null)
             return;
         var game = GameManager.instance;
-        // 房主由地图快照提示。客机揭开本局遮罩时提示实际布局或桌间洞口。
+        // 客机揭开本局遮罩时提示实际布局或桌间洞口。
         if (_loadingCanvas != null && !_loadingCanvas.ShowLoadingScreen)
         {
             int code = BranchRound.Shortcut;
@@ -560,7 +551,6 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
 
     private static void Close()
     {
-        Map.Changed -= Ready;
         _sync?.Dispose();
         _sync = null;
         _loadingCanvas = null;

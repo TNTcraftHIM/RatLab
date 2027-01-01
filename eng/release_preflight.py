@@ -18,6 +18,7 @@ else:
 
 
 PLUGINS = {f"BepInEx/plugins/RatLab.{name}.dll" for name in package.PLUGINS}
+V39_PLUGINS = PLUGINS | {"BepInEx/plugins/RatLab.MapLoader.dll"}
 THUNDERSTORE = {"icon.png", "README.md", "manifest.json"}
 # A path component cannot start with a colon. Adjacent CLR metadata indices
 # can look like a drive prefix followed by another colon, even in a clean DLL.
@@ -62,8 +63,12 @@ def loader_entries(path):
     return files
 
 
+def expected_plugins():
+    return PLUGINS if package.INCLUDE_NOTICES else V39_PLUGINS
+
+
 def path_scan_data(name, data):
-    if name in PLUGINS and data.startswith(b"MZ"):
+    if name in expected_plugins() and data.startswith(b"MZ"):
         span = package.plugin_metadata(data)
         if span and not span.heaps:
             # Remove verified CLI table rows before scanning. Binary method
@@ -81,7 +86,7 @@ def check_content(name, data):
                    if not re.match(unity_smoke, scanned[m.start():m.start() + 48])]
     if LOCAL_PATH.search(scanned) or utf16_paths:
         raise ValueError(f"Embedded local path in {name}")
-    if name in PLUGINS:
+    if name in expected_plugins():
         # Basic markers catch swapped plugins. This does not replace the managed assembly tests.
         marker = b"\0" + Path(name).name.encode() + b"\0"
         if (not data.startswith(b"MZ") or b"BSJB" not in data or marker not in data
@@ -105,7 +110,7 @@ def inspect_bytes(data, digest, loader):
     actual = sha256(data).hexdigest()
     if actual != digest.lower():
         raise ValueError(f"Friends ZIP checksum mismatch. Actual SHA-256 {actual}")
-    expected = PLUGINS | loader.keys()
+    expected = expected_plugins() | loader.keys()
     attachments = {}
     plugins = {}
     if package.INCLUDE_NOTICES:
@@ -141,7 +146,7 @@ def inspect_bytes(data, digest, loader):
                 attachments[name] = content
             else:
                 check_content(name, content)
-                if name in PLUGINS:
+                if name in expected_plugins():
                     plugins[name] = content
         if missing := expected - seen:
             raise ValueError("Missing required files: " + ", ".join(sorted(missing)))
@@ -190,8 +195,9 @@ def main(argv=None):
         return 1
     print(f"Local inventory only: {package.BUNDLE}  SHA-256 {actual}")
     kind = "license/source files" if package.INCLUDE_NOTICES else "documents"
-    print(f"{len(names)} files. {len(loader)} loader files, {len(PLUGINS)} plugins, "
-          f"{len(names) - len(loader) - len(PLUGINS)} {kind}.")
+    count = len(expected_plugins())
+    print(f"{len(names)} files. {len(loader)} loader files, {count} plugins, "
+          f"{len(names) - len(loader) - count} {kind}.")
     if package.INCLUDE_NOTICES:
         print("Also checked the combined third-party notices and pinned UnityDoorstop source ZIP.")
     public_review(names)

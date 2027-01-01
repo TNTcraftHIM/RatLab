@@ -30,7 +30,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static bool Host => Role == "host";
     private static string _root, _token, _stage, _modules;
     private static int _checks;
-    private static bool _stopped, _badPacket, _maps;
+    private static bool _stopped, _badPacket;
     private static ChefController _chef;
     private static RatController _actor, _shell;
     private static Type _local, _session, _puppet;
@@ -139,7 +139,6 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 (args.Contains("-trio-marks") && Scenario != "Local") ||
                 (args.Contains("-trio-miss") && !args.Contains("-trio-marks")))
                 throw new InvalidOperationException("unexpected scenario or arguments");
-            _maps = permit != "plain";
             _deadline = Now + (Scenario == "Duel" ? 350 : 230);
             AudioListener.pause = true;
             AudioListener.volume = 0;
@@ -213,15 +212,14 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         var all = Chainloader.PluginInfos;
         string[] names = all.Keys.Where(n => n.StartsWith("ratlab.", StringComparison.OrdinalIgnoreCase))
             .OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        string expected = Scenario is "Rooms" or "LateJoin" ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.qol,ratlab.rooms" :
-            _maps ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.mapnotes,ratlab.qol" :
+        string expected = Scenario == "LateJoin" ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol,ratlab.rooms" :
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol";
         Require("exact plugin set and version", string.Join(",", names) == expected &&
             names.All(n => all[n].Instance && all[n].Metadata.Version.ToString() == ProbeBuild.Version));
         var settings = all["ratlab.advanced"].Instance.Config;
         Require("FillRoles defaults on and follows the scenario preset",
             settings.TryGetEntry<bool>("Match", "FillRoles", out var fill) && (bool)fill.DefaultValue &&
-            fill.Value == (!Host || Scenario is "Props" or "Rooms"));
+            fill.Value == (!Host || Scenario == "Props"));
         Require("TaskKick defaults on and only the host opts out",
             settings.TryGetEntry<bool>("Chef", "TaskKick", out var kick) && (bool)kick.DefaultValue && kick.Value == !Host);
         Require("task kick wire contract", Code("TaskFeatures", "TaskKick") == 128 &&
@@ -230,7 +228,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Code("Message", "Kitchen") == 24 && Code("Message", "SabotageSound") == 25);
         _modules = string.Join(",", names.Select(n => all[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         VerifyProtocol();
-        Log($"plugins={ProbeBuild.Version} maps={_maps} MVID={_modules}");
+        Log($"plugins={ProbeBuild.Version} maps={Scenario == "LateJoin"} MVID={_modules}");
     }
     private static int Code(string type, string name) => Convert.ToInt32(Enum.Parse(Advanced(type), name));
     private static void Voice(string phase)

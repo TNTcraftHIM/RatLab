@@ -45,7 +45,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ## 六张餐厅，同一个地址
 
-可以手选地图，也可以选「随机大改」。它从六张图里抽，跳过上一局玩过的那张。
+六张地图共有 15 种餐厅布局。可以手选地图，也可以选「随机大改」，从六张图里抽，跳过上一局玩过的那张。
 
 <table>
 <tr><td width="50%" valign="top"><img src="release/shots/map-gravity.jpg" width="1600" height="900" alt="老鼠在餐厅上空的浮台之间跳"><br><b>失重厅。</b> 从斜坡跳上五块浮台，一路到北窗。</td><td width="50%" valign="top"><img src="release/shots/map-every-night.jpg" width="1600" height="900" alt="长桌横在餐厅中间"><br><b>每晚都不一样。</b> 每局从 10 种摆法里抽一种。连玩两局，摆法也会变。</td></tr>
@@ -61,7 +61,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 </table>
 </details>
 
-[看全部布局](docs/guide/maps.zh-CN.md#餐厅布局)。也可以只加一间房，玩 2～4 人的小地图，或者[自己画一张](docs/guide/maps.zh-CN.md#画一张自己的图)。
+[看餐厅布局](docs/guide/maps.zh-CN.md#餐厅布局)。也可以保留原图，只加一间房、只在桌子之间加一道隔断，或两样一起加。
 
 ## 砸场子的新办法
 
@@ -78,11 +78,13 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 **所有人都要装，而且要装同一个版本。**
 
+已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。手动升级前先退出游戏，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份，包括 `RatLab.MapLoader.dll`。
+
 1. 退出游戏。从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v57-WithMaps.zip`，整包解压到 `Rat Game.exe` 旁边。加载器已经在里面。
-2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都加载了六个 Rat Lab 插件，版本一致。
+2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
 3. 开局。屏幕上方会告诉你这局的职业和按键，老鼠按住 **Tab** 看任务。想改规则，房主在大厅按 **F8**。
 
-已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。更新、卸载和排错都在[安装说明](docs/install.md)里。
+更新、卸载和排错都在[安装说明](docs/install.md)里。
 
 ## 先知道这些
 
@@ -92,7 +94,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 - 满房、用模组管理器安装，以及和其他模组一起用，都还没测过。
 - 大厅默认最多 16 人，含厨师。
 - 有人版本对不上，这一局就用原版的角色和任务，房主会看到是谁。
-- 用了改过的餐厅或小地图，这一局不解锁成就和帽子。
+- 用了改过的餐厅，这一局不解锁成就和帽子。
 - 和知情的朋友一起玩。大厅会互相核对插件和房规。[具体发了什么](docs/protocol.md)
 
 ## 参与开发
@@ -101,7 +103,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 | 方向 | 从这里开始 |
 | --- | --- |
-| 写扩展、画地图 | [模组作者指南](docs/modding.md) · [公共 API](docs/api.md) · [地图加载](extensions/RatLab.MapLoader/README.md) · [地图制作](extensions/RatLab.Rooms/README.md) |
+| 写扩展 | [模组作者指南](docs/modding.md) · [公共 API](docs/api.md) · [餐厅布局](extensions/RatLab.Rooms/README.md) |
 | 看懂代码 | [架构与职责](docs/architecture.md) · [原版接入点](docs/hooks.md) · [联机协议](docs/protocol.md) · [文档地图](docs/README.md) |
 | 设计职业和关卡 | [玩法与平衡手册](docs/design.md) · [设计白皮书](docs/whitepaper.md) · [职业对照](docs/roles.md) · [RatLabTheory](RatLabTheory/README.md) |
 | 改完交回来 | [开发约定](CONTRIBUTING.md) · [构建与验证](docs/maintenance.md) · [双语词表](docs/localization.md) · [发布准备](docs/distribution.md) |

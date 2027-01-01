@@ -16,8 +16,6 @@ $screen = $mode -cmatch '^screen-([1-6]|missing|missing-6)$'
 $screenRoom = if ($mode -ceq 'screen-missing') { 3 } elseif ($screen) { [int]$mode.Substring($mode.Length-1) } else { 0 }
 $terrain = if ($mapsOnly) { 3 } elseif ($mode -cmatch '^terrain-([1-6])$') { [int]$Matches[1] } else { 0 }
 $mix = $mode -ceq 'mix'
-$conflict = $mode -ceq 'advanced-conflict'
-$missingChallenge = $mode -ceq 'missing-challenge'
 $nativeBell = $mode -ceq 'native-bell'
 $fourTables = $mode -cin 'reorder-12','reorder-13'
 $dispatch = $mode -ceq 'reorder-14'
@@ -28,15 +26,15 @@ $splitDiner = $mode -ceq 'reorder-23'
 $newMap = $mode -cmatch '^reorder-(18|2[0-3]|new)$'
 $shuffled = $mode -ceq 'shuffled-furniture'
 $reorder = $shuffled -or $newMap -or $fourTables -or $dispatch -or $eastLoop -or $openKitchen -or $gravityAnomaly -or $mode -cin 'reorder','reorder-all','reorder-tasks'
-$preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
+$preset = $mix -or $nativeBell
 if (!$terrain -and !$screen -and !$preset -and !$reorder -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
-$missing = $mode -cin 'combo-missing','screen-missing','screen-missing-6' -or $missingChallenge
+$missing = $mode -cin 'combo-missing','screen-missing','screen-missing-6'
 $rounds = if ($mode -ceq 'reorder-tasks') { 6 } elseif ($shuffled -or $mode -ceq 'reorder-new') { 5 } elseif ($newMap -or $eastLoop -or $openKitchen -or $gravityAnomaly) { 3 }
     elseif ($dispatch) { 5 } elseif ($fourTables) { 2 }
     elseif ($reorder) { if ($mode -ceq 'reorder') { 3 } else { 4 } }
     elseif ($screen) { if ($missing) { 3 } else { 4 } }
-    elseif ($missing) { 2 } elseif ($terrain -or $nativeBell) { 3 } elseif ($mix -or $conflict) { 5 } else { 4 }
-if ($preset) { . "$PSScriptRoot/ChallengeEvidence.ps1" }
+    elseif ($missing) { 2 } elseif ($terrain -or $nativeBell) { 3 } else { 4 }
+if ($preset) { . "$PSScriptRoot/PresetEvidence.ps1" }
 if ($screen) { . "$PSScriptRoot/DiningEvidence.ps1" }
 if ($reorder) { . "$PSScriptRoot/ReorderEvidence.ps1" }
 if ($splitDiner) { . "$PSScriptRoot/SplitEvidence.ps1" }
@@ -63,7 +61,7 @@ foreach ($role in 'host','one') {
     if (!$absent) { $null = Read-ComboLine $role 0 "channel=ratlab\.rooms\.7\.$version" }
     elseif (@($records[$role] -cmatch ' r=0 channel=').Count) { throw 'Unexpected channel on the missing endpoint.' }
     $dll = if ($absent) { 'absent' } else { '[a-f0-9]{32}' }
-    $more = if ($mapsOnly) { 3 } else { 4 }
+    $more = if ($mapsOnly) { 2 } else { 3 }
     if ($mapsOnly) {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {
@@ -103,36 +101,25 @@ for ($round = 1; $round -le $rounds; $round++) {
         if ($splitDiner) { Assert-SplitRound }
         continue
     }
-    $challenge = ($mix -and $round -eq 3) -or ($conflict -and $round -eq 2)
-    $invalid = $conflict -and $round -eq 4
-    $noReply = $missingChallenge -and $round -eq 1
-    $roles = $nativeBell -or $conflict -or $missingChallenge -or
-        (!$terrain -and !$screen -and $round -lt $rounds -and (!$mix -or $round -eq 1))
-    $tasks = !$nativeBell -and ($conflict -or $missingChallenge -or
-        (!$terrain -and !$screen -and $round -lt $rounds -and (!$mix -or $round -ne 1)))
+    $roles = $nativeBell -or (!$terrain -and !$screen -and $round -lt $rounds -and (!$mix -or $round -eq 1))
+    $tasks = !$nativeBell -and !$terrain -and !$screen -and $round -lt $rounds -and (!$mix -or $round -ne 1)
     $advanced = $roles -or $tasks
     $room = if ($screen) { if ($round -eq 2) { $screenRoom } else { 0 } }
-    elseif ($round -eq $rounds -or $missingChallenge) { 0 } elseif ($terrain) { $terrain } elseif ($nativeBell) { 3 }
-    elseif ($conflict) { if ($round -eq 3) { 2 } else { 0 } } elseif ($mix) {
+    elseif ($round -eq $rounds) { 0 } elseif ($terrain) { $terrain } elseif ($nativeBell) { 3 }
+    elseif ($mix) {
         @(4,5,0,0)[$round-1]
     } elseif ($round -eq 1) { 1 } else { 2 }
     $offer = if ($room -eq 6) { if ($screen) { 16 } else { 15 } }
     elseif ($screen -and $round -lt $rounds) { 9+$room }
-    elseif ($room) { $room+3 } elseif ($challenge -and $conflict) { 3 } else { 0 }
+    elseif ($room) { $room+3 } else { 0 }
     $code = if ($missing) { 0 } else { $offer }
     $theme = if ($round -eq 2 -and $room) { 2 } else { 1 }
     $annex = $code -and $room
     $threshold = if ($annex) { 3 } else { 0 }
-    $hostMode = if ($challenge -and $conflict) { 3 } elseif ($challenge -or $invalid -or $noReply) { 2 } else { [int][bool]$room }
+    $hostMode = [int][bool]$room
     $null = Read-ComboLine host $round "COMBO_OFFER code=$offer"
     $null = Read-ComboLine host $round "COMBO_CONFIG case=$mode roles=$roles tasks=$tasks mode=$hostMode request=$room"
-    $null = Read-ComboLine one $round "COMBO_CONFIG case=$mode roles=False tasks=False mode=3 request=$room"
-    if ($challenge) {
-        Assert-Challenge
-        continue
-    }
-    if ($invalid) { $null = Read-ComboLine host $round 'INVALID drawing=4 offered=False bytes=0' }
-    if ($noReply) { $null = Read-ComboLine host $round 'DRAWING OFFER mode=0 bytes=6 code=1000001' }
+    $null = Read-ComboLine one $round "COMBO_CONFIG case=$mode roles=False tasks=False mode=0 request=$room"
     if ($screen) { $screenSeed = Assert-DiningRound }
     $identity = $hint = $seed = $score = $null
     foreach ($role in 'host','one') {
@@ -152,11 +139,6 @@ for ($round = 1; $round -le $rounds; $round++) {
         if ($preset) {
             if ($line -cnotmatch ' era=(\d+) layout=(\d+) theme=\d+ roles=\d+/(\d+),\d+/(\d+) ') { throw 'Missing body or epoch.' }
             Assert-Preset $role $Matches[1] $Matches[2] $Matches[3] $Matches[4]
-            if ($invalid -or $noReply) {
-                if (@($records[$role] -cmatch " r=$round OK rejected challenge kept enhanced restaurant$").Count -ne 2) {
-                    throw 'Failed map did not retain the enhanced round through cleanup.'
-                }
-            }
         }
         $events = @($records[$role] -cmatch " r=$round COMBO_(WORLD|WALK|END|SCORE|RETURN) " |
             ForEach-Object { ($_ -split ' COMBO_')[1].Split(' ')[0] })

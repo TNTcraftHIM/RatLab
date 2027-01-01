@@ -1206,40 +1206,35 @@ class CatalogueTests(unittest.TestCase):
                 self.assertIn(f'_{item.lower()} = new Option(config, "Match", "{prefix}{item}", "{label}.{item.lower()}");', host)
         self.assertNotIn("[Match] GoalPriority", index)
 
-    def test_room_menu_has_five_settings_and_three_routes_to_room(self):
+    def test_room_menu_has_three_settings_and_three_routes_to_room(self):
         plugin = (build.ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
         table = build.translations("rooms.tsv", build.ROOMS)
         index = build.settings_index(rooms=table)
         aliases = build.setting_search_names(index, table)
-        fields = ["Mode", "Room", "Screen", "Drawing", "Layout"]
-        self.assertEqual(list(index)[-5:], ["[Match] " + key for key in fields])
+        fields = ["Mode", "Room", "Screen"]
+        self.assertEqual(list(index)[-len(fields):], ["[Match] " + key for key in fields])
         for field in fields:
             default = "Restaurant" if field == "Mode" else "0"
             self.assertIn(f'config.Bind("Match", "{field}", {default},', plugin)
-        self.assertEqual(build.room_labels(plugin, "Modes"), ["rooms.original", "rooms.title"])
         self.assertEqual(build.room_labels(plugin, "Variants"), [
-            "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix"])
-        root = "模组设置 → 地图 → 地图来源 → "
-        restaurant = root + "餐厅 → 餐厅布局 → "
-        self.assertEqual(index["[Match] Mode"], root + "餐厅 · 自制地图 · 餐厅默认保持原图。" + table["rooms.challenge"][0])
+            "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion"])
+        root = "模组设置 → 地图 → "
+        restaurant = root + "餐厅布局 → "
+        self.assertEqual(index["[Match] Mode"], restaurant + "保持原图")
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 失重厅 · 每晚都不一样 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 没画完的餐厅",
             restaurant + "手选地图 → 地图 · 失重厅 · 每晚都不一样 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 没画完的餐厅",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
-        self.assertEqual(index["[Match] Screen"], root + "餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
-        self.assertEqual(index["[Match] Layout"], restaurant + "原房重组挑战 → 房间布局 · " + table["rooms.remix-layouts"][0])
-        self.assertEqual(index["[Match] Drawing"], root + "自制地图 → 拼房地图 · " + table["rooms.drawings"][0] + " · " + build.HOST_MAP)
-        for array, key, count in (("Screens", "rooms.screens", 4), ("Drawings", "rooms.drawings", 5),
-                                  ("Layouts", "rooms.remix-layouts", 7)):
-            choices = build.room_labels(plugin, array)
-            self.assertEqual(len(choices), count)
-            self.assertEqual(table[key][0].split(" · "), [f"{i} {table[title][0]}" for i, title in enumerate(choices)])
-            # The English config legend abbreviates some challenge names. Search uses the actual control label.
-            self.assertEqual([int(item.split()[0]) for item in table[key][1].split(" · ")], list(range(count)))
-            for title in choices:
-                zh, en = table[title]
-                self.assertEqual(aliases[en.lower()], zh, title)
+        self.assertEqual(index["[Match] Screen"], root + "桌间隔断 · " + table["rooms.screens"][0])
+        choices = build.room_labels(plugin, "Screens")
+        self.assertEqual(choices, ["rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east"])
+        for lang in (0, 1):
+            self.assertEqual(table["rooms.screens"][lang].split(" · "),
+                             [f"{i} {table[title][lang]}" for i, title in enumerate(choices)])
+        for title in (*choices, *build.room_labels(plugin, "Variants"), "rooms.screen", "rooms.choose"):
+            zh, en = table[title]
+            self.assertEqual(aliases[en.lower()], zh, title)
 
     def test_manual_room_order_and_bilingual_config_numbers_match_the_game(self):
         plugin = (build.ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
@@ -1339,22 +1334,21 @@ class CatalogueTests(unittest.TestCase):
         with path.open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
-        for key in ("main-office", "main-storage", "map-east", "map-west", "map-office-se",
-                    "map-office-nw", "map-store-ne", "map-store-sw", "remix-store-wall",
-                    "remix-office-se", "remix-store-ne", "remix-east-wall", "remix-south-wall"):
+        for key in ("main-office", "main-storage", "choose", "manual", "map", "expansion", "annex",
+                    "screen", "no-screen", "screen-west", "screen-east"):
             self.assertIn(labels["rooms." + key], guide)
 
-    def test_host_map_instructions_match_the_path_and_size_accepted_by_rooms(self):
-        extensions = budget.HERE.parent / "extensions"
-        templates = (extensions / "RatLab.Rooms/RoomTemplates.cs").read_text(encoding="utf-8")
-        sync = (extensions / "RatLab.Rooms/RoomSync.cs").read_text(encoding="utf-8")
-        layout = (extensions / "RatLab.MapLoader/RoomLayout.cs").read_text(encoding="utf-8")
-        self.assertEqual(build.HOST_MAP, "BepInEx/config/RatLab/Layouts/Practice.room")
-        self.assertIn("BepInEx.Paths.ConfigPath", sync)
-        for part in ("RatLab", "Layouts", "Practice", ".room"):
-            self.assertIn(f'"{part}"', templates)
-        limit = re.search(r"public const int MaxBytes = (\d+);", layout)[1]
-        self.assertIn(f"最多 {limit} 字节", (budget.HERE / "template.html").read_text(encoding="utf-8"))
+    def test_retired_short_maps_are_absent_from_the_player_guide_and_settings(self):
+        rooms = build.translations("rooms.tsv", build.ROOMS)
+        index = build.settings_index(rooms=rooms)
+        self.assertNotIn("[Match] Drawing", index)
+        self.assertNotIn("[Match] Layout", index)
+        aliases = build.setting_search_names(index, rooms)
+        for name in ("Map source", "Custom maps", "Room map", "Remix challenge", "Room layout", "Host map"):
+            self.assertNotIn(name.lower(), aliases)
+        for path in ("template.html", "balance.html", "app.js"):
+            text = (budget.HERE / path).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"地图来源|拼房|原房重组|自制地图|短局|环线|双廊餐厅|Practice\.room|__HOST_MAP__", path)
 
     def test_shared_sliders_stay_in_tuning_and_a_moved_role_keeps_its_own(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"

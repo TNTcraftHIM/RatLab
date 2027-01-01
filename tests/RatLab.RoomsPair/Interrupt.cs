@@ -1,5 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using Object = UnityEngine.Object;
 using UnityEngine.SceneManagement;
 
 namespace RatLab.LocalTrio;
@@ -7,16 +11,89 @@ namespace RatLab.LocalTrio;
 // Run only from the isolated RoomsPair runner. Use the native RPCs and the real transition clock.
 public sealed partial class TrioProbe
 {
-    private static bool PassageInterrupt => _scenario is "interrupt-terrain" or "interrupt-terraindrop";
-    private static bool Interrupt => PassageInterrupt || _scenario is "interrupt-return" or "interrupt-drop" or "interrupt-bad" or "interrupt-baddrop";
-    private static bool BadDrawing => _scenario is "interrupt-bad" or "interrupt-baddrop";
-    private static bool InterruptDrop => _scenario is "interrupt-drop" or "interrupt-baddrop" or "interrupt-terraindrop";
+    private static bool Interrupt => _scenario is "interrupt-terrain" or "interrupt-terraindrop";
+    private static bool InterruptDrop => _scenario == "interrupt-terraindrop";
     private static bool MaskVisible => Canvas && Canvas.ShowLoadingScreen && Canvas.LoadingScreen &&
         Canvas.LoadingScreen.gameObject.activeInHierarchy;
-    private static bool NoMapObjects => !Active && Rooms("BranchRound", "_plan") == null &&
-        !(bool)Rooms("BranchRound", "_placed") && Rooms("RoomsGeometry", "Root") == null &&
-        Rooms("RoomStations", "Bell") == null && Rooms("RoomStations", "Sink") == null &&
-        Rooms("RoomProps", "_cage") == null && Rooms("NativeAnnex", "_root") == null;
+    private static bool NoMapObjects => !Active && !(bool)Rooms("BranchRound", "_placed") &&
+        Rooms("NativeAnnex", "_root") == null && Rooms("NativeDoorways", "_trim") == null;
+
+    private static IEnumerable<Func<bool>> RunInterrupt()
+    {
+        object previousBus = null;
+        for (_round = 1; _round <= 2; _round++)
+        {
+            if (_round == 1 || InterruptDrop)
+                foreach (var wait in ConnectPair())
+                    yield return wait;
+            yield return Until("both playable in lobby", Lobby, 70);
+            if (InterruptDrop)
+            {
+                Require(Net.CustomMessagingManager != null && !ReferenceEquals(Net.CustomMessagingManager, previousBus),
+                    "new network session after restart");
+                previousBus = Net.CustomMessagingManager;
+                // NGO 在同一进程重开房间后可能继续分配 ID。分别从服务器名单和客机本地取证。
+                ulong guest = Host ? Net.ConnectedClientsIds.Single(id => id != Net.LocalClientId) : Net.LocalClientId;
+                Require(guest != NetworkManager.ServerClientId && (Net.LocalClientId == NetworkManager.ServerClientId) == Host,
+                    "current session client roles");
+                Log($"SESSION index={_round} fresh=True guest={guest}");
+            }
+            bool passage = Host && _round == 1;
+            SetMap(passage ? 1 : 0, passage ? 5 : 0);
+            if (Host)
+            {
+                Game.GameModeVar.Value = GameMode.Versus;
+                Game.InTestModeVar.Value = false;
+                Game.GameRulesVar.Value = GameRules.Custom;
+                Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
+                Game.GoalCountVar.Value = 4;
+                Game.ChefClientIdVar.Value = IsChef ? Net.LocalClientId : Net.ConnectedClientsIds.Single(id => id != Net.LocalClientId);
+            }
+            yield return Until("native lobby rules synced", () => Game.GoalCountVar.Value == 4 &&
+                Game.GoalDifficultyVar.Value == GoalDifficulty.Easy &&
+                (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef && Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM);
+            yield return Delay(.6f);
+            yield return Gate("lobby");
+            if (Host)
+                Game.StartGameServerRpc();
+            if (_round == 1)
+            {
+                foreach (var wait in InterruptBeforeBuild())
+                    yield return wait;
+                continue;
+            }
+            yield return WaitForPlay(false);
+            yield return Delay(1.2f);
+            VerifyStockAfterInterruption();
+            var cards = Enumerable.Range(0, Game.ChosenGoals.Count).Select(i => (GameGoal)Game.ChosenGoals[i]).ToArray();
+            var plans = Canvas.GetScreen<GameScreen>().PlanParent.GetComponentsInChildren<PlanElement>(true);
+            var bell = Object.FindObjectsByType<BellInteractable>(FindObjectsSortMode.None).Single();
+            var sink = Object.FindObjectsByType<SinkOverflow>(FindObjectsSortMode.None).Single(s => s.GameGoal == GameGoal.OverflowSinkKitchen);
+            Require(cards.Length == 5 && Game.GetCurrentGoals().SequenceEqual(cards.Take(2)) &&
+                plans.Select(p => p.MyGoal).SequenceEqual(cards) && bell.IsSpawned && sink.IsSpawned && Points() == 0 &&
+                Vector3.Distance(bell.transform.position, NativeBell) < .012f && Vector3.Distance(sink.transform.position, NativeSink) < .012f &&
+                Chef.IsOwner == IsChef && Rat.IsOwner != IsChef && Game.CurrentLevel.Id == LevelId.Restaurant,
+                "original actors, stations and cards after interruption");
+            CheckNativeSpawns();
+            var identity = $"native|{Chef.OwnerClientId}:{Chef.NetworkObjectId}|{Rat.OwnerClientId}:{Rat.NetworkObjectId}|" +
+                $"{string.Join(",", cards)}|{Position(Game.RatCage.transform.position)}|{Position(bell.transform.position)}|{Position(sink.transform.position)}";
+            Log("identity=" + identity);
+            yield return Gate("identity", identity);
+            Require(PeerData("identity") == identity, "both peers agree on map, stations, players, cards");
+            yield return Gate("done");
+            if (Host)
+                Game.ReturnToLobbyServerRpc();
+            yield return Until("return to lobby", () => Lobby() && NoMapObjects && Rooms("RoomsPlugin", "_sync") == null &&
+                Game.GoalCountVar.Value == 4, 75);
+            Log("RETURN count=4 enabled=False shortcut=0");
+            yield return Gate("returned");
+        }
+        if (Host)
+            Game.DisconnectAndRestart(false);
+        yield return Until("native disconnect", Menu, 55);
+        Require(!Active && !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "clean exit");
+        yield return Gate("finished");
+    }
 
     private static IEnumerable<Func<bool>> InterruptBeforeBuild()
     {
@@ -28,22 +105,17 @@ public sealed partial class TrioProbe
         yield return Until("native loading mask in lobby", () => MaskVisible &&
             Game.CurrentGameState.Value == GameState.InitializingGame && Rooms("RoomsPlugin", "_sync") != null, 20);
         var sync = Rooms("RoomsPlugin", "_sync");
-        int code = BadDrawing ? 0 : (int)Read(sync, "Seed");
+        int code = (int)Read(sync, "Seed");
         int wire = (byte)Read(sync, "_shortcut");
         int theme = (int)Game.LevelThemeVar.Value;
         bool offered = (bool)Read(sync, "Offered");
-        bool invalid = (bool)Read(sync, "InvalidHostMap");
         Require(lobby.name == Game.LobbyScene && SceneManager.GetActiveScene().handle == lobby.handle &&
             ReferenceEquals(Rooms("RoomsPlugin", "_loadingCanvas"), Canvas) && NoMapObjects &&
             !(bool)Read(sync, "Building") && !(bool)Read(sync, "Released") && (int)Read(sync, "BuiltCount") == 0 &&
-            offered == !BadDrawing && invalid == (Host && BadDrawing) &&
-            (int)Read(sync, "OfferBytes") == (BadDrawing ? 0 : 6) &&
-            (PassageInterrupt ? wire == 8 && code is >= 0 and < 999984 && (code & 1) == theme - 1 :
-                wire == 0 && code == (BadDrawing ? 0 : 1000001)),
+            offered && (int)Read(sync, "OfferBytes") == 6 && wire == 8 && code is >= 0 and < 999984 && (code & 1) == theme - 1,
             "real mask, original lobby, expected offer and no build");
-        Log($"MASK mode={_scenario} visible=True offered={offered} invalid={invalid} code={code} built=0 active=False lobby=True");
-        if (PassageInterrupt)
-            Log($"PASSAGE_WAIT room=5 wire={wire} seed={code} theme={theme}");
+        Log($"MASK mode={_scenario} visible=True offered={offered} code={code} built=0 active=False lobby=True");
+        Log($"PASSAGE_WAIT room=5 wire={wire} seed={code} theme={theme}");
         string observation = $"{wire}/{code}/{theme}";
         yield return Gate("masked", observation, 8);
         Require(PeerData("masked") == observation, "matching prebuild offer observations");

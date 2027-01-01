@@ -67,28 +67,32 @@ internal static partial class Scenarios
         NetworkManager.Singleton = host;
         var enabled = (ConfigEntry<bool>)_advanced?.Config.Items[("Match", "Enabled")];
         // Exercise the actual Choice wire format without loading a map or running Rooms callbacks on the guest.
-        int expansion = 1, map = 0;
+        int expansion = 0, map = 0;
         bool manual = false;
         var rooms = new TextTable(typeof(Scenarios), "rooms");
         string[] mapsByKey =
         {
-            "rooms.open-kitchen-layout", "rooms.gravity-layout", "rooms.furniture-layout",
-            "rooms.storm-layout", "rooms.mirror-layout", "rooms.flooded-layout", "rooms.closing-layout",
-            "rooms.unfinished-layout"
+            "rooms.gravity-layout", "rooms.furniture-layout", "rooms.storm-layout",
+            "rooms.mirror-layout", "rooms.flooded-layout", "rooms.unfinished-layout"
         };
-        using var maps = menu && enabled != null ? Panel.RegisterOptions("ratlab.rooms", rooms, "rooms.menu", panel =>
+        void MapRows(Panel panel)
         {
-            panel.Choice("地图来源", 0, new[] { "原版餐厅", "自制地图" });
-            panel.Choice("餐厅布局", manual ? 2 : 3, new[] { "保持原图", "随机大改", "手选地图", "单间扩建", "原房重组挑战" });
+            panel.Choice(rooms, "rooms.choose", manual ? 2 : expansion > 0 ? 3 : 0,
+                new[] { "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion" }, initial: 0);
             if (manual)
             {
-                map = panel.Choice(rooms, "rooms.map", map, mapsByKey);
-                panel.Button($"{rooms["rooms.manual"]} ({map + 1}/{mapsByKey.Length}) +");
+                map = panel.Choice(rooms, "rooms.map", map, mapsByKey, initial: 0);
+                panel.Button(rooms["rooms.browse-open"]);
                 return;
             }
-            panel.Choice("扩建房间", expansion, new[] { "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室", "传菜间" });
-            panel.Choice("桌间隔断", 0, new[] { "不加隔断", "随机", "靠厨房开洞", "靠窗开洞" });
-        }) : null;
+            if (expansion > 0)
+                panel.Choice(rooms, "rooms.annex", expansion, new[] { "rooms.random", "rooms.store", "rooms.office",
+                    "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry" }, initial: 0);
+            panel.Choice(rooms, "rooms.screen", 0,
+                new[] { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" }, initial: 0);
+        }
+        using var maps = menu && enabled != null ? Panel.RegisterOptions("ratlab.rooms", rooms, "rooms.menu",
+            panel => panel.Tab(Panel.TabMaps, tab => tab.Card("rooms", MapRows))) : null;
         if (enabled != null)
         {
             var tasks = MatchOption("Tasks");
@@ -177,6 +181,7 @@ internal static partial class Scenarios
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
             enabled.Value = false;
             MatchOption("GoalLock").Value = true;
+            expansion = 1;
             Time.time += .375f;
             Draw();
             Time.time += .5f;
@@ -486,31 +491,30 @@ internal static partial class Scenarios
     private static byte[] CheckMapChoices(NetworkManager host, TextTable words, string[] keys)
     {
         PressF8();
-        OpenTab("more");
-        Pick("地图与房间");
-        Require(UiProbe.MapChoices.Count == 8 && UiProbe.MapChoices[2] == "每晚都不一样" &&
+        OpenTab("maps");
+        Require(UiProbe.MapChoices.Count == 6 && UiProbe.MapChoices[1] == "每晚都不一样" &&
             UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
-            UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all eight map names reach the host in manual order");
+            UiProbe.Notes.Contains("失重厅") && !Draw("地图-"), "all six map names reach the host in manual order");
         for (int index = 1; index < keys.Length; index++)
             Require(Draw("地图+") && UiProbe.Steps["地图"] == index && UiProbe.Notes.Contains(words[keys[index]]),
                 $"the host can select map {index + 1}");
-        Require(!Draw("地图+") && UiProbe.Buttons.Contains("手选地图 (8/8) +"), "the final map caps the host stepper");
+        Require(!Draw("地图+") && UiProbe.Buttons.Contains(words["rooms.browse-open"]), "the host can browse from the final map");
         int last = keys.Length - 1;
         string saved = keys[last];
         try
         {
-            keys[last] = keys[1];
+            keys[last] = keys[0];
             Draw();
             Require(UiProbe.Notes.Contains("失重厅") && !UiProbe.Notes.Contains("没画完的餐厅"),
                 "a provider can replace a key in the same choice array without retaining the previous label");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Steps["Map"] == last && UiProbe.MapChoices[2] == "Different Every Night" &&
+            Require(UiProbe.Steps["Map"] == last && UiProbe.MapChoices[1] == "Different Every Night" &&
                 UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
                 UiProbe.Notes.Contains("Gravity Hall"), "switching language resolves the current keys at the same index");
             keys[last] = saved;
             Draw();
-            Require(UiProbe.Notes.Contains("Unfinished Diner") && UiProbe.Buttons.Contains("Pick a map (8/8) +"),
+            Require(UiProbe.Notes.Contains("Unfinished Diner") && UiProbe.Buttons.Contains(words["rooms.browse-open"]),
                 "restoring the original key updates the displayed English name");
         }
         finally
@@ -529,8 +533,8 @@ internal static partial class Scenarios
         Draw();
         var packet = sent.Skip(start).Last(m => m.Id == 1).Bytes;
         string rules = PublishedRules(packet);
-        Require(rules.Contains("C\t地图\t没画完的餐厅") && !rules.Contains("手选地图 (8/8)") &&
-            !rules.Contains("失重厅") && Encoding.UTF8.GetByteCount(rules) <= 32 * 1024,
+        Require(rules.Contains("C\t地图\t没画完的餐厅\tm=1\t@rooms.map|rooms.unfinished-layout\n") &&
+            !rules.Contains(words["rooms.browse-open"]) && !rules.Contains("失重厅") && Encoding.UTF8.GetByteCount(rules) <= 32 * 1024,
             "the host publishes the chosen map without the map browser button or unselected maps");
         return packet;
     }
@@ -592,8 +596,7 @@ internal static partial class Scenarios
         string older = manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.16");
         Report(2, older);
         Report(3, string.Join("|", manifest.Split('|').Where(item => !item.StartsWith("ratlab.config="))));
-        string[] all = { "ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.maploader",
-            "ratlab.qol", "ratlab.rooms", "ratlab.rooms.extra" };
+        string[] all = { "ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.qol", "ratlab.rooms", "ratlab.rooms.extra" };
         Report(4, string.Join("|", all.Select(id => id + "=" + Panel.Version)));
         for (ulong id = 5; id <= 9; id++)
             host.ConnectedClients.Add(id, new object());
@@ -648,9 +651,10 @@ internal static partial class Scenarios
                 "the detail pane identifies an unreported module by name");
             Pick("Chef");
             Require(UiProbe.Notes.Contains("额外上报") &&
+                UiProbe.Notes.Count(line => line.Contains("    ")) == all.Length &&
                 UiProbe.Notes.Contains($"ratlab.rooms.extra    {Panel.Version} · 额外上报") &&
                 new[] { "核心接口 (api)", "模组设置 (config)", "房间与救援 (qol)", "职业与任务 (advanced)",
-                    "地图接口 (maploader)", "地图与房间 (rooms)" }.All(label =>
+                    "地图与房间 (rooms)" }.All(label =>
                         UiProbe.Notes.Any(line => line.StartsWith(label + "    " + Panel.Version, StringComparison.Ordinal))),
                 "the detail pane also includes peer-only modules");
             Pick("玩家 10");
@@ -856,16 +860,17 @@ internal static partial class Scenarios
             CheckGuestNotes(messages, ForGuest(compact));
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Tabs.Contains(BoardText["tab.match"]) && UiProbe.Tabs.Contains(BoardText["tab.more"]),
-                "guest sees the built-in tabs and More for loose extensions");
-            OpenTab("more");
-            Require(UiProbe.Pane == "地图与房间" &&
-                UiProbe.PageRows.Where(UiProbe.Steps.ContainsKey)
-                    .SequenceEqual(new[] { "地图来源", "餐厅布局", "扩建房间", "桌间隔断" }) &&
-                UiProbe.Notes.Contains("原版餐厅") && UiProbe.Notes.Contains("单间扩建") &&
-                UiProbe.Notes.Contains("备货间") && UiProbe.Notes.Contains("不加隔断") &&
-                !Draw("地图来源+") && !Draw("餐厅布局-") && !Draw("扩建房间+") && !Draw("桌间隔断+"),
-                "guests see the four selected room values in order but cannot change them");
+            Require(UiProbe.Tabs.Contains(BoardText["tab.match"]) && UiProbe.Tabs.Contains(BoardText["tab.maps"]),
+                "guest sees the room settings on the Maps tab");
+            OpenTab("maps");
+            Require(UiProbe.PageRows.Where(UiProbe.Steps.ContainsKey).SequenceEqual(new[] { "餐厅布局", "桌间隔断" }) &&
+                UiProbe.Notes.Contains("保持原图") && UiProbe.Notes.Contains("不加隔断") &&
+                !Draw("餐厅布局-") && !Draw("桌间隔断+"), "the default restaurant has two read-only choices");
+            messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
+            Draw();
+            Require(UiProbe.PageRows.Where(UiProbe.Steps.ContainsKey).SequenceEqual(new[] { "餐厅布局", "扩建房间", "桌间隔断" }) &&
+                UiProbe.Notes.Contains("单间扩建") && UiProbe.Notes.Contains("备货间") && !Draw("扩建房间+"),
+                "the guest sees an extra room only while the host selects an annex");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Notes.Contains("值班室") && !UiProbe.Notes.Contains("备货间") &&
@@ -874,7 +879,7 @@ internal static partial class Scenarios
             messages.Inject(0, ForGuest(mapPacket), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.MapChoices.Single() == "没画完的餐厅" && UiProbe.Notes.Contains("手选地图") &&
-                !UiProbe.Steps.ContainsKey("扩建房间") && !UiProbe.Buttons.Contains("手选地图 (8/8) +") &&
+                !UiProbe.Steps.ContainsKey("扩建房间") && !UiProbe.Buttons.Contains("展开地图列表") &&
                 !Draw("地图+") && !Draw("地图-"), "the guest sees only the host's selected map without browsing controls");
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();

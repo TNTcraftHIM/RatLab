@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="../RatLab.MapLoader.csproj" Private="false" />
-  </ItemGroup>
-</Project>

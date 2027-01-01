@@ -10,10 +10,9 @@
 | 模组设置 | Rat Lab Settings | `ratlab.config` | `RatLab.Config.dll` |
 | 房间与救援 | Rat Lab Room & Rescue | `ratlab.qol` | `RatLab.QoL.dll` |
 | 职业与任务 | Rat Lab Roles & Tasks | `ratlab.advanced` | `RatLab.Advanced.dll` |
-| 地图接口 | Rat Lab Map API | `ratlab.maploader` | `RatLab.MapLoader.dll` |
 | 地图与房间 | Rat Lab Maps & Rooms | `ratlab.rooms` | `RatLab.Rooms.dll` |
 
-独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`；设置界面由随包的设置插件绘制，不对外开放替换。读取房主场景用 [地图快照](../extensions/RatLab.MapLoader/README.md)，它不会替你的模块生成关卡。登记第三方老鼠职业或厨师流派见[职业接口](#职业接口)。
+独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`；设置界面由随包的设置插件绘制，不对外开放替换。登记第三方老鼠职业或厨师流派见[职业接口](#职业接口)。
 
 ## 发布后如何维护扩展
 
@@ -22,15 +21,15 @@
 - 给第三方实现的接口添加必需成员会影响已有实现。优先考虑独立的可选能力。确需改变签名时，写明受影响的实现、替代成员和是否需要重编。参见 [.NET 接口兼容性规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)。
 - 本地引用、配置文件和[联机协议](protocol.md)分开核对。BepInEx 的依赖下限只决定能否加载，不代替对局版本核对。若旧端无法正确理解新消息，在独立频道上演进，其他频道仍按原契约运行。
 
-构建时用实际 DLL 对照[核心接口](../tests/RatLab.ContractCheck/RatLab.API.txt)和[地图接口](../tests/RatLab.ContractCheck/RatLab.MapLoader.txt)两份清单。现有成员被移除、改名、改变默认参数，或给已有接口增加必须实现的成员时，先查调用方。新增可选成员不影响既有签名。对照新版本时，编译时依赖仍使用常量 `Panel.Version`，运行时读取 `Panel.RuntimeVersion`。
+构建时用实际 DLL 对照[核心接口](../tests/RatLab.ContractCheck/RatLab.API.txt)清单。现有成员被移除、改名、改变默认参数，或给已有接口增加必须实现的成员时，先查调用方。新增可选成员不影响既有签名。对照新版本时，编译时依赖仍使用常量 `Panel.Version`，运行时读取 `Panel.RuntimeVersion`。
 
 ~~~powershell
 $check = 'tests/RatLab.ContractCheck/bin/Release/net10.0/RatLab.ContractCheck.dll'
-dotnet $check --check-api $apiDll $mapLoaderDll
+dotnet $check --check-api $apiDll
 dotnet $check --list-api $apiDll
 ~~~
 
-把两个变量设为待检的实际 DLL 路径。`--list-api` 只列出候选成员。评审确认后再更新清单并重编检查器。不能仅凭签名无变化认定旧插件在新游戏中能运行。
+把 `$apiDll` 设为待检的 `RatLab.API.dll` 路径。`--list-api` 只列出候选成员。评审确认后再更新清单并重编检查器。不能仅凭签名无变化认定旧插件在新游戏中能运行。
 
 v57 首次公开前调整了四个成员。内测插件需在新版 API 上重新编译。`Present` 改为 `ConnectedClientCount`，指已连接的客户端数。`AllHave` 改为 `AllClientsReportModule`，核对已收到的版本报告。`Register` 和 `Unregister` 明确限定为视图注册与解除。以上改名不改变房规配置键或消息格式。
 
@@ -56,7 +55,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 样例用 `[BepInDependency(Panel.Id, Panel.Version)]` 声明编译所用 API 的最低版本。当前版本以 [Directory.Build.props](../Directory.Build.props) 为准，缺少依赖或版本过低时，BepInEx 跳过该插件并记录原因。联机模块仍须按[协议](protocol.md)使用同版。
 
-有补丁的模块可在 `Awake` 调用 [`PluginPatches.Install(this, id, register, unregister, dependency)`](../src/RatLab.API/PluginPatches.cs)。`id` 使用本插件 GUID，后三个参数可省略。安装时先核对 API 和可选依赖的有效实例，随包的六个插件还要和 API 同版，补丁全部装好后才运行 `register`。若安装失败，停用本插件并尝试撤回自身补丁。登记已开始时还会调用 `unregister`。正常卸载仍由插件退订和清理，注销方法应允许重复调用。
+有补丁的模块可在 `Awake` 调用 [`PluginPatches.Install(this, id, register, unregister, dependency)`](../src/RatLab.API/PluginPatches.cs)。`id` 使用本插件 GUID，后三个参数可省略。安装时先核对 API 和可选依赖的有效实例，随包的五个插件还要和 API 同版，补丁全部装好后才运行 `register`。若安装失败，停用本插件并尝试撤回自身补丁。登记已开始时还会调用 `unregister`。正常卸载仍由插件退订和清理，注销方法应允许重复调用。
 
 ## 房主对局事件
 
@@ -93,24 +92,22 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 ## 场景扩展
 
-选择与角色、房规无关的地图问题时，可在 API 之上依赖独立的 [Map Loader](../extensions/RatLab.MapLoader/README.md)。它在房主完成地图初始化后提供当前场景、地点、已揭晓主线和场景交互物的快照。[Map Notes 示例](../extensions/RatLab.MapLoader/Example/MapNotes.cs)演示订阅、取值和退出。六插件包随附此扩展，四个核心模块可独立加载。关卡生成和选图同步见[后续研究](research/map-loader.md)。
-
-[Map.Current](../extensions/RatLab.MapLoader/Map.cs) 只返回当前 `Round.Id` 的有效快照。`Started` 和 `Ended` 都先撤销旧任务、星级与鼠笼订阅，已有快照失效时发出 `Changed(null)`。即使前一位订阅者同步重开、跳过后续 `Ended` 回调，复用同一场景也会重新绑定。分发中若当前快照失效，其余订阅者不会再收到该旧快照。
+旧开发包的 Map Loader 和 Map Notes 示例已经移除。当前公开接口不提供场景快照、布局文件导入或联机地图注册。需要跟踪对局的插件可订阅[房主对局事件](#房主对局事件)，在结束时释放本局引用。
 
 ### 谁接管本局任务
 
 替换整组对局目标的插件可在已加载的插件实例上实现 [`IGoalOverride`](../src/RatLab.API/IGoalOverride.cs)。[`Round.GoalsReplaced(bool preview)`](../src/RatLab.API/Round.cs) 只查询当前有效且已启用的实例，任一实现返回真即成立。两个只读属性分别回答以下问题。
 
-| 查询 | 读取 | [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的例子 |
+| 查询 | 读取 | 使用时机 |
 | --- | --- | --- |
-| `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组或自制地图。设置页提示短局暂停职业对抗和任务异化，保留开关、子页和客机只读快照 |
-| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、餐厅扩建、桌间隔断、餐厅重排和确认前回退均为假 |
+| `Round.GoalsReplaced(preview: true)` | `Selected` | 设置页预览。若已选择由其他插件接管整组目标的玩法，提示本局将暂停职业对抗和任务异化，保留房主预设 |
+| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询当前对局是否实际接管。随包的餐厅扩建、隔断和重排均保留原版目标 |
 
-实际查询要求 `Round.Active`，因此客机和失效局返回假。需要让其他模块在开局时避让的扩展，应在 `Started` 前确定接管结果，离场时撤销。预览可在绘制与采集时多次调用，不能据此改写其他模块的配置。[开局与回退](protocol.md#确认与回退)仍由地图模块负责，接口本身不发送网络消息。
+实际查询要求 `Round.Active`，因此客机和失效局返回假。需要让其他模块在开局时避让的扩展，应在 `Started` 前确定接管结果，离场时撤销。预览可在绘制与采集时多次调用，不能据此改写其他模块的配置。该接口本身不发送网络消息。
 
 ### 跟随原餐厅的布局
 
-自制房间使用[地图文件和公开导入接口](../extensions/RatLab.MapLoader/README.md)。随包插件如何把原场景的机关与摆位对齐，见[内部布局约定](architecture.md#跟随原餐厅的布局)。
+随包的 Rooms 如何把餐厅机关与摆位对齐，见[内部布局约定](architecture.md#跟随原餐厅的布局)。外部插件不能使用这些内部接口注册地图。
 
 ## 抓取与挣脱
 
@@ -411,7 +408,7 @@ private void OnDisable()
 
 ### 模块报告与界面
 
-[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。插件作者请使用[开局模块查询](#查询开局模块)。更新插件版本时同步检查 BepInEx 元数据。六个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
+[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。插件作者请使用[开局模块查询](#查询开局模块)。更新插件版本时同步检查 BepInEx 元数据。五个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
 
 [房规板](../src/RatLab.Config/Board.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规板。没有可调选项时，板上仍有「玩家」页签列出每人的[模组状态](design.md#大厅房规与模组状态)。页脚的差异摘要按房主清单逐项比较，单个玩家可能同时有缺项和错版。看见摘要时先到「玩家」页签点那个人，再按[开局校验](#查询开局模块)判断具体玩法是否可用。
 

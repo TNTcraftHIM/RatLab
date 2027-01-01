@@ -5,6 +5,8 @@ namespace RatLab.Rooms;
 // 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，整厅重排按下表编码。
 internal static class ShortcutRoute
 {
+    // 餐厅提议沿用现有种子范围，最大合法值为 999983。
+    internal const int CandidateLimit = 999_984;
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     internal const int LastRoom = 23;
@@ -121,7 +123,7 @@ internal static class ShortcutRoute
     // 复核房主当前选择。十种摆法归同一项，手选和随机大改都可选中。
     internal static bool Selected(int expansion, int screen, int code, int seed)
     {
-        if (!Restaurant(code) || seed is < 0 or >= RoomPlan.CandidateLimit)
+        if (!Restaurant(code) || seed is < 0 or >= CandidateLimit)
             return false;
         int room = NormalizeRoom(Room(code));
         bool match = expansion switch
@@ -154,7 +156,7 @@ internal static class ShortcutRoute
     }
 
     internal static bool Fits(int seed, bool regular, bool holidays) =>
-        seed is >= 0 and < RoomPlan.CandidateLimit && regular != holidays && ((seed & 1) == 0 ? regular : holidays);
+        seed is >= 0 and < CandidateLimit && regular != holidays && ((seed & 1) == 0 ? regular : holidays);
 
     // 餐厅扩建只借用家具。按设备根排除整棵子树，连门、旋钮和碰撞一起跳过，保留底下的货箱和书桌。
     // 电源线、插座、号码纸是独立根。电脑和电视上的礼物另挂在节日节点下。

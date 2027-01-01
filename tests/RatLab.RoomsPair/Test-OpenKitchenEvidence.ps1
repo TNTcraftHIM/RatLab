@@ -9,7 +9,7 @@ $advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-openkitchen-'+[guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Synthetic open-kitchen log tests. No gameplay or live evidence.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
-$ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
+$ids = ((1..4 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 
 function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, [bool]$withSinkGoal = $false) {
@@ -40,7 +40,7 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
         $owner = 1 - ($r % 2)
         $actor = if ($owner -eq $id) { 'chef' } else { 'mouse' }
         $built = if ($active) { 2 - $id } else { 0 }
-        $preset = if ($id) { 3 } else { [int]$active }
+        $preset = [int](!$id -and $active)
         $menu = if (!$id -and $active) { 8 } else { 0 }
         "$p OK reorder state and extra geometry released in lobby"
         if (!$id) { "$p OK open kitchen fixture uses the furniture menu" }

@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
-using RatLab.MapLoader;
 using RatLab.Rooms;
 
 internal static class Program
@@ -76,130 +75,75 @@ internal static class Program
         Check(!Distances(plan, true).Contains(Missing) && !Distances(plan, false).Contains(Missing), tag);
     }
 
+    // 练习房从副本的 Layouts 读取地图。验证现场使用的入口，不写游戏配置或模拟联机。
     private static void CheckFiles()
     {
-        var plan = RoomTemplates.Load(130, "Quayside", out string warning);
-        Check(plan.LayoutName == "Quayside" && warning.Length == 0 && plan.Bell == 5 && plan.Valve == 21, warning);
-        Verify(plan);
-        foreach (string name in new[] { "../Quayside", ".\\Quayside", "C:Quayside", "Quayside.room", "x:y", "NUL",
-            "lpt1", "COM1", new string('a', 49), "Missing" })
-        {
-            var fallback = RoomTemplates.Load(130, name, out warning);
-            Check(warning.Length > 0 && fallback.LayoutName.Length == 0 && fallback.Seed == 130, name);
-        }
-
-        string data = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Layouts", "Quayside.room"));
-        string isolated = data.Replace("A1-A2 ", "").Replace(" A3-A4 B2-C2", "");
-        string[] broken =
-        {
-            data.Replace("/1", "/2"), data.Replace("AAABBC", "AABBC"), data.Replace("AAABBC", "IAABBC"),
-            data.Replace("AAABBC", "BAABBC"), data.Replace("bell F1", "bell D1"), data.Replace("valve D4", "valve E1"),
-            data.Replace("A1-A2", "F1-A2"), data.Replace("A1-A2", "A1-B1"), data.Replace("A1-A2", "A1-B2"),
-            data.Replace("A1-A2", "A1-A2 A2-A1"), data.Replace("holes ", "holes A1-A2 "), data + "\nscript",
-            isolated, isolated.Replace("holes ", "holes A1-A2 "), isolated.Replace("doors ", "doors A1-A2 ")
-        };
-        for (int i = 0; i < broken.Length; i++)
-        {
-            try
-            {
-                RoomTemplates.Parse(130, "Bad", broken[i]);
-                throw new InvalidOperationException($"Bad layout {i} accepted.");
-            }
-            catch (InvalidDataException)
-            {
-                // 文件被拒绝，不应把半成品返回给场景。
-            }
-        }
-    }
-
-    private static void CheckCatalog()
-    {
-        // 按发布的槽位、格子和 38 条边独立检查。两端使用不同的实例，不能靠缓存误过。
         var drawings = new[]
         {
             ("Quayside", 5, 21, "000112334122354466557776", "01031100320001330110313120011302001001"),
             ("TwinLocks", 4, 22, "001222011334566634557774", "00131003021110312031001003031112001001"),
             ("Switchback", 5, 22, "011122003332455566447776", "10010113030012201031211003032101001001")
         };
-        Check(RoomCatalog.Count == drawings.Length, "room catalog count");
-        Check(RoomCatalog.HostDrawing == 4 && RoomCatalog.Count < RoomCatalog.HostDrawing,
-            "saved Drawing 4 is reserved for the host map, outside the built-in range");
-        for (int i = 1; i <= drawings.Length; i++)
+        string root = AppContext.BaseDirectory;
+        foreach (var (name, bell, valve, rooms, edges) in drawings)
         {
-            var (name, bell, valve, rooms, edges) = drawings[i - 1];
-            int code = 1_000_000 + i;
-            Check(RoomCatalog.Choice(code) == i && RoomCatalog.Choice(i) == 0, name);
-            Check(RoomCatalog.TryChoose(i, 123456, out var host), "host " + name);
-            Check(RoomCatalog.Choice(host.Seed) != RoomCatalog.HostDrawing && !RoomCatalog.IsHostCode(host.Seed),
-                "built-in drawing stays outside host slot " + name);
-            Check(RoomCatalog.TryResolve(code, out var client), "client " + name);
-            Check(!ReferenceEquals(host, client), "distinct plans");
-            foreach (var plan in new[] { host, client })
-            {
-                Check(plan.Seed == code && plan.LayoutName == name && plan.Bell == bell && plan.Valve == valve &&
-                    string.Concat(plan.Rooms) == rooms && string.Concat(plan.Edges.Select(e => (int)e.Kind)) == edges, name);
-                Verify(plan);
-            }
-            Console.WriteLine($"Drawing {i} {name}: host and client agree on 24 cells, 38 edges and two stations.");
+            Check(RoomTemplates.TryLoad(130, name, out var plan, out string warning, root), warning);
+            Check(plan.Seed == 130 && plan.LayoutName == name && plan.Bell == bell && plan.Valve == valve &&
+                string.Concat(plan.Rooms) == rooms && string.Concat(plan.Edges.Select(e => (int)e.Kind)) == edges, name);
+            Verify(plan);
         }
-        foreach (int code in new[] { int.MinValue, -1, 1000000, 1000004, int.MaxValue })
-            Check(RoomCatalog.Choice(code) == -1 && !RoomCatalog.TryResolve(code, out var invalid) && invalid == null,
-                "reserved or malformed drawing " + code);
-        foreach (int i in new[] { -1, 4, int.MaxValue })
-            Check(!RoomCatalog.TryChoose(i, 123, out _), "invalid drawing choice");
-        Check(RoomPlan.CandidateLimit % (6 * 2 * 2) == 0 &&
-            RoomPlan.CandidateLimit - 1 + (RoomPlan.GenerationAttempts - 1) < RoomPlan.SeedLimit,
-            "complete remix cycles and room for every generation attempt");
-        Check(!RoomCatalog.TryChoose(0, 999984, out _) && RoomCatalog.TryChoose(0, 999983, out var last) &&
-            last.Seed == 999983, "random candidate boundary");
-        Check(RoomCatalog.TryResolve(999987, out var tail) && tail.Seed == 999987 &&
-            RoomCatalog.Choice(999999) == 0 && !RoomCatalog.TryResolve(999999, out _),
-            "the replay range includes the tail but never advances an invalid seed into a built-in drawing");
-        for (int seed = 0; seed < 1000; seed++)
-        {
-            var stock = RoomPlan.Generate(seed);
-            Check(RoomCatalog.TryChoose(0, seed, out var host) && host.Seed == stock.Seed &&
-                host.LayoutName.Length == 0 && host.Edges.SequenceEqual(stock.Edges), "random generation " + seed);
-            Check(RoomCatalog.TryResolve(host.Seed, out var peer) && peer.Seed == host.Seed &&
-                peer.Rooms.SequenceEqual(stock.Rooms) && peer.Edges.SequenceEqual(stock.Edges), "random peer " + seed);
-            Check(RoomCatalog.TryResolve(seed, out _) == RoomPlan.TrySeed(seed, out _, out _), "no reroll " + seed);
-        }
-    }
 
-    private static void CheckGuestDrawings(string root)
-    {
-        string folder = Path.Combine(root, "RatLab", "Layouts");
-        string path = Path.Combine(folder, "Practice.room");
-        Check(!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), root, out _, out _), "missing drawing");
-        Directory.CreateDirectory(folder);
-        int previous = -1;
-        foreach (var (name, bell, valve) in new[] { ("ScreenedHatch", 4, 21), ("SplitDining", 5, 21) })
+        foreach (string name in new[] { "../Quayside", ".\\Quayside", "C:Quayside", "Quayside.room", "x:y", "NUL",
+            "lpt1", "COM1", new string('a', 49), "Missing" })
+            Check(!RoomTemplates.TryLoad(130, name, out var rejected, out string warning, root) &&
+                rejected == null && warning.Length > 0, name);
+
+        var scratch = Directory.CreateTempSubdirectory("ratlab-practice-");
+        try
         {
-            var source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Samples", name + ".room"));
-            File.WriteAllBytes(path, source);
-            int code = RoomCatalog.NextHostCode();
-            Check(code != previous && RoomCatalog.Choice(code) == RoomCatalog.HostDrawing &&
-                !RoomCatalog.TryResolve(code, out _), "an external layout needs this round's bytes");
-            previous = code;
-            Check(RoomTemplates.TryHostMap(code, root, out var host, out var sent), "load " + name);
-            File.WriteAllText(path, "invalid");
-            Check(sent.SequenceEqual(source) && host.Seed == code && host.Bell == bell && host.Valve == valve, name);
-            Check(RoomTemplates.TryHostBytes(code, sent, out var guest), "guest " + name);
-            Check(host.Rooms.SequenceEqual(guest.Rooms) && host.Edges.SequenceEqual(guest.Edges) &&
-                guest.Bell == bell && guest.Valve == valve && guest.Seed == code, name + " snapshot");
-            Verify(guest);
-            foreach (var door in guest.Edges.Where(edge => edge.Kind == RoomKind.Door))
-                foreach (bool chef in new[] { true, false })
-                    Check(!Distances(guest, chef, door.A * 24 + door.B).Contains(Missing), name + " blocked door");
-            Check(!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), root, out _, out _), "new round rereads");
-            var text = "\uFEFF" + Encoding.UTF8.GetString(sent).ReplaceLineEndings("\r\n").TrimEnd();
-            var exact = Encoding.UTF8.GetBytes(text.PadRight(text.Length + RoomTemplates.MaxBytes - Encoding.UTF8.GetByteCount(text)));
-            Check(exact.Length == 1024 && RoomTemplates.TryHostBytes(code, exact, out _), "valid 1024-byte UTF-8");
-            foreach (var bad in new[] { Array.Empty<byte>(), new byte[] { 255 }, exact.Append((byte)32).ToArray(),
-                Encoding.UTF8.GetBytes(text + "\nextra") })
-                Check(!RoomTemplates.TryHostBytes(code, bad, out var rejected) && rejected == null, "invalid offer");
+            string path = Path.Combine(scratch.CreateSubdirectory("Layouts").FullName, "Practice.room");
+            foreach (var (name, bell, valve) in new[] { ("ScreenedHatch", 4, 21), ("SplitDining", 5, 21) })
+            {
+                File.Copy(Path.Combine(root, "Samples", name + ".room"), path, overwrite: true);
+                Check(RoomTemplates.TryLoad(130, "Practice", out var plan, out string warning, scratch.FullName), warning);
+                Check(plan.Bell == bell && plan.Valve == valve, name);
+                Verify(plan);
+                foreach (var door in plan.Edges.Where(edge => edge.Kind == RoomKind.Door))
+                    foreach (bool chef in new[] { true, false })
+                        Check(!Distances(plan, chef, door.A * 24 + door.B).Contains(Missing), name + " blocked door");
+            }
+
+            void Reject(byte[] bytes)
+            {
+                File.WriteAllBytes(path, bytes);
+                Check(!RoomTemplates.TryLoad(130, "Practice", out var plan, out string error, scratch.FullName) &&
+                    plan == null && error.Length > 0, "invalid practice layout: " + Encoding.UTF8.GetString(bytes));
+            }
+
+            string data = File.ReadAllText(Path.Combine(root, "Layouts", "Quayside.room"));
+            string isolated = data.Replace("A1-A2 ", "").Replace(" A3-A4 B2-C2", "");
+            foreach (string broken in new[]
+            {
+                data.Replace("/1", "/2"), data.Replace("AAABBC", "AABBC"), data.Replace("AAABBC", "IAABBC"),
+                data.Replace("AAABBC", "BAABBC"), data.Replace("bell F1", "bell D1"), data.Replace("valve D4", "valve E1"),
+                data.Replace("A1-A2", "F1-A2"), data.Replace("A1-A2", "A1-B1"), data.Replace("A1-A2", "A1-B2"),
+                data.Replace("A1-A2", "A1-A2 A2-A1"), data.Replace("holes ", "holes A1-A2 "), data + "\nscript",
+                isolated, isolated.Replace("holes ", "holes A1-A2 "), isolated.Replace("doors ", "doors A1-A2 ")
+            })
+                Reject(Encoding.UTF8.GetBytes(broken));
+            string text = "\uFEFF" + data.ReplaceLineEndings("\r\n").TrimEnd();
+            byte[] exact = Encoding.UTF8.GetBytes(text + new string(' ', RoomTemplates.MaxBytes - Encoding.UTF8.GetByteCount(text)));
+            File.WriteAllBytes(path, exact);
+            Check(exact.Length == 1024 && RoomTemplates.TryLoad(130, "Practice", out _, out _, scratch.FullName),
+                "valid 1024-byte UTF-8 layout with BOM");
+            Reject(Array.Empty<byte>());
+            Reject(new byte[] { 255 });
+            Reject(exact.Append((byte)32).ToArray());
         }
-        Console.WriteLine("Checked both player maps, all single-door closures and guest snapshots.");
+        finally
+        {
+            scratch.Delete(true);
+        }
     }
 
     private static void CheckShortcuts()
@@ -421,47 +365,9 @@ internal static class Program
             "three random pools, 0-17 players, both themes and both sides.");
     }
 
-    private static void CheckErrorCodes()
-    {
-        RoomImportErrorCode[] codes =
-        {
-            RoomImportErrorCode.None,
-            RoomImportErrorCode.InvalidName,
-            RoomImportErrorCode.SourceNotFound,
-            RoomImportErrorCode.ReparsePointRejected,
-            RoomImportErrorCode.IoError,
-            RoomImportErrorCode.EmptyFile,
-            RoomImportErrorCode.FileTooLarge,
-            RoomImportErrorCode.InvalidUtf8,
-            RoomImportErrorCode.InvalidHeader,
-            RoomImportErrorCode.InvalidGridDimensions,
-            RoomImportErrorCode.InvalidRoomId,
-            RoomImportErrorCode.InvalidRoomShape,
-            RoomImportErrorCode.MissingRoomVariety,
-            RoomImportErrorCode.InvalidObjectiveLine,
-            RoomImportErrorCode.InvalidCell,
-            RoomImportErrorCode.InvalidObjectiveCell,
-            RoomImportErrorCode.InvalidOpeningLine,
-            RoomImportErrorCode.InvalidOpeningToken,
-            RoomImportErrorCode.InvalidOpeningBoundary,
-            RoomImportErrorCode.UnexpectedTrailingData,
-            RoomImportErrorCode.UnreachableFromNest,
-            RoomImportErrorCode.ChefCannotCarryToCage,
-            RoomImportErrorCode.SingleDoorBlocksObjectives,
-            RoomImportErrorCode.MissingRatHole,
-            RoomImportErrorCode.DestinationExists,
-            RoomImportErrorCode.InvalidDestination
-        };
-        Check(codes.Length == 26 && Enum.GetValues<RoomImportErrorCode>().SequenceEqual(codes),
-            "pinned RoomImportErrorCode member list");
-        for (int i = 0; i < codes.Length; i++)
-            Check((int)codes[i] == i, $"pinned RoomImportErrorCode.{codes[i]} == {i}");
-    }
-
     private static void Main()
     {
         Check(RoomPlan.Nest == 6 && RoomPlan.Cage == 17 && RoomPlan.Food.SequenceEqual(new[] { 1, 14, 10, 19 }), "anchors");
-        CheckErrorCodes();
         int accepted = 0;
         for (int seed = 0; seed < 1000; seed++)
         {
@@ -484,12 +390,7 @@ internal static class Program
         Check(demo.Seed == 130 && demo.Bell == 4 && demo.Valve == 22 &&
             Distances(demo, false)[4] == 5 && held[4] == 9 && held[22] == 6, "C1-D1 guard");
         CheckFiles();
-        CheckCatalog();
-        var scratch = Directory.CreateTempSubdirectory("ratlab-drawings-");
-        try
-        { CheckGuestDrawings(scratch.FullName); }
-        finally { scratch.Delete(true); }
         CheckShortcuts();
-        Console.WriteLine($"Checked 1000 seeds, {accepted} original routes, replays, guard cases and layout loading.");
+        Console.WriteLine($"Checked 1000 seeds, {accepted} original routes, replays, guard cases and practice layout loading.");
     }
 }

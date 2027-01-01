@@ -152,9 +152,8 @@ public sealed partial class TrioProbe
             (bool)Advanced("RestaurantMap", "IslandMoved") == kitchen &&
             (bool)Advanced("RestaurantMap", "EastRamp") == (layout is 15 or 16) &&
             (bool)Rooms("NativeReorder", "Active") == Active && !(bool)Rooms("BranchRound", "Passage") &&
-            !(bool)Rooms("BranchRound", "OwnsStations") && !GameObject.Find(DividerName) &&
-            (bool)GameObject.Find("RatLab · West pipe") == BackMoved && Rooms("RoomStations", "Bell") == null &&
-            Rooms("RoomStations", "Sink") == null && Rooms("RoomsGeometry", "Root") == null &&
+            !GameObject.Find(DividerName) &&
+            (bool)GameObject.Find("RatLab · West pipe") == BackMoved &&
             (bool)Rooms("NativeReorder", "WithDispatch") == (layout == 11) &&
             (bool)Rooms("NativeReorder", "WithEastLoop") == (layout == 12) &&
             (bool)Rooms("NativeReorder", "WithOpenKitchen") == kitchen &&
@@ -163,7 +162,7 @@ public sealed partial class TrioProbe
             (bool)Rooms("NativeClosingTime", "Active") == (layout == 16) &&
             (bool)Rooms("NativeGravityAnomaly", "Active") == (layout == 15) &&
             (Rooms("NativeAnnex", "_root") != null) == (layout is 11 or 12),
-            "selected restaurant layout with no challenge stations and only the expected room shell");
+            "selected restaurant layout and expected room shell");
         int seed = -1, built = 0;
         if (Active)
         {

@@ -29,10 +29,10 @@ function Assert-RatLabVersion([string]$Actual) {
 # Check the whole bundle even for scenarios that intentionally load only the core.
 function Get-RatLabCoreEntries([IO.Compression.ZipArchive]$Archive) {
     $core = 'API','Config','QoL','Advanced' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
-    $plugins = $core + 'BepInEx/plugins/RatLab.MapLoader.dll','BepInEx/plugins/RatLab.Rooms.dll'
+    $plugins = $core + 'BepInEx/plugins/RatLab.Rooms.dll'
     $entries = @($Archive.Entries | Where-Object { $_.FullName -match '^BepInEx[/\\]plugins[/\\]' })
     if ($entries.Count -ne $plugins.Count -or @($plugins | Where-Object { $_ -cnotin $entries.FullName }).Count) {
-        throw 'Expected exactly the six production plugins in the full release.'
+        throw 'Expected exactly the five production plugins in the full release.'
     }
     foreach ($name in 'winhttp.dll','doorstop_config.ini','BepInEx/core/BepInEx.dll',
         'BepInEx/core/BepInEx.Preloader.dll','BepInEx/core/0Harmony.dll') {
@@ -42,8 +42,8 @@ function Get-RatLabCoreEntries([IO.Compression.ZipArchive]$Archive) {
 }
 
 # LocalPair already checked the signed-off digest. Pin the reopened stream to that
-# same digest so both extensions and all core plugins come from the exact same ZIP.
-function Copy-RatLabMapPlugins([string]$Package, [hashtable]$Manifest, [string[]]$Endpoints, [switch]$LoaderOnly) {
+# same digest so Rooms and the four core plugins come from the same ZIP.
+function Copy-RatLabMapPlugins([string]$Package, [hashtable]$Manifest, [string[]]$Endpoints) {
     $file = Get-Item -LiteralPath $Package
     $stream = $file.OpenRead()
     $zip = $null
@@ -53,20 +53,17 @@ function Copy-RatLabMapPlugins([string]$Package, [hashtable]$Manifest, [string[]
         }
         $stream.Position = 0
         $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read)
-        $modules = if ($LoaderOnly) { 'RatLab.MapLoader' } else { 'RatLab.MapLoader','RatLab.Rooms' }
-        foreach ($module in $modules) {
-            $key = "BepInEx/plugins/$module.dll"
-            $entry = $zip.GetEntry($key)
-            $data = $entry.Open()
-            try { $Manifest.hashes[$key] = (Get-FileHash -InputStream $data).Hash }
-            finally { $data.Dispose() }
-            foreach ($endpoint in $Endpoints) {
-                $path = Join-Path $endpoint $key
-                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $path)
-                $actual = [Reflection.AssemblyName]::GetAssemblyName($path)
-                if ($actual.Name -cne $module -or $actual.Version -ne [version]"$($Manifest.pluginVersion).0") {
-                    throw "Unexpected release plugin: $actual"
-                }
+        $key = 'BepInEx/plugins/RatLab.Rooms.dll'
+        $entry = $zip.GetEntry($key)
+        $data = $entry.Open()
+        try { $Manifest.hashes[$key] = (Get-FileHash -InputStream $data).Hash }
+        finally { $data.Dispose() }
+        foreach ($endpoint in $Endpoints) {
+            $path = Join-Path $endpoint $key
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $path)
+            $actual = [Reflection.AssemblyName]::GetAssemblyName($path)
+            if ($actual.Name -cne 'RatLab.Rooms' -or $actual.Version -ne [version]"$($Manifest.pluginVersion).0") {
+                throw "Unexpected release plugin: $actual"
             }
         }
     } finally {

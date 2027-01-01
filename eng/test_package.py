@@ -26,6 +26,15 @@ class ReleaseIdentity(unittest.TestCase):
     def test_repository_instructions_describe_the_plugins_being_shipped(self):
         package.install_notes()
 
+    def test_both_github_file_lists_match_the_bundle_and_its_checksum(self):
+        notes = (package.ROOT / "release/GITHUB.md").read_text(encoding="utf-8-sig")
+        self.assertTrue(package.references_only(notes, package.BUNDLE))
+        for heading in ("Files", "附件"):
+            with self.subTest(heading=heading):
+                table = notes.partition(f"### {heading}\n")[2].split("\n#", 1)[0]
+                rows = [line.split("|")[1].strip() for line in table.splitlines() if line.startswith("|")]
+                self.assertEqual([f"`{package.BUNDLE}`", f"`{package.MANIFEST}`"], rows[2:])
+
     def test_retains_legacy_names_and_distinguishes_all_three_components(self):
         for version, tag in (("0.0.39", "v39"), ("0.1.0", "v0.1.0"), ("1.0.0", "v1.0.0"),
                              ("1.2.39", "v1.2.39"), ("0.39.0", "v0.39.0")):
@@ -59,6 +68,7 @@ class CompletePackage(unittest.TestCase):
             (self.artifacts / "plugins" / name).write_bytes(data)
             self.expected["BepInEx/plugins/" + name] = data
         (self.artifacts / "plugins/RatLab.Multiplayer.dll").write_bytes(b"MZold")
+        (self.artifacts / "plugins/RatLab.MapLoader.dll").write_bytes(b"MZretired")
         # Guides and tools are checked in the repository, outside the installation ZIP.
         self.documents = fixture_documents()
         for name in ("RatLab-Guide.html", "RatLab-Roles.html"):
@@ -98,19 +108,16 @@ class CompletePackage(unittest.TestCase):
             package.build()
 
     def prepare_maps(self):
-        extras = {}
-        for name in ("RatLab.MapLoader", "RatLab.Rooms"):
-            path = self.root / "extensions" / name / "bin/Release/netstandard2.1" / f"{name}.dll"
-            path.parent.mkdir(parents=True)
-            data = b"MZ" + name.encode()
-            path.write_bytes(data)
-            extras["BepInEx/plugins/" + path.name] = data
         rooms = self.root / "extensions/RatLab.Rooms"
+        path = rooms / "bin/Release/netstandard2.1/RatLab.Rooms.dll"
+        path.parent.mkdir(parents=True)
+        data = b"MZRatLab.Rooms"
+        path.write_bytes(data)
         (rooms / "安装说明.txt").write_bytes(self.documents["Maps.txt"])
         editor = rooms / "Editor/room-editor.html"
         editor.parent.mkdir()
         editor.write_bytes(self.documents["room-editor.html"])
-        return extras
+        return {"BepInEx/plugins/" + path.name: data}
 
     def snapshot(self):
         return {p.name: p.read_bytes() for p in self.dist.iterdir() if p.is_file()}
@@ -121,6 +128,7 @@ class CompletePackage(unittest.TestCase):
         preserved = {
             "BepInEx/config/ratlab.advanced.cfg": b"custom lobby",
             "BepInEx/config/RatLab/Layouts/Practice.room": b"personal layout",
+            "BepInEx/plugins/RatLab.MapLoader.dll": b"retired plugin to move out before launch",
             "BepInEx/plugins/Other.dll": b"unrelated",
         }
         for path, data in preserved.items():
@@ -178,8 +186,8 @@ class CompletePackage(unittest.TestCase):
             path.write_bytes(versioned_plugin(path.read_bytes(), "a" * 40))
         self.build()
         before = self.snapshot()
-        stale = self.root / "extensions/RatLab.MapLoader/bin/Release/netstandard2.1/RatLab.MapLoader.dll"
-        stale.write_bytes(versioned_plugin(b"MapLoader", "b" * 40))
+        stale = self.root / "extensions/RatLab.Rooms/bin/Release/netstandard2.1/RatLab.Rooms.dll"
+        stale.write_bytes(versioned_plugin(b"Rooms", "b" * 40))
         with self.assertRaisesRegex(ValueError, "revision"):
             self.build()
         self.assertEqual(before, self.snapshot())

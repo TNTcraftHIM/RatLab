@@ -114,10 +114,8 @@ try {
             Test-TrioRejection $shell ' missMs=\d+' ' missMs=500' 'expiry outside'
         }
     }
-    if ((Get-Content -LiteralPath "$temp/$Token-permit" -Raw).Trim() -ceq 'maps') {
-        Test-TrioRejection $shell '\[MapNotes\] listening' '[MapNotes] snapshot' 'Guest must load'
-        Test-TrioRejection host '\[MapNotes\] cleared' '[MapNotes] still-visible' 'Invalid map event'
-    }
+    Test-TrioRejection host 'maps=False MVID=' 'maps=True MVID=' 'unexpected plugin set'
+    Test-TrioRejection $shell 'maps=False MVID=' ('maps=False MVID=' + ('f' * 32) + ',') 'unexpected plugin set'
     & $checker -Destination $temp -Token $Token | Out-Null
     Write-Output "Trio evidence regression passed. Rejected $count changed samples."
 } finally {

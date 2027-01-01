@@ -91,6 +91,19 @@ class HandbookTests(unittest.TestCase):
                                  [rooms[key][language] for key in examples.values()])
                 self.assertIn("6 choices cover 15 layouts" if language == handbook.EN else "6 个选项共有 15 种布局", block)
 
+    def test_map_guides_and_index_link_only_to_playable_restaurant_options(self):
+        labels = translations("rooms.tsv", handbook.ROOMS)
+        retired = r"地图来源|自制地图|拼房地图|地图编辑器|原房重组|自己画|Map source|Custom maps|Remix challenge|draw your own|Practice\.room|room-editor\.html"
+        for path, language in zip(handbook.PAGES[4:], (handbook.EN, handbook.ZH)):
+            with self.subTest(page=path.name):
+                page = path.read_text(encoding="utf-8")
+                index = path.with_name(path.name.replace("maps", "README")).read_text(encoding="utf-8")
+                self.assertIn(f"]({path.name})", index)
+                self.assertNotRegex(page + index, re.compile(retired, re.I))
+                self.assertEqual([part[2] for part in handbook.BLOCK.finditer(page)], ["layouts", "expansions"])
+                for key in ("choose", "manual", "random-reorder", "expansion", "screen", "off", "no-screen"):
+                    self.assertIn(labels["rooms." + key][language], page)
+
 
 if __name__ == "__main__":
     unittest.main()

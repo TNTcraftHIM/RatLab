@@ -22,7 +22,6 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.config")]
 [BepInDependency("ratlab.qol")]
 [BepInDependency("ratlab.advanced", BepInDependency.DependencyFlags.SoftDependency)]
-[BepInDependency("ratlab.maploader")]
 [BepInDependency("ratlab.rooms", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {
@@ -40,13 +39,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static Assembly _rooms;
     private static bool Host => Role == "host";
     private static string Peer => Host ? "one" : "host";
-    private static bool RequestBranch => Interrupt ? !PassageInterrupt && _round == 1 :
-        !Capture && !Trial && (GuestMap || Drawings || _round == 1 || (!_missing && _round == 2));
-    private static bool Branch => Combo ? MixDrawing : GuestMap ? GuestMapActive : !_missing && RequestBranch;
-    private static int RequestRoom => PassageInterrupt && _round == 1 ? 5 :
-        Trial || Drawings || GuestMap ? 0 : _missing ? (_round == 2 ? 1 : 0) : _round switch { 3 => 1, 4 => 2, _ => 0 };
-    private static int Annex => _missing ? 0 : Combo || Terrain ? ComboRoom : RequestRoom;
-    private static bool IsChef => Host == ((_round % 2 == 1) ^ (_scenario == "capture-e"));
+    private static int Annex => _missing ? 0 : ComboRoom;
+    private static bool IsChef => Host == (_round % 2 == 1);
     private static float Now => Time.realtimeSinceStartup;
     private static GameManager Game => GameManager.instance;
     private static GameCanvas Canvas => GameCanvas.instance;
@@ -56,8 +50,6 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static RatController Rat => Game.RatControllers.Single();
     private static ChefController Chef => Game.ChefControllers.Single();
     private static BellInteractable _bell;
-    private static SinkOverflow _sink;
-    private static OpenFaucetInteractable _tap;
     private IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
 
@@ -148,22 +140,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         }
     }
 
-    private static bool _readAlarmAfterUpdate;
-
     private void Update()
-    {
-        if (!_readAlarmAfterUpdate)
-            Advance();
-    }
-
-    private void LateUpdate()
-    {
-        // 仅警报读数要等原版 Update 写完。同一帧直接比较显示与网时并按下。
-        if (_readAlarmAfterUpdate)
-            Advance();
-    }
-
-    private void Advance()
     {
         if (_stopped || _plan == null)
             return;
@@ -298,6 +275,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             var channel = (string)Rooms("RoomSync", "Channel");
             Require(channel == "ratlab.rooms.7." + ProbeBuild.Version, "compatible geometry channel");
             Log("channel=" + channel);
+            VerifyManualRooms();
         }
         Require(plugins.ContainsKey("ratlab.advanced") == !MapsOnly, "expected Advanced installation");
         if (!MapsOnly)
@@ -308,12 +286,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             CheckAdvancedBuild();
         }
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
-        Require(actual.Count == (_rooms == null || MapsOnly ? 5 : 6) && actual.All(p => p.Value.Instance &&
+        Require(actual.Count == (_rooms == null || MapsOnly ? 4 : 5) && actual.All(p => p.Value.Instance &&
             p.Value.Metadata.Version.ToString() == ProbeBuild.Version), "runtime plugin version and set");
         string ids = string.Join(",", actual.Where(p => p.Key != "ratlab.rooms").Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         Log($"version={ProbeBuild.Version} modules={ids} rooms={(_rooms == null ? "absent" : _rooms.ManifestModule.ModuleVersionId.ToString("N"))}");
         yield return Gate("modules", ids, 85);
-        Require(PeerData("modules") == ids, "matching release and MapLoader binaries");
+        Require(PeerData("modules") == ids, "matching core plugin binaries");
         AudioListener.pause = true;
         GameSettings.Current.MasterVolume = 0;
         GameSettings.Current.VoiceActivationMode = VoiceActivationMode.Disabled;
@@ -326,201 +304,11 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Game.VoiceBroadcastTrigger && Game.VoiceBroadcastTrigger.IsMuted && Game.VoiceBroadcastTrigger.Mode == Dissonance.CommActivationMode.None &&
             TrioIsolation.SettingsLookups > 0 && TrioIsolation.SaveLookups > 0 &&
             !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "silent, local transport, isolated profile");
-        if (Combo || Terrain)
-        {
-            foreach (var wait in RunCombo())
-                yield return wait;
-            yield break;
-        }
-        InstallSeedProbe();
-        if (PlayerMaps)
-            InstallPlayerMapProbe();
-        object previousBus = null;
-        for (_round = 1; _round <= Rounds; _round++)
-        {
-            if (_round == 1 || _reconnect || InterruptDrop)
-                foreach (var wait in ConnectPair())
-                    yield return wait;
-            yield return Until("both playable in lobby", Lobby, 70);
-            if (_reconnect || InterruptDrop)
-            {
-                Require(Net.CustomMessagingManager != null && !ReferenceEquals(Net.CustomMessagingManager, previousBus),
-                    "new network session after restart");
-                previousBus = Net.CustomMessagingManager;
-                // NGO 在同一进程重开房间后可能继续分配 ID。分别从服务器名单和客机本地取证。
-                ulong guest = Host ? Net.ConnectedClientsIds.Single(id => id != Net.LocalClientId) : Net.LocalClientId;
-                Require(guest != NetworkManager.ServerClientId && (Net.LocalClientId == NetworkManager.ServerClientId) == Host,
-                    "current session client roles");
-                Log($"SESSION index={_round} fresh=True guest={guest}");
-            }
-            _draws = 0;
-            if (Capture && _round == 2)
-            {
-                _remix = false;
-                SelectTrial(true);
-            }
-            if (Trial)
-                SelectTrial();
-            else if (!Host && !_missing)
-                SetMap(0, 0, 0);
-            if (Host)
-            {
-                if (!Trial)
-                    SelectMode(RequestBranch, RequestRoom);
-                Game.GameModeVar.Value = GameMode.Versus;
-                Game.InTestModeVar.Value = false;
-                Game.GameRulesVar.Value = GameRules.Custom;
-                Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
-                Game.GoalCountVar.Value = 4;
-                if (Trial)
-                    Game.LevelThemeVar.Value = TrialTheme;
-                else if (Drawings || GuestMap)
-                    Game.LevelThemeVar.Value = DrawingTheme;
-                Game.ChefClientIdVar.Value = IsChef ? Net.LocalClientId : Net.ConnectedClientsIds.Single(id => id != Net.LocalClientId);
-            }
-            yield return Until("native lobby rules synced", () => (!Trial || Game.LevelThemeVar.Value == TrialTheme) &&
-                (!(Drawings || GuestMap) || Game.LevelThemeVar.Value == DrawingTheme) &&
-                Game.GoalCountVar.Value == 4 && Game.GoalDifficultyVar.Value == GoalDifficulty.Easy &&
-                (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef && Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM);
-            yield return Delay(.6f);
-            Require(!Active && ActualRoom == 0 && Net.NetworkConfig.NetworkTransport is LoopbackTransport && Host == Net.IsHost, "clean lobby");
-            if (GuestMap)
-                PrepareGuestMap();
-            if (Interrupt && _round == 1)
-            {
-                Require(NoGuestMaps, "clean isolated layout folder");
-                if (BadDrawing && Host)
-                    WriteGuestFixture("RatLab.Rooms/1\nBAD\n");
-            }
-            yield return Gate("lobby");
-            if (Host)
-            {
-                Game.StartGameServerRpc();
-                if (Trial)
-                    VerifyOffer();
-                else if (Drawings)
-                    VerifyDrawingOffer();
-                else if (GuestMap)
-                    VerifyGuestOffer();
-            }
-            if (Interrupt && _round == 1)
-            {
-                if (Host && BadDrawing)
-                    ArchiveGuestFixture();
-                foreach (var wait in InterruptBeforeBuild())
-                    yield return wait;
-                continue;
-            }
-            yield return WaitForPlay(_remix || GuestMapActive || (Drawings && !_missing) || Annex != 0);
-            yield return Delay(1.2f);
-            Require(Game.CurrentLevel.Id == LevelId.Restaurant && !Game.InTestModeVar.Value && Active == (Branch || Annex != 0 || _remix) &&
-                ActualRoom == (_remix ? 3 : ComboCode) &&
-                Game.GameModeVar.Value == GameMode.Versus && Rat.IsOwner != IsChef && Chef.IsOwner == IsChef, "expected game, roles and activation");
-            if (Interrupt)
-                VerifyStockAfterInterruption();
-            _bell = Object.FindObjectsByType<BellInteractable>(FindObjectsSortMode.None).Single();
-            _sink = Object.FindObjectsByType<SinkOverflow>(FindObjectsSortMode.None).Single(s => s.GameGoal == GameGoal.OverflowSinkKitchen);
-            _tap = _sink.GetComponentInChildren<OpenFaucetInteractable>();
-            string identity = _remix ? VerifyRemix() : VerifyWorld();
-            if (GuestMap)
-                VerifyGuestState();
-            if (_declined)
-                VerifyDeclined();
-            Log("identity=" + identity);
-            yield return Gate("identity", identity);
-            Require(PeerData("identity") == identity, "both peers agree on map, stations, players, cards");
-            if (_remix)
-                foreach (var wait in CheckMeals(false))
-                    yield return wait;
-            if (_reconnect && _round == 1)
-            {
-                foreach (var wait in DropSession())
-                    yield return wait;
-                continue;
-            }
-            if (Capture && _remix)
-                foreach (var wait in CaptureRound())
-                    yield return wait;
-            else if (Capture)
-                VerifyRestoredRestaurant();
-            else if (_remix)
-                foreach (var wait in CompleteRemix())
-                    yield return wait;
-            else if (Branch)
-                foreach (var wait in Complete())
-                    yield return wait;
-            else if (Annex != 0)
-                foreach (var wait in RingAnnex())
-                    yield return wait;
-            yield return Gate("done");
-            if (Host)
-                Game.ReturnToLobbyServerRpc();
-            yield return Until("return to lobby", Lobby, 75);
-            yield return Until("restore lobby count", () => !Active && Game.GoalCountVar.Value == 4);
-            if (Trial || Capture)
-                VerifyReleased();
-            Require(ActualRoom == 0 && !GameObject.Find("RatLab · Annex") && !GameObject.Find("RatLab · Native doorways") &&
-                (_rooms == null || (Rooms("RoomsGeometry", "Root") == null && Rooms("RoomStations", "Bell") == null &&
-                Rooms("RoomStations", "Sink") == null && Rooms("RoomProps", "_cage") == null &&
-                Rooms("NativeAnnex", "_root") == null && Rooms("NativeAnnex", "_supply") == null &&
-                Rooms("RoomsPlugin", "_sync") == null)), "world and fixtures released");
-            Log("RETURN count=4 enabled=False shortcut=0");
-            if (GuestMap)
-                CheckGuestFiles();
-            yield return Gate("returned");
-        }
-        if (Trial)
-        {
-            SelectTrial(true);
-            yield return Gate("trial-off");
-        }
-        if (Host)
-        {
-            if (!Trial)
-                SelectMode(false, 0);
-            Game.DisconnectAndRestart(false);
-        }
-        yield return Until("native disconnect", Menu, 55);
-        Require(!Active && !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "clean exit");
-        yield return Gate("finished");
+        foreach (var wait in Interrupt ? RunInterrupt() : RunCombo())
+            yield return wait;
     }
 
-    private static bool Inside(Vector3 p) => Mathf.Abs(p.x - 48f) < 10.8f && Mathf.Abs(p.z - 48f) < 7.2f &&
-        p.y > .65f && p.y < 4.2f;
     private static string Position(Vector3 p) => $"{Mathf.RoundToInt(100 * p.x)},{Mathf.RoundToInt(100 * p.y)},{Mathf.RoundToInt(100 * p.z)}";
-    private static string VerifyWorld()
-    {
-        var cards = Enumerable.Range(0, Game.ChosenGoals.Count).Select(i => (GameGoal)Game.ChosenGoals[i]).ToArray();
-        int expected = Branch ? 2 : 4;
-        Require(cards.Length == (Branch ? 2 : 5) && Game.GoalCountVar.Value == expected && Game.RestaurantRatingVar.Value == expected &&
-            Game.GetCurrentGoals().SequenceEqual(cards.Take(2)), "native deck and active cards");
-        var plans = Canvas.GetScreen<GameScreen>().PlanParent.GetComponentsInChildren<PlanElement>(true);
-        Require(plans.Length == cards.Length && plans.Select(p => p.MyGoal).SequenceEqual(cards), "cards on native game screen");
-        CheckLabels(plans);
-        Vector3 cage = Game.RatCage.transform.position;
-        Require(Inside(cage) == Branch && Inside(_bell.transform.position) == Branch && Inside(_tap.transform.position) == Branch &&
-            Inside(Rat.CharacterController.transform.position) == Branch && Inside(Chef.CharacterController.transform.position) == Branch,
-            "both bodies, cage, bell and tap in expected scene");
-        Require(_draws == (Annex != 0 && Host ? 1 : 0), "test draw confined to annex host");
-        string layout = VerifyAnnex();
-        if (Branch)
-        {
-            var p = Rooms("BranchRound", "_plan");
-            var edges = ((IEnumerable)Read(p, "Edges")).Cast<object>();
-            string route = string.Concat(edges.Select(e => Convert.ToInt32(Read(e, "Kind"))));
-            if (Drawings || MixDrawing)
-                VerifyDrawing(p, edges);
-            layout = $"{Read(p, "Seed")}/{Read(p, "Bell")}/{Read(p, "Valve")}/{string.Concat((int[])Read(p, "Rooms"))}/{route}";
-            Require(route.Length == 38 && _bell == (BellInteractable)Rooms("RoomStations", "Bell") &&
-                _sink == (SinkOverflow)Rooms("RoomStations", "Sink") && _tap == (OpenFaucetInteractable)Rooms("RoomStations", "Tap") &&
-                cards.Contains(GameGoal.RingBell) && cards.Contains(GameGoal.OverflowSinkKitchen), "two original stations and no reserve card");
-            var meals = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None).Where(i => i.IsSpawned &&
-                i.GetComponent<RatEatable>() && Inside(i.transform.position)).Select(i => i.NetworkObjectId).OrderBy(id => id).ToArray();
-            Require(meals.Length > 0, "food within branch");
-            layout += "/" + string.Join(",", meals);
-        }
-        return $"{layout}|{Chef.OwnerClientId}:{Chef.NetworkObjectId}|{Rat.OwnerClientId}:{Rat.NetworkObjectId}|{string.Join(",", cards)}|{Position(cage)}|{Position(_bell.transform.position)}|{Position(_sink.transform.position)}";
-    }
 
     private static int Points()
     {
@@ -531,75 +319,5 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 return row.GetValue(ScoreDataField_Rat.GoalsCompleted);
         }
         return -1;
-    }
-    private static IEnumerable<Func<bool>> RingBranchBell(bool walked)
-    {
-        if (!walked)
-            Rat.TeleportTo(_bell.transform.position + new Vector3(0, .07f, -.23f), Quaternion.identity);
-        yield return Delay(.35f);
-        int target = GameDifficultySettings.Current.BellRingAmount;
-        Require(target > 0 && _bell.RingTimesVar.Value == 0, "fresh native bell");
-        for (int i = 0; i < target; i++)
-        {
-            yield return Until("bell cooldown", () => _bell.CanBeInteractedBy(Rat), 6);
-            _bell.StartInteract(Rat);
-            yield return Until("native ring RPC", () => _bell.RingTimesVar.Value == i + 1, 6);
-        }
-    }
-
-    private static IEnumerable<Func<bool>> Complete()
-    {
-        bool walked = PlayerMaps && _round == 1;
-        if (!walked && !IsChef)
-            Rat.Unstuck();
-        yield return Delay(.4f);
-        Require(Inside(Rat.CharacterController.transform.position) && Inside(Chef.CharacterController.transform.position) && Points() == 0,
-            walked ? "natural spawn inside, no free points" : "native unstuck stays inside, no free points");
-        yield return Gate("spawn");
-        if (walked)
-            foreach (var step in WalkPlayerMap())
-                yield return step;
-        var goals = new[] { GameGoal.RingBell, GameGoal.OverflowSinkKitchen };
-        if (_round == 2)
-            Array.Reverse(goals);
-        for (int index = 0; index < goals.Length; index++)
-        {
-            var goal = goals[index];
-            if (!IsChef)
-            {
-                if (goal == GameGoal.RingBell)
-                {
-                    foreach (var wait in RingBranchBell(walked))
-                        yield return wait;
-                }
-                else
-                {
-                    var sink = _sink.transform.position;
-                    Rat.TeleportTo(new Vector3(sink.x - .75f, 2.46f, sink.z + .21f), Quaternion.identity);
-                    yield return Delay(.35f);
-                    Require(_tap.CanBeInteractedBy(Rat) && !_sink.IsOpenVar.Value && !_sink.IsOverflownVar.Value,
-                        "fresh kitchen tap available to rat");
-                    _tap.StartInteract(Rat);
-                }
-            }
-            if (goal == GameGoal.OverflowSinkKitchen)
-            {
-                yield return Until("opening kitchen tap", () => _sink.IsOpenVar.Value && _sink.FillAmountVar.Value > 0, 12);
-                Require(_sink.FillAmountVar.Value < 1f, "native sink fills over time");
-            }
-            yield return Until("score " + goal, () => Game.GoalCompleted(goal) && Game.RestaurantRatingVar.Value == 1 - index &&
-                Points() == 1 + index, Mathf.Max(38, GameDifficultySettings.Current.SinkOverflowTime + 12));
-            CheckNotice(goal);
-            if (index == 0)
-                Require(Game.CurrentGameState.Value == GameState.InGame && Game.GetCurrentGoals().SequenceEqual(goals.Skip(1)),
-                    "only remaining native card is active");
-            Log($"SCORE goal={goal} points={Points()} remaining={Game.RestaurantRatingVar.Value}");
-            yield return Gate("score-" + index);
-        }
-        yield return Until("native score screen", () => Game.CurrentGameState.Value == GameState.ScoreScreen && !Busy && Canvas.CurrentScreen is ScoreScreen, 35);
-        Require(Active && Game.CurrentGameResult.Value == GameResult.RatsCompletedGoals && Points() == 2 && _sink.IsOverflownVar.Value &&
-            _bell.RingTimesVar.Value == GameDifficultySettings.Current.BellRingAmount && SharedGameSettings.Current.UnlockedHats.Count == 0,
-            "native two-goal victory and no profile rewards");
-        Log("END result=RatsCompletedGoals points=2");
     }
 }

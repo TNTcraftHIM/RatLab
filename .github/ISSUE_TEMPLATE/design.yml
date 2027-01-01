@@ -6,7 +6,7 @@ body:
     id: module
     attributes:
       label: 适合哪个模块 / Which module it fits
-      options: [API, Config, QoL, Advanced, MapLoader, Rooms, Practice, 待讨论 / Not sure]
+      options: [API, Config, QoL, Advanced, Rooms, Practice, 待讨论 / Not sure]
   - type: textarea
     id: loop
     attributes:

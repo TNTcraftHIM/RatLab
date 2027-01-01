@@ -1,4 +1,4 @@
-"""Fill the generated parts of README.md and docs/guide from the word tables, the source defaults and the map files.
+"""Fill the generated sections of README.md and docs/guide from the word tables, game defaults and restaurant layouts.
 
 Everything between <!-- name:start --> and <!-- name:end --> comes from here. The rest of each page is written by hand.
 Run without arguments to rewrite the pages, or with --check to list the ones that are out of date.
@@ -14,7 +14,6 @@ from build import ROOMS, ROUTE, furniture_titles, reorder_titles, room_array, ro
 from role_cards import bindings, chef_presets, load_roster, prompts, source_value, translations, tuning_defaults
 
 ROOT = HERE.parent
-EDITOR = ROOMS / "Editor"
 PAGES = [ROOT / f"{page}{suffix}.md" for page in ("README", "docs/guide/roles", "docs/guide/maps") for suffix in ("", ".zh-CN")]
 BLOCK = re.compile(r"(<!-- ([\w-]+):start.*? -->\n).*?(\n<!-- \2:end -->)", re.S)
 ZH, EN = 0, 1  # Column order of the word tables.
@@ -162,7 +161,7 @@ class Handbook:
                         f"The {len(titles)} choices cover {count} layouts. These two can come up in **{night}**. "
                         "You can’t pick them individually.")
         examples = "\n".join("- " + " · ".join(describe(key)) for key in furniture_titles(route).values())
-        return "\n\n".join((menu, random, note, examples))
+        return "\n\n".join((self.label("reorder-rules"), menu, random, note, examples))
 
     def expansions(self):
         plugin = (ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
@@ -170,38 +169,8 @@ class Handbook:
         return "\n".join((f"- **{self.label('expansion')}** · {self.label('passage')}{self.say('可选', ' Choose from ')}{rooms}{self.say('。', '.')}",
                           f"- **{self.label('screen')}** · {self.label('screen-note')}"))
 
-    def customs(self):
-        """Names and notes come from the game. The two samples are not built in, so theirs come from the editor kit."""
-        builtin = re.findall(r'"(\w+)"', re.search(r"string\[\] Names = \{([^}]*)\}", (ROOMS / "RoomCatalog.cs").read_text(encoding="utf-8"))[1])
-        editor = (EDITOR / "room-editor.html").read_text(encoding="utf-8")
-        kit = (EDITOR / "Workshop/start.html.in").read_text(encoding="utf-8")
-        parts = []
-        for index, key in enumerate(builtin, 1):
-            dashed = re.sub(r"(?<!^)(?=[A-Z])", "-", key).lower()
-            parts.append(self.plan(key, self.label(dashed), self.label(f"drawing-{index}"), ROOMS / f"Layouts/{key}.room"))
-        parts.append(f"**{self.label('generated')}** · {self.label('drawing-0')}")
-        parts.append(self.say("下面两张不在游戏里。下载后把文件名改成 `Practice.room`，由房主[放进地图文件夹](#画一张自己的图)。",
-                              "The next two aren't built in. Download one, rename it to `Practice.room` and have the host [put it in the map folder](#draw-your-own)."))
-        for file in sorted((EDITOR / "Samples").glob("*.room")):
-            title = re.search(rf'"map\.{file.stem}": \["([^"]+)", "([^"]+)"\]', editor)
-            note = re.search(rf"<!-- preview {file.stem} \| \[\[(.+?) \|\| (.+?)\]\] -->", kit)
-            path = self.up + file.relative_to(ROOT).as_posix()
-            link = self.say(f"[下载 {file.name}]({path})", f"[Download {file.name}]({path})")
-            parts.append(self.plan(file.stem, title[self.language + 1], note[self.language + 1] + self.say("", " ") + link, file))
-        return "\n\n".join(parts)
-
-    def plan(self, key, name, note, file):
-        spots = dict(re.findall(r"^(bell|valve) (\w\d)$", file.read_text(encoding="utf-8"), re.M))
-        alt = self.say(f"{name}的平面图。鼠窝在 A2，鼠笼在 F3，服务铃在 {spots['bell']}，水槽在 {spots['valve']}",
-                       f"Floor plan of {name}. Nest at A2, cage at F3, bell at {spots['bell']}, sink at {spots['valve']}")
-        return f'### {name}\n\n{note}\n\n<img src="maps/{key}{self.suffix}.svg" width="480" height="336" alt="{alt}">'
-
-    def remixes(self):
-        keys = sorted(int(key.rsplit("-", 1)[1]) for key in self.rooms if re.fullmatch(r"rooms\.layout-\d+", key))
-        return self.table((f"**{self.label(f'layout-{n}')}**", self.label(f"route-{n}")) for n in keys)
-
     BLOCKS = {"overview": overview, "jump": jump, "rats": rat_roles, "chefs": chef_roles,
-              "layouts": layouts, "expansions": expansions, "customs": customs, "remixes": remixes}
+              "layouts": layouts, "expansions": expansions}
 
 
 def render(path):

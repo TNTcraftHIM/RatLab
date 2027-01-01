@@ -16,20 +16,20 @@ Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3
 
 ### Install
 
-Everyone in the lobby needs the mod, and everyone needs the same version. Download `RatLab-v57-WithMaps.zip` below, then follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins. In the lobby, open **F8 → Players**. Select each name and check that everyone has all six Rat Lab plugins at the same version.
+Everyone in the lobby needs the same version. Download `RatLab-v57-WithMaps.zip` below and follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins. In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
 
-If you use a mod manager, update through it and skip the manual install. For a manual upgrade, close the game and back up your plugins and settings outside the game folder. Move duplicate Rat Lab DLLs and any old `RatLab.dll` or `RatLab.Multiplayer.dll` there too. If you used the old Multiplayer plugin, set your player limit again after upgrading.
+If you use a mod manager, update through it and skip the manual install. Before a manual upgrade, close the game and back up your settings. Move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Include any `RatLab.MapLoader.dll`, `RatLab.dll` and `RatLab.Multiplayer.dll` files. If you used the old Multiplayer plugin, set your player limit again after upgrading.
 
-Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six DLLs from `BepInEx/plugins/` into the matching folder. If you replace the loader, back up any custom `doorstop_config.ini` first.
+Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the five DLLs from `BepInEx/plugins/` into the matching folder. If you replace the loader, back up any custom `doorstop_config.ini` first.
 
 ### What it adds
 
 - **11 rat roles and 8 chef styles.** Every rat gets a role by default. Burst into a crowd of fakes, leave your body as a ghost, or swap with a friend while you're being carried. The chef picks from up to 3 styles at the start. As the Gunslinger, hold **Sprint** to aim and let go when a white ring marks a rat. The Gambler holds the same key to see a circle at their feet and lets go to cast it. When it fades, it picks an eligible rat inside at random. Lift one of three bowls. Guess right? Grab the rat. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
-- **6 restaurants.** Pick a map or let **Random overhaul** draw one of the six, skipping the last one you played. **Different Every Night** has 10 layouts, including **Open Kitchen** and **Closing Time**. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+- **6 maps, 15 restaurant layouts.** Pick a map or let **Random overhaul** draw one of the six, skipping the last one you played. **Different Every Night** has 10 layouts, including **Open Kitchen** and **Closing Time**. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
 - **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle, clog both toilets, run two microwaves at once, steal the ring and the reserved sign, blow out table candles and relight them, or pull 20 paper towels.
 - **The chef can sabotage your work.** Empty-handed, the chef can hold **E** at the bell, paper towel dispenser or computer. Shutting off a faucet or beer tap counts too. On the same task, each hit removes a smaller share of the current progress, first half, then a quarter, then an eighth.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you. By default you have 45 seconds.
-- **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
+- **Extra rooms and dividers.** Add a room between the office and storage, put a divider between tables, or do both.
 - **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
 - **Write your own roles.** Other mods can add rat roles and chef styles. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
 
@@ -47,16 +47,14 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six D
 
 - If the API or Advanced version check fails at the start, that round uses the original roles and tasks.
 - While roles, new tasks or map changes are on, nobody can join midway. A player who disconnects can't return to that round.
-- Rounds on a changed restaurant or a small map don't unlock achievements or hats.
+- Rounds in a modified restaurant don't unlock achievements or hats.
 
 ### Files
 
 | File | What it is |
 | --- | --- |
-| `RatLab-v57-WithMaps.zip` | The mod. Six plugins and the mod loader |
-| `room-editor.html` | Map editor. Download it and open it in a browser |
-| `ScreenedHatch.room`, `SplitDining.room` | Two sample maps. The [map guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md#draw-your-own) says how to play them |
-| `SHA256SUMS.txt` | SHA-256 of the four files above |
+| `RatLab-v57-WithMaps.zip` | The mod. Five plugins and the mod loader |
+| `SHA256SUMS.txt` | SHA-256 checksum of the full ZIP |
 
 ### Feedback and credits
 
@@ -72,20 +70,20 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ### 怎么装
 
-房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v57-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都加载了六个 Rat Lab 插件，版本一致。
+房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v57-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
 
-用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，把插件和设置备份到游戏目录外，再把重复的 Rat Lab 插件和旧版 `RatLab.dll`、`RatLab.Multiplayer.dll` 也移出去。用过旧版独立人数插件的，升级后记得重新设置人数上限。
+用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，备份设置，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外，包括 `RatLab.MapLoader.dll`、`RatLab.dll` 和 `RatLab.Multiplayer.dll`。用过旧版独立人数插件的，升级后记得重新设置人数上限。
 
-已经手装 BepInEx 5.4.23.5 Windows x64 的，只需把包内 `BepInEx/plugins/` 下的六个 DLL 复制到游戏的同名目录。要覆盖加载器时，先备份改过的 `doorstop_config.ini`。
+已经手装 BepInEx 5.4.23.5 Windows x64 的，只需把包内 `BepInEx/plugins/` 下的五个 DLL 复制到游戏的同名目录。要覆盖加载器时，先备份改过的 `doorstop_config.ini`。
 
 ### 有什么
 
 - **11 种老鼠职业，8 种厨师流派。** 默认每只老鼠都有职业。老鼠能炸成一群假身、灵魂出窍、被抱着走时和队友换位。厨师开局最多三选一。枪手持枪按住冲刺键瞄准，白圈套住老鼠就松开决斗。赌徒空手按住看圈，松开放下，圈灭时从圈内符合条件的老鼠中随机抽一只。三只碗只能揭一只，猜对了还得亲手抓。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
-- **6 张餐厅。** 可以手选地图，也可以选「随机大改」，从六张图里抽，跳过上一局玩过的那张。「每晚都不一样」有 10 种摆法，包括「开放厨房」和「打烊搬家」。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
+- **6 张地图，15 种餐厅布局。** 可以手选地图，也可以选「随机大改」，从六张图里抽，跳过上一局玩过的那张。「每晚都不一样」有 10 种摆法，包括「开放厨房」和「打烊搬家」。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **7 项新任务。** 叼刀割破面粉袋，附近的老鼠会变白。把纸团凑到蜡烛上烧掉，堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把餐桌蜡烛吹灭再点回来，或者抽 20 张纸。
 - **厨师会搞破坏。** 空手对准服务铃、抽纸架或电脑，长按 **E**。关掉水龙头或酒头也算。同一项任务每次都按当时的进度算，先扣一半，再扣四分之一、八分之一……
 - **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你，默认 45 秒。
-- **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。
+- **单间扩建和桌间隔断。** 可以在办公室和储藏室之间加一间房，也可以在餐桌之间加一道隔断，两样能一起用。
 - **设置都在一张板上。** 房主在大厅按 **F8**，职业、任务和地图可以分别开关。
 - **可以写自己的职业。** 别的模组能加老鼠职业和厨师流派。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
 
@@ -103,16 +101,14 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 - 开局时 API 或 Advanced 版本核对未通过，这一局就用原版的角色和任务。
 - 开了职业、新任务或地图变化，就不能中途加入。掉线的人这一局回不来。
-- 用了改过的餐厅或小地图，这一局不解锁成就和帽子。
+- 用了改过的餐厅，这一局不解锁成就和帽子。
 
 ### 附件
 
 | 文件 | 是什么 |
 | --- | --- |
-| `RatLab-v57-WithMaps.zip` | 模组本体，六个插件和加载器 |
-| `room-editor.html` | 地图编辑器，下载后用浏览器打开 |
-| `ScreenedHatch.room`、`SplitDining.room` | 两张示例地图，玩法见[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md#画一张自己的图) |
-| `SHA256SUMS.txt` | 上面四个文件的 SHA-256 |
+| `RatLab-v57-WithMaps.zip` | 模组本体，五个插件和加载器 |
+| `SHA256SUMS.txt` | 完整 ZIP 的 SHA-256 校验值 |
 
 ### 反馈和署名
 

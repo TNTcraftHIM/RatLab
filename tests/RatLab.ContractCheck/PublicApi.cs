@@ -68,7 +68,7 @@ internal static class PublicApi
                 yield return ($"{t.FullName} | implements {parent.InterfaceType.FullName}", t.IsInterface ? header : null);
             foreach (var f in t.Fields.Where(f => f.IsPublic && !(t.IsEnum && f.Name == "value__")))
             {
-                bool version = f.Name == "Version" && t.FullName is "RatLab.API.Panel" or "RatLab.MapLoader.Map";
+                bool version = f.Name == "Version" && t.FullName == "RatLab.API.Panel";
                 string value = f.IsLiteral ? " = " + (version ? "<version>" : JsonSerializer.Serialize(f.Constant)) : "";
                 string flags = f.IsLiteral ? "const " : (f.IsStatic ? "static " : "") + (f.IsInitOnly ? "readonly " : "");
                 yield return ($"{t.FullName} | {flags}{f.FieldType.FullName} {f.Name}{value}", null);

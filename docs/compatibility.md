@@ -13,10 +13,9 @@
 | [大厅报告](protocol.md#大厅消息)，客机发给房主 | 使用同一大厅频道的房主 | 核对已收到的版本，向房主指出差异 |
 | 大厅汇总，房主发给客机，含成员名单和房规页 | 同频道且上报成功的客机 | 缺少同版翻译时保留房主原文 |
 | [中途加入的断线原因](../src/RatLab.API/LateJoin.cs) | 任何装了模组的客机 | 客机逐字比较这句英文，对得上才换成本机语言的提示 |
-| `.room` 地图文件 | 以后的所有版本 | 首行格式号不认识就整份拒绝 |
 | 存下来的设置 `ratlab.*.cfg` | 升级后的新版，降级后的旧版 | 不认识的键原样保留。数值越界时取范围边界，`Room` 不在可选列表内时取首项 |
-| `RatLab.API` 和 `RatLab.MapLoader` 的公开成员 | 别人编译好的插件 | 成员对不上，插件运行时报错 |
-| 六个插件的 GUID 和 DLL 文件名 | 别人编译好的插件 | 找不到依赖，插件不加载 |
+| `RatLab.API` 的公开成员 | 别人编译好的插件 | 成员对不上，插件运行时报错 |
+| 五个插件的 GUID 和 DLL 文件名 | 别人编译好的插件 | 找不到依赖，插件不加载 |
 
 **不会。随时可以重写。**
 
@@ -42,8 +41,8 @@
 | 5 | 公开发布后，重新打包要用新版本号 | 各端只比较版本文字，分不出同号的两份文件（自定） |
 | 6 | 断线原因那句英文不改 | 自定：已发布的客机逐字比较 |
 | 7 | 设置的键名、地图编号和模式编号只增不改，退役后不再使用 | 规范：[protobuf](https://protobuf.dev/programming-guides/proto3/) 规定编号不能复用。平台：BepInEx [保留不认识的键](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Configuration/ConfigFile.cs) |
-| 8 | `.room` 首行写格式号。`RatLab.Rooms/1` 一直能读，语法一改就用 `/2` | 自定：旧版看首行就能整份拒绝，不会读错一半 |
-| 9 | 公开成员不改名、不删、不改签名。[`Panel.Version` 和 `Map.Version`](../tests/RatLab.ContractCheck/PublicApi.cs) 随版本更新，其他常量值、枚举值和参数默认值不改 | [.NET 兼容规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)说明了改动的影响。[常量会编进对方的 DLL](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/constants)，运行时查已加载的核心版本用 [`Panel.RuntimeVersion`](api.md#查询开局模块) |
+| 8 | 旧布局文件规则已随地图加载插件撤下 | 升级时保留用户文件，当前五插件不读取或分发布局文件 |
+| 9 | 公开成员不改名、不删、不改签名。[`Panel.Version`](../tests/RatLab.ContractCheck/PublicApi.cs) 随版本更新，其他常量值、枚举值和参数默认值不改 | [.NET 兼容规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)说明了改动的影响。[常量会编进对方的 DLL](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/constants)，运行时查已加载的核心版本用 [`Panel.RuntimeVersion`](api.md#查询开局模块) |
 | 10 | GUID 和 DLL 文件名不改 | 平台：BepInEx [按 GUID 找依赖](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs)，[按程序集名找 DLL](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx.Preloader/Entrypoint.cs) |
 
 **数字从哪来**
@@ -51,14 +50,13 @@
 | 数字 | 理由 |
 | --- | --- |
 | 大厅消息头 5 字节 | 自定：1 字节类型区分报告和汇总，4 字节非零标识用来丢掉上次进厅的迟到消息 |
-| 每人的模块清单，收发都是 2 KiB（自定） | 按每个版本号占 6 字节计算，六个内置模块占 123 字节。GUID 长 64 个字符的扩展每个再占 72 字节，原来的 512 字节能加 5 个，2 KiB 能加 26 个。测试覆盖 2,048 和 2,049 字节 |
+| 每人的模块清单，收发都是 2 KiB（自定） | 按每个版本号占 6 字节计算，五个内置模块合计 99 字节（含 4 个分隔符）。GUID 长 64 个字符的扩展每个再占 72 字节，原来的 512 字节能加 5 个，2 KiB 能加 27 个。测试覆盖 2,048 和 2,049 字节 |
 | 成员最多 32 人 | 自定：等于「总人数」设置的上限 |
 | 成员编号最多 20 位 | 平台：NGO 的连接编号是 `ulong`，最大值正好 20 位 |
 | 房规正文收 64 KiB，发 32 KiB | 自定：v55 全文峰值 15,739 字节，已经贴着原来的 16 KiB，外部插件的页会最先被丢掉。发的一方先翻一倍，收的一方再留一倍给以后的版本 |
 | 插件编号只用字母、数字、点、横线和下划线，版本只用数字和点 | 平台：不符合的插件 [BepInEx 不加载](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs) |
 | 插件编号最长 64 个字符 | 自定，**没找到选这个数的理由** |
-| `.room` 最多 1024 字节 | 自定，**没找到选这个数的理由**。仓库里现有的图是 162～174 字节 |
-| 地图消息 6 字节，带图最多 1,030 字节 | 自定：操作和房型各 1 字节，编号 4 字节，带图再加 1024。这是交给 NGO 的正文大小，不保证装进一个网络包 |
+| [地图消息](protocol.md#消息与编号)固定 6 字节 | 操作和网络房型各 1 字节，种子 4 字节。四种操作共用这一格式，长度不符则拒收 |
 | 对局消息头 5 字节 | 自定：4 字节局次用来丢掉上一局的迟到消息，1 字节[种类](protocol.md#消息)决定正文怎么读。频道名已经隔开版本，可靠通道管顺序和重复，所以没有版本号、序号和长度字段 |
 | 职业附加数据最多 256 字节 | 自定，来源见[联机](role-api.md#联机)。超了在发送那台电脑上当场抛错 |
 | 大厅重试间隔 2～30 秒，建图最多等 15 秒 | 自定，**没找到选这些数的理由**。只在本机计时，可以改 |
@@ -86,14 +84,15 @@
 
 **加设置。** 合入前把键名想好，公开后不能改。首次启动会把默认值写进玩家的文件，所以以后改默认值，老玩家不会跟着变。以后哪一版改了默认值，老玩家存的旧值在房规板上会钉上「改过」的图钉，旁边写着新的默认值，逐行、整页或全部恢复都行。
 
-**加地图或模式编号。** 从最大的号往后加，不填空位。`Room` 从 [`ShortcutRoute.LastRoom`](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 往后加，23 已分给「没画完的餐厅」。`Drawing` 下一个是 5，4 留给房主自带图。新增扩建房时还要改 [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的 `ReorderSelected`，它现在把 7 以上都当成整厅重排。
+**加地图或模式编号。** 从最大的号往后加，不填空位。`Room` 从 [`ShortcutRoute.LastRoom`](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 往后加，23 已分给「没画完的餐厅」。新增扩建房时还要改 [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的 `ReorderSelected`，它现在把 7 以上都当成整厅重排。
 
 **退役设置或编号。**
 
 - 设置：不再绑定就行，旧值会留在玩家的文件里。这个键名以后不能再用。
+- [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 只绑定 `[Match] Mode`、`Room`、`Screen`。旧的 `Layout`、`Drawing` 即使留在配置文件中也不生效。旧 `Mode = 2、3` 回到 0，原有隔断预设仍生效。
 - [地图配置](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)先用 `NormalizeRoom` 归并旧号，再按 `ConfigRooms()` 校验。旧 `Room = 8～10、12～16、22` 归到 7「每晚都不一样」，实际房型和布局号保留。无效编号回到首项 0，在单间扩建时表示随机。
 
-**改 `.room` 语法。** 首行写成 `RatLab.Rooms/2`，另写一份读取。`/1` 的读取、样例和测试都留着。公开常量 `RoomLayout.FormatHeader` 和 `RoomLayout.MaxBytes` 的值不动，新格式另加常量。[编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和[扩展入门](modding.md#4-做一张地图)一起更新。
+**从旧开发版升级。** 五插件整包不含旧的 `RatLab.MapLoader.dll`。覆盖同名文件不会自动移除它。先将旧插件及依赖它的示例移到插件目录外保留，原有布局文件可单独归档。回退时按目标批次恢复整套插件。
 
 **加公开成员。** 加新方法或新重载，不给旧方法追加可选参数。交给第三方实现的接口不加成员，另开一个接口。枚举只在末尾加。
 
@@ -113,12 +112,12 @@
 | 4 | 大厅测试和生命周期场景核对先查核心、再查玩法，提示写出是谁 | 无 |
 | 5 | 无 | 只能发布时人工核对 |
 | 6 | 成品检查固定断线英文和收发两端的比较。[三端探针](../tests/RatLab.LocalTrio/README.md#中途加入)核对弹窗和返厅再入 | 同批跨电脑复核 |
-| 7 | [首发设置键](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)在真实六插件大厅对照实际绑定，允许增加键。[拼房检查](../extensions/RatLab.Rooms/tests/Program.cs)固定地图编号和房主自带图的 4 | 兼容升级用含旧值的配置复核 |
-| 8 | [地图文件测试](../tests/RatLab.Tests/MapLoaderRoomFileTests.cs)读仓库里的 8 张 `/1` 图，并拒绝 `/2` | 无 |
-| 9 | [公开接口检查](../tests/RatLab.ContractCheck/PublicApi.cs)对比核心和地图加载器的真实成员，包含枚举值、可选参数和给已发布接口新增的必需成员。成品检查另查其余四个插件类没有公开 | 发布后保留上一版第三方 DLL 实测 |
-| 10 | 成品检查固定六个插件的 GUID，打包脚本固定 DLL 文件名 | 无 |
+| 7 | 按[设置清单](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)核对随包五个插件的 133 个键，Rooms 只绑定 `Mode`、`Room`、`Screen`。[房型检查](../extensions/RatLab.Rooms/tests/Program.cs)核对配置、房型和布局的映射 | 用旧配置复核升级和重载 |
+| 8 | 旧版布局文件的读写与导入测试随插件退役 | 历史结果按原批次保留 |
+| 9 | [公开接口检查](../tests/RatLab.ContractCheck/PublicApi.cs)对比`RatLab.API` 的真实成员，包含枚举值、可选参数和给已发布接口新增的必需成员。成品检查另查其余四个插件类没有公开 | 发布后保留上一版第三方 DLL 实测 |
+| 10 | 成品检查固定五个插件的 GUID，打包脚本固定 DLL 文件名 | 无 |
 
-`IRestaurantLayout` 和 `IRestaurantRules` 只协调[内置餐厅布局](architecture.md#跟随原餐厅的布局)，不在规则 9 的公开接口内。制作自定义地图请使用[外部作者指南](modding.md)。
+`IRestaurantLayout` 和 `IRestaurantRules` 只协调[内置餐厅布局](architecture.md#跟随原餐厅的布局)，不在规则 9 的公开接口内。
 
 ## 考虑过，不做
 

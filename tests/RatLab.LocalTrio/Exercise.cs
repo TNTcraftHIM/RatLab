@@ -13,7 +13,7 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private static string Scenario => "Local";
-    private static bool ValidPermit(string mode) => mode is "plain" or "maps";
+    private static bool ValidPermit(string mode) => mode == "plain";
     private static string Progress => $"epoch={Epoch} job={Job} fresh={Fresh} frames={_frames} paired={Paired} dropped={_dropped}";
     private static string Outcome => $"epoch={_epoch} frames={_frames} dropped={_dropped} reports={_reports} echoes={_echoes}";
     private static int _releaseAt = -1;

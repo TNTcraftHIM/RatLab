@@ -9,22 +9,19 @@ Set-Content -LiteralPath "$folder/SYNTHETIC.txt" -Value 'Synthetic interruption 
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
 $version = Get-RatLabVersion
 $advancedChannel = "ratlab.advanced.$version"
-$ids = (1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ','
+$ids = (1..4 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ','
 $rooms = [guid]::NewGuid().ToString('N')
 $count = 0
-foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop','interrupt-terrain','interrupt-terraindrop') {
+foreach ($mode in 'interrupt-terrain','interrupt-terraindrop') {
     $token='rooms17_'+[guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$folder/$token-permit" -Value $mode -Encoding ascii
-    $api=if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
-    $target=if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'menu' } else { 'lobby' }
+    $api=if ($mode -ceq 'interrupt-terraindrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
+    $target=if ($mode -ceq 'interrupt-terraindrop') { 'menu' } else { 'lobby' }
     $same=$target -ceq 'lobby'
     $native=if ($same) { 'GameScreen' } else { 'StartScreen' }
-    $offered=$mode -cnotin 'interrupt-bad','interrupt-baddrop'
-    $terrain = $mode.StartsWith('interrupt-terrain')
-    $code=if ($terrain) {333} elseif ($offered) {1000001} else {0}
+    $code=333
     $guest = if ($same) { 1 } else { 2 }
     foreach ($role in 'host','one') {
-        $invalid = !$offered -and $role -ceq 'host'
         $actor=if ($role -ceq 'host') {'rat'} else {'chef'}
         $prefix="[Rooms17] $role"
         $lines=@(
@@ -37,8 +34,8 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             "$prefix r=0 OK choice wire replaces legacy afterlife command"
             "$prefix r=0 version=$version modules=$ids rooms=$rooms"
             "$prefix r=0 OK silent, local transport, isolated profile"
-            "$prefix r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True"
-            if ($terrain) { "$prefix r=1 PASSAGE_WAIT room=5 wire=8 seed=$code theme=2" }
+            "$prefix r=1 MASK mode=$mode visible=True offered=True code=$code built=0 active=False lobby=True"
+            "$prefix r=1 PASSAGE_WAIT room=5 wire=8 seed=$code theme=2"
             if ($role -ceq 'host') { "$prefix r=1 INTERRUPT api=$api ready=2 pending=True built=0" }
             "$prefix r=1 OBSERVED screen=$native mask=False visible=False waiting=False sync=False active=False"
             "$prefix r=1 CLEAN to=$target mask=False waiting=False sync=False active=False sameConnection=$same"
@@ -61,9 +58,10 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             $before.Replace('visible=True','visible=False')
             $before.Replace('visible=False','visible=True')
             $before.Replace('OBSERVED screen=','SKIPPED screen=')
-            $before.Replace("offered=$offered","offered=$(!$offered)")
+            $before.Replace("offered=True","offered=False")
             $before.Replace('built=0','built=1')
-            if ($terrain) { $before.Replace('wire=8','wire=2'); $before.Replace('theme=2','theme=1') }
+            $before.Replace('wire=8','wire=2')
+            $before.Replace('theme=2','theme=1')
             $before.Replace('mask=False','mask=True')
             $before.Replace('waiting=False','waiting=True')
             $before.Replace('sync=False','sync=True')
@@ -102,4 +100,4 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
         Set-Content -LiteralPath $log -Encoding utf8 -Value $before
     }
 }
-Write-Host "Synthetic only. Six valid scenarios, $count altered evidence records rejected."
+Write-Host "Synthetic only. Two valid scenarios, $count altered evidence records rejected."

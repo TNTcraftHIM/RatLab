@@ -11,7 +11,6 @@ namespace RatLab.LocalTrio;
 
 // Only the first two clients join the lobby. The third stays at the title screen until
 // both players have independently observed the same live game and the expected locks.
-[BepInDependency("ratlab.maploader")]
 [BepInDependency("ratlab.rooms")]
 public sealed partial class TrioProbe
 {
@@ -82,7 +81,7 @@ public sealed partial class TrioProbe
     private static void VerifyProtocol()
     {
         string channel = (string)Read(_session, "Channel");
-        Require($"fresh six-module lobby channel={channel}", Unlocked && channel == MatchChannel);
+        Require($"fresh five-module lobby channel={channel}", Unlocked && channel == MatchChannel);
     }
 
     private static void SetRules(bool restore)
@@ -98,14 +97,14 @@ public sealed partial class TrioProbe
         roles.Value = restore || _mode == "Roles";
         tasks.Value = restore || _mode == "Tasks";
         mode.Value = !restore && _mode == "Map" ? 1 : 0;
-        room.Value = mode.Value == 1 ? 16 : 0;
+        room.Value = mode.Value == 1 ? 17 : 0;
     }
 
-    // Manual open kitchen (16) is transmitted as shortcut 25.
+    // Manual Gravity Hall (17) is transmitted as shortcut 26.
     private static bool ReadyForRound => Game.CurrentGameResult.Value == GameResult.None &&
         Game.GetControlledPlayerController().CanControlCharacter() && (Epoch != 0) == AdvancedMatch &&
         Fresh == AdvancedMatch && (!AdvancedMatch || Read(State, "Phase").ToString() == (_mode == "Roles" ? "Match" : "Tasks")) &&
-        (int)Read(_branch, "Shortcut") == (_mode == "Map" ? 25 : 0) &&
+        (int)Read(_branch, "Shortcut") == (_mode == "Map" ? 26 : 0) &&
         Locked("advanced") == AdvancedMatch && Locked("rooms") == (_mode == "Map");
 
     private static string PairIdentity => $"mode={_mode} epoch={Epoch} map={Read(_branch, "Shortcut")} " +

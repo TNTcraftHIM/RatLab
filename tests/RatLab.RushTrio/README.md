@@ -1,6 +1,6 @@
 # 被抱拉扯、格斗家挣脱与追猎的三端回环验收
 
-在 Windows 上使用 PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和当前六插件完整包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
+在 Windows 上使用 PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和当前五插件完整包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
 
 ## 准备与启动
 

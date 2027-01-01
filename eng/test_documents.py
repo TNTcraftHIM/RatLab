@@ -30,6 +30,16 @@ def fixture_documents():
 
 
 class PlayerDocuments(unittest.TestCase):
+    def test_player_instructions_do_not_offer_retired_maps_or_downloads(self):
+        # The editor and sample drawings remain available to developers in the repository.
+        retired = (r"(?i)地图来源|拼房地图|自制地图|原房重组挑战|Map source|Custom maps|Remix challenge|"
+                   r"room-editor\.html|(?:ScreenedHatch|SplitDining)\.room\b|-MapKit\.zip")
+        for path in ("docs/install.md", "docs/install.en.md", "extensions/RatLab.Rooms/安装说明.txt",
+                     "release/GITHUB.md", "release/NEXUS.md", "release/README.md"):
+            with self.subTest(page=path):
+                for line in (package.ROOT / path).read_text(encoding="utf-8-sig").splitlines():
+                    self.assertNotRegex(line, retired)
+
     def test_every_document_has_its_own_slot(self):
         samples = fixture_documents()
         self.assertEqual(package.DOCUMENTS, {"RatLab-Docs/" + key for key in samples})

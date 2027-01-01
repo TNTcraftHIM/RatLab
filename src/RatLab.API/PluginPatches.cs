@@ -79,6 +79,6 @@ public static class PluginPatches
         string own = Chainloader.PluginInfos[id].Metadata.Version.ToString();
         if (own != Panel.Version)
             throw new InvalidOperationException(
-                $"{id} {own} is older than {Panel.Id} {Panel.Version}. Replace all six Rat Lab DLLs with the same release.");
+                $"{id} {own} is older than {Panel.Id} {Panel.Version}. Replace all five Rat Lab DLLs with the same release.");
     }
 }

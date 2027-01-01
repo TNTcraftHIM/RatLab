@@ -10,14 +10,11 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 Assert-RatLabVersion $PluginVersion
 $mode = (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim()
-if ($mode -cnotin 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop','interrupt-terrain','interrupt-terraindrop') { throw 'Unexpected interrupted loading scenario.' }
-$api = if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
-$screen = if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'menu' } else { 'lobby' }
+if ($mode -cnotin 'interrupt-terrain','interrupt-terraindrop') { throw 'Unexpected interrupted loading scenario.' }
+$api = if ($mode -ceq 'interrupt-terraindrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
+$screen = if ($mode -ceq 'interrupt-terraindrop') { 'menu' } else { 'lobby' }
 $same = $screen -ceq 'lobby'
 $native = if ($same) { 'GameScreen' } else { 'StartScreen' }
-$offered = $mode -cnotin 'interrupt-bad','interrupt-baddrop'
-$terrain = $mode.StartsWith('interrupt-terrain')
-$code = if ($terrain) { '\d{1,6}' } elseif ($offered) {1000001} else {0}
 function Read-UniqueLine([string]$Pattern) {
     $matchesFound = @($lines -cmatch $Pattern)
     if ($matchesFound.Count -ne 1) { throw "$role needs one record for $Pattern" }
@@ -28,7 +25,6 @@ function Read-UniqueLine([string]$Pattern) {
 }
 foreach ($role in 'host','one') {
     $script:lastIndex = -1
-    $invalid = !$offered -and $role -ceq 'host'
     $actor = if ($role -ceq 'host') { 'rat' } else { 'chef' }
     $log = Get-Content -LiteralPath "$Destination/$Token-$role.log" -Encoding utf8
     $errors = @($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Rooms17\].* FAIL ')
@@ -41,17 +37,15 @@ foreach ($role in 'host','one') {
     $null = Read-UniqueLine ' r=0 OK cage check default 16$'
     $null = Read-UniqueLine ' r=0 OK task kick wire contract$'
     $null = Read-UniqueLine ' r=0 OK choice wire replaces legacy afterlife command$'
-    $record = Read-UniqueLine " r=0 version=$([regex]::Escape($PluginVersion)) modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){4} rooms=[a-f0-9]{32}$"
+    $record = Read-UniqueLine " r=0 version=$([regex]::Escape($PluginVersion)) modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} rooms=[a-f0-9]{32}$"
     $modules = $record.Substring($record.IndexOf(' modules='))
     if ($role -ceq 'host') { $hostModules=$modules } elseif ($modules -cne $hostModules) { throw 'Different release assemblies.' }
     $null = Read-UniqueLine ' r=0 OK silent, local transport, isolated profile$'
-    $mask = Read-UniqueLine " r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True$"
-    if ($terrain) {
-        $seed = [int](($mask -split ' code=')[1] -split ' ')[0]
-        if ($seed -ge 999984 -or ($role -ceq 'one' -and $hostSeed -ne $seed)) { throw 'Inconsistent passage proposal.' }
-        $hostSeed = $seed
-        $null = Read-UniqueLine " r=1 PASSAGE_WAIT room=5 wire=8 seed=$seed theme=$(1+$seed%2)$"
-    }
+    $mask = Read-UniqueLine " r=1 MASK mode=$mode visible=True offered=True code=\d{1,6} built=0 active=False lobby=True$"
+    $seed = [int](($mask -split ' code=')[1] -split ' ')[0]
+    if ($seed -ge 999984 -or ($role -ceq 'one' -and $hostSeed -ne $seed)) { throw 'Inconsistent passage proposal.' }
+    $hostSeed = $seed
+    $null = Read-UniqueLine " r=1 PASSAGE_WAIT room=5 wire=8 seed=$seed theme=$(1+$seed%2)$"
     if ($role -ceq 'host') {
         $null = Read-UniqueLine " r=1 INTERRUPT api=$api ready=2 pending=True built=0$"
     } elseif (@($lines -cmatch ' INTERRUPT api=').Count) { throw 'Peer initiated the interruption.' }

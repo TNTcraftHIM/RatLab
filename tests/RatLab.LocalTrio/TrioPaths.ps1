@@ -51,21 +51,17 @@ function Assert-TrioHostRules([string]$Scenario, [hashtable]$Settings) {
 # Called only with a validated scenario name. Neither code nor script paths come from trio.json.
 function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
     if ($GuestChef -and $Scenario -cne 'Rush') { throw 'Only Rush supports -GuestChef.' }
-    if ($Maps -and $Scenario -cnotin 'Local','Rooms','LateJoin') { throw 'Unexpected map plugins for this scenario.' }
     $join = $Scenario -ceq 'LateJoin'
-    $rooms = $join -or $Scenario -ceq 'Rooms'
-    if ($rooms -and !$Maps) { throw 'Rooms requires the map loader.' }
+    if ($Maps -ne $join) { throw 'Only LateJoin requires Rooms.' }
     $paired = $Scenario -cin 'Cards','Props','Spirit','Angel','Care','LastDraw','Duel'
-    $root = if ($rooms) { "$PSScriptRoot/../RatLab.RoomsTrio" } elseif ($paired) { $PSScriptRoot } else { "$PSScriptRoot/../RatLab.${Scenario}Trio" }
+    $root = if ($Scenario -ceq 'Rush') { "$PSScriptRoot/../RatLab.RushTrio" } else { $PSScriptRoot }
     $extensions = @()
-    if ($rooms) { $extensions = 'RatLab.MapLoader','RatLab.Rooms' }
-    elseif ($Maps) { $extensions = 'RatLab.MapLoader','RatLab.MapNotes' }
+    if ($join) { $extensions = @('RatLab.Rooms') }
     return @{
-        root = $root
         id = if ($GuestChef) { 'RushGuest' } else { $Scenario }
         extensions = $extensions
-        scope = if ($rooms) { 'RatLab.RoomTrio' } else { 'RatLab.LocalTrio' }
-        permit = if ($join) { 'late-join' } elseif ($rooms) { 'room-cage' } elseif ($Maps) { 'maps' } else { 'plain' }
+        scope = 'RatLab.LocalTrio'
+        permit = if ($join) { 'late-join' } else { 'plain' }
         hostTemplate = if ($join) { "$PSScriptRoot/../RatLab.LocalPair/host.ini.example" }
             elseif ($paired) { "$root/$($Scenario.ToLowerInvariant()).ini.example" } else { "$root/host.ini.example" }
         guestTemplate = if ($Scenario -ceq 'Rush') { "$root/one.ini.example" } else { "$PSScriptRoot/../RatLab.LocalPair/one.ini.example" }

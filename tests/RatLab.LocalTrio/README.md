@@ -1,6 +1,6 @@
 # 同机三端验收
 
-用三个独立的 Windows x64 游戏副本进行普通对抗。默认场景中房主当厨师，两名客机分别控制傀儡师和普通鼠。可选的地图检查同时验证房主能看到已揭晓的任务，两名客机都收不到地图快照。
+用三个独立的 Windows x64 游戏副本进行普通对抗。默认场景中房主当厨师，两名客机分别控制傀儡师和普通鼠。
 
 本项目只用于本机验收。解决方案、常规测试和发行包均不包含探针。只通过下列脚本运行，勿双击副本中的游戏程序，也不要把探针装到日常游戏中。
 
@@ -12,7 +12,7 @@
 
 | 场景 | 准备参数 | 运行时选项 | 验收内容 |
 |---|---|---|---|
-| Local | 可加 `-Maps` | 可加 `-Marks` 或 `-Marks -Miss` | 傀儡、固定牧羊人后的内鬼报点和可选的地图快照 |
+| Local | 无 | 可加 `-Marks` 或 `-Marks -Miss` | 傀儡、固定牧羊人后的内鬼报点 |
 | [Cards](#塔罗与猜碗) | 单独准备三份副本 | 无 | 房主和客机轮流当赌徒，核对鼠方翻牌、三只真碗、走近揭碗与追抓 |
 | [LastDraw](#塔罗师首死抽牌) | 单独准备三份副本 | 无 | 首死时真实按 F，核对失败、成功、重发与二次死亡 |
 | [Angel](#天使与复活) | 单独准备三份副本 | 无 | 无目标重抽太阳、真实幽灵复活、位置与控制权、法阵和分数 |
@@ -20,10 +20,9 @@
 | [Spirit](#通灵师还魂与送笼) | 单独准备三份副本 | 无 | 真人法阵复活、通灵师首死借尸、二死限制和两种复活后的送笼档位 |
 | [Props](#披物和碗分身) | 单独准备三份副本 | 无 | 房主、客机轮流当厨师，核对披物、交接、碗分身和抓鼠 |
 | [Rush](../RatLab.RushTrio/README.md) | 可加 `-GuestChef` | 自动选择厨师所在端的校验脚本 | 普通鼠拉扯、格斗家同次被抱按满 8 次挣脱、追猎 |
-| [Rooms](../RatLab.RoomsTrio/README.md) | 自动从完整包提取 MapLoader 和 Rooms | 无 | 原房重组、送笼和救援 |
-| [LateJoin](#中途加入) | 从同一完整包提取六插件 | `-JoinMode Roles`、`Tasks`、`Map` 或 `Stock` | 一厨一鼠开局，第三人尝试加入，返厅后三人齐聚 |
+| [LateJoin](#中途加入) | 从同一完整包提取五个插件 | `-JoinMode Roles`、`Tasks`、`Map` 或 `Stock` | 一厨一鼠开局，第三人尝试加入，返厅后三人齐聚 |
 
-仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从同一份六插件 ZIP 取出所需正式插件。
+仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从同一份完整包取出四个基础插件，`LateJoin` 另取 `RatLab.Rooms`。
 
 [项目文件](RatLab.LocalTrio.csproj) 按场景直接编译一套 `partial class TrioProbe`。共享部分包含进程隔离、回环连接、日志和退出。启用进阶玩法的场景再共用 [AdvancedRound.cs](AdvancedRound.cs)。新增同类场景时，在对应目录放入场景代码、房主配置和证据检查脚本，在项目文件及共用入口的可选场景列表登记名称。
 
@@ -39,7 +38,7 @@ foreach ($mode in "Roles","Tasks","Map","Stock") {
 }
 ~~~
 
-房主当厨师，第一名客机当鼠。两端确认角色、开局名单和玩法一致后，第三名玩家才从标题画面发起连接。只开职业、只开任务、只手选 16 号图时，检查房主拒绝和客机原生弹窗，返厅再连。全关且保持原图时，第三人应能以原版幽灵进入。四组都要在两端看到原厨师和原鼠各自行走至少 12 厘米，返厅后三人都能控制角色。
+房主当厨师，第一名客机当鼠。两端确认角色、开局名单和玩法一致后，第三名玩家才从标题画面发起连接。只开职业、只开任务、只手选失重厅（`Room = 17`，房型 26）时，检查房主拒绝和客机原生弹窗，返厅再连。全关且保持原图时，第三人应能以原版幽灵进入。四组都要在两端看到原厨师和原鼠各自行走至少 12 厘米，返厅后三人都能控制角色。
 
 复查同一轮的三份日志用 `Check-LateJoinEvidence.ps1 -Destination $target -JoinMode $mode -Token <本轮代号>`。另测已获准但加载未完成的玩家，以及跨电脑 Steam 加入。
 
@@ -149,7 +148,7 @@ $care = './.artifacts/trio-care'
 $version = Get-RatLabVersion
 $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 $target = "./.artifacts/trio-$version"
-./tests/RatLab.LocalTrio/prepare.ps1 -Package $package -Destination $target -Maps
+./tests/RatLab.LocalTrio/prepare.ps1 -Package $package -Destination $target
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target -Run
 ~~~
@@ -157,7 +156,6 @@ $target = "./.artifacts/trio-$version"
 **只有最后一条命令会启动游戏。** 默认行为与 `-CheckOnly` 相同。准备时另选一个尚不存在的目录，位于游戏目录外，且在仓库外或仓库的 `.artifacts` 下。预留三份原版游戏的空间。换包或更新探针后，使用新的目标目录。
 
 - 准备脚本复用[双端准备与验标](../RatLab.LocalPair/README.md)，校验原版程序集、加载器、发行包摘要及四个插件。初次离线准备可加 `-LoaderArchive` 指定锁定版本的官方加载器原包。脚本只替换新副本中的双端探针，创建第三份副本，记录角色和关键文件摘要。正式插件仍从指定 ZIP 提取。
-- `-Maps` 会额外从完整包中提取 [MapLoader](../../extensions/RatLab.MapLoader/)，并编译装入 MapNotes 测试扩展。省略该参数即可仅用四个正式插件和三端探针。
 - 脚本若检测到已有游戏会退出。三端复用[回环传输](../RatLab.LocalPair/LoopbackTransport.cs)，只绑定 `127.0.0.1:27841`。隐藏批处理模式保留图形设备，使用低画质、低进程优先级、静音和 24 帧上限。
 - [双端隔离](../RatLab.LocalPair/Isolation.cs)禁用 Steam 初始化、大厅、成就、帽子解锁和设置保存。[三端隔离](TrioIsolation.cs)让设置及存档的读取路径指向副本内不存在的目录。仅在进程内切换语言，保持语音广播关闭。
 - 进程内限时 230 秒，外层看护 265 秒。中止时在目标目录创建空文件 `<运行代号>-abort`。脚本先通知正常退出，必要时只终止本次启动、路径仍匹配的进程。
@@ -166,16 +164,15 @@ $target = "./.artifacts/trio-$version"
 
 三端探针先核对 [踹机协议](../../docs/protocol.md#任务回退)和默认开关。所有场景的房主预设都显式关闭 `[Chef] TaskKick`，客机保留默认开启，用原有场景核对房主实际下发的功能位。三端检查功能位 `TaskKick = 128`，保留消息 `Kick = 22`、`KickCounts = 23`、`Kitchen = 24`，另核对 `SabotageSound = 25`（含包头 13 字节）。实际踹机另见[任务双端专项](../RatLab.GoalsPair/README.md)。
 
-「全员职业」默认开启。Props 房主显式开启，Rooms 沿用默认值，其余场景的房主预设保留 `[Match] FillRoles = false`。客机的本地设置不影响房主分配。
+「全员职业」默认开启。Props 房主显式开启，其余场景的房主预设保留 `[Match] FillRoles = false`。客机的本地设置不影响房主分配。
 
-**Local 的牧羊人是测试指定的。** 只勾牧羊人，以一厨两鼠开局。房主探针先检查正式抽签结果为普通厨师（`None`），再仅为本局指定牧羊人，等待正常的职业帧。`-Maps` 和 `-Marks` 也走这一步。房主日志必须有一条同局的 `style-fixture` 记录，注明 `rats=2 enabled=Shepherd drawn=None fixed=Shepherd`，两名客机都不能出现这条记录。本场只检查已选牧羊人在还有两只鼠时的技能和同步。[入池规则](../RatLab.Tests/JobDrawTests.cs)另测。四人联机和玩家离开后的实机表现仍待验证。
+**Local 的牧羊人是测试指定的。** 只勾牧羊人，以一厨两鼠开局。房主探针先检查正式抽签结果为普通厨师（`None`），再仅为本局指定牧羊人，等待正常的职业帧。`-Marks` 也走这一步。房主日志必须有一条同局的 `style-fixture` 记录，注明 `rats=2 enabled=Shepherd drawn=None fixed=Shepherd`，两名客机都不能出现这条记录。本场只检查已选牧羊人在还有两只鼠时的技能和同步。[入池规则](../RatLab.Tests/JobDrawTests.cs)另测。四人联机和玩家离开后的实机表现仍待验证。
 
 1. 房主显式设置 `[Match] Enabled = true` 和 `Tasks = true`，开启任务点和法阵换位，显式设置 `RandomPhone = false`。三端的局次、角色、身体归属、布局和模块编号必须一致。开局前，房主等三端的 API 和 Advanced 版本核对通过。探针核对频道，并给每条消息核对种类、局次、长度和发送方向。本场用不到的种类一出现就判失败。客机收到首份个人状态和本局唯一一份开局数值后才进局。同版职业局默认启用 `CageCheck`。Local 开启任务，Cards 和 Props 关闭任务，这三种场景都要求个人状态里的 `Features` 在对局中为 16，关闭帧和返厅时清零。纯任务局不启用开笼判定。`CageMultiplier` 应为 0。房主关闭「鼠夹与受伤」（`[Match] Traps = false`），三端均须读到 `TrapMeters = −1`。本局无追猎者，追猎截止时间和档位为 0。两个鼠职由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。
 2. 傀儡师按 F，三端从[对局协议](../../docs/protocol.md)的个人状态恢复同一对身体。普通鼠不能独立移动、转向、冲刺或嘲讽，当前控制人和语音状态保持不变。傀儡师仍能移动和转向。
 3. 傀儡师拥有端将本人视角转动 35°。以该端实际相机朝向为参照，在 0、0.2、0.5、1 秒附近记录真实采样时间、网络目标、原版插值和观战画面的角误差。普通鼠收到目标朝向后的下一帧画面误差须小于 1°，0.5 和 1 秒两次采样须小于 6°。房主仍保持厨师视角。
 4. 只暂停普通鼠端接收进阶状态帧，保留原版网络。状态超过 1.6 秒后，本地控制和镜头应恢复。重新收包后应再次观战。房主直接对内层调用原版抓取 RPC，须只抓到外层。普通鼠恢复原生抱持第三人称视角，右下角 F 对应的动作应变为 `Struggle`。
 5. 牧羊人按 Shift 策反后仍抱着同一只鼠。三端确认抓持关系与身体归属，厨师看到放手提示，内鬼仍可挣扎。厨师等原版允许放手后按 E，三端确认鼠已脱手且身份未变。此时内鬼可见 `Ping for chef`，按 F 发送视角请求，进入个人冷却后恢复原生 `Taunt` 提示。房主必须只标出另一只可见鼠。两个客机均不得收到厨师的 Echo。内鬼本人的专用回显可另加下方检查。检查 HUD 文字和溢出标记，返回大厅并断开后验证会话、身份和绑定都已清除。
-6. 启用地图扩展时，对每名客机各运行一次 [Check-MapNotes.ps1](../../extensions/RatLab.MapLoader/Example/Check-MapNotes.ps1)，核对房主的地标、交互物、两项已揭晓任务，以及返回大厅时的撤回记录。
 
 测试覆盖本机网络、实际组件和部分显示文字。丢帧由探针主动注入，抓取从原版 RPC 开始。Steam 邀请、跨机网络、真人瞄准、麦克风通话和最终显示像素仍需单独复核。
 

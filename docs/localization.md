@@ -28,16 +28,15 @@
 | Config | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
 | QoL | [开场介绍、人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
 | Advanced | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[塔罗牌](../src/RatLab.Advanced/Text/tarot.tsv)、[猜碗](../src/RatLab.Advanced/Text/gamble.tsv)、[时机判定](../src/RatLab.Advanced/Text/timing.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[旧试验保留的酒头与饮酒词条](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
-| Rooms | [地图来源、餐厅布局、手选地图、扩建房间、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
-| MapLoader | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |
+| Rooms | [餐厅布局、手选地图、扩建房间、桌间隔断和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 
 ### 练习、离线工具与说明书
 
 - **单人练习**的[专用词表](../extensions/Practice/Text)，提供简体中文和英文。[目录](../extensions/Practice/Text/catalog.tsv)维护分组、可展开行和场景说明，[菜单](../extensions/Practice/Text/menu.tsv)维护导航与返回。部分选项名取自[课程](../extensions/Practice/Text/practice.tsv)、[房间](../extensions/Practice/Text/lessons.tsv)和厨师流派名。[练习项目](../extensions/Practice/RatLab.Practice.csproj)复用 Advanced、QoL 和 Rooms 的词表，排除大厅设置用的 `settings.tsv`。
 - **抓捕与救援 → 鼠夹与救援 → 笼门装夹**（Catch & rescue → Traps & rescue → Trap the cage lock）。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。读条中[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键，同时提醒切换会中断开锁。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
 - [练习手册](../extensions/Practice/README.md)附英文快速入门。游戏内换语言不会重命名「进入练习房」快捷方式。
-- **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)、[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)都有简中和英文，按浏览器语言起步，页头可切换。编辑器的文字集中在页面里的一张双语表，由[核对脚本](../extensions/RatLab.Rooms/Editor/verify-room-editor.cjs)检查有没有漏译。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，按钮名和编辑器的英文界面一致。
-- **完整包**共 31 项。`RatLab-Docs/` 只放 BepInEx 原厂变更记录、项目许可、第三方声明和附带源码。[中文说明书](install.md)、[英文上手指南](install.en.md)、[地图指南](../extensions/RatLab.Rooms/安装说明.txt)、中文[图鉴](../guide/template.html)和中英[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)都不随包发，玩家到 GitHub 看。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。
+- 旧版地图编辑器和 Tiled 模板只供离线研究及复核旧版，当前联机包不包含这些工具或地图文件导入入口。
+- **完整包**共 30 项。`RatLab-Docs/` 只放 BepInEx 原厂变更记录、项目许可、第三方声明和附带源码。[中文说明书](install.md)、[英文上手指南](install.en.md)、[地图指南](../extensions/RatLab.Rooms/安装说明.txt)和中文[图鉴](../guide/template.html)都不随包发，玩家到 GitHub 看。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。
 - **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页不进安装包，玩家看 GitHub 上的[职业手册](guide/roles.zh-CN.md)。
 
 ### GitHub 上的玩家手册
@@ -47,7 +46,6 @@
 - 职业名、开场提示和地图说明改[正式词表](../src/RatLab.Advanced/Text)和[地图词表](../extensions/RatLab.Rooms/Text/rooms.tsv)。
 - 一句话介绍、被抓后和怎么对付改[手册词表](../guide/Text/handbook.tsv)。职业名、按键和数值写成 `{job.scout}`、`{both.Taunt}`、`{FighterCd}`，不要手打。
 - 改完运行 `python -B guide/handbook.py`，把页面一起提交。忘了重新生成，[测试](../guide/test_handbook.py)会失败。
-- 自制地图的平面图由[编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)画。改了样例或画法，运行 `node extensions/RatLab.Rooms/Editor/draw-plans.cjs`。
 
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
 
@@ -137,15 +135,12 @@
 | 开笼时机判定 | Cage timing check | 「本局」页的 `host.cage-check`。全员同版时按预设生效。开笼失手用 `cage.miss`，拆地夹或治疗失手用 `heal.miss` |
 | 毒饵警报 | Poisoned bait alert | [毒饵警报](design.md#毒饵警报)默认开启。叹号下写 `poison.source`「毒饵被拿」，标的是拿起的位置 |
 | 快速下药 | Quick poisoning | `host.fast-poison` 与 `map.fast-poison`。默认开，全员同版的职业局为 0.8 秒，关掉是原版 3 秒，与毒饵警报独立 |
-| 地图、地图来源 | Maps, Map source | 来源选餐厅或自制地图 |
-| 餐厅、餐厅布局 | Restaurant, Restaurant layout | 保持原图、随机大改、手选地图、单间扩建、原房重组挑战 |
+| 地图、餐厅布局 | Maps, Restaurant layout | 保持原图、随机大改、手选地图、单间扩建 |
 | 单间扩建、扩建房间 | Add a room, Extra room | 单间随机只抽 1～5，6「传菜间」需手选 |
 | 随机大改 | Random overhaul | `rooms.random-reorder` 对应 11，从 6 个手选项中等概率抽，避开上次重排所属的选项 |
 | 手选地图、地图 | Pick a map, Map | [中英文名称和顺序](../extensions/RatLab.Rooms/README.md#六张餐厅重排图)取自 `ManualMaps` 和 [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)。共 6 项，第 2 项「每晚都不一样」/ Different Every Night 包含 10 种摆法 |
-| 桌间隔断 | Dining divider | 「餐厅」中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战或餐厅重排时隐藏 |
+| 桌间隔断 | Dining divider | 保持原图和单间扩建时可选。餐厅重排时隐藏 |
 | 不加隔断、随机、靠厨房开洞、靠窗开洞 | No divider, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
-| 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
-| 自制地图、拼房地图、房主自带图 | Custom maps, Room map, Host drawing | 房主自带图对应 `Drawing = 4`。文件缺失或无效时核对回退原版餐厅的提示 |
 | 随机任务点 | Shuffle task sites | 左侧名称打开范围，右侧开关控制整组。设备固定时不再单列保险箱开关 |
 | 随机电话号码 | Random phone number | `host.random-phone` 独立于随机任务点。`map.random-phone` 提醒每局重抽号码，照电话旁的便签拨号 |
 | 扩展任务池 | More tasks | 点名称查看七项候选，右侧开关控制整组。默认选中 7/7，勾选后仍需抽中。关闭任务异化时预设可改，界面不报生效数量 |
@@ -155,14 +150,14 @@
 | 去洗手间抽纸 | Pull paper towels | `pool.paper` 对应房规。任务书和短清单写「去洗手间抽纸 3/20」，瞄准抽纸架时右下角写「抽纸 3/20」 |
 | 回头点灯 | Relight the long table | `pool.relight` 对应房规。先空手吹灭两支长桌蜡烛，后拿打火机点回原来的两支。两段各自显示进度 |
 
-[职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)的两个总开关独立保存，新配置默认都开。餐厅局启用职业或任务时，自动核对全员的 API 和 Advanced。核验失败，房主看到 `match.incompatible`（本局沿用原版角色和任务 / Original roles and tasks this round）及首位未通过者和原因。选挑战时，「地图」页和「本局」页都会提醒短局暂停职业和任务异化。切回餐厅沿用原预设。
+[职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)的两个总开关独立保存，新配置默认都开。餐厅局启用职业或任务时，自动核对全员的 API 和 Advanced。核验失败，房主看到 `match.incompatible`（本局沿用原版角色和任务 / Original roles and tasks this round）及首位未通过者和原因。
 
 ### 原版文字与换位提示
 
 - [餐厅换位](../src/RatLab.Advanced/Restaurant.cs)沿用原版房间名。服务铃、酒瓶、保险箱移出原房时，任务标题去掉旧地点。安眠药、录像带与密码纸标明起点，拿走后不跟踪持有者。侦察标记不附起点。
 - [餐厅重排](../extensions/RatLab.Rooms/SwapSlots.cs)沿用原版位置名，后场对调时厨房西门和南门的门牌互换，小地图办公室、储藏室交换文字位置。切语言时核对标识和房间内容一致，换回原图后再核对一次。
 - [完成通知](../src/RatLab.Advanced/TaskBook.cs)保留原版姓名、音效与剩余任务数。移位的铃和酒瓶使用中性标题。德语保险箱移出吧台时，只将原版完成模板里的 `Bartresor` 换为 `Tresor`，再填玩家名。其他原版语言仍可能与回退英文并列。
-- [两种地图挑战](../extensions/RatLab.Rooms/RoomHints.cs)按当局区域、家具或墙面重写任务提示。扩建与桌间隔断都不接管这些文字。[中途加入](../src/RatLab.API/LateJoin.cs)被拒时，API 根据固定英文原因识别断开事件，客机弹窗取本机 `match.late`。配置文件里的编号说明与菜单排列顺序不同，不能按菜单下标推算配置值。
+- [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs)按实际扩建或重排布局改写地点行，沿用原版任务。[中途加入](../src/RatLab.API/LateJoin.cs)被拒时，API 根据固定英文原因识别断开事件，客机弹窗取本机 `match.late`。配置文件里的编号说明与菜单排列顺序不同，不能按菜单下标推算配置值。
 
 ## 添加或修正翻译
 
@@ -205,7 +200,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 在 [Windows 组合测试](maintenance.md#组合测试)中切换已打开的子页。按钮仍操作同一个配置，改语言前的旧点击不能落到另一项。取一次不存在的语言，核对回退。
 - 离线词表和字体检查只能发现静态缺项。简中字体需要运行时补入部分字形，仍要在游戏中检查方框、截断和切换语言后的残留。手柄键名、玩家昵称和原版自带译文另测。
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对页签、恢复默认的按钮和「改动」便签能随本机语言切换，确认数字、是否启用、选中房型和任务数均取房主值。让同版客机选中守望者后切换中英文，核对页签、选中的那一项和机器厨师时长。进场后对照机器扣鼠前后的折返提示，并检查近身接手和折返使用各自的按键。打开「玩家」页，点名字检查版本差异。关闭后应恢复普通暂停页。
-- 在「餐厅」比较「单间扩建 → 随机」和「随机大改」。按「手选地图」顺序检查两端 6 个图名和说明，首项应为失重厅，第 2 项为「每晚都不一样」（Different Every Night）。单人 H 菜单另查「整张餐厅 → 整厅异象」（Restaurant variants）。开放厨房和打烊搬家在单人练习仍可指定，联机时都归入「每晚都不一样」。重排时隐藏隔断，切回传菜间后恢复预设。
+- 在「餐厅布局」比较「单间扩建 → 随机」和「随机大改」。按「手选地图」顺序检查两端 6 个图名和说明，首项应为失重厅，第 2 项为「每晚都不一样」（Different Every Night）。单人 H 菜单另查「整张餐厅 → 整厅异象」（Restaurant variants）。开放厨房和打烊搬家在单人练习仍可指定，联机时都归入「每晚都不一样」。重排时隐藏隔断，切回传菜间后恢复预设。
 - 开启「任务异化」和「扩展任务池」，只取消「偷走戒指和预订牌」后核对只有这一行变化，其余任务开关都不变。关闭「随机任务点」，开启「随机电话号码」，核对两端房规说明。开局后对照两端电话旁便签上的十位号码。
 - 在[独立练习副本](maintenance.md#隔离实机与真人联机)切换简中和英文，核对[菜单](../extensions/Practice/PracticeMenu.cs)的分组、展开、返回和当前练习。选「餐厅任务 → 叼戒指回窝」（Tasks → Bring the ring home），核对吧台、厨房的任务地点以及叼起、窝外松口和送达时的提示。
 - 展开「整张餐厅 → 两间房，四张桌」（Full restaurant → Two Rooms, Four Tables），选「整局 · 先偷戒指或咬线」（Full run · Ring or wires first?）。开局只揭晓戒指和电线，没有单项练习的拾回提示。再选「双廊餐厅」（Twin Passages），核对双炉、双厕及揭晓后的组合偷取。切换语言后还要检查[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体、文字和进度。

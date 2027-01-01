@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $dest = Resolve-TrioDestination $Destination
 $meta = Get-Content -LiteralPath "$dest/trio.json" -Raw | ConvertFrom-Json -AsHashtable
 $version = Get-RatLabVersion
-if ($meta.scenario -cne 'LateJoin' -or $meta.scope -cne 'RatLab.RoomTrio' -or $meta.maps -isnot [bool] -or !$meta.maps -or
+if ($meta.scenario -cne 'LateJoin' -or $meta.scope -cne 'RatLab.LocalTrio' -or $meta.maps -isnot [bool] -or !$meta.maps -or
     $meta.guestChef -isnot [bool] -or $meta.guestChef -or $meta.pluginVersion -cne $version -or
     $meta.package -cne (Get-RatLabReleaseName $version) -or $meta.sha256 -cnotmatch '^[0-9A-Fa-f]{64}$' -or
     (Get-Content -LiteralPath "$dest/$Token-permit" -Raw).Trim() -cne "late-join-$JoinMode" -or
@@ -25,7 +25,7 @@ function Read-JoinStep([string]$Pattern) {
 
 $stock = $JoinMode -ceq 'Stock'
 $epoch = if ($JoinMode -cin 'Roles','Tasks') { '[1-9]\d*' } else { '0' }
-$room = if ($JoinMode -ceq 'Map') { 25 } else { 0 }
+$room = if ($JoinMode -ceq 'Map') { 26 } else { 0 }
 $reason = [regex]::Escape('Rat Lab · Match in progress. Please join in the lobby.')
 $notice = [regex]::Escape((Import-Csv "$PSScriptRoot/../../src/RatLab.API/Text/api.tsv" -Delimiter ([char]9) |
     Where-Object key -CEQ 'match.late').'Chinese (Simplified)')
@@ -34,7 +34,7 @@ $join = 'OK NGO loopback start'
 $versionPattern = [regex]::Escape($version)
 $number = '\d+(?:[.,]\d+)?'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
-$select = '^(boot token=|OK fresh six-module lobby|plugins=|profile stage=(baseline|exit)|voice stage=boot|OK NGO loopback start|JOIN |PASS )'
+$select = '^(boot token=|OK fresh five-module lobby|plugins=|profile stage=(baseline|exit)|voice stage=boot|OK NGO loopback start|JOIN |PASS )'
 foreach ($role in 'host','one','two') {
     $all = Get-Content -LiteralPath "$dest/$Token-$role.log" -Encoding utf8
     $errors = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* FAIL ')
@@ -50,10 +50,10 @@ foreach ($role in 'host','one','two') {
     }
     $steps = [Collections.Generic.Queue[string]]::new([string[]]($rows -cmatch $select))
     $null = Read-JoinStep "boot token=$Token batch=True loopback=127\.0\.0\.1:27841"
-    $null = Read-JoinStep "OK fresh six-module lobby channel=ratlab\.advanced\.$versionPattern"
-    $plugins = Read-JoinStep "plugins=$versionPattern maps=True MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){5})"
+    $null = Read-JoinStep "OK fresh five-module lobby channel=ratlab\.advanced\.$versionPattern"
+    $plugins = Read-JoinStep "plugins=$versionPattern maps=True MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){4})"
     if ($role -ceq 'host') { $ids = $plugins.ids }
-    if ($ids -cne $plugins.ids -or ($ids.Split(',') | Select-Object -Unique).Count -ne 6) { throw 'Inconsistent six-module build.' }
+    if ($ids -cne $plugins.ids -or ($ids.Split(',') | Select-Object -Unique).Count -ne 5) { throw 'Inconsistent five-module build.' }
     $null = Read-JoinStep "profile stage=baseline $profile"
     $null = Read-JoinStep 'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
     if ($role -ceq 'two') {

@@ -126,8 +126,7 @@ class PlatformPackages(unittest.TestCase):
         self.assertEqual(first[package.MANIFEST].decode(), expected)
         for name, readme, prefix in zip(names, ("NEXUS.md", "README.md"), ("BepInEx/plugins/", "plugins/")):
             with ZipFile(self.out / name) as archive:
-                dlls = {f"{prefix}RatLab.{mod}.dll" for mod in package.PLUGINS}
-                self.assertEqual(len(dlls), 6)
+                dlls = {f"{prefix}RatLab.{mod}.dll" for mod in ("API", "Config", "QoL", "Advanced", "Rooms")}
                 extra = {"manifest.json", "icon.png"} if name == names[1] else set()
                 self.assertEqual(archive.namelist(), sorted(dlls | extra | {"README.md", "LICENSE"}))
                 self.assertEqual(archive.read("LICENSE"), self.license.read_bytes())
@@ -158,6 +157,7 @@ class PlatformPackages(unittest.TestCase):
         api = "BepInEx/plugins/RatLab.API.dll"
         for changed in ({api: files[api].replace(package.VERSION.encode(), b"9.9.9")},
                         {"BepInEx/plugins/RatLab.Practice.dll": b"not for upload"},
+                        {"BepInEx/plugins/RatLab.MapLoader.dll": b"retired"},
                         {"Rat Game_Data/Managed/Assembly-CSharp.dll": b"not for upload"},
                         {"winhttp.dll": b"changed"}, {"extra.zip": b"not for upload"}):
             with self.subTest(entry=next(iter(changed))):

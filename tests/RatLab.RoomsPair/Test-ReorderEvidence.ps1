@@ -9,7 +9,7 @@ $advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-reorder-'+[guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Synthetic restaurant log tests. No gameplay or live evidence.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
-$ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
+$ids = ((1..4 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 
 function New-SplitTrace([string]$prefix, [int]$r, [int]$id, [bool]$mouse) {
@@ -79,7 +79,7 @@ function New-ReorderLog([string]$role) {
         $owner = 1-($r%2)
         $actor = if ($owner -eq $id) { 'chef' } else { 'mouse' }
         $built = if ($room) { 2-$id } else { 0 }
-        $preset = if ($id) { 3 } else { [int][bool]$room }
+        $preset = [int](!$id -and $room)
         "$p OK reorder state and extra geometry released in lobby"
         if (!$id -and ($shuffled -or $request -eq 7)) { "$p OK lobby accepted the requested map" }
         if ($eastLoop -and !$id) { "$p OK manual east layout uses the correct menu index" }

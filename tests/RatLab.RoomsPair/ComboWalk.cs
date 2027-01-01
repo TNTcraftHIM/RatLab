@@ -181,7 +181,7 @@ public sealed partial class TrioProbe
             Points() == 1 && Game.RestaurantRatingVar.Value == 3, 50);
         Require(Vector3.Distance(_bell.transform.position, expected) < .012f && (!Host || _bell.CompletedBy == Rat) &&
             Game.CurrentGameResult.Value == GameResult.None && Game.GoalCountVar.Value == 4 &&
-            Game.ChosenGoals.Count == 5 && !Game.GetCurrentGoals().Contains(goal) && Rooms("RoomStations", "Bell") == null,
+            Game.ChosenGoals.Count == 5 && !Game.GetCurrentGoals().Contains(goal) && _bell.IsSpawned,
             "native bell scored once without moving into the shortcut");
         Log($"COMBO_SCORE bell={Position(expected)} rings={count} points=1 remaining=3 cards=5");
     }

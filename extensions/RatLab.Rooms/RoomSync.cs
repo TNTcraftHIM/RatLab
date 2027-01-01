@@ -93,7 +93,7 @@ internal sealed class RoomSync : IDisposable
         _messages.RegisterNamedMessageHandler(Channel, Receive);
         if (_host)
         {
-            int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % RoomPlan.CandidateLimit;
+            int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % ShortcutRoute.CandidateLimit;
             _shortcut = RoomsPlugin.NextRoom(_lastReorder);
             if (!ShortcutRoute.Supports(_shortcut, _players.Count) ||
                 _game.LevelThemeVar.Value is not (LevelTheme.Regular or LevelTheme.Holidays))

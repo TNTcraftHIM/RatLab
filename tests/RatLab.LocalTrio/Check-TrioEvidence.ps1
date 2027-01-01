@@ -11,15 +11,13 @@ $ErrorActionPreference = 'Stop'
 $dest = Resolve-TrioDestination $Destination
 $manifest = Get-Content -LiteralPath "$dest/trio.json" -Raw | ConvertFrom-Json -AsHashtable
 $version = Get-RatLabVersion
-$maps = $manifest.maps
-$mode = if ($maps) { 'maps' } else { 'plain' }
-if ($manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
+if ($manifest.scenario -cne 'Local' -or $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
     $manifest.scope -cne 'RatLab.LocalTrio' -or $manifest.pluginVersion -cne $version -or
     $manifest.package -cne (Get-RatLabReleaseName $version) -or
-    $maps -isnot [bool] -or (Get-Content -LiteralPath "$dest/$Token-permit" -Raw).Trim() -cne $mode) {
+    $manifest.maps -isnot [bool] -or $manifest.maps -or
+    (Get-Content -LiteralPath "$dest/$Token-permit" -Raw).Trim() -cne 'plain') {
     throw 'Version or map profile differs from the recorded run.'
 }
-$logs = @{}
 $seats = @{}
 $recruitment = @{}
 $markLines = @{}
@@ -29,8 +27,7 @@ function Require-TrioRecord([string]$Pattern, [string]$What) {
     if (@($lines -cmatch $Pattern).Count -ne 1) { throw "$role expected one $What" }
 }
 foreach ($role in 'host','one','two') {
-    $logs[$role] = "$dest/$Token-$role.log"
-    $all = Get-Content -LiteralPath $logs[$role] -Encoding utf8
+    $all = Get-Content -LiteralPath "$dest/$Token-$role.log" -Encoding utf8
     $problems = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* (FAIL|unexpected wire) ')
     if ($problems.Count) { throw "$role failed: $($problems | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
@@ -52,9 +49,8 @@ foreach ($role in 'host','one','two') {
     Require-TrioRecord ' OK Advanced wire contract$' 'Advanced wire contract'
     Require-TrioRecord ' OK shuffled layout and no hunt or trap$' 'round settings'
     $modules = @($lines -cmatch ' plugins=')
-    $moduleCount = if ($maps) { 6 } else { 4 }
-    if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or
-        ($Matches[1] -split ',').Count -ne $moduleCount -or @($Matches[1] -split ',' -cnotmatch '^[a-f0-9]{32}$').Count) {
+    if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=False MVID=([a-f0-9]{32}(?:,[a-f0-9]{32}){3})$" -or
+        ($Matches[1].Split(',') | Select-Object -Unique).Count -ne 4) {
         throw "$role unexpected plugin set"
     }
     $ids = $Matches[1]
@@ -181,13 +177,6 @@ foreach ($stage in 'worn','moving','stale','resumed','free') {
     $follow = if ($free) { $outer.actor } else { $pilot.actor }
     $pattern = " view stage=$stage follows=$follow own=$($outer.actor) angle=[0-5][.,]\d+ .* control=$free$"
     if (@($shellLines -cmatch $pattern).Count -ne 1) { throw "Wrong camera or controls at $stage." }
-}
-if ($maps) {
-    $checker = "$PSScriptRoot/../../extensions/RatLab.MapLoader/Example/Check-MapNotes.ps1"
-    foreach ($guest in 'one','two') { & $checker -HostLog $logs.host -GuestLog $logs[$guest] -Rounds 1 }
-    if (@((Get-Content -LiteralPath $logs.host) -cmatch '\[MapNotes\] snapshot .*goals=2 \[').Count -eq 0) {
-        throw 'Missing the two revealed host objectives.'
-    }
 }
 if ($profile) {
     & "$PSScriptRoot/Check-Marks.ps1" -Records $markLines -Seats $seats -Profile $profile
