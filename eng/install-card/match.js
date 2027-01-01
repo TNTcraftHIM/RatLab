@@ -60,10 +60,9 @@ async function matchFiles(files, {zip, dlls}) {
     }
   });
   for (const {name, named, content} of checks) {
-    if (named) continue;
-    if (content) result.extras.push({name, status: result.dlls[dlls.indexOf(content)].status});
-    else if (/^RatLab\.MapLoader\.dll$/i.test(name)) result.extras.push({name, status: 'retired'});
-    else result.extras.push(unchecked({name}));
+    if (!named) result.extras.push(content
+      ? {name, status: result.dlls[dlls.indexOf(content)].status}
+      : unchecked({name}));
   }
 
   const complete = plugins.length > 0 && plugins.length === dlls.length && result.dlls.every(row => row.status === 'match');

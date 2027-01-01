@@ -6,9 +6,23 @@ namespace RatLab.Rooms;
 [HarmonyPatch]
 internal static class RoomHints
 {
+    private static bool Custom(GameGoal goal) =>
+        BranchRound.OwnsStations && goal is GameGoal.RingBell or GameGoal.OverflowSinkKitchen;
+
+    private static string LocationFor(GameGoal goal) =>
+        Custom(goal) ? RoomsPlugin.Words.Format("rooms.zone", (char)('A' + BranchRound.RoomNumber(goal))) : null;
+
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
     private static void Describe(GameGoal goal, bool addLocation, ref string __result)
     {
+        // 原版题名里写着厨房。自制图的任务书、短清单和完成划线都用同一个无地点题名。
+        if (LocationFor(goal) is string place)
+        {
+            __result = "• " + RoomsPlugin.Words[goal == GameGoal.RingBell ? "rooms.bell" : "rooms.sink"];
+            if (addLocation)
+                __result += $" <size=70%>({place})</size>";
+            return;
+        }
         // 只改原版已经写出的地点括号，保持任务增强追加的物品线索和进度原样。
         if (!addLocation || (NativeAnnex.Room == 0 && !NativeDispatch.HasAlternateStations))
             return;
@@ -21,7 +35,7 @@ internal static class RoomHints
         NativeDispatch.AlternateStation(goal, room, out _) ?? NativeAnnex.AnnexLocation(goal, room);
 
     private static bool ChangesLocations =>
-        BranchRound.Passage || NativeDispatch.HasAlternateStations;
+        BranchRound.OwnsStations || BranchRound.Passage || NativeDispatch.HasAlternateStations;
 
     [HarmonyPostfix, HarmonyPatch(typeof(GameScreen), nameof(GameScreen.InitializePlanElements))]
     private static void Refresh(GameScreen __instance)
@@ -49,13 +63,32 @@ internal static class RoomHints
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), "Update")]
     private static void LocationLine(PlanElement __instance, bool ___textCreated, bool __state)
     {
-        if (!__state || !___textCreated || (NativeAnnex.Room == 0 && !NativeDispatch.HasAlternateStations))
+        if (!__state || !___textCreated)
             return;
         var goal = __instance.MyGoal;
-        var room = goal.GetGoalLocation();
-        if (StationName(goal, room) is not string place)
+        var place = LocationFor(goal);
+        if (place == null && (NativeAnnex.Room != 0 || NativeDispatch.HasAlternateStations))
+            place = StationName(goal, goal.GetGoalLocation());
+        if (place == null)
             return;
         __instance.GoalText.text = PlanElement.GetGoalText(goal) + "\n<i>" +
             "label_location".Translate(LocParam.Create("location", place));
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GameScreen), nameof(GameScreen.ShowGoalCompletedMessage))]
+    private static void BeforeMessage(GameScreen __instance, GameGoal goal, out int __state) =>
+        __state = Custom(goal) ? __instance.GameMessageParent.childCount : -1;
+
+    [HarmonyPostfix, HarmonyPatch(typeof(GameScreen), nameof(GameScreen.ShowGoalCompletedMessage))]
+    private static void AfterMessage(GameScreen __instance, GameGoal goal, string userName, int __state)
+    {
+        // 原版先追加标题，再按需追加剩余星数。只换本次标题，保留原声效和旧消息。
+        if (__state < 0 || __state >= __instance.GameMessageParent.childCount)
+            return;
+        var item = __instance.GameMessageParent.GetChild(__state).GetComponent<GameMessageElement>();
+        if (item && item.MessageText)
+            item.MessageText.text = RoomsPlugin.Words.Format(
+                goal == GameGoal.RingBell ? "rooms.bell-complete" : "rooms.sink-complete",
+                string.IsNullOrWhiteSpace(userName) ? RoomsPlugin.Words["rooms.rat"] : userName);
     }
 }

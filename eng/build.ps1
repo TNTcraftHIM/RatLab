@@ -42,7 +42,8 @@ try {
     Invoke-DotnetChecked tests/RatLab.ContractCheck/bin/Release/net10.0/RatLab.ContractCheck.dll $managed $core $plugins
     if ($IncludeRooms) {
         Invoke-DotnetChecked build extensions/RatLab.Rooms -c Release --nologo @flags
-        Invoke-DotnetChecked tests/RatLab.ContractCheck/bin/Release/net10.0/RatLab.ContractCheck.dll `
+        Invoke-DotnetChecked tests/RatLab.ContractCheck/bin/Release/net10.0/RatLab.ContractCheck.dll --check-api `
+            extensions/RatLab.MapLoader/bin/Release/netstandard2.1/RatLab.MapLoader.dll `
             --rooms extensions/RatLab.Rooms/bin/Release/netstandard2.1/RatLab.Rooms.dll
     }
 } finally {

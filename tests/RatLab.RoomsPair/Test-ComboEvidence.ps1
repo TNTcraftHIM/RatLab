@@ -9,14 +9,14 @@ $advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-combo-'+[guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Synthetic shortcut log tests only. No gameplay or live evidence.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
-$ids = ((1..4 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
+$ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 $rejected = 0
 function New-ComboLog([string]$role) {
     $server = $role -ceq 'host'
     $prefix = "[Rooms17] $role"
     $absent = !$server -and $missing
-    $loaded = if ($mode -ceq 'maps-only') { ($ids -split ',')[0..2] -join ',' } else { $ids }
+    $loaded = if ($mode -ceq 'maps-only') { ($ids -split ',')[1..4] -join ',' } else { $ids }
     $dll = if ($absent) {'absent'} else {$rooms}
     "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
     "$prefix r=0 OK silent, local transport, isolated profile"

@@ -29,7 +29,7 @@ public sealed partial class TrioProbe
     private static string _baseline;
     private static readonly List<string> Changed = new();
     private static readonly string[] CoreModules = { "advanced", "api", "config", "qol" };
-    private static readonly string[] MapModules = { "advanced", "api", "config", "qol", "rooms" };
+    private static readonly string[] MapModules = { "advanced", "api", "config", "maploader", "qol", "rooms" };
     private static readonly (string Key, string Name, string Title)[] RatJobs =
     {
         ("Trickster", "trickster", "欺诈师"),

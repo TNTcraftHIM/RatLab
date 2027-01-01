@@ -68,7 +68,6 @@ class CompletePackage(unittest.TestCase):
             (self.artifacts / "plugins" / name).write_bytes(data)
             self.expected["BepInEx/plugins/" + name] = data
         (self.artifacts / "plugins/RatLab.Multiplayer.dll").write_bytes(b"MZold")
-        (self.artifacts / "plugins/RatLab.MapLoader.dll").write_bytes(b"MZretired")
         # Guides and tools are checked in the repository, outside the installation ZIP.
         self.documents = fixture_documents()
         for name in ("RatLab-Guide.html", "RatLab-Roles.html"):
@@ -108,27 +107,31 @@ class CompletePackage(unittest.TestCase):
             package.build()
 
     def prepare_maps(self):
+        extras = {}
+        for name in ("RatLab.MapLoader", "RatLab.Rooms"):
+            path = self.root / "extensions" / name / "bin/Release/netstandard2.1" / f"{name}.dll"
+            path.parent.mkdir(parents=True)
+            data = b"MZ" + name.encode()
+            path.write_bytes(data)
+            extras["BepInEx/plugins/" + path.name] = data
         rooms = self.root / "extensions/RatLab.Rooms"
-        path = rooms / "bin/Release/netstandard2.1/RatLab.Rooms.dll"
-        path.parent.mkdir(parents=True)
-        data = b"MZRatLab.Rooms"
-        path.write_bytes(data)
         (rooms / "安装说明.txt").write_bytes(self.documents["Maps.txt"])
         editor = rooms / "Editor/room-editor.html"
         editor.parent.mkdir()
         editor.write_bytes(self.documents["room-editor.html"])
-        return {"BepInEx/plugins/" + path.name: data}
+        return extras
 
     def snapshot(self):
         return {p.name: p.read_bytes() for p in self.dist.iterdir() if p.is_file()}
 
-    def test_full_install_twice_preserves_settings_custom_layout_and_other_plugins(self):
+    def test_five_plugin_upgrade_adds_maploader_and_preserves_personal_files(self):
+        # A stray DLL in the core output must not displace the freshly built extension.
+        (self.artifacts / "plugins/RatLab.MapLoader.dll").write_bytes(b"MZstale")
         self.build()
         game = self.root / "game"
         preserved = {
             "BepInEx/config/ratlab.advanced.cfg": b"custom lobby",
             "BepInEx/config/RatLab/Layouts/Practice.room": b"personal layout",
-            "BepInEx/plugins/RatLab.MapLoader.dll": b"retired plugin to move out before launch",
             "BepInEx/plugins/Other.dll": b"unrelated",
         }
         for path, data in preserved.items():
@@ -148,8 +151,10 @@ class CompletePackage(unittest.TestCase):
             self.assertIsNone(full.testzip())
             for info in full.infolist():
                 self.assertEqual(package.ZIP_TIME, info.date_time)
-            for _ in range(2):
+            for existing_loader in (False, True):
                 for name in self.expected:
+                    if name.endswith("/RatLab.MapLoader.dll") and not existing_loader:
+                        continue
                     (game / name).write_bytes(b"old")
                 full.extractall(game)
                 actual = {p.relative_to(game).as_posix(): p.read_bytes() for p in game.rglob("*") if p.is_file()}
@@ -186,11 +191,14 @@ class CompletePackage(unittest.TestCase):
             path.write_bytes(versioned_plugin(path.read_bytes(), "a" * 40))
         self.build()
         before = self.snapshot()
-        stale = self.root / "extensions/RatLab.Rooms/bin/Release/netstandard2.1/RatLab.Rooms.dll"
-        stale.write_bytes(versioned_plugin(b"Rooms", "b" * 40))
-        with self.assertRaisesRegex(ValueError, "revision"):
-            self.build()
-        self.assertEqual(before, self.snapshot())
+        for module in ("MapLoader", "Rooms"):
+            stale = self.root / f"extensions/RatLab.{module}/bin/Release/netstandard2.1/RatLab.{module}.dll"
+            original = stale.read_bytes()
+            stale.write_bytes(versioned_plugin(module.encode(), "b" * 40))
+            with self.subTest(module=module), self.assertRaisesRegex(ValueError, "revision"):
+                self.build()
+            self.assertEqual(before, self.snapshot())
+            stale.write_bytes(original)
 
     def test_loader_failure_leaves_the_previous_set_intact(self):
         self.build()

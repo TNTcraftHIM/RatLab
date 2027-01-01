@@ -22,6 +22,7 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.config")]
 [BepInDependency("ratlab.qol")]
 [BepInDependency("ratlab.advanced", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency("ratlab.maploader")]
 [BepInDependency("ratlab.rooms", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {
@@ -286,12 +287,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             CheckAdvancedBuild();
         }
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
-        Require(actual.Count == (_rooms == null || MapsOnly ? 4 : 5) && actual.All(p => p.Value.Instance &&
+        Require(actual.Count == (_rooms == null || MapsOnly ? 5 : 6) && actual.All(p => p.Value.Instance &&
             p.Value.Metadata.Version.ToString() == ProbeBuild.Version), "runtime plugin version and set");
         string ids = string.Join(",", actual.Where(p => p.Key != "ratlab.rooms").Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         Log($"version={ProbeBuild.Version} modules={ids} rooms={(_rooms == null ? "absent" : _rooms.ManifestModule.ModuleVersionId.ToString("N"))}");
         yield return Gate("modules", ids, 85);
-        Require(PeerData("modules") == ids, "matching core plugin binaries");
+        Require(PeerData("modules") == ids, "matching core plugins and MapLoader binaries");
         AudioListener.pause = true;
         GameSettings.Current.MasterVolume = 0;
         GameSettings.Current.VoiceActivationMode = VoiceActivationMode.Disabled;

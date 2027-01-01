@@ -9,7 +9,7 @@ Set-Content -LiteralPath "$folder/SYNTHETIC.txt" -Value 'Synthetic interruption 
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
 $version = Get-RatLabVersion
 $advancedChannel = "ratlab.advanced.$version"
-$ids = (1..4 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ','
+$ids = (1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ','
 $rooms = [guid]::NewGuid().ToString('N')
 $count = 0
 foreach ($mode in 'interrupt-terrain','interrupt-terraindrop') {

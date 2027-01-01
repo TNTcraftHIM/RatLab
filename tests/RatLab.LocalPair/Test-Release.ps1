@@ -20,7 +20,7 @@ foreach ($value in $null,'','0.0.0','v39','1.0','0.0.39.0','0.01.0','0.0.65535',
 }
 Write-Host 'Checked release names for legacy and three-part versions.'
 
-# In-memory entries only. Four core DLLs are extracted after all five paths pass.
+# In-memory entries only. Four core DLLs are extracted after all six paths pass.
 $buffer = [IO.MemoryStream]::new()
 $zip = [IO.Compression.ZipArchive]::new($buffer, [IO.Compression.ZipArchiveMode]::Update)
 try {
@@ -30,14 +30,17 @@ try {
     }
     $core = 'API','Config','QoL','Advanced' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
     foreach ($file in $core) { $null = $zip.CreateEntry($file) }
-    foreach ($extra in '','Rooms','Unexpected') {
-        if ($extra) { $null = $zip.CreateEntry("BepInEx/plugins/RatLab.$extra.dll") }
+    foreach ($extra in '','Rooms','MapLoader','MapLoader,Rooms','MapLoader,Rooms,Unexpected','Rooms,Rooms') {
+        $added = foreach ($module in $extra.Split(',')) {
+            if ($module) { $zip.CreateEntry("BepInEx/plugins/RatLab.$module.dll") }
+        }
         try { $entries = @(Get-RatLabCoreEntries $zip) }
         catch {
-            if ($extra -eq 'Rooms' -or !$_.Exception.Message.StartsWith('Expected exactly the five production plugins')) { throw }
+            if ($extra -eq 'MapLoader,Rooms' -or !$_.Exception.Message.StartsWith('Expected exactly the six production plugins')) { throw }
             continue
         }
-        if ($extra -ne 'Rooms' -or ($entries.FullName -join ',') -cne ($core -join ',')) {
+        finally { foreach ($entry in $added) { $entry.Delete() } }
+        if ($extra -ne 'MapLoader,Rooms' -or ($entries.FullName -join ',') -cne ($core -join ',')) {
             throw "Wrong accepted plugin set after adding '$extra'."
         }
     }
@@ -45,4 +48,4 @@ try {
     $zip.Dispose()
     $buffer.Dispose()
 }
-Write-Host 'Checked five release plugins, four core entries, missing Rooms and unexpected extras.'
+Write-Host 'Checked six release plugins, four core entries, missing map modules, duplicates and extras.'

@@ -4,11 +4,11 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 
 ## 准备与运行
 
-只测双方都装五个插件时，准备命令用 `-MapsOnly`，后两条命令指定 `-Scenario Maps`。这样只创建两份游戏副本，不创建四插件或缺件场景。完整验收仍按下文执行。
+只测双方都装六个插件时，准备命令用 `-MapsOnly`，后两条命令指定 `-Scenario Maps`。这样只创建两份游戏副本，不创建四插件或缺件场景。完整验收仍按下文执行。
 
-For just the five-plugin lobby, prepare with `-MapsOnly` and pass `-Scenario Maps` to both checks and runs. This uses two game copies. Keep the full procedure below for the other scenarios.
+For just the six-plugin lobby, prepare with `-MapsOnly` and pass `-Scenario Maps` to both checks and runs. This uses two game copies. Keep the full procedure below for the other scenarios.
 
-使用 PowerShell 7、.NET 10 SDK、原版 Build 27255890 和经核验的五插件完整包。把 RATLAB_GAME_DIR 指向本机游戏目录，也可在准备时传 -GameDir。归档和可信的 SHA256SUMS.txt 放在一起。首次离线准备可附加 -LoaderArchive 指定 BepInEx 原包。
+使用 PowerShell 7、.NET 10 SDK、原版 Build 27255890 和经核验的六插件完整包。把 RATLAB_GAME_DIR 指向本机游戏目录，也可在准备时传 -GameDir。归档和可信的 SHA256SUMS.txt 放在一起。首次离线准备可附加 -LoaderArchive 指定 BepInEx 原包。
 
 在仓库根目录运行以下命令。准备和预检均不启动进程。最后一条才会启动进程。
 
@@ -21,8 +21,8 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -Pictures -Run
 ~~~
 
-- 每次准备使用空闲的新目录。沿用[双端验收](../RatLab.LocalPair/README.md)的归档、加载器和原版文件校验。省略 -Maps 时从完整包中提取四个基础插件，预留三份游戏副本的空间。加 -Maps 时再预留两份，从同一份完整包中取出 Rooms 加入地图组。若测试在切换期间中止，预检会拒绝错误的初始配置，此时换新目录重建。
-- 默认 Both，两端都装 API、Config、QoL、Advanced。Missing 使用只有 API 和 Config 的另一份客机。Maps 使用双方都装五个插件的专用副本。All 依次验证已准备的各组，每次只启动房主和一个客机。单独验地图可用 `-Scenario Maps -Pictures -Run`。可选 -Pictures 保存本局、玩家名单与详情、老鼠、厨师、任务和地图页签的离屏 JPEG。
+- 每次准备使用空闲的新目录。沿用[双端验收](../RatLab.LocalPair/README.md)的归档、加载器和原版文件校验。省略 -Maps 时从完整包中提取四个基础插件，预留三份游戏副本的空间。加 -Maps 时再预留两份，从同一份完整包中取出 MapLoader 和 Rooms 加入地图组。若测试在切换期间中止，预检会拒绝错误的初始配置，此时换新目录重建。
+- 默认 Both，两端都装 API、Config、QoL、Advanced。Missing 使用只有 API 和 Config 的另一份客机。Maps 使用双方都装六个插件的专用副本。All 依次验证已准备的各组，每次只启动房主和一个客机。单独验地图可用 `-Scenario Maps -Pictures -Run`。可选 -Pictures 保存本局、玩家名单与详情、老鼠、厨师、任务和地图页签的离屏 JPEG。
 - 探针链接[平台隔离](../RatLab.LocalPair/Isolation.cs)、[本机传输](../RatLab.LocalPair/LoopbackTransport.cs)与[临时存档路径](../RatLab.LocalTrio/TrioIsolation.cs)。启动时检查插件、关键文件摘要及角色标记。游戏已在运行时拒绝启动。进程使用隐藏批处理、低优先级、副屏参数及静音，保留图形设备。只允许连接 127.0.0.1 的 27841 端口，禁用 Steam、语音广播、设置保存和奖励。
 - 探针限时 200 秒，外层看护 230 秒。若要中止，在副本父目录创建名为「本轮代号-abort」的空文件。看护先请求正常退出，超时仅处理由本次脚本启动且路径匹配的进程。
 
@@ -30,7 +30,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 房主临时切为简体中文，客机临时切为英文。检查原生用户名 host 与 one、两端实际加载的插件、网络编号及双方的上报清单。两端都能在大厅看到本地化的中性便签（中文「模组设置」，英文 `Mod settings`，场景对象名 `RatLab · 模组设置`）。打开设置板前已有房主的设置快照。
 
-两端均核对大厅频道 `ratlab.lobby.4`。加载 Advanced 的一端还须报告 `ratlab.advanced.` 加本次插件完整版本号，Maps 两端另核对 `ratlab.rooms.7.` 加本次插件版本号。Missing 客机只报告大厅频道。加载 Advanced 时从插件中算出每种[对局消息](../../docs/protocol.md#消息)的长度和 [`Numbers`](../../docs/protocol.md#numbers) 固定段中的 2 项 `Tuning` 参数，与 [Wire.ps1](../RatLab.LocalPair/Wire.ps1) 对照。通灵师已改走公开职业接口的幽灵按键请求（`AllowWhile` 含 `Ghost`），旧的 `Session.Afterlife` 与 `Message.Action` 已由 `Message.Choice` 取代。假碗事件编号为 23。[探针](Observe.cs)核对各插件注册的配置项。Advanced 共 127 项，其中 65 项技能参数包括 2 项厨师通用、29 项鼠职和 34 项厨师流派数值。另有仅房主裁决的 `PoisonSeconds` 和 11 种老鼠、8 种厨师的开关。四插件共 130 项，五插件共 133 项，缺件客机 0 项。地图组对照 [ReleaseConfigKeys.txt](ReleaseConfigKeys.txt) 逐项检查，Rooms 仅绑定 `Mode`、`Room`、`Screen`。全部 20 个内建职业均已迁入公开职业接口（19 个可选职业走分节配置，例如 `[fighter]`、`[puppeteer]`、`[medium]`、`[gunslinger]`、`[scarecrow]`、`[tarot]`，策反内鬼无独立配置项）。
+两端均核对大厅频道 `ratlab.lobby.4`。加载 Advanced 的一端还须报告 `ratlab.advanced.` 加本次插件完整版本号，Maps 两端另核对 `ratlab.rooms.7.` 加本次插件版本号。Missing 客机只报告大厅频道。加载 Advanced 时从插件中算出每种[对局消息](../../docs/protocol.md#消息)的长度和 [`Numbers`](../../docs/protocol.md#numbers) 固定段中的 2 项 `Tuning` 参数，与 [Wire.ps1](../RatLab.LocalPair/Wire.ps1) 对照。通灵师已改走公开职业接口的幽灵按键请求（`AllowWhile` 含 `Ghost`），旧的 `Session.Afterlife` 与 `Message.Action` 已由 `Message.Choice` 取代。假碗事件编号为 23。[探针](Observe.cs)核对各插件注册的配置项。Advanced 共 127 项，其中 65 项技能参数包括 2 项厨师通用、29 项鼠职和 34 项厨师流派数值。另有仅房主裁决的 `PoisonSeconds` 和 11 种老鼠、8 种厨师的开关。四插件共 130 项，六插件共 133 项，缺件客机 0 项。地图组对照 [ReleaseConfigKeys.txt](ReleaseConfigKeys.txt) 逐项检查，Rooms 仅绑定 `Mode`、`Room`、`Screen`。全部 20 个内建职业均已迁入公开职业接口（19 个可选职业走分节配置，例如 `[fighter]`、`[puppeteer]`、`[medium]`、`[gunslinger]`、`[scarecrow]`、`[tarot]`，策反内鬼无独立配置项）。
 
 核对开笼时机判定标志值 16、推瓶重量标志值 2 和电话号码标志值 8。脱夹提示事件为 24。守望者的结束和扣留事件分别为 25 和 26。
 
@@ -38,11 +38,11 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 ### 六页签板面与「玩家」名单
 
-四插件组顶栏显示 5 个页签：本局（`Match`）、老鼠（`Rats`）、厨师（`Chef`）、任务（`Tasks`）、玩家（`Players`）。五插件组在任务和玩家之间增加地图（`Maps`），共 6 个页签。核对整板在屏幕内、无截断行，且底部状态栏（`Foot`）在房主端显示初始预设的 12 处改动计数（`本局 4`、`老鼠 3`、`厨师 5`）与成员对齐状态。
+四插件组顶栏显示 5 个页签：本局（`Match`）、老鼠（`Rats`）、厨师（`Chef`）、任务（`Tasks`）、玩家（`Players`）。六插件组在任务和玩家之间增加地图（`Maps`），共 6 个页签。核对整板在屏幕内、无截断行，且底部状态栏（`Foot`）在房主端显示初始预设的 12 处改动计数（`本局 4`、`老鼠 3`、`厨师 5`）与成员对齐状态。
 
 在「玩家」页签检查名单里的姓名、自己标记和双方核心接口版本。点选两名玩家在右侧详情区查看模块清单，按公布的 GUID 顺序核对每项用途、短号和版本。例如房主看到「职业与任务 (advanced)」，客机看到 `Roles & Tasks (advanced)`。实际公布的 `ratlab.advanced` 等 GUID 和版本号须完整保留。
 
-缺件客机仍有 API。板底状态栏显示异常摘要（中文「未上报 1」，英文 `Not reported 1`）。同版四插件和五插件组显示全部一致。在「玩家」名单中该成员行指出首个缺项（房主显示「未上报 职业与任务」，客机显示 `Not reported Roles & Tasks`），选中该玩家后右侧详情把 `advanced` 和 `qol` 分别标为未上报，`api` 和 `config` 仍显示实际版本。五插件组还须显示地图与房间（`rooms`）的实际版本。外部作者可用 `[LobbyModule]` 明确上报不带 `ratlab.` 前缀的模块；检查器单独验证第三方名称保留完整 GUID，包括 `ratlab.rooms.extra` 和 `studio.demo.RoomPack`。
+缺件客机仍有 API。板底状态栏显示异常摘要（中文「未上报 1」，英文 `Not reported 1`）。同版四插件和六插件组显示全部一致。在「玩家」名单中该成员行指出首个缺项（房主显示「未上报 职业与任务」，客机显示 `Not reported Roles & Tasks`），选中该玩家后右侧详情把 `advanced` 和 `qol` 分别标为未上报，`api` 和 `config` 仍显示实际版本。六插件组还须分别显示地图接口（`maploader`）和地图与房间（`rooms`）的实际版本。外部作者可用 `[LobbyModule]` 明确上报不带 `ratlab.` 前缀的模块；检查器单独验证第三方名称保留完整 GUID，包括 `ratlab.rooms.extra` 和 `studio.demo.RoomPack`。
 
 探针另用上报清单的副本调用已加载 API 的分类函数，检查同版、缺整份报告、漏报模块、版本不同、同时漏报和错版五种输入，原始报告与可见名单均不得改变。
 
@@ -55,7 +55,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 装有 Advanced 的一端核对 `[Match]` 下的开关。`FillRoles`、`Traps`、`PoisonTraps`、`PoisonAlarm`、`FastPoison`、`RandomPhone`、`CageCheck`、`MoveEmptyCage`、`CageHunger`、`ExpandedGoals`、`GoalOvens`、`GoalToilets`、`GoalHeist`、`GoalPaper`、`GoalRelight`、`GoalFlour`、`GoalNapkins`、`GoalLock` 默认开启，`PoisonSeconds` 默认 45 秒（20～90 秒，步长 5）。`[Chef] TaskKick` 默认开启。守望者 `[scarecrow] duration` 默认 15 秒。幽影 `[wisp] Enabled` 默认开启（职业编号 13，职责游侠）。房主预设有 12 处改动，包括总人数 12、鼠夹与受伤关、毒饵警报关、快速下药关、格斗家挣脱 10 次、幽影关、魔术师关、机器厨师时长 13 秒、隐行者关、枪手关、枪手落败眩晕 3.0 秒、放逐者关。客机本地预设与房主相反。
 
-主客机的旧预设写入 `GoalDoors`、`GoalCandles`、`GoalPour`、`GoalSinks`、`Puzzles`、`ShuffleCables`、`BottleWeight` 和 `SafeSum`。检查这八个键均未绑定，保存后原值仍保留。另查 `ScaleRitualUses`、`Breath`、`BreathSeconds` 和 `BreathCd` 均未绑定。五插件地图组另在 `ratlab.rooms.cfg` 中写入旧键 `Layout = 6`、`Drawing = 3`，核对二者未绑定且保存后原值保留。
+主客机的旧预设写入 `GoalDoors`、`GoalCandles`、`GoalPour`、`GoalSinks`、`Puzzles`、`ShuffleCables`、`BottleWeight` 和 `SafeSum`。检查这八个键均未绑定，保存后原值仍保留。另查 `ScaleRitualUses`、`Breath`、`BreathSeconds` 和 `BreathCd` 均未绑定。六插件地图组另在 `ratlab.rooms.cfg` 中写入旧键 `Layout = 6`、`Drawing = 3`，核对二者未绑定且保存后原值保留。
 
 ### 本局、老鼠、厨师与任务页签
 
@@ -96,28 +96,29 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 四插件组和缺件组均须有 **58 对**一致的快照，房主恰好写入 **91 次**，其中「割面粉袋」与「烧餐巾」分别关闭再恢复，共写入 4 次。检查每份快照的摘要、32 KiB 下发上限、页面路径、控件值和恢复结果。
 
-### 五插件组的地图与餐厅预设
+### 六插件组的地图与餐厅预设
 
-在四种职业与任务组合下都要切到「地图」页签（快照路径 `ratlab.rooms/maps/rooms`）。首行直接是「餐厅布局」（`Restaurant layout`），依次可选保持原图、随机大改、手选地图和单间扩建。新版设置板中主客机选择行均直接显示当前选项名称（不附加 `(i/n)` 序号），仅房主可点击 `<`/`>` 箭头与快选列表。
+在四种职业与任务组合下都要切到「地图」页签（快照路径 `ratlab.rooms/maps/rooms`）。首行直接是「餐厅布局」（`Restaurant layout`），依次可选保持原图、随机大改、手选地图、单间扩建和房主自带图。新版设置板中主客机选择行均直接显示当前选项名称（不附加 `(i/n)` 序号），仅房主可点击 `<`/`>` 箭头与快选列表。
 
 - 保持原图下方显示「桌间隔断」与说明；随机大改只显示说明（不显示桌间隔断）；手选地图下方是「地图」与两页快选列表（不显示桌间隔断）；单间扩建下方是「扩建房间」和「桌间隔断」。
+- 从 F8 的「地图」进入「餐厅布局」第五项「房主自带图」（`Mode = 2`）。隔离副本不放自带文件，两端须依次显示玩法、缺图提示和 `BepInEx/config/RatLab/Layouts/Practice.room`。全开时第 37 步和第 39 步核对隐藏隔断且保留 `Room = 6`、`Screen = 2`，第 40 步切回单间扩建，恢复 `Room = 0` 并重新显示原隔断。
 
 **随机大改与手选。** 「随机大改」（`Room = 11`）从六张手选图中抽一张。首次抽到「每晚都不一样」（`Room = 7`）时再抽一次摆法，其他五张只抽一次。探针分别从手选和随机入口核对十种摆法。旧配置号 8～10、12～16、22 归入 7 号，其中开放厨房和打烊搬家仍用网络编号 25 和 31。`Room = 19` 和网络编号 28 保留为空号。表内步数指全开状态保留「靠厨房开洞」时首次到达各图的步骤。
 
 | 步数 | 手选下标 | 地图 | Room | 网络编号 | 内部布局 |
 | --- | --- | --- | --- | --- | --- |
-| 10 | 0 | 失重厅 | 17 | 26 | 15 |
-| 11 | 1 | 每晚都不一样 | 7 | 17～25、31 | 1、2、3、4、8、9、11、12、13、16 |
-| 12 | 2 | 血月烛海 | 18 | 27 | 17 |
-| 13 | 3 | 盗梦镜厅 | 20 | 29 | 22 |
-| 14 | 4 | 沉船餐厅 | 21 | 30 | 23 |
-| 15 | 5 | 没画完的餐厅 | 23 | 32 | 24 |
+| 11 | 0 | 失重厅 | 17 | 26 | 15 |
+| 12 | 1 | 每晚都不一样 | 7 | 17～25、31 | 1、2、3、4、8、9、11、12、13、16 |
+| 13 | 2 | 血月烛海 | 18 | 27 | 17 |
+| 14 | 3 | 盗梦镜厅 | 20 | 29 | 22 |
+| 15 | 4 | 沉船餐厅 | 21 | 30 | 23 |
+| 16 | 5 | 没画完的餐厅 | 23 | 32 | 24 |
 
-第 16 步从「没画完的餐厅」退回「沉船餐厅」，再依次返回。第 50 步从第一页的「失重厅」点左箭头，应跳到第二页并标记「没画完的餐厅」。再点右箭头应回到第一页的「失重厅」。客机只显示当前地图和说明。
+第 17 步从「没画完的餐厅」退回「沉船餐厅」，再依次返回。第 56 步从第一页的「失重厅」点左箭头，应跳到第二页并标记「没画完的餐厅」。再点右箭头应回到第一页的「失重厅」。客机只显示当前地图和说明。
 
-**单间扩建、隔断与循环快选。** 核对 6 个单间扩建选项（随机只抽前五种）、4 档桌间隔断（仅在保持原图和单间扩建显示）和首尾循环。快选列表第一页 5 张、第二页 1 张。第 59 步重选第六张不写配置。第 61 步退回第五张，第 62 步翻页不改选择，第 63 步点第六张只写一次 `Room`。
+**单间扩建、隔断与循环快选。** 核对 6 个单间扩建选项（随机只抽前五种）、4 档桌间隔断（仅在保持原图和单间扩建显示）和首尾循环。快选列表第一页 5 张、第二页 1 张。第 65 步重选第六张不写配置。第 67 步退回第五张，第 68 步翻页不改选择，第 69 步点第六张只写一次 `Room`。
 
-地图操作共 100 次，只开任务 4 次、全关 16 次、只开职业 4 次、全开 76 次。其中 13 次仅浏览或重选，87 次修改，共 95 次地图写入。计入前述全部检查，五插件组须有 **158 对**一致的快照、房主 **186 次**写入。恢复后与对应组合的初始快照逐字节一致。
+地图操作共 111 次，只开任务 5 次、全关 17 次、只开职业 5 次、全开 84 次。其中 13 次仅浏览或重选，98 次修改，共 106 次地图写入。计入前述全部检查，六插件组须有 **169 对**一致的快照、房主 **197 次**写入。恢复后与对应组合的初始快照逐字节一致。
 
 本探针只进入大厅，核对可见预设与同步结果。开局后的实际任务和返厅行为另见[地图双端验收](../RatLab.RoomsPair/README.md)。
 

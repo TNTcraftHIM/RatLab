@@ -79,8 +79,24 @@ public sealed class PluginPatchesTests : IDisposable
     }
 
     [Theory]
-    [InlineData("ratlab.maploader", "RatLab.MapLoader.dll", true)]
-    [InlineData("ratlab.maploader", "RatLab.MapLoader.dll", false)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MapLoaderRegistersOnlyWithTheMatchingCore(bool sameRelease)
+    {
+        const string id = "ratlab.maploader";
+        string version = sameRelease ? Panel.Version : "0.0.1";
+        Chainloader.PluginInfos[id] = new PluginInfo { Metadata = new BepInPlugin(id, "", version), Instance = _plugin };
+        bool registered = false;
+        PluginPatches.Install(_plugin, id, () => registered = true);
+        Assert.Equal(sameRelease, registered);
+        Assert.Equal(sameRelease, Harmony.Installed.Contains(id));
+        if (sameRelease)
+            Assert.Empty(_errors);
+        else
+            Assert.Contains($"{id} {version} does not match {Panel.Id} {Panel.Version}", Failure(id).Message);
+    }
+
+    [Theory]
     [InlineData("ratlab.multiplayer", "RatLab.Multiplayer.dll", true)]
     [InlineData("ratlab.multiplayer", "RatLab.Multiplayer.dll", false)]
     public void RetiredModulesStopBeforePatchingOrRegistering(string id, string file, bool patch)

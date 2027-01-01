@@ -1,0 +1,148 @@
+# 用 --list-api <dll> 导出候选清单。审阅差异后更新此文件并重新编译检查器。
+# <version> 随插件版本变化。其他常量、枚举值与可选参数默认值都参与比较。
+RatLab.MapLoader.GoalSnapshot | System.Boolean Equals(RatLab.MapLoader.GoalSnapshot other)
+RatLab.MapLoader.GoalSnapshot | System.Boolean Equals(System.Object obj)
+RatLab.MapLoader.GoalSnapshot | System.Int32 GetHashCode()
+RatLab.MapLoader.GoalSnapshot | System.Void .ctor(GameGoal goal, Location location)
+RatLab.MapLoader.GoalSnapshot | System.Void Deconstruct(out GameGoal goal, out Location location)
+RatLab.MapLoader.GoalSnapshot | implements System.IEquatable`1<RatLab.MapLoader.GoalSnapshot>
+RatLab.MapLoader.GoalSnapshot | property GameGoal get_Goal()
+RatLab.MapLoader.GoalSnapshot | property Location get_Location()
+RatLab.MapLoader.GoalSnapshot | static System.Boolean op_Equality(RatLab.MapLoader.GoalSnapshot left, RatLab.MapLoader.GoalSnapshot right)
+RatLab.MapLoader.GoalSnapshot | static System.Boolean op_Inequality(RatLab.MapLoader.GoalSnapshot left, RatLab.MapLoader.GoalSnapshot right)
+RatLab.MapLoader.GoalSnapshot | struct
+RatLab.MapLoader.InteractableSnapshot | System.Boolean Equals(RatLab.MapLoader.InteractableSnapshot other)
+RatLab.MapLoader.InteractableSnapshot | System.Boolean Equals(System.Object obj)
+RatLab.MapLoader.InteractableSnapshot | System.Int32 GetHashCode()
+RatLab.MapLoader.InteractableSnapshot | System.Void .ctor(System.Int32 id, System.String type, UnityEngine.Vector3 position)
+RatLab.MapLoader.InteractableSnapshot | System.Void Deconstruct(out System.Int32 id, out System.String type, out UnityEngine.Vector3 position)
+RatLab.MapLoader.InteractableSnapshot | implements System.IEquatable`1<RatLab.MapLoader.InteractableSnapshot>
+RatLab.MapLoader.InteractableSnapshot | property System.Int32 get_Id()
+RatLab.MapLoader.InteractableSnapshot | property System.String get_Type()
+RatLab.MapLoader.InteractableSnapshot | property UnityEngine.Vector3 get_Position()
+RatLab.MapLoader.InteractableSnapshot | static System.Boolean op_Equality(RatLab.MapLoader.InteractableSnapshot left, RatLab.MapLoader.InteractableSnapshot right)
+RatLab.MapLoader.InteractableSnapshot | static System.Boolean op_Inequality(RatLab.MapLoader.InteractableSnapshot left, RatLab.MapLoader.InteractableSnapshot right)
+RatLab.MapLoader.InteractableSnapshot | struct
+RatLab.MapLoader.LandmarkSnapshot | System.Boolean Equals(RatLab.MapLoader.LandmarkSnapshot other)
+RatLab.MapLoader.LandmarkSnapshot | System.Boolean Equals(System.Object obj)
+RatLab.MapLoader.LandmarkSnapshot | System.Int32 GetHashCode()
+RatLab.MapLoader.LandmarkSnapshot | System.Void .ctor(System.Int32 id, System.String type, Location location, UnityEngine.Vector3 position)
+RatLab.MapLoader.LandmarkSnapshot | System.Void Deconstruct(out System.Int32 id, out System.String type, out Location location, out UnityEngine.Vector3 position)
+RatLab.MapLoader.LandmarkSnapshot | implements System.IEquatable`1<RatLab.MapLoader.LandmarkSnapshot>
+RatLab.MapLoader.LandmarkSnapshot | property Location get_Location()
+RatLab.MapLoader.LandmarkSnapshot | property System.Int32 get_Id()
+RatLab.MapLoader.LandmarkSnapshot | property System.String get_Type()
+RatLab.MapLoader.LandmarkSnapshot | property UnityEngine.Vector3 get_Position()
+RatLab.MapLoader.LandmarkSnapshot | static System.Boolean op_Equality(RatLab.MapLoader.LandmarkSnapshot left, RatLab.MapLoader.LandmarkSnapshot right)
+RatLab.MapLoader.LandmarkSnapshot | static System.Boolean op_Inequality(RatLab.MapLoader.LandmarkSnapshot left, RatLab.MapLoader.LandmarkSnapshot right)
+RatLab.MapLoader.LandmarkSnapshot | struct
+RatLab.MapLoader.Map | System.Void .ctor()
+RatLab.MapLoader.Map | const System.String Id = "ratlab.maploader"
+RatLab.MapLoader.Map | const System.String Version = <version>
+RatLab.MapLoader.Map | sealed class : BepInEx.BaseUnityPlugin
+RatLab.MapLoader.Map | static System.Boolean RequestRefresh()
+RatLab.MapLoader.Map | static event System.Void add_Changed(System.Action`1<RatLab.MapLoader.MapSnapshot> value)
+RatLab.MapLoader.Map | static event System.Void remove_Changed(System.Action`1<RatLab.MapLoader.MapSnapshot> value)
+RatLab.MapLoader.Map | static property RatLab.MapLoader.MapSnapshot get_Current()
+RatLab.MapLoader.MapSnapshot | property LevelId get_Level()
+RatLab.MapLoader.MapSnapshot | property Location get_CageLocation()
+RatLab.MapLoader.MapSnapshot | property System.Collections.Generic.IReadOnlyList`1<RatLab.MapLoader.GoalSnapshot> get_Goals()
+RatLab.MapLoader.MapSnapshot | property System.Collections.Generic.IReadOnlyList`1<RatLab.MapLoader.InteractableSnapshot> get_Interactables()
+RatLab.MapLoader.MapSnapshot | property System.Collections.Generic.IReadOnlyList`1<RatLab.MapLoader.LandmarkSnapshot> get_Landmarks()
+RatLab.MapLoader.MapSnapshot | property System.Int32 get_RoundId()
+RatLab.MapLoader.MapSnapshot | property System.String get_SceneName()
+RatLab.MapLoader.MapSnapshot | sealed class : System.Object
+RatLab.MapLoader.RoomBoundary | System.Boolean Equals(RatLab.MapLoader.RoomBoundary other)
+RatLab.MapLoader.RoomBoundary | System.Boolean Equals(System.Object obj)
+RatLab.MapLoader.RoomBoundary | System.Int32 GetHashCode()
+RatLab.MapLoader.RoomBoundary | System.String ToString()
+RatLab.MapLoader.RoomBoundary | System.Void Deconstruct(out System.Int32 cellA, out System.Int32 cellB, out RatLab.MapLoader.RoomOpeningKind kind)
+RatLab.MapLoader.RoomBoundary | implements System.IEquatable`1<RatLab.MapLoader.RoomBoundary>
+RatLab.MapLoader.RoomBoundary | property RatLab.MapLoader.RoomOpeningKind get_Kind()
+RatLab.MapLoader.RoomBoundary | property System.Boolean get_AlongX()
+RatLab.MapLoader.RoomBoundary | property System.Int32 get_CellA()
+RatLab.MapLoader.RoomBoundary | property System.Int32 get_CellB()
+RatLab.MapLoader.RoomBoundary | property System.String get_CellAName()
+RatLab.MapLoader.RoomBoundary | property System.String get_CellBName()
+RatLab.MapLoader.RoomBoundary | property System.String get_EdgeName()
+RatLab.MapLoader.RoomBoundary | static System.Boolean op_Equality(RatLab.MapLoader.RoomBoundary left, RatLab.MapLoader.RoomBoundary right)
+RatLab.MapLoader.RoomBoundary | static System.Boolean op_Inequality(RatLab.MapLoader.RoomBoundary left, RatLab.MapLoader.RoomBoundary right)
+RatLab.MapLoader.RoomBoundary | struct
+RatLab.MapLoader.RoomFile | static System.Boolean IsValidName(System.String name)
+RatLab.MapLoader.RoomFile | static System.Boolean TryImportHostMap(System.String sourcePath, System.String bepInExConfigRoot, out RatLab.MapLoader.RoomImportResult result, out RatLab.MapLoader.RoomImportError error, System.Boolean overwrite = false)
+RatLab.MapLoader.RoomFile | static System.Boolean TryImportHostMapBytes(System.Byte[] bytes, System.String name, System.String bepInExConfigRoot, out RatLab.MapLoader.RoomImportResult result, out RatLab.MapLoader.RoomImportError error, System.Boolean overwrite = false)
+RatLab.MapLoader.RoomFile | static System.Boolean TryLoadFile(System.String path, out RatLab.MapLoader.RoomLayout layout, out RatLab.MapLoader.RoomImportError error, System.String name = null)
+RatLab.MapLoader.RoomFile | static System.Boolean TryParse(System.String text, System.String name, out RatLab.MapLoader.RoomLayout layout, out RatLab.MapLoader.RoomImportError error)
+RatLab.MapLoader.RoomFile | static System.Boolean TryParseBytes(System.Byte[] bytes, System.String name, out RatLab.MapLoader.RoomLayout layout, out RatLab.MapLoader.RoomImportError error)
+RatLab.MapLoader.RoomFile | static System.Boolean TryValidateLayout(System.Int32[] rooms, System.Int32 bell, System.Int32 valve, RatLab.MapLoader.RoomOpeningKind[] edgeKinds, out RatLab.MapLoader.RoomImportError error)
+RatLab.MapLoader.RoomFile | static class
+RatLab.MapLoader.RoomImportError | System.String ToString()
+RatLab.MapLoader.RoomImportError | System.Void .ctor(RatLab.MapLoader.RoomImportErrorCode code, System.Int32 line, System.String field, System.String message)
+RatLab.MapLoader.RoomImportError | property RatLab.MapLoader.RoomImportErrorCode get_Code()
+RatLab.MapLoader.RoomImportError | property System.Int32 get_Line()
+RatLab.MapLoader.RoomImportError | property System.String get_Field()
+RatLab.MapLoader.RoomImportError | property System.String get_Message()
+RatLab.MapLoader.RoomImportError | sealed class : System.Object
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode ChefCannotCarryToCage = 21
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode DestinationExists = 24
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode EmptyFile = 5
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode FileTooLarge = 6
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidCell = 14
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidDestination = 25
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidGridDimensions = 9
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidHeader = 8
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidName = 1
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidObjectiveCell = 15
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidObjectiveLine = 13
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidOpeningBoundary = 18
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidOpeningLine = 16
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidOpeningToken = 17
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidRoomId = 10
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidRoomShape = 11
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode InvalidUtf8 = 7
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode IoError = 4
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode MissingRatHole = 23
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode MissingRoomVariety = 12
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode None = 0
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode ReparsePointRejected = 3
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode SingleDoorBlocksObjectives = 22
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode SourceNotFound = 2
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode UnexpectedTrailingData = 19
+RatLab.MapLoader.RoomImportErrorCode | const RatLab.MapLoader.RoomImportErrorCode UnreachableFromNest = 20
+RatLab.MapLoader.RoomImportErrorCode | enum : System.Int32
+RatLab.MapLoader.RoomImportResult | property RatLab.MapLoader.RoomLayout get_Layout()
+RatLab.MapLoader.RoomImportResult | property System.Boolean get_OverwroteExisting()
+RatLab.MapLoader.RoomImportResult | property System.String get_DestinationPath()
+RatLab.MapLoader.RoomImportResult | property System.String get_SourcePath()
+RatLab.MapLoader.RoomImportResult | sealed class : System.Object
+RatLab.MapLoader.RoomLayout | RatLab.MapLoader.RoomOpeningKind[] ToEdgeKinds()
+RatLab.MapLoader.RoomLayout | System.Byte[] ToBytes()
+RatLab.MapLoader.RoomLayout | System.Collections.Generic.IReadOnlyList`1<System.Int32> FindShortestRoute(System.Int32 fromCell, System.Int32 toCell, System.Boolean chefOnly = false)
+RatLab.MapLoader.RoomLayout | const System.Int32 BoundaryCount = 38
+RatLab.MapLoader.RoomLayout | const System.Int32 CageCell = 17
+RatLab.MapLoader.RoomLayout | const System.Int32 CellCount = 24
+RatLab.MapLoader.RoomLayout | const System.Int32 Height = 4
+RatLab.MapLoader.RoomLayout | const System.Int32 MaxBytes = 1024
+RatLab.MapLoader.RoomLayout | const System.Int32 NestCell = 6
+RatLab.MapLoader.RoomLayout | const System.Int32 RoomCount = 8
+RatLab.MapLoader.RoomLayout | const System.Int32 Width = 6
+RatLab.MapLoader.RoomLayout | const System.String FormatHeader = "RatLab.Rooms/1"
+RatLab.MapLoader.RoomLayout | property System.Collections.Generic.IReadOnlyList`1<RatLab.MapLoader.RoomBoundary> get_Boundaries()
+RatLab.MapLoader.RoomLayout | property System.Collections.Generic.IReadOnlyList`1<RatLab.MapLoader.RoomBoundary> get_Doors()
+RatLab.MapLoader.RoomLayout | property System.Collections.Generic.IReadOnlyList`1<RatLab.MapLoader.RoomBoundary> get_Holes()
+RatLab.MapLoader.RoomLayout | property System.Collections.Generic.IReadOnlyList`1<System.Int32> get_Rooms()
+RatLab.MapLoader.RoomLayout | property System.Int32 get_BellCell()
+RatLab.MapLoader.RoomLayout | property System.Int32 get_ByteLength()
+RatLab.MapLoader.RoomLayout | property System.Int32 get_ValveCell()
+RatLab.MapLoader.RoomLayout | property System.String get_BellName()
+RatLab.MapLoader.RoomLayout | property System.String get_Name()
+RatLab.MapLoader.RoomLayout | property System.String get_Sha256()
+RatLab.MapLoader.RoomLayout | property System.String get_ValveName()
+RatLab.MapLoader.RoomLayout | sealed class : System.Object
+RatLab.MapLoader.RoomLayout | static System.Boolean TryParseCell(System.String text, out System.Int32 cell)
+RatLab.MapLoader.RoomLayout | static System.String FormatCell(System.Int32 cell)
+RatLab.MapLoader.RoomOpeningKind | const RatLab.MapLoader.RoomOpeningKind Door = 1
+RatLab.MapLoader.RoomOpeningKind | const RatLab.MapLoader.RoomOpeningKind Hole = 2
+RatLab.MapLoader.RoomOpeningKind | const RatLab.MapLoader.RoomOpeningKind Open = 0
+RatLab.MapLoader.RoomOpeningKind | const RatLab.MapLoader.RoomOpeningKind Wall = 3
+RatLab.MapLoader.RoomOpeningKind | enum : System.Int32

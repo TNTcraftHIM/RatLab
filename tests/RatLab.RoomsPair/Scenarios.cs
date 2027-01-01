@@ -31,6 +31,9 @@ public sealed partial class TrioProbe
             !config.TryGetEntry<int>("Match", "Room", out var variant) ||
             !config.TryGetEntry<int>("Match", "Screen", out var screen))
             throw new InvalidOperationException("Expected Match/Mode, Room and Screen.");
+        var modes = selected.Description.AcceptableValues;
+        Require(modes != null && modes.IsValid(0) && modes.IsValid(1) && modes.IsValid(2) &&
+            !modes.IsValid(3) && (int)modes.Clamp(3) == 0, "original restaurant, layouts and host Practice.room only");
         config.SaveOnConfigSet = false;
         selected.Value = mode;
         variant.Value = room;

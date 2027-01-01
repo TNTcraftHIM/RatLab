@@ -29,6 +29,7 @@ lobby.mod-api	核心接口	Core API
 lobby.mod-config	模组设置	Settings
 lobby.mod-qol	房间与救援	Room & Rescue
 lobby.mod-advanced	职业与任务	Roles & Tasks
+lobby.mod-maploader	地图接口	Map API
 lobby.mod-rooms	地图与房间	Maps & Rooms
 lobby.unread	有 {0} 行这个版本读不懂，没有显示	{0} rows from a newer version are not shown
 tab.match	本局	Match

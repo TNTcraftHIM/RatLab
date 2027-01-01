@@ -6,10 +6,19 @@ using Mono.Cecil;
 using Mono.Cecil.Cil;
 
 const string ApiId = "ratlab.api";
+const string MapLoaderId = "ratlab.maploader";
 
 // 本机检查只读元数据，不执行游戏代码。CI 只运行不依赖游戏的规则测试。
 if (args.Length == 2 && args[0] == "--list-api")
     return PublicApi.List(args[1]);
+if (args.Length == 4 && args[0] == "--check-api" && args[2] == "--rooms")
+{
+    using var loader = ModuleDefinition.ReadModule(args[1]);
+    using var rooms = ModuleDefinition.ReadModule(args[3]);
+    CheckIdentity(loader, "RatLab.MapLoader", MapLoaderId);
+    CheckIdentity(rooms, "RatLab.Rooms", "ratlab.rooms");
+    return PublicApi.Check(loader) ? 0 : 1;
+}
 if (args.Length == 2 && args[0] == "--rooms")
 {
     using var rooms = ModuleDefinition.ReadModule(args[1]);
@@ -27,6 +36,7 @@ if (args.Length != 3 || args[0].StartsWith("--", StringComparison.Ordinal))
 {
     Console.Error.WriteLine("Usage: RatLab.ContractCheck <Managed> <BepInEx core> <compiled plugins>");
     Console.Error.WriteLine("       RatLab.ContractCheck --check-api <dll> [...] | --list-api <dll>");
+    Console.Error.WriteLine("       RatLab.ContractCheck --check-api <RatLab.MapLoader.dll> --rooms <RatLab.Rooms.dll>");
     Console.Error.WriteLine("       RatLab.ContractCheck --rooms <RatLab.Rooms.dll>");
     return 2;
 }
@@ -120,8 +130,6 @@ foreach (var item in expected)
         CheckLobbySync(module, patches);
         CheckLateJoin(module, patches);
         CheckFontPreparation(module);
-        Require(module.GetType("RatLab.API.Panel").Fields.Any(f => f.Name == "Version" && f.Constant is RatLab.BuildInfo.Version),
-            "The compiled Panel.Version must match the channel version.");
         static bool ReadOnly(TypeDefinition owner, string name, MetadataType type) =>
             owner.Properties.Any(p => p.Name == name && p.PropertyType.MetadataType == type &&
                 p.GetMethod is { IsPublic: true, HasThis: true, HasParameters: false } && p.SetMethod == null);
@@ -261,26 +269,33 @@ static TypeDefinition CheckIdentity(ModuleDefinition module, string name, string
     var metadata = entry.CustomAttributes.Single(a => a.AttributeType.FullName == "BepInEx.BepInPlugin").ConstructorArguments;
     Require(module.Assembly.Name.Name == name && (string)metadata[0].Value == id,
         $"Expected {name} with BepInPlugin GUID {id}, found {module.Assembly.Name.Name} with {metadata[0].Value}.");
-    // 只有核心入口供外部引用，其余四个插件都只依赖同版核心。
-    Require(entry.IsPublic == (name == "RatLab.API"),
+    // 两个公开入口的常量会编入外部插件。单独比对历史清单时允许版本不同。
+    Require(entry.IsPublic == (name is "RatLab.API" or "RatLab.MapLoader"),
         $"{entry.FullName} must be public only when other plugins may reference it.");
     var assemblyVersion = module.Assembly.Name.Version;
     string version = (string)metadata[2].Value;
     Require(version == assemblyVersion.ToString(assemblyVersion.Revision == 0 ? 3 : 4) &&
         assemblyVersion == typeof(Program).Assembly.GetName().Version, $"Plugin version mismatch on {name}.");
+    if (entry.IsPublic)
+        Require(entry.Fields.Any(f => f.Name == "Version" && f.IsLiteral && f.Constant is RatLab.BuildInfo.Version),
+            $"The compiled {entry.Name}.Version must match the build version.");
     var dependencies = entry.CustomAttributes.Where(a => a.AttributeType.FullName == "BepInEx.BepInDependency").ToArray();
     var siblings = module.AssemblyReferences.Where(a => a.Name.StartsWith("RatLab.", StringComparison.OrdinalIgnoreCase)).ToArray();
-    if (name == "RatLab.API")
-        Require(siblings.Length == 0 && dependencies.Length == 0, "API has a reverse dependency.");
-    else
+    var required = new List<(string Assembly, string Id)>();
+    if (name != "RatLab.API")
+        required.Add(("RatLab.API", ApiId));
+    if (name == "RatLab.Rooms")
+        required.Add(("RatLab.MapLoader", MapLoaderId));
+    Require(siblings.Length == required.Count && dependencies.Length == required.Count,
+        $"{name}: expected {required.Count} Rat Lab references and hard dependencies, found {siblings.Length} and {dependencies.Length}.");
+    foreach (var (assembly, guid) in required)
     {
-        Require(siblings.Length == 1 && siblings[0].Name == "RatLab.API" && siblings[0].Version == assemblyVersion,
-            $"{name} must reference only the matching RatLab.API assembly.");
+        Require(siblings.Any(a => a.Name == assembly && a.Version == assemblyVersion),
+            $"{name} must reference {assembly} {assemblyVersion}.");
         // BepInEx 的 (GUID, minimumVersion) 重载设为硬依赖。仅指定 GUID 或传入枚举都没有版本下限。
-        Require(dependencies.Length == 1, $"{name} must declare one Base dependency.");
-        var dependency = dependencies[0].ConstructorArguments;
-        Require(dependency.Count == 2 && dependency[0].Value as string == ApiId &&
-            dependency[1].Value as string == version, $"{name} must require Base {version} as a hard dependency.");
+        Require(dependencies.Any(a => a.Constructor.FullName == "System.Void BepInEx.BepInDependency::.ctor(System.String,System.String)" &&
+            a.ConstructorArguments is { Count: 2 } values && values[0].Value as string == guid && values[1].Value as string == version),
+            $"{name} must require {guid} {version} as a hard dependency.");
     }
     Console.WriteLine($"{name}: BepInPlugin GUID {id} verified.");
     return entry;

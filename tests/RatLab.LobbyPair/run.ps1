@@ -33,7 +33,10 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $missing = $Subdir -ceq 'missing'
     $expected = @($plugins | Where-Object { !$missing -or $_ -cnotmatch 'RatLab\.(Advanced|QoL)\.dll$' })
     if ($Subdir -clike 'maps-*') {
-        $expected += 'BepInEx/plugins/RatLab.Rooms.dll'
+        $expected += @($RatLabMapModules | ForEach-Object { "BepInEx/plugins/$_.dll" })
+        if (Test-Path -LiteralPath "$dir/BepInEx/config/RatLab/Layouts/Practice.room") {
+            throw "The missing-drawing lobby check requires a clean endpoint: $Subdir"
+        }
         $settings = Get-TrioSettings "$dir/BepInEx/config/ratlab.rooms.cfg"
         $selected = if ($Role -ceq 'host') { '0/0/0' } else { '1/2/3' }
         $actual = 'Mode','Room','Screen' | ForEach-Object { $settings["Match/$_"] }

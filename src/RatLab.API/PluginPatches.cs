@@ -19,7 +19,6 @@ public static class PluginPatches
     // 直接覆盖安装包不会移走已停用的插件。只认原来的完整 GUID。
     internal static string RetiredFile(string id) => id switch
     {
-        "ratlab.maploader" => "RatLab.MapLoader.dll",
         "ratlab.multiplayer" => "RatLab.Multiplayer.dll",
         _ => null
     };
@@ -90,6 +89,6 @@ public static class PluginPatches
         string own = Chainloader.PluginInfos[id].Metadata.Version.ToString();
         if (own != Panel.Version)
             throw new InvalidOperationException(
-                $"{id} {own} does not match {Panel.Id} {Panel.Version}. Replace all five Rat Lab DLLs with the same release.");
+                $"{id} {own} does not match {Panel.Id} {Panel.Version}. Replace all six Rat Lab DLLs with the same release.");
     }
 }

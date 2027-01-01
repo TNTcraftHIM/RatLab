@@ -191,15 +191,14 @@ def check_graph(files):
             yield f"RatLab.slnx: {path} appears {count} times, expected {expected}"
 
     api = "src/RatLab.API/RatLab.API.csproj"
+    loader = "extensions/RatLab.MapLoader/RatLab.MapLoader.csproj"
     rooms = "extensions/RatLab.Rooms/RatLab.Rooms.csproj"
     dependencies = {name: [] if name == api else [api] for name in modules}
-    dependencies[rooms] = [api]
-    retired = "extensions/RatLab.MapLoader/RatLab.MapLoader.csproj"
-    if retired in projects:
-        yield f"Retired plugin project: {retired}"
+    dependencies[loader] = [api]
+    dependencies[rooms] = [api, loader]
     # The two solo rooms share sources through SinglePlayer.props. Shipped plugins
     # must not pull those sources back in via a project import or an assembly.
-    plugins = set(dependencies) | {retired, "extensions/Practice/RatLab.Practice.csproj",
+    plugins = set(dependencies) | {"extensions/Practice/RatLab.Practice.csproj",
                                    "extensions/TestRoom/RatLab.TestRoom.csproj"}
     for name in sorted(dependencies.keys() & projects):
         project = ROOT / name

@@ -60,7 +60,7 @@ class ProjectGraph(unittest.TestCase):
                 else:
                     self.assertIn("RatLab.QoL.csproj", "\n".join(self.errors()))
 
-    def test_rooms_depends_only_on_the_api_and_maploader_is_retired(self):
+    def test_maps_require_the_api_and_rooms_also_requires_maploader(self):
         self.assertEqual([], self.errors())
         loader = self.root / "extensions/RatLab.MapLoader/RatLab.MapLoader.csproj"
         rooms = self.root / "extensions/RatLab.Rooms/RatLab.Rooms.csproj"
@@ -71,14 +71,16 @@ class ProjectGraph(unittest.TestCase):
             project.parent.mkdir(parents=True, exist_ok=True)
             project.write_text(f'<Project><ProjectReference Include="{paths}" /></Project>', encoding="utf-8")
 
-        reference(rooms, api)
-        self.assertEqual([], self.errors())
-        for extra in (snapshot, "../../src/RatLab.Advanced/RatLab.Advanced.csproj"):
-            with self.subTest(reference=extra):
-                reference(rooms, f"{api};{extra}")
-                self.assertIn(rooms.name, "\n".join(self.errors()))
-        reference(rooms, api)
         reference(loader, api)
+        reference(rooms, f"{snapshot}; {api}")
+        self.assertEqual([], self.errors())
+        self.assertIn(loader.name, "\n".join(self.errors(omit=loader.name)))
+        for refs in (api, snapshot, f"{api};{snapshot};../../src/RatLab.Advanced/RatLab.Advanced.csproj"):
+            with self.subTest(reference=refs):
+                reference(rooms, refs)
+                self.assertIn(rooms.name, "\n".join(self.errors()))
+        reference(rooms, f"{api};{snapshot}")
+        reference(loader, f"{api};../RatLab.Rooms/RatLab.Rooms.csproj")
         self.assertIn(loader.name, "\n".join(self.errors()))
 
     def test_plugin_cannot_embed_peer_implementation_or_reference_it_as_a_dll(self):

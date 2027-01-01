@@ -1,27 +1,30 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using HarmonyLib;
 using RatLab.API;
+using RatLab.MapLoader;
 using UnityEngine;
 
 namespace RatLab.Rooms;
 
 [BepInPlugin(Id, "Rat Lab Maps & Rooms", Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
+[BepInDependency(Map.Id, Map.Version)]
 [HarmonyPatch]
-internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpeningRoster
+internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLayout, IOpeningRoster
 {
     public const string Id = "ratlab.rooms";
     public const string Version = Panel.Version;
     internal static readonly TextTable Words = new(typeof(RoomsPlugin), "rooms");
     // 餐厅布局从配置反推。旧号在绑定时归并，客机浏览和后台采集不写配置。
-    private const int Restaurant = 0, Shortcut = 1;
+    private const int Restaurant = 0, Shortcut = 1, HostDrawing = 2;
     private const string AdvancedId = "ratlab.advanced";
-    private enum Variant { Original, Random, Manual, Annex }
-    private static readonly string[] Variants = { "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion" };
+    private enum Variant { Original, Random, Manual, Annex, Host }
+    private static readonly string[] Variants = { "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.host-drawing" };
     private static readonly string[] Annexes = { "rooms.random", "rooms.store", "rooms.office",
         "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry" };
     private static readonly string[] Maps = Array.ConvertAll(ShortcutRoute.ManualMaps, map => map.Title);
@@ -30,14 +33,19 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     private static ConfigEntry<int> _mode, _room, _screen;
     private IDisposable _options;
     internal static bool Released => _sync?.Released == true;
-    // 重排不叠加隔断，保留房主原来的开洞选择。切回其他餐厅时自动沿用。
+    internal static bool HostMapSelected => _mode?.Value == HostDrawing;
+    // 菜单只查文件是否存在。开局由 RoomSync 读取并校验本局要发送的同一份内容。
+    private static bool HasDrawing => File.Exists(RoomTemplates.HostPath(Paths.ConfigPath));
+    // 重排和自带图不叠加隔断，保留房主原来的开洞选择。
     private static bool ReorderSelected => _mode.Value == Shortcut && _room.Value >= ShortcutRoute.FirstReorder;
-    internal static int ScreenChoice => ReorderSelected ? 0 : _screen.Value;
+    internal static int ScreenChoice => HostMapSelected || ReorderSelected ? 0 : _screen.Value;
     private static int ExpansionChoice => _mode.Value == Shortcut ? _room.Value + 1 : 0;
-    private static bool WantsMap => _mode.Value == Shortcut || ScreenChoice != 0;
+    private static bool WantsMap => _mode.Value != Restaurant || ScreenChoice != 0;
 
     internal static string ShortcutName(int mode)
     {
+        if (mode == 0)
+            return Words["rooms.host-drawing"];
         int room = ShortcutRoute.NormalizeRoom(ShortcutRoute.Room(mode));
         if (room >= ShortcutRoute.FirstReorder)
             return Words[Maps[ShortcutRoute.ManualIndex(room)]];
@@ -52,11 +60,13 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     {
         Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true),
         Shortcut => ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range, previous),
-        _ => 0
+        HostDrawing => 0,
+        _ => throw new InvalidOperationException("The original restaurant does not negotiate a map.")
     };
 
     internal static bool StillSelected(byte room, int code) =>
-        _mode.Value is Restaurant or Shortcut && ShortcutRoute.Selected(ExpansionChoice, ScreenChoice, room, code);
+        HostMapSelected ? room == 0 && RoomTemplates.IsHostCode(code) :
+            ShortcutRoute.Selected(ExpansionChoice, ScreenChoice, room, code);
 
     private static RoomSync _sync;
     private static bool _return, _returnSent;
@@ -64,7 +74,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     private static uint _loadTicket;
     private static GameCanvas _loadingCanvas;
 
-    private void Awake() => PluginPatches.Install(this, Id, Register, Unregister);
+    private void Awake() => PluginPatches.Install(this, Id, Register, Unregister, Map.Id);
 
     private void Register()
     {
@@ -73,13 +83,6 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     }
 
     private void Unregister() => _options?.Dispose();
-
-    // 旧存档里的自制地图(2)和原房重组(3)升级后回到保持原图(0)，不能落到餐厅布局(1)。
-    private sealed class ModeNumbers : AcceptableValueList<int>
-    {
-        public ModeNumbers() : base(Restaurant, Shortcut) { }
-        public override object Clamp(object value) => value is int mode && mode == Shortcut ? Shortcut : Restaurant;
-    }
 
     // 初次绑定和重载先把旧摆法归入「每晚都不一样」，否则旧编号会退回随机扩建。
     private sealed class RoomNumbers : AcceptableValueList<int>
@@ -91,7 +94,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     private static void BindSettings(ConfigFile config)
     {
         _mode = config.Bind("Match", "Mode", Restaurant,
-            new ConfigDescription(Words["rooms.mode"], new ModeNumbers()));
+            new ConfigDescription(Words["rooms.mode"], new AcceptableValueList<int>(Restaurant, Shortcut, HostDrawing)));
         _room = config.Bind("Match", "Room", 0,
             new ConfigDescription(Words["rooms.variants"], new RoomNumbers()));
         _screen = config.Bind("Match", "Screen", 0,
@@ -105,6 +108,8 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
         Leave();
     }
 
+    bool IGoalOverride.Selected => HostMapSelected && HasDrawing;
+    bool IGoalOverride.Active => BranchRound.OwnsStations;
     bool IOpeningRoster.Locked => BranchRound.Enabled && _sync != null && _sync.Current(GameManager.instance);
     // 客机回执后，任务帧可能先于地图确认。允许预订事件，落点仍只由已生效的房型提供。
     bool IRestaurantLayout.Active => !_return && _sync != null && _sync.Current(GameManager.instance) &&
@@ -155,6 +160,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
 
     private static Variant CurrentVariant => _mode.Value switch
     {
+        HostDrawing => Variant.Host,
         Shortcut when _room.Value == ShortcutRoute.RandomReorder => Variant.Random,
         Shortcut when ReorderSelected => Variant.Manual,
         Shortcut => Variant.Annex,
@@ -166,9 +172,9 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
         if (_room.Value is >= ShortcutRoute.FirstReorder and not ShortcutRoute.RandomReorder)
             _lastManualRoom = _room.Value;
         _mapBrowsePage = -1;
-        if (selected == Variant.Original)
+        if (selected is Variant.Original or Variant.Host)
         {
-            _mode.Value = Restaurant;
+            _mode.Value = selected == Variant.Host ? HostDrawing : Restaurant;
             return;
         }
         int room = selected switch
@@ -189,6 +195,14 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
         var selected = (Variant)Choice(panel, (int)variant, "rooms.choose", Variants);
         if (selected != variant)
             ChangeVariant(selected);
+        if (selected == Variant.Host)
+        {
+            panel.Note(Words.Label("rooms.host-note"));
+            if (!HasDrawing)
+                panel.Note(Words.Label("rooms.host-missing"));
+            panel.Note(Words.Label("rooms.host-folder"));
+            return;
+        }
         string note = "rooms.random-reorder-note";
         if (selected == Variant.Manual)
         {
@@ -305,7 +319,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     {
         if (!WantsMap)
             return "no custom map selected";
-        if (game.LevelThemeVar.Value is not (LevelTheme.Regular or LevelTheme.Holidays))
+        if (!HostMapSelected && game.LevelThemeVar.Value is not (LevelTheme.Regular or LevelTheme.Holidays))
             return $"unsupported theme {game.LevelThemeVar.Value}";
         if (game.CurrentGameState.Value != GameState.InitializingGame)
             return $"game state is {game.CurrentGameState.Value}";
@@ -318,8 +332,9 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
         if (game.CurrentLevel.Id != LevelId.Restaurant)
             return $"level is {game.CurrentLevel.Id}";
         int players = game.NetworkManager.ConnectedClientsIds.Count;
-        if (players is < 2 or > 16)
-            return $"player count {players} out of range 2..16";
+        int maxPlayers = HostMapSelected ? 4 : 16;
+        if (players < 2 || players > maxPlayers)
+            return $"player count {players} out of range 2..{maxPlayers}";
         return null;
     }
 
@@ -377,13 +392,13 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
             Fallback(ineligible);
             return;
         }
-        if (!CompatibleRules)
+        if (!HostMapSelected && !CompatibleRules)
         {
             Fallback("incompatible Advanced rules or lobby version mismatch");
             return;
         }
         if (!_sync.Commit())
-            Fallback("room sync commit rejected");
+            Fallback(_sync.InvalidHostMap ? "invalid host Practice.room" : "room sync commit rejected");
     }
 
     // 如果已发确认的地图局在抽题或绑定时失败，记录完整异常并返厅。NGO 只有在加载回调
@@ -456,8 +471,9 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
     {
         if (WantsMap)
             Debug.LogWarning($"[RatLab.Rooms] Falling back to original restaurant ({reason}).");
+        string note = _sync?.InvalidHostMap == true ? "rooms.host-invalid" : "rooms.fallback";
         Close();
-        _fallback = "rooms.fallback";
+        _fallback = note;
     }
 
     // 原版发送 LevelStart 之前已决定用哪张地图。没有生效包的客机在这里丢弃暂存种子。
@@ -506,7 +522,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IRestaurantLayout, IOpening
         {
             int code = BranchRound.Shortcut;
             if (!_return && ReferenceEquals(_loadingCanvas, GameCanvas.instance) && _sync.Current(game) && !game.IsHost &&
-                BranchRound.Live && (BranchRound.ReorderLayout != 0 || ShortcutRoute.HasScreen(code) ||
+                BranchRound.Live && (BranchRound.OwnsStations || BranchRound.ReorderLayout != 0 || ShortcutRoute.HasScreen(code) ||
                     code == ShortcutRoute.Encode(ShortcutRoute.Pantry)))
                 Panel.Notify(ShortcutName(code));
             _loadingCanvas = null;

@@ -109,7 +109,7 @@ public sealed class LobbySyncTests : IDisposable
     [Fact]
     public void RetiredAndSoloPluginsDoNotAdvertiseEvenIfTheLoaderListsThemAsEnabled()
     {
-        foreach (string id in new[] { "ratlab.maploader", "ratlab.multiplayer", "ratlab.practice", "ratlab.testroom" })
+        foreach (string id in new[] { "ratlab.multiplayer", "ratlab.practice", "ratlab.testroom" })
             ListPlugin(id);
         ListPlugin(Extension);
         const string extra = "ratlab.practice.extra";
@@ -261,7 +261,7 @@ public sealed class LobbySyncTests : IDisposable
         });
         string Manifest(params string[] ids) => string.Join("|",
             ids.OrderBy(id => id, StringComparer.Ordinal).Select(id => id + "=" + Version));
-        string[] bundle = ["ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.qol", "ratlab.rooms"];
+        string[] bundle = ["ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.maploader", "ratlab.qol", "ratlab.rooms"];
         foreach (var id in bundle.Skip(2))
             Add(id);
         // All extension IDs sort before the host modules. At 2049 bytes the

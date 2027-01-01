@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-#if RATLAB_PRACTICE
 using HarmonyLib;
-#endif
 using Koenigz.PerfectCulling;
 using Unity.Netcode;
 using UnityEngine;
@@ -18,13 +16,10 @@ internal static class RoomStations
     public static SinkOverflow Sink { get; private set; }
     public static Interactable Tap { get; private set; }
 
-    private static Pose _bellHome;
-#if RATLAB_PRACTICE
-    private static Pose _sinkHome;
+    private static Pose _bellHome, _sinkHome;
     private static Vector3 _waterHome;
     private static GameObject _furniture;
     private static int _bellCell, _valveCell;
-#endif
     private static readonly Visibility Layout = new();
 
     public static void PlaceBell(Vector3 position)
@@ -41,7 +36,6 @@ internal static class RoomStations
         UpdateBellAlert();
     }
 
-#if RATLAB_PRACTICE
     public static void Place(RoomPlan plan)
     {
         if (plan == null)
@@ -96,12 +90,10 @@ internal static class RoomStations
             throw;
         }
     }
-#endif
 
     private static bool Ready(NetworkBehaviour item) =>
         item && item.IsSpawned && item.NetworkManager == NetworkManager.Singleton;
 
-#if RATLAB_PRACTICE
     private static bool Attached(Component item, Component owner) =>
         item && item.transform.IsChildOf(owner.transform);
 
@@ -115,7 +107,6 @@ internal static class RoomStations
         if (Sink.WaterPlane && Sink.WaterPlaneTarget)
             Sink.WaterPlane.position = Vector3.Lerp(start, Sink.WaterPlaneTarget.position, Sink.FillAmountVar.Value);
     }
-#endif
 
     private static void UpdateBellAlert()
     {
@@ -130,10 +121,8 @@ internal static class RoomStations
     private static void Reveal()
     {
         var moved = new HashSet<Renderer>(Bell.GetComponentsInChildren<Renderer>(true));
-#if RATLAB_PRACTICE
         if (Sink)
             moved.UnionWith(Sink.GetComponentsInChildren<Renderer>(true));
-#endif
         Reveal(moved);
     }
 
@@ -230,31 +219,25 @@ internal static class RoomStations
 
     public static void Restore()
     {
-#if RATLAB_PRACTICE
         if (_furniture)
         {
             _furniture.SetActive(false);
             Object.Destroy(_furniture);
         }
         _furniture = null;
-#endif
         if (Bell)
             Bell.transform.SetPositionAndRotation(_bellHome.position, _bellHome.rotation);
-#if RATLAB_PRACTICE
         if (Sink)
         {
             Sink.transform.SetPositionAndRotation(_sinkHome.position, _sinkHome.rotation);
             SetWater(_waterHome);
         }
-#endif
         Layout.Restore();
         if (Bell || Sink)
             Physics.SyncTransforms();
         UpdateBellAlert();
         Bell = null;
-#if RATLAB_PRACTICE
         Sink = null;
         Tap = null;
-#endif
     }
 }

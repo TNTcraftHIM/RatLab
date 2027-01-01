@@ -20,9 +20,9 @@
 | [Spirit](#通灵师还魂与送笼) | 单独准备三份副本 | 无 | 真人法阵复活、通灵师首死借尸、二死限制和两种复活后的送笼档位 |
 | [Props](#披物和碗分身) | 单独准备三份副本 | 无 | 房主、客机轮流当厨师，核对披物、交接、碗分身和抓鼠 |
 | [Rush](../RatLab.RushTrio/README.md) | 可加 `-GuestChef` | 自动选择厨师所在端的校验脚本 | 普通鼠拉扯、格斗家同次被抱按满 8 次挣脱、追猎 |
-| [LateJoin](#中途加入) | 从同一完整包提取五个插件 | `-JoinMode Roles`、`Tasks`、`Map` 或 `Stock` | 一厨一鼠开局，第三人尝试加入，返厅后三人齐聚 |
+| [LateJoin](#中途加入) | 从同一完整包提取六个插件 | `-JoinMode Roles`、`Tasks`、`Map` 或 `Stock` | 一厨一鼠开局，第三人尝试加入，返厅后三人齐聚 |
 
-仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从同一份完整包取出四个基础插件，`LateJoin` 另取 `RatLab.Rooms`。
+仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从同一份完整包取出四个基础插件，`LateJoin` 另取 `RatLab.MapLoader` 和 `RatLab.Rooms`。
 
 [项目文件](RatLab.LocalTrio.csproj) 按场景直接编译一套 `partial class TrioProbe`。共享部分包含进程隔离、回环连接、日志和退出。启用进阶玩法的场景再共用 [AdvancedRound.cs](AdvancedRound.cs)。新增同类场景时，在对应目录放入场景代码、房主配置和证据检查脚本，在项目文件及共用入口的可选场景列表登记名称。
 

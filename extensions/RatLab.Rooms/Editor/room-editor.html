@@ -93,7 +93,7 @@ button.primary:enabled:hover {background:var(--teal)}
 .actions button:enabled:hover {color:var(--navy)}
 #export {color:var(--navy); background:var(--gold); border-color:var(--gold)}
 .toolbar {padding:16px 0; flex-wrap:wrap}
-.history select {font-size:14px;min-width:110px;max-width:11.5em;padding-inline:8px}
+
 .toolbar label {font-weight:700; margin-right:3px}
 #seed {width:136px; font:600 16px/1.3 var(--mono); padding-inline:10px}
 #notice {margin-bottom:12px; padding:9px 15px; background:var(--cream); border-left:4px solid var(--teal); border-radius:5px; font-size:14px; overflow-wrap:anywhere}
@@ -217,7 +217,7 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   .toolbar>*,.actions {flex:1}
   #generate,#seed {flex:auto}
   .history {justify-content:flex-end;flex-basis:100%}
-  .history select {flex:auto;max-width:none}
+
   aside {grid-template-columns:1fr 1fr; gap:11px; align-items:start}
   .checks {grid-row:1/3; grid-column:2}
   .actions {justify-content:flex-end; gap:8px}
@@ -268,7 +268,7 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   .actions {display:grid;grid-template-columns:1fr 1fr}
   #export {grid-column:1/-1}
   .history {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-  .history select {grid-column:1/-1}
+
   .history button {padding-inline:4px;font-size:12px}
 }
 @media(max-width:360px) {
@@ -321,17 +321,6 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
       <button type="button" id="random"><svg class="icon"><use href="#shuffleIcon"/></svg><span data-text="tool.random"></span></button>
     </form>
     <div class="row history">
-      <select id="example" data-aria-label="tool.samples">
-        <optgroup data-label="tool.built-in">
-          <option value="Quayside" data-text="map.Quayside"></option>
-          <option value="TwinLocks" data-text="map.TwinLocks"></option>
-          <option value="Switchback" data-text="map.Switchback"></option>
-        </optgroup>
-        <optgroup data-label="tool.host">
-          <option value="ScreenedHatch" data-text="map.ScreenedHatch"></option>
-          <option value="SplitDining" data-text="map.SplitDining"></option>
-        </optgroup>
-      </select>
       <button id="sample" data-text="tool.open"></button>
       <button id="exampleTest" data-title="tool.test-tip" data-text="tool.test"></button>
       <button id="undo" data-title="tool.undo-tip" disabled><svg class="icon"><use href="#undoIcon"/></svg><span data-text="tool.undo"></span></button>
@@ -406,16 +395,7 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
       </section>
       <section class="sheet guide">
         <h2 data-text="place-file.title"></h2>
-        <div class="switch row" role="group" data-aria-label="place-file.choose">
-          <button id="soloGuide" aria-pressed="true" data-text="place-file.solo"></button>
-          <button id="hostGuide" aria-pressed="false" data-text="place-file.host"></button>
-        </div>
-        <div id="soloInfo">
-          <p data-text="solo.folder"></p>
-          <p class="path"><code>Layouts/Practice.room</code></p>
-          <p data-text="solo.load"></p>
-        </div>
-        <div id="hostInfo" hidden>
+        <div>
           <p data-text="host.players"></p>
           <p class="path"><code>BepInEx/config/RatLab/Layouts/Practice.room</code></p>
           <p data-text="host.menu"></p>
@@ -429,10 +409,8 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
     <p data-text="online.goal"></p>
     <p data-text="online.install"></p>
     <p data-text="online.folder"></p>
-    <p data-text="online.menu"></p>
     <p data-text="online.pause"></p>
     <p data-text="online.read"></p>
-    <p data-text="online.maps"></p>
   </details>
   <details class="sheet">
     <summary data-text="tiled.title"></summary>
@@ -469,8 +447,8 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
 const locales = ["zh-CN","en"];
 const copy = {
   "page.title": ["自制地图 · Rat Lab 拼房编辑器", "Custom maps · Rat Lab map editor"],
-  "page.about": ["为 Rat Lab 的自制地图绘制整张图。检查鼠路、送笼和守门，导出 Practice.room，供单人试跑或 2～4 人联机。",
-    "Draw a whole map for Rat Lab. Check rat routes, cage runs and guarded doors, then export Practice.room for solo practice or 2–4 players."],
+  "page.about": ["绘制房主自带图。检查鼠路、送笼和守门，导出 Practice.room，供 2～4 人联机。",
+    "Draw a host map for 2–4 players. Check rat routes, cage runs and guarded doors, then export Practice.room."],
   "head.title": ["拼房编辑器", "Map editor"],
   "head.import": ["导入地图", "Import map"],
   "head.import-tip": ["导入 .room 或 Tiled .tmj", "Import a .room or Tiled .tmj file"],
@@ -482,32 +460,17 @@ const copy = {
   "tool.seed-label": ["32 位整数种子", "Seed, a 32-bit whole number"],
   "tool.generate": ["生成地图", "Generate"],
   "tool.random": ["随机", "Random"],
-  "tool.samples": ["选择样例地图", "Choose a sample map"],
-  "tool.built-in": ["插件内置", "Built in"],
-  "tool.host": ["房主自带图", "Host drawing"],
-  "tool.open": ["打开样例", "Open sample"],
+  "tool.open": ["打开地窖双廊", "Open Cellar Split"],
   "tool.test": ["试守样例", "Test sample"],
-  "tool.test-tip": ["打开所选样例，试守一扇门", "Open this sample with one door guarded"],
+  "tool.test-tip": ["打开地窖双廊，试守 C1–D1", "Open Cellar Split with C1–D1 guarded"],
   "tool.undo": ["撤销", "Undo"],
   "tool.undo-tip": ["撤销 (Ctrl+Z)", "Undo (Ctrl+Z)"],
   "tool.redo": ["重做", "Redo"],
   "tool.redo-tip": ["重做 (Ctrl+Y)", "Redo (Ctrl+Y)"],
 
-  "map.Quayside": ["码头", "Quayside"],
-  "map.TwinLocks": ["双闸回廊", "Twin Locks"],
-  "map.Switchback": ["折返廊", "Switchback"],
-  "map.ScreenedHatch": ["传菜窗", "Serving Hatch"],
-  "map.SplitDining": ["分席厅", "Split Dining Room"],
-  "hint.Quayside": ["从水槽到铃，厨师守 F2–F3 后要绕两步。试试改守其他门。",
-    "With F2–F3 guarded, the run from the sink to the bell takes two more moves. Try guarding other doors."],
-  "hint.TwinLocks": ["北廊被守住时，从 E2 钻到 E1 仍是五步。把起点换成水槽，看看连穿两洞的近路。",
-    "With the north hall guarded, slipping through from E2 to E1 still takes five moves. Set the start to the sink to see a shortcut through two rat holes."],
-  "hint.Switchback": ["守 D1–E1 时仍是六步。切回绘制，封住 B2–C2 的洞，再点图面上方的“试守”看看。",
-    "With D1–E1 guarded, the route still takes six moves. Switch to Draw, wall up the hole at B2–C2, then click Guard test above the map."],
-  "hint.ScreenedHatch": ["先开水再去敲铃。守 D3–D4 时要走六步。选“无人守门”，看看穿传菜窗的四步路线。",
-    "Turn on the tap first, then run to the bell. With D3–D4 guarded, that takes six moves. Choose No guard to see the four-move route through the hatch."],
-  "hint.SplitDining": ["守 C2–D2 后去铃要多走两步。切换目标到水槽，同一扇门能拦住两条路吗？",
-    "With C2–D2 guarded, the bell takes two more moves. Now set the goal to the sink. Can one door block both routes?"],
+  "map.CellarSplit": ["地窖双廊", "Cellar Split"],
+  "hint.CellarSplit": ["守住 C1–D1 后，从鼠窝到服务铃要从 5 步绕到 7 步。选“无人守门”对照两条路线。",
+    "Guarding C1–D1 turns the five-move run from the nest to the bell into seven. Choose No guard to compare routes."],
 
   "place.bell": ["服务铃", "Bell"],
   "place.sink": ["水槽", "Sink"],
@@ -524,7 +487,6 @@ const copy = {
 
   "source.seed": ["种子 {0}", "Seed {0}"],
   "source.host": ["{0} · 手绘", "{0} · Hand-drawn"],
-  "source.built-in": ["{0} · 内置", "{0} · Built in"],
   "source.import": ["导入地图", "Imported map"],
   "source.tiled": ["Tiled 地图", "Tiled map"],
 
@@ -667,30 +629,19 @@ const copy = {
   "tmj.fixed": ["Nest 固定 A2，Cage 固定 F3。", "Nest must be at A2 and Cage at F3."],
   "tmj.taken": ["{0} 在同一区内或已有通道。每条房界只可放一个点。", "{0} is inside one zone or already has an opening. Each border takes one point."],
 
-  "file.host": ["这张图由房主带入。请导出 Practice.room，或先在单人练习中试跑。",
-    "The host brings this map. Export Practice.room, or try it in solo practice first."],
   "file.choose": ["请选择 .room 或 Tiled .tmj 文件。", "Choose a .room or Tiled .tmj file."],
   "file.imported": ["已导入 {0}。", "Imported {0}."],
   "file.failed": ["导入失败。 {0} 当前地图已保留。", "Import failed. {0} Your current map is unchanged."],
-  "file.tiled": ["已请求下载 Practice.tmj。用 Tiled 调整后，再导入这里转换为练习地图。",
+  "file.tiled": ["已请求下载 Practice.tmj。用 Tiled 调整后，再导入这里转换为 .room。",
     "Downloading Practice.tmj. Edit it in Tiled, then import it here to turn it into a game map."],
-  "file.solo": ["已请求下载 Practice.room（{0} 字节）。单人试图请放进练习副本的 Layouts 文件夹。",
-    "Downloading Practice.room ({0} bytes). For solo practice, put it in the Layouts folder of your practice copy."],
   "file.online": ["已请求下载 Practice.room（{0} 字节）。组队时只需房主放进联机目录的 BepInEx/config/RatLab/Layouts 文件夹。",
     "Downloading Practice.room ({0} bytes). For multiplayer, only the host puts it in BepInEx/config/RatLab/Layouts in the game folder."],
 
   "place-file.title": ["导出的地图放在哪里？", "Where does the exported map go?"],
-  "place-file.choose": ["选择放置说明", "Choose instructions"],
-  "place-file.solo": ["单人试图", "Solo practice"],
-  "place-file.host": ["房主带图", "Multiplayer"],
-  "solo.folder": ["将导出的图纸放在练习副本里，以下路径从 <code>Rat Game.exe</code> 所在目录算起。",
-    "Put the exported map in your separate practice copy. The path below starts from the folder that contains <code>Rat Game.exe</code>."],
-  "solo.load": ["双击“进入练习房”，选“拼房与自制 → 自制地图”。替换文件后，按 <kbd>H</kbd> 打开菜单，再选一次“自制地图”读图。",
-    "Double-click the practice shortcut, <b>进入练习房</b>, and choose <b>Custom maps → Your map</b>. After replacing the file, press <kbd>H</kbd> to open the menu and choose <b>Your map</b> again to load it."],
-  "host.players": ["自制地图供 2～4 人游玩，含一名真人厨师。全员安装同一份完整包。只有房主需要在联机游戏目录放图。",
-    "Custom maps are for 2–4 players, including one human chef. Everyone installs the same full package. Only the host needs to put the map in the multiplayer game folder."],
-  "host.menu": ["大厅按 F8，打开“地图”页。“地图来源”选“自制地图”，“拼房地图”选“房主自带图”。",
-    "In the lobby, press F8 and open the <b>Maps</b> tab. Set <b>Map source</b> to <b>Custom maps</b> and <b>Room map</b> to <b>Host drawing</b>."],
+  "host.players": ["2～4 人含一名真人厨师。全员装同一份完整包。房主备份旧图，再将导出的图放到游戏目录下的这个位置。",
+    "For 2–4 players, including one human chef. Install the same full package on every PC. The host backs up the old file and saves the export here under the game folder."],
+  "host.menu": ["房主在大厅选择 F8 → 地图 → 餐厅布局 → 房主自带图。客机无需复制文件。",
+    "In the lobby, the host selects F8 → Maps → Restaurant layout → Host drawing. Guests need no map file."],
   "host.rules": ["挑战期间不分职业，固定两项任务。切回餐厅后沿用原设置。",
     "The challenge has two fixed tasks and no roles. Your settings come back when you return to the restaurant."],
 
@@ -701,14 +652,10 @@ const copy = {
     "Everyone installs the same full package. The host picks the original Restaurant Versus mode for 2–4 players, including one human chef. In the lobby, open <kbd>F8</kbd> → <b>Players</b> and check the versions of all six plugins for each player."],
   "online.folder": ["房主将一份导出的地图放到联机游戏目录的 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>。目录不存在时可新建。先备份已有同名文件。客机不用复制、改名或选图。",
     "The host saves one exported map as <code>BepInEx/config/RatLab/Layouts/Practice.room</code> in the multiplayer game folder. Create the folders if they are missing, and back up any file already there. Guests don't need to copy, rename or select anything."],
-  "online.menu": ["房主在大厅按 F8，打开“地图”页。“地图来源”选“自制地图”，“拼房地图”选“房主自带图”。",
-    "In the lobby, the host presses F8 and opens the <b>Maps</b> tab. Set <b>Map source</b> to <b>Custom maps</b> and <b>Room map</b> to <b>Host drawing</b>."],
   "online.pause": ["进入挑战后，本局暂停“职业对抗”和“任务异化”。职业和任务的预设会保留，切回餐厅后继续生效。",
     "The challenge pauses <b>Versus roles</b> and <b>Task variants</b> for that round. Your role and task presets are kept and apply again once you return to the restaurant."],
   "online.read": ["每局开始时只读一次。需要换图时，在下一局前替换文件。文件缺失、无效、超过 1024 字节或地图确认不齐时沿用原版餐厅和餐厅预设。",
     "The game reads the file once at the start of each round. To change maps, replace it before the next round. If the file is missing, invalid or over 1024 bytes, or a player fails to confirm the map, the round uses the original restaurant and your restaurant presets."],
-  "online.maps": ["码头、双闸回廊、折返廊是插件内置图，可直接从菜单选择。传菜窗、分席厅和自己改过的版本要走“房主自带图”。",
-    "Quayside, Twin Locks and Switchback are built in, so you can pick them from the menu. Serving Hatch, Split Dining Room and any map you edited need <b>Host drawing</b>."],
 
   "tiled.title": ["在 Tiled 里编辑 .tmj，再转成 .room", "Edit a .tmj in Tiled, then convert it to .room"],
   "tiled.grid": ["导出 <code>Practice.tmj</code>，用 Tiled 打开。使用「视图 → 吸附 → 吸附到精细网格」，精细网格分为 2 份。默认每格 128 像素，半格 64 像素。",
@@ -743,8 +690,8 @@ const copy = {
     "Click <b>Guard test</b>, start from the nest, bell or sink, and click any door to see the shortest route once it is guarded. One move crosses one cell. Stripes mark cells the rat can't reach from that start. The layout check always starts from the nest and the cage. It works on the flat map and ignores in-game collisions and jumps."],
   "help.seeds": ["生成地图会从输入的种子开始检查，最多尝试 16 次，必要时采用备用种子。图上显示实际采用的编号。手改后请导出保存，种子只会还原原始布局。",
     "<b>Generate</b> checks up to 16 seeds from the one you enter, then falls back to a reserve seed. The number above the map is the seed in use. Export the map after changing it by hand, because a seed only restores the original layout."],
-  "help.keys": ["按 A–H 切换房号，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 导出。若浏览器添加了「(1)」等后缀，请把下载文件重命名为 <code>Practice.room</code>。同一份文件可以分别用于单人试图和组队带图。",
-    "Press A–H to pick a zone, Ctrl+Z to undo, Ctrl+Y to redo and Ctrl+S to export. If your browser adds a suffix such as “(1)”, rename the download to <code>Practice.room</code>. The same file works for solo practice and multiplayer."],
+  "help.keys": ["按 A–H 切换房号，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 导出。若浏览器添加了「(1)」等后缀，请把下载文件重命名为 <code>Practice.room</code>。",
+    "Press A–H to pick a zone, Ctrl+Z to undo, Ctrl+Y to redo and Ctrl+S to export. If your browser adds a suffix such as “(1)”, rename the download to <code>Practice.room</code>."],
   "foot.save": ["离线编辑 · 关闭页面前请导出保存", "Works offline · Export your map before closing this page"]
 };
 let locale = 0;
@@ -764,61 +711,17 @@ const forms = [
   [[0,0],[0,1],[1,1]],  [[0,0],[-1,1],[0,1]]
 ];
 const maxBytes = 1024, header = "RatLab.Rooms/1";
+// 单文件离线打开。verify-room-editor.cjs 比对仓库中的原图和试守路线。
 const sample = `RatLab.Rooms/1
-AAABBC
-DDEBCC
-DFEEGG
-FFHHHG
-bell F1
-valve D4
-doors A1-A2 C1-C2 C1-D1 D2-E2 F2-F3 A3-A4 B2-C2 D2-D3 C3-C4 D3-E3 B4-C4 E4-F4
-holes E1-E2 B3-C3 E3-E4
-`;
-// 单文件离线打开。样例原文和试守路线均由 verify-room-editor.cjs 与仓库文件逐一比对。
-// 起点编号沿用 places 的索引。试守只改变路线预览，不修改出生点或导出内容。
-const examples = new Map([
-  ["Quayside", {from:1, door:"F2-F3", data:sample}],
-  ["TwinLocks", {from:3, door:"C1-D1", data:`RatLab.Rooms/1
 AABCCC
-ABBDDE
-FGGGDE
-FFHHHE
-bell E1
-valve E4
-doors B1-C1 C1-D1 F1-F2 A2-B2 A2-A3 C2-D2 E2-F2 A3-B3 D3-E3 D3-D4 E3-F3 B4-C4 E4-F4
-holes E1-E2 C2-C3 E3-E4
-`}],
-  ["Switchback", {from:3, door:"D1-E1", data:`RatLab.Rooms/1
-ABBBCC
-AADDDC
-EFFFGG
-EEHHHG
-bell F1
-valve E4
-doors A1-B1 B1-B2 C1-C2 D1-E1 A2-A3 C2-C3 E2-F2 F2-F3 A3-B3 D3-D4 E3-E4 B4-C4 E4-F4
-holes B2-C2 B2-B3 E2-E3 D3-E3
-`}],
-  ["ScreenedHatch", {from:1, door:"D3-D4", data:`RatLab.Rooms/1
-AAABBB
-CCDDDE
-CFGGGE
-FFHHHE
+DABBEF
+DGGEEF
+DGHHHF
 bell E1
 valve D4
-doors A1-A2 C1-D1 C1-C2 E1-E2 F1-F2 B2-C2 C2-C3 E2-F2 A3-B3 A3-A4 D3-D4 E3-F3 B4-C4 E4-F4
-holes D2-D3
-`}],
-  ["SplitDining", {from:3, door:"C2-D2", data:`RatLab.Rooms/1
-ABBCCC
-ABDEEE
-AFDGGG
-FFDHHH
-bell F1
-valve D4
-doors A1-B1 C1-C2 D1-D2 F1-F2 A2-B2 C2-D2 D2-D3 E2-E3 A3-B3 A3-A4 C3-D3 E3-E4 F3-F4 B4-C4 C4-D4
-holes B2-C2 B3-C3
-`}]
-]);
+doors A1-A2 C1-D1 F1-F2 A2-B2 B2-B3 C2-C3 E2-F2 A3-B3 D3-D4 E3-F3 A4-B4 B4-C4 E4-F4
+holes E1-E2 B2-C2 D2-D3 C3-D3
+`;
 const cellName = i => letters[i % W] + (Math.floor(i / W) + 1);
 const doorName = e => cellName(e.a) + "-" + cellName(e.b);
 const byteSize = text => new TextEncoder().encode(text).length;
@@ -1527,23 +1430,16 @@ el("generate").onsubmit = event => {
   loadSeed(/^[+-]?\d+$/.test(value) ? Number(value) : NaN);
 };
 el("random").onclick = () => loadSeed(Math.floor(Math.random() * 1000000));
-function loadExample(key, preview = false) {
-  const example = examples.get(key);
-  if (!example) return;
-  el("example").value = key;
-  const external = key === "ScreenedHatch" || key === "SplitDining";
-  showPlacement(external);
-  load(parseRoom(example.data), [external ? "source.host" : "source.built-in", ["map." + key]], null,
-    preview ? ["hint." + key] : external ? ["file.host"] : "");
+function loadSample(preview = false) {
+  load(parseRoom(sample), ["source.host", ["map.CellarSplit"]], null, preview ? ["hint.CellarSplit"] : "");
   if (preview) {
     testing = true;
-    startAt = example.from;
-    held = check.trials.find(t => doorName(t.edge) === example.door);
+    held = check.trials.find(t => doorName(t.edge) === "C1-D1");
     updateMode();
   }
 }
-el("sample").onclick = () => loadExample(el("example").value || "Quayside");
-el("exampleTest").onclick = () => loadExample(el("example").value || "Quayside", true);
+el("sample").onclick = () => loadSample();
+el("exampleTest").onclick = () => loadSample(true);
 el("undo").onclick = () => restore(past, future);
 el("redo").onclick = () => restore(future, past);
 el("edit").onclick = () => { testing = false; updateMode(); };
@@ -1561,15 +1457,6 @@ el("origin").onchange = () => {
   if (startAt === target) target = startAt === 0 ? 1 : 0;
   updateMode();
 };
-
-function showPlacement(host) {
-  el("soloInfo").hidden = host;
-  el("hostInfo").hidden = !host;
-  pressed(el("soloGuide"), !host);
-  pressed(el("hostGuide"), host);
-}
-el("soloGuide").onclick = () => showPlacement(false);
-el("hostGuide").onclick = () => showPlacement(true);
 
 // 文件操作只读用户明确选择的一个文件，先检查长度，再严格解码。导出永远用固定文件名。
 el("import").onclick = () => el("file").click();
@@ -1600,7 +1487,7 @@ function downloadMap(tiled) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-    notify(tiled ? ["file.tiled"] : [el("hostInfo").hidden ? "file.solo" : "file.online", bytes.length]);
+    notify(tiled ? ["file.tiled"] : ["file.online", bytes.length]);
   } catch (error) { notify(reason(error), true); }
 }
 el("export").onclick = () => downloadMap(false);
@@ -1663,11 +1550,7 @@ document.addEventListener("keydown", event => {
 el("zh").onchange = () => speak(0);
 el("en").onchange = () => speak(1);
 buildControls();
-showPlacement(false);
-const pageKey = typeof location === "object" ? location.hash.slice(1) : "";
-const requested = pageKey.replace(/\/guard$/, "");
-if (examples.has(requested)) loadExample(requested, pageKey !== requested);
-else loadSeed(130);
+loadSample(typeof location === "object" && location.hash === "#CellarSplit/guard");
 // 从浏览器语言起步。和游戏词表一样，除中文以外都用英文。
 speak(/^zh\b/i.test(navigator.language) ? 0 : 1);
 </script>

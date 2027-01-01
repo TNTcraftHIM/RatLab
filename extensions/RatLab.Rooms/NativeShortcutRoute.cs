@@ -140,8 +140,9 @@ internal static class ShortcutRoute
         return screen is 0 or 1 || screen == (East(seed) ? 3 : 2);
     }
 
-    internal static bool Known(int code) => Restaurant(code);
-    internal static bool Supports(int code, int players) => Restaurant(code) && players is >= 2 and <= 16;
+    // 0 只用于房主提供完整图纸的对局，不是餐厅变体。旧重组编号 3 仍不接受。
+    internal static bool Known(int code) => code == 0 || Restaurant(code);
+    internal static bool Supports(int code, int players) => Known(code) && players >= 2 && players <= (code == 0 ? 4 : 16);
 
     // 最低位表示节日，次低位在有隔断时表示靠窗开洞。随机保留原候选的朝向位。
     internal static bool East(int seed) => (seed & 2) != 0;

@@ -11,6 +11,7 @@ namespace RatLab.LocalTrio;
 
 // Only the first two clients join the lobby. The third stays at the title screen until
 // both players have independently observed the same live game and the expected locks.
+[BepInDependency("ratlab.maploader")]
 [BepInDependency("ratlab.rooms")]
 public sealed partial class TrioProbe
 {
@@ -81,7 +82,7 @@ public sealed partial class TrioProbe
     private static void VerifyProtocol()
     {
         string channel = (string)Read(_session, "Channel");
-        Require($"fresh five-module lobby channel={channel}", Unlocked && channel == MatchChannel);
+        Require($"fresh six-module lobby channel={channel}", Unlocked && channel == MatchChannel);
     }
 
     private static void SetRules(bool restore)
