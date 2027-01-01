@@ -6,20 +6,33 @@ function Test-KitchenRecords {
         throw "$role r=$round expected $Pattern, got $line"
     }
 
+    # The native prompt, the Unity Use edge and the key release must describe one action.
+    function Read-KitchenKey([string]$Action, [int]$LastFrame) {
+        $bag, $prompt = if ($Action -in 'cut1','cut2') { '[0-3]','割开面粉袋' } else { '-1','烧纸团' }
+        $point = '\(-?\d+\.\d{3}, -?\d+\.\d{3}, -?\d+\.\d{3}\)'
+        $contact = Read-KitchenRecord "kitchen contact=$Action bag=(?<bag>$bag) at=$point eye=$point use=$prompt held=(?<held>\d+)"
+        $press = Read-KitchenRecord "kitchen key=$Action pressed=True use=True frame=(?<frame>[1-9]\d*)"
+        if ([int]$press.frame -le $LastFrame) { throw "Stale Kitchen key frame at $Action." }
+        $release = Read-KitchenRecord "KITCHEN_KEY action=$Action item=(?<held>\d+) key=E"
+        return @{ frame=[int]$press.frame; bag=$contact.bag; contact=$contact.held; held=$release.held }
+    }
+
     $server = $role -ceq 'host'
     $previous = 0
+    $records = '(POOL |KITCHEN_|kitchen (start |devices |contact=|key=)|identity=|RETURN |OK kitchen props )'
     $rounds = ($events -creplace "^$role r=(\d+) .*",'$1') -join ''
-    if ($rounds -cnotmatch '^0+1+2+3+$' -or @($events -cmatch ' r=[03] (KITCHEN_|identity=|RETURN )| r=[0-2] PASS ').Count) {
+    if ($rounds -cnotmatch '^0+1+2+3+$' -or @($events -cmatch " r=[03] $records| r=[0-2] PASS ").Count) {
         throw "Invalid Kitchen round order on $role."
     }
     foreach ($round in 1,2) {
         $rows = @($events -cmatch "^$role r=$round " -creplace "^$role r=$round ",'')
-        $trace = [Collections.Generic.Queue[string]]::new([string[]]@($rows -cmatch '^(POOL |KITCHEN_|identity=|RETURN |OK kitchen props )'))
+        $trace = [Collections.Generic.Queue[string]]::new([string[]]@($rows -cmatch "^$records"))
         $chef = $server -eq ($round -eq 1)
         $owner = 2 - $round
         foreach ($label in 'only the host edits the opening priority','same lobby task options options-0',
             'clean lobby and both Advanced reports','real actors and native restaurant','same world and chosen goals',
-            'fresh kitchen tasks and native input','mouse starts with its original skin','two distinct real paper balls',
+            'kitchen opening cards and theme','kitchen registry and unlocked task frame','kitchen score, hands and flour reset',
+            'mouse starts with its original skin','two distinct real paper balls',
             'duplicate cut awards nothing and does not refresh the white coat','two completed kitchen goals and no extra credit',
             'kitchen requests and replicated progress belong to this round','cleared tasks and local session') {
             $null = Get-ExpandedRecord "^OK $label$"
@@ -29,18 +42,27 @@ function Test-KitchenRecords {
             $null = Get-ExpandedRecord '^OK real draw opens both kitchen tasks$'
         }
         $null = Read-KitchenRecord 'POOL step=1 enabled=1536 lock=0 priority=0 retired=0'
+        $draws = if ($server) { '1/1/True' } else { '0/0/False' }
+        $start = Read-KitchenRecord "kitchen start keyboard=(?<keyboard>True|False) mouse=(?<mouse>True|False) theme=$round need=2 open=1010,1011 draws=$draws features=0 lock=0 points=0"
         $world = Read-KitchenRecord "KITCHEN_WORLD (?<body>epoch=(?<epoch>[1-9]\d*) theme=$round rat=$owner chef=$($round-1) need=2 deck=1010,1011,7,3 stars=3)"
         $epoch = [uint32]$world.epoch
         if ($epoch -eq $previous) { throw "Stale Kitchen epoch on $role." }
         $previous = $epoch
         Compare-ExpandedRecord world $world.body
         $null = Read-KitchenRecord "identity=$($world.body) chefHere=$chef"
+        if (!$chef) {
+            # Batch mode can lack devices. Only the acting peer adds the ones it needs.
+            $keyboard = $start.keyboard -ceq 'False'
+            $mouse = $start.mouse -ceq 'False'
+            $null = Read-KitchenRecord "kitchen devices addedKeyboard=$keyboard addedMouse=$mouse use=True"
+            $key = @{ frame=0 }
+        }
 
         # Replaying the first request sends no new key press and must not open another sack.
         foreach ($stage in 'first','repeat','second') {
             $points = [int]($stage -eq 'second')
             if (!$chef -and $stage -ne 'repeat') {
-                $key = Read-KitchenRecord "KITCHEN_KEY action=cut$(1+$points) item=(?<held>\d+) key=E"
+                $key = Read-KitchenKey "cut$(1+$points)" $key.frame
             }
             $cut = Read-KitchenRecord "KITCHEN_CUT stage=$stage bag=(?<bag>[0-3]) knife=(?<knife>\d+) mask=(?<mask>\d+) white=True stars=$(3-$points) points=$points"
             $bit = 1 -shl [int]$cut.bag
@@ -52,7 +74,8 @@ function Test-KitchenRecords {
             if (($bit -ne $first) -ne ($stage -eq 'second') -or [int]$cut.mask -ne $mask) {
                 throw "Wrong flour bag or mask at $stage."
             }
-            if ($cut.knife -cne $knife -or (!$chef -and $stage -ne 'repeat' -and $key.held -cne $knife)) {
+            if (!$chef -and $stage -ne 'repeat' -and $key.bag -cne $cut.bag) { throw "Wrong target bag at $stage." }
+            if ($cut.knife -cne $knife -or (!$chef -and ($key.held -cne $knife -or $key.contact -cne $knife))) {
                 throw "Wrong knife at $stage."
             }
             Compare-ExpandedRecord "cut-$stage" $cut[0]
@@ -64,13 +87,13 @@ function Test-KitchenRecords {
         $pickups = @($knife)
         foreach ($stage in 'candle','lighter') {
             $amount = if ($stage -eq 'candle') { 1 } else { 2 }
-            if (!$chef) { $key = Read-KitchenRecord "KITCHEN_KEY action=$stage item=(?<held>\d+) key=E" }
+            if (!$chef) { $key = Read-KitchenKey $stage $key.frame }
             $burn = Read-KitchenRecord "KITCHEN_BURN stage=$stage paper=(?<paper>\d+) target=(?<target>\d+) consumed=True kept=True amount=$amount stars=$(3-$amount) points=$amount"
             if (!$items.Add([uint64]$burn.paper) -or !$items.Add([uint64]$burn.target)) {
                 throw "Reused Kitchen object at $stage."
             }
             $held = if ($stage -eq 'candle') { $burn.paper } else { $burn.target }
-            if (!$chef -and $key.held -cne $held) { throw "Wrong held item at $stage." }
+            if (!$chef -and ($key.held -cne $held -or $key.contact -cne $held)) { throw "Wrong held item at $stage." }
             $pickups += $burn.paper
             Compare-ExpandedRecord "burn-$stage" $burn[0]
         }
@@ -78,7 +101,9 @@ function Test-KitchenRecords {
             if (@($rows -cmatch '^INPUT ').Count) { throw 'Unexpected chef input in Kitchen.' }
         } else {
             $null = Get-ExpandedRecord '^OK used sack no longer offered$'
+            $null = Get-ExpandedRecord '^OK mouse is physically beside the selected candle$'
             $null = Get-ExpandedRecord '^OK mouse still holds the second paper over the table$'
+            $null = Get-ExpandedRecord '^OK lighter aimed at a loose dining-table paper$'
             Test-GoalInput PickUpInteractable ($pickups + $held)
         }
         $rat = if ($round -eq 1) { 'one' } else { 'host' }
