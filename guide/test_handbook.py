@@ -8,7 +8,7 @@ from build import board_words, furniture_titles, restaurant_maps
 from role_cards import load_roster, translations
 
 HAN = re.compile(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
-PARTS = {"short", "cost", "caught", "counter"}
+PARTS = {"joke", "cost", "caught", "counter"}
 # Ordinary words such as rat and chef stay free. Every other role name belongs to the word table.
 PLAIN = ("job.none", "job.chef", "job.ghost", "style.none", "duty.")
 
@@ -34,13 +34,15 @@ class HandbookTests(unittest.TestCase):
         spare = [key for key in self.words if key not in expected and not re.fullmatch(r"(rats|chefs)\.\w+", key)]
         self.assertEqual(spare, [])
         for role in self.roles:
-            self.assertTrue({role + ".short", role + ".counter"} <= self.words.keys(), role)
+            self.assertTrue({role + ".joke", role + ".counter"} <= self.words.keys(), role)
         brand.reject_spare_art([*self.roles, "job.none"])
         for path in handbook.PAGES[:4]:
             page = path.read_text(encoding="utf-8")
             for role in self.roles:
                 with self.subTest(page=path.name, role=role):
-                    self.assertEqual(page.count(f"/{role}.svg"), 1)
+                    # The front page shows each role in action. Only the Mole, who has no clip, keeps its icon there.
+                    clip = path.name.startswith("README") and role != "job.mole"
+                    self.assertEqual(page.count(f"/role/{role.split('.')[1]}.webp" if clip else f"/{role}.svg"), 1)
                     self.assertRegex(page, rf'(?:id="|roles[\w.-]*\.md#){role.split(".")[1]}"')
 
     def test_names_and_numbers_are_never_typed_by_hand(self):
