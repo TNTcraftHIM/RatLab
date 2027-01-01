@@ -19,7 +19,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
     public const string Id = "ratlab.rooms";
     public const string Version = Panel.Version;
     internal static readonly TextTable Words = new(typeof(RoomsPlugin), "rooms");
-    // 地图来源和餐厅布局都从原有配置反推。客机浏览、后台采集和旧预设载入都不改配置。
+    // 地图来源和餐厅布局从配置反推。旧号在绑定时归并，客机浏览和后台采集不写配置。
     private const int Restaurant = 0, Shortcut = 1, Shuffle = 2, Remix = 3;
     private const string AdvancedId = "ratlab.advanced";
     private enum Variant { Original, Random, Manual, Annex, Remix }
@@ -150,7 +150,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
         info?.Instance is IRestaurantRules rules && info.Instance && info.Instance.isActiveAndEnabled && info.Metadata?.GUID == AdvancedId &&
         info.Metadata.Version?.ToString() == Version && rules.AllowsLayoutChanges;
 
-    // 每一行的默认都是第一项，配置的默认值也都是 0。
+    // 每行默认选第一项。手选地图的 0 是菜单下标，写入 Room 时按 ManualMaps 取配置号。
     private static int Choice(Panel panel, int value, string title, string[] keys) =>
         panel.Choice(Words, title, value, keys, initial: 0);
 

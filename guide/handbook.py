@@ -10,7 +10,7 @@ from html import escape
 
 from brand import ROLE_ART
 from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers
-from build import ROOMS, restaurant_maps, room_labels
+from build import ROOMS, ROUTE, furniture_titles, reorder_titles, room_array, room_labels
 from role_cards import bindings, chef_presets, load_roster, prompts, source_value, translations, tuning_defaults
 
 ROOT = HERE.parent
@@ -148,10 +148,21 @@ class Handbook:
         return "\n".join((head, "| --- | --- |", *(f"| {name} | {note} |" for name, note in rows)))
 
     def layouts(self):
-        titles, _ = restaurant_maps()
-        keys = [title.removeprefix("rooms.") for title in titles.values()]
-        return "\n\n".join((self.table((f"**{self.label(key)}**", self.label(key + "-note")) for key in keys),
-                            f"**{self.label('random-reorder')}** · {self.label('random-reorder-note')}"))
+        route = ROUTE.read_text(encoding="utf-8")
+        titles, _ = reorder_titles(route)
+        count = len(titles) + len(re.findall(r"\(\s*\d+\s*,", room_array(route, "ExtraFurniture")))
+
+        def describe(key):
+            return f"**{self.rooms[key][self.language]}**", self.rooms[key + "-note"][self.language]
+
+        menu = self.table(describe(key) for key in titles.values())
+        random = " · ".join(describe("rooms.random-reorder"))
+        night = self.label("furniture-layout")
+        note = self.say(f"这 {len(titles)} 个选项共有 {count} 种布局。下面两种要在「{night}」里抽，不能单独手选。",
+                        f"The {len(titles)} choices cover {count} layouts. These two can come up in **{night}**. "
+                        "You can’t pick them individually.")
+        examples = "\n".join("- " + " · ".join(describe(key)) for key in furniture_titles(route).values())
+        return "\n\n".join((menu, random, note, examples))
 
     def expansions(self):
         plugin = (ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")

@@ -6,31 +6,29 @@ namespace RatLab.Rooms;
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
-    // 随机大改从八张手选图里等概率抽。抽中「每晚都不一样」时，再抽这一晚的摆法。
-    private static readonly int[] ReorderPool = { 16, 17, 7, 18, 20, 21, 22, 23 };
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     internal const int LastRoom = 23;
     internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityAnomalyLayout = 15;
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
 
-    // 行序只决定手选顺序。旧配置、线上字节和场景布局各用自己的编号。
+    // 手选顺序和随机大改共用这份名单。旧配置、线上字节和场景布局各用自己的编号。
     internal static readonly (int Room, byte Code, int Layout, string Title)[] ManualMaps =
     {
-        (16, 25, OpenKitchenLayout, "rooms.open-kitchen-layout"),
         (17, 26, GravityAnomalyLayout, "rooms.gravity-layout"),
         (7, 17, 1, "rooms.furniture-layout"),
         (18, 27, 17, "rooms.storm-layout"),
         (20, 29, 22, "rooms.mirror-layout"),
         (21, 30, 23, "rooms.flooded-layout"),
-        (22, 31, 16, "rooms.closing-layout"),
         (23, 32, 24, "rooms.unfinished-layout")
     };
+    private static readonly int[] ReorderPool = ManualMaps.Select(map => map.Room).ToArray();
 
-    // 「每晚都不一样」沿用 7 号的第一种布局，另外七种只保留旧配置与联机映射。
+    // 「每晚都不一样」沿用 7 号的第一种布局，其余摆法保留旧配置与联机映射。
     private static readonly (int Room, byte Code, int Layout)[] ExtraFurniture =
     {
         (8, 18, 2), (9, 19, 3), (10, 20, 4), (12, 21, 8), (13, 22, 9),
-        (14, 23, DispatchLayout), (15, 24, EastLayout)
+        (14, 23, DispatchLayout), (15, 24, EastLayout),
+        (16, 25, OpenKitchenLayout), (22, 31, 16)
     };
     private static readonly (int Room, byte Code, int Layout)[] Reorders =
         ManualMaps.Select(map => (map.Room, map.Code, map.Layout)).Concat(ExtraFurniture).ToArray();
@@ -52,6 +50,14 @@ internal static class ShortcutRoute
                 return i;
         throw new System.ArgumentOutOfRangeException(nameof(room));
     }
+
+    // 单练仍可直达并入「每晚都不一样」的开放厨房和打烊搬家。
+    internal static string ReorderTitle(int room) => room switch
+    {
+        16 => "rooms.open-kitchen-layout",
+        22 => "rooms.closing-layout",
+        _ => ManualMaps[ManualIndex(room)].Title
+    };
 
     private static (int Room, int Layout) Reorder(int code)
     {
@@ -112,7 +118,7 @@ internal static class ShortcutRoute
         return room != 0 ? room : throw new System.ArgumentOutOfRangeException(nameof(code));
     }
 
-    // 复核房主当前选择。八种实际房型都只对应手选 7。
+    // 复核房主当前选择。十种摆法归同一项，手选和随机大改都可选中。
     internal static bool Selected(int expansion, int screen, int code, int seed)
     {
         if (!Restaurant(code) || seed is < 0 or >= RoomPlan.CandidateLimit)

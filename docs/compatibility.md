@@ -89,7 +89,7 @@
 **退役设置或编号。**
 
 - 设置：不再绑定就行，旧值会留在玩家的文件里。这个键名以后不能再用。
-- 撤掉手选地图后，[`ConfigRooms()`](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 会跳过该编号。旧配置里的无效 `Room` 会回到列表首项 0，在单间扩建时表示随机。
+- [地图配置](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)先用 `NormalizeRoom` 归并旧号，再按 `ConfigRooms()` 校验。旧 `Room = 8～10、12～16、22` 归到 7「每晚都不一样」，实际房型和布局号保留。无效编号回到首项 0，在单间扩建时表示随机。
 
 **改 `.room` 语法。** 首行写成 `RatLab.Rooms/2`，另写一份读取。`/1` 的读取、样例和测试都留着。公开常量 `RoomLayout.FormatHeader` 和 `RoomLayout.MaxBytes` 的值不动，新格式另加常量。[编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和[扩展入门](modding.md#4-做一张地图)一起更新。
 

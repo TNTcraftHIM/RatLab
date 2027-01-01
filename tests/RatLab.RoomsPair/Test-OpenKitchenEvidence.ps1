@@ -41,10 +41,14 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
         $actor = if ($owner -eq $id) { 'chef' } else { 'mouse' }
         $built = if ($active) { 2 - $id } else { 0 }
         $preset = if ($id) { 3 } else { [int]$active }
-        $menu = if (!$id -and $active) { 17 } else { 0 }
+        $menu = if (!$id -and $active) { 8 } else { 0 }
         "$p OK reorder state and extra geometry released in lobby"
-        if (!$id) { "$p OK manual open kitchen layout uses the correct menu index" }
-        "$p COMBO_CONFIG case=reorder-16 roles=False tasks=$(!$id -and $tasks) mode=$preset request=$room"
+        if (!$id) { "$p OK open kitchen fixture uses the furniture menu" }
+        "$p COMBO_CONFIG case=reorder-16 roles=False tasks=$(!$id -and $tasks) mode=$preset request=$(if ($active) { 7 } else { 0 })"
+        if (!$id -and $active) {
+            if ($r -eq 2) { "$p FURNITURE_FIXTURE previous=25 input=0" }
+            "$p FURNITURE_CONTROLLED code=25"
+        }
         if (!$id) { "$p COMBO_OFFER code=$code" }
         if ($active) { "$p OK control blocked under loading mask after map release and restored on play" }
         "$p REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
@@ -194,7 +198,10 @@ $sharedMutations = @(
     @('distance=1950','distance=800'),
     @('peak=68','peak=210'),
     @('at=690,0,-1345','at=580,0,-1345'),
-    @('menu=17','menu=16')
+    @('request=7','request=16'),
+    @('FURNITURE_CONTROLLED code=25','FURNITURE_CONTROLLED code=31'),
+    @('FURNITURE_FIXTURE previous=25','FURNITURE_FIXTURE previous=17'),
+    @('menu=8','menu=17')
 )
 foreach ($m in $sharedMutations) {
     $bh = $origHost.Replace($m[0], $m[1])
@@ -205,6 +212,21 @@ foreach ($m in $sharedMutations) {
     try { & $checker -Destination $dir -Token $token -PluginVersion $version }
     catch { $rejected++; continue }
     throw "Accepted invalid open-kitchen mutation: $($m[1])"
+}
+
+# Site 37 was previously tested in the random overhaul fixture. Room 7 now supplies this map.
+foreach ($role in 'host','one') {
+    $log = if ($role -eq 'host') { $origHost } else { $origOne }
+    $badWine = $log.Replace('placement=9 storage=False altar=-1186,45,33 wine=280,222,-795',
+        'placement=265 storage=False altar=-1186,45,33 wine=-78,115,-222').Replace('/None/None/9','/None/None/265')
+    Set-Content -LiteralPath "$dir/$token-$role.log" -Value $badWine
+}
+try {
+    & $checker -Destination $dir -Token $token -PluginVersion $version
+    throw 'Accepted wine on the turned island.'
+} catch {
+    if ($_.Exception.Message -cne 'Turned kitchen island cannot support site 37.') { throw }
+    $rejected++
 }
 
 # Peer-mismatch checks: different tab count and different gift count across peers.

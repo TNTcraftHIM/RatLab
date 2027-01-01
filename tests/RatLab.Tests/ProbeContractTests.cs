@@ -284,9 +284,32 @@ public sealed class ProbeContractTests
     [Fact]
     public void RoomsPairManualMapsMatchShortcutRoute()
     {
-        Assert.Equal(new[] { 16, 17, 7, 18, 20, 21, 22, 23 }, ShortcutRoute.ManualMaps.Select(map => map.Room));
-        Assert.Equal((7, (byte)17, 1, "rooms.furniture-layout"), ShortcutRoute.ManualMaps[2]);
-        // RoomsPair checks physical layouts. Eight of them share one menu entry.
+        string probe = File.ReadAllText(Path.Combine(Root, "tests/RatLab.RoomsPair/Reorder.cs"));
+        int[] ProbeOrder(string field)
+        {
+            var values = Regex.Match(probe, $@"\b{field}\s*=\s*\{{([\d,\s]+)\}}").Groups[1].Value;
+            return values.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToArray();
+        }
+
+        int[] rooms = { 17, 7, 18, 20, 21, 23 };
+        Assert.Equal(rooms, ProbeOrder("ManualRoomOrder"));
+        Assert.Equal(rooms, ShortcutRoute.ManualMaps.Select(map => map.Room));
+        Assert.Equal(Enumerable.Range(0, rooms.Length), rooms.Select(ShortcutRoute.ManualIndex));
+        Assert.Equal((7, (byte)17, 1, "rooms.furniture-layout"), ShortcutRoute.ManualMaps[1]);
+
+        // RoomsPair supplies a draw index for each physical layout behind room 7.
+        int[] furniture = { 17, 18, 19, 20, 21, 22, 23, 24, 25, 31 };
+        Assert.Equal(furniture, ProbeOrder("FurnitureCodes"));
+        Assert.Equal(furniture, Enumerable.Range(0, 256).Where(ShortcutRoute.IsFurniture));
+        for (int i = 0; i < furniture.Length; i++)
+            Assert.Equal(furniture[i], (int)ShortcutRoute.Choose(7, false, (_, _) => i));
+        foreach (var (room, code, layout) in new[] { (16, 25, 13), (22, 31, 16) })
+        {
+            Assert.Equal(room, ShortcutRoute.Room(code));
+            Assert.Equal(layout, ShortcutRoute.ReorderLayout(code));
+            Assert.Equal(1, ShortcutRoute.ManualIndex(ShortcutRoute.NormalizeRoom(room)));
+        }
+
         int expectedCount = Enumerable.Range(0, 256).Select(ShortcutRoute.ReorderLayout)
             .Where(layout => layout != 0).Distinct().Count();
         Assert.Equal(15, expectedCount);

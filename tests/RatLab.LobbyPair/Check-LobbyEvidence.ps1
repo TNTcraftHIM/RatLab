@@ -234,21 +234,21 @@ if ((Get-LobbyLabel 'host.fast-poison') -cne '快速下药' -or (Get-LobbyLabel 
 $pausedNote = Get-LobbyLabel 'home.challenge'
 $challengeNote = '这种图只有两项固定任务，也不分职业。换回餐厅后，原来的设置还在。'
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
-$checks = '111000','116000','10000','30000','20000','00000'
-$allMaps = '111000','116000','10000','11000','12000','13000','14000','15000','16000',
+$checks = '111000','117000','10000','30000','20000','00000'
+$allMaps = '111000','117000','10000','11000','12000','13000','14000','15000','16000',
     '15000','14000','13000','12000','11000','10000',
     '30000','30100','30200','30300','30400','30500','30600','30500','30400','30300','30200','30100','30000',
     '20000','20010','20020','20030','20040','20030','20020','20010','20000','00000'
 $dividerSteps = '00001','00002','00003','00002','111002',
-    '116002','117002','17002','118002','120002','121002','122002','123002',
-    '122002','121002','120002','118002','17002','117002','116002',
-    '111002','011002','211002','011002','111002','116002',
+    '117002','17002','118002','120002','121002','123002',
+    '121002','120002','118002','17002','117002',
+    '111002','011002','211002','011002','111002','117002',
     '10002','10001','10000','10001','10002','11002','12002','13002','14002','15002','16002',
     '36002','10002','30002','20002','00002','00001','00000'
 $reorders = @{'1700'='rooms.furniture-layout'; '11100'='rooms.random-reorder'
-    '11600'='rooms.open-kitchen-layout'; '11700'='rooms.gravity-layout'
+    '11700'='rooms.gravity-layout'
     '11800'='rooms.storm-layout'; '12000'='rooms.mirror-layout'
-    '12100'='rooms.flooded-layout'; '12200'='rooms.closing-layout'; '12300'='rooms.unfinished-layout'}
+    '12100'='rooms.flooded-layout'; '12300'='rooms.unfinished-layout'}
 function Get-MapTags([string]$Code, [int]$Screen) {
     $type = [int]::Parse($Code[0])
     $room = [int]$Code.Substring(1,$Code.Length - 3)
@@ -296,20 +296,21 @@ function Get-MapTags([string]$Code, [int]$Screen) {
 $browserPlan = @(
     '00003 桌间隔断< 0', '00000 桌间隔断> 0', '30000 餐厅布局< 0', '30600 房间布局< 0',
     '30000 房间布局> 0', '00000 餐厅布局> 0', '20000 地图来源< 0', '20040 拼房地图< 0',
-    '20000 拼房地图> 0', '00000 地图来源> 0', '111000 餐厅布局> 0', '116000 餐厅布局> 0',
-    '116000 open 1', '123000 地图< 2', '116000 地图> 1', '116000 next 2',
-    '116000 next 1', '116000 close 0', '116000 open 1', '120000 pick5 0',
-    '120000 open 1', '121000 地图> 2', '121000 pick6 0', '121000 open 2',
-    '122000 pick7 0', '122000 open 2', '111000 餐厅布局< 0', '122000 餐厅布局> 0',
+    '20000 拼房地图> 0', '00000 地图来源> 0', '111000 餐厅布局> 0', '117000 餐厅布局> 0',
+    '117000 open 1', '123000 地图< 2', '117000 地图> 1', '117000 next 2',
+    '117000 next 1', '117000 close 0', '117000 open 1', '121000 pick5 0',
+    '121000 open 1', '123000 地图> 2', '123000 pick6 0', '123000 open 2',
+    '121000 地图< 1', '121000 next 2', '123000 pick6 0', '123000 open 2',
+    '111000 餐厅布局< 0', '123000 餐厅布局> 0',
     '10000 餐厅布局> 0', '16000 扩建房间< 0', '10000 扩建房间> 0', '30000 餐厅布局> 0',
-    '00000 餐厅布局> 0', '111000 餐厅布局> 0', '122000 餐厅布局> 0', '122000 open 2',
-    '222000 地图来源> 0', '022000 地图来源< 0', '111000 餐厅布局> 0', '122000 餐厅布局> 0',
-    '122000 open 2', '122000 next 1', '116000 pick1 0', '10000 餐厅布局> 0',
+    '00000 餐厅布局> 0', '111000 餐厅布局> 0', '123000 餐厅布局> 0', '123000 open 2',
+    '223000 地图来源> 0', '023000 地图来源< 0', '111000 餐厅布局> 0', '123000 餐厅布局> 0',
+    '123000 open 2', '123000 next 1', '117000 pick1 0', '10000 餐厅布局> 0',
     '30000 餐厅布局> 0', '00000 餐厅布局> 0'
 )
 $browser = @{}
-$manualKeys = @('rooms.open-kitchen-layout','rooms.gravity-layout','rooms.furniture-layout',
-    'rooms.storm-layout','rooms.mirror-layout','rooms.flooded-layout','rooms.closing-layout','rooms.unfinished-layout')
+$manualKeys = @('rooms.gravity-layout','rooms.furniture-layout','rooms.storm-layout',
+    'rooms.mirror-layout','rooms.flooded-layout','rooms.unfinished-layout')
 $choiceKeys = @{
     'rooms.select' = 'rooms.original','rooms.title'
     'rooms.choose' = 'rooms.off','rooms.random-reorder','rooms.manual','rooms.expansion','rooms.remix'
@@ -829,15 +830,16 @@ foreach ($role in 'host','one') {
     if ($maps) {
         $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
         $null = Get-LobbyRecord ' OK all first-release configuration keys remain bound$'
-        foreach ($route in '7 code 17 layout 1','16 code 25 layout 13','17 code 26 layout 15',
-            '18 code 27 layout 17','20 code 29 layout 22','21 code 30 layout 23','22 code 31 layout 16','23 code 32 layout 24') {
+        foreach ($route in '17 code 26 layout 15','7 code 17 layout 1','18 code 27 layout 17',
+            '20 code 29 layout 22','21 code 30 layout 23','23 code 32 layout 24') {
             $null = Get-LobbyRecord " OK manual room $route$"
         }
-        foreach ($draw in '0 code 25','1 code 26','3 code 27','4 code 29','5 code 30','6 code 31','7 code 32') {
+        foreach ($draw in '0 code 26','2 code 27','3 code 29','4 code 30','5 code 32') {
             $null = Get-LobbyRecord " OK random overhaul draw $draw$"
         }
         foreach ($draw in '0 code 17 layout 1','1 code 18 layout 2','2 code 19 layout 3','3 code 20 layout 4',
-            '4 code 21 layout 8','5 code 22 layout 9','6 code 23 layout 11','7 code 24 layout 12') {
+            '4 code 21 layout 8','5 code 22 layout 9','6 code 23 layout 11','7 code 24 layout 12',
+            '8 code 25 layout 13','9 code 31 layout 16') {
             $null = Get-LobbyRecord " OK shuffled furniture draw $draw$"
         }
         foreach ($state in $states.Keys) {
@@ -852,8 +854,8 @@ foreach ($role in 'host','one') {
     } else {
         if ($lines -cmatch ' (?:map|browser) stage=') { throw 'Unexpected map selections.' }
     }
-    if (@($lines -cmatch ' OK random overhaul draw ').Count -ne 7 * [int]$maps) { throw "Wrong random overhaul size $role" }
-    if (@($lines -cmatch ' OK shuffled furniture draw ').Count -ne 8 * [int]$maps) { throw "Wrong shuffled furniture size $role" }
+    if (@($lines -cmatch ' OK random overhaul draw ').Count -ne ($manualKeys.Count - 1) * [int]$maps) { throw "Wrong random overhaul size $role" }
+    if (@($lines -cmatch ' OK shuffled furniture draw ').Count -ne 10 * [int]$maps) { throw "Wrong shuffled furniture size $role" }
     if (@($lines -cmatch ' OK manual room ').Count -ne $manualKeys.Count * [int]$maps) { throw "Unexpected manual rooms $role" }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'

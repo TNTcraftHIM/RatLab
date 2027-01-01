@@ -24,14 +24,18 @@ public sealed partial class TrioProbe
     private static bool ShuffledFurniture => _scenario == "shuffled-furniture";
     private static bool ReorderCase => ShuffledFurniture || NewMapCase || GravityAnomalyCase || OpenKitchenCase || EastLoopCase || DispatchCase || ReorderTasks || _scenario is "reorder" or "reorder-all";
     private static int ReorderRoom => _round == ComboRounds ? 0 :
-        ShuffledFurniture ? (_round == 3 ? 16 : 7) :
+        ShuffledFurniture ? (_round == 3 ? 17 : 7) :
         NewMapCase ? (_scenario == "reorder-new" ? new[] { 18, 20, 21, 22 }[_round - 1] : int.Parse(_scenario.Substring(8))) :
         GravityAnomalyCase ? 17 : OpenKitchenCase ? 16 : EastLoopCase ? 15 :
         DispatchCase ? 14 : FourTablesCase ? (_scenario == "reorder-12" ? 12 : 13) :
         ReorderTasks ? 6 + _round :
         _round == 1 ? 7 : _round == 2 ? 9 : 8;
-    private static bool FixedFurniture => ReorderCase && !ShuffledFurniture && ReorderRoom is 7 or 8 or 9 or 10 or 12 or 13 or 14 or 15;
-    private static bool ExpectedDraw(int code) => ReorderRoom == 7 ? code is >= 17 and <= 24 : code is 25 or 26;
+    private static readonly int[] ManualRoomOrder = { 17, 7, 18, 20, 21, 23 };
+    private static readonly int[] FurnitureCodes = { 17, 18, 19, 20, 21, 22, 23, 24, 25, 31 };
+    private static bool FixedFurniture => ReorderCase && !ShuffledFurniture && ReorderRoom is >= 7 and <= 10 or >= 12 and <= 16 or 22;
+    private static int ReorderRequest => FixedFurniture ? 7 : ReorderRoom;
+    // ReorderTasks switches from the fourth furniture fixture to a natural draw, excluding all of room 7.
+    private static bool ExpectedDraw(int code) => ReorderRoom == 7 ? FurnitureCodes.Contains(code) : code is 26 or 27 or 29 or 30 or 32;
     private static int _previousFurniture = -1;
     private static bool BackMoved => ActualRoom is 17 or 19 or 20 or 22;
     private static bool LongTableMoved => ActualRoom is 18 or 19 or 20;
@@ -48,19 +52,12 @@ public sealed partial class TrioProbe
     // Only supply the draw input. The real selector, offer, build and checks run unchanged.
     private static void SupplyFurnitureDraw(int room, ref Func<int, int, int> range, ref byte previous)
     {
-        if (ReorderTasks && room == 11)
-        {
-            // 这一局只核对开放厨房和失重厅的任务摆位，它们排在抽签的前两位。
-            int pick = UnityEngine.Random.Range(0, 2);
-            range = (_, _) => pick;
-            return;
-        }
         if (!FixedFurniture || room != 7)
             return;
         int code = ComboCode;
-        // The dispatch and east-loop fixtures intentionally repeat one layout with different rules.
+        // These fixtures intentionally repeat one layout with different rules.
         // Clear only this invocation's exclusion input. Do not write the host's round history.
-        if ((DispatchCase || EastLoopCase) && previous == code)
+        if ((DispatchCase || EastLoopCase || OpenKitchenCase || _scenario == "reorder-22") && previous == code)
         {
             Log($"FURNITURE_FIXTURE previous={previous} input=0");
             previous = 0;
@@ -68,7 +65,7 @@ public sealed partial class TrioProbe
         int excluded = previous;
         range = (min, max) =>
         {
-            var choices = Enumerable.Range(17, 8).Where(c => c != excluded).ToArray();
+            var choices = FurnitureCodes.Where(c => c != excluded).ToArray();
             int index = Array.IndexOf(choices, code);
             Require(min == 0 && max == choices.Length && index >= 0, "requested furniture is eligible in the live draw");
             Log($"FURNITURE_CONTROLLED code={code}");
@@ -79,15 +76,15 @@ public sealed partial class TrioProbe
     private static void ConfigureReorder()
     {
         CheckReorderReset();
-        if (Host && FixedFurniture && _round == 1)
+        if (Host && (FixedFurniture || _scenario == "reorder-new") && _round == 1)
             new Harmony("test.rooms17.offline").Patch(AccessTools.Method(_rooms.GetType("RatLab.Rooms.ShortcutRoute", true), "Choose"),
                 prefix: new HarmonyMethod(typeof(TrioProbe), nameof(SupplyFurnitureDraw)));
         if (Host && (FixedFurniture || ShuffledFurniture))
-            Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (FixedFurniture ? 8 : ReorderRoom == 0 ? 0 : ReorderRoom + 1),
+            Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRequest == 0 ? 0 : ReorderRequest + 1),
                 "lobby accepted the requested map");
         var supports = AccessTools.Method(_rooms.GetType("RatLab.Rooms.NativeReorder", true), "Supports");
-        // 手选 8 张。「每晚都不一样」占一项，联机仍能抽到全部八种实际布局。
-        Require(((Array)Rooms("ShortcutRoute", "ManualMaps")).Length == 8 &&
+        var maps = ((int Room, byte Code, int Layout, string Title)[])Rooms("ShortcutRoute", "ManualMaps");
+        Require(maps.Select(m => m.Room).SequenceEqual(ManualRoomOrder) &&
             Enumerable.Range(0, 25).All(i => (bool)supports.Invoke(null, new object[] { i }) ==
             (i is 1 or 2 or 3 or 4 or 8 or 9 or 11 or 12 or 13 or 15 or 16 or 17 or 22 or 23 or 24)),
             "only the 15 multiplayer layouts are available");
@@ -95,8 +92,8 @@ public sealed partial class TrioProbe
             Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 15 ? 8 : 0),
                 "manual east layout uses the correct menu index");
         if (OpenKitchenCase && Host)
-            Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 16 ? 17 : 0),
-                "manual open kitchen layout uses the correct menu index");
+            Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 16 ? 8 : 0),
+                "open kitchen fixture uses the furniture menu");
         if (GravityAnomalyCase && Host)
             Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 17 ? 18 : 0),
                 "manual gravity anomaly layout uses the correct menu index");
@@ -163,6 +160,7 @@ public sealed partial class TrioProbe
             (bool)Rooms("NativeReorder", "WithOpenKitchen") == kitchen &&
             (bool)Rooms("NativeReorder", "WithGravityAnomaly") == (layout == 15) &&
             (bool)Rooms("NativeOpenKitchen", "Active") == kitchen &&
+            (bool)Rooms("NativeClosingTime", "Active") == (layout == 16) &&
             (bool)Rooms("NativeGravityAnomaly", "Active") == (layout == 15) &&
             (Rooms("NativeAnnex", "_root") != null) == (layout is 11 or 12),
             "selected restaurant layout with no challenge stations and only the expected room shell");

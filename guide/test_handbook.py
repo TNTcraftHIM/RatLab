@@ -4,7 +4,7 @@ import unittest
 
 import brand
 import handbook
-from build import board_words
+from build import board_words, furniture_titles, restaurant_maps
 from role_cards import load_roster, translations
 
 HAN = re.compile(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
@@ -76,6 +76,20 @@ class HandbookTests(unittest.TestCase):
             text = written_by_hand(path)
             names = {part for bold in re.findall(r"\*\*(.+?)\*\*", text) for part in bold.split(" → ")} | set(re.findall("「(.+?)」", text))
             self.assertEqual(names - {"F8"} - rooms, set(), path.name)
+
+    def test_only_selectable_maps_are_listed_in_the_pick_table(self):
+        rooms = translations("rooms.tsv", handbook.ROOMS)
+        manual, _ = restaurant_maps()
+        examples = furniture_titles()
+        for path, language in zip(handbook.PAGES[4:], (handbook.EN, handbook.ZH)):
+            with self.subTest(page=path.name):
+                page = path.read_text(encoding="utf-8")
+                block = next(match[0] for match in handbook.BLOCK.finditer(page) if match[2] == "layouts")
+                self.assertEqual(re.findall(r"^\| \*\*(.+?)\*\* \|", block, re.M),
+                                 [rooms[key][language] for key in manual.values()])
+                self.assertEqual(re.findall(r"^- \*\*(.+?)\*\* ·", block, re.M),
+                                 [rooms[key][language] for key in examples.values()])
+                self.assertIn("6 choices cover 15 layouts" if language == handbook.EN else "6 个选项共有 15 种布局", block)
 
 
 if __name__ == "__main__":

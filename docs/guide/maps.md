@@ -12,16 +12,19 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Rest
 
 | Name | What changes |
 | --- | --- |
-| **Open Kitchen** | The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom. |
-| **Gravity Hall** | The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef cuts them off below. |
-| **Different Every Night** | The restaurant opens with a different layout each round. Tables and chairs move, rooms swap places, or an extra room appears. |
+| **Gravity Hall** | Rats jump from the ramp across five platforms to the north windows. The chef can cut them off below. |
+| **Different Every Night** | Each round picks one of ten layouts, including Open Kitchen and Closing Time. No layout repeats back to back. |
 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | **Mirror Hall** | A second dining room hangs overhead. Cut rats off where the aisles cross. Look up to spot anyone behind the bar. |
-| **Sinking Bistro** | The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water. |
-| **Closing Time** | Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom. |
+| **Sinking Bistro** | Deep water to the north, dry floor to the south. Each task raises the water. The view turns teal as waves cover the camera. |
 | **Unfinished Diner** | A crack splits the dining room in two. In the white half, rats run through furniture or stand on top of it, and the chef walks around. The halves swap every 18–32s. |
 
-**Random overhaul** · One of the eight maps you can pick, drawn at random. Never the same one twice in a row.
+**Random overhaul** · One of the six maps you can pick, drawn at random. Never the same one twice in a row.
+
+The 6 choices cover 15 layouts. These two can come up in **Different Every Night**. You can’t pick them individually.
+
+- **Open Kitchen** · The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom.
+- **Closing Time** · Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
 
 <!-- layouts:end -->
 

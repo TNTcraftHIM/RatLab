@@ -2,9 +2,9 @@
 function Assert-OpenKitchen([hashtable]$World, [string]$Side, [string]$Actor) {
     $active = $room -eq 16
     $holidays = $theme -eq 2
-    $expectedMenu = if ($Side -ceq 'host' -and $active) { 17 } else { 0 }
+    $expectedMenu = if ($Side -ceq 'host' -and $active) { 8 } else { 0 }
     if ($Side -ceq 'host') {
-        $null = Read-ComboLine host $round 'OK manual open kitchen layout uses the correct menu index'
+        $null = Read-ComboLine host $round 'OK open kitchen fixture uses the furniture menu'
     }
 
     $null = Read-ComboLine $Side $round 'OK open kitchen Tab floor plan omits the map title'

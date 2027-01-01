@@ -134,21 +134,23 @@
 | 22 | 两间房，四张桌 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 13` 归一到 7），`ReorderLayout = 9`，四桌换位并对调后场，长桌原位 |
 | 23 | 三门配货间 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 14` 归一到 7），`ReorderLayout = 11`，保留长桌 |
 | 24 | 环廊餐厅 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 15` 归一到 7），`ReorderLayout = 12`，同时开放书柜北廊 |
-| 25 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs) | `Room = 16`，`ReorderLayout = 13`，可手选或由 11 抽取 |
+| 25 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs) | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 16` 归一到 7），`ReorderLayout = 13` |
 | 26 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) | `Room = 17`，`ReorderLayout = 15`，可手选或由 11 抽取 |
-| 27 | 血月烛海 | `Room = 18`，`ReorderLayout = 17`，仅手选 |
-| 29 | 盗梦镜厅 | `Room = 20`，`ReorderLayout = 22`，仅手选 |
-| 30 | 沉船餐厅 | `Room = 21`，`ReorderLayout = 23`，仅手选 |
-| 31 | 打烊搬家 | `Room = 22`，`ReorderLayout = 16`，仅手选 |
-| 32 | 没画完的餐厅 | `Room = 23`，`ReorderLayout = 24`，仅手选 |
+| 27 | 血月烛海 | `Room = 18`，`ReorderLayout = 17`，可手选或由 11 抽取 |
+| 29 | 盗梦镜厅 | `Room = 20`，`ReorderLayout = 22`，可手选或由 11 抽取 |
+| 30 | 沉船餐厅 | `Room = 21`，`ReorderLayout = 23`，可手选或由 11 抽取 |
+| 31 | 打烊搬家 | 由 `Room = 7`「每晚都不一样」抽取（旧配置 `Room = 22` 归一到 7），`ReorderLayout = 16` |
+| 32 | 没画完的餐厅 | `Room = 23`，`ReorderLayout = 24`，可手选或由 11 抽取 |
 
 [房型编码](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)拒绝旧房型 1、2 和未定义值。房主提议前抽定实际房型，提交前按当前选择和有效隔断值复核。客机不重抽。
 
 - 「单间扩建 → 扩建房间」选随机，只接受网络房型 4～8、10～14。传菜间须指定。
-- 「随机大改」保存 `Room = 11`，从八张手选图里等概率抽，避开本次开房里上一局用过的那张。抽中 7 号时，再从 8 种摆法里抽一种。提议和复核接受网络房型 17～27 和 29～32。
-- 「手选地图 → 地图」按 `ShortcutRoute.ManualMaps` 排列，共 8 项。下标 0～7 依次映射 `Room = 16、17、7、18、20、21、22、23`。其中 `Room = 7`「每晚都不一样」每局从 8 套布局（网络房型 17～24）中无连续重复地抽一种并直接发送该局实际房型，不新增网络房型或消息字段；旧配置保存的 `Room = 8～10、12～15` 均归一到 `Room = 7`。网络房型 27、29～32 仅能手选。所有重排的有效隔断值均为 0。
+- 「手选地图 → 地图」按 [ShortcutRoute.ManualMaps](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 排列，下标 0～5 依次对应 `Room = 17、7、18、20、21、23`。旧配置的 8～10、12～16、22 在校验前归入 7。所有重排的有效隔断值均为 0。
+- 「每晚都不一样」（`Room = 7`）从十种摆法中等概率抽取，对应网络房型 17～25、31。上次重排也出自 7 号时，排除那次的实际房型。开放厨房和打烊搬家仍发送 25 和 31。
+- 「随机大改」（`Room = 11`）与手选共用六个选项。房主先排除上次重排所属的选项，再从余下选项中等概率抽取。抽中 7 号才再抽摆法。没有上次重排记录时，每项概率为 1/6，7 号内每种摆法的总概率为 1/60。
+- [RoomSync.AllowRelease](../extensions/RatLab.Rooms/RoomSync.cs) 在全员建图成功后由房主记录实际房型。提议和复核沿用房型 17～27、29～32，不增加消息字段。
 
-`RoomsPlugin.ExpansionChoice` 在 `Mode = 1` 时仍用 `Room + 1` 做内部复核。大厅快照只同步当前选项名和可选标签，例如随机大改用 `@rooms.choose|rooms.random-reorder`，手选开放厨房用 `@rooms.map|rooms.open-kitchen-layout`。
+`RoomsPlugin.ExpansionChoice` 在 `Mode = 1` 时仍用 `Room + 1` 做内部复核。大厅快照只同步当前选项名和可选标签，例如随机大改用 `@rooms.choose|rooms.random-reorder`，手选「每晚都不一样」用 `@rooms.map|rooms.furniture-layout`。
 
 [地图列表](../extensions/RatLab.Rooms/RoomsPlugin.cs)的展开、收起和翻页使用 `Panel.Button`，不增加快照行或网络字段。重新选择当前地图也不改配置。用箭头或列表改选后，`C` 行仍只给出选中项。只有实际开局时才按[地图握手](#确认与回退)发送房型与种子。
 

@@ -189,7 +189,7 @@
 | 桌间隔断长 3.50、高 2.88 米，只留一个鼠洞 | `NativeDiningScreen.cs Add` | 实测 | [双端跑过](../history/verification-to-v53.md)，鼠能穿，厨师要绕 | 重跑 RoomsPair |
 | 扩建房每间 3 个铃位 | `NativeAnnex.cs Slots` | 实测 | 备货间和值班室的点都[实际跳上去按响过](../slot-review.md#早期两种房间的测量) | 重跑 AnnexJump |
 | 北廊、南门和重组图门宽 1.20 米 | `NativeNorth.cs OfficeWidth` `NativeSouth.cs Width` `NativeRemix.cs DoorWidth` | 原版 | 等于原版木门净宽。北廊前门做成 1.18 | 量原版门套 |
-| 随机大改从 8 张手选图里等概率抽 | `NativeShortcutRoute.cs ReorderPool` | 房主 | 看不出改动的图不进池（#13314、#13409） | 查[房主的决定](../decisions.md) |
+| 随机大改从 6 个手选项中抽，「每晚都不一样」再从 10 种摆法中抽 | `NativeShortcutRoute.cs ManualMaps` `NativeShortcutRoute.cs FurnitureCodes` | 房主 | 按选项等概率抽，避免 7 号因摆法多而更常出现。无上次重排记录时每项 1/6，7 号下每种摆法各 1/60。以后排除上次重排所属的选项 | 对照[抽签与排重规则](../protocol.md#消息与编号)检查 7 号连选和随机大改 |
 
 ## 引用核对
 

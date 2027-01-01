@@ -377,7 +377,7 @@ private void OnDisable()
 
 **命名和层级。** 一个 ID 是「更多」页名单上的一项，点它在右边看设置。挂在另一个模组下面时，跟着那个模组单开一页。跨职业共享的数值在公共页登记一次。标题和详情均可用 `TextTable`。同级键不能重名、含路径分隔符或制表符。固定标题重载直接以标题作为子页键，需要翻译时应使用词表重载。
 
-**长列表。** [地图选择](../extensions/RatLab.Rooms/RoomsPlugin.cs)将 8 张手选图保留在同一条 `Choice` 中，再用 `Panel.Button` 提供每页 5 张（共 2 页）的浏览按钮。切页不写设置，选中时才将下标映射为配置号。按钮和页码不会发给客机。`Step` 仍按给定上下限增减。使用词表重载时传入稳定的键数组，`TextTable` 按需读取当前语言的选项。
+**长列表。** [地图选择](../extensions/RatLab.Rooms/RoomsPlugin.cs)将 6 个手选项保留在同一条 `Choice` 中，再用 `Panel.Button` 提供每页最多 5 项（共 2 页）的浏览按钮。切页不写设置，选中时才将下标映射为配置号。按钮和页码不会发给客机。`Step` 仍按给定上下限增减。使用词表重载时传入稳定的键数组，`TextTable` 按需读取当前语言的选项。
 
 [Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.RegisterView(view)`，销毁时调用 `Panel.UnregisterView(view)`。这个接口和两个方法都是内部的，只有随包的设置插件在用，所以以后还能加成员。普通模组只需 `RegisterOptions` 注册自己的设置页。迟到的旧实例注销不影响新界面。
 

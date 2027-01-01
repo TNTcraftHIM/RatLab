@@ -13,6 +13,7 @@ from role_cards import (ADVANCED, chef_presets, chef_times, load_roster, render_
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
 ROOMS = HERE.parent / "extensions/RatLab.Rooms"
+ROUTE = ROOMS / "NativeShortcutRoute.cs"
 HOST_MAP = "BepInEx/config/RatLab/Layouts/Practice.room"
 SECTIONS = {
     "actions": "场景交互", "items": "可拿物品", "goals": "任务与规则",
@@ -46,14 +47,22 @@ def reorder_titles(route):
     manual = dict(entries)
     if len(manual) != len(entries) or len(set(manual.values())) != len(entries):
         raise ValueError("Duplicate room or title in ManualMaps")
-    pool = [int(n) for n in room_array(route, "ReorderPool").strip().removesuffix(",").split(",")]
-    if len(set(pool)) != len(pool) or not set(pool) <= manual.keys():
-        raise ValueError("Duplicate or unknown room in ReorderPool")
-    return manual, pool
+    # ShortcutRoute derives the random pool from the same rows, in menu order.
+    return manual, list(manual)
 
 
 def restaurant_maps():
-    return reorder_titles((ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8"))
+    return reorder_titles(ROUTE.read_text(encoding="utf-8"))
+
+
+def furniture_titles(route=None):
+    """Named layouts now drawn inside Different Every Night, with their old saved numbers."""
+    if route is None:
+        route = ROUTE.read_text(encoding="utf-8")
+    switch = re.search(r"\bReorderTitle\([^)]*\)\s*=>\s*\w+\s+switch\s*\{([^{}]+)\}", route)
+    if not switch:
+        raise ValueError("Missing ReorderTitle in ShortcutRoute")
+    return {int(number): key for number, key in re.findall(r'(\d+)\s*=>\s*"(rooms\.[\w-]+)"', switch[1])}
 
 
 def manual_map_lines(rooms, titles):
@@ -208,9 +217,10 @@ def setting_search_names(settings, rooms):
                for zh, en in table.values() if zh and en and any(zh in route for route in settings.values())}
     # Old names and saved Room values lead to the one menu entry, never to a specific draw.
     furniture = rooms["rooms.furniture-layout"][0]
-    for number, key in ((7, "swap"), (8, "dining"), (9, "swap-dining"), (10, "central"),
-                        (12, "tables"), (13, "cross"), (14, "dispatch-layout"), (15, "east-layout")):
-        for name in (*rooms["rooms." + key], f"Room={number}", f"Room = {number}",
+    previous = {7: "rooms.swap", 8: "rooms.dining", 9: "rooms.swap-dining", 10: "rooms.central",
+                12: "rooms.tables", 13: "rooms.cross", 14: "rooms.dispatch-layout", 15: "rooms.east-layout"}
+    for number, key in (previous | furniture_titles()).items():
+        for name in (*rooms[key], f"Room={number}", f"Room = {number}",
                      f"[Match] Room={number}", f"[Match] Room = {number}", f"{number} 号图", f"{number}号图"):
             aliases[name.lower()] = furniture
     for name in ("配货间", "环廊", "后廊", "洗杯后廊"):
@@ -262,11 +272,13 @@ def build(out=None):
                       ensure_ascii=False, separators=(",", ":"))
 
     manual = list(manual_map_lines(rooms, maps[0]))
+    furniture = manual_map_lines(rooms, furniture_titles())
     deck, defaults, board = translations("tarot.tsv"), switch_defaults(), board_words()
     facts = {"__ROLE_ART__": role_art(roles),
              "__BOARD_OPEN__": escape(board["rules.show"][0]), "__BOARD_TITLE__": escape(board["board.title"][0]),
              "__POISON_SECONDS__": str(trap_poison_seconds()),
              "__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
+             "__ROOM_FURNITURE__": "</p>\n              <p>".join("原 " + line for line in furniture),
              "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"])),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
              "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings))}

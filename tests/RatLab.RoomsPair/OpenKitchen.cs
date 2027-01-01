@@ -146,7 +146,7 @@ public sealed partial class TrioProbe
             !(bool)Rooms("NativeReorder", "WithEastLoop") &&
             !(bool)Rooms("NativeReorder", "WithGravityAnomaly") &&
             (active ? rootObj && rootObj.activeInHierarchy : !rootObj) &&
-            (!Host || menu == (active ? 17 : 0)),
+            (!Host || menu == (active ? 8 : 0)),
             "open kitchen state, root and host menu index match the selected layout");
 
         int netObjs = rootObj ? rootObj.GetComponentsInChildren<NetworkObject>(true).Length : 0;

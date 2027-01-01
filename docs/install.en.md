@@ -43,7 +43,7 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 
 - **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
 - **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Chef sabotage](#chef-sabotage) separately.
-- **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef taps **Left Shift** empty-handed to place a ring. The rat can run out while it’s lit. To try the bowl game, stay inside until the ring fades, then release the movement keys or center the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
+- **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef holds **Left Shift** empty-handed to preview the range, then releases it to place the ring. The rat can run out while it’s lit. To try the bowl game, stay inside until the ring fades, then release the movement keys or center the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
 - **Try another route.** Under **F8 → Maps**, set **Map source** to **Restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
 
@@ -73,7 +73,7 @@ The two rescue switches are under **Cage** and start on. In Versus, **Faster res
 
 ## Roles and tasks
 
-The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 8 overhauls. Both short challenges pause these features for that round and keep your presets.
+The following settings apply in the original restaurant, including single-room expansions, dining dividers and the six overhauls. Both short challenges pause these features for that round and keep your presets.
 
 | Versus roles | Task variants | Result |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ The host turns on **Random phone number** under **F8 → Tasks**. **Task variant
 
 ### Locations and clues
 
-Press **Tab** to find the rooms for revealed tasks. **Shuffle task sites** moves the bell, phone and ring box as a set. The computer stays in the office. The switches below it cover the alarm and cable box, equipment, and the safe and code notes. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled there are 384 base combinations. Layouts that turn the long table (when drawn by **Different Every Night**) or turn the kitchen island (**Open Kitchen**, **Closing Time**) use 256 of these. The revive circle uses a separate draw.
+Press **Tab** to find the rooms for revealed tasks. **Shuffle task sites** moves the bell, phone and ring box as a set. The computer stays in the office. The switches below it cover the alarm and cable box, equipment, and the safe and code notes. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled there are 384 base combinations. Under **Different Every Night**, layouts that turn the long table or the kitchen island (**Open Kitchen** and **Closing Time**) use 256 of these. The revive circle uses a separate draw.
 
 Look for the alarm at the entrance or by the west bookcase in the dining room. The cable box can be in storage, at the bar or in the dining room. The wine bottle can be at the bar, on the kitchen island or between the two chairs at the east end of the long dining table. When the long table turns, check only the bar and the kitchen for the bottle. The controls stay the same.
 
@@ -175,27 +175,27 @@ Adding a room or divider leaves the bell in place. **Task variants → Shuffle t
 
 <a id="fifteen-restaurant-overhauls"></a>
 
-### Eight restaurant overhauls
+### Six restaurant overhauls
 
 Set **Map source** to **Restaurant**, then use **Restaurant layout**.
 
-- **Random overhaul** (11) draws one of the 8 layouts below with equal chances, never the same one twice in a row.
-- **Pick a map** lets you choose any of the 8 layouts by name on the **Map** row.  The table follows menu order and uses the room numbers from the configuration file.
+- **Random overhaul** (11) picks from the six maps below with equal odds, excluding the last overhaul played. **Different Every Night** gets a second draw for its layout.
+- **Pick a map** starts on **Gravity Hall** the first time you select it. The table follows menu order and uses the room numbers from the configuration file.
 
 We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one PC across two development builds. In the seven-round test of 18, 21 and 23, both players returned to the lobby. The guest’s game [crashed on exit](#troubleshooting-and-rollback). We haven’t tested these layouts over Steam on separate PCs.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
-| 16 | **Open Kitchen** | Arches open to the north and east. Slip under the prep island. The bell is behind the screen on its west side. With **Shuffle task sites** on, press **Tab** to check its location. The south alley connects storage to the restroom. |
 | 17 | **Gravity Hall** | Tables and chairs hang upside down above the dining hall. Run up the east ramp and hop across five floating platforms all the way to the north window. As chef, circle the overturned tables to intercept the rat. |
-| 7 | **Different Every Night** | Every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. Draws from 8 layouts (5 table shuffles, swapped office and storage, a three-door packing room, or a ring corridor) without back-to-back repeats. |
+| 7 | **Different Every Night** | Draws one of 10 layouts without back-to-back repeats. The options are five table shuffles, an office and storage swap, Three-Door Packing Room, Ring Corridor, Open Kitchen and Closing Time. |
 | 18 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
-| 21 | **Sinking Bistro** | The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water. Rats walk along the bottom as usual, and the view ripples gently underwater. The chef splashes when wading. |
-| 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
+| 21 | **Sinking Bistro** | The north end is deep and the south stays dry. Each completed task raises the water. Rats walk along the bottom. When the camera dips below the waves, the view takes on a blue-green tint and gently ripples. The chef splashes when wading. |
 | 23 | **Unfinished Diner** | A crack splits the dining hall in two, leaving half blank white. Rats can slip through the sides and undersides of white furniture and still stand on top, while the chef walks around. The halves swap at irregular intervals, heralded by the sound of shifting furniture. |
 
-All 8 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
+All six maps keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
+
+**Different Every Night.** Old settings for rooms 8–10, 12–16 and 22 now select room 7. In Open Kitchen, rats can slip under the prep island. The bell sits behind the screen on its west side. With **Shuffle task sites** on, press **Tab** to find it. In Closing Time, climb the loading ramp onto the long table. Both layouts have two kitchen arches and a south alley to the restroom.
 
 **Finding the bell in the three-door packing room.** Drawing the three-door packing room under **Different Every Night** leaves the service bell in place by itself. With **Task variants → Shuffle task sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
 
@@ -340,9 +340,9 @@ With **Versus roles** on, any conscious living rat you control can struggle when
 
 ## Chef styles
 
-All eight chef styles start on. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. Shepherd needs at least 3 rats at the start. If no enabled style is eligible, the chef gets no main skill. Tap **Sprint** (Left Shift or RT) to use your skill. Gunslinger recalls the gun empty-handed and starts a duel with the gun in hand. Shepherd can recruit a held rat or teleport to a ping while carrying a gun or another item. The other six styles start empty-handed. **Use** defaults to E. F controls the flashlight.
+All eight chef styles start on. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. Shepherd needs at least 3 rats at the start. If no enabled style is eligible, the chef gets no main skill. The skill key is **Sprint** (Left Shift or RT). Exiler, Gambler and an armed Gunslinger hold it to preview and release to cast. Only the chef sees the preview. An empty-handed Gunslinger taps it to recall the gun. Shepherd can recruit a held rat or teleport to a ping while carrying a gun or another item. The other six styles start empty-handed. **Use** defaults to E. F controls the flashlight.
 
-- **Gambler** — With empty hands and no timed action in progress, tap **Sprint** (Left Shift or RT). A ring lights up around your starting spot and stays there even if you move. Its default radius is 6 m. Rats can run out while it’s lit. When it fades, one eligible rat still inside is picked at random. The rat must be free, outside the cage and in clear view of the center. Rats in timed actions and the Mole are excluded. You do not need to aim. The rat drops its item in place. The two of you enter a small kitchen while everyone else keeps playing. The game’s voice settings stay the same. The 30-second cooldown starts when Three Bowls begins, regardless of rat count. If no rat qualifies, the skill stays ready.
+- **Gambler** — With empty hands and no timed action in progress, hold **Sprint** (Left Shift or RT) to see the range. The outline moves with you until you release the button. The ring then lights up and stays where you released it. Its default radius is 6 m. Rats can run out while it’s lit. When it fades, one eligible rat still inside is picked at random. The rat must be free, outside the cage and in clear view of the center. Rats in timed actions and the Mole are excluded. You do not need to aim. The rat drops its item in place. The two of you enter a small kitchen while everyone else keeps playing. The game’s voice settings stay the same. The 30-second cooldown starts when Three Bowls begins, regardless of rat count. If no rat qualifies, the skill stays ready.
   - **Entry.** The rat sees “The Gambler picked you. Don’t give away your bowl.” Setup takes up to **5 seconds** and does not count toward the choice timer.
   - **Rat.** Only you see your bowl number. Moving under the bowl gives away your position. If you’re still holding a direction as you enter, a prompt asks you to release the keys or center the stick. Move again to push the bowl. Once uncovered, you can run immediately.
   - **Chef.** Once both players are ready, you have 6 seconds by default to walk up to one bowl, aim and tap **Use** (E). You can lift only one bowl. If the rat is underneath, you put the bowl down automatically. Release **Use**, aim at the rat and tap **Use** again within **2 seconds** of putting the bowl down.

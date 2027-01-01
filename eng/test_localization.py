@@ -372,13 +372,18 @@ class LanguageTables(unittest.TestCase):
                          {key for key in labels if key.startswith("goal.reorder-")})
         self.assertTrue({"row.variants", "hint.variants"} <= labels)
 
-        # Choices 16 to 23 use the matching multiplayer room label, never a second local title.
+        # Practice uses the room table even for maps now drawn inside Different Every Night.
         lab = (practice / "ReorderLab.cs").read_text(encoding="utf-8")
         numbers = {key: int(n) for key, n in re.findall(r'\b(\w+)\s*=\s*(\d+)\b', lab)}
         routes = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
         shared = {int(n): key for n, key in re.findall(r'\((\d+),\s*\d+,\s*\w+,\s*"(rooms\.[a-z-]+)"\)', routes)}
         self.assertEqual(shared[7], "rooms.furniture-layout")
         self.assertIn(shared[7], titles)
+        title_switch = routes.split("ReorderTitle(int room)", 1)[1].split("};", 1)[0]
+        standalone = {int(n): key for n, key in re.findall(r'(\d+)\s*=>\s*"(rooms\.[a-z-]+)"', title_switch)}
+        self.assertEqual({16: "rooms.open-kitchen-layout", 22: "rooms.closing-layout"}, standalone)
+        self.assertTrue(shared.keys().isdisjoint(standalone))
+        shared.update(standalone)
         names = ["openkitchen", "anomaly", "storm", "mirror", "flooded", "closing", "unfinished"]
         for number, name in zip((16, 17, 18, 20, 21, 22, 23), names):
             key = "reorder-" + name
@@ -389,8 +394,8 @@ class LanguageTables(unittest.TestCase):
         self.assertEqual({"title." + key for key, _ in entries if key.removeprefix("reorder-") not in names},
                          {key for key in labels if key.startswith("title.reorder-")})
 
-        # The other maps keep a local title. It must match the room table's name of the same map;
-        # all eight layouts drawn by Room 7 ("Different Every Night") keep their individual titles in rooms.tsv.
+        # The other eight layouts in the same draw still have local practice titles.
+        # Their translations must match the individual names in rooms.tsv.
         local = messages((practice / "Text/catalog.tsv").read_text(encoding="utf-8-sig"))
         shown = messages((rooms / "Text/rooms.tsv").read_text(encoding="utf-8-sig"))
         layouts = dict(re.findall(r'\(\d+,\s*\d+,\s*(\w+),\s*"(rooms\.[a-z-]+)"\)', routes))
