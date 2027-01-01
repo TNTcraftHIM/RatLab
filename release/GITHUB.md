@@ -2,7 +2,7 @@
 
 中文说明在后半部分。
 
-> **我们已在同一台电脑上用两份隔离副本测试联机，还没在两台电脑上通过 Steam 打完一局。** **We tested multiplayer with two isolated copies of the game on one PC and have yet to play a full round over Steam on two separate PCs.**
+> **我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。** **We tested multiplayer with up to three isolated copies of the game on one PC and have yet to play a full round over Steam on two separate PCs.**
 
 ## English
 

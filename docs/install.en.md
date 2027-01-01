@@ -193,7 +193,7 @@ We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one P
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
 | 21 | **Sinking Bistro** | The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water. Rats walk along the bottom as usual, and the view ripples gently underwater. The chef splashes when wading. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
-| 23 | **Unfinished Diner** | A crack splits the dining hall in two, leaving half as untextured grey clay. Rats can slip through the sides and undersides of clay furniture and still stand on top, while the chef walks around. The halves swap at irregular intervals, heralded by the sound of shifting furniture. |
+| 23 | **Unfinished Diner** | A crack splits the dining hall in two, leaving half blank white. Rats can slip through the sides and undersides of white furniture and still stand on top, while the chef walks around. The halves swap at irregular intervals, heralded by the sound of shifting furniture. |
 
 All 8 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 

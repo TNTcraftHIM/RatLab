@@ -11,6 +11,10 @@ $ErrorActionPreference = 'Stop'
 function New-GambleRing([string]$Kind, [int]$Start) {
     $draw = $Kind -ceq 'draw'
     $run = $Kind -ceq 'run'
+    if ($Kind -ceq 'tube') {
+        $active = if ($cook) { 0 } else { 4 }
+        "tubeProof r=$r id=297 runner=$($body[$partner]) raw=$(!$cook) visible=$(!$cook) active=$active total=7 distance=26"
+    }
     'OK gamble ring rendered once at its original center until the shared deadline'
     if ($Role -ceq 'host') {
         'OK only the final in-range free rats enter the native bowl draw'
@@ -377,6 +381,15 @@ Test-SeatRejection $pilot '(pace r=1 .*?finish=)\d+' '${1}9000' 'Invalid walk me
 if ($synthetic) {
     Test-SeatRejection host '(pace r=2 .*?finish=6000 .*?escaped=)False' '$1True' 'Invalid sprint measurement'
 }
+Test-SeatRejection host '(tubeProof r=1 .*?raw=)False' '$1True' 'native tube proof'
+Test-SeatRejection one '(tubeProof r=1 .*?raw=)True' '$1False' 'native tube proof'
+Test-SeatRejection two '(tubeProof r=1 .*?visible=)True' '$1False' 'native tube proof'
+Test-SeatRejection $roles '(tubeProof r=1 .*?runner=)\d+' '${1}4999999' 'native tube proof'
+Test-SeatRejection one '(tubeProof r=1 id=)\d+' '${1}4999999' 'inconsistent tube'
+Test-SeatRejection host '(tubeProof r=1 .*?active=)0' '${1}1' 'inconsistent tube'
+Test-SeatRejection one '(tubeProof r=1 .*?active=)\d+' '${1}0' 'inconsistent tube'
+Test-SeatRejection two '(tubeProof r=1 .*?total=)\d+' '${1}0' 'inconsistent tube'
+Test-SeatRejection $roles '(tubeProof r=1 .*?distance=)\d+' '${1}101' 'inconsistent tube'
 Test-SeatRejection host '(pool r=1 case=run initial=1 final=)0' '${1}1' 'candidate pool'
 Test-SeatRejection host '(pool r=1 case=run .*?to=)\d+' '${1}5999' 'Wrong candidates'
 Test-SeatRejection host '(pool r=1 case=run .*?chefMove=)\d+' '${1}0' 'Wrong candidates'

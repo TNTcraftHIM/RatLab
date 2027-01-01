@@ -64,7 +64,7 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 
 ## Good to know
 
-- We tested multiplayer with two isolated copies of the game on one PC. We haven't played a full round over Steam on two separate PCs yet. Full lobbies, mod manager installs and compatibility with other mods remain untested.
+- We tested multiplayer with up to three isolated copies of the game on one PC. We haven't played a full round over Steam on two separate PCs yet. Full lobbies, mod manager installs and compatibility with other mods remain untested.
 - Nobody can join a modded round midway, and a player who disconnects can't come back until the lobby.
 - If the API or Advanced version check fails, that round uses the original roles and tasks. The host sees who to check.
 - Rounds on a changed restaurant or a small map don't unlock achievements or hats.
@@ -88,7 +88,7 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 
 **开局**　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 **Tab** 看任务。想改规则或换地图，房主在大厅按 **F8**。
 
-**先知道这些**　我们已在同一台电脑上用两份隔离副本测试联机，还没在两台电脑上通过 Steam 打完一局。满房、管理器安装和与其他模组的兼容性也还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局和小地图不解锁成就和帽子。
+**先知道这些**　我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。满房、管理器安装和与其他模组的兼容性也还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局和小地图不解锁成就和帽子。
 
 ## Feedback and credits
 

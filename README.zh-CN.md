@@ -39,7 +39,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 默认每只老鼠都有职业。点名字看按键、被抓后怎么办，还有对面怎么对付。
 
 <table>
-<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="枪手的激光瞄准器用白圈套住桌上的老鼠"><br><b>白圈套住老鼠，点按冲刺键发起决斗。</b> 只有枪手能看见激光瞄准器。</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="机器厨师在餐厅里追一只老鼠"><br><b>机器负责跑，厨师负责捡。</b> 被机器人逮住，就等着吧。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="红色瞄准线末端的白圈套住了桌上的老鼠"><br><b>白圈套住老鼠，点按冲刺键发起决斗。</b> 只有你能看到红线和白圈。</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="机器厨师在餐厅里追一只老鼠"><br><b>机器负责跑，厨师负责捡。</b> 被机器人逮住，就等着吧。</td></tr>
 <tr><td width="50%" valign="top"><img src="release/shots/role-lightning.jpg" width="1600" height="900" alt="一道闪电落下，厨师松开了手里的老鼠"><br><b>一道雷下来，厨师就得松手。</b> 多远都一样。</td><td width="50%" valign="top"><img src="release/shots/role-glider.jpg" width="1600" height="900" alt="一只老鼠从餐桌上空滑翔而过"><br><b>爬上墙，蹬出去，</b> 从桌子上空飞走。</td></tr>
 </table>
 
@@ -79,7 +79,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 **v57** · Windows x64 · Rat Game Build 27255890
 
-- 我们已在同一台电脑上用两份隔离副本测试联机，还没在两台电脑上通过 Steam 打完一局。
+- 我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。
 - 满房、用模组管理器安装，以及和其他模组一起用，都还没测过。
 - 大厅默认最多 16 人，含厨师。
 - 有人版本对不上，这一局就用原版的角色和任务，房主会看到是谁。
