@@ -32,6 +32,7 @@ public sealed partial class TrioProbe
     {
         WatchPackets(harmony);
         WatchTarot(harmony);
+        WatchGambleRing(harmony);
         harmony.Patch(AccessTools.Method(Advanced("GambleView"), "Receive"),
             prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveHand)));
         harmony.Patch(AccessTools.Method(_session, "ReadyGamble"),
@@ -48,6 +49,7 @@ public sealed partial class TrioProbe
         _lastNotice = null;
         _noticePacket = _tarotPacket = null;
         _finished = null;
+        _warning = null;
         Move = Vector2.zero;
     }
 
@@ -56,6 +58,7 @@ public sealed partial class TrioProbe
         // Keep watching across role swaps, including the previous rat becoming chef.
         if (_epoch == 0)
             return;
+        SampleGambleRing();
         _badPacket |= (!_watchDraw || Cook) && !TarotCleared() ||
             (_answer == 0 || SeenHand("Lifting")) && ViewAnswer != 0 ||
             _notices == 0 && (HandVisible || InHand);
@@ -108,7 +111,7 @@ public sealed partial class TrioProbe
             $"wire={_wire} left={until - ServerNow:F3} valid={!_badPacket}");
     }
 
-    // No general effects or task messages belong to this preset. Inspect private messages before Session reads them.
+    // Inspect both the public warning and private messages before Session reads them.
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
         var packet = Unpack(sender, reader);
@@ -149,6 +152,13 @@ public sealed partial class TrioProbe
             case "Choice":
                 _badPacket |= !Host || _cardsRound != 2 || sender != Game.ChefClientIdVar.Value || packet.Epoch != Epoch ||
                     packet.Choice != 4;
+                break;
+            case "Effect":
+                ReadGambleEffect(packet, sender);
+                break;
+            case "Refuse" when packet.Role == "Gambler":
+                _badPacket |= Host || !Cook || sender != NetworkManager.ServerClientId || packet.Epoch != Epoch ||
+                    _warning == null || _warning.Case == "draw" || ++_warning.Refused != 1;
                 break;
             case "Away":
                 _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch != Epoch ||
@@ -212,12 +222,14 @@ public sealed partial class TrioProbe
             "MoveEmptyCage", out var cage) && (bool)cage.DefaultValue && cage.Value);
         foreach (var step in CheckTarot())
             yield return step;
+        foreach (var step in CheckEmptyRings())
+            yield return step;
         foreach (var step in CheckBowls())
             yield return step;
         Require("no late tarot events or views", !_badPacket && !_watchDraw && TarotCleared() &&
             _readerCount == (Cook ? 0 : 1) && _shownHands == _readerCount && _tarotResults == (!Host && !Cook ? 1 : 0));
         Require("cards messages and private renderers complete", !_badPacket && Fresh && Epoch == _epoch &&
-            _taunts == (Pilot ? 2 : 0) && _shifts == (Cook ? 1 : 0) && _requests == (Host && _cardsRound == 2 ? 1 : 0) &&
+            _taunts == (Pilot ? 2 : 0) && _shifts == (Cook ? 3 : 0) && _requests == (Host && _cardsRound == 2 ? 3 : 0) &&
             _wire == (Host ? 0 : _notices) && _tarotRequests == (Host && !Pilot ? 1 : 0) &&
             _tarotResults == (!Host && !Cook ? 1 : 0) && (Host ? _frames == 0 : _frames > 0) &&
             CardTablesClear);

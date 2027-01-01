@@ -348,8 +348,9 @@ internal static partial class Scenarios
                 (int)EffectKind.Bowl == 23 && (int)EffectKind.SnarePrompt == 24 && (int)EffectKind.WardenEnd == 25 &&
                 (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && (int)EffectKind.ExileRing == 28 &&
                 (int)EffectKind.FighterStun == 29 && (int)EffectKind.ExileFine == 30 &&
-                (int)EffectKind.DuelWarning == 31 && Enum.GetValues(typeof(EffectKind)).Length == 30,
-                "trap prompts, Warden actions, away signs, exile rings, the escape stun and the duel warning keep their codes");
+                (int)EffectKind.DuelWarning == 31 && (int)EffectKind.GambleRing == 32 &&
+                Enum.GetValues(typeof(EffectKind)).Length == 31,
+                "trap prompts, Warden actions, away signs, both rings, the escape stun and the duel warning keep their codes");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));

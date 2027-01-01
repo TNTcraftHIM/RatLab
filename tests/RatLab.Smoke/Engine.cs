@@ -110,6 +110,7 @@ public static class UiProbe
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static readonly List<(ulong Actor, double Start)> ExileReturns = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point, float Signal)> ExileRings = new();
+    public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point, float Signal)> GambleRings = new();
     // How many rat rows follow the Mole's own row. Null means the results screen has no Mole table.
     public static int? MoleBoard;
     public static UnityEngine.Transform DuelRoom;
@@ -804,6 +805,7 @@ namespace Unity.Netcode
     {
         private readonly object _target;
         public NetworkBehaviourReference(object value) => _target = value;
+        public static implicit operator NetworkBehaviourReference(NetworkBehaviour value) => new(value);
         public bool Equals(NetworkBehaviourReference other) => _target == other._target;
         public bool TryGet<T>(out T result) where T : class
         {

@@ -63,11 +63,11 @@ prop.worn	披着物品不能互动，按 {0} 把它放在脚边	You can't intera
 prop.grab	按 G 让厨师拿走物品，触发 {0} 秒加速	Press G to let the chef take it for a {0}s boost.
 prop.taken	厨师拿走了物品	The chef took the item.
 prop.cooldown	等冷却结束，或按 R 立即重练	Wait for the cooldown or press R to retry now.
-gambler.start	空手靠近鼠，按 {0} 猜碗	Press {0} empty-handed near a rat to play Three Bowls.
+gambler.start	空手按 {0} 原地放圈，圈灭时随机抽一只圈内的鼠	Press {0} empty-handed to place a ring. When it fades, a random rat inside is picked.
 gambler.peek	猜碗时按 T 在厨师和鼠视角间切换	Press T to switch between chef and rat during Three Bowls.
 gambler.restage	先放手，再按 G 把陪练摆回面前	Once your hands are free, press G to reset the rat.
 gambler.reset	重摆陪练保留冷却，按 R 立即重练	Resetting targets keeps the cooldown. Press R to retry.
-bowl.start	空手按 {0} 进厨房猜碗	Press {0} empty-handed to play Three Bowls in the kitchen.
+bowl.start	空手按 {0} 放圈，圈灭时抽鼠。空圈不扣冷却	Press {0} empty-handed. The ring picks a rat as it fades. No cooldown if empty.
 bowl.peek	猜碗时按 T 切到鼠，移动会带动碗 · R 重练	T Switch to rat · Moving shifts the bowl · R Retry
 tarot.self	按 {0} 给自己抽牌	Press {0} to draw for yourself.
 tarot.ally	按 {0} 替队友抽牌	Press {0} to draw for your teammate.

@@ -1,5 +1,6 @@
 using RatLab.API;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
@@ -11,6 +12,12 @@ internal sealed class Gambler : RoleLogic
     private static readonly RoleNumber CooldownOption = new("cooldown", initial: 30, min: 15, max: 120);
     internal static readonly RoleNumber Range = new("range", initial: 6, min: 2, max: 12);
     private static readonly RoleNumber Time = new("time", initial: 6, min: 2, max: 10);
+    internal const double RingSeconds = .5;
+    private ExileRing _ring;
+    private Bounds _origin;
+    private ulong _actor;
+    private ChefController _caster;
+    private bool _interrupted;
 
     [BuiltInRole]
     internal static RoleInfo Info => new("gambler", Text)
@@ -27,18 +34,98 @@ internal sealed class Gambler : RoleLogic
     // 旁人的暂离牌要按本局猜碗时限画倒计时圈，每台电脑都读那一份。
     internal static float Seconds => RoleRuntime.Number(ChefStyle.Gambler, Time);
     internal static float CooldownSeconds => RoleRuntime.Number(ChefStyle.Gambler, CooldownOption);
+    internal static float RingRadius => RoleRuntime.Number(ChefStyle.Gambler, Range);
 
-    protected override bool OnUse(in RoleUse use) =>
-        Gamble.Start(this, (int)Number(Range), (int)Number(Time));
+    protected override bool OnUse(in RoleUse use)
+    {
+        var chef = Chef;
+        if (_ring.Live || !Plugin.Active || !Gamble.CanUse(chef))
+            return false;
+        // 圆心和两条遮挡射线都留在起手位置。厨师可以走，鼠也可以趁这半秒出圈。
+        Physics.SyncTransforms();
+        _origin = chef.CharacterController.bounds;
+        _actor = chef.NetworkObjectId;
+        _ring = ExileRing.Drop(_origin.center.x, _origin.min.y, _origin.center.z,
+            chef.NetworkManager.ServerTime.Time, RingSeconds);
+        _caster = chef;
+        _interrupted = false;
+        chef.HeldObjectVar.OnValueChanged += HandsChanged;
+        chef.HeldRatVar.OnValueChanged += HandsChanged;
+        // 起手锁定流派，但只有进场才花冷却。
+        Wait = 0;
+        Signal(ExileRingSignal.Lit, _ring.Until, Center);
+        return true;
+    }
+
+    private Vector3 Center => new(_ring.X, _ring.Y, _ring.Z);
+
+    private void Signal(float signal, double time, Vector3 point) =>
+        Session.Emit(new Cast
+        {
+            Kind = EffectKind.GambleRing,
+            Actor = _actor,
+            Start = time,
+            X = point.x,
+            Y = point.y,
+            Z = point.z,
+            Yaw = signal
+        });
+
+    // 同一帧抓起又放下也算中断。这里只记下变化，不在原版交互的回调里发消息。
+    private void HandsChanged(NetworkBehaviourReference previous, NetworkBehaviourReference current) => _interrupted = true;
+
+    private void ClearRing()
+    {
+        _ring = default;
+        _caster.HeldObjectVar.OnValueChanged -= HandsChanged;
+        _caster.HeldRatVar.OnValueChanged -= HandsChanged;
+        _caster = null;
+    }
+
+    private void CancelRing()
+    {
+        var center = Center;
+        ClearRing();
+        if (Plugin.Active)
+            Signal(ExileRingSignal.Empty, GameManager.instance.NetworkManager.ServerTime.Time, center);
+    }
 
     protected override void OnTick()
     {
+        if (_ring.Live)
+        {
+            var chef = Chef;
+            if (_interrupted || !Gamble.CanUse(chef) || chef != _caster || chef.NetworkObjectId != _actor)
+            {
+                CancelRing();
+                return;
+            }
+            double now = chef.NetworkManager.ServerTime.Time;
+            if (!_ring.Expired(now))
+                return;
+            if (Gamble.Start(this, _origin, (int)Number(Range), (int)Number(Time), out var taken))
+            {
+                ClearRing();
+                Wait = Cooldown;
+                Signal(ExileRingSignal.Taken, now, taken);
+                Plugin.Refresh();
+            }
+            else if (_ring.Live)
+                CancelRing();
+            return;
+        }
         // 结束时马上刷新全员状态，不等多半拍的定时同步。
         if (!Gamble.Idle && Gamble.Tick(Chef.NetworkManager.ServerTime.Time))
             Plugin.Refresh();
     }
 
-    protected override void OnEnd() => Gamble.Reset();
+    protected override void OnEnd()
+    {
+        // 中途断线时 Chef 已经取不到，收圈仍用起手时的身体编号。
+        if (_ring.Live)
+            CancelRing();
+        Gamble.Reset();
+    }
 
     internal void Nobody() => Refuse("gambler.nobody");
     internal void Pull(PlayerController player) => Occupy(player);
@@ -49,7 +136,7 @@ internal sealed class GamblerView : RoleView
 {
     protected override bool OnPress(ref NetworkObject target)
     {
-        if (Gamble.CanUse(Chef))
+        if (Gamble.CanUse(Chef) && !AimFx.GambleLit(Chef))
             return true;
         NativeHud.Denied();
         return false;

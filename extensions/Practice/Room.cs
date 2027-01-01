@@ -1321,6 +1321,11 @@ public sealed partial class Room : BaseUnityPlugin
         // 本课保留鼠夹预览和伤势反馈，不显示职业技能栏。
         if (Current == Course.LockTrap && LocalView.TryGetActorFrame(GameManager.instance.GetControlledPlayerController(), out var frame))
             TrapView.Draw(frame);
+#if RATLAB_TEST_ROOM
+        // Hide 也会摘掉枪口瞄准器。餐厅里保留刚才画出的预览，直到收圈入场。
+        if (LaserDrill.Aiming || LaserDrill.Locked)
+            return;
+#endif
         if (ShowSkills)
             LocalView.Draw();
         else

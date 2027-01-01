@@ -59,23 +59,31 @@ internal static partial class TestRoomChecks
         var before = Jobs.State(chef);
         Require(chef.IsControlled && chef.CanControlCharacter() && !chef.IsHoldingItem && before.Style == style &&
             before.Wait == 0 && before.HuntUntil == 0 && before.Cue == Cue.None && !Cloak.Active &&
-            !FieldEffects.DecoyFor(chef.NetworkObjectId) && Gamble.Idle && !BowlStage.Root,
+            !FieldEffects.DecoyFor(chef.NetworkObjectId) && Gamble.Idle && !BowlStage.Root && !AimFx.GambleLit(chef),
             $"{id} starts ready without the previous chef's effects");
         foreach (var wait in RoomChecks.TestSprintTap())
             yield return wait;
         var frame = Jobs.State(chef);
         if (style == ChefStyle.Gambler)
         {
-            float deadline = Time.unscaledTime + 5.5f;
-            while (BowlRound.Phase == BowlPhase.Preparing && Time.unscaledTime < deadline)
+            Require(AimFx.GambleLit(chef) && frame.Wait == 0 && Gamble.Idle && !BowlRound.Active && !BowlStage.Root &&
+                !Exercises.CanStageGamble && !Room.TryChefSkill(),
+                "Shift lights the warning ring without spending cooldown, restaging or casting twice");
+            double deadline = Time.realtimeSinceStartup + Gambler.RingSeconds + GambleRules.PrepareSeconds;
+            while ((BowlRound.Phase is BowlPhase.None or BowlPhase.Preparing) && Time.realtimeSinceStartup < deadline)
                 yield return null;
             var mouse = BowlRound.Rat;
-            Require(BowlRound.Phase == BowlPhase.Choosing && mouse && mouse.EnteredObject &&
-                BowlStage.Root && frame.Wait > 0, "Shift starts a real three-bowl choice with a hidden rat");
-            deadline = Time.unscaledTime + Gambler.Seconds + 2f;
-            while (BowlRound.Active && Time.unscaledTime < deadline)
+            frame = Jobs.State(chef);
+            double until = BowlRound.Until;
+            Require(!AimFx.GambleLit(chef) && BowlRound.Phase == BowlPhase.Choosing && BowlStage.Root &&
+                mouse && mouse.EnteredObject && mouse.EnteredObject == BowlProps.At(BowlRound.Answer) &&
+                Gamble.CanLift(chef, BowlProps.Item(BowlRound.Answer)) && frame.Wait > 0 &&
+                frame.Cooldown == Gambler.CooldownSeconds && until > chef.NetworkManager.ServerTime.Time,
+                "the ring selects a rat, opens the bowl choice and starts cooldown on entry");
+            while (BowlRound.Active && Time.realtimeSinceStartup < deadline + Gambler.Seconds)
                 yield return null;
-            Require(BowlRound.Result == BowlResult.Timeout && Gamble.Idle && !mouse.EnteredObject &&
+            Require(BowlRound.Result == BowlResult.Timeout && chef.NetworkManager.ServerTime.Time >= until &&
+                Gamble.Idle && !mouse.EnteredObject && !AimFx.GambleLit(chef) &&
                 chef.IsControlled && !chef.HeldRat && !BowlStage.Root, "an unanswered wager times out and returns both players");
             yield break;
         }

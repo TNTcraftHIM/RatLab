@@ -109,13 +109,21 @@ internal static partial class RoomChecks
             !action.isTextTruncated && action.text == text;
     }
 
-    // 两位参与者先各自到场，房主确认鼠已入碗才开始倒计时。准备耗时不应吃掉选碗时间。
+    // 亮圈期间还没有猜碗局。圈结束抽中鼠才花冷却，双方到场且鼠已入碗才开始选碗计时。
     private static IEnumerator OpenBowls(ChefController chef)
     {
         double Now() => chef.NetworkManager.ServerTime.Time;
-        double earliest = Now();
+        double earliestEntry = Now() + Gambler.RingSeconds;
         yield return HubKey(Key.LeftShift);
-        float limit = Time.realtimeSinceStartup + 5.5f;
+        float limit = Time.realtimeSinceStartup + (float)(Gambler.RingSeconds + GambleRules.PrepareSeconds) + .5f;
+        while (BowlRound.Phase == BowlPhase.None && BowlRound.Result == BowlResult.None && Time.realtimeSinceStartup < limit)
+            yield return null;
+        double entered = Now() + Jobs.State(chef).Wait - Gambler.CooldownSeconds;
+        Check($"bowls cooldown starts at {entered:F3} after the warning ring (earliest {earliestEntry:F3})", BowlRound.Active &&
+            entered >= earliestEntry - .01 && entered <= Now() + .01);
+        if (_failed != 0)
+            yield break;
+        double earliest = entered;
         while (BowlRound.Phase == BowlPhase.Preparing && Time.realtimeSinceStartup < limit)
         {
             earliest = Now();
@@ -310,7 +318,7 @@ internal static partial class RoomChecks
                     yield return Delay(.2f);
                     bool held = PropPickup.Held(chef, cheese);
                     yield return HubKey(Key.LeftShift);
-                    Check("bowls full hands block Shift without losing food or cooldown", held &&
+                    Check("bowls full hands block Shift without losing food or cooldown", held && !AimFx.GambleLit(chef) &&
                         PropPickup.Held(chef, cheese) && Gamble.Idle && !BowlStage.Root && Jobs.State(chef).Wait == 0);
                     if (_failed != 0)
                         yield break;

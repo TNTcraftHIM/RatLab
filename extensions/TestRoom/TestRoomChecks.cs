@@ -28,9 +28,10 @@ internal static partial class TestRoomChecks
             null => ("Core", new[] { "escape", "laser", "laser", "hunter", "hunter", "computer", "pool.paper", "pool.paper",
                 "pool.flour", "pool.flour", "pool.napkins", "pool.napkins",
                 Night, Night, "reorder-storm", "reorder-storm", Night, "reorder-back", "sprint" }),
-            prefix + "rats" => ("Rats", new[] { "thunder", "thunder", "rescue", "rescue", "wildcard", "sprint" }),
-            prefix + "chefs" => ("Chefs", new[] { "exiler", "exiler", "shepherd", "shepherd", "sabotage", "sabotage",
-                "capture", "capture", "sprint" }),
+            prefix + "rats" => ("Rats", new[] { "thunder", "thunder", "rescue", "rescue",
+                "flight", "flight", "wildcard", "sprint" }),
+            prefix + "chefs" => ("Chefs", new[] { "exiler", "exiler", "listen", "warden", "cloak-chef", "hunter",
+                "gambler", "shepherd", "shepherd", "sabotage", "sabotage", "capture", "capture", "sprint" }),
             prefix + "tasks" => ("Tasks", new[] { "twinovens", "twinovens", "toilets", "toilets",
                 "original-opensafe", "original-playtape", "original-clogtoiletmale", "sprint" }),
             prefix + "maps" => ("Maps", new[] { "tour-original", "rooms.random-reorder", "reorder-openkitchen",
@@ -121,6 +122,7 @@ internal static partial class TestRoomChecks
         {
             ("Rats", _) => CheckRat(id, retry),
             ("Chefs", "exiler") => CheckExiler(retry),
+            ("Chefs", "listen" or "warden" or "cloak-chef" or "hunter" or "gambler") => CheckChefStyle(id),
             ("Chefs", "shepherd") => CheckShepherd(retry),
             ("Chefs", "sabotage") => CheckSabotage(retry),
             ("Chefs", "capture") => CheckCapture(retry),
@@ -392,7 +394,7 @@ internal static partial class RoomChecks
     {
         var chef = Exercises.Chef;
         return GameManager.instance.CurrentLevel.Id == LevelId.Restaurant && LaserDrill.Aiming && LaserDrill.Target &&
-            !DuelLab.Running && !DuelLab.Stunned && !DuelStage.Root && !DuelBeam.Lit && chef.IsControlled &&
+            !DuelLab.Running && !DuelLab.Stunned && !DuelStage.Root && !DuelMark.Lit && chef.IsControlled &&
             Jobs.State(chef) is { Style: ChefStyle.Gunslinger, Wait: 0, GunRecallUntil: 0 } &&
             DuelLab.Gun && RatLab.Advanced.DuelGun.Held(chef) == DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3;
     }
@@ -406,18 +408,28 @@ internal static partial class RoomChecks
         int original = DuelGun.OriginalAmmo;
         var body = chef.CharacterController.bounds;
         var floor = body.center - Vector3.up * body.extents.y;
-        var center = DuelHitbox(rat).bounds.center;
         // 保留菜单摆好的枪和陪练。第一发平视越过鼠头，第二发瞄准原来那只鼠。
-        var miss = new LaserShot();
-        yield return LaserStand(floor, new Vector3(center.x, chef.CameraPositionTransform.position.y, center.z));
-        yield return LaserPress(miss);
-        TestRoomChecks.Require(miss.Fired && !miss.Hit && !miss.Target && TestLaserReady() && DuelLab.Gun == gun &&
-            LaserDrill.Target == rat, "laser miss keeps the same gun, ammunition and ready skill");
-
-        var hit = new LaserShot();
-        yield return LaserStand(floor, DuelHitbox(rat).bounds.center);
-        yield return LaserPress(hit);
-        TestRoomChecks.Require(hit.Fired && hit.Hit && hit.Target == rat && DuelLab.Running && DuelLab.Target == rat &&
+        foreach (bool hit in new[] { false, true })
+        {
+            var aim = DuelHitbox(rat).bounds.center;
+            if (!hit)
+                aim.y = chef.CameraPositionTransform.position.y;
+            yield return RingStand(floor, aim);
+            TestRoomChecks.Require(UnityEngine.Object.FindAnyObjectByType<DuelMark>() && !DuelMark.Lit &&
+                MarkPart<LineRenderer>("_line").enabled && MarkPart<MeshRenderer>("_dot").enabled == !hit &&
+                Ringed() == (hit ? rat : null), $"gun sight previews the target before pressing, hit={hit}");
+            foreach (var wait in TestSprintTap())
+                yield return wait;
+            TestRoomChecks.Require(DuelMark.Lit && LaserDrill.Locked == hit && !DuelLab.Running,
+                $"the shot agrees with the preview before entering, hit={hit}");
+            float deadline = Time.realtimeSinceStartup + 2f;
+            while ((DuelMark.Lit || hit && !DuelLab.Running) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            if (!hit)
+                TestRoomChecks.Require(TestLaserReady() && DuelLab.Gun == gun && LaserDrill.Target == rat,
+                    "laser miss keeps the same gun, ammunition and ready skill");
+        }
+        TestRoomChecks.Require(!DuelMark.Lit && DuelLab.Running && DuelLab.Target == rat &&
             DuelStage.Contains(chef.CharacterController.transform.position) &&
             DuelStage.Contains(rat.CharacterController.transform.position) &&
             DuelLab.Gun == gun && RatLab.Advanced.DuelGun.Held(chef) == gun && gun.BulletCountVar.Value == 3,

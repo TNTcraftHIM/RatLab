@@ -69,5 +69,5 @@ style.gunslinger.counter	别停下，钻长桌底、绕木桶和箱子拖到厨�
 style.exile.short	把一只老鼠送去闯关	Banishes one rat to a trial
 style.exile.counter	失误越少，回来时越不饿。通关就不会暴露回场的位置。	Every mistake you avoid saves Fullness. Clear the trial and the chef won't see where you come back.
 style.gambler.short	三只碗里猜一只，猜中再抓	Guesses which of three bowls hides a rat
-style.gambler.cost	冷却 {gambler.cooldown} 秒	{gambler.cooldown}s cooldown
-style.gambler.counter	待着别动，厨师看得见碗在挪。也可以开口骗人。碗一揭开就跑。	Sit still, because the chef can see a bowl move. You can also talk and bluff. Run the moment the bowl lifts.
+style.gambler.cost	入场后冷却 {gambler.cooldown} 秒，空圈不扣冷却	{gambler.cooldown}s cooldown on entry. No cooldown for an empty ring
+style.gambler.counter	趁圈亮着跑出去。被选中后，挪碗会暴露位置。可以开口骗厨师，碗一揭开就跑。	Run out while the ring is lit. If picked, moving your bowl gives you away. Bluff if you like, then run when the bowl lifts.

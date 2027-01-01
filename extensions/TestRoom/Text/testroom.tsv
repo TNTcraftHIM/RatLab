@@ -5,8 +5,8 @@ group.restaurant	餐厅地图	Restaurant maps
 group.layouts	摆法与扩建	Layouts & rooms
 group.challenges	短局	Short games
 group.scenarios	专项练习	Scenarios
-title.laser	{0} · 激光决斗	{0} · Laser duel
-hint.laser	对准陪练鼠按 {0} 发射激光，命中后进入决斗场	Aim at the rat and press {0}. Hit it with the laser to start a duel.
+title.laser	{0} · 发起决斗	{0} · Duel
+hint.laser	瞄准陪练鼠，看到白圈后按 {0} 发起决斗	Aim at the rat. When the white ring appears, press {0} to start the duel.
 hint.fighter	按 G 让厨师松手，试试冲刺免耗的爆发。按 R 再练挣脱	Press G to get released and try Burst. Press R to practice escaping again.
 hint.thunder	按 G 在抱鼠和拿奶酪之间切换，观察落雷后厨师松手和眩晕	Press G to switch between a rat and cheese. Watch the chef drop it and get stunned.
 hint.exiler	按 G 让陪练跑动。命中后换到鼠的视角闯关	Press G to make the rat run. On a hit, take control of the rat in the trial.
@@ -30,9 +30,9 @@ title.capture	抓鼠与开笼	Catch & rescue
 capture.grab	瞄准地上的鼠按 {0} 抓起	Aim at a rat on the floor and press {0} to grab it.
 capture.deliver	抱到笼边，对准笼子按 {0} 送进去	Carry the rat to the cage, aim at it and press {0}.
 capture.switch	按 V 换到笼外的队友	Press V to switch to a teammate outside the cage.
-capture.open	对准笼门，按住 {0} 救出队友	Aim at the cage door and hold {0} to free your teammate.
+capture.open	对准笼门按住 {0}。指针进绿区时，点一下提示键	Hold {0} at the door. Tap the shown key when the needle enters green.
 capture.freed	队友已出笼，按 R 重来	Your teammate is out. Press R to restart.
-hint.capture	送鼠进笼后按 V 换到队友，对准笼门按住 {0} 救它	Cage the rat, press V to switch to a teammate, then hold {0} at the door to free it.
+hint.capture	送鼠进笼后按 V 换到队友，按住 {0} 开笼。失手会报警，开门进度保留。	Cage the rat. Press V to switch, then hold {0} at the door. A miss alerts the chef but keeps your progress.
 hint.struggle	普通鼠能把厨师拉偏。按 G 换格斗家，试试挣脱	A regular rat can pull the chef off course. Press G to try escaping as a Brawler.
 action.traps	按 {0} 放夹，按 G 让陪练踩夹，再按 T 换角色	Press {0} to set the trap, G to spring it with a rat and T to switch sides.
 action.sudoku	瞄准中央空格，按 {0} 填数	Aim at the center square and press {0} to enter a digit.

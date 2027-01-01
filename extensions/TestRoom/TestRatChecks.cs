@@ -6,6 +6,8 @@ using RatLab.API;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace RatLab.Practice;
 
@@ -63,6 +65,19 @@ internal static partial class TestRoomChecks
             yield break;
         }
 
+        if (id == "flight")
+        {
+            Require(Room.Current == Course.Flight && first.Job == Job.Glider && !Room.Dive &&
+                rat.IsGroundedVar.Value && !Movement.Gliding && !Movement.Climbing && !Movement.NeedsLanding,
+                $"Glider starts on the restaurant floor with folded wings, retry={retry}");
+            foreach (var wait in CheckGliderFlight(rat, retry))
+                yield return wait;
+            yield break;
+        }
+
+        Require(!Movement.Gliding && !Movement.Climbing && !Movement.NeedsLanding && !Room.Dive &&
+            !InputController.instance.PlayerInput.actions["Jump"].IsPressed() && rat.IsGroundedVar.Value,
+            "changing lessons during a glide leaves no held jump, flight or landing lock");
         Require(id == "wildcard" && first.Job is not (Job.None or Job.Wildcard) &&
             first.RotationAt > rat.NetworkManager.ServerTime.Time, "Wildcard opens with a drawn skill and a future rotation");
         // 再沿用练习房的单候选抽签，保证本次能检查格斗家的提示，不改职业或冷却。
@@ -86,5 +101,48 @@ internal static partial class TestRoomChecks
         yield return null;
         Require(Room.Ready && !PracticeHub.Open && !chef.HeldRat && !rat.IsHeldByChef,
             "the Wildcard helper releases the player before the next lesson");
+    }
+
+    private static IEnumerable<object> CheckGliderFlight(RatController rat, bool retry)
+    {
+        var keyboard = Keyboard.current;
+        var jump = InputController.instance.PlayerInput.actions["Jump"];
+        var key = jump.controls.OfType<KeyControl>().First(control => control.device == keyboard);
+        var step = new WaitForFixedUpdate();
+        var body = rat.CharacterController;
+        try
+        {
+            // 走玩家的 G 空投和本机跳跃绑定，不写角色位置、速度、体力或展翼状态。
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.G));
+            yield return null;
+            Require(keyboard[Key.G].wasPressedThisFrame && !rat.IsGroundedOrClimbing && !Movement.Gliding &&
+                body.transform.position.y > 0, "G drops the Glider into free fall before deployment");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, key.keyCode));
+            yield return null;
+            for (int i = 0; i < 20 && !Movement.Gliding; i++)
+                yield return step;
+            Require(jump.IsPressed() && Movement.Gliding && !rat.IsGroundedOrClimbing,
+                "holding the bound jump opens the wings after the airborne grace period");
+            float start = body.transform.position.x;
+            float energy = rat.SprintAmountVar.Value;
+            yield return step;
+            Require(Movement.Gliding && body.transform.position.x > start && rat.SprintAmountVar.Value < energy,
+                "a gliding physics step carries the rat forward and spends stamina");
+            // 首趟松键落地。重练时在空中交回菜单，下一课检查清理。
+            if (retry)
+                yield break;
+        }
+        finally
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        }
+        yield return null;
+        yield return step;
+        Require(!jump.IsPressed() && !Movement.Gliding, "releasing jump folds the wings");
+        float deadline = Time.realtimeSinceStartup + 5f;
+        while (!rat.IsGroundedVar.Value && Time.realtimeSinceStartup < deadline)
+            yield return step;
+        Require(rat.IsGroundedVar.Value && body.isGrounded && !Movement.Gliding && !Movement.NeedsLanding &&
+            rat.CanControlCharacter(), "the Glider lands on the restaurant floor and remains controllable");
     }
 }

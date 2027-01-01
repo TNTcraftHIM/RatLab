@@ -25,10 +25,10 @@ internal static class LaserDrill
         if (!Exercises.Chef.IsControlled)
             Exercises.SwitchSide();
         Target = Exercises.Mice[1];
-        // 复用激光遮挡检查中验证过的无掩体站位。转身后就由玩家自己瞄准。
-        RoomChecks.LaserPlace(Target, RoomChecks.LaserRat, RoomChecks.LaserChef);
+        // 复用瞄准圈遮挡检查的开阔站位。选鼠、套圈和按键都走枪手本人的画面。
+        RoomChecks.RingPlace(Target, RoomChecks.RingRat, RoomChecks.RingChef);
         Physics.SyncTransforms();
-        Exercises.FaceChef(RoomChecks.LaserChef, Target.CharacterController.bounds.center);
+        Exercises.FaceChef(RoomChecks.RingChef, Target.CharacterController.bounds.center);
         DuelGun.Equip();
     }
 
@@ -48,7 +48,7 @@ internal static class LaserDrill
             Locked = true;
     }
 
-    // 正式规则已经等完光束、复核双方和手里的原枪。单人房不能同时控制两具身体，
+    // 正式规则已经等瞄准圈收紧、复核双方和手里的原枪。单人房不能同时控制两具身体，
     // 在发出第一份联机状态之前归还占用，把这一对交给原有试射场。
     [HarmonyPostfix, HarmonyPatch(typeof(Gunslinger), nameof(Gunslinger.Entered))]
     private static void Enter(Gunslinger __instance, RatController rat)
@@ -67,8 +67,8 @@ internal static class LaserDrill
             DuelLab.Tick();
         else
         {
-            // 激光亮起后目标失效时，正式规则已拒绝进场，允许下一次瞄准。
-            if (!DuelBeam.Lit)
+            // 收圈期间目标失效时，正式规则已拒绝进场，允许下一次瞄准。
+            if (!DuelMark.Lit)
                 Locked = false;
             DuelGun.KeepEquipped();
         }
@@ -78,8 +78,8 @@ internal static class LaserDrill
     {
         Target = null;
         Locked = false;
-        DuelBeam.Clear();
         Duel.Reset();
+        // 和正式换局一样，由 FieldEffects.Clear 收走枪上的瞄准器。
         LocalView.Receive(default);
     }
 }

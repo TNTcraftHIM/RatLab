@@ -701,7 +701,7 @@ internal static partial class Session
         EffectKind.ShepherdJump => cast.Start > 0 && ValidTime(cast.Start) &&
             (cast.Yaw == -1 ? cast.X == 0 && cast.Y == 0 && cast.Z == 0 :
                 cast.Yaw is >= 0 and < 360 && ValidPosition(cast)),
-        EffectKind.ExileRing => ValidTime(cast.Start) && ValidPosition(cast) &&
+        EffectKind.ExileRing or EffectKind.GambleRing => ValidTime(cast.Start) && ValidPosition(cast) &&
             cast.Yaw is ExileRingSignal.Lit or ExileRingSignal.Taken or ExileRingSignal.Empty,
         EffectKind.ExileFine => ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw is > 0 and <= 100,
         EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
@@ -754,7 +754,7 @@ internal static partial class Session
         EffectKind.Rat or EffectKind.Scarecrow or EffectKind.RecallStart or
         EffectKind.RecallLand or EffectKind.RecallBlocked or EffectKind.Trap or EffectKind.Alert or
         EffectKind.Patrol or EffectKind.Bowl or EffectKind.WardenEnd or EffectKind.WardenHold or
-        EffectKind.Away or EffectKind.ExileRing;
+        EffectKind.Away or EffectKind.ExileRing or EffectKind.GambleRing;
 
     public static void Emit(Cast cast, ulong? recipient = null)
     {

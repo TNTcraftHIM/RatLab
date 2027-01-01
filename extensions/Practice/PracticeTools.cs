@@ -441,6 +441,9 @@ namespace RatLab.Advanced
             if (!used)
                 return false;
             var after = Jobs.State(chef);
+            // 赌徒先亮圈，等抽中鼠、双方入场才开始冷却。
+            if (after.Style == ChefStyle.Gambler)
+                return AimFx.GambleLit(chef);
             return after.Cloak != before.Cloak || after.CloakAt != before.CloakAt ||
                 after.BoostUntil != before.BoostUntil || after.Wait != before.Wait ||
                 after.MoleOwnerPlusOne != before.MoleOwnerPlusOne;

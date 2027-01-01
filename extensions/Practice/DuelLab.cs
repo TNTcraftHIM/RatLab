@@ -30,6 +30,9 @@ internal static class DuelLab
         Room.Trial == ChefTrial.Duel && Round.Active;
 
     private static float _stun, _distance;
+#if RATLAB_TEST_ROOM
+    private static double _returnAt;
+#endif
     private static Quaternion _ratLook, _chefLook;
 
     internal static string Goal => Won ? Room.Lessons.Format("duel.hit", Seconds - Remaining) :
@@ -126,11 +129,16 @@ internal static class DuelLab
         Target.TeleportTo(start + Vector3.up * lift, Quaternion.LookRotation(heading));
     }
 
-    // 原版交互正在遍历手持物。只记录这次命中，在下一次 Update 再回场、装弹。
+    // 原版交互正在遍历手持物。先记下胜负，回场和装弹交给 Tick。
     internal static void Hit()
     {
-        if (Running)
-            Won = true;
+        if (!Running)
+            return;
+        Won = true;
+#if RATLAB_TEST_ROOM
+        // 测试房沿用正式命中停留时长。开菜单暂停时不消耗这段时间。
+        _returnAt = Time.timeAsDouble + DuelState.HitSeconds;
+#endif
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(ChefController), nameof(ChefController.CanControlCharacter))]
@@ -149,6 +157,10 @@ internal static class DuelLab
             _stun = Mathf.Max(0f, _stun - Time.deltaTime);
             return;
         }
+#if RATLAB_TEST_ROOM
+        if (Won && Time.timeAsDouble < _returnAt)
+            return;
+#endif
         // 原枪先扣弹再查命中。等一次完整交互结束后再看弹数，末发打中仍算赢。
         Exhausted = !Won && Gun && Gun.BulletCountVar.Value <= 0;
         if (!Won && !Exhausted)

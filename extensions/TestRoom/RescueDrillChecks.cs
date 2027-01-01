@@ -60,8 +60,19 @@ internal static partial class TestRoomChecks
             "the same teammate can start a fresh unlock");
         door.StartInteract(helper);
         float deadline = Time.realtimeSinceStartup + door.InteractionTime + 1f;
+        bool prompted = false, reported = false;
         while (!door.IsOpenVar.Value && Time.realtimeSinceStartup < deadline)
+        {
+            // 不按提示键，确认四成时出题、超时后房主收到结果，原版读条仍然走完。
+            if (helper.GetCurrentInteractable() == door && TimingCheckHud.Visible &&
+                door.FillAmountVar.Value >= TimingWindow.Trigger)
+            {
+                prompted |= !CageCheck.Reported;
+                reported |= prompted && CageCheck.Reported;
+            }
             yield return null;
+        }
+        Require(prompted && reported, "the cage timing prompt appears and the host accepts its result before the door opens");
         Require(door.IsOpenVar.Value && !door.IsTimingVar.Value, "finishing the timer opens the original cage door");
         deadline = Time.realtimeSinceStartup + 3f;
         while (mouse.IsInCage() && Time.realtimeSinceStartup < deadline)
