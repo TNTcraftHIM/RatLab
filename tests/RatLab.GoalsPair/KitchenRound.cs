@@ -81,18 +81,24 @@ public sealed partial class TrioProbe
         ulong id = held.NetworkObjectId;
         Log($"kitchen contact={action} bag={index} at={Rat.CharacterController.bounds.center:F3} " +
             $"eye={Rat.FirstPersonCameraPosition.position:F3} use={KitchenPrompt(target, index).GetText(Rat)} held={id}");
+        foreach (var step in TapUseKey("kitchen", action))
+            yield return step;
+        Log($"KITCHEN_KEY action={action} item={id} key=E");
+    }
+
+    private static IEnumerable<Func<bool>> TapUseKey(string scenario, string action)
+    {
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
-        yield return Until("kitchen E down", () =>
+        yield return Until(scenario + " E down", () =>
         {
             if (!Keyboard.current.eKey.wasPressedThisFrame)
                 return false;
             bool use = InputController.instance.GetInteractionStartTriggered(InteractionKey.Use);
-            Log($"kitchen key={action} pressed=True use={use} frame={Time.frameCount}");
+            Log($"{scenario} key={action} pressed=True use={use} frame={Time.frameCount}");
             return use;
         }, 2);
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
-        yield return Until("kitchen E up", () => !Keyboard.current.eKey.isPressed, 2);
-        Log($"KITCHEN_KEY action={action} item={id} key=E");
+        yield return Until(scenario + " E up", () => !Keyboard.current.eKey.isPressed, 2);
     }
 
     // Shelf and sack colliders differ. Only accept a grounded position from which the game's real
@@ -307,40 +313,41 @@ public sealed partial class TrioProbe
         yield return Gate("burned-" + stage);
     }
 
-    private static IEnumerable<Func<bool>> ExerciseKitchen()
+    private static IEnumerable<Func<bool>> ExerciseKitchen() =>
+        IsChef ? KitchenActions() : WithUseDevices("kitchen", KitchenActions());
+
+    // Batch mode can start without any native devices. Only the endpoint pressing E needs a binding.
+    private static IEnumerable<Func<bool>> WithUseDevices(string scenario, IEnumerable<Func<bool>> steps)
     {
-        if (IsChef)
-        {
-            foreach (var step in KitchenActions())
-                yield return step;
-            yield break;
-        }
-        // Batch mode can start without any native devices. As in LocalTrio/Care, bind temporary
-        // Unity devices only on the acting endpoint, leaving game logic and OS input untouched.
-        var keyboard = Keyboard.current == null ? InputSystem.AddDevice<Keyboard>() : null;
-        var mouse = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
         var input = InputController.instance;
         var actions = input.PlayerInput.actions;
         var devices = actions.devices;
         var disabled = actions.Where(a => !a.enabled).ToArray();
         var scheme = input.SchemeOverride;
+        Keyboard keyboard = null;
+        Mouse mouse = null;
         try
         {
+            if (Keyboard.current == null)
+                keyboard = InputSystem.AddDevice<Keyboard>();
+            if (Mouse.current == null)
+                mouse = InputSystem.AddDevice<Mouse>();
             input.SchemeOverride = ControlScheme.KeyboardMouse;
             if (keyboard != null || mouse != null)
             {
                 actions.devices = new InputDevice[] { Keyboard.current, Mouse.current };
                 actions.Enable();
             }
-            Log($"kitchen devices addedKeyboard={keyboard != null} addedMouse={mouse != null} use={actions["Interact_Use"].enabled}");
-            yield return Until("kitchen keyboard and native use binding", () => Keyboard.current != null &&
+            Log($"{scenario} devices addedKeyboard={keyboard != null} addedMouse={mouse != null} use={actions["Interact_Use"].enabled}");
+            yield return Until(scenario + " keyboard and native use binding", () => Keyboard.current != null &&
                 actions["Interact_Use"].enabled && !Keyboard.current.eKey.isPressed, 5);
-            foreach (var step in KitchenActions())
+            foreach (var step in steps)
                 yield return step;
         }
         finally
         {
-            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            if (Keyboard.current != null)
+                InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
             input.SchemeOverride = scheme;
             actions.devices = devices;
             foreach (var action in disabled)

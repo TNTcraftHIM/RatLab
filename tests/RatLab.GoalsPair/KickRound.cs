@@ -156,7 +156,7 @@ public sealed partial class TrioProbe
         int features = Convert.ToInt32(Read(Frame, "Features"));
         Require(features == 128 && (int)Read(Frame, "Layout") == 0 && LockUntil == 0 &&
             Deck().SequenceEqual(deck) && Game.GetCurrentGoals().SequenceEqual(deck.Take(2)) &&
-            Points() == 0 && !Chef.IsBotVar.Value && !Chef.HeldRat && !Chef.HeldObject && Keyboard.current != null &&
+            Points() == 0 && !Chef.IsBotVar.Value && !Chef.HeldRat && !Chef.HeldObject &&
             _stockDraws == (Host ? 1 : 0) && _draws == (Host && KickPaperRound ? 1 : 0) &&
             deck.Take(2).All(g => KickCount(g) == 0), "two revealed goals in an unlocked tasks-only kick round");
         var world = $"epoch={Epoch} chef={Chef.OwnerClientId} rat={Rat.OwnerClientId} features={features} lock={LockUntil} stars={Game.RestaurantRatingVar.Value} deck={string.Join(",", deck.Select(g => (int)g))}";
@@ -164,7 +164,11 @@ public sealed partial class TrioProbe
         return world;
     }
 
-    private static IEnumerable<Func<bool>> ExerciseKick()
+    // Both sides use E in the paper rounds. Valve tests and the rat at the computer use native interactions.
+    private static IEnumerable<Func<bool>> ExerciseKick() =>
+        KickPaperRound || (IsChef && _round > 2) ? WithUseDevices("kick", KickActions()) : KickActions();
+
+    private static IEnumerable<Func<bool>> KickActions()
     {
         if (_round <= 2)
         {
@@ -204,14 +208,14 @@ public sealed partial class TrioProbe
             _kickCounts == (Host ? 0 : _round switch { 4 => 4, 6 => 1, _ => 0 }),
             "kick requests and counts stay on the expected endpoints");
         Require(Playing() && Fresh && Points() == done && Game.RestaurantRatingVar.Value == 3 - done &&
-            LockUntil == 0 && !Keyboard.current.eKey.isPressed, "no unearned credit or extra star lost");
+            LockUntil == 0 && (Keyboard.current == null || !Keyboard.current.eKey.isPressed), "no unearned credit or extra star lost");
         Log($"KICK_END epoch={Epoch} stars={Game.RestaurantRatingVar.Value} points={Points()}");
     }
 
     private static void VerifyKickReset()
     {
         Require(new[] { GameGoal.OverflowSinkKitchen, GameGoal.EmptyBeerTaps, KickPaper, GameGoal.RingBell, GameGoal.HackComputer }
-            .All(g => KickCount(g) == 0) && !Keyboard.current.eKey.isPressed && !_watchKick && !_closing,
+            .All(g => KickCount(g) == 0) && (Keyboard.current == null || !Keyboard.current.eKey.isPressed) && !_watchKick && !_closing,
             "cleared kick counts and inputs");
     }
 
@@ -346,11 +350,8 @@ public sealed partial class TrioProbe
             if (bell)
                 Use(station, Rat);
             else
-            {
-                InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
-                yield return Until("paper E down", () => Keyboard.current.eKey.isPressed, 2);
-                InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
-            }
+                foreach (var step in TapUseKey("kick", "paper"))
+                    yield return step;
             yield return Until("native point of progress", () => CounterValue(target) == i + 1, 5);
         }
     }
