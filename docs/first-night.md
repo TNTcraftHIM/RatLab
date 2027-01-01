@@ -10,12 +10,14 @@
 
 适用于 Windows x64 的 Steam 版 Rat Game（Build 27255890）。全员退出游戏，每台电脑只选一种[安装方式](install.md)。
 
+**三个平台的插件包都不含加载器。** 首次手动安装先把 [BepInEx 5.4.23.5（Windows x64）](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) 解压到 `Rat Game.exe` 所在目录。已有同版加载器可跳过这一步。
+
 | 拿到的文件 | 手动安装 |
 | --- | --- |
-| [GitHub 完整包](https://github.com/TNTcraftHIM/RatLab/releases/latest)（`RatLab-v1.0.0-WithMaps.zip`） | 含加载器和五个插件。首次安装解压到 `Rat Game.exe` 所在目录。已有加载器先看[更新说明](install.md#排查停用与回退) |
-| Nexus 或 Thunderstore 插件包 | 先装 BepInEx 5.4.23.5（Windows x64）。把包内五个 Rat Lab DLL 放进游戏目录的 `BepInEx/plugins/`，每个只保留一份 |
+| [GitHub 插件包](https://github.com/TNTcraftHIM/RatLab/releases/latest)（`RatLab-v1.0.0.zip`）或 Nexus 插件包 | 将包内 `BepInEx/` 文件夹合并到 `Rat Game.exe` 所在目录 |
+| Thunderstore 插件包 | 把包内 `plugins/` 下的五个 DLL 放入游戏目录的 `BepInEx/plugins/` |
 
-**旧版升级。** 在 `BepInEx/plugins/` 和子目录里查找旧版 `RatLab.MapLoader.dll`，如有就把它移到游戏目录外。保留加载器和其他模组。
+**[旧版升级](install.md#排查停用与回退)。** 全员一起更新五个 Rat Lab 插件。检查 `BepInEx/plugins/` 和子目录，把重复副本和旧版 `RatLab.MapLoader.dll` 移到游戏目录外，保留加载器和其他模组。
 
 安装包不含指南。职业看[职业手册](guide/roles.zh-CN.md)，地图看[地图手册](guide/maps.zh-CN.md)。
 

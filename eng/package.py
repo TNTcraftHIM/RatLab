@@ -19,7 +19,7 @@ def release_identity(version):
             or version == "0.0.0" or max(map(int, version.split("."))) > 65534):
         raise ValueError(f"Invalid Rat Lab release version: {version!r}")
     tag = "v" + version.removeprefix("0.0.")
-    return tag, f"RatLab-{tag}-WithMaps.zip"
+    return tag, f"RatLab-{tag}-Friends.zip"
 
 
 def includes_notices(version):
@@ -37,6 +37,7 @@ MATCH_PREFIX = "ratlab.advanced."
 # BepInEx 5 keys its plugin metadata cache by path and file time. Use a stable time per release.
 ZIP_TIME = datetime.fromisoformat(PROPS.findtext(".//PackageTimestamp")).timetuple()[:6]
 RELEASE, BUNDLE = release_identity(VERSION)
+PUBLIC_BUNDLE = f"RatLab-{RELEASE}.zip"
 MANIFEST = "SHA256SUMS.txt"
 INCLUDE_NOTICES = includes_notices(VERSION)
 SOURCES = json.loads((ROOT / "notices/sources.json").read_text(encoding="utf-8"))
@@ -78,7 +79,7 @@ def check_document(name, text, channels=None):
         first = text.partition("\n")[0].rstrip("\r")
         title = GUIDES[name]
         versions = re.findall(r"(?:插件|Plugins)\s+(\d+(?:\.\d+)+)(?![\w-]|\.\d)", text)
-        if (not references_only(text, BUNDLE) or not (first == title or first.startswith(title + " · ")) or
+        if (not references_only(text, PUBLIC_BUNDLE) or not (first == title or first.startswith(title + " · ")) or
                 set(versions) != {VERSION}):
             raise ValueError(f"Wrong release or guide in {name}")
         # Legacy ZIP preflight can validate the match channel without a source checkout.
@@ -140,8 +141,8 @@ def source_channels():
 def install_notes(channels=None):
     notes = (ROOT / "docs/install.md").read_text(encoding="utf-8-sig")
     header = notes.partition("\n")[0]
-    if not references_only(notes, BUNDLE):
-        raise ValueError(f"docs/install.md: expected only {BUNDLE}")
+    if not references_only(notes, PUBLIC_BUNDLE):
+        raise ValueError(f"docs/install.md: expected only {PUBLIC_BUNDLE}")
     check_channels("docs/install.md", notes, channels or source_channels())
     for value in (RELEASE, VERSION):
         if not re.search(rf"(?<![\w.-]){re.escape(value)}(?![\w.-])", header, re.ASCII):

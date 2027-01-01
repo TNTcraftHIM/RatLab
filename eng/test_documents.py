@@ -19,10 +19,10 @@ def fixture_documents():
     channels = f"ratlab.lobby.2 ratlab.advanced.{version} ratlab.rooms.5.{version}"
     return {
         "README.txt": (f"# Rat Lab {tag} 安装与开房指南 · 插件 {version}\n"
-                       f"{package.BUNDLE} {channels}\n").encode("utf-8-sig"),
+                       f"{package.PUBLIC_BUNDLE} {channels}\n").encode("utf-8-sig"),
         "README.en.md": (f"# Rat Lab {tag} · Installation and first game\nPlugins {version}\n"
-                         f"{package.BUNDLE} {channels}").encode(),
-        "Maps.txt": f"Rat Lab {tag} 地图指南 · Windows x64 · 插件 {version}\n{package.BUNDLE} {channels}".encode("utf-8-sig"),
+                         f"{package.PUBLIC_BUNDLE} {channels}").encode(),
+        "Maps.txt": f"Rat Lab {tag} 地图指南 · Windows x64 · 插件 {version}\n{package.PUBLIC_BUNDLE} {channels}".encode("utf-8-sig"),
         "RatLab-Guide.html": page("guide", version),
         "RatLab-Roles.html": page("roles", version),
         "room-editor.html": page("room-editor", "RatLab.Rooms/1"),
@@ -70,8 +70,8 @@ class PlayerDocuments(unittest.TestCase):
                 continue
             for bad in (sample.replace(package.VERSION.encode(), b"0.0.0") + b"\n" + package.VERSION.encode(),
                         sample.replace(package.VERSION.encode(), package.VERSION.encode() + b"0"),
-                        sample.replace(package.BUNDLE.encode(), b"RatLab-v0-WithMaps.zip"),
-                        sample + b" and RatLab-v0-WithMaps.zip",
+                        sample.replace(package.PUBLIC_BUNDLE.encode(), b"RatLab-v0.zip"),
+                        sample + b" and RatLab-v0.zip",
                         sample + b"\nPlugins 0.0.0"):
                 with self.subTest(key=key), self.assertRaisesRegex(ValueError, "Wrong release"):
                     release_preflight.check_content("RatLab-Docs/" + key, bad)

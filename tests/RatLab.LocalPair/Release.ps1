@@ -9,7 +9,7 @@ function Get-RatLabReleaseName([string]$Version) {
         throw "Invalid Rat Lab release version: '$Version'"
     }
     $tag = $Version -creplace '^0\.0\.', ''
-    return "RatLab-v$tag-WithMaps.zip"
+    return "RatLab-v$tag-Friends.zip"
 }
 
 function Get-RatLabVersion {

@@ -70,9 +70,10 @@ Plus five more: run two microwaves at once, clog both toilets, steal the ring an
 
 Already have mods or a loader? Read the [update instructions](docs/install.en.md#troubleshooting-and-rollback) first. Before a manual upgrade, close the game and move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Include any `RatLab.MapLoader.dll` left by a six-plugin test build. Install all five DLLs from the same package, one copy of each.
 
-1. Close the game. Download `RatLab-v1.0.0-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest) and extract everything next to `Rat Game.exe`. The mod loader is inside.
-2. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone, because nobody can join mid-round. Open **F8 → Players** and check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
-3. Start. The top of the screen shows your role and its keys. Rats hold **Tab** to see the tasks. To change the rules, the host presses **F8** in the lobby.
+1. Close the game. Rat Lab requires [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5). If you don’t already have it, extract `BepInEx_win_x64_5.4.23.5.zip` into the folder containing `Rat Game.exe`.
+2. Download `RatLab-v1.0.0.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest) and extract it into that same folder. Merge the `BepInEx/` folders. The ZIP contains five DLLs under `BepInEx/plugins/` and a `LICENSE` file at the root. The loader is separate.
+3. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone, because nobody can join mid-round. Open **F8 → Players** and check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
+4. Start. The top of the screen shows your role and its keys. Rats hold **Tab** to see the tasks. To change the rules, the host presses **F8** in the lobby.
 
 Updates, removal and fixes are in the [install guide](docs/install.en.md).
 
@@ -100,9 +101,9 @@ Better translations and your own extensions are welcome. Report bugs on [GitHub 
 
 ## Gameplay inspirations
 
-The Trickster’s six decoys take a cue from [Mirage in Apex Legends](https://forums.ea.com/blog/apex-legends-game-info-hub-en/season-7-ascension-patch-notes/9462737). When Echo bangs a pan, do you freeze or risk another step? That choice came from [Lion in Rainbow Six Siege](https://www.ubisoft.com/en-us/game/rainbow-six/siege/game-info/operators/lion).
+The swarm of identical rats takes a cue from [Mirage in Apex Legends](https://forums.ea.com/blog/apex-legends-game-info-hub-en/season-7-ascension-patch-notes/9462737). When the chef bangs a pan, do you freeze or risk another step? That choice came from [Lion in Rainbow Six Siege](https://www.ubisoft.com/en-us/game/rainbow-six/siege/game-info/operators/lion).
 
-[The Wraith in Dead by Daylight](https://deadbydaylight.com/game/characters/the-wraith/) inspired the rhythm of the Phantom’s bell and reappearance. The Tarot Reader owes a debt to [the Tarot Cards in Phasmophobia](https://www.kineticgames.co.uk/news/phasmophobia-nightmare-rhxys). Here, you can draw one for a friend.
+[The Wraith in Dead by Daylight](https://deadbydaylight.com/game/characters/the-wraith/) inspired the bell that signals an invisible chef’s return. Our deck takes its cue from [the Tarot Cards in Phasmophobia](https://www.kineticgames.co.uk/news/phasmophobia-nightmare-rhxys). Here, you can draw one for a friend.
 
 ## Author and license
 

@@ -12,8 +12,9 @@ Rat Lab v1.0.0 地图指南 · Windows x64 · 插件 1.0.0
 安装和开房
 
 先退出游戏。升级前把 Rat Lab 插件、配置和个人地图文件备份到游戏目录外。每人只选一种安装方式。
-　平台插件包　先安装 BepInEx 5.4.23.5 Windows x64。手动安装时将五个 Rat Lab DLL 放进 BepInEx/plugins/，每个只留一份。平台包不含加载器。
-　完整包（RatLab-v1.0.0-WithMaps.zip）　从 GitHub Releases 下载。共 30 项，含加载器和五个插件。首次安装解压到 Rat Game.exe 所在目录。已手装同版加载器的只更新五个插件。覆盖加载器前，先备份改过的 doorstop_config.ini。RatLab-Docs/ 只放原厂变更记录、项目许可、第三方声明和 UnityDoorstop 源码 ZIP，无需解压源码。
+三个平台的插件包都不含加载器。首次手动安装先把 BepInEx 5.4.23.5 Windows x64 解压到 Rat Game.exe 所在目录。已有同版加载器，只需更新五个插件。
+　GitHub Releases（RatLab-v1.0.0.zip）或 Nexus　将包内 BepInEx/ 文件夹合并到 Rat Game.exe 所在目录。
+　Thunderstore　把包内 plugins/ 下的五个 DLL 放入游戏目录的 BepInEx/plugins/。用管理器安装的，在原配置档里更新。
 
 核对 BepInEx/plugins/ 和子目录。RatLab.API.dll、RatLab.Config.dll、RatLab.QoL.dll、RatLab.Advanced.dll 和 RatLab.Rooms.dll 应各有一份。若装过旧版，请在游戏关闭时将 RatLab.MapLoader.dll 移到游戏目录外，保留加载器和其他模组。
 

@@ -28,18 +28,18 @@ class ReleaseIdentity(unittest.TestCase):
 
     def test_both_github_file_lists_match_the_bundle_and_its_checksum(self):
         notes = (package.ROOT / "release/GITHUB.md").read_text(encoding="utf-8-sig")
-        self.assertTrue(package.references_only(notes, package.BUNDLE))
+        self.assertTrue(package.references_only(notes, package.PUBLIC_BUNDLE))
         for heading in ("Files", "附件"):
             with self.subTest(heading=heading):
                 table = notes.partition(f"### {heading}\n")[2].split("\n#", 1)[0]
                 rows = [line.split("|")[1].strip() for line in table.splitlines() if line.startswith("|")]
-                self.assertEqual([f"`{package.BUNDLE}`", f"`{package.MANIFEST}`"], rows[2:])
+                self.assertEqual([f"`{package.PUBLIC_BUNDLE}`", f"`{package.MANIFEST}`"], rows[2:])
 
-    def test_retains_legacy_names_and_distinguishes_all_three_components(self):
+    def test_retains_short_tags_and_distinguishes_all_three_components(self):
         for version, tag in (("0.0.39", "v39"), ("0.1.0", "v0.1.0"), ("1.0.0", "v1.0.0"),
                              ("1.2.39", "v1.2.39"), ("0.39.0", "v0.39.0")):
             with self.subTest(version=version):
-                self.assertEqual((tag, f"RatLab-{tag}-WithMaps.zip"), package.release_identity(version))
+                self.assertEqual((tag, f"RatLab-{tag}-Friends.zip"), package.release_identity(version))
 
     def test_rejects_unknown_or_noncanonical_versions(self):
         for value in (None, "", "0.0.0", "v39", "1.0", "0.0.39.0", "0.01.0", "0.0.65535",
@@ -87,7 +87,7 @@ class CompletePackage(unittest.TestCase):
             'public const string Id = "ratlab.rooms";\npublic const string Version = Panel.Version;', encoding="utf-8")
         (rooms / "RoomSync.cs").write_text(
             'private const string Channel = RoomsPlugin.Id + ".5." + RoomsPlugin.Version;', encoding="utf-8")
-        self.full = f"RatLab-{package.RELEASE}-WithMaps.zip"
+        self.full = f"RatLab-{package.RELEASE}-Friends.zip"
         self.notes.write_bytes(self.documents["README.txt"])
         props = deepcopy(package.PROPS)
         loader_version = props.findtext(".//BepInExVersion")
@@ -269,7 +269,7 @@ class CompletePackage(unittest.TestCase):
 
     def test_extra_archive_names_in_install_guide_block_distribution(self):
         original = self.notes.read_text(encoding="utf-8")
-        for extra in ("RatLab-API.zip", f"RatLab-{package.RELEASE}.zip", self.full.replace(".zip", "-Update.zip")):
+        for extra in ("RatLab-API.zip", self.full, package.PUBLIC_BUNDLE.replace(".zip", "-Update.zip")):
             with self.subTest(extra=extra):
                 self.notes.write_text(original + extra, encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "install.md"):
@@ -324,7 +324,7 @@ class CompletePackage(unittest.TestCase):
     def test_version_and_channel_mismatches_block_distribution(self):
         for file, token in ((self.panel, "BuildInfo.Version"), (self.notes, package.VERSION), (self.notes, package.RELEASE),
                             (self.session, "RatLab.API.Panel.Version"), (self.session, "ratlab.advanced."),
-                            (self.notes, self.full), (self.notes, "ratlab.lobby.2"),
+                            (self.notes, package.PUBLIC_BUNDLE), (self.notes, "ratlab.lobby.2"),
                             (self.notes, f"ratlab.advanced.{package.VERSION}"),
                             (self.notes, f"ratlab.rooms.5.{package.VERSION}"), (self.rooms_plugin, "Panel.Version")):
             with self.subTest(token=token, file=file.name):

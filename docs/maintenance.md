@@ -13,7 +13,7 @@
 | PowerShell 7、Python 3.10+ | 构建编排、离线图鉴、归档和校验 |
 | Node.js 20+ | 执行工作台计分与示例测试，使用内置模块，无需安装 npm 依赖 |
 | BepInEx 5.4.23.5 Windows x64 | 加载器与 HarmonyX。准备脚本固定原始压缩包的 SHA-256 |
-| UnityDoorstop 4.5.0 的原始源码 ZIP | v40 起随朋友局完整包提供。随附的[六份上游声明](../notices/sources.json)和归档都按 SHA-256 核对。源码不参与模组编译 |
+| UnityDoorstop 4.5.0 的原始源码 ZIP | v40 起随内部朋友包提供。随附的[六份上游声明](../notices/sources.json)和归档都按 SHA-256 核对。源码不参与模组编译 |
 
 ### 日常改动只查源码
 
@@ -29,7 +29,7 @@ python -B eng/check.py
 
 ### 只核对现有完整包
 
-保留原件。只查文件时无需编译、解压、启动游戏或重新打包。在仓库根目录用 PowerShell 7 读取[项目版本](../Directory.Build.props)，按[探针共用的包名函数](../tests/RatLab.LocalPair/Release.ps1)定位本次 ZIP。若归档在别处，只改目录。手头只有原包时，可直接将 `$package` 设为其实际路径，运行最后两行。
+本节的完整包专指含加载器的内部朋友包 `RatLab-v1.0.0-Friends.zip`。三站公开插件包按[平台包核对步骤](distribution.md#本地候选包)检查。只查文件时保留原件，无需编译、解压或启动游戏。在仓库根目录用 PowerShell 7 读取[项目版本](../Directory.Build.props)，按[探针共用的包名函数](../tests/RatLab.LocalPair/Release.ps1)定位朋友包。若归档在别处，只改目录。
 
 ~~~powershell
 . ./tests/RatLab.LocalPair/Release.ps1
@@ -39,11 +39,11 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 tar -tf $package
 ~~~
 
-先与分发方单独给出的可信摘要或[对应批次的记录](verification.md)比对。打包目录的 `SHA256SUMS.txt` 应只有一行，对应这个完整包。同号候选也可能内容不同。若 ZIP 和清单来自同一未经核实的来源，可以核对传输是否完整，来源仍需确认。
+先与分发方单独给出的可信摘要或[对应批次的记录](verification.md)比对。`.artifacts/dist/SHA256SUMS.txt` 只有朋友包的摘要和文件名。同号候选也可能内容不同。若 ZIP 和清单来自同一未经核实的来源，可以核对传输是否完整，来源仍需确认。
 
-**朋友拿到的文件对不对？** 可以把同批生成的核对页单独发给朋友。浏览器离线打开，选完整 ZIP 核对归档，或另选 `BepInEx/plugins` 中的五个 Rat Lab DLL 核对插件。覆盖安装时也要查看子目录中是否有旧副本。网页只对照手选文件。进大厅按 **F8 → 玩家** 查看各端上报。菜单打不开时先查 `BepInEx/LogOutput.log`。
+**朋友拿到的文件对不对？** 可以把同批生成的核对页单独发给朋友。浏览器离线打开，选择朋友包 ZIP，或选择 `BepInEx/plugins` 中的五个 Rat Lab DLL 核对插件。公开包请核对 DLL 或相应平台的 ZIP 摘要。覆盖安装时也要查看子目录中是否有旧副本。网页只对照手选文件。进大厅按 **F8 → 玩家** 查看各端上报。菜单打不开时先查 `BepInEx/LogOutput.log`。
 
-[打包入口](../eng/package.ps1)在写完完整包和清单后，调用[生成器](../eng/install_card.py)将核对页写入 `.artifacts/guide/`。例如 v40 的文件名是 `RatLab-v40-Check.html`。它单独放在包外，避免归档包含自己的摘要。仅补生成时在仓库根执行 `python -B eng/install_card.py`。生成器复用[只读预检](distribution.md#只读预检)，从同一批已核对的字节取 ZIP 和插件的 SHA-256，无需启动游戏。核对页生成失败时保留已写出的归档。修好后重新生成，先用同批包复核再分享。
+[打包入口](../eng/package.ps1)在写完朋友包和清单后，调用[生成器](../eng/install_card.py)将核对页写入 `.artifacts/guide/`。本批文件名为 `RatLab-v1.0.0-Check.html`。它单独放在包外，避免归档包含自己的摘要。仅补生成时在仓库根执行 `python -B eng/install_card.py`。生成器复用[只读预检](distribution.md#只读预检)，从同一批已核对的字节取 ZIP 和插件的 SHA-256，无需启动游戏。核对页生成失败时保留已写出的归档。修好后重新生成，先用同批包复核再分享。
 
 | 位置 | 对照[打包清单](../eng/package.py)核对 |
 | --- | --- |
@@ -51,11 +51,11 @@ tar -tf $package
 | `BepInEx/plugins/` | 恰好五个文件，各一份。应为 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll`、`RatLab.Advanced.dll` 和 `RatLab.Rooms.dll` |
 | `RatLab-Docs/` | 保留上述 `BepInEx-changelog.txt`，另有项目许可 `LICENSE.txt`、第三方声明 `THIRD-PARTY-NOTICES.txt` 和随附源码 `UnityDoorstop-4.5.0-source.zip`。源码无需解压 |
 
-整包共 30 项。加载器 22 项，已含它自己的变更记录，加五插件和上述三项附件。
+内部朋友包共 30 项。加载器 22 项（含变更记录），另有五个插件和上述三项附件。三站插件包只取其中的五个 DLL 和项目许可。
 
 [打包脚本](../eng/package.py)单独校验三份指南的标题、版本与包名。指南和离线网页都在归档外，可单独交付。离线页面根元素标明用途和版本。图鉴与职业速查随插件版本。职业速查只靠 CSS 工作。
 
-报告重复、缺失或多余的路径。完整包不含游戏程序集、练习房、探针、配置或个人文件。文件名无法证实版本或来源。排查已安装的副本时，再逐件比较五个 DLL 与可信完整包内同路径文件的 SHA-256。探针按场景提取插件，不能代替逐项核对归档。
+报告重复、缺失或多余的路径。朋友包不含游戏程序集、练习房、探针、配置或个人文件。文件名无法证实版本或来源。排查已安装的副本时，再逐件比较五个 DLL 与可信朋友包内同路径文件的 SHA-256。探针按场景提取插件，不能代替逐项核对归档。
 
 ### 本地打包
 
@@ -82,15 +82,23 @@ python -B eng/release_preflight.py
 
 [构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)会先执行 `--content-only` 的全部内容检查，再构建 [Rooms](../extensions/RatLab.Rooms/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.md)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
 
-**朋友局只交付 `.artifacts/dist/` 内本次清单列出的完整包。** [安装说明](install.md)列出本版文件名。脚本在 `dist/` 内最后写入 `SHA256SUMS.txt`，供维护者核对和留档。不要分发目录中遗留的其他归档或个人文件。替换出错时脚本逆序回滚。若中断留下 `.artifacts/.dist-publishing`，先排除仍在运行的打包进程，再比对上次清单并保留可恢复的原件。
+**内部朋友包。** `eng/package.ps1` 在 `.artifacts/dist/` 生成 `RatLab-v1.0.0-Friends.zip`，最后写入单行 `SHA256SUMS.txt`。朋友局只交付清单指定的包，不上传三站。替换出错时脚本逆序回滚。若中断留下 `.artifacts/.dist-publishing`，先排除仍在运行的打包进程，再比对上次清单并保留可恢复的原件。
 
-**从朋友局玩家角度复核。** 在 Steam 安装外准备隔离副本，按[安装与回退](install.md)分别试全新安装和覆盖旧版。先备份插件与配置到副本外，移出重复插件。旧版的 `RatLab.MapLoader.dll` 及依赖它的扩展也要先移到插件目录外备份。两种情况都把同一份完整包解压到 `Rat Game.exe` 同层，替换同名文件。核对五个插件各一份、加载器和三项附件齐全，已有配置、个人文件和其他模组保留。覆盖不会清掉旧资料。把 `RatLab-Docs/` 中遗留的旧指南和网页另行归档，以同版单独提供的资料为准。回退时移出五个插件，整套恢复目标版本及需要的配置备份。启动检查按[隔离实机要求](#隔离实机与真人联机)执行。
+**从朋友局玩家角度复核。** 在 Steam 安装外准备隔离副本，分别试全新安装和覆盖旧版。先把旧版 Rat Lab 插件移到副本外，备份配置和改过的加载器设置。旧版的 `RatLab.MapLoader.dll` 及依赖它的扩展也要先移到插件目录外备份。两种情况都把同一份朋友包解压到 `Rat Game.exe` 同层，替换同名文件。核对五个插件各一份、加载器和三项附件齐全，已有配置、个人文件和其他模组保留。覆盖不会清掉旧资料。把 `RatLab-Docs/` 中遗留的旧指南和网页另行归档，以同版单独提供的资料为准。回退时移出五个插件，整套恢复目标版本及需要的配置备份。启动检查按[隔离实机要求](#隔离实机与真人联机)执行。
 
-[中文说明](install.md)和[英文上手指南](install.en.md)可独立交付。[内置词表](localization.md)随各插件构建，不依赖外部语言文件。平台候选另按[分发核对](distribution.md)检查。`python -B eng/platform_packages.py --check` 从已核验的朋友包比对 `.artifacts/platform-packages/` 中现有的两个候选包。下文的双端、三端探针都使用含加载器的朋友包。
+**三站公开插件包。** 先装 BepInEx 5.4.23.5 Windows x64，安装和回退见[中文说明](install.md)与[英文说明](install.en.md)。[内置词表](localization.md)随各插件构建。`python -B eng/platform_packages.py` 核验朋友包后在 `.artifacts/platform-packages/` 生成下表的三个插件包及三行清单 `SHA256SUMS.txt`。加 `--check` 可复核现有文件。下文的双端、三端探针只用内部朋友包。
+
+| 平台 | 文件 | 清单 |
+| --- | --- | --- |
+| GitHub | `RatLab-v1.0.0.zip` | 根目录 `LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 6 项 |
+| Nexus | `RatLab-v1.0.0-Nexus.zip` | 与 GitHub 包相同，另含根目录 `README.md`，共 7 项 |
+| Thunderstore | `RatLab-v1.0.0-Thunderstore.zip` | 五个 DLL 在 `plugins/`，根目录有许可、说明、清单和图标，共 9 项 |
+
+GitHub 仅上传插件 ZIP 和只列该 ZIP 的单行清单。按[发布清单第 6 步](distribution.md#公开那天一次做完)从三行清单提取，保留原文件。`dist/` 中的清单只用于朋友包。
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)从 **F8 → 地图 → 餐厅布局** 进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对当批地图频道，例如 `ratlab.rooms.7.1.0.0`。全员使用同一份完整包，客机跟随房主预设。保留一份指定的职业和任务预设，按[对局计划](playtest.md)对照扩建、隔断、整厅重排和切回原图。
+[地图扩展](../extensions/RatLab.Rooms/README.md)从 **F8 → 地图 → 餐厅布局** 进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对当批地图频道，例如 `ratlab.rooms.7.1.0.0`。全员使用同一批的五个插件，客机跟随房主预设。保留一份指定的职业和任务预设，按[对局计划](playtest.md)对照扩建、隔断、整厅重排和切回原图。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -117,7 +125,7 @@ python -B eng/release_preflight.py
 | 模拟会话 | 使用实际 `Round`、`LobbySync` 和 `Session` 源码配合模拟 NGO，验证消息种类、来源、局次、收件人和跨局回调 | 网络传输、实际延迟 |
 | Windows 组合测试 | 真实 HarmonyX 加载 8 种插件组合，模拟动作、HUD 文本、抓取、名额和冷却 | Unity 渲染、BepInEx 实际启动或 Steam 通信 |
 | 本机契约 | 按[接入清单](hooks.md)核对补丁注册、原生方法、DLL 依赖、参数和外部成员。实际以本次构建的检查结果为准 | 补丁一定被游戏实际执行 |
-| 完整包检查 | 核对 ZIP 内容、摘要与隔离副本上的安装、升级和回退 | 插件已由游戏实际加载 |
+| 内部朋友包检查 | 核对 ZIP 内容、摘要与隔离副本上的安装、升级和回退 | 插件已由游戏实际加载 |
 | 单人练习 | 独立练习插件的菜单、场景、操作和画面 | 正式五插件的加载、跨端消息或 Steam 时序 |
 | 同机双端或三端 | 多个隔离进程运行 NGO 与 UnityTransport。按场景核对收件人、角色归属、场景状态和重连 | Steam 邀请、跨机时延、真人语音和主观手感 |
 | 真人跨机 | 在所测环境下观察 Steam 连房、HUD、抓取、过图、计分和返场 | 未覆盖地图和人数的稳定性 |
@@ -147,7 +155,7 @@ python -B eng/release_preflight.py
 
 ### 组合测试
 
-在 Windows x64 上运行 `./eng/prepare.ps1` 和 `./eng/smoke.ps1`。使用 .NET 10 的编译器、系统 .NET Framework 4.8 和经过校验的 HarmonyX。驱动程序将相同的四份插件源码分别绑定到模拟类型，在八个新进程中测试 API 单独运行以及其余三个核心模块的所有组合。掩码中 1 表示 Config，2 表示 QoL，4 表示 Advanced。失败时可在 `.artifacts/smoke` 里运行 `./Run.exe 7` 复现四个核心插件同时启用的组合。Rooms 插件、真实加载器启动和完整包安装另验。
+在 Windows x64 上运行 `./eng/prepare.ps1` 和 `./eng/smoke.ps1`。使用 .NET 10 的编译器、系统 .NET Framework 4.8 和经过校验的 HarmonyX。驱动程序将相同的四份插件源码分别绑定到模拟类型，在八个新进程中测试 API 单独运行以及其余三个核心模块的所有组合。掩码中 1 表示 Config，2 表示 QoL，4 表示 Advanced。失败时可在 `.artifacts/smoke` 里运行 `./Run.exe 7` 复现四个核心插件同时启用的组合。Rooms 插件、真实加载器启动和朋友包安装另验。
 
 先用[对局回归](../tests/RatLab.Tests/Transport/RoundLifecycleTests.cs)和[大厅回归](../tests/RatLab.Tests/Transport/LobbySyncTests.cs)复现同步重开，确认旧停服通知不会结束新局，旧状态、断线与停服通知不会移除新大厅的同号连接报告。再用[生命周期场景](../tests/RatLab.Smoke/LifecycleScenarios.cs)核对同帧嘲讽去重、直接重开、事件内嵌套开局和订阅者异常隔离。验收时核对同一游戏及网络实例重开后，旧通知不会进入新局，旧局清理和新局开场的订阅者同时报错时，日志按顺序保留事件名、订阅方法和原异常，其他有效订阅者仍会收到通知。真实游戏签名由 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 另行核对，包含连接审批、原版咬线判色和保险箱输入。旧的电脑改题与推瓶重量仅在隔离回归中核对。模拟产物不得混入游戏或正式安装包。
 
@@ -215,11 +223,11 @@ python -B eng/release_preflight.py
 
 **语言和画面。** [练习词表](../extensions/Practice/Text/)随插件构建，改词后须重新构建。在同一课内从简中切到英文再切回，核对菜单、按键、陪练名字、小地图与进度。再试手柄与改绑。加 `-ratlab-struggle-check -ratlab-preview` 对比 `hud-struggle-first.png` 与 `hud-struggle-second.png`，另跑 `-ratlab-tug-check` 查厨师侧移、镜头和放手复原。自动截图使用单独的 HDRP 渲染请求。核对右下挣扎提示、中下半条与满条、左下格斗家次数和书柜后剪影方向。离屏字体曾出现实心方块，需与实际画面对照。
 
-**真人验证。** 按[对局计划](playtest.md)交换主客，全员使用同一份完整包，五个插件的版本都应与[本次构建](../Directory.Build.props)一致。先查[大厅](playtest.md#大厅只读与版本报告)的逐人版本、只读权限和重启后预设，再查[原版任务](playtest.md#原版任务内容)与[职业和任务回归](playtest.md#职业与任务回归)。另验随机电话的号码、便签和实际拨号，再验[牧羊人报点传送](protocol.md#报点传送)、放逐选人、枪手的瞄准线和圈、幽影显形、飞鼠俯冲、戒指与预订牌交付、六个手选项与随机大改。记录首次分歧、房主裁决、客机画面和返厅重开的表现。静音测试不能证明听感，同机回环不能证明跨机 Steam 联机。
+**真人验证。** 按[对局计划](playtest.md)交换主客，全员使用同一批插件，五个插件的版本都应与[本次构建](../Directory.Build.props)一致。先查[大厅](playtest.md#大厅只读与版本报告)的逐人版本、只读权限和重启后预设，再查[原版任务](playtest.md#原版任务内容)与[职业和任务回归](playtest.md#职业与任务回归)。另验随机电话的号码、便签和实际拨号，再验[牧羊人报点传送](protocol.md#报点传送)、放逐选人、枪手的瞄准线和圈、幽影显形、飞鼠俯冲、戒指与预订牌交付、六个手选项与随机大改。记录首次分歧、房主裁决、客机画面和返厅重开的表现。静音测试不能证明听感，同机回环不能证明跨机 Steam 联机。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
-在 Windows 上从仓库根目录运行。切到与待验包对应的源码提交，给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。以本地候选 `1.0.0` 为例，大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.1.0.0`，地图频道为 `ratlab.rooms.7.1.0.0`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
+在 Windows 上从仓库根目录运行。切到与待验包对应的源码提交，给所有探针传入同一份 `RatLab-v1.0.0-Friends.zip`，旁边放 `dist/` 产出的同批单行 `SHA256SUMS.txt`。以本地候选 `1.0.0` 为例，大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.1.0.0`，地图频道为 `ratlab.rooms.7.1.0.0`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
 
 **预检。** `LocalPair` 和 `RoomsPair` 的 `prepare.ps1 -CheckPackage` 都以只读方式核对包名、摘要、五个插件路径与必要加载器文件，见[归档检查](../tests/RatLab.LocalPair/Release.ps1)。后续准备命令会编译探针并创建隔离副本，`-CheckOnly` 校验已建副本。这些操作都不启动游戏。
 
@@ -337,7 +345,7 @@ $trio = "./.artifacts/v$version-$(Get-Date -Format 'yyyyMMdd-HHmmss')-trio"
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $trio -Marks -Miss -Run
 ~~~
 
-[同机三端](../tests/RatLab.LocalTrio/README.md)用四个核心插件，观察操作者、被带走的队友和厨师。显式传 `-Run` 才启动。两端、三端使用同一回环端口，依次运行。完整包不包含探针或示例插件。
+[同机三端](../tests/RatLab.LocalTrio/README.md)用四个核心插件，观察操作者、被带走的队友和厨师。显式传 `-Run` 才启动。两端、三端使用同一回环端口，依次运行。朋友包不包含探针或示例插件。
 
 **[枪手决斗三端](../tests/RatLab.LocalTrio/Duel.cs)**　在新目录准备和运行时都传 `-Scenario Duel`。房主和客机轮换枪手，第三人旁观。前两局命中，后两局分别打空、超时。对照目标鼠预警、闪光开关、命中留场和回场时的持枪与弹数。[日志检查器](../tests/RatLab.LocalTrio/Check-DuelEvidence.ps1)核对服务器截止时刻和各端实际观察时间。静音运行只能验证音效事件启动，听感与跨机延迟另验。
 
@@ -405,7 +413,7 @@ $cards = "${trio}-cards"
 
 | 现象 | 先看什么 | 下一步 |
 | --- | --- | --- |
-| 没有 RAT LAB 面板 | `winhttp.dll` 是否与游戏同层，`BepInEx/LogOutput.log` 是否加载 API 和 Config | 核对五个插件是否各有一份并来自同一批完整包。标题页还需有提供设置的功能模块。记录最早的加载失败信息 |
+| 没有 RAT LAB 面板 | `winhttp.dll` 是否与游戏同层，`BepInEx/LogOutput.log` 是否加载 API 和 Config | 核对五个插件是否各有一份并来自同一批安装包。标题页还需有提供设置的功能模块。记录最早的加载失败信息 |
 | 大厅里便签没反应 | 核对是否已进入大厅等待画面、是否在加载或转场、准星下是否有其他使用提示 | 用第一人称靠近并对准“模组设置”便签，按提示的使用键。房主和客机都可用 F8。房主编辑，客机只读。普通暂停页不会自动打开房规 |
 | 客机一直在等设置 | 核对主客两端 API 的[大厅频道](../src/RatLab.API/LobbySync.cs)是否一致，房主能否看到该成员的报告 | 查看[大厅消息](protocol.md#大厅消息)。首次未收到会自动重试。“房主没有开启其他房规”表示已收到页面，只是当前无其他选项 |
 | 页脚提示版本差异 | 页脚写着第一处差异。打开 **F8 → 玩家**，点有警示的人，看他每个插件的版本 | 同一人可能同时缺少模块又有另一项错版。未检测到报告不能推断安装情况。单独核对 API 与 Advanced，任一缺报、缺件或错版，本局职业和任务异化一起回退 |
@@ -499,8 +507,8 @@ $cards = "${trio}-cards"
 
 1. 固定触发条件，留下可重复的最小测试。不要附上玩家编号、完整日志、私有路径或游戏文件。
 2. 更新对应模块。调整公共接口前先列出所有使用者。对局消息的种类、布局或字段语义变化时，同步改[协议](protocol.md#更新与排查)和布局断言。频道名随插件版本走，不用手改。
-   在 [Directory.Build.props](../Directory.Build.props) 更新三段数字版本和打包时间。[编译目标](../Directory.Build.targets)为基础插件、独立练习房和探针生成版本常量。旧系列 `0.0.N` 沿用 `RatLab-vN-WithMaps.zip`，其他版本保留三段，例如 `RatLab-v0.1.0-WithMaps.zip`。同步核对安装说明。验收脚本要求插件版本与项目完全相同，报文布局单独验证。分别按 [LobbySync](../src/RatLab.API/LobbySync.cs)、[Session](../src/RatLab.Advanced/Network/Session.cs) 和 [RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 核对实际频道。每次发布使用新的偶数秒时间戳。BepInEx 5 会按路径和修改时间复用类型缓存。v9 和 v10 最早一批包共用旧时间戳时，启动日志可能沿用旧元数据。先比对 DLL 内容，不要为此重装或清空配置。
-3. 检查锁文件、测试、契约、打包结果和安装说明。标识游戏 Build、Git 提交、完整包摘要与未验证事项。按场景记录实际加载的插件，将模拟、单人练习、同机多端和跨机结果分开。
+   在 [Directory.Build.props](../Directory.Build.props) 更新三段数字版本和打包时间。[编译目标](../Directory.Build.targets)为基础插件、独立练习房和探针生成版本常量。[打包脚本](../eng/package.py)将 `0.0.N` 缩写为 `vN`，其他版本保留三段。`package.BUNDLE` 对应内部朋友包 `RatLab-v1.0.0-Friends.zip`，`package.PUBLIC_BUNDLE` 对应 GitHub 插件包 `RatLab-v1.0.0.zip`。同步核对安装说明。验收脚本要求插件版本与项目完全相同，报文布局单独验证。分别按 [LobbySync](../src/RatLab.API/LobbySync.cs)、[Session](../src/RatLab.Advanced/Network/Session.cs) 和 [RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 核对实际频道。每次发布使用新的偶数秒时间戳。BepInEx 5 会按路径和修改时间复用类型缓存。v9 和 v10 最早一批包共用旧时间戳时，启动日志可能沿用旧元数据。先比对 DLL 内容，不要为此重装或清空配置。
+3. 检查锁文件、测试、契约、打包结果和安装说明。标识游戏 Build、Git 提交、朋友包和三站插件包各自的摘要与未验证事项。按场景记录实际加载的插件，将模拟、单人练习、同机多端和跨机结果分开。
 4. 在独立测试安装上按 [实测表](playtest.md) 走一轮。对外发布前更新 [变更记录](../CHANGELOG.md) 并确定项目许可。五个插件的版本以 `Directory.Build.props` 为准，复测以 Git 提交和包摘要区分构建。
 5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。联机不混装版本。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。
    v50 退回 v49 前先备份 `ratlab.rooms.cfg`。v49 的 `Room` 上限是 15，不能保留 16 和 17 两项选择。
@@ -513,10 +521,10 @@ $cards = "${trio}-cards"
 - 只运行测试时可用 `dotnet test tests/RatLab.Tests -c Release`。
 - 更新图鉴数据后用 `python guide/build.py`，检查 `.artifacts/guide` 里的文件可在离线浏览器中使用。
 - 改了职业名、地图名、默认键或默认数值后，运行 `python -B guide/handbook.py` 更新首页和[玩家手册](guide/README.zh-CN.md)，见[改法](localization.md#github-上的玩家手册)。它们只放在 GitHub 上，不进安装包。
-- 调整职业、默认键或开场介绍后，另打开同目录的 `RatLab-Roles.html`，检查中英文、键鼠和手柄下的操作条件。图鉴和职业速查不写入整包。平衡工作台和路线对比页留在仓库。颜色、字体和字标统一由[品牌样式](../guide/brand.css)提供，改动后运行 `python -B guide/test_brand.py`。
+- 调整职业、默认键或开场介绍后，另打开同目录的 `RatLab-Roles.html`，检查中英文、键鼠和手柄下的操作条件。图鉴和职业速查不写入安装包。平衡工作台和路线对比页留在仓库。颜色、字体和字标统一由[品牌样式](../guide/brand.css)提供，改动后运行 `python -B guide/test_brand.py`。
 - 升级加载器时核对官方发布资产、哈希、依赖、目标运行时和启动日志。对照新包的 `.doorstop_version`、源码根目录、提交和许可，更新 `Directory.Build.props` 的加载器版本和摘要及[第三方来源记录](../notices/sources.json)与上游许可原文，再从空依赖目录重建。来源摘要变化要复核原因，勿直接重填哈希。
 - 每次修改 GitHub Actions 固定版本时，核对提交确实属于官方仓库，并在 PR 记录升级依据。CI 不需要游戏副本、Steam 账号或额外凭据。
 
 ### 只核对现有更新包
 
-此入口供回查旧版更新包。保留旧归档原件，使用当时版本的清单和摘要核对。当前版本的新装和升级均见[完整包检查](#只核对现有完整包)。
+此入口供回查旧版更新包。保留旧归档原件，使用当时版本的清单和摘要核对。当前公开版的新装和升级见[安装说明](install.md)，内测归档见[朋友包检查](#只核对现有完整包)。

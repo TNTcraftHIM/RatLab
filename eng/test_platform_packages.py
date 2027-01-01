@@ -120,7 +120,7 @@ class PlatformPackages(unittest.TestCase):
         other = self.out / "other.zip"
         other.write_bytes(b"keep")
         replace = Path.replace
-        names = (platforms.NEXUS, platforms.THUNDERSTORE, package.MANIFEST)
+        names = (package.PUBLIC_BUNDLE, platforms.NEXUS, platforms.THUNDERSTORE, package.MANIFEST)
         for existing in (False, True):
             if existing:
                 for name in names:
@@ -148,20 +148,28 @@ class PlatformPackages(unittest.TestCase):
     def test_reproducible_plugin_only_packages_and_independent_checksums(self):
         original = {f.name: f.read_bytes() for f in self.friends.dist.iterdir()}
         digest = sha256(original[package.BUNDLE]).hexdigest()
-        self.assertEqual(platforms.build()[0], digest)
-        names = [f"RatLab-{package.RELEASE}-{suffix}.zip" for suffix in ("Nexus", "Thunderstore")]
+        source, sums = platforms.build()
+        self.assertEqual(source, digest)
+        packages = {
+            f"RatLab-{package.RELEASE}.zip": (None, "BepInEx/plugins/"),
+            f"RatLab-{package.RELEASE}-Nexus.zip": ("NEXUS.md", "BepInEx/plugins/"),
+            f"RatLab-{package.RELEASE}-Thunderstore.zip": ("README.md", "plugins/"),
+        }
         first = {f.name: f.read_bytes() for f in self.out.iterdir()}
-        self.assertEqual(set(first), set(names + [package.MANIFEST]))
-        expected = "".join(f"{sha256(first[name]).hexdigest()}  {name}\n" for name in names)
-        self.assertEqual(first[package.MANIFEST].decode(), expected)
-        for name, readme, prefix in zip(names, ("NEXUS.md", "README.md"), ("BepInEx/plugins/", "plugins/")):
+        self.assertEqual(set(first), {*packages, package.MANIFEST})
+        expected = [f"{sha256(first[name]).hexdigest()}  {name}" for name in packages]
+        self.assertEqual(sums, expected)
+        self.assertEqual(first[package.MANIFEST].decode(), "\n".join(expected) + "\n")
+        for name, (readme, prefix) in packages.items():
             with ZipFile(self.out / name) as archive:
                 dlls = {f"{prefix}RatLab.{mod}.dll" for mod in ("API", "Config", "QoL", "Advanced", "Rooms")}
-                extra = {"manifest.json", "icon.png"} if name == names[1] else set()
-                self.assertEqual(archive.namelist(), sorted(dlls | extra | {"README.md", "LICENSE"}))
+                extra = {"manifest.json", "icon.png"} if readme == "README.md" else set()
+                docs = {"README.md", "LICENSE"} if readme else {"LICENSE"}
+                self.assertEqual(archive.namelist(), sorted(dlls | extra | docs))
                 self.assertEqual(archive.read("LICENSE"), self.license.read_bytes())
                 self.assertEqual(archive.read("LICENSE"), self.friends.files[package.LICENSE_MEMBER])
-                self.assertEqual(archive.read("README.md"), (self.assets / readme).read_bytes())
+                if readme:
+                    self.assertEqual(archive.read("README.md"), (self.assets / readme).read_bytes())
                 for filename in dlls:
                     self.assertEqual(archive.read(filename), self.friends.files["BepInEx/plugins/" + Path(filename).name])
                 for item in archive.infolist():
@@ -233,7 +241,7 @@ class PlatformPackages(unittest.TestCase):
 
     def test_check_rejects_modified_outputs_without_repairing_them(self):
         platforms.build()
-        for name in (platforms.THUNDERSTORE, platforms.NEXUS, package.MANIFEST):
+        for name in (package.PUBLIC_BUNDLE, platforms.NEXUS, platforms.THUNDERSTORE, package.MANIFEST):
             target = self.out / name
             saved = target.read_bytes()
             target.write_bytes(b"edited")
@@ -241,6 +249,24 @@ class PlatformPackages(unittest.TestCase):
                 platforms.build(check=True)
             self.assertEqual(target.read_bytes(), b"edited")
             target.write_bytes(saved)
+
+    def test_check_rejects_repacked_github_zip_even_with_updated_checksum(self):
+        _, sums = platforms.build()
+        target = self.out / package.PUBLIC_BUNDLE
+        with ZipFile(target) as archive:
+            files = {name: archive.read(name) for name in archive.namelist()}
+        for name in ("README.md", "winhttp.dll", "docs/install.md", "src/Plugin.cs", "icon.png",
+                     "LICENSE", "BepInEx/plugins/RatLab.Rooms.dll"):
+            with self.subTest(name=name):
+                changed = files.copy()
+                if name in files:
+                    del changed[name]
+                else:
+                    changed[name] = b"extra"
+                sums[0] = package.write_package(target, changed)
+                (self.out / package.MANIFEST).write_text("\n".join(sums) + "\n", encoding="ascii", newline="\n")
+                with self.assertRaisesRegex(ValueError, "Candidate mismatch"):
+                    platforms.build(check=True)
 
     def test_unknown_loader_must_be_verified_before_generating_a_manifest(self):
         with patch.dict(platforms.LOADERS, {}, clear=True):

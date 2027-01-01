@@ -1,4 +1,4 @@
-"""Build or check two local plugin-only candidates from a verified Rat Lab friends ZIP."""
+"""Build or check GitHub, Nexus Mods and Thunderstore plugin ZIPs from a verified friends ZIP."""
 import argparse
 import json
 import re
@@ -37,7 +37,8 @@ def trusted_plugins(expected):
     digest, _ = checks.inspect_bytes(archive, expected, loader)
     with ZipFile(BytesIO(archive)) as bundle:
         plugins = {name: bundle.read(name) for name in checks.PLUGINS}
-    return digest, plugins
+        license_bytes = bundle.read(package.LICENSE_MEMBER) if package.INCLUDE_NOTICES else package.project_license()
+    return digest, plugins, license_bytes
 
 
 def readme(name, loader):
@@ -118,11 +119,10 @@ def icon():
     raise ValueError("Incomplete icon.png or unexpected trailing data")
 
 
-def candidates(plugins):
+def candidates(plugins, license_bytes):
     loader = package.PROPS.findtext(".//BepInExVersion")
     if loader not in LOADERS:
         raise ValueError("Verify the Rat Game Thunderstore loader dependency first")
-    license_bytes = package.project_license()
     manifest = {
         "name": "RatLab",
         "version_number": package.VERSION,
@@ -131,7 +131,8 @@ def candidates(plugins):
                        "Use the same Rat Lab version on every multiplayer client.",
         "dependencies": [LOADERS[loader]],
     }
-    nexus = {"README.md": readme("NEXUS.md", loader), "LICENSE": license_bytes, **plugins}
+    github = {"LICENSE": license_bytes, **plugins}
+    nexus = {"README.md": readme("NEXUS.md", loader), **github}
     thunderstore = {
         "README.md": readme("README.md", loader),
         "LICENSE": license_bytes,
@@ -139,15 +140,16 @@ def candidates(plugins):
         "icon.png": icon(),
         **{name.removeprefix("BepInEx/"): data for name, data in plugins.items()},
     }
-    for items in (nexus, thunderstore):
+    entries = {package.PUBLIC_BUNDLE: github, NEXUS: nexus, THUNDERSTORE: thunderstore}
+    for items in entries.values():
         if any(is_zipfile(BytesIO(data)) for data in items.values()):
             raise ValueError("Nested ZIP files are not allowed in platform packages")
-    return {NEXUS: nexus, THUNDERSTORE: thunderstore}
+    return entries
 
 
 def build(*, expected=None, check=False):
-    source, plugins = trusted_plugins(expected)
-    entries = candidates(plugins)
+    source, plugins, license_bytes = trusted_plugins(expected)
+    entries = candidates(plugins, license_bytes)
     out = package.ARTIFACTS / "platform-packages"
     if out.resolve() != package.ARTIFACTS.resolve() / out.name or out.resolve() == package.DIST.resolve():
         raise ValueError("Expected a separate local platform-packages directory")

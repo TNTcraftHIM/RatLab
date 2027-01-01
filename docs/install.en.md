@@ -6,15 +6,15 @@ Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 1.0.0
 
 ## Install once on each PC
 
-Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If you already have Rat Lab or a mod loader, see [Update](#troubleshooting-and-rollback) first.
+Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If you already have Rat Lab, see [Update](#troubleshooting-and-rollback) first.
 
-**Use one installation method per PC.** The full package from [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) includes the loader and is ready to use once extracted. For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
+**All three Rat Lab plugin packages require a separate loader.** For a manual install, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe` and check that `winhttp.dll` sits beside the executable. Skip this step if you already have that version of BepInEx.
 
-| Package | Manual installation |
+| Plugin package (choose one) | Manual installation |
 | --- | --- |
-| Full package (`RatLab-v1.0.0-WithMaps.zip`) | Contains 30 files, including the loader, five plugins and license materials. For a fresh install, extract the whole ZIP beside `Rat Game.exe`. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
-| Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
-| Thunderstore plugin package | Copy the five DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
+| [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) (`RatLab-v1.0.0.zip`) | Extract the ZIP beside `Rat Game.exe` and merge the `BepInEx/` folders. The ZIP contains only five DLLs under `BepInEx/plugins/` and `LICENSE` at the root. |
+| Nexus | Merge the ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
+| Thunderstore | Copy the five DLLs from the ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
 
 The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 
@@ -26,7 +26,7 @@ For manual installs, check that each of the five DLLs appears once in `BepInEx/p
 | Room options, rescue, roles and tasks | `RatLab.QoL.dll`, `RatLab.Advanced.dll` |
 | Maps | `RatLab.Rooms.dll` |
 
-The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-changelog.txt`, the project license `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the source archive `UnityDoorstop-4.5.0-source.zip`. Leave the source archive zipped. The two platform packages require a separate loader. The guides are available separately. This release supports only built-in maps. Read the [role guide](guide/roles.md) and [map guide](guide/maps.md) on GitHub.
+The guides are available separately. This release supports only built-in maps. Read the [role guide](guide/roles.md) and [map guide](guide/maps.md) on GitHub.
 
 ## Start a round with friends
 
@@ -466,7 +466,7 @@ No package includes solo practice. You have to [build it from source](../extensi
 - **Guides.** The [role guide](guide/roles.md) covers every rat role and chef style. The [map guide](guide/maps.md) covers the built-in restaurant layouts.
 - **Disable.** Close the game. Move the five Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader.
 - **Update.** Everyone updates together. Close the game. Back up your Rat Lab plugins and the files in `BepInEx/config/` that start with `ratlab.` outside the game folder. If you used a mod manager, update in the same profile. Check `plugins` and its subfolders for an old `RatLab.MapLoader.dll`. Move it outside the game folder and leave other mods in place.
-- **Manual update.** If you already have BepInEx 5.4.23.5 for Windows x64, replace the five Rat Lab DLLs in `BepInEx/plugins/`. Extracting the full ZIP also replaces the loader. Back up any custom `doorstop_config.ini` in the game folder first.
+- **Manual update.** If you already have BepInEx 5.4.23.5 for Windows x64, just replace all five Rat Lab DLLs in `BepInEx/plugins/` together. If you update the loader separately, back up any custom `doorstop_config.ini` first.
 - **Played an early test build?** Check `plugins` and its subfolders. Move old copies of `RatLab.dll`, `RatLab.Multiplayer.dll` and any duplicate Rat Lab plugins outside the game folder. If you used the separate player limit plugin, set the limit again. Old guides may remain in `RatLab-Docs/`. Use the guides for your version on GitHub.
 - **Roll back or reset.** To roll back, restore the previous plugins and matching settings together. To use the new defaults, move the files in `BepInEx/config/` that start with `ratlab.` outside the game folder before you start the game.
 

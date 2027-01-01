@@ -6,7 +6,7 @@ foreach ($case in @(
     @('0.0.39','v39'), @('0.1.0','v0.1.0'), @('1.0.0','v1.0.0'),
     @('1.2.39','v1.2.39'), @('0.39.0','v0.39.0')
 )) {
-    if ((Get-RatLabReleaseName $case[0]) -cne "RatLab-$($case[1])-WithMaps.zip") {
+    if ((Get-RatLabReleaseName $case[0]) -cne "RatLab-$($case[1])-Friends.zip") {
         throw "Wrong ZIP name for $($case[0])."
     }
 }

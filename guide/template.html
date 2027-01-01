@@ -78,9 +78,10 @@ __STYLE__
         <div class="topics">
             <details>
               <summary>安装与核对版本</summary>
-              <p><strong>首次手动安装</strong>　全员退出游戏，把同一份 <b>RatLab-v__VERSION__-WithMaps.zip</b> 完整包解压到 <b>Rat Game.exe</b> 所在目录。</p>
+              <p><strong>首次手动安装</strong>　全员退出游戏。三个平台的插件包都不含 BepInEx 本体。先把 <b>BepInEx 5.4.23.5 Windows x64</b> 解压到 <b>Rat Game.exe</b> 所在目录。</p>
+              <p><b>安装插件</b>　用 GitHub 的 <b>RatLab-v__VERSION__.zip</b> 或 Nexus 插件包，把包内 <code>BepInEx/</code> 文件夹合并到游戏目录。用 Thunderstore 插件包，把包内 <code>plugins/</code> 下的五个 DLL 放入游戏目录的 <code>BepInEx/plugins/</code>。用管理器安装的，不要再手动装一份。</p>
               <p><b>更新前</b>　退出游戏，把旧插件、配置和自己保存的文件备份到游戏目录外。检查 <code>BepInEx/plugins/</code> 和子目录，把重复副本以及旧版的 <code>RatLab.MapLoader.dll</code>、<code>RatLab.dll</code>、<code>RatLab.Multiplayer.dll</code> 移到游戏目录外。保留 BepInEx 和其他模组。用管理器安装的，在原配置档里更新。</p>
-              <p><b>手动更新</b>　已装 BepInEx 5.4.23.5 Windows x64 时，只需替换下列五个插件。整包覆盖会替换加载器，改过 <code>doorstop_config.ini</code> 要先备份。旧版 <code>RatLab-Docs/</code> 里的资料可能过时，请看与插件同版的指南。</p>
+              <p><b>手动更新</b>　已装 BepInEx 5.4.23.5 Windows x64 时，只需一起替换下列五个插件。若另行升级加载器，先备份改过的 <code>doorstop_config.ini</code>。旧版 <code>RatLab-Docs/</code> 里的资料可能过时，请看与插件同版的指南。</p>
               <p><b>核对文件</b>　全员使用同一批五个插件。以下文件在 <code>BepInEx/plugins/</code> 及其子目录中应各有一份。</p>
               <ul>
                 <li><code>RatLab.API.dll</code>（核心接口）</li>

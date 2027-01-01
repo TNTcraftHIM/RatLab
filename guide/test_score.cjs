@@ -33,7 +33,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(html, /<code>MoveEmptyCage<\/code> 厨师可搬空笼默认[开关]/);
   const version = fs.readFileSync(path.join(__dirname, "../Directory.Build.props"), "utf8").match(/<Version>([^<]+)<\/Version>/)[1];
   assert.ok(html.includes(version));
-  assert.ok(html.includes("RatLab-v" + version.replace(/^0\.0\./, "") + "-WithMaps.zip"));
+  assert.ok(html.includes("RatLab-v" + version.replace(/^0\.0\./, "") + ".zip"));
   assert.doesNotMatch(html, /-Update\.zip|四插件包|[六6]\s*个?\s*(?:Rat Lab\s*)?插件/);
   for (const role of roles) assert.ok(html.includes(role.name), role.id);
   assert.ok(built("Balance").includes("四种支援与八种流派共 32 组"));
@@ -120,7 +120,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "躲避与放逐 → 放逐挑战 → 随机放逐", "按 R 重抽",
     "它看见鼠就追，追到伸手够得着才抓住。", "读条 0.8 秒",
     "再按左 Shift 或 RT 折返", "折返成功时，机器厨师若仍扣着鼠，你会直接抱住它，无需再按 E",
-    "完整包", "抱住另一只清醒鼠", "按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "牧羊人收到提示，报点冷却清零", "换人前复活仍是内鬼",
+    "插件包", "抱住另一只清醒鼠", "按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "牧羊人收到提示，报点冷却清零", "换人前复活仍是内鬼",
     "固定报点", "加速 25%",
     "食物补多少饱食度，剩下的报点冷却就减掉它的一半", "吃饱了再吃也算，冷却好了再吃不会攒到下次", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
     "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",

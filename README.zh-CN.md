@@ -70,9 +70,10 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。手动升级前先退出游戏，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份。用过六插件试玩包的，也要移走 `RatLab.MapLoader.dll`。再换上同一份包里的五个 DLL，每个只留一份。
 
-1. 退出游戏。从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v1.0.0-WithMaps.zip`，整包解压到 `Rat Game.exe` 旁边。加载器已经在里面。
-2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
-3. 开局。屏幕上方会告诉你这局的职业和按键，老鼠按住 **Tab** 看任务。想改规则，房主在大厅按 **F8**。
+1. 退出游戏。先装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，把 `BepInEx_win_x64_5.4.23.5.zip` 解压到 `Rat Game.exe` 所在目录。已有同版加载器可跳过这一步。
+2. 从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v1.0.0.zip`，解压到同一目录，合并 `BepInEx/` 文件夹。包内只有 `BepInEx/plugins/` 下的五个 DLL 和根目录的 `LICENSE`，不含加载器。
+3. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
+4. 开局。屏幕上方会告诉你这局的职业和按键，老鼠按住 **Tab** 看任务。想改规则，房主在大厅按 **F8**。
 
 更新、卸载和排错都在[安装说明](docs/install.md)里。
 
@@ -100,9 +101,9 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ## 玩法灵感
 
-欺诈师的六只假鼠借鉴了 [《Apex 英雄》幻象的分身](https://forums.ea.com/blog/apex-legends-game-info-hub-en/season-7-ascension-patch-notes/9462737)。循声者敲锅时，老鼠得决定是停步还是冒险继续跑，这个取舍来自 [《彩虹六号：围攻》的 Lion](https://www.ubisoft.com/en-us/game/rainbow-six/siege/game-info/operators/lion)。
+一只老鼠突然分出一群假身，灵感来自 [《Apex 英雄》幻象的分身](https://forums.ea.com/blog/apex-legends-game-info-hub-en/season-7-ascension-patch-notes/9462737)。厨师敲锅时，老鼠得决定是停步还是冒险继续跑，这个取舍来自 [《彩虹六号：围攻》的 Lion](https://www.ubisoft.com/en-us/game/rainbow-six/siege/game-info/operators/lion)。
 
-隐行者敲钟现身的追逐节奏参考了 [《黎明杀机》的幽灵杀手](https://deadbydaylight.com/game/characters/the-wraith/)。塔罗师的灵感来自 [《恐鬼症》的塔罗牌](https://www.kineticgames.co.uk/news/phasmophobia-nightmare-rhxys)。在这里，你还可以替朋友抽一张。
+隐身的厨师会在钟声中现形，这个设计参考了 [《黎明杀机》的幽灵杀手](https://deadbydaylight.com/game/characters/the-wraith/)。抽牌的玩法来自 [《恐鬼症》的塔罗牌](https://www.kineticgames.co.uk/news/phasmophobia-nightmare-rhxys)。在这里，你还可以替朋友抽一张。
 
 ## 作者和许可
 
