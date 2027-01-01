@@ -215,7 +215,7 @@ class LanguageTables(unittest.TestCase):
         menus = {}
         for file in ("RoomsPlugin.cs", "NativeShortcutRoute.cs"):
             menus.update(option_arrays((rooms / file).read_text(encoding="utf-8-sig")))
-        self.assertEqual({"Modes", "Variants", "Annexes", "Screens", "Drawings", "Layouts", "ManualMaps"}, set(menus))
+        self.assertEqual({"Variants", "Annexes", "Screens", "ManualMaps"}, set(menus))
         for name, keys in menus.items():
             with self.subTest(menu=name):
                 self.assertGreater(len(keys), 1)
