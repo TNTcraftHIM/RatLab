@@ -191,7 +191,6 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | [SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) | `DirectionPostit.ResetText` 后缀 | 只在后场房间对调时重绘西侧和南侧两张固定路标，避免语言切换后仍保留旧文字 |
 | [NativeAnnex](../extensions/RatLab.Rooms/NativeAnnex.cs) | `SoundOcclusionManager.GetOcclusionForPoint` 两个重载前缀 | 扩建房间、三门配货间与环廊餐厅内的声源或听者按实际隔墙检查遮挡。其他位置沿用原声学网格 |
 | [NativeFloodSplash](../extensions/RatLab.Rooms/NativeFloodSplash.cs) | `RatController.PlayFootstepSound`、`FootstepPlayer.PlaySound` 后缀 | 只在沉船餐厅。各端按自己播的脚步出水花，不发消息。别的前缀拦下脚步声时读 `__runOriginal`，水花也不出 |
-| [NativeFloodFloat](../extensions/RatLab.Rooms/NativeFloodFloat.cs) | `RatController.FixedUpdate` 前缀 | 只在沉船餐厅。每个物理步决定本机的鼠踩不踩水面下那张斜板，走跑跳仍由原版计算 |
 | [NativeFloodTilt](../extensions/RatLab.Rooms/NativeFloodTilt.cs) | `GameCamera.LateUpdate` 后缀，`RatController.FixedUpdate`、`GhostController.FixedUpdate` 各前后缀 | 只在沉船餐厅。侧倾本机镜头，走路那一步临时摆正，免得 A、D 走偏 |
 
 **重排本身沿用既有开局入口。** [NativeReorder](../extensions/RatLab.Rooms/NativeReorder.cs) 在房主 `InitializeWorld` 前、客机收到地图确认时搬动原件。核对 `RespawnIfBelowMap.spawnPos`、`RemoveRoosterInteractable.startPos/startRot` 和 `NewAlarmInteractable.buttonStartPos`。移动前后保留预订牌的世界位姿，写入端才调用 `NetworkTransform.Teleport`。若物件能交互却不可见，检查涉及的 `PerfectCullingBakingBehaviour.bakeGroups` 是否在 `RoomStations.Reveal` 前初始化。回收时先通知 [Restoring](architecture.md#跟随原餐厅的布局)，再恢复静止点、局部位姿和可见性。已被拿起的物品与无本机写权的网络物件不能强行复位。

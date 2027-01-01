@@ -39,6 +39,9 @@ internal static class NativeFloodSurface
     // 每帧问这么多行，约 40 帧问完一遍，涨水的几秒里不会卡一下。
     private const int RowsPerFrame = 6;
 
+    // 窗前的月光照在水上又亮又青，把水面反的光压到 0.55，自发光从 0.12 提到 0.35 补回暗处的青色。
+    // 练习副本里同一机位拍照比出来的，待试玩。
+    private const float Sheen = .55f, WaterGlow = .35f;
     private static readonly int BaseMap = Shader.PropertyToID("_BaseColorMap");
     private static readonly string[] Donors = { "Frituurpan/frituurpan/Cube.577", "Frituurpan (1)/frituurpan/Cube.505" };
 
@@ -65,6 +68,8 @@ internal static class NativeFloodSurface
         };
         _water = Paint(donor.sharedMaterial, NativeFloodedBistro.WaterName, _depths);
         _foam = Paint(donor.sharedMaterial, NativeFloodedBistro.FoamName, _rings);
+        _water.SetColor("_BaseColor", new Color(Sheen, Sheen, Sheen));
+        _water.SetColor("_EmissiveColor", new Color(WaterGlow, WaterGlow, WaterGlow));
         _water.SetTextureScale(BaseMap, new Vector2(1f / DepthRepeat, 1f));
         _foam.SetTextureScale(BaseMap, new Vector2(1f / (East - West), 1f / (North - South)));
         _foam.SetTextureOffset(BaseMap, new Vector2(-West / (East - West), -South / (North - South)));
@@ -202,7 +207,7 @@ internal static class NativeFloodSurface
         copy.SetFloat("_Smoothness", .82f);
         copy.SetFloat("_ZWrite", 0f);
         copy.SetFloat("_TransparentZWrite", 0f);
-        // 潜到水下抬头也看得见水面。
+        // 鼠走到深处，水没过头，抬头也看得见水面。
         copy.SetFloat("_CullMode", 0f);
         copy.SetFloat("_CullModeForward", 0f);
         copy.SetFloat("_AlbedoAffectEmissive", 1f);

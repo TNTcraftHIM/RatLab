@@ -59,7 +59,7 @@ internal static class NativeFloodSplash
         // 厅里很暗，只靠灯照时水珠是黑的。
         _material.SetColor("_EmissiveColor", WaterColor * Glow);
         renderer.sharedMaterial = _material;
-        // 鼠的眼睛贴着水面，不限大小的话自己溅的水珠会糊满屏幕。
+        // 鼠的眼睛离地才 0.13 米，不限大小的话自己溅的水珠会糊满屏幕。
         renderer.maxParticleSize = MaxOnScreen;
     }
 
@@ -78,8 +78,8 @@ internal static class NativeFloodSplash
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.PlayFootstepSound))]
     private static void RatStep(RatController __instance, Vector3 pos, bool __runOriginal)
     {
-        if (__runOriginal && _drops && Running(__instance) && Wading(__instance.CharacterController, ref pos))
-            Splash(pos, RatDrops, _ratSteps ??= new Voices(__instance.FootstepSound, RatVolume));
+        if (__runOriginal && _drops && Running(__instance) && Wading(__instance.CharacterController, ref pos, out bool sunk))
+            Splash(pos, sunk ? 0 : RatDrops, _ratSteps ??= new Voices(__instance.FootstepSound, RatVolume));
     }
 
     // 厨师没有冲刺，站直走就有 3.2 米/秒，算跑。蹲走 1.6 米/秒不溅，趴下不能走。
@@ -87,7 +87,7 @@ internal static class NativeFloodSplash
     private static void ChefStep(FootstepPlayer __instance, ChefController ___chefController, Vector3 pos, bool __runOriginal)
     {
         if (__runOriginal && _drops && ___chefController.MovementStateVar.Value == ChefMovementState.Default &&
-            Wading(___chefController.CharacterController, ref pos))
+            Wading(___chefController.CharacterController, ref pos, out _))
             Splash(pos, ChefDrops, _chefSteps ??= new Voices(__instance.Sound, ChefVolume));
     }
 
@@ -101,14 +101,15 @@ internal static class NativeFloodSplash
         return rat.SyncedVelocity.Value.magnitude > thrust * gait.Drag / (1f - gait.Drag);
     }
 
-    // 脚在水下、头在水上才溅。浮着的鼠算，潜到水底的不算，站在桌上和钻进地下管廊的也不算。
+    // 脚在水下就出声，头也在水下就只出声、不溅水珠。站在桌上和钻进地下管廊的不算。
     // 机器厨师的控制器是关着的，取不到 bounds，只能从胶囊尺寸算高低。
-    private static bool Wading(CharacterController body, ref Vector3 step)
+    private static bool Wading(CharacterController body, ref Vector3 step, out bool sunk)
     {
         float scale = body.transform.lossyScale.y;
         float middle = body.transform.position.y + body.center.y * scale, half = body.height / 2f * scale + body.skinWidth;
         step.y = NativeFloodedBistro.Surface(step.z);
-        return NativeFloodedBistro.Aboard(step) && step.y > middle - half && step.y < middle + half;
+        sunk = step.y >= middle + half;
+        return NativeFloodedBistro.Aboard(step) && middle > 0f && step.y > middle - half;
     }
 
     private static void Splash(Vector3 at, int drops, Voices steps)
