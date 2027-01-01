@@ -140,7 +140,7 @@
 | 原版餐厅、餐厅布局 | Original restaurant, Restaurant layout | 保持原图、随机大改、手选地图、单间扩建、原房重组挑战 |
 | 单间扩建、扩建房间 | Add a room, Extra room | 单间随机只抽 1～5，6「传菜间」需手选 |
 | 随机大改 | Random overhaul | `rooms.random-reorder` 对应 11，只抽 16 开放厨房或 17 失重厅，各占一半 |
-| 手选地图、地图 | Pick a map, Map | [中英文名称和顺序](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)取自 `ManualMaps` 和 [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)。共 15 项 |
+| 手选地图、地图 | Pick a map, Map | [中英文名称和顺序](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)取自 `ManualMaps` 和 [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)。共 8 项（含「每晚都不一样」/ Different Every Night） |
 | 桌间隔断 | Dining divider | 原版餐厅中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战或餐厅重排时隐藏 |
 | 不加隔断、随机、靠厨房开洞、靠窗开洞 | No divider, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
@@ -205,7 +205,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 在 [Windows 组合测试](maintenance.md#组合测试)中切换已打开的子页。按钮仍操作同一个配置，改语言前的旧点击不能落到另一项。取一次不存在的语言，核对回退。
 - 离线词表和字体检查只能发现静态缺项。简中字体需要运行时补入部分字形，仍要在游戏中检查方框、截断和切换语言后的残留。手柄键名、玩家昵称和原版自带译文另测。
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对页签、恢复默认的按钮和「改动」便签能随本机语言切换，确认数字、是否启用、选中房型和任务数均取房主值。让同版客机选中守望者后切换中英文，核对页签、选中的那一项和机器厨师时长。进场后对照机器扣鼠前后的折返提示，并检查近身接手和折返使用各自的按键。打开「玩家」页，点名字检查版本差异。关闭后应恢复普通暂停页。
-- 在「原版餐厅」比较「单间扩建 → 随机」和「随机大改」。按「手选地图」顺序检查两端 15 个图名和说明，复核第 10 项中文逗号和最后五项的中英文名称。切到末项「没画完的餐厅」时右箭头应停用。单人 H 菜单另查「整张餐厅 → 整厅异象」（Restaurant variants），五项名称和编号 18、20～23 应与联机一致。重排时隐藏隔断，切回传菜间后恢复预设。
+- 在「原版餐厅」比较「单间扩建 → 随机」和「随机大改」。按「手选地图」顺序检查两端 8 个图名和说明，复核第 3 项「每晚都不一样」（Different Every Night）和最后五项的中英文名称。单人 H 菜单另查「整张餐厅 → 整厅异象」（Restaurant variants），五项名称和编号 18、20～23 应与联机一致。重排时隐藏隔断，切回传菜间后恢复预设。
 - 开启「任务异化」和「扩展任务池」，勾选五项后切换「扩展任务优先」，两端的五个开关都不变。只取消「偷走戒指和预订牌」后只有这一行变化。关闭「随机任务点」，开启「随机电话号码」，核对两端房规说明。开局后对照两端电话旁便签上的十位号码。
 - 在[独立练习副本](maintenance.md#隔离实机与真人联机)切换简中和英文，核对[菜单](../extensions/Practice/PracticeMenu.cs)的分组、展开、返回和当前练习。选「餐厅任务 → 叼戒指回窝」（Tasks → Bring the ring home），核对吧台、厨房的任务地点以及叼起、窝外松口和送达时的提示。
 - 展开「整张餐厅 → 两间房，四张桌」（Full restaurant → Two Rooms, Four Tables），选「整局 · 先偷戒指或咬线」（Full run · Ring or wires first?）。开局只揭晓戒指和电线，没有单项练习的拾回提示。再选「双廊餐厅」（Twin Passages），核对双炉、双厕及揭晓后的组合偷取。切换语言后还要检查[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体、文字和进度。

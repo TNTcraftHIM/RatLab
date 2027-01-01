@@ -95,8 +95,8 @@ python -B eng/release_preflight.py
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
 | 原版餐厅 → 餐厅布局 → 单间扩建 | 真人单厨 2～16 人，普通或节日主题。六间房保留原任务，扩建本身不移动服务铃。「扩建房间」选随机只抽前五间，传菜间需手选。开启职业或任务任一项时，核对全员同版 API 和 Advanced 报告。两项都关时可独立测试扩建 |
-| 原版餐厅 → 餐厅布局 → 随机大改或手选地图 | 人数、主题和同版条件与扩建相同。选「随机大改」时，`Mode = 1`、`Room = 11`，只抽开放厨房或失重厅，各占一半。选「手选地图」时，在「地图」一行逐张核对 15 张图的[配置与网络房型](protocol.md#消息与编号)。两种选择都隐藏桌间隔断，切回单间扩建后原开洞方向应恢复。核对两端实际房型、原版任务数及职业和任务预设 |
-| 手选地图 → 展开地图列表 | 「地图」箭头双向循环，开放厨房向左应到没画完的餐厅，没画完的餐厅向右应回开放厨房。展开后从当前图所在页开始，每页 5 张，共 3 页。「下一页」从第 3 页回第 1 页。展开时按箭头，列表应跟到新选项所在页。点选地图后自动收起，重选当前图也收起但不写配置 |
+| 原版餐厅 → 餐厅布局 → 随机大改或手选地图 | 人数、主题和同版条件与扩建相同。选「随机大改」时，`Mode = 1`、`Room = 11`，只抽开放厨房或失重厅，各占一半。选「手选地图」时，在「地图」一行逐张核对 8 张图的[配置与网络房型](protocol.md#消息与编号)（其中 `Room = 7`「每晚都不一样」从 8 套内部重排布局里无连续重复抽取并发送房型 17～24）。两种选择都隐藏桌间隔断，切回单间扩建后原开洞方向应恢复。核对两端实际房型、原版任务数及职业和任务预设 |
+| 手选地图 → 展开地图列表 | 「地图」箭头双向循环，开放厨房向左应到没画完的餐厅，没画完的餐厅向右应回开放厨房。展开后从当前图所在页开始，每页 5 张，共 2 页。「下一页」从第 2 页回第 1 页。展开时按箭头，列表应跟到新选项所在页。点选地图后自动收起，重选当前图也收起但不写配置 |
 | 原版餐厅 → 保持原图或单间扩建 → 桌间隔断 | 人数、主题和同版条件与扩建相同。`Screen` 取 0～3，依次为不加隔断、随机、靠厨房开洞、靠窗开洞。可单开或叠加任一扩建。核对[房型 9～14、16 与种子](protocol.md#消息与编号)及[两种洞口](slot-review.md#桌间隔断的现场复核) |
 | 自制地图 → 拼房地图 | 原餐厅、2～4 人、真人单厨。随机生成、三张内置图和房主自带图均检查服务铃与水槽。自带图要选 `Mode = 2`、`Drawing = 4`。缺失、不可读、超限或格式不符时，本局应保留原餐厅和相应职业、任务设置 |
 | 原版餐厅 → 餐厅布局 → 原房重组挑战 | 原餐厅、2～4 人、真人单厨，普通或节日主题。随机只抽前五套，鼠道厨房须手选。检查服务铃和警报器两项任务 |
@@ -189,8 +189,8 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 - 「两间房，四张桌」用 `-ratlab-reorder 9` 查场景，暂停计分。用 `-ratlab-reorder 10` 分段[检查戒指送达](../extensions/Practice/DeliveryChecks.cs)。入窝扣一星、个人完成数加一，桌烛揭晓，预订牌仍隐藏。松口不重复计分。
 - 「双廊餐厅」用 `-ratlab-reorder 11` 检查[通路与地图](../extensions/Practice/CircuitMapChecks.cs)。再加 `-ratlab-circuit-goals` 检查[三项任务与结算](../extensions/Practice/CircuitGoalChecks.cs)。
-- 「三门配货间」用 `-ratlab-reorder 12` 查[三门通路与复原](../extensions/Practice/DispatchChecks.cs)。单人启动参数 12 和联机房主的 `Room = 14` 都对应布局 11。
-- 「环廊餐厅」用 `-ratlab-reorder 13` 查[厨师起点、过门与水槽](../extensions/Practice/EastLoopChecks.cs)。联机手选 `Room = 15`，两者都用布局 12。
+- 「三门配货间」用 `-ratlab-reorder 12` 查[三门通路与复原](../extensions/Practice/DispatchChecks.cs)。单人启动参数 12 和联机由 `Room = 7`「每晚都不一样」抽中时（旧配置 `Room = 14` 归一到 7）都对应布局 11。
+- 「环廊餐厅」用 `-ratlab-reorder 13` 查[厨师起点、过门与水槽](../extensions/Practice/EastLoopChecks.cs)。联机由 `Room = 7`「每晚都不一样」抽中（旧配置 `Room = 15` 归一到 7），两者都用布局 12。
 - 「开放厨房」用 `-ratlab-reorder 16` 查[拱门、中岛、服务铃与南巷](../extensions/Practice/OpenKitchenChecks.cs)，对应布局 13。加 `-ratlab-preview` 留下靠近、后退和转头三张画面，按[门口复核](slot-review.md#新门外能否看见室内)检查原位货架。
 - 「失重厅」用 `-ratlab-reorder 17` 查[倒悬桌椅、掩体、斜坡与跳台](../extensions/Practice/GravityAnomalyChecks.cs)，对应布局 15。
 - 「整厅异象」与[联机手选图](protocol.md#消息与编号)共用 18、20～23 号。分别传 `-ratlab-reorder` 加 18、20、21、22 或 23，依次核对血月烛海、盗梦镜厅、沉船餐厅、[打烊搬家](../extensions/Practice/ClosingChecks.cs)和没画完的餐厅。注意 22 号对应布局 16，23 号对应布局 24。
@@ -222,7 +222,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 **语言和画面。** [练习词表](../extensions/Practice/Text/)随插件构建，改词后须重新构建。在同一课内从简中切到英文再切回，核对菜单、按键、陪练名字、小地图与进度。再试手柄与改绑。加 `-ratlab-struggle-check -ratlab-preview` 对比 `hud-struggle-first.png` 与 `hud-struggle-second.png`，另跑 `-ratlab-tug-check` 查厨师侧移、镜头和放手复原。自动截图使用单独的 HDRP 渲染请求。核对右下挣扎提示、中下半条与满条、左下格斗家次数和书柜后剪影方向。离屏字体曾出现实心方块，需与实际画面对照。
 
-**真人验证。** 按[对局计划](playtest.md)交换主客，全员使用同一份完整包，六个插件的版本都应与[本次构建](../Directory.Build.props)一致。先查[大厅](playtest.md#大厅只读与版本报告)的逐人版本、只读权限和重启后预设，再查[原版任务](playtest.md#原版任务内容)与[职业和任务回归](playtest.md#职业与任务回归)。另验随机电话的号码、便签和实际拨号，再验[牧羊人报点传送](protocol.md#报点传送)、放逐选人、枪手的激光、幽影显形、飞鼠俯冲、戒指与预订牌交付、15 张手选重排图与随机大改。记录首次分歧、房主裁决、客机画面和返厅重开的表现。静音测试不能证明听感，同机回环不能证明跨机 Steam 联机。
+**真人验证。** 按[对局计划](playtest.md)交换主客，全员使用同一份完整包，六个插件的版本都应与[本次构建](../Directory.Build.props)一致。先查[大厅](playtest.md#大厅只读与版本报告)的逐人版本、只读权限和重启后预设，再查[原版任务](playtest.md#原版任务内容)与[职业和任务回归](playtest.md#职业与任务回归)。另验随机电话的号码、便签和实际拨号，再验[牧羊人报点传送](protocol.md#报点传送)、放逐选人、枪手的激光、幽影显形、飞鼠俯冲、戒指与预订牌交付、8 张手选重排图与随机大改。记录首次分歧、房主裁决、客机画面和返厅重开的表现。静音测试不能证明听感，同机回环不能证明跨机 Steam 联机。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
@@ -298,14 +298,14 @@ foreach ($room in 18..22) {
 
 | 入口 | 判定依据 |
 | --- | --- |
-| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 准备时用 `-Maps`，`All` 包含核心插件同装、客机缺件与六件同装的地图组。查职业和任务独立、旧试验开关失效、任务池五项和优先开关、房规中英文、客机只读及切换页签。恢复「老鼠」和「厨师」两页的默认后核对鼠职 11/11、流派 8/8，再查塔罗师与赌徒的四项参数。另查「改动」便签和三种恢复默认，「本局」页的开笼判定、毒饵警报和快速下药开关。核对「随机大改」与「手选地图」分开显示。按[地图复核](#地图复核)检查 15 张图首尾循环、三页列表与选择记忆。客机仅见当前地图及说明，无页码、箭头或选图按钮。主客切换中英文后，标题和当前值要对应同一房型。核对重排时隐藏隔断、切回单间扩建时恢复开洞预设 |
+| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 准备时用 `-Maps`，`All` 包含核心插件同装、客机缺件与六件同装的地图组。查职业和任务独立、旧试验开关失效、任务池五项和优先开关、房规中英文、客机只读及切换页签。恢复「老鼠」和「厨师」两页的默认后核对鼠职 11/11、流派 8/8，再查塔罗师与赌徒的四项参数。另查「改动」便签和三种恢复默认，「本局」页的开笼判定、毒饵警报和快速下药开关。核对「随机大改」与「手选地图」分开显示。按[地图复核](#地图复核)检查 8 张图首尾循环、两页列表与选择记忆。客机仅见当前地图及说明，无页码、箭头或选图按钮。主客切换中英文后，标题和当前值要对应同一房型。核对重排时隐藏隔断、切回单间扩建时恢复开洞预设 |
 | [职业双端](../tests/RatLab.LocalPair/README.md) | 只提取四个核心插件，查侦察员与隐行者换边、断开重连。按[首帧检查](../tests/RatLab.LocalPair/Observation.cs)核对首份 `State` 为 `Phase.Match`，决斗、放逐状态为空。[房主预设](../tests/RatLab.LocalPair/host.ini.example)只开 `Phone` 和 `CageCheck` 两个标志，`Features` 应为 24。比对两端电话目标和便签的十位数字。开笼部分只核对开关及协议。客机按 [`Numbers`](protocol.md#numbers) 中的房主参数运行，侦察员的回充等待为 6 秒，[客机预设](../tests/RatLab.LocalPair/one.ini.example)仍为 12 秒。格斗家、塔罗师和赌徒未启用，只核对各端预设。三局均不应出现抽牌或猜碗消息。对照角色归属、铃声触发、隐身阶段与冷却 |
 | [任务双端](../tests/RatLab.GoalsPair/README.md) | 同样只提取四个核心插件。跑 `Expanded`，[测试配置](../tests/RatLab.GoalsPair/Fixture.ps1)中房主单开任务，旧八键全开，`GoalHeist`、`GoalPaper`、`GoalRelight` 和 `RandomPhone` 均关闭。纯任务局禁用开笼判定和快速下药，核对客机收到的[任务帧](protocol.md#taskframe)为 `Phase.Tasks`、`Features = 0`，再比对房主本地状态与客机还原结果。对照双炉、双厕、敲铃、推瓶和星数，单列实际抽中的任务。房主开启 `[Match] GoalLock`，两端大厅都应显示「任务锁定」已开启。按[开局鼠数](#核对生效值)核对前两次扣星的截止时间，一厨一鼠每次锁 27 秒。这组不覆盖偷窃任务，需另验戒指与预订牌的交付、丢失和归属 |
 | [回头点灯](../tests/RatLab.GoalsPair/RelightRound.cs) | 单跑 `Relight`，`All` 只跑 `Expanded`。两局互换厨鼠。推瓶揭晓后核对同样的 27 秒锁定，空手吹灭长桌两支蜡烛，叼打火机逆序点回。核对仅第二次吹灭报警、点回两支才扣一星、敲铃收尾与计分板。预摆角色，另验真人寻路 |
 | [地图双端](../tests/RatLab.RoomsPair/README.md) | 默认从同一 ZIP 提取六个正式插件，缺件对照由探针另行准备。`Terrain` 检查六间扩建房的普通、节日主题与回原图。`Mix` 核对单开职业或任务、进短局与恢复。`AdvancedConflict` 核对双开预设与坏图回退。`MissingChallenge` 查地图回执不齐。`NativeBell` 查扩建时原位敲铃。`All` 不覆盖所有场景。`Interrupt`、`PlayerMaps`、`Matrix` 等需另选 |
 | [重排双端](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder` 三局为后场互换两次、恢复原图。`ReorderAll` 四局依次为后场、节日前后场、前厅、恢复原图。职业和任务异化都关。两端核对 6 字节提议、主题、建图回执、原生出生和笼位、4 星、5 张任务卡与 2 张明牌。 [穿门](../tests/RatLab.RoomsPair/ReorderWalk.cs)从门边定位后送入移动轴。第二局自然抽题，其余局调整候选顺序，定位并操作原生电脑或服务铃，计一分后主动返厅。另验真人寻路、完整胜负、重排叠加职业及各扩展任务和跨机延迟 |
-| [重排叠加任务](../tests/RatLab.RoomsPair/ReorderEvidence.ps1) | `ReorderTasks` 计划跑六局。前四局依次手选 `Room = 7～10`，对应网络房型 17～20。第五局选 `Room = 11`「随机大改」，房主只抽一次。两端都须匹配实际提议的开放厨房（房型 25、布局 13）或失重厅（房型 26、布局 15）。前五局开随机任务点和复活法阵，保留自然抽题。第六局恢复原图并关闭任务异化，查摆位与返厅清理。全程关闭职业、随机电话和扩展任务池。核对服务铃、接线盒、录像机、酒瓶、法阵、戒指盒和预订牌位置。机关操作和任务结算另验 |
-| [手选四桌图](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder12` 首局选 12 号普通主题，`Reorder13` 首局选 13 号节日主题。两组各跑两局，首局开随机任务点和法阵，第二局厨鼠互换并关闭地图与任务异化，检查原图复位。两端核对桌位、物品投放点支撑、Tab 轮廓与西侧管道、东侧 5 号法阵点的通路和任务摆位。另用真人按 Tab 读图、走完全程 |
+| [重排叠加任务](../tests/RatLab.RoomsPair/ReorderEvidence.ps1) | `ReorderTasks` 计划跑六局。前四局依次指定 `Room = 7～10` 对应的布局（归入 7 号池，由探针受控抽签），对应网络房型 17～20。第五局选 `Room = 11`「随机大改」，房主只抽一次。两端都须匹配实际提议的开放厨房（房型 25、布局 13）或失重厅（房型 26、布局 15）。前五局开随机任务点和复活法阵，保留自然抽题。第六局恢复原图并关闭任务异化，查摆位与返厅清理。全程关闭职业、随机电话和扩展任务池。核对服务铃、接线盒、录像机、酒瓶、法阵、戒指盒和预订牌位置。机关操作和任务结算另验 |
+| [四桌布局（归入 7 号池）](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder12` 首局指定 12 号布局（归入 7 号池）普通主题，`Reorder13` 首局指定 13 号布局节日主题。两组各跑两局，首局开随机任务点和法阵，第二局厨鼠互换并关闭地图与任务异化，检查原图复位。两端核对桌位、物品投放点支撑、Tab 轮廓与西侧管道、东侧 5 号法阵点的通路和任务摆位。另用真人按 Tab 读图、走完全程 |
 | [三门配货间](../tests/RatLab.RoomsPair/Dispatch.cs) | `Reorder14` 依次全关、仅任务（节日）、仅职业、两者全开，第五局全关回原图。查房型 23、布局 11、三处门洞与双面门牌、货架和刷物点、地图网格、退场复原。真人按 Tab 和走门另验 |
 | [环廊餐厅](../tests/RatLab.RoomsPair/EastLoop.cs) | `Reorder15` 首局普通主题全关，第二局节日只开任务异化，第三局全关回原图。核对房型 24、布局 12、厨师出生点、门牌和地图。前两局定向揭晓洗手间水槽，开关龙头，水位上升但未溢出，仍为四星零分。连续走跳和完整结算另验 |
 | [手选开放厨房与失重厅](../tests/RatLab.RoomsPair/README.md) | `Reorder16`、`Reorder17` 各跑三局。首局普通主题关闭任务异化，第二局换客机厨师、改节日并开启任务异化，第三局关地图和任务异化回原图。失重厅前两局均指定揭晓灭烛。分别核对房型 25、26，不用一次随机抽签代替手选回归 |
@@ -313,7 +313,7 @@ foreach ($room in 18..22) {
 | [五张新图逐图复核](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder18`～`Reorder22` 分别跑三局，普通主题关闭任务异化、节日开启任务异化、恢复普通原图。逐图对照两端的厨师身份、出生点、法阵与酒瓶落点、星数和退场状态。真人另验走跳、视野、声音、读条和完整结算。23 号「没画完的餐厅」没有这样的入口，双端没测过 |
 | [桌间隔断双端](../tests/RatLab.RoomsPair/Dining.cs) | `Screen` 四局依次测仅厨房侧洞、窗侧洞配分拣间、仅随机洞、全部关闭。`ScreenMatrix` 将第二局的房型换成 1～6 各跑一组，已含 `Screen` 的组合。`MissingScreen` 和 `MissingScreen6` 另测缺件回退。核对原生抽牌、两端种子、建图回执、鼠过洞、厨师胶囊阻挡和退场清理。厨师绕行、多人会车和职业叠加另验 |
 
-**离线验证日志检查器。** 在已有临时目录中运行 `./tests/RatLab.RoomsPair/Test-ReorderEvidence.ps1 -Destination ./.artifacts`。脚本合成 `Reorder`、`ReorderAll`、`ReorderTasks`、`Reorder12`、`Reorder13`、`Reorder14` 和 `Reorder15` 的主客日志。`ReorderTasks` 第五局分别用 16、17 号作正例。另把前四局可手选的 7～10 号逐一放入第五局，即使主客日志和任务摆位都一致也必须拒绝。其他反例包括随机大改收到房型 21～24、环廊餐厅缺门牌、四桌复原后仍有地图轮廓。 手选 16、17 号的合成日志另用 [Test-OpenKitchenEvidence](../tests/RatLab.RoomsPair/Test-OpenKitchenEvidence.ps1) 和 [Test-GravityAnomalyEvidence](../tests/RatLab.RoomsPair/Test-GravityAnomalyEvidence.ps1) 检查。
+**离线验证日志检查器。** 在已有临时目录中运行 `./tests/RatLab.RoomsPair/Test-ReorderEvidence.ps1 -Destination ./.artifacts`。脚本合成 `Reorder`、`ReorderAll`、`ReorderTasks`、`Reorder12`、`Reorder13`、`Reorder14` 和 `Reorder15` 的主客日志。`ReorderTasks` 第五局分别用 16、17 号作正例。另把前四局 7 号池内的 7～10 号布局逐一放入第五局，即使主客日志和任务摆位都一致也必须拒绝。其他反例包括随机大改收到房型 21～24、环廊餐厅缺门牌、四桌复原后仍有地图轮廓。 手选 16、17 号的合成日志另用 [Test-OpenKitchenEvidence](../tests/RatLab.RoomsPair/Test-OpenKitchenEvidence.ps1) 和 [Test-GravityAnomalyEvidence](../tests/RatLab.RoomsPair/Test-GravityAnomalyEvidence.ps1) 检查。
 
 合成日志和 `-CheckOnly` 均不启动游戏。上述场景是复测步骤，不能据此登记实机通过。实机执行 `-Run` 后另存当批主客日志和许可标记，用 [Check-RoomsEvidence.ps1](../tests/RatLab.RoomsPair/Check-RoomsEvidence.ps1) 复查，只记录实际抽中的布局。
 

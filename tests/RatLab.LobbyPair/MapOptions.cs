@@ -19,14 +19,7 @@ public sealed partial class TrioProbe
     {
         (16, 25, 13, "rooms.open-kitchen-layout", "开放厨房"),
         (17, 26, 15, "rooms.gravity-layout", "失重厅"),
-        (14, 23, 11, "rooms.dispatch-layout", "三门配货间"),
-        (15, 24, 12, "rooms.east-layout", "环廊餐厅"),
-        (7, 17, 1, "rooms.swap", "办公室与储藏室对调"),
-        (8, 18, 2, "rooms.dining", "前厅长桌横摆"),
-        (9, 19, 3, "rooms.swap-dining", "长桌横摆与后场对调"),
-        (10, 20, 4, "rooms.central", "长桌居中"),
-        (12, 21, 8, "rooms.tables", "四桌换位"),
-        (13, 22, 9, "rooms.cross", "两间房，四张桌"),
+        (7, 17, 1, "rooms.furniture-layout", "每晚都不一样"),
         (18, 27, 17, "rooms.storm-layout", "血月烛海"),
         (20, 29, 22, "rooms.mirror-layout", "盗梦镜厅"),
         (21, 30, 23, "rooms.flooded-layout", "沉船餐厅"),
@@ -52,10 +45,10 @@ public sealed partial class TrioProbe
     };
     private static readonly string[] DividerSteps =
     {
-        "00001", "00002", "00003", "00002", "111002", "116002", "117002", "114002", "115002", "17002",
-        "18002", "19002", "110002", "112002", "113002", "118002", "120002", "121002", "122002", "123002",
-        "122002", "121002", "120002", "118002", "113002", "112002", "110002", "19002", "18002", "17002",
-        "115002", "114002", "117002", "116002", "111002", "011002", "211002", "011002", "111002", "116002",
+        "00001", "00002", "00003", "00002", "111002", "116002", "117002", "17002",
+        "118002", "120002", "121002", "122002", "123002",
+        "122002", "121002", "120002", "118002", "17002", "117002", "116002",
+        "111002", "011002", "211002", "011002", "111002", "116002",
         "10002", "10001", "10000", "10001", "10002", "11002", "12002", "13002", "14002", "15002", "16002",
         "36002", "10002", "30002", "20002", "00002", "00001", "00000"
     };
@@ -67,18 +60,17 @@ public sealed partial class TrioProbe
         ("30600", Remix, "<", 0), ("30000", Remix, ">", 0), ("00000", Variant, ">", 0),
         ("20000", Source, "<", 0), ("20040", Drawing, "<", 0), ("20000", Drawing, ">", 0),
         ("00000", Source, ">", 0), ("111000", Variant, ">", 0), ("116000", Variant, ">", 0),
-        ("116000", null, "open", 1), ("123000", Manual, "<", 3), ("116000", Manual, ">", 1),
-        ("116000", null, "next", 2), ("116000", null, "next", 3), ("116000", null, "next", 1),
-        ("116000", null, "close", 0), ("116000", null, "open", 1), ("17000", null, "pick5", 0),
-        ("17000", null, "open", 1), ("18000", Manual, ">", 2), ("18000", null, "pick6", 0),
-        ("18000", null, "open", 2), ("112000", null, "pick9", 0), ("112000", null, "open", 2),
-        ("112000", null, "next", 3), ("121000", null, "pick13", 0), ("121000", null, "open", 3),
-        ("111000", Variant, "<", 0), ("121000", Variant, ">", 0), ("10000", Variant, ">", 0),
+        ("116000", null, "open", 1), ("123000", Manual, "<", 2), ("116000", Manual, ">", 1),
+        ("116000", null, "next", 2), ("116000", null, "next", 1),
+        ("116000", null, "close", 0), ("116000", null, "open", 1), ("120000", null, "pick5", 0),
+        ("120000", null, "open", 1), ("121000", Manual, ">", 2), ("121000", null, "pick6", 0),
+        ("121000", null, "open", 2), ("122000", null, "pick7", 0), ("122000", null, "open", 2),
+        ("111000", Variant, "<", 0), ("122000", Variant, ">", 0), ("10000", Variant, ">", 0),
         ("16000", Extra, "<", 0), ("10000", Extra, ">", 0), ("30000", Variant, ">", 0),
-        ("00000", Variant, ">", 0), ("111000", Variant, ">", 0), ("121000", Variant, ">", 0),
-        ("121000", null, "open", 3), ("221000", Source, ">", 0), ("021000", Source, "<", 0),
-        ("111000", Variant, ">", 0), ("121000", Variant, ">", 0), ("121000", null, "open", 3),
-        ("121000", null, "next", 1), ("116000", null, "pick1", 0), ("10000", Variant, ">", 0),
+        ("00000", Variant, ">", 0), ("111000", Variant, ">", 0), ("122000", Variant, ">", 0),
+        ("122000", null, "open", 2), ("222000", Source, ">", 0), ("022000", Source, "<", 0),
+        ("111000", Variant, ">", 0), ("122000", Variant, ">", 0), ("122000", null, "open", 2),
+        ("122000", null, "next", 1), ("116000", null, "pick1", 0), ("10000", Variant, ">", 0),
         ("30000", Variant, ">", 0), ("00000", Variant, ">", 0)
     };
 
@@ -380,7 +372,7 @@ public sealed partial class TrioProbe
             Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 22 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 41 or 43 or 47 or 57 or 59 or 62 or 77 or 78 or 87))
+                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 27 or 29 or 33 or 43 or 45 or 48 or 63 or 64 or 72))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);

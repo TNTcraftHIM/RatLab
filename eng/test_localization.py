@@ -377,6 +377,8 @@ class LanguageTables(unittest.TestCase):
         numbers = {key: int(n) for key, n in re.findall(r'\b(\w+)\s*=\s*(\d+)\b', lab)}
         routes = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
         shared = {int(n): key for n, key in re.findall(r'\((\d+),\s*\d+,\s*\w+,\s*"(rooms\.[a-z-]+)"\)', routes)}
+        self.assertEqual(shared[7], "rooms.furniture-layout")
+        self.assertIn(shared[7], titles)
         names = ["openkitchen", "anomaly", "storm", "mirror", "flooded", "closing", "unfinished"]
         for number, name in zip((16, 17, 18, 20, 21, 22, 23), names):
             key = "reorder-" + name
@@ -387,11 +389,21 @@ class LanguageTables(unittest.TestCase):
         self.assertEqual({"title." + key for key, _ in entries if key.removeprefix("reorder-") not in names},
                          {key for key in labels if key.startswith("title.reorder-")})
 
-        # The other maps keep a local title. It must match the multiplayer name of the same map.
+        # The other maps keep a local title. It must match the room table's name of the same map;
+        # all eight layouts drawn by Room 7 ("Different Every Night") keep their individual titles in rooms.tsv.
         local = messages((practice / "Text/catalog.tsv").read_text(encoding="utf-8-sig"))
         shown = messages((rooms / "Text/rooms.tsv").read_text(encoding="utf-8-sig"))
-        layouts = {layout: key for layout, key in
-                   re.findall(r'\(\d+,\s*\d+,\s*(\w+),\s*"(rooms\.[a-z-]+)"\)', routes)}
+        layouts = dict(re.findall(r'\(\d+,\s*\d+,\s*(\w+),\s*"(rooms\.[a-z-]+)"\)', routes))
+        layouts.update({
+            "1": "rooms.swap",
+            "2": "rooms.dining",
+            "3": "rooms.swap-dining",
+            "4": "rooms.central",
+            "8": "rooms.tables",
+            "9": "rooms.cross",
+            "DispatchLayout": "rooms.dispatch-layout",
+            "EastLayout": "rooms.east-layout",
+        })
         pairs = {"title." + key: layouts[layout] for key, layout in entries
                  if layout in layouts and key != "reorder-cross"}  # This one names its opening tasks instead.
         self.assertEqual(len(pairs), 5)

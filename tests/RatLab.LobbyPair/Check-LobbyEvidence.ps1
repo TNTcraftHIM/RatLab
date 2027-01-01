@@ -240,15 +240,12 @@ $allMaps = '111000','116000','10000','11000','12000','13000','14000','15000','16
     '30000','30100','30200','30300','30400','30500','30600','30500','30400','30300','30200','30100','30000',
     '20000','20010','20020','20030','20040','20030','20020','20010','20000','00000'
 $dividerSteps = '00001','00002','00003','00002','111002',
-    '116002','117002','114002','115002','17002','18002','19002','110002','112002','113002',
-    '118002','120002','121002','122002','123002','122002','121002','120002','118002','113002',
-    '112002','110002','19002','18002','17002','115002','114002','117002','116002',
+    '116002','117002','17002','118002','120002','121002','122002','123002',
+    '122002','121002','120002','118002','17002','117002','116002',
     '111002','011002','211002','011002','111002','116002',
     '10002','10001','10000','10001','10002','11002','12002','13002','14002','15002','16002',
     '36002','10002','30002','20002','00002','00001','00000'
-$reorders = @{'1700'='rooms.swap'; '1800'='rooms.dining'; '1900'='rooms.swap-dining'
-    '11000'='rooms.central'; '11100'='rooms.random-reorder'; '11200'='rooms.tables'; '11300'='rooms.cross'
-    '11400'='rooms.dispatch-layout'; '11500'='rooms.east-layout'
+$reorders = @{'1700'='rooms.furniture-layout'; '11100'='rooms.random-reorder'
     '11600'='rooms.open-kitchen-layout'; '11700'='rooms.gravity-layout'
     '11800'='rooms.storm-layout'; '12000'='rooms.mirror-layout'
     '12100'='rooms.flooded-layout'; '12200'='rooms.closing-layout'; '12300'='rooms.unfinished-layout'}
@@ -300,20 +297,18 @@ $browserPlan = @(
     '00003 桌间隔断< 0', '00000 桌间隔断> 0', '30000 餐厅布局< 0', '30600 房间布局< 0',
     '30000 房间布局> 0', '00000 餐厅布局> 0', '20000 地图来源< 0', '20040 拼房地图< 0',
     '20000 拼房地图> 0', '00000 地图来源> 0', '111000 餐厅布局> 0', '116000 餐厅布局> 0',
-    '116000 open 1', '123000 地图< 3', '116000 地图> 1', '116000 next 2',
-    '116000 next 3', '116000 next 1', '116000 close 0', '116000 open 1',
-    '17000 pick5 0', '17000 open 1', '18000 地图> 2', '18000 pick6 0',
-    '18000 open 2', '112000 pick9 0', '112000 open 2', '112000 next 3',
-    '121000 pick13 0', '121000 open 3', '111000 餐厅布局< 0', '121000 餐厅布局> 0',
+    '116000 open 1', '123000 地图< 2', '116000 地图> 1', '116000 next 2',
+    '116000 next 1', '116000 close 0', '116000 open 1', '120000 pick5 0',
+    '120000 open 1', '121000 地图> 2', '121000 pick6 0', '121000 open 2',
+    '122000 pick7 0', '122000 open 2', '111000 餐厅布局< 0', '122000 餐厅布局> 0',
     '10000 餐厅布局> 0', '16000 扩建房间< 0', '10000 扩建房间> 0', '30000 餐厅布局> 0',
-    '00000 餐厅布局> 0', '111000 餐厅布局> 0', '121000 餐厅布局> 0', '121000 open 3',
-    '221000 地图来源> 0', '021000 地图来源< 0', '111000 餐厅布局> 0', '121000 餐厅布局> 0',
-    '121000 open 3', '121000 next 1', '116000 pick1 0', '10000 餐厅布局> 0',
+    '00000 餐厅布局> 0', '111000 餐厅布局> 0', '122000 餐厅布局> 0', '122000 open 2',
+    '222000 地图来源> 0', '022000 地图来源< 0', '111000 餐厅布局> 0', '122000 餐厅布局> 0',
+    '122000 open 2', '122000 next 1', '116000 pick1 0', '10000 餐厅布局> 0',
     '30000 餐厅布局> 0', '00000 餐厅布局> 0'
 )
 $browser = @{}
-$manualKeys = @('rooms.open-kitchen-layout','rooms.gravity-layout','rooms.dispatch-layout','rooms.east-layout',
-    'rooms.swap','rooms.dining','rooms.swap-dining','rooms.central','rooms.tables','rooms.cross',
+$manualKeys = @('rooms.open-kitchen-layout','rooms.gravity-layout','rooms.furniture-layout',
     'rooms.storm-layout','rooms.mirror-layout','rooms.flooded-layout','rooms.closing-layout','rooms.unfinished-layout')
 $choiceKeys = @{
     'rooms.select' = 'rooms.original','rooms.title'
@@ -833,13 +828,16 @@ foreach ($role in 'host','one') {
     if ($advanced) { $null = Get-LobbyRecord " OK channel ratlab\.advanced\.$([regex]::Escape($PluginVersion))$" }
     if ($maps) {
         $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
-        foreach ($route in '7 code 17 layout 1','8 code 18 layout 2','9 code 19 layout 3','10 code 20 layout 4',
-            '12 code 21 layout 8','13 code 22 layout 9','14 code 23 layout 11','15 code 24 layout 12','16 code 25 layout 13','17 code 26 layout 15',
+        foreach ($route in '7 code 17 layout 1','16 code 25 layout 13','17 code 26 layout 15',
             '18 code 27 layout 17','20 code 29 layout 22','21 code 30 layout 23','22 code 31 layout 16','23 code 32 layout 24') {
             $null = Get-LobbyRecord " OK manual room $route$"
         }
         $null = Get-LobbyRecord ' OK random overhaul draw 0 code 25$'
         $null = Get-LobbyRecord ' OK random overhaul draw 1 code 26$'
+        foreach ($draw in '0 code 17 layout 1','1 code 18 layout 2','2 code 19 layout 3','3 code 20 layout 4',
+            '4 code 21 layout 8','5 code 22 layout 9','6 code 23 layout 11','7 code 24 layout 12') {
+            $null = Get-LobbyRecord " OK shuffled furniture draw $draw$"
+        }
         foreach ($state in $states.Keys) {
             $null = Get-LobbyRecord " OK initial named map selection $state$"
             $null = Get-LobbyRecord " OK original map restored $state$"
@@ -853,6 +851,7 @@ foreach ($role in 'host','one') {
         if ($lines -cmatch ' (?:map|browser) stage=') { throw 'Unexpected map selections.' }
     }
     if (@($lines -cmatch ' OK random overhaul draw ').Count -ne 2 * [int]$maps) { throw "Wrong random overhaul size $role" }
+    if (@($lines -cmatch ' OK shuffled furniture draw ').Count -ne 8 * [int]$maps) { throw "Wrong shuffled furniture size $role" }
     if (@($lines -cmatch ' OK manual room ').Count -ne $manualKeys.Count * [int]$maps) { throw "Unexpected manual rooms $role" }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'

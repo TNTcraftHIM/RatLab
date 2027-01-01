@@ -38,7 +38,7 @@ Select a name for its controls, what to do when you're caught and how the other 
 ## What else changes
 
 - **Tasks.** Run both microwaves at once, clog both toilets, or carry the ring and the reserved sign back to the nest. The regular tasks move around too, and the phone number is new every round.
-- **The restaurant.** Two archways open up the kitchen, the long table turns sideways, or the whole dining room hangs from the ceiling. [See every layout](docs/guide/maps.md#restaurant-layouts)
+- **The restaurant.** 8 rearranged restaurants: two archways open up the kitchen, the whole dining room hangs from the ceiling, or **Different Every Night** opens each round with rearranged tables, swapped back rooms, or an extra room. [See every layout](docs/guide/maps.md#restaurant-layouts)
 - **Small maps.** Short games for 2–4 players with just two tasks. You can [draw your own](docs/guide/maps.md#draw-your-own), and only the host needs the file.
 
 The host can change roles, tasks and maps separately. Faster rescue and Sudoku rescue have their own switches and start on.

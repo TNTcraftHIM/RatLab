@@ -1199,7 +1199,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] Mode"], root + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + table["rooms.challenge"][0])
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 开放厨房 · 失重厅",
-            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 环廊餐厅 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌"
+            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 每晚都不一样"
             " · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家 · 没画完的餐厅",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
@@ -1227,9 +1227,7 @@ class CatalogueTests(unittest.TestCase):
         manual, pool = build.reorder_titles(route)
         self.assertEqual(list(manual.items()), [
             (16, "rooms.open-kitchen-layout"), (17, "rooms.gravity-layout"),
-            (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
-            (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
-            (12, "rooms.tables"), (13, "rooms.cross"),
+            (7, "rooms.furniture-layout"),
             (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
             (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"), (23, "rooms.unfinished-layout"),
         ])
@@ -1238,8 +1236,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(annexes, ["rooms.random", "rooms.store", "rooms.office", "rooms.sorting",
                                    "rooms.turned-store", "rooms.turned-office", "rooms.pantry"])
         by_number = dict(enumerate(annexes)) | manual | {11: "rooms.random-reorder"}
-        # Number 19 left with its map and is never reused.
-        self.assertEqual(sorted(by_number), [n for n in range(24) if n != 19])
+        # Retired manual numbers (8-10, 12-15) and 19 stay unused so saved configs never shift.
+        self.assertEqual(sorted(by_number), [0, 1, 2, 3, 4, 5, 6, 7, 11, 16, 17, 18, 20, 21, 22, 23])
         for key in by_number.values():
             zh, en = table[key]
             self.assertEqual(aliases[en.lower()], zh, key)
