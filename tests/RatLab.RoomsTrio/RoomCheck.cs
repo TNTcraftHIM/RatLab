@@ -121,22 +121,23 @@ public sealed partial class TrioProbe
         bool Manual(int room, int code, int plan) =>
             Choose(room, (_, _) => throw new InvalidOperationException("Unexpected random draw.")) == code &&
             (int)decode.Invoke(null, new object[] { code }) == room && (int)layout.Invoke(null, new object[] { code }) == plan &&
-            Enumerable.Range(17, 15).All(other => Accepts(room + 1, other) == (other == code)) &&
+            Enumerable.Range(17, 16).All(other => Accepts(room + 1, other) == (other == code)) &&
             !(bool)selected.Invoke(null, new object[] { room + 1, 1, code, 0 }) &&
             !Accepts(1, code);
-        int[] rooms = { 16, 17, 14, 15, 7, 8, 9, 10, 12, 13, 18, 19, 20, 21, 22 };
-        Require("all 15 manual maps keep their selection order",
+        // 只挪桌子的 8、9、10、12、13 号不在手选列表里，联机编号 18～22 空着。19 号（编号 28）早先已删。
+        int[] rooms = { 16, 17, 14, 15, 7, 18, 20, 21, 22, 23 };
+        int[] codes = { 25, 26, 23, 24, 17, 27, 29, 30, 31, 32 };
+        Require("all 10 manual maps keep their selection order",
             ((Array)Rooms("ShortcutRoute", "ManualMaps")).Length == rooms.Length &&
             rooms.Select((number, i) => (int)index.Invoke(null, new object[] { number }) == i).All(ok => ok));
         Require("manual rooms 16 and 17 use codes 25 and 26", Manual(16, 25, 13) && Manual(17, 26, 15));
-        Require("manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24",
-            Enumerable.Range(7, 4).All(room => Manual(room, room + 10, room - 6)) &&
-            Manual(12, 21, 8) && Manual(13, 22, 9) && Manual(14, 23, 11) && Manual(15, 24, 12));
-        Require("manual rooms 18 to 22 use codes 27 to 31 and layouts 17 21 22 23 16",
-            Manual(18, 27, 17) && Manual(19, 28, 21) && Manual(20, 29, 22) &&
-            Manual(21, 30, 23) && Manual(22, 31, 16));
+        Require("manual rooms 7, 14 and 15 keep codes 17, 23 and 24",
+            Manual(7, 17, 1) && Manual(14, 23, 11) && Manual(15, 24, 12));
+        Require("manual rooms 18 and 20 to 23 use codes 27 and 29 to 32 and layouts 17 22 23 16 24",
+            Manual(18, 27, 17) && Manual(20, 29, 22) && Manual(21, 30, 23) &&
+            Manual(22, 31, 16) && Manual(23, 32, 24));
         Require("all manual layouts support 2 to 16 players",
-            Enumerable.Range(17, 15).All(code => Enumerable.Range(1, 17).All(players =>
+            codes.All(code => Enumerable.Range(1, 17).All(players =>
                 (bool)supports.Invoke(null, new object[] { code, players }) == (players is >= 2 and <= 16))));
         // Enumerate both draws and independently check every restaurant code against the host's selection.
         var pool = new[] { 25, 26 };

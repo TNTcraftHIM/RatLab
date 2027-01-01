@@ -88,9 +88,9 @@ foreach($role in 'host','one','two'){
     $null=Get-RoomRecord " $([regex]::Escape($RatLabLayout))$"
     foreach($test in 'Steam disabled','eleven rat roles and eight chef styles available',
         'cage timing is inactive without roles',
-        'manual rooms 16 and 17 use codes 25 and 26','manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24',
-        'all 15 manual maps keep their selection order','all manual layouts support 2 to 16 players',
-        'manual rooms 18 to 22 use codes 27 to 31 and layouts 17 21 22 23 16',
+        'manual rooms 16 and 17 use codes 25 and 26','manual rooms 7, 14 and 15 keep codes 17, 23 and 24',
+        'all 10 manual maps keep their selection order','all manual layouts support 2 to 16 players',
+        'manual rooms 18 and 20 to 23 use codes 27 and 29 to 32 and layouts 17 22 23 16 24',
         'random rooms stay in 1 to 5 and random overhaul only draws 16 and 17',
         'eleven rat roles enabled by default','eight chef styles enabled by default','Tarot and Gambler enabled by default',
         'Wisp enabled by default',
