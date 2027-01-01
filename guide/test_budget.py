@@ -965,7 +965,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(index[f"[Skills] {field}"], pages[page] + " → " + labels[label])
         self.assertEqual(Counter(path.rsplit(" → ", 1)[0] for path in index.values()
                                  if path.startswith(pages["page.common"] + " → ")),
-                         {pages["page.common"]: 3, pages["page.cooldowns"]: 1})
+                         {pages["page.common"]: 4, pages["page.cooldowns"]: 1})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home + "职业对抗")
         self.assertEqual(index["[Match] Traps"], home + "受伤和下药 → 鼠夹与受伤")
@@ -982,6 +982,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertNotIn("[Skills] " + retired, index)
         self.assertEqual(index["[Match] MoveEmptyCage"], pages["page.common"] + " → 厨师可搬空笼")
         self.assertEqual(index["[Chef] QuickCarry"], pages["page.common"] + " → 大房抱鼠加速")
+        self.assertEqual(index["[Chef] TaskKick"], pages["page.common"] + " → 厨师能踹任务")
 
     def test_tarot_draw_settings_have_their_own_host_pages(self):
         root = build.ADVANCED
