@@ -22,6 +22,7 @@ function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 452, [st
     "$p OK fresh room allows moving an empty cage"
     "$p $RatLabLayout"
     "$p OK cage check default 16"
+    "$p OK task kick wire contract"
     "$p OK choice wire replaces legacy afterlife command"
     "$p OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
     "$p OK current action numbers"

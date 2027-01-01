@@ -85,6 +85,8 @@ try {
         Test-RoomsRejection host "${kind}:$($RatLabWire[$kind])" "${kind}:$($RatLabWire[$kind] - 1)" 'wire='
     }
     Test-RoomsRejection two " settings=$RatLabSettings" " settings=$($RatLabSettings - 1)" 'wire='
+    Test-RoomsRejection host 'TaskKick defaults on and only the host opts out' 'no host override' 'TaskKick defaults on and only the host opts out'
+    Test-RoomsRejection one 'task kick wire contract' 'legacy wire contract' 'task kick wire contract'
     Test-RoomsRejection host 'cage timing is inactive without roles' 'cage timing active' 'cage timing is inactive'
     Test-RoomsRejection host 'manual rooms 16 and 17 use codes 25 and 26' 'manual rooms swapped' 'manual rooms 16 and 17'
     Test-RoomsRejection two 'manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24' 'manual rooms unavailable' 'manual rooms 7 to 10'

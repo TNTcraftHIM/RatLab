@@ -126,6 +126,7 @@ public sealed partial class TrioProbe
         Flag("Match", "ExpandedGoals", false);
         Flag("Match", "FastPoison", false);
         Flag("Match", "PoisonTraps", false);
+        Flag("Chef", "TaskKick", false);
         foreach (string name in new[] { "ShuffleGoals", "ShuffleRitual", "ShuffleWalls", "ShuffleEquipment", "ShuffleSafe" })
             Flag("Match", name, true);
         foreach (var key in config.Keys.ToArray())

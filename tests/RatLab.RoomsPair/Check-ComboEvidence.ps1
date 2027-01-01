@@ -68,6 +68,7 @@ foreach ($role in 'host','one') {
         $null = Read-ComboLine $role 0 'OK fresh room allows moving an empty cage'
         $null = Read-ComboLine $role 0 ([regex]::Escape($RatLabLayout))
         $null = Read-ComboLine $role 0 'OK cage check default 16'
+        $null = Read-ComboLine $role 0 'OK task kick wire contract'
         $null = Read-ComboLine $role 0 'OK choice wire replaces legacy afterlife command'
         $null = Read-ComboLine $role 0 'OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8'
         $null = Read-ComboLine $role 0 'OK current action numbers'

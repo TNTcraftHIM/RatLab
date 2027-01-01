@@ -12,6 +12,7 @@ CageCheck = true
 RandomPhone = false
 
 [Chef]
+TaskKick = false
 QuickCarry = false
 
 [Tarot]

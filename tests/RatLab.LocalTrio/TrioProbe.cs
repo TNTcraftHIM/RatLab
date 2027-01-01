@@ -218,10 +218,16 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol";
         Require("exact plugin set and version", string.Join(",", names) == expected &&
             names.All(n => all[n].Instance && all[n].Metadata.Version.ToString() == ProbeBuild.Version));
+        var settings = all["ratlab.advanced"].Instance.Config;
+        Require("TaskKick defaults on and only the host opts out",
+            settings.TryGetEntry<bool>("Chef", "TaskKick", out var kick) && (bool)kick.DefaultValue && kick.Value == !Host);
+        Require("task kick wire contract", Code("TaskFeatures", "TaskKick") == 128 && Code("TaskFeatures", "All") == 255 &&
+            Code("Message", "Kick") == 22 && Code("Message", "KickCounts") == 23);
         _modules = string.Join(",", names.Select(n => all[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         VerifyProtocol();
         Log($"plugins={ProbeBuild.Version} maps={_maps} MVID={_modules}");
     }
+    private static int Code(string type, string name) => Convert.ToInt32(Enum.Parse(Advanced(type), name));
     private static void Voice(string phase)
     {
         FMODUnity.RuntimeManager.CoreSystem.getOutput(out var output);

@@ -33,6 +33,7 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             "$prefix r=0 advancedChannel=$advancedChannel"
             "$prefix r=0 $RatLabLayout"
             "$prefix r=0 OK cage check default 16"
+            "$prefix r=0 OK task kick wire contract"
             "$prefix r=0 OK choice wire replaces legacy afterlife command"
             "$prefix r=0 version=$version modules=$ids rooms=$rooms"
             "$prefix r=0 OK silent, local transport, isolated profile"
@@ -73,6 +74,7 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             }
             $before.Replace($advancedChannel,'ratlab.advanced.0.0.55')
             $before.Replace("Choice:$($RatLabWire.Choice)","Choice:$($RatLabWire.Choice - 1)")
+            $before.Replace('task kick wire contract','legacy wire contract')
             $before.Replace('legacy afterlife command','legacy action command')
             $before.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)")
             $before.Replace("version=$version",'version=0.0.0')

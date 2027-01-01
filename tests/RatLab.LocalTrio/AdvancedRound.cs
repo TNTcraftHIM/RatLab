@@ -34,7 +34,6 @@ public sealed partial class TrioProbe
                 settings.TryGetEntry<bool>("Match", "CageCheck", out var check) && (bool)check.DefaultValue &&
                 check.Value == (!Host || Scenario != "Spirit"));
         }
-        static int Code(string type, string name) => Convert.ToInt32(Enum.Parse(Advanced(type), name));
         Require("Advanced wire contract", (string)Read(_session, "Channel") == MatchChannel &&
             AccessTools.Field(_session, "Afterlife") == null &&
             !Enum.IsDefined(Advanced("Message"), "Action") && Enum.IsDefined(Advanced("Message"), "Choice") &&
@@ -45,7 +44,7 @@ public sealed partial class TrioProbe
             Code("EffectKind", "ShepherdJump") == 16 && Code("EffectKind", "Patrol") == 19 && Code("EffectKind", "SnarePrompt") == 24 &&
             Code("EffectKind", "WardenEnd") == 25 && Code("EffectKind", "WardenHold") == 26 &&
             Code("TaskFeatures", "Bottle") == 2 && Code("TaskFeatures", "CageCheck") == 16 &&
-            Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "All") == 127);
+            Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "PoisonTraps") == 64);
 #if TRIO_PROPS
         Require("props bowl=23", Code("EffectKind", "Bowl") == 23);
 #endif
