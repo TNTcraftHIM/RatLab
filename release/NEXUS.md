@@ -1,6 +1,6 @@
 # Rat Lab · Nexus Mods
 
-![Rat Lab. Every rat has a trick. So does the chef.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+![Rat Lab. Five stars: “Everyone’s got tricks. New chaos every night. 10/10, would raid again.” The rats](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
 
 **Normally it’s a pack of identical rats against one chef. Here every rat brings a trick, the chef brings one too, and the restaurant won’t hold still.**
 
@@ -10,7 +10,7 @@ A free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/ap
 
 **Everyone in the lobby needs the same version** · Windows x64 · Needs [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) · English and 简体中文
 
-![Every rat has a trick](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png)
+![New rats. Five stars: “Table for seven. It’s just me.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png)
 ![Trickster: Splits into seven; Wisp: Nearly invisible standing still; Puppeteer: Wears objects as a disguise](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp)
 ![Brawler: Breaks out of the chef’s grip; Glider: Glides and climbs walls; Medium: Leaves its body as a ghost](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-2.webp)
 ![Shaman: Lightning frees a teammate; Scout: Sees the chef through walls; Tarot Reader: Draws fate for a teammate](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-3.webp)
@@ -18,14 +18,14 @@ A free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/ap
 
 Every rat gets a role by default. [What each one does, and how to beat it](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 
-![So does the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-chefs.png)
+![New chefs. Five stars: “Attentive staff. The chef chased me all night.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-chefs.png)
 ![Warden: Sends out a robot chef; Phantom: Turns invisible; Gambler: Traps a rat in a shell game](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-1.webp)
 ![Gunslinger: Drags a rat into a duel; Exiler: Banishes a rat to a lava trial; Echo: Reveals any rat that walks](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-2.webp)
 ![Hunter: Hunts along footprints; Shepherd: Turns a rat into his spy](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-3.webp)
 
 The chef picks from up to three styles when the round starts. The rat a Shepherd turns becomes **the Mole**, and from then on it wins with the chef.
 
-![The restaurant won’t hold still](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-maps.png)
+![New maps. Five stars: “Ocean view. From inside the ocean.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-maps.png)
 ![Ratanic, Sinking Bistro: Every finished task lets in more water. They’re enjoying the view.; The Ratrix, Unfinished Diner: Rats slip right through the white furniture. The chef goes around.; NosfeRATu, Blood Moon: Thunder kills the lights. It takes another strike to get them back.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-1.webp)
 ![Ratception, Mirror Hall: Say hi to the guy upstairs.; 2001: A Rat Odyssey, Gravity Hall: Dinner is on the ceiling.; Groundhog Night, Different Every Night: The tables moved again. So did the ramp.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-2.webp)
 
@@ -33,12 +33,12 @@ The host picks one, or lets the game draw and never repeat the last one.
 
 **Want to make your own rooms?** Draw a map in the map editor, and the host loads it under **F8 → Maps → Restaurant layout**. 2 to 4 players, one chef, two tasks, and no roles that round. It uses the game’s own furniture. Only the host needs the `.room` file, and everyone still needs the same Rat Lab version. [Start from this example](https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md)
 
-![More ways to ruin dinner](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks.png)
+![New tasks. Five stars: “Lovely restrooms. We clogged both.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks.png)
 ![Cut a flour sack: Three colors go in. One comes out.; Pull paper towels: Twenty sheets. One at a time.; Sabotage: You open it. He shuts it.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/tasks.webp)
 
 Five more: run two microwaves at once, clog both toilets, steal the ring and the reserved sign, blow out the candles only to light them again, and set fire to the napkins. The host turns any of it on or off from one board, under **F8** in the lobby.
 
-![Let them in](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-install.png)
+![Let them in. Five stars: “Bring friends. They’re slower than you.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-install.png)
 
 **Rat Lab v1.0.0 · Plugins 1.0.0 · `RatLab-v1.0.0-Nexus.zip`** · Windows x64 · Rat Game build 27255890
 
@@ -106,7 +106,7 @@ To uninstall, remove the Rat Lab DLLs from `BepInEx/plugins/`. Vortex hasn’t b
 <details>
 <summary>中文说明</summary>
 
-**每只老鼠都有一招。厨师也有。**
+**★★★★★「全员都有绝活，每晚都有新花样，五星，下次还来。」—— 全体老鼠**
 
 原版是一群一样的老鼠躲一个厨师。装上以后，老鼠能劈雷、能灵魂出窍、能替队友算命再把人坑了；厨师能拔枪、能派机器人、能逼你猜碗；餐厅自己会沉、会失重、会翻到天花板上。11 种老鼠、8 种厨师流派、6 张地图、7 项新任务。Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装同一版，只有房主装不行。** 和朋友先说好规则，再开私人房。
 

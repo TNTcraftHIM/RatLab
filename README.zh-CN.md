@@ -1,6 +1,6 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。每只老鼠都有一招，厨师也有。"></p>
+<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。五星好评：「全员都有绝活，每晚都有新花样，五星，下次还来。」—— 全体老鼠"></p>
 
 # Rat Lab
 
@@ -12,7 +12,9 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 **[免费下载](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [怎么装](#怎么开始) · [19 个职业](docs/guide/roles.zh-CN.md) · [地图](docs/guide/maps.zh-CN.md)
 
-## 每只老鼠都有一招
+## 全新老鼠
+
+> ★★★★★「订了七人桌，其实就我一个。」
 
 <!-- rat-wall:start 由 guide/handbook.py 生成，要改文字去词表 -->
 
@@ -25,7 +27,9 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 <!-- rat-wall:end -->
 
-## 厨师也有
+## 全新厨师
+
+> ★★★★★「服务周到，厨师追了我一整晚。」
 
 开局从 3 种流派里挑一种。
 
@@ -39,7 +43,9 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 <!-- chef-wall:end -->
 
-## 餐厅也不老实
+## 全新地图
+
+> ★★★★★「海景位，坐在海里的那种。」
 
 还是那家餐厅，房主选一种，或者让游戏抽。
 
@@ -48,7 +54,9 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 <tr><td width="33%" valign="top"><img src="release/shots/map/mirror.webp" width="480" height="270" alt="盗梦镜厅"><br><b>《盗梦鼠间》</b><br><sub>盗梦镜厅</sub><br>跟楼上那位打个招呼。</td><td width="33%" valign="top"><img src="release/shots/map/gravity.webp" width="480" height="270" alt="失重厅"><br><b>《2001 太空漫鼠》</b><br><sub>失重厅</sub><br>晚饭上天花板了。</td><td width="33%" valign="top"><img src="release/shots/map/every-night.webp" width="480" height="270" alt="每晚都不一样"><br><b>《土拨鼠之夜》</b><br><sub>每晚都不一样</sub><br>桌子、椅子、坡道，今晚又换了。</td></tr>
 </table>
 
-## 晚饭还能怎么毁
+## 全新任务
+
+> ★★★★★「洗手间很棒，我们堵了两个。」
 
 <table>
 <tr><td width="33%" valign="top"><img src="release/shots/task/flour.webp" width="480" height="270" alt="割面粉袋"><br><b>割面粉袋</b><br>进去三种颜色，出来一种。</td><td width="33%" valign="top"><img src="release/shots/task/paper.webp" width="480" height="270" alt="抽纸"><br><b>抽纸</b><br>二十张。一张一张抽。</td><td width="33%" valign="top"><img src="release/shots/task/sabotage.webp" width="480" height="270" alt="破坏进度"><br><b>破坏进度</b><br>你拧开，他关上。</td></tr>

@@ -8,7 +8,7 @@
 
 ## English
 
-![Rat Lab. Every rat has a trick. So does the chef.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+![Rat Lab. Five stars: “Everyone’s got tricks. New chaos every night. 10/10, would raid again.” The rats](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
 
 Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam, and this is its first public release.
 
