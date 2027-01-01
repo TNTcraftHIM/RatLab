@@ -8,11 +8,11 @@
 
 ## English
 
-![Rat Lab. A hand reaches for a tomato. The tomato slides away.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+![Rat Lab. One of these rats is real.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
 
 Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It adds 11 rat roles, 8 chef styles and a restaurant that changes six different ways. This is the first public release.
 
-<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/trickster.webp" width="32%" alt="One rat turns into seven under the chef’s hand">
+<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/puppeteer.webp" width="32%" alt="The chef chases a tomato across the floor">
 <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp" width="32%" alt="Two rats watch the sea while a big hand reaches in">
 <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/paper.webp" width="32%" alt="A rat goes wild with the paper towels">
 

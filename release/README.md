@@ -1,6 +1,6 @@
 # Rat Lab · Thunderstore
 
-![Rat Lab. That tomato wasn’t there a second ago.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+![Rat Lab. One of these rats is real.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
 
 **11 rat roles. 8 chef styles. One restaurant, six ways to ruin it.**
 
@@ -9,7 +9,7 @@ A free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/ap
 **Everyone in the lobby needs the same version** · Windows x64 · English and 简体中文
 
 ![Eleven rats. None behave.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png)
-![Trickster: Six are fake. Take your time.; Wisp: You can barely see the rat. You can see the cheese.; Puppeteer: That tomato again.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp)
+![Trickster: Six are fake. Take your time.; Wisp: You can barely see the rat. You can see the cheese.; Puppeteer: That tomato wasn’t there a second ago.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp)
 ![Brawler: Don’t hold it too long.; Glider: Rats can’t fly. Nobody told this one.; Medium: Your body is leaving without you.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-2.webp)
 ![Shaman: One bolt from across the room. He lets go.; Scout: Wall? What wall?; Tarot Reader: Read a friend’s fortune. Sorry, friend.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-3.webp)
 ![Magician: Got one. Hang on.; Wildcard: A new trick every 30 seconds. Not this time.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-4.webp)
@@ -28,6 +28,8 @@ The chef picks from up to three styles when the round starts. The rat a Shepherd
 ![Ratception, Mirror Hall: Say hi to the guy upstairs.; 2001: A Rat Odyssey, Gravity Hall: Dinner is on the ceiling.; Groundhog Night, Different Every Night: The tables moved again. So did the ramp.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-2.webp)
 
 The host picks one, or lets the game draw and never repeat the last one.
+
+**Want to make your own rooms?** Draw a map in the map editor, and the host loads it under **F8 → Maps → Restaurant layout**. 2 to 4 players, one chef, two tasks. Only the host needs the file. [Start from this example](https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md)
 
 ![More ways to ruin dinner](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks.png)
 ![Cut a flour sack: Three colors go in. One comes out.; Pull paper towels: Twenty sheets. One at a time.; Sabotage: You open it. He shuts it.](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/tasks.webp)
@@ -65,7 +67,7 @@ To uninstall, remove Rat Lab in your mod manager, or delete its DLLs. The [insta
 
 - **Trickster.** Six are fake. Take your time.
 - **Wisp.** You can barely see the rat. You can see the cheese.
-- **Puppeteer.** That tomato again.
+- **Puppeteer.** That tomato wasn’t there a second ago.
 - **Brawler.** Don’t hold it too long.
 - **Glider.** Rats can’t fly. Nobody told this one.
 - **Medium.** Your body is leaving without you.
@@ -85,13 +87,14 @@ To uninstall, remove Rat Lab in your mod manager, or delete its DLLs. The [insta
 
 ## 中文
 
-**那颗番茄刚才不在这儿。**
+**这七只里，只有一只是真的。**
 
 11 种老鼠、8 种厨师流派，同一家餐厅有 6 种毁法。Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装同一版，只有房主装不行。** 和朋友先说好规则，再开私人房。
 
-- **老鼠没一只老实的。** 欺诈师「六只是假的。慢慢挑。」、幽影「你看不清它。奶酪看得清。」、傀儡师「那颗番茄又来了。」，另外八种在上面。
+- **老鼠没一只老实的。** 欺诈师「六只是假的。慢慢挑。」、幽影「你看不清它。奶酪看得清。」、傀儡师「那颗番茄刚才不在这儿。」，另外八种在上面。
 - **厨师受够了。** 守望者「厨师不用跑。他有机器人。」、隐行者「好吃吗？别回头。」、赌徒「三只碗，猜一次。」，另外五种在上面。开局最多三选一。
 - **今晚放映：** 《泰坦尼鼠》（沉船餐厅）、《骇客鼠国》（没画完的餐厅）、《诺斯费拉鼠》（血月烛海）、《盗梦鼠间》（盗梦镜厅）、《2001 太空漫鼠》（失重厅）、《土拨鼠之夜》（每晚都不一样）。
+- **想做自己的房间？** 用地图编辑器画好一张图，房主在 **F8 → 地图 → 餐厅布局** 里载入。2～4 人，一名厨师，两项任务。只有房主需要图纸。[从这份示例开始](https://github.com/TNTcraftHIM/RatLab/blob/main/examples/CellarSplit/README.md)
 - **7 项新任务。** 割面粉袋、抽二十张纸、同时开两台微波炉、堵上男女厕、偷走戒指和预订牌、吹灭蜡烛再点回来、把纸团凑到蜡烛上烧掉。厨师能破坏进度。
 
 **安装**　插件包 1.0.0。用管理器的，选 Rat Game，在当前配置档装 Rat Lab，确认依赖项 `BepInEx-BepInExPack-5.4.2305` 也在，再从管理器启动。手动装的，先退出游戏，装好 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，再把本包 `plugins/` 下的 DLL 全部放进游戏的 `BepInEx/plugins/`。升级前先把旧的 Rat Lab 插件移到游戏目录外。进大厅按 **F8 → 玩家**，确认每个人版本一致。更多见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
