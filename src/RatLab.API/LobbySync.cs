@@ -223,7 +223,7 @@ internal static class LobbySync
 
         public void StateChanged(GameState previous, GameState current)
         {
-            if (this != _registration || (_loading && previous == GameState.InitializingGame && current == GameState.InGame))
+            if (this != _registration || (_host && _loading && previous == GameState.InitializingGame && current == GameState.InGame))
                 return;
             bool starting = previous == GameState.InLobby && current is GameState.InitializingGame or GameState.InGame &&
                 Attached && _game.CurrentGameState.Value == current;
@@ -281,8 +281,6 @@ internal static class LobbySync
         if (!_loading)
         {
             _network.OnClientDisconnectCallback -= _registration.Disconnected;
-            if (!_host)
-                _game.CurrentGameState.OnValueChanged -= _registration.StateChanged;
             _dirty = false;
             PendingReplies.Clear();
             _sentSnapshot = null;
@@ -302,16 +300,14 @@ internal static class LobbySync
         if (listening && (!starting || _registration.Missing == null))
             _messages.UnregisterNamedMessageHandler(Channel);
         _loading = starting;
-        // 客机离厅立即撤销订阅和清单，只在本次过场保留连接身份，防止下一帧重复补报。
+        // 加载中止后可能在两帧之间返厅再开。客机只留状态订阅，进局或返厅即结束本次登记。
         if (!_host || !starting)
             Local = "";
         if (starting)
             return;
+        _game.CurrentGameState.OnValueChanged -= _registration.StateChanged;
         if (_host)
-        {
-            _game.CurrentGameState.OnValueChanged -= _registration.StateChanged;
             _network.OnServerStopped -= _registration.Stopped;
-        }
         _registration = null;
         _messages = null;
         _network = null;

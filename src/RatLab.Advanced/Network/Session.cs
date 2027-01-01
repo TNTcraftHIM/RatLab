@@ -34,6 +34,8 @@ internal static partial class Session
     internal static bool Roles => _phase == Phase.Match && Epoch != 0;
     internal static TaskFeatures Features => Epoch == 0 ? TaskFeatures.None : _features;
 
+    private static bool SameGame(GameManager game) => ReferenceEquals(_game, game) && _host == _network.IsHost;
+
     private static bool Playing
     {
         get
@@ -42,7 +44,7 @@ internal static partial class Session
             return _network && ReferenceEquals(_network, NetworkManager.Singleton) && _network.IsConnectedClient &&
                 !_network.ShutdownInProgress && _messages == _network.CustomMessagingManager &&
                 game && game.IsSpawned && ReferenceEquals(game.NetworkManager, _network) &&
-                (_epoch == 0 || (ReferenceEquals(_game, game) && _host == _network.IsHost)) &&
+                (_game is null || SameGame(game)) &&
                 game.CurrentGameState.Value == GameState.InGame && game.GameModeVar.Value == GameMode.Versus &&
                 !game.InTestModeVar.Value && game.CurrentGameResult.Value == GameResult.None;
         }
@@ -64,8 +66,7 @@ internal static partial class Session
         }
         if (_epoch != 0 && !Playing)
             EndMatch();
-        if (!Loading)
-            HandleEarly();
+        HandleEarly();
     }
 
     private static void Disconnected(ulong id)
@@ -87,8 +88,6 @@ internal static partial class Session
         _messages.UnregisterNamedMessageHandler(Channel);
         _network = null;
         _messages = null;
-        Early.Clear();
-        Await(0);
         EndMatch();
         _previous = 0;
     }
@@ -122,10 +121,18 @@ internal static partial class Session
 
     private static void Open(uint epoch, Phase phase, TaskFeatures features)
     {
+        WatchGame();
         Await(0);
         _epoch = epoch;
         _phase = phase;
         _features = features;
+    }
+
+    // 慢客机还没凑齐首帧就可能返厅重开。从第一份暂存消息起跟踪本局，进局后沿用同一份订阅。
+    private static void WatchGame()
+    {
+        if (_game is not null)
+            return;
         _host = _network.IsHost;
         _game = GameManager.instance;
         _game.CurrentGameState.OnValueChanged += StateChanged;
@@ -146,10 +153,20 @@ internal static partial class Session
 
     private static void EndMatch()
     {
-        if (_epoch == 0)
+        if (_game is null)
             return;
         _game.CurrentGameState.OnValueChanged -= StateChanged;
         _game = null;
+        if (_epoch == 0)
+        {
+            Early.Clear();
+            if (_arriving != 0)
+            {
+                _previous = _arriving;
+                Await(0);
+            }
+            return;
+        }
         // 同一连接重开时，上一局的迟到状态不能抢先成为新局首帧。
         _previous = _epoch;
         _epoch = 0;
@@ -386,19 +403,25 @@ internal static partial class Session
 
     private static void Receive(ulong sender, FastBufferReader reader)
     {
+        HandleEarly();
         if (Loading)
         {
             if (sender == NetworkManager.ServerClientId)
+            {
+                WatchGame();
                 Early.Add(Rest(reader));
+            }
             return;
         }
-        HandleEarly();
         Handle(sender, reader);
     }
 
     private static void HandleEarly()
     {
-        if (Early.Count == 0)
+        // 换场景后新包可能比首次 Update 先到。旧场景的整份队列和半份开局都要丢弃。
+        if (_game is not null && !SameGame(GameManager.instance) && (_epoch == 0 || Loading))
+            EndMatch();
+        if (Early.Count == 0 || Loading)
             return;
         var packets = Early.ToArray();
         Early.Clear();
@@ -542,7 +565,7 @@ internal static partial class Session
                     if (_epoch != 0 && ValidOff(frame))
                         EndMatch();
                 }
-                else if (_epoch == 0)
+                else if (_epoch == 0 && frame.Phase == Phase.Match)
                 {
                     Await(epoch);
                     _firstState = frame;
@@ -631,6 +654,8 @@ internal static partial class Session
     {
         if (_arriving == epoch)
             return;
+        if (epoch != 0)
+            WatchGame();
         _arriving = epoch;
         _firstState = null;
         _firstNumbers = null;

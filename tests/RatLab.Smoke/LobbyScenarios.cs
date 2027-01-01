@@ -219,12 +219,13 @@ internal static partial class Scenarios
         Require(sent.Count == (menu ? 2 : 3) && (menu || sent[1].Bytes.SequenceEqual(sent[2].Bytes)),
             "only an unacknowledged guest repeats its exact lobby report when the load starts");
         Require(!guest.CustomMessagingManager.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 &&
-            Game.CurrentGameState.Subscribers == 0, "leaving the lobby releases the channel before the next draw");
+            Game.CurrentGameState.Subscribers == 1, "loading keeps only the state listener after releasing the lobby channel");
         NetworkManager.Singleton = Net;
         if (enabled != null)
             enabled.Value = MatchOption("Tasks").Value = true;
         Time.time = 0;
         Game.CurrentGameState.Value = GameState.InLobby;
+        Require(Game.CurrentGameState.Subscribers == 0, "the cancelled guest load is detached before the next lobby draw");
         canvas.SetScreen<GameScreen>();
         Draw();
     }
@@ -324,8 +325,12 @@ internal static partial class Scenarios
                 p.Id == NetworkManager.ServerClientId && p.Bytes.SequenceEqual(sent[0].Bytes)) &&
                 sent[0].Bytes[0] == 1 && BitConverter.ToUInt32(sent[0].Bytes, 1) != 0 &&
                 Encoding.UTF8.GetString(sent[0].Bytes, 5, sent[0].Bytes.Length - 5) == manifest &&
-                !messages.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 && Game.CurrentGameState.Subscribers == 0,
-                $"one loading report survives duplicate load RPCs and releases all listeners (lobby={sawLobby}, state first={stateFirst})");
+                !messages.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 && Game.CurrentGameState.Subscribers == 1,
+                $"one report survives duplicate load RPCs with only the state listener (lobby={sawLobby}, state first={stateFirst})");
+            int count = sent.Count;
+            Game.CurrentGameState.Value = stateFirst ? GameState.InLobby : GameState.InGame;
+            Require(Game.CurrentGameState.Subscribers == 0 && sent.Count == count,
+                "ending the guest load releases the state listener without another report");
             return sent[0].Bytes;
         }
 
@@ -337,6 +342,7 @@ internal static partial class Scenarios
             Report(sawLobby: false, stateFirst: false);
             var report = Report(sawLobby: false, stateFirst: true);
             var host = NetworkManager.Singleton = new NetworkManager { IsHost = true };
+            Game.CurrentGameState.Value = GameState.InitializingGame;
             host.ConnectedClients.Add(0, new object());
             host.ConnectedClients.Add(1, new object());
             var messages = host.CustomMessagingManager;

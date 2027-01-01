@@ -892,11 +892,57 @@ public sealed class LobbySyncTests : IDisposable
             Assert.Empty(LobbySync.Local);
             Assert.False(Bus.Registered(TestProtocol.Lobby));
             Assert.Equal(0, _net.DisconnectSubscribers);
-            Assert.Equal(0, Game.CurrentGameState.Subscribers);
+            Assert.Equal(1, Game.CurrentGameState.Subscribers);
             Game.CurrentGameState.Value = GameState.InGame;
+            Assert.Equal(0, Game.CurrentGameState.Subscribers);
             Poll(round + 100);
             Assert.Equal(round, Bus.Sent.Count);
         }
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void GuestReportsAgainWhenLoadingRestartsBeforeTheNextLobbyFrame(bool rpcFirst, bool nextRpcBeforeState)
+    {
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        if (rpcFirst)
+            Loading(Game);
+        else
+            Poll(0);
+        Loading(Game);
+        uint first = BitConverter.ToUInt32(Assert.Single(Bus.Sent).Bytes, 1);
+
+        // 建图失败返厅后立即再开，客机两次加载之间没有轮询到大厅。
+        Game.CurrentGameState.Value = GameState.InLobby;
+        Assert.Equal(0, Game.CurrentGameState.Subscribers);
+        if (nextRpcBeforeState)
+        {
+            Loading(Game);
+            Assert.True(Bus.Registered(TestProtocol.Lobby));
+            Bus.Inject(0, Packet(2, first, $"0\t{Api}\n7\t{Local}\n\nold"), TestProtocol.Lobby);
+            Assert.Empty(LobbySync.Snapshot);
+        }
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        if (!nextRpcBeforeState)
+            Loading(Game);
+        Assert.Equal(2, Bus.Sent.Count);
+        Poll(5);
+        Poll(95);
+        Assert.Equal(2, Bus.Sent.Count);
+        var second = Bus.Sent[1];
+        uint token = BitConverter.ToUInt32(second.Bytes, 1);
+        Assert.NotEqual(0u, token);
+        Assert.NotEqual(first, token);
+        Assert.Equal(TestProtocol.Lobby, second.Channel);
+        Assert.Equal(Packet(1, token, Local), second.Bytes);
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Game.CurrentGameState.Value = GameState.InGame;
+        Assert.Equal(0, Game.CurrentGameState.Subscribers);
     }
 
     [Theory]
@@ -1021,6 +1067,10 @@ public sealed class LobbySyncTests : IDisposable
         Loading(old);
         Poll(2);
         Assert.Equal(2, Bus.Sent.Count);
+        _net.Disconnect(12);
+        Poll(3);
+        Assert.Equal(0, Game.CurrentGameState.Subscribers);
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
     }
 
     [Theory]

@@ -98,6 +98,8 @@ public partial class SessionTests
     public void OnlyAValidTaskFrameCanOpenOrUpdateTasks()
     {
         SetClient();
+        // 混入的错误 State 不应让测试自动补发一份合法的职业数值。
+        Bus.Injecting = null;
         byte[] valid = EncodeTasks(81, Tasks);
         // 个人状态那一种里写着只开任务，两样对不上。
         byte[] mixed = Encode(81, Tasks);

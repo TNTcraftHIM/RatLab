@@ -284,10 +284,130 @@ public partial class SessionTests
     {
         SetClient();
         ChangeState(GameState.InitializingGame);
+        Bus.Injecting = null;
         Bus.Inject(0, Encode(81, Tuning.Defaults));
         Bus.Inject(0, Encode(81, Match));
         ChangeState(GameState.InGame);
         Assert.Equal(81u, Session.Epoch);
+        Assert.Equal(1, GameManager.instance.CurrentGameState.Subscribers);
+        ChangeState(GameState.InLobby);
+        Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
+    }
+
+    [Theory]
+    [InlineData(true, (int)Phase.Off)]
+    [InlineData(true, (int)Phase.Match)]
+    [InlineData(true, (int)Phase.Tasks)]
+    [InlineData(false, (int)Phase.Off)]
+    [InlineData(false, (int)Phase.Match)]
+    [InlineData(false, (int)Phase.Tasks)]
+    public void RestartDuringLoadingDiscardsTheOldOpeningEvenWithoutALobbyPoll(bool roles, int next)
+    {
+        SetClient();
+        Bus.Injecting = null;
+        ChangeState(GameState.InitializingGame);
+        if (roles)
+        {
+            Bus.Inject(0, Encode(81, Match));
+            Bus.Inject(0, Encode(81, Tuning.Defaults));
+            Bus.Inject(0, Encode(81, new Cast { Kind = EffectKind.Rat }));
+        }
+        else
+            Bus.Inject(0, EncodeTasks(81, Tasks));
+
+        var state = GameManager.instance.CurrentGameState;
+        state.Value = GameState.InLobby;
+        state.Value = GameState.InitializingGame;
+        if ((Phase)next == Phase.Match)
+        {
+            Bus.Inject(0, Encode(82, Tuning.Defaults));
+            Bus.Inject(0, Encode(82, Match));
+        }
+        else if ((Phase)next == Phase.Tasks)
+            Bus.Inject(0, EncodeTasks(82, Tasks));
+        ChangeState(GameState.InGame);
+
+        bool stock = (Phase)next == Phase.Off;
+        Assert.Equal(stock ? 0u : 82u, Session.Epoch);
+        Assert.Equal(stock ? 0 : 1, state.Subscribers);
+        Assert.Empty(FieldEffects.Events);
+        if (stock)
+            Assert.Empty(LocalView.Received);
+        else
+            Assert.Equal((Phase)next, Assert.Single(LocalView.Received).Phase);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void AHalfReceivedOpeningEndsWithItsRound(bool numbersFirst, bool whileLoading)
+    {
+        SetClient();
+        Bus.Injecting = null;
+        var state = GameManager.instance.CurrentGameState;
+        ChangeState(whileLoading ? GameState.InitializingGame : GameState.InGame);
+        byte[] numbers = Encode(81, Tuning.Defaults), frame = Encode(81, Match);
+        Bus.Inject(0, numbersFirst ? numbers : frame);
+        ChangeState(GameState.InGame);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(1, state.Subscribers);
+
+        state.Value = GameState.InitializingGame;
+        state.Value = GameState.InGame;
+        Assert.Equal(0, state.Subscribers);
+        Bus.Inject(0, numbersFirst ? frame : numbers);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Empty(LocalView.Received);
+        // 旧局的迟到帧也不能冲掉新局只发一次的数值。
+        Bus.Inject(0, Encode(82, Tuning.Defaults));
+        Bus.Inject(0, numbersFirst ? frame : numbers);
+        Bus.Inject(0, Encode(82, Match));
+        Assert.Equal(82u, Session.Epoch);
+        Assert.Equal(Match, Assert.Single(LocalView.Received));
+        Assert.Equal(1, state.Subscribers);
+    }
+
+    [Fact]
+    public void AReplacementWorldDropsTheOldLoadingQueueBeforeItsFirstPoll()
+    {
+        SetClient();
+        ChangeState(GameState.InitializingGame);
+        Bus.Inject(0, EncodeTasks(81, Tasks));
+        var previous = GameManager.instance;
+        GameManager.instance = new GameManager();
+        GameManager.instance.CurrentGameState.Value = GameState.InitializingGame;
+        Bus.Inject(0, EncodeTasks(82, Tasks));
+        ChangeState(GameState.InGame);
+        Assert.Equal(82u, Session.Epoch);
+        Assert.Equal(0, previous.CurrentGameState.Subscribers);
+        Assert.Equal(Tasks, Assert.Single(LocalView.Received));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ANewWorldCanCancelItsOpeningBeforeTheFirstPoll(bool disconnect)
+    {
+        StartClientRound();
+        var previous = GameManager.instance;
+        GameManager.instance = new GameManager();
+        var state = GameManager.instance.CurrentGameState;
+        state.Value = GameState.InitializingGame;
+        Bus.Inject(0, EncodeTasks(82, Tasks));
+        if (disconnect)
+        {
+            _net.Disconnect(_net.LocalClientId);
+            _net.IsConnectedClient = true;
+        }
+        else
+            state.Value = GameState.InLobby;
+        ChangeState(GameState.InGame);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(0, previous.CurrentGameState.Subscribers);
+        Assert.Equal(0, state.Subscribers);
+        Assert.Equal(new[] { Match, default }, LocalView.Received);
     }
 
     [Fact]
@@ -299,6 +419,7 @@ public partial class SessionTests
         Bus.Inject(0, Encode(81, Match));
         _net.ShutdownInProgress = true;
         Session.Poll();
+        Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
         _net.ShutdownInProgress = false;
         ChangeState(GameState.InGame);
         Assert.Equal(0u, Session.Epoch);
