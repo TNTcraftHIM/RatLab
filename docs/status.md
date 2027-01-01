@@ -21,12 +21,6 @@ git fetch --prune origin
 git for-each-ref --sort=-committerdate --no-merged origin/main --format='%(refname:short) %(committerdate:short) %(subject)' refs/remotes/origin
 ~~~
 
-## 等房主决定
-
-| 编号 | 要定什么 | 不定会卡住什么 | 建议 |
-| --- | --- | --- | --- |
-| D7 | Thunderstore 用哪个 Team 名和包名。Team 名定了不能改 | 上传 Thunderstore 包 | 上传前定即可 |
-
 ## 发版前要验证
 
 每轮验证用同一批包。开头先记包的 SHA-256、主题、谁当厨师。具体步骤在[对局计划](playtest.md)。
