@@ -201,7 +201,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 [环廊餐厅](../extensions/RatLab.Rooms/NativeEastLoop.cs)对应 `Room = 15`、房型 24、布局 12。核对 `ChefSpawn`、东侧货架和 `FoodSpawn (5)` 的迁移。`AlignOwnerSpawn` 仅在客机尚未放行且仍有加载遮罩时，复核本机受控厨师空手、身体仍在原场景，距旧出生点水平不超过 0.05 米、竖直不超过 0.45 米才调用 `TeleportTo`。搬动和复位洗手间水槽都要核对 `SinkOverflow.waterPlaneStart` 和 `WaterPlaneTarget`，保留实际水位。另查原版门、北廊、Tab 和节日摆件的复位。
 
-[开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)和[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)复用 `NativeReorder` 的开局和清理入口。前者核对中岛上的服务铃、屏风、两处拱门和南巷。后者核对倒悬模型、掩体、斜坡和两处跳台。分别检查碰撞、Tab 图层和回原图后的复位。
+[开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)和[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)复用 `NativeReorder` 的开局和清理入口。前者核对中岛上的服务铃、屏风、两处拱门和南巷。后者核对倒悬模型、掩体、斜坡和五处跳台。三只木箱只翻转外观，敞口朝下，箱底与各自的碰撞顶面齐平。分别检查碰撞、Tab 图层和回原图后的复位。
 
 [另五张手选图](protocol.md#消息与编号)沿用上述入口。换图前后对照血月烛海的明暗与烛光、盗梦镜厅的倒悬布景和人影、沉船餐厅的水面、侧倾和吊灯、打烊搬家的装卸坡与双拱门、没画完的餐厅的裂缝和白模。检查旧根、碰撞、灯光与 Tab 图层是否清除。让 `Place` 在局部搭建后失败，复核本端 `Reset` 与整房返厅，避免下一局带入旧场景。
 

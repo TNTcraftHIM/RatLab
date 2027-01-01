@@ -64,7 +64,7 @@ flowchart BT
 
 **环廊餐厅。** 手选 `Room = 15` 发送房型 24。[NativeEastLoop.Select](../extensions/RatLab.Rooms/NativeEastLoop.cs) 把厨师出生点移到厨房东门内，迁移货架、刷物点、水槽与纸巾架。`NativeReorder.Place` 搭好[书柜北廊](../extensions/RatLab.Rooms/NativeNorth.cs)和东侧通路，储藏室东门通洗手间前室，西侧通风管保留。地图由 `NativeNorthMap` 与 [NativeEastMap](../extensions/RatLab.Rooms/NativeEastMap.cs) 合绘。若客机厨师已在旧点生成，只有拥有端在加载遮罩内、获放行前才可[对齐出生点](hooks.md#地图扩展接入点)。
 
-**开放厨房与失重厅。** `Room = 16` 对应房型 25、布局 13。[开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)打开北、东拱门，移动中岛和服务铃，增加屏风与南巷。`RoomStations.RevealOpenings` 让从拱门和南巷望得见的几间原房脱离旧墙的遮挡表，保留碰撞与主题开关。`Room = 17` 对应房型 26、布局 15。[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)增加倒悬餐桌、翻桌掩体、斜坡和两处跳台，沿用原版重力。进出两图时由 `NativeReorder` 调用各自的 `Select`、`Build`、`Draw` 与 `Reset`。练习课 `Choice` 与这两张图的 `Room` 号相同。
+**开放厨房与失重厅。** `Room = 16` 对应房型 25、布局 13。[开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)打开北、东拱门，移动中岛和服务铃，增加屏风与南巷。`RoomStations.RevealOpenings` 让从拱门和南巷望得见的几间原房脱离旧墙的遮挡表，保留碰撞与主题开关。`Room = 17` 对应房型 26、布局 15。[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)增加倒悬餐桌、翻桌掩体、斜坡和五处跳台，沿用原版重力。浮桌和浮箱之后，`SkyDecks` 按落脚顺序保存北窗三处跳台的边界，供 Tab 绘制轮廓、连线和方向箭头。进出两图时由 `NativeReorder` 调用各自的 `Select`、`Build`、`Draw` 与 `Reset`。练习课 `Choice` 与这两张图的 `Room` 号相同。
 
 **新增的五张手选图。** 血月烛海、沉船餐厅和[没画完的餐厅](../extensions/RatLab.Rooms/NativeUnfinishedDiner.cs)允许没有原件移位的布置。盗梦镜厅按自己的方案布置前厅。[打烊搬家](../extensions/RatLab.Rooms/NativeClosingTime.cs)共用开放厨房的中岛与拱门，以及失重厅的原桌椅和刷物点迁移，只提交一次移位计划。`Place` 中途失败时先由 `NativeReorder.Reset` 撤销本端布局，再由外层处理返厅。联机编号见[同一份映射表](protocol.md#消息与编号)。
 

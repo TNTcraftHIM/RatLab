@@ -40,7 +40,8 @@ internal static class NativeGravityAnomaly
     internal const float Float1Diameter = 2f / 3f;
     internal const float Float1DeckThickness = 0.10f;
     internal static readonly Vector3 Float2Center = new(9.62f, 0f, 5.80f);
-    internal const float Float2TopY = 1.10f;
+    // 试跳时北窗第一跳最容易跌落。垫高起跳箱，下一步只需上升 38 厘米。
+    internal const float Float2TopY = 1.35f;
     internal const float Float2SpanXZ = .64f;
     internal const float Float2DeckThickness = 0.25f;
     internal const float Float2Yaw = 14f;
@@ -551,12 +552,13 @@ internal static class NativeGravityAnomaly
             deck.GetComponent<BoxCollider>().size = size;
             deck.AddComponent<SurfaceData>().MySurfaceType = SurfaceType.Wood;
 
-            // 先按原摆向测量网格，用顶面中心对齐碰撞面，再把两者一起转向。
+            // 先把敞口箱倒扣，让鼠踩在箱底。按翻转后的顶面中心对齐碰撞，再一起转向。
             var holder = new GameObject("RatLab · Platform mesh").transform;
             holder.SetParent(deck.transform, false);
             var visual = CloneVisualOnly(donor, holder);
             visual.localScale = donor.lossyScale;
-            visual.SetPositionAndRotation(Vector3.zero, donor.rotation);
+            var rotation = donor == crate ? Quaternion.AngleAxis(180f, Vector3.right) * donor.rotation : donor.rotation;
+            visual.SetPositionAndRotation(Vector3.zero, rotation);
             var raw = MeasureMeshBounds(visual);
             visual.position -= new Vector3(raw.center.x, raw.max.y, raw.center.z);
             holder.localPosition = Vector3.up * (thickness * .5f);
@@ -578,7 +580,7 @@ internal static class NativeGravityAnomaly
             Float2SpanXZ, Float2DeckThickness, Float2Yaw);
 
         // 沿北窗的菜单牌、西椅、圆桌上方往西跳。最高点低于 2 米摔晕线，
-        // 最大抬高 63 厘米，低于原版满跳 1.16 米。站位和跳距待试玩。
+        // 最大抬高仍是坡顶到浮桌的 48 厘米。站位和跳距待试玩。
         SkyDecks = new[]
         {
             Deck("Sky deck 1", crate, new Vector3(8.62f, 1.73f, 6.92f), .62f),
@@ -688,7 +690,7 @@ internal static class NativeGravityAnomaly
         // 浮空跳板底部冷暖提示光，让鼠和厨师一眼看清可起跳的半空落点。
         Spawn(new Vector3(Float1Center.x, 0.92f, Float1Center.z),
             new Color(0.28f, 0.85f, 1.00f), baseIntensity * 0.45f, 3.2f, "RatLab · Float pad 1 glow");
-        Spawn(new Vector3(Float2Center.x, 0.62f, Float2Center.z),
+        Spawn(new Vector3(Float2Center.x, Float2Bounds.min.y - .23f, Float2Center.z),
             new Color(1.00f, 0.64f, 0.24f), baseIntensity * 0.40f, 2.8f, "RatLab · Float pad 2 glow");
 
         return built;

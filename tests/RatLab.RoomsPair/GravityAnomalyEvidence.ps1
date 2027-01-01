@@ -12,7 +12,7 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
     $gates = @(
         @('ramp', 1101, 100, 425, 28, 12),
         @('float1', 1090, 148, 546, 22, 10),
-        @('float2', 962, 110, 580, 22, 10),
+        @('float2', 962, 135, 580, 22, 10),
         @('sky1', 862, 173, 692, 22, 10),
         @('sky2', 736, 190, 774, 22, 10),
         @('sky3', 606, 183, 778, 22, 10),
@@ -96,8 +96,8 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
         Assert-ReorderAnchor $World.high1 '685,145,-285' 4
         Assert-ReorderAnchor $World.candle '689,154,-289' 4
         Assert-ReorderAnchor $World.gift '1460,123,582' 4
-        Assert-ReorderAnchor $World.float1 '1090,148,546' 2
-        Assert-ReorderAnchor $World.float2 '962,110,580' 2
+        Assert-ReorderAnchor $World.float1 ($gates[1][1..3] -join ',') 2
+        Assert-ReorderAnchor $World.float2 ($gates[2][1..3] -join ',') 2
     } else {
         $null = Read-ComboLine $Side $round 'OK gravity platforms and grip cleared on the stock replay'
         if ([int]$sf.floatCols -or [int]$sf.ceilingProps) { throw "Gravity props left on the stock map on $Side." }

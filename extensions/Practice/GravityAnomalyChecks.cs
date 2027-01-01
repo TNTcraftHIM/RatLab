@@ -514,7 +514,7 @@ internal static partial class RoomChecks
         Expect($"floating round table deck y={f1.min.y:F3}..{f1.max.y:F3} (< 2.0m)",
             floatGroup && f1.max.y is >= 1.44f and <= 1.52f && f1.min.y is >= 1.34f and <= 1.42f);
         Expect($"floating crate step deck y={f2.min.y:F3}..{f2.max.y:F3} (< 2.0m)",
-            floatGroup && f2.max.y is >= 1.06f and <= 1.14f && f2.min.y is >= 0.81f and <= 0.89f);
+            floatGroup && f2.max.y is >= 1.31f and <= 1.39f && f2.min.y is >= 1.06f and <= 1.14f);
 
         // 掩体 1/2、斜坡与 CageSpawn (2) 四周的过道不窄于原版木门的 1.20 米净宽，厨师天天过这种门（斜坡北端衔接半空跳板链，跳过自身跳板组）。
         // 原先的线是 1.60 米，没有出处。笼子落在大堂笼位时斜坡西侧只有 1.55 米，斜坡东西两侧加起来 3.16 米，凑不出两个 1.60。
@@ -602,7 +602,7 @@ internal static partial class RoomChecks
         {
             int failures = _failed;
             string id = i < 2 ? $"rat-hop-float{i + 1}" : $"rat-hop-sky{i - 1}";
-            // 与双端 GravityRoute 的助跑距离一致。浮箱到菜单牌这一跳最高，留足起跳距离。
+            // 与双端 GravityRoute 的助跑距离一致。浮箱到菜单牌要跳高 0.38 米。
             float run = i switch { 1 => .16f, 2 => .18f, _ => .17f };
             yield return GravityHop(id, rat, decks[i], takeoffRun: run);
             if (_failed != failures)
@@ -716,7 +716,8 @@ internal static partial class RoomChecks
         feet.y = cc.bounds.min.y;
         bool supported = Physics.RaycastAll(feet + Vector3.up * .10f, Vector3.down, .20f,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(h => h.collider == deck);
-        bool ok = arrived && cc.isGrounded && supported && Mathf.Abs(feet.y - target.y) <= .08f && !rat.IsStunnedOrDead();
+        bool ok = arrived && cc.isGrounded && supported && Mathf.Abs(feet.y - target.y) <= .08f &&
+            peakY > Mathf.Max(startFootY, feet.y) + .05f && !rat.IsStunnedOrDead();
         Room.Trace($"GravityAnomaly {id} from={start:F3} to={cc.bounds.center:F3} target={target:F3} " +
             $"footY={feet.y:F3} peakY={peakY:F3} steps={steps} air={air} grounded={cc.isGrounded} supported={supported} stunned={rat.IsStunnedOrDead()}");
         Check($"anomaly {id} lands cleanly without stun", ok);
@@ -738,7 +739,7 @@ internal static partial class RoomChecks
         yield return Shoot("anomaly-wide", new Vector3(3.45f, 0f, -4.15f), new Vector3(9.60f, 2.40f, 2.60f));
         // 避开浮空木箱正下方，从斜坡北平台西南空地回望两座翻倒掩体。
         yield return Shoot("anomaly-bunkers", new Vector3(9.45f, 0f, 4.85f), new Vector3(6.55f, 0.85f, 2.85f));
-        // 厨师视高（y≈2.08m）从斜坡东南侧回望，完整展现斜坡 + 1.48m 浮空圆桌 + 1.10m 浮空木箱 + 倒悬顶棚。
+        // 从斜坡东南侧回望，拍到斜坡、1.48 米浮桌、1.35 米浮箱和倒悬顶棚。
         yield return Shoot("anomaly-floats-hero", new Vector3(12.85f, 0f, 3.00f), new Vector3(10.35f, 1.40f, 5.20f));
     }
 
