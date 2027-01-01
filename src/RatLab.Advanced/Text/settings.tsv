@@ -86,12 +86,12 @@ pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign
 pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	Steal both items. They must be in the nest together.
 pool.paper	去洗手间抽纸	Pull paper towels
 pool.paper-note	在洗手间的抽纸架上抽 20 张纸，几只鼠可以一起抽。每抽一张，厨师都看得到位置。	Pull 20 paper towels from the restroom dispenser. Several rats can help. The chef sees the spot on every pull.
-pool.relight	回头点灯	Relight the long table
-pool.relight-note	空手吹灭长桌两支蜡烛，再叼打火机点回。本局有原版吹蜡烛任务时不出现。	Blow out both long-table candles empty-handed, then relight them with a lighter. Not drawn alongside the original candle task.
+pool.relight	回头点灯	Relight the candles
+pool.relight-note	空手吹灭餐桌上的蜡烛，再叼打火机点回同样多支。按难度要 3、4 或 5 支。本局有原版吹蜡烛任务时不出现。	Blow out 3, 4 or 5 table candles empty-handed, depending on difficulty, then relight them with a lighter. Not drawn alongside the original candle task.
 pool.flour	割面粉袋	Cut flour sacks
-pool.flour-note	叼刀割开面粉袋，扬起的面粉会让附近的鼠暂时变白。按难度割开 2、3 或 4 袋。	Carry a knife to cut open 2, 3 or 4 flour sacks, depending on difficulty. The flour cloud briefly turns nearby rats white.
+pool.flour-note	叼刀割开面粉袋，扬起的面粉会让附近的鼠暂时变白。按难度割开 3 或 4 袋。	Carry a knife to cut open 3 or 4 flour sacks, depending on difficulty. The flour cloud briefly turns nearby rats white.
 pool.napkins	烧餐巾	Burn napkins
-pool.napkins-note	叼着纸团对准点燃的蜡烛按使用键，或用打火机点燃餐桌上的纸团。按难度烧掉 2、3 或 4 团。	Carry a paper ball to a lit candle and press Use, or light a paper ball on a dining table with a lighter. Burn 2, 3 or 4 depending on difficulty.
+pool.napkins-note	叼着纸团对准点燃的蜡烛按使用键，或用打火机点燃餐桌上的纸团。按难度烧掉 4、5 或 6 团。	Carry a paper ball to a lit candle and press Use, or light a paper ball on a dining table with a lighter. Burn 4, 5 or 6 depending on difficulty.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.chef-cd	7 只鼠时技能冷却（秒）	Skill cooldown at 7 rats (s)

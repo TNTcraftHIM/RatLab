@@ -35,7 +35,7 @@ internal static class TaskProgress
         return ovens | (relight << 4) | (toilets << 8);
     }
 
-    // 正式局第三字节低四位按袋记割口，高四位记餐巾数（0～4，最高位保留为零）。
+    // 正式局第三字节低四位按袋记割口，高四位记餐巾数。
     public static int PackMatch(int ovens, int toilets, int flour, int napkins, int paper, int relight = 0)
     {
         int common = PackCommon(ovens, toilets, relight);
@@ -78,8 +78,10 @@ internal static class TaskProgress
     public static bool Valid(int value) => ValidCommon(value) && ValidDoors(Doors(value)) && ValidPour(Pour(value));
 
     private static bool ValidOvens(int code) => code is >= 0 and <= 4 or 9;
-    private static bool ValidRelight(int code) => code is >= 0 and <= 4;
-    private static bool ValidNapkins(int code, int relight) => code == 0 || code is >= 1 and <= 4 && relight == 0;
+    // 点灯先灭后亮各记一遍，餐巾只记烧掉几团。上限取最难一档。
+    private static bool ValidRelight(int code) => code is >= 0 and <= 2 * (TaskAmounts.Hardest + TaskAmounts.MoreCandles);
+    private static bool ValidNapkins(int code, int relight) =>
+        code == 0 || code is >= 1 and <= TaskAmounts.Hardest + TaskAmounts.MoreNapkins && relight == 0;
     private static bool ValidToilets(int code) => code is >= 0 and <= ToiletsDone;
     private static bool ValidDoors(int code) => code is >= 0 and <= 3 or >= 8 and <= DoorMax;
     private static bool ValidPour(int code) => code is >= 0 and <= MeteredPour.Complete;
