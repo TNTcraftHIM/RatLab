@@ -6,7 +6,7 @@ rooms.passage	在办公室与储藏室之间加一间房，双方都能走近路
 rooms.passage-random	从前五种扩建中随机选一间，连通办公室和储藏室。	Add one of the first five rooms at random between the office and storage.
 rooms.pantry-note	老鼠钻东墙的洞进厨房。厨师从办公室或储藏室包抄。	Rats enter the kitchen through the east wall. The chef can flank through the office or storage.
 rooms.dispatch	配货间	Packing room
-rooms.east-loop	洗杯后廊	Glasswash passage
+rooms.east-loop	洗杯后廊	Back hall
 rooms.passage-requirements	2～16 人，真人单厨。沿用本局任务设置。	2–16 players, one human chef. Your task settings still apply.
 rooms.fallback	这张图没能启用，本局用原版餐厅	This map couldn't be used. Playing the original restaurant.
 rooms.ready	自制地图 · 地图编号 {0}	Custom map · Map {0}

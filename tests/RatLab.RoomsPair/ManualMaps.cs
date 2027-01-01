@@ -271,7 +271,7 @@ public sealed partial class TrioProbe
             bool labelOk = map.HasSouthAlley
                 ? allLabels.Length == 1 && activeLabels.Length == 1 &&
                   activeLabels[0].text == ExpectedSouthAlleyLabel() &&
-                  FlatDistance(activeLabels[0].transform.position, new(4f, 0f, -14.0f)) < .02f
+                  FlatDistance(activeLabels[0].transform.position, new(4.15f, 0f, -14.35f)) < .02f
                 : allLabels.Length == 0;
             // Blood Moon keeps the stock floor plan untouched (zero overlay layers), while
             // Mirror Hall, Sinking Bistro and Closing Time draw non-zero Tab geometry.

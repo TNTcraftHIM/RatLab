@@ -24,7 +24,7 @@ internal static class NativeEastMap
         DrawPassage(plan, NativeEastLoop.Width);
         plan.Furniture(new Vector3(4, 0, -16), .986f, 1.746f);
         plan.MoveStorageLabel();
-        plan.Label(new Vector3(4, 0, -13.85f), () => NativeEastLoop.Name, 3.35f, 3.6f, wrap: true);
+        plan.Label(new Vector3(4, 0, -14.35f), () => NativeEastLoop.Name, 3.35f, 3.6f, wrap: true);
     }
 
     internal static void Signs(Transform root) => AnnexSigns.Install(root, mount =>

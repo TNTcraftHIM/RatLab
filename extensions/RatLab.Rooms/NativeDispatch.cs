@@ -87,7 +87,7 @@ internal static class NativeDispatch
         plan.MoveStorageLabel();
         plan.Cut(Kitchen, 1.30f, 1.20f);
         plan.Furniture(new Vector3(-9, 0, -12.50f), 1, 3.54f);
-        // 原办公室和厨房的字框高 5 × 0.4 米。右沿距厨房门洞留白 0.15 米，长译名沿用原图自动缩字。
-        plan.Label(new Vector3(-9, 0, -9.20f), () => Name, 4.4f, 2f);
+        // 英文名比房间宽，折成两行才能用原版字号。右沿离厨房门洞约半米。
+        plan.Label(new Vector3(-9, 0, -9.20f), () => Name, 5f, 3.6f, wrap: true);
     }
 }
