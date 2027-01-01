@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
@@ -8,12 +9,21 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static partial class TableCandles
 {
+    private static readonly List<Collider> Colliders = new();
+
     internal static bool HasCollider(CandleInteractable c)
     {
-        foreach (var hit in c.GetComponentsInChildren<Collider>())
+        // 侦察每帧查桌烛。复用容器，仍按当下的开关和父节点判定。
+        c.GetComponentsInChildren(false, Colliders);
+        bool found = false;
+        foreach (var hit in Colliders)
             if (hit.enabled && hit.gameObject.activeInHierarchy && hit.GetComponentInParent<CandleInteractable>() == c)
-                return true;
-        return false;
+            {
+                found = true;
+                break;
+            }
+        Colliders.Clear();
+        return found;
     }
 
     internal static bool Current(CandleInteractable c, ulong id) =>

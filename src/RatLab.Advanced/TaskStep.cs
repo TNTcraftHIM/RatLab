@@ -1,4 +1,4 @@
-using RatLab.API;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -22,18 +22,21 @@ internal static class TaskStep
             ServiceTask.Relight when ServiceTask.Status(goal) >= Relight.Required => "lighter",
             _ => null
         };
-        return tool == null || rat.HeldObject && rat.HeldObject.ItemId == tool ? place : Loose(tool, origin);
+        return tool == null || rat.HeldObject && rat.HeldObject.ItemId == tool ? place : Loose(tool, origin, FindPickups());
     }
 
+    internal static PickUpInteractable[] FindPickups() => Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None);
+
     // 只认没人叼着的。餐厅里同样的东西很多，指离自己最近的一件就够。
-    internal static PickUpInteractable Loose(string id, Vector3 origin, System.Func<PickUpInteractable, bool> fits = null)
+    internal static PickUpInteractable Loose(string id, Vector3 origin, IReadOnlyList<Interactable> items,
+        System.Func<PickUpInteractable, bool> fits = null)
     {
         PickUpInteractable nearest = null;
         float best = float.PositiveInfinity;
-        foreach (var item in Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None))
+        for (int i = 0; i < items.Count; i++)
         {
-            if (item.ItemId != id || !item.IsSpawned || !item.isActiveAndEnabled || !item.HoldableByRat || item.HeldBy ||
-                fits != null && !fits(item))
+            if (items[i] is not PickUpInteractable item || !item || item.ItemId != id || !item.IsSpawned ||
+                !item.isActiveAndEnabled || !item.HoldableByRat || item.HeldBy || fits != null && !fits(item))
                 continue;
             float distance = (item.transform.position - origin).sqrMagnitude;
             if (distance < best)

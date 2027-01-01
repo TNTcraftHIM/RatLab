@@ -40,8 +40,8 @@ internal static partial class Scenarios
             }
             TaskScene.Pickups = new[] { knife, lighter };
             TaskScene.Paper = paper;
-            TaskScene.Candles = new[] { candle, StockCandle(4103, false), StockCandle(4100, true),
-                StockCandle(4101, true), StockCandle(4104, false) };
+            // The ordinary restaurant has 14 table candles (Relight).
+            TaskScene.Candles = Enumerable.Range(4100, 14).Select(id => id == 4102 ? candle : StockCandle(id, id < 4102)).ToArray();
             TaskScene.Bowls = new[] { new ClogToiletInteractable { IsMaleToilet = true } };
             objects.Add(candle.NetworkObjectId, new NetworkObject { Child = candle });
             foreach (var tag in paper)
@@ -49,6 +49,7 @@ internal static partial class Scenarios
             CheckKitchenDraws(knife, sacks, paper);
             BeginServiceRound(Flour, Napkins, GameGoal.RingBell, GameGoal.ClogToiletMale);
             CheckFlourCuts(knife, sacks);
+            CheckNapkinTargets(candle, lighter);
             CheckNapkinBurns(candle, lighter, paper);
 
             // A role round must also send the same request through a guest's real interaction.
@@ -282,6 +283,64 @@ internal static partial class Scenarios
         GunRange.Objects = null;
     }
 
+    private static void CheckNapkinTargets(CandleInteractable candle, PickUpInteractable lighter)
+    {
+        // The Scout asks once per frame. Sample one second at 120 Hz with the same revealed goal.
+        const int frames = 120;
+        var origin = candle.transform.position;
+        Component Nearest() => TaskScene.Nearest(Napkins, origin);
+        bool TracksForSecond(Component target)
+        {
+            float start = Time.unscaledTime;
+            for (int i = 0; i < frames; i++)
+            {
+                Time.frameCount++;
+                Time.unscaledTime = start + i / (float)frames;
+                if (Nearest() != target)
+                    return false;
+            }
+            Time.unscaledTime = start + 1;
+            return true;
+        }
+
+        int queries = CandleInteractable.ColliderQueries, arrays = CandleInteractable.ColliderArrays;
+        Require(TracksForSecond(candle), "the nearest lit candle wins");
+        queries = CandleInteractable.ColliderQueries - queries;
+        arrays = CandleInteractable.ColliderArrays - arrays;
+        candle.Hit.enabled = false;
+        Require(Nearest() is CandleInteractable other && other != candle, "a disabled collider immediately rules out its candle");
+        candle.Hit.enabled = true;
+
+        foreach (var c in TaskScene.Candles)
+            c.IsOnVar.Value = false;
+        int searches = TaskScene.Searches;
+        Require(TracksForSecond(lighter), "the Scout switches to the loose lighter as soon as the last flame goes out");
+        searches = TaskScene.Searches - searches;
+        // ServiceGoals.ScanDue allows four scene searches per second.
+        Require(queries < frames * TaskScene.Candles.Length && arrays == 0 && searches <= 4,
+            $"{frames} Scout queries per phase used {queries} collider lookups, {arrays} arrays and {searches} dark scene searches");
+
+        var pickups = TaskScene.Pickups;
+        var late = new PickUpInteractable { NetworkObjectId = 4121, ItemId = "lighter" };
+        late.transform.position = origin;
+        TaskScene.Pickups = pickups.Append(late).ToArray();
+        Time.unscaledTime += .25f;
+        Require(Nearest() == late, "a nearer lighter arriving after the draw joins the next scan");
+        searches = TaskScene.Searches;
+        late.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
+        Require(Nearest() == lighter, "the Scout immediately ignores a carried lighter");
+        late.Drop(Fighter);
+        Require(Nearest() == late, "a dropped lighter is visible without another search");
+        late.transform.position = Vector3.one;
+        Require(Nearest() == lighter, "moving a lighter changes the nearest target immediately");
+        late.transform.position = origin;
+        late.IsSpawned = false;
+        TaskScene.Pickups = pickups;
+        Require(Nearest() == lighter && searches == TaskScene.Searches, "a despawned lighter is ignored without a new search");
+        foreach (var c in TaskScene.Candles)
+            c.IsOnVar.Value = true;
+    }
+
     private static void CheckNapkinBurns(CandleInteractable candle, PickUpInteractable lighter, Cloggable[] paper)
     {
         var eye = Runner.FirstPersonCameraPosition;
@@ -302,13 +361,29 @@ internal static partial class Scenarios
         first.Drop(Runner);
         var ready = paper[1];
         var surfaces = Physics.Surfaces;
+        int searches = TaskScene.Searches;
         Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" }, "with every candle out and no paper on a table the next step is paper");
+        Require(TaskScene.Searches - searches == 1, "testing the table and finding loose paper share one search");
         ready.Item.transform.position = candle.transform.position;
         ready.Hit.bounds = new Bounds(ready.Item.transform.position, Vector3.one * .1f);
         var top = new Collider { bounds = new Bounds(ready.Item.transform.position - Vector3.up * .1f, Vector3.one * .1f) };
         top.transform.name = "table_round";
         Physics.Surfaces = new[] { top };
+        searches = TaskScene.Searches;
         Require(TaskScene.Step(Napkins, Runner) == lighter, "once paper rests on a table the next step is the lighter");
+        Require(TaskScene.Searches - searches == 1, "testing the table and finding a lighter share one search");
+        Require(TaskScene.Nearest(Napkins, eye.position) == lighter, "the Scout has the original lighter in view");
+        // A change of held item can trigger an outline before the next periodic Scout search.
+        var previous = TaskScene.Pickups;
+        var closer = new PickUpInteractable { NetworkObjectId = 4122, ItemId = "lighter" };
+        closer.transform.position = eye.position;
+        TaskScene.Pickups = previous.Append(closer).ToArray();
+        searches = TaskScene.Searches;
+        Require(TaskScene.Step(Napkins, Runner) == closer, "the new outline sees a closer lighter");
+        Require(TaskScene.Nearest(Napkins, eye.position) == closer && TaskScene.Searches - searches == 1,
+            "the Scout uses the same fresh lighter without scanning again");
+        closer.IsSpawned = false;
+        TaskScene.Pickups = previous;
         lighter.PickupServerRpc(new(Runner), Runner.OwnerClientId);
         Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" } target && target == ready.Item,
             "a rat holding the only lighter is pointed at the paper it can burn, not at paper on the floor");

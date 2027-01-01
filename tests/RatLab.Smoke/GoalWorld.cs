@@ -249,8 +249,21 @@ public class CandleInteractable : Interactable
     public V<bool> IsOnVar = new(true);
     public UnityEngine.Collider Hit;
     public int Effects, RawCredits;
+    public static int ColliderQueries, ColliderArrays;
     public CandleInteractable() => Hit = new UnityEngine.Collider { Parent = this };
-    public T[] GetComponentsInChildren<T>() where T : class => new T[] { Hit as T };
+    public T[] GetComponentsInChildren<T>() where T : class
+    {
+        ColliderQueries++;
+        ColliderArrays++;
+        return new T[] { Hit as T };
+    }
+    public void GetComponentsInChildren<T>(bool includeInactive, List<T> results) where T : class
+    {
+        ColliderQueries++;
+        results.Clear();
+        if (includeInactive || Hit.gameObject.activeInHierarchy)
+            results.Add(Hit as T);
+    }
     [MethodImpl(MethodImplOptions.NoInlining)]
     public override bool CanBeInteractedBy(PlayerController po) => IsOnVar.Value && po is RatController;
     [MethodImpl(MethodImplOptions.NoInlining)]
