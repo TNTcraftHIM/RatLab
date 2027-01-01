@@ -66,7 +66,8 @@ public sealed partial class TrioProbe
         var packet = Unpack(sender, reader);
         switch (packet?.Kind)
         {
-            case null: break;
+            case null:
+                break;
             case "Numbers":
                 ReadRoleSettings(sender, packet, (ChefJob, "shots", "DuelShots", 3), (ChefJob, "time", "DuelSeconds", 10));
                 break;
@@ -93,7 +94,9 @@ public sealed partial class TrioProbe
             case "Sight":
                 _badPacket |= !Host || sender != Game.ChefClientIdVar.Value;
                 break;
-            default: Unexpected(packet, sender); break;
+            default:
+                Unexpected(packet, sender);
+                break;
         }
     }
 
