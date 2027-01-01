@@ -94,6 +94,8 @@ internal static partial class RoomChecks
         yield return Route("chef down stairs A", chef, At(6.9f, floor, 7.9f), At(6.9f, 0, .9f));
         yield return Route("chef loop", chef, At(6.9f, 0, .6f), At(6.9f, floor, 7.9f), At(14.9f, floor, 7.6f), At(14.9f, floor, 0f), At(13.2f, floor, -1.5f), At(13.2f, floor, -10f), At(14.85f, floor, -10f), At(14.85f, 0, -2.6f));
         yield return Route("chef crosses the hall", chef, At(6.9f, 0, .6f), At(13f, 0, -1f), At(14.85f, 0, -2.6f));
+        yield return Route("chef from the east gallery back to the hall centre", chef, At(14.9f, floor, 2f), At(14.9f, floor, 7.6f), At(6.9f, floor, 7.9f), At(6.9f, 0, .9f), At(9f, 0, .6f));
+        yield return Route("chef from the south floor back to the hall centre", chef, At(11f, floor, -2f), At(13.2f, floor, -10f), At(14.85f, floor, -10f), At(14.85f, 0, -2.8f), At(9f, 0, .6f));
         var grip = Exercises.Mice[1].GetComponentInChildren<RatPickupInteractable>(true);
         ReorderPosition(chef, At(6.9f, 0, .6f), Vector3.forward);
         yield return Delay(.4f);
@@ -146,7 +148,7 @@ internal static partial class RoomChecks
             Check($"loft rat climbs the shelves in {Time.time - began - .4f:F1}s, feet={top:F2}", Mathf.Abs(top - floor) < .2f);
         }
         yield return Leap("rail to chandelier", At(12.4f, floor, 8.4f), At(12.4f, 2.9f, 5.2f), 2.9f, false, 1.25f);
-        yield return Leap("chandelier to table", At(12.4f, 2.9f, 5.1f), At(12.4f, 1.14f, 4.38f), 1.14f, false, -1);
+        yield return Leap("chandelier to table", At(12.4f, 2.9f, 5.1f), At(12.4f, 1.14f, 4.12f), 1.14f, false, -1);
         yield return Leap("beam to chandelier", At(9.7f, floor, 3f), At(9.6f, 2.9f, 3.9f), 2.9f, false, -1);
         yield return Awake();
         yield return Route("rat along the beam into the duct", rat, At(14.5f, floor, 3f), At(9f, 4.45f, 3f), At(5.6f, 4.4f, 3f));

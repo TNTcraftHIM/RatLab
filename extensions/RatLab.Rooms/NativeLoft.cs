@@ -181,9 +181,11 @@ internal static class NativeLoft
         foreach (float x in new[] { 12.2f, 13.7f })
             Block(root, wood, new Vector3(x, Under * .5f, 8.66f), new Vector3(.07f, Under, .07f));
 
-        NativeMoonlight.Lamp(roots, root, "RatLab · Loft light", new Vector3(10.5f, 7.6f, -6f), new Color(1f, .78f, .5f), 1.2f, 9f);
-        NativeMoonlight.Lamp(roots, root, "RatLab · Loft light", new Vector3(9.5f, 7.6f, 6f), new Color(1f, .78f, .5f), 1.2f, 9f);
-        NativeMoonlight.Lamp(roots, root, "RatLab · Loft light", new Vector3(14.6f, 7.6f, 0f), new Color(1f, .78f, .5f), 1f, 8f);
+        // 二楼四盏暖灯，吊灯下面各一盏照亮楼下的桌子。亮度待试玩。
+        var warm = new Color(1f, .78f, .5f);
+        foreach (var (at, strength, range) in new[] { (new Vector3(8.5f, 7.4f, -7.5f), 3f, 9f), (new Vector3(12.5f, 7.4f, -3f), 3f, 9f), (new Vector3(10f, 7.4f, 8f), 3f, 9f), (new Vector3(15f, 7.4f, 3f), 2.5f, 8f),
+            (new Vector3(9.6f, 2.5f, 4f), 1.5f, 6f), (new Vector3(12.4f, 2.5f, 5.4f), 1.5f, 6f), (new Vector3(9.5f, 3.6f, -4f), 1.5f, 8f) })
+            NativeMoonlight.Lamp(roots, root, "RatLab · Loft light", at, warm, strength, range);
         Physics.SyncTransforms();
         Debug.Log($"[RatLab.Rooms] Loft ready: {root.childCount} pieces.");
     }
