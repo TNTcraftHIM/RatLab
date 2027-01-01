@@ -1330,7 +1330,7 @@ internal static partial class Scenarios
             Reject(nameof(Frame.Struggle), BitConverter.GetBytes(1), "a chef cannot have passenger struggle progress");
             foreach (float cooldown in new[] { -1f, float.NaN, float.PositiveInfinity })
                 Reject(nameof(Frame.Cooldown), BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
-            Reject(nameof(Frame.Duel), new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
+            Reject(nameof(Frame.Duel), new byte[] { 6 }, "an unknown duel phase cannot open a guest session");
             Reject(nameof(Frame.Duel), new byte[] { 0, 1 }, "a cleared duel cannot retain a chef");
             Reject(nameof(Frame.Exile), new byte[] { 3 }, "an unknown challenge cannot open a guest session");
             Reject(nameof(Frame.Exile), new byte[] { 0, 1 }, "a cleared exile cannot retain a random seed");

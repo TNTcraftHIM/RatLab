@@ -122,13 +122,13 @@ internal static class ChefMovement
         var chef = __instance;
         if (!chef.IsOwner || !chef.IsSpawned)
             return;
-        if (Gamble.Contains(chef))
+        if (Movement.Paused(chef))
         {
-            // 入场时清除水平惯性，开局后靠原版移动接近碗和追鼠。
-            if (Gamble.Phase == GambleResult.Preparing)
-                chef.Velocity.x = chef.Velocity.z = 0f;
+            chef.Velocity.x = chef.Velocity.z = 0f;
             return;
         }
+        if (Gamble.Contains(chef))
+            return;
         bool current = LocalView.TryGetState(chef, out var state);
         if (Reports.Count > 0 && current && state.Style == ChefStyle.Shepherd)
             TickReports(chef);

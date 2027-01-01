@@ -38,11 +38,12 @@ internal static class CloakGuard
         }
         if (Duel.Contains(__instance))
         {
-            // 不跳过原版收尾。厨师只保留这把枪的开火键，不能放下、补弹或另捡物品。
+            // 不跳过原版收尾。只有胜负未定时才保留厨师手上这把枪的开火键。
             var actions = __instance.PossibleInteractables;
+            var duel = Duel.State;
             for (int i = actions.Count - 1; i >= 0; i--)
-                if (__instance is not ChefController || actions[i] is not GunInteractable gun ||
-                    !gun.IsSpawned || gun.NetworkObjectId != Duel.State.Gun)
+                if (duel.Phase != DuelPhase.Active || __instance is not ChefController ||
+                    actions[i] is not GunInteractable gun || !gun.IsSpawned || gun.NetworkObjectId != duel.Gun)
                     actions.RemoveAt(i);
             return;
         }

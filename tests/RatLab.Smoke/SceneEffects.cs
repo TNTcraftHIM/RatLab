@@ -68,6 +68,14 @@ internal static class DuelBeam
     internal static void Clear() { }
 }
 
+// The real receiver selects the rat and checks the deadline. Record its sound and optional flash request.
+internal static class DuelWarningFlash
+{
+    internal static void Play(RatController rat, double until, bool flash) =>
+        UiProbe.DuelWarnings.Add((rat.NetworkObjectId, until, flash));
+    internal static void Clear() { }
+}
+
 // Observe each delivered result after the actual host draw and network dispatch.
 internal static class TarotHud
 {
@@ -495,6 +503,7 @@ internal static class FieldEffects
     public static void Clear()
     {
         UiProbe.FieldClears++;
+        DuelWarningFlash.Clear();
         ChefMovement.ClearReports();
         Recall.Reset();
         Tug.Reset();
@@ -585,6 +594,11 @@ internal static class FieldEffects
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.DuelWarning)
+        {
+            DuelWarning.Receive(cast.Actor, cast.Start);
+            return;
+        }
         if (cast.Kind == EffectKind.SnarePrompt)
         {
             CaughtTrap.Prompt(cast);

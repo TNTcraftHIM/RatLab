@@ -20,7 +20,7 @@ internal static class Duel
     internal static DuelState State => GameManager.instance && GameManager.instance.IsHost ? Settled : DuelView.State;
     // 枪手中途断线后没人再收结果，到点就当作已经结束。
     private static DuelState Settled =>
-        _state.Phase is DuelPhase.None or DuelPhase.Active || Gunslinger.Now < _state.Until ? _state : default;
+        _state.Phase == DuelPhase.None || _state.InRoom || Gunslinger.Now < _state.Until ? _state : default;
     internal static bool Idle => Settled.Phase == DuelPhase.None && DuelView.State.Phase == DuelPhase.None;
 
     internal static bool Contains(PlayerController player) => player && player.IsSpawned && Contains(player.NetworkObjectId);
@@ -34,7 +34,7 @@ internal static class Duel
     private static bool Fighting(ulong actor)
     {
         var state = State;
-        return state.Phase == DuelPhase.Active && (state.Chef == actor || state.Rat == actor);
+        return state.InRoom && (state.Chef == actor || state.Rat == actor);
     }
 
     internal static bool Stunned(ChefController chef)
@@ -64,6 +64,8 @@ internal static class Duel
         _pullAt = Gunslinger.Now + BeamRules.Seconds;
         _chef = chef;
         _rat = rat;
+        if (Session.Roles)
+            Session.Emit(new Cast { Kind = EffectKind.DuelWarning, Actor = rat.NetworkObjectId, Start = _pullAt }, rat.OwnerClientId);
         return true;
     }
 
@@ -144,8 +146,16 @@ internal static class Duel
         if (!DuelGun.Fire(chef, _rat, request, out bool hit))
             return false;
         _state.Ammo--;
-        if (hit || _state.Ammo == 0)
-            Finish(hit ? DuelPhase.Won : DuelPhase.Lost, Gunslinger.Now);
+        if (hit)
+        {
+            // 先锁胜负再发奖，末发命中也一样。留场期间的重复开火和原倒计时都不能改判。
+            _state.Phase = DuelPhase.Hit;
+            _state.Until = Gunslinger.Now + DuelState.HitSeconds;
+            _role.Won();
+            DuelSupply.Reward(chef, new Vector3(_state.ChefX, _state.ChefY, _state.ChefZ));
+        }
+        else if (_state.Ammo == 0)
+            Finish(DuelPhase.Lost, Gunslinger.Now);
         return true;
     }
 
@@ -162,6 +172,8 @@ internal static class Duel
             return false;
         else if (_state.Phase == DuelPhase.Active)
             Finish(DuelPhase.Lost, now);
+        else if (_state.Phase == DuelPhase.Hit)
+            Finish(DuelPhase.Won, _state.Until);
         else
             _state = default;
         return true;
@@ -180,16 +192,11 @@ internal static class Duel
             DuelGun.Disarm(chef, _state);
         DuelGun.Clear();
         // 房主临时没有可控身体时不会收到个人帧。此时房间只有 Ensure 建立的静态场景。
-        if (DuelView.State.Phase != DuelPhase.Active)
+        if (!DuelView.State.InRoom)
             DuelStage.Clear();
-        if (result == DuelPhase.Won)
-        {
-            _role.Won();
-            DuelSupply.Reward(chef, new Vector3(_state.ChefX, _state.ChefY, _state.ChefZ));
-        }
     }
 
-    // 枪手不在了。决斗中的对手照样看到「决斗取消」，再回到原地。
+    // 枪手离场后不再有职业 Tick。尚未决出胜负的决斗取消，已经命中的保留胜负。
     internal static void Cancel(Gunslinger role)
     {
         if (_role != role)
@@ -197,6 +204,8 @@ internal static class Duel
         _locked = false;
         if (_state.Phase == DuelPhase.Active)
             Finish(DuelPhase.Cancelled, Gunslinger.Now);
+        else if (_state.Phase == DuelPhase.Hit)
+            Finish(DuelPhase.Won, Gunslinger.Now);
         _role = null;
     }
 

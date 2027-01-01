@@ -101,6 +101,7 @@ public static class UiProbe
     public static Interactable[] Interactables = Array.Empty<Interactable>();
     public static int Thunder, Projections;
     public static int Denials, DuelMisses, LaserHits;
+    public static readonly List<(ulong Actor, double Until, bool Flash)> DuelWarnings = new();
     // What the local role hands to the skill bar, and the sound of a finished cooldown.
     public static (string Status, string Blocked, string Hint, float? Fill) Bar;
     public static int Chimes;

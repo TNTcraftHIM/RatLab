@@ -47,6 +47,7 @@ public class BeamRulesTests
     [Fact]
     public void AHitStaysBrightLongerThanAMissAndBothGoOutTogether()
     {
+        Assert.Equal(.25f, BeamRules.Seconds);
         Assert.Equal(1f, BeamRules.Glow(0, hit: true));
         Assert.Equal(1f, BeamRules.Glow(0, hit: false));
         Assert.True(BeamRules.Glow(BeamRules.Seconds / 2, hit: true) > .9f);

@@ -49,6 +49,7 @@ internal sealed class FieldEffects : MonoBehaviour
         ClearWarden();
         AimFx.Clear();
         DuelBeam.Clear();
+        DuelWarningFlash.Clear();
         _lastPlaced = -1;
         _recallable = null;
         Recall.Reset();
@@ -219,6 +220,11 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.DuelWarning)
+        {
+            DuelWarning.Receive(cast.Actor, cast.Start);
+            return;
+        }
         if (cast.Kind == EffectKind.SnarePrompt)
         {
             CaughtTrap.Prompt(cast);
