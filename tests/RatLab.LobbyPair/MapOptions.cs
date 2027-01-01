@@ -12,7 +12,7 @@ public sealed partial class TrioProbe
     private const string MapsTitle = "地图与房间", Source = "地图来源", Variant = "餐厅布局", Divider = "桌间隔断";
     private const string Manual = "地图", Extra = "扩建房间", Remix = "房间布局", Drawing = "拼房地图";
     private const string ChallengeHint = "这种图只有两项固定任务，也不分职业。换回餐厅后，原来的设置还在。";
-    private static readonly string[] Sources = { "原版餐厅", "自制地图" };
+    private static readonly string[] Sources = { "餐厅", "自制地图" };
     private static readonly string[] Variants = { "保持原图", "随机大改", "手选地图", "单间扩建", "原房重组挑战" };
     // Expected UI order, independent of the plugin's table. Room 11 is the separate two-map draw.
     private static readonly (int Room, int Code, int Layout, string Key, string Title)[] ManualRoutes =

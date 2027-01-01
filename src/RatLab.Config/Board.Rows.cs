@@ -220,12 +220,12 @@ internal sealed partial class Board
                     next = !next;
                 Flip(row.Right, next);
             }
-            bool inPlay = next && !Muted;
-            if (inPlay)
+            // 名单统计勾选了几种。总开关只改变当前是否生效，不改房主预设。
+            if (next)
                 _switchesOn++;
-            Tint(row.Name.Text, inPlay ? Ink : Faded);
-            // 没上场的职业，图也淡下去。
-            Tint(row.Icon, inPlay ? Color.white : new Color(1, 1, 1, .45f));
+            bool active = next && !Muted;
+            Tint(row.Name.Text, active ? Ink : Faded);
+            Tint(row.Icon, active ? Color.white : new Color(1, 1, 1, .45f));
         }
         else
         {
