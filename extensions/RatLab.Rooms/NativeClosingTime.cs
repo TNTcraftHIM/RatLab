@@ -97,8 +97,8 @@ internal static class NativeClosingTime
             var slope = Quaternion.LookRotation(span, Vector3.up);
             foreach (float side in new[] { -1f, 1f })
             {
-                // 深木包边贴在浅木坡板两侧，地面和平台中线均无凸槛。
-                var edge = crest - span * .5f + Vector3.right * (side * (RampWidth * .5f + .04f));
+                // 深木包边贴在浅木坡板两侧，顶面与坡面齐平。高出一点就会挡住从侧面上下坡的鼠。
+                var edge = crest - span * .5f + Vector3.right * (side * (RampWidth * .5f + .04f)) - slope * Vector3.up * .08f;
                 NativeRoomComposer.Panel(ramp, trim, slope, edge, slope * new Vector3(.08f, .16f, span.magnitude));
                 Place(ramp, carton, RampX + side * .74f, landing.max.y, 3.80f, .42f, sideways);
             }

@@ -39,6 +39,7 @@ internal static partial class RoomChecks
             Vector3.Dot(pair[0].transform.forward, pair[1].transform.forward) < -.99f &&
             ramp.GetComponentsInChildren<MeshFilter>().Count(f => f.sharedMesh == donor) == 1);
         ClosingFloor();
+        Check("closing ramp has no lip on either side", RampSidesClear());
 
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
@@ -91,6 +92,23 @@ internal static partial class RoomChecks
             P(8.06f, 2.78f), P(9.68f, 2.78f)
         }, tables, lookAt: new Vector3(8.06f, .65f, 1.35f), oneWay: true);
         yield return ReorderBookView("closing");
+    }
+
+    // 从坡面中线贴着木板向两侧探，3 厘米高就够拦住鼠。坡脚和接桌处另有箱子，只量中段。
+    private static bool RampSidesClear()
+    {
+        for (float t = .2f; t < .85f; t += .1f)
+        {
+            var above = new Vector3(NativeClosingTime.RampX, NativeClosingTime.RampHeight * t + .1f,
+                Mathf.Lerp(NativeClosingTime.RampStart, NativeClosingTime.RampCrest, t));
+            if (!Physics.Raycast(above, Vector3.down, out var deck, .3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                return false;
+            foreach (var side in new[] { Vector3.left, Vector3.right })
+                if (Physics.Raycast(deck.point + deck.normal * .03f, side, NativeClosingTime.RampWidth * .5f + .1f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    return false;
+        }
+        return true;
     }
 
     private static void ClosingFloor()
