@@ -174,7 +174,7 @@
 | 没画完的餐厅阶梯凳 0.60、1.20、1.78 米，瞭望椅座面 1.80 米 | `NativeUnfinishedDiner.cs Stretch` | 推算 | 每级不超过[走跳复核](../slot-review.md#15-与-16-号点的走跳)实跳过的 0.706 米，最高处低于[摔晕高度 2 米][规则]。两个主题自检量过高度，没实跳 | 老鼠连跳三级，再从桌面上椅子 |
 | 没画完的餐厅白模底色 (0.74, 0.74, 0.72)，暗处垫光 0.06 | `NativeUnfinishedDiner.cs Clay` `NativeUnfinishedDiner.cs ClayLift` | 没有依据 · 只能试玩 | 练习副本截图里，灯照不到的白模地板亮度从约 15/255 垫到约 90/255，地板缝和家具轮廓还看得清。垫光 0.10 时约 130/255，更白更平，老鼠也更显眼 | 房主看两档截图挑 |
 | 没画完的餐厅里整个高过 1.9 米的零件不变白 | `NativeUnfinishedDiner.cs ShelfY` | 推算 | 把吧台顶上的高架留成实的。会变白的落脚处最高是高脚桌 1.54 米，掉下来不晕 | 重跑自检 |
-| 失重厅坡高 1.00，浮桌 1.48，浮箱 1.10 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` | 推算 | 都低于[摔晕高度 2 米][规则]，最大一跳 0.48 米。[单人检查 73 项通过](../history/verification-to-v53.md) | 重跑失重厅检查 |
+| 失重厅坡顶 1.00 米，浮桌 1.48 米，浮箱 1.35 米，北窗三台依次为 1.73、1.90、1.83 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` `NativeGravityAnomaly.cs SkyDecks` | 推算 | 浮箱从 1.10 米垫高到 1.35 米，跳到北窗第一台只需上升 0.38 米，原来要升 0.63 米。全程最大上升是坡顶到浮桌的 0.48 米，最高台低于[摔晕高度 2 米][规则]。[v50 单人检查 73 项通过](../history/verification-to-v53.md#v50-餐厅重排与交接)只覆盖旧路线 | 普通和节日主题各试五连跳、向南落地与厨师拦截 |
 | 头顶净空失重厅 2.90、镜厅 2.75，拼房门高 2.55 米 | `NativeGravityAnomaly.cs MinHeadroomY` `NativeMirrorHall.cs MinHeadroomY` `RoomPlan.cs DoorHeight` | 推算 | 都高过厨师的 2.36 米。三张图留的余量不一样，没写原因 | 重算 |
 | 老鼠浮着时脚在水面下 0.06 米，视线低过约 37 度往前算下潜 | `NativeFloodFloat.cs Draft` `NativeFloodFloat.cs DiveLook` | 没有依据 · 只能试玩 | 练习副本里量过，鼠眼离脚 0.13 米，眼睛不进水。鼠最多低头 70 度 | 看有没有人不小心潜下去，或者想潜却潜不下去 |
 | 镜厅里厨师的倒影缩到一半 | `NativeMirrorFigures.cs ChefTop` | 推算 | 天花板 4.30 米，厨师连帽子实测 2.86 米。帽尖对帽尖，(4.30 − 2.86) ÷ 2.86 = 0.50 | 重跑镜厅检查 |
