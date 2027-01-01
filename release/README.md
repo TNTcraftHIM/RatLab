@@ -60,7 +60,7 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 
 1. Everyone installs the same version. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone before you start.
 2. The top of the screen shows your role and its keys. Rats use **F** and hold **Tab** to see the tasks. The chef uses **Left Shift**.
-3. To pick a map, the host opens **F8 → Maps**, sets **Map source** to **Original restaurant** and **Restaurant layout** to **Pick a map**.
+3. To pick a map, the host opens **F8 → Maps**, sets **Map source** to **Restaurant** and **Restaurant layout** to **Pick a map**.
 
 ## Good to know
 

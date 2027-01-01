@@ -11,8 +11,8 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 **[下载](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [怎么开始](#怎么开始) · [职业手册](docs/guide/roles.zh-CN.md) · [地图手册](docs/guide/maps.zh-CN.md) · [全部说明](docs/guide/README.zh-CN.md) · [更新记录](CHANGELOG.md)
 
 <table>
-<tr><td width="50%" valign="top"><img src="release/shots/medium.webp" width="640" height="360" alt="厨师拎着老鼠的身体往外走，魂在后面抓他的脸"><br>**你的身体被带走了，魂还在。** 快去追。</td><td width="50%" valign="top"><img src="release/shots/decoys.webp" width="640" height="360" alt="一只老鼠在厨师身边炸成一群一模一样的老鼠"><br>**随便抓一只。** 有六只是假的。</td></tr>
-<tr><td width="50%" valign="top"><img src="release/shots/swap.webp" width="640" height="360" alt="餐厅一半褪成白模，另一半变回彩色"><br>**餐厅只画完一半。** 白的那半，老鼠直接穿过去，厨师得绕。</td><td width="50%" valign="top"><img src="release/shots/thunder.webp" width="640" height="360" alt="餐厅灭了灯，红色的月光从窗户照进来"><br>**打雷了。** 灯全灭，月亮变红。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/medium.webp" width="640" height="360" alt="厨师拎着老鼠的身体往外走，魂在后面抓他的脸"><br><b>你的身体被带走了，魂还在。</b> 快去追。</td><td width="50%" valign="top"><img src="release/shots/decoys.webp" width="640" height="360" alt="一只老鼠在厨师身边炸成一群一模一样的老鼠"><br><b>随便抓一只。</b> 有六只是假的。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/swap.webp" width="640" height="360" alt="餐厅一半褪成白模，另一半变回彩色"><br><b>餐厅只画完一半。</b> 白的那半，老鼠直接穿过去，厨师得绕。</td><td width="50%" valign="top"><img src="release/shots/thunder.webp" width="640" height="360" alt="餐厅灭了灯，红色的月光从窗户照进来"><br><b>打雷了。</b> 灯全灭，月亮变红。</td></tr>
 </table>
 
 ## 挑一个身份
@@ -39,17 +39,17 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 默认每只老鼠都有职业。点名字看按键、被抓后怎么办，还有对面怎么对付。
 
 <table>
-<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="厨师枪口射出一道细细的激光，碰到逃跑的老鼠"><br>**枪手。** 碰到激光就得进决斗房。这道光只有厨师看得见。</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="机器厨师在餐厅里追一只老鼠"><br>**守望者。** 机器负责跑，厨师负责捡。</td></tr>
-<tr><td width="50%" valign="top"><img src="release/shots/role-lightning.jpg" width="1600" height="900" alt="一道闪电落下，厨师松开了手里的老鼠"><br>**萨满。** 一道雷下来，多远的厨师都得松手。</td><td width="50%" valign="top"><img src="release/shots/role-glider.jpg" width="1600" height="900" alt="一只老鼠从餐桌上空滑翔而过"><br>**飞鼠。** 爬上墙，蹬出去，从桌子上空飞走。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/role-laser.jpg" width="1600" height="900" alt="厨师枪口射出一道细细的激光，碰到逃跑的老鼠"><br><b>枪手。</b> 碰到激光就得进决斗房。这道光只有厨师看得见。</td><td width="50%" valign="top"><img src="release/shots/role-robot.jpg" width="1600" height="900" alt="机器厨师在餐厅里追一只老鼠"><br><b>守望者。</b> 机器负责跑，厨师负责捡。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/role-lightning.jpg" width="1600" height="900" alt="一道闪电落下，厨师松开了手里的老鼠"><br><b>萨满。</b> 一道雷下来，多远的厨师都得松手。</td><td width="50%" valign="top"><img src="release/shots/role-glider.jpg" width="1600" height="900" alt="一只老鼠从餐桌上空滑翔而过"><br><b>飞鼠。</b> 爬上墙，蹬出去，从桌子上空飞走。</td></tr>
 </table>
 
 ## 八张餐厅，同一个地址
 
 <table>
-<tr><td width="50%" valign="top"><img src="release/shots/map-open-kitchen.jpg" width="1600" height="900" alt="厨师抱着老鼠穿过厨房新开的拱门"><br>**开放厨房。** 多了两道拱门，备餐岛底下能钻。</td><td width="50%" valign="top"><img src="release/shots/map-gravity.jpg" width="1600" height="900" alt="老鼠在餐厅上空的浮台之间跳"><br>**失重厅。** 从斜坡跳上五块浮台，一路到北窗。</td></tr>
-<tr><td width="50%" valign="top"><img src="release/shots/map-every-night.jpg" width="1600" height="900" alt="长桌横在餐厅中间"><br>**每晚都不一样。** 桌椅换位、房间对调，或者多出一间房。不会连着两局一样。</td><td width="50%" valign="top"><img src="release/shots/map-blood-moon.jpg" width="1600" height="900" alt="厨师站在红色月光里，身边漂着蜡烛"><br>**血月烛海。** 平时就是普通餐厅，直到打雷。</td></tr>
-<tr><td width="50%" valign="top"><img src="release/shots/map-mirror.jpg" width="1600" height="900" alt="厨师抬头，看见天花板上倒挂着的自己"><br>**盗梦镜厅。** 头顶倒挂着另一间餐厅。抬头就知道吧台后面有没有人。</td><td width="50%" valign="top"><img src="release/shots/map-sinking.jpg" width="1600" height="900" alt="厨师蹚着青色的水追一只老鼠"><br>**沉船餐厅。** 地板斜了，北边进水，每做完一项任务水就涨一截。</td></tr>
-<tr><td width="50%" valign="top"><img src="release/shots/map-closing.jpg" width="1600" height="900" alt="老鼠顺着装卸坡冲上长桌"><br>**打烊搬家。** 顺着装卸坡冲上长桌。</td><td width="50%" valign="top"><img src="release/shots/map-unfinished.jpg" width="1600" height="900" alt="一只老鼠从白色桌子的侧面穿出来"><br>**没画完的餐厅。** 白家具侧面能穿，上面能站。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-open-kitchen.jpg" width="1600" height="900" alt="厨师抱着老鼠穿过厨房新开的拱门"><br><b>开放厨房。</b> 多了两道拱门，备餐岛底下能钻。</td><td width="50%" valign="top"><img src="release/shots/map-gravity.jpg" width="1600" height="900" alt="老鼠在餐厅上空的浮台之间跳"><br><b>失重厅。</b> 从斜坡跳上五块浮台，一路到北窗。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-every-night.jpg" width="1600" height="900" alt="长桌横在餐厅中间"><br><b>每晚都不一样。</b> 桌椅换位、房间对调，或者多出一间房。不会连着两局一样。</td><td width="50%" valign="top"><img src="release/shots/map-blood-moon.jpg" width="1600" height="900" alt="厨师站在红色月光里，身边漂着蜡烛"><br><b>血月烛海。</b> 平时就是普通餐厅，直到打雷。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-mirror.jpg" width="1600" height="900" alt="厨师抬头，看见天花板上倒挂着的自己"><br><b>盗梦镜厅。</b> 头顶倒挂着另一间餐厅。抬头就知道吧台后面有没有人。</td><td width="50%" valign="top"><img src="release/shots/map-sinking.jpg" width="1600" height="900" alt="厨师蹚着青色的水追一只老鼠"><br><b>沉船餐厅。</b> 地板斜了，北边进水，每做完一项任务水就涨一截。</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-closing.jpg" width="1600" height="900" alt="老鼠顺着装卸坡冲上长桌"><br><b>打烊搬家。</b> 顺着装卸坡冲上长桌。</td><td width="50%" valign="top"><img src="release/shots/map-unfinished.jpg" width="1600" height="900" alt="一只老鼠从白色桌子的侧面穿出来"><br><b>没画完的餐厅。</b> 白家具侧面能穿，上面能站。</td></tr>
 </table>
 
 [看全部布局](docs/guide/maps.zh-CN.md#餐厅布局)。也可以只加一间房，玩 2～4 人的小地图，或者[自己画一张](docs/guide/maps.zh-CN.md#画一张自己的图)。
