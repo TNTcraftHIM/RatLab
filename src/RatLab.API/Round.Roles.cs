@@ -85,14 +85,13 @@ public static partial class Round
             AwayBodies.Remove(body);
     }
 
+    // 客机没有房主的 Round.Ended。离局时即使没收到归还消息，也不能让下局同号身体继承占用。
+    internal static void ClearReceivedAway() => AwayBodies.Clear();
+
     private static bool IsAway(PlayerController player) => AwayBodies.Contains(player.NetworkObjectId) ||
         Occupations.Exists(item => item.Player == player);
 
-    static partial void ClearOccupied()
-    {
-        Occupations.Clear();
-        AwayBodies.Clear();
-    }
+    static partial void ClearOccupied() => Occupations.Clear();
 
     private sealed class Occupation : IDisposable
     {

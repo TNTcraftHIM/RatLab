@@ -499,6 +499,48 @@ internal static partial class Scenarios
         }
     }
 
+    private static void CheckGuestOccupations()
+    {
+        SeatPlayers(4, 4);
+        StartRound(Time.time + 1, OpeningDrill, ChefStyle.Listen);
+        int sent = Bus.Sent.Count;
+        using (Round.Occupy(Fighter))
+        {
+            Round.Occupy(Fighter).Dispose();
+            Require((Round.SituationOf(Fighter) & Situation.Away) != 0,
+                "the host keeps a body away until its last occupation ends");
+        }
+        var packets = Bus.Sent.Skip(sent).Where(m => m.Id == Fighter.OwnerClientId && m.Channel == TestProtocol.Channel &&
+            m.Bytes[4] == (byte)Message.Away).Select(m => m.Bytes).ToArray();
+        Require(packets.Length == 2, "the host sends one departure and one return for overlapping occupations");
+
+        AsGuest(Fighter, messages =>
+        {
+            messages.Inject(0, packets[0]);
+            Require((Round.SituationOf(Fighter) & Situation.Away) != 0, "the guest receives the host's occupation");
+            messages.Inject(0, packets[1]);
+            Require((Round.SituationOf(Fighter) & Situation.Away) == 0, "the guest receives an ordinary return");
+            messages.Inject(0, packets[0]);
+            Game.CurrentGameState.Value = GameState.InLobby;
+            Game.CurrentGameState.Value = GameState.InGame;
+            Require((Round.SituationOf(Fighter) & Situation.Away) == 0,
+                "leaving for the lobby clears guest occupations even without a return packet");
+        });
+
+        var previous = Fighter;
+        SeatPlayers(4, 4);
+        AsGuest(Fighter, messages =>
+        {
+            Require(Fighter != previous && Fighter.NetworkObjectId == previous.NetworkObjectId &&
+                (Round.SituationOf(Fighter) & Situation.Away) == 0, "a replacement body may reuse the same network ID");
+            messages.Inject(0, packets[0]);
+            Require((Round.SituationOf(Fighter) & Situation.Away) != 0, "the replacement can be occupied again");
+            NetworkManager.Singleton.Disconnect(NetworkManager.ServerClientId);
+            Require((Round.SituationOf(Fighter) & Situation.Away) == 0,
+                "a guest disconnect clears the new occupation without waiting for a return packet");
+        });
+    }
+
     // Run last, after the original Config has been removed. The API must still see world changes.
     private static void CheckLifecycle()
     {
@@ -506,6 +548,7 @@ internal static partial class Scenarios
         {
             CheckFailedOpening();
             CheckGoalOverride();
+            CheckGuestOccupations();
         }
         CheckRoundEvents();
         SeatPlayers(4, 4);

@@ -421,6 +421,7 @@ internal static partial class RoleRuntime
     {
         if (frame.Phase == Phase.Off)
         {
+            Round.ClearReceivedAway();
             Stage.End();
             Listed.Clear();
         }
