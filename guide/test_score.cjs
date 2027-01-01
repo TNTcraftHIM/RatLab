@@ -422,7 +422,7 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(rows.find(row => row.id === "Throwable").detail, /未见挂载.*左键/);
   assert.match(rows.find(row => row.id === "Interact_LMB").detail, /左键.*开枪.*下毒/);
   const taskNames = ideas.filter(card => classify(card) === "任务异化").map(card => card.name);
-  assert.deepEqual(taskNames, ["让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "去洗手间抽纸", "回头点灯", "用刀割开不同的面粉袋", "把纸团烧掉", "随机任务点", "随机复活法阵", "随机电话号码", "任务锁定"]);
+  assert.deepEqual(taskNames, ["让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "去洗手间抽纸", "回头点灯", "用刀割开不同的面粉袋", "烧餐巾（纸团）", "随机任务点", "随机复活法阵", "随机电话号码", "任务锁定"]);
   const relight = task("回头点灯");
   assert.equal(relight.query, "熄灭餐桌蜡烛");
   assert.match(relight.play, /空手吹灭.*长桌.*两支蜡烛.*叼打火机.*这两支/);
@@ -430,7 +430,7 @@ test("role and task cards follow the independent switches and keep their stock r
   const flour = task("用刀割开不同的面粉袋");
   assert.match(flour.play, /叼刀.*按.*E.*2、3、4.*同一袋/);
   assert.match(flour.counter, /1\.5 米内的活鼠都会变白.*15 秒.*水.*洗掉/);
-  const napkins = task("把纸团烧掉");
+  const napkins = task("烧餐巾（纸团）");
   assert.equal(napkins.title, "烧餐巾 · 扩展任务池");
   assert.match(napkins.play, /叼纸团.*点燃的.*蜡烛.*E.*叼打火机.*餐桌上的纸团.*E.*2、3、4/);
   assert.match(napkins.counter, /回头点灯/);

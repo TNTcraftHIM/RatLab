@@ -380,7 +380,7 @@
     "source": "RatLab.Advanced / ServiceTask.Draw · FlourTask.TryPrepare · FlourTask.CanCut · FlourTask.Receive · FlourDust.Burst · FlourDust.Wet · ServiceAlerts.Report"
   },
   {
-    "name": "把纸团烧掉",
+    "name": "烧餐巾（纸团）",
     "title": "烧餐巾 · 扩展任务池",
     "query": "打火机",
     "status": "进阶",
