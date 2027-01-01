@@ -107,7 +107,9 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { hit };
         byte[] RequestKick(byte action) => ActionPacket(new KickRequest
         {
-            Action = action, Target = bell.NetworkObjectId + 1, Z = 1
+            Action = action,
+            Target = bell.NetworkObjectId + 1,
+            Z = 1
         });
         var start = RequestKick(1);
         var stop = ActionPacket(new KickRequest { Action = 2 });
