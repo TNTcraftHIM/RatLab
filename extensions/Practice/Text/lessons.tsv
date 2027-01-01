@@ -67,7 +67,7 @@ gambler.start	空手按住 {0} 看圈，松开放圈，圈灭时随机抽一只�
 gambler.peek	猜碗时按 T 在厨师和鼠视角间切换	Press T to switch between chef and rat during Three Bowls.
 gambler.restage	先放手，再按 G 把陪练摆回面前	Once your hands are free, press G to reset the rat.
 gambler.reset	重摆陪练保留冷却，按 R 立即重练	Resetting targets keeps the cooldown. Press R to retry.
-bowl.start	空手按 {0} 放圈，圈灭时抽鼠。空圈不扣冷却	Press {0} empty-handed. The ring picks a rat as it fades. No cooldown if empty.
+bowl.start	空手按住 {0} 看圈，松开放圈。空圈不扣冷却	Hold {0} empty-handed, release to cast. The ring picks a rat as it fades. No cooldown if empty.
 bowl.peek	猜碗时按 T 切到鼠，移动会带动碗 · R 重练	T Switch to rat · Moving shifts the bowl · R Retry
 tarot.self	按 {0} 给自己抽牌	Press {0} to draw for yourself.
 tarot.ally	按 {0} 替队友抽牌	Press {0} to draw for your teammate.
