@@ -372,7 +372,7 @@ function simulate() {
     slots = autoSlots(rats);
   $("capacityN").textContent = seats;
   $("joinedN").textContent = n;
-  $("roundTimes").textContent = "开局 " + rats + " 只鼠 · 自动名额 " + (allJobs ? rats : slots) +
+  $("roundTimes").textContent = "开局 " + rats + " 只鼠 · " + (allJobs ? "全员职业 " + rats : "自动名额 " + slots) +
     " 个 · 默认基础冷却 " + chefCooldown(rats) + " 秒 · 任务锁定默认开，锁定 " + goalLockSeconds(rats) + " 秒。";
   $("ratN").textContent = rats;
   $("freeN").textContent = seats - n;
