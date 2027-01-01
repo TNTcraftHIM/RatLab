@@ -322,7 +322,8 @@ foreach ($room in 18,20,21,22) {
 | [环廊餐厅](../tests/RatLab.RoomsPair/EastLoop.cs) | `Reorder15` 首局普通主题全关，第二局节日只开任务异化，第三局全关回原图。核对房型 24、布局 12、厨师出生点、门牌和地图。前两局定向揭晓洗手间水槽，开关龙头，水位上升但未溢出，仍为四星零分。连续走跳和完整结算另验 |
 | [手选开放厨房与失重厅](../tests/RatLab.RoomsPair/README.md) | `Reorder16`、`Reorder17` 各跑三局。首局普通主题关闭任务异化，第二局换客机厨师、改节日并开启任务异化，第三局关地图和任务异化回原图。失重厅前两局均指定揭晓灭烛。分别核对房型 25、26，不用一次随机抽签代替手选回归 |
 | [四张新图换图](../tests/RatLab.RoomsPair/Combo.cs) | `ReorderNew` 同一双端依次手选 18、20～22 号再回原图。逐局比对房主提议、双方 `Built`、实际布局和原生任务。返厅检查上一图根节点、碰撞与小地图清理。第二局才开任务异化，不能据此认定四张图都覆盖了任务摆位 |
-| [四张新图逐图复核](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder18`、`Reorder20`、`Reorder21`、`Reorder22` 分别跑三局，普通主题关闭任务异化、节日开启任务异化、恢复普通原图。逐图对照两端的厨师身份、出生点、法阵与酒瓶落点、星数和退场状态。真人另验走跳、视野、声音、读条和完整结算。23 号「没画完的餐厅」没有独立的 `Reorder23` 入口，既往双端结果见[冻结包同机验收](verification.md#冻结包同机验收) |
+| [四张新图逐图复核](../tests/RatLab.RoomsPair/Reorder.cs) | `Reorder18`、`Reorder20`、`Reorder21`、`Reorder22` 分别跑三局，普通主题关闭任务异化、节日开启任务异化、恢复普通原图。逐图对照两端的厨师身份、出生点、法阵与酒瓶落点、星数和退场状态。真人另验走跳、视野、声音、读条和完整结算。 |
+| [没画完的餐厅](../tests/RatLab.RoomsPair/SplitDiner.cs) | `Reorder23` 先在普通、节日主题各观察两次自然换边。两端对照时钟、白桌面支撑和侧穿吧台，第三局回原图核对碰撞与材质恢复。预警的响度和辨识度要另做有声试玩。见 [v59 双端记录](verification.md#首发前的内测交付)。 |
 | [桌间隔断双端](../tests/RatLab.RoomsPair/Dining.cs) | `Screen` 四局依次测仅厨房侧洞、窗侧洞配分拣间、仅随机洞、全部关闭。`ScreenMatrix` 将第二局的房型换成 1～6 各跑一组，已含 `Screen` 的组合。`MissingScreen` 和 `MissingScreen6` 另测缺件回退。核对原生抽牌、两端种子、建图回执、鼠过洞、厨师胶囊阻挡和退场清理。厨师绕行、多人会车和职业叠加另验 |
 
 **离线验证日志检查器。** 在已有临时目录中运行 `./tests/RatLab.RoomsPair/Test-ReorderEvidence.ps1 -Destination ./.artifacts`。脚本合成 `Reorder`、`ReorderAll`、`ReorderTasks`、`Reorder12`、`Reorder13`、`Reorder14` 和 `Reorder15` 的主客日志。`ReorderTasks` 第五局分别用 16、17 号作正例。另把前四局 7 号池内的 7～10 号布局逐一放入第五局，即使主客日志和任务摆位都一致也必须拒绝。其他反例包括随机大改收到房型 21～24、环廊餐厅缺门牌、四桌复原后仍有地图轮廓。 手选 16、17 号的合成日志另用 [Test-OpenKitchenEvidence](../tests/RatLab.RoomsPair/Test-OpenKitchenEvidence.ps1) 和 [Test-GravityAnomalyEvidence](../tests/RatLab.RoomsPair/Test-GravityAnomalyEvidence.ps1) 检查。

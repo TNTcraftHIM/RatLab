@@ -244,11 +244,14 @@ $("files").addEventListener("change", () => {
   $("files").value = "";
   return check(files);
 });
-$("clear").addEventListener("click", () => {
+function clearResult() {
   ++revision;
   report = null;
   reading = false;
   render();
+}
+$("clear").addEventListener("click", () => {
+  clearResult();
   $("choose").focus();
 });
 document.addEventListener("dragover", event => {
@@ -261,7 +264,8 @@ document.addEventListener("dragleave", event => {
 document.addEventListener("drop", event => {
   event.preventDefault();
   $("drop").className = "";
-  return check(Array.from(event.dataTransfer.files));
+  const files = Array.from(event.dataTransfer.files);
+  return files.length ? check(files) : clearResult();
 });
 $("language").addEventListener("click", () => language(!english));
 window.addEventListener("hashchange", () => language(location.hash === "#en"));
