@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
-    <EmbeddedResource Include="Layouts/Quayside.room;Layouts/TwinLocks.room;Layouts/Switchback.room"
-                      LogicalName="RatLab.Rooms.%(Filename).room" />
+    <Compile Remove="NativeRemix.cs;NativeRemixMap.cs;RoomCatalog.cs;RoomTemplates.cs;RoomsGeometry.cs;RoomsArt.cs;RoomProps.cs" />
     <ProjectReference Include="../../src/RatLab.API/RatLab.API.csproj" Private="false" />
     <ProjectReference Include="../RatLab.MapLoader/RatLab.MapLoader.csproj" Private="false" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/UnityEngine.PhysicsModule.dll;$(Managed)/UnityEngine.ParticleSystemModule.dll;$(Managed)/UnityEngine.AnimationModule.dll;$(Managed)/Sirenix.Serialization.dll" Private="false" />
