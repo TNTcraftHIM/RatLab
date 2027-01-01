@@ -19,11 +19,12 @@ internal static class NativeLoft
     // 原版顶板厚 4.30～4.40 米，房梁顶 4.45 米。二楼地板盖过房梁，只有中空那一段房梁露在外面，老鼠能走。
     internal const float Floor = 4.46f;
     private const float Under = NativeReorder.CeilingY, DuctRoof = 4.90f, West = 6f, RailTop = .95f, RailLow = .45f;
+    // 二楼的外墙照一楼翻一份，门也翻，只是画面，推不开。
     // 二楼：x 6～16，z -11～9。中空和两处梯井从里面挖掉。
     private static readonly Rect Hall = Rect.MinMaxRect(West, -11f, 16f, 9f);
     private static readonly Rect Atrium = Rect.MinMaxRect(7.7f, 1f, 14f, 7f), StairsA = Rect.MinMaxRect(6.1f, 1f, 7.7f, 7f), StairsB = Rect.MinMaxRect(14f, -9f, 16f, -5f),
         Shaft = Rect.MinMaxRect(12.6f, 7.9f, 13.3f, 8.7f);
-    private static readonly string[] Shell = { "wall", "corner_", "floor", "doorway", "BigWindow", "zuil" };
+    private static readonly string[] Shell = { "wall", "corner_", "floor", "doorway", "BigWindow", "zuil", "WorkingDoor", "door_to_outside" };
     private static readonly string[] Passes = { "GBuffer", "DepthOnly", "DepthForwardOnly", "Forward", "ForwardOnly", "MotionVectors", "ShadowCaster" };
 
     private static GameObject _root;

@@ -95,7 +95,7 @@ internal static partial class RoomChecks
         yield return Route("chef loop", chef, At(6.9f, 0, .6f), At(6.9f, floor, 7.9f), At(14.9f, floor, 7.6f), At(14.9f, floor, 0f), At(13.2f, floor, -1.5f), At(13.2f, floor, -10f), At(14.85f, floor, -10f), At(14.85f, 0, -2.6f));
         yield return Route("chef crosses the hall", chef, At(6.9f, 0, .6f), At(13f, 0, -1f), At(14.85f, 0, -2.6f));
         yield return Route("chef from the east gallery back to the hall centre", chef, At(14.9f, floor, 2f), At(14.9f, floor, 7.6f), At(6.9f, floor, 7.9f), At(6.9f, 0, .9f), At(9f, 0, .6f));
-        yield return Route("chef from the south floor back to the hall centre", chef, At(11f, floor, -2f), At(13.2f, floor, -10f), At(14.85f, floor, -10f), At(14.85f, 0, -2.8f), At(9f, 0, .6f));
+        yield return Route("chef from the south floor back to the hall centre", chef, At(13.2f, floor, -1f), At(13.2f, floor, -10f), At(14.85f, floor, -10f), At(14.85f, 0, -2.8f), At(9f, 0, .6f));
         var grip = Exercises.Mice[1].GetComponentInChildren<RatPickupInteractable>(true);
         ReorderPosition(chef, At(6.9f, 0, .6f), Vector3.forward);
         yield return Delay(.4f);
