@@ -225,6 +225,7 @@ internal static partial class Scenarios
             CheckAfterlifeRequest();
             CheckDeferredMediumDeath();
             CheckTarotLastDraw();
+            CheckMoleFirstDeath();
         }
         finally
         {
@@ -232,6 +233,66 @@ internal static partial class Scenarios
             Net.ServerTime.Offset = offset;
             Physics.Path = path;
             Physics.Wall = false;
+        }
+    }
+
+    private static void CheckMoleFirstDeath()
+    {
+        void Handoff(Job job, bool replaceFirst)
+        {
+            ShepherdRound(3, second: job);
+            var former = Fighter;
+            // The chef's request may run before or after the mole's own death listener.
+            void Replace(State previous, State current)
+            {
+                if (current != State.Dead)
+                    return;
+                Recruit(Scout);
+                Require(Last(Scout).Wait == 0 && Last(Chef).BoostUntil == 0,
+                    $"death clears the report before handoff (replaceFirst={replaceFirst}, wait={Last(Scout).Wait})");
+            }
+            if (replaceFirst)
+                former.RatStateVar.OnValueChanged += Replace;
+            Recruit(former);
+            if (!replaceFirst)
+                former.RatStateVar.OnValueChanged += Replace;
+            Scout.CharacterController.transform.position = new Vector3(0, 0, 3);
+            Bus.Inject(former.OwnerClientId, ReportPacket(new MoleView { Actor = former.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
+            Require(Last(former).Wait > 0 && Last(Chef).BoostUntil > Net.ServerTime.Time,
+                "the outgoing mole has a report on cooldown and an open jump");
+            Scout.Grab(Chef);
+            var ghost = DieAndSpawn(former);
+            former.RatStateVar.OnValueChanged -= Replace;
+            Require(Last(Scout).Job == Job.Mole && Last(ghost).Job == Job.Ghost,
+                $"a mole who dies just before a handoff cannot use the restored {job} ghost skill");
+
+            Game.ReviveGhostRatServerRpc(new(ghost));
+            Tick(Time.time + .5f);
+            var revived = (RatController)Game.GetControlledPlayerControllerForClient(former.OwnerClientId);
+            Require(revived != former && Last(revived).Job == job && Last(DieAndSpawn(revived)).Job == Job.Ghost,
+                $"the former mole revives as {job} without another first death");
+        }
+
+        foreach (var job in new[] { Job.Medium, Job.Tarot })
+        {
+            Handoff(job, replaceFirst: false);
+            Handoff(job, replaceFirst: true);
+
+            ShepherdRound(3, second: job);
+            Recruit(Fighter);
+            Recruit(Scout);
+            Require(Last(DieAndSpawn(Fighter)).Job == job,
+                $"a living handoff preserves the restored {job} ghost skill");
+
+            ShepherdRound(3, second: job);
+            Recruit(Fighter);
+            Fighter.ControllingClientIdVar.Value = 999;
+            var live = new RatController(Fighter.OwnerClientId);
+            live.NetworkObject.SpawnWithOwnership(Fighter.OwnerClientId, true);
+            Fighter.KillMeServerRpc();
+            Recruit(Scout);
+            Require(Last(DieAndSpawn(live)).Job == job,
+                $"the death of a parked body cannot spend the live {job}'s first death");
         }
     }
 

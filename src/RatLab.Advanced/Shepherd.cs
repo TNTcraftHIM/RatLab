@@ -124,9 +124,18 @@ internal static class Shepherd
             _observedDeath = false;
             return;
         }
-        if (_observedDeath || (Round.ControlledPlayer(owner) is RatController live && live != _body))
+        if (Round.ControlledPlayer(owner) is RatController live && live != _body)
+            return;
+        RecordDeath(owner);
+    }
+
+    // 换人可能先于死亡回调和首死检查。按死亡时的内鬼身份结算一次，再恢复原职业。
+    private static void RecordDeath(ulong owner)
+    {
+        if (_observedDeath)
             return;
         _observedDeath = true;
+        RoleRuntime.ConsumeLife(owner);
         ShepherdJump.Close();
         double now = _body.NetworkManager.ServerTime.Time;
         if (_report.Reduce(now, float.MaxValue))
@@ -183,8 +192,11 @@ internal static class Shepherd
             return false;
         ulong id = Plugin.Seat(rat);
         ulong? former = _owner;
+        if (former is ulong outgoing && Down(outgoing, Round.ControlledPlayer(outgoing)))
+            RecordDeath(outgoing);
+        else
+            ShepherdJump.Close();
         Jobs.BecomeMole(id, former);
-        ShepherdJump.Close();
         _owner = id;
         _chef = Plugin.Seat(chef);
         _reportedDown = false;
