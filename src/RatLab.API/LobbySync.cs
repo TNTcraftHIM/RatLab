@@ -484,7 +484,8 @@ internal static class LobbySync
     // 只有本机能检查插件类是否主动参与。远端清单只验证格式，不能据此推断本机的安装情况。
     private static string ReportedVersion(string id, BepInEx.PluginInfo plugin)
     {
-        if (!RoleCheck.ValidGuid(id))
+        // 单人插件没有启动标记时会直接退出 Awake，加载器仍可能把它列为已启用。
+        if (!RoleCheck.ValidGuid(id) || PluginPatches.RetiredFile(id) != null || id is "ratlab.practice" or "ratlab.testroom")
             return null;
         var instance = plugin?.Instance;
         if (!instance || !instance.isActiveAndEnabled)

@@ -16,6 +16,14 @@ public static class PluginPatches
     public static void Register(BaseUnityPlugin plugin, string id, Action register, Action unregister) =>
         Initialize(plugin, id, register, unregister, null, patch: false);
 
+    // 直接覆盖安装包不会移走已停用的插件。只认原来的完整 GUID。
+    internal static string RetiredFile(string id) => id switch
+    {
+        "ratlab.maploader" => "RatLab.MapLoader.dll",
+        "ratlab.multiplayer" => "RatLab.Multiplayer.dll",
+        _ => null
+    };
+
     private static void Initialize(BaseUnityPlugin plugin, string id, Action register, Action unregister,
         string dependency, bool patch)
     {
@@ -23,6 +31,9 @@ public static class PluginPatches
         bool registering = false;
         try
         {
+            if (RetiredFile(id) is string file)
+                throw new InvalidOperationException(
+                    $"{id} is retired. Close the game and move {file} out of the game folder. Check BepInEx/plugins and its subfolders.");
             // Chainloader 在 Awake 返回后仍会登记被禁用的实例。
             if (id != Panel.Id)
                 RequireActive(Panel.Id);
@@ -79,6 +90,6 @@ public static class PluginPatches
         string own = Chainloader.PluginInfos[id].Metadata.Version.ToString();
         if (own != Panel.Version)
             throw new InvalidOperationException(
-                $"{id} {own} is older than {Panel.Id} {Panel.Version}. Replace all five Rat Lab DLLs with the same release.");
+                $"{id} {own} does not match {Panel.Id} {Panel.Version}. Replace all five Rat Lab DLLs with the same release.");
     }
 }

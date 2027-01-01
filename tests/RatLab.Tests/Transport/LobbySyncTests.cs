@@ -107,6 +107,24 @@ public sealed class LobbySyncTests : IDisposable
     }
 
     [Fact]
+    public void RetiredAndSoloPluginsDoNotAdvertiseEvenIfTheLoaderListsThemAsEnabled()
+    {
+        foreach (string id in new[] { "ratlab.maploader", "ratlab.multiplayer", "ratlab.practice", "ratlab.testroom" })
+            ListPlugin(id);
+        ListPlugin(Extension);
+        const string extra = "ratlab.practice.extra";
+        ListPlugin(extra).Instance = new BaseUnityPlugin();
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Poll(0);
+        string expected = $"{WithExtension}|{extra}={ExtensionVersion}";
+        var packet = Assert.Single(Bus.Sent).Bytes;
+        Assert.Equal(Packet(1, BitConverter.ToUInt32(packet, 1), expected), packet);
+        Assert.Equal(expected, LobbySync.Local);
+        Assert.Equal(0, LobbySync.Omitted);
+    }
+
+    [Fact]
     public void OnlyDirectlyMarkedExtensionsWithMatchingLiveMetadataAreReported()
     {
         ListPlugin(Extension);

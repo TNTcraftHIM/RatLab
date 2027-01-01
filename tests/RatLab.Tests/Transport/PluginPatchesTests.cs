@@ -41,10 +41,10 @@ public sealed class PluginPatchesTests : IDisposable
         NetworkManager.Singleton = null;
     }
 
-    private Exception Failure()
+    private Exception Failure(string id = Module)
     {
         var logged = Assert.IsType<InvalidOperationException>(Assert.Single(_errors));
-        Assert.Contains(Module, logged.Message);
+        Assert.Contains(id, logged.Message);
         Assert.False(_plugin.enabled);
         Assert.Equal(Panel.Id, Assert.Single(Harmony.Installed));
         return logged.InnerException;
@@ -68,12 +68,33 @@ public sealed class PluginPatchesTests : IDisposable
         Assert.Contains(Panel.Id, Failure().Message);
     }
 
-    [Fact]
-    public void AnOlderBundledDllIsDisabledAndNamedBeforeItsPatches()
+    [Theory]
+    [InlineData("0.0.1")]
+    [InlineData("99.0.0")]
+    public void AMismatchedBundledDllIsDisabledAndBothVersionsAreNamed(string version)
     {
-        Chainloader.PluginInfos[Module].Metadata = new BepInPlugin(Module, "", "0.0.1");
+        Chainloader.PluginInfos[Module].Metadata = new BepInPlugin(Module, "", version);
         PluginPatches.Install(_plugin, Module);
-        Assert.Contains($"{Module} 0.0.1 is older than {Panel.Id} {Panel.Version}", Failure().Message);
+        Assert.Contains($"{Module} {version} does not match {Panel.Id} {Panel.Version}", Failure().Message);
+    }
+
+    [Theory]
+    [InlineData("ratlab.maploader", "RatLab.MapLoader.dll", true)]
+    [InlineData("ratlab.maploader", "RatLab.MapLoader.dll", false)]
+    [InlineData("ratlab.multiplayer", "RatLab.Multiplayer.dll", true)]
+    [InlineData("ratlab.multiplayer", "RatLab.Multiplayer.dll", false)]
+    public void RetiredModulesStopBeforePatchingOrRegistering(string id, string file, bool patch)
+    {
+        Chainloader.PluginInfos[id] = new PluginInfo { Metadata = new BepInPlugin(id, "", Panel.Version), Instance = _plugin };
+        bool registered = false, cleaned = false;
+        if (patch)
+            PluginPatches.Install(_plugin, id, () => registered = true, () => cleaned = true);
+        else
+            PluginPatches.Register(_plugin, id, () => registered = true, () => cleaned = true);
+
+        Assert.Contains(file, Failure(id).Message);
+        Assert.False(registered);
+        Assert.False(cleaned);
     }
 
     [Fact]
