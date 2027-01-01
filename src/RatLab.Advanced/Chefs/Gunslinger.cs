@@ -53,7 +53,7 @@ internal sealed class Gunslinger : RoleLogic
     protected override void OnStart()
     {
         if (Session.Roles && !ChefChoice.CanChange)
-            DuelSupply.Grant(Chef, out _);
+            DuelSupply.Grant(Chef, out _, recall: false);
     }
 
     // 选中了谁由本人定，房主只复核。空手按下没有目标，那是召回。
@@ -81,7 +81,7 @@ internal sealed class Gunslinger : RoleLogic
         double now = Now;
         // 原版拾取确认拿到同一把枪后才扣。拾取的回调若结束了本局，这里已经没有厨师。
         if (ChefChoice.CanChange || now < RecallUntil || !Duel.CanRecall(Chef) || RatStatus.Interacting(Chef) ||
-            !DuelSupply.Grant(Chef, out var from) || !Chef)
+            !DuelSupply.Grant(Chef, out var from, recall: true) || !Chef)
             return false;
         SignalAll(Recalled, from);
         RecallUntil = now + Number(RecallCooldown);
@@ -89,7 +89,7 @@ internal sealed class Gunslinger : RoleLogic
         return true;
     }
 
-    // 枪原来躺的地方和厨师手里各冒一团烟，人人都看得见。
+    // 枪的原位和厨师手里各冒一团烟，人人都看得见。
     private static void Receive(RoleSignal signal)
     {
         if (signal.Code != Recalled)
@@ -201,7 +201,7 @@ internal sealed class GunslingerView : RoleView
         }
         if (recall)
         {
-            // 对方可能刚放手，提示归提示，召不召得到由房主定。
+            // 活鼠可能刚放手，提示后仍把请求发给房主。
             if (DuelSupply.HeldByAnother(Chef))
                 Say("gunslinger.recall-held");
             return true;

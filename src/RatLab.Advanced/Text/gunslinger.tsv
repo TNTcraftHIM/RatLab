@@ -12,10 +12,10 @@ gunslinger.duel	按住瞄准决斗	Hold to duel
 gunslinger.recall-action	召回枪	Recall gun
 gunslinger.duel-wait	决斗冷却 {0} 秒	Duel in {0}s
 gunslinger.recall-wait	召回冷却 {0} 秒	Recall in {0}s
-gunslinger.recall	枪没人拿着才能召回，冷却 {recall-cooldown} 秒	Recall works only if no one holds the gun. {recall-cooldown}s cooldown.
+gunslinger.recall	可召回地上或幽灵手里的原枪，离体的通灵师也算幽灵。活鼠叼着时不能召回。冷却 {recall-cooldown} 秒	You can recall the pistol from the ground or a ghost, including a Medium outside their body. A living rat can keep it. {recall-cooldown}s cooldown.
 gunslinger.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
 gunslinger.slipped	没拉进来，马上能再试	The rat slipped away. Try again now.
-gunslinger.recall-held	枪被人拿着，放下才能召回	Gun in use. Recall it later.
+gunslinger.recall-held	活鼠叼着枪，等它放下才能召回	Gun in use by a living rat. Recall it later.
 gunslinger.active	{0:F1} 秒，剩 {1} 发	{0:F1}s, {1} shots left
 gunslinger.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
 gunslinger.dodge	{0}拉你来决斗！你跑得更快了，躲到时间结束	The {0} pulled you into a duel! You're faster, so dodge!

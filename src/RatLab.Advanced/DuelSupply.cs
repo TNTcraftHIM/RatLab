@@ -14,12 +14,12 @@ internal static class DuelSupply
     private static bool Current(ChefController chef) => chef && chef.IsServer && chef.IsSpawned &&
         !chef.IsBotVar.Value && Round.ControlledPlayer(chef.OwnerClientId) == chef;
 
-    // 仅在按下召回时看本机已同步的持有关系。对方可能刚放手，请求仍交房主处理。
+    // 幽灵手里的枪也能召回。只按本机已同步的持有关系提示，是否成功仍由房主定。
     internal static bool HeldByAnother(ChefController chef)
     {
         foreach (var player in GameManager.instance.AllPlayerControllers)
         {
-            if (!player || !player.IsSpawned || player.OwnerClientId == chef.OwnerClientId)
+            if (!player || !player.IsSpawned || player is GhostController || player.OwnerClientId == chef.OwnerClientId)
                 continue;
             var item = player.HeldObject;
             if (PropPickup.Held(player, item) && item.TryGetComponent<GunInteractable>(out var gun) && gun.IsSpawned)
@@ -28,8 +28,8 @@ internal static class DuelSupply
         return false;
     }
 
-    // from 是枪原来躺的地方。
-    internal static bool Grant(ChefController chef, out Vector3 from)
+    // from 是枪在召回前的位置。
+    internal static bool Grant(ChefController chef, out Vector3 from, bool recall)
     {
         from = default;
         if (!Current(chef) || chef.IsHoldingItem)
@@ -45,14 +45,28 @@ internal static class DuelSupply
                 return false;
             gun = candidate;
         }
-        if (!gun || !gun.IsOwner || !gun.TryGetComponent<PickUpInteractable>(out var item) ||
-            !item.IsSpawned || item.HeldBy || !item.HoldableByChef)
+        if (!gun || !gun.TryGetComponent<PickUpInteractable>(out var item) || !item.IsSpawned || !item.HoldableByChef)
+            return false;
+
+        int round = Round.Id;
+        from = gun.transform.position;
+        // 只在主动召回时让幽灵松手。通灵师离体也控制原版幽灵，仍看实际持枪的身体。
+        if (recall && item.HeldBy is GhostController ghost)
+        {
+            if (!PropPickup.Held(ghost, item) || Round.ControlledPlayer(ghost.OwnerClientId) != ghost)
+                return false;
+            item.Drop(ghost);
+            // 放下会进入原版回调。换局、换手或物件已被收走时，不能接着拾取。
+            if (!Plugin.Active || round != Round.Id || !Current(chef) || chef.IsHoldingItem ||
+                !ghost || ghost.HeldObject || !gun || !gun.IsSpawned || !item || !item.IsSpawned)
+                return false;
+        }
+        if (!gun.IsOwner || item.HeldBy)
             return false;
 
         // 房主本地的 RPC 返回前已写入双向持握和物权。被拦截的请求不消耗召回。
-        from = gun.transform.position;
         item.PickupServerRpc(new(chef), chef.OwnerClientId);
-        return gun && DuelGun.Held(chef) == gun;
+        return round == Round.Id && gun && DuelGun.Held(chef) == gun;
     }
 
     // 原版手动拾取一定先在操控端经过这里。配枪或召回由房主直接发拾取请求，

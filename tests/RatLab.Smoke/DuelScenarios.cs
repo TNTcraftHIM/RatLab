@@ -35,6 +35,7 @@ internal static partial class Scenarios
         CheckDuelDraw();
         CheckGunRecall();
         CheckGunRecallGuards();
+        CheckGunRecallFromGhost();
         CheckGunRecallGuest();
         CheckGunRecallRecovery();
         CheckGunBar();
@@ -337,6 +338,64 @@ internal static partial class Scenarios
         Require(Last(Chef).GunRecallUntil == Net.ServerTime.Time + 90 && Chef.HeldObject == pickup &&
             pickup.HeldBy == Chef && pickup.Pickups == 2 && gun.OwnerClientId == 3,
             "a valid remote retry succeeds immediately after the original gun becomes available");
+    }
+
+    private static void CheckGunRecallFromGhost()
+    {
+        StyleOption(ChefStyle.Listen).Value = true;
+        var gun = StartDuelRound(3, bullets: 2);
+        StyleOption(ChefStyle.Listen).Value = false;
+        var pickup = gun.Pickup;
+        var ghost = DieAndSpawn(Scout);
+        var from = RatHome + Vector3.up;
+
+        // Replay the synchronized hand and ownership of the remote ghost before the chef chooses a style.
+        void HoldGun()
+        {
+            gun.Body.position = gun.transform.position = from;
+            gun.SetOwner(ghost.OwnerClientId);
+            pickup.HeldByVar.Value = new(ghost);
+            ghost.HeldObject = pickup;
+        }
+        HoldGun();
+        int smoke = UiProbe.WarpSmoke.Count;
+        Request(3, 4);
+        Request(3, 2);
+        Tick(Time.time + .5f);
+        Require(Last(Chef).Style == ChefStyle.Gunslinger && !Chef.HeldObject && ghost.HeldObject == pickup &&
+            pickup.HeldBy == ghost && pickup.Drops == 0 && gun.OwnerClientId == ghost.OwnerClientId &&
+            Last(Chef).GunRecallUntil == 0, "the automatic opening grant cannot take a ghost's gun");
+        var ready = Snapshot(Chef);
+        gun.SetOwner(0);
+        PressChefSkill(3, ChefStyle.Gunslinger);
+        Require(!Chef.HeldObject && pickup.HeldBy == ghost && ghost.HeldObject == pickup && pickup.Drops == 0 &&
+            Last(Chef).GunRecallUntil == 0 && gun.BulletCountVar.Value == 2 && UiProbe.WarpSmoke.Count == smoke,
+            "unconfirmed ghost ownership blocks recall without a drop, smoke or cooldown");
+        gun.SetOwner(ghost.OwnerClientId);
+        PressChefSkill(3, ChefStyle.Gunslinger);
+        Require(!ghost.HeldObject && pickup.Drops == 1 && pickup.Pickups == 1 && pickup.HeldBy == Chef &&
+            Chef.HeldObject == pickup && gun.OwnerClientId == Chef.OwnerClientId && gun.BulletCountVar.Value == 2,
+            "a remote Gunslinger can recall the same loaded gun from a remote ghost");
+        Require(Last(Chef).GunRecallUntil == Net.ServerTime.Time + 90 && Last(Chef).Wait == 0 &&
+            UiProbe.WarpSmoke.Count == smoke + 2 && UiProbe.WarpSmoke[smoke] == from,
+            "taking the gun from a ghost starts only recall cooldown and puffs at the gun and chef");
+        pickup.DropServerRpc(new(ghost));
+        Require(pickup.Drops == 1 && pickup.HeldBy == Chef && Chef.HeldObject == pickup,
+            "a late ghost drop cannot release the recalled gun");
+
+        pickup.Drop(Chef);
+        HoldGun();
+        AsGuest(Chef, messages =>
+        {
+            Time.time += 2;
+            messages.Inject(0, ready);
+            UiProbe.Message = null;
+            PressShift();
+            Require(messages.Sent.Count == 1 && messages.Sent.Single().Bytes.SequenceEqual(RecallPacket()) &&
+                UiProbe.Message == null && !Chef.HeldObject && pickup.HeldBy == ghost &&
+                ghost.HeldObject == pickup && pickup.Sends == 0,
+                "the guest requests recall from a ghost without a wait notice or a local drop");
+        }, ready);
     }
 
     private static void CheckGunRecallGuest()
