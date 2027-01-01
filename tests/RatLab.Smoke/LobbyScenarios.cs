@@ -72,7 +72,7 @@ internal static partial class Scenarios
         var rooms = new TextTable(typeof(Scenarios), "rooms");
         string[] mapsByKey =
         {
-            "rooms.open-kitchen-layout", "rooms.gravity-layout", "rooms.dispatch-layout", "rooms.east-layout", "rooms.swap",
+            "rooms.open-kitchen-layout", "rooms.gravity-layout", "rooms.swap",
             "rooms.storm-layout", "rooms.mirror-layout", "rooms.flooded-layout", "rooms.closing-layout",
             "rooms.unfinished-layout"
         };
@@ -487,32 +487,32 @@ internal static partial class Scenarios
         PressF8();
         OpenTab("more");
         Pick("地图与房间");
-        Require(UiProbe.MapChoices.Count == 10 &&
+        Require(UiProbe.MapChoices.Count == 8 &&
             UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
-            UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all ten map names reach the host in manual order");
+            UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all eight map names reach the host in manual order");
         for (int index = 1; index < keys.Length; index++)
             Require(Draw("地图+") && UiProbe.Steps["地图"] == index && UiProbe.Notes.Contains(words[keys[index]]),
                 $"the host can select map {index + 1}");
-        Require(!Draw("地图+") && UiProbe.Buttons.Contains("手选地图 (10/10) +"), "the final map caps the host stepper");
-        string saved = keys[9];
+        Require(!Draw("地图+") && UiProbe.Buttons.Contains("手选地图 (8/8) +"), "the final map caps the host stepper");
+        string saved = keys[7];
         try
         {
-            keys[9] = keys[1];
+            keys[7] = keys[1];
             Draw();
             Require(UiProbe.Notes.Contains("失重厅") && !UiProbe.Notes.Contains("没画完的餐厅"),
                 "a provider can replace a key in the same choice array without retaining the previous label");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Steps["Map"] == 9 && UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
+            Require(UiProbe.Steps["Map"] == 7 && UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
                 UiProbe.Notes.Contains("Gravity Hall"), "switching language resolves the current keys at the same index");
-            keys[9] = saved;
+            keys[7] = saved;
             Draw();
-            Require(UiProbe.Notes.Contains("Unfinished Diner") && UiProbe.Buttons.Contains("Pick a map (10/10) +"),
+            Require(UiProbe.Notes.Contains("Unfinished Diner") && UiProbe.Buttons.Contains("Pick a map (8/8) +"),
                 "restoring the original key updates the displayed English name");
         }
         finally
         {
-            keys[9] = saved;
+            keys[7] = saved;
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         }
         Draw();
@@ -526,7 +526,7 @@ internal static partial class Scenarios
         Draw();
         var packet = sent.Skip(start).Last(m => m.Id == 1).Bytes;
         string rules = PublishedRules(packet);
-        Require(rules.Contains("C\t地图\t没画完的餐厅") && !rules.Contains("手选地图 (10/10)") &&
+        Require(rules.Contains("C\t地图\t没画完的餐厅") && !rules.Contains("手选地图 (8/8)") &&
             !rules.Contains("失重厅") && Encoding.UTF8.GetByteCount(rules) <= 32 * 1024,
             "the host publishes the chosen map without the map browser button or unselected maps");
         return packet;
@@ -871,7 +871,7 @@ internal static partial class Scenarios
             messages.Inject(0, ForGuest(mapPacket), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.MapChoices.Single() == "没画完的餐厅" && UiProbe.Notes.Contains("手选地图") &&
-                !UiProbe.Steps.ContainsKey("扩建房间") && !UiProbe.Buttons.Contains("手选地图 (10/10) +") &&
+                !UiProbe.Steps.ContainsKey("扩建房间") && !UiProbe.Buttons.Contains("手选地图 (8/8) +") &&
                 !Draw("地图+") && !Draw("地图-"), "the guest sees only the host's selected map without browsing controls");
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();

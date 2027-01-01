@@ -124,15 +124,14 @@ public sealed partial class TrioProbe
             Enumerable.Range(17, 16).All(other => Accepts(room + 1, other) == (other == code)) &&
             !(bool)selected.Invoke(null, new object[] { room + 1, 1, code, 0 }) &&
             !Accepts(1, code);
-        // 只挪桌子的 8、9、10、12、13 号不在手选列表里，联机编号 18～22 空着。19 号（编号 28）早先已删。
-        int[] rooms = { 16, 17, 14, 15, 7, 18, 20, 21, 22, 23 };
-        int[] codes = { 25, 26, 23, 24, 17, 27, 29, 30, 31, 32 };
-        Require("all 10 manual maps keep their selection order",
+        // 8、9、10、12、13、14、15 号不在手选列表里，联机编号 18～24 空着。19 号（编号 28）早先已删。
+        int[] rooms = { 16, 17, 7, 18, 20, 21, 22, 23 };
+        int[] codes = { 25, 26, 17, 27, 29, 30, 31, 32 };
+        Require("all 8 manual maps keep their selection order",
             ((Array)Rooms("ShortcutRoute", "ManualMaps")).Length == rooms.Length &&
             rooms.Select((number, i) => (int)index.Invoke(null, new object[] { number }) == i).All(ok => ok));
         Require("manual rooms 16 and 17 use codes 25 and 26", Manual(16, 25, 13) && Manual(17, 26, 15));
-        Require("manual rooms 7, 14 and 15 keep codes 17, 23 and 24",
-            Manual(7, 17, 1) && Manual(14, 23, 11) && Manual(15, 24, 12));
+        Require("manual room 7 keeps code 17", Manual(7, 17, 1));
         Require("manual rooms 18 and 20 to 23 use codes 27 and 29 to 32 and layouts 17 22 23 16 24",
             Manual(18, 27, 17) && Manual(20, 29, 22) && Manual(21, 30, 23) &&
             Manual(22, 31, 16) && Manual(23, 32, 24));

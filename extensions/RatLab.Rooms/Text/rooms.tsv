@@ -25,7 +25,7 @@ rooms.no-screen	不加隔断	No divider
 rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 11 随机大改（16、17） · 14 三门配货间 · 15 环廊餐厅 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 沉船餐厅 · 22 打烊搬家 · 23 没画完的餐厅	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Office and Storage Swap · 11 Random overhaul (16, 17) · 14 Three-Door Packing Room · 15 Ring Corridor · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Sinking Bistro · 22 Closing Time · 23 Unfinished Diner
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 11 随机大改（16、17） · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 沉船餐厅 · 22 打烊搬家 · 23 没画完的餐厅	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Office and Storage Swap · 11 Random overhaul (16, 17) · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Sinking Bistro · 22 Closing Time · 23 Unfinished Diner
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office

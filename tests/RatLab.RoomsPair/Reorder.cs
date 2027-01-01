@@ -43,11 +43,11 @@ public sealed partial class TrioProbe
     {
         CheckReorderReset();
         var supports = AccessTools.Method(_rooms.GetType("RatLab.Rooms.NativeReorder", true), "Supports");
-        // 手选列表 10 张。只挪桌子的布局 2、3、4、8、9 还在代码里，联机已经选不到。
-        Require(((Array)Rooms("ShortcutRoute", "ManualMaps")).Length == 10 &&
+        // 手选列表 8 张。布局 2、3、4、8、9、11、12 还在代码里，联机已经选不到。
+        Require(((Array)Rooms("ShortcutRoute", "ManualMaps")).Length == 8 &&
             Enumerable.Range(0, 25).All(i => (bool)supports.Invoke(null, new object[] { i }) ==
             (i is 1 or 2 or 3 or 4 or 8 or 9 or 11 or 12 or 13 or 15 or 16 or 17 or 22 or 23 or 24)),
-            "only the 10 multiplayer layouts are available");
+            "only the 8 multiplayer layouts are available");
         if (EastLoopCase && Host)
             Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 15 ? 16 : 0),
                 "manual east layout uses the correct menu index");
