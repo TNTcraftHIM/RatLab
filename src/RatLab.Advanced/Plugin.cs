@@ -20,7 +20,9 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static TarotOdds CardOdds { get; private set; } = TarotOdds.Default;
     internal static bool MovingCage { get; private set; }
     internal static bool TrapsEnabled { get; private set; }
+#if RATLAB_TRIALS
     internal static bool PuzzleVariants { get; private set; }
+#endif
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
     internal static bool TaskKickEnabled => (Session.Features & TaskFeatures.TaskKick) != 0;
@@ -35,9 +37,12 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     bool IRestaurantRules.AllowsLayoutChanges => GameManager.instance && GameManager.instance.IsHost &&
         _settings != null && ((!_settings.Requested && !_settings.Tasks) || Panel.MatchVersionIssue(Id, Panel.Version) == null);
 
-    // 正式职业局单独同步开笼判定，旧试验仍限于隔离测试。
-    internal static TaskFeatures Features => ServiceTask.Experimental
-        ? Session.Features : Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.Paper);
+    // 旧试验占用的低三位在正式对局中保留，不启用对应玩法。
+    internal static TaskFeatures Features =>
+#if RATLAB_TRIALS
+        ServiceTask.Experimental ? Session.Features :
+#endif
+        Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.Paper);
     internal static bool TaskEnabled(TaskFeatures feature) =>
         feature != TaskFeatures.None && (Features & feature) == feature;
 
@@ -186,7 +191,9 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
                 else if (player is ChefController)
                     chefs.Add(id);
             }
+#if RATLAB_TRIALS
             PuzzleVariants = false;
+#endif
             GoalLockSeconds = GoalLockRules.ScaleSeconds(_settings.GoalLockSeconds, rats.Count);
             int Layout() => tasks ? Restaurant.Draw(_settings.Shuffle, _settings.Ritual, _settings.Keep) : 0;
             void PrepareTasks()
@@ -252,7 +259,10 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         // 原生清理回调可能失败或重开，先撤掉上一局的设置。
         CardOdds = TarotOdds.Default;
         PoisonAlarm.Reset();
-        MovingCage = TrapsEnabled = PuzzleVariants = false;
+        MovingCage = TrapsEnabled = false;
+#if RATLAB_TRIALS
+        PuzzleVariants = false;
+#endif
         GoalLockSeconds = 0;
         PoisonSeconds = PoisonClock.DefaultSeconds;
         _nextFrame = 0;

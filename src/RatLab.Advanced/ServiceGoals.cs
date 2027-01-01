@@ -9,32 +9,22 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal sealed partial class ServiceGoals : System.IDisposable
 {
-    private static readonly Vector3[] Hinges = { new(2, 1.45f, -4.6f), new(-2.4f, 1.45f, 3), new(-5.983f, 1.45f, -4.6f) };
     private static ServiceGoals _current;
     private MicrowaveTimerInteractable[] _ovens;
     private ToiletPair _toilets;
-    private BigRotatingDoorInteractable[] _doors;
-    private PlayerController _ovenActor, _doorActor, _thirdActor;
-    private int _pair;
-    private bool _paused, _doorsDone;
-    private double _remaining;
-    private float _nextToiletScan, _nextDoorScan;
+    private PlayerController _ovenActor;
+    private bool _paused;
+    private float _nextToiletScan;
 
     public OvenProgress OvenState { get; private set; }
     public bool OvenRearm { get; private set; }
     public int ToiletState => _toilets?.Status ?? 0;
-    public int DoorCount { get; private set; }
-    public double DoorUntil { get; private set; }
-    public double DoorRemaining => DoorUntil > 0 ? System.Math.Max(0, DoorUntil - Now) : _remaining;
-    public bool DoorRearm { get; private set; }
 
-    private static double Now => NetworkManager.Singleton.ServerTime.Time;
     private static bool Restaurant => Round.Active && GameManager.instance.CurrentLevel.Id == LevelId.Restaurant;
     public static bool CanCook() => Restaurant && Ready(OvenPair.Find());
     public static bool CanClog() => Restaurant && ToiletPair.CanOffer();
-    public static bool CanUseDoors() => Restaurant && FindDoors() != null;
 
-    // 揭晓时纸团可能已不足，门也可能暂时不可用。只限频重新找场景对象，不延迟已找到的机关判定。
+    // 只限频重新找场景对象，不延迟已找到的机关判定。
     internal static bool ScanDue(ref float next)
     {
         float now = Time.unscaledTime;
@@ -47,34 +37,6 @@ internal sealed partial class ServiceGoals : System.IDisposable
     private static bool Ready(MicrowaveTimerInteractable[] ovens) => OvenPair.Ready(ovens) &&
         ovens[0].isActiveAndEnabled && ovens[1].isActiveAndEnabled &&
         ovens[0].MicrowaveDoor.isActiveAndEnabled && ovens[1].MicrowaveDoor.isActiveAndEnabled;
-
-    private static bool Ready(BigRotatingDoorInteractable door) =>
-        door && door.IsSpawned && door.isActiveAndEnabled && door.SmallOpenAmount > 0 &&
-        door.NormalOpenAmount > door.SmallOpenAmount && door.CanBeInteractedBy(null);
-
-    // 厨师推开小缝时 IsOpenVar 仍为真，角度才区分大开与留缝。
-    internal static bool Gap(BigRotatingDoorInteractable door) =>
-        door.IsOpenVar.Value && System.Math.Abs(door.OpenAmountVar.Value) == door.SmallOpenAmount;
-
-    // 与练习房共用东、北、西三处门轴。不能把洗手间门或地图扩展的门算进去。
-    internal static BigRotatingDoorInteractable[] FindDoors()
-    {
-        var all = Object.FindObjectsByType<BigRotatingDoorInteractable>(FindObjectsSortMode.None);
-        var doors = new BigRotatingDoorInteractable[Hinges.Length];
-        for (int i = 0; i < doors.Length; i++)
-        {
-            foreach (var door in all)
-            {
-                if (!Ready(door) || Vector3.Distance(Hinges[i], door.transform.position) >= .12f)
-                    continue;
-                doors[i] = door;
-                break;
-            }
-            if (!doors[i])
-                return null;
-        }
-        return doors;
-    }
 
     public bool Tick(GameGoal goal, out PlayerController finishedBy)
     {
@@ -103,16 +65,9 @@ internal sealed partial class ServiceGoals : System.IDisposable
                     return false;
                 finishedBy = Current(_toilets.LastDropper);
                 return true;
-            case ServiceTask.Candles:
-                finishedBy = Current(TableCandles.Last);
-                return TableCandles.Done;
             case ServiceTask.Relight:
                 finishedBy = Current(Relight.Last);
                 return Relight.Done;
-            case ServiceTask.Pour:
-                return ServicePour.Tick(out finishedBy);
-            case ServiceTask.Sinks:
-                return ServiceSinks.Tick(out finishedBy);
             case ServiceTask.Heist:
                 return ServiceHeist.Tick(out finishedBy);
             case ServiceTask.Paper:
@@ -125,18 +80,10 @@ internal sealed partial class ServiceGoals : System.IDisposable
                 NapkinTask.Tick();
                 finishedBy = Current(NapkinTask.Last);
                 return NapkinTask.Done;
-            case ServiceTask.Doors:
-                if (_doors == null && ScanDue(ref _nextDoorScan))
-                    _doors = FindDoors();
-                if (_doors == null)
-                    return false;
-                ReadDoors(null);
-                if (!_doorsDone)
-                    return false;
-                finishedBy = Current(_doorActor);
-                return true;
             default:
-                return false;
+                bool done = false;
+                TickTrial(goal, ref finishedBy, ref done);
+                return done;
         }
     }
 
@@ -173,7 +120,7 @@ internal sealed partial class ServiceGoals : System.IDisposable
         _ => false
     };
 
-    // 吹烛、酒头、喝酒和水龙头的原生请求只带一个角色引用。继续执行原版时由调用者恢复读取位置。
+    // 原生请求只带一个角色引用。继续执行原版时由调用者恢复读取位置。
     internal static bool ReadAndMatchActor(FastBufferReader reader, PlayerController actor)
     {
         try
@@ -216,91 +163,14 @@ internal sealed partial class ServiceGoals : System.IDisposable
         }
     }
 
-    internal static int ReadGaps(BigRotatingDoorInteractable[] doors, out int mask)
-    {
-        mask = 0;
-        int gaps = 0;
-        for (int i = 0; i < doors.Length; i++)
-        {
-            var door = doors[i];
-            if (!Ready(door))
-                return -1;
-            if (Gap(door))
-            {
-                gaps++;
-                mask |= 1 << i;
-            }
-        }
-        return gaps;
-    }
-
-    private void ReadDoors(PlayerController actor)
-    {
-        if (_doorsDone)
-            return;
-        int gaps = ReadGaps(_doors, out int mask);
-        if (gaps < 0)
-        {
-            DoorCount = 0;
-            CancelHold();
-            return;
-        }
-        double now = Now;
-        // 在判断截止时刻之前检查原来那两扇门。第三扇门不能接续已经中断的时间。
-        if (_pair != 0 && (mask & _pair) != _pair)
-        {
-            // 三扇变两扇时，应记开第三扇的鼠，不能把分给刚关门的人。
-            actor = _thirdActor;
-            CancelHold();
-        }
-        if (gaps == 3 && DoorCount == 2 && _pair != 0)
-            _thirdActor = _paused ? null : actor;
-        else if (gaps < 3)
-            _thirdActor = null;
-        DoorCount = gaps;
-        if (gaps < 2)
-            CancelHold();
-        else if (DoorUntil > 0 && now >= DoorUntil)
-            _doorsDone = true;
-        else if (!_paused && _remaining > 0)
-        {
-            DoorUntil = now + _remaining;
-            _remaining = 0;
-        }
-        else if (DoorUntil == 0 && _remaining == 0 && !DoorRearm)
-        {
-            // 揭晓时或锁定期间已有两条缝，先降到不足两条再由鼠补足。
-            DoorRearm = _paused || !actor || gaps != 2;
-            if (!DoorRearm)
-            {
-                _pair = mask;
-                _doorActor = actor;
-                DoorUntil = now + TaskProgress.DoorSeconds;
-            }
-        }
-    }
-
-    private void CancelHold()
-    {
-        DoorRearm = false;
-        _pair = 0;
-        DoorUntil = _remaining = 0;
-        _doorActor = _thirdActor = null;
-    }
-
-    // 锁期不累计时间。原来两扇门中有任何一扇不再留缝，就丢弃锁前进度。
     public void Pause()
     {
         _paused = true;
-        ServicePour.Pause();
-        ServiceSinks.Pause();
-        if (DoorUntil > 0 && !_doorsDone)
-        {
-            _remaining = DoorRemaining;
-            _doorsDone = _remaining == 0;
-            DoorUntil = 0;
-        }
+        PauseTrials();
     }
+
+    partial void TickTrial(GameGoal goal, ref PlayerController finishedBy, ref bool done);
+    partial void PauseTrials();
 
     public void Dispose()
     {

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <RatLabVersionClass>BuildInfo</RatLabVersionClass>
     <TargetFramework>net10.0</TargetFramework>
-    <DefineConstants>$(DefineConstants);RATLAB_PRACTICE</DefineConstants>
+    <DefineConstants>$(DefineConstants);RATLAB_PRACTICE;RATLAB_TRIALS</DefineConstants>
     <IsTestProject>true</IsTestProject>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -11,6 +11,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <Compile Include="../../src/*/Rules/*.cs" Link="Rules/%(Filename)%(Extension)" />
+    <Compile Include="../../src/RatLab.Advanced/Trials/Rules/*.cs" Link="Trials/Rules/%(Filename)%(Extension)" />
     <Compile Include="../../src/RatLab.Advanced/Network/*.cs" Exclude="../../src/RatLab.Advanced/Network/ScoutSight.cs"
              Link="Network/%(Filename)%(Extension)" />
     <Compile Include="../../src/RatLab.Advanced/Cleanup.cs" Link="Network/Cleanup.cs" />

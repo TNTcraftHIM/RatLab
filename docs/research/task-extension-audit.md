@@ -1,12 +1,12 @@
 # 组合任务接入审计
 
-核对 `ship55` 的 `a7b9c2d` 和 Rat Game Build 27255890 本机程序集。关阀修正仅在 `pressure55`。**双水槽 1006 仍是隔离试验。** 正式任务池只有双炉、双厕、偷窃和回头点灯。v26 双端记录早于「世界」牌，不能证明这两条路径能一起工作。
+核对 `ship55` 的 `a7b9c2d` 和 Rat Game Build 27255890 本机程序集。本页保留当时四项正式任务与 `pressure55` 关阀修正的审计。**双水槽 1006 仍是隔离试验。** 当前入口见 [ServiceTask.Trials](../../src/RatLab.Advanced/Trials/ServiceTask.Trials.cs)，[正式任务池](../protocol.md#任务内容与生效顺序)共七项。v26 双端记录早于「世界」牌，不能证明这两条路径能一起工作。
 
 ## 世界牌提前结算时关阀
 
 **旧路径**。两边放水尚未满 8 秒，另一项也没有自然完成。此时「世界」选中 1006，结算后仍有星。预期只扣一星，受牌鼠得分，两边停水。
 
-1. [自然完成](../../src/RatLab.Advanced/ServiceSinks.cs)把两次 `IsOpenVar = false` 放在 `Tick` 的 `_hold.Done` 分支。原版 `SinkOverflow.Update` 从开关变量驱动水流和循环声。
+1. [自然完成](../../src/RatLab.Advanced/Trials/ServiceSinks.cs)把两次 `IsOpenVar = false` 放在 `Tick` 的 `_hold.Done` 分支。原版 `SinkOverflow.Update` 从开关变量驱动水流和循环声。
 2. [世界牌](../../src/RatLab.Advanced/TarotGoal.cs)通过 [GoalLock.CheckGoal](../../src/RatLab.Advanced/GoalLock.cs)让指定任务通过原版判定。原版先扣星、登记完成，再查完成者。[ServiceTask.GetObjectForGoal](../../src/RatLab.Advanced/ServiceTask.cs)此时优先交回受牌鼠的署名，无须经过水槽计时完成分支。
 3. 下一次轮询中 `Revealed` 已排除完成项，`Tick` 不再推进它。任务仍在 `ChosenGoals`，`Offer` 又只允许操作已揭晓任务。按这条路径，任务可已划掉而水流仍开，玩家也无法再关。
 
@@ -16,12 +16,12 @@
 
 ## 接入成本与职责
 
-| 层次 | 现有事实与最小处理 |
+| 层次 | 当时的实现与最小处理 |
 | --- | --- |
 | 登记和选择 | [HostOptions](../../src/RatLab.Advanced/Settings/HostOptions.cs)生成房主允许项。[ServiceTask](../../src/RatLab.Advanced/ServiceTask.cs)另有 `GoalPool.All`、`Trial`、`IsCustom` 和按 1001 起连续编号索引的 `Cards`。只加开关会被正式掩码过滤，只改掩码又可能被 `IsCustom` 拒绝。用现有卡片表同时记录对应池位和正式资格，登记与过滤共读。先用测试核对编号唯一、掩码和菜单分母一致，保留旧编号，不再新增注册层。 |
 | 入池和互斥 | 原版先抽星数加一张。保留录像带、安眠药、保险箱和备用位数量。双水槽只替换主线。整副牌含备用位排除两项单水槽、男女厕、安眠药和双厕。若有燃气，笼位未知或在厨房也排除。双厕还可能只在临时手牌里，不能仅查 `ChosenGoals`。保留双厕补纸失败且启用优先时的递补逻辑。 |
-| 原生交互 | [ServiceSinks](../../src/RatLab.Advanced/ServiceSinks.cs)要求厨房、洗手间各一个原生槽和可用把手。房主校验发送者、身体、把手身份和距离，恢复读取位置后交原版切阀。鼠可开关，厨师只关。保留原水面、动画、警报和音效，只替换房主单槽蓄水。 |
-| 进度、计分与文字 | [FaucetHold](../../src/RatLab.Advanced/Rules/FaucetHold.cs)保留零头，房主将累计整秒折算成两槽水位。客机从原版水位和两阀开关还原状态，不占用新的 `TaskProgress` 位。自然完成归最后一次使两阀同时开启的鼠，[ServiceGoals.Current](../../src/RatLab.Advanced/ServiceGoals.cs)复核原身体。短清单、任务书和侦察共读同一状态，[TaskBook](../../src/RatLab.Advanced/TaskBook.cs)使用 [sinks 词条](../../src/RatLab.Advanced/Text/tasks.tsv)与同一秒数常量，地图无需再写任务文案。 |
+| 原生交互 | [ServiceSinks](../../src/RatLab.Advanced/Trials/ServiceSinks.cs)要求厨房、洗手间各一个原生槽和可用把手。房主校验发送者、身体、把手身份和距离，恢复读取位置后交原版切阀。鼠可开关，厨师只关。保留原水面、动画、警报和音效，只替换房主单槽蓄水。 |
+| 进度、计分与文字 | [FaucetHold](../../src/RatLab.Advanced/Trials/Rules/FaucetHold.cs)保留零头，房主将累计整秒折算成两槽水位。客机从原版水位和两阀开关还原状态，不占用新的 `TaskProgress` 位。自然完成归最后一次使两阀同时开启的鼠，[ServiceGoals.Current](../../src/RatLab.Advanced/ServiceGoals.cs)复核原身体。短清单、任务书和侦察共读同一状态，[TaskBook](../../src/RatLab.Advanced/Trials/TaskBook.Trials.cs)使用 [sinks 词条](../../src/RatLab.Advanced/Text/tasks.tsv)与同一秒数常量，地图无需再写任务文案。 |
 
 **已有清单的例外。** `DrawCore` 发现任一扩展编号便走恢复分支，其中调用 `ServiceSinks.TryPrepare` 却没有处理失败。若隔离用例预置 1006 同时缺一只阀，任务仍在清单中，`_hold` 却未建立。不要把手塞任务号当作抽签通过。该分支至少要在验收中明确报告清单与机关不一致，正常抽签继续在写入前检查资格。
 

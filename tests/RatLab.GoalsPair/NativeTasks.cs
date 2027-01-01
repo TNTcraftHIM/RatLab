@@ -19,6 +19,8 @@ public sealed partial class TrioProbe
     private static readonly Dictionary<ulong, int> NoteCalls = new();
     private static bool EnabledTasks => _round <= 2;
 
+    // Historical Native experiment only. TrioProbe.Awake excludes it from live runs.
+    // Keep these lookups out of shared initialization because current builds omit both types.
     private static void ObserveNative(Harmony harmony)
     {
         _shuffle = _task.Assembly.GetType("RatLab.Advanced.WireShuffle", true);

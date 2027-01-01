@@ -15,7 +15,7 @@
     <Compile Include="$(GameSource)/RatLab.API/FadedLit.cs" />
     <Compile Include="$(GameSource)/RatLab.API/TextTable.cs" />
     <Compile Include="$(GameSource)/RatLab.API/TextTable.Font.cs" />
-    <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/Text/*.tsv" Exclude="$(GameSource)/RatLab.Advanced/Text/settings.tsv" LogicalName="RatLab.%(Filename).tsv" />
+    <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/Text/*.tsv" Exclude="$(GameSource)/RatLab.Advanced/Text/settings.tsv;$(GameSource)/RatLab.Advanced/Text/pour.tsv" LogicalName="RatLab.%(Filename).tsv" />
     <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/RoleIcons.png" LogicalName="RatLab.RoleIcons.png" />
     <EmbeddedResource Include="$(GameSource)/RatLab.QoL/Text/qol.tsv" LogicalName="RatLab.qol.tsv" />
     <EmbeddedResource Include="../RatLab.Rooms/Text/rooms.tsv" LogicalName="RatLab.rooms.tsv" />
@@ -26,7 +26,6 @@
     <Compile Include="$(GameSource)/RatLab.Advanced/Roles/*.cs;$(GameSource)/RatLab.Advanced/Network/RoleKeys.cs" />
     <Compile Include="$(GameSource)/RatLab.Advanced/Rats/*.cs;$(GameSource)/RatLab.Advanced/Chefs/*.cs" />
     <Compile Include="$(GameSource)/RatLab.Advanced/*.cs" Exclude="$(GameSource)/RatLab.Advanced/Plugin.cs" />
-    <Compile Include="$(GameSource)/RatLab.Advanced/Trials/**/*.cs" />
     <Compile Include="$(GameSource)/RatLab.QoL/Rules/Rescue.cs;$(GameSource)/RatLab.QoL/Jailbreak.cs" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.InputSystem.dll" Private="false" />
     <Reference Include="$(Managed)/Sirenix.Serialization.dll" Private="false" />

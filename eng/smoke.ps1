@@ -15,7 +15,8 @@ if ($LASTEXITCODE) { throw 'Generating the smoke plugin version failed.' }
 foreach ($library in '0Harmony','MonoMod.Utils','MonoMod.RuntimeDetour','Mono.Cecil') {
     Copy-Item -LiteralPath "$root/.deps/BepInEx/core/$library.dll" -Destination $base -Force
 }
-$flags = @('/noconfig','/nologo','/langversion:10','/nostdlib','/codepage:65001','/warnaserror+',
+# Both the standard and PracticeFlight runs replay the archived task cases.
+$flags = @('/noconfig','/nologo','/langversion:10','/nostdlib','/codepage:65001','/warnaserror+','/define:RATLAB_TRIALS',
     "/r:$framework\mscorlib.dll", "/r:$framework\System.dll", "/r:$framework\System.Core.dll", '/r:0Harmony.dll')
 if ($PracticeFlight) { $flags += '/define:RATLAB_PRACTICE' }
 function Compile-Fixture {
@@ -71,7 +72,8 @@ try {
     $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Network/Message.cs", "$advanced/Network/RoleKeys.cs",
         "$advanced/Network/ScoutSignal.cs", "$advanced/Roles/IRoleWire.cs", "$advanced/Rules/Tuning.cs",
         "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs",
-        "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/TaskAmounts.cs", "$advanced/Rules/MeteredPour.cs",
+        "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/TaskAmounts.cs",
+        "$advanced/Trials/Rules/TaskProgress.Trials.cs", "$advanced/Trials/Rules/MeteredPour.cs",
         "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs", "$advanced/Rules/ExileState.cs",
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CageMoveRules.cs", "$advanced/Rules/CardMessages.cs",
         "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs","$advanced/Rules/PaperTaskRules.cs")

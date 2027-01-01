@@ -101,20 +101,20 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 ## 餐厅任务
 
-范例是回头点灯，提交 `0f0ce82`。那次改的 12 个 `src/` 文件，和今天提到它的 12 个完全相同，可以放心照着找。同一次提交还有配货间和一对后来删掉的职业。
+回头点灯最初见提交 `0f0ce82`。正式任务按下列入口核对。旧试验的[保险箱合计](../src/RatLab.Advanced/Trials/SafeSum.cs)、[咬线换位](../src/RatLab.Advanced/Trials/WireShuffle.cs)、[接酒](../src/RatLab.Advanced/Trials/ServicePour.cs)和[双水槽](../src/RatLab.Advanced/Trials/ServiceSinks.cs)已移入 `Trials/`，另按[隔离试验的接入记录](hooks.md#隔离试验的接入记录)核对 `RATLAB_TRIALS` 下的调用和规则测试。
 
 1. 新建任务自己的文件，照 [Relight.cs](../src/RatLab.Advanced/Relight.cs)，写清能不能开、进度、最近的目标和收尾。
 2. [ServiceTask.cs](../src/RatLab.Advanced/ServiceTask.cs)
-   - `GoalPool` 加一位并进 `All`，任务编号接着 1009 往后，`Cards` 按编号顺序加。→ 内容检查查 `All`
+   - `GoalPool` 加一位并纳入 `All`。正式任务编号接在 1011 之后，旧试验的 1003～1006 不复用。`Cards` 和 `IsCustom` 均按实际任务核对。→ 内容检查
    - `Offer` 加一行。→ 内容检查
    - `IsCustom`、`Status`、`FindNearest`。→ 内容检查。漏了 `IsCustom`，这项任务永远抽不到。
    - 用 `TryPrepare` 准备物件的，`GetAllGoals`、`DrawCore`、`Receive`、`Reset` 四处都要收回。→ 内容检查
    - 任务已经在名单里时，`DrawCore` 开头也要 `TryPrepare`。**没人查**。
 3. [ServiceGoals.cs](../src/RatLab.Advanced/ServiceGoals.cs) 的 `Tick` 判断完成，漏了永远做不完。→ 内容检查
-4. 进度要让客机看到时改 [TaskProgress.cs](../src/RatLab.Advanced/Rules/TaskProgress.cs) 和 `ServiceTask.Tick`。→ 规则测试。四个字节已经分完，先看[整理提案](#整理提案)的第 3 条。各台电脑能自己算出进度的，不用发，照 [ServiceHeist.cs](../src/RatLab.Advanced/ServiceHeist.cs)。
+4. 进度要让客机看到时改 [TaskProgress.cs](../src/RatLab.Advanced/Rules/TaskProgress.cs) 和 `ServiceTask.Tick`。→ 规则测试。四个字节已经分完，先看[正式进度编码](protocol.md#扩展任务进度)。各台电脑能自己算出进度的，不用发，照 [ServiceHeist.cs](../src/RatLab.Advanced/ServiceHeist.cs)。
 5. 任务锁定时要拦下的交互加进 [GoalLock.cs](../src/RatLab.Advanced/GoalLock.cs) 的 `Paused`。**没人查**。
 6. 要提醒厨师时改 [ServiceAlerts.cs](../src/RatLab.Advanced/ServiceAlerts.cs) 和 [service-alerts.tsv](../src/RatLab.Advanced/Text/service-alerts.tsv)。
-7. [TaskBook.cs](../src/RatLab.Advanced/TaskBook.cs)：`Messages`、`Place`、`Caption`。→ 内容检查。漏了 `Caption` 会显示成旧的厨房门任务的文字。`Describe` 里完成后的状态，**没人查**。
+7. [TaskBook.cs](../src/RatLab.Advanced/TaskBook.cs)：`Messages`、`Place`、`Caption`。→ 内容检查。漏了 `Caption` 会在生成任务文字时抛出异常。`Describe` 里完成后的状态，**没人查**。
 8. [HostOptions.cs](../src/RatLab.Advanced/Settings/HostOptions.cs)：开关、`AllowedGoals`、`GoalChoices`。→ 内容检查。`GoalSummary` 的计数，**没人查**。
 9. 文字写进 [tasks.tsv](../src/RatLab.Advanced/Text/tasks.tsv) 和 `settings.tsv` 的 `pool.x`、`pool.x-note`、`map.goals`，图鉴写进 `ideas.json`。→ 内容检查
 10. 在 6 个手选项覆盖的 15 套重排布局（含「每晚都不一样」的 10 种摆法）和单间扩建里各走一遍，看目标够不够得着。**没人查**。
@@ -145,7 +145,7 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 1. [HostOptions.cs](../src/RatLab.Advanced/Settings/HostOptions.cs)：加 `Option`、一个带 `Requested` 的属性，并在页面里画出来。键名[公开后不能改](compatibility.md#想改的时候怎么做)。文字写进 [settings.tsv](../src/RatLab.Advanced/Text/settings.tsv) 的 `host.x`、`map.x`。→ 内容检查，绑了没画会报错
 2. [Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 的 `StartMatch` 把它读出来，漏了开关能点，进局没效果。→ 内容检查
 3. 房主端存了值的，在 `Plugin.cs` 的 `Exit` 清掉。**没人查**，漏了可能带进下一局。
-4. 客机要知道时，[Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) 的 `TaskFeatures` 加一位，只剩 64 和 128。同时加进 `All`，漏了的话，开着它的那一局整局按原版玩，也没有提示，→ 内容检查。只在职业局有效的，再加进 [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 的 `RoleOnly`，**没人查**。
+4. 客机要知道时，给 [Frame.cs](../src/RatLab.Advanced/Rules/Frame.cs) 的 `TaskFeatures` 分配未用的位并纳入 `All`。1、2、4 为旧试验保留。仅职业局有效的位还要加入 [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 的 `RoleOnly`，并核对[两种状态帧](protocol.md#任务内容与生效顺序)。
 5. [安装说明](install.md)、[英文说明](install.en.md)和[对局计划](playtest.md)里的配置项总数一起改。**没人查**。
 
 ## 技能数值
@@ -169,8 +169,7 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 ## 整理提案
 
-做完这三件，以后加内容要改的地方会少很多。它们各自独立，不做也能照上面的步骤加内容。
+做完这两件，以后加内容要改的地方会少很多。它们各自独立，不做也能照上面的步骤加内容。
 
 1. **一张图只写一处。** 已在 `feat/rooms-single-source-postv1` 写好，首发后合并。[NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在各张地图的实现文件里各有一份，并成一份。
 2. **职业的基本信息收进一张表。** 编号、分组、能否重复、最少几只鼠、冷却写在一起，供 [JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs)、[Cooldowns.cs](../src/RatLab.Advanced/Rules/Cooldowns.cs)、[ChefCooldown.cs](../src/RatLab.Advanced/Rules/ChefCooldown.cs)、[ChefOffer.cs](../src/RatLab.Advanced/Rules/ChefOffer.cs)、[Session.cs](../src/RatLab.Advanced/Network/Session.cs)、[Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 和 [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs) 读取。
-3. **把正式局抽不到的旧试验移出 Advanced。** 有 [SafeSum.cs](../src/RatLab.Advanced/SafeSum.cs)、[WireShuffle.cs](../src/RatLab.Advanced/WireShuffle.cs)、[ServicePour.cs](../src/RatLab.Advanced/ServicePour.cs)、[ServiceSinks.cs](../src/RatLab.Advanced/ServiceSinks.cs)、[MeteredPour.cs](../src/RatLab.Advanced/Rules/MeteredPour.cs)、[FaucetHold.cs](../src/RatLab.Advanced/Rules/FaucetHold.cs) 六个文件，以及 `ServiceTask`、`ServiceGoals`、`TaskBook`、`GoalLock`、`LocalView`、`Restaurant.Hints` 里对应的分支。移走后，任务进度能空出两个字节。模拟局有不少场景在用它们，要一起搬。

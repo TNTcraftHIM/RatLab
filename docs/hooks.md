@@ -306,7 +306,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 ## 隔离试验的接入记录
 
-[联机 Advanced 项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)用 `Compile Remove` 排除 `Trials/**/*.cs`。下面四个分部类合计 13 处注册。[单人练习项目](../extensions/Practice/RatLab.Practice.csproj)显式编入该目录，[离线组合测试](../eng/smoke.ps1)按目录递归选取源码。编入只说明可以测试，玩法仍需对应的试验入口。
+[正式 Advanced](../src/RatLab.Advanced/RatLab.Advanced.csproj) 排除 `Trials/**/*.cs` 和 `Text/pour.tsv`。下表四个分部类共 13 处注册。[单人练习](../extensions/Practice/RatLab.Practice.csproj)和[两种烟测](../eng/smoke.ps1)都定义 `RATLAB_TRIALS`，测试房不定义。[规则测试](../tests/RatLab.Tests/RatLab.Tests.csproj)只从该目录链接 `Trials/Rules/*.cs`。
 
 | 试验分部 | 原生目标和时机 | 次数 |
 | --- | --- | ---: |
@@ -315,17 +315,17 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | [ServicePourHooks](../src/RatLab.Advanced/Trials/ServicePourHooks.cs) | `BeerTapInteractable.CanBeInteractedBy` 与 `__rpc_handler_3004362759` 前缀，`AlcoholInteractable.__rpc_handler_1264822390` 前后缀，酒头与酒流的 `GetText` 后缀 | 6 |
 | [ServiceSinksHooks](../src/RatLab.Advanced/Trials/ServiceSinksHooks.cs) | `SinkOverflow.Update` 转译器，`OpenFaucetInteractable.CanBeInteractedBy` 前缀和 `__rpc_handler_1907421309` 前后缀 | 4 |
 
-这 13 处注册共用 11 个原版目标。其中 `SinkOverflow.Update` 仍被正式任务锁使用，水龙头和酒头的两个 RPC 处理器仍被破坏进度使用。排除试验后，独立目标减少 8 个。`Computer.GeneratePuzzles`、`PushableBottle.InteractionTime`、`PushableBottle.GetText`、`PushableBottle.GetStatusBarText` 四处在项目中单独排除。下列记录也包括未移出联机项目的共享代码。
+这 13 处注册共用 11 个原版目标。其中 `SinkOverflow.Update` 仍被正式任务锁使用，水龙头和酒头的两个 RPC 处理器仍被破坏进度使用。排除试验后，独立目标减少 8 个。`Computer.GeneratePuzzles`、`PushableBottle.InteractionTime`、`PushableBottle.GetText`、`PushableBottle.GetStatusBarText` 四处在项目中单独排除。
 
-- 门缝、两桌吹烛、接酒、两边放水保留编号 1003～1006。仅独立测试使用 `ServiceTask.DrawExperimental`。正式抽签与查询都排除这些编号。
-- [厨房门](../src/RatLab.Advanced/ServiceGoals.cs)按同两扇门的小开角度和持续时长判定。[两桌吹烛](../src/RatLab.Advanced/TableCandles.cs)按桌型分别计数。
-- [保险箱合计](../src/RatLab.Advanced/SafeSum.cs)仍提供状态。缺位试验依赖上表中的纸条 RPC 后缀与有效对局帧。核对纸张、题面字形以及换局清理。
+- 门缝、两桌吹烛、接酒、两边放水的编号 1003～1006 留给旧试验。仅在 `RATLAB_TRIALS` 下可通过 [ServiceTask.DrawExperimental](../src/RatLab.Advanced/Trials/ServiceTask.Trials.cs) 进入。正式任务不登记这些编号。
+- [厨房门](../src/RatLab.Advanced/Trials/ServiceGoalsHooks.cs)按同两扇门的小开角度和持续时长判定。[两桌吹烛](../src/RatLab.Advanced/Trials/TableCandles.Trials.cs)用 [TablePair](../src/RatLab.Advanced/Trials/Rules/TablePair.cs) 分桌型计数。
+- [保险箱合计](../src/RatLab.Advanced/Trials/SafeSum.cs)仍提供状态。缺位试验依赖上表中的纸条 RPC 后缀与有效对局帧。核对纸张、题面字形以及换局清理。
 - [酒瓶重量变化](../src/RatLab.Advanced/BottleWeight.cs)在每次读取提示和时长时按同一局号取档。实机需让两只鼠先后接手，核对读条时长、松手保留、锁定暂停和最终计分。
-- [两边放水](../src/RatLab.Advanced/ServiceSinks.cs)使用编号 1006。房主在 `ToggleOpenFaucetServerRpc` 对应的请求处理前核对身体引用并恢复读取位置。开水沿用原版警报。只有两边同开时[累计时间](../src/RatLab.Advanced/Rules/FaucetHold.cs)，每满一秒同步两个水槽的 `FillAmountVar`，累计满 8 秒关水。若「世界」提前结算，返回受牌鼠署名前复用同一关阀操作，失效或无写权的那侧跳过。见[收尾审计](research/task-extension-audit.md)。未抽中时沿用原版水槽逻辑。
-- [别让这杯溢了](../src/RatLab.Advanced/ServicePour.cs)使用编号 1005，与原版放空啤酒互斥。入池前要求一座可用吧台、三个关着的酒头和各自独立的酒流组件。同一网络对象可能挂有多个组件，按组件引用区分。原版 `ToggleOpenServerRpc` 会写 `BeerTapGoal.CompletedBy`，接酒改由房主记录最后关阀的鼠，若由厨师关完则记该阀的开阀鼠。扣星和计分仍由原版处理。
-- [接酒计量](../src/RatLab.Advanced/Rules/MeteredPour.cs)先结清原来开着的酒头，再处理本次开关或喝酒。酒量超过 100 格但未溢出时，原版 `DrinkServerRpc` 每口加 0.2 醉意。只计算到满醉为止的增量，每口最多扣 15 格，喝酒本身不能交杯。复核角色引用、醉意、原版帽子解锁和音效，再看任务书与短清单是否一起刷新。
+- [两边放水](../src/RatLab.Advanced/Trials/ServiceSinks.cs)使用编号 1006。房主在 `ToggleOpenFaucetServerRpc` 对应的请求处理前核对身体引用并恢复读取位置。开水沿用原版警报。只有两边同开时[累计时间](../src/RatLab.Advanced/Trials/Rules/FaucetHold.cs)，每满一秒同步两个水槽的 `FillAmountVar`，累计满 8 秒关水。若「世界」提前结算，返回受牌鼠署名前复用同一关阀操作，失效或无写权的那侧跳过。见[收尾审计](research/task-extension-audit.md)。未抽中时沿用原版水槽逻辑。
+- [别让这杯溢了](../src/RatLab.Advanced/Trials/ServicePour.cs)使用编号 1005，与原版放空啤酒互斥。入池前要求一座可用吧台、三个关着的酒头和各自独立的酒流组件。同一网络对象可能挂有多个组件，按组件引用区分。原版 `ToggleOpenServerRpc` 会写 `BeerTapGoal.CompletedBy`，接酒改由房主记录最后关阀的鼠，若由厨师关完则记该阀的开阀鼠。扣星和计分仍由原版处理。
+- [接酒计量](../src/RatLab.Advanced/Trials/Rules/MeteredPour.cs)先结清原来开着的酒头，再处理本次开关或喝酒。酒量超过 100 格但未溢出时，原版 `DrinkServerRpc` 每口加 0.2 醉意。只计算到满醉为止的增量，每口最多扣 15 格，喝酒本身不能交杯。复核角色引用、醉意、原版帽子解锁和音效，再看任务书与短清单是否一起刷新。
 - [电脑题型](../src/RatLab.Advanced/ComputerVariants.cs)写入 `ComputerPuzzle` 的题面缓存 `txt`、操作数 `InputA` 和 `InputB` 以及答案 `Result`。原版 `Computer.Update` 用 `GetText()` 将题面写到 `PuzzleTextVar`，`SubmitAnswerServerRpc` 按 `Result` 核对输入。私有缓存不可用时整组保留原题。实测时在客机核对题面与整除斜杠，在房主核对答题进度和锁机期间的暂停。
-- [咬线换位](../src/RatLab.Advanced/WireShuffle.cs)核对四个已生成的 `CutCableInteractable`。四种 `Cable` 颜色必须齐全且不重复。每条整线和断线应共用该色的 `MeshRenderer.sharedMaterial`，四种材质各不相同。按开局快照重排 `Cable` 和这两处材质引用。原生提示和判题读取相同的 `Cable`。整线、断线和铜头的局部姿态、网格、碰撞与联网编号不变，铜头材质不改，显隐仍由原版控制。
+- [咬线换位](../src/RatLab.Advanced/Trials/WireShuffle.cs)核对四个已生成的 `CutCableInteractable`。四种 `Cable` 颜色必须齐全且不重复。每条整线和断线应共用该色的 `MeshRenderer.sharedMaterial`，四种材质各不相同。按开局快照重排 `Cable` 和这两处材质引用。原生提示和判题读取相同的 `Cable`。整线、断线和铜头的局部姿态、网格、碰撞与联网编号不变，铜头材质不改，显隐仍由原版控制。
 - [房主会话](../src/RatLab.Advanced/Network/Session.cs)在首帧前只调用一次 [LocalView.ApplyWires](../src/RatLab.Advanced/LocalView.cs)。失败时清除本局咬线位并提示房主。客机首帧早于原件时，随同局后续帧补齐。另测先收到断线事件、再补齐配色。复位时只还原仍存在的原件颜色和整线、断线材质，不能复活已断的线或清空完成者。
 
 ## 更新后复核

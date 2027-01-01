@@ -1390,7 +1390,7 @@ static void CheckGoalLock(List<Hook> patches)
             $"{type}.Update must still set {field} to true under GoalLock.");
         if (type == "BeerTapGoal")
         {
-            Calls(gate.Handler, "System.Boolean RatLab.Advanced.ServicePour::Owns(BeerTapGoal)", hasThis: false);
+            Calls(gate.Handler, "System.Boolean RatLab.Advanced.GoalLock::CanAdvance(IGameGoalObject)", hasThis: false);
             Require(update.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
                 i.Operand is FieldReference { FullName: "System.Single BeerTapGoal::TimeOpenAmount" }),
                 "Recheck where native beer progress is advanced.");
@@ -1498,7 +1498,6 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         i.Operand is Instruction skip && skip.Offset > customDraw.Offset),
         "The shared draw must skip unconfirmed participants before checking the expanded pool.");
     var valid = plugin.GetType("RatLab.Advanced.Session").Methods.Single(m => m.Name == "ValidMatch");
-    Calls(valid, "System.Boolean RatLab.Advanced.TaskProgress::Valid(System.Int32)", hasThis: false);
     foreach (var path in new[] { valid, cards.Methods.Single(m => m.Name == "Receive") })
         Calls(path, "System.Boolean RatLab.Advanced.TaskProgress::ValidMatch(System.Int32)", hasThis: false);
     var receive = plugin.GetType("RatLab.Advanced.LocalView").Methods.Single(m => m.Name == "Receive");
@@ -1506,11 +1505,15 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Require(cards.Interfaces.Any(i => i.InterfaceType.FullName == "IGameGoalObject"),
         "The expanded goals must implement the game's native completion and player credit contract.");
     var codes = game.GetType("GameGoal").Fields.Where(f => f.HasConstant).Select(f => Convert.ToInt32(f.Constant)).ToArray();
-    foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004),
-        ("Pour", 1005), ("Sinks", 1006), ("Heist", 1007), ("Relight", 1008), ("Paper", 1009),
+    foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002),
+        ("Heist", 1007), ("Relight", 1008), ("Paper", 1009),
         ("Flour", 1010), ("Napkins", 1011) })
         Require(!codes.Contains(id) && cards.Fields.Any(f => f.Name == name && f.Constant is int code && code == id),
             $"Recheck the reserved {name} goal ID against the installed game.");
+    // 旧试验号不再登记，仍不能复用。
+    foreach (int id in Enumerable.Range(1003, 4))
+        Require(!codes.Contains(id) && !cards.Fields.Any(f => f.Constant is int code && code == id),
+            $"Keep retired goal ID {id} unused.");
     var all = RequireHook(patches, "System.Collections.Generic.List`1<GameGoal> GameManager::GetAllGoals()",
         "HarmonyPostfix", "ServiceTask");
     var objectForGoal = RequireHook(patches, "IGameGoalObject GameManager::GetObjectForGoal(GameGoal)",
@@ -1519,21 +1522,21 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     const int livePool = 1987;
     var pool = plugin.GetType("RatLab.Advanced.GoalPool");
     var entry = cards.Methods.Single(m => m.FullName == draw);
-    var call = Calls(entry, cards.Methods.Single(m => m.Name == "DrawCore").FullName, hasThis: false)[0];
-    var experimental = Argument(call, 2);
+    var call = Calls(entry, "System.Void RatLab.Advanced.ServiceTask::DrawCore(GameManager,RatLab.Advanced.GoalPool,System.Boolean)",
+        hasThis: false)[0];
+    var practice = Argument(call, 2);
     Require(pool.Fields.Single(f => f.Name == "Heist").Constant is 64 && pool.Fields.Single(f => f.Name == "Relight").Constant is 128 &&
         pool.Fields.Single(f => f.Name == "Paper").Constant is 256 &&
         pool.Fields.Single(f => f.Name == "Flour").Constant is 512 && pool.Fields.Single(f => f.Name == "Napkins").Constant is 1024 &&
         pool.Fields.Single(f => f.Name == "All").Constant is livePool &&
-        LoadInt(experimental) == 0 && LoadInt(Argument(call, 3)) == 0 &&
-        experimental.Previous?.OpCode.Code == Code.And && experimental.Previous.Previous?.Operand is livePool,
+        !pool.Fields.Any(f => f.Name is "Doors" or "Candles" or "Pour" or "Sinks") &&
+        LoadInt(practice) == 0 && practice.Previous?.OpCode.Code == Code.And && practice.Previous.Previous?.Operand is livePool,
         "Only the seven live tasks may enter a regular draw.");
     var selected = cards.Methods.Single(m => m.Name == "Selected");
     foreach (var path in new[] { all.Handler, objectForGoal.Handler, selected })
         Calls(path, cards.Methods.Single(m => m.Name == "IsCustom").FullName, hasThis: false);
-    foreach (string type in new[] { "TableCandles", "Relight", "ServicePour", "ServiceSinks" })
-        Calls(plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == "get_Selected"),
-            selected.FullName, hasThis: false);
+    var relightTask = plugin.GetType("RatLab.Advanced.Relight");
+    Calls(relightTask.Methods.Single(m => m.Name == "get_Selected"), selected.FullName, hasThis: false);
     Require(objectForGoal.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
         objectForGoal.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.FullName == "IGameGoalObject&"),
         "The client and host must resolve the same custom goal object on repeated lookups.");
@@ -1552,17 +1555,16 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         "HarmonyPostfix", "TableCandles");
     Require(candles.Handler.ReturnType.MetadataType == MetadataType.Boolean,
         "The candle prefix must be able to skip native extinguishing.");
-    var extinguish = CheckActorRequest(candles.Original, "ExtinguishServerRpc", candles.Handler);
+    var relight = relightTask.Methods.Single(m => m.Name == "Receive");
+    var extinguish = CheckActorRequest(candles.Original, "ExtinguishServerRpc", relight);
     const string sound = "System.Void CandleInteractable::PlayExtinguishEffectClientRpc()";
     const string increment = "System.Void ExtinguishCandlesGoal::AddExtinguishedCandleServerRpc(Unity.Netcode.NetworkBehaviourReference)";
     Calls(extinguish, sound);
     Calls(extinguish, increment);
-    var relight = plugin.GetType("RatLab.Advanced.Relight").Methods.Single(m => m.Name == "Receive");
-    foreach (var handler in new[] { candles.Handler, relight })
-    {
-        Calls(handler, sound);
-        Calls(handler, increment, 0);
-    }
+    Calls(candles.Handler, sound, 0);
+    Calls(candles.Handler, increment, 0);
+    Calls(relight, sound);
+    Calls(relight, increment, 0);
     CheckRelight(candles.Handler, offer.Handler, light.Handler, relight);
     var microwave = RequireHook(patches, "System.Void MicrowaveTimerInteractable::__rpc_handler_2804497390" + input,
         "HarmonyPostfix", "ServiceGoals", hasThis: false);
@@ -1724,7 +1726,6 @@ static void CheckRelight(MethodDefinition blow, MethodDefinition offer, MethodDe
     // 检查所有可用的原版桌烛，不再按长桌过滤。法阵和装饰浮烛不在此类型内。
     var scan = Method("Relight", "Scan");
     Calls(scan, "!!0[] UnityEngine.Object::FindObjectsByType<CandleInteractable>(UnityEngine.FindObjectsSortMode)", hasThis: false);
-    Calls(scan, Method("TableCandles", "Table").FullName, 0, hasThis: false);
     Call(scan, "TableCandles", "HasCollider");
     foreach (var path in new[] { scan, Method("Relight", "Ready"), Method("ServiceAlerts", "Notify"), Method("TaskBook", "Candles") })
         Call(path, "Relight", "get_Required");
@@ -2149,8 +2150,22 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     MethodDefinition Local(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
 
-    foreach (string name in new[] { "ComputerVariants", "ComputerQuestions", "BottleWeight" })
+    foreach (string name in new[] { "ComputerVariants", "ComputerQuestions", "BottleWeight", "WireShuffle", "SafeSum",
+        "ServicePour", "MeteredPour", "ServiceSinks", "FaucetHold", "TablePair", "DiningTable" })
         Require(plugin.GetType("RatLab.Advanced." + name) == null, $"Practice-only {name} must stay out of Advanced.");
+    Require(!plugin.Resources.Any(r => r.Name == "RatLab.pour.tsv"), "Keep the experimental pour strings out of Advanced.");
+    // 共用类型保留正式入口，不能把试验专用的分部类一并打包。
+    foreach (var (type, methods) in new[]
+    {
+        ("ServiceTask", new[] { "get_Experimental", "DrawExperimental", "ExperimentalProgress" }),
+        ("TaskProgress", new[] { "Pack", "Valid", "Doors", "Pour" }),
+        ("TaskBook", new[] { "TrialText", "Pour", "Sinks" }),
+        ("ServiceGoals", new[] { "CanUseDoors", "FindDoors", "ReadDoors" }),
+        ("TableCandles", new[] { "Table", "get_Selected", "Scan", "BlowTrial", "OfferTrial" }),
+        ("LocalView", new[] { "ApplyWires" })
+    })
+        foreach (var method in plugin.GetType("RatLab.Advanced." + type).Methods)
+            Require(!methods.Contains(method.Name), $"Trial-only {method.FullName} must stay out of Advanced.");
     var valves = CheckValveKicks(plugin, patches);
     foreach (var patch in patches.Where(p => !valves.Contains(p)))
         Require(patch.Original.DeclaringType.Name is not ("PostIt" or "SafeButtonInteractable" or
@@ -2163,7 +2178,10 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     var receive = Local("LocalView", "Receive");
     var phone = Local("LocalView", "ApplyPhone");
     var features = plugin.GetType("RatLab.Advanced.TaskFeatures");
-    Require(features.Fields.Single(f => f.Name == "Phone").Constant is (ushort)8 &&
+    Require(features.Fields.Single(f => f.Name == "Cables").Constant is (ushort)1 &&
+        features.Fields.Single(f => f.Name == "Bottle").Constant is (ushort)2 &&
+        features.Fields.Single(f => f.Name == "Notes").Constant is (ushort)4 &&
+        features.Fields.Single(f => f.Name == "Phone").Constant is (ushort)8 &&
         features.Fields.Single(f => f.Name == "CageCheck").Constant is (ushort)16 &&
         features.Fields.Single(f => f.Name == "FastPoison").Constant is (ushort)32 &&
         features.Fields.Single(f => f.Name == "PoisonTraps").Constant is (ushort)64 &&
@@ -2212,18 +2230,9 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
             LoadsField(i.Previous?.Previous, "System.String PhoneInteractable::InputtedCode") &&
             i.Next?.Operand is MethodReference { Name: "op_Equality" }),
             $"Recheck native phone input comparison against {number}.");
-    var wires = Local("LocalView", "ApplyWires");
-    Calls(receive, wires.FullName, hasThis: false);
-    Calls(receive, "System.Void RatLab.Advanced.SafeSum::Apply()", hasThis: false);
-    Require(Calls(wires, guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_1 &&
-        features.Fields.Single(f => f.Name == "Bottle").Constant is (ushort)2 &&
-        Calls(Local("SafeSum", "Apply"), guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_4,
-        "Keep the cable and safe bits at 1 and 4 and reserve the old bottle bit at 2.");
-
     var colors = game.GetType("CableColor").Fields.Where(f => f.HasConstant).OrderBy(f => Convert.ToInt32(f.Constant));
     Require(colors.Select(f => $"{f.Name}={f.Constant}").SequenceEqual(new[] { "Red=0", "Blue=1", "Green=2", "Purple=3" }),
-        "WireShuffle indexes its four cable paths by native CableColor.");
-    Calls(wires, "System.Boolean RatLab.Advanced.WireShuffle::Apply(System.Byte)", hasThis: false);
+        "Recheck the four native cable colors.");
     var cut = Native("CutCableInteractable", "TryCutCableServerRpc");
     var check = Calls(cut, "System.Boolean ElectricalBox::IsCorrectCable(CableColor)")[0];
     Require(LoadsField(check.Previous, "CableColor CutCableInteractable::Cable") &&
@@ -2242,15 +2251,10 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     Calls(Native("PushableBottle", "CompleteStatusInteraction"),
         "System.Void PushableBottle::PushBottleServerRpc(Unity.Netcode.NetworkBehaviourReference)");
 
-    var total = Local("SafeSum", "Total");
-    var append = Local("SafeSum", "Append");
-    Calls(Local("TaskBook", "Refresh"), total.FullName, hasThis: false);
-    Calls(append, total.FullName, hasThis: false);
-    Calls(Local("Restaurant", "ClueHint"), append.FullName, hasThis: false);
     var submit = Calls(Native("SafeButtonInteractable", "CompleteInstantInteraction"),
         "System.Void SafeInteractable::AddToCodeServerRpc(Unity.Netcode.NetworkBehaviourReference,System.String)")[0];
     Require(LoadsField(submit.Previous, "System.String SafeButtonInteractable::Number"),
-        "Safe input must still submit the native key digit, independently of the displayed sum.");
+        "Safe input must still submit the native key digit.");
 }
 
 static void CheckVictory(MethodDefinition original)
@@ -3312,7 +3316,7 @@ static void CheckTuning(ModuleDefinition plugin)
     foreach (var (type, name, onOpen) in new[]
     {
         ("LocalView", "ResetCards", true), ("DuelView", "Clear", true),
-        ("WireShuffle", "Reset", false), ("SafeSum", "Reset", false), ("PhoneDial", "Reset", false)
+        ("PhoneDial", "Reset", false)
     })
     {
         var cleanup = Method(type, name);

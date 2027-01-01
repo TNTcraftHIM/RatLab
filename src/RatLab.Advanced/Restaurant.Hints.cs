@@ -151,8 +151,10 @@ internal static partial class Restaurant
         string clue = ClueText(goal);
         if (clue.Length != 0)
             __result += " <size=70%>· " + clue + "</size>";
+#if RATLAB_TRIALS
         if (goal == GameGoal.OpenSafe && !preferShort)
             SafeSum.Append(ref __result);
+#endif
     }
 
     internal static string ClueText(GameGoal goal)
