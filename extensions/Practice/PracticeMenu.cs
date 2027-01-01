@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace RatLab.Practice;
 
-internal static class PracticeMenu
+internal static partial class PracticeMenu
 {
     private const float Width = 1240, Height = 868, Margin = 32;
     private const float ListX = 340, ListY = 118, ListHeight = 556;
@@ -120,13 +120,13 @@ internal static class PracticeMenu
         }
     }
 
-    private static void Build(PauseScreen pause)
+    private static void BuildSheet(PauseScreen pause, string name)
     {
         Hide();
         HudArt.DestroyOwned(_root);
         _language = TextTable.Language;
         _paper = GameCanvas.instance.GetScreen<StartScreen>().HostButton.GetComponent<Image>().sprite;
-        _root = HudArt.Rect(pause.transform, "Practice menu", HudArt.Mid, 0, 0, 0, 0);
+        _root = HudArt.Rect(pause.transform, name, HudArt.Mid, 0, 0, 0, 0);
         _root.anchorMin = Vector2.zero;
         _root.anchorMax = Vector2.one;
         HudArt.Paint(_root, null, new Color32(26, 16, 12, 145)).raycastTarget = true;
@@ -134,7 +134,13 @@ internal static class PracticeMenu
         HudArt.Paint(Rect(_sheet, "Shadow", 6, 9, Width, Height), _paper, new Color32(12, 6, 3, 150));
         Paper(_sheet, "Edge", 0, Ink);
         Paper(_sheet, "Cream", 6, Milk);
+        _list = _actions = null;
+        _tools = Array.Empty<Control>();
+    }
 
+    private static void Build(PauseScreen pause)
+    {
+        BuildSheet(pause, "Practice menu");
         var ribbon = Rect(_sheet, "Practice room", Margin - 6, 28, 292, 78);
         ribbon.localRotation = Quaternion.Euler(0, 0, 1.6f);
         HudArt.Ribbon(GameCanvas.instance.GetScreen<GameScreen>(), ribbon, Gold);
@@ -173,8 +179,6 @@ internal static class PracticeMenu
         Label(stamp, "Caption", Copy["current"], 10, 0, 138, 46, 24, Stamp, TextAlignmentOptions.Center);
         _current = Label(_sheet, "Current lesson", "", 210, 697, 388, 68, 31, Ink);
         _navigation = Label(_sheet, "Navigation", "", 612, 700, 596, 63, 22, Brown, TextAlignmentOptions.Right);
-        _list = _actions = null;
-        _tools = Array.Empty<Control>();
     }
 
     private static void ShowPage()
@@ -298,6 +302,14 @@ internal static class PracticeMenu
         _refreshAt = 0;
     }
 
+    private static void FitSheet()
+    {
+        var area = _root.rect;
+        var scale = Vector3.one * Mathf.Min(area.width * .96f / Width, area.height * .94f / Height);
+        if (_sheet.localScale != scale)
+            _sheet.localScale = scale;
+    }
+
     internal static void Draw()
     {
         if (!PracticeHub.Open || !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not PauseScreen pause)
@@ -328,10 +340,7 @@ internal static class PracticeMenu
         if (PageChanged)
             ShowPage();
         HudArt.Set(_instruction, PracticeHub.MapFailed ? Room.Lessons["map.failed"] : _heading);
-        var area = _root.rect;
-        var scale = Vector3.one * Mathf.Min(area.width * .96f / Width, area.height * .94f / Height);
-        if (_sheet.localScale != scale)
-            _sheet.localScale = scale;
+        FitSheet();
         _resume.Draw(Wheat, Ink, Gold);
         _back.Draw(Wheat, Ink, Gold);
         _previous.Draw(Wheat, Wheat, Gold);
