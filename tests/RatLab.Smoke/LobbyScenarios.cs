@@ -965,7 +965,7 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Toggles["两台微波炉同时运转"] &&
                 UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && UiProbe.Toggles[RelightChinese] &&
-                UiProbe.Toggles["去洗手间抽纸"] && UiProbe.Toggles[FlourChinese] && UiProbe.Toggles[NapkinsChinese],
+                UiProbe.Toggles["从抽纸架抽纸"] && UiProbe.Toggles[FlourChinese] && UiProbe.Toggles[NapkinsChinese],
                 "an incoming preset refreshes all seven approved choices");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();

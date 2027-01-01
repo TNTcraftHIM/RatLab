@@ -161,7 +161,7 @@
   },
   {
     "kind": "可拿取组件",
-    "name": "纸团",
+    "name": "厕纸",
     "id": "Propje",
     "roles": "资源",
     "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · Cloggable · NetworkRigidbody",
@@ -185,7 +185,7 @@
   },
   {
     "kind": "机关与其他",
-    "name": "鼠笼",
+    "name": "笼子",
     "id": "RatCage",
     "roles": "资源",
     "detail": "NetworkObject · TrapRatInteractable · NetworkTransform",

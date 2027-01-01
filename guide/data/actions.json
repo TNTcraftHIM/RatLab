@@ -16,7 +16,7 @@
     "source": "BeerTapInteractable.ToggleOpenServerRpc"
   },
   {
-    "name": "按服务铃",
+    "name": "按铃铛",
     "id": "BellInteractable",
     "kind": "任务机关",
     "roles": "老鼠",
@@ -48,7 +48,7 @@
     "source": "BulletInteractable.CompleteInstantInteraction"
   },
   {
-    "name": "从外面开鼠笼",
+    "name": "从外面开笼子",
     "id": "CageDoorInteractable",
     "kind": "捕捉与救援",
     "roles": "老鼠",
@@ -60,7 +60,7 @@
     "id": "CandleInteractable",
     "kind": "任务机关",
     "roles": "老鼠",
-    "detail": "老鼠随时可以点按吹灭还亮着的普通桌烛。提前吹灭也计数，任务揭晓后才检查是否扣星。法阵茶蜡另算。",
+    "detail": "老鼠随时可以点按熄灭还亮着的普通桌烛。提前熄灭也计数，任务揭晓后才检查是否扣星。法阵茶蜡另算。",
     "source": "CandleInteractable.CanBeInteractedBy / ExtinguishServerRpc / ExtinguishCandlesGoal"
   },
   {

@@ -10,7 +10,7 @@ internal static partial class Scenarios
     private const GameGoal Heist = (GameGoal)1007, Relight = (GameGoal)1008, Paper = (GameGoal)1009;
     private const GameGoal Flour = (GameGoal)1010, Napkins = (GameGoal)1011;
     private const string FlourChinese = "割面粉袋", FlourEnglish = "Cut flour sacks";
-    private const string NapkinsChinese = "烧餐巾", NapkinsEnglish = "Burn napkins";
+    private const string NapkinsChinese = "烧厕纸团", NapkinsEnglish = "Burn paper balls";
     private const string HeistChinese = "偷走戒指和预订牌", HeistEnglish = "Steal the ring and reserved sign";
     private const string RelightChinese = "回头点灯", RelightEnglish = "Relight the candles";
 
@@ -126,7 +126,7 @@ internal static partial class Scenarios
                 Require(screen.CompletedText == $"{name} hat den {noun} geöffnet!" && screen.RemainingText == "2 left",
                     $"safe site {safe} changes the German location only before inserting the player name");
                 screen.ShowGoalCompletedMessage(GameGoal.PushBottle, 3, name);
-                string expected = bottle is 37 or 38 ? $"{name} knocked over an expensive wine bottle!" :
+                string expected = bottle is 37 or 38 ? $"{name} pushed over an expensive bottle!" :
                     $"{name} hat eine teure Flasche vom Barregal geschoben!";
                 Require(screen.CompletedText == expected && screen.RemainingText == "3 left",
                     $"bottle site {bottle} drops the shelf reference only when moved and leaves the task count intact");
@@ -185,7 +185,7 @@ internal static partial class Scenarios
                 messages.Inject(0, WithPlan(snapshot, 97));
                 Game.SetGoals(GameGoal.PushBottle, GameGoal.PlayTape, GameGoal.SleepingPill);
                 Require(GameGoal.PushBottle.GetGoalLocation() == Location.MainRestaurant &&
-                    GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText().Contains("Knock the bottle over <size=70%>(MainRestaurant)"),
+                    GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText().Contains("Push the bottle over <size=70%>(MainRestaurant)"),
                     "a new placement moves the bottle from the kitchen to the dining room");
                 messages.Inject(0, WithPlan(snapshot, 0));
                 Require(GameGoal.PushBottle.GetGoalLocation() == Location.Bar &&
@@ -230,16 +230,16 @@ internal static partial class Scenarios
             };
             string title = "• " + (goal switch
             {
-                GameGoal.RingBell => "Ring the service bell repeatedly",
+                GameGoal.RingBell => "Ring the bell a lot",
                 GameGoal.OpenSafe => "Open the safe",
-                GameGoal.PushBottle => "Knock the bottle over",
+                GameGoal.PushBottle => "Push the bottle over",
                 _ => goal.ToString()
             });
             string clue = goal switch
             {
-                GameGoal.SleepingPill => " <size=70%>· Pill starts in BackOffice</size>",
-                GameGoal.PlayTape => " <size=70%>· Tape starts in StorageRoom</size>",
-                GameGoal.OpenSafe => " <size=70%>· Code notes start in BackOffice</size>",
+                GameGoal.SleepingPill => "Sleeping pill: BackOffice",
+                GameGoal.PlayTape => "Haunted tape: StorageRoom",
+                GameGoal.OpenSafe => "Sticky notes: BackOffice",
                 _ => ""
             };
             var rest = stock.Where(other => other != goal).Take(3).ToArray();
@@ -254,8 +254,9 @@ internal static partial class Scenarios
             else
                 Game.SetGoals(rest[1], goal, rest[2]);
             page.Update();
-            Require(goal.GetGoalLocation() == room && page.GoalText == title + clue + "\n<i>" + room &&
-                screen.GetGoalsText().Contains(title + $" <size=70%>({room})</size>" + clue) &&
+            string card = clue == "" ? "" : $"\n<i>{clue}</i>", list = clue == "" ? "" : $" <size=70%>({clue})</size>";
+            Require(goal.GetGoalLocation() == room && page.GoalText == title + card + "\n<i>" + room &&
+                screen.GetGoalsText().Contains(title + $" <size=70%>({room})</size>" + list) &&
                 PlanElement.GetGoalText(goal, true) == title,
                 $"plan 58 reveals {goal} at {room} on Tab and the short list without adding item clues to scouting");
             if (!Game.IsHost)
@@ -285,15 +286,15 @@ internal static partial class Scenarios
         }
         if (plan == 58)
         {
-            Check(GameGoal.SleepingPill, Location.BackOffice, "Original office", "Pill starts in Original office");
-            Check(GameGoal.PlayTape, Location.StorageRoom, "Original storage", "Tape starts in Original storage");
-            Check(GameGoal.OpenSafe, Location.BackOffice, "Original office", "Code notes start in Original office");
+            Check(GameGoal.SleepingPill, Location.BackOffice, "Original office", "Sleeping pill: Original office");
+            Check(GameGoal.PlayTape, Location.StorageRoom, "Original storage", "Haunted tape: Original storage");
+            Check(GameGoal.OpenSafe, Location.BackOffice, "Original office", "Sticky notes: Original office");
             Check(GameGoal.OpenSafe, Location.StorageRoom, "Original storage");
         }
         else
         {
-            Check(GameGoal.SleepingPill, Location.StorageRoom, "Original storage", "Pill starts in Original storage");
-            Check(GameGoal.PlayTape, Location.BackOffice, "Original office", "Tape starts in Original office");
+            Check(GameGoal.SleepingPill, Location.StorageRoom, "Original storage", "Sleeping pill: Original storage");
+            Check(GameGoal.PlayTape, Location.BackOffice, "Original office", "Haunted tape: Original office");
             Check(GameGoal.OpenSafe, Location.BackOffice, "Original office");
         }
         TaskScene.RoomName = null;
@@ -438,7 +439,7 @@ internal static partial class Scenarios
             MatchOption("GoalRelight").Value = MatchOption("GoalPaper").Value =
             MatchOption("GoalFlour").Value = MatchOption("GoalNapkins").Value = true;
         Draw();
-        string[] pool = { "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, "去洗手间抽纸", RelightChinese,
+        string[] pool = { "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, "从抽纸架抽纸", RelightChinese,
             FlourChinese, NapkinsChinese };
         Require(pool.All(key => UiProbe.Toggles[key]) && !UiProbe.Toggles.ContainsKey("扩展任务优先"),
             "the saved pool shows the seven approved tasks without the retired switch");
@@ -748,12 +749,12 @@ internal static partial class Scenarios
                 "heist replaces one opening goal without changing the budget, safe, tape or spare");
             Require(ring.CanBeInteractedBy(Runner) && sign.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Chef) &&
                 !Game.GoalIsActive(GameGoal.StealRing) && !Game.GoalIsActive(GameGoal.StealReservedSign) &&
-                Brief().Contains("偷回戒指和预订牌 0/2") && PlanElement.GetGoalText(Heist, false, true).Contains("MainRestaurant") &&
+                Brief().Contains("偷走戒指和预订牌并带回鼠窝 0/2") && PlanElement.GetGoalText(Heist, false, true).Contains("MainRestaurant") &&
                 TaskScene.Nearest(Heist, Vector3.zero) == ring && TaskScene.Nearest(Heist, sign.transform.position) == sign,
                 "both stock pickup gates open for rats without activating either single goal");
             var plan = new PlanElement { MyGoal = Heist };
             plan.Update();
-            Require(plan.GoalText.Contains("戒指在BackOffice，预订牌在MainRestaurant") &&
+            Require(plan.GoalText.Contains("戒指位置：BackOffice，预订牌位置：MainRestaurant") &&
                 plan.GoalText.EndsWith("\n<i>Multiple", StringComparison.Ordinal),
                 "different starting rooms are both named on the revealed card");
             ring.StartInteract(Runner);
@@ -766,7 +767,7 @@ internal static partial class Scenarios
             plan.Update();
             plan.Update();
             Require(ring.Drops == 1 && !Runner.HeldObject && Game.RestaurantRatingVar.Value == 3 && Game.GoalCredits.Count == 0 &&
-                Brief().Contains("把预订牌偷回鼠窝 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign && plan.Updates == 2 &&
+                Brief().Contains("偷走预订牌并带回鼠窝 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign && plan.Updates == 2 &&
                 Heist.GetGoalLocation() == Location.MainRestaurant && plan.GoalText.EndsWith("\n<i>MainRestaurant", StringComparison.Ordinal) &&
                 !plan.GoalText.Contains("BackOffice"),
                 "the first trip frees the rat, updates the card once and directs the scout to the sign without scoring");
@@ -784,7 +785,7 @@ internal static partial class Scenarios
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
             S.Terms["label_game_goals_left"] = "[amount] left";
             screen.ShowGoalCompletedMessage(Heist, 2, "Rat A");
-            Require(screen.CompletedText.Contains("Rat A送回了最后一件") && screen.RemainingText == "2 left",
+            Require(screen.CompletedText.Contains("Rat A 偷走了戒指和预订牌") && screen.RemainingText == "2 left",
                 "the completion message keeps the last courier and native remaining count");
 
             ring.InNest = sign.InNest = false;
@@ -809,7 +810,7 @@ internal static partial class Scenarios
             Tick(Time.time + lockSeconds);
             SettleService();
             plan.Update();
-            Require(Brief().Contains("把戒指偷回鼠窝 1/2") && TaskScene.Nearest(Heist, sign.transform.position) == ring &&
+            Require(Brief().Contains("偷走戒指并带回鼠窝 1/2") && TaskScene.Nearest(Heist, sign.transform.position) == ring &&
                 Heist.GetGoalLocation() == Location.BackOffice && plan.GoalText.EndsWith("\n<i>BackOffice", StringComparison.Ordinal) &&
                 !plan.GoalText.Contains("MainRestaurant"),
                 "sign first directs the scout to the ring after unlocking");
@@ -852,7 +853,7 @@ internal static partial class Scenarios
             AsGuest(Fighter, messages =>
             {
                 SokLoc.instance.CurrentLanguage = "English";
-                Require(Brief().Contains("reserved sign to the nest 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign &&
+                Require(Brief().Contains("Steal reserved sign and bring it to the nest 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign &&
                     Heist.GetGoalLocation() == Location.MainRestaurant &&
                     sign.CanBeInteractedBy(Fighter), "the guest reads the native item positions and sees the remaining pickup");
                 sign.InNest = true;
@@ -864,23 +865,23 @@ internal static partial class Scenarios
                 messages.Inject(0, WithPlan(snapshot, 0));
                 var card = new PlanElement { MyGoal = Heist };
                 card.Update();
-                Require(card.GoalText.Contains("Ring starts in Original office, sign in MainRestaurant") &&
+                Require(card.GoalText.Contains("Ring: Original office, reserved sign: MainRestaurant") &&
                     Heist.GetGoalLocation() == Location.Multiple && !Brief().Contains("Original office"),
                     "the annex identifies the original office on the card without exposing it on a scout marker");
                 messages.Inject(0, WithPlan(snapshot, 58));
                 card.Update();
-                Require(card.GoalText.Contains("Start · MainRestaurant") && !card.GoalText.Contains("office") &&
+                Require(!card.GoalText.Contains("Ring:") && !card.GoalText.Contains("office") &&
                     card.GoalText.EndsWith("\n<i>MainRestaurant", StringComparison.Ordinal) &&
                     GameGoal.StealRing.GetGoalLocation() == Location.BackOffice &&
-                    GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText().Contains("Start · MainRestaurant"),
+                    GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText().Contains("(MainRestaurant)"),
                     "the revealed pair shares one dining-room destination without revealing a separate ring task");
                 Game.SetGoals(GameGoal.PlayTape, GameGoal.RingBell, Heist, GameGoal.OpenSafe);
-                Require(Heist.GetGoalLocation() == Location.Multiple && !PlanElement.GetGoalText(Heist).Contains("Start ·") &&
+                Require(Heist.GetGoalLocation() == Location.Multiple && !PlanElement.GetGoalText(Heist).Contains("MainRestaurant") &&
                     !GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText().Contains("reserved sign"),
                     "a hidden pair cannot give away its shared dining-room start");
                 Game.SetGoals(Heist, Ovens, GameGoal.OpenSafe);
-                Require(PlanElement.GetGoalText(Heist).Contains("Start · MainRestaurant") &&
-                    PlanElement.GetGoalText(Ovens, true, true).Contains("Kitchen and storage"),
+                Require(PlanElement.GetGoalText(Heist, true, true).Contains("(MainRestaurant)") &&
+                    PlanElement.GetGoalText(Ovens, true, true).Contains("Kitchen, StorageRoom"),
                     "both revealed cards have locations before leaving");
             }, snapshot);
             EnterLobby(Time.time + 1);
@@ -1428,7 +1429,7 @@ internal static partial class Scenarios
             Require(Status() == 7 && UiProbe.Toast == null, "female progress cannot confirm a pending male alert");
             messages.Inject(0, twoOne);
             Draw();
-            Require(Status() == 8 && UiProbe.Toast?.MessageText.text == "男厕收到纸团 · 男 2/4 女 1/4",
+            Require(Status() == 8 && UiProbe.Toast?.MessageText.text == "男厕马桶里有厕纸团（2/4）",
                 "a fresh same-side increase confirms the alert with both current counts");
             UiProbe.Toast = null;
             void FemaleAlert() => Game.ShowAlertWithIdClientRpc(femaleAlert.Point, new Unity.Collections.FixedString64Bytes(femaleAlert.Id));
@@ -1443,7 +1444,7 @@ internal static partial class Scenarios
             FemaleAlert();
             messages.Inject(0, late[1]);
             Draw();
-            Require(Status() == 20 && UiProbe.Toast?.MessageText.text == "女厕收到纸团 · 男 4/4 女 3/4",
+            Require(Status() == 20 && UiProbe.Toast?.MessageText.text == "女厕马桶里有厕纸团（3/4）",
                 "the next eligible alert shows current progress for the other station");
             UiProbe.Toast = null;
             Tick(shown + 8);

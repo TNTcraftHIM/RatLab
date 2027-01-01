@@ -27,7 +27,7 @@
 | API | [页签、玩家名单与恢复默认](../src/RatLab.API/Text/api.tsv) |
 | Config | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
 | QoL | [开场介绍、人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
-| Advanced | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[塔罗牌](../src/RatLab.Advanced/Text/tarot.tsv)、[猜碗](../src/RatLab.Advanced/Text/gamble.tsv)、[时机判定](../src/RatLab.Advanced/Text/timing.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[旧试验保留的酒头与饮酒词条](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
+| Advanced | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[塔罗牌](../src/RatLab.Advanced/Text/tarot.tsv)、[猜碗](../src/RatLab.Advanced/Text/gamble.tsv)、[时机判定](../src/RatLab.Advanced/Text/timing.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[旧试验保留的酒龙头与饮酒词条](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
 | Rooms | [餐厅布局、手选地图、扩建房间、桌间隔断和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 
 ### 练习、离线工具与说明书
@@ -61,6 +61,33 @@
 | 策反身份 | 内鬼 Mole |
 | 厨师流派 | 循声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、追猎者 Hunter、枪手 Gunslinger、放逐者 Exiler、赌徒 Gambler |
 
+## 和原版共用的名字
+
+左边是原版 Build 27255890 显示的字。同一样东西用同一个名字，玩家从任务一路看到按键，才知道说的是一件事。取新名字前先查这张表，表里没有的再去游戏里看原版怎么叫。
+
+| 原版中文 | 原版英文 | 别写成 |
+| --- | --- | --- |
+| 卫生间 | Toilet | 洗手间、restroom |
+| 餐厅、壁炉、储藏室 | Restaurant, Hearth, Storage | 大厅、壁炉旁、库房，Dining room, Fireplace |
+| 厕纸 | Paper | 纸团、餐巾。要说清是团起来的，写「厕纸团」（paper ball） |
+| 铃铛 | bell | 服务铃、service bell |
+| 酒龙头 | tap | 酒头 |
+| 便利贴 | Sticky note | 密码纸、code note |
+| 灵异录像带 | Haunted tape | 录像带、诡异录像带 |
+| 笼子 | cage | 鼠笼 |
+| 熄灭、点燃 | Extinguish, Light | 吹灭、blow out |
+| 打开、关闭（水龙头、酒龙头） | Open, Close | 开、拧开 |
+| 挑衅 | Taunt | 嘲讽 |
+
+**故意不同。** 改这几个之前先看理由。
+
+| 我们写 | 原版写 | 为什么 |
+| --- | --- | --- |
+| 鼠夹 | 陷阱 | 夹子有自己的一套规则，「陷阱」太宽 |
+| 机器厨师 | 机械厨师 | 守望者的技能名，已经用在职业介绍和商店图里 |
+| 饱食度 | 饥饿 | 要写增减。「饥饿 +25%」意思正好相反 |
+| 鼠 | 老鼠 | 只在职业介绍和技能状态里用，那里字数紧。按键和播报写「老鼠」 |
+
 ## 设置与提示
 
 开局[职业教学](../src/RatLab.Advanced/RoleIntro.cs)使用[中英文词表](../src/RatLab.Advanced/Text/intro.tsv)，按当前键位显示 11 秒。改键、换输入设备、切语言或百变轮换时更新内容，不会延长显示时间。当前设备没有绑定操作时，键帽显示“未绑定”，教学会说明“当前设备还没绑定这个操作”。只开「任务异化」时不显示职业教学。
@@ -77,7 +104,7 @@
 | 放出分身 | Send decoys | 欺诈师一次放出最多六只，分身时长与冲刺加速时长分开调整。藏在碗下时改为「放出假碗」（Send decoy bowls） |
 | 警觉 | Vigilance | 侦察员的开局提示与房规说明。技能生效时仅显示厨师来向的亮边，主动技能键仍是「侦察」 |
 | 挣扎 | Struggle | 右下角原版嘲讽键。被抱时每两次有效按键拉扯一次。能换位时优先显示换位 |
-| 挣脱 {0}/{1} | Escape {0}/{1} | 格斗家左下技能栏的累计按键次数。下方原版救援条提示本组第一键和第二键 |
+| 挣扎（再按 {0} 下）、挣脱（再按 {0} 下） | Struggle ({0} more taps), Break free ({0} more taps) | 写在原版救援条上。挣扎两下一组，挣脱写到成功还差几下 |
 | 挣脱所需按键（次） | Presses to escape | 格斗家在同次被抱中累计的有效按键，默认 8 次，合 4 次拉扯。冷却或厨师免疫时只作普通拉扯 |
 | 敲锅预警（秒）、听声标记时长（秒） | Echo warning (s), Echo mark time (s) | 首声预警默认 0.5 秒，两声标记默认各 1.5 秒。内鬼的固定报点取 3 秒、传送时限与听声标记时长中的最大值 |
 | 敲锅预警、正在监听、被听见了 | Pot warning, Listening for footsteps, Heard | 先提示厨师要听了，再提示别动。首次听见时仅该鼠切换为暴露提示，厨师此时即可再敲。追加期限包含余下监听时间和设定的追加时限 |
@@ -95,10 +122,10 @@
 | 换内鬼 | Replace Mole | `action.replace-mole` 在抱住另一只合格鼠时显示。原内鬼恢复原职业，新内鬼沿用报点剩余冷却 |
 | 借尸还魂 | Second life | 首次死亡时为通灵师的玩家控制幽灵后，`meter.afterlife` 显示还魂资格。靠近合格鼠尸后才按 `spirit.rise` 显示实际按键 |
 | 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |
-| 按 {0} 传过去 | Press {0} to teleport | `shepherd.callout-ready` 在正中提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
+| 按 {0} 传送 | Press {0} to teleport | `shepherd.callout-ready` 在正中提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
 | 暂无落点，限时内可重试 | No safe spot. Try again. | `shepherd.blocked` 只提示牧羊人。保留原倒计时，受阻不消耗机会。成功后显示 `shepherd.jumped` |
-| 搬笼、长按空笼 | Move cage, Hold on empty cage | 开启「厨师可搬空笼」时，厨师左下流派条上方常驻的状态条标题与就绪文案，键帽跟随主交互键（默认 E）；冷却时写「冷却 X 秒」，持物时写「需要空手」，关闭时隐藏 |
-| 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
+| 搬笼子、长按空笼 | Move cage, Hold on empty cage | 开启「厨师可搬空笼」时，厨师左下流派条上方常驻的状态条标题与就绪文案，键帽跟随主交互键（默认 E）；冷却时写「冷却 X 秒」，持物时写「需要空手」，关闭时隐藏 |
+| 长按、搬空笼子 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 分析脚印、本次已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。鼠看 `hunt.warning` 的剩余秒数。追猎中关押至少 3 只时，鼠看 `hunt.silent`，厨师看 `hunt.silent-chef` |
 | 枪手、激光瞄准器、发起决斗、召回枪 | Gunslinger, Laser sight, Duel, Recall gun | [枪手](design.md#枪手)持枪瞄准一只鼠，按冲刺键就发起决斗，空弹也能用。操作说明用 `gunslinger.use`，落空用 `duel.miss`。空手时按召回条件显示「召回枪」 |
@@ -130,8 +157,8 @@
 | 原地复位鼠夹 | Reset trap in place | 厨师空手或抱鼠时，对准触发过的空夹按放置键。复位不影响伤势 |
 | 鼠夹响了 | Trap sprung | 叹号下写 `trap.source`「鼠夹响了」。真鼠和杂物触发都一样，不附命中结论 |
 | 解救队友（{0} 秒）、叫醒队友 | Free teammate ({0}s), Wake teammate | 夹住时按住交互键 4 秒拆夹，未中夹的普通叫醒需 1 秒。两者都留下伤势 |
-| 正在拆夹、正在叫醒队友 | Disarming trap, Waking teammate | `trap.unclipping` 与 `trap.waking` 区分两种操作。拆夹可以跨过自然醒，松开再按才能开始治疗 |
-| 正在包扎、正在治疗队友 | Bandaging, Treating injury | 伤鼠自己包扎需 8 秒，队友治疗需 4 秒。两人共用伤鼠的治疗进度。伤鼠在左下角看已治百分比，队友接手后按剩余进度读条 |
+| 正在拆夹……、正在叫醒队友…… | Disarming trap..., Waking teammate... | `trap.unclipping` 与 `trap.waking` 区分两种操作。拆夹可以跨过自然醒，松开再按才能开始治疗 |
+| 正在包扎……、正在治疗队友…… | Bandaging..., Treating injury... | 伤鼠自己包扎需 8 秒，队友治疗需 4 秒。两人共用伤鼠的治疗进度。伤鼠在左下角看已治百分比，队友接手后按剩余进度读条 |
 | 开笼时机判定 | Cage timing check | 「本局」页的 `host.cage-check`。全员同版时按预设生效。开笼失手用 `cage.miss`，拆地夹或治疗失手用 `heal.miss` |
 | 毒饵警报 | Poisoned bait alert | [毒饵警报](design.md#毒饵警报)默认开启。叹号下写 `poison.source`「毒饵被拿」，标的是拿起的位置 |
 | 快速下药 | Quick poisoning | `host.fast-poison` 与 `map.fast-poison`。默认开，全员同版的职业局为 0.8 秒，关掉是原版 3 秒，与毒饵警报独立 |
@@ -145,16 +172,16 @@
 | 随机电话号码 | Random phone number | `host.random-phone` 独立于随机任务点。`map.random-phone` 提醒每局重抽号码，照电话旁的便签拨号 |
 | 扩展任务池 | More tasks | 点名称查看七项候选，右侧开关控制整组。默认选中 7/7，勾选后仍需抽中。关闭任务异化时预设可改，界面不报生效数量 |
 | 两台微波炉同时运转 | Run both microwaves | `pool.ovens` 对应房规。任务揭晓后按炉门和运行状态提示待开哪台，已同时运行则提示重开一台 |
-| 堵住男女厕马桶 | Clog both toilets | `pool.toilets` 对应房规。任务书列男、女厕各 4 团纸的进度。短清单提示还要去哪一侧 |
+| 堵住男女厕马桶 | Clog both toilets | `pool.toilets` 对应房规。任务书列男、女厕各 4 个厕纸团的进度。短清单提示还要去哪一侧 |
 | 偷走戒指和预订牌 | Steal the ring and reserved sign | `pool.heist` 对应房规。送回一件后，`heist.ring` 或 `heist.sign` 提示还缺哪一件。两件同时在鼠窝才算完成 |
-| 去洗手间抽纸 | Pull paper towels | `pool.paper` 对应房规。任务书和短清单写「去洗手间抽纸 3/20」，瞄准抽纸架时右下角写「抽纸 3/20」 |
-| 回头点灯 | Relight the long table | `pool.relight` 对应房规。先空手吹灭两支长桌蜡烛，后拿打火机点回原来的两支。两段各自显示进度 |
+| 从抽纸架抽纸 | Pull paper from the dispenser | `pool.paper` 对应房规，和任务书、短清单同一句。瞄准抽纸架时右下角写「抽纸（3/20）」 |
+| 回头点灯 | Relight the long table | `pool.relight` 对应房规。先空手熄灭两支长桌蜡烛，后拿打火机点回原来的两支。两段各自显示进度 |
 
 [职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)的两个总开关独立保存，新配置默认都开。餐厅局启用职业或任务时，自动核对全员的 API 和 Advanced。核验失败，房主看到 `match.incompatible`（本局沿用原版角色和任务 / Original roles and tasks this round）及首位未通过者和原因。
 
 ### 原版文字与换位提示
 
-- [餐厅换位](../src/RatLab.Advanced/Restaurant.cs)沿用原版房间名。服务铃、酒瓶、保险箱移出原房时，任务标题去掉旧地点。安眠药、录像带与密码纸标明起点，拿走后不跟踪持有者。侦察标记不附起点。
+- [餐厅换位](../src/RatLab.Advanced/Restaurant.cs)沿用原版房间名。铃铛、酒瓶、保险箱移出原房时，任务标题去掉旧地点。安眠药、录像带与便利贴标明起点，拿走后不跟踪持有者。侦察标记不附起点。
 - [餐厅重排](../extensions/RatLab.Rooms/SwapSlots.cs)沿用原版位置名，后场对调时厨房西门和南门的门牌互换，小地图办公室、储藏室交换文字位置。切语言时核对标识和房间内容一致，换回原图后再核对一次。
 - [完成通知](../src/RatLab.Advanced/TaskBook.cs)保留原版姓名、音效与剩余任务数。移位的铃和酒瓶使用中性标题。德语保险箱移出吧台时，只将原版完成模板里的 `Bartresor` 换为 `Tresor`，再填玩家名。其他原版语言仍可能与回退英文并列。
 - [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs)按实际扩建或重排布局改写地点行，沿用原版任务。[中途加入](../src/RatLab.API/LateJoin.cs)被拒时，API 根据固定英文原因识别断开事件，客机弹窗取本机 `match.late`。配置文件里的编号说明与菜单排列顺序不同，不能按菜单下标推算配置值。
@@ -209,7 +236,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 给欺诈师的分身与冲刺加速设不同秒数。核对追猎的起手、未瞄准、已分析和持物提示。侦察员分别试警觉与主动侦察。敲锅要从两端区分预警时能走、监听时停稳、已暴露和第二声定身。
 - 分别看普通鼠和格斗家被抱、魔术师优先换位、厨师免疫和冷却。试追猎时顺行、逆行和抱鼠，检查关押数变化、静音和伤势加耗。再试地夹自救、队友拆夹、普通叫醒、自行包扎和接力治疗，核对方向、按键次数、倒计时与已治百分比。切换语言不应改变进度。
 - 在同版职业局切换「快速下药」，用有药和空瓶各试一次。下药沿用原版操作名。开启后空瓶不补默认下药提示，手动放下仍可用。关闭后沿用原版提示。另查[练习课的放下空瓶提示](../extensions/Practice/Text/practice.tsv)。
-- 双炉核对 1/2 时的房间提示，男女厕分别核对 0/4 到 4/4 的进度。「偷走戒指和预订牌」分别先送回戒指或预订牌，核对 1/2 时剩余物品的名称和起点。「回头点灯」分别检查吹灭和点回阶段。「去洗手间抽纸」核对任务书、短清单和右下角的次数一致。五项都核对任务书、短清单和完成者姓名。用英文判断下一步，再对照实际目标。
+- 双炉核对 1/2 时的房间提示，男女厕分别核对 0/4 到 4/4 的进度。「偷走戒指和预订牌」分别先送回戒指或预订牌，核对 1/2 时剩余物品的名称和起点。「回头点灯」分别检查熄灭和点回阶段。「从抽纸架抽纸」核对任务书、短清单和右下角的次数一致。五项都核对任务书、短清单和完成者姓名。用英文判断下一步，再对照实际目标。
 - 从[翻牌界面](../src/RatLab.Advanced/TarotHud.cs)检查 15 个牌名和效果。对照幽灵翻牌成功与失败、活鼠直接抽中愚者、不满足条件时补抽、没有可用牌时不展示。换位、传送和复活时核对搭档姓名。互换配对双方，核对[恋人提示](game-copy.md#同一张牌给谁看)的姓名、增减方向和零点措辞。代抽的第三人看不到点数。语言切换前后不得改动结算牌或重新计时。
 - 分别以厨师和鼠身份确认枪手命中、打空、超时、取消的结果文字与实际掉枪、普通弹量和眩晕一致。
 

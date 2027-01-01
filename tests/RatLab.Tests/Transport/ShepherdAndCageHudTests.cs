@@ -110,7 +110,7 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             SokLoc.instance.CurrentLanguage = chinese ? "Chinese (Simplified)" : "English";
             string seconds = chinese ? "2.5 秒" : "2.5s";
             string ready = hud.Format("shepherd.callout-ready", "RT");
-            Assert.Equal(chinese ? "按 RT 传过去" : "Press RT to teleport", ready);
+            Assert.Equal(chinese ? "按 RT 传送" : "Press RT to teleport", ready);
             Assert.Equal(chinese ? "剩 2.5 秒" : "2.5s left", hud.Format("meter.remaining", 2.5f));
             Assert.Equal(chinese ? "报了 3 只" : "Pinged 3", mole.Format("mole.reported", 3));
             foreach (string suffix in new[] { "jump-hands", "jump-busy" })

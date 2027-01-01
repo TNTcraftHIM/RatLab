@@ -53,8 +53,8 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(install, /已报项一致.*只.*上报/);
   assert.match(printed, /鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
   for (const phrase of [
-    "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
-    "默认选中 7/7 项", "在抽纸架上抽 20 张", "回头点灯", "叼打火机点回刚才吹灭的蜡烛", "偷走戒指和预订牌", "两件同时在窝里才算完成",
+    "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 个厕纸团",
+    "默认选中 7/7 项", "在抽纸架上抽 20 张", "回头点灯", "叼打火机点回刚才熄灭的蜡烛", "偷走戒指和预订牌", "两件同时在窝里才算完成",
     "厨师可破坏进度", "破坏进度", "机关会响一声", "默认开启「全员职业」，每只鼠都有职业", "全员职业默认开",
     "幽影", "被动", "静步 16%", "走路 44%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
@@ -137,7 +137,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "持枪或拿普通物品也能传送，抱鼠时不能传送", "只有空手在地面朝固定报点前进才加速 25%",
     "先试离自己最近的报点，不能落脚就试下一个", "全部受阻可在原时限内重试", "每次报点只能成功传送一次",
     "标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值",
-    "共 8 团", "自动显示 11 秒，无需确认", "两声定位铃", "三声定位铃", "不额外震动", "仅完全隐身时隐藏脚步和心跳音乐", "1.5 秒渐隐", "1.5 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐不减速，完全隐身时加速 30%", "显形中段降至原来的 35%", "完全显形后短冲 1 秒，峰值加速 50%",
+    "共 8 个", "自动显示 11 秒，无需确认", "两声定位铃", "三声定位铃", "不额外震动", "仅完全隐身时隐藏脚步和心跳音乐", "1.5 秒渐隐", "1.5 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐不减速，完全隐身时加速 30%", "显形中段降至原来的 35%", "完全显形后短冲 1 秒，峰值加速 50%",
     "厨师和队友能看到鼠身和帽子一起变淡。自己切到第三人称也能看到", "没有合格目标时，按 F 仍是原版挑衅"
   ]) assert.ok(text.includes(phrase), "missing " + phrase);
   for (const pattern of [
@@ -190,12 +190,12 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(nightly, /旧配置里的 8～10、12～16、22 号都归到 7 号，不能用旧编号指定摆法/);
   assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「任务异化」|想玩短局请把两项都关掉|只要其中一项仍开着/);
   assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两三四五六]项都关只抽原版|默认选中 (?!7\/7 项)\d+\/\d+ 项|\b0[–～]9\b|五种扩建/);
-  assert.match(shown, /去洗手间抽纸.*抽 20 张.*0\.5 秒.*一起抽.*任务揭晓后才计数.*厨师/);
-  assert.match(shown, /取纸团.*勾选抽纸.*没抽到.*锁定时暂停.*同时最多有 4 团.*拿走仍占名额.*自动补.*不占名额.*上限后仍能抽够 20 张/);
-  assert.match(shown, /回头点灯.*空手吹灭.*哪张餐桌都行.*3、4、5 支.*吹够时厨师会收到位置警报.*叼打火机.*刚才吹灭/);
+  assert.match(shown, /从抽纸架抽纸.*抽 20 张.*0\.5 秒.*一起抽.*任务揭晓后才计数.*厨师/);
+  assert.match(shown, /取厕纸团.*勾选抽纸.*没抽到.*锁定时暂停.*同时最多有 4 个.*拿走仍占名额.*自动补.*不占名额.*上限后仍能抽够 20 张/);
+  assert.match(shown, /回头点灯.*空手熄灭.*哪张餐桌都行.*3、4、5 支.*熄够时厨师会收到位置警报.*叼打火机.*刚才熄灭/);
   assert.match(shown, /割面粉袋.*叼刀.*不同的面粉袋.*简单、中等、困难分别割 2、3、4 袋.*可用袋数为上限.*附近的鼠变白.*15 秒.*水.*洗掉/);
-  assert.match(shown, /烧餐巾.*叼纸团.*点燃的.*蜡烛.*叼打火机.*餐桌上的纸团.*4、5、6 团纸.*回头点灯/);
-  assert.doesNotMatch(text, /长桌两支蜡烛|点回这两支|第二支吹灭|3、4、5 袋|2、3、4 团纸|16、22 号图|17、22 号图/);
+  assert.match(shown, /烧厕纸团.*叼厕纸团.*点燃的.*蜡烛.*叼打火机.*餐桌上的厕纸团.*4、5、6 个厕纸团.*回头点灯/);
+  assert.doesNotMatch(text, /长桌两支蜡烛|点回这两支|第二支熄灭|3、4、5 袋|2、3、4 个厕纸团|16、22 号图|17、22 号图/);
   assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容|扩展任务优先|GoalPriority|任务回退|回退进度|Undo rat tasks|Undo progress/);
   assert.doesNotMatch(text, /牧羊人[^。]*与内鬼换位|内鬼叼着的东西留在原地|策反与换位|ShepherdSwap|内鬼换位时限/);
   assert.doesNotMatch(text, /饱食度始终全满|内鬼不受影响|复活为普通鼠|内鬼死亡且尚未复活|厨师和内鬼看不到牌/);
@@ -204,7 +204,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   for (const page of ["Guide", "Roles", "Balance"])
     assert.doesNotMatch(built(page), retiredMaps, page);
   assert.ok(built("Balance").includes("在「地图 → 餐厅布局」选「保持原图」"));
-  for (const phrase of ["两个开关分别保存", "扩建或加隔断不会搬动服务铃",
+  for (const phrase of ["两个开关分别保存", "扩建或加隔断不会搬动铃铛",
     "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家",
     "<code>Screen</code> 默认 0 不加隔断，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 每晚都不一样、11 随机大改（7、17、18、20、21、23）、17 失重厅、18 血月烛海、20 盗梦镜厅、21 沉船餐厅、23 没画完的餐厅。",
@@ -312,8 +312,8 @@ test("the offline menu finder resolves role, option and key without an external 
     for (const word of [term, title, key]) assert.equal(search(word), path);
   }
   for (const [group, keys] of [
-    ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视、酒瓶和微波炉", ShuffleSafe:"保险箱和密码纸"}],
-    ["扩展任务池", {GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalHeist:"偷走戒指和预订牌", GoalPaper:"去洗手间抽纸", GoalRelight:"回头点灯", GoalFlour:"割面粉袋", GoalNapkins:"烧餐巾"}]
+    ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视、酒瓶和微波炉", ShuffleSafe:"保险箱和便利贴"}],
+    ["扩展任务池", {GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalHeist:"偷走戒指和预订牌", GoalPaper:"从抽纸架抽纸", GoalRelight:"回头点灯", GoalFlour:"割面粉袋", GoalNapkins:"烧厕纸团"}]
   ]) {
     for (const [key, label] of Object.entries(keys)) {
       const expected = "模组设置 → 任务 → " + group + " → " + label + "　·　[Match] " + key;
@@ -350,7 +350,7 @@ test("the offline menu finder resolves role, option and key without an external 
   for (const [en, zh] of [["Restaurant layout", "餐厅布局"], ["Original layout", "保持原图"],
     ["Dining divider", "桌间隔断"], ["No divider", "不加隔断"], ["Kitchen side", "靠厨房开洞"], ["Window side", "靠窗开洞"],
     ["Task variants","任务异化"], ["More tasks","扩展任务池"], ["Shuffle task sites","随机任务点"],
-    ["Cut flour sacks","割面粉袋"], ["Burn napkins","烧餐巾"],
+    ["Cut flour sacks","割面粉袋"], ["Burn paper balls","烧厕纸团"],
     ["Shuffle revive circle","随机复活法阵"], ["Task lock","任务锁定"],
     ["Player limit","总人数"], ["Faster rescue","逆风开笼"], ["Sudoku rescue","数独开笼"],
     ["The World","世界"], ["The Hanged Man","倒吊人"]]) {
@@ -453,20 +453,20 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(rows.find(row => row.id === "Throwable").detail, /未见挂载.*左键/);
   assert.match(rows.find(row => row.id === "Interact_LMB").detail, /左键.*开枪.*下毒/);
   const taskNames = ideas.filter(card => classify(card) === "任务异化").map(card => card.name);
-  assert.deepEqual(taskNames, ["让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "去洗手间抽纸", "回头点灯", "割面粉袋", "烧餐巾（纸团）", "随机任务点", "随机复活法阵", "随机电话号码", "任务锁定"]);
-  const paper = task("去洗手间抽纸");
-  assert.match(paper.play, /揭晓后.*抽 20 张.*0\.5 秒.*一起抽.*同时最多有 4 团.*满了仍能抽够 20 张/);
-  assert.match(paper.counter, /没抽到.*能取纸团.*锁定时暂停.*揭晓后.*报警.*拿走仍占名额.*自动补.*不占/);
+  assert.deepEqual(taskNames, ["让两台微波炉同时运转", "用厕纸团堵住男女厕马桶", "偷走戒指和预订牌并带回鼠窝", "从抽纸架抽纸", "回头点灯", "用刀割开面粉袋", "用火烧掉厕纸团", "随机任务点", "随机复活法阵", "随机电话号码", "任务锁定"]);
+  const paper = task("从抽纸架抽纸");
+  assert.match(paper.play, /揭晓后.*抽 20 张.*0\.5 秒.*一起抽.*同时最多有 4 个.*满了仍能抽够 20 张/);
+  assert.match(paper.counter, /没抽到.*能取厕纸团.*锁定时暂停.*揭晓后.*报警.*拿走仍占名额.*自动补.*不占/);
   const relight = task("回头点灯");
   assert.equal(relight.query, "熄灭餐桌蜡烛");
-  assert.match(relight.play, /空手吹灭.*餐桌.*3、4、5 支.*哪张餐桌都行.*吹够时厨师.*叼打火机.*刚才吹灭/);
-  assert.match(relight.counter, /原版吹蜡烛任务.*不会抽到/);
-  const flour = task("割面粉袋");
-  assert.match(flour.play, /叼刀割开不同的面粉袋.*Tab.*房间.*按.*E.*2、3、4 袋.*可用袋数为上限.*同一袋/);
+  assert.match(relight.play, /空手熄灭.*餐桌.*3、4、5 支.*哪张餐桌都行.*熄够时厨师.*叼打火机.*刚才熄灭/);
+  assert.match(relight.counter, /原版熄灭蜡烛任务.*不会抽到/);
+  const flour = task("用刀割开面粉袋");
+  assert.match(flour.play, /用刀割开面粉袋.*Tab.*房间.*按.*E.*2、3、4 袋.*可用袋数为上限.*同一袋/);
   assert.match(flour.counter, /1\.5 米内的活鼠都会变白.*15 秒.*水.*洗掉/);
-  const napkins = task("烧餐巾（纸团）");
-  assert.equal(napkins.title, "烧餐巾 · 扩展任务池");
-  assert.match(napkins.play, /叼纸团.*点燃的.*蜡烛.*E.*叼打火机.*餐桌上的纸团.*E.*4、5、6 团纸/);
+  const napkins = task("用火烧掉厕纸团");
+  assert.equal(napkins.title, "烧厕纸团 · 扩展任务池");
+  assert.match(napkins.play, /叼厕纸团.*点燃的.*蜡烛.*E.*叼打火机.*餐桌上的厕纸团.*E.*4、5、6 个厕纸团/);
   assert.match(napkins.counter, /回头点灯/);
   assert.match(ideas.find(row => row.name === "随机复活法阵").counter, /五支蜡烛.*只改变位置，全队仍共享 3 次/);
   assert.doesNotMatch(html, /法阵次数随鼠数|ScaleRitualUses|每满 2 只鼠/);
@@ -482,24 +482,24 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.equal(phone.query, "拨打恶作剧电话");
   assert.match(phone.play, /单独开关.*同版 Advanced.*每局重抽十位号码.*号码纸同步更新.*开头的 0/);
   assert.match(phone.counter, /关闭「随机任务点」仍可换号/);
-  const heist = task("偷回戒指和预订牌");
+  const heist = task("偷走戒指和预订牌并带回鼠窝");
   assert.equal(heist.query, "戒指");
   assert.match(heist.play, /戒指和预订牌.*鼠窝.*两件同时在窝里才算完成/);
   const ovens = task("让两台微波炉同时运转");
   assert.equal(ovens.query, "微波炉");
   assert.match(ovens.play, /厨房一台固定.*储藏室.*备货间、分拣间、转向备货间或传菜间.*一半机会.*第一台还在转.*启动另一台.*先关掉一台再开/);
   assert.match(ovens.counter, /两台都关门且同时运转才完成.*扣星、计分/);
-  const toilets = task("往男女厕马桶各丢 4 团纸");
+  const toilets = task("用厕纸团堵住男女厕马桶");
   assert.equal(toilets.query, "厕纸");
-  assert.match(toilets.play, /男厕和女厕各丢 4 团纸，共 8 团.*两侧分别计数/);
-  assert.match(toilets.counter, /按缺口补纸.*补纸无累计上限.*堵男厕、堵女厕或洗手间水池漫水.*不入池/);
+  assert.match(toilets.play, /男厕和女厕各丢 4 个厕纸团，共 8 个.*两侧分别计数/);
+  assert.match(toilets.counter, /按缺口补纸.*补纸无累计上限.*堵男厕、堵女厕或卫生间水池漫水.*不入池/);
   const stock = rows.filter(row => row.id.startsWith("GameGoal.") && row.kind === "任务");
   assert.equal(new Set(stock.map(row => row.id)).size, 18);
   for (const [name, detail] of [
     ["破解电脑", /3、4、6 道加法题/], ["咬断电线", /便签上的颜色顺序/],
     ["打开保险箱", /简单模式两张便签都有完整密码/], ["推倒瓶子", /10、15、20 秒.*队友可以接力/],
     ["熄灭餐桌蜡烛", /3、5、8 支/], ["放空啤酒", /30、45、60 秒/],
-    ["让厨房水槽溢出", /10、15、20 秒/], ["让洗手间水槽溢出", /10、15、20 秒/]
+    ["让厨房水槽溢出", /10、15、20 秒/], ["让卫生间水槽溢出", /10、15、20 秒/]
   ]) assert.match(stock.find(row => row.name === name).detail, detail);
   for (const name of ["推大门", "开关水龙头", "微波炉定时器"])
     assert.ok(rows.some(row => row.group === "场景交互" && row.name === name), name);

@@ -478,6 +478,7 @@ internal static class FieldEffects
         TaskScene.Eligible = () => (ServiceGoals.CanCook(), ServiceGoals.CanClog(), ServiceGoals.CanUseDoors());
         TaskScene.PracticeToilets = () => ToiletPair.Find(requireNearby: true)?.Status ?? 0;
         TaskScene.Nearest = ServiceTask.FindNearest;
+        TaskScene.Step = TaskStep.Find;
         TaskScene.ReceivedProgress = () => ServiceTask.Progress;
         TaskScene.DrawLive = mask => ServiceTask.Draw(GameManager.instance, (GoalPool)mask);
         TaskScene.DrawExperimental = mask => ServiceTask.DrawExperimental(GameManager.instance, (GoalPool)mask);

@@ -769,15 +769,15 @@ internal static partial class Scenarios
                 "resetting the Tasks tab restores the phone, the expanded pool and task lock, which was the last edit");
             CheckGoalPage();
             Require(UiProbe.Toggles["警报器和接线盒"] && UiProbe.Toggles["咖啡机、电视、酒瓶和微波炉"] &&
-                UiProbe.Toggles["保险箱和密码纸"], "all three curated site groups start enabled");
+                UiProbe.Toggles["保险箱和便利贴"], "all three curated site groups start enabled");
             Require(Draw("警报器和接线盒") && !MatchOption("ShuffleWalls").Value, "the wall group is independently selectable");
             Require(Draw("咖啡机、电视、酒瓶和微波炉") && !MatchOption("ShuffleEquipment").Value, "two linked groups can be fixed together");
             Draw();
-            Require(!UiProbe.Toggles.ContainsKey("保险箱和密码纸") && MatchOption("ShuffleSafe").Value &&
+            Require(!UiProbe.Toggles.ContainsKey("保险箱和便利贴") && MatchOption("ShuffleSafe").Value &&
                 UiProbe.Notes.Contains(settings["map.safe-fixed"]), "the saved safe preference survives hiding it behind a note");
             ResetTab();
             Require(MatchOption("ShuffleWalls").Value && MatchOption("ShuffleEquipment").Value && MatchOption("ShuffleSafe").Value &&
-                UiProbe.Toggles["保险箱和密码纸"], "the tab reset restores the site groups and shows the safe again");
+                UiProbe.Toggles["保险箱和便利贴"], "the tab reset restores the site groups and shows the safe again");
             Require(!Draw("任务内容") && !Draw("咬线换位") && !Draw("酒瓶重量变化") &&
                 !Draw("保险箱缺位提示") && !Draw("电脑题型混排"), "retired controls cannot edit the preset");
             Require(UiProbe.Toggles["任务锁定"] && UiProbe.Steps.Count == 0 &&
@@ -2023,7 +2023,7 @@ internal static partial class Scenarios
         Require(!door.CanBeInteractedBy(Chef) && CageReason() == "cage.closer",
             "a closed empty cage just outside reach asks the chef to move closer");
         Chef.CharacterController.transform.position = Game.RatCage.transform.position + new Vector3(2.5f);
-        Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼（0.8 秒）" && CageReason() == null,
+        Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼子（0.8 秒）" && CageReason() == null,
             "the exact reach boundary displays the hold duration and no stale denial");
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         CheckCageBodyPrompt(door);
@@ -2032,7 +2032,7 @@ internal static partial class Scenarios
             "the chef cannot take over a rat's in-progress rescue");
         door.StopInteract(Runner);
         door.StartInteract(Chef);
-        Require(door.CanBeInteractedBy(Chef) && door.InteractionTime == .8f && door.GetStatusBarText() == "正在搬笼",
+        Require(door.CanBeInteractedBy(Chef) && door.InteractionTime == .8f && door.GetStatusBarText() == "正在搬笼子……",
             "the current chef keeps the native interaction and progress label");
         door.Advance(.75f);
         Require(door.IsTimingVar.Value && UiProbe.Moves == 0 && door.FillAmountVar.Value > .9f,
@@ -2118,7 +2118,7 @@ internal static partial class Scenarios
         Require(targets.Single() == door, "the body offers the same door hold when there is no native target");
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         const InteractionType hold = InteractionType.Status_RequireInteraction;
-        Require(screen.UseKey(hold) == "长按 E" && door.GetText(Chef) == "搬空笼（0.8 秒）",
+        Require(screen.UseKey(hold) == "长按 E" && door.GetText(Chef) == "搬空笼子（0.8 秒）",
             "the cage hold puts the duration on the action and keeps the local key label");
         InputController.instance.Binding = "X";
         Require(screen.UseKey(hold) == "长按 X" && screen.UseKey(InteractionType.Instant) == "X",
@@ -2245,7 +2245,7 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             int moves = UiProbe.Moves;
-            Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼（0.8 秒）" && CageReason() == null,
+            Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼子（0.8 秒）" && CageReason() == null,
                 "the remote owner gets the same native cage prompt");
             var clock = NetworkManager.Singleton.ServerTime;
             clock.Offset = denial.Cast.Start + .5 - Time.time;
@@ -2286,9 +2286,9 @@ internal static partial class Scenarios
             door.StartInteract(Chef);
             door.Advance(.8f);
             Require(door.IsTimingVar.Value && UiProbe.Moves == moves, "the client cannot complete a host-owned timer");
-            Require(door.GetStatusBarText() == "Moving cage", "the guest's native progress label follows its language");
+            Require(door.GetStatusBarText() == "Moving cage...", "the guest's native progress label follows its language");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
-            Require(door.GetStatusBarText() == "正在搬笼" && messages.Sent.Count == 0,
+            Require(door.GetStatusBarText() == "正在搬笼子……" && messages.Sent.Count == 0,
                 "switching language during a hold changes the label without sending another command");
             door.StopInteract(Chef);
             CheckGuestCageMap(messages, previous, Snapshot(Chef));

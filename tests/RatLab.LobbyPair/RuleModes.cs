@@ -121,7 +121,7 @@ public sealed partial class TrioProbe
         bool siteOrder = CardRows("host.goals")
             .Where(r => r.name is "Toggle" or "Value")
             .Select(RowTitle)
-            .SequenceEqual(new[] { "警报器和接线盒", "咖啡机、电视、酒瓶和微波炉", "保险箱和密码纸" }.Select(Displayed));
+            .SequenceEqual(new[] { "警报器和接线盒", "咖啡机、电视、酒瓶和微波炉", "保险箱和便利贴" }.Select(Displayed));
         bool extrasOrder = CardRows("extras")
             .Where(r => r.name is "Toggle" or "Value")
             .Select(RowTitle)
@@ -133,7 +133,7 @@ public sealed partial class TrioProbe
             Value(Flour, ToggleText(flour)) && Value(Napkins, ToggleText(napkins)) &&
             Value("警报器和接线盒", ToggleText(true)) &&
             Value("咖啡机、电视、酒瓶和微波炉", ToggleText(true)) &&
-            Value("保险箱和密码纸", ToggleText(true)) &&
+            Value("保险箱和便利贴", ToggleText(true)) &&
             Value("随机复活法阵", ToggleText(true)) &&
             Value(Phone, ToggleText(phone)) &&
             Value("任务锁定", ToggleText(true)) &&

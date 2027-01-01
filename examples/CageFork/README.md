@@ -14,7 +14,7 @@
 | 贴笼去敲铃 / Past the cage to the bell | E4 → E3 → F3 → F2 → F1 |
 | 从西边绕回 / Return via the west side | F1 → E1 → D1 → C1 → C2 → C3 → C4 → D4 → E4 |
 
-从水槽左侧的矮凳跳上台面，打开水龙头让水槽溢水。钻到 E3 后沿鼠笼 F3 北侧走，穿过鼠洞到 F2，再跳上 F1 的矮桌敲铃。想绕开 E3 和 F3，可以从水槽反走表中最后一行。
+从水槽左侧的矮凳跳上台面，打开水龙头让水槽溢水。钻到 E3 后沿笼子 F3 北侧走，穿过鼠洞到 F2，再跳上 F1 的矮桌敲铃。想绕开 E3 和 F3，可以从水槽反走表中最后一行。
 
 Jump from the stool left of the sink onto the counter. Turn on the tap and leave it running until the sink overflows. Squeeze through to E3, pass along the north side of the cage at F3 and take the hole to F2. Jump onto the low table at F1 to ring the bell. To skip both E3 and F3, follow the last row in reverse from the sink.
 

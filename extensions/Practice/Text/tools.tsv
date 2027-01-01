@@ -52,7 +52,7 @@ oven	另一台微波炉	Other oven
 first	第一人称	First person
 third	第三人称	Third person
 release	让厨师松手	Release rat
-reveal	让厨师显形	Reveal chef
+reveal	让厨师现身	Reveal chef
 cloak	让厨师隐身	Cloak chef
 ordinary	换普通鼠	Ordinary rat
 fighter	换格斗家	Play Brawler
@@ -61,8 +61,8 @@ helper	切到队友	Play as teammate
 trap	让陪练踩夹	Test trap
 keyboard	回到键盘	Keyboard
 toilet	去另一厕	Other toilet
-paper.drop	投纸团	Drop paper
-paper.take	拿纸团	Grab paper
+paper.drop	投厕纸团	Drop paper
+paper.take	拿厕纸团	Grab paper
 map.hide	收起地图	Hide map
 map.show	展开地图	Show map
 tube	到另一个管口	Other tube

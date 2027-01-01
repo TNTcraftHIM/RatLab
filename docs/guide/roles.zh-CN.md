@@ -155,11 +155,11 @@
 
 ### <a id="cloak" href="#cloak"><img src="../../guide/roles/style.cloak.svg" width="56" height="56" alt="隐行者的图标" align="absmiddle"></a>&nbsp;隐行者
 
-<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>E</kbd>（手柄 <kbd>X / □</kbd>） · 显形后冷却 8 秒
+<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>E</kbd>（手柄 <kbd>X / □</kbd>） · 现身后冷却 8 秒
 
 空手按 <kbd>左 Shift</kbd> 隐身。再按一次或按 <kbd>E</kbd> 现身。<br>完全隐身后，鼠听不见你的脚步和心跳。要现身才能抓鼠。
 
-- **怎么对付** · 听到显形的铃声就换方向，厨师要完全显形才能抓。侦察员开着侦察能看见隐身的厨师。
+- **怎么对付** · 听到现身的铃声就换方向，厨师要完全现身才能抓。侦察员开着侦察能看见隐身的厨师。
 
 ### <a id="shepherd" href="#shepherd"><img src="../../guide/roles/style.shepherd.svg" width="56" height="56" alt="牧羊人的图标" align="absmiddle"></a>&nbsp;牧羊人
 

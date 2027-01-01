@@ -1,29 +1,21 @@
 key	Chinese (Simplified)	English
-ovens.plan	关好炉门，让厨房和储藏室的微波炉同时运转	Run the kitchen and storage microwaves together, doors shut
-ovens.plan.room	关好炉门，让厨房和{0}的微波炉同时运转	Run both microwaves in the kitchen and {0} together, doors shut
-ovens.short	让两台微波炉同时运转 0/2	Run both microwaves together 0/2
-ovens.rooms	厨房、储藏室	Kitchen and storage
-ovens.rooms.room	厨房、{0}	Kitchen and {0}
-ovens.start-storage	去储藏室开微波炉 1/2	Start the storage microwave 1/2
-ovens.start-storage.room	去{0}开微波炉 1/2	Start the microwave in {0} 1/2
-ovens.start-kitchen	去厨房开微波炉 1/2	Start the kitchen microwave 1/2
-ovens.restart	关掉一台微波炉再开	Turn one microwave off and on
-ovens.ready	两台微波炉同时运转 2/2	Both microwaves running 2/2
-ovens.complete	{0}让两台微波炉同时转了起来！	{0} got both microwaves running!
-toilets.plan	往男女厕马桶各丢 {2} 团纸 · 男 {0}/{2} 女 {1}/{2}	Drop {2} paper balls per toilet · Men {0}/{2} · Women {1}/{2}
-toilets.short	往马桶丢纸团 · 男 {0}/{2} 女 {1}/{2}	Drop paper · Men {0}/{2} · Women {1}/{2}
-toilets.female	去女厕丢纸团 · 男 {0}/{2} 女 {1}/{2}	Women's toilet · Men {0}/{2} · Women {1}/{2}
-toilets.male	去男厕丢纸团 · 男 {0}/{2} 女 {1}/{2}	Men's toilet · Men {0}/{2} · Women {1}/{2}
-toilets.ready	两边马桶已堵 · 男 {0}/{2} 女 {1}/{2}	Both clogged · Men {0}/{2} · Women {1}/{2}
-toilets.complete	{0}堵住了男、女厕的马桶！	{0} clogged both toilets!
-heist.plan	把戒指和预订牌都偷回鼠窝 0/2	Bring the ring and reserved sign back to the nest 0/2
-heist.short	偷回戒指和预订牌 0/2	Steal the ring and reserved sign 0/2
-heist.sign	把预订牌偷回鼠窝 1/2	Bring the reserved sign to the nest 1/2
-heist.ring	把戒指偷回鼠窝 1/2	Bring the ring to the nest 1/2
-heist.starts	起点 · 戒指在{0}，预订牌在{1}	Ring starts in {0}, sign in {1}
-heist.start	起点 · {0}	Start · {0}
-heist.ready	戒指和预订牌都在鼠窝 2/2	Ring and reserved sign in the nest 2/2
-heist.complete	{0}送回了最后一件，戒指和预订牌都到齐了！	{0} brought back the last item! The ring and reserved sign are both in the nest!
+ovens.goal	让两台微波炉同时运转 {0}/2	Run both microwaves at once {0}/2
+ovens.rooms	微波炉位置：厨房、储藏室	Microwaves: Kitchen, Storage
+ovens.rooms.room	微波炉位置：厨房、{0}	Microwaves: Kitchen, {0}
+ovens.start-storage	打开储藏室的微波炉 1/2	Turn on the Storage microwave 1/2
+ovens.start-storage.room	打开{0}的微波炉 1/2	Turn on the microwave in {0} 1/2
+ovens.start-kitchen	打开厨房的微波炉 1/2	Turn on the Kitchen microwave 1/2
+ovens.restart	关掉一台微波炉再打开	Turn one microwave off and on
+ovens.complete	{0} 让两台微波炉同时运转了！	{0} ran both microwaves at once!
+toilets.goal	用厕纸团堵住男女厕马桶 男 {0}/{2} 女 {1}/{2}	Clog both toilets with paper balls, male {0}/{2}, female {1}/{2}
+toilets.female	用厕纸团堵住女厕马桶 {1}/{2}	Clog female toilet with paper balls {1}/{2}
+toilets.male	用厕纸团堵住男厕马桶 {0}/{2}	Clog male toilet with paper balls {0}/{2}
+toilets.complete	{0} 把男女厕的马桶都堵住了！	{0} clogged both toilets!
+heist.goal	偷走戒指和预订牌并带回鼠窝 {0}/2	Steal ring and reserved sign and bring them to the nest {0}/2
+heist.sign	偷走预订牌并带回鼠窝 1/2	Steal reserved sign and bring it to the nest 1/2
+heist.ring	偷走戒指并带回鼠窝 1/2	Steal ring and bring it to the nest 1/2
+heist.places	戒指位置：{0}，预订牌位置：{1}	Ring: {0}, reserved sign: {1}
+heist.complete	{0} 偷走了戒指和预订牌！	{0} stole the ring and the reserved sign!
 doors.plan	厨房东、北、西门任选两扇，连续留缝 8 秒。换门重计	Keep the same two kitchen doors ajar for 8s (east, north or west)
 doors.short	让两扇厨房门留缝 8 秒 · 0/2	Keep 2 kitchen doors ajar for 8s · 0/2
 doors.another	再开一扇厨房门留缝 1/2	Leave another kitchen door ajar 1/2
@@ -37,12 +29,9 @@ candles.long	去长桌吹灭一支蜡烛 1/2	Blow out a candle on the long table
 candles.small	去双人桌吹灭一支蜡烛 1/2	Blow out a candle on a table for two 1/2
 candles.ready	两桌各吹灭了一支蜡烛 2/2	Both candles out 2/2
 candles.complete	{0}吹灭了两桌的蜡烛！	{0} blew out a candle at each table!
-relight.plan	回头点灯 · 空手吹灭餐桌上的蜡烛 {0}/{1}，再用打火机点回	Relight the candles · Blow out table candles empty-handed {0}/{1}, then relight them
-relight.short	空手吹灭餐桌蜡烛 {0}/{1}	Blow out table candles empty-handed {0}/{1}
-relight.light	回头点灯 · 用打火机点回吹灭的蜡烛 {0}/{1}	Relight the candles · Use a lighter on the ones you blew out {0}/{1}
-relight.light-short	拿打火机点回餐桌蜡烛 {0}/{1}	Relight table candles with a lighter {0}/{1}
-relight.ready	吹灭的蜡烛都点回来了 {0}/{1}	Every candle relit {0}/{1}
-relight.complete	{0}点回了最后一支蜡烛！	{0} relit the last candle!
+relight.goal	熄灭餐桌上的蜡烛 {0}/{1}	Extinguish table candles {0}/{1}
+relight.light	重新点燃蜡烛 {0}/{1}	Relight the candles {0}/{1}
+relight.complete	{0} 重新点燃了蜡烛！	{0} relit the candles!
 pour.plan	去吧台开酒头，每开一个每秒加 {2} 格。{0}～{1} 格全关，厨师关完也算	Open a tap at the bar. Each adds {2} marks per second. Close all at {0}–{1}. The chef can finish it too.
 pour.short	去吧台开酒头，{0}～{1} 格全关	Open a bar tap. Close all at {0}–{1}
 pour.watch	开着 {1} 个酒头 · {0} 格，{2}～{3} 格全关	{1} open · {0} marks · Close all at {2}–{3}
@@ -64,37 +53,30 @@ sinks.kitchen	去厨房开水龙头 · {0}/{1} 秒	Open the kitchen faucet · {0
 sinks.running	两边都在放水 · {0}/{1} 秒	Both faucets running · {0}/{1}s
 sinks.ready	两边放水已满 {1} 秒	Both faucets ran together for {1}s
 sinks.complete	{0}让厨房和洗手间同时放够了水！	{0} kept both faucets running!
-paper.plan	去洗手间抽纸 {0}/{1}，几只鼠可以一起抽	Pull paper towels in the restroom {0}/{1}. Several rats can help.
-paper.short	去洗手间抽纸 {0}/{1}	Pull paper towels in the restroom {0}/{1}
-paper.moved	{2}抽纸 {0}/{1}	{2} · Pull towels {0}/{1}
-paper.lobby	洗手间前室	restroom entrance
-paper.clue	跳上垃圾桶盖再抽	Jump onto the bin lid
-paper.pull	抽纸 {0}/{1}	Pull paper {0}/{1}
+paper.goal	从抽纸架抽纸 {0}/{1}	Pull paper from the dispenser {0}/{1}
+paper.rack	抽纸架位置：{0}	Paper dispenser: {0}
+paper.lobby	卫生间前室	toilet entrance
+paper.pull	抽纸（{0}/{1}）	Pull paper ({0}/{1})
 paper.take	抽纸	Pull paper
-paper.ready	纸抽够了 {0}/{1}	Enough paper towels pulled {0}/{1}
-paper.complete	{0}抽走了最后一张纸！	{0} pulled the last paper towel!
-flour.plan	叼刀割开不同的面粉袋 {0}/{1}	Cut different flour sacks with a knife {0}/{1}
-flour.short	割面粉袋 {0}/{1}	Cut flour sacks {0}/{1}
-flour.cut	割开面粉袋	Cut flour sack
-flour.sacks	{0}、{1}	{0} and {1}
-flour.ready	面粉袋已割开 {0}/{1}	Flour sacks cut {0}/{1}
-flour.complete	{0}割开了最后一袋面粉！	{0} cut open the last flour sack!
-napkins.plan	烧餐巾 {0}/{1} · 叼纸团去蜡烛上点着，或用打火机点桌上的纸团	Burn napkins {0}/{1} · Hold paper to a lit candle, or light it on a table
-napkins.tools	去{0}找纸团，厨房备餐台下找打火机。北窗下地道两样都有	Find paper at the {0} and a lighter under the kitchen prep table, or both in the north window tunnel
-napkins.short	烧餐巾（纸团）{0}/{1}	Burn napkins (paper balls) {0}/{1}
-napkins.burn	烧纸团	Burn paper ball
-napkins.ready	餐巾已烧完 {0}/{1}	Napkins burned {0}/{1}
-napkins.complete	{0}烧掉了最后一团纸！	{0} burned the last paper ball!
+paper.complete	{0} 抽走了最后一张纸！	{0} pulled the last sheet of paper!
+flour.goal	用刀割开面粉袋 {0}/{1}	Cut open flour sacks with a knife {0}/{1}
+flour.cut	割开面粉袋（{0}/{1}）	Cut flour sack ({0}/{1})
+flour.sacks	面粉袋位置：{0}、{1}	Flour sacks: {0}, {1}
+flour.complete	{0} 割开了面粉袋！	{0} cut open the flour sacks!
+napkins.goal	用火烧掉厕纸团 {0}/{1}	Set paper balls on fire {0}/{1}
+napkins.burn	烧掉厕纸团（{0}/{1}）	Burn paper ball ({0}/{1})
+napkins.complete	{0} 烧掉了厕纸团！	{0} burned the paper balls!
 layout.nest	鼠窝	Rat nest
-layout.paper	找纸团 · {0}、北窗下地道	Paper balls · {0} or north window tunnel
+layout.pair	{0}、{1}	{0}, {1}
+layout.paper	厕纸团位置：{0}、北窗下地道	Paper balls: {0}, north window tunnel
 layout.paper-rack	{0}抽纸架	dispenser at {0}
-layout.lighter	打火机起点 · 厨房备餐台下、北窗下地道	Lighters start under the kitchen prep table and in the north window tunnel
-layout.pill	安眠药起点 · {0}	Pill starts in {0}
-layout.tape	录像带起点 · {0}	Tape starts in {0}
-layout.note	密码纸起点 · {0}	Code notes start in {0}
-layout.bell	连续敲响服务铃	Ring the service bell repeatedly
-layout.bell-complete	{0}连续敲响了服务铃！	{0} rang the service bell repeatedly!
+layout.lighter	打火机位置：厨房备餐台下、北窗下地道	Lighter: under the Kitchen prep table, north window tunnel
+layout.pill	安眠药位置：{0}	Sleeping pill: {0}
+layout.tape	灵异录像带位置：{0}	Haunted tape: {0}
+layout.note	便利贴位置：{0}	Sticky notes: {0}
+layout.bell	连续敲响铃铛	Ring the bell a lot
+layout.bell-complete	{0} 狂按了一通铃铛！	{0} rang the bell a lot!
 layout.safe	打开保险箱	Open the safe
-layout.bottle	推下酒瓶	Knock the bottle over
-layout.bottle-complete	{0}推下了一瓶昂贵的酒！	{0} knocked over an expensive wine bottle!
+layout.bottle	推下酒瓶	Push the bottle over
+layout.bottle-complete	{0} 把一瓶昂贵的酒推了下来！	{0} pushed over an expensive bottle!
 safe.sum	四个数相加得 {0}	The four digits add up to {0}

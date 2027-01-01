@@ -34,13 +34,13 @@ hint.remix	选一条环线去按铃，换厨师试试拦截	Pick a loop, ring th
 row.passages	餐厅通道	Restaurant passages
 hint.passages	试走传菜回环、书柜北廊或厨房南门	Try the pantry loop, north passage or kitchen south door.
 row.samples	拼房样例	Sample maps
-hint.samples	选一张图，找出服务铃和水槽之间的近路	Pick a map and find a shortcut between the bell and sink.
+hint.samples	选一张图，找出铃铛和水槽之间的近路	Pick a map and find a shortcut between the bell and sink.
 map.controls	{0} · H 换课 · R 重开 · V 换角色	{0} · H Lessons · R Restart · V Switch sides
 title.reorder-circuit	双廊餐厅	Twin Passages
 title.reorder-dispatch	三门配货间	Three-Door Packing Room
 goal.reorder-dispatch	从配货间穿过三扇门去厨房、储藏室或办公室	Reach the kitchen, storage or office through the packing room.
 title.reorder-east-loop	环廊餐厅	Ring Corridor
-goal.reorder-east-loop	从洗手间穿过后廊去储藏室，换厨师试试拦截	Go from the restroom to storage. Try to intercept as chef.
+goal.reorder-east-loop	从卫生间穿过后廊去储藏室，换厨师试试拦截	Go from the toilet to storage. Try to intercept as chef.
 goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip under the prep island. Try both arches or the south alley as chef.
 goal.reorder-anomaly	从坡顶连跳五次，到北窗后向南落地	Make five jumps from the ramp to the north window. Drop south.
 goal.reorder-storm	等打雷灯灭，趁红月照进来时穿过前厅	Wait for the thunder, then cross the dining room under the red moon.
@@ -98,22 +98,22 @@ goal.escape	被抓后连按挣脱，厨师会短暂眩晕	Tap Struggle to break 
 goal.rescue	躲到书柜后躲避视线，并隔墙侦察厨师	Hide behind the shelf and scout the chef through walls.
 goal.spirit	离体寻找青绿色鼠尸，练习归位与借尸	Leave your body to return or possess a teal corpse.
 goal.thunder	落雷让厨师松手并短暂眩晕	Call lightning to force a drop and stun.
-goal.wildcard	查看抽到的能力，在下一次轮换前试用	Try the skill you drew before the next draw.
+goal.wildcard	查看抽到的能力，在下一次换招前试用	Try the skill you drew before the next draw.
 goal.puppetally	用队友伪装，或按 Y 练习带走昏迷队友	Use a teammate as a stand-in. Press Y to try carrying a stunned teammate.
 goal.puppetcorpse	用鼠尸当替身，被抓时趁加速逃开	Use a corpse as a stand-in and sprint away if caught.
 goal.puppetprop	扮成食物或道具，厨师拿走时趁机逃跑	Wear food or an item, then escape if the chef takes it.
 goal.listen	空手敲锅听脚步，听见后再敲定住鼠	Strike the pot to hear footsteps, then strike again to root rats.
 goal.warden	机器厨师扣住一只鼠后，走近接手	Approach the robot chef and take the rat it caught.
-goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.
+goal.cloak-chef	空手隐身，靠近后现身抓鼠	Cloak empty-handed. Reappear to catch the rat.
 goal.shepherd	策反老鼠，练习报点传送，再抱另一只鼠换内鬼	Recruit a Mole, teleport to a ping, then recruit a different rat.
 goal.hunter	空手追猎，靠近脚印按交互键找出留印的鼠	Hunt empty-handed. Press Use near a track to find the rat.
 goal.gambler	猜碗时按 T 换边。揭对碗后再抓鼠	T switches sides in Three Bowls. Lift the right bowl, then grab the rat.
-goal.cloak	从鼠的视角观察厨师隐身和显形	Play a rat and watch the chef vanish and reappear.
+goal.cloak	从鼠的视角观察厨师隐身和现身	Play a rat and watch the chef vanish and reappear.
 goal.swap	和队友换位，试试被抓或入笼时发动	Swap places with a teammate while held or caged.
 goal.rescuerelay	换位出笼，10 秒内回头救出队友	Swap out of the cage and free your teammate within 10s.
 goal.capture	抓住一只鼠，带到笼边关进去	Catch a rat and carry it to the cage.
 goal.escort	抱鼠走向笼子，往拉扯的反方向修正	Carry a rat to the cage. Steer against its tugs.
-goal.struggle	被抱后连按两次嘲讽键挣扎，拉偏厨师	While held, tap Taunt twice to pull the chef off course.
+goal.struggle	被抱后连按两次挑衅键挣扎，拉偏厨师	While held, tap Taunt twice to pull the chef off course.
 goal.closingtime	打烊前把 3 只鼠关进笼子	Cage three rats before closing time.
 goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revive circle.
 goal.drunk-run	喝到醉意满格，反着方向走回鼠窝	Drink until the meter is full, then get home with your controls reversed.
@@ -122,7 +122,7 @@ title.phone-relay	报尾号	Phone relay
 goal.phone-relay	记住或报出办公室便签上的尾号。拨错会报警	Read or relay the digits. Wrong numbers raise an alarm.
 goal.ring	从吧台或厨房叼起戒指，钻管回鼠窝	Carry the ring from the bar or kitchen home through a tube.
 goal.computer	瞄准电脑上的数字键，唤醒电脑后答题	Aim at a digit on the PC to wake it. Solve each sum.
-goal.toilets	向男厕和女厕各投 4 个纸团，让两边同时堵住	Use four paper balls per toilet to clog both at once.
+goal.toilets	向男厕和女厕各投 4 个厕纸团，让两边同时堵住	Use four paper balls per toilet to clog both at once.
 goal.twinovens	关门后转动下旋钮，让两台微波炉同时运转	Close both doors. Use the lower dials to run both.
 goal.sudoku	对准中央空格，填上最后一位数字	Fill the last digit in the middle square.
 goal.dodge	预警时停稳，等监听结束再走	Stop during the warning and hold still for the scan.
@@ -131,13 +131,13 @@ goal.prepcounter	绕过备餐柜，比较两侧路线	Compare routes around both
 goal.tubes	从鼠窝钻进管道，出来后按 G 重排两个出口	Leave the nest through a tube. Press G to move both exits.
 goal.branch	随机生成一家分店，连续按铃并让水槽溢水	Ring the bell repeatedly and overflow the sink on a random map.
 goal.lock-trap	给笼门装夹，换成老鼠拆夹、开锁救队友	Trap the lock. Switch to a rat, disarm it and open the cage.
-goal.annex-stock	跳上货架底层，按响服务铃	Hop onto the low shelf and ring the bell.
-goal.annex-office	跳上茶几，按响服务铃	Jump onto the coffee table and ring the bell.
+goal.annex-stock	跳上货架底层，按响铃铛	Hop onto the low shelf and ring the bell.
+goal.annex-office	跳上茶几，按响铃铛	Jump onto the coffee table and ring the bell.
 goal.sorting	钻过两排货架底下，沿侧道返回	Slip under both rows of shelves. Take the side aisle back.
 goal.storage-turn	沿货架绕行，往返办公室和储藏室	Pass the shelves between the office and storage.
 goal.office-turn	绕过书桌，找到另一侧的门	Go around the desk and find the other door.
 goal.staggered	在办公室按铃，沿四扇门跑一圈	Ring the office bell and loop through four doors.
-goal.parallel	穿过并排的厨房，找办公室里的服务铃	Cross the side-by-side kitchens to the office bell.
+goal.parallel	穿过并排的厨房，找办公室里的铃铛	Cross the side-by-side kitchens to the office bell.
 goal.opposite	从一间厨房去按铃，穿过另一间返回	Ring the bell. Return through the other kitchen.
 goal.remix-stock	去东南办公室按铃，绕过备货间返回	Ring the southeast office bell. Return via the stockroom.
 goal.doubleloop	在办公室按铃，走厨房中门抄近路	Ring the office bell. Take the middle door back.
@@ -145,6 +145,6 @@ goal.mousepassage	按铃后沿地上的告示纸钻过中央鼠洞	Ring the bell
 goal.quayside	去东北角按铃，再回南边让水槽漫出来	Ring the northeast bell. Overflow the sink to the south.
 goal.twinlocks	按铃后沿同一列连穿两个鼠洞去水槽	Ring the bell. Take both holes south to the sink.
 goal.switchback	离开鼠窝，选东面或南面的鼠洞绕行	Leave the nest. Try the east or south rat hole.
-goal.screenedhatch	穿过中央鼠洞，往返服务铃和水槽	Use the central rat hole between the bell and sink.
+goal.screenedhatch	穿过中央鼠洞，往返铃铛和水槽	Use the central rat hole between the bell and sink.
 goal.splitdining	试试并排的两个鼠洞，找去水槽的近路	Try both rat holes to find a shortcut to the sink.
 goal.practice	读取 Layouts/Practice.room 试跑	Load Layouts/Practice.room. Try the bell and sink.

@@ -127,8 +127,8 @@ internal static partial class RoomChecks
                 int expected = TaskProgress.ToiletCode(male, female);
                 Check($"circuit paper {male}/{female} updates both lists without early credit", Score(2) &&
                     !game.GoalCompleted(ServiceTask.Toilets) && ServiceTask.Status(ServiceTask.Toilets) == expected &&
-                    pages[1].GoalText.text.Contains(TaskBook.Toilets(expected, false)) &&
-                    screen.TodoText.text.Contains(TaskBook.Toilets(expected, true)));
+                    pages[1].GoalText.text.Contains(TaskBook.Toilets(expected)) &&
+                    screen.TodoText.text.Contains(TaskBook.Toilets(expected)));
             }
             if (_failed != 0)
                 yield break;

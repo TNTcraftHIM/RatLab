@@ -242,13 +242,12 @@ class LanguageTables(unittest.TestCase):
                             self.assertEqual(set(), set(re.findall(lookup, code)) - keys)
 
     def test_kitchen_tasks_have_prompts_and_conditional_captions(self):
-        # The ready, short and full captions are selected inside Copy.Format.
-        # The normal literal lookup check cannot see those keys or the completion table.
+        # The completion lines are looked up by task id, so the normal literal lookup check cannot see them.
         advanced = ROOT / "src/RatLab.Advanced"
         book = (advanced / "TaskBook.cs").read_text(encoding="utf-8-sig")
         words = messages((advanced / "Text/tasks.tsv").read_text(encoding="utf-8-sig"))
         for task, action in (("flour", "cut"), ("napkins", "burn")):
-            for suffix in ("plan", "short", "ready", "complete", action):
+            for suffix in ("goal", "complete", action):
                 key = f"{task}.{suffix}"
                 with self.subTest(key=key):
                     self.assertIn(f'"{key}"', book)

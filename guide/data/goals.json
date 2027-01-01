@@ -4,7 +4,7 @@
     "id": "GameGoal.ClogToiletMale",
     "kind": "任务",
     "roles": "老鼠",
-    "detail": "洗手间。收集能堵塞马桶的物品交互或放入检测区，简单、中等、困难分别需要 2、3、4 件。",
+    "detail": "卫生间。收集能堵塞马桶的物品交互或放入检测区，简单、中等、困难分别需要 2、3、4 件。",
     "source": "ClogToiletInteractable.Update / resources.assets · ToiletClogAmount"
   },
   {
@@ -64,11 +64,11 @@
     "source": "PushableBottle.ResetOnStart / Interactable.LateUpdate / resources.assets · PushBottleTime"
   },
   {
-    "name": "让洗手间水槽溢出",
+    "name": "让卫生间水槽溢出",
     "id": "GameGoal.OverflowSinkToilet",
     "kind": "任务",
     "roles": "老鼠、厨师",
-    "detail": "洗手间。简单、中等、困难分别累计放水 10、15、20 秒。开水会报警，厨师可以中断。此任务与两种堵厕所目标、厨房溢水目标都互斥。",
+    "detail": "卫生间。简单、中等、困难分别累计放水 10、15、20 秒。开水会报警，厨师可以中断。此任务与两种堵厕所目标、厨房溢水目标都互斥。",
     "source": "SinkOverflow.Update / GameManager.PickGoals / resources.assets · SinkOverflowTime"
   },
   {
@@ -76,7 +76,7 @@
     "id": "GameGoal.ClogToiletFemale",
     "kind": "任务",
     "roles": "老鼠",
-    "detail": "洗手间。简单、中等、困难分别投入 2、3、4 件可堵塞物。男厕、女厕和洗手间溢水三种目标同一局只会抽到其中一种。",
+    "detail": "卫生间。简单、中等、困难分别投入 2、3、4 件可堵塞物。男厕、女厕和卫生间溢水三种目标同一局只会抽到其中一种。",
     "source": "ClogToiletInteractable.GameGoal / GameManager.PickGoals / resources.assets · ToiletClogAmount"
   },
   {
@@ -92,7 +92,7 @@
     "id": "GameGoal.EmptyBeerTaps",
     "kind": "任务",
     "roles": "老鼠、幽灵、厨师",
-    "detail": "吧台。简单、中等、困难需要合计 30、45、60 秒的出酒量，三个酒头一起开只要 10、15、20 秒。开酒会报警，厨师可关闭，脚本也允许幽灵操作。",
+    "detail": "吧台。简单、中等、困难需要合计 30、45、60 秒的出酒量，三个酒龙头一起开只要 10、15、20 秒。开酒会报警，厨师可关闭，脚本也允许幽灵操作。",
     "source": "BeerTapGoal.Update / BeerTapInteractable / level4 · TAP / resources.assets · BeerTapOpenTime"
   },
   {
@@ -132,7 +132,7 @@
     "id": "GameGoal.ExtinguishCandles",
     "kind": "任务",
     "roles": "老鼠",
-    "detail": "餐厅大堂。简单、中等、困难分别吹灭 3、5、8 支普通桌烛。揭晓前吹灭也计数。复活法阵的茶蜡另算。完成时不发送位置警报。",
+    "detail": "餐厅大堂。简单、中等、困难分别熄灭 3、5、8 支普通桌烛。揭晓前熄灭也计数。复活法阵的茶蜡另算。完成时不发送位置警报。",
     "source": "ExtinguishCandlesGoal / CandleInteractable / GoalExtensions / resources.assets · ExtinguishCandleCount"
   },
   {
@@ -484,7 +484,7 @@
     "id": "BotState_HandleRequiredInteraction",
     "kind": "AI 厨师",
     "roles": "AI 厨师、老鼠",
-    "detail": "机器人能处理开着的水龙头、啤酒头和关掉的灯，还会根据观察记录去丢弃食物，搬动捕鼠夹并参考热力图重新布置。",
+    "detail": "机器人能处理开着的水龙头、啤酒龙头和关掉的灯，还会根据观察记录去丢弃食物，搬动捕鼠夹并参考热力图重新布置。",
     "source": "RequireBotInteraction_Faucet / RequireBotInteraction_Tap / RequireBotInteraction_Light / BotState_TrashFood / BotState_PlaceTrap"
   }
 ]

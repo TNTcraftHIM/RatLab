@@ -79,8 +79,8 @@ job.mole.counter	它要亲眼看见你才能报点。躲开它的视线，别一
 style.listen.cost	敲出第二声，冷却多 {listen.extra-cd} 秒	The second strike adds {listen.extra-cd}s to the cooldown
 style.listen.counter	听到锅声就停下，等监听结束再走。已经被听见的话，赶在第二声前躲进碗里或钻进管道。	Stop when you hear the pot and stay put until it ends. If the chef already heard you, get into a bowl or a tube before the second strike.
 style.scarecrow.counter	它看见鼠就追，追到伸手够得着才抓住。看到「快躲！机器厨师在追你」就躲到墙后。被抓后可以等它到时松手，或让{job.shaman}落雷救你。	It chases rats on sight and can only grab one within reach. Duck behind a wall when you see "Hide! The robot chef is after you!" If caught, wait for the robot to time out or ask the {job.shaman} to free you with lightning.
-style.cloak.cost	显形后冷却 {cloak.cooldown} 秒	{cloak.cooldown}s cooldown after reappearing
-style.cloak.counter	听到显形的铃声就换方向，厨师要完全显形才能抓。{job.scout}开着侦察能看见隐身的厨师。	Change direction when you hear the bell. The chef can't grab until fully visible. A {job.scout} can see through the cloak.
+style.cloak.cost	现身后冷却 {cloak.cooldown} 秒	{cloak.cooldown}s cooldown after reappearing
+style.cloak.counter	听到现身的铃声就换方向，厨师要完全现身才能抓。{job.scout}开着侦察能看见隐身的厨师。	Change direction when you hear the bell. The chef can't grab until fully visible. A {job.scout} can see through the cloak.
 style.shepherd.cost	开局至少 {shepherd} 只老鼠才会出现 · 策反没有冷却，但场上得有另一只能自由行动的鼠。开发版（未发布）中，{job.mole}饱食度至少 {mole.jumpCost}% 才能传送。成功落地才扣{job.mole} {mole.jumpCost} 个百分点，失败不扣。	Appears only with {shepherd} or more starting rats · Turning a rat has no cooldown, but another rat must be free. In the unreleased build, your {job.mole} needs at least {mole.jumpCost}% Fullness to fund a teleport. They lose {mole.jumpCost} percentage points only if you land.
 style.shepherd.counter	{job.mole}报点后，厨师有 {shepherd.swap} 秒能传到标记附近。赶紧离开原位。换了新的{job.mole}，前一只就回到你们这边。	After a ping, the chef has {shepherd.swap}s to teleport near the mark. Move away fast. When the chef picks a new {job.mole}, the old one is back on your side.
 style.hunter.counter	跳起来或钻鼠洞，脚印就断了。先去开笼，笼里的老鼠越少，这个厨师越弱。	Jump or take a rat hole to break your trail. Open the cage first. The fewer rats in it, the weaker this chef gets.

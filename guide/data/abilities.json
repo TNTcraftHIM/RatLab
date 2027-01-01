@@ -682,7 +682,7 @@
         "atoms": [
           {"op": "toggle_cloak", "effect": "完全隐身后再按才会显形，过渡中不能切换", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Leave"},
           {"op": "reveal_on_use", "effect": "完全隐身时按使用键也可显形，这次按键不会自动抓鼠", "source": "src/RatLab.Advanced/Chefs/Phantom.cs#OnReceive"},
-          {"op": "position_bells", "effect": "渐隐两声定位铃，渐显三声定位铃，分别按渐隐、渐显时长等分间隔，从厨师所在位置响起，不额外震动，也不触发服务铃任务", "source": "src/RatLab.Advanced/CloakSound.cs#Apply"},
+          {"op": "position_bells", "effect": "渐隐两声定位铃，渐显三声定位铃，分别按渐隐、渐显时长等分间隔，从厨师所在位置响起，不额外震动，也不触发铃铛任务", "source": "src/RatLab.Advanced/CloakSound.cs#Apply"},
           {"op": "fade_body", "effect": "1.5 秒渐隐，完全隐身可保持至主动显形，显形默认用时 1.5 秒", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Opacity"},
           {"op": "slow_transition", "effect": "渐隐不减速。显形中段默认减速 65%，行走和蹲走加速度降至原来的 35%，显形结束时恢复", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#SpeedPercent"},
           {"op": "boost_hidden", "effect": "完全隐身时行走和蹲走的加速度默认为原来的 130%。完全显形后短冲 1 秒，峰值为原来的 150%", "source": "src/RatLab.Advanced/ChefMovement.cs#Before"},
@@ -1100,7 +1100,7 @@
         "trigger": "房主开启「鼠夹与受伤」。厨师持夹瞄准地面按放置键（默认右键）布夹。鼠和散落杂物离开后，空手或抱鼠时瞄准原夹，再按放置键原地复位。能补饱食的食物可以留在夹口。",
         "cost": "复位要返回现场、看清夹口，手里不能拿物品。没有独立冷却，复位不加游戏分。一次布夹或复位只观察到下一次触发及其留下的线索。",
         "resourceKey": "self.trap.set",
-        "counter": "可用纸团、药瓶骗夹。地夹眩晕后还要按提示挣脱。普通眩晕按住 E 1 秒叫醒，地夹按住 E 4 秒拆夹，都不治伤。松开后再按住 E 治疗，自己也可空手站稳按住 Q 包扎。受伤时实际冲刺耗体增加 15%，走路不能治伤。",
+        "counter": "可用厕纸、药瓶骗夹。地夹眩晕后还要按提示挣脱。普通眩晕按住 E 1 秒叫醒，地夹按住 E 4 秒拆夹，都不治伤。松开后再按住 E 治疗，自己也可空手站稳按住 Q 包扎。受伤时实际冲刺耗体增加 15%，走路不能治伤。",
         "metric": "同一路口比较复位耗时、被物品骗回头次数、听见痛叫后首次改道、队友治伤的停工时间和重抓。按受伤原因分开记录叫醒、自然醒、首次痛叫和恢复时刻。",
         "tags": ["原版捕鼠夹", "原地复位", "眩晕", "痛叫", "治疗队友"],
         "atoms": [

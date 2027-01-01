@@ -111,7 +111,7 @@ internal static partial class RoomChecks
             if (_failed != 0)
                 yield break;
             yield return Delay(.3f);
-            Check("paper shows on the short list before anyone pulls", screen.TodoText.text.Contains(copy.Format("paper.short", 0, 20)));
+            Check("paper shows on the short list before anyone pulls", screen.TodoText.text.Contains(copy.Format("paper.goal", 0, 20)));
 
             // 从地上跳到垃圾桶沿，再跳上掀开的桶盖。
             ReorderPosition(first, new Vector3(7.2f, .003f, -13.32f), into);
@@ -146,7 +146,7 @@ internal static partial class RoomChecks
             Snapshot("paper-sheet", width: 1600, height: 900);
             yield return Delay(1f);
             Check("the sheet is gone and the prompt returns with the new count", PaperSheets() == 0 && Aimed(first, rack) &&
-                rack.GetText(first) == copy.Format("paper.pull", 1, 20) && screen.TodoText.text.Contains(copy.Format("paper.short", 1, 20)));
+                rack.GetText(first) == copy.Format("paper.pull", 1, 20) && screen.TodoText.text.Contains(copy.Format("paper.goal", 1, 20)));
             yield return Pull(first, rack, 9);
             var full = DispensedPaper();
             Check("ten pulls count and alert even when the paper supply is full", PaperTask.Status == 10 &&

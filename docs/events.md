@@ -1,6 +1,6 @@
 # 事件与状态
 
-**事件通知刚发生的事，状态说明现在的情况。** 例如，鼠夹触发只说明夹口受压，纸团也能触发。要判定鼠是否受伤，房主还得看它有没有进入眩晕。等厨师要复位时，再查一次夹口是否已清空。
+**事件通知刚发生的事，状态说明现在的情况。** 例如，鼠夹触发只说明夹口受压，厕纸团也能触发。要判定鼠是否受伤，房主还得看它有没有进入眩晕。等厨师要复位时，再查一次夹口是否已清空。
 
 ## 公共入口
 
@@ -8,7 +8,7 @@
 
 | 要做什么 | 从哪里接入 | 容易漏掉的条件 |
 | --- | --- | --- |
-| 读本局开关、登记角色 | `Round.Started` 传入 `GameManager` | 此时厨师已选出，鼠笼可能还没就绪。全员同版用 [Panel.AllClientsReportModule](api.md#查询开局模块) 查本次连接，目标是否被接管用 [Round.GoalsReplaced(false)](api.md#谁接管本局任务) |
+| 读本局开关、登记角色 | `Round.Started` 传入 `GameManager` | 此时厨师已选出，笼子可能还没就绪。全员同版用 [Panel.AllClientsReportModule](api.md#查询开局模块) 查本次连接，目标是否被接管用 [Round.GoalsReplaced(false)](api.md#谁接管本局任务) |
 | 响应一次有效嘲讽 | `Round.Taunted` 传入 `RatController` | 原版计时归零后，房主每帧对同一玩家只通知一次。被抱的清醒鼠也能嘲讽。技能能否发动还要另判 |
 | 结束一局 | `Round.Ended` 无参数 | `Round.Active` 已为假，`Round.Id` 仍是旧局号。释放自己的引用，旧对象可能已销毁 |
 | 撤回依附餐厅原件的调整 | 各端订阅 [`IRestaurantLayout.Restoring`](architecture.md#跟随原餐厅的布局) | 客机的任务帧可能早于地图确认。即使当前布局为 0，摆位后也要订阅。收到通知先撤回调整并退订，等后续有效帧再按本端实际布局摆放 |
@@ -71,7 +71,7 @@ private void OnDestroy()
 | 受伤、救醒和治疗 | 房主发现当前身体眩晕后订阅 `RatStateVar.OnValueChanged`。再次由清醒转为眩晕会取消旧治疗。[TrapView](../src/RatLab.Advanced/TrapView.cs) 按身体和受伤时刻辨认补发，本人剩余路程读 `Frame.TrapMeters` | [模拟眩晕](../tests/RatLab.Smoke/InjuryScenarios.cs) 可直接致伤，同一晕态不重复致伤，补发不重启痛叫。触电、跌落的原版触发另按 [T1b](playtest.md#职业与任务回归) 验 |
 | 毒饵拿取 | [PoisonAlarm.PickedUp](../src/RatLab.Advanced/PoisonAlarm.cs) 在原版拾取后核对双向持物、所有权和毒性。按食物实例每局一次，只向真人厨师发拾取点 | [转手和重复拾取](../tests/RatLab.Smoke/PoisonScenarios.cs) 不再报警。拿起没有进食效果，鼠端收不到位置 |
 | 机器厨师巡逻、报警与折返 | 房主驱动[巡逻](../src/RatLab.Advanced/Patrol.cs)，通过 `Patrol` 同步位置与朝向。`Alert` 只让守望者看到机器厨师当时的位置。空手折返时 `RecallStart` 同步停步位置、朝向与读条截止时间 | [各端](../src/RatLab.Advanced/FieldEffects.cs)按真人厨师身体和派出时刻核对巡逻与警报。拿物或抱鼠不会收回机器厨师。折返开始后，迟到的巡逻与警报不能移动落点或重播提示 |
-| 任务进度和警报 | [ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 只推进已揭晓且未锁定的双炉和双厕，原版结算。[ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 把新警报与对应进度配对 | [重复进度帧](../tests/RatLab.Smoke/TaskScenarios.cs) 不重播微波炉提示。[两厕投纸](../src/RatLab.Advanced/ToiletPair.cs) 分别计数，同一团纸只计一次，已满的一侧不再收纸 |
+| 任务进度和警报 | [ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 只推进已揭晓且未锁定的双炉和双厕，原版结算。[ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 把新警报与对应进度配对 | [重复进度帧](../tests/RatLab.Smoke/TaskScenarios.cs) 不重播微波炉提示。[两厕投纸](../src/RatLab.Advanced/ToiletPair.cs) 分别计数，同一个厕纸团只计一次，已满的一侧不再收纸 |
 
 **热键只表达本机意图。** 大厅 F8 由 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 处理，打开房规时和便签共用 `Panel.OpenSettings()`。客机只读。设置绘制可能用于采集房规，注册句柄在卸载时释放，见[控件库](controls.md)。
 

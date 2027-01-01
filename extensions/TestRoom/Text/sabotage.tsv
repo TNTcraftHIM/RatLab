@@ -2,14 +2,14 @@ key	Chinese (Simplified)	English
 title	破坏进度	Set Back Progress
 next	换机关	Next station
 intro	当厨师，试着退回老鼠的任务进度。每次成功后，下次能退的比例减半。	Undo part of the rats’ work. Each success halves the fraction you can undo next time.
-stations	服务铃、电脑、水槽、酒头和抽纸架	Bell, computer, sink, beer tap and paper towels
+stations	铃铛、电脑、水槽、酒龙头和抽纸架	Bell, computer, sink, beer tap and paper towels
 hold	空手对准机关，按住 {0} 满 {1} 秒。	Aim at the station with empty hands. Hold {0} for {1}s.
 close	对准打开的阀门按 {0} 关掉，进度也会退回。	Aim at the open tap. Press {0} to close it and reduce progress.
 finished	这个机关现在不能再退。	No more progress to undo here.
 pulling	等陪练鼠抽两张纸，再接手厨师。	Wait for the rat to pull two towels. You’ll take over as chef.
 controls	{0} · G 换机关 · R 重练	{0} · G Next station · R Retry
-bell	服务铃已响 {0}/{1} 次	Service bell {0}/{1} rings
+bell	铃铛已响 {0}/{1} 次	Bell {0}/{1} rings
 computer	电脑已答对 {0}/{1} 题	Computer {0}/{1} solved
 sink	厨房水槽水量 {0:0}%	Kitchen sink {0:0}% full
-beer	酒头已放酒 {0:0.0} 秒	Beer taps {0:0.0}s poured
+beer	酒龙头已放酒 {0:0.0} 秒	Beer taps {0:0.0}s poured
 paper	已抽纸 {0}/{1} 张	Paper towels {0}/{1} pulled

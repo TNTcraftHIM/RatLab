@@ -137,24 +137,32 @@ internal static class NapkinTask
         };
     }
 
-    internal static Component Nearest(Vector3 origin)
+    private static bool Scanned()
     {
-        if (!Open)
-            return null;
         if (Sources.Count == 0 && ServiceGoals.ScanDue(ref _nextScan))
             Attach();
+        return Sources.Count != 0;
+    }
+
+    /// <summary>还有没有点着的桌烛。全灭以后只剩打火机一种点法，任务书和描边都要换。</summary>
+    internal static bool CandleLit => Scanned() && Sources.Exists(source => source is CandleInteractable c && Lit(c));
+
+    // 有亮着的蜡烛就指蜡烛，全灭以后指打火机。
+    internal static Component Nearest(Vector3 origin)
+    {
+        if (!Open || !Scanned())
+            return null;
+        if (!CandleLit)
+            return TaskStep.Loose("lighter", origin);
         Component nearest = null;
         float best = float.PositiveInfinity;
         foreach (var source in Sources)
         {
-            if (!source || !source.isActiveAndEnabled || !source.IsSpawned ||
-                (source is CandleInteractable c ? !c.IsOnVar.Value : ((PickUpInteractable)source).HeldBy))
+            if (source is not CandleInteractable candle || !Lit(candle))
                 continue;
-            float distance = (source.transform.position - origin).sqrMagnitude;
-            if (distance >= best)
-                continue;
-            nearest = source;
-            best = distance;
+            float distance = (candle.transform.position - origin).sqrMagnitude;
+            if (distance < best)
+                (nearest, best) = (candle, distance);
         }
         return nearest;
     }

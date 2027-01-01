@@ -56,13 +56,13 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ## 全新任务
 
-> ★★★★★「洗手间很棒，我们堵了两个。」
+> ★★★★★「卫生间很棒，我们堵了两个。」
 
 <table>
 <tr><td width="33%" valign="top"><img src="release/shots/task/flour.webp" width="480" height="270" alt="割面粉袋"><br><b>割面粉袋</b><br>进去三种颜色，出来一种。</td><td width="33%" valign="top"><img src="release/shots/task/paper.webp" width="480" height="270" alt="抽纸"><br><b>抽纸</b><br>二十张。一张一张抽。</td><td width="33%" valign="top"><img src="release/shots/task/sabotage.webp" width="480" height="270" alt="破坏进度"><br><b>破坏进度</b><br>你拧开，他关上。</td></tr>
 </table>
 
-还有五项：同时开两台微波炉，堵上男女厕，偷走戒指和预订牌，吹灭蜡烛再点回来，把纸团凑到蜡烛上烧掉。
+还有五项：同时开两台微波炉，堵上男女厕，偷走戒指和预订牌，熄灭蜡烛再点回来，把厕纸团凑到蜡烛上烧掉。
 
 ## 怎么开始
 

@@ -13,4 +13,4 @@ scarecrow.patrol	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
 scarecrow.returning	折返 {0:F1} 秒	Returning {0:F1}s
 scarecrow.recall	按 {key} 折返	Press {key} to return
 scarecrow.recall-held	按 {key} 折返接鼠	Press {key} to return and take the rat
-scarecrow.empty-hands	空手才能施放	Free your hands to use your ability.
+scarecrow.empty-hands	先放下手里的东西	Put down what you're holding first.

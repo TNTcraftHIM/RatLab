@@ -134,8 +134,8 @@ internal static partial class Scenarios
             Require(Step() == required && candles.All(c => !c.IsOnVar.Value) && spare.IsOnVar.Value &&
                 !a.CanBeInteractedBy(Runner) && !spare.CanBeInteractedBy(Fighter) &&
                 Game.NamedAlerts.Count == alerts + 1 && Game.NamedAlerts.Last().Id == "ratlab.candle.relight" &&
-                Game.NamedAlerts.Last().Point == last.transform.position && Brief().Contains($"lighter 0/{required}"),
-                $"blow {required} announces its location once and switches to the lighter action");
+                Game.NamedAlerts.Last().Point == last.transform.position && Brief().Contains($"Relight the candles 0/{required}"),
+                $"blow {required} announces its location once and switches to relighting");
             a.Send(Runner);
             var sign = CarryForMove(Runner, 4121, sign: true);
             a.Send(Runner);
@@ -156,7 +156,7 @@ internal static partial class Scenarios
                 SettleService();
                 Require(Step() == required + i + 1 && candle.IsOnVar.Value && !last.IsOnVar.Value && lighter.HeldBy == Runner &&
                     TaskScene.Nearest(Relight, candle.transform.position) == candles[i + 1] &&
-                    Brief().Contains($"lighter {i + 1}/{required}") && Game.GoalCredits.Count == 0 && !Game.GoalCompleted(Relight),
+                    Brief().Contains($"Relight the candles {i + 1}/{required}") && Game.GoalCredits.Count == 0 && !Game.GoalCompleted(Relight),
                     $"relight {i + 1} counts only a dark candle and keeps the lighter");
             }
             lighter.Drop(Runner);
@@ -172,7 +172,7 @@ internal static partial class Scenarios
                 Game.GoalCredits.Single() == (Relight, Fighter.OwnerClientId) && Game.NamedAlerts.Count == alerts + 1 &&
                 candles.All(c => c.IsOnVar.Value && c.RawCredits == 0 && c.Effects == 1) &&
                 spare.IsOnVar.Value && spare.RawCredits == 0 && spare.Effects == 0 &&
-                TaskScene.Nearest(Relight, Vector3.zero) == null && Brief().Contains($"Every candle relit {required}/{required}"),
+                TaskScene.Nearest(Relight, Vector3.zero) == null && Brief().Contains($"Relight the candles {required}/{required}"),
                 "the final lighter holder earns one star without repeating a blow, native credit or alarm");
 
             lighter.Drop(Fighter);
@@ -194,14 +194,14 @@ internal static partial class Scenarios
             byte[] lighting = Snapshot(Fighter);
             AsGuest(Fighter, messages =>
             {
-                Require(Brief().Contains("Blow out") && Brief().Contains($"{required - 1}/{required}") &&
+                Require(Brief().Contains("Extinguish") && Brief().Contains($"{required - 1}/{required}") &&
                     TaskScene.Nearest(Relight, Vector3.zero) == last,
                     "a late guest sees the nearest lit candle before the last blow");
                 messages.Inject(0, dark);
                 Require(TaskScene.Nearest(Relight, Vector3.zero) == null && !a.CanBeInteractedBy(Fighter),
                     "an early progress packet with mismatched flame states hides the target");
                 messages.Inject(0, lighting);
-                Require(Brief().Contains($"lighter 1/{required}") && TaskScene.Nearest(Relight, Vector3.zero) == a &&
+                Require(Brief().Contains($"Relight the candles 1/{required}") && TaskScene.Nearest(Relight, Vector3.zero) == a &&
                     a.CanBeInteractedBy(Fighter) && a.GetText(Fighter) == "Light" && messages.Sent.Count == 0,
                     "the same flame pattern switches direction when the guest receives the relight phase");
             }, blowing);
