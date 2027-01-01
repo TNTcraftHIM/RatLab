@@ -78,10 +78,18 @@ internal static class NativeUnfinishedDiner
     {
         internal bool East, White;
         internal Collider[] Solid, Twins;
+        // 压在台面上的薄餐具：餐垫、盘子、刀叉。一直是实的，只让从这张白桌底下跳上来的老鼠连桌面一起穿。
+        internal Collider[] Ware;
         internal (MeshRenderer Paint, Material[] Painted, Material[] Blank)[] Looks;
     }
 
     private static readonly List<Piece> Pieces = new();
+    private static readonly Dictionary<Collider, Piece> Owners = new();
+    // 本机这只鼠此刻能穿的薄餐具。
+    private static readonly List<Collider> Passing = new();
+    private static CharacterController _passer;
+    // 餐垫连盘子刀叉高 4 厘米（练习副本里量的）。比这高的杯子、调味瓶从哪都不能穿。
+    private const float ThinWare = .08f;
     private static readonly Dictionary<Material, Material> Blanks = new();
     private static readonly List<(Transform Item, Vector3 Position, Vector3 Scale)> Stretched = new();
     private static readonly Dictionary<RatController, PickUpInteractable> Mouths = new();
@@ -189,6 +197,12 @@ internal static class NativeUnfinishedDiner
                     look.Paint.sharedMaterials = look.Painted;
         }
         Pieces.Clear();
+        Owners.Clear();
+        foreach (var ware in Passing)
+            if (ware && _passer)
+                Physics.IgnoreCollision(_passer, ware, false);
+        Passing.Clear();
+        _passer = null;
         foreach (var blank in Blanks.Values)
             Object.Destroy(blank);
         Blanks.Clear();
@@ -317,17 +331,17 @@ internal static class NativeUnfinishedDiner
     {
         // 高桌的杯子、餐桌的盘子刀叉和菜单柜的调味瓶都挂在家具组下。保留原碰撞和布景材质，
         // 否则从侧面穿进杯里时，Perch 会把杯底当成桌面，重新启用整圈杯壁的碰撞。
-        static bool FurniturePart(Component part)
+        static bool Scenery(Component part) => !part.GetComponentInParent<NetworkObject>() &&
+            !part.GetComponentInParent<Interactable>() && !part.GetComponentInParent<Rigidbody>();
+        static bool Tableware(Component part)
         {
-            if (part.GetComponentInParent<NetworkObject>() || part.GetComponentInParent<Interactable>() ||
-                part.GetComponentInParent<Rigidbody>())
-                return false;
             for (var t = part.transform; t; t = t.parent)
                 if (t.name.StartsWith("bierglas", StringComparison.Ordinal) ||
                     t.name.StartsWith("PlacematWithCutlery", StringComparison.Ordinal) || t.name == "pepermolen_new")
-                    return false;
-            return true;
+                    return true;
+            return false;
         }
+        static bool FurniturePart(Component part) => Scenery(part) && !Tableware(part);
 
         // 压扁成一张纸的贴片（菜单上的字）缩放有一轴是 0，挂不了替身，也挡不住谁。
         static bool Ghostable(Collider part) => part.enabled && !part.isTrigger && part.gameObject.layer == 0 &&
@@ -353,17 +367,22 @@ internal static class NativeUnfinishedDiner
                     box.Encapsulate(part.bounds);
                 if (!InRoom(box.center))
                     continue;
-                Pieces.Add(new Piece
+                var piece = new Piece
                 {
                     // 压在缝上的桌子整张算一边，看它的中心。
                     East = box.center.x > CrackX(box.center.z),
+                    Ware = item.GetComponentsInChildren<Collider>().Where(part => part.enabled && !part.isTrigger &&
+                        Scenery(part) && Tableware(part) && part.bounds.size.y <= ThinWare).ToArray(),
                     Solid = solid,
                     Twins = solid.Select(Twin).ToArray(),
                     Looks = item.GetComponentsInChildren<MeshRenderer>()
                         .Where(paint => paint.enabled && paint.bounds.min.y <= ShelfY && FurniturePart(paint) &&
                             paint.sharedMaterials.All(m => m && m.shader.name == "HDRP/Lit"))
                         .Select(paint => (paint, paint.sharedMaterials, paint.sharedMaterials.Select(Blank).ToArray())).ToArray()
-                });
+                };
+                Pieces.Add(piece);
+                foreach (var twin in piece.Twins)
+                    Owners[twin] = piece;
             }
         }
     }
@@ -765,6 +784,7 @@ internal static class NativeUnfinishedDiner
     {
         var rat = GameManager.instance.GetControlledPlayerController() as RatController;
         var body = rat ? rat.CharacterController : null;
+        Pass(body && body.enabled ? body : null);
         Collider under = null;
         if (body && body.enabled)
         {
@@ -783,6 +803,49 @@ internal static class NativeUnfinishedDiner
         if (under)
             Physics.IgnoreCollision(body, under, false);
         (_perch, _percher) = (under, under ? body : null);
+    }
+
+    // 餐垫、盘子和刀叉压在桌面上，一直是实的。老鼠在一张白桌底下时，本机这只鼠连它们一起穿，
+    // 跳上来才不会被盘子顶回去；钻出来以后，等身子离开它们再恢复碰撞，不会被夹住。
+    // 从桌面上或侧面过来的照旧被挡。杯子、调味瓶这些高的不在这里，从哪都钻不进去。
+    private static void Pass(CharacterController body)
+    {
+        Piece above = null;
+        if (body)
+        {
+            // 从脚底往上找头顶的台面：头已经进了板里、脚还在板下的那几步也算在桌底下。
+            var box = body.bounds;
+            var feet = new Vector3(box.center.x, box.min.y + Toe, box.center.z);
+            if (Physics.Raycast(feet, Vector3.up, out var top, 3f, 1 << TwinLayer, QueryTriggerInteraction.Ignore))
+                Owners.TryGetValue(top.collider, out above);
+        }
+        if (body != _passer)
+        {
+            foreach (var ware in Passing)
+                if (ware && _passer)
+                    Physics.IgnoreCollision(_passer, ware, false);
+            Passing.Clear();
+            _passer = body;
+        }
+        if (!body)
+            return;
+        for (int i = Passing.Count - 1; i >= 0; i--)
+        {
+            var ware = Passing[i];
+            if (ware && (above != null && Array.IndexOf(above.Ware, ware) >= 0 || ware.bounds.Intersects(body.bounds)))
+                continue;
+            if (ware)
+                Physics.IgnoreCollision(body, ware, false);
+            Passing.RemoveAt(i);
+        }
+        if (above == null)
+            return;
+        foreach (var ware in above.Ware)
+            if (ware && !Passing.Contains(ware))
+            {
+                Physics.IgnoreCollision(body, ware, true);
+                Passing.Add(ware);
+            }
     }
 
     // 原版老鼠站着时脚底离台面 0.01 米（练习副本里量的）。

@@ -403,6 +403,13 @@ internal static partial class RoomChecks
         yield return UnfinishedJump(rat, tableAt);
         Room.Trace($"Unfinished on table feet={Feet():F3} off={Off(tableAt):F2}");
         Check("unfinished rat jumps from the white chair onto the white table", Mathf.Abs(Feet() - table) < .06f && Off(tableAt) < .3f);
+        // 桌上摆着餐垫、盘子和刀叉，一直是实的。从上面跳上去是踩在它们上面，不是陷进去。
+        var feet = new Vector3(body.bounds.center.x, Feet() + .03f, body.bounds.center.z);
+        var plate = Physics.Raycast(feet, Vector3.down, out var rest, .1f, 1, QueryTriggerInteraction.Ignore) ? rest.collider : null;
+        bool laid = plate && plate.GetComponentsInParent<Transform>().Any(part => part.name.StartsWith("PlacematWithCutlery", System.StringComparison.Ordinal));
+        Room.Trace($"Unfinished on plates feet={Feet():F3} table={table:F3} under={(plate ? plate.name : "-")} laid={laid}");
+        Check("unfinished rat that jumps onto a laid white table stands on the plates, not in them", laid &&
+            Feet() > table + .02f && Feet() < table + .08f && !Physics.GetIgnoreCollision(body, plate));
 
         // 站在白桌上等它变实：不动也不弹。站在顶上的不算在里面，桌子照常变实。
         NativeUnfinishedDiner.Seek(NativeUnfinishedDiner.Swap(4) + 1, true);
@@ -435,6 +442,13 @@ internal static partial class RoomChecks
         Room.Trace($"Unfinished up through table feet={Feet():F3} off={Off(tableAt):F2}");
         Check("unfinished rat jumps from under a white table through the top and lands on it", Mathf.Abs(Feet() - table) < .06f &&
             Off(tableAt) < .3f && !rat.IsStunnedOrDead());
+        // 从底下钻上来时连盘子一起穿；走开以后盘子又是实的。
+        bool through = plate && Physics.GetIgnoreCollision(body, plate);
+        yield return UnfinishedPush(rat, tableAt, Vector3.forward, 22, false);
+        yield return Delay(.2f);
+        Room.Trace($"Unfinished off plates through={through} feet={Feet():F3} off={Off(tableAt):F2} solid={(plate ? !Physics.GetIgnoreCollision(body, plate) : false)}");
+        Check("unfinished plates are solid again once the rat that came up through them walks off", through && plate &&
+            !Physics.GetIgnoreCollision(body, plate) && Off(tableAt) > .3f && Feet() > table - .02f);
 
         // 叼着奶酪从椅子底下起跳，穿过椅面落在椅面上，再跳上桌子。
         rat.TeleportTo(seatAt + Vector3.up * .125f, Quaternion.identity);
