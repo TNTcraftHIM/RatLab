@@ -336,7 +336,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 双端任务用[记录核对脚本](../tests/RatLab.GoalsPair/Check-PairEvidence.ps1)按场景检查。[消息长度表](../tests/RatLab.LocalPair/Wire.ps1)包含局次和种类。下面是脚本要求，实测结果另见[验证记录](verification.md)。
 
 - [破坏进度](../tests/RatLab.GoalsPair/Check-KickEvidence.ps1)（`Kick`）六局轮换厨师，核对关阀、长按提交、取消、零扣量和已完成任务。对照 `KICK_USE` 和 `KICK_SAMPLE`，按满一次只提交一次，破坏前后的次数与进度相符。
-- [Kitchen](../tests/RatLab.GoalsPair/Check-KitchenEvidence.ps1) 两局换边和换主题。核对鼠端交互提示、Unity 使用键按下与松开、两处割口、重放首刀、两种烧纸、两次扣星和返厅清理。客机当鼠时房主应收到四次操作和一次重放，房主当鼠时本机直调。[探针](../tests/RatLab.GoalsPair/KitchenRound.cs)在缺少键鼠时可临时添加 Unity 输入设备，不能据此确认实体键鼠手感。
+- [Kitchen](../tests/RatLab.GoalsPair/Check-KitchenEvidence.ps1) 两局换边和换主题。简单档割开三袋面粉、烧掉四团纸，核对交互提示、按下与松开、重复割袋、两次扣星和返厅清理。客机当鼠时房主应收到七次操作和一次重放，房主当鼠时本机直调。[探针](../tests/RatLab.GoalsPair/KitchenRound.cs)可临时添加 Unity 输入设备，实体键鼠手感另测。
 
 `CheckActionMessages`、`CheckCardActions`、`CheckTarotDraw`、`CheckPrivateBowls` 与 `CheckBowlRoom` 核对[消息布局](../src/RatLab.Advanced/Rules/CardMessages.cs)、抽牌、猜碗收件人及原版进出碗和抓取入口。另查[塔罗收发](../tests/RatLab.Tests/Transport/CardSessionTests.cs)、[猜碗收发](../tests/RatLab.Tests/Transport/GambleSessionTests.cs)和[阶段边界](../tests/RatLab.Tests/GambleRulesTests.cs)。实际时序和操作见[三端检查](maintenance.md#三端检查)。
 

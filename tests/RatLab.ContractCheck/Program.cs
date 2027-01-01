@@ -1630,7 +1630,7 @@ static void CheckKitchen(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         var required = Method(task, "get_Required");
         var compute = Calls(required, Method("TaskAmounts", amount).FullName, hasThis: false)[0];
         Require(required.Body.Instructions.Any(i => i.Offset < compute.Offset && i.Operand is FieldReference
-            { FullName: "System.Int32 GameDifficultySettings::ToiletClogAmount" }),
+        { FullName: "System.Int32 GameDifficultySettings::ToiletClogAmount" }),
             $"Use the current difficulty when calculating the {task} target.");
         Calls(Method(task, "get_Done"), required.FullName, hasThis: false);
         Calls(Method("TaskBook", "Describe"), required.FullName, hasThis: false);
