@@ -665,23 +665,26 @@ class CatalogueTests(unittest.TestCase):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         draw = (advanced / "ServiceTask.cs").read_text(encoding="utf-8")
         cards = {idea["name"]: idea for idea in self.ideas if "扩展任务池" in idea.get("title", "")}
-        offers = re.findall(r"\bOffer\((\w+),\s*\(pool & GoalPool\.(\w+)\) != 0 && [^;]*?(\w+\.\w+)\(\w*\)\)", draw)
+        offer = re.compile(r"\b[Oo]ffer\((\w+),\s*\(pool & GoalPool\.(\w+)\) != 0 &&\s*[^;]*?"
+                           r"(\w+\.\w+)\(\w*\)(?:,\s*(?:mainOnly:\s*)?(?:true|false))?\)")
+        offers = offer.findall(draw)
         self.assertCountEqual(offers, [("Ovens", "Ovens", "ServiceGoals.CanCook"),
                                        ("Toilets", "Toilets", "ServiceGoals.CanClog"),
                                        ("Heist", "Heist", "ServiceHeist.TryPrepare"),
                                        ("Paper", "Paper", "PaperTask.CanOffer"),
                                        ("Relight", "Relight", "RelightTask.TryPrepare"),
                                        ("Flour", "Flour", "FlourTask.TryPrepare"),
-                                       ("Napkins", "Napkins", "NapkinTask.TryPrepare"),
-                                       ("Doors", "Doors", "ServiceGoals.CanUseDoors"),
-                                       ("Candles", "Candles", "TableCandles.TryPrepare"),
-                                       ("Pour", "Pour", "ServicePour.TryPrepare"),
-                                       ("Sinks", "Sinks", "ServiceSinks.TryPrepare")])
-        # Isolated trials also exercise retired offers. Only the production draw feeds the guide.
-        self.assertIn("DrawCore(game, pool & GoalPool.All, false)", " ".join(draw.split()))
+                                       ("Napkins", "Napkins", "NapkinTask.TryPrepare")])
+        trials = (advanced / "Trials/ServiceTask.Trials.cs").read_text(encoding="utf-8")
+        self.assertCountEqual(offer.findall(trials), [("Doors", "Doors", "ServiceGoals.CanUseDoors"),
+                                                     ("Candles", "Candles", "TableCandles.TryPrepare"),
+                                                     ("Pour", "Pour", "ServicePour.TryPrepare"),
+                                                     ("Sinks", "Sinks", "ServiceSinks.TryPrepare")])
+        self.assertIn('<Compile Remove="Trials/**/*.cs"', (advanced / "RatLab.Advanced.csproj").read_text(encoding="utf-8"))
+        self.assertIn("DrawCore(game, pool & GoalPool.All)", " ".join(draw.split()))
         ids = re.search(r"\bAll\s*=\s*([^,]+),", draw)[1].split(" | ")
         self.assertCountEqual(ids, ["Ovens", "Toilets", "Heist", "Paper", "Relight", "Flour", "Napkins"])
-        self.assertTrue(set(ids) <= {task for task, _, _ in offers})
+        self.assertCountEqual(ids, [task for task, _, _ in offers])
         plugin = (advanced / "Plugin.cs").read_text(encoding="utf-8")
         self.assertIn("ServiceTask.Draw(game, _settings.AllowedGoals)", " ".join(plugin.split()))
         options = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
@@ -707,7 +710,7 @@ class CatalogueTests(unittest.TestCase):
         relight = (advanced / "Relight.cs").read_text(encoding="utf-8")
         self.assertIn("game.ChosenGoalsContains(GameGoal.ExtinguishCandles)", relight)
         self.assertIn("game.ChosenGoals.Count <= game.GoalCountVar.Value", relight)
-        self.assertIn("RelightTask.TryPrepare(game)", draw)
+        self.assertIn("RelightTask.TryPrepare(game), mainOnly: true", draw)
         self.assertIn("叼打火机点回刚才吹灭的蜡烛", cards[names["Relight"]]["play"])
         self.assertIn("吹够时厨师会收到位置警报", cards[names["Relight"]]["play"])
         flour, napkins = cards[names["Flour"]], cards[names["Napkins"]]
@@ -1066,14 +1069,15 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("bool wanted = tasks || roles; string issue = wanted ? Panel.MatchVersionIssue(Id, Panel.Version) : null;", plugin)
         self.assertIn("tasks && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
         self.assertIn("if (!Session.BeginMatch(wanted && issue == null, roles, features))", plugin)
-        self.assertIn("ServiceTask.Experimental ? Session.Features : Session.Features & "
-                      "(TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.Paper)", plugin)
+        self.assertIn("TaskFeatures Features => #if RATLAB_TRIALS ServiceTask.Experimental ? Session.Features : #endif "
+                      "Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.Paper)", plugin)
         self.assertIn("if (tasks && (_settings.AllowedGoals & GoalPool.Paper) != 0) features |= TaskFeatures.Paper", plugin)
         self.assertIn("if (roles && _settings.CageCheck) features |= TaskFeatures.CageCheck", plugin)
         self.assertIn("if (roles && _settings.FastPoison) features |= TaskFeatures.FastPoison", plugin)
         self.assertIn('_cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check")', host)
         self.assertIn("CageCheck => Requested && _cageCheck.Enabled", host)
-        self.assertIn("CageCheck = 16", (advanced / "Rules/Frame.cs").read_text(encoding="utf-8"))
+        frame = (advanced / "Rules/Frame.cs").read_text(encoding="utf-8")
+        self.assertIn("Cables = 1, Bottle = 2, Notes = 4, Phone = 8, CageCheck = 16", " ".join(frame.split()))
         self.assertIn('_randomPhone = new Option(config, "Match", "RandomPhone", "host.random-phone")', host)
         self.assertIn("RandomPhone => Tasks && _randomPhone.Enabled", host)
         self.assertNotIn("_settings.PuzzleVariants", plugin)
