@@ -246,7 +246,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Covered` | `32` | 躲在碗下或容器里 | 不挡 | 不挡 |
 | `Carrying` | `64` | 老鼠叼着东西，或厨师抱着鼠、拿着东西 | 不挡 | 挡 |
 | `Airborne` | `128` | 离地 | 不挡 | 不挡 |
-| `Ghost` | `256` | 死后变成幽灵；放开 `Ghost` 的职业只在首次死亡后能放成一次 | 挡 | 不挡 |
+| `Ghost` | `256` | 死后变成幽灵。放开 `Ghost` 后，默认仅在首次死亡后能成功一次。开发版（未发布）的[内置塔罗师](role-api.md#什么时候不能放)另有独立冷却 | 挡 | 不挡 |
 | `Away` | `512` | 身体此刻不归本人管（被 `Round.Occupy` 或 `RoleLogic.Occupy` 占用；仅在装有 `RatLab.Advanced` 且开启职业对抗时同步给客机，原版厨师抓取不检查此位） | 必挡 | 必挡 |
 
 首次按下时的实际阻挡集合为 `((默认阻挡 & ~AllowWhile) | BlockWhile) | Situation.Away`（[`RoleGate`](../src/RatLab.Advanced/Roles/RoleGate.cs)）：`Away` 写进 `AllowWhile` 也不会放开；生效期间再按走 `OnAgain`，不再检查此表。生效期间若遇到眩晕、死亡、被其他职业/插件 `Occupy`，或命中 `(Held | Caged) & ~AllowWhile`，地基会自动收招；踩夹、进碗、读条与厨师抱起鼠不会自动收招。主动职业放开 `Held` 时，被抱按下先试技能，返回 `false` 才记为拉扯。

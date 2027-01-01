@@ -47,12 +47,13 @@
 | 侦察储备 4 秒，停 6 秒后每 6 秒补 1 秒，门槛 1.5 秒 | `Scout` `ScoutRest` `ScoutRecharge` `Rules/Reservoir.cs ScoutMinimum` | 没有依据 · 只能试玩 | 用满到回满 34 秒，约 12% 的时间能看。房主说先不加强（#13122） | 数报点后队友改没改路 |
 | 通灵师储备 16 秒，每 3 秒补 1 秒，停用后等 0 秒 | `Spirit` `SpiritRecharge` `SpiritRest` | 没有依据 · 只能试玩 | 用满到回满 64 秒，四分之一时间在外面 | 看离体一次做成几件事 |
 | 通灵师门槛 4 秒，每次至少扣 3 秒，离体 0.3 秒后能归位 | `Rules/Reservoir.cs Spirit()` `Jobs.cs _recallAfter` | 没有依据 · 只能试玩 | 0.3 秒略长于平均反应 [0.231 秒][反应]，能挡住连按误归位 | 试快速连按两次 |
-| 近身目标 0.75 米（归位、借尸、伪装、代抽） | `RatStatus.cs Reach` | 没有依据 · 只能试玩 | 原版[第一人称探测 0.3 米][输入]量的是镜头，这里量两只鼠身，不能直接比 | 看要不要贴上去才选得中，会不会选错人 |
+| 近身目标 0.75 米（归位、借尸、伪装，1.0.0 也用于代抽） | `RatStatus.cs Reach` | 没有依据 · 只能试玩 | 原版[第一人称探测 0.3 米][输入]量的是镜头，这里量两只鼠身，不能直接比 | 看要不要贴上去才选得中，会不会选错人 |
+| 开发版（未发布）塔罗师代抽，鼠身中心相距最多 0.25 米 | [Tarot.AllyReach](../../src/RatLab.Advanced/Tarot.cs) | 推算 · 待试玩 | 两只鼠的[碰撞半径各 0.1 米](../../tests/RatLab.Tests/AimRulesTests.cs)，贴身时中心相距 0.2 米，另留 0.05 米间隙（待试玩） | [笼内外分别试](../playtest.md#塔罗师和赌徒)，记录误给队友抽和贴近后仍选不中的次数 |
 | 换位冷却 20 秒，扣 15% | `SwapCd` `SwapCost` | 没有依据 · 只能试玩 | 15% 等于 36 秒自然挨饿 | 记被换走的人停工几秒 |
 | 百变鼠每 30 秒换招 | `wildcard.rotation` | 没有依据 · 只能试玩 | v11 加入后没变过，没写原因 | 看有没有还没用就换掉的招 |
 | 幽影站定 5%～10%，静步 16%，走路 44%，开始互动 27%，冲刺 100% | `Rats/Wisp.cs Resting` `Rules/WispRules.cs SpeedPower` `Rules/WispRules.cs ActionStart` `Rules/WispRules.cs SettleSeconds` | 房主看录像定下 #14743 | 在 2、5、10 米和画面边缘各拍一段，按「正面看得清，远处和余光不显眼」选定 | 暗处和亮处各站一次，问厨师看没看见 |
 | 幽影显形 0.15 秒，变淡 0.4 秒 | `Rules/WispRules.cs RevealSeconds` `Rules/WispRules.cs FadeSeconds` | 没有依据 · 只能试玩 | 显形比平均反应快，来得及露馅 | 起跑时问厨师有没有觉得突然冒出来 |
-| 塔罗师冷却 30 秒 | `TarotCooldown` | 没有依据 · 只能试玩 | 四张大奖合计 8%。单抽合计 8%，符合房主要的「低」（#13278）。按 10 分钟抽满 20 次算，一局里至少出一张的机会是 81% | 记一局抽几次、出几张大奖。每局都出就加长冷却 |
+| 塔罗师活鼠抽牌默认冷却 30 秒 | [TarotReader](../../src/RatLab.Advanced/Rats/TarotReader.cs) `cooldown` | 没有依据 · 只能试玩 | 四张大奖合计 8%。单抽合计 8%，符合房主要的「低」（#13278）。按 10 分钟抽满 20 次算，一局里至少出一张的机会是 81% | 记一局抽几次、出几张大奖。每局都出就加长冷却 |
 | 其余 11 种牌合计 92%，命运之轮 ±25% | `Rules/TarotRules.cs WheelUp` | 没有依据 · 只能试玩 | 合计 100% 重算过，每张多少没写原因 | 记哪张牌让人想再抽、哪张没人在意 |
 | 蹬墙的水平和向上速度是起跳力的 0.8 和 0.85 倍 | `Movement.cs JumpStrength` | 没有依据 · 只能试玩 | 没有记录 | 看能不能稳定蹬到对面 |
 | 假身和冲刺加速各 3 秒 | `SixDecoyTenths` `SixDecoyBoostSeconds` | 没有依据 · 在范围内 | [Sprint Burst][冲刺爆发] 旧版 3 秒，10.1.0 起 2 秒。3 秒比平时多跑约 1.8 米 | 看假身散开时真鼠走没走出视线 |
@@ -67,7 +68,7 @@
 | 滑翔每秒耗体 18%、下降 0.6 米，推力 +25%、冲刺再 +45%，蹬墙 25% | `GlideCost` `GlideDescentTenths` `GlideSpeed` `GlideSprint` `WallCost` | 房主 | 默认值沿用（#13231）。只认可整体，没逐个定数。平飞速度由推力换算，见[飞鼠](../design.md#飞鼠的滑翔与蹬墙) | 改之前先问房主 |
 | 飞鼠低头 45 度，半秒内从每秒 4.29 米到 6 米。抬头先升约 0.35 米，再每秒下沉约 0.7 米。转弯最多 2.2 倍自重 | `Rules/GliderAero.cs Course` `Rules/GliderAero.cs MaxLift` `Rules/GliderAero.cs TurnLift` `Rules/GliderAero.cs SlowDrag` | 没有依据 · 只能试玩 | 房主要更像翼装，低头加速再快一点（#13231、#15232），没定数。常数按离线轨迹挑，同样条件下旧联机那套每秒 8.6 米，旧练习那套 5.0 米 | 从柜顶低头冲、改平、再拉起，看冲得够不够快，拉起来能不能接上 |
 | 滑翔镜头：第三人称视野最多 +10 度，第一人称 +6 度，侧倾最多 5 度，0.15 秒跟上，0.2 秒复原 | `Rules/GlideLens.cs ThirdPersonFov` `Rules/GlideLens.cs FirstPersonFov` `Rules/GlideLens.cs MaxTilt` `Rules/GlideLens.cs Smooth` `Rules/GlideLens.cs Release` | 没有依据 · 只能试玩 | 凭观感先填。原版第一人称冲刺也多 10 度，这里取得更小 | 俯冲时觉得快不快，连续转弯晕不晕 |
-| 教皇、死神、天使、世界各 2%，首死自救用同一个天使概率 | `Rules/TarotRules.cs Hierophant` `Rules/TarotRules.cs Death` `Rules/TarotRules.cs Angel` `Rules/TarotRules.cs World` | 房主 | 大奖要稀有（#13278、#13305、#13306、#13313、#14055）。2% 这个数没有单独的消息 | 查[房主的决定](../decisions.md) |
+| 教皇、死神、天使、世界各 2%，首死自救每次用本局天使概率 | `Rules/TarotRules.cs Hierophant` `Rules/TarotRules.cs Death` `Rules/TarotRules.cs Angel` `Rules/TarotRules.cs World` | 房主 | 大奖要稀有（#13278、#13305、#13306、#13313、#14055）。2% 这个数没有单独的消息 | 1.0.0 只试一次。开发版（未发布）首抽立即可用，此后按本局抽牌冷却再试。分开记每次结果和一局自救总次数 |
 | 教皇开门最多 5 秒 | `TarotCage.cs openTimer` | 原版 | 跟[原版开笼][动作]一样，门开 5 秒 | 查原版数据 |
 | 离地 0.2 秒内仍算在地上 | `Rules/Flight.cs GroundGrace` | 原版 | 原版[离地约 0.2 秒内还能起跳][输入] | 查原版数据 |
 | 假碗离圆心约 0.50 米 | `Rules/DecoyFormation.cs BowlRadius` | 推算 | 碗宽 0.215 米，相邻碗心隔两个碗宽，0.215 ÷ sin(π/7) = 0.496 | 重算 |
@@ -103,8 +104,9 @@
 | 放逐每次失误扣 20% | `ExileMissCost` | 没有依据 · 只能试玩 | 三次共 60%，等于 144 秒自然挨饿 | 看回场的鼠是先救人还是先找吃的 |
 | 方向挑战每组展示 2 秒、末组 2.35 秒，跟按每步 1.25、0.9、0.65 秒 | `Rules/OrdersRound.cs PreviewSeconds` `Rules/OrdersRound.cs FinalPreviewSeconds` `Rules/OrdersRound.cs Phase.Answer` | 没有依据 · 只能试玩 | 最快一档是平均反应的 2.8 倍，四选一会更慢，没找到对应的数 | 记通关率，和绳关比 |
 | 内鬼报点后 3 秒内能传送，标记至少 3 秒 | `MoleSwapTenths` `ShepherdJump.cs MarkerSeconds` | 没有依据 · 只能试玩 | 3 秒里冲刺鼠最远跑 5 米，落地多半要再追 | 记落地后抓到几次 |
-| 食物补多少饱食度，剩余报点冷却减它的一半。厨师朝标记跑 +25% | `Shepherd.MealShare` `shepherd.boost` | 房主。加速没有依据 · 只能试玩 | 一半见[房主的决定](../decisions.md#职业)。还剩 20 秒时吃 40% 的面包剩 16 秒，吃整个番茄剩 10 秒 | 看内鬼有没有为此去吃，报点会不会太勤 |
-| 赌徒选 6 米内的鼠，冷却 30 秒 | `GambleRange` `GambleCooldown` | 没有依据 · 只能试玩 | 厨师走 6 米要 1.9 秒 | 记按下时附近没鼠的次数 |
+| 进食按食物饱食值缩短剩余报点冷却，1.0.0 取 50%，开发版（未发布）取 75%。厨师朝标记跑 +25% | [Shepherd.MealShare](../../src/RatLab.Advanced/Shepherd.cs) `shepherd.boost` | [房主决定进食比例](../decisions.md#职业)，加速幅度待试玩 | 1.0.0 见 #15376、#15380。还剩 20 秒时吃完能补 40% 饱食度的面包，1.0.0 剩 16 秒，开发版剩 14 秒 | 记录内鬼吃完几份、实际省下几秒和两次报点的间隔 |
+| 开发版（未发布）牧羊人传送要求内鬼至少有 75% 饱食度，落地扣 75 个百分点 | [Shepherd.JumpCost](../../src/RatLab.Advanced/Shepherd.cs) | [房主](../decisions.md#职业) | 1.0.0 传送免费。开发版从整条饱食度扣，报点仍免费，进食对报点冷却的影响另算 | 核对刚到门槛、低于门槛、落点受阻和重复回执，记录因饱食不足错过的传送 |
+| 赌徒默认半径 6 米，进场冷却 30 秒。开发版（未发布）放空或中断从收圈起冷却 2 秒 | [Gambler.cs](../../src/RatLab.Advanced/Chefs/Gambler.cs) `Range`、`CooldownOption`、`MissCooldown` | 没有依据 · 只能试玩 | 玩家希望限制连续放圈探路。2 秒为试定值，按[鼠冲刺速度][三秒]估算可移动 1.68 × 2 ≈ 3.4 米，留出拐弯的时间。仅预览不扣冷却 | [B1a、B1b](../playtest.md#赌徒实物三碗)记连续放空次数和鼠能否转过拐角。仍可连放探路就加长，常错过下一次追逐就缩短 |
 | 监听 2.5 秒 | `ListenScanTenths` | 没有依据 · 在范围内 | Lion 的扫描 [2019 年 2 秒][Lion19]，[Y10S4.2][Lion25] 起 3 秒 | 打开原页核对 |
 | 机器厨师巡逻 1.6、追鼠 2.8 米/秒 | `PatrolSpeedTenths` `PatrolChaseTenths` | 没有依据 · 在范围内 | 巡逻是厨师走路的一半。追鼠比冲刺鼠快，比真人厨师慢 | 重算 1.6 ÷ 3.2 和 2.8 ÷ 3.2 |
 | 守望者看机器厨师的轮廓，挡住和露出之间切换前要连续保持 0.15 秒 | `Rules/HudCueRules.cs WardenOutlineHold` | 没有依据 · 只能试玩 | 30 帧每秒时约 5 帧，够滤掉走过柱子和桌腿的一两帧 | 绕着柱子看机器厨师，轮廓闪不闪、出来得慢不慢 |
@@ -113,7 +115,7 @@
 | 渐隐 1.5 秒，隐身 +30%，显形最低减速 65% | `CloakEnterTenths` `CloakSpeed` `CloakSlow` | 参考 | [幽灵][幽灵]渐隐 1.5 秒，隐身 6.0、平时 4.6、显形中最低 1.6 米/秒。6.0 ÷ 4.6 = 1.30，1 − 1.6 ÷ 4.6 = 65% | 打开原页重算 |
 | 冷却在 7、10、13 只鼠之间匀开 | `Rules/ChefCooldown.cs SmallRats` `Rules/ChefCooldown.cs MidRats` `Rules/ChefCooldown.cs LargeRats` | 房主 | 要平滑（#12973、#13076）。8、9、11、12 只为 29、27、25、23 秒，重算一致 | 重算 |
 | 笼里 3 只时追猎静音 | `Rules/HuntRules.cs Silent` | 房主 | #13037、#13040 | 查[房主的决定](../decisions.md) |
-| 猜碗 6 秒，揭对后 2 秒抓鼠 | `GambleSeconds` `Rules/GambleRules.cs ChaseSeconds` | 房主 | #13005、#13142、#13297 | 同上 |
+| 猜碗 6 秒，揭对后 2 秒抓鼠 | `Chefs/Gambler.cs Time` `Rules/GambleRules.cs ChaseSeconds` | 房主 | #13005、#13142、#13297 | 同上 |
 | 鼠闯关失败，放逐冷却减半 | `ChefSkills.cs HalveExileCooldown` | 房主 | #13052 | 同上 |
 | 分析脚印报 3 次，隔 3 秒 | `Rules/TrailRules.cs ReportCount` `HuntIntervalTenths` | 推算 | 两排货架隔 2.40 米，鼠从静止走 2 秒到 2.30 米，3 秒到 3.51 米，刚好来得及[换一排][三秒]。3 次没写原因 | 重走两排货架 |
 | 猜碗准备 5 秒 | `Rules/GambleRules.cs PrepareSeconds` | 推算 | 三段同步各等约 1.6 秒，3 × 1.6 = 4.8 | 重算 |
@@ -147,7 +149,7 @@
 | 开局给厨师 3 个流派选 | `ChefChoice.cs _offer` | 房主 | 保留三选一（#12973、#12978） | 查[房主的决定](../decisions.md) |
 | 任务锁每多一只鼠加 1/60 | `Rules/GoalLockRules.cs steps` | 推算 | 7 到 15 只共加 4 秒，4 ÷ 8 ÷ 30 = 1/60。8 只 31 秒、15 只 34 秒 | 重算 |
 | 技能鼠 3 个名额 | `Settings/HostOptions.cs DefaultSlots` | 推算 | 先锋、游侠、支援每组一只 | 看抽签结果 |
-| 割面粉袋 3、4、4 袋，烧餐巾 4、5、6 团，回头点灯 3、4、5 支 | [TaskAmounts](../../src/RatLab.Advanced/Rules/TaskAmounts.cs) · `MoreSacks`、`MoreNapkins`、`MoreCandles` | 没有依据 · 只能试玩 | 房主要求增加目标量（#16026）。以原版单厕的 2、3、4 团为基准，割袋和点灯各加 1，烧纸加 2。割袋取目标和实物数中的较小值，现有餐厅最多 4 袋。具体加多少待试玩 | 分难度记录找到工具、最后一袋和跨桌点回的耗时。实物不足时核对任务书的分母 |
+| 开发版（未发布）割面粉袋 2、3、4 袋，烧餐巾 4、5、6 团，回头点灯 3、4、5 支 | [TaskAmounts](../../src/RatLab.Advanced/Rules/TaskAmounts.cs) · `Sacks`、`MoreNapkins`、`MoreCandles` | 没有依据 · 只能试玩 | 1.0.0 按 #16026 增量，四袋齐时割 3、4、4 袋。开发版取消割袋额外加 1，沿用原版单厕目标。推荐难度按总人数 1～3、4～5、6 人及以上分档，手调取实际难度，以可用袋数为限。点灯仍加 1，烧纸仍加 2 | 分难度记录找到工具、最后一袋和跨桌点回的耗时。实物不足时核对任务书的分母 |
 | 任务补纸单次最多需要 10 团 | `Rules/PaperSupply.cs Target` | 推算 | 困难烧餐巾最多 6 团，加原版单厕 4 团。双厕单独按 8 团的剩余缺额检查 | 同局先烧纸再堵厕，换顺序再试。叼走的纸仍算存量 |
 | 抽纸 20 张，各档难度一样 | `Rules/PaperTaskRules.cs Pulls` | 房主 | 见[房主的决定](../decisions.md#地图和任务)（#15362） | 看多数局几分钟抽满 |
 | 每只鼠抽一张隔 0.5 秒 | `Rules/PaperTaskRules.cs Interval` | 原版 | 原版服务铃两次之间也是 0.5 秒 | 反编译 `BellInteractable.CanBeInteractedBy` |

@@ -108,9 +108,9 @@
 | 中枪了！厨师得 {0} 发子弹 | Hit! Chef gets {0} bullets. | 鼠方的 `gunslinger.hit`，和上一行同时显示 |
 | 子弹打光，晕 {0:0.##} 秒 | Out of shots. Stunned for {0:0.##}s. | 打空用 `gunslinger.empty`，超时用 `gunslinger.timeout`，鼠方用 `gunslinger.escape`。双方都显示厨师的剩余眩晕时间。取消用 `gunslinger.cancelled` |
 | 为自己抽牌、替队友抽牌 | Draw for self, Draw for ally | `tarot.action`、`tarot.ally-action` 跟随准星，代抽时 `tarot.ally` 显示目标名。鼠、内鬼和幽灵能看牌，厨师不收牌。所有收件人都能看见抽牌者、受牌鼠和相关搭档的名字 |
-| 最后一次翻牌 | Final draw | `tarot.last-action` 跟随嘲讽键。首次死亡的塔罗师可自救一次，`tarot.last` 说明抽到天使就复活，否则仍是幽灵 |
+| 翻牌自救 | Draw to revive | `tarot.last-action` 跟随嘲讽键。首次死亡后，`tarot.last` 提醒塔罗师抽到天使即可复活。翻成愚者后显示抽牌倒计时 |
 | 倒吊人、教皇 | The Hanged Man, The Hierophant | `hangedman` 表示受牌鼠进笼或出笼。`hierophant` 要求闭笼中有鼠，笼外也能救人 |
-| 天使 | The Angel | `angel.effect` 显示复活者的名字，按新鼠身体号查找。活鼠抽牌没有合格目标时补抽。幽灵最后一次翻牌只救自己 |
+| 天使 | The Angel | `angel.effect` 显示复活者的名字，按新鼠身体号查找。活鼠抽牌没有合格目标时补抽。幽灵翻牌只救自己 |
 | 死神、恶魔、世界 | Death, The Devil, The World | 分别对应死亡、移到厨师身边和完成一项已揭晓任务。核对 [tarot.tsv](../src/RatLab.Advanced/Text/tarot.tsv) 的 `.name` 和 `.effect` |
 | 魔术师、星星 | The Magician, The Star | 牌面用 `magician.name`，职业名用 `job.magician`。魔术师牌交换位置，星星只移动受牌鼠 |
 | 愚者、恋人 | The Fool, The Lovers | 愚者的假面只露出牌名和图案，效果行留空。恋人无搭档时补抽 |

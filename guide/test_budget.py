@@ -162,6 +162,9 @@ class CatalogueTests(unittest.TestCase):
         gun = next(item for item in self.ideas if item["name"] == "枪手")
         self.assertEqual(budget.own_ranges("gunslinger")["recall-cooldown"], (gun["recallCooldown"], 30, 180))
         self.assertIn(f"默认 {gun['recallCooldown']} 秒", recall["cost"])
+        for text in (recall["trigger"], gun["play"], self.types["retrieve"]["rule"]):
+            self.assertIn("幽灵手里的原枪", text)
+            self.assertIn("活鼠叼着时不能召回", text)
         self.reject(recall["cases"][0], "results", ["ammo"], ["retrieve", "ammo"])
 
     def test_draw_restrictions_are_shared_by_roster_and_rotation(self):
@@ -223,10 +226,26 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(jump["resourceKey"], "self.shepherd.jump")
         self.assertEqual(jump["budget"]["F"], report["budget"]["F"])
         self.assertEqual(jump["groups"]["jump"], ["move_chef"])
+        self.assertIn("check_fullness", jump["groups"]["gate"])
+        self.assertEqual(jump["groups"]["pay"], ["charge_mole"])
         self.assertEqual([c["used"] for c in jump["cases"]], [True, False, False])
         self.assertIn("持枪或拿普通物品也能传送，抱鼠时不能传送", jump["trigger"])
         self.assertIn("正抱着鼠", jump["cases"][2]["name"])
         shepherd = next(idea for idea in self.ideas if idea["name"] == "牧羊人")
+        cost = build.mole_jump_cost()
+        self.assertEqual(cost, 75)
+        effects = {atom["op"]: atom["effect"] for atom in jump["atoms"]}
+        self.assertIn(f"至少 {cost:g}% 饱食度", effects["check_fullness"])
+        self.assertIn(f"扣内鬼 {cost:g} 个百分点", effects["charge_mole"])
+        for text in (jump["cost"], shepherd["play"]):
+            self.assertIn(f"内鬼饱食度至少 {cost:g}%", text)
+            self.assertIn(f"成功落地才扣内鬼 {cost:g} 个百分点，失败不扣", text)
+        for text in (report["cost"], ally["play"]):
+            self.assertIn(f"饱食度不足 {cost:g}% 也能报点", text)
+        self.assertIn(f"传送成功扣你 {cost:g} 个百分点", ally["play"])
+        for text in (report["baseline"], ally["play"]):
+            self.assertIn("看不到任务清单、进度和任务高亮", text)
+            self.assertIn("仍能看到公共消息和地图", text)
         self.assertIn("持枪或拿普通物品也能传送，抱鼠时不能传送", shepherd["play"])
         self.assertIn("只有空手在地面朝固定报点前进才加速 25%", shepherd["play"])
         self.assertNotIn("空手按左 Shift 传送", shepherd["practice"])
@@ -253,7 +272,8 @@ class CatalogueTests(unittest.TestCase):
             ("puppeteer", "Puppet.Prop", {"BowlLifted"}),
             ("shepherd.recruit", "Shepherd", {"Begin", "HasTeammate", "CanChangeOwner", "Tick"}),
             ("shepherd.recruit", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
-            ("shepherd.jump", "ShepherdJump", {"Mark", "Open", "Try", "Land"}),
+            ("shepherd.jump", "ShepherdJump", {"Mark", "Open", "Try", "Land", "Confirm"}),
+            ("shepherd.jump", "Shepherd", {"CanFundJump", "PayJump"}),
             ("shepherd.jump", "ShepherdLanding", {"Try"}),
             ("mole", "MoleVision", {"TryRead", "TryCreate", "Seen"}),
             ("mole", "Shepherd", {"Report", "Eat", "StateChanged"}),
@@ -488,7 +508,18 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("excluded |= 1 << (int)TarotCard.Fool", odds)
         self.assertIn("remaining == 0 ? TarotCard.None", odds)
         self.assertIn("没有有效牌时不出牌，不扣冷却", self.moves["tarot.draw"]["cost"])
-        self.assertIn("操控幽灵按 F 抽一次", self.moves["tarot.draw"]["reason"])
+
+    def test_tarot_aim_and_ghost_retries(self):
+        draw = self.moves["tarot.draw"]
+        play = next(idea["play"] for idea in self.ideas if idea["name"] == "塔罗师")
+        reach = build.tarot_ally_reach()
+        for text in (draw["trigger"], play):
+            self.assertIn(f"两鼠中心相距不超过 {reach:g} 米", text)
+            self.assertIn("离得更远就给自己抽", text)
+        for text in (draw["reason"], play):
+            self.assertRegex(text, r"首次死亡后.*立即按 F.*天使.*房主.*默认 2%.*不扣法阵次数")
+            self.assertRegex(text, r"愚者.*抽牌冷却.*再按 F.*复活或结算.*第二次死亡")
+            self.assertNotIn("不补抽，不能再抽", text)
 
     def test_lifting_a_bowl_and_actually_grabbing_the_rat_are_separate(self):
         action = self.moves["gambler.guess"]
@@ -715,6 +746,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("吹够时厨师会收到位置警报", cards[names["Relight"]]["play"])
         flour, napkins = cards[names["Flour"]], cards[names["Napkins"]]
         self.assertEqual(flour["query"], "刀")
+        self.assertEqual(labels["flour.short"], flour["name"] + " {0}/{1}")
+        self.assertIn(labels["flour.plan"].split(" {0}")[0], flour["play"])
         self.assertEqual(napkins["query"], "打火机")
         for card in (flour, napkins, cards[names["Relight"]]):
             self.assertIn("ServiceAlerts.Report", card["source"])
@@ -733,20 +766,21 @@ class CatalogueTests(unittest.TestCase):
         stock = next(goal for goal in build.load("goals") if goal["id"] == "GameGoal.ClogToiletMale")
         self.assertIn("简单、中等、困难分别需要 2、3、4 件", stock["detail"])
         page = (budget.HERE / "template.html").read_text(encoding="utf-8")
-        for name, field, unit in (("用刀割开不同的面粉袋", "MoreSacks", "袋"),
+        flour = build.translations("settings.tsv")["pool.flour"][0]
+        for name, field, unit in ((flour, None, "袋"),
                                   ("回头点灯", "MoreCandles", "支"),
                                   ("烧餐巾（纸团）", "MoreNapkins", "团")):
-            extra = int(source_value("Rules/TaskAmounts.cs", rf"\b{field}\s*=\s*(\d+)"))
+            extra = int(source_value("Rules/TaskAmounts.cs", rf"\b{field}\s*=\s*(\d+)")) if field else 0
             amount = "、".join(str(n + extra) for n in (2, 3, 4)) + " " + unit
             with self.subTest(task=name):
                 self.assertIn(amount, cards[name]["play"])
                 line = next(row for row in page.splitlines() if "<b>" + cards[name]["title"].split(" · ")[0] in row)
                 self.assertIn(amount, line)
-        sacks = int(source_value("FlourTask.cs", r"\bBagCount\s*=\s*(\d+)"))
         pulls = int(source_value("Rules/PaperTaskRules.cs", r"\bPulls\s*=\s*(\d+)"))
         live = int(source_value("Rules/PaperSupply.cs", r"\bDispenserLimit\s*=\s*(\d+)"))
-        for text in (cards["用刀割开不同的面粉袋"]["play"], page):
-            self.assertIn(f"只有 {sacks} 袋可用时，困难也只需割 {sacks} 袋", text)
+        for text in (cards[flour]["play"], page):
+            self.assertIn("以本局可用袋数为上限", text)
+            self.assertIn("原版按总人数（含厨师）推荐难度，1～3 人简单，4～5 人中等，6 人及以上困难", text)
         for text in (cards["去洗手间抽纸"]["play"], page):
             self.assertIn(f"抽 {pulls} 张", text)
             self.assertIn(f"纸架出的纸团同时最多有 {live} 团", text)
@@ -759,8 +793,9 @@ class CatalogueTests(unittest.TestCase):
         duration = int(re.search(r"Time\.unscaledTime\s*\+\s*(\d+)f", intro)[1])
         shepherd = budget.own_numbers("shepherd")
         shortest = source_value("ShepherdJump.cs", r"MarkerSeconds => Math\.Max\((\d+)f")
-        marks = {atom["op"]: atom["effect"] for atom in self.moves["mole.report"]["atoms"]}["show_points"]
-        self.assertIn(f"标记时长取 {shortest} 秒、报点后传送时限和听声标记时长中的最大值", marks)
+        report = self.moves["mole.report"]
+        effects = {atom["op"]: atom["effect"] for atom in report["atoms"]}
+        self.assertIn(f"标记时长取 {shortest} 秒、报点后传送时限和听声标记时长中的最大值", effects["show_points"])
         self.assertIn(f"默认有 {shepherd['swap']:g} 秒", self.moves["shepherd.jump"]["trigger"])
         self.assertIn(f"自动显示 {duration} 秒，无需确认", (budget.HERE / "template.html").read_text(encoding="utf-8"))
         lock = next(i for i in self.ideas if i["name"] == "任务锁定")
@@ -769,7 +804,16 @@ class CatalogueTests(unittest.TestCase):
         for text in (lock["play"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
             self.assertIn("1、7、15 只鼠分别锁定 27、30、34 秒", text)
             self.assertIn("1/60", text)
-        self.assertIn("食物补多少饱食度，剩下的报点冷却就减掉它的一半", self.moves["mole.report"]["cost"])
+        meal = build.mole_food_percent()
+        counter = next(i["counter"] for i in self.ideas if i["name"] == "内鬼")
+        for text in (report["cost"], effects["reduce_report"], counter):
+            self.assertIn(f"饱食度比例 × {meal:g}%", text)
+        items = {i["name"]: i["detail"] for i in build.load("items")}
+        self.assertIn("还剩 20 秒", counter)
+        for name in ("奶酪块", "三角奶酪"):
+            gain = int(re.search(r"饱食度 \+(\d+) 个百分点", items[name])[1])
+            left = 20 * (1 - gain / 100 * meal / 100)
+            self.assertIn(f"{name}（补 {gain}%）能减到 {left:g} 秒", counter)
 
     def test_scout_alert_has_no_reserve_and_cannot_be_priced_as_a_scan(self):
         scan, alert = self.by_id["scout"]["moves"]

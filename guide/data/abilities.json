@@ -508,14 +508,14 @@
         "name": "抽牌",
         "intent": "给自己或队友抽一张牌，争取补饱、脱困或推进任务，也可能失去位置优势甚至死亡。",
         "mechanisms": ["资源", "机动与位置", "交互与任务", "信息与误导"],
-        "trigger": "清醒、空手且未读条时按 F，笼内也能抽牌。对准 0.75 米内无遮挡的合格队友，替对方抽。牌对内鬼同样生效。移开准星给自己抽。共 15 张牌。默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%。",
-        "cost": "活鼠成功抽牌即开始个人冷却 30 秒。坏牌和首抽的真愚者也计冷却。没有有效牌时不出牌，不扣冷却。目标失效不改给自己抽，不扣冷却。",
+        "trigger": "清醒、空手且未读条时按 F，笼内也能抽牌。两鼠中心相距不超过 0.25 米时，对准无遮挡的队友鼠身才能代抽。离得更远就给自己抽，移开准星也能自抽。牌对内鬼同样生效。共 15 张牌。默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%。",
+        "cost": "活鼠成功抽牌即开始个人冷却，默认 30 秒。坏牌和首抽的真愚者也计冷却。没有有效牌时不出牌，不扣冷却。按下后目标跑远就取消，不改给自己抽，不扣冷却。",
         "resourceKey": "self.tarot.draw",
         "counter": "饱食充足时可先留牌。叼着任务物的队友可以先放下物品，防止高塔让交付中断。厨师收到警报后再判断要不要改道。",
-        "metric": "分别记录本局概率设置、受牌者、初抽牌、结算牌、饱食变化、死亡、进出笼、位移和实际完成的任务。单列补抽和没有可用牌的次数。幽灵首死自救的资格、发动与结果另记。",
+        "metric": "分别记录本局概率设置、受牌者、初抽牌、结算牌、饱食变化、死亡、进出笼、位移和实际完成的任务。单列补抽和没有可用牌的次数。另记首次死亡后幽灵每次自救的时刻和结果。",
         "tags": ["单鼠可用", "随机", "饱食度", "位移", "开笼", "任务"],
         "atoms": [
-          {"op": "aim_card", "effect": "鼠眼先选准星下最近的身体，未指向其他鼠时才选本人", "source": "src/RatLab.Advanced/Tarot.cs#Aim"},
+          {"op": "aim_card", "effect": "准星须直接瞄到近处队友的鼠身。只擦过抓取范围或两鼠中心相距超过 0.25 米时自抽", "source": "src/RatLab.Advanced/Tarot.cs#Aim"},
           {"op": "check_card", "effect": "房主重验双方身体、距离、遮挡和交互状态，拒绝失效目标", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
           {"op": "draw_card", "effect": "房主在「老鼠 → 塔罗师」设定初抽分布。命运之轮默认正位 12%、逆位 10%。0% 只禁直抽，100% 只抽该牌。条件不满足时剔除失效牌，按剩余非愚者牌的权重补抽", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Draw"},
           {"op": "sun", "effect": "太阳把受牌者的饱食度补到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
@@ -549,7 +549,7 @@
           {"name": "已满或恋人双方没有可分配的差额", "results": [], "used": true},
           {"name": "起手不符、队友已离开范围或没有有效牌", "results": [], "used": false}
         ],
-        "reason": "只算活鼠抽牌。塔罗师首次死亡后，仍有复活资格时，可操控幽灵按 F 抽一次。天使按房主设置的概率让自己复活，默认 2%，不扣法阵次数。其余结果都是愚者，不补抽，不能再抽。没有复活资格时不开放。幽灵自救单列，不计入本次预算。沿用补充和均分的原有计价，不按人数累加。新增八张牌的效果尚未估分，未列入局面上限。坏牌记风险，零分不表示没有损失。",
+        "reason": "只算活鼠抽牌。塔罗师首次死亡后，能控制幽灵就可立即按 F 翻牌。每次抽到天使的概率沿用房主设置，默认 2%。天使复活自己，不扣法阵次数。其余结果都是愚者，不会自动补抽。等正常抽牌冷却结束再按 F，可重试到复活或结算。第二次死亡后不能自救。法阵复活和活鼠抽牌冷却照旧。幽灵自救单列，不计入本次预算。沿用补充和均分的原有计价，不按人数累加。新增八张牌的效果尚未估分，未列入局面上限。坏牌记风险，零分不表示没有损失。",
         "budget": {"A": 2, "F": 1, "R": 2, "C": 1}
       }
     ]
@@ -768,7 +768,7 @@
         "intent": "内鬼发现鼠后，牧羊人赶到报点附近拦截。",
         "mechanisms": ["机动与位置"],
         "trigger": "内鬼报点命中后，牧羊人默认有 3 秒按左 Shift 或手柄 RT 传送。持枪或拿普通物品也能传送，抱鼠时不能传送。优先选离自己最近的固定报点，附近不能落脚就依次尝试下一个。成功后面向该报点，每次报点只能成功传送一次。",
-        "cost": "没有独立冷却。传送机会来自内鬼报点，按开局鼠数计算基础冷却。所有落点都不安全时不消耗机会，可在原时限内重试。内鬼不移动，叼着的物品也不掉落。",
+        "cost": "没有独立冷却。传送机会来自内鬼报点，按开局鼠数计算基础冷却。内鬼饱食度至少 75% 才能传送，成功落地才扣内鬼 75 个百分点，失败不扣。所有落点都不安全时不消耗机会，可在原时限内重试。内鬼不移动，叼着的物品也不掉落。",
         "resourceKey": "self.shepherd.jump",
         "counter": "报点只记录当时的位置。被标记后立刻改道，避开报点附近。标记尚未消失时，传送时限可能已经结束。",
         "metric": "记录原报点、按键时厨师的位置、实际落点和落地后首次抓取。分别比较传送、沿标记追击和放弃追击。",
@@ -776,17 +776,20 @@
         "atoms": [
           {"op": "save_points", "effect": "只保存报点时的位置，不跟踪目标鼠之后的动作", "source": "src/RatLab.Advanced/ShepherdJump.cs#Mark"},
           {"op": "open_window", "effect": "有命中才开启传送时限，默认 3 秒，可调 1～10 秒", "source": "src/RatLab.Advanced/ShepherdJump.cs#Open"},
+          {"op": "check_fullness", "effect": "传送前检查当前内鬼是否仍有至少 75% 饱食度", "source": "src/RatLab.Advanced/Shepherd.cs#CanFundJump"},
           {"op": "pick_point", "effect": "按牧羊人按键时的位置从近到远检查固定报点。全部受阻时允许在原时限内重试", "source": "src/RatLab.Advanced/ShepherdJump.cs#Try"},
           {"op": "check_ground", "effect": "检查报点附近是否有安全落点", "source": "src/RatLab.Advanced/ShepherdLanding.cs#Try"},
-          {"op": "move_chef", "effect": "只移动牧羊人，落地时面向报点，内鬼和它叼着的东西不受影响", "source": "src/RatLab.Advanced/ShepherdJump.cs#Land"}
+          {"op": "move_chef", "effect": "只移动牧羊人，落地时面向报点，内鬼不移动也不掉物", "source": "src/RatLab.Advanced/ShepherdJump.cs#Land"},
+          {"op": "confirm_jump", "effect": "房主核实这次传送的落地回执，同一次传送只结算一次", "source": "src/RatLab.Advanced/ShepherdJump.cs#Confirm"},
+          {"op": "charge_mole", "effect": "落地成功扣内鬼 75 个百分点饱食度，失败不扣", "source": "src/RatLab.Advanced/Shepherd.cs#PayJump"}
         ],
         "purpose": "转点拦截",
         "baseline": "厨师沿同一处标记自行赶路，内鬼继续行动。",
-        "groups": {"process": ["save_points"], "gate": ["open_window", "pick_point", "check_ground"], "jump": ["move_chef"]},
+        "groups": {"process": ["save_points", "confirm_jump"], "gate": ["open_window", "check_fullness", "pick_point", "check_ground"], "jump": ["move_chef"], "pay": ["charge_mole"]},
         "cases": [
           {"name": "传送到报点附近", "results": ["jump"], "used": true},
           {"name": "没有安全落点，仍可重试", "results": [], "used": false},
-          {"name": "报空、过期、已传送或正抱着鼠", "results": [], "used": false}
+          {"name": "报空、过期、内鬼饱食度不足、已传送或正抱着鼠", "results": [], "used": false}
         ],
         "reason": "需要内鬼命中并在短时限内发动。使用机会按报点基础间隔估算，进食减冷却另记。只计厨师实际位移，报点线索和策反另计。估值待真人验证。",
         "budget": {"A": 0, "F": 1, "R": 1, "C": 0}
@@ -921,27 +924,27 @@
       {
         "id": "gunslinger.recall",
         "name": "召回手枪",
-        "intent": "把落在餐厅里的原枪拿回手中，省下折返找枪的时间。",
+        "intent": "把餐厅原枪拿回手中，省下折返找枪的时间。",
         "mechanisms": ["资源"],
-        "trigger": "选定枪手后，空手点按左 Shift 或手柄 RT，召回无人持有的原枪。持枪时同一按键用于发起决斗。",
+        "trigger": "选定枪手后，空手点按左 Shift 或手柄 RT，召回无人持有或幽灵手里的原枪。活鼠叼着时不能召回。持枪时同一按键用于发起决斗。",
         "cost": "成功拿到原枪才开始独立冷却，默认 90 秒，可调 30～180 秒。失败不进冷却。召回和决斗各自计时。",
         "resourceKey": "self.gunslinger.recall",
-        "counter": "鼠或幽灵可以抢先拿起手枪。只要枪仍在别人的手里，枪手就不能召回。",
+        "counter": "活鼠抢先叼住手枪就能阻止召回。交给幽灵保管挡不住召回。",
         "metric": "记录召回前后原枪的持有者、普通弹数、两招剩余冷却和省下的取枪时间。",
         "tags": ["空手", "召回手枪", "保留弹药", "独立冷却"],
         "atoms": [
           {"op": "empty_hands", "effect": "厨师必须空手，不能抱鼠，且当前没有决斗或放逐", "source": "src/RatLab.Advanced/Duel.cs#CanRecall"},
           {"op": "check_recall", "effect": "选角、开局配枪、交互读条或召回冷却期间不能发动", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#RecallGun"},
-          {"op": "retrieve_pistol", "effect": "通过原版拾取拿回唯一且无人持有的原枪，保留枪内普通子弹", "source": "src/RatLab.Advanced/DuelSupply.cs#Grant"},
+          {"op": "retrieve_pistol", "effect": "拿回无人持有或幽灵手里的原枪，离体的通灵师也算幽灵。保留枪内普通子弹", "source": "src/RatLab.Advanced/DuelSupply.cs#Grant"},
           {"op": "spend_recall", "effect": "确认拿到原枪才开始召回冷却，决斗冷却不变", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#RecallGun"},
-          {"op": "recall_smoke", "effect": "枪原来躺的地方和厨师手边各冒一团烟，所有人都看得见", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#Receive"}
+          {"op": "recall_smoke", "effect": "枪原来的位置和厨师手边各冒一团烟，所有人都看得见", "source": "src/RatLab.Advanced/Chefs/Gunslinger.cs#Receive"}
         ],
         "purpose": "收回武器",
         "baseline": "从同一位置出发，空手走到原枪旁再拾取。",
         "groups": {"gate": ["empty_hands", "check_recall"], "retrieve": ["retrieve_pistol"], "pay": ["spend_recall"], "tell": ["recall_smoke"]},
         "cases": [
           {"name": "成功召回原枪", "results": ["retrieve"], "used": true},
-          {"name": "枪有人拿着或条件不符", "results": [], "used": false}
+          {"name": "活鼠叼着枪或其他条件不符", "results": [], "used": false}
         ],
         "reason": "只计拿回同一把枪的收益。原有弹药没有增加，开局配枪、之后的决斗和命中奖励分别处理。点值为设计估计。",
         "budget": {"A": 1, "F": 0, "R": 1, "C": 0}
@@ -1009,9 +1012,9 @@
         "intent": "追不上正在送货的鼠时，赌一次能否在它进管前抓住它。",
         "mechanisms": ["控制", "强制脱手"],
         "trigger": "空手按住左 Shift 或手柄 RT 看范围，松开，在脚下放下半径 6 米的光圈。圈灭时从仍在圈内、无遮挡的合格鼠中随机抽一只。双方进厨房，鼠藏在三只倒扣的碗之一。厨师默认在 6 秒内走近按 E 揭碗，时限可调 2～10 秒。揭对后自动放下碗。松开 E，对准鼠，2 秒内再按 E 抓鼠。",
-        "cost": "空圈不扣冷却，进厨房才开始 30 秒冷却。猜错或超时仍计冷却，猜碗时厨师也不能追别人。",
+        "cost": "只预览不进冷却。空圈或放圈后被打断，收圈后冷却 2 秒。进厨房后默认冷却 30 秒，房主可调 15～120 秒。猜错或超时仍计冷却，猜碗时厨师也不能追别人。",
         "resourceKey": "self.gambler.guess",
-        "counter": "趁圈亮着跑出去，或躲到墙后。被选中后可以用语音误导厨师。按 WASD 会带着碗动，可能暴露位置。揭碗后仍能逃跑，队友可在餐厅接货。",
+        "counter": "只有圈内能被抽中的鼠会看到「!」并听到提示音。趁圈亮着跑出去，或躲到墙后。出圈后「!」消失，一圈只响一次。被选中后可以用语音误导厨师。按 WASD 会带着碗动，可能暴露位置。揭碗后仍能逃跑，队友可在餐厅接货。",
         "metric": "记录鼠有没有移动、厨师揭了哪只碗和放碗后多久抓住。分开统计揭对、实际抓到、送入笼子和队友接货。",
         "tags": ["随机选鼠", "语音", "揭碗", "手动抓鼠"],
         "atoms": [
@@ -1031,7 +1034,8 @@
           {"name": "空嘴鼠被猜中并抓住", "results": ["catch"], "used": true},
           {"name": "叼物鼠松口，厨师未抓到它", "results": ["drop"], "used": true},
           {"name": "空嘴鼠遇到揭错、超时、逃脱或取消", "results": [], "used": true},
-          {"name": "范围内没有合格鼠", "results": [], "used": false}
+          {"name": "空圈或放圈后被打断", "results": [], "used": true},
+          {"name": "只预览，未放圈", "results": [], "used": false}
         ],
         "reason": "鼠实际放下物品才计脱手。只揭对碗不计抓持，厨师亲手抓住才计。双方离开餐厅的时间另记，送笼也另记。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
@@ -1050,9 +1054,9 @@
         "intent": "把此刻看得见的自由鼠位置告诉牧羊人，让厨师决定下一步追谁。",
         "mechanisms": ["信息与误导"],
         "trigger": "仅被牧羊人策反后可用。本人在笼外能自由行动时，转动镜头看向其他鼠，按 F 或手柄方向键右。目标须在视野内且无遮挡，停步仍可能被看到。",
-        "cost": "标到鼠才开始冷却，报空有提示，不进冷却。按开局鼠数计算基础冷却。食物补多少饱食度，剩下的报点冷却就减掉它的一半。吃饱了再吃也算，冷却好了再吃不会攒到下次。换人不重置，内鬼死亡立即清零。",
+        "cost": "标到鼠才开始冷却，报空有提示，不进冷却。饱食度不足 75% 也能报点。按开局鼠数计算基础冷却，默认基准 30 秒。吃完食物后，剩余报点冷却按「食物补充的饱食度比例 × 75%」缩短。吃饱了再吃也算，冷却好了再吃不会攒到下次。换人不重置，内鬼死亡立即清零。",
         "resourceKey": "self.mole.report",
-        "counter": "借墙角遮挡内鬼的视线。报空不给透视或传送机会。命中后标记固定不动，牧羊人可在时限内传送一次。内鬼不移动，叼着的物品也不掉落。",
+        "counter": "借墙角遮挡内鬼的视线。报空不给透视或传送机会。命中后标记固定不动，内鬼饱食度足够时牧羊人可在时限内传送一次。内鬼不移动，叼着的物品也不掉落。",
         "metric": "核对双方标记位置和空报提示。分别记录标记后厨师是否改道、满腹吃完不同食物后的剩余冷却和报点就绪后进食是否预存。",
         "tags": ["策反后获得", "本人和牧羊人可见", "固定标记"],
         "atoms": [
@@ -1060,13 +1064,13 @@
           {"op": "check_view", "effect": "房主核对身体、视角和镜头位置，不接受失效视角", "source": "src/RatLab.Advanced/MoleVision.cs#TryCreate"},
           {"op": "check_target", "effect": "只选视野内无遮挡的其他自由活鼠，跳过被抱、眩晕、离体肉身、尸体和笼中鼠。傀儡师只报本人位置，被模仿的队友不重复标记", "source": "src/RatLab.Advanced/MoleVision.cs#Seen"},
           {"op": "spend_report", "effect": "标到至少一只鼠才开始冷却。报空不进冷却，可立即重试。换人沿用原截止时刻", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
-          {"op": "reduce_report", "effect": "按食物原有补给量计，食物补多少饱食度，剩下的报点冷却就减掉它的一半。满腹也算，已就绪时不预存", "source": "src/RatLab.Advanced/Shepherd.cs#Eat"},
+          {"op": "reduce_report", "effect": "每吃完一份食物，剩余报点冷却按「食物补充的饱食度比例 × 75%」缩短。按食物本身的补给量算，满腹也算，已就绪时不预存", "source": "src/RatLab.Advanced/Shepherd.cs#Eat"},
           {"op": "reset_report", "effect": "确认当前内鬼死亡后，立即清空剩余报点冷却并收回传送机会", "source": "src/RatLab.Advanced/Shepherd.cs#StateChanged"},
           {"op": "send_points", "effect": "向牧羊人和报点的内鬼发送同一批固定位置，未命中向内鬼发送空报提示", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
           {"op": "show_points", "effect": "内鬼本人看到固定标记，标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。报空时提示没有可标记的鼠", "source": "src/RatLab.Advanced/MoleMarks.cs#MoleMark"}
         ],
         "purpose": "侦察",
-        "baseline": "内鬼照常会饿、会死，也能复活。它随厨师胜负。厨师尚未从这次按键收到位置。",
+        "baseline": "内鬼照常会饿、会死，也能复活。它随厨师胜负。内鬼看不到任务清单、进度和任务高亮，仍能看到公共消息和地图。厨师尚未从这次按键收到位置。",
         "groups": {
           "gate": ["read_view", "check_view", "check_target"],
           "pay": ["spend_report", "reduce_report", "reset_report"],

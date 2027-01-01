@@ -89,7 +89,7 @@ public class CooldownsTests
         Assert.Equal("抽牌", tarot.GetProperty("name").GetString());
         Assert.Contains("笼内也能抽牌", tarot.GetProperty("trigger").GetString());
         Assert.Contains("牌对内鬼同样生效", tarot.GetProperty("trigger").GetString());
-        Assert.Contains("冷却 30 秒", tarot.GetProperty("cost").GetString());
+        Assert.Contains("个人冷却，默认 30 秒", tarot.GetProperty("cost").GetString());
 
         var gamble = GuideAction(guide, "gambler.guess");
         Assert.Equal("猜碗", gamble.GetProperty("name").GetString());
@@ -103,7 +103,12 @@ public class CooldownsTests
             .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
         Assert.Contains("双方就位后才开始揭碗倒计时", effects["send_secret"]);
         Assert.Contains("自动放下后，揭对才开始追抓计时", effects["commit_guess"]);
-        Assert.Contains("空圈不扣冷却，进厨房才开始 30 秒冷却", gamble.GetProperty("cost").GetString());
+        string cost = gamble.GetProperty("cost").GetString();
+        Assert.Contains("只预览不进冷却", cost);
+        Assert.Contains("空圈或放圈后被打断，收圈后冷却 2 秒", cost);
+        Assert.Contains("进厨房后默认冷却 30 秒", cost);
+        Assert.Contains("只有圈内能被抽中的鼠", gamble.GetProperty("counter").GetString());
+        Assert.Contains("一圈只响一次", gamble.GetProperty("counter").GetString());
     }
 
     [Fact]
@@ -219,7 +224,7 @@ public class CooldownsTests
         Assert.Contains("内鬼不移动", cost);
         var report = GuideAction(guide, "mole.report");
         string ping = report.GetProperty("cost").GetString();
-        Assert.Contains("食物补多少饱食度，剩下的报点冷却就减掉它的一半", ping);
+        Assert.Contains("饱食度比例 × 75%", ping);
         Assert.Contains("换人不重置，内鬼死亡立即清零", ping);
         Assert.Equal(report.GetProperty("budget").GetProperty("F").GetInt32(),
             moves[1].GetProperty("budget").GetProperty("F").GetInt32());

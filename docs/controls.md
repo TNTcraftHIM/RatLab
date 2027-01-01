@@ -16,7 +16,7 @@
 | 看来向或固定位置 | [ScoutAlert](../src/RatLab.Advanced/ScoutAlert.cs)在原画布的屏幕边缘显示方向。[追猎分析](../src/RatLab.Advanced/Hunt.cs)用 `NativeHud.HuntMarker` 标出固定位置 | 亮边不拦截点击，收到断视通知立即熄灭，迟到的旧采样不能再次点亮。分析逐次取样，标记到期或追猎结束时清除 |
 | 看结果、冷却或伤势 | [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 的 `Say` 在左下短报本人结果，`Meter` 和 `StatusLine` 显示持续状态，条上方合计最多三行。新的一行用 [HudArt.Row](../src/RatLab.Advanced/HudArt.cs)，字号和粗细跟原版右下按键行一样。远处事件用 [Notify](../src/RatLab.Advanced/HudFeedback.cs) 送到右上原生消息区 | 个人 HUD 只认本局当前身体。暂停、帧过期时收起，换身、换局时重置。过场不补播远处事件 |
 | 看教学纸条、选流派 | [RoleIntro](../src/RatLab.Advanced/RoleIntro.cs) 和 [ChefChoiceHud](../src/RatLab.Advanced/ChefChoiceHud.cs) 共用 [HudArt](../src/RatLab.Advanced/HudArt.cs) 的 `Ribbon`、`Label` 和 `Binding` | 教学按当前设备显示键名或缺键提示，候选键避开原版绑定。[静态文字关闭射线检测](https://unity.com/how-to/unity-ui-optimization-tips) |
-| 看动作名和挣扎进度 | `NativeHud.ActionPrompt` 按动作和 `GetActionDisplayString` 的键名匹配右下交互行。`DrawStruggleBar` 只借空闲救援条 | 退出时恢复原文字和底色。若原版已接手，保留它的新值 |
+| 看动作名和挣扎进度 | `NativeHud.ActionPrompt` 按动作和 `GetActionDisplayString` 的键名匹配右下交互行。开发版（未发布）的 `DrawStruggleBar` 借用空闲的原版中央读条显示剩余次数，原版占用时在左下补提示 | 退出时恢复原文字和底色。若原版已接手，保留它的新值 |
 | 查任务和线索 | [TaskBook](../src/RatLab.Advanced/TaskBook.cs) 沿用原版任务卡和短清单。[RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 按同一套房名处理扩建和挑战 | 对照 [Tab 图层](../extensions/RatLab.Rooms/NativeFloorPlan.cs) 与门牌，核对原房和复制房。先确认[号码纸](../src/RatLab.Advanced/PhoneClue.cs)能显示十位数字，才换拨号目标。退厅还原材质与原号 |
 | 看练习课程和小地图 | [PracticeHud](../extensions/Practice/PracticeHud.cs) 复用 [HudArt](../src/RatLab.Advanced/HudArt.cs)。练习版 `Panel.Notify` 由 [LocalBindings](../extensions/Practice/LocalBindings.cs) 转给本机 | [Room](../extensions/Practice/Room.cs) 管显示。退出拼房时 [BranchMap.Clear](../extensions/Practice/BranchMap.cs) 删除地图，恢复原版任务书 |
 
@@ -70,9 +70,11 @@
 | 鼠嘲讽 `Taunt`、厨师手电 `ToggleFlashlight` | F | 鼠按十字键右，厨师按上 | [通灵师](#通灵师的按键)的离体、归位与还魂也用嘲讽键。[傀儡师和欺诈师](#披物与藏碗)随目标和藏身状态切换动作。塔罗师空手且未读条时可抽牌，笼内也可抽。内鬼在笼外自由行动时用同一嘲讽键报点。被抱时走挣扎，魔术师能换位就先换位，该次[不计挣扎](design.md#被抱时怎么挣扎)。厨师只切手电 |
 | 冲刺 `Sprint` | 左 Shift | RT / R2 | 鼠按住冲刺。厨师点按发动流派主技能。循声者[听见脚步就能空手再敲](../src/RatLab.Advanced/Rules/Listen.cs)，默认到原定监听结束后 6 秒截止 |
 | 跳跃 `Jump` | 空格 | A / × | 飞鼠空手爬墙时点按蹬开，空手下落时按住滑翔 |
-| 厨师姿势 `Crouch`、`Prone` | Ctrl、C | R3、L3 | 前者轮换站、蹲、趴，后者直接趴下或起身。[幽影](design.md#幽影)点按 `Prone` 切换静步 |
+| 厨师姿势 `Crouch`、`Prone` | Ctrl、C | R3、L3 | 前者轮换站、蹲、趴，后者直接趴下或起身。[幽影](design.md#幽影)点按 `Prone` 切换静步。开发版（未发布）借右下空行提示当前按键和动作，包扎和时机判定优先 |
 
-**牧羊人按冲刺键时看手里抱着谁。** 抱住合格的清醒鼠，首次显示「策反」。现任内鬼还活着时，抱另一只合格鼠可「换内鬼」。两种情况都要另按主交互键放手。空手且本次报点仍有效时，冲刺键改为传送。换人或内鬼死亡会使旧报点失效。按[换人、死亡和复活](protocol.md#重新策反)分开核对。
+**牧羊人按冲刺键时看手里抱着谁。** 抱住合格的清醒鼠，首次显示「策反」。现任内鬼还活着时，抱另一只合格鼠可「换内鬼」。两种情况都要另按主交互键放手。没抱鼠且报点仍有效时，可空手或带物传送。开发版（未发布）在内鬼饱食度不足 75% 时提示原因，满足条件时显示[传送费用](protocol.md#报点传送)。换人或内鬼死亡会使旧报点失效。按[换人、死亡和复活](protocol.md#重新策反)分开核对。
+
+**内鬼看得到什么（开发版，未发布）。** 策反后隐藏任务清单、进度和任务高亮，保留地图与公共消息。换人时，前内鬼归队后恢复显示。
 
 **绑定与固定键。** Build 27255890 的原版设置页可调镜头灵敏度和反转，未见改键入口。读动作时用当前绑定，键帽用 [`HudArt.Binding`](../src/RatLab.Advanced/HudArt.cs)。[自检改绑](../extensions/Practice/PracticeMenuChecks.cs)只在测试时临时覆盖。大厅 [F8](../src/RatLab.API/Panel.cs) 是固定键。
 
@@ -84,7 +86,7 @@
 
 首次死亡且有还魂资格时，原版幽灵看到「借尸还魂」和「靠近另一只鼠的尸体」。靠近合格鼠尸至 0.75 米内、无遮挡时才提示「按 F 还魂」。在法阵上同时按主交互键时优先处理原版复活。还魂、法阵复活或天使复活成功后，本局就不能再次还魂。[法阵](architecture.md#法阵次数)全队共享 3 次。天使与还魂不扣法阵次数。
 
-**塔罗师首次死亡后**，有资格的幽灵看见「最后一次翻牌」。按嘲讽键（默认 F，手柄十字键右）即可尝试自救，无需寻找鼠尸。先亮出的天使是牌面提示，等翻完再确认是否复活。结算为愚者就继续当幽灵，本局不能重抽。在可用法阵上同时按交互键，优先处理法阵。
+**塔罗师抽牌。** 开发版（未发布）[贴近且瞄准鼠身](protocol.md#塔罗师抽牌)时显示「替队友抽牌」和目标姓名。首次真正死亡后，有资格的幽灵可立即按嘲讽键（默认 F，手柄十字键右）「翻牌自救」。先亮出的天使要等翻完才能确认结果。愚者后技能条倒数，冷却结束重新提示自救。同时启动可用法阵时优先处理法阵。复活后资格结束。1.0.0 的「最后一次翻牌」只可用一次。
 
 ### 布夹与治伤
 
@@ -140,6 +142,8 @@
 | 追踪仍有权看见的身体 | [侦察员看厨师、守望者看自己的机器厨师、通灵师离体看原身与可借鼠尸、还魂时只看可借鼠尸、牧羊人在传送窗口看内鬼](../src/RatLab.Advanced/ScoutVision.cs) | 同样按当前查看资格收回剪影。日常辨认内鬼仍需直视 |
 | 判断危险方向 | [侦察员警觉](../src/RatLab.Advanced/ScoutAlert.cs)按厨师视线亮边，断视或采样过期后收起 | 用本机视线估计。亮边不提供精确地点或距离 |
 
+**开发版（未发布）的目标描边。** [ScoutVision](../src/RatLab.Advanced/ScoutVision.cs) 先记下准星目标或直视中的内鬼，等 `TailIk` 和 `LookAtIK` 更新骨骼后，再由 `RimDriver.LateUpdate` 烘焙本帧轮廓。过期或已撤销的目标不补画。
+
 **叹号下只有两种牌子，都只给真人厨师看。** 毒饵写「毒饵被拿」，标的是首次拿起的地点。鼠或杂物压响同一只夹子，都写「鼠夹响了」。其他叹号下不挂牌子，机器厨师、微波炉、厕所和蜡烛由右上的消息说明。
 
 联机和练习共用[同一套标记](../src/RatLab.Advanced/HudMarkers.cs)，沿用原版投影、贴边与回收。Build 27255890 的原生标记默认计时 10 秒。显示超过 3 秒且镜头距地点水平不足 2 米时，可提前退场。相同非空编号的标记仍在时，重复通知会重置计时，位置不会自动更新。模组有自己的过期时间，不能按响声次数推算画面上的点数。合并双厕连续报警只在纸面上推演过。
@@ -161,7 +165,7 @@
 | --- | --- | --- |
 | 房规与回收 | 两页各改一个值，只恢复其中一页，另一页保留。卸载正在看的模组后回到有效的页，卸载别的模组仍留原处 | [数值](../tests/RatLab.Smoke/PanelSettingsScenarios.cs)、[语言](../tests/RatLab.Smoke/LanguageScenarios.cs)与[回收](../tests/RatLab.Smoke/LifecycleScenarios.cs) |
 | 大厅与翻译 | 中文房主调格斗家挣脱次数 10 → 12 → 10，只写两次。英文客机同步显示，本机预设保持 6。缺模块时看房主原文。用 F8 和便签各进一次，关闭后检查普通暂停菜单 | [只读场景](../tests/RatLab.Smoke/LobbyScenarios.cs)与[双端大厅](../tests/RatLab.LobbyPair/README.md) |
-| 交互与 HUD | 试改绑、手柄、未绑定和长键名。窄画面能看清动作、数值和单位。挣扎一次进度过半，放下重抓归零。检查暂停、换身和原版拿放 | [绑定显示](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/ActionBindings.html#displaying-bindings)、[挣扎练习](../extensions/Practice/StruggleChecks.cs)与[三端对照](../tests/RatLab.RushTrio/README.md) |
+| 交互与 HUD | 试改绑、手柄、未绑定和长键名。窄画面能看清动作、数值和单位。普通挣扎按一下到一半。格斗家能挣脱时按本局总次数累计，放下重抓归零。检查暂停、换身和原版拿放 | [绑定显示](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/ActionBindings.html#displaying-bindings)、[挣扎练习](../extensions/Practice/StruggleChecks.cs)与[三端对照](../tests/RatLab.RushTrio/README.md) |
 | 披物与藏碗 | 对照披物前后鼠与厨师的按键行。试贴墙转镜头、转身失去目标、自己出碗和厨师揭碗。查假碗消失时机 | [物品伪装](../extensions/Practice/PropChecks.cs)、[碗下分身](../extensions/Practice/BowlDecoyChecks.cs)和[三端脚本](../tests/RatLab.LocalTrio/README.md#披物和碗分身) |
 | 通灵师 | 主动离体对照死后幽灵，检查原身优先、自己遗体不提示、法阵与还魂互斥。再死一次应无还魂提示 | [还魂练习检查](../extensions/Practice/AfterlifeChecks.cs) |
 | 地夹和治疗 | 包扎中途松手、移动、按 T 换人。对照本人左下百分比、右下按键和接手后的原生治疗条，重练后都归零 | [交接检查](../extensions/Practice/CareChecks.cs) |

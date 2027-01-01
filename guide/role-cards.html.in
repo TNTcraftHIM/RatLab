@@ -115,7 +115,7 @@ __ROLE_ART__
 <section class="basics" aria-label="通用 / Basics">__BASICS__
 </section>
 </main>
-<footer><span class="zh">按默认房规和键位写。房主改过设置时，看游戏里的提示。Rat Lab v__VERSION__</span>
-<span class="en" lang="en">Default rules and controls. Follow in-game prompts if the host changed them. Rat Lab v__VERSION__</span></footer>
+<footer><span class="zh">开发版（未发布），基于 Rat Lab v__VERSION__。按默认房规和键位写。房主改过设置时，看游戏里的提示。</span>
+<span class="en" lang="en">Unreleased build based on Rat Lab v__VERSION__. Default rules and controls. Follow in-game prompts if the host changed them.</span></footer>
 </body>
 </html>

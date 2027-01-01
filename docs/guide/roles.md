@@ -81,7 +81,7 @@ Your skill changes every 30s, sometimes to none.
 
 ### <a id="wisp" href="#wisp"><img src="../../guide/roles/job.wisp.svg" width="56" height="56" alt="Wisp icon" align="absmiddle"></a>&nbsp;Wisp
 
-Ranger · <kbd>C</kbd> (gamepad <kbd>L3</kbd>) · No cooldown, but treading quietly halves its speed
+Ranger · <kbd>C</kbd> (gamepad <kbd>L3</kbd>) · No cooldown. Sneaking halves your walking speed. In the unreleased build, a free slot in the controls shows “Sneak” or “Stop sneaking”.
 
 The slower you move, the fainter you get. Press <kbd>C</kbd> to sneak without footsteps.<br>You show more the longer an action takes, and carried items stay visible.
 
@@ -116,10 +116,11 @@ Press <kbd>F</kbd> to swap places with a random teammate for 15% Fullness.<br>It
 
 ### <a id="tarot" href="#tarot"><img src="../../guide/roles/job.tarot.svg" width="56" height="56" alt="Tarot Reader icon" align="absmiddle"></a>&nbsp;Tarot Reader
 
-Support · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 30s cooldown
+Support · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · Draw cooldown defaults to 30s. In the unreleased build, aim directly at a teammate’s body in clear sight, within 0.25 m center to center. Farther away, you draw for yourself.
 
-Press <kbd>F</kbd> empty-handed to draw a card, or aim at a teammate to draw for them. Works in a cage.<br>Cards can help or hurt. After your first death, flip one more. The Angel brings you back.
+Press <kbd>F</kbd> empty-handed to draw, even in a cage. Aim at a teammate up close to draw for them.<br>After your first death, draw The Angel to revive. Try again after each cooldown.
 
+- **When caught** · After your first death, press <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) as soon as you control your ghost. Each draw uses the host’s odds for The Angel. If you draw The Fool, wait for the normal draw cooldown and try again until you revive or the round ends. You can’t do this after your second death.
 - **How to beat it** · Its luck can turn on it. The Tower tells you where a rat is, and The Devil drops one right next to you.
 
 <!-- rats:end -->
@@ -162,19 +163,19 @@ Press <kbd>Left Shift</kbd> empty-handed to vanish. Press again or <kbd>E</kbd> 
 
 ### <a id="shepherd" href="#shepherd"><img src="../../guide/roles/style.shepherd.svg" width="56" height="56" alt="Shepherd icon" align="absmiddle"></a>&nbsp;Shepherd
 
-<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · Appears only with 3 or more starting rats · Turning a rat has no cooldown, but another rat must be free
+<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · Appears only with 3 or more starting rats · Turning a rat has no cooldown, but another rat must be free. In the unreleased build, your Mole needs at least 75% Fullness to fund a teleport. They lose 75 percentage points only if you land.
 
 Hold an awake rat and press <kbd>Left Shift</kbd> to turn it into your Mole.<br>When the Mole reports, quickly press <kbd>Left Shift</kbd> to teleport to the closest spot. You can't bring a rat.
 
-- **How to beat it** · Move as soon as the Mole sees you, because the chef can teleport in within 3s. When the chef picks a new Mole, the old one is back on your side.
+- **How to beat it** · After a ping, the chef has 3s to teleport near the mark. Move away fast. When the chef picks a new Mole, the old one is back on your side.
 
 ### <a id="mole" href="#mole"><img src="../../guide/roles/job.mole.svg" width="56" height="56" alt="Mole icon" align="absmiddle"></a>&nbsp;Mole
 
-<kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · Ping cooldown depends on how many rats start the round, like most chef styles
+<kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · Pings use the chef’s base cooldown (default 30s), scaled by the starting rat count. In the unreleased build, eating a whole tomato leaves just 25% of your remaining wait. You can ping below 75% Fullness. The task list, progress and highlights are hidden. You can still see public messages and the map.
 
-You now win with the chef. Once released, press <kbd>F</kbd> to report the rats in sight.<br>Eat to report again sooner.
+You're on the chef's team. Press <kbd>F</kbd> to ping. A successful teleport costs you 75% Fullness.<br>Eating cuts your remaining ping cooldown by 75% of the food's Fullness value.
 
-- **When caught** · You can't ping from the cage. If the Shepherd recruits someone else, you get your old role back.
+- **When caught** · You can't ping from the cage. Death resets the ping cooldown. If the Shepherd replaces you, you get your old role back and your replacement inherits the remaining wait.
 - **How to beat it** · It has to see you to ping you. Stay out of its sight and don't bunch up.
 
 ### <a id="hunter" href="#hunter"><img src="../../guide/roles/style.hunter.svg" width="56" height="56" alt="Hunter icon" align="absmiddle"></a>&nbsp;Hunter
@@ -187,7 +188,7 @@ Press <kbd>Left Shift</kbd> empty-handed to hunt for 20s. You run faster along t
 
 ### <a id="gunslinger" href="#gunslinger"><img src="../../guide/roles/style.gunslinger.svg" width="56" height="56" alt="Gunslinger icon" align="absmiddle"></a>&nbsp;Gunslinger
 
-<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>Left click</kbd> (gamepad <kbd>Y / △</kbd>) · Recalling the gun has its own 90s cooldown
+<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>Left click</kbd> (gamepad <kbd>Y / △</kbd>) · Recalling the gun has its own 90s cooldown. In the unreleased build, you can recall it from a ghost. A living rat can keep it by holding on.
 
 Press <kbd>Left Shift</kbd> empty-handed to recall the gun. With it, hold <kbd>Left Shift</kbd> to aim and release to duel.<br>Press <kbd>Left click</kbd> to shoot. A hit wins bullets. Miss all shots or time out and you drop the gun, stunned.
 
@@ -203,11 +204,11 @@ Hold <kbd>Left Shift</kbd> empty-handed to aim, release to drop a ring. A rat th
 
 ### <a id="gambler" href="#gambler"><img src="../../guide/roles/style.gambler.svg" width="56" height="56" alt="Gambler icon" align="absmiddle"></a>&nbsp;Gambler
 
-<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · 30s cooldown on entry. No cooldown for an empty ring
+<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · The host sets the cooldown on entry (default 30s). In the unreleased build, a miss or interruption after the ring lands starts a 2s cooldown when the ring closes.
 
 Hold <kbd>Left Shift</kbd> empty-handed to see the range, release to cast. As it fades, it picks a rat within 6 m.<br>Lift one bowl with <kbd>E</kbd> within 6s. Guess right, then press again to grab the rat.
 
-- **How to beat it** · Run out while the ring is lit. If picked, moving your bowl gives you away. Bluff if you like, then run when the bowl lifts.
+- **How to beat it** · “Hide!” means you could be picked. Leave the ring or take cover. If picked, moving your bowl gives you away. Bluff if you like, then run when the bowl lifts.
 
 <!-- chefs:end -->
 

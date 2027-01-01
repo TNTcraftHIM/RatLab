@@ -7,8 +7,9 @@ from pathlib import Path
 from xml.etree import ElementTree
 from brand import role_art, role_mark, switch_defaults, theme
 from budget import load_json, own_numbers, own_roles, own_words, render_budget
-from role_cards import (ADVANCED, chef_presets, chef_times, load_roster, render_roles, source_value, translations,
-                        trap_poison_seconds, tuning_defaults)
+from role_cards import (ADVANCED, chef_presets, chef_times, gambler_miss_cooldown, load_roster, mole_food_percent,
+                        mole_jump_cost, render_roles, source_value, tarot_ally_reach, translations, trap_poison_seconds,
+                        tuning_defaults)
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
@@ -259,6 +260,9 @@ def build(out=None):
     search_names = setting_search_names(settings, rooms)
     values = tuning_defaults()
     timing = {"chef": chef_presets(values),
+              "gambleMiss": gambler_miss_cooldown(),
+              "moleFoodPercent": mole_food_percent(),
+              "moleJumpCost": mole_jump_cost(),
               "lock": int(source_value("Rules/GoalLockRules.cs", r"\bBaseSeconds\s*=\s*(\d+)"))}
     duties, styles, names = roster
     roles = ["job.mole", *("job." + job.lower() for job in duties), *("style." + style.lower() for style in styles)]
@@ -273,6 +277,10 @@ def build(out=None):
     facts = {"__ROLE_ART__": role_art(roles),
              "__BOARD_OPEN__": escape(board["rules.show"][0]), "__BOARD_TITLE__": escape(board["board.title"][0]),
              "__POISON_SECONDS__": str(trap_poison_seconds()),
+             "__GAMBLER_MISS__": f"{timing['gambleMiss']:g}",
+             "__MOLE_FOOD_PERCENT__": f"{timing['moleFoodPercent']:g}",
+             "__MOLE_JUMP_COST__": f"{timing['moleJumpCost']:g}",
+             "__TAROT_REACH__": f"{tarot_ally_reach():g}",
              "__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
              "__ROOM_FURNITURE__": "</p>\n              <p>".join("原 " + line for line in furniture),
              "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"])),

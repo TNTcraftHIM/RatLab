@@ -59,7 +59,7 @@ job.glider.counter	体力用完它就得落地，去落点等。从高处掉下�
 job.wildcard.cost	按键看当前技能	Controls follow the current skill
 job.wildcard.caught	只有正好抽到{job.medium}、{job.magician}或{job.tarot}时，进笼后还能用技能。	Your skill works in the cage only while it is {job.medium}, {job.magician} or {job.tarot}.
 job.wildcard.counter	先认出它现在是哪种，再按那个职业对付。轮空的时候它就是{job.none}。	Work out which skill it has and play against that one. During a blank it is just an ordinary rat.
-job.wisp.cost	没有冷却，静步只有走路一半快	No cooldown, but treading quietly halves its speed
+job.wisp.cost	没有冷却，静步只有走路一半快。开发版（待发布）会在按键栏的空位提示「{wisp.start}」或「{wisp.stop}」。	No cooldown. Sneaking halves your walking speed. In the unreleased build, a free slot in the controls shows “{wisp.start}” or “{wisp.stop}”.
 job.wisp.caught	被抱住或进笼后不再变淡。	You stop fading while held or caged.
 job.wisp.counter	盯住飘动的物品和淡影，它一跑就会现形；守在笼子或伤鼠旁，读条时最容易看清。	Watch for floating items and faint outlines. Sprinting shows it fully, and guarding cages or injured rats catches it mid-action.
 job.medium.cost	储备 {medium.reserve} 秒	{medium.reserve}s reserve
@@ -70,21 +70,22 @@ job.shaman.caught	被抱住或进笼都放不了雷，救不了自己。	No ligh
 job.shaman.counter	等能动了马上再抓，下一道雷要等很久。先把它关进笼，队友就没了依靠。	Grab again as soon as you can move. The next bolt is a long way off. Cage this rat first and the others lose their safety net.
 job.magician.cost	冷却 {magician.cooldown} 秒	{magician.cooldown}s cooldown
 job.magician.counter	它换走后，你手里是另一只老鼠，照样送笼。没有队友可换时，它只能挣扎。	After a swap you are holding another rat, so cage that one. With nobody to swap with, it can only struggle.
-job.tarot.cost	冷却 {tarot.cooldown} 秒	{tarot.cooldown}s cooldown
+job.tarot.cost	抽牌冷却默认 {tarot.cooldown} 秒。开发版（未发布）中，两鼠中心相距不超过 {tarot.reach} 米，准星对准无遮挡的队友鼠身才能代抽。离得更远就给自己抽。	Draw cooldown defaults to {tarot.cooldown}s. In the unreleased build, aim directly at a teammate’s body in clear sight, within {tarot.reach} m center to center. Farther away, you draw for yourself.
+job.tarot.caught	首次死亡后，能控制幽灵就可立即按 {both.Taunt} 翻牌。每次沿用房主设的{angel.name}概率。抽到{fool.name}，等抽牌冷却结束再试，直到复活或结算。第二次死亡后不能自救。	After your first death, press {both.Taunt} as soon as you control your ghost. Each draw uses the host’s odds for {angel.name}. If you draw {fool.name}, wait for the normal draw cooldown and try again until you revive or the round ends. You can’t do this after your second death.
 job.tarot.counter	它也会抽到坏牌。{tower.name}把一只老鼠的位置告诉你，{devil.name}把一只老鼠送到你身边。	Its luck can turn on it. {tower.name} tells you where a rat is, and {devil.name} drops one right next to you.
-job.mole.cost	报点冷却按开局的老鼠数算，和多数厨师流派一样	Ping cooldown depends on how many rats start the round, like most chef styles
-job.mole.caught	关在笼里不能报点，出来才行。{style.shepherd}换了人，你就变回原来的职业。	You can't ping from the cage. If the {style.shepherd} recruits someone else, you get your old role back.
+job.mole.cost	报点沿用厨师的基础冷却，默认 {ChefCd} 秒，按开局鼠数缩短。开发版（未发布）中，吃完整个番茄，剩余等待时间就缩至原来的 {mole.fullMealLeft}%。饱食度不足 {mole.jumpCost}% 也能报点。你看不到任务清单、进度和任务高亮，仍能看到公共消息和地图。	Pings use the chef’s base cooldown (default {ChefCd}s), scaled by the starting rat count. In the unreleased build, eating a whole tomato leaves just {mole.fullMealLeft}% of your remaining wait. You can ping below {mole.jumpCost}% Fullness. The task list, progress and highlights are hidden. You can still see public messages and the map.
+job.mole.caught	关在笼里不能报点。死亡会清空报点冷却。{style.shepherd}换人后，你恢复原职，接替你的鼠继承剩余冷却。	You can't ping from the cage. Death resets the ping cooldown. If the {style.shepherd} replaces you, you get your old role back and your replacement inherits the remaining wait.
 job.mole.counter	它要亲眼看见你才能报点。躲开它的视线，别一群人挤在一起。	It has to see you to ping you. Stay out of its sight and don't bunch up.
 style.listen.cost	敲出第二声，冷却多 {listen.extra-cd} 秒	The second strike adds {listen.extra-cd}s to the cooldown
 style.listen.counter	听到锅声就停下，等监听结束再走。已经被听见的话，赶在第二声前躲进碗里或钻进管道。	Stop when you hear the pot and stay put until it ends. If the chef already heard you, get into a bowl or a tube before the second strike.
 style.scarecrow.counter	它看见鼠就追，追到伸手够得着才抓住。看到「快躲！机器厨师在追你」就躲到墙后。被抓后可以等它到时松手，或让{job.shaman}落雷救你。	It chases rats on sight and can only grab one within reach. Duck behind a wall when you see "Hide! The robot chef is after you!" If caught, wait for the robot to time out or ask the {job.shaman} to free you with lightning.
 style.cloak.cost	显形后冷却 {cloak.cooldown} 秒	{cloak.cooldown}s cooldown after reappearing
 style.cloak.counter	听到显形的铃声就换方向，厨师要完全显形才能抓。{job.scout}开着侦察能看见隐身的厨师。	Change direction when you hear the bell. The chef can't grab until fully visible. A {job.scout} can see through the cloak.
-style.shepherd.cost	开局至少 {shepherd} 只老鼠才会出现 · 策反没有冷却，但场上得有另一只能自由行动的鼠	Appears only with {shepherd} or more starting rats · Turning a rat has no cooldown, but another rat must be free
-style.shepherd.counter	被{job.mole}看见后马上换地方，厨师可能在 {shepherd.swap} 秒内传过来。换了新的{job.mole}，前一只就回到你们这边。	Move as soon as the {job.mole} sees you, because the chef can teleport in within {shepherd.swap}s. When the chef picks a new {job.mole}, the old one is back on your side.
+style.shepherd.cost	开局至少 {shepherd} 只老鼠才会出现 · 策反没有冷却，但场上得有另一只能自由行动的鼠。开发版（未发布）中，{job.mole}饱食度至少 {mole.jumpCost}% 才能传送。成功落地才扣{job.mole} {mole.jumpCost} 个百分点，失败不扣。	Appears only with {shepherd} or more starting rats · Turning a rat has no cooldown, but another rat must be free. In the unreleased build, your {job.mole} needs at least {mole.jumpCost}% Fullness to fund a teleport. They lose {mole.jumpCost} percentage points only if you land.
+style.shepherd.counter	{job.mole}报点后，厨师有 {shepherd.swap} 秒能传到标记附近。赶紧离开原位。换了新的{job.mole}，前一只就回到你们这边。	After a ping, the chef has {shepherd.swap}s to teleport near the mark. Move away fast. When the chef picks a new {job.mole}, the old one is back on your side.
 style.hunter.counter	跳起来或钻鼠洞，脚印就断了。先去开笼，笼里的老鼠越少，这个厨师越弱。	Jump or take a rat hole to break your trail. Open the cage first. The fewer rats in it, the weaker this chef gets.
-style.gunslinger.cost	召回枪另算，冷却 {gunslinger.recall-cooldown} 秒	Recalling the gun has its own {gunslinger.recall-cooldown}s cooldown
+style.gunslinger.cost	召回枪另算，冷却 {gunslinger.recall-cooldown} 秒。开发版（未发布）中，可以主动召回幽灵手里的枪。活鼠叼着时不能召回。	Recalling the gun has its own {gunslinger.recall-cooldown}s cooldown. In the unreleased build, you can recall it from a ghost. A living rat can keep it by holding on.
 style.gunslinger.counter	别停下，钻长桌底、绕木桶和箱子拖到厨师打空或超时。	Keep moving, slip under the long table and weave past barrels and crates until the chef runs out of shots or time.
 style.exile.counter	失误越少，回来时越不饿。通关就不会暴露回场的位置。	Every mistake you avoid saves Fullness. Clear the trial and the chef won't see where you come back.
-style.gambler.cost	入场后冷却 {gambler.cooldown} 秒，空圈不扣冷却	{gambler.cooldown}s cooldown on entry. No cooldown for an empty ring
-style.gambler.counter	趁圈亮着跑出去。被选中后，挪碗会暴露位置。可以开口骗厨师，碗一揭开就跑。	Run out while the ring is lit. If picked, moving your bowl gives you away. Bluff if you like, then run when the bowl lifts.
+style.gambler.cost	进场冷却默认 {gambler.cooldown} 秒，房主可调。开发版（待发布）中，落圈后没抽到鼠或被打断，从收圈时起冷却 {gambler.miss} 秒。	The host sets the cooldown on entry (default {gambler.cooldown}s). In the unreleased build, a miss or interruption after the ring lands starts a {gambler.miss}s cooldown when the ring closes.
+style.gambler.counter	看到「{gambler.hide}」说明你可能被抽到。跑出圈或找掩护。被选中后，挪碗会暴露位置。可以开口骗厨师，碗一揭开就跑。	“{gambler.hide}” means you could be picked. Leave the ring or take cover. If picked, moving your bowl gives you away. Bluff if you like, then run when the bowl lifts.

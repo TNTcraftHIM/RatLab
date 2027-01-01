@@ -9,9 +9,10 @@ import sys
 from html import escape
 
 from brand import ROLE_ART
-from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers
+from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers, own_words
 from build import ROOMS, ROUTE, furniture_titles, reorder_titles, room_array, room_labels
-from role_cards import bindings, chef_presets, load_roster, prompts, source_value, translations, tuning_defaults
+from role_cards import (bindings, chef_presets, gambler_miss_cooldown, load_roster, mole_food_percent, mole_jump_cost,
+                        prompts, source_value, tarot_ally_reach, translations, tuning_defaults)
 
 ROOT = HERE.parent
 PAGES = [ROOT / f"{page}{suffix}.md" for page in ("README", "docs/guide/roles", "docs/guide/maps") for suffix in ("", ".zh-CN")]
@@ -52,7 +53,15 @@ class Handbook:
                      offers=int(source_value("Rules/ChefOffer.cs", r"third == ChefStyle\.None \? \d : (\d)")))
         facts.update((f"{role}.{key}", value) for role in (name.split(".")[1] for name in (*self.rats, *self.chefs))
                      for key, value in own_numbers(role).items())
+        facts["gambler.miss"] = gambler_miss_cooldown()
+        facts["mole.fullMealLeft"] = 100 - mole_food_percent()
+        facts["mole.jumpCost"] = mole_jump_cost()
+        facts["tarot.reach"] = tarot_ally_reach()
         facts = {key: f"{value:g}" for key, value in facts.items()}
+        facts["gambler.hide"] = own_words("gambler")["gambler.hide"][self.language]
+        wisp = own_words("wisp")
+        for key in ("wisp.start", "wisp.stop"):
+            facts[key] = wisp[key][self.language]
         facts.update((key, pair[self.language]) for key, pair in self.names.items())
         facts.update((key, pair[self.language]) for key, pair in translations("tarot.tsv").items() if key.endswith(".name"))
         facts.update(("both." + action, self.both(action)) for action in self.keys)

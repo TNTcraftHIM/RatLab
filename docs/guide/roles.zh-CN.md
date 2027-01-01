@@ -81,7 +81,7 @@
 
 ### <a id="wisp" href="#wisp"><img src="../../guide/roles/job.wisp.svg" width="56" height="56" alt="幽影的图标" align="absmiddle"></a>&nbsp;幽影
 
-游侠 · <kbd>C</kbd>（手柄 <kbd>L3</kbd>） · 没有冷却，静步只有走路一半快
+游侠 · <kbd>C</kbd>（手柄 <kbd>L3</kbd>） · 没有冷却，静步只有走路一半快。开发版（待发布）会在按键栏的空位提示「静步」或「退出静步」。
 
 走得越慢身形越淡，站住不动最淡。按 <kbd>C</kbd> 静步，没有脚步声。<br>读条越久越显眼，叼着的东西藏不住。
 
@@ -116,10 +116,11 @@
 
 ### <a id="tarot" href="#tarot"><img src="../../guide/roles/job.tarot.svg" width="56" height="56" alt="塔罗师的图标" align="absmiddle"></a>&nbsp;塔罗师
 
-支援 · <kbd>F</kbd>（手柄 <kbd>方向键右</kbd>） · 冷却 30 秒
+支援 · <kbd>F</kbd>（手柄 <kbd>方向键右</kbd>） · 抽牌冷却默认 30 秒。开发版（未发布）中，两鼠中心相距不超过 0.25 米，准星对准无遮挡的队友鼠身才能代抽。离得更远就给自己抽。
 
-空手按 <kbd>F</kbd> 抽一张牌，对准队友就是替他抽。在笼里也能抽。<br>牌有好有坏。第一次死后还能再翻一张，翻到天使就复活。
+空手按 <kbd>F</kbd> 给自己抽牌。贴近并对准队友，替它抽。笼里也能抽。<br>第一次死后还能抽牌自救。抽到天使就复活，没抽中等冷却后再试。
 
+- **被抓后** · 首次死亡后，能控制幽灵就可立即按 <kbd>F</kbd>（手柄 <kbd>方向键右</kbd>）翻牌。每次沿用房主设的天使概率。抽到愚者，等抽牌冷却结束再试，直到复活或结算。第二次死亡后不能自救。
 - **怎么对付** · 它也会抽到坏牌。高塔把一只老鼠的位置告诉你，恶魔把一只老鼠送到你身边。
 
 <!-- rats:end -->
@@ -162,19 +163,19 @@
 
 ### <a id="shepherd" href="#shepherd"><img src="../../guide/roles/style.shepherd.svg" width="56" height="56" alt="牧羊人的图标" align="absmiddle"></a>&nbsp;牧羊人
 
-<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · 开局至少 3 只老鼠才会出现 · 策反没有冷却，但场上得有另一只能自由行动的鼠
+<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · 开局至少 3 只老鼠才会出现 · 策反没有冷却，但场上得有另一只能自由行动的鼠。开发版（未发布）中，内鬼饱食度至少 75% 才能传送。成功落地才扣内鬼 75 个百分点，失败不扣。
 
 抱住醒着的鼠按 <kbd>左 Shift</kbd>，把它策反成内鬼。<br>内鬼报点后，马上按 <kbd>左 Shift</kbd> 传到最近的报点旁。不能带着鼠传。
 
-- **怎么对付** · 被内鬼看见后马上换地方，厨师可能在 3 秒内传过来。换了新的内鬼，前一只就回到你们这边。
+- **怎么对付** · 内鬼报点后，厨师有 3 秒能传到标记附近。赶紧离开原位。换了新的内鬼，前一只就回到你们这边。
 
 ### <a id="mole" href="#mole"><img src="../../guide/roles/job.mole.svg" width="56" height="56" alt="内鬼的图标" align="absmiddle"></a>&nbsp;内鬼
 
-<kbd>F</kbd>（手柄 <kbd>方向键右</kbd>） · 报点冷却按开局的老鼠数算，和多数厨师流派一样
+<kbd>F</kbd>（手柄 <kbd>方向键右</kbd>） · 报点沿用厨师的基础冷却，默认 30 秒，按开局鼠数缩短。开发版（未发布）中，吃完整个番茄，剩余等待时间就缩至原来的 25%。饱食度不足 75% 也能报点。你看不到任务清单、进度和任务高亮，仍能看到公共消息和地图。
 
-你现在和厨师一起赢。厨师放手后，按 <kbd>F</kbd> 把眼前的鼠报给厨师。<br>吃东西能更快再报。
+你和厨师同队。按 <kbd>F</kbd> 报点，他传送成功扣你 75% 饱食度。<br>进食按食物饱食值的 75% 缩短报点剩余冷却。
 
-- **被抓后** · 关在笼里不能报点，出来才行。牧羊人换了人，你就变回原来的职业。
+- **被抓后** · 关在笼里不能报点。死亡会清空报点冷却。牧羊人换人后，你恢复原职，接替你的鼠继承剩余冷却。
 - **怎么对付** · 它要亲眼看见你才能报点。躲开它的视线，别一群人挤在一起。
 
 ### <a id="hunter" href="#hunter"><img src="../../guide/roles/style.hunter.svg" width="56" height="56" alt="追猎者的图标" align="absmiddle"></a>&nbsp;追猎者
@@ -187,7 +188,7 @@
 
 ### <a id="gunslinger" href="#gunslinger"><img src="../../guide/roles/style.gunslinger.svg" width="56" height="56" alt="枪手的图标" align="absmiddle"></a>&nbsp;枪手
 
-<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>鼠标左键</kbd>（手柄 <kbd>Y / △</kbd>） · 召回枪另算，冷却 90 秒
+<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>鼠标左键</kbd>（手柄 <kbd>Y / △</kbd>） · 召回枪另算，冷却 90 秒。开发版（未发布）中，可以主动召回幽灵手里的枪。活鼠叼着时不能召回。
 
 空手按 <kbd>左 Shift</kbd> 召回枪。持枪按住 <kbd>左 Shift</kbd> 瞄准，套住鼠松开决斗。<br>决斗里按 <kbd>鼠标左键</kbd> 开枪。打中赢子弹，全打空或超时就掉枪、眩晕。
 
@@ -203,11 +204,11 @@
 
 ### <a id="gambler" href="#gambler"><img src="../../guide/roles/style.gambler.svg" width="56" height="56" alt="赌徒的图标" align="absmiddle"></a>&nbsp;赌徒
 
-<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>E</kbd>（手柄 <kbd>X / □</kbd>） · 入场后冷却 30 秒，空圈不扣冷却
+<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · <kbd>E</kbd>（手柄 <kbd>X / □</kbd>） · 进场冷却默认 30 秒，房主可调。开发版（待发布）中，落圈后没抽到鼠或被打断，从收圈时起冷却 2 秒。
 
 空手按住 <kbd>左 Shift</kbd> 看范围，松开放圈。圈灭时抽 6 米内一只鼠。<br>6 秒内走近一只碗按 <kbd>E</kbd> 揭开，猜中后再按一次抓住它。
 
-- **怎么对付** · 趁圈亮着跑出去。被选中后，挪碗会暴露位置。可以开口骗厨师，碗一揭开就跑。
+- **怎么对付** · 看到「快躲！」说明你可能被抽到。跑出圈或找掩护。被选中后，挪碗会暴露位置。可以开口骗厨师，碗一揭开就跑。
 
 <!-- chefs:end -->
 

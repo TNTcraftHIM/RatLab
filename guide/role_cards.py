@@ -93,6 +93,22 @@ def trap_poison_seconds():
     return int(source_value("Rules/TrapPoison.cs", r"\bDefaultSeconds\s*=\s*(\d+)"))
 
 
+def gambler_miss_cooldown():
+    return float(source_value("Chefs/Gambler.cs", r"\bMissCooldown\s*=\s*([.\d]+)f;"))
+
+
+def mole_food_percent():
+    return float(source_value("Shepherd.cs", r"\bMealShare\s*=\s*([.\d]+)f;")) * 100
+
+
+def mole_jump_cost():
+    return float(source_value("Shepherd.cs", r"\bJumpCost\s*=\s*([.\d]+)f;")) * 100
+
+
+def tarot_ally_reach():
+    return float(source_value("Tarot.cs", r"\bAllyReach\s*=\s*([.\d]+)f;"))
+
+
 def tuning_defaults():
     """The numbers every chef shares. Every role's own numbers come from own_numbers."""
     block = source_value("Rules/Tuning.cs", r"Tuning Defaults => new\(\)\s*\{([^}]+)\}")
@@ -237,10 +253,16 @@ def rat_facts(roles):
         "job.shaman": ("落雷不治伤、不解毒。决斗中的厨师不受影响。",
                        "Lightning doesn't heal injuries, cure poison or affect a chef in a duel."),
         "job.magician": ("双方叼的东西都会留在各自出发点。", "Both rats drop their items where they started."),
-        "job.tarot": ("对准 {reach} 米内无遮挡的队友，等提示再替他抽。",
-                      "To draw for an ally, aim at one within {reach} m in plain sight and wait for the prompt."),
-        "job.mole": ("报空不进冷却。你照常会饿，死亡会清空报点冷却。换人前复活仍是内鬼。塔罗、换位和替身都对你生效。",
-                     "A miss doesn't start the cooldown. You still get hungry. Death clears the cooldown. Revive before replacement to stay the Mole. "
+        "job.tarot": ("两鼠中心相距不超过 {reach} 米时，对准无遮挡的队友鼠身，确认名字再替他抽。离得更远就给自己抽。",
+                      "Aim at a teammate’s body in plain sight and check their name. Your centers must be no more than {reach} m apart. "
+                      "If they’re farther away, you draw for yourself."),
+        "job.mole": ("报空不进冷却。满腹进食也能缩短剩余冷却。饱食度不足 {jump}% 也能报点。厨师传送成功才扣你 {jump} 个百分点，失败不扣。"
+                     "你看不到任务清单、进度和任务高亮，仍能看到公共消息和地图。"
+                     "你照常会饿，死亡会清空报点冷却。换人前复活仍是内鬼。塔罗、换位和替身都对你生效。",
+                     "A miss doesn't start the cooldown. Eating helps even when full. You can ping below {jump}% Fullness. "
+                     "You lose {jump} percentage points only if the chef lands. "
+                     "The task list, progress and highlights are hidden. You can still see public messages and the map. "
+                     "You still get hungry. Death clears the cooldown. Revive before replacement to stay the Mole. "
                      "Cards, swaps and stand-ins still affect you."),
     }
     skills_off = "技能停用，喊队友来开笼。", "Skills are off. Call a teammate to open the cage."
@@ -276,8 +298,11 @@ def chef_facts():
             (("回场时", "On return"), ("鼠通关时，只有你收到回场提示。取消不提示。",
                                    "If the rat wins, only you get a return notice. A cancelled trial gives no notice."))],
         "style.gambler": [
-            (("选鼠时", "Selection"), ("圈留在原地，鼠能趁亮跑出去。双方都没在读条，鼠在笼外、清醒且无遮挡才可能被选中。空圈不扣冷却。",
-                                     "Rats can leave the fixed ring while it's lit. Neither player can be mid-interaction. Only awake rats in the open outside the cage qualify. An empty ring costs no cooldown.")),
+            (("选鼠时", "Selection"), ("圈留在原地。双方都没在读条，鼠在笼外、清醒且无遮挡才可能被选中。只预览不进冷却，进厨房才开始完整冷却。",
+                                     "The ring stays where you cast it. Neither player can be mid-interaction. Only awake rats in the open outside the cage qualify. "
+                                     "Previewing is free. The full cooldown starts when you enter the kitchen.")),
+            (("圈内提示", "Warning"), ("只有圈内能被抽中的鼠会看到「!」并听到提示音。出圈后「!」消失，一圈只响一次。",
+                                     "Only eligible rats inside the ring see “!” and hear a warning. The “!” disappears when they leave. The sound plays once per ring.")),
             (("猜碗时", "Three Bowls"), (
                 "鼠的视野更宽，左、中、右按厨师视角标注。可用语音骗厨师，移动会带动碗。",
                 "The rat gets a wider view. Left, middle and right are shown from the chef's perspective. Rats can bluff, but moving shifts the bowl."))],
@@ -301,7 +326,7 @@ def render_roles(inputs, roster):
         raise ValueError("Update the caged role instructions to match CanUseInCage")
     keys = keycaps(inputs)
     facts = {**keys, **{job: tuple(map(escape, names["job." + job.lower()])) for job in cage},
-             "reach": float(source_value("RatStatus.cs", r"const float Reach\s*=\s*([.\d]+)f;")),
+             "jump": mole_jump_cost(), "reach": tarot_ally_reach(),
              "immune": float(source_value("Rules/Balance.cs", r"EscapeImmunitySeconds\s*=\s*([.\d]+)f;"))}
 
     by_rat, by_style = rat_facts(rats), chef_facts()
@@ -352,12 +377,14 @@ def render_roles(inputs, roster):
             fallback = text(("天使无人可救或恋人无搭档时补抽。按剩余牌权重补抽，排除愚者和无效牌。只有首抽的真愚者才从其余 14 张中等概率借一张假面。",
                              "Redraw by remaining weight if a card has no valid target, including unpaired Lovers. Redraws exclude The Fool and failed cards. "
                              "Only The Fool on the first draw borrows one of the other 14 faces with equal odds."))
-            ghost = text(("操控幽灵按 {key} 翻牌，须仍有复活资格。天使让自己复活，概率随房主设置，默认 2%，不扣法阵次数。其余都是愚者，不能再抽。",
-                          "As a ghost, press {key} for this draw if you can still be revived. "
-                          "The Angel revives you without using up a circle revival. Its chance follows the host setting (2% by default). "
-                          "All other results are The Fool. No second draw."), **slots)
+            ghost = text(("首次死亡后，能控制幽灵就可立即按 {key} 翻牌。每次抽到天使的概率由房主设定，默认 2%。天使复活自己，不扣法阵次数。"
+                          "抽到愚者，等抽牌冷却结束再按 {key}，可重试到复活或结算。第二次死亡后不能自救。",
+                          "After your first death, press {key} immediately once you control your ghost. "
+                          "The Angel revives you without using up a circle revival. Each draw uses the host’s Angel chance (2% by default). "
+                          "All other results are The Fool. Wait for the normal draw cooldown and press {key} again. "
+                          "Keep trying until you revive or the round ends. You can’t do this after your second death."), **slots)
             note += f'<p class="tip">{ghost}</p>'
-            note += f'<details><summary>{text(("活鼠 15 张牌与幽灵抽一次", "15 cards and one ghost draw"))}</summary>'
+            note += f'<details><summary>{text(("活鼠的 15 张牌", "15 cards for living rats"))}</summary>'
             note += f'<p>{audience}</p><p>{split}</p><p>{examples}</p><p>{odds}</p><p>{settings}</p><p>{fallback}</p><ul>{cards}</ul></details>'
         return f"""
 <input type="radio" name="{group}" id="{short}"{' checked' if first else ''}>

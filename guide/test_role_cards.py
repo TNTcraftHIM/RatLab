@@ -71,11 +71,12 @@ class RoleCardTests(unittest.TestCase):
                 self.assertEqual([tuple(t.text for t in face.findall("strong/span")) for face in faces],
                                  [pair for key, pair in deck.items() if key.endswith(".name")])
                 self.assertIn("谁受影响、是谁抽的", details)
-                self.assertIn("幽灵抽一次", details)
+                self.assertNotRegex(details, r"幽灵抽一次|one ghost draw")
                 ghost = "".join(card.findall("p[@class='tip']")[-1].itertext())
-                self.assertIn("默认 2%", ghost)
+                self.assertRegex(ghost, r"首次死亡后.*立即按.*默认 2%.*愚者.*抽牌冷却.*再按.*复活或结算.*第二次死亡")
                 self.assertIn("All other results are The Fool", ghost)
                 self.assertIn("without using up a circle revival", ghost)
+                self.assertRegex(ghost, r"first death.*immediately.*cooldown.*again.*round ends.*second death")
                 self.assertIn("Only the paired rats", details)
                 for key in ("gain", "give", "effect"):
                     zh, en = deck["lovers." + key]
@@ -131,8 +132,14 @@ class RoleCardTests(unittest.TestCase):
                             ("job.puppeteer", None, (f"高于 {numbers.get('cost', 0):g}%", f"over {numbers.get('cost', 0):g}%")),
                             ("job.puppeteer", None, ("脚边", "your feet")),
                             ("job.tarot", caged, ("仍可抽牌", "still draw")),
+                            ("job.tarot", None, ("两鼠中心相距不超过 0.25 米", "0.25 m apart")),
+                            ("job.tarot", None, ("离得更远就给自己抽", "farther away, you draw for yourself")),
                             ("job.wildcard", caged, names["job.tarot"]),
                             ("job.mole", None, ("报空不进冷却", "A miss doesn't start the cooldown")),
+                            ("job.mole", None, ("饱食度不足 75% 也能报点", "ping below 75% Fullness")),
+                            ("job.mole", None, ("75 个百分点，失败不扣", "75 percentage points")),
+                            ("job.mole", None, ("看不到任务清单、进度和任务高亮", "task list, progress and highlights are hidden")),
+                            ("job.mole", None, ("仍能看到公共消息和地图", "still see public messages and the map")),
                             ("job.mole", None, ("死亡会清空报点冷却", "Death clears the cooldown")),
                             ("job.mole", None, ("塔罗、换位和替身", "Cards, swaps and stand-ins")),
                             ("style.shepherd", ("策反时", "Recruiting")[i], ("报点冷却由新人继承", "inherits the ping cooldown")),
@@ -144,6 +151,8 @@ class RoleCardTests(unittest.TestCase):
                             self.assertIn(phrases[i], rows[place] if place else remarks)
                     if role == "style.shepherd":
                         self.assertIn(f"至少 {rats} 只鼠" if lang == "zh" else f"at least {rats} rats", tips[1])
+                    if role == "job.mole":
+                        self.assertIn(f"{role_cards.mole_food_percent():g}%", tips[0])
 
     def test_every_role_shows_its_own_drawing(self):
         with TemporaryDirectory() as out:
