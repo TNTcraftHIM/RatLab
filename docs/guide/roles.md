@@ -24,7 +24,7 @@ Every rat gets a role by default, across Vanguard, Ranger and Support. Turn off 
 
 Hold <kbd>Tab</kbd> for tasks. Press <kbd>E</kbd> to interact.
 
-- **When caught** · While held, tap <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) twice to pull the chef off course (won't free you). Caged rats lose skills and get hungry faster each stay, unless noted below.
+- **When caught** · Tap <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) twice while held to pull the chef off course. Most skills stop working in the cage. You get hungry faster if the chef put you there. In the development build, each tug has a tiny chance to free you in online matches with roles enabled. In the cage, hold <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) when “Try to squeeze out” appears.
 - **How to beat it** · Carry it straight to the cage. Listen for tasks and wait for the rescuers.
 
 ### <a id="trickster" href="#trickster"><img src="../../guide/roles/job.trickster.svg" width="56" height="56" alt="Trickster icon" align="absmiddle"></a>&nbsp;Trickster
@@ -42,7 +42,7 @@ Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 45s cooldown
 
 Press <kbd>F</kbd> for Burst. Sprinting is free for 4s.<br>While held, tap <kbd>F</kbd> 8 times to break free and stun the chef.
 
-- **How to beat it** · Track this rat. After escaping, you can't grab for 1.25s, and it can't break free again for 45s.
+- **How to beat it** · When it uses Escape, you can’t grab rats for 1.25s. It can still struggle during Escape’s 45s cooldown.
 
 ### <a id="puppeteer" href="#puppeteer"><img src="../../guide/roles/job.puppeteer.svg" width="56" height="56" alt="Puppeteer icon" align="absmiddle"></a>&nbsp;Puppeteer
 
@@ -103,7 +103,7 @@ Support · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 90s cooldown
 
 Press <kbd>F</kbd> to call lightning. The chef lets go at any distance.<br>The chef is stunned for 1s after dropping something, so run. Lightning also wakes stunned rats.
 
-- **When caught** · No lightning while held or caged, so you can't save yourself.
+- **When caught** · You can’t call down lightning while held or caged.
 - **How to beat it** · Grab again as soon as you can move. The next bolt is a long way off. Cage this rat first and the others lose their safety net.
 
 ### <a id="magician" href="#magician"><img src="../../guide/roles/job.magician.svg" width="56" height="56" alt="Magician icon" align="absmiddle"></a>&nbsp;Magician

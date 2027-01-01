@@ -41,13 +41,13 @@ job.mole.joke	{style.shepherd}策反的那只。从那一刻起，它和厨师�
 rats.intro	默认每只老鼠都有职业，分为{duty.vanguard}、{duty.ranger}、{duty.support}三组。房主关掉全员职业后，改按开局老鼠数的 {slotPercent}% 自动分配，至少一只。	Every rat gets a role by default, across {duty.vanguard}, {duty.ranger} and {duty.support}. Turn off Roles for all to drop back to about {slotPercent}% of starting rats (at least one).
 chefs.intro	开局最多给 {offers} 种流派选一种。未另标冷却的默认 {ChefCd} 秒，开局鼠数从 {SmallRats} 到 {LargeRats} 只时逐只缩短。	Pick one of up to {offers} styles at the start. Shared skills default to {ChefCd}s and shrink from {SmallRats} to {LargeRats} starting rats.
 chefs.cage	空手对准关好的空笼，按住 {both.Interact_Use}，笼子会随机搬到另一处。冷却 {CageCd} 秒。	With empty hands, aim at a closed, empty cage and hold {both.Interact_Use}. It moves to another spot at random. {CageCd}s cooldown.
-job.none.caught	被抱住时连按两次 {both.Taunt} 把厨师拽偏，但挣不脱。进笼后技能停用，每次被关进去都会饿得更快。所有鼠职通用，例外另写。	While held, tap {both.Taunt} twice to pull the chef off course (won't free you). Caged rats lose skills and get hungry faster each stay, unless noted below.
+job.none.caught	被抱时连按两次 {both.Taunt} 挣扎，能把厨师拽偏。进笼后多数技能停用，被厨师送进笼才会饿得更快。开发版联机启用「职业对抗」后，普通拉扯有极小机会让厨师松手。笼门关好后，看到「尝试钻缝」就按住 {both.Interact_Use} 反复试。	Tap {both.Taunt} twice while held to pull the chef off course. Most skills stop working in the cage. You get hungry faster if the chef put you there. In the development build, each tug has a tiny chance to free you in online matches with roles enabled. In the cage, hold {both.Interact_Use} when “Try to squeeze out” appears.
 job.none.counter	抱住就往笼子走。留意任务的响声，守住来救援的老鼠。	Carry it straight to the cage. Listen for tasks and wait for the rescuers.
 job.trickster.cost	冷却 {trickster.cooldown} 秒	{trickster.cooldown}s cooldown
 job.trickster.caught	被抱住时，假鼠马上全部消失。	The decoys vanish as soon as the chef grabs you.
 job.trickster.counter	听脚步认真身。撞墙或踩空的假鼠会先消失。	Follow the footsteps to find the real rat. Decoys that hit a wall or run off a ledge vanish.
 job.fighter.cost	冷却 {fighter.cooldown} 秒	{fighter.cooldown}s cooldown
-job.fighter.counter	记住这只鼠。它挣脱一次后 {fighter.cooldown} 秒内挣不脱，你被眩晕后有 {GrabLockSeconds} 秒不能抓鼠。	Track this rat. After escaping, you can't grab for {GrabLockSeconds}s, and it can't break free again for {fighter.cooldown}s.
+job.fighter.counter	它用技能挣脱后，你有 {GrabLockSeconds} 秒不能抓鼠。挣脱技能冷却 {fighter.cooldown} 秒，期间它仍能普通挣扎。	When it uses Escape, you can’t grab rats for {GrabLockSeconds}s. It can still struggle during Escape’s {fighter.cooldown}s cooldown.
 job.puppeteer.cost	冷却 {puppeteer.cooldown} 秒 · 发动扣 {puppeteer.cost}% 饱食度，之后每秒 {puppeteer.drain}%。开发版（未发布）中，贴近活队友或鼠尸，对准无遮挡的鼠身。两鼠中心相距不超过 {rat.contactDistance} 米。目标失效就取消，不会改选别的鼠。	{puppeteer.cooldown}s cooldown · Costs {puppeteer.cost}% Fullness, then {puppeteer.drain}% per second. In the unreleased build, aim directly at a teammate or rat corpse in clear sight, within {rat.contactDistance} m center to center. If that target becomes invalid, the disguise fails without picking another rat.
 job.puppeteer.caught	伪装时厨师只抓走替身或原物，你趁机逃开；没伪装时和{job.none}一样。	Disguised, the chef takes your cover while you escape; otherwise you're caught like any rat.
 job.puppeteer.counter	看见会跑的东西就伸手拿。替身被抓走后它会加速，真身就在旁边，接着追。	If an item runs, pick it up. The rat speeds up once you take its cover, but it is right there, so keep chasing.
@@ -66,7 +66,7 @@ job.medium.cost	储备 {medium.reserve} 秒	{medium.reserve}s reserve
 job.medium.caught	在笼里也能离体，归位后人还在笼里。被抱住时不能离体。	You can leave your body in the cage, and you return inside it. You can't leave while the chef holds you.
 job.medium.counter	它离体时身体留在原地，直接抱走关进笼。	The body stays behind while the ghost is out. Pick it up and cage it.
 job.shaman.cost	冷却 {shaman.cooldown} 秒	{shaman.cooldown}s cooldown
-job.shaman.caught	被抱住或进笼都放不了雷，救不了自己。	No lightning while held or caged, so you can't save yourself.
+job.shaman.caught	被抱住或进笼时都不能落雷。	You can’t call down lightning while held or caged.
 job.shaman.counter	等能动了马上再抓，下一道雷要等很久。先把它关进笼，队友就没了依靠。	Grab again as soon as you can move. The next bolt is a long way off. Cage this rat first and the others lose their safety net.
 job.magician.cost	冷却 {magician.cooldown} 秒	{magician.cooldown}s cooldown
 job.magician.counter	它换走后，你手里是另一只老鼠，照样送笼。没有队友可换时，它只能挣扎。	After a swap you are holding another rat, so cage that one. With nobody to swap with, it can only struggle.

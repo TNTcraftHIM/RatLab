@@ -144,6 +144,13 @@ def row(heading, value):
     return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""
 
 
+ORDINARY_TUG = ("普通拉扯能把厨师拽偏。联机开「职业对抗」时，每次拉扯还有极小机会让厨师松手。",
+                "A tug pulls the chef off course. With roles on in an online match, there’s a tiny chance the chef will let go.")
+CAGE_SLIP = ("联机开「职业对抗」时，等笼门关好，按住 {Interact_Use} 反复尝试钻缝。机会很小，成功也只有你能出去。",
+             "In online matches with roles enabled, wait for the cage to shut, then hold {Interact_Use} to keep trying to squeeze out. "
+             "It rarely works, and only you get out.")
+
+
 def render_basics(inputs, keys):
     """Rules every rat or chef meets, whatever their role. The game's own notes supply most of the copy."""
     rules, hud = translations("settings.tsv"), translations("hud.tsv")
@@ -162,9 +169,8 @@ def render_basics(inputs, keys):
         return row(title, note + body)
 
     rats = (
-        row(("被抱时", "Held"), text(hud["struggle.tug"], keys["Taunt"]) + text(
-            ("，干扰厨师走路。格斗家还能挣脱，魔术师优先换位。",
-             " This pulls the chef off course. Brawlers can also break free. Magicians swap first if they can."))),
+        row(("被抱时", "Held"), text(joined(hud["struggle.tug"], ORDINARY_TUG,
+            ("格斗家能用技能挣脱，魔术师优先换位。", "Brawlers can use Escape. Magicians swap first if they can.")), keys["Taunt"])),
         option("Traps", ("鼠夹", "Traps"), text(rules["map.traps"]) + text(
             ("空手按住 {0} 帮队友拆夹。拆完仍要治伤。",
              " With empty hands, hold {0} to free a teammate. They still need treatment."), use)),
@@ -182,6 +188,7 @@ def render_basics(inputs, keys):
             use, treatment, trap_poison_seconds())),
         option("CageCheck", ("开笼", "Cage door"), text(rules["map.cage-check"])),
         option("CageHunger", ("进笼后", "Caged"), text(rules["chef.cage-hunger"])),
+        row(hud["cage.slip"], text(CAGE_SLIP, Interact_Use=use)),
         row(("法阵复活", "Revive circle"), text(
             ("叼打火机按 {0} 点亮 {1} 支蜡烛，幽灵到法阵按 {2} 复活。全队共享 {3} 次。",
              "Carry the lighter and press {0} to light all {1} candles. A ghost then presses {2} at the circle to revive. "
@@ -231,7 +238,7 @@ def rat_facts(roles):
     tug = tuple(line.replace("{0}", "{Taunt}") for line in translations("hud.tsv")["struggle.tug"])
     magician = own_lines("magician")
     caged = {
-        "job.none": ("喊队友来开笼。", "Call a teammate to open the cage."),
+        "job.none": joined(("喊队友来开笼。", "Call a teammate to open the cage."), CAGE_SLIP),
         "job.wildcard": ("当前抽到{Medium}、{Magician}或{Tarot}时才可用技能。", "Only if your current draw is {Medium}, {Magician} or {Tarot}."),
         "job.medium": ("能离体，归位后还在笼里。", "You can leave your body, but you return inside the cage."),
         "job.magician": magician["magician.caged"],
@@ -240,9 +247,9 @@ def rat_facts(roles):
         "job.mole": ("出笼恢复自由行动后才能报点。", "Get out of the cage and move freely before pinging."),
     }
     held = {
-        "job.none": (tug, ("能干扰厨师走路，但不能挣脱。", "You can pull the chef off course but can't escape.")),
-        "job.fighter": (tug, ("挣脱冷却时，或厨师 {immune} 秒内刚被挣脱过，就只能拉扯。",
-                              "While Escape cools down, or within {immune}s of the last escape from this chef, you can only pull.")),
+        "job.none": (tug, ORDINARY_TUG),
+        "job.fighter": (tug, ("挣脱冷却中，或厨师还在 {immune} 秒免疫期内，按键算普通拉扯，不累计挣脱次数。",
+                              "During Escape’s cooldown or the chef’s {immune}s immunity, ordinary tugs don’t count toward Escape.")),
         "job.wildcard": (("按当前鼠职的提示换位或挣扎。", "Follow your current skill's prompt to swap or struggle."),),
         "job.medium": (tug, ("不能离体。", "You can't leave your body.")),
         "job.magician": (magician["magician.held"], ("换不了时，连按两次挣扎。", "If you can't swap, tap twice to struggle.")),

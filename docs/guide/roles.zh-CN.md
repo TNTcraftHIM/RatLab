@@ -24,7 +24,7 @@
 
 按住 <kbd>Tab</kbd> 查看任务，按 <kbd>E</kbd> 和物品互动。
 
-- **被抓后** · 被抱住时连按两次 <kbd>F</kbd>（手柄 <kbd>方向键右</kbd>）把厨师拽偏，但挣不脱。进笼后技能停用，每次被关进去都会饿得更快。所有鼠职通用，例外另写。
+- **被抓后** · 被抱时连按两次 <kbd>F</kbd>（手柄 <kbd>方向键右</kbd>）挣扎，能把厨师拽偏。进笼后多数技能停用，被厨师送进笼才会饿得更快。开发版联机启用「职业对抗」后，普通拉扯有极小机会让厨师松手。笼门关好后，看到「尝试钻缝」就按住 <kbd>E</kbd>（手柄 <kbd>X / □</kbd>）反复试。
 - **怎么对付** · 抱住就往笼子走。留意任务的响声，守住来救援的老鼠。
 
 ### <a id="trickster" href="#trickster"><img src="../../guide/roles/job.trickster.svg" width="56" height="56" alt="欺诈师的图标" align="absmiddle"></a>&nbsp;欺诈师
@@ -42,7 +42,7 @@
 
 按 <kbd>F</kbd> 爆发，4 秒内冲刺不费体力。<br>被抱住时连按 <kbd>F</kbd>，按满 8 下就挣脱，厨师会晕一下。
 
-- **怎么对付** · 记住这只鼠。它挣脱一次后 45 秒内挣不脱，你被眩晕后有 1.25 秒不能抓鼠。
+- **怎么对付** · 它用技能挣脱后，你有 1.25 秒不能抓鼠。挣脱技能冷却 45 秒，期间它仍能普通挣扎。
 
 ### <a id="puppeteer" href="#puppeteer"><img src="../../guide/roles/job.puppeteer.svg" width="56" height="56" alt="傀儡师的图标" align="absmiddle"></a>&nbsp;傀儡师
 
@@ -103,7 +103,7 @@
 
 按 <kbd>F</kbd> 落雷，厨师当场松手，多远都行。<br>厨师松手后晕 1 秒，叫队友快跑。晕倒的鼠也会被叫醒。
 
-- **被抓后** · 被抱住或进笼都放不了雷，救不了自己。
+- **被抓后** · 被抱住或进笼时都不能落雷。
 - **怎么对付** · 等能动了马上再抓，下一道雷要等很久。先把它关进笼，队友就没了依靠。
 
 ### <a id="magician" href="#magician"><img src="../../guide/roles/job.magician.svg" width="56" height="56" alt="魔术师的图标" align="absmiddle"></a>&nbsp;魔术师

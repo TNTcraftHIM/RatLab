@@ -132,7 +132,9 @@ class RoleCardTests(unittest.TestCase):
                         self.assertEqual(rows[cooldown], f"{numbers['cooldown']:g}" + (" 秒", "s")[i])
                     # What follows is written for the cards. No word table says it.
                     for key, place, phrases in (
-                            ("job.fighter", held, ("就只能拉扯", "can only pull")), ("job.medium", held, ("不能离体", "can't leave")),
+                            ("job.none", held, ("极小机会让厨师松手", "tiny chance the chef will let go")),
+                            ("job.none", caged, ("反复尝试钻缝", "keep trying to squeeze out")),
+                            ("job.fighter", held, ("算普通拉扯", "ordinary tugs")), ("job.medium", held, ("不能离体", "can't leave")),
                             ("job.medium", None, ("法阵或被天使复活过", "circle or by The Angel")),
                             ("job.puppeteer", None, (f"高于 {numbers.get('cost', 0):g}%", f"over {numbers.get('cost', 0):g}%")),
                             ("job.puppeteer", None, ("脚边", "your feet")),
@@ -208,10 +210,10 @@ class RoleCardTests(unittest.TestCase):
         rules = role_cards.translations("settings.tsv")
         pages = self.basics()
         rats, chefs = pages["rats", "zh", "key"], pages["chefs", "zh", "key"]
-        self.assertEqual(list(rats), ["被抱时", "鼠夹", "受伤", "药夹中毒", "开笼", "进笼后", "法阵复活"])
+        self.assertEqual(list(rats), ["被抱时", "鼠夹", "受伤", "药夹中毒", "开笼", "进笼后", "尝试钻缝", "法阵复活"])
         self.assertEqual(list(chefs), ["主技能冷却", "抱鼠", "放夹", "搬空笼", "毒饵警报", "下毒", "鼠夹抹药"])
         self.assertIn("连按两次 F 挣扎", rats["被抱时"])
-        self.assertIn("格斗家还能挣脱，魔术师优先换位", rats["被抱时"])
+        self.assertIn("格斗家能用技能挣脱，魔术师优先换位", rats["被抱时"])
         self.assertIn(rules["map.traps"][0], rats["鼠夹"])
         self.assertIn("空手按住 E 帮队友拆夹", rats["鼠夹"])
         self.assertIn("普通伤可站稳按住 Q 自疗。给队友治伤时对准它按住 E", rats["受伤"])
@@ -226,7 +228,13 @@ class RoleCardTests(unittest.TestCase):
         english, pad = pages["chefs", "en", "pad"], pages["rats", "zh", "pad"]
         self.assertIn("7–13 starting rats, the cooldowns are 30, 29, 27, 26, 25, 23, 22 seconds", english["Skill cooldown"])
         self.assertIn("Mole pings. Recruiting has no cooldown", english["Skill cooldown"])
-        self.assertIn("Brawlers can also break free. Magicians swap", pages["rats", "en", "pad"]["Held"])
+        self.assertIn("Brawlers can use Escape. Magicians swap", pages["rats", "en", "pad"]["Held"])
+        for device, use in (("key", "E"), ("pad", "X / □")):
+            zh, en = pages["rats", "zh", device], pages["rats", "en", device]
+            self.assertIn("极小机会让厨师松手", zh["被抱时"])
+            self.assertIn("tiny chance the chef will let go", en["Held"])
+            self.assertIn(f"按住 {use} 反复尝试钻缝", zh["尝试钻缝"])
+            self.assertIn(f"hold {use} to keep trying to squeeze out", en["Try to squeeze out"])
         self.assertIn("Press B / ○ to place a trap", english["Placing traps"])
         self.assertIn("连按两次 方向键右", pad["被抱时"])
         self.assertIn("空手按住 X / □ 帮队友拆夹", pad["鼠夹"])
