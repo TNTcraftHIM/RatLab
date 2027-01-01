@@ -11,31 +11,31 @@ internal sealed class GambleFloor : MonoBehaviour
     private const int Segments = 128;
     // 圈里每边查这么多格，默认的圈一格 12 厘米，桌腿和墙角的影子都分得出。
     private const int Cells = 96;
-    // 边线宽 6 厘米。淡色离地 1 厘米，地砖缝和地毯边不会露出来。待试玩。
-    private const float Width = .06f, Lift = .01f;
+    // 边线和默认的放逐圈一样宽 2 厘米，高低也按同一条规则。淡色离地 1 厘米，地砖缝和地毯边不会露出来。
+    private const float Width = .02f, Lift = .01f;
     // 淡色和往外铺的那层都只有边线的几分之一亮，看得出在圈里，又不糊住地面。待试玩。
     private const float Still = .13f, Front = .14f;
     // 桌腿这样的细影子不把边线切碎，断开不到这么多段的照样连上。一段约 30 厘米。
     private const int Gap = 2;
 
     private readonly bool[] _open = new bool[Cells * Cells];
+    private readonly Vector3[] _edge = new Vector3[4 * (Segments + 1)];
     private Mesh _line, _disc;
     private Texture2D _mask;
     private Material _still, _front;
     private Transform _wave;
 
-    internal static GameObject Build(string name, Material ink)
+    internal static GameObject Build(string name, Material line, Material faint)
     {
         var ring = new GameObject(name).AddComponent<GambleFloor>();
         ring._line = new Mesh { name = "RatLab · 赌徒圈线" };
         ring._disc = Disc();
         ring._mask = new Texture2D(Cells, Cells, TextureFormat.RGBA32, mipChain: false) { wrapMode = TextureWrapMode.Clamp };
-        ring._still = ring.Ink(ink, Still);
-        ring._front = ring.Ink(ink, Front);
+        ring._still = ring.Ink(faint, Still);
+        ring._front = ring.Ink(faint, Front);
         ring.Part("Floor", ring._disc, ring._still);
         ring._wave = ring.Part("Front", ring._disc, ring._front);
-        // 边线放最后，AimFx.Fit 按最后一个孩子调粗细。
-        ring.Part("Line", ring._line, ink);
+        ring.Part("Line", ring._line, line);
         return ring.gameObject;
     }
 
@@ -100,7 +100,7 @@ internal sealed class GambleFloor : MonoBehaviour
         return _open[Cell(side.z) * Cells + Cell(side.x)];
     }
 
-    // 边线只画够得着的那几段圆弧，隔着墙就断开。半径归一到 1，截面依次是外壁、顶面、内壁，高 1，往地下再埋 2。
+    // 边线只画够得着的那几段圆弧，隔着墙就断开。截面依次是外壁、顶面、内壁，高矮由 Fit 每帧定。
     private void Draw(float radius)
     {
         var lit = new bool[Segments];
@@ -110,14 +110,11 @@ internal sealed class GambleFloor : MonoBehaviour
             for (int n = 1; n <= Gap && !lit[i]; n++)
                 for (int back = 1; back <= Gap + 1 - n && !lit[i]; back++)
                     lit[i] = lit[(i + n) % Segments] && lit[(i - back + Segments) % Segments];
-        float[] inset = { 0f, 0f, Width / radius, Width / radius };
-        float[] height = { -2f, 1f, 1f, -2f };
-        var points = new Vector3[4 * (Segments + 1)];
         var triangles = new int[18 * Segments];
         for (int i = 0; i <= Segments; i++)
         {
             for (int k = 0; k < 4; k++)
-                points[4 * i + k] = Around(i) * (1f - inset[k]) + Vector3.up * height[k];
+                _edge[4 * i + k] = Around(i) * (radius - (k < 2 ? 0f : Width));
             // Unity 里顺时针的一面朝外。三段都按这个顺序，外壁朝外、顶面朝上、内壁朝圆心。
             for (int k = 0; k < 3 && i < Segments && lit[i]; k++)
             {
@@ -129,9 +126,22 @@ internal sealed class GambleFloor : MonoBehaviour
             }
         }
         _line.Clear();
-        _line.vertices = points;
+        _line.vertices = _edge;
         _line.triangles = triangles;
+    }
+
+    // 圈大，近处的边就在脚下，远处的边在十几米外。每一段各按自己离镜头多远算高矮，近处不臃肿，远处不断线。
+    internal void Fit(Vector3 eye)
+    {
+        for (int i = 0; i <= Segments; i++)
+        {
+            float height = AimFx.LineRise(Vector3.Distance(eye, transform.position + _edge[4 * i]));
+            for (int k = 0; k < 4; k++)
+                _edge[4 * i + k].y = k is 1 or 2 ? height : -2f * height;
+        }
+        _line.vertices = _edge;
         _line.RecalculateNormals();
+        _line.RecalculateBounds();
     }
 
     private static Vector3 Around(float i) =>

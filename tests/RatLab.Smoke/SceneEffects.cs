@@ -203,6 +203,7 @@ internal static class AimFx
     }
     internal static bool GambleLit(ChefController chef) => chef && chef.NetworkObjectId == _gamble.Owner &&
         chef.NetworkManager.ServerTime.Time < _gamble.Until;
+    internal static bool GambleThreatens(RatController rat) => false;
     internal static void Clear() => _gamble = default;
     internal static void Preview(ChefController chef) { }
 }

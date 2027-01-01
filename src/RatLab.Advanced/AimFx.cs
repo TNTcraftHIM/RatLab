@@ -32,12 +32,17 @@ internal static class AimFx
     private static double _until;
     private static ChefController _owner;
     private static bool _gamble;
+    private static Bounds _origin;
     private static AlertMessageElement _alert;
     private static CanvasGroup _alertFade;
     private static Transform _alertSmall;
 
     internal static bool GambleLit(ChefController chef) => _gamble && _ring && _ring.activeSelf && chef &&
         _owner == chef && chef.IsSpawned && AimRules.RingLit(_until, chef.NetworkManager.ServerTime.Time);
+
+    // 本机这只鼠此刻就在亮着的圈里、会被抽到。查法和房主抽人是同一处。读条中的鼠抽不走。
+    internal static bool GambleThreatens(RatController rat) => GambleLit(_owner) &&
+        Gamble.CanDraw(rat, _origin, (int)Gambler.RingRadius) && !rat.GetCurrentInteractable();
 
     internal static void Play(Cast cast)
     {
@@ -153,7 +158,12 @@ internal static class AimFx
             _ring.AddComponent<Timer>();
         }
         if (gamble)
-            _ring.GetComponent<GambleFloor>().Show(spot, radius, chef.CharacterController.bounds.extents.y);
+        {
+            // 圆心是房主发来的起手位置，身高取这具身体，拼出房主抽人用的那个包围盒。
+            var body = chef.CharacterController.bounds.size;
+            _origin = new Bounds(spot + Vector3.up * body.y * .5f, body);
+            _ring.GetComponent<GambleFloor>().Show(spot, radius, _origin.extents.y);
+        }
         Place(_ring, spot, radius, gamble ? 0f : Brightness);
         _until = until;
         _owner = chef;
@@ -168,7 +178,7 @@ internal static class AimFx
             _inkSoft = Ink(chef, 90, .6f);
         }
         if (gamble)
-            return GambleFloor.Build(name, _inkSoft);
+            return GambleFloor.Build(name, _ink, _inkSoft);
         if (!_curb)
             _curb = Curb();
         var ring = new GameObject(name);
@@ -216,19 +226,25 @@ internal static class AimFx
             data.SetSpotAngle(2f * Mathf.Atan(radius / LampHeight) * Mathf.Rad2Deg, EdgePercent);
             data.lightDimmer = dimmer;
         }
-        Fit(ring.transform, radius);
+        if (ring.TryGetComponent<GambleFloor>(out var floor))
+            floor.Fit(GameCamera.instance.Cam.transform.position);
+        else
+        {
+            ring.transform.GetChild(1).localScale = new Vector3(radius, LineHeight, radius);
+            Fit(ring.transform);
+        }
         ring.SetActive(true);
     }
 
-    // 线的粗细每台电脑按自己的镜头算，只改高度，外沿不动。
-    private static void Fit(Transform ring, float radius = 0f)
+    // 线的粗细每台电脑按自己的镜头算，只改高度，外沿不动。两种圈都用这一条。
+    internal static float LineRise(float distance) => Mathf.Max(LineHeight, LineAngle * distance);
+
+    private static void Fit(Transform ring)
     {
-        var line = ring.GetChild(ring.childCount - 1);
-        if (radius == 0f)
-            radius = line.localScale.x;
-        float distance = Vector3.Distance(GameCamera.instance.Cam.transform.position, ring.position);
-        float height = Mathf.Max(LineHeight, LineAngle * Mathf.Max(distance, radius));
-        line.localScale = new Vector3(radius, height, radius);
+        var line = ring.GetChild(1);
+        var scale = line.localScale;
+        scale.y = LineRise(Vector3.Distance(GameCamera.instance.Cam.transform.position, ring.position));
+        line.localScale = scale;
     }
 
     // 借厨师手电的原版材质，调成半透明的暖黄，自己发光。只画朝外的一面，线上不会叠出深浅两层。
@@ -297,10 +313,13 @@ internal static class AimFx
                 Hide();
                 return;
             }
-            Fit(transform);
-            if (_gamble)
-                GetComponent<GambleFloor>().Sweep(1f - (float)((_until - _owner.NetworkManager.ServerTime.Time) / Gambler.RingSeconds),
-                    Gambler.RingRadius);
+            if (TryGetComponent<GambleFloor>(out var floor))
+            {
+                floor.Fit(GameCamera.instance.Cam.transform.position);
+                floor.Sweep(1f - (float)((_until - _owner.NetworkManager.ServerTime.Time) / Gambler.RingSeconds), Gambler.RingRadius);
+            }
+            else
+                Fit(transform);
             if (!_alertFade)
                 return;
             // 原版会把画面外的感叹号贴到屏幕边上当指向标。圈不在画面里时把它藏起来，提示音照常按距离衰减。

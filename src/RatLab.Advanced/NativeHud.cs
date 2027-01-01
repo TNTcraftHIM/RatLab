@@ -707,7 +707,7 @@ internal static partial class NativeHud
         if (chefStun <= 0f && TryDrawShepherdCallout(cue))
             _callout.localScale *= calloutScale;
         else
-            Feedback(state, chef, chefStun, cue, signal, refresh, calloutScale);
+            Feedback(state, chef, chefStun, cue, signal, refresh, calloutScale, localRat && !mole && AimFx.GambleThreatens(localRat));
         _rowLimit = MaxRows;
         _result.ShowText(ref top, now < _until ? _pending : null);
         PlaceRoot(screen, view, area, chef, ghost, top);

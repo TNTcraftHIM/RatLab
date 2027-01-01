@@ -237,7 +237,7 @@ internal static class TarotHud
         }
         bool warning = frame.CueUntil > now &&
             frame.Cue is Cue.Watched or Cue.Windup or Cue.FollowWindup or Cue.Listening or Cue.Rooted;
-        if (GambleView.State.Turn != 0 || Duel.Contains(actor) || Exile.Contains(viewer.NetworkObjectId) || warning ||
+        if ((actor is RatController rat && AimFx.GambleThreatens(rat)) || GambleView.State.Turn != 0 || Duel.Contains(actor) || Exile.Contains(viewer.NetworkObjectId) || warning ||
             TimingCheckHud.Visible || BreakFree.Visible ||
             !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen ||
             (InputController.instance && InputController.instance.GetShowTodo()))
