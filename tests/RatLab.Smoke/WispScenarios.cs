@@ -22,6 +22,7 @@ internal static partial class Scenarios
         Require(Last(Chef).WispActorPlusOne == identity && Last(Runner).Job == Job.Wisp &&
             Game.RatControllers.All(rat => Last(rat).WispActorPlusOne == identity),
             "the chef, teammates and Wisp receive the same body identifier");
+        CheckWispLookups(identity);
 
         void Visible(float opacity, string reason)
         {
@@ -111,12 +112,14 @@ internal static partial class Scenarios
         Tick(Time.time + .5f);
         Require(Last(Chef).WispActorPlusOne == 0 && Last(Fighter).WispActorPlusOne == 0 && !UiProbe.WispRat,
             "a parked Wisp leaves both chef and teammate frames");
+        CheckWispLookups(0);
         var previous = Runner;
         Game.RatControllers[0] = new RatController(previous.OwnerClientId) { NetworkObjectId = 730, IsSprinting = false };
         Tick(Time.time + .5f);
         Require(Last(Chef).WispActorPlusOne == 731 && UiProbe.WispRat == Runner && previous != Runner &&
             Game.RatControllers.All(rat => Last(rat).WispActorPlusOne == 731),
             "every next frame points only to the replacement body");
+        CheckWispLookups(731);
 
         ShepherdRound(2, localChef: true, first: Job.Wisp);
         Require(Last(Chef).WispActorPlusOne != 0, "the shepherd initially sees the Wisp");
@@ -130,6 +133,36 @@ internal static partial class Scenarios
         CheckGuestWisp();
         CheckWispObservers();
         CheckWispRotation();
+    }
+
+    private static void CheckWispLookups(ulong expected, bool assigned = true)
+    {
+        var plugin = _advanced.GetType();
+        var state = plugin.Assembly.GetType("RatLab.Advanced.Jobs").GetMethod("State");
+        var refresh = plugin.GetMethod("Refresh", BindingFlags.Static | BindingFlags.NonPublic);
+        ulong owner = Runner.OwnerClientId;
+        int searches = assigned ? 1 : 0;
+        int lookups = 0;
+        Game.BodyLookup = id => { if (id == owner) lookups++; };
+        try
+        {
+            var single = state.Invoke(null, new object[] { Chef });
+            var actor = (ulong)single.GetType().GetField(nameof(Frame.WispActorPlusOne)).GetValue(single);
+            Require(lookups == searches && actor == expected,
+                $"a single chef frame resolves Wisp {expected} independently ({lookups} lookups)");
+
+            // One recipient lookup for this seat, plus one shared Wisp search even when the body is parked.
+            lookups = 0;
+            int sent = Bus.Sent.Count;
+            refresh.Invoke(null, null);
+            Require(lookups == 1 + searches &&
+                StatePackets(sent, roles: true).All(bytes => DecodeSnapshot(bytes).WispActorPlusOne == expected),
+                $"one broadcast shares Wisp {expected} across recipients ({lookups} lookups for seat {owner})");
+        }
+        finally
+        {
+            Game.BodyLookup = null;
+        }
     }
 
     private static void CheckWispTimers()
@@ -489,6 +522,7 @@ internal static partial class Scenarios
         Require(Last(Runner).Job == Job.None && Last(Runner).WispActorPlusOne == 0 &&
             Last(Chef).WispActorPlusOne == 0 && !UiProbe.WispRat,
             "the wildcard's empty turn withdraws the Wisp in both views at the cutoff");
+        CheckWispLookups(0, assigned: false);
         Tick((float)Last(Runner).RotationAt);
         Require(Last(Runner).Job == Job.Wisp && Last(Runner).WispActorPlusOne == first.Actor + 1 &&
             Last(Chef).WispActorPlusOne == first.Actor + 1 && UiProbe.WispRat == Runner,

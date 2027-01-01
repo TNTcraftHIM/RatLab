@@ -1518,27 +1518,14 @@ static void CheckWispView(ModuleDefinition game, ModuleDefinition plugin)
     const string actor = "System.UInt64 RatLab.Advanced.Frame::WispActorPlusOne";
     var state = Method("Jobs", "StateFor");
     var single = Method("Jobs", "State");
-    var broadcast = Method("Plugin", "Broadcast");
     Require(single.Parameters.Count == 1 && single.Parameters[0].ParameterType.Name == "PlayerController",
         "Keep Jobs.State(player) callable by the single-recipient and practice paths.");
-    // 单发自己查。广播的局部变量在收件人循环外清空，循环内沿用同一份，包含查到 0 的情况。
-    foreach (var caller in new[] { single, broadcast })
-    {
-        var build = Calls(caller, state.FullName, hasThis: false)[0];
-        var start = caller == single ? build : caller.Body.Instructions.First(i =>
-            i.Operand is MethodReference { Name: "GetEnumerator" });
-        Require(build.Previous.OpCode.Code is Code.Ldloca or Code.Ldloca_S &&
-            caller.Body.Instructions.Single(i => i.OpCode.Code == Code.Initobj &&
-                i.Previous.Operand == build.Previous.Operand).Offset < start.Offset &&
-            (caller == single || build.Next == Calls(broadcast, Method("Session", "Send").FullName, hasThis: false)[0]),
-            $"Share one local Wisp lookup per {caller.Name} invocation.");
-    }
+    // 单发和广播共用组帧逻辑。实际查找次数由 Smoke 的 CheckWispLookups 核对。
+    Calls(single, state.FullName, hasThis: false);
+    Calls(Method("Plugin", "Broadcast"), state.FullName, hasThis: false);
     var select = Calls(state, Method("Jobs", "WispActor").FullName, hasThis: false)[0];
     var store = state.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { FullName: actor });
-    Require(state.Body.Instructions.Any(i => i.Offset < select.Offset && i.Operand is MethodReference { Name: "get_HasValue" } &&
-            i.Previous.OpCode.Code == Code.Ldarg_1 && i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
-            i.Next.Operand is Instruction cached && cached.Next == store && ReadsSaved(select.Next, cached)) &&
-        state.Body.Instructions.Any(i => i.Offset > select.Offset && i.Offset < store.Offset && i.OpCode.Code == Code.Stobj) &&
+    Require(select.Offset < store.Offset &&
         !state.Body.Instructions.Any(i => i.Offset < store.Offset && i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "ChefController" }),
         "Send the same Wisp body to all roles before testing whether the recipient is a chef.");

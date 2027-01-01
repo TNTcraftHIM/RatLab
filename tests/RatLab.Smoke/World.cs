@@ -234,8 +234,12 @@ public partial class GameManager : Behaviour
         if (GetControlledPlayerController() is not RatController)
             VisibleAlerts.Add(id.ToString());
     }
-    public PlayerController GetControlledPlayerControllerForClient(ulong id) =>
-        Players.FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
+    public Action<ulong> BodyLookup;
+    public PlayerController GetControlledPlayerControllerForClient(ulong id)
+    {
+        BodyLookup?.Invoke(id);
+        return Players.FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
+    }
     public PlayerController GetControlledPlayerController() => NetworkManager && NetworkManager.IsConnectedClient
         ? Players.FirstOrDefault(p => p.IsControlled) : null;
     // Stock server order: release the old controller, spawn a ghost, or spawn a revived rat before retiring the ghost.
