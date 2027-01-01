@@ -20,7 +20,13 @@ internal static class ReorderLab
     internal const int Delivery = 10, Circuit = 11, Dispatch = 12, East = 13;
     // 14、15 不作练习入口。16 和 22 在联机归入「每晚都不一样」，练习仍按原编号直达。
     internal const int OpenKitchen = 16, GravityAnomaly = 17, Storm = 18,
-        Mirror = 20, Flooded = 21, ClosingTime = 22, Unfinished = 23, Loft = 24;
+        Mirror = 20, Flooded = 21, ClosingTime = 22, Unfinished = 23;
+#if RATLAB_TRIALS
+    internal const int Loft = 24;
+    private const int LastChoice = Loft;
+#else
+    private const int LastChoice = Unfinished;
+#endif
     private static GameManager _circuit;
     internal static int Choice { get; set; } = Room.Hub ? 0 : ReadChoice(Environment.GetCommandLineArgs());
     internal static int ActiveLayout => LayoutFor(Choice);
@@ -28,13 +34,14 @@ internal static class ReorderLab
     {
 #if RATLAB_TEST_ROOM
         Original => 0,
+#elif RATLAB_TRIALS
+        // 灰模，只在练习房里走，还没有联机编号。
+        Loft => NativeLoft.Layout,
 #endif
         Delivery => 9,
         Circuit => 10,
         Dispatch => NativeDispatch.Layout,
         East => NativeEastLoop.Layout,
-        // 灰模，只在练习房里走，还没有联机编号。
-        Loft => NativeLoft.Layout,
         >= OpenKitchen => ShortcutRoute.ReorderLayout(ShortcutRoute.Encode(choice)),
         _ => choice
     };
@@ -59,7 +66,7 @@ internal static class ReorderLab
         if (++i == args.Length || args[i].StartsWith("-", StringComparison.Ordinal))
             return 1;
         return int.TryParse(args[i], out int number) &&
-            (number is (>= 1 and <= East) or (>= OpenKitchen and <= Loft)) && number != 19 ? number : -1;
+            (number is (>= 1 and <= East) or (>= OpenKitchen and <= LastChoice)) && number != 19 ? number : -1;
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "InitializeWorld")]

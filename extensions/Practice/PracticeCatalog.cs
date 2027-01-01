@@ -40,6 +40,12 @@ internal sealed class PracticeEntry
             Matches = () => MapTour.Original;
             return;
         }
+#elif RATLAB_TRIALS
+        if (choice == ReorderLab.Loft)
+        {
+            _title = () => PracticeCatalog.Copy["title.loft"];
+            return;
+        }
 #endif
         var (copy, key) = choice >= ReorderLab.OpenKitchen
             ? (AnnexNames.Words, ShortcutRoute.ReorderTitle(choice))
@@ -86,6 +92,10 @@ internal static class PracticeCatalog
     private static PracticeEntry Restaurant(int choice) =>
         Array.Find(RestaurantMaps, entry => entry.ReorderChoice == choice);
 
+#if RATLAB_TRIALS
+    // 跃层餐厅只从命令行进入。保留课程供显示和重练，不放进选课菜单。
+    private static readonly PracticeEntry Loft = new("loft", ReorderLab.Loft);
+#endif
     private static readonly PracticeEntry CustomMap = Drawing("practice", "Practice");
     private static readonly Random ExileDraw = new();
     internal static readonly PracticeEntry Ring = Basic("ring", Course.Ring);
@@ -268,6 +278,10 @@ internal static class PracticeCatalog
     {
         get
         {
+#if RATLAB_TRIALS
+            if (Loft.Matches())
+                return Loft;
+#endif
             foreach (var group in Groups)
                 foreach (var row in group.Rows)
                     foreach (var item in row.Options)

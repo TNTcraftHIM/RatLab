@@ -11,7 +11,10 @@ internal static class ShortcutRoute
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     internal const int LastRoom = 23;
     internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityLayout = 15, ClosingLayout = 16,
-        StormLayout = 17, MirrorLayout = 22, FloodedLayout = 23, UnfinishedLayout = 24, LoftLayout = 25;
+        StormLayout = 17, MirrorLayout = 22, FloodedLayout = 23, UnfinishedLayout = 24;
+#if RATLAB_TRIALS
+    internal const int LoftLayout = 25;
+#endif
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
 
     // 手选顺序和随机大改共用这份名单。旧配置、线上字节和场景布局各用自己的编号。

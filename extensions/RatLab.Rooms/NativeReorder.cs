@@ -38,7 +38,9 @@ internal static class NativeReorder
     internal static bool WithMirrorHall => Layout == NativeMirrorHall.Layout;
     internal static bool WithFloodedBistro => Layout == NativeFloodedBistro.Layout;
     internal static bool WithUnfinishedDiner => Layout == NativeUnfinishedDiner.Layout;
+#if RATLAB_TRIALS
     private static bool WithLoft => Layout == NativeLoft.Layout;
+#endif
 
     // 联机只开放带洗杯后廊的北廊组合。单北廊和西侧双廊仍只供隔离练习。
 #if RATLAB_PRACTICE
@@ -49,8 +51,11 @@ internal static class NativeReorder
 #endif
 
     internal static bool Supports(int layout) =>
+#if RATLAB_TRIALS
+        layout == NativeLoft.Layout ||
+#endif
 #if RATLAB_PRACTICE
-        layout is 5 or 6 or 7 or 10 or NativeLoft.Layout ||
+        layout is 5 or 6 or 7 or 10 ||
 #endif
         layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout or
             NativeOpenKitchen.Layout or NativeGravityAnomaly.Layout or NativeClosingTime.Layout or
@@ -99,8 +104,10 @@ internal static class NativeReorder
                 NativeMirrorHall.Select(_current);
             else if (WithUnfinishedDiner)
                 NativeUnfinishedDiner.Select(_current);
+#if RATLAB_TRIALS
             else if (WithLoft)
                 NativeLoft.Select(_current);
+#endif
             if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -157,8 +164,10 @@ internal static class NativeReorder
             NativeFloodedBistro.Build(_current);
         else if (WithUnfinishedDiner)
             NativeUnfinishedDiner.Build(_current);
+#if RATLAB_TRIALS
         else if (WithLoft)
             NativeLoft.Build(_current);
+#endif
 #if !RATLAB_PRACTICE
         if (WithEastLoop)
             NativeEastLoop.AlignOwnerSpawn(_current);
@@ -343,9 +352,11 @@ internal static class NativeReorder
                     case NativeUnfinishedDiner.Layout:
                         NativeUnfinishedDiner.Reset();
                         break;
+#if RATLAB_TRIALS
                     case NativeLoft.Layout:
                         NativeLoft.Reset();
                         break;
+#endif
                 }
             }
             finally

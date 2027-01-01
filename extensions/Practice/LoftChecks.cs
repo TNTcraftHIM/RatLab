@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using RatLab.Advanced;
+using RatLab.API;
 using RatLab.Rooms;
 using UnityEngine;
 
@@ -96,13 +97,15 @@ internal static partial class RoomChecks
         yield return Route("chef crosses the hall", chef, At(6.9f, 0, .6f), At(13f, 0, -1f), At(14.85f, 0, -2.6f));
         yield return Route("chef from the east gallery back to the hall centre", chef, At(14.9f, floor, 2f), At(14.9f, floor, 7.6f), At(6.9f, floor, 7.9f), At(6.9f, 0, .9f), At(9f, 0, .6f));
         yield return Route("chef from the south floor back to the hall centre", chef, At(13.2f, floor, -1f), At(13.2f, floor, -10f), At(14.85f, floor, -10f), At(14.85f, 0, -2.8f), At(9f, 0, .6f));
-        var grip = Exercises.Mice[1].GetComponentInChildren<RatPickupInteractable>(true);
+        var passenger = Exercises.Mice[1];
+        var grip = passenger.GetComponentInChildren<RatPickupInteractable>(true);
         ReorderPosition(chef, At(6.9f, 0, .6f), Vector3.forward);
         yield return Delay(.4f);
-        grip.PickUpRatServerRpc(new(Exercises.Mice[1]), new(chef));
+        grip.PickUpRatServerRpc(new(passenger), new(chef));
         yield return Delay(.5f);
-        Room.Trace($"Loft held={(bool)chef.HeldRat}");
+        Check("loft chef picks up the practice rat", chef.HeldRat == passenger && passenger.IsHeldByChef);
         yield return Route("chef carrying a rat up stairs A", chef, At(6.9f, 0, .6f), At(6.9f, floor, 7.5f));
+        Check("loft chef still holds the same rat upstairs", chef.HeldRat == passenger && passenger.IsHeldByChef);
 
         if (chef.IsControlled)
             ReorderLab.SwitchSide();
@@ -160,5 +163,46 @@ internal static partial class RoomChecks
         yield return March(rat, At(10.6f, 0, 6f), .3f, limit: 3f);
         yield return Delay(.8f);
         Check($"loft a straight drop to the floor still stuns, stunned={rat.IsStunnedOrDead()} feet={rat.CharacterController.bounds.min.y:F2}", rat.IsStunnedOrDead());
+
+        // 收好上一项的摔晕和抱鼠，把厨师移出即将封上的夹层。复位后不再传送角色。
+        yield return Awake();
+        ReorderPosition(chef, At(-3, 0, -8.5f), Vector3.forward);
+        if (chef.HeldRat == passenger)
+            grip.DropRatServerRpc(new(passenger), new(chef));
+        ReorderPosition(rat, At(6.5f, 0, .9f), Vector3.forward);
+        yield return Delay(.5f);
+
+        var game = GameManager.instance;
+        var loft = GameObject.Find(NativeLoft.RootName);
+        var parts = loft.GetComponentsInChildren<Transform>(true);
+        var sheets = loft.GetComponentsInChildren<MeshFilter>().Select(m => m.sharedMesh)
+            .Where(m => m && m.name == "RatLab · Loft sheet").ToArray();
+        var lamp = GameObject.Find("Lamp (7)").transform;
+        var home = lamp.position - Vector3.up * floor;
+        var tiles = UnfinishedFloors().Where(t => !t.transform.IsChildOf(loft.transform) &&
+            t.sharedMaterials.Any(m => m && m.name == "RatLab · Open")).ToArray();
+        var solids = tiles.Select(t => t.GetComponent<Collider>()).Where(c => c && !c.enabled).ToArray();
+        Check("loft has floor sheets, chandeliers, lights and open ceiling tiles", NativeLoft.Active &&
+            sheets.Length > 0 && parts.Any(t => t.name == "RatLab · Chandelier") &&
+            loft.GetComponentsInChildren<Light>().Any(l => l.isActiveAndEnabled) && solids.Length > 0);
+
+        ReorderLab.Reset();
+        ReorderLab.Reset();
+        yield return Delay(.3f);
+        CheckReorderInk(0);
+        ReorderFourTables("loft restored", 0, GameObject.Find("BigTable"));
+        Check("loft double reset removes the whole upper floor and its lights and returns the window lamp",
+            !NativeReorder.Active && NativeReorder.Layout == 0 && !NativeLoft.Active &&
+            parts.All(t => !t) && sheets.All(m => !m) && lamp && Near(lamp.position, home));
+        Check("loft restores the stock ceiling and floor colliders", tiles.All(t => t &&
+            t.sharedMaterials.Any(m => m && m.name == "Ceiling")) && solids.All(c => c && c.enabled));
+        ClosingFloor();
+        // 原楼梯 A 中段现在应当是平地。
+        yield return March(rat, At(6.5f, 0, 4f));
+        var ratBody = rat.CharacterController;
+        Check($"loft rat walks through the former stairs on the original floor, feet={ratBody.bounds.min.y:F2}",
+            arrived && ratBody.isGrounded && Mathf.Abs(ratBody.bounds.min.y) < .15f && Round.Active &&
+            GameManager.instance == game && game.GetControlledPlayerController() == rat && rat.CanControlCharacter() &&
+            chef.IsSpawned && !chef.IsControlled && !chef.HeldRat && !passenger.IsHeldByChef);
     }
 }
