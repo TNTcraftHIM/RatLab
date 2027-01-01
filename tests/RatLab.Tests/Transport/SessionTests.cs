@@ -96,6 +96,7 @@ public partial class SessionTests : IDisposable
         TrapSnare.Requests.Clear();
         CaughtTrap.Answers.Clear();
         CageCheck.Reports.Clear();
+        CageSlip.Requests.Clear();
         PaperTask.Pulls.Clear();
         PaperTask.Effects = 0;
         KickAction.Requests.Clear();

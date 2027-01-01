@@ -119,7 +119,10 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private void OnApplicationFocus(bool focused)
     {
         if (!focused)
+        {
             RoleRuntime.View.StopAim();
+            CageSlipView.Reset();
+        }
     }
 
     private void Update()
@@ -131,6 +134,8 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
 
         if (!Active)
             return;
+        if (Session.Roles)
+            CageSlip.Tick();
         bool changed = Session.Roles ? Jobs.Tick() : GoalLock.Tick() | ServiceTask.Tick();
         if (changed || Time.unscaledTime >= _nextFrame)
             Broadcast(GameManager.instance);
@@ -267,6 +272,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         PoisonSeconds = PoisonClock.DefaultSeconds;
         _nextFrame = 0;
         RoundSummary.CaptureStyle();
+        CageSlip.Reset();
         Jobs.End();
     }
 

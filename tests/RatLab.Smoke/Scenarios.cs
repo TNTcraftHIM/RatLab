@@ -101,6 +101,7 @@ internal static partial class Scenarios
                 CheckPoisonAlarm();
                 CheckWisp();
                 CheckCageHunger();
+                CheckCageSlip();
                 CheckCageTiming();
                 CheckSpiritVessels();
                 CheckNativeRitual();

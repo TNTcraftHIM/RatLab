@@ -193,7 +193,18 @@ internal static partial class Jobs
         if (grip.NeedsPull(holder) && !Tug.Try(rat))
             return false;
         // 原版放手回调可能同步结束本局。此时不得再广播旧局的个人帧。
-        return !grip.RecordPress(holder, canEscape, required) || Escape(rat, chef, now, Fighter.CooldownSeconds);
+        if (grip.RecordPress(holder, canEscape, required))
+            return Escape(rat, chef, now, Fighter.CooldownSeconds);
+
+        // 普通拉扯完成一组时计数归零。首键、格斗家还在累计时和练习房都不抽签。
+        if (grip.Count(holder) != 0 || !Session.Roles || GameManager.instance.InTestModeVar.Value ||
+            !EscapeLuck.Hand(Random.Range))
+            return true;
+        if (!Capture.TryEscape(rat, disarmSeconds: 0f, safeSeconds: 0f))
+            return false;
+        if (rat.IsOwner)
+            LocalView.ConsumeTaunt();
+        return true;
     }
 
     // 同一位厨师可能在两次广播之间放下又抓回。持有者一变，本次连按立即结束。

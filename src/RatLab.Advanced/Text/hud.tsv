@@ -60,6 +60,8 @@ cage.name	搬笼	Move cage
 cage.ready	长按空笼	Hold on empty cage
 cage.moved	鼠笼搬到{0}了	Cage moved to {0}
 cage.marker	鼠笼	Cage
+cage.slip	尝试钻缝	Try to squeeze out
+cage.slipping	正在钻缝	Squeezing through
 poison.mark	中毒，剩 {0} 秒	Poisoned, {0}s left
 poison.source	毒饵被拿	Bait taken
 cage.hunger	笼里饿得快，消耗 ×{0}	You get hungry faster in the cage, ×{0}.

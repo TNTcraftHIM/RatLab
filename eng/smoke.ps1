@@ -53,7 +53,7 @@ try {
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs","$fixture/Framework.cs" }
         if ($PracticeFlight -and $mod -eq 'Advanced') {
             # Both runs use the multiplayer Session. Keep the separate solo lessons out of the flight fixture.
-            foreach ($name in 'CageCheck','CaughtTrap','LocalView','Tarot','Roles/RoleRuntime','RoundSummary','KickAction','KickPrompt','TaskKick','KitchenInteract') {
+            foreach ($name in 'CageCheck','CageSlip','CageSlipView','CaughtTrap','LocalView','Tarot','Roles/RoleRuntime','RoundSummary','KickAction','KickPrompt','TaskKick','KitchenInteract') {
                 $source = [IO.Path]::GetFullPath("$root/src/RatLab.Advanced/$name.cs")
                 $paths = @($paths | Where-Object { $_ -ne $source })
                 $generated = [IO.Path]::GetFileName($name) + '.g.cs'
@@ -81,7 +81,7 @@ try {
         "/resource:$fixture/external-smoke.tsv,RatLab.external-smoke.tsv" `
         "$fixture/Scenarios.cs" "$fixture/Wire.cs" "$fixture/BoardScenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
-        "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
+        "$fixture/CageHungerScenarios.cs" "$fixture/CageSlipScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `
         "$fixture/TaskKickScenarios.cs" "$fixture/KitchenScenarios.cs" "$fixture/ExternalTaskScenarios.cs" `

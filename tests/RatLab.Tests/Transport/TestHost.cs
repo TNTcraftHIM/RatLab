@@ -83,6 +83,13 @@ namespace RatLab.Advanced
             Reports.Add((sender, actor, door, result));
     }
 
+    internal static class CageSlip
+    {
+        public static readonly List<(ulong Sender, ulong Actor, SlipAction Action)> Requests = new();
+        public static void Receive(ulong sender, ulong actor, SlipAction action) =>
+            Requests.Add((sender, actor, action));
+    }
+
     internal static class PaperTask
     {
         public static readonly List<(ulong Sender, ulong Actor)> Pulls = new();

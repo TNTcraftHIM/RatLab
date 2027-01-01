@@ -235,6 +235,8 @@ public sealed class ProbeContractTests
         Assert.DoesNotContain("PaperEffect", liveMessages);
         Assert.Equal(head + Marshal.SizeOf<PaperRequest>(), wireSizes[nameof(Message.Paper)]);
         Assert.Equal(head, wireSizes["PaperEffect"]);
+        Assert.Equal(26, (byte)Message.Slip);
+        Assert.Equal(head + sizeof(ulong) + sizeof(byte), wireSizes[nameof(Message.Slip)]);
         bool KnownSize(string key) => wireSizes.ContainsKey(key) &&
             liveMessages.Contains(key == "PaperEffect" ? nameof(Message.Paper) : key);
         var errors = new List<string>();

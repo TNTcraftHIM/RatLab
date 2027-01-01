@@ -14,7 +14,7 @@ internal sealed class Packet
 {
     // 局次和种类。
     private const int Head = sizeof(uint) + sizeof(byte);
-    // Choice 和 SabotageSound 分别直接写一个 byte 和一个 ulong。
+    // 没有正文结构的消息按 Size 中的字段顺序直接写。
     private static readonly Dictionary<string, string> Bodies = new()
     {
         ["State"] = "StateMessage",
@@ -36,7 +36,8 @@ internal sealed class Packet
         ["Kick"] = "KickRequest",
         ["KickCounts"] = "KickCounts",
         ["Kitchen"] = "KitchenRequest",
-        ["SabotageSound"] = null
+        ["SabotageSound"] = null,
+        ["Slip"] = null
     };
 
     private readonly byte[] _data;
@@ -173,8 +174,9 @@ internal sealed class Packet
         if (Enum.GetName(messages, (byte)20) != "Paper" || Enum.GetUnderlyingType(Find("TaskFeatures")) != typeof(ushort))
             throw new InvalidOperationException("Expected Paper at 20 and 16-bit task features.");
         if (Enum.GetName(messages, (byte)22) != "Kick" || Enum.GetName(messages, (byte)23) != "KickCounts" ||
-            Enum.GetName(messages, (byte)24) != "Kitchen" || Enum.GetName(messages, (byte)25) != "SabotageSound")
-            throw new InvalidOperationException("Unexpected message IDs for kick, kitchen or sabotage sound.");
+            Enum.GetName(messages, (byte)24) != "Kitchen" || Enum.GetName(messages, (byte)25) != "SabotageSound" ||
+            Enum.GetName(messages, (byte)26) != "Slip")
+            throw new InvalidOperationException("Unexpected message IDs for kick, kitchen, sabotage sound or cage slip.");
         int shot = Head + sizeof(ulong) + sizeof(byte) + Marshal.SizeOf(Find("DuelRequest"));
         int settings = Find("Tuning").GetFields(BindingFlags.Public | BindingFlags.Instance).Length;
         static string Describe(string kind) => kind == "Paper"
@@ -186,6 +188,7 @@ internal sealed class Packet
     {
         "Choice" => sizeof(byte),
         "SabotageSound" => sizeof(ulong),
+        "Slip" => sizeof(ulong) + sizeof(byte),
         _ => Marshal.SizeOf(Find(Bodies[kind]))
     });
     private static int Offset(string type, string field) => Marshal.OffsetOf(Find(type), field).ToInt32();

@@ -19,8 +19,12 @@ internal enum Message : byte
     // 鼠向房主报告割袋或餐巾操作。
     Kitchen = 24,
     // 手动破坏成功后，房主通知所有人在机关处播放短音。
-    SabotageSound = 25
+    SabotageSound = 25,
+    // 笼内自救只报开始、读满或松手，是否钻出由房主判。
+    Slip = 26
 }
+
+internal enum SlipAction : byte { Start = 1, Try, Stop }
 
 // 个人状态的线上写法。职业在各台电脑上的编号不同，线上只传散列。Frame.Job 只留下身体种类：鼠、厨师或幽灵。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]

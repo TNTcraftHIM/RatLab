@@ -22,7 +22,11 @@ internal static class TarotCage
         // 入笼只用原版落点，不走厨师交付。先找到可站的位置，再由共用传送流程松口。
         if (!rat.IsInCage())
             return TarotLanding.MoveTo(rat, cage.RatTargetTransform.position);
+        return MoveOutside(rat, cage);
+    }
 
+    internal static bool MoveOutside(RatController rat, TrapRatInteractable cage)
+    {
         // 原笼的门在局部 -X，门心距原点约 0.84 米。沿门外地面先找正前，再试两侧。
         var frame = cage.transform;
         var outside = frame.position - frame.right;

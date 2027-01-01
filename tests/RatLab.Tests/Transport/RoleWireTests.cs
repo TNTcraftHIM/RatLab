@@ -102,7 +102,7 @@ public partial class SessionTests
     public void EveryKindOnlyTravelsItsOwnWay()
     {
         Message[] player = [Message.Press, Message.Send, Message.Choice, Message.Report, Message.Exile, Message.Ready,
-            Message.Care, Message.Snare, Message.Cage, Message.Paper, Message.Sight, Message.Kick, Message.Kitchen];
+            Message.Care, Message.Snare, Message.Cage, Message.Paper, Message.Sight, Message.Kick, Message.Kitchen, Message.Slip];
         Message[] host = [Message.State, Message.Tasks, Message.Numbers, Message.Effect, Message.Signal, Message.Say,
             Message.Refuse, Message.Away, Message.Gamble, Message.Card, Message.Paper, Message.Sight, Message.KickCounts, Message.SabotageSound];
         Assert.Equal(Enum.GetValues<Message>(), player.Union(host).Order());
@@ -132,6 +132,7 @@ public partial class SessionTests
         Assert.Empty(Plugin.GambleReadyRequests);
         Assert.Empty(TrapSnare.Requests);
         Assert.Empty(CageCheck.Reports);
+        Assert.Empty(CageSlip.Requests);
         Assert.Empty(KickAction.Requests);
         Assert.Empty(TaskKick.Received);
         Assert.Empty(KickSound.Played);

@@ -11,6 +11,7 @@ internal static class LocalView
     private static Frame _state;
     private static uint _epoch;
     private static float _receivedAt;
+    private static int _tauntFrame = -1;
     private static (bool Notified, Vector3? MapPosition) _cage;
     internal static bool OrdinaryHalf { get; private set; }
     private static bool Playing => GameManager.instance &&
@@ -67,6 +68,7 @@ internal static class LocalView
 #if !RATLAB_PRACTICE
         KickPrompt.Reset();
         SelfCare.Reset();
+        CageSlipView.Reset();
         CaughtTrap.Clear();
         CageCheck.Reset();
         TimingCheckHud.Hide();
@@ -83,6 +85,7 @@ internal static class LocalView
             _cage = default;
             _epoch = 0;
             _receivedAt = 0;
+            _tauntFrame = -1;
             Tuning.Current = Tuning.Defaults;
             InteractionTimer.Reset();
             ChefChoice.Dismiss();
@@ -282,6 +285,9 @@ internal static class LocalView
         return true;
     }
 
+    // 房主在原版 Update 里已经靠这次嘲讽松手，LateUpdate 不再用同一按键放技能。
+    internal static void ConsumeTaunt() => _tauntFrame = Time.frameCount;
+
     // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取朝向或目标。
     public static void SendAimed()
     {
@@ -297,7 +303,7 @@ internal static class LocalView
         var stage = RoleRuntime.View;
         var input = InputController.instance;
         bool chef = role.Side == RoleSide.Chef, open = !role.Passive && AcceptInput;
-        bool pressed = open && (chef ? input.GetSprintStarted() : input.GetTauntTriggered());
+        bool pressed = open && (chef ? input.GetSprintStarted() : _tauntFrame != Time.frameCount && input.GetTauntTriggered());
         if (!pressed && !stage.Aiming)
             return;
         var me = GameManager.instance.GetControlledPlayerController();
@@ -357,6 +363,7 @@ internal static class LocalView
 #if !RATLAB_PRACTICE
                 KickPrompt.Reset();
                 SelfCare.Draw(false);
+                CageSlipView.Reset();
 #endif
             }
             ResetCloak();
@@ -414,6 +421,7 @@ internal static class LocalView
         bool playing = Matches(actor) && canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen;
 #if !RATLAB_PRACTICE
         SelfCare.Draw(playing && _state.Phase == Phase.Match);
+        CageSlipView.Draw(playing && _state.Phase == Phase.Match);
         KickPrompt.Draw(playing ? kickChef : null);
 #endif
         if (!playing)

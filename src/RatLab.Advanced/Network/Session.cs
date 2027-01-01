@@ -295,6 +295,23 @@ internal static partial class Session
             SendPacket(NetworkManager.ServerClientId, Message.Cage, in report);
     }
 
+    private const int SlipBytes = sizeof(ulong) + sizeof(byte);
+
+    internal static void RequestSlip(ulong actor, SlipAction action)
+    {
+        if (!Roles)
+            return;
+        if (_host)
+        {
+            CageSlip.Receive(_network.LocalClientId, actor, action);
+            return;
+        }
+        using var packet = Packet(Message.Slip, SlipBytes);
+        packet.WriteValueSafe(actor);
+        packet.WriteByteSafe((byte)action);
+        Post(NetworkManager.ServerClientId, packet);
+    }
+
     public static void RequestKitchen(byte action, ulong actor, ulong target, ulong held)
     {
         var request = new KitchenRequest { Action = action, Actor = actor, Target = target, Held = held };
@@ -455,6 +472,14 @@ internal static partial class Session
                 reader.ReadValueSafe(out CageReport cage);
                 if ((_features & TaskFeatures.CageCheck) != 0 && cage.Valid)
                     CageCheck.Report(sender, cage.Actor, cage.Door, cage.Result);
+                break;
+            case Message.Slip:
+                if (reader.Length - reader.Position != SlipBytes)
+                    return;
+                reader.ReadValueSafe(out ulong bodyId);
+                reader.ReadByteSafe(out byte slip);
+                if (slip is >= (byte)SlipAction.Start and <= (byte)SlipAction.Stop)
+                    CageSlip.Receive(sender, bodyId, (SlipAction)slip);
                 break;
             case Message.Kitchen:
                 if (reader.Length - reader.Position != FastBufferWriter.GetWriteSize<KitchenRequest>())

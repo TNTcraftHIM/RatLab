@@ -9,6 +9,58 @@ public partial class SessionTests
 {
     private const ulong DoorActor = (1ul << 52) + 41;
     private static CageReport Unlock => new() { Actor = DoorActor, Door = 0, Result = 3 };
+    private static byte[] SlipPacket(uint epoch, byte action) =>
+        [.. BitConverter.GetBytes(epoch), (byte)Message.Slip, .. BitConverter.GetBytes(DoorActor), action];
+
+    [Fact]
+    public void CageSlipGoesOnlyToTheHostEvenWithCageChecksOff()
+    {
+        StartClientRound();
+        Session.RequestSlip(DoorActor, SlipAction.Start);
+        Session.RequestSlip(DoorActor, SlipAction.Try);
+        Session.RequestSlip(DoorActor, SlipAction.Stop);
+        Assert.Collection(Bus.Sent,
+            sent => Assert.Equal(SlipPacket(81, 1), sent.Bytes),
+            sent => Assert.Equal(SlipPacket(81, 2), sent.Bytes),
+            sent => Assert.Equal(SlipPacket(81, 3), sent.Bytes));
+        Assert.All(Bus.Sent, sent =>
+        {
+            Assert.Equal(NetworkManager.ServerClientId, sent.Id);
+            Assert.Equal(NetworkDelivery.ReliableSequenced, sent.Delivery);
+            Bus.Inject(0, sent.Bytes);
+        });
+        Assert.Empty(CageSlip.Requests);
+        Assert.Empty(CageCheck.Reports);
+    }
+
+    [Fact]
+    public void HostAcceptsOnlyCompleteCageSlipActionsFromTheCurrentRoleMatch()
+    {
+        ChangeState(GameState.InGame);
+        Assert.True(Session.BeginMatch(true, false));
+        Session.RequestSlip(DoorActor, SlipAction.Start);
+        Bus.Inject(7, SlipPacket(Session.Epoch, 1));
+        uint epoch = StartHostRound();
+        byte[] packet = SlipPacket(epoch, 1);
+        Bus.Inject(9, packet);
+        Bus.Inject(7, SlipPacket(epoch ^ 1, 1));
+        Bus.Inject(7, packet[..^1]);
+        Bus.Inject(7, [.. packet, 0]);
+        Bus.Inject(7, SlipPacket(epoch, 0));
+        Bus.Inject(7, SlipPacket(epoch, 4));
+        Assert.Empty(CageSlip.Requests);
+        Session.RequestSlip(0, SlipAction.Start);
+        Bus.Inject(7, packet);
+        Bus.Inject(7, SlipPacket(epoch, 2));
+        Bus.Inject(7, SlipPacket(epoch, 3));
+        Assert.Equal(new[]
+        {
+            (0ul, 0ul, SlipAction.Start), (7ul, DoorActor, SlipAction.Start),
+            (7ul, DoorActor, SlipAction.Try), (7ul, DoorActor, SlipAction.Stop)
+        }, CageSlip.Requests);
+        Assert.Empty(CageCheck.Reports);
+        Assert.Empty(Bus.Sent);
+    }
 
     [Fact]
     public void CageReportRequiresDistinctObjectsAndOneOfThreeResults()

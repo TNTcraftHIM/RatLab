@@ -18,6 +18,13 @@ internal static class CareHint
     internal static void Reset() { }
 }
 
+// Exercise the real cage input and progress bar. The spare prompt row needs a Unity canvas.
+internal sealed class SpareActionRow
+{
+    internal void Show(GameScreen screen, string key, string action) { }
+    internal void Release() { }
+}
+
 internal sealed class BreakFree
 {
     internal const int Count = 4;

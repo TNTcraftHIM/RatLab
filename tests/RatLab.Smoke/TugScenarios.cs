@@ -39,7 +39,7 @@ internal static partial class Scenarios
             tug.Cast.Start == first && tug.Cast.X is -1 or 1 && tug.Cast.Y == 0 && tug.Cast.Z == 0 && tug.Cast.Yaw == 0 &&
             Last(Runner).Struggle == 0 && Last(Runner).Wait == 0 && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0 &&
             Runner.IsHeldByChef && Chef.HeldRat == Runner,
-            "the second F sends a signed tug only to the holder without releasing the passenger");
+            "a losing second F sends a signed tug only to the holder and leaves the passenger held");
         Tick(first + .0625f);
         Runner.PressTaunt();
         before = Bus.Sent.Count;
@@ -73,6 +73,83 @@ internal static partial class Scenarios
         CheckFastFighter();
         CheckHostEscapeInput();
         CheckHeldSkills();
+        CheckLuckyTug();
+    }
+
+    private static void CheckLuckyTug()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new[] { Job.Scout, Job.Fighter, Job.None }, ChefStyle.Listen);
+        var ordinary = Scout;
+        ordinary.Grab(Chef);
+        var saved = UnityEngine.Random.Pick;
+        int draws = 0;
+        UnityEngine.Random.Pick = (low, high) =>
+        {
+            if (low != 0 || high != 1000)
+                return null;
+            return ++draws == 1 ? 0 : 1;
+        };
+        try
+        {
+            ordinary.PressTaunt();
+            Require(draws == 0 && Last(ordinary).Struggle == 1, "an unfinished pair never rolls for release");
+            Tick(Time.time + .125f);
+            int before = Bus.Sent.Count;
+            ordinary.PressTaunt();
+            Require(draws == 1 && ordinary.IsHeldByChef && Last(ordinary).Struggle == 0 &&
+                Effects(before, EffectKind.Tug).Length == 1, "one ordinary tug rolls once, a miss keeps the grip");
+            Tick(Time.time + .0625f);
+            ordinary.PressTaunt();
+            Tick(Time.time + .0625f);
+            ordinary.PressTaunt();
+            Require(draws == 1 && Last(ordinary).Struggle == 1 && ordinary.IsHeldByChef,
+                "pressing too soon retains the half-pair without rolling for a release");
+            Tick(Time.time + .125f);
+            before = Bus.Sent.Count;
+            ordinary.PressTaunt();
+            Require(draws == 2 && Effects(before, EffectKind.Tug).Single().Id == Chef.OwnerClientId &&
+                !Chef.HeldRat && !ordinary.IsHeldByChef && ordinary.pickup.drops == 1 && ordinary.HeldByVar.Subscribers == 0 &&
+                Last(ordinary).Struggle == 0 && RefreshedAllPeers(before),
+                "the next accepted tug rolls once, releases the passenger and immediately refreshes everyone");
+            Require(Effects(before, EffectKind.FighterStun).Length == 0 && Last(Chef).EscapeLock == 0 &&
+                Last(Chef).GripLock == 0 && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0,
+                "luck does not stun the chef or grant fighter immunity or a grab lock");
+            ordinary.Grab(Chef);
+            Require(Chef.HeldRat == ordinary, "a lucky drop grants no fighter protection against a fresh pickup");
+            ordinary.pickup.DropRatServerRpc(new(ordinary), new(Chef));
+
+            Runner.Grab(Chef);
+            Require(HostTaunt().Struggle == 1, "the host scout starts a new pair");
+            var freed = HostTaunt();
+            Require(draws == 3 && !Runner.IsHeldByChef && freed is { Struggle: 0, BoostUntil: 0, Energy: 4 },
+                "the winning taunt must not start a scan in the host's LateUpdate");
+            Require(HostTaunt().BoostUntil == Net.ServerTime.Time + 4, "the next F starts the scout's scan");
+
+            Fighter.Grab(Chef);
+            before = Bus.Sent.Count;
+            EscapeAfterPresses(Fighter, Time.time + 1.25f);
+            Require(draws == 3 && Effects(before, EffectKind.FighterStun).Length == 1 && Last(Chef).EscapeLock == 10,
+                "a ready fighter only uses the configured escape, even with a winning ticket queued");
+            Tick(Time.time + 11);
+            Fighter.Grab(Chef);
+            Fighter.PressTaunt();
+            Tick(Time.time + .125f);
+            before = Bus.Sent.Count;
+            Fighter.PressTaunt();
+            Require(draws == 4 && !Fighter.IsHeldByChef && Effects(before, EffectKind.FighterStun).Length == 0 &&
+                Last(Chef).EscapeLock == 0, "a cooling fighter can win an ordinary tug without stunning the chef");
+            Fighter.Grab(Chef);
+            Tick(Time.time + .125f);
+            Fighter.PressTaunt();
+            Require(Last(Fighter) is { Struggle: 1, Wait: 33.75f },
+                "a lucky release leaves the original fighter escape cooldown unchanged");
+        }
+        finally
+        {
+            UnityEngine.Random.Pick = saved;
+        }
     }
 
     private static void CheckTugOwner(byte[] viewer, byte[] tug, float side)
@@ -318,7 +395,7 @@ internal static partial class Scenarios
                         pulse.Cast.X is -1 or 1 && balance is >= -2 and <= 2 && Last(Runner).Struggle == 0 &&
                         Runner.IsHeldByChef && Chef.HeldRat == Runner && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0 &&
                         Runner.pickup.drops == 0,
-                        "twenty pulls stay within two net turns without freeing a non-fighter, even with a pause");
+                        "twenty missed rolls keep the grip and pulls stay within two net turns, even with a pause");
                 }
             }
             finally
@@ -515,6 +592,17 @@ internal static partial class Scenarios
         });
     }
 
+    // The host drops the rat inside the stock RPC. LateUpdate still sees that frame's F.
+    private static Frame HostTaunt()
+    {
+        Tick(Time.time + .125f);
+        InputController.instance.taunt = true;
+        Runner.TauntServerRpc();
+        Draw();
+        InputController.instance.taunt = false;
+        return Decode<Frame>(UiProbe.LocalFrame);
+    }
+
     private static void CheckHostEscapeInput()
     {
         EnterLobby(Time.time + 1);
@@ -522,25 +610,14 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None }, ChefStyle.Listen);
         Runner.Grab(Chef);
 
-        // The host drops the rat inside the stock RPC. LateUpdate still sees that frame's F.
-        Frame Tap()
-        {
-            Tick(Time.time + .125f);
-            InputController.instance.taunt = true;
-            Runner.TauntServerRpc();
-            Draw();
-            InputController.instance.taunt = false;
-            return Decode<Frame>(UiProbe.LocalFrame);
-        }
-
         for (int press = 1; press < 8; press++)
-            Require(Tap().Struggle == press && Runner.IsHeldByChef, $"host fighter is held after press {press}");
-        var freed = Tap();
+            Require(HostTaunt().Struggle == press && Runner.IsHeldByChef, $"host fighter is held after press {press}");
+        var freed = HostTaunt();
         Require(!Runner.IsHeldByChef && !Chef.HeldRat && Runner.pickup.drops == 1 && freed.Struggle == 0,
             "the host fighter escapes on the eighth taunt");
         Require(freed.Wait == 0 && freed.BoostUntil == 0,
             $"the escape key must leave burst ready, got wait {freed.Wait} and boost until {freed.BoostUntil}");
-        var burst = Tap();
+        var burst = HostTaunt();
         Require(burst.Wait == 45 && burst.BoostUntil == Net.ServerTime.Time + 4,
             "the next F starts the host fighter's burst and its own cooldown");
     }
@@ -657,13 +734,23 @@ internal static partial class Scenarios
         Runner.HeldByVar.OnValueChanged += CheckGrip;
         Tick(Time.time + .125f);
         int swap = Bus.Sent.Count;
-        Fighter.PressTaunt();
-        Runner.HeldByVar.OnValueChanged -= CheckGrip;
+        var saved = UnityEngine.Random.Pick;
+        int draws = 0;
+        UnityEngine.Random.Pick = (low, high) => low == 0 && high == 1000 ? ++draws : null;
+        try
+        {
+            Fighter.PressTaunt();
+        }
+        finally
+        {
+            UnityEngine.Random.Pick = saved;
+            Runner.HeldByVar.OnValueChanged -= CheckGrip;
+        }
         Require(RefreshedAllPeers(swap), "a magician swapping out of a grip immediately refreshes every player");
         Require(Chef.HeldRat == Runner && !Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 &&
             Last(Fighter).Wait == 20 && Almost(Fighter.HungerAmountVar.Value, .85f) &&
-            Effects(before, EffectKind.Tug).Length == 0 && Effects(before, EffectKind.Swapping).Length == 1,
-            "a valid swap takes priority even on the second press and clears the previous passenger's progress");
+            draws == 0 && Effects(before, EffectKind.Tug).Length == 0 && Effects(before, EffectKind.Swapping).Length == 1,
+            "a valid swap takes priority even on the second press and never rolls for a lucky release");
         Require(emptyAtCapture, "the replacement releases cargo before the chef receives the passenger");
         RequireLeftBehind(cargo, Runner, new Vector3(2));
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
