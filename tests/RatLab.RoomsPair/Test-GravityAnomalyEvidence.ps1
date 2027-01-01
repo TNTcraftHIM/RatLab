@@ -80,15 +80,15 @@ function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 452, [st
             "$p OK gravity platforms and grip cleared on the stock replay"
             "$p GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0 tabLabels=0 tabTitles=0"
         }
-        $extra += " table6=$table6 high1=$high1 candle=$candle gift=$gift giftOn=$holidays float1=1090,148,546 float2=962,110,580 tab=$tab"
+        $extra += " table6=$table6 high1=$high1 candle=$candle gift=$gift giftOn=$holidays float1=1090,148,546 float2=962,135,580 tab=$tab"
         "$p COMBO_WORLD code=$code layout=$layout theme=$theme seed=$seed goals=4 stars=4 points=0 draw=$draw cards=$cards owners=$owner,$(1-$owner) ids=200,201,44,37,12,68,47,89 cage=0,0,0 pc=-679,110,85 box=-495,175,-1410 tape=-1265,61,191 bell=$bell sink=-535,23,-769 tables=1326,63,-597/$table6$extra"
         if ($active) {
             "$p GRAVITY_PARKOUR stage=ramp owner=$isMouse at=1101,100,425 grounded=True stunned=False peak=92"
             "$p GRAVITY_AIR stage=float1 owner=$isMouse from=1000 apex=1870 end=1480 samples=12"
             "$p GRAVITY_PARKOUR stage=float1 owner=$isMouse at=1090,148,546 grounded=True stunned=False peak=118"
-            "$p GRAVITY_AIR stage=float2 owner=$isMouse from=1480 apex=2350 end=1100 samples=15"
-            "$p GRAVITY_PARKOUR stage=float2 owner=$isMouse at=962,110,580 grounded=True stunned=False peak=124"
-            "$p GRAVITY_AIR stage=sky1 owner=$isMouse from=1100 apex=1970 end=1730 samples=10"
+            "$p GRAVITY_AIR stage=float2 owner=$isMouse from=1480 apex=2350 end=1350 samples=15"
+            "$p GRAVITY_PARKOUR stage=float2 owner=$isMouse at=962,135,580 grounded=True stunned=False peak=124"
+            "$p GRAVITY_AIR stage=sky1 owner=$isMouse from=1350 apex=2220 end=1730 samples=10"
             "$p GRAVITY_PARKOUR stage=sky1 owner=$isMouse at=862,173,692 grounded=True stunned=False peak=124"
             "$p GRAVITY_AIR stage=sky2 owner=$isMouse from=1730 apex=2600 end=1900 samples=13"
             "$p GRAVITY_PARKOUR stage=sky2 owner=$isMouse at=736,190,774 grounded=True stunned=False peak=126"
@@ -211,13 +211,17 @@ $sharedMutations = @(
     @('peak=130 jumps=5','peak=410 jumps=5'),
     @('distance=11650','distance=9500'),
     @('stage=float1 owner=True at=1090,148,546 grounded=True stunned=False','stage=float1 owner=True at=1090,148,546 grounded=True stunned=True'),
-    @('stage=float2 owner=True at=962,110,580 grounded=True stunned=False','stage=float2 owner=True at=962,110,580 grounded=False stunned=False'),
+    @('float2=962,135,580','float2=962,110,580'),
+    @('at=962,135,580','at=962,110,580'),
+    @('end=1350 samples=15','end=1100 samples=15'),
+    @('from=1350 apex=2220','from=1100 apex=2220'),
+    @('stage=float2 owner=True at=962,135,580 grounded=True stunned=False','stage=float2 owner=True at=962,135,580 grounded=False stunned=False'),
     @('stage=floor owner=True at=606,0,645','stage=floor owner=True at=606,110,645'),
     @('GRAVITY_AIR stage=sky2','GRAVITY_AIR stage=sky3'),
     @('GRAVITY_PARKOUR stage=sky3','SKIPPED stage=sky3'),
-    @('owner=True from=1100 apex=1970','owner=True from=1100 apex=1779'),
-    @('owner=False from=1100 apex=1970','owner=False from=1100 apex=1600'),
-    @('from=1730 apex=2600','from=1100 apex=2600'),
+    @('owner=True from=1350 apex=2220','owner=True from=1350 apex=1779'),
+    @('owner=False from=1350 apex=2220','owner=False from=1350 apex=1600'),
+    @('from=1730 apex=2600','from=1350 apex=2600'),
     @('end=1830 samples=14','end=1700 samples=14'),
     @('end=1900 samples=13','end=1900 samples=2'),
     @('at=862,173,692','at=862,115,692'),

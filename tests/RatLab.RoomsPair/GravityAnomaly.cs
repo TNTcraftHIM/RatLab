@@ -36,7 +36,7 @@ public sealed partial class TrioProbe
     {
         ("ramp", new(11.01f, 1.00f, 4.25f), null, 0, default),
         ("float1", new(10.90f, 1.48f, 5.46f), "RatLab · Floating table deck", .17f, new(.60f, .60f)),
-        ("float2", new(9.62f, 1.10f, 5.80f), "RatLab · Floating crate deck", .16f, new(.64f, .64f)),
+        ("float2", new(9.62f, 1.35f, 5.80f), "RatLab · Floating crate deck", .16f, new(.64f, .64f)),
         ("sky1", new(8.62f, 1.73f, 6.92f), "RatLab · Sky deck 1", .18f, new(.62f, .62f)),
         ("sky2", new(7.36f, 1.90f, 7.74f), "RatLab · Sky deck 2", .17f, new(.62f, .62f)),
         ("sky3", new(6.06f, 1.83f, 7.78f), "RatLab · Sky deck 3", .17f, new(.62f, .62f)),
