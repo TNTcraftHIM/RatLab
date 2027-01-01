@@ -582,12 +582,25 @@ static void CheckActionPrompt(List<Hook> patches)
     // 只有键名缓存有效的技能行才能复用。原版在语言和输入方案改变时清缓存。
     var hook = RequireHook(patches, "System.Void InteractElement::UpdateText()", "HarmonyPrefix", "NativeHud");
     const string cache = "System.String InteractElement::lastControlName";
+    const string display = "System.String InputController::GetActionDisplayString(System.String)";
+    var keys = Calls(hook.Handler, display, 2);
+    var invalidations = hook.Handler.Body.Instructions.Where(i =>
+        i.OpCode.Code == Code.Stind_Ref && i.Previous?.OpCode.Code == Code.Ldnull);
     Require(hook.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
         hook.Handler.Parameters.Any(p => p.Name == "___lastControlName" && p.ParameterType.FullName == "System.String&") &&
-        hook.Handler.Body.Instructions.Any(i => i.OpCode.Code == Code.Stind_Ref && i.Previous?.OpCode.Code == Code.Ldnull),
+        invalidations.Any(i => i.Offset > keys[1].Offset && i.Next.OpCode.Code == Code.Ldc_I4_1 && i.Next.Next.OpCode.Code == Code.Ret),
         "The prompt prefix must be able to invalidate the cached key and yield to stock text refresh.");
     Calls(hook.Handler, "System.Void TMPro.TMP_Text::set_text(System.String)", 0);
-    Calls(hook.Handler, "System.String InputController::GetActionDisplayString(System.String)");
+    // 内鬼的任务键只显示原版平面图。归队后必须重新读取动作说明。
+    var mole = Calls(hook.Handler, "System.Boolean RatLab.Advanced.LocalView::get_IsMole()", hasThis: false)[0];
+    var map = Calls(hook.Handler, "System.String S::Translate(System.String)", hasThis: false)[0];
+    Require(mole.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && mole.Next.Operand is Instruction skip &&
+        hook.Handler.Body.Instructions.Any(i => i.Offset < mole.Offset && i.Operand is "ShowTodo" &&
+            i.Next.Operand is MethodReference { Name: "IsControl" } && i.Next.Next.Operand == skip) &&
+        invalidations.Any(i => i.Offset > mole.Offset && i.Offset < keys[0].Offset) &&
+        keys[0].Offset < map.Offset && map.Previous.Operand is "label_floorplan" &&
+        map.Offset < skip.Offset && skip.Offset < keys[1].Offset,
+        "Keep the current binding on the mole's map prompt and clear its cache before returning to stock tasks.");
     foreach (string name in new[] { "Instance_ControlSchemeChanged", "Instance_LanguageChanged" })
     {
         var changed = hook.Original.DeclaringType.Methods.Single(m => m.Name == name);
@@ -595,7 +608,7 @@ static void CheckActionPrompt(List<Hook> patches)
             i.Operand is FieldReference { FullName: cache } && i.Previous?.OpCode.Code == Code.Ldnull),
             $"Recheck the interaction key cache reset in {name}.");
     }
-    var key = Calls(hook.Original, "System.String InputController::GetActionDisplayString(System.String)")[0];
+    var key = Calls(hook.Original, display)[0];
     var description = Calls(hook.Original, "System.String InputController::GetActionDescription(System.String)")[0];
     var term = Calls(hook.Original, "System.String S::Translate(System.String)", hasThis: false)[0];
     Require(hook.Original.Body.Instructions.Any(i => i.Offset < key.Offset && LoadsField(i, cache)) &&
@@ -2495,7 +2508,7 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         plugin.GetType("RatLab.Advanced.ShepherdSwap") == null,
         "Event 16 now carries only a shepherd jump or its blocked response.");
     var report = Method("Shepherd", "Report");
-    var close = Jump(report, "Close");
+    var close = Jump(report, "CloseWindow");
     var seen = Calls(report, Method("MoleVision", "Seen").FullName)[0];
     var mark = Jump(report, "Mark");
     Require(seen.Offset < close.Offset && close.Offset < mark.Offset && mark.Offset < Jump(report, "Open").Offset &&
@@ -2537,10 +2550,12 @@ static void CheckShepherdJump(ModuleDefinition plugin)
     Calls(compare, "System.Int32 System.UInt64::CompareTo(System.UInt64)");
     var checkReady = Jump(attempt, "Ready");
     var busy = Call(attempt, "RatStatus", "Interacting");
-    Require(checkReady.Offset < busy.Offset && busy.Offset < order.Offset && IfFalse(checkReady, busy.Next.Next) &&
+    var funds = Call(attempt, "Shepherd", "CanFundJump");
+    Require(checkReady.Offset < busy.Offset && busy.Offset < funds.Offset && funds.Offset < order.Offset &&
+        IfFalse(checkReady, busy.Next.Next) &&
         busy.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
         busy.Next.Next is { OpCode.Code: Code.Ldc_I4_0, Next.OpCode.Code: Code.Ret },
-        "Reject an unavailable jump or active interaction before selecting a landing.");
+        "Check availability, interactions and the reporting mole's fullness before selecting a landing.");
     Require(order.Offset < choose.Offset &&
         Calls(attempt, "UnityEngine.Vector3 UnityEngine.Transform::get_position()")[0].Offset < order.Offset &&
         choose.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
@@ -2565,9 +2580,13 @@ static void CheckShepherdJump(ModuleDefinition plugin)
             i.Next?.Operand is FieldReference { Name: "Yaw" }) &&
         attempt.Body.Instructions.Any(i => i.Offset > choose.Offset && i.OpCode.Code == Code.Rem &&
             i.Previous?.Operand is 360f && i.Next?.Operand is FieldReference { Name: "Yaw" }) &&
-        new[] { ("Actor", "_chefId"), ("Start", "_until") }.All(pair =>
-            attempt.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference f &&
-                f.Name == pair.Item1 && i.Previous?.Operand is FieldReference src && src.Name == pair.Item2)),
+        attempt.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Actor" } &&
+            i.Previous.Operand is FieldReference { DeclaringType.Name: "Pair", Name: "ChefId" } &&
+            i.Previous.Previous.Operand is FieldReference { DeclaringType.Name: "ShepherdJump", Name: "_pair" }) &&
+        attempt.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Start" } &&
+            i.Previous.Operand is FieldReference { DeclaringType.Name: "ShepherdJump", Name: "_until" }),
         "Address the chef and preserve the original chef body and report deadline for both outcomes.");
     var valid = Method("Session", "ValidCast");
     Calls(Method("Session", "Emit"), valid.FullName, hasThis: false);
@@ -2582,11 +2601,28 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         new[] { "X", "Y", "Z" }.All(axis => checks.Any(i => i.Offset > blocked.Offset &&
             i.Operand is FieldReference f && f.Name == axis && i.Next?.Operand is 0f)),
         "Validate a positive deadline and a facing below 360 degrees, or a blocked jump with zero coordinates.");
-    var consumed = Jump(attempt, "Close");
-    Require(attempt.Body.Instructions.Any(i => i.Offset > choose.Offset && i.Offset < consumed.Offset &&
-        i.OpCode.FlowControl == FlowControl.Cond_Branch && i.Previous?.Operand is 0f &&
+    var pending = attempt.Body.Instructions.Single(i => i.Operand is FieldReference { Name: "_pending" });
+    var consumed = Jump(attempt, "CloseWindow");
+    Require(pending.Offset < consumed.Offset && attempt.Body.Instructions.Any(i =>
+        i.Offset > choose.Offset && i.Offset < pending.Offset && i.OpCode.Code is Code.Blt_Un or Code.Blt_Un_S &&
+        i.Previous?.Operand is 0f && i.Previous.Previous.Operand is FieldReference { Name: "Yaw" } &&
         i.Operand is Instruction retry && retry.Offset > consumed.Offset),
-        "Keep the jump window open on a blocked landing.");
+        "A blocked landing must skip both approval and closing the window.");
+
+    // 申请过期和换报点都不能撤回已经批准的传送。换人、死亡和重置则要一起撤回。
+    static bool ClearsPending(Instruction i) => i.OpCode.Code == Code.Ldsflda &&
+        i.Operand is FieldReference { Name: "_pending" } && i.Next.OpCode.Code == Code.Initobj;
+    var tick = Method("ShepherdJump", "Tick");
+    var reset = Method("ShepherdJump", "Close");
+    var window = Method("ShepherdJump", "CloseWindow");
+    var time = Calls(Method("ShepherdJump", "get_Current"), "System.Double Unity.Netcode.NetworkTime::get_Time()")[0];
+    Require(time.Next.Operand is FieldReference { Name: "_until" } && time.Next.Next.OpCode.Code == Code.Clt &&
+        IfFalse(Jump(tick, "get_Current"), Jump(tick, "CloseWindow")) &&
+        !window.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_pending" }) &&
+        reset.Body.Instructions.Single(ClearsPending).Offset < Jump(reset, "CloseWindow").Offset,
+        "Expire the report at its deadline. Only a full reset may also cancel the approved landing.");
+    foreach (var source in new[] { report, attempt, tick, window })
+        Calls(source, reset.FullName, 0, hasThis: false);
     var apply = Method("ShepherdJump", "Apply");
     var land = Method("ShepherdJump", "Land");
     Jump(attempt, "Land");
@@ -2621,6 +2657,34 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         land.Body.Instructions.Any(i => i.Offset > align.Offset && i.Offset < feedback.Offset &&
             i.Operand is FieldReference { Name: "Yaw" } && i.Next.Operand is 0f),
         "On success realign only the still-held item after moving. A blocked jump gives feedback only.");
+
+    // 厨师拥有端实际落地后才发截止时间。房主先消费匹配的回执，再扣原内鬼的饱食度。
+    var receipt = Calls(land, Method("IRoleWire", "Send").FullName)[0];
+    var positions = Calls(land, "UnityEngine.Vector3 UnityEngine.Transform::get_position()", 2);
+    Require(positions[0].Offset < teleport.Offset && teleport.Offset < positions[1].Offset &&
+        positions[1].Offset < receipt.Offset && receipt.Offset < confirm.Offset &&
+        positions[0].Next.Next.Operand is MethodReference { DeclaringType.Name: "Vector3", Name: "op_Equality" } &&
+        positions[1].Next.Next.Operand is MethodReference { DeclaringType.Name: "Vector3", Name: "op_Inequality" } &&
+        receipt.Previous.Operand is GenericInstanceMethod { Name: "Pack" } pack &&
+        pack.GenericArguments.Single().MetadataType == MetadataType.Double &&
+        receipt.Previous.Previous.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Start" },
+        "Acknowledge the approved deadline only after the chef moved to the destination.");
+    var arrival = Method("ShepherdJump", "Confirm");
+    Jump(Method("ShepherdRole", "OnReceive"), "Confirm");
+    var read = arrival.Body.Instructions.Single(i =>
+        i.Operand is GenericInstanceMethod { DeclaringType.Name: "RoleSignal", Name: "Read" });
+    var debit = Call(arrival, "Shepherd", "PayJump");
+    var clear = arrival.Body.Instructions.Single(ClearsPending);
+    Require(Calls(arrival, Method("ShepherdJump/Pair", "get_Valid").FullName)[0].Offset < read.Offset &&
+        new[] { "get_OwnerId", "get_Player" }.All(name => arrival.Body.Instructions.Any(i => i.Offset < read.Offset &&
+            i.Operand is MethodReference { DeclaringType.Name: "RoleSignal" } m && m.Name == name)) &&
+        ((GenericInstanceMethod)read.Operand).GenericArguments.Single().MetadataType == MetadataType.Double &&
+        read.Next.Operand is FieldReference { Name: "_pending" } && read.Next.Next.Operand is FieldReference { Name: "Item2" } &&
+        read.Next.Next.Next.OpCode.FlowControl == FlowControl.Cond_Branch &&
+        read.Offset < clear.Offset && clear.Offset < debit.Offset &&
+        debit.Previous.Operand is FieldReference { DeclaringType.Name: "Pair", Name: "Mole" },
+        "Match the original pair, sender and pending deadline, then consume the receipt before charging that mole once.");
+    Calls(attempt, Method("Shepherd", "PayJump").FullName, 0, hasThis: false);
 
     var target = Method("NativeHud", "TickShepherdTarget");
     var panel = Method("ShepherdView", "Status");
@@ -3499,9 +3563,22 @@ static void CheckCardActions(ModuleDefinition plugin)
             .SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
             .Any(i => i.Operand is MethodReference { Name: "RunUse" }),
         "Route registered Tarot input through RoleRuntime and RoleRun instead of a legacy Jobs entry.");
+    // 首死塔罗师按本局数值单独计时。其他幽灵技能仍只放成一次。
+    var press = Method("RoleRun", "Press");
+    var timer = Method("RoleRun", "get_GhostClock").FullName;
+    var write = Method("RoleRuntime", "Write");
+    var ready = Calls(press, Method("RoleClock", "Ready").FullName)[0];
+    Require(tarotReader.DeclaringType.Interfaces.Any(i => i.InterfaceType.Name == "IGhostCooldown") &&
+        Calls(press, timer)[0].Offset < ready.Offset &&
+        Calls(press, Method("RoleRun", "get_LastChance").FullName)[0].Offset < ready.Offset &&
+        Calls(write, timer)[0].Offset < Calls(write, Method("RoleClock", "get_Wait").FullName)[0].Offset &&
+        Method("RoleClock", "ForGhost").Body.Instructions.Any(i => i.OpCode.Code == Code.Newobj &&
+            i.Operand is MethodReference { DeclaringType.Name: "RoleClock" } && i.Previous.Operand is FieldReference { Name: "_now" } &&
+            Argument(i, 0).OpCode.Code == Code.Ldarg_1),
+        "Use a separate first-death timer with the round's role settings and clock for both Tarot input and the HUD.");
     CheckTarotDraw(plugin);
 
-    // 起手只放圈，半秒后才按原位置选鼠。成功进场才扣冷却。
+    // 起手只放圈，半秒后才按原位置选鼠。进场收完整冷却，放空或中断另算。
     var use = Method("Gambler", "OnUse");
     var tick = Method("Gambler", "OnTick");
     var start = Method("Gamble", "Start");
@@ -3517,7 +3594,14 @@ static void CheckCardActions(ModuleDefinition plugin)
         Argument(enter, 1).Next?.Operand is FieldReference { Name: "_origin" } &&
         enter.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && enter.Next.Operand is Instruction refused &&
         refused.Offset > spend.Offset && spend.Previous?.Operand is MethodReference { Name: "get_Cooldown" },
-        "Draw from the original ring after half a second and spend cooldown only on successful entry.");
+        "Draw from the original ring after half a second and spend the full cooldown only on successful entry.");
+    var miss = Method("Gambler", "Miss");
+    var misses = Calls(tick, miss.FullName, 2);
+    var shortWait = Calls(miss, wait)[0];
+    Require(misses[0].Offset < enter.Offset && misses[1].Offset > spend.Offset &&
+        object.Equals(shortWait.Previous.Operand, miss.DeclaringType.Fields.Single(f => f.Name == "MissCooldown").Constant) &&
+        shortWait.Offset < Calls(miss, Method("Gambler", "CancelRing").FullName)[0].Offset,
+        "Interruptions and empty rings share the short cooldown before clearing the warning.");
     var signal = Method("Gambler", "Signal");
     foreach (var source in new[] { use, tick, Method("Gambler", "CancelRing") })
         Calls(source, signal.FullName);
@@ -3575,9 +3659,24 @@ static void CheckTarotDraw(ModuleDefinition plugin)
     Call(aim, "Tarot", "Ready");
     Require(Call(draw, "Tarot", "Ready").Offset < Call(draw, "Tarot", "Recipient").Offset,
         "Check the caster before resolving the requested body.");
+    // 客机以射线直接命中鼠身，房主复核同一目标。准星没碰到鼠身时仍能自抽。
+    var ray = Call(aim, "HitQuery", "Cast");
+    var tag = Calls(aim, "System.Boolean UnityEngine.Component::CompareTag(System.String)")[0];
+    Require(ray.Previous.Operand is 0f && ray.Offset < tag.Offset && tag.Previous.Operand is "GunHitbox" &&
+        tag.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
+        "Only a direct ray hit on the rat's gun hitbox may select a Tarot recipient.");
+    var nearby = Method("Tarot", "Nearby");
+    var centers = Calls(nearby, "UnityEngine.Vector3 UnityEngine.Bounds::get_center()", 2);
+    var distance = Calls(nearby, "System.Single UnityEngine.Vector3::get_sqrMagnitude()")[0];
+    Require(centers[1].Offset < distance.Offset &&
+        nearby.DeclaringType.Fields.Single(f => f.Name == "AllyReach").Constant is float reach &&
+        distance.Next.Operand is float limit && limit == reach * reach,
+        "Measure Tarot ally reach between the two controller centers.");
+    Call(Method("Tarot", "InReach"), "RatStatus", "ClearPath");
     foreach (var select in new[] { aim, Method("Tarot", "Recipient") })
-        Require(select.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldarg_0 && i.Next.OpCode.Code == Code.Ret),
-            $"Keep the caster as a valid self-draw target in {select.FullName}.");
+        Require(select.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldarg_0 && i.Next.OpCode.Code == Code.Ret) &&
+            Call(select, "Tarot", "Nearby").Offset < Call(select, "Tarot", "InReach").Offset,
+            $"Allow self-draw and verify ally distance, eligibility and line of sight in {select.FullName}.");
     foreach (var gate in new[] { ready, aim, draw, Method("Tarot", "Recipient"), Method("RatStatus", "Free") })
         Require(!gate.Body.Instructions.Any(i => i.Operand is MethodReference method &&
             (method.DeclaringType.Name, method.Name) is ("RatStatus", "CanLocate") or ("RatController", "IsInCage")),
@@ -4279,6 +4378,9 @@ static void CheckGunRecall(ModuleDefinition plugin)
     var until = Method("Gunslinger", "get_RecallUntil");
     var spend = Method("Gunslinger", "set_RecallUntil");
     var granted = Call(recall, "DuelSupply", "Grant");
+    Require(granted.Previous.OpCode.Code == Code.Ldc_I4_1 &&
+        Call(Method("Gunslinger", "OnStart"), "DuelSupply", "Grant").Previous.OpCode.Code == Code.Ldc_I4_0,
+        "Only an explicit recall may release a gun held by a ghost.");
     var paid = Calls(recall, spend.FullName, hasThis: false)[0];
     // 拾取的回调可能当场结束本局。扣冷却前再取一次厨师，收场以后取不到。
     var alive = recall.Body.Instructions.Last(i => i.Offset < paid.Offset &&
@@ -4783,17 +4885,31 @@ static void CheckDuelGun(List<Hook> patches)
     var find = Calls(grant, "!!0[] UnityEngine.Object::FindObjectsByType<GunInteractable>(UnityEngine.FindObjectsSortMode)",
         hasThis: false)[0];
     var owned = Calls(grant, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
-    var free = Calls(grant, "PlayerController PickUpInteractable::get_HeldBy()")[0];
+    var holders = Calls(grant, "PlayerController PickUpInteractable::get_HeldBy()", 2);
+    var ghost = holders[0].Next;
+    var held = Calls(grant, "System.Boolean RatLab.Advanced.PropPickup::Held(PlayerController,PickUpInteractable)",
+        hasThis: false)[0];
+    var controlled = Calls(grant, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
+    var release = Calls(grant, "System.Void PickUpInteractable::Drop(PlayerController)")[0];
+    bool SkipRelease(Instruction branch) => branch.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        branch.Operand == owned.Previous;
+    Require(holders[0].Previous.Previous.Previous.OpCode.Code == Code.Ldarg_2 && SkipRelease(holders[0].Previous.Previous) &&
+        ghost.OpCode.Code == Code.Isinst && ghost.Operand is TypeReference { Name: "GhostController" } &&
+        grant.Body.Instructions.Any(i => i.Offset > ghost.Offset && i.Offset < held.Offset && SkipRelease(i)) &&
+        held.Offset < controlled.Offset && controlled.Offset < release.Offset && ReadsSaved(ghost.Next, release.Previous) &&
+        release.Offset < owned.Offset,
+        "Only release the currently controlled ghost's gun on recall. Leave a living rat's gun in its hands.");
+    var free = holders[1];
     var take = Calls(grant, pickup.Original.FullName)[0];
     var confirm = Calls(grant, "GunInteractable RatLab.Advanced.DuelGun::Held(ChefController)", hasThis: false)[0];
-    Require(grant.ReturnType.MetadataType == MetadataType.Boolean && find.Offset < owned.Offset && owned.Offset < free.Offset &&
+    Require(grant.ReturnType.MetadataType == MetadataType.Boolean && find.Offset < holders[0].Offset && owned.Offset < free.Offset &&
         free.Offset < take.Offset && take.Offset < confirm.Offset &&
-        grant.Body.Instructions.Any(i => i.Offset > find.Offset && i.Offset < owned.Offset &&
+        grant.Body.Instructions.Any(i => i.Offset > find.Offset && i.Offset < holders[0].Offset &&
             i.Operand is MethodReference { FullName: "System.Boolean UnityEngine.Object::op_Implicit(UnityEngine.Object)" } &&
             i.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Next.Next?.OpCode.Code == Code.Ldc_I4_0 &&
             i.Next.Next.Next?.OpCode.Code == Code.Ret) &&
         confirm.Next?.Next?.Operand is MethodReference { FullName: "System.Boolean UnityEngine.Object::op_Equality(UnityEngine.Object,UnityEngine.Object)" },
-        "Reject a second gun or an occupied gun. Confirm receipt of the same physical gun before reporting success.");
+        "Reject a second gun, recheck ownership and empty hands, then confirm receipt of the same physical gun.");
     Calls(grant, drop.Original.FullName, 0);
     Calls(grant, "System.Void Unity.Netcode.NetworkObject::Spawn(System.Boolean)", 0);
     foreach (var method in duel.Where(m => m != reward))
@@ -4848,8 +4964,9 @@ static void CheckMoleFood(List<Hook> patches)
         unique.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
         unique.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && unique.Next.Next?.OpCode.Code == Code.Ret &&
         eat.Handler.Body.Instructions.Any(i => i.Offset > unique.Offset && i.Offset < reduce.Offset &&
-            LoadsField(i, "System.Single RatEatable::FoodAmount")),
-        "Only a new food object may shorten the mole's report cooldown by its food amount.");
+            LoadsField(i, "System.Single RatEatable::FoodAmount") && i.Next.Next.OpCode.Code == Code.Mul &&
+            object.Equals(i.Next.Operand, eat.Handler.DeclaringType.Fields.Single(f => f.Name == "MealShare").Constant)),
+        "Scale each new food object's original food amount by the mole's meal share.");
     var food = eat.Original.DeclaringType;
     var finish = food.Methods.Single(m => m.Name == "FinishEating");
     foreach (string action in new[] { "CompleteInstantInteraction", "CompleteStatusInteraction" })

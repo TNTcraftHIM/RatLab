@@ -25,7 +25,7 @@ duel.again	双方安全回场，枪里多了 {0} 发普通子弹	You're both bac
 duel.stun	超时，枪掉了 · 眩晕 {0:0.0} 秒	Time's up · Gun dropped · Stunned {0:0.0}s
 duel.empty-stun	决斗弹打空，枪掉了 · 眩晕 {0:0.0} 秒	Out of duel shots · Gun dropped · Stunned {0:0.0}s
 duel.reset	眩晕结束后捡回脚边的枪	Pick up your gun once the stun ends.
-duel.ground	捡回脚边的枪，或趁没人拿时召回	Pick up your gun, or recall it while unclaimed.
+duel.ground	捡回脚边的枪，或空手召回	Pick up your gun or recall it with empty hands.
 duel.reclaimed	已拿回原枪，保留原有子弹	Original gun recovered with its ammo intact.
 duel.recall	空手按 {0} 召回原枪	Empty hands · {0} Recall gun
 duel.recall-wait	召回冷却还剩 {0} 秒	Recall ready in {0}s
@@ -63,15 +63,15 @@ prop.worn	披着物品不能互动，按 {0} 把它放在脚边	You can't intera
 prop.grab	按 G 让厨师拿走物品，触发 {0} 秒加速	Press G to let the chef take it for a {0}s boost.
 prop.taken	厨师拿走了物品	The chef took the item.
 prop.cooldown	等冷却结束，或按 R 立即重练	Wait for the cooldown or press R to retry now.
-gambler.start	空手按住 {0} 看圈，松开放圈，圈灭时随机抽一只圈内的鼠	Hold {0} empty-handed to see the ring, release to place it. When it fades, a random rat inside is picked.
-gambler.peek	猜碗时按 T 在厨师和鼠视角间切换	Press T to switch between chef and rat during Three Bowls.
+gambler.start	空手按住 {0} 预览，松开放圈。收圈时随机抽一只合格鼠	Hold {0} empty-handed to preview. Release to place the ring.
+gambler.peek	空圈或落圈后中断冷却 2 秒 · 猜碗时按 T 换边	Misses and interruptions cost 2s · T switches sides
 gambler.restage	先放手，再按 G 把陪练摆回面前	Once your hands are free, press G to reset the rat.
 gambler.reset	重摆陪练保留冷却，按 R 立即重练	Resetting targets keeps the cooldown. Press R to retry.
-bowl.start	空手按住 {0} 看圈，松开放圈。空圈不扣冷却	Hold {0} empty-handed, release to cast. The ring picks a rat as it fades. No cooldown if empty.
+bowl.start	空手按住 {0} 预览，松开放圈。空圈或中断冷却 2 秒	Hold {0}, release to cast. Miss or interruption costs 2s.
 bowl.peek	猜碗时按 T 切到鼠，移动会带动碗 · R 重练	T Switch to rat · Moving shifts the bowl · R Retry
 tarot.self	按 {0} 给自己抽牌	Press {0} to draw for yourself.
 tarot.ally	按 {0} 替队友抽牌	Press {0} to draw for your teammate.
-tarot.aim	对准近处队友替它抽，移开准星给自己抽	Aim at a nearby teammate to draw for them, or look away for yourself.
+tarot.aim	贴近并对准队友替它抽，移开准星给自己抽	Get close and aim at an ally to draw for them. Look away for yourself.
 prop.enter	空手对准碗，按 {0} 躲进去	Aim at the bowl empty-handed and press {0} to hide.
 prop.bowl-boost	厨师揭碗时，你会加速 {0} 秒	Get a {0}s boost when the chef lifts your bowl.
 prop.lift	按 G 让厨师揭碗，触发 {0} 秒加速	Press G for the chef to lift the bowl ({0}s boost).

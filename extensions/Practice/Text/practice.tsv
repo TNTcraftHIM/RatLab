@@ -71,8 +71,8 @@ tarot.away	G 移远队友	G Move teammate away
 tarot.near	G 叫回队友	G Bring teammate back
 tarot.in	Y 进笼	Y Cage
 tarot.out	Y 出笼	Y Free
-tarot.last	按 {0} 给自己抽最后一张牌	Press {0} for one final draw for yourself.
-tarot.odds	有 {0}% 的机会抽到天使复活，选牌不影响结果	{0}% chance to revive with The Angel. Your choice has no effect.
+tarot.last	按 {0} 翻牌自救	{0} Draw to revive
+tarot.odds	天使 {0}%，不受选牌影响。翻出愚者可等冷却后再试	Angel odds stay at {0}%. If you miss, retry after the cooldown.
 tarot.dead	到法阵复活	Use the revive circle to come back.
 tarot.reset	按 R 重练这张牌，或按 T 换牌	Press R to retry this card or T to choose another.
 tarot.cage	笼里的鼠会出来，笼外的鼠会进去	A caged rat escapes. A free rat goes into the cage.
@@ -80,7 +80,7 @@ tarot.open	笼里关着活鼠，站在笼内或笼外都能开门	With a live ra
 tarot.opened	笼门已开，笼里的鼠可以跑出去	The door is open. The rats inside can run out.
 tarot.unavailable	这张牌暂时不能用，不会进入冷却	Card unavailable. No cooldown.
 tarot.empty	笼里没有活鼠，按 R 重练教皇	No live rats inside. Press R to retry The Hierophant.
-tarot.angel	单人没有队友幽灵。按 T 选死神，给自己抽，练首死翻牌	No teammate ghost here. Press T and draw Death for yourself to try a final draw.
+tarot.angel	单人没有队友幽灵。按 T 选死神，给自己抽，练翻牌自救	No ally ghosts here. Press T and draw Death for yourself to practice reviving.
 tarot.tasks	按住 {0} 看世界牌完成了哪项任务	Hold {0} to see which task The World completed.
 hub.controls	H 换课 · R 重练	H Lessons · R Retry
 hub.tour	T 下一站 · Y 去推酒瓶 · G 重抽点位	T Next stop · Y Go to bottle · G Shuffle

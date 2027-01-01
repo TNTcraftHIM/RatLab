@@ -41,7 +41,7 @@
 
 **枪手 · 单人试射**　进场自动拿枪。用鼠标左键射击，10 秒内最多开 4 枪。陪练鼠可能从中央备餐长桌下钻过、从桌前横穿，或在同侧折返。留意两侧的木桶和叠箱。
 
-**试射回场**　命中后双方各自回到餐厅原位，原枪补入 **2 发实弹**。回场后先消耗奖励弹。只开一枪再重练，就只收回剩下的一发。离开练习时也只收回未用的奖励弹。打空或超时会掉枪并眩晕 **1.5 秒**，试射弹清掉，原枪保留进场前的实弹。眩晕结束后可以直接捡枪，也能空手按冲刺键（默认 **左 Shift** 或手柄 **RT**）召回无人持有的原枪。成功召回后冷却 90 秒。按 **R** 重练会重置冷却。单人召回只在试射失败回场后开放。
+**试射回场**　命中后双方各自回到餐厅原位，原枪补入 **2 发实弹**。回场后先消耗奖励弹。只开一枪再重练，就只收回剩下的一发。离开练习时也只收回未用的奖励弹。打空或超时会掉枪并眩晕 **1.5 秒**，试射弹清掉，原枪保留进场前的实弹。眩晕结束后可以直接捡枪，也能空手按冲刺键（默认 **左 Shift** 或手柄 **RT**）召回原枪。成功召回后冷却 90 秒。按 **R** 重练会重置冷却。单人召回只在试射失败回场后开放。[联机时](../../docs/design.md#枪手)，主动召回能拿回幽灵手里的枪，活鼠叼着的枪召不回。
 
 除枪手试射外，按 **V** 可按下表顺序轮换六种流派。换流派会重置练习。
 
@@ -66,12 +66,12 @@
 
 按 **H → 厨师技能 → PgDn → 赌徒**。也可以在追猎者练习里按 **V** 切到赌徒。**单人练习和联机都用三只实物碗。**
 
-1. **进厨房。** 厨师空手靠近陪练，按住 **左 Shift** 看圈，松开放下。圈固定在松开时的位置。圈灭时在圈内的合格鼠中随机抽一只，空圈不扣冷却。台面上有三只倒扣的碗，鼠随机藏在一只下面。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
+1. **放圈进厨房。** 厨师空手按住 **左 Shift** 预览，预览不扣冷却。松开把圈留在原地，**0.5 秒**后随机抽一只仍在圈内的合格鼠。冷却从收圈时算，抽中默认 **30 秒**，没抽中或落圈后中断都是 **2 秒**。进厨房后，鼠随机藏在三只倒扣的碗里。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
 2. **换边看碗。** 按 **T** 换成鼠。碗下保留第三人称环绕，视野和原版静止鼠的第一人称一样宽。只有鼠能看到藏身提示，按厨师起始方向依次为左侧 1 号、正中 2 号、右侧 3 号。切换时若还按着方向键或推着摇杆，碗会保持不动。先松开，再用 **WASD** 或摇杆推碗。转动视角不会推碗。按 **T** 切回厨师，碗留在挪过的位置，倒计时照走。
 3. **先揭碗，再抓鼠。** 走近一只碗，对准它按 **E**。揭对后厨师会自动放下碗。松开 **E**，对准露出来的鼠，在 **2 秒**内再按一次 **E**。按住不放不会自动抓鼠。
 4. 揭空、来不及揭碗，或揭对却没抓住，鼠都能逃走。抓到就抱着原鼠回场。按 **R** 立即重练，**G** 重摆陪练并保留冷却，手里有东西时先按一次 **G** 放手。**V** 切到循声者。
 
-[联机时](../../docs/first-night.md#两个人试塔罗师和赌徒)两人各自操作，按 **T** 换边只在单人练习生效。房主可把猜碗时限调到 **2～10 秒**。原版语音设置不变。
+[联机时](../../docs/first-night.md#两个人试塔罗师和赌徒)，只有圈内能被抽中的鼠会看到感叹号、听到提示音。厨师和其他鼠仍能看见地圈。两人各自操作，按 **T** 换边只在单人练习生效。房主可把猜碗时限调到 **2～10 秒**。原版语音设置不变。
 
 ## 老鼠职业
 
@@ -89,7 +89,7 @@
 | 飞鼠 | 选「爬墙与滑翔」到墙边练蹬墙，选「俯冲拉升」到[试飞场](#俯冲拉升)穿门 |
 | 百变鼠 | 每 30 秒换一次能力。按 F 或跳跃试用，按提示用 G 布置陪练。抽到空档时没有技能 |
 | 幽影 | 走几步看可见度变化，按 **C** 静步再走一次。对准笼门按住交互键，读条越久越显眼 |
-| [塔罗师](#塔罗师) | 按 T 选牌，G 移远或叫回陪练。空手对准身边的队友按 F 替它抽牌，移开准星给自己抽 |
+| [塔罗师](#塔罗师) | 按 T 选牌，G 移远或叫回陪练。空手贴近并对准队友，按 F 替它抽牌。移开准星给自己抽 |
 
 笼内能用通灵师离体、魔术师换位和塔罗师抽牌，百变鼠看当前抽到的能力。入笼会停止侦察和滑翔。原有冷却和储备会保留。被厨师抱住时连按两次 F 挣扎。魔术师换位可用时，按 F 优先换位。
 
@@ -107,20 +107,20 @@
 按 **H → 老鼠职业 → PgDn → 塔罗师**，选第二页第五行。默认随机。
 
 1. **按 T 选牌。** 也可以按 **H** 点「选牌」。同一页有 15 张牌和随机选项，共 4 行，每行 4 项。点击一项，或用方向键选中再按回车，立即重开这堂课。只想看看，按 **Esc** 返回。
-2. **按 F 抽牌。** 先选「太阳」，对准身边的陪练，看到「替队友抽牌」后按 **F**，确认队友的饱食度回满。再按 **R** 重练同一张，按 **G** 移远队友，或直接移开准星，试着给自己抽。
-3. **比较两次结果。** 在笼外按 **G** 把陪练叫回来，抽牌对象由按 **F** 时的准星决定。等冷却结束，或在 **H** 菜单选「结束冷却」。按 **T** 可以改选另一张。离开这堂课再回来，恢复随机。
+2. **按 F 抽牌。** 先选「太阳」，贴近陪练并对准鼠身。两只鼠的中心距离不能超过 **0.25 米**。看到「替队友抽牌」再按 **F**，确认队友的饱食度回满。按 **R** 重练同一张，移开准星给自己抽。
+3. **试试代抽距离。** 等冷却结束，或在 **H** 菜单选「结束冷却」。对准陪练，慢慢后退，直到「替队友抽牌」变成「为自己抽牌」。在笼外也可以按 **G** 移远或叫回陪练。按 **T** 可以改选另一张。离开这堂课再回来，恢复随机。
 
 | 想试的牌 | 怎么布置场景 |
 | --- | --- |
 | 倒吊人 | 初始在笼外，抽牌后受牌鼠进笼。按 **R** 重练，再按 **Y** 把自己和陪练放进笼，试试让受牌鼠出来 |
 | 教皇 | 开局你和面前的陪练都在笼内，按 **F** 开门后自己跑出去。重练后按 **Y**，你和陪练移到笼外，另一只陪练留在里面。按 **F** 也能从外面开门。笼门已开或笼内没有活鼠时，指定的教皇无法使用 |
-| 死神 | 移开准星，按 **F** 给自己抽。首次死亡后等能控制自己的幽灵，看到「最后一次翻牌」时再按 **F** 自救。没抽到天使时可去法阵复活，或按 **R** 重练 |
+| 死神 | 移开准星，按 **F** 给自己抽。首次死亡后，看到「翻牌自救」就按 **F**。翻出愚者，等抽牌冷却结束再按 **F**，也可以去法阵复活 |
 | 世界 | 先按 **Tab** 看已揭晓的任务，再按 **F**。按 **R** 重练或换课后，检查任务、星数和计分复原 |
 | 天使 | 单人练习没有队友的死亡幽灵，按 **T** 换牌。联机时随机复活一名已死亡、仍在线控制幽灵的队友，无需点亮法阵 |
 
 **指定牌无法生效时，保留选择，不进入冷却。** 随机抽到无法生效的牌时，会从能生效的非愚者牌中重抽，只显示最终结果。只有愚者会先从另外 14 张牌中等概率亮一张假牌，再翻回愚者。假牌的效果不会生效。
 
-**塔罗师首次死亡后能自救一次。** 本局第一次真正死亡后，等能控制幽灵时按 **F** 给自己抽一次。单人练习自救概率为 **2%**，不受选牌影响。联机按房主开局设定的天使概率。牌面先亮天使，没能自救时翻成愚者，不补抽。先通过其他方式复活，机会也随之结束。第二次死亡不能再抽。百变鼠按首次死亡时的能力判断，塔罗师能抽牌，通灵师能借尸。
+**第一次死亡后，能控制幽灵就能按 F 翻牌自救。** 即使生前的抽牌还在冷却，也能马上翻。先亮天使，抽中就原地复活。翻成愚者，等正常抽牌冷却结束就能再试。单人练习每次抽中天使的概率都是 **2%**，不受选牌影响。联机按房主开局设定的[天使概率](../../docs/design.md#抽牌概率)。一旦复活就不能再翻牌自救，第二次死亡也不例外。百变鼠按首次死亡时的能力判断，塔罗师能抽牌，通灵师能借尸。
 
 单人练习按默认概率初抽，不读取联机房主的[抽牌概率](../../docs/design.md#抽牌概率)。世界、教皇、死神、天使各 2%，高塔、恶魔各 3%，愚者 4%，太阳、月亮各 6%，倒吊人 8%，命运之轮逆位 10%，正位、恋人、星星各 12%，魔术师 16%。完整效果见[15 张牌表](../../docs/design.md#塔罗师)。
 
@@ -361,11 +361,11 @@
 | --- | --- | --- |
 | 18 | 血月烛海 | 灯闪两下就要打雷。灯灭后找红月照进来的窗户，趁暗换个位置。练习副本默认静音 |
 | 20 | 盗梦镜厅 | 抬头看倒悬的餐厅，找到自己和吧台后面的人。换厨师守住地面的十字路口 |
-| 21 | 沉船餐厅 | 往北走到水边。波浪没过镜头时，画面渐渐泛青、轻晃，露出水面后渐渐恢复。换厨师蹚水去抓，看看脚下的水花 |
+| 21 | 沉船餐厅 | 往北走到水边。波浪没过镜头时，画面渐渐泛青、轻晃，露出水面后渐渐恢复。钻进西廊的地下鼠道，沿水线来回走。换厨师蹚水去抓，看看脚下的水花 |
 | 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
 | 23 | 没画完的餐厅 | 等裂缝那边变白，直穿吧台和桌子，换厨师伸手去抓 |
 
-单人练习房里，普通和节日两种主题都做了自检。[沉船餐厅](../../docs/verification.md#沉船餐厅)每种主题通过 33 项，[没画完的餐厅](../../docs/design.md#没画完的餐厅)每种主题通过 72 项。这五张图也都试过[同机双端换图](../../docs/first-night.md#五张整厅图)，还没测过跨电脑 Steam 联机。
+单人练习房里，普通和节日两种主题都做了自检。[沉船餐厅的旧版自检](../../docs/verification.md#沉船餐厅)没查地下鼠道进水。[没画完的餐厅](../../docs/design.md#没画完的餐厅)每种主题通过 72 项。这五张图也都试过[同机双端换图](../../docs/first-night.md#五张整厅图)，还没测过跨电脑 Steam 联机。
 
 ### 开放厨房
 
@@ -498,26 +498,26 @@ The menu has **8 categories, 54 rows and 85 drills**. The number beside a catego
 
 Open **Chef skills** and press **Page Down**. Choose **Gambler**, the only entry on page two. You can also press **V** during Hunter practice to switch to Gambler, then press it again to switch to Echo.
 
-1. Stand near the rat with empty hands and tap **Left Shift** to enter a small kitchen. There is no extra windup. The rat hides under one of three upside-down bowls on the counter. Setup takes up to **5 seconds**. Once both sides are ready, the chef has **6 seconds** by default to lift a bowl.
+1. With empty hands, hold **Left Shift** to preview the ring without starting a cooldown. Release to place it. After **0.5 seconds**, the ring picks a random eligible rat still inside. Cooldown starts when the ring closes. It defaults to **30 seconds** for a successful draw and lasts **2 seconds** if no rat is picked or the cast is interrupted after placement. In the small kitchen, the rat hides under one of three upside-down bowls. Setup takes up to **5 seconds**. Once both sides are ready, the chef has **6 seconds** by default to lift a bowl.
 2. Press **T** to control the rat. The camera still orbits the rat under the bowl. Its field of view matches the normal first-person view when the rat is standing still. Only the rat sees the hiding spot, labeled from the chef’s starting position as **left (1), center (2) or right (3)**. If you were moving when you switched, the bowl stays still until you release the keys or center the stick. Use **WASD** or the stick again to move the bowl. Looking around keeps it still. Press **T** to switch back to the chef. The bowl stays where you moved it. The clock keeps running.
 3. Walk up to a bowl, aim and tap **E** to lift it. If you find the rat, the chef automatically puts the bowl down. Release **E**, aim at the rat and press **E** again within **2 seconds** to catch it.
 4. Pick an empty bowl, run out of time or miss the catch and the rat escapes. Catch the rat and you return carrying it. Press **R** to retry immediately. **G** resets the positions without clearing the cooldown. If you're holding a rat or an item, the first **G** lets go. **V** switches to Echo.
 
-**Multiplayer uses the same three physical bowls.** Each player controls their own character. Only solo practice lets you switch sides with **T**. The host can set the guessing time to **2–10 seconds**. Voice settings are unchanged.
+**Multiplayer uses the same three physical bowls.** Everyone can see the ring on the floor. Only eligible rats inside see the exclamation mark and hear the warning. Each player controls their own character. Only solo practice lets you switch sides with **T**. The host can set the guessing time to **2–10 seconds**. Voice settings are unchanged.
 
 ### Tarot Reader
 
 Open **Rat roles**, press **Page Down** and choose **Tarot Reader** in the fifth row. The drill starts in random mode.
 
 1. Press **T**, or open **H** and select **Choose card**. Choose from 15 cards and a random option in a 4 × 4 grid. Click it or use the arrow keys and **Enter** to restart the drill. Press **Esc** to go back without changing your choice.
-2. Choose **The Sun**. Aim at your nearby ally and press **F** when you see **Draw for ally**. Their Fullness bar should fill up. Press **R** to retry the same card. Press **G** to move the ally away or look away to try it on yourself.
-3. Press **G** again outside the cage to bring the ally back. Your aim when you press **F** determines who gets the card. Wait for the cooldown or open **H** and choose **End cooldown**. Switching to another drill resets card selection to random.
+2. Choose **The Sun**. Move within **0.25 m** of your ally, measured from center to center. Aim at their body and press **F** when you see **Draw for ally**. Their Fullness bar should fill up. Press **R** to retry the same card and look away to draw for yourself.
+3. Wait for the cooldown or open **H** and choose **End cooldown**. Aim at your ally and back away until **Draw for ally** changes to **Draw for self**. Outside the cage, press **G** to move your ally away or bring them back. Switching to another drill resets card selection to random.
 
 | Card | What to try |
 | --- | --- |
 | The Hanged Man | Draw outside the cage to move the recipient inside. Retry and press **Y** to put yourself and the ally inside. Draw again to move the recipient out |
 | The Hierophant | You and your ally start inside the cage. Press **F** to open the door, then run out. Retry and press **Y** to move outside with your ally. Another rat stays inside. Press **F** to open the door from outside. You need a closed door and at least one live rat inside |
-| Death | Look away from your ally and press **F** to draw for yourself. After your first death, wait until you control your ghost and press **F** again. If you miss The Angel, use the revival circle or press **R** to retry |
+| Death | Look away from your ally and press **F** to draw for yourself. After your first death, press **F** as soon as you see **Draw to revive**. If you get The Fool, wait for the draw cooldown and press **F** again, or use the revival circle |
 | The World | Check revealed tasks with **Tab**, then draw. Retry or switch drills to restore the tasks, stars and score |
 | The Angel | Solo practice has no ally ghosts. Press **T** to choose another card. In multiplayer, The Angel revives one randomly chosen dead teammate who is still online and controlling their ghost. The revival circle can stay unlit |
 
@@ -525,7 +525,7 @@ If your chosen card cannot take effect, it stays selected and no cooldown starts
 
 Solo practice uses the default opening odds even if the multiplayer host changed **Draw chances**. The Hierophant, Death, The Angel and The World each have 2%, The Tower and The Devil 3% each, The Fool 4%, The Sun and The Moon 6% each, The Hanged Man 8%, Wheel reversed 10%, Wheel upright, The Lovers and The Star 12% each, and The Magician 16%.
 
-After your first death as a Tarot Reader, press **F** as a ghost to draw once for yourself. Solo practice gives you a 2% chance to revive, regardless of your card selection. Multiplayer uses the host’s Angel chance. The Angel appears first and flips to The Fool if you fail. There is no redraw. Reviving first also uses the chance. You cannot try again after a second death. A Wildcard uses the skill they had when they first died. A Tarot Reader can draw a card and a Medium can claim a body.
+**After your first death as a Tarot Reader, press F as soon as you control your ghost.** You can draw even if your last draw in life is still on cooldown. The Angel appears first. If it stays, you revive on the spot. If it flips to The Fool, you can try again after the normal draw cooldown. Each attempt has a **2%** chance of success in solo practice, regardless of your card selection. Multiplayer uses the host’s Angel chance. Once you revive by any means, you cannot draw as a ghost again that round. A Wildcard uses the skill they had when they first died. A Tarot Reader can draw a card and a Medium can claim a body.
 
 You can also draw in the cage when awake, empty-handed and between timed actions. Pressing **F** while held still counts toward a struggle. In multiplayer, the rat team, the Mole and ordinary ghosts see the card. A living Mole can receive a card. The chef receives no card. **The Tower** still alerts the chef to the rat’s location. Everyone who sees the card can read who drew it and for whom. The effect names the rats who swapped places, the teammate you teleported to or the player who came back to life. **The Lovers · Split Fullness** tells each partner how much they gave or received. If the amount rounds to zero, it says you and your partner are equally full. Other viewers see both names without the amount.
 
@@ -543,11 +543,11 @@ Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a 
 | --- | --- | --- |
 | 18 | Blood Moon | The lights pulse just before the thunder. Once they go out, find the windows with red moonlight and move while it is dark. Practice is muted by default. |
 | 20 | Mirror Hall | Look up at the upside-down room, find yourself and anyone behind the bar, then guard the crossing below. |
-| 21 | Sinking Bistro | Walk north to the water. As waves cover the camera, a teal tint and gentle sway fade in. They fade out as the camera surfaces. Switch to the chef and watch the splashes as you wade in. |
+| 21 | Sinking Bistro | Walk north to the water. As waves cover the camera, a teal tint and gentle sway fade in. They fade out as the camera surfaces. Try crossing the waterline in the tunnel under the west hall. Switch to the chef and watch the splashes as you wade in. |
 | 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |
 | 23 | Unfinished Diner | Wait for a half to turn white, run straight through the bar and tables, then reach in as chef. |
 
-In solo practice, we ran checks under both the regular and holiday themes. Sinking Bistro passed 33 checks per theme and Unfinished Diner passed 72 per theme. We also tested all five layouts with [two copies of the game on one PC](../../docs/first-night.md#五张整厅图). None has been tested over Steam on separate PCs.
+In solo practice, we ran checks under both the regular and holiday themes. The [earlier Sinking Bistro checks](../../docs/verification.md#沉船餐厅) predate the flooded tunnels. Unfinished Diner passed 72 checks per theme. We also tested all five layouts with [two copies of the game on one PC](../../docs/first-night.md#五张整厅图). None has been tested over Steam on separate PCs.
 
 #### Twin Passages
 
@@ -683,7 +683,7 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 
 | Drill | What to try |
 | --- | --- |
-| Gunslinger · Solo range | Left-click to shoot. You have 10 seconds and four shots. A hit grants two regular bullets. Unused bonus bullets are removed on retry or exit. If you lose, wait out the 1.5-second stun and pick up your gun or recall it empty-handed with Left Shift or RT. A successful recall starts a 90-second cooldown |
+| Gunslinger · Solo range | Left-click to shoot. You have 10 seconds and four shots. A hit grants two regular bullets. Unused bonus bullets are removed on retry or exit. If you lose, wait out the 1.5-second stun and pick up your gun or recall it empty-handed with Left Shift or RT. A successful recall starts a 90-second cooldown. In multiplayer, you can recall the gun from a ghost. A living rat holding it blocks recall |
 | Exile · Lava Jump Rope | Survive 15 sweeps. Press Y for Gap Jump and jump between the ropes. T changes speed. Press G to give up |
 | Exile · Memory & Tempo | Repeat sets of 3, 5 and 7 directions after they disappear. Press G for Tempo to match 4, 6 and 8 cues. Release all movement keys or center the stick between inputs |
 | Carry or struggle → Struggle | Tap F twice while held to pull the chef off course. With Burst ready and no chef immunity, a Brawler escapes after 8 valid presses (4 tugs). An early second tap leaves the bar half full. A new grab resets the count. V switches sides |
@@ -827,10 +827,10 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 | 追加参数 | 检查范围 | 完成标记 |
 | --- | --- | --- |
-| `-ratlab-bowls-check` | [单人实物三碗](BowlRoundChecks.cs)核对按住 **D** 换边时碗保持不动，松开再按才能推碗。厨师走近揭碗后再次按键抓鼠。分别试揭碗超时、揭空、揭对后鼠逃走、实际抓住，查回场与清理 | `BOWLS CHECKS COMPLETE failures=0` |
+| `-ratlab-bowls-check` | [单人实物三碗](BowlRoundChecks.cs)核对落圈后捡起奶酪会收圈并冷却 2 秒，抽中鼠才进入完整冷却。按住 **D** 换边时碗保持不动，松开再按才能推碗。分别试揭碗超时、揭空、揭对后鼠逃走、实际抓住，查回场与清理 | `BOWLS CHECKS COMPLETE failures=0` |
 | `-ratlab-tarot-check` | [塔罗师](TarotChecks.cs)检查笼内外自抽与代抽、被抱挣扎、持物与超距拒绝、牌面可见范围、恋人分摊、4 秒牌面、30 秒冷却和换课清理。[牌组检查](TarotDeckChecks.cs)另核对 100 个抽取值、愚者的 14 种假面和八种特殊牌。练习选牌按[练习计划](../../docs/playtest.md#开发版单人练习)逐项核对 | `TAROT CHECKS COMPLETE failures=0` |
 
-要单查[首次死亡后的翻牌](TarotLastChecks.cs)，在 `-ratlab-tarot-check` 后加 `-ratlab-tarot-last-only`。先看法阵复活，再看持物幽灵按 **F** 抽到天使或愚者。核对手中物品、新鼠位置、第二次死亡和换课清理。
+要单查[首次死亡后的翻牌](TarotLastChecks.cs)，在 `-ratlab-tarot-check` 后加 `-ratlab-tarot-last-only`。先看法阵复活，再看持物幽灵按 **F** 直接抽到天使，或先抽到愚者、等冷却结束再按 **F** 抽到天使。确认冷却中重发无效，复活后沿用生前剩余的冷却时间。另查手中物品、新鼠位置、第二次死亡和换课清理。
 
 要看「恋人」翻牌前后的本机开销，可在塔罗师检查上加 `-ratlab-tarot-perf`。对照 [TarotPerf](TarotPerf.cs) 的各阶段采样，`LateUpdate` 计时不含后续画布渲染。
 

@@ -89,7 +89,7 @@ goal.duel	10 秒 4 发，打中赢子弹，打空掉枪眩晕	4 shots in 10s. Hi
 goal.dive	低头加速、抬头拉升，按 Y 换手感	Hold Jump to dive for speed and pull up. Press Y to switch.
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
 goal.wisp	越慢越淡，按趴下键静步，读条越久越显眼	Slow down to fade, press Prone to sneak. Actions reveal you.
-goal.tarot	按 T 选牌，对准队友替它抽，移开准星给自己抽	Press T to choose. Aim at a teammate to draw for them or look away for yourself.
+goal.tarot	按 T 选牌，贴近并对准队友替它抽，移开准星给自己抽	Press T to choose. Aim at an ally up close, or look away to draw for yourself.
 goal.sprint	放出分身，或按 Y 躲碗里放出假碗	Send decoys, or press Y to try decoy bowls.
 goal.mirror-swap	放出分身，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
 goal.decoy-burst	第三人称观察 6 只分身向反方向转身	Watch 6 decoys turn opposite you in third person.
