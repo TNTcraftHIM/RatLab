@@ -18,7 +18,7 @@ host.fast-poison	快速下药	Quick poisoning
 host.cage	厨师可搬空笼	Move empty cage
 host.cage-hunger	笼内饥饿加速	Cage hunger multiplier
 host.carry	大房抱鼠加速	Carry speed boost
-host.task-kick	厨师能踹任务	Chef can kick tasks
+host.task-kick	任务回退	Undo rat tasks
 page.rats	老鼠职业	Rat roles
 page.chefs	厨师流派	Chef styles
 page.common	厨师通用	Chef utilities
@@ -55,7 +55,7 @@ chef.draw	开局从 3 种流派里选 1 种，超时用第一种。牧羊人至�
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
 chef.carry	抱着鼠时走得更利索。开局鼠越多，加得越多，3 只及以下不加。	You move off faster while carrying a rat. More starting rats, bigger boost. None at 3 or fewer.
 chef.cage	职业局默认都能搬笼。空手对准关好的空笼，按住交互键。	All chefs can move cages by default. Aim empty-handed at a closed empty cage and hold Use.
-chef.task-kick	关水龙头或酒头就算一脚。空手对准服务铃、纸架或电脑，长按使用键 1 秒。同一任务依次退当前进度的 1/2、1/4、1/8……	Shut off a faucet or beer tap. At the bell, paper dispenser or computer, hold Use for 1s empty-handed. Each task loses 1/2 of its current progress, then 1/4, then 1/8…
+chef.task-kick	厨师能把做到一半的任务退回去一截，关掉水龙头和酒头也算一次。同一项任务每多退一次，效果减半。	The chef can set a half-finished task back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last.
 chef.cage-hunger	被厨师送进笼子，饿得更快：第一次 2 倍，第二次 4 倍，第三次起 6 倍。出笼就恢复，死后复活重新算。	Caged by the chef, you get hungry faster: ×2 the first time, ×4 the second, ×6 after that. Normal outside. Reviving starts the count again.
 map.sites	有 {0} 种摆法。	{0} possible setups.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
