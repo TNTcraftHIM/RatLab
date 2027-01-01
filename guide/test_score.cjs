@@ -87,7 +87,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "放逐者", "跳缝和方向挑战各半", "方向挑战分记单和跟按", "第三次回场", "每次失误扣 20% 饱食度",
     "低头俯冲", "抬头或后拉升高", "按一下 C 或 L3 进入静步", "速度减半，没有脚步声",
     "开始约 27%，一半约 58%，读完 100%",
-    "枪手", "Gunslinger", "必须持枪，空枪也行", "按住左 Shift 或 RT 瞄准，鼠身上有白圈时松开", "10 秒内最多 3 发",
+    "枪手", "Gunslinger", "必须持枪，空枪也行", "按住左 Shift 或 RT 瞄准，鼠身上有白圈时松开", "10 秒内最多 4 发",
     "原版装弹时，持枪对准子弹，看到装填提示再按使用键（默认 E）",
     "空手按左 Shift 或 RT 召回手枪", "保留枪内普通子弹", "成功后才开始独立冷却，默认 90 秒，不影响决斗冷却",
     "笼内饥饿加速", "每条命单独累计", "只有厨师真正把你送进笼子才计次",
@@ -98,7 +98,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "带着替身钻鼠洞、躲进碗里", "在碗里按 F 会自动出碗并解除伪装",
     "同款假碗", "假碗不能拿，离开真碗就消失", "披物时不能互动", "再按 F 把原物放在脚边", "被抓时厨师拿走原物",
     "第一人称下假身也会直立", "真身被抱、晕倒或死亡时，剩余假身一起消失",
-    "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "命中赢得 2 发普通子弹", "三发全空或超时，厨师回场后眩晕 1.5 秒", "原枪掉在脚边，已装的子弹保留",
+    "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "命中赢得 2 发普通子弹", "子弹全空或超时，厨师回场后眩晕 1.5 秒", "原枪掉在脚边，已装的子弹保留",
     "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
     "「连按两次 F 挣扎」。", "提示还差几次", "2 秒内当前水平推力提高 35%", "主动解除不加速",
     "每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开", "回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒",
@@ -407,12 +407,12 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(gunslinger.play, /细红线.*露在外面的身体.*白圈.*准星正中的鼠优先.*隔着墙.*只有你自己看得见.*圈收紧.*没瞄到.*不扣冷却/);
   assert.match(exiler.play, /12 米内的一处.*光圈.*当场带走.*留 0\.5 秒.*隔着墙的不算.*光圈一落下就进冷却，放空时剩余冷却减半/);
   assert.match(exiler.counter, /三次失误判负或超时.*只有原放逐者.*固定 3 秒.*不跟踪.*不造成眩晕.*本次剩余冷却减半.*通关时原放逐者只收到回场提示，取消不提示/);
-  assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*才开始冷却.*10 秒内最多 3 发.*偏一点点也算打中/);
-  assert.match(gunslinger.counter, /活着回各自原地.*命中赢得 2 发普通子弹.*优先装进枪里.*空手.*脚边.*三发全空或超时无奖励.*眩晕 1\.5 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);
+  assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*才开始冷却.*10 秒内最多 4 发.*偏一点点也算打中/);
+  assert.match(gunslinger.counter, /活着回各自原地.*命中赢得 2 发普通子弹.*优先装进枪里.*空手.*脚边.*子弹全空或超时无奖励.*眩晕 1\.5 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);
   const english = html.match(/<details lang="en">([\s\S]*?)<\/details>/)[1];
   assert.match(english, /Versus roles on the Match tab.*Gunslinger.*on the Chef tab/);
   assert.ok(english.includes("All eight chef styles are enabled by default."));
-  assert.match(english, /must hold the pistol.*empty[\s\S]*10 seconds and 3 shots.*last shot.*miss all three shots or run out of time.*stunned for 1\.5 seconds.*drop the pistol.*loaded rounds stay/);
+  assert.match(english, /must hold the pistol.*empty[\s\S]*10 seconds and 4 shots.*last shot.*miss every shot or run out of time.*stunned for 1\.5 seconds.*drop the pistol.*loaded rounds stay/);
   assert.match(english, /3\.0 m\/s.*under the long table.*barrels and crates on either side/);
   assert.match(english, /return alive to their starting spots.*two regular bullets.*one in hand.*both land at your feet/);
   assert.match(html, /Trickster<\/b>.*Six decoys.*first person.*grabbed, stunned or killed.*3 seconds.*35%/);

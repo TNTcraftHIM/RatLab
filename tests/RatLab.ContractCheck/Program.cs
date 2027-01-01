@@ -3327,7 +3327,7 @@ static void CheckTuning(ModuleDefinition plugin)
     Calls(Method("Session", "ValidDuel"), Method("DuelState", "get_Valid").FullName);
     var shots = Method("Gunslinger", ".cctor").Body.Instructions.Single(i => i.Operand is "shots");
     Require(plugin.GetType("RatLab.Advanced.DuelState").Fields.Single(f => f.Name == "MaxShots").Constant is (byte)maxShots &&
-        new[] { shots.Next, shots.Next.Next, shots.Next.Next.Next }.Select(LoadInt).SequenceEqual(new[] { 3, 1, maxShots }) &&
+        new[] { shots.Next, shots.Next.Next, shots.Next.Next.Next }.Select(LoadInt).SequenceEqual(new[] { 4, 1, maxShots }) &&
         new[] { ("DuelState", "Ammo"), ("DuelRequest", "Shot") }.All(limit => Method(limit.Item1, "get_Valid").Body.Instructions.Any(i =>
             i.Operand is FieldReference f && f.Name == limit.Item2 && LoadInt(i.Next) == maxShots)) &&
         new[] { "ValidRoles", "ValidDuel", "ValidStruggle" }.All(name => !Method("Session", name).Body.Instructions.Any(i =>

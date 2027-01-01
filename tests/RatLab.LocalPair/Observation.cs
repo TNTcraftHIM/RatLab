@@ -56,7 +56,7 @@ public sealed partial class PairProbe
         ("Gambler", "range", 9, 3), ("Gambler", "time", 7, 2), ("Gambler", "cooldown", 53, 17),
         ("Medium", "rest", 0, 10),
         ("Puppeteer", "cost", 7, 9), ("Puppeteer", "drain", 13, 20), ("Puppeteer", "cooldown", 27, 42),
-        ("Gunslinger", "recall-cooldown", 137, 30), ("Gunslinger", "time", 10, 10), ("Gunslinger", "shots", 3, 3), ("Gunslinger", "stun", 15, 15)
+        ("Gunslinger", "recall-cooldown", 137, 30), ("Gunslinger", "time", 10, 10), ("Gunslinger", "shots", 4, 4), ("Gunslinger", "stun", 15, 15)
     };
 
     private static void InstallObservers(Harmony harmony)

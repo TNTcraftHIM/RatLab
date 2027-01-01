@@ -55,6 +55,6 @@ cooldown = 42
 
 [gunslinger]
 time = 10
-shots = 3
+shots = 4
 stun = 15
 recall-cooldown = 30

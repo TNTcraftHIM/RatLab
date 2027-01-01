@@ -256,7 +256,7 @@ internal static class NativeFloodSurface
     // 这个构建里只有原版水洼和马桶水用到的那几种折射，开关要和水洼一模一样，少一个就没有效果。HDRP 的扭曲没有开。
     private static void Refract()
     {
-        _ripples = Bumps();
+        _ripples = Bumps("RatLab · Flood ripples", Ripples);
         _water.EnableKeyword("_NORMALMAP");
         _water.EnableKeyword("_REFRACTION_PLANE");
         // 1 是平板那种折射。
@@ -274,11 +274,12 @@ internal static class NativeFloodSurface
         _water.SetFloat("_CullModeForward", (float)CullMode.Back);
     }
 
-    private static Texture2D Bumps()
+    /// <summary>几道斜着的正弦波叠成的法线贴图，四边接得上。</summary>
+    internal static Texture2D Bumps(string name, (int Across, int Along, float Shift)[] waves)
     {
         var map = new Texture2D(RippleSize, RippleSize, TextureFormat.RGBA32, true, true)
         {
-            name = "RatLab · Flood ripples",
+            name = name,
             hideFlags = HideFlags.DontSave,
             wrapMode = TextureWrapMode.Repeat,
             anisoLevel = 8
@@ -288,9 +289,9 @@ internal static class NativeFloodSurface
         {
             float u = i % RippleSize / (float)RippleSize, v = i / RippleSize / (float)RippleSize;
             var lean = Vector2.zero;
-            foreach (var (across, along, shift) in Ripples)
+            foreach (var (across, along, shift) in waves)
                 lean += new Vector2(across, along).normalized * Mathf.Cos(2f * Mathf.PI * (across * u + along * v) + shift);
-            var normal = new Vector3(lean.x / Ripples.Length, lean.y / Ripples.Length, 1f).normalized;
+            var normal = new Vector3(lean.x / waves.Length, lean.y / waves.Length, 1f).normalized;
             pixels[i] = new Color(normal.x * .5f + .5f, normal.y * .5f + .5f, normal.z * .5f + .5f, 1f);
         }
         map.SetPixels(pixels);

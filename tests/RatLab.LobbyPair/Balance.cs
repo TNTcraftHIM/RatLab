@@ -78,7 +78,7 @@ public sealed partial class TrioProbe
         return NoteFromCatalog("gunslinger:gunslinger.note") &&
             RoleSkillSteps("gunslinger", false,
                 ("time", "duel-time", 10, 1),
-                ("shots", "duel-shots", 3, 1),
+                ("shots", "duel-shots", 4, 1),
                 ("stun", "duel-stun", tenths, 10),
                 ("recall-cooldown", "gun-recall-cd", 90, 1)) &&
             RowPinState(RoleStepLabel("gunslinger", "stun", "duel-stun"), tenths != 15, "1.5");

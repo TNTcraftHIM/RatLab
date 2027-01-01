@@ -606,18 +606,18 @@ internal static partial class Scenarios
         Pick("Gunslinger");
         string gunNote = Registered("Gunslinger").Words["gunslinger.note"];
         Require(UiProbe.Notes.Contains(gunNote) &&
-            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3 &&
+            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 4 &&
             UiProbe.Steps["Stun on loss (s)"] == 15 && UiProbe.Scales["Stun on loss (s)"] == 10 &&
             UiProbe.Steps["Gun recall cooldown (s)"] == 90 && Draw("Gun recall cooldown (s)+") &&
             Skill("gunslinger.recall-cooldown").Value == 91 &&
             Draw("Duel time limit (s)+") && Draw("Duel shots+") && Draw("Stun on loss (s)-"),
             "the English Gunslinger pane edits recall, duel time, shots and fractional stun");
         Draw();
-        Require(UiProbe.Steps["Duel time limit (s)"] == 11 && UiProbe.Steps["Duel shots"] == 4 && UiProbe.Steps["Stun on loss (s)"] == 14,
+        Require(UiProbe.Steps["Duel time limit (s)"] == 11 && UiProbe.Steps["Duel shots"] == 5 && UiProbe.Steps["Stun on loss (s)"] == 14,
             "the English Gunslinger pane shows the edited duel time, shots and stun");
         ResetEntry();
         Require(UiProbe.Steps["Gun recall cooldown (s)"] == 90 && UiProbe.Steps["Stun on loss (s)"] == 15 &&
-            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3,
+            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 4,
             "resetting Gunslinger restores all four numbers");
         Pick("Echo");
         var echoWords = Registered("Listen").Words;

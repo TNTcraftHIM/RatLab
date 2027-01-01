@@ -264,7 +264,7 @@ The host can adjust these defaults for the next round.
 | Wisp | Visibility at rest is 10%. |
 | Shaman | Lightning cooldown is 90s (range 10–180). After dropping something, the chef is stunned for 1s (range 0–2). |
 | Phantom | Fading out and reappearing take 1.5s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1s burst that peaks at +50%. Cooldown is 8s. |
-| Gunslinger | A duel lasts 10s with 3 shots. A hit earns 2 regular bullets and halves the remaining duel cooldown. On defeat the chef drops the gun and is stunned for 1.5s. Gun recall has a separate 90s cooldown. |
+| Gunslinger | A duel lasts 10s with 4 shots. A hit earns 2 regular bullets and halves the remaining duel cooldown. On defeat the chef drops the gun and is stunned for 1.5s. Gun recall has a separate 90s cooldown. |
 | Exiler | The ring is 2 rat widths across and stays for 0.5s. The challenge lasts up to 30s. Each mistake costs 20% Fullness. |
 | Shepherd | **Teleport window after ping (s)** defaults to 3 (range 1–10). Food cuts the Mole’s remaining ping cooldown by half of the Fullness it restores. **Speed to ping, empty-handed (%)** defaults to 25%. |
 | Echo | Warn for 0.5s and listen for up to 2.5s. Strike again from the first footstep until 6s after listening was due to end. The second strike warns for 0.4s, roots for 1.2s and adds 5s to cooldown. |
@@ -401,7 +401,7 @@ Neither player can be in a timed interaction. Wait for the cooldown and the resu
 
 A yellow wet-floor sign stands where each player left, with the time remaining around its icon. Others can pass through the signs but cannot interact with them. The rat drops its carried item at that spot. Everyone else keeps playing in the restaurant. In the duel room both players keep control of their characters. Neither can use role abilities.
 
-- **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. A shot that just misses the rat still counts, but cover blocks it. These shots never use your regular bullets. Unused duel shots expire.
+- **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 4 shots**. A shot that just misses the rat still counts, but cover blocks it. These shots never use your regular bullets. Unused duel shots expire.
 - **Rat** — You run at 3 m/s. Slip under the long prep table in the center or double back around the barrels and stacked crates on either side. Dodge every shot or run out the clock to win.
 
 A hit wins the duel, even on the last shot. Both players stop for **0.3 seconds** and the chef can’t fire again. Then both return alive to their starting spots. The chef earns **2 regular bullets**. They load directly into the gun if held. The chef's remaining duel cooldown is cut in half. Duel hits do not kill rats or count toward kill achievements.

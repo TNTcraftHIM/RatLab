@@ -249,12 +249,12 @@ public class CooldownsTests
         Assert.Equal("self.gunslinger.recall", recall.GetProperty("resourceKey").GetString());
         Assert.Contains("90 秒", recall.GetProperty("cost").GetString());
         var duel = moves["gunslinger.duel"];
-        Assert.Contains("10 秒内最多 3 发", duel.GetProperty("trigger").GetString());
+        Assert.Contains("10 秒内最多 4 发", duel.GetProperty("trigger").GetString());
         Assert.Contains("2 发普通子弹", duel.GetProperty("trigger").GetString());
         var effects = duel.GetProperty("atoms").EnumerateArray().ToDictionary(
             atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
         Assert.Contains("2 发普通子弹", effects["give_round"]);
-        const string loss = "三发全空或超时，厨师回场后眩晕 1.5 秒";
+        const string loss = "子弹全空或超时，厨师回场后眩晕 1.5 秒";
         Assert.Contains(loss, effects["stun_chef"]);
         Assert.Contains("保留已装弹药", effects["drop_gun"]);
         string cost = duel.GetProperty("cost").GetString();
