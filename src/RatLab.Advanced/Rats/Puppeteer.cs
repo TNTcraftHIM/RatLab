@@ -66,13 +66,19 @@ internal sealed class Puppeteer : RoleLogic
 internal sealed class PuppeteerView : RoleView
 {
     private bool _worn;
+    private NetworkObject _target;
+    private bool _propTarget;
 
     private bool Prop => Rat && Puppet.IsPropActor(Rat);
     private bool Worn => Prop || (Rat && Puppet.IsActor(Rat));
 
-    // 披着时指身上这件或这只，提示靠它写名字。按下时 OnPress 会清空，照旧是解除。
-    protected override NetworkObject Target() => !Rat ? null : Prop ? Puppet.Prop.NetworkObject :
-        Worn ? Puppet.Shell.NetworkObject : Puppet.PreviewObject(Rat);
+    // 按键、提示和动作名共用本帧这次选人。披着时显示身上那件或那只，按下时再清空目标解除。
+    protected override NetworkObject Target()
+    {
+        _target = !Rat ? null : Prop ? Puppet.Prop.NetworkObject :
+            Worn ? Puppet.Shell.NetworkObject : Puppet.PreviewObject(Rat, out _propTarget);
+        return _target;
+    }
 
     protected override bool OnPress(ref NetworkObject target)
     {
@@ -102,10 +108,10 @@ internal sealed class PuppeteerView : RoleView
     // 没有目标时技能条右侧已经写了，上面一行留空。
     protected override string Blocked() => !Rat || Worn ? null :
         !Puppet.CanPay(Rat.HungerAmountVar.Value) ? "puppeteer.hungry" :
-        !Puppet.PreviewTarget(Rat, out _) ? "" : null;
+        !_target ? "" : null;
 
     protected override string Hint() => !Rat ? null : Worn ? "puppeteer.active" :
-        Wait <= 0f && Puppet.PreviewTarget(Rat, out _) ? "puppeteer.target" : null;
+        Wait <= 0f && _target ? "puppeteer.target" : null;
 
     protected override string Status()
     {
@@ -113,7 +119,7 @@ internal sealed class PuppeteerView : RoleView
             return Puppeteer.Text[Prop ? "puppeteer.drop-item" : "puppeteer.drop"];
         if (Wait > 0f || !Rat || !Puppet.CanPay(Rat.HungerAmountVar.Value))
             return null;
-        return Puppeteer.Text[!Puppet.PreviewTarget(Rat, out bool prop) ? "puppeteer.no-target" : prop ? "puppeteer.wear-item" : "puppeteer.action"];
+        return Puppeteer.Text[!_target ? "puppeteer.no-target" : _propTarget ? "puppeteer.wear-item" : "puppeteer.action"];
     }
 
     // 平时和披着时都画饱食度，发动和维持都靠它。冷却时照常倒数。

@@ -100,10 +100,16 @@ internal static partial class RoomChecks
             try
             {
                 ally.ControllingClientIdVar.Value = Exercises.VesselSeat;
-                ally.TeleportTo(rat.CharacterController.transform.position + eye.right * .45f, home.rotation);
+                var forward = Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized;
+                var offset = forward * Exercises.TarotSpacing;
+                var origin = rat.CharacterController.transform.position;
+                ally.TeleportTo(origin + offset, Quaternion.LookRotation(-forward));
                 Physics.SyncTransforms();
-                Check("the aimed food takes priority over the nearby ally", Puppet.HasPropTarget(rat));
-                eye.rotation = Quaternion.Euler(0, 180, 0) * aim;
+                Check("the aimed food takes priority over the aimed ally", PuppetRayHits(rat, ally) && Puppet.HasPropTarget(rat));
+                // 同一帧把陪练移到身后，转身对准它。原版此时还没清掉食物候选。
+                ally.TeleportTo(origin - offset, Quaternion.LookRotation(forward));
+                Physics.SyncTransforms();
+                eye.LookAt(DuelHitbox(ally).bounds.center);
                 Cast(rat);
                 Check("a same-frame turn cannot redirect the stale pickup to the ally or charge the pilot",
                     rat.PossibleInteractables.Contains(item) && !Puppet.Prop && !Puppet.Active && !rat.HeldObject &&
@@ -111,7 +117,7 @@ internal static partial class RoomChecks
                 // 下一帧原版刷新候选后，同位置的队友确实能被选中。
                 yield return null;
                 Check("the same ally is eligible after the pickup candidate clears", !rat.PossibleInteractables.Contains(item) &&
-                    Puppet.PreviewTarget(rat, out bool prop) && !prop);
+                    PuppetRayHits(rat, ally) && Puppet.PreviewTarget(rat, out bool prop) && !prop);
             }
             finally
             {

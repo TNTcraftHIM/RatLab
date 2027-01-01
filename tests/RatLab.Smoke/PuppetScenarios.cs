@@ -8,14 +8,24 @@ internal static partial class Scenarios
 {
     private static readonly Job[] PuppetDrill = { Job.Puppeteer, Job.Fighter, Job.Scout, Job.Magician };
 
+    // GunTarget snapshots the bounds. Refresh every body on the ray when the rats move.
+    private static void AimPuppetAt(RatController target, float distance = .2f)
+    {
+        Runner.FirstPersonCameraPosition.position = Runner.CharacterController.bounds.center;
+        Runner.FirstPersonCameraPosition.forward = new Vector3(1);
+        target.CharacterController.transform.position = Runner.FirstPersonCameraPosition.position +
+            new Vector3(distance) - Vector3.up * target.CharacterController.WorldExtents.y;
+        GunRange.Objects = Game.RatControllers.Where(rat => rat != Runner).Select(GunTarget).ToArray();
+    }
+
     private static void CheckPuppet()
     {
         SeatPlayers(4, 4);
         EnterLobby(1040);
         StartRound(1041, PuppetDrill, ChefStyle.Listen);
-        Fighter.CharacterController.transform.position = new Vector3(.1f);
-        Scout.CharacterController.transform.position = new Vector3(.2f);
+        Scout.CharacterController.transform.position = new Vector3(.25f);
         Other.CharacterController.transform.position = new Vector3(5);
+        AimPuppetAt(Fighter);
         void Reject(string reason)
         {
             Tick(Time.time + .125f);
@@ -45,6 +55,7 @@ internal static partial class Scenarios
         var meal = PickFood(Fighter, 1046, .25f, instant: false);
         var cheese = meal.PickupInteractable;
         Scout.CharacterController.transform.position = new Vector3(3);
+        AimPuppetAt(Fighter);
         cheese.HeldByVar.Value = new(Scout);
         Reject("an item held by a different rat cannot be removed to start the disguise");
         Require(cheese.HeldBy == Scout && Fighter.HeldObject == cheese && cheese.Drops == 0,
@@ -62,7 +73,8 @@ internal static partial class Scenarios
             "rejected pairing cannot release the food or interrupt eating");
         meal.StopInteract(Fighter);
         cheese.Drop(Fighter);
-        Scout.CharacterController.transform.position = new Vector3(.2f);
+        Scout.CharacterController.transform.position = new Vector3(.25f);
+        AimPuppetAt(Fighter);
         var door = new CageDoorInteractable();
         UiProbe.Interactables = new Interactable[] { door };
         door.StartInteract(Runner);
@@ -70,12 +82,18 @@ internal static partial class Scenarios
         door.StopInteract(Runner);
         door.StartInteract(Fighter);
         var cargo = CarryForMove(Scout, 1047, sign: true);
+        Runner.PressTaunt();
+        Require(Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1 &&
+            door.InteractingPlayer == Fighter && door.IsTimingVar.Value && Scout.HeldObject == cargo && cargo.Drops == 0,
+            "a timer starting on the front rat before LateUpdate cannot redirect the press to the rat behind it");
+        Fighter.CharacterController.transform.position = Vector3.forward * .2f;
+        AimPuppetAt(Scout, .25f);
         Tick(1042);
         Runner.PressTaunt();
         Require(Last(Chef).PuppetActor == Runner.NetworkObjectId && Last(Fighter).PuppetShell == Scout.NetworkObjectId &&
             Last(Runner).PuppetShell == Scout.NetworkObjectId && door.InteractingPlayer == Fighter && door.IsTimingVar.Value,
-            "a busy nearest teammate is skipped without cancelling their interaction");
-        RequireLeftBehind(cargo, Scout, new Vector3(.2f));
+            "aiming at the other teammate leaves the nearer rat's interaction running");
+        RequireLeftBehind(cargo, Scout, new Vector3(.25f));
         door.StopInteract(Fighter);
         UiProbe.Interactables = Array.Empty<Interactable>();
         Require(Almost(Runner.HungerAmountVar.Value, .95f) && Scout.HungerAmountVar.Value == 1 &&
@@ -128,6 +146,7 @@ internal static partial class Scenarios
             "the released passenger regains normal interaction immediately");
         door.StopInteract(Scout);
         item.Drop(Scout);
+        AimPuppetAt(Scout);
         Tick(1061.875f);
         sent = Bus.Sent.Count;
         Runner.PressTaunt();
@@ -153,11 +172,13 @@ internal static partial class Scenarios
         CheckPuppetCosts();
         CheckPuppetCleanup();
         CheckPuppetTarget();
+        CheckPuppetRequest();
         CheckPuppetBowl();
         CheckPuppetEscape();
         CheckPuppetGrabBoostRegression();
         CheckPuppetRotationRelease();
         CheckStunnedPassenger();
+        GunRange.Objects = null;
     }
 
     private static void CheckStunnedPassenger()
@@ -175,8 +196,8 @@ internal static partial class Scenarios
             SeatPlayers(3, 3);
             traps.Value = enhanced;
             StartRound(Time.time + 1, new[] { Job.Puppeteer, Job.Fighter, Job.None }, ChefStyle.Listen);
-            Fighter.CharacterController.transform.position = new Vector3(.2f);
             Scout.CharacterController.transform.position = new Vector3(3);
+            AimPuppetAt(Fighter);
             Fighter.RatStateVar.Value = RatController.RatState.Stunned;
             if (observe)
                 Tick(Time.time + .5f);
@@ -277,13 +298,25 @@ internal static partial class Scenarios
         EnterLobby(Time.time + 1);
         SeatPlayers(2, 2);
         StartRound(Time.time + 1, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
-        Fighter.CharacterController.transform.position = new Vector3(.751f);
+        AimPuppetAt(Fighter, .251f);
         Require(!Available(), "a teammate just outside reach cannot enable disguise");
         Runner.PressTaunt();
         Require(Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1,
             "a taunt with no target costs nothing");
-        Fighter.CharacterController.transform.position = new Vector3(.75f);
+        AimPuppetAt(Fighter, .25f);
         Require(Available(), "a live teammate on the exact reach boundary enables disguise");
+        Runner.EmoteIndexVar.Value = 1;
+        RejectStart("an emote without a crosshair cannot use the previous eye direction");
+        Runner.EmoteIndexVar.Value = -1;
+        Runner.FirstPersonCameraPosition.forward = Vector3.forward;
+        RejectStart("a point-blank teammate outside the crosshair cannot be worn");
+        AimPuppetAt(Fighter);
+        GunRange.Objects = new[] { GunTarget(Fighter), new Collider
+        {
+            bounds = new Bounds(Runner.FirstPersonCameraPosition.position + new Vector3(.05f), Vector3.one * .02f)
+        } };
+        RejectStart("an obstruction across only the eye ray blocks the disguise");
+        AimPuppetAt(Fighter, .25f);
         Physics.Wall = true;
         Require(!Available(), "a wall immediately hides an otherwise eligible target");
         Physics.Wall = false;
@@ -291,6 +324,21 @@ internal static partial class Scenarios
         Require(!Available(), "a dying teammate still in control is unavailable");
         Fighter.ControllingClientIdVar.Value = 999;
         Require(Available(), "the parked corpse can be worn");
+        Fighter.CharacterController.transform.position = new Vector3(.2f, 0, .12f);
+        var grab = GunTarget(Fighter);
+        grab.Tag = "Untagged";
+        grab.gameObject.transform.name = "GrabSize";
+        grab.bounds.extents = Vector3.one * .15f;
+        GunRange.Objects = new[] { grab, GunTarget(Fighter) };
+        RejectStart("clipping only a nearby corpse's GrabSize cannot start a disguise");
+        var extents = Fighter.CharacterController.WorldExtents;
+        Fighter.CharacterController.WorldExtents = extents * 1.5f;
+        AimPuppetAt(Fighter, .301f);
+        RejectStart("a larger corpse one millimetre outside its own contact distance is out of reach");
+        AimPuppetAt(Fighter, .30f);
+        Require(Available(), "a larger corpse is eligible at the sum of both radii plus five centimetres");
+        Fighter.CharacterController.WorldExtents = extents;
+        AimPuppetAt(Fighter, .25f);
         Fighter.RatStateVar.Value = RatController.RatState.Normal;
         Fighter.ControllingClientIdVar.Value = Fighter.OwnerClientId;
 
@@ -336,8 +384,56 @@ internal static partial class Scenarios
             "the host accepts a disguise during the local screen fade and only release remains available");
         Tick(Time.time + .125f);
         Runner.PressTaunt();
+        AimPuppetAt(Fighter);
         Require(Available() && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 19.875f,
             "after release the reachable target and remaining cooldown are independent");
+    }
+
+    private static void CheckPuppetRequest()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 0);
+        StartRound(Time.time + 1, new[] { Job.Puppeteer, Job.Fighter, Job.Scout }, ChefStyle.Listen);
+        var opening = Snapshot(Runner);
+        Scout.CharacterController.transform.position = Vector3.forward * .2f;
+        AimPuppetAt(Fighter, .25f);
+        var request = PuppetPacket(Runner, Fighter.NetworkObjectId + 1);
+        int sent = Bus.Sent.Count;
+        Fighter.CharacterController.transform.position = new Vector3(.251f);
+        Bus.Inject(Runner.OwnerClientId, request);
+        Fighter.CharacterController.transform.position = new Vector3(.25f);
+        Fighter.caged = true;
+        Bus.Inject(Runner.OwnerClientId, request);
+        Fighter.caged = false;
+        Require(Bus.Sent.Count == sent && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 &&
+            Runner.HungerAmountVar.Value == 1, "a target moving out of reach or entering a cage cannot redirect a guest's press");
+        var size = Runner.CharacterController.WorldExtents;
+        Runner.CharacterController.WorldExtents = size * .5f;
+        Bus.Inject(Runner.OwnerClientId, request);
+        Runner.CharacterController.WorldExtents = size;
+        Runner.EmoteIndexVar.Value = 1;
+        Bus.Inject(Runner.OwnerClientId, request);
+        Runner.EmoteIndexVar.Value = -1;
+        Require(Bus.Sent.Count == sent && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 &&
+            Runner.HungerAmountVar.Value == 1, "the host also rechecks the puppeteer's own size and emote state");
+        Bus.Inject(Runner.OwnerClientId, request);
+        Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId && Last(Runner).Wait == 20 &&
+            Almost(Runner.HungerAmountVar.Value, .95f), "the host wears the requested body even with another rat closer");
+
+        AsGuest(Runner, messages =>
+        {
+            AimPuppetAt(Fighter, .25f);
+            Runner.EmoteIndexVar.Value = 1;
+            InputController.instance.taunt = true;
+            Draw();
+            Require(messages.Sent.Count == 0, "a guest with no crosshair submits no disguise request");
+            Runner.EmoteIndexVar.Value = -1;
+            InputController.instance.taunt = true;
+            Draw();
+            var press = Decode<PressMessage>(messages.Sent.Single().Bytes).Read();
+            Require(press.Role == RoleKeys.Of(Job.Puppeteer) && press.TargetPlusOne == Fighter.NetworkObjectId + 1,
+                "the guest sends the aimed body even with a closer rat at the side");
+        }, opening);
     }
 
     private static void CheckPuppetTube()
@@ -345,6 +441,7 @@ internal static partial class Scenarios
         SeatPlayers(2, 2);
         EnterLobby(Time.time + .125f);
         StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
+        AimPuppetAt(Fighter);
         Runner.PressTaunt();
         var entrance = new TeleportTube { LinkedTeleporter = new TeleportTube() };
         var exit = entrance.LinkedTeleporter.TargetTransform;
@@ -520,9 +617,9 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         EnterLobby(1090);
         StartRound(1091, PuppetDrill, ChefStyle.Listen);
-        Fighter.CharacterController.transform.position = new Vector3(.75f);
-        Scout.CharacterController.transform.position = new Vector3(.751f);
+        Scout.CharacterController.transform.position = new Vector3(.251f);
         Other.CharacterController.transform.position = new Vector3(3);
+        AimPuppetAt(Fighter, .25f);
         Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId, "the exact reach boundary is eligible");
         RatLab.API.Capture.BlockGrabs(Chef, .25f);
@@ -552,6 +649,7 @@ internal static partial class Scenarios
             "only the actor gains two seconds from the real grab while the chef keeps the passenger and cooldown runs");
         CheckPuppetStep(1.35f);
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+        AimPuppetAt(Fighter);
         float hunger = Runner.HungerAmountVar.Value;
         Runner.PressTaunt();
         Require(Last(Chef).PuppetActor == 0 && Runner.HungerAmountVar.Value == hunger && Last(Runner).BoostUntil == 1093.5,
@@ -585,6 +683,7 @@ internal static partial class Scenarios
             Last(Runner).BoostUntil == 1113.25,
             "the same two-second escape applies to a captured corpse without changing its state or controller");
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+        AimPuppetAt(Fighter);
         Tick(1131.125f);
         Runner.PressTaunt();
         Require(Last(Runner).Wait == .125f && Last(Chef).PuppetActor == 0, "grabbing a corpse cannot shorten cooldown");
@@ -724,6 +823,7 @@ internal static partial class Scenarios
         {
             EnterLobby(Time.time + .125f);
             StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter, Job.Shaman }, ChefStyle.Listen);
+            AimPuppetAt(Fighter);
             Runner.PressTaunt();
             paired = Snapshot(Fighter);
             Require(Decode<Frame>(paired).PuppetShell == Fighter.NetworkObjectId, "the fighter is the live outer rat");
@@ -824,15 +924,15 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         EnterLobby(1150);
         StartRound(1151, PuppetDrill, ChefStyle.Listen);
-        Fighter.CharacterController.transform.position = new Vector3(.1f);
-        Scout.CharacterController.transform.position = new Vector3(.2f);
-        Other.CharacterController.transform.position = new Vector3(.3f);
+        Scout.CharacterController.transform.position = new Vector3(.25f);
+        Other.CharacterController.transform.position = Vector3.back * .24f;
+        AimPuppetAt(Fighter);
         var nearest = CarryForMove(Fighter, 1152);
         var farther = CarryForMove(Scout, 1153);
         Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId,
             "a farther empty-handed rat cannot displace the nearest eligible carrying teammate");
-        RequireLeftBehind(nearest, Fighter, new Vector3(.1f));
+        RequireLeftBehind(nearest, Fighter, new Vector3(.2f));
         Require(Scout.HeldObject == farther && farther.HeldBy == Scout && farther.Drops == 0,
             "scanning a second teammate does not drop that teammate's item");
         Fighter.Teleport = new TeleportTube();
@@ -847,15 +947,22 @@ internal static partial class Scenarios
             "reconnecting after the tube cannot restore a released pair");
         Net.Disconnect(Fighter.OwnerClientId);
         Tick(1171);
+        AimPuppetAt(Fighter);
         Runner.PressTaunt();
-        Require(Last(Chef).PuppetShell == Scout.NetworkObjectId, "a stale disconnected body cannot be reselected");
-        RequireLeftBehind(farther, Scout, new Vector3(.2f));
+        Require(Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Scout.HeldObject == farther && farther.Drops == 0,
+            "a stale disconnected body cannot be selected or redirect the press to the next rat");
+        Fighter.CharacterController.transform.position = Vector3.forward * .2f;
+        AimPuppetAt(Scout, .25f);
+        Runner.PressTaunt();
+        Require(Last(Chef).PuppetShell == Scout.NetworkObjectId, "aiming at the connected rat still starts the disguise");
+        RequireLeftBehind(farther, Scout, new Vector3(.25f));
         Scout.IsSpawned = false;
         Tick(1171.125f);
         Require(Last(Chef).PuppetActor == 0 && Last(Runner).Wait == 19.875f && Last(Runner).BoostUntil == 0,
             "despawning the passenger ends the pairing without granting a boost or refunding cooldown");
         Scout.IsSpawned = true;
         Tick(1191);
+        AimPuppetAt(Scout);
         Runner.PressTaunt();
         Require(Last(Chef).PuppetActor == Runner.NetworkObjectId, "the actor can pair again after a despawn");
         StartRound(1191.375f, PuppetDrill, ChefStyle.Listen);
@@ -868,10 +975,12 @@ internal static partial class Scenarios
         {
             SeatPlayers(4, 4);
             StartRound(1193, PuppetDrill, ChefStyle.Listen);
+            AimPuppetAt(Fighter);
             Runner.PressTaunt();
             Require(Last(Fighter).PuppetShell == Fighter.NetworkObjectId, "the next round starts paired");
         }
         old.HeldByVar.OnValueChanged += Restart;
+        AimPuppetAt(Fighter);
         Runner.PressTaunt();
         Runner.Grab(Chef);
         old.HeldByVar.OnValueChanged -= Restart;
@@ -882,19 +991,18 @@ internal static partial class Scenarios
     }
 
     // 回归：替身被厨师抓走后，OnTick -> OnStop 只调 Puppet.Uncover 保留近 2 秒脱身加速；
-    // 换招或散场走 OnEnd -> Puppet.Release 才清掉加速。同时复核更近的第二只鼠预览与重复起手包不揭开。
+    // 换招或散场走 OnEnd -> Puppet.Release 才清掉加速。同时复核准星选人和重复起手包不揭开。
     private static void CheckPuppetGrabBoostRegression()
     {
         SeatPlayers(3, 3);
         EnterLobby(Time.time + .125f);
         StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter, Job.Scout }, ChefStyle.Listen);
-        // 第二只鼠比第一只更近，预览与起手必须选同一只最近鼠。
-        Fighter.CharacterController.transform.position = new Vector3(.5f);
-        Scout.CharacterController.transform.position = new Vector3(.1f);
+        Fighter.CharacterController.transform.position = Vector3.forward * .2f;
+        AimPuppetAt(Scout, .25f);
         Runner.PressTaunt();
         Require(Last(Chef).PuppetShell == Scout.NetworkObjectId && Last(Runner).BoostUntil == 0 &&
             (RatLab.API.Round.SituationOf(Scout) & RatLab.API.Situation.Away) != 0,
-            "preview and start agree on the nearest rat even when it is not first in RatControllers, and occupy it");
+            "preview and start occupy the aimed rat even when a closer rat is first in RatControllers");
 
         double until = Net.ServerTime.Time + 2;
         Runner.Grab(Chef);

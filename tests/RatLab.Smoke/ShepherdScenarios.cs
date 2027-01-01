@@ -706,7 +706,7 @@ internal static partial class Scenarios
         {
             ShepherdRound(2, second: Job.Puppeteer);
             Recruit(Runner);
-            Runner.CharacterController.transform.position = new Vector3(.3f);
+            Runner.CharacterController.transform.position = new Vector3(.25f);
             Runner.RatStateVar.Value = condition;
             if (condition == RatController.RatState.Dead)
                 Runner.ControllingClientIdVar.Value = 999;
@@ -717,9 +717,10 @@ internal static partial class Scenarios
         }
 
         ShepherdRound(3, first: Job.Puppeteer);
-        Fighter.CharacterController.transform.position = new Vector3(.2f);
         Scout.CharacterController.transform.position = new Vector3(2);
+        AimPuppetAt(Fighter);
         Runner.PressPuppet(Fighter.NetworkObject);
+        GunRange.Objects = null;
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId, "the puppet is active before the redirected catch");
         Runner.Grab(Chef);
         Require(Chef.HeldRat == Fighter, "the shepherd really holds the outer rat");

@@ -598,7 +598,7 @@ static void CheckRoomDoor(List<Hook> patches)
     var receive = hook.Handler;
     var players = Calls(receive, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", 2, hasThis: false);
     var sender = receive.Body.Instructions.Single(i => i.Operand is FieldReference
-        { FullName: "System.UInt64 Unity.Netcode.ServerRpcReceiveParams::SenderClientId" });
+    { FullName: "System.UInt64 Unity.Netcode.ServerRpcReceiveParams::SenderClientId" });
     var ghost = players[0].Next;
     var gates = new[]
     {
@@ -804,9 +804,9 @@ static void CheckPuppetCover(ModuleDefinition game, ModuleDefinition plugin, Lis
     Require(control.Body.Instructions.Any(i => i.Offset < stun.Offset && i.OpCode.Code == Code.Ldarg_1 &&
         i.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction skip && skip.Offset > stun.Offset),
         "Allow a stunned shell without allowing a stunned caster.");
-    var find = Puppet("FindTarget");
-    var revive = Calls(find, "!!0 UnityEngine.Component::GetComponentInChildren<RatReviveInteractable>()")[0];
-    Require(find.Body.Instructions.Any(i => i.Offset > revive.Offset && i.Operand is FieldReference
+    var shell = Puppet("CanWearShell");
+    var revive = Calls(shell, "!!0 UnityEngine.Component::GetComponentInChildren<RatReviveInteractable>()")[0];
+    Require(shell.Body.Instructions.Any(i => i.Offset > revive.Offset && i.Operand is FieldReference
     { FullName: "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar" }),
         "Check the target's live revive timer before borrowing its body.");
     var snare = plugin.GetType("RatLab.Advanced.TrapSnare");
@@ -870,6 +870,32 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
     Require(resolve.Offset < wear.Offset && wear.Offset < pay[0].Offset &&
         wear.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && wear.Next.Next.OpCode.Code == Code.Ldc_I4_0 &&
         wear.Next.Next.Next.OpCode.Code == Code.Ret, "Only charge fullness after a successful disguise.");
+    // 披物仍优先取原版候选。没有物品时，本机只检查准星命中的一具鼠身，包括遗体。
+    var preview = Method("Puppet", "PreviewObject");
+    var aimed = Call(preview, "InteractionReach", "AimedBody");
+    var candidate = Call(preview, "Puppet", "CanWearShell");
+    var check = Method("Puppet", "CanWearShell");
+    Require(Call(preview, "Puppet", "FindProp").Offset < aimed.Offset && aimed.Offset < candidate.Offset &&
+        ReadsSaved(aimed.Next, candidate.Previous.Previous) && candidate.Previous.OpCode.Code == Code.Ldc_I4_1 &&
+        Call(check, "InteractionReach", "Nearby").Offset < Call(check, "RatStatus", "ClearPath").Offset,
+        "Prefer the native prop, then check only the aimed body for contact and a clear path.");
+
+    // 房主用请求指定的原身体，从复核、放物、记录伤势到配对都不能另选。
+    var root = Calls(start, "!!0 UnityEngine.Component::GetComponent<RatController>()")[0];
+    var child = Calls(start, "!!0 UnityEngine.Component::GetComponentInChildren<RatController>()")[0];
+    var verify = Call(start, "Puppet", "CanWearShell");
+    var drop = Call(start, "RatStatus", "DropForMove");
+    var stun = Call(start, "TrapSnare", "ObserveStun");
+    var pair = Call(start, "Puppet", "set_Shell");
+    Require(root.Previous.OpCode.Code == Code.Ldarg_1 && child.Previous.OpCode.Code == Code.Ldarg_1 &&
+        verify.Previous.OpCode.Code == Code.Ldc_I4_0 && ReadsSaved(child.Next, verify.Previous.Previous) &&
+        verify.Offset < drop.Offset && drop.Offset < stun.Offset && stun.Offset < pay[1].Offset && pay[1].Offset < pair.Offset &&
+        new[] { drop, stun, pair }.All(step => ReadsSaved(child.Next, Argument(step, 0))) &&
+        !new[] { start, check }.SelectMany(m => m.Body.Instructions).Any(i =>
+            i.Operand is FieldReference { DeclaringType.Name: "GameManager", Name: "RatControllers" } or
+                MethodReference { DeclaringType.Name: "InteractionReach", Name: "AimedBody" }),
+        "Validate and pair the exact requested shell on the host without a second target search.");
+
     var write = Method("Puppet", "Write");
     Calls(Method("Jobs", "State"), write.FullName, hasThis: false);
     var held = Call(write, "PropPickup", "Held");
@@ -3721,24 +3747,25 @@ static void CheckTarotDraw(ModuleDefinition plugin)
     Call(aim, "Tarot", "Ready");
     Require(Call(draw, "Tarot", "Ready").Offset < Call(draw, "Tarot", "Recipient").Offset,
         "Check the caster before resolving the requested body.");
-    // 客机以射线直接命中鼠身，房主复核同一目标。准星没碰到鼠身时仍能自抽。
-    var ray = Call(aim, "HitQuery", "Cast");
-    var tag = Calls(aim, "System.Boolean UnityEngine.Component::CompareTag(System.String)")[0];
+    // 塔罗师和傀儡师共用本机的准星射线，房主只复核请求指定的目标。
+    var aimed = Method("InteractionReach", "AimedBody");
+    var ray = Call(aimed, "HitQuery", "Cast");
+    var tag = Calls(aimed, "System.Boolean UnityEngine.Component::CompareTag(System.String)")[0];
     var range = Argument(ray, 3);
     Require(range.OpCode.Code == Code.Ldarg_0 && range.Next.Operand is FieldReference
-        { FullName: "System.Single RatController::MaxInteractDistance" } &&
+    { FullName: "System.Single RatController::MaxInteractDistance" } &&
         ray.Previous.Operand is 0f && ray.Offset < tag.Offset && tag.Previous.Operand is "GunHitbox" &&
         tag.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
-        "Only a direct ray hit on the rat's gun hitbox may select a Tarot recipient.");
-    // 原版射程只用来找准星下的鼠身。房主与本机按两只鼠的实际半径和间隙判断能否代抽。
-    var nearby = Method("Tarot", "Nearby");
+        "Only a direct ray hit on the rat's gun hitbox may select a body for Tarot or a disguise.");
+    // 原版射程只用来找鼠身，贴身距离另按两鼠的实际半径和间隙计算。
+    var nearby = Method("InteractionReach", "Nearby");
     var bounds = Calls(nearby, "UnityEngine.Bounds UnityEngine.Collider::get_bounds()", 2);
     var contact = Method("InteractionReach", "ContactDistance");
     var reach = Calls(nearby, contact.FullName, hasThis: false)[0];
     var centers = Calls(nearby, "UnityEngine.Vector3 UnityEngine.Bounds::get_center()", 2);
     var distance = Calls(nearby, "System.Single UnityEngine.Vector3::get_sqrMagnitude()")[0];
     Require(bounds.All(i => i.Previous.Operand is FieldReference
-        { FullName: "UnityEngine.CharacterController PlayerController::CharacterController" }) &&
+    { FullName: "UnityEngine.CharacterController PlayerController::CharacterController" }) &&
         bounds[0].Previous.Previous.OpCode.Code == Code.Ldarg_0 && bounds[1].Previous.Previous.OpCode.Code == Code.Ldarg_1 &&
         ReadsSaved(bounds[0].Next, reach.Previous.Previous) && ReadsSaved(bounds[1].Next, reach.Previous) &&
         centers[1].Offset < distance.Offset && ReadsSaved(reach.Next, distance.Next) &&
@@ -3752,9 +3779,12 @@ static void CheckTarotDraw(ModuleDefinition plugin)
         sum.OpCode.Code == Code.Add && object.Equals(sum.Next.Operand, gap) && sum.Next.Next.OpCode.Code == Code.Add,
         "Add each body's horizontal radius once and include the shared contact gap.");
     Call(Method("Tarot", "InReach"), "RatStatus", "ClearPath");
+    Require(Calls(aim, aimed.FullName, hasThis: false)[0].Offset < Calls(aim, nearby.FullName, hasThis: false)[0].Offset,
+        "Resolve the aimed Tarot body before checking its distance.");
+    Calls(Method("Tarot", "Recipient"), aimed.FullName, 0, hasThis: false);
     foreach (var select in new[] { aim, Method("Tarot", "Recipient") })
         Require(select.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldarg_0 && i.Next.OpCode.Code == Code.Ret) &&
-            Call(select, "Tarot", "Nearby").Offset < Call(select, "Tarot", "InReach").Offset,
+            Calls(select, nearby.FullName, hasThis: false)[0].Offset < Call(select, "Tarot", "InReach").Offset,
             $"Allow self-draw and verify ally distance, eligibility and line of sight in {select.FullName}.");
     foreach (var gate in new[] { ready, aim, draw, Method("Tarot", "Recipient"), Method("RatStatus", "Free") })
         Require(!gate.Body.Instructions.Any(i => i.Operand is MethodReference method &&

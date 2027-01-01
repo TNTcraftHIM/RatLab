@@ -206,7 +206,7 @@ public sealed partial class TrioProbe
         if (Pilot)
             _actor.TeleportTo(Floor(start, .125f), Quaternion.LookRotation(Vector3.forward));
         else if (Partner)
-            _shell.TeleportTo(Floor(start + Vector3.left * .58f, .125f), Quaternion.LookRotation(Vector3.right));
+            _shell.TeleportTo(Floor(start + Vector3.left * .22f, .125f), Quaternion.LookRotation(Vector3.right));
         else
             _chef.TeleportTo(ChefFloor(start + Vector3.right * 1.25f), Quaternion.LookRotation(Vector3.left));
         Physics.SyncTransforms();
@@ -251,7 +251,7 @@ public sealed partial class TrioProbe
 
         yield return Until("food arrived at the same landing", () => Empty() &&
             Vector3.ProjectOnPlane(item.transform.position - point, Vector3.up).magnitude < .18f &&
-            Vector3.Distance(_actor.CharacterController.transform.position, _shell.CharacterController.transform.position) < .75f);
+            Vector3.Distance(_actor.CharacterController.bounds.center, _shell.CharacterController.bounds.center) is >= .2f and <= .25f);
         yield return Delay(.45f);
         if (Pilot)
         {

@@ -228,9 +228,9 @@ puppet.grab	按 G 让厨师来抓	Press G to have the chef grab you.
 puppet.reveal	按 {0} 解除伪装	Press {0} to drop your disguise.
 puppet.released	伪装已解除	Disguise dropped
 puppet.again	按 G 让厨师再抓一次	Press G for another grab.
-puppet.corpse	空手靠近鼠尸，按 {0} 伪装	Press {0} empty-handed near the corpse to disguise yourself.
+puppet.corpse	空手贴近并对准鼠尸，按 {0} 伪装	With empty hands, get close, aim at the corpse and press {0}.
 puppet.expect-corpse	厨师抓走鼠尸时，你会加速逃开	Get a speed boost when the chef catches the corpse.
-puppet.ally	空手靠近队友，按 {0} 伪装	Press {0} empty-handed near your teammate to disguise yourself.
+puppet.ally	空手贴近并对准队友，按 {0} 伪装	With empty hands, get close, aim at your teammate and press {0}.
 puppet.expect-ally	Y 让队友昏迷 · 替身被抓时加速	Y Stun teammate · Get a speed boost if caught
 puppet.stunned	空手靠近昏迷队友，按 {0} 带走	Press {0} empty-handed near your stunned teammate to carry them.
 puppet.no-heal	带走不会让队友提前醒来	Carrying your teammate won't wake them early.

@@ -256,6 +256,13 @@ internal static partial class RoomChecks
     // 和按下技能键走同一条路，当帧就能看到结果。
     private static void Cast(RatController rat) => RoleRuntime.Press(RoleRuntime.Of(Jobs.State(rat).Job));
 
+    private static bool PuppetRayHits(RatController rat, RatController helper)
+    {
+        var eye = rat.FirstPersonCameraPosition;
+        var body = DuelHitbox(helper);
+        return body && body.Raycast(new Ray(eye.position, eye.forward), out _, rat.MaxInteractDistance);
+    }
+
     private static bool Refused(RatController rat)
     {
         Cast(rat);
@@ -350,6 +357,9 @@ internal static partial class RoomChecks
         float initial = rat.HungerAmountVar.Value;
         Check($"{scene} starts in native first person", !PuppetPracticeView.ThirdPerson && rat.InFirstPerson() &&
             Vector3.Angle(GameCamera.instance.transform.forward, rat.FirstPersonCameraPosition.forward) < 2f);
+        float gap = Vector3.Distance(rat.CharacterController.bounds.center, helper.CharacterController.bounds.center);
+        Check($"{scene} the crosshair hits the selected body at {gap:F3} m", gap is >= .2f and <= .25f &&
+            PuppetRayHits(rat, helper) && RoleRuntime.View.Target == helper.NetworkObject);
         CheckPuppetHud("ready");
         Snapshot(scene + "-ready");
         if (course == Course.PuppetAlly)
@@ -413,7 +423,7 @@ internal static partial class RoomChecks
         Cast(rat);
         Check($"{scene} F releases during cooldown without a second fee", !Puppet.Active && Jobs.State(rat).Wait > 0 &&
             Mathf.Abs(rat.HungerAmountVar.Value - beforeRelease) < .001f);
-        // 沿原版跟随镜头后退，分开两只鼠且仍在下次施法范围内。
+        // 沿原版跟随镜头后退，分开两只鼠看解除后的外观。
         DrillInput.Move = Vector2.down;
         float until = Time.time + .55f;
         while (Time.time < until && Vector3.Distance(rat.CharacterController.transform.position,
@@ -432,6 +442,16 @@ internal static partial class RoomChecks
         PuppetShot(scene + "-released", rat, helper);
         if (!dead)
             yield return CheckPuppetView(rat, helper, false);
+        // 回到可选的位置，排除因没瞄准或站得太远而放不出技能。
+        var eye = rat.FirstPersonCameraPosition;
+        var forward = Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized;
+        helper.TeleportTo(rat.CharacterController.transform.position + forward * Exercises.TarotSpacing,
+            Quaternion.LookRotation(-forward));
+        Physics.SyncTransforms();
+        eye.LookAt(DuelHitbox(helper).bounds.center);
+        yield return null;
+        Check($"{scene} the same stand-in is back in reach during cooldown",
+            PuppetRayHits(rat, helper) && RoleRuntime.View.Target == helper.NetworkObject);
         float afterRelease = rat.HungerAmountVar.Value;
         Cast(rat);
         Check($"{scene} another F during cooldown cannot charge again or restart the timer", !Puppet.Active &&
@@ -670,8 +690,10 @@ internal static partial class RoomChecks
         var point = helper.CharacterController.transform.position;
         var rotation = helper.FirstPersonCameraPosition.rotation;
         helper.TeleportTo(point + Vector3.right * 3f, rotation);
+        Physics.SyncTransforms();
         Check("no nearby target does not charge hunger", Refused(rat) && rat.HungerAmountVar.Value == hunger);
         helper.TeleportTo(point, rotation);
+        Physics.SyncTransforms();
         rat.HungerAmountVar.Value = .05f;
         Check("the five-point threshold cannot be spent down to zero", Refused(rat) &&
             rat.HungerAmountVar.Value == .05f);
@@ -690,21 +712,56 @@ internal static partial class RoomChecks
         Check("a held pilot struggles once instead of casting", Jobs.State(rat) is { Struggle: 1, Wait: 0, BoostUntil: 0 } &&
             !Puppet.Active && chef.HeldRat == rat && rat.IsHeldByChef && rat.HungerAmountVar.Value == hunger);
         Room.Select(Course.PuppetAlly);
-        var cell = GameManager.instance.RatCage.RatTargetTransform;
-        rat.TeleportTo(cell.position, cell.rotation);
-        helper.TeleportTo(cell.position + Vector3.right * .1f, cell.rotation);
+        var cage = GameManager.instance.RatCage;
+        var center = cage.RatTargetTransform.position;
+        var offset = cage.transform.forward * (Exercises.TarotSpacing / 2);
+        rat.TeleportTo(center - offset, Quaternion.LookRotation(offset));
+        helper.TeleportTo(center + offset, Quaternion.LookRotation(-offset));
+        Physics.SyncTransforms();
         yield return Delay(.4f);
         Check("caged puppeteers cannot wear another prisoner", rat.IsInCage() && helper.IsInCage() &&
-            Refused(rat) && rat.HungerAmountVar.Value == hunger);
+            PuppetRayHits(rat, helper) && Refused(rat) && rat.HungerAmountVar.Value == hunger);
         Room.Select(Course.PuppetAlly);
         yield return Delay(.4f);
+        var eye = rat.FirstPersonCameraPosition;
+        var origin = rat.CharacterController.transform.position;
+        var forward = Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized;
+        var side = Vector3.Cross(Vector3.up, forward);
+        // 沿用塔罗师的两处边界。第一处只擦到抓取球，第二处能射中鼠身但中心远了 1 厘米。
+        helper.TeleportTo(origin + forward * .17f + side * .14f, Quaternion.LookRotation(forward));
+        Physics.SyncTransforms();
+        yield return Delay(.25f);
+        var grab = helper.GetComponentsInChildren<SphereCollider>().First(c => c.name == "GrabSize");
+        Check("hitting only the grab sphere leaves F unused", grab.Raycast(new Ray(eye.position, eye.forward), out _,
+            rat.MaxInteractDistance) && !PuppetRayHits(rat, helper) && !RoleRuntime.View.Target &&
+            Refused(rat) && rat.HungerAmountVar.Value == hunger);
+        helper.TeleportTo(origin + forward * .26f, Quaternion.LookRotation(forward));
+        Physics.SyncTransforms();
+        yield return Delay(.25f);
+        Check("a hit beyond contact range cannot start a disguise", PuppetRayHits(rat, helper) &&
+            Vector3.Distance(rat.CharacterController.bounds.center, helper.CharacterController.bounds.center) > .25f &&
+            !RoleRuntime.View.Target && Refused(rat) && rat.HungerAmountVar.Value == hunger);
+
+        // 原目标已走开，另一只合格的鼠占了它的位置。把原目标的编号交给房主复核。
         var nearer = Exercises.Mice[2];
         nearer.ControllingClientIdVar.Value = Exercises.VesselSeat;
-        var behind = Vector3.ProjectOnPlane(-rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
-        nearer.TeleportTo(rat.CharacterController.transform.position + behind * .22f, rotation);
+        helper.TeleportTo(origin + side, rotation);
+        nearer.TeleportTo(origin + forward * Exercises.TarotSpacing, rotation);
         Physics.SyncTransforms();
+        yield return null;
+        Check("the replacement is now under the crosshair", RoleRuntime.View.Target == nearer.NetworkObject);
+        Session.Wire.Press(new RolePress(RoleKeys.Of(Job.Puppeteer), rat.NetworkManager.ServerTime.Time,
+            eye.position, eye.forward, helper.NetworkObjectId + 1));
+        Check("a stale request cannot wear the replacement or spend hunger", !Puppet.Active && !Puppet.Prop &&
+            Jobs.State(rat).Wait == 0 && rat.HungerAmountVar.Value == hunger);
+
+        // 背后的鼠比准星下的鼠近 1 厘米。
+        nearer.TeleportTo(origin - forward * (Exercises.TarotSpacing - .01f), rotation);
+        helper.TeleportTo(origin + forward * Exercises.TarotSpacing, rotation);
+        Physics.SyncTransforms();
+        yield return null;
         Cast(rat);
-        Check("F takes the closer rat even behind the camera", Puppet.IsShell(nearer) && !Puppet.IsShell(helper));
+        Check("F wears the aimed rat even with a closer rat behind", Puppet.IsShell(helper) && !Puppet.IsShell(nearer));
         rat.HungerAmountVar.Value = .002f;
         yield return Delay(.5f);
         Check("running out of hunger releases the shell", !Puppet.Active && rat.HungerAmountVar.Value == 0 && !MaskedRat(rat));

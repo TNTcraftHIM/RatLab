@@ -85,7 +85,14 @@ foreach ($role in 'host','one','two') {
     foreach ($phase in 'boot','initial','worn','moving','resumed','caught','free') {
         Require-TrioRecord " voice stage=$phase mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False$" "silent voice at $phase"
     }
-    foreach ($rule in 'remote pilot moved and turned','shell cannot sprint turn or taunt','grab hit outer shell and restored controls',
+    # The two stock 0.10 m bodies must be separate and within their 0.05 m contact gap.
+    Require-TrioRecord ' ready separation=0[.,](?:2[0-4]\d|250) pilot=' 'puppet contact distance'
+    if ($seat.job -ceq 'Puppeteer') {
+        Require-TrioRecord ' OK puppet ignores the off-axis partner$' 'off-axis partner'
+        Require-TrioRecord ' OK puppet selects the aimed partner$' 'aimed partner'
+    }
+    foreach ($rule in 'independent bodies within native reach','one native cast',
+        'remote pilot moved and turned','shell cannot sprint turn or taunt','grab hit outer shell and restored controls',
         'shepherd kept the same rat through recruitment','manual release preserved the mole and other jobs',
         'recruited owners preserved','released owners preserved','one private camera report no leaked echo','lobby retires match',
         'no NGO bindings after disconnect','received pilot heading converged with actual pilot camera') {
@@ -157,6 +164,9 @@ $prefix = "$($chef.epoch)|$($chef.actor)/0|$($pilot.actor)/$($pilot.local)|$($ou
 if (!$chef.identity.StartsWith($prefix) -or $chef.identity -cne $pilot.identity -or $chef.identity -cne $outer.identity -or
     @($seats.Values.epoch | Select-Object -Unique).Count -ne 1 -or @($seats.Values.local | Select-Object -Unique).Count -ne 3 -or
     @($seats.Values.actor | Select-Object -Unique).Count -ne 3) { throw 'Different epochs, actors, owners, layouts or module IDs.' }
+$press = @($hostLines -cmatch ' puppetRequest ')
+if ($press.Count -ne 1 -or $press[0] -cnotmatch (" puppetRequest bytes=$($RatLabWire.Press) epoch=$($chef.epoch) " +
+        "sender=$($pilot.local) targetPlusOne=$([uint64]$outer.actor + 1)$")) { throw 'Wrong puppet request.' }
 # Shift changes allegiance in the original grip. Only a later E may release that same body.
 $grip = "epoch=$($chef.epoch) chef=$($chef.actor) rat=$($outer.actor) owner=$($outer.local)"
 foreach ($role in 'host','one','two') {

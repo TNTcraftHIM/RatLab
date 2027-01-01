@@ -12,9 +12,9 @@ internal static partial class Scenarios
         var shell = Fighter;
         actor.NetworkObjectId = 0;
         actor.InFirstPersonVar.Value = true;
-        shell.CharacterController.transform.position = new Vector3(.2f);
         Scout.CharacterController.transform.position = Other.CharacterController.transform.position = new Vector3(8);
         StartRound(926.25f, new[] { Job.Puppeteer, Job.Scout, Job.None, Job.None }, ChefStyle.Listen);
+        AimPuppetAt(shell);
         Physics.Path = new[] { new Collider { Parent = actor }, new Collider() };
         actor.PressTaunt();
         Require(Last(shell).PuppetShell == 0 && actor.HungerAmountVar.Value == 1,
@@ -22,6 +22,7 @@ internal static partial class Scenarios
         Tick(926.375f);
         Physics.Path = new[] { new Collider { Parent = actor }, new Collider { Parent = shell } };
         actor.PressTaunt();
+        GunRange.Objects = null;
         Physics.Path = System.Array.Empty<Collider>();
         var paired = Snapshot(shell);
         var frame = Decode<Frame>(paired);

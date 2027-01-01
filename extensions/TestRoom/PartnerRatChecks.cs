@@ -14,7 +14,9 @@ internal static partial class TestRoomChecks
         bool puppet = id == "puppetally";
         if (puppet)
             Require(start.Job == Job.Puppeteer && start.Wait == 0 && !Puppet.Active &&
-                ally && ally.IsSpawned && !ally.IsStunnedOrDead(), "Puppeteer starts beside a live teammate");
+                ally && ally.IsSpawned && !ally.IsStunnedOrDead() && RoleRuntime.View.Target == ally.NetworkObject &&
+                Vector3.Distance(rat.CharacterController.bounds.center, ally.CharacterController.bounds.center) <= .25f,
+                "Puppeteer starts aimed at a live teammate in contact range");
         else
             Require(id == "spirit" && start.Job == Job.Medium && start.Energy > 0 && !Projection.Active,
                 "Medium starts in the original body with reserve");

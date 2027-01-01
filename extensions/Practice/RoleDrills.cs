@@ -182,7 +182,7 @@ internal static partial class Exercises
         helper.ControllingClientIdVar.Value = VesselSeat;
         var side = Vector3.Cross(Vector3.up, _forward);
         var start = Floor(_center + _forward);
-        var next = Floor(start - _forward * .62f + side * .08f);
+        var next = Floor(start - _forward * TarotSpacing);
         FaceRat(Rat, start, next + Vector3.up * .09f);
         FaceRat(helper, next, start + Vector3.up * .09f);
         FaceChef(Floor(_center - _forward * .55f), start);
@@ -191,6 +191,8 @@ internal static partial class Exercises
         if (corpse)
             helper.KillMeServerRpc();
         Physics.SyncTransforms();
+        // 和塔罗代抽一样，只摆好位置和鼠眼方向。按键时仍由职业检查准星下的鼠身。
+        Rat.FirstPersonCameraPosition.LookAt(helper.CharacterController.bounds.center);
         GameCamera.instance.HardsetPosition();
     }
 

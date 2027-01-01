@@ -26,13 +26,6 @@ internal static partial class Puppet
     internal static float DrainPerSecond => RoleRuntime.Number(Job.Puppeteer, Puppeteer.Drain) / 100f;
     public static bool CanPay(float hunger) => hunger > Cost;
 
-    // RoleView 和房主的按键都从同一套候选中取物品或身体。
-    internal static NetworkObject PreviewObject(RatController rat)
-    {
-        var shell = FindTarget(rat, preview: true, out var item);
-        return item ? item.NetworkObject : shell ? shell.NetworkObject : null;
-    }
-
     private static bool Available(RatController rat, bool shell, bool paired = false)
     {
         if (!rat || !rat.IsSpawned || rat.IsInCage() || rat.GetCurrentDeathZone())
@@ -67,57 +60,44 @@ internal static partial class Puppet
             GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat;
     }
 
-    internal static bool HasTarget(RatController rat) => PreviewTarget(rat, out _);
+    internal static bool HasTarget(RatController rat) => PreviewObject(rat, out _);
 
-    internal static bool PreviewTarget(RatController rat, out bool prop)
+    internal static bool PreviewTarget(RatController rat, out bool prop) => PreviewObject(rat, out prop);
+
+    private static bool CanStart(RatController rat) =>
+        ReferenceEquals(Actor, null) && ReferenceEquals(PropActor, null) && rat && rat.IsSpawned &&
+        rat.CharacterController && CanPay(rat.HungerAmountVar.Value) && !rat.HeldObject && GameManager.instance;
+
+    // 原版拾取物优先。只有没选物品时才看准星下的鼠身，不能越过不合格的鼠。
+    internal static NetworkObject PreviewObject(RatController rat, out bool prop)
     {
-        var shell = FindTarget(rat, preview: true, out var item);
-        prop = item;
-        return prop || shell;
+        prop = false;
+        if (!CanStart(rat))
+            return null;
+        if (rat.IsControlled && FindProp(rat, preview: true, out var item))
+        {
+            prop = item;
+            return item ? item.NetworkObject : null;
+        }
+        var other = InteractionReach.AimedBody(rat, out bool blocked);
+        return !blocked && CanWearShell(rat, other, preview: true) ? other.NetworkObject : null;
     }
 
-    private static RatController FindTarget(RatController rat, bool preview, out PickUpInteractable item)
+    private static bool CanWearShell(RatController rat, RatController other, bool preview)
     {
-        item = null;
-        if (!ReferenceEquals(Actor, null) || !ReferenceEquals(PropActor, null) || !rat ||
-            !rat.IsSpawned || !rat.CharacterController || !CanPay(rat.HungerAmountVar.Value) ||
-            rat.HeldObject || !GameManager.instance)
-            return null;
-        if (rat.IsControlled && FindProp(rat, preview, out item))
-            return null;
-
-        var game = GameManager.instance;
-        var origin = rat.CharacterController.transform.position;
-        RatController nearest = null;
-        IReadOnlyList<Interactable> actions = null;
-        float best = InteractionReach.BodySearchSquared;
-        foreach (var other in game.RatControllers)
-        {
-            if (!other || other == rat || !other.IsSpawned || !other.CharacterController ||
-                (!game.InTestModeVar.Value && other.OwnerClientId == rat.OwnerClientId))
-                continue;
-            float distance = (other.CharacterController.transform.position - origin).sqrMagnitude;
-            if (!(distance <= best) || (nearest && distance == best && other.NetworkObjectId > nearest.NetworkObjectId) ||
-                !Available(other, true) || !RatStatus.CanDropForMove(other, preview) || !RatStatus.ClearPath(rat, other))
-                continue;
-            if (actions == null)
-            {
-                if (!Available(rat, false))
-                    return null;
-                // 提示只看已登记的读条。按键可能早于本帧 LateUpdate，房主再即时核对一次。
-                actions = preview ? InteractionTimer.Active :
-                    Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None);
-                if (RatStatus.Interacting(rat, actions))
-                    return null;
-            }
-            // 施救者才是读条人，另查目标身上的扶起进度。
-            var rescue = other.GetComponentInChildren<RatReviveInteractable>();
-            if ((rescue && rescue.IsTimingVar.Value) || RatStatus.Interacting(other, actions))
-                continue;
-            nearest = other;
-            best = distance;
-        }
-        return nearest;
+        if (!other || other == rat || !other.IsSpawned || !other.CharacterController ||
+            (!GameManager.instance.InTestModeVar.Value && other.OwnerClientId == rat.OwnerClientId) ||
+            !InteractionReach.Nearby(rat, other) || !Available(other, true) || !RatStatus.CanDropForMove(other, preview) ||
+            !RatStatus.ClearPath(rat, other) || !Available(rat, false))
+            return false;
+        // 施救者才是读条人，另查目标身上的扶起进度。
+        var rescue = other.GetComponentInChildren<RatReviveInteractable>();
+        if (rescue && rescue.IsTimingVar.Value)
+            return false;
+        // 提示只看已登记的读条。按键可能早于本帧 LateUpdate，房主再即时核对一次。
+        IReadOnlyList<Interactable> actions = preview ? InteractionTimer.Active :
+            Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None);
+        return !RatStatus.Interacting(rat, actions) && !RatStatus.Interacting(other, actions);
     }
 
     public static bool TryStart(RatController rat, NetworkObject target, Vector3 eye, Vector3 aim)
@@ -136,18 +116,18 @@ internal static partial class Puppet
             Pay(rat);
             return true;
         }
-        if (!target.GetComponent<RatController>() && !target.GetComponentInChildren<RatController>())
+        // 房主只复核按下时选中的那具身体。目标跑远或正在被扶起时，不改套旁边的鼠。
+        if (!CanStart(rat) || rat.IsEmoting)
             return false;
-        // 鼠替身按房主当帧距离和读条状态取最近的可用队友，不能因客机预览滞后一帧或读条尚未登记而漏掉次近队友。
-        var nearest = FindTarget(rat, preview: false, out _);
-        if (!nearest || !RatStatus.DropForMove(nearest))
+        var shell = target.GetComponent<RatController>() ?? target.GetComponentInChildren<RatController>();
+        if (!CanWearShell(rat, shell, preview: false) || !RatStatus.DropForMove(shell))
             return false;
 
         // 这次嘲讽可能早于房主本帧的伤势检查。成为替身前登记已有眩晕。
-        TrapSnare.ObserveStun(nearest, rat.NetworkManager.ServerTime.Time);
+        TrapSnare.ObserveStun(shell, rat.NetworkManager.ServerTime.Time);
         Pay(rat);
         Actor = rat;
-        Shell = nearest;
+        Shell = shell;
         Shell.HeldByVar.OnValueChanged += Grabbed;
         Follow();
         return true;

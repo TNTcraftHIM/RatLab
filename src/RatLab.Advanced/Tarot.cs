@@ -6,7 +6,6 @@ namespace RatLab.Advanced;
 internal static class Tarot
 {
     internal const float RevealSeconds = 4f;
-    private static RaycastHit[] _hits = new RaycastHit[16];
     private static readonly System.Func<int, int> Pick = count => Random.Range(0, count);
 
     // 内鬼照常受牌。团队效果也包括昏迷、被抱、笼内和离体中的活鼠，排除换身后的旧鼠。
@@ -21,56 +20,22 @@ internal static class Tarot
         Live(rat) && rat.CharacterController && !rat.HeldObject && !rat.IsStunnedOrDead() &&
         !Puppet.IsShell(rat) && RatStatus.Free(rat);
 
-    private static bool Nearby(RatController rat, RatController other)
-    {
-        var from = rat.CharacterController.bounds;
-        var to = other.CharacterController.bounds;
-        float reach = InteractionReach.ContactDistance(from, to);
-        return (to.center - from.center).sqrMagnitude <= reach * reach;
-    }
-
     private static bool InReach(RatController rat, RatController other) =>
         Live(other) && other.NetworkManager == rat.NetworkManager && RatStatus.ClearPath(rat, other);
 
-    // 只认准星下第一具鼠身。厨师抓鼠用的 GrabSize 比鼠身大，擦到它仍算自抽。
     internal static RatController Aim(RatController rat)
     {
         if (!Ready(rat) || !rat.FirstPersonCameraPosition || rat.GetCurrentInteractable())
             return null;
-        // 做表情时没有准星，第三人称镜头转动也不会更新鼠眼的朝向。
-        if (rat.IsEmoting)
-            return rat;
-        var eye = rat.FirstPersonCameraPosition;
-        // 原版交互距离只管鼠眼到命中表面。是否贴身还要量两只鼠的中心距。
-        int count = HitQuery.Cast(eye.position, eye.forward, ref _hits, rat.MaxInteractDistance,
-            PrefabManager.instance.GunPrefab.ShootMask | rat.VisibilityCheckMask, QueryTriggerInteraction.Collide);
-        RatController nearest = null;
-        float best = float.PositiveInfinity, wall = float.PositiveInfinity;
-        for (int i = 0; i < count; i++)
-        {
-            var hit = _hits[i];
-            var collider = hit.collider;
-            var other = collider.GetComponentInParent<RatController>();
-            if (!other)
-            {
-                if (!collider.isTrigger && hit.distance < wall)
-                    wall = hit.distance;
-                continue;
-            }
-            if (other == rat || !collider.CompareTag("GunHitbox") || hit.distance > best ||
-                (hit.distance == best && nearest && other.NetworkObjectId >= nearest.NetworkObjectId))
-                continue;
-            best = hit.distance;
-            nearest = other;
-        }
+        var nearest = InteractionReach.AimedBody(rat, out bool blocked);
         // 远鼠的碰撞面可能在射程内。按键前看两鼠中心距离，近处被挡或失效的鼠不能改选。
         if (!nearest)
             return rat;
         if (!nearest.CharacterController)
             return null;
-        if (!Nearby(rat, nearest))
+        if (!InteractionReach.Nearby(rat, nearest))
             return rat;
-        return best < wall && InReach(rat, nearest) ? nearest : null;
+        return !blocked && InReach(rat, nearest) ? nearest : null;
     }
 
     // 房主只复核按下时选中的身体。网络编号 0 有效，只有明确指定本人时才能自抽。
@@ -80,7 +45,7 @@ internal static class Tarot
             return rat;
         foreach (var other in GameManager.instance.RatControllers)
             if (other && other.NetworkObjectId == target)
-                return other.CharacterController && Nearby(rat, other) && InReach(rat, other) &&
+                return other.CharacterController && InteractionReach.Nearby(rat, other) && InReach(rat, other) &&
                     RatStatus.CanDropForMove(other) ? other : null;
         return null;
     }

@@ -1,6 +1,6 @@
 key	Chinese (Simplified)	English
 puppeteer	傀儡师	Puppeteer
-puppeteer.use	空手按 {key} 披上瞄准的东西，或靠近队友、鼠尸，拿它当替身	Press {key} empty-handed to wear the item you aim at, or use a nearby teammate or corpse as a stand-in.
+puppeteer.use	空手瞄准物品按 {key} 伪装。扮成队友或鼠尸要贴近瞄准	Press {key} empty-handed to wear an item. To use a teammate or corpse, get close and aim at it.
 puppeteer.tip	厨师抓走替身、拿走你披的东西或掀开碗时，你会加速逃跑	If the chef takes your stand-in, your item or your bowl, you get a burst of speed.
 puppeteer.cooldown	伪装冷却（秒）	Disguise cooldown (s)
 puppeteer.cost	伪装消耗饱食度（%）	Disguise cost (% Fullness)

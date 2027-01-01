@@ -53,12 +53,16 @@ internal static partial class Scenarios
         camera.LateUpdate();
         var item = AimAtProp(Runner);
         Runner.PossibleInteractables.Add(item);
-        Require(PropPrompt(Runner), "a visible pickup offers the prop action");
+        Fighter.CharacterController.transform.position = Vector3.forward * .2f;
+        GunRange.Objects = item.Parts.Append(GunTarget(Fighter)).ToArray();
+        Require(PropPrompt(Runner), "a visible pickup takes priority over a close rat on the same ray");
         Runner.FirstPersonCameraPosition.forward = new Vector3(1);
+        Fighter.CharacterController.transform.position = new Vector3(.2f);
+        GunRange.Objects = item.Parts.Append(GunTarget(Fighter)).ToArray();
         Require(!PropPrompt(Runner), "turning away clears a stale prop prompt before pressing F");
         Runner.PressTaunt();
         Require(!Runner.HeldObject && Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1,
-            "turning away from a selected item cannot redirect F to a nearby teammate");
+            "turning away from a selected item cannot redirect F to the teammate now under the crosshair");
         Runner.FirstPersonCameraPosition.forward = Vector3.forward;
         Tick(Time.time + .125f);
         Runner.EmoteIndexVar.Value = 1;

@@ -59,7 +59,7 @@ public sealed partial class TrioProbe
 
     private static bool Pilot => _actor && _actor.IsOwner;
     private static bool Shell => _shell && _shell.IsOwner;
-    private static int _f = -1, _sprint = -1, _taunts, _reports, _echoes, _dropped, _wornFrames, _moleFrames;
+    private static int _f = -1, _sprint = -1, _taunts, _puppetRequests, _reports, _echoes, _dropped, _wornFrames, _moleFrames;
     private static bool _drop;
     private static Vector3 _center, _forward;
     private static string _pilotPeer;
@@ -115,8 +115,12 @@ public sealed partial class TrioProbe
                     ("Mole", "{cooldown}", "ChefCd", 30));
                 break;
             case "Press" when packet.Role == "Puppeteer":
-                _badPacket |= !Host || !_actor || sender != _actor.OwnerClientId || packet.Epoch != _epoch ||
+                ulong target = packet.Get<ulong>("TargetPlusOne");
+                _puppetRequests++;
+                _badPacket |= !Host || !_actor || !_shell || sender != _actor.OwnerClientId || packet.Epoch != _epoch ||
+                    _puppetRequests != 1 || target != _shell.NetworkObjectId + 1 ||
                     packet.Get<double>("At") is not (>= 0 and < double.PositiveInfinity);
+                Log($"puppetRequest bytes={packet.Bytes} epoch={packet.Epoch} sender={sender} targetPlusOne={target}");
                 break;
             case "Away":
                 _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch != _epoch ||
@@ -169,8 +173,9 @@ public sealed partial class TrioProbe
     {
         var cook = Floor(report ? _center + Vector3.left * 1.35f : _center - _forward * .55f);
         var a = Floor(report ? _center + Vector3.right * 1.4f + Vector3.back * .66f : _center + _forward);
+        // Same as CardsTarot: two 0.10 m radii with a 0.02 m gap.
         var s = Floor(report ? cook + Vector3.ProjectOnPlane(a - cook, Vector3.up).normalized * .95f :
-            a - _forward * .62f + Vector3.Cross(Vector3.up, _forward) * .08f);
+            a - _forward * .22f);
         if (Host)
             SetChef(cook, a + Vector3.up * .07f);
         else if (Pilot)
@@ -326,10 +331,27 @@ public sealed partial class TrioProbe
         Place(false);
         yield return Gate("placed");
         yield return Delay(1f);
-        float apart = Vector3.Distance(Body(_actor), Body(_shell));
+        float apart = Vector3.Distance(_actor.CharacterController.bounds.center, _shell.CharacterController.bounds.center);
         Log($"ready separation={apart:F3} pilot={Body(_actor):F3} shell={Body(_shell):F3} chef={Body(_chef):F3}");
-        Require("independent bodies within native reach", apart is > .2f and <= .75f && PairOff && Fresh &&
+        Require("independent bodies within native reach", apart is >= .2f and <= .25f && PairOff && Fresh &&
             _actor.CanControlCharacter() == Pilot && _shell.CanControlCharacter() == Shell);
+        if (Pilot)
+        {
+            var eye = _actor.FirstPersonCameraPosition;
+            var hitbox = _shell.GetComponentsInChildren<Collider>().First(c =>
+                c.enabled && c.gameObject.activeInHierarchy && c.CompareTag("GunHitbox"));
+            var view = Read(Advanced("RoleRuntime"), "View");
+            bool Selected() => ReferenceEquals(Read(view, "Target"), _shell.NetworkObject);
+            bool Hit() => hitbox.Raycast(new Ray(eye.position, eye.forward), out _, _actor.MaxInteractDistance);
+
+            // Read the real per-frame preview twice without spending the single native F press.
+            eye.rotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, _forward));
+            yield return Delay(.2f);
+            Require("puppet ignores the off-axis partner", !Hit() && !Selected());
+            eye.LookAt(hitbox.bounds.center);
+            yield return Delay(.2f);
+            Require("puppet selects the aimed partner", Hit() && Selected());
+        }
         foreach (var wait in ReplicatedEye("before"))
             yield return wait;
         CameraCheck("before", false);
@@ -340,7 +362,7 @@ public sealed partial class TrioProbe
         yield return Until("network puppet", () => PairOn && Masked);
         yield return Delay(.55f);
         PairCheck("worn");
-        Require("one native cast", _taunts == (Pilot ? 1 : 0));
+        Require("one native cast", _taunts == (Pilot ? 1 : 0) && _puppetRequests == (Host ? 1 : 0));
         if (Pilot)
             Require("host charged cooldown", (float)Read(State, "Cooldown") == 20f && (float)Read(State, "Wait") > 0);
         yield return Gate("worn");
