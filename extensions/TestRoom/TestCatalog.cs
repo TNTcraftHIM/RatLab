@@ -68,7 +68,7 @@ internal static class TestCatalog
     private static readonly List<PracticeEntry> Extra = new();
     private static readonly Dictionary<int, PracticeEntry> ByLayout = new();
     private static readonly Dictionary<int, byte> ReorderCodes = new();
-    private static readonly Dictionary<int, int> MapIndex = new();
+    private static readonly Dictionary<int, (List<Item> Items, int Index)> MapIndex = new();
     private static byte _previousReorder;
     private static (int Room, PracticeEntry Lesson) _drawn;
 
@@ -184,11 +184,11 @@ internal static class TestCatalog
 
     private static void AddMaps()
     {
-        MapIndex.Add(0, Maps.Count);
+        MapIndex.Add(0, (Maps, Maps.Count));
         Maps.Add(new Item(Register(MapTour.OriginalEntry), () => MapTour.Action(0), () => Copy["hint.original"]));
         foreach (var map in ShortcutRoute.ManualMaps)
         {
-            MapIndex.Add(map.Room, Maps.Count);
+            MapIndex.Add(map.Room, (Maps, Maps.Count));
             if (ShortcutRoute.IsFurniture(map.Code))
                 Maps.Add(new Item(map.Room, map.Title));
             else
@@ -198,10 +198,10 @@ internal static class TestCatalog
                     title: () => AnnexNames.Words[map.Title]));
             }
         }
-        MapIndex.Add(ShortcutRoute.RandomReorder, Maps.Count);
+        MapIndex.Add(ShortcutRoute.RandomReorder, (Maps, Maps.Count));
         Maps.Add(new Item(ShortcutRoute.RandomReorder, "rooms.random-reorder"));
 
-        // 保留八个实际摆法的单练入口。房号、联机编号和练习编号不是同一套数字。
+        // 7 号在地图页用于抽签。归入它的旧房号仍能直接定位到各自的单练摆法。
         for (int room = ShortcutRoute.FirstReorder; room <= ShortcutRoute.LastRoom; room++)
         {
             if (ShortcutRoute.NormalizeRoom(room) != ShortcutRoute.FirstReorder)
@@ -210,6 +210,8 @@ internal static class TestCatalog
             int layout = ShortcutRoute.ReorderLayout(code);
             var lesson = ByLayout[layout];
             ReorderCodes.Add(layout, code);
+            if (room != ShortcutRoute.FirstReorder)
+                MapIndex.Add(room, (Layouts, Layouts.Count));
             Layouts.Add(new Item(lesson, () => MapTour.Action(layout),
                 title: () => lesson.Id == "reorder-cross" ? AnnexNames.Words["rooms.cross"] : lesson.MenuTitle));
         }
@@ -231,8 +233,11 @@ internal static class TestCatalog
     internal static string Action(int group, int index) => Groups[group].Items[index].Action();
     internal static string Hint(int group, int index) => Groups[group].Items[index].Hint();
 
-    internal static (int Group, int Index) Map(int roomNumber) =>
-        (Array.FindIndex(Groups, group => group.Items == Maps), MapIndex[roomNumber]);
+    internal static (int Group, int Index) Map(int roomNumber)
+    {
+        var (items, index) = MapIndex[roomNumber];
+        return (Array.FindIndex(Groups, group => group.Items == items), index);
+    }
 
     internal static byte ActiveReorder => NativeReorder.Active ? ReorderCodes[NativeReorder.Layout] : (byte)0;
 

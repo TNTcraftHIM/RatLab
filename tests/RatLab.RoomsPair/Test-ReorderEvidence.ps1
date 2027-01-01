@@ -61,7 +61,7 @@ function New-ReorderLog([string]$role) {
         $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
         $tasks = (!$splitDiner -and ($eastLoop -or $newMap) -and $r -eq 2) -or ($taskCase -and $room) -or ($dispatch -and $r -in 2,4)
         $roles = $dispatch -and $r -in 3,4
-        $request = if ($tasks -and $r -eq 5) { 11 } elseif ($room -in 7,8,9,10,12,13,14,15) { 7 } else { $room }
+        $request = if ($tasks -and $r -eq 5) { 11 } elseif ($room -in 7,8,9,10,12,13,14,15,16,22) { 7 } else { $room }
         $code = if ($room) { 10+$room } else { 0 }
         $layout = if ($room) { $room-6 } else { 0 }
         if ($room -eq 12) { $code = 21; $layout = 8 }
@@ -88,7 +88,10 @@ function New-ReorderLog([string]$role) {
             if ($id) { "$p OK late report sent once on leaving the lobby" }
             else { "$p OK late report still missing before start" }
         }
-        if (!$id -and !$shuffled -and $request -eq 7) { "$p FURNITURE_CONTROLLED code=$code" }
+        if (!$id -and !$shuffled -and $request -eq 7) {
+            if ($r -gt 1 -and $matrix[$r-2] -eq $room) { "$p FURNITURE_FIXTURE previous=$code input=0" }
+            "$p FURNITURE_CONTROLLED code=$code"
+        }
         if (!$id) { "$p COMBO_OFFER code=$code" }
         if ($room) { "$p OK control blocked under loading mask after map release and restored on play" }
         if ($mode -ceq 'reorder-new' -and $r -eq 3) {
@@ -100,7 +103,7 @@ function New-ReorderLog([string]$role) {
             else { 'pc=-679,110,85 box=-495,175,-1410 tape=-1265,61,191' }
         $front = if ($room -in 8,9) { '1481,63,-787/1052,113,562' } else { '1326,63,-597/781,113,740' }
         $bell = if ($room -in 16,22) { '-252,114,-242' } else { '-143,130,290' }
-        if ($room -eq 22) { $front = '1326,63,-597/1440,113,490' }
+        if ($room -in 17,22) { $front = '1326,63,-597/1440,113,490' }
         if ($room -eq 20) { $front = '1326,63,-597/803,113,725' }
         if ($shuffled) {
             if ($room -in 12,13) { $front = '1326,63,-597/1165,113,489' }
@@ -117,8 +120,8 @@ function New-ReorderLog([string]$role) {
         $slot = 0
         if ($tasks) {
             # Five valid frames exercise both ring sites, all wine sites and both TV locations.
-            $pc = if ($room -in 8,12,15,16,17,18,20,21,22) { '-679,110,85' } else { '-522,110,-2085' }
-            $box = if ($room -in 8,12,15,16,17,18,20,21,22) { '-1084,89,-651' } else { '-396,89,-1349' }
+            $pc = if ($room -in 7,9,10,13) { '-522,110,-2085' } else { '-679,110,85' }
+            $box = if ($room -in 7,9,10,13) { '-396,89,-1349' } else { '-1084,89,-651' }
             $slot,$wire,$tv,$bell,$altar,$wine,$ring = switch ($r) {
                 1 { 779,'-705,175,-590','1043,61,-990','120,140,-771','-850,0,-60','1352,113,-667',$box }
                 2 { 273,'-495,175,-1410','-1265,61,191','289,175,-118','-1186,45,33','-78,115,-222','0,119,723' }
@@ -145,7 +148,7 @@ function New-ReorderLog([string]$role) {
             if ($room -eq 10) { $front = '1041,63,71/1260,113,-621' }
             $spawns = if ($room -eq 10) { '839,0,120/1270,0,-938' } elseif ($room -eq 7) { '1278,0,-799/1023,0,156' }
                 elseif ($fourTables) { '1278,0,-799/408,0,630' } else { '1279,0,-738/860,0,137' }
-            if ($dispatch -or $eastLoop -or $room -in 16,18,21) { $spawns = '1278,0,-799/1023,0,156' }
+            if ($dispatch -or $eastLoop -or $room -in 16,18,21,23) { $spawns = '1278,0,-799/1023,0,156' }
             if ($room -eq 22) { $spawns = '1278,0,-799/110,0,540' }
             if ($room -eq 20) { $spawns = '1278,0,-799/822,0,117' }
             if ($room -eq 17) {
@@ -239,7 +242,7 @@ function New-ReorderLog([string]$role) {
                     22 { '南巷',3,124,'closing time uses the open kitchen and three solid furniture groups' }
                     23 { '-',323,84,'split floor crack and solid furniture twins' }
                 }
-                $manualIndex = 3 + [array]::IndexOf(@(18,20,21,22,23), $room)
+                $manualIndex = [array]::IndexOf(@(17,7,18,20,21,23), $request)
                 "$p OK $detail"
                 $extra += " manual=$manualIndex titles=0 room=$roomClue pieces=$pieces tab=$tabVerts"
             } else {
@@ -303,9 +306,9 @@ function New-ReorderLog([string]$role) {
 }
 
 $rejected = 0
-foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reorder-13','reorder-14','reorder-15',
+foreach ($scenario in 'shuffled-furniture','shuffled-kitchens','reorder','reorder-all',7,8,9,10,16,22,17,18,20,21,23,'reorder-12','reorder-13','reorder-14','reorder-15',
         'reorder-18','reorder-20','reorder-21','reorder-22','reorder-23','reorder-new') {
-    $mode = if ($scenario -is [int]) { 'reorder-tasks' } else { $scenario }
+    $mode = if ($scenario -is [int]) { 'reorder-tasks' } elseif ($scenario -eq 'shuffled-kitchens') { 'shuffled-furniture' } else { $scenario }
     $shuffled = $mode -ceq 'shuffled-furniture'
     $splitDiner = $mode -ceq 'reorder-23'
     $fourTables = $mode -cin 'reorder-12','reorder-13'
@@ -317,7 +320,8 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
         elseif ($eastLoop) { 15,15,0 }
         elseif ($mode -ceq 'reorder-new') { 18,20,21,22,0 }
         elseif ($newMap) { $choice = [int]($mode -split '-')[1]; $choice,$choice,0 }
-        elseif ($shuffled) { 13,15,16,15,0 } # The same variant may recur after another map.
+        elseif ($scenario -eq 'shuffled-kitchens') { 16,22,17,16,0 }
+        elseif ($shuffled) { 13,15,17,15,0 } # The same variant may recur after another map.
         elseif ($mode -ceq 'reorder-tasks') { 7,8,9,10,$scenario,0 } elseif ($mode -ceq 'reorder') { 7,9,0 } else { 7,9,8,0 }
     $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$dir/$token-permit" -Value $mode
@@ -328,16 +332,15 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
         $rows += "[Rooms17] $role r=$($matrix.Count+1) PASS checks=$checks token=$token"
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $rows
     }
-    # These four layouts still pass as manual rounds 1–4. Even matching worlds
-    # and a consistent task plan cannot make them a valid room 11 draw in round 5.
-    if ($scenario -in 7,8,9,10) {
+    # The fourth round was room 7. The random pool excludes that entire map, including both kitchen variants.
+    if ($scenario -in 7,8,9,10,16,22) {
         try { & $checker -Destination $dir -Token $token -PluginVersion $version }
         catch {
-            if ($_.Exception.Message -cne 'Random overhaul must offer room 16 or 17.') { throw }
+            if ($_.Exception.Message -cne 'Random overhaul must draw a different map after room 7.') { throw }
             $rejected++
             continue
         }
-        throw "Accepted former random room $scenario."
+        throw "Accepted repeated furniture layout $scenario."
     }
     & $checker -Destination $dir -Token $token -PluginVersion $version
     $original = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
@@ -377,14 +380,22 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
             @('at=0,119,723','at=-396,89,-1349'),
             @('/None/None/157','/None/None/158')
         )
-        if ($shuffled) {
+        if ($scenario -eq 'shuffled-kitchens') {
+            $mutations = @(
+                @('r=2 COMBO_OFFER code=31','r=2 COMBO_OFFER code=25'),
+                @('code=31 layout=16','code=31 layout=13'),
+                @('code=25 layout=13','code=25 layout=16'),
+                @('bell=-252,114,-242','bell=-143,130,290'),
+                @('r=3 COMBO_OFFER code=26','r=3 COMBO_OFFER code=25')
+            )
+        } elseif ($shuffled) {
             $mutations = @(
                 @('r=2 COMBO_OFFER code=24','r=2 COMBO_OFFER code=22'),
                 @('previous=22','previous=-1'),
                 @('r=4 SHUFFLED_FURNITURE request=7','r=4 SHUFFLED_FURNITURE request=14'),
                 @('code=22 layout=9','code=22 layout=8'),
                 @('1165,113,489','781,113,740'),
-                @('r=4 COMBO_OFFER code=24','r=4 COMBO_OFFER code=25'),
+                @('r=4 COMBO_OFFER code=24','r=4 COMBO_OFFER code=26'),
                 @('shuffled corridor root and physical anchor','skipped corridor root and physical anchor'),
                 @('r=1 SHUFFLED_FURNITURE','r=1 FURNITURE_CONTROLLED')
             )
@@ -529,9 +540,10 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
             $firstLayout = @{18=17; 20=22; 21=23; 22=16; 23=24}[$first]
             $firstTab = @{18=0; 20=64; 21=348; 22=124; 23=84}[$first]
             $firstRoom = if ($first -eq 22) { '南巷' } else { '-' }
-            $firstManual = 3 + [array]::IndexOf(@(18,20,21,22,23), $first)
+            $firstManual = @{18=2; 20=3; 21=4; 22=1; 23=5}[$first]
+            $firstRequest = if ($first -eq 22) { 7 } else { $first }
             $mutations = @(
-                @("request=$first",'request=11'),
+                @("request=$firstRequest",'request=11'),
                 @("COMBO_OFFER code=$firstCode",'COMBO_OFFER code=25'),
                 @("r=1 COMBO_OFFER code=$firstCode","r=1 COMBO_OFFER code=$firstCode`n[Rooms17] host r=1 COMBO_OFFER code=19"),
                 @("code=$firstCode layout=$firstLayout","code=$firstCode layout=14"),
@@ -540,7 +552,7 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
                 @("manual=$firstManual titles=0","manual=$firstManual titles=1"),
                 @("manual=$firstManual titles=0 room=$firstRoom","manual=$firstManual titles=0 room=错"),
                 @(' pieces=',' pieces=9'),
-                @('manual=-1 titles=0 room=- pieces=0 tab=0','manual=6 titles=0 room=南巷 pieces=3 tab=124'),
+                @('manual=-1 titles=0 room=- pieces=0 tab=0','manual=1 titles=0 room=南巷 pieces=3 tab=124'),
                 @('manual=-1 titles=0 room=- pieces=0 tab=0','manual=-1 titles=1 room=- pieces=0 tab=0'),
                 @('OK manual Tab floor plan omits the map title','OK manual Tab floor plan leaked a title'),
                 @('OK manual index, Tab geometry and room clues match the selected map','OK manual index skipped Tab geometry'),
@@ -587,6 +599,9 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
             }
             if ($mode -ceq 'reorder-22') {
                 $mutations += @(
+                    @('request=7','request=22'),
+                    @('FURNITURE_CONTROLLED code=31','FURNITURE_CONTROLLED code=25'),
+                    @('FURNITURE_FIXTURE previous=31','FURNITURE_FIXTURE previous=25'),
                     @('1440,113,490','1440,113,500'),
                     @('110,0,540','1256,0,740'),
                     @("manual=$firstManual titles=0 room=南巷","manual=$firstManual titles=0 room=打烊搬家"),
@@ -630,19 +645,7 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
                 )
             }
         }
-        if ($scenario -eq 16) {
-            $mutations += @(
-                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=16'),
-                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=21'),
-                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=22'),
-                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=23'),
-                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=24'),
-                @('code=25 layout=13','code=25 layout=12'),
-                @('code=25 layout=13','code=26 layout=15'),
-                @('request=11','request=16'),
-                @('epoch=5 placement=9','epoch=5 placement=265')
-            )
-        } elseif ($scenario -eq 17) {
+        if ($scenario -eq 17) {
             $mutations += @(
                 @('r=5 COMBO_OFFER code=26','r=5 COMBO_OFFER code=27'),
                 @('r=5 COMBO_OFFER code=26','r=5 COMBO_OFFER code=28'),
@@ -694,7 +697,7 @@ foreach ($scenario in 'shuffled-furniture','reorder','reorder-all',7,8,9,10,16,1
             continue
         }
         # Keep both frames, player records and physical items consistent with a forbidden plan.
-        $site = if ($scenario -eq 16 -or $mode -ceq 'reorder-22') { 37 } else { 38 }
+        $site = if ($mode -ceq 'reorder-22') { 37 } else { 38 }
         foreach ($role in 'host','one') {
             $log = if ($role -eq 'host') { $hostLog } else { $original }
             $badWine = if ($site -eq 37) {

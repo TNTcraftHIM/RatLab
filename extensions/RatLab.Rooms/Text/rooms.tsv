@@ -25,7 +25,7 @@ rooms.no-screen	不加隔断	No divider
 rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 每晚都不一样 · 11 随机大改（7、16～18、20～23） · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 沉船餐厅 · 22 打烊搬家 · 23 没画完的餐厅	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Different Every Night · 11 Random overhaul (7, 16–18, 20–23) · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Sinking Bistro · 22 Closing Time · 23 Unfinished Diner
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 每晚都不一样 · 11 随机大改（7、17、18、20、21、23） · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 沉船餐厅 · 23 没画完的餐厅	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Different Every Night · 11 Random overhaul (7, 17, 18, 20, 21, 23) · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Sinking Bistro · 23 Unfinished Diner
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -52,21 +52,21 @@ rooms.mirror-layout	盗梦镜厅	Mirror Hall
 rooms.flooded-layout	沉船餐厅	Sinking Bistro
 rooms.closing-layout	打烊搬家	Closing Time
 rooms.unfinished-layout	没画完的餐厅	Unfinished Diner
-rooms.furniture-layout-note	每局开门，餐厅都和上次不一样。桌椅换了位置，房间对调，或者多出一间房。	The restaurant opens with a different layout each round. Tables and chairs move, rooms swap places, or an extra room appears.
+rooms.furniture-layout-note	每局从十种摆法里抽一种，包括开放厨房和打烊搬家。不会连续抽到同一种。	Each round picks one of ten layouts, including Open Kitchen and Closing Time. No layout repeats back to back.
 rooms.swap-note	办公室和储藏室互换位置，家具和任务点跟着房间走。	The office and storage room trade places, along with their furniture and tasks.
 rooms.dining-note	长桌横摆，双人桌斜着排。可以从前厅两侧绕行。	The long table turns across the room. Skirt the angled tables on either side.
 rooms.swap-dining-note	长桌横摆，双人桌斜着排。办公室和储藏室也互换位置。	The long table turns and smaller tables sit at an angle. The office and storage room trade places.
 rooms.central-note	长桌横放在前厅中央，原位摆两张小桌。办公室和储藏室互换位置。	The long table moves to the center. Two tables take its place. The office and storage swap places.
-rooms.random-reorder-note	每局从八张手选图里随机抽一张，不会连着两局一样。	One of the eight maps you can pick, drawn at random. Never the same one twice in a row.
+rooms.random-reorder-note	每局从六张手选图里随机抽一张，不会连着两局一样。	One of the six maps you can pick, drawn at random. Never the same one twice in a row.
 rooms.tables-note	四组桌椅换位，桌烛和食物跟着走。长桌和后场不动。	Four tables move with their chairs, candles and food. The long table and back rooms stay put.
 rooms.cross-note	四桌换位，长桌不动。从厨房往西到储藏室，往南到办公室。	Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office.
 rooms.dispatch-layout-note	北门去办公室，东北门去厨房，东南门去储藏室。老鼠钻架底，厨师绕行。	Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around.
 rooms.east-layout-note	储藏室经后廊直通洗手间，办公室北廊通前厅。厨师从厨房东门内出发。	Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door.
 rooms.open-kitchen-layout-note	厨房北墙和东墙开了拱门。备餐岛上有屏风，老鼠能从岛下钻过。储藏室经南巷通洗手间。	The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom.
-rooms.gravity-layout-note	前厅桌椅倒悬在头顶。老鼠从木斜坡跳上浮桌，厨师绕过翻倒的桌子拦截。	The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef cuts them off below.
+rooms.gravity-layout-note	老鼠从木斜坡连跳五块浮台到北窗。厨师绕过翻桌拦截。	Rats jump from the ramp across five platforms to the north windows. The chef can cut them off below.
 rooms.storm-layout-note	平时和原版一样。一打雷灯就全灭，红月照进窗户，头顶亮起浮烛。	The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead.
 rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。抬头看看，躲在吧台后面的人也照得出来。	A second dining room hangs overhead. Cut rats off where the aisles cross. Look up to spot anyone behind the bar.
-rooms.flooded-layout-note	餐厅像船一样斜着，北边深、南边干，每做完一项任务水就涨一截。	The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water.
+rooms.flooded-layout-note	北边水深，南边干。每完成一项任务水就上涨。波浪没过镜头时，画面渐渐泛青。	Deep water to the north, dry floor to the south. Each task raises the water. The view turns teal as waves cover the camera.
 rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和洗手间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
 rooms.unfinished-layout-note	一道裂缝把前厅劈成两半。白的那半老鼠能穿过家具，也能站在上面，厨师得绕。两半隔 18～32 秒对调。	A crack splits the dining room in two. In the white half, rats run through furniture or stand on top of it, and the chef walks around. The halves swap every 18–32s.
 rooms.reorder-rules	2～16 人，一名真人当厨师。普通和节日主题都能用。	2–16 players, one human chef. Works with the regular and holiday themes.

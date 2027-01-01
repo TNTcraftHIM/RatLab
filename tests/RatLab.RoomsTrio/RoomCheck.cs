@@ -126,14 +126,13 @@ public sealed partial class TrioProbe
             (int)decode.Invoke(null, new object[] { code }) == room && (int)layout.Invoke(null, new object[] { code }) == plan &&
             Enumerable.Range(17, 16).All(other => Accepts(room + 1, other) == (other == code)) &&
             !Accepts(room + 1, code, 1) && !Accepts(1, code);
-        int[] rooms = { 16, 17, 7, 18, 20, 21, 22, 23 };
-        Require("all 8 manual maps keep their selection order",
+        int[] rooms = { 17, 7, 18, 20, 21, 23 };
+        Require("all 6 manual maps keep their selection order",
             ((Array)Rooms("ShortcutRoute", "ManualMaps")).Length == rooms.Length &&
             rooms.Select((number, i) => (int)index.Invoke(null, new object[] { number }) == i).All(ok => ok));
-        Require("manual rooms 16 and 17 use codes 25 and 26", Manual(16, 25, 13) && Manual(17, 26, 15));
-        Require("manual rooms 18 and 20 to 23 use codes 27 and 29 to 32 and layouts 17 22 23 16 24",
-            Manual(18, 27, 17) && Manual(20, 29, 22) && Manual(21, 30, 23) &&
-            Manual(22, 31, 16) && Manual(23, 32, 24));
+        Require("fixed maps 17 18 20 21 23 use codes 26 27 29 30 32 and layouts 15 17 22 23 24",
+            Manual(17, 26, 15) && Manual(18, 27, 17) && Manual(20, 29, 22) &&
+            Manual(21, 30, 23) && Manual(23, 32, 24));
         Require("all manual layouts support 2 to 16 players",
             Enumerable.Range(17, 16).All(code => Enumerable.Range(1, 17).All(players =>
                 (bool)supports.Invoke(null, new object[] { code, players }) == (code != 28 && players is >= 2 and <= 16))));
@@ -154,29 +153,50 @@ public sealed partial class TrioProbe
         (int Room, int Code, int Layout)[] variants =
         {
             (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
-            (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12)
+            (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12),
+            (16, 25, 13), (22, 31, 16)
         };
         int[] furniture = variants.Select(v => v.Code).ToArray();
-        Require("furniture codes 17 to 24 keep layouts 1 2 3 4 8 9 11 12 under room 7",
+        Require("furniture codes 17 to 25 and 31 keep layouts 1 2 3 4 8 9 11 12 13 16 under room 7",
             variants.All(v =>
                 (int)decode.Invoke(null, new object[] { v.Code }) == v.Room &&
                 (int)normalize.Invoke(null, new object[] { v.Room }) == 7 &&
                 (int)layout.Invoke(null, new object[] { v.Code }) == v.Layout &&
+                (v.Room == 7 || !Accepts(v.Room + 1, v.Code)) &&
                 !Accepts(8, v.Code, 1) && !Accepts(1, v.Code)) &&
             Enumerable.Range(0, 256).All(code => Accepts(8, code) == furniture.Contains(code)));
-        Require("room 7 draws all eight layouts and skips the previous furniture code",
+        Require("room 7 draws all ten layouts and skips the previous furniture code",
             Draws(7, furniture) && furniture.All(last =>
                 Draws(7, furniture.Where(code => code != last).ToArray(), (byte)last)));
-        // 第三个位置是 7 号，再抽到第一种摆法就是 17。
-        int[] overhauls = { 25, 26, 17, 27, 29, 30, 31, 32 };
-        bool Overhauls(int[] codes, byte last) => Enumerable.Range(0, codes.Length).All(slot =>
+        // A previous furniture code excludes all of room 7 from the first draw.
+        int[] overhauls = { 26, 17, 27, 29, 30, 32 };
+        bool Overhauls(int last)
         {
-            int calls = 0;
-            return Choose(11, (min, max) => calls++ == 0 ? min == 0 && max == codes.Length ? slot : -1 : 0, last) == codes[slot];
-        });
-        Require("random rooms stay in 1 to 5 and random overhaul draws all eight maps without repeating",
+            int skip = furniture.Contains(last) ? 17 : last;
+            var maps = overhauls.Where(code => code != skip).ToArray();
+            for (int i = 0; i < maps.Length; i++)
+            {
+                var variantsHere = maps[i] == 17 ? furniture : new[] { maps[i] };
+                for (int j = 0; j < variantsHere.Length; j++)
+                {
+                    int calls = 0;
+                    int Pick(int min, int max)
+                    {
+                        calls++;
+                        int expected = calls == 1 ? maps.Length : furniture.Length;
+                        if (min != 0 || max != expected || calls > 2)
+                            throw new InvalidOperationException("Unexpected overhaul draw range.");
+                        return calls == 1 ? i : j;
+                    }
+                    if (Choose(11, Pick, (byte)last) != variantsHere[j] || calls != (maps[i] == 17 ? 2 : 1))
+                        return false;
+                }
+            }
+            return true;
+        }
+        Require("random rooms stay in 1 to 5 and random overhaul draws six maps without repeating",
             Enumerable.Range(1, 5).All(i => Choose(0, (min, max) => min == 1 && max == 6 ? i : -1) == i + 3) &&
-            Overhauls(overhauls, 0) && overhauls.All(last => Overhauls(overhauls.Where(code => code != last).ToArray(), (byte)last)) &&
+            Overhauls(0) && overhauls.Union(furniture).All(Overhauls) &&
             Enumerable.Range(0, 256).All(code => Accepts(12, code) == (code is >= 17 and <= 27 or >= 29 and <= 32)));
     }
 

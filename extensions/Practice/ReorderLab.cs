@@ -18,7 +18,7 @@ internal static class ReorderLab
     internal const int Original = -2;
 #endif
     internal const int Delivery = 10, Circuit = 11, Dispatch = 12, East = 13;
-    // 14、15 不作练习入口。从 16 起使用联机手选编号，场景布局由同一份选图表决定。
+    // 14、15 不作练习入口。16 和 22 在联机归入「每晚都不一样」，练习仍按原编号直达。
     internal const int OpenKitchen = 16, GravityAnomaly = 17, Storm = 18,
         Mirror = 20, Flooded = 21, ClosingTime = 22, Unfinished = 23;
     private static GameManager _circuit;
@@ -33,7 +33,7 @@ internal static class ReorderLab
         Circuit => 10,
         Dispatch => NativeDispatch.Layout,
         East => NativeEastLoop.Layout,
-        >= OpenKitchen => ShortcutRoute.ManualMaps[ShortcutRoute.ManualIndex(choice)].Layout,
+        >= OpenKitchen => ShortcutRoute.ReorderLayout(ShortcutRoute.Encode(choice)),
         _ => choice
     };
     internal static bool Requested => Choice != 0;

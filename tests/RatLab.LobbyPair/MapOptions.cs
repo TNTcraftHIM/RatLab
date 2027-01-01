@@ -14,16 +14,14 @@ public sealed partial class TrioProbe
     private const string ChallengeHint = "这种图只有两项固定任务，也不分职业。换回餐厅后，原来的设置还在。";
     private static readonly string[] Sources = { "餐厅", "自制地图" };
     private static readonly string[] Variants = { "保持原图", "随机大改", "手选地图", "单间扩建", "原房重组挑战" };
-    // Expected UI order, independent of the plugin's table. Room 11 is the separate two-map draw.
+    // Expected UI order, independent of the plugin's table. Room 11 draws from these six choices.
     private static readonly (int Room, int Code, int Layout, string Key, string Title)[] ManualRoutes =
     {
-        (16, 25, 13, "rooms.open-kitchen-layout", "开放厨房"),
         (17, 26, 15, "rooms.gravity-layout", "失重厅"),
         (7, 17, 1, "rooms.furniture-layout", "每晚都不一样"),
         (18, 27, 17, "rooms.storm-layout", "血月烛海"),
         (20, 29, 22, "rooms.mirror-layout", "盗梦镜厅"),
         (21, 30, 23, "rooms.flooded-layout", "沉船餐厅"),
-        (22, 31, 16, "rooms.closing-layout", "打烊搬家"),
         (23, 32, 24, "rooms.unfinished-layout", "没画完的餐厅")
     };
     private static readonly string[] Maps = ManualRoutes.Select(m => m.Title).ToArray();
@@ -35,20 +33,20 @@ public sealed partial class TrioProbe
     private static readonly string[] Drawings = { "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图" };
 
     // Expected saved values after each click: Mode, decimal Room, Layout, Drawing and Screen.
-    private static readonly string[] ChallengeChecks = { "111000", "116000", "10000", "30000", "20000", "00000" };
+    private static readonly string[] ChallengeChecks = { "111000", "117000", "10000", "30000", "20000", "00000" };
     private static readonly string[] MapSteps =
     {
-        "111000", "116000", "10000", "11000", "12000", "13000", "14000", "15000", "16000",
+        "111000", "117000", "10000", "11000", "12000", "13000", "14000", "15000", "16000",
         "15000", "14000", "13000", "12000", "11000", "10000",
         "30000", "30100", "30200", "30300", "30400", "30500", "30600", "30500", "30400", "30300", "30200", "30100", "30000",
         "20000", "20010", "20020", "20030", "20040", "20030", "20020", "20010", "20000", "00000"
     };
     private static readonly string[] DividerSteps =
     {
-        "00001", "00002", "00003", "00002", "111002", "116002", "117002", "17002",
-        "118002", "120002", "121002", "122002", "123002",
-        "122002", "121002", "120002", "118002", "17002", "117002", "116002",
-        "111002", "011002", "211002", "011002", "111002", "116002",
+        "00001", "00002", "00003", "00002", "111002", "117002", "17002",
+        "118002", "120002", "121002", "123002",
+        "121002", "120002", "118002", "17002", "117002",
+        "111002", "011002", "211002", "011002", "111002", "117002",
         "10002", "10001", "10000", "10001", "10002", "11002", "12002", "13002", "14002", "15002", "16002",
         "36002", "10002", "30002", "20002", "00002", "00001", "00000"
     };
@@ -59,18 +57,19 @@ public sealed partial class TrioProbe
         ("00003", Divider, "<", 0), ("00000", Divider, ">", 0), ("30000", Variant, "<", 0),
         ("30600", Remix, "<", 0), ("30000", Remix, ">", 0), ("00000", Variant, ">", 0),
         ("20000", Source, "<", 0), ("20040", Drawing, "<", 0), ("20000", Drawing, ">", 0),
-        ("00000", Source, ">", 0), ("111000", Variant, ">", 0), ("116000", Variant, ">", 0),
-        ("116000", null, "open", 1), ("123000", Manual, "<", 2), ("116000", Manual, ">", 1),
-        ("116000", null, "next", 2), ("116000", null, "next", 1),
-        ("116000", null, "close", 0), ("116000", null, "open", 1), ("120000", null, "pick5", 0),
-        ("120000", null, "open", 1), ("121000", Manual, ">", 2), ("121000", null, "pick6", 0),
-        ("121000", null, "open", 2), ("122000", null, "pick7", 0), ("122000", null, "open", 2),
-        ("111000", Variant, "<", 0), ("122000", Variant, ">", 0), ("10000", Variant, ">", 0),
+        ("00000", Source, ">", 0), ("111000", Variant, ">", 0), ("117000", Variant, ">", 0),
+        ("117000", null, "open", 1), ("123000", Manual, "<", 2), ("117000", Manual, ">", 1),
+        ("117000", null, "next", 2), ("117000", null, "next", 1),
+        ("117000", null, "close", 0), ("117000", null, "open", 1), ("121000", null, "pick5", 0),
+        ("121000", null, "open", 1), ("123000", Manual, ">", 2), ("123000", null, "pick6", 0),
+        ("123000", null, "open", 2), ("121000", Manual, "<", 1), ("121000", null, "next", 2),
+        ("123000", null, "pick6", 0), ("123000", null, "open", 2),
+        ("111000", Variant, "<", 0), ("123000", Variant, ">", 0), ("10000", Variant, ">", 0),
         ("16000", Extra, "<", 0), ("10000", Extra, ">", 0), ("30000", Variant, ">", 0),
-        ("00000", Variant, ">", 0), ("111000", Variant, ">", 0), ("122000", Variant, ">", 0),
-        ("122000", null, "open", 2), ("222000", Source, ">", 0), ("022000", Source, "<", 0),
-        ("111000", Variant, ">", 0), ("122000", Variant, ">", 0), ("122000", null, "open", 2),
-        ("122000", null, "next", 1), ("116000", null, "pick1", 0), ("10000", Variant, ">", 0),
+        ("00000", Variant, ">", 0), ("111000", Variant, ">", 0), ("123000", Variant, ">", 0),
+        ("123000", null, "open", 2), ("223000", Source, ">", 0), ("023000", Source, "<", 0),
+        ("111000", Variant, ">", 0), ("123000", Variant, ">", 0), ("123000", null, "open", 2),
+        ("123000", null, "next", 1), ("117000", null, "pick1", 0), ("10000", Variant, ">", 0),
         ("30000", Variant, ">", 0), ("00000", Variant, ">", 0)
     };
 
@@ -374,7 +373,7 @@ public sealed partial class TrioProbe
             Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 22 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 27 or 29 or 33 or 43 or 45 or 48 or 63 or 64 or 72))
+                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 23 or 25 or 29 or 39 or 41 or 44 or 59 or 60 or 68 or 72))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);

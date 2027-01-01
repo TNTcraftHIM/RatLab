@@ -52,7 +52,7 @@
 | 隐行者 | 空手按左 Shift 隐身，再按一次或用 E 显形。隐身和显形各用 1.5 秒。完全显形后有 1 秒短冲，再按 E 抓鼠 |
 | 牧羊人 | 按左 Shift 策反，按 E 松手后才切到内鬼。按 Y 拿奶酪，面向陪练按 F 报点。切回厨师后 3 秒内按左 Shift 传送，可持枪或拿普通物品。按 G 切换视角。厨师空手按 Y 抱起另一只鼠，左 Shift 换内鬼，E 放下。T 重摆目标 |
 | 追猎者 | 空手按左 Shift 追猎 20 秒。靠近脚印，看到提示按 E 分析，看即时标记及第 3、6 秒的新位置。按 G 改笼内鼠数，T 重摆陪练 |
-| [赌徒](#赌徒) | 空手按左 Shift 放圈，圈灭时抽中陪练再进小厨房。按 T 换边，厨师先按 E 揭碗，再对准鼠按 E 抓住它 |
+| [赌徒](#赌徒) | 空手按住左 Shift 看圈、松开放圈，圈灭时抽中陪练再进小厨房。按 T 换边，厨师先按 E 揭碗，再对准鼠按 E 抓住它 |
 
 **报点后传送**　可以空手、持枪或拿普通物品，抱鼠或读条时不能传送。只有空手朝有效标记前进才有追赶加速。联机核对见[牧羊人和内鬼](../../docs/design.md#牧羊人和内鬼)。
 
@@ -66,7 +66,7 @@
 
 按 **H → 厨师技能 → PgDn → 赌徒**。也可以在追猎者练习里按 **V** 切到赌徒。**单人练习和联机都用三只实物碗。**
 
-1. **进厨房。** 厨师空手靠近陪练，点按 **左 Shift**。圈固定在起手位置。圈灭时在圈内的合格鼠中随机抽一只，空圈不扣冷却。台面上有三只倒扣的碗，鼠随机藏在一只下面。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
+1. **进厨房。** 厨师空手靠近陪练，按住 **左 Shift** 看圈，松开放下。圈固定在松开时的位置。圈灭时在圈内的合格鼠中随机抽一只，空圈不扣冷却。台面上有三只倒扣的碗，鼠随机藏在一只下面。准备最多等 **5 秒**，双方就绪后默认有 **6 秒**揭碗。
 2. **换边看碗。** 按 **T** 换成鼠。碗下保留第三人称环绕，视野和原版静止鼠的第一人称一样宽。只有鼠能看到藏身提示，按厨师起始方向依次为左侧 1 号、正中 2 号、右侧 3 号。切换时若还按着方向键或推着摇杆，碗会保持不动。先松开，再用 **WASD** 或摇杆推碗。转动视角不会推碗。按 **T** 切回厨师，碗留在挪过的位置，倒计时照走。
 3. **先揭碗，再抓鼠。** 走近一只碗，对准它按 **E**。揭对后厨师会自动放下碗。松开 **E**，对准露出来的鼠，在 **2 秒**内再按一次 **E**。按住不放不会自动抓鼠。
 4. 揭空、来不及揭碗，或揭对却没抓住，鼠都能逃走。抓到就抱着原鼠回场。按 **R** 立即重练，**G** 重摆陪练并保留冷却，手里有东西时先按一次 **G** 放手。**V** 切到循声者。
@@ -351,17 +351,17 @@
 | [失重厅](#失重厅) | 鼠跳浮桌，厨师绕翻桌截击 |
 | [整厅异象](#整厅异象) | 第二页第四行。展开后在五张地图中选一张，按 **V** 换边试走同一条路 |
 
-**联机选图**　房主在 **F8 → 地图** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）从 8 张手选图里等概率抽。选「手选地图」可指定[十五张餐厅重排图](../../docs/first-night.md#十五张餐厅重排图)中的任意一张。联机照常抽任务，星数和「任务异化」由房主设置。
+**联机选图**　房主在 **F8 → 地图** 将「地图来源」设为「餐厅」。「餐厅布局 → 手选地图」可选[六张餐厅重排图](../RatLab.Rooms/README.md#六张餐厅重排图)。「随机大改」（11）从中抽一张，不会连着两局一样。「每晚都不一样」（7）每局从十种摆法中抽一种，包括开放厨房和打烊搬家。想固定练这两种，在单人练习房按原名选。联机照常抽任务，星数和「任务异化」由房主设置。
 
 ### 整厅异象
 
-按 **H → 整张餐厅 → PgDn → 整厅异象**，从下表选一张。按 **H** 可回到当前图，按 **Esc** 退到第二页。[练习编号](#本机重建)和联机手选号相同。想练限时抓鼠，选「抓捕与救援 → 打烊前 60 秒」。
+按 **H → 整张餐厅 → PgDn → 整厅异象**，从下表选一张。按 **H** 可回到当前图，按 **Esc** 退到第二页。下表是[练习编号](#本机重建)。打烊搬家仍用 22，联机已并入 7。想练限时抓鼠，选「抓捕与救援 → 打烊前 60 秒」。
 
 | 编号 | 地图 | 试一试 |
 | --- | --- | --- |
 | 18 | 血月烛海 | 灯闪两下就要打雷。灯灭后找红月照进来的窗户，趁暗换个位置。练习副本默认静音 |
 | 20 | 盗梦镜厅 | 抬头看倒悬的餐厅，找到自己和吧台后面的人。换厨师守住地面的十字路口 |
-| 21 | 沉船餐厅 | 往北走进水里，慢走和冲刺各试一次，听水声、看水花。走到水没过头的地方，看整屏泛青、画面缓缓晃。换厨师蹚水去抓 |
+| 21 | 沉船餐厅 | 往北走到水边。波浪没过镜头时，画面渐渐泛青、轻晃，露出水面后渐渐恢复。换厨师蹚水去抓，看看脚下的水花 |
 | 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
 | 23 | 没画完的餐厅 | 等裂缝那边变白，直穿吧台和桌子，换厨师伸手去抓 |
 
@@ -373,7 +373,7 @@
 
 ### 失重厅
 
-按 **H → 整张餐厅 → PgDn → 失重厅**。鼠从前厅东侧的木斜坡上去，沿浮桌和木箱连跳。按 **V** 换厨师，留在地面绕过翻倒的桌子，试着截住落点。按 **R** 重练。
+按 **H → 整张餐厅 → PgDn → 失重厅**。鼠从前厅东侧的木斜坡跳上浮桌和倒扣的木箱，再沿北窗连跳木箱、圆凳和木箱，向南落回过道。按 **V** 换厨师，留在地面绕过翻倒的桌子，试着截住落点。按 **R** 重练。
 
 ### 双廊餐厅
 
@@ -533,17 +533,17 @@ You can also draw in the cage when awake, empty-handed and between timed actions
 
 Two pages offer 17 drills across 16 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Ring Corridor**, **Open Kitchen**, **Gravity Hall** or **Restaurant variants**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
 
-**Multiplayer maps.** In **F8 → Maps**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open Kitchen (16) or Gravity Hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls).
+**Multiplayer maps.** In **F8 → Maps**, set **Map source** to **Restaurant**. Under **Restaurant layout**, use **Pick a map** to choose one of [six maps](../RatLab.Rooms/README.md#六张餐厅重排图). **Random overhaul** (11) draws from the same six without repeating the last map. **Different Every Night** (7) draws one of ten layouts, including **Open Kitchen** and **Closing Time**. To practice either one directly, select it by name in solo practice.
 
 #### Restaurant variants
 
-Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a map, then press **V** to switch sides or **R** to restart. These drills use the same numbers as the multiplayer maps. The timed capture drill remains under **Catch & rescue**.
+Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a map, then press **V** to switch sides or **R** to restart. The numbers below are for solo practice. **Closing Time** keeps number 22 here and belongs to **Different Every Night** (7) in multiplayer. The timed capture drill remains under **Catch & rescue**.
 
 | Number | Map | What to try |
 | --- | --- | --- |
 | 18 | Blood Moon | The lights pulse just before the thunder. Once they go out, find the windows with red moonlight and move while it is dark. Practice is muted by default. |
 | 20 | Mirror Hall | Look up at the upside-down room, find yourself and anyone behind the bar, then guard the crossing below. |
-| 21 | Sinking Bistro | Walk north into the water. Walk, then sprint, and watch for the splash. Keep going until the water closes over your head and the picture turns faintly teal. Switch to the chef and wade in after the rat. |
+| 21 | Sinking Bistro | Walk north to the water. As waves cover the camera, a teal tint and gentle sway fade in. They fade out as the camera surfaces. Switch to the chef and watch the splashes as you wade in. |
 | 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |
 | 23 | Unfinished Diner | Wait for a half to turn white, run straight through the bar and tables, then reach in as chef. |
 
@@ -574,7 +574,7 @@ Start on page two of **Full restaurant**. Take the north arch into the kitchen a
 
 #### Gravity Hall
 
-On page two, choose **Gravity Hall**. Climb the wooden ramp on the east side of the dining room and jump across floating tables and crates. Press **V** to play as chef. Go around the overturned tables to intercept the rat as it lands. Press **R** to restart.
+On page two, choose **Gravity Hall**. Climb the east ramp and jump onto the table and the upside-down crate. Follow the crate, stool and crate along the north windows, then drop south into the aisle. Press **V** to play as chef. Go around the overturned tables to intercept the rat as it lands. Press **R** to restart.
 
 #### Dining layouts and combinations
 

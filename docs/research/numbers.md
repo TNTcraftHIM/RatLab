@@ -107,6 +107,7 @@
 | 赌徒选 6 米内的鼠，冷却 30 秒 | `GambleRange` `GambleCooldown` | 没有依据 · 只能试玩 | 厨师走 6 米要 1.9 秒 | 记按下时附近没鼠的次数 |
 | 监听 2.5 秒 | `ListenScanTenths` | 没有依据 · 在范围内 | Lion 的扫描 [2019 年 2 秒][Lion19]，[Y10S4.2][Lion25] 起 3 秒 | 打开原页核对 |
 | 机器厨师巡逻 1.6、追鼠 2.8 米/秒 | `PatrolSpeedTenths` `PatrolChaseTenths` | 没有依据 · 在范围内 | 巡逻是厨师走路的一半。追鼠比冲刺鼠快，比真人厨师慢 | 重算 1.6 ÷ 3.2 和 2.8 ÷ 3.2 |
+| 守望者看机器厨师的轮廓，挡住和露出之间切换前要连续保持 0.15 秒 | `Rules/HudCueRules.cs WardenOutlineHold` | 没有依据 · 只能试玩 | 30 帧每秒时约 5 帧，够滤掉走过柱子和桌腿的一两帧 | 绕着柱子看机器厨师，轮廓闪不闪、出来得慢不慢 |
 | 机器厨师连续看见 0.6 秒才算发现 | `Sentry.cs DefaultWatchTenths` | 没有依据 · 在范围内 | 原版 AI [交互等待][规则]三档为 1.2、0.8、0.6 秒，等于最难一档 | 看探头又缩回会不会被发现 |
 | 放逐限时 30 秒 | `ExileSeconds` | 没有依据 · 在范围内 | 绳关最后一根最早 21.78 秒到，余 8 秒。滑杆最低 25 秒也够 | 按 `RopeRound` 重算到达时刻 |
 | 渐隐 1.5 秒，隐身 +30%，显形最低减速 65% | `CloakEnterTenths` `CloakSpeed` `CloakSlow` | 参考 | [幽灵][幽灵]渐隐 1.5 秒，隐身 6.0、平时 4.6、显形中最低 1.6 米/秒。6.0 ÷ 4.6 = 1.30，1 − 1.6 ÷ 4.6 = 65% | 打开原页重算 |
@@ -189,7 +190,7 @@
 | 桌间隔断长 3.50、高 2.88 米，只留一个鼠洞 | `NativeDiningScreen.cs Add` | 实测 | [双端跑过](../history/verification-to-v53.md)，鼠能穿，厨师要绕 | 重跑 RoomsPair |
 | 扩建房每间 3 个铃位 | `NativeAnnex.cs Slots` | 实测 | 备货间和值班室的点都[实际跳上去按响过](../slot-review.md#早期两种房间的测量) | 重跑 AnnexJump |
 | 北廊、南门和重组图门宽 1.20 米 | `NativeNorth.cs OfficeWidth` `NativeSouth.cs Width` `NativeRemix.cs DoorWidth` | 原版 | 等于原版木门净宽。北廊前门做成 1.18 | 量原版门套 |
-| 随机大改从 8 张手选图里等概率抽 | `NativeShortcutRoute.cs ReorderPool` | 房主 | 看不出改动的图不进池（#13314、#13409） | 查[房主的决定](../decisions.md) |
+| 随机大改从 6 个手选项中抽，「每晚都不一样」再从 10 种摆法中抽 | `NativeShortcutRoute.cs ManualMaps` `NativeShortcutRoute.cs FurnitureCodes` | 房主 | 按选项等概率抽，避免 7 号因摆法多而更常出现。无上次重排记录时每项 1/6，7 号下每种摆法各 1/60。以后排除上次重排所属的选项 | 对照[抽签与排重规则](../protocol.md#消息与编号)检查 7 号连选和随机大改 |
 
 ## 引用核对
 

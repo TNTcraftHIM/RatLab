@@ -102,7 +102,7 @@ public sealed partial class TrioProbe
     {
         _remix = AdvancedConflict && _round == 2;
         _chosen = 0;
-        int request = FixedFurniture ? 7 : ComboRoom;
+        int request = ReorderCase ? ReorderRequest : ComboRoom;
         int mode = !Host || _remix ? 3 : ComboRoom != 0 ? 1 : MixDrawing || InvalidDrawing || MissingDrawingOffer ? 2 : 0;
         if (_rooms != null)
             SetMap(mode, Host ? request : 0, Host && _remix ? 5 : 0);

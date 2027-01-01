@@ -26,7 +26,7 @@ internal static partial class RoomChecks
         "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing", "reorder-unfinished"
     };
 
-    // 独立核对菜单里的标题。选课编号与联机手选编号相同，布局编号另查实景。
+    // 独立核对单练标题。开放厨房和打烊搬家在这里仍显示各自的图名。
     private static string HubMapTitle(string id) => id switch
     {
         "reorder-openkitchen" => AnnexNames.Words["rooms.open-kitchen-layout"],

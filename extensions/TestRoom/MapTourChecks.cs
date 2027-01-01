@@ -89,13 +89,16 @@ internal static partial class TestRoomChecks
             "tour-original" => MapTour.Original && !NativeReorder.Active,
             "rooms.random-reorder" => ShortcutRoute.Selected(ShortcutRoute.RandomReorder + 1, 0, code, 0) &&
                 ShortcutRoute.ReorderLayout(code) == NativeReorder.Layout,
-            "reorder-openkitchen" => NativeOpenKitchen.Active && !NativeClosingTime.Active,
+            // 16、22 都归入「每晚都不一样」，单练仍须加载各自的原房型和实物。
+            "reorder-openkitchen" => code == 25 && ShortcutRoute.IsFurniture(code) &&
+                NativeOpenKitchen.Active && !NativeClosingTime.Active,
+            "reorder-closing" => code == 31 && ShortcutRoute.IsFurniture(code) &&
+                NativeClosingTime.Active && NativeOpenKitchen.Active,
             "reorder-anomaly" => NativeGravityAnomaly.Active,
             "reorder-mirror" => NativeMirrorHall.Active && NativeMirrorHall.MirroredPropCount > 0,
             "reorder-flooded" => NativeFloodedBistro.Active && NativeFloodedBistro.Sunk == 0f,
             "reorder-unfinished" => NativeUnfinishedDiner.Active && NativeUnfinishedDiner.Half == 0,
             "reorder-storm" => NativeStormCycle.Active && !GameObject.Find(NativeStormCycle.DarkGroupName),
-            "reorder-closing" => NativeClosingTime.Active && NativeOpenKitchen.Active,
             _ => false
         };
         Require(placed && MapTour.Active && NativeReorder.Layout == ReorderLab.ActiveLayout &&

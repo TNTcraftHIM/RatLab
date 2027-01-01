@@ -40,7 +40,7 @@ internal sealed class PracticeEntry
         }
 #endif
         var (copy, key) = choice >= ReorderLab.OpenKitchen
-            ? (AnnexNames.Words, ShortcutRoute.ManualMaps[ShortcutRoute.ManualIndex(choice)].Title)
+            ? (AnnexNames.Words, ShortcutRoute.ReorderTitle(choice))
             : (PracticeCatalog.Copy, "title." + id);
         _title = () => copy[key];
     }

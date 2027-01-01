@@ -24,7 +24,9 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 **The chef can sabotage your work.** Empty-handed, the chef can hold **E** at the bell, paper towel dispenser or computer. Shutting off a faucet or beer tap counts too. On the same task, each hit removes a smaller share of the current progress, first half, then a quarter, then an eighth.
 
-## Eight restaurants, one address
+## Six restaurants, one address
+
+Pick a map or choose **Random overhaul**. It draws from all six maps and skips the one you just played.
 
 ![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/swap.webp)
 
@@ -33,7 +35,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 - **Sinking Bistro.** Your view tilts. Water floods the north end and spreads south as the rats finish tasks.
 - **Mirror Hall.** A second dining room hangs overhead, with an upside-down chef in it.
 - **Gravity Hall.** Up the ramp and across five floating platforms.
-- **Different Every Night**, **Open Kitchen** and **Closing Time** move the tables, the walls and the back rooms. [Map guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+- **Different Every Night.** Draw one of 10 layouts, including **Open Kitchen** and **Closing Time**. Play it twice in a row and the layout changes. [Map guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
 
 ![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/thunder.webp)
 
@@ -80,7 +82,7 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 - **11 种老鼠职业，默认每只都有。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
 - **8 种厨师流派，开局最多三选一。** 派机器厨师去追，或策反一只鼠当内鬼。枪手按住冲刺键瞄准，白圈套住老鼠就松开决斗。激光和白圈只有枪手看得见。赌徒空手按住冲刺键看圈，松开放在原地。圈灭时，从圈内符合条件的老鼠中随机抽一只。三只碗只能揭一只，猜对了还得亲手抓。
 - **厨师会搞破坏。** 空手对准服务铃、抽纸架或电脑，长按 **E**。关掉水龙头或酒头也算。同一项任务每次都按当时的进度算，先扣一半，再扣四分之一、八分之一……
-- **8 张会变样的餐厅。** 只画完一半的、一打雷就变血月的、往下沉的、头顶倒挂着另一间的，还有每晚都不一样的。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
+- **6 张会变样的餐厅。** 「随机大改」从六张图里抽，不会连着两局抽中同一张。「每晚都不一样」有 10 种摆法，包括「开放厨房」和「打烊搬家」。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **7 项新任务。** 割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。还有堵男女厕、同时开两台微波炉、偷戒指和预订牌、吹灭蜡烛再点回来、抽 20 张纸。
 - **药夹、会搬家的笼子，还有 2～4 人的小地图。**
 

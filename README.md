@@ -43,14 +43,23 @@ Every rat gets a role by default. Select a name for its controls, what to do whe
 <tr><td width="50%" valign="top"><img src="release/shots/role-lightning.jpg" width="1600" height="900" alt="Lightning strikes and the chef drops a rat"><br><b>One bolt, and the chef lets go.</b> From any distance.</td><td width="50%" valign="top"><img src="release/shots/role-glider.jpg" width="1600" height="900" alt="A rat glides across the dining room above the tables"><br><b>Up the wall, off the wall</b> and over the tables.</td></tr>
 </table>
 
-## Eight restaurants, one address
+## Six restaurants, one address
+
+Pick a map or choose **Random overhaul**. It draws from all six maps and skips the one you just played.
 
 <table>
-<tr><td width="50%" valign="top"><img src="release/shots/map-open-kitchen.jpg" width="1600" height="900" alt="The chef carries a rat through a new kitchen archway"><br><b>Open Kitchen.</b> Two new archways, and a prep island rats can slip under.</td><td width="50%" valign="top"><img src="release/shots/map-gravity.jpg" width="1600" height="900" alt="Rats jump between floating platforms above the dining room"><br><b>Gravity Hall.</b> Up the ramp and across five floating platforms to the north window.</td></tr>
-<tr><td width="50%" valign="top"><img src="release/shots/map-every-night.jpg" width="1600" height="900" alt="The long table stands sideways across the dining room"><br><b>Different Every Night.</b> Tables move, rooms swap or an extra room appears. Never the same twice in a row.</td><td width="50%" valign="top"><img src="release/shots/map-blood-moon.jpg" width="1600" height="900" alt="The chef stands in red moonlight among floating candles"><br><b>Blood Moon.</b> A normal restaurant, until the thunder starts.</td></tr>
-<tr><td width="50%" valign="top"><img src="release/shots/map-mirror.jpg" width="1600" height="900" alt="The chef looks up at an upside-down copy of himself on the ceiling"><br><b>Mirror Hall.</b> A second dining room hangs overhead. Look up to see who’s behind the bar.</td><td width="50%" valign="top"><img src="release/shots/map-sinking.jpg" width="1600" height="900" alt="The chef splashes through teal water after a rat"><br><b>Sinking Bistro.</b> The floor tilts, the north end floods, and every finished task lets in more water.</td></tr>
-<tr><td width="50%" valign="top"><img src="release/shots/map-closing.jpg" width="1600" height="900" alt="A rat runs up a loading ramp onto the long table"><br><b>Closing Time.</b> Up the loading ramp and onto the long table.</td><td width="50%" valign="top"><img src="release/shots/map-unfinished.jpg" width="1600" height="900" alt="A rat comes out through the side of a blank white table"><br><b>Unfinished Diner.</b> White furniture lets rats pass from the side and still holds them on top.</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-gravity.jpg" width="1600" height="900" alt="Rats jump between floating platforms above the dining room"><br><b>Gravity Hall.</b> Up the ramp and across five floating platforms to the north window.</td><td width="50%" valign="top"><img src="release/shots/map-every-night.jpg" width="1600" height="900" alt="The long table stands sideways across the dining room"><br><b>Different Every Night.</b> One of 10 layouts each round. Pick this map again and the layout changes.</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-blood-moon.jpg" width="1600" height="900" alt="The chef stands in red moonlight among floating candles"><br><b>Blood Moon.</b> A normal restaurant, until the thunder starts.</td><td width="50%" valign="top"><img src="release/shots/map-mirror.jpg" width="1600" height="900" alt="The chef looks up at an upside-down copy of himself on the ceiling"><br><b>Mirror Hall.</b> A second dining room hangs overhead. Look up to see who’s behind the bar.</td></tr>
+<tr><td width="50%" valign="top"><img src="release/shots/map-sinking.jpg" width="1600" height="900" alt="The chef splashes through teal water after a rat"><br><b>Sinking Bistro.</b> The floor tilts, the north end floods, and every finished task lets in more water.</td><td width="50%" valign="top"><img src="release/shots/map-unfinished.jpg" width="1600" height="900" alt="A rat comes out through the side of a blank white table"><br><b>Unfinished Diner.</b> White furniture lets rats pass from the side and still holds them on top.</td></tr>
 </table>
+
+<details>
+<summary>Two layouts you might see in Different Every Night</summary>
+
+<table>
+<tr><td width="50%" valign="top"><img src="release/shots/map-open-kitchen.jpg" width="1600" height="900" alt="The chef carries a rat through a new kitchen archway"><br><b>Open Kitchen.</b> Two new archways, and a prep island rats can slip under.</td><td width="50%" valign="top"><img src="release/shots/map-closing.jpg" width="1600" height="900" alt="A rat runs up a loading ramp onto the long table"><br><b>Closing Time.</b> Up the loading ramp and onto the long table.</td></tr>
+</table>
+</details>
 
 [See every layout](docs/guide/maps.md#restaurant-layouts). You can also add a single room, play a small map for 2–4, or [draw your own](docs/guide/maps.md#draw-your-own).
 

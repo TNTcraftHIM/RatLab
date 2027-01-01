@@ -282,7 +282,8 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     $tabOk = if ($Number -eq 18) { $tab -eq 0 } else { $tab -gt 0 }
     $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } elseif ($Number -eq 23) { $pieces -lt 150 }
         else { $pieces -ne @(62,0,2,3)[$slot] }
-    if ([int]$World.manual -ne ($slot + 3) -or !$roomOk -or !$tabOk -or $wrongCount) {
+    $menuIndex = @{18=2; 20=3; 21=4; 22=1; 23=5}[$Number]
+    if ([int]$World.manual -ne $menuIndex -or !$roomOk -or !$tabOk -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
@@ -297,7 +298,7 @@ function Assert-ReorderRound {
     $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
     $roles = $dispatch -and $round -in 3,4
     $tasks = (!$splitDiner -and ($newMap -or $eastLoop -or $openKitchen -or $gravityAnomaly) -and $round -eq 2) -or ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
-    $request = if ($shuffled) { @(7,7,16,7,0)[$round-1] }
+    $request = if ($shuffled) { @(7,7,17,7,0)[$round-1] }
         elseif ($round -eq $rounds) { 0 } elseif ($gravityAnomaly) { 17 } elseif ($openKitchen) { 16 } elseif ($eastLoop) { 15 } elseif ($dispatch) { 14 }
         elseif ($mode -ceq 'reorder-new') { @(18,20,21,22)[$round - 1] } elseif ($newMap) { [int]($mode -split '-')[1] }
         elseif ($fourTables) { [int]($mode -split '-')[1] } elseif ($tasks) { 6 + $round }
@@ -308,23 +309,26 @@ function Assert-ReorderRound {
         # Decode the real proposal independently. Only adjacent furniture draws exclude the previous code.
         $choice = [int](Read-ComboLine host $round 'COMBO_OFFER code=\d+').Split('=')[1]
         if ($round -eq 2) { $previous = [int](Read-ComboLine host 1 'COMBO_OFFER code=\d+').Split('=')[1] }
-        if ($choice -notin 17..24 -or $choice -eq $previous) { throw "Invalid furniture draw $choice after $previous." }
-        $room = @(7,8,9,10,12,13,14,15)[$choice-17]
+        $room = @{17=7; 18=8; 19=9; 20=10; 21=12; 22=13; 23=14; 24=15; 25=16; 31=22}[$choice]
+        if (!$room -or $choice -eq $previous) { throw "Invalid furniture draw $choice after $previous." }
     } elseif ($request -eq 11) {
-        $offer = Read-ComboLine host $round 'COMBO_OFFER code=\d+'
-        $room = switch ($offer) {
-            'COMBO_OFFER code=25' { 16 }
-            'COMBO_OFFER code=26' { 17 }
-            default { throw 'Random overhaul must offer room 16 or 17.' }
+        # Round four used room 7. Even a different furniture arrangement would repeat the same map.
+        $choice = [int](Read-ComboLine host $round 'COMBO_OFFER code=\d+').Split('=')[1]
+        $room = @{26=17; 27=18; 29=20; 30=21; 32=23}[$choice]
+        if (!$room -or $records.host -cmatch " r=$round FURNITURE_(FIXTURE|CONTROLLED) ") {
+            throw 'Random overhaul must draw a different map after room 7.'
         }
     }
     $layout = if ($room -ge 18) { @{18=17; 20=22; 21=23; 22=16; 23=24}[$room] } elseif ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 }
         elseif ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
     $code = if ($room -in 12..23) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
-    if (!$shuffled -and $request -in 7,8,9,10,12,13,14,15) {
+    if (!$shuffled -and $request -in 7,8,9,10,12,13,14,15,16,22) {
         # Existing movement and task fixtures still force one specific variant through the shared menu.
         $request = 7
         $null = Read-ComboLine host $round "FURNITURE_CONTROLLED code=$code"
+        if ($round -gt 1 -and ($dispatch -or $eastLoop -or $openKitchen -or $mode -ceq 'reorder-22')) {
+            $null = Read-ComboLine host $round "FURNITURE_FIXTURE previous=$code input=0"
+        }
     }
     $chef = if ($round % 2) { 'host' } else { 'one' }
     $chefId = [int]($chef -ceq 'one')

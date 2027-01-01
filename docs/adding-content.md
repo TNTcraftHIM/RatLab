@@ -117,14 +117,14 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 7. [TaskBook.cs](../src/RatLab.Advanced/TaskBook.cs)：`Messages`、`Place`、`Caption`。→ 内容检查。漏了 `Caption` 会显示成旧的厨房门任务的文字。`Describe` 里完成后的状态，**没人查**。
 8. [HostOptions.cs](../src/RatLab.Advanced/Settings/HostOptions.cs)：开关、`AllowedGoals`、`GoalChoices`。→ 内容检查。`GoalSummary` 的计数，**没人查**。
 9. 文字写进 [tasks.tsv](../src/RatLab.Advanced/Text/tasks.tsv) 和 `settings.tsv` 的 `pool.x`、`pool.x-note`、`map.goals`，图鉴写进 `ideas.json`。→ 内容检查
-10. 在 8 张手选图（含「每晚都不一样」池内的 8 套布局，共 15 套重排布局）和单间扩建里各走一遍，看目标够不够得着。**没人查**。
+10. 在 6 个手选项覆盖的 15 套重排布局（含「每晚都不一样」的 10 种摆法）和单间扩建里各走一遍，看目标够不够得着。**没人查**。
 
 ## 整张餐厅布局
 
-范例是失重厅，提交 `24dc138`。同一次提交还有开放厨房。每张图有三个号：`Room` 是配置里存的，房型是联机时发的，布局是代码里用的，对照表在[八张手选图](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)。
+范例是失重厅，提交 `24dc138`。同一次提交还有开放厨房。配置里的 `Room`、联机时发送的房型和实际场景布局分别编号。一个手选项可以抽出多种布局，见[房型对照表](protocol.md#消息与编号)。
 
 1. 新建 `Native*.cs`，照 [NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) 写布局号和 `Select`、`Build`、`Draw`、`Reset`。
-2. [NativeShortcutRoute.cs](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)：`ManualMaps` 加一行，菜单会自动出现。→ 内容检查、规则测试。`LastRoom` 改成最大的 `Room`，漏了的话，新图的号会被压回旧的上限，开出来是另一张图。→ 内容检查
+2. [NativeShortcutRoute.cs](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 的 `ManualMaps` 同时决定菜单顺序和「随机大改」的候选项。「每晚都不一样」的额外摆法登记在 `ExtraFurniture`，保留对应的房型与布局号。新增编号时检查 `LastRoom` 和 `ConfigRooms()`。→ 内容检查、规则测试
 3. [NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs)：加 `With*`，再改 `Supports`、`Begin`、`Build`。只加布景、不挪原物的，还要改 `Commit`。**没人查**，漏了图开不出来，自己开一次就能发现。`Draw` 和 `Reset` 漏了不容易看出来，前者是 Tab 图不对，后者是改动留到下一局。→ 内容检查
 4. [rooms.tsv](../extensions/RatLab.Rooms/Text/rooms.tsv)：图名、`-note` 和 `rooms.variants` 里的编号说明，中英文都写。→ 内容检查
 5. **[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs)，在 Advanced 里，最容易忘。** 按[点位复核](slot-review.md#点位与实测)逐个走任务点和法阵点，被挡住或悬空的，加进 `BackRoomsSwapped`、`LongTableMoved`、`IslandMoved`、`EastRamp`。四种都不合适，就改 [Seating.cs](../src/RatLab.Advanced/Rules/Seating.cs) 并补规则测试。都没问题，就把布局号写进那里的「没有加点位限制的布局」一行。两边都没写，→ 内容检查。写得对不对，**没人查**。
@@ -132,7 +132,7 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 7. 更新测试里的对照表：[Rooms 测试](../extensions/RatLab.Rooms/tests/Program.cs)的 `CheckShortcuts`，和联机探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs)。后一份是手抄的，要两台客户端才跑，忘了改**没人查**。
 8. 编号说明更新在 [Rooms 说明](../extensions/RatLab.Rooms/README.md)、[公共 API](api.md) 和[协议](protocol.md#消息与编号)。
 
-**和范例比。** `24dc138` 改了 7 个文件，全在 `extensions/RatLab.Rooms`。现在 `RoomsPlugin.cs` 不用改了，编号也从四五处并成 `ManualMaps` 一行。那次漏了第 5 步。开放厨房挡住的酒瓶点当天在 `db8ca19` 补上，失重厅压住的两个法阵点到 `5659488` 才补。这个文件只写布局号，按图名搜不到它。内容检查现在会拦下这种漏改。
+**和范例比。** `24dc138` 改了 7 个文件，全在 `extensions/RatLab.Rooms`。现在 `RoomsPlugin.cs` 不用改了，编号集中在 `NativeShortcutRoute.cs`。那次漏了第 5 步。开放厨房挡住的酒瓶点当天在 `db8ca19` 补上，失重厅压住的两个法阵点到 `5659488` 才补。这个文件只写布局号，按图名搜不到它。内容检查现在会拦下这种漏改。
 
 ## 小地图
 

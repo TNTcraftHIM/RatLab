@@ -149,7 +149,7 @@ internal static class TaskBook
         if (completed && goal is ServiceTask.Candles or ServiceTask.Heist)
             status = 3;
         if (completed && goal == ServiceTask.Relight)
-            status = 4;
+            status = 2 * Relight.Required;
         if (completed && goal == ServiceTask.Pour)
             status = MeteredPour.Complete;
         if (completed && goal == ServiceTask.Sinks)
@@ -269,15 +269,21 @@ internal static class TaskBook
         (ServiceTask.Candles, 2) => Copy["candles.small"],
         (ServiceTask.Candles, 3) => Copy["candles.ready"],
         (ServiceTask.Candles, _) => Copy[brief ? "candles.short" : "candles.plan"],
-        (ServiceTask.Relight, 4) => Copy["relight.ready"],
-        (ServiceTask.Relight, 2 or 3) => Copy.Format(brief ? "relight.light-short" : "relight.light", status - 2),
-        (ServiceTask.Relight, _) => Copy.Format(brief ? "relight.short" : "relight.plan", status),
+        (ServiceTask.Relight, _) => Candles(status, brief),
         (ServiceTask.Doors, 8) => Copy["doors.close"],
         (ServiceTask.Doors, >= 10 and <= TaskProgress.DoorMax) => Copy.Format("doors.hold", (status - 10) / 10f),
         (ServiceTask.Doors, 2 or 3 or 9) => Copy["doors.ready"],
         (ServiceTask.Doors, 1) => Copy["doors.another"],
         _ => Copy[brief ? "doors.short" : "doors.plan"]
     };
+
+    // 前一半数吹灭几支，后一半数点回几支。
+    private static string Candles(int status, bool brief)
+    {
+        int need = Relight.Required;
+        return status < need ? Copy.Format(brief ? "relight.short" : "relight.plan", status, need) :
+            Copy.Format(status == 2 * need ? "relight.ready" : brief ? "relight.light-short" : "relight.light", status - need, need);
+    }
 
     private static string Paper(int status, bool brief) => Copy.Format(
         status == PaperTaskRules.Pulls ? "paper.ready" : brief ? "paper.short" : "paper.plan", status, PaperTaskRules.Pulls);

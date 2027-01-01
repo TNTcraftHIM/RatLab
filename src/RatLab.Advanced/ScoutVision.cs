@@ -7,10 +7,10 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
-/// <summary>侦察、通灵和报点换位共用本机剪影。牧羊人平时只看见无遮挡的内鬼，准星选中的目标也这样描边。</summary>
+/// <summary>侦察、通灵、报点换位和守望者看自己的机器厨师共用本机剪影。牧羊人平时只看见无遮挡的内鬼，准星选中的目标也这样描边。</summary>
 internal static class ScoutVision
 {
-    private static readonly Dictionary<Animator, SkinnedMeshRenderer[]> Bodies = new();
+    private static readonly Dictionary<Component, SkinnedMeshRenderer[]> Bodies = new();
     private static readonly Dictionary<SkinnedMeshRenderer, Mesh> Silhouettes = new();
     private static readonly Plane[] Frustum = new Plane[6];
     private static RawImage _image;
@@ -22,6 +22,12 @@ internal static class ScoutVision
     private static readonly List<(RatController Rat, Bounds? Cleared)> Vessels = new();
     private static float _nextVesselScan;
     private static Material _vesselInk;
+
+    // 机器厨师的挂点在身体中心，站着时离地 1.18 米（练习副本里量的）。头、胸、脚相对挂点的高度。
+    private static readonly float[] MachineHeights = { .85f, .2f, -1f };
+    private static Transform _machine;
+    private static bool _machineHidden;
+    private static float _machineSince = -1f;
 
     private static readonly List<Mesh> Rims = new();
     private static readonly List<Vector3> Points = new(), Normals = new();
@@ -112,7 +118,32 @@ internal static class ScoutVision
         }
     }
 
-    public static bool Show(RatController quarry = null, GhostController spirit = null, bool? inCage = null)
+    // 守望者本人隔着墙看自己的机器厨师。和侦察看厨师同色同画法，只画在本机。
+    // 看得见它的时候不画，留着它的模型和红眼：从镜头往它的头、胸、脚各打一条线，全被挡住才算挡住。
+    // 单独一个入口：界面里只有侦察那一次 Show 的结果能给任务标记供人。
+    public static void ShowMachine(Transform machine)
+    {
+        if (machine != _machine)
+            (_machine, _machineHidden, _machineSince) = (machine, false, -1f);
+        var view = GameCamera.instance;
+        bool hidden = view && view.Cam && Blocked(view.Cam.transform.position, machine.position);
+        _machineHidden = HudCueRules.Settle(_machineHidden, hidden, Time.unscaledTime, ref _machineSince,
+            HudCueRules.WardenOutlineHold);
+        if (_machineHidden)
+            Show(machine: machine);
+        else
+            Hide();
+    }
+
+    private static bool Blocked(Vector3 eye, Vector3 body)
+    {
+        foreach (float height in MachineHeights)
+            if (!Physics.Linecast(eye, body + Vector3.up * height, FieldEffects.Walls, QueryTriggerInteraction.Ignore))
+                return false;
+        return true;
+    }
+
+    public static bool Show(RatController quarry = null, GhostController spirit = null, bool? inCage = null, Transform machine = null)
     {
         if (_rim)
             Hide();
@@ -120,7 +151,7 @@ internal static class ScoutVision
         var view = GameCamera.instance;
         if (!game || !view || !view.Cam || !view.Cam.isActiveAndEnabled || view.InFreeModeOrEndOfGame ||
             (spirit ? !Projection.CanSeeVessels(spirit, quarry) :
-                !quarry && !LocalView.Scouting(game.GetControlledPlayerController() as RatController, inCage)))
+                !quarry && !machine && !LocalView.Scouting(game.GetControlledPlayerController() as RatController, inCage)))
         {
             Hide();
             return false;
@@ -155,9 +186,12 @@ internal static class ScoutVision
         else
         {
             _image.color = new Color32(75, 222, 247, 220);
-            foreach (var chef in game.ChefControllers)
-                if (chef && chef.IsSpawned)
-                    Draw(chef.Animator, LocalView.Cloaked(chef) ? camera : null);
+            if (machine)
+                Draw(machine);
+            else
+                foreach (var chef in game.ChefControllers)
+                    if (chef && chef.IsSpawned)
+                        Draw(chef.Animator, LocalView.Cloaked(chef) ? camera : null);
         }
         Graphics.ExecuteCommandBuffer(_draw);
         return true;
@@ -197,7 +231,7 @@ internal static class ScoutVision
         }
     }
 
-    private static void Draw(Animator actor, Camera cloakedView = null, bool vessel = false)
+    private static void Draw(Component actor, Camera cloakedView = null, bool vessel = false)
     {
         if (!actor)
             return;

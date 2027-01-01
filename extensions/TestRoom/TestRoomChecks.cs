@@ -35,7 +35,7 @@ internal static partial class TestRoomChecks
                 "gambler", "shepherd", "shepherd", "sabotage", "sabotage", "capture", "capture", "sprint" }),
             ("Tasks", new[] { "twinovens", "twinovens", "toilets", "toilets",
                 "original-opensafe", "original-playtape", "original-clogtoiletmale", "sprint" }),
-            ("Maps", new[] { "tour-original", "reorder-openkitchen", RandomMap,
+            ("Maps", new[] { "tour-original", "reorder-openkitchen", RandomMap, "reorder-closing",
                 "reorder-anomaly", "reorder-mirror", "reorder-flooded", "reorder-flooded", "reorder-unfinished",
                 "reorder-storm", "annex-stock", "pantry", "screen-west", "screen-east", "screen-east",
                 "staggered", "quayside", "quayside", "sprint" })
@@ -74,7 +74,7 @@ internal static partial class TestRoomChecks
             net.NetworkConfig.NetworkTransport is LocalOnly;
     }
 
-    private static Dictionary<string, (int Group, int Index)> Catalog()
+    private static Dictionary<string, (int Group, int Index)> Catalog(out Dictionary<string, byte> fixedMaps)
     {
         var entries = new Dictionary<string, (int Group, int Index)>();
         for (int group = 0; group < TestCatalog.GroupCount; group++)
@@ -99,9 +99,29 @@ internal static partial class TestRoomChecks
         Require(entries[Night] == draw && TestCatalog.Count(draw.Group) == ShortcutRoute.ManualMaps.Length + 2 &&
             entries["tour-original"].Group == draw.Group && entries[RandomMap].Group == draw.Group,
             "original restaurant, manual maps and random reorder");
-        int layouts = entries["reorder-back"].Group;
-        Require(layouts != draw.Group && new[] { "back", "front", "both", "four", "tables", "cross", "dispatch", "east-loop" }
-            .All(id => entries["reorder-" + id].Group == layouts), "eight individual layouts outside the map draw");
+        // 抽签的菜单项和实际加载的布局不同。按正式编号逐一找出可直达的入口，含保留的旧房号。
+        fixedMaps = new Dictionary<string, byte>();
+        int layouts = entries["reorder-back"].Group, variants = 0;
+        for (int code = 1; code <= byte.MaxValue; code++)
+        {
+            if (ShortcutRoute.ReorderLayout(code) == 0)
+                continue;
+            int room = ShortcutRoute.Room(code);
+            bool variant = ShortcutRoute.IsFurniture(code);
+            var row = room == ShortcutRoute.FirstReorder ? entries["reorder-back"] : TestCatalog.Map(room);
+            string id = TestCatalog.Id(row.Group, row.Index);
+            Require(row.Group == (variant ? layouts : draw.Group) && id.StartsWith("reorder-", StringComparison.Ordinal),
+                $"direct map entry {id} for room {room}");
+            fixedMaps.Add(id, (byte)code);
+            if (variant)
+                variants++;
+        }
+        Require(layouts != draw.Group && TestCatalog.Map(ReorderLab.OpenKitchen) == entries["reorder-openkitchen"] &&
+            TestCatalog.Map(ReorderLab.ClosingTime) == entries["reorder-closing"] &&
+            entries["reorder-openkitchen"].Group == layouts && entries["reorder-closing"].Group == layouts &&
+            TestCatalog.Count(layouts) == variants + ShortcutRoute.Rooms + 2 &&
+            fixedMaps.Count == ShortcutRoute.ManualMaps.Length - 1 + variants,
+            $"{ShortcutRoute.ManualMaps.Length} map choices, {variants} individual setups, {fixedMaps.Count} layouts");
         Require(entries["laser"] == (1, 0) && !entries.ContainsKey("duel"), "chef menu starts with the restaurant laser");
         int originals = entries["computer"].Group;
         Require(OriginalTaskChecks.CheckCatalog() && TestCatalog.Count(originals) == OriginalTasks.Goals.Length &&
@@ -209,7 +229,7 @@ internal static partial class TestRoomChecks
         var route = Route();
         Debug.Log("TEST ROOM CHECK GROUP " + route.Name);
         yield return null;
-        var entries = Catalog();
+        var entries = Catalog(out var fixedMaps);
         var sweepGoals = route.Name == "Sweep" ? OriginalTasks.Goals.ToDictionary(OriginalTasks.Id) : null;
         Require(LocalOnlyRoom() && Room.Silent && Chainloader.PluginInfos.Keys.Where(key =>
             key.StartsWith("ratlab.", StringComparison.OrdinalIgnoreCase)).SequenceEqual(new[] { "ratlab.testroom" }),
@@ -285,6 +305,26 @@ internal static partial class TestRoomChecks
                 !oldStorm && !previousStation && TestCatalog.IsCurrent(group, index),
                 $"{(retry ? "retry" : "enter")} {id} round={round}->{Round.Id}");
             previous = id;
+            // Sweep 也要确认每个单练入口实际加载的是对应布局。R 保留原布局，不再抽签。
+            byte landed = TestCatalog.ActiveReorder;
+            if (fixedMaps.TryGetValue(id, out byte expected))
+                Require(landed == expected, $"direct layout {id} code={landed}, expected={expected}");
+            if (id is Night or RandomMap)
+            {
+                // 整图比较归并后的房号，十种摆法都算同一张图。单独抽摆法时比较原始编号。
+                static int MapNumber(byte code) => code == 0 ? 0 : ShortcutRoute.NormalizeRoom(ShortcutRoute.Room(code));
+                int room = MapNumber(landed);
+                bool allowed = id == Night ? ShortcutRoute.IsFurniture(landed) :
+                    ShortcutRoute.ManualMaps.Any(map => map.Room == room);
+                bool repeated = id == Night ? landed == previousReorder : room == MapNumber(previousReorder);
+                Require(allowed && ShortcutRoute.ReorderLayout(landed) == NativeReorder.Layout &&
+                    TestCatalog.CurrentTitle == AnnexNames.Words[id] && PracticeCatalog.Current is { } lesson &&
+                    fixedMaps.TryGetValue(lesson.Id, out byte fixedCode) && fixedCode == landed &&
+                    (retry ? landed == previousReorder : !repeated),
+                    $"{id} code={landed}, previous={previousReorder}, retry={retry}");
+            }
+            if (landed != 0)
+                previousReorder = landed;
             if (sweepGoals != null && !returning)
             {
                 if (sweepGoals.TryGetValue(id, out var original))
@@ -325,23 +365,6 @@ internal static partial class TestRoomChecks
                     $"{id} fresh task {progress} and live target");
                 previousStation = station;
             }
-            // 记实际进入的重排图，包括手选和单练。整图抽签避开上张图，家具抽签避开上套摆法。
-            byte landed = TestCatalog.ActiveReorder;
-            if (id is Night or RandomMap)
-            {
-                static int MapNumber(byte code) => code == 0 ? 0 : ShortcutRoute.NormalizeRoom(ShortcutRoute.Room(code));
-                int room = MapNumber(landed);
-                bool allowed = id == Night ? ShortcutRoute.IsFurniture(landed) :
-                    ShortcutRoute.ManualMaps.Any(map => map.Room == room);
-                bool repeated = id == Night ? landed == previousReorder : room == MapNumber(previousReorder);
-                Require(allowed && ShortcutRoute.ReorderLayout(landed) == NativeReorder.Layout &&
-                    TestCatalog.CurrentTitle == AnnexNames.Words[id] && PracticeCatalog.Current is { } lesson &&
-                    entries.TryGetValue(lesson.Id, out var fixedMap) && fixedMap != entries[id] &&
-                    (retry ? landed == previousReorder : !repeated),
-                    $"{id} code={landed}, previous={previousReorder}, retry={retry}");
-            }
-            if (landed != 0)
-                previousReorder = landed;
             if (id == "pool.paper" && !retry)
             {
                 var rat = Exercises.Mice[0];

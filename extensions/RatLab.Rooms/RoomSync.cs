@@ -216,7 +216,7 @@ internal sealed class RoomSync : IDisposable
             return false;
         }
         Released = true;
-        // 返厅后避开上次实际开过的重排图。提议和 Start 之后仍可能建图失败。
+        // 建图成功后才记实际房型。随机大改避开上张图，手选「每晚都不一样」只避开上次的摆法。
         if (_host && ShortcutRoute.ReorderLayout(_shortcut) != 0)
             _lastReorder = _shortcut;
         _ready?.Clear();

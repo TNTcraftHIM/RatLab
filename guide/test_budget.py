@@ -1199,10 +1199,8 @@ class CatalogueTests(unittest.TestCase):
         restaurant = root + "餐厅 → 餐厅布局 → "
         self.assertEqual(index["[Match] Mode"], root + "餐厅 · 自制地图 · 餐厅默认保持原图。" + table["rooms.challenge"][0])
         self.assertEqual(index["[Match] Room"].splitlines(), [
-            restaurant + "随机大改 · 开放厨房 · 失重厅 · 每晚都不一样"
-            " · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家 · 没画完的餐厅",
-            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 每晚都不一样"
-            " · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家 · 没画完的餐厅",
+            restaurant + "随机大改 · 失重厅 · 每晚都不一样 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 没画完的餐厅",
+            restaurant + "手选地图 → 地图 · 失重厅 · 每晚都不一样 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 没画完的餐厅",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
         self.assertEqual(index["[Match] Screen"], root + "餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
@@ -1228,22 +1226,22 @@ class CatalogueTests(unittest.TestCase):
         # the right names in the pick list, the random pool and the bilingual config legend.
         manual, pool = build.reorder_titles(route)
         self.assertEqual(list(manual.items()), [
-            (16, "rooms.open-kitchen-layout"), (17, "rooms.gravity-layout"),
-            (7, "rooms.furniture-layout"),
+            (17, "rooms.gravity-layout"), (7, "rooms.furniture-layout"),
             (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
-            (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"), (23, "rooms.unfinished-layout"),
+            (21, "rooms.flooded-layout"), (23, "rooms.unfinished-layout"),
         ])
         self.assertEqual(pool, list(manual))
         annexes = build.room_labels(plugin, "Annexes")
         self.assertEqual(annexes, ["rooms.random", "rooms.store", "rooms.office", "rooms.sorting",
                                    "rooms.turned-store", "rooms.turned-office", "rooms.pantry"])
         by_number = dict(enumerate(annexes)) | manual | {11: "rooms.random-reorder"}
-        # Retired manual numbers (8-10, 12-15) and 19 stay unused so saved configs never shift.
-        self.assertEqual(sorted(by_number), [0, 1, 2, 3, 4, 5, 6, 7, 11, 16, 17, 18, 20, 21, 22, 23])
+        # Old furniture numbers resolve to 7. They must never move the saved numbers of the remaining maps.
+        self.assertEqual(sorted(by_number), [0, 1, 2, 3, 4, 5, 6, 7, 11, 17, 18, 20, 21, 23])
         for key in by_number.values():
             zh, en = table[key]
             self.assertEqual(aliases[en.lower()], zh, key)
-        for lang, ranges in ((0, {0: "（1～5）", 11: "（7、16～18、20～23）"}), (1, {0: " (1–5)", 11: " (7, 16–18, 20–23)"})):
+        for lang, ranges in ((0, {0: "（1～5）", 11: "（7、17、18、20、21、23）"}),
+                             (1, {0: " (1–5)", 11: " (7, 17, 18, 20, 21, 23)"})):
             expected = [f"{i} {table[by_number[i]][lang]}{ranges.get(i, '')}" for i in sorted(by_number)]
             self.assertEqual(table["rooms.variants"][lang].split(" · "), expected)
             for key in (*manual.values(), "rooms.random-reorder"):
@@ -1254,19 +1252,28 @@ class CatalogueTests(unittest.TestCase):
     def test_manual_map_entries_follow_the_live_pick_list_and_put_every_map_in_the_random_pool(self):
         rooms = build.translations("rooms.tsv", build.ROOMS)
         titles, pool = build.restaurant_maps()
-        self.assertEqual(set(pool), set(titles))
+        self.assertEqual(pool, [17, 7, 18, 20, 21, 23])
+        self.assertEqual(pool, list(titles))
         lines = list(build.manual_map_lines(rooms, titles))
         self.assertEqual(len(lines), len(titles))
         for line, (number, key) in zip(lines, titles.items()):
             zh, en = rooms[key]
             self.assertTrue(line.startswith(f'{number}「{zh}」（<span lang="en">{en}</span>）'), key)
             self.assertTrue(line.endswith(rooms[key + "-note"][0]), key)
-        for number, zh, en in ((18, "血月烛海", "Blood Moon"),
-                               (20, "盗梦镜厅", "Mirror Hall"), (21, "沉船餐厅", "Sinking Bistro"),
-                               (22, "打烊搬家", "Closing Time"), (23, "没画完的餐厅", "Unfinished Diner")):
+        for number, zh, en in ((17, "失重厅", "Gravity Hall"), (7, "每晚都不一样", "Different Every Night"),
+                               (18, "血月烛海", "Blood Moon"), (20, "盗梦镜厅", "Mirror Hall"),
+                               (21, "沉船餐厅", "Sinking Bistro"), (23, "没画完的餐厅", "Unfinished Diner")):
             self.assertEqual(rooms[titles[number]], (zh, en))
+        route = (build.ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
+        moved = build.furniture_titles(route)
+        self.assertEqual(moved, {16: "rooms.open-kitchen-layout", 22: "rooms.closing-layout"})
+        self.assertEqual(rooms[moved[16]], ("开放厨房", "Open Kitchen"))
+        self.assertEqual(rooms[moved[22]], ("打烊搬家", "Closing Time"))
+        self.assertTrue(titles.keys().isdisjoint(moved))
         source = (budget.HERE / "template.html").read_text(encoding="utf-8")
         self.assertEqual(source.count("__ROOM_MANUAL__"), 1)
+        self.assertEqual(source.count("__ROOM_FURNITURE__"), 1)
+        self.assertLess(source.index("__ROOM_MANUAL__"), source.index("__ROOM_FURNITURE__"))
         self.assertIn("__ROOM_COUNT__ 种整厅重排", source)
         self.assertIn("还没测过跨电脑 Steam 联机", source)
 
@@ -1277,7 +1284,8 @@ class CatalogueTests(unittest.TestCase):
         furniture = labels["rooms.furniture-layout"][0]
         self.assertEqual(labels["rooms.furniture-layout"], ("每晚都不一样", "Different Every Night"))
         self.assertEqual(index["[Match] Room"].count(furniture), 2)
-        for key in ("swap", "dining", "swap-dining", "central", "tables", "cross", "dispatch-layout", "east-layout"):
+        for key in ("swap", "dining", "swap-dining", "central", "tables", "cross", "dispatch-layout", "east-layout",
+                    "open-kitchen-layout", "closing-layout"):
             for name in labels["rooms." + key]:
                 self.assertEqual(aliases.get(name.lower()), furniture, name)
             self.assertNotIn(labels["rooms." + key][0], index["[Match] Room"])
@@ -1285,20 +1293,22 @@ class CatalogueTests(unittest.TestCase):
         for name in ("different every night", "配货间", "环廊", "后廊", "洗杯后廊"):
             self.assertEqual(aliases.get(name), furniture, name)
         route = (build.ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
-        extra = re.findall(r"\((\d+),", build.room_array(route, "ExtraFurniture"))
+        extra = re.findall(r"\(\s*(\d+)\s*,", build.room_array(route, "ExtraFurniture"))
+        self.assertCountEqual(extra, ["8", "9", "10", "12", "13", "14", "15", "16", "22"])
         for number in ["7", *extra]:
-            for name in (f"Room = {number}", f"[Match] Room={number}", f"{number} 号图"):
+            for name in (f"Room={number}", f"Room = {number}", f"[Match] Room={number}",
+                         f"[Match] Room = {number}", f"{number} 号图", f"{number}号图"):
                 self.assertEqual(aliases.get(name.lower()), furniture, name)
         self.assertNotIn("room = 19", aliases)
 
-    def test_reorder_titles_reject_ambiguous_or_unreachable_choices(self):
-        source = ('ManualMaps = { (16, 25, Example, "rooms.first"), (17, 26, 15, "rooms.second"), }; '
-                  'ReorderPool = { 17, 16 };')
-        self.assertEqual(build.reorder_titles(source), ({16: "rooms.first", 17: "rooms.second"}, [17, 16]))
-        for old, replacement in (("(17,", "(16,"), ("rooms.second", "rooms.first"),
-                                 ("17, 16", "17, 17"), ("17, 16", "17, 11"), ("rooms.second", "not-a-label")):
-            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
-                build.reorder_titles(source.replace(old, replacement))
+    def test_random_pool_follows_the_manual_list_and_rejects_ambiguous_entries(self):
+        source = 'ManualMaps = { (17, 26, Example, "rooms.first"), (7, 17, 1, "rooms.second"), };'
+        self.assertEqual(build.reorder_titles(source), ({17: "rooms.first", 7: "rooms.second"}, [17, 7]))
+        for invalid in (source.replace("(7,", "(17,"), source.replace("rooms.second", "rooms.first"),
+                        source.replace("rooms.second", "not-a-label"), source.replace("(7,", "(invalid,"),
+                        "ManualMaps = { };", "ReorderPool = { 17, 7 };"):
+            with self.subTest(source=invalid), self.assertRaises(ValueError):
+                build.reorder_titles(invalid)
 
     def test_map_location_names_follow_the_simplified_chinese_room_labels(self):
         path = budget.HERE.parent / "extensions/RatLab.Rooms/Text/rooms.tsv"

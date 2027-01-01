@@ -100,30 +100,41 @@ public sealed partial class TrioProbe
                 Accepts(room + 1, code) && Accepts(12, code) && Accepts(8, code) == (room == 7),
                 $"manual room {room} code {code} layout {expected}");
         }
-        bool Draws(int room, int count, int draw, int expected)
+        bool Draws(int room, int expected, params (int Count, int Draw)[] picks)
         {
             int calls = 0;
-            bool validRange = false;
+            bool validRange = true;
             int Pick(int min, int max)
             {
-                calls++;
-                validRange = min == 0 && max == count;
+                if (calls >= picks.Length)
+                {
+                    validRange = false;
+                    return min;
+                }
+                var (count, draw) = picks[calls++];
+                validRange &= min == 0 && max == count;
                 return draw;
             }
             var code = (byte)choose.Invoke(null, new object[] { room, false, (Func<int, int, int>)Pick, (byte)0 });
-            return calls == 1 && validRange && code == expected;
+            return validRange && calls == picks.Length && code == expected;
         }
-        // 抽中 7 号会再抽一次摆法，由下面的家具抽签核对。
-        foreach (var (draw, code) in new[] { (0, 25), (1, 26), (3, 27), (4, 29), (5, 30), (6, 31), (7, 32) })
-            Require(Draws(11, 8, draw, code), $"random overhaul draw {draw} code {code}");
+        // Drawing manual index 1 (room 7) needs a second draw. The other five stop at the first.
+        foreach (var (draw, code) in new[] { (0, 26), (2, 27), (3, 29), (4, 30), (5, 32) })
+            Require(Draws(11, code, (6, draw)), $"random overhaul draw {draw} code {code}");
 
-        // Each opening result keeps its old wire code and scene layout behind the same lobby choice.
-        var furniture = new[] { (7, 1), (8, 2), (9, 3), (10, 4), (12, 8), (13, 9), (14, 11), (15, 12) };
+        // Both entry points keep the original room, wire code and scene layout for every variant.
+        var furniture = new[]
+        {
+            (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4), (12, 21, 8), (13, 22, 9),
+            (14, 23, 11), (15, 24, 12), (16, 25, 13), (22, 31, 16)
+        };
         for (int draw = 0; draw < furniture.Length; draw++)
         {
-            var (room, expected) = furniture[draw];
-            int code = 17 + draw;
-            Require(Draws(7, furniture.Length, draw, code) && (int)decode.Invoke(null, new object[] { code }) == room &&
+            var (room, code, expected) = furniture[draw];
+            Require(Draws(7, code, (furniture.Length, draw)) &&
+                Draws(11, code, (6, 1), (furniture.Length, draw)) &&
+                (byte)encode.Invoke(null, new object[] { room, false }) == code &&
+                (int)decode.Invoke(null, new object[] { code }) == room &&
                 (int)normalize.Invoke(null, new object[] { room }) == 7 &&
                 (int)layout.Invoke(null, new object[] { code }) == expected && Accepts(8, code) && Accepts(12, code),
                 $"shuffled furniture draw {draw} code {code} layout {expected}");

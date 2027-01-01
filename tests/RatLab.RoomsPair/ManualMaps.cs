@@ -244,7 +244,7 @@ public sealed partial class TrioProbe
         Require(titles == 0, "manual Tab floor plan omits the map title");
         int index = -1, pieces = 0, tab = 0;
         string roomClue = "-";
-        Require(!Host || (int)Rooms("RoomsPlugin", "ExpansionChoice") == (Active ? ReorderRoom + 1 : 0),
+        Require(!Host || (int)Rooms("RoomsPlugin", "ExpansionChoice") == (Active ? ReorderRequest + 1 : 0),
             "host selection matches the requested restaurant");
         foreach (var map in AddedMaps)
         {
@@ -260,7 +260,7 @@ public sealed partial class TrioProbe
             Require(root.activeInHierarchy && !root.GetComponentsInChildren<NetworkObject>(true).Any() &&
                 !root.GetComponentsInChildren<Rigidbody>(true).Any(), "manual map uses only local scenery");
             var route = _rooms.GetType("RatLab.Rooms.ShortcutRoute", true);
-            index = (int)AccessTools.Method(route, "ManualIndex").Invoke(null, new object[] { ReorderRoom });
+            index = (int)AccessTools.Method(route, "ManualIndex").Invoke(null, new object[] { ReorderRequest });
             var ink = layers.Length == 1 ? layers[0] : null;
             var geom = TabGeometry.Capture(ink, quad);
             tab = geom.TotalVerts;
@@ -279,7 +279,7 @@ public sealed partial class TrioProbe
             bool layerOk = map.RequiresInk
                 ? layers.Length == 1 && tab > 0 && geom.Tris.Length > 0
                 : layers.Length == 0 && tab == 0;
-            Require(index == 3 + Array.IndexOf(AddedMaps, map) &&
+            Require(index == Array.IndexOf(ManualRoomOrder, ReorderRequest) &&
                 layerOk && geom.StyleOk &&
                 labelOk && CheckManualTab(roots, root.transform, quad, paper, geom, layout),
                 "manual index, Tab geometry and room clues match the selected map");
