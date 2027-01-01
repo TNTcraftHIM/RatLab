@@ -95,7 +95,7 @@ foreach($role in 'host','one','two'){
         'manual rooms 18 and 20 to 23 use codes 27 and 29 to 32 and layouts 17 22 23 16 24',
         'furniture codes 17 to 24 keep layouts 1 2 3 4 8 9 11 12 under room 7',
         'room 7 draws all eight layouts and skips the previous furniture code',
-        'random rooms stay in 1 to 5 and random overhaul only draws 16 and 17',
+        'random rooms stay in 1 to 5 and random overhaul draws all eight maps without repeating',
         'eleven rat roles enabled by default','eight chef styles enabled by default','Tarot and Gambler enabled by default',
         'Wisp enabled by default',
         'correct lobby role','all clients built before release','layout D matches the server seed',

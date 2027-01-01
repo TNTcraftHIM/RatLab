@@ -167,11 +167,17 @@ public sealed partial class TrioProbe
         Require("room 7 draws all eight layouts and skips the previous furniture code",
             Draws(7, furniture) && furniture.All(last =>
                 Draws(7, furniture.Where(code => code != last).ToArray(), (byte)last)));
-        int[] overhauls = { 25, 26 };
-        Require("random rooms stay in 1 to 5 and random overhaul only draws 16 and 17",
+        // 第三个位置是 7 号，再抽到第一种摆法就是 17。
+        int[] overhauls = { 25, 26, 17, 27, 29, 30, 31, 32 };
+        bool Overhauls(int[] codes, byte last) => Enumerable.Range(0, codes.Length).All(slot =>
+        {
+            int calls = 0;
+            return Choose(11, (min, max) => calls++ == 0 ? min == 0 && max == codes.Length ? slot : -1 : 0, last) == codes[slot];
+        });
+        Require("random rooms stay in 1 to 5 and random overhaul draws all eight maps without repeating",
             Enumerable.Range(1, 5).All(i => Choose(0, (min, max) => min == 1 && max == 6 ? i : -1) == i + 3) &&
-            Draws(11, overhauls) &&
-            Enumerable.Range(0, 256).All(code => Accepts(12, code) == overhauls.Contains(code)));
+            Overhauls(overhauls, 0) && overhauls.All(last => Overhauls(overhauls.Where(code => code != last).ToArray(), (byte)last)) &&
+            Enumerable.Range(0, 256).All(code => Accepts(12, code) == (code is >= 17 and <= 27 or >= 29 and <= 32)));
     }
 
     private static IEnumerable<Func<bool>> StartRound()

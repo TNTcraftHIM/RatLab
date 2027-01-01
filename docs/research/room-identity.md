@@ -16,7 +16,7 @@
 | 8 | 四桌换位 | 12 | 21 | 8 | 8 |
 | 9 | 两间房，四张桌 | 13 | 22 | 9 | 9 或 10 |
 
-- `Room=11` 只抽 16、17，没有专用线号。`ExpansionChoice=Room+1` 给关闭项留零位。[练习 11](../../extensions/Practice/ReorderLab.cs)却是双廊餐厅，布局 10。练习 9、10 同图，首题分别是电脑、戒指。
+- `Room=11` 从 8 张手选图里抽，没有专用线号。`ExpansionChoice=Room+1` 给关闭项留零位。[练习 11](../../extensions/Practice/ReorderLab.cs)却是双廊餐厅，布局 10。练习 9、10 同图，首题分别是电脑、戒指。
 - [练习目录](../../extensions/Practice/PracticeCatalog.cs)用课程 ID 定位组、行和子项。开放厨房在整厅第 8 行，也在推荐页首位。菜单位置不能写入配置。
 - Foundry 单练新增 18–25，对应布局 16–23。菜单与直达参数已接受，[建房脚本](../../extensions/Practice/New-PracticeRoom.ps1)仍拒绝这八项。联机上限仍为 Room 17、线号 26。旧随机池另含 7–10，合并时保留主线池。
 

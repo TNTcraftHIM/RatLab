@@ -21,7 +21,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Rest
 | **Closing Time** | Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom. |
 | **Unfinished Diner** | A crack splits the dining room in two. In the white half, rats run through furniture or stand on top of it, and the chef walks around. The halves swap every 18–32s. |
 
-**Random overhaul** · Open Kitchen or Gravity Hall, picked at random each round.
+**Random overhaul** · One of the eight maps you can pick, drawn at random. Never the same one twice in a row.
 
 <!-- layouts:end -->
 
