@@ -375,7 +375,7 @@ internal static partial class TestRoomChecks
                       station is PickUpInteractable lighter && lighter.ItemId == "lighter";
                 int required = goal == ServiceTask.Flour ? FlourTask.Required : NapkinTask.Required;
                 string progress = $"0/{required}";
-                Require(rat.IsControlled && !rat.HeldObject && !ServiceTask.Experimental && ServiceTask.Revealed(goal) &&
+                Require(rat.IsControlled && !rat.HeldObject && TestTasks.IsCurrent(goal) && ServiceTask.Revealed(goal) &&
                     ServiceTask.Status(goal) == 0 && TestTasks.Hint.Contains(progress) && found,
                     $"{id} fresh task {progress} and live target");
                 previousStation = station;

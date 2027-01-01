@@ -208,13 +208,13 @@ internal static class PracticeHud
         Course.Tarot => CardName(Exercises.SelectedTarot),
 #if !RATLAB_TEST_ROOM
         Course.Branch when BranchLab.Plan.LayoutName.Length == 0 => Copy.Format("branch.generated", BranchLab.Plan.Seed),
+        Course.Layout when VariantLesson.Active => VariantLesson.Title,
 #endif
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled => Copy["hub.warden-rat"],
         Course.Listening when Session.Style == ChefStyle.Hunter && !Exercises.Chef.IsControlled => Copy["hunter.rat-view"],
         Course.Listening when Session.Style == ChefStyle.Shepherd && Exercises.Mole && Exercises.Mole.IsControlled =>
             Words.JobName(Job.Mole),
         Course.Wisp when WispLesson.Rescuing => Copy["hub.wisp-revive"],
-        Course.Layout when VariantLesson.Active => VariantLesson.Title,
         _ => _titleText
     };
 
@@ -339,9 +339,8 @@ internal static class PracticeHud
         Course.Layout when PhoneRelay.Active => PhoneRelay.Completed
             ? (Copy["phone.done"], Copy["phone.retry"])
             : (Copy.Prompt("phone.goal", _use), PhoneRelay.Hint),
-        Course.Layout when VariantLesson.Active => VariantLesson.Lesson(_map, _use),
-        Course.Layout => (_goal, Exercises.Station),
 #if !RATLAB_TEST_ROOM
+        Course.Layout when VariantLesson.Active => VariantLesson.Lesson(_map, _use),
         Course.DrunkRun => (DrunkRun.Goal, DrunkRun.Hint),
         Course.VaultSnack => VaultLesson(),
         Course.Ring when RingRun.Completed => (Copy["ring.done"], Copy["ring.once"]),
@@ -354,6 +353,7 @@ internal static class PracticeHud
         Course.Doors => DoorLesson.Lesson,
         Course.Remix => RemixLab.Lesson,
 #endif
+        Course.Layout => (_goal, Exercises.Station),
         Course.Struggle => Exercises.StruggleLesson(_taunt),
         Course.Escort => Exercises.EscortLesson,
         Course.Traps => Exercises.TrapLesson,
@@ -389,9 +389,10 @@ internal static class PracticeHud
         Course.Ring => Copy["ring.controls"] + "    " + Copy.Prompt("ring.book", _map),
         Course.Branch => Copy.Prompt(BranchLab.ShowMap ? "controls.hide-map" : "controls.show-map", _map),
         Course.Toilets when BonusOvens.CanDrop => Copy["controls.toilet"],
+        Course.Layout when VariantLesson.Active => null,
 #endif
         Course.Layout when PhoneRelay.Active => PhoneRelay.Completed ? null : Copy.Prompt("phone.controls", _map),
-        Course.Layout when !VariantLesson.Active => Copy["hub.tour"],
+        Course.Layout => Copy["hub.tour"],
         Course.Struggle => Copy["controls.chef"],
         Course.Escort => Copy["controls.rat"],
         Course.Traps => Copy["controls.role"],

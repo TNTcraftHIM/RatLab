@@ -28,7 +28,7 @@ internal static partial class TestRoomChecks
         bool Progress(int status) => ServiceTask.Status(goal) == status &&
             TestTasks.Hint.Contains(PlanElement.GetGoalText(goal, true, false)) &&
             page.GoalText.text.Contains(PlanElement.GetGoalText(goal));
-        Require(TestTasks.IsCurrent(goal) && !game.InTestModeVar.Value && !ServiceTask.Experimental &&
+        Require(TestTasks.IsCurrent(goal) && !game.InTestModeVar.Value && ServiceTask.IsCustom(goal) &&
             ServiceTask.Revealed(goal) && game.GetCurrentGoals().Contains(goal) &&
             Round.ControlledPlayer(rat.OwnerClientId) == rat && !rat.HeldObject && rat.CharacterController.isGrounded &&
             Score(0) && Progress(initial), $"{id} fresh live goal, book, empty hands and zero credit (retry={retry})");

@@ -420,9 +420,12 @@ internal static partial class Exercises
             FaceRat(Rat, middle - back, _exit + Vector3.up * .12f);
             FaceChef(_chefStart, _doorstep);
         }
+#if RATLAB_TRIALS
         if (course == Course.Layout && variant != TaskFeatures.None)
             VariantLesson.Begin(variant);
-        else if (course == Course.Layout && !phoneRelay)
+        else
+#endif
+        if (course == Course.Layout && !phoneRelay)
         {
             RoomChecks.PrepareSafeNotes();
             _table = -1;

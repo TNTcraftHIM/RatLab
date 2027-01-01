@@ -17,7 +17,7 @@ internal static class BottleCheck
 
     internal static void Tick()
     {
-        bool tour = !ReorderLab.Requested && Room.Current == Course.Layout && !VariantLesson.Active && !PhoneRelay.Active;
+        bool tour = !ReorderLab.Requested && Room.Current == Course.Layout && !PhoneRelay.Active;
         if (Room.LegacyChecks || !tour && !ReorderLab.Scoring)
             return;
         var canvas = GameCanvas.instance;

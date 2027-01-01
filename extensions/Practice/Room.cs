@@ -59,11 +59,12 @@ public sealed partial class Room : BaseUnityPlugin
 #if RATLAB_TEST_ROOM
         Current != Course.TestTask &&
 #else
+        !VariantLesson.Active &&
         Current is not (Course.Branch or Course.Tubes or Course.Doors or Course.Remix or Course.Ring or
             Course.DrunkRun or Course.VaultSnack or Course.Toilets) &&
 #endif
         !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
-        !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
+        !PhoneRelay.Active && !TrickLesson.Experimental &&
         Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or
             Course.Annex or Course.Escort or Course.LockTrap);
     internal static bool HasArg(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
@@ -466,6 +467,7 @@ public sealed partial class Room : BaseUnityPlugin
     {
         if (!Ready)
             return;
+        var variant = TaskFeatures.None;
 #if RATLAB_TEST_ROOM
         if (TestTasks.Active)
         {
@@ -483,6 +485,7 @@ public sealed partial class Room : BaseUnityPlugin
             return;
         }
 #else
+        variant = VariantLesson.Current;
         if (Current == Course.Ring)
         {
             ChangeMap(PracticeCatalog.Ring, kitchenRing: RingRun.Site == 7);
@@ -501,13 +504,13 @@ public sealed partial class Room : BaseUnityPlugin
         else if (Current == Course.Wisp)
             WispLesson.Retry();
         else
-            Select(Current, variant: VariantLesson.Current, trick: TrickLesson.Mode, trial: Trial, dive: Dive);
+            Select(Current, variant: variant, trick: TrickLesson.Mode, trial: Trial, dive: Dive);
     }
 
     // 菜单与课内按键复用同一个入口，不在游玩时监听数字、地图或标点选课。
     internal static void Assist(Key key)
     {
-        if (!Ready || PracticeHub.Open || VariantLesson.Active)
+        if (!Ready || PracticeHub.Open)
             return;
 #if RATLAB_TEST_ROOM
         if (SabotageDrill.Active && key == Key.G)
@@ -528,7 +531,7 @@ public sealed partial class Room : BaseUnityPlugin
             return;
         }
 #else
-        if (Current is Course.Doors or Course.DrunkRun or Course.VaultSnack)
+        if (VariantLesson.Active || Current is Course.Doors or Course.DrunkRun or Course.VaultSnack)
             return;
 #endif
         if (PhoneRelay.Active)
@@ -1275,11 +1278,11 @@ public sealed partial class Room : BaseUnityPlugin
             DoorLesson.End();
         else if (Current == Course.Remix)
             RemixLab.End();
+        if (VariantLesson.Active)
+            VariantLesson.End();
 #endif
         if (TrickLesson.Experimental)
             TrickLesson.End();
-        if (VariantLesson.Active)
-            VariantLesson.End();
         if (Current == Course.Annex)
             AnnexLab.End();
     }

@@ -9,9 +9,10 @@
              Exclude="../Practice/*Checks.cs;../Practice/Kitchen/*Checks.cs" />
     <Compile Include="../Practice/SharedChecks.cs" />
     <Compile Remove="../Practice/AnnexJump.cs;../Practice/AwaySignShots.cs;../Practice/HudGallery.cs;../Practice/SoundTap.cs;../Practice/TarotPerf.cs" />
-    <Compile Remove="../Practice/Branch*.cs;../Practice/Remix*.cs;../Practice/Tube*.cs" />
+    <Compile Remove="../Practice/Branch*.cs;../Practice/Remix*.cs;../Practice/Tube*.cs;../Practice/RoomTemplates.cs" />
+    <Compile Remove="../Practice/VariantLesson.cs" />
     <Compile Remove="../Practice/BonusOvens.cs;../Practice/ToiletDrills.cs;../Practice/RingRun.cs;../Practice/DrunkRun.cs;../Practice/VaultSnack.cs;../Practice/DoorLesson.cs" />
-    <Compile Remove="../RatLab.Rooms/NativeRemix*.cs;../RatLab.Rooms/RoomTemplates.cs;../RatLab.Rooms/RoomsGeometry.cs;../RatLab.Rooms/RoomsArt.cs" />
+    <Compile Remove="../RatLab.Rooms/NativeRemix*.cs;../RatLab.Rooms/RoomsGeometry.cs;../RatLab.Rooms/RoomsArt.cs" />
     <Compile Remove="$(GameSource)/RatLab.Advanced/BottleWeight.cs" />
     <EmbeddedResource Include="../Practice/Text/*.tsv;$(GameSource)/RatLab.Advanced/Text/settings.tsv" LogicalName="RatLab.%(Filename).tsv" />
   </ItemGroup>
