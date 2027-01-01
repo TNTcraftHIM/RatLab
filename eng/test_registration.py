@@ -69,12 +69,15 @@ def layouts(files):
     codes = dict(re.findall(r"(\w+Layout) = (\d+)", text))
     maps = [(int(room), codes.get(layout, layout), title) for room, layout, title in
             re.findall(r'\((\d+), \d+, (\w+), "([\w.-]+)"\)', member(files, ROUTE, "ManualMaps ="))]
+    # The first furniture layout is in the menu. The others still move the actual task sites.
+    furniture = [(int(room), codes.get(layout, layout), "rooms.furniture-layout") for room, layout in
+                 re.findall(r"\((\d+), \d+, (\w+)\)", member(files, ROUTE, "ExtraFurniture ="))]
 
     # The open kitchen left a wine bottle in mid-air and the gravity hall put ritual circles under furniture.
     # Both layouts were merged before anyone added them to this file. Fixed in db8ca19 and 5659488.
     listed = set(re.findall(r"\d+", " ".join(
         re.findall(r"(?:\bLayout (?:is|==) |没有加点位限制的布局：)([\d、 or]+)", files[SPOTS]))))
-    for _, layout, title in maps:
+    for _, layout, title in maps + furniture:
         if layout not in listed:
             yield (f"{SPOTS}: layout {layout} ({title}) is missing. Walk the task spots in docs/slot-review.md, "
                    "then add it to the conditions there or to the line that lists layouts without one")
@@ -172,6 +175,9 @@ class Registration(unittest.TestCase):
     def test_each_forgotten_step_names_the_file_and_what_is_missing(self):
         book, rest = ADVANCED + "TaskBook.cs", "\n                ServiceAlerts.Reset();"
         for path, old, new, named, missing in (
+            (SPOTS, "LongTableMoved => Layout is 2 or 3", "LongTableMoved => Layout is 3", SPOTS, "layout 2"),
+            (ROUTE, "DispatchLayout = 11", "DispatchLayout = 111", SPOTS, "layout 111"),
+            (ROUTE, "EastLayout = 12", "EastLayout = 112", SPOTS, "layout 112"),
             (SPOTS, "IslandMoved => Layout is 13 or 16", "IslandMoved => Layout is 16", SPOTS, "layout 13"),
             (SPOTS, "EastRamp => Layout is 15 or 16", "EastRamp => Layout is 16", SPOTS, "layout 15"),
             (ROUTE, '(23, 32, 24, "rooms.unfinished-layout")', '(24, 32, 24, "rooms.unfinished-layout")', ROUTE, "LastRoom"),

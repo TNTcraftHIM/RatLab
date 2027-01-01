@@ -1185,7 +1185,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] Mode"], root + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + table["rooms.challenge"][0])
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 开放厨房 · 失重厅",
-            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 办公室与储藏室对调"
+            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 每晚都不一样"
             " · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家 · 没画完的餐厅",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
@@ -1213,7 +1213,7 @@ class CatalogueTests(unittest.TestCase):
         manual, pool = build.reorder_titles(route)
         self.assertEqual(list(manual.items()), [
             (16, "rooms.open-kitchen-layout"), (17, "rooms.gravity-layout"),
-            (7, "rooms.swap"),
+            (7, "rooms.furniture-layout"),
             (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
             (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"), (23, "rooms.unfinished-layout"),
         ])
@@ -1254,6 +1254,27 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("__ROOM_COUNT__ 种整厅重排", source)
         self.assertIn("这五张图只可手选", source)
         self.assertIn("还没测过跨电脑 Steam 联机", source)
+
+    def test_furniture_names_and_old_settings_find_the_single_lobby_choice(self):
+        labels = build.translations("rooms.tsv", build.ROOMS)
+        index = build.settings_index(rooms=labels)
+        aliases = build.setting_search_names(index, labels)
+        furniture = labels["rooms.furniture-layout"][0]
+        self.assertEqual(labels["rooms.furniture-layout"], ("每晚都不一样", "Different Every Night"))
+        self.assertEqual(index["[Match] Room"].count(furniture), 1)
+        for key in ("swap", "dining", "swap-dining", "central", "tables", "cross", "dispatch-layout", "east-layout"):
+            for name in labels["rooms." + key]:
+                self.assertEqual(aliases.get(name.lower()), furniture, name)
+            self.assertNotIn(labels["rooms." + key][0], index["[Match] Room"])
+            self.assertTrue(all(labels[f"rooms.{key}-note"]))
+        for name in ("different every night", "配货间", "环廊", "后廊", "洗杯后廊"):
+            self.assertEqual(aliases.get(name), furniture, name)
+        route = (build.ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
+        extra = re.findall(r"\((\d+),", build.room_array(route, "ExtraFurniture"))
+        for number in ["7", *extra]:
+            for name in (f"Room = {number}", f"[Match] Room={number}", f"{number} 号图"):
+                self.assertEqual(aliases.get(name.lower()), furniture, name)
+        self.assertNotIn("room = 19", aliases)
 
     def test_reorder_titles_reject_ambiguous_or_unreachable_choices(self):
         source = ('ManualMaps = { (16, 25, Example, "rooms.first"), (17, 26, 15, "rooms.second"), }; '

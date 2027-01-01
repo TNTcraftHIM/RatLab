@@ -62,7 +62,8 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "原办公室", "原储藏室", "西南备货间南墙", "A～H 分区", "按 Tab",
     "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
     "客机无需复制地图", "六种扩建", "扩建房不再复制微波炉和电脑", "厨房一台固定", "全场仍只有两台", "有一半机会移入扩建房", "随机只抽备货间、值班室、分拣间、转向备货间、转向值班室", "传菜间需手选",
-    "8 种整厅重排", "7「办公室与储藏室对调」",
+    "8 种整厅重排", "7「每晚都不一样」（Different Every Night）",
+    "每局开门，餐厅都和上次不一样。桌椅换了位置，房间对调，或者多出一间房。",
     "11「随机大改」（Random overhaul）只抽 16「开放厨房」和 17「失重厅」，各有一半机会", "其他整厅地图请手选", "照常抽任务",
     "16「开放厨房」（Open Kitchen）", "17「失重厅」（Gravity Hall）",
     "18「血月烛海」（Blood Moon）", "20「盗梦镜厅」（Mirror Hall）",
@@ -176,7 +177,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "两个开关分别保存", "扩建或加隔断不会搬动服务铃",
     "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家", "从「自制地图」切回「原版餐厅」时默认保持原图",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 不加隔断，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
-    "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与储藏室对调、11 随机大改（16、17）、16 开放厨房、17 失重厅、18 血月烛海、20 盗梦镜厅、21 沉船餐厅、22 打烊搬家、23 没画完的餐厅。",
+    "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 每晚都不一样、11 随机大改（16、17）、16 开放厨房、17 失重厅、18 血月烛海、20 盗梦镜厅、21 沉船餐厅、22 打烊搬家、23 没画完的餐厅。",
     "五项都关只抽原版",
     "扩展任务优先用 <code>GoalPriority</code>，默认", "不计入已选项数",
     "1 为随机大改、手选地图或单间扩建，2 为自制地图，3 为原房重组挑战"]) assert.ok(html.includes(phrase), phrase);
@@ -297,12 +298,12 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.equal(search("短局"), mode);
   assert.equal(search("挑战局"), search("挑战"));
   const random = restaurant + "随机大改 · 开放厨房 · 失重厅　·　[Match] Room";
-  const manual = restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 办公室与储藏室对调 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家 · 没画完的餐厅　·　[Match] Room";
+  const manual = restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 每晚都不一样 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 打烊搬家 · 没画完的餐厅　·　[Match] Room";
   const annex = restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间　·　[Match] Room";
   for (const term of ["随机大改", "Random overhaul", "随机整厅重排"]) assert.equal(search(term), random, term);
   for (const term of ["捷径房间","单间扩建","Add a room","Extra room","扩建","备货间","值班室","分拣间","转向备货间","转向值班室","传菜间"])
     assert.equal(search(term), annex, term);
-  for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","办公室与储藏室对调","血月烛海","Blood Moon","盗梦镜厅","Mirror Hall","沉船餐厅","Sinking Bistro","打烊搬家","Closing Time","没画完的餐厅","Unfinished Diner"])
+  for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","每晚都不一样","Different Every Night","办公室与储藏室对调","Room = 8","14 号图","血月烛海","Blood Moon","盗梦镜厅","Mirror Hall","沉船餐厅","Sinking Bistro","打烊搬家","Closing Time","没画完的餐厅","Unfinished Diner"])
     assert.equal(search(term), manual, term);
   for (const term of ["开放厨房","失重厅","Open Kitchen","Gravity Hall"])
     assert.equal(search(term), random + "\n" + manual, term);

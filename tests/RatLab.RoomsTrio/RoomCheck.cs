@@ -113,49 +113,65 @@ public sealed partial class TrioProbe
         var choose = AccessTools.Method(route, "Choose");
         var layout = AccessTools.Method(route, "ReorderLayout");
         var decode = AccessTools.Method(route, "Room");
+        var normalize = AccessTools.Method(route, "NormalizeRoom");
         var index = AccessTools.Method(route, "ManualIndex");
         var supports = AccessTools.Method(route, "Supports");
         var selected = AccessTools.Method(route, "Selected");
-        int Choose(int room, Func<int, int, int> pick) => (byte)choose.Invoke(null, new object[] { room, false, pick });
-        bool Accepts(int expansion, int code) => (bool)selected.Invoke(null, new object[] { expansion, 0, code, 0 });
+        int Choose(int room, Func<int, int, int> pick, byte previous = 0) =>
+            (byte)choose.Invoke(null, new object[] { room, false, pick, previous });
+        bool Accepts(int expansion, int code, int screen = 0) =>
+            (bool)selected.Invoke(null, new object[] { expansion, screen, code, 0 });
         bool Manual(int room, int code, int plan) =>
             Choose(room, (_, _) => throw new InvalidOperationException("Unexpected random draw.")) == code &&
             (int)decode.Invoke(null, new object[] { code }) == room && (int)layout.Invoke(null, new object[] { code }) == plan &&
             Enumerable.Range(17, 16).All(other => Accepts(room + 1, other) == (other == code)) &&
-            !(bool)selected.Invoke(null, new object[] { room + 1, 1, code, 0 }) &&
-            !Accepts(1, code);
-        // 8、9、10、12、13、14、15 号不在手选列表里，联机编号 18～24 空着。19 号（编号 28）早先已删。
+            !Accepts(room + 1, code, 1) && !Accepts(1, code);
         int[] rooms = { 16, 17, 7, 18, 20, 21, 22, 23 };
-        int[] codes = { 25, 26, 17, 27, 29, 30, 31, 32 };
         Require("all 8 manual maps keep their selection order",
             ((Array)Rooms("ShortcutRoute", "ManualMaps")).Length == rooms.Length &&
             rooms.Select((number, i) => (int)index.Invoke(null, new object[] { number }) == i).All(ok => ok));
         Require("manual rooms 16 and 17 use codes 25 and 26", Manual(16, 25, 13) && Manual(17, 26, 15));
-        Require("manual room 7 keeps code 17", Manual(7, 17, 1));
         Require("manual rooms 18 and 20 to 23 use codes 27 and 29 to 32 and layouts 17 22 23 16 24",
             Manual(18, 27, 17) && Manual(20, 29, 22) && Manual(21, 30, 23) &&
             Manual(22, 31, 16) && Manual(23, 32, 24));
         Require("all manual layouts support 2 to 16 players",
-            codes.All(code => Enumerable.Range(1, 17).All(players =>
-                (bool)supports.Invoke(null, new object[] { code, players }) == (players is >= 2 and <= 16))));
-        // Enumerate both draws and independently check every restaurant code against the host's selection.
-        var pool = new[] { 25, 26 };
-        bool Draw(int index)
+            Enumerable.Range(17, 16).All(code => Enumerable.Range(1, 17).All(players =>
+                (bool)supports.Invoke(null, new object[] { code, players }) == (code != 28 && players is >= 2 and <= 16))));
+
+        // Exercise every draw index without advancing the game's random stream.
+        bool Draws(int room, int[] pool, byte previous = 0) => pool.Select((expected, i) =>
         {
             int calls = 0;
             bool bounds = true;
-            int code = Choose(11, (min, max) =>
+            int code = Choose(room, (min, max) =>
             {
                 calls++;
                 bounds &= min == 0 && max == pool.Length;
-                return index;
-            });
-            return calls == 1 && bounds && code == pool[index];
-        }
+                return i;
+            }, previous);
+            return calls == 1 && bounds && code == expected;
+        }).All(ok => ok);
+        (int Room, int Code, int Layout)[] variants =
+        {
+            (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
+            (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12)
+        };
+        int[] furniture = variants.Select(v => v.Code).ToArray();
+        Require("furniture codes 17 to 24 keep layouts 1 2 3 4 8 9 11 12 under room 7",
+            variants.All(v =>
+                (int)decode.Invoke(null, new object[] { v.Code }) == v.Room &&
+                (int)normalize.Invoke(null, new object[] { v.Room }) == 7 &&
+                (int)layout.Invoke(null, new object[] { v.Code }) == v.Layout &&
+                !Accepts(8, v.Code, 1) && !Accepts(1, v.Code)) &&
+            Enumerable.Range(0, 256).All(code => Accepts(8, code) == furniture.Contains(code)));
+        Require("room 7 draws all eight layouts and skips the previous furniture code",
+            Draws(7, furniture) && furniture.All(last =>
+                Draws(7, furniture.Where(code => code != last).ToArray(), (byte)last)));
+        int[] overhauls = { 25, 26 };
         Require("random rooms stay in 1 to 5 and random overhaul only draws 16 and 17",
             Enumerable.Range(1, 5).All(i => Choose(0, (min, max) => min == 1 && max == 6 ? i : -1) == i + 3) &&
-            Enumerable.Range(0, pool.Length).All(Draw) &&
-            Enumerable.Range(0, 256).All(code => Accepts(12, code) == pool.Contains(code)));
+            Draws(11, overhauls) &&
+            Enumerable.Range(0, 256).All(code => Accepts(12, code) == overhauls.Contains(code)));
     }
 
     private static IEnumerable<Func<bool>> StartRound()

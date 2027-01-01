@@ -25,6 +25,7 @@
     <Compile Include="../../extensions/RatLab.MapLoader/Map.cs" Link="Network/Map.cs" />
     <Compile Include="../../extensions/RatLab.MapLoader/RoomLayout.cs" Link="MapLoader/RoomLayout.cs" />
     <Compile Include="../../extensions/RatLab.MapLoader/RoomFile.cs" Link="MapLoader/RoomFile.cs" />
+    <Compile Include="../../extensions/RatLab.Rooms/NativeShortcutRoute.cs" Link="Rooms/NativeShortcutRoute.cs" />
     <Compile Include="../../extensions/RatLab.Rooms/RoomPlan.cs" Link="Rooms/RoomPlan.cs" />
     <Compile Include="../../extensions/RatLab.Rooms/RoomTemplates.cs" Link="Rooms/RoomTemplates.cs" />
     <Compile Include="../../extensions/RatLab.Rooms/StormClock.cs" Link="Rooms/StormClock.cs" />

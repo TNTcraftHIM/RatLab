@@ -14,7 +14,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | --- | --- |
 | **Open Kitchen** | The kitchen has north and east arches. Rats can slip under the prep island. A screen sits on top. The south alley links storage to the restroom. |
 | **Gravity Hall** | The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off. |
-| **Office and Storage Swap** | The office and storage room trade places, along with their furniture and tasks. |
+| **Different Every Night** | The restaurant opens with a different layout each round. Tables and chairs move, rooms swap places, or an extra room appears. |
 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar. |
 | **Sinking Bistro** | The ship sinks to the north, and each finished task lets in more water. Rats float. Look down and swim forward to dive, jump to surface. Running splashes, diving doesn't. |
