@@ -36,6 +36,10 @@ internal static class PracticeHud
 
     internal static string CourseTitle(Course course)
     {
+#if RATLAB_TEST_ROOM
+        if (course == Course.TestTask)
+            return TestTasks.Active ? TestTasks.Title : "";
+#endif
         string key = Titles[(int)course - 1];
         return course == Course.ClosingTime ? Copy.Format(key, ClosingTime.Seconds) : Copy[key];
     }
@@ -141,7 +145,11 @@ internal static class PracticeHud
             _restaurant = HudArt.SingleLine(rect, 21, 15, Color.white, TextAlignmentOptions.Center, outlined: true);
             _restaurantLanguage = TextTable.Language;
             _restaurantRound = Round.Id;
+#if RATLAB_TEST_ROOM
+            HudArt.Set(_restaurant, TestHub.Copy.Format("map.controls", TestCatalog.CurrentTitle));
+#else
             HudArt.Set(_restaurant, PracticeCatalog.Copy.Format("map.controls", PracticeCatalog.Current?.Title));
+#endif
         }
         // 厨师按住任务键也不会开书。换边或松键时，以原版书页的展开状态为准。
         var book = screen.TodoList;
@@ -220,7 +228,11 @@ internal static class PracticeHud
         // 收起左上教学时仍保留换课、重练和记单题面。技能条由 Room 单独绘制。
         if (Room.Trial == ChefTrial.Orders)
             OrdersLab.Draw();
+#if RATLAB_TEST_ROOM
+        string controls = TestHub.Copy["controls"];
+#else
         string controls = Copy["hub.controls"];
+#endif
         HudArt.Visible(_instruction, !Hidden);
         HudArt.Visible(_hint, !Hidden);
         var position = new Vector2(6, Hidden ? -50 : -118);
@@ -246,6 +258,10 @@ internal static class PracticeHud
 
     private static (string Goal, string Hint, string Extra) CourseText(Course course)
     {
+#if RATLAB_TEST_ROOM
+        if (course == Course.TestTask && TestTasks.Active)
+            return (TestTasks.Hint, "", "");
+#endif
         bool hunters = TrainingRules.HunterCourse(course, Session.Style);
         var (goal, hint) = Lesson(course, hunters);
         return (goal, hint, Controls(course, hunters));
@@ -336,7 +352,11 @@ internal static class PracticeHud
         Course.Listening => hunters || !Exercises.Chef.IsControlled ? Copy["controls.style"] : Copy["controls.cage"],
         Course.Wisp => Copy[WispLesson.Preview ? "hub.wisp-play" : "hub.wisp-view"],
         Course.Spirit when Exercises.CanPracticeDeath => Copy["spirit.die"],
+#if RATLAB_TEST_ROOM
+        Course.Sprint => Exercises.CanCoverTrickster ? TestHub.Copy["bowl"] : null,
+#else
         Course.Sprint => TrickLesson.Controls,
+#endif
         Course.Layout when PhoneRelay.Active => PhoneRelay.Completed ? null : Copy.Prompt("phone.controls", _map),
         Course.Layout when !VariantLesson.Active => Copy["hub.tour"],
         Course.DrunkRun => DrunkRun.Controls,

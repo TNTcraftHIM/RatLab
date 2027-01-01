@@ -29,7 +29,11 @@ public partial class SessionTests : IDisposable
     private static int Wire(string field) => At<Frame>(field);
     private static int InDuel(string field) => Wire(nameof(Frame.Duel)) + (int)Marshal.OffsetOf<DuelState>(field);
     private static int InExile(string field) => Wire(nameof(Frame.Exile)) + (int)Marshal.OffsetOf<ExileState>(field);
-    private const TaskFeatures TaskOnlyFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes | TaskFeatures.Phone;
+    private const TaskFeatures TaskOnlyFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes |
+        TaskFeatures.Phone | TaskFeatures.TaskKick;
+    // 踹机占最高位，纯任务可用的组合不再连续。以 int 枚举，避免 byte 在 255 后绕回零。
+    private static readonly TaskFeatures[] AllMasks = Enumerable.Range(0, byte.MaxValue + 1).Select(i => (TaskFeatures)i).ToArray();
+    private static readonly TaskFeatures[] TaskMasks = AllMasks.Where(bits => (bits & ~TaskOnlyFeatures) == 0).ToArray();
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static Frame Match => new() { Actor = 33, Phase = Phase.Match, Job = Job.Magician };
@@ -41,7 +45,8 @@ public partial class SessionTests : IDisposable
         Style = ChefStyle.None,
         TrapMeters = -1,
         Layout = 3078,
-        TaskProgress = TaskProgress.Pack(2, 14, 80, 117),
+        // 单独割开第 3 袋时第三字节是 4，正式局应接收，旧门缝试验会拒绝。
+        TaskProgress = TaskProgress.PackMatch(2, 14, 4, 0, 19, 3),
         GoalLockUntil = 121.5
     };
     private static MoleView Camera => new()
@@ -83,6 +88,8 @@ public partial class SessionTests : IDisposable
     public SessionTests()
     {
         Tuning.Current = Tuning.Defaults;
+        FlourTask.Requests.Clear();
+        NapkinTask.Requests.Clear();
         NetworkManager.Singleton = _net;
         GameManager.instance = new GameManager();
         _net.ConnectedClients.Add(0, new object());
@@ -91,6 +98,8 @@ public partial class SessionTests : IDisposable
         CaughtTrap.Answers.Clear();
         CageCheck.Reports.Clear();
         PaperTask.Pulls.Clear();
+        KickAction.Requests.Clear();
+        TaskKick.Received.Clear();
         Plugin.ChoiceRequests.Clear();
         Plugin.ReportRequests.Clear();
         Plugin.ExileRequests.Clear();
@@ -122,6 +131,7 @@ public partial class SessionTests : IDisposable
 
     public void Dispose()
     {
+        ServiceTask.Experimental = false;
         Session.Inbox = null;
         LocalView.OnOff = null;
         Plugin.ExitFailure = null;
@@ -201,12 +211,13 @@ public partial class SessionTests : IDisposable
         Assert.Equal(16, (byte)TaskFeatures.CageCheck);
         Assert.Equal(32, (byte)TaskFeatures.FastPoison);
         Assert.Equal(64, (byte)TaskFeatures.PoisonTraps);
-        Assert.Equal(127, (byte)TaskFeatures.All);
+        Assert.Equal(128, (byte)TaskFeatures.TaskKick);
+        Assert.Equal(255, (byte)TaskFeatures.All);
+        Assert.Equal(32, TaskMasks.Length);
         foreach (bool roles in new[] { false, true })
         {
-            for (byte mask = 0; mask <= (byte)(roles ? TaskFeatures.All : TaskOnlyFeatures); mask++)
+            foreach (var features in roles ? AllMasks : TaskMasks)
             {
-                var features = (TaskFeatures)mask;
                 Assert.True(Session.BeginMatch(true, roles, features));
                 uint epoch = Session.Epoch;
                 var state = roles ? Match : Tasks;
@@ -226,7 +237,7 @@ public partial class SessionTests : IDisposable
                 Assert.Equal(expected, Assert.Single(LocalView.Received));
                 var packet = Assert.Single(Bus.Sent);
                 Assert.Equal(roles ? FrameBytes : TaskFrameBytes, packet.Bytes.Length);
-                Assert.Equal(mask, packet.Bytes[roles ? Wire(nameof(Frame.Features)) : At<TaskFrame>(nameof(TaskFrame.Features))]);
+                Assert.Equal((byte)features, packet.Bytes[roles ? Wire(nameof(Frame.Features)) : At<TaskFrame>(nameof(TaskFrame.Features))]);
                 Assert.Equal(Snapshot(epoch, expected), packet.Bytes);
                 LocalView.Received.Clear();
                 Bus.Sent.Clear();
@@ -244,10 +255,10 @@ public partial class SessionTests : IDisposable
         uint token = 100;
         foreach (bool roles in new[] { false, true })
         {
-            for (byte mask = 0; mask <= (byte)(roles ? TaskFeatures.All : TaskOnlyFeatures); mask++)
+            foreach (var features in roles ? AllMasks : TaskMasks)
             {
                 token++;
-                var state = (roles ? Match : Tasks) with { Features = (TaskFeatures)mask };
+                var state = (roles ? Match : Tasks) with { Features = features };
                 byte[] first = Snapshot(token, state);
                 Bus.Inject(7, first);
                 Bus.Inject(0, first, PreviousChannel);
@@ -258,6 +269,7 @@ public partial class SessionTests : IDisposable
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.Phone }));
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.CageCheck }));
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.FastPoison }));
+                Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.TaskKick }));
                 Bus.Inject(0, Encode(token, new Frame { Features = TaskFeatures.FastPoison }));
                 Bus.Inject(0, Encode(token, new Frame { Features = TaskFeatures.Cables }));
                 Assert.Equal(token, Session.Epoch);
@@ -300,15 +312,11 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
-    public void UnknownFeatureBitsAndRoleDataCannotOpenOrReplaceATaskSession()
+    public void RoleFeaturesAndRoleDataCannotOpenOrReplaceATaskSession()
     {
         ChangeState(GameState.InGame);
-        for (int mask = 16; mask <= 255; mask++)
-        {
-            Assert.False(Session.BeginMatch(true, false, (TaskFeatures)mask));
-            if (mask > (byte)TaskFeatures.All)
-                Assert.False(Session.BeginMatch(true, true, (TaskFeatures)mask));
-        }
+        foreach (var features in AllMasks.Except(TaskMasks))
+            Assert.False(Session.BeginMatch(true, false, features));
         Assert.Equal(0u, Session.Epoch);
         Assert.True(Session.BeginMatch(true, false));
         var invalidTaskFields = new[]
@@ -316,8 +324,9 @@ public partial class SessionTests : IDisposable
             Tasks with { GoalLockUntil = double.NaN }, Tasks with { GoalLockUntil = -1 },
             Tasks with { GoalLockUntil = double.PositiveInfinity }, Tasks with { GoalLockUntil = double.NegativeInfinity },
             Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { TaskProgress = 26 << 8 },
-            Tasks with { TaskProgress = 4 << 16 }, Tasks with { TaskProgress = 91 << 16 },
-            Tasks with { TaskProgress = 118 << 24 }, Tasks with { TaskProgress = int.MinValue },
+            Tasks with { TaskProgress = 80 << 16 }, Tasks with { TaskProgress = 128 << 16 },
+            Tasks with { TaskProgress = 1 << 4 | 1 << 20 },
+            Tasks with { TaskProgress = 21 << 24 }, Tasks with { TaskProgress = int.MinValue },
             Tasks with { Features = TaskFeatures.FastPoison }, Tasks with { Features = (TaskFeatures)255 }
         };
         foreach (var frame in invalidTaskFields)
@@ -371,12 +380,8 @@ public partial class SessionTests : IDisposable
         Assert.Equal(EncodeTasks(Session.Epoch, empty), Assert.Single(Bus.Sent).Bytes);
         LocalView.Received.Clear();
         ReconnectAsClient();
-        for (int mask = 16; mask <= 255; mask++)
-        {
-            if (mask > (byte)TaskFeatures.All)
-                Bus.Inject(0, Encode(81, Match with { Features = (TaskFeatures)mask }));
-            Bus.Inject(0, EncodeTasks(81, Tasks with { Features = (TaskFeatures)mask }));
-        }
+        foreach (var features in AllMasks.Except(TaskMasks))
+            Bus.Inject(0, EncodeTasks(81, Tasks with { Features = features }));
         void InjectInvalid()
         {
             foreach (var frame in invalidTaskFields)
@@ -672,7 +677,7 @@ public partial class SessionTests : IDisposable
             CueUntil = 41.25,
             Energy = .625f,
             MoveWait = 7.5f,
-            TaskProgress = TaskProgress.Pack((int)OvenProgress.Storage, 0, 0)
+            TaskProgress = TaskProgress.PackMatch((int)OvenProgress.Storage, 0, 0, 0, 0)
         };
         byte[] valid = Encode(81, frame);
         Bus.Inject(0, valid);
@@ -912,7 +917,7 @@ public partial class SessionTests : IDisposable
             CloakActor = (1ul << 40) + 100,
             CloakAt = 128.375,
             Cloak = CloakPhase.Hidden,
-            TaskProgress = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90),
+            TaskProgress = TaskProgress.PackMatch((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 10, 2, 7),
             PuppetActor = (1ul << 40) + 107,
             PuppetShell = (1ul << 48) + 108,
             GoalLockUntil = 141.125,
@@ -934,7 +939,7 @@ public partial class SessionTests : IDisposable
         Assert.Equal(chef.CloakAt, BitConverter.ToDouble(sent.Bytes, At<Frame>(nameof(Frame.CloakAt))));
         Assert.Equal((byte)CloakPhase.Hidden, sent.Bytes[At<Frame>(nameof(Frame.Cloak))]);
         Assert.Equal(frame.TaskProgress, BitConverter.ToInt32(sent.Bytes, At<Frame>(nameof(Frame.TaskProgress))));
-        Assert.Equal(new byte[] { 2, 18, 90, 0 }, sent.Bytes[At<Frame>(nameof(Frame.TaskProgress))..At<Frame>(nameof(Frame.RotationAt))]);
+        Assert.Equal(new byte[] { 2, 18, 42, 7 }, sent.Bytes[At<Frame>(nameof(Frame.TaskProgress))..At<Frame>(nameof(Frame.RotationAt))]);
         Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, At<Frame>(nameof(Frame.RotationAt))));
         Assert.Equal(0, sent.Bytes[Wire(nameof(Frame.CarryBoost))]);
         Assert.Equal(frame.PuppetActor, BitConverter.ToUInt64(sent.Bytes, Wire(nameof(Frame.PuppetActor))));
@@ -1179,8 +1184,9 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
-    public void FourIndependentTaskStatesUseTheSameFourByteSlot()
+    public void TrialDoorsAndPourStillUseTheSameFourByteSlot()
     {
+        ServiceTask.Experimental = true;
         StartHostRound();
         var states = new System.Collections.Generic.List<Frame>();
         foreach (int ovens in new[] { 0, 1, 2, 3, 4, 9 })
@@ -1281,10 +1287,10 @@ public partial class SessionTests : IDisposable
             Match with { Layout = -1 }, Match with { Layout = 3079 }, Match with { Layout = 3080 },
             Match with { TaskProgress = 5 }, Match with { TaskProgress = 10 },
             Match with { TaskProgress = 26 << 8 }, Match with { TaskProgress = 255 << 8 },
-            Match with { TaskProgress = 4 << 16 }, Match with { TaskProgress = 7 << 16 },
+            Match with { TaskProgress = 80 << 16 }, Match with { TaskProgress = 128 << 16 },
             Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
-            Match with { TaskProgress = 118 << 24 }, Match with { TaskProgress = int.MinValue },
-            Match with { Features = (TaskFeatures)128 }, Match with { Features = (TaskFeatures)192 },
+            Match with { TaskProgress = 1 << 4 | 1 << 20 },
+            Match with { TaskProgress = 21 << 24 }, Match with { TaskProgress = int.MinValue },
             Match with { Style = ChefStyle.Exile }
         };
         foreach (var state in invalid)
@@ -2768,6 +2774,7 @@ public partial class SessionTests : IDisposable
     {
         [typeof(StateMessage)] = Message.State,
         [typeof(TaskFrame)] = Message.Tasks,
+        [typeof(KitchenRequest)] = Message.Kitchen,
         [typeof(Tuning)] = Message.Numbers,
         [typeof(Cast)] = Message.Effect,
         [typeof(GambleNotice)] = Message.Gamble,
@@ -2780,6 +2787,8 @@ public partial class SessionTests : IDisposable
         [typeof(SnareRequest)] = Message.Snare,
         [typeof(CageReport)] = Message.Cage,
         [typeof(PaperRequest)] = Message.Paper,
+        [typeof(KickRequest)] = Message.Kick,
+        [typeof(KickCounts)] = Message.KickCounts,
         [typeof(ScoutSignal)] = Message.Sight
     };
 

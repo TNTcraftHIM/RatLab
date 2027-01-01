@@ -82,14 +82,15 @@ internal static partial class Scenarios
     private static ConfigEntry<int> HostTimer(string key) =>
         (ConfigEntry<int>)_advanced.Config.Items[("Match", key)];
 
-    // The Tasks tab is one sheet: the extra pool and its six choices, the shuffled sites and their three groups,
+    // The Tasks tab is one sheet: the extra pool and its eight choices, the shuffled sites and their three groups,
     // then the three extras.
     private static void CheckTaskOrder()
     {
         var text = new TextTable(_advanced.GetType(), "settings");
         var toggles = new[]
         {
-            "host.expanded-goals", "pool.ovens", "pool.toilets", "pool.heist", "pool.paper", "pool.relight", "pool.priority",
+            "host.expanded-goals", "pool.ovens", "pool.toilets", "pool.heist", "pool.paper", "pool.relight",
+            "pool.flour", "pool.napkins", "pool.priority",
             "host.goals", "map.walls", "map.equipment", "map.safe", "host.ritual", "host.random-phone", "host.lock"
         }.Select(key => text[key]).ToArray();
         Require(UiProbe.PageRows.Where(UiProbe.Toggles.ContainsKey).SequenceEqual(toggles),
@@ -194,14 +195,17 @@ internal static partial class Scenarios
                 !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
                 "adding toilets preserves microwaves and keeps roles disabled");
             MatchOption("GoalOvens").Value = MatchOption("GoalHeist").Value = MatchOption("GoalRelight").Value = false;
+            Require(Draw(FlourChinese) && Draw(NapkinsChinese) && !MatchOption("GoalFlour").Value && !MatchOption("GoalNapkins").Value,
+                "both kitchen goals have independent host switches");
             Require(!MatchOption("GoalOvens").Value && !MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value,
                 "selected task details can be disabled");
             ResetTab();
             Require(MatchOption("GoalHeist").Value && MatchOption("GoalRelight").Value &&
+                MatchOption("GoalFlour").Value && MatchOption("GoalNapkins").Value && MatchOption("GoalPaper").Value &&
                 !MatchOption("GoalPriority").Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value &&
                 !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && tasks.Value && !roles.Value &&
                 !UiProbe.ChangedTabs.Contains(BoardText["tab.tasks"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.match"]),
-                "resetting the Tasks tab restores all four approved cards with priority off while preserving Match preferences");
+                "resetting the Tasks tab restores all seven approved cards with priority off while preserving Match preferences");
             OpenTab("match");
             Require(!UiProbe.Toggles["开笼时机判定"] && UiProbe.Toggles["快速下药"] &&
                 !UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"],

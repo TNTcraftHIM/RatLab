@@ -366,9 +366,27 @@
     "query": "熄灭餐桌蜡烛",
     "status": "进阶",
     "play": "任务揭晓后，先空手吹灭餐厅长桌上的两支蜡烛，再叼打火机点回这两支。第二支吹灭时厨师会收到位置警报。两支都点回才算完成。",
-    "counter": "厨师可以等鼠回长桌再拦截。整份任务清单（包括备用任务）里有原版吹蜡烛任务时，本局不会抽到回头点灯。",
+    "counter": "厨师可以等鼠回长桌再拦截。整份任务清单（包括备用任务）里有原版吹蜡烛任务时，本局不会抽到回头点灯。回头点灯和烧餐巾不会同时出现。",
     "practice": "先找打火机再去长桌，下一局先吹灭两支再找打火机。比较第二次回到长桌的时候，厨师能否赶来。",
     "source": "RatLab.Advanced / HostOptions.AllowedGoals · ServiceTask.Draw · Relight.TryPrepare · Relight.CanUse · Relight.Receive · ServiceAlerts.Report"
+  },
+  {
+    "name": "用刀割开不同的面粉袋",
+    "title": "割面粉袋 · 扩展任务池",
+    "query": "刀",
+    "status": "进阶",
+    "play": "任务揭晓后，叼刀靠近面粉袋，对准袋子按使用键（默认 E）。简单、中等、困难分别要割开 2、3、4 袋。同一袋只算一次，割完就换下一袋。",
+    "counter": "每割开一袋，厨师都会收到位置警报。袋子周围 1.5 米内的活鼠都会变白，15 秒后恢复。进水能提前洗掉面粉，地上不会留下白脚印。",
+    "source": "RatLab.Advanced / ServiceTask.Draw · FlourTask.TryPrepare · FlourTask.CanCut · FlourTask.Receive · FlourDust.Burst · FlourDust.Wet · ServiceAlerts.Report"
+  },
+  {
+    "name": "烧餐巾",
+    "title": "烧餐巾 · 扩展任务池",
+    "query": "打火机",
+    "status": "进阶",
+    "play": "叼纸团对准点燃的餐桌蜡烛，按使用键（默认 E）。也可以叼打火机对准餐桌上的纸团，按 E 点燃。简单、中等、困难分别要烧掉 2、3、4 团纸。",
+    "counter": "用打火机时，把纸团直接放在餐桌上，别让队友叼着。每烧掉一团纸，厨师都会收到位置警报。蜡烛不会熄灭，打火机也能接着用。烧餐巾和回头点灯不会同时出现。",
+    "source": "RatLab.Advanced / ServiceTask.Draw · NapkinTask.TryPrepare · NapkinTask.CanUse · NapkinTask.OnTable · NapkinTask.Receive · ServiceAlerts.Report"
   },
   {
     "name": "随机任务点",

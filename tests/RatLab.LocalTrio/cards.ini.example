@@ -11,6 +11,7 @@ CageHunger = false
 RandomPhone = false
 
 [Chef]
+TaskKick = false
 QuickCarry = false
 
 # All 20 built-in roles use Role API sections below.

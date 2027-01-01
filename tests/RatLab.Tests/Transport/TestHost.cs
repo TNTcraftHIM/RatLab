@@ -21,6 +21,25 @@ namespace UnityEngine
 
 namespace RatLab.Advanced
 {
+    internal static class ServiceTask
+    {
+        internal static bool Experimental { get; set; }
+    }
+
+    internal static class FlourTask
+    {
+        public static readonly List<(ulong Sender, ulong Actor, int Index, ulong Held)> Requests = new();
+        public static void Receive(ulong sender, ulong actor, int index, ulong held) =>
+            Requests.Add((sender, actor, index, held));
+    }
+
+    internal static class NapkinTask
+    {
+        public static readonly List<(ulong Sender, ulong Actor, ulong Target, ulong Held)> Requests = new();
+        public static void Receive(ulong sender, ulong actor, ulong target, ulong held) =>
+            Requests.Add((sender, actor, target, held));
+    }
+
     internal static class FieldEffects
     {
         public static readonly List<Cast> Events = new();
@@ -68,6 +87,21 @@ namespace RatLab.Advanced
     {
         public static readonly List<(ulong Sender, ulong Actor)> Pulls = new();
         public static void Receive(ulong sender, ulong actor) => Pulls.Add((sender, actor));
+    }
+
+    internal static class KickAction
+    {
+        public static readonly List<(ulong Sender, byte Previous, ulong Target, UnityEngine.Vector3 Direction)> Requests = new();
+        public static void Receive(ulong sender, byte previous, ulong target, UnityEngine.Vector3 direction) =>
+            Requests.Add((sender, previous, target, direction));
+    }
+
+    internal static class TaskKick
+    {
+        // 只记录送达和清场。次数是否符合本局难度由正式任务检查。
+        public static readonly List<(byte Bell, byte Computer, byte Paper)> Received = new();
+        public static void Receive(byte bell, byte computer, byte paper) => Received.Add((bell, computer, paper));
+        public static void Reset() => Received.Clear();
     }
 
     internal static class GambleView

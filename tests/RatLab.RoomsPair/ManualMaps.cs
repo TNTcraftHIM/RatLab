@@ -271,7 +271,7 @@ public sealed partial class TrioProbe
             bool labelOk = map.HasSouthAlley
                 ? allLabels.Length == 1 && activeLabels.Length == 1 &&
                   activeLabels[0].text == ExpectedSouthAlleyLabel() &&
-                  FlatDistance(activeLabels[0].transform.position, new(4f, 0f, -14.0f)) < .02f
+                  FlatDistance(activeLabels[0].transform.position, new(4.15f, 0f, -14.35f)) < .02f
                 : allLabels.Length == 0;
             // Blood Moon keeps the stock floor plan untouched (zero overlay layers), while
             // Mirror Hall, Sinking Bistro and Closing Time draw non-zero Tab geometry.
@@ -376,10 +376,8 @@ public sealed partial class TrioProbe
         if (layout == 23)
         {
             var sheets = new[] { Group("Flood water"), Group("Flood foam") };
-            var deck = Group("Flood deck");
-            Require(sheets.All(sheet => Visible(sheet) && !sheet.GetComponentsInChildren<Collider>(true).Any()) &&
-                !Visible(deck) && deck.GetComponentsInChildren<MeshCollider>().Single().enabled,
-                "two water sheets over one hidden rat deck");
+            Require(sheets.All(Visible) && !root.GetComponentsInChildren<Collider>(true).Any(),
+                "two water sheets with nothing solid");
             return sheets.Length;
         }
         string[] groups = { "Nested tables", "Chair stack", "Loading ramp" };

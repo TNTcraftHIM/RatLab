@@ -564,16 +564,18 @@ internal static partial class Scenarios
         OpenTab("tasks");
         CheckTaskOrder();
         Require(UiProbe.Toggles["Shuffle task sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
-            !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 14 &&
+            !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 16 &&
             UiProbe.Toggles["Task lock"] && UiProbe.Steps.Count == 0 &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles") &&
             !UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Toggles["Both microwaves"] &&
             UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] && UiProbe.Toggles[RelightEnglish] &&
+            UiProbe.Toggles[FlourEnglish] && UiProbe.Toggles[NapkinsEnglish] &&
             Draw("Both toilets") && !MatchOption("GoalToilets").Value,
-            "the English Tasks sheet lists all fourteen task toggles and keeps role controls separate");
+            "the English Tasks sheet lists all sixteen task toggles and keeps role controls separate");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Tab == "任务" && !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&
+            UiProbe.Toggles[FlourChinese] && UiProbe.Toggles[NapkinsChinese] &&
             !Draw(RelightEnglish) && !Draw("Both toilets") &&
             Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
             "the translated Tasks sheet preserves the edit, rejects stale English input and accepts Chinese");

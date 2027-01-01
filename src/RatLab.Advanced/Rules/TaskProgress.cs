@@ -2,7 +2,7 @@ using System;
 
 namespace RatLab.Advanced;
 
-// 职业帧与纯任务帧共用四字节。首字节低四位双炉、高四位回头点灯，后三字节仍是双厕、门缝、接酒。
+// 前两字节是双炉、回头点灯和双厕。后两字节在正式局和隔离试验中分别解释。
 internal static class TaskProgress
 {
     public const int DoorSeconds = 8;
@@ -24,34 +24,62 @@ internal static class TaskProgress
     public static int Male(int status) => status > 0 && ValidToilets(status) ? (status - 1) % Radix : 0;
     public static int Female(int status) => status > 0 && ValidToilets(status) ? (status - 1) / Radix : 0;
 
-    public static int Pack(int ovens, int toilets, int doors, int pour = 0, int relight = 0)
+    private static int PackCommon(int ovens, int toilets, int relight)
     {
         if (!ValidOvens(ovens))
             throw new ArgumentOutOfRangeException(nameof(ovens));
         if (!ValidToilets(toilets))
             throw new ArgumentOutOfRangeException(nameof(toilets));
+        if (!ValidRelight(relight))
+            throw new ArgumentOutOfRangeException(nameof(relight));
+        return ovens | (relight << 4) | (toilets << 8);
+    }
+
+    // 正式局第三字节低四位按袋记割口，高四位记餐巾数（0～4，最高位保留为零）。
+    public static int PackMatch(int ovens, int toilets, int flour, int napkins, int paper, int relight = 0)
+    {
+        int common = PackCommon(ovens, toilets, relight);
+        if (flour is < 0 or > 15)
+            throw new ArgumentOutOfRangeException(nameof(flour));
+        if (!ValidNapkins(napkins, relight))
+            throw new ArgumentOutOfRangeException(nameof(napkins));
+        if (paper is < 0 or > PaperTaskRules.Pulls)
+            throw new ArgumentOutOfRangeException(nameof(paper));
+        return common | (flour << 16) | (napkins << 20) | (paper << 24);
+    }
+
+    // 旧试验仍按门缝和接酒读写。
+    public static int Pack(int ovens, int toilets, int doors, int pour = 0, int relight = 0)
+    {
+        int common = PackCommon(ovens, toilets, relight);
         if (!ValidDoors(doors))
             throw new ArgumentOutOfRangeException(nameof(doors));
         if (!ValidPour(pour))
             throw new ArgumentOutOfRangeException(nameof(pour));
-        if (!ValidRelight(relight))
-            throw new ArgumentOutOfRangeException(nameof(relight));
-        return ovens | (relight << 4) | (toilets << 8) | (doors << 16) | (pour << 24);
+        return common | (doors << 16) | (pour << 24);
     }
 
     public static int Ovens(int value) => value & 15;
     public static int Relight(int value) => (value >> 4) & 15;
     public static int Toilets(int value) => (value >> 8) & 255;
+    public static int Flour(int value) => (value >> 16) & 15;
+    public static int Napkins(int value) => (value >> 20) & 15;
     public static int Doors(int value) => (value >> 16) & 255;
     public static int Pour(int value) => (value >> 24) & 255;
     // 正式局不再抽接酒，这一字节改记抽纸次数。隔离试验仍按接酒读。
     public static int Paper(int value) => Pour(value);
 
-    public static bool Valid(int value) => ValidOvens(Ovens(value)) && ValidRelight(Relight(value)) &&
-        ValidToilets(Toilets(value)) && ValidDoors(Doors(value)) && ValidPour(Pour(value));
+    private static bool ValidCommon(int value) => ValidOvens(Ovens(value)) && ValidRelight(Relight(value)) &&
+        ValidToilets(Toilets(value));
+
+    public static bool ValidMatch(int value) => ValidCommon(value) &&
+        ValidNapkins(Napkins(value), Relight(value)) && Paper(value) <= PaperTaskRules.Pulls;
+
+    public static bool Valid(int value) => ValidCommon(value) && ValidDoors(Doors(value)) && ValidPour(Pour(value));
 
     private static bool ValidOvens(int code) => code is >= 0 and <= 4 or 9;
     private static bool ValidRelight(int code) => code is >= 0 and <= 4;
+    private static bool ValidNapkins(int code, int relight) => code == 0 || code is >= 1 and <= 4 && relight == 0;
     private static bool ValidToilets(int code) => code is >= 0 and <= ToiletsDone;
     private static bool ValidDoors(int code) => code is >= 0 and <= 3 or >= 8 and <= DoorMax;
     private static bool ValidPour(int code) => code is >= 0 and <= MeteredPour.Complete;

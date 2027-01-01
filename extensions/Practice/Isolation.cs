@@ -98,6 +98,9 @@ internal static class Isolation
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "CheckWinConditions")]
     private static bool KeepPracticing() =>
         ReorderLab.Scoring || RingRun.Scoring || Exercises.CanScoreTarot ||
+#if RATLAB_TEST_ROOM
+        TestTasks.Active ||
+#endif
         RoomChecks.TestingGoalLock || RoomChecks.TestingBonusScore || !API.Round.Active;
 
     // 1200 是原版无人的练习鼠。它死亡后不能给本机玩家再生成一只幽灵。

@@ -17,7 +17,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | **Different Every Night** | The restaurant opens with a different layout each round. Tables and chairs move, rooms swap places, or an extra room appears. |
 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar. |
-| **Sinking Bistro** | The ship sinks to the north, and each finished task lets in more water. Rats float. Look down and swim forward to dive, jump to surface. Running splashes, diving doesn't. |
+| **Sinking Bistro** | The restaurant lists like a ship, deep at the north end and dry at the south. Every finished task raises the water. |
 | **Closing Time** | Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom. |
 | **Unfinished Diner** | A crack splits the dining room in two. In the white half, rats run straight through furniture and the chef walks around. The halves swap every 24s. |
 

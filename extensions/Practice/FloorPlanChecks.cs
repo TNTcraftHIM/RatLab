@@ -149,7 +149,7 @@ internal static partial class RoomChecks
             var names = layer.GetComponentsInChildren<TextMeshPro>();
             Expect("only the alley is labelled", names.Length == 1 && names[0].isActiveAndEnabled &&
                 names[0].text == AnnexNames.Words["rooms.south-alley"] &&
-                LayoutDrills.Flat(names[0].transform.position - P(4, -14)).sqrMagnitude < .01f);
+                LayoutDrills.Flat(names[0].transform.position - P(4.15f, -14.35f)).sqrMagnitude < .01f);
         }
         if (layout is 15 or 16)
         {

@@ -55,6 +55,8 @@ try {
     Test-TrioRejection host " settings=$RatLabSettings" " settings=$($RatLabSettings - 1)" 'Advanced wire layout'
     Test-TrioRejection host ' OK no ritual scaling setting is bound' ' missing altar setting check' 'removed altar setting'
     Test-TrioRejection host ' OK role cage check defaults on and follows the host fixture' ' missing cage preset' 'cage timing preset'
+    Test-TrioRejection host ' OK TaskKick defaults on and only the host opts out' ' missing task kick preset' 'task kick preset'
+    Test-TrioRejection $shell ' OK task kick wire contract' ' missing task kick contract' 'task kick wire contract'
     Test-TrioRejection $pilot ' OK Advanced wire contract' ' missing layout check' 'Advanced wire contract'
     Test-TrioRejection $shell ' PASS checks=' ' FAIL unexpected packet checks=' 'failed'
     Test-TrioRejection $shell ' OK lobby retires match' ' unexpected wire message=Press bytes=1 epoch=1 sender=1 valid=False' 'failed'

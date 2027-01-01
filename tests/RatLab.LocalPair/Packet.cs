@@ -32,7 +32,10 @@ internal sealed class Packet
         ["Snare"] = "SnareRequest",
         ["Cage"] = "CageReport",
         ["Paper"] = "PaperRequest",
-        ["Sight"] = "ScoutSignal"
+        ["Sight"] = "ScoutSignal",
+        ["Kick"] = "KickRequest",
+        ["KickCounts"] = "KickCounts",
+        ["Kitchen"] = "KitchenRequest"
     };
 
     private readonly byte[] _data;

@@ -12,6 +12,9 @@ internal interface IRestaurantLayout
     /// <summary>原餐厅为 0。手选与随机均返回已选中的布局编号，区别于菜单序号和联机房型号。</summary>
     int ReorderLayout { get; }
 
+    /// <summary>角色的碰撞范围是否碰到本局布局增加的水。原版水面和水槽由调用方另查。</summary>
+    bool InWater(Bounds body);
+
     /// <summary>当前布局有相似房间时，给出原房间的本机显示名。其他地点返回 null，继续用原版名称。</summary>
     string RoomName(Location location);
 

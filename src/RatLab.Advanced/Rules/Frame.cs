@@ -9,8 +9,8 @@ internal enum Phase { Off, Match, Tasks }
 internal enum TaskFeatures : byte
 {
     None = 0, Cables = 1, Bottle = 2, Notes = 4, Phone = 8, CageCheck = 16,
-    FastPoison = 32, PoisonTraps = 64,
-    All = Cables | Bottle | Notes | Phone | CageCheck | FastPoison | PoisonTraps
+    FastPoison = 32, PoisonTraps = 64, TaskKick = 128,
+    All = Cables | Bottle | Notes | Phone | CageCheck | FastPoison | PoisonTraps | TaskKick
 }
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }

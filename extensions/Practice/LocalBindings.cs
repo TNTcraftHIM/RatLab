@@ -46,7 +46,11 @@ namespace RatLab.API
                 var net = game.NetworkManagerReal;
                 // 双廊、两厕课及专项检查暂时关闭原生测试标志，仍须通过全部本地隔离检查。
                 return TrainingRules.Ready(net.IsHost, net.NetworkConfig.NetworkTransport is LocalOnly,
-                    game.InTestModeVar.Value || ReorderLab.CircuitActive || RoomChecks.TestingGoalLock || RoomChecks.TestingHunger ||
+                    game.InTestModeVar.Value || ReorderLab.CircuitActive ||
+#if RATLAB_TEST_ROOM
+                    TestTasks.Active ||
+#endif
+                    RoomChecks.TestingGoalLock || RoomChecks.TestingHunger ||
                     RoomChecks.TestingLayouts || RoomChecks.TestingBonus,
                     net.ConnectedClientsIds.Count, game.CurrentGameState.Value == GameState.InGame);
             }
@@ -66,6 +70,7 @@ namespace RatLab.Advanced
     {
         public static bool Active => API.Round.Active;
         public static bool MovingCage => Room.Current == Course.Listening;
+        internal static bool TaskKickEnabled => false;
         internal static bool FastPoison => Room.Ready && Room.Current == Course.Capture && PoisonDrill.Requested;
         // 药夹先在「布夹与治伤」这一课里试。毒发秒数可用启动参数改，方便试不同长短。
         internal static bool PoisonTraps => Room.Ready && Room.Current == Course.Traps && TrapsEnabled;
@@ -257,6 +262,15 @@ namespace RatLab.Advanced
 
         public static void RequestPaper(ulong actor) =>
             PaperTask.Receive(GameManager.instance.NetworkManagerReal.LocalClientId, actor);
+
+        public static void RequestKitchen(byte action, ulong actor, ulong target, ulong held)
+        {
+            ulong sender = GameManager.instance.NetworkManagerReal.LocalClientId;
+            if (action == 1 && target < 4)
+                FlourTask.Receive(sender, actor, (int)target, held);
+            else if (action == 2)
+                NapkinTask.Receive(sender, actor, target, held);
+        }
 
         public static void RequestExile(ExileReport report) => throw new System.InvalidOperationException("Solo room has no opposing player.");
     }

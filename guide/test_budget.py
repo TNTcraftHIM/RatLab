@@ -671,6 +671,8 @@ class CatalogueTests(unittest.TestCase):
                                        ("Heist", "Heist", "ServiceHeist.TryPrepare"),
                                        ("Paper", "Paper", "PaperTask.CanOffer"),
                                        ("Relight", "Relight", "RelightTask.TryPrepare"),
+                                       ("Flour", "Flour", "FlourTask.TryPrepare"),
+                                       ("Napkins", "Napkins", "NapkinTask.TryPrepare"),
                                        ("Doors", "Doors", "ServiceGoals.CanUseDoors"),
                                        ("Candles", "Candles", "TableCandles.TryPrepare"),
                                        ("Pour", "Pour", "ServicePour.TryPrepare"),
@@ -678,14 +680,13 @@ class CatalogueTests(unittest.TestCase):
         # Isolated trials also exercise retired offers. Only the production draw feeds the guide.
         self.assertIn("DrawCore(game, pool & (GoalPool.All | GoalPool.Priority), false)", " ".join(draw.split()))
         ids = re.search(r"\bAll\s*=\s*([^,]+),", draw)[1].split(" | ")
-        self.assertCountEqual(ids, ["Ovens", "Toilets", "Heist", "Paper", "Relight"])
+        self.assertCountEqual(ids, ["Ovens", "Toilets", "Heist", "Paper", "Relight", "Flour", "Napkins"])
         self.assertTrue(set(ids) <= {task for task, _, _ in offers})
         plugin = (advanced / "Plugin.cs").read_text(encoding="utf-8")
         self.assertIn("ServiceTask.Draw(game, _settings.AllowedGoals | (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None))",
                       " ".join(plugin.split()))
         options = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
-        with (advanced / "Text/settings.tsv").open(encoding="utf-8-sig") as stream:
-            settings = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
+        settings = build.translations("settings.tsv")
         with (advanced / "Text/tasks.tsv").open(encoding="utf-8-sig") as stream:
             labels = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
         names = {task: re.split(r"0/2|\{0\}", labels[task.lower() + ".short"])[0].rstrip(" ·")
@@ -697,7 +698,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(set(cards), set(names.values()))
         for task, name in names.items():
             card = cards[name]
-            self.assertEqual(card["title"], settings["pool." + task.lower()] + " · 扩展任务池")
+            self.assertEqual(card["title"], settings["pool." + task.lower()][0] + " · 扩展任务池")
             self.assertIn(f"_{task.lower()}.Enabled ? GoalPool.{task} : GoalPool.None", options)
             self.assertEqual(card["status"], "进阶")
             self.assertIn("ServiceTask.Draw", card["source"])
@@ -710,7 +711,18 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("RelightTask.TryPrepare(game)", draw)
         self.assertIn("叼打火机点回这两支", cards[names["Relight"]]["play"])
         self.assertIn("第二支吹灭时厨师会收到位置警报", cards[names["Relight"]]["play"])
-        self.assertIn(f"{{0}}/{len(ids)}", settings["map.goals"])
+        flour, napkins = cards[names["Flour"]], cards[names["Napkins"]]
+        self.assertEqual(flour["query"], "刀")
+        self.assertEqual(napkins["query"], "打火机")
+        for card in (flour, napkins):
+            self.assertIn("2、3、4", card["play"])
+            self.assertIn("ServiceAlerts.Report", card["source"])
+        self.assertIn("System.Array.IndexOf(hand, Relight) < 0", draw)
+        self.assertIn("candidates?.Remove(Relight)", draw)
+        self.assertIn("烧餐巾", cards[names["Relight"]]["counter"])
+        self.assertIn("回头点灯", napkins["counter"])
+        for caption in settings["map.goals"]:
+            self.assertIn(f"{{0}}/{len(ids)}", caption)
         for retired in ("Doors", "Candles", "Pour", "Sinks"):
             self.assertNotIn(f"GoalPool.{retired}", options)
             self.assertNotIn(f"pool.{retired.lower()}", settings)
@@ -953,7 +965,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(index[f"[Skills] {field}"], pages[page] + " → " + labels[label])
         self.assertEqual(Counter(path.rsplit(" → ", 1)[0] for path in index.values()
                                  if path.startswith(pages["page.common"] + " → ")),
-                         {pages["page.common"]: 3, pages["page.cooldowns"]: 1})
+                         {pages["page.common"]: 4, pages["page.cooldowns"]: 1})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home + "职业对抗")
         self.assertEqual(index["[Match] Traps"], home + "受伤和下药 → 鼠夹与受伤")
@@ -970,6 +982,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertNotIn("[Skills] " + retired, index)
         self.assertEqual(index["[Match] MoveEmptyCage"], pages["page.common"] + " → 厨师可搬空笼")
         self.assertEqual(index["[Chef] QuickCarry"], pages["page.common"] + " → 大房抱鼠加速")
+        self.assertEqual(index["[Chef] TaskKick"], pages["page.common"] + " → 厨师能踹任务")
 
     def test_tarot_draw_settings_have_their_own_host_pages(self):
         root = build.ADVANCED
@@ -1158,10 +1171,12 @@ class CatalogueTests(unittest.TestCase):
         index = build.settings_index()
         self.assertIn("bool initial = true", host)
         groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
-                  ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Heist", "Paper", "Relight")))
+                  ("扩展任务池", "Goal", "pool", ("Ovens", "Toilets", "Heist", "Paper", "Relight",
+                                                "Flour", "Napkins", "Priority")))
         for parent, prefix, label, keys in groups:
             path = "模组设置 → 任务 → " + parent + " → "
-            self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))
+            self.assertEqual([field for field, value in index.items() if value.startswith(path)],
+                             [f"[Match] {prefix}{item}" for item in keys])
             for item in keys:
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
                 initial = ", false" if item == "Priority" else ""

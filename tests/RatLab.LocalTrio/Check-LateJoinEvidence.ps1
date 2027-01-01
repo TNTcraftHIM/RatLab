@@ -44,7 +44,7 @@ foreach ($role in 'host','one','two') {
         $Matches[1]
     })
     $checks = @($rows -cmatch '^OK ').Count
-    foreach ($check in 'exact plugin set and version','Steam disabled','no NGO bindings after disconnect','exit native profile isolated') {
+    foreach ($check in 'exact plugin set and version','TaskKick defaults on and only the host opts out','task kick wire contract','Steam disabled','no NGO bindings after disconnect','exit native profile isolated') {
         if (@($rows -ceq "OK $check").Count -ne 1) { throw "$role missing $check" }
     }
     $steps = [Collections.Generic.Queue[string]]::new([string[]]($rows -cmatch $select))

@@ -208,6 +208,7 @@ internal static class PracticeCatalog
     });
 
     internal static int GroupCount => Groups.Length;
+    internal static string GroupKey(int group) => Groups[group].Name;
     internal static string GroupTitle(int group) => Copy[Groups[group].Name];
     internal static int Count(int group) => Groups[group].Rows.Length;
     internal static string RowTitle(int group, int row) => Groups[group].Rows[row].Title;

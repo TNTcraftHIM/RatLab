@@ -33,6 +33,7 @@ function Get-TrioSettings([string]$Path) {
 
 # Cage timing follows roles. Local also enables tasks. The seat scenarios leave them off.
 function Assert-TrioHostRules([string]$Scenario, [hashtable]$Settings) {
+    if ($Settings['Chef/TaskKick'] -cne 'false') { throw "The $Scenario host must disable TaskKick." }
     if ($Scenario -cnotin 'Local','Cards','Props','Spirit','Angel','Care','LastDraw') { return }
     $check = if ($Settings.ContainsKey('Match/CageCheck')) { $Settings['Match/CageCheck'] } else { 'true' }
     if ($Settings['Match/Enabled'] -cne 'true' -or $Settings['Match/RandomPhone'] -cne 'false' -or

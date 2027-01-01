@@ -240,6 +240,19 @@ class LanguageTables(unittest.TestCase):
                             lookup = rf'(?<!\.)\b{field}\s*(?:\[|\.(?:Format|Label)\()\s*"([^"]+)"(?=\s*[\],)])'
                             self.assertEqual(set(), set(re.findall(lookup, code)) - keys)
 
+    def test_kitchen_tasks_have_prompts_and_conditional_captions(self):
+        # The ready, short and full captions are selected inside Copy.Format.
+        # The normal literal lookup check cannot see those keys or the completion table.
+        advanced = ROOT / "src/RatLab.Advanced"
+        book = (advanced / "TaskBook.cs").read_text(encoding="utf-8-sig")
+        words = messages((advanced / "Text/tasks.tsv").read_text(encoding="utf-8-sig"))
+        for task, action in (("flour", "cut"), ("napkins", "burn")):
+            for suffix in ("plan", "short", "ready", "complete", action):
+                key = f"{task}.{suffix}"
+                with self.subTest(key=key):
+                    self.assertIn(f'"{key}"', book)
+                    self.assertIn(key, words)
+
     def enum_keys(self, source, kind, prefix="", start=0):
         # Words indexes the lowercase names by their wire IDs. TarotCard declares a byte base type.
         match = re.search(rf"\benum\s+{kind}\s*(?::\s*\w+\s*)?\{{([^}}]+)\}}", source)
@@ -301,7 +314,11 @@ class LanguageTables(unittest.TestCase):
         practice = ROOT / "extensions/Practice"
         rules = (practice / "TrainingRules.cs").read_text(encoding="utf-8")
         table = check_table((practice / "Text/practice.tsv").read_text(encoding="utf-8-sig"))
-        keys = self.enum_keys(rules, "Course", "course.", start=1)
+        # TestTask names the active restaurant task. Only ordinary courses index practice.tsv.
+        test_only = re.compile(r"^#if RATLAB_TEST_ROOM\n(.*?)^#endif\b", re.M | re.S)
+        keys = self.enum_keys(test_only.sub("", rules), "Course", "course.", start=1)
+        test_keys = self.enum_keys(test_only.sub(r"\1", rules), "Course", "course.", start=1)
+        self.assertEqual({"course.testtask"}, test_keys - keys)
         self.assertEqual(keys, {k for k in table if k.startswith("course.")})
 
         # Basic lessons use a course key for their title and a separate menu ID for their goal.
@@ -314,6 +331,23 @@ class LanguageTables(unittest.TestCase):
             with self.subTest(lesson=name):
                 self.assertIn("course." + course.lower(), table)
                 self.assertIn("goal." + name, goals)
+
+    def test_test_room_tasks_use_the_host_option_titles_and_local_hints(self):
+        room = ROOT / "extensions/TestRoom"
+        advanced = ROOT / "src/RatLab.Advanced"
+        catalog = (room / "TestCatalog.cs").read_text(encoding="utf-8")
+        options = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
+        titles = dict(re.findall(r'"Goal(\w+)",\s*"(pool\.[a-z-]+)"', options))
+        settings = check_table((advanced / "Text/settings.tsv").read_text(encoding="utf-8-sig"))
+        tasks = re.findall(r'\[ServiceTask\.(\w+)\]\s*=\s*\("([^"]+)",\s*GoalPool\.(\w+)\)', catalog)
+        self.assertEqual({"Heist", "Paper", "Relight"}, {goal for goal, _, _ in tasks})
+        for goal, key, pool in tasks:
+            with self.subTest(task=goal):
+                self.assertEqual((goal, titles[goal]), (pool, key))
+                self.assertTrue({key, key + "-note"} <= settings)
+
+        local = check_table((room / "Text/testroom.tsv").read_text(encoding="utf-8-sig"))
+        self.assertEqual(local, set(re.findall(r'(?<!\.)\bCopy(?:\[|\.Format\()"([^"]+)"', catalog)))
 
     def test_practice_home_uses_existing_entries_with_its_own_short_hints(self):
         practice = ROOT / "extensions/Practice"

@@ -18,6 +18,7 @@ internal static class NativeMirrorHall
     internal const string RootName = "RatLab · Mirror hall";
     internal const string CeilingGroupName = "RatLab · Mirrored ceiling";
     internal const string LightsGroupName = "RatLab · Mirror lights";
+    internal const string MoonlightGroupName = "RatLab · Moonlight";
     internal const string VolumeObjectName = "RatLab · Mirror volume";
 
     internal const float DefaultCeilingY = 4.38f;
@@ -64,7 +65,13 @@ internal static class NativeMirrorHall
         ("painting3", new Vector2(6.45f, 5.95f))
     };
 
-    private static readonly Color CoolSteelBlue = new(0.45f, 0.72f, 1.00f);
+    private static readonly Color CoolSteelBlue = new(0.34f, 0.60f, 1.00f);
+    // 冷灯贴着天花板，只照到倒挂的那间。地上这间靠三盏暖灯，抬头一眼分得清哪间是倒影。都待试玩。
+    private const float CoolStrength = 3f, CoolRange = 4.2f, WarmStrength = .5f, WarmRange = 8.5f;
+    // 梦里的月光，蓝里带紫，从东北的窗户斜照进来。都待试玩。
+    private static readonly Quaternion MoonFrom = Quaternion.Euler(24f, 224f, 0f);
+    private static readonly Color MoonColor = new(.52f, .48f, 1f);
+    private const float MoonStrength = 60f, MoonHaze = .7f, SillStrength = .05f, SillRange = 5f;
     private static readonly Color WarmAmber = new(1.00f, 0.64f, 0.28f);
     // 冷暖对照交给厅里的七盏灯，滤镜只留一点冷色，整屏发蓝看久了累。待试玩。
     private static readonly Color MirrorColorFilter = new(0.96f, 0.98f, 1.00f);
@@ -77,6 +84,8 @@ internal static class NativeMirrorHall
         new(8.03f, 3.65f, 1.00f),
         new(12.80f, 3.65f, -7.20f)
     };
+
+    private static readonly Vector3[] SillSpots = { new(14.8f, 2.1f, -5f), new(14.8f, 2.1f, 2.5f), new(8f, 2.1f, 7.7f), new(1f, 2.1f, 7.7f) };
 
     private static readonly Vector3[] WarmLightPositions =
     {
@@ -116,6 +125,7 @@ internal static class NativeMirrorHall
     private static VolumeProfile _runtimeProfile;
     private static ColorAdjustments _colorAdjust;
     private static Vignette _vignette;
+    private static HDShadowSettings _shadows;
 
     internal static bool Active => _root && _root.activeSelf;
     internal static float CeilingY { get; private set; }
@@ -225,6 +235,7 @@ internal static class NativeMirrorHall
             MirroredPropCount = BuildMirroredCeiling(roots, _root.transform);
             BuildMirrorVolume(_root.transform);
             SplitLightCount = BuildSplitLights(roots, _root.transform);
+            BuildMoonlight(roots, _root.transform);
 
             _root.SetActive(true);
             Physics.SyncTransforms();
@@ -950,6 +961,8 @@ internal static class NativeMirrorHall
         _vignette.smoothness.overrideState = true;
         _vignette.smoothness.value = 0.50f;
 
+        _shadows = NativeMoonlight.Shadows(_runtimeProfile);
+
         _volume = volumeGo.AddComponent<Volume>();
         _volume.hideFlags = HideFlags.DontSave;
         _volume.isGlobal = true;
@@ -966,12 +979,24 @@ internal static class NativeMirrorHall
             Object.Destroy(_colorAdjust);
         if (_vignette)
             Object.Destroy(_vignette);
+        if (_shadows)
+            Object.Destroy(_shadows);
         if (_runtimeProfile)
             Object.Destroy(_runtimeProfile);
         _volume = null;
         _colorAdjust = null;
         _vignette = null;
+        _shadows = null;
         _runtimeProfile = null;
+    }
+
+    private static void BuildMoonlight(GameObject[] roots, Transform parent)
+    {
+        var group = new GameObject(MoonlightGroupName).transform;
+        group.SetParent(parent, false);
+        NativeMoonlight.Shine(roots, group, "RatLab · Dream moon", MoonFrom, MoonColor, MoonStrength, MoonHaze);
+        foreach (var at in SillSpots)
+            NativeMoonlight.Lamp(roots, group, "RatLab · Dream window", at, MoonColor, SillStrength, SillRange);
     }
 
     private static int BuildSplitLights(GameObject[] roots, Transform parent)
@@ -1017,9 +1042,9 @@ internal static class NativeMirrorHall
         }
 
         for (int i = 0; i < CoolLightPositions.Length; i++)
-            Spawn(CoolLightPositions[i], CoolSteelBlue, baseIntensity * 1.75f, 11.5f, $"RatLab · Mirror cool light {i + 1}");
+            Spawn(CoolLightPositions[i], CoolSteelBlue, baseIntensity * CoolStrength, CoolRange, $"RatLab · Mirror cool light {i + 1}");
         for (int i = 0; i < WarmLightPositions.Length; i++)
-            Spawn(WarmLightPositions[i], WarmAmber, baseIntensity * 1.10f, 8.5f, $"RatLab · Mirror warm light {i + 1}");
+            Spawn(WarmLightPositions[i], WarmAmber, baseIntensity * WarmStrength, WarmRange, $"RatLab · Mirror warm light {i + 1}");
 
         return built;
     }

@@ -54,6 +54,7 @@ namespace UnityEngine
     public static class Time
     {
         public static float unscaledTime { get; set; }
+        public static double unscaledTimeAsDouble => unscaledTime;
         public static bool inFixedTimeStep { get; set; }
         public static float time { get => unscaledTime; set => unscaledTime = value; }
         public static float deltaTime = 0.1f;

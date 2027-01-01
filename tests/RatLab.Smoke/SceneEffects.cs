@@ -3,6 +3,13 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// Record the cut mask delivered to the flour effect. Materials and particles require Unity.
+internal static class FlourDust
+{
+    internal static void Receive(int status) => UiProbe.FlourStatus = status;
+    internal static void Reset() => UiProbe.FlourStatus = 0;
+}
+
 // SelfCare drives the real interaction and status bar. Ignore only the extra hint row.
 internal static class CareHint
 {
@@ -301,6 +308,11 @@ internal static partial class Restaurant
 // Supply the active map's optional room names. The formatting and reveal rules run in Advanced.
 internal static class RestaurantMap
 {
+    internal static RatLab.API.IRestaurantLayout Current =>
+        BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue("ratlab.rooms", out var info) &&
+        info?.Instance is RatLab.API.IRestaurantLayout map && info.Instance && info.Instance.isActiveAndEnabled && map.Active
+            ? map : null;
+
     // Smoke does not load the Rooms plugin. The production adapter also returns null without an active map.
     internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
     {

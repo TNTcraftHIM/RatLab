@@ -14,7 +14,9 @@ internal static class PracticeHub
     // Index 只指向眼前的列表。展开一行时记住它，返回时连同原页一起恢复。
     internal static int Parent { get; private set; } = -1;
     internal static int Index { get; private set; }
+#if !RATLAB_TEST_ROOM
     private static bool _welcomed;
+#endif
     internal static bool Home => Group == PracticeCatalog.GroupCount;
     internal static bool PickingTarot { get; private set; }
     internal static int Count => PickingTarot ? (int)TarotRules.Last + 1 : Home ? PracticeCatalog.Featured.Length :
@@ -42,6 +44,9 @@ internal static class PracticeHub
             return;
         Open = true;
         MapFailed = mapFailed;
+#if RATLAB_TEST_ROOM
+        TestHub.Opened();
+#else
         if (!_welcomed && Room.Hub && !mapFailed)
         {
             _welcomed = true;
@@ -53,6 +58,7 @@ internal static class PracticeHub
         Group = group;
         Parent = PracticeCatalog.OptionCount(group, row) > 1 ? row : -1;
         Index = Parent < 0 ? row : option;
+#endif
     }
 
     internal static void Close()
@@ -176,6 +182,13 @@ internal static class PracticeHub
         }
         if (!Open)
             return;
+#if RATLAB_TEST_ROOM
+        if (!PickingTarot)
+        {
+            TestHub.KeyDown(key);
+            return;
+        }
+#endif
         switch (key)
         {
             case Key.Escape:

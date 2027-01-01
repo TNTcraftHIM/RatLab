@@ -3,6 +3,8 @@ using RatLab.Rooms;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
@@ -38,6 +40,20 @@ internal static partial class RoomChecks
         Check($"map task points placed {placed}/{goals.Count}", goals.Count > 0 && placed == goals.Count);
     }
 
+    // 补画的房名和原版房名一样大。原版房名之间也差一两成，落在它们的范围里就算一致；平面图标题不算房名。
+    private static void ManualMapNames()
+    {
+        var map = MinimapCamera.instance.transform.parent;
+        var native = map.GetComponentsInChildren<TextMeshPro>().Where(t => t.transform.parent == map && t.name != "Text (TMP) (6)")
+            .Select(Size).ToArray();
+        var names = map.GetComponentsInChildren<TextMeshPro>().Where(t => t.name == "RatLab · Map label").ToArray();
+        Check($"added room names fit the native sizes {native.Min():F2}..{native.Max():F2}, got " +
+            string.Join(", ", names.Select(t => $"{t.text} {Size(t):F2}")),
+            names.All(t => Size(t) > native.Min() * .99f && Size(t) < native.Max() * 1.01f));
+
+        static float Size(TextMeshPro t) => t.fontSize * t.transform.lossyScale.y;
+    }
+
     // 直达与选课共用实物检查。复位后连停用的场景根也不应残留。
     private static void ManualMapFixtures(int layout)
     {
@@ -71,6 +87,15 @@ internal static partial class RoomChecks
         Transform Group(string name) => root.transform.Find(name);
         static bool Visible(Transform group) => group &&
             group.GetComponentsInChildren<MeshRenderer>().Any(r => r.enabled && !r.forceRenderingOff);
+        // 气氛靠窗外的月光。整屏的颜色离原样不超过 5%。
+        void Moonlit()
+        {
+            var moons = root.GetComponentsInChildren<Light>().Where(l => l.isActiveAndEnabled && l.type == LightType.Directional).ToArray();
+            var volume = root.GetComponentInChildren<Volume>();
+            var tint = volume.sharedProfile.TryGet(out ColorAdjustments grade) ? grade.colorFilter.value : Color.white;
+            Check($"one moon shines through the windows of variant {layout} without a colour sheet, filter={tint}", moons.Length == 1 &&
+                moons[0].shadows != LightShadows.None && tint is { r: >= .95f and <= 1.05f, g: >= .95f and <= 1.05f, b: >= .95f and <= 1.05f });
+        }
         static bool Solid(Transform group) => Visible(group) &&
             group.GetComponentsInChildren<Collider>().Any(c => c.enabled && !c.isTrigger);
         switch (layout)
@@ -87,13 +112,13 @@ internal static partial class RoomChecks
                 Check("mirror hall moves the window table and leaves ceiling copies intangible", NativeMirrorHall.Active &&
                     Visible(ceiling) && ceiling.childCount >= 30 && !ceiling.GetComponentInChildren<Collider>(true) &&
                     table && Near(table.transform.position, new Vector3(8.03f, 1.13f, 7.25f)));
+                Moonlit();
                 break;
             case 23:
                 var water = Group(NativeFloodedBistro.WaterName);
-                var deck = Group(NativeFloodedBistro.DeckName);
-                Check("sinking bistro has one water sheet and one rat-only deck", NativeFloodedBistro.Active &&
-                    Visible(water) && !water.GetComponentInChildren<Collider>(true) &&
-                    deck && !Visible(deck) && deck.GetComponentsInChildren<Collider>().Length == 1);
+                Check("sinking bistro has one water sheet and nothing solid", NativeFloodedBistro.Active &&
+                    Visible(water) && !root.GetComponentInChildren<Collider>(true));
+                Moonlit();
                 break;
             case 16:
                 Check("closing time combines the open kitchen and moving furniture",

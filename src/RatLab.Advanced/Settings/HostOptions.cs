@@ -42,10 +42,10 @@ internal sealed class HostOptions
     public TarotOdds CardOdds => _skills.Cards.Snapshot();
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
-    private readonly Option _priority, _ovens, _toilets, _heist, _paper, _relight;
+    private readonly Option _priority, _ovens, _toilets, _heist, _paper, _relight, _flour, _napkins;
     private readonly Option _poisonAlarm, _fastPoison, _cageHunger;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
-    private readonly Option _traps, _poisonTraps, _cageCheck, _cage, _carry;
+    private readonly Option _traps, _poisonTraps, _cageCheck, _cage, _carry, _taskKick;
 
     public HostOptions(ConfigFile config)
     {
@@ -67,6 +67,8 @@ internal sealed class HostOptions
         _heist = new Option(config, "Match", "GoalHeist", "pool.heist");
         _paper = new Option(config, "Match", "GoalPaper", "pool.paper");
         _relight = new Option(config, "Match", "GoalRelight", "pool.relight");
+        _flour = new Option(config, "Match", "GoalFlour", "pool.flour");
+        _napkins = new Option(config, "Match", "GoalNapkins", "pool.napkins");
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _poisonTraps = new Option(config, "Match", "PoisonTraps", "host.poison-traps");
         _cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check");
@@ -75,6 +77,7 @@ internal sealed class HostOptions
         _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage");
         _cageHunger = new Option(config, "Match", "CageHunger", "host.cage-hunger");
         _carry = new Option(config, "Chef", "QuickCarry", "host.carry");
+        _taskKick = new Option(config, "Chef", "TaskKick", "host.task-kick");
     }
 
     public bool Fill => _all.Enabled;
@@ -94,7 +97,9 @@ internal sealed class HostOptions
         (_toilets.Enabled ? GoalPool.Toilets : GoalPool.None) |
         (_heist.Enabled ? GoalPool.Heist : GoalPool.None) |
         (_paper.Enabled ? GoalPool.Paper : GoalPool.None) |
-        (_relight.Enabled ? GoalPool.Relight : GoalPool.None);
+        (_relight.Enabled ? GoalPool.Relight : GoalPool.None) |
+        (_flour.Enabled ? GoalPool.Flour : GoalPool.None) |
+        (_napkins.Enabled ? GoalPool.Napkins : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
     public bool PoisonTraps => TrapsEnabled && _poisonTraps.Enabled;
     public int PoisonSeconds => _skills.PoisonSeconds.Value;
@@ -102,6 +107,7 @@ internal sealed class HostOptions
     public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
     public bool FastPoison => Requested && _fastPoison.Enabled;
     public bool QuickCarry => Requested && _carry.Enabled;
+    public bool TaskKick => _taskKick.Enabled;
     public bool MovingCage => Requested && _cage.Enabled;
     public bool CageHungerEnabled => Requested && _cageHunger.Enabled;
     public bool Allows(Job job) => RoleRuntime.Of(job) is { } role && RoleRuntime.Offers(role);
@@ -203,6 +209,8 @@ internal sealed class HostOptions
         _carry.Draw(panel);
         _cage.Draw(panel);
         _skills.CageCooldown.Draw(panel);
+        _taskKick.Draw(panel);
+        panel.Note(Text.Label("chef.task-kick"));
         panel.Page(Text, "page.cooldowns", _skills.Cooldowns);
     }
 
@@ -223,6 +231,8 @@ internal sealed class HostOptions
         _heist.Draw(panel);
         _paper.Draw(panel);
         _relight.Draw(panel);
+        _flour.Draw(panel);
+        _napkins.Draw(panel);
         _priority.Draw(panel);
     }
 

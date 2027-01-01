@@ -39,6 +39,14 @@ public sealed partial class TrioProbe
         if (_round is not (1 or 2 or 3))
             return;
         var packet = new Packet(reader);
+        if (KitchenScenario && packet.Kind == "Kitchen")
+        {
+            _kitchenRequests++;
+            if (!Host || !IsChef || !packet.Valid || packet.Epoch != Epoch || sender != Rat.OwnerClientId ||
+                packet.Get<ulong>("Actor") != Rat.NetworkObjectId || packet.Action is not (1 or 2))
+                _wireBad++;
+            return;
+        }
         if (Host || sender != NetworkManager.ServerClientId || !packet.Valid || packet.Kind is not ("Tasks" or "State"))
         {
             Log($"unexpected wire message={packet.Kind} bytes={packet.Bytes} sender={sender} valid={packet.Valid}");
@@ -63,7 +71,7 @@ public sealed partial class TrioProbe
         int pour = (_latestPacked >> 24) & 255;
         if (packet.Epoch == 0 || packet.Epoch != _observedEpoch || packet.Name("Phase") != "Tasks" ||
             packet.Get<int>("Layout") != 0 || packet.Get<byte>("Features") != 0 ||
-            pour != 0 || door != 0 ||
+            pour != 0 || (KitchenScenario ? (door >> 4) > 2 : door != 0) ||
             !(oven is <= 4 or 9) || toilet > 25 || (!PaperRound && toilet != 0) ||
             (RelightScenario ? oven != 0 || toilet != 0 || relight > 4 : relight != 0) ||
             !(_latestLock >= 0 && _latestLock < double.PositiveInfinity))
@@ -171,11 +179,14 @@ public sealed partial class TrioProbe
             ("GoalToilets", "堵住男女厕马桶", 2),
             ("GoalHeist", "偷走戒指和预订牌", 64),
             ("GoalPaper", "去洗手间抽纸", 256),
-            ("GoalRelight", "回头点灯", 128)
+            ("GoalRelight", "回头点灯", 128),
+            ("GoalFlour", "割面粉袋", 512),
+            ("GoalNapkins", "烧餐巾", 1024)
         };
         string[] retired = { "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水", "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示" };
         int index = 0;
-        foreach (int mask in PaperRound || RelightScenario ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 64, 67, PoolMask })
+        int expectedLock = KitchenScenario ? 0 : BaseLockSeconds;
+        foreach (int mask in PaperRound || RelightScenario || KitchenScenario ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 64, 67, PoolMask })
         {
             string key = "options-" + index++;
             yield return Gate(key + "-ready");
@@ -195,18 +206,18 @@ public sealed partial class TrioProbe
                 finally { config.SaveOnConfigSet = save; }
                 var settings = Read(Chainloader.PluginInfos["ratlab.advanced"].Instance, "_settings");
                 Require(Convert.ToInt32(Read(settings, "AllowedGoals")) == mask &&
-                    (int)Read(settings, "GoalLockSeconds") == BaseLockSeconds, "configured enabled options " + key);
+                    (int)Read(settings, "GoalLockSeconds") == expectedLock, "configured enabled options " + key);
             }
             bool Published()
             {
                 var data = TaskRuleRows();
                 return !data.Any(row => retired.Any(name => row.StartsWith("B\t" + name + "\t", StringComparison.Ordinal))) &&
-                    TaskMenu(data, enabled: true, locked: true) &&
+                    TaskMenu(data, enabled: true, locked: !KitchenScenario) &&
                     data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}\td=0") &&
                     goals.All(goal => data.Contains($"B\t{goal.Title}\t{((mask & goal.Bit) != 0 ? 1 : 0)}\td=1"));
             }
             yield return Until("lobby publishes goal pool " + mask, Published, 6);
-            Log($"POOL step={index} enabled={mask} lock={BaseLockSeconds} priority={(PriorityOpening ? 1 : 0)} retired=0");
+            Log($"POOL step={index} enabled={mask} lock={expectedLock} priority={(PriorityOpening ? 1 : 0)} retired=0");
             yield return Gate(key, mask.ToString());
             Require(PeerData(key) == mask.ToString(), "same lobby task options " + key);
         }

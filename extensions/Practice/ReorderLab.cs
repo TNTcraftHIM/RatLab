@@ -19,14 +19,15 @@ internal static class ReorderLab
         Mirror = 20, Flooded = 21, ClosingTime = 22, Unfinished = 23;
     private static GameManager _circuit;
     internal static int Choice { get; set; } = Room.Hub ? 0 : ReadChoice(Environment.GetCommandLineArgs());
-    internal static int ActiveLayout => Choice switch
+    internal static int ActiveLayout => LayoutFor(Choice);
+    internal static int LayoutFor(int choice) => choice switch
     {
         Delivery => 9,
         Circuit => 10,
         Dispatch => NativeDispatch.Layout,
         East => NativeEastLoop.Layout,
-        >= OpenKitchen => ShortcutRoute.ManualMaps[ShortcutRoute.ManualIndex(Choice)].Layout,
-        _ => Choice
+        >= OpenKitchen => ShortcutRoute.ManualMaps[ShortcutRoute.ManualIndex(choice)].Layout,
+        _ => choice
     };
     internal static bool Requested => Choice != 0;
     internal static bool CircuitActive => _circuit && _circuit == GameManager.instance;

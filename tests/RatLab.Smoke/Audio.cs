@@ -167,9 +167,12 @@ namespace FMODUnity
     }
 }
 
-public sealed class BellInteractable : Component
+public sealed class BellInteractable : Interactable, IGameGoalObject
 {
     public FMODUnity.EventReference BellSound = new();
+    public V<int> RingTimesVar = new();
+    public GameGoal GameGoal => GameGoal.RingBell;
+    public new bool IsCompleted => RingTimesVar.Value >= GameDifficultySettings.Current.BellRingAmount;
 }
 
 public enum ItemMaterial { Paper, Metal, Organic, Porcelain, Glass, Rat }

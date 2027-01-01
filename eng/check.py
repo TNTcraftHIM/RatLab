@@ -160,7 +160,7 @@ def check_graph(files):
 
     def item_paths(tree, tag):
         for node in tree.iter(tag):
-            paths = node.get("Include", "").split(";")
+            paths = node.get("Project" if tag == "Import" else "Include", "").split(";")
             if tag == "Reference":
                 paths.append(node.get("HintPath", ""))
                 paths.extend(hint.text or "" for hint in node.findall("HintPath"))
@@ -196,9 +196,10 @@ def check_graph(files):
     dependencies = {name: [] if name == api else [api] for name in modules}
     dependencies[loader] = [api]
     dependencies[rooms] = [api, loader]
-    # The map plugins are optional. Practice and probes intentionally compile shared
-    # sources, but a shipped plugin must not pull in another plugin's implementation.
-    plugins = set(dependencies) | {"extensions/Practice/RatLab.Practice.csproj"}
+    # The two solo rooms share sources through SinglePlayer.props. Shipped plugins
+    # must not pull those sources back in via a project import or an assembly.
+    plugins = set(dependencies) | {"extensions/Practice/RatLab.Practice.csproj",
+                                   "extensions/TestRoom/RatLab.TestRoom.csproj"}
     for name in sorted(dependencies.keys() & projects):
         project = ROOT / name
         tree = ElementTree.parse(project)
@@ -211,7 +212,7 @@ def check_graph(files):
 
         peers = plugins - {name}
         directories = tuple(posixpath.dirname(peer).casefold() + "/" for peer in peers)
-        for source in item_paths(tree, "Compile"):
+        for source in (*item_paths(tree, "Compile"), *item_paths(tree, "Import")):
             if project_path(source, parent).casefold().startswith(directories):
                 yield f"{project.name} links another plugin's source: {source}"
         forbidden = {PurePosixPath(peer).stem.casefold() for peer in peers.difference(dependencies[name])}

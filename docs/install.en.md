@@ -37,10 +37,12 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
 6. Nobody can join a modded round after it starts, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
 
+**Round summary.** With Advanced installed, each completed Versus round adds one `[RatLab.Round]` line to the host’s local `BepInEx/LogOutput.log` by default. It records the winning side, duration and totals for completed tasks, grabs and rescues. The summary includes no player names or connection IDs.
+
 ### Choose your next round
 
 - **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
-- **Play only one part.** Turn **Task variants** off for abilities alone, or **Versus roles** off for tasks alone.
+- **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Chef can kick tasks](#chef-can-kick-tasks) separately.
 - **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
 - **Try another route.** Under **F8 → Maps**, set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
@@ -76,7 +78,7 @@ The following settings apply in the original restaurant, including single-room e
 | Versus roles | Task variants | Result |
 | --- | --- | --- |
 | Off | Off | Standard abilities and tasks. Room, rescue and map settings still apply separately. |
-| On | Off | Rat roles, chef styles, utilities, **Traps & injuries**, **Cage timing check**, **Poisoned bait alert** and **Quick poisoning** follow the host’s settings. The regular tasks and their locations stay unchanged. |
+| On | Off | Rat roles, chef styles, utilities, **Traps & injuries**, **Cage timing check**, **Poisoned bait alert** and **Quick poisoning** follow the host’s settings. The regular task list and locations stay unchanged. |
 | Off | On | Task variants only, with no role abilities, injuries, trap upgrades, quick poisoning or cage timing checks. |
 | On | On | Both sets of rules apply. This is the default. |
 
@@ -89,6 +91,15 @@ Role and task settings are stored in `BepInEx/config/ratlab.advanced.cfg`. The t
 Roles and tasks use the network channel `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **F8 → Players** for the plugin version, **0.0.57**.
 
 **There are three ways to reset.** **Reset** beside a role restores that role only. **Reset this tab** at the bottom restores every switch and number on the tab. **Reset everything**, under **Changes** on the **Match** tab, covers all tabs. The last two ask you to press again. You can still edit settings while their main switch is off.
+
+### Chef can kick tasks
+
+The host can change this under **F8 → Chef → Chef utilities**. It starts on and works with **Versus roles**, **Task variants** or both. The chef can set back a revealed task that has some progress and hasn’t reached its goal. Tasks on pause keep their progress.
+
+- **Service bell, paper towel dispenser or computer.** With empty hands, aim at the target. When **Kick** appears, hold **Use** (default **E**) for **1 second**. Releasing early or looking away cancels the kick. Release and press again for another kick. Kicking the computer also clears the answer being typed.
+- **Faucets and beer taps.** Shutting one off automatically sets the task back. The kitchen and restroom sinks count separately. All three beer taps share one progress total and kick count.
+
+Each kick removes a fraction of the task’s **current progress**. The first removes half, the second a quarter, the third an eighth and so on. For bell rings, towels and questions, the game rounds the amount removed down to a whole number. If that comes to zero, the kick doesn’t count. For example, two kicks in a row take 10 towels down to 5, then 4.
 
 ## Task variants
 
@@ -128,8 +139,8 @@ The base game’s goal difficulty controls the number of computer questions and 
 - **Task lock** starts on. When enabled, finishing a main task pauses the others, scaled automatically from a 30-second base at 7 starting rats.
   - For each rat above or below seven at the start, the game adds or subtracts 1/60 of 30 seconds (0.5 s). It rounds to the nearest second (half seconds round up) and limits the pause to 1–60 seconds. For 1, 7 and 15 rats, the pauses are 27, 30 and 34 seconds respectively.
   - A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A paused task you aim at also shows the time in its interaction prompt. The final task counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **5/5**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign**, **Pull paper towels** and **Relight the long table** on or off independently. Selected tasks join the draw. Turn all five off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
-  - **Prioritize extra tasks** (off) — If neither opening task is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the five task switches and does not guarantee a specific task.
+- **More tasks** (on) — All seven tasks below are selected by default (**7/7**). Switch each one on or off independently. Selected tasks join the draw. Turn all seven off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
+  - **Prioritize extra tasks** (off) — If neither opening task is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the seven task switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
     The toilet task is skipped if the original tasks already include clogging a toilet or overflowing the restroom sink, or if there is too little paper at the start and the host cannot supply more.
@@ -137,6 +148,10 @@ The base game’s goal difficulty controls the number of computer questions and 
     As a guest, you might click another item while waiting for the host to confirm the pickup. Once the host confirms you’re carrying the sign, late requests to pick up or drop other items can’t make you lose it. Put the sign down before picking up anything else.
   - **Pull paper towels.** Pull 20 paper towels from the dispenser in the restroom. Each rat can pull once every 0.5 seconds, and several rats can share the work. You can’t reach it from the floor. Jump onto the open lid of the bin below it. The chef sees the spot on every pull. The rat with the last pull gets the credit.
   - **Relight the long table.** With empty hands, blow out both candles on the long dining table. Once both are out, carry a lighter and relight those same two candles, one at a time. Relighting both costs the restaurant one star. If the original candle task is anywhere in the round’s task list, even unrevealed, the game skips **Relight the long table**.
+  - **Cut flour sacks.** Carry a knife, aim at a sack and press **Use** (default **E**). Cut **2, 3 or 4 different sacks**, depending on difficulty. The flour turns rats within **1.5 metres** white for **15 seconds**. Water washes it off sooner.
+  - **Burn napkins.** Use the same paper balls as for clogging toilets. Burn **2, 3 or 4**, depending on difficulty. Carry a paper ball, aim at a lit table candle and press **E**. Or put the paper ball directly on a dining table, aim a lighter at it and press **E**. Each use consumes just one paper ball. This task and **Relight the long table** never appear in the same round.
+
+Cutting a sack or burning a paper ball alerts the chef to the spot. The same task at the same spot triggers at most one alert every 3 seconds.
 
 ## Maps · Six plugins
 
@@ -218,7 +233,7 @@ The shared rules are here:
 - **Match → Versus roles** has **Roles for all** and the lobby role preview.
 - **Match → Cage** has the timing check, cage hunger, faster rescue and Sudoku rescue.
 - **Match → Injuries & poison** has traps, poison-coated traps, the bait alert and quick poisoning.
-- **Chef → Chef utilities** has acceleration while carrying a rat and moving the empty cage.
+- **Chef → Chef utilities** has **Carry speed boost**, **Move empty cage** and [Chef can kick tasks](#chef-can-kick-tasks). All three start on.
 
 **Base cooldown**, also under **Chef utilities**, sets the time for up to 7 starting rats (default 30 seconds, range 5–120) and shortens automatically with more rats.
 

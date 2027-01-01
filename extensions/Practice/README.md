@@ -361,7 +361,7 @@
 | --- | --- | --- |
 | 18 | 血月烛海 | 灯闪两下就要打雷。灯灭后找红月照进来的窗户，趁暗换个位置。练习副本默认静音 |
 | 20 | 盗梦镜厅 | 抬头看倒悬的餐厅，找到自己和吧台后面的人。换厨师守住地面的十字路口 |
-| 21 | 沉船餐厅 | 往北走进水里浮起来，慢游和冲刺各试一次，看水花。从水面跳上北窗的餐桌，再低头潜到水底。换厨师蹚水去抓 |
+| 21 | 沉船餐厅 | 往北走进水里，慢走和冲刺各试一次，听水声、看水花。走到水没过头的地方，看整屏泛青、画面缓缓晃。换厨师蹚水去抓 |
 | 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
 | 23 | 没画完的餐厅 | 等裂缝那边变白，直穿吧台和桌子，换厨师伸手去抓 |
 
@@ -543,7 +543,7 @@ Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a 
 | --- | --- | --- |
 | 18 | Blood Moon | The lights pulse just before the thunder. Once they go out, find the windows with red moonlight and move while it is dark. Practice is muted by default. |
 | 20 | Mirror Hall | Look up at the upside-down room, find yourself and anyone behind the bar, then guard the crossing below. |
-| 21 | Sinking Bistro | Walk north until you float. Swim slowly, then sprint, and watch for the splash. Hop onto a table by the north window, then look down and dive. Switch to the chef and wade in after the rat. |
+| 21 | Sinking Bistro | Walk north into the water. Walk, then sprint, and watch for the splash. Keep going until the water closes over your head and the picture turns faintly teal. Switch to the chef and wade in after the rat. |
 | 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |
 | 23 | Unfinished Diner | Wait for a half to turn white, run straight through the bar and tables, then reach in as chef. |
 
@@ -863,6 +863,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
 | 单人试射的桌底通行、桌边枪线、命中补两发、奖励弹回收、掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
+| [枪手的激光选谁](LaserChecks.cs)：细柱和真实桌腿、整只被挡、两只鼠取近、笼里的鼠、落空不扣冷却，再逐格摆鼠核对 | `-ratlab-laser-check` | `LASER CHECKS COMPLETE failures=0` |
 | 拍[暂离牌](AwaySignShots.cs)的截图和连续帧，并核对牌子不比本人大，存到副本目录的 `away`。连拍带声音，由 [SoundTap](SoundTap.cs) 直接录下游戏混好的声音，要配合 `-noaudio`，不经过扬声器。身体消失和回来是摆拍，不代表联机时序。加 `-ratlab-away-shots size,stills,clips` 选大小对照、截图或连拍，`-ratlab-away-spot x,z,方位角` 换地点 | `-ratlab-away-check` | `AWAY CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
 | [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
