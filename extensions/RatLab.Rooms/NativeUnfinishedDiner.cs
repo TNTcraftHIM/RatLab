@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Rooms;
 
-/// <summary>没画完的餐厅。一道裂缝把前厅劈成东西两半：白的那半老鼠能穿过家具，厨师照样被挡，但手伸得进去。每 24 秒两半对调。</summary>
+/// <summary>没画完的餐厅。一道裂缝把前厅劈成东西两半：白的那半老鼠能从侧面和底下穿过家具、从上面站上去，厨师照样被挡，但手伸得进去。两半隔 18～32 秒对调一次。</summary>
 internal static class NativeUnfinishedDiner
 {
     internal const int Layout = 24;
@@ -20,8 +20,10 @@ internal static class NativeUnfinishedDiner
     internal const string FrameName = "RatLab · Crooked frame";
     internal const string ClayName = "RatLab · Clay";
 
-    // 24 秒一换、提前 2 秒预告，都还没有试玩依据，待试玩。
-    internal const float HalfCycle = 24f, Warning = 2f;
+    // 两半隔 18～32 秒对调一次，每次都不一样，平均 25 秒。提前 2 秒预告。都待试玩。
+    internal const double MinHalf = 18, MaxHalf = 32;
+    internal const float Warning = 2f;
+    private const double Cycle = (MinHalf + MaxHalf) / 2, Spread = (MaxHalf - MinHalf) / 2;
 
     // 裂缝从南门口裂到北窗，折点 (x, z)，南 → 北。大堂笼位 (8.03, 4.15) 在缝西，北窗下的鼠窝口 (9.32, 8.56) 在缝东，
     // 两根柱子 (10, −1)、(10, −5) 和 4 号法阵在缝东，6 号法阵在缝西。家具位置是练习副本里量的碰撞盒。
@@ -39,7 +41,7 @@ internal static class NativeUnfinishedDiner
         "ReadyTable", "BigTable", "stoel_thick", "chair_v2", "kruk_round", "GameObject (3)", "GameObject (4)", "MenuTable",
         "new_bar", "Fust", "beercrate", "tree", "ChefBlocker", "gift1", "gift2"
     };
-    // 整个都在这个高度以上的零件算高架，不变白。老鼠站得上去的家具最高是高脚桌 1.54 米，掉下来不到原版 2 米的摔晕线。
+    // 整个都在这个高度以上的零件算高架，不变白。老鼠站得上去的家具最高是高脚桌 1.54 米。
     private const float ShelfY = 1.9f;
     // 原版 Ignore Raycast 层。厨师伸手的射线不带层遮罩，默认不打这一层；厨师和老鼠的身体都和它碰撞（练习副本里读过碰撞矩阵）。
     private const int TwinLayer = 2;
@@ -89,6 +91,10 @@ internal static class NativeUnfinishedDiner
     private static Mesh _strips;
     private static MeshRenderer _frame;
     private static int _half = -1;
+    // 本机控制的那只鼠和它脚下踩着的替身。
+    private static Collider _perch;
+    private static CharacterController _percher;
+    private static FMOD.Studio.EventInstance _rumble;
     private static bool _warned;
     private static float _scan;
 #if RATLAB_PRACTICE
@@ -103,10 +109,11 @@ internal static class NativeUnfinishedDiner
 #endif
 
     internal static bool Active => _root && _root.activeSelf;
-    // 偶数个半周期东半边白，奇数个西半边白。
+    // 对调过偶数次东半边白，奇数次西半边白。
     internal static bool EastWhite => (_half & 1) == 0;
     internal static int Half => _half;
     internal static bool Warned => _warned;
+    internal static bool Rumbling => _rumble.isValid();
     internal static int Count(bool east) => Pieces.Count(piece => piece.East == east);
     internal static float CrackX(float z)
     {
@@ -203,6 +210,9 @@ internal static class NativeUnfinishedDiner
         }
         Stretched.Clear();
         Mouths.Clear();
+        Hush();
+        _perch = null;
+        _percher = null;
         if (_frame)
             _frame.enabled = true;
         _frame = null;
@@ -458,7 +468,7 @@ internal static class NativeUnfinishedDiner
             ClayHalves[half] = holder;
         }
 
-        // 只有布景收白模这一层：墙、地、天花、柱子、窗帘、灯、摆件。玩家、物品、任务机关、门、能躲的箱子、鼠窝口保持原色，在灰白里一眼找得到。
+        // 只有布景收白模这一层：墙、地、天花、柱子、窗帘、灯、摆件。能躲的箱子和纸箱垛也算摆件。玩家、物品、任务机关、门、鼠窝口保持原色，在灰白里一眼找得到。
         var room = new Bounds(new Vector3(MaskArea.center.x, ClayMiddle, MaskArea.center.y), new Vector3(MaskArea.width, ClayDepth, MaskArea.height));
         var open = new Dictionary<Material, Material>();
         // 壁炉这样的大件是例外：炉身和烟囱照样变灰，手碰的柴火归 Interactable 管，还是原色。
@@ -471,11 +481,12 @@ internal static class NativeUnfinishedDiner
         }
         foreach (var paint in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
         {
+            // 能躲的箱子自己是个联网的机关，单独放行。
+            bool hideout = paint.GetComponentInParent<RatEnterable>() || paint.GetComponentInParent<HideInObject>();
             if (paint is not (MeshRenderer or SkinnedMeshRenderer) || paint.gameObject.scene != plan.Scene ||
                 paint.gameObject.layer != 0 || !paint.bounds.Intersects(room) ||
-                paint.GetComponentInParent<NetworkObject>() is { } item && Small(item) || paint.GetComponentInParent<Interactable>() ||
+                !hideout && (paint.GetComponentInParent<NetworkObject>() is { } item && Small(item) || paint.GetComponentInParent<Interactable>()) ||
                 paint.GetComponentInParent<Rigidbody>() || paint.GetComponentInParent<PlayerController>() ||
-                paint.GetComponentInParent<RatEnterable>() || paint.GetComponentInParent<HideInObject>() ||
                 paint.transform.root.name.StartsWith("TeleportTube", StringComparison.Ordinal))
                 continue;
             var looks = paint.sharedMaterials;
@@ -567,7 +578,7 @@ internal static class NativeUnfinishedDiner
         return mask;
     }
 
-    // 各端都从房主的时钟算是第几个半周期，迟到或卡了一下，下一帧直接对上，不发消息。
+    // 各端都从房主的时钟算对调过几次，迟到或卡了一下，下一帧直接对上，不发消息。
     private static void Tick(bool initial)
     {
 #if RATLAB_PRACTICE
@@ -580,36 +591,64 @@ internal static class NativeUnfinishedDiner
             return;
         double now = net.ServerTime.Time;
 #endif
-        int half = (int)Math.Floor(now / HalfCycle);
-        float into = (float)(now - half * (double)HalfCycle);
+        int half = HalfAt(now);
+        float left = (float)(Swap(half) - now);
         if (half != _half)
         {
             _half = half;
             _warned = false;
             _scan = 0;
             Shine(1f);
+            Hush();
             ClayHalves[0].SetActive(EastWhite);
             ClayHalves[1].SetActive(!EastWhite);
         }
         Repaint();
-        if (into >= HalfCycle - Warning)
+        if (left <= Warning)
         {
             if (!_warned && !initial)
-                Ring();
+                Rumble();
             _warned = true;
-            // 关了闪光设置的人只听铃，缝不闪。
+            // 关了闪光设置的人只听声，缝不闪。
             var settings = SettingsScreen.instance ? SettingsScreen.instance.SharedGameSettings : null;
             if (settings != null && settings.ThunderEnabled)
-                Shine(2.5f + 1.5f * Mathf.Sin(2f * Mathf.PI * 1.5f * (into - (HalfCycle - Warning))));
+                Shine(2.5f + 1.5f * Mathf.Sin(2f * Mathf.PI * 1.5f * (Warning - left)));
         }
         Pair();
     }
 
-    private static void Ring()
+    // 第 n 次对调的时刻。每 25 秒一段，段内的时刻由段号打乱，相邻两次隔 18～32 秒。
+    // 只由房主时钟算出，和血月打雷共用同一个打乱办法，各端自己算，结果一样。
+    internal static double Swap(long n) => n * Cycle + MinHalf + Spread * StormClock.Unit(n);
+
+    // 到这一刻为止对调过几次。
+    internal static int HalfAt(double time)
     {
-        var bell = Object.FindAnyObjectByType<BellInteractable>();
-        if (bell && GameCamera.instance && GameCamera.instance.Cam)
-            bell.BellSound.Play(GameCamera.instance.Cam.transform.position);
+        long slot = (long)Math.Floor((time - MinHalf) / Cycle);
+        return slot < 0 ? 0 : (int)slot + (time >= Swap(slot) ? 1 : 0);
+    }
+
+    // 预告用原版书柜挪动的声音，意思正好是家具要动了。在裂缝中段放三维声，前厅都听得到，隔着墙的后厨只听个响。对调那一刻停。
+    private static void Rumble()
+    {
+        var shelf = Object.FindAnyObjectByType<BookInteractable>(FindObjectsInactive.Include);
+        if (!shelf || !shelf.BookcaseMovingSound)
+            return;
+        var middle = Crack[Crack.Length / 2];
+        var at = new Vector3(middle.x, 1f, middle.y);
+        _rumble = FMODUnity.RuntimeManager.CreateInstance(shelf.BookcaseMovingSound.EventReference);
+        _rumble.set3DAttributes(FMODUnity.RuntimeUtils.To3DAttributes(at));
+        _rumble.setParameterByName("Occlusion", SoundOcclusionManager.GetOcclusion(at).Occlusion);
+        _rumble.start();
+    }
+
+    private static void Hush()
+    {
+        if (!_rumble.isValid())
+            return;
+        _rumble.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+        _rumble.release();
+        _rumble.clearHandle();
     }
 
     // 该变白的马上变白。该变实的，里面还有老鼠就先留着白，等它走出来再变：
@@ -625,7 +664,7 @@ internal static class NativeUnfinishedDiner
             if (!white)
             {
                 rats ??= Rats();
-                if (piece.Twins.Any(twin => twin && rats.Any(rat => twin.bounds.Intersects(rat.bounds))))
+                if (rats.Any(rat => Inside(piece, rat)))
                     continue;
             }
             for (int i = 0; i < piece.Solid.Length; i++)
@@ -659,8 +698,63 @@ internal static class NativeUnfinishedDiner
             foreach (var piece in Pieces)
                 if (piece.White)
                     foreach (var twin in piece.Twins)
-                        if (twin)
+                        if (twin && !(twin == _perch && rat == _percher))
                             Physics.IgnoreCollision(rat, twin, true);
+    }
+
+    // 白家具从侧面和底下能穿，从上面能站。脚下是哪个替身，就恢复本机这只鼠和它的碰撞，离开了再忽略。
+    // 原版落地只看 CharacterController.Move 的结果，不另打射线，所以替身留在 Ignore Raycast 层，厨师伸手的射线照样穿得进去。
+    private static void Perch()
+    {
+        var rat = GameManager.instance.GetControlledPlayerController() as RatController;
+        var body = rat ? rat.CharacterController : null;
+        Collider under = null;
+        if (body && body.enabled)
+        {
+            // 踩着真地面走进来的是从侧面来的，不算：高脚桌贴地的底盘只有几毫米高，踩上去就会被桌腿挡住。
+            // 往上跳和踩着别的东西时，脚底要高过台面才算，人还在板里不被顶住。
+            // 落下来和已经站在上面时往上让 5 厘米，脚底陷进去一点也接得住。
+            bool walking = body.isGrounded && !(_perch && body == _percher);
+            var feet = new Vector3(body.bounds.center.x, body.bounds.min.y + Toe, body.bounds.center.z);
+            if (!walking || !Physics.Raycast(feet, Vector3.down, Toe + Sink, 1, QueryTriggerInteraction.Ignore))
+                under = Under(body, body.velocity.y > .1f || walking ? Toe : Sink);
+        }
+        if (under == _perch && body == _percher)
+            return;
+        if (_perch && _percher)
+            Physics.IgnoreCollision(_percher, _perch, true);
+        if (under)
+            Physics.IgnoreCollision(body, under, false);
+        (_perch, _percher) = (under, under ? body : null);
+    }
+
+    // 原版老鼠站着时脚底离台面 0.01 米（练习副本里量的）。
+    private const float Toe = .005f, Sink = .05f;
+
+    // 从脚底往上 lift 处往下打一小段，只打替身那层。往下看 0.3 米，落得快也来得及。
+    private static Collider Under(CharacterController body, float lift)
+    {
+        var box = body.bounds;
+        var from = new Vector3(box.center.x, box.min.y + lift, box.center.z);
+        return Physics.Raycast(from, Vector3.down, out var hit, lift + .3f, 1 << TwinLayer, QueryTriggerInteraction.Ignore) ? hit.collider : null;
+    }
+
+    // 「里面」是碰撞盒和这件家具的替身相交。站在它顶上的不算，不然有人站着它就一直变不回去。
+    // 站在顶上：脚下是它，脚底 5 厘米以上的身子没碰着它别的零件（椅背），头顶也没有它的零件（柜台里的隔板上）。
+    private static bool Inside(Piece piece, CharacterController rat)
+    {
+        var box = rat.bounds;
+        if (!piece.Twins.Any(twin => twin && twin.bounds.Intersects(box)))
+            return false;
+        if (Array.IndexOf(piece.Twins, Under(rat, Sink)) < 0)
+            return true;
+        var upper = new Vector3(box.extents.x, box.extents.y - Sink / 2, box.extents.z);
+        if (Physics.OverlapBox(box.center + Vector3.up * (Sink / 2), upper, Quaternion.identity, 1 << TwinLayer, QueryTriggerInteraction.Ignore)
+            .Any(part => Array.IndexOf(piece.Twins, part) >= 0))
+            return true;
+        var head = new Vector3(box.center.x, box.max.y, box.center.z);
+        return Physics.Raycast(head, Vector3.up, out var above, 3f, 1 << TwinLayer, QueryTriggerInteraction.Ignore) &&
+            Array.IndexOf(piece.Twins, above.collider) >= 0;
     }
 
     // 叼着的东西跟着老鼠穿白家具。原版每帧在 LateUpdate 里把叼着的东西重设成只不碰老鼠和幽灵，
@@ -732,13 +826,16 @@ internal static class NativeUnfinishedDiner
             if (!game || game.CurrentGameState == null || game.CurrentGameState.Value != GameState.InGame)
                 return;
             Tick(false);
+            Perch();
             Mouth();
         }
 
         private void FixedUpdate()
         {
-            if (_driver == this && Active && GameManager.instance)
-                Carry();
+            if (_driver != this || !Active || !GameManager.instance)
+                return;
+            Carry();
+            Perch();
         }
 
         // 中途返厅时场景直接卸掉，不经过 NativeReorder.Reset。

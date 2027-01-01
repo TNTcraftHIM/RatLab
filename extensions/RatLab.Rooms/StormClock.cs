@@ -23,13 +23,16 @@ internal static class StormClock
         return sinceStrike < Dark ? (StormPhase.Dark, sinceStrike) : (StormPhase.Lit, sinceStrike - Dark);
     }
 
+    internal static double Strike(long slot) => slot * Slot + Earliest + (Latest - Earliest) * Unit(slot);
+
+    /// <summary>第几段对应的 0 到 1 之间的小数。没画完的餐厅换边也用它。</summary>
     // 相邻的段号要散开，用 SplitMix64 打乱。取高 53 位正好是 0 到 1 之间的小数。
-    internal static double Strike(long slot)
+    internal static double Unit(long slot)
     {
         ulong mix = unchecked((ulong)slot * 0x9E3779B97F4A7C15UL + 0x9E3779B97F4A7C15UL);
         mix = unchecked((mix ^ (mix >> 30)) * 0xBF58476D1CE4E5B9UL);
         mix = unchecked((mix ^ (mix >> 27)) * 0x94D049BB133111EBUL);
         mix ^= mix >> 31;
-        return slot * Slot + Earliest + (Latest - Earliest) * ((mix >> 11) * (1.0 / (1UL << 53)));
+        return (mix >> 11) * (1.0 / (1UL << 53));
     }
 }
