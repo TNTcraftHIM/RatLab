@@ -167,6 +167,9 @@ internal static partial class RoomChecks
             yield return CheckPlacement(trap, chef);
             if (trap.Pickup.HeldBy)
                 yield break;
+            CheckTrapPlate(trap, rat);
+            if (Room.HasArg("-ratlab-plate-only"))
+                yield break;
             int alerts = SignalAlerts.Count;
             yield return TripTrap(trap, rat);
             string trapLabel = CheckTrapSource(trap, alerts, "mouse");
@@ -466,6 +469,64 @@ internal static partial class RoomChecks
             trap.IsOwner && !trap.HasTriggeredVar.Value && !GameObject.Find(PreviewRoot));
         Check("preview predicts native position, pressure point and heading", Vector3.Distance(origin, trap.transform.position) < .1f &&
             Vector3.Distance(center, box.center) < .1f && Vector3.Dot(facing, trap.transform.forward) > .98f);
+    }
+
+    // 同帧只查正式夹口，不让原版 Update 在试点间触发眩晕、报警或记分。
+    private static void CheckTrapPlate(Mousetrap trap, RatController rat)
+    {
+        var pressed = AccessTools.Method(typeof(TrapSnare), "Pressed");
+        var board = trap.transform;
+        var facing = board.rotation;
+        var body = rat.CharacterController;
+        var home = body.transform.position;
+        var bounds = body.bounds;
+        var pivot = home - bounds.center + Vector3.up * bounds.extents.y;
+        void Probe(string spot, Vector3 feet, bool expected)
+        {
+            body.transform.position = feet + pivot;
+            Physics.SyncTransforms();
+            object[] args = { trap, null };
+            bool hit = (bool)pressed.Invoke(null, args);
+            var target = (RatController)args[1];
+            Check($"trap yaw={board.eulerAngles.y:F1} {spot} pressed={hit} expected={expected} victim={target == rat}",
+                hit == expected && target == (expected ? rat : null));
+        }
+
+        try
+        {
+            foreach (var turn in new[] { facing, facing * Quaternion.Euler(0, 37, 0) })
+            {
+                board.rotation = turn;
+                Probe("center", board.position, true);
+                // 原鼠包围盒半径 .10 米，原夹口上沿处的实碰半径仅约 .078 米。沿夹板量这只鼠的截面。
+                var top = board.position;
+                top.y = trap.CheckCollider.bounds.max.y;
+                bool measured = body.Raycast(new Ray(top + board.forward, -board.forward), out var contact, 1f);
+                Check("trap mouth height intersects the native mouse controller", measured);
+                if (!measured)
+                    continue;
+                float radius = Vector3.Distance(contact.point, top);
+                Room.Trace($"Trap plate yaw={board.eulerAngles.y:F1} top={top:F4} mouse radius={radius:F4}");
+                for (int x = -1; x <= 1; x++)
+                    for (int z = -1; z <= 1; z++)
+                    {
+                        if (x == 0 && z == 0)
+                            continue;
+                        // level4 原板实测 .20 × .23348 米。只压入 2 厘米，避免鼠身半径掩盖旧夹口的偏移。
+                        var edge = board.position + turn * new Vector3(x * .10f, 0, z * .11674f);
+                        var outward = turn * new Vector3(x, 0, z).normalized;
+                        Probe($"touching ({x},{z})", edge + outward * (radius - .02f), true);
+                        Probe($"outside ({x},{z})", edge + outward * (radius + .02f), false);
+                    }
+                Probe("jumping over the board", top + Vector3.up * .02f, false);
+            }
+        }
+        finally
+        {
+            body.transform.position = home;
+            board.rotation = facing;
+            Physics.SyncTransforms();
+        }
     }
 
     private static bool TrapAlert(Mousetrap trap) => AlertNear(trap.transform.position);
