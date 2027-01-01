@@ -119,6 +119,21 @@ internal static partial class Scenarios
         InputController.instance.sprint = false;
     }
 
+    // Keep the key down for as many frames as the scenario needs, then let go.
+    private static void HoldShift()
+    {
+        InputController.instance.sprint = InputController.instance.sprintHeld = true;
+        Invoke(_advanced, "LateUpdate");
+    }
+
+    private static void KeepHolding() => Invoke(_advanced, "LateUpdate");
+
+    private static void ReleaseShift()
+    {
+        InputController.instance.sprintHeld = false;
+        Invoke(_advanced, "LateUpdate");
+    }
+
     private static void PressShift(float seconds)
     {
         Time.time = seconds;
@@ -517,7 +532,37 @@ internal static partial class Scenarios
         Require(!UiProbe.SightOn, "the laser sight stays dark while the duel cools down");
         Tick(start + 60);
         Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, null, null);
-        Require(UiProbe.SightOn, "the laser sight lights up once the gun is in hand and the duel is ready");
+        Require(!UiProbe.SightOn, "a ready gun shows no laser sight until the key is held");
+
+        int sent = Bus.Sent.Count, pickups = gun.Pickup.Pickups;
+        bool Quiet() => UiProbe.MarkHits == marks && UiProbe.Denials == denials + 1 && Bus.Sent.Count == sent &&
+            gun.Pickup.Pickups == pickups && Last(Chef).Duel.Empty;
+        HoldShift();
+        KeepHolding();
+        Require(UiProbe.SightOn && Quiet(), "holding the key only lights the laser sight");
+        gun.Pickup.Drop(Chef);
+        sent = Bus.Sent.Count;
+        KeepHolding();
+        Require(!UiProbe.SightOn, "dropping the gun puts the laser sight out");
+        ReleaseShift();
+        Require(Quiet(), "letting go after losing the gun neither challenges nor recalls");
+
+        gun.Pickup.CompleteInstantInteraction(Chef);
+        pickups = gun.Pickup.Pickups;
+        sent = Bus.Sent.Count;
+        HoldShift();
+        var screen = GameCanvas.instance.CurrentScreen;
+        GameCanvas.instance.CurrentScreen = null;
+        KeepHolding();
+        Require(!UiProbe.SightOn, "a menu puts the laser sight out");
+        GameCanvas.instance.CurrentScreen = screen;
+        KeepHolding();
+        ReleaseShift();
+        Require(!UiProbe.SightOn && Quiet(), "a held key needs a fresh press after the menu closes");
+
+        HoldShift();
+        ReleaseShift();
+        Require(!UiProbe.SightOn && UiProbe.MarkHits == marks + 1, "letting go challenges the rat under the sight");
     }
 
     private static void CheckDuelWarning()

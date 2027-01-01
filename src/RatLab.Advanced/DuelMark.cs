@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace RatLab.Advanced;
 
-/// <summary>枪上的激光瞄准器。能决斗时从枪口拉一条细红线到准星指的地方，够得着的鼠身上套一个圈。只在枪手自己的机器上画和响，不发给任何人。</summary>
+/// <summary>枪上的激光瞄准器。按住技能键时从枪口拉一条细红线到准星指的地方，够得着的鼠身上套一个圈。只在枪手自己的机器上画和响，不发给任何人。</summary>
 // 枪和镜头都在 LateUpdate 里就位，排在它们后面画，线才一直贴着枪口。
 [DefaultExecutionOrder(10000)]
 internal sealed class DuelMark : MonoBehaviour
@@ -17,8 +17,6 @@ internal sealed class DuelMark : MonoBehaviour
     private const float Wide = 1.5f, Tight = .7f, Closed = .6f;
     // 隔得远时圈不再跟着变小，收紧后至少是距离的 4%，不会缩到准星底下。
     private const float Least = .04f;
-    // 客机要等房主一个来回才进场。淡掉以后空这么久再亮，免得进场前又闪出来。
-    private const float Linger = .25f;
     // 落空时冒的烟。原版那团只有二十厘米，隔着餐厅看不清。待试玩。
     internal const float PuffSize = 2f;
     private const int Texels = 64;
@@ -33,14 +31,14 @@ internal sealed class DuelMark : MonoBehaviour
     private RatController _rat;
     private Vector3 _end;
     private float _start = float.NegativeInfinity;
-    private bool _caught;
+    private bool _aiming, _caught;
 
     private float Age => Time.time - _start;
 
     /// <summary>刚按下，这一下还没打完。</summary>
     internal static bool Lit => _mark && _mark.Age < BeamRules.Seconds;
 
-    // 能决斗时每帧叫一次。chef 为空就收起来，锁定途中枪脱了手也一样。
+    // 按着时每帧叫一次。chef 为空是松开或作废，线就收掉，刚放出去的那一下照样闪完。
     internal static void Preview(ChefController chef)
     {
         if (!_mark)
@@ -50,9 +48,9 @@ internal sealed class DuelMark : MonoBehaviour
             _mark = new GameObject("RatLab · 激光瞄准器").AddComponent<DuelMark>();
             _mark.Build(chef);
         }
-        _mark._chef = chef;
-        if (!chef)
-            _mark._start = float.NegativeInfinity;
+        _mark._aiming = chef;
+        if (chef)
+            _mark._chef = chef;
     }
 
     internal static void Fire(ChefController chef, Vector3 end, RatController rat)
@@ -84,9 +82,9 @@ internal sealed class DuelMark : MonoBehaviour
     private void LateUpdate()
     {
         // 拉人的这一小会儿一直跟着那只鼠，别的时候看准星这一刻够得着谁。
-        bool caught = _caught && Age < BeamRules.Seconds + Linger;
+        bool caught = _caught && Lit;
         bool on = _chef && (caught ? DuelGun.Held(_chef) && GameCamera.instance && _rat && _rat.CharacterController :
-            DuelAim.TrySelect(_chef, out _rat, out _end));
+            (_aiming || Lit) && DuelAim.TrySelect(_chef, out _rat, out _end));
         // 枪手自己看不见的鼠不套圈，和放逐者的预览同一条规则。按下去照样拉得走，只是不替他找出来。
         bool marked = on && _rat && (caught || ExileAim.Seen(_chef, _rat));
         _line.enabled = on;

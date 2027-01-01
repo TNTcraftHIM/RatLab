@@ -79,7 +79,18 @@ public abstract class RoleView
     protected virtual NetworkObject Target() => null;
 
     /// <summary>
-    /// 自己按下技能键的那一刻，在发给房主之前调。画面和声音在这里放，规则仍由 <c>OnUse</c> 判断。
+    /// 按住技能键瞄准、松开才放。按下的那一帧和按着的每一帧都以 <paramref name="held"/> 为 true 调一次，在 <see cref="OnTick"/> 之后，
+    /// 预览画在这里。松开、作废或职业结束时以 false 再调一次，把预览收掉，这一次的返回值不看。点一下就松开也照样走一遍。
+    /// </summary>
+    /// <param name="held">键还按着，而且情形和冷却都允许放。</param>
+    /// <returns>
+    /// 按下那一帧返回 false，就照常一按就放，默认如此。返回 true 就先不放，等松开那一刻再调 <see cref="OnPress"/>，眼位和准星也取那一刻的。
+    /// 按着的时候返回 false，或者情形、冷却变了，这一下就作废，要重新按。
+    /// </returns>
+    protected virtual bool OnAim(bool held) => false;
+
+    /// <summary>
+    /// 自己按下技能键的那一刻，在发给房主之前调，<see cref="OnAim"/> 等松开的职业是松开的那一刻。画面和声音在这里放，规则仍由 <c>OnUse</c> 判断。
     /// 只在这一下会发给房主时才调：情形不允许或还在冷却时不调，<see cref="RoleInfo.OwnCooldown"/> 的职业冷却中也调，
     /// 生效期间再按、放开 <see cref="Situation.Held"/> 的职业被抱着时按也调。<see cref="Blocked"/> 有原因时照样调，要不要拦由这里决定。
     /// </summary>
@@ -121,6 +132,7 @@ public abstract class RoleView
     internal void RunTick() => OnTick();
     internal void RunEnd() => OnEnd();
     internal NetworkObject AskTarget() => Target();
+    internal bool AskAim(bool held) => OnAim(held);
     internal bool AskPress(ref NetworkObject target) => OnPress(ref target);
     internal string AskBlocked() => Blocked();
     internal string AskHint() => Hint();

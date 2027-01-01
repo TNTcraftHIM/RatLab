@@ -26,11 +26,18 @@ internal sealed class GambleFloor : MonoBehaviour
     private Texture2D _mask;
     private Material _still, _front;
     private Transform _wave;
+    private float _traced;
 
-    internal static GameObject Build(string name, Material line)
+    // 预览只有边线，不铺颜色。
+    internal static GameObject Build(string name, Material line, bool preview)
     {
         var ring = new GameObject(name).AddComponent<GambleFloor>();
         ring._line = new Mesh { name = "RatLab · 赌徒圈线" };
+        if (preview)
+        {
+            ring.Part("Line", ring._line, line);
+            return ring.gameObject;
+        }
         ring._disc = Disc();
         ring._mask = new Texture2D(Cells, Cells, TextureFormat.RGBA32, mipChain: false) { wrapMode = TextureWrapMode.Clamp };
         ring._still = ring.Ink(line, Still);
@@ -51,6 +58,16 @@ internal sealed class GambleFloor : MonoBehaviour
             transform.GetChild(i).localPosition = Vector3.up * Lift * (i + 1);
             transform.GetChild(i).localScale = new Vector3(radius, 1, radius);
         }
+    }
+
+    // 预览每帧都跟着厨师走，不查遮挡，整圈都画。半径变了才重建。
+    internal void Trace(float radius)
+    {
+        if (_traced == radius)
+            return;
+        _traced = radius;
+        System.Array.Fill(_open, true);
+        Draw(radius);
     }
 
     // done 从 0 走到 1。圆片放大多少，贴图就跟着取多大一块，墙影留在原地。

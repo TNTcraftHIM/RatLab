@@ -189,7 +189,7 @@ Press <kbd>Left Shift</kbd> empty-handed to hunt for 20s. You run faster along t
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>Left click</kbd> (gamepad <kbd>Y / △</kbd>) · Recalling the gun has its own 90s cooldown
 
-Press <kbd>Left Shift</kbd> empty-handed to recall the gun. With it, press <kbd>Left Shift</kbd> on a rat with a white ring to duel.<br>Press <kbd>Left click</kbd> to shoot. A hit wins bullets. Miss all shots or time out and you drop the gun, stunned.
+Press <kbd>Left Shift</kbd> empty-handed to recall the gun. With it, hold <kbd>Left Shift</kbd> to aim and release to duel.<br>Press <kbd>Left click</kbd> to shoot. A hit wins bullets. Miss all shots or time out and you drop the gun, stunned.
 
 - **How to beat it** · Keep moving, slip under the long table and weave past barrels and crates until the chef runs out of shots or time.
 
@@ -197,7 +197,7 @@ Press <kbd>Left Shift</kbd> empty-handed to recall the gun. With it, press <kbd>
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>)
 
-Aim at the floor empty-handed and press <kbd>Left Shift</kbd> to drop a ring. A rat that touches it is sent to a trial.<br>If no rat steps in, or it fails the trial, your cooldown is halved.
+Hold <kbd>Left Shift</kbd> empty-handed to aim, release to drop a ring. A rat that touches it is sent to a trial.<br>If no rat steps in, or it fails the trial, your cooldown is halved.
 
 - **How to beat it** · Every mistake you avoid saves Fullness. Clear the trial and the chef won't see where you come back.
 
@@ -205,7 +205,7 @@ Aim at the floor empty-handed and press <kbd>Left Shift</kbd> to drop a ring. A 
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) · 30s cooldown on entry. No cooldown for an empty ring
 
-Press <kbd>Left Shift</kbd> empty-handed. When the ring fades, it picks a random rat within 6 m of where you stood.<br>Lift one bowl with <kbd>E</kbd> within 6s. Guess right, then press again to grab the rat.
+Hold <kbd>Left Shift</kbd> empty-handed to see the range, release to cast. As it fades, it picks a rat within 6 m.<br>Lift one bowl with <kbd>E</kbd> within 6s. Guess right, then press again to grab the rat.
 
 - **How to beat it** · Run out while the ring is lit. If picked, moving your bowl gives you away. Bluff if you like, then run when the bowl lifts.
 
