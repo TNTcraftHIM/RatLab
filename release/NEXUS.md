@@ -1,103 +1,97 @@
 # Rat Lab · Nexus Mods
 
-**One chef, one last task and your teammates in a cage.** Pick the lock or race across the floating tables to finish the job.
+![A flashlight beam shaped like a flask catches a rat stealing cheese while more eyes watch from the dark](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/cover.jpg)
 
-**Everyone in the lobby needs the same version of all six Rat Lab plugins.** One host cannot install it for the group.
+**One chef, a kitchen full of rats.** You grab one, and it swaps places with the teammate who came to save it. You chase it into the dining room, and the tables are floating.
 
-**Rat Lab v57 · Plugins 0.0.57 · `RatLab-v57-Nexus.zip`**
+Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles to play, new tasks and restaurants that won't stay the way you left them. English and Simplified Chinese, following your game language.
 
-Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x64 and game build 27255890. The mod’s text is in English and Simplified Chinese and follows your game language.
+**Everyone in the lobby needs the same version.** One host can't install it for the group.
 
-## What it adds
+## Rats with tricks
 
-- **11 rat roles and 8 chef styles.** The host picks which ones can be drawn.
-- **5 extra tasks.** Run both microwaves at once, clog both toilets, steal the ring and the reserved sign, relight the long-table candles, or pull 20 paper towels. Task sites and the phone number change every round.
-- **8 rearranged restaurants**, plus extra rooms and a dining divider for the original map. In **Different Every Night**, every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red.
-- **Poisoned traps and a movable cage.** The chef can coat a trap with poison, or move the empty cage somewhere else.
-- **Two short challenges** for 2–4 players, each with two fixed tasks.
+![A rat bursts into a crowd of identical rats around the chef](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/decoys.gif)
 
-## Try a different kind of chase
+**11 roles.** Burst into a crowd of fakes. Leave your body and roam as a ghost. Kick off a wall and glide over the tables. Get carried off, then swap places with a friend so the chef is holding them instead. [Role guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 
-- **Magician** can swap places with a teammate, even while held by the chef.
-- **Gambler** gets one guess at three bowls, then 2s to grab the rat.
-- **Shepherd** can teleport near the Mole’s ping while carrying an item. Put down any rat first.
-- **Glider** can climb a wall, kick off and glide to the next ledge.
+## Chefs with worse ones
 
-## Installation
+![A robot chef chases a rat across the dining room](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role-robot.jpg)
 
-**Manual install.** Close the game. In Steam, open Rat Game → Manage → Browse local files. If needed, install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) (`BepInEx_win_x64_5.4.23.5.zip`). Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. Check that `BepInEx/plugins/RatLab.API.dll` is present. Vortex installation remains untested. Use either a mod manager or a manual install.
+**8 styles, and the chef picks from 3 each round.** Send a robot to do the running. Sweep a laser only the chef can see and drag a rat into a duel. Turn a captured rat into a mole who wins with the chef. Guess which of three bowls is hiding dinner.
 
-Before a manual upgrade, back up your plugins and settings outside the game folder. Settings are in `BepInEx/config/ratlab.*.cfg`. Move duplicate Rat Lab DLLs and any old `RatLab.dll` or `RatLab.Multiplayer.dll` outside the game folder, including copies in subfolders. Replace matching files and keep one copy of each DLL below. If you used the old Multiplayer plugin, set your player limit again after upgrading.
+**The chef kicks back.** A half-finished task can be kicked back a step. Each kick on the same task does half as much as the last.
 
-```
-RatLab.API.dll        RatLab.Config.dll
-RatLab.QoL.dll        RatLab.Advanced.dll
-RatLab.MapLoader.dll  RatLab.Rooms.dll
-```
+## Eight restaurants, one address
 
-To uninstall, close the game and remove only those six files or uninstall Rat Lab from its manager profile. Keep the shared loader, other mods, settings and custom maps.
+![Half the dining room turns blank white and the other half gets its color back](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/swap.gif)
+
+- **Unfinished Diner.** Half the room is blank. Rats run straight through white furniture, and the chef walks around.
+- **Blood Moon.** A normal restaurant, until thunder puts out the lights and turns the moon red.
+- **Sinking Bistro.** The floor tilts, the north end floods, and every finished task lets in more water.
+- **Mirror Hall.** A second dining room hangs overhead, with an upside-down chef in it.
+- **Gravity Hall.** Up the ramp and across five floating platforms.
+- **Different Every Night**, **Open Kitchen** and **Closing Time** move the tables, the walls and the back rooms. [Map guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+
+![The restaurant lights go out and red moonlight pours through the windows](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/gifs/thunder.gif)
+
+## More ways to ruin dinner
+
+- **7 extra tasks.** Slash flour sacks and turn everyone nearby white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
+- **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you.
+- **Small maps for 2–4 players**, each with two tasks.
+- **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
+
+## Install
+
+**Rat Lab v57 · Plugins 0.0.57 · `RatLab-v57-Nexus.zip`** · Windows x64 · Rat Game build 27255890
+
+1. Close the game. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) next to `Rat Game.exe` if you don't have it yet.
+2. Open the Rat Lab ZIP and merge its `BepInEx/` folder into the game folder. You should now have six `RatLab.*.dll` files in `BepInEx/plugins/`.
+3. Start the game and press **F8** in a lobby. If the settings board opens, you're done.
+
+Vortex hasn't been tested. Don't mix a manual install with a mod manager.
+
+Updating from an older version? Keep one copy of each Rat Lab DLL and remove any old `RatLab.dll` or `RatLab.Multiplayer.dll`. To uninstall, remove the six `RatLab.*.dll` files. The [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md) covers backups and fixes.
 
 ## Your first round
 
-1. Give everyone the same six plugins from the same build. Host a private **Versus** match in the restaurant with one human chef.
-2. **Versus roles** and **Task variants** start on unless the host previously turned them off. To change either setting, open **F8 → Match** in the lobby. Start when everyone has joined. Nobody has to confirm anything.
-3. Check your opening tip. As a rat, hold **Tab** to see your tasks.
+1. Everyone installs the same version. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone before you start.
+2. The top of the screen shows your role and its keys. Rats use **F** and hold **Tab** to see the tasks. The chef uses **Left Shift**.
+3. To pick a map, the host opens **F8 → Maps**, sets **Map source** to **Original restaurant** and **Restaurant layout** to **Pick a map**.
 
-If the API or Advanced version check fails at the start, this round uses the original roles and tasks. The host sees which player to check and why. Guests can read the host’s rules with **F8**.
+## Good to know
 
-Default controls are **F** for rat abilities, **Left Shift** for chef abilities and **E** to interact. A controller uses other buttons, so follow the prompts on your screen. **F8** opens the rules only in the lobby.
+- We tested this version on one PC running several copies of the game. Rounds between different PCs over Steam, full lobbies, mod manager installs and other mods alongside Rat Lab are untested.
+- Nobody can join a modded round midway, and a player who disconnects can't come back until the lobby.
+- If someone's version doesn't match, that round uses the original roles and tasks. The host sees who to check.
+- Rounds on a changed restaurant or a small map don't unlock achievements or hats.
+- The lobby limit is 16 players by default, including the chef.
+- Rat Lab shares plugin names, versions, lobby network IDs and the host's rules with the people in your lobby. It doesn't contact any other server.
 
-To change the route, open **F8 → Maps** and set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** for an equal chance of **Open Kitchen** or **Gravity Hall**, or to **Pick a map**. For the original map, set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**.
+## 中文
 
-## Your own maps
+**一名厨师，一窝老鼠。** 你刚把鼠抓起来，它就和赶来救人的队友换了位置。再追到餐厅，发现桌子全飘到了半空。
 
-The plugin package has no map editor. To play without a map file, open **F8 → Maps**, set **Map source** to **Custom maps**, then choose **Generated**, **Quayside**, **Twin Locks** or **Switchback** under **Room map**.
+**所有人都要装，而且要装同一个版本。** 只有房主装不行。
 
-Already have a compatible `Practice.room`? Only the host needs it. Back up any previous file and put it in `RatLab/Layouts/` under your active BepInEx configuration folder. For a manual install, the full path is `BepInEx/config/RatLab/Layouts/Practice.room`. Select **Room map → Host drawing**.
+- **11 种老鼠职业。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
+- **8 种厨师流派，每局三选一。** 派机器厨师去追，用激光把老鼠拉进决斗，策反一只当内鬼，在三只碗里猜哪只藏着晚饭。
+- **厨师会踹回来。** 做到一半的任务，一脚退回去一截。同一项任务每多踹一次，效果减半。
+- **8 张会变样的餐厅。** 只画完一半的、一打雷就变血月的、往下沉的、头顶倒挂着另一间的，还有每晚都不一样的。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
+- **7 项新任务。** 割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。还有堵男女厕、同时开两台微波炉、偷戒指和预订牌、吹灭蜡烛再点回来、抽 20 张纸。
+- **药夹、会搬家的笼子，还有 2～4 人的小地图。**
 
-## Known limits
+**安装**　插件包 0.0.57。退出游戏，先装好 BepInEx 5.4.23.5 Windows x64，再把压缩包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8**，能打开设置板就装好了。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
 
-- Steam sessions across different PCs, full lobbies and mod manager installs have not been tested.
-- We tested **Sinking Bistro**, **Unfinished Diner**, **Blood Moon**, **Mirror Hall** and **Closing Time** with two copies of the game on one PC. Select these five by hand. **Random overhaul** never draws them.
-- Map changes need 2–16 players, one human chef and the regular or holiday theme. The short challenges need 2–4 players.
-- Rounds with a map change or a short challenge do not unlock achievements or hats.
-- Nobody can join a modded round midway, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
-- The default lobby limit is 16 players, including the chef. Higher limits are experimental.
-- Compatibility with other mods has not been tested.
+**开局**　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 **Tab** 看任务。想改规则或换地图，房主在大厅按 **F8**。
 
-## Multiplayer
-
-Play with people who agree to the rules. Even with roles and task variants off, Rat Lab reports plugin IDs and versions to the host. Reporting players receive lobby network IDs, plugin lists and the host’s settings. The game connection carries round state, actions and any host-supplied map layout. If the host sees **Original roles and tasks this round** with a player’s name, compare that player’s six files before the next round.
-
-## 中文快速开始
-
-**全员都要装同一版的六个插件，只有房主装不行。**
-
-**Nexus Mods 插件包 0.0.57**　手装先退出游戏，确认已安装 BepInEx 5.4.23.5 Windows x64，再把包内 `BepInEx/` 合并到 `Rat Game.exe` 所在目录。检查 `BepInEx/plugins/` 下六个 Rat Lab DLL 各一份。手装和管理器安装只选一种，别混着用。
-
-手动升级前，把插件和 `BepInEx/config/ratlab.*.cfg` 备份到游戏目录外，再把旧版 `RatLab.dll`、`RatLab.Multiplayer.dll` 和重复的 Rat Lab 插件也移出去。别漏了子目录里的备份。用过旧版独立人数插件的，升级后记得重新设置人数上限。
-
-**主要内容**
-
-- **11 种老鼠职业、8 种厨师流派。** 房主可以勾选哪些能抽到。
-- **5 项额外任务。** 同时开两台微波炉、堵上男女厕的马桶、偷走戒指和预订牌、吹灭长桌蜡烛再点回来，或者抽 20 张纸。任务地点和电话号码每局都会变。
-- **8 张重排餐厅。** **每晚都不一样**让每局开门，餐厅都和上次不一样。桌椅换了位置，房间对调，或者多出一间房。**沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。
-- **药夹和搬笼。** 厨师可以给鼠夹抹药，也可以把空笼子搬到别处。
-
-1. 全员装好同一版的六个插件，开一间餐厅对抗房，由一位真人当厨师。「职业对抗」和「任务异化」默认开启，房主关过的仍然关闭。在大厅按 **F8 → 本局** 可以分别调整。人齐即可开局，无需逐个确认。
-2. 鼠队按住 **Tab** 看任务。开局时 API 或 Advanced 版本核对未通过，本局沿用原版角色和任务，房主会看到玩家和原因。
-3. 想换地图，在大厅按 **F8 → 地图**，「地图来源」选「原版餐厅」，把 **餐厅布局** 切到「随机大改」，开放厨房和失重厅各占一半。恢复原图时，餐厅布局选「保持原图」，桌间隔断选「不加隔断」。
-
-**自制地图**　插件包不含编辑器。把「地图来源」设为「自制地图」，直接在「拼房地图」选随机生成、码头、双闸回廊或折返廊即可。已有兼容的 `Practice.room` 时，只需房主备份旧图，将新图放在当前 BepInEx 配置目录的 `RatLab/Layouts/` 下，再选「房主自带图」。
-
-**已知限制。** 跨电脑 Steam 联机、满房和管理器安装都没测过。我们在一台电脑上同时开两份游戏，试过沉船餐厅、没画完的餐厅、血月烛海、盗梦镜厅和打烊搬家。这五张都只能手选。带地图改动的对局和短局不解锁成就和帽子。模组局不能中途加入，掉线的人本局回不来，等房主回到大厅再进。与其他模组的兼容性没测过。
+**先知道这些**　这一版在同一台电脑上开多个游戏测过，跨电脑的 Steam 联机、满房、管理器安装，以及和其他模组一起用，都还没测过。中途不能加入，掉线的人要等回到大厅。带地图改动的对局和小地图不解锁成就和帽子。
 
 ## Feedback and credits
 
-Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues), or leave a comment on the page where you downloaded Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant lines from `BepInEx/LogOutput.log`. Remove names, account and lobby IDs, and local paths.
+Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) or in the comments here. Say which version, which map, how many players and whether you hosted. Remove names, account and lobby IDs, and local paths from any log you paste. 有问题在 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 或这里留言，贴日志前先去掉昵称、账号、房间号和本机路径。
 
-请在 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈，或在你下载的页面留言。说明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
+Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's code and documentation are under the MIT License. Rat Game and its assets belong to their owners. This is a fan-made mod with no connection to Sokpop Collective or Valve.
 
-Rat Lab by **TNTcraft (@TNTcraftHIM)**. Rat Lab’s code and documentation use the MIT license. Rat Game and its assets belong to their respective owners. This independent mod uses the installed game’s resources and is unaffiliated with Sokpop Collective and Valve.
-
-Generative AI contributed to the code, interface, translations, documentation and promotional design. OpenAI Codex and Claude helped write these instructions. Four restaurant layouts were adapted from prototypes developed with Antigravity. The Rat Lab wordmark uses SVG paths drawn for this project.
+Generative AI contributed to the code, interface, translations, documentation and promotional design. OpenAI Codex and Claude helped write this page. Four restaurant layouts were adapted from prototypes developed with Antigravity.
