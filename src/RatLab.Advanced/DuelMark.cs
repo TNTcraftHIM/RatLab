@@ -87,9 +87,11 @@ internal sealed class DuelMark : MonoBehaviour
         bool caught = _caught && Age < BeamRules.Seconds + Linger;
         bool on = _chef && (caught ? DuelGun.Held(_chef) && GameCamera.instance && _rat && _rat.CharacterController :
             DuelAim.TrySelect(_chef, out _rat, out _end));
+        // 枪手自己看不见的鼠不套圈，和放逐者的预览同一条规则。按下去照样拉得走，只是不替他找出来。
+        bool marked = on && _rat && (caught || ExileAim.Seen(_chef, _rat));
         _line.enabled = on;
-        _ring.enabled = on && _rat;
-        _dot.enabled = on && !_rat;
+        _ring.enabled = marked;
+        _dot.enabled = on && !marked;
         if (!on)
             return;
         if (caught)
@@ -103,8 +105,8 @@ internal sealed class DuelMark : MonoBehaviour
         _line.SetPosition(1, _end);
         _line.startWidth = Thin * near;
         _line.endWidth = Thin * far;
-        Light(_line, Red, Mathf.Max(flash, caught ? 0f : _rat ? Locked : Idle));
-        if (!_rat)
+        Light(_line, Red, Mathf.Max(flash, caught ? 0f : marked ? Locked : Idle));
+        if (!marked)
         {
             Face(_dot, _end, cam, Dot * far);
             Light(_dot, Red, Mathf.Max(flash, Locked));
