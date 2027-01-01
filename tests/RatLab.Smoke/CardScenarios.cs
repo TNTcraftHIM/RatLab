@@ -1314,8 +1314,12 @@ internal static partial class Scenarios
         var timer = new EmergencyInteractable();
         UiProbe.Interactables = new Interactable[] { timer };
         timer.StartInteract(Fighter);
+        // 本机的交互列表与房主可见的场景列表分别提供读条证据。
+        Require(timer.IsTimingVar.Value && timer.InteractingPlayer == Fighter, "the native hold has started");
+        Fighter.CurrentInteractable = timer;
         Empty("the only rat still holding an interaction");
         timer.StopInteract(Fighter);
+        Fighter.CurrentInteractable = null;
         UiProbe.Interactables = Array.Empty<Interactable>();
         var sign = CarryForMove(Fighter, 9361, sign: true);
         Arm();
