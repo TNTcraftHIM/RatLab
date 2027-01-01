@@ -31,7 +31,7 @@ internal static class CageHint
     {
         var game = GameManager.instance;
         if (!game || game.GetControlledPlayerController() is not ChefController chef || !chef.IsOwner ||
-            !LocalView.TryGetState(chef, out var state) || state.Actor != cast.Actor || state.MoveWait != 0 ||
+            !LocalView.TryGetState(chef, out var state) || state.Actor != cast.Actor || !LocalView.CageMoveReady ||
             chef.NetworkManager.ServerTime.Time - cast.Start is < -.5 or >= NoticeSeconds)
             return;
         uint epoch = Session.Epoch;
@@ -43,10 +43,8 @@ internal static class CageHint
     internal static string Reason(ChefController chef)
     {
         if (!chef || _aim.Chef != chef || Time.frameCount - _aim.Frame is not (0 or 1) ||
-            !LocalView.TryGetState(chef, out var state) || state.MoveWait < 0 || !chef.CanControlCharacter() ||
+            !LocalView.TryGetState(chef, out var state) || !LocalView.CageMoveReady || !chef.CanControlCharacter() ||
             Duel.Contains(chef) || Duel.Stunned(chef) || LocalView.Cloaked(chef))
-            return null;
-        if (state.MoveWait > 0)
             return null;
         if (_aim.Reason != null)
             return _aim.Reason;

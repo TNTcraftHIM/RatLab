@@ -270,8 +270,10 @@ internal static class LocalView
     public static int CarryBoost(ChefController chef) =>
         TryGetState(chef, out var state) && chef.HeldRat ? state.CarryBoost : 0;
 
+    internal static bool CageMoveReady => HudCueRules.CageMoveRemaining(_state.MoveWait, FrameAge) == 0f;
+
     public static bool CanMoveCage(ChefController chef) => AcceptInput && _state.Job == Job.Chef &&
-        _state.MoveWait == 0 && Matches(chef) && !Duel.Stunned(chef) && !Cloaked(chef) &&
+        CageMoveReady && Matches(chef) && !Duel.Stunned(chef) && !Cloaked(chef) &&
         GameManager.instance.GetControlledPlayerController() == chef && chef.CanControlCharacter();
 
     internal static bool CanInspectTrail(ChefController chef)

@@ -2246,8 +2246,18 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             int moves = UiProbe.Moves;
+            // The HUD counts down between host frames. Aim and hold must become available on the same tick.
+            var cooling = (byte[])opening.Clone();
+            BitConverter.GetBytes(.25f).CopyTo(cooling, At<Frame>(nameof(Frame.MoveWait)));
+            messages.Inject(0, cooling);
+            Tick(Time.time + .125f);
+            Require(!door.CanBeInteractedBy(Chef) && CageReason() == null,
+                "the guest cannot start moving the cage while the last quarter-second is still counting down");
+            Tick(Time.time + .125f);
             Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼子（0.8 秒）" && CageReason() == null,
-                "the remote owner gets the same native cage prompt");
+                "the guest gets the cage prompt at the cooldown boundary without another host frame");
+            CheckCageBodyPrompt(door);
+            Require(door.CanBeInteractedBy(Chef) && CageReason() == null, "aiming at the empty cage clears the occupancy hint");
             var clock = NetworkManager.Singleton.ServerTime;
             clock.Offset = denial.Cast.Start + .5 - Time.time;
             var wrongBody = (byte[])denial.Bytes.Clone();

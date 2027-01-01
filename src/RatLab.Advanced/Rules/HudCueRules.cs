@@ -181,12 +181,16 @@ internal static class HudCueRules
         playing && frame.Phase == Phase.Match && frame.Job is not (Job.Chef or Job.Ghost) &&
         frame.CageMultiplier is 2 or 4 or 6 ? frame.CageMultiplier : 0;
 
+    // 搬笼条和准星在两次广播之间一起倒计时。负数表示房主禁用搬笼。
+    internal static float CageMoveRemaining(float moveWait, float age) =>
+        moveWait < 0f ? moveWait : Math.Max(0f, moveWait - Math.Max(0f, age));
+
     internal static CageMoveBarState CageMoveBar(bool playing, bool chef, float moveWait, float age,
         float cooldown, bool holding, bool cloaked, bool keyBound = true)
     {
-        if (!playing || !chef || moveWait < 0f)
+        float rest = CageMoveRemaining(moveWait, age);
+        if (!playing || !chef || rest < 0f)
             return default;
-        float rest = Math.Max(0f, moveWait - Math.Max(0f, age));
         if (rest > 0f)
         {
             float fill = cooldown > 0f ? Math.Max(0f, Math.Min(1f, 1f - rest / cooldown)) : 0f;

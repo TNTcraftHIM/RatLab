@@ -64,10 +64,12 @@ public sealed class CageMoveHudTests : IDisposable
             }
     }
 
-    [Fact]
-    public void MoveCageBarTransitionsToReadyOnceAgeReachesMoveWait()
+    [Theory]
+    [InlineData(0.25f)]
+    [InlineData(0.3f)]
+    public void MoveCageBarTransitionsToReadyOnceAgeReachesMoveWait(float age)
     {
-        var ready = HudCueRules.CageMoveBar(playing: true, chef: true, moveWait: 0.25f, age: 0.3f,
+        var ready = HudCueRules.CageMoveBar(playing: true, chef: true, moveWait: 0.25f, age,
             cooldown: 60f, holding: false, cloaked: false);
         Assert.True(ready.Visible);
         Assert.True(ready.Ready);
