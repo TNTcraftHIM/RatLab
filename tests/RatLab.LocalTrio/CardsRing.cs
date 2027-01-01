@@ -18,6 +18,7 @@ public sealed partial class TrioProbe
     {
         internal readonly string Case;
         internal readonly RatController Runner;
+        internal TeleportTube Exit;
         internal readonly List<Vector3> Smoke = new();
         internal RingObservation(string name, RatController runner) => (Case, Runner) = (name, runner);
         internal GameObject Root;
@@ -130,6 +131,8 @@ public sealed partial class TrioProbe
             return;
         }
         ring.Samples++;
+        if (ring.Case == "tube")
+            _badPacket |= !InsideExit(ring.Exit, ring.Runner);
         ring.Radius = Millimeters(line.localScale.x);
         ring.Drift = Math.Max(ring.Drift, Millimeters(Vector3.Distance(line.position, ring.Center)));
         _badPacket |= ring.Radius != 6000 || Millimeters(line.localScale.z) != 6000 || ring.Drift > 10 ||
@@ -174,7 +177,13 @@ public sealed partial class TrioProbe
         var runner = ring.Runner;
         ring.To = DistanceMm(runner.CharacterController.bounds.center, ring.Center);
         ring.ChefMove = DistanceMm(chef.CharacterController.bounds.center, ring.Center);
-        ring.Tube = runner.GetCurrentTeleport();
+        // Even a wall or the ceiling could exclude this rat from the draw. Check the actual
+        // tube decision independently, while the original rat is still at the entrance.
+        var gamble = Advanced("Gamble");
+        ring.Tube = (bool)AccessTools.Method(gamble, "InTube").Invoke(null, new object[] { runner });
+        if (ring.Case == "tube")
+            _badPacket |= !InsideExit(ring.Exit, runner) || !ring.Tube ||
+                (bool)AccessTools.Method(gamble, "Available").Invoke(null, new object[] { runner });
         ring.Covered = runner.EnteredObject && CoveredBy(runner, runner.EnteredObject);
         var pool = Candidates(origin);
         ring.Final = pool.Length;
@@ -378,13 +387,8 @@ public sealed partial class TrioProbe
             Physics.SyncTransforms();
             yield return CardsGate("tube-staged");
             yield return Delay(.65f);
-            var current = _shell.GetCurrentTeleport();
-            Log($"tubeCheck id={tubeId} mouth={mouth:F3} end={tube.EndPoint.position:F3} " +
-                $"rat={_shell.CharacterController.bounds.center:F3} owner={_shell.IsOwner} " +
-                $"inside={current?.NetworkObjectId} visible={tube.Visuals.gameObject.activeInHierarchy} " +
-                $"colliders={tube.GetComponentsInChildren<Collider>().Length}/{tube.GetComponentsInChildren<Collider>(true).Length}");
-            yield return Until("native tube overlap before the warning", () => _shell.GetCurrentTeleport() == tube);
-            foreach (var step in EmptyRing("tube", _shell))
+            yield return Until("native tube overlap before the warning", () => InsideExit(tube, _shell));
+            foreach (var step in EmptyRing("tube", _shell, tube))
                 yield return step;
         }
         else
@@ -420,13 +424,30 @@ public sealed partial class TrioProbe
         yield return CardsGate("ring-free");
     }
 
-    private static IEnumerable<Func<bool>> EmptyRing(string name, RatController runner)
+    // TeleportTube.Update disables the visual subtree, including every trigger, only on the chef.
+    // Retain the native test on both rat clients and verify the same body at that exit on all three.
+    private static int MouthDistance(TeleportTube exit, RatController rat) =>
+        Millimeters(Vector3.Distance((exit.StartPoint.position + exit.EndPoint.position) * .5f,
+            rat.CharacterController.bounds.center));
+
+    private static bool InsideExit(TeleportTube exit, RatController rat)
+    {
+        if (!exit || !exit.IsSpawned || !exit.LinkedTeleporter || exit.LinkedTeleporter.LinkedTeleporter != exit ||
+            MouthDistance(exit, rat) > 100)
+            return false;
+        var current = rat.GetCurrentTeleport();
+        return Cook ? !current && !exit.Visuals.gameObject.activeInHierarchy &&
+            exit.GetComponentsInChildren<Collider>().Length == 0 :
+            current == exit && exit.Visuals.gameObject.activeInHierarchy;
+    }
+
+    private static IEnumerable<Func<bool>> EmptyRing(string name, RatController runner, TeleportTube exit = null)
     {
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();
         yield return CardsGate(name + "-placed");
         yield return Delay(.75f);
-        var sample = _warning = new RingObservation(name, runner);
+        var sample = _warning = new RingObservation(name, runner) { Exit = exit };
         yield return CardsGate(name + "-ready");
         if (Cook)
             _shift = Time.frameCount + 1;
@@ -436,7 +457,12 @@ public sealed partial class TrioProbe
         Require("no private hand, grip or payment for " + name, CardTablesClear && _notices == 0 &&
             _ready == 0 && !_chef.IsHoldingItem && !_actor.IsHeldByChef && !_shell.IsHeldByChef &&
             (!Cook || _chef.CanControlCharacter() && (float)Read(State, "Wait") == 0) &&
-            (name != "cover" || UnderBowl(_shell.EnteredObject)) && (name != "tube" || _shell.GetCurrentTeleport()));
+            (name != "cover" || UnderBowl(_shell.EnteredObject)) && (name != "tube" || InsideExit(exit, runner)));
+        if (name == "tube")
+            Log($"tubeProof r={_cardsRound} id={exit.NetworkObjectId} runner={runner.NetworkObjectId} " +
+                $"raw={runner.GetCurrentTeleport() == exit} visible={exit.Visuals.gameObject.activeInHierarchy} " +
+                $"active={exit.GetComponentsInChildren<Collider>().Length} total={exit.GetComponentsInChildren<Collider>(true).Length} " +
+                $"distance={MouthDistance(exit, runner)}");
         FinishGambleRing(null);
         yield return CardsGate(name + "-done");
     }

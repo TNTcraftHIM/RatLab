@@ -205,7 +205,7 @@ class Registration(unittest.TestCase):
             (ADVANCED + "Rules/Roster.cs", "Tarot = 14", "Tarot = 14, Baker = 15", HUD, "Job.Baker"),
             (FRAME, " | FastPoison", "", FRAME, "FastPoison"),
             (FRAME, " | TaskKick", "", FRAME, "TaskKick"),
-            (FRAME, "FighterStun, ExileFine\n", "FighterStun, ExileFine, Bell\n", SESSION, "EffectKind.Bell"),
+            (FRAME, "GambleRing = 32\n", "GambleRing = 32, Bell\n", SESSION, "EffectKind.Bell"),
             (SESSION, "EffectKind.WardenHold or EffectKind.FighterStun", "EffectKind.WardenHold", SESSION, "EffectKind.FighterStun"),
             (OPTIONS, "Requested && _traps.Enabled", "Requested", OPTIONS, "_traps"),
             (PLUGIN, "_settings.TrapsEnabled", "true", PLUGIN, "HostOptions.TrapsEnabled"),
