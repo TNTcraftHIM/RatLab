@@ -5,6 +5,7 @@ using HarmonyLib;
 using RatLab.Rooms;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace RatLab.Practice;
 
@@ -24,6 +25,7 @@ internal static partial class RoomChecks
             ReorderLab.SwitchSide();
         yield return FloodTilt(rat);
         yield return FloodSplash(rat, chef);
+        yield return FloodUnder(rat);
 
         float shore = float.MaxValue, bow = 0f;
         for (int left = stars; left > 0; left--)
@@ -72,6 +74,20 @@ internal static partial class RoomChecks
         float lean = Mathf.Abs(GameCamera.instance.Cam.transform.right.y);
         Check($"the flood leaves nothing behind, feet={Feet(rat):F3} lean={lean:F4} lamps={lamps:F2}", !NativeFloodedBistro.Active &&
             !roots.Any(o => o && o.name == NativeFloodedBistro.RootName) && Feet(rat) < .06f && lean < .001f && lamps < 1f);
+    }
+
+    // 镜头在水下时效果开，走上岸就关。位置只在起点摆一次，等原版镜头自己跟过去。
+    private static IEnumerator FloodUnder(RatController rat)
+    {
+        var volume = GameObject.Find(NativeFloodedBistro.RootName).transform.Find(NativeFloodUnder.VolumeName).GetComponent<Volume>();
+        foreach (var (spot, weight) in new[] { (new Vector3(WetLane.x, 0f, 7f), 1f), (DryLane, 0f) })
+        {
+            ReorderPosition(rat, spot, Vector3.right);
+            yield return Delay(.8f);
+            float eye = GameCamera.instance.Cam.transform.position.y, level = NativeFloodedBistro.Surface(spot.z);
+            Check($"the picture turns to water only below the surface, eye={eye:F2} level={level:F2} weight={volume.weight:F2}",
+                eye < level == weight > 0f && volume.weight == weight);
+        }
     }
 
     private static float Feet(PlayerController actor) => actor.CharacterController.bounds.min.y;

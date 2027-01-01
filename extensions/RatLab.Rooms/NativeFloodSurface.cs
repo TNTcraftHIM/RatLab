@@ -30,6 +30,14 @@ internal static class NativeFloodSurface
     // 真浪太平，灯下看不出棱面。只在法线上放大，待试玩。
     private const float Facet = 8f;
 
+    // 从水上往下看，水底的东西随波轻轻晃。Ripple 是波纹的强弱，Thick 是光在水里折过多长一段（米），两样越大晃得越远。
+    // 折射率真水是 1.33，调低到 1.1：斜看 45 度时水底整体只偏约 7 厘米，厨师伸手抓鼠还是指哪抓哪。
+    // Clear 是水面有多光滑。低了水底发糊，高了灯的倒影碎成一块块白斑。练习副本里拍照比出来的，都待试玩。
+    private const float Ripple = 2f, Index = 1.1f, Thick = .8f, Clear = .92f;
+    // 法线贴图和水深贴图共用坐标：横向 8 米、纵向 1 米水深一循环。每道波横向、纵向各几个来回，都取整数，接缝才看不见。
+    private static readonly (int Across, int Along, float Shift)[] Ripples = { (5, 9, 0f), (-7, 14, 1.3f), (9, -6, 2.6f), (3, 19, 4.1f) };
+    private const int RippleSize = 256;
+
     // 按水深上色的贴图：横向 8 米一循环，纵向 1 米水深。
     private const int DepthWide = 1024, DepthTall = 1024;
     private const float DepthRepeat = 8f, Drift = .015f;
@@ -48,9 +56,10 @@ internal static class NativeFloodSurface
     private static Mesh _waterMesh, _foamMesh;
     private static readonly Vector3[] Grid = new Vector3[(Columns + 1) * (Rows + 1)];
     private static readonly Vector3[] Points = new Vector3[Columns * Rows * 6], Normals = new Vector3[Columns * Rows * 6];
+    private static readonly Vector4[] Tangents = Enumerable.Repeat(new Vector4(1f, 0f, 0f, 1f), Columns * Rows * 6).ToArray();
     private static readonly Vector2[] Spots = new Vector2[Columns * Rows * 6], Floats = new Vector2[Columns * Rows * 6];
     private static Material _water, _foam;
-    private static Texture2D _depths, _rings;
+    private static Texture2D _depths, _rings, _ripples;
     private static float _time, _ringed;
     private static readonly bool[] Solid = new bool[Wide * Tall];
     private static int _row;
@@ -71,6 +80,7 @@ internal static class NativeFloodSurface
         _water.SetColor("_BaseColor", new Color(Sheen, Sheen, Sheen));
         _water.SetColor("_EmissiveColor", new Color(WaterGlow, WaterGlow, WaterGlow));
         _water.SetTextureScale(BaseMap, new Vector2(1f / DepthRepeat, 1f));
+        Refract();
         _foam.SetTextureScale(BaseMap, new Vector2(1f / (East - West), 1f / (North - South)));
         _foam.SetTextureOffset(BaseMap, new Vector2(-West / (East - West), -South / (North - South)));
 
@@ -115,12 +125,12 @@ internal static class NativeFloodSurface
 
     internal static void Reset()
     {
-        foreach (var made in new Object[] { _waterMesh, _foamMesh, _water, _foam, _depths, _rings })
+        foreach (var made in new Object[] { _waterMesh, _foamMesh, _water, _foam, _depths, _rings, _ripples })
             if (made)
                 Object.Destroy(made);
         _waterMesh = _foamMesh = null;
         _water = _foam = null;
-        _depths = _rings = null;
+        _depths = _rings = _ripples = null;
     }
 
     internal static void Tick(float target)
@@ -186,6 +196,7 @@ internal static class NativeFloodSurface
         {
             mesh.SetVertices(Points);
             mesh.SetNormals(Normals);
+            mesh.SetTangents(Tangents);
         }
         _waterMesh.SetUVs(0, Floats);
         _foamMesh.SetUVs(0, Spots);
@@ -207,12 +218,55 @@ internal static class NativeFloodSurface
         copy.SetFloat("_Smoothness", .82f);
         copy.SetFloat("_ZWrite", 0f);
         copy.SetFloat("_TransparentZWrite", 0f);
-        // 鼠走到深处，水没过头，抬头也看得见水面。
+        // 两面都画，鼠在水下也看得见桌腿边的白沫。
         copy.SetFloat("_CullMode", 0f);
         copy.SetFloat("_CullModeForward", 0f);
         copy.SetFloat("_AlbedoAffectEmissive", 1f);
         copy.SetColor("_EmissiveColor", new Color(.12f, .12f, .12f));
         return copy;
+    }
+
+    // 这个构建里只有原版水洼和马桶水用到的那几种折射，开关要和水洼一模一样，少一个就没有效果。HDRP 的扭曲没有开。
+    private static void Refract()
+    {
+        _ripples = Bumps();
+        _water.EnableKeyword("_NORMALMAP");
+        _water.EnableKeyword("_REFRACTION_PLANE");
+        // 1 是平板那种折射。
+        _water.SetFloat("_RefractionModel", 1f);
+        _water.SetFloat("_Ior", Index);
+        _water.SetFloat("_Thickness", Thick);
+        _water.SetColor("_TransmittanceColor", Color.white);
+        _water.SetTexture("_NormalMap", _ripples);
+        _water.SetFloat("_NormalScale", Ripple);
+        _water.SetFloat("_Smoothness", Clear);
+        // 水色只画朝上的一面。从水底往上看，反光会白成一片，连眼前的厨师都挡住。
+        _water.SetFloat("_CullMode", (float)CullMode.Back);
+        _water.SetFloat("_CullModeForward", (float)CullMode.Back);
+    }
+
+    private static Texture2D Bumps()
+    {
+        var map = new Texture2D(RippleSize, RippleSize, TextureFormat.RGBA32, true, true)
+        {
+            name = "RatLab · Flood ripples",
+            hideFlags = HideFlags.DontSave,
+            wrapMode = TextureWrapMode.Repeat,
+            anisoLevel = 8
+        };
+        var pixels = new Color[RippleSize * RippleSize];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            float u = i % RippleSize / (float)RippleSize, v = i / RippleSize / (float)RippleSize;
+            var lean = Vector2.zero;
+            foreach (var (across, along, shift) in Ripples)
+                lean += new Vector2(across, along).normalized * Mathf.Cos(2f * Mathf.PI * (across * u + along * v) + shift);
+            var normal = new Vector3(lean.x / Ripples.Length, lean.y / Ripples.Length, 1f).normalized;
+            pixels[i] = new Color(normal.x * .5f + .5f, normal.y * .5f + .5f, normal.z * .5f + .5f, 1f);
+        }
+        map.SetPixels(pixels);
+        map.Apply(true, true);
+        return map;
     }
 
     // 岸边一道白沫，往里是一道道断开的浅色波纹，像画出来的水。水色先浅青，越深越沉。
@@ -226,7 +280,8 @@ internal static class NativeFloodSurface
             wrapModeV = TextureWrapMode.Clamp,
             anisoLevel = 8
         };
-        Color shallow = new(.46f, .90f, .86f, .30f), middle = new(.20f, .70f, .72f, .50f), deep = new(.10f, .50f, .58f, .66f),
+        // 水色要淡。老鼠走在水底，浓了厨师从上面看不见它。月光里的鼠和地板的亮度差，没水时是 31%，这一档 17%，浓到两倍半时只剩 10%。待试玩。
+        Color shallow = new(.46f, .90f, .86f, .12f), middle = new(.20f, .70f, .72f, .20f), deep = new(.10f, .50f, .58f, .26f),
             foam = new(.95f, 1f, 1f, .85f), ripple = new(.72f, .98f, .95f, .55f);
         // 每道波纹所在的水深，单位米。
         float[] ripples = { .026f, .07f, .12f, .17f, .22f, .28f, .34f, .40f, .46f, .52f, .58f, .64f, .71f, .78f };

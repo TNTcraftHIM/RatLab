@@ -37,10 +37,9 @@ internal static class NativeFloodLight
         group.SetParent(parent, false);
         NativeMoonlight.Shine(roots, group, "RatLab · Sea moon", MoonFrom, MoonColor, MoonStrength, MoonHaze);
         foreach (var at in SeaSpots)
-            NativeMoonlight.Lamp(roots, group, "RatLab · Sea window", at, SeaColor, SeaStrength, SeaRange);
+            Lamp(roots, group, "RatLab · Sea window", at, SeaStrength, SeaRange);
         foreach (var at in RippleSpots)
-            Ripples.Add(NativeMoonlight.Lamp(roots, group, "RatLab · Water glimmer", new Vector3(at.x, RippleHeight, at.y),
-                SeaColor, RippleStrength, RippleRange).transform);
+            Ripples.Add(Lamp(roots, group, "RatLab · Water glimmer", new Vector3(at.x, RippleHeight, at.y), RippleStrength, RippleRange));
         _profile = ScriptableObject.CreateInstance<VolumeProfile>();
         _profile.hideFlags = HideFlags.DontSave;
         _shadows = NativeMoonlight.Shadows(_profile);
@@ -51,6 +50,14 @@ internal static class NativeFloodLight
         volume.sharedProfile = _profile;
         _time = 0f;
         Tick();
+    }
+
+    // 只染色，不在水面上留倒影。波纹一弯，倒影就碎成一块块白斑，盖住水底的老鼠。
+    private static Transform Lamp(IReadOnlyList<GameObject> roots, Transform group, string name, Vector3 at, float strength, float range)
+    {
+        var lamp = NativeMoonlight.Lamp(roots, group, name, at, SeaColor, strength, range);
+        lamp.GetComponent<HDAdditionalLightData>().affectSpecular = false;
+        return lamp.transform;
     }
 
     // 两块水光慢慢来回，一趟约 12 秒，亮度不变，不会闪。

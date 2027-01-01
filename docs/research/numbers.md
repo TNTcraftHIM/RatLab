@@ -169,6 +169,8 @@
 | 宴厅两级跳台 0.68 和 1.36 米 | `NativeColossalBanquet.cs CatwalkTier1TopY` `NativeColossalBanquet.cs CatwalkTier2TopY` | 没有依据 · 在范围内 | 每级 0.68 米，在轻跳 0.49 和满跳 1.16 之间 | 还没实跳，要连跳两级 |
 | 沉船餐厅开局水边 z = 2、北墙水深 0.35 米，沉到底 z = −2.8、0.74 米，倾角 3 度到 3.7 度 | `NativeFloodedBistro.cs StartShore` `NativeFloodedBistro.cs StartDepth` `NativeFloodedBistro.cs EndShore` `NativeFloodedBistro.cs EndDepth` | 推算 | 壁炉处水深 0.17 米，低于木柴 0.231 米，火不会泡在水里。水深和倾角没有依据，只能试玩 | 重跑沉船检查，再问几个人晕不晕 |
 | 沉船餐厅从开局沉到底共 20 秒，四星局每项任务约 7 秒 | `NativeFloodedBistro.cs SinkSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看涨水时站在水边的人反应得过来吗 |
+| 沉船餐厅镜头在水下时整屏乘 (0.85, 0.97, 1.0)，变形强度 0.2，中心每 6 秒绕一圈，0.2 秒淡入淡出 | `NativeFloodUnder.cs Tint` `NativeFloodUnder.cs Bend` `NativeFloodUnder.cs SwayPeriod` `NativeFloodUnder.cs Fade` | 没有依据 · 只能试玩 | 练习副本里隔 1 秒拍两张比对，屏宽 1280 时画面边缘挪约 6 个像素，准星附近约 1 个 | 问几个人在深水里待一分钟晕不晕 |
+| 沉船餐厅水面折射率 1.1、厚 0.8 米，波纹强度 2，水色不透明度 0.12 到 0.26 | `NativeFloodSurface.cs Index` `NativeFloodSurface.cs Thick` `NativeFloodSurface.cs Ripple` `NativeFloodSurface.cs Depths` | 没有依据 · 只能试玩 | 真水是 1.33，调低后斜看 45 度时水底只偏约 7 厘米，抓鼠不偏。站着的厨师看月光里的鼠，和地板的亮度差没水时是 31%，这一档 17%，原来的浓水 10%。暗处的鼠没水时也只差 1～2 级亮度（满分 255），有没有水都难认 | 厨师在深水区找一只不动的鼠，和干地比用时 |
 | 打烊搬家坡高 0.99、宽 1.16 米 | `NativeClosingTime.cs RampHeight` `NativeClosingTime.cs RampWidth` | 没有依据 · 在范围内 | 低于原版 2 米摔晕高度。坡约 20°，跟失重厅的 19° 接近 | 厨师抱鼠走一遍 |
 | 没画完的餐厅每 24 秒两半对调，提前 2 秒预告 | `NativeUnfinishedDiner.cs HalfCycle` `NativeUnfinishedDiner.cs Warning` | 没有依据 · 只能试玩 | 24 秒厨师能走 77 米，鼠冲刺 40 米 | 看鼠是否只待在白的那半，厨师是否觉得被牵着走 |
 | 没画完的餐厅阶梯凳 0.60、1.20、1.78 米，瞭望椅座面 1.80 米 | `NativeUnfinishedDiner.cs Stretch` | 推算 | 每级不超过[走跳复核](../slot-review.md#15-与-16-号点的走跳)实跳过的 0.706 米，最高处低于[摔晕高度 2 米][规则]。两个主题自检量过高度，没实跳 | 老鼠连跳三级，再从桌面上椅子 |
