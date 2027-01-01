@@ -60,7 +60,7 @@ public sealed partial class TrioProbe
                 (hit ? Cook ? "抓住了！" : "厨师抓住了你" : Cook ? "空碗，鼠跑了！" : "厨师揭错了，你逃掉了！");
         return InHand && HandVisible && Visible(clock) && !clock.isTextTruncated && clock.text.EndsWith(" 秒") &&
             (Cook ? action.text == "走近碗，对准后按 E 揭开" && !Visible(hint) :
-                action.text == (_answer switch { 1 => "厨师左侧 · 1 号碗", 2 => "厨师正中 · 2 号碗", 3 => "厨师右侧 · 3 号碗", _ => null }) &&
+                action.text == (_answer switch { 1 => "你在 1 号碗，厨师左边", 2 => "你在 2 号碗，正中间", 3 => "你在 3 号碗，厨师右边", _ => null }) &&
                 Mathf.Abs(GameCamera.instance.Cam.fieldOfView - GameCamera.instance.FirstPersonRatFov) < .2f &&
                 Visible(hint) && !hint.isTextTruncated && !hint.isTextOverflowing &&
                 hint.text == (heldMove ? "松开方向键，别让碗动" : "你被赌徒选中了，别暴露你在哪个碗下"));
