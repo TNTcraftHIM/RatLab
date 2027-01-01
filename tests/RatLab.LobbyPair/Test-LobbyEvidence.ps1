@@ -101,12 +101,11 @@ foreach ($sample in 'odds-zero','odds-pair','odds-release','odds-restored') {
 }
 
 $fixtureLayouts = @{
-    7 = 'rooms.swap'; 8 = 'rooms.dining'; 9 = 'rooms.swap-dining'; 10 = 'rooms.central'; 11 = 'rooms.random-reorder'
-    12 = 'rooms.tables'; 13 = 'rooms.cross'; 14 = 'rooms.dispatch-layout'; 15 = 'rooms.east-layout'
+    7 = 'rooms.furniture-layout'; 11 = 'rooms.random-reorder'
     16 = 'rooms.open-kitchen-layout'; 17 = 'rooms.gravity-layout'; 18 = 'rooms.storm-layout'
     20 = 'rooms.mirror-layout'; 21 = 'rooms.flooded-layout'; 22 = 'rooms.closing-layout'; 23 = 'rooms.unfinished-layout'
 }
-$quickRooms = 16,17,14,15,7,8,9,10,12,13,18,20,21,22,23
+$quickRooms = 16,17,7,18,20,21,22,23
 
 function Get-FixtureMap([string]$StateCode, [int]$Opening) {
     $modeId = [int]::Parse($StateCode[0])
@@ -250,13 +249,14 @@ $expectedErrors = @{
     leakedDividerChoice = 'Wrong layout labels host-choice-tasks-only-4'
     wrongMapOrder = 'Wrong visible map order one-choice-tasks-only-2'
     guestBrowser = 'Editable guest row choice-tasks-only-2'
-    missingLastMap = 'Wrong display host-choice-combined-78 Button=• 15.'
+    missingLastMap = 'Wrong display host-choice-combined-64 Button=• 8.'
+    missingFurnitureDraw = 'one expected one record matching  OK shuffled furniture draw 7 code 24 layout 12'
     retiredManualRoom = 'Unexpected manual rooms one'
-    oldFloodedName = 'Wrong display one-choice-combined-24 ChoiceValue=Map/Sinking Bistro'
+    oldFloodedName = 'Wrong display one-choice-combined-17 ChoiceValue=Map/Sinking Bistro'
     wrongCheckCount = 'one expected one record matching  PASS checks='
 }
 # First visit and first step back from that room.
-$manualStepMap = @{ 18 = @(22, 31); 20 = @(23, 30); 21 = @(24, 29); 22 = @(25, 28); 23 = @(26, 27) }
+$manualStepMap = @{ 18 = @(15, 24); 20 = @(16, 23); 21 = @(17, 22); 22 = @(18, 21); 23 = @(19, 20) }
 foreach ($roomId in $manualStepMap.Keys) {
     $forward, $backward = $manualStepMap[$roomId]
     $expectedErrors["manualCode-$roomId"] = "one expected one record matching  OK manual room $roomId code "
@@ -303,18 +303,17 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         '房间布局< 30600 0 Layout', '房间布局> 30000 0 Layout', '餐厅布局> 00000 0 Mode',
         '地图来源< 20000 0 Mode', '拼房地图< 20040 0 Drawing', '拼房地图> 20000 0 Drawing',
         '地图来源> 00000 0 Mode', '餐厅布局> 111000 0 Room,Mode', '餐厅布局> 116000 0 Room',
-        'open 116000 1 -', '地图< 123000 3 Room', '地图> 116000 1 Room',
-        'next 116000 2 -', 'next 116000 3 -', 'next 116000 1 -',
-        'close 116000 0 -', 'open 116000 1 -', 'pick5 17000 0 Room',
-        'open 17000 1 -', '地图> 18000 2 Room', 'pick6 18000 0 -',
-        'open 18000 2 -', 'pick9 112000 0 Room', 'open 112000 2 -',
-        'next 112000 3 -', 'pick13 121000 0 Room', 'open 121000 3 -',
-        '餐厅布局< 111000 0 Room', '餐厅布局> 121000 0 Room', '餐厅布局> 10000 0 Room',
+        'open 116000 1 -', '地图< 123000 2 Room', '地图> 116000 1 Room',
+        'next 116000 2 -', 'next 116000 1 -',
+        'close 116000 0 -', 'open 116000 1 -', 'pick5 120000 0 Room',
+        'open 120000 1 -', '地图> 121000 2 Room', 'pick6 121000 0 -',
+        'open 121000 2 -', 'pick7 122000 0 Room', 'open 122000 2 -',
+        '餐厅布局< 111000 0 Room', '餐厅布局> 122000 0 Room', '餐厅布局> 10000 0 Room',
         '扩建房间< 16000 0 Room', '扩建房间> 10000 0 Room', '餐厅布局> 30000 0 Mode',
-        '餐厅布局> 00000 0 Mode', '餐厅布局> 111000 0 Room,Mode', '餐厅布局> 121000 0 Room',
-        'open 121000 3 -', '地图来源> 221000 0 Mode', '地图来源< 021000 0 Mode',
-        '餐厅布局> 111000 0 Room,Mode', '餐厅布局> 121000 0 Room', 'open 121000 3 -',
-        'next 121000 1 -', 'pick1 116000 0 Room', '餐厅布局> 10000 0 Room',
+        '餐厅布局> 00000 0 Mode', '餐厅布局> 111000 0 Room,Mode', '餐厅布局> 122000 0 Room',
+        'open 122000 2 -', '地图来源> 222000 0 Mode', '地图来源< 022000 0 Mode',
+        '餐厅布局> 111000 0 Room,Mode', '餐厅布局> 122000 0 Room', 'open 122000 2 -',
+        'next 122000 1 -', 'pick1 116000 0 Room', '餐厅布局> 10000 0 Room',
         '餐厅布局> 30000 0 Mode', '餐厅布局> 00000 0 Mode'
     )
     foreach ($state in 'tasks-only','neither','roles-only','combined') {
@@ -633,10 +632,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         if ($maps) {
             $rows += "OK channel ratlab.rooms.7.$version",'OK host drawing navigation preserves selections',
                 'OK random overhaul draw 0 code 25','OK random overhaul draw 1 code 26',
-                'OK manual room 7 code 17 layout 1','OK manual room 8 code 18 layout 2',
-                'OK manual room 9 code 19 layout 3','OK manual room 10 code 20 layout 4',
-                'OK manual room 12 code 21 layout 8','OK manual room 13 code 22 layout 9',
-                'OK manual room 14 code 23 layout 11','OK manual room 15 code 24 layout 12',
+                'OK shuffled furniture draw 0 code 17 layout 1','OK shuffled furniture draw 1 code 18 layout 2',
+                'OK shuffled furniture draw 2 code 19 layout 3','OK shuffled furniture draw 3 code 20 layout 4',
+                'OK shuffled furniture draw 4 code 21 layout 8','OK shuffled furniture draw 5 code 22 layout 9',
+                'OK shuffled furniture draw 6 code 23 layout 11','OK shuffled furniture draw 7 code 24 layout 12',
+                'OK manual room 7 code 17 layout 1',
                 'OK manual room 16 code 25 layout 13','OK manual room 17 code 26 layout 15',
                 'OK manual room 18 code 27 layout 17',
                 'OK manual room 20 code 29 layout 22','OK manual room 21 code 30 layout 23',
@@ -1024,8 +1024,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'missingArmCheck' { $rows = $rows -cnotmatch '^OK first reset click only arms' }
                 'noReleaseButton' { $rows = $rows.Replace(" | Button=$($catalog['odds.release'][0] -f '死神')",'') }
                 'quickSelectionWrites' { $rows = $rows.Replace('action=pick6 page=0 writes=0','action=pick6 page=0 writes=1') }
-                'wrongQuickPage' { $rows = $rows.Replace('choice-combined-78 action=地图< page=3','choice-combined-78 action=地图< page=1') }
-                'missingLastMap' { $rows = $rows.Replace(" | Button=• 15. $(Get-LobbyLabel 'rooms.unfinished-layout')",'') }
+                'wrongQuickPage' { $rows = $rows.Replace('choice-combined-64 action=地图< page=2','choice-combined-64 action=地图< page=1') }
+                'missingLastMap' { $rows = $rows.Replace(" | Button=• 8. $(Get-LobbyLabel 'rooms.unfinished-layout')",'') }
                 'staleMapBullet' { $rows = $rows.Replace('Button=• 6. ','Button=6. ') }
             }
         } else {
@@ -1092,7 +1092,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'missingGuestExpand' { $rows = $rows -cnotmatch '^OK guest expanded ' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
                 'unloadedAdvanced' { $rows += "OK channel $advancedChannel" }
-                'missingBrowseGuard' { $rows = $rows -cnotmatch 'browser navigation without edits choice-combined-88$' }
+                'missingBrowseGuard' { $rows = $rows -cnotmatch 'browser navigation without edits choice-combined-73$' }
+                'missingFurnitureDraw' { $rows = $rows -cnotmatch '^OK shuffled furniture draw 7 code 24 layout 12$' }
                 'retiredManualRoom' { $rows += 'OK manual room 19 code 28 layout 21' }
                 'oldFloodedName' { $rows = $rows.Replace('ChoiceValue=Map/Sinking Bistro','ChoiceValue=Map/Flooded Bistro') }
                 "manualCode-$faultRoom" { $rows = $rows.Replace("room $faultRoom code $($faultRoom + 9)","room $faultRoom code 26") }
@@ -1155,7 +1156,7 @@ foreach ($roomId in $manualStepMap.Keys) {
 foreach ($fault in 'lostMapCompression','oldRooms','reversedMapWrites','missingRoomWrite','dividerWritesMode',
     'guestEditableChoice','visibleLayoutDivider','visibleChallengeDivider','leakedDividerChoice','wrongMapOrder',
     'guestBrowser','quickSelectionWrites','missingBrowseGuard','wrongQuickPage','staleMapBullet',
-    'missingLastMap','retiredManualRoom','oldFloodedName') {
+    'missingLastMap','missingFurnitureDraw','retiredManualRoom','oldFloodedName') {
     Test-LobbySample maps $fault
 }
 
