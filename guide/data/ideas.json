@@ -376,11 +376,11 @@
     "query": "刀",
     "status": "进阶",
     "play": "任务揭晓后，叼刀靠近面粉袋，对准袋子按使用键（默认 E）。简单、中等、困难分别要割开 2、3、4 袋。同一袋只算一次，割完就换下一袋。",
-    "counter": "每割开一袋，厨师都会收到位置警报。袋子周围 1.5 米内的活鼠都会变白，15 秒后恢复。进水能提前洗掉面粉，地上不会留下白脚印。",
+    "counter": "每割开一袋，厨师都会收到位置警报。袋子周围 1.5 米内的活鼠都会变白，15 秒后恢复。进水能提前洗掉面粉。",
     "source": "RatLab.Advanced / ServiceTask.Draw · FlourTask.TryPrepare · FlourTask.CanCut · FlourTask.Receive · FlourDust.Burst · FlourDust.Wet · ServiceAlerts.Report"
   },
   {
-    "name": "烧餐巾",
+    "name": "把纸团烧掉",
     "title": "烧餐巾 · 扩展任务池",
     "query": "打火机",
     "status": "进阶",

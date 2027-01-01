@@ -168,7 +168,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     [16, 17, 7, 18, 20, 21, 22, 23], "manual map order");
   assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「任务异化」|想玩短局请把两项都关掉|只要其中一项仍开着/);
   assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两三四五六]项都关只抽原版|默认选中 (?!7\/7 项)\d+\/\d+ 项|\b0[–～]9\b|五种扩建/);
-  assert.match(shown, /割面粉袋.*叼刀.*不同的面粉袋.*2、3、4.*15 秒.*水.*洗掉.*脚印/);
+  assert.match(shown, /割面粉袋.*叼刀.*不同的面粉袋.*2、3、4.*附近的鼠变白.*15 秒.*水.*洗掉/);
   assert.match(shown, /烧餐巾.*叼纸团.*点燃的.*蜡烛.*叼打火机.*餐桌上的纸团.*2、3、4.*回头点灯/);
   assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容/);
   assert.doesNotMatch(text, /牧羊人[^。]*与内鬼换位|内鬼叼着的东西留在原地|策反与换位|ShepherdSwap|内鬼换位时限/);
@@ -419,15 +419,16 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(rows.find(row => row.id === "Throwable").detail, /未见挂载.*左键/);
   assert.match(rows.find(row => row.id === "Interact_LMB").detail, /左键.*开枪.*下毒/);
   const taskNames = ideas.filter(card => classify(card) === "任务异化").map(card => card.name);
-  assert.deepEqual(taskNames, ["让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "去洗手间抽纸", "回头点灯", "用刀割开不同的面粉袋", "烧餐巾", "随机任务点", "随机复活法阵", "随机电话号码", "任务锁定"]);
+  assert.deepEqual(taskNames, ["让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "去洗手间抽纸", "回头点灯", "用刀割开不同的面粉袋", "把纸团烧掉", "随机任务点", "随机复活法阵", "随机电话号码", "任务锁定"]);
   const relight = task("回头点灯");
   assert.equal(relight.query, "熄灭餐桌蜡烛");
   assert.match(relight.play, /空手吹灭.*长桌.*两支蜡烛.*叼打火机.*这两支/);
   assert.match(relight.counter, /原版吹蜡烛任务.*不会抽到/);
   const flour = task("用刀割开不同的面粉袋");
   assert.match(flour.play, /叼刀.*按.*E.*2、3、4.*同一袋/);
-  assert.match(flour.counter, /变白.*15 秒.*水.*洗掉.*脚印/);
-  const napkins = task("烧餐巾");
+  assert.match(flour.counter, /1\.5 米内的活鼠都会变白.*15 秒.*水.*洗掉/);
+  const napkins = task("把纸团烧掉");
+  assert.equal(napkins.title, "烧餐巾 · 扩展任务池");
   assert.match(napkins.play, /叼纸团.*点燃的.*蜡烛.*E.*叼打火机.*餐桌上的纸团.*E.*2、3、4/);
   assert.match(napkins.counter, /回头点灯/);
   assert.match(ideas.find(row => row.name === "随机复活法阵").counter, /五支蜡烛.*只改变位置，全队仍共享 3 次/);
