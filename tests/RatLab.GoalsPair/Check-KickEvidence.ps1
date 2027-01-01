@@ -81,12 +81,18 @@ function Test-KickRecords {
                 foreach ($stage in 'cancel','first','second','zero','done') {
                     if ($stage -eq 'second' -and $goal -eq 'computer') { continue }
                     $step = "goal=$goal stage=$stage"
+                    $submits = $stage -in 'first','second'
                     if ($chef) {
                         $bar = $stage -notin 'zero','done'
-                        $use = Read-KickRecord "KICK_USE $step heldMs=(?<ms>[1-9]\d*) bar=$bar"
+                        $use = Read-KickRecord "KICK_USE $step heldMs=(?<ms>[1-9]\d*) bar=$bar atMs=(?<sent>-1|\d+)"
+                        $minHold = if ($stage -eq 'first') { 2100 } else { 1100 }
                         if (($stage -eq 'cancel' -and [int]$use.ms -ge 1000) -or
-                            ($stage -ne 'cancel' -and [int]$use.ms -lt 1100)) {
+                            ($stage -ne 'cancel' -and [int]$use.ms -lt $minHold)) {
                             throw "Wrong hold duration $step."
+                        }
+                        if (($submits -and ([int]$use.sent -lt 1000 -or [int]$use.sent -gt [int]$use.ms)) -or
+                            (!$submits -and [int]$use.sent -ne -1)) {
+                            throw "Wrong kick submission $step."
                         }
                     }
                     # The rat finishes the goal before the final attempt. Only positive losses spend a kick.
@@ -98,7 +104,11 @@ function Test-KickRecords {
                         if ($loss -gt 0) { $count++ }
                     }
                     $visible = if ($server -or $chef) { $count } else { 0 }
-                    $null = Read-KickRecord "KICK_SAMPLE $step before=$before after=$progress count=$visible stars=$(3-$points) points=$points"
+                    $request = [int]($submits -and $server -and !$chef)
+                    $ack = [int]($submits -and !$server -and $chef)
+                    $previous = if ($submits -and ($server -or $chef)) { $count - 1 } else { -1 }
+                    $null = Read-KickRecord "KICK_SAMPLE $step before=$before after=$progress count=$visible stars=$(3-$points) points=$points requests=$request previous=$previous counts=$ack"
+                    $null = Get-ExpandedRecord "^OK one completion per successful kick $goal-$stage$"
                     $null = Get-ExpandedRecord "^OK score protection $goal-$stage$"
                     if ($goal -eq 'computer' -and $stage -ne 'done') {
                         $null = Get-ExpandedRecord "^OK same question after computer-$stage$"
@@ -106,7 +116,7 @@ function Test-KickRecords {
                 }
             }
         }
-        $requests = if ($server -and $round -eq 4) { 12 } elseif ($server -and $round -eq 6) { 4 } else { 0 }
+        $requests = if ($server -and $round -eq 4) { 4 } elseif ($server -and $round -eq 6) { 1 } else { 0 }
         $counts = if (!$server -and $round -eq 4) { 4 } elseif (!$server -and $round -eq 6) { 1 } else { 0 }
         $frames = if ($server) { '0' } else { '[1-9]\d*' }
         $null = Read-KickRecord "KICK_WIRE requests=$requests counts=$counts frames=$frames invalid=0"
