@@ -23,7 +23,7 @@ internal static partial class NativeHud
     private static int _lockSeconds;
     internal static RectTransform LockPanel => _goalLock ? _goalLock.rectTransform : null;
     private static InteractElement _prompt;
-    private static StatusLine _result, _boost, _immunity, _injury, _hunt, _huntCost, _echo, _cageMove, _silent, _warden;
+    private static StatusLine _result, _boost, _immunity, _injury, _hunt, _huntCost, _cageMove, _silent, _warden;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Unavailable, bool Interacting,
@@ -223,7 +223,6 @@ internal static partial class NativeHud
         _silent = new StatusLine("Silent");
         _hunt = new StatusLine("Hunt", danger: true);
         _huntCost = new StatusLine("HuntCost");
-        _echo = new StatusLine("Echo", danger: true);
         _cageMove = new StatusLine("CageMove");
         // 跟着原版的任务清单走，它说的是清单上的任务，离开清单就看不懂了。
         _goalLock = HudArt.Row(HudArt.Rect(screen.transform, "RatLab Goal Lock", HudArt.Left, 10, -10, 396, HudArt.RowHeight));
@@ -552,11 +551,9 @@ internal static partial class NativeHud
             (knownInCage ?? localRat.IsInCage());
         if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
             cue = Cue.None;
-        int heard = localRat && cue == Cue.Detected ? Mathf.CeilToInt(signal) : 0;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,
             inCage ? 0 : hunt, boosted, server);
-        _echo.Draw(ref top, heard > 0 ? "listen.risk" : null);
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
         // 左下只排个人状态。任务倒计时随左上清单移动。
