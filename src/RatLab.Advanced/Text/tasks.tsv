@@ -69,6 +69,16 @@ paper.short	去洗手间抽纸 {0}/{1}	Pull paper towels in the restroom {0}/{1}
 paper.pull	抽纸 {0}/{1}	Pull paper {0}/{1}
 paper.ready	洗手间的纸抽够了 {0}/{1}	Enough paper towels pulled {0}/{1}
 paper.complete	{0}抽走了最后一张纸！	{0} pulled the last paper towel!
+flour.plan	割面粉袋 {0}/{1} · 叼刀对准不同的面粉袋，按使用键割开。周围会变白	Cut flour sacks {0}/{1} · Hold a knife, aim at different sacks and press Use. Flour turns the area white.
+flour.short	用刀割开不同的面粉袋 {0}/{1}	Cut different flour sacks with a knife {0}/{1}
+flour.cut	割开面粉袋	Cut flour sack
+flour.ready	面粉袋已割开 {0}/{1}	Flour sacks cut {0}/{1}
+flour.complete	{0}割开了最后一袋面粉！	{0} cut open the last flour sack!
+napkins.plan	烧餐巾 {0}/{1} · 叼纸团对准点燃的蜡烛，或叼打火机对准餐桌上的纸团，按使用键点燃	Burn napkins {0}/{1} · Hold a paper ball to a lit candle or aim a lighter at a paper ball on a dining table. Press Use.
+napkins.short	烧餐巾 {0}/{1}	Burn napkins {0}/{1}
+napkins.burn	烧纸团	Burn paper ball
+napkins.ready	餐巾已烧完 {0}/{1}	Napkins burned {0}/{1}
+napkins.complete	{0}烧掉了最后一团纸！	{0} burned the last paper ball!
 layout.nest	鼠窝	Rat nest
 layout.pill	安眠药起点 · {0}	Pill starts in {0}
 layout.tape	录像带起点 · {0}	Tape starts in {0}

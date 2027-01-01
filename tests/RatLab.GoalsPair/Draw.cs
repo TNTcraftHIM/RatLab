@@ -25,17 +25,18 @@ public sealed partial class TrioProbe
         { GameGoal.PushBottle, GameGoal.RingBell, Pour, GameGoal.HackComputer };
     // The first three stock picks each remove one candidate. Put the restroom
     // conflict last so the native exclusion list needs no probe-side emulation.
-    private static GameGoal Reserve => PaperRound ? GameGoal.HackComputer : GameGoal.ClogToiletMale;
+    private static GameGoal Reserve => KitchenScenario || PaperRound ? GameGoal.HackComputer : GameGoal.ClogToiletMale;
     private static GameGoal[] ServiceStock => new[] { GameGoal.ChewCables, GameGoal.RingBell, GameGoal.PushBottle, Reserve };
     private static readonly GameGoal[] NativeStock =
         { GameGoal.PushBottle, GameGoal.ChewCables, GameGoal.OpenSafe, GameGoal.HackComputer };
     private static GameGoal[] Stock => KickScenario ? KickStock : Native ? NativeStock : SinkScenario ? SinkStock : ThirdCard ? ThirdStock : ServiceStock;
-    private static GameGoal[] Expected => RelightScenario ? RelightDeck : CandleScenario ? CandleDeck : PourScenario ? PourDeck : SinkScenario ? SinkDeck :
+    private static GameGoal[] Expected => KitchenScenario ? new[] { Flour, Napkins, GameGoal.PushBottle, GameGoal.HackComputer } :
+        RelightScenario ? RelightDeck : CandleScenario ? CandleDeck : PourScenario ? PourDeck : SinkScenario ? SinkDeck :
         new[] { Ovens, PaperRound ? Toilets : GameGoal.RingBell, GameGoal.PushBottle, Reserve };
     private static bool _drawing;
     private static int _stockDraws, _draws;
     private static readonly ulong[] Papers = new ulong[8];
-    private static int PoolMask => RelightScenario ? 128 : 3;
+    private static int PoolMask => KitchenScenario ? 1536 : RelightScenario ? 128 : 3;
     private static Type _supplyType;
     private static int _poolSeed, _poolSize, _clogCalls;
     private static bool _canClog, _poolVerified;
@@ -66,8 +67,19 @@ public sealed partial class TrioProbe
             Set("GoalPriority", PriorityOpening);
             Set("GoalRelight", RelightScenario);
             Set("GoalPaper", false);
-            Set("GoalOvens", !RelightScenario);
-            Set("GoalToilets", !RelightScenario);
+            Set("GoalOvens", !RelightScenario && !KitchenScenario);
+            Set("GoalToilets", !RelightScenario && !KitchenScenario);
+            if (KitchenScenario)
+            {
+                Set("GoalLock", false);
+                foreach (string key in new[] { "GoalFlour", "GoalNapkins" })
+                {
+                    if (!config.TryGetEntry<bool>("Match", key, out var option) || !(bool)option.DefaultValue)
+                        throw new InvalidOperationException("Missing kitchen goal default " + key);
+                    option.Value = (bool)option.DefaultValue;
+                }
+                Require((int)Read(Read(plugin, "_settings"), "GoalLockSeconds") == 0, "kitchen goals use their enabled defaults");
+            }
         }
         finally { config.SaveOnConfigSet = persist; }
         var settings = Read(plugin, "_settings");
@@ -211,7 +223,8 @@ public sealed partial class TrioProbe
             }
             throw new InvalidOperationException("Could not keep all three native slots.");
         }
-        _stockPaper = NearbyPapers();
+        if (!KitchenScenario)
+            _stockPaper = NearbyPapers();
         _poolSize = game.GetPickableGoals().Count;
         for (int seed = 1; seed < 250000; seed++)
         {
@@ -241,6 +254,12 @@ public sealed partial class TrioProbe
     {
         if (Native)
             return;
+        if (KitchenScenario)
+        {
+            Require(Deck().SequenceEqual(Expected), "real draw opens both kitchen tasks");
+            _poolVerified = true;
+            return;
+        }
         if (SinkScenario)
         {
             Require(Deck().SequenceEqual(SinkDeck) && _clogCalls == 0, "priority adds faucets to the second slot after a miss");

@@ -499,12 +499,12 @@ public enum GoalDifficulty { Easy, Medium, Hard }
 public sealed class GameDifficultySettings
 {
     public float BeerTapOpenTime, SinkOverflowTime;
-    public int BellRingAmount, ComputerPuzzleCount;
+    public int BellRingAmount, ComputerPuzzleCount, ToiletClogAmount;
     private static readonly GameDifficultySettings[] Presets =
     {
-        new() { BeerTapOpenTime = 30, SinkOverflowTime = 10, BellRingAmount = 10, ComputerPuzzleCount = 3 },
-        new() { BeerTapOpenTime = 45, SinkOverflowTime = 15, BellRingAmount = 15, ComputerPuzzleCount = 4 },
-        new() { BeerTapOpenTime = 60, SinkOverflowTime = 20, BellRingAmount = 20, ComputerPuzzleCount = 6 }
+        new() { BeerTapOpenTime = 30, SinkOverflowTime = 10, BellRingAmount = 10, ComputerPuzzleCount = 3, ToiletClogAmount = 2 },
+        new() { BeerTapOpenTime = 45, SinkOverflowTime = 15, BellRingAmount = 15, ComputerPuzzleCount = 4, ToiletClogAmount = 3 },
+        new() { BeerTapOpenTime = 60, SinkOverflowTime = 20, BellRingAmount = 20, ComputerPuzzleCount = 6, ToiletClogAmount = 4 }
     };
     public static GameDifficultySettings Current => Presets[(int)GameManager.instance.GoalDifficultyVar.Value];
 }

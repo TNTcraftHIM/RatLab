@@ -293,6 +293,9 @@ public class PlayerController : Behaviour
     public List<Interactable> LastInteractedInteractables = new();
     public Interactable CurrentInteractable;
     public Interactable GetCurrentInteractable() => CurrentInteractable;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    protected bool InteractWithHoldingObject() => !PossibleInteractables.Any(item => item.UseableWhileHoldingItem);
+    public bool UsesHeldObject() => InteractWithHoldingObject();
     public int ProcessedTargets;
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected void PerformInteractions()
@@ -430,19 +433,27 @@ public class PickUpInteractable : Interactable
     public T[] GetComponentsInChildren<T>() where T : Component => Parts as T[];
     public RatEatable Food;
     public GunInteractable Gun;
+    public Cloggable Paper;
+    public override bool UseableWhileHoldingItem => false;
     public bool TryGetComponent<T>(out T value) where T : class =>
         (value = Food as T ?? Gun as T ?? Gun?.Reload as T ?? Gun?.Body as T ?? Gun?.Sync as T ??
-            Bowl as T ?? Trap as T ?? Body as T ?? transform.Sync as T) != null;
+            Bowl as T ?? Trap as T ?? Body as T ?? Paper as T ?? transform.Sync as T) != null;
     public bool HoldableByRat = true, HoldableByChef = true;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public override bool CanBeInteractedBy(PlayerController po) =>
         po && !po.HeldObject && (po is RatController ? HoldableByRat : po is ChefController && HoldableByChef);
     public string ItemId;
     public PlayerController LastHeldBy;
-    public void DespawnServerRpc()
+    // The stock despawn hides the pickup without dropping it or clearing its holder.
+    public void DespawnServerRpc(bool createSmoke = true)
     {
-        if (IsServer)
-            IsSpawned = false;
+        if (!IsServer || !NetworkManager.IsListening)
+            return;
+        IsSpawned = false;
+        gameObject.SetActive(false);
+        var spawned = NetworkManager.SpawnManager.SpawnedObjects;
+        if (spawned.TryGetValue(NetworkObjectId, out var obj) && obj.Child == this)
+            spawned.Remove(NetworkObjectId);
     }
     public Vector3 holdOffset;
     public Transform HoldPosition;
@@ -988,6 +999,7 @@ public abstract class Interactable : Behaviour
     public V<NetworkBehaviourReference> InteractingPlayerVar = new();
     public PlayerController InteractingPlayer => InteractingPlayerVar.Value.TryGet(out PlayerController actor) ? actor : null;
     public virtual InteractionKey InteractionKey => InteractionKey.Use;
+    public virtual bool UseableWhileHoldingItem => true;
     public virtual InteractionType InteractionType => InteractionType.Instant;
     public virtual float InteractionTime => 5;
     public virtual bool ResetOnStart => true;

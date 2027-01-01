@@ -1,0 +1,222 @@
+using System;
+using System.Linq;
+using RatLab.Advanced;
+using Unity.Netcode;
+using UnityEngine;
+
+internal static partial class Scenarios
+{
+    private static void CheckKitchenGoals()
+    {
+        var presets = new[] { "Enabled", "Tasks", "ExpandedGoals", "GoalPriority", "GoalLock", "GoalOvens",
+            "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight", "GoalFlour", "GoalNapkins" }
+            .Select(MatchOption).ToArray();
+        var saved = presets.Select(option => option.Value).ToArray();
+        var scene = (TaskScene.Candles, TaskScene.Pickups, TaskScene.Paper, GunRange.Objects, Physics.Surfaces);
+        var settings = (Game.GoalDifficultyVar.Value, SokLoc.instance.CurrentLanguage, UnityEngine.Random.PickLast);
+        var objects = Net.SpawnManager.SpawnedObjects;
+        var candle = StockCandle(4102, false);
+        var knife = new PickUpInteractable { ItemId = "knife", NetworkObjectId = 6210 };
+        var lighter = StockLighter();
+        var paper = Enumerable.Range(6220, 4).Select(id => new Cloggable((ulong)id)).ToArray();
+        try
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 3);
+            Game.GoalDifficultyVar.Value = GoalDifficulty.Medium;
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            foreach (var option in presets)
+                option.Value = false;
+            MatchOption("Tasks").Value = MatchOption("ExpandedGoals").Value = true;
+            var sacks = new Collider[4];
+            for (int i = 0; i < sacks.Length; i++)
+            {
+                string name = i == 0 ? "flour_sack" : $"flour_sack ({i})";
+                var prop = TaskScene.Props[name] = new GameObject(name);
+                prop.transform.position = new Vector3(i * 2, .5f, .4f);
+                sacks[i] = prop.AddComponent<Collider>();
+                sacks[i].bounds = new Bounds(prop.transform.position, Vector3.one * .1f);
+            }
+            TaskScene.Pickups = new[] { knife, lighter };
+            TaskScene.Paper = paper;
+            TaskScene.Candles = new[] { candle, StockCandle(4103, false) };
+            objects.Add(candle.NetworkObjectId, new NetworkObject { Child = candle });
+            foreach (var tag in paper)
+                objects.Add(tag.Item.NetworkObjectId, tag.Item.NetworkObject);
+            CheckKitchenDraws(knife);
+            BeginServiceRound(Flour, Napkins, GameGoal.RingBell, GameGoal.HackComputer);
+            CheckFlourCuts(knife, sacks);
+            CheckNapkinBurns(candle, lighter, paper);
+
+            // A role round must also send the same request through a guest's real interaction.
+            MatchOption("Enabled").Value = true;
+            BeginServiceRound(Flour, GameGoal.OpenSafe, GameGoal.PlayTape);
+            Require(Last(Fighter).TaskProgress == 0 && UiProbe.FlourStatus == 0, "new kitchen goals start clean");
+            AimAtSack(Fighter, sacks[1]);
+            knife.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
+            byte[] request = KitchenPacket(1, Fighter, 1, knife);
+            AsGuest(Fighter, messages =>
+            {
+                UseKitchen(Fighter, "割开面粉袋");
+                var sent = messages.Sent.Single();
+                Require(sent.Id == 0 && sent.Channel == TestProtocol.Channel && sent.Bytes.SequenceEqual(request) &&
+                    UiProbe.FlourStatus == 0, "the guest requests the aimed sack without cutting it locally");
+            });
+        }
+        finally
+        {
+            EnterLobby(Time.time + 1);
+            objects.Remove(candle.NetworkObjectId);
+            foreach (var tag in paper)
+                objects.Remove(tag.Item.NetworkObjectId);
+            TaskScene.ClearProps();
+            (TaskScene.Candles, TaskScene.Pickups, TaskScene.Paper, GunRange.Objects, Physics.Surfaces) = scene;
+            (Game.GoalDifficultyVar.Value, SokLoc.instance.CurrentLanguage, UnityEngine.Random.PickLast) = settings;
+            for (int i = 0; i < presets.Length; i++)
+                presets[i].Value = saved[i];
+            Game.SetGoals();
+        }
+    }
+
+    private static void CheckKitchenDraws(PickUpInteractable knife)
+    {
+        var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.HackComputer };
+        var flour = MatchOption("GoalFlour");
+        var napkins = MatchOption("GoalNapkins");
+        var relight = MatchOption("GoalRelight");
+        var priority = MatchOption("GoalPriority");
+        UnityEngine.Random.PickLast = false;
+        BeginServiceRound(original);
+        Require(Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)), "no kitchen entry without its switch");
+        flour.Value = true;
+        knife.IsSpawned = false;
+        BeginServiceRound(original);
+        Require(!Game.ChosenGoalsContains(Flour), "sacks without a usable knife stay out of the draw");
+        knife.IsSpawned = true;
+        foreach (var goal in new[] { Flour, Napkins })
+        {
+            flour.Value = goal == Flour;
+            napkins.Value = goal == Napkins;
+            foreach (bool promote in new[] { false, true })
+            {
+                priority.Value = UnityEngine.Random.PickLast = promote;
+                BeginServiceRound(original);
+                Require(Game.ChosenGoals.SequenceEqual(new[] { (int)original[0], (int)goal, (int)original[2], (int)original[3] }) &&
+                    Game.RestaurantRatingVar.Value == 3, $"kitchen goal {goal} respects the opening budget with priority {promote}");
+            }
+        }
+        priority.Value = UnityEngine.Random.PickLast = false;
+        relight.Value = true;
+        BeginServiceRound(original);
+        Require(Game.ChosenGoalsContains(Relight) && !Game.ChosenGoalsContains(Napkins),
+            "a relight draw keeps napkins out of the same round");
+        relight.Value = false;
+        flour.Value = true;
+    }
+
+    private static byte[] KitchenPacket(byte action, RatController rat, ulong target, PickUpInteractable held) =>
+        ActionPacket(new KitchenRequest { Action = action, Actor = rat.NetworkObjectId, Target = target, Held = held.NetworkObjectId });
+
+    private static void UseKitchen(RatController rat, string label, Interactable target = null)
+    {
+        var choices = rat.PossibleInteractables;
+        choices.Clear();
+        if (target)
+        {
+            Require(target.CanBeInteractedBy(rat), $"native target admits {label}");
+            choices.Add(target);
+        }
+        Require(!rat.UsesHeldObject() && choices.Count == 1 && choices[0].CanBeInteractedBy(rat) &&
+            choices[0].GetText(rat) == label, $"the use key offers {label} before dropping the held item");
+        var action = choices[0];
+        int starts = action.Starts;
+        action.StartInteract(rat);
+        Require(action.Starts == starts + 1, $"the native interaction starts {label}");
+        action.CompleteInstantInteraction(rat);
+        choices.Clear();
+    }
+
+    private static void AimAtSack(RatController rat, Collider sack)
+    {
+        rat.FirstPersonCameraPosition.forward = Vector3.forward;
+        rat.FirstPersonCameraPosition.position = rat.CharacterController.transform.position =
+            sack.bounds.center - Vector3.forward * .4f;
+        GunRange.Objects = new[] { sack };
+    }
+
+    private static void CheckFlourCuts(PickUpInteractable knife, Collider[] sacks)
+    {
+        AimAtSack(Runner, sacks[2]);
+        knife.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        UseKitchen(Runner, "割开面粉袋");
+        Tick(Time.time + .5f);
+        Require(TaskProgress.Flour(Last(Chef).TaskProgress) == 4 && UiProbe.FlourStatus == 4 && Runner.HeldObject == knife &&
+            PlanElement.GetGoalText(Flour, true, false).Contains("1/3") && TaskScene.Nearest(Flour, sacks[2].bounds.center) != sacks[2],
+            "sack two sets one bit, leaves the knife in place and stops attracting the scout");
+        knife.Drop(Runner);
+        knife.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
+        AimAtSack(Fighter, sacks[0]);
+        var cut = KitchenPacket(1, Fighter, 0, knife);
+        Bus.Inject(Scout.OwnerClientId, cut);
+        Bus.Inject(Fighter.OwnerClientId, KitchenPacket(1, Fighter, 1, knife));
+        // Keep the nearer blocker outside the starting .2 m sweep.
+        var wall = new Collider { bounds = new Bounds(sacks[0].bounds.center - Vector3.forward * .1f, Vector3.one * .05f) };
+        GunRange.Objects = new[] { sacks[0], wall };
+        Bus.Inject(Fighter.OwnerClientId, cut);
+        Require(UiProbe.FlourStatus == 4, "a different sender, wrong sack or closer obstruction cannot cut");
+        AimAtSack(Fighter, sacks[0]);
+        Bus.Inject(Fighter.OwnerClientId, cut);
+        Bus.Inject(Fighter.OwnerClientId, cut);
+        Tick(Time.time + .5f);
+        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 5 && !Game.GoalCompleted(Flour), "a repeated cut adds no sack");
+        AimAtSack(Fighter, sacks[3]);
+        Bus.Inject(Fighter.OwnerClientId, KitchenPacket(1, Fighter, 3, knife));
+        SettleService();
+        Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 13 && Game.GoalCredits.Single() == (Flour, Fighter.OwnerClientId) &&
+            TaskScene.Nearest(Flour, Vector3.zero) == null, "three distinct sacks score once for the last player");
+        knife.Drop(Fighter);
+        GunRange.Objects = null;
+    }
+
+    private static void CheckNapkinBurns(CandleInteractable candle, PickUpInteractable lighter, Cloggable[] paper)
+    {
+        var eye = Runner.FirstPersonCameraPosition;
+        eye.forward = Vector3.forward;
+        eye.position = Runner.CharacterController.transform.position = new Vector3(0, .5f, 0);
+        candle.transform.position = eye.position + Vector3.forward * .4f;
+        var first = paper[0].Item;
+        first.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        UseKitchen(Runner, "烧纸团", candle);
+        Tick(Time.time + .5f);
+        Require(!Runner.HeldObject && !first.IsSpawned && candle.IsOnVar.Value && candle.RawCredits == 0 &&
+            TaskProgress.Napkins(Last(Chef).TaskProgress) == 1 && TaskProgress.Flour(Last(Chef).TaskProgress) == 13,
+            "a lit candle consumes one held napkin, preserving its flame and the flour mask");
+
+        lighter.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        var loose = paper[1];
+        loose.Item.transform.position = candle.transform.position;
+        loose.Hit.bounds = new Bounds(loose.Item.transform.position, Vector3.one * .1f);
+        Require(!loose.Item.CanBeInteractedBy(Runner), "the lighter cannot burn paper in midair");
+        var table = new Collider { bounds = new Bounds(loose.Item.transform.position - Vector3.up * .1f, Vector3.one * .1f) };
+        table.transform.name = "table_round";
+        Physics.Surfaces = new[] { table };
+        UseKitchen(Runner, "烧纸团", loose.Item);
+        Tick(Time.time + .5f);
+        Require(!loose.Item.IsSpawned && Runner.HeldObject == lighter && TaskProgress.Napkins(Last(Chef).TaskProgress) == 2,
+            "a lighter burns only the paper resting on a dining table");
+        lighter.Drop(Runner);
+
+        var last = paper[2].Item;
+        Fighter.CharacterController.transform.position = Fighter.FirstPersonCameraPosition.position = eye.position;
+        last.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
+        var burn = KitchenPacket(2, Fighter, candle.NetworkObjectId, last);
+        Bus.Inject(Fighter.OwnerClientId, KitchenPacket(2, Fighter, candle.NetworkObjectId, first));
+        Require(last.IsSpawned && Fighter.HeldObject == last, "an old item reference cannot burn the next sheet");
+        Bus.Inject(Fighter.OwnerClientId, burn);
+        Bus.Inject(Fighter.OwnerClientId, burn);
+        SettleService();
+        Require(!last.IsSpawned && !Fighter.HeldObject && paper[3].Item.IsSpawned && candle.IsOnVar.Value &&
+            TaskProgress.Napkins(Last(Runner).TaskProgress) == 3 && Game.GoalCredits.Last() == (Napkins, Fighter.OwnerClientId) &&
+            Game.GoalCredits.Count == 2, "the last burn closes the task once and credits the guest");
+    }
+}

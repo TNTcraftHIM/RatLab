@@ -19,6 +19,7 @@ internal static class RestaurantMap
     internal static bool MoveAnnexOven(System.Action<Transform, Vector3, Quaternion> move) =>
         NativeAnnex.MoveAnnexOven(ServiceTask.Ovens, move);
     private static int Layout => NativeReorder.Layout;
+    internal static bool InWater(Bounds body) => NativeFloodedBistro.InWater(body);
 #else
     private const string RoomsId = "ratlab.rooms";
     private static IRestaurantLayout _bound;
@@ -39,6 +40,7 @@ internal static class RestaurantMap
     internal static bool MoveAnnexOven(System.Action<Transform, Vector3, Quaternion> move) =>
         Current?.MoveAnnexOven(ServiceTask.Ovens, move) == true;
     private static int Layout => Current?.ReorderLayout ?? 0;
+    internal static bool InWater(Bounds body) => Current?.InWater(body) == true;
 #endif
 
     // 练习和联机使用同一套落点约束。布局号来自实际建成的餐厅。

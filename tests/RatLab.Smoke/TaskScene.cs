@@ -204,8 +204,10 @@ public class Cloggable : Component
     public Collider Hit;
     public Cloggable(ulong id)
     {
-        Item = new PickUpInteractable { ItemId = "paper", NetworkObjectId = id };
-        Hit = new Collider { Parent = Item };
+        Item = new PickUpInteractable { ItemId = "paper", NetworkObjectId = id, Paper = this };
+        transform = Item.transform;
+        Hit = new Collider { Parent = Item, transform = transform, gameObject = Item.gameObject };
+        Item.Parts = new[] { Hit };
     }
     public bool TryGetComponent<T>(out T value) where T : class => (value = Item as T ?? Hit as T) != null;
 }

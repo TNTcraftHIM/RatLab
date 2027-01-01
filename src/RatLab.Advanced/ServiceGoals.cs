@@ -118,6 +118,13 @@ internal sealed partial class ServiceGoals : System.IDisposable
             case ServiceTask.Paper:
                 finishedBy = Current(PaperTask.Last);
                 return PaperTask.Done;
+            case ServiceTask.Flour:
+                finishedBy = Current(FlourTask.Last);
+                return FlourTask.Done;
+            case ServiceTask.Napkins:
+                NapkinTask.Tick();
+                finishedBy = Current(NapkinTask.Last);
+                return NapkinTask.Done;
             case ServiceTask.Doors:
                 if (_doors == null && ScanDue(ref _nextDoorScan))
                     _doors = FindDoors();

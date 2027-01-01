@@ -170,6 +170,11 @@ try {
         Write-Host "Rejected $count changed Kick observations for $Token. Original logs untouched."
         return
     }
+    if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Kitchen$' -Quiet) {
+        . "$PSScriptRoot/Test-KitchenEvidence.ps1"
+        Write-Host "Rejected $count changed Kitchen observations for $Token. Original logs untouched."
+        return
+    }
     Test-GoalRejection host 'one rat uses a 27-second lock' 'one rat uses a three-second lock' 'Wrong one-rat lock'
     Test-GoalRejection host 'r=2 OK one rat uses a 27-second lock' 'r=1 OK one rat uses a 27-second lock' 'Wrong one-rat lock'
     Test-GoalRejection one 'r=1 OK real actors and native restaurant' 'r=1 OK one rat uses a 27-second lock' 'Wrong one-rat lock'
@@ -193,7 +198,7 @@ try {
     Test-GoalRejection host 'lock=30 priority=0' 'lock=30 priority=1' 'Unexpected lobby selection'
     Test-GoalRejection host 'lock=30 priority=' 'lock=3 priority=' 'Unexpected lobby selection'
     Test-GoalRejection one 'lock=30 priority=' 'lock=27 priority=' 'Unexpected lobby selection'
-    Test-GoalRejection one '1008,1009 draws=' '1008 draws=' 'REGISTRY service='
+    Test-GoalRejection one '1008,1009,1010,1011 draws=' '1008,1010,1011 draws=' 'REGISTRY service='
     Test-GoalRejection host 'scenario=Expanded' 'scenario=Sinks' 'Archived experiments require -Archive'
     Test-GoalRejection host 'PRESET retired=8' 'PRESET retired=0' 'PRESET retired=8'
     Test-GoalRejection one 'PRESET retired=0 bound=0' 'PRESET retired=0 bound=1' 'PRESET retired=0'
@@ -202,7 +207,7 @@ try {
     Test-GoalRejection host 'pool=3 canClog=False' 'pool=3 canClog=True' 'Invalid draw'
     Test-GoalRejection host 'pool=3 canClog=True' 'pool=63 canClog=True' 'Invalid draw'
     Test-GoalRejection one '1001,12,7,0' '1001,12,7,1002' 'Invalid actor'
-    foreach ($goal in 1003..1009) {
+    foreach ($goal in 1003..1011) {
         Test-GoalRejection host '1001,1002,7,3' "1001,1002,$goal,3" 'Invalid actor'
     }
     Test-GoalRejection host '(pool=3 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'

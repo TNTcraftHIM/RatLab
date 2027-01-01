@@ -7,6 +7,46 @@ namespace RatLab.Tests;
 public sealed class TaskProgressTests
 {
     [Fact]
+    public void FlourAndNapkinsShareTheThirdByteWithoutReusingRelitCandles()
+    {
+        for (int code = 0; code <= byte.MaxValue; code++)
+            for (int relight = 0; relight <= 4; relight++)
+            {
+                int flour = code & 15, napkins = code >> 4;
+                int packed = 9 | relight << 4 | 25 << 8 | code << 16 | 20 << 24;
+                bool valid = napkins <= 4 && (napkins == 0 || relight == 0);
+                Assert.Equal(valid, TaskProgress.ValidMatch(packed));
+                if (!valid)
+                    continue;
+                Assert.Equal(packed, TaskProgress.PackMatch(9, 25, flour, napkins, 20, relight));
+                Assert.Equal(9, TaskProgress.Ovens(packed));
+                Assert.Equal(relight, TaskProgress.Relight(packed));
+                Assert.Equal(25, TaskProgress.Toilets(packed));
+                Assert.Equal(flour, TaskProgress.Flour(packed));
+                Assert.Equal(napkins, TaskProgress.Napkins(packed));
+                Assert.Equal(20, TaskProgress.Paper(packed));
+            }
+    }
+
+    [Fact]
+    public void LiveProgressRejectsTrialOnlyAmountsAndKeepsAllFourFlourBits()
+    {
+        for (int code = 0; code <= byte.MaxValue; code++)
+        {
+            bool first = ((code & 15) <= 4 || (code & 15) == 9) && (code >> 4) <= 4;
+            Assert.Equal(first, TaskProgress.ValidMatch(code | 25 << 8 | 15 << 16 | 20 << 24));
+            Assert.Equal(code <= 25, TaskProgress.ValidMatch(9 | code << 8 | 79 << 16 | 20 << 24));
+            Assert.Equal(code <= 20, TaskProgress.ValidMatch(9 | 25 << 8 | 79 << 16 | code << 24));
+        }
+        Assert.False(TaskProgress.ValidMatch(TaskProgress.Pack(9, 25, 90, 117)));
+        Assert.False(TaskProgress.Valid(TaskProgress.PackMatch(9, 25, 4, 0, 20)));
+        Assert.Throws<ArgumentOutOfRangeException>("flour", () => TaskProgress.PackMatch(0, 0, 16, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>("napkins", () => TaskProgress.PackMatch(0, 0, 0, 5, 0));
+        Assert.Throws<ArgumentOutOfRangeException>("napkins", () => TaskProgress.PackMatch(0, 0, 0, 1, 0, 1));
+        Assert.Throws<ArgumentOutOfRangeException>("paper", () => TaskProgress.PackMatch(0, 0, 0, 0, 21));
+    }
+
+    [Fact]
     public void AllValidTriplesRoundTripWithNoPour()
     {
         int count = 0;
@@ -141,6 +181,12 @@ public sealed class TaskProgressTests
     [InlineData(int.MaxValue)]
     public void AnInvalidInputCannotCarryIntoAnotherTask(int n)
     {
+        Assert.Throws<ArgumentOutOfRangeException>("ovens", () => TaskProgress.PackMatch(n, 0, 0, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>("toilets", () => TaskProgress.PackMatch(0, n, 0, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>("flour", () => TaskProgress.PackMatch(0, 0, n, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>("napkins", () => TaskProgress.PackMatch(0, 0, 0, n, 0));
+        Assert.Throws<ArgumentOutOfRangeException>("paper", () => TaskProgress.PackMatch(0, 0, 0, 0, n));
+        Assert.Throws<ArgumentOutOfRangeException>("relight", () => TaskProgress.PackMatch(0, 0, 0, 0, 0, n));
         Assert.Throws<ArgumentOutOfRangeException>("ovens", () => TaskProgress.Pack(n, 0, 0));
         Assert.Throws<ArgumentOutOfRangeException>("toilets", () => TaskProgress.Pack(0, n, 0));
         Assert.Throws<ArgumentOutOfRangeException>("doors", () => TaskProgress.Pack(0, 0, n));

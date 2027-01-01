@@ -56,7 +56,7 @@ public partial class SessionTests
         {
             Actor = 0xfedc_ba98_7654_3210UL,
             Layout = 0x1000 | 3078,
-            TaskProgress = TaskProgress.Pack(9, 25, 90, 117),
+            TaskProgress = TaskProgress.PackMatch(9, 25, 15, 4, 20),
             GoalLockUntil = 16777216.125
         };
         var expected = state with { Features = features };

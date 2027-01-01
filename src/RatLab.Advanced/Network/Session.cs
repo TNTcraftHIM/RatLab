@@ -293,6 +293,25 @@ internal static partial class Session
             SendPacket(NetworkManager.ServerClientId, Message.Cage, in report);
     }
 
+    public static void RequestKitchen(byte action, ulong actor, ulong target, ulong held)
+    {
+        var request = new KitchenRequest { Action = action, Actor = actor, Target = target, Held = held };
+        if (Epoch == 0 || !request.Valid)
+            return;
+        if (_host)
+            ReceiveKitchen(_network.LocalClientId, request);
+        else
+            SendPacket(NetworkManager.ServerClientId, Message.Kitchen, in request);
+    }
+
+    private static void ReceiveKitchen(ulong sender, in KitchenRequest request)
+    {
+        if (request.Action == 1)
+            FlourTask.Receive(sender, request.Actor, (int)request.Target, request.Held);
+        else
+            NapkinTask.Receive(sender, request.Actor, request.Target, request.Held);
+    }
+
     // 任务局没有职业也能抽纸，这一条不要求 Roles。
     public static void RequestPaper(ulong actor)
     {
@@ -368,8 +387,8 @@ internal static partial class Session
         reader.ReadByteSafe(out byte kind);
         if (_network.IsHost)
         {
-            // 只开任务时也能抽纸和踹机。
-            if (_phase == Phase.Match || (Message)kind is Message.Paper or Message.Kick)
+            // 没开职业时仍接收任务操作。
+            if (_phase == Phase.Match || (Message)kind is Message.Paper or Message.Kick or Message.Kitchen)
                 FromPlayer(sender, (Message)kind, reader);
         }
         else if (_epoch == 0 || (Message)kind is Message.State or Message.Tasks)
@@ -413,6 +432,13 @@ internal static partial class Session
                 reader.ReadValueSafe(out CageReport cage);
                 if ((_features & TaskFeatures.CageCheck) != 0 && cage.Valid)
                     CageCheck.Report(sender, cage.Actor, cage.Door, cage.Result);
+                break;
+            case Message.Kitchen:
+                if (reader.Length - reader.Position != FastBufferWriter.GetWriteSize<KitchenRequest>())
+                    return;
+                reader.ReadValueSafe(out KitchenRequest kitchen);
+                if (kitchen.Valid)
+                    ReceiveKitchen(sender, kitchen);
                 break;
             case Message.Paper:
                 reader.ReadValueSafe(out PaperRequest paper);
@@ -575,7 +601,8 @@ internal static partial class Session
         frame.CageMultiplier == 0;
 
     private static bool ValidMatch(int layout, int progress, double until, TaskFeatures features) =>
-        (features & ~TaskFeatures.All) == 0 && Seating.Valid(layout) && TaskProgress.Valid(progress) && ValidTime(until);
+        (features & ~TaskFeatures.All) == 0 && Seating.Valid(layout) && ValidTime(until) &&
+        (ServiceTask.Experimental ? TaskProgress.Valid(progress) : TaskProgress.ValidMatch(progress));
 
     private static bool ValidTasks(in TaskFrame frame) => frame.Phase == Phase.Tasks &&
         (frame.Features & RoleOnly) == 0 &&

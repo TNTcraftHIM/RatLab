@@ -12,7 +12,7 @@ public partial class SessionTests
         ChangeState(GameState.InGame);
         Assert.True(Session.BeginMatch(true, roles: false));
         uint epoch = Session.Epoch;
-        var moved = Tasks with { Layout = 0x1000 | 3078, TaskProgress = TaskProgress.Pack((int)OvenProgress.Storage, 0, 0) };
+        var moved = Tasks with { Layout = 0x1000 | 3078, TaskProgress = TaskProgress.PackMatch((int)OvenProgress.Storage, 0, 0, 0, 0) };
         int[] invalid = { 0x1000, 0x1006, 0x1000 | 3079, 0x1000 | 3080, 0x2000 | 8 };
         foreach (int layout in invalid)
             Session.SendTasks(7, TaskInput(moved with { Layout = layout }));

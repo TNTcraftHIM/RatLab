@@ -34,7 +34,8 @@ internal sealed class Packet
         ["Paper"] = "PaperRequest",
         ["Sight"] = "ScoutSignal",
         ["Kick"] = "KickRequest",
-        ["KickCounts"] = "KickCounts"
+        ["KickCounts"] = "KickCounts",
+        ["Kitchen"] = "KitchenRequest"
     };
 
     private readonly byte[] _data;

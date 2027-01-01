@@ -81,6 +81,8 @@ public sealed partial class TrioProbe
             Relight => "重新点亮了长桌上的两支蜡烛！",
             Pour => "接好了这杯酒！",
             Sinks => "让厨房和洗手间同时放够了水！",
+            Flour => "割开了最后一袋面粉！",
+            Napkins => "烧掉了最后一团纸！",
             _ => null
         };
         bool title = suffix == null || __instance.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true)
@@ -120,7 +122,7 @@ public sealed partial class TrioProbe
         var ids = registered.Select(pair => pair.Key).OrderBy(id => id).ToArray();
         Log($"REGISTRY service={string.Join(",", ids)} draws={_draws} stock={_stockDraws} points={Points()}");
         Require(_draws == (Host ? 1 : 0) && _stockDraws == _draws && Deck().SequenceEqual(Expected) &&
-            ids.SequenceEqual(new[] { Ovens, Toilets, heist, Relight, paper }) && registered.All(pair => pair.Value.GameGoal == pair.Key) &&
+            ids.SequenceEqual(new[] { Ovens, Toilets, heist, Relight, paper, Flour, Napkins }) && registered.All(pair => pair.Value.GameGoal == pair.Key) &&
             !new[] { Doors, Candles, Pour, Sinks }.Any(Targets.ContainsKey) &&
             Convert.ToInt32(Read(_session, "Features")) == 0 &&
             Convert.ToInt32(Read(Frame, "Phase")) == 2 && !(bool)Read(_session, "Roles") &&

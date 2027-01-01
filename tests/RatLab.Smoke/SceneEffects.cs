@@ -3,6 +3,13 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// Record the cut mask delivered to the flour effect. Materials and particles require Unity.
+internal static class FlourDust
+{
+    internal static void Receive(int status) => UiProbe.FlourStatus = status;
+    internal static void Reset() => UiProbe.FlourStatus = 0;
+}
+
 // SelfCare drives the real interaction and status bar. Ignore only the extra hint row.
 internal static class CareHint
 {

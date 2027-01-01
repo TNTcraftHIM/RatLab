@@ -226,7 +226,7 @@ __STYLE__
               </div>
               <div>
               <dt>任务</dt>
-              <dd>在「本局」打开「任务异化」后，这页的设置才生效。扩展任务池排在第一项，五个任务和「扩展任务优先」都能单独开关。关掉整组会保留选择。还可设置随机任务点、随机复活法阵、随机电话号码和任务锁定。</dd>
+              <dd>在「本局」打开「任务异化」后，这页的设置才生效。扩展任务池排在第一项，七个任务和「扩展任务优先」都能单独开关。关掉整组会保留选择。还可设置随机任务点、随机复活法阵、随机电话号码和任务锁定。</dd>
               </div>
               <div>
               <dt>地图</dt>
@@ -243,8 +243,15 @@ __STYLE__
             </details>
             <details>
               <summary>任务异化和扩展任务池</summary>
-              <p><b>扩展任务池（More tasks）</b>　默认选中 5/5 项。抽到「两台微波炉同时运转」时，按 Tab 看第二台的位置。关好炉门，趁第一台还在转时启动另一台。厨房一台固定，另一台在储藏室或本局扩建房。抽到「堵住男女厕马桶」时，往男厕和女厕的马桶各丢 4 团纸，共 8 团。抽到「偷走戒指和预订牌」时，把两件都带回鼠窝。两件同时在窝里才算完成。抽到「去洗手间抽纸」时，跳上架子下面的垃圾桶盖，在抽纸架上抽 20 张，几只鼠可以一起抽，每抽一张厨师都会收到位置。抽到「回头点灯」时，空手吹灭长桌两支蜡烛，再叼打火机点回这两支。第二支吹灭时只有厨师收到位置警报。整份任务清单（含备用）有原版吹蜡烛任务时，跳过回头点灯。</p>
-              <p>全员上报同版 Advanced 后，已开启且符合条件的扩展任务和原版主线一起抽取。可能一项也没抽到。五项都关只抽原版。任务总数和初始星数不变，已抽中的录像带、安眠药和保险箱任务保留。</p>
+              <p><b>扩展任务池（More tasks）</b>　默认选中 7/7 项。全员上报同版 API 和 Advanced 后，已开启且符合条件的任务才会参加抽签。可能一项也没抽到。七项都关只抽原版。任务总数和初始星数不变，已抽中的录像带、安眠药和保险箱任务保留。</p>
+              <p><b>两台微波炉同时运转</b>　按 Tab 看第二台的位置。关好炉门，趁第一台还在转时启动另一台。厨房一台固定，另一台在储藏室或本局扩建房。</p>
+              <p><b>堵住男女厕马桶</b>　往男厕和女厕的马桶各丢 4 团纸，共 8 团。</p>
+              <p><b>偷走戒指和预订牌</b>　把两件都带回鼠窝。两件同时在窝里才算完成。</p>
+              <p><b>去洗手间抽纸</b>　跳上架子下面的垃圾桶盖，在抽纸架上抽 20 张。几只鼠可以一起抽，每抽一张厨师都会收到位置。</p>
+              <p><b>回头点灯</b>　空手吹灭长桌两支蜡烛，再叼打火机点回这两支。第二支吹灭时只有厨师收到位置警报。整份任务清单（含备用）有原版吹蜡烛任务时，跳过回头点灯。</p>
+              <p><b>割面粉袋（Cut flour sacks）</b>　叼刀对准不同的面粉袋，按使用键（默认 E）割开。简单、中等、困难分别要割开 2、3、4 袋。扬起的面粉会让附近的鼠变白，15 秒后恢复。进水可以提前洗掉，地上不会留下白脚印。</p>
+              <p><b>烧餐巾（Burn napkins）</b>　叼纸团对准点燃的餐桌蜡烛，或叼打火机对准餐桌上的纸团，按使用键（默认 E）点燃。简单、中等、困难分别要烧掉 2、3、4 团纸。烧餐巾和回头点灯不会同时出现。</p>
+              <p>每割开一袋面粉或烧掉一团纸，厨师都会收到位置警报。最后一次警报随任务结算发出。</p>
               <p><b>扩展任务优先</b>　默认__DEFAULT_GoalPriority__。在「扩展任务池」开启后，若开局前两项都没抽到扩展任务，且有可替换的主线，系统会从勾选且可用的扩展任务中随机补上一项。前两项已有扩展任务时，保留原抽签结果。这个开关不计入已选项数。</p>
               <p><b>随机任务点（Shuffle task sites）</b>　在「任务」页可分别选择「警报器和接线盒」「咖啡机、电视、酒瓶和微波炉」「保险箱和密码纸」。全开有 384 套基础摆位，酒瓶在吧台、厨房、餐厅长桌各 128 套。8、9、10 号图长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。16、22 号图的厨房中岛转了方向，酒瓶只在吧台和餐厅长桌，全开也有 256 套。</p>
               <p>固定设备时，酒瓶留在吧台，保险箱和密码纸也固定，原选择保留。三组都关仍有 8 套桌面摆位。关闭「随机任务点」后，任务点随所在房间移动。</p>
@@ -288,7 +295,8 @@ __STYLE__
               <p><code>[Tarot]</code>　每张牌的配置键可在「查设置路径」中按牌名查找。<code>-1</code> 表示自动，0～100 表示固定百分比。固定值总和不能超过 100%，全部固定时合计必须是 100%。总和有误时用默认分布，可点「全部恢复自动」后重调。房主开局时确定分布，牌率不随每帧发送。</p>
               <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤默认__DEFAULT_Traps__，<code>PoisonTraps</code> 鼠夹抹药默认__DEFAULT_PoisonTraps__，<code>CageCheck</code> 开笼时机判定默认__DEFAULT_CageCheck__，<code>CageHunger</code> 笼内饥饿加速默认__DEFAULT_CageHunger__，<code>MoveEmptyCage</code> 厨师可搬空笼默认__DEFAULT_MoveEmptyCage__，<code>PoisonAlarm</code> 毒饵警报默认__DEFAULT_PoisonAlarm__，<code>FastPoison</code> 快速下药默认__DEFAULT_FastPoison__。<code>PoisonSeconds</code> 药夹毒发时间默认 __POISON_SECONDS__ 秒（20～90 秒，每档 5 秒）。想恢复搬笼，在「厨师 → 厨师通用」打开「厨师可搬空笼」。</p>
               <p>任务异化中的 <code>ExpandedGoals</code> 扩展任务池默认__DEFAULT_ExpandedGoals__，<code>ShuffleGoals</code> 随机任务点默认__DEFAULT_ShuffleGoals__，<code>ShuffleRitual</code> 随机复活法阵默认__DEFAULT_ShuffleRitual__，<code>RandomPhone</code> 随机电话号码默认__DEFAULT_RandomPhone__。<code>GoalLock</code> 任务锁定默认__DEFAULT_GoalLock__，以开局 7 只鼠 30 秒为基准随鼠数自动换算。</p>
-              <p><code>[Match]</code>　随机任务点的墙面、设备、保险箱分别用 <code>ShuffleWalls</code>、<code>ShuffleEquipment</code>、<code>ShuffleSafe</code>。扩展任务池的双炉、双厕、偷走戒指和预订牌、抽纸、回头点灯分别用 <code>GoalOvens</code>、<code>GoalToilets</code>、<code>GoalHeist</code>、<code>GoalPaper</code>、<code>GoalRelight</code>。这八项默认全开。扩展任务优先用 <code>GoalPriority</code>，默认__DEFAULT_GoalPriority__。</p>
+              <p><code>[Match]</code>　随机任务点的墙面、设备、保险箱分别用 <code>ShuffleWalls</code>、<code>ShuffleEquipment</code>、<code>ShuffleSafe</code>。这三项默认全开。</p>
+              <p>扩展任务池的七个开关默认都开。双炉、双厕、偷走戒指和预订牌、抽纸、回头点灯分别用 <code>GoalOvens</code>、<code>GoalToilets</code>、<code>GoalHeist</code>、<code>GoalPaper</code>、<code>GoalRelight</code>。割面粉袋用 <code>GoalFlour</code>，烧餐巾用 <code>GoalNapkins</code>。扩展任务优先用 <code>GoalPriority</code>，默认__DEFAULT_GoalPriority__。</p>
               <p><b>欺诈师</b>　分身时长默认 3 秒（0.5～10），冲刺加速时长默认 3 秒（1～10）。</p>
               <p><b>侦察员和通灵师</b>　侦察回充等待默认 6 秒，离体回充等待默认 0 秒。两项都可调 0～60 秒。设为 0 秒时，收招后立即开始回充，仍要按「每补回 1 秒需时」逐步补足储备。</p>
               <p><b>守望者、格斗家和追猎者</b>　机器厨师持续 15 秒（1～20）。格斗家挣脱所需按键默认 8 次（2～30 次，只能选偶数）。追猎时长 20 秒（2～20），循迹加速 25%（5～60），每只笼鼠加耗 15%（0～20）。加耗设为 0 时仍可循迹，仍按关押数延长脚印、加速或静音。关住至少 2 只时发动，冷却最多缩短 25%，尽量留出追猎结束后 4 秒，原本更短时不延长。救出后立即重算加成，不改本次冷却。</p>

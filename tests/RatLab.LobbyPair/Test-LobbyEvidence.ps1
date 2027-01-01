@@ -190,14 +190,16 @@ $expectedErrors = @{
     untranslatedGuest = 'Untranslated row one-match'
     translatedMissing = 'Wrong display one-match'
     wrongTaskOrder = 'Wrong visible task order one-tasks'
+    staleFlourView = 'Wrong display one-GoalFlour-changed Value='
+    coupledNapkins = 'Wrong task feature group or changed child setting.'
     poisonTimerLeaked = 'Poison timer still visible when PoisonTraps off one-PoisonTraps-changed'
     wrongResetDigest = 'Wrong reset digest one-reset-preset'
     resetHostWrongWrites = 'Wrong reset state host-reset-match'
     resetGuestWrites = 'Wrong reset state one-reset-match'
     wrongResetCount = 'Wrong reset record count one'
     missingArmCheck = 'host expected one record matching  OK first reset click only arms confirmation'
-    oldConfigInventory = 'one expected one record matching  config keys=129 advanced=126'
-    oldSkillCount = 'one expected one record matching  config keys=129 advanced=126 numeric=65'
+    oldConfigInventory = 'one expected one record matching  config keys=131 advanced=128'
+    oldSkillCount = 'one expected one record matching  config keys=131 advanced=128 numeric=65'
     extraWardenStep = 'Wrong slider count one-warden'
     wrongRoleFrame = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongSettingsCount = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
@@ -206,7 +208,7 @@ $expectedErrors = @{
     wrongTaskKickDefault = 'one expected one record matching  OK chef task kick defaults on'
     guestTaskKickPreset = 'Wrong display one-common Value='
     taskKickInCooldowns = 'Wrong task kick page host-before'
-    oldRelightDefault = 'one expected one record matching  OK five goals and task lock default on'
+    oldRelightDefault = 'one expected one record matching  OK seven goals and task lock default on'
     oldFastPoisonDefault = 'one expected one record matching  OK quick poisoning defaults on'
     oldScarecrowDefault = 'one expected one record matching  OK Scarecrow default 15'
     oldFighterDefault = 'one expected one record matching  OK fighter default 8'
@@ -288,7 +290,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
     $writes += @(Get-FixRoleWrite 'fighter' 'escape' 'Skills' 'FighterTugs') * 2
     foreach ($key in 'CageCheck','CageHunger','PoisonTraps','PoisonAlarm','FastPoison','MoveEmptyCage',
         'Wisp','Tarot','Gambler',
-        'ExpandedGoals','GoalPriority','GoalOvens','GoalToilets','GoalHeist','GoalPaper','GoalRelight','ShuffleGoals','RandomPhone') {
+        'ExpandedGoals','GoalPriority','GoalOvens','GoalToilets','GoalHeist','GoalPaper','GoalRelight','GoalFlour','GoalNapkins',
+        'ShuffleGoals','RandomPhone') {
         $stages += "$key-changed","$key-restored"
         $w = switch ($key) {
             'Wisp' { Get-FixRoleWrite 'wisp' 'Enabled' 'Rats' 'Wisp' }
@@ -436,7 +439,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
 
         function Make-TasksView([string]$Name, [int]$Pool = 1, [int]$Sites = 1, [int]$Ovens = 1, [int]$Toilets = 1,
-            [int]$Heist = 1, [int]$Paper = 1, [int]$Relight = 1, [int]$Priority = 0, [int]$Phone = 1, [bool]$En = $english) {
+            [int]$Heist = 1, [int]$Paper = 1, [int]$Relight = 1, [int]$Flour = 1, [int]$Napkins = 1,
+            [int]$Priority = 0, [int]$Phone = 1, [bool]$En = $english) {
             $t = if ($isHost -or $Name -ceq 'tasks-zh') { '关闭','开启' } else { 'Off','On' }
             $tabEn = $inEnglish -and $Name -cne 'tasks-zh'
             $items = @(
@@ -447,6 +451,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "$toggleKind=$(Get-LobbyLabel 'pool.heist' $En)/$($t[$Heist])",
                 "$toggleKind=$(Get-LobbyLabel 'pool.paper' $En)/$($t[$Paper])",
                 "$toggleKind=$(Get-LobbyLabel 'pool.relight' $En)/$($t[$Relight])",
+                "$toggleKind=$(Get-LobbyLabel 'pool.flour' $En)/$($t[$Flour])",
+                "$toggleKind=$(Get-LobbyLabel 'pool.napkins' $En)/$($t[$Napkins])",
                 "$toggleKind=$(Get-LobbyLabel 'pool.priority' $En)/$($t[$Priority])",
                 "$headKind=$(Get-LobbyLabel 'host.goals' $En)/$($t[$Sites])",
                 "$toggleKind=$(Get-LobbyLabel 'map.walls' $En)/$($t[1])",
@@ -588,12 +594,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK fifteen tarot chances default auto and range -1 to 100','OK cage timing flag 16',
                 'OK snare prompt 24, warden ends 25 and holds 26','OK random phone number defaults on',
                 'OK cage hunger defaults on','OK move empty cage defaults on',
-                'OK five goals and task lock default on and old settings unbound'
+                'OK seven goals and task lock default on and old settings unbound'
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=134 advanced=126 numeric=65 hostOnly=1 rats=11 styles=8' }
-            else { 'config keys=129 advanced=126 numeric=65 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=136 advanced=128 numeric=65 hostOnly=1 rats=11 styles=8' }
+            else { 'config keys=131 advanced=128 numeric=65 hostOnly=1 rats=11 styles=8' }
 
         $source = if ($isHost) { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
         $rows += "labels language=$source readonly=$(!$isHost)"
@@ -624,8 +630,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         if ($english) {
             $rows += Make-TarotPane odds-zh 'odds-restored' $false
             $rows += Make-TarotPane odds-en 'odds-restored' $true
-            $rows += Make-TasksView tasks-zh 1 1 1 1 1 1 1 0 1 $false
-            $rows += Make-TasksView tasks-en 1 1 1 1 1 1 1 0 1 $true
+            $rows += Make-TasksView tasks-zh -En $false
+            $rows += Make-TasksView tasks-en -En $true
             $rows += Make-CommonView common-zh 1 $false
             $rows += Make-CommonView common-en 1 $true
             $rows += Make-RolePane warden-zh 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps $false
@@ -664,6 +670,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $heist = [int]($stage -cne 'GoalHeist-changed')
             $paper = [int]($stage -cne 'GoalPaper-changed')
             $relight = [int]($stage -cne 'GoalRelight-changed')
+            $flour = [int]($stage -cne 'GoalFlour-changed')
+            $napkins = [int]($stage -cne 'GoalNapkins-changed')
             $poisonTraps = [int]($stage -cne 'PoisonTraps-changed')
             $poison = [int]($stage -ceq 'PoisonAlarm-changed')
             $fast = [int]($stage -ceq 'FastPoison-changed')
@@ -755,11 +763,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 $rows += Make-RolePane $stage 'fighter' $true 'fighter:fighter.note' @(@('fighter:fighter.cooldown',45),@('fighter:fighter.stamina',4),@('fighter:fighter.escape',$presses),@('fighter:fighter.stun','1.0'))
             } elseif ($stage -cmatch '-(changed|restored)$') {
                 $rows += "OK isolated switch $stage","OK matching switch $stage"
-                if ($stage -cmatch '^Goal(Priority|Ovens|Toilets|Heist|Paper|Relight)-') {
+                if ($stage -cmatch '^Goal(Priority|Ovens|Toilets|Heist|Paper|Relight|Flour|Napkins)-') {
                     $rows += "OK goal leaves master on $stage"
-                    $rows += Make-TasksView $stage $pool $shuffle $ovens $toilets $heist $paper $relight $priority $phone
+                    $rows += Make-TasksView $stage $pool $shuffle $ovens $toilets $heist $paper $relight $flour $napkins $priority $phone
                 } elseif ($stage -cmatch '^(ExpandedGoals|ShuffleGoals|RandomPhone)-') {
-                    $rows += Make-TasksView $stage $pool $shuffle $ovens $toilets $heist $paper $relight $priority $phone
+                    $rows += Make-TasksView $stage $pool $shuffle $ovens $toilets $heist $paper $relight $flour $napkins $priority $phone
                 } elseif ($stage -clike 'Wisp-*') {
                     $rows += "view=$stage active=[$itemKind=$(Get-LobbyLabel 'wisp:wisp' $english)/$($toggle[$wisp])]"
                 } elseif ($stage -clike 'Tarot-*') {
@@ -932,6 +940,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 (Get-FixRowB 'pool.heist' $heist 1),
                 (Get-FixRowB 'pool.paper' $paper 1),
                 (Get-FixRowB 'pool.relight' $relight 1),
+                (Get-FixRowB 'pool.flour' $flour 1),
+                (Get-FixRowB 'pool.napkins' $napkins 1),
                 (Get-FixRowB 'pool.priority' $priority 0),'E',
                 "F`tratlab.advanced/tasks/host.goals`t随机任务点`t$shuffle`td=1`t@host.goals",
                 (Get-FixRowB 'map.walls' 1 1),
@@ -968,6 +978,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -ceq 'taskKickInCooldowns' -and $stage -ceq 'before') {
                 $row = (Get-FixRowB 'host.task-kick' 1 1) + "`n"
                 $rules = $rules.Replace($row,'').Replace("@page.cooldowns`n","@page.cooldowns`n$row")
+            }
+            if ($Fault -ceq 'coupledNapkins' -and $stage -ceq 'GoalFlour-changed') {
+                $rules = $rules.Replace((Get-FixRowB 'pool.napkins' 1 1),(Get-FixRowB 'pool.napkins' 0 1))
             }
             if ($Fault -ceq 'retiredBalanceRow' -and $stage -ceq 'before') { $rules += "D`t$(Get-LobbyLabel 'skill.rebalance-scope')`t@skill.rebalance-scope`n" }
             if ($Fault -ceq 'wrongChanceTag') { $rules = $rules.Replace('@tarot:magician.name','@magician:magician') }
@@ -1062,8 +1075,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'untranslatedGuest' { $rows = $rows.Replace('Value=Player limit/12','Value=总人数/12') }
                 'translatedMissing' { $rows = $rows.Replace('Value=总人数/12','Value=Player limit/12') }
                 'wrongTaskOrder' { $rows = $rows.Replace('Value=Both microwaves/On | Value=Both toilets/On','Value=Both toilets/On | Value=Both microwaves/On') }
+                'staleFlourView' {
+                    $title = Get-LobbyLabel 'pool.flour' $true
+                    $rows = $rows.Replace("Value=$title/Off","Value=$title/On")
+                }
                 'wrongResetCount' { $rows = $rows -cnotmatch '^reset stage=reset-tasks ' }
-                'oldConfigInventory' { $rows = $rows.Replace('keys=129 advanced=126','keys=128 advanced=125') }
+                'oldConfigInventory' { $rows = $rows.Replace('keys=131 advanced=128','keys=128 advanced=125') }
                 'oldSkillCount' { $rows = $rows.Replace('numeric=65','numeric=66') }
                 'extraWardenStep' { $rows = $rows.Replace('view=warden active=[','view=warden active=[Value=Time to alert (s)/0.6 | ') }
                 'wrongRoleFrame' { $rows = $rows.Replace("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)") }
@@ -1075,7 +1092,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                     $title = Get-LobbyLabel 'host.task-kick' $true
                     $rows = $rows.Replace("Value=$title/On","Value=$title/Off")
                 }
-                'oldRelightDefault' { $rows = $rows.Replace('five goals and task lock default on','three goals default on, relight defaults off') }
+                'oldRelightDefault' { $rows = $rows.Replace('seven goals and task lock default on','three goals default on, relight defaults off') }
                 'oldFastPoisonDefault' { $rows = $rows.Replace('quick poisoning defaults on','quick poisoning defaults off') }
                 'oldScarecrowDefault' { $rows = $rows.Replace('Scarecrow default 15','Scarecrow default 10') }
                 'oldFighterDefault' { $rows = $rows.Replace('fighter default 8','fighter default 10') }
@@ -1144,7 +1161,7 @@ Test-LobbySample maps ''
 # Negative cases: Both
 foreach ($fault in 'retiredBalanceRow','retiredBalanceView','wrongTabCount',
     'guestEditableToggle','guestEditableStep','guestEditableHead','guestEditableItem','guestPaneReset','guestResetChances','guestReleaseButton',
-    'untranslatedGuest','wrongTaskOrder','poisonTimerLeaked',
+    'untranslatedGuest','wrongTaskOrder','staleFlourView','coupledNapkins','poisonTimerLeaked',
     'wrongResetDigest','resetHostWrongWrites','resetGuestWrites','wrongResetCount','missingArmCheck',
     'oldConfigInventory','oldSkillCount','extraWardenStep','wrongRoleFrame','wrongSettingsCount','wrongPoisonFlag',
     'wrongTaskKickFlag','wrongTaskKickDefault','guestTaskKickPreset','taskKickInCooldowns',

@@ -1316,7 +1316,8 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Hud == null && UiProbe.LocalFrame == null,
                 "neither legacy nor other patch channels can start a session with a valid current payload");
-            foreach (int invalid in new[] { 5, 10, 5 << 4, 26 << 8, 255 << 8, 4 << 16, 7 << 16, 91 << 16, 255 << 16, 118 << 24, 255 << 24, -1 })
+            foreach (int invalid in new[] { 5, 10, 5 << 4, 26 << 8, 255 << 8, 5 << 20, 1 << 20 | 1 << 4,
+                91 << 16, 255 << 16, 21 << 24, 118 << 24, 255 << 24, -1 })
                 Reject(nameof(Frame.TaskProgress), BitConverter.GetBytes(invalid), "unknown or reserved task progress bytes are rejected");
             Reject(nameof(Frame.Layout), BitConverter.GetBytes(3079), "altar seven is invalid even within the last arrangement");
             Reject(nameof(Frame.Layout), BitConverter.GetBytes(3080), "a 385th arrangement cannot enter the guest view");

@@ -32,6 +32,7 @@ public static class UiProbe
     public static Func<RatController, double> InjuryStart;
     public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held, Poisoned;
     public static Func<RatController, float> PoisonLeft;
+    public static int FlourStatus;
     // The smear is a networked vanilla decal. A scenario only says whether the next trap to spring wears one.
     public static bool CoatNextTrap;
     public static Func<Mousetrap, bool> Locked;
@@ -412,7 +413,7 @@ namespace UnityEngine
         public Vector3 lossyScale => localScale;
         public void SetParent(Transform owner, bool worldPositionStays) => parent = owner;
         public Transform parent;
-        public string name;
+        public string name = string.Empty;
         public Vector3 position, localPosition, eulerAngles, localScale = Vector3.one, forward = new(0, 0, 1), right = new(1);
         public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation, localRotation;
@@ -477,17 +478,20 @@ namespace UnityEngine
     }
     public class GameObject : Object
     {
-        public GameObject(string name = null) => transform = new Transform { gameObject = this, name = name };
+        public GameObject(string name = "") => transform = new Transform { gameObject = this, name = name };
         public Transform transform;
         public void SetActive(bool active) => activeSelf = activeInHierarchy = active;
         public static GameObject Find(string name) => TaskScene.Props.TryGetValue(name, out var found) ? found : null;
         public readonly List<Component> Parts = new();
+        public T GetComponent<T>() where T : class => Parts.Find(part => part && part is T) as T;
         public T AddComponent<T>() where T : new()
         {
             var part = new T();
             if (part is Component component)
             {
                 component.transform = transform;
+                if (component is Collider collider)
+                    collider.gameObject = this;
                 Parts.Add(component);
             }
             return part;
@@ -599,6 +603,9 @@ namespace UnityEngine
     public static class Physics
     {
         public const int DefaultRaycastLayers = -5;
+        // Build 27255890 PhysicsManager. Optional flat surfaces share the downward ray with the floor.
+        public const float defaultContactOffset = .01f;
+        public static Collider[] Surfaces = Array.Empty<Collider>();
         private static readonly Collider Floor = new();
         public static void SyncTransforms() { }
         public static bool Wall;
@@ -644,7 +651,21 @@ namespace UnityEngine
                     point = new Vector3(origin.x, 0, origin.z),
                     distance = origin.y
                 };
-                return landed;
+                foreach (var surface in Surfaces)
+                {
+                    if (!surface || !surface.enabled || !surface.gameObject.activeInHierarchy ||
+                        (mask & (1 << surface.gameObject.layer)) == 0 || surface.isTrigger && triggers == QueryTriggerInteraction.Ignore)
+                        continue;
+                    var bounds = surface.bounds;
+                    float drop = origin.y - bounds.max.y;
+                    if (drop < 0 || drop > distance || hit.collider && drop >= hit.distance ||
+                        origin.x < bounds.min.x || origin.x > bounds.max.x || origin.z < bounds.min.z || origin.z > bounds.max.z)
+                        continue;
+                    hit.collider = surface;
+                    hit.distance = drop;
+                    hit.point = origin + Vector3.down * drop;
+                }
+                return hit.collider;
             }
             hit = new RaycastHit { normal = WallNormal, distance = WallDistance };
             if (!Wall || direction.x <= .9f || distance < hit.distance)

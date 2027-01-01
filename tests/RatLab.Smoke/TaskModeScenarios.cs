@@ -108,6 +108,7 @@ internal static partial class Scenarios
         MatchOption("GoalToilets").Value = false;
         MatchOption("GoalHeist").Value = false;
         MatchOption("GoalRelight").Value = false;
+        MatchOption("GoalPaper").Value = MatchOption("GoalFlour").Value = MatchOption("GoalNapkins").Value = false;
         UnityEngine.Random.PickLast = true;
         BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PushBottle, GameGoal.PlayTape);
         UnityEngine.Random.PickLast = false;
@@ -115,6 +116,7 @@ internal static partial class Scenarios
         MatchOption("GoalToilets").Value = true;
         MatchOption("GoalHeist").Value = true;
         MatchOption("GoalRelight").Value = true;
+        MatchOption("GoalPaper").Value = MatchOption("GoalFlour").Value = MatchOption("GoalNapkins").Value = true;
         Require(Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, GameGoal.OpenSafe }),
             "a tasks-only host prioritizes the only enabled card and keeps the native safe");
         foreach (var actor in Game.AllPlayerControllers)
@@ -224,14 +226,19 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InGame;
         var stale = (byte[])snapshot.Clone();
         stale[TaskFeaturesByte] = (byte)RetiredFeatures;
-        int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, 7, 3);
-        // 门缝是停用的试验，客机不收。最高字节现在是抽纸次数。
-        int live = packed & ~(0xff << 16);
-        BitConverter.GetBytes(packed).CopyTo(stale, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
+        int live = TaskProgress.PackMatch((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 5, 0, 7, 3);
+        BitConverter.GetBytes(live).CopyTo(stale, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == live,
-                "a stale opening frame preserves live oven, relight, toilet and paper progress without changing wire colors");
+                "retired feature flags preserve live oven, relight, toilet, flour and paper progress without changing wire colors");
+            foreach (int invalid in new[] { 90 << 16, 21 << 24, 1 << 20 | 1 << 4 })
+            {
+                var rejected = (byte[])stale.Clone();
+                BitConverter.GetBytes(invalid).CopyTo(rejected, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
+                messages.Inject(0, rejected);
+                Require(TaskScene.ReceivedProgress() == live, "retired flags cannot admit invalid live task progress");
+            }
             messages.Inject(0, stale);
             CheckNativeSafe();
             CheckBottle(false);
@@ -363,6 +370,8 @@ internal static partial class Scenarios
                     config.Saved[("Match", "FastPoison")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
+                    config.Saved[("Match", "GoalFlour")] = saved.Value;
+                    config.Saved[("Match", "GoalNapkins")] = saved.Value;
                     config.Saved[("Match", "GoalLock")] = saved.Value;
                 }
                 object options = null;
@@ -399,10 +408,13 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalHeist")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalPaper")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalFlour")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalNapkins")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalLock")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
-                    "upgrades default all four goals, goal lock and poison aids on, preserving explicit choices and priority");
+                    "upgrades default all seven goals, goal lock and poison aids on, preserving explicit choices and priority");
                 enabled.Value = !roles;
                 Require(quick.Value == (saved ?? true) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");

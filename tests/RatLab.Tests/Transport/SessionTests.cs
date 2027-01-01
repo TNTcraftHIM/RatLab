@@ -45,7 +45,8 @@ public partial class SessionTests : IDisposable
         Style = ChefStyle.None,
         TrapMeters = -1,
         Layout = 3078,
-        TaskProgress = TaskProgress.Pack(2, 14, 80, 117),
+        // 单独割开第 3 袋时第三字节是 4，正式局应接收，旧门缝试验会拒绝。
+        TaskProgress = TaskProgress.PackMatch(2, 14, 4, 0, 19, 3),
         GoalLockUntil = 121.5
     };
     private static MoleView Camera => new()
@@ -87,6 +88,8 @@ public partial class SessionTests : IDisposable
     public SessionTests()
     {
         Tuning.Current = Tuning.Defaults;
+        FlourTask.Requests.Clear();
+        NapkinTask.Requests.Clear();
         NetworkManager.Singleton = _net;
         GameManager.instance = new GameManager();
         _net.ConnectedClients.Add(0, new object());
@@ -128,6 +131,7 @@ public partial class SessionTests : IDisposable
 
     public void Dispose()
     {
+        ServiceTask.Experimental = false;
         Session.Inbox = null;
         LocalView.OnOff = null;
         Plugin.ExitFailure = null;
@@ -320,8 +324,9 @@ public partial class SessionTests : IDisposable
             Tasks with { GoalLockUntil = double.NaN }, Tasks with { GoalLockUntil = -1 },
             Tasks with { GoalLockUntil = double.PositiveInfinity }, Tasks with { GoalLockUntil = double.NegativeInfinity },
             Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { TaskProgress = 26 << 8 },
-            Tasks with { TaskProgress = 4 << 16 }, Tasks with { TaskProgress = 91 << 16 },
-            Tasks with { TaskProgress = 118 << 24 }, Tasks with { TaskProgress = int.MinValue },
+            Tasks with { TaskProgress = 80 << 16 }, Tasks with { TaskProgress = 128 << 16 },
+            Tasks with { TaskProgress = 1 << 4 | 1 << 20 },
+            Tasks with { TaskProgress = 21 << 24 }, Tasks with { TaskProgress = int.MinValue },
             Tasks with { Features = TaskFeatures.FastPoison }, Tasks with { Features = (TaskFeatures)255 }
         };
         foreach (var frame in invalidTaskFields)
@@ -672,7 +677,7 @@ public partial class SessionTests : IDisposable
             CueUntil = 41.25,
             Energy = .625f,
             MoveWait = 7.5f,
-            TaskProgress = TaskProgress.Pack((int)OvenProgress.Storage, 0, 0)
+            TaskProgress = TaskProgress.PackMatch((int)OvenProgress.Storage, 0, 0, 0, 0)
         };
         byte[] valid = Encode(81, frame);
         Bus.Inject(0, valid);
@@ -912,7 +917,7 @@ public partial class SessionTests : IDisposable
             CloakActor = (1ul << 40) + 100,
             CloakAt = 128.375,
             Cloak = CloakPhase.Hidden,
-            TaskProgress = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90),
+            TaskProgress = TaskProgress.PackMatch((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 10, 2, 7),
             PuppetActor = (1ul << 40) + 107,
             PuppetShell = (1ul << 48) + 108,
             GoalLockUntil = 141.125,
@@ -934,7 +939,7 @@ public partial class SessionTests : IDisposable
         Assert.Equal(chef.CloakAt, BitConverter.ToDouble(sent.Bytes, At<Frame>(nameof(Frame.CloakAt))));
         Assert.Equal((byte)CloakPhase.Hidden, sent.Bytes[At<Frame>(nameof(Frame.Cloak))]);
         Assert.Equal(frame.TaskProgress, BitConverter.ToInt32(sent.Bytes, At<Frame>(nameof(Frame.TaskProgress))));
-        Assert.Equal(new byte[] { 2, 18, 90, 0 }, sent.Bytes[At<Frame>(nameof(Frame.TaskProgress))..At<Frame>(nameof(Frame.RotationAt))]);
+        Assert.Equal(new byte[] { 2, 18, 42, 7 }, sent.Bytes[At<Frame>(nameof(Frame.TaskProgress))..At<Frame>(nameof(Frame.RotationAt))]);
         Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, At<Frame>(nameof(Frame.RotationAt))));
         Assert.Equal(0, sent.Bytes[Wire(nameof(Frame.CarryBoost))]);
         Assert.Equal(frame.PuppetActor, BitConverter.ToUInt64(sent.Bytes, Wire(nameof(Frame.PuppetActor))));
@@ -1179,8 +1184,9 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
-    public void FourIndependentTaskStatesUseTheSameFourByteSlot()
+    public void TrialDoorsAndPourStillUseTheSameFourByteSlot()
     {
+        ServiceTask.Experimental = true;
         StartHostRound();
         var states = new System.Collections.Generic.List<Frame>();
         foreach (int ovens in new[] { 0, 1, 2, 3, 4, 9 })
@@ -1281,9 +1287,10 @@ public partial class SessionTests : IDisposable
             Match with { Layout = -1 }, Match with { Layout = 3079 }, Match with { Layout = 3080 },
             Match with { TaskProgress = 5 }, Match with { TaskProgress = 10 },
             Match with { TaskProgress = 26 << 8 }, Match with { TaskProgress = 255 << 8 },
-            Match with { TaskProgress = 4 << 16 }, Match with { TaskProgress = 7 << 16 },
+            Match with { TaskProgress = 80 << 16 }, Match with { TaskProgress = 128 << 16 },
             Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
-            Match with { TaskProgress = 118 << 24 }, Match with { TaskProgress = int.MinValue },
+            Match with { TaskProgress = 1 << 4 | 1 << 20 },
+            Match with { TaskProgress = 21 << 24 }, Match with { TaskProgress = int.MinValue },
             Match with { Style = ChefStyle.Exile }
         };
         foreach (var state in invalid)
@@ -2767,6 +2774,7 @@ public partial class SessionTests : IDisposable
     {
         [typeof(StateMessage)] = Message.State,
         [typeof(TaskFrame)] = Message.Tasks,
+        [typeof(KitchenRequest)] = Message.Kitchen,
         [typeof(Tuning)] = Message.Numbers,
         [typeof(Cast)] = Message.Effect,
         [typeof(GambleNotice)] = Message.Gamble,

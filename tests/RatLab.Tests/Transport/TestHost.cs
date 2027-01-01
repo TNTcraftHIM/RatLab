@@ -21,6 +21,25 @@ namespace UnityEngine
 
 namespace RatLab.Advanced
 {
+    internal static class ServiceTask
+    {
+        internal static bool Experimental { get; set; }
+    }
+
+    internal static class FlourTask
+    {
+        public static readonly List<(ulong Sender, ulong Actor, int Index, ulong Held)> Requests = new();
+        public static void Receive(ulong sender, ulong actor, int index, ulong held) =>
+            Requests.Add((sender, actor, index, held));
+    }
+
+    internal static class NapkinTask
+    {
+        public static readonly List<(ulong Sender, ulong Actor, ulong Target, ulong Held)> Requests = new();
+        public static void Receive(ulong sender, ulong actor, ulong target, ulong held) =>
+            Requests.Add((sender, actor, target, held));
+    }
+
     internal static class FieldEffects
     {
         public static readonly List<Cast> Events = new();

@@ -240,6 +240,19 @@ class LanguageTables(unittest.TestCase):
                             lookup = rf'(?<!\.)\b{field}\s*(?:\[|\.(?:Format|Label)\()\s*"([^"]+)"(?=\s*[\],)])'
                             self.assertEqual(set(), set(re.findall(lookup, code)) - keys)
 
+    def test_kitchen_tasks_have_prompts_and_conditional_captions(self):
+        # The ready, short and full captions are selected inside Copy.Format.
+        # The normal literal lookup check cannot see those keys or the completion table.
+        advanced = ROOT / "src/RatLab.Advanced"
+        book = (advanced / "TaskBook.cs").read_text(encoding="utf-8-sig")
+        words = messages((advanced / "Text/tasks.tsv").read_text(encoding="utf-8-sig"))
+        for task, action in (("flour", "cut"), ("napkins", "burn")):
+            for suffix in ("plan", "short", "ready", "complete", action):
+                key = f"{task}.{suffix}"
+                with self.subTest(key=key):
+                    self.assertIn(f'"{key}"', book)
+                    self.assertIn(key, words)
+
     def enum_keys(self, source, kind, prefix="", start=0):
         # Words indexes the lowercase names by their wire IDs. TarotCard declares a byte base type.
         match = re.search(rf"\benum\s+{kind}\s*(?::\s*\w+\s*)?\{{([^}}]+)\}}", source)
