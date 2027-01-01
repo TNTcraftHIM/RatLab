@@ -39,7 +39,7 @@ internal static partial class RoomChecks
             Vector3.Dot(pair[0].transform.forward, pair[1].transform.forward) < -.99f &&
             ramp.GetComponentsInChildren<MeshFilter>().Count(f => f.sharedMesh == donor) == 1);
         ClosingFloor();
-        Check("closing ramp has no lip on either side", RampSidesClear());
+        Check("closing ramp has no lip on either side", RampSidesClear(ramp));
 
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
@@ -95,18 +95,28 @@ internal static partial class RoomChecks
     }
 
     // 从坡面中线贴着木板向两侧探，3 厘米高就够拦住鼠。坡脚和接桌处另有箱子，只量中段。
-    private static bool RampSidesClear()
+    // 原版开局会随机把碗和碎瓶放到坡上，所以只认斜坡自己的碰撞体。
+    private static bool RampSidesClear(Transform ramp)
     {
+        var solid = ramp.GetComponentsInChildren<Collider>();
+        bool Hit(Vector3 from, Vector3 to, float reach, out RaycastHit hit)
+        {
+            hit = default;
+            foreach (var part in solid)
+                if (part.Raycast(new Ray(from, to), out hit, reach))
+                    return true;
+            return false;
+        }
         for (float t = .2f; t < .85f; t += .1f)
         {
             var above = new Vector3(NativeClosingTime.RampX, NativeClosingTime.RampHeight * t + .1f,
                 Mathf.Lerp(NativeClosingTime.RampStart, NativeClosingTime.RampCrest, t));
-            if (!Physics.Raycast(above, Vector3.down, out var deck, .3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (!Hit(above, Vector3.down, .3f, out var deck))
                 return false;
-            foreach (var side in new[] { Vector3.left, Vector3.right })
-                if (Physics.Raycast(deck.point + deck.normal * .03f, side, NativeClosingTime.RampWidth * .5f + .1f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                    return false;
+            var from = deck.point + deck.normal * .03f;
+            float reach = NativeClosingTime.RampWidth * .5f + .1f;
+            if (Hit(from, Vector3.left, reach, out _) || Hit(from, Vector3.right, reach, out _))
+                return false;
         }
         return true;
     }
