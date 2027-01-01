@@ -56,8 +56,8 @@ internal static partial class RoomChecks
         if (step == "released")
             return;
         var ally = Exercises.Mice[1];
-        Check($"the {step} hint names the stand-in", labels.Any(s =>
-            s.StartsWith((step == "active" ? "现在扮成" : "目标 · ") + TarotHud.Name(ally))));
+        var template = Puppeteer.Text[step == "active" ? "puppeteer.active" : "puppeteer.target"];
+        Check($"the {step} hint names the stand-in", labels.Contains(template.Replace("{target}", TarotHud.Name(ally))));
         if (step == "ready")
         {
             // 鼻子不变形，描边网格比它宽出的一半就是边宽。量错距离时会顶到上限 12 毫米，糊住半张脸。
