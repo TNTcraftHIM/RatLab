@@ -1,6 +1,8 @@
 # 本机测试房
 
-双击副本里的 **进入测试房.lnk**，游戏会在副屏静音启动，自动进入测试房并打开菜单。按 **Alt + F4** 退出。再次进入直接用同一个快捷方式，无需重新编译。若已有 Rat Game 进程，先正常退出它。
+双击副本里的 **进入测试房.lnk**，游戏会在副屏静音启动，自动进入测试房并打开菜单。按 **Alt + F4** 退出。再次进入直接用同一个快捷方式，无需重新编译。
+
+测试房已打开时，用 **Alt + Tab** 切回。若正在玩 Steam 版或无法确认现有游戏的来源，请先正常退出。普通启动允许本项目带 `.probe` 标记的隔离联机测试继续运行。自检要等所有 Rat Game 进程退出。
 
 ## 准备一次
 
@@ -25,6 +27,6 @@ $game = 'D:\SteamLibrary\steamapps\common\rat game'
 ./Start-TestRoom.ps1 -SelfTest
 ~~~
 
-普通启动看 `test-room.log`，自检看 `test-room-check-*.log`。若检查提示内容已变，保留原副本，重新准备一个新目录。自制图放在副本的 `Layouts/Practice.room`，换图前先备份。
+启动失败时，窗口会显示原因，按回车关闭。副本通过隔离检查后，启动脚本也会把最近一次失败原因写进副本的 `start-error.log`。进游戏后看 `test-room.log`，自检看 `test-room-check-*.log`。若检查提示内容已变，保留原副本，重新准备一个新目录。自制图放在副本的 `Layouts/Practice.room`，换图前先备份。
 
 副本只加载 `RatLab.TestRoom.dll`。通过本地传输和空白档隔离游戏设置与存档。请用快捷方式启动，别直接双击 `Rat Game.exe`。这个插件不随联机包分发，也不要放进 Steam 安装目录或[练习房](../Practice/README.md)。
