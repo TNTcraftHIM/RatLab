@@ -142,7 +142,7 @@
 <circle r="21.5" fill="#fbb04c" stroke="#0e2a33" stroke-width="2.8"/>
 <use href="#bellIcon" x="-14" y="-14" width="28" height="28" fill="none"
 stroke="#0e2a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="0" y="36" fill="#0e2a33" font-size="17">服务铃</text>
+<text x="0" y="36" fill="#0e2a33" font-size="17">铃铛</text>
 </g>
 </g><g transform="translate(550 50)">
 <text x="0" y="0" font-size="25" fill="#0e2a33">C</text>
@@ -180,7 +180,7 @@ stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
 <circle r="21.5" fill="#ffffff" stroke="#0e2a33" stroke-width="2.8"/>
 <use href="#cageIcon" x="-14" y="-14" width="28" height="28" fill="none"
 stroke="#0e2a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="0" y="36" fill="#0e2a33" font-size="17">鼠笼</text>
+<text x="0" y="36" fill="#0e2a33" font-size="17">笼子</text>
 </g>
 </g><g transform="translate(50 350)">
 <text x="0" y="0" font-size="25" fill="#0e2a33">F</text>
