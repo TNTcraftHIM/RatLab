@@ -255,7 +255,7 @@ It checks the whole map first and only then writes the host's `Practice.room`, w
 
 | What you want | Why not | What you can do today |
 | --- | --- | --- |
-| Add a layout for the whole restaurant | The fifteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 5 |
+| Add a layout for the whole restaurant | The restaurant overhauls (the 8 manual picks and their underlying layouts) are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 5 |
 | Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Rats** / **Chef** and sets how many under **F8 → Match → Versus roles** (**Skilled rat cap**) |
 | Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
 

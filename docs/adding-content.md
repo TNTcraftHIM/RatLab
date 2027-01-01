@@ -117,11 +117,11 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 7. [TaskBook.cs](../src/RatLab.Advanced/TaskBook.cs)：`Messages`、`Place`、`Caption`。→ 内容检查。漏了 `Caption` 会显示成旧的厨房门任务的文字。`Describe` 里完成后的状态，**没人查**。
 8. [HostOptions.cs](../src/RatLab.Advanced/Settings/HostOptions.cs)：开关、`AllowedGoals`、`GoalChoices`。→ 内容检查。`GoalSummary` 的计数，**没人查**。
 9. 文字写进 [tasks.tsv](../src/RatLab.Advanced/Text/tasks.tsv) 和 `settings.tsv` 的 `pool.x`、`pool.x-note`、`map.goals`，图鉴写进 `ideas.json`。→ 内容检查
-10. 在十五张整厅图和单间扩建里各走一遍，看目标够不够得着。**没人查**。
+10. 在 8 张手选图（含「每晚都不一样」池内的 8 套布局，共 15 套重排布局）和单间扩建里各走一遍，看目标够不够得着。**没人查**。
 
 ## 整张餐厅布局
 
-范例是失重厅，提交 `24dc138`。同一次提交还有开放厨房。每张图有三个号：`Room` 是配置里存的，房型是联机时发的，布局是代码里用的，对照表在[十五张图](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)。
+范例是失重厅，提交 `24dc138`。同一次提交还有开放厨房。每张图有三个号：`Room` 是配置里存的，房型是联机时发的，布局是代码里用的，对照表在[八张手选图](../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)。
 
 1. 新建 `Native*.cs`，照 [NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) 写布局号和 `Select`、`Build`、`Draw`、`Reset`。
 2. [NativeShortcutRoute.cs](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)：`ManualMaps` 加一行，菜单会自动出现。→ 内容检查、规则测试。`LastRoom` 改成最大的 `Room`，漏了的话，新图的号会被压回旧的上限，开出来是另一张图。→ 内容检查

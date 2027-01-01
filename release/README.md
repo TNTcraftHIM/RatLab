@@ -12,7 +12,7 @@ Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x6
 
 - **11 rat roles and 8 chef styles.** The host picks which ones can be drawn.
 - **5 extra tasks.** Run both microwaves at once, clog both toilets, steal the ring and the reserved sign, relight the long-table candles, or pull 20 paper towels. Task sites and the phone number change every round.
-- **15 changed restaurants**, plus extra rooms and a dining divider for the original map. The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red.
+- **8 rearranged restaurants**, plus extra rooms and a dining divider for the original map. In **Different Every Night**, every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. The **Sinking Bistro** tilts like a ship, and the water rises with every finished task. A crack splits the **Unfinished Diner**, and rats run straight through the furniture on the blank half. In the **Blood Moon**, thunder puts out the lights and turns the moon red.
 - **Poisoned traps and a movable cage.** The chef can coat a trap with poison, or move the empty cage somewhere else.
 - **Two short challenges** for 2–4 players, each with two fixed tasks.
 
@@ -83,7 +83,7 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 
 - **11 种老鼠职业、8 种厨师流派。** 房主可以勾选哪些能抽到。
 - **5 项额外任务。** 同时开两台微波炉、堵上男女厕的马桶、偷走戒指和预订牌、吹灭长桌蜡烛再点回来，或者抽 20 张纸。任务地点和电话号码每局都会变。
-- **15 张变了样的餐厅。** **沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。
+- **8 张重排餐厅。** **每晚都不一样**让每局开门，餐厅都和上次不一样。桌椅换了位置，房间对调，或者多出一间房。**沉船餐厅**像船一样斜着下沉，每做完一项任务，水就涨一截。**没画完的餐厅**被一道裂缝劈成两半，白的那半，老鼠能直接穿过家具。**血月烛海**一打雷就灭灯，月光变成血红色。
 - **药夹和搬笼。** 厨师可以给鼠夹抹药，也可以把空笼子搬到别处。
 
 1. 全员装好同一版的六个插件，开一间餐厅对抗房，由一位真人当厨师。「职业对抗」和「任务异化」默认开启，房主关过的仍然关闭。在大厅按 **F8 → 本局** 可以分别调整。人齐即可开局，无需逐个确认。

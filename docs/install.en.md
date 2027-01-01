@@ -71,7 +71,7 @@ The two rescue switches are under **Cage** and start on. In Versus, **Faster res
 
 ## Roles and tasks
 
-The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 15 overhauls. Both short challenges pause these features for that round and keep your presets.
+The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 8 overhauls. Both short challenges pause these features for that round and keep your presets.
 
 | Versus roles | Task variants | Result |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ The host turns on **Random phone number** under **F8 → Tasks**. **Task variant
 
 ### Locations and clues
 
-Press **Tab** to find the rooms for revealed tasks. **Shuffle task sites** moves the bell, phone and ring box as a set. The computer stays in the office. The switches below it cover the alarm and cable box, equipment, and the safe and code notes. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled there are 384 base combinations. Layouts 8, 9 and 10 use 256 of these. The revive circle uses a separate draw.
+Press **Tab** to find the rooms for revealed tasks. **Shuffle task sites** moves the bell, phone and ring box as a set. The computer stays in the office. The switches below it cover the alarm and cable box, equipment, and the safe and code notes. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled there are 384 base combinations. Layouts that turn the long table (when drawn by **Different Every Night**) or turn the kitchen island (**Open Kitchen**, **Closing Time**) use 256 of these. The revive circle uses a separate draw.
 
 Look for the alarm at the entrance or by the west bookcase in the dining room. The cable box can be in storage, at the bar or in the dining room. The wine bottle can be at the bar, on the kitchen island or between the two chairs at the east end of the long dining table. When the long table turns, check only the bar and the kitchen for the bottle. The controls stay the same.
 
@@ -159,12 +159,14 @@ Use the regular or holiday theme and 2–16 players, including one human chef, f
 
 Adding a room or divider leaves the bell in place. **Task variants → Shuffle task sites** controls whether it moves. If **Versus roles** or **Task variants** is on and the version check fails, the map stays original too.
 
-### Fifteen restaurant overhauls
+<a id="fifteen-restaurant-overhauls"></a>
+
+### Eight restaurant overhauls
 
 Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
-- **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
+- **Pick a map** lets you choose any of the 8 layouts by name on the **Map** row. Layouts 7, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
 We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one PC across two development builds. In the seven-round test of 18, 21 and 23, both players returned to the lobby. The guest’s game [crashed on exit](#troubleshooting-and-rollback). We haven’t tested these layouts over Steam on separate PCs.
 
@@ -172,23 +174,16 @@ We tested layouts **18, 20, 21, 22 and 23** with two copies of the game on one P
 | --- | --- | --- |
 | 16 | **Open Kitchen** | Arches open to the north and east. Slip under the prep island. The bell is behind the screen on its west side. With **Shuffle task sites** on, press **Tab** to check its location. The south alley connects storage to the restroom. |
 | 17 | **Gravity Hall** | Tables and chairs hang upside down above the dining room. Climb the east ramp and jump across floating tables and crates. As chef, circle the overturned tables to intercept the rat. |
-| 14 | **Three-Door Packing Room** | Hold **Tab** to find **Packing room**. Enter through the south door of the office. On the east wall, the north door leads to the kitchen and the south door to storage. Rats can slip under the shelves. The chef has to go around. |
-| 15 | **Ring Corridor** | The east door of storage leads through the passage to the restroom entrance. The north office door leads to the dining room bookcase. The west vent stays open. The chef starts just inside the east kitchen door. |
-| 7 | **Office and Storage Swap** | The two back rooms trade places along with their furniture and task sites. The computer stays in the office. After a language change, both fixed signs update to match the swapped rooms. |
-| 8 | **Sideways Long Table** | The long table turns 90°. The window and entrance tables trade places, and the small tables sit at an angle. The back rooms stay put. |
-| 9 | **Sideways Table, Swapped Rooms** | Combines the dining room changes in 8 with the room swap in 7. |
-| 10 | **Central Long Table** | The long table moves across the center of the dining room. Two small tables take its old spot. The office and storage room trade places. |
-| 12 | **Four-Table Shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
-| 13 | **Two Rooms, Four Tables** | The four tables move as in 12. The long table stays put. From the kitchen, head west to storage and south to the office. |
+| 7 | **Different Every Night** | Every round opens with a different restaurant—rearranged tables, swapped back rooms, or an extra room. Draws from 8 layouts (5 table shuffles, swapped office and storage, a three-door packing room, or a ring corridor) without back-to-back repeats. |
 | 18 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
 | 21 | **Sinking Bistro** | The ship lists north, where the water is deep. Rats float, and each finished task lets in more water. Running on the water splashes loudly for everyone to hear. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
 | 23 | **Unfinished Diner** | A crack splits the dining room in two. In the gray half, rats can pass through translucent furniture. The chef has to go around but can reach in to grab them. The service bell rings just before the halves swap. |
 
-All 15 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
+All 8 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 
-**Finding the bell in layout 14.** Selecting **Three-Door Packing Room** alone leaves the service bell in place. With **Task variants → Shuffle task sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
+**Finding the bell in the three-door packing room.** Drawing the three-door packing room under **Different Every Night** leaves the service bell in place by itself. With **Task variants → Shuffle task sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
 
 To restore the original map, return to the lobby. Set **Map source** to **Original restaurant**, **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**.
 
