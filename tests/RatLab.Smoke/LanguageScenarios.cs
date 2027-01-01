@@ -56,7 +56,7 @@ internal static partial class Scenarios
                 duel["gunslinger"] == "Gunslinger" && exile["exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
             var intro = new TextTable(_advanced.GetType(), "intro");
-            Require(exile["exile.card"].Contains("Banish") && exile["exile.action"] == "Banish" &&
+            Require(exile["exile.card"].Contains("Banish") && exile["exile.action"] == "Hold to banish" &&
                 exile["exile.use"].Contains("{key}"),
                 "English uses the current Exiler binding");
             Require(duel["gunslinger.card"].Contains("Recall") && duel["gunslinger.recall-action"] == "Recall gun" &&
@@ -91,7 +91,7 @@ internal static partial class Scenarios
             locale.CurrentLanguage = "Chinese (Simplified)";
             Require(exile["exile"] == "放逐者" && exile["exile.card"].Contains("空手") &&
                 exile["exile.use"].Contains("{key}") &&
-                exile["exile.action"] == "放逐",
+                exile["exile.action"] == "按住瞄准放逐",
                 "the same Exiler controls follow the language change");
             Require(duel["gunslinger"] == "枪手" && duel["gunslinger.card"].Contains("召回") &&
                 duel["gunslinger.card"].Contains("普通子弹") && duel["gunslinger.recall-held"].Contains("放下才能召回") &&
@@ -260,9 +260,9 @@ internal static partial class Scenarios
             "the Gunslinger's opening line names the skill key and leaves the shot for the duel");
         var exile = Registered("Exile").Words;
         string ring = chinese ? "圈" : "ring";
-        Require(use.Contains(ring) &&
+        Require(use.Contains(chinese ? "按住 {key}" : "hold {key}") &&
             duel.Format("gunslinger.shoot", "[Fire]").Contains(chinese ? "对准鼠按 [Fire]" : "Aim at the rat and press [Fire]"),
-            "the Gunslinger is told about the ring, and actual shooting still asks for the crosshair on the rat");
+            "the Gunslinger is told to hold and release, and actual shooting still asks for the crosshair on the rat");
         Require(exile["exile.use"].Contains(ring),
             "the Exiler drops a ring instead of picking a rat");
         Require(exile["exile.failed"] == (chinese ? "闯关失败，鼠已回场" : "The rat failed the trial and is back.") &&
@@ -307,7 +307,7 @@ internal static partial class Scenarios
         var gambler = Registered("Gambler").Words;
         Require(gambler["gambler"] == (chinese ? "赌徒" : "Gambler") &&
             gambler["gambler.card"] == (chinese ? "揭碗后亲手抓鼠" : "Lift a bowl, then grab the rat") &&
-            gambler["gambler.action"] == (chinese ? "进厨房猜碗" : "Play Three Bowls") &&
+            gambler["gambler.action"] == (chinese ? "按住看圈猜碗" : "Hold to cast") &&
             gambler["gambler.use"].Contains("{key}") && gambler["gambler.use"].Contains("{range}") &&
             gambler["gambler.tip"].Contains("{Interact_Use}") && gambler["gambler.tip"].Contains("{time}"),
             "the Gambler copy keeps the card, range and two separate uses with their deadlines");

@@ -1,14 +1,14 @@
 key	Chinese (Simplified)	English
 gunslinger	枪手	Gunslinger
 gunslinger.card	持枪决斗赢普通子弹，空手召回枪	Recall the gun, duel for bullets
-gunslinger.use	空手按 {key} 召回枪。持枪瞄准，鼠套上白圈就按 {key} 决斗	Press {key} empty-handed to recall the gun. With it, press {key} on a rat with a white ring to duel.
+gunslinger.use	空手按 {key} 召回枪。持枪按住 {key} 瞄准，套住鼠松开决斗	Press {key} empty-handed to recall the gun. With it, hold {key} to aim and release to duel.
 gunslinger.tip	决斗里按 {Interact_LMB} 开枪。打中赢子弹，全打空或超时就掉枪、眩晕	Press {Interact_LMB} to shoot. A hit wins bullets. Miss all shots or time out and you drop the gun, stunned.
 gunslinger.note	决斗里打中一枪就赢，得 2 发子弹，冷却减半。输了会掉枪、眩晕。没子弹也能决斗。	One hit wins the duel, 2 bullets and half the cooldown. Lose and you drop the gun, stunned. You can duel with an empty gun.
 gunslinger.time	决斗时限（秒）	Duel time limit (s)
 gunslinger.shots	决斗弹数（发）	Duel shots
 gunslinger.stun	落败眩晕（秒）	Stun on loss (s)
 gunslinger.recall-cooldown	召回冷却（秒）	Gun recall cooldown (s)
-gunslinger.duel	发起决斗	Duel
+gunslinger.duel	按住瞄准决斗	Hold to duel
 gunslinger.recall-action	召回枪	Recall gun
 gunslinger.duel-wait	决斗冷却 {0} 秒	Duel in {0}s
 gunslinger.recall-wait	召回冷却 {0} 秒	Recall in {0}s

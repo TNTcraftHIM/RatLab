@@ -188,6 +188,7 @@ public abstract class RoleView                      // 本人电脑上的手感�
     protected virtual void OnTick() { }
     protected virtual void OnEnd() { }
     protected virtual NetworkObject Target() => null;   // 现在按下去会选中谁，他身上会亮轮廓
+    protected virtual bool OnAim(bool held) => false;  // 按住瞄准、松开才放就返回 true，预览画在这里
     protected virtual bool OnPress(ref NetworkObject target) => true;  // 自己按下的那一刻，在发给房主之前。返回 false 就不发
     protected virtual string Blocked() => null;         // 自己的限制，返回原因的词表键
     protected virtual string Hint() => null;            // 技能条上面那行，没话说就返回 null
@@ -223,7 +224,16 @@ public readonly struct RoleSignal                   // 收到的一次通知
 - 通知里要提到别人，就把游戏自带的 `NetworkObjectReference` 放进数据。`OwnerId` 只表示谁的职业发的。
 - 每名玩家每局拿到新的 `Logic` 和 `View`。状态写成普通字段，下一局自然清空。构造函数里还读不到 `Player` 和数值，准备工作写在 `OnStart`。
 - `Target` 由本人选，因为只有本人的画面知道准星下是谁。地基每帧问一次，用来亮轮廓和写名字，按下那一刻把它发给房主。房主只核对这一个还合不合格，不重新选，规则写在 `OnUse` 里。`NetworkObject` 是 Unity 联机库 `Unity.Netcode` 里的类型。
-- `OnPress` 在自己按下的那一刻调，用来当场放画面和声音，比如枪手按下时收紧的圈。只在这一下会发给房主时才调，情形不允许或还在冷却就不调，`OwnCooldown` 的职业冷却中也调。`Blocked` 有原因时照样调。它可以换掉 `Target`，比如不想提前亮轮廓的就在这里才选。返回 `false` 就不发，开局三选一也不会因此选定。它出错时这一下照常发出去。
+- `OnAim` 给「按住瞄准、松开才放」的技能用，默认返回 `false`，一按就放。按下和按着的每一帧以 `held: true` 调，返回 `true` 就等松开，预览也画在这里。松开、作废或职业结束时以 `held: false` 再调一次，把预览收掉。按着时返回 `false`，或者情形、冷却变了，这一下就作废，要重新按。点一下就松开也照样放。是否瞄准每一下单独问，枪手持枪时返回 `true`，空手召回枪时返回 `false`。例如：
+
+  ~~~csharp
+  protected override bool OnAim(bool held)
+  {
+      _ring.SetActive(held);
+      return held;
+  }
+  ~~~
+- `OnPress` 在自己按下的那一刻调，`OnAim` 等松开的是松开的那一刻。用来当场放画面和声音，比如枪手松开时收紧的圈。只在这一下会发给房主时才调，情形不允许或还在冷却就不调，`OwnCooldown` 的职业冷却中也调。`Blocked` 有原因时照样调。它可以换掉 `Target`，比如不想提前亮轮廓的就在这里才选。返回 `false` 就不发，开局三选一也不会因此选定。它出错时这一下照常发出去。
 - 技能条先看情形，再看冷却，最后看 `Blocked`。`Wait` 大于 0 就是灰色加倒计时，`OwnCooldown` 的职业也一样。`Blocked` 有原因时，原因写在上面一行，右侧先写 `Status`，没有才写「不能用」。生效中不看 `Blocked`，只写还剩多久，`OwnCooldown` 的职业除外，它们生效中还能再按。
 - `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个，跳过 `Away` 的人。夹角从镜头量，距离从自己的身体量。放逐者、枪手、塔罗师和傀儡师都要用，所以公开。
 - `Send` 给按键以外的操作用，比如枪手开枪、内鬼报点时的镜头。内容由作者在 `OnReceive` 里核对。

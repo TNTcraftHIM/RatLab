@@ -782,6 +782,76 @@ public sealed class RoleOrderTests : IDisposable
         return sent.TargetPlusOne == 0 ? 0 : sent.TargetPlusOne - 1;
     }
 
+    // 一串按键，一帧一个字母：p 刚按下，h 按着，u 松开，t 一帧之内点了一下，x 按着但情形或冷却不许，- 没碰键。
+    // 返回第几帧放了出去，没放就是空的。
+    private int[] Keys(string keys, Func<bool, bool> aims, out List<string> log)
+    {
+        TableView mine = null;
+        var table = Seat(view: view => (mine = view).Aimed = aims);
+        table.Begin();
+        mine.Log.Clear();
+        var fired = new List<int>();
+        for (int i = 0; i < keys.Length; i++)
+            if (table.Mine.Fires(pressed: keys[i] is 'p' or 't' or 'X', holding: keys[i] is 'p' or 'h' or 'x' or 'X',
+                ready: keys[i] is not ('x' or 'X')))
+            {
+                fired.Add(i);
+                table.Mine.StopAim();
+            }
+        log = mine.Log;
+        Assert.False(table.Mine.Aiming);
+        return fired.ToArray();
+    }
+
+    // X 是冷却中或情形不许时按下。
+    [Theory]
+    [InlineData("-phhu-", new[] { 4 })]
+    [InlineData("-t-", new[] { 1 })]
+    [InlineData("-pu-", new[] { 2 })]
+    [InlineData("phxhhu", new int[0])]
+    [InlineData("phxhhu-phu", new[] { 9 })]
+    [InlineData("Xhhu", new int[0])]
+    [InlineData("phutpu", new[] { 2, 3, 5 })]
+    public void AnAimedSkillFiresOnReleaseUnlessItWasInterrupted(string keys, int[] fired)
+    {
+        Assert.Equal(fired, Keys(keys, held => held, out var log));
+        // 每次亮出来的预览都恰好收掉一次。
+        Assert.Equal(keys.Count(k => k is 'p' or 't'), log.Count(line => line == "aim off"));
+    }
+
+    // 空手的枪手就是这样：同一个职业，这一刻不用瞄准，就照旧一按就放，松开什么都不发生。
+    [Theory]
+    [InlineData("-phhu-")]
+    [InlineData("-t-")]
+    public void ASkillThatDoesNotAimStillFiresOnThePress(string keys)
+    {
+        Assert.Equal(new[] { 1 }, Keys(keys, _ => false, out var log));
+        Assert.DoesNotContain("aim off", log);
+    }
+
+    [Fact]
+    public void AimingStopsWhenTheViewSaysNoBreaksOrCloses()
+    {
+        int frames = 0;
+        Assert.Empty(Keys("phhhu", held => held && ++frames < 3, out _));
+
+        var table = Seat(view: view => view.Aimed = held => held);
+        table.Begin();
+        Assert.False(table.Mine.Fires(true, true, true));
+        Assert.True(table.Mine.Aiming);
+        table.Mine.Observe(null, 0, 0);
+        Assert.False(table.Mine.Aiming);
+        Assert.EndsWith("aim | aim off | view end", table.Story());
+
+        int asked = 0;
+        var broken = Seat(view: view => view.Aimed = held => ++asked == 1 ? true : throw new InvalidOperationException("no ring"));
+        broken.Begin();
+        Assert.False(broken.Mine.Fires(true, true, true));
+        Assert.False(broken.Mine.Fires(false, true, true));
+        Assert.False(broken.Mine.Fires(false, false, true));
+        Assert.Contains("no ring", broken.Errors[0].InnerException.Message);
+    }
+
     // 桌上的 Blocked 一直有原因，照样问 OnPress，也照样能发。
     [Fact]
     public void APressIsSentWithTheTargetUnlessTheViewChangesIt()

@@ -284,6 +284,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 虚钩子 | `protected virtual void OnTick() { }` | 每帧调用一次，未生效时也调用 |
 | 虚钩子 | `protected virtual void OnEnd() { }` | 职业结束或切换时调用一次，用于收掉自定义画面与声音 |
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
+| 虚钩子 | `protected virtual bool OnAim(bool held) => false;` | 按住技能键瞄准、松开才放。按下和按着的每一帧以 `true` 调，在 `OnTick` 之后，预览画在这里；松开、作废或职业结束时以 `false` 再调一次，返回值不看。按下那一帧返回 `false` 就照常一按就放；返回 `true` 就等松开才调 `OnPress`，眼位和准星取松开那一刻的。按着时返回 `false`、情形或冷却不再允许、或抛异常，这一下作废，要重新按 |
 | 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时停用本机画面，这一下仍按原 `Target()` 照常发出（异常前对 `target` 的改写不生效） |
 | 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许、冷却中与生效期间排在它前面，`OwnCooldown` 的职业生效中照样问它 |
 | 虚钩子 | `protected virtual string Hint() => null;` | 返回技能条上方提示的词表键。只写当前该按什么或别处看不到的情况。返回 `null` 时不会自动补 `<名字>.use`。提示会填入 `{key}`、游戏输入名、`{<数值键>}` 和共享冷却厨师的 `{cooldown}`。`{target}` 显示选中的玩家名或物品名。`{distance}` 显示本人到选中玩家的直线距离，按米保留一位小数，词表可写成 `{distance} 米`。选中物品或无法取得玩家距离时，含 `{distance}` 的整条提示会隐藏。`Reserve` 职业未生效且储备未满时，回充倒计时会覆盖提示。 |
