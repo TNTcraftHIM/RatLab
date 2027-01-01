@@ -263,8 +263,6 @@ internal static partial class NativeHud
         _heldHint = default;
         _takeHint = default;
         HideStruggleBar();
-        AimFx.Preview(null);
-        DuelMark.Preview(null);
         ChefChoiceHud.Hide();
         TarotHud.Hide();
         RoleIntro.Hide(dismiss: false);
@@ -576,8 +574,6 @@ internal static partial class NativeHud
             PlaceRoot(screen, view, area, chef, ghost, top);
             ShowObjectives(null);
             HideStruggleBar();
-            AimFx.Preview(null);
-            DuelMark.Preview(null);
             ClearMoleMarks();
             ClearShepherdTarget();
             ScoutVision.Hide();
