@@ -46,6 +46,17 @@ internal static partial class Scenarios
 
     private static bool IsState(byte[] bytes) => (Message)bytes[4] is Message.State or Message.Tasks;
 
+    // Both snapshot formats carry the same two-byte mask at different offsets.
+    private static int FeaturesOffset(byte[] snapshot) => Is<TaskFrame>(snapshot)
+        ? At<TaskFrame>(nameof(TaskFrame.Features)) : At<Frame>(nameof(Frame.Features));
+
+    private static byte[] WithFeatures(byte[] snapshot, TaskFeatures features)
+    {
+        var copy = (byte[])snapshot.Clone();
+        BitConverter.GetBytes((ushort)features).CopyTo(copy, FeaturesOffset(snapshot));
+        return copy;
+    }
+
     private static byte[] ActionPacket<T>(T payload) where T : unmanaged, INetworkSerializeByMemcpy
     {
         using var packet = new FastBufferWriter(Size<T>(), Allocator.Temp);

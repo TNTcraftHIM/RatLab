@@ -221,6 +221,7 @@ foreach (var item in expected)
         CheckWispView(game.MainModule, module);
         CheckServiceGoals(game.MainModule, module, patches);
         CheckKitchen(game.MainModule, module, patches);
+        CheckPaperDispenser(module);
         CheckHeist(game.MainModule, module, patches);
         CheckTaskFeatures(game.MainModule, module, patches);
         CheckTaskKick(module);
@@ -1482,6 +1483,13 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var routes = Calls(start, prepare.FullName, 2, hasThis: prepare.HasThis);
     Require(checkVersions.Offset < begin.Offset && routes.All(i => begin.Offset < i.Offset),
         "Both round types must check every participant's Advanced version before preparing tasks.");
+    // 抽纸架能否使用看房主允许的任务池，不等本局揭晓。
+    var paper = Calls(start, "RatLab.Advanced.GoalPool RatLab.Advanced.HostOptions::get_AllowedGoals()")[0];
+    Require(checkVersions.Offset < paper.Offset && paper.Offset < begin.Offset &&
+        LoadInt(paper.Next) == 256 && paper.Next.Next.OpCode.Code == Code.And &&
+        paper.Next.Next.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && paper.Next.Next.Next.Operand is Instruction paperOff &&
+        start.Body.Instructions.Any(i => i.Offset > paper.Offset && i.Offset < paperOff.Offset && LoadInt(i) == 256 &&
+            i.Next?.OpCode.Code == Code.Or), "Only enable the dispenser when paper is in the host's allowed pool.");
     var customDraw = Calls(prepare, draw, hasThis: false)[0];
     var enabled = Calls(prepare, "System.Boolean RatLab.Advanced.HostOptions::get_ExpandedGoals()")[0];
     Require(enabled.Offset < customDraw.Offset && prepare.Body.Instructions.Any(i =>
@@ -1616,6 +1624,19 @@ static void CheckKitchen(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         "Release a carried napkin before consuming it.");
     Calls(Method("RestaurantMap", "InWater"), "System.Boolean RatLab.API.IRestaurantLayout::InWater(UnityEngine.Bounds)");
 
+    // 三项任务读同一难度档。结算和任务书都用各自按现场供应算出的目标数。
+    foreach (var (task, amount) in new[] { ("FlourTask", "Sacks"), ("NapkinTask", "Napkins"), ("Relight", "Candles") })
+    {
+        var required = Method(task, "get_Required");
+        var compute = Calls(required, Method("TaskAmounts", amount).FullName, hasThis: false)[0];
+        Require(required.Body.Instructions.Any(i => i.Offset < compute.Offset && i.Operand is FieldReference
+            { FullName: "System.Int32 GameDifficultySettings::ToiletClogAmount" }),
+            $"Use the current difficulty when calculating the {task} target.");
+        Calls(Method(task, "get_Done"), required.FullName, hasThis: false);
+        Calls(Method("TaskBook", "Describe"), required.FullName, hasThis: false);
+    }
+    Calls(Method("FlourTask", "get_Required"), Method("FlourTask", "get_Found").FullName, hasThis: false);
+
     // 复用原版粒子形状，换上独立的面粉材质后再播放，不改袋子或烟雾预制件的共享材质。
     var puff = Method("FlourDust", "Puff");
     Calls(Method("FlourDust", "Burst"), puff.FullName);
@@ -1629,6 +1650,56 @@ static void CheckKitchen(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         paint.Previous?.Operand is FieldReference material && Calls(Method("FlourDust", "OnDestroy"),
             "System.Void UnityEngine.Object::Destroy(UnityEngine.Object)", hasThis: false)[0].Previous?.Operand == material,
         "Set up the flour burst before playback and release its copied material on destruction.");
+}
+
+static void CheckPaperDispenser(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    // 飘纸借用架子上的网格、材质和原版拾取音；能捡起来的纸另由房主生成。
+    var fly = Method("PaperSheet", "Fly");
+    Calls(Method("PaperTask", "PullEffect"), fly.FullName, hasThis: false);
+    Require(Calls(fly, "UnityEngine.Mesh UnityEngine.MeshFilter::get_sharedMesh()")[0].Next ==
+        Calls(fly, "System.Void UnityEngine.MeshFilter::set_sharedMesh(UnityEngine.Mesh)")[0] &&
+        Calls(fly, "UnityEngine.Material[] UnityEngine.Renderer::get_sharedMaterials()")[0].Next ==
+        Calls(fly, "System.Void UnityEngine.Renderer::set_sharedMaterials(UnityEngine.Material[])")[0] &&
+        Calls(fly, "FMODUnity.EventReference FMODUnity.RuntimeManager::PathToEventReference(System.String)",
+            hasThis: false)[0].Previous?.Operand is "event:/Interactions/Pickup",
+        "Use the native dispenser sheet and pickup sound for the local pull effect.");
+    Calls(fly, "System.Void Extensions::PlayOneShotWithParameters(FMODUnity.EventReference,UnityEngine.Vector3," +
+        "System.ValueTuple`2<System.String,System.Single>[])", hasThis: false);
+    Calls(fly, "System.Void UnityEngine.Object::Destroy(UnityEngine.Object,System.Single)", hasThis: false);
+
+    var dispense = Method("ToiletSupply", "Dispense");
+    var receive = Method("PaperTask", "Receive");
+    var supply = Calls(receive, dispense.FullName, hasThis: false)[0];
+    Require(Call(receive, "PaperTask", "get_CanPull").Offset < supply.Offset &&
+        Call(receive, "GoalLock", "get_Until").Offset < supply.Offset &&
+        Calls(receive, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset < supply.Offset &&
+        Call(receive, "ServiceGoals", "InReach").Offset < supply.Offset,
+        "Check the active dispenser, task lock, sender and distance before granting paper.");
+    Require(Call(dispense, "ToiletSupply", "get_Host").Offset < Call(dispense, "ToiletSupply", "Spawn").Offset,
+        "Only the restaurant host may dispense a real paper ball.");
+    var prefab = Method("ToiletSupply", "Prefab");
+    Require(prefab.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "TrashSpawnArea", Name: "ObjectsToSpawn" }) &&
+        prefab.Body.Instructions.Any(i => i.Operand is "paper"), "Use the game's paper prefab.");
+    Calls(prefab, "System.Boolean UnityEngine.GameObject::TryGetComponent<Cloggable>(!!0&)");
+    var spawn = Method("ToiletSupply", "Spawn");
+    var network = Calls(spawn, "System.Void Unity.Netcode.NetworkObject::Spawn(System.Boolean)")[0];
+    Require(Call(spawn, "ToiletSupply", "Prefab").Offset < network.Offset &&
+        Call(spawn, "PaperSupply", "CanDispense").Offset < network.Offset && network.Previous.OpCode.Code == Code.Ldc_I4_1,
+        "Check the native prefab and rack limit before spawning a scene-bound paper ball.");
+    Calls(Method("ToiletSupply", "Rollback"), "System.Void Unity.Netcode.NetworkObject::Despawn(System.Boolean)");
+    Call(Method("ToiletPair", "CheckDrops"), "ToiletSupply", "IsDispensed");
+
+    // 进度增长和独立的空消息都只播放本地效果，客机不生成联网实物。
+    Call(Method("PaperTask", "get_CanPull"), "Session", "get_PaperEnabled");
+    Call(receive, "Session", "PaperPulled");
+    Call(Method("ServiceTask", "Receive"), "PaperTask", "PullEffect");
+    Call(FromHost(plugin, opening: false), "PaperTask", "PullEffect");
 }
 
 static void CheckRelight(MethodDefinition blow, MethodDefinition offer, MethodDefinition text, MethodDefinition receive)
@@ -1649,6 +1720,13 @@ static void CheckRelight(MethodDefinition blow, MethodDefinition offer, MethodDe
     foreach (var prompt in new[] { text, offer })
         Require(Call(prompt, "Relight", "get_Selected").Offset < Call(prompt, "Relight", "CanUse").Offset,
             "Only override candle interactions for the selected relight task.");
+    // 检查所有可用的原版桌烛，不再按长桌过滤。法阵和装饰浮烛不在此类型内。
+    var scan = Method("Relight", "Scan");
+    Calls(scan, "!!0[] UnityEngine.Object::FindObjectsByType<CandleInteractable>(UnityEngine.FindObjectsSortMode)", hasThis: false);
+    Calls(scan, Method("TableCandles", "Table").FullName, 0, hasThis: false);
+    Call(scan, "TableCandles", "HasCollider");
+    foreach (var path in new[] { scan, Method("Relight", "Ready"), Method("ServiceAlerts", "Notify"), Method("TaskBook", "Candles") })
+        Call(path, "Relight", "get_Required");
     var use = Method("Relight", "CanUse");
     Call(use, "Relight", "Lighter");
     Calls(use, "PickUpInteractable PlayerController::get_HeldObject()");
@@ -1667,9 +1745,9 @@ static void CheckRelight(MethodDefinition blow, MethodDefinition offer, MethodDe
     Require(receive.Body.Instructions.Any(i => i.Offset < notice.Offset && i.Operand is "ratlab.candle.relight" &&
         i.Previous?.Operand is 1008 && i.Previous.Previous?.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
         i.Previous.Previous.Operand is Instruction skip && skip.Offset > notice.Offset &&
-        i.Previous.Previous.Previous?.OpCode.Code == Code.Ldc_I4_2 &&
+        i.Previous.Previous.Previous?.Operand is MethodReference { DeclaringType.Name: "Relight", Name: "get_Required" } &&
         i.Previous.Previous.Previous.Previous?.Operand is MethodReference { DeclaringType.Name: "Relight", Name: "get_Status" }),
-        "Notify the chef only when the second candle goes out.");
+        "Notify the chef only when the last required candle goes out.");
     var finish = Method("ServiceGoals", "Tick");
     Call(finish, "Relight", "get_Last");
     Call(finish, "Relight", "get_Done");
@@ -2084,17 +2162,18 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     var receive = Local("LocalView", "Receive");
     var phone = Local("LocalView", "ApplyPhone");
     var features = plugin.GetType("RatLab.Advanced.TaskFeatures");
-    Require(features.Fields.Single(f => f.Name == "Phone").Constant is (byte)8 &&
-        features.Fields.Single(f => f.Name == "CageCheck").Constant is (byte)16 &&
-        features.Fields.Single(f => f.Name == "FastPoison").Constant is (byte)32 &&
-        features.Fields.Single(f => f.Name == "PoisonTraps").Constant is (byte)64 &&
-        features.Fields.Single(f => f.Name == "TaskKick").Constant is (byte)128 &&
-        features.Fields.Single(f => f.Name == "All").Constant is byte.MaxValue &&
+    Require(features.Fields.Single(f => f.Name == "Phone").Constant is (ushort)8 &&
+        features.Fields.Single(f => f.Name == "CageCheck").Constant is (ushort)16 &&
+        features.Fields.Single(f => f.Name == "FastPoison").Constant is (ushort)32 &&
+        features.Fields.Single(f => f.Name == "PoisonTraps").Constant is (ushort)64 &&
+        features.Fields.Single(f => f.Name == "TaskKick").Constant is (ushort)128 &&
+        features.Fields.Single(f => f.Name == "Paper").Constant is (ushort)256 &&
+        features.Fields.Single(f => f.Name == "All").Constant is (ushort)511 &&
         LoadInt(Calls(Local("Plugin", "get_TaskKickEnabled"), "RatLab.Advanced.TaskFeatures RatLab.Advanced.Session::get_Features()",
             hasThis: false)[0].Next) == 128 &&
         Calls(phone, guard, hasThis: false)[0].Previous?.OpCode.Code == Code.Ldc_I4_8 &&
         Local("Plugin", "get_Features").Body.Instructions.Any(i => i.OpCode.Code == Code.And &&
-            i.Previous?.Operand is (sbyte)24), "Only the phone and cage timing bits may pass the live feature mask.");
+            LoadInt(i.Previous) == (8 | 16 | 256)), "Only phone, cage timing and paper may pass the live feature mask.");
     var begin = Local("Session", "BeginMatch");
     // 开局和收到纯任务首帧时要同时拒绝开笼判定、快速下药和给鼠夹抹药。
     foreach (var gate in new[] { begin, Local("Session", "ValidTasks") })
@@ -2136,7 +2215,7 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     Calls(receive, wires.FullName, hasThis: false);
     Calls(receive, "System.Void RatLab.Advanced.SafeSum::Apply()", hasThis: false);
     Require(Calls(wires, guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_1 &&
-        features.Fields.Single(f => f.Name == "Bottle").Constant is (byte)2 &&
+        features.Fields.Single(f => f.Name == "Bottle").Constant is (ushort)2 &&
         Calls(Local("SafeSum", "Apply"), guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_4,
         "Keep the cable and safe bits at 1 and 4 and reserve the old bottle bit at 2.");
 
@@ -2988,6 +3067,8 @@ static void CheckMessages(ModuleDefinition plugin)
         $"{names.GetValueOrDefault(m.Kind, m.Kind.ToString())} to {(m.ToHost ? "the host" : "clients")} [{m.Body}]"));
     Require(sent.SetEquals(read), $"Read every message exactly as it is written. Only sent: {Show(sent.Except(read))}. " +
         $"Only read: {Show(read.Except(sent))}.");
+    Require(names.GetValueOrDefault(20) == "Paper" && sent.Contains((20, true, "RatLab.Advanced.PaperRequest")) &&
+        sent.Contains((20, false, "")), "Paper carries the actor to the host and no payload back to clients.");
     Require(sent.Contains((25, false, "System.UInt64")) && !sent.Any(m => m.Kind == 25 && m.ToHost),
         "Only the host may broadcast the station ID for the sabotage sound.");
     Require(read.Select(m => (m.Kind, m.ToHost)).Distinct().Count() == read.Length &&
@@ -2998,7 +3079,7 @@ static void CheckMessages(ModuleDefinition plugin)
         ("Send", "State"), ("SendTasks", "Tasks"), ("Emit", "Effect"), ("SendGamble", "Gamble"), ("SendTarot", "Card"),
         ("RequestChoice", "Choice"), ("RequestReport", "Report"), ("RequestExile", "Exile"), ("ReadyGamble", "Ready"),
         ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("RequestPaper", "Paper"),
-        ("ReportSight", "Sight"), ("RelaySight", "Sight"),
+        ("PaperPulled", "Paper"), ("ReportSight", "Sight"), ("RelaySight", "Sight"),
         ("RequestKick", "Kick"), ("SendKickCounts", "KickCounts"), ("RequestKitchen", "Kitchen"),
         ("SabotageSound", "SabotageSound")
     })
@@ -3069,14 +3150,14 @@ static void CheckLayouts(ModuleDefinition plugin, IEnumerable<string> messages)
             "Single Energy,ChefStyle:Int32 Style,Int32 Layout," +
             "Int32 Struggle,Single MoveWait,Int32 CageSite,UInt64 CloakActor,Double CloakAt,CloakPhase:Byte Cloak," +
             "Int32 TaskProgress,Double RotationAt,Byte CarryBoost,UInt64 PuppetActor,UInt64 PuppetShell,Double GoalLockUntil," +
-            "UInt64 MoleOwnerPlusOne,Double HuntUntil,Byte HuntTier,Single TrapMeters,TaskFeatures:Byte Features,DuelState Duel," +
+            "UInt64 MoleOwnerPlusOne,Double HuntUntil,Byte HuntTier,Single TrapMeters,TaskFeatures:UInt16 Features,DuelState Duel," +
             "ExileState Exile,Double GunRecallUntil,Byte CageMultiplier",
         ["DuelState"] = "DuelPhase:Byte Phase,UInt64 Chef,UInt64 Rat,UInt64 Gun,Double Until,Single ChefX,Single ChefY," +
             "Single ChefZ,Single ChefYaw,Single RatX,Single RatY,Single RatZ,Single RatYaw,Byte Ammo",
         ["ExileState"] = "ExileKind:Byte Kind,UInt32 Seed,UInt64 Chef,UInt64 Rat,Double Until,Single RatX,Single RatY," +
             "Single RatZ,Single RatYaw",
         // 纯任务包没有职业字段。幽影、召回和饥饿倍率的还原值由双端探针核对。
-        ["TaskFrame"] = "Phase:Int32 Phase,UInt64 Actor,Int32 Layout,Int32 TaskProgress,Double GoalLockUntil,TaskFeatures:Byte Features",
+        ["TaskFrame"] = "Phase:Int32 Phase,UInt64 Actor,Int32 Layout,Int32 TaskProgress,Double GoalLockUntil,TaskFeatures:UInt16 Features",
         ["Cast"] = "EffectKind:Int32 Kind,UInt64 Actor,Double Start,Single X,Single Y,Single Z,Single Yaw",
         ["GambleNotice"] = "UInt32 Turn,Double Until,UInt64 Actor,GambleSide:Byte Side,Byte Bowl,GambleResult:Int32 Result," +
             "UInt64 Left,UInt64 Middle,UInt64 Right",
@@ -3246,7 +3327,7 @@ static void CheckTuning(ModuleDefinition plugin)
     Calls(Method("Session", "ValidDuel"), Method("DuelState", "get_Valid").FullName);
     var shots = Method("Gunslinger", ".cctor").Body.Instructions.Single(i => i.Operand is "shots");
     Require(plugin.GetType("RatLab.Advanced.DuelState").Fields.Single(f => f.Name == "MaxShots").Constant is (byte)maxShots &&
-        new[] { shots.Next, shots.Next.Next, shots.Next.Next.Next }.Select(LoadInt).SequenceEqual(new[] { 3, 1, maxShots }) &&
+        new[] { shots.Next, shots.Next.Next, shots.Next.Next.Next }.Select(LoadInt).SequenceEqual(new[] { 4, 1, maxShots }) &&
         new[] { ("DuelState", "Ammo"), ("DuelRequest", "Shot") }.All(limit => Method(limit.Item1, "get_Valid").Body.Instructions.Any(i =>
             i.Operand is FieldReference f && f.Name == limit.Item2 && LoadInt(i.Next) == maxShots)) &&
         new[] { "ValidRoles", "ValidDuel", "ValidStruggle" }.All(name => !Method("Session", name).Body.Instructions.Any(i =>

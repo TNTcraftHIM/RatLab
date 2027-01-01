@@ -7,6 +7,10 @@ internal sealed class PaperSupply
 {
     // 一项任务最多同时缺这么多团：最难一档烧餐巾，再加原版单厕那一份。双厕要的比它少。
     internal const int Target = TaskAmounts.Hardest + TaskAmounts.MoreNapkins + TaskAmounts.Hardest;
+    // 抽纸架额外出纸的在场上限。原版纸团和任务缺额补给不占名额。
+    internal const int DispenserLimit = 4;
+    internal static bool CanDispense(int live) => live is >= 0 and < DispenserLimit;
+
     internal bool Started { get; private set; }
 
     internal bool Begin(int missing, Func<int, bool> spawn)

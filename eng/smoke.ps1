@@ -38,7 +38,7 @@ try {
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelMark.cs','DuelWarningFlash.cs','DuelStageRoom.cs','AwayModel.cs',
             'ExileHud.cs','AimFx.cs','GambleFloor.cs','PaperSheet.cs','FlourDust.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
-            'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
+            'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs',
             'WireShuffle.cs','BowlStage.cs','BowlHud.cs','BowlProps.Scene.cs','TarotHud.cs',
             'TimingCheck.cs','TimingCheckView.cs','CareHint.cs','BreakFree.cs','TrapCoat.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
@@ -71,7 +71,7 @@ try {
     $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Network/Message.cs", "$advanced/Network/RoleKeys.cs",
         "$advanced/Network/ScoutSignal.cs", "$advanced/Roles/IRoleWire.cs", "$advanced/Rules/Tuning.cs",
         "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs",
-        "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/MeteredPour.cs",
+        "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/TaskAmounts.cs", "$advanced/Rules/MeteredPour.cs",
         "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs", "$advanced/Rules/ExileState.cs",
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CageMoveRules.cs", "$advanced/Rules/CardMessages.cs",
         "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs","$advanced/Rules/PaperTaskRules.cs")

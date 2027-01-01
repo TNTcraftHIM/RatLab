@@ -224,7 +224,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             fill.Value == (!Host || Scenario is "Props" or "Rooms"));
         Require("TaskKick defaults on and only the host opts out",
             settings.TryGetEntry<bool>("Chef", "TaskKick", out var kick) && (bool)kick.DefaultValue && kick.Value == !Host);
-        Require("task kick wire contract", Code("TaskFeatures", "TaskKick") == 128 && Code("TaskFeatures", "All") == 255 &&
+        Require("task kick wire contract", Code("TaskFeatures", "TaskKick") == 128 &&
+            Code("TaskFeatures", "Paper") == 256 && Code("TaskFeatures", "All") == 511 &&
             Code("Message", "Kick") == 22 && Code("Message", "KickCounts") == 23 &&
             Code("Message", "Kitchen") == 24 && Code("Message", "SabotageSound") == 25);
         _modules = string.Join(",", names.Select(n => all[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));

@@ -38,7 +38,7 @@ public sealed partial class TrioProbe
     {
         if (_round is not (1 or 2 or 3))
             return;
-        var packet = new Packet(reader);
+        var packet = new Packet(reader, fromServer: sender == NetworkManager.ServerClientId);
         if (KitchenScenario && packet.Kind == "Kitchen")
         {
             _kitchenRequests++;
@@ -56,7 +56,7 @@ public sealed partial class TrioProbe
         if (packet.Kind == "State")
         {
             // An optional Off belongs to this round. Features through CageMultiplier must all be idle.
-            if (packet.Epoch == 0 || packet.Epoch != _observedEpoch || packet.Name("Phase") != "Off" ||
+            if (packet.Bytes != 310 || packet.Epoch == 0 || packet.Epoch != _observedEpoch || packet.Name("Phase") != "Off" ||
                 packet.Get<ulong>("WispActorPlusOne") != 0 || !packet.Idle("Features"))
                 _wireBad++;
             return;
@@ -69,11 +69,11 @@ public sealed partial class TrioProbe
         int oven = _latestPacked & 15, relight = (_latestPacked >> 4) & 15;
         int toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
         int pour = (_latestPacked >> 24) & 255;
-        if (packet.Epoch == 0 || packet.Epoch != _observedEpoch || packet.Name("Phase") != "Tasks" ||
-            packet.Get<int>("Layout") != 0 || packet.Get<byte>("Features") != 0 ||
-            pour != 0 || (KitchenScenario ? (door >> 4) > 2 : door != 0) ||
+        if (packet.Bytes != 35 || packet.Epoch == 0 || packet.Epoch != _observedEpoch || packet.Name("Phase") != "Tasks" ||
+            packet.Get<int>("Layout") != 0 || packet.Get<ushort>("Features") != 0 ||
+            pour != 0 || (KitchenScenario ? (door >> 4) > KitchenBurns : door != 0) ||
             !(oven is <= 4 or 9) || toilet > 25 || (!PaperRound && toilet != 0) ||
-            (RelightScenario ? oven != 0 || toilet != 0 || relight > 4 : relight != 0) ||
+            (RelightScenario ? oven != 0 || toilet != 0 || relight > 6 : relight != 0) ||
             !(_latestLock >= 0 && _latestLock < double.PositiveInfinity))
             _wireBad++;
         if (RelightScenario && (RelightFrames.Count == 0 || RelightFrames[RelightFrames.Count - 1] != relight))
@@ -102,7 +102,7 @@ public sealed partial class TrioProbe
         // Check the expanded frame on both peers. A tasks-only round sends no settings, so both keep the defaults
         // and load no RoleSheets for migrated roles.
         return Convert.ToInt32(Read(frame, "Phase")) == 2 && (int)Read(frame, "Layout") == 0 &&
-            Convert.ToByte(Read(frame, "Features")) == 0 && Progress == (int)Read(frame, "TaskProgress") &&
+            Convert.ToUInt16(Read(frame, "Features")) == 0 && Progress == (int)Read(frame, "TaskProgress") &&
             Convert.ToInt32(Read(frame, "Job")) == 0 && Convert.ToInt32(Read(frame, "Style")) == 5 &&
             (float)Read(frame, "TrapMeters") == -1 &&
             (ulong)Read(frame, "WispActorPlusOne") == 0 &&

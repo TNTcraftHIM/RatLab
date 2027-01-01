@@ -12,7 +12,7 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
-    private const byte PhoneFeature = 8, CageCheck = 16, ExpectedFeatures = PhoneFeature | CageCheck;
+    private const ushort PhoneFeature = 8, CageCheck = 16, ExpectedFeatures = PhoneFeature | CageCheck;
     private static ChefController _chef;
     private static RatController _rat;
     private static BellInteractable _bell;
@@ -56,7 +56,7 @@ public sealed partial class PairProbe
         ("Gambler", "range", 9, 3), ("Gambler", "time", 7, 2), ("Gambler", "cooldown", 53, 17),
         ("Medium", "rest", 0, 10),
         ("Puppeteer", "cost", 7, 9), ("Puppeteer", "drain", 13, 20), ("Puppeteer", "cooldown", 27, 42),
-        ("Gunslinger", "recall-cooldown", 137, 30), ("Gunslinger", "time", 10, 10), ("Gunslinger", "shots", 3, 3), ("Gunslinger", "stun", 15, 15)
+        ("Gunslinger", "recall-cooldown", 137, 30), ("Gunslinger", "time", 10, 10), ("Gunslinger", "shots", 4, 4), ("Gunslinger", "stun", 15, 15)
     };
 
     private static void InstallObservers(Harmony harmony)
@@ -147,9 +147,10 @@ public sealed partial class PairProbe
             RetiredSkills.All(key => !config.TryGetEntry<int>("Skills", key, out _)) &&
             !config.TryGetEntry<bool>("Chef", "Breath", out _) &&
             NumberPresets.All(n => RoleBook.Number(n.Role, n.Key).Value == (Host ? n.Host : n.Guest)));
-        static byte Flag(string name) => Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), name));
+        static ushort Flag(string name) => Convert.ToUInt16(Enum.Parse(Advanced("TaskFeatures"), name));
         Require("advanced channel and feature flags", (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
-            Flag("Phone") == PhoneFeature && Flag("CageCheck") == CageCheck && Flag("TaskKick") == 128);
+            Flag("Phone") == PhoneFeature && Flag("CageCheck") == CageCheck && Flag("TaskKick") == 128 &&
+            Flag("Paper") == 256 && Flag("All") == 511);
     }
 
     private static void CheckDispatch()
@@ -182,7 +183,7 @@ public sealed partial class PairProbe
         if (bytes.Length <= sizeof(uint) || bytes[sizeof(uint)] != _sightKind)
             return;
         using var copy = new FastBufferReader(bytes, Allocator.Temp);
-        var packet = new Packet(copy);
+        var packet = new Packet(copy, fromServer: Host);
         if (!OwnChef || __3 != NetworkDelivery.ReliableSequenced || packet.Epoch != Epoch || !FreshSight(packet))
             Check("invalid outgoing Sight", false);
         Sights.Add($"{Net.LocalClientId}/{__1}/{Convert.ToBase64String(bytes)}");
@@ -199,7 +200,7 @@ public sealed partial class PairProbe
 
     private static void BeforeHandle(ulong sender, FastBufferReader reader, out (Packet Packet, bool Lobby) __state)
     {
-        var packet = new Packet(reader);
+        var packet = new Packet(reader, fromServer: sender == NetworkManager.ServerClientId);
         __state = (packet, Game && Game.CurrentGameState.Value == GameState.InLobby);
         if (packet.Kind == "Sight")
         {
@@ -297,7 +298,7 @@ public sealed partial class PairProbe
         // The local view must hold exactly the received state, with every unused skill still empty.
         bool matches = f.Body.Equals(State) && f.Name("Phase") == "Match" && f.Get<int>("Struggle") == 0 &&
             f.Get<int>("TaskProgress") == 0 && f.Get<ulong>("MoleOwnerPlusOne") == 0 &&
-            f.Get<byte>("Features") == ExpectedFeatures && f.Idle("Duel");
+            f.Get<ushort>("Features") == ExpectedFeatures && f.Idle("Duel");
         if (!matches)
             _wireErrors++;
         if (!_firstAccepted)
@@ -311,7 +312,7 @@ public sealed partial class PairProbe
                 $"job={f.Get<int>("Job")} style={f.Get<int>("Style")} layout={f.Get<int>("Layout")} cloak={f.Get<byte>("Cloak")} numbers={n.Bytes} " +
                 $"roles={RoleBook.Join(n.Roles)} " +
                 $"gunRecallUntil={f.Get<double>("GunRecallUntil")} moleOwnerPlusOne={f.Get<ulong>("MoleOwnerPlusOne")} trapMeters={f.Get<float>("TrapMeters")} " +
-                $"features={f.Get<byte>("Features")} cageMultiplier={f.Get<byte>("CageMultiplier")}");
+                $"features={f.Get<ushort>("Features")} cageMultiplier={f.Get<byte>("CageMultiplier")}");
         }
         _wireFrames++;
         _wireBits |= 1 << f.Get<byte>("Cloak");
@@ -376,8 +377,8 @@ public sealed partial class PairProbe
         var phone = UnityEngine.Object.FindObjectsByType<PhoneInteractable>(FindObjectsSortMode.None).Single();
         var paper = GameObject.Find("/postit (1)");
         var target = phone.WantedNumber;
-        Require("both peers use host phone and cage timing", Convert.ToByte(Read(State, "Features")) == ExpectedFeatures &&
-            Convert.ToByte(Read(_session, "Features")) == ExpectedFeatures && Convert.ToByte(Read(_module, "Features")) == ExpectedFeatures &&
+        Require("both peers use host phone and cage timing", Convert.ToUInt16(Read(State, "Features")) == ExpectedFeatures &&
+            Convert.ToUInt16(Read(_session, "Features")) == ExpectedFeatures && Convert.ToUInt16(Read(_module, "Features")) == ExpectedFeatures &&
             !(bool)Read(_module, "TaskKickEnabled") &&
             phone.IsSpawned && phone.NetworkManager == Net &&
             Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<bool>("Match", "RandomPhone", out var preset) &&

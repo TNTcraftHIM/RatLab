@@ -27,6 +27,10 @@ internal static partial class Scenarios
         foreach (var job in JobDraw.Roles)
             JobSwitch(job).Value = job is Job.Fighter or Job.Shaman or Job.Scout;
         fill.Value = true;
+        // 下面各局按三发写。默认几发由设置页那一组核对。
+        var shots = Skill("gunslinger.shots");
+        int oldShots = shots.Value;
+        shots.Value = 3;
         S.Terms["interact_shoot"] = "Shoot [amount]";
         CheckDuelDraw();
         CheckGunRecall();
@@ -48,6 +52,7 @@ internal static partial class Scenarios
         GunRange.Objects = null;
         UiProbe.AllowSceneEffect = floor;
         fill.Value = oldFill;
+        shots.Value = oldShots;
         foreach (var pair in styles)
             StyleOption(pair.Key).Value = pair.Value;
         foreach (var pair in roles)

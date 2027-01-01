@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using RatLab.API;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -10,7 +11,7 @@ namespace RatLab.Advanced;
 internal static class ToiletSupply
 {
     private static readonly PaperSupply Supply = new();
-    private static readonly List<PickUpInteractable> Added = new();
+    private static readonly List<(PickUpInteractable Item, bool FromRack)> Added = new();
     private static readonly Vector3[] Free = new Vector3[PaperSupply.Target];
     private static readonly HashSet<Vector3> Reserved = new();
     private static int _frame = -1;
@@ -32,6 +33,12 @@ internal static class ToiletSupply
     internal static bool Recover(int remaining, int live, Dictionary<ulong, PickUpInteractable> paper) =>
         Host && paper != null && Supply.Replace(remaining, live, n => Spawn(n, paper));
 
+    // 抽纸架和任务补给用同一件原版预制体。主动抽纸不启动补给，也不占用开局补给次数。
+    internal static bool Dispense(Vector3 point) => Host && Spawn(1, null, point);
+
+    internal static bool IsDispensed(PickUpInteractable item) =>
+        Added.Exists(entry => entry.FromRack && ReferenceEquals(entry.Item, item));
+
     private static bool Prefab()
     {
         if (_prefab)
@@ -51,7 +58,7 @@ internal static class ToiletSupply
         return false;
     }
 
-    internal static bool FindSpace(int count, Vector3[] free)
+    internal static bool FindSpace(int count, Vector3[] free, Vector3? outlet = null)
     {
         if (count <= 0 || free == null || free.Length < count)
             return false;
@@ -60,6 +67,13 @@ internal static class ToiletSupply
         {
             Reserved.Clear();
             _frame = Time.frameCount;
+        }
+        // 纸架口被鼠或其他纸团占住时，用洗手间里已经查过的备选落点。
+        if (count == 1 && outlet is Vector3 at && !Reserved.Contains(at) &&
+            !Physics.CheckSphere(at, .11f, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+        {
+            free[0] = at;
+            return true;
         }
         int found = 0;
         foreach (var (x, z) in Sites)
@@ -77,12 +91,16 @@ internal static class ToiletSupply
         return false;
     }
 
-    private static bool Spawn(int count, Dictionary<ulong, PickUpInteractable> paper)
+    private static bool Spawn(int count, Dictionary<ulong, PickUpInteractable> paper, Vector3? outlet = null)
     {
-        if (!Prefab() || !FindSpace(count, Free))
+        // 拿走、藏起来的纸仍在场。只有消耗或销毁才空出名额。
+        Added.RemoveAll(entry => !entry.Item || !entry.Item.IsSpawned);
+        if (outlet.HasValue && !PaperSupply.CanDispense(Added.Count(entry => entry.FromRack)))
             return false;
-        // 只保留重开时仍需收回的实物。补给失败整批回滚，下次限频检查重新清点。
-        Added.RemoveAll(item => !item || !item.IsSpawned);
+        if (!Prefab() || !FindSpace(count, Free, outlet))
+            return false;
+        // 补给失败整批回滚，下次限频检查重新清点。
+        int round = Round.Id;
         int first = Added.Count;
         try
         {
@@ -90,8 +108,10 @@ internal static class ToiletSupply
             {
                 Reserved.Add(Free[i]);
                 var item = Object.Instantiate(_prefab, Free[i], Quaternion.identity).GetComponent<PickUpInteractable>();
-                Added.Add(item);
+                Added.Add((item, outlet.HasValue));
                 item.NetworkObject.Spawn(destroyWithScene: true);
+                if (Round.Id != round)
+                    return false;
                 if (!item.IsSpawned || !item.isActiveAndEnabled || (paper != null && paper.ContainsKey(item.NetworkObjectId)))
                 {
                     Rollback(first);
@@ -102,12 +122,13 @@ internal static class ToiletSupply
         catch (System.Exception error)
         {
             Debug.LogException(error);
-            Rollback(first);
+            if (Round.Id == round)
+                Rollback(first);
             return false;
         }
         if (paper != null)
             for (int i = first; i < Added.Count; i++)
-                paper.Add(Added[i].NetworkObjectId, Added[i]);
+                paper.Add(Added[i].Item.NetworkObjectId, Added[i].Item);
         return true;
     }
 
@@ -128,10 +149,14 @@ internal static class ToiletSupply
 
     private static void Rollback(int first)
     {
-        for (int i = Added.Count - 1; i >= first; i--)
+        // Despawn 会触发网络回调。先摘出这一批，避免重开后继续收走新局的纸团。
+        if (first == Added.Count)
+            return;
+        var removed = Added.GetRange(first, Added.Count - first);
+        Added.RemoveRange(first, removed.Count);
+        foreach (var entry in removed)
         {
-            var item = Added[i];
-            Added.RemoveAt(i);
+            var item = entry.Item;
             if (!item)
                 continue;
             if (!item.IsSpawned)
@@ -143,12 +168,13 @@ internal static class ToiletSupply
 
     internal static void Reset()
     {
-        // 离开场景交由原版清理。原场景重开只收回自己补出的自由纸团。
-        if (Host && NetworkManager.Singleton && !NetworkManager.Singleton.ShutdownInProgress)
-            Rollback(0);
-        Added.Clear();
         Reserved.Clear();
         Supply.Reset();
         _prefab = null;
+        // 离开场景交由原版清理。原场景重开只收回自己补出的自由纸团。
+        if (Host && NetworkManager.Singleton && !NetworkManager.Singleton.ShutdownInProgress)
+            Rollback(0);
+        else
+            Added.Clear();
     }
 }

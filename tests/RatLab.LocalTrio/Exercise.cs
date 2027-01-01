@@ -287,7 +287,7 @@ public sealed partial class TrioProbe
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
         Require("shuffled layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
-            Convert.ToByte(Read(State, "Features")) == 16 && Convert.ToByte(Read(_session, "Features")) == 16 &&
+            Convert.ToUInt16(Read(State, "Features")) == 16 && Convert.ToUInt16(Read(_session, "Features")) == 16 &&
             (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 && (double)Read(State, "GunRecallUntil") == 0 &&
             (byte)Read(State, "CageMultiplier") == 0 &&

@@ -281,6 +281,9 @@ namespace RatLab.Advanced
                 Gamble.Ready(Plugin.Seat(player), turn, actor);
         }
 
+        // 单人房只在抽纸课提供纸架，原生物件和纸片都在本机。
+        internal static bool PaperEnabled => PaperTask.Open;
+        internal static void PaperPulled() { }
         public static void RequestPaper(ulong actor) =>
             PaperTask.Receive(GameManager.instance.NetworkManagerReal.LocalClientId, actor);
 

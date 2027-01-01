@@ -37,13 +37,11 @@ internal static partial class Scenarios
             Require(PhoneMatches(guest, number), "a fresh guest derives the host's exact note and target from its own frame");
             int shows = TaskScene.PhoneShows;
             messages.Inject(0, packet);
-            var changed = (byte[])packet.Clone();
-            changed[changed.Length == TaskFrameBytes ? TaskFeaturesByte : At<Frame>(nameof(Frame.Features))] = 0;
-            messages.Inject(0, changed);
+            messages.Inject(0, WithFeatures(packet, TaskFeatures.None));
             Draw();
             Require(PhoneMatches(guest, number) && TaskScene.PhoneShows == shows && messages.Sent.Count == 0 &&
-                Decode<Frame>(UiProbe.LocalFrame).Features == (packet.Length == TaskFrameBytes
-                    ? TaskFeatures.Phone | TaskFeatures.TaskKick : TaskFeatures.Phone | RoleSwitches),
+                Decode<Frame>(UiProbe.LocalFrame).Features == (TaskFeatures.Phone | TaskFeatures.Paper |
+                    (packet.Length == TaskFrameBytes ? TaskFeatures.TaskKick : RoleSwitches)),
                 "neither a duplicate nor an attempted mid-round switch redraws the number or sends a request");
             Game.CurrentGameState.Value = GameState.InLobby;
             Require(StockPhone(guest), "leaving restores the guest's native target and removes the label");

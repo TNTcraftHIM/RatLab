@@ -185,6 +185,8 @@ try {
         Test-Rejection $path "settings=$RatLabSettings" "settings=$($RatLabSettings - 1)" "$side wrong wire version"
     }
     Test-Rejection $logs.GuestLog "KickCounts:$($RatLabWire.KickCounts)," '' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog "PaperEffect:$($RatLabWire.PaperEffect)," '' 'one wrong wire version'
+    Test-Rejection $logs.HostLog "Paper:$($RatLabWire.Paper)," "Paper:$($RatLabWire.PaperEffect)," 'host wrong wire version'
     Test-Rejection $logs.HostLog 'rats=11' 'rats=10' 'host wrong wire version'
     Test-Rejection $logs.HostLog 'rats=11' 'rats=12' 'host wrong wire version'
     Test-Rejection $logs.GuestLog 'chefs=8' 'chefs=7' 'one wrong wire version'
@@ -261,7 +263,7 @@ try {
     Test-Rejection $logs.GuestLog 'cageMultiplier=0' 'cageMultiplier=2' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'features=24' 'features=0' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'features=24' 'features=9' 'one round 2 expected one first frame'
-    foreach ($flags in 2,8,10,16,25,26,31,152) {
+    foreach ($flags in 2,8,10,16,25,26,31,152,256,280,511) {
         Test-Rejection $logs.GuestLog 'features=24' "features=$flags" 'one round 2 expected one first frame'
     }
     Test-Rejection $logs.GuestLog 'trapMeters=-1' 'trapMeters=12' 'one round 2 expected one first frame'

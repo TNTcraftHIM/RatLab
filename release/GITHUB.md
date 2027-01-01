@@ -26,7 +26,7 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six D
 
 - **11 rat roles and 8 chef styles.** Every rat gets a role by default. Burst into a crowd of fakes, leave your body as a ghost, or swap with a friend while you're being carried. The chef picks from up to 3 styles at the start. As the Gunslinger, hold **Sprint** to aim and let go when a white ring marks a rat. The Gambler holds the same key to see a circle at their feet and lets go to cast it. When it fades, it picks an eligible rat inside at random. Lift one of three bowls. Guess right? Grab the rat. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 - **6 restaurants.** Pick a map or let **Random overhaul** draw one of the six, skipping the last one you played. **Different Every Night** has 10 layouts, including **Open Kitchen** and **Closing Time**. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
-- **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle, clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
+- **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle, clog both toilets, run two microwaves at once, steal the ring and the reserved sign, blow out table candles and relight them, or pull 20 paper towels.
 - **The chef can sabotage your work.** Empty-handed, the chef can hold **E** at the bell, paper towel dispenser or computer. Shutting off a faucet or beer tap counts too. On the same task, each hit removes a smaller share of the current progress, first half, then a quarter, then an eighth.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you. By default you have 45 seconds.
 - **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
@@ -82,7 +82,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 - **11 种老鼠职业，8 种厨师流派。** 默认每只老鼠都有职业。老鼠能炸成一群假身、灵魂出窍、被抱着走时和队友换位。厨师开局最多三选一。枪手持枪按住冲刺键瞄准，白圈套住老鼠就松开决斗。赌徒空手按住看圈，松开放下，圈灭时从圈内符合条件的老鼠中随机抽一只。三只碗只能揭一只，猜对了还得亲手抓。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
 - **6 张餐厅。** 可以手选地图，也可以选「随机大改」，从六张图里抽，跳过上一局玩过的那张。「每晚都不一样」有 10 种摆法，包括「开放厨房」和「打烊搬家」。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
-- **7 项新任务。** 叼刀割破面粉袋，附近的老鼠会变白。把纸团凑到蜡烛上烧掉，堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把长桌蜡烛吹灭再点回来，或者抽 20 张纸。
+- **7 项新任务。** 叼刀割破面粉袋，附近的老鼠会变白。把纸团凑到蜡烛上烧掉，堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把餐桌蜡烛吹灭再点回来，或者抽 20 张纸。
 - **厨师会搞破坏。** 空手对准服务铃、抽纸架或电脑，长按 **E**。关掉水龙头或酒头也算。同一项任务每次都按当时的进度算，先扣一半，再扣四分之一、八分之一……
 - **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你，默认 45 秒。
 - **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。

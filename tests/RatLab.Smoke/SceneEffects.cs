@@ -259,17 +259,6 @@ internal static class OrdersInput
         (UiProbe.OrderDirection, UiProbe.OrderDirection != -1);
 }
 
-// The fixture supplies real test items to ToiletPair. Unity prefab generation and
-// replacement of lost papers are deliberately unavailable in this static scene.
-internal static class ToiletSupply
-{
-    internal static bool CanSupply(int nearby) => nearby >= 8;
-    internal static bool Ensure(int needed) => needed <= 0;
-    internal static bool Recover(int remaining, int live, Dictionary<ulong, PickUpInteractable> paper) => false;
-    internal static void ReturnLost(PickUpInteractable item) { }
-    internal static void Reset() { }
-}
-
 // Only the boundaries are simulated. Cooldowns and actor checks run in the real Jobs code.
 internal static class ScoutVision
 {
@@ -328,7 +317,7 @@ internal static class WispVisual
 internal static partial class Restaurant
 {
     static Restaurant() => UiProbe.Opening = () =>
-        (Session.Epoch, Session.Roles, (byte)Session.Features, Layout, Plugin.GoalLockSeconds, Plugin.TrapsEnabled);
+        (Session.Epoch, Session.Roles, (ushort)Session.Features, Layout, Plugin.GoalLockSeconds, Plugin.TrapsEnabled);
 
     public static int Layout { get; private set; }
     public static int Draw(bool goals, bool ritual, FixedSites keep = FixedSites.None) =>
@@ -352,11 +341,11 @@ internal static class RestaurantMap
         info?.Instance is RatLab.API.IRestaurantLayout map && info.Instance && info.Instance.isActiveAndEnabled && map.Active
             ? map : null;
 
-    // Smoke does not load the Rooms plugin. The production adapter also returns null without an active map.
+    // Without a supplied map name, the production adapter falls back to the original room.
     internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
     {
         point = default;
-        return null;
+        return TaskScene.Alternate?.Invoke(goal, room);
     }
 
     internal static string RoomName(Location room, bool oven = false) =>

@@ -11,6 +11,22 @@ public static class TaskScene
     public static readonly MicrowaveTimerInteractable Kitchen = new("Microwave", 2), Storage = new("Microwave (1)", -2);
     public static ClogToiletInteractable[] Bowls = Array.Empty<ClogToiletInteractable>();
     public static Cloggable[] Paper = Array.Empty<Cloggable>();
+    // Most scenarios have no spare prefab. Only the rack tests supply a native trash spawn area.
+    public static TrashSpawnArea[] TrashAreas = Array.Empty<TrashSpawnArea>();
+    public static GameObject PaperPrefab()
+    {
+        var tag = new Cloggable(0);
+        var item = tag.Item;
+        item.IsSpawned = false;
+        item.Body = new Rigidbody();
+        item.transform.Sync = new Unity.Netcode.Components.NetworkTransform { Owner = item.transform, CanCommitToTransform = true };
+        var root = item.gameObject;
+        root.transform = item.transform;
+        root.transform.gameObject = root;
+        root.layer = LayerMask.NameToLayer("Item");
+        root.Parts.AddRange(new Component[] { item, tag, tag.Hit });
+        return root;
+    }
     public static SafeInteractable Safe;
     public static Pentagram Ritual;
     public static PhoneInteractable[] Phones = Array.Empty<PhoneInteractable>();
@@ -37,9 +53,10 @@ public static class TaskScene
     public static Func<int> PracticeToilets, ReceivedProgress;
     public static Action<int> DrawExperimental, DrawLive;
     public static Action<bool> Experimental;
-    public static Func<bool, byte, bool> BeginExperimental;
+    public static Func<bool, ushort, bool> BeginExperimental;
     public static Func<GameGoal, Vector3, Component> Nearest;
     public static Func<Location, string> RoomName;
+    public static Func<GameGoal, Location, string> Alternate;
     public static string AnnexOvenRoomName;
 
     public static int Searches;
@@ -74,6 +91,10 @@ public static class TaskScene
 
 public enum LevelId { Restaurant }
 public class Level { public LevelId Id; }
+public sealed class TrashSpawnArea : Component
+{
+    public GameObject[] ObjectsToSpawn = Array.Empty<GameObject>();
+}
 
 public class MicrowaveTimerInteractable : Interactable
 {
@@ -152,6 +173,18 @@ namespace Unity.Netcode
         public ulong NetworkObjectId => Child.NetworkObjectId;
         public Transform transform => Child.transform;
         public T GetComponent<T>() where T : class => Child as T;
+        public void Spawn(bool destroyWithScene)
+        {
+            if (!destroyWithScene || !Child.IsServer || Child.IsSpawned || Child is not PickUpInteractable { Paper: { } tag })
+                throw new InvalidOperationException("Expected a new server-spawned paper item.");
+            var spawned = Child.NetworkManager.SpawnManager.SpawnedObjects;
+            do Child.NetworkObjectId = ++_nextActor;
+            while (spawned.ContainsKey(Child.NetworkObjectId));
+            Child.IsSpawned = Child.IsOwner = true;
+            spawned.Add(Child.NetworkObjectId, this);
+            Array.Resize(ref TaskScene.Paper, TaskScene.Paper.Length + 1);
+            TaskScene.Paper[TaskScene.Paper.Length - 1] = tag;
+        }
         public void SpawnWithOwnership(ulong owner, bool destroyWithScene)
         {
             var actor = (PlayerController)Child;
@@ -167,6 +200,11 @@ namespace Unity.Netcode
         }
         public void Despawn(bool destroy = true)
         {
+            if (Child is PickUpInteractable item)
+            {
+                item.DespawnServerRpc(createSmoke: false);
+                return;
+            }
             Child.IsSpawned = false;
             if (Child is RatController rat)
                 GameManager.instance.RatControllers.Remove(rat);

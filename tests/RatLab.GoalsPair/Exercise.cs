@@ -78,7 +78,7 @@ public sealed partial class TrioProbe
             Toilets => "堵住了男、女厕的马桶！",
             Doors => "让两扇厨房门连续留缝满了 8 秒！",
             Candles => "吹灭了两桌的蜡烛！",
-            Relight => "重新点亮了长桌上的两支蜡烛！",
+            Relight => "点回了最后一支蜡烛！",
             Pour => "接好了这杯酒！",
             Sinks => "让厨房和洗手间同时放够了水！",
             Flour => "割开了最后一袋面粉！",

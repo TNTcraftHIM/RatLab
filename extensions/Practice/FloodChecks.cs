@@ -73,7 +73,8 @@ internal static partial class RoomChecks
         float lamps = Object.FindObjectsByType<Lamp>(FindObjectsSortMode.None).Max(lamp => Vector3.Angle(lamp.transform.up, Vector3.up));
         float lean = Mathf.Abs(GameCamera.instance.Cam.transform.right.y);
         Check($"the flood leaves nothing behind, feet={Feet(rat):F3} lean={lean:F4} lamps={lamps:F2}", !NativeFloodedBistro.Active &&
-            !roots.Any(o => o && o.name == NativeFloodedBistro.RootName) && Feet(rat) < .06f && lean < .001f && lamps < 1f);
+            !roots.Any(o => o && o.name == NativeFloodedBistro.RootName) && Feet(rat) < .06f && lean < .001f && lamps < 1f &&
+            GameObject.Find("gracht").GetComponent<Renderer>().enabled);
     }
 
     // 镜头在水下时效果开，走上岸就关。位置只在起点摆一次，等原版镜头自己跟过去。

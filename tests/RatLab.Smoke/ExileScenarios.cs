@@ -412,6 +412,9 @@ internal static partial class Scenarios
         AsGuest(Scout, messages =>
         {
             var mark = Away(RatHome);
+            UiProbe.Message = null;
+            Draw();
+            Require(UiProbe.Message == null, "only the banished rat reads the entry notice");
             Require(UiProbe.AwaySigns.Count == 1 && !mark.Chef && !UiProbe.ExileRoom &&
                 Scout.CanControlCharacter() && Scout.CharacterController.transform.position == witnessPosition,
                 "a witness sees only the sign at the departure point");
@@ -433,8 +436,9 @@ internal static partial class Scenarios
             pending.HeldByVar.Value = new(Runner);
             Runner.HeldObject = pending;
             messages.Inject(0, entered);
+            UiProbe.Message = null;
             Draw();
-            Require(!UiProbe.ExileRoom && Runner.BodyMoves == 0 && messages.Sent.Count == 0,
+            Require(!UiProbe.ExileRoom && Runner.BodyMoves == 0 && messages.Sent.Count == 0 && UiProbe.Message == null,
                 "the owner waits for the replicated release before entering");
             pending.HeldByVar.Value = default;
             Runner.HeldObject = null;
@@ -449,6 +453,8 @@ internal static partial class Scenarios
                 UiProbe.ExileRoom && UiProbe.ExileGap && Runner.BodyMoves == 1 && Runner.InFirstPersonVar.Value &&
                 Vector3.Distance(Runner.CharacterController.transform.position, RatHome) > minimumDistance,
                 "entry moves only the owner once and acknowledges the original deadline");
+            Require(UiProbe.Message == "放逐者把你送来闯关", "the banished rat reads which chef sent it here on entry");
+            UiProbe.Message = null;
             Runner.InFirstPersonVar.Value = false;
             Runner.Update();
             Runner.TapJump();
@@ -456,12 +462,14 @@ internal static partial class Scenarios
             messages.Inject(0, entered);
             Draw();
             Require(Runner.InFirstPersonVar.Value && Runner.MoveDuringStep == Vector3.zero && Runner.NativeJumps == 1 &&
-                messages.Sent.Count == 1 && Runner.BodyMoves == 1, "rope preserves jump without replaying the entry");
+                messages.Sent.Count == 1 && Runner.BodyMoves == 1 && UiProbe.Message == null,
+                "rope preserves jump without replaying the entry or its notice");
             messages.Inject(0, returned);
             messages.Inject(0, returned);
             Require(Runner.BodyMoves == 2 && Runner.CharacterController.transform.position == RatHome &&
                 UiProbe.AwaySigns.Count == 0 && !UiProbe.ExileRoom && !Runner.InFirstPersonVar.Value &&
-                Runner.FirstPersonCameraPosition.rotation.Equals(look) && Runner.CanControlCharacter() && !Runner.IsStunnedOrDead(),
+                Runner.FirstPersonCameraPosition.rotation.Equals(look) && Runner.CanControlCharacter() && !Runner.IsStunnedOrDead() &&
+                UiProbe.Message == null,
                 "return restores the owner's controls, position, look and camera mode once without a stun");
         }, opening);
         AsGuest(Runner, messages =>

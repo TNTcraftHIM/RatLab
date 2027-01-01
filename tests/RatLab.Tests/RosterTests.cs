@@ -44,9 +44,11 @@ public class RosterTests
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
         Assert.Equal(2, (int)Phase.Tasks);
-        Assert.Equal(1, (byte)TaskFeatures.Cables);
-        Assert.Equal(2, (byte)TaskFeatures.Bottle);
-        Assert.Equal(4, (byte)TaskFeatures.Notes);
+        Assert.Equal(typeof(ushort), Enum.GetUnderlyingType(typeof(TaskFeatures)));
+        Assert.Equal(1, (ushort)TaskFeatures.Cables);
+        Assert.Equal(2, (ushort)TaskFeatures.Bottle);
+        Assert.Equal(4, (ushort)TaskFeatures.Notes);
+        Assert.Equal(256, (ushort)TaskFeatures.Paper);
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(CloakPhase)));
         CloakPhase[] phases = { CloakPhase.None, CloakPhase.Entering, CloakPhase.Hidden, CloakPhase.Leaving };
         Assert.Equal(phases, Enum.GetValues<CloakPhase>());

@@ -236,6 +236,9 @@ foreach ($mode in $modes) {
     $faults = @{
         'eight chef styles enabled by default'='seven chef styles enabled by default'; 'original=0 panels=10'='original=2 panels=10'
         'eleven mouse jobs'='ten mouse jobs'; "State:$($RatLabWire.State)"="State:$($RatLabWire.State - 1)"
+        "Tasks:$($RatLabWire.Tasks)"="Tasks:$($RatLabWire.Tasks - 1)"
+        "Paper:$($RatLabWire.Paper)"="Paper:$($RatLabWire.PaperEffect)"
+        "PaperEffect:$($RatLabWire.PaperEffect)"="PaperEffect:$($RatLabWire.Paper)"
         'tarot 14 and gambler 8'='tarot 15 and gambler 9'
         "Press:$($RatLabWire.Press)"="Press:$($RatLabWire.Press - 1)"; "settings=$RatLabSettings"="settings=$($RatLabSettings - 1)"
         'fresh room allows moving'='fresh room disallows moving'; 'OK current action numbers'='OK stale action numbers'

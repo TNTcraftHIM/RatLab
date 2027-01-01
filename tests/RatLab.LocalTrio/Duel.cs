@@ -80,7 +80,7 @@ public sealed partial class TrioProbe
             case null:
                 break;
             case "Numbers":
-                ReadRoleSettings(sender, packet, (ChefJob, "shots", "DuelShots", 3), (ChefJob, "time", "DuelSeconds", 10));
+                ReadRoleSettings(sender, packet, (ChefJob, "shots", "DuelShots", 4), (ChefJob, "time", "DuelSeconds", 10));
                 break;
             case "State":
                 _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Name("Phase") is not ("Match" or "Off");
@@ -428,7 +428,7 @@ public sealed partial class TrioProbe
         var state = View;
         int ammo = (byte)Read(state, "Ammo");
         Log($"duelStage r={_seatRound} lock={Ms(_lockedAt)} pull={Ms(_pull)} entered={Ms(_entered)} deadline={Ms(_deadlineAt)} ammo={ammo}");
-        Require("active personal view identifies both players and gun", ammo == 3 &&
+        Require("active personal view identifies both players and gun", ammo == 4 &&
             (ulong)Read(state, "Chef") == _chef.NetworkObjectId && (ulong)Read(state, "Rat") == _target.NetworkObjectId &&
             (ulong)Read(state, "Gun") == _gun.NetworkObjectId && Math.Abs(_deadlineAt - _entered - 10) <= .16);
         yield return SeatGate("stage");

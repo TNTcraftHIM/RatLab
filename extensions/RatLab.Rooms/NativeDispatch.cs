@@ -9,18 +9,45 @@ internal static class NativeDispatch
 {
     internal const int Layout = ShortcutRoute.DispatchLayout;
     internal const string RootName = "RatLab · Dispatch";
+    // 地图模块按任务编号认原件，无需引用任务插件。
+    private const GameGoal Paper = (GameGoal)1009, Flour = (GameGoal)1010;
+    private const string SouthSack = "flour_sack (2)", NorthSack = "flour_sack (3)";
     internal static readonly Vector3 Kitchen = new(-6, 0, -10);
     // 北货架下层的西沿。地图只提供坐标，是否搬动原铃由任务摆位决定。
     internal static readonly Vector3 BellPoint = new(-9.24f, .384f, -11.845f);
     internal static readonly Bounds Area = new(new Vector3(-9, 2.4f, -12), new Vector3(6, 5.2f, 10));
     internal static string Name => AnnexNames.Words["rooms.dispatch"];
+    private static bool MovedRack => NativeReorder.WithEastLoop || NativeReorder.WithOpenKitchen;
+    internal static bool HasAlternateStations => NativeReorder.WithDispatch || MovedRack;
 
-    // 电话、戒指也能抽到办公室。只有服务铃改放到北货架上。
     internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
     {
-        bool onShelf = NativeReorder.WithDispatch && goal == GameGoal.RingBell && room == Location.BackOffice;
-        point = onShelf ? BellPoint : default;
-        return onShelf ? Name : null;
+        point = default;
+        // 洗杯后廊和南巷占用同一区域。打烊搬家沿用开放厨房的南巷。
+        if (goal == Paper && room == Location.RestRoom && MovedRack)
+        {
+            var rack = GameObject.Find("paper dispenser");
+            if (!rack || !NativeEastLoop.Area.Contains(rack.transform.position))
+                return null;
+            point = rack.transform.position;
+            return NativeReorder.WithEastLoop ? NativeEastLoop.Name : AnnexNames.Words["rooms.south-alley"];
+        }
+        if (!NativeReorder.WithDispatch)
+            return null;
+        // 电话、戒指也能抽到办公室。只有服务铃改放到北货架上。
+        if (goal == GameGoal.RingBell && room == Location.BackOffice)
+            point = BellPoint;
+        else if (goal == Flour && room == Location.Kitchen)
+        {
+            // 任务只查这组原件搬去了哪间房。落点取自已搬好的货架，具体剩余哪袋由任务判断。
+            var sack = GameObject.Find(NorthSack) ?? GameObject.Find(SouthSack);
+            if (!sack || !Area.Contains(sack.transform.position))
+                return null;
+            point = sack.transform.position;
+        }
+        else
+            return null;
+        return Name;
     }
 
     internal static void Select(NativeReorder.Plan plan)
@@ -63,7 +90,7 @@ internal static class NativeDispatch
             ("chicken_stock (1)", -5.103f, -10.685f), ("chicken_stock (2)", -5.371f, -10.685f),
             ("chicken_stock (3)", -5.103f, -11.121f), ("rice (8)", -5.205f, -9.5f),
             ("rice (7)", -5, -9.154f), ("butter", -4.964f, -9.702f), ("butter (1)", -5.27f, -9.702f),
-            ("flour_sack (2)", -5.243f, -10.860f), ("flour_sack (3)", -4.968f, -9.093f),
+            (SouthSack, -5.243f, -10.860f), (NorthSack, -4.968f, -9.093f),
             ("ActiveForHolidays/gift2", -4.953f, -9.125f), ("ActiveForHolidays/gift2 (5)", -5.176f, -10.867f),
             ("FoodSpawn (1)", -5.236f, -8.755f), ("FoodSpawn (2)", -5.411f, -8.755f),
             ("FoodSpawn (3)", -5.11f, -11.559f), ("FoodSpawn (4)", -5.11f, -11.106f),

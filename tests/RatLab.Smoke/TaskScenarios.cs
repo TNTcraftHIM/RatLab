@@ -12,7 +12,7 @@ internal static partial class Scenarios
     private const string FlourChinese = "割面粉袋", FlourEnglish = "Cut flour sacks";
     private const string NapkinsChinese = "烧餐巾", NapkinsEnglish = "Burn napkins";
     private const string HeistChinese = "偷走戒指和预订牌", HeistEnglish = "Steal the ring and reserved sign";
-    private const string RelightChinese = "回头点灯", RelightEnglish = "Relight the long table";
+    private const string RelightChinese = "回头点灯", RelightEnglish = "Relight the candles";
 
     private static readonly string[] RetiredTasks =
     {
@@ -96,6 +96,7 @@ internal static partial class Scenarios
         CheckTaskLocations();
         CheckServiceTasks();
         CheckKitchenGoals();
+        CheckTaskHints();
     }
 
     private static void CheckCompletionText(Unity.Netcode.CustomMessagingManager messages, byte[] layoutFrame)
@@ -481,7 +482,7 @@ internal static partial class Scenarios
         flour.Value = napkins.Value = false;
         master.Value = true;
         TaskScene.Props[PaperRackName] = new GameObject(PaperRackName);
-        TaskScene.Candles = new[] { StockCandle(4102, false), StockCandle(4103, false) };
+        TaskScene.Candles = Enumerable.Range(4100, 5).Select(i => StockCandle(i, i < 4102)).ToArray();
         TaskScene.Pickups = new[] { StockLighter() };
         TaskScene.Rings = new[] { new RingInteractable() };
         TaskScene.StealItems = new[] { new StealInteractable { GameGoal = GameGoal.StealReservedSign } };
@@ -570,7 +571,7 @@ internal static partial class Scenarios
         TaskScene.Sinks = new[] { new SinkOverflow(Location.Kitchen, 6001), new SinkOverflow(Location.RestRoom, 6002) };
         GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.HackComputer };
         TaskScene.Bars = new[] { Bar() };
-        TaskScene.Candles = Enumerable.Range(4100, 4).Select(i => StockCandle(i, i < 4102)).ToArray();
+        TaskScene.Candles = Enumerable.Range(4100, 5).Select(i => StockCandle(i, i < 4102)).ToArray();
         TaskScene.Pickups = new[] { StockLighter() };
         try
         {

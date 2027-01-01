@@ -6,9 +6,25 @@ namespace RatLab.Tests;
 public class PaperSupplyTests
 {
     [Fact]
+    public void DispenserStopsAtFourLiveBallsWithoutLimitingTaskRecovery()
+    {
+        Assert.False(PaperSupply.CanDispense(-1));
+        for (int live = 0; live < 4; live++)
+            Assert.True(PaperSupply.CanDispense(live));
+        Assert.False(PaperSupply.CanDispense(4));
+        Assert.False(PaperSupply.CanDispense(5));
+        Assert.False(PaperSupply.CanDispense(int.MaxValue));
+
+        var supply = new PaperSupply();
+        Assert.True(supply.Begin(0, _ => throw new System.InvalidOperationException()));
+        // Four extra balls are already out. A hard toilet and six napkins still need six more.
+        Assert.True(supply.Replace(10, 4, amount => amount == 6));
+    }
+
+    [Fact]
     public void SetupOnlySpawnsTheDeficitOnceAndStartsRecoveryEvenWithFullStock()
     {
-        for (int missing = 0; missing <= 8; missing++)
+        for (int missing = 0; missing <= 10; missing++)
         {
             var budget = new PaperSupply();
             int created = 0;
@@ -18,11 +34,11 @@ public class PaperSupplyTests
                 created += amount;
                 return true;
             }
-            Assert.False(budget.Replace(8, 7, Spawn));
+            Assert.False(budget.Replace(10, 9, Spawn));
             Assert.True(budget.Begin(missing, Spawn));
             Assert.True(budget.Begin(missing, Spawn));
             Assert.Equal(missing, created);
-            Assert.True(budget.Replace(8, 7, Spawn));
+            Assert.True(budget.Replace(10, 9, Spawn));
             Assert.Equal(missing + 1, created);
         }
     }
@@ -67,20 +83,24 @@ public class PaperSupplyTests
         Assert.Equal(32, made);
     }
 
-    [Fact]
-    public void AllProgressAndInventoryCombinationsOnlyFillTheRemainingGap()
+    [Theory]
+    [InlineData(4, 4)] // The double-toilet task always needs four per side.
+    [InlineData(2, 4)] // Stock toilet and napkins, from easy to hard.
+    [InlineData(3, 5)]
+    [InlineData(4, 6)]
+    public void AllProgressAndInventoryCombinationsOnlyFillTheRemainingGap(int first, int second)
     {
         var supply = new PaperSupply();
         Assert.True(supply.Begin(0, _ => throw new System.InvalidOperationException()));
-        for (int male = 0; male <= 4; male++)
-            for (int female = 0; female <= 4; female++)
-                for (int live = 0; live <= 10; live++)
+        for (int firstDone = 0; firstDone <= first; firstDone++)
+            for (int secondDone = 0; secondDone <= second; secondDone++)
+                for (int live = 0; live <= 12; live++)
                 {
-                    int remaining = 8 - male - female;
+                    int remaining = (first - firstDone) + (second - secondDone);
                     int made = 0;
                     Assert.True(supply.Replace(remaining, live, n =>
                     {
-                        Assert.InRange(n, 1, 8);
+                        Assert.InRange(n, 1, first + second);
                         made += n;
                         return true;
                     }));
@@ -94,10 +114,10 @@ public class PaperSupplyTests
         var supply = new PaperSupply();
         static bool NoSpawn(int n) => throw new System.InvalidOperationException();
         Assert.False(supply.Begin(-1, NoSpawn));
-        Assert.False(supply.Begin(9, NoSpawn));
+        Assert.False(supply.Begin(11, NoSpawn));
         Assert.True(supply.Begin(0, NoSpawn));
         Assert.False(supply.Replace(-1, 0, NoSpawn));
-        Assert.False(supply.Replace(9, 0, NoSpawn));
+        Assert.False(supply.Replace(11, 0, NoSpawn));
         Assert.False(supply.Replace(4, -1, NoSpawn));
     }
 }

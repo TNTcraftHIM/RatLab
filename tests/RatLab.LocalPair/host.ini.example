@@ -9,7 +9,7 @@ GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
 RandomPhone = true
-# Keep the features byte at the phone and cage timing bits.
+# Keep only phone and cage timing enabled in the feature mask.
 FastPoison = false
 PoisonTraps = false
 
@@ -89,7 +89,7 @@ pressure = 14
 [gunslinger]
 Enabled = false
 time = 10
-shots = 3
+shots = 4
 stun = 15
 recall-cooldown = 137
 

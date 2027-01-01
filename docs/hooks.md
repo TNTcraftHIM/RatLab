@@ -130,7 +130,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | GameManager.GetObjectForGoal | 前 | 扩展任务通常返回同一 `ServiceTask` 实例。世界牌结算时，原版登记任务完成后再查询该项，临时返回带受牌鼠署名的对象。1003～1006 仅供隔离试验 |
 | Advanced | StealInteractable.CanBeInteractedBy | 指令替换 | [ServiceHeist](../src/RatLab.Advanced/ServiceHeist.cs) 只替换任务是否生效的检查。组合任务揭晓后允许拾取原版预订牌及使用该组件的戒指，沿用原版身体、空手和放下条件 |
 | Advanced | RingInteractable.CanBeInteractedBy | 指令替换 | 使用独立戒指组件时复用同一任务检查。单独偷戒指仍由原版判断 |
-| Advanced | GameManager.ShowAlertWithIdClientRpc | 后 | [ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 核对操作地点和进度。回头点灯在第二支熄灭时报警，额外文字仅厨师看到。抽纸次次报警，没有文字。割袋、烧餐巾另核对警报编号末尾的步数，完成时沿用原版结算提示 |
+| Advanced | GameManager.ShowAlertWithIdClientRpc | 后 | [ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 核对操作地点和进度。回头点灯在吹够本局要求的支数时报警，额外文字仅厨师看到。抽纸只在计数时报警，不弹文字。割袋、烧餐巾另核对警报编号末尾的步数，完成时沿用原版结算提示 |
 | Advanced | PickUpInteractable.CanBeInteractedBy | 后 | [KitchenInteract.Paper](../src/RatLab.Advanced/KitchenInteract.cs) 只为叼着打火机的本机鼠补入可点燃的桌面纸团候选 |
 | Advanced | PlayerController.InteractWithHoldingObject | 前 | 原版筛完候选后、决定松口前，叼刀且使用键空闲时加入割袋。叼纸或打火机时只查使用键的首个候选，符合点火条件才替换 |
 | Advanced | CandleInteractable.CanBeInteractedBy | 后 | [TableCandles.Offer](../src/RatLab.Advanced/TableCandles.cs) 按回头点灯阶段、持物和火焰确认目标。已熄灭的原烛可再次交互。锁内保留提示行 |
@@ -189,7 +189,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | [BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) | `GetRatSpawnPoint`、`GetChefSpawnPoint` 前缀，`PickGoals` 前缀及终结器，`GetPickableGoals` 后缀 | 只有挑战接管出生点查询和两个固定目标。环廊餐厅移动原 `ChefSpawn`，重排保留原版查询、抽签、角色生成和房主设定的任务数 |
 | 同上 | `InitLevel`、`PlayerController.CanControlCharacter`、`PlayerController.Update` 后缀 | 放置并回执，遮罩消失且获放行后恢复控制。越界送回只用于有独立出生点的挑战 |
 | 同上 | `UnlockSteamAchievement`、`UnlockHat` 前缀 | 地图生效期间暂停原版成就和帽子解锁，含结算页 |
-| [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) | `PlanElement.GetGoalText`、`GameScreen.InitializePlanElements` 后缀，`PlanElement.Update` 和 `GameScreen.ShowGoalCompletedMessage` 各前后缀 | 扩建时区分原房与新增房间。布局 11 的服务铃地点行查 `NativeDispatch.AlternateStation`。挑战同步更新任务卡、短清单和完成消息 |
+| [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) | `PlanElement.GetGoalText`、`GameScreen.InitializePlanElements` 后缀，`PlanElement.Update` 和 `GameScreen.ShowGoalCompletedMessage` 各前后缀 | 扩建时区分原房与新增房间。服务铃、割面粉袋与抽纸的地点行查 [`NativeDispatch.AlternateStation`](architecture.md#跟随原餐厅的布局)。若客机在初始化后才完成重排，刷新任务卡和短清单。挑战同步更新任务卡、短清单和完成消息 |
 | [SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) | `DirectionPostit.ResetText` 后缀 | 只在后场房间对调时重绘西侧和南侧两张固定路标，避免语言切换后仍保留旧文字 |
 | [NativeAnnex](../extensions/RatLab.Rooms/NativeAnnex.cs) | `SoundOcclusionManager.GetOcclusionForPoint` 两个重载前缀 | 扩建房间、三门配货间与环廊餐厅内的声源或听者按实际隔墙检查遮挡。其他位置沿用原声学网格 |
 | [NativeFloodSplash](../extensions/RatLab.Rooms/NativeFloodSplash.cs) | `RatController.PlayFootstepSound`、`FootstepPlayer.PlaySound` 后缀 | 只在沉船餐厅。各端按自己播的脚步出水花，不发消息。别的前缀拦下脚步声时读 `__runOriginal`，水花也不出 |
@@ -215,15 +215,15 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [激光瞄准器](../src/RatLab.Advanced/DuelMark.cs)的线、红点和鼠身上的圈只在枪手按住技能键时在本机画和响，不发网络。线从原版枪的 `GunFront` 画起，材质复制自厨师手电的 `FlashlightLightOff`。选中和落空两声取原版电线谜题的 `event:/Interactions/CableZap/Success` 和 `event:/Interactions/CableZap/Fail`（待试听），落空的烟用 [WarpFx.Puff](../src/RatLab.Advanced/WarpFx.cs)。换局时由 [FieldEffects](../src/RatLab.Advanced/FieldEffects.cs) 拆掉。
 - 房主锁定后，只有[目标鼠](../src/RatLab.Advanced/DuelWarning.cs)收到预警。[DuelWarningFlash](../src/RatLab.Advanced/DuelWarningFlash.cs) 在本机镜头处以 25% 音量播放一次接通声。`SharedGameSettings.Current.ThunderEnabled` 只控制屏幕红边。游戏更新后核对这项设置和 FMOD 事件，旁观者应无预警。
 - [放逐结算](../src/RatLab.Advanced/Exile.cs)只在第三次失误正式结算或有效挑战超时时发出一次 `ExileFailed`。核对原厨师看到的三秒标记在出发点，鼠移开时不跟随。正常通关、取消、未入场和掉线不发提示，不额外击晕。
-- [决斗弹](../src/RatLab.Advanced/Rules/DuelState.cs)默认 10 秒内 3 发。末发命中仍算赢。房主确认命中后，[DuelSupply.Reward](../src/RatLab.Advanced/DuelSupply.cs) 给原枪的 `BulletCountVar` 加两发普通子弹，装填声只响一次。装不下的部分才在餐厅出发点生成。剩余决斗冷却减半，召回冷却不变。双方留场 0.3 秒，检查移动、再开枪和普通装弹均无效。回场后胜利或取消提示保留 1.25 秒。核对原版击杀数、成就、帽子和餐厅胜负结算。
+- [决斗弹](../src/RatLab.Advanced/Rules/DuelState.cs)默认 10 秒内 4 发。末发命中仍算赢。房主确认命中后，[DuelSupply.Reward](../src/RatLab.Advanced/DuelSupply.cs) 给原枪的 `BulletCountVar` 加两发普通子弹，装填声只响一次。装不下的部分才在餐厅出发点生成。剩余决斗冷却减半，召回冷却不变。双方留场 0.3 秒，检查移动、再开枪和普通装弹均无效。回场后胜利或取消提示保留 1.25 秒。核对原版击杀数、成就、帽子和餐厅胜负结算。
 - 决斗弹全空或超时，双方立即回场。厨师在 `Lost` 期间按本局 `[gunslinger] stun` 眩晕，新预设默认 1.5 秒。房主先写结果和服务器截止时间，再用 [DuelGun.Disarm](../src/RatLab.Advanced/DuelGun.cs) 核对原枪。调用 `PickUpInteractable.Drop`，放手并收回物权后才把原枪同步到回场点附近。保留普通子弹。复核房主和客机厨师回场时的持有关系、落枪点、普通弹数、重新拾取与迟到请求。
 
 - **原版介绍页。** `IntroScreen.OnEnable()` 先重置页码、刷新内容，后缀再核对 `GameCanvas.instance.CurrentScreen`。切换勾选时同步本机 `GameSettings.Current.SkipIntro` 和原版设置页的 `SkipIntro` 开关，调用 `SettingsScreen.SaveSettings()` 保存。勾选后本次仍可正常翻页，下次进局才跳过介绍。要恢复显示，在原版设置里取消跳过介绍，退出设置后再开一局。派对模式按原版规则始终跳过。此项不影响其他玩家或 Advanced 的职业教学。
 - [房主开局](../src/RatLab.Advanced/Plugin.cs)在 `InitializeWorld` 之后、原版 `InitGoalsServer` 之前检查[本局目标](api.md#谁接管本局任务)。挑战接管目标时暂停职业和任务。餐厅局任一开关启用时，必须通过 [API 与 Advanced 同版检查](api.md#查询开局模块)。缺报、缺件或错版时，房主看到首个问题，整局不启用 Advanced。仅开职业时保留原版任务。
-- [开局同版检查](architecture.md#职业与任务如何组合)通过后，房主按预设和场景条件[替换任务](../src/RatLab.Advanced/ServiceTask.cs)。录像带、安眠药、保险箱保留原位。回头点灯须有备用位且只能替换主线。原清单已有吹蜡烛、打火机不可用或两支长桌原烛未就绪时都应跳过。
-- [割面粉袋](../src/RatLab.Advanced/FlourTask.cs)要求可用袋数达到本局目标且有鼠能拿的刀。按原物名认袋，复核瞄准袋口、隔墙、两鼠同割和重复请求。每端只按新割开的袋位[喷粉](../src/RatLab.Advanced/FlourDust.cs)。核对换局后割口和白色外观一并清除。
+- [开局同版检查](architecture.md#职业与任务如何组合)通过后，房主按预设和场景条件[替换任务](../src/RatLab.Advanced/ServiceTask.cs)。录像带、安眠药、保险箱保留原位。回头点灯须有备用位且只能替换主线。原清单已有吹蜡烛、打火机不可用、可用桌烛少于[本局要求](protocol.md#扩展任务进度)或有可用桌烛开局已灭时都应跳过。
+- [割面粉袋](../src/RatLab.Advanced/FlourTask.cs)要求有可用面粉袋和鼠能拿的刀，目标最多取场景实际袋数。按原物名认袋，复核瞄准袋口、隔墙、两鼠同割和重复请求。每端只按新割开的袋位[喷粉](../src/RatLab.Advanced/FlourDust.cs)。核对换局后割口和白色外观一并清除。
 - [烧餐巾](../src/RatLab.Advanced/NapkinTask.cs)要求有点亮的桌烛或打火机，且纸团够用或能补齐。与回头点灯整单互斥。叼纸靠亮烛时先松口，叼打火机时目标须是餐桌上由服务器持有物权、无人拿着的纸团。两种操作都要确认纸团已移除才计数。另查与原版堵厕、双厕同局时的纸团供给。
-- [点灯请求](../src/RatLab.Advanced/Relight.cs)由房主核对发送连接、受控鼠、消息中的身体引用、目标、距离、持物、阶段和锁定。空手吹灭两支原烛，再叼打火机点回两支。复用 `IsOnVar` 和熄灭音效，最后点燃者署名。用[桌烛模拟](../tests/RatLab.Smoke/CandleScenarios.cs)核对重复请求、锁内操作、进度先到和物件晚到，再在游戏中查原版点火提示与计分。
+- [点灯请求](../src/RatLab.Advanced/Relight.cs)由房主核对发送连接、受控鼠、消息中的身体引用、目标、距离、持物、阶段和锁定。空手吹灭任意 3、4 或 5 支桌烛（按难度），再叼打火机点回这几支。复用 `IsOnVar` 和熄灭音效，最后点燃者署名。用[桌烛模拟](../tests/RatLab.Smoke/CandleScenarios.cs)核对重复请求、锁内操作、进度先到和物件晚到，再在游戏中查原版点火提示与计分。
 
 - 换场或恢复原位时调用 `GameScreen.InitializePlanElements` 重建任务卡，再用 `UpdateTodo` 刷新简短提示。换局时应分别核对两处文字，确认同一任务未沿用上局房间名。
 - `CharacterController` 在物理子对象上。厨师听声、换位和侦察任务测距取 `CharacterController.transform.position`。假鼠起点使用 `AllVisuals.position` 并按地面高度校正。[三对假身](../src/RatLab.Advanced/DecoyGroup.cs)共用真鼠姿态，各自检查地面与障碍，确认横移、转头和起跳时外观保持直立。
@@ -294,6 +294,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - 电话随本局生效的 [PhoneDial](../src/RatLab.Advanced/PhoneDial.cs) 读取房主的局次和开关。只有原号码纸能显示本局十位数字时才改判题值。任务换位或搬回不重抽，退厅时恢复原材质和原号。隐藏号码仍按原版处理。
 - [NativeFloorPlan](../extensions/RatLab.Rooms/NativeFloorPlan.cs) 复用原小地图相机、图层和字样。扩建时裁开底图门线，移开旧图例。两种短局按真实施工位置绘制房型。清理后再请求原相机刷新。
 - [双厕任务](../src/RatLab.Advanced/ToiletPair.cs)先排除冲突任务，入池前检查两座马桶和纸团供给，房主按剩余交付量与全场纸团存量的差额补纸。沿用 `ClogCheckCollider` 和 `ClogCheckMask`，由鼠投进男厕和女厕各 4 团。
+- [纸架取纸](protocol.md#抽纸与取纸)通过 `PaperDispenser` 接收原版即时交互，鼠端只报当前身体。核对未抽中、未揭晓、已结算时都能取纸但不加进度，任务锁定期间不能取纸。纸架补出的 4 团都在场时再抽，已揭晓任务仍计数，未计数时只播效果。另验新纸团能投进双厕或用于烧餐巾。
 - [偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)要求两件原物各有一件可用，且原清单没有对应的单件任务。房主按两件物品的 `IsInNest()` 同时成立判定完成。核对分两趟搬、首件又出窝和锁定期间交付。七项扩展任务都走原版扣星和计分。
 - [幽影](../src/RatLab.Advanced/Rats/Wisp.cs)在所有职业局玩家的个人帧中用 `WispActorPlusOne` 指定目标。按原生 `SyncedVelocity` 的模长计算不透明度，默认静止目标为 10%，停稳 1.5 秒后减半，达到冲刺速度时完全显形。完整渐显用时 0.15 秒，渐隐用时 0.4 秒。长按读条期间通过机关的 `IsTimingVar` 和 `InteractingPlayer` 确认本人，按 `FillAmountVar` 的进度逐渐显形，所有长按互动一视同仁。[静步](../src/RatLab.Advanced/QuietStep.cs)接 `RatController.Update` 后置，读 `Prone` 键切换。`RatController.PlayFootstepSound` 前置按同步速度跳过静步的脚步声。[各端外观](../src/RatLab.Advanced/WispVisual.cs)取鼠身骨骼网格和帽子，不改手中物。`NewRatShader` 的 `_MainTexture` 是分区遮罩，毛皮与裸肤分别读 `_FurColor` 和 `_SkinColor`。换装、被抱、入笼、断线和换局时复核材质与投影恢复，另查其他鼠所见的同一套可见度与本人的第一人称遮挡。
 - [换位和套身](architecture.md#换位和伪装前的持物检查)由房主核对 `HeldObject`、`HeldBy` 和物品所有者，按原版 `PickUpInteractable.Drop` 放下，再检查双方解绑、物权回到服务器。若这只鼠正在吃刚放下的食物，调用该食物的 `StopInteract` 取消原读条。对照[持物与进食](playtest.md#可以推翻错误实现的场景)检查迟到的放下、重捡和结算。

@@ -283,11 +283,16 @@ internal static partial class Scenarios
             $"{registrations.Length} registered patches for {declared.Length} declared, {apiHooks} from the API, wrong: {string.Join(", ", missed)}");
         if (_advanced != null)
         {
-            Require((byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
-                (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.CageCheck == 16 &&
-                (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.PoisonTraps == 64 &&
-                (byte)TaskFeatures.TaskKick == 128 && (byte)TaskFeatures.All == 255 && (int)Phase.Tasks == 2,
+            Require((ushort)TaskFeatures.Cables == 1 && (ushort)TaskFeatures.Bottle == 2 && (ushort)TaskFeatures.Notes == 4 &&
+                (ushort)TaskFeatures.Phone == 8 && (ushort)TaskFeatures.CageCheck == 16 &&
+                (ushort)TaskFeatures.FastPoison == 32 && (ushort)TaskFeatures.PoisonTraps == 64 &&
+                (ushort)TaskFeatures.TaskKick == 128 && (ushort)TaskFeatures.Paper == 256 && (ushort)TaskFeatures.All == 511 &&
+                (int)Phase.Tasks == 2,
                 "feature flags and match phases keep their codes");
+            Require(FrameBytes == 310 && TaskFrameBytes == 35 &&
+                At<Frame>(nameof(Frame.Features)) + sizeof(ushort) == At<Frame>(nameof(Frame.Duel)) &&
+                At<TaskFrame>(nameof(TaskFrame.Features)) + sizeof(ushort) == TaskFrameBytes,
+                "both wire formats carry the full feature mask before the duel or end of frame");
             Require(Enum.GetValues(typeof(TarotCard)).Cast<TarotCard>().SequenceEqual(new[]
             {
                 TarotCard.None, TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown,
@@ -307,14 +312,21 @@ internal static partial class Scenarios
             Require(packed == (9 | 25 << 8 | 90 << 16 | 117 << 24) &&
                 TaskProgress.Pour(packed) == 117 && TaskProgress.Valid(packed) && !TaskProgress.Valid(118 << 24),
                 "the high progress byte accepts a completed pour without changing ovens, toilets or doors");
-            int relit = TaskProgress.Pack(9, 25, 90, MeteredPour.Complete, 4);
-            Require(relit == (packed | 4 << 4) && TaskProgress.Valid(relit) && TaskProgress.Ovens(relit) == 9 &&
-                TaskProgress.Relight(relit) == 4 && !TaskProgress.Valid(packed | 5 << 4),
-                "the relight count shares the first byte without changing any existing progress field");
-            int live = TaskProgress.PackMatch(9, 25, 15, 4, 20);
-            Require(live == (9 | 25 << 8 | 15 << 16 | 4 << 20 | 20 << 24) && TaskProgress.ValidMatch(live) &&
-                TaskProgress.Flour(live) == 15 && TaskProgress.Napkins(live) == 4 && TaskProgress.Paper(live) == 20 &&
-                !TaskProgress.ValidMatch(live | 1 << 4) && !TaskProgress.ValidMatch(packed),
+            foreach (int step in Enumerable.Range(0, 11))
+            {
+                int relit = TaskProgress.Pack(9, 25, 90, MeteredPour.Complete, step);
+                int match = TaskProgress.PackMatch(9, 25, 15, 0, 20, step);
+                Require(relit == (packed | step << 4) && TaskProgress.Valid(relit) && TaskProgress.Ovens(relit) == 9 &&
+                    TaskProgress.Relight(relit) == step && TaskProgress.ValidMatch(match) && TaskProgress.Relight(match) == step &&
+                    TaskProgress.Ovens(match) == 9 && TaskProgress.Toilets(match) == 25 && TaskProgress.Flour(match) == 15 &&
+                    TaskProgress.Paper(match) == 20, $"relight step {step} shares the first byte in both layouts");
+            }
+            Require(!TaskProgress.Valid(packed | 11 << 4) && !TaskProgress.ValidMatch(11 << 4),
+                "a sixth relight after five blows cannot fit either progress layout");
+            int live = TaskProgress.PackMatch(9, 25, 15, 6, 20);
+            Require(live == (9 | 25 << 8 | 15 << 16 | 6 << 20 | 20 << 24) && TaskProgress.ValidMatch(live) &&
+                TaskProgress.Flour(live) == 15 && TaskProgress.Napkins(live) == 6 && TaskProgress.Paper(live) == 20 &&
+                !TaskProgress.ValidMatch(7 << 20) && !TaskProgress.ValidMatch(live | 1 << 4) && !TaskProgress.ValidMatch(packed),
                 "live progress packs distinct sacks, napkins and towels while keeping the retired layout isolated");
             Require((byte)Message.Kitchen == 24 && Size<KitchenRequest>() == 30,
                 "the kitchen request carries an action, an actor, a target and the held item");

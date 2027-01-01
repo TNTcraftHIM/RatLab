@@ -1,6 +1,7 @@
 using System.Linq;
 using RatLab.Advanced;
 using RatLab.API;
+using UnityEngine;
 
 internal static partial class Scenarios
 {
@@ -172,6 +173,150 @@ internal static partial class Scenarios
         Draw();
         Require(api["lobby.back"] == "返回模组状态" && Bus.Sent.Count == sent,
             "restoring the language reloads the original captions without network traffic");
+    }
+
+    private static void CheckTaskHints()
+    {
+        var options = new[] { "Enabled", "Tasks", "ExpandedGoals", "GoalPaper", "ShuffleGoals" }.Select(MatchOption).ToArray();
+        var saved = options.Select(option => option.Value).ToArray();
+        var scene = (Game.GoalDifficultyVar.Value, SokLoc.instance.CurrentLanguage, TaskScene.RoomName, TaskScene.Alternate);
+        var copy = new TextTable(_advanced.GetType(), "tasks");
+        try
+        {
+            SeatPlayers(3, 3);
+            Game.GoalDifficultyVar.Value = GoalDifficulty.Medium;
+            MatchOption("Enabled").Value = MatchOption("ShuffleGoals").Value = false;
+            MatchOption("Tasks").Value = MatchOption("ExpandedGoals").Value = true;
+            var shelf = TaskScene.Props[PaperRackName] = new GameObject(PaperRackName);
+            for (int i = 0; i < 4; i++)
+            {
+                string name = i == 0 ? "flour_sack" : $"flour_sack ({i})";
+                TaskScene.Props[name] = new GameObject(name);
+                TaskScene.Props[name].AddComponent<Collider>();
+            }
+
+            // Keep the physical dispenser in both rounds. Only the host setting changes.
+            foreach (bool enabled in new[] { false, true })
+            {
+                MatchOption("GoalPaper").Value = enabled;
+                BeginServiceRound(Toilets, Napkins, GameGoal.RingBell, GameGoal.PlayTape);
+                var rack = (Interactable)shelf.Parts.Single();
+                Require(rack.CanBeInteractedBy(Runner) == enabled && !Game.ChosenGoalsContains(Paper),
+                    "the dispenser setting controls free paper even without the towel task");
+                MatchOption("GoalPaper").Value = !enabled;
+                foreach (string language in new[] { "English", "Chinese (Simplified)" })
+                {
+                    SokLoc.instance.CurrentLanguage = language;
+                    CheckTaskCaptions(copy, enabled);
+                }
+                if (!enabled)
+                    continue;
+
+                Game.SetGoals(Toilets, Napkins, GameGoal.RingBell);
+                var page = new PlanElement { MyGoal = Toilets };
+                page.Update();
+                rack.enabled = false;
+                page.Update();
+                Require(page.Updates == 2 && !page.GoalText.Contains("抽纸架") && page.GoalText.Contains(copy["paper.lobby"]),
+                    "a missing dispenser removes its hint without requiring a change in toilet progress");
+                rack.enabled = true;
+                page.Update();
+                Require(page.Updates == 3 && page.GoalText.Contains("抽纸架"), "a usable dispenser restores the hint");
+                Game.SettleGoals(Toilets);
+                Require(Game.GoalCompleted(Toilets) && !PlanElement.GetGoalText(Toilets).Contains("<size=70%>"),
+                    "a completed toilet card no longer sends the player looking for paper");
+            }
+
+            Game.SetGoals(Flour, Paper, GameGoal.RingBell);
+            var snapshot = Snapshot(Fighter);
+            TaskScene.Alternate = (goal, room) => goal == Flour && room == Location.Kitchen ? "Packing room" :
+                goal == Paper && room == Location.RestRoom ? "West restroom" : null;
+            // Each replay starts at zero. Removing equal numbers of bags on opposite sides leaves different rooms.
+            foreach (int mask in new[] { 0b0011, 0b1100 })
+                AsGuest(Fighter, messages =>
+                {
+                    var page = new PlanElement { MyGoal = Flour };
+                    page.Update();
+                    string both = copy.Format("flour.sacks", "StorageRoom", "Packing room");
+                    string knife = copy.Format("flour.knife", "StorageRoom");
+                    Require(Flour.GetGoalLocation() == Location.Multiple && page.GoalText.Contains(both) &&
+                        page.GoalText.Contains(knife), "the guest sees both sack rooms and the original knife locations");
+                    var next = (byte[])snapshot.Clone();
+                    int progress = TaskProgress.PackMatch(0, 0, mask, 0, 3);
+                    System.BitConverter.GetBytes(progress).CopyTo(next, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
+                    messages.Inject(0, next);
+                    page.Update();
+                    Location remaining = mask == 0b0011 ? Location.Kitchen : Location.StorageRoom;
+                    Require(TaskScene.ReceivedProgress() == progress && Flour.GetGoalLocation() == remaining &&
+                        page.GoalText.EndsWith("\n<i>" + remaining) && !page.GoalText.Contains(both) &&
+                        page.GoalText.Contains(knife) && page.GoalText.Contains("2/4"),
+                        $"sack mask {mask} leaves just {remaining} on the location line");
+                    string moved = copy.Format("paper.moved", 3, PaperTaskRules.Pulls, "West restroom");
+                    Require(PlanElement.GetGoalText(Paper).Contains(moved) &&
+                        PlanElement.GetGoalText(Paper, true, true) == "• " + moved &&
+                        PlanElement.GetGoalText(Paper, true, false) == "• " + moved,
+                        "the moved dispenser keeps its new room in both short forms without the bin clue");
+                    Game.SetGoals(Toilets, Napkins, GameGoal.RingBell);
+                    string source = copy.Format("layout.paper-rack", "West restroom");
+                    Require(PlanElement.GetGoalText(Napkins).Contains(source) && PlanElement.GetGoalText(Toilets).Contains(source),
+                        "both paper deliveries follow the host's enabled dispenser and its current room");
+                    Game.SetGoals(Ovens, GameGoal.RingBell, GameGoal.PlayTape);
+                    int restart = TaskProgress.PackMatch(9, 0, 0, 0, 0);
+                    System.BitConverter.GetBytes(restart).CopyTo(next, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
+                    messages.Inject(0, next);
+                    Require(PlanElement.GetGoalText(Ovens).Contains(copy["ovens.rooms"]) &&
+                        PlanElement.GetGoalText(Ovens, true, false) == "• " + copy["ovens.restart"] &&
+                        PlanElement.GetGoalText(Ovens, true, true).Contains(copy["ovens.rooms"]),
+                        "a restart names both oven rooms without lengthening the scout marker");
+                    Game.SetGoals(Flour, Paper, GameGoal.RingBell);
+                }, snapshot);
+        }
+        finally
+        {
+            EnterLobby(Time.time + 1);
+            Game.SetGoals();
+            TaskScene.ClearProps();
+            (Game.GoalDifficultyVar.Value, SokLoc.instance.CurrentLanguage, TaskScene.RoomName, TaskScene.Alternate) = scene;
+            for (int i = 0; i < options.Length; i++)
+                options[i].Value = saved[i];
+        }
+    }
+
+    private static void CheckTaskCaptions(TextTable copy, bool enabled)
+    {
+        string paper = enabled ? copy.Format("layout.paper-rack", copy["paper.lobby"]) : copy["paper.lobby"];
+        void BookOnly(GameGoal goal, string clue)
+        {
+            string full = PlanElement.GetGoalText(goal);
+            Require(full.Contains("<size=70%>") && full.Contains(clue) &&
+                !PlanElement.GetGoalText(goal, true, false).Contains(clue) &&
+                !PlanElement.GetGoalText(goal, true, true).Contains(clue),
+                $"{goal} shows its extra clue only on the full task card ({SokLoc.instance.CurrentLanguage})");
+        }
+
+        Game.SetGoals(Toilets, Napkins, Flour, Paper);
+        BookOnly(Toilets, copy.Format("layout.paper", paper));
+        BookOnly(Napkins, copy.Format("napkins.tools", paper));
+        Require(!PlanElement.GetGoalText(Flour).Contains("<size=70%>") &&
+            !PlanElement.GetGoalText(Paper).Contains(copy["paper.clue"]), "hidden cards leak no tool locations");
+        if (!enabled)
+            return;
+
+        Game.SetGoals(Paper, Flour, GameGoal.PlayTape);
+        BookOnly(Paper, copy["paper.clue"]);
+        BookOnly(Flour, copy.Format("flour.knife", "StorageRoom"));
+        BookOnly(Flour, copy.Format("flour.sacks", "StorageRoom", "Kitchen"));
+        Game.SetGoals(Relight, Ovens, Heist);
+        BookOnly(Relight, copy["layout.lighter"]);
+        Require(PlanElement.GetGoalText(Ovens).Contains(copy["ovens.plan"]) &&
+            PlanElement.GetGoalText(Ovens, true, true).Contains(copy["ovens.rooms"]) &&
+            PlanElement.GetGoalText(Ovens, true, false) == "• " + copy["ovens.short"],
+            "both ovens keep their short-list rooms and compact scout marker");
+        Game.SetGoals(Heist, GameGoal.PlayTape, GameGoal.RingBell);
+        string starts = copy.Format("heist.starts", "BackOffice", "MainRestaurant");
+        Require(PlanElement.GetGoalText(Heist).Contains(starts) && PlanElement.GetGoalText(Heist, true, true).Contains(starts) &&
+            PlanElement.GetGoalText(Heist, true, false) == "• " + copy["heist.short"],
+            "the heist keeps its original two starts outside the scout marker");
     }
 
     private static void CheckRoleIntros(TextTable intro, TextTable hud, bool chinese)
@@ -461,18 +606,18 @@ internal static partial class Scenarios
         Pick("Gunslinger");
         string gunNote = Registered("Gunslinger").Words["gunslinger.note"];
         Require(UiProbe.Notes.Contains(gunNote) &&
-            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3 &&
+            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 4 &&
             UiProbe.Steps["Stun on loss (s)"] == 15 && UiProbe.Scales["Stun on loss (s)"] == 10 &&
             UiProbe.Steps["Gun recall cooldown (s)"] == 90 && Draw("Gun recall cooldown (s)+") &&
             Skill("gunslinger.recall-cooldown").Value == 91 &&
             Draw("Duel time limit (s)+") && Draw("Duel shots+") && Draw("Stun on loss (s)-"),
             "the English Gunslinger pane edits recall, duel time, shots and fractional stun");
         Draw();
-        Require(UiProbe.Steps["Duel time limit (s)"] == 11 && UiProbe.Steps["Duel shots"] == 4 && UiProbe.Steps["Stun on loss (s)"] == 14,
+        Require(UiProbe.Steps["Duel time limit (s)"] == 11 && UiProbe.Steps["Duel shots"] == 5 && UiProbe.Steps["Stun on loss (s)"] == 14,
             "the English Gunslinger pane shows the edited duel time, shots and stun");
         ResetEntry();
         Require(UiProbe.Steps["Gun recall cooldown (s)"] == 90 && UiProbe.Steps["Stun on loss (s)"] == 15 &&
-            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3,
+            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 4,
             "resetting Gunslinger restores all four numbers");
         Pick("Echo");
         var echoWords = Registered("Listen").Words;

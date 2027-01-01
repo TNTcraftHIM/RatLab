@@ -64,6 +64,11 @@ internal static partial class RoomChecks
 
     private static int PaperSheets() => Object.FindObjectsByType<PaperSheet>(FindObjectsSortMode.None).Length;
 
+    // 原有垃圾和双厕补纸不计入纸架的在场上限。飞出的纸片另查生命周期。
+    private static PickUpInteractable[] DispensedPaper() =>
+        Object.FindObjectsByType<PickUpInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(item => item.IsSpawned && ToiletSupply.IsDispensed(item)).ToArray();
+
     // 录像带占住首位。纸架可用时，练习指定的抽纸任务应落在第二位。
     private static Interactable PaperRound(GameManager game)
     {
@@ -130,15 +135,22 @@ internal static partial class RoomChecks
             Room.Trace($"Paper sound instances {quiet} -> {heard}, sheets={PaperSheets()}, prompt={copy.Format("paper.pull", 0, 20)}");
             Check("one press pulls one sheet with a sound and tells the chef once", PaperTask.Status == 1 && PaperSheets() == 1 &&
                 heard == quiet + 1 && PaperAlerts.Count == 1 && !Aimed(first, rack));
+            var dispensed = DispensedPaper();
+            Check("the first pull also creates one real, cloggable paper ball", dispensed.Length == 1 &&
+                dispensed[0].ItemId == "paper" && dispensed[0].HoldableByRat && dispensed[0].isActiveAndEnabled &&
+                dispensed[0].TryGetComponent<Cloggable>(out _) && dispensed[0].TryGetComponent<Collider>(out var hit) && hit.enabled);
             yield return ReorderTap(rack.InteractionKey);
-            Check("a second press within half a second does nothing", PaperTask.Status == 1 && PaperAlerts.Count == 1);
+            Check("a second press within half a second does nothing", PaperTask.Status == 1 && PaperAlerts.Count == 1 &&
+                DispensedPaper().SequenceEqual(dispensed));
             yield return Delay(.12f);
             Snapshot("paper-sheet", width: 1600, height: 900);
             yield return Delay(1f);
             Check("the sheet is gone and the prompt returns with the new count", PaperSheets() == 0 && Aimed(first, rack) &&
                 rack.GetText(first) == copy.Format("paper.pull", 1, 20) && screen.TodoText.text.Contains(copy.Format("paper.short", 1, 20)));
             yield return Pull(first, rack, 9);
-            Check("ten pulls by one rat, ten alerts", PaperTask.Status == 10 && PaperAlerts.Count == 10);
+            var full = DispensedPaper();
+            Check("ten pulls count and alert even when the paper supply is full", PaperTask.Status == 10 &&
+                PaperAlerts.Count == 10 && full.Length == PaperSupply.DispenserLimit);
 
             // 换成厨师看一眼同一个警报。
             PaperControl(chef);
@@ -181,7 +193,8 @@ internal static partial class RoomChecks
             Snapshot("paper-book", width: 1600, height: 900);
             LayoutInput.Book = false;
             yield return Delay(1f);
-            Check("nothing is left lying around", PaperSheets() == 0);
+            Check("only the paper balls remain after the sheet animation", PaperSheets() == 0 &&
+                full.All(item => item && item.IsSpawned) && DispensedPaper().Length == PaperSupply.DispenserLimit);
             if (_failed != 0)
                 yield break;
 
@@ -200,7 +213,8 @@ internal static partial class RoomChecks
             while ((!Room.Ready || Round.Id == round) && Time.realtimeSinceStartup < limit)
                 yield return null;
             yield return Delay(1f);
-            Check("a second round loads in a fresh scene", Room.Ready && Round.Id > round && !rack && !first);
+            Check("a second round loads in a fresh scene", Room.Ready && Round.Id > round && !rack && !first &&
+                full.All(item => !item || !item.IsSpawned) && DispensedPaper().Length == 0);
             if (_failed != 0)
                 yield break;
             rack = PaperRound(game);
@@ -211,7 +225,8 @@ internal static partial class RoomChecks
             foreach (var wait in LayoutDrills.Aim(first, rack, into))
                 yield return wait;
             yield return ReorderPress(first, rack, "paper-again");
-            Check("the second round counts from one", PaperTask.Status == 1 && PaperAlerts.Count == 21);
+            Check("the second round counts from one and can dispense again", PaperTask.Status == 1 &&
+                PaperAlerts.Count == 21 && DispensedPaper().Length == 1);
             var state = game.CurrentGameState;
             yield return Leave();
             Check("back in the lobby without the task", !rack && PaperSheets() == 0 && state.Value != GameState.InGame);

@@ -64,6 +64,9 @@ try {
     foreach ($kind in 'Choice','Tasks','Card','Kick','KickCounts','Kitchen','SabotageSound') {
         Test-RushRejection one ' OK Advanced wire contract' " unexpected wire message=$kind bytes=$($RatLabWire[$kind]) epoch=1 sender=0 valid=True" 'unexpected errors'
     }
+    # Rush disables expanded tasks. Neither direction of Paper belongs to this preset.
+    Test-RushRejection host ' OK Advanced wire contract' " unexpected wire message=Paper bytes=$($RatLabWire.Paper) epoch=1 sender=1 valid=True" 'unexpected errors'
+    Test-RushRejection one ' OK Advanced wire contract' " unexpected wire message=Paper bytes=$($RatLabWire.PaperEffect) epoch=1 sender=0 valid=True" 'unexpected errors'
     Test-RushRejection host ' OK Advanced wire contract' ' unexpected wire message=Press bytes=1 epoch=1 sender=1 valid=False' 'unexpected errors'
     Test-RushRejection $seats.Fighter ' OK Advanced wire contract' ' OK v53 wire sizes' 'OK Advanced wire contract'
     Test-RushRejection host ' OK FillRoles defaults on and follows the scenario preset' ' OK fill changed' 'FillRoles defaults on and follows the scenario preset'

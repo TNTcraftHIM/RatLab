@@ -85,7 +85,7 @@ pool.toilets-note	男女厕马桶各丢 {0} 团纸。本局有原版厕所任务
 pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign
 pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	Steal both items. They must be in the nest together.
 pool.paper	去洗手间抽纸	Pull paper towels
-pool.paper-note	在洗手间的抽纸架上抽 20 张纸，几只鼠可以一起抽。每抽一张，厨师都看得到位置。	Pull 20 paper towels from the restroom dispenser. Several rats can help. The chef sees the spot on every pull.
+pool.paper-note	平时也能取纸，架上抽出的纸团最多同时留 4 团。任务出现后合抽 20 张，每次计数都会提醒厨师。	Take paper anytime. Up to 4 extra balls can be in play. Once the task appears, pull 20 sheets together. Each counted pull alerts the chef.
 pool.relight	回头点灯	Relight the candles
 pool.relight-note	空手吹灭餐桌上的蜡烛，再叼打火机点回同样多支。按难度要 3、4 或 5 支。本局有原版吹蜡烛任务时不出现。	Blow out 3, 4 or 5 table candles empty-handed, depending on difficulty, then relight them with a lighter. Not drawn alongside the original candle task.
 pool.flour	割面粉袋	Cut flour sacks

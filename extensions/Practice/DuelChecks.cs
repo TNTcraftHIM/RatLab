@@ -125,7 +125,7 @@ internal static partial class RoomChecks
             target.IsSpawned && !target.IsControlled && !target.IsStunnedOrDead() && !DuelLab.Finished &&
             !DuelLab.Won && !DuelLab.Stunned && !DuelLab.Exhausted && FromHome() > 10f &&
             chef.CanControlCharacter() && FromStart() < .08f && chef.CharacterController.isGrounded &&
-            DuelLab.Gun == gun && Held() && gun.BulletCountVar.Value == 3 && DuelGun.OriginalAmmo == expected &&
+            DuelLab.Gun == gun && Held() && gun.BulletCountVar.Value == 4 && DuelGun.OriginalAmmo == expected &&
             Vector3.Distance(DuelGun.Home.position, home.position) < .03f &&
             chef.PossibleInteractables.Contains(DuelLab.Gun) && DuelLab.Gun.InteractionKey == InteractionKey.LeftMouseButton;
         try
@@ -139,20 +139,21 @@ internal static partial class RoomChecks
                 yield break;
             Check("solo range starts with a controlled gunslinger and no multiplayer challenge", RangeOnly());
             yield return PressRecall();
-            Check("Sprint cannot export the three range shots or start a live duel", RangeOnly() &&
-                DuelLab.Running && Held() && gun.BulletCountVar.Value == 3 && Intact());
+            Check("Sprint cannot export the four range shots or start a live duel", RangeOnly() &&
+                DuelLab.Running && Held() && gun.BulletCountVar.Value == 4 && Intact());
             foreach (var rat in Exercises.Mice)
                 rat.RatStateVar.OnValueChanged += TrackDeath;
             TrialSnapshot("duel-start");
             CheckDuelRoutes(target, gun);
             Room.Trace("Duel live shots use forced camera aim and simulated input. No actor placement.");
-            yield return DuelShot(target, DuelAim.Cover, 3);
+            yield return DuelShot(target, DuelAim.Cover, 4);
             Check("duel cover keeps the round alive without a reward", !target.IsStunnedOrDead() && !DuelLab.Won &&
-                !DuelLab.Finished && gun && gun.BulletCountVar.Value == 2);
+                !DuelLab.Finished && gun && gun.BulletCountVar.Value == 3);
             // 原枪先扣弹再发命中请求。末发能否赢必须由一次完整的左键交互证明。
             if (!DuelLab.Finished)
             {
                 yield return DuelWalk();
+                yield return DuelShot(target, DuelAim.Floor, 3);
                 yield return DuelShot(target, DuelAim.Floor, 2);
                 yield return DuelShot(target, DuelAim.Target, 1);
             }
@@ -181,13 +182,14 @@ internal static partial class RoomChecks
                 ratOrigin = DuelLab.RatOrigin;
                 yield return Delay(.3f);
                 bool retry = !stage && Ready() && DuelLab.Remaining is > 9 and <= 10 && RangeOnly() && Intact();
-                Check($"duel retry before {reason} clears earlier rewards and starts with three shots", retry);
+                Check($"duel retry before {reason} clears earlier rewards and starts with four shots", retry);
                 if (!retry)
                     yield break;
                 stage = DuelStage.Root;
                 yield return DuelWalk();
                 if (empty)
                 {
+                    yield return DuelShot(target, DuelAim.Floor, 4);
                     yield return DuelShot(target, DuelAim.Floor, 3);
                     yield return DuelShot(target, DuelAim.Floor, 2);
                     Check("duel second miss leaves one shot", DuelLab.Running &&
@@ -257,7 +259,7 @@ internal static partial class RoomChecks
             stage = DuelStage.Root;
             Check("duel retry retrieves the dropped gun after timeout", Ready() && DuelLab.Remaining is > 9 and <= 10 &&
                 RangeOnly() && Intact());
-            yield return DuelShot(target, DuelAim.Target, 3);
+            yield return DuelShot(target, DuelAim.Target, 4);
             Check("duel first hit clears unused range shots and adds two ordinary rounds",
                 DuelLab.Won && Held() && gun.BulletCountVar.Value == expected + 2 && Returned());
             GameCamera.instance.transform.LookAt(chef.CharacterController.bounds.center + Vector3.forward);
@@ -268,7 +270,7 @@ internal static partial class RoomChecks
             yield return Delay(.3f);
             stage = DuelStage.Root;
             Check("duel retry removes only the unspent bonus round", Ready() && Intact());
-            yield return DuelShot(target, DuelAim.Target, 3);
+            yield return DuelShot(target, DuelAim.Target, 4);
             Check("the next win again awards two rounds", DuelLab.Won && Held() &&
                 gun.BulletCountVar.Value == expected + 2);
             for (int fired = 1; fired <= 2; fired++)
@@ -421,7 +423,7 @@ internal static partial class RoomChecks
         }
         // 原版在 LateUpdate 问左键。此处是下一帧 Tick 刚结束，特意不等动画或贴花销毁。
         int frames = Time.frameCount - DuelTrigger.Pressed;
-        Check($"duel third {aim} resolves on the next update ({frames} frame)", frames == 1 &&
+        Check($"duel last {aim} resolves on the next update ({frames} frame)", frames == 1 &&
             DuelLab.Finished && DuelLab.Won == (aim == DuelAim.Target) && DuelLab.Gun && !DuelStage.Root);
     }
 
@@ -454,7 +456,7 @@ internal static partial class RoomChecks
             yield return null;
         }
         float pace = distance / Mathf.Max(elapsed, .001f);
-        Check("duel timeout keeps all three bullets until return", loaded);
+        Check("duel timeout keeps every bullet until return", loaded);
         Check($"duel rat averages close to 3 m/s including turns ({pace:F2} m/s)", pace is >= 2.8f and <= 3.05f);
         Check($"duel rat changes routes without jumping between them ({changes} turns, {distance:F2}m in {elapsed:F2}s)",
             continuous && changes >= 1 && elapsed > 0);

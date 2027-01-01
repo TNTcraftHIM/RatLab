@@ -57,7 +57,7 @@ public sealed partial class TrioProbe
     // Copy a message before Session reads it. Null means it was already rejected here.
     private static Packet Unpack(ulong sender, FastBufferReader reader)
     {
-        var packet = new Packet(reader);
+        var packet = new Packet(reader, fromServer: sender == NetworkManager.ServerClientId);
         if (packet.Valid && packet.Epoch != 0 && (_epoch == 0 || packet.Epoch == _epoch))
             return packet;
         Unexpected(packet, sender);
@@ -71,11 +71,11 @@ public sealed partial class TrioProbe
     }
 
     // Only the host sends states. Outside a match they are empty, and duels, exile and gun recall never start here.
-    private static bool ReadState(ulong sender, Packet packet, byte features, bool hunger = false)
+    private static bool ReadState(ulong sender, Packet packet, ushort features, bool hunger = false)
     {
         bool match = packet.Name("Phase") == "Match";
         _badPacket |= Host || sender != NetworkManager.ServerClientId || (!match && packet.Name("Phase") != "Off") ||
-            packet.Get<byte>("Features") != (match ? features : 0) || !packet.Idle("Duel", hunger ? "CageMultiplier" : null);
+            packet.Get<ushort>("Features") != (match ? features : 0) || !packet.Idle("Duel", hunger ? "CageMultiplier" : null);
         return match;
     }
 
@@ -140,7 +140,7 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> ReleaseRound()
     {
         Require("lobby retires match", Epoch == 0 && !Fresh && !Paired && Id("MoleOwnerPlusOne") == 0 &&
-            Convert.ToByte(Read(State, "Features")) == 0 && Convert.ToByte(Read(_session, "Features")) == 0 &&
+            Convert.ToUInt16(Read(State, "Features")) == 0 && Convert.ToUInt16(Read(_session, "Features")) == 0 &&
             (double)Read(State, "GunRecallUntil") == 0 && (byte)Read(State, "CageMultiplier") == 0 &&
             Read(_puppet, "Actor") == null && Read(_puppet, "Shell") == null);
 #if TRIO_SEATS

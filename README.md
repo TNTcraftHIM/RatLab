@@ -67,7 +67,7 @@ Pick a map or choose **Random overhaul**. It draws from all six maps and skips t
 
 <p align="center"><img src="release/shots/sabotage.jpg" width="1600" height="900" alt="The chef holds a button and a half-finished task slips back"></p>
 
-- **Seven extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
+- **Seven extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, blow out table candles and relight them, or pull 20 paper towels.
 - **The chef can sabotage your work.** Hold **E** by a half-finished bell, towel rack or computer and it slips back. Shutting off a faucet or beer tap counts too. Each time on the same task does half as much as the last.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you.
 - **Nothing stays put.** Task sites move around, and the phone number is new every round.

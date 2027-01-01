@@ -75,6 +75,7 @@ internal static class TaskBook
         ServiceTask.Pour => (ServiceTask.Status(goal) << 2) | ServicePour.OpenCount,
         ServiceTask.Ovens => (ServiceTask.Status(goal) << 1) | (Seating.AnnexOven(Restaurant.Layout) ? 1 : 0),
         ServiceTask.Heist => (Seating.Site(Restaurant.Layout, 3) << 2) | ServiceTask.Status(goal),
+        ServiceTask.Toilets or ServiceTask.Napkins => (ServiceTask.Status(goal) << 1) | (PaperTask.CanPull ? 1 : 0),
         _ => ServiceTask.Status(goal)
     };
 
@@ -104,7 +105,8 @@ internal static class TaskBook
         __result = goal switch
         {
             ServiceTask.Ovens or ServiceTask.Heist => NextRoom(goal),
-            ServiceTask.Sinks or ServiceTask.Flour => Location.Multiple,
+            ServiceTask.Flour => ShowRoom(goal) ? SackRoom() : Location.Multiple,
+            ServiceTask.Sinks => Location.Multiple,
             ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
             ServiceTask.Candles or ServiceTask.Relight or ServiceTask.Napkins => Location.MainRestaurant,
@@ -162,6 +164,8 @@ internal static class TaskBook
         if (completed && goal == ServiceTask.Napkins)
             status = NapkinTask.Required;
         __result = "• " + Caption(goal, status, preferShort && !completed);
+        if (!preferShort && !completed && ToolClue(goal, status) is string clue)
+            __result += " <size=70%>· " + clue + "</size>";
         if (goal == ServiceTask.Heist && status != 3 && (!preferShort || addLocation) && ShowRoom(goal))
             __result += " <size=70%>· " + HeistClue(status) + "</size>";
         if (addLocation && goal is ServiceTask.Candles or ServiceTask.Relight or ServiceTask.Napkins)
@@ -172,6 +176,54 @@ internal static class TaskBook
             __result += " <size=70%>(" + OvenText("ovens.rooms") + ")</size>";
         return false;
     }
+
+    // 袋子按原物编号分组。前两袋随储藏室移动，后两袋随厨房货架移动。
+    private static Location SackRoom()
+    {
+        int mask = ServiceTask.Status(ServiceTask.Flour);
+        bool Left(int i) => (mask & (1 << i)) == 0 && FlourTask.Sack(i);
+        return (Left(0) || Left(1), Left(2) || Left(3)) switch
+        {
+            (true, true) => Location.Multiple,
+            (true, false) => Location.StorageRoom,
+            (false, true) => Location.Kitchen,
+            _ => Location.None
+        };
+    }
+
+    // 任务书的地点行已经能写单个房间。跨房时补全两处，工具只报起点，不追踪谁叼走了它。
+    private static string ToolClue(GameGoal goal, int status)
+    {
+        if (!ShowRoom(goal))
+            return null;
+        switch (goal)
+        {
+            case ServiceTask.Ovens when status == 9:
+                return OvenText("ovens.rooms");
+            case ServiceTask.Paper when status < PaperTaskRules.Pulls:
+                return Copy["paper.clue"];
+            case ServiceTask.Toilets when status != TaskProgress.ToiletsDone:
+                return Copy.Format("layout.paper", PaperSource());
+            case ServiceTask.Relight when status < 2 * Relight.Required:
+                return Copy["layout.lighter"];
+            case ServiceTask.Napkins when status < NapkinTask.Required:
+                return Copy.Format("napkins.tools", PaperSource());
+            case ServiceTask.Flour when status < FlourTask.Required:
+                var storage = Restaurant.RoomLabel(Location.StorageRoom);
+                var knife = Copy.Format("flour.knife", storage);
+                if (SackRoom() != Location.Multiple)
+                    return knife;
+                var shelf = RestaurantMap.AlternateStation(goal, Location.Kitchen, out _) ?? Restaurant.RoomLabel(Location.Kitchen);
+                return Copy.Format("flour.sacks", storage, shelf) + " · " + knife;
+            default:
+                return null;
+        }
+    }
+
+    private static string RackRoom() => RestaurantMap.AlternateStation(ServiceTask.Paper, Location.RestRoom, out _);
+
+    private static string PaperSource() => PaperTask.CanPull
+        ? Copy.Format("layout.paper-rack", RackRoom() ?? Copy["paper.lobby"]) : Copy["paper.lobby"];
 
     // 组合任务不单独揭晓原版戒指任务。直接从戒指盒取起点，避免再次按旧房间名换算。
     private static (Location Target, Location Ring, Location Sign) HeistRooms(int status)
@@ -285,12 +337,19 @@ internal static class TaskBook
             Copy.Format(status == 2 * need ? "relight.ready" : brief ? "relight.light-short" : "relight.light", status - need, need);
     }
 
-    private static string Paper(int status, bool brief) => Copy.Format(
-        status == PaperTaskRules.Pulls ? "paper.ready" : brief ? "paper.short" : "paper.plan", status, PaperTaskRules.Pulls);
+    private static string Paper(int status, bool brief)
+    {
+        if (status == PaperTaskRules.Pulls)
+            return Copy.Format("paper.ready", status, PaperTaskRules.Pulls);
+        if (ShowRoom(ServiceTask.Paper) && RackRoom() is string place)
+            return Copy.Format("paper.moved", status, PaperTaskRules.Pulls, place);
+        return Copy.Format(brief ? "paper.short" : "paper.plan", status, PaperTaskRules.Pulls);
+    }
 
     internal static string PaperPrompt =>
         Copy.Format("paper.pull", ServiceTask.Status(ServiceTask.Paper), PaperTaskRules.Pulls);
 
+    internal static string TakePaperPrompt => Copy["paper.take"];
     internal static string FlourPrompt => Copy["flour.cut"];
     internal static string NapkinPrompt => Copy["napkins.burn"];
 }

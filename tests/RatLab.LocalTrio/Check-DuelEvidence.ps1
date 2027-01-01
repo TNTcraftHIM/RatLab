@@ -82,7 +82,7 @@ foreach ($round in 1..4) {
         $observation = if ($win) { '[1-9]\d*' } else { '0' }
         $end = Read-SeatRecord $peer ("duelEnd r=$round phase=$phase shots=$shotCount last=(?<last>$last) " +
             "hit=(?<hit>$observation) until=(?<until>$observation) left=(?<left>[1-9]\d*) " +
-            "frozen=(?<frozen>$observation) drift=(?<drift>\d+) refire=$($cook -and $win) home=(?<home>\d+) ammo=$(3-$shots)") "duel result $round"
+            "frozen=(?<frozen>$observation) drift=(?<drift>\d+) refire=$($cook -and $win) home=(?<home>\d+) ammo=$(4-$shots)") "duel result $round"
         if ($peer.hostSide) {
             $shotAt = [long]$end.last
             if ($shotCount -and ($shotAt -lt $start -or $shotAt -ge $deadline)) { throw "Shot outside duel $round" }

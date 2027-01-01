@@ -85,7 +85,7 @@ mix.retry	重新抽取	Draw again
 goal.exile-mix	随机抽跳绳或记单，按 R 重抽	Random Jump Rope or Orders. Press R to redraw.
 goal.exile	按 Y 在跳绳和跳缝之间切换	Press Y to switch between Jump Rope and Gap Jump.
 goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows from memory or follow the lit keys.
-goal.duel	10 秒 3 发，打中赢子弹，打空掉枪眩晕	3 shots in 10s. Hit to win ammo, or drop the gun stunned.
+goal.duel	10 秒 4 发，打中赢子弹，打空掉枪眩晕	4 shots in 10s. Hit to win ammo, or drop the gun stunned.
 goal.dive	低头加速、抬头拉升，按 Y 换手感	Hold Jump to dive for speed and pull up. Press Y to switch.
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
 goal.wisp	越慢越淡，按趴下键静步，读条越久越显眼	Slow down to fade, press Prone to sneak. Actions reveal you.

@@ -314,7 +314,10 @@ internal static partial class RoomChecks
         StagedHud.Duel = default;
         var rope = AccessTools.Property(typeof(ExileCourse), nameof(ExileCourse.Rope));
         rope.SetValue(null, new RopeRound(1, gap: true));
-        yield return HudShot("rat-rope", RatFrame(Job.None), .4f, after: ExileHud.Draw);
+        // 进场那条消息和跳绳条同时在，看两处会不会挤到一起。
+        yield return HudShot("rat-rope", RatFrame(Job.None), .4f,
+            () => NativeHud.Notify(Exiler.Text.Format("exile.entered", Words.StyleName(ChefStyle.Exile)), 3f), ExileHud.Draw);
+        screen.ClearMessages();
         rope.SetValue(null, null);
         ExileHud.Clear();
         yield return HudShot("rat-intro", RatFrame(Job.Shaman, (ref Frame f) => intro = f), .6f, after: () => RoleIntro.Show(screen, intro));

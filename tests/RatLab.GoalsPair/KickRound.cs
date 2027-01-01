@@ -18,6 +18,7 @@ public sealed partial class TrioProbe
     private const GameGoal KickPaper = (GameGoal)1009;
     private static bool KickScenario => Scenario == "Kick";
     private static bool KickPaperRound => _round is 3 or 4;
+    private static ushort KickFeatures => KickPaperRound ? (ushort)(128 | 256) : (ushort)128;
     private static GameGoal[] KickStock => _round switch
     {
         1 or 2 => new[] { GameGoal.OverflowSinkKitchen, GameGoal.EmptyBeerTaps, GameGoal.PushBottle, GameGoal.HackComputer },
@@ -95,7 +96,7 @@ public sealed partial class TrioProbe
     {
         if (_round is < 1 or > 6)
             return;
-        var packet = new Packet(reader);
+        var packet = new Packet(reader, fromServer: sender == NetworkManager.ServerClientId);
         bool valid = packet.Epoch != 0 && (Epoch == 0 || packet.Epoch == Epoch);
         switch (packet.Kind)
         {
@@ -122,12 +123,14 @@ public sealed partial class TrioProbe
                     packet.Bytes == 13 && packet.SabotageTarget == _kickStation;
                 break;
             case "Paper":
-                valid &= Host && IsChef && KickPaperRound && packet.Valid && sender == Rat.OwnerClientId;
+                // The paper task is revealed throughout the scoring run. No five-byte effect is due for a scored pull.
+                valid &= Host && IsChef && KickPaperRound && packet.Valid && packet.Bytes == 13 &&
+                    sender == Rat.OwnerClientId && packet.Get<ulong>("Actor") == Rat.NetworkObjectId;
                 break;
             case "Tasks":
                 _wireFrames++;
                 valid &= !Host && sender == NetworkManager.ServerClientId && packet.Valid &&
-                    packet.Get<byte>("Features") == 128 && packet.Get<double>("GoalLockUntil") == 0;
+                    packet.Bytes == 35 && packet.Get<ushort>("Features") == KickFeatures && packet.Get<double>("GoalLockUntil") == 0;
                 break;
             default:
                 valid = false;
@@ -190,7 +193,7 @@ public sealed partial class TrioProbe
         if (KickPaperRound)
             deck[0] = KickPaper;
         int features = Convert.ToInt32(Read(Frame, "Features"));
-        Require(features == 128 && (int)Read(Frame, "Layout") == 0 && LockUntil == 0 &&
+        Require(features == KickFeatures && (int)Read(Frame, "Layout") == 0 && LockUntil == 0 &&
             Deck().SequenceEqual(deck) && Game.GetCurrentGoals().SequenceEqual(deck.Take(2)) &&
             Points() == 0 && !Chef.IsBotVar.Value && !Chef.HeldRat && !Chef.HeldObject &&
             _stockDraws == (Host ? 1 : 0) && _draws == (Host && KickPaperRound ? 1 : 0) &&

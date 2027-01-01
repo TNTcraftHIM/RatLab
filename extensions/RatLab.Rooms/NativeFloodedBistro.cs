@@ -8,7 +8,7 @@ namespace RatLab.Rooms;
 /// <summary>
 /// 沉船餐厅。地面不动，只把本机画面侧倾，再架一张同样角度的斜水面，看上去就是平的水淹进歪着的船。
 /// 北头是船头，水最深。每完成一项任务，水往南漫一截。水只是画面，走、跑、跳都是原版。
-/// 侧倾见 <see cref="NativeFloodTilt"/>，水面见 <see cref="NativeFloodSurface"/>，水花见 <see cref="NativeFloodSplash"/>。
+/// 侧倾见 <see cref="NativeFloodTilt"/>，水面见 <see cref="NativeFloodSurface"/>，水花见 <see cref="NativeFloodSplash"/>，窗外的海见 <see cref="NativeFloodSea"/>。
 /// </summary>
 internal static class NativeFloodedBistro
 {
@@ -74,6 +74,7 @@ internal static class NativeFloodedBistro
             NativeFloodTilt.Hang();
             NativeFloodSplash.Build(plan.Roots, _root.transform);
             NativeFloodLight.Build(plan.Roots, _root.transform);
+            NativeFloodSea.Build(plan.Roots, _root.transform);
             NativeFloodUnder.Build(_root.transform);
             _driver = _root.AddComponent<Driver>();
             Debug.Log($"[RatLab.Rooms] Flooded bistro {Layout} ready. Sunk={_sunk:F2}, shore={ShoreAt(_sunk):F2}, " +
@@ -112,6 +113,7 @@ internal static class NativeFloodedBistro
     {
         _driver = null;
         NativeFloodUnder.Reset();
+        NativeFloodSea.Reset();
         NativeFloodLight.Reset();
         NativeFloodSplash.Reset();
         NativeFloodTilt.Reset();
@@ -150,6 +152,7 @@ internal static class NativeFloodedBistro
             }
             NativeFloodSurface.Tick(Target);
             NativeFloodLight.Tick();
+            NativeFloodSea.Tick();
         }
 
         // 中途返厅时场景直接卸掉，不经过 NativeReorder.Reset。

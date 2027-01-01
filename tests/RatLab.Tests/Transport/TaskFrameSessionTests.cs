@@ -42,14 +42,14 @@ public partial class SessionTests
         .. BitConverter.GetBytes(epoch), (byte)Message.Tasks, .. BitConverter.GetBytes((int)state.Phase),
         .. BitConverter.GetBytes(state.Actor), .. BitConverter.GetBytes(state.Layout),
         .. BitConverter.GetBytes(state.TaskProgress), .. BitConverter.GetBytes(state.GoalLockUntil),
-        (byte)state.Features
+        .. BitConverter.GetBytes((ushort)state.Features)
     ];
 
     [Fact]
     public void TasksKeepTheFullActorIdAndServerDeadlineButOnlySendSixFields()
     {
         ChangeState(GameState.InGame);
-        const TaskFeatures features = TaskFeatures.Phone | TaskFeatures.Notes;
+        const TaskFeatures features = TaskFeatures.Phone | TaskFeatures.Notes | TaskFeatures.Paper;
         Assert.True(Session.BeginMatch(true, roles: false, features: features));
         uint epoch = Session.Epoch;
         var state = Tasks with

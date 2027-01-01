@@ -41,10 +41,10 @@ internal static class RoomHints
         if (LocationFor(goal) is not string place)
         {
             // 只改原版已经写出的地点括号，保持任务增强追加的物品线索和进度原样。
-            if (addLocation && NativeAnnex.Room != 0)
+            if (addLocation && (NativeAnnex.Room != 0 || NativeDispatch.HasAlternateStations))
             {
                 var room = goal.GetGoalLocation();
-                if (NativeAnnex.AnnexLocation(goal, room) is string name)
+                if (StationName(goal, room) is string name)
                     __result = __result.Replace($" <size=70%>({room.TranslateEnum()})</size>", $" <size=70%>({name})</size>");
             }
             return;
@@ -61,16 +61,24 @@ internal static class RoomHints
             __result += " <size=70%>(" + place + ")</size>";
     }
 
+    private static string StationName(GameGoal goal, Location room) =>
+        NativeDispatch.AlternateStation(goal, room, out _) ?? NativeAnnex.AnnexLocation(goal, room);
+
+    private static bool ChangesLocations =>
+        BranchRound.OwnsStations || BranchRound.Passage || NativeDispatch.HasAlternateStations;
+
     [HarmonyPostfix, HarmonyPatch(typeof(GameScreen), nameof(GameScreen.InitializePlanElements))]
     private static void Refresh(GameScreen __instance)
     {
         // 客机上牌组变更可能晚于首次绘制。地图扩展单独安装时也要刷新右下角清单。
-        if (BranchRound.OwnsStations || BranchRound.Passage)
+        if (ChangesLocations)
             __instance.UpdateTodo();
     }
 
     internal static void RefreshLocations()
     {
+        if (!ChangesLocations)
+            return;
         // 迟到的地图确认可能晚于原版 InitLevel。用当前名单重建已缓存地点的卡片，
         // 仍由 PlanElement.Update 判断揭晓和划线，短清单随上面的后缀刷新。
         var screen = GameCanvas.instance ? GameCanvas.instance.GetScreen<GameScreen>() : null;
@@ -89,10 +97,10 @@ internal static class RoomHints
             return;
         var goal = __instance.MyGoal;
         string place = LocationFor(goal);
-        if (place == null && (NativeAnnex.Room != 0 || NativeReorder.WithDispatch))
+        if (place == null && (NativeAnnex.Room != 0 || NativeDispatch.HasAlternateStations))
         {
             var room = goal.GetGoalLocation();
-            place = NativeDispatch.AlternateStation(goal, room, out _) ?? NativeAnnex.AnnexLocation(goal, room);
+            place = StationName(goal, room);
         }
         if (place == null)
             return;

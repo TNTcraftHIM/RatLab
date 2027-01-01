@@ -20,8 +20,7 @@ internal static class RoomStations
     private static Vector3 _waterHome;
     private static GameObject _furniture;
     private static int _bellCell, _valveCell;
-    private static readonly List<(Renderer Mesh, bool Hidden, bool Occlusion)> Visibility = new();
-    private static readonly List<(PerfectCullingBakeGroup Group, Renderer Mesh)> Detached = new();
+    private static readonly Visibility Layout = new();
 
     public static void PlaceBell(Vector3 position)
     {
@@ -127,15 +126,7 @@ internal static class RoomStations
         Reveal(moved);
     }
 
-    internal static void Reveal(HashSet<Renderer> moved)
-    {
-        foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
-            foreach (var group in area.bakeGroups)
-                foreach (var mesh in group.renderers)
-                    if (mesh && moved.Contains(mesh))
-                        Detach(group, mesh);
-        Show(moved);
-    }
+    internal static void Reveal(HashSet<Renderer> moved) => Layout.Reveal(moved);
 
     // 原版各房间的范围。墙轴各内收 1 cm，避开相邻房间。
     private static readonly Bounds Kitchen = Area(-6, 2, -13, 3), Hall = Area(-6, 16, 3, 9),
@@ -168,28 +159,61 @@ internal static class RoomStations
                         if (!rooms.Any(room => room.Intersects(bounds)))
                             continue;
                     }
-                    // Init 可早于原版 Start。已摘除的移位件不能重复记录，待拆墙门只摘除、不显示。
-                    group.Init();
-                    if (Detach(group, mesh) && !remove)
+                    // 已摘除的移位件不能重复记录，待拆墙门只摘除、不显示。
+                    if (Layout.Detach(group, mesh) && !remove)
                         visible.Add(mesh);
                 }
-        Show(visible);
+        Layout.Show(visible);
     }
 
-    private static bool Detach(PerfectCullingBakeGroup group, Renderer mesh)
+    // 家具和门洞随布局还原。原版窗帘在切回原图后仍需要显示，两者分别归还自己摘下的网格。
+    internal sealed class Visibility
     {
-        if (!group.PopRuntimeRenderer(mesh))
-            return false;
-        Detached.Add((group, mesh));
-        return true;
-    }
+        private readonly List<(Renderer Mesh, bool Hidden, bool Occlusion)> _shown = new();
+        private readonly List<(PerfectCullingBakeGroup Group, Renderer Mesh)> _detached = new();
 
-    private static void Show(HashSet<Renderer> meshes)
-    {
-        foreach (var mesh in meshes)
+        internal void Reveal(HashSet<Renderer> meshes)
         {
-            Visibility.Add((mesh, mesh.forceRenderingOff, mesh.allowOcclusionWhenDynamic));
-            RoomFurnishings.Show(mesh);
+            foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
+                foreach (var group in area.bakeGroups)
+                    foreach (var mesh in group.renderers)
+                        if (mesh && meshes.Contains(mesh))
+                            Detach(group, mesh);
+            Show(meshes);
+        }
+
+        internal bool Detach(PerfectCullingBakeGroup group, Renderer mesh)
+        {
+            // 初始化可能早于原版 Start。Init 只填一次运行时列表。
+            group.Init();
+            if (!group.PopRuntimeRenderer(mesh))
+                return false;
+            _detached.Add((group, mesh));
+            return true;
+        }
+
+        internal void Show(HashSet<Renderer> meshes)
+        {
+            foreach (var mesh in meshes)
+            {
+                _shown.Add((mesh, mesh.forceRenderingOff, mesh.allowOcclusionWhenDynamic));
+                RoomFurnishings.Show(mesh);
+            }
+        }
+
+        internal void Restore()
+        {
+            foreach (var (group, mesh) in _detached)
+                if (mesh)
+                    group.PushRuntimeRenderer(mesh);
+            _detached.Clear();
+            foreach (var (mesh, hidden, occlusion) in _shown)
+                if (mesh)
+                {
+                    mesh.forceRenderingOff = hidden;
+                    mesh.allowOcclusionWhenDynamic = occlusion;
+                }
+            _shown.Clear();
         }
     }
 
@@ -208,17 +232,7 @@ internal static class RoomStations
             Sink.transform.SetPositionAndRotation(_sinkHome.position, _sinkHome.rotation);
             SetWater(_waterHome);
         }
-        foreach (var (group, mesh) in Detached)
-            if (mesh)
-                group.PushRuntimeRenderer(mesh);
-        Detached.Clear();
-        foreach (var (mesh, hidden, occlusion) in Visibility)
-            if (mesh)
-            {
-                mesh.forceRenderingOff = hidden;
-                mesh.allowOcclusionWhenDynamic = occlusion;
-            }
-        Visibility.Clear();
+        Layout.Restore();
         if (Bell || Sink)
             Physics.SyncTransforms();
         UpdateBellAlert();

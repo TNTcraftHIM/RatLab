@@ -134,6 +134,21 @@ internal static partial class RoomChecks
         {
             Room.Select(Course.Layout);
             yield return Delay(.45f);
+            // 在原版餐厅点清可用面粉袋。困难档若只有四袋，任务书也只能要求四袋。
+            int clog = GameDifficultySettings.Current.ToiletClogAmount;
+            int sacks = Enumerable.Range(0, TaskAmounts.Hardest + TaskAmounts.MoreSacks).Count(i => FlourTask.Sack(i));
+            foreach (var (goal, expected, required) in new[]
+            {
+                (ServiceTask.Flour, TaskAmounts.Sacks(clog, sacks), FlourTask.Required),
+                (ServiceTask.Napkins, TaskAmounts.Napkins(clog), NapkinTask.Required),
+                (ServiceTask.Relight, TaskAmounts.Candles(clog), Relight.Required)
+            })
+            {
+                string start = $"0/{expected}";
+                Check($"kitchen card {goal} starts at {start} in both lists", expected > 0 && required == expected &&
+                    PlanElement.GetGoalText(goal, preferShort: false, addLocation: false).Contains(start) &&
+                    PlanElement.GetGoalText(goal, preferShort: true, addLocation: false).Contains(start));
+            }
             yield return CheckStations();
             Room.Select(Course.Sprint);
         }

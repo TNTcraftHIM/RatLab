@@ -118,6 +118,8 @@ internal static partial class RoomChecks
                 var water = Group(NativeFloodedBistro.WaterName);
                 Check("sinking bistro has one water sheet and nothing solid", NativeFloodedBistro.Active &&
                     Visible(water) && !root.GetComponentInChildren<Collider>(true));
+                Check("sinking bistro floats on a sea instead of the street", Visible(Group(NativeFloodSea.SeaName)) &&
+                    Visible(Group(NativeFloodSea.SkyName)) && !GameObject.Find("gracht").GetComponent<Renderer>().enabled);
                 Moonlit();
                 break;
             case 16:

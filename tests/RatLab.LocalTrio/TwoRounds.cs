@@ -154,7 +154,7 @@ public sealed partial class TrioProbe
             Game.GameModeVar.Value == GameMode.Versus && !Game.InTestModeVar.Value &&
             Game.CurrentLevel.Id == LevelId.Restaurant && me && me.IsOwner && me.IsControlled &&
             me.NetworkObjectId == Id("Actor") && me.CanControlCharacter() &&
-            Convert.ToByte(Read(State, "Features")) == features && Convert.ToByte(Read(_session, "Features")) == features &&
+            Convert.ToUInt16(Read(State, "Features")) == features && Convert.ToUInt16(Read(_session, "Features")) == features &&
             (int)Read(State, "Layout") == 0 && (float)Read(State, "Wait") == 0 && !_badPacket);
         _lastEpoch = _epoch;
         yield return SeatGate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");

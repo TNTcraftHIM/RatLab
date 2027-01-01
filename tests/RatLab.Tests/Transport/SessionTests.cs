@@ -30,9 +30,8 @@ public partial class SessionTests : IDisposable
     private static int InDuel(string field) => Wire(nameof(Frame.Duel)) + (int)Marshal.OffsetOf<DuelState>(field);
     private static int InExile(string field) => Wire(nameof(Frame.Exile)) + (int)Marshal.OffsetOf<ExileState>(field);
     private const TaskFeatures TaskOnlyFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes |
-        TaskFeatures.Phone | TaskFeatures.TaskKick;
-    // 踹机占最高位，纯任务可用的组合不再连续。以 int 枚举，避免 byte 在 255 后绕回零。
-    private static readonly TaskFeatures[] AllMasks = Enumerable.Range(0, byte.MaxValue + 1).Select(i => (TaskFeatures)i).ToArray();
+        TaskFeatures.Phone | TaskFeatures.TaskKick | TaskFeatures.Paper;
+    private static readonly TaskFeatures[] AllMasks = Enumerable.Range(0, (int)TaskFeatures.All + 1).Select(i => (TaskFeatures)i).ToArray();
     private static readonly TaskFeatures[] TaskMasks = AllMasks.Where(bits => (bits & ~TaskOnlyFeatures) == 0).ToArray();
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
@@ -98,6 +97,7 @@ public partial class SessionTests : IDisposable
         CaughtTrap.Answers.Clear();
         CageCheck.Reports.Clear();
         PaperTask.Pulls.Clear();
+        PaperTask.Effects = 0;
         KickAction.Requests.Clear();
         TaskKick.Received.Clear();
         KickSound.Played.Clear();
@@ -205,16 +205,19 @@ public partial class SessionTests : IDisposable
     {
         ChangeState(GameState.InGame);
         Assert.Equal(2, (int)Phase.Tasks);
-        Assert.Equal(1, (byte)TaskFeatures.Cables);
-        Assert.Equal(2, (byte)TaskFeatures.Bottle);
-        Assert.Equal(4, (byte)TaskFeatures.Notes);
-        Assert.Equal(8, (byte)TaskFeatures.Phone);
-        Assert.Equal(16, (byte)TaskFeatures.CageCheck);
-        Assert.Equal(32, (byte)TaskFeatures.FastPoison);
-        Assert.Equal(64, (byte)TaskFeatures.PoisonTraps);
-        Assert.Equal(128, (byte)TaskFeatures.TaskKick);
-        Assert.Equal(255, (byte)TaskFeatures.All);
-        Assert.Equal(32, TaskMasks.Length);
+        Assert.Equal(1, (ushort)TaskFeatures.Cables);
+        Assert.Equal(2, (ushort)TaskFeatures.Bottle);
+        Assert.Equal(4, (ushort)TaskFeatures.Notes);
+        Assert.Equal(8, (ushort)TaskFeatures.Phone);
+        Assert.Equal(16, (ushort)TaskFeatures.CageCheck);
+        Assert.Equal(32, (ushort)TaskFeatures.FastPoison);
+        Assert.Equal(64, (ushort)TaskFeatures.PoisonTraps);
+        Assert.Equal(128, (ushort)TaskFeatures.TaskKick);
+        Assert.Equal(256, (ushort)TaskFeatures.Paper);
+        Assert.Equal(511, (ushort)TaskFeatures.All);
+        Assert.Equal(64, TaskMasks.Length);
+        Assert.Equal(310, FrameBytes);
+        Assert.Equal(35, TaskFrameBytes);
         foreach (bool roles in new[] { false, true })
         {
             foreach (var features in roles ? AllMasks : TaskMasks)
@@ -238,7 +241,8 @@ public partial class SessionTests : IDisposable
                 Assert.Equal(expected, Assert.Single(LocalView.Received));
                 var packet = Assert.Single(Bus.Sent);
                 Assert.Equal(roles ? FrameBytes : TaskFrameBytes, packet.Bytes.Length);
-                Assert.Equal((byte)features, packet.Bytes[roles ? Wire(nameof(Frame.Features)) : At<TaskFrame>(nameof(TaskFrame.Features))]);
+                int offset = roles ? Wire(nameof(Frame.Features)) : At<TaskFrame>(nameof(TaskFrame.Features));
+                Assert.Equal((ushort)features, BitConverter.ToUInt16(packet.Bytes, offset));
                 Assert.Equal(Snapshot(epoch, expected), packet.Bytes);
                 LocalView.Received.Clear();
                 Bus.Sent.Clear();
@@ -271,6 +275,7 @@ public partial class SessionTests : IDisposable
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.CageCheck }));
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.FastPoison }));
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.TaskKick }));
+                Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.Paper }));
                 Bus.Inject(0, Encode(token, new Frame { Features = TaskFeatures.FastPoison }));
                 Bus.Inject(0, Encode(token, new Frame { Features = TaskFeatures.Cables }));
                 Assert.Equal(token, Session.Epoch);
@@ -289,6 +294,26 @@ public partial class SessionTests : IDisposable
                 LocalView.Received.Clear();
             }
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnknownFeatureBitsCannotOpenEitherSession(bool roles)
+    {
+        ChangeState(GameState.InGame);
+        for (int bit = 9; bit < 16; bit++)
+            Assert.False(Session.BeginMatch(true, roles, TaskFeatures.Paper | (TaskFeatures)(1 << bit)));
+        Assert.Equal(0u, Session.Epoch);
+        SetClient();
+        ChangeState(GameState.InGame);
+        var state = roles ? Match : Tasks;
+        for (int bit = 9; bit < 16; bit++)
+            Bus.Inject(0, Snapshot(81, state with { Features = TaskFeatures.Paper | (TaskFeatures)(1 << bit) }));
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Empty(LocalView.Received);
+        Bus.Inject(0, Snapshot(81, state with { Features = TaskFeatures.Paper }));
+        Assert.True(Session.PaperEnabled);
     }
 
     [Theory]
@@ -325,7 +350,7 @@ public partial class SessionTests : IDisposable
             Tasks with { GoalLockUntil = double.NaN }, Tasks with { GoalLockUntil = -1 },
             Tasks with { GoalLockUntil = double.PositiveInfinity }, Tasks with { GoalLockUntil = double.NegativeInfinity },
             Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { TaskProgress = 26 << 8 },
-            Tasks with { TaskProgress = 80 << 16 }, Tasks with { TaskProgress = 128 << 16 },
+            Tasks with { TaskProgress = 7 << 20 }, Tasks with { TaskProgress = 128 << 16 },
             Tasks with { TaskProgress = 1 << 4 | 1 << 20 },
             Tasks with { TaskProgress = 21 << 24 }, Tasks with { TaskProgress = int.MinValue },
             Tasks with { Features = TaskFeatures.FastPoison }, Tasks with { Features = (TaskFeatures)255 }
@@ -1290,8 +1315,8 @@ public partial class SessionTests : IDisposable
             Match with { Layout = -1 }, Match with { Layout = 3079 }, Match with { Layout = 3080 },
             Match with { TaskProgress = 5 }, Match with { TaskProgress = 10 },
             Match with { TaskProgress = 26 << 8 }, Match with { TaskProgress = 255 << 8 },
-            Match with { TaskProgress = 80 << 16 }, Match with { TaskProgress = 128 << 16 },
-            Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
+            Match with { TaskProgress = 7 << 20 }, Match with { TaskProgress = 128 << 16 },
+            Match with { TaskProgress = 15 << 16 | 7 << 20 }, Match with { TaskProgress = 255 << 16 },
             Match with { TaskProgress = 1 << 4 | 1 << 20 },
             Match with { TaskProgress = 21 << 24 }, Match with { TaskProgress = int.MinValue },
             Match with { Style = ChefStyle.Exile }

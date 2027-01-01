@@ -2,7 +2,9 @@
 
 Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个插件，使用原版 NGO 和 UnityTransport。辅助项目不加入解决方案、常规测试或发行包。
 
-**v57 协议同步。** [Observation.cs](Observation.cs)、[Packet.cs](Packet.cs)、[RoleBook.cs](RoleBook.cs) 和 [Wire.ps1](Wire.ps1) 已适配 v57：个人状态 `State` 固定 309 字节，`Tuning` 含 2 项（`Numbers` 头部加 `Tuning` 占 7 字节，后接本局已启用登记职业的数值段），全部 20/20 职业已迁移至公开职业接口，旧按键消息 `Action` 改名为仅用于开局三选一的 `Choice`（6 字节）。
+**本批协议检查。** [Packet.cs](Packet.cs) 从待测插件读取结构，与 [Wire.ps1](Wire.ps1) 中的预期长度比对。任务标志 `Features` 使用 `ushort`，抽纸占 256。含 5 字节消息头时，个人状态 `State` 为 310 字节，纯任务状态 `Tasks` 为 35 字节。20 号 `Paper` 从客机发往房主时带鼠身编号，共 13 字节。反向特效只发消息头，在长度表中记作 `PaperEffect`。这组[双端预设](host.ini.example)关闭了扩展任务池，实际对局不应出现这两种消息。
+
+**旧版日志。** v57 的 `State` 为 309 字节，复核时使用对应版本的探针和脚本。`Tuning` 含 2 项，`Numbers` 头部加 `Tuning` 占 7 字节，后接本局已启用登记职业的数值段。全部 20 个职业均已迁移至公开职业接口，旧按键消息 `Action` 改名为仅用于开局三选一的 `Choice`（6 字节）。
 
 ## 从成品复跑
 
