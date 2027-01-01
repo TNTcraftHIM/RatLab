@@ -8,7 +8,7 @@ from build import board_words, furniture_titles, restaurant_maps, room_labels
 from role_cards import load_roster, translations
 
 HAN = re.compile(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
-PARTS = {"joke", "cost", "caught", "counter"}
+PARTS = {"joke", "does", "cost", "caught", "counter"}
 # Ordinary words such as rat and chef stay free. Every other role name belongs to the word table.
 PLAIN = ("job.none", "job.chef", "job.ghost", "style.none", "duty.")
 
@@ -35,6 +35,8 @@ class HandbookTests(unittest.TestCase):
         self.assertEqual(spare, [])
         for role in self.roles:
             self.assertTrue({role + ".joke", role + ".counter"} <= self.words.keys(), role)
+            # The front page says what each role does before its joke. The Mole's one line already does.
+            self.assertEqual(role + ".does" in self.words, role != "job.mole", role)
         brand.reject_spare_art([*self.roles, "job.none"])
         for path in handbook.PAGES[:4]:
             page = path.read_text(encoding="utf-8")

@@ -1,21 +1,24 @@
 # 验证记录
 
-这里保存可复核的结论与边界。v61 及以前的六插件记录按当时的归档保留，不能替代当前五插件包的验收。方法在[维护手册](maintenance.md)，拟进行的试验在[对局计划](playtest.md)。同一次动作在两端的结果可分别断言，断言总数不代表独立实验数。多人联机、单机多进程和脚本陪练分开报告。
+这里保存可复核的结论与边界。各批结果按源码提交和文件摘要区分。方法见[维护手册](maintenance.md)，待测项见[对局计划](playtest.md)。同一动作的两端断言分开计数。跨电脑联机、同机多进程和脚本陪练分开报告。
 
 ## 1.0.0 本地候选
 
-2027-01-01，Windows x64，Rat Game Build 27255890。构建提交为 `a63f6b958ec87267dd2d51254d9d758797ff3fb9`。早先的六插件试玩包也使用过 1.0.0，不能只看文件名或大厅里的版本号。请核对本批摘要和五个插件。网页随后更新了赌徒动图，未改变安装包中的文件或链接地址。
+2027-01-01，Windows x64，Rat Game Build 27255890。构建提交为 `93201c642c378c74d0897907dea07182873a99b5`。三个安装包中的六个 Rat Lab DLL 逐件一致，含 MapLoader 和 Rooms。早先的五插件包和六插件试玩包也用过 1.0.0，请按本批 SHA-256 核对。
 
 | 文件 | 条目 | SHA-256 |
 | --- | ---: | --- |
-| RatLab-v1.0.0-WithMaps.zip | 30 | `4dce81c890396006e45bcd80c71e0dd6b22cedd9772500ad045efda203341f49` |
-| RatLab-v1.0.0-Nexus.zip | 7 | `27f1e94cbd989eabbc6f901b94d59f3da4be5cae2ebfabbf4f031d8f245fe990` |
-| RatLab-v1.0.0-Thunderstore.zip | 9 | `e71023810610fd63bd15ea10b70518e4ff6c584d77107de4ac3987580e1a3d59` |
-| RatLab-v1.0.0-Check.html | — | `6e50f087e5e58c580e8de9789ad1aa332f2b121e2a463f121b94fe1f850b5038` |
+| RatLab-v1.0.0-WithMaps.zip | 31 | `8612603dcd1cfab1052e976fefc9070c3003a3f066505813868d8d999bff6d0a` |
+| RatLab-v1.0.0-Nexus.zip | 8 | `01e74e0d5ae0efee1a96b3cf55c782df78a62e41c728917441c0c8b5d92e6de7` |
+| RatLab-v1.0.0-Thunderstore.zip | 10 | `7eda34ae7eda4f170d25a80daff5365036a7c17c36d523ab9bd463e0dd47e08d` |
+| RatLab-v1.0.0-Check.html | — | `7d39530106d948c342a5539a66f83efdbd87fd81f4a10e52b93d7676ca1d5804` |
+| RatLab-v1.0.0-MapKit.zip | 11 | `c2e19fc41ecac3e427aa33f0ea6909d642363813eb29b443e7258ee76fec31e9` |
 
-三个 ZIP 的五个 DLL 逐件相同。1,413 项单元测试、129 项工程检查和 111 项指南测试通过。按两站目录分别模拟全新手装，从旧六插件 1.0.0 和 v62 升级、卸载、退回，均保留已有配置、加载器和其他插件。升级前先把旧版 Rat Lab 插件移出游戏目录。
+Nexus 和 Thunderstore 的包内说明基于 `67c49506`，补齐了大厅 F8 玩家页需要核对的六个插件名。逐项比较，两站包都只有 `README.md` 变化。MapKit 是可选的地图工具和样例包，单独提供。
 
-以上只验证本地文件、代码和安装路径。管理器自动装依赖、跨电脑 Steam 对局、公开页面外链、上传和站方审核不在这批结果内。
+**离线验证通过。** .NET 测试 1,475 项，Python 工程检查 130 项、指南测试 111 项，Node.js 测试 27 项。公开接口基线通过，RatLab.API 205 条，MapLoader 146 条。
+
+按 Nexus 和 Thunderstore 各自的目录结构模拟全新安装、从 v62 及同号旧六插件包、旧五插件包升级和卸载，均通过。本批未验证跨电脑联机、管理器安装或线上发布。
 
 ## 首发前的内测交付
 

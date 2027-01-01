@@ -1,23 +1,42 @@
 key	Chinese (Simplified)	English
 job.trickster.joke	六只是假的。慢慢挑。	Six are fake. Take your time.
+job.trickster.does	一只变七只	Splits into seven
 job.magician.joke	抓到了。等等。	Got one. Hang on.
+job.magician.does	和队友换位置	Swaps places with a teammate
 job.wisp.joke	你看不清它。奶酪看得清。	You can barely see the rat. You can see the cheese.
+job.wisp.does	站住不动就快看不见	Nearly invisible standing still
 job.fighter.joke	别抱太久。	Don’t hold it too long.
+job.fighter.does	被抱住也能挣脱	Breaks out of the chef’s grip
 job.glider.joke	老鼠不会飞。没人通知它。	Rats can’t fly. Nobody told this one.
+job.glider.does	会滑翔，还会爬墙	Glides and climbs walls
 job.medium.joke	你的身体先走了。	Your body is leaving without you.
+job.medium.does	灵魂离开身体	Leaves its body as a ghost
 job.puppeteer.joke	那颗番茄刚才不在这儿。	That tomato wasn’t there a second ago.
+job.puppeteer.does	披上东西，装成它	Wears objects as a disguise
 job.shaman.joke	隔着整间餐厅，也能让他松手。	One bolt from across the room. He lets go.
+job.shaman.does	一道雷，厨师就松手	Lightning makes the chef let go
 job.tarot.joke	替队友算了一卦。对不起。	Read a friend’s fortune. Sorry, friend.
+job.tarot.does	抽张牌，好坏看命	Draws fate for a teammate
 job.scout.joke	墙？什么墙？	Wall? What wall?
+job.scout.does	隔着墙看见厨师	Sees the chef through walls
 job.wildcard.joke	每 {wildcard.rotation} 秒换一招。这次没有。	A new trick every {wildcard.rotation} seconds. Not this time.
+job.wildcard.does	隔一阵就换一招	Gets a different skill each time
 style.scarecrow.joke	厨师不用跑。他有机器人。	The chef doesn’t run. He has a robot.
+style.scarecrow.does	派出机器厨师	Sends out a robot chef
 style.cloak.joke	好吃吗？别回头。	Good cheese? Don’t turn around.
+style.cloak.does	隐身	Turns invisible
 style.gambler.joke	三只碗，猜一次。	Three bowls. One guess.
+style.gambler.does	拉一只鼠来猜碗	Traps a rat in a shell game
 style.gunslinger.joke	这家餐厅太小，容不下咱俩。	This restaurant ain’t big enough for the both of us.
+style.gunslinger.does	拉一只鼠进决斗	Drags a rat into a duel
 style.exile.joke	别踩亮的地方。	Don’t step in the light.
+style.exile.does	把一只鼠丢去闯关	Banishes a rat to a lava trial
 style.listen.joke	锅响了。谁动谁倒霉。	Bong. Nobody move.
+style.listen.does	谁走动谁暴露	Reveals any rat that walks
 style.hunter.joke	你留脚印了。	You left footprints.
+style.hunter.does	踩着脚印追	Hunts along footprints
 style.shepherd.joke	刚才还是队友。	He was on your side a second ago.
+style.shepherd.does	把一只鼠策反到自己这边	Turns a rat into his spy
 job.mole.joke	{style.shepherd}策反的那只。从那一刻起，它和厨师一起赢。	The rat the {style.shepherd} turned. From then on, it wins with the chef.
 rats.intro	默认每只老鼠都有职业，分为{duty.vanguard}、{duty.ranger}、{duty.support}三组。房主关掉全员职业后，改按开局老鼠数的 {slotPercent}% 自动分配，至少一只。	Every rat gets a role by default, across {duty.vanguard}, {duty.ranger} and {duty.support}. Turn off Roles for all to drop back to about {slotPercent}% of starting rats (at least one).
 chefs.intro	开局最多给 {offers} 种流派选一种。未另标冷却的默认 {ChefCd} 秒，开局鼠数从 {SmallRats} 到 {LargeRats} 只时逐只缩短。	Pick one of up to {offers} styles at the start. Shared skills default to {ChefCd}s and shrink from {SmallRats} to {LargeRats} starting rats.

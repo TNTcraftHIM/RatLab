@@ -87,7 +87,7 @@ class Handbook:
         return f'<img src="{self.up}{art.relative_to(ROOT).as_posix()}" width="{size}" height="{size}" alt="{alt}"{extra}>'
 
     def wall(self, side, order, tail):
-        """One joke per cell. The order keeps neighbours from looking alike, so a new role has to be placed by hand."""
+        """What the role does, then its joke. The order keeps neighbours from looking alike, so a new role has to be placed by hand."""
         roles = [f"{side}.{key}" for key in order]
         if set(roles) != set(self.rats if side == "job" else self.chefs):
             raise ValueError(f"Every {side} needs exactly one cell on the front page")
@@ -98,7 +98,7 @@ class Handbook:
             if not clip.is_file():
                 raise FileNotFoundError(clip)
             cells.append(f'<td width="33%" valign="top"><img src="{clip.relative_to(ROOT).as_posix()}" width="480" height="270" alt="{name}"><br>'
-                         f'<a href="docs/guide/roles{self.suffix}.md#{key}"><b>{name}</b></a><br>{self.word(role + ".joke")}</td>')
+                         f'<a href="docs/guide/roles{self.suffix}.md#{key}"><b>{name}</b></a> · {self.word(role + ".does")}<br><sub>{self.word(role + ".joke")}</sub></td>')
         cells.append(f'<td width="33%" valign="middle">{tail}</td>')
         rows = (cells[i:i + 3] for i in range(0, len(cells), 3))
         return "<table>\n" + "\n".join("<tr>" + "".join(row) + "</tr>" for row in rows) + "\n</table>"
