@@ -20,7 +20,7 @@ Rat Lab is an unofficial mod for Rat Game on Steam. It gives Versus mode roles t
 
 **8 styles, and the chef picks from 3 each round.** Send a robot to do the running. Sweep a laser only the chef can see and drag a rat into a duel. Turn a captured rat into a mole who wins with the chef. Guess which of three bowls is hiding dinner.
 
-**The chef can undo your work.** Hold a button by a half-finished task and it slips back. Each time on the same task does half as much as the last.
+**The chef can sabotage your work.** Hold a button by a half-finished task and it slips back. Each time on the same task does half as much as the last.
 
 ## Eight restaurants, one address
 
@@ -77,7 +77,7 @@ Updating from an older version? Keep one copy of each Rat Lab DLL and remove any
 
 - **11 种老鼠职业。** 炸成一群假身，灵魂出窍，蹬墙滑翔，被抱着走的时候和队友换位。[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
 - **8 种厨师流派，每局三选一。** 派机器厨师去追，用激光把老鼠拉进决斗，策反一只当内鬼，在三只碗里猜哪只藏着晚饭。
-- **厨师能回退进度。** 做到一半的任务，厨师长按一下就退回去一截。同一项任务每多退一次，效果减半。
+- **厨师会搞破坏。** 做到一半的任务，厨师长按一下就破坏掉一截。同一项任务每多破坏一次，效果减半。
 - **8 张会变样的餐厅。** 只画完一半的、一打雷就变血月的、往下沉的、头顶倒挂着另一间的，还有每晚都不一样的。[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **7 项新任务。** 割破面粉袋，旁边的老鼠全变白。把纸团凑到蜡烛上烧掉。还有堵男女厕、同时开两台微波炉、偷戒指和预订牌、吹灭蜡烛再点回来、抽 20 张纸。
 - **药夹、会搬家的笼子，还有 2～4 人的小地图。**

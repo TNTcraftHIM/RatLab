@@ -55,10 +55,10 @@ Select a name for its controls, what to do when you're caught and how the other 
 
 ## More ways to ruin dinner
 
-<p align="center"><img src="release/shots/undo.jpg" width="1600" height="900" alt="The chef holds a button and a half-finished task slips back"></p>
+<p align="center"><img src="release/shots/sabotage.jpg" width="1600" height="900" alt="The chef holds a button and a half-finished task slips back"></p>
 
 - **Seven extra tasks.** Slash flour sacks and turn everyone nearby white. Burn paper balls at a candle. Clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
-- **The chef can undo your work.** Hold a button by a half-finished task and it slips back. Each time on the same task does half as much as the last.
+- **The chef can sabotage your work.** Hold a button by a half-finished task and it slips back. Each time on the same task does half as much as the last.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you.
 - **Nothing stays put.** Task sites move around, and the phone number is new every round.
 

@@ -27,7 +27,7 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six D
 - **11 rat roles and 8 chef styles.** Burst into a crowd of fakes, leave your body as a ghost, or swap with a friend while you're being carried. Chefs get a robot, a laser, a mole and five more. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
 - **8 restaurants.** One is only half drawn, one is sinking, one turns into a blood moon when it thunders, and one is **Different Every Night**. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
 - **7 extra tasks.** Slash flour sacks, burn paper balls at a candle, clog both toilets, run two microwaves at once, steal the ring and the reserved sign, relight the long table, or pull 20 paper towels.
-- **The chef can undo your work.** Hold a button by a half-finished task and it slips back. Each time on the same task does half as much as the last.
+- **The chef can sabotage your work.** Hold a button by a half-finished task and it slips back. Each time on the same task does half as much as the last.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you. By default you have 45 seconds.
 - **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
 - **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
@@ -83,7 +83,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 - **11 种老鼠职业，8 种厨师流派。** 老鼠能炸成一群假身、灵魂出窍、被抱着走时和队友换位。厨师有机器人、激光、内鬼，还有另外五种。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
 - **8 张餐厅。** 一张只画完一半，一张正在下沉，一张一打雷就变血月，还有一张**每晚都不一样**。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 - **7 项新任务。** 割破面粉袋，把纸团凑到蜡烛上烧掉，堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把长桌蜡烛吹灭再点回来，或者抽 20 张纸。
-- **厨师能回退进度。** 做到一半的任务，厨师长按一下就退回去一截。同一项任务每多退一次，效果减半。
+- **厨师会搞破坏。** 做到一半的任务，厨师长按一下就破坏掉一截。同一项任务每多破坏一次，效果减半。
 - **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你，默认 45 秒。
 - **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。
 - **设置都在一张板上。** 房主在大厅按 **F8**，职业、任务和地图可以分别开关。
