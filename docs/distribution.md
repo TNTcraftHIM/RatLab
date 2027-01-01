@@ -6,11 +6,11 @@
 
 2026-12-31 复核两站的公开规则。游戏分区与加载器查询记录见下文。正式提交前再次检查版本、规则、材料及授权。
 
-| 发布去向 | 包名和结构示例（开发线 `0.0.57`） | 发布前还缺什么 |
+| 发布去向 | 包名和结构示例（首发候选 `1.0.0`） | 发布前还缺什么 |
 | --- | --- | --- |
-| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v57-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 7 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
-| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v57-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下五个 DLL，共 9 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
-| GitHub Releases | 只上传 `RatLab-v57-WithMaps.zip` 和单行校验清单 `SHA256SUMS.txt`。ZIP 内共 30 项，包括加载器 22 项、五插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 核对[随包交付的加载器](#随包交付加载器时)。只放 GitHub，嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
+| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v1.0.0-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 7 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
+| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v1.0.0-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下五个 DLL，共 9 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
+| GitHub Releases | 只上传 `RatLab-v1.0.0-WithMaps.zip` 和单行校验清单 `SHA256SUMS.txt`。ZIP 内共 30 项，包括加载器 22 项、五插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 核对[随包交付的加载器](#随包交付加载器时)。只放 GitHub，嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
 
 玩家在仓库查阅[中英文指南](localization.md)。地图开发资料、编辑器和示例图纸留在源码仓库，不列入玩家下载附件。离线核对页随本地打包生成，留在 `.artifacts/guide/`。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
 

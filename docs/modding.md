@@ -7,7 +7,7 @@ Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、�
 - **现在能做的。** 写一个插件，在开局、嘲讽、结束时做点事，加一页房规，或者把它挂在别的模组页签下。也可以注册新的老鼠职业和厨师流派。
 - **目前没有公开接口的功能。** 向联机菜单注册地图、改职业抽签算法、添加新任务。详见[第 6 节](#6-现在还做不到的)。
 
-本页按 0.0.57 的开发源码写。仓库提供 TeaBreak、PepperRat、BellChef、VehicleBase 和 CheeseCart 五个示例插件。短代码只做过类型检查，示例未做跨电脑联机验收。
+本页按 1.0.0 的开发源码写。仓库提供 TeaBreak、PepperRat、BellChef、VehicleBase 和 CheeseCart 五个示例插件。短代码只做过类型检查，示例未做跨电脑联机验收。
 
 ## 1. 搭好环境
 
@@ -244,12 +244,12 @@ private void OnDestroy()
 
 **起一个自己的 GUID。** 用 `作者名.模组名`，只用英文字母、数字、点、连字符和下划线，最长 64 个字符。发布后别再改，配置文件名和别人的依赖都跟着它。不要用 `ratlab.` 开头，那是 Rat Lab 自己的模块，会被自动写进大厅清单。仓库里的 `eng/new-module.ps1` 生成的就是这种名字，只给本仓库用。
 
-**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v0.0.57 or newer)`。从首次公开发布起，`RatLab.API` 的公开成员只加不改，按旧公开版编译的插件能直接在新版 Rat Lab 上运行；不过首发前的开发版仍可能改动，且**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件**。
+**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v1.0.0 or newer)`。从首次公开发布起，`RatLab.API` 的公开成员只加不改，按旧公开版编译的插件能直接在新版 Rat Lab 上运行；不过首发前的开发版仍可能改动，且**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件**。
 
 Thunderstore 的 `manifest.json` 里这样写依赖。**Rat Lab 的团队名还没定，`TEAM_NOT_DECIDED` 是占位**，上架后换成包页面上显示的依赖字符串。
 
 ~~~json
-"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-0.0.57"]
+"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-1.0.0"]
 ~~~
 
 其他字段和图标要求见 [Thunderstore 的打包说明](https://wiki.thunderstore.io/mods/creating-a-package)。你的 DLL 放进 ZIP 的 `plugins/`，不要把 Rat Lab、BepInEx 或游戏的 DLL 打进去。说明里写清要不要全员安装，以及试过的 Rat Lab 版本。

@@ -68,7 +68,7 @@ Cutting flour sacks and pulling towels are two of the seven new rat tasks. You c
 
 ## Install
 
-**Rat Lab v57 · Plugins 0.0.57 · `RatLab-v57-Thunderstore.zip`** · Windows x64 · Rat Game build 27255890
+**Rat Lab v1.0.0 · Plugins 1.0.0 · `RatLab-v1.0.0-Thunderstore.zip`** · Windows x64 · Rat Game build 27255890
 
 **With a mod manager.** Select Rat Game and install Rat Lab in your profile. Check that the profile includes its dependency, `BepInEx-BepInExPack-5.4.2305`, then launch the game from the manager. Use one installation method per PC.
 
@@ -108,7 +108,7 @@ Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装，
 
 按键和对付办法见[职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)。
 
-**安装**　插件包 0.0.57。每台电脑选一种装法。
+**安装**　插件包 1.0.0。每台电脑选一种装法。
 
 - **用管理器。** 选择 Rat Game，在当前配置档安装 Rat Lab。确认依赖项 `BepInEx-BepInExPack-5.4.2305` 也已安装，再从管理器启动游戏。
 - **手动安装。** 退出游戏。如果是升级，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份，包括旧的 `RatLab.MapLoader.dll`、`RatLab.dll` 和 `RatLab.Multiplayer.dll`。还没装加载器时，将 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) 解压到 `Rat Game.exe` 所在目录。把本包 `plugins/` 下的五个 DLL 放进游戏的 `BepInEx/plugins/`。

@@ -1,8 +1,10 @@
-**v57** · Plugins 0.0.57 · Windows x64 · Rat Game Build 27255890
+**v1.0.0** · Plugins 1.0.0 · Windows x64 · Rat Game Build 27255890
 
 中文说明在后半部分。
 
-> **我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。** **We tested multiplayer with up to three isolated copies of the game on one PC and have yet to play a full round over Steam on two separate PCs.**
+> 早期开发版曾在同一台电脑上使用最多三份隔离副本联机。本批尚未在不同电脑上通过 Steam 完成整局。
+>
+> Earlier development builds were tested with up to three isolated instances on one PC. A full Steam match across separate PCs has not been verified on this build.
 
 ## English
 
@@ -18,7 +20,7 @@ Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/
 
 ### Install
 
-Everyone in the lobby needs the same version. Download `RatLab-v57-WithMaps.zip` below and follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins. In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
+Everyone in the lobby needs the same version. Download `RatLab-v1.0.0-WithMaps.zip` below and follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins. In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
 
 If you use a mod manager, update through it and skip the manual install. Before a manual upgrade, close the game and back up your settings. Move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Include any `RatLab.MapLoader.dll`, `RatLab.dll` and `RatLab.Multiplayer.dll` files. If you used the old Multiplayer plugin, set your player limit again after upgrading.
 
@@ -55,14 +57,14 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the five 
 
 | File | What it is |
 | --- | --- |
-| `RatLab-v57-WithMaps.zip` | The mod. Five plugins and the mod loader |
+| `RatLab-v1.0.0-WithMaps.zip` | The mod. Five plugins and the mod loader |
 | `SHA256SUMS.txt` | SHA-256 checksum of the full ZIP |
 
 ### Feedback and credits
 
 Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues). Include the version, the map, the number of players, whether you hosted and how to reproduce it. Remove names, account IDs, lobby IDs and local paths from any log you paste.
 
-Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). `RatLab-v57-WithMaps.zip` also bundles **BepInEx 5.4.23.5 (MIT)** and **UnityDoorstop 4.5.0 (LGPL 2.1)** under their own licenses, with full third-party notices and the Doorstop source archive in `RatLab-Docs/`. This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with the code, writing, translations and art.
+Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). `RatLab-v1.0.0-WithMaps.zip` also bundles **BepInEx 5.4.23.5 (MIT)** and **UnityDoorstop 4.5.0 (LGPL 2.1)** under their own licenses, with full third-party notices and the Doorstop source archive in `RatLab-Docs/`. This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with the code, writing, translations and art.
 
 ## 中文
 
@@ -72,7 +74,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ### 怎么装
 
-房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v57-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
+房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v1.0.0-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
 
 用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，备份设置，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外，包括 `RatLab.MapLoader.dll`、`RatLab.dll` 和 `RatLab.Multiplayer.dll`。用过旧版独立人数插件的，升级后记得重新设置人数上限。
 
@@ -109,11 +111,11 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 | 文件 | 是什么 |
 | --- | --- |
-| `RatLab-v57-WithMaps.zip` | 模组本体，五个插件和加载器 |
+| `RatLab-v1.0.0-WithMaps.zip` | 模组本体，五个插件和加载器 |
 | `SHA256SUMS.txt` | 完整 ZIP 的 SHA-256 校验值 |
 
 ### 反馈和署名
 
 遇到问题到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈。写明版本、地图、人数、你是不是房主，还有怎么重现。贴日志前先去掉昵称、账号、房间号和本机路径。
 
-作者 **TNTcraft (@TNTcraftHIM)**。Rat Lab 自己的插件和文档采用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。`RatLab-v57-WithMaps.zip` 还随包附带按各自许可分发的 **BepInEx 5.4.23.5（MIT）** 和 **UnityDoorstop 4.5.0（LGPL 2.1）**，完整的第三方声明与 Doorstop 源码归档放在 `RatLab-Docs/` 中。这是玩家自己做的模组，和 Sokpop Collective、Valve 都没有关系。代码、文案、翻译和美术都有生成式 AI 参与。
+作者 **TNTcraft (@TNTcraftHIM)**。Rat Lab 自己的插件和文档采用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。`RatLab-v1.0.0-WithMaps.zip` 还随包附带按各自许可分发的 **BepInEx 5.4.23.5（MIT）** 和 **UnityDoorstop 4.5.0（LGPL 2.1）**，完整的第三方声明与 Doorstop 源码归档放在 `RatLab-Docs/` 中。这是玩家自己做的模组，和 Sokpop Collective、Valve 都没有关系。代码、文案、翻译和美术都有生成式 AI 参与。

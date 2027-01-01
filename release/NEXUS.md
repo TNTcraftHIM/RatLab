@@ -97,7 +97,7 @@ The host switches everything on and off from one board, under **F8** in the lobb
 
 ## Install
 
-**Rat Lab v57 · Plugins 0.0.57 · `RatLab-v57-Nexus.zip`** · Windows x64 · Rat Game build 27255890
+**Rat Lab v1.0.0 · Plugins 1.0.0 · `RatLab-v1.0.0-Nexus.zip`** · Windows x64 · Rat Game build 27255890
 
 **Updating by hand?** Close the game. Back up your settings, then move the old Rat Lab DLLs out of `BepInEx/plugins/` and its subfolders. Keep the backup outside the game folder. Extracting the new ZIP won’t remove older files like `RatLab.MapLoader.dll`, `RatLab.dll` or `RatLab.Multiplayer.dll`.
 
@@ -139,7 +139,7 @@ Rat Lab 是 Rat Game 的免费模组，非官方。**和朋友先说好规则，
 
 **手动更新**　退出游戏，备份配置，把 `BepInEx/plugins/` 及其子目录里的旧 Rat Lab 插件移到游戏目录外。直接覆盖会留下旧的 `RatLab.MapLoader.dll`、`RatLab.dll` 或 `RatLab.Multiplayer.dll`。
 
-**安装**　插件包 0.0.57。退出游戏，先单独安装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，再把模组包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
+**安装**　插件包 1.0.0。退出游戏，先单独安装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，再把模组包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。更新和卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
 
 **开局**　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 **Tab** 看任务。想改规则或换地图，房主在大厅按 **F8**。
 

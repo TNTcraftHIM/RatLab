@@ -60,7 +60,7 @@ Plus five more: run two microwaves at once, clog both toilets, steal the ring an
 
 Already have mods or a loader? Read the [update instructions](docs/install.en.md#troubleshooting-and-rollback) first. Before a manual upgrade, close the game and move the old Rat Lab plugins out of `BepInEx/plugins/` and its subfolders, including `RatLab.MapLoader.dll`. Keep backups outside the game folder.
 
-1. Close the game. Download `RatLab-v57-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest) and extract everything next to `Rat Game.exe`. The mod loader is inside.
+1. Close the game. Download `RatLab-v1.0.0-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest) and extract everything next to `Rat Game.exe`. The mod loader is inside.
 2. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone, because nobody can join mid-round. Open **F8 → Players** and check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
 3. Start. The top of the screen shows your role and its keys. Rats hold **Tab** to see the tasks. To change the rules, the host presses **F8** in the lobby.
 
@@ -68,7 +68,7 @@ Updates, removal and fixes are in the [install guide](docs/install.en.md).
 
 ## Good to know
 
-**v57** · Windows x64 · Rat Game Build 27255890
+**v1.0.0** · Windows x64 · Rat Game Build 27255890
 
 - We tested multiplayer with up to three isolated copies of the game on one PC. We haven't played a full round over Steam on two separate PCs yet.
 - Full lobbies, mod manager installs and other mods alongside Rat Lab are untested.

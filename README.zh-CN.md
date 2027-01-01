@@ -60,7 +60,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。手动升级前先退出游戏，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份，包括 `RatLab.MapLoader.dll`。
 
-1. 退出游戏。从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v57-WithMaps.zip`，整包解压到 `Rat Game.exe` 旁边。加载器已经在里面。
+1. 退出游戏。从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v1.0.0-WithMaps.zip`，整包解压到 `Rat Game.exe` 旁边。加载器已经在里面。
 2. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
 3. 开局。屏幕上方会告诉你这局的职业和按键，老鼠按住 **Tab** 看任务。想改规则，房主在大厅按 **F8**。
 
@@ -68,7 +68,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ## 先知道这些
 
-**v57** · Windows x64 · Rat Game Build 27255890
+**v1.0.0** · Windows x64 · Rat Game Build 27255890
 
 - 我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。
 - 满房、用模组管理器安装，以及和其他模组一起用，都还没测过。

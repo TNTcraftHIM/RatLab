@@ -1,4 +1,4 @@
-# Rat Lab v57 安装与开房指南 · 插件 0.0.57
+# Rat Lab v1.0.0 安装与开房指南 · 插件 1.0.0
 
 [English](install.en.md) · [职业手册](guide/roles.zh-CN.md) · [地图手册](guide/maps.zh-CN.md) · [开房指南](first-night.md)
 
@@ -14,7 +14,7 @@ Steam 版 Rat Game · Windows x64 · 游戏 Build 27255890
 
 | 拿到的包 | 手动安装 |
 | --- | --- |
-| 完整包（`RatLab-v57-WithMaps.zip`） | 共 30 项，含加载器、五个插件和许可等附件。首次安装整包解压到 `Rat Game.exe` 所在目录。检查 `winhttp.dll` 与 `Rat Game.exe` 同层。不要把整包装进 `plugins` |
+| 完整包（`RatLab-v1.0.0-WithMaps.zip`） | 共 30 项，含加载器、五个插件和许可等附件。首次安装整包解压到 `Rat Game.exe` 所在目录。检查 `winhttp.dll` 与 `Rat Game.exe` 同层。不要把整包装进 `plugins` |
 | Nexus 插件包 | 将包内 `BepInEx` 文件夹合并到 `Rat Game.exe` 所在目录 |
 | Thunderstore 插件包 | 把包内 `plugins` 文件夹中的五个 DLL 放入游戏目录的 `BepInEx/plugins/` |
 
@@ -104,7 +104,7 @@ Nexus 和 Thunderstore 的插件包都含五个插件、说明和许可，不含
 
 **开局核对版本。** 只要开了「职业对抗」或「任务异化」，房主端就会在开局时核对每个人的 API 和 Advanced。有人未上报、缺少其中一个或版本不同，照样能开局，但这一局没有职业、任务异化、扩建、重排和隔断。只有房主会看到「本局沿用原版角色和任务」，后面写着第一个没通过的人和原因。总人数、逆风开笼和数独开笼不受影响。
 
-职业与任务的联机频道是 `ratlab.advanced.0.0.57`。请全员使用同一批插件。安装版本在 **F8 → 玩家** 里看，应为 0.0.57。
+职业与任务的联机频道是 `ratlab.advanced.1.0.0`。请全员使用同一批插件。安装版本在 **F8 → 玩家** 里看，应为 1.0.0。
 
 **恢复默认有三种。** 点一个职业，右边的「恢复默认」只管这个职业。页脚的「本页恢复默认」管这一整页，开关和数值都回默认。「本局」页「改动」里的「全部恢复默认」管所有页。后两种要再点一次确认。总开关关着时也能预设。
 
@@ -189,7 +189,7 @@ Nexus 和 Thunderstore 的插件包都含五个插件、说明和许可，不含
 
 ## 地图
 
-房主在大厅按 **F8 → 地图**，调整「餐厅布局」和「桌间隔断」。客机自动跟随。地图频道为 `ratlab.rooms.7.0.0.57`。
+房主在大厅按 **F8 → 地图**，调整「餐厅布局」和「桌间隔断」。客机自动跟随。地图频道为 `ratlab.rooms.7.1.0.0`。
 
 扩建、重排或隔断生效的对局不解锁成就或帽子。
 
@@ -649,7 +649,7 @@ Nexus 和 Thunderstore 的插件包都含五个插件、说明和许可，不含
 
 ## 排查、停用与回退
 
-- **找不到菜单或玩法**　先检查 `BepInEx/LogOutput.log` 是否加载了 0.0.57 的 API 和 Config。缺玩法时再核对 QoL、Advanced 或 Rooms。只换了一部分文件时，对不上的插件不会启用，`Player.log` 或 `LogOutput.log` 会写明哪个旧。把五个 DLL 换成同一版就好。不要把旧版插件备份留在 `plugins` 的子目录里。
+- **找不到菜单或玩法**　先检查 `BepInEx/LogOutput.log` 是否加载了 1.0.0 的 API 和 Config。缺玩法时再核对 QoL、Advanced 或 Rooms。只换了一部分文件时，对不上的插件不会启用，`Player.log` 或 `LogOutput.log` 会写明哪个旧。把五个 DLL 换成同一版就好。不要把旧版插件备份留在 `plugins` 的子目录里。
 - **地图没变**　核对开局人数、主题、各端地图插件版本和房主的「餐厅布局」「桌间隔断」设置。房主看到「本局沿用原版角色和任务」时，先让提示里的人换上同版插件，返厅再开一局。
 - **黑屏或卡住**　重启前在本机保存 `BepInEx/LogOutput.log` 和 `Player.log`。请在 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈，或在你下载的页面留言。写明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
 - **只在退出游戏时报错**　原版也可能遇到。在 Steam 库中右键 Rat Game，打开「属性 → 通用 → 启动选项」，加上 `-force-d3d11` 后重启游戏试试。没改善就删掉这个参数。

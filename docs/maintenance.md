@@ -1,6 +1,6 @@
 # 维护手册
 
-**开发线以 `0.0.57` 为示例。** 从 v58 起，交给玩家的每批新内测包都在单独的打包分支升号并更新说明，原包转发沿用原号。批次见[内测交付记录](verification.md#首发前的内测交付)。[房主同意首发](decisions.md#发布和权限)后，首发线才切到 `1.0.0`，按[发布清单](distribution.md#公开那天一次做完)重新打包验收。
+**开发线以 `1.0.0` 为示例。** 从 v58 起，交给玩家的每批新内测包都在单独的打包分支升号并更新说明，原包转发沿用原号。批次见[内测交付记录](verification.md#首发前的内测交付)。[房主同意首发](decisions.md#发布和权限)后，首发线才切到 `1.0.0`，按[发布清单](distribution.md#公开那天一次做完)重新打包验收。
 
 先看[文档地图](README.md)和[验证记录](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 只跳过需要 .NET SDK 的 C# 检查，其余 Python 测试、图鉴生成和离线页面核对照常执行。缺少 Node.js 或 .NET SDK 时，脚本在开头就会指出。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。`node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。打包会先执行同一套内容检查。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
 
@@ -90,7 +90,7 @@ python -B eng/release_preflight.py
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)从 **F8 → 地图 → 餐厅布局** 进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对当批地图频道，例如 `ratlab.rooms.7.0.0.57`。全员使用同一份完整包，客机跟随房主预设。保留一份指定的职业和任务预设，按[对局计划](playtest.md)对照扩建、隔断、整厅重排和切回原图。
+[地图扩展](../extensions/RatLab.Rooms/README.md)从 **F8 → 地图 → 餐厅布局** 进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对当批地图频道，例如 `ratlab.rooms.7.1.0.0`。全员使用同一份完整包，客机跟随房主预设。保留一份指定的职业和任务预设，按[对局计划](playtest.md)对照扩建、隔断、整厅重排和切回原图。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -219,7 +219,7 @@ python -B eng/release_preflight.py
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
-在 Windows 上从仓库根目录运行。切到与待验包对应的源码提交，给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。以开发线 `0.0.57` 为例，大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.0.0.57`，地图频道为 `ratlab.rooms.7.0.0.57`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
+在 Windows 上从仓库根目录运行。切到与待验包对应的源码提交，给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。以开发线 `1.0.0` 为例，大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.1.0.0`，地图频道为 `ratlab.rooms.7.1.0.0`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
 
 **预检。** `LocalPair` 和 `RoomsPair` 的 `prepare.ps1 -CheckPackage` 都以只读方式核对包名、摘要、五个插件路径与必要加载器文件，见[归档检查](../tests/RatLab.LocalPair/Release.ps1)。后续准备命令会编译探针并创建隔离副本，`-CheckOnly` 校验已建副本。这些操作都不启动游戏。
 

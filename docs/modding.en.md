@@ -7,7 +7,7 @@ Rat Lab is an unofficial BepInEx mod for Rat Game. This page is for people who k
 - **What works today.** Write a plugin that reacts to round start, rat taunts and round end. Add a settings page or nest it under another mod’s tab. Register new rat roles and chef styles.
 - **What the public API doesn’t cover.** Registering maps in the multiplayer menu, changing the role draw or adding new tasks. See [Section 6](#6-what-is-not-possible-yet).
 
-This guide follows the 0.0.57 development source. The repository includes five sample plugins (TeaBreak, PepperRat, BellChef, VehicleBase and CheeseCart). The snippets have only been type-checked. The examples have yet to be tested across PCs. The linked reference pages are in Chinese.
+This guide follows the 1.0.0 development source. The repository includes five sample plugins (TeaBreak, PepperRat, BellChef, VehicleBase and CheeseCart). The snippets have only been type-checked. The examples have yet to be tested across PCs. The linked reference pages are in Chinese.
 
 ## 1. Set up
 
@@ -244,12 +244,12 @@ If something you need is missing, open an issue after the repository is public a
 
 **Pick your own GUID.** Use `author.modname` with only English letters, digits, dots, hyphens and underscores, up to 64 characters. Don't change it after release, because your settings file and other mods' dependencies use it. Don't start it with `ratlab.`. That prefix marks Rat Lab's own modules and is added to the lobby list automatically. `eng/new-module.ps1` in this repository creates names like that and is meant for this repository only.
 
-**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v0.0.57 or newer)`. From the first public release onward, public members in `RatLab.API` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`0.0.57`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
+**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v1.0.0 or newer)`. From the first public release onward, public members in `RatLab.API` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`1.0.0`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
 
 For Thunderstore, list the dependency in `manifest.json` like this. **Rat Lab's team name has not been decided. `TEAM_NOT_DECIDED` is a placeholder.** Once Rat Lab is listed, use the dependency string shown on its page.
 
 ~~~json
-"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-0.0.57"]
+"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-1.0.0"]
 ~~~
 
 The other fields and the icon are described in [Thunderstore's package guide](https://wiki.thunderstore.io/mods/creating-a-package). Put your DLL in `plugins/` inside the ZIP and leave out the DLLs of Rat Lab, BepInEx and the game. Say in your README whether everyone needs the mod and which Rat Lab version you tried it with.
