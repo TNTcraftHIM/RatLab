@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 if __package__:
     from . import package, release_preflight
@@ -56,8 +57,14 @@ def main():
     with TemporaryDirectory() as scratch:
         workshop = Path(scratch) / "workshop"
         run(*python, "eng/workshop.py", str(workshop))
-        if list(workshop.glob("*.zip")) != [workshop / f"RatLab-{package.RELEASE}-MapKit.zip"]:
-            raise ValueError("Expected one standalone MapKit archive for this release")
+        archive = workshop / f"RatLab-{package.RELEASE}-MapKit.zip"
+        if list(workshop.rglob("*.zip")) != [archive]:
+            raise ValueError("Expected only the offline MapKit archive")
+        folder = workshop / "地图工坊 Map workshop"
+        files = {path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file()}
+        with ZipFile(archive) as kit:
+            if len(files) != 18 or sorted(kit.namelist()) != sorted(files):
+                raise ValueError("MapKit must contain the same 18 offline files as the workshop")
     if not args.content_only:
         for folder in ("src", "tests", "examples", "extensions/Practice", "extensions/RatLab.Rooms"):
             run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")

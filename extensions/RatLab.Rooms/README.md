@@ -140,7 +140,7 @@
 
 ## 构建与复核
 
-[离线工坊](Editor/Workshop/README.md)用于核对五张源图和 Tiled 模板。在仓库根目录运行 `python -B eng/workshop.py .artifacts/workshop`，输出到一个新目录。生成物只用于开发检查。
+[离线工坊](Editor/Workshop/README.md)用于核对五张源图和 Tiled 模板。在仓库根目录运行 `python -B eng/workshop.py .artifacts/workshop`，请使用尚未创建的目标目录。打开生成的 `地图工坊 Map workshop/00-从这里开始 Start here.html` 开始检查。旁边的 MapKit 压缩包只含相同的 18 个离线文件，无需放进游戏目录。
 
 构建五插件完整包请按[维护手册](../../docs/maintenance.md)操作，包名跟随[项目版本](../../Directory.Build.props)。只检查拼房方案和编辑器时，在仓库根目录运行以下命令。
 
