@@ -47,9 +47,11 @@ internal static class NativeMirrorHall
         new(5.35f, 7.25f, 4.15f),
         new(10.71f, 7.25f, 4.15f),
         new(8.03f, 7.25f, 1.00f),
-        new(12.80f, 7.25f, -7.20f),
-        new(5.00f, 7.25f, -6.50f)
+        new(12.80f, 7.25f, -7.20f)
     };
+    // 吧台后面单独一盏，挨着倒挂的地板。下面 3.2 米是原版鼠道，不能照进去。
+    private static readonly Vector3 BarLight = new(4.40f, 7.60f, -7.50f);
+    private const float BarRange = 3.2f;
 
     private static readonly Vector3[] SillSpots = { new(14.8f, 2.1f, -5f), new(14.8f, 2.1f, 2.5f), new(8f, 2.1f, 7.7f), new(1f, 2.1f, 7.7f) };
 
@@ -349,6 +351,7 @@ internal static class NativeMirrorHall
 
         for (int i = 0; i < CoolLightPositions.Length; i++)
             Spawn(CoolLightPositions[i], CoolSteelBlue, baseIntensity * CoolStrength, CoolRange, $"RatLab · Mirror cool light {i + 1}");
+        Spawn(BarLight, CoolSteelBlue, baseIntensity * CoolStrength, BarRange, "RatLab · Mirror bar light");
         for (int i = 0; i < WarmLightPositions.Length; i++)
             Spawn(WarmLightPositions[i], WarmAmber, baseIntensity * WarmStrength, WarmRange, $"RatLab · Mirror warm light {i + 1}");
 
