@@ -7,10 +7,7 @@
     <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../NativeShortcutRoute.cs;../RoomPlan.cs;../RoomTemplates.cs" />
-    <Compile Include="../../RatLab.MapLoader/RoomLayout.cs;../../RatLab.MapLoader/RoomFile.cs" />
-    <Compile Include="../../Practice/RoomPlan.cs;../../Practice/RoomTemplates.cs" />
-    <None Include="../../../examples/CellarSplit/Practice.room" Link="Examples/Practice.room" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../NativeShortcutRoute.cs;../../Practice/RoomPlan.cs;../../Practice/RoomTemplates.cs" />
     <None Include="../Layouts/*.room" Link="Layouts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Editor/Samples/*.room" Link="Samples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

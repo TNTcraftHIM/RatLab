@@ -11,7 +11,7 @@ public sealed partial class TrioProbe
 {
     private const string MapsTitle = "地图与房间", Variant = "餐厅布局", Divider = "桌间隔断";
     private const string Manual = "地图", Extra = "扩建房间";
-    private static readonly string[] Variants = { "保持原图", "随机大改", "手选地图", "单间扩建", "房主自带图" };
+    private static readonly string[] Variants = { "保持原图", "随机大改", "手选地图", "单间扩建" };
     // Expected UI order, independent of the plugin's table. Room 11 draws from these six choices.
     private static readonly (int Room, int Code, int Layout, string Key, string Title)[] ManualRoutes =
     {
@@ -29,11 +29,11 @@ public sealed partial class TrioProbe
     private static readonly string[] Dividers = { "不加隔断", "随机", "靠厨房开洞", "靠窗开洞" };
 
     // Expected saved values after each click: Mode, decimal Room and Screen.
-    private static readonly string[] VariantChecks = { "1110", "1170", "100", "200", "000" };
+    private static readonly string[] VariantChecks = { "1110", "1170", "100", "000" };
     private static readonly string[] MapSteps =
     {
         "1110", "1170", "100", "110", "120", "130", "140", "150", "160",
-        "150", "140", "130", "120", "110", "100", "200", "000"
+        "150", "140", "130", "120", "110", "100", "000"
     };
     private static readonly string[] DividerSteps =
     {
@@ -42,14 +42,14 @@ public sealed partial class TrioProbe
         "1212", "1202", "1182", "172", "1172",
         "1112", "0112", "1112", "1172",
         "102", "101", "100", "101", "102", "112", "122", "132", "142", "152", "162",
-        "262", "062", "262", "102", "202", "002", "001", "000"
+        "062", "102", "002", "001", "000"
     };
     // After the ordinary walk, exercise both directions across each boundary.
     // Page 0 is collapsed. Button-only actions must leave the wire and both configurations unchanged.
     private static readonly (string State, string Row, string Input, int Page)[] BrowserSteps =
     {
-        ("003", Divider, "<", 0), ("000", Divider, ">", 0), ("200", Variant, "<", 0), ("100", Variant, "<", 0),
-        ("160", Extra, "<", 0), ("100", Extra, ">", 0), ("200", Variant, ">", 0), ("000", Variant, ">", 0),
+        ("003", Divider, "<", 0), ("000", Divider, ">", 0), ("100", Variant, "<", 0),
+        ("160", Extra, "<", 0), ("100", Extra, ">", 0), ("000", Variant, ">", 0),
         ("1110", Variant, ">", 0), ("1170", Variant, ">", 0),
         ("1170", null, "open", 1), ("1230", Manual, "<", 2), ("1170", Manual, ">", 1),
         ("1170", null, "next", 2), ("1170", null, "next", 1),
@@ -58,16 +58,16 @@ public sealed partial class TrioProbe
         ("1230", null, "open", 2), ("1210", Manual, "<", 1), ("1210", null, "next", 2),
         ("1230", null, "pick6", 0), ("1230", null, "open", 2),
         ("1110", Variant, "<", 0), ("1230", Variant, ">", 0), ("1230", null, "open", 2),
-        ("100", Variant, ">", 0), ("200", Variant, ">", 0), ("000", Variant, ">", 0),
+        ("100", Variant, ">", 0), ("000", Variant, ">", 0),
         ("1110", Variant, ">", 0), ("1230", Variant, ">", 0), ("1230", null, "open", 2),
         ("1230", null, "next", 1), ("1170", null, "pick1", 0), ("100", Variant, ">", 0),
-        ("200", Variant, ">", 0), ("000", Variant, ">", 0)
+        ("000", Variant, ">", 0)
     };
 
     private static int[] MapValues(string code) => new[] { code[0] - '0',
         Convert.ToInt32(code.Substring(1, code.Length - 2), 10), code[code.Length - 1] - '0' };
     private static int MapVariant(int mode, int room) =>
-        mode == 2 ? 4 : mode != 1 ? 0 : room == 11 ? 1 : room >= 7 ? 2 : 3;
+        mode != 1 ? 0 : room == 11 ? 1 : room >= 7 ? 2 : 3;
 
     // Some layout changes write Room first and then Mode. Other settings must stay unchanged.
     private static string[] MapChanges(int[] from, int[] to) => new[] { 1, 0, 2 }
@@ -144,9 +144,6 @@ public sealed partial class TrioProbe
         var notes = records.Where(s => s.StartsWith("D\t", StringComparison.Ordinal)).Select(s => s.Substring(2)).ToArray();
         if (!visible.SequenceEqual(notes.Select(Displayed)))
             return false;
-        if (mode == 2)
-            return notes.SequenceEqual(new[] { ChineseText("rooms.host-note"), ChineseText("rooms.host-missing"),
-                "BepInEx/config/RatLab/Layouts/Practice.room" });
         if (mode == 1 && room >= 7)
             return notes.SequenceEqual(new[] { ChineseText(ReorderKey(room) + "-note"),
                 ChineseText("rooms.reorder-rules"), ChineseText("rooms.reorder-settings") });
@@ -303,7 +300,7 @@ public sealed partial class TrioProbe
             Log($"map stage={stage} mode={mode} room={room} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is >= 3 and <= 9) ||
-                (roles && tasks && next is 1 or 2 or 4 or >= 6 and <= 21 or 26 or 28 or 36 or 37 or 55 or 56 or 64 or 68))
+                (roles && tasks && next is 1 or 2 or >= 5 and <= 20 or 25 or 27 or 35 or 49 or 50 or 58 or 62))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);

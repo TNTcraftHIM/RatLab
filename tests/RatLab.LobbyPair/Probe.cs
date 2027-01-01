@@ -19,7 +19,6 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.config", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.advanced", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.qol", BepInDependency.DependencyFlags.SoftDependency)]
-[BepInDependency("ratlab.maploader", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.rooms", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {

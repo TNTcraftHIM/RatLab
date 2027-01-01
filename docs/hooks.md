@@ -178,18 +178,16 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 ## 地图扩展接入点
 
-按签名区分 `SoundOcclusionManager.GetOcclusionForPoint` 的两个重载，跨插件接入同一签名只算一个目标。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。核心插件的补丁统计不包含 MapLoader 和 Rooms。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
+按签名区分 `SoundOcclusionManager.GetOcclusionForPoint` 的两个重载，跨插件接入同一签名只算一个目标。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。核心插件的补丁统计不包含 Rooms。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
 
 | 源码 | 原版或 NGO 入口 | 核对内容 |
 | --- | --- | --- |
-| [Map](../extensions/RatLab.MapLoader/Map.cs) | `GameManager.InitLevel` 后缀 | 仅房主挂接任务、星级和笼位变更。在 `LateUpdate` 生成快照 |
-| [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) | `GameManager.StartLoadLevelClientRpc` 后缀及转译、`GoToScoreScreenClientRpc` 转译 | 每次加载只选一次图。原班成员缺回执时可补发原提议，自带图沿用已校验的字节。只包装开局和计分的过场，防止上一局回调重开遮罩 |
+| [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) | `GameManager.StartLoadLevelClientRpc` 后缀及转译、`GoToScoreScreenClientRpc` 转译 | 每次加载只选一次图。原班成员缺回执时可补发原提议。只包装开局和计分的过场，防止上一局回调重开遮罩 |
 | 同上 | `SceneManager_HostLoadCompleted`、`LevelStartClientRpc` 各前缀和终结器，`InitializeWorld` 前缀 | 房主复核连接和回执，先执行 `Priority.First` 的地图决定，再进入原生抽签。识别确认前回退和生效后异常返厅 |
 | 同上 | `FinishLoadLevelClientRpc`、`ReturnToLobby`、`ReturnToLobbyClientRpc` 各前缀 | 等齐建图回执后放行，返厅撤回当前加载遮罩和地图 |
-| [BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) | `GetRatSpawnPoint`、`GetChefSpawnPoint` 前缀，`PickGoals` 前缀及终结器，`GetPickableGoals` 后缀 | 自带图接管出生点查询，目标限定为服务铃和厨房水槽。其他餐厅布局保留原生抽题 |
-| 同上 | `GameManager.InitLevel`、`PlayerController.CanControlCharacter`、`PlayerController.Update` 后缀 | 放置并回执，遮罩消失且获放行后恢复控制。自带图另查越界送回。环廊餐厅移动原 `ChefSpawn`，仍由原版查询出生点、生成角色和抽题 |
+| [BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) | `GameManager.InitLevel`、`PlayerController.CanControlCharacter` 后缀 | 放置并回执，遮罩消失且获放行后恢复控制。环廊餐厅移动原 `ChefSpawn`，仍由原版查询出生点、生成角色和抽题 |
 | 同上 | `UnlockSteamAchievement`、`UnlockHat` 前缀 | 地图生效期间暂停原版成就和帽子解锁，含结算页 |
-| [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) | `PlanElement.GetGoalText`、`GameScreen.InitializePlanElements` 后缀，`PlanElement.Update` 和 `GameScreen.ShowGoalCompletedMessage` 各前后缀 | 自带图用房区字母标出铃和水槽。扩建时区分原房与新增房间。服务铃、割面粉袋与抽纸的地点行查 [`NativeDispatch.AlternateStation`](architecture.md#跟随原餐厅的布局)。若客机在初始化后才完成重排，刷新任务卡和短清单 |
+| [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) | `PlanElement.GetGoalText`、`GameScreen.InitializePlanElements` 后缀，`PlanElement.Update` 前后缀 | 扩建时区分原房与新增房间。服务铃、割面粉袋与抽纸的地点行查 [`NativeDispatch.AlternateStation`](architecture.md#跟随原餐厅的布局)。若客机在初始化后才完成重排，刷新任务卡和短清单 |
 | [NativeCurtains](../extensions/RatLab.Rooms/NativeCurtains.cs) | `GameManager.InitLevel` 前缀 | 在餐厅加载时从原遮挡表移出三扇窗的帘布，返厅或卸载场景时恢复 |
 | [SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) | `DirectionPostit.ResetText` 后缀 | 只在后场房间对调时重绘西侧和南侧两张固定路标，避免语言切换后仍保留旧文字 |
 | [NativeAnnex](../extensions/RatLab.Rooms/NativeAnnex.cs) | `SoundOcclusionManager.GetOcclusionForPoint` 两个重载前缀 | 扩建房间、三门配货间与环廊餐厅内的声源或听者按实际隔墙检查遮挡。其他位置沿用原声学网格 |

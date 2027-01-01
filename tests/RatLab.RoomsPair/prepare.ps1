@@ -11,7 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-# The same complete archive supplies the four core plugins, MapLoader and Rooms.
+# The same complete archive supplies the four core plugins and Rooms.
 $pair = "$PSScriptRoot/../RatLab.LocalPair"
 if ($CheckPackage) {
     $digest = & "$pair/prepare.ps1" -Package $Package -CheckPackage

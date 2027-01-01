@@ -87,19 +87,6 @@ def layouts(files):
     if last != int(limit):
         yield f"{ROUTE}: LastRoom is {limit}, but ManualMaps goes up to {last}"
 
-    # The host file is a mode, not a seventh entry in the random restaurant pool.
-    plugin, sync = ROOMS + "RoomsPlugin.cs", ROOMS + "RoomSync.cs"
-    for path, required in (
-        (plugin, "BepInDependency(Map.Id, Map.Version)"),
-        (plugin, "HostDrawing => Variant.Host"),
-        (plugin, "selected == Variant.Host ? HostDrawing : Restaurant"),
-        (plugin, "IGoalOverride.Active => BranchRound.OwnsStations"),
-        (sync, "RoomTemplates.TryHostMap("),
-        (sync, "RoomTemplates.TryHostBytes("),
-    ):
-        if required not in files[path]:
-            yield f"{path}: host drawing registration is missing {required}"
-
     # Without Draw the Tab map shows the original restaurant. Without Reset the changes stay for the next round.
     for path, code in files.items():
         if path.startswith(ROOMS + "Native") and re.search(r"\bconst int Layout =", code):
@@ -213,10 +200,6 @@ class Registration(unittest.TestCase):
             (SPOTS, "EastRamp => Layout is 15 or 16", "EastRamp => Layout is 16", SPOTS, "layout 15"),
             (ROUTE, '(23, 32, 24, "rooms.unfinished-layout")', '(24, 32, 24, "rooms.unfinished-layout")', ROUTE, "LastRoom"),
             (REORDER, "NativeMirrorHall.Reset();", "", REORDER, "NativeMirrorHall.Reset"),
-            (ROOMS + "RoomsPlugin.cs", "HostDrawing => Variant.Host", "HostDrawing => Variant.Manual",
-             ROOMS + "RoomsPlugin.cs", "host drawing"),
-            (ROOMS + "RoomSync.cs", "RoomTemplates.TryHostBytes(", "RoomTemplates.TryHostMap(",
-             ROOMS + "RoomSync.cs", "TryHostBytes"),
             (TASKS, "Toilets or Heist or Relight or Paper ||", "Toilets or Heist or Paper ||", TASKS, "ServiceTask.Relight"),
             (book, "Ovens or ServiceTask.Heist => NextRoom", "Ovens => NextRoom", book, "Place"),
             (ADVANCED + "Rules/Roster.cs", "Tarot = 14", "Tarot = 14, Baker = 15", HUD, "Job.Baker"),

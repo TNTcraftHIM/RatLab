@@ -23,12 +23,7 @@
     <Compile Include="../../src/RatLab.Advanced/Roles/IRoleWire.cs;../../src/RatLab.Advanced/Roles/RoleSheet.cs;../../src/RatLab.Advanced/Roles/RoleGate.cs;../../src/RatLab.Advanced/Roles/RoleClock.cs;../../src/RatLab.Advanced/Roles/RoleLife.cs;../../src/RatLab.Advanced/Roles/RoleRun.cs;../../src/RatLab.Advanced/Roles/RoleStage.cs;../../src/RatLab.Advanced/Roles/RoleAim.cs"
              Link="Roles/%(Filename)%(Extension)" />
     <Compile Include="../../src/RatLab.API/Round.cs;../../src/RatLab.API/IGoalOverride.cs" Link="Network/%(Filename)%(Extension)" />
-    <Compile Include="../../extensions/RatLab.MapLoader/Map.cs" Link="MapLoader/Map.cs" />
-    <Compile Include="../../extensions/RatLab.MapLoader/RoomLayout.cs" Link="MapLoader/RoomLayout.cs" />
-    <Compile Include="../../extensions/RatLab.MapLoader/RoomFile.cs" Link="MapLoader/RoomFile.cs" />
     <Compile Include="../../extensions/RatLab.Rooms/NativeShortcutRoute.cs" Link="Rooms/NativeShortcutRoute.cs" />
-    <Compile Include="../../extensions/RatLab.Rooms/RoomPlan.cs" Link="Rooms/RoomPlan.cs" />
-    <Compile Include="../../extensions/RatLab.Rooms/RoomTemplates.cs" Link="Rooms/RoomTemplates.cs" />
     <Compile Include="../../extensions/RatLab.Rooms/StormClock.cs" Link="Rooms/StormClock.cs" />
     <Compile Include="../../src/RatLab.API/Caption.cs" Link="Network/Caption.cs" />
     <Compile Include="../../src/RatLab.API/TextTable.cs" Link="Network/TextTable.cs" />

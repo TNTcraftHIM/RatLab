@@ -4,33 +4,33 @@
 
 Steam 版 Rat Game · Windows x64 · 游戏 Build 27255890
 
-**全员使用同一批的六个插件。** 早先的五插件包和六插件试玩包都用过 1.0.0。大厅 **F8 → 玩家** 能核对上报的版本，同号混装仍可能显示一致。使用完整包时，请和房主比对 ZIP 的 SHA-256。房主若提供离线核对页，请共用同一份，逐台核对六个 DLL。
+**房主和客机都需要同一批的五个插件。** 进大厅后按 **F8 → 玩家**，点名字核对每人的版本。
 
 ## 每台电脑装一次
 
 全员退出游戏。在 Steam 浏览 Rat Game 本地文件，找到 `Rat Game.exe`。已有 Rat Lab 或加载器，先看[更新](#排查停用与回退)。
 
-**每台电脑只选一种安装方式。** 本地候选请用房主提供的同批文件。公开后可从 [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载含加载器的完整包。手动安装 Nexus 或 Thunderstore 的插件包之前，先装 [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)（Windows x64）。选 `BepInEx_win_x64_5.4.23.5.zip`，解压到 `Rat Game.exe` 所在目录。
+**每台电脑只选一种安装方式。** 从 [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载的完整包自带加载器，解压就能用。手动安装 Nexus 或 Thunderstore 的插件包之前，先装 [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)（Windows x64）。选 `BepInEx_win_x64_5.4.23.5.zip`，解压到 `Rat Game.exe` 所在目录。
 
 | 拿到的包 | 手动安装 |
 | --- | --- |
-| 完整包（`RatLab-v1.0.0-WithMaps.zip`） | 共 31 项，含加载器、六个插件和许可等附件。首次安装整包解压到 `Rat Game.exe` 所在目录。检查 `winhttp.dll` 与 `Rat Game.exe` 同层。不要把整包装进 `plugins` |
+| 完整包（`RatLab-v1.0.0-WithMaps.zip`） | 共 30 项，含加载器、五个插件和许可等附件。首次安装整包解压到 `Rat Game.exe` 所在目录。检查 `winhttp.dll` 与 `Rat Game.exe` 同层。不要把整包装进 `plugins` |
 | Nexus 插件包 | 将包内 `BepInEx` 文件夹合并到 `Rat Game.exe` 所在目录 |
-| Thunderstore 插件包 | 把包内 `plugins` 文件夹中的六个 DLL 放入游戏目录的 `BepInEx/plugins/` |
+| Thunderstore 插件包 | 把包内 `plugins` 文件夹中的五个 DLL 放入游戏目录的 `BepInEx/plugins/` |
 
 Thunderstore 的管理器依赖为 `BepInEx-BepInExPack-5.4.2305`。使用管理器时不要再手动装一份。
 
-手动安装时，检查 `BepInEx/plugins/` 和子目录，以下六个文件应各有一份。**即使只玩内置地图，Rooms 也需要同批的 MapLoader。**
+手动安装时，检查 `BepInEx/plugins/` 和子目录，以下五个文件应各有一份。**从旧版升级时，若有 `RatLab.MapLoader.dll`，请在退出游戏后将它移到游戏目录外。** 保留加载器和其他模组。
 
 | 管什么 | 文件 |
 | --- | --- |
 | 大厅上报和设置 | `RatLab.API.dll`、`RatLab.Config.dll` |
 | 人数、开笼、职业和任务 | `RatLab.QoL.dll`、`RatLab.Advanced.dll` |
-| 地图 | `RatLab.MapLoader.dll`、`RatLab.Rooms.dll` |
+| 地图 | `RatLab.Rooms.dll` |
 
-Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含加载器。完整包的 `RatLab-Docs/` 中只有 `BepInEx-changelog.txt`（原厂变更记录）、`LICENSE.txt`（项目许可）、`THIRD-PARTY-NOTICES.txt`（第三方声明）和 `UnityDoorstop-4.5.0-source.zip`（附带源码，无需解压）。
+Nexus 和 Thunderstore 的插件包都含五个插件、说明和许可，不含加载器。完整包的 `RatLab-Docs/` 中只有 `BepInEx-changelog.txt`（原厂变更记录）、`LICENSE.txt`（项目许可）、`THIRD-PARTY-NOTICES.txt`（第三方声明）和 `UnityDoorstop-4.5.0-source.zip`（附带源码，无需解压）。
 
-安装包不含本指南和单人练习房。职业和地图在 GitHub 上看[职业手册](guide/roles.zh-CN.md)和[地图手册](guide/maps.zh-CN.md)。
+安装包不含本指南和单人练习房。正式版只支持内置地图。职业和地图在 GitHub 上看[职业手册](guide/roles.zh-CN.md)和[地图手册](guide/maps.zh-CN.md)。
 
 跨电脑 Steam 联机、管理器安装和满房体验都还没测。
 
@@ -50,7 +50,7 @@ Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含
 - **想挑技能。** 按 **F8**，打开「老鼠」或「厨师」页。左边名单上的开关决定能否抽到，点名字在右边调参数。默认全开。
 - **只想玩一样。** 保留原版任务清单就关「任务异化」，保留原版角色就关「职业对抗」。两种开法都可以单独关闭「[厨师可破坏进度](#破坏进度)」。
 - **两人试猜碗。** 保持「职业对抗」开启。「老鼠」页只开塔罗师，「厨师」页只开赌徒。厨师空手按住**左 Shift** 看范围，松开后光圈留在原地。鼠可以趁亮跑出去。想试猜碗就留在圈里，等圈灭被选中后松开方向键或让摇杆回中。厨师默认有 6 秒对准一只碗按 **E**。揭对后松开 **E**，等碗放下，在 2 秒内对准鼠再按 **E** 抓住它。
-- **想换路线。** 在 **F8 → 地图 → 餐厅布局** 选「随机大改」，每局从六张图里抽一张。想指定地图就选「手选地图」。有作者提供的 `.room` 文件，可试[房主自带图](#房主自带图)。
+- **想换路线。** 在 **F8 → 地图 → 餐厅布局** 选「随机大改」，每局从六张图里抽一张。想指定地图就选「手选地图」。
 
 **开场介绍**　勾选「下次不再提醒」后，下局会跳过原版开场。想恢复，在「选项」里取消勾选「跳过开场」。职业局每局仍会显示本人的职业和按键。
 
@@ -76,7 +76,7 @@ Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含
 | 未上报 | 该项没有出现在对方的清单里，可能是清单过长 |
 | 未检测到 | 尚未收到可比较的报告 |
 
-清单过长时优先保留实际加载的六个随包插件，本机会显示略去的数量。报告只反映各端自行上报的模块和版本。
+清单过长时优先保留实际加载的五个随包插件，本机会显示略去的数量。报告只反映各端自行上报的模块和版本。
 
 大厅的联机频道是 `ratlab.lobby.4`。若一直显示「等待房主同步设置」，先核对双方的 API 和 Config 是否来自同一批插件。若只缺部分设置，请向房主确认。
 
@@ -91,7 +91,7 @@ Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含
 
 ## 职业与任务
 
-原版餐厅里有四种开法，扩建、隔断和重排图也算原版餐厅。[房主自带图](#房主自带图)有自己的两项目标。
+原版餐厅里有四种开法，扩建、隔断和重排图也算原版餐厅。
 
 | 职业对抗 | 任务异化 | 本局怎么玩 |
 | --- | --- | --- |
@@ -191,7 +191,7 @@ Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含
 
 房主在大厅按 **F8 → 地图**，调整「餐厅布局」和「桌间隔断」。客机自动跟随。地图频道为 `ratlab.rooms.7.1.0.0`。
 
-扩建、重排、隔断或房主自带图生效的对局不解锁成就或帽子。
+扩建、重排或隔断生效的对局不解锁成就或帽子。
 
 职业、任务异化或任何地图玩法生效后，都不能中途加入，掉线的人本局也回不来。请等房主返厅再加入。
 
@@ -240,14 +240,6 @@ Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含
 **抽到三门配货间时的服务铃**　开启「任务异化 → 随机任务点」后，只有服务铃抽到办公室时，才改放在配货间北侧货架的下层。电话和戒指盒仍按各自的抽签结果摆放。任务揭晓后按 **Tab** 核对地点。
 
 人数或主题不符，或开局前未收齐同版地图确认时，房主会看到「这张图没能启用，本局用原版餐厅」。职业和任务照常按房主预设和版本核对结果生效。地图确认后建图失败会返厅。
-
-### 房主自带图
-
-**2～4 人，含一名真人厨师。** 鼠队要连续敲响服务铃、让水槽溢水，先后不限。这一局暂停职业对抗和任务异化，切回内置餐厅后沿用原预设。
-
-1. 房主从作者处取得一张兼容的 `.room` 图纸，也可打开[双折样例](../examples/TwinTurns/Practice.room)，点 **Download raw file** 下载。文件须为 UTF-8，最多 1024 字节。
-2. 先备份同名旧图。房主把文件存为 `BepInEx/config/RatLab/Layouts/Practice.room`。使用管理器时，在当前配置档的 BepInEx 配置目录下放 `RatLab/Layouts/Practice.room`。
-3. 进大厅选 **F8 → 地图 → 餐厅布局 → 房主自带图**。开局时房主读一次图纸，客机自动在内存中接收，无需复制。换图在下局生效。文件缺失或无效时，本局保留原版餐厅。
 
 ## 职业对抗
 
@@ -657,12 +649,12 @@ Nexus 和 Thunderstore 的插件包都含六个插件、说明和许可，不含
 
 ## 排查、停用与回退
 
-- **找不到菜单或玩法**　先检查 `BepInEx/LogOutput.log` 是否加载了 1.0.0 的 API 和 Config。缺玩法时再核对 QoL、Advanced、MapLoader 和 Rooms。只换了一部分文件时，对不上的插件不会启用，`Player.log` 或 `LogOutput.log` 会写明哪个旧。把六个 DLL 一起换成与房主同批的版本。不要把旧版插件备份留在 `plugins` 的子目录里。
-- **地图没变**　核对开局人数、主题、各端地图插件版本和房主的「餐厅布局」「桌间隔断」设置。选了[房主自带图](#房主自带图)，还要在房主电脑上检查图纸路径和内容。房主看到「本局沿用原版角色和任务」时，先让提示里的人换上同版插件，返厅再开一局。
+- **找不到菜单或玩法**　先检查 `BepInEx/LogOutput.log` 是否加载了 1.0.0 的 API 和 Config。缺玩法时再核对 QoL、Advanced 或 Rooms。只换了一部分文件时，对不上的插件不会启用，`Player.log` 或 `LogOutput.log` 会写明哪个旧。把五个 DLL 换成同一版就好。不要把旧版插件备份留在 `plugins` 的子目录里。
+- **地图没变**　核对开局人数、主题、各端地图插件版本和房主的「餐厅布局」「桌间隔断」设置。房主看到「本局沿用原版角色和任务」时，先让提示里的人换上同版插件，返厅再开一局。
 - **黑屏或卡住**　重启前在本机保存 `BepInEx/LogOutput.log` 和 `Player.log`。请在 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈，或在你下载的页面留言。写明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
 - **只在退出游戏时报错**　原版也可能遇到。在 Steam 库中右键 Rat Game，打开「属性 → 通用 → 启动选项」，加上 `-force-d3d11` 后重启游戏试试。没改善就删掉这个参数。
-- **停用**　退出游戏，手动安装的用户将六个 Rat Lab 插件一起移出游戏目录，管理器用户在对应配置中停用。保留加载器和其他模组。只想停用职业和任务，房主可直接在大厅关掉两个开关。
-- **更新**　全员退出游戏，备份 `BepInEx/config/` 里 `ratlab.` 开头的文件和个人图纸。无论从 0.0.62 还是早先的 1.0.0 试玩包升级，全员都要换成同一份候选包。使用管理器时，在原配置档里更新。
-- **手动更新**　检查 `BepInEx/plugins/` 和子目录，把所有旧版 Rat Lab DLL 移到游戏目录外备份，保留加载器和其他模组。装入本批全部六个 DLL，包括新版 `RatLab.MapLoader.dll`。已装 BepInEx 5.4.23.5 Windows x64 时无需覆盖加载器。整包覆盖前请备份改过的 `doorstop_config.ini`。
+- **停用**　退出游戏，手动安装的用户将五个 Rat Lab 插件一起移出游戏目录，管理器用户在对应配置中停用。保留加载器和其他模组。只想停用职业和任务，房主可直接在大厅关掉两个开关。
+- **更新**　全员一起换。退出游戏，先把 Rat Lab 插件和 `BepInEx/config/` 里 `ratlab.` 开头的文件备份到游戏目录外。用管理器安装的，在原配置档里更新。检查 `plugins` 及子目录，若仍有旧版 `RatLab.MapLoader.dll`，将它移到游戏目录外，保留其他模组。
+- **手动更新**　已装 BepInEx 5.4.23.5 Windows x64 时，替换 `BepInEx/plugins/` 下的五个 Rat Lab DLL。整包覆盖会替换加载器，改过游戏目录里的 `doorstop_config.ini` 要先备份它。
 - **早期测试版**　检查 `plugins` 和子目录，把旧版 `RatLab.dll`、`RatLab.Multiplayer.dll` 和重复的 Rat Lab 插件移到游戏目录外。用过独立人数插件的，重新设置人数上限。旧版 `RatLab-Docs/` 里的说明可能过时，以 GitHub 上的同版说明为准。
-- **回退或恢复默认**　回退前先移出本批六个 DLL，再整套换回旧插件和对应配置。只想用新版默认值，先把 `BepInEx/config/` 里 `ratlab.` 开头的文件移到游戏目录外再启动。
+- **回退或恢复默认**　回退时整套换回旧插件和对应配置。只想用新版默认值，先把 `BepInEx/config/` 里 `ratlab.` 开头的文件移到游戏目录外再启动。

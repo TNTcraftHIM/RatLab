@@ -1,6 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../../src/RatLab.API/RatLab.API.csproj" Private="false" />
-    <Compile Remove="Example/**/*.cs" />
-  </ItemGroup>
-</Project>

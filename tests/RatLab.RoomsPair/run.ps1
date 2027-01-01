@@ -26,7 +26,7 @@ if (!$version -or $manifest.scope -cne 'RatLab.RoomsPair' -or $manifest.pluginVe
     $manifest.hashes['Rat Game_Data/Managed/Assembly-CSharp.dll'] -ne '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
     throw 'Unexpected rooms fixture or game version.'
 }
-$plugins = @('API','Config','Advanced','QoL','MapLoader','Rooms','RoomsPair') | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
+$plugins = @('API','Config','Advanced','QoL','Rooms','RoomsPair') | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
 if ($manifest.withoutAdvanced -isnot [bool] -or $manifest.withoutAdvanced -ne ($Scenario -eq 'MapsOnly')) {
     throw 'MapsOnly requires a fresh -WithoutAdvanced fixture. All other scenarios require the complete package.'
 }

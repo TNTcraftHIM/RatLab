@@ -1,4 +1,4 @@
-"""Stage and verify one complete six-plugin release before publishing it."""
+"""Stage and verify one complete five-plugin release before publishing it."""
 import json
 import re
 import struct
@@ -30,7 +30,7 @@ def includes_notices(version):
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".artifacts"
 DIST = ARTIFACTS / "dist"
-PLUGINS = ("API", "Config", "QoL", "Advanced", "MapLoader", "Rooms")
+PLUGINS = ("API", "Config", "QoL", "Advanced", "Rooms")
 PROPS = ElementTree.parse(ROOT / "Directory.Build.props")
 VERSION = PROPS.findtext(".//Version")
 MATCH_PREFIX = "ratlab.advanced."
@@ -483,7 +483,7 @@ def build():
     for module in PLUGINS:
         filename = f"RatLab.{module}.dll"
         folder = ARTIFACTS / "plugins"
-        if module in ("MapLoader", "Rooms"):
+        if module == "Rooms":
             folder = ROOT / "extensions" / f"RatLab.{module}" / "bin/Release/netstandard2.1"
         entries["BepInEx/plugins/" + filename] = read_plugin(folder / filename)
     check_plugin_revisions(entries)

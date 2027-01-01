@@ -56,7 +56,7 @@ function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
     $paired = $Scenario -cin 'Cards','Props','Spirit','Angel','Care','LastDraw','Duel'
     $root = if ($Scenario -ceq 'Rush') { "$PSScriptRoot/../RatLab.RushTrio" } else { $PSScriptRoot }
     $extensions = @()
-    if ($join) { $extensions = $RatLabMapModules }
+    if ($join) { $extensions = @('RatLab.Rooms') }
     return @{
         id = if ($GuestChef) { 'RushGuest' } else { $Scenario }
         extensions = $extensions

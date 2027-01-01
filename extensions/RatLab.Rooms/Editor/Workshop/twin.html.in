@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>地窖双廊 · Cellar Split</title>
+<title>双闸回廊 · Twin Locks</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#173630;--mute:#42685f;--line:#c5cbbd;--red:#af381d;--blue:#245995;--cream:#fffaf0}
@@ -71,34 +71,34 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:2px 5px;background:va
       <p id="detail"></p>
     </article>
   </section>
-  <footer><p id="load"></p><a id="keys" href="00-从这里开始 Start here.html"></a></footer>
+  <footer><p id="load"></p><div class="keys" id="keys"></div></footer>
 </main>
 <script id="routes">
 "use strict";
 const $ = id => document.getElementById(id);
 const paths = /* paths */;
 const cn = {
-  title:"地窖双廊", alt:"English", subtitle:"从 A2 鼠窝出发，敲响 E1 服务铃，让 D4 水槽溢水。先后不限。",
-  tabs:["去敲铃","开水阀","从铃到水槽","送笼"], labels:["鼠窝","服务铃","水槽","鼠笼"], legend:["实墙","厨门","鼠洞"],
-  heads:["北门被守时","从窝到水槽","穿洞还是绕行","抱鼠回笼"],
-  choices:["守住 C1–D1，改走中间的鼠洞。","比较鼠洞路线和只走厨门的路线。","从 E1 向南穿洞。厨师要绕过右侧的房门。","从水槽或服务铃走到 F3，沿路只走厨门。"],
-  routes:[["无人守门","守 C1–D1"],["从中间穿洞","南侧厨门"],["鼠","厨师"],["从水槽出发","从铃出发"]],
-  notes:["试着把守门位置换成 D3–D4。","两条路都是五步。","一步跨一格，跳跃和交互另需时间。","试走时注意转弯和门边碰撞。"],
-  count:n=>n+" 步", load:"房主将原图放到 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>。2～4 人，含一名真人厨师。大厅选择 F8 → 地图 → 餐厅布局 → 房主自带图。",
-  back:"返回地图工坊"
+  title:"双闸回廊", alt:"English", subtitle:"从 A2 出发，连续敲响服务铃，再让水槽溢水。也可以反过来，先开水再赶去敲铃。",
+  tabs:["找服务铃","开水阀","穿双闸","救同伴"], labels:["起点","服务铃","水槽","鼠笼"], legend:["实墙","普通门","鼠洞","食物"],
+  heads:["铃在北端，选哪条走廊？","水槽前还可以改道","近路快两格","看厨师守哪一边"],
+  choices:["从 E2 钻洞能甩开跟来的厨师。厨师若已在 E2 等你，就走北廊，路程一样长。","穿 C2 的洞后，留意 D3 的动静。E3 有人时，从 D3 向南进 D4，走普通门到水槽，仍是六格。","铃响后，沿 E 列从北到南穿过两个鼠洞。厨师进不了洞，可以沿 F 列绕到水槽，也能提前守在中间的 E2。","从 E2 进 F2 再南下，或沿第三排从西面靠近 F3。厨师守在一侧时，就从另一侧进。"],
+  routes:[["内廊穿洞","北边绕行"],["中央切入","南边外廊"],["老鼠穿洞","厨师绕笼"],["从北边进","从西边进"]],
+  notes:["E1 在 C 区。面向北墙跳上矮桌，按原版提示重复敲响服务铃。","E4 在 H 区。面向南墙，先从西侧踩上矮凳，再跳上台面，打开水阀并等水溢出。","两条线可反向走。先开水再赴铃位，可以利用水槽蓄水的时间。格数表示相邻格之间的移动次数，未计跳跃和操作。","这是鼠笼的路线练习。单人场可按 V 切厨师，从 F3 经 F2 去 E2 抓陪练鼠，再原路送回。"],
+  count:n=>n+" 格", load:"全员安装同一份完整包。选原版餐厅对抗，2～4 人含一名真人厨师。房主按 F8，打开“地图”页。“地图来源”选“自制地图”，“拼房地图”选“双闸回廊”。挑战期间不分职业，固定两项任务，切回餐厅后沿用原设置。改图后，由房主放到 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>，改选“房主自带图”。单人练习另用 <code>Layouts/Practice.room</code>。",
+  controls:["读图","重练","放大地图","显隐地图","切换角色","随机地图"]
 };
 const en = {
-  title:"Cellar Split", alt:"中文", subtitle:"Start at the nest in A2. Ring the bell in E1 and overflow the sink in D4, in either order.",
-  tabs:["Bell","Sink","Bell to sink","Cage run"], labels:["Nest","Bell","Sink","Cage"], legend:["Wall","Door","Rat hole"],
-  heads:["Guard the north door","Nest to sink","Through the hole or around it","Carry a rat to the cage"],
-  choices:["Guard C1–D1 to force a detour through the middle.","Compare the rat holes with the door-only route.","Head south through the hole at E1. The chef goes around through the doors on the right.","Take a door-only route to F3 from either station."],
-  routes:[["No guard","Guard C1–D1"],["Middle holes","South doors"],["Rat","Chef"],["From sink","From bell"]],
-  notes:["Try guarding D3–D4 instead.","Each route takes five moves.","One move crosses one cell. Jumps and interactions take extra time.","Check turns and door collisions during play."],
-  count:n=>n+" moves", load:"The host saves the original at <code>BepInEx/config/RatLab/Layouts/Practice.room</code>. For 2–4 players with one human chef, select F8 → Maps → Restaurant layout → Host drawing.",
-  back:"Back to the map workshop"
+  title:"Twin Locks", alt:"简体中文", subtitle:"Start at A2. Ring the service bell repeatedly and overflow the sink. Try opening the tap first to make the most of the filling time.",
+  tabs:["Service bell","Turn on the tap","Two locks","Rescue"], labels:["Nest","Bell","Sink","Cage"], legend:["Wall","Door","Rat hole","Food"],
+  heads:["Two ways to the bell","One last turn before the sink","A two-cell lead","Which way is the chef facing?"],
+  choices:["Take the hole at E2 to shake a pursuer. If the chef is already waiting at E2, use the north hall. The two routes are equally short.","Slip through at C2, then check E3 from D3. If the chef is guarding the hole, turn south at D3 and use the door at D4 instead. The trip still takes six moves.","Follow column E through both rat holes. The chef has to go around via F3, but can also wait in the middle at E2.","Turn south at F2 to reach the cage from the north, or take the third row in from the west. If the chef guards one approach, try the other."],
+  routes:[["Inner hall and hole","North hall"],["Middle crossing","South hall"],["Rat shortcut","Chef detour"],["From the north","From the west"]],
+  notes:["E1 is in Zone C. Face north and jump onto the low table. Follow the game prompt to ring the bell repeatedly.","E4 is in Zone H. Face south. Jump onto the stool on the west side, then onto the counter. Turn on the tap and wait for the water to overflow.","Try the reverse trip while the sink fills. One move crosses one cell boundary. Jumps and interactions take extra time.","Practice the cage route solo. Press V to play as the chef. Walk from F3 via F2 to E2, pick up the training rat and carry it back."],
+  count:n=>n+" moves", load:"Everyone installs the same full package. Choose Restaurant Versus for 2–4 players, including one human chef. The host presses F8, opens the Maps tab and sets Map source to Custom maps and Room map to Twin Locks. Challenges use two fixed tasks and no roles. Your restaurant settings stay saved. For an edited map, the host saves <code>BepInEx/config/RatLab/Layouts/Practice.room</code> and selects Host drawing. Solo practice reads <code>Layouts/Practice.room</code>.",
+  controls:["Read map","Restart","Expand map","Toggle map","Switch role","Random map"]
 };
 // 从浏览器语言起步，除中文以外都用英文。
-let lang = /^zh\b/i.test(navigator.language) ? cn : en, pick = 0;
+let lang = /^zh\b/i.test(navigator.language) ? cn : en, pick = 2;
 function renderMap(){
   lang.labels.forEach((title,i)=>$("station"+i).textContent=title);
   paths.forEach((_,i)=>$("pair"+i).style.display=i===pick?"inline":"none");
@@ -109,11 +109,11 @@ function render(){
   $("language").textContent=lang.alt;
   for(const key of ["title","subtitle"]) $(key).textContent=lang[key];
   lang.tabs.forEach((name,i)=>{ $("r"+i).textContent=name; $("r"+i).setAttribute("aria-pressed",String(i===pick)); });
-  $("legend").innerHTML=lang.legend.map((name,i)=>'<span><i class="'+["wall","door","hole"][i]+'"></i>'+name+'</span>').join("");
+  $("legend").innerHTML=lang.legend.map((name,i)=>'<span><i class="'+["wall","door","hole","food"][i]+'"></i>'+name+'</span>').join("");
   $("headline").textContent=lang.heads[pick]; $("choice").textContent=lang.choices[pick]; $("detail").textContent=lang.notes[pick];
   paths[pick].forEach((p,r)=>$(r?"second":"first").innerHTML='<div class="top"><b>'+lang.routes[pick][r]+'</b><span class="count">'+lang.count(p.length-1)+'</span></div><div class="path">'+p.join(" → ")+'</div>');
   $("load").innerHTML=lang.load;
-  $("keys").textContent=lang.back;
+  $("keys").innerHTML=["&#92;","R","Tab","Y","V","G"].map((key,i)=>'<span><kbd>'+key+'</kbd> '+lang.controls[i]+'</span>').join("");
   renderMap();
 }
 $("language").onclick=()=>{lang=lang===cn?en:cn;render()};

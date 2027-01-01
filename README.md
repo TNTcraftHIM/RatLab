@@ -68,13 +68,11 @@ Plus five more: run two microwaves at once, clog both toilets, steal the ring an
 
 **Everyone needs the mod, and everyone needs the same version.**
 
-Already have mods or a loader? Read the [update instructions](docs/install.en.md#troubleshooting-and-rollback) first. Before a manual upgrade, close the game and move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Install all six DLLs from the same package, one copy of each.
+Already have mods or a loader? Read the [update instructions](docs/install.en.md#troubleshooting-and-rollback) first. Before a manual upgrade, close the game and move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Install all five DLLs from the same package, one copy of each.
 
 1. Close the game. Download `RatLab-v1.0.0-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest) and extract everything next to `Rat Game.exe`. The mod loader is inside.
-2. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone, because nobody can join mid-round. Open **F8 → Players** and check that everyone reports the same versions of all six Rat Lab plugins (API, Config, QoL, Advanced, MapLoader and Rooms).
+2. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone, because nobody can join mid-round. Open **F8 → Players** and check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
 3. Start. The top of the screen shows your role and its keys. Rats hold **Tab** to see the tasks. To change the rules, the host presses **F8** in the lobby.
-
-**Bring your own map.** For 2–4 players with one human chef, the host can [set up a `.room` file](docs/install.en.md#host-drawing) and choose **F8 → Maps → Restaurant layout → Host drawing**. Guests receive the map automatically. Roles and task variants pause while the rats try to ring the bell and overflow the sink.
 
 Updates, removal and fixes are in the [install guide](docs/install.en.md).
 
@@ -86,7 +84,7 @@ Updates, removal and fixes are in the [install guide](docs/install.en.md).
 - Full lobbies, mod manager installs and other mods alongside Rat Lab are untested.
 - Lobbies hold up to 16 players by default, including the chef.
 - If someone's version doesn't match, that round uses the original roles and tasks. The host sees who to check.
-- Rounds in a modified restaurant or on a host drawing don't unlock achievements or hats.
+- Rounds in a modified restaurant don't unlock achievements or hats.
 - Play with people who know the mod is on. The lobby shares plugin versions and the host's rules. [What gets sent](docs/protocol.md) (Chinese)
 
 ## Contributing

@@ -188,21 +188,17 @@ def settings_index(roster=None, rooms=None, maps=None):
         return [room[key] for key in room_labels(plugin, name)]
 
     maps_tab = board["tab.maps"]
-    keep, random, manual, annex, host_map = choices("Variants")
+    keep, random, manual, annex = choices("Variants")[:4]
     restaurant = maps_tab, room["rooms.choose"]
-
-    # Mode and Room each serve more than one route. Keep each choice independently searchable.
-    def routes(key, *items):
-        index[f"[Match] {key}"] = "\n".join(" → ".join((board["board.title"], *restaurant, *item)) for item in items)
-
-    routes("Mode", (keep,), (host_map + " · " + room["rooms.host-folder"],))
+    add("Match", "Mode", *restaurant, keep)
+    # One saved room number has three distinct menu routes. Keep each route searchable on its own.
     titles, pool = restaurant_maps() if maps is None else maps
     names = {number: room[key] for number, key in titles.items()}
-    routes("Room",
+    index["[Match] Room"] = "\n".join(" → ".join((board["board.title"], *restaurant, *route)) for route in (
         (f"{random} · {' · '.join(names[n] for n in pool)}",),
         (manual, f"{room['rooms.map']} · {' · '.join(names.values())}"),
         (annex, f"{room['rooms.annex']} · {' · '.join(choices('Annexes'))}"),
-    )
+    ))
     add("Match", "Screen", maps_tab, room["rooms.screen"] + " · " + room["rooms.screens"])
     return index
 
@@ -281,7 +277,6 @@ def build(out=None):
              "__ROOM_FURNITURE__": "</p>\n              <p>".join("原 " + line for line in furniture),
              "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"])),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
-             "__HOST_MAP__": escape(rooms["rooms.host-folder"][0]),
              "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings))}
     for key in ("gain", "give", "effect"):
         facts[f"__LOVERS_{key.upper()}__"] = escape(deck["lovers." + key][0].format(10))

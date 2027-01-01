@@ -22,7 +22,7 @@ $mode = (Get-Content -LiteralPath "$dir/$Token-permit" -Raw).Trim()
 if ($mode -cnotin 'both','missing','maps') { throw 'Unexpected lobby scenario.' }
 $maps = $mode -ceq 'maps'
 $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=$PluginVersion|ratlab.qol=$PluginVersion"
-if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
+if ($maps) { $full += "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $reported = $guest.Split('|')
 $compactModules = @(foreach ($item in $full.Split('|')) {
@@ -232,15 +232,15 @@ if ((Get-LobbyLabel 'host.fast-poison') -cne '快速下药' -or (Get-LobbyLabel 
     throw 'Wrong quick poisoning title.'
 }
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
-$checks = '1110','1170','100','200','000'
+$checks = '1110','1170','100','000'
 $allMaps = '1110','1170','100','110','120','130','140','150','160',
-    '150','140','130','120','110','100','200','000'
+    '150','140','130','120','110','100','000'
 $dividerSteps = '001','002','003','002','1112',
     '1172','172','1182','1202','1212','1232',
     '1212','1202','1182','172','1172',
     '1112','0112','1112','1172',
     '102','101','100','101','102','112','122','132','142','152','162',
-    '262','062','262','102','202','002','001','000'
+    '062','102','002','001','000'
 $reorders = @{'17'='rooms.furniture-layout'; '111'='rooms.random-reorder'
     '117'='rooms.gravity-layout'
     '118'='rooms.storm-layout'; '120'='rooms.mirror-layout'
@@ -248,13 +248,6 @@ $reorders = @{'17'='rooms.furniture-layout'; '111'='rooms.random-reorder'
 function Get-MapTags([string]$Code, [int]$Screen) {
     $type = [int]::Parse($Code[0])
     $room = [int]$Code.Substring(1)
-    if ($type -eq 2) {
-        'rooms.choose|rooms.host-drawing'
-        'rooms.host-note'
-        'rooms.host-missing'
-        'rooms.host-folder'
-        return
-    }
     if ($reorders.ContainsKey($Code)) {
         $key = $reorders[$Code]
         if ($room -eq 11) { 'rooms.choose|rooms.random-reorder' }
@@ -277,21 +270,21 @@ function Get-MapTags([string]$Code, [int]$Screen) {
     else { 'rooms.default' }
 }
 $browserPlan = @(
-    '003 桌间隔断< 0', '000 桌间隔断> 0', '200 餐厅布局< 0', '100 餐厅布局< 0', '160 扩建房间< 0',
-    '100 扩建房间> 0', '200 餐厅布局> 0', '000 餐厅布局> 0', '1110 餐厅布局> 0', '1170 餐厅布局> 0',
+    '003 桌间隔断< 0', '000 桌间隔断> 0', '100 餐厅布局< 0', '160 扩建房间< 0',
+    '100 扩建房间> 0', '000 餐厅布局> 0', '1110 餐厅布局> 0', '1170 餐厅布局> 0',
     '1170 open 1', '1230 地图< 2', '1170 地图> 1', '1170 next 2',
     '1170 next 1', '1170 close 0', '1170 open 1', '1210 pick5 0',
     '1210 open 1', '1230 地图> 2', '1230 pick6 0', '1230 open 2',
     '1210 地图< 1', '1210 next 2', '1230 pick6 0', '1230 open 2',
     '1110 餐厅布局< 0', '1230 餐厅布局> 0', '1230 open 2', '100 餐厅布局> 0',
-    '200 餐厅布局> 0', '000 餐厅布局> 0', '1110 餐厅布局> 0', '1230 餐厅布局> 0', '1230 open 2',
-    '1230 next 1', '1170 pick1 0', '100 餐厅布局> 0', '200 餐厅布局> 0', '000 餐厅布局> 0'
+    '000 餐厅布局> 0', '1110 餐厅布局> 0', '1230 餐厅布局> 0', '1230 open 2',
+    '1230 next 1', '1170 pick1 0', '100 餐厅布局> 0', '000 餐厅布局> 0'
 )
 $browser = @{}
 $manualKeys = @('rooms.gravity-layout','rooms.furniture-layout','rooms.storm-layout',
     'rooms.mirror-layout','rooms.flooded-layout','rooms.unfinished-layout')
 $choiceKeys = @{
-    'rooms.choose' = 'rooms.off','rooms.random-reorder','rooms.manual','rooms.expansion','rooms.host-drawing'
+    'rooms.choose' = 'rooms.off','rooms.random-reorder','rooms.manual','rooms.expansion'
     'rooms.map' = $manualKeys
     'rooms.annex' = 'rooms.random','rooms.store','rooms.office','rooms.sorting','rooms.turned-store','rooms.turned-office','rooms.pantry'
     'rooms.screen' = 'rooms.no-screen','rooms.random','rooms.screen-west','rooms.screen-east'
@@ -313,7 +306,7 @@ function Get-MapButtons([int]$Page, [int]$Index) {
 }
 function Assert-MapView([string]$Name, [string[]]$Tags) {
     $view = Get-LobbyRecord " view=$Name active="
-    if (($selection[0] -eq '2' -or $reorders.ContainsKey($selection)) -and $view -cmatch 'Choice(Value)?=(桌间隔断|Dining divider)/') {
+    if ($reorders.ContainsKey($selection) -and $view -cmatch 'Choice(Value)?=(桌间隔断|Dining divider)/') {
         throw "Divider shown for layout $role-$Name"
     }
     $expected = @("Tab=$(Get-LobbyBoardText 'api:tab.maps' ($role -ceq 'one'))")
@@ -1076,9 +1069,6 @@ foreach ($role in 'host','one') {
                 else { $notes += Get-LobbyLabel $key }
             }
             if (($mapNotes -join '|') -cne ($notes -join '|')) { throw "Wrong layout hints $role-$stage" }
-            if ($selection[0] -eq '2' -and $mapNotes[-1] -cne 'BepInEx/config/RatLab/Layouts/Practice.room') {
-                throw "Wrong host drawing path $role-$stage"
-            }
             if (($choices -join '|') -cne [regex]::Unescape($expected -join '|')) { throw "Wrong named map choices $role-$stage" }
         }
         $countByRow = [Collections.Generic.Dictionary[string,int]]::new([StringComparer]::InvariantCulture)

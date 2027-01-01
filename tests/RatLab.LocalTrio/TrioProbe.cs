@@ -212,7 +212,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         var all = Chainloader.PluginInfos;
         string[] names = all.Keys.Where(n => n.StartsWith("ratlab.", StringComparison.OrdinalIgnoreCase))
             .OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        string expected = Scenario == "LateJoin" ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.qol,ratlab.rooms" :
+        string expected = Scenario == "LateJoin" ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol,ratlab.rooms" :
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol";
         Require("exact plugin set and version", string.Join(",", names) == expected &&
             names.All(n => all[n].Instance && all[n].Metadata.Version.ToString() == ProbeBuild.Version));

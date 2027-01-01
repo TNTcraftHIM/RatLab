@@ -37,7 +37,7 @@ foreach ($role in 'host','one') {
     $null = Read-UniqueLine ' r=0 OK cage check default 16$'
     $null = Read-UniqueLine ' r=0 OK task kick wire contract$'
     $null = Read-UniqueLine ' r=0 OK choice wire replaces legacy afterlife command$'
-    $record = Read-UniqueLine " r=0 version=$([regex]::Escape($PluginVersion)) modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){4} rooms=[a-f0-9]{32}$"
+    $record = Read-UniqueLine " r=0 version=$([regex]::Escape($PluginVersion)) modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} rooms=[a-f0-9]{32}$"
     $modules = $record.Substring($record.IndexOf(' modules='))
     if ($role -ceq 'host') { $hostModules=$modules } elseif ($modules -cne $hostModules) { throw 'Different release assemblies.' }
     $null = Read-UniqueLine ' r=0 OK silent, local transport, isolated profile$'

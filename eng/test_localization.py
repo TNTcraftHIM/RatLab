@@ -216,12 +216,7 @@ class LanguageTables(unittest.TestCase):
         for file in ("RoomsPlugin.cs", "NativeShortcutRoute.cs"):
             menus.update(option_arrays((rooms / file).read_text(encoding="utf-8-sig")))
         self.assertEqual({"Variants", "Annexes", "Screens", "ManualMaps"}, set(menus))
-        self.assertEqual(["rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.host-drawing"],
-                         menus["Variants"])
-        self.assertEqual(("房主自带图", "Host drawing"), tuple(table["rooms.host-drawing"][lang] for lang in (CHINESE, ENGLISH)))
-        for lang in (CHINESE, ENGLISH):
-            self.assertEqual("2 " + table["rooms.host-drawing"][lang], table["rooms.mode"][lang].split(" · ")[-1])
-            self.assertEqual("BepInEx/config/RatLab/Layouts/Practice.room", table["rooms.host-folder"][lang])
+        self.assertEqual(["rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion"], menus["Variants"])
         for name, keys in menus.items():
             with self.subTest(menu=name):
                 self.assertGreater(len(keys), 1)

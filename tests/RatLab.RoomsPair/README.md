@@ -1,12 +1,12 @@
 # 餐厅重排、扩建和桌间隔断双端探针
 
-仅用于 Windows x64 上的独立游戏副本。房主在 `[Match]` 下设置 `Mode`、`Room`、`Screen`。`Mode = 0` 保持原图，`Mode = 1` 启用餐厅布局。`Mode = 2` 由房主提供 `BepInEx/config/RatLab/Layouts/Practice.room`，保留 `Room` 和 `Screen` 的偏好。下列餐厅探针只运行前两种模式。客机默认保留原图，隔断对照局另选不同的洞口，检查实机采用房主的设置。缺少 Rooms 的客机另用 missing 副本。
+仅用于 Windows x64 上的独立游戏副本。房主在 `[Match]` 下设置 `Mode`、`Room`、`Screen`。`Mode = 0` 保持原图，`Mode = 1` 启用餐厅布局。客机默认保留原图，隔断对照局另选不同的洞口，检查实机采用房主的设置。缺少 Rooms 的客机另用 missing 副本。
 
 **装有 Advanced 的场景**在开局时由 [Probe.cs](Probe.cs) 核对职业池、配置和消息类型。本局用到的技能参数随 [`Numbers`](../../docs/protocol.md#numbers) 发一次。验收时按当版协议区分开局参数和个人状态。
 
 ## 准备与复跑
 
-以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将本版六插件完整包和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
+以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将本版五插件完整包和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
 
 ~~~powershell
 $target = './.artifacts/rooms-pair'
@@ -58,7 +58,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 & "$pair/run.ps1" -Destination $target -Scenario ComboMissing -Run
 ~~~
 
-准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，默认需保留三份独立副本的空间。`-CheckPackage` 校验完整包摘要、六插件清单和加载器文件，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从同一完整包取 MapLoader 和 Rooms，仅在本地编译测试探针。主机 host 和客机 one 都装六个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
+准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，默认需保留三份独立副本的空间。`-CheckPackage` 校验完整包摘要、五插件清单和加载器文件，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从同一完整包取 Rooms，仅在本地编译测试探针。主机 host 和客机 one 都装五个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
 
 只验餐厅重排时（含 `Reorder21`、`Reorder23` 和 `ReorderNew`），可在 `prepare.ps1 -Package $package -Destination $target` 后加 `-SkipMissing`，只准备 host 和 one。沿用这两份副本，按上面对应的命令分别执行 `-CheckOnly` 和 `-Run`。默认 All 和缺件用例仍需 missing 副本。
 
@@ -75,7 +75,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 - 7 号图调用正式建房和清理逻辑。普通主题下两盏光源须启用且位于决斗间内，四件灯具网格均在房内。另核对光源位置、朝向和房主固定机位的 `<运行代号>-host-duel.png` 文件大小。
 - Reorder16、Reorder22 从 7 号池指定对应摆法。检查保险柜点位 34 第一张便签随中岛转向，落点下方和读纸脚位的五个采样点均由中岛支撑。该检查使用正式落点计算，实际决斗、拾取与读码另测。
 
-另建五插件对照时，使用一个新目录。准备脚本核对六插件完整包后，将两端的 Advanced.dll 留在各自的插件目录之外。该目录只允许跑 MapsOnly。通常只准备完整副本即可。
+另建四插件对照时，使用一个新目录。准备脚本核对五插件完整包后，将两端的 Advanced.dll 留在各自的插件目录之外。该目录只允许跑 MapsOnly。通常只准备完整副本即可。
 
 ~~~powershell
 $lean = './.artifacts/rooms-pair-no-advanced'
@@ -88,7 +88,7 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 | --- | --- |
 | TerrainReturn / TerrainDrop | 指定 5 号扩建，确认双方收到房型 8 和相同主题的提议，再分别测试建图前返厅与断开重连。 |
 | Interrupt | 独立运行 TerrainReturn 和 TerrainDrop，分别检查加载中断后的返厅与重连。 |
-| Terrain1 至 Terrain6 | 两端安装六个正式模块，职业和任务均关闭。按房型选择备货间、值班室、分拣间、转向备货间、转向值班室或传菜间。每组依次开普通主题、节日主题和关闭扩建的原版餐厅。 |
+| Terrain1 至 Terrain6 | 两端安装五个正式模块，职业和任务均关闭。按房型选择备货间、值班室、分拣间、转向备货间、转向值班室或传菜间。每组依次开普通主题、节日主题和关闭扩建的原版餐厅。 |
 | Terrain | 依次执行上述六组。每组三局，组间重新启动两个隔离进程。 |
 | Screen | 连续四局。普通主题单开「靠厨房开洞」，节日主题「靠窗开洞」搭配分拣间，普通主题单开「随机」，最后将「桌间隔断」切回「不加隔断」并关闭扩建。每局换边，核验控制、碰撞、任务和鼠的过洞路线。 |
 | Screen6 | 沿用 Screen 四局，第二局将分拣间换成传菜间。同时检查传菜间通向厨房的鼠洞和餐厅靠窗的隔断洞。 |
@@ -107,7 +107,7 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 | ReorderNew | 同一连接依次手选 18、20、21 和 7（指定打烊搬家），第五局回原图。每局交换厨鼠，仅第二局用节日主题和任务异化。 |
 | ScreenMatrix | 将 Screen 第二局的扩建依次设为 1 到 6 号。每种独立启动两个进程，共六组二十四局。已包含 Screen 和 Screen6。另一个入口 Matrix 只测原房重组。 |
 | MissingScreen、MissingScreen6 | 客机缺少 Rooms，依次请求仅隔断、隔断加指定扩建，最后关闭两项。两组第二局分别选分拣间和传菜间。三局都应保留原版餐厅、原厨房墙、原通风墙、原刷物点和通畅的桌间主路。 |
-| MapsOnly | 两端实际只装 API、Config、QoL、MapLoader 和 Rooms，分拣间两种主题各一局，再回原版餐厅。 |
+| MapsOnly | 两端实际只装 API、Config、QoL 和 Rooms，分拣间两种主题各一局，再回原版餐厅。 |
 | Mix | 第一局只开职业搭配 4 号扩建，第二局只开任务搭配 5 号扩建。第三局回原餐厅，检查任务预设仍生效。第四局全关。 |
 | NativeBell | 三局均只开职业。普通、节日主题的 3 号扩建各走一次，厨鼠交换。两局都指定原版服务铃进入首批明牌，在原厨房位置敲铃计分。第三局关闭扩建，保留职业。 |
 | Combo | 同组主客连续四局。职业和任务同时开启时先走备货间，再两次走值班室，最后关闭三项复核原版餐厅。检验鼠厨角色、两门通行、电视与纸签换位、服务铃位置及一次原生计分。 |
@@ -118,7 +118,7 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 
 ## 证据含义
 
-**餐厅重排。** [Reorder 与 ReorderAll](Reorder.cs)使用六插件，关闭职业对抗和任务异化。房主选 `Mode=1`、`Room=7`，测试只控制抽签输入，按场景指定网络码 17、18、19。`FURNITURE_CONTROLLED` 记录指定的摆法。需要在不同预设下复测同一摆法时，`FURNITURE_FIXTURE` 记录本次暂时移除的排重输入。建图和同步仍走原流程。客机保留不同预设。检查握手、真人厨师控制位、原版出生、笼位、厨房门牌、电脑与接线盒、录像机、两张餐桌、服务铃和水槽。两端核对 4 星、5 张原生任务卡、两张明牌、网络编号与返厅回收。
+**餐厅重排。** [Reorder 与 ReorderAll](Reorder.cs)使用五插件，关闭职业对抗和任务异化。房主选 `Mode=1`、`Room=7`，测试只控制抽签输入，按场景指定网络码 17、18、19。`FURNITURE_CONTROLLED` 记录指定的摆法。需要在不同预设下复测同一摆法时，`FURNITURE_FIXTURE` 记录本次暂时移除的排重输入。建图和同步仍走原流程。客机保留不同预设。检查握手、真人厨师控制位、原版出生、笼位、厨房门牌、电脑与接线盒、录像机、两张餐桌、服务铃和水槽。两端核对 4 星、5 张原生任务卡、两张明牌、网络编号与返厅回收。
 
 [穿门检查](ReorderWalk.cs)中每个角色分别在西门和南门厨房侧定位一次。厨师用原生视角和交互键推开西门。每段只注入移动轴，西门走 2.65 米，南门走 2.70 米。两端分别观察两人的起终点，控制端逐物理步检查过门、步长和脚底高度。鼠切到南门后将厨师移开让路。没有测试从出生点自行寻路到任务台。
 

@@ -1,13 +1,49 @@
-#if !RATLAB_TEST_ROOM
 using System;
 using System.Collections.Generic;
 
 namespace RatLab.Rooms;
 
-// 旧练习房才生成随机拼房。正式房主只使用已经通过地图基座校验的外部文件。
-internal sealed partial class RoomPlan
+internal enum RoomKind
+{
+    Open = 0,
+    Door = 1,
+    Hole = 2,
+    Wall = 3
+}
+
+// 每对相邻格只记录一次，共用门中心。沿 X 相邻的两格之间，墙沿 Z 延伸。
+internal readonly struct RoomEdge
+{
+    public int A { get; }
+    public int B { get; }
+    public RoomKind Kind { get; }
+    public bool AlongX => B == A + 1;
+    public float X => (RoomPlan.X(A) + RoomPlan.X(B)) * .5f;
+    public float Z => (RoomPlan.Z(A) + RoomPlan.Z(B)) * .5f;
+
+    public RoomEdge(int a, int b, RoomKind kind) => (A, B, Kind) = (a, b, kind);
+}
+
+internal sealed class RoomPlan
 {
     private const int GenerationAttempts = 16;
+
+    public const int Width = 6, Height = 4, Count = Width * Height;
+    public const int Nest = 6, Cage = 17;
+    public const float Step = 3.6f, CenterX = 48f, CenterZ = 48f, FloorY = 1f;
+    public const float WallHeight = 2.9f, WallDepth = .18f;
+    public const float DoorWidth = 1.8f, DoorHeight = 2.55f, HoleWidth = .65f, HoleHeight = .42f;
+    public static IReadOnlyList<int> Food { get; } = Array.AsReadOnly(new[] { 1, 14, 10, 19 });
+
+    public static float X(int cell) => CenterX + (cell % Width - (Width - 1) * .5f) * Step;
+    public static float Z(int cell) => CenterZ - (cell / Width - (Height - 1) * .5f) * Step;
+
+    public int Seed { get; }
+    public string LayoutName { get; }
+    public int Bell { get; }
+    public int Valve { get; }
+    public int[] Rooms { get; }
+    public RoomEdge[] Edges { get; }
 
     // 以最靠上的一行中最左格为锚点，列出直廊两向、折廊四向的另外两格。
     private static readonly (int X1, int Y1, int X2, int Y2)[] Forms =
@@ -18,9 +54,9 @@ internal sealed partial class RoomPlan
 
     private static readonly int[] Reserves = { 130, 12, 7 };
 
-    private RoomPlan(int seed, int[] rooms, int bell, int valve, Func<int, int> pick)
+    internal RoomPlan(int seed, string name, int[] rooms, int bell, int valve, Func<int, int> pick = null)
     {
-        (Seed, LayoutName, Rooms, Bell, Valve) = (seed, string.Empty, rooms, bell, valve);
+        (Seed, LayoutName, Rooms, Bell, Valve) = (seed, name, rooms, bell, valve);
         Edges = new RoomEdge[(Width - 1) * Height + Width * (Height - 1)];
         int next = 0;
         for (int i = 0; i < Count; i++)
@@ -33,8 +69,8 @@ internal sealed partial class RoomPlan
 
         void Connect(int a, int b)
         {
-            // 与离线编辑器对齐，同房格也占一次抽取。
-            int roll = pick(100);
+            // 与离线编辑器对齐，同房格也占一次抽取。手绘图未标出的房间边界一律封墙。
+            int roll = pick?.Invoke(100) ?? 100;
             var kind = rooms[a] == rooms[b] ? RoomKind.Open :
                 roll < 43 ? RoomKind.Door : roll < 56 ? RoomKind.Hole : RoomKind.Wall;
             Edges[next++] = new RoomEdge(a, b, kind);
@@ -104,10 +140,78 @@ internal sealed partial class RoomPlan
 
         if (!Tile(0, 0))
             throw new InvalidOperationException("Cannot tile the room grid.");
-        var candidate = new RoomPlan(seed, rooms, 4 + Pick(2), 21 + Pick(2), Pick);
+        var candidate = new RoomPlan(seed, string.Empty, rooms, 4 + Pick(2), 21 + Pick(2), Pick);
         problem = candidate.Problem();
         plan = problem == null ? candidate : null;
         return plan != null;
     }
+
+    internal string Problem()
+    {
+        if (Bell is not (4 or 5) || Valve is not (21 or 22))
+            return "Bell must be at E1/F1 and valve at D4/E4.";
+        int seen = 0;
+        for (int room = 0; room < Count / 3; room++)
+        {
+            int first = Array.IndexOf(Rooms, room);
+            int match = -1;
+            for (int i = 0; first >= 0 && i < Forms.Length; i++)
+            {
+                var f = Forms[i];
+                int b = Offset(first, f.X1, f.Y1), c = Offset(first, f.X2, f.Y2);
+                if (b >= 0 && c >= 0 && Rooms[b] == room && Rooms[c] == room)
+                {
+                    match = i;
+                    break;
+                }
+            }
+            // 八个不同编号各匹配三格后，24 格恰好用完。
+            if (match < 0)
+                return $"Room {(char)('A' + room)} needs three connected cells.";
+            seen |= match < 2 ? 1 : 2;
+        }
+        if (seen != 3)
+            return "Both straight and corner rooms are required.";
+        if (Array.IndexOf(Reach(false), false) >= 0)
+            return "A room is unreachable from the nest.";
+        if (Array.IndexOf(Reach(true), false) >= 0)
+            return "A chef cannot carry a rat back to the cage.";
+        for (int i = 0; i < Edges.Length; i++)
+        {
+            if (Edges[i].Kind != RoomKind.Door)
+                continue;
+            var reachable = Reach(false, i);
+            int lost = (reachable[Bell] ? 0 : 1) + (reachable[Valve] ? 0 : 1) + (reachable[Cage] ? 0 : 1);
+            if (lost >= 2)
+                return "Guarding one door blocks multiple objectives.";
+        }
+        if (!Array.Exists(Edges, edge => edge.Kind == RoomKind.Hole))
+            return "At least one rat hole is required.";
+        return null;
+    }
+
+    private bool[] Reach(bool chef, int held = -1)
+    {
+        int start = chef ? Cage : Nest;
+        var reached = new bool[Count];
+        reached[start] = true;
+        var queue = new Queue<int>();
+        queue.Enqueue(start);
+        while (queue.Count > 0)
+        {
+            int cell = queue.Dequeue();
+            for (int i = 0; i < Edges.Length; i++)
+            {
+                var edge = Edges[i];
+                if (i == held || edge.Kind == RoomKind.Wall || (chef && edge.Kind == RoomKind.Hole))
+                    continue;
+                int other = edge.A == cell ? edge.B : edge.B == cell ? edge.A : -1;
+                if (other < 0 || reached[other])
+                    continue;
+                reached[other] = true;
+                queue.Enqueue(other);
+            }
+        }
+        return reached;
+    }
 }
-#endif

@@ -8,13 +8,13 @@ const read = file => fs.readFileSync(path.join(__dirname, file));
 const template = file => read("Workshop/" + file).toString("utf8").replace(/\r\n/g, "\n");
 const editor = read("room-editor.html");
 const model = editor.toString("utf8").match(/<script id="model">([\s\S]*?)<\/script>/)[1];
-const {W,H,nest,copy,sample,readBytes,readTmj,exportTmj,exportRoom,inspect,walk,doorName,cellName} =
-  vm.runInNewContext(model+"\n({W,H,nest,copy,sample,readBytes,readTmj,exportTmj,exportRoom,inspect,walk,doorName,cellName})",
+const {W,H,nest,copy,examples,readBytes,readTmj,parseRoom,inspect,walk,doorName,cellName} =
+  vm.runInNewContext(model+"\n({W,H,nest,copy,examples,readBytes,readTmj,parseRoom,inspect,walk,doorName,cellName})",
     {TextDecoder,TextEncoder});
 
 // 起始页的两种语言写在一起。[[中文 || English]] 展开成两段，由页头的单选钮决定显示哪一段，和职业速查页相同。
-// 缺一半、写反或漏在外面的中文都会让生成失败。
-const han = /[\u4e00-\u9fff]/;
+// 缺一半、写反或漏在外面的中文都会让生成失败。练习房快捷方式的文件名是中文，英文说明照写。
+const han = /[\u4e00-\u9fff]/, shortcut = "进入练习房";
 const pairs = /\[\[([\s\S]*?)\]\]/g;
 function bilingual(page) {
   // 标题和读屏标签放不下标签，直接写成「中文 / English」。链接里的中文是文件名。
@@ -23,7 +23,7 @@ function bilingual(page) {
   assert.deepEqual(loose,[],"起始页有只写了中文的地方");
   return page.replace(pairs,(_,body) => {
     const [zh,en,...rest] = body.split("||").map(half => half.trim());
-    assert.ok(zh && en && !rest.length && han.test(zh) && !han.test(en),"起始页这句要写全中英两半 "+body.trim());
+    assert.ok(zh && en && !rest.length && han.test(zh) && !han.test(en.replaceAll(shortcut,"")),"起始页这句要写全中英两半 "+body.trim());
     return `<span class="zh" lang="zh-CN">${zh}</span><span class="en" lang="en">${en}</span>`;
   });
 }
@@ -52,6 +52,8 @@ function board(g, tracks, guard=null) {
     cells.push(`<rect x="${x-27}" y="${y-27}" width="54" height="54" fill="${colors[room]}"/>`);
     if (i<W) cells.push(text(x,15,cellName(i)[0]));
     if (i%W===0) cells.push(text(9,y+5,cellName(i)[1]));
+    if (card && [1,14,10,19].includes(i))
+      marks.push(`<path d="M${x+15} ${y-21}l5 5-5 5-5-5z" fill="#f9cf62" stroke="#6d5416"/>`);
   });
   for (const edge of g.edges) {
     const {a,b,kind} = edge;
@@ -75,12 +77,12 @@ function board(g, tracks, guard=null) {
     ${tracks}${marks.join("")}`;
 }
 
-function preview(key,blurb,g) {
-  const door = "C1-D1", [zh,en] = copy["map."+key];
+function preview(key,blurb,g,external) {
+  const {from,door} = examples.get(key), [zh,en] = copy["map."+key];
   const info = inspect(g);
   const edge = info.trials.find(t => doorName(t.edge)===door)?.edge;
   assert.ok(edge, key+" 的试守门不存在");
-  const source = nest, target = g.goals[0];
+  const source = from===3 ? nest : g.goals[from], target = g.goals[0];
   const routes = [null,edge].map(held => walk(g,false,held,source).paths[target]);
   const paths = routes.map((p,i) => `<g class="${i?"after":"before"}">${track(p,"#146448")}</g>`).join("");
   const desc = routes.map(p => p.map(cellName).join(" "));
@@ -88,35 +90,43 @@ function preview(key,blurb,g) {
   const count = info.holes+" rat hole"+(info.holes===1?"":"s");
   return `<article id="${key}">
     <div class="summary"><div><h3>[[${zh} || ${en}]]</h3><small>${key}</small></div>
-      <span class="tag">[[房主自带图 · ${info.trials.length} 门 · ${info.holes} 洞 || Host drawing · ${info.trials.length} doors · ${count}]]</span></div>
+      <span class="tag">[[${external?"外置":"内置"} · ${info.trials.length} 门 · ${info.holes} 洞 || ${external?"Host drawing":"Built in"} · ${info.trials.length} doors · ${count}]]</span></div>
     <p>${blurb}</p>
     <label class="switch"><input type="checkbox" aria-label="守住 / Guard ${door}"><span>[[守住 || Guard]] ${door.replace("-","–")}</span>
       <b>${cellName(source)} → ${cellName(target)}　<span class="before">${step(routes[0])}</span><span class="after">${step(routes[1])}</span></b></label>
     <div class="board"><svg role="img" viewBox="0 0 354 246" xmlns="http://www.w3.org/2000/svg">
       <title>${zh} / ${en} · 无人守门 / No guard ${desc[0]} · 守住 / Guard ${door} ${desc[1]}</title>${board(g,paths,edge)}</svg></div>
     <div class="links"><a class="btn" href="room-editor.html#${key}/guard">[[试守这张图 || Test this map]]</a>
-      <a href="room-editor.html#${key}">[[编辑 || Edit]]</a><a href="Layouts/Practice.room" download>[[原图 || Original]]</a><a href="Tiled/${key}.tmj" download>Tiled</a></div>
+      <a href="room-editor.html#${key}">[[编辑 || Edit]]</a><a href="Layouts/${key}.room" download>[[原图 || Original]]</a><a href="Tiled/${key}.tmj" download>Tiled</a></div>
   </article>`;
 }
 
-// 路线卡从编辑器的寻路结果生成。厨师不能穿洞。
-function routeCard(g) {
+// 双闸路线卡讲解每组特定走法。用原模型逐步验证所有标注和最短路，包括厨师不能穿洞的绕行。
+function twinCard(g) {
+  const routes = [
+    ["A2 B2 C2 D2 E2 E1","A2 A1 B1 C1 D1 E1"],
+    ["A2 B2 C2 C3 D3 E3 E4","A2 A3 A4 B4 C4 D4 E4"],
+    ["E1 E2 E3 E4","E1 F1 F2 F3 F4 E4"],
+    ["A2 B2 C2 D2 E2 F2 F3","A2 A3 B3 C3 D3 E3 F3"]
+  ].map(pair => pair.map(p => p.split(" ")));
   const [bell,valve,cage] = g.goals;
-  const guard = g.edges.find(edge => doorName(edge) === "C1-D1");
-  const route = (from,to,chef = false,held = null) => walk(g,chef,held,from).paths[to];
-  const pairs = [
-    [route(nest,bell),route(nest,bell,false,guard)],
-    [route(nest,valve),route(nest,valve,true)],
-    [route(bell,valve),route(bell,valve,true)],
-    [route(valve,cage,true),route(bell,cage,true)]
-  ];
-  assert.deepEqual(pairs.map(pair => pair.map(p => p.length - 1)), [[5,7],[5,5],[4,6],[3,3]]);
-  const groups = pairs.map(([a,b],i) =>
-    `<g id="pair${i}">${track(a,"#af381d")}${track(b,"#245995",true)}</g>`).join("");
-  const svg = `<svg id="board" role="img" viewBox="0 0 354 246" xmlns="http://www.w3.org/2000/svg">${board(g,groups)}</svg>`;
-  const page = template("cellar.html.in");
-  assert.ok(page.includes("<!-- board -->") && page.includes("/* paths */"), "路线卡缺少插图或路线标记");
-  const routes = pairs.map(pair => pair.map(p => p.map(cellName)));
+  const labels = g.rooms.map((_,i) => cellName(i));
+  const groups = routes.map((pair,i) => {
+    const lines = pair.map((names,j) => {
+      const cells = names.map(n => labels.indexOf(n));
+      const start = i===2 ? bell : nest, end = [bell,valve,valve,cage][i], chef = i===2 && j===1;
+      assert.ok(cells[0]===start && cells.at(-1)===end && walk(g,chef,null,start).paths[end].length===cells.length);
+      cells.slice(1).forEach((b,k) => {
+        const a = cells[k], edge = g.edges.find(e => e.a===Math.min(a,b) && e.b===Math.max(a,b));
+        assert.ok(edge && edge.kind!=="wall" && !(chef && edge.kind==="hole"), "双闸路线与地图不符");
+      });
+      return track(cells,j?"#245995":"#af381d",j===1);
+    });
+    return `<g id="pair${i}">${lines.join("")}</g>`;
+  });
+  const svg = `<svg id="board" role="img" viewBox="0 0 354 246" xmlns="http://www.w3.org/2000/svg">${board(g,groups.join(""))}</svg>`;
+  const page = template("twin.html.in");
+  assert.ok(page.includes("<!-- board -->") && page.includes("/* paths */"), "双闸模板缺少插图或路线标记");
   return page.replace("<!-- board -->",svg).replace("/* paths */",JSON.stringify(routes));
 }
 
@@ -126,20 +136,25 @@ function build(destination) {
   for (const [file,src] of [["开始与试图.txt","start.txt"],["Start here.txt","start.en.txt"],
       ["Tiled/编辑说明.txt","tiled.txt"],["Tiled/Editing guide.txt","tiled.en.txt"]])
     files.set(file,"\uFEFF"+template(src).replaceAll("\n","\r\n"));
-  const room = read("../../../examples/CellarSplit/Practice.room");
-  const g = readBytes(room);
-  assert.equal(room.toString("utf8"),sample,"地窖双廊与编辑器中的原图不同");
-  assert.equal(exportRoom(g),sample);
-  const tmj = Buffer.from(exportTmj(g));
-  assert.deepEqual(readTmj(tmj),g,"Tiled 往返改变了布局");
-  files.set("Layouts/Practice.room",room);
-  files.set("Tiled/CellarSplit.tmj",tmj);
-  files.set("CellarSplit.html",routeCard(g));
-  const start = template("start.html.in").replace(/<!-- preview CellarSplit \| (.+?) -->/, (_,note) =>
-    preview("CellarSplit",note,g));
-  assert.ok(start.includes('href="room-editor.html#CellarSplit/guard"'),"缺少地窖双廊预览");
+  const seen = new Set();
+  const start = template("start.html.in").replace(/<!-- preview (\w+) \| (.+?) -->/g, (_,key,note) => {
+    assert.ok(examples.has(key) && !seen.has(key), "未知或重复样例 "+key);
+    seen.add(key);
+    const external = fs.existsSync(path.join(__dirname,"Samples",key+".room"));
+    assert.notEqual(external,fs.existsSync(path.join(__dirname,"../Layouts",key+".room")),key+" 需要且只允许一份源图");
+    const room = read((external?"Samples/":"../Layouts/")+key+".room");
+    const tmj = read("Tiled/"+key+".tmj");
+    const g = readBytes(room);
+    assert.deepEqual(g,readTmj(tmj),key+" 的 Tiled 原图与 .room 不一致");
+    assert.deepEqual(g,parseRoom(examples.get(key).data),key+" 的内嵌样例与 .room 不一致");
+    files.set("Layouts/"+key+".room",room);
+    files.set("Tiled/"+key+".tmj",tmj);
+    if (key==="TwinLocks") files.set("TwinLocks.html",twinCard(g));
+    return preview(key,note,g,external);
+  });
   files.set(entrance,bilingual(start));
-  assert.equal(files.size,10);
+  assert.equal(seen.size,examples.size);
+  assert.equal(files.size,18);
   // 先完成所有读取和验证。目标目录必须由本次调用新建，遇到已有路径或同名文件就停止。
   fs.mkdirSync(path.dirname(destination),{recursive:true});
   fs.mkdirSync(destination);

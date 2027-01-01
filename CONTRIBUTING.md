@@ -12,7 +12,7 @@
 | 词表、网页、数据、Python 脚本 | `python -B eng/verify.py --content-only` | 上一项，加 Python 测试、离线网页、公式、地图文件和菜单名。动了页面还要打开看一眼 |
 | C# 类型、签名、跨项目调用 | `./eng/check-managed.ps1` | 六个正式插件和练习房能否通过类型检查。它在内存里查，不生成 DLL，也不运行游戏 |
 | C# 行为 | `python -B eng/verify.py` | 全部内容检查，加 C# 空白格式、规则测试和地图测试 |
-| 补丁接入点 | [本机契约检查](docs/maintenance.md#分层验证) | 核对原版方法和参数。给 `eng/build.ps1` 加 `-IncludeRooms` 时，还会检查 MapLoader 和 Rooms 的插件标识、版本及 MapLoader 的公开接口 |
+| 补丁接入点 | [本机契约检查](docs/maintenance.md#分层验证) | 原版方法和参数还在不在。它不检查地图和 Map Loader 两个插件 |
 | 联机、画面、手感 | [分层验证](docs/maintenance.md#分层验证) | 编译插件，用隔离副本实测。不用另问，留意电脑资源 |
 | 安装包 | [只核对现有完整包](docs/maintenance.md#只核对现有完整包) | ZIP 内容、摘要、新装、升级和回退 |
 
@@ -69,7 +69,7 @@
 
 ## 打包
 
-- 新装、升级和地图玩法用同一份完整包。只交付 `SHA256SUMS.txt` 里唯一列出的 ZIP。按[打包脚本](eng/package.py)核对 API、Config、QoL、Advanced、MapLoader 和 Rooms 各一份。升级验收时移出旧版插件和子目录里的重复副本，再整套换上这六个 DLL。别混入旧归档、配置、练习房或测试工具。
+- 新装、升级和地图玩法用同一份完整包。只交付 `SHA256SUMS.txt` 里唯一列出的 ZIP。内容以[打包脚本](eng/package.py)为准，别混入旧归档、配置、练习房或测试工具。
 - 版本号取自 [Directory.Build.props](Directory.Build.props)。换版时核对各插件版本、协议频道、[中文安装说明](docs/install.md)和[英文指南](docs/install.en.md)。
 - 验收直接用这份 ZIP，记下游戏 Build、源码提交、包的 SHA-256 和没测的范围。
 

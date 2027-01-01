@@ -596,8 +596,7 @@ internal static partial class Scenarios
         string older = manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.16");
         Report(2, older);
         Report(3, string.Join("|", manifest.Split('|').Where(item => !item.StartsWith("ratlab.config="))));
-        string[] all = { "ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.maploader",
-            "ratlab.qol", "ratlab.rooms", "ratlab.rooms.extra" };
+        string[] all = { "ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.qol", "ratlab.rooms", "ratlab.rooms.extra" };
         Report(4, string.Join("|", all.Select(id => id + "=" + Panel.Version)));
         for (ulong id = 5; id <= 9; id++)
             host.ConnectedClients.Add(id, new object());
@@ -655,7 +654,7 @@ internal static partial class Scenarios
                 UiProbe.Notes.Count(line => line.Contains("    ")) == all.Length &&
                 UiProbe.Notes.Contains($"ratlab.rooms.extra    {Panel.Version} · 额外上报") &&
                 new[] { "核心接口 (api)", "模组设置 (config)", "房间与救援 (qol)", "职业与任务 (advanced)",
-                    "地图接口 (maploader)", "地图与房间 (rooms)" }.All(label =>
+                    "地图与房间 (rooms)" }.All(label =>
                         UiProbe.Notes.Any(line => line.StartsWith(label + "    " + Panel.Version, StringComparison.Ordinal))),
                 "the detail pane also includes peer-only modules");
             Pick("玩家 10");

@@ -34,7 +34,7 @@ $join = 'OK NGO loopback start'
 $versionPattern = [regex]::Escape($version)
 $number = '\d+(?:[.,]\d+)?'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
-$select = '^(boot token=|OK fresh six-module lobby|plugins=|profile stage=(baseline|exit)|voice stage=boot|OK NGO loopback start|JOIN |PASS )'
+$select = '^(boot token=|OK fresh five-module lobby|plugins=|profile stage=(baseline|exit)|voice stage=boot|OK NGO loopback start|JOIN |PASS )'
 foreach ($role in 'host','one','two') {
     $all = Get-Content -LiteralPath "$dest/$Token-$role.log" -Encoding utf8
     $errors = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* FAIL ')
@@ -50,10 +50,10 @@ foreach ($role in 'host','one','two') {
     }
     $steps = [Collections.Generic.Queue[string]]::new([string[]]($rows -cmatch $select))
     $null = Read-JoinStep "boot token=$Token batch=True loopback=127\.0\.0\.1:27841"
-    $null = Read-JoinStep "OK fresh six-module lobby channel=ratlab\.advanced\.$versionPattern"
-    $plugins = Read-JoinStep "plugins=$versionPattern maps=True MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){5})"
+    $null = Read-JoinStep "OK fresh five-module lobby channel=ratlab\.advanced\.$versionPattern"
+    $plugins = Read-JoinStep "plugins=$versionPattern maps=True MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){4})"
     if ($role -ceq 'host') { $ids = $plugins.ids }
-    if ($ids -cne $plugins.ids -or ($ids.Split(',') | Select-Object -Unique).Count -ne 6) { throw 'Inconsistent six-module build.' }
+    if ($ids -cne $plugins.ids -or ($ids.Split(',') | Select-Object -Unique).Count -ne 5) { throw 'Inconsistent five-module build.' }
     $null = Read-JoinStep "profile stage=baseline $profile"
     $null = Read-JoinStep 'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
     if ($role -ceq 'two') {

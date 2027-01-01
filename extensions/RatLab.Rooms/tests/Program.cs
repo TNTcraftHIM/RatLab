@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
-using RatLab.MapLoader;
 using RatLab.Rooms;
 
 internal static class Program
@@ -144,55 +143,6 @@ internal static class Program
         finally
         {
             scratch.Delete(true);
-        }
-    }
-
-    private static void CheckHostDrawing()
-    {
-        Check(RoomTemplates.IsHostCode(0x4000_0000) && RoomTemplates.IsHostCode(0x5fff_ffff) &&
-            !RoomTemplates.IsHostCode(0x3fff_ffff) && !RoomTemplates.IsHostCode(0x6000_0000) &&
-            !RoomTemplates.IsHostCode(130) && !RoomTemplates.IsHostCode(1_000_001), "external drawing code range");
-        var config = Directory.CreateTempSubdirectory("ratlab-host-");
-        try
-        {
-            int code = RoomTemplates.NextHostCode();
-            string root = config.FullName;
-            string path = Path.Combine(root, "RatLab", "Layouts", "Practice.room");
-            Check(RoomTemplates.HostPath(root) == path, "host layout path");
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            string source = Path.Combine(AppContext.BaseDirectory, "Examples", "Practice.room");
-            File.Copy(source, Path.Combine(root, "RatLab", "Layouts", "Other.room"));
-            Check(!RoomTemplates.TryHostMap(code, root, out _, out _, out var missing) &&
-                missing.Code == RoomImportErrorCode.SourceNotFound, "no substitution for a missing Practice.room");
-            Check(RoomFile.TryImportHostMap(source, root, out var import, out var error), error?.ToString());
-            Check(import.DestinationPath == path && !import.OverwroteExisting, "the importer and the host use one file");
-            Check(RoomTemplates.IsHostCode(code) && !ShortcutRoute.Fits(code, true, false), "distinct proposal codes");
-            Check(RoomTemplates.TryHostMap(code, root, out var host, out var sent, out var failure), failure?.ToString());
-            Check(sent.SequenceEqual(File.ReadAllBytes(source)) && host.Bell == 4 && host.Valve == 21 &&
-                host.Seed == code && host.LayoutName == "Practice", "the host sends the original validated bytes");
-            Verify(host);
-            File.WriteAllText(path, "RatLab.Rooms/2");
-            Check(RoomTemplates.TryHostBytes(code, sent, out var guest) && guest.Seed == code &&
-                guest.Rooms.SequenceEqual(host.Rooms) && guest.Edges.SequenceEqual(host.Edges) &&
-                guest.Bell == host.Bell && guest.Valve == host.Valve, "the guest uses the offered bytes without reopening the file");
-            Verify(guest);
-            int next = RoomTemplates.NextHostCode();
-            Check(RoomTemplates.IsHostCode(next) && code != next &&
-                !RoomTemplates.TryHostMap(next, root, out var stale, out var payload, out var invalid) &&
-                stale == null && payload == null && invalid.Code == RoomImportErrorCode.InvalidHeader,
-                "the next proposal rereads the file and cannot reuse the old map");
-            foreach (var bad in new[] { null, Array.Empty<byte>(), new byte[] { 255 }, File.ReadAllBytes(path),
-                new byte[RoomTemplates.MaxBytes + 1] })
-                Check(!RoomTemplates.TryHostBytes(next, bad, out var rejected) && rejected == null, "invalid offer");
-            string text = "\uFEFF" + File.ReadAllText(source).ReplaceLineEndings("\r\n").TrimEnd();
-            var exact = Encoding.UTF8.GetBytes(text + new string(' ', RoomTemplates.MaxBytes - Encoding.UTF8.GetByteCount(text)));
-            File.WriteAllBytes(path, exact);
-            Check(exact.Length == 1024 && RoomTemplates.TryHostMap(next, root, out _, out sent) &&
-                sent.SequenceEqual(exact) && RoomTemplates.TryHostBytes(next, sent, out _), "maximum host drawing with BOM");
-        }
-        finally
-        {
-            config.Delete(true);
         }
     }
 
@@ -338,7 +288,7 @@ internal static class Program
             bool full = screen || annex || reorder.Layout != 0;
             int room = reorder.Layout != 0 ? reorder.Room : screen ? screenRoom : plainRoom;
             bool shuffled = furniture.Contains(reorder);
-            Check(ShortcutRoute.Restaurant(code) == full && ShortcutRoute.Known(code) == (code == 0 || full) &&
+            Check(ShortcutRoute.Restaurant(code) == full && ShortcutRoute.Known(code) == full &&
                 ShortcutRoute.Passage(code) == annex && ShortcutRoute.HasScreen(code) == screen &&
                 ShortcutRoute.IsFurniture(code) == shuffled && ShortcutRoute.ReorderLayout(code) == reorder.Layout, $"route {code}");
             if (full)
@@ -358,7 +308,7 @@ internal static class Program
                             $"expansion {expansion}, screen {choice}, route {code}, seed {seed}");
                     }
             for (int players = 0; players <= 17; players++)
-                Check(ShortcutRoute.Supports(code, players) == (code == 0 ? players is >= 2 and <= 4 : full && players is >= 2 and <= 16),
+                Check(ShortcutRoute.Supports(code, players) == (full && players >= 2 && players <= 16),
                     $"players {players} route {code}");
         }
         static void Invalid(Action call)
@@ -443,8 +393,7 @@ internal static class Program
         Check(demo.Seed == 130 && demo.Bell == 4 && demo.Valve == 22 &&
             Distances(demo, false)[4] == 5 && held[4] == 9 && held[22] == 6, "C1-D1 guard");
         CheckFiles();
-        CheckHostDrawing();
         CheckShortcuts();
-        Console.WriteLine($"Checked 1000 seeds, {accepted} original routes, replays, guard cases, practice files and host drawing import and replay.");
+        Console.WriteLine($"Checked 1000 seeds, {accepted} original routes, replays, guard cases and practice layout loading.");
     }
 }

@@ -8,6 +8,5 @@
   <ItemGroup>
     <Reference Include="$(BepCore)/Mono.Cecil.dll" />
     <EmbeddedResource Include="RatLab.API.txt" LogicalName="RatLab.API.txt" />
-    <EmbeddedResource Include="RatLab.MapLoader.txt" LogicalName="RatLab.MapLoader.txt" />
   </ItemGroup>
 </Project>

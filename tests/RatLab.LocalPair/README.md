@@ -24,7 +24,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 ./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/pair
 ~~~
 
-- 初次离线准备可在第一条命令加 `-LoaderArchive <官方 BepInEx 原包路径>`，调用 [eng/prepare.ps1](../../eng/prepare.ps1) 核对并填充开发缓存。也可用 `-GameDir` 指定游戏路径。准备时核对完整包的 ZIP 摘要和六个正式插件路径，只提取固定路径的四个基础插件。加载器沿用仓库锁定的官方原包。
+- 初次离线准备可在第一条命令加 `-LoaderArchive <官方 BepInEx 原包路径>`，调用 [eng/prepare.ps1](../../eng/prepare.ps1) 核对并填充开发缓存。也可用 `-GameDir` 指定游戏路径。准备时核对完整包的 ZIP 摘要，只提取固定路径的四个基础插件。加载器沿用仓库锁定的官方原包。
 - 目标目录必须不存在且位于原游戏目录外。准备脚本核对四个插件与探针的程序集版本，创建 `host` 和 `one` 两份副本及各自的 `.probe`，最后将版本和摘要写入 `pair.json`。第二条命令可以重复执行。加 `-CheckOnly` 只检查版本、角色标记、插件清单和关键文件摘要。更换待测包或遇到旧版副本时，请另选新目录重新准备。
 - 只通过脚本启动。它保留图形设备，以隐藏批处理、静音、低优先级运行，绑定 `127.0.0.1:27841`。若游戏已在运行则退出。探针禁用 Steam 初始化、大厅、测试分支查询、设置保存、成就和帽子解锁。进程内限时 240 秒，外层看护 276 秒。中断时先通知退出，必要时仅终止本次脚本启动且路径匹配的进程。
 

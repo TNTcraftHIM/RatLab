@@ -2,31 +2,31 @@
 
 Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 1.0.0
 
-**Everyone needs all six Rat Lab plugins from the same build.** Earlier five- and six-plugin packages also used 1.0.0. **F8 → Players** can show matching versions for different builds. If using the full package, compare the ZIP’s SHA-256 with the host’s. If the host provides an offline check page, use that same copy to verify all six DLLs on each PC.
+**Everyone in the lobby needs all five Rat Lab plugins from the same build.** Press **F8 → Players** and select a name to check that player’s versions.
 
 ## Install once on each PC
 
 Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If you already have Rat Lab or a mod loader, see [Update](#troubleshooting-and-rollback) first.
 
-**Use one installation method per PC.** For a release candidate, use the files supplied by the host. After release, the full package on [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) includes the loader. For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
+**Use one installation method per PC.** The full package from [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) includes the loader and is ready to use once extracted. For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
 
 | Package | Manual installation |
 | --- | --- |
-| Full package (`RatLab-v1.0.0-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. For a fresh install, extract the whole ZIP beside `Rat Game.exe`. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
+| Full package (`RatLab-v1.0.0-WithMaps.zip`) | Contains 30 files, including the loader, five plugins and license materials. For a fresh install, extract the whole ZIP beside `Rat Game.exe`. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
 | Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
-| Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
+| Thunderstore plugin package | Copy the five DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
 
 The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 
-For manual installs, check that each of the six DLLs appears once under `BepInEx/plugins/`, including subfolders. **Rooms requires MapLoader from the same build even for built-in maps.**
+For manual installs, check that each of the five DLLs appears once in `BepInEx/plugins/` or its subfolders. **Upgrading from an older release? Close the game and move any old `RatLab.MapLoader.dll` outside the game folder.** Keep the loader and other mods.
 
 | Function | Files |
 | --- | --- |
 | Lobby and settings | `RatLab.API.dll`, `RatLab.Config.dll` |
 | Room options, rescue, roles and tasks | `RatLab.QoL.dll`, `RatLab.Advanced.dll` |
-| Maps | `RatLab.MapLoader.dll`, `RatLab.Rooms.dll` |
+| Maps | `RatLab.Rooms.dll` |
 
-The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-changelog.txt`, the project license `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the source archive `UnityDoorstop-4.5.0-source.zip`. Leave the source archive zipped. The two platform packages require a separate loader. The guides are available separately. Read the [role guide](guide/roles.md) and [map guide](guide/maps.md) on GitHub.
+The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-changelog.txt`, the project license `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the source archive `UnityDoorstop-4.5.0-source.zip`. Leave the source archive zipped. The two platform packages require a separate loader. The guides are available separately. This release supports only built-in maps. Read the [role guide](guide/roles.md) and [map guide](guide/maps.md) on GitHub.
 
 ## Start a round with friends
 
@@ -44,7 +44,7 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 - **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
 - **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Chef sabotage](#chef-sabotage) separately.
 - **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef holds **Left Shift** empty-handed to preview the range, then releases it to place the ring. The rat can run out while it’s lit. To try the bowl game, stay inside until the ring fades, then release the movement keys or center the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
-- **Try another route.** Under **F8 → Maps**, set **Restaurant layout** to **Random overhaul** or **Pick a map**. If you have a `.room` file from a map maker, try [Host drawing](#host-drawing).
+- **Try another route.** Under **F8 → Maps**, set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 
 Select **Don't show again** on the opening tutorial to skip it next time. Clear **Options → Skip intro** to bring it back. Your role and controls still appear each round in Versus roles.
 
@@ -59,7 +59,7 @@ Set your own hosting defaults from **Mod settings** on the title screen. While w
 - **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **全员职业** and an English guest sees **Roles for all**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.
 - **Chinese text** uses a cache to fill in missing characters. If a box still appears, note the menu and surrounding text.
 - **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel.
-- **Players** lists everyone in the lobby. Select a name to see the version of each plugin and how it compares with the host’s list. The bottom of every tab shows how many players have reported and the first difference. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
+- **Players** lists everyone in the lobby. Select a name to see the version of each plugin and how it compares with the host’s list. The bottom of every tab shows how many players have reported and the first difference. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the five bundled plugins and show the local player how many entries were omitted.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
 The lobby uses the network channel `ratlab.lobby.4`. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
@@ -72,7 +72,7 @@ The two rescue switches are under **Cage** and start on. In Versus, **Faster res
 
 ## Roles and tasks
 
-The following settings apply in the original restaurant, including single-room expansions, dining dividers and the six overhauls. [Host drawing](#host-drawing) has its own two objectives.
+The following settings apply in the original restaurant, including single-room expansions, dining dividers and the six overhauls.
 
 | Versus roles | Task variants | Result |
 | --- | --- | --- |
@@ -205,17 +205,9 @@ To restore the original map, return to the lobby. Set **Restaurant layout** to *
 
 If the player count or theme is unsupported or map confirmation is incomplete at launch, the host sees **This map couldn't be used. Playing the original restaurant.** The host’s roles and tasks still depend on the version check. If the map fails to load after confirmation, the group returns to the lobby.
 
-Rounds with an expansion, an overhaul, a divider or a host drawing do not unlock achievements or hats.
+Rounds with an expansion, an overhaul or a divider do not unlock achievements or hats.
 
 **No late joins.** While roles, task variants or any map feature is active, nobody can join and a disconnected player cannot return. Wait for the host to return to the lobby.
-
-### Host drawing
-
-**2–4 players, including one human chef.** Rats must ring the service bell repeatedly and let the sink overflow, in either order. Versus roles and task variants pause for this round. Returning to a built-in restaurant restores your presets.
-
-1. The host needs one compatible `.room` file from a map maker or the [Twin Turns example](../examples/TwinTurns/Practice.room). On GitHub, choose **Download raw file**. Use UTF-8, up to 1,024 bytes.
-2. Back up any previous drawing. Save the file as `BepInEx/config/RatLab/Layouts/Practice.room`. With a mod manager, put `RatLab/Layouts/Practice.room` in the active profile’s BepInEx config folder.
-3. In the lobby, choose **F8 → Maps → Restaurant layout → Host drawing**. The host reads the file once at the start of the round. Guests receive it in memory and need no local copy. Changes take effect next round. A missing or invalid file keeps everyone in the original restaurant.
 
 ## Versus roles
 
@@ -467,15 +459,15 @@ No package includes solo practice. You have to [build it from source](../extensi
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 1.0.0 of each required plugin. If only some files were updated, the plugins that don't match stay off, and `Player.log` or `LogOutput.log` names the older one. Install all six DLLs from the host’s build. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
-- **Map unchanged?** Check the player count, theme and plugin versions. Check **Restaurant layout** and **Dining divider** under **F8 → Maps**. For [Host drawing](#host-drawing), check the file and path on the host’s PC.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 1.0.0 of each required plugin. If only some files were updated, the plugins that don't match stay off, and `Player.log` or `LogOutput.log` names the older one. Replace all five DLLs with the same version. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
+- **Map unchanged?** Check the player count, theme and plugin versions. Check **Restaurant layout** and **Dining divider** under **F8 → Maps**.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Report the problem on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues), or leave a comment on the page where you downloaded Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
 - **Crash only when quitting?** This can happen in the base game too. Right-click Rat Game in your Steam library, open **Properties → General → Launch Options**, add `-force-d3d11` and restart the game. Remove that option if it doesn’t help.
 - **Guides.** The [role guide](guide/roles.md) covers every rat role and chef style. The [map guide](guide/maps.md) covers the built-in restaurant layouts.
-- **Disable.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader.
-- **Update.** Close the game. Back up your drawings and any `ratlab.*` files in `BepInEx/config/`. Everyone must switch to the same candidate package, including anyone using 0.0.62, a five-plugin package or an earlier 1.0.0 build. If you used a mod manager, update in the same profile.
-- **Manual update.** Move all old Rat Lab DLLs from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Keep the loader and other mods. Install all six DLLs from the new package, including the new `RatLab.MapLoader.dll`. If BepInEx 5.4.23.5 for Windows x64 is already installed, you can keep it. Back up any custom `doorstop_config.ini` before extracting a full ZIP over it.
+- **Disable.** Close the game. Move the five Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader.
+- **Update.** Everyone updates together. Close the game. Back up your Rat Lab plugins and the files in `BepInEx/config/` that start with `ratlab.` outside the game folder. If you used a mod manager, update in the same profile. Check `plugins` and its subfolders for an old `RatLab.MapLoader.dll`. Move it outside the game folder and leave other mods in place.
+- **Manual update.** If you already have BepInEx 5.4.23.5 for Windows x64, replace the five Rat Lab DLLs in `BepInEx/plugins/`. Extracting the full ZIP also replaces the loader. Back up any custom `doorstop_config.ini` in the game folder first.
 - **Played an early test build?** Check `plugins` and its subfolders. Move old copies of `RatLab.dll`, `RatLab.Multiplayer.dll` and any duplicate Rat Lab plugins outside the game folder. If you used the separate player limit plugin, set the limit again. Old guides may remain in `RatLab-Docs/`. Use the guides for your version on GitHub.
-- **Roll back or reset.** To roll back, move all six DLLs out first, then restore the previous plugins and matching settings together. To use the new defaults, move the files in `BepInEx/config/` that start with `ratlab.` outside the game folder before you start the game.
+- **Roll back or reset.** To roll back, restore the previous plugins and matching settings together. To use the new defaults, move the files in `BepInEx/config/` that start with `ratlab.` outside the game folder before you start the game.
 
 Testing is still pending for full lobbies and Steam sessions across different PCs.

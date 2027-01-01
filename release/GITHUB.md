@@ -20,11 +20,11 @@ Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/
 
 ### Install
 
-Everyone in the lobby needs the same version. Download `RatLab-v1.0.0-WithMaps.zip` below and follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins. In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all six Rat Lab plugins (API, Config, QoL, Advanced, MapLoader and Rooms).
+Everyone in the lobby needs the same version. Download `RatLab-v1.0.0-WithMaps.zip` below and follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins. In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
 
-If you use a mod manager, update through it and skip the manual install. Before a manual upgrade, close the game and back up your settings. Move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder, including any `RatLab.dll` or `RatLab.Multiplayer.dll`. Install all six DLLs from the same package, one copy of each. If you used the old Multiplayer plugin, set your player limit again after upgrading.
+If you use a mod manager, update through it and skip the manual install. Before a manual upgrade, close the game and back up your settings. Move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder, including any `RatLab.dll` or `RatLab.Multiplayer.dll`. Install all five DLLs from the same package, one copy of each. If you used the old Multiplayer plugin, set your player limit again after upgrading.
 
-Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six DLLs from `BepInEx/plugins/` into the matching folder. If you replace the loader, back up any custom `doorstop_config.ini` first.
+Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the five DLLs from `BepInEx/plugins/` into the matching folder. If you replace the loader, back up any custom `doorstop_config.ini` first.
 
 ### What it adds
 
@@ -34,7 +34,6 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six D
 - **The chef can sabotage your work.** Empty-handed, the chef can hold **E** at the bell, paper towel dispenser or computer. Shutting off a faucet or beer tap counts too. On the same task, each hit removes a smaller share of the current progress, first half, then a quarter, then an eighth.
 - **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you. By default you have 45 seconds.
 - **Extra rooms and dividers.** Add a room between the office and storage, put a divider between tables, or do both.
-- **[Host drawing](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md#host-drawing).** Bring your own map for 2–4 players with one human chef. Only the host needs the `.room` file. Roles and task variants pause for the round. The rats must ring the bell repeatedly and overflow the sink.
 - **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
 - **Write your own roles.** Other mods can add rat roles and chef styles. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
 
@@ -52,13 +51,13 @@ Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the six D
 
 - If the API or Advanced version check fails at the start, that round uses the original roles and tasks.
 - While roles, new tasks or map changes are on, nobody can join midway. A player who disconnects can't return to that round.
-- Rounds in a modified restaurant or on a host drawing don't unlock achievements or hats.
+- Rounds in a modified restaurant don't unlock achievements or hats.
 
 ### Files
 
 | File | What it is |
 | --- | --- |
-| `RatLab-v1.0.0-WithMaps.zip` | The mod. Six plugins and the mod loader |
+| `RatLab-v1.0.0-WithMaps.zip` | The mod. Five plugins and the mod loader |
 | `SHA256SUMS.txt` | SHA-256 checksum of the full ZIP |
 
 ### Feedback and credits
@@ -75,11 +74,11 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 ### 怎么装
 
-房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v1.0.0-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了六个 Rat Lab 插件（API、Config、QoL、Advanced、MapLoader、Rooms），版本一致。
+房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v1.0.0-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
 
-用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，备份设置，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外，包括 `RatLab.dll` 和 `RatLab.Multiplayer.dll`。再换上同一份包里的六个 DLL，每个只留一份。用过旧版独立人数插件的，升级后记得重新设置人数上限。
+用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，备份设置，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外，包括 `RatLab.dll` 和 `RatLab.Multiplayer.dll`。再换上同一份包里的五个 DLL，每个只留一份。用过旧版独立人数插件的，升级后记得重新设置人数上限。
 
-已经手装 BepInEx 5.4.23.5 Windows x64 的，只需把包内 `BepInEx/plugins/` 下的六个 DLL 复制到游戏的同名目录。要覆盖加载器时，先备份改过的 `doorstop_config.ini`。
+已经手装 BepInEx 5.4.23.5 Windows x64 的，只需把包内 `BepInEx/plugins/` 下的五个 DLL 复制到游戏的同名目录。要覆盖加载器时，先备份改过的 `doorstop_config.ini`。
 
 ### 有什么
 
@@ -89,7 +88,6 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 - **厨师会搞破坏。** 空手对准服务铃、抽纸架或电脑，长按 **E**。关掉水龙头或酒头也算。同一项任务每次都按当时的进度算，先扣一半，再扣四分之一、八分之一……
 - **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你，默认 45 秒。
 - **单间扩建和桌间隔断。** 可以在办公室和储藏室之间加一间房，也可以在餐桌之间加一道隔断，两样能一起用。
-- **[房主自带图](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md#房主自带图)。** 2～4 人、真人单厨时可以用自己的地图。只有房主需要 `.room` 图纸。这局暂停职业和任务异化，鼠队要连续敲响服务铃、让水槽溢水。
 - **设置都在一张板上。** 房主在大厅按 **F8**，职业、任务和地图可以分别开关。
 - **可以写自己的职业。** 别的模组能加老鼠职业和厨师流派。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
 
@@ -107,13 +105,13 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 - 开局时 API 或 Advanced 版本核对未通过，这一局就用原版的角色和任务。
 - 开了职业、新任务或地图变化，就不能中途加入。掉线的人这一局回不来。
-- 用了改过的餐厅或房主自带图，这一局不解锁成就和帽子。
+- 用了改过的餐厅，这一局不解锁成就和帽子。
 
 ### 附件
 
 | 文件 | 是什么 |
 | --- | --- |
-| `RatLab-v1.0.0-WithMaps.zip` | 模组本体，六个插件和加载器 |
+| `RatLab-v1.0.0-WithMaps.zip` | 模组本体，五个插件和加载器 |
 | `SHA256SUMS.txt` | 完整 ZIP 的 SHA-256 校验值 |
 
 ### 反馈和署名

@@ -78,7 +78,7 @@ rooms.sink	让水槽溢水	Overflow the sink
 rooms.rat	一只老鼠	A rat
 rooms.bell-complete	{0}连续敲响了服务铃！	{0} rang the service bell repeatedly!
 rooms.sink-complete	{0}让水槽溢水了！	{0} made the sink overflow!
-rooms.mode	0 保持原图 · 1 餐厅布局（按 Room 选图） · 2 房主自带图	0 Original layout · 1 Restaurant layout (Room) · 2 Host drawing
+rooms.mode	0 保持原图 · 1 餐厅布局（按 Room 选图）	0 Original layout · 1 Restaurant layout (Room)
 rooms.original	餐厅	Restaurant
 rooms.remix-note	2～4 人，一名真人当厨师。敲响服务铃，触发警报器。	2–4 players, one human chef. Ring the bell and trigger the alarm.
 rooms.remix-ready	原房重组挑战 · 布局 {0}	Remix challenge · Layout {0}
@@ -133,8 +133,6 @@ rooms.drawing-2	服务铃和水槽在同一列。老鼠能穿过两个鼠洞，�
 rooms.drawing-3	从鼠窝向东一格，向东和向南各有一个鼠洞。	Both east and south exits use rat holes one cell east of the nest.
 rooms.drawing-ready	自制地图 · {0}	Custom map · {0}
 rooms.host-drawing	房主自带图	Host drawing
-rooms.host-note	2～4 人，一名真人当厨师。敲响服务铃，让水槽溢水。本局不分职业。	2–4 players, one human chef. Ring the bell and overflow the sink. No roles this round.
-rooms.host-missing	请先把 Practice.room 放到下方路径。	Save Practice.room at the path below first.
 rooms.drawing-4	房主放好一份 Practice.room。开局自动共享，客机不用复制。	The host supplies Practice.room. Guests get the map automatically.
-rooms.host-folder	BepInEx/config/RatLab/Layouts/Practice.room	BepInEx/config/RatLab/Layouts/Practice.room
-rooms.host-invalid	找不到或读不了 Practice.room，本局用原版餐厅。	Practice.room is missing or unreadable. Playing the original restaurant.
+rooms.host-folder	BepInEx/config/RatLab/Layouts/	BepInEx/config/RatLab/Layouts/
+rooms.host-invalid	Practice.room 读不了，本局用原版餐厅。检查文件位置和内容	Can't load Practice.room. Playing the original restaurant. Check the file.

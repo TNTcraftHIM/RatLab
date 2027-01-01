@@ -61,7 +61,7 @@ foreach ($role in 'host','one') {
     if (!$absent) { $null = Read-ComboLine $role 0 "channel=ratlab\.rooms\.7\.$version" }
     elseif (@($records[$role] -cmatch ' r=0 channel=').Count) { throw 'Unexpected channel on the missing endpoint.' }
     $dll = if ($absent) { 'absent' } else { '[a-f0-9]{32}' }
-    $more = if ($mapsOnly) { 3 } else { 4 }
+    $more = if ($mapsOnly) { 2 } else { 3 }
     if ($mapsOnly) {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {

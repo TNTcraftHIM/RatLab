@@ -34,7 +34,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   const version = fs.readFileSync(path.join(__dirname, "../Directory.Build.props"), "utf8").match(/<Version>([^<]+)<\/Version>/)[1];
   assert.ok(html.includes(version));
   assert.ok(html.includes("RatLab-v" + version.replace(/^0\.0\./, "") + "-WithMaps.zip"));
-  assert.doesNotMatch(html, /-Update\.zip|四插件包|[五5]\s*个?\s*(?:Rat Lab\s*)?插件/);
+  assert.doesNotMatch(html, /-Update\.zip|四插件包|[六6]\s*个?\s*(?:Rat Lab\s*)?插件/);
   for (const role of roles) assert.ok(html.includes(role.name), role.id);
   assert.ok(built("Balance").includes("四种支援与八种流派共 32 组"));
   assert.ok(built("Balance").includes("放逐者局记离场时长"));
@@ -47,10 +47,8 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   // Check the printed instructions separately from the embedded player cards.
   const printed = html.split("<script", 1)[0];
   const install = printed.split("<summary>安装与核对版本</summary>")[1].split("</details>")[0].replace(/<[^>]+>/g, "");
-  assert.match(install, /更新前.*退出游戏.*BepInEx\/plugins\/.*子目录.*RatLab\.dll.*RatLab\.Multiplayer\.dll.*移到游戏目录外/);
-  assert.doesNotMatch(install.split("核对文件")[0], /MapLoader/);
-  assert.match(install, /同一批六个插件.*各有一份/);
-  assert.match(install, /RatLab\.MapLoader\.dll（地图接口）/);
+  assert.match(install, /更新前.*退出游戏.*BepInEx\/plugins\/.*子目录.*RatLab\.MapLoader\.dll.*移到游戏目录外/);
+  assert.match(install, /同一批五个插件.*各有一份/);
   assert.ok(install.includes("F8 → 玩家") && install.includes("版本都应为 " + version));
   assert.match(install, /已报项一致.*只.*上报/);
   assert.match(printed, /鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
@@ -187,13 +185,9 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.doesNotMatch(text, /牧羊人[^。]*与内鬼换位|内鬼叼着的东西留在原地|策反与换位|ShepherdSwap|内鬼换位时限/);
   assert.doesNotMatch(text, /饱食度始终全满|内鬼不受影响|复活为普通鼠|内鬼死亡且尚未复活|厨师和内鬼看不到牌/);
   assert.doesNotMatch(text, /[全空超时][^。]*晕 1\.25 秒/);
-  const retiredMaps = /自制地?图|地图来源|原房重组|拼房地图|短局|手绘图|交错厨房|双闸回廊|折返廊|双廊餐厅|鼠道厨房|环线|\[Match\] (?:Drawing|Layout)|Custom maps|Map source|Remix challenge|Room map/i;
+  const retiredMaps = /自制地?图|地图来源|原房重组|拼房地图|短局|手绘图|房主自带图|交错厨房|双闸回廊|折返廊|双廊餐厅|鼠道厨房|环线|Practice\.room|\[Match\] (?:Drawing|Layout)|Custom maps|Map source|Remix challenge|Room map/i;
   for (const page of ["Guide", "Roles", "Balance"])
     assert.doesNotMatch(built(page), retiredMaps, page);
-  assert.match(shown, /F8 → 地图 → 餐厅布局.*「随机大改」「手选地图」「单间扩建」「房主自带图」/);
-  assert.match(shown, /房主自带图（Host drawing）.*UTF-8.*1024 字节.*BepInEx\/config\/RatLab\/Layouts\/Practice\.room.*房主读取并校验.*客机无需复制/);
-  assert.match(shown, /自带图限 2～4 人.*真人厨师.*敲响服务铃.*水槽溢水.*不分职业.*暂停任务异化/);
-  assert.match(shown, /图纸缺失或无效.*改用原版餐厅/);
   assert.ok(built("Balance").includes("在「地图 → 餐厅布局」选「保持原图」"));
   for (const phrase of ["两个开关分别保存", "扩建或加隔断不会搬动服务铃",
     "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家",
@@ -201,7 +195,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 每晚都不一样、11 随机大改（7、17、18、20、21、23）、17 失重厅、18 血月烛海、20 盗梦镜厅、21 沉船餐厅、23 没画完的餐厅。",
     "七项都关只抽原版",
     "<code>FillRoles</code> 全员职业默认开", "<code>TaskKick</code> 厨师可破坏进度默认开",
-    "1 为随机大改、手选地图或单间扩建，2 为房主自带图"]) assert.ok(html.includes(phrase), phrase);
+    "1 为随机大改、手选地图或单间扩建"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["Traps", "PoisonTraps", "PoisonSeconds", "ExpandedGoals", "RandomPhone", "CageCheck",
     "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight", "GoalFlour", "GoalNapkins", "PoisonAlarm", "FastPoison"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
@@ -314,12 +308,7 @@ test("the offline menu finder resolves role, option and key without an external 
   }
   const sourcePath = "模组设置 → 地图 → ";
   const restaurant = sourcePath + "餐厅布局 → ";
-  const original = restaurant + "保持原图　·　[Match] Mode";
-  const hostMap = restaurant + "房主自带图 · BepInEx/config/RatLab/Layouts/Practice.room　·　[Match] Mode";
-  assert.equal(search("[Match] Mode"), original + "\n" + hostMap);
-  assert.equal(search("保持原图"), original);
-  for (const term of ["房主自带图", "Host drawing", "Practice.room", "RatLab\\Layouts\\Practice.room"])
-    assert.equal(search(term), hostMap, term);
+  assert.equal(search("[Match] Mode"), restaurant + "保持原图　·　[Match] Mode");
   const maps = "失重厅 · 每晚都不一样 · 血月烛海 · 盗梦镜厅 · 沉船餐厅 · 没画完的餐厅　·　[Match] Room";
   const random = restaurant + "随机大改 · " + maps;
   const manual = restaurant + "手选地图 → 地图 · " + maps;
@@ -371,7 +360,8 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.ok(html.includes("搜 " + Object.keys(settings).length + " 条房规"));
   assert.equal(search("任务异化"), "模组设置 → 本局 → 任务异化　·　[Match] Tasks");
   for (const term of ["地图来源", "Map source", "短局", "拼房挑战", "原房重组挑战", "鼠道厨房", "房间布局", "Remix challenge",
-    "Custom maps", "自制地图", "拼房地图", "码头", "双闸回廊", "折返廊", "[Match] Layout", "[Match] Drawing", "手绘图"])
+    "Custom maps", "自制地图", "拼房地图", "码头", "双闸回廊", "折返廊", "[Match] Layout", "drawing", "房主自带图",
+    "手绘图", "Practice.room", "RatLab\\Layouts\\Practice.room"])
     assert.match(search(term), /没有匹配项/, term);
   assert.equal(search("  "), "");
 });

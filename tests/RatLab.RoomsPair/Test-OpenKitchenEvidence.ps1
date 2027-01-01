@@ -9,7 +9,7 @@ $advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-openkitchen-'+[guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Synthetic open-kitchen log tests. No gameplay or live evidence.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
-$ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
+$ids = ((1..4 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 
 function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, [bool]$withSinkGoal = $false) {

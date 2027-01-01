@@ -44,15 +44,3 @@
 <!-- expansions:end -->
 
 想恢复原图，把「餐厅布局」设为「保持原图」，再把「桌间隔断」设为「不加隔断」。
-
-<!-- host-drawing:start 由 guide/handbook.py 生成，要改文字去词表 -->
-
-## 房主自带图
-
-房主把一张图纸存为 `BepInEx/config/RatLab/Layouts/Practice.room`，在大厅选 **F8 → 地图 → 餐厅布局 → 房主自带图**（第 5 项）。开局自动共享，客机不用复制。
-
-2～4 人，一名真人当厨师。敲响服务铃，让水槽溢水。本局不分职业。图纸缺失或格式有误时，本局改用原版餐厅。
-
-<!-- host-drawing:end -->
-
-可以先试[示例图纸](../../examples/CellarSplit/Practice.room)，也可以下载[编辑器](../../extensions/RatLab.Rooms/Editor/room-editor.html)，用浏览器打开后自己画。[插件作者](../modding.md#5-做一张地图)可用 [`RoomFile.TryImportHostMap`](../../extensions/RatLab.MapLoader/RoomFile.cs) 校验并导入 `.room` 文件，默认保留已有图纸。
