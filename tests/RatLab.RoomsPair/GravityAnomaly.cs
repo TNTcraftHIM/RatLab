@@ -31,10 +31,20 @@ public sealed partial class TrioProbe
     private static readonly Vector2 GravityGiftMoved = GravityGiftHome + GravityTable6Shift;
 
     private static readonly Vector3 GravityRampToe = new(11.01f, 0f, 0.55f);
-    private static readonly Vector3 GravityRampLanding = new(11.01f, 1.00f, 4.25f);
-    private static readonly Vector3 GravityFloat1Top = new(10.90f, 1.48f, 5.46f);
-    private static readonly Vector3 GravityFloat2Top = new(9.62f, 1.10f, 5.80f);
-    private static readonly Vector3 GravityFloorExit = new(8.60f, 0f, 5.80f);
+    // Independently specified feet and deck dimensions. Run is the distance to move before pressing Jump.
+    private static readonly (string Name, Vector3 Target, string Deck, float Run, Vector2 Size)[] GravityRoute =
+    {
+        ("ramp", new(11.01f, 1.00f, 4.25f), null, 0, default),
+        ("float1", new(10.90f, 1.48f, 5.46f), "RatLab · Floating table deck", .17f, new(.60f, .60f)),
+        ("float2", new(9.62f, 1.10f, 5.80f), "RatLab · Floating crate deck", .16f, new(.64f, .64f)),
+        ("sky1", new(8.62f, 1.73f, 6.92f), "RatLab · Sky deck 1", .18f, new(.62f, .62f)),
+        ("sky2", new(7.36f, 1.90f, 7.74f), "RatLab · Sky deck 2", .17f, new(.62f, .62f)),
+        ("sky3", new(6.06f, 1.83f, 7.78f), "RatLab · Sky deck 3", .17f, new(.62f, .62f)),
+        ("floor", new(6.06f, 0f, 6.45f), null, 0, default)
+    };
+
+    private static Vector3 GravityFloat1Top => GravityRoute[1].Target;
+    private static Vector3 GravityFloat2Top => GravityRoute[2].Target;
 
     private static Vector2[] BoundsFootprintXZ(Bounds b) => new[]
     {
@@ -138,18 +148,23 @@ public sealed partial class TrioProbe
         var rt6 = Root("ReadyTable (6)").Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
         var tableHigh1 = Root("GameObject (4)").Find("table_high (1)");
         var highCorners = ProjectedTableCorners(tableHigh1);
-        return tab.StyleOk && tab.Tris.Length > 0 &&
-            tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f, filled: true) &&
-            tab.MatchesCircleShape(Root("ReadyTable_2p (2)")) &&
-            tab.MatchesCircleShape(Root("ReadyTable_2p (3)")) &&
-            tab.MatchesCircleShape(Root("ReadyTable_2p (4)")) &&
-            tab.MatchesOrientedQuadShape(highCorners, 1.4f, .16f);
+        bool Circle(string name)
+        {
+            var table = Root(name);
+            return tab.MatchesCircleShape(table);
+        }
+        bool window = tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f, filled: true);
+        bool a = Circle("ReadyTable_2p (2)"), b = Circle("ReadyTable_2p (3)"), c = Circle("ReadyTable_2p (4)");
+        bool high = tab.MatchesOrientedQuadShape(highCorners, 1.4f, .16f);
+        if (GravityAnomalyCase)
+            Log($"gravity tables window={window} circles={a}/{b}/{c} high={high}");
+        return tab.StyleOk && tab.Tris.Length > 0 && window && a && b && c && high;
     }
 
     private static bool _gravityDriving, _gravityJump, _gravityJumpSent, _gravityAirborne;
     private static int _gravityLeg, _gravityJumpCount;
     private static float _gravityPeak, _gravityDistance;
-    private static Vector3 _gravityPrev;
+    private static Vector3 _gravityPrev, _gravityStart;
     private static string _gravityError;
 
     // Local jump edge helper scoped strictly to GravityAnomaly parkour so tests/RatLab.LocalPair stays untouched.
@@ -173,7 +188,7 @@ public sealed partial class TrioProbe
             var rat = Rat;
             var cc = rat.CharacterController;
             if (!rat.IsOwner || !rat.IsControlled || !rat.CanControlCharacter() || rat.IsStuck ||
-                rat.IsStunnedOrDead() || rat.IsHeldByChef || !Active || !(bool)Rooms("RoomsPlugin", "Released"))
+                rat.IsStunnedOrDead() || rat.IsHeldByChef || rat.GetCurrentTeleport() || !Active || !(bool)Rooms("RoomsPlugin", "Released"))
                 throw new InvalidOperationException("Lost control during gravity parkour chain.");
             var current = cc.bounds.center;
             float step = Vector3.Distance(current, _gravityPrev);
@@ -185,39 +200,26 @@ public sealed partial class TrioProbe
             if (step > .35f)
                 throw new InvalidOperationException($"Discontinuous step {step:F3} at {current:F3} leg={_gravityLeg}");
 
-            var target = _gravityLeg switch
-            {
-                0 => GravityRampLanding,
-                1 => GravityFloat1Top,
-                2 => GravityFloat2Top,
-                _ => GravityFloorExit
-            };
+            var (name, target, deck, run, _) = GravityRoute[_gravityLeg];
             var delta = Flat(target - current);
             var velocity = Flat(rat.Velocity);
-
-            if (_gravityLeg is 1 or 2)
+            float feet = cc.bounds.min.y;
+            if (deck != null)
             {
-                if (!_gravityJumpSent && cc.isGrounded &&
-                    (_gravityLeg == 1 ? current.z >= 4.40f : current.x <= 10.58f))
+                var heading = Flat(target - _gravityStart).normalized;
+                if (!_gravityJumpSent && cc.isGrounded && Vector3.Dot(current - _gravityStart, heading) >= run)
                     _gravityJump = true;
                 if (_gravityJumpSent && !cc.isGrounded)
                     _gravityAirborne = true;
+                if (cc.isGrounded && (_gravityAirborne && Mathf.Abs(feet - target.y) > .10f ||
+                    feet < Mathf.Min(target.y, GravityRoute[_gravityLeg - 1].Target.y) - .18f))
+                    throw new InvalidOperationException($"Missed {name} at {current:F3} feet={feet:F3} jump={_gravityJumpSent}.");
             }
-            else if (_gravityLeg == 3 && !cc.isGrounded)
+            else if (name == "floor" && !cc.isGrounded)
                 _gravityAirborne = true;
 
-            bool heightOk = _gravityLeg switch
-            {
-                0 => cc.bounds.min.y is >= .94f and <= 1.08f,
-                1 => cc.bounds.min.y is >= 1.42f and <= 1.56f,
-                2 => cc.bounds.min.y is >= 1.04f and <= 1.18f,
-                _ => cc.bounds.min.y is >= -.05f and <= .10f
-            };
-            bool airDone = _gravityLeg == 0 || _gravityAirborne;
-            float reachTol = _gravityLeg == 3 ? .30f : .22f;
-            float speedTol = _gravityLeg == 3 ? .15f : .06f;
-
-            if (delta.magnitude <= reachTol && velocity.magnitude <= speedTol && cc.isGrounded && heightOk && airDone)
+            if (delta.magnitude < .075f && velocity.magnitude < .012f && cc.isGrounded &&
+                Mathf.Abs(feet - target.y) <= .08f && (_gravityLeg == 0 || _gravityAirborne))
             {
                 _walkInput = Vector2.zero;
                 _arrived = true;
@@ -240,6 +242,33 @@ public sealed partial class TrioProbe
             _gravityError = error.ToString();
         }
         return true;
+    }
+
+    // Measure the horizontal gap between facing edges, including the rotated crate.
+    private static void GravityGaps(Transform floatGroup)
+    {
+        static float ToEdge(BoxCollider a, BoxCollider b)
+        {
+            float gap = float.MaxValue;
+            for (int i = 0; i < 8; i++)
+            {
+                var side = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
+                var corner = a.transform.TransformPoint(a.center + Vector3.Scale(a.size, side) * .5f);
+                corner.y = b.bounds.center.y;
+                gap = Mathf.Min(gap, FlatDistance(corner, b.ClosestPoint(corner)));
+            }
+            return gap;
+        }
+        var previous = floatGroup.parent.Find("RatLab · Tilted ramp/RatLab · Ramp landing/Wood").GetComponent<BoxCollider>();
+        var gaps = new List<int>();
+        foreach (var s in GravityRoute.Where(s => s.Deck != null))
+        {
+            var box = floatGroup.Find(s.Deck).GetComponent<BoxCollider>();
+            gaps.Add(Mm(Mathf.Min(ToEdge(previous, box), ToEdge(box, previous))));
+            previous = box;
+        }
+        Log("GRAVITY_GAPS mm=" + string.Join(",", gaps));
+        Require(gaps.All(mm => mm is >= 550 and <= 700), "measured deck gaps are between 55 and 70 cm");
     }
 
     private static string CheckGravityAnomaly(GameObject[] roots, NetworkBehaviour[] native)
@@ -277,7 +306,7 @@ public sealed partial class TrioProbe
             var ceilingRenderers = ceilingGroup.GetComponentsInChildren<Renderer>(true).Where(r => r.enabled).ToArray();
             ceilingProps = ceilingGroup.childCount;
             minPropY = ceilingRenderers.Length > 0 ? ceilingRenderers.Min(r => r.bounds.min.y) : 0f;
-            Require(ceilingProps >= 10 && ceilingCols == 0 && ceilingY >= 3.80f && minPropY >= 2.85f,
+            Require(ceilingProps == 6 && ceilingCols == 0 && ceilingY >= 3.80f && minPropY >= 2.85f,
                 "ceiling banquet has zero colliders and clears 2.85m headroom");
 
             var floatGroup = rootObj.transform.Find(GravityFloatName);
@@ -307,13 +336,21 @@ public sealed partial class TrioProbe
                 .All(r => r.sharedMaterials.Length > 0 && r.sharedMaterials.All(m => m && stockMaterialSet.Contains(m)));
             Require(stockMats, "gravity anomaly reuses stock-only materials");
 
-            var allFloatCols = floatGroup.GetComponentsInChildren<Collider>(true).Where(c => c.enabled).ToArray();
+            var allFloatCols = floatGroup.GetComponentsInChildren<Collider>(true);
             floatCols = allFloatCols.Length;
-            var f1Col = floatGroup.Find("RatLab · Floating table deck")?.GetComponent<BoxCollider>();
-            var f2Col = floatGroup.Find("RatLab · Floating crate deck")?.GetComponent<BoxCollider>();
-            Require(floatCols == 2 && f1Col && !f1Col.isTrigger && f2Col && !f2Col.isTrigger &&
-                Mathf.Abs(f1Col.bounds.max.y - 1.48f) < .02f && Mathf.Abs(f2Col.bounds.max.y - 1.10f) < .02f,
-                "floating platforms expose only their two BoxCollider decks at 1.48m and 1.10m");
+            Require(floatCols == GravityRoute.Length - 2 && GravityRoute.Where(s => s.Deck != null).All(s =>
+            {
+                var box = floatGroup.Find(s.Deck)?.GetComponent<BoxCollider>();
+                if (!box || !box.enabled || !box.gameObject.activeInHierarchy || box.isTrigger)
+                    return false;
+                var size = Vector3.Scale(box.size, box.transform.lossyScale);
+                return FlatDistance(box.bounds.center, s.Target) < .02f && Mathf.Abs(box.bounds.max.y - s.Target.y) < .02f &&
+                    Vector2.Distance(new Vector2(size.x, size.z), s.Size) < .02f &&
+                    Mathf.Abs(size.y - (s.Name == "float2" ? .25f : .10f)) < .01f &&
+                    Quaternion.Angle(box.transform.rotation, Quaternion.Euler(0, s.Name == "float2" ? 14 : 0, 0)) < .1f;
+            }), "gravity route has solid decks at the measured landing points");
+            GravityGaps(floatGroup);
+            CheckGravityReach(floatGroup);
 
             var sightTarget = GravityFloat1Top + Vector3.up * .15f;
             foreach (var eye in new[] { new Vector3(8.20f, 1.90f, 4.50f), new Vector3(12.20f, 1.90f, 4.20f) })
@@ -321,11 +358,18 @@ public sealed partial class TrioProbe
                 var delta = sightTarget - eye;
                 if (Physics.RaycastAll(eye, delta.normalized, delta.magnitude, Physics.DefaultRaycastLayers,
                         QueryTriggerInteraction.Ignore)
-                    .Any(h => !h.rigidbody && !h.collider.GetComponentInParent<PlayerController>() &&
-                        !h.collider.transform.IsChildOf(floatGroup)))
+                    .Any(h => !h.rigidbody && !h.collider.GetComponentInParent<PlayerController>()))
                     chefSightClear = false;
             }
             Require(chefSightClear, "chef retains a clear sightline to floating platform 1");
+        }
+        else
+        {
+            var colliders = Object.FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Require(Free && CatchScore(true) == 0 && CatchScore(false) == 0 &&
+                !colliders.Any(c => GravityRoute.Any(s => s.Deck == c.name)) &&
+                ((IReadOnlyList<Bounds>)Rooms("NativeGravityAnomaly", "SkyDecks")).Count == 0,
+                "gravity platforms and grip cleared on the stock replay");
         }
 
         // Moved dining tables verified in both active and restored states.
@@ -510,8 +554,8 @@ public sealed partial class TrioProbe
             var ramp = (Bounds)Rooms("NativeGravityAnomaly", "RampBounds");
             var f1 = (Bounds)Rooms("NativeGravityAnomaly", "Float1Bounds");
             var f2Rot = Quaternion.Euler(0f, 14f, 0f);
-            var f2Hx = f2Rot * (Vector3.right * .36f);
-            var f2Hz = f2Rot * (Vector3.forward * .36f);
+            var f2Hx = f2Rot * (Vector3.right * GravityRoute[2].Size.x * .5f);
+            var f2Hz = f2Rot * (Vector3.forward * GravityRoute[2].Size.y * .5f);
             var f2Center = new Vector2(GravityFloat2Top.x, GravityFloat2Top.z);
             var f2Corners = new[]
             {
@@ -520,16 +564,45 @@ public sealed partial class TrioProbe
                 f2Center + new Vector2(f2Hx.x, f2Hx.z) + new Vector2(f2Hz.x, f2Hz.z),
                 f2Center - new Vector2(f2Hx.x, f2Hx.z) + new Vector2(f2Hz.x, f2Hz.z)
             };
+            var previous = (Bounds)Rooms("NativeGravityAnomaly", "Float2Bounds");
+            for (int i = 3; i < GravityRoute.Length - 1; i++)
+            {
+                var s = GravityRoute[i];
+                var deck = rootObj.transform.Find(GravityFloatName).Find(s.Deck).GetComponent<BoxCollider>().bounds;
+                var from = previous.ClosestPoint(deck.center);
+                var to = deck.ClosestPoint(previous.center);
+                bool Link(float t)
+                {
+                    var p = Vector3.Lerp(from, to, t);
+                    return tabGeom.HitPoint(new Vector2(p.x, p.z), .025f, TabPaint.Ramp);
+                }
+                // At the north window the filled stock table would also pass a furniture-colour test.
+                // Check both wings and the tip of the lighter arrow towards the next landing.
+                var center = new Vector2(s.Target.x, s.Target.z);
+                var next = GravityRoute[i + 1].Target;
+                var direction = (new Vector2(next.x, next.z) - center).normalized;
+                var side = new Vector2(-direction.y, direction.x) * .06f;
+                bool Arrow(Vector2 point) => tabGeom.HitPoint(point, .015f, TabPaint.Ramp);
+                var outline = BoundsFootprintXZ(deck);
+                bool Border(int j) => tabGeom.HitPoint(outline[j], .08f, TabPaint.Ramp) &&
+                    tabGeom.HitPoint((outline[j] + outline[(j + 1) % 4]) * .5f, .02f, TabPaint.Ramp);
+                Require(Enumerable.Range(0, 4).All(Border) && Link(.25f) && Link(.75f) &&
+                    Arrow(center + direction * .10f) && Arrow(center - side) && Arrow(center + side),
+                    $"Tab outline, jump link and direction arrow match {s.Name}");
+                previous = deck;
+            }
+            bool left = tabGeom.MatchesQuadShape(BoundsFootprintXZ(b1), filled: true);
+            bool right = tabGeom.MatchesQuadShape(BoundsFootprintXZ(b2), filled: true);
+            bool slope = tabGeom.MatchesQuadShape(BoundsFootprintXZ(ramp), .18f) &&
+                tabGeom.HitPoint(new Vector2(11.01f, 3.85f), .18f, TabPaint.Ramp);
+            bool table = tabGeom.MatchesQuadShape(BoundsFootprintXZ(f1), .18f);
+            bool crate = tabGeom.MatchesQuadShape(f2Corners, .18f);
+            bool first = tabGeom.HitPoint(new Vector2(10.9825f, 4.76f), .025f, TabPaint.Furniture);
+            bool second = tabGeom.HitPoint(new Vector2(10.412f, 5.636f), .025f, TabPaint.Furniture);
+            bool moved = HasRelocatedGravityTablesTabInk(roots, tabGeom);
+            Log($"gravity tab verts={tabVerts} style={tabGeom.StyleOk} cover={left}/{right} ramp={slope} decks={table}/{crate} jumps={first}/{second} moved={moved}");
             Require(tabVerts > 0 && tabGeom.StyleOk && tabGeom.Tris.Length > 0 &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b1), filled: true) &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b2), filled: true) &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(ramp), .18f) &&
-                tabGeom.HitPoint(new Vector2(11.01f, 3.85f), .18f, TabPaint.Ramp) &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(f1), .18f) &&
-                tabGeom.MatchesQuadShape(f2Corners, .18f) &&
-                tabGeom.HitPoint(new Vector2(10.955f, 4.787f), .14f) &&
-                tabGeom.HitPoint(new Vector2(10.191f, 5.657f), .14f) &&
-                HasRelocatedGravityTablesTabInk(roots, tabGeom),
+                left && right && slope && table && crate && first && second && moved,
                 "gravity anomaly Tab covers, ramp, floating platforms, jump links and five relocated tables match the room");
             var allLabels = ink.GetComponentsInChildren<TextMeshPro>(true);
             tabLabels = allLabels.Length;
@@ -552,60 +625,158 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> RunGravityParkour()
     {
+        // Finish the first descent unassisted. A second full climb leaves the mouse on the last deck
+        // for a capture without teleporting it up there or interrupting the landing measurement.
+        foreach (var wait in ClimbGravityRoute(false))
+            yield return wait;
+        foreach (var wait in ClimbGravityRoute(true))
+            yield return wait;
+        foreach (var wait in GravityCatch())
+            yield return wait;
+    }
+
+    private static IEnumerable<Func<bool>> ClimbGravityRoute(bool chase)
+    {
         var body = Rat.CharacterController;
+        var run = chase ? "chase-" : "parkour-";
+        Vector3 Feet() => body.bounds.center - Vector3.up * body.bounds.extents.y;
         if (!IsChef)
         {
-            // Teleport once to the ramp toe before the chain starts; zero teleports inside the chain.
             Rat.TeleportTo(GravityRampToe + Vector3.up * .125f, Quaternion.LookRotation(Vector3.forward));
             GameCamera.instance.HardsetPosition();
         }
-        yield return Until("both see mouse at ramp toe", () => LocalControl() &&
-            FlatDistance(body.transform.position, GravityRampToe) < .22f && (IsChef || body.isGrounded), 12);
-        _gravityJumpCount = 0;
+        yield return Until("both see mouse at ramp toe", () => LocalControl() && Free &&
+            FlatDistance(Feet(), GravityRampToe) < .18f && Mathf.Abs(Feet().y) < .10f &&
+            (IsChef || body.isGrounded && !Rat.GetCurrentTeleport()), 12);
+        _gravityJumpCount = _samples = 0;
         _gravityPeak = _gravityDistance = 0f;
-        _samples = 0;
-        yield return Gate("gravity-parkour-start");
-
-        var stages = new (string Name, Vector3 Target, float MinY, float MaxY, float Tol)[]
+        _gravityPrev = body.bounds.center;
+        yield return Gate("gravity-" + run + "start");
+        int count = GravityRoute.Length - (chase ? 1 : 0);
+        for (int leg = 0; leg < count; leg++)
         {
-            ("ramp", GravityRampLanding, .92f, 1.12f, .28f),
-            ("float1", GravityFloat1Top, 1.38f, 1.60f, .28f),
-            ("float2", GravityFloat2Top, 1.00f, 1.22f, .28f),
-            ("floor", GravityFloorExit, -.06f, .12f, .38f)
-        };
-        for (int leg = 0; leg < stages.Length; leg++)
-        {
-            var (name, target, minY, maxY, tol) = stages[leg];
+            var (name, target, deck, _, _) = GravityRoute[leg];
+            float from = Feet().y;
+            float apex = from;
+            int samples = 0, steady = 0;
             if (!IsChef)
             {
                 _gravityLeg = leg;
                 _gravityJump = _gravityJumpSent = _gravityAirborne = false;
                 _arrived = false;
-                _gravityPrev = body.bounds.center;
+                _gravityStart = body.bounds.center;
                 _gravityError = null;
                 _walkInput = Vector2.zero;
                 _gravityDriving = true;
-                yield return Until($"mouse parkour leg {name}", () =>
-                    _gravityError == null ? !_gravityDriving : throw new InvalidOperationException(_gravityError), 16);
-                Require(_arrived && body.isGrounded && !Rat.IsStunnedOrDead() &&
-                    body.bounds.min.y >= minY && body.bounds.min.y <= maxY,
-                    $"mouse landed on {name} grounded without stun");
             }
-            yield return Until($"both see mouse at {name}", () => LocalControl() &&
-                FlatDistance(body.transform.position, target) < tol &&
-                body.bounds.min.y >= minY && body.bounds.min.y <= maxY, 18);
-            bool grounded = IsChef || body.isGrounded;
-            bool stunned = Rat.IsStunnedOrDead();
-            Require(!stunned, $"mouse not stunned at {name}");
-            Log($"GRAVITY_PARKOUR stage={name} owner={!IsChef} at={Position(new Vector3(body.transform.position.x, body.bounds.min.y, body.transform.position.z))} grounded={grounded} stunned={stunned} peak={Mm(_gravityPeak)}");
-            yield return Gate("gravity-" + name);
+
+            // The remote controller does not own isGrounded. Observe ascent, descent and the same
+            // physical support under both copies instead of treating the spectator as always grounded.
+            bool Landed()
+            {
+                if (_gravityError != null)
+                    throw new InvalidOperationException(_gravityError);
+                var p = Feet();
+                samples++;
+                apex = Mathf.Max(apex, p.y);
+                if (!Free || !LocalControl())
+                    throw new InvalidOperationException($"Lost gravity control at {name} feet={p:F3}.");
+                if (samples % 48 == 0)
+                    Log($"gravity={run}{name} feet={p:F3} apex={apex:F3} jump={_gravityJumpSent} airborne={_gravityAirborne}");
+                bool near = FlatDistance(p, target) < (name == "floor" ? .30f : .20f) && Mathf.Abs(p.y - target.y) < .095f;
+                if (!near || (!IsChef && (_gravityDriving || !body.isGrounded)))
+                {
+                    steady = 0;
+                    return false;
+                }
+                bool supported = Physics.RaycastAll(p + Vector3.up * .12f, Vector3.down, .23f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    .Any(h => !h.rigidbody && h.normal.y > .95f && Mathf.Abs(h.point.y - p.y) < .095f &&
+                        (deck != null ? h.collider.name == deck && h.transform.root.name == GravityRootName :
+                            name == "ramp" ? h.transform.parent && h.transform.parent.name == "RatLab · Ramp landing" :
+                            h.transform.root.name != GravityRootName && !h.collider.GetComponentInParent<PlayerController>()));
+                steady = supported ? steady + 1 : 0;
+                return steady >= 3;
+            }
+            yield return Until($"gravity {run}{name}", Landed, 12);
+            var feet = Feet();
+            if (deck != null)
+            {
+                if (!chase)
+                    Log($"GRAVITY_AIR stage={name} owner={!IsChef} from={Mm(from)} apex={Mm(apex)} end={Mm(feet.y)} samples={samples}");
+                Require(Mathf.Abs(from - GravityRoute[leg - 1].Target.y) < .10f &&
+                    apex > Mathf.Max(from, feet.y) + .05f && (IsChef || _gravityJumpSent && _gravityAirborne),
+                    $"observed ascent and landing on {run}{name}");
+            }
+            Require(Free && (IsChef || _arrived && body.isGrounded), $"mouse landed on {run}{name} without stun");
+            if (!chase)
+                Log($"GRAVITY_PARKOUR stage={name} owner={!IsChef} at={Position(feet)} grounded={steady >= 3} stunned={Rat.IsStunnedOrDead()} peak={Mm(_gravityPeak)}");
+            yield return Gate("gravity-" + run + name);
         }
         if (!IsChef)
-        {
-            Require(_gravityJumpCount >= 2 && _gravityPeak < .35f && body.isGrounded && !Rat.IsStunnedOrDead(),
+            Require(_gravityJumpCount == GravityRoute.Length - 2 && _gravityPeak < .35f && body.isGrounded && Free,
                 "continuous rat parkour chain used jumps with zero mid-chain teleport");
-            Log($"GRAVITY_CHAIN steps={_samples} distance={Mm(_gravityDistance)} peak={Mm(_gravityPeak)} jumps={_gravityJumpCount} grounded=True stunned=False");
+        if (chase)
+            Log($"GRAVITY_CHASE stage={GravityRoute[^2].Name} owner={!IsChef} at={Position(Feet())} jumps={_gravityJumpCount}");
+        else if (!IsChef)
+            Log($"GRAVITY_CHAIN steps={_samples} distance={Mm(_gravityDistance)} peak={Mm(_gravityPeak)} jumps={_gravityJumpCount} grounded={body.isGrounded} stunned={Rat.IsStunnedOrDead()}");
+    }
+
+    private static IEnumerable<Func<bool>> GravityCatch()
+    {
+        var body = Chef.CharacterController;
+        var path = new[]
+        {
+            new Vector3(9.69f, 0, 2.80f), new Vector3(9.69f, 0, 4.80f),
+            new Vector3(9.69f, 0, 2.70f), new Vector3(6.75f, 0, 2.70f),
+            new Vector3(6.75f, 0, 6.25f), new Vector3(6.06f, 0, 6.25f)
+        };
+        if (IsChef)
+        {
+            Chef.TeleportTo(path[0] + Vector3.up * (body.height * .5f - body.center.y + .04f),
+                Quaternion.LookRotation(Vector3.forward));
+            GameCamera.instance.HardsetPosition();
         }
+        yield return Until("chef beside the ramp", () => LocalControl() && Free &&
+            FlatDistance(body.bounds.center, path[0]) < .15f && (!IsChef || body.isGrounded), 8);
+        yield return Gate("gravity-bypass-start");
+        if (IsChef)
+        {
+            yield return DrivePassage(Lane.Doors, 18, path);
+            Require(_arrived && _peak <= .16f && _samples > 30 && _distance > 6f && body.isGrounded,
+                "chef walked continuously through the ground aisle");
+        }
+        yield return Until("both see chef beside the last deck", () => FlatDistance(body.bounds.center, path[^1]) < .15f, 20);
+        var feet = body.bounds.center - Vector3.up * body.bounds.extents.y;
+        var last = GravityRoute[^2].Target;
+        Require(Free && Mathf.Abs(feet.y) < .13f && FlatDistance(Rat.CharacterController.bounds.center, last) < .20f &&
+            Mathf.Abs(Rat.CharacterController.bounds.min.y - last.y) < .10f, "mouse remained on the last deck during the bypass");
+        Log($"GRAVITY_BYPASS owner={IsChef} at={Position(feet)} steps={(IsChef ? _samples : 0)} distance={(IsChef ? Mm(_distance) : 0)} peak={(IsChef ? Mm(_peak) : 0)}");
+        yield return Gate("gravity-bypass");
+        var grip = Rat.GetComponentInChildren<RatPickupInteractable>();
+        if (IsChef)
+        {
+            var hit = grip.GetComponentsInChildren<SphereCollider>().Single(c => c.name == "GrabSize");
+            Require(Vector3.Distance(Eye.position, hit.bounds.center) < Chef.MaxGrabDistance,
+                "chef is within native reach of mouse on the last deck");
+            foreach (var wait in UseSelected("gravity-grab", grip, () => hit.bounds.center))
+                yield return wait;
+        }
+        yield return Until("native pickup on deck", () => Gripped && grip.CanDropVar.Value &&
+            Vector3.Distance(Rat.CharacterController.transform.position, Chef.RatHoldTransform.position) < .65f, 12);
+        string Grab(string stage) => $"GRAVITY_GRAB stage={stage} chef={Chef.NetworkObjectId} mouse={Rat.NetworkObjectId} " +
+            $"held={Gripped} caught={CatchScore(true)} trapped={CatchScore(false)}";
+        Log(Grab("held"));
+        yield return Gate("gravity-held");
+        if (IsChef)
+            foreach (var wait in UseSelected("gravity-release", grip, () => Eye.position + Vector3.right))
+                yield return wait;
+        yield return Until("native free drop after gravity catch", () => Free && LocalControl() && (IsChef ||
+            Rat.CharacterController.isGrounded) && Rat.CharacterController.bounds.min.y < .15f, 12);
+        Require(CatchScore(true) == 0 && CatchScore(false) == 0 && Points() == 0 &&
+            Game.RestaurantRatingVar.Value == 4, "chef released the mouse without caging or scoring");
+        Log(Grab("free"));
+        yield return Gate("gravity-free");
     }
 
     // Vanilla CandleInteractable is extinguish-only here without a lighter and Relight.

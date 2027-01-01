@@ -12,7 +12,7 @@ internal static partial class RoomChecks
     private static readonly string[] PrimitiveMeshNames = { "Cube", "Sphere", "Capsule", "Cylinder", "Plane", "Quad" };
     private static readonly string[] StockDonorHints = { "table_", "stoel_", "kruk_", "kratje", "menu", "painting", "Cube.320", "Plane.021" };
 
-    // 两处翻桌掩体和斜坡用真实角色输入。鼠从斜坡连跳浮桌和木箱，最后向西落地。
+    // 两处翻桌掩体和斜坡用真实角色输入。鼠从斜坡经浮桌、木箱连跳到末台，最后走下落地。
     private static IEnumerator CheckGravityAnomaly()
     {
         var chef = Exercises.Chef;
@@ -24,7 +24,7 @@ internal static partial class RoomChecks
             yield break;
         }
 
-        GravityAnomalyFixtures();
+        var decks = GravityAnomalyFixtures();
 
         // 1. 厨师实走多条追击路线：门口绕掩体 2、绕掩体 1 与 CageSpawn (2)、正面上下 18.7° 斜坡。
         if (GameManager.instance.GetControlledPlayerController() != chef)
@@ -69,17 +69,19 @@ internal static partial class RoomChecks
             new Vector3(9.69f, 0f, 4.80f)
         }, null, oneWay: true);
 
+        GravityChefReach(chef, decks);
         yield return AlarmCornerWalk("anomaly", chef);
 
         if (Room.HasArg("-ratlab-preview"))
             yield return GravityChefPreviews(chef);
 
-        // 2. 老鼠完整连跳：地面 -> 1.00m 斜坡 -> 1.48m 浮空圆桌 -> 1.10m 浮空木箱 -> 落地无摔晕。
+        // 2. 只在坡脚定位一次，后面逐块用原版跳跃和移动输入。
         if (GameManager.instance.GetControlledPlayerController() != rat)
             ReorderLab.SwitchSide();
         yield return Delay(.25f);
 
-        yield return GravityRatParkourLoop(rat);
+        if (decks.Length > 0)
+            yield return GravityRatParkourLoop(rat, decks);
 
         // 单独核对东侧通道到浮桌中心的视线。
         bool counterVisible = !Physics.Linecast(
@@ -97,7 +99,7 @@ internal static partial class RoomChecks
         Room.Trace($"GRAVITYANOMALY CHECKS COMPLETE failures={_failed}");
     }
 
-    private static void GravityAnomalyFixtures()
+    private static BoxCollider[] GravityAnomalyFixtures()
     {
         void Expect(string what, bool ok) => Check($"anomaly {what}", ok);
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
@@ -107,7 +109,7 @@ internal static partial class RoomChecks
         Expect("active layout and root", NativeGravityAnomaly.Active &&
             NativeReorder.Layout == NativeGravityAnomaly.Layout && root && root.gameObject.activeInHierarchy);
         if (!root)
-            return;
+            return System.Array.Empty<BoxCollider>();
 
         // 严禁无原版材质/非克隆来源的 PrimitiveType 占位几何（原版 table_rectangular (3) 内含同名 "Cube" 子网格），也不得带入 NetworkObject。
         var filters = root.GetComponentsInChildren<MeshFilter>(true);
@@ -134,10 +136,10 @@ internal static partial class RoomChecks
         var ceiling = root.Find(NativeGravityAnomaly.CeilingGroupName);
         var ceilingRenderers = ceiling ? ceiling.GetComponentsInChildren<MeshRenderer>(true) : System.Array.Empty<MeshRenderer>();
         float minPropY = ceilingRenderers.Length > 0 ? ceilingRenderers.Min(r => r.bounds.min.y) : 0f;
-        Expect("ceiling banquet has no colliders or rigidbodies", ceiling &&
+        Expect("six ceiling pieces have no colliders or rigidbodies", ceiling && ceiling.childCount == 6 &&
             ceiling.GetComponentsInChildren<Collider>(true).Length == 0 &&
             ceiling.GetComponentsInChildren<Rigidbody>(true).Length == 0 &&
-            ceilingRenderers.Length >= 8);
+            ceilingRenderers.Length >= 6);
         Room.Trace($"GravityAnomaly ceilingY={NativeGravityAnomaly.CeilingY:F3} minPropY={minPropY:F3} " +
             $"chefHeadroom={minPropY - 2.36f:F3}m props={ceilingRenderers.Length}");
         Expect($"ceiling props min.y >= 2.85m (got {minPropY:F3}m)", minPropY >= 2.85f);
@@ -172,6 +174,113 @@ internal static partial class RoomChecks
 
         MovedDiningFixtures("anomaly", root, Root);
         GravityObstacles(root, floatGroup, Root);
+        return GravityDecks(floatGroup, Root);
+    }
+
+    private static bool GravityObstacle(Collider c) => c && !c.GetComponentInParent<PlayerController>() &&
+        !(c.attachedRigidbody && c.attachedRigidbody.GetComponent<PickUpInteractable>());
+
+    private static BoxCollider[] GravityDecks(Transform group, System.Func<string, Transform> root)
+    {
+        var planned = NativeGravityAnomaly.SkyDecks;
+        var below = new[] { root("menu (9)"), root("stoel_thick (1)"), root("ReadyTable_2p (2)")?.Find("table_round") };
+        var decks = new BoxCollider[2 + planned.Count];
+        bool complete = group && planned.Count == below.Length &&
+            group.GetComponentsInChildren<Collider>(true).Length == decks.Length;
+        Check($"anomaly floating table, crate and {planned.Count} sky decks", complete);
+        if (!complete)
+            return System.Array.Empty<BoxCollider>();
+
+        for (int i = 0; i < decks.Length; i++)
+        {
+            string name = i switch
+            {
+                0 => "RatLab · Floating table deck",
+                1 => "RatLab · Floating crate deck",
+                _ => $"RatLab · Sky deck {i - 1}"
+            };
+            var box = group.Find(name)?.GetComponent<BoxCollider>();
+            bool valid = box && box.enabled && box.gameObject.activeInHierarchy && !box.isTrigger &&
+                box.bounds.max.y < 2f && Vector3.Dot(box.transform.up, Vector3.up) > .999f;
+            if (valid && i >= 2)
+            {
+                var expected = planned[i - 2];
+                valid = Vector3.Distance(box.bounds.center, expected.center) < .01f &&
+                    Vector3.Distance(box.bounds.size, expected.size) < .01f;
+                // 高台应叠在原本已有家具的区域，不能挪到空过道里，也不能穿进餐具。
+                var item = below[i - 2];
+                var footprint = box.bounds;
+                footprint.Encapsulate(LayoutDrills.Flat(footprint.center));
+                Check($"anomaly {name} above {item?.name ?? "missing furniture"}", item &&
+                    item.GetComponentsInChildren<MeshRenderer>().Any(r => r.enabled &&
+                        r.bounds.max.y < box.bounds.min.y && r.bounds.Intersects(footprint)));
+                var blocked = Physics.OverlapBox(box.bounds.center, box.size * .5f, box.transform.rotation,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    .Where(c => c != box && GravityObstacle(c)).Select(c => c.name).ToArray();
+                Check($"anomaly {name} clears dining objects [{string.Join(",", blocked)}]", blocked.Length == 0);
+            }
+            Check($"anomaly solid horizontal landing {name} at {box?.bounds.center:F3} top={box?.bounds.max.y:F3}", valid);
+            if (!valid)
+                return System.Array.Empty<BoxCollider>();
+            decks[i] = box;
+        }
+        return decks;
+    }
+
+    // 这里只核对固定地形、实际手长和视线。厨师走线由 ReorderWalk 另测。
+    private static void GravityChefReach(ChefController chef, BoxCollider[] decks)
+    {
+        var body = chef.CharacterController.bounds;
+        float radius = body.extents.x;
+        float eyes = chef.GetCameraPosition().y - body.min.y;
+        float reach = chef.MaxGrabDistance;
+        const int layers = Physics.DefaultRaycastLayers;
+        const QueryTriggerInteraction triggers = QueryTriggerInteraction.Ignore;
+        static bool Ground(Vector3 point, out RaycastHit hit) =>
+            Physics.Raycast(point + Vector3.up * .12f, Vector3.down, out hit, .24f, layers, triggers) &&
+            !hit.rigidbody && hit.normal.y > .95f && Mathf.Abs(hit.point.y) < .095f &&
+            hit.transform.root.name != NativeGravityAnomaly.RootName && !hit.collider.GetComponentInParent<PlayerController>();
+
+        bool CanReach(Vector3 target, out Vector3 feet)
+        {
+            // 和双端 GravityReach 用同一采样密度。脚下四周须有地面，不能站在桌面或隔着浮台抓。
+            for (int ring = 1; ring <= 12; ring++)
+            {
+                float distance = reach * ring / 12f;
+                for (int spoke = 0; spoke < 24; spoke++)
+                {
+                    var sample = LayoutDrills.Flat(target) + Quaternion.Euler(0f, 15f * spoke, 0f) * Vector3.forward * distance;
+                    if (!Ground(sample, out var floor))
+                        continue;
+                    feet = floor.point;
+                    var eye = feet + Vector3.up * eyes;
+                    var line = target - eye;
+                    if (line.sqrMagnitude > reach * reach ||
+                        Physics.RaycastAll(eye, line.normalized, line.magnitude, layers, triggers).Any(h => GravityObstacle(h.collider)))
+                        continue;
+                    if (!Physics.OverlapCapsule(feet + Vector3.up * (radius + .002f),
+                            feet + Vector3.up * (body.size.y - radius), radius, layers, triggers).Any(GravityObstacle) &&
+                        Ground(feet + Vector3.right * radius, out _) && Ground(feet - Vector3.right * radius, out _) &&
+                        Ground(feet + Vector3.forward * radius, out _) && Ground(feet - Vector3.forward * radius, out _))
+                        return true;
+                }
+            }
+            feet = default;
+            return false;
+        }
+
+        foreach (var deck in decks)
+        {
+            // 浮箱有旋转，不能用世界轴包围盒的角替代实际台角。
+            var half = deck.size * .5f;
+            foreach (var corner in new[] { Vector2.zero, Vector2.one, -Vector2.one, new Vector2(1, -1), new Vector2(-1, 1) })
+            {
+                var point = deck.center + new Vector3(corner.x * half.x, half.y, corner.y * half.z);
+                var target = deck.transform.TransformPoint(point) + Vector3.up * .14f;
+                bool reachable = CanReach(target, out var feet);
+                Check($"anomaly {deck.name} chef sightline from floor {feet:F2} to {target:F2} within {reach:F2}m", reachable);
+            }
+        }
     }
 
     // 失重厅、打烊搬家和共用迁桌位。圆桌曾和四人桌一起封住东北角，厨师最近只到警报器 3.2 米外。
@@ -411,6 +520,10 @@ internal static partial class RoomChecks
         // 原先的线是 1.60 米，没有出处。笼子落在大堂笼位时斜坡西侧只有 1.55 米，斜坡东西两侧加起来 3.16 米，凑不出两个 1.60。
         var bunkerGroup = root.Find(NativeGravityAnomaly.BunkerGroupName);
         var rampGroup = root.Find(NativeGravityAnomaly.RampGroupName);
+        // 保留旧探测下沿 0.40 米，上沿延伸到厨师头顶，避免漏掉高于 1.70 米的悬空碰撞。
+        var chefBody = Exercises.Chef.CharacterController;
+        const float bottom = .40f;
+        float halfHeight = (chefBody.height * chefBody.transform.lossyScale.y - bottom) * .5f;
         float CheckAisle(string label, Bounds area, Transform ignoreRoot, Transform ignoreExtra = null)
         {
             const float probeHalf = 0.08f;
@@ -424,9 +537,9 @@ internal static partial class RoomChecks
                 float startDist = Mathf.Abs(Vector3.Dot(area.extents, dir));
                 foreach (float t in new[] { -0.7f, 0f, 0.7f })
                 {
-                    var origin = new Vector3(area.center.x, 1.05f, area.center.z) +
+                    var origin = new Vector3(area.center.x, bottom + halfHeight, area.center.z) +
                         across * (span * t) + dir * (startDist + 0.05f);
-                    var hits = Physics.BoxCastAll(origin, new Vector3(probeHalf, 0.65f, probeHalf), dir,
+                    var hits = Physics.BoxCastAll(origin, new Vector3(probeHalf, halfHeight, probeHalf), dir,
                             Quaternion.identity, 2.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                         .Where(h => h.collider && !h.collider.isTrigger && !h.rigidbody &&
                             !h.collider.GetComponentInParent<PlayerController>() &&
@@ -470,14 +583,11 @@ internal static partial class RoomChecks
             .Any(t => t.isActiveAndEnabled && t.text == AnnexNames.Words["rooms.gravity-layout"]));
     }
 
-    private static IEnumerator GravityRatParkourLoop(RatController rat)
+    private static IEnumerator GravityRatParkourLoop(RatController rat, BoxCollider[] decks)
     {
         float rampX = NativeGravityAnomaly.RampCenter.x;
         var start = new Vector3(rampX, 0f, 0.25f);
         var landing = new Vector3(rampX, NativeGravityAnomaly.RampHeight, 4.22f);
-        var pad1 = new Vector3(NativeGravityAnomaly.Float1Center.x, NativeGravityAnomaly.Float1TopY, NativeGravityAnomaly.Float1Center.z);
-        var pad2 = new Vector3(NativeGravityAnomaly.Float2Center.x, NativeGravityAnomaly.Float2TopY, NativeGravityAnomaly.Float2Center.z);
-        var dropOut = new Vector3(NativeGravityAnomaly.Float2Center.x - 1.05f, 0f, NativeGravityAnomaly.Float2Center.z);
 
         // 第一段：从地面走上 1.00m 斜坡平台。
         yield return ReorderWalk("anomaly-rat-ramp-climb", rat, new[] { start, landing }, null, oneWay: true, ramp: true);
@@ -487,29 +597,29 @@ internal static partial class RoomChecks
         if (!onLanding)
             yield break;
 
-        // 第二段：正常起跳登上 1.48m 浮空圆桌（+0.48m，无摔晕风险）。
-        yield return GravityHop("rat-hop-float1", rat, pad1, takeoffRun: 0.14f);
-        bool onPad1 = body.isGrounded && Mathf.Abs(body.bounds.min.y - NativeGravityAnomaly.Float1TopY) < 0.08f &&
-            !rat.IsStunnedOrDead();
-        if (!onPad1)
-            yield break;
+        // 浮桌、木箱、北窗三块高台必须逐一踩实。下面的椅子和桌面不能代替浮台。
+        for (int i = 0; i < decks.Length; i++)
+        {
+            int failures = _failed;
+            string id = i < 2 ? $"rat-hop-float{i + 1}" : $"rat-hop-sky{i - 1}";
+            // 与双端 GravityRoute 的助跑距离一致。浮箱到菜单牌这一跳最高，留足起跳距离。
+            float run = i switch { 1 => .16f, 2 => .18f, _ => .17f };
+            yield return GravityHop(id, rat, decks[i], takeoffRun: run);
+            if (_failed != failures)
+                yield break;
+        }
 
-        // 第三段：横跳至 1.10m 浮空木箱踏板（-0.38m）。
-        yield return GravityHop("rat-hop-float2", rat, pad2, takeoffRun: 0.16f);
-        bool onPad2 = body.isGrounded && Mathf.Abs(body.bounds.min.y - NativeGravityAnomaly.Float2TopY) < 0.08f &&
-            !rat.IsStunnedOrDead();
-        if (!onPad2)
-            yield break;
-
-        // 第四段：从浮空木箱西沿走出落地，确认零摔晕且保持控制权。
+        // 末台下方是北窗圆桌，经过桌面仍要向南走到过道地面。
+        var dropOut = new Vector3(6.06f, 0f, 6.45f);
         var tick = new WaitForFixedUpdate();
-        rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(Vector3.left);
+        rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(Vector3.back);
+        GameCamera.instance.HardsetPosition();
         yield return null;
         try
         {
             for (int i = 0; i < 160; i++)
             {
-                if (rat.IsStunnedOrDead())
+                if (!rat.CanControlCharacter() || rat.GetCurrentTeleport() || rat.IsHeldByChef || rat.IsStunnedOrDead())
                     break;
                 var delta = LayoutDrills.Flat(dropOut - body.bounds.center);
                 if (delta.magnitude < 0.16f && body.isGrounded && body.bounds.min.y < 0.14f)
@@ -534,13 +644,15 @@ internal static partial class RoomChecks
 
         Room.Trace($"GravityAnomaly rat parkour exit end={body.bounds.center:F3} footY={body.bounds.min.y:F3} " +
             $"grounded={body.isGrounded} stunned={rat.IsStunnedOrDead()}");
-        Check("anomaly rat exits west of the crate without fall stun",
+        Check("anomaly rat exits south of the north window table without fall stun",
             LayoutDrills.Flat(dropOut - body.bounds.center).magnitude < .35f &&
             body.isGrounded && body.bounds.min.y < 0.14f && !rat.IsStunnedOrDead() && rat.CanControlCharacter());
     }
 
-    private static IEnumerator GravityHop(string id, RatController rat, Vector3 target, float takeoffRun)
+    private static IEnumerator GravityHop(string id, RatController rat, BoxCollider deck, float takeoffRun)
     {
+        var target = deck.bounds.center;
+        target.y = deck.bounds.max.y;
         var cc = rat.CharacterController;
         var tick = new WaitForFixedUpdate();
         var start = cc.bounds.center;
@@ -571,7 +683,8 @@ internal static partial class RoomChecks
                     LayoutInput.Jump = false;
                     air |= y > startFootY + 0.08f;
                 }
-                if (air && cc.isGrounded && Mathf.Abs(y - target.y) <= 0.08f && delta.magnitude < 0.42f)
+                // 小台上先收步靠近台心，给下一跳留足助跑距离。
+                if (air && cc.isGrounded && Mathf.Abs(y - target.y) <= 0.08f && delta.magnitude < .10f)
                 {
                     arrived = true;
                     break;
@@ -599,9 +712,13 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.zero;
         }
         yield return Delay(.18f);
-        bool ok = arrived && cc.isGrounded && Mathf.Abs(cc.bounds.min.y - target.y) <= 0.08f && !rat.IsStunnedOrDead();
+        var feet = cc.bounds.center;
+        feet.y = cc.bounds.min.y;
+        bool supported = Physics.RaycastAll(feet + Vector3.up * .10f, Vector3.down, .20f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(h => h.collider == deck);
+        bool ok = arrived && cc.isGrounded && supported && Mathf.Abs(feet.y - target.y) <= .08f && !rat.IsStunnedOrDead();
         Room.Trace($"GravityAnomaly {id} from={start:F3} to={cc.bounds.center:F3} target={target:F3} " +
-            $"footY={cc.bounds.min.y:F3} peakY={peakY:F3} steps={steps} air={air} grounded={cc.isGrounded} stunned={rat.IsStunnedOrDead()}");
+            $"footY={feet.y:F3} peakY={peakY:F3} steps={steps} air={air} grounded={cc.isGrounded} supported={supported} stunned={rat.IsStunnedOrDead()}");
         Check($"anomaly {id} lands cleanly without stun", ok);
     }
 
@@ -641,6 +758,8 @@ internal static partial class RoomChecks
 
     private static void GravityRestored()
     {
+        if (ReorderLab.Choice == ReorderLab.GravityAnomaly)
+            Check("anomaly sky deck bounds cleared", NativeGravityAnomaly.SkyDecks.Count == 0);
         void Home(string path, float x, float z)
         {
             var item = GameObject.Find(path);

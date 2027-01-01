@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Rooms;
 
-/// <summary>失重厅的倒悬宴席、翻桌掩体与斜坡。原桌椅与刷物点的迁移也供打烊搬家和使用。</summary>
+/// <summary>失重厅的倒悬宴席、翻桌掩体与空中跳台。打烊搬家也沿用原桌椅与刷物点的迁移。</summary>
 internal static class NativeGravityAnomaly
 {
     internal const int Layout = 15;
@@ -21,7 +21,7 @@ internal static class NativeGravityAnomaly
 
     internal const float DefaultCeilingY = 4.38f;
     internal const float MinHeadroomY = 2.90f;
-    private const float CeilingClearFloorY = 2.94f;
+    private const float CeilingClearFloorY = MinHeadroomY + .04f;
     private const float FloorFlushY = 0.006f;
     private const float CeilingFlushGap = 0.008f;
 
@@ -34,14 +34,14 @@ internal static class NativeGravityAnomaly
     internal const float RampLandingDepth = 0.75f;
     internal const float RampThickness = 0.08f;
 
-    // 失重厅 v2 半空跳板链：均低于 FallDamageHeight 2.00m，双向可跳，2.36m 厨师仍可直接反制抓鼠。
+    // 保留原斜坡和两个落脚点，缩小台面给起跳留空。浮桌可踩直径约 60 厘米。
     internal static readonly Vector3 Float1Center = new(10.90f, 0f, 5.46f);
     internal const float Float1TopY = 1.48f;
-    internal const float Float1Diameter = 1.08f;
+    internal const float Float1Diameter = 2f / 3f;
     internal const float Float1DeckThickness = 0.10f;
     internal static readonly Vector3 Float2Center = new(9.62f, 0f, 5.80f);
     internal const float Float2TopY = 1.10f;
-    internal const float Float2SpanXZ = 0.72f;
+    internal const float Float2SpanXZ = .64f;
     internal const float Float2DeckThickness = 0.25f;
     internal const float Float2Yaw = 14f;
 
@@ -66,7 +66,7 @@ internal static class NativeGravityAnomaly
     internal static Bounds RampBounds { get; private set; }
     internal static Bounds Float1Bounds { get; private set; }
     internal static Bounds Float2Bounds { get; private set; }
-
+    internal static IReadOnlyList<Bounds> SkyDecks { get; private set; } = Array.Empty<Bounds>();
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -194,19 +194,17 @@ internal static class NativeGravityAnomaly
             var chair = FindPath("stoel_thick (7)") ?? FindPath("stoel_thick (2)");
             var stool = FindPath("kruk_round (3)") ?? FindPath("kruk_round (4)");
             var crate = FindPath("kratje (16)") ?? FindPath("kratje (17)") ?? FindPath("kratje (18)");
-            var menu = FindPath("menu (7)") ?? FindPath("menu (9)");
-            var painting = FindPath("painting2") ?? FindPath("painting");
             var woodDonor = FindPath("WorkingDoor (6)/door_inside/Cube.320") ?? FindPath("wall (23)/Plane.021");
             var lightDonor = FindRoot("OfficePoint");
 
-            if (!roundTable || !chair || !woodDonor)
+            if (!IsStaticCloneSafe(roundTable) || !IsStaticCloneSafe(chair) || !woodDonor)
                 throw new InvalidOperationException("Missing stock dining donors for gravity anomaly.");
 
             var bunkerDonor = rectTable ? rectTable : roundTable;
-            int ceilingProps = BuildCeilingBanquet(roundTable, rectTable, chair, stool, crate, menu, painting);
+            int ceilingProps = BuildCeilingBanquet(roundTable, chair);
             BuildBunkers(bunkerDonor, crate);
             BuildTiltedRamp(woodDonor);
-            BuildFloatingPlatforms(roundTable, crate);
+            BuildFloatingPlatforms(roundTable, crate, stool);
             int lightCount = BuildAnomalyLights(lightDonor);
 
             _root.SetActive(true);
@@ -248,40 +246,56 @@ internal static class NativeGravityAnomaly
             plan.RampLine(new Vector3(RampCenter.x, 0f, zCrest), new Vector3(RampCenter.x + 0.34f, 0f, tipZ), .10f);
         }
         // 半空跳板以虚线轮廓标出（浮空木箱按真实 Float2Yaw 旋转绘制），并加短跳点提示连跳顺序。
-        DrawDashedOutline(plan, Float1Bounds, .07f, 3);
-        DrawDashedRect(plan, Float2Center, Float2SpanXZ, Float2SpanXZ, Float2Yaw, .07f, 3);
+        DrawDashedOutline(plan.FurnitureLine, Float1Bounds, .07f, 3);
+        DrawDashedRect(plan.FurnitureLine, Float2Center, Float2SpanXZ, Float2SpanXZ, Float2Yaw, .07f, 3);
         if (RampBounds.size.x > 0f && Float1Bounds.size.x > 0f)
-            DrawDashedLine(plan, new Vector3(RampCenter.x, 0f, RampBounds.max.z + 0.04f),
+            DrawDashedLine(plan.FurnitureLine, new Vector3(RampCenter.x, 0f, RampBounds.max.z + 0.04f),
                 new Vector3(Float1Center.x, 0f, Float1Bounds.min.z - 0.04f), .06f, 2);
         if (Float1Bounds.size.x > 0f && Float2Bounds.size.x > 0f)
         {
             var float2EastEdge = Float2Center + Quaternion.Euler(0f, Float2Yaw, 0f) * new Vector3(Float2SpanXZ * 0.5f + 0.04f, 0f, 0f);
-            DrawDashedLine(plan, new Vector3(Float1Bounds.min.x - 0.04f, 0f, Float1Center.z + 0.15f),
+            DrawDashedLine(plan.FurnitureLine, new Vector3(Float1Bounds.min.x - 0.04f, 0f, Float1Center.z + 0.15f),
                 float2EastEdge, .06f, 2);
+        }
+        var previous = Float2Bounds;
+        for (int i = 0; i < SkyDecks.Count; i++)
+        {
+            var deck = SkyDecks[i];
+            // 北窗跳线经过原桌面。借用较高的浅色坡道图层，让台边和跳向在实心圆上仍然可见。
+            DrawDashedOutline(plan.RampLine, deck, .07f, 3);
+            DrawDashedLine(plan.RampLine, previous.ClosestPoint(deck.center), deck.ClosestPoint(previous.center), .06f, 2);
+            var next = i + 1 < SkyDecks.Count ? SkyDecks[i + 1].center - deck.center : Vector3.back;
+            next.y = 0;
+            var arrow = next.normalized * .12f;
+            var wing = Vector3.Cross(Vector3.up, arrow);
+            plan.RampLine(deck.center + arrow, deck.center - arrow - wing, .08f);
+            plan.RampLine(deck.center + arrow, deck.center - arrow + wing, .08f);
+            previous = deck;
         }
     }
 
-    private static void DrawDashedOutline(NativeFloorPlan plan, Bounds bounds, float stroke, int segments)
+    private static void DrawDashedOutline(Action<Vector3, Vector3, float> line, Bounds bounds, float stroke, int segments)
     {
         if (bounds.size.x <= 0f || bounds.size.z <= 0f)
             return;
-        DrawDashedRect(plan, bounds.center, bounds.size.x, bounds.size.z, 0f, stroke, segments);
+        DrawDashedRect(line, bounds.center, bounds.size.x, bounds.size.z, 0f, stroke, segments);
     }
 
-    private static void DrawDashedRect(NativeFloorPlan plan, Vector3 center, float width, float depth, float yawDeg, float stroke, int segments)
+    private static void DrawDashedRect(Action<Vector3, Vector3, float> line, Vector3 center, float width, float depth,
+        float yawDeg, float stroke, int segments)
     {
         if (width <= 0f || depth <= 0f)
             return;
         var rot = Quaternion.Euler(0f, yawDeg, 0f);
         var hx = rot * (Vector3.right * (width * 0.5f));
         var hz = rot * (Vector3.forward * (depth * 0.5f));
-        DrawDashedLine(plan, center - hx - hz, center + hx - hz, stroke, segments);
-        DrawDashedLine(plan, center + hx - hz, center + hx + hz, stroke, segments);
-        DrawDashedLine(plan, center + hx + hz, center - hx + hz, stroke, segments);
-        DrawDashedLine(plan, center - hx + hz, center - hx - hz, stroke, segments);
+        DrawDashedLine(line, center - hx - hz, center + hx - hz, stroke, segments);
+        DrawDashedLine(line, center + hx - hz, center + hx + hz, stroke, segments);
+        DrawDashedLine(line, center + hx + hz, center - hx + hz, stroke, segments);
+        DrawDashedLine(line, center - hx + hz, center - hx - hz, stroke, segments);
     }
 
-    private static void DrawDashedLine(NativeFloorPlan plan, Vector3 a, Vector3 b, float stroke, int segments)
+    private static void DrawDashedLine(Action<Vector3, Vector3, float> line, Vector3 a, Vector3 b, float stroke, int segments)
     {
         if (segments <= 0)
             return;
@@ -290,7 +304,7 @@ internal static class NativeGravityAnomaly
         {
             float t0 = i * step + step * 0.12f;
             float t1 = (i + 1) * step - step * 0.12f;
-            plan.FurnitureLine(Vector3.Lerp(a, b, t0), Vector3.Lerp(a, b, t1), stroke);
+            line(Vector3.Lerp(a, b, t0), Vector3.Lerp(a, b, t1), stroke);
         }
     }
 
@@ -325,6 +339,7 @@ internal static class NativeGravityAnomaly
             RampBounds = default;
             Float1Bounds = default;
             Float2Bounds = default;
+            SkyDecks = Array.Empty<Bounds>();
             Physics.SyncTransforms();
         }
     }
@@ -360,96 +375,37 @@ internal static class NativeGravityAnomaly
         return Mathf.Clamp(hitsY.Min(), 4.25f, 4.90f);
     }
 
-    private static int BuildCeilingBanquet(Transform roundTable, Transform rectTable, Transform chair,
-        Transform stool, Transform crate, Transform menu, Transform painting)
+    private static int BuildCeilingBanquet(Transform roundTable, Transform chair)
     {
         var group = new GameObject(CeilingGroupName).transform;
         group.SetParent(_root.transform, false);
         float maxDrop = CeilingY - CeilingClearFloorY;
-        float minY = float.MaxValue;
-        int count = 0;
+        MinCeilingPropY = CeilingY;
 
-        void Hang(Transform donor, Vector3 xz, float yaw, float scaleMul = 1f, bool layFlat = false)
+        void Hang(Transform donor, float x, float z, float yaw)
         {
-            if (!IsStaticCloneSafe(donor))
-                return;
             var copy = CloneVisualOnly(donor, group);
-            if (!copy)
-                return;
-            copy.localScale = donor.lossyScale * scaleMul;
-            Quaternion flip;
-            if (layFlat)
-            {
-                copy.SetPositionAndRotation(new Vector3(xz.x, CeilingY, xz.z), donor.rotation);
-                var raw = MeasureMeshBounds(copy);
-                var thin = raw.size.x <= raw.size.y && raw.size.x <= raw.size.z ? Vector3.right
-                    : raw.size.y <= raw.size.z ? Vector3.up
-                    : Vector3.forward;
-                flip = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.FromToRotation(thin, Vector3.down) * donor.rotation;
-            }
-            else
-                flip = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(180f, Vector3.right) * donor.rotation;
-            copy.SetPositionAndRotation(new Vector3(xz.x, CeilingY, xz.z), flip);
-
+            copy.localScale = donor.lossyScale;
+            var flip = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(180f, Vector3.right);
+            copy.SetPositionAndRotation(new Vector3(x, CeilingY, z), flip * donor.rotation);
             var bounds = MeasureMeshBounds(copy);
-            if (bounds.size.y <= 0.001f)
-            {
-                copy.gameObject.SetActive(false);
-                Object.Destroy(copy.gameObject);
-                return;
-            }
             if (bounds.size.y > maxDrop)
             {
-                float shrink = maxDrop / bounds.size.y;
-                copy.localScale *= shrink;
+                copy.localScale *= maxDrop / bounds.size.y;
                 bounds = MeasureMeshBounds(copy);
             }
-            // 顶部贴齐天花板下沿并留 8mm 间隙，避免与顶面 Z-fighting。
-            copy.position += Vector3.up * (CeilingY - CeilingFlushGap - bounds.max.y);
-            bounds = MeasureMeshBounds(copy);
-            if (bounds.min.y < MinHeadroomY)
-            {
-                Object.Destroy(copy.gameObject);
-                return;
-            }
-            minY = Mathf.Min(minY, bounds.min.y);
-            count++;
+            // 贴住顶棚，留 8 毫米避免闪烁。跳线正上方不挂东西，给满跳的镜头留空。
+            copy.position += new Vector3(x - bounds.center.x, CeilingY - CeilingFlushGap - bounds.max.y, z - bounds.center.z);
+            MinCeilingPropY = Mathf.Min(MinCeilingPropY, CeilingY - CeilingFlushGap - bounds.size.y);
         }
 
-        // 避开 Lamp (7) (11.61, 5.28)、Lamp (19) (12.64, -7.41) 与墙管 TeleportTube_Short (10)。
-        Hang(rectTable ? rectTable : roundTable, new Vector3(8.55f, 0f, 1.85f), 90f, 0.92f);
-        Hang(roundTable, new Vector3(5.35f, 0f, 4.95f), 18f);
-        Hang(roundTable, new Vector3(7.75f, 0f, -3.20f), 112f);
-        Hang(roundTable, new Vector3(11.35f, 0f, -2.45f), 42f);
-        Hang(roundTable, new Vector3(12.25f, 0f, 2.95f), 156f);
-
-        Hang(chair, new Vector3(7.85f, 0f, 2.90f), 10f);
-        Hang(chair, new Vector3(9.35f, 0f, 0.85f), 185f);
-        Hang(chair, new Vector3(4.55f, 0f, 5.45f), 68f);
-        Hang(chair, new Vector3(6.90f, 0f, -2.75f), 140f);
-        Hang(chair, new Vector3(10.55f, 0f, -1.95f), 255f);
-        Hang(chair, new Vector3(13.05f, 0f, 2.25f), 315f);
-
-        if (stool)
-        {
-            Hang(stool, new Vector3(5.25f, 0f, -4.40f), 25f);
-            Hang(stool, new Vector3(6.45f, 0f, -2.15f), 200f);
-        }
-        if (crate)
-        {
-            Hang(crate, new Vector3(9.85f, 0f, 3.65f), 33f);
-            Hang(crate, new Vector3(6.30f, 0f, 1.15f), -28f);
-        }
-        if (menu)
-        {
-            Hang(menu, new Vector3(8.05f, 0f, 2.40f), 12f);
-            Hang(menu, new Vector3(9.20f, 0f, 1.25f), 192f);
-        }
-        if (painting)
-            Hang(painting, new Vector3(7.20f, 0f, 3.90f), 0f, layFlat: true);
-
-        MinCeilingPropY = count > 0 ? minY : CeilingY;
-        return count;
+        Hang(roundTable, 7.75f, -3.20f, 112f);
+        Hang(chair, 6.90f, -2.75f, 140f);
+        Hang(chair, 8.60f, -3.65f, -40f);
+        Hang(roundTable, 12.25f, 2.95f, 156f);
+        Hang(chair, 13.05f, 2.25f, 315f);
+        Hang(chair, 11.45f, 3.65f, 135f);
+        return group.childCount;
     }
 
     private static void BuildBunkers(Transform tableDonor, Transform crateDonor)
@@ -577,75 +533,58 @@ internal static class NativeGravityAnomaly
                 Quaternion.identity, 0.10f, height, 0.10f);
     }
 
-    private static void BuildFloatingPlatforms(Transform roundTableDonor, Transform crateDonor)
+    private static void BuildFloatingPlatforms(Transform roundTable, Transform crate, Transform stool)
     {
-        if (!IsStaticCloneSafe(roundTableDonor))
-            throw new InvalidOperationException("Missing safe stock round table donor for floating platform 1.");
+        if (!IsStaticCloneSafe(crate) || !IsStaticCloneSafe(stool))
+            throw new InvalidOperationException("Missing stock crate or stool for gravity platforms.");
 
         var group = new GameObject(FloatGroupName).transform;
         group.SetParent(_root.transform, false);
 
-        // 浮空圆桌：原版桌面朝上位于 y = 1.48m，底柱悬空视觉无碰撞，薄圆桌板仅用平顺 BoxCollider。
-        var tableHolder = new GameObject("RatLab · Floating round table").transform;
-        tableHolder.SetParent(group, false);
-        var tableVisual = CloneVisualOnly(roundTableDonor, tableHolder);
-        tableVisual.localScale = roundTableDonor.lossyScale;
-        tableVisual.SetPositionAndRotation(Vector3.zero, roundTableDonor.rotation);
-        var rawTable = MeasureMeshBounds(tableVisual);
-        tableVisual.position -= rawTable.center;
-        float rawDia = Mathf.Max(rawTable.size.x, rawTable.size.z);
-        float xzScale = rawDia > 0.001f ? Float1Diameter / rawDia : 1f;
-        // 压短桌柱使悬空底部保持约 0.80m 以上，清晰呈现失重浮空感。
-        float yScale = rawTable.size.y > 0.68f ? 0.68f / rawTable.size.y : 1f;
-        tableHolder.localScale = new Vector3(xzScale, yScale, xzScale);
-        tableHolder.position = Float1Center;
-        var scaledTable = MeasureMeshBounds(tableHolder);
-        tableHolder.position += new Vector3(
-            Float1Center.x - scaledTable.center.x,
-            Float1TopY - scaledTable.max.y,
-            Float1Center.z - scaledTable.center.z);
-
-        float deckSize1 = Float1Diameter * 0.90f;
-        var deck1 = new GameObject("RatLab · Floating table deck", typeof(BoxCollider));
-        deck1.transform.SetParent(group, false);
-        deck1.transform.position = new Vector3(Float1Center.x, Float1TopY - Float1DeckThickness * 0.5f, Float1Center.z);
-        deck1.GetComponent<BoxCollider>().size = new Vector3(deckSize1, Float1DeckThickness, deckSize1);
-        deck1.AddComponent<SurfaceData>().MySurfaceType = SurfaceType.Wood;
-        Float1Bounds = new Bounds(deck1.transform.position, new Vector3(deckSize1, Float1DeckThickness, deckSize1));
-
-        // 浮空木箱踏板：轻旋 14° 呈现漂浮感，碰撞盒与顶面 y = 1.10m 严格对齐。
-        var crateHolder = new GameObject("RatLab · Floating crate step").transform;
-        crateHolder.SetParent(group, false);
-        if (crateDonor && IsStaticCloneSafe(crateDonor))
+        // 只复制外观。每个落点用一块平整的木面，不让凳脚也挡路。
+        Bounds Deck(string name, Transform donor, Vector3 top, float span,
+            float thickness = Float1DeckThickness, float yaw = 0f)
         {
-            var crateVisual = CloneVisualOnly(crateDonor, crateHolder);
-            crateVisual.localScale = crateDonor.lossyScale;
-            crateVisual.SetPositionAndRotation(Vector3.zero, crateDonor.rotation);
-            var rawCrate = MeasureMeshBounds(crateVisual);
-            crateVisual.position -= rawCrate.center;
-            float cx = rawCrate.size.x > 0.001f ? Float2SpanXZ / rawCrate.size.x : 1f;
-            float cz = rawCrate.size.z > 0.001f ? Float2SpanXZ / rawCrate.size.z : 1f;
-            float cy = rawCrate.size.y > 0.001f ? Float2DeckThickness / rawCrate.size.y : 1f;
-            crateHolder.localScale = new Vector3(cx, cy, cz);
-            crateHolder.SetPositionAndRotation(
-                new Vector3(Float2Center.x, Float2TopY - Float2DeckThickness * 0.5f, Float2Center.z),
-                Quaternion.Euler(0f, Float2Yaw, 0f));
-            var scaledCrate = MeasureMeshBounds(crateHolder);
-            crateHolder.position += Vector3.up * (Float2TopY - scaledCrate.max.y);
-        }
-        else
-            throw new InvalidOperationException("Missing safe stock crate donor for floating platform 2.");
+            var deck = new GameObject("RatLab · " + name, typeof(BoxCollider));
+            deck.transform.SetParent(group, false);
+            var size = new Vector3(span, thickness, span);
+            deck.GetComponent<BoxCollider>().size = size;
+            deck.AddComponent<SurfaceData>().MySurfaceType = SurfaceType.Wood;
 
-        var deck2 = new GameObject("RatLab · Floating crate deck", typeof(BoxCollider));
-        deck2.transform.SetParent(group, false);
-        deck2.transform.SetPositionAndRotation(
-            new Vector3(Float2Center.x, Float2TopY - Float2DeckThickness * 0.5f, Float2Center.z),
-            Quaternion.Euler(0f, Float2Yaw, 0f));
-        deck2.GetComponent<BoxCollider>().size = new Vector3(Float2SpanXZ, Float2DeckThickness, Float2SpanXZ);
-        deck2.AddComponent<SurfaceData>().MySurfaceType = SurfaceType.Wood;
-        Float2Bounds = new Bounds(
-            new Vector3(Float2Center.x, Float2TopY - Float2DeckThickness * 0.5f, Float2Center.z),
-            new Vector3(Float2SpanXZ, Float2DeckThickness, Float2SpanXZ));
+            // 先按原摆向测量网格，用顶面中心对齐碰撞面，再把两者一起转向。
+            var holder = new GameObject("RatLab · Platform mesh").transform;
+            holder.SetParent(deck.transform, false);
+            var visual = CloneVisualOnly(donor, holder);
+            visual.localScale = donor.lossyScale;
+            visual.SetPositionAndRotation(Vector3.zero, donor.rotation);
+            var raw = MeasureMeshBounds(visual);
+            visual.position -= new Vector3(raw.center.x, raw.max.y, raw.center.z);
+            holder.localPosition = Vector3.up * (thickness * .5f);
+            if (donor == crate)
+                holder.localScale = new Vector3(span / raw.size.x, thickness / raw.size.y, span / raw.size.z);
+            else
+            {
+                // 圆面只取直径九成作落点。北窗凳腿收短，给下方椅背留空。
+                float scale = span / (.9f * Mathf.Max(raw.size.x, raw.size.z));
+                float height = donor == stool ? .30f : .68f;
+                holder.localScale = new Vector3(scale, Mathf.Min(1f, height / raw.size.y), scale);
+            }
+            deck.transform.SetPositionAndRotation(top - Vector3.up * (thickness * .5f), Quaternion.Euler(0, yaw, 0));
+            return new Bounds(deck.transform.position, size);
+        }
+
+        Float1Bounds = Deck("Floating table deck", roundTable, Float1Center + Vector3.up * Float1TopY, Float1Diameter * .90f);
+        Float2Bounds = Deck("Floating crate deck", crate, Float2Center + Vector3.up * Float2TopY,
+            Float2SpanXZ, Float2DeckThickness, Float2Yaw);
+
+        // 沿北窗的菜单牌、西椅、圆桌上方往西跳。最高点低于 2 米摔晕线，
+        // 最大抬高 63 厘米，低于原版满跳 1.16 米。站位和跳距待试玩。
+        SkyDecks = new[]
+        {
+            Deck("Sky deck 1", crate, new Vector3(8.62f, 1.73f, 6.92f), .62f),
+            Deck("Sky deck 2", stool, new Vector3(7.36f, 1.90f, 7.74f), .62f),
+            Deck("Sky deck 3", crate, new Vector3(6.06f, 1.83f, 7.78f), .62f)
+        };
     }
 
     private static void AlignedWoodSlab(Transform parent, Transform donor, string label,
