@@ -16,6 +16,7 @@ internal sealed class Warden : RoleLogic
 
     private static Warden _current;
     private bool _ticking;
+    private int _stoppedFrame = -1;
 
     [BuiltInRole]
     internal static RoleInfo Info => new("scarecrow", Text)
@@ -57,11 +58,9 @@ internal sealed class Warden : RoleLogic
         {
             bool changed = Sentry.Tick() | Recall.Tick();
             if (Active && (!Chef || (!FieldEffects.DecoyFor(Chef.NetworkObjectId) && !Recall.Pending(Chef.NetworkObjectId))))
-            {
                 Stop();
-                changed = true;
-            }
-            if (changed)
+            // RoleRun.Tick 会同步本帧的收招。厨师被占用后机器可能还在巡逻，后续警戒仍要即时同步。
+            if (changed && _stoppedFrame != Time.frameCount)
                 Plugin.Refresh();
         }
         finally
@@ -72,6 +71,7 @@ internal sealed class Warden : RoleLogic
 
     protected override void OnStop()
     {
+        _stoppedFrame = Time.frameCount;
         if (_current == this)
             _current = null;
     }

@@ -145,8 +145,10 @@ internal static partial class Scenarios
         Runner.Grab(Chef);
         Physics.Wall = false;
         Require(!Chef.HeldRat && Runner.pickup.grabs == 0, "a wall blocks the handoff at close range");
+        int handoff = Bus.Sent.Count;
         Runner.Grab(Chef);
         var dismissed = Effects(before, EffectKind.WardenEnd);
+        Require(RefreshedAllPeers(handoff), "a manual handoff immediately refreshes each guest once");
         Require(Chef.HeldRat == Runner && Runner.IsHeldByChef && Runner.pickup.grabs == 1 &&
             !UiProbe.ChefDouble() && dismissed.Length == 7 && Last(Chef).BoostUntil == 0 && Last(Chef).Wait > 0 &&
             dismissed.All(m => m.Cast.Actor == Chef.NetworkObjectId && m.Cast.Start == placement),
@@ -238,6 +240,16 @@ internal static partial class Scenarios
         Tick(Time.time + .125f);
         Require(UiProbe.SentryTarget() == Fighter.CharacterController.transform.position && Last(Fighter).Cue == Cue.Watched,
             "turning the robot also turns the sight cone independently of the chef");
+
+        using (RatLab.API.Round.Occupy(Chef))
+            Tick(Time.time + .125f);
+        Require(Last(Chef).BoostUntil == 0 && UiProbe.ChefDouble() == robot && Last(Scout).Cue == Cue.None,
+            "occupying the chef stops the skill while the robot stays on patrol");
+        SentryTarget(Scout, robot.position.x, 0, robot.position.z + robot.forward.z * 3);
+        int seen = Bus.Sent.Count;
+        Tick(Time.time + .125f);
+        Require(RefreshedAllPeers(seen) && Last(Scout).Cue == Cue.Watched && Last(Scout).CueUntil == Time.time + .6d,
+            "the patrol still warns a newly visible rat on the first sight sample after the skill stops");
     }
 
     private static void CheckPatrolSpeeds()
@@ -424,7 +436,9 @@ internal static partial class Scenarios
         Tick(Time.time + .75f);
         Require(UiProbe.ChefDouble() == robot && !Chef.HeldRat && !Fighter.IsHeldByChef && Fighter.pickup.grabs == grabs,
             "the robot keeps the fighter until the return finishes");
+        int landing = Bus.Sent.Count;
         Tick(Time.time + .0625f);
+        Require(RefreshedAllPeers(landing), "a return with a captive sends one state to each guest on landing");
         Require(!UiProbe.ChefDouble() && Effects(before, EffectKind.RecallLand).Length == 4 &&
             Effects(before, EffectKind.WardenEnd).Length == 0 && Chef.HeldRat == Fighter && Fighter.IsHeldByChef &&
             Fighter.HeldByVar.Value.TryGet(out ChefController holder) && holder == Chef && Fighter.pickup.grabs == grabs + 1 &&
@@ -440,8 +454,10 @@ internal static partial class Scenarios
         Tick(Time.time + .5f);
         Require(Last(Fighter).Cue == Cue.Watched && Last(Fighter).CueUntil == Time.time + .6d,
             "a rat first spotted halfway through a one-second patrol would need longer than the robot has left");
+        int expiry = Bus.Sent.Count;
         for (int i = 0; i < 5; i++)
             Tick(Time.time + .125f);
+        Require(RefreshedAllPeers(expiry), "patrol expiry clears the warning once for each guest");
         Require(!UiProbe.ChefDouble() && Last(Fighter).Cue == Cue.None && Effects(before, EffectKind.Alert).Length == 0 &&
             Effects(before, EffectKind.WardenHold).Length == 0, "expiration cancels the pending warning without a hold");
 
@@ -454,7 +470,12 @@ internal static partial class Scenarios
         Require(Last(Fighter).Cue == Cue.None && Last(Chef).GripLock > 0,
             "recall cancels the personal warning at the beginning of the windup");
         for (int i = 0; i < 11; i++)
+        {
+            landing = Bus.Sent.Count;
             Tick(Time.time + .125f);
+            if (Effects(landing, EffectKind.RecallLand).Length != 0)
+                Require(RefreshedAllPeers(landing), "a return without a captive sends one state to each guest on landing");
+        }
         Require(Last(Chef).GripLock == 0 && Last(Chef).BoostUntil == 0 && Effects(before, EffectKind.Alert).Length == 0 &&
             Effects(before, EffectKind.RecallLand).Length == 4 && !Chef.HeldRat && !Fighter.IsHeldByChef,
             "returning during a warning never picks up the watched mouse");
@@ -535,6 +556,11 @@ internal static partial class Scenarios
 
         int before = Begin();
         var food = Chef.HoldCheese(4411);
+        int interrupted = Bus.Sent.Count;
+        Tick(Time.time + .125f);
+        Require(RefreshedAllPeers(interrupted) && Last(Chef) is { GripLock: 0, BoostUntil: 0 } &&
+            Effects(interrupted, EffectKind.RecallBlocked).Length == 4,
+            "interrupting the windup before its deadline immediately refreshes each guest once");
         CheckReleased(before, "full hands interrupt return without replacing the food with either mouse");
         Require(Chef.HeldObject == food && food.HeldBy == Chef, "the chef keeps the item acquired during return");
         food.Drop(Chef);
