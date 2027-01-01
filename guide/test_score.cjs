@@ -49,7 +49,8 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(printed, /鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
   for (const phrase of [
     "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
-    "默认选中 7/7 项", "在抽纸架上抽 20 张", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
+    "默认选中 7/7 项", "在抽纸架上抽 20 张", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成",
+    "厨师可破坏进度", "破坏进度", "机关会响一声", "默认开启「全员职业」，每只鼠都有职业", "全员职业默认开",
     "幽影", "被动", "静步 16%", "走路 44%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
     "只开快速下药不会触发毒饵警报", "叹号下会写「鼠夹响了」", "鼠和杂物触发时提示相同",
@@ -170,7 +171,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两三四五六]项都关只抽原版|默认选中 (?!7\/7 项)\d+\/\d+ 项|\b0[–～]9\b|五种扩建/);
   assert.match(shown, /割面粉袋.*叼刀.*不同的面粉袋.*2、3、4.*附近的鼠变白.*15 秒.*水.*洗掉/);
   assert.match(shown, /烧餐巾.*叼纸团.*点燃的.*蜡烛.*叼打火机.*餐桌上的纸团.*2、3、4.*回头点灯/);
-  assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容/);
+  assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容|扩展任务优先|GoalPriority|任务回退|回退进度|Undo rat tasks|Undo progress/);
   assert.doesNotMatch(text, /牧羊人[^。]*与内鬼换位|内鬼叼着的东西留在原地|策反与换位|ShepherdSwap|内鬼换位时限/);
   assert.doesNotMatch(text, /饱食度始终全满|内鬼不受影响|复活为普通鼠|内鬼死亡且尚未复活|厨师和内鬼看不到牌/);
   assert.doesNotMatch(text, /[全空超时][^。]*晕 1\.25 秒/);
@@ -181,7 +182,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "隔断沿用原设置", "<code>Screen</code> 默认 0 不加隔断，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 每晚都不一样、11 随机大改（16、17）、16 开放厨房、17 失重厅、18 血月烛海、20 盗梦镜厅、21 沉船餐厅、22 打烊搬家、23 没画完的餐厅。",
     "七项都关只抽原版",
-    "扩展任务优先用 <code>GoalPriority</code>，默认", "不计入已选项数",
+    "<code>FillRoles</code> 全员职业默认开", "<code>TaskKick</code> 厨师可破坏进度默认开",
     "1 为随机大改、手选地图或单间扩建，2 为自制地图，3 为原房重组挑战"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["Traps", "PoisonTraps", "PoisonSeconds", "ExpandedGoals", "RandomPhone", "CageCheck",
     "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight", "GoalFlour", "GoalNapkins", "PoisonAlarm", "FastPoison"])
@@ -263,11 +264,13 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("受伤"), /受伤和下药 → 鼠夹与受伤.*\[Match\] Traps/);
   assert.match(search("CageHunger"), /本局 → 笼子 → 笼内饥饿加速.*\[Match\] CageHunger/);
   assert.match(search("MoveEmptyCage"), /厨师 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
+  for (const term of ["TaskKick", "厨师可破坏进度", "Chef sabotage"])
+    assert.equal(search(term), "模组设置 → 厨师 → 厨师通用 → 厨师可破坏进度　·　[Chef] TaskKick");
   assert.deepEqual(search("基础冷却").split("\n"), [
     "模组设置 → 厨师 → 厨师通用 → 基础冷却 → 7 只鼠时技能冷却（秒）　·　[Skills] ChefCd"
   ]);
   assert.equal(search("Skill cooldown at 7 rats (s)"), search("ChefCd"));
-  for (const retired of ["ChefMidCd", "ChefLargeCd", "BreathSeconds", "BreathCd", "GoalLockSeconds", "SkillSlots", "技能鼠上限", "7 只鼠锁定（秒）", "法阵次数", "ScaleRitualUses"])
+  for (const retired of ["ChefMidCd", "ChefLargeCd", "BreathSeconds", "BreathCd", "GoalLockSeconds", "SkillSlots", "技能鼠上限", "7 只鼠锁定（秒）", "法阵次数", "ScaleRitualUses", "GoalPriority", "扩展任务优先", "Prioritize extra tasks", "任务回退", "Undo rat tasks"])
     assert.match(search(retired), /没有匹配项/, retired);
   for (const term of ["开笼时机判定", "CageCheck"])
     assert.equal(search(term), "模组设置 → 本局 → 笼子 → 开笼时机判定　·　[Match] CageCheck");
@@ -283,7 +286,7 @@ test("the offline menu finder resolves role, option and key without an external 
   }
   for (const [group, keys] of [
     ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视、酒瓶和微波炉", ShuffleSafe:"保险箱和密码纸"}],
-    ["扩展任务池", {GoalPriority:"扩展任务优先", GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalHeist:"偷走戒指和预订牌", GoalPaper:"去洗手间抽纸", GoalRelight:"回头点灯", GoalFlour:"割面粉袋", GoalNapkins:"烧餐巾"}]
+    ["扩展任务池", {GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalHeist:"偷走戒指和预订牌", GoalPaper:"去洗手间抽纸", GoalRelight:"回头点灯", GoalFlour:"割面粉袋", GoalNapkins:"烧餐巾"}]
   ]) {
     for (const [key, label] of Object.entries(keys)) {
       const expected = "模组设置 → 任务 → " + group + " → " + label + "　·　[Match] " + key;
@@ -499,6 +502,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.match(html, /<input id="gambler" type="checkbox" role="switch" checked \/>/);
   assert.match(html, /<input id="gunslinger" type="checkbox" role="switch" checked \/>/);
   assert.match(html, /<input id="exile" type="checkbox" role="switch" checked \/>/);
+  assert.match(html, /<input id="allJobs" type="checkbox" role="switch" checked \/>/);
   assert.doesNotMatch(html, /id="slots"/);
   const presets = [...html.matchAll(/data-n="(\d+)"/g)].map(match => Number(match[1]));
   assert.equal(new Set(presets).size, presets.length);

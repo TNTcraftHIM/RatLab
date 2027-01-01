@@ -42,7 +42,7 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 ### Choose your next round
 
 - **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
-- **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Undo rat tasks](#undo-rat-tasks) separately.
+- **Play only one part.** Turn **Task variants** off to keep the original task list, or **Versus roles** off to keep the original characters. In either case, you can turn off [Chef sabotage](#chef-sabotage) separately.
 - **Try Three Bowls with two players.** Keep **Versus roles** on. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
 - **Try another route.** Under **F8 → Maps**, set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
@@ -92,14 +92,14 @@ Roles and tasks use the network channel `ratlab.advanced.0.0.57`. Everyone needs
 
 **There are three ways to reset.** **Reset** beside a role restores that role only. **Reset this tab** at the bottom restores every switch and number on the tab. **Reset everything**, under **Changes** on the **Match** tab, covers all tabs. The last two ask you to press again. You can still edit settings while their main switch is off.
 
-### Undo rat tasks
+### Chef sabotage
 
-The host can change this under **F8 → Chef → Chef utilities**. It starts on and works with **Versus roles**, **Task variants** or both. The chef can undo some progress on a revealed task before it reaches its goal. Tasks on pause keep their progress.
+The host can change **Chef sabotage** under **F8 → Chef → Chef utilities**. It starts on and works with **Versus roles**, **Task variants** or both. The chef can sabotage a revealed task and set back its progress before it reaches its goal. Tasks on pause keep their progress.
 
-- **Service bell, paper towel dispenser or computer.** With empty hands, aim at the target. When **Undo progress** appears, hold **Use** (default **E**) for **1 second**. Releasing the button or looking away before the **Undoing progress** bar fills cancels the action. Release and hold again to repeat. On the computer, this also clears the answer being typed.
-- **Faucets and beer taps.** Shutting one off automatically undoes some progress. The kitchen and restroom sinks count separately. All three beer taps share progress and count as one task.
+- **Service bell, paper towel dispenser or computer.** When the task is active, revealed, has progress and can still be reduced, aim at the target with empty hands. When **Sabotage** appears, hold **Use** (default **E**) for **1 second**. A short click sounds at the station when sabotage takes effect. Releasing the button or looking away before the **Sabotaging** bar fills cancels the action. Release and hold again to repeat. On the computer, this also clears the answer being typed.
+- **Faucets and beer taps.** Shutting one off automatically sabotages some progress. The kitchen and restroom sinks count separately. All three beer taps share progress and count as one task.
 
-On each task, you undo half the **current progress** the first time, a quarter the second time, an eighth the third time and so on. For bell rings, towels and questions, the game rounds the amount removed down to a whole number. If that comes to zero, the attempt doesn’t count. For example, using **Undo progress** twice in a row takes 10 towels down to 5, then 4.
+On each task, you set back half the **current progress** the first time, a quarter the second time, an eighth the third time and so on. For bell rings, towels and questions, the game rounds the amount removed down to a whole number. If that comes to zero, the attempt doesn’t count. For example, using **Sabotage** twice in a row takes 10 towels down to 5, then 4.
 
 ## Task variants
 
@@ -139,8 +139,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 - **Task lock** starts on. When enabled, finishing a main task pauses the others, scaled automatically from a 30-second base at 7 starting rats.
   - For each rat above or below seven at the start, the game adds or subtracts 1/60 of 30 seconds (0.5 s). It rounds to the nearest second (half seconds round up) and limits the pause to 1–60 seconds. For 1, 7 and 15 rats, the pauses are 27, 30 and 34 seconds respectively.
   - A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A paused task you aim at also shows the time in its interaction prompt. The final task counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — All seven tasks below are selected by default (**7/7**). Switch each one on or off independently. Selected tasks join the draw. Turn all seven off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
-  - **Prioritize extra tasks** (off) — If neither opening task is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the seven task switches and does not guarantee a specific task.
+- **More tasks** (on) — All seven tasks below are selected by default (**7/7**). Switch each one on or off independently. Selected tasks join the regular draw. Turn all seven off to keep the original goals. Extra tasks replace non-protected slots (the tape, sleeping pill and safe always keep their places), so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
     The toilet task is skipped if the original tasks already include clogging a toilet or overflowing the restroom sink, or if there is too little paper at the start and the host cannot supply more.
@@ -233,15 +232,15 @@ The shared rules are here:
 - **Match → Versus roles** has **Roles for all** and the lobby role preview.
 - **Match → Cage** has the timing check, cage hunger, faster rescue and Sudoku rescue.
 - **Match → Injuries & poison** has traps, poison-coated traps, the bait alert and quick poisoning.
-- **Chef → Chef utilities** has **Carry speed boost**, **Move empty cage** and [Undo rat tasks](#undo-rat-tasks). All three start on.
+- **Chef → Chef utilities** has **Carry speed boost**, **Move empty cage** and [Chef sabotage](#chef-sabotage). All three start on.
 
 **Base cooldown**, also under **Chef utilities**, sets the time for up to 7 starting rats (default 30 seconds, range 5–120) and shortens automatically with more rats.
 
 An 11-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you switch between keyboard and controller and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
 
-By default, 40% of starting rats (rounded, at least one) receive a special role — for example, 3 skilled rats at 7 rats, 4 at 10 rats and 6 at 15 rats. Enable **Roles for all** under **Match → Versus roles** to assign a role to every rat. With the 11 default roles and 7 starting rats, the automatic count gives you one Vanguard, one Ranger and one Support. To play all 11 rat roles at once, bring at least 11 rats and one chef, enable all rat roles and turn on **Roles for all**.
+**Roles for all** under **Match → Versus roles** starts on for new installs (existing configs that saved it off keep their setting), giving every rat a role. The game draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. To play all 11 rat roles at once, bring at least 11 rats and one chef and keep all rat roles enabled.
 
-With **Roles for all**, the game still draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
+Turning **Roles for all** off switches to automatic scaling: 40% of starting rats (rounded, at least one) receive a special role — for example, 3 skilled rats at 7 rats (one Vanguard, one Ranger and one Support with the 11 default roles), 4 at 10 rats and 6 at 15 rats — and the rest stay ordinary. The lobby shows a preview for the current group. Final assignments happen at the start.
 
 To undo your changes to one role, select it and press **Reset**. To undo a whole tab, press **Reset this tab** at the bottom, then press it again. Both apply next round.
 
