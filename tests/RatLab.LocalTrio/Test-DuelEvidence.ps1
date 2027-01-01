@@ -9,6 +9,8 @@ $ErrorActionPreference = 'Stop'
 
 function New-DuelLog([string]$Role, [bool]$Swap) {
     $clients = @{ host=0; one=7; two=5 }
+    # Initial ammo observed in the default Gunslinger run, independent of the checker.
+    $ammo = 4
     $lines = @(New-SeatHeader)
     foreach ($r in 1..4) {
         $cook,$mouse = if ($r % 2) { 'host','one' } else { 'one','host' }
@@ -42,16 +44,16 @@ function New-DuelLog([string]$Role, [bool]$Swap) {
         }
         $lines += 'OK duel warning reached only the target'
         $lines += "duelStage r=$r lock=$(if ($Role -eq 'host') {$lock} else {0}) pull=$(if ($Role -eq 'host') {$pull} else {0}) " +
-            "entered=$($start+$lag) deadline=$deadline ammo=3"
+            "entered=$($start+$lag) deadline=$deadline ammo=$ammo"
         $lines += 'OK active personal view identifies both players and gun'
+        $spent = @(1,1,$ammo,0)[$r-1]
         if ($Role -eq $cook) {
-            $actions = if ($won) { 'hit','refire' } elseif ($r -eq 3) { 'miss','miss','miss' }
+            $actions = if ($won) { 'hit','refire' } else { @('miss') * $spent }
             foreach ($action in $actions) {
                 $frame += 6
                 $lines += "duelInput r=$r action=$action frame=$frame"
             }
         }
-        $spent = @(1,1,3,0)[$r-1]
         $shot = $start+1450
         $until = if ($won) { $shot+300 } else { 0 }
         $hit = if ($won) { $shot+$lag } else { 0 }
@@ -59,7 +61,7 @@ function New-DuelLog([string]$Role, [bool]$Swap) {
         $lines += "duelEnd r=$r phase=$(if ($won) {'Won'} else {'Lost'}) shots=$(if ($Role -eq 'host') {$spent} else {0}) " +
             "last=$(if ($Role -eq 'host' -and $spent) {$shot} else {0}) hit=$hit until=$until left=$left " +
             "frozen=$(if ($won) {6} else {0}) drift=$(if ($won -and $Role -ne 'two') {3} else {0}) " +
-            "refire=$($won -and $Role -eq $cook) home=$(if ($Role -eq 'two') {0} else {28}) ammo=$(3-$spent)"
+            "refire=$($won -and $Role -eq $cook) home=$(if ($Role -eq 'two') {0} else {28}) ammo=$($ammo-$spent)"
         if ($won) { $lines += 'OK duel held the result and blocked movement and firing' }
         else { $lines += 'OK loss returned without the hit pause' }
         $lines += 'OK duel returned both bodies without an extra shot','OK temporary flash preference','OK lobby retires match',
@@ -97,6 +99,7 @@ Test-SeatRejection one '(duelWarning r=1 .*?) due=\d+' '$1 due=1' 'Wrong warning
 Test-SeatRejection host '(duelWarning r=2 .*?) at=\d+' '$1 at=9999999999' 'Wrong warning deadline'
 Test-SeatRejection host '(duelStage r=1 lock=\d+) pull=\d+' '$1 pull=1' 'Wrong beam timing'
 Test-SeatRejection one '(duelStage r=2 .*?) deadline=\d+' '$1 deadline=1' 'Wrong duel clock 2'
+Test-SeatRejection $roles '(duelStage r=1 .*?) ammo=\d+' '$1 ammo=3' 'entry 1'
 Test-SeatRejection one 'duelInput r=2 action=refire' 'duelInput r=2 action=hit' 'refire input 2'
 Test-SeatRejection host 'duelInput r=3 action=miss frame=\d+' 'duelInput r=3 action=miss frame=1' 'out-of-order shot frame 3'
 Test-SeatRejection host '(duelEnd r=1 .*?) until=\d+' '$1 until=1' 'Wrong 300 ms hold 1'
@@ -109,9 +112,12 @@ Test-SeatRejection host '(duelEnd r=2 .*?) drift=\d+' '$1 drift=41' 'Unexpected 
 Test-SeatRejection two '(duelEnd r=1 .*?) drift=\d+' '$1 drift=1' 'Unexpected movement or return 1'
 Test-SeatRejection host 'refire=True' 'refire=False' 'duel result 1'
 Test-SeatRejection host 'phase=Won shots=1' 'phase=Won shots=2' 'duel result 1'
-Test-SeatRejection one '(duelEnd r=2 .*?) ammo=2' '$1 ammo=1' 'duel result 2'
+Test-SeatRejection one '(duelEnd r=2 .*?) ammo=\d+' '$1 ammo=2' 'duel result 2'
 Test-SeatRejection two 'OK duel held the result and blocked movement and firing' 'OK skipped' 'frozen controls 1'
+Test-SeatRejection host '(duelEnd r=3 .*?) shots=\d+' '$1 shots=3' 'duel result 3'
+Test-SeatRejection two '(duelEnd r=3 .*?) ammo=\d+' '$1 ammo=1' 'duel result 3'
 Test-SeatRejection host '(duelEnd r=3 .*?) left=\d+' '$1 left=9999999999' 'Delayed empty-gun return'
+Test-SeatRejection $roles '(duelEnd r=4 .*?) ammo=\d+' '$1 ammo=3' 'duel result 4'
 Test-SeatRejection one '(duelEnd r=4 .*?) left=\d+' '$1 left=9999999999' 'Incorrect timeout return'
 Test-SeatRejection one '(duelEnd r=4 .*?) home=\d+' '$1 home=181' 'Unexpected movement or return 4'
 Test-SeatRejection two 'OK loss returned without the hit pause' 'OK skipped' 'loss without hold 3'

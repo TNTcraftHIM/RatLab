@@ -20,7 +20,7 @@ public sealed partial class TrioProbe
     private static RatController _target, _witness;
     private static GunInteractable _gun;
     private static Type _view;
-    private static int _sounds, _warnings, _packets, _shots, _frozen;
+    private static int _sounds, _warnings, _packets, _initialAmmo, _shots, _frozen;
     private static int _departed, _returned;
     private static int _sightReports, _sightRelays, _readyRequests;
     private static (uint Epoch, ulong Chef, ulong Cook, ulong Scout, ulong Reader, ulong Other) _seats;
@@ -60,6 +60,8 @@ public sealed partial class TrioProbe
 
     private static void ResetMeasurements()
     {
+        // The duel preset leaves Gunslinger.Shots at its registered default.
+        _initialAmmo = (int)RoleBook.Number(ChefJob, "shots").DefaultValue;
         _watch = _warning = _red = _refire = _unblocked = false;
         _sounds = _warnings = _packets = _shots = _frozen = 0;
         _departed = _returned = 0;
@@ -80,7 +82,7 @@ public sealed partial class TrioProbe
             case null:
                 break;
             case "Numbers":
-                ReadRoleSettings(sender, packet, (ChefJob, "shots", "DuelShots", 4), (ChefJob, "time", "DuelSeconds", 10));
+                ReadRoleSettings(sender, packet, (ChefJob, "shots", "DuelShots", _initialAmmo), (ChefJob, "time", "DuelSeconds", 10));
                 break;
             case "State":
                 _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Name("Phase") is not ("Match" or "Off");
@@ -282,7 +284,7 @@ public sealed partial class TrioProbe
             return;
         var position = Me.CharacterController.transform.position;
         _drift = Mathf.Max(_drift, Vector3.Distance(_heldAt, position));
-        _unblocked |= Me.CanControlCharacter() || !InRoom(position) || (byte)Read(View, "Ammo") != 2;
+        _unblocked |= Me.CanControlCharacter() || !InRoom(position) || (byte)Read(View, "Ammo") != _initialAmmo - 1;
         if (Cook && !_refire && _release == -1 && !Mouse.current.leftButton.isPressed)
         {
             Click("refire");
@@ -428,7 +430,7 @@ public sealed partial class TrioProbe
         var state = View;
         int ammo = (byte)Read(state, "Ammo");
         Log($"duelStage r={_seatRound} lock={Ms(_lockedAt)} pull={Ms(_pull)} entered={Ms(_entered)} deadline={Ms(_deadlineAt)} ammo={ammo}");
-        Require("active personal view identifies both players and gun", ammo == 4 &&
+        Require("active personal view identifies both players and gun", ammo == _initialAmmo &&
             (ulong)Read(state, "Chef") == _chef.NetworkObjectId && (ulong)Read(state, "Rat") == _target.NetworkObjectId &&
             (ulong)Read(state, "Gun") == _gun.NetworkObjectId && Math.Abs(_deadlineAt - _entered - 10) <= .16);
         yield return SeatGate("stage");
@@ -442,7 +444,7 @@ public sealed partial class TrioProbe
         if (Cook && Mode != "timeout")
             yield return Sight(!win);
         yield return SeatGate("fire");
-        int expectedShots = win ? 1 : Mode == "empty" ? 3 : 0;
+        int expectedShots = win ? 1 : Mode == "empty" ? ammo : 0;
         if (Cook)
         {
             for (int shot = 1; shot <= expectedShots; shot++)
@@ -453,7 +455,7 @@ public sealed partial class TrioProbe
                 Click(win ? "hit" : "miss");
                 if (shot < expectedShots)
                     yield return Until("replicated shot spent", () => PhaseOf(View) == "Active" &&
-                        (byte)Read(View, "Ammo") == 3 - shot, 3);
+                        (byte)Read(View, "Ammo") == ammo - shot, 3);
             }
         }
 
@@ -478,7 +480,7 @@ public sealed partial class TrioProbe
         bool packets = !_badPacket && (Host || _frames > 0);
         bool bodies = _departed == (Host ? 0 : 3) && _returned == _departed;
         bool inputs = _shifts == (Cook ? 1 : 0) && _requests == (Host && !Cook ? 1 : 0) && _taunts == 0;
-        bool fire = _shots == (Host ? expectedShots : 0) && remaining == 3 - expectedShots;
+        bool fire = _shots == (Host ? expectedShots : 0) && remaining == ammo - expectedShots;
         bool safe = home < .18f && !_target.IsStunnedOrDead() && !_witness.IsStunnedOrDead();
         bool cleared = !GameObject.Find("RatLab Duel Warning");
         Log($"return checks packets={packets} bad={_badPacket} frames={_frames} sightReports={_sightReports} sightRelays={_sightRelays} " +

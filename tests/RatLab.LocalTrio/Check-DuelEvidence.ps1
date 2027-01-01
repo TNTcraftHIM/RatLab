@@ -10,6 +10,8 @@ $peers = Read-SeatPeers ('duel|OK duel |OK independent third seat |OK temporary 
     'OK same gun, target, |OK active personal view |OK loss returned ')
 $epochs = [Collections.Generic.HashSet[uint32]]::new()
 $previous = $null
+# Pin the default in docs/design.md (枪手) even if all three clients agree on the wrong loadout.
+$initialAmmo = 4
 
 foreach ($round in 1..4) {
     $seats = Read-SeatRoster $round Gunslinger Scout
@@ -23,8 +25,8 @@ foreach ($round in 1..4) {
     $win = $mode -ceq 'hit'
     $flash = $round % 2 -eq 1
     $phase = if ($win) { 'Won' } else { 'Lost' }
-    $shots = @{ hit=1; empty=3; timeout=0 }[$mode]
-    $fire = @{ hit=@('hit','refire'); empty=@('miss','miss','miss'); timeout=@() }[$mode]
+    $shots = @{ hit=1; empty=$initialAmmo; timeout=0 }[$mode]
+    $fire = if ($win) { 'hit','refire' } else { @('miss') * $shots }
 
     foreach ($peer in $peers) {
         $cook = $peer.job -ceq 'Chef'
@@ -54,7 +56,7 @@ foreach ($round in 1..4) {
 
         $hostTime = if ($peer.hostSide) { '[1-9]\d*' } else { '0' }
         $stage = Read-SeatRecord $peer ("duelStage r=$round lock=(?<lock>$hostTime) pull=(?<pull>$hostTime) " +
-            'entered=(?<entered>[1-9]\d*) deadline=(?<deadline>[1-9]\d*) ammo=3') "entry $round"
+            "entered=(?<entered>[1-9]\d*) deadline=(?<deadline>[1-9]\d*) ammo=$initialAmmo") "entry $round"
         if ($peer.hostSide) {
             $locked = [long]$stage.lock
             $pull = [long]$stage.pull
@@ -82,7 +84,7 @@ foreach ($round in 1..4) {
         $observation = if ($win) { '[1-9]\d*' } else { '0' }
         $end = Read-SeatRecord $peer ("duelEnd r=$round phase=$phase shots=$shotCount last=(?<last>$last) " +
             "hit=(?<hit>$observation) until=(?<until>$observation) left=(?<left>[1-9]\d*) " +
-            "frozen=(?<frozen>$observation) drift=(?<drift>\d+) refire=$($cook -and $win) home=(?<home>\d+) ammo=$(4-$shots)") "duel result $round"
+            "frozen=(?<frozen>$observation) drift=(?<drift>\d+) refire=$($cook -and $win) home=(?<home>\d+) ammo=$($initialAmmo-$shots)") "duel result $round"
         if ($peer.hostSide) {
             $shotAt = [long]$end.last
             if ($shotCount -and ($shotAt -lt $start -or $shotAt -ge $deadline)) { throw "Shot outside duel $round" }

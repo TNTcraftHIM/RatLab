@@ -20,12 +20,26 @@
 | [Spirit](#通灵师还魂与送笼) | 单独准备三份副本 | 无 | 真人法阵复活、通灵师首死借尸、二死限制和两种复活后的送笼档位 |
 | [Props](#披物和碗分身) | 单独准备三份副本 | 无 | 房主、客机轮流当厨师，核对披物、交接、碗分身和抓鼠 |
 | [Sign](#预订牌争抢) | 单独准备三份副本 | 无 | 两鼠争牌、换位、旧放手和持牌回执到达前的第二次交互 |
+| [Duel](#枪手决斗) | 单独准备三份副本 | 无 | 主客轮换，检查命中、打空、超时和回场 |
 | [Rush](../RatLab.RushTrio/README.md) | 可加 `-GuestChef` | 自动选择厨师所在端的校验脚本 | 普通鼠拉扯、格斗家同次被抱按满 8 次挣脱、追猎 |
 | [LateJoin](#中途加入) | 从同一完整包提取五个插件 | `-JoinMode Roles`、`Tasks`、`Map` 或 `Stock` | 一厨一鼠开局，第三人尝试加入，返厅后三人齐聚 |
 
 仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从同一份完整包取出四个基础插件，`LateJoin` 另取 `RatLab.Rooms`。
 
 [项目文件](RatLab.LocalTrio.csproj) 按场景直接编译一套 `partial class TrioProbe`。共享部分包含进程隔离、回环连接、日志和退出。启用进阶玩法的场景再共用 [AdvancedRound.cs](AdvancedRound.cs)。新增同类场景时，在对应目录放入场景代码、房主配置和证据检查脚本，在项目文件及共用入口的可选场景列表登记名称。
+
+## 枪手决斗
+
+用[决斗预设](duel.ini.example)启动三端，房主和客机轮流当枪手。另一只鼠全程留在餐厅。
+
+~~~powershell
+$duel = './.artifacts/trio-duel'
+./tests/RatLab.LocalTrio/prepare.ps1 -Scenario Duel -Package $package -Destination $duel
+./tests/RatLab.LocalTrio/run.ps1 -Scenario Duel -Destination $duel -CheckOnly
+./tests/RatLab.LocalTrio/run.ps1 -Scenario Duel -Destination $duel -Run
+~~~
+
+四局依次检查房主命中、客机命中、打空全部决斗弹和不射击超时。探针读取角色登记的初始弹数，日志检查器另按[手册](../../docs/design.md#枪手)核对默认值。命中时再按一次开火键，核对没有多扣子弹。检查回场位置、原枪弹数和暂离状态。站位由脚本安排，瞄准手感与实际听感需另测。
 
 ## 预订牌争抢
 
