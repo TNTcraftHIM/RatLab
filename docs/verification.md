@@ -9,12 +9,12 @@
 | 文件 | 条目 | SHA-256 |
 | --- | ---: | --- |
 | RatLab-v1.0.0-WithMaps.zip | 31 | `8612603dcd1cfab1052e976fefc9070c3003a3f066505813868d8d999bff6d0a` |
-| RatLab-v1.0.0-Nexus.zip | 8 | `01e74e0d5ae0efee1a96b3cf55c782df78a62e41c728917441c0c8b5d92e6de7` |
-| RatLab-v1.0.0-Thunderstore.zip | 10 | `7eda34ae7eda4f170d25a80daff5365036a7c17c36d523ab9bd463e0dd47e08d` |
+| RatLab-v1.0.0-Nexus.zip | 8 | `0316b4e9e75ee06fd4f089d3644891b0be2551d89aecf42a21dea31e37e8f0fa` |
+| RatLab-v1.0.0-Thunderstore.zip | 10 | `65f408fb729876b01f2dd33710ede4c56f96e5fff389c33689c5b4293b3a7807` |
 | RatLab-v1.0.0-Check.html | — | `7d39530106d948c342a5539a66f83efdbd87fd81f4a10e52b93d7676ca1d5804` |
 | RatLab-v1.0.0-MapKit.zip | 11 | `c2e19fc41ecac3e427aa33f0ea6909d642363813eb29b443e7258ee76fec31e9` |
 
-Nexus 和 Thunderstore 的包内说明基于 `67c49506`，补齐了大厅 F8 玩家页需要核对的六个插件名。逐项比较，两站包都只有 `README.md` 变化。MapKit 是可选的地图工具和样例包，单独提供。
+Nexus 和 Thunderstore 的包内说明取自 `ea75ef7f`，列出大厅 F8 玩家页应显示的六个插件，并注明房主自带图暂停职业。逐项比较，两站包都只有 `README.md` 变化。MapKit 是可选的地图工具和样例包，单独提供。
 
 **离线验证通过。** .NET 测试 1,475 项，Python 工程检查 130 项、指南测试 111 项，Node.js 测试 27 项。公开接口基线通过，RatLab.API 205 条，MapLoader 146 条。
 
