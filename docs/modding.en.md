@@ -18,7 +18,7 @@ These are the DLLs you compile against. The game folder is the one with `Rat Gam
 | DLL | Manual install | Mod manager install |
 | --- | --- | --- |
 | `BepInEx.dll` | `BepInEx\core\` in the game folder | `BepInEx\core\` in the profile folder |
-| `RatLab.API.dll` and, for maps, `RatLab.MapLoader.dll` | `BepInEx\plugins\` in the game folder | `BepInEx\plugins\<team>-RatLab\` in the profile folder |
+| `RatLab.API.dll` and, for maps, `RatLab.MapLoader.dll` | `BepInEx\plugins\` in the game folder | `BepInEx\plugins\TNTcraftHIM-RatLab\` in the profile folder |
 | `Assembly-CSharp.dll`, `Unity.Netcode.Runtime.dll`, `UnityEngine.dll`, `UnityEngine.CoreModule.dll`, plus `UnityEngine.PhysicsModule.dll` whenever your code touches `CharacterController`, colliders or raycasts (as in PepperRat and BellChef) | `Rat Game_Data\Managed\` in the game folder | Same place, still in the game folder |
 
 **Build the Tea Break sample first.** Copy the whole [examples/TeaBreak](../examples/TeaBreak) folder out of the repository, for example to `D:\Mods\TeaBreak`. Inside the repository it would pick up the repository's own build settings. Then open PowerShell.
@@ -31,7 +31,7 @@ dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=D:\SteamLibrary\steamapps\
 # Mod manager install. Replace all three paths with your own
 $game = 'D:\SteamLibrary\steamapps\common\rat game'
 $mods = 'D:\r2modman\RatGame\profiles\Default'
-dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=$game" "-p:BepCore=$mods\BepInEx\core" "-p:ApiDll=$mods\BepInEx\plugins\<team>-RatLab\RatLab.API.dll"
+dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=$game" "-p:BepCore=$mods\BepInEx\core" "-p:ApiDll=$mods\BepInEx\plugins\TNTcraftHIM-RatLab\RatLab.API.dll"
 ~~~
 
 **Then check that it loaded.**
@@ -259,10 +259,10 @@ If something you need is missing, open an issue after the repository is public a
 
 **Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v1.0.0 or newer)`. From the first public release onward, public members in `RatLab.API` and `RatLab.MapLoader` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`1.0.0`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
 
-For Thunderstore, list the dependency in `manifest.json` like this. **Rat Lab's team name has not been decided. `TEAM_NOT_DECIDED` is a placeholder.** Once Rat Lab is listed, use the dependency string shown on its page.
+**Rat Lab has not been published on Thunderstore yet.** The chosen team name is `TNTcraftHIM` and the package name is `RatLab`. This `manifest.json` example targets the planned `1.0.0` release. Once Rat Lab is listed, check the dependency string on its package page before publishing your plugin.
 
 ~~~json
-"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-1.0.0"]
+"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TNTcraftHIM-RatLab-1.0.0"]
 ~~~
 
 The other fields and the icon are described in [Thunderstore's package guide](https://wiki.thunderstore.io/mods/creating-a-package). Put your DLL in `plugins/` inside the ZIP and leave out the DLLs of Rat Lab, BepInEx and the game. Say in your README whether everyone needs the mod and which Rat Lab version you tried it with.

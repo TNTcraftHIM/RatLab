@@ -18,7 +18,7 @@ Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、�
 | DLL | 手动安装 | 用模组管理器安装 |
 | --- | --- | --- |
 | `BepInEx.dll` | 游戏目录 `BepInEx\core\` | 配置档 `BepInEx\core\` |
-| `RatLab.API.dll`，地图插件另用 `RatLab.MapLoader.dll` | 游戏目录 `BepInEx\plugins\` | 配置档 `BepInEx\plugins\<团队名>-RatLab\` |
+| `RatLab.API.dll`，地图插件另用 `RatLab.MapLoader.dll` | 游戏目录 `BepInEx\plugins\` | 配置档 `BepInEx\plugins\TNTcraftHIM-RatLab\` |
 | `Assembly-CSharp.dll`、`Unity.Netcode.Runtime.dll`、`UnityEngine.dll`、`UnityEngine.CoreModule.dll`；代码碰到 `CharacterController`、碰撞体或射线时（如 PepperRat、BellChef）另加 `UnityEngine.PhysicsModule.dll` | 游戏目录 `Rat Game_Data\Managed\` | 同左，仍在游戏目录 |
 
 **先编译茶歇样例。** 把 [examples/TeaBreak](../examples/TeaBreak) 整个复制到仓库外，比如 `D:\Mods\TeaBreak`。留在仓库里会套上仓库自己的编译设置。然后打开 PowerShell。
@@ -31,7 +31,7 @@ dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=D:\SteamLibrary\steamapps\
 # 用模组管理器安装。三个路径都换成你自己的
 $game = 'D:\SteamLibrary\steamapps\common\rat game'
 $mods = 'D:\r2modman\RatGame\profiles\Default'
-dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=$game" "-p:BepCore=$mods\BepInEx\core" "-p:ApiDll=$mods\BepInEx\plugins\<团队名>-RatLab\RatLab.API.dll"
+dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=$game" "-p:BepCore=$mods\BepInEx\core" "-p:ApiDll=$mods\BepInEx\plugins\TNTcraftHIM-RatLab\RatLab.API.dll"
 ~~~
 
 **再看它有没有加载。**
@@ -259,10 +259,10 @@ bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath,
 
 **写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v1.0.0 or newer)`。从首次公开发布起，`RatLab.API` 和 `RatLab.MapLoader` 的公开成员只加不改，按旧公开版编译的插件能直接在新版 Rat Lab 上运行；不过首发前的开发版仍可能改动，且**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件**。
 
-Thunderstore 的 `manifest.json` 里这样写依赖。**Rat Lab 的团队名还没定，`TEAM_NOT_DECIDED` 是占位**，上架后换成包页面上显示的依赖字符串。
+**Rat Lab 尚未在 Thunderstore 上架。** 团队名定为 `TNTcraftHIM`，包名为 `RatLab`。下面是首发 `1.0.0` 对应的 `manifest.json` 依赖示例。请等 Rat Lab 上架后，对照包页面核实依赖字符串，再发布你的插件。
 
 ~~~json
-"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-1.0.0"]
+"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TNTcraftHIM-RatLab-1.0.0"]
 ~~~
 
 其他字段和图标要求见 [Thunderstore 的打包说明](https://wiki.thunderstore.io/mods/creating-a-package)。你的 DLL 放进 ZIP 的 `plugins/`，不要把 Rat Lab、BepInEx 或游戏的 DLL 打进去。说明里写清要不要全员安装，以及试过的 Rat Lab 版本。

@@ -85,7 +85,7 @@ if ($LASTEXITCODE) { throw '平台包或清单不符。' }
 
 **本区依赖记录。** 2026-12-30，[分区包列表](https://thunderstore.io/c/rat-game/api/v1/package/)列出 `BepInEx-BepInExPack-5.4.2305`，版本启用、包未弃用。[分区依赖页](https://thunderstore.io/c/rat-game/p/BepInEx/BepInExPack/)标明它基于 `BepInEx_win_x64_5.4.23.5.zip`，另带控制台与日志预设。发布前重查 `is_active` 为 `true` 且 `is_deprecated` 为 `false`，再验证实际安装。
 
-- [ ] 按[首次投稿指南](https://wiki.thunderstore.io/mods/your-first-upload)确认 Team、维护成员和长期包名。个人作者也需要 Team，团队名不可改。尚未核验任何账号或 Team 的权限。
+- [ ] 按[首次投稿指南](https://wiki.thunderstore.io/mods/your-first-upload)核对 `TNTcraftHIM` 的团队权限、维护成员和包名 `RatLab`。若账号下找不到该团队，先查明归属，避免用其他团队误发。
 - [ ] 核对[包格式](https://wiki.thunderstore.io/mods/creating-a-package)。根目录为 256×256 PNG 的 `icon.png`、UTF-8 `README.md`、UTF-8 `manifest.json`。六个 DLL 在 `plugins/`。[BepInEx 打包规则](https://wiki.thunderstore.io/mods/packaging-your-mods)允许省略 `BepInEx/` 前缀，该游戏按配置将插件跟踪到子目录。手装时同样只将六个 DLL 放到 `BepInEx/plugins/` 下。
 - [ ] 清单的 `version_number` 须与[项目版本](../Directory.Build.props)一致，首发为 `1.0.0`。核对 `name` = `RatLab`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
 - [ ] 选 `Mods`。按前述 AI 使用记录核对 `AI Generated` 分类。含 AI 生成代码或资源时按[全站规则](https://wiki.thunderstore.io/moderation/global-rules)加选。仅 README 或图标通常不强制，仍应核对最终包所含代码和其他素材。未测试或不能工作的 AI 模组禁止上传。排除混淆代码、下载执行外部代码、自更新、暗中收集用户信息和开发用文件。每版核对内容分级及[投稿页](https://thunderstore.io/package/create/)显示的社区附加规则。
@@ -104,7 +104,7 @@ pwsh --version; gh --version; gh auth status
 
 1. [ ] **核对首发版本并填好最后的文字。** 只长期保留 `main`。若这阶段需要主题分支，从最新的 `origin/main` 开，合并后收回。
    - 获准后按[版本变更与回退](maintenance.md#版本变更与回退)确认 `Directory.Build.props` 的 `Version` 为 `1.0.0`，并核对 `PackageTimestamp`。同步两版首页、中英文安装指南、地图指南、三份发布说明、变更记录和测试里的包名、插件版本与[联机频道](protocol.md)。首发时大厅仍用 `ratlab.lobby.4`，进阶对局用 `ratlab.advanced.1.0.0`，地图用 `ratlab.rooms.7.1.0.0`。首发完整包名为 `RatLab-v1.0.0-WithMaps.zip`。状态页先记为待发布，公开后再补实际日期和链接。
-   - 把 [Release 正文](../release/GITHUB.md)开头的「待填」换成与实际记录相符的中英文说明，实测过的场次注明构建与人数。若只测过开发包，保留它的版本，首发包另记「未验证」。再对照本批记录核对其他页面，保留旧版实测原文。
+   - 对照本批记录核对 [Release 正文](../release/GITHUB.md)开头的中英文实测说明，写明构建与人数。若只测过开发包，保留它的版本，首发包另记「未验证」。再核对其他页面，保留旧版实测原文。
 
      | 结果 | 填什么 |
      | --- | --- |
@@ -120,7 +120,7 @@ pwsh --version; gh --version; gh auth status
    - 第一条应无输出。逐条核对其余结果，只更新首发要用的内容，保留历史批次的版本、摘要和回查链接。确认第 1 步的改动已提交，工作树干净。
    - 撤回：能，改回来就行。
 2. [ ] **打包并提交记录。** 平台说明会装进两个平台包，所以排在第 1 步后面。
-   - 按[本地打包](maintenance.md#本地打包)出完整包并实测一局，记录提交号和 SHA-256。按[本地候选包](#本地候选包)生成并复核两站包。若 D7 改了 Thunderstore 包名，先同步清单、说明和示例依赖。改动包内文件后，重新生成受影响的包并复核。
+   - 按[本地打包](maintenance.md#本地打包)出完整包并实测一局，记录提交号和 SHA-256。按[本地候选包](#本地候选包)生成并复核两站包。改动包内文件后，重新生成受影响的包并复核。
    - 确认 `python -B eng/release_preflight.py --sha256 $verified` 通过。把三份归档摘要写入[验证记录](verification.md)，补齐[变更记录](../CHANGELOG.md)后一并提交。第 1～2 步若在短期主题分支上完成，推送该分支供复核。
    - 撤回：能，重新打一份并更新提交。
 3. [ ] **合进 `main`。** GitHub 首页显示 `main`，不合的话别人看到的是旧说明。
@@ -211,9 +211,9 @@ pwsh --version; gh --version; gh auth status
    - 在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传第 2 步核验过的 `RatLab-v1.0.0-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
    - 确认：文件扫描通过，没登录的浏览器能打开页面。
    - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。
-10. [ ] **上架 Thunderstore。** 先定 Team 名，见[项目状态](status.md#等房主决定)的 D7，并做完 [Thunderstore](#thunderstore)一节。
-    - 在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传第 2 步核验过的 `RatLab-v1.0.0-Thunderstore.zip`。在中英文模组作者指南中把 `TEAM_NOT_DECIDED` 与 `<团队名>` / `<team>` 换成实际 Team 名，按平台页面核对依赖字符串，并结清[项目状态](status.md#等房主决定)里的 D7。
-    - 没登录的浏览器能打开页面，依赖里有 BepInExPack。`git grep -n "TEAM_NOT_DECIDED" -- docs/modding.md docs/modding.en.md` 应无输出。用管理器装一次，F8 里六个插件都是 `1.0.0`。
+10. [ ] **上架 Thunderstore。** 先做完 [Thunderstore](#thunderstore) 一节。
+    - 在[投稿页](https://thunderstore.io/package/create/)登录，选团队 `TNTcraftHIM` 和 Rat Game，核对包名 `RatLab`，分类选 `Mods` 和 `AI Generated`，上传第 2 步核验过的 `RatLab-v1.0.0-Thunderstore.zip`。
+    - 用未登录的浏览器打开包页面，确认依赖里有 BepInExPack。核对页面给出的依赖标识与[中文](modding.md)和[英文](modding.en.md)开发指南中的 `TNTcraftHIM-RatLab-1.0.0` 一致。用管理器装一次，F8 里六个插件都是 `1.0.0`。
     - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
 11. [ ] **首页补上平台链接。** 哪个平台上架了就写哪个，没上架的不写。
     - 做：在两版 README 的安装步骤下面各加一句，把「页面地址」换成实际的，再合进 `main`。
