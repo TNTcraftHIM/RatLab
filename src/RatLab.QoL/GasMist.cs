@@ -3,14 +3,19 @@ using HarmonyLib;
 
 namespace RatLab.QoL;
 
+#if !RATLAB_PRACTICE
 [HarmonyPatch]
+#endif
 internal static class GasMist
 {
     private const int CloudLimit = 25;
     private const float DialRate = 10f / 3f;
 
+    // 练习房只在煤气对照里手动调用，先测原版，再测正式插件的设置。
+#if !RATLAB_PRACTICE
     [HarmonyPostfix, HarmonyPatch(typeof(GasLeakGoal), "Awake")]
-    private static void Tune(GasLeakGoal __instance, List<FurnaceDialInteractable> ___furnaceDials)
+#endif
+    internal static void Tune(GasLeakGoal __instance, List<FurnaceDialInteractable> ___furnaceDials)
     {
         // 主雾的发射率由原版每帧随开阀比例更新，只限制同时存在的粒子数。
         if (__instance.MainLeakSystem)

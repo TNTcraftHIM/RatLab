@@ -811,6 +811,17 @@ internal static partial class RoomChecks
         else
             Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
+        if (Room.HasArg("-ratlab-gas-perf-check"))
+        {
+            Check("gas comparison uses a muted, isolated batch with graphics", Application.isBatchMode &&
+                Isolation.LocalProfile && game.InTestModeVar.Value && game.NetworkManagerReal.NetworkConfig.NetworkTransport is LocalOnly &&
+                SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null);
+            if (_failed == 0)
+                yield return CheckGasPerf();
+            Room.Trace($"GAS PERF CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+            yield break;
+        }
         if (Room.Hub)
         {
             Check("local profile and Steam isolation", Isolation.LocalProfile);
