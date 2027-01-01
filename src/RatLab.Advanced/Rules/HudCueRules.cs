@@ -42,6 +42,9 @@ internal struct WildcardCueState
 
 internal static class HudCueRules
 {
+    // 机器厨师的轮廓只给派出它的守望者本人看，隔着墙也看得到。别的厨师、鼠和幽灵不画，机器退场就撤。房主 #16022。
+    internal static bool SeesWarden(bool chef, ulong viewer, ulong? owner) => chef && owner == viewer;
+
     // 百变鼠换招前 3 秒响一声，换完正中短报新技能名。来源：评审定稿。
     internal const double WildcardWarnSeconds = 3d;
 

@@ -26,6 +26,8 @@ internal sealed class FieldEffects : MonoBehaviour
     private DecoyGroup _decoys;
 
     internal static Transform ChefDouble => _chef ? _chef.transform : null;
+    // 在场的机器厨师是谁派出的。没有机器时为空。
+    internal static ulong? WardenOwner => _chef ? _chef._cast.Actor : null;
     internal static Transform DecoyFor(ulong actor) => _chef && _chef._cast.Actor == actor ? _chef.transform : null;
     internal static Transform WardenHand(ulong actor) => DecoyFor(actor) ? _chef._pose?.HoldPoint : null;
     internal static float ScarecrowLeft(ulong actor, double now) =>
