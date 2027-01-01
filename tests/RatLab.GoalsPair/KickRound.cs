@@ -30,6 +30,9 @@ public sealed partial class TrioProbe
         (int)AccessTools.Method(KickType("TaskKick"), "Count").Invoke(null, new object[] { goal });
 
     private static int _kickRequests, _kickCounts;
+    private static int _kickPrevious, _kickSubmitMs;
+    private static double _kickDownAt;
+    private static ulong _kickStation;
     private static bool _watchKick, _kickBar;
     private static Interactable _closing;
     private static float _beforeClose;
@@ -38,6 +41,7 @@ public sealed partial class TrioProbe
     {
         HarmonyMethod Hook(string name) => new(typeof(TrioProbe), name);
         harmony.Patch(AccessTools.Method(_session, "Handle"), prefix: Hook(nameof(ObserveKickWire)));
+        harmony.Patch(AccessTools.Method(_session, "RequestKick"), prefix: Hook(nameof(ObserveKickSubmit)));
         harmony.Patch(AccessTools.Method(KickType("KickPrompt"), "Draw"), postfix: Hook(nameof(ObserveKickBar)));
         if (!Host)
             return;
@@ -45,6 +49,15 @@ public sealed partial class TrioProbe
         foreach (var (type, handler) in new[] { (typeof(OpenFaucetInteractable), "__rpc_handler_1907421309"),
             (typeof(BeerTapInteractable), "__rpc_handler_3004362759") })
             harmony.Patch(AccessTools.Method(type, handler), prefix: Hook(nameof(ObserveClosing)));
+    }
+
+    // The same local entry serves host and guest chefs. Observe it without sending a test packet.
+    private static void ObserveKickSubmit(byte previous, ulong target)
+    {
+        if (!_watchKick || !IsChef || !Keyboard.current.eKey.isPressed || _kickSubmitMs != -1 || target != _kickStation)
+            _wireBad++;
+        _kickSubmitMs = Ms(Time.unscaledTimeAsDouble - _kickDownAt);
+        _kickPrevious = previous;
     }
 
     // Read the actual receiving endpoint's packet before its reader advances. No requests originate here.
@@ -58,12 +71,20 @@ public sealed partial class TrioProbe
         {
             case "Kick":
                 _kickRequests++;
-                valid &= Host && !IsChef && sender == Chef.OwnerClientId && packet.Bytes == 26 &&
-                    packet.Action is 1 or 2 or 3;
+                valid &= Host && !IsChef && sender == Chef.OwnerClientId && packet.Valid && packet.Bytes == 26;
+                if (valid)
+                {
+                    _kickPrevious = packet.Get<byte>("Previous");
+                    var direction = new Vector3(packet.Get<float>("X"), packet.Get<float>("Y"), packet.Get<float>("Z"));
+                    valid = packet.Get<ulong>("Target") == _kickStation && direction.sqrMagnitude is >= .999f and <= 1.001f;
+                }
                 break;
             case "KickCounts":
                 _kickCounts++;
-                valid &= !Host && IsChef && sender == NetworkManager.ServerClientId && packet.Bytes == 8;
+                valid &= !Host && IsChef && sender == NetworkManager.ServerClientId && packet.Valid && packet.Bytes == 8 &&
+                    packet.Get<byte>("Bell") == (_round == 4 ? Math.Max(0, _kickCounts - 2) : 0) &&
+                    packet.Get<byte>("Computer") == (_round == 6 ? 1 : 0) &&
+                    packet.Get<byte>("Paper") == (_round == 4 ? Math.Min(2, _kickCounts) : 0);
                 break;
             case "Paper":
                 valid &= Host && IsChef && KickPaperRound && packet.Valid && sender == Rat.OwnerClientId;
@@ -179,7 +200,7 @@ public sealed partial class TrioProbe
         int done = _round <= 2 ? 0 : KickPaperRound ? 2 : 1;
         Log($"KICK_WIRE requests={_kickRequests} counts={_kickCounts} frames={_wireFrames} invalid={_wireBad}");
         Require(_wireBad == 0 && (Host ? _wireFrames == 0 : _wireFrames > 0) &&
-            _kickRequests == (!Host ? 0 : _round switch { 4 => 12, 6 => 4, _ => 0 }) &&
+            _kickRequests == (!Host ? 0 : _round switch { 4 => 4, 6 => 1, _ => 0 }) &&
             _kickCounts == (Host ? 0 : _round switch { 4 => 4, 6 => 1, _ => 0 }),
             "kick requests and counts stay on the expected endpoints");
         Require(Playing() && Fresh && Points() == done && Game.RestaurantRatingVar.Value == 3 - done &&
@@ -387,14 +408,19 @@ public sealed partial class TrioProbe
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
         yield return Until("real E press " + name, () => Keyboard.current.eKey.isPressed &&
             InputController.instance.PlayerInput.actions["Interact_Use"].IsPressed(), 2);
-        double start = Server;
-        yield return Delay(stage == "cancel" ? .22f : 1.25f);
-        int held = Ms(Server - start);
+        _kickDownAt = Time.unscaledTimeAsDouble;
+        // Keep holding through a second full interval to catch automatic retries without another press.
+        yield return Delay(stage switch { "cancel" => .22f, "first" => 2.25f, _ => 1.25f });
+        int held = Ms(Time.unscaledTimeAsDouble - _kickDownAt);
+        Require(Keyboard.current.eKey.isPressed && InputController.instance.PlayerInput.actions["Interact_Use"].IsPressed(),
+            "E remained held " + name + "-" + stage);
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
         yield return Until("E released " + name, () => !Keyboard.current.eKey.isPressed, 2);
         _watchKick = false;
-        Log($"KICK_USE goal={name} stage={stage} heldMs={held} bar={_kickBar}");
-        Require(_kickBar == expected && (stage == "cancel" ? held is > 0 and < 1000 : held >= 1100),
+        Log($"KICK_USE goal={name} stage={stage} heldMs={held} bar={_kickBar} atMs={_kickSubmitMs}");
+        Require(_kickBar == expected && (stage == "cancel" ? held is > 0 and < 1000 :
+            held >= (stage == "first" ? 2100 : 1100)) &&
+            (stage is "first" or "second" ? _kickSubmitMs >= 1000 && _kickSubmitMs <= held : _kickSubmitMs == -1),
             "held key and native status bar " + name + "-" + stage);
     }
 
@@ -432,6 +458,9 @@ public sealed partial class TrioProbe
                 after -= before / (1 << ++attempts);
             int count = Host || IsChef ? attempts : 0;
             int points = earned + (done ? 1 : 0);
+            int requests = _kickRequests, counts = _kickCounts;
+            _kickStation = goal == KickPaper ? 0 : ((NetworkBehaviour)target).NetworkObjectId + 1;
+            _kickSubmitMs = _kickPrevious = -1;
             yield return Gate(key + "-aim");
             if (IsChef)
                 foreach (var wait in PressKick(name, stage, target))
@@ -439,6 +468,12 @@ public sealed partial class TrioProbe
             yield return Gate(key + "-release");
             yield return Delay(.3f);
             yield return Until("observed counter " + key, () => CounterValue(target) == after && KickCount(goal) == count, 4);
+            requests = _kickRequests - requests;
+            counts = _kickCounts - counts;
+            Require(requests == (after < before && Host && !IsChef ? 1 : 0) &&
+                counts == (after < before && !Host && IsChef ? 1 : 0) &&
+                _kickPrevious == (after < before && (Host || IsChef) ? attempts - 1 : -1),
+                "one completion per successful kick " + key);
             Require(Game.GoalCompleted(goal) == done && Points() == points && Game.RestaurantRatingVar.Value == 3 - points &&
                 !Chef.HeldRat && !Chef.HeldObject && LockUntil == 0, "score protection " + key);
             if (target is Computer pc && !done)
@@ -448,7 +483,7 @@ public sealed partial class TrioProbe
                 yield return Gate(key + "-puzzle", pc.PuzzleText.text);
                 Require(PeerData(key + "-puzzle") == pc.PuzzleText.text, "same question after " + key);
             }
-            Log($"KICK_SAMPLE goal={name} stage={stage} before={before} after={CounterValue(target)} count={KickCount(goal)} stars={Game.RestaurantRatingVar.Value} points={Points()}");
+            Log($"KICK_SAMPLE goal={name} stage={stage} before={before} after={CounterValue(target)} count={KickCount(goal)} stars={Game.RestaurantRatingVar.Value} points={Points()} requests={requests} previous={_kickPrevious} counts={counts}");
             yield return Gate(key + "-checked");
         }
     }
