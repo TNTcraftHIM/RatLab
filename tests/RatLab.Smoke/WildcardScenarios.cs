@@ -68,11 +68,21 @@ internal static partial class Scenarios
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
         OpenWithSkills(() => StartRound(670), ("scout.rest", 12));
         wildcard = rats.Single(rat => Last(rat).RotationAt > 0);
-        Tick(679.5f);
+        Tick(679.75f);
+        int opening = Bus.Sent.Count;
         wildcard.PressTaunt();
+        Require(Bus.Sent.Count == opening + 1 && Bus.Sent[opening].Id == wildcard.OwnerClientId &&
+            Last(wildcard).BoostUntil > 680, "a borrowed scan also updates just the scout");
+        // The stop reaches the host at rotation, before either Update or the scheduled refresh.
+        Time.time = 680;
+        Time.frameCount++;
+        int closing = Bus.Sent.Count;
+        wildcard.PressTaunt();
+        Require(RefreshedAllPeers(closing) &&
+            Last(wildcard) is { Job: Job.None, RotationAt: 690, Energy: 0, Cooldown: 0, Wait: 0 },
+            "closing a scan at rotation refreshes everyone and hides the old refill delay");
         Tick(680);
-        Require(Last(wildcard) is { Job: Job.None, Energy: 0, Cooldown: 0, Wait: 0 },
-            "the gap does not display the previous skill's still-running refill delay");
+        Require(RefreshedAllPeers(closing), "the next tick does not repeat the rotation refresh");
         Tick(690);
         var returning = Last(wildcard);
         Require(returning is { Job: Job.Scout, Energy: 2.5f, Wait: 0, Cooldown: 2 },

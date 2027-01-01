@@ -101,7 +101,7 @@ internal static partial class Scenarios
         Runner.PressTaunt();
         Runner.PhysicsTick();
         Draw();
-        Require(Bus.Sent.Count > sent && Last(Fighter).Energy == 0, "opening a scan tells other players nothing about the reserve");
+        Require(Bus.Sent.Count == sent, "opening a local scan only updates the host's view");
         Require(UiProbe.BoostUntil == 55 && UiProbe.Energy == 4 && Last(Fighter).BoostUntil == 0,
             "a released scout receives its own four-second vision window");
         Require(Almost(Runner.SprintAmountVar.Value, .316f), "scanning costs normal sprint stamina");
@@ -110,11 +110,9 @@ internal static partial class Scenarios
         Require(!Runner.IsSprinting, "scanning does not allow an exhausted sprint");
         Tick(52.5f);
         sent = Bus.Sent.Count;
-        var others = Last(Fighter);
         Runner.PressTaunt();
         Draw();
-        Require(Bus.Sent.Count > sent && Last(Fighter).Energy == 0 && Last(Fighter).Cooldown == others.Cooldown,
-            "closing a scan keeps the refill delay private");
+        Require(Bus.Sent.Count == sent, "closing a local scan sends no remote state");
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 2.5f, Wait: 0, Cooldown: 6 },
             "the local HUD gets both a ready 2.5 seconds and the delay before refilling");
         Tick(53);
@@ -136,19 +134,31 @@ internal static partial class Scenarios
 
         EnterLobby(54.25f);
         StartRound(54.5f, OpeningDrill, ChefStyle.Listen);
+        float refresh = Time.time + .4f;
         Tick(54.625f);
+        var others = Last(Fighter);
         sent = Bus.Sent.Count;
         Scout.PressTaunt();
-        Require(Bus.Sent.Count > sent && Last(Scout).BoostUntil == 58.625, "opening a remote scan immediately updates the scout");
+        Require(Bus.Sent.Count == sent + 1 && Bus.Sent[sent].Id == Scout.OwnerClientId && Last(Scout).BoostUntil == 58.625,
+            "opening a remote scan immediately updates just the scout");
         Tick(54.75f);
-        others = Last(Fighter);
         Scout.PressTaunt();
-        Require(Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 } &&
-            Last(Fighter).Energy == 0 && Last(Fighter).Cooldown == others.Cooldown,
+        Require(Bus.Sent.Count == sent + 2 && Bus.Sent[sent + 1].Id == Scout.OwnerClientId &&
+            Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 },
             "closing a remote scan sends the remaining reserve only to its owner");
+        Tick(refresh);
+        Require(RefreshedAllPeers(sent + 2), "neither private update postpones the scheduled refresh");
+        Require(Last(Fighter).Energy == 0 && Last(Fighter).Cooldown == others.Cooldown,
+            "the scheduled refresh keeps the scout's reserve and refill delay private");
+
+        Time.time += .4f;
+        Time.frameCount++;
         sent = Bus.Sent.Count;
-        Tick(55.25f);
-        Require(RefreshedAllPeers(sent), "a press does not stop the scheduled refresh for the other players");
+        Scout.PressTaunt();
+        Require(RefreshedAllPeers(sent) && Last(Scout).BoostUntil > Time.time,
+            "opening a scan at the deadline includes the new scan in one refresh for everyone");
+        Tick(Time.time);
+        Require(RefreshedAllPeers(sent), "the following Update does not repeat the refresh");
     }
 
     private static bool RefreshedAllPeers(int start) =>

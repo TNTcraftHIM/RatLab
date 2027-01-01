@@ -51,20 +51,21 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static bool Online(ulong seat) => GameManager.instance.NetworkManager.ConnectedClients.ContainsKey(seat);
 
     // 职业的状态当场变了，不等下一次定时广播。
-    internal static void Refresh()
-    {
-        if (CanUseRoles)
-            Broadcast(GameManager.instance);
-    }
+    internal static void Refresh() => RefreshState(null);
 
-    // 同一次抱持只更新本人进度，拉扯另发给厨师。魔术师换入或换出、格斗家挣脱仍刷新全员。
-    internal static void RefreshHeld(RatController rat, NetworkBehaviourReference holder)
+    internal static void RefreshAfterPress(Role role, RatController rat) =>
+        RefreshState(role == RoleRuntime.Of(Job.Scout) ? rat : null);
+
+    internal static void RefreshHeld(RatController rat, NetworkBehaviourReference holder) => RefreshState(rat, holder);
+
+    // 侦察开关和同一次抱持的挣扎进度只更新本人。换人、挣脱或定时刷新到点时仍发给全员。
+    private static void RefreshState(RatController recipient, NetworkBehaviourReference? holder = null)
     {
         if (!CanUseRoles)
             return;
-        if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(rat) && holder.Equals(rat.HeldByVar.Value) &&
-            rat.IsHeldByChef)
-            Session.Send(rat.OwnerClientId, Jobs.State(rat));
+        if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(recipient) &&
+            (holder is not { } grip || grip.Equals(recipient.HeldByVar.Value) && recipient.IsHeldByChef))
+            Session.Send(recipient.OwnerClientId, Jobs.State(recipient));
         else
             Broadcast(GameManager.instance);
     }

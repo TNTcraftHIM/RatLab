@@ -111,6 +111,7 @@ namespace RatLab.Advanced
         // 陪练的席位没有对应的连接。
         internal static bool Online(ulong seat) => true;
         internal static void Refresh() => Room.Refresh();
+        internal static void RefreshAfterPress(API.Role role, RatController rat) => Room.Refresh();
         internal static void RefreshHeld(RatController rat, Unity.Netcode.NetworkBehaviourReference holder) => Room.Refresh();
     }
     internal static class Session

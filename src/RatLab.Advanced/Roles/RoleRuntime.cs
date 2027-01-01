@@ -296,10 +296,15 @@ internal static partial class RoleRuntime
         bool changed = SeeDeaths();
         changed |= Assign();
         for (int i = 0; match == _match && i < Seats.Count; i++)
+        {
             // 死亡动画和换身体之间有几帧没有身体，等新身体到了再接着算。
-            if (Runs.TryGetValue(Seats[i], out var run) && run.Player is { } body)
-                changed |= run.Tick(Round.SituationOf(body), RatStatus.Stunned(body) ||
-                    Round.OccupiedByOther(body, run));
+            if (!Runs.TryGetValue(Seats[i], out var run) || run.Player is not { } body)
+                continue;
+            // 只有收招才看身体情形。未生效的职业也要每帧调用 OnTick。
+            changed |= run.Active
+                ? run.Tick(Round.SituationOf(body), RatStatus.Stunned(body) || Round.OccupiedByOther(body, run))
+                : run.Tick(Situation.None, false);
+        }
         if (changed && match == _match)
             changed |= SeeDeaths();
         return changed;
@@ -349,12 +354,16 @@ internal static partial class RoleRuntime
             used = Jobs.Pull(rat);
         if (used && match == _match)
         {
+            // 收招恰逢百变鼠换招时，还要把新职业的影响同步给全员。
             if (side == RoleSide.Rats && active && !run.Active && Jobs.RotationDue(sender) && Jobs.RotateNow())
+            {
                 Assign(sender, side);
-            if (tug)
+                Plugin.Refresh();
+            }
+            else if (tug)
                 Plugin.RefreshHeld(rat, holder);
             else
-                Plugin.Refresh();
+                Plugin.RefreshAfterPress(role, rat);
         }
     }
 
