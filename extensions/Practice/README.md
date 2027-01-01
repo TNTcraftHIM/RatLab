@@ -858,6 +858,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 | 专项 | 参数 | 正常结束标记 |
 | --- | --- | --- |
+| [沉船餐厅水下对照](FloodPorcelainChecks.cs)。检查实物数独的格线与字、同机位白瓷和玻璃的入水及离水效果，换图后核对原材质。画面取样用原版网格与材质，不操作联网碎片 | `-ratlab-reorder 21 -ratlab-holidays -ratlab-flood-porcelain-check -ratlab-preview` | `REORDER CHECKS COMPLETE failures=0` |
 | [碗下分身](BowlDecoyChecks.cs)的真碗、六只假碗、共用冷却与加速，碰墙、到期、出碗和揭碗清理 | `-ratlab-bowl-decoy-check` | `BOWL DECOY CHECKS COMPLETE failures=0` |
 | 正式分身的头脚朝向、三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
 | 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
