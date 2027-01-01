@@ -1,6 +1,6 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="384" alt="Rat Lab。每只老鼠都有一招，厨师也有。"></p>
+<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。每只老鼠都有一招，厨师也有。"></p>
 
 # Rat Lab
 
