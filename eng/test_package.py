@@ -250,6 +250,23 @@ class CompletePackage(unittest.TestCase):
         self.build()
         self.assertNotEqual(before["SHA256SUMS.txt"], self.snapshot()["SHA256SUMS.txt"])
 
+    def test_interrupt_after_moving_an_original_restores_it(self):
+        self.build()
+        before = self.snapshot()
+        previous = self.artifacts / ".dist-publishing"
+        replace = Path.replace
+
+        def interrupt(path, target):
+            result = replace(path, target)
+            if target == previous / self.full:
+                raise KeyboardInterrupt
+            return result
+
+        with patch.object(Path, "replace", interrupt), self.assertRaises(KeyboardInterrupt):
+            self.build()
+        self.assertEqual(before, self.snapshot())
+        self.assertFalse(previous.exists())
+
     def test_extra_archive_names_in_install_guide_block_distribution(self):
         original = self.notes.read_text(encoding="utf-8")
         for extra in ("RatLab-API.zip", f"RatLab-{package.RELEASE}.zip", self.full.replace(".zip", "-Update.zip")):

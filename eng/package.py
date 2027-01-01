@@ -240,29 +240,36 @@ def distribution_inputs():
     return entries
 
 
-def publish(stage):
+def publish(stage, destination, *archives):
     # Only the manifest identifies a complete set. Retire it first and restore it last.
-    DIST.mkdir(exist_ok=True)
-    previous = DIST.parent / ".dist-publishing"
+    destination.mkdir(exist_ok=True)
+    previous = destination.with_name(f".{destination.name}-publishing")
     previous.mkdir()  # Exclusive. An interrupted rollback leaves originals outside the temporary tree.
-    saved, installed = [], []
+    names = (*archives, MANIFEST)
     try:
-        for name in (MANIFEST, BUNDLE):
-            current = DIST / name
+        for name in (MANIFEST, *archives):
+            current = destination / name
             if current.is_symlink() or (current.exists() and not current.is_file()):
                 raise ValueError(f"Expected a regular file: {current}")
             if current.exists():
                 current.replace(previous / name)
-                saved.append(name)
-        for name in (BUNDLE, MANIFEST):
-            (stage / name).replace(DIST / name)
-            installed.append(name)
+        for name in names:
+            (stage / name).replace(destination / name)
         previous.rename(stage / "previous")
     except BaseException:
-        for name in reversed(installed):
-            (DIST / name).replace(stage / name)
-        for name in reversed(saved):
-            (previous / name).replace(DIST / name)
+        # Ctrl+C can arrive after a move succeeds but before Python returns from it.
+        # Once the backup is inside this stage the new set is committed.
+        if (stage / "previous").is_dir():
+            raise
+        for name in reversed(names):
+            incoming = stage / name
+            current = destination / name
+            if not incoming.exists() and current.is_file():
+                current.replace(incoming)
+        for name in names:
+            saved = previous / name
+            if saved.exists():
+                saved.replace(destination / name)
         previous.rmdir()
         raise
 
@@ -485,7 +492,7 @@ def build():
         stage = Path(directory)
         manifest = write_package(stage / BUNDLE, entries) + "\n"
         (stage / MANIFEST).write_text(manifest, encoding="ascii", newline="\n")
-        publish(stage)
+        publish(stage, DIST, BUNDLE)
     print(manifest, end="")
 
 

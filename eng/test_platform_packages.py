@@ -115,6 +115,36 @@ class PlatformPackages(unittest.TestCase):
             (self.assets / name).write_text(fixture_readme(name), encoding="utf-8")
         (self.assets / "icon.png").write_bytes(fixture_icon())
 
+    def test_interrupted_publication_restores_only_the_managed_files(self):
+        self.out.mkdir()
+        other = self.out / "other.zip"
+        other.write_bytes(b"keep")
+        replace = Path.replace
+        names = (platforms.NEXUS, platforms.THUNDERSTORE, package.MANIFEST)
+        for existing in (False, True):
+            if existing:
+                for name in names:
+                    (self.out / name).write_bytes(b"previous " + name.encode())
+            before = {p.name: p.read_bytes() for p in self.out.iterdir()}
+            for index, name in enumerate(names):
+                for moved in (False, True):
+                    with self.subTest(existing=existing, name=name, moved=moved):
+                        observed = []
+
+                        def interrupt(path, target):
+                            if target == self.out / name and not observed:
+                                if moved:
+                                    replace(path, target)
+                                observed.append({p.name for p in self.out.iterdir() if p.is_file()})
+                                raise KeyboardInterrupt
+                            return replace(path, target)
+
+                        with patch.object(Path, "replace", interrupt), self.assertRaises(KeyboardInterrupt):
+                            platforms.build()
+                        self.assertEqual(before, {p.name: p.read_bytes() for p in self.out.iterdir()})
+                        self.assertEqual(observed, [{other.name, *names[:index + int(moved)]}])
+                        self.assertFalse(self.out.with_name(".platform-packages-publishing").exists())
+
     def test_reproducible_plugin_only_packages_and_independent_checksums(self):
         original = {f.name: f.read_bytes() for f in self.friends.dist.iterdir()}
         digest = sha256(original[package.BUNDLE]).hexdigest()

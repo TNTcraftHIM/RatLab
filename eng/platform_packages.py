@@ -151,18 +151,16 @@ def build(*, expected=None, check=False):
     out = package.ARTIFACTS / "platform-packages"
     if out.resolve() != package.ARTIFACTS.resolve() / out.name or out.resolve() == package.DIST.resolve():
         raise ValueError("Expected a separate local platform-packages directory")
-    if not check:
-        out.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=None if check else out, prefix=".platform-") as scratch:
+    with TemporaryDirectory(dir=None if check else package.ARTIFACTS, prefix=".platform-") as scratch:
         stage = Path(scratch)
         sums = [package.write_package(stage / name, files) for name, files in entries.items()]
         (stage / package.MANIFEST).write_text("\n".join(sums) + "\n", encoding="ascii", newline="\n")
-        for name in (*entries, package.MANIFEST):
-            if check:
+        if check:
+            for name in (*entries, package.MANIFEST):
                 if checks.read_file(out / name, name) != (stage / name).read_bytes():
                     raise ValueError(f"Candidate mismatch in {name}")
-            else:
-                (stage / name).replace(out / name)
+        else:
+            package.publish(stage, out, *entries)
     return source, sums
 
 
