@@ -3,6 +3,7 @@ using System.Linq;
 using HarmonyLib;
 using RatLab.Advanced;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RatLab.Practice;
 
@@ -153,11 +154,39 @@ internal static partial class RoomChecks
         DrillInput.Move = null;
     }
 
+    private static void CheckWildcardIcons(Job draw)
+    {
+        static bool Shows(Transform bar, Job job)
+        {
+            var icon = bar?.Find("Role")?.GetComponent<RawImage>();
+            return icon && icon.isActiveAndEnabled && !icon.raycastTarget &&
+                RoleIcons.Find(Words.JobKey(job)) is { } art && icon.texture == art.Texture && icon.uvRect == art.Area;
+        }
+
+        var root = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill");
+        var primary = root?.GetChild(0);
+        Check($"wildcard main bar follows the draw ({draw})", primary &&
+            (draw == Job.None ? !primary.gameObject.activeSelf : Shows(primary, draw)));
+        Check($"wildcard rotation keeps its own atlas icon ({draw})", Shows(root?.GetChild(1), Job.Wildcard));
+    }
+
     private static IEnumerator CheckCageSkills(RatController rat)
     {
         var cell = GameManager.instance.RatCage.RatTargetTransform;
         Room.Select(Course.Wildcard, job => job == Job.Scout);
         yield return Delay(.4f);
+        CheckWildcardIcons(Job.Scout);
+
+        // 此课不开搬笼，只临时画一帧可搬笼的厨师，检查共用的副条。
+        var chef = Jobs.State(Exercises.Chef);
+        chef.MoveWait = 0;
+        NativeHud.Draw(Exercises.Chef, chef, 0);
+        var bar = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill")?.GetChild(1);
+        var name = bar?.Find("Skill")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var icon = bar?.Find("Role")?.GetComponent<RawImage>();
+        Check("the chef's move cage bar clears the wildcard icon", name && name.isActiveAndEnabled &&
+            name.text == NativeHud.Text["cage.name"] && (!icon || !icon.isActiveAndEnabled));
+        NativeHud.Draw(rat, Jobs.State(rat), 0);
         RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.25f);
         var scout = Jobs.State(rat);
@@ -347,6 +376,7 @@ internal static partial class RoomChecks
         var used = Jobs.State(rat);
         Check("wildcard F spends the drawn ability without delaying rotation",
             used.BoostUntil > rat.NetworkManager.ServerTime.Time && used.Wait > 44 && used.RotationAt == first.RotationAt);
+        CheckWildcardIcons(Job.Fighter);
         Snapshot("wildcard");
         yield return Delay(Mathf.Max(.01f, (float)(first.RotationAt - rat.NetworkManager.ServerTime.Time - .6)));
         Check("wildcard still holds its first draw before the deadline", Jobs.State(rat).Job == Job.Fighter);
@@ -354,6 +384,7 @@ internal static partial class RoomChecks
         var rest = Jobs.State(rat);
         Check("wildcard automatically reaches an empty turn", rest.Job == Job.None &&
             System.Math.Abs(rest.RotationAt - first.RotationAt - 30) < .15 && !Jobs.Use(rat));
+        CheckWildcardIcons(Job.None);
         Snapshot("wildcard-rest");
         Room.Select(Course.Wildcard, job => job == Job.Magician);
         yield return Delay(.5f);

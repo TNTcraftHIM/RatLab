@@ -97,9 +97,10 @@ internal static partial class NativeHud
         private readonly SlicedFilledImage _fill;
         private readonly Image _paper;
         private readonly RawImage _icon;
+        private string _iconKey;
         private readonly TextMeshProUGUI _name, _value, _key;
 
-        public Meter(float bottom, float width, bool icon = false)
+        public Meter(float bottom, float width)
         {
             Root = HudArt.Rect(_root, "Ability", Vector2.zero, 0, bottom, width, 45);
             Root.localRotation = Quaternion.Euler(0, 0, 1.5f);
@@ -110,21 +111,42 @@ internal static partial class NativeHud
             _fill.sprite = _screen.SprintBar.sprite;
             _fill.fillDirection = SlicedFilledImage.FillDirection.Right;
             _fill.raycastTarget = false;
-            if (icon)
-                _icon = RoleIcons.Create(HudArt.Rect(Root, "Role", Vector2.zero, -2, -5.5f, 56, 56));
-            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, icon ? 58 : 14, 1, icon ? 119 : 144, 43),
+            _icon = RoleIcons.Create(HudArt.Rect(Root, "Role", Vector2.zero, -2, -5.5f, 56, 56));
+            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, 0, 1, 0, 43),
                 24, 14, HudArt.Ink);
-            float time = icon ? 179 : 168;
-            _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, time, 1, width - 14 - time, 43),
+            _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, 0, 1, 0, 43),
                 22, 14, HudArt.Ink, TextAlignmentOptions.Right);
+            Layout(false);
             _cap = HudArt.Rect(Root, "Keycap", Vector2.zero, width + 8, 2, 84, 41);
             HudArt.Paint(_cap, _screen.SprintBar.sprite, Color.black);
             _key = HudArt.SingleLine(HudArt.Rect(_cap, "Key", HudArt.Mid, 0, 0, 80, 41),
                 22, 10, Color.white, TextAlignmentOptions.Center);
         }
 
-        public void Icon(in Frame state) => RoleIcons.Set(_icon, state.Job == Job.Chef
+        public void Icon(in Frame state) => Icon(state.Job == Job.Chef
             ? Words.StyleKey(state.Style) : Words.JobKey(state.Job));
+
+        public void Icon(string key)
+        {
+            if (_iconKey == key)
+                return;
+            _iconKey = key;
+            bool hadIcon = _icon.enabled;
+            if (key == null)
+                _icon.enabled = false;
+            else
+                RoleIcons.Set(_icon, key);
+            if (hadIcon != _icon.enabled)
+                Layout(_icon.enabled);
+        }
+
+        // 百变鼠轮换和厨师搬笼共用副条。没有图标时，把位置还给名称和读数。
+        private void Layout(bool icon)
+        {
+            _name.rectTransform.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, icon ? 58 : 14, icon ? 119 : 144);
+            float time = icon ? 179 : 168;
+            _value.rectTransform.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, time, Root.sizeDelta.x - 14 - time);
+        }
 
         public void Fill(float ratio) => _fill.fillAmount = Mathf.Clamp01(ratio);
 
@@ -215,7 +237,7 @@ internal static partial class NativeHud
         // 和原版饥饿、体力两条一样长，三条对齐。
         var native = (RectTransform)screen.SprintBar.transform.parent;
         float width = native.rect.width * native.lossyScale.x / screen.transform.lossyScale.x;
-        _primary = new Meter(0, width, icon: true);
+        _primary = new Meter(0, width);
         _secondary = new Meter(50, width);
         _hint = HudArt.Row(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, HudArt.RowHeight));
         _result = new StatusLine("Result");
@@ -702,6 +724,7 @@ internal static partial class NativeHud
                 {
                     string value = left > 0 ? Text.Format("wildcard.next", Mathf.CeilToInt(left)) :
                         ghost ? Text["wildcard.return"] : Text["wildcard.switching"];
+                    _secondary.Icon(Words.JobKey(Job.Wildcard));
                     _secondary.Label(Words.JobName(Job.Wildcard), value, null);
                 }
             }
@@ -1021,6 +1044,7 @@ internal static partial class NativeHud
             string text = bar.CooldownSeconds > 0
                 ? Text.Format(bar.StatusKey, bar.CooldownSeconds)
                 : Text[bar.StatusKey];
+            _secondary.Icon(null);
             _secondary.Label(Text["cage.name"], text, key);
         }
     }
