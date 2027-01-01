@@ -12,6 +12,7 @@ lobby.missing	未上报	Not reported
 match.late	对局已经开始，请等房主回到大厅后再加入。	Match in progress. Join when the host returns to the lobby.
 lobby.extra	额外上报	Extra
 lobby.mismatch	版本不同	Version mismatch
+lobby.task-mismatch	任务清单不同	Different task lists
 lobby.player	玩家 {0}	Player {0}
 lobby.next	下一页	Next
 lobby.previous	上一页	Previous

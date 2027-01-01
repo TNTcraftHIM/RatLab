@@ -101,6 +101,8 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 ## 餐厅任务
 
+插件作者想让自己的一项任务参加原版抽签，请直接用 [Tasks.Register](modding.md#加一项餐厅任务)。[叼打火机回窝](../examples/BringALight/README.md)演示了从登记到结算的完整流程。下列步骤仅用于维护随游戏模组发布的内置任务。
+
 回头点灯最初见提交 `0f0ce82`。正式任务按下列入口核对。旧试验的[保险箱合计](../src/RatLab.Advanced/Trials/SafeSum.cs)、[咬线换位](../src/RatLab.Advanced/Trials/WireShuffle.cs)、[接酒](../src/RatLab.Advanced/Trials/ServicePour.cs)和[双水槽](../src/RatLab.Advanced/Trials/ServiceSinks.cs)已移入 `Trials/`，另按[隔离试验的接入记录](hooks.md#隔离试验的接入记录)核对 `RATLAB_TRIALS` 下的调用和规则测试。
 
 1. 新建任务自己的文件，照 [Relight.cs](../src/RatLab.Advanced/Relight.cs)，写清能不能开、进度、最近的目标和收尾。

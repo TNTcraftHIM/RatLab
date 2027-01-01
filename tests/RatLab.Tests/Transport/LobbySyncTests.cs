@@ -20,6 +20,7 @@ public sealed class LobbySyncTests : IDisposable
     private const string Extension = "Example.Rats_v2-1";
     private const string ExtensionVersion = "1.2.3";
     private const string WithExtension = Extension + "=" + ExtensionVersion + "|" + Local;
+    private const string Tea = "+ta8afd1a984655d20";
     private const string Future = "Future.Tools";
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
@@ -34,6 +35,15 @@ public sealed class LobbySyncTests : IDisposable
         var info = new PluginInfo { Metadata = new BepInPlugin(id, id, ExtensionVersion), Instance = new ListedPlugin() };
         Chainloader.PluginInfos.Add(id, info);
         return info;
+    }
+
+    private static BaseUnityPlugin TaskPlugin(string id = Extension, string version = ExtensionVersion)
+    {
+        var info = new PluginInfo { Metadata = new BepInPlugin(id, id, version) };
+        var plugin = new BaseUnityPlugin { Info = info };
+        info.Instance = plugin;
+        Chainloader.PluginInfos.Add(id, info);
+        return plugin;
     }
 
     public LobbySyncTests()
@@ -208,6 +218,108 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Equal<(ulong, string, string)?>((7, null, null), Issue());
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("1.2.4")]
+    [InlineData(ExtensionVersion)]
+    public void RegisteringATaskAloneReportsItsPluginAndChecksPeersAtMatchStart(string peerVersion)
+    {
+        using var registration = Tasks.Register(TaskPlugin(), TaskRegistrationTests.Valid);
+        Poll(0);
+        Assert.Equal($"{Extension}={ExtensionVersion}{Tea}|{Local}", LobbySync.Local);
+        string report = peerVersion == null ? Local : $"{Extension}={peerVersion}{Tea}|{Local}";
+        Bus.Inject(7, Packet(1, 1, report), TestProtocol.Lobby);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+
+        Assert.Null(LobbySync.ModuleIssue("ratlab.advanced", Version, Version));
+        (ulong, string, string)? expected = peerVersion == ExtensionVersion ? null : (7ul, Extension, peerVersion);
+        Assert.Equal(expected, LobbySync.ModuleIssue(Extension, ExtensionVersion, Version));
+        Assert.Equal(peerVersion == ExtensionVersion, LobbySync.TaskSetMatches(Extension, ExtensionVersion));
+    }
+
+    private static TaskInfo TaskNamed(string name) =>
+        new(name, TaskRegistrationTests.Valid.Words) { Logic = TaskRegistrationTests.Valid.Logic };
+
+    [Fact]
+    public void DifferentNamesSharingOneGameGoalDoNotMatchAcrossClients()
+    {
+        var plugin = TaskPlugin();
+        string peer;
+        using (Tasks.Register(plugin, TaskNamed("tray-24fo6j")))
+        {
+            Assert.Equal(0x4457f8a8, (int)Assert.Single(Tasks.All).Goal);
+            Poll(0);
+            peer = LobbySync.Local;
+            LobbySync.Close();
+        }
+        using var other = Tasks.Register(plugin, TaskNamed("tray-4knjwu"));
+        Assert.Equal(0x4457f8a8, (int)Assert.Single(Tasks.All).Goal);
+        Poll(1);
+        Bus.Inject(7, Packet(1, 1, peer), TestProtocol.Lobby);
+        Assert.Null(LobbySync.ModuleIssue(Extension, ExtensionVersion, Version));
+        Assert.False(LobbySync.TaskSetMatches(Extension, ExtensionVersion));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(Tea)]
+    [InlineData("+ta26426344ed41b41")]
+    public void MissingOrPartialTaskListsKeepRolesAvailableButExcludeThatPluginsTasks(string suffix)
+    {
+        var plugin = TaskPlugin();
+        using var role = Roles.Register(plugin, new RoleInfo("teatime", TaskRegistrationTests.Valid.Words) { Passive = true });
+        using var tea = Tasks.Register(plugin, TaskRegistrationTests.Valid);
+        using var coffee = Tasks.Register(plugin, TaskNamed("coffee"));
+        Poll(0);
+        Bus.Inject(7, Packet(1, 1, $"{Extension}={ExtensionVersion}{suffix}|{Local}"), TestProtocol.Lobby);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Assert.True(LobbySync.AllClientsReportModule(Extension, ExtensionVersion));
+        Assert.Null(LobbySync.ModuleIssue(Extension, ExtensionVersion, Version));
+        Assert.False(LobbySync.TaskSetMatches(Extension, ExtensionVersion));
+    }
+
+    [Fact]
+    public void TaskReportsIgnoreLoadOrderAndSettingsButRecheckTheCurrentHostList()
+    {
+        var plugin = TaskPlugin();
+        byte[] report;
+        using (Tasks.Register(plugin, TaskRegistrationTests.Valid))
+        using (Tasks.Register(plugin, TaskNamed("coffee")))
+        {
+            _net.IsHost = false;
+            _net.LocalClientId = 7;
+            Poll(0);
+            report = Assert.Single(Bus.Sent).Bytes;
+            Assert.Equal($"{Extension}={ExtensionVersion}+taaec13ccf6c95fee|{Local}", LobbySync.Local);
+            LobbySync.Close();
+        }
+        _net.IsHost = true;
+        _net.LocalClientId = 0;
+        using var coffee = Tasks.Register(plugin, TaskNamed("coffee"));
+        using (Tasks.Register(plugin, TaskRegistrationTests.Valid))
+        {
+            Tasks.All[0].Enabled.Value = false;
+            Poll(1);
+            Bus.Inject(7, report, TestProtocol.Lobby);
+            Assert.True(LobbySync.TaskSetMatches(Extension, ExtensionVersion));
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            Assert.True(LobbySync.TaskSetMatches(Extension, ExtensionVersion));
+        }
+        Assert.Null(LobbySync.ModuleIssue(Extension, ExtensionVersion, Version));
+        Assert.False(LobbySync.TaskSetMatches(Extension, ExtensionVersion));
+    }
+
+    [Fact]
+    public void AnOrdinaryVersionReportDoesNotImplyAnyRegisteredTasks()
+    {
+        ListPlugin(Extension);
+        Poll(0);
+        Assert.Equal(WithExtension, LobbySync.Local);
+        Bus.Inject(7, Packet(1, 1, $"{Extension}={ExtensionVersion}{Tea}|{Local}"), TestProtocol.Lobby);
+        Assert.True(LobbySync.AllClientsReportModule(Extension, ExtensionVersion));
+        Assert.False(LobbySync.TaskSetMatches(Extension, ExtensionVersion));
+    }
+
     [Fact]
     public void ExtensionIdsUseTheSameAsciiBoundsForLocalAndRemoteReports()
     {
@@ -248,26 +360,29 @@ public sealed class LobbySyncTests : IDisposable
     }
 
     [Theory]
-    [InlineData(2048, false)]
-    [InlineData(2049, false)]
-    [InlineData(2048, true)]
-    [InlineData(2049, true)]
-    public void AFullListKeepsWholeBundledAndReportedExtensionEntries(int bytes, bool optIn)
+    [InlineData(2048, false, false)]
+    [InlineData(2049, false, false)]
+    [InlineData(2048, true, false)]
+    [InlineData(2049, true, false)]
+    [InlineData(2048, true, true)]
+    [InlineData(2049, true, true)]
+    public void AFullListKeepsWholeBundledAndReportedExtensionEntries(int bytes, bool optIn, bool withTask)
     {
+        string taskId = null;
         void Add(string id) => Chainloader.PluginInfos.Add(id, new PluginInfo
         {
             Metadata = new BepInPlugin(id, id, Version),
             Instance = optIn && !id.StartsWith("ratlab.", StringComparison.Ordinal) ? new ListedPlugin() : new TestObject()
         });
         string Manifest(params string[] ids) => string.Join("|",
-            ids.OrderBy(id => id, StringComparer.Ordinal).Select(id => id + "=" + Version));
+            ids.OrderBy(id => id, StringComparer.Ordinal).Select(id => id + "=" + Version + (id == taskId ? Tea : "")));
         string[] bundle = ["ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.qol", "ratlab.rooms"];
         foreach (var id in bundle.Skip(2))
             Add(id);
         // All extension IDs sort before the host modules. At 2049 bytes the
         // last extension, not the alphabetically last bundled module, must go.
         var extra = new string[30];
-        int left = bytes - Manifest(bundle).Length - extra.Length * (2 + Version.Length);
+        int left = bytes - Manifest(bundle).Length - extra.Length * (2 + Version.Length) - (withTask ? Tea.Length : 0);
         for (int i = 0; i < extra.Length; i++)
         {
             int length = left / (extra.Length - i);
@@ -275,8 +390,11 @@ public sealed class LobbySyncTests : IDisposable
             extra[i] = ((optIn ? "Example.mod" : "ratlab.0mod") + i.ToString("00")).PadRight(length, 'x');
             left -= length;
         }
+        taskId = withTask ? extra[^1] : null;
+        using var task = withTask ? Tasks.Register(TaskPlugin(taskId, Version), TaskRegistrationTests.Valid) : null;
         foreach (var id in extra.Reverse())
-            Add(id);
+            if (id != taskId)
+                Add(id);
         string full = Manifest([.. bundle, .. extra]);
         Assert.Equal(bytes, Encoding.UTF8.GetByteCount(full));
         string expected = bytes == 2048 ? full : Manifest([.. bundle, .. extra[..^1]]);
@@ -306,6 +424,7 @@ public sealed class LobbySyncTests : IDisposable
         Game.CurrentGameState.Value = GameState.InitializingGame;
         Assert.True(LobbySync.AllClientsReportModule(bundle[0], Version));
         Assert.Equal(bytes == 2048, LobbySync.AllClientsReportModule(extra[^1], Version));
+        Assert.Equal(withTask && bytes == 2048, LobbySync.TaskSetMatches(extra[^1], Version));
         LobbySync.FinishLoading();
         Assert.Empty(LobbySync.Local);
         Assert.False(LobbySync.AllClientsReportModule(bundle[0], Version));
@@ -641,6 +760,9 @@ public sealed class LobbySyncTests : IDisposable
         [
             prefix + id + "x" + suffix, $"{Future}=9.0.0", $"{Future}=|{Local}",
             $"{Future}=1.0.00|{Local}", $"{Future}=1.0.0-beta|{Local}", $"{Future}=1.0.0+build|{Local}",
+            $"{Future}=1.0+t0123456789abcde|{Local}", $"{Future}=1.0+t0123456789abcdef0|{Local}",
+            $"{Future}=1.0+t0123456789abcdeF|{Local}", $"{Future}=1.0+u0123456789abcdef|{Local}",
+            $"{Future}=1.0+t0123456789abcdeg|{Local}", $"{Future}=1.0{Tea}{Tea}|{Local}",
             $"{Future}=1=2|{Local}", $"{Future}=1.0||{Local}", $"{Future}=1.0|{Future}=2.0|{Local}",
             $"{Local}|{Future}=1.0"
         ];

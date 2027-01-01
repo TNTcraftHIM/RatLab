@@ -78,6 +78,8 @@ map.goals	已选 {0}/7 项。抽中替换原版任务，总数不变。	Selected
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
 pool.draw	勾选的扩展任务会加入抽选，每局不一定抽到。	Selected tasks join the draw. Some rounds may have none.
+pool.total	已选 {0}/{1} 项。外部任务见「更多 → 职业与任务」。	{0}/{1} selected. See More → Roles & Tasks for mod tasks.
+pool.enable	开启「任务异化」和「扩展任务池」后，勾选的任务才会参与抽签。	Turn on Task variants and More tasks to include these choices in the draw.
 pool.ovens	两台微波炉同时运转	Run both microwaves
 pool.ovens-note	关好炉门，让两台同时转。另一台在哪，看任务书。	Close both doors and run them together. The task list shows where the second one is.
 pool.toilets	堵住男女厕马桶	Clog both toilets

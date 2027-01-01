@@ -88,6 +88,7 @@ internal static partial class Scenarios
                 CheckShepherd();
                 CheckReportPace();
                 CheckTaskVariants();
+                CheckExternalTasks();
                 CheckTaskKicks();
                 CheckGuestItemAlignment();
                 CheckEnhancedTraps();

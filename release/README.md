@@ -44,7 +44,7 @@ Five more: run two microwaves at once, clog both toilets, steal the ring and the
 
 **By hand.** Close the game. No mod loader yet? Extract [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) next to `Rat Game.exe`. Copy every DLL from this ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. Use one installation method per PC.
 
-**Updating by hand.** Close the game and back up your settings. Move every old Rat Lab DLL out of `BepInEx/plugins/` and its subfolders, including `RatLab.dll` and `RatLab.Multiplayer.dll` from early builds. Keep the backup outside the game folder. Extracting a new ZIP on top doesn’t remove old files.
+**Updating by hand.** Close the game and back up your settings. Move every old Rat Lab DLL out of `BepInEx/plugins/` and its subfolders, including `RatLab.dll`, `RatLab.Multiplayer.dll` and any `RatLab.MapLoader.dll` left by a six-plugin test build. Keep the backup outside the game folder. Extracting a new ZIP on top doesn’t remove old files.
 
 To uninstall, remove Rat Lab in your mod manager, or delete its DLLs. The [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md) covers backups and fixes.
 
@@ -96,7 +96,7 @@ To uninstall, remove Rat Lab in your mod manager, or delete its DLLs. The [insta
 - **会变的餐厅：** 《泰坦尼鼠》（沉船餐厅）、《骇客鼠国》（没画完的餐厅）、《诺斯费拉鼠》（血月烛海）、《盗梦鼠间》（盗梦镜厅）、《2001 太空漫鼠》（失重厅）、《土拨鼠之夜》（每晚都不一样）。
 - **7 项新任务。** 割面粉袋、抽二十张纸、同时开两台微波炉、堵上男女厕、偷走戒指和预订牌、吹灭蜡烛再点回来、把纸团凑到蜡烛上烧掉。厨师能破坏进度。
 
-**安装**　插件包 1.0.0。用管理器的，选 Rat Game，在当前配置档装 Rat Lab，确认依赖项 `BepInEx-BepInExPack-5.4.2305` 也在，再从管理器启动。手动装的，先退出游戏，装好 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，再把本包 `plugins/` 下的 DLL 全部放进游戏的 `BepInEx/plugins/`。升级前先把旧的 Rat Lab 插件移到游戏目录外。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。更多见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
+**安装**　插件包 1.0.0。用管理器的，选 Rat Game，在当前配置档装 Rat Lab，确认依赖项 `BepInEx-BepInExPack-5.4.2305` 也在，再从管理器启动。手动装的，先退出游戏，装好 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，再把本包 `plugins/` 下的 DLL 全部放进游戏的 `BepInEx/plugins/`。手动升级前先退出游戏，把该目录及子目录里的旧 Rat Lab 插件移到游戏目录外，包括六插件试玩包留下的 `RatLab.MapLoader.dll`。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。更多见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
 
 **开局**　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 **Tab** 看任务。想改规则或换地图，房主在大厅按 **F8**。
 

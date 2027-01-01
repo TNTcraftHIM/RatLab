@@ -92,6 +92,7 @@ button.primary:enabled:hover {background:var(--teal)}
 .actions button {min-height:44px; padding:10px 14px; color:var(--cream); border-color:var(--soft); background:none}
 .actions button:enabled:hover {color:var(--navy)}
 #export {color:var(--navy); background:var(--gold); border-color:var(--gold)}
+.purpose {margin:14px 0 0; color:var(--ink); font-size:15px; font-weight:700}
 .toolbar {padding:16px 0; flex-wrap:wrap}
 .history select {font-size:14px;min-width:110px;max-width:11.5em;padding-inline:8px}
 .toolbar label {font-weight:700; margin-right:3px}
@@ -313,6 +314,7 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   </div>
 </header>
 <main class="wrap">
+  <p class="purpose" data-text="page.about"></p>
   <div class="toolbar row">
     <form id="generate" class="row" novalidate>
       <label for="seed" data-text="tool.seed"></label>
@@ -417,7 +419,6 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
         </div>
         <div id="hostInfo" hidden>
           <p data-text="host.players"></p>
-          <p class="path"><code>BepInEx/config/RatLab/Layouts/Practice.room</code></p>
           <p data-text="host.menu"></p>
           <p data-text="host.rules"></p>
         </div>
@@ -427,11 +428,6 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   <details class="sheet">
     <summary data-text="online.title"></summary>
     <p data-text="online.goal"></p>
-    <p data-text="online.install"></p>
-    <p data-text="online.folder"></p>
-    <p data-text="online.menu"></p>
-    <p data-text="online.pause"></p>
-    <p data-text="online.read"></p>
     <p data-text="online.maps"></p>
   </details>
   <details class="sheet">
@@ -468,9 +464,8 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
 // 房间、物件和菜单名跟游戏词表走。verify-room-editor.cjs 核对两列齐全、占位一致、没有漏在表外的中文。
 const locales = ["zh-CN","en"];
 const copy = {
-  "page.title": ["自制地图 · Rat Lab 拼房编辑器", "Custom maps · Rat Lab map editor"],
-  "page.about": ["为 Rat Lab 的自制地图绘制整张图。检查鼠路、送笼和守门，导出 Practice.room，供单人试跑或 2～4 人联机。",
-    "Draw a whole map for Rat Lab. Check rat routes, cage runs and guarded doors, then export Practice.room for solo practice or 2–4 players."],
+  "page.title": ["离线原型 · Rat Lab 拼房编辑器", "Offline prototype · Rat Lab map editor"],
+  "page.about": ["离线原型。当前五插件版不支持自制地图。", "Offline prototype. The current five-plugin release does not support custom maps."],
   "head.title": ["拼房编辑器", "Map editor"],
   "head.import": ["导入地图", "Import map"],
   "head.import-tip": ["导入 .room 或 Tiled .tmj", "Import a .room or Tiled .tmj file"],
@@ -483,8 +478,8 @@ const copy = {
   "tool.generate": ["生成地图", "Generate"],
   "tool.random": ["随机", "Random"],
   "tool.samples": ["选择样例地图", "Choose a sample map"],
-  "tool.built-in": ["插件内置", "Built in"],
-  "tool.host": ["房主自带图", "Host drawing"],
+  "tool.built-in": ["编辑器样例", "Editor samples"],
+  "tool.host": ["手绘样例", "Hand-drawn samples"],
   "tool.open": ["打开样例", "Open sample"],
   "tool.test": ["试守样例", "Test sample"],
   "tool.test-tip": ["打开所选样例，试守一扇门", "Open this sample with one door guarded"],
@@ -524,7 +519,7 @@ const copy = {
 
   "source.seed": ["种子 {0}", "Seed {0}"],
   "source.host": ["{0} · 手绘", "{0} · Hand-drawn"],
-  "source.built-in": ["{0} · 内置", "{0} · Built in"],
+  "source.built-in": ["{0} · 编辑器样例", "{0} · Editor sample"],
   "source.import": ["导入地图", "Imported map"],
   "source.tiled": ["Tiled 地图", "Tiled map"],
 
@@ -667,56 +662,46 @@ const copy = {
   "tmj.fixed": ["Nest 固定 A2，Cage 固定 F3。", "Nest must be at A2 and Cage at F3."],
   "tmj.taken": ["{0} 在同一区内或已有通道。每条房界只可放一个点。", "{0} is inside one zone or already has an opening. Each border takes one point."],
 
-  "file.host": ["这张图由房主带入。请导出 Practice.room，或先在单人练习中试跑。",
-    "The host brings this map. Export Practice.room, or try it in solo practice first."],
+  "file.host": ["已打开手绘样例。可试守一扇门，或导出 Practice.room 再导入核对。",
+    "Hand-drawn sample loaded. Guard a door, or export Practice.room and import it again to check the layout."],
   "file.choose": ["请选择 .room 或 Tiled .tmj 文件。", "Choose a .room or Tiled .tmj file."],
   "file.imported": ["已导入 {0}。", "Imported {0}."],
   "file.failed": ["导入失败。 {0} 当前地图已保留。", "Import failed. {0} Your current map is unchanged."],
   "file.tiled": ["已请求下载 Practice.tmj。用 Tiled 调整后，再导入这里转换为练习地图。",
-    "Downloading Practice.tmj. Edit it in Tiled, then import it here to turn it into a game map."],
-  "file.solo": ["已请求下载 Practice.room（{0} 字节）。单人试图请放进练习副本的 Layouts 文件夹。",
-    "Downloading Practice.room ({0} bytes). For solo practice, put it in the Layouts folder of your practice copy."],
-  "file.online": ["已请求下载 Practice.room（{0} 字节）。组队时只需房主放进联机目录的 BepInEx/config/RatLab/Layouts 文件夹。",
-    "Downloading Practice.room ({0} bytes). For multiplayer, only the host puts it in BepInEx/config/RatLab/Layouts in the game folder."],
+    "Downloading Practice.tmj. Edit it in Tiled, then import it here to convert it to a practice layout."],
+  "file.solo": ["已请求下载 Practice.room（{0} 字节）。如有独立练习副本，可在备份原图后替换 Layouts 中的图纸。",
+    "Downloading Practice.room ({0} bytes). In a separate practice build, back up the original in Layouts before replacing it."],
+  "file.online": ["已请求下载 Practice.room（{0} 字节）。点「导入地图」重新打开文件，核对房区和路线。",
+    "Downloading Practice.room ({0} bytes). Use Import map to reopen the file and check the zones and routes."],
 
-  "place-file.title": ["导出的地图放在哪里？", "Where does the exported map go?"],
-  "place-file.choose": ["选择放置说明", "Choose instructions"],
-  "place-file.solo": ["单人试图", "Solo practice"],
-  "place-file.host": ["房主带图", "Multiplayer"],
-  "solo.folder": ["将导出的图纸放在练习副本里，以下路径从 <code>Rat Game.exe</code> 所在目录算起。",
-    "Put the exported map in your separate practice copy. The path below starts from the folder that contains <code>Rat Game.exe</code>."],
-  "solo.load": ["双击“进入练习房”，选“拼房与自制 → 自制地图”。替换文件后，按 <kbd>H</kbd> 打开菜单，再选一次“自制地图”读图。",
-    "Double-click the practice shortcut, <b>进入练习房</b>, and choose <b>Custom maps → Your map</b>. After replacing the file, press <kbd>H</kbd> to open the menu and choose <b>Your map</b> again to load it."],
-  "host.players": ["自制地图供 2～4 人游玩，含一名真人厨师。全员安装同一份完整包。只有房主需要在联机游戏目录放图。",
-    "Custom maps are for 2–4 players, including one human chef. Everyone installs the same full package. Only the host needs to put the map in the multiplayer game folder."],
-  "host.menu": ["大厅按 F8，打开“地图”页。“地图来源”选“自制地图”，“拼房地图”选“房主自带图”。",
-    "In the lobby, press F8 and open the <b>Maps</b> tab. Set <b>Map source</b> to <b>Custom maps</b> and <b>Room map</b> to <b>Host drawing</b>."],
-  "host.rules": ["挑战期间不分职业，固定两项任务。切回餐厅后沿用原设置。",
-    "The challenge has two fixed tasks and no roles. Your settings come back when you return to the restaurant."],
+  "place-file.title": ["怎样检查导出的图纸？", "How do I check my export?"],
+  "place-file.choose": ["选择检查方式", "Choose how to check the map"],
+  "place-file.solo": ["单人试跑", "Solo practice"],
+  "place-file.host": ["离线复核", "Offline check"],
+  "solo.folder": ["仅限已单独构建的练习副本。先备份旧图，再从副本的 <code>Rat Game.exe</code> 所在目录找到这个文件并替换。",
+    "For a separate practice build only. Find this file relative to the copy of <code>Rat Game.exe</code> in that build. Back it up before replacing it."],
+  "solo.load": ["在练习房按 <kbd>H</kbd>，选「拼房与自制 → 自制地图」。换图后重选该项读图。按 <kbd>R</kbd> 会重练已经载入的图。",
+    "In practice, press <kbd>H</kbd> and choose <b>Custom maps → Your map</b>. Select it again after changing the file. <kbd>R</kbd> replays the loaded map."],
+  "host.players": ["把图纸留在本机即可。正式版联机菜单没有导入入口。",
+    "Keep the file on your computer. The multiplayer release has no map import option."],
+  "host.menu": ["点「导入地图」，打开下载的 <code>Practice.room</code>。对照房号、门洞和机关位置。",
+    "Click <b>Import map</b> and open the downloaded <code>Practice.room</code>. Compare the zones, openings and station positions."],
+  "host.rules": ["点「试守」，从鼠窝出发，选一扇门查看绕路距离。",
+    "Choose <b>Guard test</b>, start at the nest and pick a door to measure the detour."],
 
-  "online.title": ["自制地图 · 2～4 人联机", "Custom maps · 2–4 player games"],
-  "online.goal": ["用 6 × 4 格重排八个房区。老鼠要连续敲响服务铃、让厨房水槽溢水。两项任务顺序不限。",
-    "Arrange eight zones on a 6 × 4 grid. The rats must ring the service bell repeatedly and overflow the kitchen sink, in either order."],
-  "online.install": ["全员安装同一份完整包。房主选原版餐厅对抗，2～4 人含一名真人厨师。在大厅按 <kbd>F8</kbd>，打开“玩家”页，逐人核对六个插件的版本。",
-    "Everyone installs the same full package. The host picks the original Restaurant Versus mode for 2–4 players, including one human chef. In the lobby, open <kbd>F8</kbd> → <b>Players</b> and check the versions of all six plugins for each player."],
-  "online.folder": ["房主将一份导出的地图放到联机游戏目录的 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>。目录不存在时可新建。先备份已有同名文件。客机不用复制、改名或选图。",
-    "The host saves one exported map as <code>BepInEx/config/RatLab/Layouts/Practice.room</code> in the multiplayer game folder. Create the folders if they are missing, and back up any file already there. Guests don't need to copy, rename or select anything."],
-  "online.menu": ["房主在大厅按 F8，打开“地图”页。“地图来源”选“自制地图”，“拼房地图”选“房主自带图”。",
-    "In the lobby, the host presses F8 and opens the <b>Maps</b> tab. Set <b>Map source</b> to <b>Custom maps</b> and <b>Room map</b> to <b>Host drawing</b>."],
-  "online.pause": ["进入挑战后，本局暂停“职业对抗”和“任务异化”。职业和任务的预设会保留，切回餐厅后继续生效。",
-    "The challenge pauses <b>Versus roles</b> and <b>Task variants</b> for that round. Your role and task presets are kept and apply again once you return to the restaurant."],
-  "online.read": ["每局开始时只读一次。需要换图时，在下一局前替换文件。文件缺失、无效、超过 1024 字节或地图确认不齐时沿用原版餐厅和餐厅预设。",
-    "The game reads the file once at the start of each round. To change maps, replace it before the next round. If the file is missing, invalid or over 1024 bytes, or a player fails to confirm the map, the round uses the original restaurant and your restaurant presets."],
-  "online.maps": ["码头、双闸回廊、折返廊是插件内置图，可直接从菜单选择。传菜窗、分席厅和自己改过的版本要走“房主自带图”。",
-    "Quayside, Twin Locks and Switchback are built in, so you can pick them from the menu. Serving Hatch, Split Dining Room and any map you edited need <b>Host drawing</b>."],
+  "online.title": ["离线原型能检查什么？", "What can I test offline?"],
+  "online.goal": ["在 6 × 4 格里画八个房区。选服务铃或水槽作目标，查看鼠路和厨师送笼路线。",
+    "Draw eight zones on a 6 × 4 grid. Pick the bell or sink to compare rat routes and the chef’s return to the cage."],
+  "online.maps": ["码头、双闸回廊、折返廊、传菜窗和分席厅都可以在这里打开。导入自己的图纸也能试守，无需安装插件。",
+    "Open Quayside, Twin Locks, Switchback, Serving Hatch or Split Dining Room here. You can also import your own layout and test a guarded door without installing any plugins."],
 
   "tiled.title": ["在 Tiled 里编辑 .tmj，再转成 .room", "Edit a .tmj in Tiled, then convert it to .room"],
   "tiled.grid": ["导出 <code>Practice.tmj</code>，用 Tiled 打开。使用「视图 → 吸附 → 吸附到精细网格」，精细网格分为 2 份。默认每格 128 像素，半格 64 像素。",
     "Export <code>Practice.tmj</code> and open it in Tiled. Set the fine grid to 2 divisions and turn on <b>View → Snapping → Snap to Fine Grid</b>. By default a cell is 128 pixels and half a cell is 64."],
   "tiled.layers": ["A–H 八个对象层各有 3 块一格大的矩形。用图层区分房号。<code>Doors</code> 的点代表厨门，<code>Holes</code> 的点代表鼠洞。把点放在不同房区的共边中点，移到另一个图层即可改通道，删除点即封墙。",
     "The object layers A to H each hold three one-cell rectangles. The layer sets the zone. Points on <code>Doors</code> are doors, and points on <code>Holes</code> are rat holes. Place them at the middle of an edge shared by two zones. Move a point to the other layer to change its type, or delete it to leave a wall."],
-  "tiled.stations": ["<code>Stations</code> 中的 Bell 和 Valve 要放在允许的格心。Nest 固定 A2，Cage 固定 F3。用「导入地图」打开改好的 .tmj，检查通过后导出 <code>Practice.room</code> 供游戏读取。",
-    "On <code>Stations</code>, put Bell and Valve (the sink) at the center of a cell they are allowed in. Nest stays at A2 and Cage at F3. Open the edited .tmj with <b>Import map</b>. Once it passes the check, export <code>Practice.room</code> for the game."],
+  "tiled.stations": ["<code>Stations</code> 中的 Bell 和 Valve 要放在允许的格心。Nest 固定 A2，Cage 固定 F3。用「导入地图」打开改好的 .tmj，检查通过后可导出 <code>Practice.room</code>。",
+    "On <code>Stations</code>, put Bell and Valve (the sink) at the center of an allowed cell. Nest stays at A2 and Cage at F3. Open the edited .tmj with <b>Import map</b>. Once it passes the check, you can export <code>Practice.room</code>."],
   "tiled.limits": ["只支持本编辑器约定的 6 × 4 正交对象图，最大 64 KiB。不要加瓦片集、模板、脚本、图片、自定义属性或隐藏图层。往返保留房号、门洞和任务。图层顺序、颜色、对象编号会重新生成。",
     "Only this editor's 6 × 4 orthogonal object map works, up to 64 KiB. Don't add tilesets, templates, scripts, images, custom properties or hidden layers. Zones, openings and tasks survive the round trip. Layer order, colors and object IDs are generated again."],
 
@@ -743,8 +728,8 @@ const copy = {
     "Click <b>Guard test</b>, start from the nest, bell or sink, and click any door to see the shortest route once it is guarded. One move crosses one cell. Stripes mark cells the rat can't reach from that start. The layout check always starts from the nest and the cage. It works on the flat map and ignores in-game collisions and jumps."],
   "help.seeds": ["生成地图会从输入的种子开始检查，最多尝试 16 次，必要时采用备用种子。图上显示实际采用的编号。手改后请导出保存，种子只会还原原始布局。",
     "<b>Generate</b> checks up to 16 seeds from the one you enter, then falls back to a reserve seed. The number above the map is the seed in use. Export the map after changing it by hand, because a seed only restores the original layout."],
-  "help.keys": ["按 A–H 切换房号，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 导出。若浏览器添加了「(1)」等后缀，请把下载文件重命名为 <code>Practice.room</code>。同一份文件可以分别用于单人试图和组队带图。",
-    "Press A–H to pick a zone, Ctrl+Z to undo, Ctrl+Y to redo and Ctrl+S to export. If your browser adds a suffix such as “(1)”, rename the download to <code>Practice.room</code>. The same file works for solo practice and multiplayer."],
+  "help.keys": ["按 A–H 切换房号，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 导出。在独立练习副本中试跑时，若浏览器添加了「(1)」等后缀，请把文件名改回 <code>Practice.room</code>。",
+    "Press A–H to pick a zone, Ctrl+Z to undo, Ctrl+Y to redo and Ctrl+S to export. For a separate practice build, remove any suffix like “(1)” from the download so its name is <code>Practice.room</code>."],
   "foot.save": ["离线编辑 · 关闭页面前请导出保存", "Works offline · Export your map before closing this page"]
 };
 let locale = 0;

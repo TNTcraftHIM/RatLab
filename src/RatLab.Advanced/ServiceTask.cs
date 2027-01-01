@@ -49,15 +49,16 @@ internal sealed partial class ServiceTask : IGameGoalObject
         set => _actor = value;
     }
 
-    // CheckWinConditions 正在遍历原版共享列表，这里不能重调 GetCurrentGoals 或 GoalIsActive。
+    // CheckWinConditions 正在遍历共享列表。第三方即便查询原版机关也可能重填它，只读 Tick 的结果。
     public bool IsCompleted => _goals != null && Round.Active && GoalLock.Until == 0 &&
-        Revealed(GameGoal) && Observe();
+        Revealed(GameGoal) && (_entry == null ? Observe() : _finished);
 
     private bool Observe()
     {
         if (_finished)
             return true;
-        if (!_goals.Tick(GameGoal, out var actor))
+        PlayerController actor;
+        if (_entry == null ? !_goals.Tick(GameGoal, out actor) : !TryExternal(out actor))
             return false;
         CompletedBy = actor;
         _finished = true;
@@ -65,7 +66,7 @@ internal sealed partial class ServiceTask : IGameGoalObject
     }
 
     public static bool IsCustom(GameGoal goal) =>
-        goal is Ovens or Toilets or Heist or Relight or Paper ||
+        goal is Ovens or Toilets or Heist or Relight or Paper || _external.ContainsKey(goal) ||
 #if RATLAB_TRIALS
         (Experimental ? TrialGoal(goal) : goal is Flour or Napkins);
 #else
@@ -81,6 +82,8 @@ internal sealed partial class ServiceTask : IGameGoalObject
         foreach (var card in Cards)
             if (card.GameGoal == goal)
                 return card;
+        if (_external.TryGetValue(goal, out var external))
+            return external;
         throw new System.ArgumentOutOfRangeException(nameof(goal));
     }
 
@@ -118,7 +121,11 @@ internal sealed partial class ServiceTask : IGameGoalObject
     {
         ServiceAlerts.Reset();
         if (!Round.Active)
+        {
             ResetStations();
+            if (GameManager.instance && !GameManager.instance.IsHost)
+                SnapshotExternal();
+        }
         PaperTask.Attach();
         foreach (var card in Cards)
         {
@@ -126,6 +133,7 @@ internal sealed partial class ServiceTask : IGameGoalObject
             if (IsCustom(card.GameGoal))
                 __result.Add(card.GameGoal);
         }
+        __result.AddRange(_external.Keys);
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "GetObjectForGoal")]
@@ -151,7 +159,11 @@ internal sealed partial class ServiceTask : IGameGoalObject
     // 固定这些槽，给剩余原版样本依次加入可玩的新候选。只替换，不增加星数或备用位。
     public static void Draw(GameManager game, GoalPool pool = GoalPool.All)
     {
+        int round = Round.Id;
         Reset();
+        if (!Round.Active || Round.Id != round || game != GameManager.instance)
+            return;
+        SnapshotExternal();
         DrawCore(game, pool & GoalPool.All);
     }
 
@@ -169,9 +181,10 @@ internal sealed partial class ServiceTask : IGameGoalObject
 
     private static void DrawCore(GameManager game, GoalPool pool, bool practice = false)
     {
-        if (pool == GoalPool.None || !Round.Active || game != GameManager.instance ||
+        if ((pool == GoalPool.None && _external.Count == 0) || !Round.Active || game != GameManager.instance ||
             game.ChosenGoals == null || game.ChosenGoals.Count == 0)
             return;
+        int round = Round.Id;
         var chosen = game.ChosenGoals;
         var slots = new List<int>(chosen.Count);
         for (int i = 0; i < chosen.Count; i++)
@@ -185,6 +198,8 @@ internal sealed partial class ServiceTask : IGameGoalObject
                     RelightTask.TryPrepare(game);
                 if (game.ChosenGoalsContains(Toilets))
                     ToiletPair.Prepare();
+                if (!Round.Active || Round.Id != round)
+                    return;
                 if (game.ChosenGoalsContains(Heist))
                     ServiceHeist.TryPrepare(game);
                 if (IsCustom(Flour) && game.ChosenGoalsContains(Flour))
@@ -227,17 +242,27 @@ internal sealed partial class ServiceTask : IGameGoalObject
         Offer(Napkins, (pool & GoalPool.Napkins) != 0 && System.Array.IndexOf(hand, Relight) < 0 &&
             NapkinTask.TryPrepare(game));
         OfferTrials(game, pool, hand, slots[0], Offer);
+        if (_external.Count != 0 && !OfferExternal(game, hand, slots, Offer))
+            return;
 
         // 入池时只查供给能力。最终入选才补纸，失败则恢复这个位置的原版任务。
         int toilets = System.Array.IndexOf(hand, Toilets);
-        if (toilets >= 0 && !ToiletPair.Prepare())
-            hand[toilets] = (GameGoal)chosen[slots[toilets]];
+        if (toilets >= 0)
+        {
+            bool ready = ToiletPair.Prepare();
+            if (!Round.Active || Round.Id != round)
+                return;
+            if (!ready)
+                hand[toilets] = (GameGoal)chosen[slots[toilets]];
+        }
         for (int i = 0; i < hand.Length; i++)
         {
             if (!IsCustom(hand[i]))
                 continue;
             _goals ??= new ServiceGoals();
             chosen[slots[i]] = (int)hand[i];
+            if (!Round.Active || Round.Id != round)
+                return;
         }
         ClearTrials(game);
         if (!game.ChosenGoalsContains(Heist))
@@ -288,6 +313,7 @@ internal sealed partial class ServiceTask : IGameGoalObject
         {
             ResetStations();
             ServiceAlerts.Reset();
+            ResetExternal();
             return;
         }
         if (Status(Paper) > pulls)
@@ -318,6 +344,8 @@ internal sealed partial class ServiceTask : IGameGoalObject
             return NapkinTask.Nearest(origin);
         if (goal == Heist)
             return ServiceHeist.Nearest(origin);
+        if (_external.TryGetValue(goal, out var external))
+            return external.NearestExternal(origin);
 #if RATLAB_TRIALS
         if (goal is not (Ovens or Toilets))
             return TrialNearest(goal, origin);
@@ -384,6 +412,9 @@ internal sealed partial class ServiceTask : IGameGoalObject
                     card.Observe();
             }
         }
+        // 扣星后可能已经进入下一段任务锁。仍要释放已结算的规则，不能等到解锁。
+        if (_external.Count != 0 && !GoalLock.Checking && !TickExternal())
+            return false;
         int ovens = _goals.OvenRearm ? 9 : (int)_goals.OvenState;
         int next =
 #if RATLAB_TRIALS
@@ -423,13 +454,19 @@ internal sealed partial class ServiceTask : IGameGoalObject
         _goals = null;
         Progress = 0;
         ServiceAlerts.Reset();
-        ToiletSupply.Reset();
-        ResetStations();
         foreach (var card in Cards)
         {
             card.ClearTargets();
             card._finished = false;
             card.CompletedBy = null;
         }
+        // 作者清理和纸团 Despawn 都可能同步开新局，旧调用不能再清理新局的机关。
+        int round = Round.Id;
+        ResetExternal();
+        if (Round.Id != round)
+            return;
+        ToiletSupply.Reset();
+        if (Round.Id == round)
+            ResetStations();
     }
 }

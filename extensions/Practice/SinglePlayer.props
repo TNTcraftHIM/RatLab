@@ -22,6 +22,7 @@
     <Reference Include="$(Managed)/SokLoc.dll" Private="false" />
     <Compile Include="$(GameSource)/RatLab.Advanced/Rules/*.cs" />
     <Compile Include="$(GameSource)/RatLab.API/Role*.cs;$(GameSource)/RatLab.API/IRoleHost.cs;$(GameSource)/RatLab.API/Situation.cs" />
+    <Compile Include="$(GameSource)/RatLab.API/Task*.cs" />
     <Compile Include="$(GameSource)/RatLab.API/Round.Roles.cs;$(GameSource)/RatLab.API/ConfigBinding.cs;$(GameSource)/RatLab.API/Icon.cs" />
     <Compile Include="$(GameSource)/RatLab.Advanced/Roles/*.cs;$(GameSource)/RatLab.Advanced/Network/RoleKeys.cs" />
     <Compile Include="$(GameSource)/RatLab.Advanced/Rats/*.cs;$(GameSource)/RatLab.Advanced/Chefs/*.cs" />

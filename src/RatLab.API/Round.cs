@@ -27,7 +27,12 @@ public static partial class Round
 
     public static bool Active => IsCurrent(GameManager.instance);
 
-    /// <summary>设置页预览所选规则。房主在 Started 中查询本局是否已由其他插件接管整组目标。</summary>
+    /// <summary>
+    /// 查询是否有已启用的插件通过 <c>IGoalOverride</c> 接管整局目标。
+    /// 房主在 <c>Started</c> 中确认接管后，RatLab.Advanced 本局停用职业对抗和任务异化（包括扩展任务）。
+    /// 通过 <c>Tasks.Register</c> 登记单个任务不会触发接管。
+    /// </summary>
+    /// <param name="preview">为真时读取 <c>Selected</c> 供设置页预览。为假时读取 <c>Active</c>，客机或对局无效时返回假。</param>
     public static bool GoalsReplaced(bool preview)
     {
         if (!preview && !Active)

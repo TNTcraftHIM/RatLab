@@ -9,6 +9,8 @@ namespace RatLab.API;
 
 public sealed partial class Panel
 {
+    internal static bool TaskSetMatches(string id, string version) => LobbySync.TaskSetMatches(id, version);
+
     private static bool _guest;
     private float _nextCapture;
     private Func<bool> _snapshotCurrent;
@@ -284,11 +286,14 @@ public sealed partial class Panel
             if (stop < 0)
                 continue;
             string module = part.Substring(0, stop);
-            string version = LobbySync.VersionOf(peer, module);
-            if (version == null)
+            string own = LobbySync.EntryOf(peer, module);
+            if (own == null)
                 return Text["lobby.missing"] + " " + ModuleName(module);
-            if (version != part.Substring(stop + 1))
-                return Text["lobby.mismatch"] + " " + ModuleName(module) + " " + version;
+            string expected = part.Substring(stop + 1);
+            if (own != expected)
+                return LobbySync.VersionPart(own) == LobbySync.VersionPart(expected)
+                    ? Text["lobby.task-mismatch"] + " " + ModuleName(module)
+                    : Text["lobby.mismatch"] + " " + ModuleName(module) + " " + LobbySync.VersionPart(own);
         }
         return Text["lobby.extra"];
     }
@@ -320,9 +325,9 @@ public sealed partial class Panel
             {
                 int split = item.IndexOf('=');
                 string id = item.Substring(0, split);
-                string version = item.Substring(split + 1);
+                string entry = item.Substring(split + 1);
                 modules.TryGetValue(id, out var row);
-                modules[id] = fromHost ? (version, null) : (row.Expected, version);
+                modules[id] = fromHost ? (entry, null) : (row.Expected, entry);
             }
         }
         bool compare = host != null && host != peer;
@@ -333,8 +338,11 @@ public sealed partial class Panel
         foreach (var module in modules)
         {
             var (expected, own) = module.Value;
-            string status = own == null ? Text["lobby.missing"] : !compare || expected == own ? own :
-                expected == null ? $"{own} · {Text["lobby.extra"]}" : $"{own} · {Text["lobby.mismatch"]} ({expected})";
+            string version = LobbySync.VersionPart(own);
+            string wanted = LobbySync.VersionPart(expected);
+            string status = own == null ? Text["lobby.missing"] : !compare || expected == own ? version :
+                expected == null ? $"{version} · {Text["lobby.extra"]}" :
+                version == wanted ? $"{version} · {Text["lobby.task-mismatch"]}" : $"{version} · {Text["lobby.mismatch"]} ({wanted})";
             _detailLines.Add(ModuleName(module.Key, details: true) + "    " + status);
         }
         _detailSource = source;
@@ -381,8 +389,9 @@ public sealed partial class Panel
 
     private struct LobbyIssueSummary
     {
-        public IssueBucket Unreported, MissingModule, VersionMismatch;
-        public readonly bool HasIssues => Unreported.Count > 0 || MissingModule.Count > 0 || VersionMismatch.Count > 0;
+        public IssueBucket Unreported, MissingModule, VersionMismatch, TaskMismatch;
+        public readonly bool HasIssues => Unreported.Count > 0 || MissingModule.Count > 0 ||
+            VersionMismatch.Count > 0 || TaskMismatch.Count > 0;
 
         public readonly string Format(bool includeNames)
         {
@@ -392,6 +401,7 @@ public sealed partial class Panel
             Unreported.Append(text, Text["lobby.unknown"], includeNames);
             MissingModule.Append(text, Text["lobby.missing"], includeNames);
             VersionMismatch.Append(text, Text["lobby.mismatch"], includeNames);
+            TaskMismatch.Append(text, Text["lobby.task-mismatch"], includeNames);
             return text.ToString();
         }
     }
@@ -404,21 +414,25 @@ public sealed partial class Panel
         return name.Substring(0, end).TrimEnd() + "…";
     }
 
-    private static void ClassifyPeer(string[] hostModules, string peer, out bool missing, out bool mismatch)
+    private static void ClassifyPeer(string[] hostModules, string peer, out bool missing, out bool mismatch, out bool tasks)
     {
         missing = false;
         mismatch = false;
+        tasks = false;
         foreach (string part in hostModules)
         {
             int stop = part.IndexOf('=');
             if (stop < 0)
                 continue;
-            string version = LobbySync.VersionOf(peer, part.Substring(0, stop));
-            if (version == null)
+            string own = LobbySync.EntryOf(peer, part.Substring(0, stop));
+            string expected = part.Substring(stop + 1);
+            if (own == null)
                 missing = true;
-            else if (version != part.Substring(stop + 1))
+            else if (LobbySync.VersionPart(own) != LobbySync.VersionPart(expected))
                 mismatch = true;
-            if (missing && mismatch)
+            else if (own != expected)
+                tasks = true;
+            if (missing && mismatch && tasks)
                 return;
         }
     }
@@ -441,14 +455,16 @@ public sealed partial class Panel
             if (peer == host)
                 continue;
             expected ??= host.Split('|');
-            ClassifyPeer(expected, peer, out bool missing, out bool mismatch);
-            if (!missing && !mismatch)
+            ClassifyPeer(expected, peer, out bool missing, out bool mismatch, out bool tasks);
+            if (!missing && !mismatch && !tasks)
                 continue;
             string name = entry.Value.Length > 0 ? entry.Value : Text.Format("lobby.player", index);
             if (missing)
                 summary.MissingModule.Add(name);
             if (mismatch)
                 summary.VersionMismatch.Add(name);
+            if (tasks)
+                summary.TaskMismatch.Add(name);
         }
         return summary;
     }

@@ -66,6 +66,7 @@ namespace RatLab.API
         public static void Notify(string message) => Room.Toast(message);
         // 只有本机一个人，不用核对别人装了什么。
         public static string MatchVersionIssue(string id, string version) => null;
+        internal static bool TaskSetMatches(string id, string version) => true;
     }
 }
 

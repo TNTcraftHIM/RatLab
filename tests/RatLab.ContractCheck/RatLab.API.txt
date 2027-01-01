@@ -199,6 +199,26 @@ RatLab.API.Situation | const RatLab.API.Situation None = 0
 RatLab.API.Situation | const RatLab.API.Situation Trapped = 4
 RatLab.API.Situation | const RatLab.API.Situation Tunnel = 16
 RatLab.API.Situation | enum : System.Int32
+RatLab.API.TaskInfo | System.Void .ctor(System.String name, RatLab.API.TextTable words)
+RatLab.API.TaskInfo | property Location get_Location()
+RatLab.API.TaskInfo | property System.Collections.Generic.IReadOnlyList`1<System.String> get_ExclusiveGroups()
+RatLab.API.TaskInfo | property System.Func`1<RatLab.API.TaskLogic> get_Logic()
+RatLab.API.TaskInfo | property System.Func`2<GameManager,System.Boolean> get_CanOffer()
+RatLab.API.TaskInfo | property System.Func`2<UnityEngine.Vector3,UnityEngine.Component> get_Nearest()
+RatLab.API.TaskInfo | property System.Void set_CanOffer(System.Func`2<GameManager,System.Boolean> value)
+RatLab.API.TaskInfo | property System.Void set_ExclusiveGroups(System.Collections.Generic.IReadOnlyList`1<System.String> value)
+RatLab.API.TaskInfo | property System.Void set_Location(Location value)
+RatLab.API.TaskInfo | property System.Void set_Logic(System.Func`1<RatLab.API.TaskLogic> value)
+RatLab.API.TaskInfo | property System.Void set_Nearest(System.Func`2<UnityEngine.Vector3,UnityEngine.Component> value)
+RatLab.API.TaskInfo | sealed class : System.Object
+RatLab.API.TaskLogic | System.Void Dispose()
+RatLab.API.TaskLogic | abstract System.Boolean TryComplete(GameManager game, out PlayerController completedBy)
+RatLab.API.TaskLogic | abstract class : System.Object
+RatLab.API.TaskLogic | implements System.IDisposable
+RatLab.API.TaskLogic | protected System.Void .ctor()
+RatLab.API.TaskLogic | protected property System.Boolean get_CanProgress()
+RatLab.API.Tasks | static System.IDisposable Register(BepInEx.BaseUnityPlugin plugin, RatLab.API.TaskInfo info)
+RatLab.API.Tasks | static class
 RatLab.API.TextTable | RatLab.API.Caption Label(System.String key, params System.Object[] arguments)
 RatLab.API.TextTable | System.String Format(System.String key, params System.Object[] values)
 RatLab.API.TextTable | System.Void .ctor(System.Type owner, System.String name)

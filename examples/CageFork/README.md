@@ -2,9 +2,9 @@
 
 [Practice.room](Practice.room) · `RatLab.Rooms/1` · UTF-8 · 174 字节 / bytes · [离线编辑器 / Offline editor](../../extensions/RatLab.Rooms/Editor/room-editor.html)
 
-在 GitHub 打开 Practice.room 或编辑器的页面，点右上角的 Download raw file 下载。编辑器下载后用浏览器打开。
+**离线原型。当前五插件版不支持自制地图。** 在 GitHub 打开 Practice.room 或编辑器的页面，点右上角的 Download raw file 下载。用浏览器打开编辑器，点「导入地图」读入图纸。
 
-On GitHub, open the page for Practice.room or the editor and press “Download raw file” at the top right. Open the downloaded editor in a browser.
+**Offline prototype. The current five-plugin release does not support custom maps.** On GitHub, open the page for Practice.room or the editor and press “Download raw file” at the top right. Open the editor in a browser and choose **Import map**.
 
 ## 单鼠试跑 · Solo rat route
 
@@ -20,14 +20,8 @@ Jump from the stool left of the sink onto the counter. Turn on the tap and leave
 
 ## 载入地图
 
-先备份同名旧图。练习和联机各读一份文件。
-
-- **单人**　把图放到练习副本的 `Layouts/Practice.room`。双击 **进入练习房**，选 **拼房与自制 → 自制地图**。已在练习时，按 **H** 打开菜单。
-- **联机**　2～4 人用同版六插件完整包，选餐厅真人单厨对抗。只需房主把图放到游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。大厅按 **F8 → 地图**，将「地图来源」设为「自制地图」，「拼房地图」设为「房主自带图」。每局开局读取一次。
+如果有[独立练习副本](../../extensions/Practice/README.md#拼房与自制)，先备份其中的 `Layouts/Practice.room`，再替换为这份图纸。按 **H → 拼房与自制 → 自制地图** 读图。
 
 ## Load the map
 
-Back up any existing file first. Solo practice and multiplayer use separate copies.
-
-- **Solo** — Save the map as `Layouts/Practice.room` in the practice copy. Open **进入练习房** and choose **Custom maps → Your map**. During a drill, press **H** to open the menu.
-- **Multiplayer** — All 2–4 players need the same six-plugin package. Choose Restaurant Versus with one human chef. Only the host needs the file at `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder. In the lobby, open **F8 → Maps**. Set **Map source** to **Custom maps** and **Room map** to **Host drawing**. The host reads the file at the start of each round.
+If you have a [separate practice build](../../extensions/Practice/README.md#rescue-tasks-and-custom-maps), back up its `Layouts/Practice.room`, replace it with this file, then press **H → Custom maps → Your map**.

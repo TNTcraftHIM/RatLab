@@ -56,6 +56,13 @@ internal static partial class TaskBook
 
     private static string Message(string term, LocParam[] args)
     {
+        // 原版对没有枚举名的任务使用十进制编号。只替换本局已登记任务的完成行。
+        const string prefix = "gamegoal_", suffix = "_completed";
+        if (term.StartsWith(prefix, System.StringComparison.Ordinal) && term.EndsWith(suffix, System.StringComparison.Ordinal) &&
+            term.Length > prefix.Length + suffix.Length &&
+            int.TryParse(term.Substring(prefix.Length, term.Length - prefix.Length - suffix.Length), out int id) &&
+            ServiceTask.External((GameGoal)id) is { } entry)
+            return entry.Words.Format(entry.Name + ".complete", args[0].Value);
         // 原版完成提示写死了“厨房铃铛”和“酒架”。只在地点改变时替换。
         if (string.Equals(term, "gamegoal_RingBell_completed", System.StringComparison.OrdinalIgnoreCase) &&
             Seating.Site(Restaurant.Layout, 1) is > 0 and not 7)
@@ -115,6 +122,12 @@ internal static partial class TaskBook
     [HarmonyPostfix, HarmonyPatch(typeof(GoalExtensions), nameof(GoalExtensions.GetGoalLocation))]
     private static void Place(GameGoal goal, ref Location __result)
     {
+        if (ServiceTask.External(goal) is { } entry)
+        {
+            // 原版任务书总会翻译地点行。没指定房间时沿用跨房任务的地点。
+            __result = entry.Location == Location.None ? Location.Multiple : entry.Location;
+            return;
+        }
         __result = goal switch
         {
             ServiceTask.Ovens or ServiceTask.Heist => NextRoom(goal),
@@ -157,6 +170,13 @@ internal static partial class TaskBook
     {
         if (!ServiceTask.IsCustom(goal))
             return true;
+        if (ServiceTask.External(goal) is { } entry)
+        {
+            __result = "• " + entry.Words[preferShort ? entry.Name : entry.Name + ".detail"];
+            if (addLocation && entry.Location != Location.None)
+                __result += " <size=70%>(" + Restaurant.RoomLabel(entry.Location) + ")</size>";
+            return false;
+        }
         bool completed = GameManager.instance.GoalCompleted(goal);
         int status = completed ? 0 : ServiceTask.Status(goal);
 #if RATLAB_TRIALS

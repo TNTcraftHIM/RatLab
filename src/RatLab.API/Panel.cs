@@ -134,8 +134,7 @@ public sealed partial class Panel : BaseUnityPlugin
 
     private static bool ValidKey(string key) => LobbyPage.ValidKey(key);
 
-    // 词表的传输别名由登记者决定。核心模块沿用词表名，外部职业带上插件 GUID 和职业名，
-    // 这样两个插件都叫 wisp 时不会把客机的翻译串到一起。返回新字典，不能污染模块自己的登记表。
+    // 只给这份快照添加别名。外部职业用 GUID 和职业名，同名任务用稳定的任务编号区分。
     private static Dictionary<string, TextTable> TablesOf(Module module, bool ownRolesOnly = false)
     {
         if (module == null)
@@ -148,6 +147,9 @@ public sealed partial class Panel : BaseUnityPlugin
             string alias = role.Guid == module.Id ? role.Words.Name : role.Id;
             tables.TryAdd(alias, role.Words);
         }
+        foreach (var task in Tasks.All)
+            if (!ownRolesOnly || task.Guid == module.Id)
+                tables.TryAdd("task_" + (int)task.Goal, task.Words);
         return tables;
     }
 
@@ -160,14 +162,16 @@ public sealed partial class Panel : BaseUnityPlugin
     private void Awake()
     {
         PluginPatches.Install(this, Id);
-        Roles.Changed += RolesChanged;
+        Roles.Changed += EntriesChanged;
+        Tasks.Changed += EntriesChanged;
     }
 
-    private static void RolesChanged() => _registrations++;
+    private static void EntriesChanged() => _registrations++;
 
     private void OnDestroy()
     {
-        Roles.Changed -= RolesChanged;
+        Roles.Changed -= EntriesChanged;
+        Tasks.Changed -= EntriesChanged;
         LobbySync.Close();
         ReadOnly = _guest = false;
         Harmony.UnpatchID(Id);

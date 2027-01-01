@@ -13,8 +13,8 @@ const {W,H,nest,copy,examples,readBytes,readTmj,parseRoom,inspect,walk,doorName,
     {TextDecoder,TextEncoder});
 
 // 起始页的两种语言写在一起。[[中文 || English]] 展开成两段，由页头的单选钮决定显示哪一段，和职业速查页相同。
-// 缺一半、写反或漏在外面的中文都会让生成失败。练习房快捷方式的文件名是中文，英文说明照写。
-const han = /[\u4e00-\u9fff]/, shortcut = "进入练习房";
+// 缺一半、写反或漏在外面的中文都会让生成失败。
+const han = /[\u4e00-\u9fff]/;
 const pairs = /\[\[([\s\S]*?)\]\]/g;
 function bilingual(page) {
   // 标题和读屏标签放不下标签，直接写成「中文 / English」。链接里的中文是文件名。
@@ -23,7 +23,7 @@ function bilingual(page) {
   assert.deepEqual(loose,[],"起始页有只写了中文的地方");
   return page.replace(pairs,(_,body) => {
     const [zh,en,...rest] = body.split("||").map(half => half.trim());
-    assert.ok(zh && en && !rest.length && han.test(zh) && !han.test(en.replaceAll(shortcut,"")),"起始页这句要写全中英两半 "+body.trim());
+    assert.ok(zh && en && !rest.length && han.test(zh) && !han.test(en),"起始页这句要写全中英两半 "+body.trim());
     return `<span class="zh" lang="zh-CN">${zh}</span><span class="en" lang="en">${en}</span>`;
   });
 }
@@ -90,7 +90,7 @@ function preview(key,blurb,g,external) {
   const count = info.holes+" rat hole"+(info.holes===1?"":"s");
   return `<article id="${key}">
     <div class="summary"><div><h3>[[${zh} || ${en}]]</h3><small>${key}</small></div>
-      <span class="tag">[[${external?"外置":"内置"} · ${info.trials.length} 门 · ${info.holes} 洞 || ${external?"Host drawing":"Built in"} · ${info.trials.length} doors · ${count}]]</span></div>
+      <span class="tag">[[${external?"手绘":"样例"} · ${info.trials.length} 门 · ${info.holes} 洞 || ${external?"Hand-drawn":"Sample"} · ${info.trials.length} doors · ${count}]]</span></div>
     <p>${blurb}</p>
     <label class="switch"><input type="checkbox" aria-label="守住 / Guard ${door}"><span>[[守住 || Guard]] ${door.replace("-","–")}</span>
       <b>${cellName(source)} → ${cellName(target)}　<span class="before">${step(routes[0])}</span><span class="after">${step(routes[1])}</span></b></label>

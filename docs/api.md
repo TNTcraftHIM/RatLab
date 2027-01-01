@@ -12,13 +12,13 @@
 | 职业与任务 | Rat Lab Roles & Tasks | `ratlab.advanced` | `RatLab.Advanced.dll` |
 | 地图与房间 | Rat Lab Maps & Rooms | `ratlab.rooms` | `RatLab.Rooms.dll` |
 
-独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`；设置界面由随包的设置插件绘制，不对外开放替换。登记第三方老鼠职业或厨师流派见[职业接口](#职业接口)。
+独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`；设置界面由随包的设置插件绘制，不对外开放替换。登记第三方老鼠职业或厨师流派见[职业接口](#职业接口)。登记单项餐厅任务见[单任务接口](#单任务接口)。
 
 ## 发布后如何维护扩展
 
 - 插件名和说明可以翻译。[BepInEx 的 GUID](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html) 用于依赖解析，请保持原有大小写和拼写。安装包中的 DLL 文件名也应保持稳定。
 - 发布前用上一公开版的样例 DLL 直接加载一次，再对着新引用重编一次。分别看原有二进制能否加载、旧源码能否编译、事件次序和清理能否照常完成。第一次公开前，只能用现有样例和候选版建立基线。
-- 给第三方实现的接口添加必需成员会影响已有实现。优先考虑独立的可选能力。确需改变签名时，写明受影响的实现、替代成员和是否需要重编。参见 [.NET 接口兼容性规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)。
+- 给第三方实现的接口添加必需成员会影响已有实现。优先考虑独立的可选能力。确需改变签名时，写明受影响的实现、替代成员和是否需要重编。参见 [.NET 接口兼容性规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)和[微软库兼容指南](https://learn.microsoft.com/en-us/dotnet/standard/library-guidance/breaking-changes)。
 - 本地引用、配置文件和[联机协议](protocol.md)分开核对。BepInEx 的依赖下限只决定能否加载，不代替对局版本核对。若旧端无法正确理解新消息，在独立频道上演进，其他频道仍按原契约运行。
 
 构建时用实际 DLL 对照[核心接口](../tests/RatLab.ContractCheck/RatLab.API.txt)清单。现有成员被移除、改名、改变默认参数，或给已有接口增加必须实现的成员时，先查调用方。新增可选成员不影响既有签名。对照新版本时，编译时依赖仍使用常量 `Panel.Version`，运行时读取 `Panel.RuntimeVersion`。
@@ -135,6 +135,31 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 **傀儡师的挡抓由 Advanced 处理。** [Puppet.TryCatch](../src/RatLab.Advanced/Puppet.cs) 在 `Capture` 等前缀放行后处理。厨师抓到鼠替身就抱走替身，抓到披物的鼠则由 [PropPickup](../src/RatLab.Advanced/PropPickup.cs) 把同一件原物交给厨师。转抓或交接失败都不改抓本体。躲在普通碗下时只能先拿碗。若带着鼠替身，揭碗后配对仍在，厨师须空手才能再抓。
 
 以上三种动作成功后仅傀儡师获得脱身加速，均不调用 `Capture.TryEscape`。各端根据同一条 [`Effect` 事件（`Cast`）](protocol.md#cast)绘制欺诈师的[假碗](protocol.md#碗下分身)，不产生可交互的物品或新的 API 事件。
+
+<a id="任务接口"></a>
+
+## 单任务接口
+
+给餐厅扩展任务池加一个候选，用 [`Tasks.Register(BaseUnityPlugin plugin, TaskInfo info)`](../src/RatLab.API/Tasks.cs)。在插件 `Awake` 登记，保存返回的 `IDisposable`，卸载时释放。登记时会复制 [`TaskInfo`](../src/RatLab.API/TaskInfo.cs)。可参考[叼打火机回窝](../examples/BringALight/BringALightPlugin.cs)。要接管整组目标，见 [`IGoalOverride`](#谁接管本局任务)。
+
+| 登记内容 | 约定 |
+| --- | --- |
+| `name` | 插件内唯一，1～63 个小写英文字母、数字或连字符。发布后保持 GUID 和任务名稳定，两者共同决定[任务编号](protocol.md#外部任务编号) |
+| `words` | `TextTable` 提供 `<name>` 短标题、`<name>.detail` 详情和 `<name>.complete` 完成提示。每个非空完成译文都要能用 `{0}` 填入玩家名 |
+| `Logic` | 必填。房主只为最终抽中的任务创建本局的 [`TaskLogic`](../src/RatLab.API/TaskLogic.cs) |
+| `CanOffer` | 可选。房主抽签前只读检查场景条件，返回 `false` 就跳过。省略时不另查场景 |
+| `ExclusiveGroups` | 可选。声明不可与其他任务共用的资源。任一组名相同就不同时抽入，备用位也计算。组名区分大小写，字符和长度限制与插件 GUID 相同 |
+| `Nearest`、`Location` | 可选。各端查找距离观察者最近的目标组件，找不到返回 `null`。侦察时可能每帧调用，避免反复扫描全场。地点默认为 `Location.None`，短清单省略地点，任务书按多地点显示 |
+
+需要独占原版物品时，组名沿用它的 `ItemId`，例如 `lighter`。会耗尽火源的任务还应声明 `ratlab.fire`，避免和「回头点灯」「烧餐巾」同局。打火机送到鼠窝后仍可取用，示例无需独占。框架不推断库存，也不会替作者决定物品是否能共用。
+
+[房规页](../src/RatLab.Advanced/Settings/HostOptions.cs)为每项任务提供开关，保存在作者插件的 `[Task.<name>] Enabled`，默认开启。房主打开「任务异化」与「扩展任务池」后，勾选项还须通过[版本和任务集合核对](protocol.md#外部任务编号)才有机会入选。同版插件若登记的任务不同，只跳过这个插件的任务。
+
+房主在抽中时构造规则，备用任务这时还未揭晓。若靠事件累计进度，在事件回调中先检查 `TaskLogic.CanProgress`，为假就忽略这次事件。若只需判断当前状态，直接实现 `TryComplete(GameManager game, out PlayerController completedBy)`。房主在 [`ServiceTask.Tick`](../src/RatLab.Advanced/ServiceTask.cs) 里轮询已揭晓且未锁定的任务。完成时返回 `true` 并给出完成者。原版检查胜负时读取缓存结果，负责扣星和记分。
+
+[`Logic` 创建失败](../src/RatLab.Advanced/ServiceTask.External.cs)时，该位置保留加入外部候选前的结果。若 `TryComplete` 抛出异常，该槽仍是这项未完成的任务，房主就换回原槽的原版任务，不扣星、不记分。
+
+原版确认完成后，房主在轮询时就调用 `TaskLogic.Dispose()`，包括塔罗师「世界」代为完成的情况。判定出错、任务被替换或退场时也会释放规则实例。在这里退订事件、收回临时物件。
 
 ## 职业接口
 
@@ -316,9 +341,9 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 `Panel.AllClientsReportModule(id, version)` 供房主在大厅、同一连接的加载阶段及 `Round.Started` 回调中使用。它核对房主仍在运行的插件实例，以及房主和每条当前连接在本次大厅上报的指定模块及版本。该项未上报、版本不符或重连接管旧编号均返回 `false`。其他模块缺报不影响这一项。报告是玩家自报，不能证明 DLL 内容。
 
-例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.RuntimeVersion)` 核对大家上报的 Advanced 是否与当前核心同版。开局要同时核对核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.RuntimeVersion)`。依赖特性仍写 `Panel.Version`，它是编译时常量。跨版本运行时查询用 `Panel.RuntimeVersion`，它从已加载的 API 读取。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，请传入对应 GUID 和版本字符串。
+例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.RuntimeVersion)` 核对大家上报的 Advanced 是否与当前核心同版。开局要同时核对核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.RuntimeVersion)`。依赖特性仍写 `Panel.Version`，它是编译时常量。跨版本运行时查询用 `Panel.RuntimeVersion`，它从已加载的 API 读取。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，传入插件 GUID 和版本数字串。普通版本查询不比较任务摘要，任务入池时另查[可用任务集合](protocol.md#外部任务编号)。
 
-**让其他玩家核对你的插件。** 在 BepInEx 插件类上标注 [`LobbyModule`](../src/RatLab.API/LobbyModuleAttribute.cs)，沿用自己的 GUID 和版本。需要核对全员版本的插件才应使用这项标记。它只负责上报，是否启用相关玩法仍由插件自己决定。设置页单独注册。只做本地功能的普通插件无需标注。通过 `Roles.Register` 登记过职业的插件会自动参与大厅核对，无需另外标注 `[LobbyModule]`（见[职业接口](#职业接口)）。
+**让其他玩家核对你的插件。** 在 BepInEx 插件类上标注 [`LobbyModule`](../src/RatLab.API/LobbyModuleAttribute.cs)，沿用自己的 GUID 和版本。需要核对全员版本的插件才应使用这项标记。它只负责上报，是否启用相关玩法仍由插件自己决定。设置页单独注册。只做本地功能的普通插件无需标注。有可用[职业](#职业接口)或[单项任务](#单任务接口)登记的插件自动参与大厅核对，无需另加 `[LobbyModule]`。
 
 [茶歇示例](../examples/TeaBreak/README.md)在[入口类](../examples/TeaBreak/TeaBreak.cs)上标注 `[LobbyModule]`，用 `Panel.MatchVersionIssue(Id, Version)` 核对同伴。只装在房主端，客机也能读房规。房主在开局回调中核对版本，不满足时只停用需要全员配合的功能。缺项也可能是[清单已满](protocol.md#大厅消息)，不能据此判断对方卸载了插件。
 
@@ -410,11 +435,11 @@ private void OnDisable()
 
 [`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。插件作者请使用[开局模块查询](#查询开局模块)。更新插件版本时同步检查 BepInEx 元数据。五个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
 
-[房规板](../src/RatLab.Config/Board.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规板。没有可调选项时，板上仍有「玩家」页签列出每人的[模组状态](design.md#大厅房规与模组状态)。页脚的差异摘要按房主清单逐项比较，单个玩家可能同时有缺项和错版。看见摘要时先到「玩家」页签点那个人，再按[开局校验](#查询开局模块)判断具体玩法是否可用。
+[房规板](../src/RatLab.Config/Board.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规板。没有可调选项时，板上仍有「玩家」页签列出每人的[模组状态](design.md#大厅房规与模组状态)。页脚的差异摘要按房主清单逐项比较，单个玩家可能同时有缺项和错版。同版插件的可用任务集合不一致时，[大厅界面](../src/RatLab.API/LobbyOptions.cs)另标「任务清单不同」。看见摘要时先到「玩家」页签点那个人，再按[开局校验](#查询开局模块)判断具体玩法是否可用。
 
 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 用 `Tab` 把内容分进「本局」「老鼠」「厨师」「任务」四个页签，路径见[房规快照](protocol.md#大厅消息)。`Tab` 只给随包模块用。`[Match] Enabled` 与 `Tasks` 是「本局」页的两个总开关，均默认开启。
 
-任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的五个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
+任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的七个内置候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
 ## 设置入口为什么这样分
 

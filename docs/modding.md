@@ -4,10 +4,10 @@
 
 Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、装过 BepInEx 模组、第一次碰这个项目的人。从上往下做，先跑通一个样例，再改成自己的。
 
-- **现在能做的。** 写一个插件，在开局、嘲讽、结束时做点事，加一页房规，或者把它挂在别的模组页签下。也可以注册新的老鼠职业和厨师流派。
-- **目前没有公开接口的功能。** 向联机菜单注册地图、改职业抽签算法、添加新任务。详见[第 6 节](#6-现在还做不到的)。
+- **现在能做的。** 响应开局、嘲讽和结束事件，添加或嵌套房规页，注册老鼠职业、厨师流派或[单项餐厅任务](#加一项餐厅任务)。
+- **目前没有公开接口的功能。** 向联机菜单注册地图、改职业抽签算法。详见[第 6 节](#6-现在还做不到的)。
 
-本页按 1.0.0 本地候选源码写。仓库提供 TeaBreak、PepperRat、BellChef、VehicleBase 和 CheeseCart 五个示例插件。示例尚未做跨电脑联机验收。
+本页按 1.0.0 本地候选源码写。仓库提供 TeaBreak、PepperRat、BellChef、BringALight、VehicleBase 和 CheeseCart 六个示例插件。示例尚未做跨电脑联机验收。
 
 ## 1. 搭好环境
 
@@ -109,7 +109,7 @@ public sealed class SlipperyRats : BaseUnityPlugin
 
 ## 3. 多人联机
 
-全员要装同一版的 Rat Lab 五个插件。你的插件不一样，**有人没装也不会被拦下来**，游戏照常开。
+全员要装同一版的 Rat Lab 五个插件。下面以第 2 节的事件插件为例。有人没装它也能开局。登记职业或[任务](#加一项餐厅任务)的插件会自动上报版本。抽任务时还会核对各端登记的任务名集合。
 
 | 谁装了你的插件 | 会怎样 |
 | --- | --- |
@@ -119,7 +119,7 @@ public sealed class SlipperyRats : BaseUnityPlugin
 
 **`[LobbyModule]` 做什么。** 写在插件类上面，装了你插件的人进大厅时，会把它的 GUID 和版本报给房主，大家能在 **F8 → 玩家** 里看到。它不会帮别人安装，也不会拦人。只在房主端生效、只有设置页、只改自己画面的插件都不用写。每人的清单最多 2 KiB，所有模组共用，放不下的会被略去，略去就算没装。
 
-**怎么核对版本。** 全员都要装才玩得了时，给类加上 `[LobbyModule]`，在 `OnStarted` 里查一次，把结果存下来。
+**怎么核对版本。** 普通事件插件需要全员安装时，给类加上 `[LobbyModule]`，在 `OnStarted` 里查一次，把结果存下来。
 
 ~~~csharp
 string issue = Panel.MatchVersionIssue(Id, Version);
@@ -215,6 +215,43 @@ private void OnDestroy()
   2. 原版厨师抓取（`Capture.PickUp`）不会自动避开带有 `Situation.Away` 的身体；载具或小游戏插件若把鼠身留在场内，需要自行挪开或关闭其拾取碰撞体，或者在被抓时自动下车（像 `VehicleBase` 在 `Update()` 里做的那样）。
 - **把扩展设置页挂到基座页签下。** 先编译并把基座 DLL 放进 `BepInEx\plugins\`，再编译引用它的下游扩展；扩展用 `Panel.RegisterOptions(Id, Text, "title", DrawPage, BasePlugin.Id)`（奶酪车传 `VehicleBasePlugin.Id`）挂在基座下面。只要有扩展挂接，基座就会升成独立的 F8 顶层页签，左侧列出基座和挂接的扩展，各自仍用自己的 `.cfg` 保存设置。
 
+## 加一项餐厅任务
+
+Rat Lab 自带 **7 项扩展任务**。[叼打火机回窝](../examples/BringALight/README.md)是独立示例插件。把整个 [BringALight](../examples/BringALight) 目录复制到仓库外，按第 1 节设置路径，编译 [BringALight.csproj](../examples/BringALight/BringALight.csproj)。每个人把同一份 `Example.BringALight.dll` 放进自己的 `BepInEx\plugins\`，重启游戏。
+
+**1. 让任务参加抽签**
+
+房主开餐厅对抗，打开 **F8 → 本局 → 任务异化** 和 **任务 → 扩展任务池**。七项内置任务仍在任务页。外部任务在 **更多 → 职业与任务**，开关默认开启，保存在作者插件自己的配置文件里。本例是 `BepInEx/config/example.bringalight.cfg` 的 `[Task.bring-light] Enabled`。
+
+各端都要登记，任务插件无需另加 `[LobbyModule]`。房主按插件核对[版本和登记的任务名集合](protocol.md#外部任务编号)。有人缺报、版本不同，或版本相同但登记的任务名不同，本局只跳过该插件的任务。各端应登记相同的任务，让房主用开关决定哪些参与抽签。通过核对、已勾选且场景允许的任务才入池，抽中后替换一个可用任务位，星数不变。
+
+**2. 在插件里登记**
+
+沿用第 1 节的 API 依赖。确认引用的 `RatLab.API.dll` 已包含任务接口。[示例代码](../examples/BringALight/BringALightPlugin.cs)在 `Awake` 调用 [`Tasks.Register`](../src/RatLab.API/Tasks.cs)，把返回的 `IDisposable` 存到插件字段 `_registration`，在 `OnDestroy` 调用 `_registration?.Dispose()`。
+
+~~~csharp
+var words = new TextTable(typeof(BringALightPlugin), "bringlight");
+_registration = Tasks.Register(this, new TaskInfo("bring-light", words)
+{
+    Logic = () => new BringALight(),
+    CanOffer = BringALight.CanOffer,
+    Location = Location.Multiple,
+    Nearest = Nearest
+});
+~~~
+
+- **标识和文案。** 任务编号由插件 GUID 和任务名决定，发布后两者都要保持不变。任务名在插件内唯一，长 1～63 个字符，只用小写英文字母、数字和连字符。[词表](../examples/BringALight/Text/bringlight.tsv)要有标题 `bring-light`、说明 `bring-light.detail` 和完成提示 `bring-light.complete`。完成提示的每个非空译文都要用 `{0}` 显示完成者姓名。
+- **入池条件。** 登记时会复制 [`TaskInfo`](../src/RatLab.API/TaskInfo.cs)。房主在抽签前调用可选的 `CanOffer`，只查现场。本例要求有老鼠能拿的空闲打火机。
+- **任务互斥。** 争抢同一种原版物品时，用它的 `ItemId` 作组名，例如 `ExclusiveGroups = new[] { "lighter" }`。争抢火源时，和「回头点灯」「烧餐巾」共用 `ratlab.fire`。共用任一组的任务不能同时入选，备用位也算。组名区分大小写，格式和长度限制与插件 GUID 相同。本例只搬运打火机，送达后仍能点灯，无需独占。
+- **任务指引。** 本例用 `Location.Multiple` 表示有多处目标。各端的 `Nearest` 可能每帧执行。为避免逐帧扫描全图，本例最多每秒刷新一次本机打火机列表，每次查询都重新检查位置和可拾取状态，返回离观察者最近的可用打火机，找不到就返回 `null`。场景或插件卸载时清空缓存。
+- **事件进度。** 房主只为入选任务调用必填的 `Logic` 工厂，创建本局的 [`TaskLogic`](../src/RatLab.API/TaskLogic.cs)。此时任务可能还在备用位。若订阅游戏事件，每次处理事件前先检查受保护的属性 `CanProgress`，例如 `if (!CanProgress) return;`。只有任务已揭晓、未锁定且尚未完成时才能累计进度。
+- **完成判定。** 任务揭晓且未锁定时，房主在原版结算循环之外，通过 `ServiceTask.Tick` 轮询 `TryComplete(game, out completedBy)`。未达标返回 `false`，达标时填入实际完成者并返回 `true`。框架记住首次成功，原版读取结果、扣星并记分。别在回调中自行扣星或重新查询当前任务清单。
+- **释放规则。** 正常结算或塔罗师的「世界」代为结算后，房主会释放规则实例。若 `TryComplete` 抛异常且任务尚未完成，房主把同一槽位换回原版任务，不扣星、不记分。换回时和退场时也会清理实例。请在 `TaskLogic.Dispose()` 里退订事件、收回临时物件并清空记录。详见[单任务接口](api.md#单任务接口)。
+
+**3. 换到客机试一次**
+
+等任务揭晓，先空手回窝，确认任务还在。再让客机老鼠在窝外叼起打火机，带回鼠窝，**看到完成提示再松口**。房主要先在窝外、再在窝里确认同一只鼠叼着同一个打火机。核对两端完成提示、扣星和实际送达者的得分。示例复用游戏已同步的持物关系。自定义状态、跨机进度和特效需要你的插件[自行同步](#3-多人联机)。
+
 <a id="4-做一张地图"></a>
 <a id="5-做一张地图"></a>
 
@@ -234,7 +271,7 @@ private void OnDestroy()
 | --- | --- | --- |
 | 在联机菜单加一张图 | `RatLab.Rooms` 没有公开的地图注册接口 | 如需贡献内置布局，参阅[项目开发说明](adding-content.md) |
 | 改职业怎么抽 | 抽签是内部代码 | 房主在 **F8 → 老鼠** 和 **厨师** 勾选候选职业，在 **本局 → 职业对抗** 切换「全员职业」 |
-| 换掉整局的任务 | 没有添加任务的接口 | 你的插件自己接管整局目标时，实现 [`IGoalOverride`](api.md#谁接管本局任务)，Rat Lab 的职业和任务异化会让开 |
+| 用 `Tasks.Register` 换掉整局任务 | 登记只增加抽签候选 | 接管整局目标仍用 [`IGoalOverride`](api.md#谁接管本局任务)，由你的插件管理目标，Rat Lab 暂停本局职业和任务异化 |
 
 缺哪个入口，等项目公开后到 GitHub Issues 告诉我们，写清想做什么效果。
 

@@ -58,7 +58,7 @@ Five more: run two microwaves at once, clog both toilets, steal the ring and the
 <details>
 <summary>Updating and uninstalling</summary>
 
-Close the game and back up your settings. Move every old Rat Lab DLL out of `BepInEx/plugins/` and its subfolders, including `RatLab.dll` and `RatLab.Multiplayer.dll` from early builds. Keep the backup outside the game folder. Extracting a new ZIP on top doesn’t remove old files.
+Close the game and back up your settings. Move every old Rat Lab DLL out of `BepInEx/plugins/` and its subfolders, including `RatLab.dll`, `RatLab.Multiplayer.dll` and any `RatLab.MapLoader.dll` left by a six-plugin test build. Keep the backup outside the game folder. Extracting a new ZIP on top doesn’t remove old files.
 
 To uninstall, remove the Rat Lab DLLs from `BepInEx/plugins/`. Vortex hasn’t been tested. Don’t mix a manual install with a mod manager. The [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md) covers backups and fixes.
 
@@ -115,7 +115,7 @@ To uninstall, remove the Rat Lab DLLs from `BepInEx/plugins/`. Vortex hasn’t b
 
 **安装**　插件包 1.0.0。退出游戏，先装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，再把压缩包里的 `BepInEx/` 合并到 `Rat Game.exe` 所在的文件夹。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
 
-**更新**　退出游戏，备份配置，先把 `BepInEx/plugins/` 及其子目录里的旧 Rat Lab 插件移到游戏目录外。直接覆盖不会删掉旧文件。卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
+**更新**　退出游戏，备份配置，先把 `BepInEx/plugins/` 及其子目录里的旧 Rat Lab 插件移到游戏目录外。用过六插件试玩包的，也要移走 `RatLab.MapLoader.dll`。直接覆盖不会删掉旧文件。卸载见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
 
 **开局**　一个人开 Versus 餐厅房，选真人当厨师，等大家到齐再开。屏幕上方会告诉你职业和按键，老鼠按住 **Tab** 看任务。想改规则或换地图，房主在大厅按 **F8**。
 

@@ -78,12 +78,13 @@ try {
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CageMoveRules.cs", "$advanced/Rules/CardMessages.cs",
         "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs","$advanced/Rules/PaperTaskRules.cs")
     Compile-Fixture /out:RatLab.Smoke.exe /target:exe "/resource:$root/extensions/RatLab.Rooms/Text/rooms.tsv,RatLab.rooms.tsv" `
+        "/resource:$fixture/external-smoke.tsv,RatLab.external-smoke.tsv" `
         "$fixture/Scenarios.cs" "$fixture/Wire.cs" "$fixture/BoardScenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `
-        "$fixture/TaskKickScenarios.cs" "$fixture/KitchenScenarios.cs" `
+        "$fixture/TaskKickScenarios.cs" "$fixture/KitchenScenarios.cs" "$fixture/ExternalTaskScenarios.cs" `
         "$fixture/PhoneScenarios.cs" "$fixture/PourScenarios.cs" "$fixture/SinkScenarios.cs" "$fixture/PaperScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
         "$fixture/TrapScenarios.cs" "$fixture/InjuryScenarios.cs" "$fixture/TugScenarios.cs" `
         "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" "$fixture/ChefChoiceScenarios.cs" "$fixture/DuelScenarios.cs" `

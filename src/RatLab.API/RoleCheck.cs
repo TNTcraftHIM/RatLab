@@ -9,7 +9,8 @@ internal static class RoleCheck
 {
     // 大厅的模块清单只收这么长的 GUID，见 LobbySync。更长的插件报不上去，它的职业永远抽不到。
     // 设置页的键是「GUID.职业名」，最长 128 个字符，所以职业名最多 63。读数最多写三位小数，所以 scale 到 1000 为止。
-    private const int MaxGuid = 64, MaxName = 63, MaxScale = 1000;
+    private const int MaxGuid = 64, MaxScale = 1000;
+    internal const int MaxName = 63;
 
     // 文案里已经有意思的名字，数值不能再用。发布后不再加长。
     private static readonly string[] Reserved = { "key", "target", "distance", "use", "tip", "note", "card" };
@@ -142,7 +143,7 @@ internal static class RoleCheck
         return true;
     }
 
-    private static bool ValidName(string name)
+    internal static bool ValidName(string name)
     {
         if (string.IsNullOrEmpty(name))
             return false;

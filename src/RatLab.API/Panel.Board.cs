@@ -150,6 +150,9 @@ public sealed partial class Panel
             _changedTabs.Add(tab);
             for (string scope = path; ;)
             {
+                // 固定页签上的改动不属于同一模块在「更多」里的设置。
+                if (scope == module.Id && Array.IndexOf(BuiltInTabs, tab) >= 0)
+                    break;
                 _changedPaths.Add(scope);
                 int cut = scope.LastIndexOf('/');
                 if (cut < 0)
@@ -577,7 +580,7 @@ public sealed partial class Panel
         if (!selected)
             return;
         if (_drawing.Pane(module.Id, module.Title, null, changed && !ReadOnly ? Text["board.reset"] : null))
-            _sweep = (true, null, module.Id, null);
+            _sweep = (true, _tab, module.Id, null);
         Run(module, Where.Pane);
     }
 
@@ -643,6 +646,7 @@ public sealed partial class Panel
             !_players.ContainsKey(pickedId)))
             _picked.Remove(TabPlayers);
         var reports = LobbySync.Reports;
+        string[] expected = null;
         int index = 0;
         foreach (var entry in _players)
         {
@@ -655,8 +659,13 @@ public sealed partial class Panel
                 name += " · " + Text["lobby.you"];
             string key = entry.Key.ToString(CultureInfo.InvariantCulture);
             bool selected = Picked(key);
-            bool same = peer != null && host != null && peer == host;
-            if (_drawing.Item(key, name, null, null, null, same ? Mark.Ok : Mark.Alert, selected, out _))
+            bool matches = peer != null && host != null;
+            if (matches && peer != host)
+            {
+                ClassifyPeer(expected ??= host.Split('|'), peer, out bool missing, out bool mismatch, out bool tasks);
+                matches = !missing && !mismatch && !tasks;
+            }
+            if (_drawing.Item(key, name, null, null, null, matches ? Mark.Ok : Mark.Alert, selected, out _))
                 Pick(key);
             if (!selected)
                 continue;

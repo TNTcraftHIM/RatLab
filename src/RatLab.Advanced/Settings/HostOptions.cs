@@ -27,13 +27,14 @@ internal sealed class HostOptions
 
         internal bool Enabled => _setting.Value;
 
-        internal void Draw(Panel panel)
+        internal bool Draw(Panel panel)
         {
             bool initial = (bool)_setting.DefaultValue;
             bool value = _detail == null ? panel.Toggle(_labels.Label(_title), Enabled, initial) :
                 panel.Feature(_labels, _title, Enabled, initial, _detail);
             if (value != Enabled)
                 _setting.Value = value;
+            return value;
         }
     }
 
@@ -118,6 +119,22 @@ internal sealed class HostOptions
         panel.Tab(Panel.TabRats, Rats);
         panel.Tab(Panel.TabChef, Chefs);
         panel.Tab(Panel.TabTasks, TaskRules);
+
+        // 固定任务卡只放内置项。页签外的内容在「更多」的可滚动详情里显示。
+        var extra = RatLab.API.Tasks.All;
+        if (extra.Count == 0)
+            return;
+        if (!ExpandedGoals)
+            panel.Note(Text.Label("pool.enable"));
+        panel.Mute(!ExpandedGoals);
+        foreach (var task in extra)
+        {
+            var setting = task.Enabled;
+            bool value = panel.Feature(task.Id, task.Words.Label(task.Name), setting.Value, (bool)setting.DefaultValue,
+                detail => detail.Note(task.Words.Label(task.Name + ".detail")));
+            if (value != setting.Value)
+                setting.Value = value;
+        }
     }
 
     private void Match(Panel panel)
@@ -237,13 +254,26 @@ internal sealed class HostOptions
 
     private void GoalChoices(Panel panel)
     {
-        _ovens.Draw(panel);
-        _toilets.Draw(panel);
-        _heist.Draw(panel);
-        _paper.Draw(panel);
-        _relight.Draw(panel);
-        _flour.Draw(panel);
-        _napkins.Draw(panel);
+        int selected = 0, total = 0;
+        void Count(bool enabled)
+        {
+            total++;
+            if (enabled)
+                selected++;
+        }
+        Count(_ovens.Draw(panel));
+        Count(_toilets.Draw(panel));
+        Count(_heist.Draw(panel));
+        Count(_paper.Draw(panel));
+        Count(_relight.Draw(panel));
+        Count(_flour.Draw(panel));
+        Count(_napkins.Draw(panel));
+        var extra = RatLab.API.Tasks.All;
+        if (extra.Count == 0)
+            return;
+        foreach (var task in extra)
+            Count(task.Enabled.Value);
+        panel.Note(Text.Label("pool.total", selected, total));
     }
 
     private void TaskRules(Panel panel)

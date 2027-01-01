@@ -615,7 +615,7 @@ internal static partial class Scenarios
                 UiProbe.Items[1] == "Player" && UiProbe.Marks["Player"] == "Ok" &&
                 UiProbe.Items[2] == "Luna星" && UiProbe.Marks["Luna星"] == "Alert" &&
                 UiProbe.Items[3] == "Milo" && UiProbe.Marks["Milo"] == "Alert" &&
-                UiProbe.Items[4] == "Chef" && UiProbe.Marks["Chef"] == "Alert" &&
+                UiProbe.Items[4] == "Chef" && UiProbe.Marks["Chef"] == "Ok" &&
                 UiProbe.Items[9] == "玩家 10" && UiProbe.Marks["玩家 10"] == "Alert" &&
                 UiProbe.Pane == "Player · 房主 · 你" && UiProbe.Notes.Contains("已报项一致"),
                 "the players tab lists all ten members, marks mismatches and sanitizes line breaks and direction controls");

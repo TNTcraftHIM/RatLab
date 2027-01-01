@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using BepInEx.Bootstrap;
 using HarmonyLib;
@@ -52,8 +53,13 @@ internal static class LobbySync
 
     internal static bool AllClientsReportModule(string id, string version) => ModuleIssue(id, version) == null;
 
+    // 任务还要核对本机当前、进厅时和每个客机实际登记的集合。同插件的职业只要求同版。
+    internal static bool TaskSetMatches(string id, string version) => TaskSuffix(id) is string suffix &&
+        ModuleIssue(id, version, Panel.Version, suffix) == null;
+
     // 开局同时核对核心与玩法。房规翻译等单模块查询仍然只比较指定模块。
-    internal static (ulong Client, string Module, string Reported)? ModuleIssue(string id, string version, string apiVersion = null)
+    internal static (ulong Client, string Module, string Reported)? ModuleIssue(string id, string version,
+        string apiVersion = null, string taskSuffix = null)
     {
         if (!_host || (!Current && !Starting) || !RoleCheck.ValidGuid(id) || string.IsNullOrEmpty(version))
             return (_localId, null, null);
@@ -83,14 +89,17 @@ internal static class LobbySync
                 if (api != apiVersion)
                     return (client, Panel.Id, api);
             }
-            string actual = Loaded(client, manifest, id, version);
+            string actual = Loaded(client, manifest, id, version, taskSuffix);
             return actual == version ? null : (client, id, actual);
         }
 
         // 房主在进厅后仍可能停用模块。清单一致时再核对当前实例。
-        static string Loaded(ulong client, string manifest, string module, string expected)
+        static string Loaded(ulong client, string manifest, string module, string expected, string suffix = null)
         {
-            string reported = VersionOf(manifest, module);
+            string entry = EntryOf(manifest, module);
+            if (suffix != null && entry != expected + suffix)
+                return null;
+            string reported = VersionPart(entry);
             if (client != _localId || reported != expected)
                 return reported;
             return Chainloader.PluginInfos.TryGetValue(module, out var plugin) ? ReportedVersion(module, plugin) : null;
@@ -492,9 +501,18 @@ internal static class LobbySync
             return null;
         var metadata = plugin.Metadata;
         if (metadata?.GUID != id || (!id.StartsWith(Prefix, StringComparison.Ordinal) &&
-            !Roles.Owns(id) && !instance.GetType().IsDefined(typeof(LobbyModuleAttribute), inherit: false)))
+            !Roles.Owns(id) && !Tasks.Owns(id) && !instance.GetType().IsDefined(typeof(LobbyModuleAttribute), inherit: false)))
             return null;
         return metadata.Version?.ToString();
+    }
+
+    // 同号冲突已从 Tasks.All 排除。按原名排序，避免登记顺序或截短的 GameGoal 影响比对。
+    private static string TaskSuffix(string id)
+    {
+        if (!Tasks.Owns(id))
+            return null;
+        var names = Tasks.All.Where(task => task.Guid == id).Select(task => task.Name).OrderBy(name => name, StringComparer.Ordinal);
+        return "+t" + Role.Hash(string.Join("|", names)).ToString("x16", CultureInfo.InvariantCulture);
     }
 
     private static string Manifest()
@@ -506,7 +524,7 @@ internal static class LobbySync
             string version = ReportedVersion(pair.Key, pair.Value);
             if (version == null)
                 continue;
-            string row = pair.Key + "=" + version;
+            string row = pair.Key + "=" + version + TaskSuffix(pair.Key);
             modules.Add((pair.Key, row));
             bytes += row.Length + 1;
         }
@@ -520,7 +538,15 @@ internal static class LobbySync
         return modules.Exists(item => item.Id == Panel.Id) ? string.Join("|", modules.ConvertAll(item => item.Text)) : "";
     }
 
-    internal static string VersionOf(string manifest, string id)
+    internal static string VersionOf(string manifest, string id) => VersionPart(EntryOf(manifest, id));
+
+    internal static string VersionPart(string entry)
+    {
+        int plus = entry?.IndexOf('+') ?? -1;
+        return plus < 0 ? entry : entry.Substring(0, plus);
+    }
+
+    internal static string EntryOf(string manifest, string id)
     {
         if (manifest == null)
             return null;
@@ -542,10 +568,19 @@ internal static class LobbySync
             if (split <= 0)
                 return false;
             string id = item.Substring(0, split);
-            string version = item.Substring(split + 1);
+            string entry = item.Substring(split + 1);
+            string version = VersionPart(entry);
             if (!RoleCheck.ValidGuid(id) || string.CompareOrdinal(previous, id) >= 0 ||
                 !Version.TryParse(version, out var number) || number.ToString() != version)
                 return false;
+            if (entry != version)
+            {
+                if (entry.Length != version.Length + 18 || entry[version.Length + 1] != 't')
+                    return false;
+                for (int i = version.Length + 2; i < entry.Length; i++)
+                    if (entry[i] is not (>= '0' and <= '9' or >= 'a' and <= 'f'))
+                        return false;
+            }
             api |= id == Panel.Id;
             previous = id;
         }

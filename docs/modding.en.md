@@ -4,10 +4,10 @@
 
 Rat Lab is an unofficial BepInEx mod for Rat Game. This page is for people who know a little C#, have used BepInEx mods and have never seen this project. Work from top to bottom. Get a sample running first, then turn it into your own mod.
 
-- **What works today.** Write a plugin that reacts to round start, rat taunts and round end. Add a settings page or nest it under another mod’s tab. Register new rat roles and chef styles.
-- **What the public API doesn’t cover.** Registering maps in the multiplayer menu, changing the role draw or adding new tasks. See [Section 6](#6-what-is-not-possible-yet).
+- **What works today.** React to round start, rat taunts and round end. Add a settings page or nest it under another mod’s tab. Register new rat roles, chef styles or [individual restaurant tasks](#add-a-restaurant-task).
+- **What the public API doesn’t cover.** Registering maps in the multiplayer menu or changing the role draw. See [Section 6](#6-what-is-not-possible-yet).
 
-This guide follows the local 1.0.0 release candidate. The repository includes five sample plugins (TeaBreak, PepperRat, BellChef, VehicleBase and CheeseCart). The examples have yet to be tested across PCs. The linked reference pages are in Chinese.
+This guide follows the local 1.0.0 release candidate. The repository includes six sample plugins (TeaBreak, PepperRat, BellChef, BringALight, VehicleBase and CheeseCart). The examples have yet to be tested across PCs. The linked reference pages are in Chinese.
 
 ## 1. Set up
 
@@ -109,7 +109,7 @@ For more controls, subpages and text in two languages, see the [settings referen
 
 ## 3. Multiplayer
 
-Everyone needs the same version of all five Rat Lab plugins. Your plugin is different. **Nobody is stopped from playing if they don't have it.** The round starts anyway.
+Everyone needs the same version of all five Rat Lab plugins. The table below covers the event plugin from Section 2. A missing copy won’t block the round. Plugins that register roles or [tasks](#add-a-restaurant-task) report their versions automatically. The task draw also checks which tasks each PC registered.
 
 | Who has your plugin | What happens |
 | --- | --- |
@@ -119,7 +119,7 @@ Everyone needs the same version of all five Rat Lab plugins. Your plugin is diff
 
 **What `[LobbyModule]` does.** Put it on your plugin class. Each player who has the plugin then reports its GUID and version to the host on entering the lobby, and everyone can see it under **F8 → Players**. It doesn't install anything for anyone and doesn't keep anyone out. Leave it off if your plugin only matters on the host, only adds a settings page or only changes your own screen. Each player's list holds 2 KiB, shared by all mods. Entries that don't fit are dropped and count as missing.
 
-**How to check versions.** If your mod only works when everyone has it, add `[LobbyModule]` to the class, check once in `OnStarted` and keep the answer.
+**How to check versions.** If your event plugin needs everyone to have it, add `[LobbyModule]` to the class, check once in `OnStarted` and keep the answer.
 
 ~~~csharp
 string issue = Panel.MatchVersionIssue(Id, Version);
@@ -215,6 +215,43 @@ Non-role plugins can still cooperate with roles and split into a base plugin plu
   2. Native chef grabs (`Capture.PickUp`) do not automatically avoid `Situation.Away` bodies; a vehicle or mini-game plugin that leaves the body in-world must move or disable its pickup collider, or dismount on grab (as `VehicleBase` does in `Update()`).
 - **Nest add-on settings under the base plugin's F8 tab.** Build and install the base DLL first, then compile the add-on referencing it and register its page with `Panel.RegisterOptions(Id, Text, "title", DrawPage, BasePlugin.Id)` (`VehicleBasePlugin.Id` in Cheese Cart). Once an add-on registers under the base plugin, the base promotes to its own top-level F8 tab listing the base and its add-ons on the left, while each plugin keeps its own `.cfg`.
 
+## Add a restaurant task
+
+Rat Lab includes **seven extra tasks**. [Bring a Light Home](../examples/BringALight/README.md#how-it-works) is a separate sample plugin. Copy the entire [BringALight](../examples/BringALight) folder outside the repository and build [BringALight.csproj](../examples/BringALight/BringALight.csproj) using the paths from Section 1. Everyone installs the same `Example.BringALight.dll` in `BepInEx\plugins\` and restarts the game.
+
+**1. Get into the draw**
+
+Host a restaurant Versus lobby. Enable **F8 → Match → Task variants** and **Tasks → More tasks**. The seven built-in switches stay on the Tasks tab. Find plugin tasks under **More → Roles & Tasks**. Each switch defaults to on and lives in the author’s own configuration file. For this example, look for `Enabled` under `[Task.bring-light]` in `BepInEx/config/example.bringalight.cfg`.
+
+Register on every PC. Registration handles the lobby report, so you can omit `[LobbyModule]`. The host checks [each plugin’s version and registered task names](protocol.md#外部任务编号). A missing report, a version mismatch or a different set of task names under the same version excludes only that plugin’s tasks. Register the same tasks everywhere and let the host choose which ones to enable. Enabled tasks that pass the scene check enter the draw. A selected task replaces an available slot and leaves the star count unchanged.
+
+**2. Register the task**
+
+Keep the API dependency from Section 1 and check that your copy of `RatLab.API.dll` includes the task API. The [sample plugin](../examples/BringALight/BringALightPlugin.cs) calls [`Tasks.Register`](../src/RatLab.API/Tasks.cs) in `Awake`, saves the returned `IDisposable` in the plugin’s `_registration` field and calls `_registration?.Dispose()` in `OnDestroy`.
+
+~~~csharp
+var words = new TextTable(typeof(BringALightPlugin), "bringlight");
+_registration = Tasks.Register(this, new TaskInfo("bring-light", words)
+{
+    Logic = () => new BringALight(),
+    CanOffer = BringALight.CanOffer,
+    Location = Location.Multiple,
+    Nearest = Nearest
+});
+~~~
+
+- **Identity and text.** The plugin GUID and task name determine the task ID. Keep both stable after release. Use a unique name within your plugin, 1–63 characters drawn from `a-z`, `0-9` and hyphens. The [text table](../examples/BringALight/Text/bringlight.tsv) needs a title (`bring-light`), instructions (`bring-light.detail`) and a completion message (`bring-light.complete`). Each nonempty translation of the completion message must include `{0}` for the player’s name.
+- **Eligibility.** Registration copies [`TaskInfo`](../src/RatLab.API/TaskInfo.cs). The host calls the optional `CanOffer` before the draw. Inspect the scene without changing it. This sample checks for an unheld lighter a rat can pick up.
+- **Mutually exclusive tasks.** When tasks compete for the same base-game item, use its `ItemId` as the group name, for example `ExclusiveGroups = new[] { "lighter" }`. For tasks competing for fire sources, share `ratlab.fire` with **Relight the candles** and **Burn napkins**. Tasks sharing any group cannot be drawn together, even in reserve slots. Group names are case-sensitive and follow the same character and length limits as plugin GUIDs. This sample only moves a lighter. Players can still use it afterward, so it needs no exclusive group.
+- **Finding targets.** This sample uses `Location.Multiple` for targets in several places. Each PC may call `Nearest` every frame. To avoid scanning the entire scene each time, the sample refreshes its local list of lighters at most once per second. Each call rechecks positions and availability, returning the usable lighter closest to the observer or `null` if none is available. The sample clears the cache when the scene or plugin unloads.
+- **Event-driven progress.** The host calls the required `Logic` factory only for a selected task, creating a fresh [`TaskLogic`](../src/RatLab.API/TaskLogic.cs) for the round. The task may still be in reserve. If you subscribe to game events, check the protected `CanProgress` property at the start of each handler with `if (!CanProgress) return;`. Count progress only while the task is revealed, unlocked and unfinished.
+- **Completion.** Once the task is revealed and unlocked, the host polls `TryComplete(game, out completedBy)` in `ServiceTask.Tick`, outside the game’s scoring loop. Return `false` until the task is done, then set the actual finisher and return `true`. Rat Lab remembers the first success. The game reads that result, deducts the star and awards credit. Avoid changing the score or querying the current goal list inside the callback.
+- **Cleanup.** The host disposes of the rule after the game confirms completion, including when the tarot card **The World** completes the task. If `TryComplete` throws while the task is unfinished, the host restores the original task in that slot without deducting a star or awarding points. Replacement and round exit also release the rule. Use `TaskLogic.Dispose()` to unsubscribe, remove temporary objects and clear round state. See the [task API reference](api.md#单任务接口).
+
+**3. Try it as a guest**
+
+Wait for the task to appear. Return empty-handed and check that it stays open. Then have a guest pick up a lighter outside the nest and carry it home. **Hold on until the completion message appears.** The host must see the same rat carrying the same lighter outside the nest and then inside. Check the completion message on both PCs, the star deduction and the guest’s score. This example uses the game’s synchronized item ownership. Your plugin must [send its own messages](#3-multiplayer) for custom state, progress updates and effects.
+
 <a id="4-make-a-map"></a>
 <a id="5-make-a-map"></a>
 
@@ -234,7 +271,7 @@ The first release has no map loader, scene snapshot API or drawing importer. Mul
 | --- | --- | --- |
 | Add a map to the multiplayer menu | `RatLab.Rooms` has no public map registration API | To contribute a built-in layout, see the [development guide](adding-content.md) |
 | Change how roles are drawn | The draw is internal code | The host chooses eligible roles under **F8 → Rats** and **Chef**, and can toggle **Roles for all** under **Match → Versus roles** |
-| Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
+| Replace every goal through `Tasks.Register` | Registration adds a candidate to the draw | To manage the entire set of goals, keep using [`IGoalOverride`](api.md#谁接管本局任务). Rat Lab pauses its roles and task variants for that round |
 
 If something you need is missing, open an issue after the repository is public and describe the effect you want.
 

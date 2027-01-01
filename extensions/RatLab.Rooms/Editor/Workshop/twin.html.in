@@ -71,7 +71,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:2px 5px;background:va
       <p id="detail"></p>
     </article>
   </section>
-  <footer><p id="load"></p><div class="keys" id="keys"></div></footer>
+  <footer><p id="load"></p></footer>
 </main>
 <script id="routes">
 "use strict";
@@ -83,9 +83,8 @@ const cn = {
   heads:["铃在北端，选哪条走廊？","水槽前还可以改道","近路快两格","看厨师守哪一边"],
   choices:["从 E2 钻洞能甩开跟来的厨师。厨师若已在 E2 等你，就走北廊，路程一样长。","穿 C2 的洞后，留意 D3 的动静。E3 有人时，从 D3 向南进 D4，走普通门到水槽，仍是六格。","铃响后，沿 E 列从北到南穿过两个鼠洞。厨师进不了洞，可以沿 F 列绕到水槽，也能提前守在中间的 E2。","从 E2 进 F2 再南下，或沿第三排从西面靠近 F3。厨师守在一侧时，就从另一侧进。"],
   routes:[["内廊穿洞","北边绕行"],["中央切入","南边外廊"],["老鼠穿洞","厨师绕笼"],["从北边进","从西边进"]],
-  notes:["E1 在 C 区。面向北墙跳上矮桌，按原版提示重复敲响服务铃。","E4 在 H 区。面向南墙，先从西侧踩上矮凳，再跳上台面，打开水阀并等水溢出。","两条线可反向走。先开水再赴铃位，可以利用水槽蓄水的时间。格数表示相邻格之间的移动次数，未计跳跃和操作。","这是鼠笼的路线练习。单人场可按 V 切厨师，从 F3 经 F2 去 E2 抓陪练鼠，再原路送回。"],
-  count:n=>n+" 格", load:"全员安装同一份完整包。选原版餐厅对抗，2～4 人含一名真人厨师。房主按 F8，打开“地图”页。“地图来源”选“自制地图”，“拼房地图”选“双闸回廊”。挑战期间不分职业，固定两项任务，切回餐厅后沿用原设置。改图后，由房主放到 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>，改选“房主自带图”。单人练习另用 <code>Layouts/Practice.room</code>。",
-  controls:["读图","重练","放大地图","显隐地图","切换角色","随机地图"]
+  notes:["E1 在 C 区。面向北墙跳上矮桌，按原版提示重复敲响服务铃。","E4 在 H 区。面向南墙，先从西侧踩上矮凳，再跳上台面，打开水阀并等水溢出。","两条线可反向走。先开水再赴铃位，可以利用水槽蓄水的时间。格数表示相邻格之间的移动次数，未计跳跃和操作。","从 F3 经 F2 去 E2，再沿原路回笼，检查途中有无鼠洞。"],
+  count:n=>n+" 格", load:"离线原型。当前五插件版不支持自制地图。"
 };
 const en = {
   title:"Twin Locks", alt:"简体中文", subtitle:"Start at A2. Ring the service bell repeatedly and overflow the sink. Try opening the tap first to make the most of the filling time.",
@@ -93,9 +92,8 @@ const en = {
   heads:["Two ways to the bell","One last turn before the sink","A two-cell lead","Which way is the chef facing?"],
   choices:["Take the hole at E2 to shake a pursuer. If the chef is already waiting at E2, use the north hall. The two routes are equally short.","Slip through at C2, then check E3 from D3. If the chef is guarding the hole, turn south at D3 and use the door at D4 instead. The trip still takes six moves.","Follow column E through both rat holes. The chef has to go around via F3, but can also wait in the middle at E2.","Turn south at F2 to reach the cage from the north, or take the third row in from the west. If the chef guards one approach, try the other."],
   routes:[["Inner hall and hole","North hall"],["Middle crossing","South hall"],["Rat shortcut","Chef detour"],["From the north","From the west"]],
-  notes:["E1 is in Zone C. Face north and jump onto the low table. Follow the game prompt to ring the bell repeatedly.","E4 is in Zone H. Face south. Jump onto the stool on the west side, then onto the counter. Turn on the tap and wait for the water to overflow.","Try the reverse trip while the sink fills. One move crosses one cell boundary. Jumps and interactions take extra time.","Practice the cage route solo. Press V to play as the chef. Walk from F3 via F2 to E2, pick up the training rat and carry it back."],
-  count:n=>n+" moves", load:"Everyone installs the same full package. Choose Restaurant Versus for 2–4 players, including one human chef. The host presses F8, opens the Maps tab and sets Map source to Custom maps and Room map to Twin Locks. Challenges use two fixed tasks and no roles. Your restaurant settings stay saved. For an edited map, the host saves <code>BepInEx/config/RatLab/Layouts/Practice.room</code> and selects Host drawing. Solo practice reads <code>Layouts/Practice.room</code>.",
-  controls:["Read map","Restart","Expand map","Toggle map","Switch role","Random map"]
+  notes:["E1 is in Zone C. Face north and jump onto the low table. Follow the game prompt to ring the bell repeatedly.","E4 is in Zone H. Face south. Jump onto the stool on the west side, then onto the counter. Turn on the tap and wait for the water to overflow.","Try the reverse trip while the sink fills. One move crosses one cell boundary. Jumps and interactions take extra time.","Trace F3 via F2 to E2 and back. Check the route for rat holes."],
+  count:n=>n+" moves", load:"Offline prototype. The current five-plugin release does not support custom maps."
 };
 // 从浏览器语言起步，除中文以外都用英文。
 let lang = /^zh\b/i.test(navigator.language) ? cn : en, pick = 2;
@@ -113,7 +111,6 @@ function render(){
   $("headline").textContent=lang.heads[pick]; $("choice").textContent=lang.choices[pick]; $("detail").textContent=lang.notes[pick];
   paths[pick].forEach((p,r)=>$(r?"second":"first").innerHTML='<div class="top"><b>'+lang.routes[pick][r]+'</b><span class="count">'+lang.count(p.length-1)+'</span></div><div class="path">'+p.join(" → ")+'</div>');
   $("load").innerHTML=lang.load;
-  $("keys").innerHTML=["&#92;","R","Tab","Y","V","G"].map((key,i)=>'<span><kbd>'+key+'</kbd> '+lang.controls[i]+'</span>').join("");
   renderMap();
 }
 $("language").onclick=()=>{lang=lang===cn?en:cn;render()};

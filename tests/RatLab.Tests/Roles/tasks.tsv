@@ -1,0 +1,26 @@
+key	English	French	Chinese (Simplified)
+teatime	Tea time	Goûter	下午茶
+teatime.detail	Take the cup to the counter	Apporter la tasse au comptoir	把茶杯送到柜台
+teatime.complete	{0} served tea		{0} 送来了茶
+coffee	Coffee break	Pause café	咖啡时间
+coffee.detail	Bring coffee to the table	Apporter le café à table	把咖啡送到桌上
+coffee.complete	{0} served coffee	{0} a servi le café	{0} 送来了咖啡
+tray-24fo6j	Tea tray	Plateau de thé	茶盘
+tray-24fo6j.detail	Bring the tea tray to the bar	Apporter le plateau de thé au bar	把茶盘送到吧台
+tray-24fo6j.complete	{0} delivered the tea tray	{0} a livré le plateau de thé	{0} 送来了茶盘
+tray-4knjwu	Coffee tray	Plateau de café	咖啡托盘
+tray-4knjwu.detail	Bring the coffee tray to the kitchen	Apporter le plateau de café à la cuisine	把咖啡托盘送到厨房
+tray-4knjwu.complete	{0} delivered the coffee tray	{0} a livré le plateau de café	{0} 送来了咖啡托盘
+missing-detail	No instructions	Sans instructions	缺少说明
+missing-detail.complete	{0} finished	{0} a terminé	{0} 完成了
+missing-complete	No result	Sans résultat	缺少结果
+missing-complete.detail	Touch the cup	Toucher la tasse	碰茶杯
+unknown	Unknown argument	Argument inconnu	未知参数
+unknown.detail	Take the spoon	Prendre la cuillère	拿勺子
+unknown.complete	{0} took the spoon	{0} a pris la cuillère	{1} 拿了勺子
+escaped	Escaped name	Nom échappé	名字被转义
+escaped.detail	Pick up the bowl	Prendre le bol	拿起碗
+escaped.complete	{0} took the bowl	{{0}} a pris le bol	{0} 拿起了碗
+unnamed	Missing name	Nom manquant	漏写玩家
+unnamed.detail	Serve coffee	Servir du café	送咖啡
+unnamed.complete	Coffee served	{0} a servi le café	{0} 送来了咖啡

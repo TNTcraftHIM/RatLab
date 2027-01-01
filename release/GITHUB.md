@@ -22,7 +22,7 @@ Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/
 
 Everyone in the lobby needs the same version. Download `RatLab-v1.0.0-WithMaps.zip` below and follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins. In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
 
-If you use a mod manager, update through it and skip the manual install. Before a manual upgrade, close the game and back up your settings. Move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder, including any `RatLab.dll` or `RatLab.Multiplayer.dll`. Install all five DLLs from the same package, one copy of each. If you used the old Multiplayer plugin, set your player limit again after upgrading.
+If you use a mod manager, update through it and skip the manual install. Before a manual upgrade, close the game and back up your settings. Move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder, including `RatLab.dll`, `RatLab.Multiplayer.dll` and any `RatLab.MapLoader.dll` left by a six-plugin test build. Install all five DLLs from the same package, one copy of each. If you used the old Multiplayer plugin, set your player limit again after upgrading.
 
 Already installed BepInEx 5.4.23.5 for Windows x64 manually? Copy just the five DLLs from `BepInEx/plugins/` into the matching folder. If you replace the loader, back up any custom `doorstop_config.ini` first.
 
@@ -76,7 +76,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v1.0.0-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
 
-用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，备份设置，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外，包括 `RatLab.dll` 和 `RatLab.Multiplayer.dll`。再换上同一份包里的五个 DLL，每个只留一份。用过旧版独立人数插件的，升级后记得重新设置人数上限。
+用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，备份设置，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外，包括 `RatLab.dll`、`RatLab.Multiplayer.dll` 和六插件试玩包留下的 `RatLab.MapLoader.dll`。再换上同一份包里的五个 DLL，每个只留一份。用过旧版独立人数插件的，升级后记得重新设置人数上限。
 
 已经手装 BepInEx 5.4.23.5 Windows x64 的，只需把包内 `BepInEx/plugins/` 下的五个 DLL 复制到游戏的同名目录。要覆盖加载器时，先备份改过的 `doorstop_config.ini`。
 

@@ -32,7 +32,7 @@ for (const [key,row] of Object.entries(copy)) {
 const markup = html.split('<script id="model">')[0].replace(/<style>[\s\S]*?<\/style>/,"");
 const bare = markup.replace(/<[^>]+>/g,"\n").replaceAll("&emsp;"," ").split("\n").map(line => line.trim()).filter(Boolean);
 assert.deepEqual([...new Set(bare)],["Rat Lab","中文","English","→","E1","F1","D4","E4","Layouts/Practice.room",
-  "BepInEx/config/RatLab/Layouts/Practice.room","RatLab.Rooms/1 · UTF-8"],"网页里有没进文字表的字");
+  "RatLab.Rooms/1 · UTF-8"],"网页里有没进文字表的字");
 assert.ok(!han.test(markup.replace("中文","")),"网页属性里有没进文字表的中文");
 const table = model.slice(model.indexOf("const copy = {"),model.indexOf("\n};"));
 const code = (model.replace(table,"")+view).replace(/(^|\s)\/\/.*$/gm,"");
@@ -258,41 +258,32 @@ const examplesToCheck = [
   ["ScreenedHatch","传菜窗",1,"D3-D4",4,6],
   ["SplitDining","分席厅",3,"C2-D2",6,8]
 ];
-assert.match(html,/BepInEx\/config\/RatLab\/Layouts\/Practice\.room/);
-// 菜单名从游戏词表读取，改名后这里会先报出过期的说明。第 1 列中文，第 2 列英文。
-const labels = new Map(["../Text/rooms.tsv","../../../src/RatLab.Advanced/Text/settings.tsv","../../Practice/Text/catalog.tsv",
-  "../../Practice/Text/lessons.tsv","../../../src/RatLab.API/Text/api.tsv"].flatMap(file =>
+assert.match(html,/Layouts\/Practice\.room/);
+// 样例、物件和独立练习的入口仍要对照现有词表。第 1 列中文，第 2 列英文。
+const labels = new Map(["../Text/rooms.tsv","../../Practice/Text/catalog.tsv","../../Practice/Text/lessons.tsv"].flatMap(file =>
   fs.readFileSync(path.join(__dirname,file),"utf8").split(/\r?\n/).map(row => [row.split("\t")[0],row.split("\t")])));
 const menu = (key, column=1) => { const row=labels.get(key); assert.ok(row?.[column],key); return row[column]; };
-// 从大厅菜单起，依次找到地图来源、自制地图和拼房地图。
-const followsMenu = (copy, column, file) => {
-  let step = 0;
-  for (const key of ["tab.maps","rooms.select","rooms.title","rooms.drawing"]) {
-    const next = copy.indexOf(menu(key,column),step);
-    assert.ok(next>=0,file+" 选图步骤缺少 "+menu(key,column));
-    step = next+menu(key,column).length;
-  }
-};
-// 编辑器和工坊可以跨版本使用。只检查玩家指引，保留 Tiled 与 .room 的格式版本。
-for (const file of ["room-editor.html","Tiled/README.md","Workshop/start.html.in","Workshop/start.txt","Workshop/start.en.txt",
-                    "Workshop/tiled.txt","Workshop/tiled.en.txt","Workshop/twin.html.in"]) {
-  const copy = file==="room-editor.html" ? html : fs.readFileSync(path.join(__dirname,file),"utf8");
-  assert.doesNotMatch(copy,/Rat Lab\s+(?:\/\s*)?v\d+|v\d+(?:\.\d+)*\s*(?:六插件包|plugins|原餐厅对抗|Restaurant Versus)|ratlab\.rooms\.\d+/i,
-    file+" 不应写死包版本或地图频道");
-  assert.doesNotMatch(copy,/双击“自制地图”|按反斜杠键|press backslash/i,file+" 应从练习菜单选自制地图");
-  if (file !== "Workshop/twin.html.in" && !file.endsWith(".en.txt"))
-    assert.match(copy,/拼房与自制 → 自制地图/,file+" 应指明自制地图的分类");
-  if (!/twin|(?<!\.en)\.txt$/.test(file))
-    assert.match(copy,/Custom maps → Your map/,file+" 的英文应指明自制地图的分类");
-}
+
+// 离线原型仍能读写原格式，但不能教玩家在五插件版联机时放图或选图。
+const offline = ["离线原型。当前五插件版不支持自制地图。",
+  "Offline prototype. The current five-plugin release does not support custom maps."];
 for (const [file, ...columns] of [["room-editor.html",1,2],["Tiled/README.md",1,2],["Workshop/README.md",1],
     ["Workshop/start.html.in",1,2],["Workshop/start.txt",1],["Workshop/start.en.txt",2],["Workshop/tiled.txt",1],
     ["Workshop/tiled.en.txt",2],["Workshop/twin.html.in",1,2],
     ["../../../examples/TwinTurns/index.html",1,2],["../../../examples/TwinTurns/README.md",1,2],
     ["../../../examples/CageFork/README.md",1,2]]) {
-  const copy = fs.readFileSync(path.join(__dirname,file),"utf8").replaceAll("&amp;","&");
-  for (const column of columns) followsMenu(copy,column,file);
-  assert.doesNotMatch(copy,/对局类型|自定义地图挑战|任务增强|原版地图增强|Match type|Custom map challenge|task enhancements/i,file+" 仍有旧菜单名");
+  const text = fs.readFileSync(path.join(__dirname,file),"utf8").replaceAll("&amp;","&");
+  for (const column of columns)
+    assert.ok(text.includes(offline[column-1]),file+" 缺少离线原型说明 "+column);
+  assert.doesNotMatch(text,/Rat Lab\s+(?:\/\s*)?v\d+|v\d+(?:\.\d+)*\s*(?:插件包|plugins|原餐厅对抗|Restaurant Versus)|ratlab\.rooms\.\d+/i,
+    file+" 不应写死包版本或地图频道");
+  assert.doesNotMatch(text,/BepInEx[\\/]config[\\/]RatLab[\\/]Layouts|房主自带图|房主带图|地图来源|拼房地图|六个?插件|\bF8\b|Host drawing|Map source|Room map|six[- ]plugins?/i,
+    file+" 仍指向已下线的联机入口");
+  assert.doesNotMatch(text,/对局类型|自定义地图挑战|任务增强|原版地图增强|Match type|Custom map challenge|task enhancements/i,file+" 仍有旧菜单名");
+  assert.doesNotMatch(text,/双击“自制地图”|按反斜杠键|press backslash/i,file+" 仍有旧练习指引");
+  if (file.startsWith("../../../examples/") || file === "room-editor.html")
+    for (const column of columns)
+      assert.ok(text.includes(menu("group.maps",column)+" → "+menu("title.practice",column)),file+" 单人说明的菜单路径过期");
 }
 // 工坊的纯文字说明中英各一份，坐标和路径要对得上。双闸路线卡的两份词表要一样全。
 for (const name of ["start","tiled"]) {
@@ -306,27 +297,21 @@ const outline = value => typeof value === "object" ? Object.entries(value).map((
 const cards = vm.runInNewContext(twin+"\n[cn,en]");
 assert.deepEqual(outline(cards[1]),outline(cards[0]),"双闸路线卡中英词条不齐");
 assert.ok(inEnglish(JSON.stringify({...cards[1],alt:""})),"双闸路线卡的英文夹了中文");
-assert.match(html,/同一份[^。<]*完整包/);
-assert.match(html,/“玩家”页[^。<]*六个插件/);
+assert.match(markup,/data-text="page.about"/, "离线用途必须在页面中可见");
+assert.deepEqual(Array.from(copy["page.about"]),offline);
 // 编辑器两种语言的房间、物件和菜单名都跟游戏词表一致。
 for (const [key,name] of [["map.Quayside","rooms.quayside"],["map.TwinLocks","rooms.twin-locks"],["map.Switchback","rooms.switchback"],
-    ["map.ScreenedHatch","title.screenedhatch"],["map.SplitDining","title.splitdining"],["tool.host","rooms.host-drawing"],
+    ["map.ScreenedHatch","title.screenedhatch"],["map.SplitDining","title.splitdining"],
     ["place.bell","map.bell"],["place.sink","map.sink"],["place.cage","map.cage"]])
   assert.deepEqual(Array.from(copy[key]),[menu(name),menu(name,2)],key+" 与游戏词表不同");
 assert.equal(copy["place.nest"][1],menu("map.nest",2));
 for (const column of [1,2]) {
   const said = key => copy[key][column-1];
-  for (const key of ["host.menu","online.menu"]) followsMenu(said(key),column,key);
-  for (const [key,...names] of [["host.menu","rooms.host-drawing"],["online.menu","rooms.host-drawing"],
-      ["online.maps","rooms.quayside","rooms.twin-locks","rooms.switchback","rooms.host-drawing"],
-      ["online.pause","host.enabled","host.tasks"],["online.install","tab.players"]])
-    for (const name of names) assert.ok(said(key).includes(menu(name,column)),key+" 缺少菜单项 "+menu(name,column));
+  for (const key of ["map.Quayside","map.TwinLocks","map.Switchback","map.ScreenedHatch","map.SplitDining"])
+    assert.ok(said("online.maps").includes(said(key)),"离线说明缺少样例 "+key);
   assert.ok(said("solo.load").includes(menu("group.maps",column)+" → "+menu("title.practice",column)),"单人说明的菜单路径过期");
 }
-assert.match(copy["online.install"][1],/same full package.*all six plugins/);
-assert.match(html,new RegExp(`进入挑战后[^。]*暂停[^。]*${menu("host.enabled")}[^。]*${menu("host.tasks")}`));
-assert.doesNotMatch(html,/(?:关闭|关掉)[^。<]*职业对抗/,"挑战直接选图，保留餐厅预设");
-assert.doesNotMatch(html,/仅供单人练习|快捷方式旁|[a-z]+:\/\/localhost/i);
+assert.doesNotMatch(html,/快捷方式旁|[a-z]+:\/\/localhost/i);
 const options = html.split('id="example"')[1].split("</select>")[0];
 assert.deepEqual([...options.matchAll(/<option value="([a-zA-Z]+)" data-text="([^"]+)">/g)].map(([,key,name])=>[key,copy[name][0]]),
   examplesToCheck.map(([key,title])=>[key,title]));
@@ -424,7 +409,7 @@ async function exerciseExamples() {
     assert.match(n.notice.textContent,/练习副本/);
     n.hostGuide.click();
     n.export.click();
-    assert.match(n.notice.textContent,/BepInEx\/config\/RatLab\/Layouts/);
+    assert.match(n.notice.textContent,/导入地图/);
     assert.equal(saved().download,"Practice.room");
     assert.equal(await saved().blob.text(),exportRoom(source));
     n.tiled.click();
@@ -627,7 +612,7 @@ async function exerciseLanguages() {
   n.en.onchange();
   assert.equal(n.notice.textContent,"Import failed. The first line must be RatLab.Rooms/1. Your current map is unchanged.");
   assert.equal(n.notice.className,"error");
-  assert.equal(n.source.textContent,"Quayside · Built in");
+  assert.equal(n.source.textContent,"Quayside · Editor sample");
   assert.equal(n.steps.textContent,"Sink → Bell · No guard: 5 moves · Guarded: 7 moves · Chef back to the cage: 2 moves");
   assert.equal(n.textResult.textContent,copy["data.pending"][1]);
   assert.deepEqual([n.data.value,n.guard.value,n.undo.disabled],["x",guard,true]);

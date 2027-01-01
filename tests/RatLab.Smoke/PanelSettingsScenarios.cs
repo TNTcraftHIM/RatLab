@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using BepInEx;
+using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using RatLab.Advanced;
 using RatLab.API;
+using Unity.Netcode;
 
 internal static partial class Scenarios
 {
@@ -258,6 +261,7 @@ internal static partial class Scenarios
                 UiProbe.Footer == null && !UiProbe.FooterPin,
                 "the Match tab reset restores cage timing and clears all board changes");
             CheckRepeatPreviewLanguage(text);
+            CheckExternalTaskOptions(text);
         }
         finally
         {
@@ -269,6 +273,104 @@ internal static partial class Scenarios
                 Draw();
             }
         }
+    }
+
+    private static void CheckExternalTaskOptions(TextTable text)
+    {
+        const string id = "example.task-options", name = "bring-light";
+        var author = new BaseUnityPlugin();
+        author.Info = new PluginInfo { Instance = author, Metadata = new BepInPlugin(id, "Task options", "1.0.0") };
+        var words = new TextTable(typeof(Scenarios), "external-smoke");
+        var previous = NetworkManager.Singleton;
+        var language = SokLoc.instance.CurrentLanguage;
+        float now = UnityEngine.Time.time;
+        var builtIn = new[] { "GoalOvens", "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight", "GoalFlour", "GoalNapkins" }
+            .Select(MatchOption).ToArray();
+        try
+        {
+            using var registration = Tasks.Register(author, new TaskInfo(name, words) { Logic = () => new LanternTask() });
+            var enabled = (ConfigEntry<bool>)author.Config.Items[("Task." + name, "Enabled")];
+            OpenTab("tasks");
+            CheckTaskOrder();
+            Require(UiProbe.Notes.Contains(text.Format("pool.total", 8, 8)), "registered tasks join the seven pool switches");
+            Require(Draw(text["host.expanded-goals"]), "switch off the shared task pool");
+            OpenTab("more");
+            Require(UiProbe.Faded.Contains(words[name]) && UiProbe.Notes.Contains(text["pool.enable"]) && enabled.Value,
+                "a disabled pool explains the inactive switch and preserves the author's preset");
+            OpenTab("tasks");
+            Require(Draw(text["host.expanded-goals"]), "reopen the shared task pool");
+            foreach (var goal in builtIn)
+                goal.Value = false;
+            Recount();
+            Require(UiProbe.Notes.Contains(text.Format("pool.total", 1, 8)), "an external task can be the only selection");
+            OpenTab("more");
+            Require(UiProbe.Pane == text["page.advanced"] && UiProbe.Notes.Contains(words[name + ".detail"]) &&
+                !UiProbe.Buttons.Contains(BoardText["board.reset"]) && Draw(words[name]) && !enabled.Value,
+                "the external switch edits the author's config and ignores pins on the Tasks sheet");
+            OpenTab("tasks");
+            Require(UiProbe.Notes.Contains(text.Format("pool.total", 0, 8)), "the last switch can be turned off");
+            OpenTab("more");
+            ResetEntry();
+            Require(enabled.Value && builtIn.All(goal => !goal.Value), "resetting the task add-on leaves built-in choices alone");
+
+            // Separate simulated connections so the language check leaves the original lobby's transport untouched.
+            Chainloader.PluginInfos.Add(id, author.Info);
+            var host = NetworkManager.Singleton = new NetworkManager { IsHost = true };
+            for (ulong seat = 0; seat <= 5; seat++)
+                host.ConnectedClients.Add(seat, new object());
+            Draw();
+            for (ulong seat = 1; seat <= 4; seat++)
+                ReportModules(host, seat, LobbySync.Local);
+            const string extra = "|zz.guest-only=1.0.0+t0123456789abcdef";
+            ReportModules(host, 5, LobbySync.Local + extra);
+            UnityEngine.Time.time += .5f;
+            OpenTab("players");
+            string player = BoardText.Format("lobby.player", 6);
+            Pick(player);
+            Require(!UiProbe.StatusAlert && UiProbe.Status.EndsWith(BoardText["lobby.match"]) &&
+                UiProbe.Marks[player] == "Ok" && UiProbe.Notes.Contains("zz.guest-only    1.0.0 · " + BoardText["lobby.extra"]),
+                "a guest-only task is listed in details without raising a roster or footer alert");
+            var packet = host.CustomMessagingManager.Sent.Last(m => m.Id == 1).Bytes;
+            string withoutTask = LobbySync.Local.Replace(id + "=" + LobbySync.EntryOf(LobbySync.Local, id), id + "=1.0.0");
+            ReportModules(host, 5, withoutTask + extra);
+            UnityEngine.Time.time += .5f;
+            Draw();
+            Require(UiProbe.StatusAlert && UiProbe.Marks[player] == "Alert" &&
+                UiProbe.Notes.Contains(BoardText["lobby.task-mismatch"] + " " + id),
+                "an extra task cannot mask a missing registration on a shared plugin");
+            enabled.Value = false;
+            int saves = author.Config.Saves;
+            var guest = NetworkManager.Singleton = new NetworkManager { LocalClientId = 1 };
+            GameCanvas.instance.SetScreen<GameScreen>();
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            Array.Copy(guest.CustomMessagingManager.Sent.Single().Bytes, 1, packet, 1, sizeof(uint));
+            guest.CustomMessagingManager.Inject(0, packet, TestProtocol.Lobby);
+            PressF8();
+            OpenTab("tasks");
+            Require(UiProbe.Notes.Contains(text.Format("pool.total", 1, 8)), "the guest count uses the host's switches");
+            OpenTab("more");
+            Require(Panel.ReadOnly && UiProbe.Toggles[words[name]] && UiProbe.Notes.Contains(words[name + ".detail"]) &&
+                !Draw(words[name]) && !enabled.Value && author.Config.Saves == saves,
+                "the guest reads the translated host choice and cannot change the local preset");
+            registration.Dispose();
+            Draw();
+            Require(UiProbe.Toggles.ContainsKey("点亮餐厅") && UiProbe.Notes.Contains("把灯送到餐厅。"),
+                "unregistering a task restores the host text without another packet");
+            PressF8();
+        }
+        finally
+        {
+            Chainloader.PluginInfos.Remove(id);
+            foreach (var goal in builtIn)
+                goal.Value = true;
+            SokLoc.instance.CurrentLanguage = language;
+            NetworkManager.Singleton = previous;
+            EnterLobby(now);
+        }
+        OpenTab("tasks");
+        CheckTaskOrder();
+        Require(!UiProbe.Tabs.Contains(BoardText["tab.more"]), "no extra tab remains when the last task unregisters");
     }
 
     // Independent page contract. The harness uses actual settings captions, then

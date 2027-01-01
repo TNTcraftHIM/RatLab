@@ -2,7 +2,7 @@
 
 [Practice.room](Practice.room) · `RatLab.Rooms/1` · UTF-8 · 168 字节 / bytes · [English](#english)
 
-供 2～4 人玩的小地图，含一名真人厨师。鼠队要连续敲响服务铃，并让水槽溢水，先做哪件都行。铃和水槽之间左右各有一个鼠洞，老鼠可以从一边去、从另一边回，厨师得猜它走哪边。
+**离线原型。当前五插件版不支持自制地图。** 这张图用来比较敲铃和开水阀的路线。铃和水槽之间左右各有一个鼠洞，老鼠可以从一边去、从另一边回，厨师得猜它走哪边。
 
 <img src="plan.zh-CN.svg" width="480" height="336" alt="双折的平面图。鼠窝在 A2，鼠笼在 F3，服务铃在 E1，水槽在 E4">
 
@@ -24,14 +24,13 @@
 
 ## 载入地图
 
-在 GitHub 打开 [Practice.room](Practice.room) 的页面，点右上角的 Download raw file 下载。先备份同名旧图。练习和联机各读一份文件。
+在 GitHub 打开 [Practice.room](Practice.room) 的页面，点右上角的 Download raw file 下载。在[离线编辑器](../../extensions/RatLab.Rooms/Editor/room-editor.html)里点「导入地图」打开它，即可试守。
 
-- **单人**　把图放到练习副本的 `Layouts/Practice.room`。双击 **进入练习房**，选 **拼房与自制 → 自制地图**。
-- **联机**　全员装同一版的六个插件，选餐厅真人单厨对抗。只需房主把图放到游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。大厅按 **F8 → 地图**，将「地图来源」设为「自制地图」，「拼房地图」设为「房主自带图」。每局开局读取一次。
+如果有[独立练习副本](../../extensions/Practice/README.md#拼房与自制)，先备份其中的 `Layouts/Practice.room`，再替换为这份图纸。按 **H → 拼房与自制 → 自制地图** 读图。
 
 ## English
 
-A small map for 2–4 players, including one human chef. Ring the service bell repeatedly and overflow the sink, in either order. There is a rat hole on each side between the bell and the sink, so a rat can go up one side and come back down the other. The chef has to guess which.
+**Offline prototype. The current five-plugin release does not support custom maps.** Compare routes between the bell and the sink. A rat hole on each side lets the rat go up one way and back down the other. The chef has to guess which.
 
 <img src="plan.svg" width="480" height="336" alt="Floor plan of Twin Turns. Nest at A2, cage at F3, bell at E1, sink at E4">
 
@@ -51,7 +50,6 @@ Moves count cell crossings only. Jumping, using the tap and grabbing rats take e
 
 ### Load the map
 
-Open the [Practice.room](Practice.room) page on GitHub and press “Download raw file” at the top right. Back up any existing file first. Solo practice and multiplayer use separate copies.
+On GitHub, open [Practice.room](Practice.room) and press “Download raw file” at the top right. Use **Import map** in the [offline editor](../../extensions/RatLab.Rooms/Editor/room-editor.html) to test a guarded door.
 
-- **Solo.** Save the map as `Layouts/Practice.room` in the practice copy. Open **进入练习房** and choose **Custom maps → Your map**.
-- **Multiplayer.** Everyone needs the same version of all six plugins. Choose Restaurant Versus with one human chef. Only the host needs the file at `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder. In the lobby, open **F8 → Maps**. Set **Map source** to **Custom maps** and **Room map** to **Host drawing**. The host reads the file at the start of each round.
+If you have a [separate practice build](../../extensions/Practice/README.md#rescue-tasks-and-custom-maps), back up its `Layouts/Practice.room`, replace it with this file, then press **H → Custom maps → Your map**.

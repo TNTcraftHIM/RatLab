@@ -8,8 +8,21 @@ namespace UnityEngine
     public static class Debug
     {
         public static Action<Exception> RoundError;
+        public static Action<Exception> TaskError;
+        public static Action TaskSkipped;
+        public static void Log(object message)
+        {
+            if (TaskSkipped == null || message as string != "[RatLab] Task example.lantern.bring-light skipped because the installed task sets do not match.")
+                throw new InvalidOperationException($"Unexpected Unity log: {message}");
+            TaskSkipped();
+        }
         public static void LogException(Exception error)
         {
+            if (TaskError != null && error.Message == "[RatLab] Task example.lantern.bring-light failed in TryComplete.")
+            {
+                TaskError(error);
+                return;
+            }
             if (RoundError == null || !error.Message.StartsWith("[RatLab] Round.", StringComparison.Ordinal))
                 throw new InvalidOperationException("Unexpected Unity exception", error);
             RoundError(error);
