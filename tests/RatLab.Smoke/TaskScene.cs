@@ -178,7 +178,8 @@ namespace Unity.Netcode
             if (!destroyWithScene || !Child.IsServer || Child.IsSpawned || Child is not PickUpInteractable { Paper: { } tag })
                 throw new InvalidOperationException("Expected a new server-spawned paper item.");
             var spawned = Child.NetworkManager.SpawnManager.SpawnedObjects;
-            do Child.NetworkObjectId = ++_nextActor;
+            do
+                Child.NetworkObjectId = ++_nextActor;
             while (spawned.ContainsKey(Child.NetworkObjectId));
             Child.IsSpawned = Child.IsOwner = true;
             spawned.Add(Child.NetworkObjectId, this);
