@@ -17,6 +17,7 @@
 - **[Nexus Mods](https://www.nexusmods.com/ratgame/mods/10?tab=files)。** TNTcraftHIM，原条目主文件为 1.0.1，旧版在 Old files。文件预览确认七项。站点显示 Safe to use，扫描链接的 SHA-256 与本地 ZIP 相同。已核对 AI-Generated Content 和 AI Media。未从该站重新下载。
 - **[Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/)。** 团队 TNTcraftHIM，分类 Mods、AI Generated。公开页的下载和管理器链接均为 1.0.1，匿名回下载 ZIP 摘要一致。旧社区列表曾只返回 1.0.0。10:59 UTC 读取[管理器分片索引](https://thunderstore.io/c/rat-game/api/v1/package-listing-index/)，1.0.1 和依赖 `BepInEx-BepInExPack-5.4.2305` 都标为可用，插件包大小与下载件一致。
 - **管理器实测。** Windows 上的 r2modman 3.2.18 显示 `Failed to update game list`，搜索 `rat game` 未找到游戏，未进入安装步骤。首次安装遇到相同情况可用[手动安装](install.md#每台电脑装一次)。
+- **宣传片与更新日志。** 1.0.1 上线后只改页面，下载件和标签未变。Nexus Mods 的 Changelogs 已有 1.0.1 双语记录，正文中的 [YouTube 英文片](https://www.youtube.com/watch?v=ls_YkAE4UO4)已渲染为播放器。Thunderstore 的 [Changelog](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/changelog/) 单独显示 1.0.1、1.0.0 两版中英文记录，正文保留视频链接。两站都能从首屏和中文区进入 [B 站中文片](https://www.bilibili.com/video/BV1W4m3z3E41/)。已核对正文不再重复更新条目。
 - **页面。** 两站都实测顶部能展开简体中文，英文默认可见，32 张正文图片均成功加载。Thunderstore 的封面和卡片同宽。回退可取 [1.0.0 的插件包](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0)，同房全员一起更换。
 
 - **构建和验包。** `eng/check-managed.ps1` 六项目无诊断。两套 `eng/smoke.ps1` 各过八种组合。`python -B eng/verify.py` 通过 1,474 项单元测试，未跳过。`eng/check-evidence.ps1`、`eng/package.ps1 -Offline`、`eng/release_preflight.py` 和 `eng/platform_packages.py --check` 均通过。逐件读出四包的五个正式 DLL，摘要相同。三站包都不含加载器、练习房或 MapLoader。

@@ -112,6 +112,8 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 
 [center][size=3][b]Everyone in the lobby needs the same version[/b] · Windows x64 · Needs [url=https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5]BepInEx 5.4.23.5[/url] · English and 简体中文[/size][/center]
 
+[center][youtube]ls_YkAE4UO4[/youtube][/center]
+
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-2.webp[/img]
