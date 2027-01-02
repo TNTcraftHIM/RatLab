@@ -46,7 +46,7 @@ internal static class PracticeHud
 
     internal static string CurrentTitle(Course course) =>
 #if RATLAB_TRIALS
-        ContentTrial.Title ??
+        ContentTrial.Title ?? (LidarTrial.Asked && course == Course.Rescue ? LidarTrial.Title : null) ??
 #endif
         PracticeCatalog.Current?.Title ?? CourseTitle(course);
 
@@ -296,6 +296,8 @@ internal static class PracticeHud
             return NightShiftTrial.Lesson();
         if (ContentTrial.Ram)
             return RamTrial.Lesson(_taunt);
+        if (LidarTrial.Asked && course == Course.Rescue)
+            return LidarTrial.Lesson();
 #endif
         bool hunters = TrainingRules.HunterCourse(course, Session.Style);
         var (goal, hint) = Lesson(course, hunters);

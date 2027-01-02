@@ -1,0 +1,9 @@
+key	Chinese (Simplified)	English
+title	全黑餐厅 · 扫描	Pitch Black · Scanner
+goal	去厨房打开笼子，放出队友。红光是机器厨师的视线，别被照到	Reach the kitchen and open the cage. The red beams are the robot chef's eyes. Stay out of them.
+caught	被抓了，按 R 重来	Caught! Press R to try again.
+done	队友出来了！	Your team is out!
+chef	你是厨师。红色是老鼠	You are the chef. Rats show up red.
+scan	空手按住左键细扫，右键整屏扫一遍，滚轮调粗细	Empty hands: hold left mouse to scan, right mouse for a full sweep, wheel for width.
+rest	右键整屏扫描还要 {0} 秒	Full sweep ready in {0}s
+keys	L 开灯对照 · G 换边	L Lights · G Switch sides

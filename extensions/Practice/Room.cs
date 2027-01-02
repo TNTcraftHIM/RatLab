@@ -102,6 +102,10 @@ public sealed partial class Room : BaseUnityPlugin
             return;
         }
         Application.runInBackground = true;
+#if RATLAB_TRIALS
+        if (LidarTrial.Asked)
+            gameObject.AddComponent<LidarTrial>();
+#endif
         if (_checking && Application.isBatchMode && HasArg("-ratlab-lightweight"))
             Application.targetFrameRate = 60;
         Phase("等待主菜单");
@@ -380,7 +384,7 @@ public sealed partial class Room : BaseUnityPlugin
             else
                 Select(HasArg("-ratlab-puppet") ? Course.PuppetAlly :
                     HasArg("-ratlab-spirit") ? Course.Spirit :
-                    HasArg("-ratlab-rescue") ? Course.Rescue :
+                    HasArg("-ratlab-rescue") || LidarTrial.Asked ? Course.Rescue :
                     HasArg("-ratlab-cloak") ? Course.Cloak :
                     HasArg("-ratlab-remix") ? Course.Remix :
                     HasArg("-ratlab-escort") ? Course.Escort :
@@ -546,6 +550,12 @@ public sealed partial class Room : BaseUnityPlugin
         if (ContentTrial.Active)
         {
             ContentTrial.Assist(key);
+            return;
+        }
+        if (LidarTrial.Asked && Current == Course.Rescue)
+        {
+            if (key == Key.G)
+                LidarTrial.SwitchSide();
             return;
         }
         if (VariantLesson.Active || Current is Course.Doors or Course.DrunkRun or Course.VaultSnack)
@@ -1001,8 +1011,8 @@ public sealed partial class Room : BaseUnityPlugin
 #if RATLAB_TEST_ROOM
             course is Course.TestTask or Course.Capture ||
 #else
-            contentTrial || course is Course.Ring or Course.DrunkRun or Course.VaultSnack or Course.Branch or Course.Tubes or
-                Course.Remix or Course.Doors ||
+            contentTrial || LidarTrial.Asked || course is Course.Ring or Course.DrunkRun or Course.VaultSnack or Course.Branch or
+                Course.Tubes or Course.Remix or Course.Doors ||
 #endif
             course is Course.LockTrap or Course.Annex ||
             phoneRelay || trial != ChefTrial.None || variant != TaskFeatures.None || trick != TrickMode.Original;
@@ -1128,6 +1138,10 @@ public sealed partial class Room : BaseUnityPlugin
         }
         if (job == Job.Trickster)
             Exercises.PlaceDecoyTrial(Exercises.Mice[0]);
+#if RATLAB_TRIALS
+        if (LidarTrial.Asked)
+            LidarTrial.Stage(course == Course.Rescue);
+#endif
         Refresh();
         Trace(
 #if RATLAB_TRIALS

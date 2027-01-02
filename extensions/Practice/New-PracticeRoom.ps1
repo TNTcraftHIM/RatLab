@@ -6,6 +6,7 @@ param(
     [switch]$Kitchen,
     [switch]$NightShift,
     [switch]$Ram,
+    [switch]$Lidar,
     [switch]$Cloak,
     [switch]$Puppet,
     [switch]$Layout,
@@ -43,7 +44,7 @@ $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
 # Preview courses are available by direct launch without adding them to the main catalog.
 $courses = @(
-    'Layout','Annex','Remix','DoubleLoop','MousePassage','Branch','Kitchen','Toilets','Ram','NightShift',
+    'Layout','Annex','Remix','DoubleLoop','MousePassage','Branch','Kitchen','Toilets','Ram','NightShift','Lidar',
     'Computer','Struggle','Escort','Puppet','Traps','Shepherd','Hunter','Warden','Cloak',
     'Tubes','Sorting','StorageTurn','OfficeTurn','MirrorSwap','DecoyBurst','Exile',
     'Duel','Orders','NorthSouth','Dive','PhoneRelay','DrunkRun','VaultSnack'
@@ -86,6 +87,8 @@ try {
 Copy-RatLabRoom $room "$PSScriptRoot\bin\Release\netstandard2.1\RatLab.Practice.dll"
 Set-Content -LiteralPath "$dest\.ratlab-solo" -Value 'Rat Lab solo practice' -Encoding ascii
 $path = Join-Path $dest '进入练习房.lnk'
-$launch = "--no-intro -ratlab-practice $start -monitor 2 -ratlab-silent -noaudio -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log"
-New-RatLabRoomShortcut $path (Join-Path $dest 'Rat Game.exe') $launch '单人练习 · H 选课 · R 重练 · 副屏静音'
+# 全黑餐厅要靠听脚步，单独开声音。
+$sound = if ($Lidar) { '' } else { ' -ratlab-silent -noaudio' }
+$launch = "--no-intro -ratlab-practice $start -monitor 2$sound -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log"
+New-RatLabRoomShortcut $path (Join-Path $dest 'Rat Game.exe') $launch ($Lidar ? '全黑餐厅试玩 · R 重来 · L 开灯对照' : '单人练习 · H 选课 · R 重练 · 副屏静音')
 Write-Host "Practice copy ready. Open $path"
