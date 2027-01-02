@@ -13,6 +13,7 @@ namespace RatLab.Practice;
 /// <summary>
 /// 全黑餐厅。镜头只画光点，世界要自己扫出来。启动参数 -ratlab-lidar，操作照 Garry's Mod 的 LIDAR：左键细扫，右键整屏扫一遍，滚轮调粗细。
 /// 墙和家具的光点一直留着。会动的只留下扫到那一刻的样子，几秒后淡掉，所以看见的永远是刚才。
+/// 按 K 换成一二三木头人：全店隔几秒亮一下，亮着的时候厨师动不了。
 /// 只帮老鼠：队友扫到的自己也看得见，厨师往哪边看也看得见。光点只在本机画，不改场景，也不联网。
 /// </summary>
 [DefaultExecutionOrder(20000)]
@@ -30,6 +31,9 @@ internal sealed class LidarTrial : MonoBehaviour
     private const float Feel = 1.6f, FeelRays = 14000f;                // 老鼠的胡须：身边几米自己显出来，每走一米打多少条
     private const float FriendRest = 7f;                               // 陪练不会自己扫，这里替它们每隔几秒扫一圈
     private const float Memory = 4f, BodyInterval = .2f;               // 会动的留几秒，几秒补一张
+    // 木头人：黑三秒亮两秒，厨师走速 3 米，平均下来每秒 1.8 米，只比老鼠冲刺的 1.68 快一点。
+    private const float Dark = 3f, Lit = 2f, FlashRays = 90000f, FlashSeconds = .5f;
+    private const float LitGlow = 1.8f, DarkGlow = .3f;                // 木头人亮和黑的时候，光点各是平时的几倍亮
     private const float TickGap = .07f;                                // 扫描声隔几秒响一下
     private const int WorldDots = 100000;                              // 每种颜色最多留多少，满了先换掉最早的
     private const float FlatGlow = .3f;                                // 地板和天花板的点暗一些，墙和家具才看得出形状
@@ -63,6 +67,8 @@ internal sealed class LidarTrial : MonoBehaviour
     private float _odds, _felt;
     private Vector3 _last;
     private static bool _hunt;
+    private bool _statues, _lit;
+    private float _turn;
     internal bool On { get; private set; } = true;
     internal int Dots => _world.Sum(cloud => cloud.Count);
 
@@ -86,6 +92,8 @@ internal sealed class LidarTrial : MonoBehaviour
     internal static (string Goal, string Hint, string Extra) Lesson()
     {
         float rest = It._rested - Time.time;
+        if (It._statues && !Exercises.Chef.IsControlled && !Exercises.Door.IsOpenVar.Value && !Exercises.Mice[0].IsInCage())
+            return (Copy[It._lit ? "lit" : "dark"], Copy.Format("turn", Mathf.CeilToInt(Mathf.Max(0, It._turn - Time.time))), Copy["keys"]);
         return (Copy[Exercises.Chef.IsControlled ? "chef" : Exercises.Door.IsOpenVar.Value ? "done" : Exercises.Mice[0].IsInCage() ? "caught" : "goal"],
             rest > 0 ? Copy.Format("rest", Mathf.CeilToInt(rest)) : Copy["scan"], Copy["keys"]);
     }
@@ -117,6 +125,9 @@ internal sealed class LidarTrial : MonoBehaviour
         chef.IsBotVar.Value = _hunt && !chef.IsControlled;
         if (Keyboard.current.lKey.wasPressedThisFrame)
             Show(!On);
+        if (Keyboard.current.kKey.wasPressedThisFrame)
+            Turns(!_statues);
+        Pulse(chef);
         _beam.Clear();
         _watch.Clear();
         foreach (var shade in _shades.Values)
@@ -151,6 +162,45 @@ internal sealed class LidarTrial : MonoBehaviour
         Play("event:/UI/Slider");
     }
 
+    private void Turns(bool statues)
+    {
+        _statues = statues;
+        (_lit, _turn) = (false, Time.time + Dark);
+    }
+
+    // 到点就翻面。亮着时机器厨师整个停住，脑子、脚步和伸手都停，黑了接着做刚才的事。
+    private void Pulse(ChefController chef)
+    {
+        bool playing = _statues && On && !chef.IsControlled;
+        if (playing && Time.time >= _turn)
+        {
+            _lit = !_lit;
+            _turn = Time.time + (_lit ? Lit : Dark);
+            Play(_lit ? "event:/Interactions/LightSwitch/LightSwitch_On" : "event:/Interactions/LightSwitch/LightSwitch_Off");
+        }
+        bool still = playing && _lit;
+        if (chef.Bot.enabled == still)
+        {
+            chef.Bot.enabled = !still;
+            var feet = chef.Bot.NavAgent;
+            if (feet.isActiveAndEnabled && feet.isOnNavMesh)
+            {
+                feet.isStopped = still;
+                feet.velocity = Vector3.zero;
+            }
+        }
+        if (!still || GameManager.instance.GetControlledPlayerController() is not RatController me)
+            return;
+        // 灯一亮，从自己眼前往四面八方打一遍，看得见的人一直跟着画。
+        var eye = GameCamera.instance.Cam.transform;
+        if (_turn - Time.time > Lit - FlashSeconds)
+            for (int i = Owe(ref _owed, FlashRays * Time.deltaTime / FlashSeconds); i > 0; i--)
+                Cast(eye.position, UnityEngine.Random.onUnitSphere);
+        foreach (var body in Bodies(me))
+            if ((!_seen.TryGetValue(body, out float last) || Time.time - last >= BodyInterval) && Vector3.Distance(Extent(body).Center, eye.position) < Range)
+                Snapshot(me, body, eye, 180f);
+    }
+
     private static void Play(string sound) =>
         FMODUnity.RuntimeManager.PathToEventReference(sound).Play(GameCamera.instance.transform.position);
 
@@ -162,6 +212,9 @@ internal sealed class LidarTrial : MonoBehaviour
         var cam = GameCamera.instance.Cam;
         if (On)
             cam.cullingMask = 1 << Layer;
+        float glow = !_statues || Exercises.Chef.IsControlled ? 1f : _lit ? LitGlow : DarkGlow;
+        foreach (var cloud in _world)
+            cloud.Glow(glow);
         foreach (var cloud in _world.Append(_beam).Append(_watch))
             cloud.Draw(cam, On);
     }
@@ -468,6 +521,7 @@ internal sealed class LidarTrial : MonoBehaviour
         private readonly List<MeshRenderer> _copies = new();
         private readonly List<Vector3> _fresh = new();
         private readonly Material _ink;
+        private readonly Color _tint;
         private readonly MeshTopology _form;
         private readonly GraphicsBuffer _points;
         private int _next;
@@ -475,7 +529,7 @@ internal sealed class LidarTrial : MonoBehaviour
 
         internal Cloud(Material ink, MeshTopology form = MeshTopology.Points)
         {
-            (_ink, _form) = (ink, form);
+            (_ink, _form, _tint) = (ink, form, ink.GetColor("_UnlitColor"));
             _mesh.SetVertexBufferParams(WorldDots, new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal, stream: 1));
             _mesh.SetVertexBufferData(Enumerable.Repeat(Vector3.up, WorldDots).ToArray(), 0, 0, WorldDots, 1, Quiet);
             _mesh.SetIndexBufferParams(WorldDots, IndexFormat.UInt32);
@@ -486,6 +540,8 @@ internal sealed class LidarTrial : MonoBehaviour
         }
 
         internal void Add(Vector3 at) => _fresh.Add(at);
+
+        internal void Glow(float times) => _ink.SetColor("_UnlitColor", _tint * times);
 
         internal void Dispose()
         {

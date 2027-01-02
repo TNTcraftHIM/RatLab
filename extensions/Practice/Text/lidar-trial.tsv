@@ -6,4 +6,7 @@ done	队友出来了！	Your team is out!
 chef	你是厨师。红色是老鼠	You are the chef. Rats show up red.
 scan	空手按住左键细扫，右键整屏扫一遍，滚轮调粗细	Empty hands: hold left mouse to scan, right mouse for a full sweep, wheel for width.
 rest	右键整屏扫描还要 {0} 秒	Full sweep ready in {0}s
-keys	L 开灯对照 · G 换边	L Lights · G Switch sides
+lit	亮了！厨师动不了，快跑	Lights on! The chef is frozen. Run!
+dark	黑了，厨师在动	Dark. The chef is moving.
+turn	还有 {0} 秒换	Switches in {0}s
+keys	K 换玩法 · L 开灯对照 · G 换边	K Change mode · L Lights · G Switch sides
