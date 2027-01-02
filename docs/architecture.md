@@ -389,6 +389,8 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **地点与线索。** [Restaurant.Hints](../src/RatLab.Advanced/Restaurant.Hints.cs) 依据本端实际任务点和已揭晓名单给出房间。安眠药、录像带和便利贴只显示起点。[TaskBook](../src/RatLab.Advanced/TaskBook.cs) 按双炉和两件同窝的进度提示下一间房。只有储藏室真炉搬入扩建后，双炉任务和[警报](../src/RatLab.Advanced/ServiceAlerts.cs)才用新房名。
 
+**[任务描边](design.md#任务描边)（开发版）。** [TaskOutline](../src/RatLab.Advanced/TaskOutline.cs) 在本机抄下 `GetCurrentGoals()` 的已揭晓清单。[TaskMaterials](../src/RatLab.Advanced/TaskMaterials.cs) 给原版机关补齐线索和所需物件，[TaskStep](../src/RatLab.Advanced/TaskStep.cs) 为扩展任务找下一步和目的地。绘制前再核对当前身体和镜头，不改任务进度，也不发联机消息。
+
 **重排后的任务地点。** [任务摆位](../src/RatLab.Advanced/Restaurant.cs)和 [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 共用 [`AlternateStation`](#跟随原餐厅的布局)。铃铛按抽到的候选点决定是否搬动，割袋和抽纸按原件实际位置显示房名。
 
 **单人练习的戒指。** 在 `RATLAB_PRACTICE` 构建中，只有[叼戒指回窝](../extensions/Practice/README.md#叼戒指回窝)会换到两个新点。[TrainingRules.RingSite](../extensions/Practice/TrainingRules.cs)同时为戒指盒和任务地点指定吧台 10 号或厨房 7 号。普通巡览与联机仍查 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的原表。拿过的戒指不再跟盒子移动，因此[进出课程、重练和换点](../extensions/Practice/Room.cs)都重新加载餐厅。[RingRun](../extensions/Practice/RingRun.cs)通过 [PracticeGoals](../extensions/Practice/PracticeGoals.cs) 只放入原版 `StealRing` 一张任务卡，保留初始星数和原版管道抽签。[练习隔离](../extensions/Practice/Isolation.cs)在本课就绪且任务未完成时放行原版 `CheckWinConditions`，由游戏扣星、计分和划掉任务卡。

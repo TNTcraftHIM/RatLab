@@ -361,9 +361,11 @@ internal static partial class Scenarios
         first.Drop(Runner);
         var ready = paper[1];
         var surfaces = Physics.Surfaces;
+        // Let the Scout's periodic search come due on the same frame as the outline refresh.
+        Time.unscaledTime += .25f;
         int searches = TaskScene.Searches;
         Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" }, "with every candle out and no paper on a table the next step is paper");
-        Require(TaskScene.Searches - searches == 1, "testing the table and finding loose paper share one search");
+        Require(TaskScene.Searches - searches == 1, $"the dark outline uses one scene search even when the Scout is due, got {TaskScene.Searches - searches}");
         ready.Item.transform.position = candle.transform.position;
         ready.Hit.bounds = new Bounds(ready.Item.transform.position, Vector3.one * .1f);
         var top = new Collider { bounds = new Bounds(ready.Item.transform.position - Vector3.up * .1f, Vector3.one * .1f) };

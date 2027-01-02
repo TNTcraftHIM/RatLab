@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>扩展任务的下一步该碰哪一件：先是要拿的，拿到手再是要去的。描边照它画。</summary>
+/// <summary>扩展任务的下一步和目的地。找工具时，两者可以是不同的物件。</summary>
 internal sealed class TaskStep
 {
     // 第三方任务的 Nearest 可以调用 GoalIsActive，它会清空并重填原版清单。
@@ -21,13 +21,17 @@ internal sealed class TaskStep
     internal static Component Destination(GameGoal goal, Vector3 origin, PickUpInteractable held) =>
         goal == ServiceTask.Heist && ServiceHeist.Owns(held) ? null : ServiceTask.FindNearest(goal, origin);
 
-    internal static Component Find(GameGoal goal, RatController rat)
+    internal static Component Find(GameGoal goal, RatController rat) =>
+        Find(goal, rat, out _, static () => FindPickups());
+
+    internal static Component Find(GameGoal goal, RatController rat, out Component place,
+        System.Func<PickUpInteractable[]> pickups)
     {
         if (goal == ServiceTask.Napkins)
-            return NapkinTask.Next(rat);
+            return NapkinTask.Next(rat, out place, pickups);
         var origin = rat.CharacterController.transform.position;
+        place = Destination(goal, origin, rat.HeldObject);
         // 任务没揭晓、已做完或现场不齐时没有去处，也就不用去拿东西。
-        var place = Destination(goal, origin, rat.HeldObject);
         if (!place)
             return null;
         string tool = goal switch
@@ -37,7 +41,7 @@ internal sealed class TaskStep
             ServiceTask.Relight when ServiceTask.Status(goal) >= Relight.Required => "lighter",
             _ => null
         };
-        return tool == null || rat.HeldObject && rat.HeldObject.ItemId == tool ? place : Loose(tool, origin, FindPickups());
+        return tool == null || rat.HeldObject && rat.HeldObject.ItemId == tool ? place : Loose(tool, origin, pickups());
     }
 
     internal static PickUpInteractable[] FindPickups() => Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None);

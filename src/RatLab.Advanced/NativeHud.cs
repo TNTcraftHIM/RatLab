@@ -262,6 +262,7 @@ internal static partial class NativeHud
     public static void Reset()
     {
         RestoreMoleMap();
+        TaskOutline.Reset();
         _lastSkill = default;
         _lastCageBar = default;
         _lastSequence = 0;

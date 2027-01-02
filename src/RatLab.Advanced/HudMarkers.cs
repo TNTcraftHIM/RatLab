@@ -12,7 +12,7 @@ namespace RatLab.Advanced;
 internal static partial class NativeHud
 {
     // 使用原版当前任务列表和目标引用，只显示已揭晓的任务，不泄露后续抽签。
-    private static readonly AccessTools.FieldRef<GameManager, Dictionary<GameGoal, IGameGoalObject>> Targets =
+    internal static readonly AccessTools.FieldRef<GameManager, Dictionary<GameGoal, IGameGoalObject>> Targets =
         AccessTools.FieldRefAccess<GameManager, Dictionary<GameGoal, IGameGoalObject>>("goalToObject");
     private static readonly TaskStep ScoutSteps = new();
     private static AlertMessageElement _objective;

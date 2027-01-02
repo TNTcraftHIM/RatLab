@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = (ApiId, 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 12),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 153)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 154)
 };
 
 foreach (var item in expected)
@@ -1555,6 +1555,9 @@ static void CheckWispView(ModuleDefinition game, ModuleDefinition plugin)
 
 static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
 {
+    // 原版每帧先重建普通名单。相机定下最终视角后再决定是否启用任务专用描边。
+    RequireHook(patches, "System.Void SmellovisionUpdater::Update()", "HarmonyPostfix", "TaskOutline");
+    RequireHook(patches, "System.Void GameCamera::LateUpdate()", "HarmonyPostfix", "TaskOutline");
     var cards = plugin.GetType("RatLab.Advanced.ServiceTask");
     var start = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "StartMatch");
     const string issue = "System.String RatLab.API.Panel::MatchVersionIssue(System.String,System.String)";

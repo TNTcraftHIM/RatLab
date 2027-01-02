@@ -6,7 +6,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 按[维护手册](maintenance.md#分层验证)对同一提交的 Release 程序集运行 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs)。它逐个核对四个核心插件的补丁注册、原版签名和外部成员引用，并输出本次构建的计数。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。地图插件另见[地图扩展接入点](#地图扩展接入点)。
 
-1.0.1 候选版按 `ContractCheck` 预期共 174 次注册，API 9 次、Config 0 次、QoL 12 次、Advanced 153 次。
+1.0.1 候选版（`c3ef40fc`）按 `ContractCheck` 预期共 174 次注册，API 9 次、Config 0 次、QoL 12 次、Advanced 153 次。开发版为[任务描边](design.md#任务描边)增加一个 `GameCamera.LateUpdate` 后缀，Advanced 预期 154 次，合计 175 次。
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
@@ -14,7 +14,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 **正式联机登记七项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。下表只列正式项目编入的入口。共享入口仍可能包含隔离试验使用的分支，正式房规不会启用那些分支。
 
-厨师和老鼠的 `FixedUpdate` 各有一对前后缀。`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，两个后缀分别处理队友续治和鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和两个后缀。抓鼠请求的前缀处理持有校验、隐身、套身和抓取前状态。后缀分别核对机器厨师交接和[整局抓取次数](#房主整局统计)。
+厨师和老鼠的 `FixedUpdate` 各有一对前后缀。`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，两个后缀分别处理队友续治和鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一个前缀、一次指令替换，后缀在候选版有三个，开发版有四个。抓鼠请求的前缀处理持有校验、隐身、套身和抓取前状态。后缀分别核对机器厨师交接和[整局抓取次数](#房主整局统计)。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -145,7 +145,8 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | PlanElement.Update | 前 | 扩展任务进度变化时刷新任务卡和短清单。密码合计只在隔离试验中更新 |
 | Advanced | GoalExtensions.GetGoalLocation | 后 | TaskBook 返回扩展主线对应的房间 |
 | Advanced | PlanElement.GetGoalText | 前 | TaskBook 生成已揭晓任务的说明和地点提示，任务书和短清单用同一句 |
-| Advanced | SmellovisionUpdater.Update | 后 | 原版每帧重填描边名单。[TaskOutline](../src/RatLab.Advanced/TaskOutline.cs) 在后面补上扩展任务[下一步](../src/RatLab.Advanced/TaskStep.cs)要碰的东西，内鬼、幽灵和厨师不补 |
+| Advanced | SmellovisionUpdater.Update | 后 | 原版每帧重填描边名单。[TaskOutline](../src/RatLab.Advanced/TaskOutline.cs) 补上扩展任务[下一步](../src/RatLab.Advanced/TaskStep.cs)要碰的东西。开发版另收集已揭晓的原版和扩展任务物件，供相机更新后加粗 |
+| Advanced | GameCamera.LateUpdate | 后 | 仅开发版。`TaskOutline.Draw` 复核本机视角，[TaskOutlinePass](../src/RatLab.Advanced/TaskOutlinePass.cs) 按镜头到包围盒的距离排除远物，表面距离和遮挡交给原版材质处理 |
 | Advanced | Pentagram.CanBeInteractedBy | 后 | 主动离体且原身仍存活时不显示法阵复活。死后按原版条件使用法阵 |
 | Advanced | GameManager.CreateGhostRatServerRpc | 前 | 在原版生成死亡幽灵前由 [RoleRuntime](../src/RatLab.Advanced/Roles/RoleRuntime.cs) 复核通灵师和塔罗师的首死资格。离体已有幽灵时阻止重复生成 |
 | Advanced | GameManager.ReviveGhostRatServerRpc | 前、后 | [前缀](../src/RatLab.Advanced/Projection.cs)拒绝失效、已交出控制权或主动离体的幽灵，记录房主确认的死亡幽灵、玩家号与局号。[后缀](../src/RatLab.Advanced/Projection.Death.cs)确认旧幽灵退场且同一玩家已控制活鼠，清除首死资格和送笼次数。法阵扣次沿用原版 |

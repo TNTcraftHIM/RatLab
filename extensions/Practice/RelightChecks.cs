@@ -111,8 +111,13 @@ internal static partial class RoomChecks
             started = true;
             DrillInput.Move = Vector2.zero;
             TestingGoalLock = true;
+            PrepareSafeNotes();
             game.InTestModeVar.Value = false;
             Plugin.GoalLockSeconds = 3;
+            yield return CheckClueHighlights(bell);
+            if (_failed != 0)
+                yield break;
+
             var stock = new[] { GameGoal.PlayTape, GameGoal.ChewCables, GameGoal.RingBell, GameGoal.HackComputer };
             void Draw(GameGoal spare)
             {
@@ -170,6 +175,7 @@ internal static partial class RoomChecks
             bool Held() => rat.HeldObject == lighter && lighter.HeldBy == rat && lighter.IsSpawned &&
                 lighter.OwnerClientId == rat.OwnerClientId && lighter.LastHeldBy == rat;
             Component Nearest() => ServiceTask.FindNearest(goal, first.transform.position);
+            bool OnlyCandle(CandleInteractable target) => lights.All(c => Emphasized(c) == (c == target));
             bool Visible(int step)
             {
                 bool light = step >= need;
@@ -184,6 +190,12 @@ internal static partial class RoomChecks
                 pages.Select(p => (int)p.MyGoal).SequenceEqual(deck) && pages[2].GoalText.text.Contains("???") &&
                 !screen.TodoText.text.Contains(copy.Format("relight.goal", 0, need)) && !Nearest() &&
                 lights.All(c => !c.CanBeInteractedBy(rat)) && Flames(0) && Score(0));
+            var player = Object.FindAnyObjectByType<PlayTapeInteractable>();
+            var tape = Object.FindAnyObjectByType<HauntedTape>();
+            Check("active tape task emphasizes both the player and the loose tape",
+                player && tape && Emphasized(player) && Emphasized(tape));
+            Check("active bell is emphasized while hidden relight adds no candles or lighters",
+                Emphasized(bell) && OnlyCandle(null) && !lighters.Any(Emphasized));
             if (_failed != 0)
                 yield break;
             Snapshot("relight-hidden");
@@ -197,6 +209,7 @@ internal static partial class RoomChecks
             yield return RelightStand(rat, bell);
             if (_failed != 0)
                 yield break;
+            Snapshot("relight-outline-bell");
             for (int i = 0; i < GameDifficultySettings.Current.BellRingAmount; i++)
             {
                 yield return ReorderPress(rat, bell, "relight-bell", .60f);
@@ -220,6 +233,8 @@ internal static partial class RoomChecks
             yield return Delay(.15f);
             Check("relight accepts lit candles across the dining room", GoalLock.Until == 0 &&
                 lights.All(c => c.CanBeInteractedBy(rat)));
+            Check("completed bell loses emphasis while the tape task stays active",
+                !Emphasized(bell) && Emphasized(player) && Emphasized(tape));
             if (_failed != 0)
                 yield break;
 
@@ -233,6 +248,10 @@ internal static partial class RoomChecks
                         yield break;
                     yield return Delay(.3f);
                     Check("relight outlines the lighter once enough candles are dark", Outlined(goal, rat, lighter));
+                    var nearestDark = chosen.OrderBy(c =>
+                        (c.transform.position - rat.CharacterController.transform.position).sqrMagnitude).First();
+                    Check("relight emphasizes the loose lighter and the nearest dark candle together",
+                        Emphasized(lighter) && OnlyCandle(nearestDark));
                     Snapshot("relight-outline-lighter");
                     yield return ReorderPress(rat, lighter, "relight-take-lighter");
                     Check("relight only offers the extinguished candles after picking up the lighter",
@@ -244,6 +263,8 @@ internal static partial class RoomChecks
                 bool lighting = step > need;
                 yield return Delay(.3f);
                 Check($"relight step {step} outlines only the candle within reach", Outlined(goal, rat, candle));
+                Check($"relight step {step} emphasizes the eligible candle without any unused or held lighter",
+                    OnlyCandle(candle) && !lighters.Any(Emphasized));
                 Check($"relight step {step} uses the matching native action", (lighting ? Held() : !rat.HeldObject) &&
                     candle.GetText(rat) == (lighting ? "interact_light" : "interact_extinguish").Translate());
                 if (_failed != 0)
@@ -288,6 +309,8 @@ internal static partial class RoomChecks
             chosen[need - 1].ExtinguishServerRpc(new(rat));
             yield return Delay(.25f);
             Check("relight completion survives an unlocked replay", GoalLock.Until == 0 && Held() && Flames(finish) && Score(2));
+            Check("completed relight clears candle and lighter emphasis while the tape task remains",
+                OnlyCandle(null) && !lighters.Any(Emphasized) && Emphasized(player) && Emphasized(tape));
             finished = true;
         }
         finally
