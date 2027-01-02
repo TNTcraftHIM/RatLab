@@ -176,6 +176,46 @@ internal static partial class RoomChecks
         yield return Awake();
         yield return Route("rat through the partition hole to the restroom", rat, At(10.3f, floor, NativeLoft.Gap.z), At(12.1f, floor, NativeLoft.Gap.z));
         yield return Route("rat through the partition hole to the office", rat, At(12.1f, floor, NativeLoft.Gap.z), At(10.3f, floor, NativeLoft.Gap.z));
+        // 通风管：网罩没拆进不去，拆了能从老厕所爬到男厕隔间，再爬回来。
+        var cover = Object.FindObjectsByType<RemoveRoosterInteractable>(FindObjectsSortMode.None).Single(c => Vector3.Distance(c.transform.position, NativeLoft.VentLow) < .5f);
+        IEnumerator Vent(string name, Vector3 start, Vector3[] line, bool open)
+        {
+            yield return Awake();
+            ReorderPosition(rat, start, line[0] - start);
+            yield return Delay(.5f);
+            float total = 0;
+            yield return March(rat, line[1], .12f, leap: .2f, limit: 4f, stop: false);
+            total += taken;
+            for (int i = 2; i < line.Length && arrived; i++)
+            {
+                yield return March(rat, line[i], .12f, stop: false);
+                total += taken;
+                if (!arrived)
+                    Room.Trace($"Loft vent stopped at point {i} {line[i]:F2} after {taken:F2}s, rat {rat.CharacterController.bounds.center:F2} grounded={rat.CharacterController.isGrounded} state={rat.RatStateVar.Value}");
+            }
+            DrillInput.Move = Vector2.zero;
+            yield return Delay(.3f);
+            var feet = rat.CharacterController.bounds;
+            Check($"loft rat {name} in {total:F1}s, at {feet.center:F2} feet {feet.min.y:F2}", open == arrived &&
+                (!open || Mathf.Abs(feet.min.y - line[^1].y) < .2f));
+        }
+        var below = NativeLoft.VentLow + At(-.7f, -NativeLoft.VentLow.y, 0);
+        var above = At(NativeLoft.VentHigh.x, floor, NativeLoft.VentHigh.z + .8f);
+        var pipe = NativeLoft.VentLine.ToArray();
+        yield return Vent("is stopped by the closed vent cover", below, pipe.Take(4).ToArray(), false);
+        ReorderPosition(rat, NativeLoft.VentLow + At(-.33f, -NativeLoft.VentLow.y, 0), Vector3.right);
+        yield return Delay(.4f);
+        foreach (var step in LayoutDrills.Aim(rat, cover, Vector3.right))
+            yield return step;
+        yield return null;
+        yield return null;
+        Check("loft rat can work on the vent cover", rat.PossibleInteractables.Contains(cover) && !cover.IsRemovedVar.Value);
+        cover.ToggleOpenServerRpc();
+        yield return Delay(.6f);
+        yield return Vent("climbs the vent to the upstairs stall", below, pipe.Append(above).ToArray(), true);
+        yield return Vent("climbs back down the vent", above, pipe.Reverse().Append(below).ToArray(), true);
+        cover.ToggleOpenServerRpc();
+        yield return Delay(.6f);
         yield return Route("rat out of the duct into the upstairs office", rat, At(5f, 4.4f, -6.4f), At(5.7f, 4.4f, -6.4f), At(7.2f, floor, -6.4f));
         yield return Route("rat from the upstairs office into the duct", rat, At(7.2f, floor, -6.4f), At(5.7f, 4.4f, -6.4f), At(5f, 4.4f, -6.4f));
         ReorderPosition(rat, At(8.9f, floor, -5.1f), Vector3.forward);
@@ -248,6 +288,7 @@ internal static partial class RoomChecks
         Check("loft double reset removes the whole upper floor and its lights and leaves the hall lamp alone",
             !NativeReorder.Active && NativeReorder.Layout == 0 && !NativeLoft.Active &&
             parts.All(t => !t) && sheets.All(m => !m) && lamp && Near(lamp.position, home));
+        Check("loft puts the vent cover back on the stock duct", Near(cover.transform.position, At(6.327f, .37f, -11.599f)) && !GameObject.Find("RatLab · Loft pipe"));
         Check($"loft puts the restroom and its water back downstairs, water at {basin.WaterPlane.position.y:F2}",
             toilets.All(t => t.transform.position.y < .5f) && basin.transform.position.y < 1.5f &&
             Mathf.Abs(basin.WaterPlane.position.y - basin.transform.position.y - water) < .01f);

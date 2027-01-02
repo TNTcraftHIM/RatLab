@@ -12,6 +12,7 @@ namespace RatLab.Rooms;
 
 /// <summary>
 /// 跃层餐厅。原来的天花板就是二楼的楼板。二楼南边隔成两间：西边办公室，东边厕所，中间的墙只留一个鼠洞。北边整块敞着，站在走廊上看得见大半个餐厅。
+/// 老厕所东墙有一条通风管，绕到楼外爬上来，通进男厕隔间。网罩是原版那个，老鼠拆，厨师装回去。
 /// 办公室走西楼梯，厕所走东楼梯，厨师换边要绕一楼，老鼠钻洞就到。厨师还能从走廊的缺口直接跳下去。
 /// 老鼠还能钻吧台顶上的原版鼠道、爬柱子上的搁板，从吊灯落到桌上不会摔晕。
 /// </summary>
@@ -38,6 +39,11 @@ internal static class NativeLoft
     internal static readonly Vector3 Gap = new(Split, Floor, -7.95f);
     // 原版实物按整组平移。厕所前室往东 5.3、往北 6 米，门口正对东楼梯。隔间少两米进深，马桶和后墙多挪两米。
     private static readonly Vector3 Wash = new(5.3f, Floor, 6f), Stall = new(5.3f, Floor, 8f), Desk = new(17.3f, Floor, -9.94f), Drawer = new(18.1f, Floor, -4f);
+    // 通风管两头洞口的中心，都在墙面上。洞口宽 0.56、高 0.44 米，照原版墙板量的。
+    internal static readonly Vector3 VentLow = new(11.8f, .37f, -13.46f), VentHigh = new(12.84f, Floor + .37f, -10.796f);
+    // 管子的中线，从楼下洞口到楼上洞口。检查时照着它走。
+    internal static IReadOnlyList<Vector3> VentLine { get; private set; }
+    private const float VentWide = .56f, VentTall = .44f, VentRound = .2f, VentMouth = .38f;
     internal static readonly Vector3 RingSpot = new Vector3(-10.668f, .879f, -6.436f) + Drawer;
     private static readonly string[] Shell = { "wall", "corner_", "floor", "doorway", "BigWindow", "zuil" };
     private static readonly string[] Passes = { "GBuffer", "DepthOnly", "DepthForwardOnly", "Forward", "ForwardOnly", "MotionVectors", "ShadowCaster" };
@@ -54,9 +60,14 @@ internal static class NativeLoft
         // 厕所：真马桶、真水池、真门。隔间的灯原来在四米深的隔间正中，跟着往里收。
         Shift(plan, Wash, ("bathroom_sink_2", 6.557f, -12.548f), ("paper dispenser", 6.299f, -13.187f), ("wc_bin", 6.512f, -13.324f), ("WorkingDoor (2)", 7f, -17f), ("WorkingDoor (4)", 9f, -17f),
             ("LightSwitch (4)", 7.795f, -11.201f), ("ToiletLamp", 9f, -13f), ("TrashSpawnArea (1)", 9.07f, -13.06f), ("Plane (6)", 6.213f, -11.993f), ("Plane.110 (1)", 6.209f, -11.797f), ("Plane.111 (1)", 6.226f, -12.188f));
-        Shift(plan, Stall, ("Toilet", 7.022f, -17.962f), ("Toilet (1)", 9.019f, -17.962f), ("wc_rol_op_houder", 7.65f, -17.899f), ("wc_rol_op_houder (1)", 9.657f, -17.899f), ("wc_rol_stack", 7.551f, -18.105f),
+        Shift(plan, Stall, ("Toilet", 7.022f, -17.962f), ("Toilet (1)", 9.019f, -17.962f), ("wc_rol_op_houder", 7.65f, -17.899f), ("wc_rol_op_houder (1)", 9.657f, -17.899f),
             ("wc_rol_stack (1)", 8.476f, -17.622f), ("wcemmertje", 9.518f, -18.175f), ("graff1", 7.324f, -18.785f), ("graff2", 6.214f, -18.251f), ("graff3", 6.861f, -18.799f), ("graff4", 7.79f, -18.442f), ("graff5", 7.795f, -18.168f),
             ("gift2", 6.972f, -18.495f), ("gift3", 9.03f, -18.468f));
+        // 通风管的出口在马桶东边，卷纸换到西边。网罩从原来那条管子搬到新洞口，那条管子的另一头还有一个，厨师照样能封。
+        Shift(plan, Stall + Vector3.left * 1.1f, ("wc_rol_stack", 7.551f, -18.105f));
+        // 洞口那面墙上原来有一组三米长的暖气片，拆下来靠在旧隔间里。
+        plan.Move(Piece(plan, "radiator (2)", 11.647f, -12.882f), new Vector3(7.647f, .6f, -17.13f), Quaternion.identity);
+        plan.Move(Piece(plan, "RoosterInteractable", 6.327f, -11.599f), VentLow + Vector3.left * .127f, Quaternion.Euler(0, 180f, 0));
         Shift(plan, Stall + Vector3.back * .95f, ("ToiletLamp (1)", 9f, -16.949f), ("ToiletLamp (2)", 7.077f, -16.949f));
         // 办公室：电脑桌靠着中间那堵墙，戒指柜靠南墙，电话从壁炉台搬到柜子上。
         Shift(plan, Desk, ("computerTable", -6.964f, .668f), ("ComputerInteractable", -6.785f, .85f), ("stoel_thick (19)", -7.861f, .545f), ("a4_tape (1)", -6.205f, 1.388f), ("painting (1)", -6.202f, -.148f), ("mug_new", -7.135f, 1.335f),
@@ -195,7 +206,7 @@ internal static class NativeLoft
             if (look == "CeilingWall" && box.max.x > West + .05f && box.min.x > West - .2f)
             {
                 Off(mesh);
-                if (nib)
+                if (nib || kind == "wall (15)")
                     Off(mesh.GetComponent<Collider>());
                 continue;
             }
@@ -204,7 +215,8 @@ internal static class NativeLoft
                 continue;
             var looks = mesh.sharedMaterials;
             // 一楼的门洞，二楼改成普通墙。敞开的几块不铺二楼地板，只留着当屋顶。
-            if (!kind.StartsWith("doorway", StringComparison.Ordinal) || tile)
+            // 通风管出口后面那块也不搬，洞口那块墙板自己带墙。
+            if (!kind.StartsWith("doorway", StringComparison.Ordinal) && kind != "wall (15)" || tile)
                 Copy(root, mesh, open ? looks.Select(part => part.name == "Ceiling" ? part : _clear).ToArray() : looks.Select(part => part.name == "CeilingKruipruimte" ? _clear : part).ToArray(),
                     mesh.transform.position + Vector3.up * Floor, mesh.transform.rotation);
             if (!open)
@@ -242,7 +254,7 @@ internal static class NativeLoft
         // 四面墙和屋顶。西墙留一个鼠洞，通进吧台顶上的原版鼠道。
         float top = Floor + Under, mid = (4.4f + top) * .5f, tall = top - 4.4f;
         Solid(root, new Vector3(11f, mid, 8.9f), new Vector3(10f, tall, .2f));
-        Solid(root, new Vector3(11f, mid, -10.9f), new Vector3(10f, tall, .2f));
+        Holed(root, new Vector3(6f, 4.4f, -11f), new Vector3(16f, top, -10.8f), VentHigh);
         Solid(root, new Vector3(15.9f, mid, -1f), new Vector3(.2f, tall, 20f));
         Solid(root, new Vector3(11f, top + .05f, -1f), new Vector3(10.4f, .1f, 20.4f));
         const float half = .18f, lintel = .32f;
@@ -270,9 +282,8 @@ internal static class NativeLoft
         {
             foreach (var mesh in board)
                 Turn(root, mesh, new Vector3(7f, 0, -10f), new Vector3(Split - 1f, Floor, z), -90f, yellow, panel, new Vector3(1, 1, wide));
-            if (z > -10f)
-                foreach (var mesh in tiled)
-                    Turn(root, mesh, new Vector3(7f, 0, -14f), new Vector3(Split + 1f, Floor, z), 0, null, null, new Vector3(1, 1, wide));
+            foreach (var mesh in tiled)
+                Turn(root, mesh, new Vector3(7f, 0, -14f), new Vector3(Split + 1f, Floor, z), 0, null, null, new Vector3(1, 1, wide));
         }
         foreach (var mesh in hole)
         {
@@ -296,7 +307,9 @@ internal static class NativeLoft
         Wall("doorway (11)", 7f, -14f, new Vector3(12.3f, Floor, -8f));
         Wall("doorway (12)", 9f, -14f, new Vector3(14.3f, Floor, -8f));
         // 隔间的后墙和二楼南墙在同一个面上，往外让 4 毫米，不然会闪。
-        Wall("walls_3_sides", 7f, -18f, new Vector3(12.3f, Floor, -9.996f));
+        foreach (var mesh in tiled)
+            Turn(root, mesh, new Vector3(7f, 0, -14f), new Vector3(12.3f, Floor, -10f), 180f);
+        Vent(root, plan, meshes, peeled, tiles);
         Wall("walls_3_sides (1)", 9f, -18f, new Vector3(14.3f, Floor, -9.996f));
         // 朝大厅那一面。门洞宽 1.6 米，和楼梯一样宽。
         foreach (var mesh in Panel("wall (16)", 11f, -10f))
@@ -377,8 +390,135 @@ internal static class NativeLoft
     // 楼梯在 z 处的踏面有多高。
     private static float Tread(Vector3 foot, Vector3 crest, float z) => Mathf.Lerp(foot.y, crest.y, (foot.z - z) / (foot.z - crest.z));
 
+    // 两头的墙板是原版储藏室那块带洞口的，墙裙在原处关着，取的时候要一起拿。管子在楼外绕半圈爬上来，坡度不到 36 度，老鼠最多能走 45 度。
+    private static void Vent(Transform root, NativeReorder.Plan plan, MeshRenderer[] meshes, Material paint, Material tiles)
+    {
+        foreach (var old in plan.Find("wall (65)", 11f, -14f).GetComponentsInChildren<MeshRenderer>().Where(mesh => mesh.sharedMaterial.name is "PeeledWall" or "Plint" or "ToiletTiles"))
+        {
+            Off(old);
+            Off(old.GetComponent<Collider>());
+        }
+        Holed(root, new Vector3(11.8f, 0, -15f), new Vector3(12f, 4.4f, -13f), VentLow);
+        foreach (var mesh in plan.Find("wall_ventilation_hole (3)", -5f, -16f).GetComponentsInChildren<MeshRenderer>(true))
+        {
+            string look = mesh.sharedMaterial.name;
+            if (look is not ("Wall2" or "Plint" or "DefaultHDMaterial" or "Rooster2"))
+                continue;
+            foreach (var (to, yaw) in new[] { (new Vector3(11f, 0, -14f), 180f), (new Vector3(12.3f, Floor, -9.996f), -90f) })
+                Turn(root, mesh, new Vector3(-5f, 0, -16f), to, yaw).sharedMaterial = look switch { "Wall2" => paint, "DefaultHDMaterial" => tiles, _ => mesh.sharedMaterial };
+        }
+        // 中线：出墙往东，绕半圈往西，再往北进二楼。先画俯视的走向。
+        const float turnX = 14.8f, wide = .7f, tight = .5f;
+        var flat = new List<Vector2> { new(VentLow.x, VentLow.z), new(turnX, VentLow.z) };
+        void Arc(Vector2 center, float radius, float from, float to)
+        {
+            for (int i = 1; i <= 12; i++)
+            {
+                float turn = Mathf.Lerp(from, to, i / 12f) * Mathf.Deg2Rad;
+                flat.Add(center + new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * radius);
+            }
+        }
+        Arc(new Vector2(turnX, VentLow.z + wide), wide, -90f, 90f);
+        Arc(new Vector2(VentHigh.x + tight, VentLow.z + wide * 2f + tight), tight, 270f, 180f);
+        flat.Add(new Vector2(VentHigh.x, VentHigh.z));
+        float length = 0;
+        for (int i = 1; i < flat.Count; i++)
+            length += (flat[i] - flat[i - 1]).magnitude;
+        // 两头平着出洞口，上坡和收坡各用 ease 米慢慢变。转得太急，管底会挤出一道坎，老鼠卡在那里。
+        const float level = .6f, ease = .7f;
+        float run = length - level * 2f, steep = (VentHigh.y - VentLow.y) / (run - ease);
+        float Rise(float gone) => gone <= 0 ? 0 : gone < ease ? steep * gone * gone / (2f * ease) :
+            gone < run - ease ? steep * (gone - ease * .5f) : VentHigh.y - VentLow.y - steep * Mathf.Pow(Mathf.Max(0, run - gone), 2) / (2f * ease);
+        var line = new List<Vector3>();
+        int rings = Mathf.CeilToInt(length / .2f), leg = 1;
+        float before = 0;
+        for (int i = 0; i <= rings; i++)
+        {
+            float gone = length * i / rings;
+            while (leg < flat.Count - 1 && before + (flat[leg] - flat[leg - 1]).magnitude < gone)
+                before += (flat[leg] - flat[leg++ - 1]).magnitude;
+            var at = Vector2.MoveTowards(flat[leg - 1], flat[leg], gone - before);
+            line.Add(new Vector3(at.x, VentLow.y + Rise(gone - level), at.y));
+        }
+        VentLine = line;
+        // 看得见的从洞口里头接起，碰撞一直通到墙面。
+        int mouth = Mathf.CeilToInt(VentMouth / (length / rings));
+        Pipe(root, line.GetRange(mouth, line.Count - mouth * 2), meshes.SelectMany(mesh => mesh.sharedMaterials).First(look => look && look.name == "PipeStripes"));
+        Pipe(root, line, null);
+    }
+
+    // 一面开了通风口的墙。
+    private static void Holed(Transform root, Vector3 low, Vector3 high, Vector3 hole)
+    {
+        bool alongX = high.x - low.x > high.z - low.z;
+        float at = alongX ? hole.x : hole.z;
+        void Piece(float a, float b, float y0, float y1)
+        {
+            var min = alongX ? new Vector3(a, y0, low.z) : new Vector3(low.x, y0, a);
+            var max = alongX ? new Vector3(b, y1, high.z) : new Vector3(high.x, y1, b);
+            Solid(root, (min + max) * .5f, max - min);
+        }
+        float left = at - VentWide * .5f, right = at + VentWide * .5f;
+        Piece(alongX ? low.x : low.z, left, low.y, high.y);
+        Piece(right, alongX ? high.x : high.z, low.y, high.y);
+        Piece(left, right, low.y, hole.y - VentTall * .5f);
+        Piece(left, right, hole.y + VentTall * .5f, high.y);
+    }
+
+    // 沿中线拉一根圆管，只有朝里的一面。给材质就画出来，不给就只当碰撞。
+    private static void Pipe(Transform root, List<Vector3> line, Material look)
+    {
+        const int sides = 16;
+        var points = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var wraps = new List<Vector2>();
+        var order = new List<int>();
+        float along = 0;
+        for (int i = 0; i < line.Count; i++)
+        {
+            var ahead = (line[Mathf.Min(i + 1, line.Count - 1)] - line[i]).normalized;
+            var behind = (line[i] - line[Mathf.Max(i - 1, 0)]).normalized;
+            var way = (ahead + behind).normalized;
+            var side = Vector3.Cross(Vector3.up, way).normalized;
+            var rise = Vector3.Cross(way, side);
+            if (i > 0)
+                along += (line[i] - line[i - 1]).magnitude;
+            for (int k = 0; k <= sides; k++)
+            {
+                float turn = k * Mathf.PI * 2f / sides;
+                var outward = side * Mathf.Cos(turn) + rise * Mathf.Sin(turn);
+                points.Add(line[i] + outward * VentRound);
+                normals.Add(-outward);
+                wraps.Add(new Vector2(k / (float)sides, along));
+                if (i == line.Count - 1 || k == sides)
+                    continue;
+                int a = i * (sides + 1) + k, b = a + sides + 1;
+                order.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
+            }
+        }
+        var mesh = new Mesh { name = "RatLab · Loft pipe", hideFlags = HideFlags.DontSave };
+        mesh.SetVertices(points);
+        mesh.SetNormals(normals);
+        mesh.SetUVs(0, wraps);
+        mesh.SetTriangles(order, 0);
+        mesh.RecalculateTangents();
+        Owned.Add(mesh);
+        var pipe = new GameObject(mesh.name);
+        pipe.transform.SetParent(root, false);
+        if (!look)
+        {
+            pipe.AddComponent<MeshCollider>().sharedMesh = mesh;
+            pipe.AddComponent<SurfaceData>().MySurfaceType = SurfaceType.Metal;
+            return;
+        }
+        pipe.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var drawn = pipe.AddComponent<MeshRenderer>();
+        drawn.sharedMaterial = look;
+        drawn.allowOcclusionWhenDynamic = false;
+    }
+
     // 一块现成的墙板转个方向贴到别处，可以换墙漆和墙裙。fit 按世界方向压窄，负数是翻面。
-    private static void Turn(Transform root, MeshRenderer mesh, Vector3 from, Vector3 to, float yaw, Material paint = null, Material panel = null, Vector3? fit = null)
+    private static MeshRenderer Turn(Transform root, MeshRenderer mesh, Vector3 from, Vector3 to, float yaw, Material paint = null, Material panel = null, Vector3? fit = null)
     {
         var turn = Quaternion.Euler(0, yaw, 0);
         var scale = fit ?? Vector3.one;
@@ -392,6 +532,7 @@ internal static class NativeLoft
             size[axis] *= Mathf.Abs(way.x) > .7f ? scale.x : Mathf.Abs(way.y) > .7f ? scale.y : scale.z;
         }
         copy.localScale = size;
+        return copy.GetComponent<MeshRenderer>();
     }
 
     private static bool Overlaps(this Bounds box, Rect rect) => box.min.x < rect.xMax - .05f && box.max.x > rect.xMin + .05f && box.min.z < rect.yMax - .05f && box.max.z > rect.yMin + .05f;

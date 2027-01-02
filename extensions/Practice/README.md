@@ -21,7 +21,7 @@
 | 守夜人 | 厨师按 **Shift** 断电，按 **F** 开关手电，按 **G** 切换厨鼠。鼠对准墙脚开关按 **E** | 隔壁开灯只照亮隔壁。等厨师进房间再按，会晃晕他并恢复供电。手电只照亮鼠，不定身。 |
 | 铁头鼠 | 按住 **E** 开锁，到四成后可以按 **F** 撞门，也可以继续开锁。按 **T** 换到获救的队友 | 撞开后你会晕倒、受伤，厨师会收到警报。队友可以跑，也可以对准你按住 **E** 叫醒你。醒了还有伤，松开再按住 **E** 治伤。 |
 
-**跃层餐厅**　按 **V** 换厨鼠。二楼西边是办公室，东边是厕所，中间的墙只有一个鼠洞。厨师走西楼梯上办公室，走东楼梯上厕所，换边要绕一楼，老鼠钻洞就到。电话、电脑、戒指和厕所的三项任务都在楼上。老鼠可以爬东北角花架，从吧台上方的鼠道走房梁，或从北侧栏杆跳上吊灯，再落到桌上。直接跳到地面会摔晕。两层 Tab 图未接入，联机还没做。
+**跃层餐厅**　按 **V** 换厨鼠。二楼西边是办公室，东边是厕所，中间的墙只有一个鼠洞。厨师走西楼梯上办公室，走东楼梯上厕所，换边要绕一楼，老鼠钻洞就到。一楼老厕所东墙有一条通风管，老鼠连按 **E** 拆掉网罩，爬上去就是二楼男厕隔间。厨师对准拆下的网罩按 **E** 能装回去。电话、电脑、戒指和厕所的三项任务都在楼上。老鼠可以爬东北角花架，从吧台上方的鼠道走房梁，或从北侧栏杆跳上吊灯，再落到桌上。直接跳到地面会摔晕。两层 Tab 图未接入，联机还没做。
 
 [本机重建](#本机重建)时任选一项。已有练习副本可以只替换快捷方式中的 `-ratlab-hub`，保留 `-ratlab-practice`。手柄和改键以画面提示为准。
 
@@ -739,7 +739,7 @@ In a dedicated practice copy, keep `-ratlab-practice` and replace `-ratlab-hub` 
 - **Night Watchman** (`-ratlab-night-shift`). Press **Shift** to cut power and **F** to toggle your flashlight. Press **G** to switch sides. As a rat, hit the low switch with **E** while the chef is in the room to stun him and restore power.
 - **Ram** (`-ratlab-ram`). Hold **E** to pick the lock. At 40%, **F** opens the cage at the cost of a stun, an injury and an alert. Press **T** to play as the rescued rat. Hold **E** to wake Ram, then release and hold again to treat the injury.
 
-- **Loft Restaurant** (`-ratlab-reorder 24`). Press **V** to switch sides. The office is up the west stairs and the restroom up the east stairs, with only a rat hole between them. As a rat, climb the plant stand or break your fall on the chandelier and then the table. The two-floor map and multiplayer are not available in this preview.
+- **Loft Restaurant** (`-ratlab-reorder 24`). Press **V** to switch sides. The office is up the west stairs and the restroom up the east stairs, with only a rat hole between them. Rats can also tap **E** to pull the cover off the vent in the old restroom and climb to the upstairs stall. The chef can put the cover back. As a rat, climb the plant stand or break your fall on the chandelier and then the table. The two-floor map and multiplayer are not available in this preview.
 
 ## 本机重建
 
