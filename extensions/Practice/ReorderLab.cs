@@ -27,6 +27,12 @@ internal static class ReorderLab
 #else
     private const int LastChoice = Unfinished;
 #endif
+#if RATLAB_TRIALS
+    // 跃层餐厅的戒指在楼上：固定发这项任务，地点写「二楼」。
+    private static bool OnLoft => NativeReorder.Layout == NativeLoft.Layout;
+#else
+    private static bool OnLoft => false;
+#endif
     private static GameManager _circuit;
     internal static int Choice { get; set; } = Room.Hub ? 0 : ReadChoice(Environment.GetCommandLineArgs());
     internal static int ActiveLayout => LayoutFor(Choice);
@@ -55,7 +61,7 @@ internal static class ReorderLab
     // 前九课的重排专项暂停计分。双廊餐厅等实物和任务都就绪后才放行原版结算。
     internal static bool Scoring => Requested && NativeReorder.Active &&
         (Choice == Circuit ? CircuitActive : !Room.LegacyChecks || Choice == Delivery);
-    private static bool FixedDeck => NativeReorder.Layout is 9 or NativeLoft.Layout;
+    private static bool FixedDeck => NativeReorder.Layout == 9 || OnLoft;
 #endif
 
     private static int ReadChoice(string[] args)
@@ -100,7 +106,7 @@ internal static class ReorderLab
             // 四个机关已由 InitGoals 初始化。换牌会重建任务书和短清单，换课开新局时重新抽签。
             if (FixedDeck)
             {
-                var first = Choice is Delivery or Loft ? GameGoal.StealRing : GameGoal.HackComputer;
+                var first = Choice == Delivery || OnLoft ? GameGoal.StealRing : GameGoal.HackComputer;
                 PracticeGoals.Replace((int)first, (int)GameGoal.ChewCables,
                     (int)GameGoal.ExtinguishCandles, (int)GameGoal.StealReservedSign);
             }
@@ -125,7 +131,7 @@ internal static class ReorderLab
         if (!addLocation)
             return;
         // 戒指在楼上，原版只会写办公室。
-        if (NativeReorder.Layout == NativeLoft.Layout && goal == GameGoal.StealRing)
+        if (OnLoft && goal == GameGoal.StealRing)
             __result = __result.Replace($"({goal.GetGoalLocation().TranslateEnum()})", $"({PracticeCatalog.Copy["loft.upstairs"]})");
         if (!NativeReorder.WithPantry)
             return;
@@ -146,7 +152,7 @@ internal static class ReorderLab
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), "Update")]
     private static void LocationLine(PlanElement __instance, bool ___textCreated, bool __state)
     {
-        bool upstairs = NativeReorder.Layout == NativeLoft.Layout && __instance.MyGoal == GameGoal.StealRing;
+        bool upstairs = OnLoft && __instance.MyGoal == GameGoal.StealRing;
         if (!__state || !___textCreated || (!NativeReorder.WithPantry && !NativeReorder.WithDispatch && !upstairs))
             return;
         var goal = __instance.MyGoal;
