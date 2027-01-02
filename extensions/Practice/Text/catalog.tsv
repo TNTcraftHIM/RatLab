@@ -37,7 +37,8 @@ row.samples	拼房样例	Sample maps
 hint.samples	选一张图，找出铃铛和水槽之间的近路	Pick a map and find a shortcut between the bell and sink.
 map.controls	{0} · H 换课 · R 重开 · V 换角色	{0} · H Lessons · R Restart · V Switch sides
 title.loft	跃层餐厅	Loft Restaurant
-goal.loft	沿楼梯上二楼，换老鼠试试爬花架	Go up the stairs, then climb the plant stand as a rat.
+goal.loft	上二楼偷戒指，带回楼下的鼠窝。从栏杆跳到吊灯，再落到桌上就不会摔晕	Steal the ring upstairs and take it to the nest. Jump from the railing to a chandelier, then a table, to avoid a hard landing.
+loft.upstairs	二楼	Upstairs
 title.reorder-circuit	双廊餐厅	Twin Passages
 title.reorder-dispatch	三门配货间	Three-Door Packing Room
 goal.reorder-dispatch	从配货间穿过三扇门去厨房、储藏室或办公室	Reach the kitchen, storage or office through the packing room.

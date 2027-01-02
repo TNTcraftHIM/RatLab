@@ -55,7 +55,7 @@ internal static class ReorderLab
     // 前九课的重排专项暂停计分。双廊餐厅等实物和任务都就绪后才放行原版结算。
     internal static bool Scoring => Requested && NativeReorder.Active &&
         (Choice == Circuit ? CircuitActive : !Room.LegacyChecks || Choice == Delivery);
-    private static bool FixedDeck => NativeReorder.Layout == 9;
+    private static bool FixedDeck => NativeReorder.Layout is 9 or NativeLoft.Layout;
 #endif
 
     private static int ReadChoice(string[] args)
@@ -100,7 +100,7 @@ internal static class ReorderLab
             // 四个机关已由 InitGoals 初始化。换牌会重建任务书和短清单，换课开新局时重新抽签。
             if (FixedDeck)
             {
-                var first = Choice == Delivery ? GameGoal.StealRing : GameGoal.HackComputer;
+                var first = Choice is Delivery or Loft ? GameGoal.StealRing : GameGoal.HackComputer;
                 PracticeGoals.Replace((int)first, (int)GameGoal.ChewCables,
                     (int)GameGoal.ExtinguishCandles, (int)GameGoal.StealReservedSign);
             }
@@ -122,7 +122,12 @@ internal static class ReorderLab
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
     private static void Describe(GameGoal goal, bool addLocation, ref string __result)
     {
-        if (!NativeReorder.WithPantry || !addLocation)
+        if (!addLocation)
+            return;
+        // 戒指在楼上，原版只会写办公室。
+        if (NativeReorder.Layout == NativeLoft.Layout && goal == GameGoal.StealRing)
+            __result = __result.Replace($"({goal.GetGoalLocation().TranslateEnum()})", $"({PracticeCatalog.Copy["loft.upstairs"]})");
+        if (!NativeReorder.WithPantry)
             return;
         var room = goal.GetGoalLocation();
         if (NativeAnnex.AnnexLocation(goal, room) is string name)
@@ -141,11 +146,12 @@ internal static class ReorderLab
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), "Update")]
     private static void LocationLine(PlanElement __instance, bool ___textCreated, bool __state)
     {
-        if (!__state || !___textCreated || (!NativeReorder.WithPantry && !NativeReorder.WithDispatch))
+        bool upstairs = NativeReorder.Layout == NativeLoft.Layout && __instance.MyGoal == GameGoal.StealRing;
+        if (!__state || !___textCreated || (!NativeReorder.WithPantry && !NativeReorder.WithDispatch && !upstairs))
             return;
         var goal = __instance.MyGoal;
         var room = goal.GetGoalLocation();
-        string place = NativeDispatch.AlternateStation(goal, room, out _) ?? NativeAnnex.AnnexLocation(goal, room);
+        string place = upstairs ? PracticeCatalog.Copy["loft.upstairs"] : NativeDispatch.AlternateStation(goal, room, out _) ?? NativeAnnex.AnnexLocation(goal, room);
         if (place == null)
             return;
         __instance.GoalText.text = PlanElement.GetGoalText(goal) + "\n<i>" +

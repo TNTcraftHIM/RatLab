@@ -164,6 +164,31 @@ internal static partial class RoomChecks
         yield return Delay(.8f);
         Check($"loft a straight drop to the floor still stuns, stunned={rat.IsStunnedOrDead()} feet={rat.CharacterController.bounds.min.y:F2}", rat.IsStunnedOrDead());
 
+        // 偷戒指：楼上叼起来，跳吊灯、落桌面都不松口，再送进楼下的鼠窝。
+        yield return Awake();
+        var ring = Ring();
+        Room.Trace($"Loft ring at={ring.transform.position:F3} spot={NativeLoft.RingSpot:F3} box={GameObject.Find("ring_box").transform.position:F3} held={(bool)ring.HeldBy} kinematic={ring.GetComponent<Rigidbody>().isKinematic} below={(Physics.Raycast(NativeLoft.RingSpot, Vector3.down, out var under, 9f) ? under.collider.name + "@" + under.point.y.ToString("F3") : "-")}");
+        ReorderPosition(rat, NativeLoft.RingSpot + new Vector3(0, -.04f, -.34f), Vector3.forward);
+        yield return Delay(.4f);
+        foreach (var step in LayoutDrills.Aim(rat, ring, Vector3.forward))
+            yield return step;
+        yield return ReorderPress(rat, ring, "pick up ring upstairs");
+        Check($"loft rat takes the ring from the table upstairs, feet={rat.CharacterController.bounds.min.y:F2}", rat.HeldObject == ring && !ring.IsCompleted);
+        float carried = Time.time;
+        ReorderPosition(rat, NativeLoft.RingSpot + new Vector3(0, -.04f, -.34f), Vector3.back);
+        yield return Route("rat carrying the ring to the north railing", rat, At(8.6f, floor, -3.8f), At(13.6f, floor, -1f), At(15f, floor, 1f), At(15f, floor, 7.7f), At(12.2f, floor, 7.6f));
+        Room.Trace($"Loft ring to the railing {Time.time - carried:F1}s");
+        yield return Leap("ring: rail to chandelier", At(12.4f, floor, 8.4f), At(12.4f, 2.9f, 5.2f), 2.9f, false, 1.25f);
+        Check("loft ring survives the first jump", rat.HeldObject == ring);
+        yield return Leap("ring: chandelier to table", At(12.4f, 2.9f, 5.1f), At(12.4f, 1.14f, 4.12f), 1.14f, false, -1);
+        Check("loft ring survives the landing on the table", rat.HeldObject == ring);
+        if (rat.HeldObject == ring)
+        {
+            yield return CarryRingHome(rat, ring, "loft");
+            Check("loft ring counts in the nest downstairs", ring.IsCompleted);
+            yield return ReorderPress(rat, ring, "drop ring in nest");
+        }
+
         // 收好上一项的摔晕和抱鼠，把厨师移出即将封上的夹层。复位后不再传送角色。
         yield return Awake();
         ReorderPosition(chef, At(-3, 0, -8.5f), Vector3.forward);

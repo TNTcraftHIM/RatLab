@@ -25,6 +25,7 @@ internal static class NativeLoft
     private static readonly Rect Hall = Rect.MinMaxRect(West, -11f, 16f, 9f);
     private static readonly Rect Atrium = Rect.MinMaxRect(7.7f, 1f, 14f, 7f), StairsA = Rect.MinMaxRect(6.1f, 1f, 7.7f, 7f), StairsB = Rect.MinMaxRect(14f, -9f, 16f, -5f),
         Shaft = Rect.MinMaxRect(12.6f, 7.9f, 13.3f, 8.7f);
+    internal static readonly Vector3 RingSpot = new(8.1f, Floor + 1.58f, -5.2f);
     private static readonly string[] Shell = { "wall", "corner_", "floor", "doorway", "BigWindow", "zuil", "WorkingDoor", "door_to_outside" };
     private static readonly string[] Passes = { "GBuffer", "DepthOnly", "DepthForwardOnly", "Forward", "ForwardOnly", "MotionVectors", "ShadowCaster" };
 
@@ -45,6 +46,9 @@ internal static class NativeLoft
         // 两张圆桌摆到吊灯正下方，从灯上跳下来刚好落在桌面。
         Carry(plan, new Vector2(10.735f, 4.94f), 1.5f, new Vector2(9.6f, 4f), default);
         Carry(plan, new Vector2(10.035f, 1.04f), 1.5f, new Vector2(12.4f, 5.2f), default);
+        // 戒指搁在楼上的高脚桌上，鼠窝都在楼下。桌面高 1.54 米，盒子和戒指照原来的高低差放。
+        plan.Move(plan.Find("ring_box", -10.668f, -6.436f), RingSpot, Quaternion.identity);
+        plan.Move(plan.Find("RingInteractable", -10.664f, -6.429f), RingSpot + new Vector3(.004f, .023f, .007f), Quaternion.identity);
         // 北窗那盏灯的吊点没有了，升到二楼的顶上。
         var lamp = plan.Find("Lamp (7)", 11.61f, 5.28f);
         plan.Move(lamp, lamp.position + Vector3.up * Floor, Quaternion.identity);
