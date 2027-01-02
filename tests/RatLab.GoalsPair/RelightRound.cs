@@ -57,7 +57,7 @@ public sealed partial class TrioProbe
         Require(_draws == (Host ? 1 : 0) && _stockDraws == _draws && _poolVerified == Host &&
             Deck().SequenceEqual(RelightDeck) && Targets[Relight]?.GetType() == _task && !Targets.ContainsKey(Candles) &&
             ReferenceEquals(Targets[GameGoal.ExtinguishCandles], _ordinary) && !Game.ChosenGoalsContains(GameGoal.ExtinguishCandles) &&
-            !(bool)Read(_task, "Experimental") && (bool)Read(RelightState, "Selected") &&
+            _task.GetMember("Experimental", AccessTools.all).Length == 0 && (bool)Read(RelightState, "Selected") &&
             Rat.UserNameVar.Value.ToString() == RatName && Score(0) && RelightFlames(0) &&
             Convert.ToInt32(Read(Frame, "Phase")) == 2 && !(bool)Read(_session, "Roles") &&
             Convert.ToInt32(Read(_session, "Features")) == 0, "production relight draw and stock fallback");
