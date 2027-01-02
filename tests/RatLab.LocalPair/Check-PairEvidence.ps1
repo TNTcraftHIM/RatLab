@@ -145,12 +145,14 @@ foreach ($role in 'host','one') {
         $expectedActions = if ($isHost -and -not $isChef) { 3 } else { 0 }
         $label = "$role round $round"
         Test-PairCondition (@($roundLines -cmatch ' OK host skill settings apply and preserve the local preset$').Count -eq 1) "$label incorrect skill preset"
-        # 房主开着的登记职业和内鬼（Recruited）才发数值。魔术师要两只鼠，这里只发数值，抽不到。
+        # 魔术师和牧羊人在单鼠局都抽不到，但仍要同步房主启用的职业数值。
         $sheets = [ordered]@{ cloak = '8/15/15/65/30' }
         if ($round -eq 1 -and @($roundLines -cmatch ' picture=').Count) { $sheets.listen = '5/25/15/6/4/12/5/30' }
         $sheets.magician = '43/35'
         $sheets.mole = '30'
         $sheets.scout = '4/6/6'
+        # 牧羊人的第三项是报点基准，末项仍为开局通用冷却。
+        $sheets.shepherd = '30/25/57/30'
         $sheetPattern = @($sheets.Keys | ForEach-Object { "${_}:$($sheets[$_])" }) -join ','
         $sheet = @($roundLines -cmatch ' sheets=')
         Test-PairCondition ($sheet.Count -eq 1 -and $sheet[0] -cmatch " sheets=$sheetPattern$") "$label wrong numbers for the registered roles"

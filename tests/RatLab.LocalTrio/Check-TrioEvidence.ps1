@@ -37,7 +37,8 @@ foreach ($role in 'host','one','two') {
     }
     if (($requested -and $profile -cne $requested) -or $profile -cnotin '','hit','hit-miss' -or
         (!$profile -and $markLines[$role].Count)) { throw "Invalid or missing mark profile on $role" }
-    $reportCount = if ($profile -ceq 'hit-miss') { 2 } else { 1 }
+    # The second successful report follows a refused low-fullness F and a native cheese pickup.
+    $reportCount = if ($profile -ceq 'hit-miss') { 3 } else { 1 }
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
     Require-TrioRecord " channel=ratlab\.advanced\.$([regex]::Escape($version)) $([regex]::Escape($RatLabLayout))$" 'Advanced wire layout'
@@ -123,8 +124,10 @@ foreach ($role in 'host','one','two') {
         Require-TrioRecord ' Echo id=' 'private echo'
         if ($profile) {
             Require-TrioRecord ' OK jump heading and blocked response bounds$' 'jump response boundaries'
-            Require-TrioRecord ' OK chef landed facing the original ping$' 'jump landing'
-            if ($reportCount -eq 2) { Require-TrioRecord ' OK empty report no chef mark or jump$' 'empty report' }
+            Require-TrioRecord ' OK chef landed facing the original ping 1$' 'jump landing'
+            if ($reportCount -eq 3) {
+                Require-TrioRecord ' OK chef landed facing the original ping 2$' 'empty report landing'
+            }
         }
         $hostLines = $lines
     }
@@ -141,11 +144,20 @@ foreach ($role in 'host','one','two') {
         }
         Require-TrioRecord ' hud stage=worn lang=English .*cjk=0 .*Puppeteer' 'spectator hint'
         Require-TrioRecord ' hud stage=free lang=English job=Mole .*cjk=0 .*chef' 'mole hint'
+        Require-TrioRecord ' hud stage=free lang=English job=Mole .*Costs 50% Fullness' 'report cost'
         Require-TrioRecord ' hud stage=cooldown lang=English job=Mole .*cjk=0 .*Cooldown' 'mole cooldown'
         Require-TrioRecord ' buttons stage=caught lang=English native=.*taunt\[.+?\]=Struggle(?: \| |\] notices=)' 'struggle prompt while held'
         Require-TrioRecord ' buttons stage=recruited lang=English native=.*taunt\[.+?\]=Struggle(?: \| |\] notices=)' 'struggle after recruitment'
         Require-TrioRecord ' buttons stage=free lang=English native=.*taunt\[.+?\]=Ping for chef' 'English ping prompt'
         Require-TrioRecord ' buttons stage=cooldown lang=English native=.*taunt\[.+?\]=Taunt' 'restored native taunt'
+        if ($reportCount -eq 3) {
+            Require-TrioRecord ' hud stage=hungry lang=English job=Mole .*cjk=0 overflow=0 .*You need 50% Fullness to ping\.' 'hungry hint'
+            Require-TrioRecord ' buttons stage=hungry lang=English native=.*taunt\[.+?\]=Taunt' 'hungry native taunt'
+            Require-TrioRecord ' OK empty report target behind camera$' 'empty camera view'
+            foreach ($index in 2,3) {
+                Require-TrioRecord " nativeF actor=$($seat.actor) count=$index canControl=True$" "owned F press $index"
+            }
+        }
     } else {
         Require-TrioRecord ' hud stage=worn .*cjk=[1-9]\d* ' 'Chinese skill text'
     }

@@ -1431,16 +1431,17 @@ public partial class SessionTests : IDisposable
             Y = 2,
             Z = .25f
         };
-        var miss = new Cast { Kind = EffectKind.MoleMark, Actor = 33, Start = 54.125, Yaw = 1 };
+        var self = point with { Actor = Match.Actor, Start = 54.125, X = 1.25f, Y = .5f, Z = -7 };
+        var oldMiss = new Cast { Kind = EffectKind.MoleMark, Actor = Match.Actor, Start = 54.125, Yaw = 1 };
         var invalid = new[]
         {
             point with { Start = 0 }, point with { Start = double.NaN }, point with { Start = double.PositiveInfinity },
             point with { X = float.PositiveInfinity }, point with { Y = float.NaN }, point with { Z = float.NegativeInfinity },
             point with { Yaw = -1 }, point with { Yaw = float.NaN }, point with { Yaw = 2 }, point with { Yaw = 1 },
-            miss with { X = .01f }, miss with { Y = .01f }, miss with { Z = .01f }
+            oldMiss, oldMiss with { X = .01f }, oldMiss with { Y = .01f }, oldMiss with { Z = .01f }
         };
         Session.Emit(point);
-        Session.Emit(miss);
+        Session.Emit(self);
         foreach (var cast in invalid)
         {
             Session.Emit(cast, 7);
@@ -1449,7 +1450,7 @@ public partial class SessionTests : IDisposable
         Assert.Empty(FieldEffects.Events);
         Assert.Empty(Bus.Sent);
         Session.Emit(point, 7);
-        Session.Emit(miss, 7);
+        Session.Emit(self, 7);
         Assert.Equal(2, Bus.Sent.Count);
         Assert.All(Bus.Sent, packet =>
         {
@@ -1469,7 +1470,7 @@ public partial class SessionTests : IDisposable
         Assert.Empty(FieldEffects.Events);
         foreach (var packet in Bus.Sent)
             Bus.Inject(0, packet.Bytes);
-        Assert.Equal(new[] { point, miss }, FieldEffects.Events);
+        Assert.Equal(new[] { point, self }, FieldEffects.Events);
     }
 
     [Theory]
@@ -1595,7 +1596,7 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
-    public void OnlyTheShepherdCanReceiveTheCurrentMolesDeathCue()
+    public void OnlyTheShepherdCanReceiveTheMoleReplacementCue()
     {
         uint epoch = StartHostRound();
         var down = Match with { Job = Job.Chef, Style = ChefStyle.Shepherd, Cue = Cue.MoleDown, MoleOwnerPlusOne = 1 };

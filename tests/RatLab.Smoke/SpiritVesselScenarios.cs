@@ -248,8 +248,8 @@ internal static partial class Scenarios
                 if (current != State.Dead)
                     return;
                 Recruit(Scout);
-                Require(Last(Scout).Wait == 0 && Last(Chef).BoostUntil == 0,
-                    $"death clears the report before handoff (replaceFirst={replaceFirst}, wait={Last(Scout).Wait})");
+                Require(Last(Scout).Wait == 45 && Last(Chef).BoostUntil == 0,
+                    $"death closes the jump but keeps the report timer (replaceFirst={replaceFirst}, wait={Last(Scout).Wait})");
             }
             if (replaceFirst)
                 former.RatStateVar.OnValueChanged += Replace;
@@ -280,9 +280,10 @@ internal static partial class Scenarios
 
             ShepherdRound(3, second: job);
             Recruit(Fighter);
-            Recruit(Scout);
-            Require(Last(DieAndSpawn(Fighter)).Job == job,
-                $"a living handoff preserves the restored {job} ghost skill");
+            Scout.Grab(Chef);
+            RequestShepherd(Chef.OwnerClientId);
+            Require(Last(Fighter).Job == Job.Mole && Last(DieAndSpawn(Fighter)).Job == Job.Ghost,
+                $"a rejected handoff cannot restore the {job} ghost skill on death");
 
             ShepherdRound(3, second: job);
             Recruit(Fighter);
@@ -290,9 +291,12 @@ internal static partial class Scenarios
             var live = new RatController(Fighter.OwnerClientId);
             live.NetworkObject.SpawnWithOwnership(Fighter.OwnerClientId, true);
             Fighter.KillMeServerRpc();
-            Recruit(Scout);
-            Require(Last(DieAndSpawn(live)).Job == job,
-                $"the death of a parked body cannot spend the live {job}'s first death");
+            Scout.Grab(Chef);
+            RequestShepherd(Chef.OwnerClientId);
+            Tick(Time.time + .5f);
+            Require(Last(live).Job == Job.Mole && Last(Chef).Cue == Cue.None && Last(Scout).Job != Job.Mole &&
+                Last(DieAndSpawn(live)).Job == Job.Ghost,
+                $"the death of a parked body cannot replace a living mole or restore the {job} ghost skill");
         }
     }
 

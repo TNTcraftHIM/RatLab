@@ -148,8 +148,8 @@ class TechnicalDocsTests(unittest.TestCase):
         self.assertEqual(sizes["Numbers"], 5 + len(self.tuning))
         self.assertEqual(sizes["Choice"], 6)
         self.assertEqual(self.role_counts["Rats"], 29)
-        self.assertEqual(self.role_counts["Chefs"], 34)
-        self.assertEqual(len(self.tuning) + self.role_counts["Rats"] + self.role_counts["Chefs"], 65)
+        self.assertEqual(self.role_counts["Chefs"], 35)
+        self.assertEqual(len(self.tuning) + self.role_counts["Rats"] + self.role_counts["Chefs"], 66)
 
     def test_technical_docs_have_no_retired_tuning_or_wire_references(self):
         self.assertEqual([], list(doc_problems(self.texts, self.messages)))

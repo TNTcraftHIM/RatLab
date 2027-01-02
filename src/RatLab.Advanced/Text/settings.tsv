@@ -99,7 +99,7 @@ skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.chef-cd	7 只鼠时技能冷却（秒）	Skill cooldown at 7 rats (s)
 skill.cage-cd	搬笼子冷却（秒）	Cage move cooldown (s)
 skill.hunt-note	笼里的鼠越多，追猎越强：脚印留得更久，循迹更快，冷却更短。满 {0} 只时，脚步和心跳都没有声音。	More caged rats make the hunt stronger: longer tracks, faster trails, shorter cooldown. At {0}, your footsteps and heartbeat go silent.
-skill.chef-note	开局鼠越多，冷却越短，到 13 只为止。大多数厨师主技能和内鬼报点都用它。	More starting rats, shorter cooldown, up to 13. Used by most chef skills and the Mole's pings.
+skill.chef-note	开局鼠越多，冷却越短，到 13 只为止。内鬼报点冷却在牧羊人页调整。	More starting rats shorten the cooldown, up to 13 rats. Set the Mole’s ping cooldown under Shepherd.
 skill.rebalance	应用本版平衡（14 项）	Apply balance (14 values)
 skill.rebalance-current	已采用本版平衡（14 项）	All 14 balance values are up to date.
 skill.rebalance-scope	把这 14 项数值改回本版的默认值，其他设置不动。	Sets these 14 values back to this version's defaults. Nothing else changes.

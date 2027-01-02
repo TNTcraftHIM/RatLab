@@ -3,6 +3,16 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// Record the signal received by each local observer. Eye materials require Unity.
+internal static class MoleEyes
+{
+    internal const byte Report = 1;
+    internal static void Receive(RatLab.API.RoleSignal signal) =>
+        UiProbe.MoleEyes.Add((signal.OwnerId, signal.Read<double>()));
+    internal static void Tick() { }
+    internal static void Reset() => UiProbe.MoleEyes.Clear();
+}
+
 // Record the cut mask delivered to the flour effect. Materials and particles require Unity.
 internal static class FlourDust
 {

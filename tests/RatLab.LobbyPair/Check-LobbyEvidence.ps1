@@ -211,6 +211,7 @@ Add-Tuning $cloakPage 'cloak:cloak.slow' 65 1 65
 Add-Tuning $cloakPage 'cloak:cloak.speed' 30 1 30
 Add-Tuning $shepherdPage 'shepherd:shepherd.swap' 30 10 30
 Add-Tuning $shepherdPage 'shepherd:shepherd.boost' 25 1 25
+Add-Tuning $shepherdPage 'shepherd:shepherd.report-cd' 45 1 45
 Add-Tuning $hunterPage 'hunter:hunter.time' 20 1 20
 Add-Tuning $hunterPage 'hunter:hunter.speed' 25 1 25
 Add-Tuning $hunterPage 'hunter:hunter.pressure' 15 1 15
@@ -667,8 +668,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 133 } elseif ($advanced) { 130 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=127 numeric=65 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 134 } elseif ($advanced) { 131 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=128 numeric=66 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 8 and range 2 to 30$'
@@ -678,6 +679,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord " preset $preset$"
         $null = Get-LobbyRecord ' OK gun recall default 90 and range 30 to 180$'
         $null = Get-LobbyRecord ' OK MoleSwapTenths default 30 and range 10 to 100$'
+        $null = Get-LobbyRecord ' OK shepherd report-cd default 45 and range 5 to 120$'
         $null = Get-LobbyRecord ' OK ScoutRest default 6 and range 0 to 60$'
         $null = Get-LobbyRecord ' OK SpiritRest default 0 and range 0 to 60$'
         $null = Get-LobbyRecord ' OK eleven mouse jobs, eight chef styles, poison alarm and FillRoles default on$'
@@ -764,7 +766,7 @@ foreach ($role in 'host','one') {
     Assert-RolePane echo 'listen' $false 'listen:listen.note' @(@('listen:listen.warning','0.5'),@('listen:listen.scan','2.5'),@('listen:listen.marker','1.5'),@('listen:listen.follow-window',6),@('listen:listen.cast','0.4'),@('listen:listen.root','1.2'),@('listen:listen.extra-cd',5))
     $wardenSteps = @(@('scarecrow:scarecrow.duration',13),@('scarecrow:scarecrow.patrol-speed','1.6'),@('scarecrow:scarecrow.patrol-chase','2.8'),@('scarecrow:scarecrow.recall-windup','0.8'))
     Assert-RolePane warden 'scarecrow' $false 'scarecrow:scarecrow.note' $wardenSteps
-    Assert-RolePane shepherd 'shepherd' $false 'shepherd:shepherd.note' @(@('shepherd:shepherd.swap','3.0'),@('shepherd:shepherd.boost',25))
+    Assert-RolePane shepherd 'shepherd' $false 'shepherd:shepherd.note' @(@('shepherd:shepherd.swap','3.0'),@('shepherd:shepherd.boost',25),@('shepherd:shepherd.report-cd',45))
     Assert-RolePane hunter 'hunter' $false 'hunter:hunter.note' @(@('hunter:hunter.time',20),@('hunter:hunter.speed',25),@('hunter:hunter.pressure',15),@('hunter:hunter.interval','3.0'),@('hunter:hunter.marker','1.5'))
     Assert-RolePane gunslinger 'gunslinger' $false 'gunslinger:gunslinger.note' @(@('gunslinger:gunslinger.time',10),@('gunslinger:gunslinger.shots',4),@('gunslinger:gunslinger.stun','3.0'),@('gunslinger:gunslinger.recall-cooldown',90))
     Assert-RolePane exile 'exile' $false 'exile:exile.note' @(@('exile:exile.time',30),@('exile:exile.cost',20),@('exile:exile.ring','2.0'),@('exile:exile.stay','0.5'))
@@ -983,7 +985,7 @@ foreach ($role in 'host','one') {
             @('hunter','追猎者',1),@('gunslinger','枪手',0),@('exile','放逐者',0),@('gambler','赌徒',$gambler)
         ) | ForEach-Object { "F`t$(Get-RolePath $_[0] $false)`t$($_[1])`t$($_[2])`td=1" }
         if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected eight chef styles $role-$stage" }
-        $expectedN = 81 + $poisonTraps
+        $expectedN = 82 + $poisonTraps
         if (@($records -cmatch '^N\t').Count -ne $expectedN) {
             throw "Wrong numeric settings inventory $role-$stage (expected $expectedN)"
         }

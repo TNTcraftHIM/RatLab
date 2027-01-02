@@ -26,6 +26,12 @@
 
 Get close and aim at the other rat. Press **F** when you see **Draw for ally**. To try **Draw to revive**, press **T**, choose Death, look away and press **F** to draw for yourself. Press **F** as soon as you control your ghost. If you get The Fool, wait for the draw cooldown and press **F** again. You can only do this after your first death.
 
+### 牧羊人 · Shepherd
+
+靠近清醒的鼠按 **E** 抓住它，按 **左 Shift** 策反，再按 **E** 放下。切到内鬼后，面向其他鼠按 **F** 报点。切回厨师后，**3 秒内**按 **左 Shift** 传送。按 **R** 重练，试着朝没鼠的地方报出自己的位置。两次都在报点时消耗内鬼 50 点饱食度。按 **G** 切回内鬼，空手按 **Y** 拿奶酪。
+
+Press **E** to grab an awake rat, **Left Shift** to recruit it and **E** to let go. As the Mole, face the other rats and press **F** to ping them. Back as chef, press **Left Shift** within **3 seconds** to teleport. Press **R** to retry with no rats in sight and ping your own position. Either ping costs 50% Fullness when sent. Press **G** to play as the Mole again and **Y** for cheese with an empty mouth.
+
 ### 按住预览，松开发动 · Hold to aim, release to cast
 
 这三招都用原版冲刺键，默认 **左 Shift / RT**。改过键就看屏幕提示。轻点也能发动。
@@ -94,7 +100,7 @@ $game = 'D:\SteamLibrary\steamapps\common\rat game'
 | --- | ---: | --- |
 | `Core` | 19 | 格斗家、枪手、追猎者、电脑。枪手按住预览，先瞄空，再瞄到白圈松开入场，等超时后检查回场、掉枪和眩晕。抽一张纸，检查生成可捡的厕纸团，重开后检查旧厕纸团已回收。割面粉袋和烧厕纸团只查目标实物、初始进度和重置。「每晚都不一样」重练保留摆法。指定办公室与储藏室对调后再抽，检查跳过这套摆法，最后切到血月重练。 |
 | `Rats` | 15 | 逐一进入 11 个鼠职。格斗家挣脱、欺诈师分身、傀儡师披上队友再放开、幽影静步和站定、通灵师离体归位、魔术师隔笼换位、塔罗师贴身瞄准陪练随机代抽、萨满落雷救人、侦察员隔书柜侦察、飞鼠滑翔与空中换课、百变鼠抽到格斗家后的被抱提示。 |
-| `Chefs` | 14 | 放逐者和赌徒按住预览、松开放圈。放逐者试命中与空圈，赌徒先让陪练出圈，核对[收圈后的冷却](../../docs/design.md#赌徒)。再抽中陪练，查厨师端没有感叹号、命中用完整冷却，等到选碗超时。循声者、守望者、隐行者、追猎者发动技能，牧羊人抓鼠、策反和放手。破坏进度只测铃铛短按取消和长按一次回退。送鼠进笼后换边，先中断开锁，再等开笼时机判定超时，核对结果上报、原版读条完成和队友出笼。 |
+| `Chefs` | 14 | 放逐者和赌徒按住预览、松开放圈。放逐者试命中与空圈，赌徒先让陪练出圈，核对[收圈后的冷却](../../docs/design.md#赌徒)。再抽中陪练，查厨师端没有感叹号、命中用完整冷却，等到选碗超时。循声者、守望者、隐行者、追猎者发动技能。牧羊人抓鼠、策反和放手，再核对报点扣费、切回厨师和传送。破坏进度只测铃铛短按取消和长按一次回退。送鼠进笼后换边，先中断开锁，再等开笼时机判定超时，核对结果上报、原版读条完成和队友出笼。 |
 | `Tasks` | 8 | 双炉、双厕检查实际进度、扣星、计分和重来。原版保险箱、录像带和男厕只查开局任务与实物。 |
 | `Maps` | 16 | 单练开放厨房后选随机大改，检查这次跳过「每晚都不一样」。另查打烊搬家、原图、失重厅、盗梦镜厅、沉船、白模和血月。沉船餐厅步行穿过水线，检查入水、回岸和换图后的水下效果。再查备货间、传菜间和两种隔断。 |
 | `Sweep` | 39 | 按菜单顺序进入前五组没选过的 38 项，检查标题、目标、操作提示、场景切换、当前选项和单机隔离。其中 14 项原版任务另查开局抽签、机关和初始状态。回头点灯只查开局有可操作的亮烛和本局所需支数。最后回到欺诈师。 |

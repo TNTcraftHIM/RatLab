@@ -102,6 +102,7 @@ internal static class LocalView
             cleanup.Run(Exile.Clear);
             cleanup.Run(ResetCloak);
             cleanup.Run(WispVisual.Reset);
+            cleanup.Run(MoleEyes.Reset);
             cleanup.Run(() => Puppet.Release());
             cleanup.Run(PuppetLook.Reset);
             cleanup.Run(PropLook.Reset);
@@ -138,6 +139,7 @@ internal static class LocalView
         if (newRound)
         {
             HuntSound.Reset(frame);
+            MoleEyes.Reset();
             ResetInteractions();
             // 本机房主的私信可能先于首份个人帧。只在仍有上一局状态时清理。
             if (_epoch != 0)
@@ -352,6 +354,7 @@ internal static class LocalView
         Exile.Draw(CurrentRound);
         GambleView.Tick();
         AwaySign.Tick();
+        MoleEyes.Tick();
 #if !RATLAB_PRACTICE
         TimingCheckHud.Tick();
         CageCheck.Tick();

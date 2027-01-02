@@ -6,7 +6,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 按[维护手册](maintenance.md#分层验证)对同一提交的 Release 程序集运行 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs)。它逐个核对四个核心插件的补丁注册、原版签名和外部成员引用，并输出本次构建的计数。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。地图插件另见[地图扩展接入点](#地图扩展接入点)。
 
-开发版（未发布）按 `ContractCheck` 预期共 175 次注册，API 9 次、Config 0 次、QoL 12 次、Advanced 154 次。
+开发版（未发布）按 `ContractCheck` 预期共 174 次注册，API 9 次、Config 0 次、QoL 12 次、Advanced 153 次。
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
@@ -69,7 +69,6 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | RatEnterable.OnNetworkSpawn | 后 | [BowlProps.Scene](../src/RatLab.Advanced/BowlProps.Scene.cs) 在客机固定小厨房内的碗，旁观者也要能解析原生占用和持有引用 |
 | Advanced | RatEnterable.LateUpdate | 前 | 拥有端核对占用、物权和位置后让真碗按原版方式跟随鼠，避免把碗带回餐厅 |
 | Advanced | GameCamera.DoThunder | 前 | 决斗双方不受餐厅落雷的闪光、音效和震屏影响 |
-| Advanced | RatEatable.IncrementFoodEatenServerRpc | 前 | 即食与读条吃完后都走此处。房主在放手前核对持有人，按食物编号去重。内鬼的剩余报点冷却按食物本身的分量缩短，满腹也算，保留原版计分 |
 | Advanced | Mousetrap.IsHittingAnything | 前 | 开启「鼠夹与受伤」且原夹已归房主管理时，用原版夹口和图层查询，写回命中结果与 `out RatController rc`。优先命中当前受控的鼠，忽略手持物和补饱食的食物。其它散落物能触发警报。关闭时走原版 |
 | Advanced | Mousetrap.Update | 指令替换 | `TrapSource.Route` 只替换原有报警调用。开启鼠夹增强时用原版 `ShowAlertWithIdClientRpc` 携带来源，否则仍用 `ShowAlertClientRpc`。命中、眩晕和记分留给原版 |
 | Advanced | AlertMessageElement.Start | 前 | `TrapSource.Decorate` 只认 `ratlab-trap-` 前缀，先清空临时 `Id`，再检查本机真人厨师、个人帧和警报父节点。原版随后登记同一个叹号 |
@@ -236,8 +235,6 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [任务锁定](../src/RatLab.Advanced/GoalLock.cs)与[提示](../src/RatLab.Advanced/NativeHud.cs)共用服务器截止时间。起始通知按局次和截止时间去重，左上角显示倒计时。`GoalLock.Hint` 在原版重绘后替换受限目标的交互行。开发版（未发布）还为内鬼隐藏近身任务计数，暂停提示优先。独立开门、饮用、松开读条和放下手中物品不应被错误覆盖。
 - [敲锅听声](../src/RatLab.Advanced/Listening.cs)首声起手记录身体编号，预警结束后默认监听 2.5 秒，按 `IsGroundedVar`、同步水平速度和能否探测逐鼠取第一次命中的位置。第二声沿用首声命中名单，重新检查能否探测。定身在[移动补丁](../src/RatLab.Advanced/Movement.cs)读取本人的 `Cue.Rooted` 和 `CueUntil`。游戏更新时，确认原版调用 `GetMove` 后仍检查控制权，并核对 `Update` 写入、`FixedUpdate` 读取的两个跳跃字段。
 - `SprintAmountVar`、`IsSprintingVar`、`RatStateVar` 以及实际移动由拥有者控制。`HeldByVar` 和 `HeldRatVar` 的写入由房主执行。技能沿用 F 嘲讽，默认手柄为方向键右。被抱时能发出嘲讽，眩晕时不能。
-- `RatEatable.FinishEating` 先用进食鼠的 `OwnerClientId` 报进食，再改变饱食度、放手并移除食物。满腹时实际增加的饱食度可能为零。[内鬼偷吃](../src/RatLab.Advanced/Shepherd.cs)按食物本身的分量缩短报点冷却。核对即食、读条完成、中途取消、满腹和房主本人进食，确认同一份只结算一次。
-- [下药校验](../src/RatLab.Advanced/PoisonGuard.cs)仅在全员上报同版 API 和 Advanced、房主开启职业对抗并勾选「快速下药」时生效。开关默认开启，与拾取警报无关。复查未读满、药瓶脱手、食物被取走、重复请求和最后一剂。空瓶时分别检查食物候选和药瓶兜底提示。用未勾选、缺报和纯任务局分别对照原版时长和提示。
 - [毒饵警报](../src/RatLab.Advanced/PoisonAlarm.cs)默认开启，只在职业局开局读取。原版拾取先写 `HeldBy` 和 `HeldObject`，再转移所有权并调用 `PickupClientRpc`。房主在后缀记录已触发的食物，放下再捡、转手和重新下药都不重复报警。厨师本人收到 `PoisonAlarm` 后，用本地 `GameScreen.ShowAlertMessage` 播放警报并标出固定位置。另查鼠端无收件、旧身体和迟到事件不显示。
 - [被抱挣扎](../src/RatLab.Advanced/Tug.cs)沿用原版嘲讽。房主先判定换位，未换位时每两次有效按键才向当前厨师发一次拉扯。复核右下角 `Taunt` 行和中央 `GameScreen.StatusBar`。开发版（未发布）对照普通挣扎的两键进度和格斗家挣脱的累计进度。已有交互时不覆盖原生读条。
 - [追猎](../src/RatLab.Advanced/Hunt.cs)的时段和关押数由房主裁定。发动前只在写追猎者的职业帧时取数预览，发动时重新核对。追猎中实时更新关押数，计算足迹、加速和加耗时最多算 3 只。房主按 `RatController.Update` 的 `deltaTime / HungerTimeVar` 追加笼外鼠的饱食消耗。鼠的拥有者按原生冲刺前后的体力差补扣。受伤再加原生冲刺支出的 15%。冷却减免只看起手时的关押数，静音用当前关押数，见[档位表](protocol.md#追猎加成)。追猎额外消耗排除内鬼。追猎者与牧羊人不会同局。
@@ -282,8 +279,8 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [双方传送](../src/RatLab.Advanced/DuelView.cs)由各自的拥有端调用原版 `TeleportTo`。厨师还要同步模型和双臂刚体，重设 `leftArmTarget`、`rightArmTarget`。鼠要重设 `startJumpY` 和两项跳跃缓存。另查相机的 `camVelo` 与 `camYaw`。连接关闭时只在本机收回仍存在的身体。核对结果帧、掉线、原局先结束及直接重开时的地点、持物与首帧视角。
 - [传送烟声](../src/RatLab.Advanced/WarpFx.cs)随动作播放。鼠换位或塔罗移动成功后，房主在起点、终点各播放一次。开发版（未发布）的[报点传送](protocol.md#报点传送)由房主在确认落地后另发 `Signal`，厨师端不重播。个人传送由拥有端在角色实际到位后播放。猜碗房内不播传送效果，只在餐厅一端播放。起终点相同则跳过。同帧两点相距不足 1 米时保留两团烟，传送音效只响一次。
 
-- [牧羊人](../src/RatLab.Advanced/Shepherd.cs)策反时检查双方持有关系，保留原版抱持和放手计时，厨师按使用键放下新内鬼。内鬼沿用本人的鼠身体和控制权。内鬼照常挨饿，送笼按实际次数加耗。内鬼存活时换人保留报点剩余冷却，确认死亡才重置报点冷却。换人和死亡都关闭旧传送机会，复活后核对玩家编号与新身体。
-- [内鬼报点](../src/RatLab.Advanced/MoleVision.cs)按 F 提交[身体编号与镜头参数](protocol.md#moleview)。房主还原镜头，检查镜头路径、画幅、可见点与遮挡。套身中的鼠只按实际行动的本体判定。有效请求先计冷却，每个命中位置分别向牧羊人单发 `Echo`，向内鬼本人单发 `MoleMark`。报空仅给内鬼发提示。
+- [牧羊人](../src/RatLab.Advanced/Shepherd.cs)策反时检查双方持有关系，保留原版抱持和放手计时，厨师按使用键放下新内鬼。内鬼沿用本人的鼠身体和控制权。内鬼照常挨饿，送笼按实际次数加耗。开发版（未发布）只在原内鬼确认死亡或掉线后允许[再策反](protocol.md#重新策反)。旧传送机会关闭，报点冷却继续。复活后核对玩家编号与新身体。
+- [内鬼报点](../src/RatLab.Advanced/MoleVision.cs)按 F 提交[身体编号与镜头参数](protocol.md#moleview)。房主还原镜头，检查镜头路径、画幅、可见点与遮挡。套身中的鼠只按实际行动的本体判定。开发版（未发布）若看不到合格目标就报内鬼自身位置。发出报点时计冷却并扣一次饱食度。每个位置分别向牧羊人单发 `Echo`，向内鬼本人单发 `MoleMark`。
 - [报点传送](../src/RatLab.Advanced/ShepherdJump.cs)沿用 `BoostUntil` 发送截止时间。房主按请求到达时厨师的位置，依次尝试距离最近的快照，使用[落点检查](../src/RatLab.Advanced/ShepherdLanding.cs)排除障碍和无支撑地面。厨师可以持枪或拿着其他物品传送。用 `PropPickup.Held` 核对双向持有和物权，移动双臂后对仍持有的原物调用 `HardSetPosition`。抱鼠或交互读条期间不传送。复查跨端事件到达、原地换方向、全部受阻后重试与到期回收。
 - [本地相机诊断](../src/RatLab.Config/ViewDiagnostics.cs) 在大厅或对局中每秒采样一次，持续六次异常才记一条 [RatLab.View]。恢复后再记一次。只记录场景、角色数、遮罩和相机距离，不改画面、输入或玩家位置。
 - [机器厨师](../src/RatLab.Advanced/Patrol.cs)由房主驱动，巡逻、追鼠，扣住一只就停步。真人拿物或抱鼠时它仍在活动。[BreathAudio.UpdateWarden](../src/RatLab.Advanced/BreathAudio.cs)保留真人脚步，另在机器厨师脚下播放脚步声，不触发真人震动。侦察轮廓和警觉只认真人。
@@ -348,6 +345,6 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 核对嘲讽清零顺序、接近音乐的距离来源和离体动画的倒地判断。`CheckRevival` 另查幽灵归位与还魂操作、法阵复活前后缀及送笼记录清理。套身另查抓取关系、换肤与戴帽、相机取景和遮挡、语音输入的调用位置。`CheckPropRequest`、`CheckPropTransfer`、`CheckBowlDecoys` 分别核对披物起手、原物交接和假碗生成。锁机另查扣星分支、交互读条与各装置写入完成状态的位置。
 
-牧羊人另查报点取景与收件人、关笼判定和结算顺序。另查内鬼进食、追猎自然饱食消耗、被抱时的嘲讽以及厨鼠各自的物理步。用 `CheckWardenHold`、`CheckHuntPressure` 和 `CheckTrapCare` 核对机器扣留、追猎加耗与治疗交接。鼠夹与受伤另查命中返回值、原版眩晕状态、治疗读条、短痛叫、抱鼠时两键与复位时机。毒饵复核所有权转移和本地警报。放置预览和警报按钮依赖按名称访问的私有成员。隔离回归另查接酒的两条原生请求、醉意写入和电脑题面。
+牧羊人另查报点取景与收件人、关笼判定和结算顺序。另查追猎自然饱食消耗、被抱时的嘲讽以及厨鼠各自的物理步。用 `CheckWardenHold`、`CheckHuntPressure` 和 `CheckTrapCare` 核对机器扣留、追猎加耗与治疗交接。鼠夹与受伤另查命中返回值、原版眩晕状态、治疗读条、短痛叫、抱鼠时两键与复位时机。毒饵复核所有权转移和本地警报。放置预览和警报按钮依赖按名称访问的私有成员。隔离回归另查接酒的两条原生请求、醉意写入和电脑题面。
 
 枪手另查冲刺按键边沿、准星射线、枪械交互与原版致死请求、自动装备、普通装弹、败退放枪和物权、决斗帧和传送。静态检查只能确认这些调用仍在预期位置。再到游戏中核对 RPC 执行端、场景遮挡、碰撞轨迹和记分榜显示。

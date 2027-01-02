@@ -113,6 +113,8 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             Assert.Equal(chinese ? "按 RT 传送" : "Press RT to teleport", ready);
             Assert.Equal(chinese ? "剩 2.5 秒" : "2.5s left", hud.Format("meter.remaining", 2.5f));
             Assert.Equal(chinese ? "报了 3 只" : "Pinged 3", mole.Format("mole.reported", 3));
+            Assert.Equal(chinese ? "已报出你的位置" : "Pinged your location.", mole["mole.empty"]);
+            Assert.Contains("50%", mole["mole.hungry"]);
             foreach (string suffix in new[] { "jump-hands", "jump-busy" })
                 Assert.Contains(seconds, shepherd.Format("shepherd." + suffix, 2.5f));
             foreach (int rate in new[] { 2, 4, 6 })

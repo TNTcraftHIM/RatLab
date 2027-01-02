@@ -97,12 +97,8 @@ def gambler_miss_divisor():
     return int(source_value("Chefs/Gambler.cs", r"\bMissDivisor\s*=\s*(\d+);"))
 
 
-def mole_food_percent():
-    return float(source_value("Shepherd.cs", r"\bMealShare\s*=\s*([.\d]+)f;")) * 100
-
-
-def mole_jump_cost():
-    return float(source_value("Shepherd.cs", r"\bJumpCost\s*=\s*([.\d]+)f;")) * 100
+def mole_report_cost():
+    return float(source_value("Shepherd.cs", r"\bReportCost\s*=\s*([.\d]+)f;")) * 100
 
 
 def rat_contact_distance():
@@ -129,8 +125,10 @@ def chef_presets(values):
     return [(small, base), (large, floor)]
 
 
-def chef_times(presets):
-    (start, base), (end, _) = presets[0], presets[-1]
+def chef_times(presets, base=None):
+    (start, shared), (end, _) = presets[0], presets[-1]
+    if base is None:
+        base = shared
     if end <= start:
         raise ValueError("Expected increasing starting rat counts")
     source = (ADVANCED / "Rules/ChefCooldown.cs").read_text(encoding="utf-8")
@@ -196,10 +194,9 @@ def render_basics(inputs, keys):
     )
     chefs = (
         row(("主技能冷却", "Skill cooldown"), text(
-            ("开局 {0}～{1} 只鼠时，依次为 {2} 秒。更少按 {0} 只算，更多按 {1} 只算。隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按开局鼠数计时。",
+            ("开局 {0}～{1} 只鼠时，依次为 {2} 秒。更少按 {0} 只算，更多按 {1} 只算。隐行者、赌徒和内鬼另算。牧羊人策反无冷却。",
              "For {0}–{1} starting rats, the cooldowns are {2} seconds, respectively. Use the first value below {0} and the last above {1}. "
-             "Phantom and Gambler have separate cooldowns. "
-             "For Shepherd, these times apply to Mole pings. Recruiting has no cooldown."),
+             "Phantom and Gambler have their own cooldowns. Mole pings use a separate timer. Recruiting has no cooldown."),
             presets[0][0], presets[-1][0], ("、".join(times), ", ".join(times)))),
         option("QuickCarry", ("抱鼠", "Carrying"), text(rules["chef.carry"])),
         option("Traps", ("放夹", "Placing traps"), text(
@@ -272,14 +269,17 @@ def rat_facts(roles):
         "job.tarot": ("两鼠中心相距不超过 {reach} 米时，对准无遮挡的队友鼠身，确认名字再替他抽。离得更远就给自己抽。",
                       "Aim at a teammate’s body in plain sight and check their name. Your centers must be no more than {reach} m apart. "
                       "If they’re farther away, you draw for yourself."),
-        "job.mole": ("报空不进冷却。满腹进食也能缩短剩余冷却。饱食度不足 {jump}% 也能报点。厨师传送成功才扣你 {jump} 个百分点，失败不扣。"
+        "job.mole": ("饱食度至少 {reportCost}% 才能报点。每次立即扣 {reportCost} 个百分点，报空也一样。报点冷却默认 {reportCd} 秒，按开局鼠数缩短。"
+                     "红眼持续时间和传送时限相同，默认 {eyeTime} 秒。其他鼠能看见红眼，看不到标记。"
+                     "进食只恢复饱食度，不缩短报点冷却。死亡和复活都不重置冷却。换人前复活仍是内鬼。"
                      "你看不到任务清单、进度和任务高亮，仍能看到公共消息和地图。"
-                     "你照常会饿，死亡会清空报点冷却。换人前复活仍是内鬼。塔罗、换位和替身都对你生效。",
-                     "A miss doesn't start the cooldown. Eating helps even when full. You can ping below {jump}% Fullness. "
-                     "You lose {jump} percentage points only if the chef lands. "
+                     "你照常会饿。塔罗、换位和替身都对你生效。",
+                     "You need at least {reportCost}% Fullness. Each ping immediately costs {reportCost} percentage points, even if you only mark yourself. "
+                     "Your eyes stay red for the full teleport window, {eyeTime}s by default. Other rats can see your eyes but not the marks. "
+                     "Ping cooldown starts at {reportCd}s and scales with the starting rat count. Eating restores Fullness without shortening the cooldown. "
+                     "Death and revival keep the timer running. Revive before replacement to stay the Mole. "
                      "The task list, progress and highlights are hidden. You can still see public messages and the map. "
-                     "You still get hungry. Death clears the cooldown. Revive before replacement to stay the Mole. "
-                     "Cards, swaps and stand-ins still affect you."),
+                     "You still get hungry. Cards, swaps and stand-ins still affect you."),
     }
     skills_off = "技能停用，喊队友来开笼。", "Skills are off. Call a teammate to open the cage."
     return {role: ([(("进笼后", "Caged"), caged.get(role, skills_off)), (("被抱时", "Held"), *held.get(role, (tug,)))],
@@ -298,9 +298,10 @@ def chef_facts():
         "style.cloak": [(("抓鼠时", "Grab"), hint("cloak.exit-hint"))],
         "style.shepherd": [
             (("策反时", "Recruiting"), hint("shepherd.ally"), (
-                "换人后旧报点失效，报点冷却由新人继承，内鬼死亡清零。",
-                "Replacing your Mole clears old pings. The new Mole inherits the ping cooldown. Death clears it.")),
-            (("传送时", "Teleport"), hint("shepherd.window"))],
+                "换人后旧报点失效。", "Replacing your Mole clears old pings.")),
+            (("传送时", "Teleport"), hint("shepherd.window"), (
+                "内鬼没看到鼠时会报自己的位置。两种报点的提示相同，落地不再扣饱食度。",
+                "If your Mole sees no rats, they ping their own position. Both pings give the same prompt. Landing costs no extra Fullness."))],
         "style.hunter": [(("分析时", "Tracks"), hint("hunter.free"), (
             "抓鼠和拾取优先。第一次立即报，之后每 {interval} 秒报一次。",
             "Grabs and pickups take priority. The first ping is instant, then one follows every {interval}s."))],
@@ -341,8 +342,10 @@ def render_roles(inputs, roster):
     if set(cage) != {"Medium", "Magician", "Tarot"}:
         raise ValueError("Update the caged role instructions to match CanUseInCage")
     keys = keycaps(inputs)
+    shepherd = own_numbers("shepherd")
     facts = {**keys, **{job: tuple(map(escape, names["job." + job.lower()])) for job in cage},
-             "jump": mole_jump_cost(), "reach": rat_contact_distance(),
+             "reportCost": mole_report_cost(), "reportCd": shepherd["report-cd"], "eyeTime": shepherd["swap"],
+             "reach": rat_contact_distance(),
              "immune": float(source_value("Rules/Balance.cs", r"EscapeImmunitySeconds\s*=\s*([.\d]+)f;"))}
 
     by_rat, by_style = rat_facts(rats), chef_facts()

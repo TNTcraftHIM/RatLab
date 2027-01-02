@@ -12,6 +12,8 @@ public sealed class RecruitedRoleTests : IDisposable
 {
     private static readonly TextTable ShepherdWords = new(typeof(RecruitedRoleTests), "shepherd");
     private static readonly TextTable MoleWords = new(typeof(RecruitedRoleTests), "mole");
+    // 与 ShepherdRole.ReportCd 登记的报点基准一致。
+    internal static readonly RoleNumber ReportCd = new("report-cd", initial: 45, min: 5, max: 120);
     private readonly List<IDisposable> _registered = new();
 
     private static RoleInfo MakeShepherd(Func<RoleLogic> logic, out RoleNumber swap, out RoleNumber boost)
@@ -23,7 +25,7 @@ public sealed class RecruitedRoleTests : IDisposable
             Side = RoleSide.Chef,
             MinRats = 3,
             OwnCooldown = true,
-            Numbers = new[] { swap, boost },
+            Numbers = new[] { swap, boost, ReportCd },
             AllowWhile = Situation.Carrying,
             Logic = logic
         };
@@ -46,7 +48,7 @@ public sealed class RecruitedRoleTests : IDisposable
     }
 
     [Fact]
-    public void RecruitedRoleHasNoEnabledConfigAndSharesChefCooldown()
+    public void RecruitedRoleHasNoEnabledConfigAndKeepsTheSharedCooldownInItsSheet()
     {
         var plugin = RoleRegistrationTests.Plugin("example.mole");
         var info = MakeMole(() => new RoleRegistrationTests.Logic());
@@ -140,10 +142,10 @@ public sealed class RecruitedRoleTests : IDisposable
     }
 
     [Fact]
-    public void MoleOwnCooldownSyncsWithSharedReportClockAcrossStartReportEatTransferAndDeath()
+    public void MoleWaitFollowsTheReportClockAcrossDeathTransferAndRevival()
     {
-        var report = new ChefCooldown(rats: 8);
-        Assert.Equal(29f, report.Duration);
+        var report = new ChefCooldown(rats: 8, baseSeconds: ReportCd.Initial);
+        Assert.Equal(43f, report.Duration);
         double now = 50.0;
 
         RoleTable SeatMole(out TableLogic logic)
@@ -154,7 +156,8 @@ public sealed class RecruitedRoleTests : IDisposable
                 Start = self => self.Wait = report.Remaining(now),
                 Use = _ => false
             });
-            var table = new RoleTable(info, chefCooldown: (int)report.Duration) { Now = now };
+            // 8 鼠的通用冷却仍随职业表同步，报点另用牧羊人的计时。
+            var table = new RoleTable(info, chefCooldown: 29) { Now = now };
             table.Begin();
             logic = created;
             return table;
@@ -162,40 +165,40 @@ public sealed class RecruitedRoleTests : IDisposable
 
         using var first = SeatMole(out var firstMole);
         Assert.Equal(29f, first.Clock.Cooldown);
-        Assert.Equal(0f, first.Clock.Wait);
-
-        // 报空不消耗报点冷却，仍可立刻再报。
         Assert.Equal(0f, report.Remaining(now));
         Assert.Equal(0f, first.Clock.Wait);
 
-        // 8 鼠报点后 1 秒还剩 28 秒，吃完一份 100% 食物后剩 7 秒。
         report.Spend(now);
         firstMole.Wait = report.Remaining(now);
-        Assert.Equal(29f, first.Clock.Wait);
+        Assert.Equal(43f, first.Clock.Wait);
+        first.Tick(15);
+        Assert.Equal(28f, first.Clock.Wait);
 
-        now += 1.0;
-        first.Now = now;
-        Assert.True(report.ReduceByFraction(now, 0.75f));
-        firstMole.Wait = report.Remaining(now);
-        Assert.Equal(7f, first.Clock.Wait);
-
-        // 活换内鬼后，新内鬼 OnStart 直接继承剩余报点冷却。
-        now += 4.0;
+        // 原内鬼死亡，换人时新内鬼 OnStart 接着倒数。
+        first.Tick(1, taken: true, dead: true);
+        Assert.Equal(27f, first.Clock.Wait);
+        first.Run.End();
+        now = first.Now + 3.0;
         using var second = SeatMole(out var secondMole);
-        Assert.Equal(3f, second.Clock.Wait);
+        Assert.Equal(24f, second.Clock.Wait);
         Assert.Equal(29f, second.Clock.Cooldown);
 
-        // 新内鬼吃东西，减的是接手的这份冷却。
-        Assert.True(report.ReduceByFraction(now, 0.75f));
-        secondMole.Wait = report.Remaining(now);
-        Assert.Equal(0.75f, second.Clock.Wait);
-
-        // 再次报点后确认死亡，冷却立即清零。
+        // 冷却走完再报点。死亡后本人复活也要等原来那一轮结束。
+        second.Tick(23.75);
+        Assert.Equal(0.25f, second.Clock.Wait);
+        Assert.False(report.Ready(second.Now, true));
+        second.Tick(0.25);
+        now = second.Now;
+        Assert.True(report.Ready(now, true));
         report.Spend(now);
         secondMole.Wait = report.Remaining(now);
-        Assert.Equal(29f, second.Clock.Wait);
-        Assert.True(report.Reduce(now, float.MaxValue));
-        secondMole.Wait = report.Remaining(now);
+        Assert.Equal(43f, second.Clock.Wait);
+        second.Tick(1, taken: true, dead: true);
+        Assert.Equal(42f, second.Clock.Wait);
+        second.Tick(1);
+        Assert.Equal(41f, second.Clock.Wait);
+        Assert.Equal(report.Remaining(second.Now), second.Clock.Wait);
+        second.Tick(41);
         Assert.Equal(0f, second.Clock.Wait);
     }
 
@@ -211,11 +214,20 @@ public sealed class RecruitedRoleTests : IDisposable
         var plugin = RoleRegistrationTests.Plugin("example.shepherd-check");
         _registered.Add(Roles.Register(plugin, shepherdInfo));
         var shepherdRole = Roles.All[^1];
-        Assert.Equal(2, shepherdRole.Settings.Length);
+        Assert.Equal(3, shepherdRole.Settings.Length);
         shepherdRole.Settings[1].Value = 0; // 0% 追击加速不能悄悄回退到 25%。
         var sheet = RoleSheet.FromSettings(shepherdRole, chefCooldown: 30);
         Assert.Equal(3f, sheet.Of(swap));
         Assert.Equal(0f, sheet.Of(boost));
+        Assert.Equal(45f, sheet.Of(ReportCd));
+        Assert.Equal(5, RoleSheet.Normalize(ReportCd, 4));
+        Assert.Equal(120, RoleSheet.Normalize(ReportCd, 121));
+        Assert.Equal(new[] { 30, 0, 45, 30 }, sheet.Pack().Values);
+        shepherdRole.Settings[2].Value = 60;
+        var next = RoleSheet.FromSettings(shepherdRole, chefCooldown: 29);
+        Assert.Equal(new[] { 30, 0, 60, 29 }, next.Pack().Values);
+        Assert.Equal(45f, sheet.Of(ReportCd));
+        Assert.Equal(57f, new ChefCooldown(8, (int)next.Of(ReportCd)).Duration);
         Assert.False(ShepherdWords.Contains("shepherd.food"));
         Assert.False(ShepherdWords.Contains("shepherd.jump"));
         Assert.False(ShepherdWords.Contains("shepherd.nearest"));

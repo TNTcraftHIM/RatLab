@@ -525,8 +525,14 @@ internal static class PracticeHud
 
     internal static string JumpGoal(ChefController chef, string sprint) =>
         chef.GetCurrentInteractable() ? NativeHud.Text["blocked.busy"] :
-        !Shepherd.CanFundJump(Shepherd.Recruit) ? ShepherdRole.Text["shepherd.hungry"] :
         Copy.Prompt("mole.jump", sprint);
+
+    internal static string ShepherdHeldHint(ChefController chef)
+    {
+        if (chef.HeldRat && chef.HeldRat == Shepherd.Recruit)
+            return Copy["mole.play"];
+        return Copy[Exercises.Mole && !Exercises.MoleDown ? "mole.active" : "mole.awake"];
+    }
 
     private static (string Goal, string Hint) HunterLesson()
     {
@@ -549,16 +555,11 @@ internal static class PracticeHud
         if (!mole || chef.IsControlled)
         {
             if (Shepherd.CanRecruitHeld(chef))
-            {
-                if (mole && !Exercises.MoleDown)
-                    return (Copy.Prompt("mole.replace", _sprint), Copy["mole.inherit"]);
-                return (Copy.Prompt("mole.recruit", _sprint),
-                    Exercises.MoleDown ? NativeHud.Text["shepherd.down"] : Copy["mole.play"]);
-            }
+                return (Copy.Prompt("mole.recruit", _sprint), Copy[Exercises.MoleDown ? "mole.inherit" : "mole.play"]);
             if (Shepherd.CanJump(chef))
                 return (JumpGoal(chef, _sprint), Copy["mole.chef"]);
             if (chef.IsHoldingItem)
-                return (Copy.Prompt("chef.drop", _use), Copy["mole.awake"]);
+                return (Copy.Prompt("chef.drop", _use), ShepherdHeldHint(chef));
             if (!mole)
                 return (Copy["mole.pick"], Copy["mole.awake"]);
             if (Exercises.MoleDown)
@@ -568,11 +569,13 @@ internal static class PracticeHud
         if (!RatStatus.CanLocate(mole))
             return (Copy["mole.unavailable"], Copy["mole.controls"]);
         bool cooling = LocalView.TryGetState(mole, out var state) && state.Wait > 0;
+        bool hungry = !Shepherd.CanFundReport(mole);
         var item = mole.HeldObject;
-        string hint = cooling && item && item.TryGetComponent<RatEatable>(out var food) && food.FoodAmount > 0
+        string hint = mole.HungerAmountVar.Value < 1f && item && item.TryGetComponent<RatEatable>(out var food) && food.FoodAmount > 0
             ? Copy.Prompt("mole.eat", _eat)
             : Copy[item ? "mole.controls" : "mole.rat"];
-        return (cooling ? Copy["mole.cooldown"] : Copy.Prompt("mole.report", _taunt), hint);
+        return (cooling ? Copy["mole.cooldown"] : hungry ? MoleRole.Text["mole.hungry"] :
+            Copy.Prompt("mole.report", _taunt), hint);
     }
 
     private static (string Goal, string Hint) GamblerLesson()

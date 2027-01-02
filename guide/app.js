@@ -233,10 +233,10 @@ function styleTiming(chef, rats) {
     return "只预览不进冷却。空圈或放圈后被打断，收圈后等本局猜碗冷却的 1/" + timing.gambleMissDivisor +
       "（" + miss + " 秒）。进厨房后开始完整冷却（" + chef.gambleCooldown + " 秒）";
   }
-  const seconds = chefCooldown(rats);
   if (chef.revealCooldown) return "渐隐不减速，隐身加速 30%，显形中段降至 35%，短冲 1 秒峰值加速 50%，完全显形后冷却 " + chef.revealCooldown + " 秒";
-  if (chef.recruitsMole) return "同一时间限 1 只内鬼。报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物后，剩余报点冷却按「食物补充的饱食度比例 × " +
-    timing.moleFoodPercent + "%」缩短。命中后默认 3 秒内可传送一次。内鬼饱食度至少 " + timing.moleJumpCost + "% 才能传送，成功落地才扣 " + timing.moleJumpCost + " 个百分点";
+  if (chef.recruitsMole) return "内鬼死亡或掉线后才能换人。报点基础冷却 " + chefCooldown(rats, timing.moleReportCd) +
+    " 秒，换人接着倒数。每次报点消耗 " + timing.moleReportCost + "% 饱食度，报空就标记自己。进食不缩短冷却。报点后默认 3 秒内可传送一次";
+  const seconds = chefCooldown(rats);
   if (chef.recallCooldown) return "召回手枪冷却 " + chef.recallCooldown + " 秒，决斗冷却 " + seconds + " 秒，两招各自计时";
   if (chef.huntSeconds) {
     const reduced = Math.min(seconds, Math.max(seconds * .75, chef.huntSeconds + 4));

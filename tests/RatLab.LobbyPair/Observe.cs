@@ -268,7 +268,7 @@ public sealed partial class TrioProbe
             lines.Count(s => s.StartsWith("F\t" + ChefsPath + "/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{RolePath(style.Name, false)}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0") + "\td=1")) &&
-            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 82 && OddsSnapshot(-1, -1) &&
+            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 83 && OddsSnapshot(-1, -1) &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1\td=8") &&
             lines.Contains("N\t机器厨师时长（秒）\t13\t1\td=15") &&
             lines.Contains("F\t" + TasksTabPath + "/host.goals\t随机任务点\t1\td=1") &&
@@ -324,6 +324,7 @@ public sealed partial class TrioProbe
             RoleSwitch("gunslinger", false) != Host &&
             RoleSwitch("exile", false) != Host &&
             RoleSetting<int>("scarecrow", "duration", "Skills", "Scarecrow") == (Host ? 13 : 6) &&
+            Setting<int>("advanced", "shepherd", "report-cd") == (Host ? 45 : 23) &&
             RoleSetting<int>("fighter", "escape", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
             RoleSetting<int>("gunslinger", "stun", "Skills", "DuelStunTenths") == (Host ? 30 : 15) &&
             RoleSetting<int>("gunslinger", "recall-cooldown", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
@@ -363,9 +364,9 @@ public sealed partial class TrioProbe
         }
         int numericTotal = skills + roleNumbers;
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "PoisonSeconds");
-        Require(advanced.Length == (installed ? 127 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 3 : 0) && keys.Length == (_maps ? 133 : installed ? 130 : 0) &&
-            numericTotal == (installed ? 65 : 0) && hostOnly == (installed ? 1 : 0) &&
+        Require(advanced.Length == (installed ? 128 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 3 : 0) && keys.Length == (_maps ? 134 : installed ? 131 : 0) &&
+            numericTotal == (installed ? 66 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || (ratCount == RatJobs.Length && styleCount == ChefStyles.Length)),
             "exact configuration inventory");
         if (_maps)
@@ -458,6 +459,7 @@ public sealed partial class TrioProbe
                 $"duelStun={RoleSetting<int>("gunslinger", "stun", "Skills", "DuelStunTenths")}");
             CheckRoleRange("gunslinger", "recall-cooldown", "GunRecallCd", 90, 30, 180, "gun recall");
             CheckRoleRange("shepherd", "swap", "MoleSwapTenths", 30, 10, 100, "MoleSwapTenths");
+            CheckIntRange("shepherd", "report-cd", 45, 5, 120, "shepherd report-cd");
             CheckRoleRange("scout", "rest", "ScoutRest", 6, 0, 60, "ScoutRest");
             CheckRoleRange("medium", "rest", "SpiritRest", 0, 0, 60, "SpiritRest");
         }
@@ -1126,7 +1128,9 @@ public sealed partial class TrioProbe
 
         yield return PickItem("牧羊人", () => OnListPane("chef", "牧羊人") &&
             NoteFromCatalog("shepherd:shepherd.note") &&
-            RoleSkillSteps("shepherd", false, ("swap", "mole-swap", 30, 10), ("boost", "mole-boost", 25, 1)));
+            RoleSkillSteps("shepherd", false,
+                ("swap", "mole-swap", 30, 10), ("boost", "mole-boost", 25, 1),
+                ("report-cd", "shepherd:shepherd.report-cd", 45, 1)));
         NavigationOnly(true);
         Dump("shepherd");
 

@@ -4,13 +4,15 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>牧羊人：抱住清醒鼠策反或换内鬼，内鬼报点后限时传送到最近的可用报点附近。</summary>
+/// <summary>牧羊人：内鬼空缺时可策反清醒鼠，报点后限时传送到最近的可用报点附近。</summary>
 internal sealed class ShepherdRole : RoleLogic
 {
     internal static readonly TextTable Text = new(typeof(ShepherdRole), "shepherd");
     // 默认值和范围见 docs/design.md 的可调数值表。
     internal static readonly RoleNumber Swap = new("swap", initial: 30, min: 10, max: 100, scale: 10);
     internal static readonly RoleNumber Boost = new("boost", initial: 25, min: 0, max: 80);
+    // 报点单独设置基准，范围沿用 SkillRanges.ChefCd。
+    internal static readonly RoleNumber ReportCd = new("report-cd", initial: 45, min: 5, max: 120);
 
     [BuiltInRole]
     internal static RoleInfo Info => new("shepherd", Text)
@@ -18,7 +20,7 @@ internal sealed class ShepherdRole : RoleLogic
         Side = RoleSide.Chef,
         MinRats = 3,
         OwnCooldown = true,
-        Numbers = new[] { Swap, Boost },
+        Numbers = new[] { Swap, Boost, ReportCd },
         AllowWhile = Situation.Carrying,
         Logic = () => new ShepherdRole(),
         View = () => new ShepherdView(),
@@ -28,6 +30,7 @@ internal sealed class ShepherdRole : RoleLogic
     // 开局数值发给全员。报点、传送和追击都读这一份。
     internal static float SwapSeconds => RoleRuntime.Number(ChefStyle.Shepherd, Swap);
     internal static int ReportBoost => (int)RoleRuntime.Number(ChefStyle.Shepherd, Boost);
+    internal static int ReportSeconds => (int)RoleRuntime.Number(ChefStyle.Shepherd, ReportCd);
 
     private double _jumpUntil;
 
@@ -49,8 +52,6 @@ internal sealed class ShepherdRole : RoleLogic
         {
             if (Shepherd.Alone(chef))
                 Refuse("shepherd.ally");
-            else if (!chef.HeldRat && ShepherdJump.Until(chef) > 0 && !Shepherd.CanFundJump(Shepherd.Recruit))
-                Refuse("shepherd.hungry");
             return false;
         }
         SyncJump();
@@ -110,7 +111,6 @@ internal sealed class ShepherdRole : RoleLogic
 
 internal sealed class ShepherdView : RoleView
 {
-    private static bool Recruited => Shepherd.Recruited && !Shepherd.CanRecruit;
     private static bool HoldingMole(ChefController chef) => chef.HeldRat && Shepherd.IsMole(Plugin.Seat(chef.HeldRat));
 
     protected override bool OnPress(ref NetworkObject target)
@@ -123,14 +123,11 @@ internal sealed class ShepherdView : RoleView
 
     protected override bool Glow() => false;
 
-    protected override string Hint() =>
-        Active && NativeHud.ShepherdCueKey == "shepherd.callout-ready" ? "shepherd.jump-cost" : null;
-
     protected override float? Fill()
     {
         if (Chef is not { } chef)
             return null;
-        if (Shepherd.CanRecruitHeld(chef) || !Recruited)
+        if (Shepherd.CanRecruit)
             return 1f;
         return !HoldingMole(chef) && Active ? Mathf.Clamp(Left / Number(ShepherdRole.Swap), 0f, 1f) : 0f;
     }
@@ -139,15 +136,14 @@ internal sealed class ShepherdView : RoleView
     {
         if (Chef is not { } chef || Shepherd.CanRecruitHeld(chef))
             return null;
-        if (!Recruited)
-            return Shepherd.Recruited && Shepherd.CanRecruit ? "shepherd.vacant" : "";
+        if (Shepherd.CanRecruit)
+            return Shepherd.Recruited ? "shepherd.vacant" : "";
         if (HoldingMole(chef))
             return "shepherd.release";
         if (Active)
             return NativeHud.ShepherdCueKey switch
             {
                 "shepherd.callout-ready" => null,
-                "shepherd.callout-hungry" => "shepherd.hungry",
                 "shepherd.callout-unbound" => "shepherd.ready",
                 "shepherd.callout-blocked" => "shepherd.blocked",
                 _ => ""
@@ -159,15 +155,13 @@ internal sealed class ShepherdView : RoleView
     {
         if (Chef is not { } chef)
             return null;
-        if (Shepherd.CanRecruitHeld(chef))
-            return ShepherdRole.Text[Recruited ? "shepherd.replace-mole" : "shepherd.recruit"];
-        if (!Recruited)
-            return ShepherdRole.Text["shepherd.empty"];
+        if (Shepherd.CanRecruit)
+            return ShepherdRole.Text[Shepherd.CanRecruitHeld(chef) ? "shepherd.recruit" : "shepherd.empty"];
         if (Active && !HoldingMole(chef))
         {
             float left = Mathf.CeilToInt(Left * 10f) / 10f;
             string cue = NativeHud.ShepherdCueKey;
-            if (cue is "shepherd.callout-ready" or "shepherd.callout-hungry" or "shepherd.callout-unbound" or "shepherd.callout-blocked")
+            if (cue is "shepherd.callout-ready" or "shepherd.callout-unbound" or "shepherd.callout-blocked")
                 return NativeHud.Text.Format("meter.remaining", left);
             return ShepherdRole.Text.Format(chef.HeldRat ? "shepherd.jump-hands" : "shepherd.jump-busy", left);
         }

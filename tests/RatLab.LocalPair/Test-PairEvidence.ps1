@@ -15,8 +15,8 @@ $cloakPress = "message=Press role=Cloak bytes=$($RatLabWire.Press)"
 $cloakSend = 'message=Send role=Cloak code=1 bytes=14'
 $aimed = "message=Press role=Scout bytes=$($RatLabWire.Press)"
 $portedRoles = 'Cloak,Exile,Fighter,Gambler,Glider,Gunslinger,Hunter,Listen,Magician,Medium,Mole,Puppeteer,Scarecrow,Scout,Shaman,Shepherd,Tarot,Trickster,Wildcard,Wisp'
-$sheets = 'cloak:8/15/15/65/30,magician:43/35,mole:30,scout:4/6/6'
-$settings = $RatLabWire.Numbers + (12 + 4 * 5) + (12 + 4 * 2) + (12 + 4 * 1) + (12 + 4 * 3)
+$sheets = 'cloak:8/15/15/65/30,magician:43/35,mole:30,scout:4/6/6,shepherd:30/25/57/30'
+$settings = $RatLabWire.Numbers + (12 + 4 * 5) + (12 + 4 * 2) + (12 + 4 * 1) + (12 + 4 * 3) + (12 + 4 * 4)
 $scout = Get-RatLabRoleKey 'Scout'
 $cloak = Get-RatLabRoleKey 'Cloak'
 $rejected = 0
@@ -40,7 +40,7 @@ function New-PairLog([string]$Role, [switch]$Pictures) {
         $api = if ($isHost) { $round } else { 0 }
         $owners = if ($round -eq 2) { "chef=6/0 rat=5/$guest" } else { "chef=6/$guest rat=5/0" }
         $roundSheets = if ($Pictures -and $round -eq 1) {
-            'cloak:8/15/15/65/30,listen:5/25/15/6/4/12/5/30,magician:43/35,mole:30,scout:4/6/6'
+            $sheets.Replace('magician:', 'listen:5/25/15/6/4/12/5/30,magician:')
         } else { $sheets }
         $roundSettings = if ($Pictures -and $round -eq 1) { $settings + 12 + 4 * 8 } else { $settings }
         if ($round -ne 2) { "$line FMOD=NOSOUND paused=True gfx=Direct3D12" }
@@ -227,12 +227,14 @@ try {
     Test-Rejection $logs.GuestLog ',Mole,' ',' 'one lost a ported role'
     Test-Rejection $logs.GuestLog ',Puppeteer,' ',' 'one lost a ported role'
     Test-Rejection $logs.GuestLog 'Trickster,Wildcard,Wisp' 'Trickster,Wildcard,Wisp,Extra' 'Different ported roles'
-    Test-Rejection $logs.HostLog "sheets=$sheets" 'sheets=cloak:12/10/10/40/15,magician:43/35,mole:30,scout:4/6/6' 'wrong numbers for the registered roles'
-    Test-Rejection $logs.HostLog "sheets=$sheets" 'sheets=cloak:8/15/15/65/30,magician:19/10,mole:30,scout:4/6/6' 'wrong numbers for the registered roles'
-    Test-Rejection $logs.GuestLog "sheets=$sheets" 'sheets=cloak:8/15/15/65/30,magician:43/35,mole:26,scout:4/6/6' 'wrong numbers for the registered roles'
-    Test-Rejection $logs.GuestLog "sheets=$sheets" 'sheets=cloak:8/15/15/65/30,magician:43/35,mole:30,scout:4/12/6' 'wrong numbers for the registered roles'
+    Test-Rejection $logs.HostLog "sheets=$sheets" "sheets=$($sheets.Replace('cloak:8/15/15/65/30','cloak:12/10/10/40/15'))" 'wrong numbers for the registered roles'
+    Test-Rejection $logs.HostLog "sheets=$sheets" "sheets=$($sheets.Replace('magician:43/35','magician:19/10'))" 'wrong numbers for the registered roles'
+    Test-Rejection $logs.GuestLog "sheets=$sheets" "sheets=$($sheets.Replace('mole:30','mole:26'))" 'wrong numbers for the registered roles'
+    Test-Rejection $logs.GuestLog "sheets=$sheets" "sheets=$($sheets.Replace('scout:4/6/6','scout:4/12/6'))" 'wrong numbers for the registered roles'
+    Test-Rejection $logs.GuestLog "sheets=$sheets" "sheets=$($sheets.Replace('shepherd:30/25/57/30','shepherd:30/25/23/30'))" 'wrong numbers for the registered roles'
     Test-Rejection $logs.GuestLog "sheets=$sheets" "sheets=$sheets,tarot:43" 'wrong numbers for the registered roles'
-    Test-Rejection $logs.GuestLog "roles=$sheets" 'roles=cloak:8/15/15/65/30,magician:43/35,scout:4/6/6' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog "roles=$sheets" "roles=$($sheets.Replace(',mole:30',''))" 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog "roles=$sheets" "roles=$($sheets.Replace('shepherd:30/25/57/30','shepherd:30/25/30'))" 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'bowl=23' 'bowl=22' 'one wrong wire version'
     Test-Rejection $logs.GuestLog ' bowl=23' '' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'readyReceived=1' 'readyReceived=2' 'invalid ready count'

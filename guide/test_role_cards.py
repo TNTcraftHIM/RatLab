@@ -146,14 +146,17 @@ class RoleCardTests(unittest.TestCase):
                             ("job.tarot", None, (f"两鼠中心相距不超过 {reach:g} 米", f"{reach:g} m apart")),
                             ("job.tarot", None, ("离得更远就给自己抽", "farther away, you draw for yourself")),
                             ("job.wildcard", caged, names["job.tarot"]),
-                            ("job.mole", None, ("报空不进冷却", "A miss doesn't start the cooldown")),
-                            ("job.mole", None, ("饱食度不足 75% 也能报点", "ping below 75% Fullness")),
-                            ("job.mole", None, ("75 个百分点，失败不扣", "75 percentage points")),
+                            ("job.mole", None, ("报点冷却默认 45 秒", "Ping cooldown starts at 45s")),
+                            ("job.mole", None, ("饱食度至少 50%", "at least 50% Fullness")),
+                            ("job.mole", None, ("立即扣 50 个百分点", "immediately costs 50 percentage points")),
+                            ("job.mole", None, ("红眼持续时间和传送时限相同，默认 3 秒", "eyes stay red for the full teleport window, 3s by default")),
+                            ("job.mole", None, ("进食只恢复饱食度，不缩短报点冷却", "Eating restores Fullness without shortening the cooldown")),
                             ("job.mole", None, ("看不到任务清单、进度和任务高亮", "task list, progress and highlights are hidden")),
                             ("job.mole", None, ("仍能看到公共消息和地图", "still see public messages and the map")),
-                            ("job.mole", None, ("死亡会清空报点冷却", "Death clears the cooldown")),
+                            ("job.mole", None, ("死亡和复活都不重置冷却", "Death and revival keep the timer running")),
                             ("job.mole", None, ("塔罗、换位和替身", "Cards, swaps and stand-ins")),
-                            ("style.shepherd", ("策反时", "Recruiting")[i], ("报点冷却由新人继承", "inherits the ping cooldown")),
+                            ("style.shepherd", ("策反时", "Recruiting")[i], ("换人后旧报点失效", "Replacing your Mole clears old pings")),
+                            ("style.shepherd", ("传送时", "Teleport")[i], ("提示相同", "same prompt")),
                             ("style.gunslinger", ("决斗时", "In the duel")[i], ("落败眩晕 1.5 秒", "stuns you for 1.5s")),
                             ("style.scarecrow", ("折返时", "Returning")[i], ("只有仍被扣留的鼠", "only if the robot still holds it")),
                             ("style.gambler", ("选鼠时", "Selection")[i], ("双方都没在读条", "Neither player")),
@@ -163,7 +166,7 @@ class RoleCardTests(unittest.TestCase):
                     if role == "style.shepherd":
                         self.assertIn(f"至少 {rats} 只鼠" if lang == "zh" else f"at least {rats} rats", tips[1])
                     if role == "job.mole":
-                        self.assertIn(f"{role_cards.mole_food_percent():g}%", tips[0])
+                        self.assertIn(f"{role_cards.mole_report_cost():g}%", spoken(card.find("p[@class='action']")))
 
     def test_every_role_shows_its_own_drawing(self):
         with TemporaryDirectory() as out:
@@ -223,12 +226,12 @@ class RoleCardTests(unittest.TestCase):
         self.assertEqual(rats["进笼后"], rules["chef.cage-hunger"][0])
         self.assertIn("按 Q 点亮 5 支蜡烛，幽灵到法阵按 E 复活。全队共享 3 次", rats["法阵复活"])
         self.assertIn("开局 7～13 只鼠时，依次为 30、29、27、26、25、23、22 秒。更少按 7 只算，更多按 13 只算。", chefs["主技能冷却"])
-        self.assertIn("隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按开局鼠数计时", chefs["主技能冷却"])
+        self.assertIn("隐行者、赌徒和内鬼另算。牧羊人策反无冷却", chefs["主技能冷却"])
         self.assertIn("长按 E。冷却 60 秒", chefs["搬空笼"])
         self.assertIn("长按 鼠标左键。快速下药 · " + rules["map.fast-poison"][0], chefs["下毒"])
         english, pad = pages["chefs", "en", "pad"], pages["rats", "zh", "pad"]
         self.assertIn("7–13 starting rats, the cooldowns are 30, 29, 27, 26, 25, 23, 22 seconds", english["Skill cooldown"])
-        self.assertIn("Mole pings. Recruiting has no cooldown", english["Skill cooldown"])
+        self.assertIn("Mole pings use a separate timer. Recruiting has no cooldown", english["Skill cooldown"])
         self.assertIn("Brawlers can use Escape. Magicians swap", pages["rats", "en", "pad"]["Held"])
         for device, use in (("key", "E"), ("pad", "X / □")):
             zh, en = pages["rats", "zh", device], pages["rats", "en", device]

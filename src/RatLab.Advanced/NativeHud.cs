@@ -569,7 +569,7 @@ internal static partial class NativeHud
             : CloakPhase.None;
         float active = Left(state.BoostUntil, server);
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
-        // 内鬼死亡没有 CueUntil。机器厨师数完倒计时仍在追，看不见了房主才撤。
+        // 内鬼死亡或掉线没有 CueUntil。机器厨师数完倒计时仍在追，看不见了房主才撤。
         var cue = signal > 0 || state.Cue is Cue.MoleDown or Cue.Watched ? state.Cue : Cue.None;
         if (cue == Cue.Watched && !localRat)
             cue = Cue.None;
@@ -671,7 +671,6 @@ internal static partial class NativeHud
         bool busy = actor is ChefController chefActor ? chefActor.IsHoldingItem || chefActor.HeldRat :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         // 同轮报点可能标出多只鼠。只用本人帧里的传送截止时间提示一次。
-        bool recruitHeld = shepherd && Shepherd.CanRecruitHeld(shepherd);
         double jumpUntil = recruited && ShepherdJump.Revealing(shepherd, state.BoostUntil) ? state.BoostUntil : 0;
         if (jumpUntil > 0 && jumpUntil != _lastSkill.JumpUntil)
         {
@@ -701,7 +700,7 @@ internal static partial class NativeHud
         bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak;
         float calloutScale = PlaceCallout(area);
         TickMoleMarks(mole, server);
-        TickShepherdTarget(shepherd, !recruitHeld && jumpUntil > 0 ? active : 0f, server, refresh, interacting);
+        TickShepherdTarget(shepherd, jumpUntil > 0 ? active : 0f, server, refresh, interacting);
         if (refresh)
         {
             if (primary)

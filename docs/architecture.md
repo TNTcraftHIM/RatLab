@@ -192,7 +192,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [TarotOptions](../src/RatLab.Advanced/Settings/TarotOptions.cs) 调用 `Panel.Step` 时，自动牌以当前概率为默认值，固定牌以原始牌率为默认值。重置塔罗师、「老鼠」页或全部设置时，只有偏离默认值的固定牌恢复自动。牌率总和有误时不绘制牌率行，按默认概率抽牌，保留原配置。「全部恢复自动」直接把所有固定值改为 `-1`，与缺项相同。
 
-职业局房主从 `Snapshot()` 取得 2 字节厨师共享 `Tuning`，连同 `RoleRuntime` 打包的各登记职业数值（自带职业合计 29 项鼠职 + 34 项厨师流派，与 2 字节共享参数共 65 项[同步参数](design.md#技能参数)），随 [`Numbers`](protocol.md#numbers) 每局发一次。厨师共享逻辑读 `Tuning.Current`，设置面板和[收到时的核对](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围。`[Match] PoisonSeconds` 仅房主读取，任务锁定另行处理。
+职业局房主从 `Snapshot()` 取得 2 字节厨师共享 `Tuning`，连同 `RoleRuntime` 打包的各登记职业数值，随 [`Numbers`](protocol.md#numbers) 每局发一次。厨师共享逻辑读 `Tuning.Current`，设置面板和[收到时的核对](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围。`[Match] PoisonSeconds` 仅房主读取，任务锁定另行处理。
 
 ### 大厅里的模块报告和房规
 
@@ -413,23 +413,25 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 牧羊人和内鬼
 
-**同一时间一名内鬼。** 牧羊人抱住另一只清醒鼠按冲刺键即可换人。[Shepherd](../src/RatLab.Advanced/Shepherd.cs) 复核双方控制权、双向抱持关系和其他能自由行动的笼外鼠。即将归队的原内鬼符合条件时也算一只。成功后关闭旧传送机会，保留报点剩余冷却和原版抱持关系。厨师按使用键放下新内鬼后，鼠才能自由报点。策反和换人都不补饱食度。
+**同一时间一名内鬼。** [Shepherd](../src/RatLab.Advanced/Shepherd.cs) 复核双方控制权、双向抱持关系和其他能自由行动的笼外鼠。开发版（未发布）另查当前内鬼是否已死亡或掉线。首次策反或换人成功都保留原版抱持关系，厨师按使用键放下新内鬼后，鼠才能自由报点。策反和换人都不补饱食度。
 
 **保留原职业。** [Jobs.Assigned](../src/RatLab.Advanced/Jobs.cs) 优先返回现任内鬼身份，原分配保留。被策反时收起已开启的储备技能，保留剩余储备和各技能的冷却记录。换人后前内鬼恢复原职业，普通鼠仍是普通鼠。百变鼠保留牌组和原换招时刻，担任内鬼期间不换招。若归队时已到期，下次更新再换招。
 
 **内鬼的任务界面（开发版，未发布）。** [LocalView.IsMole](../src/RatLab.Advanced/LocalView.cs) 按本局内鬼的玩家编号判断，死亡换成幽灵或个人帧暂时中断时仍生效。[DrawMoleMap](../src/RatLab.Advanced/MoleMap.cs) 收起短清单、任务卡和星数，近身操作行也隐藏任务计数。[MoleHighlights](../src/RatLab.Advanced/MoleHighlights.cs) 从本机嗅觉列表移除任务物件，保留鼠身与帽子的描边。地图、公共消息和任务交互保留。换人时前任恢复显示。
 
-**死亡与复活。** 房主确认现任内鬼的身体死亡时，立即清空报点等待和旧传送机会，向牧羊人提示死亡。断线、身体暂缺、离体都不算死亡。没有换人就先复活，原玩家仍是内鬼。先换人再复活，按原职业归队。具体字段见[重新策反](protocol.md#重新策反)。
+**死亡与复活（开发版，未发布）。** 房主确认内鬼死亡或掉线后，旧传送机会关闭，牧羊人可再策反。报点冷却随内鬼席位继续倒数。联机时按连接名单判定掉线。暂时没有身体、离体或只看到幽灵均不放行。先复活仍是内鬼，先换人再复活则按原职业归队。具体字段见[重新策反](protocol.md#重新策反)。
 
-[MoleVision](../src/RatLab.Advanced/MoleVision.cs) 结合玩家上报的[相机参数](protocol.md#moleview)及房主同步到的身体位置，逐鼠核对视野和遮挡。报点生效即开始冷却。每只可见的自由鼠各产生一条给厨师的 `Echo` 和一条给内鬼的 [MoleMark](../src/RatLab.Advanced/MoleMarks.cs)，坐标和截止时间相同。内鬼本人看见静默的原版叹号，报空仅给本人提示。标记时长取 3 秒、传送时限和听声标记时长的最大值。
+[MoleVision](../src/RatLab.Advanced/MoleVision.cs) 结合玩家上报的[相机参数](protocol.md#moleview)及房主同步到的身体位置，逐鼠核对视野和遮挡。开发版（未发布）没有可见的自由鼠时取内鬼此刻的位置。房主每次报点只启动一次冷却、扣一次饱食度。每个位置各产生一条给厨师的 `Echo` 和一条给内鬼的 [MoleMark](../src/RatLab.Advanced/MoleMarks.cs)，坐标和截止时间相同。只有内鬼端区分报出了自己还是其他鼠。
 
-[ShepherdJump](../src/RatLab.Advanced/ShepherdJump.cs) 保存本轮命中的身体编号与当时坐标，用牧羊人个人帧的 `BoostUntil` 表示传送截止时间。平时内鬼在视野内才有描边，机会有效时还可隔墙显示未藏身的内鬼。每次请求按厨师当下位置与各报点的三维距离排序，等距按身体编号。目标鼠后来移动或换身都不改点。已报点的内鬼可以移动、持物或进食。
+[ShepherdJump](../src/RatLab.Advanced/ShepherdJump.cs) 保存本轮报出的身体编号与当时坐标，用牧羊人个人帧的 `BoostUntil` 表示传送截止时间。平时内鬼在视野内才有描边，机会有效时还可隔墙显示未藏身的内鬼。每次请求按厨师当下位置与各报点的三维距离排序，等距按身体编号。目标鼠后来移动或换身都不改点。已报点的内鬼可以移动、持物或进食。
 
-[ShepherdLanding](../src/RatLab.Advanced/ShepherdLanding.cs) 以厨师脚下的地面高度为准，在报点周围分两圈各试 12 个位置。首圈半径为 2.25 米和抓取距离加 0.25 米中的较大值，第二圈再加 0.5 米。核对地面支撑、站立净空及落点到报点的遮挡，避开其他玩家、传送管和危险区。此处不合适就继续查下一处报点。全部受阻时保留原截止时间。传送成功后厨师面向报点。持枪或拿着其他物品时，先同步厨师身体和双臂，再用 `HardSetPosition` 把仍在手中的原物对齐到新握点。内鬼和它叼着的物品不动。开发版（未发布）先查内鬼能否支付，落地后才扣费。申请和回执的处理见[报点传送](protocol.md#报点传送)。
+[ShepherdLanding](../src/RatLab.Advanced/ShepherdLanding.cs) 以厨师脚下的地面高度为准，在报点周围分两圈各试 12 个位置。首圈半径为 2.25 米和抓取距离加 0.25 米中的较大值，第二圈再加 0.5 米。核对地面支撑、站立净空及落点到报点的遮挡，避开其他玩家、传送管和危险区。此处不合适就继续查下一处报点。全部受阻时保留原截止时间。传送成功后厨师面向报点。持枪或拿着其他物品时，先同步厨师身体和双臂，再用 `HardSetPosition` 把仍在手中的原物对齐到新握点。内鬼和它叼着的物品不动。开发版（未发布）落地回执只用于同步烟雾和音效，见[报点传送](protocol.md#报点传送)。
 
 [ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 从本人的现有标记读取位置和截止时间。牧羊人空手朝任一有效位置前进时，水平加速度默认提升 25%。不更新鼠的坐标，不叠加多个方向的收益。
 
-内鬼照常消耗饱食度，能被抓、送笼和饿死。自由行动时按嘲讽键报点。[内鬼进食](../src/RatLab.Advanced/Shepherd.cs)在原版计分时核对当前持有人并按食物编号去重。每吃完一份食物，房主通过 [ChefCooldown.ReduceByFraction](../src/RatLab.Advanced/Rules/ChefCooldown.cs) 按[食物标称分量](protocol.md#重新策反)缩短剩余报点冷却，满腹也算。就绪时不预存，厨师冷却不变。
+内鬼照常消耗饱食度，能被抓、送笼和饿死。开发版（未发布）进食沿用原版，不改报点计时。报点生效时由 [MoleRole](../src/RatLab.Advanced/Rats/MoleRole.cs) 向全员发送[红眼熄灭时刻](protocol.md#moleview)，不广播标记坐标。
+
+[MoleEyes](../src/RatLab.Advanced/MoleEyes.cs) 只在本机把内鬼眼睛的材质临时换成原版机器厨师追击时的红眼。眨眼和第一人称显隐仍由原版处理。提前传送不缩短亮红时间。到期、死亡、换人或退场时恢复原材质。
 
 [MoleResult](../src/RatLab.Advanced/MoleResult.cs) 在全灭、全员入笼和厨师视察统计中排除内鬼。原生身体和笼子仍然存在，搬空笼仍须检查全部活鼠。结算画面由 [MoleBoard](../src/RatLab.Advanced/MoleBoard.cs) 给内鬼单列一张表，胜负加成跟随厨师，回到大厅清理。
 
@@ -461,7 +463,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 厨师主技能的归属
 
-[ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派、开局三选一与大房抱鼠加速，各流派的起手、计时与状态写入分别由对应 [RoleLogic](../src/RatLab.Advanced/Chefs/) 实现并经 `RoleRuntime` 统一驱动。隐行者按阶段决定交互和移动倍率，完全显形后开始冷却，默认 8 秒。牧羊人抱着合格的鼠时策反或换人，未抱鼠且未读条时可空手或持物尝试报点传送。循声者、守望者、追猎者、枪手和放逐者按开局总鼠数确定冷却。赌徒的猜碗冷却独立于人数缩放。守望者派出机器厨师即扣费，默认 15 秒内可空手折返。敲锅首声起手即开始冷却。发出第二声才将原冷却截止时间推迟，默认追加 5 秒。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼有独立的个人冷却。
+[ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派、开局三选一与大房抱鼠加速，各流派的起手、计时与状态写入分别由对应 [RoleLogic](../src/RatLab.Advanced/Chefs/) 实现并经 `RoleRuntime` 统一驱动。隐行者按阶段决定交互和移动倍率，完全显形后开始冷却，默认 8 秒。牧羊人抱着合格的鼠时尝试[策反](#牧羊人和内鬼)，未抱鼠且未读条时可空手或持物尝试报点传送。循声者、守望者、追猎者、枪手和放逐者按开局总鼠数确定冷却。赌徒的猜碗冷却独立于人数缩放。守望者派出机器厨师即扣费，默认 15 秒内可空手折返。敲锅首声起手即开始冷却。发出第二声才将原冷却截止时间推迟，默认追加 5 秒。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼有独立的个人冷却。
 
 [ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 在拥有端核对身体和流派，与 HUD 共用 [CloakRules.SpeedPercent](../src/RatLab.Advanced/Rules/CloakRules.cs)。渐隐不减速，完全隐身默认 +30%。渐显前 30% 从隐身倍率平滑降到原值的 35%，保持到 90%，最后 10% 回到原值。完全显形后的 1 秒内，前 30% 平滑升到 +50%，保持到 85%，余下时间回落。各段插值用 `t²(3−2t)`。倍率仅临时乘到原版 `Acceleration` 与 `CrouchAcceleration`，物理步结束即恢复。隐身倍率不与抱鼠或循迹加成相叠，不强制位移。渐隐两声、渐显三声铃，隐行者完全隐身时屏蔽脚步、心跳和近身音乐。主动侦察仍能看见轮廓。
 

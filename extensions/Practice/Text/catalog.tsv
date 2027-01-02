@@ -107,7 +107,7 @@ goal.puppetprop	扮成食物或道具，厨师拿走时趁机逃跑	Wear food or
 goal.listen	空手敲锅听脚步，听见后再敲定住鼠	Strike the pot to hear footsteps, then strike again to root rats.
 goal.warden	机器厨师扣住一只鼠后，走近接手	Approach the robot chef and take the rat it caught.
 goal.cloak-chef	空手隐身，靠近后现身抓鼠	Cloak empty-handed. Reappear to catch the rat.
-goal.shepherd	策反老鼠，练习报点传送，再抱另一只鼠换内鬼	Recruit a Mole, teleport to a ping, then recruit a different rat.
+goal.shepherd	策反内鬼，试着报出其他鼠或自己的位置，再传送过去	Recruit a Mole, ping other rats or yourself, then teleport to the ping.
 goal.hunter	空手追猎，靠近脚印按交互键找出留印的鼠	Hunt empty-handed. Press Use near a track to find the rat.
 goal.gambler	猜碗时按 T 换边。揭对碗后再抓鼠	T switches sides in Three Bowls. Lift the right bowl, then grab the rat.
 goal.cloak	从鼠的视角观察厨师隐身和现身	Play a rat and watch the chef vanish and reappear.

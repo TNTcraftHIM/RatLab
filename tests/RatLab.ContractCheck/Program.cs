@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = (ApiId, 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 12),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 154)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 153)
 };
 
 foreach (var item in expected)
@@ -218,7 +218,9 @@ foreach (var item in expected)
         CheckSkillBalance(module);
         CheckHunt(game.MainModule, module, patches);
         CheckHuntPressure(module);
-        CheckMoleFood(patches);
+        Require(!patches.Any(p => p.Handler.DeclaringType.Name == "Shepherd" && p.Original.DeclaringType.Name == "RatEatable"),
+            "Keep meals independent of the mole's report cooldown.");
+        CheckMoleEyes(module);
         CheckMoleTransfer(module);
         CheckPoisonGuard(patches);
         CheckPoisonAlarm(patches);
@@ -2567,24 +2569,44 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     Require(source.Offset < Calls(host, report.FullName, hasThis: false)[0].Offset,
         "Resolve the sender's current body before checking the sighting.");
     var validate = Calls(report, create.FullName, hasThis: false)[0];
+    var canFund = shepherd.Methods.Single(m => m.Name == "CanFundReport");
+    var funds = Calls(report, canFund.FullName, hasThis: false)[0];
+    var hungry = Calls(report, "System.Void RatLab.Advanced.MoleRole::ReportHungry()")[0];
+    var threshold = Calls(canFund, "System.Boolean RatLab.Advanced.SwapRules::CanPay(System.Single,System.Single)",
+        hasThis: false)[0];
     var spend = Calls(report, ChefSpend)[0];
+    var debit = Calls(report, "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)")[0];
     var filter = Calls(report, seen.FullName)[0];
+    const string hunger = "Unity.Netcode.NetworkVariable`1<System.Single> RatController::HungerAmountVar";
+    Require(validate.Offset < funds.Offset && funds.Offset < hungry.Offset && hungry.Offset < filter.Offset &&
+        canFund.Body.Instructions.Any(i => LoadsField(i, hunger)) && threshold.Previous.Operand is .5f &&
+        spend.Offset < debit.Offset && debit.Previous.OpCode.Code == Code.Sub && debit.Previous.Previous.Operand is .5f &&
+        report.Body.Instructions.Any(i => i.Offset > spend.Offset && i.Offset < debit.Offset && LoadsField(i, hunger)),
+        "Check the reporting mole's fullness before scanning and charge 50 percentage points once with the cooldown.");
+
+    var empty = report.Body.Instructions.Single(i => i.Operand is MethodReference { Name: "get_Count" } &&
+        i.Previous.Operand is FieldReference { Name: "Spotted" });
+    var self = Calls(report, "UnityEngine.Vector3 UnityEngine.Transform::get_position()", 2)[1];
+    Require(filter.Offset < empty.Offset && empty.Offset < self.Offset && self.Offset < spend.Offset &&
+        empty.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && empty.Next.Operand is Instruction skipSelf &&
+        skipSelf.Offset > self.Offset && skipSelf.Offset < spend.Offset &&
+        report.Body.Instructions.Any(i => i.Offset > empty.Offset && i.Offset < spend.Offset &&
+            i.Operand is MethodReference { Name: "get_NetworkObjectId" } && i.Previous.OpCode.Code == Code.Ldarg_0),
+        "Add the reporting mole's own position only when no other rat was spotted.");
     var sends = Calls(report, "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
-        count: 3, hasThis: false);
-    var miss = sends[0];
-    var send = sends[1];
-    var copy = sends[2];
-    Require(validate.Offset < filter.Offset && filter.Offset < miss.Offset && miss.Offset < spend.Offset &&
-        spend.Offset < send.Offset && send.Offset < copy.Offset &&
+        count: 2, hasThis: false);
+    var send = sends[0];
+    var copy = sends[1];
+    Require(debit.Offset < send.Offset && send.Offset < copy.Offset &&
         report.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Previous?.OpCode.Code == Code.Ldc_I4_8 &&
             i.Operand is FieldReference { FullName: "RatLab.Advanced.EffectKind RatLab.Advanced.Cast::Kind" }) &&
         send.Previous?.OpCode.Code == Code.Newobj && send.Previous.Previous?.OpCode.Code == Code.Ldsfld &&
         send.Previous.Previous.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.Shepherd::_chef" },
-        "Validate the view, scan before spending so empty reports cost no cooldown, then send Echo only to the recruiting chef.");
-    Require(new[] { miss, copy }.All(mark => mark.Previous?.OpCode.Code == Code.Newobj &&
-        mark.Previous.Previous?.Operand is MethodReference { FullName: "System.UInt64 RatLab.Advanced.Plugin::Seat(PlayerController)" } &&
-        mark.Previous.Previous.Previous?.OpCode.Code == Code.Ldarg_0),
-        "Both the copied positions and the empty report must go to the reporting rat's seat.");
+        "Send Echo only to the recruiting chef after charging the report.");
+    Require(copy.Previous?.OpCode.Code == Code.Newobj &&
+        copy.Previous.Previous?.Operand is MethodReference { FullName: "System.UInt64 RatLab.Advanced.Plugin::Seat(PlayerController)" } &&
+        copy.Previous.Previous.Previous?.OpCode.Code == Code.Ldarg_0,
+        "Send the matching position only to the reporting rat's seat.");
     var effects = plugin.GetType("RatLab.Advanced.FieldEffects").Methods.Single(m => m.Name == "Play");
     Calls(effects, "System.Void RatLab.Advanced.NativeHud::MoleMark(RatLab.Advanced.Cast)", hasThis: false);
 }
@@ -2648,12 +2670,11 @@ static void CheckShepherdJump(ModuleDefinition plugin)
     Calls(compare, "System.Int32 System.UInt64::CompareTo(System.UInt64)");
     var checkReady = Jump(attempt, "Ready");
     var busy = Call(attempt, "RatStatus", "Interacting");
-    var funds = Call(attempt, "Shepherd", "CanFundJump");
-    Require(checkReady.Offset < busy.Offset && busy.Offset < funds.Offset && funds.Offset < order.Offset &&
+    Require(checkReady.Offset < busy.Offset && busy.Offset < order.Offset &&
         IfFalse(checkReady, busy.Next.Next) &&
         busy.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
         busy.Next.Next is { OpCode.Code: Code.Ldc_I4_0, Next.OpCode.Code: Code.Ret },
-        "Check availability, interactions and the reporting mole's fullness before selecting a landing.");
+        "Check availability and interactions before selecting a landing.");
     Require(order.Offset < choose.Offset &&
         Calls(attempt, "UnityEngine.Vector3 UnityEngine.Transform::get_position()")[0].Offset < order.Offset &&
         choose.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
@@ -2756,7 +2777,7 @@ static void CheckShepherdJump(ModuleDefinition plugin)
             i.Operand is FieldReference { Name: "Yaw" } && i.Next.Operand is 0f),
         "On success realign only the still-held item after moving. A blocked jump gives feedback only.");
 
-    // 厨师拥有端实际落地后才发截止时间。房主先消费匹配的回执，再扣原内鬼的饱食度。
+    // 厨师拥有端实际落地后才发截止时间。房主只为匹配的回执广播一次烟雾和音效。
     var receipt = Calls(land, Method("IRoleWire", "Send").FullName)[0];
     var positions = Calls(land, "UnityEngine.Vector3 UnityEngine.Transform::get_position()", 2);
     Require(positions[0].Offset < teleport.Offset && teleport.Offset < positions[1].Offset &&
@@ -2768,10 +2789,12 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         receipt.Previous.Previous.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Start" },
         "Acknowledge the approved deadline only after the chef moved to the destination.");
     var arrival = Method("ShepherdJump", "Confirm");
-    Jump(Method("ShepherdRole", "OnReceive"), "Confirm");
+    var receive = Method("ShepherdRole", "OnReceive");
+    var confirmed = Jump(receive, "Confirm");
     var read = arrival.Body.Instructions.Single(i =>
         i.Operand is GenericInstanceMethod { DeclaringType.Name: "RoleSignal", Name: "Read" });
-    var debit = Call(arrival, "Shepherd", "PayJump");
+    var route = arrival.Body.Instructions.Single(i => i.Operand is FieldReference { Name: "Item3" } &&
+        i.Previous.Operand is FieldReference { Name: "_pending" });
     var clear = arrival.Body.Instructions.Single(ClearsPending);
     Require(Calls(arrival, Method("ShepherdJump/Pair", "get_Valid").FullName)[0].Offset < read.Offset &&
         new[] { "get_OwnerId", "get_Player" }.All(name => arrival.Body.Instructions.Any(i => i.Offset < read.Offset &&
@@ -2779,10 +2802,12 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         ((GenericInstanceMethod)read.Operand).GenericArguments.Single().MetadataType == MetadataType.Double &&
         read.Next.Operand is FieldReference { Name: "_pending" } && read.Next.Next.Operand is FieldReference { Name: "Item2" } &&
         read.Next.Next.Next.OpCode.FlowControl == FlowControl.Cond_Branch &&
-        read.Offset < clear.Offset && clear.Offset < debit.Offset &&
-        debit.Previous.Operand is FieldReference { DeclaringType.Name: "Pair", Name: "Mole" },
-        "Match the original pair, sender and pending deadline, then consume the receipt before charging that mole once.");
-    Calls(attempt, Method("Shepherd", "PayJump").FullName, 0, hasThis: false);
+        read.Offset < route.Offset && route.Offset < clear.Offset &&
+        confirmed.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        receive.Body.Instructions.Any(i => i.Offset > confirmed.Offset &&
+            i.Operand is GenericInstanceMethod { Name: "SignalAll" } signal &&
+            signal.GenericArguments.Single().Name == "Route"),
+        "Match the original pair, sender and deadline, then consume the receipt to broadcast the approved route once.");
 
     var target = Method("NativeHud", "TickShepherdTarget");
     var panel = Method("ShepherdView", "Status");
@@ -2802,6 +2827,10 @@ static void CheckShepherdJump(ModuleDefinition plugin)
             .Any(i => i.Operand is MethodReference { FullName: heldObject }),
         "Shepherd prompts and jump guards must distinguish a held rat from a legitimate pickup.");
     var methods = attempt.DeclaringType.Methods.Concat(landing.DeclaringType.Methods).Where(m => m.HasBody);
+    Require(!methods.Append(target).Append(panel).SelectMany(m => m.Body.Instructions).Any(i =>
+        i.Operand is FieldReference { Name: "HungerAmountVar" } or
+            MethodReference { Name: "CanFundReport" or "CanFundJump" or "PayJump" }),
+        "Only the report costs food. Jump attempts, prompts and receipts are independent of fullness.");
     Require(!methods.SelectMany(m => m.Body.Instructions).Any(i => i.Operand is MethodReference m && m.Name is
         "DropForMove" or "Drop" or "DropServerRpc" or "MoveRat" or "MoveToCageClientRpc" or "TeleportTo" or "set_position"),
         "Do not move or disarm the mole, or bypass the shared chef teleporter.");
@@ -2878,6 +2907,10 @@ static void CheckSkillBalance(ModuleDefinition plugin)
             Number(ctor.Previous.Previous) == max && Number(ctor.Previous.Previous.Previous) == min,
             $"Check the range and step for {key} in the delivered settings.");
     }
+    var report = Method("ShepherdRole", ".cctor").Body.Instructions.Single(i => i.OpCode.Code == Code.Stsfld &&
+        i.Operand is FieldReference { Name: "ReportCd" }).Previous;
+    Require(report.OpCode.Code == Code.Newobj && Argument(report, 0).Operand is "report-cd" &&
+        Number(Argument(report, 1)) == 45, "Use a 45-second base for the mole's report cooldown.");
     var jobDraw = plugin.GetType("RatLab.Advanced.JobDraw");
     foreach (var (kind, pool) in new[] { ("Job", "Cards"), ("ChefStyle", "StyleRats") })
     {
@@ -3387,10 +3420,11 @@ static void CheckTuning(ModuleDefinition plugin)
     Require(plugin.GetType("RatLab.Advanced.Session").Fields.Any(f => f.Name == "Channel" && f.Constant is AdvancedChannel),
         $"Recheck the match channel {AdvancedChannel}.");
     // 和便携测试独立核对共享参数的线上顺序与实际读者。
-    var expected = new (string Field, string Type, string Reader)[]
+    var cooldown = plugin.GetType("RatLab.Advanced.ChefCooldown");
+    var expected = new (string Field, MethodDefinition Reader)[]
     {
-        ("ChefCd", "ChefCooldown", ".ctor"),
-        ("CageCd", "CageMove", "TryMove")
+        ("ChefCd", cooldown.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 1)),
+        ("CageCd", Method("CageMove", "TryMove"))
     };
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
@@ -3403,15 +3437,25 @@ static void CheckTuning(ModuleDefinition plugin)
             range.Name == field.Name && i.Next?.Operand is MethodReference { DeclaringType.Name: "SkillRange", Name: "Contains" }),
             $"Validate {field.Name} against its matching setting range.");
     const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
-    foreach (var (field, type, reader) in expected)
+    foreach (var (field, method) in expected)
     {
-        var method = Method(type, reader);
         Require(method.Body.Instructions.Any(i => i.OpCode.Code is Code.Ldsfld or Code.Ldsflda &&
                 i.Operand is FieldReference { FullName: current }) &&
             method.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
                 i.Operand is FieldReference { DeclaringType.Name: "Tuning" } f && f.Name == field),
-            $"Use this round's {field} in {type}.{reader}.");
+            $"Use this round's {field} in {method.DeclaringType.Name}.{method.Name}.");
     }
+    // 牧羊人的报点基准单独设置，和其他流派一样按开局鼠数缩放。
+    var report = Method("Shepherd", "Start");
+    var clock = report.Body.Instructions.Single(i => i.OpCode.Code == Code.Newobj &&
+        i.Operand is MethodReference { FullName: "System.Void RatLab.Advanced.ChefCooldown::.ctor(System.Int32,System.Int32)" });
+    var duration = Calls(Method("Jobs", "StateFor"), Method("Shepherd", "get_ReportDuration").FullName, hasThis: false)[0];
+    Require(report.Body.Instructions.Any(i => i.Offset < clock.Offset &&
+            i.Operand is FieldReference { DeclaringType.Name: "ShepherdRole", Name: "ReportCd" } &&
+            i.Next.Operand is MethodReference { DeclaringType.Name: "RoleSheet", Name: "Of" }) &&
+        clock.Next.Operand is FieldReference { Name: "_report" } &&
+        duration.Next.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Cooldown" },
+        "Use the shepherd's own report cooldown and send its full duration to the mole.");
     var host = Calls(Method("Plugin", "StartMatch"), Method("HostOptions", "get_Skills").FullName)[0];
     var writer = plugin.GetType("RatLab.Advanced.Session").NestedTypes.Single(t => t.Name == "RoleWire")
         .Methods.Single(m => m.Name == "Numbers");
@@ -3477,7 +3521,7 @@ static void CheckTuning(ModuleDefinition plugin)
         "Restore the defaults and stop after closing a round.");
     foreach (var (type, name, onOpen) in new[]
     {
-        ("LocalView", "ResetCards", true), ("DuelView", "Clear", true),
+        ("LocalView", "ResetCards", true), ("DuelView", "Clear", true), ("MoleEyes", "Reset", true),
         ("PhoneDial", "Reset", false)
     })
     {
@@ -5064,42 +5108,32 @@ static void CheckDuelGun(List<Hook> patches)
         "Play one reload sound and spawn only two minus the loaded rounds.");
 }
 
-static void CheckMoleFood(List<Hook> patches)
+static void CheckMoleEyes(ModuleDefinition plugin)
 {
-    var eat = RequireHook(patches, "System.Void RatEatable::IncrementFoodEatenServerRpc(System.UInt64)",
-        "HarmonyPrefix", "Shepherd");
-    Require(eat.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ServerRpcAttribute") &&
-        eat.Handler.ReturnType.MetadataType == MetadataType.Void &&
-        eat.Handler.Parameters.Any(p => p.Name == "__instance") && eat.Handler.Parameters.Any(p => p.Name == "clientId"),
-        "Shepherd must observe the food and the eater without replacing the original score RPC.");
-    Calls(eat.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
-    Calls(eat.Handler, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false);
-    Calls(eat.Handler, "PickUpInteractable PlayerController::get_HeldObject()");
-    Calls(eat.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
-    var unique = Calls(eat.Handler, "System.Boolean System.Collections.Generic.HashSet`1<System.UInt64>::Add(!0)")[0];
-    var reduce = Calls(eat.Handler, "System.Boolean RatLab.Advanced.ChefCooldown::ReduceByFraction(System.Double,System.Single)")[0];
-    Require(unique.Offset < reduce.Offset,
-        "Apply proportional cooldown reduction only after deduplication.");
-    Require(unique.Previous?.Operand is MethodReference { FullName: "System.UInt64 Unity.Netcode.NetworkBehaviour::get_NetworkObjectId()" } &&
-        unique.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
-        unique.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && unique.Next.Next?.OpCode.Code == Code.Ret &&
-        eat.Handler.Body.Instructions.Any(i => i.Offset > unique.Offset && i.Offset < reduce.Offset &&
-            LoadsField(i, "System.Single RatEatable::FoodAmount") && i.Next.Next.OpCode.Code == Code.Mul &&
-            object.Equals(i.Next.Operand, eat.Handler.DeclaringType.Fields.Single(f => f.Name == "MealShare").Constant)),
-        "Scale each new food object's original food amount by the mole's meal share.");
-    var food = eat.Original.DeclaringType;
-    var finish = food.Methods.Single(m => m.Name == "FinishEating");
-    foreach (string action in new[] { "CompleteInstantInteraction", "CompleteStatusInteraction" })
-        Calls(food.Methods.Single(m => m.Name == action), finish.FullName);
-    // 即食与读条都在放手前报进食。满腹也能进食，不能把饱食度的实际增量当作食物份量。
-    var count = Calls(finish, eat.Original.FullName)[0];
-    var hunger = Calls(finish, "System.Void RatController::ChangeHungerAmountServerRpc(System.Single)")[0];
-    var drop = Calls(finish, "System.Void PickUpInteractable::DropServerRpc(Unity.Netcode.NetworkBehaviourReference)")[0];
-    var despawn = Calls(finish, "System.Void RatEatable::DespawnServerRpc()")[0];
-    Require(count.Previous?.Operand is MethodReference { FullName: "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()" } &&
-        count.Previous.Previous?.OpCode.Code == Code.Ldarg_1 && LoadsField(hunger.Previous, "System.Single RatEatable::FoodAmount") &&
-        count.Offset < hunger.Offset && hunger.Offset < drop.Offset && drop.Offset < despawn.Offset,
-        "Recheck the owner, FoodAmount and RPC order before the food is dropped and despawned.");
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+
+    // 只广播本次传送的截止时间。标记可以持续更久，厨师也可能提前落地。
+    var report = Method("Shepherd", "Report");
+    var deadline = Calls(report, Method("ShepherdJump", "Until").FullName, hasThis: false)[0];
+    var eyes = Method("MoleRole", "ReportEyes");
+    var notify = Calls(report, eyes.FullName)[0];
+    var send = eyes.Body.Instructions.Single(i => i.Operand is GenericInstanceMethod { Name: "SignalAll" });
+    Require(ReadsSaved(deadline.Next, notify.Previous) &&
+        LoadInt(Argument(send, 1)) == 1 && ((GenericInstanceMethod)send.Operand).GenericArguments.Single().MetadataType == MetadataType.Double,
+        "Broadcast the jump deadline to all players as mole signal 1.");
+
+    var receive = Method("MoleEyes", "Receive");
+    var code = Calls(receive, "System.Byte RatLab.API.RoleSignal::get_Code()")[0];
+    Require(Method("MoleRole", "get_Info").Body.Instructions.Any(i => i.OpCode.Code == Code.Ldftn &&
+            i.Operand is MethodReference handler && handler.FullName == receive.FullName) &&
+        LoadInt(code.Next) == 1 && receive.Body.Instructions.Any(i =>
+            i.Operand is GenericInstanceMethod { DeclaringType.Name: "RoleSignal", Name: "Read" } read &&
+            read.GenericArguments.Single().MetadataType == MetadataType.Double),
+        "Receive the mole's red-eye deadline as one double on every peer.");
+    var tick = Method("MoleEyes", "Tick");
+    Calls(Method("LocalView", "Draw"), tick.FullName, hasThis: false);
+    Calls(tick, Method("MoleEyes", "Reset").FullName, hasThis: false);
 }
 
 static void CheckMoleTransfer(ModuleDefinition plugin)
@@ -5126,14 +5160,17 @@ static void CheckMoleTransfer(ModuleDefinition plugin)
         recruit.Body.Instructions.Any(i => i.Offset > holder.Offset && i.Offset < assign.Offset &&
             i.Previous.OpCode.Code == Code.Ldarg_0 && i.Operand is MethodReference { Name: "op_Inequality" }),
         "Verify that the held rat points back to the recruiting chef before changing roles.");
-    Require(Call(recruit, "Shepherd", "CanRecruitHeld").Offset < assign.Offset &&
-        Call(recruit, "Shepherd", "CanChangeOwner").Offset < assign.Offset &&
+    var eligible = Method("Shepherd", "CanRecruitHeld");
+    var vacancy = Method("Shepherd", "CanChangeOwner");
+    Call(eligible, "Shepherd", "get_CanRecruit");
+    Call(Method("Shepherd", "get_CanRecruit"), "Shepherd", "CanChangeOwner");
+    Call(vacancy, "Shepherd", "Disconnected");
+    Call(vacancy, "Shepherd", "Down");
+    Require(Calls(recruit, eligible.FullName, hasThis: false)[0].Offset < assign.Offset &&
         Call(recruit, "Shepherd", "HasTeammate").Offset < assign.Offset &&
         recruit.Body.Instructions.Any(i => i.Offset > assign.Offset &&
             i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { Name: "_owner" }),
-        "Check the previous mole, the recruit and the remaining opposition before switching seats.");
-    Calls(recruit, Method("Shepherd", "get_CanRecruit").FullName, 0, hasThis: false);
-    Calls(recruit, Method("ChefCooldown", "Reduce").FullName, 0);
+        "Check the vacancy, the held rat and the remaining opposition before recruiting.");
     Call(recruit, "ShepherdJump", "Close");
     Call(Method("Jobs", "Assigned"), "Shepherd", "IsMole");
     Require(!replace.Body.Instructions.Any(i =>
@@ -5141,28 +5178,27 @@ static void CheckMoleTransfer(ModuleDefinition plugin)
         i.Operand is MethodReference { Name: "set_Item" or "Remove" or "Clear" }),
         "Preserve the original role, cooldowns, reserves and wildcard deck when switching moles.");
 
-    foreach (var method in new[] { recruit, Method("Shepherd", "Tick") })
+    var death = Method("Shepherd", "RecordDeath");
+    foreach (var method in new[] { recruit, Method("Shepherd", "Tick"), death })
+    {
+        Calls(method, Method("ChefCooldown", "Reduce").FullName, 0);
         Require(!method.Body.Instructions.Any(i =>
             i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { Name: "_report" } ||
             i.Operand is MethodReference { FullName: "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)" }),
-            "Recruitment keeps the current report clock and never replenishes the mole's fullness.");
-    var death = Method("Shepherd", "RecordDeath");
+            "Recruitment and death keep the current report cooldown and never replenish the mole's fullness.");
+    }
     Calls(Method("Shepherd", "StateChanged"), death.FullName, hasThis: false);
     var settle = Calls(recruit, death.FullName, hasThis: false)[0];
     Require(Call(recruit, "Shepherd", "Down").Offset < settle.Offset && settle.Offset < assign.Offset,
         "Settle a confirmed death under the old role even if the replacement callback runs first.");
     Call(death, "RoleRuntime", "ConsumeLife");
     Call(death, "ShepherdJump", "Close");
-    var clear = Calls(death, Method("ChefCooldown", "Reduce").FullName)[0];
-    Require(clear.Previous.Operand is float.MaxValue && death.Body.Instructions.Any(i => i.Offset < clear.Offset &&
-        i.Operand is FieldReference { Name: "_observedDeath" }),
-        "Clear the report cooldown on confirmed death, not when replacing a living mole.");
     var write = Method("Shepherd", "Write");
     var down = Call(write, "Shepherd", "get_CanRecruit");
     var cue = plugin.GetType("RatLab.Advanced.Cue").Fields.Single(f => f.Name == "MoleDown").Constant;
     Require(write.Body.Instructions.Any(i => i.Offset > down.Offset && i.OpCode.Code == Code.Stfld &&
         i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Cue" } && i.Previous.OpCode.Code == Code.Ldc_I4_S &&
-        Convert.ToInt32(i.Previous.Operand) == (int)cue), "Notify the shepherd of a confirmed mole death.");
+        Convert.ToInt32(i.Previous.Operand) == (int)cue), "Notify the shepherd when the mole dies or disconnects.");
 
     foreach (string type in new[] { "Swap", "Puppet" })
         Calls(Method(type, "Available"), Method("Shepherd", "IsMole").FullName, 0, hasThis: false);

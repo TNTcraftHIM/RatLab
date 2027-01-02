@@ -69,13 +69,15 @@
 | 循声者 | 空手按左 Shift 敲锅。预警 0.5 秒后监听 2.5 秒。听见陪练就能空手再敲，提前敲会停止监听。也可按 G 让陪练停步，等监听结束后再敲，限时 6 秒。第二声预警 0.4 秒后定身 1.2 秒 |
 | 守望者 | 空手按左 Shift 派机器厨师，每次最多扣住一只鼠。空手再按左 Shift 折返，落地时它仍扣着鼠就自动接手。也可直接走近，对准鼠按 E 接手。按 Y 切到鼠视角练躲避 |
 | 隐行者 | 空手按左 Shift 隐身，再按一次或用 E 显形。隐身和显形各用 1.5 秒。完全显形后有 1 秒短冲，再按 E 抓鼠 |
-| 牧羊人 | 按左 Shift 策反，按 E 松手后才切到内鬼。按 Y 拿奶酪，面向陪练按 F 报点。切回厨师后 3 秒内按左 Shift 传送，可持枪或拿普通物品。按 G 切换视角。厨师空手按 Y 抱起另一只鼠，左 Shift 换内鬼，E 放下。T 重摆目标 |
+| 牧羊人 | 按左 Shift 策反，按 E 松手后切到内鬼。面向陪练按 F 报点，自动切回厨师，3 秒内按左 Shift 传送。按 R 重练一次，朝没鼠的地方报点。G 切换视角，T 重摆目标 |
 | 追猎者 | 空手按左 Shift 追猎 20 秒。靠近脚印，看到提示按 E 分析，看即时标记及第 3、6 秒的新位置。按 G 改笼内鼠数，T 重摆陪练 |
 | [赌徒](#赌徒) | 空手按住左 Shift 看圈、松开放圈，圈灭时抽中陪练再进小厨房。按 T 换边，厨师先按 E 揭碗，再对准鼠按 E 抓住它 |
 
-**报点后传送**　可以空手、持枪或拿普通物品，抱鼠或读条时不能传送。只有空手朝有效标记前进才有追赶加速。联机核对见[牧羊人和内鬼](../../docs/design.md#牧羊人和内鬼)。
+**报点后传送**　看不到自由鼠时，报出内鬼当时的位置。两次练习中，内鬼的眼睛都会变红，厨师看到的提示相同。报点时扣内鬼 50 点饱食度，传送不再扣。按 **G** 切回内鬼，空手按 **Y** 拿奶酪，按住右键吃完。观察饱食度回升，报点仍按原来的倒计时恢复。
 
-**联机换内鬼**　牧羊人抱住另一只清醒鼠按 **左 Shift / RT** 换人。新内鬼还在手里，等原版提示出现后按 **E** 松手。还需另一只在线、笼外自由行动的鼠，现任内鬼也算。前内鬼恢复原职业和剩余冷却，新人继承报点剩余冷却。内鬼和厨师同胜负，照常会饿、受伤和被送笼。内鬼死亡时厨师收到提示，报点冷却归零，传送机会取消。换人前先复活，仍是内鬼。
+**带着东西传送**　厨师可以空手、持枪或拿普通物品传送，抱鼠或读条时不能传送。只有空手朝有效标记前进才有追赶加速。完整规则见[牧羊人和内鬼](../../docs/design.md#牧羊人和内鬼)。
+
+**换内鬼**　厨师空手按 **Y** 可抱起另一只陪练。现任内鬼还在时，按 **左 Shift** 不能换人。只有内鬼死亡或联机时掉线才能再策反，新内鬼继承剩余报点冷却。练习房的[自动检查](HunterChecks.cs)会模拟内鬼死亡，再核对换人前后的倒计时。
 
 **对比追猎效果**　空手按 **G** 在笼内放 1 只鼠，观察脚印保留时间从 4 秒变为 7 秒，循迹加速从 25% 升到 40%。下次发动前放到 2 只，比较冷却。追猎时放到 3 只，看静音提示。练习副本默认静音，需在有声对局里另听脚步和心跳。
 
@@ -682,9 +684,11 @@ For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and 
 
 **Medium · Second life.** After your first death, move within **0.75 m** of another rat’s unoccupied teal corpse. Press **F** with a clear path to return to life once. You cannot use your own corpse. Reviving through the circle or The Angel also uses up that chance. Returning to your living body or changing bodies while alive keeps the chance. In multiplayer, a revival after death resets your cage count. Ordinary solo lessons leave the cage multiplier off. In multiplayer the team shares three uses of the revive circle, regardless of team size. The Angel and the Medium’s return through a corpse do not spend a use.
 
-**Teleporting to a ping.** The Shepherd can bring a gun or another item. Release any rat and finish any timed interaction first. Only empty-handed movement toward a ping gets the chase bonus.
+**Teleporting to a ping.** When no free rat is in sight, the Mole pings their own position. Either way, the Mole's eyes turn red and the chef sees the same prompt. Each ping costs the Mole 50% Fullness. Teleporting costs nothing extra. Press **G** to switch back to the Mole. With an empty mouth, press **Y** for cheese and hold the right mouse button to eat. Watch Fullness rise while the ping cooldown keeps counting down at the same rate.
 
-In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. You still hold the new Mole. Press **E** when prompted to let go. Another free rat must be outside the cage. The current Mole can count. The new Mole inherits the remaining ping cooldown. The former Mole regains their original role and its remaining cooldown. The Mole wins with the chef but can still go hungry, get hurt and be caged. If the Mole dies, the chef gets a notice and the ping cooldown and teleport window both clear. If the Mole revives first, they keep the role.
+**Carrying items.** The Shepherd can bring a gun or another item. Release any rat and finish any timed interaction first. Only empty-handed movement toward a ping gets the chase bonus.
+
+**Replacing the Mole.** As chef, press **Y** with empty hands to grab another rat. **Sprint** only recruits a replacement if your Mole died or left a multiplayer game. The new Mole inherits the remaining ping cooldown. The [practice checks](HunterChecks.cs) simulate the Mole's death and compare the cooldown before and after recruitment.
 
 Solo drills charge Fullness as mistakes happen. In v57 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
 
@@ -714,7 +718,7 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 | Chef skills → Echo | Press Left Shift to listen for 2.5 seconds after a 0.5-second warning. Strike again as soon as you hear a rat to stop listening, or wait up to 6 seconds past the scheduled end. Only rats heard before the second strike can be rooted. Try Dodge & exile → Dodge Echo as a rat |
 | Chef skills → Warden | Press Left Shift to deploy a robot chef. It can hold one rat. With empty hands, press Left Shift again to return. If the robot is still holding the rat when you land, you take it automatically. You can also walk up, aim at the rat and press E. Press Y to try escaping as a rat |
 | Chef skills → Phantom | Press Left Shift to disappear and E to reappear. Press E again to grab a rat |
-| Chef skills → Shepherd | Press Left Shift to recruit the rat you hold. Press E to release it and switch to the Mole. As the Mole, take cheese with Y and ping rats with F. As chef, press Left Shift within 3 seconds to teleport. Press G to switch sides. As chef, press Y empty-handed to grab another rat, then Left Shift to replace your Mole and E to let go. Press T to reset the target |
+| Chef skills → Shepherd | Press Left Shift to recruit the rat you hold. Press E to release it and switch to the Mole. Face the other rats and press F to ping. Back as chef, press Left Shift within 3 seconds to teleport. Press R to retry and ping with no rats in sight. Press G to switch sides and T to reset targets |
 | Chef skills → Hunter | Press Left Shift to hunt. Follow tracks and press E to analyze one. Look for markers immediately and after 3 and 6 seconds. Press G to change the cage count. Press T to reset targets |
 | Room layouts → North and South Kitchens | Ring the office bell and escape through the other door. G moves the bell, T visits the next door, Y takes the rat to the bell and V switches sides |
 
@@ -927,7 +931,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 读取原样的 Quayside 样例 | `-ratlab-drawing-check` | `DRAWING CHECKS COMPLETE failures=0` |
 | 敲锅预警、监听与追加、机器厨师、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
 | 拼房、走跳与交互 | `-ratlab-branch-check` | `BRANCH CHECKS COMPLETE failures=0` |
-| 六种流派切换、牧羊人策反、报点与传送 | `-ratlab-hunters-check` | `HUNTERS CHECKS COMPLETE failures=0` |
+| 六种流派切换、牧羊人策反、报点与空报、红眼材质和复原、传送、死后换人和冷却交接 | `-ratlab-hunters-check` | `HUNTERS CHECKS COMPLETE failures=0` |
 | [抓鼠课下药](PoisonChecks.cs)，核对拾取、取消、实际读满 0.8 秒、重复投药、重练与切课。综合验收另加 `-ratlab-poison` 可一起运行 | `-ratlab-poison-check` | `POISON CHECKS COMPLETE failures=0` |
 | 任务锁与最后一星结算，核对左上角倒计时随课程说明或短清单下移 | `-ratlab-goal-lock-check` | `GOAL LOCK CHECKS COMPLETE failures=0` |
 | 隐行者、飞鼠普通与冲刺滑翔、笼内百变鼠与通灵师 | `-ratlab-v13-check` | `V13 CHECKS COMPLETE failures=0` |

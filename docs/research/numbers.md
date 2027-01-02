@@ -122,8 +122,10 @@
 | 放逐每次失误扣 20 个百分点饱食度 | `Chefs/Exiler.cs Cost` `Rules/ExileState.cs Cost` | 没有依据 · 只能试玩 | 最多按三次结算，扣 60 个百分点，相当于 144 秒自然挨饿。方向挑战超时加计一次，跳缝只计实际碰撞 | 看回场的鼠是先救人还是先找吃的 |
 | 记单前两组各展示 2 秒、末组 2.35 秒。跟按三组每步限时依次为 1.25、0.9、0.65 秒 | `Rules/OrdersRound.cs PreviewSeconds FinalPreviewSeconds Window` | 没有依据 · 只能试玩 | 最快一档是平均反应的 2.8 倍，四选一会更慢，没找到对应的数 | 记通关率，和绳关比 |
 | 内鬼报点后 3 秒内能传送，标记至少 3 秒 | `Chefs/ShepherdRole.cs Swap` `ShepherdJump.cs MarkerSeconds` | 没有依据 · 只能试玩 | 标记取 3 秒、传送时限和本局循声者标记时长中的最大值。3 秒内普通鼠全速冲刺约 5 米 | 记落地后抓到几次 |
-| 进食按食物饱食值缩短剩余报点冷却，1.0.0 取 50%，开发版（未发布）取 75%。厨师空手朝标记跑时加速度 +25% | `Shepherd.cs MealShare` `Chefs/ShepherdRole.cs Boost` `ChefMovement.cs ReportBoost` | [房主决定进食比例](../decisions.md#职业)，加速幅度待试玩 | 1.0.0 见 #15376、#15380。还剩 20 秒时吃完能补 40% 饱食度的面包，1.0.0 剩 16 秒，开发版剩 14 秒 | 记录内鬼吃完几份、实际省下几秒和两次报点的间隔 |
-| 开发版（未发布）牧羊人传送要求内鬼至少有 75% 饱食度，落地扣 75 个百分点 | `Shepherd.cs JumpCost` | [房主](../decisions.md#职业) | 1.0.0 传送免费。开发版从整条饱食度扣，报点仍免费，进食对报点冷却的影响另算 | 核对刚到门槛、低于门槛、落点受阻和重复回执，记录因饱食不足错过的传送 |
+| 开发版（未发布）[内鬼报点](../design.md#主技能与报点冷却)独立基准 45 秒，可调 5～120 秒 | `Chefs/ShepherdRole.cs ReportCd` `Rules/ChefCooldown.cs Scale` | [试用方案](../decisions.md#职业) #17079、#17090，范围沿用通用基础冷却，待试玩 | 1.0.0 跟随厨师通用设置。开发版开局 7～13 鼠每多一只缩短 2 秒（45 × 2/45），13 鼠起 33 秒。进食只补饱食度，不再缩短冷却 | 分开改通用和报点的基准，核对主客机显示、死亡和换人后的实际等待 |
+| 开发版报点时眼睛立即亮红，默认 3 秒 | `Chefs/ShepherdRole.cs Swap` `Rats/MoleRole.cs ReportEyes` | [房主](../decisions.md#职业) #17070 | 沿用传送时限，标记仍在时眼睛也可能已经熄灭 | 分开记报对手和报自己时，旁人能否发现内鬼 |
+| 牧羊人空手朝标记跑时加速度 +25% | `Chefs/ShepherdRole.cs Boost` `ChefMovement.cs ReportBoost` | 待试玩 | 只在空手朝有效报点前进时生效 | 空手分 0% 和默认值两次试，再带物对照。记赶到报点的时间 |
+| 开发版内鬼至少有 50% 饱食度才能报点，发出就扣 50 个百分点 | `Shepherd.cs ReportCost` | [试用方案](../decisions.md#职业) #17090，待试玩 | 1.0.0 报点免费。开发版报出多个目标或自己的位置也只扣一次，传送不再扣费 | 对照门槛上下、一次报多只和只报自己。记录因饱食度不足错过的报点，核对落点受阻、重复回执不会改变费用 |
 | 赌徒在起手位置亮圈 0.5 秒，水平半径 6 米，个人冷却 30 秒。开发版（未发布）放空或进入准备阶段前中断按本局冷却的 1/6 计 | `Chefs/Gambler.cs Range RingSeconds CooldownOption MissDivisor` `Rules/GambleRules.cs InRange` | [房主决定比例](../decisions.md#职业)，预警时长、半径和完整冷却待试玩 | 房主收圈时按起手位置与鼠当前的水平距离抽人。进准备阶段后用完整冷却。默认放空要等 5 秒，1.0.0 可立即重试 | 用 [B1a、B1b](../playtest.md#赌徒实物三碗)核对各档的等待时间，记录连续放空次数和鼠能否转过拐角 |
 | 监听 2.5 秒 | `Chefs/EchoChef.cs Scan` | 没有依据 · 在范围内 | Lion 的扫描 [2019 年 2 秒][Lion19]，[Y10S4.2][Lion25] 起 3 秒 | 打开原页核对 |
 | 机器厨师巡逻 1.6、追鼠 2.8 米/秒 | `Chefs/Warden.cs PatrolSpeed PatrolChase` | 没有依据 · 在范围内 | 巡逻是厨师走路的一半。追鼠比冲刺鼠快，比真人厨师慢 | 重算 1.6 ÷ 3.2 和 2.8 ÷ 3.2 |

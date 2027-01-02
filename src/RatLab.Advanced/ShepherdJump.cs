@@ -17,27 +17,27 @@ internal static class ShepherdJump
     private static ulong _localChefId;
     private static double _until, _closedUntil;
 
-    // 报点和已经批准的传送各自记住双方当时的身体，换身体后旧回执不能扣新内鬼的饱食度。
+    // 报点和已经批准的传送各自记住双方当时的身体，换身体后旧回执失效。
     private readonly struct Pair
     {
         internal readonly ChefController Chef;
-        internal readonly RatController Mole;
+        private readonly RatController _mole;
         internal readonly ulong ChefId, ChefOwner;
         private readonly ulong _moleId;
 
         internal Pair(ChefController chef, RatController mole)
         {
             Chef = chef;
-            Mole = mole;
+            _mole = mole;
             ChefId = chef.NetworkObjectId;
             ChefOwner = Plugin.Seat(chef);
             _moleId = mole.NetworkObjectId;
         }
 
-        internal bool Valid => Chef && Mole && Chef.IsSpawned && Mole.IsSpawned &&
-            Chef.NetworkObjectId == ChefId && Mole.NetworkObjectId == _moleId &&
-            Shepherd.IsMole(Plugin.Seat(Mole)) && Mole.RatStateVar.Value != RatController.RatState.Dead &&
-            Round.ControlledPlayer(ChefOwner) == Chef && Round.ControlledPlayer(Plugin.Seat(Mole)) == Mole;
+        internal bool Valid => Chef && _mole && Chef.IsSpawned && _mole.IsSpawned &&
+            Chef.NetworkObjectId == ChefId && _mole.NetworkObjectId == _moleId &&
+            Shepherd.IsMole(Plugin.Seat(_mole)) && _mole.RatStateVar.Value != RatController.RatState.Dead &&
+            Round.ControlledPlayer(ChefOwner) == Chef && Round.ControlledPlayer(Plugin.Seat(_mole)) == _mole;
     }
 
     // 上行只带获批的报点截止时间。两处烟的位置永远来自房主，没有位移指令。
@@ -118,8 +118,6 @@ internal static class ShepherdJump
     internal static bool Try(ChefController chef)
     {
         if (!chef.IsServer || !Ready(chef) || !chef.CharacterController || RatStatus.Interacting(chef))
-            return false;
-        if (!Shepherd.CanFundJump(_pair.Mole))
             return false;
 
         // 每次重试都从厨师此刻的身体位置排序。等距按报点时的对象编号，之后不再查询目标鼠。
@@ -209,7 +207,7 @@ internal static class ShepherdJump
     internal static bool Confirm(in RoleSignal signal, out Route route)
     {
         route = default;
-        if (signal.Code != Arrived || !_pending.Pair.Valid ||
+        if (signal.Code != Arrived || !Plugin.Active || !_pending.Pair.Valid ||
             signal.OwnerId != _pending.Pair.ChefOwner || signal.Player != _pending.Pair.Chef)
             return false;
         try
@@ -223,12 +221,10 @@ internal static class ShepherdJump
             return false;
         }
 
-        // 先消费回执，防止修改饱食度引发同步回调。新内鬼不能替原报点者付费。
-        var pending = _pending;
+        // 同一次落地只广播一次烟雾和音效。
+        route = _pending.Route;
         _pending = default;
-        route = pending.Route;
-        int round = Round.Id;
-        return Shepherd.PayJump(pending.Pair.Mole) && round == Round.Id && Round.Active;
+        return true;
     }
 
     internal static void Play(RoleSignal signal)

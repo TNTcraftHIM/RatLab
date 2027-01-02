@@ -207,17 +207,17 @@ hunter.targets	笼内 {0} 只 · G 改数量 · T 重摆陪练	Caged {0} · G Ch
 mole.recruit	按 {0} 策反手里的鼠	Press {0} to recruit the rat you're holding.
 mole.play	策反后另按交互键放手，内鬼和厨师一起赢	After recruiting, press Use to let go. The Mole wins with the chef.
 mole.pick	G 重练并抱起一只鼠	G Restart with a rat in hand
-mole.awake	目标要清醒，不能是现任内鬼	Choose an awake rat other than your current Mole.
-mole.dead	按 Y 抱起下一只鼠，策反并放手后就能报点	Press Y to grab a rat. Recruit it, then let go so it can ping.
-mole.replace	按 {0} 换内鬼，另按交互键放手	Press {0} to switch Moles, then press Use to let go.
-mole.inherit	前内鬼恢复原职，新内鬼沿用剩余报点冷却	The old Mole gets their role back. Ping cooldown carries over.
+mole.awake	策反后还要有一只鼠能在笼外自由活动	Another rat must stay free outside the cage.
+mole.dead	按 Y 抱起另一只鼠，再策反它	Press Y to grab another rat, then recruit it.
+mole.active	内鬼还活着，不能换人	You can't replace a living Mole.
+mole.inherit	新内鬼继承剩余报点冷却	The next Mole inherits the remaining ping cooldown.
 mole.jump	按 {0} 传到最近的可用报点旁。可带枪或物品	Press {0} to teleport near the closest safe ping. You can bring a gun or item.
-mole.follow	抱起另一只清醒鼠，按 {0} 换内鬼	Pick up another awake rat. Press {0} to switch Moles.
+mole.follow	等内鬼报点，再按 {0} 传送	Wait for a ping, then press {0} to teleport.
 mole.chef	G 切回内鬼 · 空手按 Y 抱另一只鼠 · T 重摆目标	G Play as Mole · Y Grab a rat with empty hands · T Reset targets
 mole.cooldown	报点冷却中	Ping on cooldown
 mole.unavailable	等能在笼外自由行动时再报点	You can ping when you're free outside the cage.
-mole.report	看着其他鼠，按 {0} 向厨师报点	Face other rats. Press {0} to ping them for the chef.
-mole.eat	按住 {0} 吃完。补得越多，报点冷却减得越多	Hold {0} to eat. Bigger meals cut more ping cooldown.
+mole.report	按 {0} 报出眼前的鼠，没看到就报自己的位置	Press {0} to ping rats in sight or yourself if you see none.
+mole.eat	按住 {0} 吃完，恢复饱食度	Hold {0} to eat and restore Fullness.
 mole.rat	Y 拿奶酪 · G 切回厨师 · T 重摆目标	Y Get cheese · G Play as chef · T Reset targets
 mole.controls	G 切回厨师 · T 重摆目标	G Play as chef · T Reset targets
 puppet.caught	你被抓了	You got caught!

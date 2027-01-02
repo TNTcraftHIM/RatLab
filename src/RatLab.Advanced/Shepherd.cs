@@ -1,18 +1,14 @@
 using System.Collections.Generic;
-using HarmonyLib;
 using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>内鬼席位随成功策反转交。活换沿用报点冷却，真实死亡才清空。</summary>
-[HarmonyPatch]
+/// <summary>内鬼死亡或断线后才能换人。报点冷却跟着席位，复活或换人都接着倒数。</summary>
 internal static class Shepherd
 {
-    // 例如吃掉一份补 20% 饱食度的食物，剩余报点冷却缩短 15%。
-    private const float MealShare = .75f;
-    // 房主选定的传送成本与起跳门槛相同，进食回充比例单独结算。见手册「牧羊人和内鬼」。
-    internal const float JumpCost = .75f;
+    // 每次报点消耗半条饱食度，空报也一样。见手册「牧羊人和内鬼」。
+    internal const float ReportCost = .5f;
     private static ShepherdRole _shepherd;
     private static MoleRole _mole;
     private static ulong? _owner;
@@ -21,14 +17,14 @@ internal static class Shepherd
     private static RatController _body;
     private static ulong _bodyId;
     private static bool _observedDeath, _reportedDown;
-    private static readonly HashSet<ulong> Meals = new();
     private static readonly List<(ulong Actor, Vector3 Point)> Spotted = new();
-    private static bool _reportChanged;
 
     public static void Start(int rats)
     {
         Reset();
-        _report = new ChefCooldown(rats);
+        // 开局首帧还没下发，读房主锁定的数值。禁用且未指派的流派没有本局数值表。
+        if (RoleRuntime.SheetOf(RoleRuntime.Of(ChefStyle.Shepherd)) is { } sheet)
+            _report = new ChefCooldown(rats, (int)sheet.Of(ShepherdRole.ReportCd));
     }
 
     public static void Reset()
@@ -41,9 +37,7 @@ internal static class Shepherd
         _owner = null;
         _chef = 0;
         _report = null;
-        Meals.Clear();
         Spotted.Clear();
-        _reportChanged = false;
     }
 
     internal static void Attach(ShepherdRole role) => _shepherd = role;
@@ -51,6 +45,7 @@ internal static class Shepherd
     internal static void Attach(MoleRole role) => _mole = role;
     internal static void Detach(MoleRole role) { if (_mole == role) _mole = null; }
     internal static float ReportWait(double now) => _report?.Remaining(now) ?? 0f;
+    internal static float ReportDuration => _report.Duration;
     internal static void CloseJump() => _shepherd?.CloseJump();
 
     public static bool Recruited => _owner.HasValue;
@@ -58,48 +53,26 @@ internal static class Shepherd
     public static bool IsMole(ulong owner) => _owner == owner;
     internal static bool CanJump(ChefController chef) => ShepherdJump.Ready(chef);
 
-    // 客机按同步的饱食度预判。房主只认当前席位仍控制的原身体。
-    private static bool JumpPayer(RatController rat) => rat && rat.IsSpawned &&
-        rat.RatStateVar.Value != RatController.RatState.Dead && _owner is ulong owner && Plugin.Seat(rat) == owner &&
-        (!rat.IsServer || Plugin.Active && rat == _body && rat.NetworkObjectId == _bodyId &&
-            rat != Projection.Body && Round.ControlledPlayer(owner) == rat);
+    internal static bool CanFundReport(RatController rat) =>
+        SwapRules.CanPay(rat.HungerAmountVar.Value, ReportCost);
 
-    internal static bool CanFundJump(RatController rat) =>
-        JumpPayer(rat) && SwapRules.CanPay(rat.HungerAmountVar.Value, JumpCost);
+    // 客机沿用牧羊人的个人帧。房主收到请求时以当前控制权和连接名单为准。
+    public static bool CanRecruit => GameManager.instance is { IsHost: true }
+        ? CanChangeOwner() : !Recruited || _reportedDown;
 
-    // 仅由房主在确认本次落地后扣款。从授权到落地还会自然消耗，实扣不超过剩余饱食。
-    internal static bool PayJump(RatController rat)
-    {
-        if (!JumpPayer(rat) || !rat.IsServer)
-            return false;
-        rat.HungerAmountVar.Value = Mathf.Max(0f, rat.HungerAmountVar.Value - JumpCost);
-        return true;
-    }
-
-    public static bool CanRecruit => _owner is not ulong owner || (GameManager.instance &&
-        (GameManager.instance.IsHost ? Down(owner, Round.ControlledPlayer(owner)) : _reportedDown));
-
-    // 本机只看手里的鼠。是否还有能行动的对手，由房主在策反时复核。
+    // 是否还有能行动的对手，由房主在策反时复核。
     internal static bool CanRecruitHeld(ChefController chef) =>
         chef && !chef.HeldObject && chef.HeldRat is RatController rat && rat && rat.IsSpawned &&
-        !rat.IsStunnedOrDead() && !IsMole(Plugin.Seat(rat));
+        !rat.IsStunnedOrDead() && !IsMole(Plugin.Seat(rat)) && CanRecruit;
 
-    // 联机对局中掉线的旧内鬼不再出现在 ConnectedClients。练习房使用虚拟席位，不走断线放行。
+    // 联机查询真实连接。练习房临时关闭原版测试标志时，虚拟席位也仍在线。
     private static bool Disconnected(ulong owner) =>
         GameManager.instance is { IsHost: true } game && !game.InTestModeVar.Value &&
-        game.NetworkManager && !game.NetworkManager.ConnectedClients.ContainsKey(owner);
+        game.NetworkManager && !Plugin.Online(owner);
 
-    // 活鼠或已掉线的旧内鬼都可直接换人且不重置报点冷却；仅在仍在线却暂时没有身体或身为幽灵且未确认死亡时拒绝。
-    private static bool CanChangeOwner()
-    {
-        if (_owner is not ulong owner)
-            return true;
-        if (Disconnected(owner))
-            return true;
-        var current = Round.ControlledPlayer(owner);
-        return (current is RatController rat && rat && rat != Projection.Body &&
-            rat.RatStateVar.Value != RatController.RatState.Dead) || Down(owner, current);
-    }
+    // 在线但暂时没有身体，或只看到了幽灵，都不能当成死亡。
+    private static bool CanChangeOwner() => _owner is not ulong owner ||
+        Disconnected(owner) || Down(owner, Round.ControlledPlayer(owner));
 
     // 只跟随当前确认过的身体。原主人变成幽灵后，尸体即使被借走也保留死亡证据。
     private static void Watch(RatController rat)
@@ -115,7 +88,7 @@ internal static class Shepherd
 
     private static void StateChanged(RatController.RatState previous, RatController.RatState current)
     {
-        // 较早的订阅者可能已换人或掉线。旧身体的回调不能清掉新内鬼或断线换人后的报点冷却。
+        // 较早的订阅者可能已换人或掉线。旧身体的回调不能算作现任内鬼死亡。
         if (!_body || !_body.IsSpawned || _body.NetworkObjectId != _bodyId || _body.RatStateVar.Value != current ||
             _owner is not ulong owner || owner != Plugin.Seat(_body) || _body == Projection.Body || Disconnected(owner))
             return;
@@ -137,39 +110,17 @@ internal static class Shepherd
         _observedDeath = true;
         RoleRuntime.ConsumeLife(owner);
         ShepherdJump.Close();
-        double now = _body.NetworkManager.ServerTime.Time;
-        if (_report.Reduce(now, float.MaxValue))
-        {
-            _reportChanged = true;
-            _mole?.SyncWait(now);
-        }
     }
 
     private static bool Down(ulong owner, PlayerController current)
     {
-        if (!current || (Projection.Body && Plugin.Seat(Projection.Body) == owner))
+        if (Projection.Body && Plugin.Seat(Projection.Body) == owner)
             return false;
-        if (current is RatController rat)
-            return rat == _body && rat.NetworkObjectId == _bodyId && rat.RatStateVar.Value == RatController.RatState.Dead;
-        return current is GhostController && _observedDeath;
-    }
-
-    // 即食和读条都在原版放手前记分。满腹也按食物本身的分量算，同一件食物只算一次。
-    [HarmonyPrefix, HarmonyPatch(typeof(RatEatable), nameof(RatEatable.IncrementFoodEatenServerRpc))]
-    private static void Eat(RatEatable __instance, ulong clientId)
-    {
-        if (!Plugin.Active || _report == null || _owner is not ulong owner ||
-            !__instance.IsServer || !__instance.IsSpawned || __instance.FoodAmount is not (> 0f and < float.PositiveInfinity) ||
-            !__instance.PickupInteractable || __instance.PickupInteractable.HeldBy is not RatController rat ||
-            rat.OwnerClientId != clientId || rat.HeldObject != __instance.PickupInteractable || rat.IsStunnedOrDead() ||
-            Plugin.Seat(rat) != owner || Round.ControlledPlayer(owner) != rat || !Meals.Add(__instance.NetworkObjectId))
-            return;
-        double now = rat.NetworkManager.ServerTime.Time;
-        if (_report.ReduceByFraction(now, __instance.FoodAmount * MealShare))
-        {
-            _reportChanged = true;
-            _mole?.SyncWait(now);
-        }
+        // 尸体移除到幽灵生成之间可能没有受控身体。只沿用已确认的死亡，不凭空缺放行。
+        if (!current || current is GhostController)
+            return _observedDeath;
+        return current is RatController rat && rat == _body && rat.NetworkObjectId == _bodyId &&
+            rat.RatStateVar.Value == RatController.RatState.Dead;
     }
 
     public static bool Begin(ChefController chef)
@@ -181,7 +132,7 @@ internal static class Shepherd
         var rat = chef.HeldRat;
         if (!rat)
             return ShepherdJump.Try(chef);
-        if (!CanRecruitHeld(chef) || !CanChangeOwner() || Plugin.Seat(rat) == ulong.MaxValue ||
+        if (!CanRecruitHeld(chef) || Plugin.Seat(rat) == ulong.MaxValue ||
             Round.ControlledPlayer(Plugin.Seat(rat)) != rat || !rat.HeldByVar.Value.TryGet(out ChefController holder) ||
             holder != chef || !HasTeammate(rat))
             return false;
@@ -210,7 +161,7 @@ internal static class Shepherd
     // 抱着能策反的鼠却没成，多半是场上没有另一只自由鼠。
     internal static bool Alone(ChefController chef) => CanRecruitHeld(chef) && !HasTeammate(chef.HeldRat);
 
-    // 换人后原内鬼回到鼠队。它本人能在笼外自由行动时也算一个对手。
+    // 策反后还要有一只能在笼外自由行动的对手。
     private static bool HasTeammate(RatController target)
     {
         foreach (var other in GameManager.instance.RatControllers)
@@ -229,9 +180,8 @@ internal static class Shepherd
         if (current is RatController rat && rat != Projection.Body && rat.RatStateVar.Value != RatController.RatState.Dead &&
             (rat != _body || rat.NetworkObjectId != _bodyId))
             Watch(rat);
-        bool down = Down(owner, current);
-        bool changed = ShepherdJump.Tick() || _reportChanged;
-        _reportChanged = false;
+        bool down = Disconnected(owner) || Down(owner, current);
+        bool changed = ShepherdJump.Tick();
         if (_reportedDown == down)
             return changed;
         _reportedDown = down;
@@ -266,7 +216,7 @@ internal static class Shepherd
 
     public static bool Report(RatController rat, MoleView view)
     {
-        if (_report == null || !Plugin.Active || !rat || !IsMole(Plugin.Seat(rat)) ||
+        if (_report == null || !Plugin.Active || !rat || !rat.IsServer || !IsMole(Plugin.Seat(rat)) ||
             Round.ControlledPlayer(Plugin.Seat(rat)) != rat || !RatStatus.CanLocate(rat) ||
             Round.ControlledPlayer(_chef) is not ChefController chef)
             return false;
@@ -274,6 +224,11 @@ internal static class Shepherd
         double now = rat.NetworkManager.ServerTime.Time;
         if (_report.Remaining(now) > 0 || !MoleVision.TryCreate(rat, view, out var sight))
             return false;
+        if (!CanFundReport(rat))
+        {
+            _mole?.ReportHungry();
+            return false;
+        }
 
         double until = now + ShepherdJump.MarkerSeconds;
         Spotted.Clear();
@@ -287,21 +242,19 @@ internal static class Shepherd
                 continue;
             Spotted.Add((other.NetworkObjectId, point));
         }
-        // 报空不进冷却，也不撤销尚未过期的传送机会，只给本人回显空报提示。
+        // 没看到鼠就报内鬼此刻的位置。两端收到的标记和传送机会都与普通报点相同。
         if (Spotted.Count == 0)
         {
-            Session.Emit(new Cast
-            {
-                Kind = EffectKind.MoleMark,
-                Actor = rat.NetworkObjectId,
-                Start = until,
-                Yaw = 1
-            }, Plugin.Seat(rat));
-            return false;
+            var point = rat.CharacterController.transform.position;
+            if (!(point.sqrMagnitude < float.PositiveInfinity))
+                return false;
+            Spotted.Add((rat.NetworkObjectId, point));
         }
+        // 先开始冷却，再改原版饱食度。同步回调不能重复结算同一次报点。
         _report.Spend(now);
+        rat.HungerAmountVar.Value -= ReportCost;
         _mole?.SyncWait(now);
-        // 吃完食物可能在上一轮报点结束前再次发动。有新报点才取代旧机会。
+        // 报点冷却若比传送时限短，新报点会替换旧机会。
         ShepherdJump.CloseWindow();
         foreach (var (actor, point) in Spotted)
         {
@@ -322,7 +275,12 @@ internal static class Shepherd
         }
         Spotted.Clear();
         if (ShepherdJump.Open(chef, rat, now))
-            _shepherd?.OpenJump(ShepherdJump.Until(chef), ShepherdJump.Seconds);
+        {
+            // 红眼沿用这次传送的原截止时间，提前落地不缩短，标记延长也不跟着延长。
+            double deadline = ShepherdJump.Until(chef);
+            _shepherd?.OpenJump(deadline, ShepherdJump.Seconds);
+            _mole?.ReportEyes(deadline);
+        }
         return true;
     }
 }

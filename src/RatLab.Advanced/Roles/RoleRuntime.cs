@@ -223,7 +223,8 @@ internal static partial class RoleRuntime
         return player && player is ChefController == (side == RoleSide.Chef) ? player : null;
     }
 
-    private static RoleSheet SheetOf(Role role) => Sheets.Find(sheet => sheet.Role == role);
+    // 房主锁定的本局数值。首帧发出前，自己的画面还没收到这些表。
+    internal static RoleSheet SheetOf(Role role) => Sheets.Find(sheet => sheet.Role == role);
 
     // 百变鼠换走再换回时，冷却接着走。
     private static RoleClock Clock(ulong id, Role role)

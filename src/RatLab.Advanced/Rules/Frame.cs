@@ -135,7 +135,7 @@ internal static class ExileRingSignal
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
 // 魔术师换位的 Actor 是对方。牧羊人落点只发给本人，Actor 是厨师，Start 是报点窗口截止。
 // ShepherdJump 的 Yaw 是落地朝向。-1 表示暂无可用落点，XYZ 此时必须全为零。
-// MoleMark 仅发给报点者，Start 是结果截止时间。Yaw=0 是目标及其快照，Yaw=1 是本人未命中。
+// MoleMark 仅发给报点者。Actor 是目标，没看到鼠时为自己。XYZ 为报点时的位置，Start 为截止时间。
 // PoisonAlarm 仅发给厨师，Actor 是厨师身体，Start 和坐标记录拿取毒饵的时刻与位置。
 // 放逐结果只发给原厨师。Actor 是原厨师身体，Start 为结算时刻。
 // ExileFailed 带原回场点，ExileReturned 表示通关，XYZ 和 Yaw 全为零。ExileFine 的 Yaw 是闯关扣掉的饱食度百分点。

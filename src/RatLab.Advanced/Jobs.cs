@@ -328,6 +328,9 @@ internal static partial class Jobs
         }
         ChefSkills.Write(player, ref result);
         RoleRuntime.Write(id, ref result);
+        // 新内鬼继承的是剩余时间。冷却条的满刻度仍按本局完整的报点间隔计算。
+        if (result.Job == Job.Mole)
+            result.Cooldown = Shepherd.ReportDuration;
         // 傀儡师的脱身加速独立于伪装持续：替身或原物被抓后伪装已收招，揭碗时伪装仍在继续，两处都由 Puppet 记截止时刻。
         if (result.Job == Job.Puppeteer && player is RatController puppeteer)
         {

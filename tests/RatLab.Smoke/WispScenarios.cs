@@ -121,15 +121,18 @@ internal static partial class Scenarios
             "every next frame points only to the replacement body");
         CheckWispLookups(731);
 
-        ShepherdRound(2, localChef: true, first: Job.Wisp);
+        ShepherdRound(3, localChef: true, first: Job.Wisp);
         Require(Last(Chef).WispActorPlusOne != 0, "the shepherd initially sees the Wisp");
         Recruit(Runner);
         Require(Last(Chef).WispActorPlusOne == 0 && Last(Runner).WispActorPlusOne == 0 &&
             Last(Fighter).WispActorPlusOne == 0 && !UiProbe.WispRat, "recruitment withdraws the Wisp in all views");
+        Runner.RatStateVar.Value = RatController.RatState.Dead;
         Recruit(Fighter);
+        Runner.RatStateVar.Value = RatController.RatState.Normal;
+        Tick(Time.time + .5f);
         Require(Last(Runner).Job == Job.Wisp && Last(Fighter).Job == Job.Mole && UiProbe.WispRat == Runner &&
             Game.AllPlayerControllers.All(actor => Last(actor).WispActorPlusOne == Runner.NetworkObjectId + 1),
-            "a live handoff restores the original Wisp identity on both teams");
+            "revival after replacement restores the original Wisp identity on both teams");
         CheckGuestWisp();
         CheckWispObservers();
         CheckWispRotation();

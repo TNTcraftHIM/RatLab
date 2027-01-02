@@ -113,6 +113,7 @@ ratlab.advanced	shaman	cooldown
 ratlab.advanced	shaman	stun
 ratlab.advanced	shepherd	Enabled
 ratlab.advanced	shepherd	boost
+ratlab.advanced	shepherd	report-cd
 ratlab.advanced	shepherd	swap
 ratlab.advanced	tarot	Enabled
 ratlab.advanced	tarot	cooldown

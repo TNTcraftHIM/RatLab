@@ -18,7 +18,9 @@ internal sealed class ChefCooldown
         return (baseSeconds * (ScaleDenominator - extra * ScaleStep) + ScaleDenominator / 2) / ScaleDenominator;
     }
 
-    public ChefCooldown(int rats) => Duration = Scale(Tuning.Current.ChefCd, rats);
+    public ChefCooldown(int rats) : this(rats, Tuning.Current.ChefCd) { }
+
+    internal ChefCooldown(int rats, int baseSeconds) => Duration = Scale(baseSeconds, rats);
 
     // 在相邻的两个档位之间取最近整百分点。
     private static int Interpolate(int from, int to, int step, int span) =>
@@ -46,16 +48,6 @@ internal sealed class ChefCooldown
         if (now >= _readyAt || !(seconds > 0f))
             return false;
         _readyAt = Math.Max(now, _readyAt - seconds);
-        return true;
-    }
-
-    // 按比例缩短当前剩余冷却：remaining × (1 − clamp01(fraction))。
-    public bool ReduceByFraction(double now, float fraction)
-    {
-        if (now >= _readyAt || fraction is not (> 0f and < float.PositiveInfinity))
-            return false;
-        double cut = Math.Min(1d, fraction);
-        _readyAt = now + (_readyAt - now) * (1d - cut);
         return true;
     }
 }

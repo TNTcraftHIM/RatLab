@@ -10,7 +10,7 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    // 接着活人换岗的同一局。由原版完成通知推进任务，练习房仍暂停胜负结算。
+    // 接着内鬼死亡、换人、前任恢复原职的同一局。由原版完成通知推进任务，练习房仍暂停胜负结算。
     private static IEnumerator CheckMoleTasks(RatController current, RatController former)
     {
         const GameGoal done = GameGoal.PlayTape, ongoing = GameGoal.RingBell, next = GameGoal.HackComputer;
@@ -112,6 +112,8 @@ internal static partial class RoomChecks
             LayoutGoals(new[] { (int)done, (int)ongoing, (int)next });
             Room.HunterG();
             yield return Observe(current, false);
+            Check("the live practice mole stays connected during the native task check",
+                !Shepherd.CanRecruit && Jobs.State(Exercises.Chef).Cue != Cue.MoleDown);
             yield return BellPrompt(current);
             yield return Observe(current, true);
             Check("the computer is still unrevealed before the tape", game.GetCurrentGoals().SequenceEqual(new[] { done, ongoing }) &&

@@ -1,9 +1,11 @@
 key	Chinese (Simplified)	English
 mole	内鬼	Mole
-mole.use	你和厨师同队。按 {key} 报点，他传送成功扣你 75% 饱食度	You're on the chef's team. Press {key} to ping. A successful teleport costs you 75% Fullness.
-mole.tip	进食按食物饱食值的 75% 缩短报点剩余冷却	Eating cuts your remaining ping cooldown by 75% of the food's Fullness value.
+mole.use	你和厨师同队。按 {key} 报点花 50% 饱食度，报完眼睛发红	You're on the chef's team. Press {key} to ping for 50% Fullness. Your eyes turn red after a ping.
+mole.tip	报出眼前的鼠，没看到就报自己的位置	You ping rats in sight. If you see none, you ping your own location.
 mole.action	向厨师报点	Ping for chef
-mole.report	标记眼前的鼠	Mark rats in sight.
+mole.cost	消耗 50% 饱食度	Costs 50% Fullness
+mole.hungry	饱食度不足 50%，无法报点	You need 50% Fullness to ping.
+mole.report	标记眼前的鼠，没看到就标记自己	Mark rats in sight or your own location if none are visible.
 mole.reported	报了 {0} 只	Pinged {0}
-mole.empty	没看到可标记的鼠	No rats in sight
+mole.empty	已报出你的位置	Pinged your location.
 mole.survived	鼠队全灭，内鬼存活	Only the Mole survived.

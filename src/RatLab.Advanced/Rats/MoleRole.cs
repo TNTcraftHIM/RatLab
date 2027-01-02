@@ -17,7 +17,8 @@ internal sealed class MoleRole : RoleLogic
         AllowWhile = Situation.Busy,
         BlockWhile = Situation.Tunnel | Situation.Covered,
         Logic = () => new MoleRole(),
-        View = () => new MoleRoleView()
+        View = () => new MoleRoleView(),
+        Received = MoleEyes.Receive
     };
 
     protected override void OnStart()
@@ -33,6 +34,8 @@ internal sealed class MoleRole : RoleLogic
     protected override void OnEnd() => Shepherd.Detach(this);
 
     internal void SyncWait(double now) => Wait = Shepherd.ReportWait(now);
+    internal void ReportHungry() => Refuse("mole.hungry");
+    internal void ReportEyes(double until) => SignalAll(MoleEyes.Report, until);
 }
 
 internal sealed class MoleRoleView : RoleView
@@ -44,5 +47,12 @@ internal sealed class MoleRoleView : RoleView
         return false;
     }
 
-    protected override string Status() => Wait > 0f ? null : MoleRole.Text["mole.action"];
+    private bool Hungry => Rat is { } rat && !Shepherd.CanFundReport(rat);
+    private bool Ready => Wait <= 0f && !Hungry;
+
+    protected override string Blocked() => Wait <= 0f && Hungry ? "mole.hungry" : null;
+
+    protected override string Hint() => Ready ? "mole.cost" : null;
+
+    protected override string Status() => Ready ? MoleRole.Text["mole.action"] : null;
 }

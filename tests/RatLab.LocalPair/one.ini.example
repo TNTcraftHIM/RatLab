@@ -21,6 +21,9 @@ Enabled = true
 [scout]
 rest = 12
 
+[shepherd]
+report-cd = 23
+
 [magician]
 cooldown = 19
 cost = 10

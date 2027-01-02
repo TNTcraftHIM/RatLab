@@ -118,9 +118,9 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "躲避与放逐 → 放逐挑战 → 随机放逐", "按 R 重抽",
     "它看见鼠就追，追到伸手够得着才抓住。", "读条 0.8 秒",
     "再按左 Shift 或 RT 折返", "折返成功时，机器厨师若仍扣着鼠，你会直接抱住它，无需再按 E",
-    "插件包", "抱住另一只清醒鼠", "按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "牧羊人收到提示，报点冷却清零", "换人前复活仍是内鬼",
+    "插件包", "抱住另一只清醒鼠", "按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "原内鬼死亡或掉线后才能换人", "换人前复活仍是内鬼",
     "固定报点", "加速 25%",
-    "饱食度比例 × 75%", "吃饱了再吃也算，冷却好了再吃不会攒到下次", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
+    "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
     "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
     "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
     "醒后最多再卡 30 秒", "依次按对 4 个方向挣脱", "4 秒拆夹", "普通眩晕 1 秒叫醒",
@@ -164,9 +164,13 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(puppet, /对准鼠和厨师都能拿的物品.*按 F/);
   assert.match(puppet, /贴近活队友或鼠尸.*对准无遮挡的鼠身.*按 F.*两鼠中心相距不超过 0\.25 米.*目标失效就取消.*不会改选别的鼠/);
   assert.match(tarot, /首次死亡后.*立即按 F.*天使.*房主.*默认 2%.*不扣法阵次数.*愚者.*抽牌冷却.*再按 F.*复活或结算.*第二次死亡/);
-  assert.match(shown, /内鬼吃完食物后.*剩余报点冷却.*饱食度比例 × 75%/);
-  assert.match(shown, /内鬼饱食度至少 75%.*成功落地才扣内鬼 75 个百分点，失败不扣/);
-  assert.match(shown, /饱食度不足 75% 也能报点/);
+  assert.match(shown, /进食只恢复饱食度，不缩短报点冷却/);
+  assert.match(shown, /饱食度至少 50%.*报点立即扣 50 个百分点饱食度.*报空也一样/);
+  assert.match(shown, /报空.*自己当时的位置.*提示相同/);
+  assert.match(shown, /报点后眼睛发红.*传送时限.*默认 3 秒.*其他鼠.*看不到标记/);
+  assert.match(shown, /落地不再扣饱食度/);
+  assert.match(shown, /7 只鼠时报点冷却（秒）.*默认 45 秒（5～120 秒）/);
+  assert.doesNotMatch(text, /报空不进冷却|报点冷却清零|成功落地才扣内鬼|死亡立即清零|可直接换人/);
   assert.match(shown, /内鬼.*看不到任务清单、进度和任务高亮.*仍能看到公共消息和地图/);
   const gamble = shown.split("赌徒 · Gambler")[1].split("枪手和放逐者")[0];
   assert.match(gamble, /预览不进冷却.*空圈或放圈后被打断.*收圈后.*1\/6，默认 5 秒.*进厨房后按完整冷却计时，默认 30 秒/);
@@ -255,6 +259,8 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("欺诈师 冲刺加速时长"), /老鼠 → 欺诈师 → 冲刺加速时长（秒）/);
   assert.match(search("追猎者 时长"), /厨师 → 追猎者 → 追猎时长（秒）/);
   assert.match(search("牧羊人 传送时限"), /厨师 → 牧羊人 → 报点后传送时限（秒）/);
+  assert.match(search("report-cd"), /厨师 → 牧羊人 → 7 只鼠时报点冷却（秒）.*\[shepherd\] report-cd/);
+  assert.equal(search("Ping cooldown at 7 rats (s)"), search("report-cd"));
   assert.match(search("隐行者 渐显"), /隐行者 → 渐显时长/);
   assert.match(search("循声者 再次敲锅时限"), /厨师 → 循声者 → 再次敲锅时限（秒）/);
   assert.match(search("放逐者 每次失误"), /放逐者 → 每次失误扣饱食度/);
@@ -414,7 +420,7 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(gunslinger.practice, /长桌下.*探头/);
   const medium = ideas.find(row => row.name === "通灵师");
   assert.match(ideas.find(row => row.name === "萨满").play, /松手后默认晕 1 秒.*空手时不会晕/);
-  assert.match(ideas.find(row => row.name === "内鬼").play, /报空有提示，不进冷却/);
+  assert.match(ideas.find(row => row.name === "内鬼").play, /报空.*自己当时的位置.*立即扣 50 个百分点饱食度.*冷却/);
   const cage = ideas.find(row => row.name === "搬空笼");
   assert.match(cage.play, /职业对抗中默认可搬空笼/);
   assert.doesNotMatch(cage.counter, /默认关闭/);
@@ -565,12 +571,13 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, autoSlots, goalLockSeconds};");
   const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, autoSlots, goalLockSeconds} =
     run(ideas, Object.assign(Object.create(Math), {random}), timing);
-  assert.deepEqual(timing, {chef:[[7,30],[13,22]], lock:30, gambleMissDivisor:6, moleFoodPercent:75, moleJumpCost:75});
+  assert.deepEqual(timing, {chef:[[7,30],[13,22]], lock:30, gambleMissDivisor:6, moleReportCost:50, moleReportCd:45});
   assert.ok(html.includes('id="roundTimes"'));
   const base = [30,29,27,26,25,23,22];
   const hunt = [24,24,24,24,24,23,22];
-  const summary = [...html.matchAll(/<tr><th scope="row">(\d+) 只[^<]*<\/th><td>(\d+)<\/td><td>(\d+)<\/td><\/tr>/g)];
-  assert.deepEqual(summary.map(m => m.slice(1).map(Number)), base.map((s, i) => [7+i, s, hunt[i]]));
+  const report = [45,43,41,39,37,35,33];
+  const summary = [...html.matchAll(/<tr><th scope="row">(\d+) 只[^<]*<\/th><td>(\d+)<\/td><td>(\d+)<\/td><td>(\d+)<\/td><\/tr>/g)];
+  assert.deepEqual(summary.map(m => m.slice(1).map(Number)), base.map((s, i) => [7+i, s, hunt[i], report[i]]));
   assert.deepEqual([1,7,8,9,10,11,12,13,31].map(n => chefCooldown(n, 45)),
     [45,45,43,41,39,37,35,33,33]);
   assert.deepEqual([0,1,2,3,4,5,6,7,8,9,10,15].map(n => autoSlots(n)),
@@ -587,8 +594,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   const ally = ideas.find(idea => idea.chefAlly);
   assert.equal(ally.name, "内鬼");
   assert.match(ally.play, /照常会饿、会死，也能复活.*魔术师能换到你.*傀儡师能拿你当替身/);
-  assert.match(ally.counter, /换人不重置报点冷却，死亡立即清零/);
-  assert.match(ally.counter, /还剩 20 秒.*奶酪块.*50%.*12\.5 秒.*三角奶酪.*100%.*5 秒/);
+  assert.match(ally.counter, /死亡、复活和换人都不重置报点冷却/);
+  assert.match(ally.counter, /进食只恢复饱食度，不缩短报点冷却/);
   assert.ok(!jobs.includes(ally) && !skillPool([wildcard], 2).includes(ally));
   const shepherd = stylePool(3).find(s => s.name === "牧羊人");
   const sentry = stylePool(2).find(s => s.name === "守望者");
@@ -641,7 +648,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     const index = Math.max(0, Math.min(6, n - 7));
     const seconds = base[index];
     assert.equal(chefCooldown(n), seconds);
-    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼。报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物后，剩余报点冷却按「食物补充的饱食度比例 × 75%」缩短。命中后默认 3 秒内可传送一次。内鬼饱食度至少 75% 才能传送，成功落地才扣 75 个百分点");
+    assert.equal(styleTiming(shepherd, n), "内鬼死亡或掉线后才能换人。报点基础冷却 " + report[index] + " 秒，换人接着倒数。每次报点消耗 50% 饱食度，报空就标记自己。进食不缩短冷却。报点后默认 3 秒内可传送一次");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
@@ -944,11 +951,11 @@ test("recruitment, jumping to a fixed point and the mole's report are scored sep
   assert.deepEqual(points("shepherd.jump"), [6, 0, 0]);
   assert.deepEqual(find("shepherd.jump").cases.map(c => c.used), [true, false, false]);
   assert.equal(Budget.peak(model, actor("shepherd")), 8);
-  assert.deepEqual(points("mole.report"), [5, 0, 0]);
+  assert.deepEqual(points("mole.report"), [4, 0, 0]);
   assert.deepEqual(find("mole.report").cases.map(c => c.used), [true, true, false]);
   const rules = structuredClone(model);
   rules.types.point.points = 1;
-  assert.deepEqual(points("mole.report", rules), [4, 0, 0]);
+  assert.deepEqual(points("mole.report", rules), [3, 0, 0]);
   assert.deepEqual(points("shepherd.recruit", rules), points("shepherd.recruit"));
   assert.deepEqual(points("shepherd.jump", rules), points("shepherd.jump"));
 });

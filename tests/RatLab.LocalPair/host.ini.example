@@ -78,7 +78,9 @@ slow = 65
 speed = 30
 
 [shepherd]
-Enabled = false
+# A single rat excludes the Shepherd from the draw. Report cooldown must differ from the shared cooldown.
+Enabled = true
+report-cd = 57
 
 [hunter]
 Enabled = false

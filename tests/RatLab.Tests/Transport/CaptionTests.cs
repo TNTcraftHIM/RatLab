@@ -62,10 +62,12 @@ public sealed class CaptionTests : IDisposable
         var note = _settings.Label("skill.chef-note");
         Assert.Equal("基础冷却", page.Value);
         Assert.Contains("开局鼠越多，冷却越短", note.Value);
+        Assert.Contains("内鬼报点冷却在牧羊人页调整", note.Value);
         SokLoc.instance.CurrentLanguage = "English";
         Assert.Equal("Base cooldowns", Caption.Localize(_tables, page.Tag(_settings), page.Value, false));
         var english = Caption.Localize(_tables, note.Tag(_settings), note.Value, true);
-        Assert.Contains("More starting rats, shorter cooldown", english);
+        Assert.Contains("More starting rats shorten the cooldown", english);
+        Assert.Contains("Set the Mole’s ping cooldown under Shepherd", english);
         Assert.Equal(english, Caption.ExpandNote(_tables, note.Tag(_settings)));
         Assert.Equal("Skill cooldown at 7 rats (s)", Caption.Localize(_tables, "skill.chef-cd", "7 只鼠时技能冷却（秒）", false));
     }

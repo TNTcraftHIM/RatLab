@@ -96,6 +96,7 @@ foreach ($role in 'host','one') {
         '[medium]',"rest = $spiritRest",
         '[scarecrow]',"duration = $seconds",
         '[scout]',"rest = $scanRest",
+        '[shepherd]',$(if (!$isHost) { 'report-cd = 23' }),
         '[tarot]',"Enabled = $isHost","cooldown = $(if ($isHost) { 30 } else { 45 })",
         '[wisp]',"Enabled = $(!$isHost)")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")

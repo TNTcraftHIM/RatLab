@@ -92,6 +92,7 @@ public static class UiProbe
     public static int Echoes;
     public static readonly List<(ulong Actor, UnityEngine.Vector3 Point)> TrapMarks = new();
     public static readonly List<(ulong Actor, double Until, float X, float Y, float Z, float Yaw)> MoleMarks = new();
+    public static readonly List<(ulong Owner, double Until)> MoleEyes = new();
     public static int SentrySignals;
     public static Func<UnityEngine.Transform> ChefDouble;
     public static Func<UnityEngine.Vector3?> SentryTarget;

@@ -7,8 +7,8 @@ from pathlib import Path
 from xml.etree import ElementTree
 from brand import role_art, role_mark, switch_defaults, theme
 from budget import load_json, own_numbers, own_ranges, own_roles, own_words, render_budget
-from role_cards import (ADVANCED, chef_presets, chef_times, gambler_miss_divisor, load_roster, mole_food_percent,
-                        mole_jump_cost, rat_contact_distance, render_roles, source_value, translations, trap_poison_seconds,
+from role_cards import (ADVANCED, chef_presets, chef_times, gambler_miss_divisor, load_roster, mole_report_cost,
+                        rat_contact_distance, render_roles, source_value, translations, trap_poison_seconds,
                         tuning_defaults)
 
 HERE = Path(__file__).resolve().parent
@@ -225,13 +225,14 @@ def setting_search_names(settings, rooms):
     return aliases
 
 
-def cooldown_rows(presets, hunt):
+def cooldown_rows(presets, hunt, report):
     """One row per starting rat count, including the two flat ends of the curve."""
+    pings = chef_times(presets, report)
     for i, seconds in enumerate(chef_times(presets)):
         rats = presets[0][0] + i
         label = f"{rats} 只" + ("及以下" if i == 0 else "及以上" if rats == presets[-1][0] else "")
         reduced = min(seconds, max(seconds * 0.75, hunt + 4))
-        yield f'<tr><th scope="row">{label}</th><td>{seconds}</td><td>{reduced:g}</td></tr>'
+        yield f'<tr><th scope="row">{label}</th><td>{seconds}</td><td>{reduced:g}</td><td>{pings[i]:g}</td></tr>'
 
 
 def build(out=None):
@@ -260,11 +261,12 @@ def build(out=None):
     search_names = setting_search_names(settings, rooms)
     values = tuning_defaults()
     cooldown, shortest, longest = own_ranges("gambler")["cooldown"]
+    report, report_min, report_max = own_ranges("shepherd")["report-cd"]
     divisor = gambler_miss_divisor()
     timing = {"chef": chef_presets(values),
               "gambleMissDivisor": divisor,
-              "moleFoodPercent": mole_food_percent(),
-              "moleJumpCost": mole_jump_cost(),
+              "moleReportCost": mole_report_cost(),
+              "moleReportCd": report,
               "lock": int(source_value("Rules/GoalLockRules.cs", r"\bBaseSeconds\s*=\s*(\d+)"))}
     duties, styles, names = roster
     roles = ["job.mole", *("job." + job.lower() for job in duties), *("style." + style.lower() for style in styles)]
@@ -284,12 +286,12 @@ def build(out=None):
              "__GAMBLER_MISS__": f"{cooldown / divisor:g}",
              "__GAMBLER_MISS_EXAMPLES__": (f"调到最短 {shortest:g} 秒时等 {shortest / divisor:g} 秒，"
                                            f"调到最长 {longest:g} 秒时等 {longest / divisor:g} 秒"),
-             "__MOLE_FOOD_PERCENT__": f"{timing['moleFoodPercent']:g}",
-             "__MOLE_JUMP_COST__": f"{timing['moleJumpCost']:g}",
+             "__MOLE_REPORT_COST__": f"{timing['moleReportCost']:g}",
+             "__MOLE_REPORT_CD__": f"{report:g} 秒（{report_min:g}～{report_max:g} 秒）",
              "__RAT_CONTACT_DISTANCE__": f"{rat_contact_distance():g}",
              "__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
              "__ROOM_FURNITURE__": "</p>\n              <p>".join("原 " + line for line in furniture),
-             "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"])),
+             "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"], report)),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
              "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings))}
     for key in ("gain", "give", "effect"):

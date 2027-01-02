@@ -74,6 +74,12 @@ public sealed partial class TrioProbe
         if (rat && rat.IsOwner && _epoch != 0)
         {
             _taunts++;
+            if (Shell && _markPhase == 2 && !_testingHunger)
+            {
+                bool behind = GameCamera.instance.Cam.WorldToViewportPoint(_actor.CharacterController.bounds.center).z < -.1f;
+                _badPacket |= !behind;
+                Mark($"view target={_actor.NetworkObjectId} behind={behind} mole={rat.NetworkObjectId} xyz={PointKey(Body(rat))}");
+            }
             Log($"nativeF actor={rat.NetworkObjectId} count={_taunts} canControl={rat.CanControlCharacter()}");
         }
     }
@@ -112,7 +118,7 @@ public sealed partial class TrioProbe
                     ("Puppeteer", "cooldown", "PuppetCd", 20),
                     ("Shepherd", "swap", "MoleSwapTenths", 30),
                     ("Shepherd", "boost", "MoleBoost", 25),
-                    ("Mole", "{cooldown}", "ChefCd", 30));
+                    ("Shepherd", "report-cd", null, ReportSeconds));
                 break;
             case "Press" when packet.Role == "Puppeteer":
                 ulong target = packet.Get<ulong>("TargetPlusOne");
@@ -137,8 +143,11 @@ public sealed partial class TrioProbe
                 _badPacket |= !ok;
                 Log($"report bytes={packet.Bytes} epoch={packet.Epoch} sender={sender} actor={body} yaw={yaw:F3} pitch={pitch:F3} distance={distance:F3} fov={fov:F3} aspect={aspect:F3} valid={ok}");
                 break;
-            case "Signal" when _marks:
-                ReceivedSmoke(sender, packet);
+            case "Signal" when _marks || packet.Role == "Mole":
+                ReceivedSignal(sender, packet);
+                break;
+            case "Refuse" when _miss:
+                ReceivedHungry(sender, packet);
                 break;
             case "Effect":
                 if (packet.Name("Kind") is "Echo" or "ShepherdJump" or "SnarePrompt" or "WardenEnd" or "WardenHold")
@@ -256,7 +265,7 @@ public sealed partial class TrioProbe
         Hud(label);
     }
     private static AlertMessageElement Pin() => Canvas.GetScreen<GameScreen>().AlertMessageParent
-        .GetComponentsInChildren<AlertMessageElement>().FirstOrDefault(a => a && a.isActiveAndEnabled && a.Id == "ratlab-echo-" + _actor.NetworkObjectId);
+        .GetComponentsInChildren<AlertMessageElement>().FirstOrDefault(a => a && a.isActiveAndEnabled && a.Id == "ratlab-echo-" + MarkTarget.NetworkObjectId);
 
     // Local runs one real chef and two rats. Check the real draw before staging the skill exercise.
     private static void StageShepherd()
@@ -301,6 +310,7 @@ public sealed partial class TrioProbe
             (byte)Read(State, "CageMultiplier") == 0 &&
             RoleNumber("Puppeteer", "cooldown", "PuppetCd") == 20 &&
             RoleNumber("Shepherd", "swap", "MoleSwapTenths") == 30 &&
+            RoleNumber("Shepherd", "report-cd", null) == ReportSeconds &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         var seats = Roles.Select(role => Data(role, "seat").Split('|')).ToArray();
@@ -496,7 +506,7 @@ public sealed partial class TrioProbe
                 vp.y is > .05f and < .95f && (float)Read(State, "Wait") == 0 && _taunts == 0);
         }
         if (_marks)
-            _markPhase = 1;
+            BeginMark(1);
         yield return Gate("report-ready");
         if (Shell)
             Taunt();
@@ -511,7 +521,7 @@ public sealed partial class TrioProbe
         else if (Shell)
         {
             yield return Until("report cooldown", () => Job == "Mole" && (float)Read(State, "Wait") > 0, 7);
-            Require("unblocked native F starts private cooldown", _taunts == 1 && (float)Read(State, "Cooldown") == 30f);
+            Require("unblocked native F starts private cooldown", _taunts == 1 && (float)Read(State, "Cooldown") == ReportSeconds);
         }
         yield return Gate("reported");
         if (_marks)
@@ -525,7 +535,7 @@ public sealed partial class TrioProbe
         Require("one private camera report no leaked echo", !_badPacket && _echoes == 0 &&
             (Host ? _reports == 1 && _frames == 0 : _reports == 0 && !Pin() && _wornFrames > 0 && _moleFrames > 0));
         Log($"wire accepted={_frames} paired={_wornFrames} recruited={_moleFrames} lost={_dropped} report={_reports} leaked={_echoes}");
-        if (Host)
+        if (Host && !_marks)
             yield return Until("natural marker expiry", () => !Pin(), 5);
         if (_marks)
             foreach (var wait in FinishMarks())

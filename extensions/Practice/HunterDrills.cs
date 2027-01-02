@@ -98,16 +98,14 @@ internal static partial class Exercises
 
     internal static void EnterMole(RatController rat)
     {
-        bool replacing = Mole && !MoleDown;
         Mole = rat;
         // 刚放下的鼠仍在第三人称。先切回第一人称，避免原版下一帧用旧镜头的水平角覆盖陪练方向。
         rat.InFirstPersonVar.Value = true;
         ControlMole(true);
-        // 活人换岗时让前内鬼和它叼的东西留在原地。需要摆回队形时再按 T。
-        if (!replacing)
-            PlaceHunterTargets();
+        PlaceHunterTargets();
         float wait = Jobs.State(rat).Wait;
         Room.Toast(wait > 0 ? Room.Lessons.Format("mole.wait", Mathf.CeilToInt(wait)) :
+            !Shepherd.CanFundReport(rat) ? MoleRole.Text["mole.hungry"] :
             Room.Lessons.Prompt("mole.ping", HudArt.Binding("Taunt")));
     }
 

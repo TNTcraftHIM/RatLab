@@ -109,16 +109,14 @@ escort.cage	对准笼子，按 {0} 送鼠入笼	Aim at the cage. Press {0} to ca
 escort.tugs	已拉扯 {0} 次 · {1}	Tugs {0} · {1}
 hunt.free-hands	先放下老鼠，再调整笼内数量	Put down the rat before changing the cage count.
 hunt.retry	放下老鼠后按 T 重摆陪练	Put the rat down. Press T to reset targets.
-mole.dead	内鬼已死，报点冷却已清零，可再策反	Your Mole died and ping cooldown reset. Recruit another rat.
-mole.ping	你是内鬼，面向其他鼠按 {0} 报点	You're the Mole. Face other rats and press {0} to ping.
+mole.dead	内鬼已死，换人后报点冷却继续	Your Mole died. The next Mole inherits the ping cooldown.
+mole.ping	你是内鬼，按 {0} 报点消耗 50% 饱食度	You're the Mole. Press {0} to ping for 50% Fullness.
 mole.wait	你是新内鬼，再等 {0} 秒就能报点	You're the new Mole. Ping ready in {0}s.
 mole.no-cheese	没找到奶酪，试试餐厅里的食物	No cheese found. Try other food in the restaurant.
 mole.retry-cheese	没拿到奶酪，空手按 Y 再试	No cheese picked up. Press Y with empty hands.
 mole.free-hands	请先放下手里的东西	Put down what you're holding first.
 mole.retry	没抱起鼠，按 Y 重试	Couldn't pick up the rat. Press Y to retry.
-mole.more	需要两只行动自由的鼠，现任内鬼也算	Two rats must be free. Your current Mole counts.
-mole.missed	没看到自由鼠，已切回厨师	No free rats in sight. Back to chef.
-mole.found	厨师收到 {0} 个位置	Pings sent to the chef · {0}
+mole.more	需要两只在笼外自由活动的鼠	You need two free rats outside the cage.
 actor.ally	练习队友	Practice teammate
 glide.no-space	墙边没有足够空间，按 G 练习滑翔	No room by the wall. Press G to try gliding.
 spirit.vessel	已到队友的鼠尸旁，按 {0} 永久借尸	Press {0} to possess this corpse permanently.

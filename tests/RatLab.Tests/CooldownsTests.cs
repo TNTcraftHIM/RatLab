@@ -58,9 +58,9 @@ public class CooldownsTests
                     "scout" when action == "scout.alert" => 0, // 警觉不占用主动侦察的储备。
                     "scout" => WaitAfterDepletion(ReservoirTests.Scout()),
                     "medium" => WaitAfterDepletion(new Reservoir(16, 4, 3, 0, 3)),
-                    "mole" => new ChefCooldown(rats).Duration,
-                    "shepherd" when action == "shepherd.jump" => new ChefCooldown(rats).Duration,
-                    "shepherd" when action == "shepherd.recruit" => 0, // 只看当前抓持与场上其他鼠，换人没有冷却。
+                    "mole" or "shepherd" when action is "mole.report" or "shepherd.jump" =>
+                        new ChefCooldown(rats, RecruitedRoleTests.ReportCd.Initial).Duration,
+                    "shepherd" when action == "shepherd.recruit" => 0, // 原内鬼死亡或掉线后才能换人，没有独立冷却。
                     "gunslinger" when action == "gunslinger.recall" => 90,
                     "trickster" => 30,
                     "fighter" => 45,
@@ -213,20 +213,32 @@ public class CooldownsTests
         Assert.Equal("self.shepherd.jump", moves[1].GetProperty("resourceKey").GetString());
         Assert.Equal(2, moves[0].GetProperty("budget").GetProperty("F").GetInt32());
         Assert.False(moves[0].GetProperty("groups").TryGetProperty("fed", out _));
+        Assert.Contains("原内鬼死亡或掉线后才能换人", moves[0].GetProperty("trigger").GetString());
         string recruit = moves[0].GetProperty("cost").GetString();
         Assert.Contains("换人没有独立冷却", recruit);
         Assert.Contains("新人继承报点剩余冷却", recruit);
         string trigger = moves[1].GetProperty("trigger").GetString();
         Assert.Contains("3 秒", trigger);
+        Assert.Contains("标到鼠和报空时的提示相同", trigger);
+        Assert.Contains("报空可传到内鬼报点时的位置附近", trigger);
         Assert.Contains("持枪或拿普通物品也能传送", trigger);
         Assert.Contains("抱鼠时不能传送", trigger);
         string cost = moves[1].GetProperty("cost").GetString();
         Assert.Contains("没有独立冷却", cost);
         Assert.Contains("内鬼不移动", cost);
+        Assert.Contains("落地不再扣饱食度", cost);
         var report = GuideAction(guide, "mole.report");
+        string reportTrigger = report.GetProperty("trigger").GetString();
+        Assert.Contains("饱食度至少 50%", reportTrigger);
+        Assert.Contains("没看到鼠就报自己当时的位置", reportTrigger);
         string ping = report.GetProperty("cost").GetString();
-        Assert.Contains("饱食度比例 × 75%", ping);
-        Assert.Contains("换人不重置，内鬼死亡立即清零", ping);
+        Assert.Contains("报点立即扣 50 个百分点饱食度", ping);
+        Assert.Contains("报空也一样", ping);
+        Assert.Contains("按开局鼠数计算基础冷却，默认基准 45 秒", ping);
+        Assert.Contains("进食只恢复饱食度，不缩短报点冷却", ping);
+        Assert.DoesNotContain(report.GetProperty("atoms").EnumerateArray(),
+            atom => atom.GetProperty("op").GetString() == "reduce_report");
+        Assert.Contains("死亡、复活和换人都不重置报点冷却", ping);
         Assert.Equal(report.GetProperty("budget").GetProperty("F").GetInt32(),
             moves[1].GetProperty("budget").GetProperty("F").GetInt32());
     }

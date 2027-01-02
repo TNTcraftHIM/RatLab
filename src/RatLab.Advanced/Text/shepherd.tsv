@@ -3,20 +3,18 @@ shepherd	牧羊人	Shepherd
 shepherd.card	策反内鬼，传送到报点附近	Recruit a Mole, jump to pings
 shepherd.use	抱住醒着的鼠按 {key}，把它策反成内鬼	Hold an awake rat and press {key} to turn it into your Mole.
 shepherd.tip	内鬼报点后，马上按 {key} 传到最近的报点旁。不能带着鼠传	When the Mole reports, quickly press {key} to teleport to the closest spot. You can't bring a rat.
-shepherd.note	内鬼和你一起赢，放下后才能报点。传送成功扣内鬼 75% 饱食度。再策反另一只，原内鬼归队。开局至少 3 只鼠才出现。	Your Mole wins with you and can ping once released. A successful teleport costs them 75% Fullness. Recruiting a new Mole frees the last one. Requires at least 3 rats at the start.
+shepherd.note	开局至少 3 只鼠才出现。内鬼和你一起赢，死了或掉线后才能换人。报点冷却按开局鼠数调整，新内鬼继承剩余冷却。	Requires at least 3 rats. Your Mole wins with you. You can replace them only if they die or leave. Ping cooldown scales with the starting rat count and carries over.
 shepherd.swap	报点后传送时限（秒）	Teleport window after ping (s)
 shepherd.boost	空手赶往报点加速（%）	Speed to ping, empty-handed (%)
+shepherd.report-cd	7 只鼠时报点冷却（秒）	Ping cooldown at 7 rats (s)
 shepherd.recruit	策反	Recruit
-shepherd.replace-mole	换内鬼	Replace Mole
 shepherd.used	已策反	Recruited
-shepherd.empty	先抓住鼠	Grab a rat first
+shepherd.empty	先抓住清醒鼠	Grab an awake rat
 shepherd.ally	要有另一只鼠在笼外自由活动，才能策反	You need another free rat outside the cage to recruit.
-shepherd.release	按 {Interact_Use} 放下内鬼，让它报点	Press {Interact_Use} to release your Mole so they can ping.
-shepherd.ready	抱住清醒鼠，按 {key} 策反	Hold an awake rat and press {key} to recruit it.
-shepherd.vacant	内鬼已死，可再策反	Your Mole died. You can recruit another.
-shepherd.window	内鬼标到鼠后 {swap} 秒内可传送一次。内鬼至少要有 75% 饱食度，落地才扣。	Teleport once within {swap}s of a successful ping. Your Mole needs at least 75% Fullness and pays only when you land.
-shepherd.jump-cost	消耗内鬼 75% 饱食度	Costs your Mole 75% Fullness
-shepherd.hungry	内鬼饱食度不足 75%，无法传送	Your Mole has less than 75% Fullness.
+shepherd.release	按 {Interact_Use} 放下内鬼	Press {Interact_Use} to release your Mole.
+shepherd.ready	按 {key} 传送到报点附近	Press {key} to teleport near the ping.
+shepherd.vacant	内鬼已死或掉线，可再策反	Your Mole died or left. You can recruit another.
+shepherd.window	内鬼报点后 {swap} 秒内可传送一次。	Teleport once within {swap}s of a ping.
 shepherd.jump-hands	先放下鼠 {0:F1} 秒	Release rat {0:F1}s
 shepherd.jump-busy	操作中 {0:F1} 秒	Busy {0:F1}s
 shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again.

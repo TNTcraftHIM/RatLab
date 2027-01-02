@@ -22,13 +22,11 @@ internal static class ChefDrills
         var chef = Exercises.Chef;
         var copy = PracticeHud.Copy;
         if (Shepherd.CanRecruitHeld(chef))
-            return Exercises.Mole && !Exercises.MoleDown
-                ? (copy.Prompt("mole.replace", sprint), copy["mole.inherit"])
-                : (copy.Prompt("mole.recruit", sprint), copy["mole.play"]);
+            return (copy.Prompt("mole.recruit", sprint), copy[Exercises.MoleDown ? "mole.inherit" : "mole.play"]);
         if (Shepherd.CanJump(chef))
             return (PracticeHud.JumpGoal(chef, sprint), TestCatalog.Copy["shepherd.chef"]);
         if (chef.IsHoldingItem)
-            return (copy.Prompt("chef.drop", use), copy[chef.HeldRat && chef.HeldRat == Shepherd.Recruit ? "mole.play" : "mole.awake"]);
+            return (copy.Prompt("chef.drop", use), PracticeHud.ShepherdHeldHint(chef));
         if (!Exercises.Mole || Exercises.MoleDown)
             return (TestCatalog.Copy.Prompt("shepherd.grab", use), copy["mole.awake"]);
         return (copy.Prompt("mole.follow", sprint), TestCatalog.Copy["shepherd.chef"]);
@@ -172,5 +170,20 @@ internal static partial class TestRoomChecks
         Require(!chef.HeldRat && !rat.IsHeldByChef && rat.IsControlled && !chef.IsControlled &&
             Exercises.Mole == rat && Shepherd.Recruit == rat && GameManager.instance.GetControlledPlayerController() == rat,
             "Use releases the same Mole before switching to its view");
+        yield return new WaitForSeconds(.5f);
+        foreach (var wait in PressRatSkill())
+            yield return wait;
+        yield return new WaitForSeconds(.25f);
+        Require(chef.IsControlled && !rat.IsControlled && Session.LastReport.Count == 2 && Shepherd.CanJump(chef) &&
+            rat.HungerAmountVar.Value == .5f && Jobs.State(rat) is { Wait: > 0, Cooldown: 45 } &&
+            ChefDrills.ShepherdLesson(PracticeHud.UseKey, PracticeHud.SprintKey).Goal ==
+                PracticeHud.Copy.Prompt("mole.jump", PracticeHud.SprintKey),
+            "one report marks both visible rats, spends half the Mole's fullness and offers the chef a jump");
+        var start = chef.CharacterController.transform.position;
+        foreach (var wait in RoomChecks.TestSprintTap())
+            yield return wait;
+        Require(Vector3.Distance(start, chef.CharacterController.transform.position) > .45f &&
+            rat.HungerAmountVar.Value == .5f && !Shepherd.CanJump(chef),
+            "Sprint teleports the chef once without charging the Mole again");
     }
 }

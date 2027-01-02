@@ -417,7 +417,7 @@ private void OnDisable()
 
 **恢复默认由板子统一做，模块不用自己写按钮。** 带默认值的 `Toggle`、`Step`、`Choice` 和 `Feature` 会被[房规板](../src/RatLab.API/Panel.Board.cs)记下。房主点「恢复默认」「本页恢复默认」或「全部恢复默认」时，板子再走一遍绘制回调，让范围内的控件返回默认值，由模块照常写回配置。下局采用新值。没传默认值的控件不受影响。客机没有这几个按钮。
 
-职业对抗自带 [65 项技能参数](protocol.md#身份与技能参数)，本局用到的参数随开局的 [`Numbers`](protocol.md#numbers) 同步。其中 2 项厨师共享参数（`ChefCd`、`CageCd`）保存在 `[Skills]` 并作为 2 字节 `Tuning` 发送。其余 29 项鼠职数值与 34 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] recall-windup`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 65 项里。
+职业对抗自带的[技能参数](design.md#技能参数)按本局使用的职业随开局的 [`Numbers`](protocol.md#numbers) 同步。其中 2 项厨师共享参数（`ChefCd`、`CageCd`）保存在 `[Skills]` 并作为 2 字节 `Tuning` 发送。其余数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] recall-windup`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不随技能参数同步。
 
 侦察员的 `[scout] rest` 默认 6 秒，通灵师的 `[medium] rest` 默认 0 秒，两项范围均为 0～60 秒，0 表示结束后立即开始补充；开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Match] CageHunger` 在 **本局 → 笼子**，单独保存，不增加 `Tuning` 字段。
 
@@ -429,7 +429,7 @@ private void OnDisable()
 
 [抽牌概率](../src/RatLab.Advanced/Settings/TarotOptions.cs)由房主在塔罗师详情页设置，权重只供房主结算。活鼠按[本局牌率](ability-model.md#抽牌和猜碗)抽牌。首次死亡的塔罗师用原有幽灵操作，按本局天使概率尝试复活本人，不新增 API 事件。对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。所有收件人都看到抽牌者、受牌鼠和相关搭档的姓名。只有恋人配对双方看到两人的饱食度变化量。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗阶段通知](protocol.md#赌徒猜碗)只送当事双方。原版仍同步三只碗、物权和占用关系。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。天使牌使用原版幽灵复活流程。世界牌完成任务仍走[原版胜负检查](../src/RatLab.Advanced/TarotGoal.cs)。
 
-**牧羊人参数与结算。** 牧羊人在 `[shepherd]` 下登记 `swap`（「报点后传送时限（秒）」，按十分之一秒存，默认 30 即 3 秒）与 `boost`（「空手赶往报点加速」，默认 25%），词条放在独立词表 `shepherd.tsv`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
+**牧羊人参数与结算。** 牧羊人在 `[shepherd]` 下登记 `swap`（传送时限，单位为十分之一秒）与 `boost`（空手赶往报点加速，单位为百分比）。开发版（未发布）追加 `report-cd`（报点冷却基准，单位为秒）。[默认值和范围](design.md#厨师流派详情35-项)由职业声明，词条放在独立词表 `shepherd.tsv`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
 
 ### 模块报告与界面
 

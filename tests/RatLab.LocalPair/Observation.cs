@@ -51,6 +51,7 @@ public sealed partial class PairProbe
     {
         ("Scout", "rest", 6, 12), ("Magician", "cooldown", 43, 19), ("Magician", "cost", 35, 10), ("Tarot", "cooldown", 43, 19),
         ("Cloak", "cooldown", 8, 12), ("Cloak", "enter", 15, 10), ("Cloak", "exit", 15, 10), ("Cloak", "slow", 65, 40), ("Cloak", "speed", 30, 15),
+        ("Shepherd", "report-cd", 57, 23),
         ("Fighter", "escape", 12, 6), ("Glider", "glide-speed", 25, 10), ("Glider", "glide-sprint", 45, 15),
         ("Hunter", "time", 11, 7), ("Hunter", "speed", 32, 19), ("Hunter", "pressure", 14, 3),
         ("Gambler", "range", 9, 3), ("Gambler", "time", 7, 2), ("Gambler", "cooldown", 53, 17),
@@ -118,9 +119,9 @@ public sealed partial class PairProbe
         int tarot = (int)Enum.Parse(Advanced("Job"), "Tarot");
         int gambler = (int)Enum.Parse(Advanced("ChefStyle"), "Gambler");
         var config = plugins["ratlab.advanced"].Instance.Config;
-        // The Magician needs two rats, so he is never drawn here. Leaving him on makes the host send his numbers.
+        // The Magician and Shepherd need more rats. Enabling them tests their numbers without changing the draw.
         bool Selected(string role) => RoleBook.Switch(role) is var flag && (bool)flag.DefaultValue &&
-            (!Host || flag.Value == (role is "Scout" or "Cloak" or "Magician"));
+            (!Host || flag.Value == (role is "Scout" or "Cloak" or "Magician" or "Shepherd"));
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} {Packet.Layout()} rats={rats.Length} chefs={chefs.Length} " +
             $"tarot={tarot} gambler={gambler} bowl={Kind("Bowl")} " +

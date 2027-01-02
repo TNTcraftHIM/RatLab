@@ -88,6 +88,9 @@ public class ChefCooldownTests
                 int clamped = System.Math.Clamp(rats, ChefCooldown.SmallRats, ChefCooldown.LargeRats);
                 Assert.Equal(expected[clamped - ChefCooldown.SmallRats], new ChefCooldown(rats).Duration);
                 Assert.Equal(expected[clamped - ChefCooldown.SmallRats], ChefCooldown.Scale(baseSeconds, rats));
+                // 改通用基准时，内鬼的报点仍按牧羊人自己的基准缩放。
+                var report = new ChefCooldown(rats, RecruitedRoleTests.ReportCd.Initial);
+                Assert.Equal(ChefCooldown.Scale(45, rats), report.Duration);
             }
         }
         finally
@@ -142,31 +145,56 @@ public class ChefCooldownTests
     }
 
     [Theory]
+    [InlineData(4, 45f)]
+    [InlineData(7, 45f)]
+    [InlineData(8, 43f)]
+    [InlineData(10, 39f)]
+    [InlineData(12, 35f)]
+    [InlineData(13, 33f)]
+    public void MoleReportHasItsOwnDeadlineAndEachReportStartsTheFullCooldown(int rats, float seconds)
+    {
+        const double now = 86400.125;
+        var report = new ChefCooldown(rats, RecruitedRoleTests.ReportCd.Initial);
+        var chef = new ChefCooldown(rats);
+        Assert.True(report.Ready(now, true));
+        report.Spend(now);
+        Assert.True(chef.Ready(now, true));
+        Assert.Equal(seconds, report.Remaining(now));
+        chef.Spend(now);
+        Assert.True(chef.Reduce(now, 10));
+        Assert.Equal(seconds - 10f, report.Remaining(now + 10));
+        Assert.False(report.Ready(now + seconds - .001, true));
+        Assert.True(report.Ready(now + seconds, true));
+        report.Spend(now + seconds);
+        Assert.Equal(seconds, report.Remaining(now + seconds));
+    }
+
+    [Theory]
     [InlineData(4, 30f)]
     [InlineData(8, 29f)]
     [InlineData(10, 26f)]
     [InlineData(12, 23f)]
     [InlineData(13, 22f)]
-    public void MealsOnlyShortenTheCurrentReport(int rats, float seconds)
+    public void OnlyPositiveReductionsShortenTheCurrentChefCooldown(int rats, float seconds)
     {
         const double now = 86400.125;
-        var report = new ChefCooldown(rats);
-        Assert.False(report.Reduce(now, 10));
-        report.Spend(now);
-        Assert.Equal(seconds, report.Remaining(now));
-        Assert.False(report.Reduce(now + .25, 0));
-        Assert.False(report.Reduce(now + .25, -1));
-        Assert.True(report.Reduce(now + .25, 1));
-        Assert.True(report.Reduce(now + .25, 2.5f));
-        Assert.Equal(seconds - 3.75f, report.Remaining(now + .25));
-        double lastBite = now + seconds - 3.625;
-        Assert.Equal(.125f, report.Remaining(lastBite));
-        Assert.True(report.Reduce(lastBite, 5));
-        Assert.True(report.Ready(lastBite, true));
-        Assert.False(report.Reduce(lastBite, 1));
-        report.Spend(lastBite);
-        Assert.Equal(seconds, report.Remaining(lastBite));
-        Assert.False(report.Reduce(lastBite + seconds, 2.5f));
+        var clock = new ChefCooldown(rats);
+        Assert.False(clock.Reduce(now, 10));
+        clock.Spend(now);
+        Assert.Equal(seconds, clock.Remaining(now));
+        Assert.False(clock.Reduce(now + .25, 0));
+        Assert.False(clock.Reduce(now + .25, -1));
+        Assert.True(clock.Reduce(now + .25, 1));
+        Assert.True(clock.Reduce(now + .25, 2.5f));
+        Assert.Equal(seconds - 3.75f, clock.Remaining(now + .25));
+        double nearEnd = now + seconds - 3.625;
+        Assert.Equal(.125f, clock.Remaining(nearEnd));
+        Assert.True(clock.Reduce(nearEnd, 5));
+        Assert.True(clock.Ready(nearEnd, true));
+        Assert.False(clock.Reduce(nearEnd, 1));
+        clock.Spend(nearEnd);
+        Assert.Equal(seconds, clock.Remaining(nearEnd));
+        Assert.False(clock.Reduce(nearEnd + seconds, 2.5f));
     }
 
     [Theory]
@@ -194,61 +222,5 @@ public class ChefCooldownTests
         Assert.True(clock.Ready(now + remaining, true));
         clock.Spend(now + remaining);
         Assert.Equal(clock.Duration, clock.Remaining(now + remaining));
-    }
-
-    [Theory]
-    // Effective fractions for a mole eating 10%, 40%, 50% or 100% food with 20 seconds left.
-    [InlineData(0.075f, 18.5f)]
-    [InlineData(0.30f, 14f)]
-    [InlineData(0.375f, 12.5f)]
-    [InlineData(0.75f, 5f)]
-    [InlineData(0.10f, 18f)]
-    [InlineData(0.40f, 12f)]
-    [InlineData(0.50f, 10f)]
-    [InlineData(1.00f, 0f)]
-    [InlineData(1.50f, 0f)]
-    public void AFractionScalesTheRemainingCooldown(float fraction, float expectedRemaining)
-    {
-        const double start = 86400.125;
-        var report = new ChefCooldown(7);
-        report.Spend(start);
-        double eatAt = start + 10.0; // 20s remaining
-        Assert.Equal(20f, report.Remaining(eatAt));
-        Assert.True(report.ReduceByFraction(eatAt, fraction));
-        Assert.Equal(expectedRemaining, report.Remaining(eatAt), precision: 4);
-        Assert.Equal(expectedRemaining == 0f, report.Ready(eatAt, true));
-    }
-
-    [Fact]
-    public void ConsecutiveMealsShrinkAsymptoticallyAndInvalidOrReadyMealsDoNothing()
-    {
-        const double start = 86400.125;
-        var report = new ChefCooldown(7);
-        // Empty report never spends cooldown, and eating while ready cannot bank a discount.
-        Assert.Equal(0f, report.Remaining(start));
-        Assert.True(report.Ready(start, true));
-        Assert.False(report.ReduceByFraction(start, 0.5f));
-
-        report.Spend(start);
-        double now = start + 10.0; // 20s remaining
-        Assert.False(report.ReduceByFraction(now, 0f));
-        Assert.False(report.ReduceByFraction(now, -0.5f));
-        Assert.False(report.ReduceByFraction(now, float.NaN));
-        Assert.False(report.ReduceByFraction(now, float.PositiveInfinity));
-        Assert.Equal(20f, report.Remaining(now));
-
-        Assert.True(report.ReduceByFraction(now, 0.5f));
-        Assert.Equal(10f, report.Remaining(now));
-        Assert.True(report.ReduceByFraction(now, 0.5f));
-        Assert.Equal(5f, report.Remaining(now));
-        Assert.True(report.ReduceByFraction(now, 0.5f));
-        Assert.Equal(2.5f, report.Remaining(now));
-
-        // A whole fraction ends the cooldown without going negative; the next report costs the full duration.
-        Assert.True(report.ReduceByFraction(now, 1.0f));
-        Assert.Equal(0f, report.Remaining(now));
-        Assert.False(report.ReduceByFraction(now, 0.5f));
-        report.Spend(now);
-        Assert.Equal(30f, report.Remaining(now));
     }
 }

@@ -73,8 +73,8 @@ internal static partial class Scenarios
                 "English describes the two bindings, the remaining duel shots, the stun and the real reward");
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
                 shepherd["shepherd.vacant"].Contains("recruit another") && hud["round.recruited"].Contains("Mole recruited") &&
-                hud["shepherd.down"].Contains("Ping cooldown reset") && shepherd["shepherd.replace-mole"] == "Replace Mole",
-                "English distinguishes an active replacement from a death that refreshes the report");
+                hud["shepherd.down"].Contains("cooldown carries over") && shepherd["shepherd.recruit"] == "Recruit",
+                "English tells the chef that another recruit inherits the report cooldown");
             Require(hud.Format("hunt.warning", 6).Contains("6s") && hud["hunt.drain"].Contains("Sprinting"),
                 "English says when the hunt ends and that sprinting costs more");
             CheckRoleIntros(intro, hud, chinese: false);
@@ -119,7 +119,7 @@ internal static partial class Scenarios
                 "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
                 shepherd["shepherd.vacant"].Contains("可再策反") && hud["round.recruited"].Contains("策反成功") &&
-                hud["shepherd.down"].Contains("报点冷却已重置") && shepherd["shepherd.replace-mole"] == "换内鬼",
+                hud["shepherd.down"].Contains("报点冷却不重置") && shepherd["shepherd.recruit"] == "策反",
                 "the same notices follow a language change without exposing the replacement's name");
             locale.CurrentLanguage = "English";
             var traps = new TextTable(_advanced.GetType(), "traps");
@@ -434,10 +434,14 @@ internal static partial class Scenarios
         string jumpWindow = chinese ? "4.7 秒" : "4.7s";
         Require(hud.Format("shepherd.callout-ready", "RT") == (chinese ? "按 RT 传送" : "Press RT to teleport"),
             "the Shepherd callout uses the device binding");
-        string destination = chinese ? "最近的可用报点" : "closest safe ping";
         Require(!shepherdWords.Contains("shepherd.nearest") && !shepherdWords.Contains("shepherd.jump") &&
+            !shepherdWords.Contains("shepherd.replace-mole") && !shepherdWords.Contains("shepherd.hungry") &&
+            !shepherdWords.Contains("shepherd.jump-cost") &&
             !shepherdWords.Contains("shepherd.food") && !moleWords.Contains("mole.mark"),
             "removed Shepherd and Mole copy keys do not stay in the language tables");
+        Require(moleWords["mole.hungry"].Contains("50%") && moleWords["mole.cost"].Contains("50%") &&
+            moleWords["mole.empty"] == (chinese ? "已报出你的位置" : "Pinged your location."),
+            "the mole knows the report threshold and gets a personal location notice for an empty view");
         var teleport = shepherdWords["shepherd.tip"];
         Require(teleport.Contains("{key}") &&
             shepherdWords["shepherd.window"].Contains("{swap}") &&
@@ -667,13 +671,15 @@ internal static partial class Scenarios
         Pick("Shepherd");
         var shepherdPanel = Registered("Shepherd").Words;
         Require(UiProbe.Notes.Contains(shepherdPanel["shepherd.note"]) &&
-            UiProbe.Steps.Count == 2 &&
+            UiProbe.Steps.Count == 3 && UiProbe.Steps[shepherdPanel["shepherd.report-cd"]] == 45 &&
             UiProbe.Steps[shepherdPanel["shepherd.boost"]] == 25 &&
             Draw("Teleport window after ping (s)+") && Skill("shepherd.swap").Value == 31 &&
-            Draw(shepherdPanel["shepherd.boost"] + "-") && Skill("shepherd.boost").Value == 24,
-            "Shepherd edits the fractional teleport window and approach boost without a food slider");
+            Draw(shepherdPanel["shepherd.boost"] + "-") && Skill("shepherd.boost").Value == 24 &&
+            Draw(shepherdPanel["shepherd.report-cd"] + "+") && Skill("shepherd.report-cd").Value == 46,
+            "Shepherd edits the fractional teleport window, approach boost and separate report cooldown");
         ResetEntry();
-        Require(Skill("shepherd.swap").Value == 30 && Skill("shepherd.boost").Value == 25,
+        Require(Skill("shepherd.swap").Value == 30 && Skill("shepherd.boost").Value == 25 &&
+            Skill("shepherd.report-cd").Value == 45,
             "resetting Shepherd restores its defaults");
         Pick("Hunter");
         var hunterWords = Registered("Hunter").Words;

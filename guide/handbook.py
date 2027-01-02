@@ -11,7 +11,7 @@ from html import escape
 from brand import ROLE_ART
 from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers, own_words
 from build import ROOMS, ROUTE, furniture_titles, reorder_titles, room_array, room_labels
-from role_cards import (bindings, chef_presets, gambler_miss_divisor, load_roster, mole_food_percent, mole_jump_cost,
+from role_cards import (bindings, chef_presets, gambler_miss_divisor, load_roster, mole_report_cost,
                         prompts, rat_contact_distance, source_value, translations, tuning_defaults)
 
 ROOT = HERE.parent
@@ -55,8 +55,7 @@ class Handbook:
                      for key, value in own_numbers(role).items())
         divisor = gambler_miss_divisor()
         facts["gambler.miss"] = facts["gambler.cooldown"] / divisor
-        facts["mole.fullMealLeft"] = 100 - mole_food_percent()
-        facts["mole.jumpCost"] = mole_jump_cost()
+        facts["mole.reportCost"] = mole_report_cost()
         facts["rat.contactDistance"] = rat_contact_distance()
         facts = {key: f"{value:g}" for key, value in facts.items()}
         facts["gambler.missFraction"] = f"1/{divisor}"

@@ -218,31 +218,45 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(set(recruit["groups"]) - budget.ZERO, {"recruit"})
         self.assertNotIn("fed", self.types)
         self.assertIn("策反后仍抱着鼠，按 E 才放下", recruit["cost"])
-        self.assertIn("换人不重置，内鬼死亡立即清零", report["cost"])
+        self.assertIn("原内鬼死亡或掉线后才能换人", recruit["trigger"])
+        self.assertIn("死亡、复活和换人都不重置报点冷却", report["cost"])
         self.assertEqual(set(report["groups"]) - budget.ZERO, {"point"})
-        self.assertEqual(report["groups"]["pay"], ["spend_report", "reduce_report", "reset_report"])
+        self.assertIn("check_fullness", report["groups"]["gate"])
+        self.assertEqual(report["groups"]["pay"], ["spend_report", "charge_mole"])
+        self.assertEqual(report["groups"]["tell"], ["light_eyes", "show_eyes"])
+        self.assertEqual(report["budget"]["C"], 1)
         self.assertNotEqual(recruit["resourceKey"], report["resourceKey"])
         jump = self.moves["shepherd.jump"]
         self.assertEqual(jump["resourceKey"], "self.shepherd.jump")
         self.assertEqual(jump["budget"]["F"], report["budget"]["F"])
         self.assertEqual(jump["groups"]["jump"], ["move_chef"])
-        self.assertIn("check_fullness", jump["groups"]["gate"])
-        self.assertEqual(jump["groups"]["pay"], ["charge_mole"])
+        self.assertNotIn("check_fullness", jump["groups"]["gate"])
+        self.assertNotIn("pay", jump["groups"])
         self.assertEqual([c["used"] for c in jump["cases"]], [True, False, False])
         self.assertIn("持枪或拿普通物品也能传送，抱鼠时不能传送", jump["trigger"])
         self.assertIn("正抱着鼠", jump["cases"][2]["name"])
         shepherd = next(idea for idea in self.ideas if idea["name"] == "牧羊人")
-        cost = build.mole_jump_cost()
-        self.assertEqual(cost, 75)
-        effects = {atom["op"]: atom["effect"] for atom in jump["atoms"]}
-        self.assertIn(f"至少 {cost:g}% 饱食度", effects["check_fullness"])
+        cost = build.mole_report_cost()
+        self.assertEqual(cost, 50)
+        effects = {atom["op"]: atom["effect"] for atom in report["atoms"]}
+        self.assertIn(f"至少有 {cost:g}% 饱食度", effects["check_fullness"])
         self.assertIn(f"扣内鬼 {cost:g} 个百分点", effects["charge_mole"])
+        self.assertIn("报空时标记内鬼当时的位置", effects["send_points"])
+        self.assertIn("报点后眼睛发红", effects["show_eyes"])
+        self.assertIn("传送时限", effects["light_eyes"])
+        self.assertIn("报空", report["cases"][1]["name"])
+        self.assertIn("饱食度不足", report["cases"][2]["name"])
         for text in (jump["cost"], shepherd["play"]):
-            self.assertIn(f"内鬼饱食度至少 {cost:g}%", text)
-            self.assertIn(f"成功落地才扣内鬼 {cost:g} 个百分点，失败不扣", text)
+            self.assertIn("落地不再扣饱食度", text)
+        for text in (jump["trigger"], shepherd["play"]):
+            self.assertIn("报空", text)
+            self.assertIn("提示相同", text)
+        for text in (report["trigger"], ally["play"]):
+            self.assertIn(f"饱食度至少 {cost:g}%", text)
         for text in (report["cost"], ally["play"]):
-            self.assertIn(f"饱食度不足 {cost:g}% 也能报点", text)
-        self.assertIn(f"传送成功扣你 {cost:g} 个百分点", ally["play"])
+            self.assertIn(f"报点立即扣 {cost:g} 个百分点饱食度", text)
+            self.assertIn("报空也一样", text)
+        self.assertIn("原内鬼死亡或掉线后才能换人", shepherd["counter"])
         for text in (report["baseline"], ally["play"]):
             self.assertIn("看不到任务清单、进度和任务高亮", text)
             self.assertIn("仍能看到公共消息和地图", text)
@@ -273,10 +287,11 @@ class CatalogueTests(unittest.TestCase):
             ("shepherd.recruit", "Shepherd", {"Begin", "HasTeammate", "CanChangeOwner", "Tick"}),
             ("shepherd.recruit", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
             ("shepherd.jump", "ShepherdJump", {"Mark", "Open", "Try", "Land", "Confirm"}),
-            ("shepherd.jump", "Shepherd", {"CanFundJump", "PayJump"}),
             ("shepherd.jump", "ShepherdLanding", {"Try"}),
             ("mole", "MoleVision", {"TryRead", "TryCreate", "Seen"}),
-            ("mole", "Shepherd", {"Report", "Eat", "StateChanged"}),
+            ("mole", "Shepherd", {"Start", "CanFundReport", "Report", "RecordDeath"}),
+            ("mole", "Rats/MoleRole", {"ReportEyes"}),
+            ("mole", "MoleEyes", {"Receive"}),
             ("listen", "Listening", {"Begin", "Follow", "Resolve"}),
             ("listen", "Rules/Listen", {"Footstep", "CanFollow"}),
             ("listen", "Movement", {"Rooted"}),
@@ -810,7 +825,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"抽 {pulls} 张", text)
             self.assertIn(f"纸架出的厕纸团同时最多有 {live} 个", text)
 
-    def test_intro_lock_and_food_values_follow_game_defaults(self):
+    def test_intro_lock_and_report_timing_follow_game_defaults(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         lock_rules = (advanced / "Rules/GoalLockRules.cs").read_text(encoding="utf-8")
         intro = (advanced / "RoleIntro.cs").read_text(encoding="utf-8")
@@ -829,16 +844,11 @@ class CatalogueTests(unittest.TestCase):
         for text in (lock["play"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
             self.assertIn("1、7、15 只鼠分别锁定 27、30、34 秒", text)
             self.assertIn("1/60", text)
-        meal = build.mole_food_percent()
         counter = next(i["counter"] for i in self.ideas if i["name"] == "内鬼")
-        for text in (report["cost"], effects["reduce_report"], counter):
-            self.assertIn(f"饱食度比例 × {meal:g}%", text)
-        items = {i["name"]: i["detail"] for i in build.load("items")}
-        self.assertIn("还剩 20 秒", counter)
-        for name in ("奶酪块", "三角奶酪"):
-            gain = int(re.search(r"饱食度 \+(\d+) 个百分点", items[name])[1])
-            left = 20 * (1 - gain / 100 * meal / 100)
-            self.assertIn(f"{name}（补 {gain}%）能减到 {left:g} 秒", counter)
+        for text in (report["cost"], counter):
+            self.assertIn("进食只恢复饱食度，不缩短报点冷却", text)
+        self.assertIn(f"默认 {shepherd['report-cd']:g} 秒", counter)
+        self.assertIn(f"默认 {shepherd['swap']:g} 秒", effects["light_eyes"])
 
     def test_scout_alert_has_no_reserve_and_cannot_be_priced_as_a_scan(self):
         scan, alert = self.by_id["scout"]["moves"]
@@ -1454,11 +1464,15 @@ class CatalogueTests(unittest.TestCase):
         normal = [30, 29, 27, 26, 25, 23, 22]
         hunting = [24, 24, 24, 24, 24, 23, 22]
         self.assertEqual(build.chef_times(presets), normal)
-        rows = list(build.cooldown_rows(presets, budget.own_numbers("hunter")["time"]))
+        report, low, high = budget.own_ranges("shepherd")["report-cd"]
+        self.assertEqual((report, low, high), (45, 5, 120))
+        self.assertIn(f"默认基准 {report:g} 秒", self.moves["mole.report"]["cost"])
+        pings = [45, 43, 41, 39, 37, 35, 33]
+        rows = list(build.cooldown_rows(presets, budget.own_numbers("hunter")["time"], report))
         self.assertEqual(len(rows), len(normal))
-        for rats, row, base, reduced in zip(range(7, 14), rows, normal, hunting):
+        for rats, row, base, reduced, ping in zip(range(7, 14), rows, normal, hunting, pings):
             self.assertIn(f">{rats} 只", row)
-            self.assertIn(f"<td>{base}</td><td>{reduced}</td>", row)
+            self.assertIn(f"<td>{base}</td><td>{reduced}</td><td>{ping}</td>", row)
         for key in ("listen.ping", "scarecrow.double", "shepherd.jump", "hunter.hunt",
                     "gunslinger.duel", "exile.banish", "mole.report"):
             self.assertIn("按开局鼠数计算基础冷却", self.moves[key]["cost"], key)

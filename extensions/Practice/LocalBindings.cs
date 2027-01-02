@@ -209,7 +209,6 @@ namespace RatLab.Advanced
             Room.HunterG();
             foreach (var mark in Reports)
                 FieldEffects.Play(mark);
-            Room.Toast(Reports.Count == 0 ? Room.Lessons["mole.missed"] : Room.Lessons.Format("mole.found", Reports.Count));
         }
 
         // 多只陪练共用房主连接，只有当前操作的鼠可以上报自己的输入。

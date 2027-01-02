@@ -163,7 +163,7 @@ Press <kbd>Left Shift</kbd> empty-handed to vanish. Press again or <kbd>E</kbd> 
 
 ### <a id="shepherd" href="#shepherd"><img src="../../guide/roles/style.shepherd.svg" width="56" height="56" alt="Shepherd icon" align="absmiddle"></a>&nbsp;Shepherd
 
-<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · Appears only with 3 or more starting rats · Turning a rat has no cooldown, but another rat must be free. In the unreleased build, your Mole needs at least 75% Fullness to fund a teleport. They lose 75 percentage points only if you land.
+<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · Appears only with 3 or more starting rats · Turning a rat has no cooldown, but another rat must be free. In the unreleased build you can only replace your Mole if they die or disconnect. If they see no rats, they ping their own position. You get the same prompt either way. Landing costs no extra Fullness.
 
 Hold an awake rat and press <kbd>Left Shift</kbd> to turn it into your Mole.<br>When the Mole reports, quickly press <kbd>Left Shift</kbd> to teleport to the closest spot. You can't bring a rat.
 
@@ -171,12 +171,12 @@ Hold an awake rat and press <kbd>Left Shift</kbd> to turn it into your Mole.<br>
 
 ### <a id="mole" href="#mole"><img src="../../guide/roles/job.mole.svg" width="56" height="56" alt="Mole icon" align="absmiddle"></a>&nbsp;Mole
 
-<kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · Pings use the chef’s base cooldown (default 30s), scaled by the starting rat count. In the unreleased build, eating a whole tomato leaves just 25% of your remaining wait. You can ping below 75% Fullness. The task list, progress and highlights are hidden. You can still see public messages and the map.
+<kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · In the unreleased build, you need at least 50% Fullness to ping. The ping goes out instantly and costs 50 percentage points, even if you mark yourself. The cooldown starts at 45s and scales with the starting rat count. Eating restores Fullness without shortening the cooldown. The task list, progress and highlights are hidden. You can still see public messages and the map.
 
-You're on the chef's team. Press <kbd>F</kbd> to ping. A successful teleport costs you 75% Fullness.<br>Eating cuts your remaining ping cooldown by 75% of the food's Fullness value.
+You're on the chef's team. Press <kbd>F</kbd> to ping for 50% Fullness. Your eyes turn red after a ping.<br>You ping rats in sight. If you see none, you ping your own location.
 
-- **When caught** · You can't ping from the cage. Death resets the ping cooldown. If the Shepherd replaces you, you get your old role back and your replacement inherits the remaining wait.
-- **How to beat it** · It has to see you to ping you. Stay out of its sight and don't bunch up.
+- **When caught** · You can't ping from the cage. The cooldown keeps ticking through death and revival. Revive before you're replaced and you're still the Mole. If the Shepherd replaces you, you get your old role back and your replacement inherits the remaining wait.
+- **How to beat it** · Only the Mole and the Shepherd see the marks. Watch for red eyes after a ping. They stay red for the full teleport window, 3s by default. Leave your spot quickly and keep your distance.
 
 ### <a id="hunter" href="#hunter"><img src="../../guide/roles/style.hunter.svg" width="56" height="56" alt="Hunter icon" align="absmiddle"></a>&nbsp;Hunter
 

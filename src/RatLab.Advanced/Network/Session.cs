@@ -772,7 +772,7 @@ internal static partial class Session
         EffectKind.Trap => ValidTrap(cast),
         EffectKind.SnarePrompt => ValidPrompt(cast),
         EffectKind.Bowl or EffectKind.Away => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= 0 and < 360,
-        EffectKind.MoleMark => ValidMoleMark(cast),
+        EffectKind.MoleMark => cast.Start > 0 && ValidTime(cast.Start) && cast.Yaw == 0 && ValidPosition(cast),
         EffectKind.ShepherdJump => cast.Start > 0 && ValidTime(cast.Start) &&
             (cast.Yaw == -1 ? cast.X == 0 && cast.Y == 0 && cast.Z == 0 :
                 cast.Yaw is >= 0 and < 360 && ValidPosition(cast)),
@@ -816,13 +816,6 @@ internal static partial class Session
         cast.X is > float.NegativeInfinity and < float.PositiveInfinity &&
         cast.Y is > float.NegativeInfinity and < float.PositiveInfinity &&
         cast.Z is > float.NegativeInfinity and < float.PositiveInfinity;
-
-    private static bool ValidMoleMark(in Cast cast) => cast.Start > 0 && ValidTime(cast.Start) && cast.Yaw switch
-    {
-        0 => ValidPosition(cast),
-        1 => cast.X == 0 && cast.Y == 0 && cast.Z == 0,
-        _ => false
-    };
 
     // 只有共享效果允许省略收件人。Trap 的夹口和伤势公开，治疗进度仍可单发。
     private static bool CanBroadcast(EffectKind kind) => kind is

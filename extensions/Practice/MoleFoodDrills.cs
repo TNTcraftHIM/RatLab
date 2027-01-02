@@ -12,7 +12,7 @@ internal static partial class Exercises
 
     private static void ClearMoleFood(bool keepHeld = false)
     {
-        // 前内鬼可能还叼着上次领的奶酪。下一份只替换已放下或吃完的练习物，换课才收齐。
+        // 只替换已放下或吃完的练习物，换课才收齐。
         for (int i = MoleMeals.Count - 1; i >= 0; i--)
         {
             var item = MoleMeals[i];
@@ -62,7 +62,7 @@ internal static partial class Exercises
             Room.Toast(Room.Lessons["mole.free-hands"]);
             return;
         }
-        // 活着的前内鬼能充当放手后的对手。Y 只帮厨师抱鼠，Shift 再按当时的状态裁决。
+        // Y 只帮厨师抱鼠。现任内鬼还活着时，Shift 不能再策反。
         RatController next = null;
         int available = 0;
         foreach (var rat in Mice)
@@ -97,12 +97,11 @@ internal static partial class RoomChecks
             Room.HunterY();
         yield return Delay(.15f);
         var meal = mole.HeldObject ? mole.HeldObject.GetComponent<RatEatable>() : null;
-        float portion = meal ? meal.FoodAmount * .75f : 0;
         float initial = mole.HungerAmountVar.Value;
         float fed = meal ? Mathf.Min(1f, initial + meal.FoodAmount) : initial;
         bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(mole) &&
-            mole.IsControlled && portion > 0 && Jobs.State(mole).Wait > meal.InteractionTime + 1;
-        Check("Y serves a timed meal with room for the full discount", ready);
+            mole.IsControlled && meal.FoodAmount > 0 && Jobs.State(mole).Wait > meal.InteractionTime + 1;
+        Check("Y serves a timed meal while the report is still cooling down", ready);
         if (!ready)
             yield break;
 
@@ -121,15 +120,12 @@ internal static partial class RoomChecks
         float limit = Time.time + meal.InteractionTime + 1;
         while (meal && meal.IsSpawned && Time.time < limit)
             yield return null;
-        double finishedAt = mole.NetworkManager.ServerTime.Time;
-        double remainingBefore = System.Math.Max(0, before - finishedAt);
-        double expectedReady = finishedAt + remainingBefore * (1d - portion);
         yield return Delay(.2f);
         var state = Jobs.State(mole);
-        bool matched = System.Math.Abs(ReadyAt() - expectedReady) < .1;
-        Room.Trace($"Mole meal portion={portion:F2} remainingBefore={remainingBefore:F3} wait={state.Wait:F2}");
-        Check($"meal at {initial:F3} fills to {fed:F3} and reduces only the report deadline", (!meal || !meal.IsSpawned) &&
-            !mole.HeldObject && Mathf.Abs(mole.HungerAmountVar.Value - fed) < .001f && matched &&
+        Room.Trace($"Mole meal fullness={initial:F3}->{mole.HungerAmountVar.Value:F3} deadline={before:F4}->{ReadyAt():F4}");
+        Check($"meal at {initial:F3} fills to {fed:F3} and leaves the report deadline unchanged", (!meal || !meal.IsSpawned) &&
+            !mole.HeldObject && Mathf.Abs(mole.HungerAmountVar.Value - fed) < .001f &&
+            state.Wait > 0 && System.Math.Abs(before - ReadyAt()) < .01 &&
             state.Energy == 0 && Jobs.State(Exercises.Chef).Wait == 0 && LocalView.TryGetState(mole, out var shown) &&
             Mathf.Abs(shown.Wait - state.Wait) < .5f);
     }

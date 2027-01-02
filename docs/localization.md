@@ -118,10 +118,14 @@
 | 幽影、可见度 {0}% | Wisp, Visibility {0}% | [幽影](design.md#幽影)默认入池。站定可见度默认 10%。叼着的物品始终可见 |
 | 静步 | tread quietly | 幽影按趴下键切换，速度减半，没有脚步声。`wisp.walk` 提示进入，`wisp.quiet` 提示退出 |
 | 读条越久越显眼 | The longer you hold, the clearer you look. | 幽影长按任何互动时显示 `wisp.reading` |
-| 牧羊人、内鬼 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`mole.meal` 说的是[偷吃](design.md#牧羊人和内鬼)，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
-| 换内鬼 | Replace Mole | `action.replace-mole` 在抱住另一只合格鼠时显示。原内鬼恢复原职业，新内鬼沿用报点剩余冷却 |
+| 牧羊人、内鬼 | Shepherd, Mole | [策反](design.md#牧羊人和内鬼)时要抱住清醒的鼠，且另有鼠能在笼外自由行动。传送时内鬼不移动，叼物不掉 |
+| 可再策反，报点冷却不重置 | You can recruit another Mole. The ping cooldown carries over. | 开发版（未发布）的 `shepherd.down` 在内鬼死亡或掉线时只提示牧羊人 |
+| 7 只鼠时报点冷却（秒） | Ping cooldown at 7 rats (s) | 开发版的 `shepherd.report-cd` 在牧羊人页单独调[报点冷却](design.md#主技能与报点冷却) |
+| 消耗 50% 饱食度 | Costs 50% Fullness | 开发版的 `mole.cost` 在报点可用时给内鬼显示 |
+| 饱食度不足 50%，无法报点 | You need 50% Fullness to ping. | 开发版的 `mole.hungry` 只提示内鬼 |
+| 已报出你的位置 | Pinged your location. | 开发版的 `mole.empty` 只提示内鬼，牧羊人看到普通报点 |
 | 借尸还魂 | Second life | 首次死亡时为通灵师的玩家控制幽灵后，`meter.afterlife` 显示还魂资格。靠近合格鼠尸后才按 `spirit.rise` 显示实际按键 |
-| 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |
+| 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `shepherd.swap`。报点后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |
 | 按 {0} 传送 | Press {0} to teleport | `shepherd.callout-ready` 在正中提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
 | 暂无落点，限时内可重试 | No safe spot. Try again. | `shepherd.blocked` 只提示牧羊人。保留原倒计时，受阻不消耗机会。成功后显示 `shepherd.jumped` |
 | 搬笼子、长按空笼 | Move cage, Hold on empty cage | 开启「厨师可搬空笼」时，厨师左下流派条上方常驻的状态条标题与就绪文案，键帽跟随主交互键（默认 E）；冷却时写「冷却 X 秒」，持物时写「需要空手」，关闭时隐藏 |
