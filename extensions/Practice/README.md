@@ -21,7 +21,7 @@
 | 守夜人 | 厨师按 **Shift** 断电，按 **F** 开关手电，按 **G** 切换厨鼠。鼠对准墙脚开关按 **E** | 隔壁开灯只照亮隔壁。等厨师进房间再按，会晃晕他并恢复供电。手电只照亮鼠，不定身。 |
 | 铁头鼠 | 按住 **E** 开锁，到四成后可以按 **F** 撞门，也可以继续开锁。按 **T** 换到获救的队友 | 撞开后你会晕倒、受伤，厨师会收到警报。队友可以跑，也可以对准你按住 **E** 叫醒你。醒了还有伤，松开再按住 **E** 治伤。 |
 
-**全黑餐厅**　灯全灭了，只看得见自己扫出来的光点。空手按住**左键**细扫，点**右键**整屏扫一遍，**滚轮**调粗细。扫过的墙和家具一直留着，金色的能用，红色的是厨师，几秒后淡掉。队友扫到的你也看得见，远处亮起的金箱子就是笼子。厨师换成原版单人合作里的机器厨师，会自己找你，那排红光是他的视线。去厨房按住 **E** 打开笼子就算赢。按 **L** 开灯对照，按 **G** 换成厨师，按 **R** 重来。只有这个入口会出声，光点只在本机画，联机还没做。
+**全黑餐厅**　灯全灭了，只看得见自己扫出来的光点。空手按住**左键**细扫，点**右键**整屏扫一遍，**滚轮**调粗细。走路时，身前一米半内的墙和桌腿会自己显出来，那是老鼠的胡须。扫过的墙和家具一直留着，金色的能用，红色的是厨师，几秒后淡掉。队友扫到的你也看得见，远处亮起的金箱子就是笼子。厨师换成原版单人合作里的机器厨师，会自己找你，那排红光是他的视线。去厨房按住 **E** 打开笼子就算赢。按 **L** 开灯对照，按 **G** 换成厨师，按 **R** 重来。只有这个入口会出声，光点只在本机画，联机还没做。
 
 **跃层餐厅**　按 **V** 换厨鼠。厨师走中空西侧或东南窗边的楼梯。老鼠可以爬东北角花架，从吧台上方的鼠道走房梁，或从北侧栏杆跳上吊灯，再落到桌上。直接跳到地面会摔晕。本轮只试路线，楼上任务和两层 Tab 图未接入。
 
@@ -741,7 +741,7 @@ In a dedicated practice copy, keep `-ratlab-practice` and replace `-ratlab-hub` 
 
 - **Night Watchman** (`-ratlab-night-shift`). Press **Shift** to cut power and **F** to toggle your flashlight. Press **G** to switch sides. As a rat, hit the low switch with **E** while the chef is in the room to stun him and restore power.
 - **Ram** (`-ratlab-ram`). Hold **E** to pick the lock. At 40%, **F** opens the cage at the cost of a stun, an injury and an alert. Press **T** to play as the rescued rat. Hold **E** to wake Ram, then release and hold again to treat the injury.
-- **Pitch Black** (`-ratlab-lidar`). The lights are out and you only see the dots you scan. With empty hands, hold **left mouse** to scan, click **right mouse** for a full sweep and use the **wheel** to change the width. Gold dots are usable, red dots are the chef. Scans by other rats show up for you too, and the glowing gold box far away is the cage. The game's own robot chef hunts you, and the red beams are his eyes. Reach the kitchen and hold **E** to open the cage. Press **L** for lights, **G** to play as the chef and **R** to restart.
+- **Pitch Black** (`-ratlab-lidar`). The lights are out and you only see the dots you scan. With empty hands, hold **left mouse** to scan, click **right mouse** for a full sweep and use the **wheel** to change the width. Your whiskers reveal walls and table legs about a metre and a half ahead as you walk. Gold dots are usable, red dots are the chef. Scans by other rats show up for you too, and the glowing gold box far away is the cage. The game's own robot chef hunts you, and the red beams are his eyes. Reach the kitchen and hold **E** to open the cage. Press **L** for lights, **G** to play as the chef and **R** to restart.
 - **Loft Restaurant** (`-ratlab-reorder 24`). Press **V** to switch sides. Try the two staircases as the chef. As a rat, climb the plant stand or break your fall on the chandelier and then the table. The upstairs tasks and two-floor map are not available in this preview.
 
 ## 本机重建

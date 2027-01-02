@@ -27,6 +27,7 @@ internal sealed class LidarTrial : MonoBehaviour
     private const float RaysPerSecond = 9000f;                         // 细扫
     private const float NarrowCone = 4f, WideCone = 28f;               // 半角，滚轮在两头之间调
     private const float SweepRays = 50000f, SweepSeconds = 1.3f, SweepRest = 4f;
+    private const float Feel = 1.6f, FeelRays = 14000f;                // 老鼠的胡须：身边几米自己显出来，每走一米打多少条
     private const float FriendRest = 7f;                               // 陪练不会自己扫，这里替它们每隔几秒扫一圈
     private const float Memory = 4f, BodyInterval = .2f;               // 会动的留几秒，几秒补一张
     private const float TickGap = .07f;                                // 扫描声隔几秒响一下
@@ -59,9 +60,10 @@ internal sealed class LidarTrial : MonoBehaviour
     private Color _background;
     private float _cone = 15f, _owed, _friendOwed, _line = -1f, _rested, _tick, _friends;
     private int _dot;
-    private float _odds;
+    private float _odds, _felt;
+    private Vector3 _last;
     private static bool _hunt;
-    internal bool On { get; private set; }
+    internal bool On { get; private set; } = true;
     internal int Dots => _world.Sum(cloud => cloud.Count);
 
     /// <summary>借救援课的笼子。你从大厅东北角出发，厨师换成原版单人合作里的机器厨师，会自己找鼠。</summary>
@@ -69,8 +71,9 @@ internal sealed class LidarTrial : MonoBehaviour
     {
         _hunt = hunt;
         It.Forget();
-        foreach (var cloud in It._world)
-            cloud?.Clear();
+        if (It._dark)
+            foreach (var cloud in It._world)
+                cloud.Clear();
         if (!hunt)
             return;
         // 大厅东北角，一眼能扫到柱子和房梁，远处就是厨房。
@@ -96,6 +99,8 @@ internal sealed class LidarTrial : MonoBehaviour
 
     private void Forget()
     {
+        if (!_dark)
+            return;
         foreach (var shade in _shades.Values)
             shade.Begin();
     }
@@ -123,6 +128,7 @@ internal sealed class LidarTrial : MonoBehaviour
         if (me is RatController rat)
         {
             rat.InFirstPersonVar.Value = true;
+            Whisker(GameCamera.instance.transform);
             Share(rat);
             Watch(chef, GameCamera.instance.transform.position);
         }
@@ -160,8 +166,14 @@ internal sealed class LidarTrial : MonoBehaviour
             cloud.Draw(cam, On);
     }
 
+    // 光点都放在餐厅场景里，换图时跟着一起没了，_dark 也一样。回来后从头再建，顺手收掉上一间留在显卡里的。
     private void Open()
     {
+        foreach (var cloud in _world.Append(_beam).Append(_watch))
+            cloud?.Dispose();
+        _shades.Clear();
+        _usable.Clear();
+        _seen.Clear();
         for (int i = 0; i < Ramp.Length; i++)
         {
             var tint = Ramp[i] * (1.9f - i * .16f);
@@ -174,10 +186,11 @@ internal sealed class LidarTrial : MonoBehaviour
             foreach (var motion in body.GetComponentsInChildren<Animator>(true))
                 motion.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         (_beam, _watch) = (new Cloud(Ink(Ramp[1] * .3f), MeshTopology.Lines), new Cloud(Ink(Foe), MeshTopology.Lines));
-        _camera = GameCamera.instance.Cam.GetComponent<HDAdditionalCameraData>();
-        (_clear, _background) = (_camera.clearColorMode, _camera.backgroundColorHDR);
+        var camera = GameCamera.instance.Cam.GetComponent<HDAdditionalCameraData>();
+        if (_camera != camera)
+            (_camera, _clear, _background) = (camera, camera.clearColorMode, camera.backgroundColorHDR);
         // 灯还亮着，雾里的光柱会露出位置，所以连雾一起关。
-        _dark = gameObject.AddComponent<Volume>();
+        _dark = new GameObject("RatLab · Lidar dark").AddComponent<Volume>();
         _dark.isGlobal = true;
         _dark.priority = 1000;
         _dark.profile = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -185,7 +198,7 @@ internal sealed class LidarTrial : MonoBehaviour
         var glow = _dark.profile.Add<Bloom>();
         glow.threshold.Override(0);
         glow.intensity.Override(.16f);
-        Show(true);
+        Show(On);
     }
 
     private void Show(bool on)
@@ -286,6 +299,15 @@ internal sealed class LidarTrial : MonoBehaviour
             (_line, _rested) = (-1f, Time.time + SweepRest);
     }
 
+    // 贴着墙走时来不及扫，胡须替它探路。只往前面和两边打，高低正好照到墙脚和桌腿。站着不动不打，免得同一处越堆越亮。
+    private void Whisker(Transform eye)
+    {
+        float moved = Mathf.Min(.5f, Vector3.Distance(eye.position, _last));
+        _last = eye.position;
+        for (int i = Owe(ref _felt, FeelRays * moved); i > 0; i--)
+            Cast(eye.position, Quaternion.Euler(UnityEngine.Random.Range(-35f, 20f), eye.eulerAngles.y + UnityEngine.Random.Range(-100f, 100f), 0) * Vector3.forward, Feel);
+    }
+
     // 老鼠扫到的全队都看得见。轮到陪练时，从它那里由上往下扫一整圈，隔着墙也看得到那边亮起来。
     private void Share(RatController me)
     {
@@ -342,9 +364,9 @@ internal sealed class LidarTrial : MonoBehaviour
         return use;
     }
 
-    private Vector3? Cast(Vector3 from, Vector3 way)
+    private Vector3? Cast(Vector3 from, Vector3 way, float reach = Range)
     {
-        if (!Physics.Raycast(from, way, out var hit, Range, Scenery, QueryTriggerInteraction.Ignore))
+        if (!Physics.Raycast(from, way, out var hit, reach, Scenery, QueryTriggerInteraction.Ignore))
             return null;
         // 近处分得细一些，老鼠大半时间贴着东西走。
         int far = Mathf.Min(Ramp.Length - 1, (int)(Mathf.Sqrt(hit.distance / Range) * Ramp.Length));
@@ -464,6 +486,13 @@ internal sealed class LidarTrial : MonoBehaviour
         }
 
         internal void Add(Vector3 at) => _fresh.Add(at);
+
+        internal void Dispose()
+        {
+            _points.Dispose();
+            Destroy(_mesh);
+            Destroy(_ink);
+        }
 
         internal void Clear()
         {
