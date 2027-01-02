@@ -65,12 +65,15 @@ function New-PropsLog([string]$Role, [bool]$Swap) {
             if ($Role -eq $partner) { $lines += "propsF r=$r actor=$rat count=$press control=True" }
             $lines += 'OK one native occupied bowl, same real rat and original set of containers',
                 'OK one local bowl effect without pickups, colliders, players or network identities'
-            foreach ($i in 0..5) { $lines += "OK visible, separate source mesh and materials for bowl $i" }
+            foreach ($i in 0..4) {
+                $lines += "OK visible, separate source mesh and materials for bowl $i",
+                    "OK grounded hexagon anchor, alternating scale and rendered chord for bowl $i"
+            }
             if ($press -eq 1) {
                 $lines += 'OK first F used the real bowl and started one cooldown',
-                    "BOWL_SIX $sample entered=True real=1 groups=1 meshes=6 interactive=0 casts=1"
+                    "BOWL_SIX $sample entered=True real=1 groups=1 meshes=5 interactive=0 casts=1"
             } else {
-                $lines += 'OK retry keeps all six original replicas and the covered body',
+                $lines += 'OK retry keeps all five original replicas and the covered body',
                     'OK lift clears the effect before natural expiry without catching the rat',
                     "BOWL_CLEAR $sample entered=False cause=Lift meshes=0 casts=1 elapsedMs=$(600 + $clients[$Role])"
             }
@@ -164,11 +167,13 @@ Test-SeatRejection host '(BOWL_SIX r=1 .*?bowl=)\d+' '${1}4999999' 'inconsistent
 Test-SeatRejection two '(BOWL_SIX r=2 .*?chef=)\d+' '${1}4999999' 'bowl 2-SIX'
 Test-SeatRejection one 'entered=True real=1 groups=0' 'entered=False real=1 groups=0' 'bowl 1-ARM'
 Test-SeatRejection two 'real=1 groups=1' 'real=2 groups=1' 'bowl 1-SIX'
-Test-SeatRejection host 'groups=1 meshes=6' 'groups=2 meshes=6' 'bowl 1-SIX'
-Test-SeatRejection one 'meshes=6 interactive=0' 'meshes=5 interactive=0' 'bowl 1-SIX'
+Test-SeatRejection host 'groups=1 meshes=5' 'groups=2 meshes=5' 'bowl 1-SIX'
+Test-SeatRejection one 'meshes=5 interactive=0' 'meshes=4 interactive=0' 'bowl 1-SIX'
+Test-SeatRejection $roles 'meshes=5 interactive=0' 'meshes=6 interactive=0' 'bowl 1-SIX'
 Test-SeatRejection two 'interactive=0 casts=1' 'interactive=1 casts=1' 'bowl 1-SIX'
-Test-SeatRejection host 'OK visible, separate source mesh and materials for bowl 5' 'OK skipped' 'replica 5'
-Test-SeatRejection one 'OK retry keeps all six original replicas' 'OK skipped' 'retry 1'
+Test-SeatRejection host 'OK visible, separate source mesh and materials for bowl 4' 'OK skipped' 'replica 4'
+Test-SeatRejection two 'OK grounded hexagon anchor, alternating scale and rendered chord for bowl 4' 'OK skipped' 'geometry 4'
+Test-SeatRejection one 'OK retry keeps all five original replicas' 'OK skipped' 'retry 1'
 Test-SeatRejection host 'cause=Lift meshes=0 casts=1' 'cause=Lift meshes=0 casts=2' 'bowl 1-CLEAR'
 Test-SeatRejection two 'cause=Lift meshes=0' 'cause=Timeout meshes=0' 'bowl 1-CLEAR'
 Test-SeatRejection one '(BOWL_CLEAR r=1 .*?elapsedMs=)\d+' '${1}3000' 'late lift'

@@ -255,6 +255,9 @@ def rat_facts(roles):
         "job.magician": (magician["magician.held"], ("换不了时，连按两次挣扎。", "If you can't swap, tap twice to struggle.")),
     }
     more = {
+        "job.trickster": ("在空地上试着左转。算上你，圈里 3 只左转、3 只右转，左右交替。假碗也一样。",
+                          "Try turning left in the open. Including you, 3 rats turn left and 3 turn right, alternating around the ring. "
+                          "Bowls follow the same pattern."),
         "job.puppeteer": ("饱食度须高于 {cost}%。披物时再按技能键，原物落在脚边。"
                           "贴近活队友或鼠尸，对准无遮挡的鼠身。两鼠中心相距不超过 {reach} 米。目标失效就取消，不会改选别的鼠。",
                           "Start with over {cost}% Fullness. Press again to drop the item at your feet. "

@@ -232,11 +232,13 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [复活后缀](../src/RatLab.Advanced/Projection.Death.cs)在同局核对旧幽灵已退场、原玩家已控制新鼠，再清除首死资格和本条命的送笼记录。
 
-### 欺诈师的三对假身
+### 欺诈师的分身
 
-[房主](../src/RatLab.Advanced/FieldEffects.cs)核对空手、落脚点和可用路线。至少一路可用才发动。普通分身发一次 `EffectKind.Rat`。躲在真碗里的欺诈师改发一次 [`EffectKind.Bowl`](protocol.md#碗下分身)，用真碗的网络编号查找占用者。两种分身共用冷却、冲刺加速和[三对路线](../src/RatLab.Advanced/Rules/DecoyFormation.cs)，各端按起点、按键朝向和房主时钟计算移动。
+[房主](../src/RatLab.Advanced/FieldEffects.cs)核对空手、落脚点和可用路线。至少一路可用才发动。普通分身发一次 `EffectKind.Rat`。躲在真碗里的欺诈师改发一次 [`EffectKind.Bowl`](protocol.md#碗下分身)，用真碗的网络编号查找占用者。两种分身共用冷却、冲刺加速和[队形算法](../src/RatLab.Advanced/Rules/DecoyFormation.cs)。
 
-[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs) 逐路探地、扫墙。假鼠跟随真鼠的[动作表情](../src/RatLab.Advanced/StandIn.cs)。假碗只复制真碗的可见网格和材质，最多六只，不能拾取、钻入或挡路。[真碗与鼠的双向占用](../src/RatLab.Advanced/RatStatus.cs)解除、换碗或物权不符就撤回整组。单路碰壁或断路只撤该路。眩晕、死亡、失去身体、到期或换局时清理整组。
+1.0.0 的 6 只假身与真身平分一圈，中间两只按房主起手时间决定哪只镜像。开发版（未发布）从真身右邻开始给 5 只假身编号，依次为镜像、同向、镜像、同向、镜像。两侧邻位都与真身反向转。各端按起点、起手朝向和[对应半径](research/numbers.md#老鼠职业)还原队形，按房主时钟判断到期。
+
+[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs) 逐路探地、扫墙。假鼠跟随真鼠的[动作表情](../src/RatLab.Advanced/StandIn.cs)。假碗只复制真碗的可见网格和材质，不能拾取、钻入或挡路。[真碗与鼠的双向占用](../src/RatLab.Advanced/RatStatus.cs)解除、换碗或物权不符就撤回整组。单路碰壁或断路只撤该路。眩晕、死亡、失去身体、到期或换局时清理整组。
 
 `StandIn.Mirrors` 在假鼠存在期间让真鼠的 `Animator` 持续更新骨骼，避免第一人称或镜头外的真鼠停留在上一次倒地姿势。同一只鼠的多组分身共享计数，最后一组结束时还原原有裁剪模式。施放时若头部仍低于任一前脚或与其等高，暂时隐藏假身网格，等头部高于两只前脚再显示。移动和到期时间照常推进。
 

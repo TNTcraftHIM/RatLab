@@ -608,7 +608,7 @@ internal static partial class Scenarios
         // Compare the local scene to a recipient's packet. A jump turns 35 degrees from the camera heading.
         Vector3 Forward(float yaw) => Quaternion.Euler(0, yaw, 0) * Vector3.forward;
         var anchors = UiProbe.DecoyAnchors;
-        Require(anchors.Length == 6, "all six routes start on an open floor");
+        Require(anchors.Length == 5, "the caster and five decoys start on an open floor");
         var initial = anchors.Select(a => a.position).ToArray();
         var body = rat.AllVisuals;
         var origin = body.position;
@@ -619,29 +619,26 @@ internal static partial class Scenarios
         var jump = Vector3.up * .45f;
         body.position += body.forward + jump;
         Require(UiProbe.DecoyActive(cast.Start + .25), "jumping keeps the formation alive");
-        bool previous = false;
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < anchors.Length; i++)
         {
-            float heading = cast.Yaw + 360f * (i + 1) / 7;
+            float heading = cast.Yaw + 60f * (i + 1);
             Require(initial[i] == center + Forward(heading) * .30f,
                 $"decoy {i} starts at its own point around the caster");
             var anchor = anchors[i];
-            bool mirrored = anchor.forward == Forward(heading - 35);
-            Require((mirrored || anchor.forward == Forward(heading + 35)) && anchor.position == initial[i] + anchor.forward + jump,
-                $"decoy {i} turns with its stride and rises with the jumping rat");
-            if (i % 2 == 1)
-                Require(mirrored != previous, "each pair includes one rat turning with the caster and one against");
-            previous = mirrored;
+            // The real rat turns with the two odd routes. Both neighbours and the opposite rat mirror it.
+            var expected = Forward(heading + (i % 2 == 0 ? -35 : 35));
+            Require(anchor.forward == expected && anchor.position == initial[i] + expected + jump,
+                $"decoy {i} turns in the alternating direction and rises with the jumping rat");
         }
         Physics.LandingObstacle = new Bounds { center = anchors[0].position, extents = new Vector3(.01f, .01f, .01f) };
         Require(UiProbe.DecoyActive(cast.Start + .5) && !anchors[0].gameObject.activeInHierarchy &&
-            anchors.Skip(1).All(a => a.gameObject.activeInHierarchy), "one blocked body leaves the other five moving");
+            anchors.Skip(1).All(a => a.gameObject.activeInHierarchy), "one blocked decoy leaves the other four moving");
         Physics.LandingObstacle = null;
         rat.IsGroundedOrClimbing = true;
         body.position = origin;
         body.forward = facing;
         Require(UiProbe.DecoyActive(cast.Start + .75) && anchors[0].position != initial[0] &&
-            anchors.Skip(1).All(a => Almost(a.position.y, origin.y)), "only the five surviving routes return to the ground");
+            anchors.Skip(1).All(a => Almost(a.position.y, origin.y)), "only the four surviving routes return to the ground");
     }
 
     private static void CheckOptions()
@@ -1534,7 +1531,7 @@ internal static partial class Scenarios
         Runner.PressTaunt();
         Runner.PressTaunt();
         CheckCast(before, EffectKind.Rat, Runner);
-        Require(UiProbe.Decoys == 6 && UiProbe.LastActor == Runner.NetworkObjectId && Game.alerts.Count == 0,
+        Require(UiProbe.Decoys == 5 && UiProbe.LastActor == Runner.NetworkObjectId && Game.alerts.Count == 0,
             "two rapid taunts create one six-rat formation without a public alert");
         // The fixture skips the native Update that sets IsSprinting on a fresh press.
         InputController.instance.sprintHeld = Runner.IsSprinting = true;
@@ -1654,8 +1651,8 @@ internal static partial class Scenarios
         Bus.Inject(sender, request);
         rat.PressTaunt();
         CheckCast(before, EffectKind.Rat, rat, 90);
-        Require(UiProbe.Decoys == decoys + 6,
-            "the six paths use the owner's requested yaw once even if the host sees a later rotation");
+        Require(UiProbe.Decoys == decoys + 5,
+            "the five paths use the owner's requested yaw once even if the host sees a later rotation");
         rat.InFirstPersonVar.Value = false;
     }
 
@@ -1776,8 +1773,8 @@ internal static partial class Scenarios
             Require(UiProbe.Hud == $"match/Fighter/None/{Fighter.NetworkObjectId}" && Decode<Frame>(UiProbe.LocalFrame).Job == Job.Fighter,
                 "a valid guest snapshot works with the local match option off");
             messages.Inject(0, cast);
-            Require(UiProbe.Decoys == decoys + 6 && UiProbe.DecoyActive(created + 2.999) && !UiProbe.DecoyActive(created + 3),
-                "a delayed server cast gives a guest six decoys with the original expiry");
+            Require(UiProbe.Decoys == decoys + 5 && UiProbe.DecoyActive(created + 2.999) && !UiProbe.DecoyActive(created + 3),
+                "a delayed server cast gives a guest five decoys with the original expiry");
             decoys = UiProbe.Decoys;
             Game.CurrentGameState.Value = GameState.InLobby;
             Game.CurrentGameState.Value = GameState.InGame;
@@ -1813,7 +1810,7 @@ internal static partial class Scenarios
         int before = Bus.Sent.Count;
         Runner.PressTaunt();
         CheckCast(before, EffectKind.Rat, Runner, 135);
-        Require(UiProbe.Decoys == decoys + 6 && Last(Runner).BoostUntil == Net.ServerTime.Time + 4 &&
+        Require(UiProbe.Decoys == decoys + 5 && Last(Runner).BoostUntil == Net.ServerTime.Time + 4 &&
             UiProbe.DecoyActive(Net.ServerTime.Time + 1.699) && !UiProbe.DecoyActive(Net.ServerTime.Time + 1.7) &&
             Locked("trickster.decoy") == 17 && Locked("trickster.boost") == 4,
             "the host and peers keep the opening 1.7-second formation and four-second sprint despite later edits");
@@ -1843,8 +1840,8 @@ internal static partial class Scenarios
             AsGuest(Fighter, messages =>
             {
                 messages.Inject(0, cast);
-                Require(UiProbe.Decoys == before + 6 && UiProbe.DecoyActive(created + .25),
-                    "the same cast creates six active routes while the original body is healthy");
+                Require(UiProbe.Decoys == before + 5 && UiProbe.DecoyActive(created + .25),
+                    "the same cast creates five active routes while the original body is healthy");
                 interrupt(true);
                 Require(!UiProbe.DecoyActive(created + .5) && messages.Sent.Count == 0,
                     $"the active formation stops following before normal expiry ({cause})");

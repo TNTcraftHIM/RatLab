@@ -996,12 +996,15 @@ static void CheckBowlDecoys(ModuleDefinition plugin)
     Calls(Method("FieldEffects", "Play"), Method("FieldEffects", "FindActor").FullName, 2, hasThis: false);
     Calls(Method("FieldEffects", "FindActor"), "RatController RatEnterable::get_EnteredBy()");
     Call(Method("DecoyGroup/Source", "Read"), "RatStatus", "DecoySource");
+    var route = Method("DecoyGroup/Route", ".ctor");
+    Require(!route.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Start" }),
+        "The cast time controls expiry and must not select a rat or bowl route.");
     var follow = Method("DecoyGroup", "Follow");
     var copy = Method("FieldEffects", "CopyBowls");
     var bowls = Calls(follow, copy.FullName, hasThis: false)[0];
     var mirror = Calls(follow, Method("DecoyFormation", "get_IsMirror").FullName, 2)[0];
     Require(mirror.Offset < bowls.Offset && follow.Body.Instructions.Any(i => i.Offset > mirror.Offset && i.Offset < bowls.Offset &&
-        i.Operand is MethodReference { Name: "set_localScale" }), "Apply mirror pairing before fitting a bowl to each valid route.");
+        i.Operand is MethodReference { Name: "set_localScale" }), "Apply the mirror scale before fitting a bowl to each valid route.");
     var components = copy.Body.Instructions.Select(i => i.Operand).OfType<GenericInstanceMethod>()
         .Where(m => m.Name == "AddComponent").Select(m => m.GenericArguments.Single().Name).ToHashSet();
     Require(components.SetEquals(new[] { "MeshFilter", "MeshRenderer" }) &&

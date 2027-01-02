@@ -3,7 +3,7 @@ trial.exile	放逐 · 熔岩跳绳	Exile · Lava Jump Rope
 trial.duel	枪手 · 单人试射	Gunslinger · Solo range
 trial.orders	放逐 · 记单与跟按	Exile · Memory & Tempo
 trial.dive	飞鼠 · 俯冲拉升（试验）	Glider · Dive and climb (test)
-course.sprint	欺诈师 · 六鼠分身	Trickster · Six Decoys
+course.sprint	欺诈师 · 六鼠分身	Trickster · Five Decoys
 course.escape	格斗家 · 爆发与挣脱	Brawler · Burst and escape
 course.rescue	侦察员 · 警觉	Scout · Vigilance
 course.capture	抓鼠送笼	Catch & cage
@@ -40,7 +40,7 @@ course.locktrap	笼门装夹	Trap the cage lock
 course.tarot	塔罗师	Tarot Reader
 course.drunkrun	醉鼠归巢	Tipsy trip home
 course.vaultsnack	密室偷吃	Vault snack
-goal.sprint	按 {0} 放出三对分身，左右变向试试	Press {0} for three pairs of decoys. Try turning.
+goal.sprint	按 {0} 放出 5 只假鼠，试试左右变向	Press {0} for 5 decoy rats. Try turning left and right.
 goal.rescue	被看见时屏幕边缘会亮 · 按 {0} 侦察	Screen edges glow when spotted. Press {0} to scout.
 goal.capture	瞄准老鼠，按 {0} 抓住它	Aim at a rat and press {0} to grab it.
 poison.pick	瞄准左边的药瓶，按 {0} 拿起	Aim at the bottle on the left and press {0} to pick it up.
@@ -147,7 +147,7 @@ controls.prop	Y 换物重练 · 食物、道具、碗	Y Next drill · Food, item
 controls.counter	G 换个摆法重练	G Rotate counter & retry
 branch.generated	随机拼房 #{0}	Random layout #{0}
 sprint.speed	按住 {0} 趁加速冲刺	Hold {0} to sprint with the boost.
-sprint.bowl	藏在碗下按 {0}，最多放出 6 只假碗	Press {0} under the bowl for up to 6 decoy bowls.
+sprint.bowl	藏在碗下按 {0}，最多放出 5 只假碗	Press {0} under the bowl for up to 5 decoy bowls.
 sprint.move	左右移动，看看假碗怎么跟着动	Move left and right to see how the bowls follow.
 sprint.leave	按 {0} 钻出真碗	Press {0} to leave the real bowl.
 rescue.cage	G 躲到书柜后 · T 到笼前，长按 {0} 救人	G Hide behind shelf · T Cage · Hold {0} to free rats

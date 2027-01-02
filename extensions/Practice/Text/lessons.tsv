@@ -48,7 +48,7 @@ relay.clue	前六位 {0} · 后四位见{1}台灯旁的便签	First six {0} · L
 relay.clue-two	前八位 {0} · 后两位见{1}台灯旁的便签	First eight {0} · Last two by the lamp in {1}
 relay.unavailable	报尾号未能开始，已回到任务点巡览	Phone relay unavailable. Back to Task locations.
 trick.try-burst	G 试镜像围圈	G Try Mirror Ring
-trick.back	G 回六鼠分身	G Back to Six Decoys
+trick.back	G 回六鼠分身	G Back to Five Decoys
 trick.try-swap	G 试镜像换身	G Try Mirror Swap
 trick.try-bowl	Y 躲进碗里 · G 试镜像换身	Y Hide under a bowl · G Try Mirror Swap
 trick.no-bowl	没找到空碗	No empty bowl available.

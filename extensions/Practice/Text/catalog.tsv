@@ -8,7 +8,7 @@ group.restaurant	整张餐厅	Full restaurant
 group.rooms	房间改造	Room layouts
 group.maps	拼房与自制	Custom maps
 row.trickster	欺诈师	Trickster
-hint.trickster	练六鼠分身，或试试镜像换身和镜像围圈	Try Six Decoys, Mirror Swap or Mirror Ring.
+hint.trickster	练六鼠分身，或试试镜像换身和镜像围圈	Try Five Decoys, Mirror Swap or Mirror Ring.
 row.puppeteer	傀儡师	Puppeteer
 hint.puppeteer	扮成队友、鼠尸或物品，让厨师抓错	Disguise yourself as a teammate, a corpse or an item.
 row.glider	飞鼠	Glider
@@ -92,7 +92,7 @@ goal.dive	低头加速、抬头拉升，按 Y 换手感	Hold Jump to dive for sp
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
 goal.wisp	越慢越淡，按趴下键静步，读条越久越显眼	Slow down to fade, press Prone to sneak. Actions reveal you.
 goal.tarot	按 T 选牌，贴近并对准队友替它抽，移开准星给自己抽	Press T to choose. Aim at an ally up close, or look away to draw for yourself.
-goal.sprint	放出分身，或按 Y 躲碗里放出假碗	Send decoys, or press Y to try decoy bowls.
+goal.sprint	放出 5 只假鼠，或先按 Y 躲进碗里再放假碗	Send out 5 decoy rats, or hide under a bowl with Y first to make decoy bowls.
 goal.mirror-swap	放出分身，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
 goal.decoy-burst	第三人称观察 6 只分身向反方向转身	Watch 6 decoys turn opposite you in third person.
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.

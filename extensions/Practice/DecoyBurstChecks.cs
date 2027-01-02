@@ -324,7 +324,7 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.zero;
             Check("one thin wall stops only the first branch",
                 (!rays[0] || !rays[0].gameObject.activeInHierarchy) &&
-                Enumerable.Range(1, 5).All(i => rays[i] && rays[i].gameObject.activeInHierarchy &&
+                Enumerable.Range(1, rays.Length - 1).All(i => rays[i] && rays[i].gameObject.activeInHierarchy &&
                     Vector3.Dot(rays[i].position - born[i], turns[i] * ahead) > .05f));
             wall.SetActive(false);
             yield return Delay(.12f);

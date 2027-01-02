@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Props
 $peers = Read-SeatPeers ('props|wearRequest |BOWL_|retired sight |' +
         'OK fresh props |OK original object and control |OK only the wearer |OK wearing charges |OK escape starts |' +
-        'OK bowl phase |OK only the real bowl |OK one native occupied |OK one local bowl |OK visible, separate |' +
+        'OK bowl phase |OK only the real bowl |OK one native occupied |OK one local bowl |OK visible, separate |OK grounded hexagon |' +
         'OK first F used |OK retry keeps |OK lift clears |OK only the original trickster |OK one original transfer |' +
         'OK trailing packets |OK original props ')
 
@@ -65,7 +65,7 @@ function Test-PropsBowls {
         }
         $suffix = switch ($step) {
             ARM { 'entered=True real=1 groups=0 casts=0' }
-            SIX { 'entered=True real=1 groups=1 meshes=6 interactive=0 casts=1' }
+            SIX { 'entered=True real=1 groups=1 meshes=5 interactive=0 casts=1' }
             CLEAR { 'entered=False cause=Lift meshes=0 casts=1 elapsedMs=(?<elapsed>\d+)' }
             GRAB { 'held=True meshes=0 casts=1' }
             END { 'empty=True meshes=0 casts=1' }
@@ -74,15 +74,16 @@ function Test-PropsBowls {
             if ($step -cin 'SIX','CLEAR') {
                 $null = Read-SeatRecord $peer 'OK one native occupied bowl, same real rat and original set of containers' "stock bowl $round-$step"
                 $null = Read-SeatRecord $peer 'OK one local bowl effect without pickups, colliders, players or network identities' "local copies $round-$step"
-                foreach ($i in 0..5) {
+                foreach ($i in 0..4) {
                     $null = Read-SeatRecord $peer "OK visible, separate source mesh and materials for bowl $i" "replica $i at $round-$step"
+                    $null = Read-SeatRecord $peer "OK grounded hexagon anchor, alternating scale and rendered chord for bowl $i" "geometry $i at $round-$step"
                 }
             }
             $check = switch ($step) {
                 ARM { 'only the real bowl covers the original body before F' }
                 SIX { 'first F used the real bowl and started one cooldown' }
                 CLEAR {
-                    $null = Read-SeatRecord $peer 'OK retry keeps all six original replicas and the covered body' "retry $round"
+                    $null = Read-SeatRecord $peer 'OK retry keeps all five original replicas and the covered body' "retry $round"
                     'lift clears the effect before natural expiry without catching the rat'
                 }
                 GRAB { 'only the original trickster was caught' }

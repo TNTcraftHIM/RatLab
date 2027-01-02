@@ -149,13 +149,13 @@
 
 | 玩法 | 观察什么 |
 | --- | --- |
-| 六鼠分身 | 保持第一人称，放出三对假鼠。每对一只跟你同向转，另一只反向转，跑跳时都保持头朝上、脚朝下。哪只撞墙或没路，哪只就消失。默认持续 3 秒。空手冲刺时加速度提高 35%，默认也持续 3 秒，体力照常消耗。耗尽后松开冲刺键，等体力恢复再按 |
+| 六鼠分身 | 保持第一人称，最多放出 5 只假鼠。在空地上，算上你共 6 只，均匀围成一圈。相邻两只转向相反。你往左转，挨着你的两只都往右转，算上你正好 3 只向左、3 只向右。跑跳时都保持头朝上、脚朝下。哪只撞墙或没路，哪只就消失。默认持续 3 秒。空手冲刺时加速度提高 35%，默认也持续 3 秒，体力照常消耗。耗尽后松开冲刺键，等体力恢复再按 |
 | 镜像换身 | 放出假鼠后进入第三人称。左右移动拉开距离，在 4 秒内再按一次 **F** 互换位置。只能成功一次，两边要能站稳，中间不能有墙或缺口。交换后沿用原倒计时 |
 | 镜像围圈 | 你和最多六只假鼠围成一圈。向左或向右挪一小步，就能穿过身旁的假鼠。它们像镜中的你，一起走、停、冲刺和跳跃，转身方向相反。哪只碰墙或遇到断面，哪只就消失。最长持续 4 秒 |
 
-**碗下放分身。** 选「六鼠分身」，空手按 **Y** 躲进碗。等「放出假碗」出现后按 **F**，左右变向。罩着你的是真碗，旁边最多有六只同款假碗，默认持续 3 秒。假碗不能拿起、钻入或挡路。按 **E** 离开真碗，剩下的假碗一起消失。联机用 **E** 进空碗，**Y** 是练习快捷键。
+**碗下放分身。** 选「六鼠分身」，空手按 **Y** 躲进碗。等「放出假碗」出现后按 **F**，左右变向。罩着你的是真碗，旁边最多有 5 只同款假碗，转向跟假鼠一样，默认持续 3 秒。假碗不能拿起、钻入或挡路。按 **E** 离开真碗，剩下的假碗一起消失。联机用 **E** 进空碗，**Y** 是练习快捷键。
 
-联机使用「六鼠分身」。镜像换身和镜像围圈仅限单人练习，使用第三人称，没有正式技能的冲刺加速和冷却。假鼠消失后恢复第一人称，可以马上再试。暂停或换课会收回练习分身。
+「六鼠分身」练的是[开发版（未发布）的联机技能](../../docs/design.md#欺诈师)。镜像换身和镜像围圈仅限单人练习，使用第三人称，没有正式技能的冲刺加速和冷却。假鼠消失后恢复第一人称，可以马上再试。暂停或换课会收回练习分身。
 
 ### 傀儡师
 
@@ -707,7 +707,7 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 | Exile · Memory & Tempo | Repeat sets of 3, 5 and 7 directions after they disappear. Press G for Tempo to match 4, 6 and 8 cues. Release all movement keys or center the stick between inputs |
 | Carry or struggle → Struggle | Tap F twice while held to pull the chef off course. With Burst ready and no chef immunity, a Brawler escapes after 8 valid presses (4 tugs). An early second tap leaves the bar half full. A new grab resets the count. V switches sides |
 | Rat roles → Magician | Press F to swap places with an ally. G changes the starting positions. Choose Catch & rescue → Magician rescue to swap out of the cage and free your ally in 10 seconds |
-| Rat roles → Trickster | Press F on the ground with empty hands. In Six Decoys, press Y to hide under a bowl, then F to create up to six matching decoy bowls for 3 seconds. Only the real bowl can be picked up. Use E to leave. In multiplayer, use E to enter the bowl as well. G cycles through Six Decoys, Mirror Swap and Mirror Ring. In Mirror Swap, press F again within 4 seconds to swap once |
+| Rat roles → Trickster | Press F on the ground with empty hands. In Five Decoys, you and up to five copies form a ring. Neighbors turn in opposite directions. With all six rats present, three turn each way. Press Y to hide under a bowl, then F to create up to five matching decoy bowls for 3 seconds. Only the real bowl can be picked up. Use E to leave. In multiplayer, use E to enter the bowl as well. Press G to switch modes. In Mirror Swap, press F again within 4 seconds to swap once. In Mirror Ring, all six decoys turn the opposite way from you |
 | Rat roles → Scout · Vigilance | The screen edge toward the chef glows. Press G to hide behind the shelf, F to scan through walls or R to return to the open floor |
 | Rat roles → Medium · Possession | Press G while alive and empty-handed to practice dying. Once you control the ghost, press Y to reach another rat’s corpse and F to come back. Press R to retry. For ordinary projection, start with F and return to your purple body or possess a teal corpse within 0.75 m |
 | Rat roles → Puppeteer | Compare [rat and item disguises](#puppeteer). Try eating while wearing each one, then use G to have the chef take it |
@@ -887,8 +887,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 专项 | 参数 | 正常结束标记 |
 | --- | --- | --- |
 | [沉船餐厅水下对照](FloodPorcelainChecks.cs)。检查实物数独的格线与字、同机位白瓷和玻璃的入水及离水效果，换图后核对原材质。画面取样用原版网格与材质，不操作联网碎片 | `-ratlab-reorder 21 -ratlab-holidays -ratlab-flood-porcelain-check -ratlab-preview` | `REORDER CHECKS COMPLETE failures=0` |
-| [碗下分身](BowlDecoyChecks.cs)的真碗、六只假碗、共用冷却与加速，碰墙、到期、出碗和揭碗清理 | `-ratlab-bowl-decoy-check` | `BOWL DECOY CHECKS COMPLETE failures=0` |
-| 正式分身的头脚朝向、三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
+| [碗下分身](BowlDecoyChecks.cs)的 1 只真碗和 5 只假碗、相邻间距、共用冷却与加速，碰墙、到期、出碗和揭碗清理 | `-ratlab-bowl-decoy-check` | `BOWL DECOY CHECKS COMPLETE failures=0` |
+| 正式分身的头脚朝向、5 只假鼠与真鼠交替转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
 | 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
 | 单人试射的桌底通行、桌边枪线、命中补两发、奖励弹回收、掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |

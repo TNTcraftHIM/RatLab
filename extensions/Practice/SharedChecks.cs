@@ -56,8 +56,14 @@ internal static partial class RoomChecks
         yield return null;
     }
 
-    private static Transform[] DecoyRoutes(FieldEffects group) =>
-        Enumerable.Range(0, 6).Select(i => group ? group.transform.Find("RatLab Rat " + i) : null).ToArray();
+    // 正式分身连同真身共六只。只找前五路会漏过多生的一只。
+    private static Transform[] DecoyRoutes(FieldEffects group)
+    {
+        const int copies = 5;
+        if (!group || group.transform.childCount != copies)
+            return new Transform[copies];
+        return Enumerable.Range(0, copies).Select(i => group.transform.Find("RatLab Rat " + i)).ToArray();
+    }
 
     internal static readonly Vector3 RingChef = new(-1.23f, 0, -11.4f), RingRat = new(-2, 0, -8.5f);
 

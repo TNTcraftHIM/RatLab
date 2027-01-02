@@ -314,16 +314,29 @@ internal static partial class Scenarios
             Effects(sent, EffectKind.Rat).Length == 0 && Last(Fighter).Wait == 30 && Game.alerts.Count == alerts,
             "a hidden Trickster broadcasts one bowl cast per peer with the real bowl ID, floor and body heading");
         var anchors = UiProbe.DecoyAnchors;
-        Require(UiProbe.Decoys == copies + 6 && anchors.Length == 6 && anchors.All(a => Almost(a.position.y, .15f)) &&
-            anchors.Count(a => a.localScale.x < 0) == 3, "the six routes copy the bowl offset and mirror one of every pair");
+        Require(UiProbe.Decoys == copies + 5 && anchors.Length == 5 && anchors.All(a => Almost(a.position.y, .15f)),
+            "five replicas use the real bowl's height and offset");
         var real = Fighter.AllVisuals.position + bowl.HoldOffset;
+        // On a regular hexagon the radius equals one side, twice the native bowl diameter.
+        const float radius = 2 * .21511815f;
+        Vector3 Forward(float yaw) => Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+        float yaw = casts[0].Cast.Yaw;
+        var center = real - Forward(yaw) * radius;
+        for (int i = 0; i < anchors.Length; i++)
+            Require(anchors[i].position == center + Forward(yaw + 60f * (i + 1)) * radius &&
+                anchors[i].localScale.x == (i % 2 == 0 ? -1 : 1),
+                $"bowl {i} alternates with its neighbours around the real bowl");
         Require(anchors.All(a => Vector3.Distance(a.position, real) >= .43f &&
             anchors.All(b => a == b || Vector3.Distance(a.position, b.position) >= .43f)),
-            "every pair of bowls starts at least one bowl diameter apart");
+            "every pair of bowls starts at least two bowl diameters apart");
         Fighter.IsGroundedOrClimbing = false;
         Fighter.AllVisuals.position += Vector3.up * .3f;
+        bowl.transform.forward = Forward(yaw + 35);
         Require(UiProbe.DecoyActive(Time.time + .25) && anchors.All(a => Almost(a.position.y, .45f)),
-            "all six bowls rise with the hidden body");
+            "all five bowls rise with the hidden body");
+        for (int i = 0; i < anchors.Length; i++)
+            Require(anchors[i].forward == Forward(yaw + 60f * (i + 1) + (i % 2 == 0 ? -35 : 35)),
+                $"bowl {i} follows the turn of the real bowl in the expected direction");
         AsGuest(Fighter, messages =>
         {
             InputController.instance.taunt = true;
@@ -334,7 +347,10 @@ internal static partial class Scenarios
             Draw();
             Require(Is<PressMessage>(messages.Sent.Single().Bytes), "the guest asks the host from inside a bowl on the floor");
             messages.Inject(0, casts[0].Bytes);
-            Require(UiProbe.DecoyActive(Time.time + .25), "the guest resolves the bowl by its current occupant");
+            Require(UiProbe.DecoyActive(Time.time + .25) && UiProbe.DecoyAnchors.Length == anchors.Length &&
+                anchors.Select((a, i) => a.position == UiProbe.DecoyAnchors[i].position &&
+                    a.forward == UiProbe.DecoyAnchors[i].forward).All(ok => ok),
+                "the guest resolves the bowl by its current occupant and sees the same five routes");
             Fighter.EnteredObject = new RatEnterable { EnteredBy = Fighter, OwnerClientId = Fighter.OwnerClientId, NetworkObjectId = 4711 };
             Require(!UiProbe.DecoyActive(Time.time + .5), "changing bowls stops the previous formation");
             int count = UiProbe.Decoys;

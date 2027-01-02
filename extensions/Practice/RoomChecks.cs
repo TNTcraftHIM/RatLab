@@ -418,7 +418,7 @@ internal static partial class RoomChecks
             System.Math.Abs(state.BoostUntil - cast - 3) < .05);
         var echo = Object.FindAnyObjectByType<FieldEffects>();
         var rays = DecoyRoutes(echo);
-        Check("six decoys are visual only and keep first person", echo && rays.All(t => t) && rat.InFirstPerson() &&
+        Check("five decoys are visual only and keep first person", echo && rays.All(t => t) && rat.InFirstPerson() &&
             !echo.GetComponentInChildren<PlayerController>(true) &&
             !echo.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) && !echo.GetComponentInChildren<Collider>(true) &&
             !echo.GetComponentInChildren<Animator>(true) && game.RatControllers.Count == 4);
@@ -429,18 +429,18 @@ internal static partial class RoomChecks
             yield break;
         }
         var born = rays.Select(t => t.position).ToArray();
-        var turns = Enumerable.Range(1, 6).Select(i => Quaternion.AngleAxis(360f * i / 7, Vector3.up)).ToArray();
-        var indices = Enumerable.Range(0, 6).ToArray();
-        // 每对一正一反。独立用弦中垂面计算反向鼠的位置和朝向。
-        bool Reflected(int i) => i is 0 or 5 || i == 2 + ((long)(cast * 1000) & 1);
+        var indices = Enumerable.Range(0, rays.Length).ToArray();
+        var turns = indices.Select(i => Quaternion.AngleAxis(60f * (i + 1), Vector3.up)).ToArray();
+        // 真鼠两邻和正对面都反向。独立用弦中垂面计算反向鼠的位置和朝向。
+        static bool Reflected(int i) => i is 0 or 2 or 4;
         Vector3 Map(int i, Vector3 v) => Reflected(i) ?
-            Vector3.Reflect(v, Quaternion.AngleAxis(180f * (i + 1) / 7, Vector3.up) * right) : turns[i] * v;
+            Vector3.Reflect(v, Quaternion.AngleAxis(30f * (i + 1), Vector3.up) * right) : turns[i] * v;
         var center = start - .30f * forward;
         yield return Delay(.14f);
         Check("idle decoys stay on the same ring at the original height", indices.All(i => rays[i] &&
             Vector3.Distance(born[i], center + turns[i] * (.30f * forward)) < .02f &&
             Vector3.Distance(born[i], rays[i].position) < .02f && Mathf.Abs(rays[i].position.y - body.position.y) < .01f));
-        Check("each pair mirrors only one horizontal axis", indices.All(i =>
+        Check("every other rat mirrors only the horizontal axis", indices.All(i =>
         {
             var scale = body.lossyScale;
             if (Reflected(i))
@@ -464,21 +464,21 @@ internal static partial class RoomChecks
         var travel = body.position - start;
         float turn = Mathf.DeltaAngle(yaw, body.eulerAngles.y);
         Room.Trace($"Decoy motion real={travel} turn={turn:F1} normal={normal:F4} boost={boosted:F4}");
-        Check("three pairs follow a diagonal run",
+        Check("all five decoys follow a diagonal run",
             Vector3.Dot(travel, forward) > .04f && Mathf.Abs(Vector3.Dot(travel, right)) > .04f &&
             indices.All(i => rays[i] && Vector3.Distance(rays[i].position - born[i], Map(i, travel)) < .015f));
-        Check("three turn with the caster and three turn the other way", Mathf.Abs(turn) > 30 &&
+        Check("two turn with the caster and three turn the other way", Mathf.Abs(turn) > 30 &&
             indices.All(i => rays[i] && Vector3.Angle(rays[i].forward, Map(i, body.forward)) < 2f));
         Snapshot("decoy");
         yield return Delay(Mathf.Max(0, (float)(cast + 2.55 - game.NetworkManager.ServerTime.Time)));
-        Check("six decoys and sprint boost outlast the previous defaults",
+        Check("five decoys and sprint boost outlast the previous defaults",
             rays.All(t => t && t.gameObject.activeInHierarchy) && Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
         // LateUpdate 在本帧末销毁替身，协程在下一帧读到销毁结果。
         float timeout = Time.unscaledTime + 1f;
         while (echo && game.NetworkManager.ServerTime.Time - cast < 3.3 && Time.unscaledTime < timeout)
             yield return null;
         double lifetime = game.NetworkManager.ServerTime.Time - cast;
-        Check($"six decoys expire after three seconds (observed {lifetime:F2})", !echo && rays.All(t => !t) &&
+        Check($"five decoys expire after three seconds (observed {lifetime:F2})", !echo && rays.All(t => !t) &&
             lifetime is >= 2.99 and < 3.3 && Jobs.State(rat).BoostUntil <= game.NetworkManager.ServerTime.Time);
         Snapshot("cooldown");
         yield return Delay(.15f);
@@ -489,7 +489,7 @@ internal static partial class RoomChecks
         yield return Delay(.07f);
         var againstWall = Object.FindAnyObjectByType<FieldEffects>();
         rays = DecoyRoutes(againstWall);
-        Check("the obstruction trial starts with six live decoys", rays.All(t => t));
+        Check("the obstruction trial starts with five live decoys", rays.All(t => t));
         if (rays.All(t => t))
             yield return CheckDecoyWall(rat, rays, turns);
         Check("losing one decoy keeps the group and sprint boost active", againstWall &&

@@ -32,8 +32,8 @@ public sealed partial class TrioProbe
         part.gameObject.activeInHierarchy && part.shadowCastingMode != ShadowCastingMode.ShadowsOnly &&
         part.sharedMaterial && part.bounds.size.sqrMagnitude > .001f;
 
-    // Check the six rendered meshes independently of the cast count and the gameplay formation code.
-    // A second group, a rat model, a disabled replica or six anchors sharing one position must fail.
+    // Check the five replicas independently of the cast count and the gameplay formation code.
+    // A second group, a rat model, a disabled replica or overlapping anchors must fail.
     private static MeshRenderer[] InspectBowlGroup(RatEnterable bowl, Transform group, RatEnterable[] originals)
     {
         var real = bowl.transform.Find("bowl").GetComponent<MeshRenderer>();
@@ -45,21 +45,21 @@ public sealed partial class TrioProbe
             current.Count(b => b.IsSpawned && b.EnteredBy) == 1 &&
             !bowl.GetComponent<PickUpInteractable>().HeldBy && !bowl.CanBeInteractedBy(_actor));
         var effect = group.GetComponent(Advanced("FieldEffects"));
+        var copies = new MeshRenderer[5];
         Require("one local bowl effect without pickups, colliders, players or network identities",
             group.gameObject.activeInHierarchy && effect &&
-            group.childCount == 6 && group.GetComponentsInChildren<MeshRenderer>(true).Length == 6 &&
+            group.childCount == copies.Length && group.GetComponentsInChildren<MeshRenderer>(true).Length == copies.Length &&
             group.GetComponentsInChildren<Component>(true).All(c =>
                 c is Transform or MeshFilter or MeshRenderer || c == effect) &&
             Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Count(t => t.name == "RatLab Bowl") == 1);
-        var copies = new MeshRenderer[6];
         var centers = new List<Vector3> { real.bounds.center };
         // The rat stays still through both F presses. Measure the native box, not its rotated world AABB.
-        // A side of this regular heptagon spans two bowl diameters. The longest chord spans three sides.
+        // The real bowl and its five replicas form a regular hexagon. Each side equals the radius.
         var box = bowl.GetComponentInChildren<BoxCollider>(true);
         var size = Vector3.Scale(box.size, box.transform.lossyScale);
         float diameter = Mathf.Max(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
-        float radius = diameter / Mathf.Sin(Mathf.PI / 7);
+        float radius = 2 * diameter;
         var forward = Quaternion.Euler(0, _castYaw, 0) * Vector3.forward;
         var origin = _shell.AllVisuals.position;
         var center = origin - radius * forward;
@@ -76,16 +76,17 @@ public sealed partial class TrioProbe
                 copy.sharedMaterials.SequenceEqual(real.sharedMaterials) &&
                 Vector3.Distance(copy.transform.localScale, real.transform.lossyScale) < .001f &&
                 centers.All(p => Vector3.Distance(p, copy.bounds.center) > .08f));
-            var turn = Quaternion.AngleAxis(360f * (i + 1) / 7, Vector3.up);
+            var turn = Quaternion.AngleAxis(60f * (i + 1), Vector3.up);
             var expected = Floor(center + turn * (radius * forward), height) + bowl.HoldOffset;
             float positionError = Vector3.Distance(route.position, expected);
-            float chord = 2 * radius * Mathf.Sin((i + 1) * Mathf.PI / 7);
+            float chord = 2 * radius * Mathf.Sin((i + 1) * Mathf.PI / 6);
             float measured = Vector3.ProjectOnPlane(copy.bounds.center - real.bounds.center, Vector3.up).magnitude;
             Log($"bowlGeometry r={_seatRound} i={i} radius={radius:F5} chord={chord:F5} measured={measured:F5} " +
                 $"anchor={route.position:F4} expected={expected:F4} error={positionError:F5}");
             // Only the original renderer follows the separately replicated bowl transform.
-            Require("grounded heptagon anchor and rendered chord for bowl " + i,
-                positionError < .025f && Mathf.Abs(measured - chord) < .09f);
+            Require("grounded hexagon anchor, alternating scale and rendered chord for bowl " + i,
+                positionError < .025f && route.localScale.x == (i % 2 == 0 ? -1 : 1) &&
+                Mathf.Abs(measured - chord) < .09f);
             centers.Add(copy.bounds.center);
             copies[i] = copy;
         }
@@ -150,13 +151,13 @@ public sealed partial class TrioProbe
         }
         yield return SeatGate("bowl-retry");
         yield return Delay(.20f);
-        Require("retry keeps all six original replicas and the covered body", SingleCast() && group &&
+        Require("retry keeps all five original replicas and the covered body", SingleCast() && group &&
             copies.SequenceEqual(InspectBowlGroup(bowl, group, originals)) && !grip.CanBeInteractedBy(_chef) &&
             (!Partner || (double)Read(State, "BoostUntil") == boost) && (!Cook || Offered(_chef, item)));
         yield return SeatGate("bowl-lift");
         if (Cook)
             UseNext();
-        yield return Until("lifting the real bowl frees the rat and retires all six meshes", () =>
+        yield return Until("lifting the real bowl frees the rat and retires all five meshes", () =>
             CanHold(_chef, item) && !bowl.EnteredBy && !_shell.EnteredObject && !_shell.IsHeldByChef &&
             _shell.AllVisuals.gameObject.activeInHierarchy && !group && copies.All(c => !c), 3);
         int elapsed = (int)Math.Floor(1000 * (ServerNow - start));

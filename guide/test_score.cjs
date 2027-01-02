@@ -108,7 +108,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "双方叼着的东西留在各自原地", "队友叼着的东西留在原地", "内鬼不动，也不掉物",
     "默认同一次被抱按满 8 次（4 组）就能挣脱", "松手、换位或重抓后重新计数", "不能预存挣脱次数",
     "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
-    "放出 6 只假身", "分身和加速默认各 3 秒", "冲刺加速度提高 35%", "警觉", "厨师背对你、视线受阻或完全隐身时不亮",
+    "放出 5 只假身", "分身和加速默认各 3 秒", "冲刺加速度提高 35%", "警觉", "厨师背对你、视线受阻或完全隐身时不亮",
     "分析脚印", "没选中可重试", "不能隔墙选印", "每次追猎只能分析一只鼠", "立即、3 秒后、6 秒后", "每个固定标记最多 1.5 秒",
     "锁定开始时收到通知", "任务交互行显示剩余时间",
     "飞鼠", "萨满", "食物不会触发鼠夹",
@@ -439,7 +439,14 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(english, /must hold the pistol.*empty[\s\S]*10 seconds and 4 shots.*last shot.*miss every shot or run out of time.*stunned for 1\.5 seconds.*drop the pistol.*loaded rounds stay/);
   assert.match(english, /3\.0 m\/s.*under the long table.*barrels and crates on either side/);
   assert.match(english, /return alive to their starting spots.*two regular bullets.*one in hand.*both land at your feet/);
-  assert.match(html, /Trickster<\/b>.*Six decoys.*first person.*grabbed, stunned or killed.*3 seconds.*35%/);
+  const trickster = ideas.find(row => row.name === "欺诈师");
+  assert.match(trickster.play, /放出 5 只假身.*连同真身共 6 只.*3 只左转.*3 只右转.*交替.*最多放出 5 只同款假碗/);
+  assert.match(trickster.source, /DecoyFormation\.IsMirror/);
+  const printedTrickster = html.match(/欺诈师 · 分身<\/b>(.*?)<\/p>/)[1];
+  assert.match(printedTrickster, /放出 5 只假身.*连同真身共 6 只.*交替.*最多放出 5 只同款假碗/);
+  const englishTrickster = html.match(/Trickster<\/b>(.*?)<\/p>/)[1];
+  assert.match(englishTrickster, /you and 5 decoys.*3 rats turn left.*3 turn right.*up to 5 matching decoy bowls/i);
+  assert.match(englishTrickster, /first person.*grabbed, stunned or killed.*3 seconds.*35%/);
   assert.match(html, /Scout<\/b>.*Vigilance.*direction only.*fully invisible/);
   assert.match(html, /Hunter<\/b>.*visible footprint.*3 and 6 seconds.*1\.5 seconds/);
   assert.match(html, /Echo<\/b>.*0\.5-second warning.*2\.5 seconds.*marker for 1\.5 seconds.*6 seconds after listening ends.*rooted for 1\.2 seconds/);
@@ -857,9 +864,10 @@ test("active hunt and trap estimates and CSV use the edited prices", () => {
   assert.equal(atoms.find(row => row[head.indexOf("类型 ID")] === "rearm")[head.indexOf("组内基准点（仅首行）")], 5);
 });
 
-test("six decoys count once and scout vigilance is independent of active scan", () => {
+test("five decoys count once and scout vigilance is independent of active scan", () => {
   assert.deepEqual(points("trickster.decoy"), [7, 5, 5, 0]);
   const decoy = find("trickster.decoy");
+  assert.match(decoy.trigger, /放出 5 只假身.*连同真身共 6 只.*最多放出 5 只同款假碗/);
   assert.ok(decoy.groups.decoy.includes("copy_bowl"));
   assert.deepEqual(decoy.cases[2].results, ["decoy"]);
   assert.deepEqual(Budget.score(model, decoy, decoy.cases[0]), {direct:5, primary:3, extra:2, value:7});

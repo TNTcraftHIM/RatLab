@@ -10,17 +10,17 @@
         "name": "分身",
         "intent": "让真身混进交错的假身里，趁厨师辨认时冲出追捕范围。",
         "mechanisms": ["信息与误导", "机动与位置"],
-        "trigger": "笼外空手站在地面，身旁有空间时按 F。空旷处放出 6 只假身，连同真身共 7 只。躲在碗下发动，放出的就是同款假碗。",
+        "trigger": "笼外空手站在地面，身旁有空间时按 F。空旷处放出 5 只假身，连同真身共 6 只。躲在碗下发动，最多放出 5 只同款假碗。",
         "cost": "放出后个人冷却 30 秒。冲刺照常消耗体力。",
         "resourceKey": "self.trickster.decoy",
-        "counter": "听脚步辨认真身。假身也会跟着跑跳，有的和真身同向转弯。哪只撞墙或失去落脚处，哪只消失。假碗不能拿，离开真碗后假碗全消失。",
+        "counter": "听脚步辨认真身。假身也会跟着跑跳，其中 2 只和真身同向转弯。哪只撞墙或失去落脚处，哪只消失。假碗不能拿，离开真碗后假碗全消失。",
         "metric": "记录实际出现的假身数、厨师第一次追的方向、回头耗时和真身是否冲出抓取范围。",
-        "tags": ["替身", "三对镜像", "冲刺"],
+        "tags": ["替身", "六鼠分身", "冲刺"],
         "atoms": [
           {"op": "check_space", "effect": "按下时的镜头水平朝向决定队形，至少要有一处能放下假身", "source": "src/RatLab.Advanced/FieldEffects.cs#TryDecoy"},
-          {"op": "spawn_double", "effect": "空旷处同时放出 6 只假身，分成三对", "source": "src/RatLab.Advanced/FieldEffects.cs#Play"},
-          {"op": "copy_bowl", "effect": "藏在真碗下时，假身用同款碗的外观。假碗不能拿，也不能躲进去", "source": "src/RatLab.Advanced/FieldEffects.cs#CopyBowls"},
-          {"op": "move_double", "effect": "每对一只同向转弯，一只反向转弯，随真身跑跳。默认最多 3 秒，碰壁或断路的假身独自消失。真身被抱、晕倒或死亡时，剩余假身一起消失", "source": "src/RatLab.Advanced/DecoyGroup.cs#Follow"},
+          {"op": "spawn_double", "effect": "空旷处放出 5 只假身，和真身等距围成一圈", "source": "src/RatLab.Advanced/FieldEffects.cs#Play"},
+          {"op": "copy_bowl", "effect": "藏在真碗下时，真碗和最多 5 只同款假碗按相同的队形移动。假碗不能拿，也不能躲进去", "source": "src/RatLab.Advanced/FieldEffects.cs#CopyBowls"},
+          {"op": "move_double", "effect": "假身随真身跑跳。真身左转时，圈里 3 只左转、3 只右转，左右交替，紧挨真身的两只都右转。默认最多 3 秒，碰壁或断路的假身独自消失。真身被抱、晕倒或死亡时，剩余假身一起消失", "source": "src/RatLab.Advanced/DecoyGroup.cs#Follow"},
           {"op": "mirror_pose", "effect": "第一人称下也会更新假身的动作和表情。真鼠刚醒时，等它起身再显示假身", "source": "src/RatLab.Advanced/StandIn.cs#Follow"},
           {"op": "accelerate", "effect": "放出后默认 3 秒内，真身空手且有剩余体力时，冲刺加速度提高 35%", "source": "src/RatLab.Advanced/Movement.cs#Accelerate"}
         ],
@@ -33,7 +33,7 @@
           {"name": "碗下放分身但未冲刺", "results": ["decoy"], "used": true},
           {"name": "落点被挡", "results": [], "used": false}
         ],
-        "reason": "假鼠和假碗共用同一招。三对假身同时制造一次误判机会，合计一次替身。即使所有假身提前消失，真身仍可在加速时限内冲刺。",
+        "reason": "假鼠和假碗共用同一招。同次放出的假身合计一次替身。即使所有假身提前消失，真身仍可在加速时限内冲刺。",
         "budget": {"A": 1, "F": 1, "R": 0, "C": 0}
       }
     ]

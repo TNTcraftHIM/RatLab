@@ -38,11 +38,11 @@ internal static partial class RoomChecks
         yield return HubKey(Key.F);
         var group = Object.FindAnyObjectByType<FieldEffects>();
         var skill = Jobs.State(rat);
-        Check("the six-decoy lesson starts the live three-second skill in first person", Title() &&
+        Check("the five-decoy lesson starts the live three-second skill in first person", Title() &&
             skill.Job == Job.Trickster && skill.BoostUntil - rat.NetworkManager.ServerTime.Time is > 2.5 and <= 3 &&
             skill.Wait > 29 && group && DecoyRoutes(group).All(t => t) && rat.InFirstPerson() &&
             !TrickLesson.Experimental && !Jobs.RestorePracticeSkill(rat, false));
-        HubSnapshot("six-decoys");
+        HubSnapshot("five-decoys");
         yield return HubKey(Key.R);
         Check("retry clears all decoys and readies the same skill", !group && Title() &&
             Jobs.State(rat) is { Job: Job.Trickster, Wait: 0, BoostUntil: 0 });

@@ -65,7 +65,7 @@ internal static partial class RoomChecks
         {
             if (!Room.HasArg("-ratlab-preview") || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
                 return;
-            // 只在这张离屏图上俯看原位的七只碗。保留另一张实际镜头，不能用俯视图替代玩家视野。
+            // 只在这张离屏图上俯看原位的六只碗。保留另一张实际镜头，不能用俯视图替代玩家视野。
             var camera = GameCamera.instance.Cam;
             var saved = new Pose(camera.transform.position, camera.transform.rotation);
             float fov = camera.fieldOfView;
@@ -92,7 +92,7 @@ internal static partial class RoomChecks
             Room.Select(Course.Sprint);
             yield return Delay(.6f);
             var stock = Object.FindObjectsByType<RatEnterable>(FindObjectsSortMode.None);
-            var turns = Enumerable.Range(1, 6).Select(i => Quaternion.AngleAxis(360f * i / 7, Vector3.up)).ToArray();
+            var turns = Enumerable.Range(1, 5).Select(i => Quaternion.AngleAxis(60f * i, Vector3.up)).ToArray();
             foreach (string trial in new[] { "expiry", "wall", "lift", "retry" })
             {
                 Check($"{trial} starts with a free trickster and an empty stage", Exercises.CanCoverTrickster &&
@@ -126,14 +126,14 @@ internal static partial class RoomChecks
                 Room.Trace($"Bowl decoy {trial} original={bowl.NetworkObjectId} mouse={rat.NetworkObjectId} event={cast.Kind} " +
                     $"actor={cast.Actor} start={cast.Start:F4} now={Now():F4} boost={state.BoostUntil:F4} wait={state.Wait:F4} " +
                     $"yaw={yaw:F2}/{cast.Yaw:F2} groups={groups.Length} routes={routes.Count(t => t)}");
-                Check($"{trial} real F starts six visual bowls from one native bowl", Covered() && group && Active() &&
+                Check($"{trial} real F starts five visual bowls from one native bowl", Covered() && group && Active() &&
                     cast.Kind == EffectKind.Bowl && cast.Actor == bowl.NetworkObjectId && cast.Start >= before - .01 &&
                     cast.Start <= Now() && Mathf.Abs(Mathf.DeltaAngle(yaw, cast.Yaw)) < 1 &&
                     game.RatControllers.Count == 4 && !group.GetComponentInChildren<Interactable>(true) &&
                     !group.GetComponentInChildren<Collider>(true) && !group.GetComponentInChildren<Unity.Netcode.NetworkObject>(true));
                 if (!group || !Active())
                     yield break;
-                Check($"{trial} all six copies use only the original meshes and materials", BowlCopies(bowl, routes));
+                Check($"{trial} all five copies use only the original meshes and materials", BowlCopies(bowl, routes));
                 bool SamePayment() => Jobs.State(rat).BoostUntil == state.BoostUntil &&
                     System.Math.Abs(Now() + Jobs.State(rat).Wait - cast.Start - 30) < .06;
                 Check($"{trial} pays one cooldown and starts the original three-second sprint bonus", SamePayment() &&
@@ -146,19 +146,20 @@ internal static partial class RoomChecks
                     var shape = bowl.GetComponentInChildren<BoxCollider>(true);
                     var dimensions = shape ? Vector3.Scale(shape.size, shape.transform.lossyScale) : Vector3.zero;
                     float diameter = Mathf.Max(Mathf.Abs(dimensions.x), Mathf.Abs(dimensions.y), Mathf.Abs(dimensions.z));
-                    float radius = diameter / Mathf.Sin(Mathf.PI / 7);
+                    // 正六边形的边长等于半径，相邻碗心相隔两个碗径。
+                    float radius = 2 * diameter;
                     var center = origin - radius * heading;
                     var born = routes.Select(t => t.position).ToArray();
                     Room.Trace($"Bowl decoy diameter={diameter:F4} radius={radius:F4} adjacent={Vector3.Distance(born[0], born[1]):F4}");
-                    Check("the seven bowls start two bowl diameters apart at the true bowl height", diameter > .2f &&
-                        turns.Select((turn, i) => Vector3.Distance(born[i], center + turn * (radius * heading) + bowl.HoldOffset) < .02f)
-                            .All(ok => ok) && routes.Count(t => t.localScale.x < 0) == 3);
+                    Check("the six bowls alternate two diameters apart at the true bowl height", diameter > .2f &&
+                        turns.Select((turn, i) => routes[i].localScale.x == (i % 2 == 0 ? -1 : 1) &&
+                            Vector3.Distance(born[i], center + turn * (radius * heading) + bowl.HoldOffset) < .02f).All(ok => ok));
                     yield return HubKey(Key.F);
                     Check("repeat F keeps the original group and deadlines", Bowls().SequenceEqual(groups) &&
                         Covered() && Active() && SamePayment());
                     double deadline = cast.Start + 3;
                     yield return Delay(Mathf.Max(.01f, (float)(deadline - Now() - .4)));
-                    Check("all six are still present late in the three-second window", Covered() && Active() && Now() < deadline);
+                    Check("all five copies remain late in the three-second window", Covered() && Active() && Now() < deadline);
                     float timeout = Time.unscaledTime + 1.5f;
                     while (group && Now() < deadline + .4 && Time.unscaledTime < timeout)
                         yield return null;
@@ -170,7 +171,7 @@ internal static partial class RoomChecks
                 else if (trial == "wall")
                 {
                     yield return CheckDecoyWall(rat, routes, turns);
-                    Check("the true bowl and five other routes keep moving after one wall hit",
+                    Check("the true bowl and four other routes keep moving after one wall hit",
                         group && !routes[0] && routes.Skip(1).All(t => t) && Covered() && SamePayment());
                     yield return HubKey(Key.E);
                     Check("voluntary exit removes every remaining fake before expiry", !rat.EnteredObject && !bowl.EnteredBy &&
@@ -203,7 +204,7 @@ internal static partial class RoomChecks
                     yield return Delay(.24f);
                     float travel = Vector3.Dot(rat.AllVisuals.position - origin, ahead);
                     Room.Trace($"Bowl decoy spread travel={travel:F3} survivors={routes.Count(t => t)} age={Now() - cast.Start:F3}");
-                    Check("all six matching bowls spread with the real bowl before retry", Covered() && Active() &&
+                    Check("all five matching bowls spread with the real bowl before retry", Covered() && Active() &&
                         travel > .25f && Now() < state.BoostUntil && turns.Select((turn, i) =>
                             Vector3.Distance(routes[i].position - born[i], turn * (ahead * travel)) < .025f).All(ok => ok));
                     if (group && Active())

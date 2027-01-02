@@ -8,7 +8,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    // The same kitchen floor used by the six-decoy practice drill. Only stage existing network objects.
+    // The same kitchen floor used by the Trickster practice drill. Only stage existing network objects.
     private static readonly Vector3 BowlFloor = new(-2.13f, 0, .19f);
 
     private static string PlacePropBowl()

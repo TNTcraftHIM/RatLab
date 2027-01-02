@@ -21,14 +21,14 @@
       "group": "先锋",
       "position": "诱敌脱身",
       "action": "空手在地面按 F 放分身，躲在碗下就放出同款假碗",
-      "effect": "三对假身随你跑跳。分身和加速默认各 3 秒，空手冲刺加速度 +35%，照常耗体"
+      "effect": "最多 5 只假身随你跑跳。分身和加速默认各 3 秒，空手冲刺加速度 +35%，照常耗体"
     },
     "query": "冲刺",
     "status": "进阶",
-    "play": "空手站在开阔地面，按 F 放出 6 只假身，连同真身共 7 只。躲在碗下也能按 F，同时放出最多 6 只同款假碗。假碗不能拿，也不能躲进去。离开真碗后假碗消失。按下时的镜头水平朝向决定队形。第一人称下，假身也会直立跟着跑跳。试着横移，让三对假身交错穿过。每对一只跟你同向转弯，一只反向。分身和加速默认各 3 秒。真身空手冲刺加速度提高 35%，照常耗体。",
+    "play": "空手站在开阔地面，按 F 放出 5 只假身，连同真身共 6 只，等距围成一圈。按下时的镜头水平朝向决定队形。试着向左转，圈里 3 只左转、3 只右转，左右交替，紧挨你的两只都右转。再往旁边跑几步，和假身交错穿过。第一人称下，假身也会直立跟着跑跳。躲在碗下按 F，最多放出 5 只同款假碗，转向规律相同。假碗不能拿，也不能躲进去。离开真碗后假碗消失。分身和加速默认各 3 秒。真身空手冲刺加速度提高 35%，照常耗体。",
     "counter": "听脚步辨认真身。哪只假身撞墙或失去落脚处，哪只消失，其余继续跑。真身被抱、晕倒或死亡时，剩余假身一起消失。至少一处能放下假身才能发动。成功后个人冷却 30 秒。",
     "practice": "按 H 选「老鼠职业 → 欺诈师 → 欺诈师 · 六鼠分身」。按 G 切换到练习专用的镜像换身、镜像围圈，再切回正式分身。联机放分身不切换视角，不能与假身换位。",
-    "source": "RatLab.Advanced / FieldEffects.TryDecoy · FieldEffects.Play · FieldEffects.CopyBowls · DecoyFormation.Mirrored · DecoyGroup.Follow · StandIn.AnimateCaster · StandIn.Follow · Movement.Accelerate"
+    "source": "RatLab.Advanced / FieldEffects.TryDecoy · FieldEffects.Play · FieldEffects.CopyBowls · DecoyFormation.IsMirror · DecoyGroup.Follow · StandIn.AnimateCaster · StandIn.Follow · Movement.Accelerate"
   },
   {
     "name": "格斗家",

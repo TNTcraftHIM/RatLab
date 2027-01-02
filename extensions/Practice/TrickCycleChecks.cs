@@ -36,7 +36,7 @@ internal static partial class RoomChecks
                 Room.ShowSkills && Jobs.State(rat).Job == Job.Trickster);
             rat.TauntServerRpc();
             var original = Object.FindAnyObjectByType<FieldEffects>();
-            Check("the live skill creates six decoys in first person", DecoyRoutes(original).All(t => t) &&
+            Check("the live skill creates five decoys in first person", DecoyRoutes(original).All(t => t) &&
                 rat.InFirstPerson() && Jobs.State(rat).Wait > 0);
             TrickLesson.Next();
             yield return Delay(.55f);

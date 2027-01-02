@@ -64,7 +64,7 @@ internal static partial class TestRoomChecks
             var state = Jobs.State(rat);
             Require(state.Wait > 0 && state.BoostUntil > rat.NetworkManager.ServerTime.Time &&
                 RoomChecks.TestDecoysVisible() && GameManager.instance.RatControllers.Count == players,
-                "one skill press shows six rat decoys without creating players");
+                "one skill press shows five rat decoys without creating players");
             yield break;
         }
         if (id is "puppetally" or "spirit")

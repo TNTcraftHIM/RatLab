@@ -134,6 +134,7 @@ class RoleCardTests(unittest.TestCase):
                     for key, place, phrases in (
                             ("job.none", held, ("极小机会让厨师松手", "tiny chance the chef will let go")),
                             ("job.none", caged, ("反复尝试钻缝", "keep trying to squeeze out")),
+                            ("job.trickster", None, ("3 只左转、3 只右转", "3 rats turn left and 3 turn right")),
                             ("job.fighter", held, ("算普通拉扯", "ordinary tugs")), ("job.medium", held, ("不能离体", "can't leave")),
                             ("job.medium", None, ("法阵或被天使复活过", "circle or by The Angel")),
                             ("job.puppeteer", None, (f"高于 {numbers.get('cost', 0):g}%", f"over {numbers.get('cost', 0):g}%")),
