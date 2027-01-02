@@ -191,7 +191,7 @@ internal static partial class RoomChecks
         yield return ReorderPress(rat, ring, "pick up ring upstairs");
         Check($"loft rat takes the ring from the table upstairs, feet={rat.CharacterController.bounds.min.y:F2}", rat.HeldObject == ring && !ring.IsCompleted);
         float carried = Time.time;
-                yield return Route("rat carrying the ring to the gallery", rat, At(7.3f, floor, -8f), At(7.3f, floor, -2.6f));
+        yield return Route("rat carrying the ring to the gallery", rat, At(7.3f, floor, -8f), At(7.3f, floor, -2.6f));
         Room.Trace($"Loft ring to the gallery {Time.time - carried:F1}s");
         yield return Route("rat carrying the ring along the beam", rat, At(7.9f, floor, -1.9f), At(8.05f, 4.45f, -1f), At(9.2f, 4.45f, -1f));
         yield return Leap("ring: beam to chandelier", At(9.2f, 4.45f, -1f), lampA, lampA.y, false, -1);
