@@ -8,11 +8,11 @@
 
 ## English
 
-![Rat Lab. Five stars: “Everyone’s got tricks. New chaos every night. 10/10, would raid again.” The rats](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+![Rat Lab. Five stars: “The place got remodeled. The chef got meaner. We got new tricks. 10/10, would raid again.” The rats](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
 
 Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam, and this is its first public release.
 
-**Normally it’s a pack of identical rats against one chef. Here every rat brings a trick, the chef brings one too, and the restaurant won’t hold still.** 11 rat roles, 8 chef styles, 6 maps and 7 new tasks.
+**A full overhaul of Rat Game. New roles, skills, tasks and maps.** 11 rat roles, 8 chef styles, 6 maps and 7 new tasks.
 
 <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/puppeteer.webp" width="32%" alt="The chef chases a tomato across the floor"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp" width="32%" alt="Two rats watch the sea while a big hand reaches in"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/paper.webp" width="32%" alt="A rat goes wild with the paper towels">
 
@@ -70,7 +70,7 @@ Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are
 
 Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的免费模组，非官方。这是第一个公开版本。
 
-**原版是一群一样的老鼠，躲一个厨师。装上以后，每只老鼠都有一招，厨师也有一招，餐厅自己还会变。** 11 种老鼠、8 种厨师流派、6 张地图、7 项新任务。
+**Rat Game 大修模组，全新职业、技能、任务和地图。** 11 种老鼠、8 种厨师流派、6 张地图、7 项新任务。
 
 ### 怎么装
 

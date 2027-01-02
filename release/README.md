@@ -1,8 +1,8 @@
 # Rat Lab · Thunderstore
 
-![Rat Lab. Five stars: “Everyone’s got tricks. New chaos every night. 10/10, would raid again.” The rats](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+![Rat Lab. Five stars: “The place got remodeled. The chef got meaner. We got new tricks. 10/10, would raid again.” The rats](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
 
-**Normally it’s a pack of identical rats against one chef. Here every rat brings a trick, the chef brings one too, and the restaurant won’t hold still.**
+**A full overhaul of Rat Game. New roles, skills, tasks and maps.**
 
 Call down lightning. Leave your body. Read a friend’s fortune and lose the friend. The chef can draw a revolver, send a robot or make you guess a bowl, while the dining room floods, floats or folds onto the ceiling.
 
@@ -87,9 +87,11 @@ To uninstall, remove Rat Lab in your mod manager, or delete its DLLs. The [insta
 
 ## 中文
 
-**★★★★★「全员都有绝活，每晚都有惊喜。五星，下次还来。」—— 老鼠们**
+**★★★★★「餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。」—— 老鼠们**
 
-原版是一群一样的老鼠躲一个厨师。装上以后，老鼠能劈雷、能灵魂出窍、能替队友算命再把人坑了；厨师能拔枪、能派机器人、能逼你猜碗；餐厅自己会沉、会失重、会翻到天花板上。11 种老鼠、8 种厨师流派、6 张地图、7 项新任务。Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装同一版，只有房主装不行。** 和朋友先说好规则，再开私人房。
+**Rat Game 大修模组，全新职业、技能、任务和地图。**
+
+老鼠能劈雷、能灵魂出窍、能替队友算命再把人坑了；厨师能拔枪、能派机器人、能逼你猜碗；餐厅自己会沉、会失重、会翻到天花板上。11 种老鼠、8 种厨师流派、6 张地图、7 项新任务。Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装同一版，只有房主装不行。** 和朋友先说好规则，再开私人房。
 
 - **11 种老鼠。** 欺诈师一只变六只、幽影站住不动就快看不见、傀儡师披上东西，装成它、格斗家被抱住也能挣脱、飞鼠会滑翔，还会爬墙、通灵师灵魂离开身体、萨满一道雷，厨师就松手、侦察员隔着墙看见厨师、塔罗师抽张牌，好坏看命、魔术师和队友换位置、百变鼠隔一阵就换一招。
 - **8 种厨师流派。** 守望者派出机器厨师、隐行者隐身、赌徒拉一只鼠来猜碗、枪手拉一只鼠进决斗、放逐者把一只鼠丢去闯关、循声者谁走动谁暴露、追猎者踩着脚印追、牧羊人把一只鼠策反到自己这边。开局最多三选一。

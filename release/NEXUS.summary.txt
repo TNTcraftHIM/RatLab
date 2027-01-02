@@ -1,1 +1,1 @@
-11 rat roles, 8 chef styles, 6 restaurant variants and 7 new tasks. Private matches for 2–16 players. 11 种老鼠职业、8 种厨师流派、6 种餐厅变化、7 项新任务。2～16 人私人房，全员同版。Windows x64 · BepInEx 5.4.23.5 · English / 简体中文
+A full overhaul of Rat Game. New roles, skills, tasks and maps. Private matches for 2–16 players. Rat Game 大修模组，全新职业、技能、任务和地图。2～16 人私人房，全员同版。Windows x64 · BepInEx 5.4.23.5 · English / 简体中文
