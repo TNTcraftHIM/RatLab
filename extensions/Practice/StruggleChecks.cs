@@ -39,7 +39,9 @@ internal static partial class RoomChecks
 
     private static IEnumerator PressPullKey()
     {
-        // 让原版 RatController.Update 读取一帧本人嘲讽键，包含抱持时的真实输入条件。
+        // WaitForFixedUpdate 后本帧的 RatController.Update 还没读键。先回到 Update 后再按，避免连读两帧。
+        if (Time.inFixedTimeStep)
+            yield return null;
         try
         {
             DrillInput.PressTaunt = true;
@@ -121,9 +123,7 @@ internal static partial class RoomChecks
             CheckPullHud(rat, 0, fighter);
             for (int press = 1; press <= 2; press++)
             {
-                DrillInput.PressTaunt = true;
-                yield return null;
-                DrillInput.PressTaunt = false;
+                yield return PressPullKey();
                 int index = press;
                 bool sampled = false;
                 probe.Sample = () =>
@@ -149,7 +149,6 @@ internal static partial class RoomChecks
         }
         finally
         {
-            DrillInput.PressTaunt = false;
             probe.Sample = null;
             Object.Destroy(probe.gameObject);
         }
