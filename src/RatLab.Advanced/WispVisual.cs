@@ -123,6 +123,8 @@ internal static class WispVisual
                 else if (source.HasProperty("_BaseColorMap"))
                     copy.SetTexture("_BaseColorMap", source.GetTexture("_BaseColorMap"));
             }
+            // 鼠身、腿和帽子也是分开的网格，和隐行者一样写入深度。
+            copy.SetFloat("_ZWrite", 1);
             copy.SetFloat("_Metallic", 0f);
             copy.SetFloat("_Smoothness", .3f);
             copy.SetColor("_EmissiveColor", Color.black);

@@ -109,6 +109,8 @@ internal static class CloakVisual
             copy.SetFloat("_Smoothness", source.GetFloat("_Smoothness"));
         }
         copy.SetColor("_EmissiveColor", Color.black);
+        // 身体、手和帽子是分开的网格，只按远近排会把手画到衣服后面、头顶透出帽子。写入深度，挡住的就不画。
+        copy.SetFloat("_ZWrite", 1);
         return copy;
     }
 
