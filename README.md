@@ -6,7 +6,7 @@
 
 **A full overhaul of [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/). New roles, skills, tasks and maps.** Free and unofficial.
 
-Call down lightning. Leave your body. Read a friend’s fortune and lose the friend. The chef can draw a revolver, send a robot or make you guess a bowl, while the dining room floods, floats or folds onto the ceiling.
+Call down lightning. Leave your body. Read a friend’s fortune and lose the friend. The chef can draw a revolver, send a robot or guess which bowl you’re hiding under. Meanwhile, the dining room floods, floats or folds onto the ceiling.
 
 Everyone in the lobby needs it, on the same version.
 

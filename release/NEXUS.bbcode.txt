@@ -100,7 +100,7 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp[/img][/center]
 [center][size=3][b]A full overhaul of Rat Game. New roles, skills, tasks and maps.[/b][/size][/center]
 
-[center][size=3]Call down lightning. Leave your body. Read a friend’s fortune and lose the friend. The chef can draw a revolver, send a robot or make you guess a bowl, while the dining room floods, floats or folds onto the ceiling.[/size][/center]
+[center][size=3]Call down lightning. Leave your body. Read a friend’s fortune and lose the friend. The chef can draw a revolver, send a robot or guess which bowl you’re hiding under. Meanwhile, the dining room floods, floats or folds onto the ceiling.[/size][/center]
 
 [center][size=3]A free, unofficial mod for [url=https://store.steampowered.com/app/3347910/Rat_Game/]Rat Game on Steam[/url]. Play it in a private lobby with friends who agree to the rules.[/size][/center]
 
