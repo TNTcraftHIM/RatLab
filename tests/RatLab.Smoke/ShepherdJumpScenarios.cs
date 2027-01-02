@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using RatLab.Advanced;
 using UnityEngine;
 
@@ -26,6 +27,7 @@ internal static partial class Scenarios
             CheckRemoteShepherdJump(empty: true);
             CheckDelayedJumpReceipts();
             CheckJumpReceipts();
+            CheckMoleDisconnectBeforeTick();
             CheckJumpExpiry();
         }
         finally
@@ -801,6 +803,50 @@ internal static partial class Scenarios
                 CheckWarp(warp, $"the host ignores a receipt after {change}");
             }
         }
+    }
+
+    private static void CheckMoleDisconnectBeforeTick()
+    {
+        ShepherdRound(3, localChef: false);
+        Recruit(Fighter);
+        Chef.CharacterController.WorldExtents = new Vector3(.35f, .9f, .35f);
+        Chef.CharacterController.transform.position = new Vector3(0, 0, -2);
+        Fighter.FirstPersonCameraPosition.position = Fighter.CharacterController.transform.position = Vector3.zero;
+        Runner.CharacterController.transform.position = new Vector3(0, 0, 8);
+        Bus.Inject(Fighter.OwnerClientId, ReportPacket(new MoleView { Actor = Fighter.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
+        var open = Snapshot(Chef);
+        Require(DecodeSnapshot(open).BoostUntil > Net.ServerTime.Time && Last(Chef).Cue == Cue.None,
+            "the guest chef has a live jump before the remote mole disconnects");
+
+        // 另一项操作可在断线与下一次职业 Tick 之间立即广播。走完整的 Jobs.StateFor 和 Session.Send。
+        Net.Disconnect(Fighter.OwnerClientId);
+        const BindingFlags hidden = BindingFlags.Static | BindingFlags.NonPublic;
+        var plugin = _advanced.GetType();
+        var until = plugin.Assembly.GetType("RatLab.Advanced.ShepherdJump").GetMethod("Until", hidden);
+        Require(Fighter.IsSpawned && !Net.ConnectedClients.ContainsKey(Fighter.OwnerClientId) &&
+            (double)until.Invoke(null, new object[] { Chef }) == 0,
+            "the host already rejects the disconnected mole's jump while its original body is still spawned");
+        var state = plugin.Assembly.GetType("RatLab.Advanced.Jobs").GetMethod("State").Invoke(null, new object[] { Chef });
+        var cue = (Cue)Convert.ToByte(state.GetType().GetField(nameof(Frame.Cue)).GetValue(state));
+        double boost = (double)state.GetType().GetField(nameof(Frame.BoostUntil)).GetValue(state);
+        Require(cue == Cue.MoleDown && boost == 0,
+            $"the chef frame must close the jump as soon as the mole disconnects (cue={cue}, boost={boost})");
+        plugin.GetMethod("Refresh", hidden).Invoke(null, null);
+        var closed = Snapshot(Chef);
+        var frame = DecodeSnapshot(closed);
+        Require(closed != open && frame.Cue == Cue.MoleDown && frame.BoostUntil == 0,
+            "the first broadcast after a mole disconnect reaches the guest chef with the jump closed before the next tick");
+        int sent = Bus.Sent.Count;
+        RequestShepherd(Chef.OwnerClientId);
+        Require(Effects(sent, EffectKind.ShepherdJump).Length == 0,
+            "the host rejects a jump already in flight when the mole disconnects");
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, closed);
+            PressShift();
+            Require(messages.Sent.Count == 0 && Chef.Teleports == 0,
+                "the guest cannot request the old jump after receiving the vacancy");
+        }, open);
     }
 
     private static void CheckJumpExpiry()

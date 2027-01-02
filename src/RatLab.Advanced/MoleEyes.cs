@@ -19,7 +19,16 @@ internal static class MoleEyes
     {
         if (signal.Code != Report || signal.Player is not RatController rat || !Alive(rat))
             return;
-        double until = signal.Read<double>();
+        double until;
+        try
+        {
+            until = signal.Read<double>();
+        }
+        catch (System.InvalidOperationException)
+        {
+            // 截止时间的字节数不对。只忽略这次红眼，避免整局停用内鬼的报点输入。
+            return;
+        }
         if (!(until > rat.NetworkManager.ServerTime.Time && until < double.PositiveInfinity))
             return;
 

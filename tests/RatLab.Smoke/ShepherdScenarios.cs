@@ -889,11 +889,12 @@ internal static partial class Scenarios
         Require(Last(Runner).Wait == 43 && Last(Runner).Cooldown == 43 && Runner.HungerAmountVar.Value == .5f,
             "a multi-target report pays once and uses the interpolated eight-rat cooldown");
         Fighter.CharacterController.transform.position = new Vector3(25);
+        int cooldownDenials = UiProbe.Denials;
         InputController.instance.taunt = true;
         Draw();
         Require(Effects(before, EffectKind.Echo).Length == 2 && Effects(before, EffectKind.Echo)[0].Cast.X == 1 &&
-            marks.Count == 2 && marks[0].X == 1,
-            "a retry cannot refresh the fixed positions during cooldown");
+            marks.Count == 2 && marks[0].X == 1 && UiProbe.Denials == cooldownDenials + 1,
+            "a retry during cooldown gives the host mole one denial and leaves the original positions intact");
         Runner.HungerAmountVar.Value = .001f;
         Fighter.HungerAmountVar.Value = .5f;
         Tick(Time.time + .5f);
@@ -1372,6 +1373,10 @@ internal static partial class Scenarios
         Recruit(Runner);
         var recipient = Runner;
         var snapshot = Snapshot(recipient);
+        Bus.Inject(recipient.OwnerClientId, ReportPacket(new MoleView { Actor = recipient.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
+        Tick(Time.time + Last(recipient).Wait - .125f);
+        var cooling = Snapshot(recipient);
+        Require(Decode<Frame>(cooling).Wait == .125f, "the host reports the final eighth of a second of cooldown");
         AsGuest(recipient, messages =>
         {
             var state = Decode<Frame>(UiProbe.LocalFrame);
@@ -1386,6 +1391,19 @@ internal static partial class Scenarios
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
                 "the guest sends only its own camera request with signed pitch");
+            messages.Inject(0, cooling);
+            int denials = UiProbe.Denials;
+            InputController.instance.taunt = true;
+            Draw();
+            Require(messages.Sent.Count == 1 && UiProbe.Denials == denials + 1,
+                "a press during cooldown should be denied locally " +
+                $"(extra reports={messages.Sent.Skip(1).Count(m => Is<MoleView>(m.Bytes))}, denials={UiProbe.Denials - denials})");
+            Tick(Time.time + .125f);
+            recipient.HungerAmountVar.Value = .49f;
+            InputController.instance.taunt = true;
+            Draw();
+            Require(messages.Sent.Count == 2 && Is<MoleView>(messages.Sent[1].Bytes) && UiProbe.Denials == denials + 1,
+                "at the deadline the guest asks the host to decide the report even if locally hungry");
             GameCamera.instance.Cam.transform.eulerAngles = default;
             Game.EndGame(GameResult.RatsCompletedGoals);
             CheckMoleBoard(false, recipient.OwnerClientId);

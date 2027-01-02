@@ -42,7 +42,9 @@ internal sealed class MoleRoleView : RoleView
 {
     protected override bool OnPress(ref NetworkObject target)
     {
-        if (Rat is { } rat && MoleVision.TryRead(rat, out var view))
+        if (Wait > 0f)
+            NativeHud.Denied();
+        else if (Rat is { } rat && MoleVision.TryRead(rat, out var view))
             Session.RequestReport(view);
         return false;
     }

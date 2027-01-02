@@ -328,6 +328,9 @@ internal static partial class Jobs
         }
         ChefSkills.Write(player, ref result);
         RoleRuntime.Write(id, ref result);
+        // 内鬼断线后，职业计时器要到下一帧才收起。期间发给牧羊人的状态也按此刻的传送资格计算。
+        if (result.Style == ChefStyle.Shepherd && player is ChefController shepherd)
+            result.BoostUntil = ShepherdJump.Until(shepherd);
         // 新内鬼继承的是剩余时间。冷却条的满刻度仍按本局完整的报点间隔计算。
         if (result.Job == Job.Mole)
             result.Cooldown = Shepherd.ReportDuration;

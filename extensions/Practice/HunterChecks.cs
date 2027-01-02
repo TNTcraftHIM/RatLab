@@ -700,6 +700,11 @@ internal static partial class RoomChecks
             Session.LastReport.Count == 0 && !Shepherd.CanJump(chef));
         yield return null;
         Check("refusing a ping leaves the original eye material alone", eyes && EyeMaterial(mole) == eyes);
+        // 红眼通知缺失截止时间时，只丢掉这条。下一次真实按键和红眼仍应生效。
+        var reporter = Plugin.Seat(mole);
+        RoleRuntime.View.Signal(RoleRuntime.Of(Job.Mole).Key, reporter, MoleEyes.Report, System.Array.Empty<byte>(), reporter);
+        Check("a truncated eye signal leaves the mole view usable",
+            EyeMaterial(mole) == eyes && RoleRuntime.View.BlockedBy == "mole.hungry");
         mole.HungerAmountVar.Value = .5f;
         // 先让内鬼拿上真奶酪。传送后继续用同一块测试进食和报点冷却。
         Room.HunterY();

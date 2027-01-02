@@ -179,7 +179,11 @@ class LanguageTables(unittest.TestCase):
         self.assertTrue(ROLES)
         for path, (name, code) in ROLE_TABLES.items():
             with self.subTest(file=path.relative_to(ROOT)):
-                keys = check_table(path.read_text(encoding="utf-8-sig"), ROLE_NAMES[path])
+                text = path.read_text(encoding="utf-8-sig")
+                keys = check_table(text, ROLE_NAMES[path])
+                if name == "mole":
+                    # The inherited placeholder displays the shared chef value, not the ping timer.
+                    self.assertNotIn("{cooldown}", text, "The Mole's ping interval is set under Shepherd.")
                 needed = {name} | {f"{name}.{number}" for number in role_numbers(code)}
                 if "Passive = true" not in code:
                     needed.add(name + ".use")
