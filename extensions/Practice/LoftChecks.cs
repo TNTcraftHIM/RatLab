@@ -102,10 +102,13 @@ internal static partial class RoomChecks
         float stepped = Time.fixedTime;
         yield return March(chef, At(7.3f, floor, NativeLoft.Drop.z), .3f, stop: false);
         yield return March(chef, At(8.75f, 0, NativeLoft.Drop.z), .12f, limit: 3f);
-        while (Time.fixedTime - stepped < 8f && (!chef.CharacterController.isGrounded || chef.CharacterController.bounds.min.y > .2f))
+        for (int still = 0; still < 10 && Time.fixedTime - stepped < 6f; still = chef.CharacterController.isGrounded ? still + 1 : 0)
             yield return tick;
         var landed = chef.CharacterController.bounds;
-        Check($"loft chef steps off the gap and lands in {Time.fixedTime - stepped:F2}s from the middle of the south room, at {landed.center:F2} feet {landed.min.y:F2}", landed.min.y < .2f && chef.CanControlCharacter());
+        Check($"loft chef steps off the gap and lands in {Time.fixedTime - stepped:F2}s from the middle of the south room, at {landed.center:F2} feet {landed.min.y:F2}", landed.min.y < .6f && chef.CanControlCharacter());
+        // 节日主题落点旁边有个小礼物，落在上面也要走得开。
+        yield return March(chef, At(8.3f, 0, -2.2f));
+        Check($"loft chef walks on after landing, feet {chef.CharacterController.bounds.min.y:F2}", arrived && chef.CharacterController.bounds.min.y < .2f);
         var passenger = Exercises.Mice[1];
         var grip = passenger.GetComponentInChildren<RatPickupInteractable>(true);
         ReorderPosition(chef, At(7f, 0, 5.8f), Vector3.back);
