@@ -18,8 +18,9 @@ else:
 
 
 def fixture_readme(name):
-    platform, suffix = {"NEXUS.md": ("Nexus Mods", "Nexus"), "README.md": ("Thunderstore", "Thunderstore")}[name]
-    return (f"# Rat Lab · {platform}\n\n"
+    marker, suffix = {"NEXUS.md": ("# Rat Lab · Nexus Mods", "Nexus"),
+                      "README.md": ("<!-- Rat Lab · Thunderstore -->", "Thunderstore")}[name]
+    return (f"{marker}\n\n"
             f"Rat Lab {package.RELEASE} · Plugins {package.VERSION} · RatLab-{package.RELEASE}-{suffix}.zip\n"
             "Install BepInEx 5.4.23.5 x64 first. Use BepInEx/plugins.")
 
@@ -43,21 +44,28 @@ class PlatformAssets(unittest.TestCase):
     def test_platform_name_and_archive_must_agree(self):
         for name, other in (("NEXUS.md", "README.md"), ("README.md", "NEXUS.md")):
             good = fixture_readme(name)
-            title, body = good.split("\n", 1)
+            marker, body = good.split("\n", 1)
             wrong = fixture_readme(other)
+            other_marker, other_body = wrong.split("\n", 1)
             self.read(name, good)
             self.read(name, "\ufeff" + good.replace("\n", "\r\n").replace("BepInEx/plugins", "BepInEx\\plugins"))
-            for bad in (wrong, "\n" + good, title + " preview\n" + body, "## " + good[2:],
-                        title + "\n" + wrong.split("\n", 1)[1], good + "\n" + wrong,
+            for bad in (wrong, "\n" + good, marker + " preview\n" + body, "#" + good,
+                        other_marker + "\n" + body, marker + "\n" + other_body, good + "\n" + wrong,
                         good.replace(f"RatLab-{package.RELEASE}-", "RatLab-v0-")):
                 with self.subTest(name=name, text=bad), self.assertRaises(ValueError):
                     self.read(name, bad)
 
+    def test_thunderstore_page_leaves_the_title_to_the_site(self):
+        loader = package.PROPS.findtext(".//BepInExVersion")
+        text = platforms.readme("README.md", loader).decode("utf-8-sig")
+        for line in text.splitlines():
+            self.assertNotRegex(line, r"^# +Rat Lab\b")
+
     def test_rat_lab_release_labels_must_agree_with_the_archive(self):
         for name, version, stale in (("NEXUS.md", "0.0.57", "v56"), ("README.md", "1.0.0", "v57")):
             release, _ = package.release_identity(version)
-            heading, archive = platforms.README_TARGETS[name]
-            target = (heading, archive.replace(package.RELEASE, release))
+            marker, archive = platforms.README_TARGETS[name]
+            target = (marker, archive.replace(package.RELEASE, release))
             with patch.multiple(package, RELEASE=release, VERSION=version), patch.dict(
                     platforms.README_TARGETS, {name: target}):
                 good = fixture_readme(name) + "\nBepInEx v5.4.23.5"

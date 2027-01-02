@@ -6,7 +6,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 按[维护手册](maintenance.md#分层验证)对同一提交的 Release 程序集运行 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs)。它逐个核对四个核心插件的补丁注册、原版签名和外部成员引用，并输出本次构建的计数。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。地图插件另见[地图扩展接入点](#地图扩展接入点)。
 
-开发版（未发布）按 `ContractCheck` 预期共 174 次注册，API 9 次、Config 0 次、QoL 12 次、Advanced 153 次。
+1.0.1 候选版按 `ContractCheck` 预期共 174 次注册，API 9 次、Config 0 次、QoL 12 次、Advanced 153 次。
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
@@ -125,7 +125,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | FootstepPlayer.PlaySound | 前 | 隐行者完全隐身或追猎中笼内至少三只鼠时，拦截真人脚步和同一回调中的震动。渐隐、渐显保留正常脚步，另播两声、三声定位铃，不额外震动 |
 | Advanced | RatController.PlayFootstepSound | 前 | [QuietStep.PlayFootstep](../src/RatLab.Advanced/QuietStep.cs) 在各端按同步速度跳过幽影静步的脚步声。落地和跳跃声照常 |
 | Advanced | MusicPlayer.Update | 指令插入 | 守望者和机器厨师都能触发近身音乐，按两者中较近的一方计算距离。隐行者仅完全隐身时屏蔽心跳、接近音乐，开始显形即恢复。追猎三档也屏蔽心跳和接近音乐，正常进出静音状态时播放原版铃音 |
-| Advanced | InteractElement.UpdateText | 前 | [NativeHud.KeepAction](../src/RatLab.Advanced/NativeHud.cs) 只在同一技能行的动作、按键、覆盖词及文字都没变时跳过原版回写。换语言、换设备或交互行改作他用时交回原版。临时观战收起嘲讽和表情。披物时收起交互和表情，保留嘲讽键放下物品。两者均可说话。开发版（未发布）给[内鬼](architecture.md#牧羊人和内鬼)的 `ShowTodo` 行换用 `label_floorplan`，原按键仍可开地图 |
+| Advanced | InteractElement.UpdateText | 前 | [NativeHud.KeepAction](../src/RatLab.Advanced/NativeHud.cs) 只在同一技能行的动作、按键、覆盖词及文字都没变时跳过原版回写。换语言、换设备或交互行改作他用时交回原版。临时观战收起嘲讽和表情。披物时收起交互和表情，保留嘲讽键放下物品。两者均可说话。1.0.1 给[内鬼](architecture.md#牧羊人和内鬼)的 `ShowTodo` 行换用 `label_floorplan`，原按键仍可开地图 |
 | Advanced | RatAnimation.LateUpdate | 指令替换 | 离体身体播放死亡姿势。被抱时沿用抱持动作，不写真实死亡状态 |
 | Advanced | GoalExtensions.GetGoalLocation | 后 | [Restaurant](../src/RatLab.Advanced/Restaurant.Hints.cs) 按已揭晓的摆位返回原版 `Location`。配货间铃位仍返回 `BackOffice`，本机房名由地点行另取 |
 | Advanced | PlanElement.GetGoalText | 后 | 补充安眠药、录像带和便利贴的起点。跨房后去掉题名中写死的旧地点，带地点的铃铛题名查询 `AlternateStation` |
@@ -214,7 +214,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 - [赌徒](../src/RatLab.Advanced/Gamble.cs)用原身体和原版语音。房主与当事客机按同一[场地](../src/RatLab.Advanced/BowlStage.cs)定位。[三个碗](../src/RatLab.Advanced/BowlProps.Scene.cs)由房主从已登记的 `bowl` 网络预制体生成。复核揭对后先放下碗，再次按交互键才可抓鼠。只有 `HeldRat` 和 `HeldByVar` 一致才算抓住。
 
-- [枪手](../src/RatLab.Advanced/Duel.cs)限同版上报齐全的真人单厨职业局。确定流派后，房主只尝试一次，把餐厅现有的无主枪交给空手厨师。原枪初始空膛，若已装弹则保留。用空枪和装弹枪分别复测。开发版（未发布）另查[主动召回](protocol.md#枪手召回)时的原版 `Drop` 和 `PickupServerRpc`。幽灵持枪可取回，活鼠持枪时不能夺走。手动拿起、放下及餐厅射击仍走原版。
+- [枪手](../src/RatLab.Advanced/Duel.cs)限同版上报齐全的真人单厨职业局。确定流派后，房主只尝试一次，把餐厅现有的无主枪交给空手厨师。原枪初始空膛，若已装弹则保留。用空枪和装弹枪分别复测。1.0.1 另查[主动召回](protocol.md#枪手召回)时的原版 `Drop` 和 `PickupServerRpc`。幽灵持枪可取回，活鼠持枪时不能夺走。手动拿起、放下及餐厅射击仍走原版。
 - 客机枪手持有本场原枪、请求有效且未超时、射线起点在决斗房内时，本地播放枪口闪光、弹线、震屏和枪声。两份[决斗状态](../src/RatLab.Advanced/DuelView.cs)之间只播一次。即使房主拒绝这枪，下份状态余弹未变，仍可重试。核对连续点击、末枪回传晚于结果，以及回餐厅后的第一枪。
 - [瞄准判定](../src/RatLab.Advanced/DuelAim.cs)读取实际视点和准星方向。`Select` 先用 `Hit` 查准星正中，没有鼠时才从沾到瞄准范围的 `GunHitbox` 里挑离中线最近的一只。每个备选再沿视线核对实际遮挡。房主用 `Resolve` 只复核原目标，失效时不改选。决斗弹和房主复核共用 `Reaches`，只换粗细，数值在 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs)。放逐者找落点另用 [ExileAim](../src/RatLab.Advanced/ExileAim.cs)，见[放逐者](design.md#放逐者)。
 - [激光瞄准器](../src/RatLab.Advanced/DuelMark.cs)的线、红点和鼠身上的圈只在枪手按住技能键时在本机画和响，不发网络。线从原版枪的 `GunFront` 画起，材质复制自厨师手电的 `FlashlightLightOff`。选中和落空两声取原版电线谜题的 `event:/Interactions/CableZap/Success` 和 `event:/Interactions/CableZap/Fail`（待试听），落空的烟用 [WarpFx.Puff](../src/RatLab.Advanced/WarpFx.cs)。换局时由 [FieldEffects](../src/RatLab.Advanced/FieldEffects.cs) 拆掉。
@@ -232,11 +232,11 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 - 换场或恢复原位时调用 `GameScreen.InitializePlanElements` 重建任务卡，再用 `UpdateTodo` 刷新简短提示。换局时应分别核对两处文字，确认同一任务未沿用上局房间名。
 - `CharacterController` 在物理子对象上。厨师听声、换位和侦察任务测距取 `CharacterController.transform.position`。假鼠起点使用 `AllVisuals.position` 并按地面高度校正。[同组假鼠](../src/RatLab.Advanced/DecoyGroup.cs)共用真鼠姿态，各自检查地面与障碍，确认横移、转头和起跳时外观保持直立。
-- [任务锁定](../src/RatLab.Advanced/GoalLock.cs)与[提示](../src/RatLab.Advanced/NativeHud.cs)共用服务器截止时间。起始通知按局次和截止时间去重，左上角显示倒计时。`GoalLock.Hint` 在原版重绘后替换受限目标的交互行。开发版（未发布）还为内鬼隐藏近身任务计数，暂停提示优先。独立开门、饮用、松开读条和放下手中物品不应被错误覆盖。
+- [任务锁定](../src/RatLab.Advanced/GoalLock.cs)与[提示](../src/RatLab.Advanced/NativeHud.cs)共用服务器截止时间。起始通知按局次和截止时间去重，左上角显示倒计时。`GoalLock.Hint` 在原版重绘后替换受限目标的交互行。1.0.1 还为内鬼隐藏近身任务计数，暂停提示优先。独立开门、饮用、松开读条和放下手中物品不应被错误覆盖。
 - [敲锅听声](../src/RatLab.Advanced/Listening.cs)首声起手记录身体编号，预警结束后默认监听 2.5 秒，按 `IsGroundedVar`、同步水平速度和能否探测逐鼠取第一次命中的位置。第二声沿用首声命中名单，重新检查能否探测。定身在[移动补丁](../src/RatLab.Advanced/Movement.cs)读取本人的 `Cue.Rooted` 和 `CueUntil`。游戏更新时，确认原版调用 `GetMove` 后仍检查控制权，并核对 `Update` 写入、`FixedUpdate` 读取的两个跳跃字段。
 - `SprintAmountVar`、`IsSprintingVar`、`RatStateVar` 以及实际移动由拥有者控制。`HeldByVar` 和 `HeldRatVar` 的写入由房主执行。技能沿用 F 嘲讽，默认手柄为方向键右。被抱时能发出嘲讽，眩晕时不能。
 - [毒饵警报](../src/RatLab.Advanced/PoisonAlarm.cs)默认开启，只在职业局开局读取。原版拾取先写 `HeldBy` 和 `HeldObject`，再转移所有权并调用 `PickupClientRpc`。房主在后缀记录已触发的食物，放下再捡、转手和重新下药都不重复报警。厨师本人收到 `PoisonAlarm` 后，用本地 `GameScreen.ShowAlertMessage` 播放警报并标出固定位置。另查鼠端无收件、旧身体和迟到事件不显示。
-- [被抱挣扎](../src/RatLab.Advanced/Tug.cs)沿用原版嘲讽。房主先判定换位，未换位时每两次有效按键才向当前厨师发一次拉扯。复核右下角 `Taunt` 行和中央 `GameScreen.StatusBar`。开发版（未发布）对照普通挣扎的两键进度和格斗家挣脱的累计进度。已有交互时不覆盖原生读条。
+- [被抱挣扎](../src/RatLab.Advanced/Tug.cs)沿用原版嘲讽。房主先判定换位，未换位时每两次有效按键才向当前厨师发一次拉扯。复核右下角 `Taunt` 行和中央 `GameScreen.StatusBar`。1.0.1 对照普通挣扎的两键进度和格斗家挣脱的累计进度。已有交互时不覆盖原生读条。
 - [追猎](../src/RatLab.Advanced/Hunt.cs)的时段和关押数由房主裁定。发动前只在写追猎者的职业帧时取数预览，发动时重新核对。追猎中实时更新关押数，计算足迹、加速和加耗时最多算 3 只。房主按 `RatController.Update` 的 `deltaTime / HungerTimeVar` 追加笼外鼠的饱食消耗。鼠的拥有者按原生冲刺前后的体力差补扣。受伤再加原生冲刺支出的 15%。冷却减免只看起手时的关押数，静音用当前关押数，见[档位表](protocol.md#追猎加成)。追猎额外消耗排除内鬼。追猎者与牧羊人不会同局。
 - [足迹](../src/RatLab.Advanced/TrailView.cs)由厨师本机按同步到的落地轨迹绘制。空手靠近可见脚印，优先选 2.6 米内准星附近的印，其次选 1.4 米内最近的印。出现提示后按原版交互键，`Hunt.Draw` 复核遮挡和[脚印所属身体](../src/RatLab.Advanced/HuntSource.cs)。实测对照原版交互优先、平视循迹、隔墙选印、两鼠交错、报点截止与队友出笼后的加速和消耗。
 - [中夹](../src/RatLab.Advanced/TrapSnare.cs)与复位共用 `CheckCollider` 和 `CheckLayerMask`，触发查询会把范围扩到整块夹板。`RatEatable.FoodAmount > 0` 的食物不压夹，香烟的值为负，仍可骗夹。原版 `Mousetrap.Update` 继续处理命中标记、警报、眩晕和记分。复位只影响地上的原夹。
@@ -271,16 +271,16 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 ## 不另打补丁的路径
 
-- [塔罗师](../src/RatLab.Advanced/Tarot.cs)用 [`Press`](protocol.md#塔罗师抽牌) 发送按键时刻，生前附受牌鼠身体号。开发版（未发布）代抽须准星射线命中鼠身 `GunHitbox` 且满足[贴身距离](architecture.md#交互距离)。只擦到 `GrabSize` 或正在做表情时自抽。近处目标失效时取消。高塔确认放物成功后才用 `ShowAlertClientRpc` 报点，放物失败且抽牌双方仍有效时按剩余牌率补抽。死神先放物并复核身体，随后调用原版 `KillMeServerRpc`。
+- [塔罗师](../src/RatLab.Advanced/Tarot.cs)用 [`Press`](protocol.md#塔罗师抽牌) 发送按键时刻，生前附受牌鼠身体号。1.0.1 代抽须准星射线命中鼠身 `GunHitbox` 且满足[贴身距离](architecture.md#交互距离)。只擦到 `GrabSize` 或正在做表情时自抽。近处目标失效时取消。高塔确认放物成功后才用 `ShowAlertClientRpc` 报点，放物失败且抽牌双方仍有效时按剩余牌率补抽。死神先放物并复核身体，随后调用原版 `KillMeServerRpc`。
 - [天使](../src/RatLab.Advanced/TarotAngel.cs)复用 `GameManager.ReviveGhostRatServerRpc`。核对物品松开、原幽灵退场、同一玩家在幽灵位置控制一只新鼠，法阵次数不变。普通抽牌无合格队友时补抽。首死翻牌的天使只复活该幽灵本人，不找队友，不补抽。
 - [倒吊人和教皇](../src/RatLab.Advanced/TarotCage.cs)分别核对移动和开门。前者走 `MoveToCageClientRpc`，后者要求笼内有鼠且门关闭，受牌鼠可以在笼外。开门时结束旧读条、清除 `FillAmountVar`，设置 `openTimer`、`IsOpenVar` 并调用 `PlayCageOpenSoundClientRpc`，不发手动救援分。
 - [世界牌](../src/RatLab.Advanced/TarotGoal.cs)只在没有待结算的自然完成项时调用一次原版 `CheckWinConditions`。检查扣星、署名、任务锁定和末星结束，随后常规机关查询应恢复。另查[恶魔和星星的落点](../src/RatLab.Advanced/TarotLanding.cs)受阻、两鼠都在笼内时换位不成立。
 - [决斗房](../src/RatLab.Advanced/DuelStage.cs)由每端在本机构建，复用餐厅网格和材质。[暂离牌](../src/RatLab.Advanced/AwayModel.cs)只取餐厅地滑牌和厨师帽的网格与材质，不带碰撞体或网络身份。立牌和摇晃的磕碰声用原版事件 `event:/Interactions/ObjectBonk`，材质取瓷器。角色仍由本人控制。
 - [双方传送](../src/RatLab.Advanced/DuelView.cs)由各自的拥有端调用原版 `TeleportTo`。厨师还要同步模型和双臂刚体，重设 `leftArmTarget`、`rightArmTarget`。鼠要重设 `startJumpY` 和两项跳跃缓存。另查相机的 `camVelo` 与 `camYaw`。连接关闭时只在本机收回仍存在的身体。核对结果帧、掉线、原局先结束及直接重开时的地点、持物与首帧视角。
-- [传送烟声](../src/RatLab.Advanced/WarpFx.cs)随动作播放。鼠换位或塔罗移动成功后，房主在起点、终点各播放一次。开发版（未发布）的[报点传送](protocol.md#报点传送)由房主在确认落地后另发 `Signal`，厨师端不重播。个人传送由拥有端在角色实际到位后播放。猜碗房内不播传送效果，只在餐厅一端播放。起终点相同则跳过。同帧两点相距不足 1 米时保留两团烟，传送音效只响一次。
+- [传送烟声](../src/RatLab.Advanced/WarpFx.cs)随动作播放。鼠换位或塔罗移动成功后，房主在起点、终点各播放一次。1.0.1 的[报点传送](protocol.md#报点传送)由房主在确认落地后另发 `Signal`，厨师端不重播。个人传送由拥有端在角色实际到位后播放。猜碗房内不播传送效果，只在餐厅一端播放。起终点相同则跳过。同帧两点相距不足 1 米时保留两团烟，传送音效只响一次。
 
-- [牧羊人](../src/RatLab.Advanced/Shepherd.cs)策反时检查双方持有关系，保留原版抱持和放手计时，厨师按使用键放下新内鬼。内鬼沿用本人的鼠身体和控制权。内鬼照常挨饿，送笼按实际次数加耗。开发版（未发布）只在原内鬼确认死亡或掉线后允许[再策反](protocol.md#重新策反)。旧传送机会关闭，报点冷却继续。复活后核对玩家编号与新身体。
-- [内鬼报点](../src/RatLab.Advanced/MoleVision.cs)按 F 提交[身体编号与镜头参数](protocol.md#moleview)。房主还原镜头，检查镜头路径、画幅、可见点与遮挡。套身中的鼠只按实际行动的本体判定。开发版（未发布）若看不到合格目标就报内鬼自身位置。发出报点时计冷却并扣一次饱食度。每个位置分别向牧羊人单发 `Echo`，向内鬼本人单发 `MoleMark`。
+- [牧羊人](../src/RatLab.Advanced/Shepherd.cs)策反时检查双方持有关系，保留原版抱持和放手计时，厨师按使用键放下新内鬼。内鬼沿用本人的鼠身体和控制权。内鬼照常挨饿，送笼按实际次数加耗。1.0.1 只在原内鬼确认死亡或掉线后允许[再策反](protocol.md#重新策反)。旧传送机会关闭，报点冷却继续。复活后核对玩家编号与新身体。
+- [内鬼报点](../src/RatLab.Advanced/MoleVision.cs)按 F 提交[身体编号与镜头参数](protocol.md#moleview)。房主还原镜头，检查镜头路径、画幅、可见点与遮挡。套身中的鼠只按实际行动的本体判定。1.0.1 若看不到合格目标就报内鬼自身位置。发出报点时计冷却并扣一次饱食度。每个位置分别向牧羊人单发 `Echo`，向内鬼本人单发 `MoleMark`。
 - [报点传送](../src/RatLab.Advanced/ShepherdJump.cs)沿用 `BoostUntil` 发送截止时间。房主按请求到达时厨师的位置，依次尝试距离最近的快照，使用[落点检查](../src/RatLab.Advanced/ShepherdLanding.cs)排除障碍和无支撑地面。厨师可以持枪或拿着其他物品传送。用 `PropPickup.Held` 核对双向持有和物权，移动双臂后对仍持有的原物调用 `HardSetPosition`。抱鼠或交互读条期间不传送。复查跨端事件到达、原地换方向、全部受阻后重试与到期回收。
 - [本地相机诊断](../src/RatLab.Config/ViewDiagnostics.cs) 在大厅或对局中每秒采样一次，持续六次异常才记一条 [RatLab.View]。恢复后再记一次。只记录场景、角色数、遮罩和相机距离，不改画面、输入或玩家位置。
 - [机器厨师](../src/RatLab.Advanced/Patrol.cs)由房主驱动，巡逻、追鼠，扣住一只就停步。真人拿物或抱鼠时它仍在活动。[BreathAudio.UpdateWarden](../src/RatLab.Advanced/BreathAudio.cs)保留真人脚步，另在机器厨师脚下播放脚步声，不触发真人震动。侦察轮廓和警觉只认真人。
@@ -339,7 +339,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 双端任务用[记录核对脚本](../tests/RatLab.GoalsPair/Check-PairEvidence.ps1)按场景检查。[消息长度表](../tests/RatLab.LocalPair/Wire.ps1)包含局次和种类。下面是脚本要求，实测结果另见[验证记录](verification.md)。
 
 - [破坏进度](../tests/RatLab.GoalsPair/Check-KickEvidence.ps1)（`Kick`）六局轮换厨师，核对关阀、长按提交、取消、零扣量和已完成任务。对照 `KICK_USE` 和 `KICK_SAMPLE`，按满一次只提交一次，破坏前后的次数与进度相符。
-- [Kitchen](../tests/RatLab.GoalsPair/Check-KitchenEvidence.ps1) 两局换边和换主题。开发版（未发布）简单档应割开两袋面粉、烧掉四个厕纸团。客机当鼠时房主应收到六次操作和一次重放，房主当鼠时本机直调。1.0.0 的对应预期为三袋、四团和七次操作加一次重放。核对交互提示、按下与松开、重复割袋、两次扣星和返厅清理。[探针](../tests/RatLab.GoalsPair/KitchenRound.cs)可临时添加 Unity 输入设备，实体键鼠手感另测。
+- [Kitchen](../tests/RatLab.GoalsPair/Check-KitchenEvidence.ps1) 两局换边和换主题。1.0.1 简单档应割开两袋面粉、烧掉四个厕纸团。客机当鼠时房主应收到六次操作和一次重放，房主当鼠时本机直调。1.0.0 的对应预期为三袋、四团和七次操作加一次重放。核对交互提示、按下与松开、重复割袋、两次扣星和返厅清理。[探针](../tests/RatLab.GoalsPair/KitchenRound.cs)可临时添加 Unity 输入设备，实体键鼠手感另测。
 
 `CheckActionMessages`、`CheckCardActions`、`CheckTarotDraw`、`CheckPrivateBowls` 与 `CheckBowlRoom` 核对[消息布局](../src/RatLab.Advanced/Rules/CardMessages.cs)、抽牌、猜碗收件人及原版进出碗和抓取入口。另查[塔罗收发](../tests/RatLab.Tests/Transport/CardSessionTests.cs)、[猜碗收发](../tests/RatLab.Tests/Transport/GambleSessionTests.cs)和[阶段边界](../tests/RatLab.Tests/GambleRulesTests.cs)。实际时序和操作见[三端检查](maintenance.md#三端检查)。
 

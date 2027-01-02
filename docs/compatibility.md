@@ -2,7 +2,7 @@
 
 哪些东西改了会影响别的版本，想改的时候怎么做。消息布局看[协议](protocol.md)，接口用法看[公共 API](api.md)。
 
-模组玩法[要求全员同版](decisions.md#联机和规则)。下列跨版本兼容规则从[首个公开版](decisions.md#发布和权限)起生效。v1.0.0 的公开接口以本次首发包为准。已测范围见[验证记录](verification.md)，待测项见[项目状态](status.md)。
+模组玩法[要求全员同版](decisions.md#联机和规则)。下列跨版本兼容规则从[首个公开版](decisions.md#发布和权限)起生效。公开接口以首发包 v1.0.0 为兼容基准。已测范围见[验证记录](verification.md)，待测项见[项目状态](status.md)。
 
 ## 哪些会被别的版本读到
 
@@ -112,7 +112,7 @@
 | 4 | 大厅测试和生命周期场景核对先查核心、再查玩法，提示写出是谁 | 无 |
 | 5 | 无 | 只能发布时人工核对 |
 | 6 | 成品检查固定断线英文和收发两端的比较。[三端探针](../tests/RatLab.LocalTrio/README.md#中途加入)核对弹窗和返厅再入 | 同批跨电脑复核 |
-| 7 | 按[设置清单](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)核对开发版（未发布）五个插件的 134 个键，Rooms 只绑定 `Mode`、`Room`、`Screen`。[房型检查](../extensions/RatLab.Rooms/tests/Program.cs)核对配置、房型和布局的映射 | 用旧配置复核升级和重载 |
+| 7 | 按[设置清单](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)核对 1.0.1 候选版五个插件的 134 个键，Rooms 只绑定 `Mode`、`Room`、`Screen`。[房型检查](../extensions/RatLab.Rooms/tests/Program.cs)核对配置、房型和布局的映射 | 用旧配置复核升级和重载 |
 | 8 | 旧版布局文件的读写与导入测试随插件退役 | 历史结果按原批次保留 |
 | 9 | [公开接口检查](../tests/RatLab.ContractCheck/PublicApi.cs)对比`RatLab.API` 的真实成员，包含枚举值、可选参数和给已发布接口新增的必需成员。成品检查另查其余四个插件类没有公开 | 发布后保留上一版第三方 DLL 实测 |
 | 10 | 成品检查固定五个插件的 GUID，打包脚本固定 DLL 文件名 | 无 |

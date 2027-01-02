@@ -235,7 +235,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
   ~~~
 - `OnPress` 在自己按下的那一刻调，`OnAim` 等松开的是松开的那一刻。用来当场放画面和声音，比如枪手松开时收紧的圈。只在这一下会发给房主时才调，情形不允许或还在冷却就不调，`OwnCooldown` 的职业冷却中也调。`Blocked` 有原因时照样调。它可以换掉 `Target`，比如不想提前亮轮廓的就在这里才选。返回 `false` 就不发，开局三选一也不会因此选定。它出错时这一下照常发出去。
 - 技能条先看情形，再看冷却，最后看 `Blocked`。`Wait` 大于 0 就是灰色加倒计时，`OwnCooldown` 的职业也一样。`Blocked` 有原因时，原因写在上面一行，右侧先写 `Status`，没有才写「不能用」。生效中不看 `Blocked`，只写还剩多久，`OwnCooldown` 的职业除外，它们生效中还能再按。
-- `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个，跳过 `Away` 的人。夹角从镜头量，距离从自己的身体量。开发版（未发布）的[塔罗师代抽](protocol.md#塔罗师抽牌)直接检查鼠身命中，不用 `Nearest`。
+- `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个，跳过 `Away` 的人。夹角从镜头量，距离从自己的身体量。1.0.1 的[塔罗师代抽](protocol.md#塔罗师抽牌)直接检查鼠身命中，不用 `Nearest`。
 - `Send` 给按键以外的操作用，比如枪手开枪、内鬼报点时的镜头。内容由作者在 `OnReceive` 里核对。
 
 **不公开的部分。** 局次编号、连接收发、抽签过程、别人抽到了什么、技能条的坐标和颜色都不公开。缺入口就发 Issue。以后加一个成员不会弄坏已有的插件，删一个会。
@@ -277,7 +277,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 | `Carrying` | 叼着东西，或厨师抱着鼠、拿着东西 | 不挡 | 挡 |
 | `Airborne` | 离地 | 不挡 | 不挡 |
 
-**开发版（未发布）。** 内置[塔罗师](../src/RatLab.Advanced/Rats/TarotReader.cs)实现内部接口 `IGhostCooldown`，由 [RoleRun](../src/RatLab.Advanced/Roles/RoleRun.cs) 为首死幽灵单独计时。只有它能在冷却后重试。外部职业和通灵师仍用上表的默认规则。
+**1.0.1 的首死翻牌。** 内置[塔罗师](../src/RatLab.Advanced/Rats/TarotReader.cs)实现内部接口 `IGhostCooldown`，由 [RoleRun](../src/RatLab.Advanced/Roles/RoleRun.cs) 为首死幽灵单独计时。只有它能在冷却后重试。外部职业和通灵师仍用上表的默认规则。
 
 昏迷和 `Away` 时谁都放不了，不用声明。放开和多挡分成两个字段，写其中一个不会把默认的冲掉。
 

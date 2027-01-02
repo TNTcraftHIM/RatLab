@@ -1,6 +1,6 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。五星好评：「餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。」—— 老鼠们"></p>
+<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab ★★★★★「餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。」—— 老鼠们"></p>
 
 # Rat Lab
 
@@ -8,9 +8,11 @@
 
 老鼠能劈雷、能灵魂出窍，还能替队友算命再把人坑了。厨师能拔枪、能派机器人，还能猜你躲在哪只碗下。餐厅会沉、会失重、会翻到天花板上。
 
-一起玩的人都要装，版本要一样。
+和朋友开私人对抗房，选一位真人当厨师。一起玩的人都要装同一版。
 
-**[免费下载](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [怎么装](#怎么开始) · [19 个职业](docs/guide/roles.zh-CN.md) · [地图](docs/guide/maps.zh-CN.md)
+**[下载正式版](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [怎么装](#怎么开始) · [19 个职业](docs/guide/roles.zh-CN.md) · [地图](docs/guide/maps.zh-CN.md)
+
+**v1.0.1 还是候选版，公开下载的是 v1.0.0。** 候选版里，一只真鼠带着五只假鼠，转弯时三只往左、三只往右。关进笼子也能碰运气钻缝。做任务时，下一步要拿的东西会有描边。[查看这次更新](release/GITHUB.md)
 
 ## 全新老鼠
 
@@ -31,7 +33,7 @@
 
 > ★★★★★「服务周到，厨师追了我一整晚。」
 
-开局从 3 种流派里挑一种。
+开局从最多 3 种流派里挑一种。
 
 <!-- chef-wall:start 由 guide/handbook.py 生成，要改文字去词表 -->
 
@@ -62,31 +64,29 @@
 <tr><td width="33%" valign="top"><img src="release/shots/task/flour.webp" width="480" height="270" alt="割面粉袋"><br><b>割面粉袋</b><br>进去三种颜色，出来一种。</td><td width="33%" valign="top"><img src="release/shots/task/paper.webp" width="480" height="270" alt="抽纸"><br><b>抽纸</b><br>二十张。一张一张抽。</td><td width="33%" valign="top"><img src="release/shots/task/sabotage.webp" width="480" height="270" alt="破坏进度"><br><b>破坏进度</b><br>你拧开，他关上。</td></tr>
 </table>
 
-还有五项：同时开两台微波炉，堵上男女厕，偷走戒指和预订牌，熄灭蜡烛再点回来，把厕纸团凑到蜡烛上烧掉。
+还能同时开两台微波炉，用厕纸团堵住男女厕马桶，把戒指和预订牌一起偷回窝，吹灭蜡烛再点回来，或用火烧掉厕纸团。有些任务，厨师还能把进度扣回去。
 
 ## 怎么开始
 
-**所有人都要装，而且要装同一个版本。**
+**全员一起更新。** [GitHub](https://github.com/TNTcraftHIM/RatLab/releases/latest)、[Nexus Mods](https://www.nexusmods.com/ratgame/mods/10) 和 [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) 三站都是插件包，不含加载器，任选一份。用管理器安装的，在原配置档里更新，跳过手动安装。
 
-已经装过模组或加载器的，先看[更新说明](docs/install.md#排查停用与回退)。手动升级前先退出游戏，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份。用过六插件试玩包的，也要移走 `RatLab.MapLoader.dll`。再换上同一份包里的五个 DLL，每个只留一份。
+**从 1.0.0 手动升级**　先退出游戏，把 `BepInEx/config/` 下的 `ratlab.*.cfg` 备份一份，原文件留在原处。把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外备份。用过试玩包的，也要移走旧的 `RatLab.MapLoader.dll`。保留加载器和其他模组。
 
 1. 退出游戏。先装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，把 `BepInEx_win_x64_5.4.23.5.zip` 解压到 `Rat Game.exe` 所在目录。已有同版加载器可跳过这一步。
-2. 从[最新的 Release](https://github.com/TNTcraftHIM/RatLab/releases/latest) 下载 `RatLab-v1.0.0.zip`，解压到同一目录，合并 `BepInEx/` 文件夹。包内只有 `BepInEx/plugins/` 下的五个 DLL 和根目录的 `LICENSE`，不含加载器。
-3. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，中途进不来。进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
+2. 手装 GitHub 插件包时，解压到 `Rat Game.exe` 所在目录，合并 `BepInEx/` 文件夹。试候选版用 `RatLab-v1.0.1.zip`。`BepInEx/plugins/` 和子目录里的五个 Rat Lab DLL 各留一份。
+3. 一个人开 **Versus** 餐厅房，选一位真人当厨师。等大家到齐再开，模组局中途进不来。在大厅按 **F8 → 玩家**，逐个点名字，确认每个人的 API、Config、QoL、Advanced 和 Rooms 都是同一版。
 4. 开局。屏幕上方会告诉你这局的职业和按键，老鼠按住 **Tab** 看任务。想改规则，房主在大厅按 **F8**。
 
-更新、卸载和排错都在[安装说明](docs/install.md)里。
-
-也可以从 [Nexus Mods](https://www.nexusmods.com/ratgame/mods/10) 或 [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) 下载。三站都需要 BepInEx，各自的装法见[安装说明](docs/install.md)。
+Nexus Mods 和 Thunderstore 的装法、更新、卸载和排错都在[安装说明](docs/install.md)里。
 
 ## 先知道这些
 
-**v1.0.0** · Windows x64 · Rat Game Build 27255890
+**Windows x64** · Rat Game Build 27255890
 
-- 我们在同一台电脑上最多开三份游戏测试过联机，还没在两台电脑上通过 Steam 打完一局。
+- 早期版本在一台电脑上最多开过三份隔离副本测联机。还没验证过两台电脑通过 Steam 打完一局。
 - 满房、用模组管理器安装，以及和其他模组一起用，都还没测过。
 - 大厅默认最多 16 人，含厨师。
-- 有人版本对不上，这一局就用原版的角色和任务，房主会看到是谁。
+- API 或 Advanced 版本核对没通过，这一局就用原版的角色和任务，房主会看到是谁。
 - 用了改过的餐厅，这一局不解锁成就和帽子。
 - 和知情的朋友一起玩。大厅会互相核对插件和房规。[具体发了什么](docs/protocol.md)
 

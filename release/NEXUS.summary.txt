@@ -1,1 +1,1 @@
-A full overhaul of Rat Game. New roles, skills, tasks and maps. Private matches for 2–16 players. Rat Game 大修模组，全新职业、技能、任务和地图。2～16 人私人房，全员同版。Windows x64 · BepInEx 5.4.23.5 · English / 简体中文
+A full overhaul of Rat Game. New roles, skills, tasks and maps. Private lobbies for 2–16 players. Everyone needs the same version. Rat Game 大修模组，全新职业、技能、任务和地图。2～16 人私人房，全员同版。Windows x64 · Requires BepInEx 5.4.23.5 · English / 简体中文

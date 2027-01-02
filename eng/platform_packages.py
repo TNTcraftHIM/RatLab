@@ -23,7 +23,8 @@ NEXUS = f"RatLab-{package.RELEASE}-Nexus.zip"
 THUNDERSTORE = f"RatLab-{package.RELEASE}-Thunderstore.zip"
 README_TARGETS = {
     "NEXUS.md": ("# Rat Lab · Nexus Mods", NEXUS),
-    "README.md": ("# Rat Lab · Thunderstore", THUNDERSTORE),
+    # Thunderstore displays the package title above the README.
+    "README.md": ("<!-- Rat Lab · Thunderstore -->", THUNDERSTORE),
 }
 
 
@@ -44,12 +45,12 @@ def trusted_plugins(expected):
 def readme(name, loader):
     if name not in README_TARGETS:
         raise ValueError(f"Unknown platform instructions: {name}")
-    heading, archive = README_TARGETS[name]
+    marker, archive = README_TARGETS[name]
     data = checks.read_file(package.ROOT / "release" / name, name)
     checks.check_content(name, data)
     text = data.decode("utf-8-sig")
-    if text.partition("\n")[0].removesuffix("\r") != heading:
-        raise ValueError(f"{name} must start with {heading}")
+    if text.partition("\n")[0].removesuffix("\r") != marker:
+        raise ValueError(f"{name} must start with {marker}")
     if not package.references_only(text, archive):
         raise ValueError(f"{name} must identify {archive}")
     releases = re.findall(r"\bRat Lab\s+(v\d[\w.+-]*)", text, re.ASCII | re.I)

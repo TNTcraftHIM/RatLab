@@ -1,123 +1,96 @@
-**v1.0.0** · Plugins 1.0.0 · Windows x64 · Rat Game Build 27255890
+**Rat Lab v1.0.1 release candidate** · Plugins 1.0.1 · Windows x64 · Rat Game Build 27255890
 
-中文说明在后半部分。
+<details>
+<summary>简体中文 · 1.0.1 候选版改动和安装说明</summary>
 
-> 早期开发版曾在同一台电脑上使用最多三份隔离副本联机。本批尚未在不同电脑上通过 Steam 完成整局。
->
-> Earlier development builds were tested with up to three isolated instances on one PC. A full Steam match across separate PCs has not been verified on this build.
+![Rat Lab ★★★★★「餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。」—— 老鼠们](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero-zh.webp)
 
-## English
+**Rat Game 大修模组，全新职业、技能、任务和地图。** 免费，非官方。和朋友开私人对抗房，选一位真人当厨师。
 
-![Rat Lab. Five stars: “The place got remodeled. The chef got meaner. We got new tricks. 10/10, would raid again.” The rats](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/trickster.webp" width="32%" alt="欺诈师放出五只假鼠"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/mirror.webp" width="32%" alt="盗梦镜厅的天花板映出整间餐厅"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/flour.webp" width="32%" alt="三只老鼠带着一把刀靠近面粉袋">
 
-Rat Lab is a free, unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam, and this is its first public release.
+### 从 1.0.0 到 1.0.1
 
-**A full overhaul of Rat Game. New roles, skills, tasks and maps.** 11 rat roles, 8 chef styles, 6 maps and 7 new tasks.
+- **一只变六只。** 欺诈师在空地放出五只假鼠。你一转弯，三只往左，三只往右。躲进碗里，假碗也跟着转。
+- **被抓了还能碰运气。** 开了「职业对抗」，被抱时每完成一组普通挣扎，厨师都有很小的机会手滑。笼门关好后，移开准星，看到「碰运气钻缝」就按住使用键（默认 **E**）。一直按住就能接着试。成功了也只有你出去，门还关着。两种自救成功时，厨师都收不到文字提示。
+- **塔罗师能再抽。** 第一次死后按 **F** 翻牌自救。抽到天使就复活，翻成愚者就等冷却再试。复活后这次机会结束。替队友抽牌或用傀儡师选替身，都得贴近并瞄准，目标走开不会换成另一只。
+- **看谁红了眼。** 内鬼每次报点花半条饱食度，眼睛短暂发红。没看见别的鼠就报自己的位置，牧羊人照样能传过去。内鬼死了或掉线后才能再策反，新人接着等剩下的冷却。
+- **拿刀，再找面粉袋。** 扩展任务会给下一步要碰的东西描边。割面粉袋先描刀，叼起刀再描袋子。要割几袋看难度，按住 **Tab** 查地点和进度。
+- **抬头看盗梦镜厅。** 天花板映出整间餐厅，门、笼子和蜡烛的倒影也跟着变。修好了环廊餐厅、没画完的餐厅和沉船餐厅的几处鼠道。厨师正推开大房门或经过门口时，死亡幽灵暂时关不回去。
 
-<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/puppeteer.webp" width="32%" alt="The chef chases a tomato across the floor"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/sinking.webp" width="32%" alt="Two rats watch the sea while a big hand reaches in"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/paper.webp" width="32%" alt="A rat goes wild with the paper towels">
+[完整改动](https://github.com/TNTcraftHIM/RatLab/blob/main/CHANGELOG.md) · [职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md) · [地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
 
-### Install
+### 安装与升级
 
-Everyone in the lobby needs the same version. The loader is a separate download. See the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md) for details.
+**全员一起更新，五个插件一起换。** 三站的插件包都不含加载器，任选一份。用管理器安装的，在原配置档里更新，跳过手动安装。
 
-If you use a mod manager, update through it and skip the manual install. Before a manual upgrade, close the game and back up your settings. Move the old Rat Lab plugins from `BepInEx/plugins/` and its subfolders to a backup outside the game folder, including `RatLab.dll`, `RatLab.Multiplayer.dll` and any `RatLab.MapLoader.dll` left by a six-plugin test build. Install all five DLLs from the same package, one copy of each. If you used the old Multiplayer plugin, set your player limit again after upgrading.
+1. 退出游戏。从 1.0.0 手动升级时，备份 `BepInEx/config/` 下的 `ratlab.*.cfg`，原文件留在原处。把 `BepInEx/plugins/` 及子目录里的旧 Rat Lab DLL 移到游戏目录外备份。试玩包留下的 `RatLab.dll`、`RatLab.Multiplayer.dll` 和 `RatLab.MapLoader.dll` 也要移走。保留加载器和其他模组。
+2. 还没装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) 的，先把 `BepInEx_win_x64_5.4.23.5.zip` 解压到 `Rat Game.exe` 所在目录。
+3. 用 GitHub 版时，把 `RatLab-v1.0.1.zip` 解压到同一目录，合并 `BepInEx/` 文件夹。五个 DLL 各留一份。「Source code」压缩包里没有插件。
+4. 开 **Versus** 餐厅房。在大厅按 **F8 → 玩家**，逐个点名字，确认每个人的 API、Config、QoL、Advanced 和 Rooms 都是 **1.0.1**。[安装与排错](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)
 
-1. Close the game. If you don’t have [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5), extract `BepInEx_win_x64_5.4.23.5.zip` into the folder containing `Rat Game.exe`.
-2. Download `RatLab-v1.0.0.zip` below and extract it into that same folder. Merge the `BepInEx/` folders. The two “Source code” archives don’t contain the plugins.
-3. In the lobby, open **F8 → Players**. Check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
+### 联机前须知
 
-### What it adds
-
-- **11 rat roles and 8 chef styles.** Every rat gets a role by default. Burst into a crowd of fakes, leave your body as a ghost, or swap with a friend while you're being carried. The chef picks from up to 3 styles at the start. As the Gunslinger, hold **Sprint** to aim and let go when a white ring marks a rat. The Gambler holds the same key to see a circle at their feet and lets go to cast it. When it fades, it picks an eligible rat inside at random. Lift one of three bowls. Guess right? Grab the rat. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
-- **6 maps, 15 restaurant layouts.** Pick a map or let **Random overhaul** draw one of the six, skipping the last one you played. **Different Every Night** has 10 layouts, including **Open Kitchen** and **Closing Time**. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
-- **7 extra tasks.** Cut open flour sacks with a knife and turn nearby rats white. Burn paper balls at a candle, clog both toilets, run two microwaves at once, steal the ring and the reserved sign, blow out table candles and relight them, or pull 20 paper towels.
-- **The chef can sabotage your work.** Empty-handed, the chef can hold **E** at the bell, paper towel dispenser or computer. Shutting off a faucet or beer tap counts too. On the same task, each hit removes a smaller share of the current progress, first half, then a quarter, then an eighth.
-- **Poisoned traps and a cage that moves.** Get caught in a poisoned trap and only a teammate can save you. By default you have 45 seconds.
-- **Extra rooms and dividers.** Add a room between the office and storage, put a divider between tables, or do both.
-- **One settings board.** The host presses **F8** in the lobby to switch roles, tasks and maps on and off.
-- **Add your own roles and tasks.** You can register a new rat role, chef style or restaurant task with the mod API. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
-
-### Not tested yet
-
-- A full lobby of 16 players
-- Voice chat
-- Poisoned traps across different PCs (only tested on one PC so far)
-- **Sinking Bistro**, **Unfinished Diner**, **Blood Moon**, **Mirror Hall** and **Closing Time** across different PCs. Earlier tests ran two copies of the game on one PC, when **Closing Time** was still a separate map.
-- Whether the current numbers are fair with real players
-- Installing through a mod manager
-- Other mods running alongside Rat Lab
-
-### Good to know
-
-- If the API or Advanced version check fails at the start, that round uses the original roles and tasks.
-- While roles, new tasks or map changes are on, nobody can join midway. A player who disconnects can't return to that round.
-- Rounds in a modified restaurant don't unlock achievements or hats.
-
-### Files
-
-| File | What it is |
-| --- | --- |
-| `RatLab-v1.0.0.zip` | Five DLLs in `BepInEx/plugins/` and `LICENSE` at the ZIP root |
-| `SHA256SUMS.txt` | SHA-256 checksum of `RatLab-v1.0.0.zip` |
-
-### Feedback and credits
-
-Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues). Include the version, the map, the number of players, whether you hosted and how to reproduce it. Remove names, account IDs, lobby IDs and local paths from any log you paste.
-
-Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab's own plugins and documentation are under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with the code, writing, translations and art.
-
-## 中文
-
-Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的免费模组，非官方。这是第一个公开版本。
-
-**Rat Game 大修模组，全新职业、技能、任务和地图。** 11 种老鼠、8 种厨师流派、6 张地图、7 项新任务。
-
-### 怎么装
-
-房间里每个人都要装同一版。加载器需要单独下载，详见[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)。
-
-用管理器的就在管理器里更新，别再手装。手动升级前先退出游戏，备份设置，把 `BepInEx/plugins/` 和子目录里的旧版 Rat Lab 插件移到游戏目录外，包括 `RatLab.dll`、`RatLab.Multiplayer.dll` 和六插件试玩包留下的 `RatLab.MapLoader.dll`。再换上同一份包里的五个 DLL，每个只留一份。用过旧版独立人数插件的，升级后记得重新设置人数上限。
-
-1. 退出游戏。先装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)，把 `BepInEx_win_x64_5.4.23.5.zip` 解压到 `Rat Game.exe` 所在目录。已有同版加载器可跳过这一步。
-2. 在下方下载 `RatLab-v1.0.0.zip`，解压到同一目录，合并 `BepInEx/` 文件夹。两个「Source code」压缩包里没有插件。
-3. 进大厅按 **F8 → 玩家**，逐个点名字，确认每个人都上报了五个 Rat Lab 插件（API、Config、QoL、Advanced、Rooms），版本一致。
-
-### 有什么
-
-- **11 种老鼠职业，8 种厨师流派。** 默认每只老鼠都有职业。老鼠能炸成一群假身、灵魂出窍、被抱着走时和队友换位。厨师开局最多三选一。枪手持枪按住冲刺键瞄准，白圈套住老鼠就松开决斗。赌徒空手按住看圈，松开放下，圈灭时从圈内符合条件的老鼠中随机抽一只。三只碗只能揭一只，猜对了还得亲手抓。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
-- **6 张地图，15 种餐厅布局。** 可以手选地图，也可以选「随机大改」，从六张图里抽，跳过上一局玩过的那张。「每晚都不一样」有 10 种摆法，包括「开放厨房」和「打烊搬家」。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
-- **7 项新任务。** 叼刀割破面粉袋，附近的老鼠会变白。把纸团凑到蜡烛上烧掉，堵上男女厕，同时开两台微波炉，偷走戒指和预订牌，把餐桌蜡烛吹灭再点回来，或者抽 20 张纸。
-- **厨师会搞破坏。** 空手对准服务铃、抽纸架或电脑，长按 **E**。关掉水龙头或酒头也算。同一项任务每次都按当时的进度算，先扣一半，再扣四分之一、八分之一……
-- **药夹和会搬家的笼子。** 踩中药夹，只有队友救得了你，默认 45 秒。
-- **单间扩建和桌间隔断。** 可以在办公室和储藏室之间加一间房，也可以在餐桌之间加一道隔断，两样能一起用。
-- **设置都在一张板上。** 房主在大厅按 **F8**，职业、任务和地图可以分别开关。
-- **自己做职业和任务。** 通过模组 API，可以添加老鼠职业、厨师流派和单项餐厅任务。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
-
-### 还没测过
-
-- 16 人满房
-- 语音
-- 药夹跨电脑联机（目前只在单台电脑上测过）
-- 「沉船餐厅」「没画完的餐厅」「血月烛海」「盗梦镜厅」「打烊搬家」的跨电脑联机。此前在一台电脑上开两份游戏试过，当时「打烊搬家」还能单独选。
-- 现在的数值对真人玩家公不公平
-- 用模组管理器安装
-- 和其他模组一起用
-
-### 先知道这些
-
-- 开局时 API 或 Advanced 版本核对未通过，这一局就用原版的角色和任务。
-- 开了职业、新任务或地图变化，就不能中途加入。掉线的人这一局回不来。
-- 用了改过的餐厅，这一局不解锁成就和帽子。
+- 大厅通过游戏连接同步插件版本和房规。API 或 Advanced 版本核对失败时，本局沿用原版角色和任务，房主会看到原因。
+- 模组局中途不能加入，掉线后要等大家回大厅。改过餐厅布局的对局不解锁成就和帽子。
+- 早期版本在同一台电脑上最多开过三份隔离副本测联机。本批还没验证跨电脑 Steam 整局、满房、语音、真人平衡、管理器安装或与其他模组混用。
 
 ### 附件
 
-| 文件 | 是什么 |
+| 文件 | 内容 |
 | --- | --- |
-| `RatLab-v1.0.0.zip` | `BepInEx/plugins/` 下的五个 DLL 和根目录的 `LICENSE` |
-| `SHA256SUMS.txt` | `RatLab-v1.0.0.zip` 的 SHA-256 校验值 |
+| `RatLab-v1.0.1.zip` | `BepInEx/plugins/` 下的五个 DLL 和根目录的 `LICENSE` |
+| `SHA256SUMS.txt` | `RatLab-v1.0.1.zip` 的 SHA-256 校验值 |
 
 ### 反馈和署名
 
-遇到问题到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈。写明版本、地图、人数、你是不是房主，还有怎么重现。贴日志前先去掉昵称、账号、房间号和本机路径。
+到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈时，请写明版本、地图、人数、是否为房主和复现步骤。贴日志前先去掉昵称、账号、房间号和本机路径。
 
-作者 **TNTcraft (@TNTcraftHIM)**。Rat Lab 自己的插件和文档采用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。这是玩家自己做的模组，和 Sokpop Collective、Valve 都没有关系。代码、文案、翻译和美术都有生成式 AI 参与。
+作者 **TNTcraft (@TNTcraftHIM)**。模组代码和文档采用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。模组与 Sokpop Collective、Valve 无隶属关系。代码、文案、翻译和美术都有生成式 AI 参与。
+
+</details>
+
+![Rat Lab ★★★★★ “The place got remodeled. The chef got meaner. We got new tricks. 10/10, would raid again.” — THE RATS](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp)
+
+**A full overhaul of Rat Game. New roles, skills, tasks and maps.** A free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/app/3347910/Rat_Game/). Play in a private Versus lobby with one human chef.
+
+<img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/role/trickster.webp" width="32%" alt="The Trickster and five decoys"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/map/mirror.webp" width="32%" alt="The restaurant reflected in the ceiling of Mirror Hall"> <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/task/flour.webp" width="32%" alt="Three rats approach a flour sack with a knife">
+
+### Changes since 1.0.0
+
+- **Table for six.** In open space the Trickster spawns five decoys. Make a turn and three rats go left while three go right. Hide under a bowl and the fake bowls do it too.
+- **Two lucky escapes.** With Versus roles on, each ordinary struggle has a tiny chance of making the chef drop you. In a closed cage, look away from other objects and hold Use (default **E**) when prompted to squeeze out. Keep holding to try again. Only you slip through, and the door stays shut. The chef gets no on-screen message for either escape.
+- **Another draw.** After your first death as the Tarot Reader, press **F** to draw. The Angel revives you. Draw The Fool and you can try again after the cooldown. Once you're back, that chance is gone. To draw for a friend or pick a stand-in as the Puppeteer, aim up close. If your target moves away, the skill cancels.
+- **Watch for red eyes.** Each Mole ping costs half a bar of Fullness and briefly turns the Mole’s eyes red. No other rats in sight? You ping your own position and the Shepherd can still teleport there. The Shepherd can replace a Mole who dies or leaves, but the ping cooldown carries over.
+- **Knife first, flour sack next.** Extra tasks outline what you need next. Pick up the knife and the outline moves to a sack. The difficulty sets how many to cut. Hold **Tab** to check locations and progress.
+- **Look up in Mirror Hall.** The ceiling reflects the restaurant, right down to the doors, cage and candles. We also fixed rat tunnels in Ring Corridor, Unfinished Diner and Sinking Bistro. Ghosts of dead rats can’t slam a room door shut while the chef is pushing it open or walking through.
+
+[Full changelog in Chinese](https://github.com/TNTcraftHIM/RatLab/blob/main/CHANGELOG.md) · [Roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md) · [Maps](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+
+### Install or update
+
+**Everyone updates together, all five plugins at once.** Choose one Rat Lab package. All three sites distribute the plugins without the loader. If you use a mod manager, update in the same profile and skip the manual install.
+
+1. Close the game. Upgrading from 1.0.0 by hand? Back up `ratlab.*.cfg` in `BepInEx/config/` and leave the originals in place. Move the old Rat Lab DLLs from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Include any `RatLab.dll`, `RatLab.Multiplayer.dll` or `RatLab.MapLoader.dll` left by test builds. Keep the loader and other mods.
+2. If you don’t have [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5), extract `BepInEx_win_x64_5.4.23.5.zip` next to `Rat Game.exe`.
+3. For the GitHub package, extract `RatLab-v1.0.1.zip` into that same folder. Merge the `BepInEx/` folders. Keep one copy of each DLL. The “Source code” archives don’t contain the plugins.
+4. Host a **Versus** lobby in the restaurant. Open **F8 → Players** and select each name. Check that API, Config, QoL, Advanced and Rooms all show **1.0.1** for everyone. [Install guide and troubleshooting](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md)
+
+### Before you play
+
+- The lobby shares plugin versions and rules over the game connection. If the API or Advanced version check fails, the host sees why and the round uses the original roles and tasks.
+- Nobody can join a modded round midway. Disconnected players can rejoin in the lobby. Rounds in a modified restaurant don’t unlock achievements or hats.
+- Earlier builds were tested with up to three isolated copies on one PC. A full Steam round on separate PCs, full lobbies, voice chat, balance with real players, mod managers and other mods remain unverified for this build.
+
+### Files
+
+| File | Contents |
+| --- | --- |
+| `RatLab-v1.0.1.zip` | Five DLLs in `BepInEx/plugins/` and `LICENSE` at the ZIP root |
+| `SHA256SUMS.txt` | SHA-256 checksum of `RatLab-v1.0.1.zip` |
+
+### Feedback and credits
+
+Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues). Include the version, map, player count, whether you hosted and steps to reproduce. Remove names, account IDs, lobby IDs and local paths from any log you paste.
+
+Made by **TNTcraft (@TNTcraftHIM)**. Rat Lab’s own plugins and documentation are under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with code, writing, translations and art.
