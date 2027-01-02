@@ -73,6 +73,14 @@ internal static partial class RoomChecks
                 Pair(0) && Score(0) && pages[0].GoalText.text.Contains(copy.Format("ovens.goal", 0)) &&
                 pages[1].GoalText.text.Contains(copy.Format("toilets.goal", 0, 0, 4)) &&
                 screen.TodoText.text.Contains(copy.Format("toilets.goal", 0, 0, 4)));
+            Check("both toilets have their own supply and need no material hint",
+                TaskViews(screen, ServiceTask.Toilets, copy.Format("toilets.goal", 0, 0, 4), Location.RestRoom.TranslateEnum()));
+            Check("both idle microwaves are emphasized", ovens.All(Emphasized));
+            Check("both empty toilets and all eight loose paper balls are emphasized",
+                bowls.All(Emphasized) && paper.All(Emphasized));
+            Check("scouting chooses the closest microwave and toilet",
+                ovens.All(o => ServiceTask.FindNearest(ServiceTask.Ovens, o.transform.position) == o) &&
+                bowls.All(b => ServiceTask.FindNearest(ServiceTask.Toilets, b.transform.position) == b));
             if (_failed != 0)
                 yield break;
             Snapshot("service-book");
@@ -85,10 +93,14 @@ internal static partial class RoomChecks
                 ServiceTask.Status(ServiceTask.Ovens) == (int)OvenProgress.Kitchen && ServiceTask.Status(ServiceTask.Doors) == 0 &&
                 pages[0].GoalText.text.Contains(copy["ovens.start-storage"]) &&
                 screen.TodoText.text.Contains(copy["ovens.start-storage"]));
+            Check("starting one microwave removes only its outline",
+                !Emphasized(ovens[0]) && Emphasized(ovens[1]) && bowls.All(Emphasized));
             ovens[1].StartInteract(rat);
             yield return Delay();
             Check("microwaves score once and reveal the existing gaps without credit", Credit(1, "ovens.complete") &&
                 Pair(1) && ServiceTask.Status(ServiceTask.Doors) == 8 && pages[2].GoalText.text.Contains(copy["doors.close"]));
+            Check("finishing both microwaves clears their outlines and keeps both toilets",
+                !ovens.Any(Emphasized) && bowls.All(Emphasized));
             if (_failed != 0)
                 yield break;
             doors[1].StartInteract(rat);
@@ -101,6 +113,9 @@ internal static partial class RoomChecks
                 item.StartInteract(rat);
                 yield return Delay(.22f);
                 Check($"paper {i} is held before release", item.HeldBy == rat && item.LastHeldBy == rat && Score(1));
+                if (i == 0)
+                    Check("holding paper leaves both toilets emphasized without any paper",
+                        bowls.All(Emphasized) && !paper.Any(Emphasized));
                 if (_failed != 0)
                     yield break;
                 // 只对齐持纸鼠。走原版松手、重力落入检测区和房主消耗。
@@ -122,8 +137,10 @@ internal static partial class RoomChecks
                     Check($"toilet progress {male} and {female} updates both lists with no early score",
                         Pair(1) && Score(1) && !game.GoalCompleted(ServiceTask.Toilets) &&
                         ServiceTask.Status(ServiceTask.Toilets) == TaskProgress.ToiletCode(male, female) &&
-                        pages[1].GoalText.text.Contains(copy.Format(goal, male, female, 4)) &&
-                        screen.TodoText.text.Contains(copy.Format(goal, male, female, 4)));
+                        TaskViews(screen, ServiceTask.Toilets, copy.Format(goal, male, female, 4), Location.RestRoom.TranslateEnum()));
+                    Check($"toilet progress {male} and {female} emphasizes only unfinished bowls and remaining paper",
+                        Emphasized(bowls[0]) == (male < TaskProgress.PerToilet) && Emphasized(bowls[1]) &&
+                        paper.Skip(i + 1).All(Emphasized));
                     if (i == 3)
                         Snapshot("service-next");
                 }
@@ -133,6 +150,7 @@ internal static partial class RoomChecks
             Check("the eighth paper scores once and exposes the stock reserve", Credit(2, "toilets.complete") &&
                 pages[1].GoalText.text.Contains(copy.Format("toilets.goal", 4, 4, 4)) &&
                 Pair(2) && ServiceTask.Status(ServiceTask.Doors) == 1);
+            Check("finishing both toilets clears their outlines", !bowls.Any(Emphasized));
             if (_failed != 0)
                 yield break;
 

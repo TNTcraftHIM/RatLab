@@ -1,4 +1,6 @@
+using System.Collections;
 using System.Linq;
+using RatLab.API;
 using RatLab.Rooms;
 using TMPro;
 using Unity.Netcode;
@@ -41,15 +43,32 @@ internal static partial class RoomChecks
     }
 
     // 补画的房名和原版房名一样大。原版房名之间也差一两成，落在它们的范围里就算一致；平面图标题不算房名。
-    private static void ManualMapNames()
+    // 英文名更长，框窄了往往只有英文缩小，所以两种语言都量。
+    private static IEnumerator ManualMapNames()
     {
+        string language = TextTable.Language;
         var map = MinimapCamera.instance.transform.parent;
-        var native = map.GetComponentsInChildren<TextMeshPro>().Where(t => t.transform.parent == map && t.name != "Text (TMP) (6)")
-            .Select(Size).ToArray();
-        var names = map.GetComponentsInChildren<TextMeshPro>().Where(t => t.name == "RatLab · Map label").ToArray();
-        Check($"added room names fit the native sizes {native.Min():F2}..{native.Max():F2}, got " +
-            string.Join(", ", names.Select(t => $"{t.text} {Size(t):F2}")),
-            names.All(t => Size(t) > native.Min() * .99f && Size(t) < native.Max() * 1.01f));
+        try
+        {
+            foreach (var target in new[] { "English", "Chinese (Simplified)" })
+            {
+                if (TextTable.Language != target)
+                    SokLoc.instance.SetLanguage(target);
+                yield return null;
+                yield return null;
+                var native = map.GetComponentsInChildren<TextMeshPro>()
+                    .Where(t => t.transform.parent == map && t.name != "Text (TMP) (6)").Select(Size).ToArray();
+                var names = map.GetComponentsInChildren<TextMeshPro>().Where(t => t.name == "RatLab · Map label").ToArray();
+                Check($"added room names fit the native sizes {native.Min():F2}..{native.Max():F2}, got " +
+                    string.Join(", ", names.Select(t => $"{t.text} {Size(t):F2}")),
+                    names.All(t => Size(t) > native.Min() * .99f && Size(t) < native.Max() * 1.01f));
+            }
+        }
+        finally
+        {
+            if (TextTable.Language != language)
+                SokLoc.instance.SetLanguage(language);
+        }
 
         static float Size(TextMeshPro t) => t.fontSize * t.transform.lossyScale.y;
     }

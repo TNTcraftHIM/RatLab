@@ -11,7 +11,7 @@ from html import escape
 from brand import ROLE_ART
 from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers, own_words
 from build import ROOMS, ROUTE, furniture_titles, reorder_titles, room_array, room_labels
-from role_cards import (bindings, chef_presets, gambler_miss_divisor, load_roster, mole_report_cost,
+from role_cards import (bindings, chef_presets, escape_luck, escape_prompts, gambler_miss_divisor, load_roster, mole_report_cost,
                         prompts, rat_contact_distance, source_value, translations, tuning_defaults)
 
 ROOT = HERE.parent
@@ -45,6 +45,7 @@ class Handbook:
     def collect_facts(self):
         """Everything handbook.tsv may name in braces. A number of a role is written as {role.key}, like its row in the word table."""
         facts = tuning_defaults()
+        facts.update(escape_luck())
         (small, _), (large, _) = chef_presets(facts)
         facts.update(SmallRats=small, LargeRats=large,
                      GrabLockSeconds=float(source_value("Rules/Balance.cs", r"GrabLockSeconds = ([.\d]+)f")),
@@ -58,6 +59,7 @@ class Handbook:
         facts["mole.reportCost"] = mole_report_cost()
         facts["rat.contactDistance"] = rat_contact_distance()
         facts = {key: f"{value:g}" for key, value in facts.items()}
+        facts.update((key, pair[self.language]) for key, pair in escape_prompts().items())
         facts["gambler.missFraction"] = f"1/{divisor}"
         facts["gambler.hide"] = own_words("gambler")["gambler.hide"][self.language]
         wisp = own_words("wisp")

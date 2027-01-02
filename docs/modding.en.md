@@ -11,7 +11,7 @@ This guide uses `RatLab.API.dll` from the Rat Lab 1.0.0 release on GitHub. The r
 
 ## 1. Set up
 
-You need Rat Game on Windows x64, BepInEx 5.4.23.5, the five Rat Lab DLLs and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Install the first three with the [install guide](install.en.md) and check that the game starts.
+You need Rat Game on Windows x64, BepInEx 5.4.23.5, the five Rat Lab DLLs and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Install the first three using the [1.0.0 install guide](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/install.en.md) and check that the game starts. If you build against `RatLab.API.dll` from the [1.0.1 release](install.en.md), the sample plugins will require Rat Lab 1.0.1 or later.
 
 These are the DLLs you compile against. The game folder is the one with `Rat Game.exe` in it. The profile folder belongs to the profile selected in your mod manager. You can open it from the settings page in r2modman. The mod manager column follows r2modman's install rules. The Rat Lab package has not been tested with a mod manager yet, so go by where the files really are on your PC.
 
@@ -283,7 +283,7 @@ If you need an API that’s missing, describe what you want to do on [GitHub Iss
 
 **Pick your own GUID.** Use `author.modname` with only English letters, digits, dots, hyphens and underscores, up to 64 characters. Don't change it after release, because your settings file and other mods' dependencies use it. Don't start it with `ratlab.`. That prefix marks Rat Lab's own modules and is added to the lobby list automatically. `eng/new-module.ps1` in this repository creates names like that and is meant for this repository only.
 
-**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v1.0.0 or newer)`. Starting with the 1.0.0 release, changes to the public members of `RatLab.API` are additive. Plugins built against an older public release can load on newer Rat Lab releases without recompiling. **Everyone in the same lobby still needs matching Rat Lab and plugin versions.**
+**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx skips your plugin and logs the minimum version, for example `ratlab.api (v1.0.0 or newer)` for the build in this guide. Starting with the 1.0.0 release, changes to the public members of `RatLab.API` are additive. Plugins built against an older public release can load on newer Rat Lab releases without recompiling. **Everyone in the same lobby still needs matching Rat Lab and plugin versions.**
 
 **Publishing on Thunderstore.** The package ID for [Rat Lab 1.0.0](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) is `TNTcraftHIM-RatLab-1.0.0`. If you built your plugin against this version, declare both Rat Lab and BepInEx in your `manifest.json`.
 

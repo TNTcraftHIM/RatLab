@@ -59,8 +59,8 @@ cage.name	搬笼子	Move cage
 cage.ready	长按空笼	Hold on empty cage
 cage.moved	笼子搬到{0}了	Cage moved to {0}
 cage.marker	笼子	Cage
-cage.slip	尝试钻缝	Try to squeeze out
-cage.slipping	正在钻缝……	Squeezing through...
+cage.slip	碰运气钻缝	Try your luck squeezing out
+cage.slipping	正在钻缝……（第 {0} 次）	Squeezing through... (try {0})
 poison.mark	中毒，剩 {0} 秒	Poisoned, {0}s left
 poison.source	毒饵被拿	Bait taken
 cage.hunger	笼里饿得快，消耗 ×{0}	You get hungry faster in the cage, ×{0}.
@@ -93,7 +93,7 @@ blocked.ground	落地后可用	Land first
 blocked.busy	正在交互	Busy
 chef.no-grab	暂时不能抓鼠	You can't grab rats yet.
 chef.stunned	被挣脱了，{0:0.#} 秒不能动	Rat broke free! Stunned for {0:0.#}s
-chef.struck	东西被雷打落，{0:0.#} 秒不能动	Lightning made you drop it! Stunned for {0:0.#}s
+chef.struck	被雷劈中了，{0:0.#} 秒不能动	Struck by lightning! Stunned for {0:0.#}s
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 meter.recharge	{0} 秒后回充	Recharges in {0}s
 meter.recharging	回充中	Recharging

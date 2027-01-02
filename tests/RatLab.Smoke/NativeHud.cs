@@ -39,13 +39,24 @@ internal static class NativeHud
     internal static string Unbound => Text["binding.unbound"];
     internal static string ShepherdCueKey => null;
     private static WildcardCueState _wildcardCue;
+    private static float _bannerUntil;
     internal static void DrawMoleMap(bool mole) { }
-    internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
+    internal static void NewGrip()
+    {
+        UiProbe.StruggleBarVisible = false;
+        if (UiProbe.BannerWhenFree)
+        {
+            _bannerUntil = 0;
+            UiProbe.Banner = null;
+            UiProbe.BannerWhenFree = false;
+        }
+    }
     public static void Reset()
     {
+        _bannerUntil = 0;
         UiProbe.Message = null;
         UiProbe.Banner = null;
-        UiProbe.BannerUrgent = false;
+        UiProbe.BannerUrgent = UiProbe.BannerWhenFree = false;
         Hide();
         if (UiProbe.HudResetFailure is { } error)
         {
@@ -66,10 +77,15 @@ internal static class NativeHud
         Denied();
         Say(text);
     }
-    internal static void Announce(string text, bool urgent = false, float duration = 0f)
+    internal static void Announce(string text, bool urgent = false, float duration = 0f, bool whenFree = false)
     {
+        float now = UnityEngine.Time.unscaledTime;
+        if (!HudCueRules.CanShowBanner(urgent, now, UiProbe.BannerUrgent, _bannerUntil))
+            return;
+        _bannerUntil = now + (duration > 0f ? duration : HudCueRules.ReadSeconds(text, 1.5f));
         UiProbe.Banner = text;
         UiProbe.BannerUrgent = urgent;
+        UiProbe.BannerWhenFree = whenFree;
     }
     internal static void Pulse(bool ready) => UiProbe.Chimes += ready ? 1 : 0;
     internal static void AnalysisStarted() => UiProbe.Analyses++;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
@@ -78,6 +79,18 @@ internal static class FlourTask
     private static bool Open(int mask) => (Plugin.Active || LocalView.InMatch) && ServiceTask.Revealed(Goal) &&
         Count(mask) < Required;
 
+    private static Collider Uncut(int index, int mask) => (mask & (1 << index)) == 0 ? Sack(index) : null;
+
+    internal static void CollectTargets(List<Component> output)
+    {
+        int mask = Cuts;
+        if (!Open(mask))
+            return;
+        for (int i = 0; i < BagCount; i++)
+            if (Uncut(i, mask) is { } sack)
+                output.Add(sack);
+    }
+
     internal static Component Nearest(Vector3 origin)
     {
         int mask = Cuts;
@@ -87,7 +100,7 @@ internal static class FlourTask
         float best = float.PositiveInfinity;
         for (int i = 0; i < BagCount; i++)
         {
-            if ((mask & (1 << i)) != 0 || Sack(i) is not { } sack)
+            if (Uncut(i, mask) is not { } sack)
                 continue;
             float distance = (sack.bounds.center - origin).sqrMagnitude;
             if (distance < best)

@@ -217,8 +217,7 @@ internal static class LocalView
             return;
         _state.Struggle = 0;
         OrdinaryHalf = false;
-        // 普通鼠刚拉完一组时计数已经归零，满条仍可能亮着。
-        NativeHud.HideStruggleBar();
+        NativeHud.NewGrip();
     }
 
     // 百变鼠换招只影响自己的技能，厨师的隐身效果仍跟随本局状态。

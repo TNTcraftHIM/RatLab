@@ -52,7 +52,7 @@ internal static partial class NativeHud
     private static Cue _lastCue;
     private static CloakPhase _lastCloak;
     private static bool _cooling;
-    private static string _pending, _language, _bannerText;
+    private static string _pending, _language, _bannerText, _runWhenFree;
     private static float _bannerUntil;
     private static bool _bannerUrgent;
     private static WildcardCueState _wildcardCue;
@@ -262,6 +262,7 @@ internal static partial class NativeHud
     public static void Reset()
     {
         RestoreMoleMap();
+        TaskOutline.Reset();
         _lastSkill = default;
         _lastCageBar = default;
         _lastSequence = 0;
@@ -269,7 +270,7 @@ internal static partial class NativeHud
         _lastCloak = CloakPhase.None;
         _cooling = false;
         _until = _denied = _pop = _nextText = _bannerUntil = 0;
-        _pending = _bannerText = null;
+        _pending = _bannerText = _runWhenFree = null;
         _bannerUrgent = false;
         RoleIntro.Hide();
         Hide();
@@ -336,7 +337,7 @@ internal static partial class NativeHud
         _language = language;
         _watchingHint = null;
         _nextText = _until = _bannerUntil = 0;
-        _pending = _bannerText = null;
+        _pending = _bannerText = _runWhenFree = null;
         _bannerUrgent = false;
         HudArt.ClearBindings();
         if (InputController.instance)
@@ -378,13 +379,14 @@ internal static partial class NativeHud
     }
 
     // 突发变化（如被魔术师换走、百变鼠换招）用正中横幅，不顶掉仍在显示的紧急提醒。
-    internal static void Announce(string text, bool urgent = false, float duration = 0f)
+    internal static void Announce(string text, bool urgent = false, float duration = 0f, bool whenFree = false)
     {
         RefreshLanguage();
         float now = Time.unscaledTime;
         if (!HudCueRules.CanShowBanner(urgent, now, _bannerUrgent, _bannerUntil))
             return;
-        _bannerText = text;
+        _runWhenFree = whenFree ? text : null;
+        _bannerText = whenFree ? null : text;
         _bannerUrgent = urgent;
         _bannerUntil = now + (duration > 0f ? duration : HudCueRules.ReadSeconds(text, 1.5f));
         _nextText = 0f;
@@ -574,10 +576,20 @@ internal static partial class NativeHud
         if (cue == Cue.Watched && !localRat)
             cue = Cue.None;
         bool targeted = localRat && cue is Cue.Windup or Cue.Listening or Cue.Detected or Cue.FollowWindup or Cue.Rooted or Cue.Watched;
+        bool escaped = localRat && _runWhenFree != null && Time.unscaledTime < _bannerUntil;
         // 侦察员的剪影和警觉都不等房主的收招帧，进笼当帧就收。
-        bool inCage = localRat && (state.Job == Job.Scout || hunt > 0 || targeted || state.TrapMeters > 0) &&
+        bool inCage = localRat && (state.Job == Job.Scout || hunt > 0 || targeted || state.TrapMeters > 0 || escaped) &&
             (knownInCage ?? localRat.IsInCage());
-        if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
+        bool canRun = (targeted || escaped) && !inCage && !localRat.IsStunnedOrDead() && RatStatus.Free(localRat);
+        // 成功消息可能先于原版松手或出笼。能跑了才提醒，一旦再被抓就收掉，不在下一次放手时补播。
+        if (escaped)
+        {
+            if (canRun)
+                _bannerText = _runWhenFree;
+            else if (_bannerText != null)
+                _bannerUntil = 0;
+        }
+        if (targeted && !canRun)
             cue = Cue.None;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,
@@ -955,7 +967,15 @@ internal static partial class NativeHud
         bar.transform.parent.localScale = Vector3.one;
     }
 
-    internal static void HideStruggleBar()
+    // 同帧松手又抓回时，本机可能从未见过自由状态。连同上次的满条一起撤掉待播提示。
+    internal static void NewGrip()
+    {
+        if (_runWhenFree != null)
+            _bannerUntil = 0;
+        HideStruggleBar();
+    }
+
+    private static void HideStruggleBar()
     {
         var bar = _struggleBar;
         if (ReferenceEquals(bar, null))

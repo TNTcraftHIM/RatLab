@@ -22,12 +22,15 @@ internal static partial class RoomChecks
         var saved = LayoutGoals();
         bool newTodo = screen.HasNewTodo;
         var messages = screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true);
-        var updater = GameCamera.instance.SmellovisionPass.GetComponent<SmellovisionUpdater>();
+        var camera = GameCamera.instance;
+        var updater = camera.SmellovisionPass.GetComponent<SmellovisionUpdater>();
         var bell = Object.FindAnyObjectByType<BellInteractable>();
-        if (!Round.Active || !game.InTestModeVar.Value || !Exercises.Chef.IsControlled ||
-            game.GoalCompleted(done) || game.GoalCompleted(ongoing) || game.GoalCompleted(next) || !updater || !bell)
+        var tape = Object.FindAnyObjectByType<HauntedTape>();
+        var ordinary = Exercises.Mice[2];
+        if (!Round.Active || !game.InTestModeVar.Value || !Exercises.Chef.IsControlled || camera.InFreeMode ||
+            game.GoalCompleted(done) || game.GoalCompleted(ongoing) || game.GoalCompleted(next) || !updater || !bell || !tape)
         {
-            Check("mole task check needs an isolated round with three uncredited goals and the stock highlight pass", false);
+            Check("mole task check needs the chef view, three uncredited goals, bell, tape and stock highlight pass", false);
             yield break;
         }
 
@@ -63,14 +66,22 @@ internal static partial class RoomChecks
             GameCamera.instance.HardsetPosition();
         }
 
+        // 原版高光名单还在，不代表专用描边已经收回。录像带是额外标出的实物。
+        bool Marked(GameGoal goal) => HighlightIfActive.All.Where(t => t.Goal == goal)
+            .SelectMany(t => t.MyRenderers).Any(TaskOutline.Emphasized);
+        bool TaskOutlines(bool visible) => Marked(ongoing) == visible &&
+            Marked(next) == (visible && game.GoalCompleted(done)) &&
+            Marked(done) == (visible && !game.GoalCompleted(done)) && Emphasized(tape) == (visible && !game.GoalCompleted(done));
+
         IEnumerator Observe(RatController rat, bool tab)
         {
             bool mole = rat == current;
+            var expected = mole ? Job.Mole : rat == former ? Job.Fighter : Job.None;
             LayoutInput.Book = tab;
             yield return Delay();
             string step = $"{Jobs.State(rat).Job} Tab={tab} tape={game.GoalCompleted(done)}";
             Check($"{step} controls the intended rat", rat.IsControlled && game.GetControlledPlayerController() == rat &&
-                Jobs.State(rat).Job == (mole ? Job.Mole : Job.Fighter) && InputController.instance.GetShowTodo() == tab);
+                Jobs.State(rat).Job == expected && InputController.instance.GetShowTodo() == tab);
 
             // 此时 Update 已填好真实的任务物件。补入原版遮挡时追加的鼠身，检查过滤没有清掉整个列表。
             var shown = updater.CustomPass.HighlightRenderers;
@@ -87,6 +98,8 @@ internal static partial class RoomChecks
             {
                 Check($"{step} keeps the rat silhouette and filters only the mole's task objects",
                     body && shown.Contains(body) && items.All(r => shown.Contains(r) == !mole));
+                Check($"{step} only the rat team gets task outlines on revealed objects and never on the rat",
+                    !TaskOutline.Emphasized(body) && TaskOutlines(!mole));
                 if (added)
                     shown.Remove(body);
                 Check($"{step} short list follows allegiance", screen.TodoText.isActiveAndEnabled == (!tab && !mole));
@@ -110,6 +123,21 @@ internal static partial class RoomChecks
             PracticeHud.Hide();
             game.InTestModeVar.Value = false;
             LayoutGoals(new[] { (int)done, (int)ongoing, (int)next });
+            Exercises.SwitchSide(ordinary);
+            Room.Refresh();
+            yield return Observe(ordinary, false);
+
+            // 本帧 Update 已选好实物，渲染前切到自由镜头。回到同一只鼠后再切内鬼。
+            bool cleared = false;
+            camera.InFreeMode = true;
+            probe.Sample = () => cleared = camera.InFreeMode && ordinary.IsControlled && TaskOutlines(false);
+            yield return null;
+            camera.InFreeMode = false;
+            Check("free camera drops the ordinary rat's task outlines in the same frame", cleared);
+            yield return null;
+            Check("the ordinary rat regains the same task outlines on returning from free camera",
+                ordinary.IsControlled && TaskOutlines(true));
+            Exercises.SwitchSide(ordinary);
             Room.HunterG();
             yield return Observe(current, false);
             Check("the live practice mole stays connected during the native task check",
@@ -156,7 +184,10 @@ internal static partial class RoomChecks
             AccessTools.FieldRefAccess<GameManager, HashSet<GameGoal>>(game, "hasCompleted").Remove(done);
             LayoutGoals(saved);
             screen.HasNewTodo = newTodo;
-            if (former.IsControlled)
+            camera.InFreeMode = false;
+            if (ordinary.IsControlled)
+                Exercises.SwitchSide(ordinary);
+            else if (former.IsControlled)
                 Exercises.SwitchSide(former);
             else if (current.IsControlled)
                 Room.HunterG();

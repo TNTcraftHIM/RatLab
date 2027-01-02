@@ -54,8 +54,6 @@ sinks.running	两边都在放水 · {0}/{1} 秒	Both faucets running · {0}/{1}s
 sinks.ready	两边放水已满 {1} 秒	Both faucets ran together for {1}s
 sinks.complete	{0}让厨房和洗手间同时放够了水！	{0} kept both faucets running!
 paper.goal	从抽纸架抽纸 {0}/{1}	Pull paper from the dispenser {0}/{1}
-paper.rack	抽纸架位置：{0}	Paper dispenser: {0}
-paper.lobby	卫生间前室	toilet entrance
 paper.pull	抽纸（{0}/{1}）	Pull paper ({0}/{1})
 paper.take	抽纸	Pull paper
 paper.complete	{0} 抽走了最后一张纸！	{0} pulled the last sheet of paper!
@@ -68,9 +66,8 @@ napkins.burn	烧掉厕纸团（{0}/{1}）	Burn paper ball ({0}/{1})
 napkins.complete	{0} 烧掉了厕纸团！	{0} burned the paper balls!
 layout.nest	鼠窝	Rat nest
 layout.pair	{0}、{1}	{0}, {1}
-layout.paper	厕纸团位置：{0}、北窗下地道	Paper balls: {0}, north window tunnel
-layout.paper-rack	{0}抽纸架	dispenser at {0}
-layout.lighter	打火机位置：厨房备餐台下、北窗下地道	Lighter: under the Kitchen prep table, north window tunnel
+layout.paper	厕纸团位置：{0}	Paper balls: {0}
+layout.lighter	打火机位置：{0}	Lighter: {0}
 layout.pill	安眠药位置：{0}	Sleeping pill: {0}
 layout.tape	灵异录像带位置：{0}	Haunted tape: {0}
 layout.note	便利贴位置：{0}	Sticky notes: {0}

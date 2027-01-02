@@ -16,6 +16,8 @@ internal static class PaperTask
     internal static bool Done => Status == PaperTaskRules.Pulls;
     // 纸架能取纸时，只有当前揭晓的抽纸任务才显示进度、参与侦察和破坏。
     internal static bool CanPull => Session.PaperEnabled && _rack && _rack.isActiveAndEnabled;
+    // 烧纸可能需要从纸架取纸，即使本局没抽到“从抽纸架抽纸”。
+    internal static Component Supply => CanPull ? _rack : null;
     internal static bool Open => ServiceTask.Revealed(ServiceTask.Paper) &&
         ServiceTask.Status(ServiceTask.Paper) < PaperTaskRules.Pulls;
 

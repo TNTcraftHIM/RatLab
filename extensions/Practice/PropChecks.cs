@@ -101,23 +101,25 @@ internal static partial class RoomChecks
             {
                 ally.ControllingClientIdVar.Value = Exercises.VesselSeat;
                 var forward = Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized;
-                var offset = forward * Exercises.TarotSpacing;
                 var origin = rat.CharacterController.transform.position;
-                ally.TeleportTo(origin + offset, Quaternion.LookRotation(-forward));
+                ally.TeleportTo(origin + forward * Exercises.TarotSpacing, Quaternion.LookRotation(-forward));
                 Physics.SyncTransforms();
-                Check("the aimed food takes priority over the aimed ally", PuppetRayHits(rat, ally) && Puppet.HasPropTarget(rat));
-                // 同一帧把陪练移到身后，转身对准它。原版此时还没清掉食物候选。
-                ally.TeleportTo(origin - offset, Quaternion.LookRotation(forward));
+                Check("the aimed food takes priority over the aimed ally", PuppetRayHits(rat, ally) &&
+                    Puppet.PreviewObject(rat, out bool prop) == item.NetworkObject && prop);
+                // 正后方可能有百变鼠课的奶酪。把陪练等距移到斜后方，同一帧转身，保留旧食物候选。
+                var behind = (Vector3.Cross(Vector3.up, forward) - forward).normalized;
+                ally.TeleportTo(origin + behind * Exercises.TarotSpacing, Quaternion.LookRotation(-behind));
                 Physics.SyncTransforms();
                 eye.LookAt(DuelHitbox(ally).bounds.center);
+                bool turned = PuppetRayHits(rat, ally) && Vector3.Dot(eye.forward, item.transform.position - eye.position) < 0;
                 Cast(rat);
                 Check("a same-frame turn cannot redirect the stale pickup to the ally or charge the pilot",
-                    rat.PossibleInteractables.Contains(item) && !Puppet.Prop && !Puppet.Active && !rat.HeldObject &&
+                    turned && rat.PossibleInteractables.Contains(item) && !Puppet.Prop && !Puppet.Active && !rat.HeldObject &&
                     !item.HeldBy && Jobs.State(rat).Wait == 0 && rat.HungerAmountVar.Value == initial);
                 // 下一帧原版刷新候选后，同位置的队友确实能被选中。
                 yield return null;
                 Check("the same ally is eligible after the pickup candidate clears", !rat.PossibleInteractables.Contains(item) &&
-                    PuppetRayHits(rat, ally) && Puppet.PreviewTarget(rat, out bool prop) && !prop);
+                    PuppetRayHits(rat, ally) && Puppet.PreviewObject(rat, out prop) == ally.NetworkObject && !prop);
             }
             finally
             {

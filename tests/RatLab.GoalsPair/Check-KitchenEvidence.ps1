@@ -7,14 +7,26 @@ function Test-KitchenRecords {
     }
 
     # The native prompt, the Unity Use edge and the key release must describe one action.
-    function Read-KitchenKey([string]$Action, [int]$LastFrame) {
-        $bag, $prompt = if ($Action -in 'cut1','cut2') { '[0-3]','割开面粉袋' } else { '-1','烧纸团' }
+    function Read-KitchenKey([string]$Action, [int]$LastFrame, [int]$Done) {
+        $bag, $prompt = if ($Action -in 'cut1','cut2') { '[0-3]',"割开面粉袋（$Done/2）" } else { '-1',"烧掉厕纸团（$Done/4）" }
         $point = '\(-?\d+\.\d{3}, -?\d+\.\d{3}, -?\d+\.\d{3}\)'
         $contact = Read-KitchenRecord "kitchen contact=$Action bag=(?<bag>$bag) at=$point eye=$point use=$prompt held=(?<held>\d+)"
         $press = Read-KitchenRecord "kitchen key=$Action pressed=True use=True frame=(?<frame>[1-9]\d*)"
         if ([int]$press.frame -le $LastFrame) { throw "Stale Kitchen key frame at $Action." }
         $release = Read-KitchenRecord "KITCHEN_KEY action=$Action item=(?<held>\d+) key=E"
         return @{ frame=[int]$press.frame; bag=$contact.bag; contact=$contact.held; held=$release.held }
+    }
+
+    function Read-BurnPage([int]$Amount) {
+        $page = Read-KitchenRecord "KITCHEN_PAGE amount=$Amount card=(?<card>.+) short=(?<todo>.+)"
+        $title = "• 用火烧掉厕纸团 $Amount/4"
+        if ($page.todo -cmatch '厕纸团位置|---MISSING---|\?\?\?' -or
+            ($Amount -lt 4 -and ($page.card -cne "$title~<i>厕纸团位置：卫生间</i>~<i>位置：餐厅" -or
+                !$page.todo.Contains("~$title <size=70%>(餐厅)</size>~"))) -or
+            ($Amount -eq 4 -and ($page.card -cne "<s>$title</s>" -or $page.todo.Contains('厕纸团')))) {
+            throw "Wrong burn text at $Amount."
+        }
+        Compare-ExpandedRecord "burn-page-$Amount" $page[0]
     }
 
     $server = $role -ceq 'host'
@@ -64,7 +76,7 @@ function Test-KitchenRecords {
             $points = [int]($stage -eq 'second')
             if ($stage -ne 'repeat') { $cuts++ }
             if (!$chef -and $stage -ne 'repeat') {
-                $key = Read-KitchenKey "cut$cuts" $key.frame
+                $key = Read-KitchenKey "cut$cuts" $key.frame ($cuts - 1)
             }
             $cut = Read-KitchenRecord "KITCHEN_CUT stage=$stage bag=(?<bag>[0-3]) knife=(?<knife>\d+) mask=(?<mask>\d+) white=True stars=$(3-$points) points=$points"
             $bit = 1 -shl [int]$cut.bag
@@ -87,10 +99,11 @@ function Test-KitchenRecords {
         $pickups = @($knife)
         $candles = [Collections.Generic.HashSet[uint64]]::new()
         $amount = 0
+        Read-BurnPage 0
         foreach ($stage in 'candle','candle2','candle3','lighter') {
             $amount++
             $points = if ($amount -eq 4) { 2 } else { 1 }
-            if (!$chef) { $key = Read-KitchenKey $stage $key.frame }
+            if (!$chef) { $key = Read-KitchenKey $stage $key.frame ($amount - 1) }
             $burn = Read-KitchenRecord "KITCHEN_BURN stage=$stage paper=(?<paper>\d+) target=(?<target>\d+) consumed=True kept=True amount=$amount stars=$(3-$points) points=$points"
             $source = [uint64]$burn.target
             if (!$items.Add([uint64]$burn.paper) -or
@@ -101,6 +114,7 @@ function Test-KitchenRecords {
             if (!$chef -and ($key.held -cne $held -or $key.contact -cne $held)) { throw "Wrong held item at $stage." }
             $pickups += $burn.paper
             Compare-ExpandedRecord "burn-$stage" $burn[0]
+            Read-BurnPage $amount
         }
         if ($chef) {
             if (@($rows -cmatch '^INPUT ').Count) { throw 'Unexpected chef input in Kitchen.' }

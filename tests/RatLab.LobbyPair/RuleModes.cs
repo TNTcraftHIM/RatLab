@@ -103,7 +103,7 @@ public sealed partial class TrioProbe
         OnListPane("chef", "厨师通用") &&
         Value("大房抱鼠加速", ToggleText(true)) &&
         Value(MoveCage, ToggleText(move)) &&
-        Value("搬笼冷却（秒）", "60", numeric: true) &&
+        Value("搬笼子冷却（秒）", "60", numeric: true) &&
         Value(TaskKickTitle, ToggleText(true)) && NoteFromCatalog("chef.task-kick") &&
         FindRow("Head", "基础冷却") &&
         Value("7 只鼠时技能冷却（秒）", "30", numeric: true);

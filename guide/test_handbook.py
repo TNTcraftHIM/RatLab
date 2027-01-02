@@ -29,6 +29,21 @@ class HandbookTests(unittest.TestCase):
                 self.assertEqual(path.read_text(encoding="utf-8"), handbook.render(path),
                                  "Run python -B guide/handbook.py and commit the pages")
 
+    def test_escape_odds_and_messages_match_the_game(self):
+        hud, events = translations("hud.tsv"), translations("events.tsv")
+        for page, language in zip(handbook.PAGES[2:4], (handbook.EN, handbook.ZH)):
+            with self.subTest(page=page.name):
+                rat = page.read_text(encoding="utf-8").split('<a id="none"')[1].split('###')[0]
+                self.assertIn("0.1%", rat)
+                self.assertIn("0.05%", rat)
+                self.assertIn("5s" if language == handbook.EN else "5 秒", rat)
+                self.assertIn(hud["cage.slip"][language], rat)
+                self.assertIn(hud["cage.slipping"][language].format(1), rat)
+                for key in ("escape.self", "slip.self"):
+                    self.assertIn(events[key][language], rat)
+                self.assertIn("other rats and ghosts" if language == handbook.EN else "其他鼠和幽灵", rat)
+                self.assertNotIn("You lost your grip!" if language == handbook.EN else "「手滑了！」", rat)
+
     def test_every_role_has_its_copy_icon_and_link(self):
         expected = {f"{role}.{part}" for role in [*self.roles, "job.none"] for part in PARTS}
         spare = [key for key in self.words if key not in expected and not re.fullmatch(r"(rats|chefs)\.\w+", key)]

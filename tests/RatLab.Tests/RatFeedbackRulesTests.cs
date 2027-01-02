@@ -33,6 +33,7 @@ public sealed class RatFeedbackRulesTests : IDisposable
             outcome.Describe(key => ShamanText[key], (key, count) => ShamanText.Format(key, count));
 
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+        Assert.Equal("被雷劈中了，1.5 秒不能动", HudText.Format("chef.struck", 1.5f));
         Assert.Equal("厨师空着手", Describe(new ThunderOutcome(false, false, 0, 0)));
         Assert.Equal("厨师松手了", Describe(new ThunderOutcome(true, false, 0, 0)));
         Assert.Equal("机器厨师松手了", Describe(new ThunderOutcome(false, true, 0, 0)));
@@ -44,6 +45,7 @@ public sealed class RatFeedbackRulesTests : IDisposable
             Describe(new ThunderOutcome(true, true, 2, 1)));
 
         SokLoc.instance.CurrentLanguage = "English";
+        Assert.Equal("Struck by lightning! Stunned for 1.5s", HudText.Format("chef.struck", 1.5f));
         Assert.Equal("The chef's hands were empty.", Describe(new ThunderOutcome(false, false, 0, 0)));
         Assert.Equal("Chef dropped it", Describe(new ThunderOutcome(true, false, 0, 0)));
         Assert.Equal("Robot chef let go", Describe(new ThunderOutcome(false, true, 0, 0)));

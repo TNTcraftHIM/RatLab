@@ -30,7 +30,7 @@ internal static class NapkinTask
     private static bool Lit(CandleInteractable candle) => HasFlame(candle) && TableCandles.HasCollider(candle);
 
     // 描边要找纸时，顺便更新本次找到的打火机。随后同帧的侦察沿用这份名单。
-    private static PickUpInteractable[] Scan(bool force = false)
+    private static PickUpInteractable[] Scan(bool force = false, System.Func<PickUpInteractable[]> pickups = null)
     {
         if (force)
             _nextScan = 0;
@@ -41,7 +41,7 @@ internal static class NapkinTask
             Sources.AddRange(Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None));
         else
             Sources.RemoveAll(static source => source is PickUpInteractable);
-        var items = TaskStep.FindPickups();
+        var items = pickups == null ? TaskStep.FindPickups() : pickups();
         foreach (var item in items)
             if (item.ItemId == "lighter")
                 Sources.Add(item);
@@ -153,36 +153,48 @@ internal static class NapkinTask
         paper.OwnerClientId == NetworkManager.ServerClientId && paper.TryGetComponent<Cloggable>(out var tag) && OnTable(tag);
 
     // 客机第一次描边时还没找过火源。把搜打火机时看到的物品交给同一次描边找纸。
-    private static bool Scanned(out PickUpInteractable[] items)
+    private static bool Scanned(out PickUpInteractable[] items, System.Func<PickUpInteractable[]> pickups = null)
     {
-        items = Sources.Count == 0 ? Scan() : null;
+        items = Sources.Count == 0 ? Scan(pickups: pickups) : null;
         return Sources.Count != 0;
     }
 
-    /// <summary>描边要指的那一件。有亮着的蜡烛就拿厕纸团去点，全灭以后要先有厕纸团放在餐桌上，再用打火机。</summary>
-    internal static Component Next(RatController rat)
+    internal static void CollectTargets(RatController rat, List<Component> output, System.Func<PickUpInteractable[]> pickups)
     {
-        if (!Open || !Scanned(out var items))
-            return null;
-        var origin = rat.CharacterController.transform.position;
+        if (!Open || !Scanned(out var items, pickups))
+            return;
         string held = rat.HeldObject ? rat.HeldObject.ItemId : null;
-        if (held == "paper")
-        {
-            var candle = NearestCandle(origin);
-            if (candle)
-                return candle;
-        }
-        items ??= Scan(force: true);
-        if (held != "paper" && Sources.Exists(static source => source is CandleInteractable c && Lit(c)))
-            return TaskStep.Loose("paper", origin, items);
+        int start = output.Count;
+        foreach (var source in Sources)
+            if (source is CandleInteractable candle && Lit(candle))
+                output.Add(candle);
+        bool lit = output.Count > start;
+        if (lit && held == "paper")
+            return;
 
-        // 桌上有纸就找打火机，否则找纸。两步共用这次描边找到的实物。
-        var ready = TaskStep.Loose("paper", origin, items, static item => Ready(item));
-        if (held == "lighter")
-            return ready;
-        if (ready)
-            return TaskStep.Loose("lighter", origin, Sources);
-        return held == "paper" ? null : TaskStep.Loose("paper", origin, items);
+        items ??= Scan(force: true, pickups: pickups);
+        string tool = "paper";
+        if (!lit)
+        {
+            // 全灭时先找纸。只要有纸能在桌上点着，就只描这些纸和打火机。
+            foreach (var paper in items)
+                if (paper && paper.isActiveAndEnabled && Ready(paper))
+                {
+                    tool = "lighter";
+                    if (held != "paper")
+                        output.Add(paper);
+                }
+            if (held == "lighter")
+                return;
+        }
+        if (held == tool)
+            return;
+        if (tool == "paper" && PaperTask.Supply is { } rack)
+            output.Add(rack);
+        foreach (var item in items)
+            if (TaskStep.LooseItem(item, tool) && item.NetworkManager == NetworkManager.Singleton &&
+                (tool != "paper" || item.TryGetComponent<Cloggable>(out _)))
+                output.Add(item);
     }
 
     // 有亮着的蜡烛就指蜡烛，全灭以后指打火机。

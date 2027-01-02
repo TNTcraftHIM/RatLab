@@ -85,7 +85,7 @@ internal static partial class TaskBook
 #endif
         ServiceTask.Ovens => (ServiceTask.Status(goal) << 1) | (Seating.AnnexOven(Restaurant.Layout) ? 1 : 0),
         ServiceTask.Heist => (Seating.Site(Restaurant.Layout, 3) << 2) | ServiceTask.Status(goal),
-        ServiceTask.Toilets or ServiceTask.Napkins => (ServiceTask.Status(goal) << 1) | (PaperTask.CanPull ? 1 : 0),
+        ServiceTask.Napkins => (ServiceTask.Status(goal) << 1) | (PaperTask.CanPull ? 1 : 0),
         _ => ServiceTask.Status(goal)
     };
 
@@ -243,8 +243,12 @@ internal static partial class TaskBook
                 return target == Location.Multiple ? Pair(Restaurant.RoomLabel(ring), Restaurant.RoomLabel(sign)) :
                     Restaurant.RoomLabel(target);
             case ServiceTask.Flour:
-                return SackRoom() == Location.Multiple ? Pair(Restaurant.RoomLabel(Location.StorageRoom), ShelfName(goal)) :
-                    Restaurant.RoomLabel(SackRoom());
+                return SackRoom() switch
+                {
+                    Location.Multiple => Pair(Restaurant.RoomLabel(Location.StorageRoom), ShelfName(goal)),
+                    Location.Kitchen => ShelfName(goal),
+                    var room => Restaurant.RoomLabel(room)
+                };
             case ServiceTask.Paper:
                 return RackRoom() ?? Restaurant.RoomLabel(Location.RestRoom);
             default:
@@ -263,12 +267,12 @@ internal static partial class TaskBook
                 return OvenText("ovens.rooms");
             case ServiceTask.Heist when HeistRooms(status) is { Target: Location.Multiple } rooms:
                 return Copy.Format("heist.places", Restaurant.RoomLabel(rooms.Ring), Restaurant.RoomLabel(rooms.Sign));
-            case ServiceTask.Paper when RackRoom() is string rack:
-                return Copy.Format("paper.rack", rack);
-            case ServiceTask.Toilets or ServiceTask.Napkins:
-                return Copy.Format("layout.paper", PaperSource());
+            // 双厕开局已在附近补足纸团。烧纸要从餐厅去别处取纸。
+            case ServiceTask.Napkins:
+                return MaterialHint("layout.paper", goal.GetGoalLocation(), Location.RestRoom,
+                    PaperTask.CanPull ? RackRoom() : null);
             case ServiceTask.Relight when status >= Relight.Required:
-                return Copy["layout.lighter"];
+                return MaterialHint("layout.lighter", goal.GetGoalLocation(), Location.Kitchen);
             case ServiceTask.Flour when SackRoom() == Location.Multiple:
                 return Copy.Format("flour.sacks", Restaurant.RoomLabel(Location.StorageRoom), ShelfName(goal));
             default:
@@ -288,8 +292,13 @@ internal static partial class TaskBook
 
     private static string RackRoom() => RestaurantMap.AlternateStation(ServiceTask.Paper, Location.RestRoom, out _);
 
-    private static string PaperSource() => PaperTask.CanPull
-        ? Copy.Format("layout.paper-rack", RackRoom() ?? Copy["paper.lobby"]) : Copy["paper.lobby"];
+    // 只提示绕路的起点。原版的鼠窝没有房间枚举，换房的纸架沿用原编号但有本局自己的房名。
+    internal static string MaterialHint(string key, Location destination, Location source, string alternate = null)
+    {
+        if (source == Location.None || (alternate == null && source == destination))
+            return null;
+        return Copy.Format(key, alternate ?? Restaurant.RoomLabel(source));
+    }
 
     // 组合任务不单独揭晓原版戒指任务。直接从戒指盒取起点，避免再次按旧房间名换算。
     private static (Location Target, Location Ring, Location Sign) HeistRooms(int status)

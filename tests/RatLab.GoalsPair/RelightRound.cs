@@ -57,7 +57,7 @@ public sealed partial class TrioProbe
         Require(_draws == (Host ? 1 : 0) && _stockDraws == _draws && _poolVerified == Host &&
             Deck().SequenceEqual(RelightDeck) && Targets[Relight]?.GetType() == _task && !Targets.ContainsKey(Candles) &&
             ReferenceEquals(Targets[GameGoal.ExtinguishCandles], _ordinary) && !Game.ChosenGoalsContains(GameGoal.ExtinguishCandles) &&
-            !(bool)Read(_task, "Experimental") && (bool)Read(RelightState, "Selected") &&
+            _task.GetMember("Experimental", AccessTools.all).Length == 0 && (bool)Read(RelightState, "Selected") &&
             Rat.UserNameVar.Value.ToString() == RatName && Score(0) && RelightFlames(0) &&
             Convert.ToInt32(Read(Frame, "Phase")) == 2 && !(bool)Read(_session, "Roles") &&
             Convert.ToInt32(Read(_session, "Features")) == 0, "production relight draw and stock fallback");
@@ -79,14 +79,12 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> RelightPage(string name, int step, int done)
     {
         bool hidden = done == 0;
-        string plan = hidden ? "???" : step < 3 ? $"回头点灯 · 空手吹灭餐桌上的蜡烛 {step}/3，再用打火机点回" :
-            $"回头点灯 · 用打火机点回吹灭的蜡烛 {step - 3}/3";
-        string brief = step < 3 ? $"空手吹灭餐桌蜡烛 {step}/3" : $"拿打火机点回餐桌蜡烛 {step - 3}/3";
-        string location = Location.MainRestaurant.TranslateEnum();
+        string caption = step < 3 ? $"熄灭餐桌上的蜡烛 {step}/3" : $"重新点燃蜡烛 {step - 3}/3";
+        string clue = step < 3 ? null : "打火机位置：厨房";
         yield return Until("relight page " + name, () => StableBook(done, 0, 0, 0) && RelightFlames(step) &&
-            Pages[2].GoalText.text.Contains(plan) && (hidden ? !Screen.TodoText.text.Contains("蜡烛") :
-            Pages[2].GoalText.text.Contains(location) && Screen.TodoText.text.Contains(brief) &&
-            Screen.TodoText.text.Contains(location)), 8);
+            !Screen.TodoText.text.Contains("打火机") && (hidden ?
+            Pages[2].GoalText.text == "•  ???" && !Screen.TodoText.text.Contains("蜡烛") :
+            TaskLine(2, caption, Location.MainRestaurant, clue)), 8);
         var nearest = (Component)AccessTools.Method(_task, "FindNearest").Invoke(null, new object[] { Relight, Vector3.zero });
         Require(hidden ? !nearest : nearest is CandleInteractable target && target.IsSpawned &&
             target.IsOnVar.Value == (step < 3) && (step < 3 || _long.Contains(target) || target == _third),
@@ -244,9 +242,11 @@ public sealed partial class TrioProbe
         foreach (var wait in ChangeFlame(10, "on2", _second, 5, true).Concat(RelightPage("twoLit", 5, 1))
             .Concat(ChangeFlame(11, "on3", _first, 6, true)).Concat(RelightLock(2)))
             yield return wait;
-        yield return Until("completed relight page", () => Pages[2].GoalText.text == "<s>• 吹灭的蜡烛都点回来了 3/3</s>" &&
-            !Screen.TodoText.text.Contains("蜡烛") && Score(2) && RelightFlames(6), 6);
-        Log($"RELIGHT-END card={Pages[2].GoalText.text} received={CandleReceipts.Count} alerts={CandleAlerts.Count}");
+        yield return Until("completed relight page", () => Pages[2].GoalText.text == "<s>• 重新点燃蜡烛 3/3</s>" &&
+            Screen.TodoText.text == Screen.GetGoalsText() && !Screen.TodoText.text.Contains("蜡烛") &&
+            !Screen.TodoText.text.Contains("打火机") && Score(2) && RelightFlames(6), 6);
+        Log($"RELIGHT-END card={Pages[2].GoalText.text} received={CandleReceipts.Count} alerts={CandleAlerts.Count} " +
+            $"short={DumpText(Screen.TodoText.text)}");
         yield return Gate("relight-done");
         foreach (var wait in Ring(2))
             yield return wait;

@@ -179,6 +179,7 @@ internal static partial class Scenarios
             {
                 CheckPlan58();
                 CheckAnnexClues(58);
+                CheckItemOrigins(messages, snapshot);
                 messages.Inject(0, WithPlan(snapshot, 85));
                 CheckAnnexClues(85);
                 // The long-table bottle is legal on stock, annex and back-room-only layouts.
@@ -254,17 +255,55 @@ internal static partial class Scenarios
             else
                 Game.SetGoals(rest[1], goal, rest[2]);
             page.Update();
-            string card = clue == "" ? "" : $"\n<i>{clue}</i>", list = clue == "" ? "" : $" <size=70%>({clue})</size>";
+            string card = clue == "" ? "" : $"\n<i>{clue}</i>";
             Require(goal.GetGoalLocation() == room && page.GoalText == title + card + "\n<i>" + room &&
-                screen.GetGoalsText().Contains(title + $" <size=70%>({room})</size>" + list) &&
+                screen.GetGoalsText().Contains(title + $" <size=70%>({room})</size>\n") &&
                 PlanElement.GetGoalText(goal, true) == title,
-                $"plan 58 reveals {goal} at {room} on Tab and the short list without adding item clues to scouting");
+                $"plan 58 shows {goal} at {room} with item origins only on Tab");
             if (!Game.IsHost)
                 continue;
             Game.SettleGoals(goal);
             page.Update();
             Require(page.GoalText == "<s>" + title + "</s>" && goal.GetGoalLocation() == home,
                 $"completed {goal} keeps its neutral caption and drops location details");
+        }
+    }
+
+    private static void CheckItemOrigins(Unity.Netcode.CustomMessagingManager messages, byte[] snapshot)
+    {
+        void Check(GameGoal goal, string expected)
+        {
+            Game.SetGoals(goal, GameGoal.HackComputer, GameGoal.TriggerAlarm);
+            Require(PlanElement.GetGoalText(goal) == "• " + expected,
+                $"{goal} gives only the necessary starting room on Tab at {Game.GoalDifficultyVar.Value}");
+        }
+
+        messages.Inject(0, WithPlan(snapshot, 1));
+        Check(GameGoal.SleepingPill, "SleepingPill"); // Both items start in the nest.
+        Check(GameGoal.PlayTape, "PlayTape");
+        Check(GameGoal.PrankCall, "PrankCall"); // The number stays beside the phone.
+        messages.Inject(0, WithPlan(snapshot, 257));
+        Check(GameGoal.PlayTape, "PlayTape"); // Tape and TV both in the office.
+        Check(GameGoal.SleepingPill, "SleepingPill\n<i>Sleeping pill: StorageRoom</i>");
+
+        // Easy has the full code on either note. The other levels need both. Each pair shares a room.
+        var saved = Game.GoalDifficultyVar.Value;
+        try
+        {
+            foreach (var level in new[] { GoalDifficulty.Easy, GoalDifficulty.Medium, GoalDifficulty.Hard })
+            {
+                Game.GoalDifficultyVar.Value = level;
+                messages.Inject(0, WithPlan(snapshot, 1));
+                Check(GameGoal.OpenSafe, "OpenSafe"); // The original safe and all five native note spawns are at the bar.
+                messages.Inject(0, WithPlan(snapshot, 58));
+                Check(GameGoal.OpenSafe, "Open the safe\n<i>Sticky notes: BackOffice</i>");
+                messages.Inject(0, WithPlan(snapshot, 85));
+                Check(GameGoal.OpenSafe, "Open the safe\n<i>Sticky notes: Kitchen</i>");
+            }
+        }
+        finally
+        {
+            Game.GoalDifficultyVar.Value = saved;
         }
     }
 
@@ -278,7 +317,7 @@ internal static partial class Scenarios
             page.Update();
             // Rooms owns Tab's separate native location line. Advanced writes the item clues and moved-safe title.
             string list = GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText();
-            bool shown = clue != null ? page.GoalText.Contains(clue) && list.Contains(clue) :
+            bool shown = clue != null ? page.GoalText.Contains(clue) && !list.Contains(clue) :
                 goal.GetGoalLocation() == duplicate && list.Contains($"Open the safe <size=70%>({label})</size>");
             Require(shown &&
                 !PlanElement.GetGoalText(goal, true).Contains(label),
@@ -718,6 +757,7 @@ internal static partial class Scenarios
                 BeginServiceRound(GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, single);
                 Require(!Game.ChosenGoalsContains(Heist) && !ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner),
                     $"even a spare {single} excludes heist and keeps both pickups hidden");
+                Require(TaskScene.HasTargets(Heist, Runner), "an undrawn heist has no outlines");
                 BeginServiceRound(single, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PlayTape);
                 Require(!Game.ChosenGoalsContains(Heist) && ring.CanBeInteractedBy(Runner) == (single == GameGoal.StealRing) &&
                     sign.CanBeInteractedBy(Runner) == (single == GameGoal.StealReservedSign),
@@ -752,6 +792,8 @@ internal static partial class Scenarios
                 Brief().Contains("偷走戒指和预订牌并带回鼠窝 0/2") && PlanElement.GetGoalText(Heist, false, true).Contains("MainRestaurant") &&
                 TaskScene.Nearest(Heist, Vector3.zero) == ring && TaskScene.Nearest(Heist, sign.transform.position) == sign,
                 "both stock pickup gates open for rats without activating either single goal");
+            Require(TaskScene.HasTargets(Heist, Runner, ring, sign),
+                "both loose heist items are outlined even though the Scout picks only the closest");
             var plan = new PlanElement { MyGoal = Heist };
             plan.Update();
             Require(plan.GoalText.Contains("戒指位置：BackOffice，预订牌位置：MainRestaurant") &&
@@ -761,7 +803,23 @@ internal static partial class Scenarios
             ring.Update();
             Require(ring.HeldBy == Runner && ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner),
                 "the carrier can drop the ring but cannot pick up the sign with full hands");
+            int searches = TaskScene.Searches;
+            Require(TaskScene.HasTargets(Heist, Runner),
+                "the ring carrier has no heist pickup to highlight");
+            Require(TaskScene.HasTargets(Heist, Fighter, sign) && TaskScene.Nearest(Heist, ring.transform.position) == sign,
+                "a teammate and the scout skip the carried ring even when it is closer");
+            sign.HeldByVar.Value = new(Fighter);
+            Require(TaskScene.HasTargets(Heist, Scout) && TaskScene.Nearest(Heist, Vector3.zero) == null,
+                "there is no loose target while two couriers are delivering both items");
+            sign.HeldByVar.Value = default;
+            Require(TaskScene.Searches == searches, "checking the cached heist pair does not rescan the room");
             ring.Drop(Runner);
+            Require(TaskScene.HasTargets(Heist, Runner, ring, sign) && TaskScene.Nearest(Heist, ring.transform.position) == ring,
+                "dropping the ring outside the nest makes it available again");
+            sign.HeldByVar.Value = new(Fighter);
+            Require(TaskScene.HasTargets(Heist, Runner, ring) && TaskScene.Nearest(Heist, sign.transform.position) == ring,
+                "a carried sign cannot hide the loose ring from the other rats");
+            sign.HeldByVar.Value = default;
             ring.InNest = true;
             SettleService();
             plan.Update();
@@ -773,13 +831,16 @@ internal static partial class Scenarios
                 "the first trip frees the rat, updates the card once and directs the scout to the sign without scoring");
             sign.StartInteract(Runner);
             sign.Update();
+            Require(TaskScene.HasTargets(Heist, Runner) && TaskScene.HasTargets(Heist, Fighter) &&
+                TaskScene.Nearest(Heist, sign.transform.position) == null,
+                "no pickup remains when the ring is delivered and the sign is being carried");
             sign.Drop(Runner);
             sign.InNest = true;
             SettleService();
             SettleService();
             Require(sign.Drops == 1 && Game.RestaurantRatingVar.Value == 2 && Game.GoalCountVar.Value == 3 &&
                 Game.GoalCredits.Single() == (Heist, Runner.OwnerClientId) && Game.GoalCompleted(Heist) &&
-                Brief().Contains("2/2") && TaskScene.Nearest(Heist, Vector3.zero) == null &&
+                Brief().Contains("2/2") && TaskScene.HasTargets(Heist, Runner) && TaskScene.Nearest(Heist, Vector3.zero) == null &&
                 Heist.GetGoalLocation() == Location.Multiple && !PlanElement.GetGoalText(Heist).Contains("起点"),
                 "one rat making two trips earns exactly one credit and removes one star");
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
@@ -796,7 +857,7 @@ internal static partial class Scenarios
             plan = new PlanElement { MyGoal = Heist };
             plan.Update();
             Require(!ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner) &&
-                TaskScene.Nearest(Heist, Vector3.zero) == null && Brief().Contains("0/2") &&
+                TaskScene.HasTargets(Heist, Runner) && TaskScene.Nearest(Heist, Vector3.zero) == null && Brief().Contains("0/2") &&
                 plan.GoalText == "•  ???" && Heist.GetGoalLocation() == Location.Multiple &&
                 !PlanElement.GetGoalText(Heist, true, true).Contains("起点"),
                 "a new hidden card clears the previous completion and grants neither pickup nor scout guidance");
@@ -816,7 +877,8 @@ internal static partial class Scenarios
                 "sign first directs the scout to the ring after unlocking");
             sign.InNest = false;
             SettleService();
-            Require(Brief().Contains("0/2"), "a removed item immediately stops counting");
+            Require(Brief().Contains("0/2") && TaskScene.HasTargets(Heist, Runner, ring, sign),
+                "taking the sign out of the nest restores both outlines and removes its credit");
             ring.InNest = true;
             SettleService();
             Require(Game.RestaurantRatingVar.Value == 2 && !Game.GoalCompleted(Heist),
@@ -855,7 +917,12 @@ internal static partial class Scenarios
                 SokLoc.instance.CurrentLanguage = "English";
                 Require(Brief().Contains("Steal reserved sign and bring it to the nest 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign &&
                     Heist.GetGoalLocation() == Location.MainRestaurant &&
-                    sign.CanBeInteractedBy(Fighter), "the guest reads the native item positions and sees the remaining pickup");
+                    sign.CanBeInteractedBy(Fighter) && TaskScene.HasTargets(Heist, Fighter, sign),
+                    "the guest reads the native item positions and sees the remaining pickup");
+                sign.HeldByVar.Value = new(Runner);
+                Require(TaskScene.HasTargets(Heist, Fighter) && TaskScene.Nearest(Heist, sign.transform.position) == null,
+                    "the guest does not mark a carried sign when the other item is in the nest");
+                sign.HeldByVar.Value = default;
                 sign.InNest = true;
                 Require(Brief().Contains("2/2") && !Game.GoalIsCompleteNow(Heist) && Game.GoalCredits.Count == 0 &&
                     Game.RestaurantRatingVar.Value == 3 && messages.Sent.Count == 0,
@@ -1310,9 +1377,19 @@ internal static partial class Scenarios
         Require(stars == 3 && Game.ChosenGoals.Count == 4 && Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, Toilets }) &&
             ToiletStatus() == 1 && Last(Runner).TaskProgress == Last(Chef).TaskProgress,
             "two formal goals occupy the native active slots and both toilet counts start at zero");
+        var pickups = TaskScene.Pickups;
+        var bowls = new Component[] { male, female };
+        var sheets = paper.Select(tag => tag.Item).ToArray();
+        TaskScene.Pickups = sheets;
+        Require(TaskScene.HasTargets(Ovens, Runner, TaskScene.Kitchen, TaskScene.Storage) &&
+            TaskScene.HasTargets(Toilets, Runner, bowls.Concat(sheets).ToArray()),
+            "both idle ovens, both bowls and all the loose paper are outlined");
         var open = Snapshot(Fighter);
         var first = paper[0];
         first.Item.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        Require(TaskScene.HasTargets(Toilets, Runner, bowls) &&
+            TaskScene.HasTargets(Toilets, Fighter, bowls.Concat(sheets.Skip(1)).ToArray()),
+            "a paper carrier sees both bowls, teammates also see the remaining paper");
         male.ClogCheckCollider.Contacts = new[] { first.Hit };
         first.Item.LastHeldBy = Fighter;
         SettleService();
@@ -1333,6 +1410,9 @@ internal static partial class Scenarios
         Require(TaskScene.Nearest(Toilets, male.transform.position) == male &&
             TaskScene.Nearest(Ovens, TaskScene.Kitchen.transform.position) == TaskScene.Storage,
             "a single delivery keeps its toilet eligible while a running oven is skipped");
+        Require(TaskScene.HasTargets(Ovens, Runner, TaskScene.Storage) &&
+            TaskScene.HasTargets(Toilets, Runner, bowls.Concat(sheets.Skip(1)).ToArray()),
+            "the started oven and consumed paper disappear without hiding either unfinished bowl");
         Require(Game.NamedAlerts.Count == alerts + 2 && Game.NamedAlerts.Last().Id == "ratlab.toilet.male" &&
             Game.NamedAlerts.Last().Point == male.ClogCheckCollider.bounds.center,
             "a confirmed delivery points the chef to its actual bowl");
@@ -1365,8 +1445,9 @@ internal static partial class Scenarios
             Require(!paper[i].Item.IsSpawned && ToiletStatus() == TaskProgress.ToiletCode(i, 1) &&
                 !Game.GoalCompleted(Toilets) && Game.RestaurantRatingVar.Value == stars, "male paper " + i);
         }
-        Require(TaskScene.Nearest(Toilets, male.transform.position) == female,
-            "a full male toilet leaves only the female toilet on the scout marker");
+        Require(TaskScene.HasTargets(Toilets, Runner, female, sheets[5], sheets[6], sheets[7]) &&
+            TaskScene.Nearest(Toilets, male.transform.position) == female,
+            "a full male toilet leaves only the female toilet and remaining paper, the Scout points to the female toilet");
         int beforeFull = Game.NamedAlerts.Count;
         ReleasePaper(male, paper[5], Fighter);
         SettleService();
@@ -1388,8 +1469,10 @@ internal static partial class Scenarios
         UiProbe.Toast = null;
         ReleasePaper(female, paper[7], Fighter);
         Tick(Time.time + .125f);
-        Require(ToiletStatus() == 25 && !Game.GoalCompleted(Toilets) && TaskScene.Nearest(Toilets, male.transform.position) == null &&
+        Require(ToiletStatus() == 25 && !Game.GoalCompleted(Toilets) && TaskScene.HasTargets(Toilets, Runner) &&
+            TaskScene.Nearest(Toilets, male.transform.position) == null &&
             Game.NamedAlerts.Count == alerts, "the eighth delivery hides both targets and waits for native settlement");
+        TaskScene.Pickups = pickups;
         SettleService();
         SettleService();
         Draw();

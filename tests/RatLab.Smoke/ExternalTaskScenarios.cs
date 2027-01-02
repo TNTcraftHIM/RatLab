@@ -39,20 +39,16 @@ internal static partial class Scenarios
 
     private static void CheckExternalTargets(GameGoal goal, Component lantern)
     {
-        var type = TaskScene.Step.Method.DeclaringType;
-        var read = type.GetMethod("CurrentGoals", BindingFlags.NonPublic | BindingFlags.Instance);
-        List<GameGoal> Goals() => (List<GameGoal>)read.Invoke(Activator.CreateInstance(type), null);
-
         // Both views call the provider while enumerating. Its GoalIsActive query refills the native list.
         var expected = Game.GetCurrentGoals().ToArray();
-        var outline = Goals();
+        var outline = TaskScene.CurrentGoals();
         int found = 0;
         foreach (var step in outline)
         {
             if (step != goal)
                 continue;
-            Require(TaskScene.Step(step, Fighter) == lantern, "the external task supplies its next outline");
-            var scout = Goals();
+            Require(TaskScene.HasTargets(step, Fighter, lantern), "the external task supplies exactly one outline");
+            var scout = TaskScene.CurrentGoals();
             foreach (var target in scout)
                 if (target == goal && TaskScene.Nearest(target, Fighter.CharacterController.transform.position) == lantern)
                     found++;
@@ -139,6 +135,8 @@ internal static partial class Scenarios
                     (int)stock[0], (int)stock[1], (int)goal, (int)stock[3] }) &&
                 Game.RestaurantRatingVar.Value == 3 && Game.GoalCountVar.Value == 3 && rule.Checks == 0 && !rule.Allowed,
                 "a hidden external card preserves both protected goals, the spare and the star count");
+            Require(TaskScene.HasTargets(goal, Fighter) && !TaskScene.Nearest(goal, Vector3.zero),
+                "a hidden external task offers neither an outline nor a scout marker");
 
             Game.SettleGoals(GameGoal.PlayTape);
             SettleService();
@@ -168,6 +166,8 @@ internal static partial class Scenarios
                 Game.GoalCredits.Single() == (goal, Fighter.OwnerClientId) && Last(Chef).GoalLockUntil > Time.time &&
                 Game.GetCurrentGoals().SequenceEqual(new[] { stock[1], stock[3] }),
                 "native rechecks reuse one completion owner, charge one star, lock and reveal the spare");
+            Require(TaskScene.HasTargets(goal, Fighter) && !TaskScene.Nearest(goal, Vector3.zero),
+                "settlement clears the external outline and scout marker while the safe is still active");
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
             S.Terms["label_game_goals_left"] = "[amount] left";
             screen.ShowGoalCompletedMessage(goal, 1, "Rat A");

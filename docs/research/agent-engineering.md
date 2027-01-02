@@ -6,10 +6,10 @@
 
 ## 为什么在入口写明技能何时用
 
-三种工具发现技能的办法不一样，但都会读 AGENTS.md，所以技能表放在那里，而且要写成链接。
+项目统一从 [AGENTS.md](../../AGENTS.md) 进入，技能表直接链接到各份说明。工具没有自动加载时，先手动打开这份入口。
 
 - **Codex**　从 [0.176.0（12-10）](https://github.com/openai/codex/releases/tag/rust-v0.176.0)起，默认只列技能的名称和位置，不列描述，见[技能文档](https://learn.chatgpt.com/docs/build-skills)。`default_prompt` 是界面里的起始提示，不能假定每次都带上。
-- **Claude Code**　仓库或上级目录有 CLAUDE.md 时，只通过它的导入读 AGENTS.md，也不读 `.agents/`，见[记忆文档](https://code.claude.com/docs/en/memory#agents-md)。所以根目录的 CLAUDE.md 只有一行导入，技能要靠链接打开。
+- **Claude Code**　仓库或上级目录有 CLAUDE.md 时，只通过它的导入读 AGENTS.md，也不读 `.agents/`，见[记忆文档](https://code.claude.com/docs/en/memory#agents-md)。项目曾在根目录用一行导入。按[房主的决定](../decisions.md)，现在专用入口只留在使用者本机。
 - **Antigravity**　读仓库里的 [AGENTS.md](https://antigravity.google/docs/rules) 和 [`.agents/skills/`](https://antigravity.google/docs/skills)（12-31 查阅）。
 - [仓库指引](https://learn.chatgpt.com/docs/agent-configuration/agents-md)按项目根到工作目录加载。从仓库外层打开会话时，不能假设入口、技能或[钩子](https://learn.chatgpt.com/docs/hooks)已经加载。图片预览因此保留[直接调用方式](../../CONTRIBUTING.md#核对画面)。
 

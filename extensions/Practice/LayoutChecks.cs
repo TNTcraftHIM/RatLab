@@ -218,6 +218,45 @@ internal static partial class RoomChecks
         finally { LayoutGoals(saved); }
     }
 
+    // 从摆位表独立算出是否需要绕路。原版题名可以另有短译文，不能拿长题名去比短清单。
+    private static bool StationHint(PlanElement page, GameGoal goal, int plan, string sum = null)
+    {
+        int site = Seating.Site(plan, Restaurant.Station(goal));
+        var (key, source) = goal switch
+        {
+            GameGoal.SleepingPill => ("layout.pill", Restaurant.Room(Seating.Site(plan, 8))),
+            GameGoal.PlayTape => ("layout.tape", Restaurant.Room(Seating.Site(plan, 10))),
+            _ => ("layout.note", Restaurant.NoteRoom(site))
+        };
+        string place = Restaurant.SiteName(site);
+        string clue = source == Location.None || source == Restaurant.Room(site) ? "" :
+            StationWords.Format(key, source.TranslateEnum());
+        string detail = PlanElement.GetGoalText(goal);
+        string title = PlanElement.GetGoalText(goal, true);
+        string line = clue == "" ? "" : "\n<i>" + clue + "</i>";
+        // 隔离的密码合计试验会在末尾另加一段，原版便签提示只给房名。
+        string body = sum == null ? detail : detail.Replace(" · " + sum, "");
+        return page && page.GoalText.text.Contains(detail) && page.GoalText.text.Contains(place) &&
+            Restaurant.ClueText(goal) == clue && body == body.Split('\n')[0] + line &&
+            PlanElement.GetGoalText(goal, true, true) == title + " <size=70%>(" + place + ")</size>" &&
+            (clue == "" || !title.Contains(clue));
+    }
+
+    private static readonly TextTable StationWords = new(typeof(Restaurant), "tasks");
+
+    // 读实际写入的卡片和短清单。原版地点行与材料来源分开核对，防止搬房后多留一条旧地点。
+    private static bool TaskViews(GameScreen screen, GameGoal goal, string caption, string room,
+        string clue = null, string bookRoom = null)
+    {
+        var page = screen.PlanParent.GetComponentsInChildren<PlanElement>(true).FirstOrDefault(p => p.MyGoal == goal);
+        string title = "• " + caption;
+        string book = title + (clue == null ? "" : "\n<i>" + clue + "</i>") +
+            "\n<i>" + "label_location".Translate(LocParam.Create("location", bookRoom ?? room));
+        string list = title + " <size=70%>(" + room + ")</size>";
+        return page && page.GoalText.text == book && PlanElement.GetGoalText(goal, true) == title &&
+            screen.TodoText.text == screen.GetGoalsText() && screen.TodoText.text.Split('\n').Contains(list);
+    }
+
     private static IEnumerator CheckStationPlans()
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
@@ -236,7 +275,6 @@ internal static partial class RoomChecks
         var originals = Object.FindObjectsByType<HighlightIfActive>(FindObjectsSortMode.None).Length;
         var landings = new HashSet<(int, int)>();
         var rows = new HashSet<string>();
-        var captions = new TextTable(typeof(Restaurant), "tasks");
         var buttonOffset = alarm.ButtonTarget.position - alarm.Button.position;
         var homeTurn = Quaternion.Inverse(Restaurant.Rotation(Seating.Site(Restaurant.Layout, 6))) * box.transform.rotation;
         bool sample = Room.HasArg("-ratlab-v17-check") && !Room.HasArg("-ratlab-layout-check");
@@ -282,25 +320,13 @@ internal static partial class RoomChecks
                 };
                 if (key != null)
                 {
-                    string caption = captions[key];
+                    string caption = StationWords[key];
                     Check($"layout {n} neutral title for {goal} on Tab, todo and scout", page &&
                         page.GoalText.text.Contains(caption) && PlanElement.GetGoalText(goal, true, true).Contains(caption) &&
                         PlanElement.GetGoalText(goal, true).Contains(caption));
                 }
                 if (goal is GameGoal.SleepingPill or GameGoal.PlayTape or GameGoal.OpenSafe)
-                {
-                    string clueRoom = goal switch
-                    {
-                        GameGoal.SleepingPill => Restaurant.SiteName(Site(8)),
-                        GameGoal.PlayTape => Restaurant.SiteName(Site(10)),
-                        _ => Restaurant.NoteRoom(site).TranslateEnum()
-                    };
-                    string clue = Restaurant.ClueText(goal);
-                    Check($"layout {n} clue for {goal} appears on both lists only", clueRoom.Length > 0 &&
-                        clue.Contains(clueRoom) && page && page.GoalText.text.Contains(clue) &&
-                        PlanElement.GetGoalText(goal, true, true).Contains(clue) &&
-                        !PlanElement.GetGoalText(goal, true).Contains(clue));
-                }
+                    Check($"layout {n} only Tab names a required detour for {goal}", StationHint(page, goal, plan));
             }
             Check($"layout {n} cached pair", screen.TodoText.text == screen.GetGoalsText() &&
                 WallPair.All(goal => screen.TodoText.text.Contains(PlanElement.GetGoalText(goal, true, true))));

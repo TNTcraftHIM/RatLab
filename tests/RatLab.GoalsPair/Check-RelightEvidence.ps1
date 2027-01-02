@@ -67,13 +67,12 @@ function Test-RelightRecords {
             $card = $Matches.card
             $todo = $Matches.todo
             $n = ($i - 1) % 3
-            if ($pages[$i].Contains('---MISSING---') -or $todo.Contains('???') -or
-                ($i -eq 0 -and (!$card.Contains('???') -or $pages[$i].Contains('蜡烛'))) -or
-                ($i -gt 0 -and (!$card.Contains('~<i>') -or !$todo.Contains('<size=70%>'))) -or
-                ($i -in 1,2,3 -and (!$card.Contains("回头点灯 · 空手吹灭餐桌上的蜡烛 $n/3，再用打火机点回") -or
-                    !$todo.Contains("空手吹灭餐桌蜡烛 $n/3"))) -or
-                ($i -ge 4 -and (!$card.Contains("回头点灯 · 用打火机点回吹灭的蜡烛 $n/3") -or
-                    !$todo.Contains("拿打火机点回餐桌蜡烛 $n/3")))) { throw "Wrong relight text $step." }
+            $caption = if ($i -lt 4) { "熄灭餐桌上的蜡烛 $n/3" } else { "重新点燃蜡烛 $n/3" }
+            $clue = if ($i -ge 4) { '~<i>打火机位置：厨房</i>' } else { '' }
+            if ($pages[$i].Contains('---MISSING---') -or $todo.Contains('???') -or $todo.Contains('打火机') -or
+                ($i -eq 0 -and ($card -cne '•  ???' -or $todo.Contains('蜡烛'))) -or
+                ($i -gt 0 -and ($card -cne "• $caption$clue~<i>位置：餐厅" -or
+                    !$todo.Contains("~• $caption <size=70%>(餐厅)</size>~")))) { throw "Wrong relight text $step." }
             Compare-ExpandedRecord "relight-page-$step" $pages[$i]
         }
         $deadline = 0
@@ -130,7 +129,8 @@ function Test-RelightRecords {
             'RELIGHT-RX,RELIGHT-RX,RELIGHT-RX,LIGHTER,RELIGHT-RX,RELIGHT-RX,RELIGHT-RX,(AWARD,RELIGHT-RX|RELIGHT-RX,AWARD),' +
             'RELIGHT-LOCK,RELIGHT-END,AWARD,BELL,END,RETURN$')) { throw 'Invalid relight action order.' }
         $received = if ($role -eq 'host') { 11 } else { 0 }
-        $null = Get-ExpandedRecord "^RELIGHT-END card=<s>• 吹灭的蜡烛都点回来了 3/3</s> received=$received alerts=$([int]$chef)$"
+        $end = Get-ExpandedRecord "^RELIGHT-END card=<s>• 重新点燃蜡烛 3/3</s> received=$received alerts=$([int]$chef) short=.+$"
+        if ($end -cmatch ' short=.*(蜡烛|打火机|---MISSING---)') { throw 'Completed relight still on short list.' }
         $null = Get-ExpandedRecord "^END result=RatsCompletedGoals rat=$rat goals=3 stars=0 awards=3 inputs=$inputs$"
         $wire = Get-ExpandedRecord '^RELIGHT-WIRE '
         if (($role -eq 'host' -and $wire -cne 'RELIGHT-WIRE frames=0 locks=0 codes= packed=0 invalid=0') -or

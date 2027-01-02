@@ -724,6 +724,7 @@ public class RatController : PlayerController
     public Vector3 GetItemPosition() => FirstPersonCameraPosition.position;
     public int Teleports;
     public int BodyMoves;
+    public Action AfterCageMove;
     private (Vector3 Point, Quaternion Rotation)? _delayedTeleport;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void MoveToCageClientRpc(Vector3 pos, Quaternion rot)
@@ -733,6 +734,7 @@ public class RatController : PlayerController
             _delayedTeleport = (pos, rot);
         TeleportTo(pos, rot);
         Teleports++;
+        AfterCageMove?.Invoke();
     }
     public void UseTeleporter(TeleportTube tube)
     {

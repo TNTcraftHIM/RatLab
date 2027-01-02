@@ -23,7 +23,7 @@ internal static class PhoneClue
         return true;
     }
 
-    private static bool FindPaper(PhoneInteractable phone, out MeshRenderer paper, out TextMeshPro title)
+    internal static bool FindPaper(PhoneInteractable phone, out MeshRenderer paper, out TextMeshPro title)
     {
         paper = null;
         title = null;

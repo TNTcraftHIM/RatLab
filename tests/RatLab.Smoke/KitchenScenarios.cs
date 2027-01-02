@@ -123,6 +123,8 @@ internal static partial class Scenarios
         BeginServiceRound(original);
         Require(Game.ChosenGoalsContains(Flour), "hard still allows flour with one disabled sack");
         CheckFlourPage(OpenFlourPage(), 0, 3);
+        Require(TaskScene.HasTargets(Flour, Runner, knife, sacks[0], sacks[2], sacks[3]),
+            "the disabled sack is excluded from the three usable targets");
         foreach (var sack in sacks)
             sack.enabled = false;
         BeginServiceRound(original);
@@ -145,6 +147,7 @@ internal static partial class Scenarios
             UnityEngine.Random.PickLast = true;
             BeginServiceRound(original);
             Require(Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)), $"an eligible {goal} can miss the draw");
+            Require(TaskScene.HasTargets(goal, Runner), $"an undrawn {goal} leaves its materials and destinations unmarked");
             UnityEngine.Random.PickLast = false;
             BeginServiceRound(original);
             Require(Game.ChosenGoals.SequenceEqual(new[] { (int)original[0], (int)goal, (int)original[2], (int)original[3] }) &&
@@ -226,7 +229,7 @@ internal static partial class Scenarios
         string title = $"• {(chinese ? "用刀割开面粉袋" : "Cut open flour sacks with a knife")} {cuts}/{required}";
         string rooms = chinese ? $"StorageRoom、{shelf}" : $"StorageRoom, {shelf}";
         string clue = room == Location.Multiple ? $"\n<i>{(chinese ? "面粉袋位置：" : "Flour sacks: ")}{rooms}</i>" : "";
-        string place = room == Location.Multiple ? rooms : room.ToString();
+        string place = room == Location.Multiple ? rooms : room == Location.Kitchen ? shelf : room.ToString();
         string list = GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText();
         Require(list.Split('\n').Contains($"{title} <size=70%>({place})</size>") && PlanElement.GetGoalText(Flour, true, false) == title,
             $"the list adds the room(s) to {title} and the scout marker leaves them out, got {list}");
@@ -241,15 +244,28 @@ internal static partial class Scenarios
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         int refreshes = screen.TodoRefreshes;
         AimAtSack(Runner, sacks[2]);
+        var pickups = TaskScene.Pickups;
+        var spare = new PickUpInteractable { ItemId = "knife", NetworkObjectId = 6211 };
+        TaskScene.Pickups = pickups.Append(spare).ToArray();
+        Require(TaskScene.HasTargets(Flour, Runner, knife, spare, sacks[0], sacks[1], sacks[2], sacks[3]) &&
+            TaskScene.Nearest(Flour, Runner.CharacterController.transform.position) == sacks[2],
+            "both knives and all four intact sacks are candidates while the Scout picks the closest sack");
         knife.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        Require(TaskScene.HasTargets(Flour, Runner, sacks) &&
+            TaskScene.HasTargets(Flour, Fighter, spare, sacks[0], sacks[1], sacks[2], sacks[3]),
+            "the knife carrier sees only sacks and a teammate also sees the loose knife");
         UseKitchen(Runner, "割开面粉袋（0/3）");
         Tick(Time.time + .5f);
         CheckFlourPage(page, 1, 3);
         Require(page.Updates == 2 && screen.TodoRefreshes == refreshes + 1, "a cut refreshes both Tab and the todo list");
         Require(TaskProgress.Flour(Last(Chef).TaskProgress) == 4 && UiProbe.FlourStatus == 4 && Runner.HeldObject == knife &&
+            TaskScene.HasTargets(Flour, Runner, sacks[0], sacks[1], sacks[3]) &&
             TaskScene.Nearest(Flour, sacks[2].bounds.center) != sacks[2],
             "sack two sets one bit, leaves the knife in place and stops attracting the scout");
         knife.Drop(Runner);
+        Require(TaskScene.HasTargets(Flour, Runner, knife, spare, sacks[0], sacks[1], sacks[3]),
+            "dropping the knife restores both knives while the cut sack stays hidden");
+        TaskScene.Pickups = pickups;
         knife.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
         AimAtSack(Fighter, sacks[0]);
         var cut = KitchenPacket(1, Fighter, 0, knife);
@@ -270,7 +286,8 @@ internal static partial class Scenarios
         Bus.Inject(Fighter.OwnerClientId, KitchenPacket(1, Fighter, 3, knife));
         SettleService();
         Require(TaskProgress.Flour(Last(Runner).TaskProgress) == 13 && Game.GoalCredits.Single() == (Flour, Fighter.OwnerClientId) &&
-            TaskScene.Nearest(Flour, Vector3.zero) == null, "medium credits the third distinct sack and stops marking the spare");
+            TaskScene.HasTargets(Flour, Runner) && TaskScene.Nearest(Flour, Vector3.zero) == null,
+            "medium credits the third distinct sack and stops marking the spare");
         AimAtSack(Fighter, sacks[1]);
         Bus.Inject(Fighter.OwnerClientId, KitchenPacket(1, Fighter, 1, knife));
         SettleService();
@@ -348,29 +365,37 @@ internal static partial class Scenarios
         eye.position = Runner.CharacterController.transform.position = new Vector3(0, .5f, 0);
         candle.transform.position = eye.position + Vector3.forward * .4f;
         var first = paper[0].Item;
-        // 描边跟着这一步走：先指厕纸团，叼起来再指蜡烛。蜡烛灭了指打火机，叼着打火机再指厕纸团。
+        // 空手时看所有纸团和亮着的桌烛。叼纸后只看桌烛，队友还能看剩下的纸团。
         var (pickups, candles) = (TaskScene.Pickups, TaskScene.Candles);
-        TaskScene.Pickups = pickups.Concat(paper.Select(tag => tag.Item)).ToArray();
+        var loosePaper = paper.Select(tag => tag.Item).ToArray();
+        TaskScene.Pickups = pickups.Concat(loosePaper).ToArray();
         var lit = candles.Where(c => c.IsOnVar.Value).ToArray();
-        Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" }, "an empty-mouthed rat is pointed at loose paper");
+        Require(TaskScene.HasTargets(Napkins, Runner, lit.Cast<Component>().Concat(loosePaper).ToArray()),
+            "every loose paper ball and every lit candle is available");
         first.PickupServerRpc(new(Runner), Runner.OwnerClientId);
-        Require(TaskScene.Step(Napkins, Runner) == candle, "a rat holding paper is pointed at the lit candle");
+        Require(TaskScene.HasTargets(Napkins, Runner, lit) &&
+            TaskScene.HasTargets(Napkins, Fighter, lit.Cast<Component>().Concat(loosePaper.Skip(1)).ToArray()),
+            "the paper carrier sees all lit candles, teammates also see every other loose ball");
         foreach (var c in lit)
             c.IsOnVar.Value = false;
         // 全灭以后只有放在餐桌上的厕纸团点得着。桌上还没有时先去拿纸，不能把人引到地上那团。
         first.Drop(Runner);
         var ready = paper[1];
         var surfaces = Physics.Surfaces;
+        // Let the Scout's periodic search come due on the same frame as the outline refresh.
+        Time.unscaledTime += .25f;
         int searches = TaskScene.Searches;
-        Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" }, "with every candle out and no paper on a table the next step is paper");
-        Require(TaskScene.Searches - searches == 1, "testing the table and finding loose paper share one search");
+        Require(TaskScene.HasTargets(Napkins, Runner, loosePaper),
+            "with every candle out and no paper on a table only loose paper is outlined");
+        Require(TaskScene.Searches - searches == 1, $"the dark outline uses one scene search even when the Scout is due, got {TaskScene.Searches - searches}");
         ready.Item.transform.position = candle.transform.position;
         ready.Hit.bounds = new Bounds(ready.Item.transform.position, Vector3.one * .1f);
         var top = new Collider { bounds = new Bounds(ready.Item.transform.position - Vector3.up * .1f, Vector3.one * .1f) };
         top.transform.name = "table_round";
         Physics.Surfaces = new[] { top };
         searches = TaskScene.Searches;
-        Require(TaskScene.Step(Napkins, Runner) == lighter, "once paper rests on a table the next step is the lighter");
+        Require(TaskScene.HasTargets(Napkins, Runner, lighter, ready.Item),
+            "once paper rests on a table the lighter and that paper are outlined together");
         Require(TaskScene.Searches - searches == 1, "testing the table and finding a lighter share one search");
         Require(TaskScene.Nearest(Napkins, eye.position) == lighter, "the Scout has the original lighter in view");
         // A change of held item can trigger an outline before the next periodic Scout search.
@@ -379,16 +404,23 @@ internal static partial class Scenarios
         closer.transform.position = eye.position;
         TaskScene.Pickups = previous.Append(closer).ToArray();
         searches = TaskScene.Searches;
-        Require(TaskScene.Step(Napkins, Runner) == closer, "the new outline sees a closer lighter");
+        Require(TaskScene.HasTargets(Napkins, Runner, lighter, closer, ready.Item),
+            "the closer lighter joins the original lighter and the paper on the table");
         Require(TaskScene.Nearest(Napkins, eye.position) == closer && TaskScene.Searches - searches == 1,
             "the Scout uses the same fresh lighter without scanning again");
+        lighter.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        Require(TaskScene.HasTargets(Napkins, Runner, ready.Item),
+            "holding a lighter hides every lighter and all paper on the floor");
+        var second = paper[2];
+        second.Item.transform.position = ready.Item.transform.position + new Vector3(.2f, 0, 0);
+        second.Hit.bounds = new Bounds(second.Item.transform.position, ready.Hit.bounds.size);
+        top.bounds = new Bounds(top.bounds.center, new Vector3(.6f, .1f, .1f));
+        Require(TaskScene.HasTargets(Napkins, Runner, ready.Item, second.Item),
+            "both pieces of paper resting on the table can be burned");
         closer.IsSpawned = false;
         TaskScene.Pickups = previous;
-        lighter.PickupServerRpc(new(Runner), Runner.OwnerClientId);
-        Require(TaskScene.Step(Napkins, Runner) is PickUpInteractable { ItemId: "paper" } target && target == ready.Item,
-            "a rat holding the only lighter is pointed at the paper it can burn, not at paper on the floor");
         Physics.Surfaces = surfaces;
-        Require(!TaskScene.Step(Napkins, Runner), "with a lighter in hand and nothing to burn there is no outline");
+        Require(TaskScene.HasTargets(Napkins, Runner), "with a lighter in hand and nothing to burn there is no outline");
         lighter.Drop(Runner);
         first.PickupServerRpc(new(Runner), Runner.OwnerClientId);
         foreach (var c in lit)
@@ -449,5 +481,7 @@ internal static partial class Scenarios
         Require(!last.IsSpawned && !Fighter.HeldObject && paper.Skip(5).All(tag => tag.Item.IsSpawned) && candle.IsOnVar.Value &&
             TaskProgress.Napkins(Last(Runner).TaskProgress) == 5 && Game.GoalCredits.Last() == (Napkins, Fighter.OwnerClientId) &&
             Game.GoalCredits.Count == 2, "the last burn closes the task once and credits the guest");
+        Require(TaskScene.HasTargets(Napkins, Runner) && !TaskScene.Nearest(Napkins, eye.position),
+            "completion removes all napkin targets even with candles still lit");
     }
 }

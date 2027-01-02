@@ -1,8 +1,10 @@
 [size=4][b]简体中文[/b][/size]　点下方的 [b]Show[/b] 展开完整图文　·　[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md]安装说明[/url]　·　[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/README.zh-CN.md]玩家手册[/url]
 [spoiler]
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero-zh.webp[/img][/center]
-[center][size=3][b]餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。[/b] —— 老鼠们[/size][/center]
+[center][size=3][b]「餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。」[/b]—— 老鼠们[/size][/center]
 [center][size=3]Rat Game 大修模组，全新职业、技能、任务和地图。[/size][/center]
+
+[center][size=3][b][url=https://www.bilibili.com/video/BV1W4m3z3E41/]看中文预告片 · 哔哩哔哩[/url][/b][/size][/center]
 
 厨师一伸手，抓到的却是颗番茄。队友给你算了一卦，转眼你就到了厨师脚边。忙着逃命的时候，餐厅还在往下沉。
 
@@ -21,7 +23,7 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-1-zh.webp[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-2-zh.webp[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-3-zh.webp[/img][/center]
-开局时，厨师从最多三种流派里选一种。牧羊人能把一只老鼠策反成[b]内鬼[/b]。内鬼能向厨师报点，和厨师一起判胜负。
+开局时，厨师从最多三种流派里选一种。牧羊人能把一只老鼠策反成[b]内鬼[/b]，和厨师一起赢。内鬼没看见别的鼠时可以报自己的位置，牧羊人照样能传过来。
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-maps-zh.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-1-zh.webp[/img]
@@ -30,17 +32,21 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks-zh.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/tasks-zh.webp[/img][/center]
-[b]七项新任务[/b]　割开面粉袋、抽二十张纸、同时启动两台微波炉、堵上男女厕所、把戒指和预订牌一起偷回窝、吹灭蜡烛再点回来、把纸团凑到蜡烛上烧掉。
+[b]七项新任务[/b]　叼刀割面粉袋、从抽纸架抽 20 张纸、同时开两台微波炉、用厕纸团堵住男女厕马桶、把戒指和预订牌一起偷回窝、吹灭蜡烛再点回来、用火烧掉厕纸团。
 厨师也能破坏部分任务的进度。房主在大厅按 [b]F8[/b] 调整规则。
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-install-zh.png[/img][/center]
-[center][b]Rat Lab v1.0.0 · RatLab-v1.0.0-Nexus.zip[/b] · Windows x64 · Rat Game 构建 27255890[/center]
+[center][b]Rat Lab v1.0.1 · 插件包 1.0.1 · RatLab-v1.0.1-Nexus.zip[/b] · Windows x64 · Rat Game 构建 27255890[/center]
 
-[b]第一次安装[/b]
+[b]从 1.0.0 升级[/b]　全员一起更新，五个插件一起换。先退出游戏，备份 [font=Courier New]BepInEx/config/[/font] 下的 [font=Courier New]ratlab.*.cfg[/font]，原文件留在原处。用管理器安装的，在原配置档里更新，跳过手动安装。
+
+手动升级前，先把 [font=Courier New]BepInEx/plugins/[/font] 和子目录里的旧版 Rat Lab DLL 移到游戏目录外备份。试玩包留下的 [font=Courier New]RatLab.dll[/font]、[font=Courier New]RatLab.Multiplayer.dll[/font] 和 [font=Courier New]RatLab.MapLoader.dll[/font] 也要移走。保留加载器和其他模组。
+
+[b]手动安装[/b]　插件包不含加载器。
 [list=1]
 [*]退出游戏。还没装加载器的，下载 [url=https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5]BepInEx 5.4.23.5[/url] 的 [font=Courier New]BepInEx_win_x64_5.4.23.5.zip[/font]，解压到 [font=Courier New]Rat Game.exe[/font] 所在目录。
-[*]在本页的 Files 下载插件包，解压到同一目录，合并 [font=Courier New]BepInEx/[/font] 文件夹。五个 DLL 都应位于 [font=Courier New]BepInEx/plugins/[/font] 下。
-[*]进大厅按 [b]F8 → 玩家[/b]，逐个点名字，核对每个人的 API、Config、QoL、Advanced 和 Rooms 版本一致。
+[*]把插件包解压到同一目录，合并 [font=Courier New]BepInEx/[/font] 文件夹。五个 DLL 在 [font=Courier New]BepInEx/plugins/[/font] 下各留一份。
+[*]进大厅按 [b]F8 → 玩家[/b]，逐个点名字，核对每个人的 API、Config、QoL、Advanced 和 Rooms 都是 [b]1.0.1[/b]。
 [/list]
 
 [b]开第一局[/b]
@@ -50,14 +56,11 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 [*]房主在大厅按 [b]F8 → 地图 → 餐厅布局 → 手选地图[/b]，再选地图名称。
 [/list]
 
-[b]更新与卸载[/b]
-退出游戏，先备份设置。手动更新时，把 [font=Courier New]BepInEx/plugins/[/font] 和子目录里的旧版 Rat Lab 插件移到游戏目录外，再放入新版五个 DLL。旧版的 [font=Courier New]RatLab.dll[/font]、[font=Courier New]RatLab.Multiplayer.dll[/font] 和试玩版的 [font=Courier New]RatLab.MapLoader.dll[/font] 也要移走。
-
-卸载时只移除 Rat Lab 的 DLL，保留加载器和其他模组。不要混用管理器与手动安装。Vortex 尚未实测。[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md]安装、更新与排错[/url]
+[b]卸载[/b]　退出游戏，只移除 Rat Lab 的 DLL，保留加载器和其他模组。不要混用管理器与手动安装。Vortex 尚未实测。[url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md]安装、更新与排错[/url]
 
 [b]联机前须知[/b]
 [list]
-[*]开局后不能中途加入，掉线也要等大家回到大厅才能重进。
+[*]模组局中途不能加入，掉线也要等大家回到大厅才能重进。
 [*]API 或 Advanced 版本核对失败时，本局回到原版职业和任务。房主能看到需要核对的玩家。
 [*]改动过餐厅布局的对局不解锁成就和帽子。
 [*]早期版本在一台电脑上用过最多三份隔离副本。当前版本尚未验证跨电脑 Steam 整局、满房、模组管理器安装及其他模组混用。
@@ -82,7 +85,7 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 [list]
 [*][b]守望者[/b]　派出机器厨师。厨师不用跑。他有机器人。
 [*][b]隐行者[/b]　隐身。好吃吗？别回头。
-[*][b]赌徒[/b]　拉一只鼠来猜碗。三只碗，猜一次。
+[*][b]赌徒[/b]　把一只鼠藏进碗里猜。三只碗，猜一次。
 [*][b]枪手[/b]　拉一只鼠进决斗。这家餐厅太小，容不下咱俩。
 [*][b]放逐者[/b]　把一只鼠丢去闯关。别踩亮的地方。
 [*][b]循声者[/b]　谁走动谁暴露。锅响了。谁动谁倒霉。
@@ -98,13 +101,18 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 [/spoiler]
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero.webp[/img][/center]
+[center][size=3][b]“The place got remodeled. The chef got meaner. We got new tricks. 10/10, would raid again.”[/b] — THE RATS[/size][/center]
 [center][size=3][b]A full overhaul of Rat Game. New roles, skills, tasks and maps.[/b][/size][/center]
+
+[center][size=3][b][url=https://www.youtube.com/watch?v=ls_YkAE4UO4]Watch the trailer on YouTube[/url][/b] · [url=https://www.bilibili.com/video/BV1W4m3z3E41/]中文预告片 · 哔哩哔哩[/url][/size][/center]
 
 [center][size=3]Call down lightning. Leave your body. Read a friend’s fortune and lose the friend. The chef can draw a revolver, send a robot or guess which bowl you’re hiding under. Meanwhile, the dining room floods, floats or folds onto the ceiling.[/size][/center]
 
 [center][size=3]A free, unofficial mod for [url=https://store.steampowered.com/app/3347910/Rat_Game/]Rat Game on Steam[/url]. Play it in a private lobby with friends who agree to the rules.[/size][/center]
 
 [center][size=3][b]Everyone in the lobby needs the same version[/b] · Windows x64 · Needs [url=https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5]BepInEx 5.4.23.5[/url] · English and 简体中文[/size][/center]
+
+[center][youtube]ls_YkAE4UO4[/youtube][/center]
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp[/img]
@@ -117,7 +125,7 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-1.webp[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-2.webp[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/chefs-3.webp[/img][/center]
-[center][size=3]The chef picks from up to three styles when the round starts. The rat a Shepherd turns becomes [b]the Mole[/b], and from then on it wins with the chef.[/size][/center]
+[center][size=3]The chef picks from up to three styles when the round starts. The Shepherd can recruit a rat as [b]the Mole[/b] to win with the chef. No other rats in sight? The Mole can ping its own position so the Shepherd can teleport there.[/size][/center]
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-maps.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/maps-1.webp[/img]
@@ -126,17 +134,21 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-tasks.png[/img]
 [img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/tasks.webp[/img][/center]
-[center][size=3]Cut open flour sacks. Pull twenty paper towels. Run both microwaves at once, clog both toilets or carry the ring and the reserved sign back to the nest. You can also blow out the candles and light them again, or set fire to the napkins. The chef can undo progress on some tasks. The host can adjust the rules with [b]F8[/b] in the lobby.[/size][/center]
+[center][size=3]Cut flour sacks with a knife. Pull 20 sheets from the dispenser. Run both microwaves at once, clog both toilets or get the ring and the reserved sign into the nest together. You can also blow out the candles and relight them, or burn paper balls. The chef can undo progress on some tasks. The host can adjust the rules with [b]F8[/b] in the lobby.[/size][/center]
 
 [center][img]https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-install.png[/img][/center]
-[center][size=3][b]Rat Lab v1.0.0 · Plugins 1.0.0 · [font=Courier New]RatLab-v1.0.0-Nexus.zip[/font][/b] · Windows x64 · Rat Game build 27255890[/size][/center]
+[center][size=3][b]Rat Lab v1.0.1 · Plugins 1.0.1 · [font=Courier New]RatLab-v1.0.1-Nexus.zip[/font][/b] · Windows x64 · Rat Game build 27255890[/size][/center]
 
+[b]Updating from 1.0.0?[/b] Everyone updates together, all five plugins at once. Close the game, back up [font=Courier New]ratlab.*.cfg[/font] in [font=Courier New]BepInEx/config/[/font] and leave the originals in place. If you use a mod manager, update in the same profile and skip the manual install.
+
+Before a manual upgrade, move the old Rat Lab DLLs from [font=Courier New]BepInEx/plugins/[/font] and its subfolders to a backup outside the game folder. Include any [font=Courier New]RatLab.dll[/font], [font=Courier New]RatLab.Multiplayer.dll[/font] or [font=Courier New]RatLab.MapLoader.dll[/font] left by test builds. Keep BepInEx and your other mods.
+
+[b]Manual install[/b] · The loader is a separate download.
 [list=1]
 [*]Close the game. No mod loader yet? Extract [url=https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5]BepInEx 5.4.23.5 for Windows x64[/url] next to [font=Courier New]Rat Game.exe[/font].
-[*]Open the Rat Lab ZIP and merge its [font=Courier New]BepInEx/[/font] folder into the game folder. Every Rat Lab DLL belongs in [font=Courier New]BepInEx/plugins/[/font].
-[*]Start the game. In the lobby, open [b]F8 → Players[/b] and check that everyone reports the same versions of all five Rat Lab plugins (API, Config, QoL, Advanced and Rooms).
+[*]Open the Rat Lab ZIP and merge its [font=Courier New]BepInEx/[/font] folder into the game folder. Keep one copy of each of the five DLLs in [font=Courier New]BepInEx/plugins/[/font].
+[*]Start the game. In the lobby, open [b]F8 → Players[/b] and select each name. Check that API, Config, QoL, Advanced and Rooms all show [b]1.0.1[/b] for everyone.
 [/list]
-[b]Updating from an older build?[/b] Move the old Rat Lab DLLs out first. Details below.
 
 [size=4][b]Your first round[/b][/size]
 [spoiler]
@@ -147,11 +159,9 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 [/list]
 [/spoiler]
 
-[size=4][b]Updating and uninstalling[/b][/size]
+[size=4][b]Uninstalling[/b][/size]
 [spoiler]
-Close the game and back up your settings. Move every old Rat Lab DLL out of [font=Courier New]BepInEx/plugins/[/font] and its subfolders, including [font=Courier New]RatLab.dll[/font], [font=Courier New]RatLab.Multiplayer.dll[/font] and any [font=Courier New]RatLab.MapLoader.dll[/font] left by a six-plugin test build. Keep the backup outside the game folder. Extracting a new ZIP on top doesn’t remove old files.
-
-To uninstall, remove the Rat Lab DLLs from [font=Courier New]BepInEx/plugins/[/font]. Vortex hasn’t been tested. Don’t mix a manual install with a mod manager. The [url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md]install guide[/url] covers backups and fixes.
+Close the game and remove the five Rat Lab DLLs. Keep the loader and your other mods. Vortex hasn’t been tested. Don’t mix a manual install with a mod manager. The [url=https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md]install guide[/url] covers backups and fixes.
 
 [/spoiler]
 

@@ -23,7 +23,8 @@ NEXUS = f"RatLab-{package.RELEASE}-Nexus.zip"
 THUNDERSTORE = f"RatLab-{package.RELEASE}-Thunderstore.zip"
 README_TARGETS = {
     "NEXUS.md": ("# Rat Lab · Nexus Mods", NEXUS),
-    "README.md": ("# Rat Lab · Thunderstore", THUNDERSTORE),
+    # Thunderstore displays the package title above the README.
+    "README.md": ("<!-- Rat Lab · Thunderstore -->", THUNDERSTORE),
 }
 
 
@@ -44,12 +45,12 @@ def trusted_plugins(expected):
 def readme(name, loader):
     if name not in README_TARGETS:
         raise ValueError(f"Unknown platform instructions: {name}")
-    heading, archive = README_TARGETS[name]
+    marker, archive = README_TARGETS[name]
     data = checks.read_file(package.ROOT / "release" / name, name)
     checks.check_content(name, data)
     text = data.decode("utf-8-sig")
-    if text.partition("\n")[0].removesuffix("\r") != heading:
-        raise ValueError(f"{name} must start with {heading}")
+    if text.partition("\n")[0].removesuffix("\r") != marker:
+        raise ValueError(f"{name} must start with {marker}")
     if not package.references_only(text, archive):
         raise ValueError(f"{name} must identify {archive}")
     releases = re.findall(r"\bRat Lab\s+(v\d[\w.+-]*)", text, re.ASCII | re.I)
@@ -61,6 +62,20 @@ def readme(name, loader):
             raise ValueError(f"{name} needs the current version {version}")
     if not re.search(r"\bBepInEx[\\/]plugins(?![\w-]|\.\w)", text, re.I):
         raise ValueError(f"{name} needs the manual BepInEx/plugins installation path")
+    return data
+
+
+def changelog():
+    name = "CHANGELOG.md"
+    data = checks.read_file(package.ROOT / "release" / name, name)
+    checks.check_content(name, data)
+    chinese, _, english = data.decode("utf-8-sig").partition("</details>")
+    heading = re.compile(r"^## +(v\d[^\r\n]*)", re.MULTILINE)
+    titles = heading.findall(chinese)
+    if not chinese.startswith("<details>") or not titles or titles != heading.findall(english):
+        raise ValueError(f"{name} needs matching Chinese and English release headings")
+    if titles[0].split()[0] != package.RELEASE:
+        raise ValueError(f"{name} must list {package.RELEASE} first")
     return data
 
 
@@ -135,6 +150,7 @@ def candidates(plugins, license_bytes):
     nexus = {"README.md": readme("NEXUS.md", loader), **github}
     thunderstore = {
         "README.md": readme("README.md", loader),
+        "CHANGELOG.md": changelog(),
         "LICENSE": license_bytes,
         "manifest.json": (json.dumps(manifest, indent=2) + "\n").encode(),
         "icon.png": icon(),

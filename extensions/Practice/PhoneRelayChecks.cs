@@ -36,6 +36,14 @@ internal static partial class RoomChecks
     private static string RelayCardText(GameScreen screen) => screen.PlanParent.GetComponentsInChildren<PlanElement>()
         .FirstOrDefault(p => p.MyGoal == GameGoal.PrankCall)?.GoalText.text ?? "";
 
+    private static bool RelayShortList(GameScreen screen)
+    {
+        var list = screen.TodoText.text;
+        return list == screen.GetGoalsText() && list.Contains(PlanElement.GetGoalText(GameGoal.PrankCall, true, true)) &&
+            list.Contains(Location.Bar.TranslateEnum()) && !list.Contains(Location.BackOffice.TranslateEnum()) &&
+            RelayDigits(list) == "";
+    }
+
     private static IEnumerator OpenRelayCard(GameScreen screen)
     {
         // 截图会拖长下一帧，原生弹簧可能短时越过 1。等书页回到正常尺寸再读。
@@ -62,7 +70,6 @@ internal static partial class RoomChecks
         string prefix = phone.WantedNumber.Substring(0, 10 - tail);
         string clue = Room.Lessons.Format(tail == 2 ? "relay.clue-two" : "relay.clue", prefix, Location.BackOffice.TranslateEnum());
         string bar = Location.Bar.TranslateEnum();
-        bool Matched(string text) => RelayDigits(text) == prefix && text.Contains(clue) && text.Contains(bar);
         bool previous = LayoutInput.Book;
         try
         {
@@ -70,8 +77,9 @@ internal static partial class RoomChecks
             string card = RelayCardText(screen);
             string list = screen.TodoText.text;
             string suffix = PaperDigits(paper);
-            Check($"{stage} shows {10 - tail} digits and both locations on Tab and the short list, last {tail} on paper",
-                PhoneRelay.Hint == clue && Matched(card) && Matched(list) && list == screen.GetGoalsText() &&
+            Check($"{stage} shows {10 - tail} digits and both locations only on Tab, last {tail} on paper",
+                PhoneRelay.Hint == clue && RelayDigits(card) == prefix && card.Contains(clue) && card.Contains(bar) &&
+                RelayShortList(screen) &&
                 suffix.Length == tail && prefix + suffix == phone.WantedNumber &&
                 !PlanElement.GetGoalText(GameGoal.PrankCall, preferShort: true).Contains(clue));
             if (_failed != 0)
@@ -191,7 +199,7 @@ internal static partial class RoomChecks
             Check("R clears input and the new card and note supply six plus four digits", Fresh() &&
                 Session.Epoch != epoch && phone.WantedNumber == PhoneNumber.Draw(original, phone.SecretNumber, Session.Epoch) &&
                 prefix.Length == 6 && suffix.Length == 4 && prefix + suffix == phone.WantedNumber &&
-                RelayDigits(screen.TodoText.text) == prefix && screen.TodoText.text.Contains(PhoneRelay.Hint));
+                RelayCardText(screen).Contains(PhoneRelay.Hint) && RelayShortList(screen));
             if (_failed != 0)
                 yield break;
             IEnumerator Complete(string digits)

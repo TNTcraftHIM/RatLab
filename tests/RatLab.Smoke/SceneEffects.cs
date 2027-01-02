@@ -488,7 +488,13 @@ internal static class FieldEffects
         TaskScene.Eligible = () => (ServiceGoals.CanCook(), ServiceGoals.CanClog(), ServiceGoals.CanUseDoors());
         TaskScene.PracticeToilets = () => ToiletPair.Find(requireNearby: true)?.Status ?? 0;
         TaskScene.Nearest = ServiceTask.FindNearest;
-        TaskScene.Step = TaskStep.Find;
+        TaskScene.CurrentGoals = () => new TaskStep().CurrentGoals();
+        TaskScene.Targets = (goal, rat) =>
+        {
+            var output = new List<Component>();
+            TaskStep.Collect(goal, rat, output, TaskStep.FindPickups);
+            return output;
+        };
         TaskScene.MoleHint = actor => GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), NativeHud.Text, hideProgress: true);
         TaskScene.ReceivedProgress = () => ServiceTask.Progress;
         TaskScene.DrawLive = mask => ServiceTask.Draw(GameManager.instance, (GoalPool)mask);
@@ -635,6 +641,12 @@ internal static class FieldEffects
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind is EffectKind.LuckyEscape or EffectKind.LuckySlip)
+        {
+            var rat = GameManager.instance.RatControllers.Find(r => r && r.IsSpawned && r.NetworkObjectId == cast.Actor);
+            EscapeNotice.Show(cast, rat);
+            return;
+        }
         if (cast.Kind == EffectKind.DuelWarning)
         {
             DuelWarning.Receive(cast.Actor, cast.Start);

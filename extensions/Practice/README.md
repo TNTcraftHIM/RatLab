@@ -934,7 +934,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 六种流派切换、牧羊人策反、报点与空报、红眼材质和复原、传送、死后换人和冷却交接 | `-ratlab-hunters-check` | `HUNTERS CHECKS COMPLETE failures=0` |
 | [抓鼠课下药](PoisonChecks.cs)，核对拾取、取消、实际读满 0.8 秒、重复投药、重练与切课。综合验收另加 `-ratlab-poison` 可一起运行 | `-ratlab-poison-check` | `POISON CHECKS COMPLETE failures=0` |
 | 任务锁与最后一星结算，核对左上角倒计时随课程说明或短清单下移 | `-ratlab-goal-lock-check` | `GOAL LOCK CHECKS COMPLETE failures=0` |
-| 隐行者、飞鼠普通与冲刺滑翔、笼内百变鼠与通灵师 | `-ratlab-v13-check` | `V13 CHECKS COMPLETE failures=0` |
+| 隐行者、飞鼠普通与冲刺滑翔、平飞下沉和四种落地、笼内百变鼠与通灵师 | `-ratlab-v13-check` | `V13 CHECKS COMPLETE failures=0` |
 | 抱鼠移动与放手后恢复 | `-ratlab-skills-check` | `KITCHEN SKILLS COMPLETE failures=0` |
 
 用 `-ratlab-struggle-check -ratlab-preview` 时，副本目录的 `hud-struggle-first.png` 和 `hud-struggle-second.png` 分别记录第一下、第二下按键后的状态。核对两次按键的挣扎提示和右下角的实际绑定、下方的半条与满条，以及格斗家左下角的累计次数。再看 `-ratlab-tug-check` 中的 `Tug side` 和 `Chef view tug`，核对侧移、偏转和放手后是否停止。

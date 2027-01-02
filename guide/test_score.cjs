@@ -155,6 +155,11 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.ok(pool >= 0 && sites > pool, "expansion pool first");
   assert.doesNotMatch(printed, /空手按左 Shift 或 RT 传送到固定报点附近/);
   const shown = printed.replace(/<[^>]+>/g, "");
+  const luck = printed.split("<summary>被抱、挣扎和格斗家</summary>")[1].split("</details>")[0].replace(/<[^>]+>/g, "");
+  assert.match(luck, /每次普通拉扯有 0\.1%.*只有.*正中.*厨师手滑了，快跑！.*落地就能再被抓/);
+  assert.match(luck, /碰运气钻缝.*按住.*每满 5 秒.*0\.05%.*正在钻缝……（第 1 次）.*松手/);
+  assert.match(luck, /正中.*钻出来了，快跑！.*其他鼠和幽灵.*右上角.*厨师.*收不到.*笼门不开/);
+  assert.doesNotMatch(luck, /「尝试钻缝」|「手滑了！」/);
   for (const name of ["Guide", "Roles", "Balance"]) assert.ok(built(name).includes("开发版（未发布）"), name);
   assert.match(shown, /召回手枪.*幽灵手里的原枪.*活鼠叼着时不能召回/);
   assert.match(shown, /recall the pistol.*ghost.*living rat/);

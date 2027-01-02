@@ -96,6 +96,15 @@ internal static class Relight
         return lighting ? Lighter(held) && held.HeldBy == rat && held.OwnerClientId == rat.OwnerClientId : !held;
     }
 
+    internal static void CollectTargets(List<Component> output)
+    {
+        if (!Selected || !Ready(out bool lighting))
+            return;
+        foreach (var (c, _) in _targets)
+            if (c.IsOnVar.Value != lighting && TableCandles.HasCollider(c))
+                output.Add(c);
+    }
+
     internal static Component Nearest(Vector3 origin)
     {
         if (!Selected || !Ready(out bool lighting))

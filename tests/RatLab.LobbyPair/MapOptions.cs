@@ -170,7 +170,8 @@ public sealed partial class TrioProbe
     private static string NextPage(int page)
     {
         int first = page % PageCount * PerPage;
-        return BrowseTitle("next", first + 1, Math.Min(Maps.Length, first + PerPage));
+        int last = Math.Min(Maps.Length, first + PerPage);
+        return first + 1 == last ? BrowseTitle("one", last) : BrowseTitle("next", first + 1, last);
     }
 
     private static bool BrowserVisible(bool manual, int room, int page)

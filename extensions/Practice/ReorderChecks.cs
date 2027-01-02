@@ -300,8 +300,9 @@ internal static partial class RoomChecks
                     AtMostOne(GameGoal.SleepingPill, GameGoal.GasLeak, GameGoal.OverflowSinkKitchen)));
         }
         ManualMapTasks();
-        if (!circuit)
-            ManualMapNames();
+        yield return ManualMapNames();
+        if (dispatch || east || ReorderLab.Choice is ReorderLab.OpenKitchen or ReorderLab.ClosingTime)
+            yield return CheckPaperHints(layout);
         if (Room.HasArg("-ratlab-circuit-goals"))
         {
             Check("circuit goals require the circuit lesson", circuit);

@@ -329,6 +329,31 @@ internal sealed partial class ServiceTask : IGameGoalObject
         _nextScan = 0;
     }
 
+    // 描边收齐当前可去的地方，侦察仍按距离只选一处。工具和材料由描边一并收集。
+    internal static void CollectTargets(GameGoal goal, RatController rat, List<Component> output)
+    {
+        switch (goal)
+        {
+            case Ovens or Toilets when Revealed(goal):
+                if (PairTargets(goal) is not { Length: 2 } pair)
+                    return;
+                int status = Status(goal);
+                for (int i = 0; i < pair.Length; i++)
+                    if (Pending(pair[i], i, status))
+                        output.Add(pair[i]);
+                break;
+            case Flour:
+                FlourTask.CollectTargets(output);
+                break;
+            case Paper when PaperTask.CanPull && PaperTask.Nearest() is { } rack:
+                output.Add(rack);
+                break;
+            case Heist when !ServiceHeist.Owns(rat.HeldObject):
+                ServiceHeist.CollectTargets(output);
+                break;
+        }
+    }
+
     // 侦察在各端按本人位置选点。找到后复用场景对象，进度只读房主同步的状态。
     internal static Component FindNearest(GameGoal goal, Vector3 origin)
     {
@@ -350,10 +375,15 @@ internal sealed partial class ServiceTask : IGameGoalObject
         if (goal is not (Ovens or Toilets))
             return TrialNearest(goal, origin);
 #endif
+        return NearestTarget(goal, PairTargets(goal), origin, 2);
+    }
+
+    private static Interactable[] PairTargets(GameGoal goal)
+    {
         var card = Card(goal);
         if (card._targets == null && ServiceGoals.ScanDue(ref card._nextScan))
             card._targets = goal == Ovens ? OvenPair.Find() : Object.FindObjectsByType<ClogToiletInteractable>(FindObjectsSortMode.None);
-        return NearestTarget(goal, card._targets, origin, 2);
+        return card._targets;
     }
 
     private static Component NearestTarget(GameGoal goal, Interactable[] targets, Vector3 origin, int required)
@@ -366,7 +396,7 @@ internal sealed partial class ServiceTask : IGameGoalObject
         for (int i = 0; i < targets.Length; i++)
         {
             var target = targets[i];
-            if (!target || !target.IsSpawned || !target.isActiveAndEnabled || !Pending(target, i, status))
+            if (!Pending(target, i, status))
                 continue;
             float distance = (target.transform.position - origin).sqrMagnitude;
             if (distance >= shortest)
@@ -377,19 +407,20 @@ internal sealed partial class ServiceTask : IGameGoalObject
         return nearest;
     }
 
-    private static bool Pending(Interactable target, int index, int status) => target switch
-    {
-        MicrowaveTimerInteractable oven => oven.MicrowaveDoor && oven.MicrowaveDoor.IsSpawned &&
-            oven.MicrowaveDoor.isActiveAndEnabled && status != (int)OvenProgress.Done &&
-            status != (int)(index == 0 ? OvenProgress.Kitchen : OvenProgress.Storage),
-        ClogToiletInteractable bowl => bowl.ClogCheckCollider && bowl.ClogCheckCollider.enabled &&
-            bowl.ClogCheckCollider.gameObject.activeInHierarchy &&
-            (bowl.IsMaleToilet ? TaskProgress.Male(status) : TaskProgress.Female(status)) < TaskProgress.PerToilet,
+    private static bool Pending(Interactable target, int index, int status) =>
+        target && target.IsSpawned && target.isActiveAndEnabled && target switch
+        {
+            MicrowaveTimerInteractable oven => oven.MicrowaveDoor && oven.MicrowaveDoor.IsSpawned &&
+                oven.MicrowaveDoor.isActiveAndEnabled && status != (int)OvenProgress.Done &&
+                status != (int)(index == 0 ? OvenProgress.Kitchen : OvenProgress.Storage),
+            ClogToiletInteractable bowl => bowl.ClogCheckCollider && bowl.ClogCheckCollider.enabled &&
+                bowl.ClogCheckCollider.gameObject.activeInHierarchy &&
+                (bowl.IsMaleToilet ? TaskProgress.Male(status) : TaskProgress.Female(status)) < TaskProgress.PerToilet,
 #if RATLAB_TRIALS
         BigRotatingDoorInteractable door => PendingDoor(door, status),
 #endif
-        _ => false
-    };
+            _ => false
+        };
 
     internal static void Pause() => _goals?.Pause();
 

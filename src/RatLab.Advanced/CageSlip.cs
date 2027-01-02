@@ -81,9 +81,21 @@ internal static class CageSlip
             _pending = false;
             _started = now;
             // 同帧新起的原版读条还没进 InteractionTimer。最终按机关上的操作者复核。
-            if (RatStatus.Interacting(_rat) ||
-                (EscapeLuck.Cage(Random.Range) && TarotCage.MoveOutside(_rat, GameManager.instance.RatCage)))
+            if (RatStatus.Interacting(_rat))
+            {
                 Stop();
+                return;
+            }
+            if (!EscapeLuck.Cage(Random.Range))
+                return;
+            int round = Round.Id;
+            if (!TarotCage.MoveOutside(_rat, GameManager.instance.RatCage) || Round.Id != round || !Round.Active)
+                return;
+            Stop();
+            var notice = new Cast { Kind = EffectKind.LuckySlip, Actor = Body, Start = now };
+            foreach (ulong id in GameManager.instance.NetworkManager.ConnectedClientsIds)
+                if (Tarot.CanView(Round.ControlledPlayer(id)))
+                    Session.Emit(notice, id);
         }
     }
 

@@ -496,8 +496,63 @@ internal static partial class RoomChecks
             Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
     }
 
-    private static IEnumerator CheckLanding(RatController rat)
+    private static IEnumerator CheckLevelFlight(RatController rat)
     {
+        Room.StartDive();
+        var body = rat.CharacterController;
+        var step = new WaitForFixedUpdate();
+        yield return step;
+        FlightPitchCourse.Assist();
+        // 与 CheckFlightPitch 一样，镜头低头 15 度平飞。沿中线飞，不转向两侧的落台。
+        var view = Quaternion.Euler(15f, 90f, 0);
+        // 短落差实测展翼 0.22 秒就收翼。试飞场从两台中点到远台有 4 米，按默认巡航速度可测约 0.94 秒。
+        float from = (FlightPitchCourse.Near.x + FlightPitchCourse.Far.x) * .5f;
+        float end = Time.fixedTime + 5f;
+        float glideTime = 0, spent = 0, levelTime = 0, descent = 0;
+        try
+        {
+            DrillInput.Move = Vector2.up;
+            DrillInput.HoldJump = true;
+            while (body.transform.position.x < FlightPitchCourse.Far.x && Time.fixedTime < end)
+            {
+                var before = body.transform.position;
+                float energy = rat.SprintAmountVar.Value;
+                rat.FirstPersonCameraPosition.rotation = GameCamera.instance.transform.rotation = view;
+                yield return step;
+                if (!Movement.Gliding)
+                {
+                    if (glideTime > 0 || rat.IsGroundedOrClimbing)
+                        break;
+                    continue;
+                }
+                glideTime += Time.fixedDeltaTime;
+                spent += energy - rat.SprintAmountVar.Value;
+                if (before.x >= from)
+                {
+                    levelTime += Time.fixedDeltaTime;
+                    descent += before.y - body.transform.position.y;
+                }
+            }
+            Room.Trace($"Glide time={glideTime:F2} level={levelTime:F2} drop={descent:F3} spent={spent:F3}");
+            Check("level flight descends 0.6 and every gliding step spends 18 percent per second",
+                Room.Dive && Movement.Gliding && body.transform.position.x >= FlightPitchCourse.Far.x && levelTime > .2f &&
+                Mathf.Abs(descent / levelTime - .6f) < .04f && Mathf.Abs(spent / glideTime - .18f) < .005f);
+        }
+        finally
+        {
+            DrillInput.Move = null;
+            DrillInput.HoldJump = false;
+        }
+    }
+
+    private static IEnumerator CheckGlideAndLanding(RatController rat, float floorHeight)
+    {
+        yield return CheckLevelFlight(rat);
+        Room.Select(Course.Flight);
+        var landingLane = Exercises.GlideDrop;
+        landingLane.y = floorHeight;
+        rat.TeleportTo(landingLane, Quaternion.LookRotation(Vector3.right));
+        yield return Delay(.4f);
         var floor = rat.CharacterController.transform.position;
         var facing = rat.FirstPersonCameraPosition.rotation;
         // 沿普通课空投方向飞。降低起点，让低处收翼也能落在前方横墙之前。
@@ -525,22 +580,15 @@ internal static partial class RoomChecks
                 float lastGlide = -1;
                 bool depleted = false;
                 float end = Time.fixedTime + 5f;
-                float glideTime = 0, spent = 0, levelTime = 0, descent = 0;
+                float glideTime = 0, spent = 0;
                 do
                 {
                     float energy = rat.SprintAmountVar.Value;
-                    float height = rat.CharacterController.transform.position.y;
                     yield return step;
                     if (Movement.Gliding)
                     {
                         glideTime += Time.fixedDeltaTime;
                         spent += energy - rat.SprintAmountVar.Value;
-                        // 初展翼先收住自由落体。整段计费，进入平飞后再测下沉。
-                        if (glideTime > .25f)
-                        {
-                            levelTime += Time.fixedDeltaTime;
-                            descent += height - rat.CharacterController.transform.position.y;
-                        }
                         lastGlide = rat.CharacterController.transform.position.y - floor.y;
                         if (exhaust)
                         {
@@ -558,9 +606,9 @@ internal static partial class RoomChecks
                 bool landed = rat.IsGroundedOrClimbing && Mathf.Abs(rat.CharacterController.transform.position.y - floor.y) < .1f;
                 if (low)
                 {
-                    Room.Trace($"Glide time={glideTime:F2} level={levelTime:F2} drop={descent:F3} spent={spent:F3}");
-                    Check("level flight descends 0.6 and every gliding step spends 18 percent per second", levelTime > .2f &&
-                        Mathf.Abs(descent / levelTime - .6f) < .04f && Mathf.Abs(spent / glideTime - .18f) < .005f);
+                    Room.Trace($"Short glide time={glideTime:F2} spent={spent:F3}");
+                    Check("short glide spends 18 percent per second from deployment to release",
+                        glideTime > 0 && Mathf.Abs(spent / glideTime - .18f) < .005f);
                     Check("forward glide ends in a safe short drop", lastGlide is > 0 and < .45f && landed &&
                         rat.CharacterController.transform.position.x > launch.x + 1f && !rat.IsStunnedOrDead());
                 }
@@ -1026,8 +1074,10 @@ internal static partial class RoomChecks
         {
             if (_failed == 0)
             {
+                float floorHeight = rat.CharacterController.transform.position.y;
                 yield return CheckCloak(chef, rat);
                 yield return CheckGlidePush(rat);
+                yield return CheckGlideAndLanding(rat, floorHeight);
                 yield return CheckCageSkills(rat);
                 yield return CheckCagedSpirit(rat, chef);
             }
@@ -1339,12 +1389,7 @@ internal static partial class RoomChecks
             yield return Delay(.4f);
             yield return CheckWallClimb(rat, sprinting);
         }
-        Room.Select(Course.Flight);
-        var landingLane = Exercises.GlideDrop;
-        landingLane.y = openFloor.y;
-        rat.TeleportTo(landingLane, Quaternion.LookRotation(Vector3.right));
-        yield return Delay(.4f);
-        yield return CheckLanding(rat);
+        yield return CheckGlideAndLanding(rat, openFloor.y);
         Room.Select(Course.Thunder);
         yield return Delay(.75f);
         var heldByCook = chef.HeldRat;

@@ -206,7 +206,7 @@ class Registration(unittest.TestCase):
             (FRAME, " | FastPoison", "", FRAME, "FastPoison"),
             (FRAME, " | TaskKick", "", FRAME, "TaskKick"),
             (FRAME, " | Paper", "", FRAME, "Paper"),
-            (FRAME, "GambleRing = 32\n", "GambleRing = 32, Bell\n", SESSION, "EffectKind.Bell"),
+            (FRAME, "enum EffectKind\n{", "enum EffectKind\n{\n    Bell,", SESSION, "EffectKind.Bell"),
             (SESSION, "EffectKind.WardenHold or EffectKind.FighterStun", "EffectKind.WardenHold", SESSION, "EffectKind.FighterStun"),
             (OPTIONS, "Requested && _traps.Enabled", "Requested", OPTIONS, "_traps"),
             (PLUGIN, "_settings.TrapsEnabled", "true", PLUGIN, "HostOptions.TrapsEnabled"),

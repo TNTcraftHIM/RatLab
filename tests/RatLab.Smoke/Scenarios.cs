@@ -364,8 +364,9 @@ internal static partial class Scenarios
                 (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && (int)EffectKind.ExileRing == 28 &&
                 (int)EffectKind.FighterStun == 29 && (int)EffectKind.ExileFine == 30 &&
                 (int)EffectKind.DuelWarning == 31 && (int)EffectKind.GambleRing == 32 &&
-                Enum.GetValues(typeof(EffectKind)).Length == 31,
-                "trap prompts, Warden actions, away signs, both rings, the escape stun and the duel warning keep their codes");
+                (int)EffectKind.LuckyEscape == 33 && (int)EffectKind.LuckySlip == 34 &&
+                Enum.GetValues(typeof(EffectKind)).Length == 33,
+                "the two lucky escapes follow the existing effect codes without renumbering them");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -1401,6 +1402,21 @@ internal static partial class Scenarios
     private static (ulong Id, byte[] Bytes, Cast Cast)[] Effects(int start, EffectKind kind) =>
         Bus.Sent.Skip(start).Where(m => m.Channel == TestProtocol.Channel && Is<Cast>(m.Bytes))
             .Select(m => (m.Id, m.Bytes, Cast: Decode<Cast>(m.Bytes))).Where(m => m.Cast.Kind == kind).ToArray();
+
+    private static byte[] CheckLuckyNotice(int before, EffectKind kind, RatController rat, params PlayerController[] teammates)
+    {
+        var notices = Effects(before, kind);
+        bool slip = kind == EffectKind.LuckySlip;
+        var recipients = new PlayerController[] { rat }.Concat(teammates).Select(p => p.OwnerClientId)
+            .Where(id => id != Net.LocalClientId);
+        Require(notices.Select(m => m.Id).OrderBy(id => id).SequenceEqual(recipients.OrderBy(id => id)) &&
+            notices.All(m => m.Cast.Actor == rat.NetworkObjectId && m.Cast.Start == Net.ServerTime.Time &&
+                m.Cast is { X: 0, Y: 0, Z: 0, Yaw: 0 }) &&
+            !Effects(before, slip ? EffectKind.LuckyEscape : EffectKind.LuckySlip).Any(),
+            slip ? "only rats and ghosts receive the successful slip once with the rat body and server time" :
+                "only the released rat receives the lucky escape once with the rat body and server time");
+        return notices.SingleOrDefault(m => m.Id == rat.OwnerClientId).Bytes;
+    }
 
     private static void CheckTargetedSwap()
     {

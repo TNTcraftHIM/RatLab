@@ -202,8 +202,10 @@ internal static class NativeAnnex
         var storage = plan.MoveStorageLabel();
         var original = office ? plan.Map.Find("Text (TMP)") : storage;
         plan.Hide(original);
-        plan.Label(original.position, () => AnnexNames.Original(number), office ? 6.6f : 4.9f, 1.55f);
-        plan.Label(room.center, () => AnnexNames.Added(number), 6.6f, 1.7f);
+        // 英文名长，折成两行。「原储藏室」比原名多一个字，5.9 米才和别的房名一样大，往东让 0.6 米才不压西墙。
+        plan.Label(office ? original.position : original.position + Vector3.right * .6f,
+            () => AnnexNames.Original(number), office ? 6.6f : 5.9f, 3.6f, wrap: true);
+        plan.Label(room.center, () => AnnexNames.Added(number), 6.6f, 3.6f, wrap: true);
     }
 
     public static void Clear()

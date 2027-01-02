@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = (ApiId, 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 12),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 153)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 154)
 };
 
 foreach (var item in expected)
@@ -1555,6 +1555,9 @@ static void CheckWispView(ModuleDefinition game, ModuleDefinition plugin)
 
 static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
 {
+    // 原版每帧先重建普通名单。相机定下最终视角后再决定是否启用任务专用描边。
+    RequireHook(patches, "System.Void SmellovisionUpdater::Update()", "HarmonyPostfix", "TaskOutline");
+    RequireHook(patches, "System.Void GameCamera::LateUpdate()", "HarmonyPostfix", "TaskOutline");
     var cards = plugin.GetType("RatLab.Advanced.ServiceTask");
     var start = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "StartMatch");
     const string issue = "System.String RatLab.API.Panel::MatchVersionIssue(System.String,System.String)";
@@ -1926,7 +1929,9 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
     Call(Method("Restaurant", "TryPlace"), "RestaurantMap", "AlternateStation");
     Call(Method("Restaurant", "ClueHint"), "RestaurantMap", "AlternateStation");
     Call(Method("Restaurant", "ClueText"), "Restaurant", "NoteRoom");
-    Call(Method("Restaurant", "ClueText"), "Restaurant", "RoomLabel");
+    var materialHint = Method("TaskBook", "MaterialHint");
+    Calls(Method("Restaurant", "ClueText"), materialHint.FullName, hasThis: false);
+    Call(materialHint, "Restaurant", "RoomLabel");
     Require(Call(label, "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_0 &&
         Call(Method("TaskBook", "OvenText"), "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_1 &&
         Call(Method("ServiceAlerts", "Notify"), "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_1,
@@ -1955,6 +1960,8 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
     Calls(heist, place.Original.FullName, 2, hasThis: false);
     Calls(where, label.FullName, 6, hasThis: false);
     Calls(clue, label.FullName, 3, hasThis: false);
+    // 烧纸和点回蜡烛与换过房间的原版任务共用起点判断。
+    Calls(clue, materialHint.FullName, 2, hasThis: false);
     Call(Method("ServiceTask", "Status"), "ServiceHeist", "get_Status");
     // GoalIsActive 会重填短清单正在枚举的列表。
     foreach (var path in new[] { text.Handler, hint.Handler, next, show, heist, where, clue, Method("Restaurant", "RevealedSite"),

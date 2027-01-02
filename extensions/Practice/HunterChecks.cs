@@ -15,11 +15,24 @@ internal static partial class RoomChecks
 
     private static IEnumerator CheckHunters()
     {
+        // 整套检查里，披物课刚移除了临时键鼠。新键盘能读到 E，原版动作表却可能仍未配对。
         var keyboard = Keyboard.current == null ? InputSystem.AddDevice<Keyboard>() : null;
+        var mouse = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
+        var input = InputController.instance;
+        var scheme = input.SchemeOverride;
+        var actions = input.PlayerInput.actions;
+        var devices = actions.devices;
+        var disabled = actions.Where(a => !a.enabled).ToArray();
         var previous = Session.Style;
         DrillInput.Move = Vector2.zero;
         try
         {
+            if (keyboard != null || mouse != null)
+            {
+                input.SchemeOverride = ControlScheme.KeyboardMouse;
+                actions.devices = new InputDevice[] { Keyboard.current, Mouse.current };
+                actions.Enable();
+            }
             Room.StartHunters(ChefStyle.Listen);
             foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd,
                 ChefStyle.Hunter, ChefStyle.Gambler, ChefStyle.Listen })
@@ -36,8 +49,14 @@ internal static partial class RoomChecks
         }
         finally
         {
+            foreach (var action in disabled)
+                action.Disable();
+            actions.devices = devices;
+            input.SchemeOverride = scheme;
             if (keyboard != null)
                 InputSystem.RemoveDevice(keyboard);
+            if (mouse != null)
+                InputSystem.RemoveDevice(mouse);
             DrillInput.Move = null;
             DrillInput.PressUse = false;
             DrillInput.PressSprint = DrillInput.HoldSprint = DrillInput.ReleaseSprint = DrillInput.PressTaunt = false;
@@ -115,11 +134,19 @@ internal static partial class RoomChecks
             yield break;
         if (preview)
             Snapshot("shepherd-recruited-held");
-        yield return HubKey(Key.E);
-        Check("one E releases the same mole and hands over control only after both grip references clear",
-            !chef.HeldRat && !rat.IsHeldByChef && !rat.IsInCage() && !chef.IsControlled &&
+        var use = InputController.instance.PlayerInput.actions["Interact_Use"];
+        bool pressed = false;
+        void Used(InputAction.CallbackContext action) => pressed |= action.control == Keyboard.current.eKey;
+        use.performed += Used;
+        try
+        { yield return HubKey(Key.E); }
+        finally { use.performed -= Used; }
+        bool released = !chef.HeldRat && !rat.IsHeldByChef && !rat.IsInCage() && !chef.IsControlled &&
             rat.IsControlled && Exercises.Mole == rat && Shepherd.Recruit == rat &&
-            GameManager.instance.GetControlledPlayerController() == rat);
+            GameManager.instance.GetControlledPlayerController() == rat;
+        Room.Trace($"Shepherd E use={pressed} chefHeld={chef.HeldRat == rat} ratHeld={rat.IsHeldByChef} " +
+            $"chefControl={chef.IsControlled} ratControl={rat.IsControlled} released={released}");
+        Check("one E releases the same mole and hands over control only after both grip references clear", pressed && released);
     }
 
     private static IEnumerator CheckShepherd()

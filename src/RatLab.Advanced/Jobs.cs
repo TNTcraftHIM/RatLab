@@ -204,6 +204,8 @@ internal static partial class Jobs
             return false;
         if (rat.IsOwner)
             LocalView.ConsumeTaunt();
+        if (rat && Round.ControlledPlayer(id) == rat)
+            Session.Emit(new Cast { Kind = EffectKind.LuckyEscape, Actor = rat.NetworkObjectId, Start = now }, id);
         return true;
     }
 

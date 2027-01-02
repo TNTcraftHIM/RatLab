@@ -13,7 +13,13 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    private static readonly Vector3 BarTunnel = new(2.75f, .124f, -10.61f);
+    // 原图厨房墙洞 x=1.80～2.20，背柜洞 x=2.26～3.26。两洞轴线差 1 cm，各取两端和中段。
+    private static readonly Vector3 KitchenTunnel = new(1.98f, .124f, -10.60f), BarTunnel = new(2.75f, .124f, -10.61f);
+    private static readonly Vector3[] UnfinishedTunnelPoints =
+    {
+        new(1.86f, KitchenTunnel.y, KitchenTunnel.z), KitchenTunnel, new(2.14f, KitchenTunnel.y, KitchenTunnel.z),
+        new(2.36f, BarTunnel.y, BarTunnel.z), BarTunnel, new(3.16f, BarTunnel.y, BarTunnel.z)
+    };
 
     // 没画完的餐厅：两种状态都用真身试。白的那半老鼠直着穿过家具，厨师照样被挡，厨师的手够得到桌子底下的老鼠。
     private static IEnumerator CheckUnfinishedDiner()
@@ -55,6 +61,15 @@ internal static partial class RoomChecks
             ReorderLab.SwitchSide();
         yield return Delay(.25f);
         UnfinishedKitchenWall(rat, "painted");
+        // 只调用原版清除碎屑的完成动作，不跳过任何墙的碰撞。这里不测按住交互键的过程。
+        var debris = GameObject.Find("Debris (1)")?.GetComponent<ClearDebrisInteractable>();
+        if (debris && debris.IsSpawned)
+        {
+            debris.CompleteStatusInteraction(rat);
+            yield return Delay(.2f);
+            Check("unfinished clears only the loose debris in the bar hole", !debris || !debris.gameObject.activeInHierarchy);
+        }
+        yield return UnfinishedTunnelWalk(rat, "painted");
         yield return ReorderWalk("unfinished-rat-through-white-high-table", rat, new[] { P(13.30f, 5.03f), P(15.15f, 5.03f) }, null,
             oneWay: true);
         yield return UnfinishedPush(rat, P(6.75f, -9.30f), Vector3.left, 75);
@@ -89,14 +104,7 @@ internal static partial class RoomChecks
         yield return ReorderWalk("unfinished-rat-through-white-bar", rat, new[] { P(6.75f, -9.30f), P(4.30f, -9.30f) }, null,
             oneWay: true);
         UnfinishedKitchenWall(rat, "white");
-        // 从洞内试着横穿隔墙，再沿原通道走出。向吧台一侧行走不需要提前清掉厨房一侧的碎屑。
-        var inside = P(BarTunnel.x, BarTunnel.z);
-        yield return UnfinishedPush(rat, inside, Vector3.forward, 30);
-        var stopped = rat.CharacterController.bounds.center;
-        Check($"unfinished white bar tunnel stops a sideways push, actual {stopped:F3}",
-            Mathf.Abs(stopped.z - BarTunnel.z) < .10f && Mathf.Abs(stopped.x - BarTunnel.x) < .10f);
-        yield return ReorderWalk("unfinished-rat-out-of-bar-tunnel", rat, new[] { inside, P(3.6f, BarTunnel.z) }, null,
-            oneWay: true);
+        yield return UnfinishedTunnelWalk(rat, "white");
         yield return UnfinishedPush(rat, P(13.30f, 5.03f), Vector3.right, 75);
         Check("unfinished rat is stopped by the painted high table", rat.CharacterController.bounds.center.x < 14.2f);
 
@@ -149,17 +157,60 @@ internal static partial class RoomChecks
         Room.Trace($"UNFINISHED CHECKS COMPLETE failures={_failed}");
     }
 
+    private static IEnumerator UnfinishedTunnelWalk(RatController rat, string phase)
+    {
+        // 沿两条轴线的中间往返，只在吧台外定位一次。ReorderWalk 逐步查落脚、离地和瞬移。
+        float z = (KitchenTunnel.z + BarTunnel.z) / 2;
+        yield return ReorderWalk($"unfinished-{phase}-bar-kitchen", rat,
+            new[] { new Vector3(3.6f, 0f, z), new Vector3(1.45f, 0f, z) }, null);
+
+        // 两段之间原本就有 6 cm 缝，射线会漏过去，另用真鼠试。保持按键时记录最远偏移，不能穿墙后又被推回。
+        var seam = new Vector3(2.23f, BarTunnel.y, z);
+        var body = rat.CharacterController;
+        foreach (var at in UnfinishedTunnelPoints.Append(seam))
+            foreach (var direction in new[] { Vector3.forward, Vector3.back })
+            {
+                var start = new Vector3(at.x, 0f, at.z);
+                yield return UnfinishedPush(rat, start, direction, 30, watch: at);
+                string side = direction.z > 0 ? "north" : "south";
+                Check($"unfinished {phase} tunnel stops {side} push from {at:F3}, farthest={_unfinishedFarthest:F3} actual={body.bounds.center:F3}",
+                    rat.IsControlled && rat.CanControlCharacter() && !rat.IsStuck && body.isGrounded &&
+                    _unfinishedFarthest < body.radius && LayoutDrills.Flat(body.bounds.center - at).magnitude < body.radius);
+                if (at == BarTunnel || at == KitchenTunnel)
+                {
+                    var camera = GameCamera.instance.Cam;
+                    string view = $"unfinished-{phase}-{(at == BarTunnel ? "bar" : "kitchen")}-{side}";
+                    Room.Trace($"{view} eye={camera.transform.position:F3} facing={camera.transform.forward:F3} near={camera.nearClipPlane:F3}");
+                    Snapshot(view, width: 640, height: 360);
+                }
+            }
+    }
+
     // 从吧台向厨房看，鼠洞与门之间有两段原墙。贴墙背柜的底座也是鼠道的一部分，不能把它和前柜一起穿掉。
     private static void UnfinishedKitchenWall(RatController rat, string phase)
     {
         var body = rat.CharacterController;
         var plinth = GameObject.Find("new_bar")?.transform.Find("Plane.154/Plane.155")?.GetComponent<Collider>();
+        // 能挡住鼠身的底座也必须挡住视线。只查射线会漏掉墙面跟着白家具换成半透明材质的情况。
+        var wallPaint = plinth ? plinth.GetComponent<MeshRenderer>() : null;
+        if (wallPaint)
+            foreach (var look in wallPaint.sharedMaterials)
+                Room.Trace($"Unfinished {phase} bar tunnel {wallPaint.name} material={look.name} " +
+                    $"surface={look.GetFloat("_SurfaceType")} alpha={look.GetColor("_BaseColor").a:F2} queue={look.renderQueue}");
+        Check($"unfinished {phase} bar tunnel keeps opaque walls", wallPaint && wallPaint.sharedMaterials.Length > 0 &&
+            wallPaint.sharedMaterials.All(look => look.GetFloat("_SurfaceType") == 0 &&
+                look.renderQueue <= (int)UnityEngine.Rendering.RenderQueue.GeometryLast));
         bool Solid(Collider c) => !Physics.GetIgnoreLayerCollision(body.gameObject.layer, c.gameObject.layer) &&
             !Physics.GetIgnoreCollision(body, c);
-        foreach (var direction in new[] { Vector3.forward, Vector3.back, Vector3.up })
-            Check($"unfinished {phase} bar tunnel at {BarTunnel:F3} blocks {direction}",
-                plinth && plinth.enabled && !plinth.isTrigger && Solid(plinth) &&
-                plinth.Raycast(new Ray(BarTunnel, direction), out var hit, .14f) && hit.distance > .095f);
+        foreach (var at in UnfinishedTunnelPoints)
+            foreach (var direction in new[] { Vector3.forward, Vector3.back, Vector3.up })
+            {
+                bool Wall(Collider c) => at.x > 2.2f ? c == plinth : c.transform.root.name is
+                    "wall_with_rathole (2)" or "corner_90_degrees_with_rathole (2)";
+                Check($"unfinished {phase} tunnel at {at:F3} blocks {direction}",
+                    Physics.RaycastAll(at, direction, .14f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                        .Any(hit => Wall(hit.collider) && Solid(hit.collider) && hit.distance > .095f));
+            }
         foreach (var (z, wall) in new[] { (-8f, "wall (24)"), (-6f, "wall (32)") })
         {
             var hits = Physics.RaycastAll(new Vector3(4f, .124f, z), Vector3.left, 2.4f, ~0, QueryTriggerInteraction.Ignore);
@@ -309,7 +360,7 @@ internal static partial class RoomChecks
         .Where(paint => paint.bounds.center.x is > 2.2f and < 15.9f && paint.bounds.center.z is > -11f and < 8.9f &&
             paint.sharedMaterials.Any(look => look && look.name.EndsWith("FloorPlanks", System.StringComparison.Ordinal))).ToArray();
 
-    private static float _unfinishedClosest;
+    private static float _unfinishedClosest, _unfinishedFarthest;
     // 叼着的东西离嘴最远落后了多少。原版落后满 1 米才把它瞬移回来。
     private static float _unfinishedLag;
 
@@ -574,11 +625,12 @@ internal static partial class RoomChecks
             o.GetComponentInChildren<MeshRenderer>() is { } paint &&
             Mathf.Abs(paint.bounds.center.x - x) < .4f && Mathf.Abs(paint.bounds.center.z - z) < .4f)?.transform;
 
-    // 只给前进键，不帮它绕。回来以后由调用处看停在哪。watch 是家具的中心，记下途中离它最近到多少。
+    // 只给前进键，不帮它绕。回来以后由调用处看停在哪。watch 记下途中离参照点最近和最远到多少。
     private static IEnumerator UnfinishedPush(PlayerController actor, Vector3 from, Vector3 direction, int ticks, bool place = true,
         Vector3? watch = null, Rigidbody carried = null)
     {
         _unfinishedClosest = float.MaxValue;
+        _unfinishedFarthest = 0f;
         _unfinishedLag = 0f;
         if (place)
             ReorderPosition(actor, from, direction);
@@ -595,8 +647,11 @@ internal static partial class RoomChecks
                     Vector3.Dot(heading, LayoutDrills.Flat(basis.forward).normalized));
                 yield return tick;
                 if (watch.HasValue)
-                    _unfinishedClosest = Mathf.Min(_unfinishedClosest,
-                        LayoutDrills.Flat(actor.CharacterController.bounds.center - watch.Value).magnitude);
+                {
+                    float distance = LayoutDrills.Flat(actor.CharacterController.bounds.center - watch.Value).magnitude;
+                    _unfinishedClosest = Mathf.Min(_unfinishedClosest, distance);
+                    _unfinishedFarthest = Mathf.Max(_unfinishedFarthest, distance);
+                }
                 if (carried)
                     _unfinishedLag = Mathf.Max(_unfinishedLag, Vector3.Distance(carried.position, actor.GetItemPosition()));
             }

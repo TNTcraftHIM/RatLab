@@ -11,7 +11,7 @@ Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、�
 
 ## 1. 搭好环境
 
-开发需要 Windows x64 版 Rat Game、BepInEx 5.4.23.5、Rat Lab 的五个 DLL 和 [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)。前三样按[安装说明](install.md)装好，先确认游戏能正常开。
+开发需要 Windows x64 版 Rat Game、BepInEx 5.4.23.5、Rat Lab 的五个 DLL 和 [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)。前三样按[1.0.0 安装说明](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/install.md)装好，先确认游戏能正常开。如果改用 [1.0.1 正式版](install.md)的 `RatLab.API.dll` 编译，示例插件要求玩家至少安装 Rat Lab 1.0.1。
 
 编译时要引用的 DLL 在这些地方。「游戏目录」是 `Rat Game.exe` 所在的文件夹，「配置档」是模组管理器里当前 profile 的文件夹，在 r2modman 的设置页可以打开。管理器那一列按 r2modman 的安装规则写，Rat Lab 的包还没用管理器实测过，以你电脑上的实际位置为准。
 
@@ -283,7 +283,7 @@ _registration = Tasks.Register(this, new TaskInfo("bring-light", words)
 
 **起一个自己的 GUID。** 用 `作者名.模组名`，只用英文字母、数字、点、连字符和下划线，最长 64 个字符。发布后别再改，配置文件名和别人的依赖都跟着它。不要用 `ratlab.` 开头，那是 Rat Lab 自己的模块，会被自动写进大厅清单。仓库里的 `eng/new-module.ps1` 生成的就是这种名字，只给本仓库用。
 
-**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件，日志写 `ratlab.api (v1.0.0 or newer)`。从正式版 1.0.0 起，`RatLab.API` 的公开成员只加不改，按旧正式版编译的插件可在新版 Rat Lab 上直接加载。**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件。**
+**写明依赖。** 代码里保留 `[BepInDependency(Panel.Id, Panel.Version)]`。`Panel.Version` 在编译时写进你的 DLL，也就是你编译所用的那一版。玩家的 Rat Lab 更旧，BepInEx 就不加载你的插件。以本页的 1.0.0 为例，日志会写 `ratlab.api (v1.0.0 or newer)`。从正式版 1.0.0 起，`RatLab.API` 的公开成员只加不改，按旧正式版编译的插件可在新版 Rat Lab 上直接加载。**同一房间内所有玩家仍须使用同版 Rat Lab 与同版插件。**
 
 **在 Thunderstore 发布插件。** [Rat Lab 1.0.0](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) 的包标识是 `TNTcraftHIM-RatLab-1.0.0`。如果你的插件按这一版编译，在 `manifest.json` 中声明 Rat Lab 和 BepInEx 两项依赖。
 

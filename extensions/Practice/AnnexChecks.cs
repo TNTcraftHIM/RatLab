@@ -69,6 +69,7 @@ internal static partial class RoomChecks
                 Check($"annex {index} replaces the preceding doorways", !previous && trim);
                 previous = trim;
                 CheckAnnexMap(AnnexLab.Index + 1);
+                yield return ManualMapNames();
                 if (passage != 0)
                 {
                     Check($"passage {passage} keeps the original bell and alarm", Untouched());
@@ -115,6 +116,7 @@ internal static partial class RoomChecks
                     AnnexLab.Next();
                     yield return Delay(.4f);
                     CheckAnnexMap(room);
+                    yield return ManualMapNames();
                     var rat = Exercises.Mice[0];
                     var feet = rat.CharacterController.transform.position;
                     AnnexLab.Bell();

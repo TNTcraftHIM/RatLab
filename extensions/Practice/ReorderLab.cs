@@ -153,7 +153,7 @@ internal static class ReorderLab
     private static void LocationLine(PlanElement __instance, bool ___textCreated, bool __state)
     {
         bool upstairs = OnLoft && __instance.MyGoal == GameGoal.StealRing;
-        if (!__state || !___textCreated || (!NativeReorder.WithPantry && !NativeReorder.WithDispatch && !upstairs))
+        if (!__state || !___textCreated || (!NativeReorder.WithPantry && !NativeDispatch.HasAlternateStations && !upstairs))
             return;
         var goal = __instance.MyGoal;
         var room = goal.GetGoalLocation();
