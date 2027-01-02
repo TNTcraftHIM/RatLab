@@ -31,7 +31,7 @@ Hold <kbd>Tab</kbd> for tasks. Press <kbd>E</kbd> to interact.
 
 Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 30s cooldown
 
-Press <kbd>F</kbd> empty-handed to release up to 6 lookalikes. Under a bowl, you make fake bowls.<br>You sprint faster afterward, so slip away. Fake bowls vanish when you leave the real one.
+Press <kbd>F</kbd> with empty hands for up to 5 decoy rats. Under a bowl, you get decoy bowls.<br>You sprint faster afterward, so slip away. Decoy bowls vanish when you leave the real one.
 
 - **When caught** · The decoys vanish as soon as the chef grabs you.
 - **How to beat it** · Follow the footsteps to find the real rat. Decoys that hit a wall or run off a ledge vanish.
