@@ -49,7 +49,7 @@ internal static partial class RoomChecks
         bool Label(string text, float x, float z) => labels.Any(t => t.isActiveAndEnabled && t.text == text &&
             LayoutDrills.Flat(t.transform.position - new Vector3(x, 0, z)).sqrMagnitude < .01f);
         Check($"circuit {phase} pantry and original storage labelled on the same map",
-            labels.Length == 2 && Label(AnnexNames.Added(6), -10, -12) && Label(AnnexNames.Original(6), -2.9f, -19.75f) &&
+            labels.Length == 2 && Label(AnnexNames.Added(6), -10, -12) && Label(AnnexNames.Original(6), -2.3f, -19.75f) &&
             !map.Find("Text (TMP) (2)").gameObject.activeSelf);
         // 两处鼠洞各有四笔尖角，北廊另有四段墙，传菜间另有两段外墙。
         var lines = ink.sharedMesh.vertices;
