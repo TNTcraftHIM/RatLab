@@ -1,7 +1,7 @@
-**Rat Lab v1.0.1 release candidate** · Plugins 1.0.1 · Windows x64 · Rat Game Build 27255890
+**Rat Lab v1.0.1** · Plugins 1.0.1 · Windows x64 · Rat Game Build 27255890
 
 <details>
-<summary>简体中文 · 1.0.1 候选版改动和安装说明</summary>
+<summary>简体中文 · 1.0.1 改动和安装说明</summary>
 
 ![Rat Lab ★★★★★「餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。」—— 老鼠们](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero-zh.webp)
 
@@ -33,7 +33,7 @@
 
 - 大厅通过游戏连接同步插件版本和房规。API 或 Advanced 版本核对失败时，本局沿用原版角色和任务，房主会看到原因。
 - 模组局中途不能加入，掉线后要等大家回大厅。改过餐厅布局的对局不解锁成就和帽子。
-- 早期版本在同一台电脑上最多开过三份隔离副本测联机。本批还没验证跨电脑 Steam 整局、满房、语音、真人平衡、管理器安装或与其他模组混用。
+- 在一台电脑上用两份游戏副本核对了五个插件的大厅设置，用三份副本测试了牧羊人报点和傀儡师的替身。**尚未验证本批次在不同电脑之间经 Steam 打完一局。** 满房、语音、真人平衡、管理器安装及与其他模组混用仍待验证。
 
 ### 附件
 
@@ -80,7 +80,7 @@
 
 - The lobby shares plugin versions and rules over the game connection. If the API or Advanced version check fails, the host sees why and the round uses the original roles and tasks.
 - Nobody can join a modded round midway. Disconnected players can rejoin in the lobby. Rounds in a modified restaurant don’t unlock achievements or hats.
-- Earlier builds were tested with up to three isolated copies on one PC. A full Steam round on separate PCs, full lobbies, voice chat, balance with real players, mod managers and other mods remain unverified for this build.
+- On one PC, we checked lobby settings for all five plugins with two clients and tested Shepherd pings and the Puppeteer’s disguise with three clients. **A full Steam round on separate PCs has not yet been verified for this build.** Full lobbies, voice chat, balance with real players, mod managers and other mods remain untested.
 
 ### Files
 
