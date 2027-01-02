@@ -65,6 +65,20 @@ def readme(name, loader):
     return data
 
 
+def changelog():
+    name = "CHANGELOG.md"
+    data = checks.read_file(package.ROOT / "release" / name, name)
+    checks.check_content(name, data)
+    chinese, _, english = data.decode("utf-8-sig").partition("</details>")
+    heading = re.compile(r"^## +(v\d[^\r\n]*)", re.MULTILINE)
+    titles = heading.findall(chinese)
+    if not chinese.startswith("<details>") or not titles or titles != heading.findall(english):
+        raise ValueError(f"{name} needs matching Chinese and English release headings")
+    if titles[0].split()[0] != package.RELEASE:
+        raise ValueError(f"{name} must list {package.RELEASE} first")
+    return data
+
+
 def check_scanlines(header, compressed):
     depth, color, compression, filtering, interlace = header
     # PNG color type determines both samples per pixel and valid sample depths.
@@ -136,6 +150,7 @@ def candidates(plugins, license_bytes):
     nexus = {"README.md": readme("NEXUS.md", loader), **github}
     thunderstore = {
         "README.md": readme("README.md", loader),
+        "CHANGELOG.md": changelog(),
         "LICENSE": license_bytes,
         "manifest.json": (json.dumps(manifest, indent=2) + "\n").encode(),
         "icon.png": icon(),

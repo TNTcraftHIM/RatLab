@@ -10,9 +10,7 @@
 
 和朋友开私人对抗房，选一位真人当厨师。一起玩的人都要装同一版。
 
-**[下载正式版](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [怎么装](#怎么开始) · [19 个职业](docs/guide/roles.zh-CN.md) · [地图](docs/guide/maps.zh-CN.md)
-
-**v1.0.1 已发布。** 一只真鼠带着五只假鼠，转弯时三只往左、三只往右。关进笼子也能碰运气钻缝。做任务时，附近的目标、材料和线索都有粗白边。[查看这次更新](release/GITHUB.md)
+**[下载正式版](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [看预告片](https://www.bilibili.com/video/BV1W4m3z3E41/) · [怎么装](#怎么开始) · [19 个职业](docs/guide/roles.zh-CN.md) · [地图](docs/guide/maps.zh-CN.md) · [更新记录](CHANGELOG.md)
 
 ## 全新老鼠
 

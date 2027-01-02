@@ -92,7 +92,7 @@ python -B eng/release_preflight.py
 | --- | --- | --- |
 | GitHub | `RatLab-v1.0.1.zip` | 根目录 `LICENSE` 和 `BepInEx/plugins/` 下五个 DLL，共 6 项 |
 | Nexus | `RatLab-v1.0.1-Nexus.zip` | 与 GitHub 包相同，另含根目录 `README.md`，共 7 项 |
-| Thunderstore | `RatLab-v1.0.1-Thunderstore.zip` | 五个 DLL 在 `plugins/`，根目录有许可、说明、清单和图标，共 9 项 |
+| Thunderstore | `RatLab-v1.0.1-Thunderstore.zip` | 已发布的 1.0.1 共 9 项。后续打包保留 `plugins/` 下的五个 DLL 和根目录的许可、说明、清单、图标，另加 `CHANGELOG.md`，共 10 项 |
 
 GitHub 仅上传插件 ZIP 和只列该 ZIP 的单行清单。按[发布清单第 6 步](distribution.md#公开那天一次做完)从三行清单提取，保留原文件。`dist/` 中的清单只用于朋友包。
 

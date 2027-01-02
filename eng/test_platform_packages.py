@@ -108,6 +108,7 @@ class PlatformAssets(unittest.TestCase):
 class PlatformPackages(unittest.TestCase):
     def setUp(self):
         # Reuse the preflight fixture's fake loader, pinned notices and release files.
+        notes = (package.ROOT / "release/CHANGELOG.md").read_bytes()
         self.friends = test_release_preflight.Preflight()
         self.addCleanup(self.friends.doCleanups)
         self.friends.setUp()
@@ -121,6 +122,8 @@ class PlatformPackages(unittest.TestCase):
         self.assets.mkdir()
         for name in ("README.md", "NEXUS.md"):
             (self.assets / name).write_text(fixture_readme(name), encoding="utf-8")
+        self.notes = self.assets / "CHANGELOG.md"
+        self.notes.write_bytes(notes)
         (self.assets / "icon.png").write_bytes(fixture_icon())
 
     def test_interrupted_publication_restores_only_the_managed_files(self):
@@ -171,7 +174,7 @@ class PlatformPackages(unittest.TestCase):
         for name, (readme, prefix) in packages.items():
             with ZipFile(self.out / name) as archive:
                 dlls = {f"{prefix}RatLab.{mod}.dll" for mod in ("API", "Config", "QoL", "Advanced", "Rooms")}
-                extra = {"manifest.json", "icon.png"} if readme == "README.md" else set()
+                extra = {"manifest.json", "icon.png", "CHANGELOG.md"} if readme == "README.md" else set()
                 docs = {"README.md", "LICENSE"} if readme else {"LICENSE"}
                 self.assertEqual(archive.namelist(), sorted(dlls | extra | docs))
                 self.assertEqual(archive.read("LICENSE"), self.license.read_bytes())
@@ -184,6 +187,7 @@ class PlatformPackages(unittest.TestCase):
                     self.assertFalse(is_zipfile(BytesIO(archive.read(item))))
                     self.assertEqual(item.date_time, package.ZIP_TIME)
                 if extra:
+                    self.assertEqual(archive.read("CHANGELOG.md"), self.notes.read_bytes())
                     self.assertEqual(archive.read("icon.png"), fixture_icon())
                     manifest = json.loads(archive.read("manifest.json"))
                     self.assertEqual(set(manifest), {"name", "version_number", "website_url", "description", "dependencies"})
@@ -225,6 +229,39 @@ class PlatformPackages(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     platforms.build()
                 path.write_bytes(good)
+        self.assertEqual(original, {f.name: f.read_bytes() for f in self.out.iterdir()})
+
+    def test_thunderstore_requires_a_current_changelog_before_writing(self):
+        good = self.notes.read_bytes()
+        current = package.RELEASE.encode()
+        for case, bad in (("empty", b" "), ("invalid UTF-8", b"\xff"), ("private", good + b"/home/private/game"),
+                          ("stale first", good.replace(current, b"v0.0.0\n## " + current)),
+                          ("prerelease", good.replace(current, current + b"-rc1"))):
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                self.notes.write_bytes(bad)
+                platforms.build()
+        self.notes.unlink()
+        with self.assertRaisesRegex(ValueError, "CHANGELOG"):
+            platforms.build()
+        self.assertFalse(self.out.exists())
+
+    def test_thunderstore_requires_matching_release_headings_in_both_languages(self):
+        chinese, end, english = self.notes.read_bytes().partition(b"</details>")
+        current = package.RELEASE.encode()
+        for case, bad in (("missing English", chinese + end), ("missing Chinese", english),
+                          ("stale English", chinese + end + english.replace(current, b"v0.0.0", 1)),
+                          ("different title", chinese + end + english.replace(current, current + b" old", 1))):
+            with self.subTest(case=case), self.assertRaisesRegex(ValueError, "CHANGELOG"):
+                self.notes.write_bytes(bad)
+                platforms.build()
+        self.assertFalse(self.out.exists())
+
+    def test_changing_only_the_changelog_invalidates_the_thunderstore_zip(self):
+        platforms.build()
+        original = {f.name: f.read_bytes() for f in self.out.iterdir()}
+        self.notes.write_bytes(self.notes.read_bytes() + b"\nEdited notes\n")
+        with self.assertRaisesRegex(ValueError, "Candidate mismatch in .*Thunderstore"):
+            platforms.build(check=True)
         self.assertEqual(original, {f.name: f.read_bytes() for f in self.out.iterdir()})
 
     def test_plugin_with_an_appended_archive_is_not_repackaged(self):

@@ -39,6 +39,8 @@
 
 ## 本地候选包
 
+商店正文介绍玩法和安装方法。每次更新在 Nexus Mods 的 Changelogs、Thunderstore 的 [CHANGELOG.md](../release/CHANGELOG.md) 和 GitHub Releases 分别写当版变化，根目录的[变更记录](../CHANGELOG.md)保留完整历史。Thunderstore [网站编辑](https://blog.thunderstore.io/p/customize-your-readme-anytime)的日志只对当前版本生效，下次上传前核对 ZIP 根目录已包含最新的双语日志。已发的 1.0.1 保持原包不变。
+
 Nexus 的[短简介](../release/NEXUS.summary.txt)和[线上正文](../release/NEXUS.bbcode.txt)单独维护。正文在首屏放简体中文折叠区，英文默认展开。两种语言的图片同序，中文文件名带 `-zh`。先确认线上图像能匿名加载，再从 General 的 View source 更新，重新打开检查两种语言、折叠范围和页面图片。只改页面时保留已发布的 ZIP 和版本号。
 
 [平台打包脚本](../eng/platform_packages.py)先核验 `.artifacts/dist/RatLab-v1.0.1-Friends.zip`（`package.BUNDLE`），再用其中五个 DLL 和项目许可生成[三站候选插件包](maintenance.md#本地打包)。GitHub 包名由 `package.PUBLIC_BUNDLE` 定义。[Nexus 说明](../release/NEXUS.md)和 [Thunderstore 说明](../release/README.md)分别写入各自 ZIP 的根目录 `README.md`。[GitHub Release 正文](../release/GITHUB.md)只放在发布页。
@@ -88,7 +90,7 @@ if ($LASTEXITCODE) { throw '平台包或清单不符。' }
 **本区依赖记录。** 2026-12-30，[分区包列表](https://thunderstore.io/c/rat-game/api/v1/package/)列出 `BepInEx-BepInExPack-5.4.2305`，版本启用、包未弃用。[分区依赖页](https://thunderstore.io/c/rat-game/p/BepInEx/BepInExPack/)标明它基于 `BepInEx_win_x64_5.4.23.5.zip`，另带控制台与日志预设。发布前重查 `is_active` 为 `true` 且 `is_deprecated` 为 `false`，再验证实际安装。
 
 - [ ] 按[首次投稿指南](https://wiki.thunderstore.io/mods/your-first-upload)核对 `TNTcraftHIM` 的团队权限、维护成员和包名 `RatLab`。若账号下找不到该团队，先查明归属，避免用其他团队误发。
-- [ ] 核对[包格式](https://wiki.thunderstore.io/mods/creating-a-package)。根目录为 256×256 PNG 的 `icon.png`、UTF-8 `README.md`、UTF-8 `manifest.json`。五个 DLL 在 `plugins/`。[BepInEx 打包规则](https://wiki.thunderstore.io/mods/packaging-your-mods)允许省略 `BepInEx/` 前缀，该游戏按配置将插件跟踪到子目录。手装时同样只将五个 DLL 放到 `BepInEx/plugins/` 下。
+- [ ] 核对[包格式](https://wiki.thunderstore.io/mods/creating-a-package)。根目录有 `LICENSE`、256×256 PNG 的 `icon.png` 和 UTF-8 的 `README.md`、`CHANGELOG.md`、`manifest.json`。五个 DLL 在 `plugins/`。[BepInEx 打包规则](https://wiki.thunderstore.io/mods/packaging-your-mods)允许省略 `BepInEx/` 前缀，该游戏按配置将插件跟踪到子目录。手装时同样只将五个 DLL 放到 `BepInEx/plugins/` 下。
 - [ ] 清单的 `version_number` 须与[项目版本](../Directory.Build.props)一致，本批为 `1.0.1`。核对 `name` = `RatLab`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
 - [ ] 选 `Mods`。按前述 AI 使用记录核对 `AI Generated` 分类。含 AI 生成代码或资源时按[全站规则](https://wiki.thunderstore.io/moderation/global-rules)加选。仅 README 或图标通常不强制，仍应核对最终包所含代码和其他素材。未测试或不能工作的 AI 模组禁止上传。排除混淆代码、下载执行外部代码、自更新、暗中收集用户信息和开发用文件。每版核对内容分级及[投稿页](https://thunderstore.io/package/create/)显示的社区附加规则。
 - [ ] 在干净配置档用 **Import local mod** 导入最终 ZIP，核对插件位置、加载器、启动日志、F8 和实际房规。区分本地导入、手装依赖、从平台按清单自动装依赖三种结果。若只有手工装依赖才能运行，记录限制，不能声称自动安装已通过。

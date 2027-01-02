@@ -1,22 +1,17 @@
 <!-- Rat Lab · Thunderstore -->
 
 <details>
-<summary>简体中文 · 展开图文、1.0.1 改动和安装说明</summary>
+<summary>简体中文 · 展开图文和安装说明</summary>
 
 <img src="https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/hero-zh.webp" width="960" alt="Rat Lab ★★★★★「餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。」—— 老鼠们">
 
 **Rat Game 大修模组，全新职业、技能、任务和地图。**
 
+**[看中文预告片 · 哔哩哔哩](https://www.bilibili.com/video/BV1W4m3z3E41/)**
+
 厨师一伸手，抓到的却是颗番茄。队友给你算了一卦，转眼你就到了厨师脚边。忙着逃命的时候，餐厅还在往下沉。
 
 Rat Lab 是 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的免费非官方模组。和朋友开私人对抗房，选一位真人当厨师。**全员都要装同一版。**
-
-**1.0.1 改了什么**
-
-- 欺诈师在空地上放出五只假鼠。转弯时，三只往左，三只往右。躲在碗下也一样。
-- 开了「职业对抗」，被抱时普通挣扎有很小的机会让厨师松手。笼门关好后，移开准星，看到「碰运气钻缝」就按住使用键（默认 **E**）。成功了只有你出去，门还关着。
-- 塔罗师第一次死后能翻牌自救，没抽中天使就等冷却再试。内鬼报点要花半条饱食度，眼睛会短暂发红。
-- 做任务时，附近的目标、材料和线索都有粗白边。需要去别处拿东西时，按 Tab 查房间。
 
 ![全新老鼠 ★★★★★「订了六人桌，其实就我一个。」](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats-zh.png)
 ![欺诈师一只变六只，幽影站住不动就快看不见，傀儡师披上东西当伪装](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1-zh.webp)
@@ -50,7 +45,7 @@ Rat Lab 是 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的
 
 **从 1.0.0 升级**　全员一起更新，五个插件一起换。先退出游戏，备份 `BepInEx/config/` 下的 `ratlab.*.cfg`，原文件留在原处。用管理器安装的，在原配置档里更新，跳过手动安装。
 
-**用管理器安装**　在 Rat Game 的配置档里装 Rat Lab，确认依赖项 `BepInEx-BepInExPack-5.4.2305` 也在，再从管理器启动。
+**首次用管理器安装**　搜不到 Rat Game，就按下面的步骤手动安装。搜到后，在 Rat Game 的配置档里装 Rat Lab，确认依赖项 `BepInEx-BepInExPack-5.4.2305` 也在，再从管理器启动。
 
 **手动安装**　插件包不含加载器。
 
@@ -70,18 +65,13 @@ Rat Lab 是 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的
 
 **A full overhaul of Rat Game. New roles, skills, tasks and maps.**
 
+**[Watch the trailer on YouTube](https://www.youtube.com/watch?v=ls_YkAE4UO4)** · [中文预告片 · 哔哩哔哩](https://www.bilibili.com/video/BV1W4m3z3E41/)
+
 Call down lightning. Leave your body. Read a friend’s fortune and lose the friend. The chef can draw a revolver, send a robot or guess which bowl you’re hiding under. Meanwhile, the dining room floods, floats or folds onto the ceiling.
 
 A free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/app/3347910/Rat_Game/). Play it in a private lobby with friends who agree to the rules.
 
 **Everyone in the lobby needs the same version** · Windows x64 · Needs [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) · English and 简体中文
-
-## Changes in 1.0.1
-
-- In open space the Trickster spawns five decoys. Turn and three rats go left while three go right. Fake bowls do it too.
-- With Versus roles on, an ordinary struggle has a tiny chance of making the chef drop you. In a closed cage, look away from other objects and hold Use (default **E**) when prompted to squeeze out. If it works, only you slip through. The door stays shut.
-- After the Tarot Reader’s first death, draw The Angel to revive. Miss it? Try again after the cooldown. A Mole ping costs half a bar of Fullness and briefly turns the Mole’s eyes red.
-- A thick white outline marks nearby task objects, tools and clues. If you need something from another room, hold Tab to see where to look.
 
 ![New rats. ★★★★★ “Table for six. It’s just me.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png)
 ![Trickster: Splits into six. Wisp: Nearly invisible standing still. Puppeteer: Wears objects as a disguise](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp)
@@ -115,7 +105,7 @@ You can also run both microwaves at once, clog both toilets, get the ring and th
 
 **Updating from 1.0.0?** Everyone updates together, all five plugins at once. Close the game, back up `ratlab.*.cfg` in `BepInEx/config/` and leave the originals in place. If you use a mod manager, update in the same profile and skip the manual install.
 
-**With a mod manager** · Select Rat Game and install Rat Lab in your profile. Check that the profile includes its dependency, `BepInEx-BepInExPack-5.4.2305`, then launch the game from the manager.
+**First install with a mod manager** · Can’t find Rat Game? Follow the manual steps below. Otherwise, select Rat Game and install Rat Lab in your profile. Check that the profile includes its dependency, `BepInEx-BepInExPack-5.4.2305`, then launch the game from the manager.
 
 **Manual install** · The loader is a separate download.
 

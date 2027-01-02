@@ -10,9 +10,7 @@ Call down lightning. Leave your body. Read a friend’s fortune and lose the fri
 
 Play in a private Versus lobby with one human chef. Everyone needs the same version.
 
-**[Download the public release](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [Get started](#get-started) · [All 19 roles](docs/guide/roles.md) · [Maps](docs/guide/maps.md)
-
-**v1.0.1 is out.** One rat and five decoys split at the turn. Three go left, three go right. Caged rats can try to squeeze out. A thick white outline marks nearby objects and clues for your current tasks. [More changes](release/GITHUB.md)
+**[Download the public release](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [Watch the trailer](https://www.youtube.com/watch?v=ls_YkAE4UO4) · [Get started](#get-started) · [All 19 roles](docs/guide/roles.md) · [Maps](docs/guide/maps.md) · [Release notes](https://github.com/TNTcraftHIM/RatLab/releases)
 
 ## New rats
 
