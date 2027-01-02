@@ -130,7 +130,6 @@ internal static class NativeLoft
                     }
                 continue;
             }
-            // 一楼东侧有一道两米宽的隔墙，只到一楼的顶，上面盖一条木头。
             // 鼠道东头原来封死在西墙这条线上，二楼的西墙自己会挡，只在鼠洞那里放行。
             if (kind.StartsWith("ceiling_wall", StringComparison.Ordinal) && Mathf.Abs(box.center.x - West) < .15f)
             {
@@ -138,6 +137,7 @@ internal static class NativeLoft
                 Off(mesh.GetComponent<Collider>());
                 continue;
             }
+            // 一楼东侧有一道两米宽的隔墙，只到一楼的顶，上面盖一条木头。
             bool nib = box.center.x is > 13.7f and < 16f && box.center.z is > 2.7f and < 3.3f && box.size.z < .5f;
             if (look == "CeilingWall" && box.max.x > West + .05f && box.min.x > West - .2f)
             {
