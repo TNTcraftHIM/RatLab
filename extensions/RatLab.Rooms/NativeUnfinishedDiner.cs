@@ -359,7 +359,7 @@ internal static class NativeUnfinishedDiner
             {
                 if (!Furniture.Any(prefix => item.name.StartsWith(prefix, StringComparison.Ordinal)))
                     continue;
-                // 吧台背柜的底座自带通往厨房的鼠洞。保留原网格的两侧内壁和拱顶，外观仍随家具变白。
+                // 吧台背柜底座和通往厨房的鼠洞共用网格。保留原碰撞和不透明材质，和墙面一样用贴花变灰白。
                 var tunnel = item.name == "new_bar" ? item.Find("Plane.154/Plane.155") : null;
                 var solid = item.GetComponentsInChildren<Collider>()
                     .Where(part => part.transform != tunnel && Ghostable(part)).ToArray();
@@ -379,8 +379,8 @@ internal static class NativeUnfinishedDiner
                     Solid = solid,
                     Twins = solid.Select(Twin).ToArray(),
                     Looks = item.GetComponentsInChildren<MeshRenderer>()
-                        .Where(paint => paint.enabled && paint.bounds.min.y <= ShelfY && FurniturePart(paint) &&
-                            paint.sharedMaterials.All(m => m && m.shader.name == "HDRP/Lit"))
+                        .Where(paint => paint.transform != tunnel && paint.enabled && paint.bounds.min.y <= ShelfY &&
+                            FurniturePart(paint) && paint.sharedMaterials.All(m => m && m.shader.name == "HDRP/Lit"))
                         .Select(paint => (paint, paint.sharedMaterials, paint.sharedMaterials.Select(Blank).ToArray())).ToArray()
                 };
                 Pieces.Add(piece);
