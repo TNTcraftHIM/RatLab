@@ -1,6 +1,10 @@
 # Local game data, isolated worktrees and private playtest evidence
 /.ratlab-local/
 
+# Entry files that only one coding agent reads. Shared rules live in AGENTS.md.
+/CLAUDE.md
+/.claude/
+
 # Build-only inputs and outputs
 .deps/
 .artifacts/
