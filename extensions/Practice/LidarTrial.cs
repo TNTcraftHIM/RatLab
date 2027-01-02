@@ -41,12 +41,12 @@ internal sealed class LidarTrial : MonoBehaviour
         new(1f, 1f, .92f), new(.72f, 1f, .86f), new(.35f, .95f, .95f), new(.25f, .62f, 1f), new(.3f, .38f, 1f), new(.38f, .26f, .9f)
     };
     private static readonly Color Usable = new(1f, .8f, .2f), Foe = new(1f, 0, .02f), Friend = new(.2f, 1f, .55f), Eye = new(1f, .95f, .8f);
-    private enum Kind { Scenery, Usable, Body }
+    // 人和鼠的碰撞体单独占两层，胶囊比身体胖一圈，射线都从中穿过去。人有多大由黑影挡。
+    private static readonly int Scenery = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Rat", "Chef");
 
-    private readonly Dictionary<Collider, Kind> _kinds = new();
+    private readonly Dictionary<Collider, bool> _usable = new();
     private readonly Cloud[] _world = new Cloud[Ramp.Length * 2 + 1];  // 六档远近，再分立面和平面，最后一种是能用的东西
     private readonly Dictionary<PlayerController, float> _seen = new();
-    private readonly RaycastHit[] _hits = new RaycastHit[24];
     private readonly Dictionary<PlayerController, Shade> _shades = new();
     private readonly List<Vector3> _points = new();
     private readonly Dictionary<Mesh, int[]> _orders = new();
@@ -294,10 +294,13 @@ internal sealed class LidarTrial : MonoBehaviour
             (_friends, since) = (Time.time, 0);
         if (since > SweepSeconds)
             return;
+        bool caged = false;
         foreach (var mate in Exercises.Mice)
         {
-            if (mate == me || mate.IsStunnedOrDead() || mate.EnteredObject)
+            // 同在笼里的看到的都一样，只派一只扫。
+            if (mate == me || mate.IsStunnedOrDead() || mate.EnteredObject || caged && mate.IsInCage())
                 continue;
+            caged |= mate.IsInCage();
             var from = mate.FirstPersonCameraPosition.position;
             for (int i = Owe(ref _friendOwed, SweepRays * .5f * Time.deltaTime / SweepSeconds); i > 0; i--)
             {
@@ -318,7 +321,7 @@ internal sealed class LidarTrial : MonoBehaviour
         for (int i = 0; i < 11; i++)
         {
             var way = eye.rotation * Quaternion.Euler(20f + 16f * Mathf.Sin(Time.time * 2.5f), (i - 5) * 6f, 0) * Vector3.forward;
-            if (Nearest(eye.position, way) is not { } hit || !met && Hidden(me, hit.point - me))
+            if (!Physics.Raycast(eye.position, way, out var hit, Range, Scenery, QueryTriggerInteraction.Ignore) || !met && Hidden(me, hit.point - me))
                 continue;
             _watch.Add(eye.position);
             _watch.Add(hit.point);
@@ -332,32 +335,20 @@ internal sealed class LidarTrial : MonoBehaviour
     private static (Vector3 Center, float Size) Extent(PlayerController body) => body is ChefController chef
         ? (chef.Visuals.position, chef.CharacterController.height * .5f) : (((RatController)body).AllVisuals.position, .2f);
 
-    private Kind Of(Collider part)
+    private bool CanUse(Collider part)
     {
-        if (!_kinds.TryGetValue(part, out var kind))
-            _kinds[part] = kind = part.GetComponentInParent<PlayerController>() || part.GetComponentInParent<ChefHand>() ? Kind.Body :
-                part.GetComponentInParent<Interactable>() ? Kind.Usable : Kind.Scenery;
-        return kind;
-    }
-
-    // 穿过人照样打到后面的墙，人有多大由黑影挡。碰撞体比人胖一圈，拿它挡会在墙上留下一个黑球。
-    private RaycastHit? Nearest(Vector3 from, Vector3 way)
-    {
-        int count = Physics.RaycastNonAlloc(from, way, _hits, Range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        int best = -1;
-        for (int k = 0; k < count; k++)
-            if (Of(_hits[k].collider) != Kind.Body && (best < 0 || _hits[k].distance < _hits[best].distance))
-                best = k;
-        return best < 0 ? null : _hits[best];
+        if (!_usable.TryGetValue(part, out bool use))
+            _usable[part] = use = part.GetComponentInParent<Interactable>();
+        return use;
     }
 
     private Vector3? Cast(Vector3 from, Vector3 way)
     {
-        if (Nearest(from, way) is not { } hit)
+        if (!Physics.Raycast(from, way, out var hit, Range, Scenery, QueryTriggerInteraction.Ignore))
             return null;
         // 近处分得细一些，老鼠大半时间贴着东西走。
         int far = Mathf.Min(Ramp.Length - 1, (int)(Mathf.Sqrt(hit.distance / Range) * Ramp.Length));
-        (Of(hit.collider) == Kind.Usable ? _world[^1] : _world[Mathf.Abs(hit.normal.y) > .8f ? far + Ramp.Length : far]).Add(hit.point);
+        (CanUse(hit.collider) ? _world[^1] : _world[Mathf.Abs(hit.normal.y) > .8f ? far + Ramp.Length : far]).Add(hit.point);
         return hit.point;
     }
 
@@ -441,14 +432,8 @@ internal sealed class LidarTrial : MonoBehaviour
         return seen;
     }
 
-    private bool Hidden(Vector3 from, Vector3 to)
-    {
-        int count = Physics.RaycastNonAlloc(from, to, _hits, to.magnitude - .06f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < count; i++)
-            if (Of(_hits[i].collider) != Kind.Body)
-                return true;
-        return false;
-    }
+    private static bool Hidden(Vector3 from, Vector3 to) =>
+        Physics.Raycast(from, to, to.magnitude - .06f, Scenery, QueryTriggerInteraction.Ignore);
 
     /// <summary>
     /// 一种颜色的光点或光线。显卡把它们画成一个像素粗，绕着镜头各错开一像素的角度多画几份，就拼成几个像素粗，远近一样。
@@ -462,18 +447,20 @@ internal sealed class LidarTrial : MonoBehaviour
         private readonly List<Vector3> _fresh = new();
         private readonly Material _ink;
         private readonly MeshTopology _form;
+        private readonly GraphicsBuffer _points;
         private int _next;
         internal int Count { get; private set; }
 
         internal Cloud(Material ink, MeshTopology form = MeshTopology.Points)
         {
             (_ink, _form) = (ink, form);
-            _mesh.MarkDynamic();
             _mesh.SetVertexBufferParams(WorldDots, new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal, stream: 1));
             _mesh.SetVertexBufferData(Enumerable.Repeat(Vector3.up, WorldDots).ToArray(), 0, 0, WorldDots, 1, Quiet);
             _mesh.SetIndexBufferParams(WorldDots, IndexFormat.UInt32);
             _mesh.SetIndexBufferData(Enumerable.Range(0, WorldDots).ToArray(), 0, 0, WorldDots, Quiet);
             _mesh.subMeshCount = 1;
+            _mesh.UploadMeshData(false);
+            _points = _mesh.GetVertexBuffer(0);
         }
 
         internal void Add(Vector3 at) => _fresh.Add(at);
@@ -490,7 +477,8 @@ internal sealed class LidarTrial : MonoBehaviour
             for (int done = 0; done < _fresh.Count;)
             {
                 int room = Mathf.Min(_fresh.Count - done, WorldDots - _next);
-                _mesh.SetVertexBufferData(_fresh, done, _next, room, 0, Quiet);
+                // 直接写显卡里那一小段。走 Mesh 的接口，加几个点也要把整块重传一遍。
+                _points.SetData(_fresh, done, _next, room);
                 Count = Mathf.Min(WorldDots, Count + room);
                 _mesh.SetSubMesh(0, new SubMeshDescriptor(0, Count, _form), Quiet);
                 _next = (_next + room) % WorldDots;
