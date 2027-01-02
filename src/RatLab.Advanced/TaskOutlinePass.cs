@@ -42,9 +42,8 @@ internal static class TaskOutlinePass
         var selection = updater.CustomPass.RendererMaterial;
         var original = (FullScreenCustomPass)passes[2];
         var material = new Material(original.fullscreenPassMaterial);
-        // 练习房对照白盘、厕纸和预订牌的试值。颜色和粗细一起变化，保留原版可见距离。
+        // 任务目标、材料和线索共用原版白色。宽度和遮挡亮度沿用练习房 A 方案，见数值表。
         material.SetFloat("_OutlineWidth", 6.5f);
-        material.SetColor("_OuterColor", new Color(1f, .92f, .3f));
         material.SetFloat("_BehindFactor", .55f);
         float range = selection.GetFloat("_MaxDistance");
         _rangeSquared = range * range;
