@@ -127,8 +127,8 @@ def candidates(plugins, license_bytes):
         "name": "RatLab",
         "version_number": package.VERSION,
         "website_url": "",
-        "description": "Roles, rescue challenges and restaurant layouts for Rat Game on Windows x64. "
-                       "Use the same Rat Lab version on every multiplayer client.",
+        "description": "A full overhaul of Rat Game. New roles, skills, tasks and maps. "
+                       "Private lobbies for 2 to 16 players, everyone on the same version.",
         "dependencies": [LOADERS[loader]],
     }
     github = {"LICENSE": license_bytes, **plugins}

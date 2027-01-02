@@ -1,12 +1,12 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。五星好评：「全员都有绝活，每晚都有惊喜。五星，下次还来。」—— 老鼠们"></p>
+<p align="center"><img src="release/shots/store/hero-zh.webp" width="960" height="450" alt="Rat Lab。五星好评：「餐厅更新，厨师更凶，任务更多，我们更贼。五星，下次还来。」—— 老鼠们"></p>
 
 # Rat Lab
 
-Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的免费模组，非官方。
+**[Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 大修模组，全新职业、技能、任务和地图。** 免费，非官方。
 
-**原版是一群一样的老鼠，躲一个厨师。装上以后，每只老鼠都有一招，厨师也有一招，餐厅自己还会变。** 老鼠能劈雷、能灵魂出窍、能替队友算命再把人坑了；厨师能拔枪、能派机器人、能逼你猜碗；餐厅会沉、会失重、会翻到天花板上。
+老鼠能劈雷、能灵魂出窍、能替队友算命再把人坑了；厨师能拔枪、能派机器人、能逼你猜碗；餐厅会沉、会失重、会翻到天花板上。
 
 一起玩的人都要装，版本要一样。
 
