@@ -10,7 +10,7 @@
 
 和朋友开私人对抗房，选一位真人当厨师。一起玩的人都要装同一版。
 
-**[下载正式版](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [看预告片](https://www.bilibili.com/video/BV1W4m3z3E41/) · [怎么装](#怎么开始) · [19 个职业](docs/guide/roles.zh-CN.md) · [地图](docs/guide/maps.zh-CN.md) · [更新记录](CHANGELOG.md)
+**[下载正式版](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [B 站中文预告](https://www.bilibili.com/video/BV1W4m3z3E41/) · [YouTube 英文预告](https://www.youtube.com/watch?v=ls_YkAE4UO4) · [怎么装](#怎么开始) · [19 个职业](docs/guide/roles.zh-CN.md) · [地图](docs/guide/maps.zh-CN.md) · [更新记录](CHANGELOG.md)
 
 ## 全新老鼠
 

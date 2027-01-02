@@ -10,7 +10,7 @@ Call down lightning. Leave your body. Read a friend’s fortune and lose the fri
 
 Play in a private Versus lobby with one human chef. Everyone needs the same version.
 
-**[Download the public release](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [Watch the trailer](https://www.youtube.com/watch?v=ls_YkAE4UO4) · [Get started](#get-started) · [All 19 roles](docs/guide/roles.md) · [Maps](docs/guide/maps.md) · [Release notes](https://github.com/TNTcraftHIM/RatLab/releases)
+**[Download the public release](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [YouTube trailer (English)](https://www.youtube.com/watch?v=ls_YkAE4UO4) · [Bilibili trailer (Chinese)](https://www.bilibili.com/video/BV1W4m3z3E41/) · [Get started](#get-started) · [All 19 roles](docs/guide/roles.md) · [Maps](docs/guide/maps.md) · [Release notes](https://github.com/TNTcraftHIM/RatLab/releases)
 
 ## New rats
 
