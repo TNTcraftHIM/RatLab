@@ -72,23 +72,37 @@ internal static partial class Scenarios
             KickInput(0, false, true);
             KickInput(0, true);
             KickInput(2.5f, false);
-            Require(Almost(screen.StatusBar.fillAmount, .5f) && !string.IsNullOrEmpty(screen.StatusBarText.text),
-                "a host rat without a special role sees half a bar after two and a half seconds");
+            Require(Almost(screen.StatusBar.fillAmount, .5f) && screen.StatusBarText.text.Contains("第 1 次"),
+                "a host rat sees the first attempt half complete after two and a half seconds");
             KickInput(0, false, true);
             Require(screen.StatusBar.fillAmount == 0 && string.IsNullOrEmpty(screen.StatusBarText.text),
                 "letting go clears the unfinished hold");
             KickInput(0, true);
             KickInput(4.875f, false);
-            Require(rolls == 0, "a fresh press cannot spend time from a cancelled hold");
+            Require(rolls == 0 && screen.StatusBarText.text.Contains("第 1 次"),
+                "a fresh press starts at attempt one without spending time from a cancelled hold");
+            int before = Bus.Sent.Count;
             KickInput(.125f, false);
-            Require(rolls == 1 && Runner.Teleports == 0 && !door.IsOpenVar.Value,
-                "the first uninterrupted five seconds give one losing roll");
+            Require(rolls == 1 && Runner.Teleports == 0 && !door.IsOpenVar.Value && !Effects(before, EffectKind.LuckySlip).Any() &&
+                screen.StatusBarText.text.Contains("第 2 次") && screen.StatusBar.fillAmount == 0,
+                "after one losing roll the next bar immediately shows attempt two without a success notice");
             win = true;
             KickInput(4.875f, false);
             Require(rolls == 1, "keeping use down cannot roll again before the next five seconds");
+            UiProbe.Message = UiProbe.Banner = null;
+            Scout.ControllingClientIdVar.Value = 999; // Connected, between bodies.
+            Runner.AfterCageMove = () => Runner.caged = false;
             KickInput(.125f, false);
+            Runner.AfterCageMove = null;
+            Scout.ControllingClientIdVar.Value = Scout.OwnerClientId;
             Require(rolls == 2, "ten seconds on the same press give exactly two rolls");
+            Require(!Runner.IsInCage() && string.IsNullOrEmpty(screen.StatusBarText.text) &&
+                screen.StatusBar.fillAmount == 0 && screen.StatusBar.transform.parent.localScale == Vector3.zero,
+                "the host clears the slip bar on the winning frame without starting a third attempt");
             CheckExit(Runner, Fighter);
+            CheckLuckyNotice(before, EffectKind.LuckySlip, Runner, Fighter);
+            Require(UiProbe.Banner == "钻出来了，快跑！" && UiProbe.BannerWhenFree && !UiProbe.BannerUrgent &&
+                UiProbe.Message == null, "the host rat gets its own slip banner without a team notice");
             KickInput(0, false, true);
 
             var requests = CaptureCageSlip();
@@ -127,6 +141,7 @@ internal static partial class Scenarios
             Send(requests.Try);
             Require(rolls == 0, "waking up in the same cage does not resume the hold");
 
+            var ghost = DieAndSpawn(Scout);
             win = false;
             Send(requests.Start);
             Tick(Time.time + 4.875f);
@@ -141,13 +156,43 @@ internal static partial class Scenarios
             Tick(Time.time + 5);
             Send(requests.Try, Scout);
             Require(rolls == 1, "elapsed time and another seat's report cannot finish the guest's next attempt");
+            Fighter.UserNameVar.Value = new("小\n麦");
+            UiProbe.Message = UiProbe.Banner = null;
+            before = Bus.Sent.Count;
             Send(requests.Try);
             Send(requests.Try);
             Require(rolls == 2, "the guest's second full interval is settled once");
             CheckExit(Fighter, Runner);
+            var slip = CheckLuckyNotice(before, EffectKind.LuckySlip, Fighter, Runner, ghost);
+            Require(UiProbe.Message == "小 麦 钻出了笼子！" && UiProbe.Banner == null,
+                "the cellmate sees the escaped rat's single-line name instead of a personal banner");
+            CheckSlipViewers(slip, ghost);
+
+            Begin();
+            Send(requests.Start);
+            Tick(Time.time + 5);
+            UiProbe.AllowSceneEffect = false;
+            before = Bus.Sent.Count;
+            Send(requests.Try);
+            UiProbe.AllowSceneEffect = true;
+            Require(rolls == 1 && Fighter.Teleports == 0 && !Effects(before, EffectKind.LuckySlip).Any(),
+                "a winning roll with no safe landing cannot announce a slip");
+            Tick(Time.time + 5);
+            uint previous = _epoch;
+            int restarted = -1;
+            Fighter.AfterCageMove = () =>
+            {
+                StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+                restarted = Bus.Sent.Count;
+            };
+            Send(requests.Try);
+            Fighter.AfterCageMove = null;
+            Require(Fighter.Teleports == 1 && restarted >= 0 && _epoch != previous &&
+                !Effects(restarted, EffectKind.LuckySlip).Any(), "a restart during the move cancels the old slip notice");
 
             Begin();
             win = false;
+            screen = GameCanvas.instance.GetScreen<GameScreen>();
             KickInput(0, true);
             KickInput(2.5f, false);
             // The door opens and closes between two draws. The same press must recover without a new key-down.
@@ -159,6 +204,17 @@ internal static partial class Scenarios
             Require(rolls == 0, "the replacement attempt needs a full five seconds");
             KickInput(.125f, false);
             Require(rolls == 1, "holding use through a same-frame relock resumes attempts without a new press");
+            KickInput(0, false, true);
+            KickInput(0, true);
+            Require(screen.StatusBarText.text.Contains("第 1 次"), "releasing after multiple attempts resets the count");
+            KickInput(5, false);
+            door.IsOpenVar.Value = true;
+            KickInput(0, false);
+            Require(string.IsNullOrEmpty(screen.StatusBarText.text), "an open door clears the repeat attempt");
+            door.IsOpenVar.Value = false;
+            KickInput(0, false, true);
+            KickInput(0, true);
+            Require(screen.StatusBarText.text.Contains("第 1 次"), "a new hold after a door interruption starts at one");
             KickInput(0, false, true);
 
             Begin(withRoles: false);
@@ -176,6 +232,41 @@ internal static partial class Scenarios
             (roles.Value, tasks.Value, Game.RatCage, UnityEngine.Random.Pick, UiProbe.AllowSceneEffect,
                 use.Held, input.use, input.useEnd) = saved;
         }
+    }
+
+    private static void CheckSlipViewers(byte[] slip, GhostController ghost)
+    {
+        var cast = Decode<Cast>(slip);
+        AsGuest(Fighter, messages =>
+        {
+            messages.Inject(0, ActionPacket(cast with { Start = cast.Start - 10 }));
+            messages.Inject(0, ActionPacket(cast with { Start = cast.Start + 1 }));
+            Require(UiProbe.Banner == null && UiProbe.Message == null, "stale and future slips stay silent");
+            messages.Inject(0, slip);
+            Require(UiProbe.Banner == "钻出来了，快跑！" && UiProbe.BannerWhenFree && !UiProbe.BannerUrgent &&
+                UiProbe.Message == null, "the guest winner gets only its own slip banner");
+        });
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, slip);
+            Require(UiProbe.Banner == null && UiProbe.Message == null, "the chef cannot see a misrouted slip");
+        });
+        AsGuest(ghost, messages =>
+        {
+            messages.Inject(0, slip);
+            Require(UiProbe.Message == "小 麦 钻出了笼子！" && UiProbe.Banner == null,
+                "the ghost sees the same team notice as a living cellmate");
+            Runner.UserNameVar.Value = new("  ");
+            messages.Inject(0, ActionPacket(cast with { Actor = Runner.NetworkObjectId }));
+            Require(UiProbe.Message == "一只鼠 钻出了笼子！",
+                "a second slip at the same time still appears with a fallback for an empty name");
+            Fighter.IsSpawned = false;
+            UiProbe.Message = null;
+            messages.Inject(0, slip);
+            Fighter.IsSpawned = true;
+            Require(UiProbe.Message == "一只鼠 钻出了笼子！" && UiProbe.Banner == null,
+                "a retired body cannot supply a name or a personal banner");
+        });
     }
 
     private static (byte[] Start, byte[] Try, byte[] Stop) CaptureCageSlip()

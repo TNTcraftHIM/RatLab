@@ -554,8 +554,8 @@ internal static partial class Scenarios
             "after release the shaman can free the captive with thunder from inside a container");
         var drops = Effects(beforeThunder, EffectKind.ThunderDrop);
         Require(drops.Length == 1 && drops[0].Cast.Actor == Chef.NetworkObjectId &&
-            drops[0].Id == Chef.OwnerClientId,
-            "only the affected chef receives the drop notice; the shaman receives its own result signal");
+            drops[0].Id == Chef.OwnerClientId && !Effects(beforeThunder, EffectKind.LuckyEscape).Any(),
+            "only the affected chef receives the stun event and the shaman gets a separate result signal");
         Require(drops[0].Cast.Start == Net.ServerTime.Time && Last(Chef).GripLock == 1,
             "a chef who loses the captive to lightning cannot grab again for a second");
         var shamanSignals = Bus.Sent.Skip(beforeThunder)

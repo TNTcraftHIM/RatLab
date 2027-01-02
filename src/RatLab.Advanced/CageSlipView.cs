@@ -1,4 +1,5 @@
 #if !RATLAB_PRACTICE
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -7,7 +8,8 @@ internal static class CageSlipView
 {
     private const string Use = "Interact_Use";
     private static readonly SpareActionRow Row = new();
-    private static (RatController Rat, GameScreen Screen, uint Epoch, double Start, string Text) _hold;
+    private static (RatController Rat, GameScreen Screen, uint Epoch, double Start,
+        int Attempt, string Language, string Text) _hold;
 
     internal static void Draw(bool playing)
     {
@@ -39,17 +41,24 @@ internal static class CageSlipView
 
         // 只认本机连续按住的时间。满条试一次，仍按住就从头再读，不补发卡顿期间的次数。
         double now = Time.unscaledTimeAsDouble;
-        if (_hold.Rat is null)
+        bool first = _hold.Rat is null;
+        if (first || now - _hold.Start >= CageSlip.Seconds)
         {
-            _hold = (rat, screen, Session.Epoch, now, null);
-            Session.RequestSlip(rat.NetworkObjectId, SlipAction.Start);
+            Session.RequestSlip(rat.NetworkObjectId, first ? SlipAction.Start : SlipAction.Try);
+            // 房主可能已在请求内钻出或换局。保留原文字到清完旧条，别先画下一轮。
+            if (!first && (_hold.Epoch != Session.Epoch || !rat || !rat.IsInCage()))
+            {
+                Reset();
+                return;
+            }
+            _hold = (rat, screen, Session.Epoch, now, _hold.Attempt + 1, null, null);
         }
-        else if (now - _hold.Start >= CageSlip.Seconds)
+        if (_hold.Text is null || _hold.Language != TextTable.Language)
         {
-            _hold.Start = now;
-            Session.RequestSlip(rat.NetworkObjectId, SlipAction.Try);
+            _hold.Language = TextTable.Language;
+            _hold.Text = NativeHud.Text.Format("cage.slipping", _hold.Attempt);
         }
-        screen.StatusBarText.text = _hold.Text = NativeHud.Text["cage.slipping"];
+        screen.StatusBarText.text = _hold.Text;
         screen.StatusBar.fillAmount = (float)((now - _hold.Start) / CageSlip.Seconds);
         screen.StatusBar.transform.parent.localScale = Vector3.one;
     }
@@ -69,7 +78,7 @@ internal static class CageSlipView
 
     private static void Stop()
     {
-        var (rat, screen, epoch, _, _) = _hold;
+        var (rat, screen, epoch, _, _, _, _) = _hold;
         if (rat is null)
             return;
         // 原版每帧先清文字。若其他交互已接手，保留它的进度和提示。

@@ -176,7 +176,8 @@ public class RosterTests
             (EffectKind.PoisonAlarm, 18), (EffectKind.Patrol, 19), (EffectKind.ExileFailed, 20), (EffectKind.NoCageSite, 21),
             (EffectKind.ExileReturned, 22), (EffectKind.Bowl, 23), (EffectKind.SnarePrompt, 24), (EffectKind.WardenEnd, 25),
             (EffectKind.WardenHold, 26), (EffectKind.Away, 27), (EffectKind.ExileRing, 28), (EffectKind.FighterStun, 29),
-            (EffectKind.ExileFine, 30), (EffectKind.DuelWarning, 31), (EffectKind.GambleRing, 32)
+            (EffectKind.ExileFine, 30), (EffectKind.DuelWarning, 31), (EffectKind.GambleRing, 32),
+            (EffectKind.LuckyEscape, 33), (EffectKind.LuckySlip, 34)
         };
         Assert.Equal(kinds.Select(x => x.Kind), Enum.GetValues<EffectKind>());
         foreach (var (kind, code) in kinds)

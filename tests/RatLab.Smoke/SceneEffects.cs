@@ -635,6 +635,12 @@ internal static class FieldEffects
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind is EffectKind.LuckyEscape or EffectKind.LuckySlip)
+        {
+            var rat = GameManager.instance.RatControllers.Find(r => r && r.IsSpawned && r.NetworkObjectId == cast.Actor);
+            EscapeNotice.Show(cast, rat);
+            return;
+        }
         if (cast.Kind == EffectKind.DuelWarning)
         {
             DuelWarning.Receive(cast.Actor, cast.Start);

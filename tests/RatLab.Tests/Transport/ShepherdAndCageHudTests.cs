@@ -117,6 +117,8 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             Assert.Contains("50%", mole["mole.hungry"]);
             foreach (string suffix in new[] { "jump-hands", "jump-busy" })
                 Assert.Contains(seconds, shepherd.Format("shepherd." + suffix, 2.5f));
+            Assert.Equal(chinese ? "碰运气钻缝" : "Try your luck squeezing out", hud["cage.slip"]);
+            Assert.Equal(chinese ? "正在钻缝……（第 12 次）" : "Squeezing through... (try 12)", hud.Format("cage.slipping", 12));
             foreach (int rate in new[] { 2, 4, 6 })
                 Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
         }

@@ -17,8 +17,10 @@ swap.body	{0}换走了你的身体！	{0} moved your body!
 swap.body-held	{0}换走了你的身体，你被抓着！	{0} moved your body! You're caught!
 swap.other	{0}和你换了位置！	{0} swapped places with you!
 swap.held	{0}和你换了位置，你被抓着！	{0} swapped with you! You're caught!
-thunder.chef	东西被雷打落，快捡！	Lightning! Pick it back up!
-thunder.team	落雷命中，厨师松手了！	Lightning! The chef let go.
+slip.self	钻出来了，快跑！	You squeezed out. Run!
+slip.others	{0} 钻出了笼子！	{0} squeezed out of the cage!
+slip.rat	一只鼠	A rat
+escape.self	厨师手滑了，快跑！	The chef lost their grip. Run!
 recall.cancel	折返已取消	Return cancelled
 bottle.normal	推酒瓶	Push bottle
 bottle.heavy	推酒瓶（有点重）	Push bottle (heavy)

@@ -24,7 +24,7 @@ Every rat gets a role by default, across Vanguard, Ranger and Support. Turn off 
 
 Hold <kbd>Tab</kbd> for tasks. Press <kbd>E</kbd> to interact.
 
-- **When caught** · Tap <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) twice while held to pull the chef off course. Most skills stop working in the cage. You get hungry faster if the chef put you there. In the development build, each tug has a tiny chance to free you in online matches with roles enabled. In the cage, hold <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) when “Try to squeeze out” appears.
+- **When caught** · Tap <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) twice while held to tug the chef off course. Most skills stop working in the cage. You get hungry faster if the chef put you there. In the development build with roles enabled online, each ordinary tug has a 0.1% chance to free you. Only you see “The chef lost their grip. Run!” in the center. The chef can grab you again immediately. Once the cage shuts, hold <kbd>E</kbd> (gamepad <kbd>X / □</kbd>) when “Try your luck squeezing out” appears. The bar starts at “Squeezing through... (try 1)” and you get a 0.05% chance every 5s. On success, you see “You squeezed out. Run!” in the center. A notice at the top right tells other rats and ghosts who got out.
 - **How to beat it** · Carry it straight to the cage. Listen for tasks and wait for the rescuers.
 
 ### <a id="trickster" href="#trickster"><img src="../../guide/roles/job.trickster.svg" width="56" height="56" alt="Trickster icon" align="absmiddle"></a>&nbsp;Trickster

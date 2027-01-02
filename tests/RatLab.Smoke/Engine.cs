@@ -44,7 +44,7 @@ public static class UiProbe
     public static bool RejectNextCableOrder;
     public static int CableAttempts;
     public static string Click, Hud, Message, Banner;
-    public static bool BannerUrgent;
+    public static bool BannerUrgent, BannerWhenFree;
     public static int WildcardWarnings, WildcardRotations, FighterEscapeSeconds;
     public static float ChefStunLeft, ChefNoGrabLeft;
     public static byte[] LocalFrame;

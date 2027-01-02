@@ -369,17 +369,15 @@ internal sealed class FieldEffects : MonoBehaviour
         }
         var game = GameManager.instance;
         var actor = FindActor(game, cast);
+        if (cast.Kind is EffectKind.LuckySlip or EffectKind.LuckyEscape)
+        {
+            EscapeNotice.Show(cast, actor as RatController);
+            return;
+        }
         if (cast.Kind == EffectKind.ThunderDrop)
         {
             if (actor is ChefController struck && actor.IsControlled)
-            {
                 ChefStun.Apply(struck, cast.Start, Shaman.StunSeconds, "chef.struck");
-                // 停住的那会儿正中写着还要多久，动得了以后再提醒去捡。
-                string drop = Words.Events["thunder.chef"];
-                NativeHud.Announce(drop, urgent: true, duration: ChefStun.Left(struck) + HudCueRules.ReadSeconds(drop, 1.5f));
-            }
-            else
-                NativeHud.Notify(Words.Events["thunder.team"]);
             return;
         }
         if (cast.Kind == EffectKind.Swapping)

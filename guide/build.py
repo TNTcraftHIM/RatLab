@@ -7,9 +7,9 @@ from pathlib import Path
 from xml.etree import ElementTree
 from brand import role_art, role_mark, switch_defaults, theme
 from budget import load_json, own_numbers, own_ranges, own_roles, own_words, render_budget
-from role_cards import (ADVANCED, chef_presets, chef_times, gambler_miss_divisor, load_roster, mole_report_cost,
-                        rat_contact_distance, render_roles, source_value, translations, trap_poison_seconds,
-                        tuning_defaults)
+from role_cards import (ADVANCED, chef_presets, chef_times, escape_luck, escape_prompts, gambler_miss_divisor, load_roster,
+                        mole_report_cost, rat_contact_distance, render_roles, source_value, translations,
+                        trap_poison_seconds, tuning_defaults)
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
@@ -278,9 +278,13 @@ def build(out=None):
     manual = list(manual_map_lines(rooms, maps[0]))
     furniture = manual_map_lines(rooms, furniture_titles())
     deck, defaults, board = translations("tarot.tsv"), switch_defaults(), board_words()
+    luck = escape_luck()
     facts = {"__ROLE_ART__": role_art(roles),
              "__BOARD_OPEN__": escape(board["rules.show"][0]), "__BOARD_TITLE__": escape(board["board.title"][0]),
              "__POISON_SECONDS__": str(trap_poison_seconds()),
+             "__TUG_CHANCE__": f"{luck['tugChance']:g}",
+             "__SLIP_CHANCE__": f"{luck['slipChance']:g}",
+             "__SLIP_SECONDS__": f"{luck['slipSeconds']:g}",
              "__GAMBLER_COOLDOWN__": f"{cooldown:g}",
              "__GAMBLER_MISS_FRACTION__": f"1/{divisor}",
              "__GAMBLER_MISS__": f"{cooldown / divisor:g}",
@@ -296,6 +300,8 @@ def build(out=None):
              "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings))}
     for key in ("gain", "give", "effect"):
         facts[f"__LOVERS_{key.upper()}__"] = escape(deck["lovers." + key][0].format(10))
+    for key, pair in escape_prompts().items():
+        facts[f"__{key.replace('.', '_').upper()}__"] = escape(pair[0])
     html = (HERE / "template.html").read_text(encoding="utf-8")
     for token, fact in facts.items():
         if token not in html:

@@ -93,6 +93,21 @@ def trap_poison_seconds():
     return int(source_value("Rules/TrapPoison.cs", r"\bDefaultSeconds\s*=\s*(\d+)"))
 
 
+def escape_luck():
+    """One winning draw per completed ordinary tug or full hold in the cage."""
+    def chance(name):
+        return 100 / int(source_value("Rules/EscapeLuck.cs", rf"\b{name}Tickets\s*=\s*(\d+);"))
+
+    return {"tugChance": chance("Hand"), "slipChance": chance("Cage"),
+            "slipSeconds": float(source_value("CageSlip.cs", r"\bSeconds\s*=\s*([\d.]+)f;"))}
+
+
+def escape_prompts():
+    hud, events = translations("hud.tsv"), translations("events.tsv")
+    return {"cage.slip": hud["cage.slip"], "cage.slipping": tuple(line.format(1) for line in hud["cage.slipping"]),
+            "escape.self": events["escape.self"], "slip.self": events["slip.self"]}
+
+
 def gambler_miss_divisor():
     return int(source_value("Chefs/Gambler.cs", r"\bMissDivisor\s*=\s*(\d+);"))
 
@@ -142,16 +157,20 @@ def row(heading, value):
     return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""
 
 
-ORDINARY_TUG = ("普通拉扯能把厨师拽偏。联机开「职业对抗」时，每次拉扯还有极小机会让厨师松手。",
-                "A tug pulls the chef off course. With roles on in an online match, there’s a tiny chance the chef will let go.")
-CAGE_SLIP = ("联机开「职业对抗」时，等笼门关好，按住 {Interact_Use} 反复尝试钻缝。机会很小，成功也只有你能出去。",
-             "In online matches with roles enabled, wait for the cage to shut, then hold {Interact_Use} to keep trying to squeeze out. "
-             "It rarely works, and only you get out.")
+ORDINARY_TUG = ("两下算一次拉扯，能把厨师拽偏。联机开「职业对抗」时，每次普通拉扯有 {tugChance}% 的机会让厨师手滑。落地就能再被抓。",
+                "Each pair of taps tugs the chef off course. In online matches with roles enabled, each ordinary tug has a {tugChance}% chance "
+                "to free you. The chef can grab you again immediately.")
+CAGE_SLIP = ("联机开「职业对抗」时，等笼门关好，移开准星，按住 {Interact_Use}，每满 {slipSeconds} 秒试一次，每次成功率 {slipChance}%。"
+             "中央读条显示第几次，松手后重按从头算。只有你能出去，笼门不开。",
+             "In online matches with roles enabled, wait for the cage to shut, look away from other interactions and hold {Interact_Use} "
+             "for a {slipChance}% chance every {slipSeconds}s. The progress bar shows the attempt number. Releasing the button resets it. "
+             "Only you get out. The door stays shut.")
 
 
 def render_basics(inputs, keys):
     """Rules every rat or chef meets, whatever their role. The game's own notes supply most of the copy."""
     rules, hud = translations("settings.tsv"), translations("hud.tsv")
+    luck = escape_luck()
     values, defaults = tuning_defaults(), switch_defaults()
     defaults["PoisonTraps"] = defaults["Traps"] and defaults["PoisonTraps"]
     treatment = float(source_value("TrapSnare.cs", r"\bTreatSeconds\s*=\s*([\d.]+)f"))
@@ -168,7 +187,7 @@ def render_basics(inputs, keys):
 
     rats = (
         row(("被抱时", "Held"), text(joined(hud["struggle.tug"], ORDINARY_TUG,
-            ("格斗家能用技能挣脱，魔术师优先换位。", "Brawlers can use Escape. Magicians swap first if they can.")), keys["Taunt"])),
+            ("格斗家能用技能挣脱，魔术师优先换位。", "Brawlers can use Escape. Magicians swap first if they can.")), keys["Taunt"], **luck)),
         option("Traps", ("鼠夹", "Traps"), text(rules["map.traps"]) + text(
             ("空手按住 {0} 帮队友拆夹。拆完仍要治伤。",
              " With empty hands, hold {0} to free a teammate. They still need treatment."), use)),
@@ -186,7 +205,7 @@ def render_basics(inputs, keys):
             use, treatment, trap_poison_seconds())),
         option("CageCheck", ("开笼", "Cage door"), text(rules["map.cage-check"])),
         option("CageHunger", ("进笼后", "Caged"), text(rules["chef.cage-hunger"])),
-        row(hud["cage.slip"], text(CAGE_SLIP, Interact_Use=use)),
+        row(hud["cage.slip"], text(CAGE_SLIP, Interact_Use=use, **luck)),
         row(("法阵复活", "Revive circle"), text(
             ("叼打火机按 {0} 点亮 {1} 支蜡烛，幽灵到法阵按 {2} 复活。全队共享 {3} 次。",
              "Carry the lighter and press {0} to light all {1} candles. A ghost then presses {2} at the circle to revive. "
@@ -343,7 +362,7 @@ def render_roles(inputs, roster):
         raise ValueError("Update the caged role instructions to match CanUseInCage")
     keys = keycaps(inputs)
     shepherd = own_numbers("shepherd")
-    facts = {**keys, **{job: tuple(map(escape, names["job." + job.lower()])) for job in cage},
+    facts = {**keys, **escape_luck(), **{job: tuple(map(escape, names["job." + job.lower()])) for job in cage},
              "reportCost": mole_report_cost(), "reportCd": shepherd["report-cd"], "eyeTime": shepherd["swap"],
              "reach": rat_contact_distance(),
              "immune": float(source_value("Rules/Balance.cs", r"EscapeImmunitySeconds\s*=\s*([.\d]+)f;"))}

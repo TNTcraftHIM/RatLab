@@ -697,7 +697,7 @@
 
 [守望者](../src/RatLab.Advanced/Chefs/Warden.cs)的 `RoleValues` 依次写入 `duration`、`patrol-speed`、`patrol-chase`、`recall-windup` 四个配置值，末尾追加按开局鼠数算好的通用冷却。共 5 个整数，连同职业编号和个数占 32 字节。房主用 [Sentry.Seconds](../src/RatLab.Advanced/Sentry.cs) 计算每只鼠连续可见的截止时间。这个常量不进 `Numbers`，只有对应鼠的帧带 `Cue.Watched` 和 `CueUntil`。
 
-[牧羊人](../src/RatLab.Advanced/Chefs/ShepherdRole.cs)在 1.0.0 的 `RoleValues` 依次写入 `swap`、`boost`。开发版（未发布）在末尾追加 `report-cd`，传未经人数缩放的整秒基准。共 3 个整数，连同职业编号和个数占 24 字节。牧羊人自行管理计时，不追加通用冷却。
+[牧羊人](../src/RatLab.Advanced/Chefs/ShepherdRole.cs)在 1.0.0 的 `RoleValues` 依次写入 `swap`、`boost` 和按开局鼠数算好的通用冷却。共 3 个整数，连同职业编号和个数占 24 字节。开发版（未发布）在通用冷却前插入 `report-cd`，共 4 个整数，占 28 字节。报点使用 `report-cd` 的整秒基准，按开局鼠数单独换算。末尾的通用冷却仍按[职业数值表](../src/RatLab.Advanced/Roles/RoleSheet.cs)的规则发送。
 
 ### 追猎加成
 
@@ -950,6 +950,8 @@
 | 30 · ExileFine | 仅刚回场的鼠本人 | 鼠的身体，`Start` 为结算时刻，`Yaw` 为闯关失误实际扣掉的饱食度百分点，大于 0、不超过 100，`X、Y、Z` 全为 0 |
 | 31 · DuelWarning | 仅枪手锁定的鼠本人 | 鼠的身体，`Start` 为房主再次核对入场条件的截止时刻，须为正且有限，`X、Y、Z、Yaw` 全为 0 |
 | 32 · GambleRing | 全员 | `Actor` 为赌徒。亮起时 `Yaw = 0`，坐标为起手圆心，`Start` 为熄灭时刻，半径取本局 `range`。带走鼠时 `Yaw = 1`，坐标为鼠离场点。放空或中断时 `Yaw = 2`，坐标为原圆心。后两种的 `Start` 均为发生时刻 |
+| 33 · LuckyEscape | 仅普通挣扎时侥幸脱手的鼠 | `Actor` 是鼠身，`Start` 是放手时刻。仅在原版放手成功后通知，格斗家主动挣脱走 29 |
+| 34 · LuckySlip | 逐个通知当前的鼠和幽灵 | `Actor` 是钻出笼子的鼠身，`Start` 是成功时刻。只有实际移到笼外才发。与 33 一样，禁止广播，不给厨师发包，`X、Y、Z、Yaw` 均为 0 |
 
 [决斗预警](../src/RatLab.Advanced/DuelWarning.cs)核对当前局次和本机控制的鼠身。同局只接受更新的截止时刻，须满足 `0 < Start − 服务器时间 ≤ 0.35` 秒。入场后或已过期不补播。目标鼠听到一声提示，[屏幕红边](../src/RatLab.Advanced/DuelWarningFlash.cs)最多显示 0.25 秒，迟到只显示剩余时间。关闭原版闪光后仍有声音。见[收发测试](../tests/RatLab.Tests/Transport/DuelSessionTests.cs)。
 
@@ -973,7 +975,7 @@
 
 [拉扯](../src/RatLab.Advanced/Tug.cs)使用 `Kind = 12`，只发给当前厨师。`Actor` 是被抱鼠的网络对象编号，`Start` 为非负有限的服务器时刻，`X` 为 −1 或 +1，`Y`、`Z` 和 `Yaw` 均为 0。两端都校验字段。左右由房主随机决定，累计向一侧偏两次后下一次反向。厨师拥有端核对自己仍抱着该鼠、时间晚于上次接受的拉扯，且 `Start − 0.25 ≤ 当前服务器时间 < Start + 0.4`。松手后不再施加旧拉力。格斗家最后一次拉扯随即触发放手时，事件仍会发出，厨师不一定完成整段侧移。
 
-同次抓持中，`Frame.Struggle` 只发给被抱鼠本人。魔术师可换位时优先提示换位。开发版（未发布）用原版中央读条显示剩余按键数。普通挣扎以 2 次为一组，格斗家可挣脱时按本局 `escape` 总数累计。无需单发提示消息。普通挣扎在 0、1 之间变化。只有 `Job.Fighter` 且 `Wait = 0`、`EscapeLock = 0` 才允许进度达到 2 或以上，且始终小于该门槛。冷却或免疫期间留下的半组，等到就绪才按第二下，也只结算普通拉扯。厨师和幽灵帧要求进度为 0。
+同次抓持中，`Frame.Struggle` 只发给被抱鼠本人。魔术师可换位时优先提示换位。开发版（未发布）用原版中央读条显示剩余按键数。普通挣扎以 2 次为一组，格斗家可挣脱时按本局 `escape` 总数累计。剩余次数由本机显示，只有幸运脱手后才另发成功通知。普通挣扎在 0、1 之间变化。只有 `Job.Fighter` 且 `Wait = 0`、`EscapeLock = 0` 才允许进度达到 2 或以上，且始终小于该门槛。冷却或免疫期间留下的半组，等到就绪才按第二下，也只结算普通拉扯。厨师和幽灵帧要求进度为 0。
 
 ### 鼠夹与其他事件
 

@@ -611,10 +611,11 @@ internal static partial class Scenarios
 
             Begin();
             Fighter.caged = true;
+            int beforeHangedMan = Bus.Sent.Count;
             Deal(TarotCard.HangedMan);
             Require(Fighter.Teleports == 1 && Almost(Fighter.CharacterController.transform.position.x, 10.7f) &&
-                !Game.RatCage.CageDoorInteractable.IsOpenVar.Value,
-                "Hanged Man moves a prisoner through the door side without opening the cage");
+                !Game.RatCage.CageDoorInteractable.IsOpenVar.Value && !Effects(beforeHangedMan, EffectKind.LuckySlip).Any(),
+                "Hanged Man moves a prisoner through the door without opening it or claiming a lucky slip");
 
             foreach (bool inside in new[] { true, false })
             {

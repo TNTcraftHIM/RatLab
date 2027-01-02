@@ -99,7 +99,8 @@ internal static partial class Scenarios
             int before = Bus.Sent.Count;
             ordinary.PressTaunt();
             Require(draws == 1 && ordinary.IsHeldByChef && Last(ordinary).Struggle == 0 &&
-                Effects(before, EffectKind.Tug).Length == 1, "one ordinary tug rolls once, a miss keeps the grip");
+                !Effects(before, EffectKind.LuckyEscape).Any() && Effects(before, EffectKind.Tug).Length == 1,
+                "one ordinary tug rolls once, a miss keeps the grip without a success notice");
             Tick(Time.time + .0625f);
             ordinary.PressTaunt();
             Tick(Time.time + .0625f);
@@ -108,29 +109,40 @@ internal static partial class Scenarios
                 "pressing too soon retains the half-pair without rolling for a release");
             Tick(Time.time + .125f);
             before = Bus.Sent.Count;
+            UiProbe.Message = UiProbe.Banner = null;
             ordinary.PressTaunt();
             Require(draws == 2 && Effects(before, EffectKind.Tug).Single().Id == Chef.OwnerClientId &&
                 !Chef.HeldRat && !ordinary.IsHeldByChef && ordinary.pickup.drops == 1 && ordinary.HeldByVar.Subscribers == 0 &&
                 Last(ordinary).Struggle == 0 && RefreshedAllPeers(before),
                 "the next accepted tug rolls once, releases the passenger and immediately refreshes everyone");
+            CheckLuckyNotice(before, EffectKind.LuckyEscape, ordinary);
+            Require(UiProbe.Message == null && UiProbe.Banner == null,
+                "the host sees no private notice when a remote rat breaks free");
             Require(Effects(before, EffectKind.FighterStun).Length == 0 && Last(Chef).EscapeLock == 0 &&
                 Last(Chef).GripLock == 0 && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0,
                 "luck does not stun the chef or grant fighter immunity or a grab lock");
             ordinary.Grab(Chef);
             Require(Chef.HeldRat == ordinary, "a lucky drop grants no fighter protection against a fresh pickup");
+            before = Bus.Sent.Count;
             ordinary.pickup.DropRatServerRpc(new(ordinary), new(Chef));
+            Require(!Effects(before, EffectKind.LuckyEscape).Any(), "a manual release gives no lucky escape notice");
 
             Runner.Grab(Chef);
             Require(HostTaunt().Struggle == 1, "the host scout starts a new pair");
+            before = Bus.Sent.Count;
             var freed = HostTaunt();
             Require(draws == 3 && !Runner.IsHeldByChef && freed is { Struggle: 0, BoostUntil: 0, Energy: 4 },
                 "the winning taunt must not start a scan in the host's LateUpdate");
+            CheckLuckyNotice(before, EffectKind.LuckyEscape, Runner);
+            Require(UiProbe.Banner == "厨师手滑了，快跑！" && UiProbe.BannerWhenFree,
+                "the host passenger gets its own escape banner");
             Require(HostTaunt().BoostUntil == Net.ServerTime.Time + 4, "the next F starts the scout's scan");
 
             Fighter.Grab(Chef);
             before = Bus.Sent.Count;
             EscapeAfterPresses(Fighter, Time.time + 1.25f);
-            Require(draws == 3 && Effects(before, EffectKind.FighterStun).Length == 1 && Last(Chef).EscapeLock == 10,
+            Require(draws == 3 && Effects(before, EffectKind.FighterStun).Length == 1 && Last(Chef).EscapeLock == 10 &&
+                !Effects(before, EffectKind.LuckyEscape).Any(),
                 "a ready fighter only uses the configured escape, even with a winning ticket queued");
             Tick(Time.time + 11);
             Fighter.Grab(Chef);
@@ -140,16 +152,76 @@ internal static partial class Scenarios
             Fighter.PressTaunt();
             Require(draws == 4 && !Fighter.IsHeldByChef && Effects(before, EffectKind.FighterStun).Length == 0 &&
                 Last(Chef).EscapeLock == 0, "a cooling fighter can win an ordinary tug without stunning the chef");
+            var notice = CheckLuckyNotice(before, EffectKind.LuckyEscape, Fighter);
             Fighter.Grab(Chef);
             Tick(Time.time + .125f);
             Fighter.PressTaunt();
             Require(Last(Fighter) is { Struggle: 1, Wait: 33.75f },
                 "a lucky release leaves the original fighter escape cooldown unchanged");
+            AsGuest(Fighter, messages =>
+            {
+                messages.Inject(0, ActionPacket(new Cast { Kind = EffectKind.Swapped, Actor = Scout.NetworkObjectId, Yaw = 1 }));
+                Require(UiProbe.BannerUrgent && UiProbe.Banner.Contains("你被抓着"),
+                    "a swap into the chef's hands starts an urgent capture warning");
+                messages.Inject(0, notice);
+                Require(UiProbe.Banner == "厨师手滑了，快跑！" && UiProbe.BannerWhenFree && UiProbe.BannerUrgent,
+                    "a lucky escape replaces the urgent swap warning and waits for the local grip to clear");
+                Scout.pickup.PickupClientRpc();
+                Require(UiProbe.Banner != null, "another rat's pickup preserves the escape notice");
+                Fighter.pickup.PickupClientRpc();
+                Require(UiProbe.Banner == null, "a fresh pickup cancels the old escape notice");
+            });
+            AsGuest(Chef, messages =>
+            {
+                messages.Inject(0, notice);
+                Require(UiProbe.Banner == null && UiProbe.Message == null,
+                    "a private notice replayed on the former holder stays silent");
+            });
+            AsGuest(Scout, messages =>
+            {
+                messages.Inject(0, notice);
+                Require(UiProbe.Banner == null && UiProbe.Message == null,
+                    "a private notice replayed on an unrelated body stays silent");
+            });
+            CheckFailedLuckyTug();
         }
         finally
         {
             UnityEngine.Random.Pick = saved;
         }
+    }
+
+    private static void CheckFailedLuckyTug()
+    {
+        // The fixture still draws a winning ticket for every completed ordinary pull.
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+        Fighter.Grab(Chef);
+        Fighter.PressTaunt();
+        Tick(Time.time + .125f);
+        int before = Bus.Sent.Count;
+        Fighter.pickup.IsSpawned = false;
+        Fighter.PressTaunt();
+        Fighter.pickup.IsSpawned = true;
+        Require(Fighter.IsHeldByChef && Effects(before, EffectKind.Tug).Length == 1 &&
+            !Effects(before, EffectKind.LuckyEscape).Any(), "a winning ticket without an actual drop stays silent");
+
+        Tick(Time.time + .125f);
+        Fighter.PressTaunt();
+        Tick(Time.time + .125f);
+        uint previous = _epoch;
+        int restarted = -1;
+        void Restart(NetworkBehaviourReference from, NetworkBehaviourReference to)
+        {
+            StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+            restarted = Bus.Sent.Count;
+        }
+        Chef.HeldRatVar.OnValueChanged += Restart;
+        Fighter.PressTaunt();
+        Chef.HeldRatVar.OnValueChanged -= Restart;
+        Require(restarted >= 0 && _epoch != previous && !Effects(restarted, EffectKind.LuckyEscape).Any(),
+            "restarting inside the native drop never sends the old escape into the next match");
     }
 
     private static void CheckTugOwner(byte[] viewer, byte[] tug, float side)
