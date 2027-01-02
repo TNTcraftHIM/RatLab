@@ -65,7 +65,7 @@ Windows x64 · 中英双语 · 需要 [url=https://github.com/BepInEx/BepInEx/re
 
 [b]文字速查 · 11 种老鼠职业[/b]
 [list]
-[*][b]欺诈师[/b]　一只变七只。六只是假的。慢慢挑。
+[*][b]欺诈师[/b]　一只变六只。五只是假的。慢慢挑。
 [*][b]幽影[/b]　站住不动就快看不见。你看不清它。奶酪看得清。
 [*][b]傀儡师[/b]　披上东西，装成它。那颗番茄刚才不在这儿。
 [*][b]格斗家[/b]　被抱住也能挣脱。别抱太久。
@@ -169,7 +169,7 @@ To uninstall, remove the Rat Lab DLLs from [font=Courier New]BepInEx/plugins/[/f
 [size=4][b]All 19 roles in words[/b][/size]
 [spoiler]
 [list]
-[*][b]Trickster.[/b] Splits into seven. Six are fake. Take your time.
+[*][b]Trickster.[/b] Splits into six. Five are fake. Take your time.
 [*][b]Wisp.[/b] Nearly invisible standing still. You can barely see the rat. You can see the cheese.
 [*][b]Puppeteer.[/b] Wears objects as a disguise. That tomato wasn’t there a second ago.
 [*][b]Brawler.[/b] Breaks out of the chef’s grip. Don’t hold it too long.

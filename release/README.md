@@ -10,8 +10,8 @@ A free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/ap
 
 **Everyone in the lobby needs the same version** · Windows x64 · English and 简体中文
 
-![New rats. Five stars: “Table for seven. It’s just me.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png)
-![Trickster: Splits into seven; Wisp: Nearly invisible standing still; Puppeteer: Wears objects as a disguise](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp)
+![New rats. Five stars: “Table for six. It’s just me.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png)
+![Trickster: Splits into six; Wisp: Nearly invisible standing still; Puppeteer: Wears objects as a disguise](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp)
 ![Brawler: Breaks out of the chef’s grip; Glider: Glides and climbs walls; Medium: Leaves its body as a ghost](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-2.webp)
 ![Shaman: Lightning frees a teammate; Scout: Sees the chef through walls; Tarot Reader: Draws fate for a teammate](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-3.webp)
 ![Magician: Swaps places with a teammate; Wildcard: A new skill every time](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-4.webp)
@@ -65,7 +65,7 @@ To uninstall, remove Rat Lab in your mod manager, or delete its DLLs. The [insta
 
 ## All 19 roles in words
 
-- **Trickster.** Splits into seven. Six are fake. Take your time.
+- **Trickster.** Splits into six. Five are fake. Take your time.
 - **Wisp.** Nearly invisible standing still. You can barely see the rat. You can see the cheese.
 - **Puppeteer.** Wears objects as a disguise. That tomato wasn’t there a second ago.
 - **Brawler.** Breaks out of the chef’s grip. Don’t hold it too long.
@@ -91,7 +91,7 @@ To uninstall, remove Rat Lab in your mod manager, or delete its DLLs. The [insta
 
 原版是一群一样的老鼠躲一个厨师。装上以后，老鼠能劈雷、能灵魂出窍、能替队友算命再把人坑了；厨师能拔枪、能派机器人、能逼你猜碗；餐厅自己会沉、会失重、会翻到天花板上。11 种老鼠、8 种厨师流派、6 张地图、7 项新任务。Rat Lab 是 Rat Game 的免费模组，非官方。**一起玩的人都要装同一版，只有房主装不行。** 和朋友先说好规则，再开私人房。
 
-- **11 种老鼠。** 欺诈师一只变七只、幽影站住不动就快看不见、傀儡师披上东西，装成它、格斗家被抱住也能挣脱、飞鼠会滑翔，还会爬墙、通灵师灵魂离开身体、萨满一道雷，厨师就松手、侦察员隔着墙看见厨师、塔罗师抽张牌，好坏看命、魔术师和队友换位置、百变鼠隔一阵就换一招。
+- **11 种老鼠。** 欺诈师一只变六只、幽影站住不动就快看不见、傀儡师披上东西，装成它、格斗家被抱住也能挣脱、飞鼠会滑翔，还会爬墙、通灵师灵魂离开身体、萨满一道雷，厨师就松手、侦察员隔着墙看见厨师、塔罗师抽张牌，好坏看命、魔术师和队友换位置、百变鼠隔一阵就换一招。
 - **8 种厨师流派。** 守望者派出机器厨师、隐行者隐身、赌徒拉一只鼠来猜碗、枪手拉一只鼠进决斗、放逐者把一只鼠丢去闯关、循声者谁走动谁暴露、追猎者踩着脚印追、牧羊人把一只鼠策反到自己这边。开局最多三选一。
 - **会变的餐厅：** 《泰坦尼鼠》（沉船餐厅）、《骇客鼠国》（没画完的餐厅）、《诺斯费拉鼠》（血月烛海）、《盗梦鼠间》（盗梦镜厅）、《2001 太空漫鼠》（失重厅）、《土拨鼠之夜》（每晚都不一样）。
 - **7 项新任务。** 割面粉袋、抽二十张纸、同时开两台微波炉、堵上男女厕、偷走戒指和预订牌、吹灭蜡烛再点回来、把纸团凑到蜡烛上烧掉。厨师能破坏进度。
