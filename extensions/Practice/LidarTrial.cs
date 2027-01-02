@@ -92,7 +92,7 @@ internal sealed class LidarTrial : MonoBehaviour
     internal static (string Goal, string Hint, string Extra) Lesson()
     {
         float rest = It._rested - Time.time;
-        if (It._statues && !Exercises.Chef.IsControlled && !Exercises.Door.IsOpenVar.Value && !Exercises.Mice[0].IsInCage())
+        if (It._statues && It.On && !Exercises.Chef.IsControlled && !Exercises.Door.IsOpenVar.Value && !Exercises.Mice[0].IsInCage())
             return (Copy[It._lit ? "lit" : "dark"], Copy.Format("turn", Mathf.CeilToInt(Mathf.Max(0, It._turn - Time.time))), Copy["keys"]);
         return (Copy[Exercises.Chef.IsControlled ? "chef" : Exercises.Door.IsOpenVar.Value ? "done" : Exercises.Mice[0].IsInCage() ? "caught" : "goal"],
             rest > 0 ? Copy.Format("rest", Mathf.CeilToInt(rest)) : Copy["scan"], Copy["keys"]);
