@@ -5,7 +5,7 @@ namespace RatLab.Advanced;
 /// <summary>假鼠或假碗共用真身的动作和离地高度。每条路线独立探地、扫墙、退场。</summary>
 internal sealed class DecoyGroup
 {
-    // 楼梯边缘的平滑模型可能稍落后于碰撞体。起手检查和六路移动都按同一份模型姿态算高度。
+    // 楼梯边缘的平滑模型可能稍落后于碰撞体。起手检查和各路移动都按同一份模型姿态算高度。
     private struct Source
     {
         internal Vector3 Position, Forward, Up;
@@ -51,7 +51,7 @@ internal sealed class DecoyGroup
 
         internal Route(in Cast cast, int index)
         {
-            Formation = new DecoyFormation(cast.X, cast.Z, cast.Yaw, cast.Start, index, cast.Kind == EffectKind.Bowl);
+            Formation = new DecoyFormation(cast.X, cast.Z, cast.Yaw, index, cast.Kind == EffectKind.Bowl);
             _ground = new Vector3(cast.X, cast.Y, cast.Z);
             Anchor = null;
         }

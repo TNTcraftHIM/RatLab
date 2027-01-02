@@ -17,65 +17,59 @@ public class DecoyFormationTests
     private static Vector2 Point((float X, float Z) value) => new(value.X, value.Z);
 
     [Theory]
-    [InlineData(0, 8, 2)]
-    [InlineData(90, 8.125, 3)]
-    [InlineData(-142, 8, 2)]
-    [InlineData(179.97f, 8.125, 3)]
-    public void OneOfEachPairMirrorsTheSameMovementAndTurn(float yaw, double start, int middle)
+    [InlineData(0, false)]
+    [InlineData(90, true)]
+    [InlineData(-142, false)]
+    [InlineData(179.97f, true)]
+    public void CasterAndFiveDecoysAlternateTurnDirectionsAroundAHexagon(float yaw, bool bowl)
     {
-        Assert.Equal(6, DecoyFormation.Count);
+        Assert.Equal(5, DecoyFormation.Count);
+        // 正六边形的边长等于半径。相邻碗心仍隔两个原碗外径。
+        float radius = bowl ? 2 * .21511815f : .30f;
         var origin = new Vector2(-2.13f, .19f);
-        var center = origin - .30f * Facing(yaw);
+        var center = origin - radius * Facing(yaw);
         var moved = origin + .78f * Facing(yaw) + .26f * Facing(yaw + 90);
         var turned = Facing(yaw + 67);
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < DecoyFormation.Count; i++)
         {
-            var route = new DecoyFormation(origin.X, origin.Y, yaw, start, i);
-            bool mirrored = i is 0 or 5 || i == middle;
+            var route = new DecoyFormation(origin.X, origin.Y, yaw, i, bowl);
+            bool mirrored = i is 0 or 2 or 4;
             Assert.Equal(mirrored, route.IsMirror);
             float sign = mirrored ? -1 : 1;
-            float heading = yaw + 360f * (i + 1) / 7;
+            float heading = yaw + 60 * (i + 1);
             var born = Point(route.Position(origin.X, origin.Y));
             var next = Point(route.Position(moved.X, moved.Y));
             var expected = .78f * Facing(heading) + sign * .26f * Facing(heading + 90);
-            Assert.True(Vector2.Distance(center + .30f * Facing(heading), born) < .00001f);
+            Assert.True(Vector2.Distance(center + radius * Facing(heading), born) < .00001f);
             Assert.True(Vector2.Distance(expected, next - born) < .00001f);
             Assert.True(Vector2.Distance(Facing(heading + sign * 67), Point(route.Direction(turned.X, turned.Y))) < .00001f);
-            var late = new DecoyFormation(origin.X, origin.Y, yaw, start, i);
+            var late = new DecoyFormation(origin.X, origin.Y, yaw, i, bowl);
             Assert.Equal(next, Point(late.Position(moved.X, moved.Y)));
         }
     }
 
     [Theory]
-    [InlineData(17, 8)]
-    [InlineData(-81, 8.125)]
-    public void EachSidestepCrossesANeighbourWhileTwoMorePairsMeet(float yaw, double start)
+    [InlineData(17, false)]
+    [InlineData(-81, true)]
+    public void EitherSidestepMakesAllThreePairsCrossAtOnce(float yaw, bool bowl)
     {
-        var routes = Enumerable.Range(0, 6).Select(i => new DecoyFormation(0, 0, yaw, start, i)).ToArray();
+        var routes = Enumerable.Range(0, DecoyFormation.Count)
+            .Select(i => new DecoyFormation(0, 0, yaw, i, bowl)).ToArray();
+        Vector2 Position(int slot, Vector2 p) => slot == 0 ? p : Point(routes[slot - 1].Position(p.X, p.Y));
+        float radius = DecoyFormation.RadiusFor(bowl);
         var right = Facing(yaw + 90);
-        var crossed = new bool[3];
         foreach (int sign in new[] { -1, 1 })
         {
-            // 七等分圆上相邻点的中垂线与起手横线的交点。
-            var meet = sign * .30f * (float)Math.Tan(Math.PI / 7) * right;
-            int neighbour = sign > 0 ? 0 : 5;
-            Assert.True(Vector2.Distance(meet, Point(routes[neighbour].Position(meet.X, meet.Y))) < .00001f);
-            var step = sign * .26f * right;
-            var passed = Point(routes[neighbour].Position(step.X, step.Y));
-            Assert.True(Vector2.Dot(passed - step, step) < 0);
-            int meetings = 0;
-            for (int i = 0; i < 5; i++)
+            // 真身占 0 号位。向左或向右走到相邻两点的中垂线时，另外两对也应同时相遇。
+            var meet = sign * radius * (float)Math.Tan(Math.PI / 6) * right;
+            var step = sign * radius * right;
+            for (int slot = 0; slot < 6; slot += 2)
             {
-                Vector2 Gap(Vector2 p) => Point(routes[i + 1].Position(p.X, p.Y)) - Point(routes[i].Position(p.X, p.Y));
-                if (Gap(meet).Length() >= .00001f)
-                    continue;
-                meetings++;
+                int neighbour = (slot + sign + 6) % 6;
+                Vector2 Gap(Vector2 p) => Position(neighbour, p) - Position(slot, p);
+                Assert.True(Gap(meet).Length() < .00001f);
                 Assert.True(Vector2.Dot(Gap(Vector2.Zero), Gap(step)) < 0);
-                if (i % 2 == 0)
-                    crossed[i / 2] = true;
             }
-            Assert.Equal(2, meetings);
         }
-        Assert.All(crossed, value => Assert.True(value));
     }
 }
