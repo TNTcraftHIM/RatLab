@@ -23,7 +23,7 @@ internal static class TaskOutlinePass
             Attach(updater);
         }
 
-        // 镜头到包围盒的距离只用来排除远物。具体哪一段边看得见、隔墙多淡，仍由原版材质决定。
+        // 包围盒用来排除远物，原版物品着色器再按镜头到表面的距离逐像素裁剪。
         var eye = GameCamera.instance.Cam.transform.position;
         var nearby = _mask.HighlightRenderers;
         nearby.Clear();
@@ -43,8 +43,8 @@ internal static class TaskOutlinePass
         var original = (FullScreenCustomPass)passes[2];
         var material = new Material(original.fullscreenPassMaterial);
         // 任务目标、材料和线索共用原版白色。宽度和遮挡亮度沿用练习房 A 方案，见数值表。
-        material.SetFloat("_OutlineWidth", 6.5f);
-        material.SetFloat("_BehindFactor", .55f);
+        material.SetFloat("_OutlineWidth", 9f);
+        material.SetFloat("_BehindFactor", 1f);
         float range = selection.GetFloat("_MaxDistance");
         _rangeSquared = range * range;
         _mask = new Mask

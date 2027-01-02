@@ -15,7 +15,7 @@
 - **被抓了还能碰运气。** 开了「职业对抗」，被抱时每完成一组普通挣扎，厨师都有很小的机会手滑。笼门关好后，移开准星，看到「碰运气钻缝」就按住使用键（默认 **E**）。一直按住就能接着试。成功了也只有你出去，门还关着。两种自救成功时，厨师都收不到文字提示。
 - **塔罗师能再抽。** 第一次死后按 **F** 翻牌自救。抽到天使就复活，翻成愚者就等冷却再试。复活后这次机会结束。替队友抽牌或用傀儡师选替身，都得贴近并瞄准，目标走开不会换成另一只。
 - **看谁红了眼。** 内鬼每次报点花半条饱食度，眼睛短暂发红。没看见别的鼠就报自己的位置，牧羊人照样能传过去。内鬼死了或掉线后才能再策反，新人接着等剩下的冷却。
-- **拿刀，再找面粉袋。** 扩展任务会给下一步要碰的东西描边。割面粉袋先描刀，叼起刀再描袋子。要割几袋看难度，按住 **Tab** 查地点和进度。
+- **找粗白边。** 附近的任务目标、材料和线索都有粗白边，普通物品还是细白边。刀和面粉袋会一起亮，要割几袋看难度。左上角看目标、进度和目的地。需要去别处找东西时，按住 **Tab** 查起点。
 - **抬头看盗梦镜厅。** 天花板映出整间餐厅，门、笼子和蜡烛的倒影也跟着变。修好了环廊餐厅、没画完的餐厅和沉船餐厅的几处鼠道。厨师正推开大房门或经过门口时，死亡幽灵暂时关不回去。
 
 [完整改动](https://github.com/TNTcraftHIM/RatLab/blob/main/CHANGELOG.md) · [职业手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md) · [地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
@@ -62,7 +62,7 @@
 - **Two lucky escapes.** With Versus roles on, each ordinary struggle has a tiny chance of making the chef drop you. In a closed cage, look away from other objects and hold Use (default **E**) when prompted to squeeze out. Keep holding to try again. Only you slip through, and the door stays shut. The chef gets no on-screen message for either escape.
 - **Another draw.** After your first death as the Tarot Reader, press **F** to draw. The Angel revives you. Draw The Fool and you can try again after the cooldown. Once you're back, that chance is gone. To draw for a friend or pick a stand-in as the Puppeteer, aim up close. If your target moves away, the skill cancels.
 - **Watch for red eyes.** Each Mole ping costs half a bar of Fullness and briefly turns the Mole’s eyes red. No other rats in sight? You ping your own position and the Shepherd can still teleport there. The Shepherd can replace a Mole who dies or leaves, but the ping cooldown carries over.
-- **Knife first, flour sack next.** Extra tasks outline what you need next. Pick up the knife and the outline moves to a sack. The difficulty sets how many to cut. Hold **Tab** to check locations and progress.
+- **Look for thick white outlines.** They mark nearby task objects, supplies and clues. Other items keep their thin white outlines. The knife and flour sack light up together. Difficulty sets how many sacks to cut. Check the top left for your goal, progress and destination. If you need something from another room, hold **Tab** to see which room to search.
 - **Look up in Mirror Hall.** The ceiling reflects the restaurant, right down to the doors, cage and candles. We also fixed rat tunnels in Ring Corridor, Unfinished Diner and Sinking Bistro. Ghosts of dead rats can’t slam a room door shut while the chef is pushing it open or walking through.
 
 [Full changelog in Chinese](https://github.com/TNTcraftHIM/RatLab/blob/main/CHANGELOG.md) · [Roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md) · [Maps](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)

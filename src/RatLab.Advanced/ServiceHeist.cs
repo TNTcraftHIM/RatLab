@@ -119,17 +119,30 @@ internal static class ServiceHeist
     // 和入窝进度用相同的两位。只用于选取提示目标，拿在手里的物件仍按原版规则交付。
     internal static int CarriedMask => (_ring && _ring.HeldBy ? 1 : 0) | (_sign && _sign.HeldBy ? 2 : 0);
 
-    internal static Component Nearest(Vector3 origin)
+    private static (PickUpInteractable Ring, PickUpInteractable Sign) Targets()
     {
         if (!Visible)
-            return null;
+            return default;
         int mask = Status | CarriedMask;
-        if ((mask & 1) != 0)
-            return mask == 3 ? null : _sign;
-        if ((mask & 2) != 0)
-            return _ring;
-        return (_ring.transform.position - origin).sqrMagnitude <= (_sign.transform.position - origin).sqrMagnitude
-            ? _ring : _sign;
+        return ((mask & 1) == 0 ? _ring : null, (mask & 2) == 0 ? _sign : null);
+    }
+
+    internal static void CollectTargets(List<Component> output)
+    {
+        var (ring, sign) = Targets();
+        if (ring)
+            output.Add(ring);
+        if (sign)
+            output.Add(sign);
+    }
+
+    internal static Component Nearest(Vector3 origin)
+    {
+        var (ring, sign) = Targets();
+        if (!ring || !sign)
+            return ring ? ring : sign;
+        return (ring.transform.position - origin).sqrMagnitude <= (sign.transform.position - origin).sqrMagnitude
+            ? ring : sign;
     }
 
     internal static void Reset()

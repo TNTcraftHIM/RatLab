@@ -11,7 +11,8 @@ internal static partial class TaskOutline
 {
     private static readonly TaskStep Steps = new();
     private static readonly List<GameGoal> Active = new();
-    private static readonly List<Renderer> Parts = new(), Lines = new(), Next = new(), Added = new();
+    private static readonly List<Renderer> Parts = new(), Lines = new();
+    private static readonly List<Component> Targets = new();
     private static readonly List<PickUpInteractable> LooseItems = new();
     private static SmellovisionUpdater _updater;
     private static RatController _rat;
@@ -34,8 +35,6 @@ internal static partial class TaskOutline
     [HarmonyPostfix, HarmonyPatch(typeof(SmellovisionUpdater), "Update")]
     private static void Add(SmellovisionUpdater __instance)
     {
-        // 原版 Update 刚刚清空并重建了名单，只登记本帧由我们追加的部分。
-        Added.Clear();
         if (!(Plugin.Active || LocalView.InMatch) ||
             GameManager.instance.GetControlledPlayerController() is not RatController rat || !CanSee(rat))
         {
@@ -54,13 +53,6 @@ internal static partial class TaskOutline
             (_rat, _held, _progress, _heistCarried) = (rat, rat.HeldObject, ServiceTask.Progress, heistCarried);
             Collect(goals, rat);
         }
-        var shown = __instance.CustomPass.HighlightRenderers;
-        foreach (var line in Next)
-            if (line && !shown.Contains(line))
-            {
-                shown.Add(line);
-                Added.Add(line);
-            }
     }
 
     private static bool SameGoals(List<GameGoal> goals)
@@ -78,40 +70,29 @@ internal static partial class TaskOutline
         Active.Clear();
         Active.AddRange(goals);
         Lines.Clear();
-        Next.Clear();
         LooseItems.Clear();
+        // 专用遮罩自己画粗边，不再把扩展任务重复塞进原版细边名单。
+        Targets.Clear();
         foreach (var goal in goals)
         {
             if (ServiceTask.IsCustom(goal))
-            {
-                var step = TaskStep.Find(goal, rat, out var place, static () => Pickups);
-                Include(step, Next);
-                if (place && place != step)
-                    Include(place, Lines);
-                continue;
-            }
-
-            // 原版偷戒指标记挂在盒子上，真正要捡的戒指可能已被移走。
-            if (goal != GameGoal.StealRing)
-                foreach (var target in HighlightIfActive.All)
-                    if (target && target.Goal == goal && target.gameObject.activeInHierarchy)
-                        foreach (var part in target.MyRenderers)
-                            Include(part, Lines);
-            AddMaterials(goal, rat);
+                TaskStep.Collect(goal, rat, Targets, static () => Pickups);
+            else
+                AddMaterials(goal, rat);
         }
-        foreach (var part in Next)
-            if (!Lines.Contains(part))
-                Lines.Add(part);
+        foreach (var target in Targets)
+            Include(target);
+        Targets.Clear();
         _pickups = null;
     }
 
-    private static void Include(Component target, List<Renderer> lines)
+    private static void Include(Component target)
     {
         if (!target)
             return;
         if (target is Renderer part)
         {
-            IncludePart(part, lines);
+            IncludePart(part);
             return;
         }
         target.GetComponentsInChildren(false, Parts);
@@ -119,16 +100,16 @@ internal static partial class TaskOutline
         {
             if (target is ClogToiletInteractable bowl && bowl.Propjes.Contains(child.gameObject))
                 continue;
-            IncludePart(child, lines);
+            IncludePart(child);
         }
         Parts.Clear();
     }
 
-    private static void IncludePart(Renderer part, List<Renderer> lines)
+    private static void IncludePart(Renderer part)
     {
         // 线索只描纸，不描密码和号码。粒子、文字和屏幕控件不属于实物的外轮廓。
         if (part is not (MeshRenderer or SkinnedMeshRenderer) || !part ||
-            part.TryGetComponent<TMP_Text>(out _) || part.TryGetComponent<TMP_SubMesh>(out _) || lines.Contains(part))
+            part.TryGetComponent<TMP_Text>(out _) || part.TryGetComponent<TMP_SubMesh>(out _) || Lines.Contains(part))
             return;
         var item = part.GetComponentInParent<PickUpInteractable>();
         if (item)
@@ -138,7 +119,7 @@ internal static partial class TaskOutline
             if (!LooseItems.Contains(item))
                 LooseItems.Add(item);
         }
-        lines.Add(part);
+        Lines.Add(part);
     }
 
     // 镜头可能在 Update 之后切换。按最终视角限距，避免幽灵或观战者沿用上一帧。
@@ -160,13 +141,9 @@ internal static partial class TaskOutline
     {
         if (ReferenceEquals(_updater, null))
             return;
-        if (_updater)
-            foreach (var part in Added)
-                _updater.CustomPass.HighlightRenderers.Remove(part);
-        Added.Clear();
         Active.Clear();
         Lines.Clear();
-        Next.Clear();
+        Targets.Clear();
         LooseItems.Clear();
         _pickups = null;
         _updater = null;

@@ -141,7 +141,7 @@ internal static class ReorderLab
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), "Update")]
     private static void LocationLine(PlanElement __instance, bool ___textCreated, bool __state)
     {
-        if (!__state || !___textCreated || (!NativeReorder.WithPantry && !NativeReorder.WithDispatch))
+        if (!__state || !___textCreated || (!NativeReorder.WithPantry && !NativeDispatch.HasAlternateStations))
             return;
         var goal = __instance.MyGoal;
         var room = goal.GetGoalLocation();

@@ -66,7 +66,6 @@ internal static partial class RoomChecks
                 bool attached = original.Take(6).All(e => Near(e.Item.position, e.Home.position + delta) &&
                     Quaternion.Angle(e.Item.rotation, e.Home.rotation) < .1f);
                 string label = Restaurant.SiteName(site);
-                string clue = Restaurant.SiteName(Seating.Site(plan, 8));
                 Room.Trace($"Coffee {site} layout={Restaurant.Layout} goal={machine.transform.position:F4} " +
                     $"root={root.transform.position:F4} outlet={outlet.transform.position:F4} end={end.position:F4}");
                 Check($"coffee {site} one native owner, plug, trigger and cord", attached && Restaurant.Layout == plan &&
@@ -74,20 +73,21 @@ internal static partial class RoomChecks
                     outlet.GetComponent<Electrocuter>().TriggerCollider.enabled &&
                     root.GetComponentsInChildren<MeshRenderer>().All(r => !r.forceRenderingOff) &&
                     !machine.CanBeInteractedBy(rat) && !machine.IsCompleted && ReferenceEquals(owners[machine.GameGoal], machine));
-                Check($"coffee {site} location in both original task views", machine.GameGoal.GetGoalLocation() == Restaurant.Room(site) &&
-                    screen.GetGoalsText().Contains(label) && screen.GetGoalsText().Contains(clue) &&
+                Check($"coffee {site} in both views, pill detour only on Tab", machine.GameGoal.GetGoalLocation() == Restaurant.Room(site) &&
+                    screen.TodoText.text == screen.GetGoalsText() && screen.TodoText.text.Contains(label) &&
+                    screen.TodoText.text.Contains(PlanElement.GetGoalText(machine.GameGoal, true, true)) &&
                     screen.PlanParent.GetComponentsInChildren<PlanElement>(true)
-                        .Any(e => e.MyGoal == GameGoal.SleepingPill && e.GoalText.text.Contains(label) && e.GoalText.text.Contains(clue)));
+                        .Any(e => e.MyGoal == GameGoal.SleepingPill && StationHint(e, e.MyGoal, plan)));
                 if (site == 20)
                 {
                     CoffeeStart(rat, destination + new Vector3(.0074f, -.0595f, .50f), Vector3.back);
                     yield return Delay(.28f);
-                    rat.TauntServerRpc();
+                    RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
                     yield return Delay(.35f);
                     CheckScoutTarget(rat, screen);
                     var pin = screen.GetAlertWithId("ratlab-goal-" + machine.GameGoal);
                     Check("coffee scout pin follows the real interaction component", pin && Near(pin.WorldPos, machine.transform.position));
-                    rat.TauntServerRpc();
+                    RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
                     yield return Delay(.25f);
                 }
             }
@@ -118,6 +118,8 @@ internal static partial class RoomChecks
                 var face = site == 24 ? Vector3.left : Vector3.back;
                 Check($"pill {site} resting pose and respawn", Restaurant.Layout == plan &&
                     Near(Spawn(), site == 22 ? home : point) && Vector3.Distance(pill.transform.position, point) < .10f);
+                Check($"pill {site} only needs a hint outside the nest", screen.PlanParent.GetComponentsInChildren<PlanElement>(true)
+                    .Any(e => e.MyGoal == GameGoal.SleepingPill && StationHint(e, e.MyGoal, plan)));
                 CoffeeStart(rat, start, face);
                 yield return Delay(.24f);
                 if (site != 22)

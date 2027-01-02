@@ -98,6 +98,12 @@ internal static partial class RoomChecks
                 yield break;
             TVStations.Focus(rat, 26);
             yield return Delay(.4f);
+            var screen = GameCanvas.instance.GetScreen<GameScreen>();
+            Check("holding the tape at the TV keeps its starting room on Tab only",
+                screen.TodoText.text == screen.GetGoalsText() &&
+                screen.TodoText.text.Contains(PlanElement.GetGoalText(GameGoal.PlayTape, true, true)) &&
+                screen.PlanParent.GetComponentsInChildren<PlanElement>(true)
+                    .Any(p => p.MyGoal == GameGoal.PlayTape && StationHint(p, p.MyGoal, Restaurant.Layout)));
             // 原鼠的查询会跳过手里正拿着的道具，直接读取游戏的可交互列表。
             var eye = rat.FirstPersonCameraPosition;
             foreach (float radius in new[] { .63f, .55f, .70f })

@@ -176,10 +176,10 @@ public sealed partial class TrioProbe
             ("GoalOvens", "两台微波炉同时运转", 1),
             ("GoalToilets", "堵住男女厕马桶", 2),
             ("GoalHeist", "偷走戒指和预订牌", 64),
-            ("GoalPaper", "去洗手间抽纸", 256),
+            ("GoalPaper", "从抽纸架抽纸", 256),
             ("GoalRelight", "回头点灯", 128),
             ("GoalFlour", "割面粉袋", 512),
-            ("GoalNapkins", "烧餐巾", 1024)
+            ("GoalNapkins", "烧厕纸团", 1024)
         };
         string[] retired = { "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水", "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示" };
         int index = 0;

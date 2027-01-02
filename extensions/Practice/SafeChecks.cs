@@ -97,12 +97,12 @@ internal static partial class RoomChecks
                 LayoutGoals(new[] { (int)GameGoal.OpenSafe, (int)GameGoal.RingBell });
                 yield return Delay(.25f);
                 var text = PlanElement.GetGoalText(GameGoal.OpenSafe, true, true);
+                var screen = GameCanvas.instance.GetScreen<GameScreen>();
                 if (sum)
                 {
                     int slot = (int)(Session.Epoch % 4);
                     bool concealed = papers.All(p => Enumerable.Range(0, 4).All(i => !p.Texts[i].gameObject.activeSelf ||
                         p.Texts[i].text == (slot == i ? "?" : code[i].ToString())));
-                    var screen = GameCanvas.instance.GetScreen<GameScreen>();
                     Check($"safe {site} only one position masked and sum visible on book and keys",
                         concealed && SafeSum.Total() == code.Sum(d => d - '0') &&
                         keys.All(k => k.GetText(rat).Contains(totalText)) &&
@@ -110,9 +110,13 @@ internal static partial class RoomChecks
                             p.MyGoal == GameGoal.OpenSafe && p.GoalText.text.Contains(totalText)) &&
                         !text.Contains(totalText));
                 }
-                Check($"safe {site} reveals the safe and note rooms together",
+                Check($"safe {site} reveals only the safe on the short list and any note detour on Tab",
                     GameGoal.OpenSafe.GetGoalLocation() == Restaurant.Room(site) &&
-                    text.Contains(Restaurant.SiteName(site)) && text.Contains(Restaurant.NoteRoom(site).TranslateEnum()) &&
+                    text.Contains(Restaurant.SiteName(site)) && screen.TodoText.text == screen.GetGoalsText() &&
+                    screen.TodoText.text.Contains(text) && !text.Contains(code) &&
+                    screen.PlanParent.GetComponentsInChildren<PlanElement>(true).Any(p =>
+                        p.MyGoal == GameGoal.OpenSafe && !p.GoalText.text.Contains(code) &&
+                        StationHint(p, p.MyGoal, plan, sum ? totalText : null)) &&
                     Near(safe.transform.position, Restaurant.Place(site)) &&
                     Quaternion.Angle(safe.transform.rotation, Restaurant.Rotation(site) * home.rotation) < .1f &&
                     keys.All(k => k.CanBeInteractedBy(rat) && !k.NumberText.GetComponent<Renderer>().forceRenderingOff));

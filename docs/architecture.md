@@ -387,9 +387,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **电话与号码纸。** `[Match] RandomPhone` 默认开。房主只在任务异化开启、全员上报同版 API 和 Advanced、餐厅目标仍生效时尝试启用。[PhoneDial](../src/RatLab.Advanced/PhoneDial.cs) 管理局次、原号和本局号码。[PhoneNumber](../src/RatLab.Advanced/Rules/PhoneNumber.cs) 用 `Session.Epoch` 重排原号数字，[PhoneClue](../src/RatLab.Advanced/PhoneClue.cs) 在原便签上替换印刷面，核对十个字形能完整显示在一行后才改电话的 `WantedNumber`。房主准备失败会在首帧前清除电话标志。客机可在后续帧补齐。摆位的撤销和重做只改变电话、纸张的位置，离局才复原号码和纸面。详见[协议](protocol.md#随机电话号码)。
 
-**地点与线索。** [Restaurant.Hints](../src/RatLab.Advanced/Restaurant.Hints.cs) 依据本端实际任务点和已揭晓名单给出房间。安眠药、录像带和便利贴只显示起点。[TaskBook](../src/RatLab.Advanced/TaskBook.cs) 按双炉和两件同窝的进度提示下一间房。只有储藏室真炉搬入扩建后，双炉任务和[警报](../src/RatLab.Advanced/ServiceAlerts.cs)才用新房名。
+**[地点与线索](design.md#任务提示)。** [Restaurant.Hints](../src/RatLab.Advanced/Restaurant.Hints.cs) 按已揭晓的原版任务和本局摆位取目的地。安眠药、录像带或便利贴需要绕路找时，只在 Tab 补起点。[TaskBook](../src/RatLab.Advanced/TaskBook.cs) 按双炉和两件同窝的进度提示下一间房，按烧纸的纸源和点灯的阶段补材料起点。只有储藏室真炉搬入扩建后，双炉任务和[警报](../src/RatLab.Advanced/ServiceAlerts.cs)才用新房名。
 
-**[任务描边](design.md#任务描边)（开发版）。** [TaskOutline](../src/RatLab.Advanced/TaskOutline.cs) 在本机抄下 `GetCurrentGoals()` 的已揭晓清单。[TaskMaterials](../src/RatLab.Advanced/TaskMaterials.cs) 给原版机关补齐线索和所需物件，[TaskStep](../src/RatLab.Advanced/TaskStep.cs) 为扩展任务找下一步和目的地。绘制前再核对当前身体和镜头，不改任务进度，也不发联机消息。
+**[任务描边](design.md#任务描边)（1.0.1）。** [TaskOutline](../src/RatLab.Advanced/TaskOutline.cs) 在本机抄下 `GetCurrentGoals()` 的已揭晓清单。[TaskMaterials](../src/RatLab.Advanced/TaskMaterials.cs) 给原版机关补齐线索和所需物件，[TaskStep](../src/RatLab.Advanced/TaskStep.cs) 为扩展任务收集所有仍可操作的物件。侦察员另选最近的一处。绘制前再核对当前身体和镜头，不改任务进度，也不发联机消息。
 
 **重排后的任务地点。** [任务摆位](../src/RatLab.Advanced/Restaurant.cs)和 [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 共用 [`AlternateStation`](#跟随原餐厅的布局)。铃铛按抽到的候选点决定是否搬动，割袋和抽纸按原件实际位置显示房名。
 
@@ -399,7 +399,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **任务量与桌烛。** [TaskAmounts](../src/RatLab.Advanced/Rules/TaskAmounts.cs)按本局堵厕难度推算割袋、烧纸和点灯的目标，见[进度编码](protocol.md#扩展任务进度)。回头点灯只换主线，须留备用位，与原版熄灭蜡烛和烧厕纸团互斥。[Relight.TryPrepare](../src/RatLab.Advanced/Relight.cs) 要求有鼠可用的打火机，且可用桌烛足数、开局全亮。鼠空手熄灭任意够数的桌烛，再叼打火机点回这几支。房主记录最后点燃者，若结算时已离场或换身，保留团队结果，不把个人分转给新身体。原版同步火焰，客机等亮灭状态与进度一致才开放操作和侦察点。
 
-**割面粉袋（1.0.1）。** [FlourTask.Required](../src/RatLab.Advanced/FlourTask.cs) 取实际难度的堵厕数量与可用袋数中的较小值。[TaskBook](../src/RatLab.Advanced/TaskBook.cs) 在短清单显示「割面粉袋 n/N」。Tab 任务书显示「叼刀割开不同的面粉袋 n/N」和房名。还有两处时列出两间，只剩一处时沿用原版地点行，不再追加刀的起点。
+**割面粉袋（1.0.1）。** [FlourTask.Required](../src/RatLab.Advanced/FlourTask.cs) 取实际难度的堵厕数量与可用袋数中的较小值。[TaskBook](../src/RatLab.Advanced/TaskBook.cs) 按未割袋子所在房间更新短清单和任务书。两边都有就列出两间，只剩一边就指向那间房，货架搬走后用新房名。
 
 [ServiceGoals](../src/RatLab.Advanced/ServiceGoals.cs)核对两台原版微波炉同时关门运转。[OvenPair](../src/RatLab.Advanced/BonusOvens.cs) 以原件根名 `Microwave` 和 `Microwave (1)` 区分厨房和储藏室的炉子，搬房后仍可识别各自身份。[ToiletPair](../src/RatLab.Advanced/ToiletPair.cs)核对男厕和女厕各有 4 团由鼠松手的有效厕纸团。[ToiletSupply](../src/RatLab.Advanced/ToiletSupply.cs)在餐厅由房主补足初始缺口，揭晓后按未交付数减全场存量补足差额，不累计本局损失。拿走或暂时隐藏的联网纸仍算存量。落点不足时稍后重试，已有厕纸团仍可交付。任务书、原版短清单、地点和完成提示由 [TaskBook](../src/RatLab.Advanced/TaskBook.cs)适配，左下角不另设任务进度条。
 

@@ -4,6 +4,7 @@ using FMODUnity;
 using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
+using RatLab.Rooms;
 using Unity.Collections;
 using UnityEngine;
 
@@ -69,6 +70,85 @@ internal static partial class RoomChecks
         Object.FindObjectsByType<PickUpInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .Where(item => item.IsSpawned && ToiletSupply.IsDispensed(item)).ToArray();
 
+    // 单人房只在抽纸任务揭晓时开放纸架。同一张图换掉抽纸牌，烧纸就只能提示散纸的起点。
+    private static IEnumerator CheckPaperHints(int layout)
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var saved = LayoutGoals();
+        string restroom = Location.RestRoom.TranslateEnum();
+        string rackRoom = layout switch
+        {
+            NativeEastLoop.Layout => NativeEastLoop.Name,
+            NativeOpenKitchen.Layout or NativeClosingTime.Layout => AnnexNames.Words["rooms.south-alley"],
+            _ => restroom
+        };
+        string burn = StationWords.Format("napkins.goal", 0, NapkinTask.Required);
+        bool Source(string room) => TaskViews(screen, ServiceTask.Napkins, burn,
+            Location.MainRestaurant.TranslateEnum(), StationWords.Format("layout.paper", room));
+        try
+        {
+            PracticeGoals.Replace((int)ServiceTask.Napkins, (int)ServiceTask.Paper);
+            yield return Delay();
+            var rack = GameObject.Find("paper dispenser");
+            Check($"layout {layout} both lists name the room containing the dispenser exactly once",
+                rack && NativeEastLoop.Area.Contains(rack.transform.position) == (rackRoom != restroom) &&
+                TaskViews(screen, ServiceTask.Paper, StationWords.Format("paper.goal", 0, 20), rackRoom));
+            Check($"layout {layout} only Tab names the working dispenser room as the paper source",
+                PaperTask.CanPull && Source(rackRoom));
+
+            PracticeGoals.Replace((int)ServiceTask.Napkins, (int)ServiceTask.Flour);
+            yield return Delay();
+            Check($"layout {layout} the loose paper stays in the restroom when the dispenser is off",
+                !PaperTask.CanPull && Source(restroom));
+            string storage = Location.StorageRoom.TranslateEnum();
+            string shelf = layout == NativeDispatch.Layout ? NativeDispatch.Name : Location.Kitchen.TranslateEnum();
+            Check($"layout {layout} the sack rooms already include a knife",
+                TaskViews(screen, ServiceTask.Flour, StationWords.Format("flour.goal", 0, FlourTask.Required),
+                    StationWords.Format("layout.pair", storage, shelf), StationWords.Format("flour.sacks", storage, shelf),
+                    Location.Multiple.TranslateEnum()));
+            if (layout == 0)
+                yield return CheckKitchenHighlights(Exercises.Mice[0]);
+        }
+        finally { LayoutGoals(saved); }
+        yield return null;
+    }
+
+    // 原图这时同时揭晓烧纸和割袋。叼起一件材料只应收回它这一类的粗边。
+    private static IEnumerator CheckKitchenHighlights(RatController rat)
+    {
+        var loose = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
+            .Where(p => p.IsSpawned && p.isActiveAndEnabled && p.HoldableByRat && !p.HeldBy).ToArray();
+        var knives = loose.Where(p => p.ItemId == "knife").ToArray();
+        var paper = loose.Where(p => p.ItemId == "paper" && p.TryGetComponent<Cloggable>(out _)).ToArray();
+        var sacks = Enumerable.Range(0, TaskAmounts.Hardest).Select(FlourTask.Sack).Where(s => s).ToArray();
+        var candles = Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None)
+            .Where(c => c.IsSpawned && c.isActiveAndEnabled && c.IsOnVar.Value && TableCandles.HasCollider(c)).ToArray();
+        Check("flour emphasizes every uncut sack",
+            FlourTask.Status == 0 && sacks.Length > 1 && sacks.All(Emphasized));
+        Check("flour emphasizes every loose knife",
+            !rat.HeldObject && knives.Length > 0 && knives.All(Emphasized));
+        // 原图只预置一团纸，散物区另按空位生成。逐件核对现场实际可拿的纸团。
+        Check("burning paper emphasizes every loose paper ball", paper.Length > 0 && paper.All(Emphasized));
+        Check("burning paper emphasizes every lit candle without lighters",
+            candles.Length > 1 && candles.All(Emphasized) && !loose.Any(p => p.ItemId == "lighter" && Emphasized(p)));
+        Check("scouting still picks the nearest eligible sack and candle",
+            sacks.All(s => ServiceTask.FindNearest(ServiceTask.Flour, s.bounds.center) == s) &&
+            candles.All(c => ServiceTask.FindNearest(ServiceTask.Napkins, c.transform.position) == c));
+        if (_failed != 0)
+            yield break;
+
+        var knife = knives[0];
+        knife.StartInteract(rat);
+        yield return Delay();
+        Check("taking a knife leaves all sacks and the other task emphasized but no knives",
+            rat.HeldObject == knife && knife.HeldBy == rat && !knives.Any(Emphasized) &&
+            sacks.All(Emphasized) && paper.All(Emphasized) && candles.All(Emphasized));
+        if (knife.HeldBy == rat)
+            knife.Drop(rat);
+        yield return Delay();
+        Check("dropping the knife restores all knife outlines", !rat.HeldObject && knives.All(Emphasized));
+    }
+
     // 录像带占住首位。纸架可用时，练习指定的抽纸任务应落在第二位。
     private static Interactable PaperRound(GameManager game)
     {
@@ -107,12 +187,17 @@ internal static partial class RoomChecks
         {
             Check("paper starts in the stock three-star restaurant", Isolation.LocalProfile && Restaurant.Layout == 0 &&
                 game.RestaurantRatingVar.Value == 3 && game.GoalCountVar.Value == 3 && first.IsControlled);
+            yield return CheckPaperHints(0);
             var rack = PaperRound(game);
             if (_failed != 0)
                 yield break;
             yield return Delay(.3f);
             Check("paper shows on the short list before anyone pulls", screen.TodoText.text.Contains(copy.Format("paper.goal", 0, 20)));
-            Check("paper outlines the dispenser", Outlined(ServiceTask.Paper, first, rack));
+            Check("paper emphasizes the dispenser alongside the tape without unrelated items",
+                Emphasized(rack) && TapeMaterials() &&
+                !Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None).Any(Emphasized));
+            Check("paper scouting points to the dispenser",
+                ServiceTask.FindNearest(ServiceTask.Paper, first.transform.position) == rack);
 
             // 从地上跳到垃圾桶沿，再跳上掀开的桶盖。
             ReorderPosition(first, new Vector3(7.2f, .003f, -13.32f), into);

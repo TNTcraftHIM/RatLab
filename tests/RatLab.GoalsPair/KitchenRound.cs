@@ -165,6 +165,21 @@ public sealed partial class TrioProbe
     private static bool KitchenScore(int count) => Fresh && Score(count) && Progress == (int)Read(Frame, "TaskProgress") &&
         LockUntil == 0 && Game.CurrentGameState.Value == GameState.InGame;
 
+    // Both peers build the task text. Only the rat sees the short list and the Use prompt.
+    private static IEnumerable<Func<bool>> BurnPage(int amount)
+    {
+        string caption = $"用火烧掉厕纸团 {amount}/{KitchenBurns}";
+        bool done = amount == KitchenBurns;
+        yield return Until("burn page " + amount, () => KitchenScore(done ? 2 : 1) && Burned == amount &&
+            Screen.TodoText.isActiveAndEnabled == !IsChef && Screen.TodoText.text == Screen.GetGoalsText() &&
+            (done ? Pages[1].GoalText.text == $"<s>• {caption}</s>" && !Screen.TodoText.text.Contains("厕纸团") :
+            TaskLine(1, caption, Location.MainRestaurant, "厕纸团位置：卫生间")), 6);
+        string row = $"KITCHEN_PAGE amount={amount} card={DumpText(Pages[1].GoalText.text)} short={DumpText(Screen.TodoText.text)}";
+        Log(row);
+        yield return Gate("burn-page-" + amount, row);
+        Require(PeerData("burn-page-" + amount) == row, "matching burn text " + amount);
+    }
+
     private static IEnumerable<Func<bool>> CutSacks(PickUpInteractable knife)
     {
         int mask = 0;
@@ -315,7 +330,8 @@ public sealed partial class TrioProbe
             Gone() && Kept() && Burned == amount && KitchenScore(amount == KitchenBurns ? 2 : 1), 10);
         Log($"KITCHEN_BURN stage={stage} paper={id} target={source} consumed={Gone()} kept={Kept()} " +
             $"amount={Burned} stars={Game.RestaurantRatingVar.Value} points={Points()}");
-        yield return Gate("burned-" + stage);
+        foreach (var wait in BurnPage(amount))
+            yield return wait;
     }
 
     private static IEnumerable<Func<bool>> ExerciseKitchen() =>
@@ -376,7 +392,7 @@ public sealed partial class TrioProbe
         var paper = items.Where(i => i.ItemId == "paper" && i.GetComponent<Cloggable>()).Take(KitchenBurns).ToArray();
         Require(paper.Select(p => p.NetworkObjectId).Distinct().Count() == KitchenBurns,
             "four distinct real paper balls");
-        foreach (var wait in KitchenTake(knife, "knife").Concat(CutSacks(knife)))
+        foreach (var wait in KitchenTake(knife, "knife").Concat(CutSacks(knife)).Concat(BurnPage(0)))
             yield return wait;
         for (int n = 1; n <= KitchenBurns; n++)
             foreach (var wait in BurnPaper(paper[n - 1], n == KitchenBurns ? lighter : null, n))

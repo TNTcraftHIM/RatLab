@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>扩展任务的下一步和目的地。找工具时，两者可以是不同的物件。</summary>
+/// <summary>侦察选最近一处，描边收集当前能用的机关和材料。两者都只看已揭晓的任务。</summary>
 internal sealed class TaskStep
 {
     // 第三方任务的 Nearest 可以调用 GoalIsActive，它会清空并重填原版清单。
@@ -21,19 +21,30 @@ internal sealed class TaskStep
     internal static Component Destination(GameGoal goal, Vector3 origin, PickUpInteractable held) =>
         goal == ServiceTask.Heist && ServiceHeist.Owns(held) ? null : ServiceTask.FindNearest(goal, origin);
 
-    internal static Component Find(GameGoal goal, RatController rat) =>
-        Find(goal, rat, out _, static () => FindPickups());
-
-    internal static Component Find(GameGoal goal, RatController rat, out Component place,
+    internal static void Collect(GameGoal goal, RatController rat, List<Component> output,
         System.Func<PickUpInteractable[]> pickups)
     {
-        if (goal == ServiceTask.Napkins)
-            return NapkinTask.Next(rat, out place, pickups);
-        var origin = rat.CharacterController.transform.position;
-        place = Destination(goal, origin, rat.HeldObject);
-        // 任务没揭晓、已做完或现场不齐时没有去处，也就不用去拿东西。
-        if (!place)
-            return null;
+        int before = output.Count;
+        switch (goal)
+        {
+            case ServiceTask.Napkins:
+                NapkinTask.CollectTargets(rat, output, pickups);
+                return;
+            case ServiceTask.Relight:
+                Relight.CollectTargets(output);
+                break;
+            case ServiceTask.Ovens or ServiceTask.Toilets or ServiceTask.Flour or ServiceTask.Paper or ServiceTask.Heist:
+                ServiceTask.CollectTargets(goal, rat, output);
+                break;
+            default:
+                // 外部任务只约定提供一个当前指引点。
+                var next = Destination(goal, rat.CharacterController.transform.position, rat.HeldObject);
+                if (next)
+                    output.Add(next);
+                return;
+        }
+        if (output.Count == before)
+            return;
         string tool = goal switch
         {
             ServiceTask.Toilets => "paper",
@@ -41,21 +52,26 @@ internal sealed class TaskStep
             ServiceTask.Relight when ServiceTask.Status(goal) >= Relight.Required => "lighter",
             _ => null
         };
-        return tool == null || rat.HeldObject && rat.HeldObject.ItemId == tool ? place : Loose(tool, origin, pickups());
+        if (tool == null || rat.HeldObject && rat.HeldObject.ItemId == tool)
+            return;
+        foreach (var item in pickups())
+            if (LooseItem(item, tool) && (goal != ServiceTask.Toilets || item.TryGetComponent<Cloggable>(out _)))
+                output.Add(item);
     }
 
     internal static PickUpInteractable[] FindPickups() => Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None);
 
-    // 只认没人叼着的。餐厅里同样的东西很多，指离自己最近的一件就够。
-    internal static PickUpInteractable Loose(string id, Vector3 origin, IReadOnlyList<Interactable> items,
-        System.Func<PickUpInteractable, bool> fits = null)
+    internal static bool LooseItem(PickUpInteractable item, string id) => item && item.ItemId == id &&
+        item.IsSpawned && item.isActiveAndEnabled && item.HoldableByRat && !item.HeldBy;
+
+    // 侦察只认最近一件，和任务描边共用可拾取条件。
+    internal static PickUpInteractable Loose(string id, Vector3 origin, IReadOnlyList<Interactable> items)
     {
         PickUpInteractable nearest = null;
         float best = float.PositiveInfinity;
         for (int i = 0; i < items.Count; i++)
         {
-            if (items[i] is not PickUpInteractable item || !item || item.ItemId != id || !item.IsSpawned ||
-                !item.isActiveAndEnabled || !item.HoldableByRat || item.HeldBy || fits != null && !fits(item))
+            if (items[i] is not PickUpInteractable item || !LooseItem(item, id))
                 continue;
             float distance = (item.transform.position - origin).sqrMagnitude;
             if (distance < best)

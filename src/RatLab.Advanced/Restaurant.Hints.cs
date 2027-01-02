@@ -121,7 +121,7 @@ internal static partial class Restaurant
             __result = Room(site);
     }
 
-    // 只告诉玩家已揭晓任务的起始房间。拾取后不跟踪持有者，也不把线索追加到侦察标记上。
+    // 短清单只标目的地，侦察只用题名。任务书才补起点，拾取后不跟踪持有者。
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
     private static void ClueHint(GameGoal goal, bool preferShort, bool addLocation, ref string __result)
     {
@@ -146,13 +146,13 @@ internal static partial class Restaurant
                 }
             }
         }
-        if (preferShort && !addLocation)
+        if (preferShort)
             return;
         string clue = ClueText(goal);
         if (clue.Length != 0)
-            __result += preferShort ? " <size=70%>(" + clue + ")</size>" : "\n<i>" + clue + "</i>";
+            __result += "\n<i>" + clue + "</i>";
 #if RATLAB_TRIALS
-        if (goal == GameGoal.OpenSafe && !preferShort)
+        if (goal == GameGoal.OpenSafe)
             SafeSum.Append(ref __result);
 #endif
     }
@@ -168,11 +168,13 @@ internal static partial class Restaurant
         int site = RevealedSite(goal);
         if (site == 0)
             return string.Empty;
-        return goal switch
+        // 鼠窝的药片和录像带没有房间枚举。便利贴无论读一张还是两张，都在同一间房起步。
+        var (source, key) = goal switch
         {
-            GameGoal.SleepingPill => Copy.Format("layout.pill", SiteName(Seating.Site(Layout, 8))),
-            GameGoal.PlayTape => Copy.Format("layout.tape", SiteName(Seating.Site(Layout, 10))),
-            _ => Copy.Format("layout.note", RoomLabel(NoteRoom(site)))
+            GameGoal.SleepingPill => (Room(Seating.Site(Layout, 8)), "layout.pill"),
+            GameGoal.PlayTape => (Room(Seating.Site(Layout, 10)), "layout.tape"),
+            _ => (NoteRoom(site), "layout.note")
         };
+        return TaskBook.MaterialHint(key, Room(site), source) ?? string.Empty;
     }
 }

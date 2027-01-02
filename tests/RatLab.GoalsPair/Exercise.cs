@@ -74,15 +74,15 @@ public sealed partial class TrioProbe
             return;
         var suffix = goal switch
         {
-            Ovens => "让两台微波炉同时转了起来！",
-            Toilets => "堵住了男、女厕的马桶！",
+            Ovens => " 让两台微波炉同时运转了！",
+            Toilets => " 把男女厕的马桶都堵住了！",
             Doors => "让两扇厨房门连续留缝满了 8 秒！",
             Candles => "吹灭了两桌的蜡烛！",
-            Relight => "点回了最后一支蜡烛！",
+            Relight => " 重新点燃了蜡烛！",
             Pour => "接好了这杯酒！",
             Sinks => "让厨房和洗手间同时放够了水！",
-            Flour => "割开了最后一袋面粉！",
-            Napkins => "烧掉了最后一团纸！",
+            Flour => " 割开了面粉袋！",
+            Napkins => " 烧掉了厕纸团！",
             _ => null
         };
         bool title = suffix == null || __instance.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true)
@@ -165,6 +165,16 @@ public sealed partial class TrioProbe
         return true;
     }
 
+    // PlanElement appends the destination after any clue. The short list has one line per task.
+    private static bool TaskLine(int index, string caption, Location room, string clue = null)
+    {
+        string location = room.TranslateEnum();
+        string extra = clue == null ? "" : $"\n<i>{clue}</i>";
+        return Pages[index].GoalText.text == $"• {caption}{extra}\n<i>位置：{location}" &&
+            Screen.TodoText.text.Contains($"\n• {caption} <size=70%>({location})</size>\n") &&
+            !Screen.TodoText.text.Contains("位置：");
+    }
+
     private static IEnumerable<Func<bool>> Book(string step, int done, int oven, int toilet, int door,
         string caption, string todo)
     {
@@ -173,7 +183,7 @@ public sealed partial class TrioProbe
         string full = string.Join("|", pages.Select(p => DumpText(p.GoalText.text)));
         string compact = DumpText(Screen.TodoText.text);
         Require(full.Contains(caption) && compact.Contains(todo) && (door != 0 || !full.Contains("厨房门")) &&
-            (toilet != 1 || (full.Contains("男 0/4 女 0/4") && compact.Contains("男 0/4 女 0/4"))),
+            (toilet == 0 || TaskLine(1, toilet == 1 ? "用厕纸团堵住男女厕马桶 男 0/4 女 0/4" : caption, Location.RestRoom)),
             "long and short captions " + step);
         string snapshot = $"BOOK step={step} progress={Progress} points={Points()} stars={Game.RestaurantRatingVar.Value} cards={full} short={compact}";
         Log(snapshot);
@@ -264,11 +274,10 @@ public sealed partial class TrioProbe
                 CurrentFrame() && ToiletCode == code && Score(n == 8 ? 2 : 1), 6);
             Require(_bowls.All(b => b.ClogAmountVar.Value == 0) && Papers.Take(n).All(p => !spawned.ContainsKey(p)) &&
                 Papers.Skip(n).All(p => spawned.ContainsKey(p)), "one paper consumed and stock bowls unchanged " + n);
-            string progress = $"男 {Math.Min(4, n)}/4 女 {Math.Max(0, n - 4)}/4";
             Log($"DROP n={n} side={(side == 0 ? "M" : "F")} paper={id} points={Points()} stars={Game.RestaurantRatingVar.Value} code={code} stock=0,0");
             if (n < 8)
             {
-                string caption = n >= 4 ? "去女厕丢纸团 · " + progress : progress;
+                string caption = n >= 4 ? $"用厕纸团堵住女厕马桶 {n - 4}/4" : $"用厕纸团堵住男女厕马桶 男 {n}/4 女 0/4";
                 foreach (var wait in Book("paper-" + n, 1, 4, code, 0, caption, caption))
                     yield return wait;
                 if (n == 6 && _gallery != null && IsChef)
@@ -339,7 +348,8 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> Exercise()
     {
         int initial = PaperRound ? 1 : 0;
-        foreach (var wait in Book("initial", 0, 1, initial, 0, "关好炉门，让厨房和储藏室的微波炉同时运转", "让两台微波炉同时运转 0/2"))
+        foreach (var wait in Book("initial", 0, 1, initial, 0, "让两台微波炉同时运转 0/2~<i>微波炉位置：厨房、储藏室</i>",
+            "让两台微波炉同时运转 0/2 <size=70%>(厨房、储藏室)</size>"))
             yield return wait;
         _book = true;
         yield return Until("native todo key", () => IsChef ? Screen.TodoList.localScale.x < .1f :
@@ -362,7 +372,7 @@ public sealed partial class TrioProbe
         if (!IsChef)
             Use(_ovens[first], Rat);
         yield return Until("one running", () => Running(_ovens[first]) && !Running(_ovens[1 - first]), 8);
-        string other = first == 0 ? "去储藏室开微波炉 1/2" : "去厨房开微波炉 1/2";
+        string other = first == 0 ? "打开储藏室的微波炉 1/2" : "打开厨房的微波炉 1/2";
         foreach (var wait in Book("oven", 0, 2 + first, initial, 0, other, other))
             yield return wait;
         if (!IsChef)
@@ -377,7 +387,8 @@ public sealed partial class TrioProbe
         foreach (var wait in StockLock(2))
             yield return wait;
         if (PaperRound)
-            Require(Pages[1].GoalText.text.Contains("男 4/4 女 4/4") && Pages[1].GoalText.text.Contains("<s>"),
+            Require(Pages[1].GoalText.text == "<s>• 用厕纸团堵住男女厕马桶 男 4/4 女 4/4</s>" &&
+                !Screen.TodoText.text.Contains("厕纸团"),
                 "all eight papers credited on the book");
         foreach (var wait in PushBottle(false))
             yield return wait;

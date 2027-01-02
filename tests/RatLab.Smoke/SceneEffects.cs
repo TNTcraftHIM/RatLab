@@ -488,7 +488,13 @@ internal static class FieldEffects
         TaskScene.Eligible = () => (ServiceGoals.CanCook(), ServiceGoals.CanClog(), ServiceGoals.CanUseDoors());
         TaskScene.PracticeToilets = () => ToiletPair.Find(requireNearby: true)?.Status ?? 0;
         TaskScene.Nearest = ServiceTask.FindNearest;
-        TaskScene.Step = TaskStep.Find;
+        TaskScene.CurrentGoals = () => new TaskStep().CurrentGoals();
+        TaskScene.Targets = (goal, rat) =>
+        {
+            var output = new List<Component>();
+            TaskStep.Collect(goal, rat, output, TaskStep.FindPickups);
+            return output;
+        };
         TaskScene.MoleHint = actor => GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), NativeHud.Text, hideProgress: true);
         TaskScene.ReceivedProgress = () => ServiceTask.Progress;
         TaskScene.DrawLive = mask => ServiceTask.Draw(GameManager.instance, (GoalPool)mask);

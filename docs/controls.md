@@ -18,8 +18,8 @@
 | 看教学纸条、选流派 | [RoleIntro](../src/RatLab.Advanced/RoleIntro.cs) 和 [ChefChoiceHud](../src/RatLab.Advanced/ChefChoiceHud.cs) 共用 [HudArt](../src/RatLab.Advanced/HudArt.cs) 的 `Ribbon`、`Label` 和 `Binding` | 教学按当前设备显示键名或缺键提示，候选键避开原版绑定。[静态文字关闭射线检测](https://unity.com/how-to/unity-ui-optimization-tips) |
 | 看动作名和挣扎进度 | `NativeHud.ActionPrompt` 按动作和 `GetActionDisplayString` 的键名匹配右下交互行。1.0.1 的 `DrawStruggleBar` 借用空闲的原版中央读条显示剩余次数，原版占用时在左下补提示 | 退出时恢复原文字和底色。若原版已接手，保留它的新值 |
 | 1.0.1 联机自救 | [CageSlipView](../src/RatLab.Advanced/CageSlipView.cs) 在右下提示长按，中央读条显示第几次。[EscapeNotice](../src/RatLab.Advanced/EscapeNotice.cs) 按[快查表](cheatsheet.md#先定要不要说)区分本人和旁人 | 数独等原版交互优先，松手重按才重新计次。刚脱身又被抓回时收起「快跑」 |
-| 查任务和线索 | [TaskBook](../src/RatLab.Advanced/TaskBook.cs) 沿用原版任务卡和短清单。[RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 按同一套房名处理扩建和挑战 | 对照 [Tab 图层](../extensions/RatLab.Rooms/NativeFloorPlan.cs) 与门牌，核对原房和复制房。先确认[号码纸](../src/RatLab.Advanced/PhoneClue.cs)能显示十位数字，才换拨号目标。退厅还原材质与原号 |
-| 找[任务物件](design.md#任务描边) | [TaskOutline](../src/RatLab.Advanced/TaskOutline.cs) 给原版名单补上扩展任务的下一步。开发版另用 [TaskOutlinePass](../src/RatLab.Advanced/TaskOutlinePass.cs) 在白色细边画完后给任务物件加粗。只描实物，跳过文字和粒子 | 本机按当前视角显示。切到自由镜头、失去查看资格或离局时撤下额外描边，保留原版鼠身和帽子的轮廓 |
+| 查[任务和线索](design.md#任务提示) | [TaskBook](../src/RatLab.Advanced/TaskBook.cs) 沿用原版任务卡和短清单。材料和线索的起点只在 Tab 任务卡上补一行。[RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 按同一套房名处理扩建和挑战 | 对照 [Tab 图层](../extensions/RatLab.Rooms/NativeFloorPlan.cs) 与门牌，核对原房和复制房。先确认[号码纸](../src/RatLab.Advanced/PhoneClue.cs)能显示十位数字，才换拨号目标。退厅还原材质与原号 |
+| 找[任务物件](design.md#任务描边) | [TaskOutline](../src/RatLab.Advanced/TaskOutline.cs) 收集任务目标、所需材料和线索，跳过文字和粒子。[TaskOutlinePass](../src/RatLab.Advanced/TaskOutlinePass.cs) 在原版细白边画完后给这些实物加粗白边 | 本机按当前视角显示。切到自由镜头、失去查看资格或离局时撤下额外描边，保留原版鼠身和帽子的轮廓 |
 | 看练习课程和小地图 | [PracticeHud](../extensions/Practice/PracticeHud.cs) 复用 [HudArt](../src/RatLab.Advanced/HudArt.cs)。练习版 `Panel.Notify` 由 [LocalBindings](../extensions/Practice/LocalBindings.cs) 转给本机 | [Room](../extensions/Practice/Room.cs) 管显示。退出拼房时 [BranchMap.Clear](../extensions/Practice/BranchMap.cs) 删除地图，恢复原版任务书 |
 
 **后台也会读取房规。** 房主没装 Config 时，[Listing.Capture](../src/RatLab.API/LobbyOptions.cs) 仍会遍历子页，`panel.Hosting` 也为真。绘制时别无条件重置、抽签或发消息。[API.Capture](../src/RatLab.API/Capture.cs) 管的是厨师抓取。
@@ -36,7 +36,7 @@
 
 | 位置 | 画什么 | 何时变化 |
 | --- | --- | --- |
-| 左上 | 原生短清单。任务锁紧跟最后一行可见文字 | 按 Tab 打开任务书、厨师没有短清单时，倒计时独立放在左上。练习教学占位时接在教学下方 |
+| 左上 | 原版短清单只写目标、进度和目的地。任务锁紧跟最后一行可见文字 | 按 Tab 打开任务书、厨师没有短清单时，倒计时独立放在左上。练习教学占位时接在教学下方 |
 | 左下 | 个人技能和状态 | 命中、落空、被听见等结果短暂显示。冷却、储备、伤势和受阻原因另占状态行，条件消失就收起。最多三行，从下往上依次是技能提示、伤势和危险、其他状态，刚才的结果总留一行 |
 | 右下 | 原版交互行，长按进度沿用原生读条 | 键帽跟随当前绑定。只把被锁住的主线动作改成暂停提示，放下物品、开笼救援仍按各自条件判断 |
 | 右上 | 原生消息区 | 机器厨师报警、放逐对象回场、笼位变化等短报一次，被放逐的鼠进场时也在这里看到是谁送来的。任务暂停的重复帧不重播，持续倒计时留在左上 |

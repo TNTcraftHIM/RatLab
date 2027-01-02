@@ -1929,7 +1929,9 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
     Call(Method("Restaurant", "TryPlace"), "RestaurantMap", "AlternateStation");
     Call(Method("Restaurant", "ClueHint"), "RestaurantMap", "AlternateStation");
     Call(Method("Restaurant", "ClueText"), "Restaurant", "NoteRoom");
-    Call(Method("Restaurant", "ClueText"), "Restaurant", "RoomLabel");
+    var materialHint = Method("TaskBook", "MaterialHint");
+    Calls(Method("Restaurant", "ClueText"), materialHint.FullName, hasThis: false);
+    Call(materialHint, "Restaurant", "RoomLabel");
     Require(Call(label, "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_0 &&
         Call(Method("TaskBook", "OvenText"), "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_1 &&
         Call(Method("ServiceAlerts", "Notify"), "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_1,
@@ -1958,6 +1960,8 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
     Calls(heist, place.Original.FullName, 2, hasThis: false);
     Calls(where, label.FullName, 6, hasThis: false);
     Calls(clue, label.FullName, 3, hasThis: false);
+    // 烧纸和点回蜡烛与换过房间的原版任务共用起点判断。
+    Calls(clue, materialHint.FullName, 2, hasThis: false);
     Call(Method("ServiceTask", "Status"), "ServiceHeist", "get_Status");
     // GoalIsActive 会重填短清单正在枚举的列表。
     foreach (var path in new[] { text.Handler, hint.Handler, next, show, heist, where, clue, Method("Restaurant", "RevealedSite"),

@@ -12,6 +12,23 @@ internal static partial class RoomChecks
     private static bool Emphasized(Component target) =>
         target.GetComponentsInChildren<Renderer>(true).Any(TaskOutline.Emphasized);
 
+    // 抽纸和回头点灯都与录像带同局。逐件对照全场拾取物，连被叼走和这一步用不着的也查。
+    private static bool TapeMaterials(bool needLighters = false)
+    {
+        bool tape = false, lighter = false;
+        foreach (var item in Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None))
+        {
+            bool loose = item.IsSpawned && item.isActiveAndEnabled && item.HoldableByRat && !item.HeldBy;
+            bool isTape = loose && item.ItemId == "tape" && item.GetComponent<HauntedTape>();
+            bool isLighter = loose && item.ItemId == "lighter";
+            if (Emphasized(item) != (isTape || needLighters && isLighter))
+                return false;
+            tape |= isTape;
+            lighter |= isLighter;
+        }
+        return tape && (!needLighters || lighter);
+    }
+
     // 在回头点灯抽签前，用同一副牌交换明暗顺序。只看实物，不操作机关、不记分。
     private static IEnumerator CheckClueHighlights(BellInteractable bell)
     {

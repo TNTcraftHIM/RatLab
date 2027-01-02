@@ -207,26 +207,47 @@ internal static partial class Scenarios
                     SokLoc.instance.CurrentLanguage = language;
                     CheckTaskCaptions(copy, enabled);
                 }
-                if (!enabled)
-                    continue;
-
                 Game.SetGoals(Toilets, Napkins, GameGoal.RingBell);
-                var page = new PlanElement { MyGoal = Toilets };
+                TaskScene.Alternate = (goal, room) => goal == Paper && room == Location.RestRoom ? "West restroom" : null;
+                CheckPaperSources(copy, enabled ? "West restroom" : "RestRoom");
+                var savedCandles = TaskScene.Candles;
+                var lit = StockCandle(4100, true);
+                lit.IsOnVar.Value = true;
+                TaskScene.Candles = new[] { lit };
+                var sources = TaskScene.Targets(Napkins, Runner);
+                TaskScene.Candles = savedCandles;
+                Require(sources.Contains(lit) && sources.Contains(rack) == enabled &&
+                    TaskScene.Nearest(Paper, Vector3.zero) == null,
+                    "when the burn card sends a rat to a moved paper dispenser, outline it without revealing the pull task");
+                if (!enabled)
+                {
+                    TaskScene.Alternate = null;
+                    continue;
+                }
+
+                var page = new PlanElement { MyGoal = Napkins };
+                var toilets = new PlanElement { MyGoal = Toilets };
                 page.Update();
+                toilets.Update();
+                Require(page.GoalText.Contains("\n<i>厕纸团位置：West restroom</i>"), "a moved paper supply appears on the burning card");
                 rack.enabled = false;
                 page.Update();
-                Require(page.Updates == 2 && !page.GoalText.Contains("抽纸架") && page.GoalText.Contains(copy["paper.lobby"]),
-                    "a missing dispenser removes its hint without requiring a change in toilet progress");
+                toilets.Update();
+                Require(page.Updates == 2 && page.GoalText.Contains("\n<i>厕纸团位置：RestRoom</i>") && !page.GoalText.Contains("West restroom"),
+                    "a missing dispenser switches to the original supply without a change in burn progress");
+                Require(toilets.Updates == 1, "the supplied toilet task ignores changes to the spare dispenser");
                 rack.enabled = true;
                 page.Update();
-                Require(page.Updates == 3 && page.GoalText.Contains("抽纸架"), "a usable dispenser restores the hint");
+                Require(page.Updates == 3 && page.GoalText.Contains("\n<i>厕纸团位置：West restroom</i>"),
+                    "a usable dispenser restores its current room");
                 Game.SetGoals(Ovens, GameGoal.RingBell, GameGoal.PlayTape);
                 Game.SettleGoals(Ovens);
                 Require(PlanElement.GetGoalText(Ovens) == "• " + copy.Format("ovens.goal", 2), "a completed oven card stays at 2/2 under the strike-through");
                 Game.SetGoals(Toilets, Napkins, GameGoal.RingBell);
-                Game.SettleGoals(Toilets);
-                Require(Game.GoalCompleted(Toilets) && !PlanElement.GetGoalText(Toilets).Contains("<i>"),
-                    "a completed toilet card no longer sends the player looking for paper");
+                Game.SettleGoals(Toilets, Napkins);
+                Require(Game.GoalCompleted(Toilets) && !PlanElement.GetGoalText(Toilets).Contains("<i>") &&
+                    Game.GoalCompleted(Napkins) && PlanElement.GetGoalText(Napkins) == "• " + copy.Format("napkins.goal", 5, 5),
+                    "completed cards never send the player looking for paper");
             }
 
             Game.SetGoals(Flour, Paper, GameGoal.RingBell);
@@ -245,16 +266,14 @@ internal static partial class Scenarios
                     messages.Inject(0, next);
                     Location remaining = mask == 0b0011 ? Location.Kitchen : Location.StorageRoom;
                     Require(TaskScene.ReceivedProgress() == progress, $"the guest receives sack mask {mask}");
-                    CheckFlourPage(page, 2, 3, remaining);
+                    CheckFlourPage(page, 2, 3, remaining, shelf: "Packing room");
                     string pull = "• " + copy.Format("paper.goal", 3, PaperTaskRules.Pulls);
-                    Require(PlanElement.GetGoalText(Paper).Contains(copy.Format("paper.rack", "West restroom")) &&
+                    Require(PlanElement.GetGoalText(Paper) == pull && Paper.GetGoalLocation() == Location.RestRoom &&
                         PlanElement.GetGoalText(Paper, true, true) == pull + " <size=70%>(West restroom)</size>" &&
                         PlanElement.GetGoalText(Paper, true, false) == pull,
-                        "the moved dispenser shows its new room on the card and the list, not on the scout marker");
+                        "the dispenser leaves the card location to Rooms and puts its actual room only on the short list");
                     Game.SetGoals(Toilets, Napkins, GameGoal.RingBell);
-                    string source = copy.Format("layout.paper-rack", "West restroom");
-                    Require(PlanElement.GetGoalText(Napkins).Contains(source) && PlanElement.GetGoalText(Toilets).Contains(source),
-                        "both paper deliveries follow the host's enabled dispenser and its current room");
+                    CheckPaperSources(copy, "West restroom");
                     Game.SetGoals(Ovens, GameGoal.RingBell, GameGoal.PlayTape);
                     int restart = TaskProgress.PackMatch(9, 0, 0, 0, 0);
                     System.BitConverter.GetBytes(restart).CopyTo(next, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
@@ -277,21 +296,25 @@ internal static partial class Scenarios
         }
     }
 
-    private static void CheckTaskCaptions(TextTable copy, bool enabled)
+    private static void CheckPaperSources(TextTable copy, string source)
     {
-        string paper = enabled ? copy.Format("layout.paper-rack", copy["paper.lobby"]) : copy["paper.lobby"];
-        void BookOnly(GameGoal goal, string clue)
+        string clue = SokLoc.instance.CurrentLanguage == "English" ? "Paper balls: " + source : "厕纸团位置：" + source;
+        void Check(GameGoal goal, string title, Location destination, string extra)
         {
-            string full = PlanElement.GetGoalText(goal);
-            Require(full.Contains("\n<i>" + clue + "</i>") &&
-                !PlanElement.GetGoalText(goal, true, false).Contains(clue) &&
-                !PlanElement.GetGoalText(goal, true, true).Contains(clue),
-                $"{goal} shows its extra clue only on the full task card ({SokLoc.instance.CurrentLanguage})");
+            Require(PlanElement.GetGoalText(goal) == title + extra &&
+                PlanElement.GetGoalText(goal, true, false) == title &&
+                PlanElement.GetGoalText(goal, true, true) == $"{title} <size=70%>({destination})</size>",
+                $"{goal} keeps only the necessary source on Tab and the destination on the list, got {PlanElement.GetGoalText(goal)}");
         }
 
+        Check(Toilets, "• " + copy.Format("toilets.goal", 0, 0, TaskProgress.PerToilet), Location.RestRoom, "");
+        Check(Napkins, "• " + copy.Format("napkins.goal", 0, 5), Location.MainRestaurant, $"\n<i>{clue}</i>");
+    }
+
+    private static void CheckTaskCaptions(TextTable copy, bool enabled)
+    {
         Game.SetGoals(Toilets, Napkins, Flour, Paper);
-        BookOnly(Toilets, copy.Format("layout.paper", paper));
-        BookOnly(Napkins, copy.Format("layout.paper", paper));
+        CheckPaperSources(copy, "RestRoom");
         Require(!PlanElement.GetGoalText(Flour).Contains("<i>") && !PlanElement.GetGoalText(Flour, true, true).Contains("("),
             "hidden cards leak no locations");
         if (!enabled)
@@ -307,7 +330,8 @@ internal static partial class Scenarios
         CheckFlourPage(page, 0, 3);
         Game.SetGoals(Relight, Ovens, Heist);
         // 第一步还用不到打火机，熄够以后才写它在哪。
-        Require(!PlanElement.GetGoalText(Relight).Contains(copy["layout.lighter"]), "the lighter stays off the card until candles need relighting");
+        Require(PlanElement.GetGoalText(Relight) == "• " + copy.Format("relight.goal", 0, 4),
+            "the lighter stays off the card until candles need relighting");
         Require(PlanElement.GetGoalText(Ovens).Contains(copy.Format("ovens.goal", 0) + "\n<i>" + copy["ovens.rooms"]) &&
             PlanElement.GetGoalText(Ovens, true, true).Contains("(" + copy.Format("layout.pair", "Kitchen", "StorageRoom") + ")") &&
             PlanElement.GetGoalText(Ovens, true, false) == "• " + copy.Format("ovens.goal", 0),

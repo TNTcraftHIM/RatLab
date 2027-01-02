@@ -16,7 +16,7 @@ Rat Lab 是 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的
 - 欺诈师在空地上放出五只假鼠。转弯时，三只往左，三只往右。躲在碗下也一样。
 - 开了「职业对抗」，被抱时普通挣扎有很小的机会让厨师松手。笼门关好后，移开准星，看到「碰运气钻缝」就按住使用键（默认 **E**）。成功了只有你出去，门还关着。
 - 塔罗师第一次死后能翻牌自救，没抽中天使就等冷却再试。内鬼报点要花半条饱食度，眼睛会短暂发红。
-- 割面粉袋时先给刀描边，叼起刀再描袋子。去盗梦镜厅记得抬头，天花板映出了整间餐厅。
+- 做任务时，附近的目标、材料和线索都有粗白边。需要去别处拿东西时，按 Tab 查房间。
 
 ![全新老鼠 ★★★★★「订了六人桌，其实就我一个。」](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats-zh.png)
 ![欺诈师一只变六只，幽影站住不动就快看不见，傀儡师披上东西当伪装](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1-zh.webp)
@@ -79,7 +79,7 @@ A free, unofficial mod for [Rat Game on Steam](https://store.steampowered.com/ap
 - In open space the Trickster spawns five decoys. Turn and three rats go left while three go right. Fake bowls do it too.
 - With Versus roles on, an ordinary struggle has a tiny chance of making the chef drop you. In a closed cage, look away from other objects and hold Use (default **E**) when prompted to squeeze out. If it works, only you slip through. The door stays shut.
 - After the Tarot Reader’s first death, draw The Angel to revive. Miss it? Try again after the cooldown. A Mole ping costs half a bar of Fullness and briefly turns the Mole’s eyes red.
-- Cutting flour sacks? Follow the outline to a knife. Pick it up and the outline moves to a sack. In Mirror Hall, look up to see the whole restaurant reflected in the ceiling.
+- A thick white outline marks nearby task objects, tools and clues. If you need something from another room, hold Tab to see where to look.
 
 ![New rats. ★★★★★ “Table for six. It’s just me.”](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/h-rats.png)
 ![Trickster: Splits into six. Wisp: Nearly invisible standing still. Puppeteer: Wears objects as a disguise](https://raw.githubusercontent.com/TNTcraftHIM/RatLab/main/release/shots/store/rats-1.webp)

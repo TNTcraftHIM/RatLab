@@ -55,7 +55,16 @@ public static class TaskScene
     public static Action<bool> Experimental;
     public static Func<bool, ushort, bool> BeginExperimental;
     public static Func<GameGoal, Vector3, Component> Nearest;
-    public static Func<GameGoal, RatController, Component> Step;
+    public static Func<List<GameGoal>> CurrentGoals;
+    public static Func<GameGoal, RatController, List<Component>> Targets;
+
+    // Unity does not sort the scene scan. Check every object and fail on duplicate outlines.
+    public static bool HasTargets(GameGoal goal, RatController rat, params Component[] expected)
+    {
+        var actual = Targets(goal, rat);
+        return actual.Count == expected.Length && new HashSet<Component>(actual).SetEquals(expected);
+    }
+
     public static Action<PlayerController> MoleHint;
     public static Func<Location, string> RoomName;
     public static Func<GameGoal, Location, string> Alternate;

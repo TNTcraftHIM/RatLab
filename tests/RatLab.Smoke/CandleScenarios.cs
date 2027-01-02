@@ -50,6 +50,14 @@ internal static partial class Scenarios
         var spare = StockCandle(4100 + required, false);
         int Step() => TaskProgress.Relight(Last(Chef).TaskProgress);
         string Brief() => PlanElement.GetGoalText(Relight, true, false);
+        void CheckLighterClue(string title, bool relighting)
+        {
+            string lighter = SokLoc.instance.CurrentLanguage == "English" ? "Lighter: Kitchen" : "打火机位置：Kitchen";
+            string clue = relighting ? $"\n<i>{lighter}</i>" : "";
+            Require(PlanElement.GetGoalText(Relight) == title + clue && Brief() == title &&
+                PlanElement.GetGoalText(Relight, true, true) == title + " <size=70%>(MainRestaurant)</size>",
+                $"only Tab names the lighter room during relighting, got {PlanElement.GetGoalText(Relight)}");
+        }
         try
         {
             host.position = guest.position = Vector3.zero;
@@ -128,6 +136,7 @@ internal static partial class Scenarios
                     $"blow {i + 1} counts once without a second flame, alert or score");
             }
             a.IsOnVar.OnValueChanged -= Repeat;
+            CheckLighterClue($"• Extinguish table candles {required - 1}/{required}", false);
             last.Send(Fighter);
             spare.Send(Fighter);
             SettleService();
@@ -136,6 +145,10 @@ internal static partial class Scenarios
                 Game.NamedAlerts.Count == alerts + 1 && Game.NamedAlerts.Last().Id == "ratlab.candle.relight" &&
                 Game.NamedAlerts.Last().Point == last.transform.position && Brief().Contains($"Relight the candles 0/{required}"),
                 $"blow {required} announces its location once and switches to relighting");
+            CheckLighterClue($"• Relight the candles 0/{required}", true);
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            CheckLighterClue($"• 重新点燃蜡烛 0/{required}", true);
+            SokLoc.instance.CurrentLanguage = "English";
             a.Send(Runner);
             var sign = CarryForMove(Runner, 4121, sign: true);
             a.Send(Runner);
@@ -174,6 +187,8 @@ internal static partial class Scenarios
                 spare.IsOnVar.Value && spare.RawCredits == 0 && spare.Effects == 0 &&
                 TaskScene.Nearest(Relight, Vector3.zero) == null && Brief().Contains($"Relight the candles {required}/{required}"),
                 "the final lighter holder earns one star without repeating a blow, native credit or alarm");
+            Require(PlanElement.GetGoalText(Relight) == $"• Relight the candles {required}/{required}",
+                "the completed candle card no longer directs anyone to a lighter");
 
             lighter.Drop(Fighter);
             roles.Value = true;
@@ -201,6 +216,7 @@ internal static partial class Scenarios
                 Require(TaskScene.Nearest(Relight, Vector3.zero) == null && !a.CanBeInteractedBy(Fighter),
                     "an early progress packet with mismatched flame states hides the target");
                 messages.Inject(0, lighting);
+                CheckLighterClue($"• Relight the candles 1/{required}", true);
                 Require(Brief().Contains($"Relight the candles 1/{required}") && TaskScene.Nearest(Relight, Vector3.zero) == a &&
                     a.CanBeInteractedBy(Fighter) && a.GetText(Fighter) == "Light" && messages.Sent.Count == 0,
                     "the same flame pattern switches direction when the guest receives the relight phase");

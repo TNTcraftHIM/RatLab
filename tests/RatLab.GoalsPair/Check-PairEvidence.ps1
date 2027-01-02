@@ -199,9 +199,9 @@ foreach ($role in 'host','one') {
             $null=Get-ExpandedRecord "^OK $([regex]::Escape($label))$"
         }
         $early=if ($round -eq 1) { 0 } else { 256 }
-        $caption=if ($round -eq 1) { '去储藏室开微波炉 1/2' } else { '去厨房开微波炉 1/2' }
+        $caption=if ($round -eq 1) { '打开储藏室的微波炉 1/2' } else { '打开厨房的微波炉 1/2' }
         $steps=[ordered]@{
-            initial=@((1+$early),0,'关好炉门，让厨房和储藏室的微波炉同时运转','让两台微波炉同时运转 0/2')
+            initial=@((1+$early),0,'让两台微波炉同时运转 0/2~<i>微波炉位置：厨房、储藏室</i>','让两台微波炉同时运转 0/2 <size=70%>(厨房、储藏室)</size>')
             oven=@((1+$round+$early),0,$caption,$caption)
             bottle=@((4+$early),1,'瓶','瓶')
         }
@@ -225,7 +225,7 @@ foreach ($role in 'host','one') {
                     throw "Wrong drop or credit $i"
                 }
                 if ($i -lt 8) {
-                    $text=if ($i -ge 4) { "去女厕丢纸团 · 男 $m/4 女 $f/4" } else { "男 $m/4 女 $f/4" }
+                    $text=if ($i -ge 4) { "用厕纸团堵住女厕马桶 $f/4" } else { "用厕纸团堵住男女厕马桶 男 $m/4 女 0/4" }
                     $steps["paper-$i"]=@((4+256*$code),1,$text,$text)
                 }
             }
@@ -240,8 +240,11 @@ foreach ($role in 'host','one') {
                 [regex]::Matches($cards,'<s>').Count -ne $points -or $book -match '厨房门|两桌吹烛|吧台接酒|两边放水') {
                 throw "Wrong task text at $role r=$round $step"
             }
-            if ($round -eq 2 -and $step -in 'initial','oven','bottle' -and
-                (!$cards.Contains('男 0/4 女 0/4') -or !$todo.Contains('男 0/4 女 0/4'))) { throw 'Missing initial toilet counters.' }
+            if ($round -eq 2) {
+                $toilet = if ($step -like 'paper-*') { $long } else { '用厕纸团堵住男女厕马桶 男 0/4 女 0/4' }
+                if ($cards.Split('|')[1] -cne "• $toilet~<i>位置：卫生间" -or $todo.Contains('厕纸团位置') -or
+                    !$todo.Contains("~• $toilet <size=70%>(卫生间)</size>~")) { throw "Wrong toilet text at $step." }
+            }
             Compare-ExpandedRecord $step $book
         }
         $awards=@($rows -cmatch '^AWARD ')

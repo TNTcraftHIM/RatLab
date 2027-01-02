@@ -159,28 +159,42 @@ internal static class NapkinTask
         return Sources.Count != 0;
     }
 
-    /// <summary>描边同时指向要拿的物件和点火处。桌烛全灭后，只有桌上放稳的纸才需要打火机。</summary>
-    internal static Component Next(RatController rat, out Component place, System.Func<PickUpInteractable[]> pickups)
+    internal static void CollectTargets(RatController rat, List<Component> output, System.Func<PickUpInteractable[]> pickups)
     {
-        place = null;
         if (!Open || !Scanned(out var items, pickups))
-            return null;
-        var origin = rat.CharacterController.transform.position;
+            return;
         string held = rat.HeldObject ? rat.HeldObject.ItemId : null;
-        place = NearestCandle(origin);
-        if (place && held == "paper")
-            return place;
-        items ??= Scan(force: true, pickups: pickups);
-        if (place)
-            return TaskStep.Loose("paper", origin, items);
+        int start = output.Count;
+        foreach (var source in Sources)
+            if (source is CandleInteractable candle && Lit(candle))
+                output.Add(candle);
+        bool lit = output.Count > start;
+        if (lit && held == "paper")
+            return;
 
-        // 桌上有纸就找打火机，否则找纸。两步共用这次描边找到的实物。
-        place = TaskStep.Loose("paper", origin, items, static item => Ready(item));
-        if (held == "lighter")
-            return place;
-        if (place)
-            return TaskStep.Loose("lighter", origin, Sources);
-        return held == "paper" ? null : TaskStep.Loose("paper", origin, items);
+        items ??= Scan(force: true, pickups: pickups);
+        string tool = "paper";
+        if (!lit)
+        {
+            // 全灭时先找纸。只要有纸能在桌上点着，就只描这些纸和打火机。
+            foreach (var paper in items)
+                if (paper && paper.isActiveAndEnabled && Ready(paper))
+                {
+                    tool = "lighter";
+                    if (held != "paper")
+                        output.Add(paper);
+                }
+            if (held == "lighter")
+                return;
+        }
+        if (held == tool)
+            return;
+        if (tool == "paper" && PaperTask.Supply is { } rack)
+            output.Add(rack);
+        foreach (var item in items)
+            if (TaskStep.LooseItem(item, tool) && item.NetworkManager == NetworkManager.Singleton &&
+                (tool != "paper" || item.TryGetComponent<Cloggable>(out _)))
+                output.Add(item);
     }
 
     // 有亮着的蜡烛就指蜡烛，全灭以后指打火机。

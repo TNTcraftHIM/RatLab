@@ -12,7 +12,7 @@ Play in a private Versus lobby with one human chef. Everyone needs the same vers
 
 **[Download the public release](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [Get started](#get-started) · [All 19 roles](docs/guide/roles.md) · [Maps](docs/guide/maps.md)
 
-**v1.0.1 is a release candidate.** The public download is still v1.0.0. In the candidate, one rat and five decoys split at the turn. Three go left, three go right. Caged rats can try to squeeze out, and task outlines show what to pick up next. [More changes](release/GITHUB.md)
+**v1.0.1 is a release candidate.** The public download is still v1.0.0. In the candidate, one rat and five decoys split at the turn. Three go left, three go right. Caged rats can try to squeeze out. A thick white outline marks nearby objects and clues for your current tasks. [More changes](release/GITHUB.md)
 
 ## New rats
 
