@@ -761,7 +761,23 @@ internal static partial class Scenarios
             ring.Update();
             Require(ring.HeldBy == Runner && ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner),
                 "the carrier can drop the ring but cannot pick up the sign with full hands");
+            int searches = TaskScene.Searches;
+            Require(TaskScene.Step(Heist, Runner) == null,
+                "the ring carrier has no heist pickup to highlight");
+            Require(TaskScene.Step(Heist, Fighter) == sign && TaskScene.Nearest(Heist, ring.transform.position) == sign,
+                "a teammate and the scout skip the carried ring even when it is closer");
+            sign.HeldByVar.Value = new(Fighter);
+            Require(TaskScene.Step(Heist, Scout) == null && TaskScene.Nearest(Heist, Vector3.zero) == null,
+                "there is no loose target while two couriers are delivering both items");
+            sign.HeldByVar.Value = default;
+            Require(TaskScene.Searches == searches, "checking the cached heist pair does not rescan the room");
             ring.Drop(Runner);
+            Require(TaskScene.Nearest(Heist, ring.transform.position) == ring,
+                "dropping the ring outside the nest makes it available again");
+            sign.HeldByVar.Value = new(Fighter);
+            Require(TaskScene.Step(Heist, Runner) == ring && TaskScene.Nearest(Heist, sign.transform.position) == ring,
+                "a carried sign cannot hide the loose ring from the other rats");
+            sign.HeldByVar.Value = default;
             ring.InNest = true;
             SettleService();
             plan.Update();
@@ -773,6 +789,9 @@ internal static partial class Scenarios
                 "the first trip frees the rat, updates the card once and directs the scout to the sign without scoring");
             sign.StartInteract(Runner);
             sign.Update();
+            Require(TaskScene.Step(Heist, Runner) == null && TaskScene.Step(Heist, Fighter) == null &&
+                TaskScene.Nearest(Heist, sign.transform.position) == null,
+                "no pickup remains when the ring is delivered and the sign is being carried");
             sign.Drop(Runner);
             sign.InNest = true;
             SettleService();
@@ -856,6 +875,10 @@ internal static partial class Scenarios
                 Require(Brief().Contains("Steal reserved sign and bring it to the nest 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign &&
                     Heist.GetGoalLocation() == Location.MainRestaurant &&
                     sign.CanBeInteractedBy(Fighter), "the guest reads the native item positions and sees the remaining pickup");
+                sign.HeldByVar.Value = new(Runner);
+                Require(TaskScene.Step(Heist, Fighter) == null && TaskScene.Nearest(Heist, sign.transform.position) == null,
+                    "the guest does not mark a carried sign when the other item is in the nest");
+                sign.HeldByVar.Value = default;
                 sign.InNest = true;
                 Require(Brief().Contains("2/2") && !Game.GoalIsCompleteNow(Heist) && Game.GoalCredits.Count == 0 &&
                     Game.RestaurantRatingVar.Value == 3 && messages.Sent.Count == 0,

@@ -17,13 +17,17 @@ internal sealed class TaskStep
         return _goals;
     }
 
+    // 自己叼着组合任务的物件时，下一步是送回鼠窝。描边和侦察都不再指向另一件。
+    internal static Component Destination(GameGoal goal, Vector3 origin, PickUpInteractable held) =>
+        goal == ServiceTask.Heist && ServiceHeist.Owns(held) ? null : ServiceTask.FindNearest(goal, origin);
+
     internal static Component Find(GameGoal goal, RatController rat)
     {
         if (goal == ServiceTask.Napkins)
             return NapkinTask.Next(rat);
         var origin = rat.CharacterController.transform.position;
         // 任务没揭晓、已做完或现场不齐时没有去处，也就不用去拿东西。
-        var place = ServiceTask.FindNearest(goal, origin);
+        var place = Destination(goal, origin, rat.HeldObject);
         if (!place)
             return null;
         string tool = goal switch

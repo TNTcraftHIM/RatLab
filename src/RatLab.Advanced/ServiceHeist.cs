@@ -116,11 +116,14 @@ internal static class ServiceHeist
         return true;
     }
 
+    // 和入窝进度用相同的两位。只用于选取提示目标，拿在手里的物件仍按原版规则交付。
+    internal static int CarriedMask => (_ring && _ring.HeldBy ? 1 : 0) | (_sign && _sign.HeldBy ? 2 : 0);
+
     internal static Component Nearest(Vector3 origin)
     {
         if (!Visible)
             return null;
-        int mask = Status;
+        int mask = Status | CarriedMask;
         if ((mask & 1) != 0)
             return mask == 3 ? null : _sign;
         if ((mask & 2) != 0)

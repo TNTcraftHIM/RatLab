@@ -73,7 +73,7 @@ internal static partial class NativeHud
             var items = Targets(game);
             foreach (var goal in ScoutSteps.CurrentGoals())
             {
-                var target = ServiceTask.IsCustom(goal) ? ServiceTask.FindNearest(goal, origin) :
+                var target = ServiceTask.IsCustom(goal) ? TaskStep.Destination(goal, origin, rat.HeldObject) :
                     items.TryGetValue(goal, out var item) ? item as Component : null;
                 if (!target)
                     continue;

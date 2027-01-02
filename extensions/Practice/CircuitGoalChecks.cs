@@ -77,7 +77,7 @@ internal static partial class RoomChecks
             yield break;
 
         // 首次送达后把戒指带离鼠窝。此后仅预订牌入窝仍应只算一件。
-        yield return CircuitCarry(rat, ring, tubes[0]);
+        yield return CircuitCarry(rat, ring, sign, tubes[0]);
         Check("ring alone points to the sign", ring.IsInNest() && !sign.IsInNest() && Score(1) &&
             ServiceTask.Status(ServiceTask.Heist) == 1 && ServiceTask.Heist.GetGoalLocation() == Location.MainRestaurant);
         if (_failed != 0)
@@ -90,7 +90,7 @@ internal static partial class RoomChecks
             ServiceTask.Status(ServiceTask.Heist) == 0 && Score(1));
         if (_failed != 0)
             yield break;
-        yield return CircuitCarry(rat, sign, tubes[1]);
+        yield return CircuitCarry(rat, sign, ring, tubes[1]);
         if (_failed != 0)
             yield break;
         sign.Drop(rat);
@@ -101,7 +101,7 @@ internal static partial class RoomChecks
         HubFixedBook(CircuitGoals, 1);
         if (_failed != 0)
             yield break;
-        yield return CircuitCarry(rat, ring, tubes[0]);
+        yield return CircuitCarry(rat, ring, sign, tubes[0]);
         Check("only simultaneous presence earns the second point and leaves the toilets", sign.IsInNest() &&
             ring.IsInNest() && Score(2) && game.GoalCompleted(ServiceTask.Heist) && pages[2].GoalText.text.Contains("<s>") &&
             game.GetCurrentGoals().SequenceEqual(new[] { ServiceTask.Toilets }) && screen.TodoText.text == screen.GetGoalsText());
@@ -152,7 +152,7 @@ internal static partial class RoomChecks
     }
 
     // 只把持物鼠摆到本局外管口，靠向前输入入窝。单件任务的 CarryRingHome 要求测试模式及零分。
-    private static IEnumerator CircuitCarry(RatController rat, StealInteractable item, TeleportTube tube)
+    private static IEnumerator CircuitCarry(RatController rat, StealInteractable item, StealInteractable other, TeleportTube tube)
     {
         ReorderPosition(rat, item.transform.position + Vector3.forward * .19f, Vector3.back);
         if (item.CanBeInteractedBy(rat))
@@ -163,6 +163,12 @@ internal static partial class RoomChecks
         yield return Delay(.2f);
         Check($"circuit {item.GameGoal} pickup outside the nest cannot score", item.HeldBy == rat &&
             rat.HeldObject == item && !item.IsInNest() && !GameManager.instance.GoalCompleted(ServiceTask.Heist));
+        var shown = Object.FindAnyObjectByType<SmellovisionUpdater>().CustomPass.HighlightRenderers;
+        Check($"circuit {item.GameGoal} carrier has no heist outlines",
+            !TaskStep.Find(ServiceTask.Heist, rat) && !item.GetComponentsInChildren<Renderer>().Any(shown.Contains) &&
+            !other.GetComponentsInChildren<Renderer>().Any(shown.Contains));
+        Check($"circuit {item.GameGoal} teammate sees only the loose undelivered pickup",
+            TaskStep.Find(ServiceTask.Heist, Exercises.Mice[1]) == (other.IsInNest() ? null : other));
         if (_failed != 0)
             yield break;
         yield return WalkThroughTube(tube, $"circuit {item.GameGoal} via {tube.MyLocation}");

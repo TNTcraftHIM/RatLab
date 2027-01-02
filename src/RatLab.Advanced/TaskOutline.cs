@@ -11,7 +11,7 @@ internal static class TaskOutline
     private static readonly TaskStep Steps = new();
     private static readonly List<Renderer> Lines = new();
     private static PickUpInteractable _held;
-    private static int _progress;
+    private static int _progress, _heistCarried;
     private static float _next;
 
     // 原版每帧清空描边名单再按任务重填，跟在后面补。幽灵和厨师原版就不描。内鬼看不到任务。
@@ -21,12 +21,13 @@ internal static class TaskOutline
         if (!(Plugin.Active || LocalView.InMatch) || LocalView.IsMole ||
             GameManager.instance.GetControlledPlayerController() is not RatController rat)
             return;
-        // 找散落的东西要扫全场，限频。叼起、放下或任务有进度时马上换下一步。
-        if (rat.HeldObject != _held || ServiceTask.Progress != _progress)
+        // 队友叼起或放下戒指、预订牌时，自己的持物和任务进度都可能不变。
+        int heistCarried = ServiceHeist.CarriedMask;
+        if (rat.HeldObject != _held || ServiceTask.Progress != _progress || heistCarried != _heistCarried)
             _next = 0;
         if (ServiceGoals.ScanDue(ref _next))
         {
-            (_held, _progress) = (rat.HeldObject, ServiceTask.Progress);
+            (_held, _progress, _heistCarried) = (rat.HeldObject, ServiceTask.Progress, heistCarried);
             Lines.Clear();
             foreach (var goal in Steps.CurrentGoals())
             {
