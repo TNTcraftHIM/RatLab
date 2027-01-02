@@ -27,7 +27,9 @@ Close the game. In Steam, browse the local files for Rat Game and find `Rat Game
 | [Nexus Mods](https://www.nexusmods.com/ratgame/mods/10?tab=files) | Merge the ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
 | [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) | Copy the five DLLs from the ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
 
-The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
+**Using a mod manager?** Refresh the game list while online, select **Rat Game**, then search for **RatLab**. If this is your first install and you can’t find the game, use the manual steps above. If you already installed through a manager, update in the same profile to avoid duplicates.
+
+The Thunderstore manifest lists `BepInEx-BepInExPack-5.4.2305` as a dependency. We haven’t verified a full installation through a manager.
 
 After a manual install, check that each of the five DLLs appears exactly once across `BepInEx/plugins/` and its subfolders.
 
@@ -41,7 +43,7 @@ The guides are available separately. This build supports only built-in maps. Rea
 
 ## Start a round with friends
 
-1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
+1. If you installed manually, start the game through Steam. If you used a mod manager, check that RatLab and BepInExPack are enabled in the same profile, then launch from the manager. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
 2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Players**.
 3. **Versus roles** and **Task variants** are on by default, so you can start right away. To change them, the host presses **F8** and uses the switches on the **Match** tab.
 4. Open **F8 → Maps**. Set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**. Press **F8** to close the menu and start the game.

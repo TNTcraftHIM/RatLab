@@ -27,7 +27,9 @@ Steam 版 Rat Game · Windows x64 · 游戏 Build 27255890
 | [Nexus Mods](https://www.nexusmods.com/ratgame/mods/10?tab=files) | 将包内 `BepInEx/` 文件夹合并到 `Rat Game.exe` 所在目录 |
 | [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) | 把包内 `plugins/` 文件夹中的五个 DLL 放入游戏目录的 `BepInEx/plugins/` |
 
-Thunderstore 的管理器依赖为 `BepInEx-BepInExPack-5.4.2305`。使用管理器时不要再手动装一份。
+**用模组管理器安装**　联网刷新游戏列表，选 **Rat Game**，再搜 **RatLab**。第一次安装时如果搜不到游戏，可以手动安装。先装 BepInEx，再从上表任选一个插件包。已经用管理器装过的朋友在原配置档里更新，避免重复安装。
+
+Thunderstore 的安装清单列出了加载器依赖 `BepInEx-BepInExPack-5.4.2305`。
 
 手动安装后，检查 `BepInEx/plugins/` 和子目录，以下五个文件应各有一份。
 
@@ -43,7 +45,7 @@ Thunderstore 的管理器依赖为 `BepInEx-BepInExPack-5.4.2305`。使用管理
 
 ## 和朋友开第一局
 
-1. 从 Steam 启动游戏。一人建立餐厅真人单厨对抗房，选普通主题，邀请朋友。
+1. 手动安装的玩家从 Steam 启动游戏。用管理器安装的玩家在原配置档确认 RatLab 和 BepInExPack 都已启用，再从管理器启动。一人建立餐厅真人单厨对抗房，选普通主题，邀请朋友。
 2. 等朋友在大厅到齐再开局。版本由系统自动核对，谁都不用手动确认。API 或 Advanced 版本核对未通过时，本局沿用原版角色和任务，房主会看到玩家和原因。想提前查看，按 **F8 → 玩家**。
 3. 「职业对抗」和「任务异化」默认都开，可以直接开局。想改规则，房主按 **F8**，在「本局」页开关这两项。
 4. 在 **F8 → 地图** 把「餐厅布局」设为「保持原图」，「桌间隔断」选「不加隔断」。按 **F8** 收起设置再开局。
